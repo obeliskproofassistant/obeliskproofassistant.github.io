@@ -1,0 +1,118 @@
+# texts/schroedinger/gauss_slabs.obt
+# From a short time to any time: a statement on functions on 0 <= t <= T for T <= z, applied on the slabs [0, z], [z, 2 z], ... For the maximum principle with
+# Gaussian growth, from chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   IsHeatWithWeight     v_t <= sum of the second derivatives of v for 0 < t <= T, v(x, t) c(x) <= M, v <= 0 for t = 0, and v is upper continuous
+#   weight_later         then v(x, z + t) is such a function for 0 <= t <= T - z, if v(x, z) <= 0
+#   slabs_principle      if v <= 0 follows for all T <= z, then it follows for all T
+use "gauss_strip.obt";
+use "heat_uniqueness.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (D D' : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> prop)) (n : (Forall (x : (el (vecs E))) (t : (rel (ring K))) (b : ((D x) t)) -> ((D' x) t))) (v : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+let P := (normedProduct K E (fieldNormed K)) ;
+let DP := (pairPart K E a r D) ;
+let DS := (pairPart K E a r D') ;
+Schema part_smaller (z : Vec P) (b : DP z) : DS z := (n (fst z) (snd z) b) ;
+Schema pairs_same (z : Vec P) : (onPairs K E a r D' v) z = (onPairs K E a r D v) z := (refl ((v (fst z)) (snd z))) ;
+Schema upper_smaller_part (o : IsUpperContinuous K P DS (onPairs K E a r D' v)) : IsUpperContinuous K P DP (onPairs K E a r D' v) :=
+  (fn (x : Vec P) (b : DP x) (e : Scalar) (e0 : 0 < e) => (exists_elim (q. c. (exists_intro (g. Both (0 < g) (Forall (y : Vec P) (b : DP y) (l : |y -_P x|_P <= g) -> (onPairs K E a r D' v) y <= (onPairs K E a r D' v) x + e)) q
+    (both (0 < q) (Forall (y : Vec P) (b : DP y) (l : |y -_P x|_P <= q) -> (onPairs K E a r D' v) y <= (onPairs K E a r D' v) x + e) (fst c) (fn (y : Vec P) (b : DP y) (l : |y -_P x|_P <= q) => ((snd c) y (part_smaller K E a r D D' n v y b) l)))))
+    (o x (part_smaller K E a r D D' n v x b) e e0))) ;
+Schema upper_smaller (o : IsUpperContinuous K P DS (onPairs K E a r D' v)) : IsUpperContinuous K P DP (onPairs K E a r D v) :=
+  (same_upper K P DP (onPairs K E a r D' v) (onPairs K E a r D v) (fn (z : Vec P) => (pairs_same K E a r D D' n v z)) (upper_smaller_part K E a r D D' n v o)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (D D' : (Pi (x : (el (vecs E))) -> prop)) (f : (Pi (x : (el (vecs E))) -> (el (vecs E)))) (u : (Pi (x : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+Schema upper_after (n : (Forall (y : Vec E) (b : D y) -> D' (f y))) (near : (Forall (x y : Vec E) -> |f y -_E f x|_E <= |y -_E x|_E)) (o : IsUpperContinuous K E D' u) : IsUpperContinuous K E D (fn (y : Vec E) => u (f y)) :=
+  (fn (x : Vec E) (b : D x) (e : Scalar) (e0 : 0 < e) => (exists_elim (q. c. (exists_intro (g. Both (0 < g) (Forall (y : Vec E) (b : D y) (l : |y -_E x|_E <= g) -> u (f y) <= u (f x) + e)) q
+    (both (0 < q) (Forall (y : Vec E) (b : D y) (l : |y -_E x|_E <= q) -> u (f y) <= u (f x) + e) (fst c) (fn (y : Vec E) (b : D y) (l : |y -_E x|_E <= q) => ((snd c) (f y) (n y b) (fle_trans K (|f y -_E f x|_E) (|y -_E x|_E) q (near x y) l))))))
+    (o (f x) (n x b) e e0))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (z : (rel (ring K))) ;
+open normed_signs K ;
+let P := (normedProduct K E (fieldNormed K)) ;
+let F := (fieldNormed K) ;
+# (x, t) goes to (x, z + t)
+# Example: (5, 1) goes to (5, 3) for z = 2.
+abbrevTerm laterPair (y : Vec P) : Vec P := (vpair K E (fieldNormed K) (fst y) (z + snd y)) ;
+Schema time_gap_later (t s : Scalar) : (z + s) -_F (z + t) =_F s -_F t := (calc (z + s) - (z + t) = s - t by algebra) ;
+Schema place_distance (x y : Vec E) (t s : Scalar) : |vpair K E (fieldNormed K) y s -_P vpair K E (fieldNormed K) x t|_P = |y -_E x|_E + |s -_F t|_F := (product_distance K E F (vpair K E (fieldNormed K) x t) (vpair K E (fieldNormed K) y s)) ;
+Schema later_distance (x y : Vec P) : |laterPair K E z y -_P laterPair K E z x|_P = |fst y -_E fst x|_E + |(z + snd y) -_F (z + snd x)|_F := (place_distance K E z (fst x) (fst y) (z + snd x) (z + snd y)) ;
+Schema slab_near (x y : Vec P) : |laterPair K E z y -_P laterPair K E z x|_P <= |y -_P x|_P :=
+  (fle_of_eq K (|laterPair K E z y -_P laterPair K E z x|_P) (|y -_P x|_P) (eq_trans Scalar (|laterPair K E z y -_P laterPair K E z x|_P) (|fst y -_E fst x|_E + |(z + snd y) -_F (z + snd x)|_F) (|y -_P x|_P) (later_distance K E z x y)
+    (eq_trans Scalar (|fst y -_E fst x|_E + |(z + snd y) -_F (z + snd x)|_F) (|fst y -_E fst x|_E + |snd y -_F snd x|_F) (|y -_P x|_P) (eq_map Scalar Scalar (c. |fst y -_E fst x|_E + |c|_F) ((z + snd y) -_F (z + snd x)) (snd y -_F snd x) (time_gap_later K E z (snd x) (snd y)))
+      (eq_sym Scalar (|y -_P x|_P) (|fst y -_E fst x|_E + |snd y -_F snd x|_F) (product_distance K E F x y))))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (z : (rel (ring K))) (D D' : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> prop)) (n : (Forall (x : (el (vecs E))) (t : (rel (ring K))) (b : ((D x) t)) -> ((D' x) (radd (ring K) z t)))) (v : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+let P := (normedProduct K E (fieldNormed K)) ;
+let F := (fieldNormed K) ;
+let DP := (pairPart K E a r D) ;
+let DS := (pairPart K E a r D') ;
+let w := (fn (x : Vec E) (t : Scalar) => (v x) (z + t)) ;
+Schema slab_letters (x : Vec E) (t : Scalar) (b : (D x) t) : DS (vpair K E (fieldNormed K) x (z + t)) := (n x t b) ;
+Schema slab_part (y : Vec P) (b : DP y) : DS (laterPair K E z y) := (slab_letters K E a r z D D' n v (fst y) (snd y) b) ;
+Schema value_at_pair (x : Vec E) (t : Scalar) : (onPairs K E a r D' v) (vpair K E (fieldNormed K) x t) = (v x) t := (refl ((v x) t)) ;
+Schema value_before (y : Vec P) : (onPairs K E a r D' v) (laterPair K E z y) = (v (fst y)) (z + snd y) := (value_at_pair K E a r z D D' n v (fst y) (z + snd y)) ;
+Schema value_on_later (y : Vec P) : (v (fst y)) (z + snd y) = (w (fst y)) (snd y) := (refl ((v (fst y)) (z + snd y))) ;
+Schema value_after (y : Vec P) : (v (fst y)) (z + snd y) = (onPairs K E a r D w) y := (value_on_later K E a r z D D' n v y) ;
+Schema slab_value (y : Vec P) : (onPairs K E a r D' v) (laterPair K E z y) = (onPairs K E a r D w) y :=
+  (eq_trans Scalar ((onPairs K E a r D' v) (laterPair K E z y)) ((v (fst y)) (z + snd y)) ((onPairs K E a r D w) y) (value_before K E a r z D D' n v y) (value_after K E a r z D D' n v y)) ;
+Schema upper_later (o : IsUpperContinuous K P DS (onPairs K E a r D' v)) : IsUpperContinuous K P DP (onPairs K E a r D w) :=
+  (same_upper K P DP (fn (y : Vec P) => (onPairs K E a r D' v) (laterPair K E z y)) (onPairs K E a r D w) (fn (y : Vec P) => (slab_value K E a r z D D' n v y))
+    (upper_after K P DP DS (fn (y : Vec P) => (laterPair K E z y)) (onPairs K E a r D' v) (fn (y : Vec P) (b : DP y) => (slab_part K E a r z D D' n v y b)) (fn (x y : Vec P) => (slab_near K E z x y)) o)) ;
+Schema past_later (x : Vec E) (t c : Scalar) (h : HasPastSlope K E a r v x (z + t) c) : HasPastSlope K E a r w x t c :=
+  (same_rate K (fn (h : Scalar) => h) (fn (h : Scalar) => pastGap K E a r v x (z + t) h) (fn (h : Scalar) => pastGap K E a r w x t h) (-(c)) (-(c))
+    (fn (h : Scalar) => (eq_map Scalar Scalar (s. (v x) s - (v x) (z + t)) ((z + t) - h) (z + (t - h)) (calc (z + t) - h = z + (t - h) by algebra))) (refl (-(c))) h) ;
+Schema heat_below_later (x : Vec E) (t : Scalar) (h : IsHeatBelow K E a r v x (z + t)) : IsHeatBelow K E a r w x t :=
+  (exists_elim (c. m. (exists_elim (b. e. (exists_intro (c. (Exists (b : (Pi (j : Nat) -> Scalar)) * Both (Both (HasPastSlope K E a r w x t c) (Forall (j : Nat) -> HasSecondSlope K E a r w j x t (b j))) (c <= slopeSum K E a r b r))) c
+    (exists_intro (b. Both (Both (HasPastSlope K E a r w x t c) (Forall (j : Nat) -> HasSecondSlope K E a r w j x t (b j))) (c <= slopeSum K E a r b r)) b
+      (both (Both (HasPastSlope K E a r w x t c) (Forall (j : Nat) -> HasSecondSlope K E a r w j x t (b j))) (c <= slopeSum K E a r b r)
+        (both (HasPastSlope K E a r w x t c) (Forall (j : Nat) -> HasSecondSlope K E a r w j x t (b j)) (past_later K E a r z D D' n v x t c (fst (fst e))) (snd (fst e))) (snd e))))) m)) h) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (c : (Pi (x : (el (vecs E))) -> (rel (ring K)))) (M : (rel (ring K))) ;
+open normed_signs K ;
+let P := (normedProduct K E (fieldNormed K)) ;
+let Motion := (Pi (x : Vec E) (t : Scalar) -> Scalar) ;
+let upper T v := (IsUpperContinuous K P (pairPart K E a r (timeStrip K E a r T)) (onPairs K E a r (timeStrip K E a r T) v)) ;
+# Example: v = 0 and M = 0.
+# Counterexample: v = t.
+abbrevFm IsHeatWithWeight (T : Scalar) (v : Motion) := Both (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T) -> IsHeatBelow K E a r v x t) (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) -> (v x) t * c x <= M) (Forall (x : Vec E) -> (v x) 0 <= 0))) (upper T v) ;
+abbrevFm IsNonpositiveUntil (T : Scalar) (v : Motion) := (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) -> (v x) t <= 0) ;
+Schema weight_shorter (T T' : Scalar) (l : T' <= T) (v : Motion) (h : IsHeatWithWeight K E a r c M T v) : IsHeatWithWeight K E a r c M T' v :=
+  (both (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T') -> IsHeatBelow K E a r v x t) (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T') -> (v x) t * c x <= M) (Forall (x : Vec E) -> (v x) 0 <= 0))) (upper T' v)
+    (both (Forall (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T') -> IsHeatBelow K E a r v x t) (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T') -> (v x) t * c x <= M) (Forall (x : Vec E) -> (v x) 0 <= 0))
+      (fn (x : Vec E) (t : Scalar) (t0 : 0 < t) (l' : t <= T') => ((fst (fst h)) x t t0 (fle_trans K t T' T l' l)))
+      (both (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T') -> (v x) t * c x <= M) (Forall (x : Vec E) -> (v x) 0 <= 0) (fn (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l' : t <= T') => ((fst (snd (fst h))) x t t0 (fle_trans K t T' T l' l))) (snd (snd (fst h)))))
+    (upper_smaller K E a r (timeStrip K E a r T') (timeStrip K E a r T) (fn (x : Vec E) (t : Scalar) (b : Both (0 <= t) (t <= T')) => (both (0 <= t) (t <= T) (fst b) (fle_trans K t T' T (snd b) l))) v (snd h))) ;
+Section (z : Scalar) (z0 : 0 < z) ;
+Schema time_later (T T' t : Scalar) (e : z + T' <= T) (l : t <= T') : z + t <= T := (fle_trans K (z + t) (z + T') T (fle_add_both K z z t T' (fle_refl K z) l) e) ;
+Schema weight_later (T T' : Scalar) (e : z + T' <= T) (v : Motion) (h : IsHeatWithWeight K E a r c M T v) (s : (Forall (x : Vec E) -> (v x) z <= 0)) : IsHeatWithWeight K E a r c M T' (fn (x : Vec E) (t : Scalar) => (v x) (z + t)) :=
+  (both (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T') -> IsHeatBelow K E a r (fn (x : Vec E) (t : Scalar) => (v x) (z + t)) x t) (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T') -> (v x) (z + t) * c x <= M) (Forall (x : Vec E) -> (v x) (z + 0) <= 0))) (upper T' (fn (x : Vec E) (t : Scalar) => (v x) (z + t)))
+    (both (Forall (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T') -> IsHeatBelow K E a r (fn (x : Vec E) (t : Scalar) => (v x) (z + t)) x t) (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T') -> (v x) (z + t) * c x <= M) (Forall (x : Vec E) -> (v x) (z + 0) <= 0))
+      (fn (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T') => (heat_below_later K E a r z (timeStrip K E a r T') (timeStrip K E a r T) (fn (x : Vec E) (t : Scalar) (b : Both (0 <= t) (t <= T')) => (both (0 <= z + t) (z + t <= T) (fadd_nonneg K z t (fst z0) (fst b)) (time_later K E a r c M z z0 T T' t e (snd b)))) v x t
+        ((fst (fst h)) x (z + t) (fadd_pos_right K z t (fst z0) t0) (time_later K E a r c M z z0 T T' t e l))))
+      (both (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T') -> (v x) (z + t) * c x <= M) (Forall (x : Vec E) -> (v x) (z + 0) <= 0)
+        (fn (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T') => ((fst (snd (fst h))) x (z + t) (fadd_nonneg K z t (fst z0) t0) (time_later K E a r c M z z0 T T' t e l)))
+        (fn (x : Vec E) => (transport Scalar (q. (v x) q <= 0) z (z + 0) (calc z = z + 0 by algebra) (s x)))))
+    (upper_later K E a r z (timeStrip K E a r T') (timeStrip K E a r T) (fn (x : Vec E) (t : Scalar) (b : Both (0 <= t) (t <= T')) => (both (0 <= z + t) (z + t <= T) (fadd_nonneg K z t (fst z0) (fst b)) (time_later K E a r c M z z0 T T' t e (snd b)))) v (snd h))) ;
+let slabs n := (nat_rec (j. Scalar) 0 (j. sum. sum + z) n) ;
+Section (short : (Forall (T : Scalar) (T0 : 0 <= T) (l : T <= z) (v : Motion) (h : IsHeatWithWeight K E a r c M T v) -> IsNonpositiveUntil K E a r c M T v)) ;
+Schema one_more_slab (n : Nat) (ih : (Forall (T : Scalar) (l : T <= slabs n) (v : Motion) (h : IsHeatWithWeight K E a r c M T v) -> IsNonpositiveUntil K E a r c M T v)) (T : Scalar) (l : T <= slabs n + z) (v : Motion) (h : IsHeatWithWeight K E a r c M T v) (x : Vec E) (t : Scalar) (t0 : 0 <= t) (m : t <= T) : (v x) t <= 0 :=
+  (or_elim (t <= z) (z < t) ((v x) t <= 0) (e. (short t t0 e v (weight_shorter K E a r c M T t m v h) x t t0 (fle_refl K t)))
+    (e. (transport Scalar (q. (v x) q <= 0) (z + (t - z)) t (calc z + (t - z) = t by algebra)
+      (ih (t - z) (fsub_le_of_le_add K t z (slabs n) (fle_trans K t (slabs n + z) (z + slabs n) (fle_trans K t T (slabs n + z) m l) (fle_of_eq K (slabs n + z) (z + slabs n) (calc slabs n + z = z + slabs n by algebra)))) (fn (x : Vec E) (t : Scalar) => (v x) (z + t))
+        (weight_later K E a r c M z z0 T (t - z) (fle_eq K t (z + (t - z)) T T (calc t = z + (t - z) by algebra) (refl T) m) v h (fn (x : Vec E) => (short z (fst z0) (fle_refl K z) v (weight_shorter K E a r c M T z (fle_trans K z t T (fst e) m) v h) x z (fst z0) (fle_refl K z))))
+        x (t - z) (fsub_nonneg K z t (fst e)) (fle_refl K (t - z))))) (fle_or_lt K t z)) ;
+Schema slabs_principle (n : Nat) : (Forall (T : Scalar) (l : T <= slabs n) (v : Motion) (h : IsHeatWithWeight K E a r c M T v) -> IsNonpositiveUntil K E a r c M T v) :=
+  (nat_rec (n. (Forall (T : Scalar) (l : T <= slabs n) (v : Motion) (h : IsHeatWithWeight K E a r c M T v) -> IsNonpositiveUntil K E a r c M T v))
+    (fn (T : Scalar) (l : T <= 0) (v : Motion) (h : IsHeatWithWeight K E a r c M T v) (x : Vec E) (t : Scalar) (t0 : 0 <= t) (m : t <= T) => (transport Scalar (q. (v x) q <= 0) 0 t (fle_antisym K 0 t t0 (fle_trans K t T 0 m l)) ((snd (snd (fst h))) x)))
+    (n. ih. (fn (T : Scalar) (l : T <= slabs n + z) (v : Motion) (h : IsHeatWithWeight K E a r c M T v) (x : Vec E) (t : Scalar) (t0 : 0 <= t) (m : t <= T) => (one_more_slab K E a r c M z z0 short n ih T l v h x t t0 m))) n) ;
+End ;
+End ;
+End ;

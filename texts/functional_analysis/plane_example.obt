@@ -1,0 +1,250 @@
+# texts/functional_analysis/plane_example.obt
+# The example of Nelson, 2.93, in a space of functions on the plane that is given by laws.
+#
+# U and W are the translations in x and in y, and G multiplies by -1 on the quadrant x < 0, y < 0 (quadrant_sign.obt). V(t) = G W(t) G.
+#   IsTotalMap i     the vectors Phi f + i Phi g with tame f and g are dense
+# Proved:
+# - example_domain: the generators of U and V are essentially self-adjoint on a common domain, and commute there;
+# - example_not_commuting: U(2) and V(2) do not commute, if Phi f = 0 only for f = 0.
+#
+# [WHY] The notes use the surface of the square root, with two sheets. Only the functions that change the sign between the sheets matter there, and they are the functions on the plane with this V.
+use "quadrant_sign.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema doubled_size (c : Scalar) : |c + c| = |c| + |c| :=
+  (calc |c + c| = |(1 + 1) * c| by algebra = |1 + 1| * |c| by fabs_mul K (1 + 1) c = (1 + 1) * |c| by fabs_of_nonneg K (1 + 1)
+    (fadd_nonneg K 1 1 (one_at_least_zero K) (one_at_least_zero K)) at |1 + 1| = |c| + |c| by algebra) ;
+Schema unit_size : |1| = 1 := (fabs_of_nonneg K 1 (one_at_least_zero K)) ;
+Schema past_unit_from (a b : Scalar) (k : 1 < a) (l : a + a <= b + 1) : 1 < b :=
+  (flt_of_sub_pos K 1 b (transport Scalar (z. 0 < z) (b + 1 - (1 + 1)) (b - 1) (calc b + 1 - (1 + 1) = b - 1 by algebra)
+    (fsub_pos K (1 + 1) (b + 1) (flt_le_trans K (1 + 1) (a + a) (b + 1) (flt_add_both K 1 a 1 a k k) l)))) ;
+Schema unit_shift_gap (y : Scalar) : 0 - y = -1 - (1 * y + (-1)) := (calc 0 - y = -1 - (1 * y + (-1)) by algebra) ;
+Schema unit_shift_back (y : Scalar) : y - 0 = 1 * (y + (1 + 1)) + (-1) - 1 := (calc y - 0 = 1 * (y + (1 + 1)) + (-1) - 1 by algebra) ;
+Schema unit_shift_start : 1 * 1 + (-1) = 0 := (calc 1 * 1 + (-1) = 0 by algebra) ;
+Schema unit_square_not_zero (a : Scalar) (e : a = 1) (z : a * a = 0) : False :=
+  ((snd (fzero_lt_one K)) (calc 0 = a * a by sym z = a * 1 by e = a by algebra = 1 by e)) ;
+Schema doubled_past_unit (c : Scalar) (k : 1 < |c|) : Both (1 < |c + c + (-1)|) (1 < |c + c + 1|) :=
+  proof
+    have a : |c| + |c| <= |c + c + (-1)| + 1 by (calc |c| + |c| = |c + c| by sym doubled_size K c = |c + c + (-1) + 1| by algebra <= |c + c +
+      (-1)| + |1| by fabs_triangle K (c + c + (-1)) 1 = |c + c + (-1)| + 1 by unit_size K at |1|)
+    have b : |c| + |c| <= |c + c + 1| + 1 by (calc |c| + |c| = |c + c| by sym doubled_size K c = |c + c + 1 +
+      (-1)| by algebra <= |c + c + 1| + | -1| by fabs_triangle K (c + c + 1)
+      (-1) = |c + c + 1| + |1| by fabs_neg K 1 at | -1| = |c + c + 1| + 1 by unit_size K at |1|)
+    show Both (1 < |c + c + (-1)|) (1 < |c + c + 1|) by both (1 < |c + c + (-1)|) (1 < |c + c + 1|) (past_unit_from K (|c|) (|c + c + (-1)|) k a)
+      (past_unit_from K (|c|) (|c + c + 1|) k b)
+  qed ;
+Section (E : NormedSpace K) (G : Fun K E E) (lG : IsLinear K E E G) (b : rel (ring K)) (b0 : flt K (rzero (ring K)) b)
+  (bG : (Forall (x : Vec E) -> |G x|_E <= b * |x|_E)) ;
+Schema bound_cancelled (d : Scalar) : b * (inv b * d) = d := (calc b * (inv b * d) = inv b * b * d by algebra = 1 * d by finv_left K b
+  (fpos_ne_zero K b b0) at inv b * b = d by algebra) ;
+Schema combination_near (e : Scalar) (w p q g k : Vec E) (h : IsNear K E (half * e) (p +_E G q) w) (h1 : IsNear K E (half * (half * e)) g p)
+  (h2 : IsNear K E (inv b * (half * (half * e))) k q) : IsNear K E e (g +_E G k) w :=
+  proof
+    let d := (half * (half * e))
+    have a : IsNear K E d (G k) (G q) by transport Scalar (z. IsNear K E z (G k) (G q)) (b * (inv b * d)) d (bound_cancelled K E G lG b b0 bG d)
+      (near_after_bounded K E (fn (t : Scalar) => G) (fn (t : Scalar) => G) G lG b b0 bG (inv b * d) k q h2)
+    have c : IsNear K E (half * e) (g +_E G k) (p +_E G q) by transport Scalar (z. IsNear K E z (g +_E G k) (p +_E G q)) (d + d) (half * e)
+      (fhalf_sum K (half * e)) (near_sum K E d d g p (G k) (G q) h1 a)
+    show IsNear K E e (g +_E G k) w by transport Scalar (z. IsNear K E z (g +_E G k) w) (half * e + half * e) e (fhalf_sum K e)
+      (near_trans K E (half * e) (half * e) (g +_E G k) (p +_E G q) w c h)
+  qed ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E)))
+  (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar)
+  (F : (Pi (x : el (Rx E)) -> el (Rx E))) (h : IsHump (cf_reals (field_of E)) F) (em : ExcludedMiddle) (complete : SupremumLaw (cf_reals (field_of E)))
+    (a : Averages (cf_reals (field_of E)) F F) (i : rel (cf_ring (field_of E))) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let Tame f := (IsTame Reals f) ;
+# Example: L^2(R^2) with complex values and the imaginary unit i.
+# Counterexample: the same space with i = 0.
+abbrevFm IsTotalMap := (Forall (w : Vec) (e : Real) (e0 : pos E e) -> (Exists (f g : PlaneMap) * Both (Both (Tame f) (Tame g))
+  (IsNear Reals N e (Phi f + i \Scaling Phi g) w))) ;
+Section (T : (Pi (t : el (Rx E)) -> Operator E)) (gT : IsUnitaryFlow E n nq T) (total : IsTotalMap E n nq Phi Ar m F h em complete a i) ;
+Section (Ok : (Pi (b c : el (Rx E)) -> prop)) ;
+let S := (inPlaneSpan E Phi Ar m F h Ok) ;
+let Reached f e := (Exists (g : Vec) * Both (S g) (dsq E (Phi f) g <=_R e)) ;
+Schema near_from_squares (v w : Vec) (e : Real) (e0 : pos E e) (k : dsq E v w <=_R e *_R e) : IsNear Reals N e w v :=
+  (near_flip Reals N e v w (norm_below_root E n nq (v - w) e (fst e0) k)) ;
+Schema dense_from_parts (w : Vec) (e : Real) (f g : PlaneMap) (k : IsNear Reals N (fhalf Reals *_R e) (Phi f + i \Scaling Phi g) w) (v v' : Vec) (p : S v)
+  (p' : S v') (l : IsNear Reals N (fhalf Reals *_R (fhalf Reals *_R e)) v (Phi f))
+  (l' : IsNear Reals N (finv Reals (1_R +_R sqabs i) *_R (fhalf Reals *_R (fhalf Reals *_R e))) v' (Phi g)) :
+    (Exists (u : Vec) * Both (S u) (IsNear Reals N e u w)) :=
+  (exists_intro (u. Both (S u) (IsNear Reals N e u w)) (v + i \Scaling v')
+    (both (S (v + i \Scaling v')) (IsNear Reals N e (v + i \Scaling v') w)
+    ((fst (plane_span_linear E Phi Ar m F h Ok)) v (i \Scaling v') p ((snd (plane_span_linear E Phi Ar m F h Ok)) i v' p'))
+    (combination_near Reals N (fn (x : Vec) => i \Scaling x) (multiplying_map_linear E n nq T gT i) (1_R +_R sqabs i) (scale_bound_positive E n nq T gT i)
+      (fn (x : Vec) => scale_bound_holds E n nq T gT i x) e w (Phi f) (Phi g) v v' k l l'))) ;
+Schema half_positive (e : Real) (e0 : pos E e) : pos E (fhalf Reals *_R e) := (fmul_pos Reals (fhalf Reals) e (fhalf_pos Reals) e0) ;
+Schema span_dense (d : (Forall (f : PlaneMap) (t : Tame f) (e : Real) (e0 : pos E e) -> Reached f e)) : MeetsEachBall Reals N (fn (x : Vec) => S x) :=
+  (fn (w : Vec) (e : Real) (e0 : pos E e) => 
+    proof
+      let q := (fhalf Reals *_R (fhalf Reals *_R e))
+      let q' := (finv Reals (1_R +_R sqabs i) *_R q)
+      have q0 : pos E q by half_positive E n nq Phi Ar m F h em complete a i T gT total Ok (fhalf Reals *_R e)
+        (half_positive E n nq Phi Ar m F h em complete a i T gT total Ok e e0)
+      have q0' : pos E q' by fmul_pos Reals (finv Reals (1_R +_R sqabs i)) q (finv_pos Reals (1_R +_R sqabs i) (scale_bound_positive E n nq T gT i)) q0
+      obtain f where k1 : (Exists (g : PlaneMap) * Both (Both (Tame f) (Tame g)) (IsNear Reals N (fhalf Reals *_R e) (Phi f + i \Scaling Phi g) w)) by total w
+        (fhalf Reals *_R e) (half_positive E n nq Phi Ar m F h em complete a i T gT total Ok e e0)
+      obtain g where k : Both (Both (Tame f) (Tame g)) (IsNear Reals N (fhalf Reals *_R e) (Phi f + i \Scaling Phi g) w) by k1
+      obtain v where l : Both (S v) (dsq E (Phi f) v <=_R q *_R q) by d f (fst (fst k)) (q *_R q) (fmul_pos Reals q q q0 q0)
+      obtain v' where l' : Both (S v') (dsq E (Phi g) v' <=_R q' *_R q') by d g (snd (fst k)) (q' *_R q') (fmul_pos Reals q' q' q0' q0')
+      show (Exists (u : Vec) * Both (S u) (IsNear Reals N e u w)) by dense_from_parts E n nq Phi Ar m F h em complete a i T gT total Ok w e f g (snd k) v v'
+        (fst l) (fst l') (near_from_squares E n nq Phi Ar m F h em complete a i T gT total Ok (Phi f) v q q0 (snd l))
+        (near_from_squares E n nq Phi Ar m F h em complete a i T gT total Ok (Phi g) v' q' q0' (snd l'))
+    qed) ;
+End ;
+End ;
+Section (total : IsTotalMap E n nq Phi Ar m F h em complete a i) (U : (Pi (t : el (Rx E)) -> Operator E)) (gU : IsUnitaryFlow E n nq U)
+  (mU : MovesFirst E n nq Phi Ar m U)
+  (W : (Pi (t : el (Rx E)) -> Operator E)) (gW : IsUnitaryFlow E n nq W) (mW : MovesSecond E n nq Phi Ar m W) (G H H' : Operator E) (r : IsReflection E n nq G)
+    (q : IsQuadrantSign E n nq W gW G r Phi Ar m H) ;
+let Sl U := (slopesOf E n nq U) ;
+let Sw := (swappedMap E Phi Ar) ;
+let mS := (swapped_plane_map E Phi Ar m) ;
+let First := (fn (b c : Real) => flt Reals 1_R (fabs Reals b)) ;
+let Second := (fn (b c : Real) => flt Reals 1_R (fabs Reals c)) ;
+let P := (inPlaneSpan E Phi Ar m F h Second) ;
+let Q := (inPlaneSpan E Phi Ar m F h First) ;
+Schema second_keeps_halves : KeepsHalves E n nq Phi Ar m F h em complete a Second :=
+  (fn (b c : Real) (o : flt Reals 1_R (fabs Reals c)) => both (Both (Second (b +_R b +_R (-_R 1_R)) c) (Second (b +_R b +_R 1_R) c))
+    (Both (Second b (c +_R c +_R (-_R 1_R))) (Second b (c +_R c +_R 1_R)))
+    (both (Second (b +_R b +_R (-_R 1_R)) c) (Second (b +_R b +_R 1_R) c) o o) (doubled_past_unit Reals c o)) ;
+Schema first_keeps_halves : KeepsHalves E n nq Phi Ar m F h em complete a First :=
+  (fn (b c : Real) (o : flt Reals 1_R (fabs Reals b)) => both (Both (First (b +_R b +_R (-_R 1_R)) c) (First (b +_R b +_R 1_R) c))
+    (Both (First b (c +_R c +_R (-_R 1_R))) (First b (c +_R c +_R 1_R)))
+    (doubled_past_unit Reals b o) (both (First b (c +_R c +_R (-_R 1_R))) (First b (c +_R c +_R 1_R)) o o)) ;
+Schema second_common : HasCommonValues E (Sl U) (Sl W) (x. P x) := (span_has_values E n nq Phi Ar m F h em complete a Second W gW mW U gU mU
+  (second_keeps_halves E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q)) ;
+Schema first_common : HasCommonValues E (Sl U) (Sl W) (x. Q x) := (span_has_values E n nq Phi Ar m F h em complete a First W gW mW U gU mU
+  (first_keeps_halves E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q)) ;
+Schema second_kept : IsKeptPart E n nq U (x. P x) :=
+  (both (IsLinearDomain E (x. P x)) (Both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : P x) -> P ((U t) x))
+    (MeetsEachBall Reals N (fn (x : Vec) => P x))) (plane_span_linear E Phi Ar m F h Second)
+    (both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : P x) -> P ((U t) x)) (MeetsEachBall Reals N (fn (x : Vec) => P x))
+      (fn (t : Real) (t0 : 0_R <=_R t) (x : Vec) (p : P x) => span_kept_first E n nq Phi Ar m F h em complete a Second W gW mW U gU mU
+        (fn (b b' c : Real) (o : flt Reals 1_R (fabs Reals c)) => o) t x p)
+      (span_dense E n nq Phi Ar m F h em complete a i U gU total Second
+        (fn (f : PlaneMap) (t : Tame f) (e : Real) (e0 : pos E e) => dense_beside_axis E Phi Ar m F h em complete f t e e0)))) ;
+Schema first_kept : IsKeptPart E n nq W (x. Q x) :=
+  (both (IsLinearDomain E (x. Q x)) (Both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : Q x) -> Q ((W t) x))
+    (MeetsEachBall Reals N (fn (x : Vec) => Q x))) (plane_span_linear E Phi Ar m F h First)
+    (both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : Q x) -> Q ((W t) x)) (MeetsEachBall Reals N (fn (x : Vec) => Q x))
+      (fn (t : Real) (t0 : 0_R <=_R t) (x : Vec) (p : Q x) => span_kept_second E n nq Phi Ar m F h em complete a First W gW mW U gU mU
+        (fn (b c c' : Real) (o : flt Reals 1_R (fabs Reals b)) => o) t x p)
+      (span_dense E n nq Phi Ar m F h em complete a i U gU total First (fn (f : PlaneMap) (t : Tame f) (e : Real)
+        (e0 : pos E e) => dense_beside_other_axis E Phi Ar m F h em complete f t e e0)))) ;
+Schema second_exchanges (x : Vec) (p : P x) : ExchangesNear E n nq W G x :=
+  (exchanges_on_span E n nq W gW G r Phi Ar m H mW q F h Second (fn (b c : Real) (k : flt Reals 1_R (fabs Reals c)) => k) x p) ;
+Section (q' : IsQuadrantSign E n nq U gU G r (swappedMap E Phi Ar) Ar (swapped_plane_map E Phi Ar m) H') ;
+Schema first_moves_swapped : MovesSecond E n nq Sw Ar mS U := (fn (t : Real) (f : PlaneMap) (a : Tame f) => mU t (fn (x y : Real) => f y x)
+  (tame_swapped Reals f a)) ;
+Schema turned_product_vector (s b t c : Real) (s0 : pos E s) (t0 : pos E t) : Sw (fn (x y : Real) => (copyOf Reals F t c) x *_R (copyOf Reals F s b) y) = Phi
+  (fn (x y : Real) => (copyOf Reals F s b) x *_R (copyOf Reals F t c) y) :=
+  (swapped_product_vector E n nq Phi Ar m W gW mW (copyOf Reals F s b) (copyOf Reals F t c) (copy_is_good em Reals complete F h a s b s0 s b s0)
+    (copy_is_good em Reals complete F h a s b s0 t c t0)) ;
+Schema first_product_exchanges (s b t c : Real) (s0 : pos E s) (t0 : pos E t) (o : flt Reals 1_R (fabs Reals b)) : ExchangesNear E n nq U G
+  (Phi (copyProduct E Phi Ar m F h First s b t c)) :=
+  (transport Vec (x. ExchangesNear E n nq U G x) (Sw (copyProduct E Sw Ar mS F h Second t c s b)) (Phi (copyProduct E Phi Ar m F h First s b t c))
+    (turned_product_vector E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' s b t c s0 t0)
+    (product_exchanges E n nq U gU G r Sw Ar mS H' (first_moves_swapped E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q') q' F h Second t c s b t0 s0 o)) ;
+Schema first_exchanges (x : Vec) (p : Q x) : ExchangesNear E n nq U G x :=
+  (p (fn (x : Vec) => ExchangesNear E n nq U G x) (exchanges_domain E n nq U gU G r) (exchanges_zero E n nq U gU G r)
+    (fn (s b t c : Real) (s0 : pos E s) (t0 : pos E t) (o : flt Reals 1_R (fabs Reals b)) =>
+    first_product_exchanges E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' s b t c s0 t0 o)) ;
+let V := (reflectedGroup E n nq W G) ;
+let hV := (reflected_flow E n nq W gW G r) ;
+# See the head of the file.
+Schema example_domain (u : IsImaginaryNumber E i) (one : complex 1_R =_C rone (cf_ring (field_of E))) (hs : HilbertSpace E)
+  (cc : CountableChoice (Path Reals N)) (us : UniqueChoice Real Vec) (uv : UniqueChoice Vec Vec) :
+  Both (Both (IsEssentiallySelfAdjoint E (restrictedGraph E (generatorGraph E n nq U gU i u one) (x. (sumOfSpaces E (x. P x) (x. Q (G x))) x)))
+    (IsEssentiallySelfAdjoint E (restrictedGraph E (generatorGraph E n nq V hV i u one) (x. (sumOfSpaces E (x. P x) (x. Q (G x))) x))))
+    (CommuteOn E (generatorGraph E n nq U gU i u one) (generatorGraph E n nq V hV i u one) (x. (sumOfSpaces E (x. P x) (x. Q (G x))) x)) :=
+  (nelson_domain E n nq W gW G r U gU (x. P x) (x. Q x) (second_common E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q)
+    (first_common E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q)
+    (fn (x : Vec) (p : P x) => second_exchanges E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q x p)
+      (fn (x : Vec) (p : Q x) => first_exchanges E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' x p)
+    (second_kept E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q)
+      (first_kept E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q) i u one em hs cc us uv) ;
+Section (qm : (Forall (f : (Pi (x y : el (Rx E)) -> el (Rx E))) (t : IsTame (cf_reals (field_of E)) f)
+  (z : (Forall (x y : el (Rx E)) (l : 0_R <=_R x) -> f x y =_R 0_R)) -> H (Phi f) = - Phi f)) ;
+let Two := (1_R +_R 1_R) ;
+Section (c : (Pi (t : el (Rx E)) -> el (Rx E))) (g : (Exists (M : el (Rx E)) * IsLineGood (cf_reals (field_of E)) M c))
+  (zl : (Forall (y : el (Rx E)) (l : y <=_R 0_R) -> c y =_R 0_R)) (zr : (Forall (y : el (Rx E)) (l : 0_R <=_R y) -> c (y +_R (1_R +_R 1_R)) =_R 0_R)) ;
+let f0 := (fn (x y : Real) => c x *_R c y) ;
+let fW := (fn (x y : Real) => c x *_R c (y +_R Two)) ;
+let fU := (fn (x y : Real) => c (x +_R Two) *_R c y) ;
+let fB := (fn (x y : Real) => c (x +_R Two) *_R c (y +_R Two)) ;
+Schema start_tame : Tame f0 := (good_product_tame Reals c c g g) ;
+Schema moved_first_tame : Tame fU := (tame_after_shift Reals Two f0 (start_tame E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr)) ;
+Schema moved_second_tame : Tame fW := (tame_swapped Reals (fn (x y : Real) => c y *_R c (x +_R Two))
+  (tame_after_shift Reals Two (fn (x y : Real) => c y *_R c x) (tame_swapped Reals f0
+  (start_tame E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr)))) ;
+Schema moved_both_tame : Tame fB := (tame_after_shift Reals Two fW (moved_second_tame E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr)) ;
+Schema moved_second_vector : (W Two) (Phi f0) = Phi fW := (mW Two f0 (start_tame E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr)) ;
+Schema moved_first_vector : (U Two) (Phi f0) = Phi fU := (mU Two f0 (start_tame E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr)) ;
+Schema moved_first_then_second : (W Two) ((U Two) (Phi f0)) = Phi fB :=
+  (eq_trans Vec ((W Two) ((U Two) (Phi f0))) ((W Two) (Phi fU)) (Phi fB)
+    (eq_map Vec Vec (v. (W Two) v) ((U Two) (Phi f0)) (Phi fU) (moved_first_vector E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr))
+    (mW Two fU (moved_first_tame E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr))) ;
+Schema moved_second_then_first : (U Two) ((W Two) (Phi f0)) = Phi fB :=
+  (eq_trans Vec ((U Two) ((W Two) (Phi f0))) ((U Two) (Phi fW)) (Phi fB)
+    (eq_map Vec Vec (v. (U Two) v) ((W Two) (Phi f0)) (Phi fW) (moved_second_vector E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr))
+    (mU Two fW (moved_second_tame E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr))) ;
+Schema start_kept : G (Phi f0) = Phi f0 := ((fst q) f0 (start_tame E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr)
+  (fn (x y : Real) (l : y <=_R 0_R) => multiple_of_zero_value Reals (c x) (c y) (zl y l))) ;
+Schema moved_first_kept : G (Phi fU) = Phi fU := ((fst q) fU (moved_first_tame E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr) (fn (x y : Real) (l : y <=_R 0_R) => multiple_of_zero_value Reals (c (x +_R Two)) (c y) (zl y l))) ;
+Schema moved_second_kept : G (Phi fW) = Phi fW := ((fst q') (fn (x y : Real) => fW y x)
+  (tame_swapped Reals fW (moved_second_tame E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr))
+  (fn (x y : Real) (l : y <=_R 0_R) => first_zero_value Reals (c y) (c (x +_R Two)) (zl y l))) ;
+Schema moved_both_turned : G (Phi fB) = - Phi fB :=
+  (eq_trans Vec (G (Phi fB)) (H (Phi fB)) (- Phi fB) ((fst (snd q)) fB (moved_both_tame E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr) (fn (x y : Real) (l : 0_R <=_R y) => multiple_of_zero_value Reals (c (x +_R Two)) (c (y +_R Two)) (zr y l)))
+    (qm fB (moved_both_tame E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr)
+      (fn (x y : Real) (l : 0_R <=_R x) => first_zero_value Reals (c (x +_R Two)) (c (y +_R Two)) (zr x l)))) ;
+Schema not_commuting_at (x0 : Phi f0 ≠ 0) : (U Two) ((V Two) (Phi f0)) ≠ (V Two) ((U Two) (Phi f0)) :=
+  (reflected_not_commuting E n nq W gW G r U gU (x. P x) (x. Q x) (second_common E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q)
+    (first_common E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q)
+    (fn (x : Vec) (p : P x) => second_exchanges E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q x p)
+    (fn (x : Vec) (p : Q x) => first_exchanges E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' x p) Two Two (Phi f0) x0
+    (eq_trans Vec ((U Two) ((W Two) (Phi f0))) (Phi fB) ((W Two) ((U Two) (Phi f0)))
+      (moved_second_then_first E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr)
+      (eq_sym Vec ((W Two) ((U Two) (Phi f0))) (Phi fB) (moved_first_then_second E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr)))
+    (start_kept E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr)
+    (transport Vec (v. G v = v) (Phi fW) ((W Two) (Phi f0)) (eq_sym Vec ((W Two) (Phi f0)) (Phi fW)
+      (moved_second_vector E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr))
+      (moved_second_kept E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr))
+    (transport Vec (v. G v = v) (Phi fU) ((U Two) (Phi f0)) (eq_sym Vec ((U Two) (Phi f0)) (Phi fU)
+      (moved_first_vector E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr))
+      (moved_first_kept E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr))
+    (transport Vec (v. G v = - v) (Phi fB) ((W Two) ((U Two) (Phi f0)))
+      (eq_sym Vec ((W Two) ((U Two) (Phi f0))) (Phi fB) (moved_first_then_second E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr)) (moved_both_turned E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm c g zl zr))) ;
+End ;
+let bump := (copyOf Reals F 1_R 1_R) ;
+Schema bump_zero_left (y : Real) (l : y <=_R 0_R) : bump y =_R 0_R := (hump_zero_left Reals F h (1_R *_R y +_R (-_R 1_R))
+  (order_from_gap Reals y 0_R (1_R *_R y +_R (-_R 1_R)) (-_R 1_R) l (unit_shift_gap Reals y))) ;
+Schema bump_zero_right (y : Real) (l : 0_R <=_R y) : bump (y +_R Two) =_R 0_R :=
+  ((fst (fst (snd h))) (1_R *_R (y +_R Two) +_R (-_R 1_R)) (order_from_gap Reals 0_R y 1_R (1_R *_R (y +_R Two) +_R (-_R 1_R)) l (unit_shift_back Reals y))) ;
+Schema bump_at_one : bump 1_R =_R 1_R := (eq_trans Real (F (1_R *_R 1_R +_R (-_R 1_R))) (F 0_R) 1_R
+  (eq_map Real Real (z. F z) (1_R *_R 1_R +_R (-_R 1_R)) 0_R (unit_shift_start Reals)) (hump_at_zero Reals F h)) ;
+Schema start_not_zero (nz : (Forall (f : PlaneMap) (t : Tame f) (e : Phi f = 0) (x y : Real) -> f x y =_R 0_R))
+  (t : Tame (fn (x y : Real) => bump x *_R bump y)) : Phi (fn (x y : Real) => bump x *_R bump y) ≠ 0 :=
+  (fn (e : Phi (fn (x y : Real) => bump x *_R bump y) = 0) => unit_square_not_zero Reals (bump 1_R)
+    (bump_at_one E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm) (nz (fn (x y : Real) => bump x *_R bump y) t e 1_R 1_R)) ;
+# See the head of the file.
+Schema example_not_commuting (nz : (Forall (f : PlaneMap) (t : Tame f) (e : Phi f = 0) (x y : Real) -> f x y =_R 0_R)) :
+  (Exists (x : Vec) * (U Two) ((V Two) x) ≠ (V Two) ((U Two) x)) :=
+  ((fn (g : (Exists (M : Real) * IsLineGood Reals M bump)) => exists_intro (x. (U Two) ((V Two) x) ≠ (V Two) ((U Two) x))
+    (Phi (fn (x y : Real) => bump x *_R bump y))
+    (not_commuting_at E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm bump g
+      (fn (y : Real) (l : y <=_R 0_R) => bump_zero_left E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm y l)
+      (fn (y : Real) (l : 0_R <=_R y) => bump_zero_right E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm y l)
+      (start_not_zero E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm nz (good_product_tame Reals bump bump g g))))
+        (copy_is_good em Reals complete F h a 1_R 1_R (fzero_lt_one Reals) 1_R 1_R (fzero_lt_one Reals))) ;
+End ;
+End ;
+End ;
+End ;

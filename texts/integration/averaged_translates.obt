@@ -1,0 +1,120 @@
+# texts/integration/averaged_translates.obt
+# The function phi(x) = the integral of p(z) f(x + z) dz, where p >= 0 is a weight with the integral 1 (the convolution of f with p(-z)). Standard; prepared for the
+# kernel of the heat semigroup in chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   translates_measurable     (z, x) -> p(z) f(x + z) is measurable on E x E
+#   translates_integrable     it is integrable, if f is
+#   translates_swapped        the integral of phi(x) k(x) dx is that of p(z) H(z) dz, where H(z) is the integral of f(x + z) k(x) dx
+#   averaged_bounded, averaged_square_integrable     |phi| <= C, if |f| <= C, and phi is square-integrable
+#
+# Letters: J is an integral of bumps on E that translations keep. p, f and k are continuous and bounded, and f is integrable.
+# The premise orders says that an integrable function on E x E has both iterated integrals, which is fubini_powers (power_orders.obt) for E = K^n.
+# Proof: Tonelli, first over x: the integral of |f(x + z)| over x does not depend on z.
+use "iterated_weight.obt";
+use "power_orders.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema pair_sum_continuous (f : NumFun K (Vec E)) (c : IsContinuousMap K E (fieldNormed K) f) : IsContinuousMap K (normedProduct K E E) (fieldNormed K) (mapAfter K (normedProduct K E E) E (fieldNormed K) f (addMap K E)) :=
+  (fn (a : (XYPairs (Vec E) (Vec E))) => (continuous_after K (normedProduct K E E) E (fieldNormed K) f (addMap K E) a (c ((addMap K E) a)) ((linear_continuous K (normedProduct K E E) E (addMap K E) (add_linear K E) (add_bounded K E)) a))) ;
+Schema slope_is_continuous (f : NumFun K (Vec E)) (N : Scalar) (N0 : 0 <= N) (s : BumpSlope K E f N) : IsContinuousMap K E (fieldNormed K) f :=
+  (fn (a : Vec E) => (growth_continuous K E (fieldNormed K) f a (exists_intro (c. Both (0 < c) (GrowthNear K E (fieldNormed K) f a c)) (N + 1) (both (0 < N + 1) (GrowthNear K E (fieldNormed K) f a (N + 1)) (fadd_pos_right K N 1 N0 (fzero_lt_one K))
+    (exists_intro (d. Both (0 < d) (Forall (y : Vec E) (h : |y -_E a|_E < d) -> |f y - f a| <= (N + 1) * |y -_E a|_E)) 1 (both (0 < 1) (Forall (y : Vec E) (h : |y -_E a|_E < 1) -> |f y - f a| <= (N + 1) * |y -_E a|_E) (fzero_lt_one K)
+      (fn (y : Vec E) (h : |y -_E a|_E < 1) => (fle_trans K (|f y - f a|) (N * |y -_E a|_E) ((N + 1) * |y -_E a|_E) (s y a) (fmul_le_right K N (N + 1) (|y -_E a|_E) (norm_nonneg K E (y -_E a)) (fle_add_nonneg K N 1 (fst (fzero_lt_one K)))))))))))) ;
+Schema bump_continuous_map (f : NumFun K (Vec E)) (p : IsBump K E f) : IsContinuousMap K E (fieldNormed K) f := (exists_elim (N. a. (exists_elim (R. b. (slope_is_continuous K E f N (fst (fst b)) (fst (snd b)))) a)) p) ;
+Schema factors_paired (a b c : Scalar) : (a * b) * c = a * (b * c) := (calc (a * b) * c = a * (b * c) by algebra) ;
+Schema factor_abs_out (a b : Scalar) (a0 : 0 <= a) : a * |b| = |a * b| := (eq_sym Scalar (|a * b|) (a * |b|) (eq_trans Scalar (|a * b|) (|a| * |b|) (a * |b|) (fabs_mul K a b) (eq_map Scalar Scalar (z. z * |b|) (|a|) a (fabs_of_nonneg K a a0)))) ;
+Schema product_below_multiple (a b C : Scalar) (l : |b| <= C) : |a * b| <= C * |a| :=
+  (fle_eq K (|a| * |b|) (|a * b|) (|a| * C) (C * |a|) (eq_sym Scalar (|a * b|) (|a| * |b|) (fabs_mul K a b)) (rmul_comm (ring K) (|a|) C) (fmul_le K (|b|) C (|a|) (fabs_nonneg K a) l)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (S : IsSimpleIntegral K X L I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uq : UniqueChoice X (rel (ring K))) (pr : (SimpleProducts K X L)) ;
+open normed_signs K ;
+Schema times_bounded_integrable (E : NormedSpace K) (F : NumFun K X) (mF : (IsMeasurable K X L I F)) (A : Scalar) (jA : (IntegralIs K X L I (fn (x : X) => |F x|) A)) (k : NumFun K X) (mk : (IsMeasurable K X L I k)) (D : Scalar) (kb : (Forall (x : X) -> |k x| <= D)) : (IsIntegrable K X L I (fn (x : X) => F x * k x)) :=
+  (measurable_is_integrable em K complete X L I S (fn (x : X) => False) (null_empty K X L I S) (fn (x : X) => F x * k x) (measurable_product em K complete X L I S cc un uq pr F mF k mk) (fn (x : X) => D * |F x|)
+    (exists_intro (R. (IntegralIs K X L I (fn (x : X) => D * |F x|) R)) (D * A) (integral_is_multiple em K complete X L I S D (fn (x : X) => |F x|) A jA)) (fn (x : X) (t : (Not False)) => (product_below_multiple K E (F x) (k x) D (kb x)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E J)
+    (moves : (Forall (f : NumFun K (el (vecs E))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J f R)) (c : (el (vecs E))) -> (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (x : (el (vecs E))) => f (gadd (vecs E) x c)) R)))
+    (orders : (Forall (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) (R : (rel (ring K))) (j : (IntegralIs K (XYPairs (el (vecs E)) (el (vecs E))) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) => (IsBump K (normedProduct K E E) f)) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) => (iterated K (el (vecs E)) (el (vecs E)) J J f)) f R)) ->
+        (HasIteratedIntegral K (el (vecs E)) (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (swapped K (el (vecs E)) (el (vecs E)) f) R)))
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs E))))) (ce : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (el (vecs E)) (rel (ring K))) (uq : UniqueChoice (XYPairs (el (vecs E)) (el (vecs E))) (rel (ring K)))
+    (p : NumFun K (el (vecs E))) (p0 : (Forall (x : (el (vecs E))) -> (fle K (rzero (ring K)) (p x)))) (Cp : (rel (ring K))) (pb : (Forall (x : (el (vecs E))) -> (fle K (fabs K (p x)) Cp))) (pc : IsContinuousMap K E (fieldNormed K) p)
+    (p1 : (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J p (rone (ring K))))
+    (f : NumFun K (el (vecs E))) (C : (rel (ring K))) (fb : (Forall (x : (el (vecs E))) -> (fle K (fabs K (f x)) C))) (fc : IsContinuousMap K E (fieldNormed K) f) ;
+open normed_signs K ;
+let Pt := (XYPairs (Vec E) (Vec E)) ;
+let Both2 := (normedProduct K E E) ;
+let Bump := (fn (f : NumFun K (Vec E)) => (IsBump K E f)) ;
+let Bump2 := (fn (f : NumFun K Pt) => (IsBump K Both2 f)) ;
+let I2 := (fn (f : NumFun K Pt) => (iterated K (Vec E) (Vec E) J J f)) ;
+let w2 := (bump_product K E E J S J S) ;
+let F := (fn (a : Pt) => p (fst a) * f (snd a +_E fst a)) ;
+Schema translates_measurable : (IsMeasurable K Pt Bump2 I2 F) :=
+  (measurable_product em K complete Pt Bump2 I2 w2 cc un uq (bump_products K Both2) (fn (a : Pt) => p (fst a)) (continuous_first_measurable em K complete E E J S J S cc un ux uq p pc Cp pb) (fn (a : Pt) => f (snd a +_E fst a))
+    (measurable_same em K complete Pt Bump2 I2 w2 (fn (a : Pt) => f (fst a +_E snd a)) (continuous_measurable em K complete Both2 (fn (a : Pt) => f (fst a +_E snd a)) C (fn (a : Pt) => (fb (fst a +_E snd a))) I2 w2 cc un uq (pair_sum_continuous K E f fc))
+      (fn (a : Pt) => f (snd a +_E fst a)) (fn (a : Pt) => (eq_map (Vec E) Scalar (z. f z) (fst a +_E snd a) (snd a +_E fst a) (gcomm (vecs E) (fst a) (snd a)))))) ;
+Section (A : (rel (ring K))) (jA : (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (x : (el (vecs E))) => |f x|) A)) ;
+Schema translates_slice (z : Vec E) : (IntegralIs K (Vec E) Bump J (fn (x : Vec E) => |p z * f (x +_E z)|) (A * p z)) :=
+  (transport Scalar (y. (IntegralIs K (Vec E) Bump J (fn (x : Vec E) => |p z * f (x +_E z)|) y)) (p z * A) (A * p z) (rmul_comm (ring K) (p z) A)
+    (integral_is_same em K complete (Vec E) Bump J S (fn (x : Vec E) => p z * |f (x +_E z)|) (p z * A) (integral_is_multiple em K complete (Vec E) Bump J S (p z) (fn (x : Vec E) => |f (x +_E z)|) A (moves (fn (x : Vec E) => |f x|) A jA z))
+      (fn (x : Vec E) => |p z * f (x +_E z)|) (fn (x : Vec E) => (factor_abs_out K E (p z) (f (x +_E z)) (p0 z))))) ;
+Schema translates_finite : (FiniteIteratedIntegral K (Vec E) (Vec E) Bump J Bump J (fn (a : Pt) => |F a|) (A * 1)) :=
+  (exists_intro (g. (Both (IntegralIs K (Vec E) Bump J g (A * 1)) (Exists (N : (Pi (x : Vec E) -> prop)) * (Both (IsNull K (Vec E) Bump J N) (Forall (x : Vec E) (n : (Not (N x))) -> (IntegralIs K (Vec E) Bump J (slice K (Vec E) (Vec E) (fn (a : Pt) => |F a|) x) (g x)))))))
+    (fn (z : Vec E) => A * p z)
+    (both (IntegralIs K (Vec E) Bump J (fn (z : Vec E) => A * p z) (A * 1)) (Exists (N : (Pi (x : Vec E) -> prop)) * (Both (IsNull K (Vec E) Bump J N) (Forall (x : Vec E) (n : (Not (N x))) -> (IntegralIs K (Vec E) Bump J (slice K (Vec E) (Vec E) (fn (a : Pt) => |F a|) x) (A * p x)))))
+      (integral_is_multiple em K complete (Vec E) Bump J S A p 1 p1)
+      (exists_intro (N. (Both (IsNull K (Vec E) Bump J N) (Forall (x : Vec E) (n : (Not (N x))) -> (IntegralIs K (Vec E) Bump J (slice K (Vec E) (Vec E) (fn (a : Pt) => |F a|) x) (A * p x))))) (fn (x : Vec E) => False)
+        (both (IsNull K (Vec E) Bump J (fn (x : Vec E) => False)) (Forall (x : Vec E) (n : (Not False)) -> (IntegralIs K (Vec E) Bump J (slice K (Vec E) (Vec E) (fn (a : Pt) => |F a|) x) (A * p x)))
+          (null_empty K (Vec E) Bump J S) (fn (x : Vec E) (n : (Not False)) => (translates_slice em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA x)))))) ;
+Schema translates_integrable : (IntegralIs K Pt Bump2 I2 (fn (a : Pt) => |F a|) (A * 1)) :=
+  (snd (tonelli_bumps em K complete E E J S J S cc un ux F (translates_measurable em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc) (A * 1) (translates_finite em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA))) ;
+Section (phi : NumFun K (el (vecs E))) (jp : (Forall (x : (el (vecs E))) -> (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (z : (el (vecs E))) => p z * f (gadd (vecs E) x z)) (phi x)))) ;
+Section (k : NumFun K (el (vecs E))) (D : (rel (ring K))) (kb : (Forall (x : (el (vecs E))) -> |k x| <= D)) (kc : IsContinuousMap K E (fieldNormed K) k) ;
+let Fk := (fn (a : Pt) => F a * k (snd a)) ;
+Schema tested_integrable : (IsIntegrable K Pt Bump2 I2 Fk) :=
+  (times_bounded_integrable em K complete Pt Bump2 I2 w2 cc un uq (bump_products K Both2) E F (translates_measurable em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc) (A * 1) (translates_integrable em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA)
+    (fn (a : Pt) => k (snd a)) (continuous_second_measurable em K complete E E J S J S cc un ux uq k kc D kb) D (fn (a : Pt) => (kb (snd a)))) ;
+Schema value_slice (x : Vec E) (r : Scalar) (m : (IntegralIs K (Vec E) Bump J (slice K (Vec E) (Vec E) (swapped K (Vec E) (Vec E) Fk) x) r)) : k x * phi x = r :=
+  (integral_determined em K complete (Vec E) Bump J S (slice K (Vec E) (Vec E) (swapped K (Vec E) (Vec E) Fk) x) (k x * phi x) r
+    (integral_is_same em K complete (Vec E) Bump J S (fn (z : Vec E) => k x * (p z * f (x +_E z))) (k x * phi x) (integral_is_multiple em K complete (Vec E) Bump J S (k x) (fn (z : Vec E) => p z * f (x +_E z)) (phi x) (jp x))
+      (slice K (Vec E) (Vec E) (swapped K (Vec E) (Vec E) Fk) x) (fn (z : Vec E) => (rmul_comm (ring K) (k x) (p z * f (x +_E z))))) m) ;
+Schema tested_first (R : Scalar) (j : (IntegralIs K Pt Bump2 I2 Fk R)) : (IntegralIs K (Vec E) Bump J (fn (x : Vec E) => k x * phi x) R) :=
+  ((snd (orders Fk R j)) (fn (x : Vec E) => k x * phi x) (fn (x : Vec E) (r : Scalar) (m : (IntegralIs K (Vec E) Bump J (slice K (Vec E) (Vec E) (swapped K (Vec E) (Vec E) Fk) x) r)) => (value_slice em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp k D kb kc x r m))) ;
+Schema tested_values_integrable : (IsIntegrable K (Vec E) Bump J (fn (x : Vec E) => k x * phi x)) :=
+  (exists_elim (R. j. (exists_intro (R. (IntegralIs K (Vec E) Bump J (fn (x : Vec E) => k x * phi x) R)) R (tested_first em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp k D kb kc R j)))
+    (tested_integrable em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp k D kb kc)) ;
+Section (H : NumFun K (el (vecs E))) (jH : (Forall (z : (el (vecs E))) -> (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (x : (el (vecs E))) => f (gadd (vecs E) x z) * k x) (H z)))) ;
+Schema weight_slice (z : Vec E) (r : Scalar) (m : (IntegralIs K (Vec E) Bump J (slice K (Vec E) (Vec E) Fk z) r)) : p z * H z = r :=
+  (integral_determined em K complete (Vec E) Bump J S (slice K (Vec E) (Vec E) Fk z) (p z * H z) r
+    (integral_is_same em K complete (Vec E) Bump J S (fn (x : Vec E) => p z * (f (x +_E z) * k x)) (p z * H z) (integral_is_multiple em K complete (Vec E) Bump J S (p z) (fn (x : Vec E) => f (x +_E z) * k x) (H z) (jH z))
+      (slice K (Vec E) (Vec E) Fk z) (fn (x : Vec E) => (eq_sym Scalar ((p z * f (x +_E z)) * k x) (p z * (f (x +_E z) * k x)) (factors_paired K E (p z) (f (x +_E z)) (k x))))) m) ;
+Schema translates_swapped : (Exists (R : Scalar) * Both (IntegralIs K (Vec E) Bump J (fn (x : Vec E) => k x * phi x) R) (IntegralIs K (Vec E) Bump J (fn (z : Vec E) => p z * H z) R)) :=
+  (exists_elim (R. j. (exists_intro (R. Both (IntegralIs K (Vec E) Bump J (fn (x : Vec E) => k x * phi x) R) (IntegralIs K (Vec E) Bump J (fn (z : Vec E) => p z * H z) R)) R
+      (both (IntegralIs K (Vec E) Bump J (fn (x : Vec E) => k x * phi x) R) (IntegralIs K (Vec E) Bump J (fn (z : Vec E) => p z * H z) R) (tested_first em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp k D kb kc R j)
+        ((snd (fubini_bumps em K complete E E J S J S Fk R j)) (fn (z : Vec E) => p z * H z) (fn (z : Vec E) (r : Scalar) (m : (IntegralIs K (Vec E) Bump J (slice K (Vec E) (Vec E) Fk z) r)) => (weight_slice em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp k D kb kc H jH z r m))))))
+    (tested_integrable em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp k D kb kc)) ;
+End ;
+End ;
+Schema averaged_from_one_side (x : Vec E) (c : Scalar) (l : |c| <= 1) : c * phi x <= C :=
+  (fle_eq K (c * phi x) (c * phi x) (C * 1) C (refl (c * phi x)) (ring_one_right (ring K) C)
+    (integral_is_monotone em K complete (Vec E) Bump J S (fn (z : Vec E) => c * (p z * f (x +_E z))) (c * phi x) (integral_is_multiple em K complete (Vec E) Bump J S c (fn (z : Vec E) => p z * f (x +_E z)) (phi x) (jp x)) (fn (z : Vec E) => C * p z) (C * 1) (integral_is_multiple em K complete (Vec E) Bump J S C p 1 p1)
+      (fn (z : Vec E) => (fle_trans K (c * (p z * f (x +_E z))) (|c * (p z * f (x +_E z))|) (C * p z) (fle_abs K (c * (p z * f (x +_E z))))
+        (fle_trans K (|c * (p z * f (x +_E z))|) (1 * (C * p z)) (C * p z) (product_abs_below K c (p z * f (x +_E z)) 1 (C * p z) l (weight_below K (p z) (f (x +_E z)) C (p0 z) (fb (x +_E z)))) (fle_of_eq K (1 * (C * p z)) (C * p z) (rone_left (ring K) (C * p z)))))))) ;
+Schema averaged_bounded (x : Vec E) : |phi x| <= C :=
+  (abs_from_both K (phi x) C (fle_eq K (1 * phi x) (phi x) C C (rone_left (ring K) (phi x)) (refl C) (averaged_from_one_side em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp x 1 (one_bounded K)))
+    (averaged_from_one_side em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp x (-1) (fle_eq K (|1|) (| -1|) 1 1 (eq_sym Scalar (| -1|) (|1|) (fabs_neg K 1)) (refl 1) (one_bounded K)))) ;
+Schema averaged_integrable : (IsIntegrable K (Vec E) Bump J phi) :=
+  (exists_elim (R. j. (exists_intro (R. (IntegralIs K (Vec E) Bump J phi R)) R (integral_is_same em K complete (Vec E) Bump J S (fn (x : Vec E) => 1 * phi x) R j phi (fn (x : Vec E) => (rone_left (ring K) (phi x))))))
+    (tested_values_integrable em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp (fn (x : Vec E) => 1) 1 (fn (x : Vec E) => (one_bounded K)) (constant_continuous K E (fieldNormed K) 1))) ;
+Schema averaged_measurable : (IsMeasurable K (Vec E) Bump J phi) := (integrable_is_measurable em K complete (Vec E) Bump J S phi (averaged_integrable em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp)) ;
+Schema averaged_squares (B : Scalar) (b : (IntegralIs K (Vec E) Bump J (fn (x : Vec E) => |phi x|) B)) : (IsIntegrable K (Vec E) Bump J (fn (x : Vec E) => phi x * phi x)) :=
+  (times_bounded_integrable em K complete (Vec E) Bump J S ce un ux (bump_products K E) E phi (averaged_measurable em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp) B b phi (averaged_measurable em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp) C (fn (x : Vec E) => (averaged_bounded em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp x))) ;
+Schema averaged_square_integrable : (IsSquareIntegrable K (Vec E) Bump J phi) :=
+  (both (IsMeasurable K (Vec E) Bump J phi) (IsIntegrable K (Vec E) Bump J (fn (x : Vec E) => phi x * phi x)) (averaged_measurable em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp)
+    (exists_elim (R. j. (exists_elim (B. b. (averaged_squares em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp B b)) (integral_has_abs em K complete (Vec E) Bump J S phi R j))) (averaged_integrable em K complete E J S moves orders cc ce un ux uq p p0 Cp pb pc p1 f C fb fc A jA phi jp))) ;
+End ;
+End ;
+End ;

@@ -1,0 +1,191 @@
+# texts/functional_analysis/operator_sign.obt
+# The vectors on which a bounded symmetric operator X is at most 0, and those on which it is at least 0. For X = T - s these are the subspaces of the
+# spectral theorem (spectral_family.obt).
+#
+# How to read the names:
+#   IsBoundedSymmetric X   X is symmetric and has a bound
+#   IsOperatorModulus X W          W = |X|, the positive root of X^2 (operator_root.obt)
+#   NonpositivePart X      the vectors x with |X| x = -X x
+# Proved, for a bounded symmetric X with the modulus W:
+# - operator_modulus_exists, modulus_unique;
+# - part_value_below: <x, X x> <= 0 for x in the part;
+# - part_perp_value_above: <x, X x> >= 0 for x orthogonal to the part, as X x = |X| x there;
+# - part_subspace, part_closed: the part is a closed subspace;
+# - part_invariant, projection_commutes: a symmetric operator that commutes with X maps the part into itself, and commutes with the projection onto it.
+# Example: X(x1, x2) = (2 x1, -3 x2) on R^2: |X|(x1, x2) = (2 x1, 3 x2), and the part is the second axis.
+# [WHY] The part is defined with "there is a modulus", so it is a set for each X and no modulus has to be chosen.
+# Premises: only the modulus needs excluded middle, completeness and unique choice.
+use "operator_root.obt";
+use "closed_subspace_order.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
+# a + b = 0 and a >= 0 give b <= 0
+Schema opposite_below (a b : Scalar) (a0 : 0 <= a) (e : a + b = 0) : b <= 0 :=
+  fle_eq K (0 + b) b (a + b) 0 (calc 0 + b = b by algebra) e (fle_add K 0 a b a0) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+
+# ---- kernels, and projections that commute ----
+
+# <a, z> = 0 for all z gives a = 0
+Schema zero_from_products (a : Vec) (h : (Forall (z : Vec) -> inner a z =_C 0_C)) : a = 0 := ip_definite E a (h a) ;
+
+# M is the set of the zeros of a symmetric operator Z.
+Schema zeros_subspace (Z : Op) (s : SymmetricOperator E Z) (M : Subset (vectors E)) (i : (Forall (x : Vec) (m : M x) -> Z x = 0))
+    (j : (Forall (x : Vec) (e : Z x = 0) -> M x)) : SubspaceOf E M :=
+  (pair (z. (And (d : ClosedSub (vectors E) M) * (Forall (c : Complex) (x : Vec) (p : M x) -> M (c x)))) (j 0 (symmetric_at_zero E Z s))
+    (pair (d. (Forall (c : Complex) (x : Vec) (p : M x) -> M (c x)))
+      (fn (x y : Vec) (p : M x) (q : M y) =>
+        j (vsub E x y) (calc Z (vsub E x y) = vsub E (Z x) (Z y) by symmetric_sub E Z s x y = vsub E 0 (Z y) by i x p = vsub E 0 0 by i y q = 0 by group_neg_right (vectors E) 0))
+      (fn (c : Complex) (x : Vec) (p : M x) =>
+        j (c x) (calc Z (c x) = c \Scaling Z x by symmetric_multiples E Z s c x = c \Scaling 0 by i x p = 0 by group_hom_zero (vectors E) (vectors E) (r. c \Scaling r) (r. t. scale_sum_of_vectors E c r t))))) ;
+
+Schema zeros_closed (Z : Op) (s : SymmetricOperator E Z) (M : Subset (vectors E)) (i : (Forall (x : Vec) (m : M x) -> Z x = 0))
+    (j : (Forall (x : Vec) (e : Z x = 0) -> M x)) : ClosedSet E M :=
+  (fn (y : Vec) (c : (Closure E M) y) =>
+    j y
+      (zero_from_products E (Z y)
+        (fn (z : Vec) =>
+          (calc inner (Z y) z
+            =_C inner y (Z z)  by (s y) z
+            =_C 0_C
+                by (orthogonal_flip (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) (Z z) y
+                  (((perp_closure E M) (Z z)
+                    (fn (m : Vec) (k : M m) => (calc inner (Z z) m =_C inner z (Z m) by (s z) m =_C inner z 0 by i m k in Vec =_C 0_C by group_hom_zero (vectors E) C (v. inner z v) (v. t. ip_add_right E z v t)))) y c)))))) ;
+
+# S maps M into itself and is symmetric, so S(P x) is the part of S x in M
+Schema projection_commutes (M : Subset (vectors E)) (l : SubspaceOf E M) (P : Op) (g : GivesParts E M P) (S : Op) (s : SymmetricOperator E S)
+    (k : (Forall (x : Vec) (m : M x) -> M (S x))) : Commute (vectors E) S P :=
+  (fn (x : Vec) =>
+    (part_unique E M l (S x) (P (S x)) (S (P x)) (g (S x))
+      (both (M (S (P x))) ((PerpOf E M) (vsub E (S x) (S (P x)))) (k (P x) (fst (g x)))
+        (fn (m : Vec) (i : M m) =>
+          (calc inner (vsub E (S x) (S (P x))) m
+            =_C inner (S (vsub E x (P x))) m  by sym symmetric_sub E S s x (P x) in Vec
+            =_C inner (vsub E x (P x)) (S m)  by (s (vsub E x (P x))) m
+            =_C 0_C                           by ((snd (g x)) (S m)) (k m i)))))) ;
+
+# W x + X x = 0 gives <x, W x> + <x, X x> = 0
+Schema value_sum_zero (W X : Op) (w : SymmetricOperator E W) (s : SymmetricOperator E X) (x : Vec) (e : W x + X x = 0)
+    : formValue E W x +_R formValue E X x =_R 0_R :=
+  (eq_trans Real (formValue E W x +_R formValue E X x) (formValue E (fn (x : Vec) => W x + X x) x) 0_R
+    (eq_sym Real (formValue E (fn (x : Vec) => W x + X x) x) (formValue E W x +_R formValue E X x) (form_value_plus E W X w s x))
+    (form_value_unique E (fn (x : Vec) => W x + X x) (symmetric_plus E W X w s) x 0_R
+      (calc complex 0_R
+        =_C 0_C                  by creal_zero E
+        =_C inner x 0            by sym group_hom_zero (vectors E) C (v. inner x v) (v. z. ip_add_right E x v z)
+        =_C inner x (W x + X x)  by sym e in Vec))) ;
+
+# ---- bounded symmetric operators and their modulus ----
+
+# X is symmetric, and |<x, X x>| <= c |x|^2 for some c and all x.
+# Example: X(x1, x2) = (2 x1, -3 x2) on R^2 with c = 3.
+# Counterexample: the quarter turn X(x1, x2) = (-x2, x1), as it is not symmetric.
+abbrevFm IsBoundedSymmetric (X : Op) := Both (SymmetricOperator E X) (Exists (c : Real) * Both (0_R <=_R c) (FormWithin E X c)) ;
+
+# W is a positive root of X^2 and commutes along X^2: W is |X|.
+# Example: X(x1, x2) = (2 x1, -3 x2) and W(x1, x2) = (2 x1, 3 x2) on R^2.
+# Counterexample: W = X for the same X, as X is not positive.
+abbrevFm IsOperatorModulus (X W : Op) := Both (IsPositiveRoot E (fn (x : Vec) => X (X x)) W) (CommutesAlong E (fn (x : Vec) => X (X x)) W) ;
+
+Schema square_positive (X : Op) (s : SymmetricOperator E X) : IsPositive E (fn (x : Vec) => X (X x)) :=
+  (positive_from_values E (fn (x : Vec) => X (X x)) (symmetric_product E X X s s (fn (x : Vec) => refl (X (X x))))
+    (fn (x : Vec) =>
+      (transport Real (r. 0_R <=_R r) (sqnorm (X x)) (formValue E (fn (x : Vec) => X (X x)) x)
+        (eq_sym Real (formValue E (fn (x : Vec) => X (X x)) x) (sqnorm (X x)) (square_value E X s x))
+        (square_nonneg E (X x))))) ;
+
+# <x, X^2 x> = |X x|^2 <= c^2 |x|^2
+Schema square_bounded (X : Op) (s : SymmetricOperator E X) (c : Real) (c0 : 0_R <=_R c) (k : FormWithin E X c) (x : Vec)
+    : formValue E (fn (x : Vec) => X (X x)) x <=_R c *_R c *_R sqnorm x :=
+  (transport Real (r. r <=_R c *_R c *_R sqnorm x) (sqnorm (X x)) (formValue E (fn (x : Vec) => X (X x)) x)
+    (eq_sym Real (formValue E (fn (x : Vec) => X (X x)) x) (sqnorm (X x)) (square_value E X s x))
+    ((operator_below_form E X s c c0 (form_squares_from_within E X s c k)) x)) ;
+
+Schema modulus_unique (X : Op) (b : IsBoundedSymmetric E X) (W V : Op) (i : IsOperatorModulus E X W) (j : IsOperatorModulus E X V) (x : Vec) : W x = V x :=
+  (exists_elim
+    (c. k. (positive_root_unique E (fn (x : Vec) => X (X x)) W V (fst i) (snd i) (fst j) (c *_R c) (fmul_nonneg Reals c c (fst k) (fst k))
+        (fn (x : Vec) => square_bounded E X (fst b) c (fst k) (snd k) x) x))
+    (snd b)) ;
+
+# X |X| = |X| X
+Schema modulus_commutes (X : Op) (s : SymmetricOperator E X) (W : Op) (i : IsOperatorModulus E X W) : Commute (vectors E) X W :=
+  (snd i) X s (fn (x : Vec) => refl (X (X (X x)))) ;
+
+# ---- the part ----
+
+# The vectors x with |X| x + X x = 0.
+# Example: X(x1, x2) = (2 x1, -3 x2) on R^2: the second axis.
+abbrevTerm NonpositivePart (X : Op) : Subset (vectors E) := (fn (x : Vec) => (Exists (W : Op) * Both (IsOperatorModulus E X W) (W x + X x = 0))) ;
+
+Schema part_member (X W : Op) (i : IsOperatorModulus E X W) (x : Vec) (e : W x + X x = 0) : (NonpositivePart E X) x :=
+  (exists_intro (W. Both (IsOperatorModulus E X W) (W x + X x = 0)) W (both (IsOperatorModulus E X W) (W x + X x = 0) i e)) ;
+
+Schema part_sum_zero (X : Op) (b : IsBoundedSymmetric E X) (W : Op) (i : IsOperatorModulus E X W) (x : Vec) (p : (NonpositivePart E X) x) : W x + X x = 0 :=
+  (exists_elim (V. j. (calc W x + X x = V x + X x by modulus_unique E X b W V i (fst j) x = 0 by snd j)) p) ;
+
+Schema part_value_below (X : Op) (s : SymmetricOperator E X) (x : Vec) (p : (NonpositivePart E X) x) : formValue E X x <=_R 0_R :=
+  (exists_elim
+    (W. i. (opposite_below Reals (formValue E W x) (formValue E X x) (form_value_nonneg E W (fst (fst (fst i))) x)
+        (value_sum_zero E W X (fst (fst (fst (fst i)))) s x (snd i))))
+    p) ;
+
+# x orthogonal to the part: |X| x = X x, because |X| z - X z is in the part for each z
+Schema part_perp_same (X : Op) (s : SymmetricOperator E X) (W : Op) (i : IsOperatorModulus E X W) (x : Vec) (q : (PerpOf E (NonpositivePart E X)) x) : W x = X x :=
+  (group_sub_zero (vectors E) (W x) (X x)
+    (zero_from_products E (vsub E (W x) (X x))
+      (fn (z : Vec) =>
+        (calc inner (vsub E (W x) (X x)) z
+          =_C inner (W x) z -_C inner (X x) z      by inner_sub_left E (W x) (X x) z
+          =_C inner x (W z) -_C inner (X x) z      by ((fst (fst (fst i))) x) z
+          =_C inner x (W z) -_C inner x (X z)      by (s x) z
+          =_C inner x (vsub E (W z) (X z))         by sym inner_sub_right E x (W z) (X z)
+          =_C 0_C
+              by ((q (vsub E (W z) (X z)))
+                (part_member E X W i (vsub E (W z) (X z))
+                  (roots_cancel E (fn (x : Vec) => X (X x)) W X (fst i) s (fn (x : Vec) => refl (X (X x))) (modulus_commutes E X s W i) z))))))) ;
+
+Schema part_perp_value_above (X : Op) (s : SymmetricOperator E X) (W : Op) (i : IsOperatorModulus E X W) (x : Vec) (q : (PerpOf E (NonpositivePart E X)) x)
+    : 0_R <=_R formValue E X x :=
+  (transport Vec (v. 0_R <=_R fhalf Reals *_R Cross E x v) (W x) (X x) (part_perp_same E X s W i x q) (form_value_nonneg E W (fst (fst i)) x)) ;
+
+# a symmetric operator that commutes with X maps the part into itself
+Schema part_invariant (X S : Op) (s : SymmetricOperator E S) (c : Commute (vectors E) S X) (x : Vec) (p : (NonpositivePart E X) x) : (NonpositivePart E X) (S x) :=
+  (exists_elim
+    (W. i. (part_member E X W (fst i) (S x)
+        (calc W (S x) + X (S x)
+          = S (W x) + X (S x)
+              by sym ((snd (fst i)) S s (fn (x : Vec) => (calc S (X (X x)) = X (S (X x)) by c (X x) = X (X (S x)) by c x))) x
+          = S (W x) + S (X x)  by sym c x
+          = S (W x + X x)      by sym symmetric_additive E S s (W x) (X x)
+          = S 0                by snd i
+          = 0                  by symmetric_at_zero E S s)))
+    p) ;
+
+Schema part_subspace (X : Op) (b : IsBoundedSymmetric E X) (W : Op) (i : IsOperatorModulus E X W) : SubspaceOf E (NonpositivePart E X) :=
+  (zeros_subspace E (fn (x : Vec) => W x + X x) (symmetric_plus E W X (fst (fst (fst i))) (fst b)) (NonpositivePart E X)
+    (fn (x : Vec) (p : (NonpositivePart E X) x) => part_sum_zero E X b W i x p) (fn (x : Vec) (e : W x + X x = 0) => part_member E X W i x e)) ;
+
+Schema part_closed (X : Op) (b : IsBoundedSymmetric E X) (W : Op) (i : IsOperatorModulus E X W) : ClosedSet E (NonpositivePart E X) :=
+  (zeros_closed E (fn (x : Vec) => W x + X x) (symmetric_plus E W X (fst (fst (fst i))) (fst b)) (NonpositivePart E X)
+    (fn (x : Vec) (p : (NonpositivePart E X) x) => part_sum_zero E X b W i x p) (fn (x : Vec) (e : W x + X x = 0) => part_member E X W i x e)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+
+Schema operator_modulus_exists (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (X : Op) (b : IsBoundedSymmetric E X) : (Exists (W : Op) * IsOperatorModulus E X W) :=
+  (exists_elim
+    (c. k. (positive_root_exists em E uc h (fn (x : Vec) => X (X x)) (square_positive E X (fst b)) (c *_R c) (fmul_nonneg Reals c c (fst k) (fst k))
+        (fn (x : Vec) => square_bounded E X (fst b) c (fst k) (snd k) x)))
+    (snd b)) ;
+
+End ;

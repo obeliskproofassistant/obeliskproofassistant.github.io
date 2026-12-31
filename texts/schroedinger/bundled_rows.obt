@@ -1,0 +1,121 @@
+# texts/schroedinger/bundled_rows.obt
+# rows_near_weighted (weighted_rows.obt) with its premises gathered, so that the theorem on L^2(K^r) does not take too many steps. From chapter 5 of the author's
+# thesis on Schroedinger operators (#19). Letters as in weighted_rows.obt.
+#
+#   gap_below_of_growth   |S(h) x - S'(h) x| <= e^(Mh) h c |x| for h >= 0 gives <= h C |x| for h <= t, with C = e^(Mt) c
+#   bundled_rows_near     |<kk'(t/2, x), kk'(t/2, y)> - <kk(t/2, x), kk(t/2, y)>| <= t e^(Mt) B, if <N r(s, x), r(t - s, y)> <= B for 0 < s < t
+#   gap_slope_of_two      the slope of S - S' from those of P - S and P - S'
+#   comparable_rows_near  bundled_rows_near with still fewer premises: AreComparable, AreRowFamilies, IsMeasuredGap and IsWeightBelow
+use "weighted_rows.obt";
+use "resolvent_domain.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (S S' : TimeFamily K E) ;
+open normed_signs K ;
+let diff h x := ((S h) x -_E (S' h) x) ;
+# |S(h) x - S'(h) x| <= h c |x| for 0 <= h <= t
+# Example: S(h) = e^(-h) and S'(h) = 1 on R with c = 1. Counterexample: the same S and S' with c = 0 and t = 1.
+abbrevFm IsGapBelow (c t : Scalar) := (Forall (h : Scalar) (h0 : 0 <= h) (l : h <= t) (x : Vec E) -> |diff h x|_E <= h * (c * |x|_E)) ;
+# S(h) x - S'(h) x = h W x + o(h)
+# Example: S(h) = e^(-h), S'(h) = 1 and W x = -x on R. Counterexample: the same S and S' with W = 0.
+abbrevFm IsGapSlope (W : Fun K E E) := (Forall (x : Vec E) (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (l : h <= d) -> |diff h x -_E h \Scaling_E W x|_E <= h * e))) ;
+Schema growth_regrouped (a h z : Scalar) : a * (h * z) = h * (a * z) := (calc a * (h * z) = h * (a * z) by algebra) ;
+Schema gap_below_of_growth (M : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (c t : Scalar) (c0 : 0 <= c) (t0 : 0 <= t) (n : (Forall (h : Scalar) (h0 : 0 <= h) (x : Vec E) -> |diff h x|_E <= inv (d h) * (h * (c * |x|_E)))) : IsGapBelow K E S S' (inv (d t) * c) t :=
+  (fn (h : Scalar) (h0 : 0 <= h) (l : h <= t) (x : Vec E) =>
+    ((fn (u0 : 0 <= h * (c * |x|_E)) =>
+      (fle_trans K (|diff h x|_E) (inv (d h) * (h * (c * |x|_E))) (h * (inv (d t) * c * |x|_E)) (n h h0 x)
+        (fle_eq K (inv (d h) * (h * (c * |x|_E))) (inv (d h) * (h * (c * |x|_E))) (inv (d t) * (h * (c * |x|_E))) (h * (inv (d t) * c * |x|_E)) (refl (inv (d h) * (h * (c * |x|_E)))) (calc inv (d t) * (h * (c * |x|_E)) = h * (inv (d t) * c * |x|_E) by algebra)
+          (fmul_le_right K (inv (d h)) (inv (d t)) (h * (c * |x|_E)) u0 (growth_below K M d i t h h0 l)))))
+      (fmul_nonneg K h (c * |x|_E) h0 (fmul_nonneg K c (|x|_E) c0 (norm_nonneg K E x))))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (P S : TimeFamily K E) (V : Fun K E E) ;
+open normed_signs K ;
+# P(h) x - S(h) x = h V x + o(h)
+# Example: P(h) = 1, S(h) = e^(-h) and V x = x on R. Counterexample: the same P and S with V = 0.
+abbrevFm HasPotentialSlope := (Forall (x : Vec E) (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (l : h <= d) -> IsNear K E (h * e) ((P h) x -_E (S h) x) (h \Scaling_E V x)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (S S' P : TimeFamily K E) (V V' : Fun K E E) (lS : FamilyLinear K E S) (lS' : FamilyLinear K E S') ;
+open normed_signs K ;
+Schema gap_slope_of_two (h : HasPotentialSlope K E P S V) (h' : HasPotentialSlope K E P S' V') : IsGapSlope K E S S' (fn (x : Vec E) => V' x -_E V x) := (difference_slope em K complete E (x. y. g x y) ig S S' P V V' lS lS' h h') ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) ;
+open normed_signs K ;
+# W <= N on D
+# Example: N x = 2 x and W x = x on R with D the numbers >= 0. Counterexample: N x = x and W x = 2 x there.
+abbrevFm LiesBelowSize (W N : Fun K E E) := (Forall (x : Vec E) (h : D x) -> D (N x -_E W x)) ;
+# -N <= W on D
+# Example: N x = 2 x and W x = -x on R with D the numbers >= 0. Counterexample: N x = x and W x = -2 x there.
+abbrevFm LiesAboveSize (W N : Fun K E E) := (Forall (x : Vec E) (h : D x) -> D (N x +_E W x)) ;
+# N maps D to D
+# Example: N x = 2 x on R with D the numbers >= 0. Counterexample: N x = -x there.
+abbrevFm KeepsRows (N : Fun K E E) := (Forall (x : Vec E) (h : D x) -> D (N x)) ;
+# <N x, y> = <x, N y>
+# Example: N x = 2 x on R. Counterexample: the rotation of R^2 by a right angle.
+abbrevFm MovesAcross (N : Fun K E E) := (Forall (x y : Vec E) -> g (N x) y = g x (N y)) ;
+# N keeps the cone D, is symmetric, and -N <= W <= N on D
+# Example: N x = 2 x and W x = -x on R with D the numbers >= 0. Counterexample: N x = x and W x = 2 x there.
+abbrevFm IsSizeOf (W N : Fun K E E) := (Both (LiesBelowSize K E (x. y. g x y) D W N) (Both (LiesAboveSize K E (x. y. g x y) D W N) (Both (KeepsRows K E (x. y. g x y) D N) (MovesAcross K E (x. y. g x y) D N)))) ;
+Schema size_of_intro (W N : Fun K E E) (up : LiesBelowSize K E (x. y. g x y) D W N) (lo : LiesAboveSize K E (x. y. g x y) D W N) (kN : KeepsRows K E (x. y. g x y) D N) (yN : MovesAcross K E (x. y. g x y) D N) : IsSizeOf K E (x. y. g x y) D W N :=
+  (both (LiesBelowSize K E (x. y. g x y) D W N) (Both (LiesAboveSize K E (x. y. g x y) D W N) (Both (KeepsRows K E (x. y. g x y) D N) (MovesAcross K E (x. y. g x y) D N))) up (both (LiesAboveSize K E (x. y. g x y) D W N) (Both (KeepsRows K E (x. y. g x y) D N) (MovesAcross K E (x. y. g x y) D N)) lo (both (KeepsRows K E (x. y. g x y) D N) (MovesAcross K E (x. y. g x y) D N) kN yN))) ;
+# S(t) is symmetric for t >= 0
+# Example: S(t) = e^(-t) on R. Counterexample: the rotations of R^2 by the angle t.
+abbrevFm IsSymmetricFamily (S : TimeFamily K E) := (Forall (h : Scalar) (h0 : 0 <= h) (x y : Vec E) -> g ((S h) x) y = g x ((S h) y)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (S S' : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
+  (hr : (HasOrderedRows K E (x. y. g x y) D M d P S F V rho)) (hr' : (HasOrderedRows K E (x. y. g x y) D M d P S' F V rho))
+  (kk kk' : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E)))) (fam : (IsRowFamily K E F M d S V rho kk)) (fam' : (IsRowFamily K E F M d S' V rho kk')) (cS : StronglyContinuous K E S) (cS' : StronglyContinuous K E S') (sy : (IsSymmetricFamily K E (x. y. g x y) D S)) (sy' : (IsSymmetricFamily K E (x. y. g x y) D S'))
+  (e : (rel (ring K))) (e0 : (fle K (rzero (ring K)) e)) (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (j : (IsDecay K e a)) (below : (IsNearlyBelow K E D a S S')) (above : (IsNearlyBelow K E D a S' S))
+  (W N : Fun K E E) (size : (IsSizeOf K E (x. y. g x y) D W N)) (slope : (IsGapSlope K E S S' W)) (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) (c : (rel (ring K))) (c0 : (fle K (rzero (ring K)) c)) (near : (IsGapBelow K E S S' c t)) (x y : (el (vecs F))) (B : (rel (ring K))) ;
+open normed_signs K ;
+Schema bundled_rows_near (b : (Forall (s : Scalar) (s0 : 0 < s) (l : s < t) -> g (N ((V (-_F x)) (rho s))) ((V (-_F y)) (rho (t - s))) <= B)) : |g ((kk (half * t)) y) ((kk (half * t)) x) - g ((kk' (half * t)) x) ((kk' (half * t)) y)| <= t * (inv (d t) * B) :=
+  (rows_near_weighted em K complete E (x. y. g x y) D M d P S S' F V rho (fst hr) (fst (snd hr)) (fst (snd (snd hr))) (fst (snd hr')) (fst (snd (snd hr'))) (fst (snd (snd (snd hr)))) (snd (snd (snd (snd hr)))) kk kk' fam fam' W N (fst size) (fst (snd size)) (fst (snd (snd size))) (snd (snd (snd size))) t t0 x y B b cS cS' sy sy' e e0 a j below above c c0 near slope) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) ;
+open normed_signs K ;
+let A1 S S' := (Both (StronglyContinuous K E S) (StronglyContinuous K E S')) ;
+let A2 S S' := (Both (IsSymmetricFamily K E (x. y. g x y) D S) (IsSymmetricFamily K E (x. y. g x y) D S')) ;
+let A3 a S S' := (Both (IsNearlyBelow K E D a S S') (IsNearlyBelow K E D a S' S)) ;
+# S and S' are continuous and symmetric, and a(t) S(t) <= S'(t) and a(t) S'(t) <= S(t) on D
+# Example: S(t) = 1 and S'(t) = e^(-t) on R, with a(t) = e^(-t) and D the numbers >= 0. Counterexample: the same S and S' with a(t) = 1.
+abbrevFm AreComparable (a : (Pi (t : Scalar) -> Scalar)) (S S' : TimeFamily K E) := (Both (A1 S S') (Both (A2 S S') (A3 a S S'))) ;
+Schema comparable_intro (a : (Pi (t : Scalar) -> Scalar)) (S S' : TimeFamily K E) (cS : StronglyContinuous K E S) (cS' : StronglyContinuous K E S') (sy : (IsSymmetricFamily K E (x. y. g x y) D S)) (sy' : (IsSymmetricFamily K E (x. y. g x y) D S')) (below : (IsNearlyBelow K E D a S S')) (above : (IsNearlyBelow K E D a S' S)) : AreComparable K E (x. y. g x y) D a S S' :=
+  (both (A1 S S') (Both (A2 S S') (A3 a S S')) (both (StronglyContinuous K E S) (StronglyContinuous K E S') cS cS') (both (A2 S S') (A3 a S S') (both (IsSymmetricFamily K E (x. y. g x y) D S) (IsSymmetricFamily K E (x. y. g x y) D S') sy sy') (both (IsNearlyBelow K E D a S S') (IsNearlyBelow K E D a S' S) below above))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E)))) ;
+open normed_signs K ;
+# <N r(s, x), r(t - s, y)> <= B for 0 < s < t, where r(s, x) = V(-x) rho(s)
+# Example: N = 0 and B = 0. Counterexample: N = 0 and B = -1.
+abbrevFm IsWeightBelow (N : Fun K E E) (t : Scalar) (x y : Vec F) (B : Scalar) := (Forall (s : Scalar) (s0 : 0 < s) (l : s < t) -> g (N ((V (-_F x)) (rho s))) ((V (-_F y)) (rho (t - s))) <= B) ;
+End ;
+
+Section (K : OrderedField) (E F : NormedSpace K) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (S S' : TimeFamily K E) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E)))) (kk kk' : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E)))) ;
+let Q1 := (IsRowFamily K E F M d S V rho kk) ;
+let Q2 := (IsRowFamily K E F M d S' V rho kk') ;
+# kk(t, x) are the rows for S and kk'(t, x) those for S'
+# Example: S = S' = P and kk(t, x) = kk'(t, x) = V(-x) rho(t). Counterexample: S = S' = P and kk'(t, x) = 2 V(-x) rho(t).
+abbrevFm AreRowFamilies := (Both Q1 Q2) ;
+Schema row_families (fam : Q1) (fam' : Q2) : (AreRowFamilies K E F M d S S' V rho kk kk') := (both Q1 Q2 fam fam') ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (S S' : TimeFamily K E) (W N : Fun K E E) ;
+open normed_signs K ;
+let B1 := (IsSizeOf K E (x. y. g x y) D W N) ;
+let B2 := (IsGapSlope K E S S' W) ;
+# S - S' has the slope W at 0, N is a size of W, and |S(h) x - S'(h) x| <= h c |x| for h <= t
+# Example: S(h) = e^(-h), S'(h) = 1, W x = -x and N x = x on R, with c = 1. Counterexample: the same with N = 0.
+abbrevFm IsMeasuredGap (c t : Scalar) := (Both B1 (Both B2 (IsGapBelow K E S S' c t))) ;
+Schema measured_gap (c t : Scalar) (size : B1) (slope : B2) (near : (IsGapBelow K E S S' c t)) : (IsMeasuredGap K E (x. y. g x y) D S S' W N c t) := (both B1 (Both B2 (IsGapBelow K E S S' c t)) size (both B2 (IsGapBelow K E S S' c t) slope near)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (S S' : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
+  (hr : (HasOrderedRows K E (x. y. g x y) D M d P S F V rho)) (hr' : (HasOrderedRows K E (x. y. g x y) D M d P S' F V rho)) (kk kk' : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E)))) (fams : (AreRowFamilies K E F M d S S' V rho kk kk')) (e : (rel (ring K))) (e0 : (fle K (rzero (ring K)) e)) (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (j : (IsDecay K e a)) (com : (AreComparable K E (x. y. g x y) D a S S'))
+  (W N : Fun K E E) (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) (c : (rel (ring K))) (c0 : (fle K (rzero (ring K)) c)) (ms : (IsMeasuredGap K E (x. y. g x y) D S S' W N c t)) (x y : (el (vecs F))) (B : (rel (ring K))) ;
+open normed_signs K ;
+Schema comparable_rows_near (b : (IsWeightBelow K E (x. y. g x y) F V rho N t x y B)) : |g ((kk (half * t)) y) ((kk (half * t)) x) - g ((kk' (half * t)) x) ((kk' (half * t)) y)| <= t * (inv (d t) * B) :=
+  (bundled_rows_near em K complete E (x. y. g x y) D M d P S S' F V rho hr hr' kk kk' (fst fams) (snd fams) (fst (fst com)) (snd (fst com)) (fst (fst (snd com))) (snd (fst (snd com))) e e0 a j (fst (snd (snd com))) (snd (snd (snd com))) W N (fst ms) (fst (snd ms)) t t0 c c0 (snd (snd ms)) x y B b) ;
+End ;

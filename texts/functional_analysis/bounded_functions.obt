@@ -1,0 +1,363 @@
+# texts/functional_analysis/bounded_functions.obt
+# Bounded continuous functions of a self-adjoint operator that need not be bounded: f(A) is a bounded operator that is defined everywhere.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 2.44, i) and ii), for continuous real functions.
+#
+# How to read the names (P is the spectral family of A, D(c) = P(c) - P(-c)):
+#   IsWholeFunctionOf P f T   T is f(A): it is f(A) up to the interval of c for each c
+#   IsBoundedFunction f m     |f(r)| <= m for all r
+# Proved:
+# - windows_separate: vectors with the same windows are equal;
+# - whole_function_unique: there is at most one f(A); whole_function_graph: it is the operator of function_graph.obt;
+# - piece_bounded: a piece of f(A) is not longer than m on its window;
+# - whole_function_exists: f(A) exists if f is bounded and continuous, and |f(A) x| <= m |x|;
+# - whole_functions_commute, whole_function_of_product, whole_function_of_sum, whole_function_of_multiple: the laws of the functional calculus.
+#
+# [WHY] The pieces S D(c) x of f(A) x form nested sets as in function_exists.obt, so completeness gives the value, and no sequence is chosen.
+use "function_graph.obt";
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (c : (el (Rx E))) (c0 : (fle (cf_reals (field_of E)) (gzero (Rx E)) c)) (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (sup : SupremumLaw (cf_reals (field_of E))) (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Fam := (Pi (r : Real) -> Operator E) ;
+let D := (windowOf E P c) ;
+let l0 := (gneg R c) ;
+Section (Q : Fam) (q : IsClipped E P c Q) (F : Op) (k : IsFunctionOf E Q f c F) ;
+Schema clipped_function_window (x : Vec) (w : D x = x) : D (F x) = F x :=
+  proof
+    let H := (stepOf E Q l0 c)
+    show D (F x) = F x by eq_trans Vec (D (F x)) (H (F x)) (F x) (eq_sym Vec (H (F x)) (D (F x)) (clipped_window E P p c c0 Q q (F x)))
+      (eq_trans Vec (H (F x)) (F (H x)) (F x) (eq_sym Vec (F (H x)) (H (F x)) ((step_commutes E F (fst (fst k)) Q (snd (fst k)) l0 c) x))
+        (eq_map Vec Vec (v. F v) (H x) x (eq_trans Vec (H x) (D x) x (clipped_window E P p c c0 Q q x) w)))
+  qed ;
+Schema clipped_function_value (x : Vec) (w : D x = x) : HasValueWithin em E P p c c0 f x (F x) :=
+  (fn (e : Real) (e0 : pos E e) =>
+    proof
+      obtain d where hd by (snd k) e e0
+      show (Exists (d : Real) * Both (pos E d) (Forall (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R d) (o : IsWithinOne Reals c a) -> sqnorm (stepError E P r s (f a) x (F x)) <=_R e *_R e *_R sqnorm ((stepOf E P r s) x))) by
+        exists_intro (d. Both (pos E d) (Forall (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R d) (o : IsWithinOne Reals c a) -> sqnorm (stepError E P r s (f a) x (F x)) <=_R e *_R e *_R sqnorm ((stepOf E P r s) x))) d
+          (both (pos E d) (Forall (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R d) (o : IsWithinOne Reals c a) -> sqnorm (stepError E P r s (f a) x (F x)) <=_R e *_R e *_R sqnorm ((stepOf E P r s) x)) (fst hd)
+            (fn (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R d) (o : IsWithinOne Reals c a) =>
+              proof
+                let H := (stepOf E Q r s)
+                let J := (stepOf E P r s)
+                have a1 : F (H x) = J (F x) by eq_trans Vec (F (H x)) (H (F x)) (J (F x)) ((step_commutes E F (fst (fst k)) Q (snd (fst k)) r s) x) (clipped_step E P p c c0 Q q r s (F x) (clipped_function_window em E P p c c0 f sup uc Q q F k x w))
+                show dsq E (J (F x)) (complex (f a) \Scaling (J x)) <=_R e *_R e *_R sqnorm (J x) by transport Vec (v. dsq E v (complex (f a) \Scaling (J x)) <=_R e *_R e *_R sqnorm (J x)) (F (H x)) (J (F x)) a1
+                  (transport Vec (v. dsq E (F (H x)) (complex (f a) \Scaling v) <=_R e *_R e *_R sqnorm v) (H x) (J x) (clipped_step E P p c c0 Q q r s x w) ((snd hd) r s a i j m o x))
+              qed))
+    qed) ;
+# a piece of f(A) agrees on its window with f of the clipped family
+Schema clipped_function_agrees (S : Op) (i : IsFunctionOf E P f c S) (x : Vec) (w : D x = x) : S x = F x :=
+  (one_value_on_window em E P p c c0 f sup uc x (S x) (F x) w (piece_in_window em E P p c c0 f S i x w) (clipped_function_window em E P p c c0 f sup uc Q q F k x w) (function_has_value em E P p c c0 f S i x) (clipped_function_value em E P p c c0 f sup uc Q q F k x w)) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (v : FadesAway E P) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+
+Schema windows_separate (y z : Vec) (h : (Forall (c : Real) (c0 : 0_R <=_R c) -> (windowOf E P c) y = (windowOf E P c) z)) : y = z :=
+  (dsq_definite E y z (fzero_of_small Reals (dsq E y z) (square_nonneg E (vsub E y z)) (e. e0.
+    proof
+      have q0 : pos E (quarterReal E e) by fquarter_pos Reals e e0
+      obtain c1 where h1 by window_near E P v y (quarterReal E e) q0
+      obtain c2 where h2 by window_near E P v z (quarterReal E e) q0
+      let c := (fmax Reals c1 c2)
+      have l1 : c1 <=_R c by fle_max_left Reals c1 c2
+      show dsq E y z <=_R e by near_common E y ((windowOf E P c) y) z e (dsq_near_flip E y ((windowOf E P c) y) (quarterReal E e) ((snd h1) c l1))
+        (transport Vec (w. dsq E w z <=_R quarterReal E e) ((windowOf E P c) z) ((windowOf E P c) y) (eq_sym Vec ((windowOf E P c) y) ((windowOf E P c) z) (h c (fle_trans Reals 0_R c1 c (fst h1) l1)))
+          (dsq_near_flip E z ((windowOf E P c) z) (quarterReal E e) ((snd h2) c (fle_max_right Reals c1 c2))))
+    qed))) ;
+
+# See the head of the file.
+# Example: A(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on l^2, f(r) = 1/(1 + r^2) and T(x1, x2, ...) = (x1/2, x2/5, x3/10, ...).
+# Counterexample: the same with T(x1, x2, x3, ...) = (x1/2, x2/5, 0, 0, ...).
+abbrevFm IsWholeFunctionOf (f : RealFun) (T : Op) := (Forall (c : Real) -> IsFunctionOf E P f c T) ;
+Schema whole_function_unique (f : RealFun) (T S : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) (k : IsWholeFunctionOf em E sup P p uc v f S) (x : Vec) : T x = S x :=
+  (windows_separate em E sup P p uc v (T x) (S x) (fn (c : Real) (c0 : 0_R <=_R c) =>
+    proof
+      let D := (windowOf E P c)
+      show D (T x) = D (S x) by eq_trans Vec (D (T x)) (T (D x)) (D (S x)) (piece_keeps_window em E P p c c0 f T (h c) x)
+        (eq_trans Vec (T (D x)) (S (D x)) (D (S x)) (pieces_agree em E P p c c0 f sup uc T S (h c) (k c) (D x) (window_twice E P p c c0 x)) (eq_sym Vec (D (S x)) (S (D x)) (piece_keeps_window em E P p c c0 f S (k c) x)))
+    qed)) ;
+Schema whole_function_graph (f : RealFun) (T : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) (x : Vec) : (functionGraph E P f) x (T x) :=
+  (fn (c : Real) (c0 : 0_R <=_R c) (S : Op) (i : IsFunctionOf E P f c S) =>
+    proof
+      let D := (windowOf E P c)
+      show D (T x) = S (D x) by eq_trans Vec (D (T x)) (T (D x)) (S (D x)) (piece_keeps_window em E P p c c0 f T (h c) x) (pieces_agree em E P p c c0 f sup uc T S (h c) i (D x) (window_twice E P p c c0 x))
+    qed) ;
+
+Section (nc : NestedComplete E) ;
+# Conversely, an operator that is defined everywhere and lies in the graph is f(A).
+Section (f : RealFun) (h : (Forall (c : Real) -> IsEvenlyContinuous E f c)) (T : Op) (g : (Forall (x : Vec) -> (functionGraph E P f) x (T x))) ;
+Schema graph_operator_symmetric : SymmetricOperator E T := (fn (x y : Vec) => eq_sym Complex (inner x (T y)) (inner (T x) y) ((function_graph_symmetric em E sup P p f uc h nc v) x (T x) (g x) y (T y) (g y))) ;
+Schema graph_operator_commutes (r : Real) (x : Vec) : T ((P r) x) = (P r) (T x) :=
+  (windows_separate em E sup P p uc v (T ((P r) x)) ((P r) (T x)) (fn (c : Real) (c0 : 0_R <=_R c) =>
+    proof
+      let D := (windowOf E P c)
+      obtain (S : Op) where i by function_piece_exists em E sup P p f h uc nc c c0
+      have a : D (T ((P r) x)) = S ((P r) (D x)) by eq_trans Vec (D (T ((P r) x))) (S (D ((P r) x))) (S ((P r) (D x))) ((g ((P r) x)) c c0 S i) (eq_map Vec Vec (w. S w) (D ((P r) x)) ((P r) (D x)) (window_commutes E P p c c0 r x))
+      have b : D ((P r) (T x)) = (P r) (S (D x)) by eq_trans Vec (D ((P r) (T x))) ((P r) (D (T x))) ((P r) (S (D x))) (window_commutes E P p c c0 r (T x)) (eq_map Vec Vec (w. (P r) w) (D (T x)) (S (D x)) ((g x) c c0 S i))
+      show D (T ((P r) x)) = D ((P r) (T x)) by eq_trans Vec (D (T ((P r) x))) (S ((P r) (D x))) (D ((P r) (T x))) a
+        (eq_trans Vec (S ((P r) (D x))) ((P r) (S (D x))) (D ((P r) (T x))) ((snd (fst i)) r (D x)) (eq_sym Vec (D ((P r) (T x))) ((P r) (S (D x))) b))
+    qed)) ;
+Schema graph_operator_on_window (c : Real) (c0 : 0_R <=_R c) (S : Op) (i : IsFunctionOf E P f c S) (x : Vec) (w : (windowOf E P c) x = x) : T x = S x :=
+  (transport Vec (z. T z = S z) ((windowOf E P c) x) x w
+    (windows_separate em E sup P p uc v (T ((windowOf E P c) x)) (S ((windowOf E P c) x)) (fn (b : Real) (b0 : 0_R <=_R b) =>
+      proof
+        let y := ((windowOf E P c) x)
+        obtain (R : Op) where j by function_piece_exists em E sup P p f h uc nc b b0
+        show (windowOf E P b) (T y) = (windowOf E P b) (S y) by eq_trans Vec ((windowOf E P b) (T y)) (R ((windowOf E P b) y)) ((windowOf E P b) (S y)) ((g y) b b0 R j)
+          (eq_sym Vec ((windowOf E P b) (S y)) (R ((windowOf E P b) y)) ((function_graph_piece em E sup P p f uc c c0 S i x) b b0 R j))
+      qed))) ;
+Schema graph_operator_piece (b : Real) (b0 : 0_R <=_R b) : IsFunctionOf E P f b T :=
+  proof
+    let c := (b +_R 1_R +_R 1_R)
+    have bc : b <=_R c by fle_trans Reals b (b +_R 1_R) c (one_more Reals b) (one_more Reals (b +_R 1_R))
+    have c0 : 0_R <=_R c by fle_trans Reals 0_R b c b0 bc
+    obtain (S : Op) where i by function_piece_exists em E sup P p f h uc nc c c0
+    show IsFunctionOf E P f b T by function_intro E P b f T (graph_operator_symmetric em E sup P p uc v nc f h T g) (fn (r : Real) (x : Vec) => graph_operator_commutes em E sup P p uc v nc f h T g r x)
+      (fn (e : Real) (e0 : pos E e) =>
+        proof
+          obtain d where hd by near_together E P c f f S S i i e e0
+          show (Exists (d : Real) * Both (pos E d) (NearOnSteps E P f b d e T)) by near_intro E P b f T d e (fst (fst hd))
+            (fn (r s a : Real) (i1 : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R d) (o : IsWithinOne Reals b a) (x : Vec) =>
+              proof
+                let y := ((stepOf E P r s) x)
+                have w : (windowOf E P c) y = y by step_in_window E P p c c0 r s (step_starts_later Reals b r s a d (snd (fst hd)) j m o) (fle_trans Reals r a s i1 j) (step_ends_before Reals b r s a d (snd (fst hd)) i1 m o) x
+                show dsq E (T y) (complex (f a) \Scaling y) <=_R e *_R e *_R sqnorm y by transport Vec (z. dsq E z (complex (f a) \Scaling y) <=_R e *_R e *_R sqnorm y) (S y) (T y)
+                  (eq_sym Vec (T y) (S y) (graph_operator_on_window em E sup P p uc v nc f h T g c c0 S i y w)) ((fst (snd hd)) r s a i1 j m (within_longer Reals b c a bc o) x)
+              qed)
+        qed)
+  qed ;
+Schema graph_operator_whole : IsWholeFunctionOf em E sup P p uc v f T :=
+  (fn (c : Real) => shorter_interval E P f c (fmax Reals 0_R c) (fle_max_right Reals 0_R c) T (graph_operator_piece em E sup P p uc v nc f h T g (fmax Reals 0_R c) (fle_max_left Reals 0_R c))) ;
+End ;
+
+# |f(r)| <= m for all r
+# Example: f(r) = 1/(1 + r^2) and m = 1.
+# Counterexample: f(r) = r, for each m.
+abbrevFm IsBoundedFunction (f : RealFun) (m : Real) := Both (0_R <=_R m) (Forall (r : Real) -> fabs Reals (f r) <=_R m) ;
+Section (f : RealFun) (h : (Forall (c : Real) -> IsEvenlyContinuous E f c)) (m : Real) (bf : IsBoundedFunction em E sup P p uc v nc f m) ;
+Schema piece_bounded (c : Real) (c0 : 0_R <=_R c) (S : Op) (i : IsFunctionOf E P f c S) (x : Vec) (w : (windowOf E P c) x = x) : sqnorm (S x) <=_R m *_R m *_R sqnorm x :=
+  proof
+    obtain (Q : (Pi (r : Real) -> Operator E)) where q by clipped_exists em E P p c c0 uc
+    have qf : IsProjectionFamily E Q by clipped_projections E P p c c0 Q q
+    have ql : LivesWithin E Q c by clipped_lives E P p c c0 Q q
+    obtain (F : Op) where k by function_exists em E sup Q qf c ql f (h c) (unique_choice_for_vectors em E uc) nc
+    show sqnorm (S x) <=_R m *_R m *_R sqnorm x by transport Vec (z. sqnorm z <=_R m *_R m *_R sqnorm x) (F x) (S x) (eq_sym Vec (S x) (F x) (clipped_function_agrees em E P p c c0 f sup uc Q q F k S i x w))
+      (function_bounded em E sup Q qf c ql f m (both (0_R <=_R m) (Forall (a : Real) (k : IsWithinOne Reals c a) -> fabs Reals (f a) <=_R m) (fst bf) (fn (a : Real) (k : IsWithinOne Reals c a) => (snd bf) a)) F k x)
+  qed ;
+# S x and S y are near for vectors x and y of the window that are near
+Schema piece_near (c : Real) (c0 : 0_R <=_R c) (S : Op) (i : IsFunctionOf E P f c S) (x y : Vec) (wx : (windowOf E P c) x = x) (wy : (windowOf E P c) y = y) (t e : Real) (l : t *_R (m *_R m) <=_R e) (n : dsq E x y <=_R t) : dsq E (S x) (S y) <=_R e :=
+  proof
+    let D := (windowOf E P c)
+    let u := (vsub E x y)
+    have w : D u = u by eq_trans Vec (D u) (vsub E (D x) (D y)) u (symmetric_sub E D (window_symmetric E P p c c0) x y) (eq_map2 Vec Vec Vec (a. b. vsub E a b) (D x) x (D y) y wx wy)
+    show dsq E (S x) (S y) <=_R e by transport Vec (z. sqnorm z <=_R e) (S u) (vsub E (S x) (S y)) (symmetric_sub E S (fst (fst i)) x y)
+      (fle_trans Reals (sqnorm (S u)) (m *_R m *_R sqnorm u) e (piece_bounded em E sup P p uc v nc f h m bf c c0 S i u w)
+        (fle_trans Reals (m *_R m *_R sqnorm u) (t *_R (m *_R m)) e (fle_eq Reals (m *_R m *_R sqnorm u) (m *_R m *_R sqnorm u) (m *_R m *_R t) (t *_R (m *_R m)) (refl (m *_R m *_R sqnorm u)) (rmul_comm (ring Reals) (m *_R m) t) (fmul_le Reals (sqnorm u) t (m *_R m) (fsquare_nonneg Reals m) n)) l))
+  qed ;
+# the vectors S D(c) x for the c from which on D(b) x is nearer to x than e
+# Example: A = 0 on R, f(r) = r + 2 and x = 1: only the number 2, for each e > 0.
+abbrevTerm pieceValues (x : Vec) : SubsetFamily E :=
+  (fn (e : Real) => (fn (y : Vec) => (Exists (c : Real) * (Exists (S : Op) * Both (Both (0_R <=_R c) (Forall (b : Real) (l : c <=_R b) -> dsq E x ((windowOf E P b) x) <=_R e)) (Both (IsFunctionOf E P f c S) (S ((windowOf E P c) x) = y)))))) ;
+Schema piece_value_intro (x : Vec) (e c : Real) (S : Op) (hc : Both (0_R <=_R c) (Forall (b : Real) (l : c <=_R b) -> dsq E x ((windowOf E P b) x) <=_R e)) (i : IsFunctionOf E P f c S) (y : Vec) (j : S ((windowOf E P c) x) = y) : ((pieceValues em E sup P p uc v nc f h m bf x) e) y :=
+  (exists_intro (c. (Exists (S : Op) * Both (Both (0_R <=_R c) (Forall (b : Real) (l : c <=_R b) -> dsq E x ((windowOf E P b) x) <=_R e)) (Both (IsFunctionOf E P f c S) (S ((windowOf E P c) x) = y)))) c
+    (exists_intro (S. Both (Both (0_R <=_R c) (Forall (b : Real) (l : c <=_R b) -> dsq E x ((windowOf E P b) x) <=_R e)) (Both (IsFunctionOf E P f c S) (S ((windowOf E P c) x) = y))) S
+      (both (Both (0_R <=_R c) (Forall (b : Real) (l : c <=_R b) -> dsq E x ((windowOf E P b) x) <=_R e)) (Both (IsFunctionOf E P f c S) (S ((windowOf E P c) x) = y)) hc (both (IsFunctionOf E P f c S) (S ((windowOf E P c) x) = y) i j)))) ;
+Schema later_window (b c : Real) (b0 : 0_R <=_R b) (l : b <=_R c) (x : Vec) : (windowOf E P c) ((windowOf E P b) x) = (windowOf E P b) x :=
+  (step_in_window E P p c (fle_trans Reals 0_R b c b0 l) (gneg R b) b (fle_neg Reals b c l) (opposite_before_itself Reals b b0) l x) ;
+# two pieces at x, the second with the larger window
+Schema ordered_pieces_near (x : Vec) (t e : Real) (l : t *_R (m *_R m) <=_R e) (b c : Real) (b0 : 0_R <=_R b) (bc : b <=_R c) (nb : dsq E x ((windowOf E P b) x) <=_R quarterReal E t) (nc' : dsq E x ((windowOf E P c) x) <=_R quarterReal E t)
+    (S T : Op) (i : IsFunctionOf E P f b S) (j : IsFunctionOf E P f c T) : dsq E (S ((windowOf E P b) x)) (T ((windowOf E P c) x)) <=_R e :=
+  proof
+    have c0 : 0_R <=_R c by fle_trans Reals 0_R b c b0 bc
+    let y := ((windowOf E P b) x)
+    let z := ((windowOf E P c) x)
+    show dsq E (S y) (T z) <=_R e by transport Vec (w. dsq E w (T z) <=_R e) (T y) (S y)
+      (eq_sym Vec (S y) (T y) (pieces_agree_on_both em E sup P p f uc b c b0 c0 S T i j y (window_twice E P p b b0 x) (later_window em E sup P p uc v nc f h m bf b c b0 bc x)))
+      (piece_near em E sup P p uc v nc f h m bf c c0 T j y z (later_window em E sup P p uc v nc f h m bf b c b0 bc x) (window_twice E P p c c0 x) t e l (near_common E y x z t nb nc'))
+  qed ;
+Schema piece_values_small (x : Vec) : SmallMembers E (pieceValues em E sup P p uc v nc f h m bf x) :=
+  (fn (e : Real) (e0 : pos E e) =>
+    proof
+      obtain t where ht by small_factor Reals (m *_R m) e (fsquare_nonneg Reals m) e0
+      let d := (quarterReal E t)
+      let V := ((pieceValues em E sup P p uc v nc f h m bf x) d)
+      have s : SmallSet E V e by (fn (y z : Vec) (a : V y) (b : V z) =>
+        proof
+          obtain c1 where a1 by a
+          obtain (S : Op) where a2 by a1
+          obtain c2 where b1 by b
+          obtain (T : Op) where b2 by b1
+          let y' := (S ((windowOf E P c1) x))
+          let z' := (T ((windowOf E P c2) x))
+          let n1 := ((snd (fst a2)) c1 (fle_refl Reals c1))
+          let n2 := ((snd (fst b2)) c2 (fle_refl Reals c2))
+          show dsq E y z <=_R e by transport Vec (w. dsq E w z <=_R e) y' y (snd (snd a2)) (transport Vec (w. dsq E y' w <=_R e) z' z (snd (snd b2))
+            (or_elim (c1 <=_R c2) (c2 <=_R c1) (dsq E y' z' <=_R e)
+              (l. ordered_pieces_near em E sup P p uc v nc f h m bf x t e (snd (snd ht)) c1 c2 (fst (fst a2)) l n1 n2 S T (fst (snd a2)) (fst (snd b2)))
+              (l. dsq_near_flip E z' y' e (ordered_pieces_near em E sup P p uc v nc f h m bf x t e (snd (snd ht)) c2 c1 (fst (fst b2)) l n2 n1 T S (fst (snd b2)) (fst (snd a2))))
+              (fle_total Reals c1 c2)))
+        qed)
+      show (Exists (d : Real) * Both (pos E d) (SmallSet E ((pieceValues em E sup P p uc v nc f h m bf x) d) e)) by
+        exists_intro (d. Both (pos E d) (SmallSet E ((pieceValues em E sup P p uc v nc f h m bf x) d) e)) d (both (pos E d) (SmallSet E V e) (fquarter_pos Reals t (fst ht)) s)
+    qed) ;
+Schema piece_values_cauchy (x : Vec) : CauchyFamily E (pieceValues em E sup P p uc v nc f h m bf x) :=
+  proof
+    let V := (pieceValues em E sup P p uc v nc f h m bf x)
+    have a : Inhabited E V by (fn (e : Real) (e0 : pos E e) =>
+      proof
+        obtain c where hc by window_near E P v x e e0
+        obtain (S : Op) where i by function_piece_exists em E sup P p f h uc nc c (fst hc)
+        let y := (S ((windowOf E P c) x))
+        show (Exists (y : Vec) * (V e) y) by exists_intro (y. (V e) y) y (piece_value_intro em E sup P p uc v nc f h m bf x e c S hc i y (refl y))
+      qed)
+    have n : Nested E V by (fn (d e : Real) (l : d <=_R e) (y : Vec) (k : (V d) y) =>
+      proof
+        obtain c where k1 by k
+        obtain (S : Op) where k2 by k1
+        show (V e) y by piece_value_intro em E sup P p uc v nc f h m bf x e c S (both (0_R <=_R c) (Forall (b : Real) (l : c <=_R b) -> dsq E x ((windowOf E P b) x) <=_R e) (fst (fst k2))
+          (fn (b : Real) (l' : c <=_R b) => fle_trans Reals (dsq E x ((windowOf E P b) x)) d e ((snd (fst k2)) b l') l)) (fst (snd k2)) y (snd (snd k2))
+      qed)
+    show CauchyFamily E V by both (Inhabited E V) (Both (Nested E V) (SmallMembers E V)) a (both (Nested E V) (SmallMembers E V) n (piece_values_small em E sup P p uc v nc f h m bf x))
+  qed ;
+# the window of a member of pieceValues is near the piece of that window
+Schema member_window_near (x : Vec) (c : Real) (c0 : 0_R <=_R c) (S : Op) (i : IsFunctionOf E P f c S) (t e : Real) (l : t *_R (m *_R m) <=_R e) (y : Vec) (k : ((pieceValues em E sup P p uc v nc f h m bf x) t) y) : dsq E ((windowOf E P c) y) (S ((windowOf E P c) x)) <=_R e :=
+  proof
+    obtain b where k1 by k
+    obtain (T : Op) where k2 by k1
+    let b0 := (fst (fst k2))
+    let j := (fst (snd k2))
+    let D := (windowOf E P c)
+    let H := (windowOf E P b)
+    let w := (D (H x))
+    have wc : D w = w by window_twice E P p c c0 (H x)
+    have wb : H w = w by eq_trans Vec (H (D (H x))) (D (H (H x))) w (windows_commute em E sup P p f uc b c b0 (H x)) (eq_map Vec Vec (z. D z) (H (H x)) (H x) (window_twice E P p b b0 x))
+    have a : D y = S w by eq_trans Vec (D y) (T w) (S w)
+      (eq_trans Vec (D y) (D (T (H x))) (T w) (eq_map Vec Vec (z. D z) y (T (H x)) (eq_sym Vec (T (H x)) y (snd (snd k2)))) (eq_sym Vec (T w) (D (T (H x))) ((step_commutes E T (fst (fst j)) P (snd (fst j)) (gneg R c) c) (H x))))
+      (pieces_agree_on_both em E sup P p f uc b c b0 c0 T S j i w wb wc)
+    have n : dsq E w (D x) <=_R t by transport Vec (z. sqnorm z <=_R t) (D (vsub E (H x) x)) (vsub E w (D x)) (symmetric_sub E D (window_symmetric E P p c c0) (H x) x)
+      (fle_trans Reals (sqnorm (D (vsub E (H x) x))) (dsq E (H x) x) t (window_contracts E P p c c0 (vsub E (H x) x)) (dsq_near_flip E x (H x) t ((snd (fst k2)) b (fle_refl Reals b))))
+    show dsq E (D y) (S (D x)) <=_R e by transport Vec (z. dsq E z (S (D x)) <=_R e) (S w) (D y) (eq_sym Vec (D y) (S w) a)
+      (piece_near em E sup P p uc v nc f h m bf c c0 S i w (D x) wc (window_twice E P p c c0 x) t e l n)
+  qed ;
+Schema common_point_in_graph (x y : Vec) (k : CommonPoint E (pieceValues em E sup P p uc v nc f h m bf x) y) : (functionGraph E P f) x y :=
+  (fn (c : Real) (c0 : 0_R <=_R c) (S : Op) (i : IsFunctionOf E P f c S) =>
+    proof
+      let D := (windowOf E P c)
+      let z := (S (D x))
+      show D y = z by dsq_definite E (D y) z (fzero_of_small Reals (dsq E (D y) z) (square_nonneg E (vsub E (D y) z)) (e. e0.
+        proof
+          let q := (quarterReal E e)
+          have q0 : pos E q by fquarter_pos Reals e e0
+          obtain t where ht by small_factor Reals (m *_R m) q (fsquare_nonneg Reals m) q0
+          obtain (u : Vec) where hu by k t (fst ht) q q0
+          have a : dsq E (D u) (D y) <=_R q by transport Vec (z. sqnorm z <=_R q) (D (vsub E u y)) (vsub E (D u) (D y)) (symmetric_sub E D (window_symmetric E P p c c0) u y)
+            (fle_trans Reals (sqnorm (D (vsub E u y))) (dsq E u y) q (window_contracts E P p c c0 (vsub E u y)) (snd hu))
+          show dsq E (D y) z <=_R e by near_common E (D y) (D u) z e a (member_window_near em E sup P p uc v nc f h m bf x c c0 S i t q (snd (snd ht)) u (fst hu))
+        qed))
+    qed) ;
+# the length of a vector is at most a if those of its windows are
+Schema length_from_windows (z : Vec) (a : Real) (n : (Forall (c : Real) (c0 : 0_R <=_R c) -> sqnorm ((windowOf E P c) z) <=_R a)) : sqnorm z <=_R a :=
+  (fle_of_all_above Reals (sqnorm z) a (t. t0.
+    proof
+      obtain c where hc by window_near E P v z t t0
+      let D := (windowOf E P c)
+      let c0 := (fst hc)
+      show sqnorm z <=_R a +_R t by transport Real (r. r <=_R a +_R t) (sqnorm (D z) +_R dsq E z (D z)) (sqnorm z) (projection_splits E D (window_symmetric E P p c c0) (fn (x : Vec) => window_twice E P p c c0 x) z)
+        (fle_add_both Reals (sqnorm (D z)) a (dsq E z (D z)) t (n c c0) ((snd hc) c (fle_refl Reals c)))
+    qed)) ;
+Schema graph_one_value (x y z : Vec) (a : (functionGraph E P f) x y) (b : (functionGraph E P f) x z) : z = y :=
+  (windows_separate em E sup P p uc v z y (fn (c : Real) (c0 : 0_R <=_R c) =>
+    proof
+      obtain (S : Op) where i by function_piece_exists em E sup P p f h uc nc c c0
+      show (windowOf E P c) z = (windowOf E P c) y by eq_trans Vec ((windowOf E P c) z) (S ((windowOf E P c) x)) ((windowOf E P c) y) (b c c0 S i) (eq_sym Vec ((windowOf E P c) y) (S ((windowOf E P c) x)) (a c c0 S i))
+    qed)) ;
+Schema whole_function_bounded (T : Op) (wh : IsWholeFunctionOf em E sup P p uc v f T) (x : Vec) : sqnorm (T x) <=_R m *_R m *_R sqnorm x :=
+  (length_from_windows em E sup P p uc v nc f h m bf (T x) (m *_R m *_R sqnorm x) (fn (c : Real) (c0 : 0_R <=_R c) =>
+    proof
+      let y := ((windowOf E P c) x)
+      show sqnorm ((windowOf E P c) (T x)) <=_R m *_R m *_R sqnorm x by transport Vec (z. sqnorm z <=_R m *_R m *_R sqnorm x) (T y) ((windowOf E P c) (T x)) (eq_sym Vec ((windowOf E P c) (T x)) (T y) (piece_keeps_window em E P p c c0 f T (wh c) x))
+        (fle_trans Reals (sqnorm (T y)) (m *_R m *_R sqnorm y) (m *_R m *_R sqnorm x) (piece_bounded em E sup P p uc v nc f h m bf c c0 T (wh c) y (window_twice E P p c c0 x)) (fmul_le Reals (sqnorm y) (sqnorm x) (m *_R m) (fsquare_nonneg Reals m) (window_contracts E P p c c0 x)))
+    qed)) ;
+Schema graph_value_exists (x : Vec) : (Exists (y : Vec) * Both ((functionGraph E P f) x y) (Forall (z : Vec) (k : (functionGraph E P f) x z) -> z = y)) :=
+  proof
+    let G := (functionGraph E P f)
+    obtain (y : Vec) where hy by nc (pieceValues em E sup P p uc v nc f h m bf x) (piece_values_cauchy em E sup P p uc v nc f h m bf x)
+    have a : G x y by common_point_in_graph em E sup P p uc v nc f h m bf x y hy
+    show (Exists (y : Vec) * Both (G x y) (Forall (z : Vec) (k : G x z) -> z = y)) by exists_intro (y. Both (G x y) (Forall (z : Vec) (k : G x z) -> z = y)) y (both (G x y) (Forall (z : Vec) (k : G x z) -> z = y) a (fn (z : Vec) (k : G x z) => graph_one_value em E sup P p uc v nc f h m bf x y z a k))
+  qed ;
+Schema whole_function_exists : (Exists (T : Op) * IsWholeFunctionOf em E sup P p uc v f T) :=
+  proof
+    obtain (T : (Pi (x : Vec) -> Vec)) where g by ((unique_choice_for_vectors em E uc) (functionGraph E P f)) (fn (x : Vec) => graph_value_exists em E sup P p uc v nc f h m bf x)
+    show (Exists (T : Op) * IsWholeFunctionOf em E sup P p uc v f T) by exists_intro (T. IsWholeFunctionOf em E sup P p uc v f T) T (graph_operator_whole em E sup P p uc v nc f h T g)
+  qed ;
+End ;
+
+# ---- the laws ----
+
+Section (f g : RealFun) (T S : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) (k : IsWholeFunctionOf em E sup P p uc v g S) ;
+Schema whole_function_of_sum : IsWholeFunctionOf em E sup P p uc v (fn (r : Real) => f r +_R g r) (fn (x : Vec) => T x + S x) := (fn (c : Real) => function_of_sum E P c f g T S (h c) (k c) p) ;
+Schema whole_function_of_multiple (b : Real) : IsWholeFunctionOf em E sup P p uc v (fn (r : Real) => b *_R g r) (fn (x : Vec) => complex b \Scaling (S x)) := (fn (c : Real) => function_of_multiple E P c b g S (k c) p) ;
+Section (hf : (Forall (c : Real) -> IsEvenlyContinuous E f c)) (hg : (Forall (c : Real) -> IsEvenlyContinuous E g c)) (m n : Real) (bf : IsBoundedFunction em E sup P p uc v nc f m) (bg : IsBoundedFunction em E sup P p uc v nc g n) ;
+Schema commute_on_window (c : Real) (c0 : 0_R <=_R c) (x : Vec) (w : (windowOf E P c) x = x) : T (S x) = S (T x) :=
+  proof
+    obtain (Q : (Pi (r : Real) -> Operator E)) where q by clipped_exists em E P p c c0 uc
+    have qf : IsProjectionFamily E Q by clipped_projections E P p c c0 Q q
+    have ql : LivesWithin E Q c by clipped_lives E P p c c0 Q q
+    let uv := (unique_choice_for_vectors em E uc)
+    obtain (F : Op) where i by function_exists em E sup Q qf c ql f (hf c) uv nc
+    obtain (G : Op) where j by function_exists em E sup Q qf c ql g (hg c) uv nc
+    let sF := (fst (fst i))
+    have bt : OperatorBoundedBy E F (m *_R m) by both (0_R <=_R m *_R m) (Forall (x : Vec) -> sqnorm (F x) <=_R m *_R m *_R sqnorm x) (fsquare_nonneg Reals m)
+      (fn (x : Vec) => function_bounded em E sup Q qf c ql f m (both (0_R <=_R m) (Forall (a : Real) (k : IsWithinOne Reals c a) -> fabs Reals (f a) <=_R m) (fst bf) (fn (a : Real) (k : IsWithinOne Reals c a) => (snd bf) a)) F i x)
+    have lt : IsLinearOperator E F by both (Forall (x y : Vec) -> F (x + y) = F x + F y) (Forall (b : Complex) (x : Vec) -> F (b \Scaling x) = b \Scaling (F x)) (fn (x y : Vec) => symmetric_additive E F sF x y) (fn (b : Complex) (x : Vec) => symmetric_multiples E F sF b x)
+    have co : F (G x) = G (F x) by (commutes_with_function em E sup Q qf c ql g G j F lt (m *_R m) bt (snd (fst i))) x
+    have aS : S x = G x by clipped_function_agrees em E P p c c0 g sup uc Q q G j S (k c) x w
+    have aT : T x = F x by clipped_function_agrees em E P p c c0 f sup uc Q q F i T (h c) x w
+    have wS : (windowOf E P c) (S x) = S x by piece_in_window em E P p c c0 g S (k c) x w
+    have wT : (windowOf E P c) (T x) = T x by piece_in_window em E P p c c0 f T (h c) x w
+    have l : T (S x) = F (G x) by eq_trans Vec (T (S x)) (F (S x)) (F (G x)) (clipped_function_agrees em E P p c c0 f sup uc Q q F i T (h c) (S x) wS) (eq_map Vec Vec (z. F z) (S x) (G x) aS)
+    have r : S (T x) = G (F x) by eq_trans Vec (S (T x)) (G (T x)) (G (F x)) (clipped_function_agrees em E P p c c0 g sup uc Q q G j S (k c) (T x) wT) (eq_map Vec Vec (z. G z) (T x) (F x) aT)
+    show T (S x) = S (T x) by eq_trans Vec (T (S x)) (F (G x)) (S (T x)) l (eq_trans Vec (F (G x)) (G (F x)) (S (T x)) co (eq_sym Vec (S (T x)) (G (F x)) r))
+  qed ;
+Schema whole_functions_commute : Commute (vectors E) T S :=
+  (fn (x : Vec) => windows_separate em E sup P p uc v (T (S x)) (S (T x)) (fn (c : Real) (c0 : 0_R <=_R c) =>
+    proof
+      let D := (windowOf E P c)
+      let kT := (fn (x : Vec) => piece_keeps_window em E P p c c0 f T (h c) x)
+      let kS := (fn (x : Vec) => piece_keeps_window em E P p c c0 g S (k c) x)
+      have a : D (T (S x)) = T (S (D x)) by eq_trans Vec (D (T (S x))) (T (D (S x))) (T (S (D x))) (kT (S x)) (eq_map Vec Vec (z. T z) (D (S x)) (S (D x)) (kS x))
+      have b : D (S (T x)) = S (T (D x)) by eq_trans Vec (D (S (T x))) (S (D (T x))) (S (T (D x))) (kS (T x)) (eq_map Vec Vec (z. S z) (D (T x)) (T (D x)) (kT x))
+      show D (T (S x)) = D (S (T x)) by eq_trans Vec (D (T (S x))) (T (S (D x))) (D (S (T x))) a
+        (eq_trans Vec (T (S (D x))) (S (T (D x))) (D (S (T x))) (commute_on_window em E sup P p uc v nc f g T S h k hf hg m n bf bg c c0 (D x) (window_twice E P p c c0 x)) (eq_sym Vec (D (S (T x))) (S (T (D x))) b))
+    qed)) ;
+Schema product_piece (c : Real) (c0 : 0_R <=_R c) : IsFunctionOf E P (fn (r : Real) => f r *_R g r) c (fn (x : Vec) => T (S x)) :=
+  proof
+    obtain (Q : (Pi (r : Real) -> Operator E)) where q by clipped_exists em E P p c c0 uc
+    have qf : IsProjectionFamily E Q by clipped_projections E P p c c0 Q q
+    have ql : LivesWithin E Q c by clipped_lives E P p c c0 Q q
+    let sT := (fst (fst (h c)))
+    have bt : OperatorBoundedBy E T (m *_R m) by both (0_R <=_R m *_R m) (Forall (x : Vec) -> sqnorm (T x) <=_R m *_R m *_R sqnorm x) (fsquare_nonneg Reals m) (fn (x : Vec) => whole_function_bounded em E sup P p uc v nc f hf m bf T h x)
+    show IsFunctionOf E P (fn (r : Real) => f r *_R g r) c (fn (x : Vec) => T (S x)) by
+      function_intro E P c (fn (r : Real) => f r *_R g r) (fn (x : Vec) => T (S x)) (symmetric_product E T S sT (fst (fst (k c))) (whole_functions_commute em E sup P p uc v nc f g T S h k hf hg m n bf bg))
+        (fn (r : Real) (x : Vec) => eq_trans Vec (T (S ((P r) x))) (T ((P r) (S x))) ((P r) (T (S x))) (eq_map Vec Vec (v. T v) (S ((P r) x)) ((P r) (S x)) ((snd (fst (k c))) r x)) ((snd (fst (h c))) r (S x)))
+        (fn (e : Real) (e0 : pos E e) =>
+          proof
+            obtain b where hb by small_factor Reals (m +_R n) e (fadd_nonneg Reals m n (fst bf) (fst bg)) e0
+            obtain d where hd by near_together E P c f g T S (h c) (k c) b (fst hb)
+            show (Exists (d : Real) * Both (pos E d) (NearOnSteps E P (fn (r : Real) => f r *_R g r) c d e (fn (x : Vec) => T (S x)))) by near_intro E P c (fn (r : Real) => f r *_R g r) (fn (x : Vec) => T (S x)) d e (fst (fst hd))
+              (fn (r s a : Real) (ia : r <=_R a) (ja : a <=_R s) (ma : s -_R r <=_R d) (ka : IsWithinOne Reals c a) (x : Vec) =>
+                product_error em E sup Q qf c ql T sT (m *_R m) bt m n b e (fst bf) (fst bg) (fst (fst hb)) (refl (m *_R m)) (snd (snd hb)) (f a) (g a) ((snd bg) a) ((stepOf E P r s) x) (S ((stepOf E P r s) x))
+                  ((fst (snd hd)) r s a ia ja ma ka x) ((snd (snd hd)) r s a ia ja ma ka x))
+          qed)
+  qed ;
+Schema whole_function_of_product : IsWholeFunctionOf em E sup P p uc v (fn (r : Real) => f r *_R g r) (fn (x : Vec) => T (S x)) :=
+  (fn (c : Real) => shorter_interval E P (fn (r : Real) => f r *_R g r) c (fmax Reals 0_R c) (fle_max_right Reals 0_R c) (fn (x : Vec) => T (S x))
+    (product_piece em E sup P p uc v nc f g T S h k hf hg m n bf bg (fmax Reals 0_R c) (fle_max_left Reals 0_R c))) ;
+End ;
+End ;
+End ;
+End ;

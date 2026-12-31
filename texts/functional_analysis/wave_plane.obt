@@ -1,0 +1,203 @@
+# texts/functional_analysis/wave_plane.obt
+# Example 2.97 in a space of functions on the plane that is given by laws.
+#
+# U and W are the translations in x and in y, G multiplies by -1 on the quadrant x < 0, y < 0 (quadrant_sign.obt), M(t) multiplies by e^(itx), and Z(t) = M(t) W(t).
+#   planePart, crossPart     the spans of the products a(x) w(y) with a and w smooth (copy_class.obt), where w, or a, is 0 on one side of 0 and a little beyond
+# Proved:
+# - wave_example_domain: the generators P of U and Q of G Z(t) G are essentially self-adjoint on one domain, and P Q - Q P = -i there;
+# - wave_example_no_weyl: U and G Z(t) G do not fulfil the Weyl relation, if U and M do.
+#
+# [WHY] It is the example of Nelson (plane_example.obt) with x added to the second operator, so that the operators no longer commute, but fulfil the relation of position and momentum.
+use "copy_class.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema weyl_same (J : Fun K E E) (Co Si : (Pi (r : Scalar) -> Scalar)) (U V V' : TimeFamily K E) (e : (Forall (s : Scalar) (x : Vec E) -> (V s) x =_E (V' s) x))
+  (w : HasWeylRelation K E J Co Si U V) : HasWeylRelation K E J Co Si U V' :=
+  (fn (t s : Scalar) (x : Vec E) => transport (Vec E) (v. (U t) v =_E Co (t * s) \Scaling_E ((V' s) ((U t) x)) +_E Si (t * s) \Scaling_E
+    (J ((V' s) ((U t) x)))) ((V s) x) ((V' s) x) (e s x)
+    (transport (Vec E) (v. (U t) ((V s) x) =_E Co (t * s) \Scaling_E v +_E Si (t * s) \Scaling_E (J v)) ((V s) ((U t) x)) ((V' s) ((U t) x)) (e s ((U t) x))
+      (w t s x))) ;
+Schema unit_below_double : 1 < 1 + 1 := (flt_of_sub_pos K 1 (1 + 1) (transport Scalar (z. 0 < z) 1 (1 + 1 - 1) (calc 1 = 1 + 1 - 1 by algebra)
+  (fzero_lt_one K))) ;
+Schema step_stays_below (y r d : Scalar) (l : y <= 0) (k : r <= d) : y + r <= d :=
+  (fle_trans K (y + r) r d (fle_eq K (y + r) (y + r) (0 + r) r (refl (y + r)) (calc 0 + r = r by algebra) (fle_add K y 0 r l)) k) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (W : (Pi (t : el (Rx E)) -> Operator E)) (gW : IsUnitaryFlow E n nq W)
+  (G : Operator E) (r : IsReflection E n nq G)
+  (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E))) (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar) (H : Operator E)
+  (mW : MovesSecond E n nq Phi Ar m W) (q : IsQuadrantSign E n nq W gW G r Phi Ar m H) (a w : (Pi (t : el (Rx E)) -> el (Rx E)))
+  (g : (Exists (M : el (Rx E)) * IsLineGood (cf_reals (field_of E)) M a)) (g' : (Exists (M : el (Rx E)) * IsLineGood (cf_reals (field_of E)) M w)) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let pr := (fn (x y : Real) => a x *_R w y) ;
+let Ex v := (ExchangesNear E n nq W G v) ;
+Schema product_exchanged_above (d : Real) (d0 : pos E d) (z : (Forall (y : Real) (l : y <=_R d) -> w y =_R 0_R)) : Ex (Phi pr) :=
+  (exchanges_from E n nq W gW G r (Phi pr) d d0 (fn (t : Real) (t0 : 0_R <=_R t) (k : t <=_R d) => exchanged_above E n nq W gW G r Phi Ar m H mW q pr
+    (good_product_tame Reals a w g g') t
+    (fn (x y : Real) (l : y <=_R 0_R) => multiple_of_zero_value Reals (a x) (w y) (z y (fle_trans Reals y 0_R d l (fst d0))))
+    (fn (x y : Real) (l : y <=_R 0_R) => multiple_of_zero_value Reals (a x) (w (y +_R t)) (z (y +_R t) (step_stays_below Reals N y t d l k))))) ;
+Schema product_exchanged_below (z : (Forall (y : Real) (l : 0_R <=_R y) -> w y =_R 0_R)) : Ex (Phi pr) :=
+  (exchanges_from E n nq W gW G r (Phi pr) 1_R (fzero_lt_one Reals) (fn (t : Real) (t0 : 0_R <=_R t)
+    (k : t <=_R 1_R) => exchanged_below E n nq W gW G r Phi Ar m H mW q pr (good_product_tame Reals a w g g') t
+    (fn (x y : Real) (l : 0_R <=_R y) => multiple_of_zero_value Reals (a x) (w y) (z y l))
+    (fn (x y : Real) (l : 0_R <=_R y) => multiple_of_zero_value Reals (a x) (w (y +_R t)) (z (y +_R t) (fadd_nonneg Reals y t l t0))))) ;
+Section (F : (Pi (x : el (Rx E)) -> el (Rx E))) (h : IsHump (cf_reals (field_of E)) F) (em : ExcludedMiddle) (complete : SupremumLaw (cf_reals (field_of E)))
+  (b : Averages (cf_reals (field_of E)) F F) (Co Si : (Pi (x : el (Rx E)) -> el (Rx E))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si) ;
+Schema side_product_exchanged (k : (sideClass em Reals complete F h b Co Si cs) w) : Ex (Phi pr) :=
+  (or_elim ((copyClass em Reals complete F h b Co Si cs (AboveUnit em Reals complete F h b Co Si cs)) w)
+    ((copyClass em Reals complete F h b Co Si cs (BelowUnit em Reals complete F h b Co Si cs)) w) (Ex (Phi pr))
+    (k. exists_elim (d. l. product_exchanged_above E n nq W gW G r Phi Ar m H mW q a w g g' d (fst l) (snd l))
+      (above_is_zero em Reals complete F h b Co Si cs w k))
+    (k. product_exchanged_below E n nq W gW G r Phi Ar m H mW q a w g g'
+      (fn (y : Real) (l : 0_R <=_R y) => below_is_zero em Reals complete F h b Co Si cs w k y l)) k) ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E)))
+  (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar)
+  (F : (Pi (x : el (Rx E)) -> el (Rx E))) (h : IsHump (cf_reals (field_of E)) F) (em : ExcludedMiddle) (complete : SupremumLaw (cf_reals (field_of E)))
+    (a : Averages (cf_reals (field_of E)) F F) (i : rel (cf_ring (field_of E)))
+  (total : IsTotalMap E n nq Phi Ar m F h em complete a i) (U : (Pi (t : el (Rx E)) -> Operator E)) (gU : IsUnitaryFlow E n nq U)
+  (mU : MovesFirst E n nq Phi Ar m U)
+  (W : (Pi (t : el (Rx E)) -> Operator E)) (gW : IsUnitaryFlow E n nq W) (mW : MovesSecond E n nq Phi Ar m W) (G H H' : Operator E) (r : IsReflection E n nq G)
+    (q : IsQuadrantSign E n nq W gW G r Phi Ar m H) (q' : IsQuadrantSign E n nq U gU G r (swappedMap E Phi Ar) Ar (swapped_plane_map E Phi Ar m) H')
+  (u : IsImaginaryNumber E i) (Co Si : (Pi (x : el (Rx E)) -> el (Rx E))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si)
+  (M : (Pi (t : el (Rx E)) -> Operator E)) (gM : IsUnitaryFlow E n nq M) (mM : MultipliesByWaves E n nq Phi Ar m Co Si cs i M)
+  (c : (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((M s) ((W t) x)) ((W t) ((M s) x))))
+  (cG : (Forall (s : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((M s) (G x)) (G ((M s) x)))) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let LineMap := (Pi (t : Real) -> Real) ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let Tame f := (IsTame Reals f) ;
+let Good a := (Exists (M : Real) * IsLineGood Reals M a) ;
+let prod a w := (fn (x y : Real) => a x *_R w y) ;
+let Sl U := (slopesOf E n nq U) ;
+let Z := (timesFlow E n nq M W) ;
+let hZ := (combined_flow E n nq M W gM gW c) ;
+let Any := (copyClass em Reals complete F h a Co Si cs (AnyCopy em Reals complete F h a Co Si cs)) ;
+let Side := (sideClass em Reals complete F h a Co Si cs) ;
+let Sw := (swappedMap E Phi Ar) ;
+let mS := (swapped_plane_map E Phi Ar m) ;
+# Example: F(x) F(y - 2).
+# Counterexample: F(x) F(y), if F(0) = 1.
+abbrevTerm planePart : (Pi (v : Vec) -> prop) := (productSpan E Phi Ar m Any Side) ;
+# Example: F(x - 2) F(y).
+# Counterexample: F(x) F(y), if F(0) = 1.
+abbrevTerm crossPart : (Pi (v : Vec) -> prop) := (productSpan E Phi Ar m Side Any) ;
+let P := (planePart E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG) ;
+let Q := (crossPart E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG) ;
+let sA := (any_class_slopes em Reals complete F h a Co Si cs) ;
+let sS := (side_class_slopes em Reals complete F h a Co Si cs) ;
+let far := (copyOf Reals F 1_R (1_R +_R 1_R)) ;
+Schema far_past_unit : flt Reals 1_R (fabs Reals (1_R +_R 1_R)) :=
+  (transport Real (z. flt Reals 1_R z) (1_R +_R 1_R) (fabs Reals (1_R +_R 1_R)) (eq_sym Real (fabs Reals (1_R +_R 1_R)) (1_R +_R 1_R)
+      (fabs_of_nonneg Reals (1_R +_R 1_R) (fadd_nonneg Reals 1_R 1_R (one_at_least_zero Reals) (one_at_least_zero Reals)))) (unit_below_double Reals N)) ;
+Schema far_in_side : Side far := (copy_in_side em Reals complete F h a Co Si cs 1_R (1_R +_R 1_R) (fzero_lt_one Reals)
+  (far_past_unit E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG)) ;
+Schema far_in_any : Any far := (copy_in_class em Reals complete F h a Co Si cs (AnyCopy em Reals complete F h a Co Si cs) 1_R (1_R +_R 1_R)
+  (fzero_lt_one Reals) (refl 0_R)) ;
+Schema any_good (p : LineMap) (k : Any p) : Good p := (member_is_good em Reals complete F h a Co Si cs Any sA p k) ;
+Schema side_good (p : LineMap) (k : Side p) : Good p := (member_is_good em Reals complete F h a Co Si cs Side sS p k) ;
+Schema first_part_twist : HasTwistedValues E i (Sl U) (Sl Z) (x. P x) :=
+  (span_twisted E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU Any Side sA sS
+    (copy_class_factors em Reals complete F h a Co Si cs (AnyCopy em Reals complete F h a Co Si cs)) far far
+    (far_in_any E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG)
+    (far_in_side E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG)) ;
+Schema second_part_twist : HasTwistedValues E i (Sl U) (Sl Z) (x. Q x) :=
+  (span_twisted E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU Side Any sS sA (side_class_factors em Reals complete F h a Co Si cs) far far
+    (far_in_side E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG)
+    (far_in_any E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG)) ;
+# ---- density ----
+let PartOf S T := (Forall (v : Vec) (p : S v) -> T v) ;
+Schema dense_above (S T : (Pi (v : Vec) -> prop)) (k : PartOf S T) (d : MeetsEachBall Reals N (fn (x : Vec) => S x)) : MeetsEachBall Reals N
+  (fn (x : Vec) => T x) :=
+  (fn (w : Vec) (e : Real) (e0 : pos E e) => exists_elim (v. p. exists_intro (v. Both (T v) (IsNear Reals N e v w)) v
+    (both (T v) (IsNear Reals N e v w) (k v (fst p)) (snd p))) (d w e e0)) ;
+let Second := (fn (b c : Real) => flt Reals 1_R (fabs Reals c)) ;
+let First := (fn (b c : Real) => flt Reals 1_R (fabs Reals b)) ;
+Schema copies_in_first (v : Vec) (p : (inPlaneSpan E Phi Ar m F h Second) v) : P v :=
+  (p (fn (v : Vec) => P v) (product_span_linear E Phi Ar m Any Side) (product_span_zero E Phi Ar m Any Side)
+    (fn (s b t c : Real) (s0 : pos E s) (t0 : pos E t) (o : Second b c) => product_in_span E Phi Ar m Any Side (copyOf Reals F s b) (copyOf Reals F t c)
+      (copy_in_class em Reals complete F h a Co Si cs (AnyCopy em Reals complete F h a Co Si cs) s b s0 (refl 0_R))
+        (copy_in_side em Reals complete F h a Co Si cs t c t0 o))) ;
+Schema copies_in_second (v : Vec) (p : (inPlaneSpan E Phi Ar m F h First) v) : Q v :=
+  (p (fn (v : Vec) => Q v) (product_span_linear E Phi Ar m Side Any) (product_span_zero E Phi Ar m Side Any)
+    (fn (s b t c : Real) (s0 : pos E s) (t0 : pos E t) (o : First b c) => product_in_span E Phi Ar m Side Any (copyOf Reals F s b) (copyOf Reals F t c)
+      (copy_in_side em Reals complete F h a Co Si cs s b s0 o) (copy_in_class em Reals complete F h a Co Si cs
+        (AnyCopy em Reals complete F h a Co Si cs) t c t0 (refl 0_R)))) ;
+Schema first_part_kept : IsKeptPart E n nq U (x. P x) :=
+  (both (IsLinearDomain E (x. P x)) (Both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (k : P x) -> P ((U t) x))
+    (MeetsEachBall Reals N (fn (x : Vec) => P x)))
+    (product_span_linear E Phi Ar m Any Side)
+    (both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (k : P x) -> P ((U t) x)) (MeetsEachBall Reals N (fn (x : Vec) => P x))
+      (fn (t : Real) (t0 : 0_R <=_R t) (x : Vec) (p : P x) => span_moved_first E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU Any Side
+        (copy_class_shifts em Reals complete F h a Co Si cs)
+        (fn (b w : LineMap) (k : Any b) (l : Side w) => both (Good b) (Good w)
+          (any_good E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG b k)
+          (side_good E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG w l)) t x p)
+      (dense_above E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG (inPlaneSpan E Phi Ar m F h Second) P
+        (fn (v : Vec) (p : (inPlaneSpan E Phi Ar m F h Second) v) => copies_in_first E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG v p) (snd (snd (second_kept E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q)))))) ;
+Schema second_part_kept : IsKeptPart E n nq Z (x. Q x) :=
+  (both (IsLinearDomain E (x. Q x)) (Both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (k : Q x) -> Q ((Z t) x))
+    (MeetsEachBall Reals N (fn (x : Vec) => Q x)))
+    (product_span_linear E Phi Ar m Side Any)
+    (both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (k : Q x) -> Q ((Z t) x)) (MeetsEachBall Reals N (fn (x : Vec) => Q x))
+      (fn (t : Real) (t0 : 0_R <=_R t) (x : Vec) (p : Q x) => span_moved_waves E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU Side Any
+        (side_class_factors em Reals complete F h a Co Si cs) (copy_class_shifts em Reals complete F h a Co Si cs)
+        (fn (b w : LineMap) (k : Side b) (l : Any w) => both (Good b) (Good w)
+          (side_good E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG b k)
+          (any_good E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG w l)) t x p)
+      (dense_above E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG (inPlaneSpan E Phi Ar m F h First) Q
+        (fn (v : Vec) (p : (inPlaneSpan E Phi Ar m F h First) v) => copies_in_second E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG v p) (snd (snd (first_kept E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q)))))) ;
+# ---- the exchange with G ----
+Schema exchanged_with_waves (v : Vec) (k : ExchangesNear E n nq W G v) : ExchangesNear E n nq Z G v :=
+  (exists_elim (d. k. exchanges_from E n nq Z hZ G r v d (fst k) (fn (t : Real) (t0 : 0_R <=_R t) (l : t <=_R d) =>
+    eq_trans Vec ((M t) ((W t) (G v))) ((M t) (G ((W t) v))) (G ((M t) ((W t) v))) (eq_map Vec Vec (v. (M t) v) ((W t) (G v)) (G ((W t) v)) ((snd k) t t0 l))
+      (cG t ((W t) v)))) k) ;
+Schema first_part_exchanges (x : Vec) (p : P x) : ExchangesNear E n nq Z G x :=
+  (exchanged_with_waves E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG x
+    (p (fn (x : Vec) => ExchangesNear E n nq W G x) (exchanges_domain E n nq W gW G r) (exchanges_zero E n nq W gW G r)
+    (fn (b w : LineMap) (k : Any b) (l : Side w) => side_product_exchanged E n nq W gW G r Phi Ar m H mW q b w
+      (any_good E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG b k)
+      (side_good E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG w l) F h em complete a Co Si cs l))) ;
+Schema second_part_exchanges (x : Vec) (p : Q x) : ExchangesNear E n nq U G x :=
+  (p (fn (x : Vec) => ExchangesNear E n nq U G x) (exchanges_domain E n nq U gU G r) (exchanges_zero E n nq U gU G r)
+    (fn (b w : LineMap) (k : Side b) (l : Any w) => transport Vec (v. ExchangesNear E n nq U G v) (Sw (prod w b)) (Phi (prod b w))
+      (swapped_product_vector E n nq Phi Ar m W gW mW b w (side_good E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG b k) (any_good E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG w l))
+      (side_product_exchanged E n nq U gU G r Sw Ar mS H' (first_moves_swapped E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q') q' w b
+        (any_good E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG w l)
+        (side_good E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG b k) F h em complete a Co Si cs k))) ;
+let Vz := (reflectedGroup E n nq Z G) ;
+let hVz := (reflected_flow E n nq Z hZ G r) ;
+let Dom := (sumOfSpaces E (x. P x) (x. Q (G x))) ;
+# See the head of the file.
+Schema wave_example_domain (one : complex 1_R =_C rone (cf_ring (field_of E))) (hs : HilbertSpace E) (cc : CountableChoice (Path Reals N))
+  (us : UniqueChoice Real Vec) (uv : UniqueChoice Vec Vec) :
+  Both (Both (IsEssentiallySelfAdjoint E (restrictedGraph E (generatorGraph E n nq U gU i u one) (x. Dom x)))
+    (IsEssentiallySelfAdjoint E (restrictedGraph E (generatorGraph E n nq Vz hVz i u one) (x. Dom x))))
+    (IsCanonicalOn E i (generatorGraph E n nq U gU i u one) (generatorGraph E n nq Vz hVz i u one) (x. Dom x)) :=
+  (canonical_domain E n nq i u Z hZ G r U gU (x. P x) (x. Q x) (first_part_twist E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG) (second_part_twist E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG) (fn (x : Vec) (p : P x) => first_part_exchanges E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG x p)
+    (fn (x : Vec) (p : Q x) => second_part_exchanges E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG x p)
+      (first_part_kept E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG)
+      (second_part_kept E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG) one em hs cc us uv) ;
+let J := (fn (v : Vec) => i \Scaling v) ;
+Schema waves_outside (s : Real) (x : Vec) : (Vz s) x = (M s) (((reflectedGroup E n nq W G) s) x) :=
+  (eq_sym Vec ((M s) (G ((W s) (G x)))) (G ((M s) ((W s) (G x)))) (cG s ((W s) (G x)))) ;
+Schema imaginary_squared (x : Vec) : J (J x) = - x := (eq_trans Vec (i \Scaling (i \Scaling x)) (complex (-_R 1_R) \Scaling x) (- x) (imaginary_twice E i u x)
+  (opposite_multiple_value E x)) ;
+# See the head of the file.
+Schema wave_example_no_weyl (qm : (Forall (f : PlaneMap) (t : Tame f) (z : (Forall (x y : Real) (l : 0_R <=_R x) -> f x y =_R 0_R)) -> H (Phi f) = - Phi f))
+  (nz : (Forall (f : PlaneMap) (t : Tame f) (e : Phi f = 0) (x y : Real) -> f x y =_R 0_R)) (w : HasWeylRelation Reals N J Co Si U M) : Not
+    (HasWeylRelation Reals N J Co Si U Vz) :=
+  (fn (w' : HasWeylRelation Reals N J Co Si U Vz) => exists_elim (x. k. k
+    (weyl_gives_commuting Reals N J (multiplying_map_linear E n nq U gU i)
+    (fn (x : Vec) => imaginary_squared E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG x) Co Si cs
+    U M (reflectedGroup E n nq W G) (snd gM) w
+    (weyl_same Reals N J Co Si U Vz (fn (t : Real) (x : Vec) => (M t) (((reflectedGroup E n nq W G) t) x))
+      (fn (s : Real) (x : Vec) => waves_outside E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M gM mM c cG s x) w')
+      (1_R +_R 1_R) (1_R +_R 1_R) x))
+    (example_not_commuting E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm nz)) ;
+End ;

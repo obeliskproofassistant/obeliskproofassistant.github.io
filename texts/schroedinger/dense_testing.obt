@@ -1,0 +1,81 @@
+# texts/schroedinger/dense_testing.obt
+# From chapter 1 of the author's thesis on Schroedinger operators (#19), Lemma "Almost-sure equality from a countable dense family of test vectors":
+#   (1) <f, u> = <g, u> for the u of a dense set gives f = g                          equal_by_testing, and for functions tested_functions_same
+#   (2) bounded linear operators A and B with A u = B u for the u of a dense set are equal   operators_equal_by_testing, and for functions tested_operators_same
+# For functions f and g in L^2(X), equal means equal outside of a null set; a vector of L^2 is the class of such functions (R f v, l2_classes.obt).
+#
+# Compared with the thesis: the set U may be any dense set, countable or not; and the measure need not be sigma-finite. The proof of (1) is the one of the thesis,
+# written with the orthogonal complement (dense_perp_zero, closed_subspace.obt).
+# Letters and premises: as in ../integration/l2_multiplier.obt.
+use "../integration/l2_classes.obt";
+use "../functional_analysis/hille_yosida.obt";
+use "../functional_analysis/selfadjoint_semigroup.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# U is dense: each vector has vectors of U as near as one likes.
+# Example: the vectors with rational coordinates in R^2.
+# Counterexample: the first axis in R^2.
+abbrevFm DenseSet (U : Subset (vectors E)) := (Forall (x : Vec) -> (Closure E U) x) ;
+
+Schema equal_by_testing (U : Subset (vectors E)) (d : DenseSet E U) (f g : Vec) (h : (Forall (u : Vec) (i : U u) -> inner f u =_C inner g u)) : f = g :=
+  group_sub_zero (vectors E) f g (dense_perp_zero E U d (f - g) (fn (u : Vec) (i : U u) =>
+    eq_trans Complex (inner (f - g) u) (inner f u -_C inner g u) 0_C (inner_sub_left E f g u)
+      (eq_trans Complex (inner f u -_C inner g u) (inner g u -_C inner g u) 0_C (eq_map Complex Complex (z. z -_C inner g u) (inner f u) (inner g u) ((h u) i)) (group_neg_right C (inner g u))))) ;
+
+Section (n : Map (vectors E) R) (nq : NormOf E n) ;
+let Normed := (normedFrom E n nq) ;
+Schema dense_set_in_norm (U : Subset (vectors E)) (d : DenseSet E U) : MeetsEachBall Reals Normed U :=
+  (fn (w : Vec) (e : Real) (e0 : pos E e) =>
+    (exists_elim
+      (y. i. (exists_intro (u. Both (U u) (IsNear Reals Normed e u w)) y (both (U y) (IsNear Reals Normed e y w) (fst i) (distance_near E n nq y w e (fst e0) (snd i)))))
+      (d w (e *_R e) (fmul_pos Reals e e e0 e0)))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema maps_equal_by_testing (A B : Fun K E E) (l : IsLinear K E E A) (m : IsLinear K E E B) (C : Scalar) (C0 : 0 < C) (a : BoundedBy K E E A C) (b : BoundedBy K E E B C)
+    (U : (Pi (x : Vec E) -> prop)) (dense : MeetsEachBall K E U) (h : (Forall (u : Vec E) (i : U u) -> A u =_E B u)) (x : Vec E) : A x =_E B x :=
+  proof
+    have near : (Forall (e : Scalar) (e0 : 0 < e) -> IsNear K E e (A x) (B x)) by
+      proof
+        take (e : Scalar) (e0 : 0 < e)
+        let r := (inv C * (half * e))
+        have r0 : 0 < r by fquotient_pos K C (half * e) C0 (fhalf_of_pos K e e0)
+        obtain (u : Vec E) where i : U u and g : IsNear K E r u x by (dense x) r r0
+        have both_halves : C * r + C * r = e by
+          eq_trans Scalar (C * r + C * r) (half * e + half * e) e (eq_map Scalar Scalar (z. z + z) (C * r) (half * e) (fmul_quotient K C (half * e) C0)) (fhalf_sum K e)
+        have right : IsNear K E (C * r) (A u) (B x) by
+          near_replaced K E (C * r) (B u) (A u) (B x) (B x) (eq_sym (Vec E) (A u) (B u) (h u i)) (refl (B x)) (near_through K E B m C (fst C0) b r u x g)
+        show IsNear K E e (A x) (B x) by
+          transport Scalar (z. IsNear K E z (A x) (B x)) (C * r + C * r) e both_halves
+            (near_trans K E (C * r) (C * r) (A x) (A u) (B x) (near_through K E A l C (fst C0) a r x u (near_flip K E r u x g)) right)
+      qed
+    show A x =_E B x by near_equal K E (A x) (B x) near
+  qed ;
+End ;
+
+# ---- functions ----
+
+Section (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) ;
+open l2_signs Z X L I rpart ipart ;
+let K := (cf_reals Z) ;
+Section (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+    (U : (Pi (u : (el G)) -> prop)) (d : (DenseSet (mkInnerProductSpace Z G m B Q q) U)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+
+# If <f, u> = <g, u> for each u of the dense set U, then f(x) = g(x) for almost every x
+Schema tested_functions_same (f : Fun) (a : (InL2 f)) (v : (el G)) (i : (R f v)) (g : Fun) (b : (InL2 g)) (v' : (el G)) (j : (R g v')) (h : (Forall (u : (el G)) (i : (U u)) -> (Id (rel (cf_ring Z)) (B v u) (B v' u)))) : (((SameOutside Z X L I) f) g) :=
+  (l2_functions_same Z X L I rpart ipart l G m B Q R s f a v i g b (transport (el G) (z. (R g z)) v' v (eq_sym (el G) v v' (equal_by_testing Space U d v v' h)) j)) ;
+
+# If, for each u of the dense set U, A u and A' u are classes of functions that are equal almost everywhere, then A = A'
+Schema tested_operators_same (n : (Map G (additive (ring K)))) (nq : (NormOf Space n)) (A A' : (Map G G)) (lA : (IsLinear K (normedFrom Space n nq) (normedFrom Space n nq) A)) (lA' : (IsLinear K (normedFrom Space n nq) (normedFrom Space n nq) A')) (C : (rel (ring K))) (C0 : (flt K (rzero (ring K)) C))
+    (bA : (BoundedBy K (normedFrom Space n nq) (normedFrom Space n nq) A C)) (bA' : (BoundedBy K (normedFrom Space n nq) (normedFrom Space n nq) A' C))
+    (h : (Forall (u : (el G)) (i : (U u)) -> (Exists (f g : Fun) * (Both (Both (InL2 f) (R f (A u))) (Both (Both (InL2 g) (R g (A' u))) (((SameOutside Z X L I) f) g))))))
+    (v : (el G)) : (Id (el G) (A v) (A' v)) :=
+  (maps_equal_by_testing K (normedFrom Space n nq) A A' lA lA' C C0 bA bA' U (dense_set_in_norm Space n nq U d)
+    (fn (u : (el G)) (i : (U u)) => (exists_elim (f. e. (exists_elim (g. t. (l2_vectors_equal Z X L I rpart ipart l G m B Q R s f (fst (fst t)) (A u) (snd (fst t)) g (fst (fst (snd t))) (A' u) (snd (fst (snd t))) (snd (snd t)))) e)) (h u i))) v) ;
+End ;
+End ;

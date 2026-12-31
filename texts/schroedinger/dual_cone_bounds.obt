@@ -1,0 +1,93 @@
+# texts/schroedinger/dual_cone_bounds.obt
+# The two-sided bounds of semigroup_bounds.obt on a Hilbert space E, for the cone of the x with Re <x, k> >= 0 for all k of a set N. From chapter 3 of the
+# author's thesis on Schroedinger operators (#19).
+#
+#   dual_cone_below       V <= V' on the dual cone of N, if V and V' are symmetric and V' k - V k is in N for each k in N
+#   hilbert_two_sided     e^(-Mt) e^(-tA) x <= e^(-t(A + V)) x <= e^(Mt) e^(-tA) x for x in the cone, if (M - V) k and (V + M) k are in N for each k in N
+#
+# A is self-adjoint and >= 0, V is symmetric with |V| <= M, and d(t) = e^(-Mt). y <= z means that z - y is in the cone.
+use "semigroup_bounds.obt";
+use "heat_positive.obt";
+use "schroedinger_semigroup.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) ;
+open normed_signs K ;
+let IsSelfDual V := (Forall (x k : Vec E) -> g (V x) k = g x (V k)) ;
+Schema gap_self_dual (V V' : Fun K E E) (s : IsSelfDual V) (s' : IsSelfDual V') (x k : Vec E) : g (V' x -_E V x) k = g x (V' k -_E V k) :=
+  (calc g (V' x -_E V x) k = g (V' x) k - g (V x) k by (form_left_gap K E (x. y. g x y) ig (V' x) (V x) k)
+    = g x (V' k) - g (V x) k by (s' x k) = g x (V' k) - g x (V k) by (s x k)
+    = g x (V' k -_E V k) by sym form_right_gap K E (x. y. g x y) ig x (V' k) (V k)) ;
+Schema multiple_self_dual (c : Scalar) : IsSelfDual (fn (x : Vec E) => c \Scaling_E x) :=
+  (fn (x k : Vec E) => (calc g (c \Scaling_E x) k = c * g x k by (form_left_multiple K E (x. y. g x y) ig c x k)
+    = c * g k x by ((fst ig) x k) = g (c \Scaling_E k) x by sym form_left_multiple K E (x. y. g x y) ig c k x = g x (c \Scaling_E k) by ((fst ig) (c \Scaling_E k) x))) ;
+Schema dual_cone_below (N : (Pi (k : (el (vecs E))) -> prop)) (V V' : Fun K E E) (s : IsSelfDual V) (s' : IsSelfDual V') (o : (Forall (k : Vec E) (a : N k) -> N (V' k -_E V k)))
+    : IsBelowOn K E (fn (x : Vec E) => DualCone K E (x. y. g x y) ig N x) V V' :=
+  (fn (x : Vec E) (q : DualCone K E (x. y. g x y) ig N x) =>
+    (dual_cone_kept K E (x. y. g x y) ig N (fn (x : Vec E) => V' x -_E V x) (fn (x : Vec E) => V' x -_E V x) (fn (x k : Vec E) => (gap_self_dual K E (x. y. g x y) ig V V' s s' x k)) o x q)) ;
+End ;
+
+Section (E : InnerProductSpace) (rpart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (N : (Pi (k : (el (vectors E))) -> prop)) ;
+open inner_signs E ;
+# Re <x, k> >= 0 for all k in N
+# Example: E = L^2 of the line and N the functions with values >= 0: x(y) = 1 for 0 <= y <= 1 and 0 elsewhere.
+# Counterexample: the same E and N, and -x.
+abbrevFm IsDualTo (x : Vec) := (Forall (k : Vec) (a : N k) -> 0_R <=_R rpart (inner x k)) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E))))))
+  (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join)) (h : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let H := (normedFrom E n nq) ;
+let ig := (real_part_form E rpart ipart join p n nq) ;
+let (x : Real) \Scaling_H (y : Vec) := (scaled H x y) ;
+let x -_H y := (gadd (vecs H) x (gneg (vecs H) y)) ;
+Section (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (G : Relation E) (s : SelfAdjointGraph E G) (dense : DenseDomain E G) (q : PositiveGraph E G) (V : Operator E) (sV : SymmetricOperator E V)
+    (M : Real) (M0 : 0_R <=_R M) (v : BoundedBy Reals H H V M) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d) (P T : (Pi (t : Real) -> Operator E)) (gP : IsSymmetricSemigroup E n nq G P)
+    (gT : IsSymmetricGrowing E n nq (SumWith E G V) d T) ;
+let near := (dense_domain_in_norm E n nq G dense) ;
+let lV := (symmetric_linear E n nq V sV) ;
+let exists := (unit_resolvent_exists em E h n nq uc G s dense q V sV M M0 v d i) ;
+let up := (fn (x : Vec) => M \Scaling_H x) ;
+let down := (fn (x : Vec) => (-_R M) \Scaling_H x) ;
+# for any closed cone
+Section (D : (Pi (x : Vec) -> prop)) (k : IsClosedCone Reals H D) (kP : (Forall (t : Real) (t0 : 0_R <=_R t) -> KeepsCone Reals H D (P t))) (below : IsBelowOn Reals H D V up) (t : Real) (t0 : 0_R <=_R t) (x : Vec) (c : D x) ;
+Schema hilbert_cone_positive : D ((T t) x) :=
+  (exists_elim (J. u. (potential_positive em Reals H (fst h) (x. y. G x y) J u near P (fst gP) M M0 d i D k kP V lV v below T (fst gT) t t0 x c)) exists) ;
+Schema hilbert_cone_two_sided (above : IsBelowOn Reals H D down V) : Both (D ((T t) x -_H d t \Scaling_H (P t) x)) (D (finv Reals (d t) \Scaling_H (P t) x -_H (T t) x)) :=
+  (exists_elim (J. u. (semigroup_two_sided em Reals H (fst h) (x. y. G x y) J u near P (fst gP) M M0 d i D k kP V lV v below T (fst gT) t t0 x c above)) exists) ;
+End ;
+# for the dual cone of N
+Section (N : (Pi (k : Vec) -> prop)) ;
+let Dual := (fn (x : Vec) => (IsDualTo E rpart N x)) ;
+Schema symmetric_self_dual (x k : Vec) : rpart (inner (V x) k) =_R rpart (inner x (V k)) := (eq_map Complex Real (z. rpart z) (inner (V x) k) (inner x (V k)) (sV x k)) ;
+let own := (fn (x k : Vec) => (symmetric_self_dual em E rpart ipart join p h n nq uc G s dense q V sV M M0 v d i P T gP gT N x k)) ;
+let multiple c := (fn (x k : Vec) => ((multiple_self_dual Reals H (x. y. rpart (inner x y)) ig c) x k)) ;
+Schema dual_closed : IsClosedCone Reals H Dual := (dual_cone_closed Reals H (x. y. rpart (inner x y)) ig N) ;
+Schema dual_below (o : (Forall (k : Vec) (a : N k) -> N (M \Scaling_H k -_H V k))) : IsBelowOn Reals H Dual V up :=
+  (dual_cone_below Reals H (x. y. rpart (inner x y)) ig N V up own (multiple M) o) ;
+Schema dual_above (o : (Forall (k : Vec) (a : N k) -> N (V k -_H (-_R M) \Scaling_H k))) : IsBelowOn Reals H Dual down V :=
+  (dual_cone_below Reals H (x. y. rpart (inner x y)) ig N down V (multiple (-_R M)) own o) ;
+Section (kP : (Forall (t : Real) (t0 : 0_R <=_R t) -> KeepsCone Reals H Dual (P t))) (o : (Forall (k : Vec) (a : N k) -> N (M \Scaling_H k -_H V k))) (t : Real) (t0 : 0_R <=_R t) (x : Vec) (c : Dual x) ;
+let closed := (dual_closed em E rpart ipart join p h n nq uc G s dense q V sV M M0 v d i P T gP gT N) ;
+let below := (dual_below em E rpart ipart join p h n nq uc G s dense q V sV M M0 v d i P T gP gT N o) ;
+Schema hilbert_positive : Dual ((T t) x) := (hilbert_cone_positive em E rpart ipart join p h n nq uc G s dense q V sV M M0 v d i P T gP gT Dual closed kP below t t0 x c) ;
+Schema hilbert_two_sided (o' : (Forall (k : Vec) (a : N k) -> N (V k -_H (-_R M) \Scaling_H k))) : Both (Dual ((T t) x -_H d t \Scaling_H (P t) x)) (Dual (finv Reals (d t) \Scaling_H (P t) x -_H (T t) x)) :=
+  (hilbert_cone_two_sided em E rpart ipart join p h n nq uc G s dense q V sV M M0 v d i P T gP gT Dual closed kP below t t0 x c
+    (dual_above em E rpart ipart join p h n nq uc G s dense q V sV M M0 v d i P T gP gT N o')) ;
+End ;
+End ;
+End ;
+End ;
+
+# ---- averages of isometries that keep N ----
+Section (E : InnerProductSpace) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E))))))
+  (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join)) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (em : ExcludedMiddle) ;
+open inner_signs E ;
+let H := (normedFrom E n nq) ;
+Schema hilbert_heat_keeps (complete : SupremumLaw Reals) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals 1_R d) (J : (Pi (f : NumFun Reals Real) -> Real)) (v : GivesLineValues Reals J)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun Reals (XYPairs Real Real))) (cl : CountableChoice (Pi (n : Nat) -> NumFun Reals Real)) (un : UniqueChoice Nat Real) (ux : UniqueChoice Real Real) (uq : UniqueChoice (XYPairs Real Real) Real)
+    (up : UniqueChoice Real (PairOf Reals (normedProduct Reals (fieldNormed Reals) (fieldNormed Reals)) (fieldNormed Reals)))
+    (U : (Pi (y : Real) -> Operator E)) (gr : IsIsometricGroup Reals H U) (T : (Pi (y : Real) -> Operator E)) (h : IsHeatFamily Reals H (x. y. rpart (inner x y)) d J U T)
+    (N : (Pi (k : Vec) -> prop)) (o : (Forall (y : Real) (k : Vec) (a : N k) -> N ((U y) k))) (t : Real) (x : Vec) (c : IsDualTo E rpart N x) : IsDualTo E rpart N ((T t) x) :=
+  ((heat_keeps_cone em Reals complete d i J v cc cl un ux uq up H (x. y. rpart (inner x y)) (real_part_form E rpart ipart join p n nq) U gr T h N o t) x c) ;
+End ;

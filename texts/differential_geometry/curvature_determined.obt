@@ -16,6 +16,8 @@ use "curvature_symmetry.obt";
 use "plane_curvature.obt";
 use "../common/ring_abbreviations.obt";
 
+# The type of the functions of four vectors x, y, z, w of V with values in the ring K. No law is asked.
+# Example: T(x, y, z, w) = <x, w><y, z> - <x, z><y, w>.
 abbrevTerm FourForm (K : CommutativeRing) (V : AbelianGroup) : (LargeType 0) :=
   (Pi (x : (el V)) -> (Pi (y : (el V)) -> (Pi (z : (el V)) -> (Pi (w : (el V)) -> (rel K))))) ;
 
@@ -24,12 +26,20 @@ open ring_signs K ;
 let x - y := (rsub K x y) ;
 open groups_signs ;
 
-# T(x, y, z, w)
+# The value T(x, y, z, w).
+# Example: T(x, y, z, w) = <x, w><y, z> - <x, z><y, w> in R^2 with x = w = (1, 0) and y = z = (0, 1): it is 1.
 abbrevTerm val (T : FourForm K V) (x y z w : el V) : F := (((T x) y) z) w ;
 
+# The first Bianchi identity: T(x, y, z, w) + T(y, z, x, w) + T(z, x, y, w) = 0.
+# Example: T(x, y, z, w) = <x, w><y, z> - <x, z><y, w>.
+# Counterexample: On R^4: T(x, y, z, w) = (x_1 y_2 - x_2 y_1)(z_3 w_4 - z_4 w_3). For the four standard basis vectors the sum is 1.
 abbrevFm Bianchi (T : FourForm K V) :=
   (Forall (x y z w : el V) -> val K V T x y z w + val K V T y z x w + val K V T z x y w = 0) ;
-# linear in each argument and skew in x, y and in z, w (plane_curvature.obt), with the Bianchi identity: (1) to (4) of Proposition 3.1.7
+
+# T has the symmetries (1) to (4) of a curvature tensor in Proposition 3.1.7: linear in each argument, skew in x, y and in z, w (plane_curvature.obt),
+# and the Bianchi identity.
+# Example: T(x, y, z, w) = <x, w><y, z> - <x, z><y, w>.
+# Counterexample: On R^4: T(x, y, z, w) = (x_1 y_2 - x_2 y_1)(z_3 w_4 - z_4 w_3): the Bianchi identity fails.
 abbrevFm CurvatureLike (scale(c : F)(u : el V) : el V) (T : FourForm K V) :=
   Both (CurvatureForm K V scale (x. y. z. w. val K V T x y z w)) (Bianchi K V T) ;
 
@@ -94,6 +104,9 @@ Schema like_add_last (scale(c : F)(u : el V) : el V) (T : FourForm K V) (halve :
 
 # ---- a curvature-like form that vanishes on (x, y, y, x) is 0 ----
 
+# T(x, y, y, x) = 0 for all x and y.
+# Example: T = 0. A curvature-like T with this property is 0, if one can divide by 2 and by 3.
+# Counterexample: T(x, y, z, w) = <x, w><y, z> - <x, z><y, w> in R^2: for orthogonal x and y of length 1 the value is 1.
 abbrevFm VanishesOnPlanes (T : FourForm K V) := (Forall (x y : el V) -> val K V T x y y x = 0) ;
 
 # T(x + w, y, y, x + w) = 0 gives 2 T(x, y, y, w) = 0
@@ -156,11 +169,12 @@ Schema curvature_zero (scale(c : F)(u : el V) : el V) (T : FourForm K V) (halve 
               = -val K V T x z y w  by vanishes_skew_middle K V scale T halve c h x y z w
               = val K V T z x y w   by sym like_skew_first K V scale T c z x y w))
       = 0                                                          by like_bianchi K V scale T c x y z w
-      = 0 + 0                                                      by sym gzero_left G 0
-      = 0 + 0 + 0                                                  by sym gzero_left G 0)) ;
+      = 0 + 0 + 0  by algebra)) ;
 
 # ---- the difference of two curvature-like forms ----
 
+# The function T - T' of four vectors.
+# Example: T = 3 S and T' = S for some S: it is 2 S.
 abbrevTerm difference (T T' : FourForm K V) : FourForm K V :=
   (fn (x y z w : el V) => val K V T x y z w - val K V T' x y z w) ;
 
@@ -193,12 +207,7 @@ Schema difference_bianchi (scale(c : F)(u : el V) : el V) (T T' : FourForm K V) 
     (c' : CurvatureLike K V scale T') : Bianchi K V (difference K V T T') :=
   (fn (x y z w : el V) =>
     (calc val K V T x y z w - val K V T' x y z w + (val K V T y z x w - val K V T' y z x w) + (val K V T z x y w - val K V T' z x y w)
-      = val K V T x y z w + val K V T y z x w - (val K V T' x y z w + val K V T' y z x w) + (val K V T z x y w - val K V T' z x y w)
-          by sym ring_sub_sum K (val K V T x y z w) (val K V T y z x w) (val K V T' x y z w) (val K V T' y z x w)
-      = val K V T x y z w + val K V T y z x w + val K V T z x y w - (val K V T' x y z w + val K V T' y z x w + val K V T' z x y w)
-          by sym (ring_sub_sum K (val K V T x y z w + val K V T y z x w) (val K V T z x y w)
-            (val K V T' x y z w + val K V T' y z x w)
-            (val K V T' z x y w))
+      = val K V T x y z w + val K V T y z x w + val K V T z x y w - (val K V T' x y z w + val K V T' y z x w + val K V T' z x y w)  by algebra
       = 0 - 0
           by (group_add_eq G
             (val K V T x y z w + val K V T y z x w + val K V T z x y w)
@@ -231,10 +240,15 @@ Schema difference_curvature_like (scale(c : F)(u : el V) : el V) (T T' : FourFor
           (like_last K V scale T' c' x y))))
     (difference_bianchi K V scale T T' c c')) ;
 
-# Remark 3.2.9: T is determined by its values T(x, y, y, x).
+# T(x, y, y, x) = T'(x, y, y, x) for all x and y. By Remark 3.2.9 a curvature tensor is determined by these values.
+# Example: T and T + S, where S(x, y, z, w) = <x, y><z, w> - <x, z><y, w>: S(x, y, y, x) = 0, but S is not 0. So T must be curvature-like in the remark.
+# Counterexample: S and 2 S for S(x, y, z, w) = <x, w><y, z> - <x, z><y, w> in R^2.
 abbrevFm AgreeOnPlanes (T T' : FourForm K V) :=
   (Forall (x y : el V) -> val K V T x y y x = val K V T' x y y x) ;
 
+# T and T' have the same value at all x, y, z, w.
+# Example: T(x, y, z, w) = <x, w><y, z> and T'(x, y, z, w) = <z, y><w, x>, for a symmetric form.
+# Counterexample: <x, w><y, z> and <x, z><y, w> in R^2.
 abbrevFm SameForm (T T' : FourForm K V) :=
   (Forall (x y z w : el V) -> val K V T x y z w = val K V T' x y z w) ;
 
@@ -256,7 +270,8 @@ Schema curvature_determined (scale(c : F)(u : el V) : el V) (halve : Halving K) 
 
 # ---- the special case: R(x, y, y, x) = k Q(x, y) ----
 
-# k (<x, w><y, z> - <x, z><y, w>)
+# The curvature tensor of a space of constant curvature k: k (<x, w><y, z> - <x, z><y, w>).
+# Example: k = 1: the unit sphere. k = 1/4: the sphere of radius 2. k = 0: it is 0, as in R^n.
 abbrevTerm constantCurvature (form(u : el V)(v : el V) : F) (k : F) : FourForm K V :=
   (fn (x y z w : el V) => k * formPlane K V form x y z w) ;
 
@@ -309,9 +324,7 @@ Schema form_plane_bianchi (scale(c : F)(u : el V) : el V) (form(u : el V)(v : el
             (calc form z y * form x w
               = form x w * form z y  by rmul_comm K (form z y) (form x w)
               = form x w * form y z  by ((snd s) z) y)))
-    = form x w * form y z - form x w * form y z
-        by group_sub_split G (form x w * form y z) (form x y * form z w) (form x w * form y z)
-    = 0                                                               by group_neg_right G (form x w * form y z) ;
+    = 0  by algebra ;
 
 Schema constant_curvature_like (scale(c : F)(u : el V) : el V) (form(u : el V)(v : el V) : F)
     (s : SymmetricForm K V scale form) (k : F) : CurvatureLike K V scale (constantCurvature K V form k) :=
@@ -331,12 +344,7 @@ Schema constant_curvature_like (scale(c : F)(u : el V) : el V) (form(u : el V)(v
           k)))
     (fn (x y z w : el V) =>
       (calc k * formPlane K V form x y z w + k * formPlane K V form y z x w + k * formPlane K V form z x y w
-        = k * (formPlane K V form x y z w + formPlane K V form y z x w) + k * formPlane K V form z x y w
-            by sym rdistrib K k (formPlane K V form x y z w) (formPlane K V form y z x w)
-        = k * (formPlane K V form x y z w + formPlane K V form y z x w + formPlane K V form z x y w)
-            by sym (rdistrib K k
-              (formPlane K V form x y z w + formPlane K V form y z x w)
-              (formPlane K V form z x y w))
+        = k * (formPlane K V form x y z w + formPlane K V form y z x w + formPlane K V form z x y w)  by algebra
         = k * 0
             by form_plane_bianchi K V scale form s x y z w
         = 0                                                               by ring_mul_zero K k))) ;

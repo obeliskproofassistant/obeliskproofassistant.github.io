@@ -1,0 +1,227 @@
+# texts/schroedinger/l2_order_values.obt
+# x >= 0 in the sense of IsPositiveVector (laplace_order.obt) says that the values of the functions of x have a real part >= 0 outside of a null set.
+#
+#   positive_vector_from_values      if the real parts of the values of f are >= 0, then the class of f is a positive vector
+#   values_from_positive      if the class of f is a positive vector, then Re f >= 0 outside of a null set
+#   laplace_values_above, laplace_values_below   for f >= 0, |V| <= M and t >= 0, outside of a null set
+#                             e^(-Mt) (e^(tL) f)(y) <= (e^(-tH) f)(y) <= e^(Mt) (e^(tL) f)(y), where L is the Laplacian and H = -L + V
+#   laplace_values_positive   (e^(-tH) f)(y) >= 0 for f >= 0, outside of a null set
+#   laplace_real_kept         e^(-tH) f has real values outside of a null set, if f has real values
+#
+# How: with a = Re f let g = |a| - a, which is >= 0, and 0 where a >= 0. Then g g = -2 g a. If the class of f is a positive vector, the integral of g a is >= 0,
+# so that of g g is <= 0. Hence g = 0 outside of a null set. f has real values if and only if i f and -(i f) are positive vectors.
+# Premises of the last four: e^(tL) keeps positive vectors, which holds for the semigroup of positive_laplace_exists.
+# NOT proved here: that e^(-tH) has a kernel.
+use "laplace_order.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema abs_gap_square (a : Scalar) : (|a| - a) * (|a| - a) = (-(1 + 1)) * ((|a| - a) * a) :=
+  (calc (|a| - a) * (|a| - a) = |a| * |a| + a * a - ((|a| * a) + (|a| * a)) by algebra
+    = a * a + a * a - ((|a| * a) + (|a| * a)) by (fabs_square K a) = (-(1 + 1)) * ((|a| - a) * a) by algebra) ;
+Schema abs_gap_nonneg (a : Scalar) : 0 <= |a| - a := (fsub_nonneg K a (|a|) (fle_abs K a)) ;
+Schema part_letters (a a' b c x : Scalar) (e : a = a') (z : x = 0) : a * b - c * x = b * a' := (calc a * b - c * x = a' * b - c * x by e = a' * b - c * 0 by z = b * a' by algebra) ;
+Schema nonneg_from_gap (a : Scalar) (e : (|a| - a) * (|a| - a) = 0) : 0 <= a :=
+  (transport Scalar (r. 0 <= r) (|a|) a (calc |a| = (|a| - a) + a by algebra = 0 + a by (fsquare_zero K (|a| - a) e) = a by algebra) (fabs_nonneg K a)) ;
+Schema negative_multiple_zero (r s : Scalar) (e : s = (-(1 + 1)) * r) (r0 : 0 <= r) (s0 : 0 <= s) : s = 0 :=
+  (fle_antisym K s 0 (fle_eq K ((-(1 + 1)) * r) s 0 0 (eq_sym Scalar s ((-(1 + 1)) * r) e) (refl 0)
+    (fle_eq K (-((1 + 1) * r)) ((-(1 + 1)) * r) (-(0)) 0 (calc -((1 + 1) * r) = (-(1 + 1)) * r by algebra) (calc -(0) = 0 by algebra) (fle_neg K 0 ((1 + 1) * r) (fmul_nonneg K (1 + 1) r (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) r0)))) s0) ;
+End ;
+
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+Schema real_part_with_real (z u : Complex) (e : (ipart u) = 0) : (rpart ((conj z) *_Z u)) = ((rpart u) * (rpart z)) :=
+  (eq_trans Scalar (rpart ((conj z) *_Z u)) ((rpart (conj z)) * (rpart u) - (ipart (conj z)) * (ipart u)) ((rpart u) * (rpart z)) (times_real_part Z rpart ipart join p (conj z) u)
+    (part_letters (cf_reals Z) (rpart (conj z)) (rpart z) (rpart u) (ipart (conj z)) (ipart u) (conj_real_part Z rpart ipart join p z) e)) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Integral f J := (IntegralIs K X L I f J) ;
+let Pos x := (IsPositiveVector Z X L I rpart ipart G m B Q R q x) ;
+Section (f : Fun) (a : (InL2 f)) (x : (el G)) (u : (R f x)) ;
+Schema integral_with_real (g : Fun) (b : (InL2 g)) (k : (el G)) (t : (R g k)) (e : (Forall (y : X) -> (ipart (g y)) = 0)) : (Integral (fn (y : X) => (rpart (g y)) * (rpart (f y))) (rpart (B x k))) :=
+  (integral_is_same em K complete X L I w (fn (y : X) => (rpart ((conj (f y)) *_Z (g y)))) (rpart (B x k)) (fst ((fst (snd s)) f g a b x k u t))
+    (fn (y : X) => (rpart (g y)) * (rpart (f y))) (fn (y : X) => (real_part_with_real Z rpart ipart join p (f y) (g y) (e y)))) ;
+Schema positive_vector_from_values (z : (Forall (y : X) -> 0 <= (rpart (f y)))) : (Pos x) :=
+  (fn (k : (el G)) (o : (IsNonnegClass Z X L I rpart ipart G R k)) => (exists_elim (g. c. (integral_is_monotone em K complete X L I w (fn (y : X) => 0) 0 (integral_of_zero_function em K complete X L I w)
+      (fn (y : X) => (rpart (g y)) * (rpart (f y))) (rpart (B x k)) (integral_with_real em Z complete X L I w rpart ipart join p l G m B Q R s q f a x u g (fst c) k (fst (snd c)) (fn (y : X) => (snd ((snd (snd c)) y))))
+      (fn (y : X) => (fmul_nonneg K (rpart (g y)) (rpart (f y)) (fst ((snd (snd c)) y)) (z y))))) o)) ;
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X)))) (un : (UniqueChoice Nat Scalar)) (uc : (UniqueChoice X Scalar)) (pr : (SimpleProducts K X L)) ;
+let gap y := (|(rpart (f y))| - (rpart (f y))) ;
+let test := (fn (y : X) => (complex (gap y))) ;
+Schema test_in : (InL2 test) :=
+  (both (IsSquareIntegrable K X L I (fn (y : X) => (rpart (test y)))) (IsSquareIntegrable K X L I (fn (y : X) => (ipart (test y))))
+    (square_integrable_same em K complete X L I w (fn (y : X) => (gap y)) (square_integrable_difference em K complete X L I w cc un uc pr (fn (y : X) => |(rpart (f y))|) (square_integrable_abs em K complete X L I w cc un uc (fn (y : X) => (rpart (f y))) (fst a)) (fn (y : X) => (rpart (f y))) (fst a))
+      (fn (y : X) => (rpart (test y))) (fn (y : X) => (eq_sym Scalar (rpart (test y)) (gap y) (real_real_part Z rpart ipart join p (gap y)))))
+    (square_integrable_same em K complete X L I w (fn (y : X) => 0 * (rpart (f y))) (square_integrable_multiple em K complete X L I w cc un uc 0 (fn (y : X) => (rpart (f y))) (fst a))
+      (fn (y : X) => (ipart (test y))) (fn (y : X) => (eq_trans Scalar (0 * (rpart (f y))) 0 (ipart (test y)) (calc 0 * (rpart (f y)) = 0 by algebra) (eq_sym Scalar (ipart (test y)) 0 (real_imag_part Z rpart ipart join p (gap y))))))) ;
+let in_here := (test_in em Z complete X L I w rpart ipart join p l G m B Q R s q f a x u cc un uc pr) ;
+Schema test_nonneg (k : (el G)) (t : (R test k)) : (IsNonnegClass Z X L I rpart ipart G R k) :=
+  (nonneg_class_intro Z X L I rpart ipart G R test in_here k t (fn (y : X) => (both (0 <= (rpart (test y))) ((ipart (test y)) = 0)
+    (transport Scalar (r. 0 <= r) (gap y) (rpart (test y)) (eq_sym Scalar (rpart (test y)) (gap y) (real_real_part Z rpart ipart join p (gap y))) (abs_gap_nonneg K (rpart (f y)))) (real_imag_part Z rpart ipart join p (gap y))))) ;
+Schema test_square (k : (el G)) (t : (R test k)) : (Integral (fn (y : X) => (gap y) * (gap y)) ((-(1 + 1)) * (rpart (B x k)))) :=
+  (integral_is_same em K complete X L I w (fn (y : X) => (-(1 + 1)) * ((rpart (test y)) * (rpart (f y)))) ((-(1 + 1)) * (rpart (B x k)))
+    (integral_is_multiple em K complete X L I w (-(1 + 1)) (fn (y : X) => (rpart (test y)) * (rpart (f y))) (rpart (B x k)) (integral_with_real em Z complete X L I w rpart ipart join p l G m B Q R s q f a x u test in_here k t (fn (y : X) => (real_imag_part Z rpart ipart join p (gap y)))))
+    (fn (y : X) => (gap y) * (gap y))
+    (fn (y : X) => (eq_trans Scalar ((-(1 + 1)) * ((rpart (test y)) * (rpart (f y)))) ((-(1 + 1)) * ((gap y) * (rpart (f y)))) ((gap y) * (gap y)) (eq_map Scalar Scalar (r. (-(1 + 1)) * (r * (rpart (f y)))) (rpart (test y)) (gap y) (real_real_part Z rpart ipart join p (gap y)))
+      (eq_sym Scalar ((gap y) * (gap y)) ((-(1 + 1)) * ((gap y) * (rpart (f y)))) (abs_gap_square K (rpart (f y))))))) ;
+Schema test_square_zero (c : (Pos x)) (k : (el G)) (t : (R test k)) : (Integral (fn (y : X) => (gap y) * (gap y)) 0) :=
+  (transport Scalar (r. (Integral (fn (y : X) => (gap y) * (gap y)) r)) ((-(1 + 1)) * (rpart (B x k))) 0
+    (negative_multiple_zero K (rpart (B x k)) ((-(1 + 1)) * (rpart (B x k))) (refl ((-(1 + 1)) * (rpart (B x k)))) (c k (test_nonneg em Z complete X L I w rpart ipart join p l G m B Q R s q f a x u cc un uc pr k t))
+      (integral_is_monotone em K complete X L I w (fn (y : X) => 0) 0 (integral_of_zero_function em K complete X L I w) (fn (y : X) => (gap y) * (gap y)) ((-(1 + 1)) * (rpart (B x k)))
+        (test_square em Z complete X L I w rpart ipart join p l G m B Q R s q f a x u cc un uc pr k t) (fn (y : X) => (fsquare_nonneg K (gap y)))))
+    (test_square em Z complete X L I w rpart ipart join p l G m B Q R s q f a x u cc un uc pr k t)) ;
+Schema values_from_positive (c : (Pos x)) : (IsNull K X L I (fn (y : X) => (Not (0 <= (rpart (f y)))))) :=
+  (exists_elim (k. t. (null_subset K X L I (fn (y : X) => (Not ((gap y) * (gap y) = 0)))
+      (nonneg_integral_zero em K complete X L I w cc (fn (y : X) => (gap y) * (gap y)) (fn (y : X) => (fsquare_nonneg K (gap y))) (test_square_zero em Z complete X L I w rpart ipart join p l G m B Q R s q f a x u cc un uc pr c k t))
+      (fn (y : X) => (Not (0 <= (rpart (f y))))) (fn (y : X) (n : (Not (0 <= (rpart (f y))))) (e : (gap y) * (gap y) = 0) => (n (nonneg_from_gap K (rpart (f y)) e))))) ((fst (snd (fst s))) test in_here)) ;
+End ;
+End ;
+End ;
+
+# ---- comparing two functions ----
+Section (em : ExcludedMiddle) ;
+Schema not_both (A B : prop) (h : (Forall (a : A) (b : B) -> False)) : (Or (Not A) (Not B)) :=
+  (or_elim A (Not A) (Or (Not A) (Not B)) (a. (or_right (Not A) (Not B) (fn (b : B) => (h a b)))) (n. (or_left (Not A) (Not B) n)) (em A)) ;
+End ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema turn_letters (a b x y : Scalar) (e : a = 0) : (a * x - b * y) = (-(b * y)) := (calc a * x - b * y = 0 * x - b * y by e = (-(b * y)) by algebra) ;
+Schema turned_is_zero (r b y : Scalar) (e : r = (-(b * y))) (z : y = 0) : r = 0 := (calc r = (-(b * y)) by e = (-(b * 0)) by z = 0 by algebra) ;
+Schema between_opposites (r b y : Scalar) (e : r = (-(b * y))) (o : b = 1) (h : 0 <= r) (k : 0 <= (-(r))) : y = 0 :=
+  ((fn (z : r = 0) => (calc y = 1 * y by algebra = b * y by sym o = (-(-(b * y))) by algebra = (-(r)) by sym e = (-(0)) by z = 0 by algebra))
+    (fle_antisym K r 0 (fle_eq K (-(-(r))) r (-(0)) 0 (calc (-(-(r))) = r by algebra) (calc (-(0)) = 0 by algebra) (fle_neg K 0 (-(r)) k)) h)) ;
+End ;
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+Schema below_from_difference (z u : Complex) (h : 0 <= (rpart (z +_Z (-_Z u)))) : (rpart u) <= (rpart z) :=
+  (fle_of_sub K (rpart u) (rpart z) (transport Scalar (r. 0 <= r) (rpart (z +_Z (-_Z u))) ((rpart z) - (rpart u)) (difference_real_part Z rpart ipart join p z u) h)) ;
+let turn := (join 0 1) ;
+let side := (ipart turn) ;
+# [WHY] Z may be the real numbers, with ipart = 0 everywhere (join_imag_part). So the imaginary part of i = join 0 1 is called side here, and is 1 or 0.
+Schema turned_real_part (z : Complex) : (rpart (turn *_Z z)) = (-(side * (ipart z))) :=
+  (eq_trans Scalar (rpart (turn *_Z z)) ((rpart turn) * (rpart z) - side * (ipart z)) (-(side * (ipart z))) (times_real_part Z rpart ipart join p turn z)
+    (turn_letters K (rpart turn) side (rpart z) (ipart z) (join_real_part Z rpart ipart join p 0 1))) ;
+Schema turned_zero (z : Complex) (e : (ipart z) = 0) : (Both (0 <= (rpart (turn *_Z z))) (0 <= (rpart (-_Z (turn *_Z z))))) :=
+  ((fn (o : (rpart (turn *_Z z)) = 0) => (both (0 <= (rpart (turn *_Z z))) (0 <= (rpart (-_Z (turn *_Z z)))) (fle_of_eq K 0 (rpart (turn *_Z z)) (eq_sym Scalar (rpart (turn *_Z z)) 0 o))
+      (transport Scalar (r. 0 <= r) (-(rpart (turn *_Z z))) (rpart (-_Z (turn *_Z z))) (eq_sym Scalar (rpart (-_Z (turn *_Z z))) (-(rpart (turn *_Z z))) (neg_real_part Z rpart ipart join p (turn *_Z z)))
+        (fneg_nonneg K (rpart (turn *_Z z)) (fle_of_eq K (rpart (turn *_Z z)) 0 o)))))
+    (turned_is_zero K (rpart (turn *_Z z)) side (ipart z) (turned_real_part Z rpart ipart join p z) e)) ;
+Schema imaginary_zero (z : Complex) (h : 0 <= (rpart (turn *_Z z))) (k : 0 <= (rpart (-_Z (turn *_Z z)))) : (ipart z) = 0 :=
+  (or_elim (Forall (s t : Scalar) -> (ipart ((join s) t)) = t) (Forall (z : Complex) -> (ipart z) = 0) ((ipart z) = 0)
+    (o. (between_opposites K (rpart (turn *_Z z)) side (ipart z) (turned_real_part Z rpart ipart join p z) (o 0 1) h
+      (transport Scalar (r. 0 <= r) (rpart (-_Z (turn *_Z z))) (-(rpart (turn *_Z z))) (neg_real_part Z rpart ipart join p (turn *_Z z)) k)))
+    (o. (o z)) (join_imag_part Z rpart ipart join p)) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Integral f J := (IntegralIs K X L I f J) ;
+let Pos x := (IsPositiveVector Z X L I rpart ipart G m B Q R q x) ;
+let turn := (join 0 1) ;
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X)))) (un : (UniqueChoice Nat Scalar)) (uc : (UniqueChoice X Scalar)) (pr : (SimpleProducts K X L)) ;
+let Gr := (fst (snd l)) ;
+Schema negative_in (f : Fun) (a : (InL2 f)) : (InL2 (Neg f)) := ((fst (snd (fst Gr))) f a) ;
+Schema multiple_in (c : Number) (f : Fun) (a : (InL2 f)) : (InL2 ((Scale c) f)) := ((fst ((fst (snd (snd l))) c)) f a) ;
+Schema class_of_negative (f : Fun) (a : (InL2 f)) (x : (el G)) (u : (R f x)) : (R (Neg f) (gneg G x)) := ((fst (snd (snd (snd (snd (snd (fst s))))))) f a x u) ;
+Schema class_of_multiple (c : Number) (f : Fun) (a : (InL2 f)) (x : (el G)) (u : (R f x)) : (R ((Scale c) f) ((m c) x)) := ((snd (snd (snd (snd (snd (snd (fst s))))))) f a c x u) ;
+# f <= f' outside of a null set, if x' - x is a positive vector for the classes x of f and x' of f'
+Schema values_ordered (f f' : Fun) (a : (InL2 f)) (a' : (InL2 f')) (x x' : (el G)) (u : (R f x)) (u' : (R f' x')) (c : (Pos (gadd G x' (gneg G x)))) : (IsNull K X L I (fn (y : X) => (Not ((rpart (f y)) <= (rpart (f' y)))))) :=
+  (null_subset K X L I (fn (y : X) => (Not (0 <= (rpart (((Sum f') (Neg f)) y)))))
+    (values_from_positive em Z complete X L I w rpart ipart join p l G m B Q R s q ((Sum f') (Neg f)) ((fst (fst (fst Gr))) f' (Neg f) a' (negative_in em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f a)) (gadd G x' (gneg G x))
+      ((fst (snd (snd (snd (snd (fst s)))))) f' (Neg f) a' (negative_in em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f a) x' (gneg G x) u' (class_of_negative em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f a x u)) cc un uc pr c)
+    (fn (y : X) => (Not ((rpart (f y)) <= (rpart (f' y))))) (fn (y : X) (n : (Not ((rpart (f y)) <= (rpart (f' y))))) (e : (0 <= (rpart (((Sum f') (Neg f)) y)))) => (n (below_from_difference Z rpart ipart join p (f' y) (f y) e)))) ;
+Schema values_above_multiple (c : Scalar) (f f' : Fun) (a : (InL2 f)) (a' : (InL2 f')) (x x' : (el G)) (u : (R f x)) (u' : (R f' x')) (o : (Pos (gadd G x' (gneg G ((m (complex c)) x))))) : (IsNull K X L I (fn (y : X) => (Not (c * (rpart (f y)) <= (rpart (f' y)))))) :=
+  (null_subset K X L I (fn (y : X) => (Not ((rpart (((Scale (complex c)) f) y)) <= (rpart (f' y)))))
+    (values_ordered em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr ((Scale (complex c)) f) f' (multiple_in em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr (complex c) f a) a' ((m (complex c)) x) x' (class_of_multiple em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr (complex c) f a x u) u' o)
+    (fn (y : X) => (Not (c * (rpart (f y)) <= (rpart (f' y))))) (fn (y : X) (n : (Not (c * (rpart (f y)) <= (rpart (f' y))))) (e : ((rpart (((Scale (complex c)) f) y)) <= (rpart (f' y)))) =>
+      (n (transport Scalar (r. r <= (rpart (f' y))) (rpart ((complex c) *_Z (f y))) (c * (rpart (f y))) (real_times_real_part Z rpart ipart join p c (f y)) e)))) ;
+Schema values_below_multiple (c : Scalar) (f f' : Fun) (a : (InL2 f)) (a' : (InL2 f')) (x x' : (el G)) (u : (R f x)) (u' : (R f' x')) (o : (Pos (gadd G ((m (complex c)) x) (gneg G x')))) : (IsNull K X L I (fn (y : X) => (Not ((rpart (f' y)) <= c * (rpart (f y)))))) :=
+  (null_subset K X L I (fn (y : X) => (Not ((rpart (f' y)) <= (rpart (((Scale (complex c)) f) y)))))
+    (values_ordered em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f' ((Scale (complex c)) f) a' (multiple_in em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr (complex c) f a) x' ((m (complex c)) x) u' (class_of_multiple em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr (complex c) f a x u) o)
+    (fn (y : X) => (Not ((rpart (f' y)) <= c * (rpart (f y))))) (fn (y : X) (n : (Not ((rpart (f' y)) <= c * (rpart (f y))))) (e : ((rpart (f' y)) <= (rpart (((Scale (complex c)) f) y)))) =>
+      (n (transport Scalar (r. (rpart (f' y)) <= r) (rpart ((complex c) *_Z (f y))) (c * (rpart (f y))) (real_times_real_part Z rpart ipart join p c (f y)) e)))) ;
+# x is the class of a real function if and only if i x and -(i x) are positive vectors.
+Schema real_function_turned (f : Fun) (a : (InL2 f)) (x : (el G)) (u : (R f x)) (z : (Forall (y : X) -> (ipart (f y)) = 0)) : (Both (Pos ((m turn) x)) (Pos (gneg G ((m turn) x)))) :=
+  (both (Pos ((m turn) x)) (Pos (gneg G ((m turn) x)))
+    (positive_vector_from_values em Z complete X L I w rpart ipart join p l G m B Q R s q ((Scale turn) f) (multiple_in em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr turn f a) ((m turn) x) (class_of_multiple em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr turn f a x u) (fn (y : X) => (fst (turned_zero Z rpart ipart join p (f y) (z y)))))
+    (positive_vector_from_values em Z complete X L I w rpart ipart join p l G m B Q R s q (Neg ((Scale turn) f)) (negative_in em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr ((Scale turn) f) (multiple_in em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr turn f a)) (gneg G ((m turn) x))
+      (class_of_negative em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr ((Scale turn) f) (multiple_in em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr turn f a) ((m turn) x) (class_of_multiple em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr turn f a x u)) (fn (y : X) => (snd (turned_zero Z rpart ipart join p (f y) (z y)))))) ;
+Schema real_values_from_turned (f : Fun) (a : (InL2 f)) (x : (el G)) (u : (R f x)) (c : (Pos ((m turn) x))) (c' : (Pos (gneg G ((m turn) x)))) : (IsNull K X L I (fn (y : X) => (Not ((ipart (f y)) = 0)))) :=
+  (null_subset K X L I (fn (y : X) => (Or (Not (0 <= (rpart (((Scale turn) f) y)))) (Not (0 <= (rpart ((Neg ((Scale turn) f)) y))))))
+    (null_or K X L I w (fn (y : X) => (Not (0 <= (rpart (((Scale turn) f) y)))))
+      (values_from_positive em Z complete X L I w rpart ipart join p l G m B Q R s q ((Scale turn) f) (multiple_in em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr turn f a) ((m turn) x) (class_of_multiple em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr turn f a x u) cc un uc pr c)
+      (fn (y : X) => (Not (0 <= (rpart ((Neg ((Scale turn) f)) y)))))
+      (values_from_positive em Z complete X L I w rpart ipart join p l G m B Q R s q (Neg ((Scale turn) f)) (negative_in em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr ((Scale turn) f) (multiple_in em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr turn f a)) (gneg G ((m turn) x))
+        (class_of_negative em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr ((Scale turn) f) (multiple_in em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr turn f a) ((m turn) x) (class_of_multiple em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr turn f a x u)) cc un uc pr c'))
+    (fn (y : X) => (Not ((ipart (f y)) = 0)))
+    (fn (y : X) (n : (Not ((ipart (f y)) = 0))) => (not_both em (0 <= (rpart (((Scale turn) f) y))) (0 <= (rpart ((Neg ((Scale turn) f)) y))) (fn (h : (0 <= (rpart (((Scale turn) f) y)))) (k : (0 <= (rpart ((Neg ((Scale turn) f)) y)))) => (n (imaginary_zero Z rpart ipart join p (f y) h k)))))) ;
+End ;
+End ;
+
+# ---- the values of e^(-tH) f ----
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (J : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z))))) (v : (GivesLineValues (cf_reals Z) J)) (r : Nat) ;
+let K := (cf_reals Z) ;
+open power_signs K J r ;
+open l2_signs Z Points Simple Power rpart ipart ;
+let x +_P c := (gadd (vecs (normedPower K r)) x c) ;
+let -_P c := (gneg (vecs (normedPower K r)) c) ;
+Section (V : (NumFun K Points)) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice Points Real)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (b : (BoundedOutside K Points V M T))
+    (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+    (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (mulReal Z Points V) W))
+    (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (up : (UniqueChoice (Sigma (t : Real) * (el G)) (el G)))
+    (P : (Pi (t : Real) -> (Map G G))) (hP : (IsLaplaceSemigroup Z rpart ipart r Power G m B Q R q n nq P)) (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : Real) -> Real)) (i : (IsDecay K M d)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let H := (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ;
+let laws := (power_l2_laws em Z complete rpart ipart join p J v r cc un uc) ;
+let simple := (power_simple_integral em Z complete rpart ipart join p J v r) ;
+let (c : Real) \Scaling_H (x : (el G)) := (scaled H c x) ;
+let x -_H y := (gadd G x (gneg G y)) ;
+let -_K c := (gneg (additive (ring K)) c) ;
+let Nonneg := (fn (k : (el G)) => (IsNonnegClass Z Points Simple Power rpart ipart G R k)) ;
+let Pos := (fn (x : (el G)) => (IsPositiveVector Z Points Simple Power rpart ipart G m B Q R q x)) ;
+let turn := (join (rzero (ring K)) (rone (ring K))) ;
+let NullSet T := (IsNull K Points Simple Power T) ;
+let a <=_K b := (fle K a b) ;
+let a *_K b := (rmul (ring K) a b) ;
+let 0_K := (rzero (ring K)) ;
+Section (S : (Pi (t : Real) -> (Map G G))) (gS : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) d S))
+  (kP : (Forall (t : Real) -> (KeepsCone K H Pos (P t)))) (t : Real) (t0 : 0_K <=_K t) (f : Fun) (a : (InL2 f)) (x : (el G)) (u : (R f x)) (F : Fun) (a' : (InL2 F)) (u' : (R F ((S t) x))) ;
+Schema laplace_values_positive (z : (Forall (y : Points) -> 0_K <=_K (rpart (f y)))) : (NullSet (fn (y : Points) => (Not (0_K <=_K (rpart (F y)))))) :=
+  (values_from_positive em Z complete Points Simple Power simple rpart ipart join p laws G m B Q R s q F a' ((S t) x) u' cc un uc (bump_products K (normedPower K r)) (laplace_positive_kept em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i S gS kP t t0 x (positive_vector_from_values em Z complete Points Simple Power simple rpart ipart join p laws G m B Q R s q f a x u z))) ;
+Section (z : (Forall (y : Points) -> 0_K <=_K (rpart (f y)))) (F' : Fun) (a'' : (InL2 F')) (u'' : (R F' ((P t) x))) ;
+let both_sides := (laplace_two_sided em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i S gS kP t t0 x (positive_vector_from_values em Z complete Points Simple Power simple rpart ipart join p laws G m B Q R s q f a x u z)) ;
+Schema laplace_values_above : (NullSet (fn (y : Points) => (Not ((d t) *_K (rpart (F' y)) <=_K (rpart (F y)))))) :=
+  (values_above_multiple em Z complete Points Simple Power simple rpart ipart join p laws G m B Q R s q cc un uc (bump_products K (normedPower K r)) (d t) F' F a'' a' ((P t) x) ((S t) x) u'' u' (fst both_sides)) ;
+Schema laplace_values_below : (NullSet (fn (y : Points) => (Not ((rpart (F y)) <=_K (finv K (d t)) *_K (rpart (F' y)))))) :=
+  (values_below_multiple em Z complete Points Simple Power simple rpart ipart join p laws G m B Q R s q cc un uc (bump_products K (normedPower K r)) (finv K (d t)) F' F a'' a' ((P t) x) ((S t) x) u'' u' (snd both_sides)) ;
+End ;
+let sy := ((snd gS) t t0) ;
+Schema semigroup_of_negative (y : (el G)) : (Id (el G) ((S t) (gneg G y)) (gneg G ((S t) y))) := (group_hom_neg G G (z. ((S t) z)) (y. z. (symmetric_additive Space (S t) sy y z)) y) ;
+Schema laplace_real_kept (z : (Forall (y : Points) -> (Id Real (ipart (f y)) 0_K))) : (NullSet (fn (y : Points) => (Not (Id Real (ipart (F y)) 0_K)))) :=
+  ((fn (o : (Both (Pos ((m turn) x)) (Pos (gneg G ((m turn) x))))) => (real_values_from_turned em Z complete Points Simple Power simple rpart ipart join p laws G m B Q R s q cc un uc (bump_products K (normedPower K r)) F a' ((S t) x) u'
+      (transport (el G) (w. (Pos w)) ((S t) ((m turn) x)) ((m turn) ((S t) x)) (symmetric_multiples Space (S t) sy turn x) (laplace_positive_kept em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i S gS kP t t0 ((m turn) x) (fst o)))
+      (transport (el G) (w. (Pos w)) ((S t) (gneg G ((m turn) x))) (gneg G ((m turn) ((S t) x)))
+        (eq_trans (el G) ((S t) (gneg G ((m turn) x))) (gneg G ((S t) ((m turn) x))) (gneg G ((m turn) ((S t) x))) (semigroup_of_negative em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i S gS kP t t0 f a x u F a' u' ((m turn) x))
+          (eq_map (el G) (el G) (w. (gneg G w)) ((S t) ((m turn) x)) ((m turn) ((S t) x)) (symmetric_multiples Space (S t) sy turn x)))
+        (laplace_positive_kept em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i S gS kP t t0 (gneg G ((m turn) x)) (snd o)))))
+    (real_function_turned em Z complete Points Simple Power simple rpart ipart join p laws G m B Q R s q cc un uc (bump_products K (normedPower K r)) f a x u z)) ;
+End ;
+End ;
+End ;

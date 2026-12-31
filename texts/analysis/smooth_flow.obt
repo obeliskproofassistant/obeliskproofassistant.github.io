@@ -38,11 +38,13 @@ Schema class_step (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (x y : Vec E) (d 
     (r. (Exists (g : Fun K E E) * StepOn K E W F k x y d r g))
     r
     (exists_intro (g. StepOn K E W F k x y d r g) g
-      (both
-        (Both (0 < r) (IsC K E E (normBall K E x r) k g))
-        (Both (g x =_E y) (Forall (p : Vec E) (n : (normBall K E x r) p) -> Runs K E W F 0 d p (g p)))
-        (both (0 < r) (IsC K E E (normBall K E x r) k g) r0 c)
-        (both (g x =_E y) (Forall (p : Vec E) (n : (normBall K E x r) p) -> Runs K E W F 0 d p (g p)) e h)))) ;
+      (proof
+         show
+           (Both (Both (0 < r) (IsC K E E (normBall K E x r) k g))
+              (Both (g x =_E y) (Forall (p : Vec E) (n : (normBall K E x r) p) -> Runs K E W F 0 d p (g p))))
+ by (both (0 < r) (IsC K E E (normBall K E x r) k g) r0 c)
+ and e
+ and h qed))) ;
 
 End ;
 
@@ -52,13 +54,7 @@ open normed_signs K ;
 # ---- joining ----
 
 Schema sum_minus_first (d e : Scalar) : e = d + e - d :=
-  (eq_sym Scalar (d + e - d) e
-    (calc d + e + (-d)
-      = d + (e + (-d))  by gassoc Group d e (-d)
-      = d + (-d + e)    by gcomm Group e (-d)
-      = d + (-d) + e    by sym gassoc Group d (-d) e
-      = 0 + e           by group_neg_right Group d
-      = e               by gzero_left Group e)) ;
+  calc e = d + e - d by algebra ;
 
 End ;
 
@@ -122,25 +118,21 @@ Schema closed_in_larger (a : Vec E) (r s : Scalar) (l : r <= s)
   (fn (x : Vec E) (h : (closedBall K E a r) x) => fle_trans K (|x -_E a|_E) r s h l) ;
 Schema tame_smaller (W : Sets (Vec E)) (F : Fun K E E) (a : Vec E) (r M L : Scalar) (h : TameBall K E W F a r M L)
     (r' : Scalar) (p : 0 < r') (l : r' <= r) : TameBall K E W F a r' M L :=
-  (both
-    (Both (0 < r') (Within (Vec E) (closedBall K E a r') W))
-    (Both (Both (0 <= M) (0 <= L)) (TameOn K E F (closedBall K E a r') M L))
-    (both (0 < r')
+  proof show (Both (Both (0 < r') (Within (Vec E) (closedBall K E a r') W)) (Both (Both (0 <= M) (0 <= L)) (TameOn K E F (closedBall K E a r') M L)))
+ by (both (0 < r')
       (Within (Vec E) (closedBall K E a r') W)
       p
       (fn (x : Vec E) (i : (closedBall K E a r') x) =>
         ((snd (fst h)) x) (((closed_in_larger K E a r' r l) x) i)))
-    (both (Both (0 <= M) (0 <= L))
-      (TameOn K E F (closedBall K E a r') M L)
-      (fst (snd h))
-      (both
+ and (fst (snd h))
+ and (both
         (Forall (x : Vec E) (i : (closedBall K E a r') x) -> |F x|_E <= M)
         (LipschitzOn K E E F (closedBall K E a r') L)
         (fn (x : Vec E) (i : (closedBall K E a r') x) =>
           ((fst (snd (snd h))) x) (((closed_in_larger K E a r' r l) x) i))
         (fn (x : Vec E) (i : (closedBall K E a r') x) (y : Vec E) (j : (closedBall K E a r') y) =>
           ((((snd (snd (snd h))) x) (((closed_in_larger K E a r' r l) x) i)) y
-            (((closed_in_larger K E a r' r l) y) j)))))) ;
+            (((closed_in_larger K E a r' r l) y) j)))) qed ;
 
 End ;
 
@@ -198,16 +190,14 @@ Schema runs_flow_value (W : Sets (Vec E)) (F : Fun K E E) (d : Scalar) (p q : Ve
     (V. i. (exists_elim
         (C. j. (exists_elim
             (N. k. (flow_value K E F W d p q V C
-                (both (Both (V 0 =_E p) (V d =_E q))
-                  (Both (StaysIn K E W V d) (Both (0 <= C) (HasVelocity K E V (alongPath K E F V) 0 d C)))
-                  (fst (fst k))
-                  (both (StaysIn K E W V d)
-                    (Both (0 <= C) (HasVelocity K E V (alongPath K E F V) 0 d C))
-                    (snd k)
-                    (both (0 <= C)
-                      (HasVelocity K E V (alongPath K E F V) 0 d C)
-                      (fst (fst (snd (fst k))))
-                      (run_velocity K E W F 0 d p q V C N k))))))
+                (proof
+                   show
+                     (Both (Both (V 0 =_E p) (V d =_E q))
+                        (Both (StaysIn K E W V d) (Both (0 <= C) (HasVelocity K E V (alongPath K E F V) 0 d C))))
+ by (fst (fst k))
+ and (snd k)
+ and (fst (fst (snd (fst k))))
+ and (run_velocity K E W F 0 d p q V C N k) qed)))
             j))
         i))
     h) ;
@@ -290,7 +280,9 @@ abbrevFm StepsNear (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (a : Vec E) (c t
 abbrevFm HasStepsNear (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (a : Vec E) :=
   (Exists (c t : Scalar) * StepsNear K E W F k a c t) ;
 Schema steps_near (W : Sets (Vec E)) (F : Fun K E E) (k : Nat) (a : Vec E) (c t : Scalar) (c0 : 0 < c) (t0 : 0 < t)
-    (h : (Forall (x : Vec E) (n : (normBall K E a c) x) (d : Scalar) (d0 : 0 <= d) (l : d <= t) (y : Vec E) (r : Runs K E W F 0 d x y) -> ClassStep K E W F k x y d))
+    (h :
+       (Forall (x : Vec E) (n : (normBall K E a c) x) (d : Scalar) (d0 : 0 <= d) (l : d <= t) (y : Vec E)
+          (r : Runs K E W F 0 d x y) -> ClassStep K E W F k x y d))
     : HasStepsNear K E W F k a :=
   (exists_intro
     (c. (Exists (t : Scalar) * StepsNear K E W F k a c t))
@@ -384,64 +376,10 @@ Schema run_part (W : Sets (Vec E)) (F : Fun K E E) (a b : Scalar) (p q : Vec E) 
       (fn (s : Scalar) (i' : 0 <= s) (j' : s <= v - u) =>
         (((snd h) (u + s))
           (fle_eq K a a (a + (u - a + s)) (u + s) (refl a)
-            (calc a + (u - a + s)
-              = s + u
-                  by (calc a + (u - a + s)
-                    = a + (-a + (s + u))
-                        by (calc u - a + s
-                          = -a + u + s    by gcomm Group u (-a)
-                          = -a + (u + s)  by gassoc Group (-a) u s
-                          = -a + (s + u)  by gcomm Group u s)
-                    = a + (-a) + (s + u)  by sym gassoc Group a (-a) (s + u)
-                    = 0 + (s + u)
-                        by eq_map Scalar Scalar (hole. hole + (s + u)) (a + (-a)) 0 (group_neg_right Group a) at a + (-a) + (s + u)
-                    = s + u               by gzero_left Group (s + u))
-              = u + s  by sym gcomm Group u s)
+            (calc a + (u - a + s) = u + s by algebra)
             (fle_add_nonneg K a (u - a + s) (fadd_nonneg K (u - a) s (fsub_nonneg K a u i) i')))
           (fle_eq K (u + s) (u + s) (u + s + (v - u - s + (b - v))) b (refl (u + s))
-            (calc u + s + (v - u - s + (b - v))
-              = s + u + (v - u - s + (b - v))
-                  by (eq_map Scalar Scalar (hole. hole + (v - u - s + (b - v))) (u + s) (s + u)
-                    (gcomm Group u s)) at u + s + (v - u - s + (b - v))
-              = s + u + (b + (-s + (-u)))
-                  by (eq_map Scalar Scalar (hole. s + u + hole) (v - u - s + (b - v)) (b + (-s + (-u)))
-                    (calc v - u - s + (b - v)
-                      = -s + (-u + v) + (b - v)
-                          by (calc v - u + (-s)
-                            = -u + v + (-s)    by gcomm Group v (-u)
-                            = -u + (v + (-s))  by gassoc Group (-u) v (-s)
-                            = -u + (-s + v)
-                                by (eq_map Scalar Scalar (hole. -u + hole) (v + (-s)) (-s + v)
-                                  (gcomm Group v (-s))) at -u + (v + (-s))
-                            = -s + (-u + v)    by ring_add_left_comm Ring (-u) (-s) v)
-                      = b + (-s + (-u))
-                          by (calc -s + (-u + v) + (b + (-v))
-                            = -s + (-u + v + (b + (-v)))  by gassoc Group (-s) (-u + v) (b + (-v))
-                            = -s + (b + (-u))
-                                by (calc -u + v + (b + (-v))
-                                  = -u + (v + (b + (-v)))  by gassoc Group (-u) v (b + (-v))
-                                  = -u + b
-                                      by (eq_map Scalar Scalar (hole. -u + hole) (v + (b + (-v))) b
-                                        (calc v + (b + (-v))
-                                          = b + (v + (-v))  by ring_add_left_comm Ring v b (-v)
-                                          = b + 0           by group_neg_right Group v
-                                          = b               by group_zero_right Group b))
-                                      at -u + (v + (b + (-v)))
-                                  = b + (-u)               by gcomm Group (-u) b)
-                            = b + (-s + (-u))             by ring_add_left_comm Ring (-s) b (-u))))
-                  at s + u + (v - u - s + (b - v))
-              = s + (u + (b + (-s + (-u))))    by gassoc Group s u (b + (-s + (-u)))
-              = s + (b + (-s))
-                  by (calc u + (b + (-s + (-u)))
-                    = b + (u + (-s + (-u)))  by ring_add_left_comm Ring u b (-s + (-u))
-                    = b + (-s)
-                        by (calc u + (-s + (-u))
-                          = -s + (u + (-u))  by ring_add_left_comm Ring u (-s) (-u)
-                          = -s + 0           by group_neg_right Group u
-                          = -s               by group_zero_right Group (-s)))
-              = b + (s + (-s))                 by ring_add_left_comm Ring s b (-s)
-              = b + 0                          by group_neg_right Group s
-              = b                              by group_zero_right Group b)
+            (calc u + s + (v - u - s + (b - v)) = b by algebra)
             (fle_add_nonneg K (u + s) (v - u - s + (b - v))
               (fadd_nonneg K (v - u - s) (b - v) (fsub_nonneg K s (v - u) j') (fsub_nonneg K v b j)))))))) ;
 
@@ -460,18 +398,7 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema durations_add (r s t : Scalar) : s - r + (t - s) = t - r :=
-  calc s - r + (t - s)
-    = -r + t
-        by (calc s - r + (t - s)
-          = -r + s + (t - s)     by gcomm Group s (-r)
-          = -r + s + (-s + t)    by gcomm Group t (-s)
-          = -r + (s + (-s + t))  by gassoc Group (-r) s (-s + t)
-          = -r + t
-              by (calc s + (-s + t)
-                = s + (-s) + t  by sym gassoc Group s (-s) t
-                = 0 + t         by group_neg_right Group s
-                = t             by gzero_left Group t))
-    = t - r   by sym gcomm Group t (-r) ;
+  calc s - r + (t - s) = t - r by algebra ;
 
 End ;
 
@@ -556,9 +483,7 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema from_time_zero (d : Scalar) : d - 0 = d :=
-  calc d + (-0)
-    = d + 0  by ring_neg_zero Ring
-    = d      by group_zero_right Group d ;
+  calc d - 0 = d by algebra ;
 
 End ;
 
@@ -661,7 +586,10 @@ Schema flow_smooth (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanac
 Schema flow_exists_smooth (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E)
     (uc : AllUniqueChoice K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (F : Fun K E E) (h : IsSmooth K E E W F)
     (d : Scalar) (d0 : 0 <= d)
-    : (Exists (g : Fun K E E) * Both (EndMap K E W F (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)) d g) (IsSmooth K E E (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)) g)) :=
+    :
+      (Exists (g : Fun K E E) * Both
+         (EndMap K E W F (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)) d g)
+         (IsSmooth K E E (fn (p : Vec E) => (Exists (q : Vec E) * Runs K E W F 0 d p q)) g)) :=
   (exists_elim
     (g. e. (exists_intro
         (g. (Both
@@ -695,7 +623,14 @@ Schema flow_exists_smooth_coordinates (complete : SupremumLaw K) (uc : AllUnique
     (W : Sets (Vec (normedPower K n))) (o : IsNormOpen K (normedPower K n) W)
     (F : Fun K (normedPower K n) (normedPower K n)) (h : IsSmooth K (normedPower K n) (normedPower K n) W F)
     (d : Scalar) (d0 : 0 <= d)
-    : (Exists (g : Fun K (normedPower K n) (normedPower K n)) * Both (EndMap K (normedPower K n) W F (fn (p : Vec (normedPower K n)) => (Exists (q : Vec (normedPower K n)) * Runs K (normedPower K n) W F 0 d p q)) d g) (IsSmooth K (normedPower K n) (normedPower K n) (fn (p : Vec (normedPower K n)) => (Exists (q : Vec (normedPower K n)) * Runs K (normedPower K n) W F 0 d p q)) g)) :=
+    :
+      (Exists (g : Fun K (normedPower K n) (normedPower K n)) * Both
+         (EndMap K (normedPower K n) W F
+            (fn (p : Vec (normedPower K n)) =>
+               (Exists (q : Vec (normedPower K n)) * Runs K (normedPower K n) W F 0 d p q)) d g)
+         (IsSmooth K (normedPower K n) (normedPower K n)
+            (fn (p : Vec (normedPower K n)) =>
+               (Exists (q : Vec (normedPower K n)) * Runs K (normedPower K n) W F 0 d p q)) g)) :=
   (flow_exists_smooth em K (normedPower K n) complete (finite_like_power K n) (power_banach K complete n) uc
     W
     o

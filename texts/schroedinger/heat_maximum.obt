@@ -1,0 +1,120 @@
+# texts/schroedinger/heat_maximum.obt
+# Comparison of a solution of the heat inequality with a barrier: from chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   heat_comparison      u_t <= sum of the second derivatives of u, and > for g, at each inner point of D where u - g > B: if u - g has a maximum on D, it is <= B
+#   barrier_heat_above   g(x, t) = e (Q(x) + C t) is such a barrier if Q is a sum of squares and C is large (square_barrier.obt)
+#
+# [WHY] D and u are conditions and functions of x and t, and become functions of the pair (x, t) by pairPart and onPairs only where a theorem on the space E x K is
+# used: the type checker gives up on terms that mix pairs with their parts.
+use "heat_inequality.obt";
+use "maximum_exists.obt";
+use "square_barrier.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (a : (Pi (j : Nat) -> (el (vecs E)))) (r : Nat) ;
+open normed_signs K ;
+let P := (normedProduct K E (fieldNormed K)) ;
+let place x t := (vpair K E (fieldNormed K) x t) ;
+let Motion := (Pi (x : Vec E) (t : Scalar) -> Scalar) ;
+Section (D : (Pi (x : Vec E) (t : Scalar) -> prop)) ;
+# D contains with (x, t) also (x, t - h) and (x + h a(j), t), (x - h a(j), t) for all small h > 0 and all j.
+# Example: (0, 1) for D = [-1, 1] x [0, 1], with a(0) = 1.
+# Counterexample: (0, 0) and (1, 1) for this D.
+abbrevFm IsInnerPoint (x : Vec E) (t : Scalar) := (Exists (q : Scalar) * Both (0 < q) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= q) ->
+    Both ((D x) (t - h)) (Forall (j : Nat) -> Both ((D (x +_E (scaled E h (a j)))) t) ((D (x -_E (scaled E h (a j)))) t)))) ;
+Section (w : Motion) (x : Vec E) (t : Scalar) (m : (Forall (y : Vec E) (s : Scalar) (d : (D y) s) -> (w y) s <= (w x) t)) ;
+Schema step_below_top (h : Scalar) (d : Both ((D x) (t - h)) (Forall (j : Nat) -> Both ((D (x +_E (scaled E h (a j)))) t) ((D (x -_E (scaled E h (a j)))) t))) : Both ((w x) (t - h) <= (w x) t) (Forall (j : Nat) -> Both ((w (x +_E (scaled E h (a j)))) t <= (w x) t) ((w (x -_E (scaled E h (a j)))) t <= (w x) t)) :=
+  (both ((w x) (t - h) <= (w x) t) (Forall (j : Nat) -> Both ((w (x +_E (scaled E h (a j)))) t <= (w x) t) ((w (x -_E (scaled E h (a j)))) t <= (w x) t)) (m x (t - h) (fst d)) (fn (j : Nat) => (both ((w (x +_E (scaled E h (a j)))) t <= (w x) t) ((w (x -_E (scaled E h (a j)))) t <= (w x) t) (m (x +_E (scaled E h (a j))) t (fst ((snd d) j))) (m (x -_E (scaled E h (a j))) t (snd ((snd d) j)))))) ;
+Schema inner_top_at (i : IsInnerPoint K E a r D x t) : IsLocalTop K E a r w x t :=
+  (exists_elim (q. b. (exists_intro (q. Both (0 < q) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= q) -> Both ((w x) (t - h) <= (w x) t) (Forall (j : Nat) -> Both ((w (x +_E (scaled E h (a j)))) t <= (w x) t) ((w (x -_E (scaled E h (a j)))) t <= (w x) t)))) q (both (0 < q) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= q) -> Both ((w x) (t - h) <= (w x) t) (Forall (j : Nat) -> Both ((w (x +_E (scaled E h (a j)))) t <= (w x) t) ((w (x -_E (scaled E h (a j)))) t <= (w x) t))) (fst b)
+    (fn (h : Scalar) (h0 : 0 < h) (l : h <= q) => (step_below_top K E a r D w x t m h ((snd b) h h0 l)))))) i) ;
+End ;
+End ;
+
+Section (D : (Pi (x : Vec E) (t : Scalar) -> prop)) ;
+# D as a condition on the pair z = (x, t).
+# Example: fst z <= snd z for the condition x <= t.
+abbrevTerm pairPart : (Pi (z : Vec P) -> prop) := (fn (z : Vec P) => (D (fst z)) (snd z)) ;
+let DP := (pairPart K E a r D) ;
+# w(x, t) as a function of the pair z = (x, t).
+# Example: fst z * snd z for w(x, t) = x t.
+abbrevTerm onPairs (w : Motion) : (Pi (z : Vec P) -> Scalar) := (fn (z : Vec P) => (w (fst z)) (snd z)) ;
+Schema below_at (w : Motion) (v : Scalar) (m : (Forall (y : Vec P) (d : DP y) -> (onPairs K E a r D w) y <= v)) (y : Vec E) (s : Scalar) (d : (D y) s) : (w y) s <= v := (m (place y s) d) ;
+Schema inner_top_pair (w : Motion) (x : Vec E) (t : Scalar) (m : (Forall (y : Vec P) (d : DP y) -> (onPairs K E a r D w) y <= (w x) t)) (i : IsInnerPoint K E a r D x t) : IsLocalTop K E a r w x t :=
+  (inner_top_at K E a r D w x t (fn (y : Vec E) (s : Scalar) (d : (D y) s) => (below_at K E a r D w ((w x) t) m y s d)) i) ;
+# w(x, t) is the largest value of w on D.
+# Example: (1, 1) for w(x, t) = x t on [0, 1] x [0, 1].
+# Counterexample: (0, 1) for this w.
+abbrevFm IsTopAt (w : Motion) (x : Vec E) (t : Scalar) := Both ((D x) t) (Forall (y : Vec P) (d : DP y) -> (onPairs K E a r D w) y <= (w x) t) ;
+Schema top_of_maximum (w : Motion) (z : Vec P) (m : IsMaximumAt K P DP (onPairs K E a r D w) z) : IsTopAt K E a r D w (fst z) (snd z) := m ;
+Section (u g : Motion) ;
+let w := (fn (y : Vec E) (s : Scalar) => (u y) s - (g y) s) ;
+let gapHere := (onPairs K E a r D (fn (y : Vec E) (s : Scalar) => (u y) s - (g y) s)) ;
+# (x, t) is an inner point of D with u_t <= sum of the second derivatives of u, and with > in place of <= for g.
+# Example: (0, 1) for D = [-1, 1] x [0, 1], u = 0 and g(x, t) = t.
+# Counterexample: (0, 0) for these.
+abbrevFm IsInsideCase (x : Vec E) (t : Scalar) := Both (IsInnerPoint K E a r D x t) (Both (IsHeatBelow K E a r u x t) (IsHeatAbove K E a r g x t)) ;
+# Each point (x, t) of D has u(x, t) - g(x, t) <= B or is such an inner point.
+# Example: u = 0, g(x, t) = t and B = 0 on D = [0, 1] x [0, 1]: the inner points have t > 0, and the other ones with t > 0 have u - g = -t <= 0.
+# Counterexample: u(x, t) = x, g(x, t) = t and B = 0 on this D: (1, 1/2) is no inner point, and u - g = 1/2 there.
+abbrevFm IsEdgeBelow (B : Scalar) := (Forall (x : Vec E) (t : Scalar) (d : (D x) t) -> Or ((w x) t <= B) (IsInsideCase K E a r D u g x t)) ;
+Schema no_maximum_inside (x : Vec E) (t : Scalar) (m : (Forall (y : Vec P) (d : DP y) -> gapHere y <= (w x) t)) (i : IsInsideCase K E a r D u g x t) : False :=
+  (no_inner_maximum K E a r u g x t (inner_top_pair K E a r D w x t m (fst i)) (fst (snd i)) (snd (snd i))) ;
+Schema below_edge (B v : Scalar) (x : Vec E) (t : Scalar) (no : (Forall (i : IsInsideCase K E a r D u g x t) -> False)) (c : Or (v <= B) (IsInsideCase K E a r D u g x t)) : v <= B :=
+  (or_elim (v <= B) (IsInsideCase K E a r D u g x t) (v <= B) (l. l) (i. (false_elim (v <= B) (no i))) c) ;
+Schema maximum_on_edge (B : Scalar) (e : IsEdgeBelow K E a r D u g B) (x : Vec E) (t : Scalar) (d : (D x) t) (m : (Forall (y : Vec P) (d : DP y) -> gapHere y <= (w x) t)) : (w x) t <= B :=
+  (below_edge K E a r D u g B ((w x) t) x t (fn (i : IsInsideCase K E a r D u g x t) => (no_maximum_inside K E a r D u g x t m i)) (e x t d)) ;
+Schema below_edge_everywhere (B : Scalar) (e : IsEdgeBelow K E a r D u g B) (x : Vec E) (t : Scalar) (m : IsTopAt K E a r D w x t) (y : Vec E) (s : Scalar) (d : (D y) s) : (w y) s <= B :=
+  (fle_trans K ((w y) s) ((w x) t) B (below_at K E a r D w ((w x) t) (snd m) y s d) (maximum_on_edge K E a r D u g B e x t (fst m) (snd m))) ;
+# The comparison: u - g <= B on the edge of D gives u - g <= B on D.
+Schema heat_comparison (B : Scalar) (e : IsEdgeBelow K E a r D u g B) (z : Vec P) (m : IsMaximumAt K P DP gapHere z) (y : Vec E) (s : Scalar) (d : (D y) s) : (w y) s <= B :=
+  (below_edge_everywhere K E a r D u g B e (fst z) (snd z) (top_of_maximum K E a r D w z m) y s d) ;
+End ;
+End ;
+
+Section (Q : (Pi (x : Vec E) -> Scalar)) (C e : Scalar) ;
+# e (Q(x) + C t)
+# Example: x^2 + 3 t for Q(x) = x^2, C = 3 and e = 1.
+abbrevTerm barrierMotion : Motion := (fn (x : Vec E) (t : Scalar) => e * (Q x + C * t)) ;
+End ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (Pi (h : Scalar) -> Scalar) ;
+Schema exact_rate (w N : Line) (c : Scalar) (w0 : (Forall (h : Scalar) (h0 : 0 < h) -> 0 <= w h)) (e : (Forall (h : Scalar) -> N h = w h * c)) : HasRate K w N c :=
+  (fn (d : Scalar) (d0 : 0 < d) => (exists_intro (r. Both (0 < r) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= r) -> |N h - w h * c| <= w h * d)) 1
+    (both (0 < 1) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= 1) -> |N h - w h * c| <= w h * d) (fzero_lt_one K)
+      (fn (h : Scalar) (h0 : 0 < h) (l : h <= 1) => (transport Scalar (v. |v| <= w h * d) 0 (N h - w h * c) (eq_sym Scalar (N h - w h * c) 0 (eq_trans Scalar (N h - w h * c) (w h * c - w h * c) 0 (eq_map Scalar Scalar (v. v - w h * c) (N h) (w h * c) (e h)) (calc w h * c - w h * c = 0 by algebra)))
+        (fle_eq K 0 (|0|) (w h * d) (w h * d) (eq_sym Scalar (|0|) 0 (fabs_of_nonneg K 0 (fle_refl K 0))) (refl (w h * d)) (fmul_nonneg K (w h) d (w0 h h0) (fst d0)))))))) ;
+Schema past_gap_value (e q C t h : Scalar) : e * (q + C * (t - h)) - e * (q + C * t) = h * (-(e * C)) := (calc e * (q + C * (t - h)) - e * (q + C * t) = h * (-(e * C)) by algebra) ;
+Schema side_gap_regroup (e p p' q v : Scalar) : e * (p + v) + e * (p' + v) - (e * (q + v) + e * (q + v)) = e * (p + p' - (q + q)) := (calc e * (p + v) + e * (p' + v) - (e * (q + v) + e * (q + v)) = e * (p + p' - (q + q)) by algebra) ;
+Schema side_gap_value (e p p' q v h s y : Scalar) (d : p + p' - (q + q) = y + y) (d' : y = h * h * s) : e * (p + v) + e * (p' + v) - (e * (q + v) + e * (q + v)) = h * h * (e * (s + s)) :=
+  (eq_trans Scalar (e * (p + v) + e * (p' + v) - (e * (q + v) + e * (q + v))) (e * (p + p' - (q + q))) (h * h * (e * (s + s))) (side_gap_regroup K e p p' q v)
+    (eq_trans Scalar (e * (p + p' - (q + q))) (e * (y + y)) (h * h * (e * (s + s))) (eq_map Scalar Scalar (z. e * z) (p + p' - (q + q)) (y + y) d)
+      (eq_trans Scalar (e * (y + y)) (e * (h * h * s + h * h * s)) (h * h * (e * (s + s))) (eq_map Scalar Scalar (z. e * (z + z)) y (h * h * s) d') (calc e * (h * h * s + h * h * s) = h * h * (e * (s + s)) by algebra)))) ;
+Schema strict_multiple (e s : Scalar) (e0 : 0 < e) : e * s < e * (s + 1) :=
+  (flt_eq K (0 + e * s) (e * s) (e + e * s) (e * (s + 1)) (calc 0 + e * s = e * s by algebra) (calc e + e * s = e * (s + 1) by algebra) (flt_add K 0 e (e * s) e0)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) (N : (rel (ring K))) (b : IsBarrier K E a Q N) (e : (rel (ring K))) (e0 : Positive K e) ;
+open normed_signs K ;
+let S := (slopeSum K E a r (fn (j : Nat) => Q (a j) + Q (a j)) r) ;
+let g := (barrierMotion K E a r Q (S + 1) e) ;
+Schema barrier_past (x : Vec E) (t : Scalar) : HasPastSlope K E a r g x t (e * (S + 1)) :=
+  (exact_rate K (fn (h : Scalar) => h) (fn (h : Scalar) => pastGap K E a r g x t h) (-(e * (S + 1))) (fn (h : Scalar) (h0 : 0 < h) => fst h0) (fn (h : Scalar) => (past_gap_value K e (Q x) (S + 1) t h))) ;
+Schema barrier_second (x : Vec E) (t : Scalar) (j : Nat) : HasSecondSlope K E a r g j x t (e * (Q (a j) + Q (a j))) :=
+  (exact_rate K (fn (h : Scalar) => h * h) (fn (h : Scalar) => sideGap K E a r g j x t h) (e * (Q (a j) + Q (a j))) (fn (h : Scalar) (h0 : 0 < h) => (fmul_nonneg K h h (fst h0) (fst h0)))
+    (fn (h : Scalar) => (side_gap_value K e (Q (x +_E (scaled E h (a j)))) (Q (x -_E (scaled E h (a j)))) (Q x) ((S + 1) * t) h (Q (a j)) (Q (scaled E h (a j))) ((barrier_sides K E a Q N b) x (scaled E h (a j))) ((barrier_scaled K E a Q N b) h (a j))))) ;
+Schema sum_of_multiples (c : (Pi (j : Nat) -> Scalar)) (k : Nat) : slopeSum K E a r (fn (j : Nat) => e * c j) k = e * slopeSum K E a r c k :=
+  (nat_rec (k. slopeSum K E a r (fn (j : Nat) => e * c j) k = e * slopeSum K E a r c k) (calc 0 = e * 0 by algebra)
+    (k. h. (eq_trans Scalar (slopeSum K E a r (fn (j : Nat) => e * c j) k + e * c k) (e * slopeSum K E a r c k + e * c k) (e * (slopeSum K E a r c k + c k)) (eq_map Scalar Scalar (z. z + e * c k) (slopeSum K E a r (fn (j : Nat) => e * c j) k) (e * slopeSum K E a r c k) h) (calc e * slopeSum K E a r c k + e * c k = e * (slopeSum K E a r c k + c k) by algebra))) k) ;
+Schema barrier_heat_above (x : Vec E) (t : Scalar) : IsHeatAbove K E a r g x t :=
+  (exists_intro (c. (Exists (b : (Pi (j : Nat) -> Scalar)) * Both (Both (HasPastSlope K E a r g x t c) (Forall (j : Nat) -> HasSecondSlope K E a r g j x t (b j))) (slopeSum K E a r b r < c))) (e * (S + 1))
+    (exists_intro (b. Both (Both (HasPastSlope K E a r g x t (e * (S + 1))) (Forall (j : Nat) -> HasSecondSlope K E a r g j x t (b j))) (slopeSum K E a r b r < e * (S + 1))) (fn (j : Nat) => e * (Q (a j) + Q (a j)))
+      (both (Both (HasPastSlope K E a r g x t (e * (S + 1))) (Forall (j : Nat) -> HasSecondSlope K E a r g j x t (e * (Q (a j) + Q (a j))))) (slopeSum K E a r (fn (j : Nat) => e * (Q (a j) + Q (a j))) r < e * (S + 1))
+        (both (HasPastSlope K E a r g x t (e * (S + 1))) (Forall (j : Nat) -> HasSecondSlope K E a r g j x t (e * (Q (a j) + Q (a j)))) (barrier_past K E a r Q N b e e0 x t) (fn (j : Nat) => (barrier_second K E a r Q N b e e0 x t j)))
+        (transport Scalar (v. v < e * (S + 1)) (e * S) (slopeSum K E a r (fn (j : Nat) => e * (Q (a j) + Q (a j))) r) (eq_sym Scalar (slopeSum K E a r (fn (j : Nat) => e * (Q (a j) + Q (a j))) r) (e * S) (sum_of_multiples K E a r Q N b e e0 (fn (j : Nat) => Q (a j) + Q (a j)) r)) (strict_multiple K e S e0))))) ;
+Schema slope_sum_nonneg (k : Nat) : 0 <= slopeSum K E a r (fn (j : Nat) => Q (a j) + Q (a j)) k :=
+  (nat_rec (k. 0 <= slopeSum K E a r (fn (j : Nat) => Q (a j) + Q (a j)) k) (fle_refl K 0)
+    (k. h. (fadd_nonneg K (slopeSum K E a r (fn (j : Nat) => Q (a j) + Q (a j)) k) (Q (a k) + Q (a k)) h (fadd_nonneg K (Q (a k)) (Q (a k)) ((barrier_nonneg K E a Q N b) (a k)) ((barrier_nonneg K E a Q N b) (a k))))) k) ;
+End ;

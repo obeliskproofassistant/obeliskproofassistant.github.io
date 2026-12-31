@@ -11,59 +11,273 @@
 use "product_integral.obt";
 use "bump_laws.obt";
 
+Section (K : OrderedField) ;
+open normed_signs K ;
+
 # ---- the norm of E x F along the factors ----
-Schema self_distance (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) : (Id (rel (ring K)) (norm E (nsub K E x x)) (rzero (ring K))) :=
-  (eq_trans (rel (ring K)) (norm E (nsub K E x x)) (norm E (gzero (vecs E))) (rzero (ring K)) (eq_map (el (vecs E)) (rel (ring K)) (z. (norm E z)) (nsub K E x x) (gzero (vecs E)) (group_neg_right (vecs E) x)) (norm_zero K E)) ;
-Schema pair_change (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (x : (el (vecs E))) (x' : (el (vecs E))) (y : (el (vecs F))) (y' : (el (vecs F))) : (Id (rel (ring K)) (norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y) (xyPair (el (vecs E)) (el (vecs F)) x' y'))) (radd (ring K) (norm E (nsub K E x x')) (norm F (nsub K F y y')))) :=
-  (product_distance K E F (xyPair (el (vecs E)) (el (vecs F)) x' y') (xyPair (el (vecs E)) (el (vecs F)) x y)) ;
-Schema pair_change_second (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs F))) (y' : (el (vecs F))) : (Id (rel (ring K)) (norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y) (xyPair (el (vecs E)) (el (vecs F)) x y'))) (norm F (nsub K F y y'))) :=
-  (eq_trans (rel (ring K)) (norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y) (xyPair (el (vecs E)) (el (vecs F)) x y'))) (radd (ring K) (norm E (nsub K E x x)) (norm F (nsub K F y y'))) (norm F (nsub K F y y')) (pair_change K E F x x y y') (eq_trans (rel (ring K)) (radd (ring K) (norm E (nsub K E x x)) (norm F (nsub K F y y'))) (radd (ring K) (rzero (ring K)) (norm F (nsub K F y y'))) (norm F (nsub K F y y')) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (norm F (nsub K F y y')))) (norm E (nsub K E x x)) (rzero (ring K)) (self_distance K E x)) (gzero_left (additive (ring K)) (norm F (nsub K F y y'))))) ;
-Schema pair_change_first (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (x : (el (vecs E))) (x' : (el (vecs E))) (y : (el (vecs F))) : (Id (rel (ring K)) (norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y) (xyPair (el (vecs E)) (el (vecs F)) x' y))) (norm E (nsub K E x x'))) :=
-  (eq_trans (rel (ring K)) (norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y) (xyPair (el (vecs E)) (el (vecs F)) x' y))) (radd (ring K) (norm E (nsub K E x x')) (norm F (nsub K F y y))) (norm E (nsub K E x x')) (pair_change K E F x x' y y) (eq_trans (rel (ring K)) (radd (ring K) (norm E (nsub K E x x')) (norm F (nsub K F y y))) (radd (ring K) (norm E (nsub K E x x')) (rzero (ring K))) (norm E (nsub K E x x')) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (norm E (nsub K E x x')) z)) (norm F (nsub K F y y)) (rzero (ring K)) (self_distance K F y)) (group_zero_right (additive (ring K)) (norm E (nsub K E x x'))))) ;
-Schema second_below_pair (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (R : (rel (ring K))) (x : (el (vecs E))) (y : (el (vecs F))) (h : (fle K R (norm F y))) : (fle K R (norm (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y))) :=
-  (fle_trans K R (norm F y) (norm (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y)) h (fle_eq K (norm F y) (norm F y) (radd (ring K) (norm F y) (norm E x)) (norm (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y)) (refl (norm F y)) (gcomm (additive (ring K)) (norm F y) (norm E x)) (fle_add_nonneg K (norm F y) (norm E x) (norm_nonneg K E x)))) ;
-Schema first_below_pair (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (R : (rel (ring K))) (x : (el (vecs E))) (y : (el (vecs F))) (h : (fle K R (norm E x))) : (fle K R (norm (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y))) :=
-  (fle_trans K R (norm E x) (norm (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y)) h (fle_add_nonneg K (norm E x) (norm F y) (norm_nonneg K F y))) ;
+Schema self_distance (E : NormedSpace K) (x : Vec E) : |x -_E x|_E = 0 :=
+  calc |x -_E x|_E
+    = |0_E|_E  by group_neg_right (vecs E) x in Vec E
+    = 0        by norm_zero K E ;
+Schema pair_change (E F : NormedSpace K) (x x' : Vec E) (y y' : Vec F)
+    : norm (normedProduct K E F)
+      (nsub K (normedProduct K E F) (xyPair (Vec E) (Vec F) x y) (xyPair (Vec E) (Vec F) x' y')) = |x -_E x'|_E + |y
+      -_F y'|_F :=
+  product_distance K E F (xyPair (Vec E) (Vec F) x' y') (xyPair (Vec E) (Vec F) x y) ;
+Schema pair_change_second (E F : NormedSpace K) (x : Vec E) (y y' : Vec F)
+    : norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (Vec E) (Vec F) x y) (xyPair (Vec E) (Vec F) x y')) = |y -_F y'|_F :=
+  calc norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (Vec E) (Vec F) x y) (xyPair (Vec E) (Vec F) x y'))
+    = |x -_E x|_E + |y -_F y'|_F  by pair_change K E F x x y y'
+    = 0 + |y -_F y'|_F            by self_distance K E x
+    = |y -_F y'|_F                by gzero_left Group (|y -_F y'|_F) ;
+Schema pair_change_first (E F : NormedSpace K) (x x' : Vec E) (y : Vec F)
+    : norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (Vec E) (Vec F) x y) (xyPair (Vec E) (Vec F) x' y)) = |x -_E x'|_E :=
+  calc norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (Vec E) (Vec F) x y) (xyPair (Vec E) (Vec F) x' y))
+    = |x -_E x'|_E + |y -_F y|_F  by pair_change K E F x x' y y
+    = |x -_E x'|_E + 0            by self_distance K F y
+    = |x -_E x'|_E                by group_zero_right Group (|x -_E x'|_E) ;
+Schema second_below_pair (E F : NormedSpace K) (R : Scalar) (x : Vec E) (y : Vec F) (h : R <= |y|_F)
+    : R <= norm (normedProduct K E F) (xyPair (Vec E) (Vec F) x y) :=
+  (fle_trans K R (|y|_F)
+    (norm (normedProduct K E F) (xyPair (Vec E) (Vec F) x y))
+    h
+    (fle_eq K (|y|_F) (|y|_F) (|y|_F + |x|_E)
+      (norm (normedProduct K E F) (xyPair (Vec E) (Vec F) x y))
+      (refl (|y|_F))
+      (gcomm Group (|y|_F) (|x|_E))
+      (fle_add_nonneg K (|y|_F) (|x|_E) (norm_nonneg K E x)))) ;
+Schema first_below_pair (E F : NormedSpace K) (R : Scalar) (x : Vec E) (y : Vec F) (h : R <= |x|_E)
+    : R <= norm (normedProduct K E F) (xyPair (Vec E) (Vec F) x y) :=
+  (fle_trans K R (|x|_E)
+    (norm (normedProduct K E F) (xyPair (Vec E) (Vec F) x y))
+    h
+    (fle_add_nonneg K (|x|_E) (|y|_F) (norm_nonneg K F y))) ;
 
 # ---- slices ----
-Schema slice_slope (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (N : (rel (ring K))) (s : (BumpSlope K (normedProduct K E F) f N)) (x : (el (vecs E))) : (BumpSlope K F (slice K (el (vecs E)) (el (vecs F)) f x) N) :=
-  (fn (y : (el (vecs F))) => (fn (y' : (el (vecs F))) => (fle_eq K (fabs K (rsub (ring K) ((slice K (el (vecs E)) (el (vecs F)) f x) y) ((slice K (el (vecs E)) (el (vecs F)) f x) y'))) (fabs K (rsub (ring K) ((slice K (el (vecs E)) (el (vecs F)) f x) y) ((slice K (el (vecs E)) (el (vecs F)) f x) y'))) (rmul (ring K) N (norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y) (xyPair (el (vecs E)) (el (vecs F)) x y')))) (rmul (ring K) N (norm F (nsub K F y y'))) (refl (fabs K (rsub (ring K) ((slice K (el (vecs E)) (el (vecs F)) f x) y) ((slice K (el (vecs E)) (el (vecs F)) f x) y')))) (eq_map (el (additive (ring K))) (el (additive (ring K))) (z. (rmul (ring K) N z)) (norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y) (xyPair (el (vecs E)) (el (vecs F)) x y'))) (norm F (nsub K F y y')) (pair_change_second K E F x y y')) ((s (xyPair (el (vecs E)) (el (vecs F)) x y)) (xyPair (el (vecs E)) (el (vecs F)) x y'))))) ;
-Schema slice_change (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (N : (rel (ring K))) (s : (BumpSlope K (normedProduct K E F) f N)) (x : (el (vecs E))) (x' : (el (vecs E))) (y : (el (vecs F))) : (fle K (fabs K (rsub (ring K) ((slice K (el (vecs E)) (el (vecs F)) f x) y) ((slice K (el (vecs E)) (el (vecs F)) f x') y))) (rmul (ring K) N (norm E (nsub K E x x')))) :=
-  (fle_eq K (fabs K (rsub (ring K) ((slice K (el (vecs E)) (el (vecs F)) f x) y) ((slice K (el (vecs E)) (el (vecs F)) f x') y))) (fabs K (rsub (ring K) ((slice K (el (vecs E)) (el (vecs F)) f x) y) ((slice K (el (vecs E)) (el (vecs F)) f x') y))) (rmul (ring K) N (norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y) (xyPair (el (vecs E)) (el (vecs F)) x' y)))) (rmul (ring K) N (norm E (nsub K E x x'))) (refl (fabs K (rsub (ring K) ((slice K (el (vecs E)) (el (vecs F)) f x) y) ((slice K (el (vecs E)) (el (vecs F)) f x') y)))) (eq_map (el (additive (ring K))) (el (additive (ring K))) (z. (rmul (ring K) N z)) (norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (el (vecs E)) (el (vecs F)) x y) (xyPair (el (vecs E)) (el (vecs F)) x' y))) (norm E (nsub K E x x')) (pair_change_first K E F x x' y)) ((s (xyPair (el (vecs E)) (el (vecs F)) x y)) (xyPair (el (vecs E)) (el (vecs F)) x' y))) ;
-Schema slice_vanishes (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (R : (rel (ring K))) (v : (VanishesFrom K (normedProduct K E F) f R)) (x : (el (vecs E))) : (VanishesFrom K F (slice K (el (vecs E)) (el (vecs F)) f x) R) :=
-  (fn (y : (el (vecs F))) => (fn (h : (fle K R (norm F y))) => ((v (xyPair (el (vecs E)) (el (vecs F)) x y)) (second_below_pair K E F R x y h)))) ;
-Schema slice_zero (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (R : (rel (ring K))) (v : (VanishesFrom K (normedProduct K E F) f R)) (x : (el (vecs E))) (h : (fle K R (norm E x))) (y : (el (vecs F))) : (Id (rel (ring K)) ((slice K (el (vecs E)) (el (vecs F)) f x) y) (rzero (ring K))) :=
-  ((v (xyPair (el (vecs E)) (el (vecs F)) x y)) (first_below_pair K E F R x y h)) ;
-Schema bump_slice (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (b : (IsBump K (normedProduct K E F) f)) (x : (el (vecs E))) : (IsBump K F (slice K (el (vecs E)) (el (vecs F)) f x)) :=
-  (exists_elim (N. h. (exists_elim (R. i. (make_bump K F (slice K (el (vecs E)) (el (vecs F)) f x) N R (fst (fst i)) (snd (fst i)) (slice_slope K E F f N (fst (snd i)) x) (slice_vanishes K E F f R (snd (snd i)) x))) h)) b) ;
+Schema slice_slope (E F : NormedSpace K) (f : NumFun K (XYPairs (Vec E) (Vec F))) (N : Scalar)
+    (s : BumpSlope K (normedProduct K E F) f N) (x : Vec E) : BumpSlope K F (slice K (Vec E) (Vec F) f x) N :=
+  (fn (y y' : Vec F) =>
+    (fle_eq K
+      (|(slice K (Vec E) (Vec F) f x) y - (slice K (Vec E) (Vec F) f x) y'|)
+      (|(slice K (Vec E) (Vec F) f x) y - (slice K (Vec E) (Vec F) f x) y'|)
+      (N * norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (Vec E) (Vec F) x y) (xyPair (Vec E) (Vec F) x y')))
+      (N * |y -_F y'|_F)
+      (refl (|(slice K (Vec E) (Vec F) f x) y - (slice K (Vec E) (Vec F) f x) y'|))
+      (eq_map (el Group) (el Group) (z. N * z)
+        (norm (normedProduct K E F)
+          (nsub K (normedProduct K E F) (xyPair (Vec E) (Vec F) x y) (xyPair (Vec E) (Vec F) x y')))
+        (|y -_F y'|_F)
+        (pair_change_second K E F x y y'))
+      ((s (xyPair (Vec E) (Vec F) x y)) (xyPair (Vec E) (Vec F) x y')))) ;
+Schema slice_change (E F : NormedSpace K) (f : NumFun K (XYPairs (Vec E) (Vec F))) (N : Scalar)
+    (s : BumpSlope K (normedProduct K E F) f N) (x x' : Vec E) (y : Vec F)
+    : |(slice K (Vec E) (Vec F) f x) y - (slice K (Vec E) (Vec F) f x') y| <= N * |x -_E x'|_E :=
+  (fle_eq K
+    (|(slice K (Vec E) (Vec F) f x) y - (slice K (Vec E) (Vec F) f x') y|)
+    (|(slice K (Vec E) (Vec F) f x) y - (slice K (Vec E) (Vec F) f x') y|)
+    (N * norm (normedProduct K E F) (nsub K (normedProduct K E F) (xyPair (Vec E) (Vec F) x y) (xyPair (Vec E) (Vec F) x' y)))
+    (N * |x -_E x'|_E)
+    (refl (|(slice K (Vec E) (Vec F) f x) y - (slice K (Vec E) (Vec F) f x') y|))
+    (eq_map (el Group) (el Group) (z. N * z)
+      (norm (normedProduct K E F)
+        (nsub K (normedProduct K E F) (xyPair (Vec E) (Vec F) x y) (xyPair (Vec E) (Vec F) x' y)))
+      (|x -_E x'|_E)
+      (pair_change_first K E F x x' y))
+    ((s (xyPair (Vec E) (Vec F) x y)) (xyPair (Vec E) (Vec F) x' y))) ;
+Schema slice_vanishes (E F : NormedSpace K) (f : NumFun K (XYPairs (Vec E) (Vec F))) (R : Scalar)
+    (v : VanishesFrom K (normedProduct K E F) f R) (x : Vec E) : VanishesFrom K F (slice K (Vec E) (Vec F) f x) R :=
+  (fn (y : Vec F) (h : R <= |y|_F) => (v (xyPair (Vec E) (Vec F) x y)) (second_below_pair K E F R x y h)) ;
+Schema slice_zero (E F : NormedSpace K) (f : NumFun K (XYPairs (Vec E) (Vec F))) (R : Scalar)
+    (v : VanishesFrom K (normedProduct K E F) f R) (x : Vec E) (h : R <= |x|_E) (y : Vec F)
+    : (slice K (Vec E) (Vec F) f x) y = 0 :=
+  (v (xyPair (Vec E) (Vec F) x y)) (first_below_pair K E F R x y h) ;
+Schema bump_slice (E F : NormedSpace K) (f : NumFun K (XYPairs (Vec E) (Vec F)))
+    (b : IsBump K (normedProduct K E F) f) (x : Vec E) : IsBump K F (slice K (Vec E) (Vec F) f x) :=
+  (exists_elim
+    (N. h. (exists_elim
+        (R. i. (make_bump K F (slice K (Vec E) (Vec F) f x) N R (fst (fst i)) (snd (fst i))
+            (slice_slope K E F f N (fst (snd i)) x)
+            (slice_vanishes K E F f R (snd (snd i)) x)))
+        h))
+    b) ;
 
 # ---- the partial integral ----
 # |J(g) - J(g')| <= c J(h) if |g - g'| <= c h
-Schema bump_near (K : OrderedField) (F : (NormedSpace K)) (J : (Pi (f : (NumFun K (el (vecs F)))) -> (rel (ring K)))) (T : (BumpIntegral K F J)) (g : (NumFun K (el (vecs F)))) (g' : (NumFun K (el (vecs F)))) (h : (NumFun K (el (vecs F)))) (c : (rel (ring K))) (bg : (IsBump K F g)) (bg' : (IsBump K F g')) (bh : (IsBump K F h)) (n : (Forall (y : (el (vecs F))) -> (fle K (fabs K (rsub (ring K) (g y) (g' y))) (rmul (ring K) c (h y))))) : (fle K (fabs K (rsub (ring K) (J g) (J g'))) (rmul (ring K) c (J h))) :=
-  ((fn (m : (Both (IsBump K F (fn (y : (el (vecs F))) => (rmul (ring K) c (h y)))) (Id (rel (ring K)) (J (fn (y : (el (vecs F))) => (rmul (ring K) c (h y)))) (rmul (ring K) c (J h))))) => ((fn (one : (Forall (g : (NumFun K (el (vecs F)))) -> (Forall (g' : (NumFun K (el (vecs F)))) -> (Forall (bg : (IsBump K F g)) -> (Forall (bg' : (IsBump K F g')) -> (Forall (n : (Forall (y : (el (vecs F))) -> (fle K (rsub (ring K) (g y) (g' y)) (rmul (ring K) c (h y))))) -> (fle K (rsub (ring K) (J g) (J g')) (rmul (ring K) c (J h))))))))) => (fabs_le K (rsub (ring K) (J g) (J g')) (rmul (ring K) c (J h)) (((((one g) g') bg) bg') (fn (y : (el (vecs F))) => (fle_trans K (rsub (ring K) (g y) (g' y)) (fabs K (rsub (ring K) (g y) (g' y))) (rmul (ring K) c (h y)) (fle_abs K (rsub (ring K) (g y) (g' y))) (n y)))) (fle_eq K (rsub (ring K) (J g') (J g)) (rneg (ring K) (rsub (ring K) (J g) (J g'))) (rmul (ring K) c (J h)) (rmul (ring K) c (J h)) (eq_sym (rel (ring K)) (rneg (ring K) (radd (ring K) (J g) (rneg (ring K) (J g')))) (radd (ring K) (J g') (rneg (ring K) (J g))) (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) (J g) (rneg (ring K) (J g')))) (rneg (ring K) (radd (ring K) (rneg (ring K) (J g')) (J g))) (radd (ring K) (J g') (rneg (ring K) (J g))) (eq_map (rel (ring K)) (rel (ring K)) (z. (rneg (ring K) z)) (radd (ring K) (J g) (rneg (ring K) (J g'))) (radd (ring K) (rneg (ring K) (J g')) (J g)) (gcomm (additive (ring K)) (J g) (rneg (ring K) (J g')))) (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) (rneg (ring K) (J g')) (J g))) (radd (ring K) (rneg (ring K) (rneg (ring K) (J g'))) (rneg (ring K) (J g))) (radd (ring K) (J g') (rneg (ring K) (J g))) (group_neg_add (additive (ring K)) (rneg (ring K) (J g')) (J g)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rneg (ring K) (J g)))) (rneg (ring K) (rneg (ring K) (J g'))) (J g') (group_neg_neg (additive (ring K)) (J g')))))) (refl (rmul (ring K) c (J h))) (((((one g') g) bg') bg) (fn (y : (el (vecs F))) => (fle_eq K (rneg (ring K) (rsub (ring K) (g y) (g' y))) (rsub (ring K) (g' y) (g y)) (rmul (ring K) c (h y)) (rmul (ring K) c (h y)) (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) (g y) (rneg (ring K) (g' y)))) (radd (ring K) (rneg (ring K) (g y)) (g' y)) (radd (ring K) (g' y) (rneg (ring K) (g y))) (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) (g y) (rneg (ring K) (g' y)))) (radd (ring K) (rneg (ring K) (g y)) (rneg (ring K) (rneg (ring K) (g' y)))) (radd (ring K) (rneg (ring K) (g y)) (g' y)) (group_neg_add (additive (ring K)) (g y) (rneg (ring K) (g' y))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rneg (ring K) (g y)) z)) (rneg (ring K) (rneg (ring K) (g' y))) (g' y) (group_neg_neg (additive (ring K)) (g' y)))) (eq_sym (rel (ring K)) (radd (ring K) (g' y) (rneg (ring K) (g y))) (radd (ring K) (rneg (ring K) (g y)) (g' y)) (gcomm (additive (ring K)) (g' y) (rneg (ring K) (g y))))) (refl (rmul (ring K) c (h y))) (fle_trans K (rneg (ring K) (rsub (ring K) (g y) (g' y))) (fabs K (rsub (ring K) (g y) (g' y))) (rmul (ring K) c (h y)) (fneg_le_abs K (rsub (ring K) (g y) (g' y))) (n y)))))))) (fn (g : (NumFun K (el (vecs F)))) => (fn (g' : (NumFun K (el (vecs F)))) => (fn (bg : (IsBump K F g)) => (fn (bg' : (IsBump K F g')) => (fn (n : (Forall (y : (el (vecs F))) -> (fle K (rsub (ring K) (g y) (g' y)) (rmul (ring K) c (h y))))) => ((fn (d : (Both (IsBump K F (fn (y : (el (vecs F))) => (rsub (ring K) (g y) (g' y)))) (Id (rel (ring K)) (J (fn (y : (el (vecs F))) => (rsub (ring K) (g y) (g' y)))) (rsub (ring K) (J g) (J g'))))) => (fle_eq K (J (fn (y : (el (vecs F))) => (rsub (ring K) (g y) (g' y)))) (rsub (ring K) (J g) (J g')) (J (fn (y : (el (vecs F))) => (rmul (ring K) c (h y)))) (rmul (ring K) c (J h)) (snd d) (snd m) (simple_below K (el (vecs F)) (fn (f : (NumFun K (el (vecs F)))) => (IsBump K F f)) J T (fn (y : (el (vecs F))) => (rsub (ring K) (g y) (g' y))) (fst d) (fn (y : (el (vecs F))) => (rmul (ring K) c (h y))) (fst m) n))) (simple_difference K (el (vecs F)) (fn (f : (NumFun K (el (vecs F)))) => (IsBump K F f)) J T g bg g' bg'))))))))) (simple_multiple K (el (vecs F)) (fn (f : (NumFun K (el (vecs F)))) => (IsBump K F f)) J T c h bh)) ;
-Schema bump_zero_integral (K : OrderedField) (F : (NormedSpace K)) (J : (Pi (f : (NumFun K (el (vecs F)))) -> (rel (ring K)))) (T : (BumpIntegral K F J)) (g : (NumFun K (el (vecs F)))) (e : (Forall (y : (el (vecs F))) -> (Id (rel (ring K)) (g y) (rzero (ring K))))) : (Id (rel (ring K)) (J g) (rzero (ring K))) :=
-  ((fn (z : (IsBump K F (fn (y : (el (vecs F))) => (rzero (ring K))))) => (eq_trans (rel (ring K)) (J g) (J (fn (y : (el (vecs F))) => (rmul (ring K) (rzero (ring K)) (rzero (ring K))))) (rzero (ring K)) (eq_sym (rel (ring K)) (J (fn (y : (el (vecs F))) => (rmul (ring K) (rzero (ring K)) (rzero (ring K))))) (J g) (snd (simple_same K (el (vecs F)) (fn (f : (NumFun K (el (vecs F)))) => (IsBump K F f)) J T (fn (y : (el (vecs F))) => (rmul (ring K) (rzero (ring K)) (rzero (ring K)))) (fst (simple_multiple K (el (vecs F)) (fn (f : (NumFun K (el (vecs F)))) => (IsBump K F f)) J T (rzero (ring K)) (fn (y : (el (vecs F))) => (rzero (ring K))) z)) g (fn (y : (el (vecs F))) => (eq_trans (rel (ring K)) ((fn (y : (el (vecs F))) => (rmul (ring K) (rzero (ring K)) (rzero (ring K)))) y) (rzero (ring K)) (g y) (ring_zero_mul (ring K) (rzero (ring K))) (eq_sym (rel (ring K)) (g y) (rzero (ring K)) (e y))))))) (eq_trans (rel (ring K)) (J (fn (y : (el (vecs F))) => (rmul (ring K) (rzero (ring K)) (rzero (ring K))))) (rmul (ring K) (rzero (ring K)) (J (fn (y : (el (vecs F))) => (rzero (ring K))))) (rzero (ring K)) (snd (simple_multiple K (el (vecs F)) (fn (f : (NumFun K (el (vecs F)))) => (IsBump K F f)) J T (rzero (ring K)) (fn (y : (el (vecs F))) => (rzero (ring K))) z)) (ring_zero_mul (ring K) (J (fn (y : (el (vecs F))) => (rzero (ring K)))))))) (simple_zero K (el (vecs F)) (fn (f : (NumFun K (el (vecs F)))) => (IsBump K F f)) J T)) ;
-# h is at least 1 on the ball with the radius R, and h >= 0
-abbrevFm AtLeastOneWithin (K : OrderedField) (F : (NormedSpace K)) (h : (NumFun K (el (vecs F)))) (R : (rel (ring K))) :=
-  (Both (Forall (y : (el (vecs F))) -> (fle K (rzero (ring K)) (h y))) (Forall (y : (el (vecs F))) -> (Forall (i : (fle K (norm F y) R)) -> (fle K (rone (ring K)) (h y))))) ;
+Schema bump_near (F : NormedSpace K) (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J)
+    (g g' h : NumFun K (Vec F)) (c : Scalar) (bg : IsBump K F g) (bg' : IsBump K F g') (bh : IsBump K F h)
+    (n : (Forall (y : Vec F) -> |g y - g' y| <= c * h y)) : |J g - J g'| <= c * J h :=
+  ((fn (m : Both (IsBump K F (fn (y : Vec F) => c * h y)) (J (fn (y : Vec F) => c * h y) = c * J h)) =>
+      (fn
+         (one :
+            (Forall (g g' : NumFun K (Vec F)) (bg : IsBump K F g) (bg' : IsBump K F g')
+               (n : (Forall (y : Vec F) -> g y - g' y <= c * h y)) -> J g - J g' <= c * J h)) =>
+         fabs_le K (J g - J g') (c * J h)
+           (((((one g) g') bg) bg')
+              (fn (y : Vec F) => fle_trans K (g y - g' y) (|g y - g' y|) (c * h y) (fle_abs K (g y - g' y)) (n y)))
+           (fle_eq K (J g' - J g) (-(J g - J g')) (c * J h) (c * J h)
+              (eq_sym Scalar (-(J g + (-J g'))) (J g' + (-J g)) (calc -(J g + (-J g')) = J g' + (-J g)  by algebra))
+              (refl (c * J h))
+              (((((one g') g) bg') bg)
+                 (fn (y : Vec F) =>
+                    fle_eq K (-(g y - g' y)) (g' y - g y) (c * h y) (c * h y)
+                      (calc -(g y + (-g' y)) = g' y + (-g y)  by algebra) (refl (c * h y))
+                      (fle_trans K (-(g y - g' y)) (|g y - g' y|) (c * h y) (fneg_le_abs K (g y - g' y)) (n y))))))
+        (fn (g g' : NumFun K (Vec F)) (bg : IsBump K F g) (bg' : IsBump K F g')
+           (n : (Forall (y : Vec F) -> g y - g' y <= c * h y)) =>
+           (fn (d : Both (IsBump K F (fn (y : Vec F) => g y - g' y)) (J (fn (y : Vec F) => g y - g' y) = J g - J g'))
+              =>
+              fle_eq K (J (fn (y : Vec F) => g y - g' y)) (J g - J g') (J (fn (y : Vec F) => c * h y)) (c * J h)
+                (snd d) (snd m)
+                (simple_below K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J T (fn (y : Vec F) => g y - g' y)
+                   (fst d) (fn (y : Vec F) => c * h y) (fst m) n))
+             (simple_difference K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J T g bg g' bg')))
+    (simple_multiple K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J T c h bh)) ;
+Schema bump_zero_integral (F : NormedSpace K) (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J)
+    (g : NumFun K (Vec F)) (e : (Forall (y : Vec F) -> g y = 0)) : J g = 0 :=
+  ((fn (z : IsBump K F (fn (y : Vec F) => 0)) =>
+      (calc J g
+         = J (fn (y : Vec F) => 0 * 0) by sym snd
+           (simple_same K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J T (fn (y : Vec F) => 0 * 0)
+              (fst
+                 (simple_multiple K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J T 0 (fn (y : Vec F) => 0)
+                    z)) g
+              (fn (y : Vec F) => (calc (fn (y : Vec F) => 0 * 0) y = 0 by ring_zero_mul Ring 0 = g y by sym e y))) at
+           J g
+         = 0 * J (fn (y : Vec F) => 0) by snd
+           (simple_multiple K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J T 0 (fn (y : Vec F) => 0) z)
+         = 0 by ring_zero_mul Ring (J (fn (y : Vec F) => 0))))
+    (simple_zero K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J T)) ;
+
+# The function h on the normed space F is >= 0, and h(y) >= 1 for all y with |y| <= R.
+# Example: F = R, h(y) = 2 max(0, 1 - |y|) and R = 1/2.
+# Counterexample: the same h with R = 1, because h(1) = 0.
+abbrevFm AtLeastOneWithin (F : NormedSpace K) (h : NumFun K (Vec F)) (R : Scalar) :=
+  Both (Forall (y : Vec F) -> 0 <= h y) (Forall (y : Vec F) (i : |y|_F <= R) -> 1 <= h y) ;
 # a number that is at most c, and 0 from R on, is at most c h
-Schema below_with_plateau (K : OrderedField) (F : (NormedSpace K)) (h : (NumFun K (el (vecs F)))) (R : (rel (ring K))) (a : (AtLeastOneWithin K F h R)) (z : (rel (ring K))) (c : (rel (ring K))) (c0 : (fle K (rzero (ring K)) c)) (y : (el (vecs F))) (l : (fle K z c)) (o : (Forall (i : (fle K R (norm F y))) -> (Id (rel (ring K)) z (rzero (ring K))))) : (fle K z (rmul (ring K) c (h y))) :=
-  (or_elim (fle K R (norm F y)) (flt K (norm F y) R) (fle K z (rmul (ring K) c (h y))) (i. (fle_eq K (rzero (ring K)) z (rmul (ring K) c (h y)) (rmul (ring K) c (h y)) (eq_sym (rel (ring K)) z (rzero (ring K)) (o i)) (refl (rmul (ring K) c (h y))) (fmul_nonneg K c (h y) c0 ((fst a) y)))) (i. (fle_trans K z c (rmul (ring K) c (h y)) l (fle_eq K (rmul (ring K) c (rone (ring K))) c (rmul (ring K) c (h y)) (rmul (ring K) c (h y)) (ring_one_right (ring K) c) (refl (rmul (ring K) c (h y))) (fmul_le K (rone (ring K)) (h y) c c0 (((snd a) y) (fst i)))))) (fle_or_lt K R (norm F y))) ;
-Schema partial_change (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (J : (Pi (f : (NumFun K (el (vecs F)))) -> (rel (ring K)))) (T : (BumpIntegral K F J)) (f : (NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (b : (IsBump K (normedProduct K E F) f)) (N : (rel (ring K))) (N0 : (fle K (rzero (ring K)) N)) (s : (BumpSlope K (normedProduct K E F) f N)) (h : (NumFun K (el (vecs F)))) (R : (rel (ring K))) (a : (AtLeastOneWithin K F h R)) (bh : (IsBump K F h)) (v : (VanishesFrom K (normedProduct K E F) f R)) : (BumpSlope K E (partialIntegral K (el (vecs E)) (el (vecs F)) J f) (rmul (ring K) N (J h))) :=
-  (fn (x : (el (vecs E))) => (fn (x' : (el (vecs E))) => (fle_eq K (fabs K (rsub (ring K) ((partialIntegral K (el (vecs E)) (el (vecs F)) J f) x) ((partialIntegral K (el (vecs E)) (el (vecs F)) J f) x'))) (fabs K (rsub (ring K) ((partialIntegral K (el (vecs E)) (el (vecs F)) J f) x) ((partialIntegral K (el (vecs E)) (el (vecs F)) J f) x'))) (rmul (ring K) (rmul (ring K) N (norm E (nsub K E x x'))) (J h)) (rmul (ring K) (rmul (ring K) N (J h)) (norm E (nsub K E x x'))) (refl (fabs K (rsub (ring K) ((partialIntegral K (el (vecs E)) (el (vecs F)) J f) x) ((partialIntegral K (el (vecs E)) (el (vecs F)) J f) x')))) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) N (norm E (nsub K E x x'))) (J h)) (rmul (ring K) (J h) (rmul (ring K) (norm E (nsub K E x x')) N)) (rmul (ring K) (rmul (ring K) N (J h)) (norm E (nsub K E x x'))) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) N (norm E (nsub K E x x'))) (J h)) (rmul (ring K) (rmul (ring K) (norm E (nsub K E x x')) N) (J h)) (rmul (ring K) (J h) (rmul (ring K) (norm E (nsub K E x x')) N)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) z (J h))) (rmul (ring K) N (norm E (nsub K E x x'))) (rmul (ring K) (norm E (nsub K E x x')) N) (rmul_comm (ring K) N (norm E (nsub K E x x')))) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (norm E (nsub K E x x')) N) (J h)) (rmul (ring K) (norm E (nsub K E x x')) (rmul (ring K) N (J h))) (rmul (ring K) (J h) (rmul (ring K) (norm E (nsub K E x x')) N)) (rmul_assoc (ring K) (norm E (nsub K E x x')) N (J h)) (eq_trans (rel (ring K)) (rmul (ring K) (norm E (nsub K E x x')) (rmul (ring K) N (J h))) (rmul (ring K) (norm E (nsub K E x x')) (rmul (ring K) (J h) N)) (rmul (ring K) (J h) (rmul (ring K) (norm E (nsub K E x x')) N)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (norm E (nsub K E x x')) z)) (rmul (ring K) N (J h)) (rmul (ring K) (J h) N) (rmul_comm (ring K) N (J h))) (ring_mul_left_comm (ring K) (norm E (nsub K E x x')) (J h) N)))) (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) N (J h)) (norm E (nsub K E x x'))) (rmul (ring K) (J h) (rmul (ring K) (norm E (nsub K E x x')) N)) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) N (J h)) (norm E (nsub K E x x'))) (rmul (ring K) (rmul (ring K) (J h) N) (norm E (nsub K E x x'))) (rmul (ring K) (J h) (rmul (ring K) (norm E (nsub K E x x')) N)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) z (norm E (nsub K E x x')))) (rmul (ring K) N (J h)) (rmul (ring K) (J h) N) (rmul_comm (ring K) N (J h))) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) (J h) N) (norm E (nsub K E x x'))) (rmul (ring K) (J h) (rmul (ring K) N (norm E (nsub K E x x')))) (rmul (ring K) (J h) (rmul (ring K) (norm E (nsub K E x x')) N)) (rmul_assoc (ring K) (J h) N (norm E (nsub K E x x'))) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (J h) z)) (rmul (ring K) N (norm E (nsub K E x x'))) (rmul (ring K) (norm E (nsub K E x x')) N) (rmul_comm (ring K) N (norm E (nsub K E x x')))))))) (bump_near K F J T (slice K (el (vecs E)) (el (vecs F)) f x) (slice K (el (vecs E)) (el (vecs F)) f x') h (rmul (ring K) N (norm E (nsub K E x x'))) (bump_slice K E F f b x) (bump_slice K E F f b x') bh (fn (y : (el (vecs F))) => (below_with_plateau K F h R a (fabs K (rsub (ring K) ((slice K (el (vecs E)) (el (vecs F)) f x) y) ((slice K (el (vecs E)) (el (vecs F)) f x') y))) (rmul (ring K) N (norm E (nsub K E x x'))) (fmul_nonneg K N (norm E (nsub K E x x')) N0 (norm_nonneg K E (nsub K E x x'))) y (slice_change K E F f N s x x' y) (fn (i : (fle K R (norm F y))) => (eq_trans (rel (ring K)) (fabs K (rsub (ring K) ((slice K (el (vecs E)) (el (vecs F)) f x) y) ((slice K (el (vecs E)) (el (vecs F)) f x') y))) (fabs K (rsub (ring K) (rzero (ring K)) ((slice K (el (vecs E)) (el (vecs F)) f x') y))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (z. (fabs K (rsub (ring K) z ((slice K (el (vecs E)) (el (vecs F)) f x') y)))) ((slice K (el (vecs E)) (el (vecs F)) f x) y) (rzero (ring K)) (((slice_vanishes K E F f R v x) y) i)) (eq_trans (rel (ring K)) (fabs K (rsub (ring K) (rzero (ring K)) ((slice K (el (vecs E)) (el (vecs F)) f x') y))) (fabs K (rsub (ring K) (rzero (ring K)) (rzero (ring K)))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (z. (fabs K (rsub (ring K) (rzero (ring K)) z))) ((slice K (el (vecs E)) (el (vecs F)) f x') y) (rzero (ring K)) (((slice_vanishes K E F f R v x') y) i)) (eq_trans (rel (ring K)) (fabs K (rsub (ring K) (rzero (ring K)) (rzero (ring K)))) (fabs K (rzero (ring K))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (z. (fabs K z)) (rsub (ring K) (rzero (ring K)) (rzero (ring K))) (rzero (ring K)) (eq_trans (rel (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (rzero (ring K)))) (radd (ring K) (rzero (ring K)) (rzero (ring K))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rzero (ring K)) z)) (rneg (ring K) (rzero (ring K))) (rzero (ring K)) (group_neg_zero (additive (ring K)))) (gzero_left (additive (ring K)) (rzero (ring K))))) (fabs_zero K))))))))))) ;
-Schema partial_vanishes (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (J : (Pi (f : (NumFun K (el (vecs F)))) -> (rel (ring K)))) (T : (BumpIntegral K F J)) (f : (NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (R : (rel (ring K))) (v : (VanishesFrom K (normedProduct K E F) f R)) : (VanishesFrom K E (partialIntegral K (el (vecs E)) (el (vecs F)) J f) R) :=
-  (fn (x : (el (vecs E))) => (fn (h : (fle K R (norm E x))) => (bump_zero_integral K F J T (slice K (el (vecs E)) (el (vecs F)) f x) (fn (y : (el (vecs F))) => (slice_zero K E F f R v x h y))))) ;
-Schema plateau_within (K : OrderedField) (F : (NormedSpace K)) (R : (rel (ring K))) : (AtLeastOneWithin K F (fn (y : (el (vecs F))) => (plateau K F R y)) R) :=
-  (both (Forall (y : (el (vecs F))) -> (fle K (rzero (ring K)) ((fn (y : (el (vecs F))) => (plateau K F R y)) y))) (Forall (y : (el (vecs F))) -> (Forall (i : (fle K (norm F y) R)) -> (fle K (rone (ring K)) ((fn (y : (el (vecs F))) => (plateau K F R y)) y)))) (fn (y : (el (vecs F))) => (plateau_nonneg K F R y)) (fn (y : (el (vecs F))) => (fn (i : (fle K (norm F y) R)) => (fle_of_eq K (rone (ring K)) ((fn (y : (el (vecs F))) => (plateau K F R y)) y) (eq_sym (rel (ring K)) ((fn (y : (el (vecs F))) => (plateau K F R y)) y) (rone (ring K)) (plateau_one K F R y i)))))) ;
-Schema plateau_is_bump (K : OrderedField) (F : (NormedSpace K)) (R : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) : (IsBump K F (fn (y : (el (vecs F))) => (plateau K F R y))) :=
-  (make_bump K F (fn (y : (el (vecs F))) => (plateau K F R y)) (rone (ring K)) (radd (ring K) R (rone (ring K))) (fst (fzero_lt_one K)) (fadd_nonneg K R (rone (ring K)) R0 (fst (fzero_lt_one K))) (plateau_slope K F R) (plateau_vanishes K F R)) ;
-Schema partial_bump (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (J : (Pi (f : (NumFun K (el (vecs F)))) -> (rel (ring K)))) (T : (BumpIntegral K F J)) (f : (NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (b : (IsBump K (normedProduct K E F) f)) : (IsBump K E (partialIntegral K (el (vecs E)) (el (vecs F)) J f)) :=
-  (exists_elim (N. h. (exists_elim (R. i. ((fn (q : (IsBump K F (fn (y : (el (vecs F))) => (plateau K F R y)))) => (make_bump K E (partialIntegral K (el (vecs E)) (el (vecs F)) J f) (rmul (ring K) N (J (fn (y : (el (vecs F))) => (plateau K F R y)))) R (fmul_nonneg K N (J (fn (y : (el (vecs F))) => (plateau K F R y))) (fst (fst i)) (simple_nonneg K (el (vecs F)) (fn (f : (NumFun K (el (vecs F)))) => (IsBump K F f)) J T (fn (y : (el (vecs F))) => (plateau K F R y)) q (fn (y : (el (vecs F))) => (plateau_nonneg K F R y)))) (snd (fst i)) (partial_change K E F J T f b N (fst (fst i)) (fst (snd i)) (fn (y : (el (vecs F))) => (plateau K F R y)) R (plateau_within K F R) q (snd (snd i))) (partial_vanishes K E F J T f R (snd (snd i))))) (plateau_is_bump K F R (snd (fst i))))) h)) b) ;
+Schema below_with_plateau (F : NormedSpace K) (h : NumFun K (Vec F)) (R : Scalar) (a : AtLeastOneWithin K F h R)
+    (z c : Scalar) (c0 : 0 <= c) (y : Vec F) (l : z <= c) (o : (Forall (i : R <= |y|_F) -> z = 0)) : z <= c * h y :=
+  (or_elim (R <= |y|_F) (|y|_F < R) (z <= c * h y)
+    (i. (fle_eq K 0 z (c * h y) (c * h y) (eq_sym Scalar z 0 (o i)) (refl (c * h y))
+        (fmul_nonneg K c (h y) c0 ((fst a) y))))
+    (i. (fle_trans K z c (c * h y) l
+        (fle_eq K (c * 1) c (c * h y) (c * h y) (ring_one_right Ring c) (refl (c * h y))
+          (fmul_le K 1 (h y) c c0 (((snd a) y) (fst i))))))
+    (fle_or_lt K R (|y|_F))) ;
+Schema partial_change (E F : NormedSpace K) (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J)
+    (f : NumFun K (XYPairs (Vec E) (Vec F))) (b : IsBump K (normedProduct K E F) f) (N : Scalar) (N0 : 0 <= N)
+    (s : BumpSlope K (normedProduct K E F) f N) (h : NumFun K (Vec F)) (R : Scalar) (a : AtLeastOneWithin K F h R)
+    (bh : IsBump K F h) (v : VanishesFrom K (normedProduct K E F) f R)
+    : BumpSlope K E (partialIntegral K (Vec E) (Vec F) J f) (N * J h) :=
+  (fn (x x' : Vec E) =>
+    (fle_eq K
+      (|(partialIntegral K (Vec E) (Vec F) J f) x - (partialIntegral K (Vec E) (Vec F) J f) x'|)
+      (|(partialIntegral K (Vec E) (Vec F) J f) x - (partialIntegral K (Vec E) (Vec F) J f) x'|)
+      (N * |x -_E x'|_E * J h)
+      (N * J h * |x -_E x'|_E)
+      (refl (|(partialIntegral K (Vec E) (Vec F) J f) x - (partialIntegral K (Vec E) (Vec F) J f) x'|))
+      (calc N * |x -_E x'|_E * J h = N * J h * |x -_E x'|_E by algebra)
+      (bump_near K F J T (slice K (Vec E) (Vec F) f x) (slice K (Vec E) (Vec F) f x') h (N * |x -_E x'|_E)
+        (bump_slice K E F f b x)
+        (bump_slice K E F f b x')
+        bh
+        (fn (y : Vec F) =>
+          (below_with_plateau K F h R a
+            (|(slice K (Vec E) (Vec F) f x) y - (slice K (Vec E) (Vec F) f x') y|)
+            (N * |x -_E x'|_E)
+            (fmul_nonneg K N (|x -_E x'|_E) N0 (norm_nonneg K E (x -_E x')))
+            y
+            (slice_change K E F f N s x x' y)
+            (fn (i : R <= |y|_F) =>
+              (calc |(slice K (Vec E) (Vec F) f x) y - (slice K (Vec E) (Vec F) f x') y|
+                = |0 - (slice K (Vec E) (Vec F) f x') y|  by ((slice_vanishes K E F f R v x) y) i
+                = |0 - 0|                                 by ((slice_vanishes K E F f R v x') y) i
+                = |0|  by algebra
+                = 0                                       by fabs_zero K))))))) ;
+Schema partial_vanishes (E F : NormedSpace K) (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J)
+    (f : NumFun K (XYPairs (Vec E) (Vec F))) (R : Scalar) (v : VanishesFrom K (normedProduct K E F) f R)
+    : VanishesFrom K E (partialIntegral K (Vec E) (Vec F) J f) R :=
+  (fn (x : Vec E) (h : R <= |x|_E) =>
+    (bump_zero_integral K F J T (slice K (Vec E) (Vec F) f x)
+      (fn (y : Vec F) => slice_zero K E F f R v x h y))) ;
+Schema plateau_within (F : NormedSpace K) (R : Scalar)
+    : AtLeastOneWithin K F (fn (y : Vec F) => plateau K F R y) R :=
+  (both
+    (Forall (y : Vec F) -> 0 <= (fn (y : Vec F) => plateau K F R y) y)
+    (Forall (y : Vec F) (i : |y|_F <= R) -> 1 <= (fn (y : Vec F) => plateau K F R y) y)
+    (fn (y : Vec F) => plateau_nonneg K F R y)
+    (fn (y : Vec F) (i : |y|_F <= R) =>
+      (fle_of_eq K 1 ((fn (y : Vec F) => plateau K F R y) y)
+        (eq_sym Scalar ((fn (y : Vec F) => plateau K F R y) y) 1 (plateau_one K F R y i))))) ;
+Schema plateau_is_bump (F : NormedSpace K) (R : Scalar) (R0 : 0 <= R)
+    : IsBump K F (fn (y : Vec F) => plateau K F R y) :=
+  (make_bump K F (fn (y : Vec F) => plateau K F R y) 1 (R + 1) (fst (fzero_lt_one K))
+    (fadd_nonneg K R 1 R0 (fst (fzero_lt_one K)))
+    (plateau_slope K F R)
+    (plateau_vanishes K F R)) ;
+Schema partial_bump (E F : NormedSpace K) (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J)
+    (f : NumFun K (XYPairs (Vec E) (Vec F))) (b : IsBump K (normedProduct K E F) f)
+    : IsBump K E (partialIntegral K (Vec E) (Vec F) J f) :=
+  (exists_elim
+    (N. h. (exists_elim
+        (R. i.
+           ((fn (q : IsBump K F (fn (y : Vec F) => plateau K F R y)) =>
+               make_bump K E (partialIntegral K (Vec E) (Vec F) J f) (N * J (fn (y : Vec F) => plateau K F R y)) R
+                 (fmul_nonneg K N (J (fn (y : Vec F) => plateau K F R y)) (fst (fst i))
+                    (simple_nonneg K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J T
+                       (fn (y : Vec F) => plateau K F R y) q (fn (y : Vec F) => plateau_nonneg K F R y)))
+                 (snd (fst i))
+                 (partial_change K E F J T f b N (fst (fst i)) (fst (snd i)) (fn (y : Vec F) => plateau K F R y) R
+                    (plateau_within K F R) q (snd (snd i))) (partial_vanishes K E F J T f R (snd (snd i))))
+            (plateau_is_bump K F R (snd (fst i)))))
+        h))
+    b) ;
 
 # ---- the integral over E x F ----
-Schema bumps_are_a_class (K : OrderedField) (E : (NormedSpace K)) : (IsFunctionClass K (el (vecs E)) (fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f))) :=
-  (both (Both ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) (fn (x : (el (vecs E))) => (rzero (ring K)))) (Forall (f : (NumFun K (el (vecs E)))) -> (Forall (g : (NumFun K (el (vecs E)))) -> (Forall (h : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) f)) -> (Forall (e : (Forall (x : (el (vecs E))) -> (Id (rel (ring K)) (f x) (g x)))) -> ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) g)))))) (Both (Forall (f : (NumFun K (el (vecs E)))) -> (Forall (g : (NumFun K (el (vecs E)))) -> (Forall (h : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) f)) -> (Forall (k : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) g)) -> ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) (fn (x : (el (vecs E))) => (radd (ring K) (f x) (g x)))))))) (Both (Forall (c : (rel (ring K))) -> (Forall (f : (NumFun K (el (vecs E)))) -> (Forall (h : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) f)) -> ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) (fn (x : (el (vecs E))) => (rmul (ring K) c (f x))))))) (SimpleAbs K (el (vecs E)) (fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f))))) (both ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) (fn (x : (el (vecs E))) => (rzero (ring K)))) (Forall (f : (NumFun K (el (vecs E)))) -> (Forall (g : (NumFun K (el (vecs E)))) -> (Forall (h : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) f)) -> (Forall (e : (Forall (x : (el (vecs E))) -> (Id (rel (ring K)) (f x) (g x)))) -> ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) g))))) (bump_zero K E) (fn (f : (NumFun K (el (vecs E)))) => (fn (g : (NumFun K (el (vecs E)))) => (fn (h : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) f)) => (fn (e : (Forall (x : (el (vecs E))) -> (Id (rel (ring K)) (f x) (g x)))) => (bump_same K E f g h e)))))) (both (Forall (f : (NumFun K (el (vecs E)))) -> (Forall (g : (NumFun K (el (vecs E)))) -> (Forall (h : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) f)) -> (Forall (k : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) g)) -> ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) (fn (x : (el (vecs E))) => (radd (ring K) (f x) (g x)))))))) (Both (Forall (c : (rel (ring K))) -> (Forall (f : (NumFun K (el (vecs E)))) -> (Forall (h : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) f)) -> ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) (fn (x : (el (vecs E))) => (rmul (ring K) c (f x))))))) (SimpleAbs K (el (vecs E)) (fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)))) (fn (f : (NumFun K (el (vecs E)))) => (fn (g : (NumFun K (el (vecs E)))) => (fn (h : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) f)) => (fn (k : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) g)) => (bump_sum K E f g h k))))) (both (Forall (c : (rel (ring K))) -> (Forall (f : (NumFun K (el (vecs E)))) -> (Forall (h : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) f)) -> ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) (fn (x : (el (vecs E))) => (rmul (ring K) c (f x))))))) (SimpleAbs K (el (vecs E)) (fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f))) (fn (c : (rel (ring K))) => (fn (f : (NumFun K (el (vecs E)))) => (fn (h : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) f)) => (bump_multiple K E c f h)))) (fn (f : (NumFun K (el (vecs E)))) => (fn (h : ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) f)) => (bump_abs K E f h)))))) ;
-Schema bump_slices (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (J : (Pi (f : (NumFun K (el (vecs F)))) -> (rel (ring K)))) (T : (BumpIntegral K F J)) : (HasSlices K (el (vecs E)) (el (vecs F)) (fn (f : (NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) => (IsBump K (normedProduct K E F) f)) (fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) (fn (f : (NumFun K (el (vecs F)))) => (IsBump K F f)) J) :=
-  (fn (f : (NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) => (fn (h : ((fn (f : (NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) => (IsBump K (normedProduct K E F) f)) f)) => (both (Forall (x : (el (vecs E))) -> ((fn (f : (NumFun K (el (vecs F)))) => (IsBump K F f)) (slice K (el (vecs E)) (el (vecs F)) f x))) ((fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) (partialIntegral K (el (vecs E)) (el (vecs F)) J f)) (fn (x : (el (vecs E))) => (bump_slice K E F f h x)) (partial_bump K E F J T f h)))) ;
-Schema bump_product (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (I : (Pi (f : (NumFun K (el (vecs E)))) -> (rel (ring K)))) (S : (BumpIntegral K E I)) (J : (Pi (f : (NumFun K (el (vecs F)))) -> (rel (ring K)))) (T : (BumpIntegral K F J)) : (BumpIntegral K (normedProduct K E F) (fn (f : (NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) => (iterated K (el (vecs E)) (el (vecs F)) I J f))) :=
-  (product_integral K (el (vecs E)) (el (vecs F)) (fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) I (fn (f : (NumFun K (el (vecs F)))) => (IsBump K F f)) J (fn (f : (NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) => (IsBump K (normedProduct K E F) f)) S T (bump_slices K E F J T) (bumps_are_a_class K (normedProduct K E F))) ;
+Schema bumps_are_a_class (E : NormedSpace K)
+    : IsFunctionClass K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) :=
+  proof show (Both (Both
+      ((fn (f : NumFun K (Vec E)) => IsBump K E f) (fn (x : Vec E) => 0))
+      (Forall (f g : NumFun K (Vec E)) (h : (fn (f : NumFun K (Vec E)) => IsBump K E f) f) (e : (Forall (x : Vec E) -> f x = g x)) ->
+        (fn (f : NumFun K (Vec E)) => IsBump K E f) g)) (Both
+      (Forall (f g : NumFun K (Vec E)) (h : (fn (f : NumFun K (Vec E)) => IsBump K E f) f) (k : (fn (f : NumFun K (Vec E)) => IsBump K E f) g) ->
+        (fn (f : NumFun K (Vec E)) => IsBump K E f) (fn (x : Vec E) => f x + g x))
+      (Both
+        (Forall (c : Scalar) (f : NumFun K (Vec E)) (h : (fn (f : NumFun K (Vec E)) => IsBump K E f) f) ->
+          (fn (f : NumFun K (Vec E)) => IsBump K E f) (fn (x : Vec E) => c * f x))
+        (SimpleAbs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f)))))
+ by (both
+      ((fn (f : NumFun K (Vec E)) => IsBump K E f) (fn (x : Vec E) => 0))
+      (Forall (f g : NumFun K (Vec E)) (h : (fn (f : NumFun K (Vec E)) => IsBump K E f) f) (e : (Forall (x : Vec E) -> f x = g x)) ->
+        (fn (f : NumFun K (Vec E)) => IsBump K E f) g)
+      (bump_zero K E)
+      (fn (f g : NumFun K (Vec E)) (h : (fn (f : NumFun K (Vec E)) => IsBump K E f) f) (e : (Forall (x : Vec E) -> f x = g x)) =>
+        bump_same K E f g h e))
+ and (fn (f g : NumFun K (Vec E)) (h : (fn (f : NumFun K (Vec E)) => IsBump K E f) f) (k : (fn (f : NumFun K (Vec E)) => IsBump K E f) g) =>
+        bump_sum K E f g h k)
+ and (fn (c : Scalar) (f : NumFun K (Vec E)) (h : (fn (f : NumFun K (Vec E)) => IsBump K E f) f) =>
+          bump_multiple K E c f h)
+ and (fn (f : NumFun K (Vec E)) (h : (fn (f : NumFun K (Vec E)) => IsBump K E f) f) => bump_abs K E f h) qed ;
+Schema bump_slices (E F : NormedSpace K) (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J)
+    : HasSlices K (Vec E) (Vec F) (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+      (fn (f : NumFun K (Vec E)) => IsBump K E f) (fn (f : NumFun K (Vec F)) => IsBump K F f) J :=
+  (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) (h : (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f) f) =>
+    (both
+      (Forall (x : Vec E) -> (fn (f : NumFun K (Vec F)) => IsBump K F f) (slice K (Vec E) (Vec F) f x))
+      ((fn (f : NumFun K (Vec E)) => IsBump K E f) (partialIntegral K (Vec E) (Vec F) J f))
+      (fn (x : Vec E) => bump_slice K E F f h x)
+      (partial_bump K E F J T f h))) ;
+Schema bump_product (E F : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (S : BumpIntegral K E I)
+    (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J)
+    : BumpIntegral K (normedProduct K E F) (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f) :=
+  (product_integral K (Vec E) (Vec F)
+    (fn (f : NumFun K (Vec E)) => IsBump K E f)
+    I
+    (fn (f : NumFun K (Vec F)) => IsBump K F f)
+    J
+    (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+    S
+    T
+    (bump_slices K E F J T)
+    (bumps_are_a_class K (normedProduct K E F))) ;
+
+End ;

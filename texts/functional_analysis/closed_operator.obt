@@ -1,0 +1,611 @@
+# texts/functional_analysis/closed_operator.obt
+# Operators with a domain of their own, bounded or not, on a normed space E over real or complex scalars: the resolvent set. For S. Beckus and E. Rosenberger,
+# Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), Definition 6.1.1 and Proposition 6.1.6 for closed operators.
+#
+# How to read the names:
+#   G x y                       x is in the domain of the operator T, and T x = y; so G is the graph of T
+#   IsOperatorGraph m G         G is the graph of a linear operator: T x has one value, and G keeps sums and multiples
+#   KeepsLimits E E G           T is closed (open_mapping.obt): if x(n) -> x and T x(n) -> y, then x is in the domain and T x = y
+#   IsGraphResolvent m G s J C  J is the inverse of s - T, from E to the domain, and |J w| <= C |w|
+#   InGraphResolventSet m G s   s - T has such an inverse
+#   IsGraphBijection m G s      s - T takes each value of E exactly once; nothing is said about bounds
+# Proved:
+# - graph_resolvent_linear, resolvent_closes_graph: J is linear; an operator with a point in its resolvent set is closed;
+# - bijection_has_resolvent: if T is closed, E is complete and s - T is a bijection from the domain to E, its inverse is bounded;
+# - graph_resolvent_near, graph_resolvent_set_open: for |t - s| C < 1 the number t is in the resolvent set too, with the bound C / (1 - |t - s| C);
+# - resolvent_far: if t is not in the resolvent set, then |t - s| C >= 1, so the bounds C of the resolvent grow beyond all numbers near the spectrum;
+# - graph_resolvent_series: near s the resolvent is the power series of resolvent_series.obt, in the operator norm;
+# - graph_of_bounded, bounded_of_graph: for an operator on the whole space this is the resolvent of resolvent_set.obt.
+#
+# [WHY] A graph and not a function on a subspace: the rules have no type of the vectors of a subspace that keeps the group E, and a graph needs neither a
+# second space nor a choice of values outside of the domain. That the domain is dense, as the notes assume, is used nowhere here.
+# [WHY] The proof does not repeat that for bounded operators: t - T is B (s - T) on the domain, where B z = z + (t - s) J z is defined on E and near 1.
+# So nearby_inverse.obt gives the inverse P of B, and J P is the resolvent at t.
+# Compared with the notes: they write T - z, which has a bounded inverse if and only if z - T has one; their scalars are complex, here they can be real too.
+# Premises: E is complete, em (excluded middle), complete (the law of the supremum), uc (unique choice, as an inverse is a function), and
+# dc (dependent choice) for the closed graph theorem.
+use "resolvent_series.obt";
+use "closed_graph.obt";
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# ---- operators as graphs ----
+
+# G is the graph of a linear operator T: a vector x has at most one value, T(x + x') = T x + T x' and T(c x) = c T x.
+# m is the multiplication by scalars in E.
+# Example: on l^2, G x y for y = (x1, 2 x2, 3 x3, ...), if this y is in l^2; the domain is not all of l^2.
+# Counterexample: G x y = (x = 0) on R, as 0 has every number as a value.
+abbrevFm IsOperatorGraph (m : ScalingOn Z E) (G(x : Vec E)(y : Vec E) : prop) :=
+  (Both
+    (Forall (x y y' : Vec E) (g : G x y) (g' : G x y') -> y =_E y')
+    (Both
+      (Forall (x x' y y' : Vec E) (g : G x y) (g' : G x' y') -> G (x +_E x') (y +_E y'))
+      (Forall (c : Complex) (x y : Vec E) (g : G x y) -> G ((m c) x) ((m c) y)))) ;
+
+# J is the inverse of s - T: J w is in the domain with s (J w) - T (J w) = w, J (s x - T x) = x for x in the domain, and |J w| <= C |w|.
+# G is the graph of T.
+# Example: T(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on l^2, s = 0, J(w1, w2, ...) = (-w1, -w2/2, -w3/3, ...) and C = 1.
+# Counterexample: the same T with s = 2, as s - T takes (0, 1, 0, ...) to 0.
+abbrevFm IsGraphResolvent (m : ScalingOn Z E) (G(x : Vec E)(y : Vec E) : prop) (s : Complex) (J : Fun (cf_reals Z) E E)
+    (C : Scalar) :=
+  (Both
+    (Both
+      (Forall (w : Vec E) -> G (J w) ((m s) (J w) -_E w))
+      (Forall (x y : Vec E) (g : G x y) -> J ((m s) x -_E y) =_E x))
+    (Both (0 <= C) (BoundedBy (cf_reals Z) E E J C))) ;
+
+# s - T has a bounded inverse that is defined on all of E.
+# Example: T(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on l^2 with s = 0.
+# Counterexample: the same T with s = 2.
+abbrevFm InGraphResolventSet (m : ScalingOn Z E) (G(x : Vec E)(y : Vec E) : prop) (s : Complex) :=
+  (Exists (J : Fun (cf_reals Z) E E) (C : Scalar) * IsGraphResolvent Z E m (x. y. G x y) s J C) ;
+
+# s - T is a bijection from the domain of T to E: s x - T x = w has a solution x for each w, and only x = 0 for w = 0.
+# Example: T(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on l^2 with s = 0.
+# Counterexample: the derivative T on the differentiable functions on R with s = 0: the constant functions are solutions for w = 0.
+abbrevFm IsGraphBijection (m : ScalingOn Z E) (G(x : Vec E)(y : Vec E) : prop) (s : Complex) :=
+  (Both
+    (Forall (w : Vec E) -> (Exists (x : Vec E) * G x ((m s) x -_E w)))
+    (Forall (x : Vec E) (g : G x ((m s) x)) -> x =_E 0_E)) ;
+
+Schema in_graph_resolvent_set (m : ScalingOn Z E) (G(x : Vec E)(y : Vec E) : prop) (s : Complex) (C : Scalar)
+    (h : (Exists (J : Fun (cf_reals Z) E E) * IsGraphResolvent Z E m (x. y. G x y) s J C))
+    : InGraphResolventSet Z E m (x. y. G x y) s :=
+  (exists_elim
+    (J. i. (exists_intro
+        (J. (Exists (C : Scalar) * IsGraphResolvent Z E m (x. y. G x y) s J C))
+        J
+        (exists_intro (C. IsGraphResolvent Z E m (x. y. G x y) s J C) C i)))
+    h) ;
+
+# G x y depends on the value of y only
+Schema graph_same_value (G(x : Vec E)(y : Vec E) : prop) (x y y' : Vec E) (e : y =_E y') (g : G x y) : G x y' :=
+  transport (Vec E) (z. G x z) y y' e g ;
+
+# c (x - y) = c x - c y and (t - s) x = t x - s x
+Schema scaling_of_difference (m : ScalingOn Z E) (l : ComplexScaling Z E m) (c : Complex) (x y : Vec E)
+    : (m c) (x -_E y) =_E (m c) x -_E (m c) y :=
+  group_hom_sub (vecs E) (vecs E) (x. (m c) x) (x. y. (((fst (fst l)) c) x) y) x y ;
+Schema scaling_by_difference (m : ScalingOn Z E) (l : ComplexScaling Z E m) (s t : Complex) (x : Vec E)
+    : (m (t +_Z (-_Z s))) x =_E (m t) x -_E (m s) x :=
+  group_hom_sub (additive (cf_ring Z)) (vecs E) (c. (m c) x) (c. d. (((snd (fst l)) c) d) x) t s ;
+
+# ---- the resolvent is linear ----
+
+# If z is in the domain and v = s z - T z, then J v = z.
+Schema resolvent_value (m : ScalingOn Z E) (G(x : Vec E)(y : Vec E) : prop) (s : Complex)
+    (J : Fun (cf_reals Z) E E) (C : Scalar) (q : IsGraphResolvent Z E m (x. y. G x y) s J C) (z y v : Vec E)
+    (g : G z y) (e : v =_E (m s) z -_E y) : J v =_E z :=
+  calc J v
+    =_E J ((m s) z -_E y)  by e
+    =_E z                  by (((snd (fst q)) z) y) g ;
+
+Schema graph_resolvent_adds (m : ScalingOn Z E) (l : ComplexScaling Z E m) (G(x : Vec E)(y : Vec E) : prop)
+    (k : IsOperatorGraph Z E m (x. y. G x y)) (s : Complex) (J : Fun (cf_reals Z) E E) (C : Scalar)
+    (q : IsGraphResolvent Z E m (x. y. G x y) s J C) (v w : Vec E) : J (v +_E w) =_E J v +_E J w :=
+  (resolvent_value Z E m (x. y. G x y) s J C q (J v +_E J w)
+    ((m s) (J v) -_E v +_E ((m s) (J w) -_E w))
+    (v +_E w)
+    ((fst (snd k)) (J v) (J w) ((m s) (J v) -_E v) ((m s) (J w) -_E w) ((fst (fst q)) v) ((fst (fst q)) w))
+    (calc v +_E w
+      =_E (m s) (J v) +_E (m s) (J w) -_E ((m s) (J v) -_E v +_E ((m s) (J w) -_E w))  by algebra
+      =_E (m s) (J v +_E J w) -_E ((m s) (J v) -_E v +_E ((m s) (J w) -_E w))
+          by sym (((fst (fst l)) s) (J v)) (J w))) ;
+
+Schema graph_resolvent_scales (m : ScalingOn Z E) (l : ComplexScaling Z E m) (G(x : Vec E)(y : Vec E) : prop)
+    (k : IsOperatorGraph Z E m (x. y. G x y)) (s : Complex) (J : Fun (cf_reals Z) E E) (C : Scalar)
+    (q : IsGraphResolvent Z E m (x. y. G x y) s J C) (c : Complex) (w : Vec E) : J ((m c) w) =_E (m c) (J w) :=
+  (resolvent_value Z E m (x. y. G x y) s J C q ((m c) (J w)) ((m c) ((m s) (J w) -_E w)) ((m c) w)
+    ((snd (snd k)) c (J w) ((m s) (J w) -_E w) ((fst (fst q)) w))
+    (calc (m c) w
+      =_E (m c) ((m s) (J w)) -_E ((m c) ((m s) (J w)) -_E (m c) w)  by algebra
+      =_E (m c) ((m s) (J w)) -_E (m c) ((m s) (J w) -_E w)
+          by sym scaling_of_difference Z E m l c ((m s) (J w)) w
+      =_E (m s) ((m c) (J w)) -_E (m c) ((m s) (J w) -_E w)          by scalings_commute Z E m l c s (J w))) ;
+
+Schema graph_resolvent_linear (m : ScalingOn Z E) (l : ComplexScaling Z E m) (G(x : Vec E)(y : Vec E) : prop)
+    (k : IsOperatorGraph Z E m (x. y. G x y)) (s : Complex) (J : Fun (cf_reals Z) E E) (C : Scalar)
+    (q : IsGraphResolvent Z E m (x. y. G x y) s J C) : IsComplexLinear Z E m E m J :=
+  (both (KeepsSums (cf_reals Z) E E J) (KeepsMultiples Z E m E m J)
+    (fn (v w : Vec E) => graph_resolvent_adds Z E m l (x. y. G x y) k s J C q v w)
+    (fn (c : Complex) (w : Vec E) => graph_resolvent_scales Z E m l (x. y. G x y) k s J C q c w)) ;
+
+End ;
+
+# ---- closed operators ----
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema limit_of_difference (u v : NormSequence K E) (x y : Vec E) (h : HasLimit K E u x) (k : HasLimit K E v y)
+    : HasLimit K E (fn (n : Nat) => u n -_E v n) (x -_E y) :=
+  (limit_of_sum K E u (fn (n : Nat) => -_E v n) x (-_E y) h
+    (fn (e : Scalar) (p : 0 < e) =>
+      (eventually_map (n. IsNear K E e (v n) y) (n. IsNear K E e (-_E v n) (-_E y))
+        (n. b. (transport (Vec E) (z. |z|_E <= e) (y -_E v n) (-_E v n -_E (-_E y))
+            (calc y -_E v n =_E -_E v n -_E (-_E y) by algebra)
+            (near_flip K E e (v n) y b)))
+        ((k e) p)))) ;
+
+End ;
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema limit_of_multiple (complete : SupremumLaw (cf_reals Z)) (m : ScalingOn Z E) (l : ComplexScaling Z E m)
+    (s : Complex) (u : NormSequence (cf_reals Z) E) (x : Vec E) (h : HasLimit (cf_reals Z) E u x)
+    : HasLimit (cf_reals Z) E (fn (n : Nat) => (m s) (u n)) ((m s) x) :=
+  (exists_elim
+    (a. i. (limit_of_mapped (cf_reals Z) E E (m s) (complex_scaling_linear Z E m l s) a (fst i)
+        (fn (y : Vec E) =>
+          (fle_of_eq (cf_reals Z) (|(m s) y|_E) (a * |y|_E) (complex_scaled_norm Z E m l s a i y)))
+        u
+        x
+        h))
+    (modulus_exists Z complete s)) ;
+
+# T x(n) -> y and x(n) -> x give x = J (s x - y), which is in the domain and has the value y
+Schema resolvent_closes_graph (complete : SupremumLaw (cf_reals Z)) (m : ScalingOn Z E) (l : ComplexScaling Z E m)
+    (G(x : Vec E)(y : Vec E) : prop) (k : IsOperatorGraph Z E m (x. y. G x y)) (s : Complex)
+    (J : Fun (cf_reals Z) E E) (C : Scalar) (q : IsGraphResolvent Z E m (x. y. G x y) s J C)
+    : KeepsLimits (cf_reals Z) E E (x. y. G x y) :=
+  proof
+    take (u v : NormSequence (cf_reals Z) E)
+    assume g : (Forall (n : Nat) -> G (u n) (v n))
+    take (x y : Vec E)
+    assume h : HasLimit (cf_reals Z) E u x
+    assume k' : HasLimit (cf_reals Z) E v y
+    have c : HasLimit (cf_reals Z) E (fn (n : Nat) => J ((m s) (u n) -_E v n)) (J ((m s) x -_E y))
+      by (limit_of_mapped (cf_reals Z) E E J
+        (complex_is_linear Z E m l E m l J (graph_resolvent_linear Z E m l (x. y. G x y) k s J C q))
+        C
+        (fst (snd q))
+        (snd (snd q))
+        (fn (n : Nat) => (m s) (u n) -_E v n)
+        ((m s) x -_E y)
+        (limit_of_difference (cf_reals Z) E (fn (n : Nat) => (m s) (u n)) v ((m s) x) y
+          (limit_of_multiple Z E complete m l s u x h)
+          k'))
+    have e : J ((m s) x -_E y) =_E x
+      by (limit_is_unique (cf_reals Z) E u (J ((m s) x -_E y)) x
+        (limit_same_values (cf_reals Z) E (fn (n : Nat) => J ((m s) (u n) -_E v n)) u (J ((m s) x -_E y))
+          (n. (((snd (fst q)) (u n)) (v n)) (g n))
+          c)
+        h)
+    have j : G x ((m s) x -_E ((m s) x -_E y))
+      by (transport (Vec E) (z. G z ((m s) z -_E ((m s) x -_E y))) (J ((m s) x -_E y)) x e
+        ((fst (fst q)) ((m s) x -_E y)))
+    show G x y
+      by (graph_same_value Z E (x. y. G x y) x ((m s) x -_E ((m s) x -_E y)) y
+        (calc (m s) x -_E ((m s) x -_E y) =_E y by algebra)
+        j)
+  qed ;
+
+End ;
+
+# ---- a closed operator with a bijective s - T ----
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# the pairs x, s x - T x are a closed linear relation
+Schema shifted_graph_linear (m : ScalingOn Z E) (l : ComplexScaling Z E m) (G(x : Vec E)(y : Vec E) : prop)
+    (k : IsOperatorGraph Z E m (x. y. G x y)) (s : Complex)
+    : IsLinearlyClosed (cf_reals Z) E E (x. w. G x ((m s) x -_E w)) :=
+  (both
+    (Forall (x x' : Vec E) (w w' : Vec E) (g : G x ((m s) x -_E w)) (g' : G x' ((m s) x' -_E w')) ->
+      G (x +_E x') ((m s) (x +_E x') -_E (w +_E w')))
+    (Forall (c : Scalar) (x : Vec E) (w : Vec E) (g : G x ((m s) x -_E w)) ->
+      G (c x) ((m s) (c x) -_E c w))
+    (fn (x x' : Vec E) (w w' : Vec E) (g : G x ((m s) x -_E w)) (g' : G x' ((m s) x' -_E w')) =>
+      (graph_same_value Z E (x. y. G x y) (x +_E x') ((m s) x -_E w +_E ((m s) x' -_E w'))
+        ((m s) (x +_E x') -_E (w +_E w'))
+        (calc (m s) x -_E w +_E ((m s) x' -_E w')
+          =_E (m s) x +_E (m s) x' -_E (w +_E w')  by algebra
+          =_E (m s) (x +_E x') -_E (w +_E w')      by sym (((fst (fst l)) s) x) x')
+        ((fst (snd k)) x x' ((m s) x -_E w) ((m s) x' -_E w') g g')))
+    (fn (c : Scalar) (x : Vec E) (w : Vec E) (g : G x ((m s) x -_E w)) =>
+      (transport (Vec E) (z. G z ((m s) z -_E c w)) ((m (complex c)) x) (c x) (((fst (snd (snd l))) c) x)
+        (graph_same_value Z E (x. y. G x y) ((m (complex c)) x) ((m (complex c)) ((m s) x -_E w))
+          ((m s) ((m (complex c)) x) -_E c w)
+          (calc (m (complex c)) ((m s) x -_E w)
+            =_E (m (complex c)) ((m s) x) -_E (m (complex c)) w
+                by scaling_of_difference Z E m l (complex c) ((m s) x) w
+            =_E (m s) ((m (complex c)) x) -_E (m (complex c)) w  by scalings_commute Z E m l (complex c) s x
+            =_E (m s) ((m (complex c)) x) -_E c w                by ((fst (snd (snd l))) c) w)
+          ((snd (snd k)) (complex c) x ((m s) x -_E w) g))))) ;
+
+Schema shifted_graph_closed (complete : SupremumLaw (cf_reals Z)) (m : ScalingOn Z E) (l : ComplexScaling Z E m)
+    (G(x : Vec E)(y : Vec E) : prop) (c : KeepsLimits (cf_reals Z) E E (x. y. G x y)) (s : Complex)
+    : KeepsLimits (cf_reals Z) E E (x. w. G x ((m s) x -_E w)) :=
+  (fn (u v : NormSequence (cf_reals Z) E) (g : (Forall (n : Nat) -> G (u n) ((m s) (u n) -_E v n))) (x y : Vec E)
+     (h : HasLimit (cf_reals Z) E u x) (k : HasLimit (cf_reals Z) E v y) =>
+    (c u (fn (n : Nat) => (m s) (u n) -_E v n) g x ((m s) x -_E y) h
+      (limit_of_difference (cf_reals Z) E (fn (n : Nat) => (m s) (u n)) v ((m s) x) y
+        (limit_of_multiple Z E complete m l s u x h)
+        k))) ;
+
+# (-1) x = -x
+Schema negative_multiple (m : ScalingOn Z E) (l : ComplexScaling Z E m) (x : Vec E)
+    : (m (complex (-1))) x =_E -_E x :=
+  calc (m (complex (-1))) x
+    =_E (-1) x  by ((fst (snd (snd l))) (-1)) x
+    =_E -_E x   by scaled_minus_one (cf_reals Z) E x ;
+
+# s - T is injective: two solutions of s x - T x = w are equal
+Schema bijection_unique (m : ScalingOn Z E) (l : ComplexScaling Z E m) (G(x : Vec E)(y : Vec E) : prop)
+    (k : IsOperatorGraph Z E m (x. y. G x y)) (s : Complex)
+    (i : (Forall (x : Vec E) (g : G x ((m s) x)) -> x =_E 0_E)) (w x x' : Vec E) (g : G x ((m s) x -_E w))
+    (g' : G x' ((m s) x' -_E w)) : x =_E x' :=
+  (group_sub_zero (vecs E) x x'
+    ((i (x -_E x'))
+      (graph_same_value Z E (x. y. G x y) (x -_E x') ((m s) x -_E w -_E ((m s) x' -_E w)) ((m s) (x -_E x'))
+        (calc (m s) x -_E w -_E ((m s) x' -_E w)
+          =_E (m s) x -_E (m s) x'  by algebra
+          =_E (m s) (x -_E x')      by sym scaling_of_difference Z E m l s x x')
+        ((fst (snd k)) x (-_E x') ((m s) x -_E w) (-_E ((m s) x' -_E w)) g
+          (transport (Vec E) (z. G z (-_E ((m s) x' -_E w))) ((m (complex (-1))) x') (-_E x')
+            (negative_multiple Z E m l x')
+            (graph_same_value Z E (x. y. G x y) ((m (complex (-1))) x') ((m (complex (-1))) ((m s) x' -_E w))
+              (-_E ((m s) x' -_E w))
+              (negative_multiple Z E m l ((m s) x' -_E w))
+              ((snd (snd k)) (complex (-1)) x' ((m s) x' -_E w) g'))))))) ;
+
+Schema bijection_has_resolvent (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E) (uc : UniqueChoice (Vec E) (Vec E))
+    (dc : DependentChoice (NumberedOf (PointPair (cf_reals Z) E E))) (G(x : Vec E)(y : Vec E) : prop)
+    (k : IsOperatorGraph Z E m (x. y. G x y)) (c : KeepsLimits (cf_reals Z) E E (x. y. G x y)) (s : Complex)
+    (b : IsGraphBijection Z E m (x. y. G x y) s) : InGraphResolventSet Z E m (x. y. G x y) s :=
+  proof
+    obtain D where D0 : 0 <= D and d : (Forall (w : Vec E) -> SmallPreimage (cf_reals Z) E E (x. w. G x ((m s) x -_E w)) D w)
+      by (small_preimages em (cf_reals Z) complete E B E B dc (x. w. G x ((m s) x -_E w))
+        (shifted_graph_linear Z E m l (x. y. G x y) k s)
+        (fst b)
+        (shifted_graph_closed Z E complete m l (x. y. G x y) c s))
+    obtain J where j : (Forall (w : Vec E) -> Both (G (J w) ((m s) (J w) -_E w)) (|J w|_E <= D * |w|_E))
+      by ((uc (fn (w x : Vec E) => Both (G x ((m s) x -_E w)) (|x|_E <= D * |w|_E)))
+        (fn (w : Vec E) =>
+          (exists_elim
+            (x. e. (exists_intro
+                (x. (Both
+                    (Both (G x ((m s) x -_E w)) (|x|_E <= D * |w|_E))
+                    (Forall (z : Vec E) (h : Both (G z ((m s) z -_E w)) (|z|_E <= D * |w|_E)) -> z =_E x)))
+                x
+                (both (Both (G x ((m s) x -_E w)) (|x|_E <= D * |w|_E))
+                  (Forall (z : Vec E) (h : Both (G z ((m s) z -_E w)) (|z|_E <= D * |w|_E)) -> z =_E x)
+                  e
+                  (fn (z : Vec E) (h : Both (G z ((m s) z -_E w)) (|z|_E <= D * |w|_E)) =>
+                    bijection_unique Z E m l (x. y. G x y) k s (snd b) w z x (fst h) (fst e)))))
+            (d w))))
+    have r : (Forall (w : Vec E) -> G (J w) ((m s) (J w) -_E w))
+      by (fn (w : Vec E) => fst (j w))
+    have r' : (Forall (x y : Vec E) (g : G x y) -> J ((m s) x -_E y) =_E x)
+      by (fn (x y : Vec E) (g : G x y) =>
+        (bijection_unique Z E m l (x. y. G x y) k s (snd b) ((m s) x -_E y) (J ((m s) x -_E y)) x
+          (r ((m s) x -_E y))
+          (graph_same_value Z E (x. y. G x y) x y ((m s) x -_E ((m s) x -_E y))
+            (calc y =_E (m s) x -_E ((m s) x -_E y) by algebra)
+            g)))
+    show InGraphResolventSet Z E m (x. y. G x y) s
+      by (in_graph_resolvent_set Z E m (x. y. G x y) s D
+        (exists_intro (J. IsGraphResolvent Z E m (x. y. G x y) s J D) J
+          (both
+            (Both (Forall (w : Vec E) -> G (J w) ((m s) (J w) -_E w))
+              (Forall (x y : Vec E) (g : G x y) -> J ((m s) x -_E y) =_E x))
+            (Both (0 <= D) (BoundedBy (cf_reals Z) E E J D))
+            (both (Forall (w : Vec E) -> G (J w) ((m s) (J w) -_E w))
+              (Forall (x y : Vec E) (g : G x y) -> J ((m s) x -_E y) =_E x)
+              r
+              r')
+            (both (0 <= D) (BoundedBy (cf_reals Z) E E J D) D0 (fn (w : Vec E) => snd (j w))))))
+  qed ;
+
+# ---- the resolvent near s ----
+
+let unmoved := (fn (x : Vec E) => x) ;
+
+# The map z -> z + (t - s) J z.
+# J is the resolvent at s. On the domain of T, t - T is this map after s - T.
+# Example: T = 0 on R, s = 1, J z = z and t = 3: the map z -> 3 z.
+abbrevTerm resolventFactor (m : ScalingOn Z E) (J : Fun (cf_reals Z) E E) (s t : Complex) : Fun (cf_reals Z) E E :=
+  (fn (z : Vec E) => z +_E (m (t +_Z (-_Z s))) (J z)) ;
+
+Schema unmoved_linear : IsLinear (cf_reals Z) E E unmoved :=
+  (both (KeepsSums (cf_reals Z) E E unmoved)
+    (Forall (r : Scalar) (x : Vec E) -> r x =_E r x)
+    (fn (x y : Vec E) => refl (x +_E y))
+    (fn (r : Scalar) (x : Vec E) => refl (r x))) ;
+
+Schema resolvent_factor_linear (m : ScalingOn Z E) (l : ComplexScaling Z E m) (J : Fun (cf_reals Z) E E)
+    (j : IsComplexLinear Z E m E m J) (s t : Complex) : IsLinear (cf_reals Z) E E (resolventFactor Z E m J s t) :=
+  (sum_linear (cf_reals Z) E E unmoved
+    (complexMultiple Z E E m (t +_Z (-_Z s)) J)
+    (unmoved_linear Z E)
+    (complex_is_linear Z E m l E m l (complexMultiple Z E E m (t +_Z (-_Z s)) J)
+      (complex_multiple_linear Z E m E m l (t +_Z (-_Z s)) J j))) ;
+
+Schema resolvent_factor_near (m : ScalingOn Z E) (l : ComplexScaling Z E m) (J : Fun (cf_reals Z) E E) (C : Scalar)
+    (b : BoundedBy (cf_reals Z) E E J C) (s t : Complex) (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a)
+    : (BoundedBy (cf_reals Z) E E
+        (mapDifference (cf_reals Z) E E (resolventFactor Z E m J s t) unmoved)
+        (C * a)) :=
+  (fn (z : Vec E) =>
+    (fle_eq (cf_reals Z) (a * |J z|_E) (|z +_E (m (t +_Z (-_Z s))) (J z) -_E z|_E) (a * (C * |z|_E))
+      (C * a * |z|_E)
+      (calc a * |J z|_E
+        = |(m (t +_Z (-_Z s))) (J z)|_E
+            by sym complex_scaled_norm Z E m l (t +_Z (-_Z s)) a i (J z)
+        = |z +_E (m (t +_Z (-_Z s))) (J z) -_E z|_E
+            by (norm_eq (cf_reals Z) E ((m (t +_Z (-_Z s))) (J z))
+              (z +_E (m (t +_Z (-_Z s))) (J z) -_E z)
+              (calc (m (t +_Z (-_Z s))) (J z) =_E z +_E (m (t +_Z (-_Z s))) (J z) -_E z by algebra)) at |(m (t +_Z (-_Z s))) (J z)|_E)
+      (calc a * (C * |z|_E) = C * a * |z|_E by algebra)
+      (fmul_le (cf_reals Z) (|J z|_E) (C * |z|_E) a (fst i) (b z)))) ;
+
+Schema identity_inverse : IsBoundedInverse (cf_reals Z) E E unmoved unmoved 1 :=
+  proof show (Both (InverseMaps (cf_reals Z) E E unmoved unmoved) (Both (0 <= 1) (BoundedBy (cf_reals Z) E E unmoved 1)))
+ by (both (Forall (w : Vec E) -> w =_E w) (Forall (v : Vec E) -> v =_E v) (fn (w : Vec E) => refl w)
+      (fn (v : Vec E) => refl v))
+ and (fst (fzero_lt_one (cf_reals Z)))
+ and (fn (w : Vec E) =>
+        fle_of_eq (cf_reals Z) (|w|_E) (1 * |w|_E) (eq_sym Scalar (1 * |w|_E) (|w|_E) (rone_left Ring (|w|_E)))) qed ;
+
+# If P is the inverse of the factor, then J P is the resolvent at t.
+Schema factored_resolvent (m : ScalingOn Z E) (l : ComplexScaling Z E m) (G(x : Vec E)(y : Vec E) : prop)
+    (s t : Complex) (J : Fun (cf_reals Z) E E) (C : Scalar) (q : IsGraphResolvent Z E m (x. y. G x y) s J C)
+    (P : Fun (cf_reals Z) E E) (D : Scalar)
+    (p : IsBoundedInverse (cf_reals Z) E E (resolventFactor Z E m J s t) P D)
+    : IsGraphResolvent Z E m (x. y. G x y) t (fn (w : Vec E) => J (P w)) (C * D) :=
+  proof
+    have r : (Forall (w : Vec E) -> G (J (P w)) ((m t) (J (P w)) -_E w))
+      by (fn (w : Vec E) =>
+        (graph_same_value Z E (x. y. G x y) (J (P w)) ((m s) (J (P w)) -_E P w) ((m t) (J (P w)) -_E w)
+          (calc (m s) (J (P w)) -_E P w
+            =_E (m t) (J (P w)) -_E (P w +_E ((m t) (J (P w)) -_E (m s) (J (P w))))  by algebra
+            =_E (m t) (J (P w)) -_E (P w +_E (m (t +_Z (-_Z s))) (J (P w)))
+                by sym scaling_by_difference Z E m l s t (J (P w))
+            =_E (m t) (J (P w)) -_E w
+                by (eq_map (Vec E) (Vec E) (z. (m t) (J (P w)) -_E z)
+                  (P w +_E (m (t +_Z (-_Z s))) (J (P w)))
+                  w
+                  ((fst (fst p)) w)) at (m t) (J (P w)) -_E (P w +_E (m (t +_Z (-_Z s))) (J (P w))))
+          ((fst (fst q)) (P w))))
+    have r' : (Forall (x y : Vec E) (g : G x y) -> J (P ((m t) x -_E y)) =_E x)
+      by (fn (x y : Vec E) (g : G x y) =>
+        (calc J (P ((m t) x -_E y))
+          =_E J (P ((m s) x -_E y +_E ((m t) x -_E (m s) x)))
+              by (calc (m t) x -_E y =_E (m s) x -_E y +_E ((m t) x -_E (m s) x) by algebra)
+          =_E J (P ((m s) x -_E y +_E (m (t +_Z (-_Z s))) x))
+              by sym scaling_by_difference Z E m l s t x
+          =_E J (P ((m s) x -_E y +_E (m (t +_Z (-_Z s))) (J ((m s) x -_E y))))
+              by (eq_map (Vec E) (Vec E) (z. J (P ((m s) x -_E y +_E (m (t +_Z (-_Z s))) z))) x
+                (J ((m s) x -_E y))
+                (eq_sym (Vec E) (J ((m s) x -_E y)) x ((((snd (fst q)) x) y) g)))
+              at J (P ((m s) x -_E y +_E (m (t +_Z (-_Z s))) x))
+          =_E J ((m s) x -_E y)  by (snd (fst p)) ((m s) x -_E y)
+          =_E x                  by (((snd (fst q)) x) y) g))
+    have b : BoundedBy (cf_reals Z) E E (fn (w : Vec E) => J (P w)) (C * D)
+      by (fn (w : Vec E) =>
+        (fle_trans (cf_reals Z) (|J (P w)|_E) (C * |P w|_E) (C * D * |w|_E) ((snd (snd q)) (P w))
+          (fle_eq (cf_reals Z) (C * |P w|_E) (C * |P w|_E) (C * (D * |w|_E)) (C * D * |w|_E) (refl (C * |P w|_E))
+            (calc C * (D * |w|_E) = C * D * |w|_E by algebra)
+            (fmul_le (cf_reals Z) (|P w|_E) (D * |w|_E) C (fst (snd q)) ((snd (snd p)) w)))))
+    show IsGraphResolvent Z E m (x. y. G x y) t (fn (w : Vec E) => J (P w)) (C * D)
+      by (proof show (Both (Both (Forall (w : Vec E) -> G (J (P w)) ((m t) (J (P w)) -_E w))
+          (Forall (x y : Vec E) (g : G x y) -> J (P ((m t) x -_E y)) =_E x)) (Both (0 <= C * D) (BoundedBy (cf_reals Z) E E (fn (w : Vec E) => J (P w)) (C * D))))
+ by (both (Forall (w : Vec E) -> G (J (P w)) ((m t) (J (P w)) -_E w))
+          (Forall (x y : Vec E) (g : G x y) -> J (P ((m t) x -_E y)) =_E x)
+          r
+          r')
+ and (fmul_nonneg (cf_reals Z) C D (fst (snd q)) (fst (snd p)))
+ and b qed)
+  qed ;
+
+End ;
+
+# ---- Proposition 6.1.6 for operators with a domain ----
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# |t - s| C < 1
+Schema graph_resolvent_near (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E) (uc : UniqueChoice (Vec E) (Vec E))
+    (G(x : Vec E)(y : Vec E) : prop) (k : IsOperatorGraph Z E m (x. y. G x y)) (s : Complex)
+    (J : Fun (cf_reals Z) E E) (C : Scalar) (q : IsGraphResolvent Z E m (x. y. G x y) s J C) (t : Complex)
+    (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a) (f : IsFactor (cf_reals Z) (C * a))
+    : (Exists (J' : Fun (cf_reals Z) E E) * IsGraphResolvent Z E m (x. y. G x y) t J' (inv (1 - C * a) * C)) :=
+  proof
+    have j : IsComplexLinear Z E m E m J by graph_resolvent_linear Z E m l (x. y. G x y) k s J C q
+    have e : 1 * (C * a) = C * a by rone_left Ring (C * a)
+    obtain P where p : IsBoundedInverse (cf_reals Z) E E (resolventFactor Z E m J s t) P (inv (1 - 1 * (C * a)) * 1)
+      by (nearby_inverse em (cf_reals Z) E E complete B uc (resolventFactor Z E m J s t)
+        (resolvent_factor_linear Z E m l J j s t)
+        (fn (x : Vec E) => x)
+        (unmoved_linear Z E)
+        (fn (x : Vec E) => x)
+        1
+        (identity_inverse Z E)
+        (C * a)
+        (resolvent_factor_near Z E m l J C (snd (snd q)) s t a i)
+        (transport Scalar (z. IsFactor (cf_reals Z) z) (C * a) (1 * (C * a))
+          (eq_sym Scalar (1 * (C * a)) (C * a) e)
+          f))
+    show (Exists (J' : Fun (cf_reals Z) E E) * IsGraphResolvent Z E m (x. y. G x y) t J' (inv (1 - C * a) * C))
+      with (fn (w : Vec E) => J (P w))
+      by (transport Scalar (z. IsGraphResolvent Z E m (x. y. G x y) t (fn (w : Vec E) => J (P w)) z)
+        (C * (inv (1 - 1 * (C * a)) * 1))
+        (inv (1 - C * a) * C)
+        (calc C * (inv (1 - 1 * (C * a)) * 1)
+          = C * (inv (1 - C * a) * 1)  by e
+          = inv (1 - C * a) * C        by algebra)
+        (factored_resolvent Z E m l (x. y. G x y) s t J C q P (inv (1 - 1 * (C * a)) * 1) p))
+  qed ;
+
+# Each t with |t - s| <= d is in the resolvent set of T.
+# G is the graph of T.
+# Example: T(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on l^2, s = 0 and d = 1/2.
+# Counterexample: the same T and s with d = 1, as t = 1 is then one of them.
+abbrevFm GraphResolventWithin (m : ScalingOn Z E) (G(x : Vec E)(y : Vec E) : prop) (s : Complex) (d : Scalar) :=
+  (Forall (t : Complex) (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a) (h : a <= d) ->
+    InGraphResolventSet Z E m (x. y. G x y) t) ;
+
+Schema graph_resolvent_set_open (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E) (uc : UniqueChoice (Vec E) (Vec E))
+    (G(x : Vec E)(y : Vec E) : prop) (k : IsOperatorGraph Z E m (x. y. G x y)) (s : Complex)
+    (r : InGraphResolventSet Z E m (x. y. G x y) s)
+    : (Exists (d : Scalar) * Both (0 < d) (GraphResolventWithin Z E m (x. y. G x y) s d)) :=
+  proof
+    obtain J where r' : (Exists (C : Scalar) * IsGraphResolvent Z E m (x. y. G x y) s J C) by r
+    obtain C where q : IsGraphResolvent Z E m (x. y. G x y) s J C by r'
+    show (Exists (d : Scalar) * Both (0 < d) (GraphResolventWithin Z E m (x. y. G x y) s d))
+      with (shareOf (cf_reals Z) C half)
+      by share_pos (cf_reals Z) C half (fst (snd q)) (fhalf_pos (cf_reals Z))
+      and (fn (t : Complex) (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a) (h : a <= shareOf (cf_reals Z) C half) =>
+        (in_graph_resolvent_set Z E m (x. y. G x y) t (inv (1 - C * a) * C)
+          (graph_resolvent_near Z E m l em complete B uc (x. y. G x y) k s J C q t a i
+            (small_shift (cf_reals Z) C (fst (snd q)) a (fst i) h))))
+  qed ;
+
+# If t is not in the resolvent set, then |t - s| C >= 1 for each bound C of the resolvent at s.
+Schema resolvent_far (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E) (uc : UniqueChoice (Vec E) (Vec E))
+    (G(x : Vec E)(y : Vec E) : prop) (k : IsOperatorGraph Z E m (x. y. G x y)) (s : Complex)
+    (J : Fun (cf_reals Z) E E) (C : Scalar) (q : IsGraphResolvent Z E m (x. y. G x y) s J C) (t : Complex)
+    (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a) (h : Not (InGraphResolventSet Z E m (x. y. G x y) t))
+    : 1 <= C * a :=
+  (fle_of_not_lt (cf_reals Z) 1 (C * a)
+    (fn (p : C * a < 1) =>
+      (h
+        (in_graph_resolvent_set Z E m (x. y. G x y) t (inv (1 - C * a) * C)
+          (graph_resolvent_near Z E m l em complete B uc (x. y. G x y) k s J C q t a i
+            (factor_of_lt (cf_reals Z) (C * a) (fmul_nonneg (cf_reals Z) C a (fst (snd q)) (fst i)) p)))))) ;
+
+# The first resolvent identity: J' x = J x + (s - t) J (J' x), for the resolvents J at s and J' at t.
+Schema graph_resolvent_step (m : ScalingOn Z E) (l : ComplexScaling Z E m) (G(x : Vec E)(y : Vec E) : prop)
+    (k : IsOperatorGraph Z E m (x. y. G x y)) (s : Complex) (J : Fun (cf_reals Z) E E) (C : Scalar)
+    (q : IsGraphResolvent Z E m (x. y. G x y) s J C) (t : Complex) (J' : Fun (cf_reals Z) E E) (C' : Scalar)
+    (q' : IsGraphResolvent Z E m (x. y. G x y) t J' C') (x : Vec E)
+    : J' x =_E J x +_E (seriesStep Z E m (-_Z (t +_Z (-_Z s))) J) (J' x) :=
+  calc J' x
+    =_E J (x +_E (m (-_Z (t +_Z (-_Z s)))) (J' x))
+        by (eq_sym (Vec E) (J (x +_E (m (-_Z (t +_Z (-_Z s)))) (J' x))) (J' x)
+          (resolvent_value Z E m (x. y. G x y) s J C q (J' x) ((m t) (J' x) -_E x)
+            (x +_E (m (-_Z (t +_Z (-_Z s)))) (J' x))
+            ((fst (fst q')) x)
+            (calc x +_E (m (-_Z (t +_Z (-_Z s)))) (J' x)
+              =_E x +_E (-_E (m (t +_Z (-_Z s))) (J' x))         by negative_turn Z E m l (t +_Z (-_Z s)) (J' x)
+              =_E x +_E (-_E ((m t) (J' x) -_E (m s) (J' x)))    by scaling_by_difference Z E m l s t (J' x)
+              =_E (m s) (J' x) -_E ((m t) (J' x) -_E x)          by algebra)))
+    =_E J x +_E J ((m (-_Z (t +_Z (-_Z s)))) (J' x))
+        by graph_resolvent_adds Z E m l (x. y. G x y) k s J C q x ((m (-_Z (t +_Z (-_Z s)))) (J' x))
+    =_E J x +_E (m (-_Z (t +_Z (-_Z s)))) (J (J' x))
+        by graph_resolvent_scales Z E m l (x. y. G x y) k s J C q (-_Z (t +_Z (-_Z s))) (J' x) ;
+
+# For |t - s| C < 1 the resolvent at t is the sum of (s - t)^n J^(n + 1), in the operator norm.
+Schema graph_resolvent_series (m : ScalingOn Z E) (l : ComplexScaling Z E m) (em : ExcludedMiddle)
+    (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E) (uc : UniqueChoice (Vec E) (Vec E))
+    (G(x : Vec E)(y : Vec E) : prop) (k : IsOperatorGraph Z E m (x. y. G x y)) (s : Complex)
+    (J : Fun (cf_reals Z) E E) (C : Scalar) (q : IsGraphResolvent Z E m (x. y. G x y) s J C) (t : Complex)
+    (a : Scalar) (i : IsModulus Z (t +_Z (-_Z s)) a) (f : IsFactor (cf_reals Z) (C * a))
+    :
+      (Exists (J' : Fun (cf_reals Z) E E) * Both (IsGraphResolvent Z E m (x. y. G x y) t J' (inv (1 - C * a) * C))
+         (SeriesConverges Z E m (-_Z (t +_Z (-_Z s))) J J')) :=
+  proof
+    obtain J' where q' : IsGraphResolvent Z E m (x. y. G x y) t J' (inv (1 - C * a) * C)
+      by graph_resolvent_near Z E m l em complete B uc (x. y. G x y) k s J C q t a i f
+    show
+      (Exists (J' : Fun (cf_reals Z) E E) * Both (IsGraphResolvent Z E m (x. y. G x y) t J' (inv (1 - C * a) * C))
+         (SeriesConverges Z E m (-_Z (t +_Z (-_Z s))) J J'))
+      with J'
+      by q'
+      and (solution_series Z E m l em complete s t a i J J'
+        (graph_resolvent_linear Z E m l (x. y. G x y) k s J C q)
+        C
+        (snd (snd q))
+        f
+        (inv (1 - C * a) * C)
+        (snd q')
+        (fn (x : Vec E) =>
+          graph_resolvent_step Z E m l (x. y. G x y) k s J C q t J' (inv (1 - C * a) * C) q' x))
+  qed ;
+
+# ---- operators defined on the whole space ----
+
+# For a map T of E into itself, with the graph T x = y, the two notions of a resolvent agree.
+Schema bounded_operator_graph (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (k : IsComplexLinear Z E m E m T)
+    : IsOperatorGraph Z E m (x. y. T x =_E y) :=
+  proof show (Both (Forall (x y y' : Vec E) (g : T x =_E y) (g' : T x =_E y') -> y =_E y') (Both
+      (Forall (x x' y y' : Vec E) (g : T x =_E y) (g' : T x' =_E y') -> T (x +_E x') =_E y +_E y')
+      (Forall (c : Complex) (x y : Vec E) (g : T x =_E y) -> T ((m c) x) =_E (m c) y)))
+ by (fn (x y y' : Vec E) (g : T x =_E y) (g' : T x =_E y') =>
+      (calc y
+        =_E T x  by sym g
+        =_E y'   by g'))
+ and (fn (x x' y y' : Vec E) (g : T x =_E y) (g' : T x' =_E y') =>
+        (calc T (x +_E x')
+          =_E T x +_E T x'  by (fst k) x x'
+          =_E y +_E T x'    by g
+          =_E y +_E y'      by g'))
+ and (fn (c : Complex) (x y : Vec E) (g : T x =_E y) =>
+        (calc T ((m c) x)
+          =_E (m c) (T x)  by (snd k) c x
+          =_E (m c) y      by g)) qed ;
+
+Schema graph_of_bounded (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (s : Complex) (J : Fun (cf_reals Z) E E)
+    (C : Scalar) (q : IsResolventAt Z E m T s J C) : IsGraphResolvent Z E m (x. y. T x =_E y) s J C :=
+  (both
+    (Both (Forall (w : Vec E) -> T (J w) =_E (m s) (J w) -_E w)
+      (Forall (x y : Vec E) (g : T x =_E y) -> J ((m s) x -_E y) =_E x))
+    (Both (0 <= C) (BoundedBy (cf_reals Z) E E J C))
+    (both (Forall (w : Vec E) -> T (J w) =_E (m s) (J w) -_E w)
+      (Forall (x y : Vec E) (g : T x =_E y) -> J ((m s) x -_E y) =_E x)
+      (fn (w : Vec E) =>
+        (calc T (J w)
+          =_E (m s) (J w) -_E ((m s) (J w) -_E T (J w))  by algebra
+          =_E (m s) (J w) -_E w                          by (fst (fst q)) w))
+      (fn (x y : Vec E) (g : T x =_E y) =>
+        (calc J ((m s) x -_E y)
+          =_E J ((m s) x -_E T x)  by sym g
+          =_E x                    by (snd (fst q)) x)))
+    (snd q)) ;
+
+Schema bounded_of_graph (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (s : Complex) (J : Fun (cf_reals Z) E E)
+    (C : Scalar) (q : IsGraphResolvent Z E m (x. y. T x =_E y) s J C) : IsResolventAt Z E m T s J C :=
+  (both (InverseMaps (cf_reals Z) E E (shifted Z E m T s) J)
+    (Both (0 <= C) (BoundedBy (cf_reals Z) E E J C))
+    (both (Forall (w : Vec E) -> (m s) (J w) -_E T (J w) =_E w)
+      (Forall (x : Vec E) -> J ((m s) x -_E T x) =_E x)
+      (fn (w : Vec E) =>
+        (calc (m s) (J w) -_E T (J w)
+          =_E (m s) (J w) -_E ((m s) (J w) -_E w)  by (fst (fst q)) w
+          =_E w                                    by algebra))
+      (fn (x : Vec E) => (snd (fst q)) x (T x) (refl (T x))))
+    (snd q)) ;
+
+End ;

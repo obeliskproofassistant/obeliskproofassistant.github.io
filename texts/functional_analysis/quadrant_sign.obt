@@ -1,0 +1,129 @@
+# texts/functional_analysis/quadrant_sign.obt
+# A reflection G that multiplies functions on the plane by -1 on the quadrant x < 0, y < 0, given by laws, and the domain on which it can be exchanged with small translations.
+#
+# See reflected_group.obt for IsReflection and ExchangesNear, plane_span.obt for the span.
+#   IsQuadrantSign G H    G Phi f = Phi f, if f(x, y) = 0 for y <= 0; G Phi f = H Phi f, if f(x, y) = 0 for y >= 0; and H commutes with the translations W in y
+# Proved: exchanges_on_span: W(h) (G v) = G (W(h) v) for small h, if v is in the span of the products F(s x - b) F(t y - c) with |c| > 1.
+#
+# [WHY] H is the multiplication by the sign of x. The laws name only what the proof needs, so that L^2 of the plane has little to prove.
+use "plane_span.obt" ;
+
+Section (K : OrderedField) (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) ;
+open normed_signs K ;
+Schema side_of_unit (c : Scalar) (k : 1 < |c|) : Or (1 < c) (1 < -c) :=
+  (or_elim (0 <= c) (c <= 0) (Or (1 < c) (1 < -c)) (l. or_left (1 < c) (1 < -c) (transport Scalar (z. 1 < z) (|c|) c (fabs_of_nonneg K c l) k))
+    (l. or_right (1 < c) (1 < -c) (transport Scalar (z. 1 < z) (|c|) (-c) (fabs_of_nonpos K c l) k)) (fle_total K 0 c)) ;
+Schema radd_zero_value (y : Scalar) : y + 0 = y := (calc y + 0 = y by algebra) ;
+Section (t c : rel (ring K)) (t0 : flt K (rzero (ring K)) t) ;
+Schema room_beside_axis (k : 1 < c) : 0 < inv t * (c - 1) := (fmul_pos K (inv t) (c - 1) (finv_pos K t t0) (fsub_pos K 1 c k)) ;
+Schema copy_zero_left (y r : Scalar) (y0 : y <= 0) (k : r <= inv t * (c - 1)) : (copyOf K F t c) (y + r) = 0 :=
+  (hump_zero_left K F h (t * (y + r) + (-c)) (calc t * (y + r) + (-c) = t * y + (t * r + (-c)) by algebra <= t * 0 + (t * r + (-c)) by fle_add K (t * y)
+    (t * 0) (t * r + (-c)) (fmul_le K y 0 t (fst t0) y0) = t * r + (-c) by algebra
+    <= t * (inv t * (c - 1)) + (-c) by fle_add K (t * r) (t * (inv t * (c - 1))) (-c) (fmul_le K r (inv t * (c - 1)) t (fst t0) k) = inv t * t * (c - 1) +
+      (-c) by algebra = 1 * (c - 1) + (-c) by finv_left K t (fpos_ne_zero K t t0) at inv t * t = -1 by algebra)) ;
+Schema copy_zero_right (y r : Scalar) (y0 : 0 <= y) (r0 : 0 <= r) (k : 1 < -c) : (copyOf K F t c) (y + r) = 0 :=
+  ((fst (fst (snd h))) (t * (y + r) + (-c)) (calc 1 <= -c by fst k = 0 + (-c) by algebra <= t * (y + r) + (-c) by fle_add K 0 (t * (y + r)) (-c)
+    (fmul_nonneg K t (y + r) (fst t0) (fadd_nonneg K y r y0 r0)))) ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let Tame f := (IsTame Reals f) ;
+Section (W : (Pi (t : el (Rx E)) -> Operator E)) (gW : IsUnitaryFlow E n nq W) (G : Operator E) (r : IsReflection E n nq G) ;
+let Ex v := (ExchangesNear E n nq W G v) ;
+Schema exchanges_from (v : Vec) (d : Real) (d0 : pos E d) (k : (Forall (h : Real) (h0 : 0_R <=_R h) (i : h <=_R d) -> (W h) (G v) = G ((W h) v))) : Ex v :=
+  (exists_intro (d. Both (pos E d) (Forall (h : Real) (h0 : 0_R <=_R h) (i : h <=_R d) -> (W h) (G v) = G ((W h) v))) d
+    (both (pos E d) (Forall (h : Real) (h0 : 0_R <=_R h) (i : h <=_R d) -> (W h) (G v) = G ((W h) v)) d0 k)) ;
+Schema exchanged_sum (h : Real) (v w : Vec) (a : (W h) (G v) = G ((W h) v)) (b : (W h) (G w) = G ((W h) w)) : (W h) (G (v + w)) = G ((W h) (v + w)) :=
+  (calc (W h) (G (v + w)) = (W h) (G v + G w) by (fst (fst r)) v w = (W h) (G v) + (W h) (G w) by (fst ((fst gW) h)) (G v) (G w) = G ((W h) v) + (W h)
+    (G w) by a = G ((W h) v) + G ((W h) w) by b
+    = G ((W h) v + (W h) w) by sym (fst (fst r)) ((W h) v) ((W h) w) = G ((W h) (v + w)) by sym (fst ((fst gW) h)) v w) ;
+Schema exchanged_multiple (h : Real) (c : Complex) (v : Vec) (a : (W h) (G v) = G ((W h) v)) : (W h) (G (c \Scaling v)) = G ((W h) (c \Scaling v)) :=
+  (calc (W h) (G (c \Scaling v)) = (W h) (c \Scaling G v) by (snd (fst r)) c v = c \Scaling ((W h) (G v)) by (snd ((fst gW) h)) c (G v) = c \Scaling
+    (G ((W h) v)) by a
+    = G (c \Scaling ((W h) v)) by sym (snd (fst r)) c ((W h) v) = G ((W h) (c \Scaling v)) by sym (snd ((fst gW) h)) c v) ;
+Schema exchanges_scaled (c : Complex) (v : Vec) (a : Ex v) : Ex (c \Scaling v) :=
+  (exists_elim (d. k. exchanges_from E n nq W gW G r (c \Scaling v) d (fst k)
+    (fn (h : Real) (h0 : 0_R <=_R h) (i : h <=_R d) => exchanged_multiple E n nq W gW G r h c v ((snd k) h h0 i))) a) ;
+Schema exchanges_added (v w : Vec) (a : Ex v) (b : Ex w) : Ex (v + w) :=
+  (exists_elim (d. k. exists_elim (c. l. exists_elim (p. q. exchanges_from E n nq W gW G r (v + w) p (fst q)
+    (fn (h : Real) (h0 : 0_R <=_R h) (i : h <=_R p) => exchanged_sum E n nq W gW G r h v w
+    ((snd k) h h0 (fle_trans Reals h p d i (fst (snd q)))) ((snd l) h h0 (fle_trans Reals h p c i (snd (snd q))))))
+      (smaller_above Reals d c 0_R (fst k) (fst l))) b) a) ;
+Schema zero_kept_by (T : Operator E) (l : IsLinearOperator E T) : T 0 = 0 := (group_hom_zero (vectors E) (vectors E) (v. T v) (v. w. (fst l) v w)) ;
+Schema exchanges_zero : Ex 0 :=
+  (exchanges_from E n nq W gW G r 0 1_R (fzero_lt_one Reals) (fn (h : Real) (h0 : 0_R <=_R h) (i : h <=_R 1_R) => eq_trans Vec ((W h) (G 0)) ((W h) 0)
+    (G ((W h) 0)) (eq_map Vec Vec (v. (W h) v) (G 0) 0 (zero_kept_by E n nq W gW G r G (fst r)))
+    (eq_trans Vec ((W h) 0) 0 (G ((W h) 0)) (zero_kept_by E n nq W gW G r (W h) ((fst gW) h))
+      (eq_sym Vec (G ((W h) 0)) 0 (eq_trans Vec (G ((W h) 0)) (G 0) 0 (eq_map Vec Vec (v. G v) ((W h) 0) 0 (zero_kept_by E n nq W gW G r (W h) ((fst gW) h)))
+      (zero_kept_by E n nq W gW G r G (fst r))))))) ;
+Schema exchanges_domain : IsLinearDomain E (v. Ex v) :=
+  (both (Forall (x y : Vec) (a : Ex x) (b : Ex y) -> Ex (x + y)) (Forall (c : Complex) (x : Vec) (a : Ex x) -> Ex (c \Scaling x))
+    (fn (x y : Vec) (a : Ex x) (b : Ex y) => exchanges_added E n nq W gW G r x y a b)
+    (fn (c : Complex) (x : Vec) (a : Ex x) => exchanges_scaled E n nq W gW G r c x a)) ;
+Section (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E))) (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar) (H : Operator E) ;
+# Example: L^2(R^2), W(t) f(x, y) = f(x, y + t), G f = -f for x < 0, y < 0 and G f = f elsewhere, H f = -f for x < 0 and H f = f for x >= 0.
+# Counterexample: the same G and H f = f for all f.
+abbrevFm IsQuadrantSign := (Both (Forall (f : PlaneMap) (t : Tame f) (z : (Forall (x y : Real) (l : y <=_R 0_R) -> f x y =_R 0_R)) -> G (Phi f) = Phi f)
+  (Both (Forall (f : PlaneMap) (t : Tame f) (z : (Forall (x y : Real) (l : 0_R <=_R y) -> f x y =_R 0_R)) -> G (Phi f) = H (Phi f))
+    (Forall (t : Real) (v : Vec) -> H ((W t) v) = (W t) (H v)))) ;
+Section (mW : MovesSecond E n nq Phi Ar m W) (q : IsQuadrantSign E n nq W gW G r Phi Ar m H) (f : (Pi (x y : el (Rx E)) -> el (Rx E)))
+  (tf : IsTame (cf_reals (field_of E)) f) ;
+Schema tame_shifted_second (h : Real) : Tame (fn (x y : Real) => f x (y +_R h)) :=
+  (tame_swapped Reals (fn (x y : Real) => f y (x +_R h)) (tame_after_shift Reals h (fn (x y : Real) => f y x) (tame_swapped Reals f tf))) ;
+Schema exchanged_above (h : Real) (z : (Forall (x y : Real) (l : y <=_R 0_R) -> f x y =_R 0_R))
+  (z' : (Forall (x y : Real) (l : y <=_R 0_R) -> f x (y +_R h) =_R 0_R)) : (W h) (G (Phi f)) = G ((W h) (Phi f)) :=
+  (eq_trans Vec ((W h) (G (Phi f))) ((W h) (Phi f)) (G ((W h) (Phi f))) (eq_map Vec Vec (v. (W h) v) (G (Phi f)) (Phi f) ((fst q) f tf z))
+    (transport Vec (v. v = G v) (Phi (fn (x y : Real) => f x (y +_R h))) ((W h) (Phi f))
+      (eq_sym Vec ((W h) (Phi f)) (Phi (fn (x y : Real) => f x (y +_R h))) (mW h f tf))
+      (eq_sym Vec (G (Phi (fn (x y : Real) => f x (y +_R h)))) (Phi (fn (x y : Real) => f x (y +_R h)))
+        ((fst q) (fn (x y : Real) => f x (y +_R h)) (tame_shifted_second E n nq W gW G r Phi Ar m H mW q f tf h) z')))) ;
+Schema exchanged_below (h : Real) (z : (Forall (x y : Real) (l : 0_R <=_R y) -> f x y =_R 0_R))
+  (z' : (Forall (x y : Real) (l : 0_R <=_R y) -> f x (y +_R h) =_R 0_R)) : (W h) (G (Phi f)) = G ((W h) (Phi f)) :=
+  (eq_trans Vec ((W h) (G (Phi f))) ((W h) (H (Phi f))) (G ((W h) (Phi f))) (eq_map Vec Vec (v. (W h) v) (G (Phi f)) (H (Phi f)) ((fst (snd q)) f tf z))
+    (eq_trans Vec ((W h) (H (Phi f))) (H ((W h) (Phi f))) (G ((W h) (Phi f))) (eq_sym Vec (H ((W h) (Phi f))) ((W h) (H (Phi f))) ((snd (snd q)) h (Phi f)))
+      (transport Vec (v. H v = G v) (Phi (fn (x y : Real) => f x (y +_R h))) ((W h) (Phi f))
+        (eq_sym Vec ((W h) (Phi f)) (Phi (fn (x y : Real) => f x (y +_R h))) (mW h f tf))
+        (eq_sym Vec (G (Phi (fn (x y : Real) => f x (y +_R h)))) (H (Phi (fn (x y : Real) => f x (y +_R h))))
+          ((fst (snd q)) (fn (x y : Real) => f x (y +_R h)) (tame_shifted_second E n nq W gW G r Phi Ar m H mW q f tf h) z'))))) ;
+End ;
+Section (mW : MovesSecond E n nq Phi Ar m W) (q : IsQuadrantSign E n nq W gW G r Phi Ar m H) (F : (Pi (x : el (Rx E)) -> el (Rx E)))
+  (h : IsHump (cf_reals (field_of E)) F) (Ok : (Pi (b c : el (Rx E)) -> prop)) ;
+let Cp s b t c := (copyProduct E Phi Ar m F h Ok s b t c) ;
+Section (s b t c : el (Rx E)) (s0 : pos E s) (t0 : pos E t) ;
+Schema zero_without_shift (x y : Real) (e : (copyOf Reals F t c) (y +_R 0_R) =_R 0_R) : (Cp s b t c) x y =_R 0_R :=
+  (multiple_of_zero_value Reals ((copyOf Reals F s b) x) ((copyOf Reals F t c) y)
+    (transport Real (z. (copyOf Reals F t c) z =_R 0_R) (y +_R 0_R) y (radd_zero_value Reals F h y) e)) ;
+Schema product_exchanges_above (k : flt Reals 1_R c) : Ex (Phi (Cp s b t c)) :=
+  ((fn (d0 : pos E (finv Reals t *_R (c -_R 1_R))) => exchanges_from E n nq W gW G r (Phi (Cp s b t c)) (finv Reals t *_R (c -_R 1_R)) d0
+    (fn (u : Real) (u0 : 0_R <=_R u) (i : u <=_R finv Reals t *_R (c -_R 1_R)) => exchanged_above E n nq W gW G r Phi Ar m H mW q (Cp s b t c)
+      (copy_product_tame E Phi Ar m F h Ok s b t c s0 t0) u
+      (fn (x y : Real) (l : y <=_R 0_R) => zero_without_shift E n nq W gW G r Phi Ar m H mW q F h Ok s b t c s0 t0 x y
+        (copy_zero_left Reals F h t c t0 y 0_R l (fst d0)))
+      (fn (x y : Real) (l : y <=_R 0_R) => multiple_of_zero_value Reals ((copyOf Reals F s b) x) ((copyOf Reals F t c) (y +_R u))
+        (copy_zero_left Reals F h t c t0 y u l i))))
+    (room_beside_axis Reals F h t c t0 k)) ;
+Schema product_exchanges_below (k : flt Reals 1_R (-_R c)) : Ex (Phi (Cp s b t c)) :=
+  (exchanges_from E n nq W gW G r (Phi (Cp s b t c)) 1_R (fzero_lt_one Reals)
+    (fn (u : Real) (u0 : 0_R <=_R u) (i : u <=_R 1_R) => exchanged_below E n nq W gW G r Phi Ar m H mW q (Cp s b t c)
+      (copy_product_tame E Phi Ar m F h Ok s b t c s0 t0) u
+      (fn (x y : Real) (l : 0_R <=_R y) => zero_without_shift E n nq W gW G r Phi Ar m H mW q F h Ok s b t c s0 t0 x y
+        (copy_zero_right Reals F h t c t0 y 0_R l (fle_refl Reals 0_R) k))
+      (fn (x y : Real) (l : 0_R <=_R y) => multiple_of_zero_value Reals ((copyOf Reals F s b) x) ((copyOf Reals F t c) (y +_R u))
+        (copy_zero_right Reals F h t c t0 y u l u0 k)))) ;
+Schema product_exchanges (k : flt Reals 1_R (fabs Reals c)) : Ex (Phi (Cp s b t c)) :=
+  (or_elim (flt Reals 1_R c) (flt Reals 1_R (-_R c)) (Ex (Phi (Cp s b t c)))
+    (l. product_exchanges_above E n nq W gW G r Phi Ar m H mW q F h Ok s b t c s0 t0 l)
+    (l. product_exchanges_below E n nq W gW G r Phi Ar m H mW q F h Ok s b t c s0 t0 l) (side_of_unit Reals F h c k)) ;
+End ;
+# See the head of the file.
+Schema exchanges_on_span (o : (Forall (b c : Real) (k : Ok b c) -> flt Reals 1_R (fabs Reals c))) (v : Vec) (p : (inPlaneSpan E Phi Ar m F h Ok) v) : Ex v :=
+  (p (fn (v : Vec) => Ex v) (exchanges_domain E n nq W gW G r) (exchanges_zero E n nq W gW G r)
+    (fn (s b t c : Real) (s0 : pos E s) (t0 : pos E t) (k : Ok b c) => product_exchanges E n nq W gW G r Phi Ar m H mW q F h Ok s b t c s0 t0 (o b c k))) ;
+End ;
+End ;
+End ;
+End ;

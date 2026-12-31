@@ -1,0 +1,53 @@
+# texts/functional_analysis/decay_unique.obt
+# There is only one decay with the rate M: if d and e are two functions as in scalar_decay.obt, then d(t) = e(t) for t >= 0. In words: the premises there determine e^(-Mt).
+# How: the distance D(t) = |d(t) - e(t)| is at most 2 M^2 t^2, and D(2s) <= 2 D(s). So D(t) <= c t^2 for all t gives D(t) <= (c/2) t^2 for all t, again and again.
+#
+#   decay_gap_start   D(t) <= 2 M^2 t^2
+#   decay_gap_halves  D(t) <= c t^2 for all t >= 0 gives D(t) <= (c/2) t^2 for all t >= 0
+#   decay_unique     the statement
+use "geometric_tails.obt";
+use "scalar_decay.obt";
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+Schema gap_through_point (x y z a b : Scalar) (h : |x - z| <= a) (k : |y - z| <= b) : |x - y| <= a + b :=
+  (fle_eq K (|(x - z) + (z - y)|) (|x - y|) (a + b) (a + b) (eq_map Scalar Scalar (u. |u|) ((x - z) + (z - y)) (x - y) (calc (x - z) + (z - y) = x - y by algebra)) (refl (a + b))
+    (fle_trans K (|(x - z) + (z - y)|) (|x - z| + |z - y|) (a + b) (fabs_triangle K (x - z) (z - y))
+      (fle_add_both K (|x - z|) a (|z - y|) b h (transport Scalar (u. u <= b) (|y - z|) (|z - y|) (eq_trans Scalar (|y - z|) (| -(z - y)|) (|z - y|) (eq_map Scalar Scalar (u. |u|) (y - z) (-(z - y)) (calc y - z = -(z - y) by algebra)) (fabs_neg K (z - y))) k)))) ;
+Schema halved_time_square (c t : Scalar) : (c * ((half * t) * (half * t))) * (1 + 1) = (half * c) * (t * t) :=
+  (eq_trans Scalar ((c * ((half * t) * (half * t))) * (1 + 1)) ((half * c) * (t * (half * (t + t)))) ((half * c) * (t * t)) (calc (c * ((half * t) * (half * t))) * (1 + 1) = (half * c) * (t * (half * (t + t))) by algebra) (eq_map Scalar Scalar (z. (half * c) * (t * z)) (half * (t + t)) t (fhalf_double K t))) ;
+Section (M : (rel (ring K))) (d e : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M d) (j : IsDecay K M e) ;
+let c1 := (M * M + M * M) ;
+let CloseBy c := (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - e t| <= c * (t * t)) ;
+Schema decay_gap_start : CloseBy c1 :=
+  (fn (t : Scalar) (t0 : 0 <= t) => (fle_eq K (|d t - e t|) (|d t - e t|) (t * (t * (M * M)) + t * (t * (M * M))) (c1 * (t * t)) (refl (|d t - e t|)) (calc t * (t * (M * M)) + t * (t * (M * M)) = c1 * (t * t) by algebra)
+      (gap_through_point em K (d t) (e t) (1 - t * M) (t * (t * (M * M))) (t * (t * (M * M))) ((snd (snd (snd i))) t t0) ((snd (snd (snd j))) t t0)))) ;
+Schema two_decays_at_most_two (s : Scalar) (s0 : 0 <= s) : |d s + e s| <= 1 + 1 :=
+  (fle_eq K (d s + e s) (|d s + e s|) (1 + 1) (1 + 1) (eq_sym Scalar (|d s + e s|) (d s + e s) (fabs_of_nonneg K (d s + e s) (fadd_nonneg K (d s) (e s) (fst (fst ((fst (snd i)) s s0))) (fst (fst ((fst (snd j)) s s0)))))) (refl (1 + 1))
+    (fle_add_both K (d s) 1 (e s) 1 (snd ((fst (snd i)) s s0)) (snd ((fst (snd j)) s s0)))) ;
+Schema decay_difference_doubled (s : Scalar) (s0 : 0 <= s) : d (s + s) - e (s + s) = (d s - e s) * (d s + e s) :=
+  (eq_trans Scalar (d (s + s) - e (s + s)) (d s * d s - e s * e s) ((d s - e s) * (d s + e s)) (eq_map2 Scalar Scalar Scalar (x. y. x - y) (d (s + s)) (d s * d s) (e (s + s)) (e s * e s) ((snd (fst i)) s s s0 s0) ((snd (fst j)) s s s0 s0)) (calc d s * d s - e s * e s = (d s - e s) * (d s + e s) by algebra)) ;
+Schema decay_gap_doubled (s : Scalar) (s0 : 0 <= s) : |d (s + s) - e (s + s)| <= |d s - e s| * (1 + 1) :=
+  (fle_eq K (|d s - e s| * |d s + e s|) (|d (s + s) - e (s + s)|) (|d s - e s| * (1 + 1)) (|d s - e s| * (1 + 1))
+    (eq_trans Scalar (|d s - e s| * |d s + e s|) (|(d s - e s) * (d s + e s)|) (|d (s + s) - e (s + s)|) (eq_sym Scalar (|(d s - e s) * (d s + e s)|) (|d s - e s| * |d s + e s|) (fabs_mul K (d s - e s) (d s + e s))) (eq_map Scalar Scalar (z. |z|) ((d s - e s) * (d s + e s)) (d (s + s) - e (s + s)) (eq_sym Scalar (d (s + s) - e (s + s)) ((d s - e s) * (d s + e s)) (decay_difference_doubled em K M d e i j s s0))))
+    (refl (|d s - e s| * (1 + 1))) (fmul_le K (|d s + e s|) (1 + 1) (|d s - e s|) (fabs_nonneg K (d s - e s)) (two_decays_at_most_two em K M d e i j s s0))) ;
+Schema decay_gap_halves (c : Scalar) (n : CloseBy c) : CloseBy (half * c) :=
+  (fn (t : Scalar) (t0 : 0 <= t) => ((fn (h0 : 0 <= half * t) => (fle_eq K (|d (half * t + half * t) - e (half * t + half * t)|) (|d t - e t|) ((c * ((half * t) * (half * t))) * (1 + 1)) ((half * c) * (t * t)) (eq_map Scalar Scalar (z. |d z - e z|) (half * t + half * t) t (fhalf_sum K t)) (halved_time_square em K c t)
+          (fle_trans K (|d (half * t + half * t) - e (half * t + half * t)|) (|d (half * t) - e (half * t)| * (1 + 1)) ((c * ((half * t) * (half * t))) * (1 + 1)) (decay_gap_doubled em K M d e i j (half * t) h0)
+            (fmul_le_right K (|d (half * t) - e (half * t)|) (c * ((half * t) * (half * t))) (1 + 1) (fst (ftwo_pos K)) (n (half * t) h0)))))
+      (fmul_nonneg K half t (fst (fhalf_pos K)) t0))) ;
+Schema decay_gap_powers (n : Nat) : CloseBy (powered K half c1 n) := (nat_rec (n. CloseBy (powered K half c1 n)) (decay_gap_start em K M d e i j) (n. h. (decay_gap_halves em K M d e i j (powered K half c1 n) h)) n) ;
+Schema scaled_square_below (p t : Scalar) (p0 : 0 < p) : (p * inv (t * t + 1)) * (t * t) <= p :=
+  (fle_eq K ((p * inv (t * t + 1)) * (t * t)) ((p * inv (t * t + 1)) * (t * t)) ((p * inv (t * t + 1)) * (t * t + 1)) p (refl ((p * inv (t * t + 1)) * (t * t)))
+    (eq_trans Scalar ((p * inv (t * t + 1)) * (t * t + 1)) (p * (inv (t * t + 1) * (t * t + 1))) p (calc (p * inv (t * t + 1)) * (t * t + 1) = p * (inv (t * t + 1) * (t * t + 1)) by algebra)
+      (eq_trans Scalar (p * (inv (t * t + 1) * (t * t + 1))) (p * 1) p (eq_map Scalar Scalar (z. p * z) (inv (t * t + 1) * (t * t + 1)) 1 (finv_left K (t * t + 1) (fpos_ne_zero K (t * t + 1) (fadd_pos_right K (t * t) 1 (fsquare_nonneg K t) (fzero_lt_one K))))) (calc p * 1 = p by algebra)))
+    (fmul_le K (t * t) (t * t + 1) (p * inv (t * t + 1)) (fst (fmul_pos K p (inv (t * t + 1)) p0 (finv_pos K (t * t + 1) (fadd_pos_right K (t * t) 1 (fsquare_nonneg K t) (fzero_lt_one K))))) (fle_add_nonneg K (t * t) 1 (fst (fzero_lt_one K))))) ;
+Schema decay_gap_below (complete : SupremumLaw K) (t : Scalar) (t0 : 0 <= t) (p : Scalar) (p0 : 0 < p) : |d t - e t| <= p :=
+  (exists_elim (n. o. (fle_trans K (|d t - e t|) (powered K half c1 n * (t * t)) p ((decay_gap_powers em K M d e i j n) t t0)
+        (fle_trans K (powered K half c1 n * (t * t)) ((p * inv (t * t + 1)) * (t * t)) p (fmul_le_right K (powered K half c1 n) (p * inv (t * t + 1)) (t * t) (fsquare_nonneg K t) o) (scaled_square_below em K M d e i j p t p0))))
+    (powered_small em K complete half (both (0 <= half) (0 < 1 - half) (fst (fhalf_pos K)) (fsub_pos K half 1 (half_is_small K))) c1 (fadd_nonneg K (M * M) (M * M) (fsquare_nonneg K M) (fsquare_nonneg K M)) (p * inv (t * t + 1)) (fmul_pos K p (inv (t * t + 1)) p0 (finv_pos K (t * t + 1) (fadd_pos_right K (t * t) 1 (fsquare_nonneg K t) (fzero_lt_one K)))))) ;
+Schema decay_below_other (complete : SupremumLaw K) (t : Scalar) (t0 : 0 <= t) : d t <= e t :=
+  (fle_of_all_above K (d t) (e t) (p. p0. (fle_eq K ((d t - e t) + e t) (d t) (p + e t) (e t + p) (calc (d t - e t) + e t = d t by algebra) (calc p + e t = e t + p by algebra) (fle_add K (d t - e t) p (e t) (fle_trans K (d t - e t) (|d t - e t|) p (fle_abs K (d t - e t)) (decay_gap_below em K M d e i j complete t t0 p p0)))))) ;
+End ;
+Schema decay_unique (complete : SupremumLaw K) (M : Scalar) (d e : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (j : IsDecay K M e) (t : Scalar) (t0 : 0 <= t) : d t = e t :=
+  (fle_antisym K (d t) (e t) (decay_below_other em K M d e i j complete t t0) (decay_below_other em K M e d j i complete t t0)) ;
+End ;

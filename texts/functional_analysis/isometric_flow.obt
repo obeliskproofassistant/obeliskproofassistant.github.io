@@ -1,0 +1,106 @@
+# texts/functional_analysis/isometric_flow.obt
+# A strongly continuous group U(t), t in K, of linear contractions on a Banach space, and its reversed family U(-t). It is the part of the theorem of Stone
+# (stone.obt) that needs no inner product.
+#
+# How to read the names:
+#   IsContractionGroup U    each U(t) is linear with |U(t) x| <= |x|, U(0) x = x, U(s + t) x = U(s) (U(t) x), and U(t) x -> x for t -> 0, t >= 0
+#   reversedFamily U        the family t -> U(-t)
+#   HasSlope0 U x y         U(t) x = x - t y + o(t) for t >= 0 (time_family.obt)
+# Proved:
+# - reversed_group: the reversed family is such a group too;
+# - reversed_slope: if U has the slope y at x, then the reversed family has the slope -y;
+# - group_grows, group_shrinks: |x| <= |x + h y| for each such x, y and each number h, also a negative one;
+# - group_onto, group_onto_reversed: each w is x + y, and also x - y, for some x with the slope y.
+#
+# [WHY] U(t) with t >= 0 is a contraction semigroup, and so is U(-t). The converse of the theorem of Hille and Yosida for both gives everything about the generator.
+# As U(t) and U(-t) are inverse to each other, |U(t) x| = |x| follows from <=.
+use "hille_yosida_converse.obt";
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+Schema flow_step (e : Scalar) (p q r x : Vec E) (e1 e2 : Scalar) (s : e1 + e2 <= e) (a : IsNear K E e1 x (p -_E q)) (b : IsNear K E e2 q r) : IsNear K E e p (x -_E (-_E r)) :=
+  (near_less K E (e1 + e2) e s p (x -_E (-_E r)) (near_replaced K E (e1 + e2) (p -_E q +_E q) p (x +_E r) (x -_E (-_E r)) (calc p -_E q +_E q =_E p by algebra) (calc x +_E r =_E x -_E (-_E r) by algebra)
+    (near_sum K E e1 e2 (p -_E q) x q r (near_flip K E e1 x (p -_E q) a) b))) ;
+
+# See the head of the file.
+# Example: U(t) f = f(x + t) on the uniformly continuous bounded functions on R.
+# Counterexample: U(t) x = e^t x on R, as it is no contraction for t > 0.
+abbrevFm IsContractionGroup (U : TimeFamily K E) :=
+  (Both (FamilyLinear K E U)
+    (Both (Forall (x : Vec E) -> (U 0) x =_E x)
+      (Both (Forall (s t : Scalar) (x : Vec E) -> (U (s + t)) x =_E (U s) ((U t) x))
+        (Both (Forall (t : Scalar) -> BoundedBy K E E (U t) 1) (StronglyContinuous K E U))))) ;
+# t -> U(-t)
+# Example: U(t) f = f(x + t) gives f(x - t).
+abbrevTerm reversedFamily (U : TimeFamily K E) : TimeFamily K E := (fn (t : Scalar) => U (-t)) ;
+
+Section (U : TimeFamily K E) (u : IsContractionGroup K E U) ;
+Schema group_semigroup : IsSemigroup K E U := (both (Forall (x : Vec E) -> (U 0) x =_E x) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (U (s + t)) x =_E (U s) ((U t) x)) (fst (snd u)) (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) => (fst (snd (snd u))) s t x)) ;
+Schema group_contraction : IsContraction K E U := (fn (h : Scalar) (h0 : 0 <= h) => (fst (snd (snd (snd u)))) h) ;
+Schema back_and_forth (t : Scalar) (x : Vec E) : (U (-t)) ((U t) x) =_E x :=
+  (eq_trans (Vec E) ((U (-t)) ((U t) x)) ((U (-t + t)) x) x (eq_sym (Vec E) ((U (-t + t)) x) ((U (-t)) ((U t) x)) ((fst (snd (snd u))) (-t) t x)) (eq_trans (Vec E) ((U (-t + t)) x) ((U 0) x) x (family_at K E U (-t + t) 0 (calc -t + t = 0 by algebra) x) ((fst (snd u)) x))) ;
+Schema flow_near (t e : Scalar) (x y : Vec E) (n : IsNear K E e x y) : IsNear K E e ((U t) x) ((U t) y) :=
+  (near_less K E (1 * e) e (fle_of_eq K (1 * e) e (calc 1 * e = e by algebra)) ((U t) x) ((U t) y) (near_through K E (U t) ((fst u) t) 1 (fst (fzero_lt_one K)) ((fst (snd (snd (snd u)))) t) e x y n)) ;
+Schema reversed_near (t e : Scalar) (x : Vec E) (n : IsNear K E e ((U t) x) x) : IsNear K E e ((U (-t)) x) x :=
+  (near_flip K E e x ((U (-t)) x) (near_replaced K E e ((U (-t)) ((U t) x)) x ((U (-t)) x) ((U (-t)) x) (back_and_forth K E U u t x) (refl ((U (-t)) x)) (flow_near K E U u (-t) e ((U t) x) x n))) ;
+Schema reversed_continuous : StronglyContinuous K E (reversedFamily K E U) :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. a. (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((U (-h)) x) x)) d
+    (both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((U (-h)) x) x) (fst a) (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) => reversed_near K E U u h e x ((snd a) h h0 i))))) ((snd (snd (snd (snd u)))) x e e0))) ;
+Schema reversed_adds (s t : Scalar) (x : Vec E) : (U (-(s + t))) x =_E (U (-s)) ((U (-t)) x) := (eq_trans (Vec E) ((U (-(s + t))) x) ((U (-s + (-t))) x) ((U (-s)) ((U (-t)) x)) (family_at K E U (-(s + t)) (-s + (-t)) (calc -(s + t) = -s + (-t) by algebra) x) ((fst (snd (snd u))) (-s) (-t) x)) ;
+Schema reversed_start (x : Vec E) : (U (-0)) x =_E x := (eq_trans (Vec E) ((U (-0)) x) ((U 0) x) x (family_at K E U (-0) 0 (calc -0 = 0 by algebra) x) ((fst (snd u)) x)) ;
+Schema reversed_group : IsContractionGroup K E (reversedFamily K E U) :=
+  (both (FamilyLinear K E (reversedFamily K E U)) (Both (Forall (x : Vec E) -> (U (-0)) x =_E x) (Both (Forall (s t : Scalar) (x : Vec E) -> (U (-(s + t))) x =_E (U (-s)) ((U (-t)) x)) (Both (Forall (t : Scalar) -> BoundedBy K E E (U (-t)) 1) (StronglyContinuous K E (reversedFamily K E U)))))
+    (fn (t : Scalar) => (fst u) (-t))
+    (both (Forall (x : Vec E) -> (U (-0)) x =_E x) (Both (Forall (s t : Scalar) (x : Vec E) -> (U (-(s + t))) x =_E (U (-s)) ((U (-t)) x)) (Both (Forall (t : Scalar) -> BoundedBy K E E (U (-t)) 1) (StronglyContinuous K E (reversedFamily K E U)))) (fn (x : Vec E) => reversed_start K E U u x)
+      (both (Forall (s t : Scalar) (x : Vec E) -> (U (-(s + t))) x =_E (U (-s)) ((U (-t)) x)) (Both (Forall (t : Scalar) -> BoundedBy K E E (U (-t)) 1) (StronglyContinuous K E (reversedFamily K E U))) (fn (s t : Scalar) (x : Vec E) => reversed_adds K E U u s t x)
+        (both (Forall (t : Scalar) -> BoundedBy K E E (U (-t)) 1) (StronglyContinuous K E (reversedFamily K E U)) (fn (t : Scalar) => (fst (snd (snd (snd u)))) (-t)) (reversed_continuous K E U u))))) ;
+
+Schema reversed_slope_at (h e : Scalar) (h0 : 0 <= h) (x y : Vec E) (a : IsNear K E (h * (half * e)) ((U h) x) (x -_E h y)) (b : IsNear K E (half * e) ((U (-h)) y) y) : IsNear K E (h * e) ((U (-h)) x) (x -_E h \Scaling_E (-_E y)) :=
+  proof
+    have c : IsNear K E (h * (half * e)) x ((U (-h)) x -_E h \Scaling_E (U (-h)) y) by near_replaced K E (h * (half * e)) ((U (-h)) ((U h) x)) x ((U (-h)) (x -_E h y)) ((U (-h)) x -_E h \Scaling_E (U (-h)) y) (back_and_forth K E U u h x)
+      (eq_trans (Vec E) ((U (-h)) (x -_E h y)) ((U (-h)) x -_E (U (-h)) (h y)) ((U (-h)) x -_E h \Scaling_E (U (-h)) y) (linear_sub K E E (U (-h)) ((fst u) (-h)) x (h y)) (eq_map (Vec E) (Vec E) (z. (U (-h)) x -_E z) ((U (-h)) (h y)) (h \Scaling_E (U (-h)) y) ((snd ((fst u) (-h))) h y)))
+      (flow_near K E U u (-h) (h * (half * e)) ((U h) x) (x -_E h y) a)
+    have d : IsNear K E (h * (half * e)) (h \Scaling_E (U (-h)) y) (h y) by near_scaled_number K E h h0 (half * e) ((U (-h)) y) y b
+    show IsNear K E (h * e) ((U (-h)) x) (x -_E h \Scaling_E (-_E y)) by near_replaced K E (h * e) ((U (-h)) x) ((U (-h)) x) (x -_E (-_E (h y))) (x -_E h \Scaling_E (-_E y)) (refl ((U (-h)) x)) (eq_map (Vec E) (Vec E) (z. x -_E z) (-_E (h y)) (h \Scaling_E (-_E y)) (eq_sym (Vec E) (h \Scaling_E (-_E y)) (-_E (h y)) (scaled_neg K E h y)))
+      (flow_step K E (h * e) ((U (-h)) x) (h \Scaling_E (U (-h)) y) (h y) x (h * (half * e)) (h * (half * e)) (fle_of_eq K (h * (half * e) + h * (half * e)) (h * e) (calc h * (half * e) + h * (half * e) = half * (h * e) + half * (h * e) by algebra = h * e by fhalf_sum K (h * e))) c d)
+  qed ;
+Schema reversed_slope (x y : Vec E) (s : HasSlope0 K E U x y) : HasSlope0 K E (reversedFamily K E U) x (-_E y) :=
+  proof
+    take (e : Scalar) (e0 : 0 < e)
+    obtain (d : Scalar) where d0 : 0 < d and a : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * (half * e)) ((U h) x) (x -_E h y)) by s (half * e) (fhalf_of_pos K e e0)
+    obtain (d' : Scalar) where d'0 : 0 < d' and b : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d') -> IsNear K E (half * e) ((U h) y) y) by (snd (snd (snd (snd u)))) y (half * e) (fhalf_of_pos K e e0)
+    obtain (c : Scalar) where c0 : 0 < c and l : Both (c <= d) (c <= d') by smaller_above K d d' 0 d0 d'0
+    show (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((U (-h)) x) (x -_E h \Scaling_E (-_E y)))) with c by c0 and
+      (fn (h : Scalar) (h0 : 0 <= h) (i : h <= c) => reversed_slope_at K E U u h e h0 x y (a h h0 (fle_trans K h c d i (fst l))) (reversed_near K E U u h (half * e) y (b h h0 (fle_trans K h c d' i (snd l)))))
+  qed ;
+Schema slope_from_reversed (x y : Vec E) (s : HasSlope0 K E (reversedFamily K E U) x y) : HasSlope0 K E U x (-_E y) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. a. (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((U h) x) (x -_E h \Scaling_E (-_E y)))) d
+    (both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((U h) x) (x -_E h \Scaling_E (-_E y))) (fst a)
+      (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) => near_replaced K E (h * e) ((U (-(-h))) x) ((U h) x) (x -_E h \Scaling_E (-_E y)) (x -_E h \Scaling_E (-_E y)) (family_at K E U (-(-h)) h (calc -(-h) = h by algebra) x) (refl (x -_E h \Scaling_E (-_E y))) ((snd a) h h0 i)))))
+    ((reversed_slope K E (reversedFamily K E U) (reversed_group K E U u) x y s) e e0))) ;
+Schema group_grows (h : Scalar) (h0 : 0 < h) (x y : Vec E) (s : HasSlope0 K E U x y) : |x|_E <= |x +_E h y|_E := slope0_grows K E U (group_contraction K E U u) h h0 x y s ;
+Schema group_shrinks (h : Scalar) (h0 : 0 < h) (x y : Vec E) (s : HasSlope0 K E U x y) : |x|_E <= |x +_E h \Scaling_E (-_E y)|_E := slope0_grows K E (reversedFamily K E U) (group_contraction K E (reversedFamily K E U) (reversed_group K E U u)) h h0 x (-_E y) (reversed_slope K E U u x y s) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (B : IsBanach K E) (cc : CountableChoice (Path K E)) (us : UniqueChoice (rel (ring K)) (el (vecs E))) (uv : UniqueChoice (el (vecs E)) (el (vecs E)))
+    (U : TimeFamily K E) (u : IsContractionGroup K E U) ;
+open normed_signs K ;
+Schema flow_solution (h : Scalar) (h0 : 0 < h) (w : Vec E) : (Exists (x : Vec E) * (Exists (y : Vec E) * Both (HasSlope0 K E U x y) (x +_E h y =_E w))) :=
+  (exact_solution em K E complete U (fst u) (group_semigroup K E U u) (group_contraction K E U u) (snd (snd (snd (snd u)))) B cc us uv h h0 w) ;
+Schema group_onto (w : Vec E) : (Exists (x : Vec E) * (Exists (y : Vec E) * Both (HasSlope0 K E U x y) (x +_E y =_E w))) :=
+  (exists_elim (x. a. (exists_elim (y. b. (exists_intro (x. (Exists (y : Vec E) * Both (HasSlope0 K E U x y) (x +_E y =_E w))) x (exists_intro (y. Both (HasSlope0 K E U x y) (x +_E y =_E w)) y (both (HasSlope0 K E U x y) (x +_E y =_E w) (fst b)
+    (eq_trans (Vec E) (x +_E y) (x +_E 1 \Scaling_E y) w (eq_map (Vec E) (Vec E) (z. x +_E z) y (1 \Scaling_E y) (eq_sym (Vec E) (1 \Scaling_E y) y (one_scaled K E y))) (snd b)))))) a)) (flow_solution em K E complete B cc us uv U u 1 (fzero_lt_one K) w)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (B : IsBanach K E) (cc : CountableChoice (Path K E)) (us : UniqueChoice (rel (ring K)) (el (vecs E))) (uv : UniqueChoice (el (vecs E)) (el (vecs E)))
+    (U : TimeFamily K E) (u : IsContractionGroup K E U) ;
+open normed_signs K ;
+Schema group_onto_reversed (w : Vec E) : (Exists (x : Vec E) * (Exists (y : Vec E) * Both (HasSlope0 K E U x y) (x -_E y =_E w))) :=
+  proof
+    obtain x where a : (Exists (y : Vec E) * Both (HasSlope0 K E (reversedFamily K E U) x y) (x +_E y =_E w)) by group_onto em K E complete B cc us uv (reversedFamily K E U) (reversed_group K E U u) w
+    obtain y where s : HasSlope0 K E (reversedFamily K E U) x y and e : x +_E y =_E w by a
+    show (Exists (x : Vec E) * (Exists (y : Vec E) * Both (HasSlope0 K E U x y) (x -_E y =_E w))) by exists_intro (x. (Exists (y : Vec E) * Both (HasSlope0 K E U x y) (x -_E y =_E w))) x (exists_intro (y. Both (HasSlope0 K E U x y) (x -_E y =_E w)) (-_E y)
+      (both (HasSlope0 K E U x (-_E y)) (x -_E (-_E y) =_E w) (slope_from_reversed K E U u x y s) (eq_trans (Vec E) (x -_E (-_E y)) (x +_E y) w (calc x -_E (-_E y) =_E x +_E y by algebra) e)))
+  qed ;
+End ;

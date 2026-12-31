@@ -1,0 +1,247 @@
+# texts/functional_analysis/reflected_group.obt
+# A unitary group W and a reflection G give a second group G W(t) G. If G and the groups can be exchanged only for small times, the generators commute on a domain
+# and the groups do not commute.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the general part of the example of Nelson, Example 2.93.
+#
+# How to read the names (IsLinearDomain, HasCommonValues, slopesOf, CommuteOn: common_domain.obt):
+#   IsReflection G          G is linear, G (G x) = x, and |G x| = |x|
+#   reflectedGroup W G      the group t -> G W(t) G
+#   ExchangesNear T G x     T(t) (G x) = G (T(t) x) for all small t >= 0
+#   IsKeptPart T P          P is a dense linear domain that T(t) keeps for t >= 0
+# Proved, for unitary groups U and W with common slopes on P and on Q, where U keeps P and W keeps Q, and the exchange with G holds near 0 for W on P and for U on Q:
+# - reflected_flow: V = reflectedGroup W G is a unitary group;
+# - nelson_domain: the generators of U and V are essentially self-adjoint on the domain D = P + G Q and commute there;
+# - reflected_not_commuting: U(s) V(t) x is not V(t) U(s) x, if x ≠ 0, G fixes x, W(t) x and U(s) x, and G W(t) U(s) x = -W(t) U(s) x, where U and W commute.
+use "common_domain.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Section (G : Fun K E E) (lG : IsLinear K E E G) (iG : (Forall (x : Vec E) -> |G x|_E = |x|_E)) ;
+Schema near_after_map (e : Scalar) (x y : Vec E) (h : IsNear K E e x y) : IsNear K E e (G x) (G y) :=
+  (transport Scalar (z. z <= e) (|x -_E y|_E) (|G x -_E G y|_E) (eq_trans Scalar (|x -_E y|_E) (|G (x -_E y)|_E) (|G x -_E G y|_E)
+    (eq_sym Scalar (|G (x -_E y)|_E) (|x -_E y|_E) (iG (x -_E y))) (norm_eq K E (G (x -_E y)) (G x -_E G y) (linear_sub K E E G lG x y))) h) ;
+Schema line_after_map (h : Scalar) (x y : Vec E) : G (x -_E h y) =_E G x -_E h \Scaling_E G y :=
+  (eq_trans (Vec E) (G (x -_E h y)) (G x -_E G (h y)) (G x -_E h \Scaling_E G y) (linear_sub K E E G lG x (h y))
+    (eq_map (Vec E) (Vec E) (z. G x -_E z) (G (h y)) (h \Scaling_E G y) ((snd lG) h y))) ;
+# the slope y of S at x becomes the slope G y of T at G x
+Schema slope_after_map (S T : TimeFamily K E) (x y : Vec E) (d : Scalar) (d0 : 0 < d)
+  (c : (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= d) -> (T h) (G x) =_E G ((S h) x))) (s : HasSlope0 K E S x y) : HasSlope0 K E T (G x) (G y) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (b. a. exists_elim (r. m. exists_intro
+    (r. Both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r) -> IsNear K E (h * e) ((T h) (G x)) (G x -_E h \Scaling_E G y))) r
+      (both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r) -> IsNear K E (h * e) ((T h) (G x)) (G x -_E h \Scaling_E G y)) (fst m)
+        (fn (h : Scalar) (h0 : 0 <= h) (i : h <= r) => near_replaced K E (h * e) (G ((S h) x)) ((T h) (G x)) (G (x -_E h y)) (G x -_E h \Scaling_E G y)
+          (eq_sym (Vec E) ((T h) (G x)) (G ((S h) x)) (c h h0 (fle_trans K h r d i (fst (snd m))))) (line_after_map K E G lG iG h x y)
+          (near_after_map K E G lG iG (h * e) ((S h) x) (x -_E h y) ((snd a) h h0 (fle_trans K h r b i (snd (snd m)))))))) (smaller_above K d b 0 d0 (fst a)))
+            (s e e0)) ;
+End ;
+Schema slope_of_equal (S T : TimeFamily K E) (x y : Vec E) (d : Scalar) (d0 : 0 < d)
+  (c : (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= d) -> (T h) x =_E (S h) x)) (s : HasSlope0 K E S x y) : HasSlope0 K E T x y :=
+  (slope_after_map K E (fn (x : Vec E) => x) (both (Forall (x y : Vec E) -> x +_E y =_E x +_E y) (Forall (c : Scalar) (x : Vec E) -> c x =_E c x)
+    (fn (x y : Vec E) => refl (x +_E y)) (fn (c : Scalar) (x : Vec E) => refl (c x))) (fn (x : Vec E) => refl (|x|_E)) S T x y d d0 c s) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let Fam := (Pi (t : Real) -> Operator E) ;
+# Example: (G f)(x) = g(x) f(x) on L^2(R), where g has only the values 1 and -1.
+# Counterexample: G f = i f, as G (G f) = -f.
+abbrevFm IsReflection (G : Operator E) := (Both (IsLinearOperator E G) (Both (Forall (x : Vec) -> G (G x) = x) (Forall (x : Vec) -> n (G x) =_R n x))) ;
+# Example: (W(t) f)(x) = f(x + t) and (G f)(x) = -f(x) for x < 0, = f(x) for x >= 0: f(x + t) is multiplied by -1 if 0 is between x and x + t.
+abbrevTerm reflectedGroup (W : Fam) (G : Operator E) : Fam := (fn (t : Real) (x : Vec) => G ((W t) (G x))) ;
+# Example: the example of reflectedGroup with T = W and a function x that is 0 near 0.
+# Counterexample: the same with a continuous x with x(0) = 1.
+abbrevFm ExchangesNear (T : Fam) (G : Operator E) (x : Vec) := (Exists (d : Real) * Both (pos E d)
+  (Forall (h : Real) (h0 : 0_R <=_R h) (k : h <=_R d) -> (T h) (G x) = G ((T h) x))) ;
+# Example: T the translations of L^2(R) and P the smooth functions of compact support.
+# Counterexample: the same T and P the smooth functions of compact support that are 0 near 0.
+abbrevFm IsKeptPart (T : Fam) (P(x : Vec) : prop) := (Both (IsLinearDomain E (x. P x))
+  (Both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : P x) -> P ((T t) x)) (MeetsEachBall Reals N (fn (x : Vec) => P x)))) ;
+let Sl U := (slopesOf E n nq U) ;
+Schema flow_intro (U : Fam) (a : (Forall (t : Real) -> IsLinearOperator E (U t))) (b : (Forall (x : Vec) -> (U 0_R) x = x))
+  (c : (Forall (s t : Real) (x : Vec) -> (U (s +_R t)) x = (U s) ((U t) x)))
+    (d : (Forall (t : Real) (x : Vec) -> n ((U t) x) <=_R 1_R *_R n x)) (e : StronglyContinuous Reals N U) : IsUnitaryFlow E n nq U :=
+  proof
+    let c1 := (FamilyLinear Reals N U)
+    let c2 := (Forall (x : Vec) -> (U 0_R) x = x)
+    let c3 := (Forall (s t : Real) (x : Vec) -> (U (s +_R t)) x = (U s) ((U t) x))
+    let c4 := (Forall (t : Real) (x : Vec) -> n ((U t) x) <=_R 1_R *_R n x)
+    let c5 := (StronglyContinuous Reals N U)
+    show IsUnitaryFlow E n nq U by both (Forall (t : Real) -> IsLinearOperator E (U t)) (Both c1 (Both c2 (Both c3 (Both c4 c5)))) a
+      (both c1 (Both c2 (Both c3 (Both c4 c5))) (fn (t : Real) => operator_linear E n nq (U t) (a t))
+        (both c2 (Both c3 (Both c4 c5)) b (both c3 (Both c4 c5) c (both c4 c5 d e))))
+  qed ;
+Schema own_opposite_zero (x : Vec) (h : x = - x) : x = 0 :=
+  proof
+    let c := (complex (fhalf Reals))
+    have a : x + x = 0 by eq_trans Vec (x + x) (- x + x) 0 (eq_map Vec Vec (z. z + x) x (- x) h) (calc - x + x = 0 by algebra)
+    have b : complex 1_R =_C c +_C c by eq_trans Complex (complex 1_R) (complex (fhalf Reals +_R fhalf Reals)) (c +_C c)
+      (eq_map Real Complex (z. complex z) 1_R (fhalf Reals +_R fhalf Reals) (eq_sym Real (fhalf Reals +_R fhalf Reals) 1_R (halves_make_one Reals)))
+      (creal_add E (fhalf Reals) (fhalf Reals))
+    show x = 0 by eq_trans Vec x (c \Scaling (x + x)) 0 (eq_trans Vec x (c \Scaling x + c \Scaling x) (c \Scaling (x + x))
+      (eq_trans Vec x ((c +_C c) \Scaling x) (c \Scaling x + c \Scaling x)
+      (eq_trans Vec x (complex 1_R \Scaling x) ((c +_C c) \Scaling x) (eq_sym Vec (complex 1_R \Scaling x) x (scale_one E x))
+      (eq_map Complex Vec (z. z \Scaling x) (complex 1_R) (c +_C c) b)) (scale_sum_of_scalars E c c x))
+      (eq_sym Vec (c \Scaling (x + x)) (c \Scaling x + c \Scaling x) (scale_sum_of_vectors E c x x)))
+      (eq_trans Vec (c \Scaling (x + x)) (c \Scaling 0) 0 (eq_map Vec Vec (z. c \Scaling z) (x + x) 0 a)
+        (group_hom_zero (vectors E) (vectors E) (z. c \Scaling z) (y. z. scale_sum_of_vectors E c y z)))
+  qed ;
+Schema flow_value_zero (U : Fam) (g : IsUnitaryFlow E n nq U) (t : Real) (x : Vec) (h : (U t) x = 0) : x = 0 :=
+  (eq_trans Vec x ((U (gneg R t)) ((U t) x)) 0 (eq_sym Vec ((U (gneg R t)) ((U t) x)) x (back_and_forth Reals N U (snd g) t x))
+    (eq_trans Vec ((U (gneg R t)) ((U t) x)) ((U (gneg R t)) 0) 0 (eq_map Vec Vec (z. (U (gneg R t)) z) ((U t) x) 0 h)
+    (group_hom_zero (vectors E) (vectors E) (z. (U (gneg R t)) z) (y. z. (fst ((fst g) (gneg R t))) y z)))) ;
+Schema kept_is_invariant (T : Fam) (H(x : Vec) : prop) (k : IsKeptPart E n nq T (x. H x))
+  (s : (Forall (x : Vec) (a : H x) -> (Exists (y : Vec) * HasSlope0 Reals N T x y))) : IsInvariantDomain Reals N T (x. H x) :=
+  (both (Both (Forall (x y : Vec) (a : H x) (b : H y) -> H (x + y)) (Forall (c : Real) (x : Vec) (a : H x) -> H (complex c \Scaling x)))
+    (Both (Forall (x : Vec) (a : H x) -> (Exists (y : Vec) * HasSlope0 Reals N T x y))
+    (Both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : H x) -> H ((T t) x)) (MeetsEachBall Reals N (fn (x : Vec) => H x))))
+    (both (Forall (x y : Vec) (a : H x) (b : H y) -> H (x + y)) (Forall (c : Real) (x : Vec) (a : H x) -> H (complex c \Scaling x)) (fst (fst k))
+      (fn (c : Real) (x : Vec) (a : H x) => (snd (fst k)) (complex c) x a))
+    (both (Forall (x : Vec) (a : H x) -> (Exists (y : Vec) * HasSlope0 Reals N T x y))
+      (Both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : H x) -> H ((T t) x)) (MeetsEachBall Reals N (fn (x : Vec) => H x))) s (snd k))) ;
+Schema zero_in_kept (T : Fam) (H(x : Vec) : prop) (k : IsKeptPart E n nq T (x. H x)) : H 0 :=
+  (exists_elim (y. h. transport Vec (z. H z) (0_C \Scaling y) 0 (group_hom_zero C (vectors E) (r. r \Scaling y) (r. s. scale_sum_of_scalars E r s y))
+    ((snd (fst k)) 0_C y (fst h))) ((snd (snd k)) 0 1_R (fzero_lt_one Reals))) ;
+# the generator of T is essentially self-adjoint on each D that contains a part that T keeps
+Schema kept_part_essential (T : Fam) (gT : IsUnitaryFlow E n nq T) (H(x : Vec) : prop) (D(x : Vec) : prop) (k : IsKeptPart E n nq T (x. H x))
+  (s : (Forall (x : Vec) (a : H x) -> (Exists (y : Vec) * HasSlope0 Reals N T x y))) (l : (Forall (x : Vec) (a : H x) -> D x))
+  (i : Complex) (u : IsImaginaryNumber E i) (one : complex 1_R =_C rone (cf_ring (field_of E))) (em : ExcludedMiddle) (hs : HilbertSpace E)
+  (cc : CountableChoice (Path Reals N)) (us : UniqueChoice Real Vec) (uv : UniqueChoice Vec Vec)
+  : IsEssentiallySelfAdjoint E (restrictedGraph E (generatorGraph E n nq T gT i u one) (x. D x)) :=
+  (larger_domain E n nq T gT i u one em hs cc us uv (x. H x) (x. D x) (kept_is_invariant E n nq T (x. H x) k s) l) ;
+Section (W : Fam) (g : IsUnitaryFlow E n nq W) (G : Operator E) (r : IsReflection E n nq G) ;
+let V := (reflectedGroup E n nq W G) ;
+Schema reflection_linear : IsLinear Reals N N G := (operator_linear E n nq G (fst r)) ;
+Schema reflected_each_linear (t : Real) : IsLinearOperator E (V t) :=
+  (both (Forall (x y : Vec) -> G ((W t) (G (x + y))) = G ((W t) (G x)) + G ((W t) (G y)))
+    (Forall (c : Complex) (x : Vec) -> G ((W t) (G (c \Scaling x))) = c \Scaling (G ((W t) (G x))))
+    (fn (x y : Vec) => (calc G ((W t) (G (x + y))) = G ((W t) (G x + G y)) by (fst (fst r)) x y = G ((W t) (G x) + (W t) (G y)) by (fst ((fst g) t)) (G x)
+      (G y) = G ((W t) (G x)) + G ((W t) (G y)) by (fst (fst r)) ((W t) (G x)) ((W t) (G y))))
+    (fn (c : Complex) (x : Vec) => (calc G ((W t) (G (c \Scaling x))) = G ((W t) (c \Scaling G x)) by (snd (fst r)) c x = G (c \Scaling (W t) (G x)) by
+      (snd ((fst g) t)) c (G x) = c \Scaling (G ((W t) (G x))) by (snd (fst r)) c ((W t) (G x))))) ;
+Schema reflected_start (x : Vec) : (V 0_R) x = x := (eq_trans Vec (G ((W 0_R) (G x))) (G (G x)) x
+  (eq_map Vec Vec (z. G z) ((W 0_R) (G x)) (G x) ((fst (snd (snd g))) (G x))) ((fst (snd r)) x)) ;
+Schema reflected_adds (s t : Real) (x : Vec) : (V (s +_R t)) x = (V s) ((V t) x) :=
+  (eq_map Vec Vec (z. G z) ((W (s +_R t)) (G x)) ((W s) (G (G ((W t) (G x)))))
+    (eq_trans Vec ((W (s +_R t)) (G x)) ((W s) ((W t) (G x))) ((W s) (G (G ((W t) (G x))))) ((fst (snd (snd (snd g)))) s t (G x))
+    (eq_map Vec Vec (z. (W s) z) ((W t) (G x)) (G (G ((W t) (G x)))) (eq_sym Vec (G (G ((W t) (G x)))) ((W t) (G x)) ((fst (snd r)) ((W t) (G x))))))) ;
+Schema reflected_bounded (t : Real) (x : Vec) : n ((V t) x) <=_R 1_R *_R n x :=
+  (fle_eq Reals (n ((W t) (G x))) (n ((V t) x)) (1_R *_R n (G x)) (1_R *_R n x) (eq_sym Real (n ((V t) x)) (n ((W t) (G x))) ((snd (snd r)) ((W t) (G x))))
+    (eq_map Real Real (z. 1_R *_R z) (n (G x)) (n x) ((snd (snd r)) x)) (((fst (snd (snd (snd (snd g))))) t) (G x))) ;
+Schema reflected_near (e t : Real) (x : Vec) (h : IsNear Reals N e ((W t) (G x)) (G x)) : IsNear Reals N e ((V t) x) x :=
+  (near_replaced Reals N e ((V t) x) ((V t) x) (G (G x)) x (refl ((V t) x)) ((fst (snd r)) x)
+    (near_after_map Reals N G (reflection_linear E n nq W g G r) (snd (snd r)) e ((W t) (G x)) (G x) h)) ;
+Schema reflected_continuous : StronglyContinuous Reals N V :=
+  (fn (x : Vec) (e : Real) (e0 : pos E e) => exists_elim (d. a. exists_intro
+    (d. Both (pos E d) (Forall (h : Real) (h0 : 0_R <=_R h) (i : h <=_R d) -> IsNear Reals N e ((V h) x) x)) d
+    (both (pos E d) (Forall (h : Real) (h0 : 0_R <=_R h) (i : h <=_R d) -> IsNear Reals N e ((V h) x) x) (fst a)
+    (fn (h : Real) (h0 : 0_R <=_R h) (i : h <=_R d) => reflected_near E n nq W g G r e h x ((snd a) h h0 i)))) ((snd (snd (snd (snd (snd g))))) (G x) e e0)) ;
+# See the head of the file.
+Schema reflected_flow : IsUnitaryFlow E n nq V :=
+  (flow_intro E n nq V (fn (t : Real) => reflected_each_linear E n nq W g G r t) (fn (x : Vec) => reflected_start E n nq W g G r x)
+    (fn (s t : Real) (x : Vec) => reflected_adds E n nq W g G r s t x) (fn (t : Real) (x : Vec) => reflected_bounded E n nq W g G r t x)
+    (reflected_continuous E n nq W g G r)) ;
+# ---- slopes of V ----
+Schema reflected_same_near (x y : Vec) (c : ExchangesNear E n nq W G x) (s : (Sl W) x y) : (Sl V) x y :=
+  (exists_elim (d. a. slope_of_equal Reals N W V x y d (fst a) (fn (h : Real) (h0 : 0_R <=_R h) (k : h <=_R d) => eq_trans Vec (G ((W h) (G x)))
+    (G (G ((W h) x))) ((W h) x) (eq_map Vec Vec (z. G z) ((W h) (G x)) (G ((W h) x)) ((snd a) h h0 k)) ((fst (snd r)) ((W h) x))) s) c) ;
+Schema exchanged_slope (U : Fam) (x y : Vec) (c : ExchangesNear E n nq U G x) (s : (Sl U) x y) : (Sl U) (G x) (G y) :=
+  (exists_elim (d. a. slope_after_map Reals N G (reflection_linear E n nq W g G r) (snd (snd r)) U U x y d (fst a) (snd a) s) c) ;
+Schema slope_of_reflected (x y : Vec) (s : (Sl W) x y) : (Sl V) (G x) (G y) :=
+  (slope_after_map Reals N G (reflection_linear E n nq W g G r) (snd (snd r)) W V x y 1_R (fzero_lt_one Reals)
+    (fn (h : Real) (h0 : 0_R <=_R h) (k : h <=_R 1_R) => eq_map Vec Vec (z. G ((W h) z)) (G (G x)) x ((fst (snd r)) x)) s) ;
+Section (Q(x : Vec) : prop) ;
+Schema turned_member (y : Vec) (a : Q y) : Q (G (G y)) := (transport Vec (z. Q z) y (G (G y)) (eq_sym Vec (G (G y)) y ((fst (snd r)) y)) a) ;
+Section (kQ : IsKeptPart E n nq W (x. Q x)) ;
+Schema turned_domain : IsLinearDomain E (x. Q (G x)) :=
+  (both (Forall (x y : Vec) (a : Q (G x)) (b : Q (G y)) -> Q (G (x + y))) (Forall (c : Complex) (x : Vec) (a : Q (G x)) -> Q (G (c \Scaling x)))
+    (fn (x y : Vec) (a : Q (G x)) (b : Q (G y)) => transport Vec (z. Q z) (G x + G y) (G (x + y)) (eq_sym Vec (G (x + y)) (G x + G y) ((fst (fst r)) x y))
+      ((fst (fst kQ)) (G x) (G y) a b))
+    (fn (c : Complex) (x : Vec) (a : Q (G x)) => transport Vec (z. Q z) (c \Scaling G x) (G (c \Scaling x))
+      (eq_sym Vec (G (c \Scaling x)) (c \Scaling G x) ((snd (fst r)) c x)) ((snd (fst kQ)) c (G x) a))) ;
+Schema turned_kept (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : Q (G x)) : Q (G ((V t) x)) :=
+  (turned_member E n nq W g G r (x. Q x) ((W t) (G x)) ((fst (snd kQ)) t t0 (G x) a)) ;
+Schema second_part_dense : MeetsEachBall Reals N (fn (x : Vec) => Q (G x)) :=
+  (fn (w : Vec) (e : Real) (e0 : pos E e) => exists_elim (y. h. exists_intro (y. Both (Q (G y)) (IsNear Reals N e y w)) (G y)
+    (both (Q (G (G y))) (IsNear Reals N e (G y) w) (turned_member E n nq W g G r (x. Q x) y (fst h))
+    (near_replaced Reals N e (G y) (G y) (G (G w)) w (refl (G y)) ((fst (snd r)) w)
+      (near_after_map Reals N G (reflection_linear E n nq W g G r) (snd (snd r)) e y (G w) (snd h))))) ((snd (snd kQ)) (G w) e e0)) ;
+Schema turned_part : IsKeptPart E n nq V (x. Q (G x)) :=
+  (both (IsLinearDomain E (x. Q (G x))) (Both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : Q (G x)) -> Q (G ((V t) x)))
+    (MeetsEachBall Reals N (fn (x : Vec) => Q (G x)))) (turned_domain E n nq W g G r (x. Q x) kQ)
+    (both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : Q (G x)) -> Q (G ((V t) x))) (MeetsEachBall Reals N (fn (x : Vec) => Q (G x)))
+      (fn (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : Q (G x)) => turned_kept E n nq W g G r (x. Q x) kQ t t0 x a)
+      (second_part_dense E n nq W g G r (x. Q x) kQ))) ;
+End ;
+End ;
+Section (U : Fam) (gU : IsUnitaryFlow E n nq U) (P(x : Vec) : prop) (Q(x : Vec) : prop) (cP : HasCommonValues E (Sl U) (Sl W) (x. P x))
+  (cQ : HasCommonValues E (Sl U) (Sl W) (x. Q x))
+  (eP : (Forall (x : Vec) (a : P x) -> ExchangesNear E n nq W G x)) (eQ : (Forall (x : Vec) (a : Q x) -> ExchangesNear E n nq U G x)) ;
+let GQ x := (Q (G x)) ;
+Schema first_part_slopes : HasCommonValues E (Sl U) (Sl V) (x. P x) :=
+  (fn (x : Vec) (a : P x) => exists_elim (y. h1. exists_elim (z. h2. exists_elim
+    (t. k. common_values_intro E (Sl U) (Sl V) (x. P x) x y z t (fst (fst k)) (snd (fst k)) (fst (fst (snd k)))
+    (reflected_same_near E n nq W g G r x z (eP x a) (snd (fst (snd k)))) (fst (snd (snd k)))
+    (reflected_same_near E n nq W g G r y t (eP y (fst (fst k))) (snd (snd (snd k))))) h2) h1) (cP x a)) ;
+Schema second_part_slopes : HasCommonValues E (Sl U) (Sl V) (x. Q (G x)) :=
+  (fn (x : Vec) (a : Q (G x)) => exists_elim (y. h1. exists_elim (z. h2. exists_elim
+    (t. k. common_values_intro E (Sl U) (Sl V) (x. Q (G x)) x (G y) (G z) (G t)
+    (turned_member E n nq W g G r (x. Q x) y (fst (fst k)))
+    (turned_member E n nq W g G r (x. Q x) z (snd (fst k)))
+    (transport Vec (w. (Sl U) w (G y)) (G (G x)) x ((fst (snd r)) x) (exchanged_slope E n nq W g G r U (G x) y (eQ (G x) a) (fst (fst (snd k)))))
+    (transport Vec (w. (Sl V) w (G z)) (G (G x)) x ((fst (snd r)) x) (slope_of_reflected E n nq W g G r (G x) z (snd (fst (snd k)))))
+    (exchanged_slope E n nq W g G r U z t (eQ z (snd (fst k))) (fst (snd (snd k)))) (slope_of_reflected E n nq W g G r y t (snd (snd (snd k))))) h2) h1)
+      (cQ (G x) a)) ;
+Section (kP : IsKeptPart E n nq U (x. P x)) (kQ : IsKeptPart E n nq W (x. Q x)) ;
+Section (i : Complex) (u : IsImaginaryNumber E i) (one : complex 1_R =_C rone (cf_ring (field_of E))) (em : ExcludedMiddle) (hs : HilbertSpace E)
+  (cc : CountableChoice (Path Reals N)) (us : UniqueChoice Real Vec) (uv : UniqueChoice Vec Vec) ;
+let hV := (reflected_flow E n nq W g G r) ;
+let A := (generatorGraph E n nq U gU i u one) ;
+let B := (generatorGraph E n nq V hV i u one) ;
+let Dom := (sumOfSpaces E (x. P x) (x. Q (G x))) ;
+Schema first_generator_essential : IsEssentiallySelfAdjoint E (restrictedGraph E A (x. Dom x)) :=
+  (larger_domain E n nq U gU i u one em hs cc us uv (x. P x) (x. Dom x)
+    (kept_is_invariant E n nq U (x. P x) kP
+    (fn (x : Vec) (a : P x) => exists_elim (y. h1. exists_elim (z. h2. exists_elim
+    (t. k. exists_intro (y. HasSlope0 Reals N U x y) y (fst (fst (snd k)))) h2) h1) (cP x a)))
+    (fn (x : Vec) (a : P x) => first_in_sum E (x. P x) (x. Q (G x)) (zero_in_kept E n nq V (x. Q (G x)) (turned_part E n nq W g G r (x. Q x) kQ)) x a)) ;
+Schema second_generator_essential : IsEssentiallySelfAdjoint E (restrictedGraph E B (x. Dom x)) :=
+  (larger_domain E n nq V hV i u one em hs cc us uv (x. Q (G x)) (x. Dom x)
+    (kept_is_invariant E n nq V (x. Q (G x))
+    (turned_part E n nq W g G r (x. Q x) kQ)
+    (fn (x : Vec) (a : Q (G x)) => exists_elim (y. h1. exists_elim (z. h2. exists_elim
+    (t. k. exists_intro (y. HasSlope0 Reals N V x y) z (snd (fst (snd k)))) h2) h1)
+    ((second_part_slopes E n nq W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ) x a)))
+    (fn (x : Vec) (a : Q (G x)) => second_in_sum E (x. P x) (x. Q (G x))
+      (zero_in_kept E n nq U (x. P x) kP) x a)) ;
+Schema reflected_generators_commute : CommuteOn E A B (x. Dom x) :=
+  (generators_commute_on E n nq U V gU hV i u one (x. Dom x) (sum_of_subspaces E (x. P x) (x. Q (G x)) (fst kP)
+    (turned_domain E n nq W g G r (x. Q x) kQ))
+    (common_slopes_of_sum E n nq U V gU hV (x. P x) (x. Q (G x)) (first_part_slopes E n nq W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ)
+    (second_part_slopes E n nq W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ))) ;
+# See the head of the file.
+Schema nelson_domain : Both (Both (IsEssentiallySelfAdjoint E (restrictedGraph E A (x. Dom x))) (IsEssentiallySelfAdjoint E (restrictedGraph E B (x. Dom x))))
+  (CommuteOn E A B (x. Dom x)) :=
+  (both (Both (IsEssentiallySelfAdjoint E (restrictedGraph E A (x. Dom x))) (IsEssentiallySelfAdjoint E (restrictedGraph E B (x. Dom x))))
+    (CommuteOn E A B (x. Dom x))
+    (both (IsEssentiallySelfAdjoint E (restrictedGraph E A (x. Dom x))) (IsEssentiallySelfAdjoint E (restrictedGraph E B (x. Dom x)))
+      (first_generator_essential E n nq W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ kP kQ i u one em hs cc us uv)
+      (second_generator_essential E n nq W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ kP kQ i u one em hs cc us uv))
+      (reflected_generators_commute E n nq W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ kP kQ i u one em hs cc us uv)) ;
+End ;
+End ;
+# See the head of the file.
+Schema reflected_not_commuting (s t : Real) (x : Vec) (x0 : x ≠ 0) (c : (U s) ((W t) x) = (W t) ((U s) x)) (a : G x = x) (b : G ((W t) x) = (W t) x)
+  (d : G ((U s) x) = (U s) x) (e : G ((W t) ((U s) x)) = - ((W t) ((U s) x))) : (U s) ((V t) x) ≠ (V t) ((U s) x) :=
+  (fn (h : (U s) ((V t) x) = (V t) ((U s) x)) =>
+    proof
+      let w := ((W t) ((U s) x))
+      have p : (U s) ((V t) x) = w by (calc (U s) (G ((W t) (G x))) = (U s) (G ((W t) x)) by a = (U s) ((W t) x) by b = (W t) ((U s) x) by c)
+      have q : (V t) ((U s) x) = - w by (calc G ((W t) (G ((U s) x))) = G ((W t) ((U s) x)) by d = - w by e)
+      have z : w = - w by eq_trans Vec w ((U s) ((V t) x)) (- w) (eq_sym Vec ((U s) ((V t) x)) w p) (eq_trans Vec ((U s) ((V t) x)) ((V t) ((U s) x)) (- w) h q)
+      have w0 : w = 0 by own_opposite_zero E n nq w z
+      show False by x0 (flow_value_zero E n nq U gU s x (flow_value_zero E n nq W g t ((U s) x) w0))
+    qed) ;
+End ;
+End ;
+End ;

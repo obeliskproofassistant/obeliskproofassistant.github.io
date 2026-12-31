@@ -21,23 +21,55 @@ open normed_signs K ;
 
 # ---- smooth fields ----
 
+# X gives for each point m of M a family of coordinates X(m): a vector X(m)(p) of E for each chart p around m, without any condition.
+# Example: R with the one chart t: a function from R to R, for example X(m) = m^2.
 abbrevType FieldFamily := (Pi (m : M) -> TangentFamily K M E A c m) ;
+
+# X is a vector field on M: X(m) is a tangent vector at m for each point m. It need not be smooth.
+# Example: On the positive numbers with the charts t and log t: m in the first and 1 in the second chart.
+# Counterexample: 1 in both charts at every point.
 abbrevFm IsVectorField (X : FieldFamily K M E A c) := (Forall (m : M) -> IsTangent K M E A c m (X m)) ;
+
+# The chart c(a) as a chart around the point s of its domain.
+# Example: On the sphere, the projection from the north pole as a chart around the south pole.
 abbrevTerm chartAround (a : A) (s : Part M (domainOf (c a))) : ChartAt K M E A c (fst s) :=
   pair (a. (domainOf (c a)) (fst s)) a (snd s) ;
+
+# The coordinates x(s) of the point s in the chart c(a), as a vector of E.
+# Example: The point (0.6, 0.8) in the chart (x, y) to x of the upper half of the circle: 0.6.
 abbrevTerm coordinatesOf (a : A) (s : Part M (domainOf (c a))) : Vec E := fst ((mapOf (c a)) s) ;
+
+# The map F gives the values of X in the chart c(a): F(x(s)) is X(s) in this chart, for every point s of the domain whose coordinates x(s) lie in W.
+# Example: The field on the positive numbers that is m in the chart t: F(r) = r in this chart, and F(r) = 1 in the chart log t.
 abbrevFm GivesValues (X : FieldFamily K M E A c) (a : A) (W : Sets (Vec E)) (F : Fun K E E) :=
   (Forall (s : Part M (domainOf (c a))) (w : W (coordinatesOf K M E A c a s)) ->
     F (coordinatesOf K M E A c a s) =_E (X (fst s)) (chartAround K M E A c a s)) ;
+
+# F is a smooth form of the field X in the chart c(a) near the point s: W is an open set of E that contains the coordinates of s, F is smooth on W, and
+# F gives the values of X there.
+# Example: The field on the positive numbers that is m in the chart t: F(r) = r with W the numbers above 0.
+# Counterexample: The field |m| on R in the chart t at s = 0.
 abbrevFm IsFieldForm (X : FieldFamily K M E A c) (a : A) (s : Part M (domainOf (c a))) (W : Sets (Vec E))
     (F : Fun K E E) :=
   (Both
     (Both (IsNormOpen K E W) (W (coordinatesOf K M E A c a s)))
     (Both (IsSmooth K E E W F) (GivesValues K M E A c X a W F))) ;
+
+# X has a smooth form near s on the given open set W, in the chart c(a).
+# Example: The field |m| on R in the chart t, for s = 1 and W the numbers above 0.
+# Counterexample: The same with W = R.
 abbrevFm FieldFormOn (X : FieldFamily K M E A c) (a : A) (s : Part M (domainOf (c a))) (W : Sets (Vec E)) :=
   (Exists (F : Fun K E E) * IsFieldForm K M E A c X a s W F) ;
+
+# X has a smooth form near the point s in the chart c(a), on some open set around the coordinates of s.
+# Example: The field |m| on R in the chart t at s = 1.
+# Counterexample: The same field at s = 0.
 abbrevFm HasFieldForm (X : FieldFamily K M E A c) (a : A) (s : Part M (domainOf (c a))) :=
   (Exists (W : Sets (Vec E)) * FieldFormOn K M E A c X a s W) ;
+
+# X is smooth: it has a smooth form at each point of each chart.
+# Example: The rotation field of the plane, X(x, y) = (-y, x).
+# Counterexample: The field |m| on R in the chart t.
 abbrevFm IsSmoothField (X : FieldFamily K M E A c) :=
   (Forall (a : A) (s : Part M (domainOf (c a))) -> HasFieldForm K M E A c X a s) ;
 Schema field_form (X : FieldFamily K M E A c) (a : A) (s : Part M (domainOf (c a))) (W : Sets (Vec E))
@@ -45,18 +77,25 @@ Schema field_form (X : FieldFamily K M E A c) (a : A) (s : Part M (domainOf (c a
     (g : GivesValues K M E A c X a W F) : HasFieldForm K M E A c X a s :=
   (exists_intro (W. FieldFormOn K M E A c X a s W) W
     (exists_intro (F. IsFieldForm K M E A c X a s W F) F
-      (both
-        (Both (IsNormOpen K E W) (W (coordinatesOf K M E A c a s)))
-        (Both (IsSmooth K E E W F) (GivesValues K M E A c X a W F))
-        (both (IsNormOpen K E W) (W (coordinatesOf K M E A c a s)) o w)
-        (both (IsSmooth K E E W F) (GivesValues K M E A c X a W F) f g)))) ;
+      (proof show (Both (Both (IsNormOpen K E W) (W (coordinatesOf K M E A c a s))) (Both (IsSmooth K E E W F) (GivesValues K M E A c X a W F)))
+ by (both (IsNormOpen K E W) (W (coordinatesOf K M E A c a s)) o w)
+ and f
+ and g qed))) ;
 
 # ---- sums, multiples and products with functions ----
 
+# The sum of the fields X and Y, formed at each point in each chart.
+# Example: On R in the chart t, the fields 1 and m have the sum 1 + m.
 abbrevTerm fieldSum (X Y : FieldFamily K M E A c) : FieldFamily K M E A c :=
   (fn (m : M) => familySum K M E A c m (X m) (Y m)) ;
+
+# The multiple of the field X by the number t.
+# Example: 3 times the rotation field (-y, x) of the plane is (-3 y, 3 x).
 abbrevTerm fieldMultiple (t : Scalar) (X : FieldFamily K M E A c) : FieldFamily K M E A c :=
   (fn (m : M) => familyMultiple K M E A c m t (X m)) ;
+
+# The product of the function r on M and the field X: at the point m the multiple of X(m) by the number r(m).
+# Example: r(x, y) = x on the plane and X = (1, 0): the field (x, 0).
 abbrevTerm fieldProduct (r(m : M) : Scalar) (X : FieldFamily K M E A c) : FieldFamily K M E A c :=
   (fn (m : M) => familyMultiple K M E A c m (r m) (X m)) ;
 Schema field_sum (X Y : FieldFamily K M E A c) (hX : IsVectorField K M E A c X) (hY : IsVectorField K M E A c Y)
@@ -97,7 +136,10 @@ Schema field_sum_smooth (X Y : FieldFamily K M E A c) (hX : IsSmoothField K M E 
               ((hY a) s)))
           i))
       ((hX a) s))) ;
-# the function r has the smooth form R around the point s of the chart c(a)
+
+# R is a smooth form of the function r on M near the point s in the chart c(a): W is an open set that contains the coordinates of s, R is smooth on W,
+# and R(x(s')) = r(s') for the points s' of the chart with coordinates in W.
+# Example: r(x, y) = y on the circle, in the chart (x, y) to x of the upper half: R(x) = sqrt(1 - x^2) for x between -1 and 1.
 abbrevFm FunctionForm (r(m : M) : Scalar) (a : A) (s : Part M (domainOf (c a))) (W : Sets (Vec E))
     (R : Fun K E (fieldNormed K)) :=
   (Both
@@ -105,6 +147,10 @@ abbrevFm FunctionForm (r(m : M) : Scalar) (a : A) (s : Part M (domainOf (c a))) 
     (Both (IsSmooth K E (fieldNormed K) W R)
       (Forall (s : Part M (domainOf (c a))) (w : W (coordinatesOf K M E A c a s)) ->
         R (coordinatesOf K M E A c a s) = r (fst s)))) ;
+
+# The function r from M to the numbers is smooth: it has a smooth form at each point of each chart.
+# Example: r(x, y) = y on the circle.
+# Counterexample: r(t) = |t| on R with the chart t.
 abbrevFm IsSmoothFunction (r(m : M) : Scalar) :=
   (Forall (a : A) (s : Part M (domainOf (c a))) ->
     (Exists (W : Sets (Vec E)) (R : Fun K E (fieldNormed K)) * FunctionForm K M E A c (m. r m) a s W R)) ;
@@ -165,23 +211,17 @@ Schema constant_function_smooth (h : SmoothChartAtlas K M E A c) (t : Scalar) : 
       (exists_intro
         (R. FunctionForm K M E A c (m. t) a s (codomainOf (c a)) R)
         (constantMap K E (fieldNormed K) t)
-        (both
-          (Both (IsNormOpen K E (codomainOf (c a))) ((codomainOf (c a)) (coordinatesOf K M E A c a s)))
-          (Both
+        (proof show (Both (Both (IsNormOpen K E (codomainOf (c a))) ((codomainOf (c a)) (coordinatesOf K M E A c a s))) (Both
             (IsSmooth K E (fieldNormed K) (codomainOf (c a)) (constantMap K E (fieldNormed K) t))
             (Forall (s : Part M (domainOf (c a))) (w : (codomainOf (c a)) (coordinatesOf K M E A c a s)) ->
-              (constantMap K E (fieldNormed K) t) (coordinatesOf K M E A c a s) = t))
-          (both (IsNormOpen K E (codomainOf (c a)))
+              (constantMap K E (fieldNormed K) t) (coordinatesOf K M E A c a s) = t)))
+ by (both (IsNormOpen K E (codomainOf (c a)))
             ((codomainOf (c a)) (coordinatesOf K M E A c a s))
             ((fst h) a)
             (snd ((mapOf (c a)) s)))
-          (both
-            (IsSmooth K E (fieldNormed K) (codomainOf (c a)) (constantMap K E (fieldNormed K) t))
-            (Forall (s : Part M (domainOf (c a))) (w : (codomainOf (c a)) (coordinatesOf K M E A c a s)) ->
-              (constantMap K E (fieldNormed K) t) (coordinatesOf K M E A c a s) = t)
-            (smooth_constant K E (fieldNormed K) (codomainOf (c a)) t)
-            (fn (s : Part M (domainOf (c a))) (w : (codomainOf (c a)) (coordinatesOf K M E A c a s)) =>
-              refl t)))))) ;
+ and (smooth_constant K E (fieldNormed K) (codomainOf (c a)) t)
+ and (fn (s : Part M (domainOf (c a))) (w : (codomainOf (c a)) (coordinatesOf K M E A c a s)) =>
+              refl t) qed)))) ;
 Schema field_multiple_smooth (h : SmoothChartAtlas K M E A c) (t : Scalar) (X : FieldFamily K M E A c)
     (hX : IsSmoothField K M E A c X) : IsSmoothField K M E A c (fieldMultiple K M E A c t X) :=
   field_product_smooth K M E A c (m. t) X (constant_function_smooth K M E A c h t) hX ;
@@ -193,6 +233,9 @@ open normed_signs K ;
 
 # ---- the curve on M with given coordinates Y(t) ----
 
+# The curve f in M runs in the chart c along the path Y of E: for every time t with Y(t) in the image of the chart, f(t) is the point with the
+# coordinates Y(t).
+# Example: The chart of the upper half of the circle by x and Y(t) = sin t: f(t) = (sin t, cos t), for t near 0.
 abbrevFm FollowsPath (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (Y : Path K E)
     (f : (Pi (t : Scalar) -> M)) :=
   (Forall (t : Scalar) (p : (codomainOf c) (Y t)) -> HasCoordinates M (normSpace K E) c (Y t) (f t)) ;
@@ -224,13 +267,23 @@ End ;
 Section (K : OrderedField) ;
 open normed_signs K ;
 
+# The path Y stays in the set U of points of E at all times t in the set V.
+# Example: Y(t) = t^2, V the numbers between -1 and 1, and U those below 1.
+# Counterexample: The same with V = R.
 abbrevFm PathIn (E : NormedSpace K) (V : Sets Scalar) (Y : Path K E) (U : Sets (Vec E)) :=
   (Forall (t : Scalar) (v : V t) -> U (Y t)) ;
-# for the times t in the open set V the point f(t) lies in the domain of the chart, with the coordinates Y(t), and Y is smooth on V
+
+# Y is the curve f in the coordinates of the chart c, at the times t in V: f(t) lies in the chart domain and has the coordinates Y(t).
+# Example: f(t) = (sin t, cos t) on the circle, the chart of the upper half by x, and V from -1 to 1: Y(t) = sin t.
+# Counterexample: The same with V = R: at t = pi the point is (0, -1), outside of the chart domain.
 abbrevFm ReadsCurve (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (f : (Pi (t : Scalar) -> M))
     (V : Sets Scalar) (Y : Path K E) :=
   (Forall (t : Scalar) (v : V t) ->
     (Exists (k : (domainOf c) (f t)) * Y t =_E fst ((mapOf c) (part M (domainOf c) (f t) k)))) ;
+
+# Y is a smooth reading of the curve f in the chart c: the set V of times is open, Y is smooth on V, and f(t) has the coordinates Y(t) for t in V.
+# Example: f(t) = (sin t, cos t) on the circle, the chart of the upper half by x, V from -1 to 1 and Y(t) = sin t.
+# Counterexample: f(t) = |t| on R with the chart t and V = R.
 abbrevFm CurveReading (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (f : (Pi (t : Scalar) -> M))
     (V : Sets Scalar) (Y : Path K E) :=
   Both (Both (IsNormOpen K (fieldNormed K) V) (IsSmooth K (fieldNormed K) E V Y)) (ReadsCurve K M E c f V Y) ;
@@ -251,7 +304,9 @@ Schema path_reading (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)
     (fn (t : Scalar) (v : V t) => coordinates_value irr M (normSpace K E) c (Y t) (f t) ((h t) ((i t) v)))) ;
 Schema path_form (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (f : (Pi (t : Scalar) -> M))
     (V : Sets Scalar) (Y : Path K E) (r : CurveReading K M E c f V Y) (t : Scalar) (v : V t)
-    : IsLocalForm K Scalar (fieldNormed K) (domainOf (spaceChart irr K (fieldNormed K))) (reading K Scalar (fieldNormed K) (spaceChart irr K (fieldNormed K))) M E (domainOf c) (reading K M E c) (t. f t) (part Scalar (domainOf (spaceChart irr K (fieldNormed K))) t (refl t)) V Y :=
+    : IsLocalForm K Scalar (fieldNormed K) (domainOf (spaceChart irr K (fieldNormed K)))
+      (reading K Scalar (fieldNormed K) (spaceChart irr K (fieldNormed K))) M E (domainOf c) (reading K M E c)
+      (t. f t) (part Scalar (domainOf (spaceChart irr K (fieldNormed K))) t (refl t)) V Y :=
   (form_on_line K
     (domainOf (spaceChart irr K (fieldNormed K)))
     (reading K Scalar (fieldNormed K) (spaceChart irr K (fieldNormed K)))
@@ -310,6 +365,9 @@ Schema path_smooth_at (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M (norm
 
 # ---- integral curves on M ----
 
+# f is an integral curve of the field X at the times in V: for every t in V the curve is smooth at t and its velocity there is X(f(t)).
+# Example: The rotation field (-y, x) of the plane: f(t) = (cos t, sin t).
+# Counterexample: f(t) = (cos 2t, sin 2t) for the same field: its velocity is twice as large.
 abbrevFm IsFieldCurve (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart M (normSpace K E))
     (X : FieldFamily K M E A c) (f : (Pi (t : Scalar) -> M)) (V : Sets Scalar) :=
   (Forall (t : Scalar) (v : V t) ->
@@ -361,10 +419,16 @@ Schema path_field_curve (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M (no
   (fn (t : Scalar) (v : V t) =>
     exists_elim (u. e. path_field_curve_at irr K M n A c h X hX a W F q f V Y r j d t v u e) (((snd r) t) v)) ;
 
-# through each point runs an integral curve
+# f is an integral curve of X that starts at m, f(0) = m, and is one for the times between -b and b.
+# Example: The field m^2 on R in the chart t, m = 1 and b = 1: f(t) = 1/(1 - t).
+# Counterexample: The same with b = 2: f would have to pass the time 1, where 1/(1 - t) is not bounded.
 abbrevFm FieldCurveFrom (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart M (normSpace K E))
     (X : FieldFamily K M E A c) (m : M) (b : Scalar) (f : (Pi (t : Scalar) -> M)) :=
   Both (Id M (f 0) m) (IsFieldCurve irr K M E A c X f (normBall K (fieldNormed K) 0 b)) ;
+
+# Through the point m runs an integral curve of X for short times: there are b > 0 and a curve f that starts at m and is an integral curve between -b
+# and b.
+# Example: The field m^2 on R at every point, although the curves do not exist for all times.
 abbrevFm HasFieldCurve (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart M (normSpace K E))
     (X : FieldFamily K M E A c) (m : M) :=
   (Exists (b : Scalar) *

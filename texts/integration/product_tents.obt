@@ -1,0 +1,205 @@
+# Products of bumps, and tents on K^n.
+#
+# How to read the names:
+#   timesBumps          the function (x, y) -> u(x) w(y)
+#   IsTentFamily J n T  T(d, z) is a bump, not negative, at least 1 at the points y with |y - z| <= d / 2, and has the integral (2 d)^n
+#
+# Main statements:
+#   times_bump, times_integral   timesBumps of two bumps is a bump, and its integral is the product of the integrals
+#   power_tents                  K^n has such tents. They cover small sets: differential_geometry/sard_small_dimension.obt
+use "bump_product.obt";
+use "power_space.obt";
+use "high_tent.obt";
+use "../analysis/contraction.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema product_split (a b c d : Scalar) : a * b - c * d = (a - c) * b + c * (b - d) := (calc a * b - c * d = (a - c) * b + c * (b - d) by algebra) ;
+Schema product_moves (a b c d N M B C r s : Scalar) (N0 : 0 <= N) (M0 : 0 <= M) (B0 : 0 <= B) (C0 : 0 <= C) (r0 : 0 <= r) (s0 : 0 <= s)
+    (h : |a - c| <= N * r) (k : |b - d| <= M * s) (l : |b| <= B) (m : |c| <= C) : |a * b - c * d| <= (N * B + C * M) * (r + s) :=
+  (fle_trans K (|a * b - c * d|) (|(a - c) * b| + |c * (b - d)|) ((N * B + C * M) * (r + s))
+    (fle_eq K (|(a - c) * b + c * (b - d)|) (|a * b - c * d|) (|(a - c) * b| + |c * (b - d)|) (|(a - c) * b| + |c * (b - d)|)
+      (eq_map Scalar Scalar (z. |z|) ((a - c) * b + c * (b - d)) (a * b - c * d)
+        (eq_sym Scalar (a * b - c * d) ((a - c) * b + c * (b - d)) (product_split K a b c d))) (refl (|(a - c) * b| + |c * (b - d)|))
+      (fabs_triangle K ((a - c) * b) (c * (b - d))))
+    (fle_trans K (|(a - c) * b| + |c * (b - d)|) ((N * r) * B + C * (M * s)) ((N * B + C * M) * (r + s))
+      (fle_add_both K (|(a - c) * b|) ((N * r) * B) (|c * (b - d)|) (C * (M * s)) (abs_product_below K (a - c) b (N * r) B h l)
+        (abs_product_below K c (b - d) C (M * s) m k))
+      (le_from K ((N * r) * B + C * (M * s)) ((N * B + C * M) * (r + s)) 0 (C * M * r + N * B * s)
+        (fadd_nonneg K (C * M * r) (N * B * s) (fmul_nonneg K (C * M) r (fmul_nonneg K C M C0 M0) r0) (fmul_nonneg K (N * B) s (fmul_nonneg K N B N0 B0) s0))
+        (calc (N * B + C * M) * (r + s) + (-((N * r) * B + C * (M * s))) = C * M * r + N * B * s + (-0) by algebra)))) ;
+Schema one_of_two_far (R S x y : Scalar) (h : R + S <= x + y) : Or (R <= x) (S <= y) :=
+  (or_elim (R <= x) (x <= R) (Or (R <= x) (S <= y)) (i. (or_left (R <= x) (S <= y) i))
+    (i. (or_right (R <= x) (S <= y) (le_from K S y (R + S + x) (x + y + R) (fle_add_both K (R + S) (x + y) x R h i)
+      (calc y + (-S) = x + y + R + (-(R + S + x)) by algebra)))) (fle_total K R x)) ;
+End ;
+
+Section (K : OrderedField) (E F : NormedSpace K) ;
+open normed_signs K ;
+# The function (x, y) -> u(x) w(y).
+# Example: u = w = tent on R: tent(x) tent(y).
+abbrevTerm timesBumps (u : NumFun K (Vec E)) (w : NumFun K (Vec F)) : NumFun K (XYPairs (Vec E) (Vec F)) :=
+  (fn (p : (XYPairs (Vec E) (Vec F))) => u (fst p) * w (snd p)) ;
+
+Schema times_slope (u : NumFun K (Vec E)) (w : NumFun K (Vec F)) (N M B C : Scalar) (N0 : 0 <= N) (M0 : 0 <= M) (B0 : 0 <= B) (C0 : 0 <= C)
+  (h : BumpSlope K E u N) (k : BumpSlope K F w M)
+    (b : (Forall (y : Vec F) -> |w y| <= B)) (c : (Forall (x : Vec E) -> |u x| <= C)) : BumpSlope K (normedProduct K E F) (timesBumps K E F u w)
+      (N * B + C * M) :=
+  (fn (p q : (XYPairs (Vec E) (Vec F))) => (fle_trans K (|u (fst p) * w (snd p) - u (fst q) * w (snd q)|)
+    ((N * B + C * M) * (|fst p -_E fst q|_E + |snd p -_F snd q|_F)) ((N * B + C * M) * (norm (normedProduct K E F) (nsub K (normedProduct K E F) p q)))
+      (product_moves K (u (fst p)) (w (snd p)) (u (fst q)) (w (snd q)) N M B C (|fst p -_E fst q|_E) (|snd p -_F snd q|_F) N0 M0 B0 C0
+        (norm_nonneg K E (fst p -_E fst q)) (norm_nonneg K F (snd p -_F snd q)) ((h (fst p)) (fst q)) ((k (snd p)) (snd q)) (b (snd p)) (c (fst q)))
+      (fle_of_eq K ((N * B + C * M) * (|fst p -_E fst q|_E + |snd p -_F snd q|_F))
+        ((N * B + C * M) * (norm (normedProduct K E F) (nsub K (normedProduct K E F) p q)))
+        (eq_map Scalar Scalar (z. (N * B + C * M) * z) (|fst p -_E fst q|_E + |snd p -_F snd q|_F)
+          (norm (normedProduct K E F) (nsub K (normedProduct K E F) p q))
+          (eq_sym Scalar (norm (normedProduct K E F) (nsub K (normedProduct K E F) p q)) (|fst p -_E fst q|_E + |snd p -_F snd q|_F)
+          (product_distance K E F q p)))))) ;
+Schema first_factor_zero (u w : Scalar) (e : u = 0) : u * w = 0 := (eq_trans Scalar (u * w) (0 * w) 0 (eq_map Scalar Scalar (z. z * w) u 0 e)
+  (calc 0 * w = 0 by algebra)) ;
+Schema last_factor_zero (u w : Scalar) (e : w = 0) : u * w = 0 := (eq_trans Scalar (u * w) (u * 0) 0 (eq_map Scalar Scalar (z. u * z) w 0 e)
+  (calc u * 0 = 0 by algebra)) ;
+Schema times_vanish (u : NumFun K (Vec E)) (w : NumFun K (Vec F)) (R S : Scalar) (h : VanishesFrom K E u R) (k : VanishesFrom K F w S) : VanishesFrom K
+  (normedProduct K E F) (timesBumps K E F u w) (R + S) :=
+  (fn (p : (XYPairs (Vec E) (Vec F))) (l : R + S <= |fst p|_E + |snd p|_F) =>
+    (or_elim (R <= |fst p|_E) (S <= |snd p|_F) (u (fst p) * w (snd p) = 0) (i. (first_factor_zero K E F (u (fst p)) (w (snd p)) ((h (fst p)) i)))
+      (i. (last_factor_zero K E F (u (fst p)) (w (snd p)) ((k (snd p)) i)))
+      (one_of_two_far K R S (|fst p|_E) (|snd p|_F) l))) ;
+Schema times_bump (u : NumFun K (Vec E)) (w : NumFun K (Vec F)) (h : IsBump K E u) (k : IsBump K F w) : IsBump K (normedProduct K E F) (timesBumps K E F u w) :=
+  (exists_elim (N. t. (exists_elim (R. a. (exists_elim (M. t'. (exists_elim (S. b. (exists_elim (C. c. (exists_elim (B. d.
+      (make_bump K (normedProduct K E F) (timesBumps K E F u w) (N * B + C * M) (R + S)
+        (fadd_nonneg K (N * B) (C * M) (fmul_nonneg K N B (fst (fst a)) (fst d)) (fmul_nonneg K C M (fst c) (fst (fst b))))
+          (fadd_nonneg K R S (snd (fst a)) (snd (fst b)))
+        (times_slope K E F u w N M B C (fst (fst a)) (fst (fst b)) (fst d) (fst c) (fst (snd a)) (fst (snd b)) (snd d) (snd c))
+          (times_vanish K E F u w R S (snd (snd a)) (snd (snd b)))))
+      (bump_bounded K F w k))) (bump_bounded K E u h))) t')) k)) t)) h) ;
+Schema times_integral (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J)
+    (u : NumFun K (Vec E)) (w : NumFun K (Vec F)) (h : IsBump K E u) (k : IsBump K F w) : iterated K (Vec E) (Vec F) I J (timesBumps K E F u w) = I u * J w :=
+  (eq_trans Scalar (I (fn (x : Vec E) => J (fn (y : Vec F) => u x * w y))) (I (fn (x : Vec E) => J w * u x)) (I u * J w)
+    (eq_sym Scalar (I (fn (x : Vec E) => J w * u x)) (I (fn (x : Vec E) => J (fn (y : Vec F) => u x * w y)))
+      (snd (simple_same K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I S (fn (x : Vec E) => J w * u x)
+        (fst (simple_multiple K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I S (J w) u h)) (fn (x : Vec E) => J (fn (y : Vec F) => u x * w y))
+        (fn (x : Vec E) => eq_trans Scalar (J w * u x) (u x * J w) (J (fn (y : Vec F) => u x * w y)) (rmul_comm (ring K) (J w) (u x))
+          (eq_sym Scalar (J (fn (y : Vec F) => u x * w y)) (u x * J w) (snd
+            (simple_multiple K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J T (u x) w k)))))))
+    (eq_trans Scalar (I (fn (x : Vec E) => J w * u x)) (J w * I u) (I u * J w)
+      (snd (simple_multiple K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I S (J w) u h)) (rmul_comm (ring K) (J w) (I u)))) ;
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) ;
+open normed_signs K ;
+# For each width d > 0 and each centre z the function T(d, z) is a bump, not negative, at least 1 at the y with |y - z| <= d / 2, and has the integral (2 d)^n.
+# Example: F = R, n = 1 and the high tents. In R^2 the products of high tents in the two coordinates, with n = 2.
+# Counterexample: F = R, n = 1 and T(d, z)(y) = tent(y - z): the integral 1 does not depend on d.
+abbrevFm IsTentFamily (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (n : Nat) (T : (Pi (d : Scalar) (z : Vec F) -> NumFun K (Vec F))) :=
+  (Forall (d : Scalar) (d0 : 0 < d) (z : Vec F) -> (Both (Both (IsBump K F ((T d) z)) (Forall (y : Vec F) -> 0 <= ((T d) z) y))
+    (Both (Forall (y : Vec F) (h : |y -_F z|_F <= half * d) -> 1 <= ((T d) z) y) (J ((T d) z) = powered K (d + d) 1 n)))) ;
+# On F there is a family of tents (IsTentFamily) with the integrals (2 d)^n.
+# Example: F = R^n with the usual integral.
+# Counterexample: F = R and n = 2.
+abbrevFm HasTents (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (n : Nat) :=
+  (Exists (T : (Pi (d : Scalar) (z : Vec F) -> NumFun K (Vec F))) * IsTentFamily K F J n T) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema point_tents : IsTentFamily K (zeroNormed K) (fn (f : NumFun K (Vec (zeroNormed K))) => f (nil False)) zero
+  (fn (d : Scalar) (z y : Vec (zeroNormed K)) => 1) :=
+  (fn (d : Scalar) (d0 : 0 < d) (z : Vec (zeroNormed K)) =>
+    (both (Both (IsBump K (zeroNormed K) (fn (y : Vec (zeroNormed K)) => 1)) (Forall (y : Vec (zeroNormed K)) -> 0 <= 1))
+      (Both (Forall (y : Vec (zeroNormed K)) (h : norm (zeroNormed K) (nsub K (zeroNormed K) y z) <= half * d) -> 1 <= 1) (1 = 1))
+      (both (IsBump K (zeroNormed K) (fn (y : Vec (zeroNormed K)) => 1)) (Forall (y : Vec (zeroNormed K)) -> 0 <= 1)
+        (make_bump K (zeroNormed K) (fn (y : Vec (zeroNormed K)) => 1) 0 1 (fle_refl K 0) (fst (fzero_lt_one K))
+          (fn (x y : Vec (zeroNormed K)) => (fle_of_eq K (|1 - 1|) (0 * 0)
+            (eq_trans Scalar (|1 - 1|) (|0|) (0 * 0) (eq_map Scalar Scalar (z. |z|) (1 - 1) 0 (calc 1 - 1 = 0 by algebra))
+            (eq_trans Scalar (|0|) 0 (0 * 0) (fabs_zero K) (calc 0 = 0 * 0 by algebra)))))
+          (fn (y : Vec (zeroNormed K)) (h : 1 <= 0) => (false_elim (1 = 0) (flt_not_le K 0 1 (fzero_lt_one K) h))))
+        (fn (y : Vec (zeroNormed K)) => fst (fzero_lt_one K)))
+      (both (Forall (y : Vec (zeroNormed K)) (h : norm (zeroNormed K) (nsub K (zeroNormed K) y z) <= half * d) -> 1 <= 1) (1 = 1)
+        (fn (y : Vec (zeroNormed K)) (h : norm (zeroNormed K) (nsub K (zeroNormed K) y z) <= half * d) => fle_refl K 1) (refl 1)))) ;
+Schema heights_multiplied (x y p q : Scalar) (e : x = p) (d : y = q * 1) : x * y = q * p :=
+  (eq_trans Scalar (x * y) (p * (q * 1)) (q * p) (eq_trans Scalar (x * y) (p * y) (p * (q * 1)) (eq_map Scalar Scalar (z. z * y) x p e)
+    (eq_map Scalar Scalar (z. p * z) y (q * 1) d)) (calc p * (q * 1) = q * p by algebra)) ;
+Schema product_above_one (a b : Scalar) (h : 1 <= a) (k : 1 <= b) : 1 <= a * b :=
+  (fle_trans K 1 (1 * 1) (a * b) (fle_of_eq K 1 (1 * 1) (calc 1 = 1 * 1 by algebra))
+    (fmul_le_both K 1 a 1 b (fst (fzero_lt_one K)) h (fst (fzero_lt_one K)) k)) ;
+End ;
+
+Section (K : OrderedField) (E F : NormedSpace K) ;
+open normed_signs K ;
+Schema first_coordinate_near (y z : (XYPairs (Vec E) (Vec F))) (m : Scalar) (h : norm (normedProduct K E F) (nsub K (normedProduct K E F) y z) <= m)
+  : |fst y -_E fst z|_E <= m :=
+  (fle_trans K (|fst y -_E fst z|_E) (|fst y -_E fst z|_E + |snd y -_F snd z|_F) m
+    (fle_add_nonneg K (|fst y -_E fst z|_E) (|snd y -_F snd z|_F) (norm_nonneg K F (snd y -_F snd z)))
+    (fle_trans K (|fst y -_E fst z|_E + |snd y -_F snd z|_F) (norm (normedProduct K E F) (nsub K (normedProduct K E F) y z)) m
+      (fle_of_eq K (|fst y -_E fst z|_E + |snd y -_F snd z|_F) (norm (normedProduct K E F) (nsub K (normedProduct K E F) y z))
+        (eq_sym Scalar (norm (normedProduct K E F) (nsub K (normedProduct K E F) y z)) (|fst y -_E fst z|_E + |snd y -_F snd z|_F)
+        (product_distance K E F z y))) h)) ;
+Schema second_coordinate_near (y z : (XYPairs (Vec E) (Vec F))) (m : Scalar) (h : norm (normedProduct K E F) (nsub K (normedProduct K E F) y z) <= m)
+  : |snd y -_F snd z|_F <= m :=
+  (fle_trans K (|snd y -_F snd z|_F) (|fst y -_E fst z|_E + |snd y -_F snd z|_F) m
+    (le_from K (|snd y -_F snd z|_F) (|fst y -_E fst z|_E + |snd y -_F snd z|_F) 0 (|fst y -_E fst z|_E) (norm_nonneg K E (fst y -_E fst z))
+      (calc |fst y -_E fst z|_E + |snd y -_F snd z|_F + (-(|snd y -_F snd z|_F)) = |fst y -_E fst z|_E + (-0) by algebra))
+    (fle_trans K (|fst y -_E fst z|_E + |snd y -_F snd z|_F) (norm (normedProduct K E F) (nsub K (normedProduct K E F) y z)) m
+      (fle_of_eq K (|fst y -_E fst z|_E + |snd y -_F snd z|_F) (norm (normedProduct K E F) (nsub K (normedProduct K E F) y z))
+        (eq_sym Scalar (norm (normedProduct K E F) (nsub K (normedProduct K E F) y z)) (|fst y -_E fst z|_E + |snd y -_F snd z|_F)
+        (product_distance K E F z y))) h)) ;
+End ;
+
+Section (K : OrderedField) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I)
+  (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+    (n : Nat) (A : (Pi (d : (rel (ring K))) (z : (el (vecs E))) -> NumFun K (el (vecs E)))) (hA : IsTentFamily K E I n A) ;
+open normed_signs K ;
+Schema tents_at (u : NumFun K (Vec E)) (w : NumFun K (Vec F)) (z : (XYPairs (Vec E) (Vec F))) (m p q : Scalar)
+    (hu : Both (Both (IsBump K E u) (Forall (y : Vec E) -> 0 <= u y)) (Both (Forall (y : Vec E) (h : |y -_E fst z|_E <= m) -> 1 <= u y) (I u = p)))
+    (hw : Both (Both (IsBump K F w) (Forall (y : Vec F) -> 0 <= w y)) (Both (Forall (y : Vec F) (h : |y -_F snd z|_F <= m) -> 1 <= w y) (J w = q * 1)))
+  : (Both (Both (IsBump K (normedProduct K E F) (timesBumps K E F u w)) (Forall (y : (XYPairs (Vec E) (Vec F))) -> 0 <= (timesBumps K E F u w) y))
+      (Both (Forall (y : (XYPairs (Vec E) (Vec F))) (h : norm (normedProduct K E F) (nsub K (normedProduct K E F) y z) <= m) -> 1 <= (timesBumps K E F u w) y)
+        (iterated K (Vec E) (Vec F) I J (timesBumps K E F u w) = q * p))) :=
+  (both (Both (IsBump K (normedProduct K E F) (timesBumps K E F u w)) (Forall (y : (XYPairs (Vec E) (Vec F))) -> 0 <= (timesBumps K E F u w) y))
+      (Both (Forall (y : (XYPairs (Vec E) (Vec F))) (h : norm (normedProduct K E F) (nsub K (normedProduct K E F) y z) <= m) -> 1 <= (timesBumps K E F u w) y)
+        (iterated K (Vec E) (Vec F) I J (timesBumps K E F u w) = q * p))
+    (both (IsBump K (normedProduct K E F) (timesBumps K E F u w)) (Forall (y : (XYPairs (Vec E) (Vec F))) -> 0 <= (timesBumps K E F u w) y)
+      (times_bump K E F u w (fst (fst hu)) (fst (fst hw)))
+      (fn (y : (XYPairs (Vec E) (Vec F))) => fmul_nonneg K (u (fst y)) (w (snd y)) ((snd (fst hu)) (fst y)) ((snd (fst hw)) (snd y))))
+    (both (Forall (y : (XYPairs (Vec E) (Vec F))) (h : norm (normedProduct K E F) (nsub K (normedProduct K E F) y z) <= m) -> 1 <= (timesBumps K E F u w) y)
+      (iterated K (Vec E) (Vec F) I J (timesBumps K E F u w) = q * p)
+      (fn (y : (XYPairs (Vec E) (Vec F))) (h : norm (normedProduct K E F) (nsub K (normedProduct K E F) y z) <= m) => product_above_one K (u (fst y))
+        (w (snd y))
+        (((fst (snd hu)) (fst y)) (first_coordinate_near K E F y z m h)) (((fst (snd hw)) (snd y)) (second_coordinate_near K E F y z m h)))
+      (eq_trans Scalar (iterated K (Vec E) (Vec F) I J (timesBumps K E F u w)) (I u * J w) (q * p)
+        (times_integral K E F I S J T u w (fst (fst hu)) (fst (fst hw)))
+        (heights_multiplied K (I u) (J w) p q (snd (snd hu)) (snd (snd hw)))))) ;
+Schema tents_multiplied (B : (Pi (d : Scalar) (z : Vec F) -> NumFun K (Vec F))) (hB : IsTentFamily K F J (succ zero) B) : IsTentFamily K (normedProduct K E F)
+  (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f) (succ n)
+  (fn (d : Scalar) (z : (XYPairs (Vec E) (Vec F))) => timesBumps K E F ((A d) (fst z)) ((B d) (snd z))) :=
+  (fn (d : Scalar) (d0 : 0 < d) (z : (XYPairs (Vec E) (Vec F))) =>
+    (tents_at K E F I S J T n A hA ((A d) (fst z)) ((B d) (snd z)) z (half * d) (powered K (d + d) 1 n) (d + d) (((hA d) d0) (fst z)) (((hB d) d0) (snd z)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K))))
+  (v : GivesLineValues K I) ;
+open normed_signs K ;
+Schema line_tents : IsTentFamily K (fieldNormed K) I (succ zero) (fn (d z : Scalar) => (highTent K d z)) :=
+  (fn (d : Scalar) (d0 : 0 < d) (z : Scalar) =>
+    (both (Both (IsBump K (fieldNormed K) (highTent K d z)) (Forall (y : Scalar) -> 0 <= (highTent K d z) y))
+      (Both (Forall (y : Scalar) (h : |y - z| <= half * d) -> 1 <= (highTent K d z) y) (I (highTent K d z) = (d + d) * 1))
+      (both (IsBump K (fieldNormed K) (highTent K d z)) (Forall (y : Scalar) -> 0 <= (highTent K d z) y) (high_tent_bump K d z)
+        (fn (y : Scalar) => high_tent_nonneg K d d0 z y))
+      (both (Forall (y : Scalar) (h : |y - z| <= half * d) -> 1 <= (highTent K d z) y) (I (highTent K d z) = (d + d) * 1)
+        (fn (y : Scalar) (h : |y - z| <= half * d) => high_tent_near K d d0 z y h)
+        (eq_trans Scalar (I (highTent K d z)) (d + d) ((d + d) * 1) (high_tent_integral em K complete I v d d0 z) (calc d + d = (d + d) * 1 by algebra))))) ;
+Schema tents_exist_next (E : NormedSpace K) (J : (Pi (f : NumFun K (Vec E)) -> Scalar)) (S : BumpIntegral K E J) (n : Nat) (h : HasTents K E J n)
+  : HasTents K (normedProduct K E (fieldNormed K)) (fn (f : NumFun K (XYPairs (Vec E) Scalar)) => iterated K (Vec E) Scalar J I f) (succ n) :=
+  (exists_elim (A. a. (exists_intro (T. IsTentFamily K (normedProduct K E (fieldNormed K))
+    (fn (f : NumFun K (XYPairs (Vec E) Scalar)) => iterated K (Vec E) Scalar J I f) (succ n) T)
+      (fn (d : Scalar) (z : (XYPairs (Vec E) Scalar)) => timesBumps K E (fieldNormed K) ((A d) (fst z)) (highTent K d (snd z)))
+      (tents_multiplied K E (fieldNormed K) J S I (line_integral_laws em K complete I v) n A a (fn (d z : Scalar) => (highTent K d z))
+        (line_tents em K complete I v)))) h) ;
+# On K^n there are tents with the integrals (2 d)^n.
+Schema power_tents (n : Nat) : HasTents K (normedPower K n) (powerIntegral K I n) n :=
+  (nat_rec (n. HasTents K (normedPower K n) (powerIntegral K I n) n)
+    (exists_intro (T. IsTentFamily K (zeroNormed K) (fn (f : NumFun K (Vec (zeroNormed K))) => f (nil False)) zero T)
+      (fn (d : Scalar) (z y : Vec (zeroNormed K)) => 1) (point_tents K))
+    (n. h. (tents_exist_next em K complete I v (normedPower K n) (powerIntegral K I n) (power_integral K I (line_integral_laws em K complete I v) n) n h)) n) ;
+End ;

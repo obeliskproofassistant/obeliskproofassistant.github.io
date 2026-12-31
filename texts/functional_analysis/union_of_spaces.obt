@@ -1,0 +1,179 @@
+# texts/functional_analysis/union_of_spaces.obt
+# The finest locally convex topology on a vector space V that agrees on each part A j of V with a given family of seminorms, as on the test functions of the theory of
+# distributions.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Lemma 3.37 and (i), (ii), (iii) of Proposition 3.40.
+#
+# How to read the names (V, m, I, p as in seminorm_family.obt; A j is a subspace of V for each j):
+#   IsBelowOnPart j q     |q x| <= C s x for all x in A j, for a finite sum s of the family and a number C
+#   IsFineSize q          q is a seminorm that is below such a multiple on each part
+#   FineSize, fineFamily  the type of these seminorms, and the family of all of them, which gives the topology of V
+# Proved:
+# - nets_agree_on_part: for nets in A j with a limit in A j, both topologies say the same (Lemma 3.37 (i));
+# - fine_separating: the new family separates points, if the p i do, so that the topology has the Hausdorff property (iii);
+# - common_zeros_closed: a part is closed, if it is the set of the common zeros of continuous functionals (ii);
+# - fine_map_continuous, fine_map_below: a linear map is continuous on V exactly if it is so on each part (iv);
+# - fine_functional_continuous, fine_functional_below: a linear functional L is continuous exactly if on each part |L x| <= C s x (3.40).
+#
+# [WHY] The seminorms p i are given on all of V and are the same for each part. For the test functions this is so: p n is the largest value of the derivatives up to the order n.
+use "nets.obt" ;
+use "continuous_seminorms.obt" ;
+use "functional_span.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m))
+  (J : (LargeType 0)) (A : (Pi (j : J) -> Sets (el V))) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+# Example: the continuous functions on R with compact support, A j = those that are 0 outside of [-j, j], p x = the largest |x(t)|, and q x = |x(0)| + |x(1)|.
+# Counterexample: q x = |x'(0)| on the differentiable ones, for the same p.
+abbrevFm IsBelowOnPart (j : J) (q : SizeOn K V m) := (Exists (s : SizeOn K V m) * Both (IsFiniteSum K V m I p s)
+  (Exists (C : Scalar) * Both (0 <= C) (Forall (x : el V) (a : (A j) x) -> |q x| <= C * s x))) ;
+# Example: as before, q x = the largest value of (1 + |t|) |x(t)|: on A j it is at most (1 + j) p x, but it is not below a multiple of p on V.
+# Counterexample: q x = x(0), which is no seminorm.
+abbrevFm IsFineSize (q : SizeOn K V m) := (Both (IsSeminorm K V m q) (Forall (j : J) -> IsBelowOnPart K V m I p J A j q)) ;
+# Example: the pair of the seminorm above and the proof that it is one.
+abbrevTerm FineSize : Large := (Sigma (q : SizeOn K V m) * IsFineSize K V m I p J A q) ;
+abbrevTerm fineFamily : (Pi (i : FineSize K V m I p J A) -> SizeOn K V m) := (fn (i : FineSize K V m I p J A) => fst i) ;
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0))
+  (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) (J : (LargeType 0)) (A : (Pi (j : J) -> Sets (el V))) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+Schema below_half (a b c e : Scalar) (e0 : 0 < e) (h : a <= b) (k : b <= c) (l : c <= half * e) : a < e :=
+  (fle_lt_trans K a (half * e) e (fle_trans K a b (half * e) h (fle_trans K b c (half * e) k l))
+    (flt_eq K (half * e) (half * e) (half * e + half * e) e (refl (half * e)) (fhalf_sum K e) (fabove K (half * e) (half * e) (fhalf_of_pos K e e0)))) ;
+Schema below_on_part_by (j : J) (q s : SizeOn K V m) (g : IsFiniteSum K V m I p s) (C : Scalar) (C0 : 0 <= C)
+  (b : (Forall (x : el V) (a : (A j) x) -> |q x| <= C * s x)) : IsBelowOnPart K V m I p J A j q :=
+  (exists_intro (s. Both (IsFiniteSum K V m I p s) (Exists (C : Scalar) * Both (0 <= C) (Forall (x : el V) (a : (A j) x) -> |q x| <= C * s x))) s
+    (both (IsFiniteSum K V m I p s) (Exists (C : Scalar) * Both (0 <= C) (Forall (x : el V) (a : (A j) x) -> |q x| <= C * s x)) g
+    (exists_intro (C. Both (0 <= C) (Forall (x : el V) (a : (A j) x) -> |q x| <= C * s x)) C
+    (both (0 <= C) (Forall (x : el V) (a : (A j) x) -> |q x| <= C * s x) C0 b)))) ;
+Schema fine_family : IsSeminormFamily K V m (FineSize K V m I p J A) (fineFamily K V m I p J A) := (fn (i : FineSize K V m I p J A) => fst (snd i)) ;
+Schema below_everywhere (j : J) (q : SizeOn K V m) (b : IsBelowSum K V m I p q) : IsBelowOnPart K V m I p J A j q :=
+  (exists_elim (s. g. exists_elim (C. h. below_on_part_by K V m vl I p f J A j q s (fst g) C (fst h) (fn (x : el V) (a : (A j) x) => (snd h) x)) (snd g)) b) ;
+Schema member_is_fine (i : I) : IsFineSize K V m I p J A (p i) :=
+  (both (IsSeminorm K V m (p i)) (Forall (j : J) -> IsBelowOnPart K V m I p J A j (p i)) (f i)
+    (fn (j : J) => below_on_part_by K V m vl I p f J A j (p i) (p i) (finite_sum_one K V m I p i) 1 (fst (fzero_lt_one K))
+    (fn (x : el V) (a : (A j) x) => fle_of_eq K (|(p i) x|) (1 * (p i) x)
+      (eq_trans Scalar (|(p i) x|) ((p i) x) (1 * (p i) x) (fabs_of_nonneg K ((p i) x) (seminorm_nonneg K V m vl (p i) (f i) x))
+      (calc (p i) x = 1 * (p i) x by algebra))))) ;
+Schema fine_from_seminorm (q : SizeOn K V m) (h : IsFineSize K V m I p J A q) : IsFiniteSum K V m (FineSize K V m I p J A) (fineFamily K V m I p J A) q :=
+  (finite_sum_one K V m (FineSize K V m I p J A) (fineFamily K V m I p J A) (pair (q. IsFineSize K V m I p J A q) q h)) ;
+Schema add_below_part (j : J) (q q' : SizeOn K V m) (a : IsBelowOnPart K V m I p J A j q) (b : IsBelowOnPart K V m I p J A j q')
+  : IsBelowOnPart K V m I p J A j (sumSize K V m q q') :=
+  (exists_elim (s. g. (exists_elim (C. h. (exists_elim (s'. g'. (exists_elim
+    (D. h'. (below_on_part_by K V m vl I p f J A j (sumSize K V m q q') (sumSize K V m s s') (finite_sum_add K V m I p s s' (fst g) (fst g')) (C + D)
+    (fadd_nonneg K C D (fst h) (fst h'))
+    (fn (x : el V) (a : (A j) x) => add_below_value K V m vl I p f I p f (q x) (q' x) C D (s x) (s' x) (fst h) (fst h')
+      (seminorm_nonneg K V m vl s (finite_sum_seminorm K V m vl I p f s (fst g)) x)
+      (seminorm_nonneg K V m vl s' (finite_sum_seminorm K V m vl I p f s' (fst g')) x) (((snd h) x) a) (((snd h') x) a))))
+    (snd g'))) b)) (snd g))) a) ;
+Schema fine_sum_below (j : J) (s : SizeOn K V m) (g : IsFiniteSum K V m (FineSize K V m I p J A) (fineFamily K V m I p J A) s)
+  : IsBelowOnPart K V m I p J A j s :=
+  (g (fn (r : SizeOn K V m) => IsBelowOnPart K V m I p J A j r) (below_everywhere K V m vl I p f J A j (zeroSize K V m) (zero_below_sum K V m vl I p f I p f))
+    (fn (i : FineSize K V m I p J A) => (snd (snd i)) j)
+    (fn (r r' : SizeOn K V m) (a : IsBelowOnPart K V m I p J A j r) (b : IsBelowOnPart K V m I p J A j r') => add_below_part K V m vl I p f J A j r r' a b)) ;
+# what is below a multiple of a finite sum of the new family is so on each part
+Schema below_fine_sum (j : J) (q : SizeOn K V m) (b : IsBelowSum K V m (FineSize K V m I p J A) (fineFamily K V m I p J A) q) : IsBelowOnPart K V m I p J A j q
+  :=
+  (exists_elim (s. g. exists_elim (C. h. exists_elim (r. g'. exists_elim
+    (D. h'. below_on_part_by K V m vl I p f J A j q r (fst g') (C * D) (fmul_nonneg K C D (fst h) (fst h')) (fn (x : el V) (a : (A j) x) =>
+    (calc |q x| <= C * s x by (snd h) x <= C * (D * r x) by fmul_le K (s x) (D * r x) C (fst h)
+      (fle_trans K (s x) (|s x|) (D * r x) (fle_abs K (s x)) (((snd h') x) a)) = C * D * r x by algebra)))
+    (snd g')) (fine_sum_below K V m vl I p f J A j s (fst g))) (snd g)) b) ;
+
+# ---- the parts ----
+Schema part_difference (j : J) (u : IsSubspaceOf K V (c. x. m c x) (A j)) (x y : el V) (h : (A j) x) (k : (A j) y) : (A j) (x -_V y) :=
+  (transport (el V) (z. (A j) z) (x +_V m (-1) y) (x -_V y) (calc x +_V m (-1) y =_V x +_V (-_V y) by minus_multiple K V (c. x. m c x) vl y at m (-1) y)
+    ((((((fst (snd u)) x) (m (-1) y)) h) (((((snd (snd u)) (-1)) y) k))))) ;
+Schema nets_agree_on_part (j : J) (u : IsSubspaceOf K V (c. x. m c x) (A j)) (D : Large) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le)
+  (x : (Pi (a : D) -> el V)) (c : el V) (xa : (Forall (b : D) -> (A j) (x b))) (ca : (A j) c)
+    (h : NetTendsTo D le (el V) (familyOpens K V m I p) x c) : NetTendsTo D le (el V)
+      (familyOpens K V m (FineSize K V m I p J A) (fineFamily K V m I p J A)) x c :=
+  (net_tends_from_seminorms K V m vl (FineSize K V m I p J A) (fineFamily K V m I p J A) (fine_family K V m vl I p f J A) D le dir x c
+    (fn (i : FineSize K V m I p J A) (e : Scalar) (e0 : 0 < e) => exists_elim (s. g. exists_elim (C. h'. exists_elim (d. k.
+      after_implies D le dir (fn (b : D) => s (x b -_V c) < d) (fn (b : D) => (fst i) (x b -_V c) < e)
+        (((tends_by_finite_sum K V m vl I p f D le dir x c (fn (i : I) => seminorms_from_net K V m vl I p f D le dir x c h i) s (fst g)) d) (fst k))
+        (fn (b : D) (l : s (x b -_V c) < d) => below_half K V m vl I p f J A ((fst i) (x b -_V c)) (C * s (x b -_V c)) (C * d) e e0
+          (fle_trans K ((fst i) (x b -_V c)) (|(fst i) (x b -_V c)|) (C * s (x b -_V c)) (fle_abs K ((fst i) (x b -_V c)))
+          (((snd h') (x b -_V c)) (part_difference K V m vl I p f J A j u (x b) c (xa b) ca)))
+          (fmul_le K (s (x b -_V c)) d C (fst h') (fst l)) (snd k)))
+      (short_enough K C (fst h') (half * e) (fhalf_of_pos K e e0))) (snd g)) ((snd (snd i)) j))) ;
+Schema coarse_nets (D : Large) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (x : (Pi (a : D) -> el V)) (c : el V)
+  (h : NetTendsTo D le (el V) (familyOpens K V m (FineSize K V m I p J A) (fineFamily K V m I p J A)) x c) : NetTendsTo D le (el V) (familyOpens K V m I p) x c
+  :=
+  (net_tends_from_seminorms K V m vl I p f D le dir x c (fn (i : I) => seminorms_from_net K V m vl (FineSize K V m I p J A) (fineFamily K V m I p J A)
+    (fine_family K V m vl I p f J A) D le dir x c h (pair (q. IsFineSize K V m I p J A q) (p i) (member_is_fine K V m vl I p f J A i)))) ;
+Schema fine_separating (t : IsSeparatingFamily K V m vl I p f) : IsSeparatingFamily K V m vl (FineSize K V m I p J A) (fineFamily K V m I p J A)
+  (fine_family K V m vl I p f J A) :=
+  (fn (x : el V) (z : (Forall (i : FineSize K V m I p J A) -> (fst i) x = 0)) => (t x)
+    (fn (i : I) => z (pair (q. IsFineSize K V m I p J A q) (p i) (member_is_fine K V m vl I p f J A i)))) ;
+
+# ---- linear functionals ----
+Schema size_of_functional (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) : IsSeminorm K V m (fn (x : el V) => |L x|) :=
+  ((abs_family K V m vl Nat (fn (n : Nat) => L) (fn (n : Nat) => l)) zero) ;
+Schema fine_functional_below (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L)
+  (c : IsContinuousFunctional K V m (FineSize K V m I p J A) (fineFamily K V m I p J A) L) (j : J) : IsBelowOnPart K V m I p J A j L :=
+  (below_fine_sum K V m vl I p f J A j L (continuous_below_sum K V m vl (FineSize K V m I p J A) (fineFamily K V m I p J A)
+    (fine_family K V m vl I p f J A) L l c)) ;
+Schema size_is_fine (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (b : (Forall (j : J) -> IsBelowOnPart K V m I p J A j L))
+  : IsFineSize K V m I p J A (fn (x : el V) => |L x|) :=
+  (both (IsSeminorm K V m (fn (x : el V) => |L x|)) (Forall (j : J) -> IsBelowOnPart K V m I p J A j (fn (x : el V) => |L x|))
+    (size_of_functional K V m vl I p f J A L l)
+    (fn (j : J) => exists_elim (s. g. exists_elim (C. h. below_on_part_by K V m vl I p f J A j (fn (x : el V) => |L x|) s (fst g) C (fst h)
+      (fn (x : el V) (a : (A j) x) => fle_eq K (|L x|) (||L x||) (C * s x) (C * s x)
+      (eq_sym Scalar (||L x||) (|L x|) (fabs_of_nonneg K (|L x|) (fabs_nonneg K (L x)))) (refl (C * s x)) (((snd h) x) a))) (snd g)) (b j))) ;
+Schema fine_functional_continuous (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (b : (Forall (j : J) -> IsBelowOnPart K V m I p J A j L))
+  : IsContinuousFunctional K V m (FineSize K V m I p J A) (fineFamily K V m I p J A) L :=
+  (below_sum_continuous K V m vl (FineSize K V m I p J A) (fineFamily K V m I p J A) (fine_family K V m vl I p f J A) L l
+    (below_sum_by K V m vl (FineSize K V m I p J A) (fineFamily K V m I p J A) (fine_family K V m vl I p f J A) L (fn (x : el V) => |L x|)
+    (fine_from_seminorm K V m vl I p f J A (fn (x : el V) => |L x|) (size_is_fine K V m vl I p f J A L l b)) 1 (fst (fzero_lt_one K))
+    (fn (x : el V) => fle_of_eq K (|L x|) (1 * |L x|) (calc |L x| = 1 * |L x| by algebra)))) ;
+
+Schema functional_from_zero (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (x c : el V) (z : L x = 0) : |L (x -_V c)| = |L c| :=
+  (eq_trans Scalar (|L (x -_V c)|) (| -(L c)|) (|L c|) (eq_map Scalar Scalar (z. |z|) (L (x -_V c)) (-(L c))
+    (calc L (x -_V c) = L x - L c by functional_sub K V m vl I p f L l x c = 0 - L c by z at L x = -(L c) by algebra)) (fabs_neg K (L c))) ;
+# ---- closed parts ----
+# The complement of the set of common zeros of the functionals L t with Q t is open.
+# Here A j may be this set: for the test functions L t x = x(t), and Q t says that t is not in the compact set number j.
+Schema common_zeros_closed (em : ExcludedMiddle) (X : Large) (Q : Sets X) (L : (Pi (t : X) -> SizeOn K V m))
+  (l : (Forall (t : X) -> IsLinearFunctional K V (c. x. m c x) (L t))) (b : (Forall (t : X) (j : J) -> IsBelowOnPart K V m I p J A j (L t)))
+    : (familyOpens K V m (FineSize K V m I p J A) (fineFamily K V m I p J A)) (fn (x : el V) => Not (Forall (t : X) (q : Q t) -> (L t) x = 0)) :=
+  (fn (c : el V) (n : Not (Forall (t : X) (q : Q t) -> (L t) c = 0)) => exists_elim (t. g.
+      has_seminorm_ball K V m (FineSize K V m I p J A) (fineFamily K V m I p J A) (fn (x : el V) => Not (Forall (t : X) (q : Q t) -> (L t) x = 0)) c
+        (fn (x : el V) => |(L t) x|) (fine_from_seminorm K V m vl I p f J A (fn (x : el V) => |(L t) x|)
+        (size_is_fine K V m vl I p f J A (L t) (l t) (fn (j : J) => (b t) j)))
+        (|(L t) c|) (fabs_pos K ((L t) c) (snd g)) (fn (x : el V) (k : |(L t) (x -_V c)| < |(L t) c|) (z : (Forall (t : X) (q : Q t) -> (L t) x = 0)) =>
+          (snd k) (functional_from_zero K V m vl I p f J A (L t) (l t) x c ((z t) (fst g)))))
+    (by_contradiction em (Exists (t : X) * Both (Q t) ((L t) c ≠ 0)) (no. n
+      (fn (t : X) (q : Q t) => by_contradiction em ((L t) c = 0) (k. no (exists_intro (t. Both (Q t) ((L t) c ≠ 0)) t (both (Q t) ((L t) c ≠ 0) q k))))))) ;
+End ;
+
+# ---- linear maps ----
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0))
+  (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) (J : (LargeType 0)) (A : (Pi (j : J) -> Sets (el V)))
+  (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (x : el V') -> el V')) (vl' : VectorSpaceLaws K V' (c. x. m' c x)) (I' : (LargeType 0))
+    (r : (Pi (i : I') -> SizeOn K V' m')) (hr : IsSeminormFamily K V' m' I' r) (T : (Pi (x : el V) -> el V'))
+    (l : (Both (Forall (x y : el V) -> Id (el V') (T (gadd V x y)) (gadd V' (T x) (T y)))
+    (Forall (c : rel (ring K)) (x : el V) -> Id (el V') (T (m c x)) (m' c (T x))))) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+Schema fine_map_below (c : IsFamilyContinuousMap K V m vl (FineSize K V m I p J A) (fineFamily K V m I p J A)
+  (fine_family K V m vl I p f J A) V' m' vl' I' r hr T l) (i : I') (j : J) : IsBelowOnPart K V m I p J A j (fn (x : el V) => (r i) (T x)) :=
+  (below_fine_sum K V m vl I p f J A j (fn (x : el V) => (r i) (T x)) (map_below K V m vl (FineSize K V m I p J A) (fineFamily K V m I p J A)
+    (fine_family K V m vl I p f J A) V' m' vl' I' r hr T l c i)) ;
+Schema fine_map_continuous (b : (Forall (i : I') (j : J) -> IsBelowOnPart K V m I p J A j (fn (x : el V) => (r i) (T x)))) : IsFamilyContinuousMap K V m vl
+  (FineSize K V m I p J A) (fineFamily K V m I p J A) (fine_family K V m vl I p f J A) V' m' vl' I' r hr T l :=
+  (map_continuous K V m vl (FineSize K V m I p J A) (fineFamily K V m I p J A) (fine_family K V m vl I p f J A) V' m' vl' I' r hr T l
+    (fn (i : I') => below_sum_by K V m vl (FineSize K V m I p J A) (fineFamily K V m I p J A) (fine_family K V m vl I p f J A) (fn (x : el V) => (r i) (T x))
+    (fn (x : el V) => (r i) (T x))
+    (fine_from_seminorm K V m vl I p f J A (fn (x : el V) => (r i) (T x))
+      (both (IsSeminorm K V m (fn (x : el V) => (r i) (T x))) (Forall (j : J) -> IsBelowOnPart K V m I p J A j (fn (x : el V) => (r i) (T x)))
+      (pulled_seminorm K V m vl I p f V' m' vl' I' r hr T l (r i) (hr i)) (fn (j : J) => (b i) j)))
+    1 (fst (fzero_lt_one K)) (fn (x : el V) => fle_of_eq K (|(r i) (T x)|) (1 * (r i) (T x))
+      (eq_trans Scalar (|(r i) (T x)|) ((r i) (T x)) (1 * (r i) (T x)) (fabs_of_nonneg K ((r i) (T x)) (seminorm_nonneg K V' m' vl' (r i) (hr i) (T x)))
+      (calc (r i) (T x) = 1 * (r i) (T x) by algebra))))) ;
+End ;

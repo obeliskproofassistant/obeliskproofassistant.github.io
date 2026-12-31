@@ -1,0 +1,111 @@
+# texts/schroedinger/complex_dyson_series.obt
+# The Dyson series at each complex number z = s + i t with s > 0, for H = A + V and for H = -Laplacian + V on L^2(K^r). For chapter 3 of the author's thesis on Schroedinger
+# operators (#19): the holomorphic extension F of e^(-tH) is the sum of terms A(k)(z) with |A(k)(z) x| <= (M|z|)^k/k! |x|.
+#
+# How to read the names:
+#   IsPolarForm s t r c a     s + i t = r (c + a i) with r > 0, c >= 0 and c^2 + a^2 = 1, so r = |z|
+#   HasDysonSum               the terms are integrals along the ray through z, and the rest after k terms is at most g(s) (M|z|)^k/k! |x|
+# Proved:
+# - polar_form_exists;
+# - complex_dyson_sum: for a self-adjoint A >= 0 with a dense domain and a bounded symmetric V;
+# - schroedinger_dyson_sum: for A = -Laplacian and the multiplication by a bounded real function.
+use "complex_dyson.obt";
+use "shifted_group.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# Example: 3 + 4 i = 5 (3/5 + 4/5 i).
+# Counterexample: s = 3, t = 4, r = -5, c = -3/5 and a = -4/5, as r has to be positive.
+abbrevFm IsPolarForm (s t r c a : Scalar) := Both (0 < r) (Both (0 <= c) (Both (r * r = s * s + t * t) (Both (r * c = s) (Both (r * a = t) (c * c + a * a = 1))))) ;
+Schema share_of (r j s : Scalar) (e : j * r = 1) : r * (s * j) = s := (calc r * (s * j) = s * (j * r) by algebra = s * 1 by e = s by algebra) ;
+Schema unit_from_root (s t r j : Scalar) (e : j * r = 1) (d : r * r = s * s + t * t) : (s * j) * (s * j) + (t * j) * (t * j) = 1 :=
+  (calc (s * j) * (s * j) + (t * j) * (t * j) = (s * s + t * t) * (j * j) by algebra = (r * r) * (j * j) by sym d = (j * r) * (j * r) by algebra = 1 * 1 by (eq_map Scalar Scalar (z. z * z) (j * r) 1 e) = 1 by algebra) ;
+Schema polar_form_parts (s t r c a : Scalar) (h1 : 0 < r) (h2 : 0 <= c) (h3 : r * r = s * s + t * t) (h4 : r * c = s) (h5 : r * a = t) (h6 : c * c + a * a = 1) : IsPolarForm K s t r c a :=
+  proof show (Both (0 < r) (Both (0 <= c) (Both (r * r = s * s + t * t) (Both (r * c = s) (Both (r * a = t) (c * c + a * a = 1)))))) by h1 and h2 and h3 and h4 and h5 and h6 qed ;
+Schema three_numbers (Q(r : Scalar)(c : Scalar)(a : Scalar) : prop) (r c a : Scalar) (h : Q r c a) : (Exists (r c a : Scalar) * Q r c a) :=
+  (exists_intro (r. (Exists (c a : Scalar) * Q r c a)) r (exists_intro (c. (Exists (a : Scalar) * Q r c a)) c (exists_intro (a. Q r c a) a h))) ;
+Schema size_positive (s t : Scalar) (s0 : 0 < s) : 0 < s * s + t * t := (transport Scalar (z. 0 < z) (t * t + s * s) (s * s + t * t) (calc t * t + s * s = s * s + t * t by algebra) (fadd_pos_right K (t * t) (s * s) (fsquare_nonneg K t) (fmul_pos K s s s0 s0))) ;
+Schema polar_form_of_root (s t r : Scalar) (s0 : 0 < s) (r0 : 0 < r) (d : r * r = s * s + t * t) : IsPolarForm K s t r (s * inv r) (t * inv r) :=
+  proof
+    have e : inv r * r = 1 by finv_left K r (fpos_ne_zero K r r0)
+    show IsPolarForm K s t r (s * inv r) (t * inv r) by polar_form_parts K s t r (s * inv r) (t * inv r) r0 (fmul_nonneg K s (inv r) (fst s0) (fst (finv_pos K r r0))) d (share_of K r (inv r) s e) (share_of K r (inv r) t e) (unit_from_root K s t r (inv r) e d)
+  qed ;
+Schema polar_form_exists (complete : SupremumLaw K) (s t : Scalar) (s0 : 0 < s) : (Exists (r c a : Scalar) * IsPolarForm K s t r c a) :=
+  (exists_elim (r. d. (three_numbers K (r. c. a. IsPolarForm K s t r c a) r (s * inv r) (t * inv r) (polar_form_of_root K s t r s0 (fst d) (snd d)))) (positive_root K complete (s * s + t * t) (size_positive K s t s0))) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Section (n : Map (vectors E) R) (nq : NormOf E n) (i : Complex) ;
+let N := (normedFrom E n nq) ;
+# F(s + i t) x is the sum of the terms A(k)(r) x of the Dyson series on the ray through z = s + i t = r (c + a i), where P(s) U(-t) is e^(-zA).
+# Example: E = C, A = 0, P = U = 1, V x = x, M = 1, g(s) = e^s and F(z) x = e^(-z) x: the terms are (-z)^k/k! x.
+# Counterexample: the same with F(z) x = x.
+abbrevFm HasDysonSum (P U : (Pi (t : Real) -> Operator E)) (V : Operator E) (M : Real) (g : (Pi (t : Real) -> Real)) (F : (Pi (s t : Real) -> Operator E)) (s t : Real) :=
+  (Exists (r c a : Real) * Both (IsPolarForm Reals s t r c a) (Exists (A : (Pi (k : Nat) -> TimeFamily Reals N)) *
+    (Both (IsDysonSequence Reals N (rayTime E P U c a) (fn (x : Vec) => fromParts E i c a \Scaling (V x)) r A)
+      (Both (Forall (k : Nat) (x : Vec) -> n (((A k) r) x) <=_R n x *_R expTerm Reals (M *_R r) k)
+        (Forall (k : Nat) (x : Vec) -> n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g s *_R n x) *_R expTerm Reals (M *_R r) k))))) ;
+Section (P U S W : (Pi (t : Real) -> Operator E)) (V : Operator E) (M : Real) (g : (Pi (t : Real) -> Real)) (F : (Pi (s t : Real) -> Operator E)) (s t : Real) (f : (Forall (x : Vec) -> F s t x = (S s) ((W (-_R t)) x)))
+  (r c a : Real) (r0 : 0_R <=_R r) (rc : r *_R c =_R s) (ra : r *_R a =_R t) (A : (Pi (k : Nat) -> TimeFamily Reals N)) ;
+Schema end_of_ray (x : Vec) : (S (r *_R c)) ((W (-_R (r *_R a))) x) = F s t x :=
+  (eq_trans Vec ((S (r *_R c)) ((W (-_R (r *_R a))) x)) ((S s) ((W (-_R t)) x)) (F s t x) (eq_map2 Real Real Vec (p. q. (S p) ((W (-_R q)) x)) (r *_R c) s (r *_R a) t rc ra) (eq_sym Vec (F s t x) ((S s) ((W (-_R t)) x)) (f x))) ;
+Schema rest_at_end (k : Nat) (x : Vec) (h : n (vsub E ((S (r *_R c)) ((W (-_R (r *_R a))) x)) (sumOfTerms Reals N A k r x)) <=_R (g (r *_R c) *_R n x) *_R expTerm Reals (M *_R r) k) : n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g s *_R n x) *_R expTerm Reals (M *_R r) k :=
+  (transport Real (q. n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g q *_R n x) *_R expTerm Reals (M *_R r) k) (r *_R c) s rc
+    (transport Vec (v. n (vsub E v (sumOfTerms Reals N A k r x)) <=_R (g (r *_R c) *_R n x) *_R expTerm Reals (M *_R r) k) ((S (r *_R c)) ((W (-_R (r *_R a))) x)) (F s t x) (end_of_ray E n nq i P U S W V M g F s t f r c a r0 rc ra A x) h)) ;
+Schema terms_from_expansion (d : IsDysonExpansion Reals N (rayTime E P U c a) (rayTime E S W c a) (fn (x : Vec) => fromParts E i c a \Scaling (V x)) M r (g (r *_R c)) A) : (Both (IsDysonSequence Reals N (rayTime E P U c a) (fn (x : Vec) => fromParts E i c a \Scaling (V x)) r A) (Both (Forall (k : Nat) (x : Vec) -> n (((A k) r) x) <=_R n x *_R expTerm Reals (M *_R r) k) (Forall (k : Nat) (x : Vec) -> n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g s *_R n x) *_R expTerm Reals (M *_R r) k))) :=
+  (both (IsDysonSequence Reals N (rayTime E P U c a) (fn (x : Vec) => fromParts E i c a \Scaling (V x)) r A) (Both (Forall (k : Nat) (x : Vec) -> n (((A k) r) x) <=_R n x *_R expTerm Reals (M *_R r) k) (Forall (k : Nat) (x : Vec) -> n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g s *_R n x) *_R expTerm Reals (M *_R r) k)) (fst d)
+    (both (Forall (k : Nat) (x : Vec) -> n (((A k) r) x) <=_R n x *_R expTerm Reals (M *_R r) k) (Forall (k : Nat) (x : Vec) -> n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g s *_R n x) *_R expTerm Reals (M *_R r) k) (fn (k : Nat) (x : Vec) => (fst (snd d)) k r r0 (fle_refl Reals r) x) (fn (k : Nat) (x : Vec) => rest_at_end E n nq i P U S W V M g F s t f r c a r0 rc ra A k x ((fst (snd (snd d))) k r r0 (fle_refl Reals r) x)))) ;
+Schema terms_given (d : (Both (IsDysonSequence Reals N (rayTime E P U c a) (fn (x : Vec) => fromParts E i c a \Scaling (V x)) r A) (Both (Forall (k : Nat) (x : Vec) -> n (((A k) r) x) <=_R n x *_R expTerm Reals (M *_R r) k) (Forall (k : Nat) (x : Vec) -> n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g s *_R n x) *_R expTerm Reals (M *_R r) k)))) : (Exists (A : (Pi (k : Nat) -> TimeFamily Reals N)) * (Both (IsDysonSequence Reals N (rayTime E P U c a) (fn (x : Vec) => fromParts E i c a \Scaling (V x)) r A) (Both (Forall (k : Nat) (x : Vec) -> n (((A k) r) x) <=_R n x *_R expTerm Reals (M *_R r) k) (Forall (k : Nat) (x : Vec) -> n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g s *_R n x) *_R expTerm Reals (M *_R r) k)))) := (exists_intro (A. (Both (IsDysonSequence Reals N (rayTime E P U c a) (fn (x : Vec) => fromParts E i c a \Scaling (V x)) r A) (Both (Forall (k : Nat) (x : Vec) -> n (((A k) r) x) <=_R n x *_R expTerm Reals (M *_R r) k) (Forall (k : Nat) (x : Vec) -> n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g s *_R n x) *_R expTerm Reals (M *_R r) k)))) A d) ;
+Schema polar_and_terms (p : IsPolarForm Reals s t r c a) (d : (Exists (A : (Pi (k : Nat) -> TimeFamily Reals N)) * (Both (IsDysonSequence Reals N (rayTime E P U c a) (fn (x : Vec) => fromParts E i c a \Scaling (V x)) r A) (Both (Forall (k : Nat) (x : Vec) -> n (((A k) r) x) <=_R n x *_R expTerm Reals (M *_R r) k) (Forall (k : Nat) (x : Vec) -> n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g s *_R n x) *_R expTerm Reals (M *_R r) k))))) : Both (IsPolarForm Reals s t r c a) (Exists (A : (Pi (k : Nat) -> TimeFamily Reals N)) * (Both (IsDysonSequence Reals N (rayTime E P U c a) (fn (x : Vec) => fromParts E i c a \Scaling (V x)) r A) (Both (Forall (k : Nat) (x : Vec) -> n (((A k) r) x) <=_R n x *_R expTerm Reals (M *_R r) k) (Forall (k : Nat) (x : Vec) -> n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g s *_R n x) *_R expTerm Reals (M *_R r) k)))) := (both (IsPolarForm Reals s t r c a) (Exists (A : (Pi (k : Nat) -> TimeFamily Reals N)) * (Both (IsDysonSequence Reals N (rayTime E P U c a) (fn (x : Vec) => fromParts E i c a \Scaling (V x)) r A) (Both (Forall (k : Nat) (x : Vec) -> n (((A k) r) x) <=_R n x *_R expTerm Reals (M *_R r) k) (Forall (k : Nat) (x : Vec) -> n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g s *_R n x) *_R expTerm Reals (M *_R r) k)))) p d) ;
+Schema sum_given (d : Both (IsPolarForm Reals s t r c a) (Exists (A : (Pi (k : Nat) -> TimeFamily Reals N)) * (Both (IsDysonSequence Reals N (rayTime E P U c a) (fn (x : Vec) => fromParts E i c a \Scaling (V x)) r A) (Both (Forall (k : Nat) (x : Vec) -> n (((A k) r) x) <=_R n x *_R expTerm Reals (M *_R r) k) (Forall (k : Nat) (x : Vec) -> n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g s *_R n x) *_R expTerm Reals (M *_R r) k))))) : HasDysonSum E n nq i P U V M g F s t := (three_numbers Reals (r. c. a. Both (IsPolarForm Reals s t r c a) (Exists (A : (Pi (k : Nat) -> TimeFamily Reals N)) * (Both (IsDysonSequence Reals N (rayTime E P U c a) (fn (x : Vec) => fromParts E i c a \Scaling (V x)) r A) (Both (Forall (k : Nat) (x : Vec) -> n (((A k) r) x) <=_R n x *_R expTerm Reals (M *_R r) k) (Forall (k : Nat) (x : Vec) -> n (vsub E (F s t x) (sumOfTerms Reals N A k r x)) <=_R (g s *_R n x) *_R expTerm Reals (M *_R r) k))))) r c a d) ;
+Schema sum_from_expansion (p : IsPolarForm Reals s t r c a) (d : IsDysonExpansion Reals N (rayTime E P U c a) (rayTime E S W c a) (fn (x : Vec) => fromParts E i c a \Scaling (V x)) M r (g (r *_R c)) A) : HasDysonSum E n nq i P U V M g F s t :=
+  (sum_given E n nq i P U S W V M g F s t f r c a r0 rc ra A (polar_and_terms E n nq i P U S W V M g F s t f r c a r0 rc ra A p (terms_given E n nq i P U S W V M g F s t f r c a r0 rc ra A (terms_from_expansion E n nq i P U S W V M g F s t f r c a r0 rc ra A d)))) ;
+End ;
+
+# ---- the theorem on a Hilbert space ----
+
+Section (one : complex 1_R =_C rone (cf_ring (field_of E))) (u : IsImaginaryNumber E i) (em : ExcludedMiddle) (hs : HilbertSpace E) (cc : CountableChoice (Path Reals N)) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec)
+  (G : Relation E) (sG : SelfAdjointGraph E G) (dG : DenseDomain E G) (pG : PositiveGraph E G) (V : Operator E) (sV : SymmetricOperator E V) (M : Real) (M0 : 0_R <=_R M) (v : BoundedBy Reals N N V M) (dm : (Pi (t : Real) -> Real)) (im : IsDecay Reals M dm)
+  (P : (Pi (t : Real) -> Operator E)) (gP : IsSymmetricSemigroup E n nq G P) (S : (Pi (t : Real) -> Operator E)) (gS : IsSymmetricGrowing E n nq (SumWith E G V) dm S) (uv : UniqueChoice Real Vec) (uj : UniqueChoice (Path Reals N) Vec) ;
+let sH := (sum_selfadjoint E G sG V sV) ;
+Section (UG : (Pi (t : Real) -> Operator E)) (gUG : IsGroupOf E one G sG i u n nq UG) (UH : (Pi (t : Real) -> Operator E)) (gUH : IsGroupOf E one (SumWith E G V) sH i u n nq UH) (F : (Pi (s t : Real) -> Operator E)) (f : (Forall (s : Real) (s0 : 0_R <=_R s) (t : Real) (x : Vec) -> F s t x = (S s) ((UH (-_R t)) x))) ;
+Schema sum_on_ray (s t : Real) (s0 : 0_R <=_R s) (r c a : Real) (p : IsPolarForm Reals s t r c a) : HasDysonSum E n nq i P UG V M (fn (s : Real) => finv Reals (dm s)) F s t :=
+  (exists_elim (A. d. (sum_from_expansion E n nq i P UG S UH V M (fn (s : Real) => finv Reals (dm s)) F s t (fn (x : Vec) => f s s0 t x) r c a (fst (fst p)) (fst (snd (snd (snd p)))) (fst (snd (snd (snd (snd p))))) A p d))
+    (complex_dyson_expansion E n nq one i u em hs cc uc G sG dG pG V sV M M0 v dm im P gP UG gUG S gS UH gUH c a (fst (snd p)) (snd (snd (snd (snd (snd p))))) r (fst p) uv uj)) ;
+Schema sum_at_number (s t : Real) (s0 : pos E s) : HasDysonSum E n nq i P UG V M (fn (s : Real) => finv Reals (dm s)) F s t :=
+  (exists_elim (r. d. (exists_elim (c. e. (exists_elim (a. p. (sum_on_ray E n nq i one u em hs cc uc G sG dG pG V sV M M0 v dm im P gP S gS uv uj UG gUG UH gUH F f s t (fst s0) r c a p)) e)) d)) (polar_form_exists Reals (fst hs) s t s0)) ;
+Schema sums_everywhere (e : (IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F)) : (Exists (F : (Pi (s t : Real) -> Operator E)) * Both (IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) (Exists (UG : (Pi (t : Real) -> Operator E)) * Both (IsGroupOf E one G sG i u n nq UG) (Forall (s t : Real) (s0 : pos E s) -> HasDysonSum E n nq i P UG V M (fn (s : Real) => finv Reals (dm s)) F s t))) :=
+  (exists_intro (F. Both (IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) (Exists (UG : (Pi (t : Real) -> Operator E)) * Both (IsGroupOf E one G sG i u n nq UG) (Forall (s t : Real) (s0 : pos E s) -> HasDysonSum E n nq i P UG V M (fn (s : Real) => finv Reals (dm s)) F s t))) F (both (IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) (Exists (UG : (Pi (t : Real) -> Operator E)) * Both (IsGroupOf E one G sG i u n nq UG) (Forall (s t : Real) (s0 : pos E s) -> HasDysonSum E n nq i P UG V M (fn (s : Real) => finv Reals (dm s)) F s t)) e (exists_intro (UG. Both (IsGroupOf E one G sG i u n nq UG) (Forall (s t : Real) (s0 : pos E s) -> HasDysonSum E n nq i P UG V M (fn (s : Real) => finv Reals (dm s)) F s t)) UG (both (IsGroupOf E one G sG i u n nq UG) (Forall (s t : Real) (s0 : pos E s) -> HasDysonSum E n nq i P UG V M (fn (s : Real) => finv Reals (dm s)) F s t) gUG (fn (s t : Real) (s0 : pos E s) => sum_at_number E n nq i one u em hs cc uc G sG dG pG V sV M M0 v dm im P gP S gS uv uj UG gUG UH gUH F f s t s0))))) ;
+End ;
+Schema sums_from_groups (UG : (Pi (t : Real) -> Operator E)) (gUG : IsGroupOf E one G sG i u n nq UG) (UH : (Pi (t : Real) -> Operator E)) (gUH : IsGroupOf E one (SumWith E G V) sH i u n nq UH) : (Exists (F : (Pi (s t : Real) -> Operator E)) * Both (IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) (Exists (UG : (Pi (t : Real) -> Operator E)) * Both (IsGroupOf E one G sG i u n nq UG) (Forall (s t : Real) (s0 : pos E s) -> HasDysonSum E n nq i P UG V M (fn (s : Real) => finv Reals (dm s)) F s t))) :=
+  (exists_elim (F. a. (sums_everywhere E n nq i one u em hs cc uc G sG dG pG V sV M M0 v dm im P gP S gS uv uj UG gUG UH gUH F (snd a) (fst a))) (extension_is_product E n nq one i u em hs cc uc M M0 dm im (SumWith E G V) sH (sum_dense E G dG V) S gS UH gUH)) ;
+# F is a holomorphic extension of S(t) = e^(-t(A + V)) to Re z > 0, and F(z) is the sum of the Dyson series at each z. There UG is the unitary group of A.
+Schema complex_dyson_sum : (Exists (F : (Pi (s t : Real) -> Operator E)) * Both (IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) (Exists (UG : (Pi (t : Real) -> Operator E)) * Both (IsGroupOf E one G sG i u n nq UG) (Forall (s t : Real) (s0 : pos E s) -> HasDysonSum E n nq i P UG V M (fn (s : Real) => finv Reals (dm s)) F s t))) :=
+  (exists_elim (UG. a. (exists_elim (UH. b. (sums_from_groups E n nq i one u em hs cc uc G sG dG pG V sV M M0 v dm im P gP S gS uv uj UG a UH b)) (stone_group_exists E one (SumWith E G V) sH i u n nq em hs uc (sum_dense E G dG V)))) (stone_group_exists E one G sG i u n nq em hs uc dG)) ;
+End ;
+End ;
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (J : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z))))) (v : (GivesLineValues (cf_reals Z) J)) (r : Nat) ;
+let K := (cf_reals Z) ;
+open power_signs K J r ;
+open l2_signs Z Points Simple Power rpart ipart ;
+let x +_P c := (gadd (vecs (normedPower K r)) x c) ;
+let -_P c := (gneg (vecs (normedPower K r)) c) ;
+Section (V : (NumFun K Points)) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice Points Real)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (b : (BoundedOutside K Points V M T))
+    (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+    (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (mulReal Z Points V) W))
+    (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (up : (UniqueChoice (Sigma (t : Real) * (el G)) (el G)))
+    (P : (Pi (t : Real) -> (Map G G))) (hP : (IsLaplaceSemigroup Z rpart ipart r Power G m B Q R q n nq P)) (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : Real) -> Real)) (i : (IsDecay K M d)) ;
+Section (cq : (CountableChoice (Path K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq)))) (one : (Id (rel (cf_ring Z)) (creal (mkInnerProductSpace Z G m B Q q) (rone (ring K))) (rone (cf_ring Z)))) (im1 : (rel (cf_ring Z))) (u : (IsImaginaryNumber (mkInnerProductSpace Z G m B Q q) im1)) ;
+Section (uv : (UniqueChoice Real (el G))) (uj : (UniqueChoice (Path K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq)) (el G))) ;
+# F(z) = e^(-z(-Laplacian + V)) for Re z > 0 is holomorphic and the sum of the Dyson series, whose terms are at most (M|z|)^k/k! in the operator norm
+Schema schroedinger_dyson_sum (S : (Pi (t : Real) -> (Map G G))) (gS : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) d S))
+  : (Exists (F : (Pi (s : Real) (t : Real) -> (Map G G))) * (Both (IsComplexExtension (mkInnerProductSpace Z G m B Q q) n nq im1 (fn (s : Real) => (finv K (d s))) S F)
+      (Exists (UG : (Pi (t : Real) -> (Map G G))) * (Both (IsGroupOf (mkInnerProductSpace Z G m B Q q) one (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (laplace_selfadjoint em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) im1 u n nq UG)
+        (Forall (s : Real) (t : Real) (s0 : (Positive K s)) -> (HasDysonSum (mkInnerProductSpace Z G m B Q q) n nq im1 P UG W M (fn (s : Real) => (finv K (d s))) F s t)))))) :=
+  (complex_dyson_sum (mkInnerProductSpace Z G m B Q q) n nq im1 one u em h cq up (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (laplace_selfadjoint em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_dense em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_positive em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) W (laplace_potential_symmetric em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) M M0 (laplace_potential_bounded em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) d i P (laplace_generates em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) S gS uv uj) ;
+End ;
+End ;
+End ;
+End ;

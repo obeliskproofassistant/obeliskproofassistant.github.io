@@ -1,0 +1,174 @@
+# texts/schroedinger/long_integral_on_line.obt
+# The integral of e^(-ct) q(t) over all t > 0 has the same value as an integral of calculus over [0, ∞) (IsLongIntegral, texts/functional_analysis/semigroup_integrals.obt) and
+# as a Lebesgue integral (IsTimeIntegral, texts/integration/integral_over_times.obt). Prepared for the kernel of the resolvent in chapter 6 of the author's thesis on Schroedinger operators (#19).
+#
+#   halves_equal, whole_from_half    the integral of an even function over [-r, r] is twice the integral over [0, r]
+#   close_in_parts                   two curves that agree on [0, m] and differ by at most k on [m, r]
+#   long_is_time_integral            the statement, for q bounded and continuous on [0, ∞)
+#
+# [WHY] e^(-c|s|) q(|s|) is cut off with a plateau at the distance n, because curve_is_line_integral needs a function that is 0 far out. Then n tends to infinity on both sides.
+use "../integration/curve_is_line_integral.obt";
+use "../functional_analysis/semigroup_integrals.obt";
+use "../integration/decay_far.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+Schema zero_minus (r : Scalar) : -(r) <= 0 - r := (fle_of_eq (calc -(r) = 0 - r by algebra)) ;
+Schema mirrored_growth (p q : Scalar) : -(p) - (-(q)) = q - p := (calc -(p) - (-(q)) = q - p by algebra) ;
+Schema halves_equal (f F : RealMap) (r : Scalar) (r0 : 0 <= r) (p : IsCurvePrimitive K Line f F (-(r)) r) (e : (Forall (t : Scalar) -> f (0 - t) = f t)) : F r - F 0 = F 0 - F (-(r)) :=
+  (eq_sym (eq_trans
+    (eq_trans
+      (eq_trans (eq_map (z. F z - F (-(r))) (calc 0 = 0 - 0 by algebra)) (eq_map (z. F (0 - 0) - F z) (calc -(r) = 0 - r by algebra)))
+      (eq_sym (mirrored_growth em complete (F (0 - r)) (F (0 - 0)))))
+    (primitives_agree em complete r0
+      (primitive_mirrored (zero_minus em complete r) (fle_trans (fle_of_eq K (0 - 0) 0 (calc 0 - 0 = 0 by algebra)) r0) p)
+      (primitive_within (fneg_nonpos r0) (fle_refl r) p) (fn (t : Scalar) (l : 0 <= t) (l' : t <= r) => e t)))) ;
+Schema part_integral (f F : RealMap) (a b : Scalar) (p : IsCurvePrimitive K Line f F a b) : IsCurveIntegral K Line f a b (F b - F a) :=
+  (exists_intro F (both p refl)) ;
+Schema two_growths (x p q m : Scalar) (e : x = q - p) (h : q - m = m - p) : x = (q - m) + (q - m) :=
+  (eq_trans e (eq_trans (calc q - p = (q - m) + (m - p) by algebra) (eq_map (z. (q - m) + z) (eq_sym h)))) ;
+Schema whole_from_half (f : RealMap) (r x : Scalar) (r0 : 0 <= r) (e : (Forall (t : Scalar) -> f (0 - t) = f t)) (i : IsCurveIntegral K Line f (-(r)) r x) : (Exists (y : Scalar) * Both (IsCurveIntegral K Line f 0 r y) (x = y + y)) :=
+  (exists_elim (F. p. (exists_intro (F r - F 0) (both
+    (part_integral em complete (primitive_within (fneg_nonpos r0) fle_refl (fst p)))
+    (two_growths em complete (snd p) (halves_equal em complete r0 (fst p) e))))) i) ;
+Schema growth_parts (a b m p q n : Scalar) : (b - a) - (q - p) = ((b - m) - (q - n)) + ((m - a) - (n - p)) := (calc (b - a) - (q - p) = ((b - m) - (q - n)) + ((m - a) - (n - p)) by algebra) ;
+Schema same_distance (x y : Scalar) (e : x = y) : |x - y| <= 0 := (fle_of_eq (eq_trans (eq_map (z. |z|) (eq_trans (eq_map (z. z - y) e) (calc y - y = 0 by algebra))) (fabs_of_nonneg fle_refl))) ;
+Schema growths_close (u w F G : RealMap) (m r k : Scalar) (m0 : 0 <= m) (l : m <= r) (p : IsCurvePrimitive K Line u F 0 r) (q : IsCurvePrimitive K Line w G 0 r)
+  (e : (Forall (t : Scalar) (a : 0 <= t) (b : t <= m) -> u t = w t)) (h : (Forall (t : Scalar) (a : m <= t) (b : t <= r) -> |u t - w t| <= k)) : |(F r - F 0) - (G r - G 0)| <= (r - m) * k :=
+  (calc |(F r - F 0) - (G r - G 0)| = |((F r - F m) - (G r - G m)) + ((F m - F 0) - (G m - G 0))| by growth_parts em complete
+    <= |(F r - F m) - (G r - G m)| + |(F m - F 0) - (G m - G 0)| by fabs_triangle
+    <= (r - m) * k + 0 by fle_add_both
+      (integral_difference_bound em K Line complete u w k m r l (F r - F m) (G r - G m) (part_integral em complete (primitive_within m0 fle_refl p)) (part_integral em complete (primitive_within m0 fle_refl q)) h)
+      (same_distance em complete (primitives_agree em complete m0 (primitive_within (fle_refl 0) l p) (primitive_within (fle_refl 0) l q) e))
+    = (r - m) * k by algebra) ;
+Schema close_in_parts (u w : RealMap) (m r k x y : Scalar) (m0 : 0 <= m) (l : m <= r) (i : IsCurveIntegral K Line u 0 r x) (j : IsCurveIntegral K Line w 0 r y)
+  (e : (Forall (t : Scalar) (a : 0 <= t) (b : t <= m) -> u t = w t)) (h : (Forall (t : Scalar) (a : m <= t) (b : t <= r) -> |u t - w t| <= k)) : |x - y| <= (r - m) * k :=
+  (exists_elim (F. p. (exists_elim (G. q. (fle_eq
+      (eq_trans (eq_map (z. |z - (G r - G 0)|) (eq_sym (snd p))) (eq_map (z. |x - z|) (eq_sym (snd q))))
+      refl (growths_close em complete m0 l (fst p) (fst q) e h))) j)) i) ;
+Schema doubled_near (x y g e : Scalar) (h : |x - y| <= half * e) (k : |y - g| <= half * e) : |(x + x) - (g + g)| <= e + e :=
+  ((fn (n : |x - g| <= e) => (calc |(x + x) - (g + g)| = |(x - g) + (x - g)| by algebra <= |x - g| + |x - g| by fabs_triangle <= e + e by fle_add_both n n))
+    (calc |x - g| = |(x - y) + (y - g)| by algebra <= |x - y| + |y - g| by fabs_triangle <= half * e + half * e by fle_add_both h k = e by fhalf_sum)) ;
+Schema difference_of_small (w v u k m : Scalar) (e : v = u) (h : |w| <= k) (j : |v| <= k) (l : k <= m) : |w - u| <= m + m :=
+  (transport (z. |w - z| <= m + m) e (calc |w - v| <= |w| + | -(v)| by fabs_triangle <= m + m by fle_add_both (fle_trans h l) (fle_eq (eq_sym fabs_neg) refl (fle_trans j l)))) ;
+Schema curve_of_continuous (V : RealMap) (c : IsContinuousMap K Line Line V) (a b : Scalar) : CurveContinuous K Line V a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. h. (exists_intro d
+    (both (fst h) (fn (s : Scalar) (as : a <= s) (sb : s <= b) (l : |s - r| < d) => (fst ((snd h) s l)))))) (((c r) e) e0))) ;
+Schema even_plateau (R t : Scalar) : plateau K Line R (0 - t) = plateau K Line R t :=
+  (eq_map (z. max 0 (1 - max 0 (z - R))) (eq_trans (eq_map (z. |z|) (calc 0 - t = -(t) by algebra)) (fabs_neg t))) ;
+Schema even_overtimes (d : RealMap) (c : Scalar) (q : RealMap) (t : Scalar) : (overTimes K d c q) (0 - t) = (overTimes K d c q) t :=
+  (eq_trans
+    (eq_map (z. d z * q (|0 - t|)) (eq_trans (eq_map (z. |z|) (calc c * (0 - t) = -(c * t) by algebra)) (fabs_neg K (c * t))))
+    (eq_map (z. d (|c * t|) * q z) (eq_trans (eq_map (z. |z|) (calc 0 - t = -(t) by algebra)) (fabs_neg t)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+  (c : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let count n := (psum K (fn (i : Nat) => 1) n) ;
+Section (q : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (qc : IsContinuousMap K (fieldNormed K) (fieldNormed K) (fn (s : (rel (ring K))) => q (|s|)))
+  (C : (rel (ring K))) (C0 : 0 <= C) (b : (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) -> |q t| <= C)) ;
+let V := (overTimes K d c q) ;
+let cut n := (fn (s : Scalar) => (overTimes K d c q) s * plateau K (fieldNormed K) (count n) s) ;
+Schema over_times_continuous : IsContinuousMap K Line Line V :=
+  (fn (s : Scalar) => times_continuous ((slope_is_continuous (fst c0) (rate_size_slope em complete i (fst c0))) s) (qc s)) ;
+Schema cut_continuous (n : Nat) : IsContinuousMap K Line Line (cut n) :=
+  (fn (s : Scalar) => times_continuous ((over_times_continuous em complete i c0 qc C0 b) s) ((slope_is_continuous (fst (fzero_lt_one K)) (plateau_slope Line (count n))) s)) ;
+Schema over_times_size (s : Scalar) : |V s| <= C * d (|c * s|) :=
+  ((fn (d0 : 0 <= d (|c * s|)) => (calc |d (|c * s|) * q (|s|)| = |d (|c * s|)| * |q (|s|)| by fabs_mul = d (|c * s|) * |q (|s|)| by fabs_of_nonneg d0
+    <= d (|c * s|) * C by fmul_le d0 (b (|s|) fabs_nonneg) = C * d (|c * s|) by algebra)) (decay_nonneg i fabs_nonneg)) ;
+Schema cut_times_size (n : Nat) (s : Scalar) : |(cut n) s| <= C * d (|c * s|) :=
+  (calc |V s * plateau K Line (count n) s| = |V s| * |plateau K Line (count n) s| by fabs_mul = |V s| * plateau K Line (count n) s by fabs_of_nonneg plateau_nonneg
+    <= |V s| * 1 by fmul_le fabs_nonneg plateau_le_one = |V s| by algebra <= C * d (|c * s|) by over_times_size em complete i c0 qc C0 b) ;
+Schema cut_times_bounded (n : Nat) (s : Scalar) : |(cut n) s| <= C :=
+  (fle_trans (cut_times_size em complete i c0 qc C0 b)
+    (calc C * d (|c * s|) <= C * 1 by fmul_le C0 (decay_le_one i fabs_nonneg) = C by algebra)) ;
+Schema cut_times_vanishes (n : Nat) : VanishesFrom K Line (cut n) (count n + 1) :=
+  (fn (s : Scalar) (l : count n + 1 <= |s|) => eq_trans (eq_map (z. V s * z) ((plateau_vanishes Line (count n)) s l)) (calc V s * 0 = 0 by algebra)) ;
+Schema cut_times_even (n : Nat) (s : Scalar) : (cut n) (0 - s) = (cut n) s :=
+  (eq_trans
+    (eq_map (z. z * plateau K Line (count n) (0 - s)) (even_overtimes em complete d c q s)) (eq_map (z. V s * z) (even_plateau em complete (count n) s))) ;
+Schema overtimes_later (t : Scalar) (t0 : 0 <= t) : V t = d (c * t) * q t :=
+  (eq_trans (eq_map (z. d z * q (|t|)) (fabs_of_nonneg (fmul_nonneg (fst c0) t0))) (eq_map (z. d (c * t) * q z) (fabs_of_nonneg t0))) ;
+Schema cut_agrees (n : Nat) (t : Scalar) (t0 : 0 <= t) (l : t <= count n) : (cut n) t = d (c * t) * q t :=
+  (eq_trans (eq_map (z. V t * z) (plateau_one K Line (count n) t (fle_eq (eq_sym (fabs_of_nonneg t0)) refl l)))
+    (eq_trans (calc V t * 1 = V t by algebra) (overtimes_later em complete i c0 qc C0 b t0))) ;
+Schema cut_far_size (n : Nat) (t : Scalar) (t0 : 0 <= t) (l : count n <= t) : C * d (|c * t|) <= C * d (c * count n) :=
+  (fmul_le C0 (decay_falls i (fmul_nonneg (fst c0) (ones_nonneg Line)) (fle_trans (fmul_le (fst c0) l) fle_abs))) ;
+Schema cut_differs (n : Nat) (t : Scalar) (t0 : 0 <= t) (l : count n <= t) : |(cut n) t - d (c * t) * q t| <= C * d (c * count n) + C * d (c * count n) :=
+  (difference_of_small em complete (overtimes_later em complete i c0 qc C0 b t0)
+    (cut_times_size em complete i c0 qc C0 b) (over_times_size em complete i c0 qc C0 b) (cut_far_size em complete i c0 qc C0 b t0 l)) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
+  (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (c : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let count n := (psum K (fn (i : Nat) => 1) n) ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let laws := (line_integral_laws em K complete I v) ;
+Section (q : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (qc : IsContinuousMap K (fieldNormed K) (fieldNormed K) (fn (s : (rel (ring K))) => q (|s|)))
+  (C : (rel (ring K))) (C0 : 0 <= C) (b : (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) -> |q t| <= C)) ;
+let u := (fn (t : Scalar) => d (c * t) * q t) ;
+let cut n := (fn (s : Scalar) => (overTimes K d c q) s * plateau K (fieldNormed K) (count n) s) ;
+let R n := (count n + 1) ;
+let far n := (C * d (c * count n)) ;
+Schema ends_nonneg (n : Nat) : Both (0 <= R n) (Both (0 <= R n + 1) (count n <= R n + 1)) :=
+  ((fn (z : 0 <= 1) => (fn (r : 0 <= R n) => both r (both (fadd_nonneg r z)
+    (fle_trans (fle_add_nonneg z) (fle_add_nonneg (R n) z)))) (fadd_nonneg (ones_nonneg Line) z)) (fst (fzero_lt_one K))) ;
+Schema cut_curve_exists (n : Nat) : (Exists (x : Scalar) * IsCurveIntegral K Line (cut n) (-(R n + 1)) (R n + 1) x) :=
+  (curve_integral_exists em complete (field_banach complete) (fn (S : (Pi (n : Nat) (f : NumFun K Scalar) -> prop)) (h : (Forall (n : Nat) -> (Exists (f : NumFun K Scalar) * (S n) f))) => function_choice cc h) uc (around_zero (fst (snd (ends_nonneg em complete v cc un uc i c0 qc C0 b n)))) (curve_of_continuous em complete (cut_continuous em complete i c0 qc C0 b n) (-(R n + 1)) (R n + 1))) ;
+Schema cut_line_value (n : Nat) (x : Scalar) (j : IsCurveIntegral K Line (cut n) (-(R n + 1)) (R n + 1) x) : IntegralIs K Scalar Bump I (cut n) x :=
+  (both_integrals_equal em complete v cc un uc (fst (ends_nonneg em complete v cc un uc i c0 qc C0 b n)) C0 (fn (s : Scalar) => cut_times_bounded em complete i c0 qc C0 b)
+    (cut_times_vanishes em complete i c0 qc C0 b) (cut_continuous em complete i c0 qc C0 b) j) ;
+Schema cut_near_curve (n : Nat) (x y : Scalar) (j : IsCurveIntegral K Line (cut n) 0 (R n + 1) x) (k : IsCurveIntegral K Line u 0 (R n + 1) y) : |x - y| <= (R n + 1 - count n) * (far n + far n) :=
+  (close_in_parts em complete (ones_nonneg Line) (snd (snd (ends_nonneg em complete v cc un uc i c0 qc C0 b n))) j k
+    (fn (t : Scalar) (a : 0 <= t) (l : t <= count n) => cut_agrees em complete i c0 qc C0 b a l)
+    (fn (t : Scalar) (a : count n <= t) (l : t <= R n + 1) => cut_differs em complete i c0 qc C0 b (fle_trans (ones_nonneg Line) a) a)) ;
+Schema cut_half_value (n : Nat) : (Exists (x : Scalar) * Both (IntegralIs K Scalar Bump I (cut n) (x + x)) (IsCurveIntegral K Line (cut n) 0 (R n + 1) x)) :=
+  (exists_elim (w. j. (exists_elim (x. h. (exists_intro x
+      (both
+        (transport (z. IntegralIs K Scalar Bump I (cut n) z) (snd h) (cut_line_value em complete v cc un uc i c0 qc C0 b j)) (fst h))))
+      (whole_from_half em complete (fst (snd (ends_nonneg em complete v cc un uc i c0 qc C0 b n))) (fn (s : Scalar) => cut_times_even em complete i c0 qc C0 b) j)))
+    (cut_curve_exists em complete v cc un uc i c0 qc C0 b n)) ;
+Schema cut_values_exist : (Exists (J : (Pi (n : Nat) -> Scalar)) * (Forall (n : Nat) -> IntegralIs K Scalar Bump I (cut n) (J n))) :=
+  (un (fn (n : Nat) (z : Scalar) => IntegralIs K Scalar Bump I (cut n) z) (fn (n : Nat) => (exists_elim (x. h. (exists_intro (x + x)
+    (both (fst h)
+      (fn (y : Scalar) (k : IntegralIs K Scalar Bump I (cut n) y) => integral_determined em complete laws k (fst h))))) (cut_half_value em complete v cc un uc i c0 qc C0 b n)))) ;
+Schema cuts_reach_value (s : Scalar) : TendsTo K (fn (n : Nat) => (cut n) s) ((overTimes K d c q) s) :=
+  (tends_eventually (eventually_map (n. l. (cuts_reach K Line (overTimes K d c q) n s l)) (constant_sums_exceed em complete (fzero_lt_one K) (|s|)))) ;
+Schema far_number (x y e : Scalar) (n : Nat) (h : |x - y| <= (R n + 1 - count n) * (far n + far n)) (k : |(1 + 1) * (C + C)| * d (c * count n) <= e) : |x - y| <= e :=
+  (fle_trans h (calc (R n + 1 - count n) * (far n + far n) = ((1 + 1) * (C + C)) * d (c * count n) by algebra
+    <= |(1 + 1) * (C + C)| * d (c * count n) by fmul_le_right (decay_nonneg i (fmul_nonneg (fst c0) (ones_nonneg Line))) fle_abs <= e by k)) ;
+Schema far_times (e : Scalar) (e0 : 0 < e) : Eventually (n. |(1 + 1) * (C + C)| * d (c * count n) <= e) :=
+  (exists_elim (z. h. (eventually_map
+      (n. l. ((snd h) (c * count n) (fle_eq refl (calc count n * c = c * count n by algebra) (cleared_quotient c0 l))))
+      (constant_sums_exceed em complete (fzero_lt_one K) (z * inv c))))
+    (decay_far i em complete ((1 + 1) * (C + C)) e0)) ;
+Schema one_cut_near (g J e a : Scalar) (n : Nat) (jj : IntegralIs K Scalar Bump I (cut n) J) (h : (Forall (t : Scalar) (l : a <= t) -> (Exists (x : Scalar) * Both (IsCurveIntegral K Line u 0 t x) (|x - g| <= half * e))))
+  (l : a <= count n) (k : |(1 + 1) * (C + C)| * d (c * count n) <= half * e) : |J - (g + g)| <= e + e :=
+  (exists_elim (x. p. (exists_elim (y. r. (transport (z. |z - (g + g)| <= e + e) (integral_determined em complete laws (fst p) jj)
+      (doubled_near em complete (far_number em complete v cc un uc i c0 qc C0 b (cut_near_curve em complete v cc un uc i c0 qc C0 b (snd p) (fst r)) k) (snd r))))
+      (h (R n + 1) (fle_trans l (snd (snd (ends_nonneg em complete v cc un uc i c0 qc C0 b n)))))))
+    (cut_half_value em complete v cc un uc i c0 qc C0 b n)) ;
+Schema cut_values_tend (g : Scalar) (o : IsLongIntegral K Line u g) (J : (Pi (n : Nat) -> Scalar)) (j : (Forall (n : Nat) -> IntegralIs K Scalar Bump I (cut n) (J n))) : TendsTo K J (g + g) :=
+  (fn (e : Scalar) (e0 : 0 < e) => ((fn (h0 : 0 < half * (half * e)) => (exists_elim (a. h. (eventually_map
+        (n. l. (transport (z. |J n - (g + g)| <= z) (fhalf_sum e) (one_cut_near em complete v cc un uc i c0 qc C0 b (j n) (snd h) (fst l) (snd l))))
+        (eventually_both (constant_sums_exceed em complete (fzero_lt_one K) a) (far_times em complete v cc un uc i c0 qc C0 b h0))))
+      (o (half * (half * e)) h0))) (fhalf_of_pos (fhalf_of_pos e0)))) ;
+# the integral of calculus over all t > 0 is the Lebesgue integral
+Schema long_is_time_integral (g : Scalar) (o : IsLongIntegral K Line u g) : IsTimeIntegral K I d c q g :=
+  (exists_elim (J. j. (exists_elim (H. h. (exists_elim (G. l. (transport (z. IntegralIs K Scalar Bump I (overTimes K d c q) z)
+        (tends_unique (snd l) (cut_values_tend em complete v cc un uc i c0 qc C0 b o j)) (fst l)))
+      (dominated_convergence em K complete Scalar Bump I laws cc un uc (fn (n : Nat) => cut n) J j (fn (t : Scalar) => False) (null_empty laws) (fn (s : Scalar) => C * d (|c * s|)) (C * H)
+        (integral_is_multiple em complete laws C h) (fn (s : Scalar) (z : Not False) (n : Nat) => cut_times_size em complete i c0 qc C0 b)
+        (overTimes K d c q) (fn (s : Scalar) (z : Not False) => cuts_reach_value em complete v cc un uc i c0 qc C0 b))))
+      (decay_integrable em complete v cc un uc i c0)))
+    (cut_values_exist em complete v cc un uc i c0 qc C0 b)) ;
+End ;
+End ;

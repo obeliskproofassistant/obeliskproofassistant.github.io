@@ -1,0 +1,261 @@
+# texts/functional_analysis/bounded_sum.obt
+# The sum A + V of a self-adjoint operator A, defined on a part of a space E with an inner product, and a bounded symmetric operator V on all of E. For the
+# Schroedinger operators A is minus the Laplacian and V the multiplication by a bounded real function (chapter 3 of the author's thesis, #19).
+#
+# How to read the names (see also unbounded_selfadjoint.obt and bounded_below_semigroup.obt):
+#   SumWith G V          the graph of A + V, on the domain of A; G is the graph of A
+#   GraphOf V            the graph of V itself (selfadjoint_spectrum.obt)
+#   FormAbove V M        each <x, V x> is a real number b with b >= -M |x|^2
+# Proved:
+# - sum_selfadjoint: A + V is self-adjoint. No completeness and no bound of V is needed;
+# - symmetric_form_real, form_above_from_bound: |V x| <= M |x| for a symmetric V gives FormAbove V M;
+# - sum_bounded_below: if also <x, A x> >= 0, then A + V has the lower bound -M;
+# - operator_selfadjoint, operator_dense, operator_bounded_below: the same for V alone.
+#
+# [WHY] symmetric_form_real needs a proof: <x, V x> is equal to its conjugate, but the laws of a ComplexField do not say that such a number z is real. As z^2 is a
+# real number r >= 0, z is a root of r or minus that root, and here the real numbers must be complete.
+use "bounded_below_semigroup.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+# b >= -m, if b^2 <= m^2
+Schema above_from_square (b m : Scalar) (m0 : 0 <= m) (h : b * b <= m * m) : 0 <= b + m :=
+  (fle_eq K (b + (-b)) 0 (b + m) (b + m) (calc b + (-b) = 0 by algebra) (refl (b + m))
+    (fle_add_both K b b (-b) m (fle_refl K b) (fle_trans K (-b) (|b|) m (fneg_le_abs K b) (fabs_le_of_square K b m m0 h)))) ;
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+# (z - c)^2 (z + c)^2 = 0, if c^2 = z^2
+Schema opposite_roots_cancel (z c : F) (e : c * c = z * z) : (z - c) * (z - c) * ((z - (-c)) * (z - (-c))) = 0 :=
+  calc (z - c) * (z - c) * ((z - (-c)) * (z - (-c)))
+    = (z * z - c * c) * (z * z - c * c)  by algebra
+    = (z * z - z * z) * (z * z - z * z)  by eq_map F F (w. (z * z - w) * (z * z - w)) (c * c) (z * z) e
+    = 0                                  by algebra ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# ---- the operator A + V ----
+
+# The graph of A + V, on the domain of A: x is related to w if A x = w - V x.
+# Example: A x = 2 x and V x = 3 x on R: 1 is related to 5.
+abbrevTerm SumWith (G : Relation E) (V : Operator E) : Relation E := (fn (x w : Vec) => G x (vsub E w (V x))) ;
+
+Schema sum_with_pair (G : Relation E) (V : Operator E) (x z : Vec) (g : G x z) : (SumWith E G V) x (z + V x) :=
+  relation_same_value E G x z (vsub E (z + V x) (V x)) (calc z = z + V x - V x by algebra) g ;
+
+# <x, w> = <v, y>, if <x, w - V y> = <v - V x, y>
+Schema sum_products (V : Operator E) (s : SymmetricOperator E V) (x v y w : Vec) (e : inner x (vsub E w (V y)) =_C inner (vsub E v (V x)) y)
+    : inner x w =_C inner v y :=
+  calc inner x w
+    =_C inner x w -_C inner x (V y) +_C inner x (V y)      by algebra
+    =_C inner x (vsub E w (V y)) +_C inner x (V y)         by sym inner_sub_right E x w (V y)
+    =_C inner (vsub E v (V x)) y +_C inner x (V y)         by e
+    =_C inner (vsub E v (V x)) y +_C inner (V x) y         by sym (s x) y
+    =_C inner v y -_C inner (V x) y +_C inner (V x) y      by inner_sub_left E v (V x) y
+    =_C inner v y                                          by algebra ;
+
+# the reverse direction
+Schema sum_products_back (V : Operator E) (s : SymmetricOperator E V) (w v x z : Vec) (e : inner w (z + V x) =_C inner v x)
+    : inner w z =_C inner (vsub E v (V w)) x :=
+  calc inner w z
+    =_C inner w z +_C inner w (V x) -_C inner w (V x)  by algebra
+    =_C inner w (z + V x) -_C inner w (V x)            by sym ip_add_right E w z (V x)
+    =_C inner v x -_C inner w (V x)                    by e
+    =_C inner v x -_C inner (V w) x                    by sym (s w) x
+    =_C inner (vsub E v (V w)) x                       by sym inner_sub_left E v (V w) x ;
+
+Schema sum_symmetric (G : Relation E) (y : SymmetricGraph E G) (V : Operator E) (s : SymmetricOperator E V) : SymmetricGraph E (SumWith E G V) :=
+  (fn (x v : Vec) (g : (SumWith E G V) x v) (x' w : Vec) (g' : (SumWith E G V) x' w) =>
+    (sum_products E V s x v x' w (y x (vsub E v (V x)) g x' (vsub E w (V x')) g'))) ;
+
+# A + V is self-adjoint, if A is self-adjoint and V is symmetric
+Schema sum_selfadjoint (G : Relation E) (t : SelfAdjointGraph E G) (V : Operator E) (s : SymmetricOperator E V) : SelfAdjointGraph E (SumWith E G V) :=
+  (both (SymmetricGraph E (SumWith E G V))
+    (Forall (w v : Vec) (a : (AdjointGraph E (SumWith E G V)) w v) -> (SumWith E G V) w v)
+    (sum_symmetric E G (fst t) V s)
+    (fn (w v : Vec) (a : (AdjointGraph E (SumWith E G V)) w v) =>
+      (snd t) w (vsub E v (V w))
+        (fn (x z : Vec) (g : G x z) => sum_products_back E V s w v x z (a x (z + V x) (sum_with_pair E G V x z g))))) ;
+
+Schema sum_dense (G : Relation E) (d : DenseDomain E G) (V : Operator E) : DenseDomain E (SumWith E G V) :=
+  (fn (x : Vec) (e : Real) (p : pos E e) =>
+    (exists_elim
+      (y. i. (exists_intro (y. PointNear E (DomainOf E (SumWith E G V)) x e y) y
+          (both ((DomainOf E (SumWith E G V)) y) (dsq E y x <=_R e)
+            (exists_elim (z. g. exists_intro (w. (SumWith E G V) y w) (z + V y) (sum_with_pair E G V y z g)) (fst i))
+            (snd i))))
+      (d x e p))) ;
+
+# ---- the lower bound ----
+
+# Each <x, V x> is a real number b with b + M |x|^2 >= 0.
+# Example: V x = -2 x on R and M = 2.
+# Counterexample: V x = -2 x on R and M = 1.
+abbrevFm FormAbove (V : Operator E) (M : Real) := (Forall (x : Vec) -> (Exists (b : Real) * Both (0_R <=_R b +_R M *_R sqnorm x) (complex b =_C inner x (V x)))) ;
+
+# a + b >= -m, if a >= 0 and b >= -m
+Schema nonneg_added (a b m : Real) (a0 : 0_R <=_R a) (h : 0_R <=_R b +_R m) : 0_R <=_R a +_R b +_R m :=
+  (fle_eq Reals (0_R +_R 0_R) 0_R (a +_R (b +_R m)) (a +_R b +_R m) (calc 0_R +_R 0_R =_R 0_R by algebra) (calc a +_R (b +_R m) =_R a +_R b +_R m by algebra)
+    (fle_add_both Reals 0_R a 0_R (b +_R m) a0 h)) ;
+
+Schema sum_value_real (V : Operator E) (x w : Vec) (a b : Real) (e : complex a =_C inner x (vsub E w (V x))) (f : complex b =_C inner x (V x))
+    : complex (a +_R b) =_C inner x w :=
+  calc complex (a +_R b)
+    =_C complex a +_C complex b                          by creal_add E a b
+    =_C inner x (vsub E w (V x)) +_C complex b           by e
+    =_C inner x (vsub E w (V x)) +_C inner x (V x)       by f
+    =_C inner x w -_C inner x (V x) +_C inner x (V x)    by inner_sub_right E x w (V x)
+    =_C inner x w                                        by algebra ;
+
+# <x, (A + V) x> >= -M |x|^2, if <x, A x> >= 0 and <x, V x> >= -M |x|^2
+Schema sum_bounded_below (G : Relation E) (p : PositiveGraph E G) (V : Operator E) (s : SymmetricOperator E V) (M : Real) (f : FormAbove E V M)
+    : BoundedBelowGraph E (SumWith E G V) M :=
+  (both (SymmetricGraph E (SumWith E G V))
+    (Forall (x w : Vec) (g : (SumWith E G V) x w) -> (Exists (c : Real) * Both (0_R <=_R c +_R M *_R sqnorm x) (complex c =_C inner x w)))
+    (sum_symmetric E G (fst p) V s)
+    (fn (x w : Vec) (g : (SumWith E G V) x w) =>
+      (exists_elim
+        (a. i. (exists_elim
+            (b. j. (exists_intro (c. Both (0_R <=_R c +_R M *_R sqnorm x) (complex c =_C inner x w)) (a +_R b)
+                (both (0_R <=_R a +_R b +_R M *_R sqnorm x) (complex (a +_R b) =_C inner x w)
+                  (nonneg_added E a b (M *_R sqnorm x) (fst i) (fst j))
+                  (sum_value_real E V x w a b (snd i) (snd j)))))
+            (f x)))
+        ((snd p) x (vsub E w (V x)) g)))) ;
+
+# ---- V alone ----
+
+Schema operator_symmetric (V : Operator E) (s : SymmetricOperator E V) : SymmetricGraph E (GraphOf E V) :=
+  (fn (x z : Vec) (g : V x = z) (x' z' : Vec) (g' : V x' = z') =>
+    (calc inner x z'
+      =_C inner x (V x')  by sym g' in Vec
+      =_C inner (V x) x'  by sym (s x) x'
+      =_C inner z x'      by g in Vec)) ;
+
+Schema operator_selfadjoint (V : Operator E) (s : SymmetricOperator E V) : SelfAdjointGraph E (GraphOf E V) :=
+  (both (SymmetricGraph E (GraphOf E V)) (Forall (w v : Vec) (a : (AdjointGraph E (GraphOf E V)) w v) -> V w = v)
+    (operator_symmetric E V s)
+    (fn (w v : Vec) (a : (AdjointGraph E (GraphOf E V)) w v) =>
+      (inner_product_separates (vectors E) C (form_of E) (fst (fst (space_laws E))) (snd (snd (snd (snd (snd (fst (space_laws E))))))) (V w) v
+        (y. calc inner (V w) y =_C inner w (V y) by (s w) y =_C inner v y by a y (V y) (refl (V y)))))) ;
+
+Schema operator_dense (V : Operator E) : DenseDomain E (GraphOf E V) :=
+  (fn (x : Vec) (e : Real) (p : pos E e) =>
+    (exists_intro (y. PointNear E (DomainOf E (GraphOf E V)) x e y) x
+      (both ((DomainOf E (GraphOf E V)) x) (dsq E x x <=_R e) (exists_intro (z. V x = z) (V x) (refl (V x))) (dsq_near E x e p)))) ;
+
+Schema operator_bounded_below (V : Operator E) (s : SymmetricOperator E V) (M : Real) (f : FormAbove E V M) : BoundedBelowGraph E (GraphOf E V) M :=
+  (both (SymmetricGraph E (GraphOf E V))
+    (Forall (x z : Vec) (g : V x = z) -> (Exists (b : Real) * Both (0_R <=_R b +_R M *_R sqnorm x) (complex b =_C inner x z)))
+    (operator_symmetric E V s)
+    (fn (x z : Vec) (g : V x = z) =>
+      transport Vec (u. (Exists (b : Real) * Both (0_R <=_R b +_R M *_R sqnorm x) (complex b =_C inner x u))) (V x) z g (f x))) ;
+End ;
+
+# ---- the lower bound from |V x| <= M |x| ----
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (RealField E)) ;
+open inner_signs E ;
+
+# (z - r)(z - r) = |z - r|^2 for a z that is its own conjugate, and a real number r
+Schema square_of_shifted (z : Complex) (h : conj z =_C z) (r : Real) : complex (sqabs (z -_C complex r)) =_C (z -_C complex r) *_C (z -_C complex r) :=
+  calc complex (sqabs (z -_C complex r))
+    =_C conj (z -_C complex r) *_C (z -_C complex r)         by modulus_product E (z -_C complex r)
+    =_C (conj z -_C conj (complex r)) *_C (z -_C complex r)  by group_hom_sub C C (a. conj a) (a. b. cbar_add E a b) z (complex r)
+    =_C (z -_C conj (complex r)) *_C (z -_C complex r)       by h
+    =_C (z -_C complex r) *_C (z -_C complex r)              by cbar_real E r ;
+
+# z is r or -r, if z z = |z|^2 = r r; "is" means here that the distance is 0
+Schema root_or_minus (z : Complex) (h : conj z =_C z) (r : Real) (e : r *_R r =_R sqabs z)
+    : Or (sqabs (z -_C complex r) =_R 0_R) (sqabs (z -_C complex (gneg R r)) =_R 0_R) :=
+  proof
+    have zz : complex r *_C complex r =_C z *_C z
+      by (calc complex r *_C complex r
+        =_C complex (r *_R r)  by sym creal_mul E r r
+        =_C complex (sqabs z)  by e in Real
+        =_C conj z *_C z       by modulus_product E z
+        =_C z *_C z            by h)
+    have m : complex (gneg R r) =_C gneg C (complex r) by group_hom_neg R C (a. complex a) (a. b. creal_add E a b) r
+    have o : sqabs (z -_C complex r) *_R sqabs (z -_C complex (gneg R r)) =_R 0_R
+      by (creal_injective E (sqabs (z -_C complex r) *_R sqabs (z -_C complex (gneg R r))) 0_R
+        (calc complex (sqabs (z -_C complex r) *_R sqabs (z -_C complex (gneg R r)))
+          =_C complex (sqabs (z -_C complex r)) *_C complex (sqabs (z -_C complex (gneg R r)))
+              by creal_mul E (sqabs (z -_C complex r)) (sqabs (z -_C complex (gneg R r)))
+          =_C (z -_C complex r) *_C (z -_C complex r) *_C complex (sqabs (z -_C complex (gneg R r)))
+              by square_of_shifted em E sup z h r
+          =_C (z -_C complex r) *_C (z -_C complex r) *_C ((z -_C complex (gneg R r)) *_C (z -_C complex (gneg R r)))
+              by square_of_shifted em E sup z h (gneg R r)
+          =_C (z -_C complex r) *_C (z -_C complex r) *_C ((z -_C gneg C (complex r)) *_C (z -_C gneg C (complex r)))
+              by eq_map Complex Complex (w. (z -_C w) *_C (z -_C w)) (complex (gneg R r)) (gneg C (complex r)) m
+          =_C 0_C            by opposite_roots_cancel (cf_ring (field_of E)) z (complex r) zz
+          =_C complex 0_R    by sym creal_zero E))
+    show Or (sqabs (z -_C complex r) =_R 0_R) (sqabs (z -_C complex (gneg R r)) =_R 0_R)
+      by (or_elim (sqabs (z -_C complex r) =_R 0_R) (sqabs (z -_C complex r) ≠_R 0_R)
+        (Or (sqabs (z -_C complex r) =_R 0_R) (sqabs (z -_C complex (gneg R r)) =_R 0_R))
+        (a. or_left (sqabs (z -_C complex r) =_R 0_R) (sqabs (z -_C complex (gneg R r)) =_R 0_R) a)
+        (n. (or_right (sqabs (z -_C complex r) =_R 0_R) (sqabs (z -_C complex (gneg R r)) =_R 0_R)
+            (fmul_zero Reals (sqabs (z -_C complex r)) (sqabs (z -_C complex (gneg R r))) n o)))
+        (em (sqabs (z -_C complex r) =_R 0_R)))
+  qed ;
+
+# each real number is a product <v, x>, if x is not 0
+Schema real_is_product (x : Vec) (n : sqnorm x ≠_R 0_R) (r : Real) : inner (complex (r *_R finv Reals (sqnorm x)) \Scaling x) x =_C complex r :=
+  calc inner (complex (r *_R finv Reals (sqnorm x)) \Scaling x) x
+    =_C complex (r *_R finv Reals (sqnorm x)) *_C inner x x           by real_moves_left E (r *_R finv Reals (sqnorm x)) x x
+    =_C complex (r *_R finv Reals (sqnorm x)) *_C complex (sqnorm x)  by sym square_real E x
+    =_C complex (r *_R finv Reals (sqnorm x) *_R sqnorm x)            by sym creal_mul E (r *_R finv Reals (sqnorm x)) (sqnorm x)
+    =_C complex (r *_R (finv Reals (sqnorm x) *_R sqnorm x))
+        by rmul_assoc (ring Reals) r (finv Reals (sqnorm x)) (sqnorm x) in Real
+    =_C complex (r *_R 1_R)                                           by finv_left Reals (sqnorm x) n in Real
+    =_C complex r                                                     by ring_one_right (ring Reals) r in Real ;
+
+Schema product_is_real_number (x y : Vec) (n : sqnorm x ≠_R 0_R) (r : Real) (e : sqabs (inner x y -_C complex r) =_R 0_R) : inner x y =_C complex r :=
+  proof
+    let v := (complex (r *_R finv Reals (sqnorm x)) \Scaling x)
+    have k : inner v x =_C complex r by real_is_product em E sup x n r
+    show inner x y =_C complex r
+      by (calc inner x y
+        =_C inner v x
+            by products_equal E x y v x (transport Complex (c. sqabs (inner x y -_C c) =_R 0_R) (complex r) (inner v x) (eq_sym Complex (inner v x) (complex r) k) e)
+        =_C complex r  by k)
+  qed ;
+
+# <x, y> is a real number, if it is its own conjugate
+Schema product_real (x y : Vec) (h : conj (inner x y) =_C inner x y) : (Exists (b : Real) * complex b =_C inner x y) :=
+  (or_elim (sqnorm x =_R 0_R) (sqnorm x ≠_R 0_R) (Exists (b : Real) * complex b =_C inner x y)
+    (e. (exists_intro (b. complex b =_C inner x y) 0_R
+        (calc complex 0_R
+          =_C 0_C        by creal_zero E
+          =_C inner 0 y  by sym inner_zero_left E y
+          =_C inner x y  by sym square_definite E x e in Vec)))
+    (n. (exists_elim
+        (r. i. (or_elim (sqabs (inner x y -_C complex r) =_R 0_R) (sqabs (inner x y -_C complex (gneg R r)) =_R 0_R) (Exists (b : Real) * complex b =_C inner x y)
+            (a. (exists_intro (b. complex b =_C inner x y) r (eq_sym Complex (inner x y) (complex r) (product_is_real_number em E sup x y n r a))))
+            (a. (exists_intro (b. complex b =_C inner x y) (gneg R r)
+                (eq_sym Complex (inner x y) (complex (gneg R r)) (product_is_real_number em E sup x y n (gneg R r) a))))
+            (root_or_minus em E sup (inner x y) h r (snd (fst i)))))
+        (square_root (mkCompleteOrderedField Reals sup) (sqabs (inner x y)) (modulus_nonneg E (inner x y)))))
+    (em (sqnorm x =_R 0_R))) ;
+
+# <x, V x> is a real number for a symmetric V
+Schema symmetric_form_real (V : Operator E) (s : SymmetricOperator E V) (x : Vec) : (Exists (b : Real) * complex b =_C inner x (V x)) :=
+  (product_real em E sup x (V x)
+    (calc conj (inner x (V x)) =_C inner (V x) x by sym ip_hermitian E (V x) x =_C inner x (V x) by (s x) x)) ;
+
+# -M |x|^2 <= <x, V x>, if |V x| <= M |x|
+Schema form_above_from_bound (V : Operator E) (s : SymmetricOperator E V) (M : Real) (m : 0_R <=_R M) (k : OperatorSquaresBelow E V M) : FormAbove E V M :=
+  (fn (x : Vec) =>
+    (exists_elim
+      (b. e. (exists_intro (b. Both (0_R <=_R b +_R M *_R sqnorm x) (complex b =_C inner x (V x))) b
+          (both (0_R <=_R b +_R M *_R sqnorm x) (complex b =_C inner x (V x))
+            (above_from_square Reals b (M *_R sqnorm x) (fmul_nonneg Reals M (sqnorm x) m (square_nonneg E x))
+              (fle_eq Reals (sqabs (inner x (V x))) (b *_R b) (M *_R sqnorm x *_R (M *_R sqnorm x)) (M *_R sqnorm x *_R (M *_R sqnorm x))
+                (calc sqabs (inner x (V x)) =_R sqabs (complex b) by sym e in Complex =_R b *_R b by modulus_of_real E b)
+                (refl (M *_R sqnorm x *_R (M *_R sqnorm x)))
+                ((form_below_operator E V M k) x)))
+            e)))
+      (symmetric_form_real em E sup V s x))) ;
+End ;

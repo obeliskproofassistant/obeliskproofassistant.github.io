@@ -1,0 +1,135 @@
+# texts/functional_analysis/plane_slopes.obt
+# The translations of functions on the plane, and their derivatives at time 0.
+#
+# How to read the names (IsPlaneMap: plane_space.obt; HasSlope0: time_family.obt):
+#   MovesFirst U    U(t) Phi f = Phi g with g(x, y) = f(x + t, y)
+#   MovesSecond W   W(t) Phi f = Phi g with g(x, y) = f(x, y + t)
+# Proved:
+# - slope_after_bounded: a bounded linear map that commutes with the family carries slopes to slopes;
+# - slope_of_plane_shift: if |f(x + h, y) - f(x, y) - h g(x, y)| <= C h^2, then U(t) Phi f has the slope - Phi g at 0.
+#   (The sign is that of HasSlope0: U(h) v is near v - h w for the slope w.)
+use "plane_density.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema quadratic_step (C B e h s : Scalar) (B0 : 0 <= C * C * B) (h0 : 0 <= h) (k : h <= inv s) (a : inv s * (inv s * (C * C * B)) <= e * e) : C * (h * h) *
+  (C * (h * h)) * B <= h * e * (h * e) :=
+  (calc C * (h * h) * (C * (h * h)) * B = h * h * (h * h * (C * C * B)) by algebra
+    <= h * h * (inv s * inv s * (C * C * B)) by fmul_le K (h * h * (C * C * B)) (inv s * inv s * (C * C * B)) (h * h) (fsquare_nonneg K h)
+      (fmul_le_right K (h * h) (inv s * inv s) (C * C * B) B0 (fsquare_le K h (inv s) h0 k))
+    = h * h * (inv s * (inv s * (C * C * B))) by algebra <= h * h * (e * e) by fmul_le K (inv s * (inv s * (C * C * B))) (e * e) (h * h)
+      (fsquare_nonneg K h) a = h * e * (h * e) by algebra) ;
+Schema moved_beyond (N M x h : Scalar) (N0 : 0 <= N) (M0 : 0 <= M) (h0 : 0 <= h) (h1 : h <= 1) (k : N + M + 1 <= |x|) : N <= |x + h| :=
+  (order_from_gap K (N + 1) (|x + h| + 1) N (|x + h|)
+    (calc N + 1 <= N + 1 + M by fle_add_nonneg K (N + 1) M M0 = N + M + 1 by algebra <= |x| by k = |x + h +
+      (-h)| by algebra <= |x + h| + | -h| by fabs_triangle K (x + h) (-h) = |x + h| + |h| by fabs_neg K h at | -h|
+      = |x + h| + h by fabs_of_nonneg K h h0 at |h| <= |x + h| + 1 by fle_add_both K (|x + h|) (|x + h|) h 1 (fle_refl K (|x + h|)) h1)
+    (calc |x + h| + 1 - (N + 1) = |x + h| - N by algebra)) ;
+Schema gap_regrouped (a b c : Scalar) : a - b - c = a - (b + c) := (calc a - b - c = a - (b + c) by algebra) ;
+Schema zeros_agree (a b c h : Scalar) (e : a = 0) (e' : b = 0) (e'' : c = 0) : a = b + h * c :=
+  (eq_trans Scalar a 0 (b + h * c) e (eq_sym Scalar (b + h * c) 0 (calc b + h * c = 0 + h * c by e' at b = 0 + h * 0 by e'' at c = 0 by algebra))) ;
+Schema first_below_total (N M a : Scalar) (M0 : 0 <= M) (k : N + M + 1 <= a) : N <= a :=
+  (fle_trans K N (N + M) a (fle_add_nonneg K N M M0) (fle_trans K (N + M) (N + M + 1) a (fle_add_nonneg K (N + M) 1 (one_at_least_zero K)) k)) ;
+Schema second_below_total (N M a : Scalar) (N0 : 0 <= N) (k : N + M + 1 <= a) : M <= a :=
+  (fle_trans K M (N + M) a (second_bound_below_sum K N M N0) (fle_trans K (N + M) (N + M + 1) a (fle_add_nonneg K (N + M) 1 (one_at_least_zero K)) k)) ;
+Schema inverse_at_most_unit (s : Scalar) (s1 : 1 <= s) : inv s <= 1 :=
+  ((fn (s0 : 0 < s) => (calc inv s = inv s * 1 by algebra <= inv s * s by fmul_le K 1 s (inv s) (fst (finv_pos K s s0)) s1 = 1 by finv_left K s
+    (fpos_ne_zero K s s0))) (flt_le_trans K 0 1 s (fzero_lt_one K) s1)) ;
+Section (E : NormedSpace K) (S T : TimeFamily K E) (G : Fun K E E) (lG : IsLinear K E E G) (b : rel (ring K)) (b0 : flt K (rzero (ring K)) b)
+  (bG : (Forall (x : Vec E) -> |G x|_E <= b * |x|_E)) ;
+Schema bound_shared (e h : Scalar) : b * (h * (e * inv b)) = h * e := (calc b * (h * (e * inv b)) = inv b * b * (h * e) by algebra = 1 *
+  (h * e) by finv_left K b (fpos_ne_zero K b b0) at inv b * b = h * e by algebra) ;
+Schema near_after_bounded (e : Scalar) (x y : Vec E) (h : IsNear K E e x y) : IsNear K E (b * e) (G x) (G y) :=
+  (transport (Vec E) (z. |z|_E <= b * e) (G (x -_E y)) (G x -_E G y) (linear_sub K E E G lG x y)
+    (fle_trans K (|G (x -_E y)|_E) (b * |x -_E y|_E) (b * e) (bG (x -_E y)) (fmul_le K (|x -_E y|_E) e b (fst b0) h))) ;
+Schema multiple_line (h : Scalar) (x y : Vec E) : G (x -_E h y) =_E G x -_E h \Scaling_E G y :=
+  (eq_trans (Vec E) (G (x -_E h y)) (G x -_E G (h y)) (G x -_E h \Scaling_E G y) (linear_sub K E E G lG x (h y))
+    (eq_map (Vec E) (Vec E) (z. G x -_E z) (G (h y)) (h \Scaling_E G y) ((snd lG) h y))) ;
+# See the head of the file.
+Schema slope_after_bounded (x y : Vec E) (c : (Forall (h : Scalar) (h0 : 0 <= h) -> (T h) (G x) =_E G ((S h) x))) (s : HasSlope0 K E S x y) : HasSlope0 K E T
+  (G x) (G y) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d. a. exists_intro (d. Both (0 < d)
+    (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((T h) (G x)) (G x -_E h \Scaling_E G y))) d
+    (both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((T h) (G x)) (G x -_E h \Scaling_E G y)) (fst a)
+      (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) => near_replaced K E (h * e) (G ((S h) x)) ((T h) (G x)) (G (x -_E h y)) (G x -_E h \Scaling_E G y)
+        (eq_sym (Vec E) ((T h) (G x)) (G ((S h) x)) (c h h0)) (multiple_line K E S T G lG b b0 bG h x y)
+        (transport Scalar (z. IsNear K E z (G ((S h) x)) (G (x -_E h y))) (b * (h * (e * inv b))) (h * e) (bound_shared K E S T G lG b b0 bG e h)
+          (near_after_bounded K E S T G lG b b0 bG (h * (e * inv b)) ((S h) x) (x -_E h y) ((snd a) h h0 i))))))
+    (s (e * inv b) (fmul_pos K e (inv b) e0 (finv_pos K b b0)))) ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let Fam := (Pi (t : Real) -> Operator E) ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let Tame f := (IsTame Reals f) ;
+Schema norm_below_root (v : Vec) (a : Real) (a0 : 0_R <=_R a) (k : sqnorm v <=_R a *_R a) : n v <=_R a :=
+  (fle_of_square_le Reals (n v) a a0 (fle_eq Reals (sqnorm v) (n v *_R n v) (a *_R a) (a *_R a) (eq_sym Real (n v *_R n v) (sqnorm v) (fst (nq v)))
+    (refl (a *_R a)) k)) ;
+Schema minus_opposite (x y : Vec) (c : Complex) : x + c \Scaling y = x - c \Scaling (- y) :=
+  (eq_trans Vec (x + c \Scaling y) (x - (- (c \Scaling y))) (x - c \Scaling (- y)) (calc x + c \Scaling y = x - (- (c \Scaling y)) by algebra)
+    (eq_map Vec Vec (z. x - z) (- (c \Scaling y)) (c \Scaling (- y)) (eq_sym Vec (c \Scaling (- y)) (- (c \Scaling y))
+    (group_hom_neg (vectors E) (vectors E) (v. c \Scaling v) (v. w. scale_sum_of_vectors E c v w) y)))) ;
+Section (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E))) (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar)
+  (U : (Pi (t : el (Rx E)) -> Operator E)) ;
+# Example: L^2(R^2) with (U(t) f)(x, y) = f(x + t, y).
+# Counterexample: the same with (U(t) f)(x, y) = f(x - t, y).
+abbrevFm MovesFirst := (Forall (t : Real) (f : PlaneMap) (a : Tame f) -> (U t) (Phi f) = Phi (fn (x y : Real) => f (x +_R t) y)) ;
+Section (u : MovesFirst E n nq Phi Ar m U) (f g : (Pi (x y : el (Rx E)) -> el (Rx E))) (tf : IsTame (cf_reals (field_of E)) f)
+  (tg : IsTame (cf_reals (field_of E)) g) (c : el (Rx E))
+  (q : (Forall (x y h : Real) -> fabs Reals (f (x +_R h) y -_R f x y -_R h *_R g x y) <=_R c *_R (h *_R h))) ;
+let line h := (fn (x y : Real) => f x y +_R h *_R g x y) ;
+Schema tame_line (h : Real) : Tame (line h) := (tame_sum Reals f (fn (x y : Real) => h *_R g x y) tf (tame_multiple Reals h g tg)) ;
+Schema line_vector (h : Real) : Phi (line h) = Phi f - complex h \Scaling (- Phi g) :=
+  (eq_trans Vec (Phi (line h)) (Phi f + complex h \Scaling Phi g) (Phi f - complex h \Scaling (- Phi g))
+    (eq_trans Vec (Phi (line h)) (Phi f + Phi (fn (x y : Real) => h *_R g x y)) (Phi f + complex h \Scaling Phi g)
+    ((fst (fst (snd m))) f (fn (x y : Real) => h *_R g x y) tf (tame_multiple Reals h g tg))
+      (eq_map Vec Vec (z. Phi f + z) (Phi (fn (x y : Real) => h *_R g x y)) (complex h \Scaling Phi g) ((snd (fst (snd m))) h g tg)))
+      (minus_opposite E n nq (Phi f) (Phi g) (complex h))) ;
+Section (M L : el (Rx E)) (i : IsTameBy (cf_reals (field_of E)) M f) (j : IsTameBy (cf_reals (field_of E)) L g) ;
+let r := (M +_R L +_R 1_R) ;
+Schema shift_near_line (h : Real) (h0 : 0_R <=_R h) (h1 : h <=_R 1_R) : dsq E ((U h) (Phi f)) (Phi f - complex h \Scaling (- Phi g)) <=_R c *_R (h *_R h) *_R
+  (c *_R (h *_R h)) *_R (Ar *_R (r *_R r)) :=
+  (transport Vec (v. dsq E ((U h) (Phi f)) v <=_R c *_R (h *_R h) *_R (c *_R (h *_R h)) *_R (Ar *_R (r *_R r))) (Phi (line h))
+    (Phi f - complex h \Scaling (- Phi g)) (line_vector E n nq Phi Ar m U u f g tf tg c q h)
+    (transport Vec (v. dsq E v (Phi (line h)) <=_R c *_R (h *_R h) *_R (c *_R (h *_R h)) *_R (Ar *_R (r *_R r))) (Phi (fn (x y : Real) => f (x +_R h) y))
+      ((U h) (Phi f)) (eq_sym Vec ((U h) (Phi f)) (Phi (fn (x y : Real) => f (x +_R h) y)) (u h f tf))
+      (phi_near E Phi Ar m (fn (x y : Real) => f (x +_R h) y) (line h) (tame_after_shift Reals h f tf) (tame_line E n nq Phi Ar m U u f g tf tg c q h)
+        (c *_R (h *_R h)) r r (fadd_nonneg Reals (M +_R L) 1_R (fadd_nonneg Reals M L (fst i) (fst j)) (one_at_least_zero Reals)) (fadd_nonneg Reals (M +_R L) 1_R (fadd_nonneg Reals M L (fst i) (fst j)) (one_at_least_zero Reals))
+        (fn (x y : Real) => transport Real (w. fabs Reals w <=_R c *_R (h *_R h)) (f (x +_R h) y -_R f x y -_R h *_R g x y)
+          (f (x +_R h) y -_R (f x y +_R h *_R g x y)) (gap_regrouped Reals (f (x +_R h) y) (f x y) (h *_R g x y)) (q x y h))
+        (fn (x y : Real) (k : r <=_R fabs Reals x) => zeros_agree Reals (f (x +_R h) y) (f x y) (g x y) h
+          ((fst (snd (snd (snd i)))) (x +_R h) y (moved_beyond Reals M L x h (fst i) (fst j) h0 h1 k))
+          ((fst (snd (snd (snd i)))) x y (first_below_total Reals M L (fabs Reals x) (fst j) k))
+            ((fst (snd (snd (snd j)))) x y (second_below_total Reals M L (fabs Reals x) (fst i) k)))
+        (fn (x y : Real) (k : r <=_R fabs Reals y) => zeros_agree Reals (f (x +_R h) y) (f x y) (g x y) h
+          ((snd (snd (snd (snd i)))) (x +_R h) y (first_below_total Reals M L (fabs Reals y) (fst j) k))
+          ((snd (snd (snd (snd i)))) x y (first_below_total Reals M L (fabs Reals y) (fst j) k))
+            ((snd (snd (snd (snd j)))) x y (second_below_total Reals M L (fabs Reals y) (fst i) k)))))) ;
+Schema total_area_nonneg : 0_R <=_R c *_R c *_R (Ar *_R (r *_R r)) := (fmul_nonneg Reals (c *_R c) (Ar *_R (r *_R r)) (fsquare_nonneg Reals c)
+  (fmul_nonneg Reals Ar (r *_R r) (fst m) (fsquare_nonneg Reals r))) ;
+Schema shift_near_at (e h s : Real) (e0 : pos E e) (s1 : 1_R <=_R s) (a : finv Reals s *_R (finv Reals s *_R (c *_R c *_R (Ar *_R (r *_R r)))) <=_R e *_R e)
+  (h0 : 0_R <=_R h) (k : h <=_R finv Reals s) : IsNear Reals N (h *_R e) ((U h) (Phi f)) (Phi f - complex h \Scaling (- Phi g)) :=
+  (norm_below_root E n nq ((U h) (Phi f) - (Phi f - complex h \Scaling (- Phi g))) (h *_R e) (fmul_nonneg Reals h e h0 (fst e0))
+    (fle_trans Reals (dsq E ((U h) (Phi f)) (Phi f - complex h \Scaling (- Phi g))) (c *_R (h *_R h) *_R (c *_R (h *_R h)) *_R (Ar *_R (r *_R r)))
+    (h *_R e *_R (h *_R e))
+    (shift_near_line E n nq Phi Ar m U u f g tf tg c q M L i j h h0 (fle_trans Reals h (finv Reals s) 1_R k (inverse_at_most_unit Reals s s1)))
+    (quadratic_step Reals c (Ar *_R (r *_R r)) e h s (total_area_nonneg E n nq Phi Ar m U u f g tf tg c q M L i j) h0 k a))) ;
+Schema slope_with_bounds : HasSlope0 Reals N U (Phi f) (- Phi g) :=
+  (fn (e : Real) (e0 : pos E e) => exists_elim (s. a. exists_intro (d. Both (pos E d)
+    (Forall (h : Real) (h0 : 0_R <=_R h) (k : h <=_R d) -> IsNear Reals N (h *_R e) ((U h) (Phi f)) (Phi f - complex h \Scaling (- Phi g)))) (finv Reals s)
+    (both (pos E (finv Reals s)) (Forall (h : Real) (h0 : 0_R <=_R h) (k : h <=_R finv Reals s) -> IsNear Reals N (h *_R e) ((U h) (Phi f))
+      (Phi f - complex h \Scaling (- Phi g))) (finv_pos Reals s (flt_le_trans Reals 0_R 1_R s (fzero_lt_one Reals) (fst (fst a))))
+      (fn (h : Real) (h0 : 0_R <=_R h) (k : h <=_R finv Reals s) => shift_near_at E n nq Phi Ar m U u f g tf tg c q M L i j e h s e0 (fst (fst a))
+        (snd a) h0 k)))
+    (fine_scale Reals (c *_R c *_R (Ar *_R (r *_R r))) (e *_R e) 0_R (total_area_nonneg E n nq Phi Ar m U u f g tf tg c q M L i j) (fmul_pos Reals e e e0 e0)
+      (fle_refl Reals 0_R))) ;
+End ;
+# See the head of the file.
+Schema slope_of_plane_shift : HasSlope0 Reals N U (Phi f) (- Phi g) := (exists_elim
+  (M. i. exists_elim (L. j. slope_with_bounds E n nq Phi Ar m U u f g tf tg c q M L i j) tg) tf) ;
+End ;
+End ;
+End ;

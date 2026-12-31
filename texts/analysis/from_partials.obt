@@ -118,9 +118,7 @@ Schema first_axis_point (E : NormedSpace K) (x : Vec E) (w : Scalar) (u : Vec E)
       (z. vpair K E (fieldNormed K) (x +_E t u) z)
       (w + t * 0)
       w
-      (calc w + t * 0
-        = w + 0  by ring_mul_zero Ring t
-        = w      by group_zero_right Group w))) ;
+      (calc w + t * 0 = w by algebra))) ;
 Schema along_value (E G : NormedSpace K) (f : Fun K E G) (x u : Vec E) (t : Scalar)
     : (alongLine K E G f x u) t =_G f ((lineThrough K E x u) t) := refl (f ((lineThrough K E x u) t)) ;
 Schema along_level (E G : NormedSpace K) (f : Fun K (normedProduct K E (fieldNormed K)) G) (x : Vec E) (w : Scalar)
@@ -167,9 +165,7 @@ Schema last_axis_point (E : NormedSpace K) (x : Vec E) (w z : Scalar)
       (calc x +_E (z - w) \Scaling_E 0_E
         =_E x +_E 0_E  by scaled_zero K E (z - w)
         =_E x          by group_zero_right (vecs E) x)
-      (calc w + (z - w) * 1
-        = w + (z - w)  by ring_one_right Ring (z - w)
-        = z            by group_add_sub Group w z))) ;
+      (calc w + (z - w) * 1 = z by algebra))) ;
 Schema along_remainder (E G : NormedSpace K) (f : Fun K E G) (x u : Vec E) (M : Fun K (fieldNormed K) G)
     (z : Scalar)
     : remainder K (fieldNormed K) G (alongLine K E G f x u) 0 M z =_G f ((lineThrough K E x u) z) -_G f ((lineThrough K E x u) 0) -_G M (z - 0) :=
@@ -587,58 +583,50 @@ Schema last_near (E G : NormedSpace K) (f g : Fun K (normedProduct K E (fieldNor
 
 # ---- K^n ----
 
-# The type of the sequences c(0), c(1), ... of vectors of G.
-# Example: c(i) = (i, 1) in R^2.
-abbrevTerm VectorFamily (G : NormedSpace K) : Large := (Pi (i : Nat) -> Vec G) ;
-
-# The type of the sequences g(0), g(1), ... of maps from E to G.
-# Example: g(i)(x) = x^i on R.
-abbrevTerm MapsFamily (E G : NormedSpace K) : Large := (Pi (i : Nat) -> Fun K E G) ;
-
 # The type of the functions that give each sequence c of vectors of G a map from E to G, as a matrix is given by its columns.
 # Example: E = R^2: c gives the map (x, y) -> x c(1) + y c(0).
-abbrevTerm Columns (E G : NormedSpace K) : Large := (Pi (c : VectorFamily K G) -> Fun K E G) ;
+abbrevTerm Columns (E G : NormedSpace K) : Large := (Pi (c : Family K G) -> Fun K E G) ;
 
 # From a rule H for the space E a rule for E × K: the map (u, t) -> H(c(1), c(2), ...)(u) + t c(0).
 # Example: E = R with H(c)(x) = x c(0): the map (x, y) -> x c(1) + y c(0) on R^2.
 abbrevTerm nextColumns (E G : NormedSpace K) (H : Columns K E G) : Columns K (normedProduct K E (fieldNormed K)) G :=
-  (fn (c : VectorFamily K G) => splitDerivative K E G (H (fn (i : Nat) => c (succ i))) (c zero)) ;
+  (fn (c : Family K G) => splitDerivative K E G (H (fn (i : Nat) => c (succ i))) (c zero)) ;
 
 # The map v -> v(n-1) c(n-1) + ... + v(0) c(0) on K^n: the linear map with the columns c(i).
 # Example: n = 2, c(1) = 3 and c(0) = 5: (x, y) -> 3 x + 5 y.
 abbrevTerm fromColumns (G : NormedSpace K) (n : Nat) : Columns K (normedPower K n) G :=
   (nat_rec (k. Columns K (normedPower K k) G)
-    (fn (c : VectorFamily K G) => zeroMap K (normedPower K zero) G)
+    (fn (c : Family K G) => zeroMap K (normedPower K zero) G)
     (k. h. nextColumns K (normedPower K k) G h)
     n) ;
 
 # The values g(0)(a), g(1)(a), ... of the maps g(i) at the point a.
 # Example: g(i)(x) = x^i and a = 2: 1, 2, 4, ...
-abbrevTerm levelValuesAt (E G : NormedSpace K) (g : MapsFamily K E G) (a : Vec E) : VectorFamily K G :=
+abbrevTerm levelValuesAt (E G : NormedSpace K) (g : MapFamily K E G) (a : Vec E) : Family K G :=
   (fn (i : Nat) => (g i) a) ;
 
 # For each number i and at each point x with |x - a| < r, g(i)(x) is the derivative of f in the direction u(i). On K^n the u(i) are the numbered unit
 # vectors, axes K n.
 # Example: f(x, y) = x^2 y on R^2 with g(0) = x^2 and g(1) = 2 x y.
-abbrevFm AllPartialsWithin (E G : NormedSpace K) (u : Family K E) (f : Fun K E G) (g : MapsFamily K E G) (a : Vec E)
+abbrevFm AllPartialsWithin (E G : NormedSpace K) (u : Family K E) (f : Fun K E G) (g : MapFamily K E G) (a : Vec E)
     (r : Scalar) := (Forall (i : Nat) -> PartialsWithin K E G f (u i) (g i) a r) ;
 
 # Each of the maps g(i) is continuous at a.
 # Example: g(0) = x^2 and g(1) = 2 x y on R^2, at each point.
 # Counterexample: g(0)(x) = 1 for x > 0 and 0 elsewhere, at a = 0.
-abbrevFm AllContinuousAt (E G : NormedSpace K) (g : MapsFamily K E G) (a : Vec E) :=
+abbrevFm AllContinuousAt (E G : NormedSpace K) (g : MapFamily K E G) (a : Vec E) :=
   (Forall (i : Nat) -> NormContinuousAt K E G (g i) a) ;
 
 # If f has, near a, the derivatives g(i) in the directions u(i), and they are continuous at a, then the map that H gives for the values g(i)(a) is the
 # derivative of f at a. It is proved for K^n with the unit vectors u(i) and H = fromColumns.
 # Example: f(x, y) = x^2 y at (a, b): the derivative is (u, v) -> 2 a b u + a^2 v.
 abbrevFm PartialsGive (E G : NormedSpace K) (u : Family K E) (H : Columns K E G) :=
-  (Forall (f : Fun K E G) (g : MapsFamily K E G) (a : Vec E) (r : Scalar) (p : 0 < r) (h : AllPartialsWithin K E G u f g a r) (c : AllContinuousAt K E G g a) ->
+  (Forall (f : Fun K E G) (g : MapFamily K E G) (a : Vec E) (r : Scalar) (p : 0 < r) (h : AllPartialsWithin K E G u f g a r) (c : AllContinuousAt K E G g a) ->
     IsDerivative K E G f a (H (levelValuesAt K E G g a))) ;
 
 Schema partials_give_zero (G : NormedSpace K)
     : PartialsGive K (normedPower K zero) G (axes K zero) (fromColumns K G zero) :=
-  (fn (f : Fun K (normedPower K zero) G) (g : MapsFamily K (normedPower K zero) G) (a : Vec (normedPower K zero)) (r : Scalar) (p : 0 < r) (h : AllPartialsWithin K (normedPower K zero) G (axes K zero) f g a r) (c : AllContinuousAt K (normedPower K zero) G g a) =>
+  (fn (f : Fun K (normedPower K zero) G) (g : MapFamily K (normedPower K zero) G) (a : Vec (normedPower K zero)) (r : Scalar) (p : 0 < r) (h : AllPartialsWithin K (normedPower K zero) G (axes K zero) f g a r) (c : AllContinuousAt K (normedPower K zero) G g a) =>
     (derivative_of_same K (normedPower K zero) G
       (fn (x : Vec (normedPower K zero)) => f a)
       f
@@ -690,23 +678,23 @@ Schema partials_on_level (E G : NormedSpace K) (f : Fun K (normedProduct K E (fi
 
 # The maps x -> g(i + 1)(x, w): the family without its first map, with a fixed second part w.
 # Example: g(0) = x^2 and g(1) = 2 x y on R^2, and w = 3: the first map is x -> 6 x.
-abbrevTerm levelFamily (E G : NormedSpace K) (g : MapsFamily K (normedProduct K E (fieldNormed K)) G) (w : Scalar)
-    : MapsFamily K E G := (fn (i : Nat) => withSecond K E G (g (succ i)) w) ;
+abbrevTerm levelFamily (E G : NormedSpace K) (g : MapFamily K (normedProduct K E (fieldNormed K)) G) (w : Scalar)
+    : MapFamily K E G := (fn (i : Nat) => withSecond K E G (g (succ i)) w) ;
 Schema level_partials (E G : NormedSpace K) (u : Family K E) (f : Fun K (normedProduct K E (fieldNormed K)) G)
-    (g : MapsFamily K (normedProduct K E (fieldNormed K)) G) (a : PairOf K E (fieldNormed K)) (r : Scalar)
+    (g : MapFamily K (normedProduct K E (fieldNormed K)) G) (a : PairOf K E (fieldNormed K)) (r : Scalar)
     (h : AllPartialsWithin K (normedProduct K E (fieldNormed K)) G (nextFamily K E u) f g a r)
     : AllPartialsWithin K E G u (withSecond K E G f (snd a)) (levelFamily K E G g (snd a)) (fst a) r :=
   (fn (i : Nat) => partials_on_level K E G f (u i) (g (succ i)) a r (h (succ i))) ;
-Schema level_continuous (E G : NormedSpace K) (g : MapsFamily K (normedProduct K E (fieldNormed K)) G)
+Schema level_continuous (E G : NormedSpace K) (g : MapFamily K (normedProduct K E (fieldNormed K)) G)
     (a : PairOf K E (fieldNormed K)) (c : AllContinuousAt K (normedProduct K E (fieldNormed K)) G g a)
     : AllContinuousAt K E G (levelFamily K E G g (snd a)) (fst a) :=
   (fn (i : Nat) => continuous_on_level K E G (g (succ i)) a (c (succ i))) ;
 Schema last_partials (E G : NormedSpace K) (u : Family K E) (f : Fun K (normedProduct K E (fieldNormed K)) G)
-    (g : MapsFamily K (normedProduct K E (fieldNormed K)) G) (a : PairOf K E (fieldNormed K)) (r : Scalar)
+    (g : MapFamily K (normedProduct K E (fieldNormed K)) G) (a : PairOf K E (fieldNormed K)) (r : Scalar)
     (h : AllPartialsWithin K (normedProduct K E (fieldNormed K)) G (nextFamily K E u) f g a r)
     : PartialsWithin K (normedProduct K E (fieldNormed K)) G f (lastAxis K E) (g zero) a r := h zero ;
 Schema next_columns_value (E G : NormedSpace K) (H : Columns K E G)
-    (g : MapsFamily K (normedProduct K E (fieldNormed K)) G) (a : PairOf K E (fieldNormed K))
+    (g : MapFamily K (normedProduct K E (fieldNormed K)) G) (a : PairOf K E (fieldNormed K))
     : Id (Fun K (normedProduct K E (fieldNormed K)) G) (splitDerivative K E G (H (levelValuesAt K E G (levelFamily K E G g (snd a)) (fst a))) ((g zero) a)) ((nextColumns K E G H) (levelValuesAt K (normedProduct K E (fieldNormed K)) G g a)) :=
   refl (splitDerivative K E G (H (levelValuesAt K E G (levelFamily K E G g (snd a)) (fst a))) ((g zero) a)) ;
 
@@ -718,7 +706,7 @@ open normed_signs K ;
 Schema partials_give_next (E G : NormedSpace K) (complete : SupremumLaw K) (u : Family K E) (H : Columns K E G)
     (s : PartialsGive K E G u H)
     : PartialsGive K (normedProduct K E (fieldNormed K)) G (nextFamily K E u) (nextColumns K E G H) :=
-  (fn (f : Fun K (normedProduct K E (fieldNormed K)) G) (g : MapsFamily K (normedProduct K E (fieldNormed K)) G) (a : PairOf K E (fieldNormed K)) (r : Scalar) (p : 0 < r) (h : AllPartialsWithin K (normedProduct K E (fieldNormed K)) G (nextFamily K E u) f g a r) (c : AllContinuousAt K (normedProduct K E (fieldNormed K)) G g a) =>
+  (fn (f : Fun K (normedProduct K E (fieldNormed K)) G) (g : MapFamily K (normedProduct K E (fieldNormed K)) G) (a : PairOf K E (fieldNormed K)) (r : Scalar) (p : 0 < r) (h : AllPartialsWithin K (normedProduct K E (fieldNormed K)) G (nextFamily K E u) f g a r) (c : AllContinuousAt K (normedProduct K E (fieldNormed K)) G g a) =>
     (transport
       (Fun K (normedProduct K E (fieldNormed K)) G)
       (L. IsDerivative K (normedProduct K E (fieldNormed K)) G f a L)
@@ -734,7 +722,7 @@ Schema partials_give_next (E G : NormedSpace K) (complete : SupremumLaw K) (u : 
         (last_near K E G f (g zero) a r p (last_partials K E G u f g a r h) (c zero))))) ;
 # f has the derivative v |-> sum of the v_i g_i(a) at a, if its partial derivatives are the g_i near a, and the g_i are continuous at a.
 Schema derivative_from_partials (G : NormedSpace K) (complete : SupremumLaw K) (n : Nat)
-    (f : Fun K (normedPower K n) G) (g : MapsFamily K (normedPower K n) G) (a : Vec (normedPower K n)) (r : Scalar)
+    (f : Fun K (normedPower K n) G) (g : MapFamily K (normedPower K n) G) (a : Vec (normedPower K n)) (r : Scalar)
     (p : 0 < r) (h : AllPartialsWithin K (normedPower K n) G (axes K n) f g a r)
     (c : AllContinuousAt K (normedPower K n) G g a)
     : IsDerivative K (normedPower K n) G f a ((fromColumns K G n) (levelValuesAt K (normedPower K n) G g a)) :=

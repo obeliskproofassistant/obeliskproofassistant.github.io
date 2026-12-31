@@ -1,0 +1,387 @@
+# texts/integration/square_integrable.obt
+# Square-integrable functions: measurable functions f with an integrable square f f. They are the functions of the space L^2.
+#
+#   IsSquareIntegrable f          f is measurable and x -> f(x) f(x) is integrable
+#   square_product_integrable     f g is integrable for square-integrable f and g
+#   square_integrable_sum, square_integrable_difference, square_integrable_multiple, square_integrable_abs, square_integrable_same_outside
+#   simple_square_integrable      simple functions are square-integrable
+#   nonneg_integral_zero          if a function p >= 0 has the integral 0, then p = 0 outside of a null set
+#   square_integral_zero          if f f has the integral 0, then f = 0 outside of a null set. square_integral_of_zero: the converse
+#   integral_cauchy_schwarz       the square of the integral of f g is at most the integral of f f times that of g g
+#   square_sum_integral           the integral of (f + g)(f + g) is at most twice the sum of the integrals of f f and g g
+#
+# Idea of integral_cauchy_schwarz: let A, B and C be the integrals of f f, f g and g g. Then C (A C - B B) is the integral of the square of C f - B g, so it is
+# at least 0. If C = 0, then g = 0 outside of a null set, so B = 0.
+# Premises: as in dominated_convergence.obt, and for products the premise SimpleProducts (measurable_products.obt).
+use "measurable_products.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- numbers ----
+Schema half_from_double (t : Scalar) (h : 0 <= t + t) : 0 <= t :=
+  (le_from K 0 t (0 + (half * t + half * t)) (half * (t + t) + t)
+    (fle_add_both K 0 (half * (t + t)) (half * t + half * t) t
+      (fmul_nonneg K half (t + t) (fst (fhalf_pos K)) h)
+      (fle_of_eq K (half * t + half * t) t (fhalf_sum K t)))
+    (calc t + (-0) = half * (t + t) + t + (-(0 + (half * t + half * t))) by algebra)) ;
+Schema product_below_squares (x y : Scalar) : x * y <= x * x + y * y :=
+  (le_from K (x * y) (x * x + y * y) 0 (x * x + y * y - x * y)
+    (half_from_double K (x * x + y * y - x * y)
+      (le_from K 0
+        (x * x + y * y - x * y + (x * x + y * y - x * y))
+        (0 + (0 + 0))
+        ((x - y) * (x - y) + (x * x + y * y))
+        (fle_add_both K 0 ((x - y) * (x - y)) (0 + 0) (x * x + y * y) (fsquare_nonneg K (x - y))
+          (fle_add_both K 0 (x * x) 0 (y * y) (fsquare_nonneg K x) (fsquare_nonneg K y)))
+        (calc x * x + y * y + (-(x * y)) + (x * x + y * y + (-(x * y))) + (-0)
+          = (x + (-y)) * (x + (-y)) + (x * x + y * y) + (-(0 + (0 + 0)))  by algebra)))
+    (calc x * x + y * y + (-(x * y)) = x * x + y * y + (-(x * y)) + (-0) by algebra)) ;
+Schema product_abs_squares (x y : Scalar) : |x * y| <= x * x + y * y :=
+  (fabs_le K (x * y) (x * x + y * y) (product_below_squares K x y)
+    (le_from K (-(x * y)) (x * x + y * y) ((-x) * y) ((-x) * (-x) + y * y) (product_below_squares K (-x) y)
+      (calc x * x + y * y + (-(-(x * y))) = (-x) * (-x) + y * y + (-((-x) * y)) by algebra))) ;
+Schema cancel_positive_factor (m : Scalar) (m0 : 0 < m) (a : Scalar) (h : 0 <= m * a) : 0 <= a :=
+  (or_elim (0 <= a) (a < 0) (0 <= a) (l. l)
+    (l. (false_elim (0 <= a)
+        (flt_not_le K 0 (m * (0 - a))
+          (fmul_pos K m (0 - a) m0 (fsub_pos K a 0 l))
+          (le_from K (m * (0 - a)) 0 0 (m * a) h
+            (calc 0 + (-(m * (0 + (-a)))) = m * a + (-0) by algebra)))))
+    (fle_or_lt K 0 a)) ;
+
+# ---- square-integrable functions ----
+# f is measurable, and the integral of f f exists
+# Example: each simple function, if products of simple functions are simple (simple_square_integrable).
+# Counterexample: for the integral of bumps on the line, the function 1 / sqrt |x| for 0 < |x| < 1 and 0 elsewhere is integrable, but its square is not.
+# [WHY] The first part does not follow from the second: a function with the values 1 and -1 on [0, 1] and 0 elsewhere has an integrable square, and need not be
+# measurable.
+abbrevFm IsSquareIntegrable (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (f : NumFun K X) := Both (IsMeasurable K X L I f) (IsIntegrable K X L I (fn (x : X) => f x * f x)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K))))
+  (w : (IsSimpleIntegral K X L I)) ;
+open normed_signs K ;
+
+Schema square_product_integrable (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar)
+    (uc : UniqueChoice X Scalar) (pr : SimpleProducts K X L) (f : NumFun K X) (sf : IsSquareIntegrable K X L I f)
+    (g : NumFun K X) (sg : IsSquareIntegrable K X L I g) : IsIntegrable K X L I (fn (x : X) => f x * g x) :=
+  (exists_elim
+    (A. a. (exists_elim
+        (C. c. (measurable_is_integrable em K complete X L I w (fn (x : X) => False) (null_empty K X L I w)
+            (fn (x : X) => f x * g x)
+            (measurable_product em K complete X L I w cc un uc pr f (fst sf) g (fst sg))
+            (fn (x : X) => f x * f x + g x * g x)
+            (exists_intro
+              (J. IntegralIs K X L I (fn (x : X) => f x * f x + g x * g x) J)
+              (A + C)
+              (integral_is_sum em K complete X L I w (fn (x : X) => f x * f x) A a (fn (x : X) => g x * g x)
+                C
+                c))
+            (fn (x : X) (t : Not ((fn (x : X) => False) x)) => product_abs_squares K (f x) (g x))))
+        (snd sg)))
+    (snd sf)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema square_of_two_terms (x y : Scalar) : x * x + y * y + (x * y + x * y) = (x + y) * (x + y) :=
+  calc x * x + y * y + (x * y + x * y) = (x + y) * (x + y) by algebra ;
+Schema square_of_multiple (c x : Scalar) : c * c * (x * x) = c * x * (c * x) :=
+  calc c * c * (x * x) = c * x * (c * x) by algebra ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K))))
+  (w : (IsSimpleIntegral K X L I)) ;
+open normed_signs K ;
+
+# the integral of (f + g)(f + g) from the integrals of f f, f g and g g
+Schema square_sum_value (f g : NumFun K X) (A : Scalar) (a : IntegralIs K X L I (fn (x : X) => f x * f x) A)
+    (B : Scalar) (b : IntegralIs K X L I (fn (x : X) => f x * g x) B) (C : Scalar)
+    (c : IntegralIs K X L I (fn (x : X) => g x * g x) C)
+    : IntegralIs K X L I (fn (x : X) => (f x + g x) * (f x + g x)) (A + C + (B + B)) :=
+  (integral_is_same em K complete X L I w
+    (fn (x : X) => (fn (x : X) => f x * f x + g x * g x) x + (fn (x : X) => f x * g x + f x * g x) x)
+    (A + C + (B + B))
+    (integral_is_sum em K complete X L I w (fn (x : X) => f x * f x + g x * g x) (A + C)
+      (integral_is_sum em K complete X L I w (fn (x : X) => f x * f x) A a (fn (x : X) => g x * g x) C c)
+      (fn (x : X) => f x * g x + f x * g x)
+      (B + B)
+      (integral_is_sum em K complete X L I w (fn (x : X) => f x * g x) B b (fn (x : X) => f x * g x) B b))
+    (fn (x : X) => (f x + g x) * (f x + g x))
+    (fn (x : X) => square_of_two_terms K (f x) (g x))) ;
+Schema square_integrable_sum (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar)
+    (uc : UniqueChoice X Scalar) (pr : SimpleProducts K X L) (f : NumFun K X) (sf : IsSquareIntegrable K X L I f)
+    (g : NumFun K X) (sg : IsSquareIntegrable K X L I g) : IsSquareIntegrable K X L I (fn (x : X) => f x + g x) :=
+  (both
+    (IsMeasurable K X L I (fn (x : X) => f x + g x))
+    (IsIntegrable K X L I (fn (x : X) => (fn (x : X) => f x + g x) x * (fn (x : X) => f x + g x) x))
+    (measurable_sum em K complete X L I w cc un uc f (fst sf) g (fst sg))
+    (exists_elim
+      (A. a. (exists_elim
+          (B. b. (exists_elim
+              (C. c. (exists_intro
+                  (J. (IntegralIs K X L I
+                      (fn (x : X) => (fn (x : X) => f x + g x) x * (fn (x : X) => f x + g x) x)
+                      J))
+                  (A + C + (B + B))
+                  (square_sum_value em K complete X L I w f g A a B b C c)))
+              (snd sg)))
+          (square_product_integrable em K complete X L I w cc un uc pr f sf g sg)))
+      (snd sf))) ;
+Schema square_integrable_multiple (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar)
+    (uc : UniqueChoice X Scalar) (c : Scalar) (f : NumFun K X) (sf : IsSquareIntegrable K X L I f)
+    : IsSquareIntegrable K X L I (fn (x : X) => c * f x) :=
+  (both
+    (IsMeasurable K X L I (fn (x : X) => c * f x))
+    (IsIntegrable K X L I (fn (x : X) => (fn (x : X) => c * f x) x * (fn (x : X) => c * f x) x))
+    (measurable_multiple em K complete X L I w cc un uc c f (fst sf))
+    (exists_elim
+      (A. a. (exists_intro
+          (J. IntegralIs K X L I (fn (x : X) => (fn (x : X) => c * f x) x * (fn (x : X) => c * f x) x) J)
+          (c * c * A)
+          (integral_is_same em K complete X L I w
+            (fn (x : X) => c * c * (fn (x : X) => f x * f x) x)
+            (c * c * A)
+            (integral_is_multiple em K complete X L I w (c * c) (fn (x : X) => f x * f x) A a)
+            (fn (x : X) => c * f x * (c * f x))
+            (fn (x : X) => square_of_multiple K c (f x)))))
+      (snd sf))) ;
+Schema square_integrable_same_outside (T : (Pi (x : X) -> prop)) (null : IsNull K X L I T) (f : NumFun K X)
+    (sf : IsSquareIntegrable K X L I f) (g : NumFun K X) (e : (Forall (x : X) (t : Not (T x)) -> f x = g x))
+    : IsSquareIntegrable K X L I g :=
+  (both (IsMeasurable K X L I g)
+    (IsIntegrable K X L I (fn (x : X) => g x * g x))
+    (measurable_same_outside em K complete X L I w T null f (fst sf) g e)
+    (exists_elim
+      (A. a. (exists_intro
+          (J. IntegralIs K X L I (fn (x : X) => g x * g x) J)
+          A
+          (integral_is_same_outside em K complete X L I w T null (fn (x : X) => f x * f x) A a
+            (fn (x : X) => g x * g x)
+            (fn (x : X) (t : Not (T x)) => eq_map (el Group) (el Group) (z. z * z) (f x) (g x) ((e x) t)))))
+      (snd sf))) ;
+Schema square_integrable_same (f : NumFun K X) (sf : IsSquareIntegrable K X L I f) (g : NumFun K X)
+    (e : (Forall (x : X) -> f x = g x)) : IsSquareIntegrable K X L I g :=
+  (square_integrable_same_outside em K complete X L I w (fn (x : X) => False) (null_empty K X L I w) f sf g
+    (fn (x : X) (t : Not ((fn (x : X) => False) x)) => e x)) ;
+Schema square_integrable_difference (cc : CountableChoice (Pi (n : Nat) -> NumFun K X))
+    (un : UniqueChoice Nat Scalar) (uc : UniqueChoice X Scalar) (pr : SimpleProducts K X L) (f : NumFun K X)
+    (sf : IsSquareIntegrable K X L I f) (g : NumFun K X) (sg : IsSquareIntegrable K X L I g)
+    : IsSquareIntegrable K X L I (fn (x : X) => f x - g x) :=
+  (square_integrable_same em K complete X L I w
+    (fn (x : X) => f x + (fn (x : X) => (-1) * g x) x)
+    (square_integrable_sum em K complete X L I w cc un uc pr f sf (fn (x : X) => (-1) * g x)
+      (square_integrable_multiple em K complete X L I w cc un uc (-1) g sg))
+    (fn (x : X) => f x - g x)
+    (fn (x : X) =>
+      (eq_map Scalar Scalar (z. f x + z) ((-1) * g x) (-g x)
+        (calc (-1) * g x = -g x by algebra)))) ;
+Schema square_integrable_abs (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar)
+    (uc : UniqueChoice X Scalar) (f : NumFun K X) (sf : IsSquareIntegrable K X L I f)
+    : IsSquareIntegrable K X L I (fn (x : X) => |f x|) :=
+  (both
+    (IsMeasurable K X L I (fn (x : X) => |f x|))
+    (IsIntegrable K X L I (fn (x : X) => (fn (x : X) => |f x|) x * (fn (x : X) => |f x|) x))
+    (measurable_abs em K complete X L I w cc un uc f (fst sf))
+    (exists_elim
+      (A. a. (exists_intro
+          (J. IntegralIs K X L I (fn (x : X) => (fn (x : X) => |f x|) x * (fn (x : X) => |f x|) x) J)
+          A
+          (integral_is_same em K complete X L I w (fn (x : X) => f x * f x) A a
+            (fn (x : X) => |f x| * |f x|)
+            (fn (x : X) =>
+              (eq_sym Scalar ((fn (x : X) => |f x| * |f x|) x) ((fn (x : X) => f x * f x) x)
+                (fabs_square K (f x)))))))
+      (snd sf))) ;
+Schema simple_square_integrable (pr : SimpleProducts K X L) (f : NumFun K X) (Lf : L f)
+    : IsSquareIntegrable K X L I f :=
+  (both (IsMeasurable K X L I f)
+    (IsIntegrable K X L I (fn (x : X) => f x * f x))
+    (integrable_is_measurable em K complete X L I w f
+      (exists_intro (J. IntegralIs K X L I f J) (I f) (integral_is_simple em K complete X L I w f Lf)))
+    (exists_intro
+      (J. IntegralIs K X L I (fn (x : X) => f x * f x) J)
+      (I (fn (x : X) => f x * f x))
+      (integral_is_simple em K complete X L I w (fn (x : X) => f x * f x) ((((pr f) Lf) f) Lf)))) ;
+
+# ---- integral 0 ----
+Schema nonneg_integral_zero (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (p : NumFun K X)
+    (p0 : (Forall (x : X) -> 0 <= p x)) (h : IntegralIs K X L I p 0) : IsNull K X L I (fn (x : X) => p x ≠ 0) :=
+  (null_subset K X L I
+    (fn (x : X) => Not (SumsBounded K (fn (i : Nat) => |((fn (i : Nat) => p) i) x|)))
+    (levi_null em K complete X L I w cc (fn (i : Nat) => p) (fn (i : Nat) => 0) (fn (i : Nat) => h)
+      (fn (i : Nat) => 0)
+      (fn (i : Nat) =>
+        (integral_is_same em K complete X L I w p 0 h (fn (x : X) => |p x|)
+          (fn (x : X) => eq_sym Scalar ((fn (x : X) => |p x|) x) (p x) (fabs_of_nonneg K (p x) (p0 x)))))
+      (exists_intro
+        (C. PartialSumsBelow K (fn (i : Nat) => 0) C)
+        0
+        (fn (n : Nat) => fle_of_eq K (psum K (fn (i : Nat) => 0) n) 0 (psum_const_zero K n))))
+    (fn (x : X) => p x ≠ 0)
+    (fn (x : X) (n : (fn (x : X) => p x ≠ 0) x) =>
+      constant_sums_unbounded em K complete (|p x|) (fabs_pos K (p x) n))) ;
+Schema square_integral_zero (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (f : NumFun K X)
+    (h : IntegralIs K X L I (fn (x : X) => f x * f x) 0) : IsNull K X L I (fn (x : X) => f x ≠ 0) :=
+  (null_subset K X L I
+    (fn (x : X) => (fn (x : X) => f x * f x) x ≠ 0)
+    (nonneg_integral_zero em K complete X L I w cc (fn (x : X) => f x * f x)
+      (fn (x : X) => fsquare_nonneg K (f x))
+      h)
+    (fn (x : X) => f x ≠ 0)
+    (fn (x : X) (n : (fn (x : X) => f x ≠ 0) x) (e : (fn (x : X) => f x * f x) x = 0) =>
+      n (fsquare_zero K (f x) e))) ;
+Schema integral_of_zero_function : IntegralIs K X L I (fn (x : X) => 0) 0 :=
+  (transport Scalar
+    (z. IntegralIs K X L I (fn (x : X) => 0) z)
+    (I (fn (x : X) => 0))
+    0
+    (simple_zero_value K X L I w)
+    (integral_is_simple em K complete X L I w (fn (x : X) => 0) (simple_zero K X L I w))) ;
+Schema square_integral_of_zero (T : (Pi (x : X) -> prop)) (null : IsNull K X L I T) (f : NumFun K X)
+    (e : (Forall (x : X) (t : Not (T x)) -> f x = 0)) : IntegralIs K X L I (fn (x : X) => f x * f x) 0 :=
+  (integral_is_same_outside em K complete X L I w T null (fn (x : X) => 0) 0
+    (integral_of_zero_function em K complete X L I w)
+    (fn (x : X) => f x * f x)
+    (fn (x : X) (t : Not (T x)) =>
+      (calc (fn (x : X) => 0) x
+        = 0 * 0                        by eq_sym Scalar (0 * 0) 0 (ring_zero_mul Ring 0)
+        = (fn (x : X) => f x * f x) x
+            by eq_map (el Group) (el Group) (z. z * z) 0 (f x) (eq_sym (el Group) (f x) 0 ((e x) t))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the inequality of Cauchy and Schwarz ----
+Schema square_of_weighted_terms (x y B C : Scalar)
+    : C * C * (x * x) + B * B * (y * y) + (-(C * B + C * B)) * (x * y) = (C * x - B * y) * (C * x - B * y) :=
+  calc C * C * (x * x) + B * B * (y * y) + (-(C * B + C * B)) * (x * y) = (C * x - B * y) * (C * x - B * y) by algebra ;
+Schema combination_value (A B C : Scalar) : C * C * A + B * B * C + (-(C * B + C * B)) * B = C * (A * C - B * B) :=
+  calc C * C * A + B * B * C + (-(C * B + C * B)) * B = C * (A * C - B * B) by algebra ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K))))
+  (w : (IsSimpleIntegral K X L I)) ;
+open normed_signs K ;
+
+Schema combination_integral (f g : NumFun K X) (A : Scalar) (a : IntegralIs K X L I (fn (x : X) => f x * f x) A)
+    (B : Scalar) (b : IntegralIs K X L I (fn (x : X) => f x * g x) B) (C : Scalar)
+    (c : IntegralIs K X L I (fn (x : X) => g x * g x) C)
+    : IntegralIs K X L I (fn (x : X) => (C * f x - B * g x) * (C * f x - B * g x)) (C * (A * C - B * B)) :=
+  (integral_is_same em K complete X L I w
+    (fn (x : X) => C * C * (f x * f x) + B * B * (g x * g x) + (-(C * B + C * B)) * (f x * g x))
+    (C * (A * C - B * B))
+    (transport Scalar
+      (z. (IntegralIs K X L I
+          (fn (x : X) => C * C * (f x * f x) + B * B * (g x * g x) + (-(C * B + C * B)) * (f x * g x))
+          z))
+      (C * C * A + B * B * C + (-(C * B + C * B)) * B)
+      (C * (A * C - B * B))
+      (combination_value K A B C)
+      (integral_is_sum em K complete X L I w
+        (fn (x : X) => C * C * (f x * f x) + B * B * (g x * g x))
+        (C * C * A + B * B * C)
+        (integral_is_sum em K complete X L I w (fn (x : X) => C * C * (f x * f x)) (C * C * A)
+          (integral_is_multiple em K complete X L I w (C * C) (fn (x : X) => f x * f x) A a)
+          (fn (x : X) => B * B * (g x * g x))
+          (B * B * C)
+          (integral_is_multiple em K complete X L I w (B * B) (fn (x : X) => g x * g x) C c))
+        (fn (x : X) => (-(C * B + C * B)) * (f x * g x))
+        ((-(C * B + C * B)) * B)
+        (integral_is_multiple em K complete X L I w (-(C * B + C * B)) (fn (x : X) => f x * g x) B b)))
+    (fn (x : X) => (C * f x - B * g x) * (C * f x - B * g x))
+    (fn (x : X) => square_of_weighted_terms K (f x) (g x) B C)) ;
+Schema product_integral_zero (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (f g : NumFun K X)
+    (c : IntegralIs K X L I (fn (x : X) => g x * g x) 0) : IntegralIs K X L I (fn (x : X) => f x * g x) 0 :=
+  (integral_is_same_outside em K complete X L I w (fn (x : X) => g x ≠ 0)
+    (square_integral_zero em K complete X L I w cc g c)
+    (fn (x : X) => 0)
+    0
+    (integral_of_zero_function em K complete X L I w)
+    (fn (x : X) => f x * g x)
+    (fn (x : X) (t : Not ((fn (x : X) => g x ≠ 0) x)) =>
+      (calc (fn (x : X) => 0) x
+        = f x * 0                      by eq_sym Scalar (f x * 0) 0 (ring_mul_zero Ring (f x))
+        = (fn (x : X) => f x * g x) x
+            by (eq_map (el Group) (el Group) (z. f x * z) 0 (g x)
+              (eq_sym (el Group) (g x) 0 (by_contradiction em (Id (el Group) (g x) 0) (u. t u))))))) ;
+Schema integral_cauchy_schwarz (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (f g : NumFun K X) (A : Scalar)
+    (a : IntegralIs K X L I (fn (x : X) => f x * f x) A) (B : Scalar)
+    (b : IntegralIs K X L I (fn (x : X) => f x * g x) B) (C : Scalar)
+    (c : IntegralIs K X L I (fn (x : X) => g x * g x) C) : B * B <= A * C :=
+  (or_elim (C <= 0) (0 < C) (B * B <= A * C)
+    (h.
+       ((fn (z : C = 0) =>
+           fle_of_eq K (B * B) (A * C)
+             (calc B * B
+                = 0 * 0 by eq_map (el Group) (el Group) (s. s * s) B 0
+                  (integral_determined em K complete X L I w (fn (x : X) => f x * g x) B 0 b
+                     (product_integral_zero em K complete X L I w cc f g
+                        (transport Scalar (s. IntegralIs K X L I (fn (x : X) => g x * g x) s) C 0 z c)))
+                = A * 0 by algebra
+                = A * C by eq_map (el Group) (el Group) (s. A * s) 0 C (eq_sym (el Group) C 0 z) at A * 0))
+        (fle_antisym K C 0 h
+          (integral_is_nonneg em K complete X L I w (fn (x : X) => g x * g x) C c
+            (fn (x : X) => fsquare_nonneg K (g x))))))
+    (h. (le_from K (B * B) (A * C) 0 (A * C - B * B)
+        (cancel_positive_factor K C h (A * C - B * B)
+          (integral_is_nonneg em K complete X L I w
+            (fn (x : X) => (C * f x - B * g x) * (C * f x - B * g x))
+            (C * (A * C - B * B))
+            (combination_integral em K complete X L I w f g A a B b C c)
+            (fn (x : X) => fsquare_nonneg K (C * f x - B * g x))))
+        (eq_sym Scalar (A * C + (-(B * B)) + (-0)) (A * C + (-(B * B)))
+          (calc A * C + (-(B * B)) + (-0) = A * C + (-(B * B)) by algebra))))
+    (fle_or_lt K C 0)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- how near two functions are ----
+Schema square_sum_below (x y : Scalar) : (x + y) * (x + y) <= x * x + x * x + (y * y + y * y) :=
+  (le_from K ((x + y) * (x + y)) (x * x + x * x + (y * y + y * y)) 0 ((x - y) * (x - y))
+    (fsquare_nonneg K (x - y))
+    (calc x * x + x * x + (y * y + y * y) + (-((x + y) * (x + y))) = (x + (-y)) * (x + (-y)) + (-0) by algebra)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K))))
+  (w : (IsSimpleIntegral K X L I)) ;
+open normed_signs K ;
+
+Schema square_sum_integral (f g : NumFun K X) (A : Scalar) (a : IntegralIs K X L I (fn (x : X) => f x * f x) A)
+    (C : Scalar) (c : IntegralIs K X L I (fn (x : X) => g x * g x) C) (E : Scalar)
+    (e : IntegralIs K X L I (fn (x : X) => (f x + g x) * (f x + g x)) E) : E <= A + A + (C + C) :=
+  (integral_is_monotone em K complete X L I w
+    (fn (x : X) => (f x + g x) * (f x + g x))
+    E
+    e
+    (fn (x : X) =>
+      (fn (x : X) => (fn (x : X) => f x * f x) x + (fn (x : X) => f x * f x) x) x +
+        (fn (x : X) => (fn (x : X) => g x * g x) x + (fn (x : X) => g x * g x) x) x)
+    (A + A + (C + C))
+    (integral_is_sum em K complete X L I w
+      (fn (x : X) => (fn (x : X) => f x * f x) x + (fn (x : X) => f x * f x) x)
+      (A + A)
+      (integral_is_sum em K complete X L I w (fn (x : X) => f x * f x) A a (fn (x : X) => f x * f x) A a)
+      (fn (x : X) => (fn (x : X) => g x * g x) x + (fn (x : X) => g x * g x) x)
+      (C + C)
+      (integral_is_sum em K complete X L I w (fn (x : X) => g x * g x) C c (fn (x : X) => g x * g x) C c))
+    (fn (x : X) => square_sum_below K (f x) (g x))) ;
+
+End ;

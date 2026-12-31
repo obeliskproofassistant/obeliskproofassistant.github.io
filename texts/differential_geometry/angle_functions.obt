@@ -1,0 +1,85 @@
+# The number pi in the theorem on the sum of the angles, Theorem 4.5.10: Bär, Differential Geometry, section 4.5, without a premise on cos, sin and pi.
+#
+#   angle_functions_from_pi   functions with the laws of cosine and sine, and twice the first zero of the cosine, are AngleFunctions
+#   angle_functions_exist     such functions and such a number exist
+#   angle_sum_with_pi         the sum of the angles is larger than pi, pi, or smaller than pi, as kap > 0, kap = 0 or kap < 0, for these functions and this pi
+#
+# The construction is in ../analysis/cosine_laws.obt and ../analysis/cosine_sine.obt. Here pi is h + h, where h is the first positive zero of the cosine.
+# Premises: excluded middle, and for the existence the supremum law and unique choice.
+use "angle_sum.obt";
+use "../analysis/cosine_sine.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema angle_functions_from_pi (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar)) (h : Scalar)
+    (i : IsPiFor K Co Si h) : AngleFunctions K Co Si (h + h) :=
+  ((fn (cs : IsCosineSine K Co Si) =>
+      (fn (q : IsQuarterTurn K Co h) =>
+         both (Forall (x : Scalar) (a : 0 < x) (b : x < h + h) -> 0 < Si x)
+           (Both (Forall (x : Scalar) -> Si x * Si x + Co x * Co x = 1)
+              (Both (Forall (x y : Scalar) (a : 0 <= x) (l : x < y) (b : y <= h + h) -> Co y < Co x)
+                 (Both (Forall (x : Scalar) -> Co (-x) = Co x)
+                    (Forall (x y : Scalar) -> Co (h + h - (x + y)) = Si x * Si y - Co x * Co y))))
+           (fn (x : Scalar) (a : 0 < x) (b : x < h + h) => sine_positive em K complete Co Si cs h q x a b)
+           (proof
+              show
+                (Both (Forall (x : Scalar) -> Si x * Si x + Co x * Co x = 1)
+                   (Both (Forall (x y : Scalar) (a : 0 <= x) (l : x < y) (b : y <= h + h) -> Co y < Co x)
+                      (Both (Forall (x : Scalar) -> Co (-x) = Co x)
+                         (Forall (x y : Scalar) -> Co (h + h - (x + y)) = Si x * Si y - Co x * Co y))))
+ by (fn (x : Scalar) => unit_circle K Co Si cs x)
+ and (fn (x y : Scalar) (a : 0 <= x) (l : x < y) (b : y <= h + h) => cosine_falls em K complete Co Si cs h q x y a l b)
+ and (fn (x : Scalar) => cosine_even K Co Si cs x)
+ and (fn (x y : Scalar) => cosine_of_rest em K complete Co Si cs h q x y) qed)) (fst (snd i)))
+    (fst (fst i))) ;
+Schema angle_functions_exist (complete : SupremumLaw K)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (uv : UniqueChoice Scalar (Vec (normedProduct K (fieldNormed K) (fieldNormed K))))
+    : (Exists (Co Si : (Pi (x : Scalar) -> Scalar)) (h : Scalar) * Both (IsPiFor K Co Si h) (AngleFunctions K Co Si (h + h))) :=
+  (exists_elim
+    (Co. a. (exists_elim
+        (Si. b. (exists_elim
+            (h. i. (exists_intro
+                (Co. (Exists (Si : (Pi (x : Scalar) -> Scalar)) (h : Scalar) *
+                    Both (IsPiFor K Co Si h) (AngleFunctions K Co Si (h + h))))
+                Co
+                (exists_intro
+                  (Si. (Exists (h : Scalar) * Both (IsPiFor K Co Si h) (AngleFunctions K Co Si (h + h))))
+                  Si
+                  (exists_intro
+                    (h. Both (IsPiFor K Co Si h) (AngleFunctions K Co Si (h + h)))
+                    h
+                    (both (IsPiFor K Co Si h) (AngleFunctions K Co Si (h + h)) i
+                      (angle_functions_from_pi em K complete Co Si h i))))))
+            b))
+        a))
+    (pi_exists em K complete uc uv)) ;
+Schema angle_sum_with_pi (complete : SupremumLaw K) (F : NormedSpace K) (q : (Pi (a b : Vec F) -> Scalar))
+    (sb : SymmetricBilinear K F q) (kap : Scalar) (A B C : PairOf K (fieldNormed K) F) (ca sa cb sb' cc sc : Scalar)
+    (u u' r r' w' w : PairOf K (fieldNormed K) F) (t : IsTriangle K F q kap A B C ca sa cb sb' cc sc u u' r r' w' w)
+    (Co Si : (Pi (x : Scalar) -> Scalar)) (h : Scalar) (i : IsPiFor K Co Si h) (a b g : Scalar) (a0 : 0 < a)
+    (ap : a < h + h) (b0 : 0 < b) (bp : b < h + h) (g0 : 0 < g) (gp : g < h + h)
+    (ea : Co a = tangentForm K F q kap u w) (eb : Co b = tangentForm K F q kap r u')
+    (eg : Co g = tangentForm K F q kap w' r') (sa0 : 0 < sa) (sb0 : 0 < sb') (sc0 : 0 < sc)
+    : Both (Forall (k0 : 0 < kap) -> h + h < a + b + g)
+      (Both (Forall (z : kap = 0) -> a + b + g = h + h)
+         (Forall (k0 : kap < 0) (ca0 : 0 < ca) (cc0 : 0 < cc) -> a + b + g < h + h)) :=
+  ((fn (af : AngleFunctions K Co Si (h + h)) =>
+      both (Forall (k0 : 0 < kap) -> h + h < a + b + g)
+        (Both (Forall (z : kap = 0) -> a + b + g = h + h)
+           (Forall (k0 : kap < 0) (ca0 : 0 < ca) (cc0 : 0 < cc) -> a + b + g < h + h))
+        (fn (k0 : 0 < kap) =>
+           angle_sum_positive em K F q sb kap A B C ca sa cb sb' cc sc u u' r r' w' w t Co Si (h + h) af a b g a0 ap
+             b0 bp g0 gp ea eb eg sa0 sb0 sc0 k0)
+        (both (Forall (z : kap = 0) -> a + b + g = h + h)
+           (Forall (k0 : kap < 0) (ca0 : 0 < ca) (cc0 : 0 < cc) -> a + b + g < h + h)
+           (fn (z : kap = 0) =>
+              angle_sum_zero em K F q sb kap A B C ca sa cb sb' cc sc u u' r r' w' w t Co Si (h + h) af a b g a0 ap b0
+                bp g0 gp ea eb eg sa0 sb0 sc0 z)
+           (fn (k0 : kap < 0) (ca0 : 0 < ca) (cc0 : 0 < cc) =>
+              angle_sum_negative em K F q sb kap A B C ca sa cb sb' cc sc u u' r r' w' w t Co Si (h + h) af a b g a0
+                ap b0 bp g0 gp ea eb eg sa0 sb0 sc0 k0 ca0 cc0)))
+    (angle_functions_from_pi em K complete Co Si h i)) ;
+
+End ;

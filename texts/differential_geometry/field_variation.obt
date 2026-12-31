@@ -1,0 +1,163 @@
+# The variation C(s, t) = c(t) + s xi(t) of a curve c in the direction of a smooth field xi: Bär, Differential Geometry, Lemma 2.6.7, in a chart.
+#
+#   variedBy               the map x to c(tau(x)) + sigma(x) xi(tau(x)); on the grid it is C(s, t)
+#   VariesBy               C(p(s, t)) = c(t) + s xi(t) for all s and t, whatever C is at other points
+#
+# Main statements, at s = 0:
+#   varied_velocity        D dt = c'
+#   varied_field           D ds = xi
+#   varied_covariant       the covariant derivative of D ds in the direction dt is that of xi along c
+#   varied_geodesic        if c is a geodesic, then the curve for s = 0 is one
+#   varied_patch           C is a smooth map on an open set that contains (0, t) for each t in T
+#
+# pushed_curve.obt has the case xi(t) = psi(t) w with a constant vector w.
+use "pushed_curve.obt";
+use "parallel_fields.obt";
+
+Section (K : OrderedField) (H E : NormedSpace K) ;
+open normed_signs K ;
+
+# On the grid p the map C is c(t) + s xi(t).
+# Example: c(t) = (t, 0) and xi(t) = (0, t^2): C(s, t) = (t, s t^2).
+# Counterexample: C(s, t) = (t, s^2) for the same c, for each xi.
+abbrevFm VariesBy (C : Fun K H E) (p : (Pi (r u : Scalar) -> Vec H)) (c xi : Path K E) :=
+  (Forall (s t : Scalar) -> C ((p s) t) =_E c t +_E s \Scaling_E xi t) ;
+# At s = 0 the map C on the grid p is the curve c, and its derivative in the direction s is xi. More is not needed for the first derivatives at s = 0.
+# Example: C(s, t) = c(t) + s xi(t) (varies_starts), and C(s, t) = c(t) + s xi(t) + s^2 w.
+# Counterexample: C(s, t) = c(t) + 2 s xi(t), if xi is not 0.
+abbrevFm StartsAs (C : Fun K H E) (p : (Pi (r u : Scalar) -> Vec H)) (c xi : Path K E) :=
+  (Both (Forall (t : Scalar) -> C ((p 0) t) =_E c t) (Forall (t : Scalar) -> HasSlopeAt K E (fn (s : Scalar) => C ((p s) t)) 0 (xi t))) ;
+# The map x to c(tau(x)) + sigma(x) xi(tau(x)).
+# Example: H = the pairs with sigma(s, t) = s and tau(s, t) = t: (s, t) to c(t) + s xi(t).
+abbrevTerm variedBy (sigma tau : Fun K H (fieldNormed K)) (c xi : Path K E) : Fun K H E :=
+  (mapSum K H E (atTime K H E tau c) (timesMap K H E sigma (atTime K H E tau xi))) ;
+# The points x with tau(x) in T whose image lies in W.
+# Example: T = ]0, 1[, W = the numbers above 0, c = 1 and xi = 1: the pairs with 0 < t < 1 and s > -1.
+abbrevTerm variedSet (sigma tau : Fun K H (fieldNormed K)) (T : Sets Scalar) (W : Sets (Vec E)) (c xi : Path K E) : Sets (Vec H) :=
+  (fn (x : Vec H) => Both (T (tau x)) (W ((variedBy K H E sigma tau c xi) x))) ;
+Schema varied_values (p : (Pi (r u : Scalar) -> Vec H)) (sigma tau : Fun K H (fieldNormed K)) (r : ReadsGrid K H p sigma tau) (c xi : Path K E)
+    : VariesBy K H E (variedBy K H E sigma tau c xi) p c xi :=
+  (fn (s t : Scalar) =>
+    (eq_map2 Scalar Scalar (Vec E) (a. b. c b +_E a \Scaling_E xi b) (sigma ((p s) t)) s (tau ((p s) t)) t (fst (((snd r) s) t)) (snd (((snd r) s) t)))) ;
+Schema varied_smooth (sigma tau : Fun K H (fieldNormed K)) (ls : BoundedLinear K H (fieldNormed K) sigma) (lt : BoundedLinear K H (fieldNormed K) tau)
+    (T : Sets Scalar) (oT : IsNormOpen K (fieldNormed K) T) (c xi : Path K E) (sc : IsSmooth K (fieldNormed K) E T c) (sx : IsSmooth K (fieldNormed K) E T xi)
+    : IsSmooth K H E (fn (x : Vec H) => T (tau x)) (variedBy K H E sigma tau c xi) :=
+  (smooth_sum K H E (fn (x : Vec H) => T (tau x)) (atTime K H E tau c) (timesMap K H E sigma (atTime K H E tau xi))
+    (at_time_smooth K H E tau lt T (times_open K H tau lt T oT) c sc)
+    (smooth_times K H E (fn (x : Vec H) => T (tau x)) sigma (atTime K H E tau xi)
+      (smooth_linear K H (fieldNormed K) (fn (x : Vec H) => T (tau x)) sigma ls)
+      (at_time_smooth K H E tau lt T (times_open K H tau lt T oT) xi sx))) ;
+Schema varied_open (W : Sets (Vec E)) (oW : IsNormOpen K E W) (sigma tau : Fun K H (fieldNormed K)) (ls : BoundedLinear K H (fieldNormed K) sigma)
+    (lt : BoundedLinear K H (fieldNormed K) tau) (T : Sets Scalar) (oT : IsNormOpen K (fieldNormed K) T) (c xi : Path K E)
+    (sc : IsSmooth K (fieldNormed K) E T c) (sx : IsSmooth K (fieldNormed K) E T xi) : IsNormOpen K H (variedSet K H E sigma tau T W c xi) :=
+  (open_where K H E (fn (x : Vec H) => T (tau x)) (times_open K H tau lt T oT) (variedBy K H E sigma tau c xi)
+    (smooth_continuous_on K H E (fn (x : Vec H) => T (tau x)) (variedBy K H E sigma tau c xi) (varied_smooth K H E sigma tau ls lt T oT c xi sc sx))
+    W oW) ;
+Schema patch_of_smooth (hH : FiniteLike K H) (Q : Sets (Vec H)) (oQ : IsNormOpen K H Q) (W : Sets (Vec E)) (oW : IsNormOpen K E W) (C : Fun K H E)
+    (sm : IsSmooth K H E Q C) (m : MapsInto K H E Q W C)
+    : (Exists (D : MapField K H H E) (DD : (Pi (x u : Vec H) -> Fun K H E)) * IsPatch K H E Q W C D DD) :=
+  (exists_elim
+    (D. x. (exists_elim
+        (DD. t. (exists_intro (D. (Exists (DD : (Pi (x u : Vec H) -> Fun K H E)) * IsPatch K H E Q W C D DD)) D
+            (exists_intro (DD. IsPatch K H E Q W C D DD) DD
+              (both (Both (IsNormOpen K H Q) (IsNormOpen K E W)) (Both (MapsInto K H E Q W C) (TwiceOn K H E Q C D DD))
+                (both (IsNormOpen K H Q) (IsNormOpen K E W) oQ oW)
+                (both (MapsInto K H E Q W C) (TwiceOn K H E Q C D DD) m t)))))
+        x))
+    (twice_exists K H E hH Q oQ C sm)) ;
+Schema varied_patch (hH : FiniteLike K H) (W : Sets (Vec E)) (oW : IsNormOpen K E W) (sigma tau : Fun K H (fieldNormed K))
+    (ls : BoundedLinear K H (fieldNormed K) sigma) (lt : BoundedLinear K H (fieldNormed K) tau) (T : Sets Scalar) (oT : IsNormOpen K (fieldNormed K) T)
+    (c xi : Path K E) (sc : IsSmooth K (fieldNormed K) E T c) (sx : IsSmooth K (fieldNormed K) E T xi)
+    : (Exists (D : MapField K H H E) (DD : (Pi (x u : Vec H) -> Fun K H E)) * IsPatch K H E (variedSet K H E sigma tau T W c xi) W (variedBy K H E sigma tau c xi) D DD) :=
+  (patch_of_smooth K H E hH (variedSet K H E sigma tau T W c xi) (varied_open K H E W oW sigma tau ls lt T oT c xi sc sx) W oW (variedBy K H E sigma tau c xi)
+    (smooth_restrict K H E (variedSet K H E sigma tau T W c xi) (fn (x : Vec H) => T (tau x))
+      (fn (x : Vec H) (i : (variedSet K H E sigma tau T W c xi) x) => fst i) (variedBy K H E sigma tau c xi)
+      (varied_smooth K H E sigma tau ls lt T oT c xi sc sx))
+    (fn (x : Vec H) (i : (variedSet K H E sigma tau T W c xi) x) => snd i)) ;
+
+# ---- at s = 0 ----
+
+Schema varied_start (C : Fun K H E) (p : (Pi (r u : Scalar) -> Vec H)) (c xi : Path K E) (v : VariesBy K H E C p c xi) (t : Scalar) : C ((p 0) t) =_E c t :=
+  (eq_trans (Vec E) (C ((p 0) t)) (c t +_E 0 \Scaling_E xi t) (c t) ((v 0) t)
+    (eq_trans (Vec E) (c t +_E 0 \Scaling_E xi t) (c t +_E 0_E) (c t)
+      (eq_map (Vec E) (Vec E) (z. c t +_E z) (0 \Scaling_E xi t) 0_E (zero_scaled K E (xi t))) (group_zero_right (vecs E) (c t)))) ;
+Schema varied_start_inside (C : Fun K H E) (p : (Pi (r u : Scalar) -> Vec H)) (sigma tau : Fun K H (fieldNormed K)) (r : ReadsGrid K H p sigma tau)
+    (T : Sets Scalar) (W : Sets (Vec E)) (c xi : Path K E) (w : (Forall (t : Scalar) (i : T t) -> W (c t))) (t : Scalar) (i : T t)
+    : (variedSet K H E sigma tau T W c xi) ((p 0) t) :=
+  (both (T (tau ((p 0) t))) (W ((variedBy K H E sigma tau c xi) ((p 0) t)))
+    (transport Scalar (z. T z) t (tau ((p 0) t)) (eq_sym Scalar (tau ((p 0) t)) t (snd (((snd r) 0) t))) i)
+    (transport (Vec E) (z. W z) (c t) ((variedBy K H E sigma tau c xi) ((p 0) t))
+      (eq_sym (Vec E) ((variedBy K H E sigma tau c xi) ((p 0) t)) (c t)
+        (varied_start K H E (variedBy K H E sigma tau c xi) p c xi (varied_values K H E p sigma tau r c xi) t))
+      ((w t) i))) ;
+Schema varies_starts (hE : FiniteLike K E) (C : Fun K H E) (p : (Pi (r u : Scalar) -> Vec H)) (c xi : Path K E) (v : VariesBy K H E C p c xi) : StartsAs K H E C p c xi :=
+  (both (Forall (t : Scalar) -> C ((p 0) t) =_E c t) (Forall (t : Scalar) -> HasSlopeAt K E (fn (s : Scalar) => C ((p s) t)) 0 (xi t))
+    (fn (t : Scalar) => varied_start K H E C p c xi v t)
+    (fn (t : Scalar) => (derivative_same K (fieldNormed K) E (allPoints K (fieldNormed K)) (all_points_open K (fieldNormed K))
+      (fn (s : Scalar) => c t +_E s \Scaling_E xi t) (fn (s : Scalar) => C ((p s) t))
+      (fn (s : Vec (fieldNormed K)) (j : (allPoints K (fieldNormed K)) s) => eq_sym (Vec E) (C ((p s) t)) (c t +_E s \Scaling_E xi t) ((v s) t))
+      0 (refl 0) (multiples K E (xi t))
+      (slope_value K E (fn (s : Scalar) => c t +_E s \Scaling_E xi t) 0 (0_E +_E xi t) (xi t)
+        (slope_plus K E hE (fn (s : Scalar) => c t) (fn (s : Scalar) => s \Scaling_E xi t) 0 0_E (xi t)
+          (constant_slope K E (c t) 0) (multiple_slope K E hE (xi t) 0))
+        (gzero_left (vecs E) (xi t)))))) ;
+
+End ;
+
+Section (K : OrderedField) (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E) (Q : Sets (el (vecs H))) (W : Sets (el (vecs E)))
+    (C : Fun K H E) (D : MapField K H H E) (DD : (Pi (x u : (el (vecs H))) -> Fun K H E)) (pa : IsPatch K H E Q W C D DD)
+    (p : (Pi (r u : (rel (ring K))) -> (el (vecs H)))) (ds dt : (el (vecs H))) (gr : IsGrid K H p ds dt) (T : Sets (rel (ring K)))
+    (oT : IsNormOpen K (fieldNormed K) T) (c c' xi P : Path K E) (v : StartsAs K H E C p c xi)
+    (ins : (Forall (t : (rel (ring K))) (i : T t) -> Q ((p (rzero (ring K))) t))) (hc : HasVelocityOn K E T c c') ;
+open normed_signs K ;
+
+Schema varied_velocity (t : Scalar) (i : T t) : (D ((p 0) t)) dt =_E c' t :=
+  (slope_unique K E c t ((D ((p 0) t)) dt) (c' t)
+    (derivative_same K (fieldNormed K) E (allPoints K (fieldNormed K)) (all_points_open K (fieldNormed K))
+      (fn (t : Scalar) => C ((p 0) t)) c
+      (fn (t : Vec (fieldNormed K)) (j : (allPoints K (fieldNormed K)) t) => (fst v) t)
+      t (refl t) (multiples K E ((D ((p 0) t)) dt))
+      (patch_slope K H E Q W C D DD pa (p 0) t ((ins t) i) dt (((snd (snd gr)) 0) t)))
+    ((hc t) i)) ;
+Schema varied_field (t : Scalar) (i : T t) : (D ((p 0) t)) ds =_E xi t :=
+  (slope_unique K E (fn (s : Scalar) => C ((p s) t)) 0 ((D ((p 0) t)) ds) (xi t)
+    (patch_slope K H E Q W C D DD pa (fn (s : Scalar) => (p s) t) 0 ((ins t) i) ds (((fst (snd gr)) 0) t))
+    ((snd v) t)) ;
+# a field Y along c that is D z at the points (0, t): its derivative is DD dt z
+Schema varied_second (z : Vec H) (Y : Path K E) (y : Path K E) (q : (Forall (t : Scalar) (i : T t) -> (D ((p 0) t)) z =_E Y t)) (t : Scalar) (i : T t)
+    (h : HasSlopeAt K E Y t (y t)) : ((DD ((p 0) t)) dt) z =_E y t :=
+  (slope_unique K E Y t (((DD ((p 0) t)) dt) z) (y t)
+    (derivative_same K (fieldNormed K) E T oT (fn (t : Scalar) => (D ((p 0) t)) z) Y
+      (fn (t : Vec (fieldNormed K)) (j : T t) => (q t) j) t i (multiples K E (((DD ((p 0) t)) dt) z))
+      (patch_field_slope K H E Q W C D DD pa (p 0) t ((ins t) i) dt (((snd (snd gr)) 0) t) z))
+    h) ;
+# the covariant derivative of the field Y along c, if Y' = P + A Y for the maps A of parallel fields
+Schema varied_covariant_of (G : ConnectionMap K E) (z : Vec H) (Y R : Path K E) (q : (Forall (t : Scalar) (i : T t) -> (D ((p 0) t)) z =_E Y t))
+    (h : HasRate K E T (alongCurve K E G c c') Y R) (t : Scalar) (i : T t) : ambientSecond K H E G C D DD ((p 0) t) dt z =_E R t :=
+  proof
+    have first : ((DD ((p 0) t)) dt) z =_E R t +_E (-_E ((G (c t)) (c' t)) (Y t)) by
+      (varied_second K H E hH hE Q W C D DD pa p ds dt gr T oT c c' xi P v ins hc z Y (fn (t : Scalar) => R t +_E ((alongCurve K E G c c') t) (Y t)) q t i
+        ((h t) i))
+    have start : C ((p 0) t) =_E c t by (fst v) t
+    have speed : (D ((p 0) t)) dt =_E c' t by varied_velocity K H E hH hE Q W C D DD pa p ds dt gr T oT c c' xi P v ins hc t i
+    have second : ((G (C ((p 0) t))) ((D ((p 0) t)) dt)) ((D ((p 0) t)) z) =_E ((G (c t)) (c' t)) (Y t) by
+      (eq_trans (Vec E) (((G (C ((p 0) t))) ((D ((p 0) t)) dt)) ((D ((p 0) t)) z)) (((G (c t)) (c' t)) ((D ((p 0) t)) z)) (((G (c t)) (c' t)) (Y t))
+        (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. ((G x) y) ((D ((p 0) t)) z)) (C ((p 0) t)) (c t) ((D ((p 0) t)) dt) (c' t) start speed)
+        (eq_map (Vec E) (Vec E) (y. ((G (c t)) (c' t)) y) ((D ((p 0) t)) z) (Y t) ((q t) i)))
+    show ambientSecond K H E G C D DD ((p 0) t) dt z =_E R t by
+      (eq_trans (Vec E) (ambientSecond K H E G C D DD ((p 0) t) dt z) (R t +_E (-_E ((G (c t)) (c' t)) (Y t)) +_E ((G (c t)) (c' t)) (Y t)) (R t)
+        (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x +_E y) (((DD ((p 0) t)) dt) z) (R t +_E (-_E ((G (c t)) (c' t)) (Y t)))
+          (((G (C ((p 0) t))) ((D ((p 0) t)) dt)) ((D ((p 0) t)) z)) (((G (c t)) (c' t)) (Y t)) first second)
+        (calc R t +_E (-_E ((G (c t)) (c' t)) (Y t)) +_E ((G (c t)) (c' t)) (Y t) =_E R t by algebra))
+  qed ;
+Schema varied_covariant (G : ConnectionMap K E) (h : HasRate K E T (alongCurve K E G c c') xi P) (t : Scalar) (i : T t)
+    : ambientSecond K H E G C D DD ((p 0) t) dt ds =_E P t :=
+  (varied_covariant_of K H E hH hE Q W C D DD pa p ds dt gr T oT c c' xi P v ins hc G ds xi P
+    (fn (t : Scalar) (i : T t) => varied_field K H E hH hE Q W C D DD pa p ds dt gr T oT c c' xi P v ins hc t i) h t i) ;
+Schema varied_geodesic (G : ConnectionMap K E) (h : FollowsMaps K E T (alongCurve K E G c c') c') (t : Scalar) (i : T t)
+    : ambientSecond K H E G C D DD ((p 0) t) dt dt =_E 0_E :=
+  (varied_covariant_of K H E hH hE Q W C D DD pa p ds dt gr T oT c c' xi P v ins hc G dt c' (fn (t : Scalar) => 0_E)
+    (fn (t : Scalar) (i : T t) => varied_velocity K H E hH hE Q W C D DD pa p ds dt gr T oT c c' xi P v ins hc t i)
+    (rate_of_carried K E T (alongCurve K E G c c') c' h) t i) ;
+
+End ;

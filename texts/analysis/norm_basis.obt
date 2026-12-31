@@ -1,0 +1,78 @@
+# Countable bases of the topology of normed spaces: K^n has one if the ordered field K has one, for example the real numbers.
+#
+# Main statements:
+#   homeomorphic_basis  a space that is homeomorphic to a space with a countable basis has one
+#   field_basis         the topology of the norm |x| on K has a countable basis if the topology of the order has one
+#   product_basis       E x F has a countable basis if E and F have one
+#   normed_power_basis  so K^n has one
+use "norm_products.obt";
+use "../topology/countable_basis.obt";
+
+Schema preimages_open (T : TopSpace) (S : TopSpace) (f : (SpaceMap T S)) (g : (SpaceMap S T)) (h : (Homeomorphism T S f g)) (B : (Sets (Sets (pt S))))
+  (b : (IsBasis S B))
+    (V : (Sets (pt T))) (v : ((values (Sets (pt S)) (Sets (pt T)) (Z. (fn (x : (pt T)) => (Z (f x)))) B) V)) : (Open T V) :=
+  (exists_elim (Z. i. (transport (Sets (pt T)) (W. (Open T W)) (fn (x : (pt T)) => (Z (f x))) V (snd i) (((fst (fst h)) Z) (((fst b) Z) (fst i))))) v) ;
+Schema preimage_inside (T : TopSpace) (S : TopSpace) (f : (SpaceMap T S)) (g : (SpaceMap S T)) (h : (Homeomorphism T S f g)) (B : (Sets (Sets (pt S))))
+  (b : (IsBasis S B))
+    (U : (Sets (pt T))) (o : (Open T U)) (x : (pt T)) (u : (U x)) : (Inside (pt T)
+      (values (Sets (pt S)) (Sets (pt T)) (Z. (fn (x : (pt T)) => (Z (f x)))) B) U x) :=
+  (exists_elim (Z. i. (exists_intro (V. (Both ((values (Sets (pt S)) (Sets (pt T)) (Z. (fn (x : (pt T)) => (Z (f x)))) B) V) (Both (V x) (Within (pt T) V U))))
+    (fn (x : (pt T)) => (Z (f x)))
+      (both ((values (Sets (pt S)) (Sets (pt T)) (Z. (fn (x : (pt T)) => (Z (f x)))) B) (fn (x : (pt T)) => (Z (f x))))
+        (Both (Z (f x)) (Within (pt T) (fn (x : (pt T)) => (Z (f x))) U)) (value (Sets (pt S)) (Sets (pt T)) (Z. (fn (x : (pt T)) => (Z (f x)))) B Z (fst i))
+        (both (Z (f x)) (Within (pt T) (fn (x : (pt T)) => (Z (f x))) U) (fst (snd i))
+          (fn (y : (pt T)) => (fn (k : (Z (f y))) => (transport (pt T) (z. (U z)) (g (f y)) y ((fst (snd h)) y) (((snd (snd i)) (f y)) k))))))))
+    (((((snd b) (fn (z : (pt S)) => (U (g z)))) (((snd (fst h)) U) o)) (f x))
+      (transport (pt T) (z. (U z)) x (g (f x)) (eq_sym (pt T) (g (f x)) x ((fst (snd h)) x)) u))) ;
+
+Schema homeomorphic_basis (T : TopSpace) (S : TopSpace) (f : (SpaceMap T S)) (g : (SpaceMap S T)) (h : (Homeomorphism T S f g)) (b : (CountableBasis S)) :
+  (CountableBasis T) :=
+  (exists_elim (B. i. (exists_intro (B. (Both (Countable (Sets (pt T)) B) (IsBasis T B)))
+    (values (Sets (pt S)) (Sets (pt T)) (Z. (fn (x : (pt T)) => (Z (f x)))) B)
+    (both (Countable (Sets (pt T)) (values (Sets (pt S)) (Sets (pt T)) (Z. (fn (x : (pt T)) => (Z (f x)))) B))
+      (IsBasis T (values (Sets (pt S)) (Sets (pt T)) (Z. (fn (x : (pt T)) => (Z (f x)))) B))
+      (countable_values (Sets (pt S)) (Sets (pt T)) (Z. (fn (x : (pt T)) => (Z (f x)))) B (fst i))
+      (both (Within (Sets (pt T)) (values (Sets (pt S)) (Sets (pt T)) (Z. (fn (x : (pt T)) => (Z (f x)))) B) (opens T))
+        (Forall (U : (Sets (pt T))) -> (Forall (o : (Open T U)) -> (Forall (x : (pt T)) ->
+        (Forall (h : (U x)) -> (Inside (pt T) (values (Sets (pt S)) (Sets (pt T)) (Z. (fn (x : (pt T)) => (Z (f x)))) B) U x)))))
+        (fn (V : (Sets (pt T))) => (fn (v : ((values (Sets (pt S)) (Sets (pt T)) (Z. (fn (x : (pt T)) => (Z (f x)))) B) V)) =>
+          (preimages_open T S f g h B (snd i) V v)))
+        (fn (U : (Sets (pt T))) => (fn (o : (Open T U)) => (fn (x : (pt T)) => (fn (u : (U x)) => (preimage_inside T S f g h B (snd i) U o x u))))))))) b) ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema ball_in_norm_ball (W : Sets Scalar) (o : Open (orderSpace K) W) : Open (normSpace K (fieldNormed K)) W :=
+  (fn (x : Scalar) (w : W x) => (exists_elim (e. i. (has_norm_ball K (fieldNormed K) W x e (fst i)
+    (fn (y : Scalar) (b : (normBall K (fieldNormed K) x e) y) => (((snd i) y) b)))) (open_has_ball K W o x w))) ;
+Schema norm_ball_in_order (W : Sets Scalar) (o : Open (normSpace K (fieldNormed K)) W) : Open (orderSpace K) W :=
+  (open_local (orderSpace K) W (x. w. (exists_elim (e. i. (inside Scalar (orderOpens K) W x (ball K x e) (ball_open K x e) (ball_center K x e (fst i))
+    (fn (y : Scalar) (b : (ball K x e) y) => (((snd i) y) b)))) ((o x) w)))) ;
+# The norm |x| of K gives the topology of its order.
+Schema field_norm_topology : Homeomorphism (normSpace K (fieldNormed K)) (orderSpace K) (fn (x : Scalar) => x) (fn (x : Scalar) => x) :=
+  (both (Both (Continuous (normSpace K (fieldNormed K)) (orderSpace K) (fn (x : Scalar) => x))
+    (Continuous (orderSpace K) (normSpace K (fieldNormed K)) (fn (x : Scalar) => x)))
+      (Both (Undoes (normSpace K (fieldNormed K)) (orderSpace K) (fn (x : Scalar) => x) (fn (x : Scalar) => x))
+        (Undoes (orderSpace K) (normSpace K (fieldNormed K)) (fn (x : Scalar) => x) (fn (x : Scalar) => x)))
+    (both (Continuous (normSpace K (fieldNormed K)) (orderSpace K) (fn (x : Scalar) => x))
+      (Continuous (orderSpace K) (normSpace K (fieldNormed K)) (fn (x : Scalar) => x))
+      (fn (W : Sets Scalar) (o : Open (orderSpace K) W) => ball_in_norm_ball K W o)
+        (fn (W : Sets Scalar) (o : Open (normSpace K (fieldNormed K)) W) => norm_ball_in_order K W o))
+    (both (Undoes (normSpace K (fieldNormed K)) (orderSpace K) (fn (x : Scalar) => x) (fn (x : Scalar) => x))
+      (Undoes (orderSpace K) (normSpace K (fieldNormed K)) (fn (x : Scalar) => x) (fn (x : Scalar) => x))
+      (fn (x : Scalar) => refl x) (fn (x : Scalar) => refl x))) ;
+Schema field_basis (basis : CountableBasis (orderSpace K)) : CountableBasis (normSpace K (fieldNormed K)) :=
+  (homeomorphic_basis (normSpace K (fieldNormed K)) (orderSpace K) (fn (x : Scalar) => x) (fn (x : Scalar) => x) (field_norm_topology K) basis) ;
+Schema product_basis (E F : NormedSpace K) (b : CountableBasis (normSpace K E)) (d : CountableBasis (normSpace K F)) : CountableBasis
+  (normSpace K (normedProduct K E F)) :=
+  (homeomorphic_basis (normSpace K (normedProduct K E F)) (product (normSpace K E) (normSpace K F)) (toProduct K E F) (fromProduct K E F)
+    (norm_product_topology K E F) (countable_basis_product (normSpace K E) (normSpace K F) b d)) ;
+Schema point_basis (E : NormedSpace K) (b : CountableBasis (normSpace K E)) : CountableBasis (normSpace K (zeroNormed K)) :=
+  (homeomorphic_basis (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x) (fn (x : OnePoint) => x) (zero_homeomorphism K)
+    (countable_basis_power (normSpace K E) b zero)) ;
+# Example: K = R, n = 2: the squares |x - a| + |y - b| < r with rational a, b and r are a countable basis of the plane.
+Schema normed_power_basis (basis : CountableBasis (orderSpace K)) (n : Nat) : CountableBasis (normSpace K (normedPower K n)) :=
+  (nat_rec (n. CountableBasis (normSpace K (normedPower K n))) (point_basis K (fieldNormed K) (field_basis K basis))
+    (n. h. product_basis K (normedPower K n) (fieldNormed K) h (field_basis K basis)) n) ;
+
+End ;

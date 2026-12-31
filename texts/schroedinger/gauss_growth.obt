@@ -1,0 +1,89 @@
+# texts/schroedinger/gauss_growth.obt
+# How much a function u can change near a maximum of u e^(-p): the numbers behind the maximum principle for functions with Gaussian growth, from chapter 2 of the
+# author's thesis on Schroedinger operators (#19). Here d is a function with IsDecay K 1 d, so d(t) = e^(-t) for t >= 0.
+#
+#   decay_ratio        d(p) <= d(p + s) (1 + s + 4 s^2) for p, p + s >= 0 and 4 s <= 1
+#   value_near_top     v d(p + s) <= u d(p) and u >= 0 give v <= u (1 + s + 4 s^2)
+#   rate_upper         N(h) <= w(h) (c' + h X) for small h > 0 gives c <= c', if N(h) = c w(h) + small
+#
+# [WHY] The growing function e^t does not occur: e^(p - q) is compared with 1 + (p - q) + 4 (p - q)^2 without a division.
+use "strip_maximum.obt";
+use "../integration/decay_on_line.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let grown s := (1 + s + (s + s) * (s + s)) ;
+let four b := (b + b + (b + b)) ;
+let rest s b := (((1 + (-(s + s + s + s))) + (1 + (-(s + s + s + s)))) + (s + (-(four b))) + (s + s)) ;
+Schema grown_square (s : Scalar) : (s + s) * (s + s) = four (s * s) := (calc (s + s) * (s + s) = four (s * s) by algebra) ;
+Schema grown_letters (s b f : Scalar) : (1 + (-(s)) + (-(b))) * (1 + s + f) = 1 + f + (-(s * s)) + (-(s * f)) + (-(b)) + (-(b * s)) + (-(b * f)) := (calc (1 + (-(s)) + (-(b))) * (1 + s + f) = 1 + f + (-(s * s)) + (-(s * f)) + (-(b)) + (-(b * s)) + (-(b * f)) by algebra) ;
+Schema grown_factored (s b f : Scalar) : 1 + f + (-(b)) + (-(s * f)) + (-(b)) + (-(b * s)) + (-(b * f)) = 1 + (f * (1 + (-(s))) + b * ((-(1 + 1)) + (-(s)) + (-(f)))) := (calc 1 + f + (-(b)) + (-(s * f)) + (-(b)) + (-(b * s)) + (-(b * f)) = 1 + (f * (1 + (-(s))) + b * ((-(1 + 1)) + (-(s)) + (-(f)))) by algebra) ;
+Schema grown_moved (b g c : Scalar) : four b * g + b * c = b * (four g + c) := (calc four b * g + b * c = b * (four g + c) by algebra) ;
+Schema rest_collected (s f : Scalar) : four (1 + (-(s))) + ((-(1 + 1)) + (-(s)) + (-(f))) = ((1 + (-(s + s + s + s))) + (1 + (-(s + s + s + s)))) + (s + (-(f))) + (s + s) := (calc four (1 + (-(s))) + ((-(1 + 1)) + (-(s)) + (-(f))) = ((1 + (-(s + s + s + s))) + (1 + (-(s + s + s + s)))) + (s + (-(f))) + (s + s) by algebra) ;
+Schema grown_rest (s b : Scalar) : 1 + four b + (-(b)) + (-(s * four b)) + (-(b)) + (-(b * s)) + (-(b * four b)) = 1 + b * (rest s b) :=
+  (eq_trans Scalar (1 + four b + (-(b)) + (-(s * four b)) + (-(b)) + (-(b * s)) + (-(b * four b))) (1 + (four b * (1 + (-(s))) + b * ((-(1 + 1)) + (-(s)) + (-(four b))))) (1 + b * (rest s b)) (grown_factored K s b (four b))
+    (eq_map Scalar Scalar (z. 1 + z) (four b * (1 + (-(s))) + b * ((-(1 + 1)) + (-(s)) + (-(four b)))) (b * (rest s b)) (eq_trans Scalar (four b * (1 + (-(s))) + b * ((-(1 + 1)) + (-(s)) + (-(four b)))) (b * (four (1 + (-(s))) + ((-(1 + 1)) + (-(s)) + (-(four b))))) (b * (rest s b)) (grown_moved K b (1 + (-(s))) ((-(1 + 1)) + (-(s)) + (-(four b))))
+      (eq_map Scalar Scalar (z. b * z) (four (1 + (-(s))) + ((-(1 + 1)) + (-(s)) + (-(four b)))) (rest s b) (rest_collected K s (four b)))))) ;
+Schema grown_product (s : Scalar) : (1 + (-(s)) + (-(s * s))) * (grown s) = 1 + (s * s) * (rest s (s * s)) :=
+  (eq_trans Scalar ((1 + (-(s)) + (-(s * s))) * (grown s)) ((1 + (-(s)) + (-(s * s))) * (1 + s + four (s * s))) (1 + (s * s) * (rest s (s * s))) (eq_map Scalar Scalar (z. (1 + (-(s)) + (-(s * s))) * (1 + s + z)) ((s + s) * (s + s)) (four (s * s)) (grown_square K s))
+    (eq_trans Scalar ((1 + (-(s)) + (-(s * s))) * (1 + s + four (s * s))) (1 + four (s * s) + (-(s * s)) + (-(s * four (s * s))) + (-((s * s))) + (-((s * s) * s)) + (-((s * s) * four (s * s)))) (1 + (s * s) * (rest s (s * s))) (grown_letters K s (s * s) (four (s * s))) (grown_rest K s (s * s)))) ;
+Schema four_squares_below (s : Scalar) (s0 : 0 <= s) (l : s + s + s + s <= 1) : four (s * s) <= s :=
+  (fle_eq K (s * (s + s + s + s)) (four (s * s)) (s * 1) s (calc s * (s + s + s + s) = four (s * s) by algebra) (ring_one_right (ring K) s) (fmul_le K (s + s + s + s) 1 s s0 l)) ;
+Schema rest_nonneg (s : Scalar) (s0 : 0 <= s) (l : s + s + s + s <= 1) : 0 <= rest s (s * s) :=
+  (fadd_nonneg K (((1 + (-(s + s + s + s))) + (1 + (-(s + s + s + s)))) + (s + (-(four (s * s))))) (s + s)
+    (fadd_nonneg K ((1 + (-(s + s + s + s))) + (1 + (-(s + s + s + s)))) (s + (-(four (s * s)))) (fadd_nonneg K (1 + (-(s + s + s + s))) (1 + (-(s + s + s + s))) (fsub_nonneg K (s + s + s + s) 1 l) (fsub_nonneg K (s + s + s + s) 1 l)) (fsub_nonneg K (four (s * s)) s (four_squares_below K s s0 l)))
+    (fadd_nonneg K s s s0 s0)) ;
+Schema grown_nonneg (s : Scalar) (s0 : 0 <= s) : 0 <= grown s := (fadd_nonneg K (1 + s) ((s + s) * (s + s)) (fadd_nonneg K 1 s (fst (fzero_lt_one K)) s0) (fsquare_nonneg K (s + s))) ;
+Schema factors_swapped (x y : Scalar) : x * y = y * x := (calc x * y = y * x by algebra) ;
+Schema lower_from_distance (x y e : Scalar) (l : |x - y| <= e) : y + (-(e)) <= x :=
+  (fle_eq K (y + (-(e))) (y + (-(e))) (x + e + (-(e))) x (refl (y + (-(e)))) (calc x + e + (-(e)) = x by algebra)
+    (fle_add_both K y (x + e) (-(e)) (-(e)) (below_by_gap K y x e (fle_eq K (|x - y|) (|y - x|) e e (eq_trans Scalar (|x - y|) (| -(x - y)|) (|y - x|) (eq_sym Scalar (| -(x - y)|) (|x - y|) (fabs_neg K (x - y))) (eq_map Scalar Scalar (z. |z|) (-(x - y)) (y - x) (calc -(x - y) = y - x by algebra))) (refl e) l)) (fle_refl K (-(e))))) ;
+Schema grown_large (s v : Scalar) (s0 : 0 <= s) (l : s + s + s + s <= 1) (m : 1 + (-(s)) + (-(s * s)) <= v) : 1 <= v * (grown s) :=
+  (fle_trans K 1 ((1 + (-(s)) + (-(s * s))) * (grown s)) (v * (grown s))
+    (fle_eq K 1 1 (1 + (s * s) * (rest s (s * s))) ((1 + (-(s)) + (-(s * s))) * (grown s)) (refl 1) (eq_sym Scalar ((1 + (-(s)) + (-(s * s))) * (grown s)) (1 + (s * s) * (rest s (s * s))) (grown_product K s))
+      (fle_add_nonneg K 1 ((s * s) * (rest s (s * s))) (fmul_nonneg K (s * s) (rest s (s * s)) (fsquare_nonneg K s) (rest_nonneg K s s0 l))))
+    (fle_eq K ((grown s) * (1 + (-(s)) + (-(s * s)))) ((1 + (-(s)) + (-(s * s))) * (grown s)) ((grown s) * v) (v * (grown s)) (factors_swapped K (grown s) (1 + (-(s)) + (-(s * s)))) (factors_swapped K (grown s) v)
+      (fmul_le K (1 + (-(s)) + (-(s * s))) v (grown s) (grown_nonneg K s s0) m))) ;
+Schema cancel_weight (p q u v g : Scalar) (q0 : 0 < q) (u0 : 0 <= u) (r : p <= q * g) (m : v * q <= u * p) : v <= u * g :=
+  (fcancel_le K q v (u * g) q0 (fle_trans K (q * v) (u * p) (q * (u * g)) (fle_eq K (v * q) (q * v) (u * p) (u * p) (calc v * q = q * v by algebra) (refl (u * p)) m)
+    (fle_eq K (u * p) (u * p) (u * (q * g)) (q * (u * g)) (refl (u * p)) (calc u * (q * g) = q * (u * g) by algebra) (fmul_le K p (q * g) u u0 r)))) ;
+Schema grown_small (s v : Scalar) (m : v <= 1 + s + s * s) : v <= grown s :=
+  (fle_trans K v (1 + s + s * s) (grown s) m (fle_eq K (1 + s + s * s) (1 + s + s * s) ((1 + s + s * s) + (s * s + (s * s + s * s))) (grown s) (refl (1 + s + s * s)) (calc (1 + s + s * s) + (s * s + (s * s + s * s)) = 1 + s + (s + s) * (s + s) by algebra)
+    (fle_add_nonneg K (1 + s + s * s) (s * s + (s * s + s * s)) (fadd_nonneg K (s * s) (s * s + s * s) (fsquare_nonneg K s) (fadd_nonneg K (s * s) (s * s) (fsquare_nonneg K s) (fsquare_nonneg K s)))))) ;
+End ;
+
+Section (K : OrderedField) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
+open normed_signs K ;
+let grown s := (1 + s + (s + s) * (s + s)) ;
+Schema decay_two_sided (s : Scalar) (s0 : 0 <= s) : Both (1 + (-(s)) + (-(s * s)) <= d s) (d s <= 1 + (-(s)) + s * s) :=
+  (both (1 + (-(s)) + (-(s * s)) <= d s) (d s <= 1 + (-(s)) + s * s)
+    (fle_eq K ((1 - s * 1) + (-(s * (s * (1 * 1))))) (1 + (-(s)) + (-(s * s))) (d s) (d s) (calc (1 - s * 1) + (-(s * (s * (1 * 1)))) = 1 + (-(s)) + (-(s * s)) by algebra) (refl (d s)) (lower_from_distance K (d s) (1 - s * 1) (s * (s * (1 * 1))) ((snd (snd (snd i))) s s0)))
+    (fle_eq K (d s) (d s) ((1 - s * 1) + s * (s * (1 * 1))) (1 + (-(s)) + s * s) (refl (d s)) (calc (1 - s * 1) + s * (s * (1 * 1)) = 1 + (-(s)) + s * s by algebra) (below_by_gap K (d s) (1 - s * 1) (s * (s * (1 * 1))) ((snd (snd (snd i))) s s0)))) ;
+Schema ratio_up (p s : Scalar) (p0 : 0 <= p) (s0 : 0 <= s) (l : s + s + s + s <= 1) : d p <= d (p + s) * (grown s) :=
+  (fle_eq K (d p * 1) (d p) (d p * (d s * (grown s))) (d (p + s) * (grown s)) (ring_one_right (ring K) (d p))
+    (eq_trans Scalar (d p * (d s * (grown s))) ((d p * d s) * (grown s)) (d (p + s) * (grown s)) (calc d p * (d s * (grown s)) = (d p * d s) * (grown s) by algebra) (eq_map Scalar Scalar (z. z * (grown s)) (d p * d s) (d (p + s)) (eq_sym Scalar (d (p + s)) (d p * d s) ((snd (fst i)) p s p0 s0))))
+    (fmul_le K 1 (d s * (grown s)) (d p) (decay_nonneg K d i p p0) (grown_large K s (d s) s0 l (fst (decay_two_sided K d i s s0))))) ;
+Schema ratio_down (p s : Scalar) (q0 : 0 <= p + s) (s0 : s <= 0) : d p <= d (p + s) * (grown s) :=
+  (fle_eq K (d (p + s) * d (-(s))) (d p) (d (p + s) * (grown s)) (d (p + s) * (grown s))
+    (eq_trans Scalar (d (p + s) * d (-(s))) (d ((p + s) + (-(s)))) (d p) (eq_sym Scalar (d ((p + s) + (-(s)))) (d (p + s) * d (-(s))) ((snd (fst i)) (p + s) (-(s)) q0 (fneg_nonneg K s s0))) (eq_map Scalar Scalar (z. d z) ((p + s) + (-(s))) p (calc (p + s) + (-(s)) = p by algebra))) (refl (d (p + s) * (grown s)))
+    (fmul_le K (d (-(s))) (grown s) (d (p + s)) (decay_nonneg K d i (p + s) q0) (grown_small K s (d (-(s))) (fle_eq K (d (-(s))) (d (-(s))) (1 + (-(-(s))) + (-(s)) * (-(s))) (1 + s + s * s) (refl (d (-(s)))) (calc 1 + (-(-(s))) + (-(s)) * (-(s)) = 1 + s + s * s by algebra) (snd (decay_two_sided K d i (-(s)) (fneg_nonneg K s s0))))))) ;
+Schema decay_ratio (p s : Scalar) (p0 : 0 <= p) (q0 : 0 <= p + s) (l : s + s + s + s <= 1) : d p <= d (p + s) * (grown s) :=
+  (or_elim (0 <= s) (s < 0) (d p <= d (p + s) * (grown s)) (s0. (ratio_up K d i p s p0 s0 l)) (n. (ratio_down K d i p s q0 (fst n))) (fle_or_lt K 0 s)) ;
+Schema value_near_top (p s u v : Scalar) (p0 : 0 <= p) (q0 : 0 <= p + s) (l : s + s + s + s <= 1) (u0 : 0 <= u) (m : v * d (p + s) <= u * d p) : v <= u * (grown s) :=
+  (cancel_weight K (d p) (d (p + s)) u v (grown s) (fst (((fst (snd i)) (p + s)) q0)) u0 (decay_ratio K d i p s p0 q0 l) m) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema rate_upper_step (n v c c' e x : Scalar) (v0 : 0 < v) (l : |n - v * c| <= v * (half * e)) (m : n <= v * (c' + x)) (s : x <= half * e) : c <= c' + e :=
+  (fcancel_le K v c (c' + e) v0
+    (fle_eq K (v * c) (v * c) (v * (c' + half * e) + v * (half * e)) (v * (c' + e)) (refl (v * c)) (eq_trans Scalar (v * (c' + half * e) + v * (half * e)) (v * (c' + (half * e + half * e))) (v * (c' + e)) (calc v * (c' + half * e) + v * (half * e) = v * (c' + (half * e + half * e)) by algebra) (eq_map Scalar Scalar (z. v * (c' + z)) (half * e + half * e) e (fhalf_sum K e)))
+      (fle_trans K (v * c) (n + v * (half * e)) (v * (c' + half * e) + v * (half * e)) (below_by_gap K (v * c) n (v * (half * e)) (fle_eq K (|n - v * c|) (|v * c - n|) (v * (half * e)) (v * (half * e)) (eq_trans Scalar (|n - v * c|) (| -(n - v * c)|) (|v * c - n|) (eq_sym Scalar (| -(n - v * c)|) (|n - v * c|) (fabs_neg K (n - v * c))) (eq_map Scalar Scalar (z. |z|) (-(n - v * c)) (v * c - n) (calc -(n - v * c) = v * c - n by algebra))) (refl (v * (half * e))) l))
+        (fle_add_both K n (v * (c' + half * e)) (v * (half * e)) (v * (half * e)) (fle_trans K n (v * (c' + x)) (v * (c' + half * e)) m (fmul_le K (c' + x) (c' + half * e) v (fst v0) (fle_add_both K c' c' x (half * e) (fle_refl K c') s))) (fle_refl K (v * (half * e))))))) ;
+let Line := (Pi (h : Scalar) -> Scalar) ;
+Schema rate_upper (w N : Line) (c c' X : Scalar) (X0 : 0 <= X) (p : (Forall (h : Scalar) (h0 : 0 < h) -> 0 < w h)) (a : HasRate K w N c) (q : Scalar) (q0 : 0 < q) (m : (Forall (h : Scalar) (h0 : 0 < h) (l : h <= q) -> N h <= w h * (c' + h * X))) : c <= c' :=
+  (fle_with_room K c c' (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. b. (exists_elim (g. f. (exists_elim (o. k. (exists_elim (h. z.
+      (rate_upper_step K (N h) (w h) c c' e (h * X) (p h (fst z)) ((snd b) h (fst z) (fst (snd z))) (m h (fst z) (fle_trans K h o q (snd (snd z)) (fst (snd k))))
+        (fle_trans K (h * X) (g * X) (half * e) (fle_eq K (X * h) (h * X) (X * g) (g * X) (factors_swapped K X h) (factors_swapped K X g) (fmul_le K h g X X0 (fle_trans K h o g (snd (snd z)) (snd (snd k))))) (snd (snd f)))))
+      (positive_below_both K r o (fst b) (fst k)))) (positive_below_both K q g q0 (fst f)))) (small_factor K X (half * e) X0 (fhalf_of_pos K e e0)))) (a (half * e) (fhalf_of_pos K e e0))))) ;
+End ;

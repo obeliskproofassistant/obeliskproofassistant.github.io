@@ -1,0 +1,593 @@
+# texts/integration/power_orders.obt
+# The order of integration for functions on K^m x K^l: first over K^m or first over K^l gives the same.
+#
+# How to read the names, for f on (E x G) x F:
+#   tripleAt x t y         the point ((x, t), y)
+#   fiberAt f x            the function (t, y) -> f((x, t), y) on G x F
+#   lastTwoSwapped f       the function ((x, y), t) -> f((x, t), y) on (E x F) x G
+#
+# Main statements:
+#   product_orders         if the orders agree for bumps on E x F and for bumps on G x F, then they agree for bumps on (E x G) x F
+#   power_orders           they agree for bumps on K^m x F, for each normed space F with an integral of bumps
+#   fubini_powers          if f has the integral R on K^m x K^l, then both iterated integrals of f are R
+#   tonelli_powers         if f is measurable on K^m x K^l, and the iterated integral of |f| with the inner integral over K^l is finite
+#                          (FiniteIteratedIntegral), then f has an integral R, and both iterated integrals of f are R
+#
+# Idea: in the integral of f over E, G and F one exchanges first G and F for fixed x, then E and F for the function (x, y) -> the integral of f((x, .), y).
+# Premises: excluded middle, the supremum law and unique choice, as in order_of_integration.obt with the last factor F = K^l. tonelli_powers: also as in tonelli.obt.
+use "line_orders.obt";
+use "power_space.obt";
+use "tonelli.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# a map that does not increase distances and does not decrease norms carries bumps back to bumps
+Schema bump_through (E F : NormedSpace K) (f : NumFun K (Vec F)) (b : IsBump K F f)
+    (phi : (Pi (x : Vec E) -> Vec F)) (d : (Forall (x y : Vec E) -> |phi x -_F phi y|_F <= |x -_E y|_E))
+    (n : (Forall (x : Vec E) -> |x|_E <= |phi x|_F)) : IsBump K E (fn (x : Vec E) => f (phi x)) :=
+  (exists_elim
+    (N. h. (exists_elim
+        (R. i. (make_bump K E (fn (x : Vec E) => f (phi x)) N R (fst (fst i)) (snd (fst i))
+            (fn (x y : Vec E) =>
+              (fle_trans K
+                (|(fn (x : Vec E) => f (phi x)) x - (fn (x : Vec E) => f (phi x)) y|)
+                (N * |phi x -_F phi y|_F)
+                (N * |x -_E y|_E)
+                (((fst (snd i)) (phi x)) (phi y))
+                (fmul_le K (|phi x -_F phi y|_F) (|x -_E y|_E) N (fst (fst i)) ((d x) y))))
+            (fn (x : Vec E) (j : R <= |x|_E) =>
+              ((snd (snd i)) (phi x)) (fle_trans K R (|x|_E) (|phi x|_F) j (n x)))))
+        h))
+    b) ;
+
+# ---- three factors ----
+
+# The point ((x, t), y) of (E x G) x F.
+# Example: x = 1, t = 2 and y = 3 on the line: ((1, 2), 3).
+abbrevTerm tripleAt (E G F : NormedSpace K) (x : Vec E) (t : Vec G) (y : Vec F)
+    : XYPairs (Vec (normedProduct K E G)) (Vec F) :=
+  xyPair (Vec (normedProduct K E G)) (Vec F) (xyPair (Vec E) (Vec G) x t) y ;
+
+# The function (t, y) -> f((x, t), y) for a fixed x, where f is a function of the three variables x, t and y.
+# Example: f((x, t), y) = x + 10 t + 100 y and x = 5: the function 5 + 10 t + 100 y.
+abbrevTerm fiberAt (E G F : NormedSpace K) (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F))) (x : Vec E)
+    : NumFun K (XYPairs (Vec G) (Vec F)) :=
+  (fn (p : XYPairs (Vec G) (Vec F)) => f (tripleAt K E G F x (fst p) (snd p))) ;
+
+# The function ((x, y), t) -> f((x, t), y): the same values, with the variables in another order.
+# Example: f((x, t), y) = x + 10 t + 100 y gives the value 321 at ((1, 3), 2).
+abbrevTerm lastTwoSwapped (E G F : NormedSpace K) (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F)))
+    : NumFun K (XYPairs (XYPairs (Vec E) (Vec F)) (Vec G)) :=
+  (fn (p : XYPairs (XYPairs (Vec E) (Vec F)) (Vec G)) =>
+    f (tripleAt K E G F (fst (fst p)) (snd p) (snd (fst p)))) ;
+Schema outer_change (E G F : NormedSpace K) (p p' : Vec (normedProduct K E G)) (y y' : Vec F)
+    : norm (normedProduct K (normedProduct K E G) F)
+      (nsub K (normedProduct K (normedProduct K E G) F) (xyPair (Vec (normedProduct K E G)) (Vec F) p y)
+         (xyPair (Vec (normedProduct K E G)) (Vec F) p' y')) = norm (normedProduct K E G)
+      (nsub K (normedProduct K E G) p p') + |y -_F y'|_F :=
+  pair_change K (normedProduct K E G) F p p' y y' ;
+Schema triple_change (E G F : NormedSpace K) (x : Vec E) (t : Vec G) (y : Vec F) (x' : Vec E) (t' : Vec G)
+    (y' : Vec F)
+    : norm (normedProduct K (normedProduct K E G) F)
+      (nsub K (normedProduct K (normedProduct K E G) F) (tripleAt K E G F x t y) (tripleAt K E G F x' t' y')) = |x -_E
+      x'|_E + |t -_G t'|_G + |y -_F y'|_F :=
+  calc norm (normedProduct K (normedProduct K E G) F)
+    (nsub K (normedProduct K (normedProduct K E G) F) (tripleAt K E G F x t y) (tripleAt K E G F x' t' y'))
+    = norm (normedProduct K E G) (nsub K (normedProduct K E G) (xyPair (Vec E) (Vec G) x t) (xyPair (Vec E) (Vec G) x' t')) + |y -_F y'|_F
+        by outer_change K E G F (xyPair (Vec E) (Vec G) x t) (xyPair (Vec E) (Vec G) x' t') y y'
+    = |x -_E x'|_E + |t -_G t'|_G + |y -_F y'|_F                      by pair_change K E G x x' t t' ;
+Schema triple_norm (E G F : NormedSpace K) (x : Vec E) (t : Vec G) (y : Vec F)
+    : norm (normedProduct K (normedProduct K E G) F) (tripleAt K E G F x t y) = |x|_E + |t|_G + |y|_F :=
+  refl (norm (normedProduct K (normedProduct K E G) F) (tripleAt K E G F x t y)) ;
+Schema fiber_number_distance (D Q a b c : Scalar) (h : D = a + b + c) (z : a = 0) (q : Q = b + c) : D <= Q :=
+  (le_from K D Q (D + (a + (b + c))) (a + b + c + (0 + Q))
+    (fle_add_both K D (a + b + c) (a + (b + c)) (0 + Q) (fle_of_eq K D (a + b + c) h)
+      (fle_add_both K a 0 (b + c) Q (fle_of_eq K a 0 z) (fle_of_eq K (b + c) Q (eq_sym Scalar Q (b + c) q))))
+    (calc Q + (-D) = a + b + c + (0 + Q) + (-(D + (a + (b + c)))) by algebra)) ;
+Schema fiber_number_norm (D Q a b c : Scalar) (h : D = a + b + c) (z : 0 <= a) (q : Q = b + c) : Q <= D :=
+  (le_from K Q D (Q + (0 + (a + b + c))) (b + c + (a + D))
+    (fle_add_both K Q (b + c) (0 + (a + b + c)) (a + D) (fle_of_eq K Q (b + c) q)
+      (fle_add_both K 0 a (a + b + c) D z (fle_of_eq K (a + b + c) D (eq_sym Scalar D (a + b + c) h))))
+    (eq_sym Scalar
+      (b + c + (a + D) + (-(Q + (0 + (a + b + c)))))
+      (D + (-Q))
+      (calc b + c + (a + D) + (-(Q + (0 + (a + b + c)))) = D + (-Q) by algebra))) ;
+Schema last_two_number_distance (D Q a b c m : Scalar) (h : D = a + b + c) (z : m = a + c) (q : Q = m + b)
+    : D <= Q :=
+  (le_from K D Q (D + (a + c + (m + b))) (a + b + c + (m + Q))
+    (fle_add_both K D (a + b + c) (a + c + (m + b)) (m + Q) (fle_of_eq K D (a + b + c) h)
+      (fle_add_both K (a + c) m (m + b) Q
+        (fle_of_eq K (a + c) m (eq_sym Scalar m (a + c) z))
+        (fle_of_eq K (m + b) Q (eq_sym Scalar Q (m + b) q))))
+    (calc Q + (-D) = a + b + c + (m + Q) + (-(D + (a + c + (m + b)))) by algebra)) ;
+Schema last_two_number_norm (D Q a b c : Scalar) (h : D = a + b + c) (q : Q = a + c + b) : Q <= D :=
+  (le_from K Q D (Q + (a + b + c)) (a + c + b + D)
+    (fle_add_both K Q (a + c + b) (a + b + c) D (fle_of_eq K Q (a + c + b) q)
+      (fle_of_eq K (a + b + c) D (eq_sym Scalar D (a + b + c) h)))
+    (eq_sym Scalar (a + c + b + D + (-(Q + (a + b + c)))) (D + (-Q))
+      (calc a + c + b + D + (-(Q + (a + b + c))) = D + (-Q) by algebra))) ;
+Schema triple_point_norm (E F G : NormedSpace K) (p : XYPairs (XYPairs (Vec E) (Vec F)) (Vec G))
+    : norm (normedProduct K (normedProduct K E F) G) p = |fst (fst p)|_E + |snd (fst p)|_F + |snd p|_G :=
+  refl (norm (normedProduct K (normedProduct K E F) G) p) ;
+Schema fiber_distance (E G F : NormedSpace K) (x : Vec E) (p q : XYPairs (Vec G) (Vec F))
+    : norm (normedProduct K (normedProduct K E G) F)
+      (nsub K (normedProduct K (normedProduct K E G) F) (tripleAt K E G F x (fst p) (snd p))
+         (tripleAt K E G F x (fst q) (snd q))) <= norm (normedProduct K G F) (nsub K (normedProduct K G F) p q) :=
+  (fiber_number_distance K
+    (norm
+      (normedProduct K (normedProduct K E G) F)
+      (nsub K
+        (normedProduct K (normedProduct K E G) F)
+        (tripleAt K E G F x (fst p) (snd p))
+        (tripleAt K E G F x (fst q) (snd q))))
+    (norm (normedProduct K G F) (nsub K (normedProduct K G F) p q))
+    (|x -_E x|_E)
+    (|fst p -_G fst q|_G)
+    (|snd p -_F snd q|_F)
+    (triple_change K E G F x (fst p) (snd p) x (fst q) (snd q))
+    (self_distance K E x)
+    (product_distance K G F q p)) ;
+Schema fiber_norm (E G F : NormedSpace K) (x : Vec E) (p : XYPairs (Vec G) (Vec F))
+    : norm (normedProduct K G F) p <= norm (normedProduct K (normedProduct K E G) F) (tripleAt K E G F x (fst p) (snd p)) :=
+  (fiber_number_norm K
+    (norm (normedProduct K (normedProduct K E G) F) (tripleAt K E G F x (fst p) (snd p)))
+    (norm (normedProduct K G F) p)
+    (|x|_E)
+    (|fst p|_G)
+    (|snd p|_F)
+    (triple_norm K E G F x (fst p) (snd p))
+    (norm_nonneg K E x)
+    (product_norm_is K G F p)) ;
+Schema fiber_bump (E G F : NormedSpace K) (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F)))
+    (b : IsBump K (normedProduct K (normedProduct K E G) F) f) (x : Vec E)
+    : IsBump K (normedProduct K G F) (fiberAt K E G F f x) :=
+  (bump_through K (normedProduct K G F)
+    (normedProduct K (normedProduct K E G) F)
+    f
+    b
+    (fn (p : XYPairs (Vec G) (Vec F)) => tripleAt K E G F x (fst p) (snd p))
+    (fn (p q : Vec (normedProduct K G F)) => fiber_distance K E G F x p q)
+    (fn (p : Vec (normedProduct K G F)) => fiber_norm K E G F x p)) ;
+Schema last_two_distance (E G F : NormedSpace K) (p q : XYPairs (XYPairs (Vec E) (Vec F)) (Vec G))
+    : norm (normedProduct K (normedProduct K E G) F)
+      (nsub K (normedProduct K (normedProduct K E G) F) (tripleAt K E G F (fst (fst p)) (snd p) (snd (fst p)))
+         (tripleAt K E G F (fst (fst q)) (snd q) (snd (fst q)))) <= norm (normedProduct K (normedProduct K E F) G)
+      (nsub K (normedProduct K (normedProduct K E F) G) p q) :=
+  (last_two_number_distance K
+    (norm
+      (normedProduct K (normedProduct K E G) F)
+      (nsub K
+        (normedProduct K (normedProduct K E G) F)
+        (tripleAt K E G F (fst (fst p)) (snd p) (snd (fst p)))
+        (tripleAt K E G F (fst (fst q)) (snd q) (snd (fst q)))))
+    (norm (normedProduct K (normedProduct K E F) G) (nsub K (normedProduct K (normedProduct K E F) G) p q))
+    (|fst (fst p) -_E fst (fst q)|_E)
+    (|snd p -_G snd q|_G)
+    (|snd (fst p) -_F snd (fst q)|_F)
+    (norm (normedProduct K E F) (nsub K (normedProduct K E F) (fst p) (fst q)))
+    (triple_change K E G F (fst (fst p)) (snd p) (snd (fst p)) (fst (fst q)) (snd q) (snd (fst q)))
+    (product_distance K E F (fst q) (fst p))
+    (product_distance K (normedProduct K E F) G q p)) ;
+Schema last_two_norm (E G F : NormedSpace K) (p : XYPairs (XYPairs (Vec E) (Vec F)) (Vec G))
+    : norm (normedProduct K (normedProduct K E F) G) p <= norm (normedProduct K (normedProduct K E G) F)
+      (tripleAt K E G F (fst (fst p)) (snd p) (snd (fst p))) :=
+  (last_two_number_norm K
+    (norm (normedProduct K (normedProduct K E G) F) (tripleAt K E G F (fst (fst p)) (snd p) (snd (fst p))))
+    (norm (normedProduct K (normedProduct K E F) G) p)
+    (|fst (fst p)|_E)
+    (|snd p|_G)
+    (|snd (fst p)|_F)
+    (triple_norm K E G F (fst (fst p)) (snd p) (snd (fst p)))
+    (triple_point_norm K E F G p)) ;
+Schema last_two_pulled (E G F : NormedSpace K) (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F)))
+    (b : IsBump K (normedProduct K (normedProduct K E G) F) f)
+    : IsBump K (normedProduct K (normedProduct K E F) G)
+      (fn (x : Vec (normedProduct K (normedProduct K E F) G)) =>
+         f
+           ((fn (p : XYPairs (XYPairs (Vec E) (Vec F)) (Vec G)) =>
+               tripleAt K E G F (fst (fst p)) (snd p) (snd (fst p))) x)) :=
+  (bump_through K
+    (normedProduct K (normedProduct K E F) G)
+    (normedProduct K (normedProduct K E G) F)
+    f
+    b
+    (fn (p : XYPairs (XYPairs (Vec E) (Vec F)) (Vec G)) =>
+      tripleAt K E G F (fst (fst p)) (snd p) (snd (fst p)))
+    (fn (p q : Vec (normedProduct K (normedProduct K E F) G)) => last_two_distance K E G F p q)
+    (fn (p : Vec (normedProduct K (normedProduct K E F) G)) => last_two_norm K E G F p)) ;
+Schema last_two_bump (E G F : NormedSpace K) (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F)))
+    (b : IsBump K (normedProduct K (normedProduct K E G) F) f)
+    : IsBump K (normedProduct K (normedProduct K E F) G) (lastTwoSwapped K E G F f) :=
+  last_two_pulled K E G F f b ;
+
+# ---- the exchange ----
+Schema middle_bump (E G F : NormedSpace K) (H : (Pi (f : NumFun K (Vec G)) -> Scalar)) (U : BumpIntegral K G H)
+    (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F)))
+    (b : IsBump K (normedProduct K (normedProduct K E G) F) f)
+    : IsBump K (normedProduct K E F) (partialIntegral K (XYPairs (Vec E) (Vec F)) (Vec G) H (lastTwoSwapped K E G F f)) :=
+  partial_bump K (normedProduct K E F) G H U (lastTwoSwapped K E G F f) (last_two_bump K E G F f b) ;
+Schema product_exchange (E G F : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (S : BumpIntegral K E I)
+    (H : (Pi (f : NumFun K (Vec G)) -> Scalar)) (U : BumpIntegral K G H) (J : (Pi (f : NumFun K (Vec F)) -> Scalar))
+    (T : BumpIntegral K F J)
+    (a : OrdersAgree K (Vec E) (Vec F) I J
+       (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+       (fn (f : NumFun K (XYPairs (Vec F) (Vec E))) => IsBump K (normedProduct K F E) f))
+    (c : OrdersAgree K (Vec G) (Vec F) H J
+       (fn (f : NumFun K (XYPairs (Vec G) (Vec F))) => IsBump K (normedProduct K G F) f)
+       (fn (f : NumFun K (XYPairs (Vec F) (Vec G))) => IsBump K (normedProduct K F G) f))
+    (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F)))
+    (b : IsBump K (normedProduct K (normedProduct K E G) F) f)
+    : I (fn (x : Vec E) => H (partialIntegral K (Vec G) (Vec F) J (fiberAt K E G F f x))) = iterated K (Vec F) (Vec E)
+      J I
+      (swapped K (Vec E) (Vec F) (partialIntegral K (XYPairs (Vec E) (Vec F)) (Vec G) H (lastTwoSwapped K E G F f)))
+      :=
+  calc I (fn (x : Vec E) => H (partialIntegral K (Vec G) (Vec F) J (fiberAt K E G F f x)))
+    = I (partialIntegral K (Vec E) (Vec F) J (partialIntegral K (XYPairs (Vec E) (Vec F)) (Vec G) H (lastTwoSwapped K E G F f)))
+        by sym (snd
+          (simple_same K (Vec E)
+            (fn (f : NumFun K (Vec E)) => IsBump K E f)
+            I
+            S
+            (partialIntegral K (Vec E) (Vec F) J
+              (partialIntegral K (XYPairs (Vec E) (Vec F)) (Vec G) H (lastTwoSwapped K E G F f)))
+            (partial_bump K E F J T
+              (partialIntegral K (XYPairs (Vec E) (Vec F)) (Vec G) H (lastTwoSwapped K E G F f))
+              (middle_bump K E G F H U f b))
+            (fn (x : Vec E) => H (partialIntegral K (Vec G) (Vec F) J (fiberAt K E G F f x)))
+            (fn (x : Vec E) =>
+              (eq_sym Scalar
+                ((fn (x : Vec E) => H (partialIntegral K (Vec G) (Vec F) J (fiberAt K E G F f x))) x)
+                ((partialIntegral K (Vec E) (Vec F) J
+                   (partialIntegral K (XYPairs (Vec E) (Vec F)) (Vec G) H (lastTwoSwapped K E G F f)))
+                  x)
+                (snd ((c (fiberAt K E G F f x)) (fiber_bump K E G F f b x)))))))
+        at I (fn (x : Vec E) => H (partialIntegral K (Vec G) (Vec F) J (fiberAt K E G F f x)))
+    = iterated K (Vec F) (Vec E) J I (swapped K (Vec E) (Vec F) (partialIntegral K (XYPairs (Vec E) (Vec F)) (Vec G) H (lastTwoSwapped K E G F f)))
+        by (snd
+          ((a (partialIntegral K (XYPairs (Vec E) (Vec F)) (Vec G) H (lastTwoSwapped K E G F f)))
+            (middle_bump K E G F H U f b))) ;
+Schema middle_flat (E G F : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar))
+    (H : (Pi (f : NumFun K (Vec G)) -> Scalar)) (J : (Pi (f : NumFun K (Vec F)) -> Scalar))
+    (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F)))
+    : iterated K (Vec F) (Vec E) J I
+      (swapped K (Vec E) (Vec F) (partialIntegral K (XYPairs (Vec E) (Vec F)) (Vec G) H (lastTwoSwapped K E G F f))) =
+      J (fn (y : Vec F) => I (fn (x : Vec E) => H (fn (t : Vec G) => f (tripleAt K E G F x t y)))) :=
+  (refl
+    (iterated K (Vec F) (Vec E) J I
+      (swapped K (Vec E) (Vec F)
+        (partialIntegral K (XYPairs (Vec E) (Vec F)) (Vec G) H (lastTwoSwapped K E G F f))))) ;
+Schema last_flat (E G F : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar))
+    (H : (Pi (f : NumFun K (Vec G)) -> Scalar)) (J : (Pi (f : NumFun K (Vec F)) -> Scalar))
+    (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F)))
+    : J (fn (y : Vec F) => I (fn (x : Vec E) => H (fn (t : Vec G) => f (tripleAt K E G F x t y)))) = iterated K
+      (Vec F) (Vec (normedProduct K E G)) J
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec G))) => iterated K (Vec E) (Vec G) I H f)
+      (swapped K (Vec (normedProduct K E G)) (Vec F) f) :=
+  refl (J (fn (y : Vec F) => I (fn (x : Vec E) => H (fn (t : Vec G) => f (tripleAt K E G F x t y))))) ;
+Schema first_flat (E G F : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar))
+    (H : (Pi (f : NumFun K (Vec G)) -> Scalar)) (J : (Pi (f : NumFun K (Vec F)) -> Scalar))
+    (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F)))
+    : iterated K (Vec (normedProduct K E G)) (Vec F)
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec G))) => iterated K (Vec E) (Vec G) I H f) J f = I
+      (fn (x : Vec E) => H (partialIntegral K (Vec G) (Vec F) J (fiberAt K E G F f x))) :=
+  (refl
+    (iterated K (Vec (normedProduct K E G)) (Vec F)
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec G))) => iterated K (Vec E) (Vec G) I H f)
+      J
+      f)) ;
+Schema product_orders_flat (E G F : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar))
+    (S : BumpIntegral K E I) (H : (Pi (f : NumFun K (Vec G)) -> Scalar)) (U : BumpIntegral K G H)
+    (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J)
+    (a : OrdersAgree K (Vec E) (Vec F) I J
+       (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+       (fn (f : NumFun K (XYPairs (Vec F) (Vec E))) => IsBump K (normedProduct K F E) f))
+    (c : OrdersAgree K (Vec G) (Vec F) H J
+       (fn (f : NumFun K (XYPairs (Vec G) (Vec F))) => IsBump K (normedProduct K G F) f)
+       (fn (f : NumFun K (XYPairs (Vec F) (Vec G))) => IsBump K (normedProduct K F G) f))
+    (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F)))
+    (b : IsBump K (normedProduct K (normedProduct K E G) F) f)
+    : iterated K (Vec (normedProduct K E G)) (Vec F)
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec G))) => iterated K (Vec E) (Vec G) I H f) J f = iterated K (Vec F)
+      (Vec (normedProduct K E G)) J (fn (f : NumFun K (XYPairs (Vec E) (Vec G))) => iterated K (Vec E) (Vec G) I H f)
+      (swapped K (Vec (normedProduct K E G)) (Vec F) f) :=
+  calc iterated K (Vec (normedProduct K E G)) (Vec F) (fn (f : NumFun K (XYPairs (Vec E) (Vec G))) => iterated K (Vec E) (Vec G) I H f) J f
+    = I (fn (x : Vec E) => H (partialIntegral K (Vec G) (Vec F) J (fiberAt K E G F f x)))  by first_flat K E G F I H J f
+    = iterated K (Vec F) (Vec E) J I (swapped K (Vec E) (Vec F) (partialIntegral K (XYPairs (Vec E) (Vec F)) (Vec G) H (lastTwoSwapped K E G F f)))
+        by product_exchange K E G F I S H U J T a c f b
+    = J (fn (y : Vec F) => I (fn (x : Vec E) => H (fn (t : Vec G) => f (tripleAt K E G F x t y))))  by middle_flat K E G F I H J f
+    = iterated K (Vec F) (Vec (normedProduct K E G)) J
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec G))) => iterated K (Vec E) (Vec G) I H f)
+      (swapped K (Vec (normedProduct K E G)) (Vec F) f) by last_flat K E G F I H J f ;
+Schema product_orders (E G F : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (S : BumpIntegral K E I)
+    (H : (Pi (f : NumFun K (Vec G)) -> Scalar)) (U : BumpIntegral K G H) (J : (Pi (f : NumFun K (Vec F)) -> Scalar))
+    (T : BumpIntegral K F J)
+    (a : OrdersAgree K (Vec E) (Vec F) I J
+       (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+       (fn (f : NumFun K (XYPairs (Vec F) (Vec E))) => IsBump K (normedProduct K F E) f))
+    (c : OrdersAgree K (Vec G) (Vec F) H J
+       (fn (f : NumFun K (XYPairs (Vec G) (Vec F))) => IsBump K (normedProduct K G F) f)
+       (fn (f : NumFun K (XYPairs (Vec F) (Vec G))) => IsBump K (normedProduct K F G) f))
+    : OrdersAgree K (Vec (normedProduct K E G)) (Vec F)
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec G))) => iterated K (Vec E) (Vec G) I H f) J
+      (fn (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F))) =>
+         IsBump K (normedProduct K (normedProduct K E G) F) f)
+      (fn (f : NumFun K (XYPairs (Vec F) (Vec (normedProduct K E G)))) =>
+         IsBump K (normedProduct K F (normedProduct K E G)) f) :=
+  (fn (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F)))
+     (b :
+        (fn (f : NumFun K (XYPairs (Vec (normedProduct K E G)) (Vec F))) =>
+           IsBump K (normedProduct K (normedProduct K E G) F) f) f) =>
+    (both
+      ((fn (f : NumFun K (XYPairs (Vec F) (Vec (normedProduct K E G)))) => IsBump K (normedProduct K F (normedProduct K E G)) f)
+        (swapped K (Vec (normedProduct K E G)) (Vec F) f))
+      (iterated K (Vec (normedProduct K E G)) (Vec F)
+         (fn (f : NumFun K (XYPairs (Vec E) (Vec G))) => iterated K (Vec E) (Vec G) I H f) J f = iterated K (Vec F)
+         (Vec (normedProduct K E G)) J
+         (fn (f : NumFun K (XYPairs (Vec E) (Vec G))) => iterated K (Vec E) (Vec G) I H f)
+         (swapped K (Vec (normedProduct K E G)) (Vec F) f))
+      (swapped_bump K (normedProduct K E G) F f b)
+      (product_orders_flat K E G F I S H U J T a c f b))) ;
+
+# ---- powers ----
+Schema point_orders (F : NormedSpace K) (J : (Pi (f : NumFun K (Vec F)) -> Scalar))
+    : OrdersAgree K OnePoint (Vec F) (fn (f : NumFun K OnePoint) => f (nil False)) J
+      (fn (f : NumFun K (XYPairs OnePoint (Vec F))) => IsBump K (normedProduct K (zeroNormed K) F) f)
+      (fn (f : NumFun K (XYPairs (Vec F) OnePoint)) => IsBump K (normedProduct K F (zeroNormed K)) f) :=
+  (fn (f : NumFun K (XYPairs OnePoint (Vec F)))
+     (h : (fn (f : NumFun K (XYPairs OnePoint (Vec F))) => IsBump K (normedProduct K (zeroNormed K) F) f) f) =>
+    (both
+      ((fn (f : NumFun K (XYPairs (Vec F) OnePoint)) => IsBump K (normedProduct K F (zeroNormed K)) f)
+        (swapped K OnePoint (Vec F) f))
+      (iterated K OnePoint (Vec F) (fn (f : NumFun K OnePoint) => f (nil False)) J f = iterated K (Vec F) OnePoint J
+         (fn (f : NumFun K OnePoint) => f (nil False)) (swapped K OnePoint (Vec F) f))
+      (swapped_bump K (zeroNormed K) F f h)
+      (refl (iterated K OnePoint (Vec F) (fn (f : NumFun K OnePoint) => f (nil False)) J f)))) ;
+Schema power_orders_step (F : NormedSpace K) (I : (Pi (f : NumFun K Scalar) -> Scalar))
+    (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (m : Nat)
+    (h : OrdersAgree K (Vec (normedProduct K (normedPower K m) (fieldNormed K))) (Vec F)
+       (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (fieldNormed K)))) =>
+          iterated K (Vec (normedPower K m)) (Vec (fieldNormed K)) (powerIntegral K I m) I f) J
+       (fn (f : NumFun K (XYPairs (Vec (normedProduct K (normedPower K m) (fieldNormed K))) (Vec F))) =>
+          IsBump K (normedProduct K (normedProduct K (normedPower K m) (fieldNormed K)) F) f)
+       (fn (f : NumFun K (XYPairs (Vec F) (Vec (normedProduct K (normedPower K m) (fieldNormed K))))) =>
+          IsBump K (normedProduct K F (normedProduct K (normedPower K m) (fieldNormed K))) f))
+    : OrdersAgree K (Vec (normedPower K (succ m))) (Vec F) (powerIntegral K I (succ m)) J
+      (fn (f : NumFun K (XYPairs (Vec (normedPower K (succ m))) (Vec F))) =>
+         IsBump K (normedProduct K (normedPower K (succ m)) F) f)
+      (fn (f : NumFun K (XYPairs (Vec F) (Vec (normedPower K (succ m))))) =>
+         IsBump K (normedProduct K F (normedPower K (succ m))) f) :=
+  h ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema power_orders (complete : SupremumLaw K) (F : NormedSpace K)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (uq : UniqueChoice (XYPairs Scalar (Vec F)) Scalar) (I : (Pi (f : NumFun K Scalar) -> Scalar))
+    (v : GivesLineValues K I) (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J) (m : Nat)
+    : OrdersAgree K (Vec (normedPower K m)) (Vec F) (powerIntegral K I m) J
+      (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec F))) =>
+         IsBump K (normedProduct K (normedPower K m) F) f)
+      (fn (f : NumFun K (XYPairs (Vec F) (Vec (normedPower K m)))) =>
+         IsBump K (normedProduct K F (normedPower K m)) f) :=
+  (nat_rec
+    (m. (OrdersAgree K (Vec (normedPower K m)) (Vec F) (powerIntegral K I m) J
+        (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec F))) =>
+          IsBump K (normedProduct K (normedPower K m) F) f)
+        (fn (f : NumFun K (XYPairs (Vec F) (Vec (normedPower K m)))) =>
+          IsBump K (normedProduct K F (normedPower K m)) f)))
+    (point_orders K F J)
+    (m. h. (power_orders_step K F I J m
+        (product_orders K (normedPower K m) (fieldNormed K) F (powerIntegral K I m)
+          (power_integral K I (line_integral_laws em K complete I v) m)
+          I
+          (line_integral_laws em K complete I v)
+          J
+          T
+          h
+          (fn (f : NumFun K (XYPairs (Vec (fieldNormed K)) (Vec F)))
+             (b :
+                (fn (f : NumFun K (XYPairs (Vec (fieldNormed K)) (Vec F))) =>
+                   IsBump K (normedProduct K (fieldNormed K) F) f) f) =>
+            (both
+              ((fn (f : NumFun K (XYPairs (Vec F) (Vec (fieldNormed K)))) => IsBump K (normedProduct K F (fieldNormed K)) f)
+                (swapped K (Vec (fieldNormed K)) (Vec F) f))
+              (iterated K (Vec (fieldNormed K)) (Vec F) I J f = iterated K (Vec F) (Vec (fieldNormed K)) J I
+                 (swapped K (Vec (fieldNormed K)) (Vec F) f))
+              (swapped_bump K (fieldNormed K) F f b)
+              (line_orders em K complete F uc uq I v J T f b))))))
+    m) ;
+
+# ---- integrable functions on K^m x K^l ----
+Schema integral_swapped_powers (complete : SupremumLaw K) (I : (Pi (f : NumFun K Scalar) -> Scalar))
+    (v : GivesLineValues K I) (m l : Nat)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (uq : UniqueChoice (XYPairs Scalar (Vec (normedPower K l))) Scalar)
+    (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) (R : Scalar)
+    (q : IntegralIs K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))
+       (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) =>
+          IsBump K (normedProduct K (normedPower K m) (normedPower K l)) f)
+       (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) =>
+          iterated K (Vec (normedPower K m)) (Vec (normedPower K l)) (powerIntegral K I m) (powerIntegral K I l) f) f
+       R)
+    : IntegralIs K (XYPairs (Vec (normedPower K l)) (Vec (normedPower K m)))
+      (fn (f : NumFun K (XYPairs (Vec (normedPower K l)) (Vec (normedPower K m)))) =>
+         IsBump K (normedProduct K (normedPower K l) (normedPower K m)) f)
+      (fn (f : NumFun K (XYPairs (Vec (normedPower K l)) (Vec (normedPower K m)))) =>
+         iterated K (Vec (normedPower K l)) (Vec (normedPower K m)) (powerIntegral K I l) (powerIntegral K I m) f)
+      (swapped K (Vec (normedPower K m)) (Vec (normedPower K l)) f) R :=
+  (integral_swapped em K complete (Vec (normedPower K m)) (Vec (normedPower K l)) (powerIntegral K I m)
+    (powerIntegral K I l)
+    (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) =>
+      IsBump K (normedProduct K (normedPower K m) (normedPower K l)) f)
+    (fn (f : NumFun K (XYPairs (Vec (normedPower K l)) (Vec (normedPower K m)))) =>
+      IsBump K (normedProduct K (normedPower K l) (normedPower K m)) f)
+    (power_orders em K complete (normedPower K l) uc uq I v (powerIntegral K I l)
+      (power_integral K I (line_integral_laws em K complete I v) l)
+      m)
+    (bump_product K (normedPower K m) (normedPower K l) (powerIntegral K I m)
+      (power_integral K I (line_integral_laws em K complete I v) m)
+      (powerIntegral K I l)
+      (power_integral K I (line_integral_laws em K complete I v) l))
+    (bump_product K (normedPower K l) (normedPower K m) (powerIntegral K I l)
+      (power_integral K I (line_integral_laws em K complete I v) l)
+      (powerIntegral K I m)
+      (power_integral K I (line_integral_laws em K complete I v) m))
+    f
+    R
+    q) ;
+Schema fubini_powers (complete : SupremumLaw K) (I : (Pi (f : NumFun K Scalar) -> Scalar)) (v : GivesLineValues K I)
+    (m l : Nat)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (uq : UniqueChoice (XYPairs Scalar (Vec (normedPower K l))) Scalar)
+    (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) (R : Scalar)
+    (q : IntegralIs K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))
+       (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) =>
+          IsBump K (normedProduct K (normedPower K m) (normedPower K l)) f)
+       (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) =>
+          iterated K (Vec (normedPower K m)) (Vec (normedPower K l)) (powerIntegral K I m) (powerIntegral K I l) f) f
+       R)
+    : Both
+      (HasIteratedIntegral K (Vec (normedPower K m)) (Vec (normedPower K l))
+         (fn (f : NumFun K (Vec (normedPower K m))) => IsBump K (normedPower K m) f) (powerIntegral K I m)
+         (fn (f : NumFun K (Vec (normedPower K l))) => IsBump K (normedPower K l) f) (powerIntegral K I l) f R)
+      (HasIteratedIntegral K (Vec (normedPower K l)) (Vec (normedPower K m))
+         (fn (f : NumFun K (Vec (normedPower K l))) => IsBump K (normedPower K l) f) (powerIntegral K I l)
+         (fn (f : NumFun K (Vec (normedPower K m))) => IsBump K (normedPower K m) f) (powerIntegral K I m)
+         (swapped K (Vec (normedPower K m)) (Vec (normedPower K l)) f) R) :=
+  (both
+    (HasIteratedIntegral K (Vec (normedPower K m)) (Vec (normedPower K l))
+      (fn (f : NumFun K (Vec (normedPower K m))) => IsBump K (normedPower K m) f)
+      (powerIntegral K I m)
+      (fn (f : NumFun K (Vec (normedPower K l))) => IsBump K (normedPower K l) f)
+      (powerIntegral K I l)
+      f
+      R)
+    (HasIteratedIntegral K (Vec (normedPower K l)) (Vec (normedPower K m))
+      (fn (f : NumFun K (Vec (normedPower K l))) => IsBump K (normedPower K l) f)
+      (powerIntegral K I l)
+      (fn (f : NumFun K (Vec (normedPower K m))) => IsBump K (normedPower K m) f)
+      (powerIntegral K I m)
+      (swapped K (Vec (normedPower K m)) (Vec (normedPower K l)) f)
+      R)
+    (fubini_bumps em K complete (normedPower K m) (normedPower K l) (powerIntegral K I m)
+      (power_integral K I (line_integral_laws em K complete I v) m)
+      (powerIntegral K I l)
+      (power_integral K I (line_integral_laws em K complete I v) l)
+      f
+      R
+      q)
+    (fubini_bumps em K complete (normedPower K l) (normedPower K m) (powerIntegral K I l)
+      (power_integral K I (line_integral_laws em K complete I v) l)
+      (powerIntegral K I m)
+      (power_integral K I (line_integral_laws em K complete I v) m)
+      (swapped K (Vec (normedPower K m)) (Vec (normedPower K l)) f)
+      R
+      (integral_swapped_powers em K complete I v m l uc uq f R q))) ;
+Schema tonelli_powers (complete : SupremumLaw K) (I : (Pi (f : NumFun K Scalar) -> Scalar))
+    (v : GivesLineValues K I) (m l : Nat)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (uq : UniqueChoice (XYPairs Scalar (Vec (normedPower K l))) Scalar)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))))
+    (un : UniqueChoice Nat Scalar) (ux : UniqueChoice (Vec (normedPower K m)) Scalar)
+    (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l))))
+    (mf : IsMeasurable K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))
+       (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) =>
+          IsBump K (normedProduct K (normedPower K m) (normedPower K l)) f)
+       (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) =>
+          iterated K (Vec (normedPower K m)) (Vec (normedPower K l)) (powerIntegral K I m) (powerIntegral K I l) f) f)
+    (A : Scalar)
+    (r : FiniteIteratedIntegral K (Vec (normedPower K m)) (Vec (normedPower K l))
+       (fn (f : NumFun K (Vec (normedPower K m))) => IsBump K (normedPower K m) f) (powerIntegral K I m)
+       (fn (f : NumFun K (Vec (normedPower K l))) => IsBump K (normedPower K l) f) (powerIntegral K I l)
+       (fn (p : XYPairs (Vec (normedPower K m)) (Vec (normedPower K l))) => |f p|) A)
+    :
+      (Exists (R : Scalar) * Both
+         (IntegralIs K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))
+            (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) =>
+               IsBump K (normedProduct K (normedPower K m) (normedPower K l)) f)
+            (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) =>
+               iterated K (Vec (normedPower K m)) (Vec (normedPower K l)) (powerIntegral K I m) (powerIntegral K I l)
+                 f) f R)
+         (Both
+            (HasIteratedIntegral K (Vec (normedPower K m)) (Vec (normedPower K l))
+               (fn (f : NumFun K (Vec (normedPower K m))) => IsBump K (normedPower K m) f) (powerIntegral K I m)
+               (fn (f : NumFun K (Vec (normedPower K l))) => IsBump K (normedPower K l) f) (powerIntegral K I l) f R)
+            (HasIteratedIntegral K (Vec (normedPower K l)) (Vec (normedPower K m))
+               (fn (f : NumFun K (Vec (normedPower K l))) => IsBump K (normedPower K l) f) (powerIntegral K I l)
+               (fn (f : NumFun K (Vec (normedPower K m))) => IsBump K (normedPower K m) f) (powerIntegral K I m)
+               (swapped K (Vec (normedPower K m)) (Vec (normedPower K l)) f) R))) :=
+  (exists_elim
+    (R. q. (exists_intro
+        (R. (Both
+            (IntegralIs K
+              (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))
+              (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) =>
+                IsBump K (normedProduct K (normedPower K m) (normedPower K l)) f)
+              (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) =>
+                (iterated K (Vec (normedPower K m)) (Vec (normedPower K l)) (powerIntegral K I m)
+                  (powerIntegral K I l)
+                  f))
+              f
+              R)
+            (Both
+              (HasIteratedIntegral K (Vec (normedPower K m)) (Vec (normedPower K l))
+                (fn (f : NumFun K (Vec (normedPower K m))) => IsBump K (normedPower K m) f)
+                (powerIntegral K I m)
+                (fn (f : NumFun K (Vec (normedPower K l))) => IsBump K (normedPower K l) f)
+                (powerIntegral K I l)
+                f
+                R)
+              (HasIteratedIntegral K (Vec (normedPower K l)) (Vec (normedPower K m))
+                (fn (f : NumFun K (Vec (normedPower K l))) => IsBump K (normedPower K l) f)
+                (powerIntegral K I l)
+                (fn (f : NumFun K (Vec (normedPower K m))) => IsBump K (normedPower K m) f)
+                (powerIntegral K I m)
+                (swapped K (Vec (normedPower K m)) (Vec (normedPower K l)) f)
+                R))))
+        R
+        (both
+          (IntegralIs K
+            (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))
+            (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) =>
+              IsBump K (normedProduct K (normedPower K m) (normedPower K l)) f)
+            (fn (f : NumFun K (XYPairs (Vec (normedPower K m)) (Vec (normedPower K l)))) =>
+              (iterated K (Vec (normedPower K m)) (Vec (normedPower K l)) (powerIntegral K I m)
+                (powerIntegral K I l)
+                f))
+            f
+            R)
+          (Both
+            (HasIteratedIntegral K (Vec (normedPower K m)) (Vec (normedPower K l))
+              (fn (f : NumFun K (Vec (normedPower K m))) => IsBump K (normedPower K m) f)
+              (powerIntegral K I m)
+              (fn (f : NumFun K (Vec (normedPower K l))) => IsBump K (normedPower K l) f)
+              (powerIntegral K I l)
+              f
+              R)
+            (HasIteratedIntegral K (Vec (normedPower K l)) (Vec (normedPower K m))
+              (fn (f : NumFun K (Vec (normedPower K l))) => IsBump K (normedPower K l) f)
+              (powerIntegral K I l)
+              (fn (f : NumFun K (Vec (normedPower K m))) => IsBump K (normedPower K m) f)
+              (powerIntegral K I m)
+              (swapped K (Vec (normedPower K m)) (Vec (normedPower K l)) f)
+              R))
+          q
+          (fubini_powers em K complete I v m l uc uq f R q))))
+    (fst
+      (tonelli_bumps em K complete (normedPower K m) (normedPower K l) (powerIntegral K I m)
+        (power_integral K I (line_integral_laws em K complete I v) m)
+        (powerIntegral K I l)
+        (power_integral K I (line_integral_laws em K complete I v) l)
+        cc
+        un
+        ux
+        f
+        mf
+        A
+        r))) ;
+
+End ;

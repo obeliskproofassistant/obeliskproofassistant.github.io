@@ -1,0 +1,151 @@
+# texts/functional_analysis/compact_deflation.obt
+# One step towards the sum over the eigenvectors of a compact symmetric operator S: an eigenvalue l with the greatest |l|, an eigenvector v for it, and the operator
+# S x - l <v, x> v, which is compact and symmetric again.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorems 1.4 and 1.5; the sum itself is in compact_sum.obt.
+#
+# How to read the names (S is an operator, l a real number, v a vector):
+#   lineCut v x           x - <v, x> v
+#   IsUnitOrNothing l v   |v| = 1 and l ≠ 0, or v = 0 and l = 0
+#   IsTopPair S l v       S v = l v, |S x|^2 <= l^2 |x|^2 for all x, and IsUnitOrNothing l v
+#   deflated S l v        the operator x -> S x - l <v, x> v
+# Proved:
+# - deflated_symmetric, deflated_compact, deflated_below: the new operator is symmetric and compact, and its norm is at most |l|;
+# - deflated_at_pair, deflated_keeps_zero: it is 0 at v, and wherever S is 0;
+# - top_pair_exists: a compact symmetric operator has a top pair.
+#
+# [WHY] The case v = 0 and l = 0 belongs to S = 0. With it each compact symmetric operator has a top pair, and the step can be repeated for ever, also if there are only
+# finitely many eigenvalues. deflated S l v x = S (lineCut v x) reduces compactness to |lineCut v x| <= |x|; no sum of compact operators is needed.
+use "compact_spectrum.obt";
+use "unbounded_selfadjoint.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+Schema first_of_sum_below (a b c : Scalar) (b0 : 0 <= b) (e : c = a + b) : a <= c := (fle_eq K (0 + a) a (b + a) c (calc 0 + a = a by algebra) (eq_trans Scalar (b + a) (a + b) c (calc b + a = a + b by algebra) (eq_sym Scalar c (a + b) e)) (fle_add K 0 b a b0)) ;
+Schema no_factor_left (a b : Scalar) (n : a ≠ 0) (e : a * b = 0) : b = 0 := (calc b = 1 * b by algebra = (inv a * a) * b by sym finv_left K a n = inv a * (a * b) by algebra = inv a * 0 by e = 0 by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# The part of x that is orthogonal to v, if |v| = 1; x itself, if v = 0.
+# Example: (0, x2) for v = (1, 0) in R^2.
+abbrevTerm lineCut (v : Vec) : Operator E := (fn (x : Vec) => x - inner v x \Scaling v) ;
+# Example: l = 5 and v = (1, 0) in R^2; l = 0 and v = 0.
+# Counterexample: l = 0 and v = (1, 0): a unit vector must have an eigenvalue other than 0.
+abbrevFm IsUnitOrNothing (l : Real) (v : Vec) := Or (Both (sqnorm v =_R 1_R) (l ≠_R 0_R)) (Both (v = 0) (l =_R 0_R)) ;
+# Example: S(x1, x2) = (2 x1, -3 x2) on R^2, l = -3 and v = (0, 1).
+# Counterexample: the same S, l = 2 and v = (1, 0), as |S(0, 1)| = 3.
+abbrevFm IsTopPair (S : Operator E) (l : Real) (v : Vec) := Both (S v = complex l \Scaling v) (Both (Forall (x : Vec) -> sqnorm (S x) <=_R l *_R l *_R sqnorm x) (IsUnitOrNothing E l v)) ;
+# Example: S(x1, x2) = (2 x1, -3 x2), l = -3 and v = (0, 1) give (2 x1, 0).
+abbrevTerm deflated (S : Operator E) (l : Real) (v : Vec) : Operator E := (fn (x : Vec) => S x - complex l \Scaling (inner v x \Scaling v)) ;
+
+Schema one_times_inner (v x : Vec) : complex 1_R *_C inner v x =_C inner v x := (calc complex 1_R *_C inner v x =_C inner v (complex 1_R \Scaling x) by sym ip_scale_right E (complex 1_R) v x =_C inner v x by scale_one E x in Vec) ;
+Schema multiple_of_nothing (c : Complex) : c \Scaling 0 = 0 := (group_hom_zero (vectors E) (vectors E) (r. c \Scaling r) (r. s. scale_sum_of_vectors E c r s)) ;
+Schema no_times_vector (x : Vec) : 0_C \Scaling x = 0 := (group_hom_zero C (vectors E) (r. r \Scaling x) (r. s. scale_sum_of_scalars E r s x)) ;
+Schema conj_nothing : conj 0_C =_C 0_C := (group_hom_zero C C (z. conj z) (z. w. cbar_add E z w)) ;
+Schema line_part_orthogonal (v x : Vec) (o : sqnorm v =_R 1_R) : inner v ((lineCut E v) x) =_C 0_C :=
+  (calc inner v ((lineCut E v) x) =_C inner v x -_C inner v (inner v x \Scaling v) by inner_sub_right E v x (inner v x \Scaling v) =_C inner v x -_C inner v x *_C inner v v by ip_scale_right E (inner v x) v v
+    =_C inner v x -_C inner v x *_C complex (sqnorm v) by sym square_real E v =_C inner v x -_C inner v x *_C complex 1_R by o in Real =_C inner v x -_C complex 1_R *_C inner v x by rmul_comm (cf_ring (field_of E)) (inner v x) (complex 1_R)
+    =_C inner v x -_C inner v x by one_times_inner E v x =_C 0_C by group_neg_right C (inner v x)) ;
+Schema cut_and_line (v x : Vec) : (lineCut E v) x + inner v x \Scaling v = x := (calc x - inner v x \Scaling v + inner v x \Scaling v = x by algebra) ;
+Schema cut_unit_shrinks (v x : Vec) (o : sqnorm v =_R 1_R) : sqnorm ((lineCut E v) x) <=_R sqnorm x :=
+  proof
+    let c := (inner v x)
+    let r := ((lineCut E v) x)
+    have a : inner r (c \Scaling v) =_C 0_C by (calc inner r (c \Scaling v) =_C c *_C inner r v by ip_scale_right E c r v =_C c *_C conj (inner v r) by ip_hermitian E r v =_C c *_C conj 0_C by line_part_orthogonal E v x o =_C c *_C 0_C by conj_nothing E =_C 0_C by ring_mul_zero (cf_ring (field_of E)) c)
+    have b : r + c \Scaling v = x by cut_and_line E v x
+    show sqnorm r <=_R sqnorm x by first_of_sum_below Reals (sqnorm r) (sqnorm (c \Scaling v)) (sqnorm x) (square_nonneg E (c \Scaling v)) (eq_trans Real (sqnorm x) (sqnorm (r + c \Scaling v)) (sqnorm r +_R sqnorm (c \Scaling v)) (eq_map Vec Real (z. sqnorm z) x (r + c \Scaling v) (eq_sym Vec (r + c \Scaling v) x b)) (square_pythagoras E r (c \Scaling v) a))
+  qed ;
+Schema orthogonal_to_nothing (x : Vec) : inner x 0 =_C 0_C := (group_hom_zero (vectors E) C (y. inner x y) (y. z. ip_add_right E x y z)) ;
+Schema line_of_nothing (v x : Vec) (z : v = 0) : inner v x \Scaling v = 0 := (eq_trans Vec (inner v x \Scaling v) (inner v x \Scaling 0) 0 (eq_map Vec Vec (r. inner v x \Scaling r) v 0 z) (multiple_of_nothing E (inner v x))) ;
+Schema cut_by_nothing (v x : Vec) (z : v = 0) : (lineCut E v) x = x := (calc x - inner v x \Scaling v = x - 0 by line_of_nothing E v x z = x by algebra) ;
+Schema cut_shrinks (l : Real) (v x : Vec) (u : IsUnitOrNothing E l v) : sqnorm ((lineCut E v) x) <=_R sqnorm x :=
+  (or_elim (Both (sqnorm v =_R 1_R) (l ≠_R 0_R)) (Both (v = 0) (l =_R 0_R)) (sqnorm ((lineCut E v) x) <=_R sqnorm x) (h. cut_unit_shrinks E v x (fst h)) (h. fle_of_eq Reals (sqnorm ((lineCut E v) x)) (sqnorm x) (eq_map Vec Real (z. sqnorm z) ((lineCut E v) x) x (cut_by_nothing E v x (fst h)))) u) ;
+
+# The sets of the parts lineCut v x for the x in the sets A(d).
+# Example: A(d) = the (x1, x2) with x1^2 + x2^2 <= d and v = (1, 0) in R^2: the (0, x2) with x2^2 <= d.
+abbrevTerm cutFamily (v : Vec) (A : SubsetFamily E) : SubsetFamily E := (fn (d : Real) (z : Vec) => (Exists (x : Vec) * Both ((A d) x) (z = (lineCut E v) x))) ;
+Schema cut_member (v : Vec) (A : SubsetFamily E) (d : Real) (x : Vec) (a : (A d) x) : ((cutFamily E v A) d) ((lineCut E v) x) :=
+  (exists_intro (x'. Both ((A d) x') ((lineCut E v) x = (lineCut E v) x')) x (both ((A d) x) ((lineCut E v) x = (lineCut E v) x) a (refl ((lineCut E v) x)))) ;
+
+Schema inverse_times (r : Real) (n : r ≠_R 0_R) (z : Complex) (one : complex 1_R *_C z =_C z) (f : complex r *_C z =_C 0_C) : z =_C 0_C :=
+  (calc z =_C complex 1_R *_C z by sym one =_C complex (finv Reals r *_R r) *_C z by sym finv_left Reals r n in Real =_C (complex (finv Reals r) *_C complex r) *_C z by creal_mul E (finv Reals r) r =_C complex (finv Reals r) *_C (complex r *_C z) by rmul_assoc (cf_ring (field_of E)) (complex (finv Reals r)) (complex r) z
+    =_C complex (finv Reals r) *_C 0_C by f =_C 0_C by ring_mul_zero (cf_ring (field_of E)) (complex (finv Reals r))) ;
+Section (S : Operator E) (t : SymmetricOperator E S) (l : Real) (v : Vec) (e : S v = complex l \Scaling v) ;
+Schema deflated_at_cut (x : Vec) : (deflated E S l v) x = S ((lineCut E v) x) :=
+  (calc S x - complex l \Scaling (inner v x \Scaling v) = S x - (complex l *_C inner v x) \Scaling v by scale_product E (complex l) (inner v x) v = S x - (inner v x *_C complex l) \Scaling v by rmul_comm (cf_ring (field_of E)) (complex l) (inner v x) in Complex
+    = S x - inner v x \Scaling (complex l \Scaling v) by sym scale_product E (inner v x) (complex l) v = S x - inner v x \Scaling S v by sym e = S x - S (inner v x \Scaling v) by sym symmetric_multiples E S t (inner v x) v = S (x - inner v x \Scaling v) by difference_kept E S t x (inner v x \Scaling v)) ;
+Schema number_into_form (x : Vec) : complex l *_C inner v x =_C inner v (S x) :=
+  (calc complex l *_C inner v x =_C conj (complex l) *_C inner v x by sym cbar_real E l =_C inner (complex l \Scaling v) x by sym ip_scale_left E (complex l) v x =_C inner (S v) x by sym e in Vec =_C inner v (S x) by (t v) x) ;
+Schema cut_moved (x : Vec) : (deflated E S l v) x = (lineCut E v) (S x) :=
+  (calc S x - complex l \Scaling (inner v x \Scaling v) = S x - (complex l *_C inner v x) \Scaling v by scale_product E (complex l) (inner v x) v = S x - inner v (S x) \Scaling v by number_into_form E S t l v e x in Complex) ;
+Schema cut_symmetric (x y : Vec) : inner ((lineCut E v) x) y =_C inner x ((lineCut E v) y) :=
+  (calc inner ((lineCut E v) x) y =_C inner x y -_C inner (inner v x \Scaling v) y by inner_sub_left E x (inner v x \Scaling v) y =_C inner x y -_C conj (inner v x) *_C inner v y by ip_scale_left E (inner v x) v y
+    =_C inner x y -_C inner x v *_C inner v y by sym ip_hermitian E x v =_C inner x y -_C inner v y *_C inner x v by rmul_comm (cf_ring (field_of E)) (inner x v) (inner v y)
+    =_C inner x y -_C inner x (inner v y \Scaling v) by sym ip_scale_right E (inner v y) x v =_C inner x ((lineCut E v) y) by sym inner_sub_right E x y (inner v y \Scaling v)) ;
+Schema deflated_symmetric : SymmetricOperator E (deflated E S l v) :=
+  (fn (x y : Vec) => (calc inner ((deflated E S l v) x) y =_C inner (S ((lineCut E v) x)) y by deflated_at_cut E S t l v e x in Vec =_C inner ((lineCut E v) x) (S y) by (t ((lineCut E v) x)) y =_C inner x ((lineCut E v) (S y)) by cut_symmetric E S t l v e x (S y)
+    =_C inner x ((deflated E S l v) y) by sym cut_moved E S t l v e y in Vec)) ;
+Section (u : IsUnitOrNothing E l v) ;
+Schema cut_members_exist (A : SubsetFamily E) (i : Inhabited E A) : Inhabited E (cutFamily E v A) :=
+  (fn (d : Real) (d0 : pos E d) => exists_elim (x. a. exists_intro (z. ((cutFamily E v A) d) z) ((lineCut E v) x) (cut_member E v A d x a)) (i d d0)) ;
+Schema cut_members_nested (A : SubsetFamily E) (n : Nested E A) : Nested E (cutFamily E v A) :=
+  (fn (d d' : Real) (h : d <=_R d') (z : Vec) (a : ((cutFamily E v A) d) z) => exists_elim (x. g. exists_intro (x'. Both ((A d') x') (z = (lineCut E v) x')) x (both ((A d') x) (z = (lineCut E v) x) ((((n d) d') h x) (fst g)) (snd g))) a) ;
+Schema cut_members_below (A : SubsetFamily E) (c : Real) (b : MembersBelow E A c) : MembersBelow E (cutFamily E v A) c :=
+  (fn (d : Real) (z : Vec) (a : ((cutFamily E v A) d) z) => exists_elim (x. g. fle_trans Reals (sqnorm z) (sqnorm x) c (transport Vec (r. sqnorm r <=_R sqnorm x) ((lineCut E v) x) z (eq_sym Vec z ((lineCut E v) x) (snd g)) (cut_shrinks E l v x u)) (b d x (fst g))) a) ;
+Schema cluster_through_cut (A : SubsetFamily E) (y : Vec) (g : IsClusterOfImages E S (cutFamily E v A) y) : IsClusterOfImages E (deflated E S l v) A y :=
+  (fn (r d : Real) (r0 : pos E r) (d0 : pos E d) => exists_elim (z. h. exists_elim (x. j. exists_intro (x. Both ((A d) x) (dsq E ((deflated E S l v) x) y <=_R r)) x
+    (both ((A d) x) (dsq E ((deflated E S l v) x) y <=_R r) (fst j) (transport Vec (w. dsq E w y <=_R r) (S z) ((deflated E S l v) x) (eq_trans Vec (S z) (S ((lineCut E v) x)) ((deflated E S l v) x) (eq_map Vec Vec (w. S w) z ((lineCut E v) x) (snd j)) (eq_sym Vec ((deflated E S l v) x) (S ((lineCut E v) x)) (deflated_at_cut E S t l v e x))) (snd h)))) (fst h)) (g r d r0 d0)) ;
+Schema deflated_compact (k : IsCompactOperator E S) : IsCompactOperator E (deflated E S l v) :=
+  (fn (c : Real) (A : SubsetFamily E) (i : Inhabited E A) (n : Nested E A) (b : MembersBelow E A c) => exists_elim (y. g. exists_intro (y. IsClusterOfImages E (deflated E S l v) A y) y (cluster_through_cut E S t l v e u A y g))
+    (k c (cutFamily E v A) (cut_members_exist E S t l v e u A i) (cut_members_nested E S t l v e u A n) (cut_members_below E S t l v e u A c b))) ;
+Schema deflated_below (b : (Forall (x : Vec) -> sqnorm (S x) <=_R l *_R l *_R sqnorm x)) (x : Vec) : sqnorm ((deflated E S l v) x) <=_R l *_R l *_R sqnorm x :=
+  (transport Vec (w. sqnorm w <=_R l *_R l *_R sqnorm x) (S ((lineCut E v) x)) ((deflated E S l v) x) (eq_sym Vec ((deflated E S l v) x) (S ((lineCut E v) x)) (deflated_at_cut E S t l v e x))
+    (fle_trans Reals (sqnorm (S ((lineCut E v) x))) (l *_R l *_R sqnorm ((lineCut E v) x)) (l *_R l *_R sqnorm x) (b ((lineCut E v) x)) (fmul_le Reals (sqnorm ((lineCut E v) x)) (sqnorm x) (l *_R l) (fsquare_nonneg Reals l) (cut_shrinks E l v x u)))) ;
+# Where S is 0, x is orthogonal to v ...
+Schema orthogonal_to_zeros (w : Vec) (z : S w = 0) : inner v w =_C 0_C :=
+  (or_elim (Both (sqnorm v =_R 1_R) (l ≠_R 0_R)) (Both (v = 0) (l =_R 0_R)) (inner v w =_C 0_C)
+    (h. inverse_times E l (snd h) (inner v w) (one_times_inner E v w) (calc complex l *_C inner v w =_C inner v (S w) by number_into_form E S t l v e w =_C inner v 0 by z in Vec =_C 0_C by orthogonal_to_nothing E v))
+    (h. (calc inner v w =_C inner 0 w by fst h in Vec =_C 0_C by inner_zero_left E w)) u) ;
+# ... so the new operator is 0 there too.
+Schema deflated_keeps_zero (w : Vec) (z : S w = 0) : (deflated E S l v) w = 0 :=
+  (calc (deflated E S l v) w = S w - complex l \Scaling (inner v w \Scaling v) by (refl ((deflated E S l v) w)) = 0 - complex l \Scaling (inner v w \Scaling v) by z = 0 - complex l \Scaling (0_C \Scaling v) by orthogonal_to_zeros E S t l v e u w z in Complex
+    = 0 - complex l \Scaling 0 by no_times_vector E v = 0 - 0 by multiple_of_nothing E (complex l) = 0 by algebra) ;
+Schema cut_of_itself : (lineCut E v) v = 0 :=
+  (or_elim (Both (sqnorm v =_R 1_R) (l ≠_R 0_R)) (Both (v = 0) (l =_R 0_R)) ((lineCut E v) v = 0)
+    (h. (calc v - inner v v \Scaling v = v - complex (sqnorm v) \Scaling v by sym square_real E v in Complex = v - complex 1_R \Scaling v by fst h in Real = v - v by scale_one E v = 0 by algebra))
+    (h. eq_trans Vec ((lineCut E v) v) v 0 (cut_by_nothing E v v (fst h)) (fst h)) u) ;
+Schema deflated_at_pair : (deflated E S l v) v = 0 :=
+  (eq_trans Vec ((deflated E S l v) v) (S ((lineCut E v) v)) 0 (deflated_at_cut E S t l v e v) (eq_trans Vec (S ((lineCut E v) v)) (S 0) 0 (eq_map Vec Vec (w. S w) ((lineCut E v) v) 0 (cut_of_itself E S t l v e u)) (group_hom_zero (vectors E) (vectors E) (x. S x) (x. y. symmetric_additive E S t x y)))) ;
+End ;
+End ;
+End ;
+
+# ---- a top pair exists ----
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (S : Operator E) (t : SymmetricOperator E S) ;
+open inner_signs E ;
+Schema nothing_is_top (s : Real) (b : (Forall (x : Vec) -> sqnorm (S x) <=_R s *_R sqnorm x)) (z : s =_R 0_R) : IsTopPair E S 0_R 0 :=
+  (both (S 0 = complex 0_R \Scaling 0) (Both (Forall (x : Vec) -> sqnorm (S x) <=_R 0_R *_R 0_R *_R sqnorm x) (IsUnitOrNothing E 0_R 0))
+    (eq_trans Vec (S 0) 0 (complex 0_R \Scaling 0) (group_hom_zero (vectors E) (vectors E) (x. S x) (x. y. symmetric_additive E S t x y)) (eq_sym Vec (complex 0_R \Scaling 0) 0 (multiple_of_nothing E (complex 0_R))))
+    (both (Forall (x : Vec) -> sqnorm (S x) <=_R 0_R *_R 0_R *_R sqnorm x) (IsUnitOrNothing E 0_R 0)
+      (fn (x : Vec) => transport Real (r. sqnorm (S x) <=_R r *_R sqnorm x) s (0_R *_R 0_R) (eq_trans Real s 0_R (0_R *_R 0_R) z (eq_sym Real (0_R *_R 0_R) 0_R (ring_mul_zero (ring Reals) 0_R))) (b x))
+      (or_right (Both (sqnorm 0 =_R 1_R) (0_R ≠_R 0_R)) (Both (0 = 0) (0_R =_R 0_R)) (both (0 = 0) (0_R =_R 0_R) (refl 0) (refl 0_R))))) ;
+Schema multiple_is_eigen (r : Real) (c : Complex) (x : Vec) (g : S x = complex r \Scaling x) : S (c \Scaling x) = complex r \Scaling (c \Scaling x) :=
+  (calc S (c \Scaling x) = c \Scaling S x by symmetric_multiples E S t c x = c \Scaling (complex r \Scaling x) by g = (c *_C complex r) \Scaling x by scale_product E c (complex r) x
+    = (complex r *_C c) \Scaling x by rmul_comm (cf_ring (field_of E)) c (complex r) in Complex = complex r \Scaling (c \Scaling x) by sym scale_product E (complex r) c x) ;
+Schema unit_is_top (s r : Real) (n : r ≠_R 0_R) (b : (Forall (x : Vec) -> sqnorm (S x) <=_R s *_R sqnorm x)) (q : r *_R r =_R s) (v : Vec) (g : S v = complex r \Scaling v) (o : sqnorm v =_R 1_R) : IsTopPair E S r v :=
+  (both (S v = complex r \Scaling v) (Both (Forall (x : Vec) -> sqnorm (S x) <=_R r *_R r *_R sqnorm x) (IsUnitOrNothing E r v)) g
+    (both (Forall (x : Vec) -> sqnorm (S x) <=_R r *_R r *_R sqnorm x) (IsUnitOrNothing E r v) (fn (x : Vec) => transport Real (z. sqnorm (S x) <=_R z *_R sqnorm x) s (r *_R r) (eq_sym Real (r *_R r) s q) (b x))
+      (or_left (Both (sqnorm v =_R 1_R) (r ≠_R 0_R)) (Both (v = 0) (r =_R 0_R)) (both (sqnorm v =_R 1_R) (r ≠_R 0_R) o n)))) ;
+Schema eigenvector_is_top (sup : SupremumLaw Reals) (s r : Real) (s0 : pos E s) (b : (Forall (x : Vec) -> sqnorm (S x) <=_R s *_R sqnorm x)) (q : r *_R r =_R s) (x : Vec) (g : IsRealEigenvector E S r x) : (Exists (v : Vec) * IsTopPair E S r v) :=
+  (exists_elim (c. j. exists_intro (v. IsTopPair E S r v) (complex c \Scaling x) (unit_is_top em E S t s r (root_not_zero Reals r s s0 q) b q (complex c \Scaling x) (multiple_is_eigen em E S t r (complex c) x (snd g)) (snd j)))
+    (unit_multiple E sup x (fpos_of_nonneg Reals (sqnorm x) (square_nonneg E x) (fn (z : sqnorm x =_R 0_R) => (fst g) (square_definite E x z))))) ;
+Schema top_from_bound (sup : SupremumLaw Reals) (k : IsCompactOperator E S) (s : Real) (b : IsLeastSquareBound E S (allVectors em E S t) s) : (Exists (r : Real) (v : Vec) * IsTopPair E S r v) :=
+  (or_elim (s =_R 0_R) (pos E s) (Exists (r : Real) (v : Vec) * IsTopPair E S r v)
+    (z. exists_intro (r. (Exists (v : Vec) * IsTopPair E S r v)) 0_R (exists_intro (v. IsTopPair E S 0_R v) 0 (nothing_is_top em E S t s (fn (x : Vec) => (fst (snd b)) x (refl x)) z)))
+    (p. exists_elim (r. h. exists_elim (x. a. exists_intro (r. (Exists (v : Vec) * IsTopPair E S r v)) r (eigenvector_is_top em E S t sup s r p (fn (x : Vec) => (fst (snd b)) x (refl x)) (fst (snd a)) x (snd (snd a)))) h)
+      (compact_eigenvector em E S t (allVectors em E S t) (all_vectors_subspace em E S t) sup (fn (x : Vec) (w : x = x) => refl (S x)) k (fn (x : Vec) (c : (Closure E (allVectors em E S t)) x) => refl x) s p b))
+    (fzero_or_pos Reals s (fst b))) ;
+Schema top_pair_exists (sup : SupremumLaw Reals) (k : IsCompactOperator E S) : (Exists (r : Real) (v : Vec) * IsTopPair E S r v) :=
+  (exists_elim (c. h. exists_elim (s. b. top_from_bound em E S t sup k s b) (least_square_bound_exists em E S t (allVectors em E S t) (all_vectors_subspace em E S t) sup c (snd h))) (compact_bounded em E S k)) ;
+End ;

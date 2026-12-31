@@ -25,19 +25,38 @@ open normed_signs K ;
 
 # ---- the derivative of the symbols ----
 
+# The map x to G x u v, for the Christoffel symbols G and fixed vectors u and v.
+# Example: G x u v = u v / x with u = v = 1: 1/x.
 abbrevTerm symbolValue (E : NormedSpace K) (G : ConnectionMap K E) (u v : Vec E) : Fun K E E :=
   (fn (x : Vec E) => ((G x) u) v) ;
+
+# The family x, t to GG x t u v, for fixed u and v: the derivative of the map x to G x u v in the direction t.
+# Example: GG x t u v = -t u v / x^2 with u = v = 1: at x the map t to -t/x^2.
 abbrevTerm symbolField (E : NormedSpace K) (GG : (Pi (x t u v : Vec E) -> Vec E)) (u v : Vec E) : MapField K E E E :=
   (fn (x t : Vec E) => (((GG x) t) u) v) ;
+
+# The map x to GG x t u v, for fixed vectors t, u and v.
+# Example: GG x t u v = -t u v / x^2 with t = u = v = 1: -1/x^2.
 abbrevTerm symbolSecond (E : NormedSpace K) (GG : (Pi (x t u v : Vec E) -> Vec E)) (t u v : Vec E) : Fun K E E :=
   atVector K E E (symbolField K E GG u v) t ;
+
+# GG is the derivative of the Christoffel symbols G on W, and is smooth: for all u and v, GG x t u v is the derivative of x to G x u v in the direction
+# t.
+# Example: G x u v = u v / x and GG x t u v = -t u v / x^2 on the numbers above 0.
+# Counterexample: The same G with GG = 0.
 abbrevFm IsSymbolDerivative (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E)
     (GG : (Pi (x t u v : Vec E) -> Vec E)) :=
   (Both
     (Forall (u v : Vec E) -> IsDerivativeField K E E W (symbolValue K E G u v) (symbolField K E GG u v))
     (Forall (t u v : Vec E) -> IsSmooth K E E W (symbolSecond K E GG t u v))) ;
+
+# For each pair (x, u) the linear map v to G x u v.
+# Example: G x u v = u v / x at the pair (2, 1): v to v/2.
 abbrevTerm symbolsAtPair (E : NormedSpace K) (G : ConnectionMap K E) : MapField K (normedProduct K E E) E E :=
   (fn (p : PairOf K E E) => (G (fst p)) (snd p)) ;
+
+# The Christoffel symbols as one map of three variables: ((x, u), v) to G x u v.
+# Example: G x u v = u v / x on R: (2, 1, 6) goes to 3.
 abbrevTerm totalSymbols (E : NormedSpace K) (G : ConnectionMap K E)
     : Fun K (normedProduct K (normedProduct K E E) E) E :=
   evaluated K (normedProduct K E E) E E (symbolsAtPair K E G) ;
@@ -68,6 +87,9 @@ Schema total_symbols_smooth (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets 
       (symbolsAtPair K E G)
       (pair_symbols_linear K E W G h)
       (fn (w : Vec E) => pair_symbols_class K E hE W o G h w k))) ;
+
+# The derivative of the symbols, taken from the derivative M of the map ((x, u), v) to G x u v: M at ((x, u), v) in the direction ((t, 0), 0).
+# Example: G x u v = u v / x: -t u v / x^2.
 abbrevTerm symbolsFrom (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E)
     : (Pi (x t u v : Vec E) -> Vec E) :=
@@ -78,6 +100,9 @@ abbrevTerm symbolsFrom (E : NormedSpace K)
 Schema symbols_at_place (E : NormedSpace K) (G : ConnectionMap K E) (u v : Vec E)
     : Id (Fun K E E) (mapAfter K E (normedProduct K (normedProduct K E E) E) E (totalSymbols K E G) (formPlace K E u v)) (symbolValue K E G u v) :=
   refl (symbolValue K E G u v) ;
+
+# For fixed u and v, the family of the maps t to M ((x, u), v) ((t, 0), 0), written as a composition of maps.
+# Example: G x u v = u v / x with u = v = 1: at x the map t to -t/x^2.
 abbrevTerm symbolFieldInTotal (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E)
     (u v : Vec E) : MapField K E E E :=
@@ -126,6 +151,9 @@ Schema symbols_have_field (E : NormedSpace K) (W : Sets (Vec E)) (G : Connection
       (symbol_field_moved K E M u v)
       (symbol_field_same K E M u v))
     (symbol_place_field K E W G M m u v)) ;
+
+# For fixed t, u and v, the map x to M ((x, u), v) ((t, 0), 0), written as a composition of maps. So its smoothness follows from that of M.
+# Example: G x u v = u v / x with t = u = v = 1: -1/x^2.
 abbrevTerm symbolInTotal (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E)
     (t u v : Vec E) : Fun K E E :=
@@ -204,6 +232,10 @@ Schema symbols_field_smooth (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets 
            m
            k)
           ((placeMoves K E) t))))) ;
+
+# The Christoffel symbols G have a smooth derivative on W.
+# Example: G x u v = u v / x on the numbers above 0.
+# Counterexample: G x u v = |x| u v on W = R.
 abbrevFm SymbolsHaveDerivative (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E) :=
   (Exists (GG : (Pi (x t u v : Vec E) -> Vec E)) * IsSymbolDerivative K E W G GG) ;
 Schema symbol_derivative_is (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E)
@@ -319,6 +351,8 @@ Schema symbol_change_linear_last (E : NormedSpace K) (W : Sets (Vec E)) (o : IsN
 
 # ---- the derivative of a covariant derivative ----
 
+# For a field Y the family of the linear maps v to G x (Y x) v, one for each point x.
+# Example: G x u v = u v / x and Y = x on R: at each x the map v to v.
 abbrevTerm symbolsAlong (E : NormedSpace K) (G : ConnectionMap K E) (Y : Fun K E E) : MapField K E E E :=
   (fn (x : Vec E) => (G x) (Y x)) ;
 Schema symbols_along_class (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
@@ -365,6 +399,10 @@ Schema symbol_part_derivative (E : NormedSpace K) (hE : FiniteLike K E) (W : Set
       x
       (Z x)
       i)) ;
+
+# The derivative of the covariant derivative of Z in the direction of the field Y. B is the derivative of Y, C and CC are the first two derivatives of
+# Z, and GG is that of the symbols G.
+# Example: G = 0, Y = 1 and Z = x^3 on R: the covariant derivative is 3 x^2, and its derivative is u to 6 x u.
 abbrevTerm covariantField (E : NormedSpace K) (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E))
     (Y : Fun K E E) (B : MapField K E E E) (Z : Fun K E E) (C : MapField K E E E) (CC : ConnectionMap K E)
     : MapField K E E E :=
@@ -387,12 +425,22 @@ Schema covariant_derivative_of (E : NormedSpace K) (hE : FiniteLike K E) (W : Se
 
 # ---- Definition 3.1.1 and Lemma 3.1.2 ----
 
+# The covariant derivative of the field Z at the point x in the direction of the vector u: C x u + G x u (Z x), where C is the derivative of Z.
+# Example: G x u v = u v / x and Z = x on the numbers above 0: 2 u.
 abbrevTerm covariantAt (E : NormedSpace K) (G : ConnectionMap K E) (Z : Fun K E E) (C : MapField K E E E)
     (x u : Vec E) : Vec E := (C x) u +_E ((G x) u) (Z x) ;
+
+# s is the second covariant derivative of the field Z at x in the directions of the vector u and the field Y (Definition 3.1.1): the covariant
+# derivative of the field nabla_Y Z in the direction u, minus that of Z in the direction nabla_u Y.
+# Example: G = 0, Y = x and Z = x^3 on R: nabla_Y Z = 3 x^3, and 9 x^2 u - 3 x^2 u = 6 x^2 u, which is Z''(x) u Y(x).
 abbrevFm SecondCovariantIs (E : NormedSpace K) (G : ConnectionMap K E) (Y : Fun K E E) (B : MapField K E E E)
     (Z : Fun K E E) (C : MapField K E E E) (x u s : Vec E) :=
   (Forall (L : Fun K E E) (l : IsDerivative K E E (covariant K E G Y Z C) x L) ->
     L u +_E ((G x) u) ((covariant K E G Y Z C) x) -_E covariantAt K E G Z C x ((B x) u +_E ((G x) u) (Y x)) =_E s) ;
+
+# The second covariant derivative of Z at x in the directions u and v, written with the vector z = Z x, the derivatives C and CC of Z, the symbols G and
+# their derivative GG. It uses of the field Y only the vector v = Y x.
+# Example: G = 0: it is CC x u v, for Z = x^3 on R the number 6 x u v.
 abbrevTerm secondCovariantValue (E : NormedSpace K) (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E))
     (C : MapField K E E E) (CC : ConnectionMap K E) (x u v z : Vec E) : Vec E :=
   ((CC x) u) v +_E (((GG x) u) v) z +_E (((G x) v) ((C x) u) +_E ((G x) u) ((C x) v +_E ((G x) v) z)) -_E ((C x) (((G x) u) v) +_E ((G x) (((G x) u) v)) z) ;
@@ -407,106 +455,7 @@ Schema second_parts (cc cb g3 gb gc s cg' gz cw gw : E) (e : cw = cb + cg') (d :
   calc cc + cb + (g3 + gb + gc) + s - (cw + gw)
     = cc + cb + (g3 + gb + gc) + s - (cb + cg' + gw)         by e
     = cc + cb + (g3 + gb + gc) + s - (cb + cg' + (gb + gz))  by d
-    = cc + (-cg' + (g3 + (gc + (-gz + s))))
-        by (calc cc + cb + (g3 + gb + gc) + s - (cb + cg' + (gb + gz))
-          = cb + (cc + (g3 + (gb + (gc + s)))) + (-cb + (-cg' + (-gb - gz)))
-              by (calc cc + cb + (g3 + gb + gc) + s - (cb + cg' + (gb + gz))
-                = cb + (cc + (g3 + (gb + (gc + s)))) - (cb + cg' + (gb + gz))
-                    by (calc cc + cb + (g3 + gb + gc) + s
-                      = cb + (cc + (g3 + (gb + gc))) + s
-                          by (calc cc + cb + (g3 + gb + gc)
-                            = cb + cc + (g3 + (gb + gc))
-                                by (calc cc + cb + (g3 + gb + gc)
-                                  = cb + cc + (g3 + gb + gc)    by gcomm G cc cb
-                                  = cb + cc + (g3 + (gb + gc))  by gassoc G g3 gb gc)
-                            = cb + (cc + (g3 + (gb + gc)))  by gassoc G cb cc (g3 + (gb + gc)))
-                      = cb + (cc + (g3 + (gb + gc)) + s)    by gassoc G cb (cc + (g3 + (gb + gc))) s
-                      = cb + (cc + (g3 + (gb + (gc + s))))
-                          by (calc cc + (g3 + (gb + gc)) + s
-                            = cc + (g3 + (gb + gc) + s)    by gassoc G cc (g3 + (gb + gc)) s
-                            = cc + (g3 + (gb + (gc + s)))
-                                by (calc g3 + (gb + gc) + s
-                                  = g3 + (gb + gc + s)    by gassoc G g3 (gb + gc) s
-                                  = g3 + (gb + (gc + s))  by gassoc G gb gc s)))
-                = cb + (cc + (g3 + (gb + (gc + s)))) + (-cb + (-cg' + (-gb - gz)))
-                    by (calc -(cb + cg' + (gb + gz))
-                      = -(cb + (cg' + (gb + gz)))  by gassoc G cb cg' (gb + gz)
-                      = -cb - (cg' + (gb + gz))    by group_neg_add G cb (cg' + (gb + gz))
-                      = -cb + (-cg' + (-gb - gz))
-                          by (calc -(cg' + (gb + gz))
-                            = -cg' - (gb + gz)   by group_neg_add G cg' (gb + gz)
-                            = -cg' + (-gb - gz)  by group_neg_add G gb gz)))
-          = cb + (cc + (g3 + (gb + (gc + s))) + (-cb + (-cg' + (-gb - gz))))
-              by gassoc G cb (cc + (g3 + (gb + (gc + s)))) (-cb + (-cg' + (-gb - gz)))
-          = cb + (-cb + (cc + (-cg' + (g3 + (gc + (-gz + s))))))
-              by (calc cc + (g3 + (gb + (gc + s))) + (-cb + (-cg' + (-gb - gz)))
-                = cc + (g3 + (gb + (gc + s)) + (-cb + (-cg' + (-gb - gz))))
-                    by gassoc G cc (g3 + (gb + (gc + s))) (-cb + (-cg' + (-gb - gz)))
-                = cc + (-cb + (-cg' + (g3 + (gc + (-gz + s)))))
-                    by (calc g3 + (gb + (gc + s)) + (-cb + (-cg' + (-gb - gz)))
-                      = g3 + (gb + (gc + s) + (-cb + (-cg' + (-gb - gz))))
-                          by gassoc G g3 (gb + (gc + s)) (-cb + (-cg' + (-gb - gz)))
-                      = g3 + (-cb + (-cg' + (gc + (-gz + s))))
-                          by (calc gb + (gc + s) + (-cb + (-cg' + (-gb - gz)))
-                            = gb + (gc + s + (-cb + (-cg' + (-gb - gz))))
-                                by gassoc G gb (gc + s) (-cb + (-cg' + (-gb - gz)))
-                            = gb + (-cb + (-cg' + (-gb + (gc + (-gz + s)))))
-                                by (calc gc + s + (-cb + (-cg' + (-gb - gz)))
-                                  = gc + (s + (-cb + (-cg' + (-gb - gz))))
-                                      by gassoc G gc s (-cb + (-cg' + (-gb - gz)))
-                                  = gc + (-cb + (-cg' + (-gb + (-gz + s))))
-                                      by (calc s + (-cb + (-cg' + (-gb - gz)))
-                                        = -cb + (s + (-cg' + (-gb - gz)))
-                                            by group_left_comm G s (-cb) (-cg' + (-gb - gz))
-                                        = -cb + (-cg' + (-gb + (-gz + s)))
-                                            by (calc s + (-cg' + (-gb - gz))
-                                              = -cg' + (s + (-gb - gz))   by group_left_comm G s (-cg') (-gb - gz)
-                                              = -cg' + (-gb + (-gz + s))
-                                                  by (calc s + (-gb - gz)
-                                                    = -gb + (s - gz)   by group_left_comm G s (-gb) (-gz)
-                                                    = -gb + (-gz + s)  by gcomm G s (-gz))))
-                                  = -cb + (gc + (-cg' + (-gb + (-gz + s))))
-                                      by group_left_comm G gc (-cb) (-cg' + (-gb + (-gz + s)))
-                                  = -cb + (-cg' + (-gb + (gc + (-gz + s))))
-                                      by (calc gc + (-cg' + (-gb + (-gz + s)))
-                                        = -cg' + (gc + (-gb + (-gz + s)))
-                                            by group_left_comm G gc (-cg') (-gb + (-gz + s))
-                                        = -cg' + (-gb + (gc + (-gz + s)))  by group_left_comm G gc (-gb) (-gz + s)))
-                            = -cb + (gb + (-cg' + (-gb + (gc + (-gz + s)))))
-                                by group_left_comm G gb (-cb) (-cg' + (-gb + (gc + (-gz + s))))
-                            = -cb + (-cg' + (gc + (-gz + s)))
-                                by (calc gb + (-cg' + (-gb + (gc + (-gz + s))))
-                                  = -cg' + (gb + (-gb + (gc + (-gz + s))))
-                                      by group_left_comm G gb (-cg') (-gb + (gc + (-gz + s)))
-                                  = -cg' + (gc + (-gz + s))
-                                      by group_add_neg_cancel G gb (gc + (-gz + s))))
-                      = -cb + (g3 + (-cg' + (gc + (-gz + s))))
-                          by group_left_comm G g3 (-cb) (-cg' + (gc + (-gz + s)))
-                      = -cb + (-cg' + (g3 + (gc + (-gz + s))))
-                          by group_left_comm G g3 (-cg') (gc + (-gz + s)))
-                = -cb + (cc + (-cg' + (g3 + (gc + (-gz + s)))))
-                    by group_left_comm G cc (-cb) (-cg' + (g3 + (gc + (-gz + s)))))
-          = cc + (-cg' + (g3 + (gc + (-gz + s))))
-              by group_add_neg_cancel G cb (cc + (-cg' + (g3 + (gc + (-gz + s))))))
-    = cc + g3 + (gc + s) - (cg' + gz)
-        by sym (calc cc + g3 + (gc + s) - (cg' + gz)
-          = cc + (g3 + (gc + s)) + (-cg' - gz)
-              by (calc cc + g3 + (gc + s) - (cg' + gz)
-                = cc + (g3 + (gc + s)) - (cg' + gz)   by gassoc G cc g3 (gc + s)
-                = cc + (g3 + (gc + s)) + (-cg' - gz)  by group_neg_add G cg' gz)
-          = cc + (g3 + (gc + s) + (-cg' - gz))     by gassoc G cc (g3 + (gc + s)) (-cg' - gz)
-          = cc + (-cg' + (g3 + (gc + (-gz + s))))
-              by (calc g3 + (gc + s) + (-cg' - gz)
-                = g3 + (gc + s + (-cg' - gz))     by gassoc G g3 (gc + s) (-cg' - gz)
-                = g3 + (-cg' + (gc + (-gz + s)))
-                    by (calc gc + s + (-cg' - gz)
-                      = gc + (s + (-cg' - gz))   by gassoc G gc s (-cg' - gz)
-                      = gc + (-cg' + (-gz + s))
-                          by (calc s + (-cg' - gz)
-                            = -cg' + (s - gz)   by group_left_comm G s (-cg') (-gz)
-                            = -cg' + (-gz + s)  by gcomm G s (-gz))
-                      = -cg' + (gc + (-gz + s))  by group_left_comm G gc (-cg') (-gz + s))
-                = -cg' + (g3 + (gc + (-gz + s)))  by group_left_comm G g3 (-cg') (gc + (-gz + s)))) ;
+    = cc + g3 + (gc + s) - (cg' + gz)  by algebra ;
 
 End ;
 
@@ -546,6 +495,9 @@ Schema second_covariant (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec
 
 # ---- Definition 3.1.5 and Lemma 3.1.4 ----
 
+# The curvature tensor R(u, v) w at the point x in the chart: dG(u)(v, w) + G(u, G(v, w)) - dG(v)(u, w) - G(v, G(u, w)), where G are the Christoffel
+# symbols and GG x t u v is their derivative dG in the direction t.
+# Example: The unit sphere: g(v, w) u - g(u, w) v. For E = R it is 0, because it changes its sign with u and v.
 abbrevTerm curvatureAt (E : NormedSpace K) (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E))
     (x u v w : Vec E) : Vec E :=
   (((GG x) u) v) w +_E ((G x) u) (((G x) v) w) -_E ((((GG x) v) u) w +_E ((G x) v) (((G x) u) w)) ;
@@ -557,140 +509,15 @@ open group_signs G ;
 
 Schema four_parts (c a a' p q r r' s : E)
     : c + a + (p + (q + r)) - s - (c + a' + (q + (p + r')) - s) = a + r - (a' + r') :=
-  calc c + a + (p + (q + r)) - s - (c + a' + (q + (p + r')) - s)
-    = a + (-a' + (r - r'))
-        by (calc c + a + (p + (q + r)) - s - (c + a' + (q + (p + r')) - s)
-          = a + (c + (p + (q + (r - s)))) + (-a' + (-c + (-p + (-q + (-r' + s)))))
-              by (calc c + a + (p + (q + r)) - s - (c + a' + (q + (p + r')) - s)
-                = a + (c + (p + (q + (r - s)))) - (c + a' + (q + (p + r')) - s)
-                    by (calc c + a + (p + (q + r)) - s
-                      = a + (c + (p + (q + r))) - s
-                          by (calc c + a + (p + (q + r))
-                            = a + c + (p + (q + r))    by gcomm G c a
-                            = a + (c + (p + (q + r)))  by gassoc G a c (p + (q + r)))
-                      = a + (c + (p + (q + r)) - s)    by gassoc G a (c + (p + (q + r))) (-s)
-                      = a + (c + (p + (q + (r - s))))
-                          by (calc c + (p + (q + r)) - s
-                            = c + (p + (q + r) - s)    by gassoc G c (p + (q + r)) (-s)
-                            = c + (p + (q + (r - s)))
-                                by (calc p + (q + r) - s
-                                  = p + (q + r - s)    by gassoc G p (q + r) (-s)
-                                  = p + (q + (r - s))  by gassoc G q r (-s))))
-                = a + (c + (p + (q + (r - s)))) + (-a' + (-c + (-p + (-q + (-r' + s)))))
-                    by (calc -(c + a' + (q + (p + r')) - s)
-                      = -(a' + (c + (p + (q + (r' - s)))))
-                          by (calc c + a' + (q + (p + r')) - s
-                            = a' + (c + (p + (q + r'))) - s
-                                by (calc c + a' + (q + (p + r'))
-                                  = a' + c + (p + (q + r'))
-                                      by (calc c + a' + (q + (p + r'))
-                                        = a' + c + (q + (p + r'))  by gcomm G c a'
-                                        = a' + c + (p + (q + r'))  by group_left_comm G q p r')
-                                  = a' + (c + (p + (q + r')))  by gassoc G a' c (p + (q + r')))
-                            = a' + (c + (p + (q + r')) - s)    by gassoc G a' (c + (p + (q + r'))) (-s)
-                            = a' + (c + (p + (q + (r' - s))))
-                                by (calc c + (p + (q + r')) - s
-                                  = c + (p + (q + r') - s)    by gassoc G c (p + (q + r')) (-s)
-                                  = c + (p + (q + (r' - s)))
-                                      by (calc p + (q + r') - s
-                                        = p + (q + r' - s)    by gassoc G p (q + r') (-s)
-                                        = p + (q + (r' - s))  by gassoc G q r' (-s))))
-                      = -a' - (c + (p + (q + (r' - s))))      by group_neg_add G a' (c + (p + (q + (r' - s))))
-                      = -a' + (-c + (-p + (-q + (-r' + s))))
-                          by (calc -(c + (p + (q + (r' - s))))
-                            = -c - (p + (q + (r' - s)))     by group_neg_add G c (p + (q + (r' - s)))
-                            = -c + (-p + (-q + (-r' + s)))
-                                by (calc -(p + (q + (r' - s)))
-                                  = -p - (q + (r' - s))    by group_neg_add G p (q + (r' - s))
-                                  = -p + (-q + (-r' + s))
-                                      by (calc -(q + (r' - s))
-                                        = -q - (r' - s)   by group_neg_add G q (r' - s)
-                                        = -q + (-r' + s)
-                                            by (calc -(r' - s)
-                                              = -r' - (-s)  by group_neg_add G r' (-s)
-                                              = -r' + s     by group_neg_neg G s))))))
-          = a + (c + (p + (q + (r - s))) + (-a' + (-c + (-p + (-q + (-r' + s))))))
-              by gassoc G a (c + (p + (q + (r - s)))) (-a' + (-c + (-p + (-q + (-r' + s)))))
-          = a + (-a' + (r - r'))
-              by (calc c + (p + (q + (r - s))) + (-a' + (-c + (-p + (-q + (-r' + s)))))
-                = c + (p + (q + (r - s)) + (-a' + (-c + (-p + (-q + (-r' + s))))))
-                    by gassoc G c (p + (q + (r - s))) (-a' + (-c + (-p + (-q + (-r' + s)))))
-                = c + (-a' + (-c + (r - r')))
-                    by (calc p + (q + (r - s)) + (-a' + (-c + (-p + (-q + (-r' + s)))))
-                      = p + (q + (r - s) + (-a' + (-c + (-p + (-q + (-r' + s))))))
-                          by gassoc G p (q + (r - s)) (-a' + (-c + (-p + (-q + (-r' + s)))))
-                      = p + (-a' + (-c + (-p + (r - r'))))
-                          by (calc q + (r - s) + (-a' + (-c + (-p + (-q + (-r' + s)))))
-                            = q + (r - s + (-a' + (-c + (-p + (-q + (-r' + s))))))
-                                by gassoc G q (r - s) (-a' + (-c + (-p + (-q + (-r' + s)))))
-                            = q + (-a' + (-c + (-p + (-q + (r - r')))))
-                                by (calc r - s + (-a' + (-c + (-p + (-q + (-r' + s)))))
-                                  = r + (-s + (-a' + (-c + (-p + (-q + (-r' + s))))))
-                                      by gassoc G r (-s) (-a' + (-c + (-p + (-q + (-r' + s)))))
-                                  = r + (-a' + (-c + (-p + (-q - r'))))
-                                      by (calc -s + (-a' + (-c + (-p + (-q + (-r' + s)))))
-                                        = -a' + (-s + (-c + (-p + (-q + (-r' + s)))))
-                                            by group_left_comm G (-s) (-a') (-c + (-p + (-q + (-r' + s))))
-                                        = -a' + (-c + (-p + (-q - r')))
-                                            by (calc -s + (-c + (-p + (-q + (-r' + s))))
-                                              = -c + (-s + (-p + (-q + (-r' + s))))
-                                                  by group_left_comm G (-s) (-c) (-p + (-q + (-r' + s)))
-                                              = -c + (-p + (-q - r'))
-                                                  by (calc -s + (-p + (-q + (-r' + s)))
-                                                    = -p + (-s + (-q + (-r' + s)))
-                                                        by group_left_comm G (-s) (-p) (-q + (-r' + s))
-                                                    = -p + (-q - r')
-                                                        by (calc -s + (-q + (-r' + s))
-                                                          = -q + (-s + (-r' + s))
-                                                              by group_left_comm G (-s) (-q) (-r' + s)
-                                                          = -q - r'
-                                                              by (calc -s + (-r' + s)
-                                                                = -r' + 0
-                                                                    by (calc -s + (-r' + s)
-                                                                      = -r' + (-s + s)
-                                                                          by group_left_comm G (-s) (-r') s
-                                                                      = -r' + 0         by gneg_left G s)
-                                                                = -r'      by group_zero_right G (-r'))))))
-                                  = -a' + (r + (-c + (-p + (-q - r'))))
-                                      by group_left_comm G r (-a') (-c + (-p + (-q - r')))
-                                  = -a' + (-c + (-p + (-q + (r - r'))))
-                                      by (calc r + (-c + (-p + (-q - r')))
-                                        = -c + (r + (-p + (-q - r')))  by group_left_comm G r (-c) (-p + (-q - r'))
-                                        = -c + (-p + (-q + (r - r')))
-                                            by (calc r + (-p + (-q - r'))
-                                              = -p + (r + (-q - r'))  by group_left_comm G r (-p) (-q - r')
-                                              = -p + (-q + (r - r'))  by group_left_comm G r (-q) (-r'))))
-                            = -a' + (q + (-c + (-p + (-q + (r - r')))))
-                                by group_left_comm G q (-a') (-c + (-p + (-q + (r - r'))))
-                            = -a' + (-c + (-p + (r - r')))
-                                by (calc q + (-c + (-p + (-q + (r - r'))))
-                                  = -c + (q + (-p + (-q + (r - r'))))
-                                      by group_left_comm G q (-c) (-p + (-q + (r - r')))
-                                  = -c + (-p + (r - r'))
-                                      by (calc q + (-p + (-q + (r - r')))
-                                        = -p + (q + (-q + (r - r')))  by group_left_comm G q (-p) (-q + (r - r'))
-                                        = -p + (r - r')               by group_add_neg_cancel G q (r - r'))))
-                      = -a' + (p + (-c + (-p + (r - r'))))
-                          by group_left_comm G p (-a') (-c + (-p + (r - r')))
-                      = -a' + (-c + (r - r'))
-                          by (calc p + (-c + (-p + (r - r')))
-                            = -c + (p + (-p + (r - r')))  by group_left_comm G p (-c) (-p + (r - r'))
-                            = -c + (r - r')               by group_add_neg_cancel G p (r - r')))
-                = -a' + (c + (-c + (r - r')))
-                    by group_left_comm G c (-a') (-c + (r - r'))
-                = -a' + (r - r')
-                    by group_add_neg_cancel G c (r - r')))
-    = a + r - (a' + r')
-        by sym (calc a + r - (a' + r')
-          = a + r + (-a' - r')    by group_neg_add G a' r'
-          = a + (r + (-a' - r'))  by gassoc G a r (-a' - r')
-          = a + (-a' + (r - r'))  by group_left_comm G r (-a') (-r')) ;
+  calc c + a + (p + (q + r)) - s - (c + a' + (q + (p + r')) - s) = a + r - (a' + r') by algebra ;
 
 End ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 
+# The second covariant derivative (secondCovariantValue) with the bracket G(u, C v + G(v, z)) written out as a sum.
+# Example: G = 0: CC x u v.
 abbrevTerm spreadSecond (E : NormedSpace K) (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E))
     (C : MapField K E E E) (CC : ConnectionMap K E) (x u v z : Vec E) : Vec E :=
   ((CC x) u) v +_E (((GG x) u) v) z +_E (((G x) v) ((C x) u) +_E (((G x) u) ((C x) v) +_E ((G x) u) (((G x) v) z))) -_E ((C x) (((G x) u) v) +_E ((G x) (((G x) u) v)) z) ;
@@ -703,6 +530,10 @@ Schema second_spread (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K
     (((G x) u) ((C x) v +_E ((G x) v) z))
     (((G x) u) ((C x) v) +_E ((G x) u) (((G x) v) z))
     (((fst ((((fst (fst h)) u) x) i)) ((C x) v)) (((G x) v) z))) ;
+
+# The second covariant derivative in the directions v and u, with its terms in another order and with the symmetries CC x u v = CC x v u and G x u v = G
+# x v u used. Its difference from spreadSecond is the curvature.
+# Example: G = 0: CC x u v, so the difference is 0.
 abbrevTerm crossedSecond (E : NormedSpace K) (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E))
     (C : MapField K E E E) (CC : ConnectionMap K E) (x u v z : Vec E) : Vec E :=
   ((CC x) u) v +_E (((GG x) v) u) z +_E (((G x) u) ((C x) v) +_E (((G x) v) ((C x) u) +_E ((G x) v) (((G x) u) z))) -_E ((C x) (((G x) u) v) +_E ((G x) (((G x) u) v)) z) ;
@@ -805,61 +636,15 @@ open group_signs G ;
 
 Schema sum_parts4 (a a' b b' c c' d d' : E)
     : a + a' + (b + b') - (c + c' + (d + d')) = a + b - (c + d) + (a' + b' - (c' + d')) :=
-  calc a + a' + (b + b') - (c + c' + (d + d'))
-    = a + (a' + (b + (b' + (-c + (-c' + (-d - d'))))))
-        by (calc a + a' + (b + b') - (c + c' + (d + d'))
-          = a + (a' + (b + b')) + (-c + (-c' + (-d - d')))
-              by (calc a + a' + (b + b') - (c + c' + (d + d'))
-                = a + (a' + (b + b')) - (c + c' + (d + d'))       by gassoc G a a' (b + b')
-                = a + (a' + (b + b')) + (-c + (-c' + (-d - d')))
-                    by (calc -(c + c' + (d + d'))
-                      = -(c + (c' + (d + d')))  by gassoc G c c' (d + d')
-                      = -c - (c' + (d + d'))    by group_neg_add G c (c' + (d + d'))
-                      = -c + (-c' + (-d - d'))
-                          by (calc -(c' + (d + d'))
-                            = -c' - (d + d')   by group_neg_add G c' (d + d')
-                            = -c' + (-d - d')  by group_neg_add G d d')))
-          = a + (a' + (b + b') + (-c + (-c' + (-d - d'))))    by gassoc G a (a' + (b + b')) (-c + (-c' + (-d - d')))
-          = a + (a' + (b + (b' + (-c + (-c' + (-d - d'))))))
-              by (calc a' + (b + b') + (-c + (-c' + (-d - d')))
-                = a' + (b + b' + (-c + (-c' + (-d - d'))))    by gassoc G a' (b + b') (-c + (-c' + (-d - d')))
-                = a' + (b + (b' + (-c + (-c' + (-d - d')))))  by gassoc G b b' (-c + (-c' + (-d - d')))))
-    = a + b - (c + d) + (a' + b' - (c' + d'))
-        by sym (calc a + b - (c + d) + (a' + b' - (c' + d'))
-          = a + (b + (-c - d)) + (a' + (b' + (-c' - d')))
-              by (calc a + b - (c + d) + (a' + b' - (c' + d'))
-                = a + (b + (-c - d)) + (a' + b' - (c' + d'))
-                    by (calc a + b - (c + d)
-                      = a + b + (-c - d)    by group_neg_add G c d
-                      = a + (b + (-c - d))  by gassoc G a b (-c - d))
-                = a + (b + (-c - d)) + (a' + (b' + (-c' - d')))
-                    by (calc a' + b' - (c' + d')
-                      = a' + b' + (-c' - d')    by group_neg_add G c' d'
-                      = a' + (b' + (-c' - d'))  by gassoc G a' b' (-c' - d')))
-          = a + (b + (-c - d) + (a' + (b' + (-c' - d'))))     by gassoc G a (b + (-c - d)) (a' + (b' + (-c' - d')))
-          = a + (a' + (b + (b' + (-c + (-c' + (-d - d'))))))
-              by (calc b + (-c - d) + (a' + (b' + (-c' - d')))
-                = b + (-c - d + (a' + (b' + (-c' - d'))))     by gassoc G b (-c - d) (a' + (b' + (-c' - d')))
-                = b + (a' + (b' + (-c + (-c' + (-d - d')))))
-                    by (calc -c - d + (a' + (b' + (-c' - d')))
-                      = -c + (-d + (a' + (b' + (-c' - d'))))  by gassoc G (-c) (-d) (a' + (b' + (-c' - d')))
-                      = -c + (a' + (b' + (-c' + (-d - d'))))
-                          by (calc -d + (a' + (b' + (-c' - d')))
-                            = a' + (-d + (b' + (-c' - d')))  by group_left_comm G (-d) a' (b' + (-c' - d'))
-                            = a' + (b' + (-c' + (-d - d')))
-                                by (calc -d + (b' + (-c' - d'))
-                                  = b' + (-d + (-c' - d'))  by group_left_comm G (-d) b' (-c' - d')
-                                  = b' + (-c' + (-d - d'))  by group_left_comm G (-d) (-c') (-d')))
-                      = a' + (-c + (b' + (-c' + (-d - d'))))  by group_left_comm G (-c) a' (b' + (-c' + (-d - d')))
-                      = a' + (b' + (-c + (-c' + (-d - d'))))  by group_left_comm G (-c) b' (-c' + (-d - d')))
-                = a' + (b + (b' + (-c + (-c' + (-d - d')))))
-                    by group_left_comm G b a' (b' + (-c + (-c' + (-d - d')))))) ;
+  calc a + a' + (b + b') - (c + c' + (d + d')) = a + b - (c + d) + (a' + b' - (c' + d')) by algebra ;
 
 End ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 
+# The map t to a(t) + b(t) - (c(t) + d(t)), for four maps of E.
+# Example: a = t, b = 2 t, c = t and d = t on R: t to t.
 abbrevTerm fourMaps (E : NormedSpace K) (a b c d : Fun K E E) : Fun K E E :=
   (fn (t : Vec E) => a t +_E b t -_E (c t +_E d t)) ;
 Schema same_four (E : NormedSpace K) (a a' b b' c c' d d' : Vec E) (p : a =_E a') (q : b =_E b') (r : c =_E c')
@@ -965,83 +750,7 @@ Section (G : AbelianGroup) ;
 open group_signs G ;
 
 Schema bianchi_parts (a b c p q r : E) : a + p - (b + q) + (b + q - (c + r)) + (c + r - (a + p)) = 0 :=
-  calc a + p - (b + q) + (b + q - (c + r)) + (c + r - (a + p))
-    = a + (-c + (p - r)) + (-a + (c + (-p + r)))
-        by (calc a + p - (b + q) + (b + q - (c + r)) + (c + r - (a + p))
-          = a + (-c + (p - r)) + (c + r - (a + p))
-              by (calc a + p - (b + q) + (b + q - (c + r))
-                = a + (-b + (p - q)) + (b + (-c + (q - r)))
-                    by (calc a + p - (b + q) + (b + q - (c + r))
-                      = a + (-b + (p - q)) + (b + q - (c + r))
-                          by (calc a + p - (b + q)
-                            = a + p + (-b - q)    by group_neg_add G b q
-                            = a + (p + (-b - q))  by gassoc G a p (-b - q)
-                            = a + (-b + (p - q))  by group_left_comm G p (-b) (-q))
-                      = a + (-b + (p - q)) + (b + (-c + (q - r)))
-                          by (calc b + q - (c + r)
-                            = b + q + (-c - r)    by group_neg_add G c r
-                            = b + (q + (-c - r))  by gassoc G b q (-c - r)
-                            = b + (-c + (q - r))  by group_left_comm G q (-c) (-r)))
-                = a + (-b + (p - q) + (b + (-c + (q - r))))  by gassoc G a (-b + (p - q)) (b + (-c + (q - r)))
-                = a + (-c + (p - r))
-                    by (calc -b + (p - q) + (b + (-c + (q - r)))
-                      = -b + (p - q + (b + (-c + (q - r))))  by gassoc G (-b) (p - q) (b + (-c + (q - r)))
-                      = -b + (b + (-c + (p - r)))
-                          by (calc p - q + (b + (-c + (q - r)))
-                            = p + (-q + (b + (-c + (q - r))))  by gassoc G p (-q) (b + (-c + (q - r)))
-                            = p + (b + (-c - r))
-                                by (calc -q + (b + (-c + (q - r)))
-                                  = b + (-q + (-c + (q - r)))  by group_left_comm G (-q) b (-c + (q - r))
-                                  = b + (-c - r)
-                                      by (calc -q + (-c + (q - r))
-                                        = -c + (-q + (q - r))  by group_left_comm G (-q) (-c) (q - r)
-                                        = -c - r               by group_neg_add_cancel G q (-r)))
-                            = b + (p + (-c - r))               by group_left_comm G p b (-c - r)
-                            = b + (-c + (p - r))               by group_left_comm G p (-c) (-r))
-                      = -c + (p - r)                         by group_neg_add_cancel G b (-c + (p - r))))
-          = a + (-c + (p - r)) + (-a + (c + (-p + r)))
-              by (calc c + r - (a + p)
-                = c + r + (-a - p)     by group_neg_add G a p
-                = c + (r + (-a - p))   by gassoc G c r (-a - p)
-                = c + (-a + (-p + r))
-                    by (calc r + (-a - p)
-                      = -a + (r - p)   by group_left_comm G r (-a) (-p)
-                      = -a + (-p + r)  by gcomm G r (-p))
-                = -a + (c + (-p + r))  by group_left_comm G c (-a) (-p + r)))
-    = a + (-c + (p - r) + (-a + (c + (-p + r))))  by gassoc G a (-c + (p - r)) (-a + (c + (-p + r)))
-    = a - a
-        by (calc -c + (p - r) + (-a + (c + (-p + r)))
-          = -c + (p - r + (-a + (c + (-p + r))))  by gassoc G (-c) (p - r) (-a + (c + (-p + r)))
-          = -c + (-a + c)
-              by (calc p - r + (-a + (c + (-p + r)))
-                = p + (-r + (-a + (c + (-p + r))))  by gassoc G p (-r) (-a + (c + (-p + r)))
-                = p + (-a + (c - p))
-                    by (calc -r + (-a + (c + (-p + r)))
-                      = -a + (-r + (c + (-p + r)))  by group_left_comm G (-r) (-a) (c + (-p + r))
-                      = -a + (c - p)
-                          by (calc -r + (c + (-p + r))
-                            = c + (-r + (-p + r))  by group_left_comm G (-r) c (-p + r)
-                            = c - p
-                                by (calc -r + (-p + r)
-                                  = -p + 0
-                                      by (calc -r + (-p + r)
-                                        = -p + (-r + r)  by group_left_comm G (-r) (-p) r
-                                        = -p + 0         by gneg_left G r)
-                                  = -p      by group_zero_right G (-p))))
-                = -a + (p + (c - p))                by group_left_comm G p (-a) (c - p)
-                = -a + c
-                    by (calc p + (c - p)
-                      = c + 0
-                          by (calc p + (c - p)
-                            = c + (p - p)  by group_left_comm G p c (-p)
-                            = c + 0        by group_neg_right G p)
-                      = c      by group_zero_right G c))
-          = -a + 0
-              by (calc -c + (-a + c)
-                = -a + (-c + c)  by group_left_comm G (-c) (-a) c
-                = -a + 0         by gneg_left G c)
-          = -a                                    by group_zero_right G (-a))
-    = 0                                           by group_neg_right G a ;
+  calc a + p - (b + q) + (b + q - (c + r)) + (c + r - (a + p)) = 0 by algebra ;
 
 End ;
 
@@ -1089,8 +798,14 @@ Schema curvature_bianchi (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen 
 
 # ---- Proposition 3.1.7 (3) and (5) ----
 
+# The function x to g x (G x u w) z, for fixed vectors u, w and z. It is one of the two terms of the metric rule.
+# Example: g x v w = x^2 v w and G x v w = v w / x on R with u = w = z = 1: x.
 abbrevTerm firstSlot (E : NormedSpace K) (G : ConnectionMap K E) (g : (Pi (x u w : Vec E) -> Scalar))
     (u w z : Vec E) : Fun K E (fieldNormed K) := (fn (x : Vec E) => ((g x) (((G x) u) w)) z) ;
+
+# The derivative of the function x to g x (G x u w) z in the direction t, by the metric rule: g(G(t, G(u, w)), z) + g(G(u, w), G(t, z)) + g(dG(t)(u, w),
+# z).
+# Example: g x v w = x^2 v w and G x v w = v w / x on R with u = w = z = 1: t + t - t = t.
 abbrevTerm firstSlotChange (E : NormedSpace K) (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E))
     (g : (Pi (x u w : Vec E) -> Scalar)) (x u w z : Vec E) : Fun K E (fieldNormed K) :=
   (fn (t : Vec E) =>
@@ -1157,584 +872,9 @@ Schema metric_second (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)
 Schema skew_numbers (p q r P q' R p' r' P' R' : Scalar)
     (e : p + q + r + (P + q' + R) = p' + q' + r' + (P' + q + R')) : r + p - (r' + p') = -(R + P - (R' + P')) :=
   calc r + p - (r' + p')
-    = p + q + r + (P + q' + R) - (p' + q' + r' + (P' + q + R')) + (-(R + P - (R' + P')))
-        by (calc r + p + (-(r' + p'))
-          = p + (-p' + (r + (-r')))
-              by (calc r + p + (-(r' + p'))
-                = p + r + (-p' + (-r'))
-                    by (calc r + p + (-(r' + p'))
-                      = p + r + (-(r' + p'))   by gcomm Group r p
-                      = p + r + (-p' + (-r'))
-                          by (calc -(r' + p')
-                            = -(p' + r')   by gcomm Group r' p'
-                            = -p' + (-r')  by group_neg_add Group p' r'))
-                = p + (r + (-p' + (-r')))  by gassoc Group p r (-p' + (-r'))
-                = p + (-p' + (r + (-r')))  by group_left_comm Group r (-p') (-r'))
-          = p + q + r + (P + q' + R) + (-(p' + q' + r' + (P' + q + R'))) + (-(R + P + (-(R' + P'))))
-              by sym (calc p + q + r + (P + q' + R) + (-(p' + q' + r' + (P' + q + R'))) + (-(R + P + (-(R' + P'))))
-                = P + (-P' + (R + (-R' + (p + (-p' + (r + (-r'))))))) + (-P + (P' + (-R + R')))
-                    by (calc p + q + r + (P + q' + R) + (-(p' + q' + r' + (P' + q + R'))) + (-(R + P + (-(R' + P'))))
-                      = P + (-P' + (R + (-R' + (p + (-p' + (r + (-r'))))))) + (-(R + P + (-(R' + P'))))
-                          by (calc p + q + r + (P + q' + R) + (-(p' + q' + r' + (P' + q + R')))
-                            = P + (R + (p + (q + (q' + r)))) + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                by (calc p + q + r + (P + q' + R) + (-(p' + q' + r' + (P' + q + R')))
-                                  = P + (R + (p + (q + (q' + r)))) + (-(p' + q' + r' + (P' + q + R')))
-                                      by (calc p + q + r + (P + q' + R)
-                                        = p + (q + r) + (P + (R + q'))
-                                            by (calc p + q + r + (P + q' + R)
-                                              = p + (q + r) + (P + q' + R)    by gassoc Group p q r
-                                              = p + (q + r) + (P + (R + q'))
-                                                  by (calc P + q' + R
-                                                    = P + (q' + R)  by gassoc Group P q' R
-                                                    = P + (R + q')  by gcomm Group q' R))
-                                        = p + (q + r + (P + (R + q')))    by gassoc Group p (q + r) (P + (R + q'))
-                                        = p + (P + (R + (q + (q' + r))))
-                                            by (calc q + r + (P + (R + q'))
-                                              = q + (r + (P + (R + q')))  by gassoc Group q r (P + (R + q'))
-                                              = q + (P + (R + (q' + r)))
-                                                  by (calc r + (P + (R + q'))
-                                                    = P + (r + (R + q'))  by group_left_comm Group r P (R + q')
-                                                    = P + (R + (q' + r))
-                                                        by (calc r + (R + q')
-                                                          = R + (r + q')  by group_left_comm Group r R q'
-                                                          = R + (q' + r)  by gcomm Group r q'))
-                                              = P + (q + (R + (q' + r)))
-                                                  by group_left_comm Group q P (R + (q' + r))
-                                              = P + (R + (q + (q' + r)))  by group_left_comm Group q R (q' + r))
-                                        = P + (p + (R + (q + (q' + r))))
-                                            by group_left_comm Group p P (R + (q + (q' + r)))
-                                        = P + (R + (p + (q + (q' + r))))
-                                            by group_left_comm Group p R (q + (q' + r)))
-                                  = P + (R + (p + (q + (q' + r)))) + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                      by (calc -(p' + q' + r' + (P' + q + R'))
-                                        = -(P' + (R' + (p' + (q + (q' + r')))))
-                                            by (calc p' + q' + r' + (P' + q + R')
-                                              = p' + (q' + r') + (P' + (R' + q))
-                                                  by (calc p' + q' + r' + (P' + q + R')
-                                                    = p' + (q' + r') + (P' + q + R')    by gassoc Group p' q' r'
-                                                    = p' + (q' + r') + (P' + (R' + q))
-                                                        by (calc P' + q + R'
-                                                          = P' + (q + R')  by gassoc Group P' q R'
-                                                          = P' + (R' + q)  by gcomm Group q R'))
-                                              = p' + (q' + r' + (P' + (R' + q)))
-                                                  by gassoc Group p' (q' + r') (P' + (R' + q))
-                                              = p' + (P' + (R' + (q + (q' + r'))))
-                                                  by (calc q' + r' + (P' + (R' + q))
-                                                    = q' + (r' + (P' + (R' + q)))
-                                                        by gassoc Group q' r' (P' + (R' + q))
-                                                    = q' + (P' + (R' + (q + r')))
-                                                        by (calc r' + (P' + (R' + q))
-                                                          = P' + (r' + (R' + q))
-                                                              by group_left_comm Group r' P' (R' + q)
-                                                          = P' + (R' + (q + r'))
-                                                              by (calc r' + (R' + q)
-                                                                = R' + (r' + q)  by group_left_comm Group r' R' q
-                                                                = R' + (q + r')  by gcomm Group r' q))
-                                                    = P' + (q' + (R' + (q + r')))
-                                                        by group_left_comm Group q' P' (R' + (q + r'))
-                                                    = P' + (R' + (q + (q' + r')))
-                                                        by (calc q' + (R' + (q + r'))
-                                                          = R' + (q' + (q + r'))
-                                                              by group_left_comm Group q' R' (q + r')
-                                                          = R' + (q + (q' + r'))  by group_left_comm Group q' q r'))
-                                              = P' + (p' + (R' + (q + (q' + r'))))
-                                                  by group_left_comm Group p' P' (R' + (q + (q' + r')))
-                                              = P' + (R' + (p' + (q + (q' + r'))))
-                                                  by group_left_comm Group p' R' (q + (q' + r')))
-                                        = -P' + (-(R' + (p' + (q + (q' + r')))))
-                                            by group_neg_add Group P' (R' + (p' + (q + (q' + r'))))
-                                        = -P' + (-R' + (-p' + (-q + (-q' + (-r')))))
-                                            by (calc -(R' + (p' + (q + (q' + r'))))
-                                              = -R' + (-(p' + (q + (q' + r'))))
-                                                  by group_neg_add Group R' (p' + (q + (q' + r')))
-                                              = -R' + (-p' + (-q + (-q' + (-r'))))
-                                                  by (calc -(p' + (q + (q' + r')))
-                                                    = -p' + (-(q + (q' + r')))
-                                                        by group_neg_add Group p' (q + (q' + r'))
-                                                    = -p' + (-q + (-q' + (-r')))
-                                                        by (calc -(q + (q' + r'))
-                                                          = -q + (-(q' + r'))   by group_neg_add Group q (q' + r')
-                                                          = -q + (-q' + (-r'))  by group_neg_add Group q' r')))))
-                            = P + (R + (p + (q + (q' + r))) + (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                by (gassoc Group P (R + (p + (q + (q' + r))))
-                                  (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                            = P + (-P' + (R + (-R' + (p + (-p' + (r + (-r')))))))
-                                by (calc R + (p + (q + (q' + r))) + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                  = R + (p + (q + (q' + r)) + (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                      by (gassoc Group R (p + (q + (q' + r)))
-                                        (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                  = R + (-P' + (-R' + (p + (-p' + (r + (-r'))))))
-                                      by (calc p + (q + (q' + r)) + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                        = p + (q + (q' + r) + (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                            by (gassoc Group p (q + (q' + r))
-                                              (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                        = p + (-P' + (-R' + (-p' + (r + (-r')))))
-                                            by (calc q + (q' + r) + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                              = q + (q' + r + (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                                  by (gassoc Group q (q' + r)
-                                                    (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                              = q + (-P' + (-R' + (-p' + (-q + (r + (-r'))))))
-                                                  by (calc q' + r + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                                    = q' + (r + (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                                        by (gassoc Group q' r
-                                                          (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                                    = q' + (-P' + (-R' + (-p' + (-q + (-q' + (r + (-r')))))))
-                                                        by (calc r + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                                          = -P' + (r + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                                              by (group_left_comm Group r (-P')
-                                                                (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                                          = -P' + (-R' + (-p' + (-q + (-q' + (r + (-r'))))))
-                                                              by (calc r + (-R' + (-p' + (-q + (-q' + (-r')))))
-                                                                = -R' + (r + (-p' + (-q + (-q' + (-r')))))
-                                                                    by (group_left_comm Group r (-R')
-                                                                      (-p' + (-q + (-q' + (-r')))))
-                                                                = -R' + (-p' + (-q + (-q' + (r + (-r')))))
-                                                                    by (calc r + (-p' + (-q + (-q' + (-r'))))
-                                                                      = -p' + (r + (-q + (-q' + (-r'))))
-                                                                          by (group_left_comm Group r (-p')
-                                                                            (-q + (-q' + (-r'))))
-                                                                      = -p' + (-q + (-q' + (r + (-r'))))
-                                                                          by (calc r + (-q + (-q' + (-r')))
-                                                                            = -q + (r + (-q' + (-r')))
-                                                                                by (group_left_comm Group r
-                                                                                  (-q)
-                                                                                  (-q' + (-r')))
-                                                                            = -q + (-q' + (r + (-r')))
-                                                                                by (group_left_comm Group r
-                                                                                  (-q')
-                                                                                  (-r'))))))
-                                                    = -P' + (q' + (-R' + (-p' + (-q + (-q' + (r + (-r')))))))
-                                                        by (group_left_comm Group q' (-P')
-                                                          (-R' + (-p' + (-q + (-q' + (r + (-r')))))))
-                                                    = -P' + (-R' + (-p' + (-q + (r + (-r')))))
-                                                        by (calc q' + (-R' + (-p' + (-q + (-q' + (r + (-r'))))))
-                                                          = -R' + (q' + (-p' + (-q + (-q' + (r + (-r'))))))
-                                                              by (group_left_comm Group q' (-R')
-                                                                (-p' + (-q + (-q' + (r + (-r'))))))
-                                                          = -R' + (-p' + (-q + (r + (-r'))))
-                                                              by (calc q' + (-p' + (-q + (-q' + (r + (-r')))))
-                                                                = -p' + (q' + (-q + (-q' + (r + (-r')))))
-                                                                    by (group_left_comm Group q' (-p')
-                                                                      (-q + (-q' + (r + (-r')))))
-                                                                = -p' + (-q + (r + (-r')))
-                                                                    by (calc q' + (-q + (-q' + (r + (-r'))))
-                                                                      = -q + (q' + (-q' + (r + (-r'))))
-                                                                          by (group_left_comm Group q' (-q)
-                                                                            (-q' + (r + (-r'))))
-                                                                      = -q + (r + (-r'))
-                                                                          by (group_add_neg_cancel Group q'
-                                                                            (r + (-r')))))))
-                                              = -P' + (q + (-R' + (-p' + (-q + (r + (-r'))))))
-                                                  by (group_left_comm Group q (-P')
-                                                    (-R' + (-p' + (-q + (r + (-r'))))))
-                                              = -P' + (-R' + (-p' + (r + (-r'))))
-                                                  by (calc q + (-R' + (-p' + (-q + (r + (-r')))))
-                                                    = -R' + (q + (-p' + (-q + (r + (-r')))))
-                                                        by (group_left_comm Group q (-R')
-                                                          (-p' + (-q + (r + (-r')))))
-                                                    = -R' + (-p' + (r + (-r')))
-                                                        by (calc q + (-p' + (-q + (r + (-r'))))
-                                                          = -p' + (q + (-q + (r + (-r'))))
-                                                              by (group_left_comm Group q (-p')
-                                                                (-q + (r + (-r'))))
-                                                          = -p' + (r + (-r'))
-                                                              by group_add_neg_cancel Group q (r + (-r')))))
-                                        = -P' + (p + (-R' + (-p' + (r + (-r')))))
-                                            by group_left_comm Group p (-P') (-R' + (-p' + (r + (-r'))))
-                                        = -P' + (-R' + (p + (-p' + (r + (-r')))))
-                                            by group_left_comm Group p (-R') (-p' + (r + (-r'))))
-                                  = -P' + (R + (-R' + (p + (-p' + (r + (-r'))))))
-                                      by group_left_comm Group R (-P') (-R' + (p + (-p' + (r + (-r')))))))
-                      = P + (-P' + (R + (-R' + (p + (-p' + (r + (-r'))))))) + (-P + (P' + (-R + R')))
-                          by (calc -(R + P + (-(R' + P')))
-                            = -(P + (-P' + (R + (-R'))))
-                                by (calc R + P + (-(R' + P'))
-                                  = P + R + (-P' + (-R'))
-                                      by (calc R + P + (-(R' + P'))
-                                        = P + R + (-(R' + P'))   by gcomm Group R P
-                                        = P + R + (-P' + (-R'))
-                                            by (calc -(R' + P')
-                                              = -(P' + R')   by gcomm Group R' P'
-                                              = -P' + (-R')  by group_neg_add Group P' R'))
-                                  = P + (R + (-P' + (-R')))  by gassoc Group P R (-P' + (-R'))
-                                  = P + (-P' + (R + (-R')))  by group_left_comm Group R (-P') (-R'))
-                            = -P + (-(-P' + (R + (-R'))))  by group_neg_add Group P (-P' + (R + (-R')))
-                            = -P + (P' + (-R + R'))
-                                by (calc -(-P' + (R + (-R')))
-                                  = -(-P') + (-(R + (-R')))  by group_neg_add Group (-P') (R + (-R'))
-                                  = P' + (-(R + (-R')))      by group_neg_neg Group P'
-                                  = P' + (-R + R')
-                                      by (calc -(R + (-R'))
-                                        = -R + (-(-R'))  by group_neg_add Group R (-R')
-                                        = -R + R'        by group_neg_neg Group R'))))
-                = P + (-P' + (R + (-R' + (p + (-p' + (r + (-r')))))) + (-P + (P' + (-R + R'))))
-                    by gassoc Group P (-P' + (R + (-R' + (p + (-p' + (r + (-r'))))))) (-P + (P' + (-R + R')))
-                = P + (-P + (p + (-p' + (r + (-r')))))
-                    by (calc -P' + (R + (-R' + (p + (-p' + (r + (-r')))))) + (-P + (P' + (-R + R')))
-                      = -P' + (R + (-R' + (p + (-p' + (r + (-r'))))) + (-P + (P' + (-R + R'))))
-                          by gassoc Group (-P') (R + (-R' + (p + (-p' + (r + (-r')))))) (-P + (P' + (-R + R')))
-                      = -P' + (-P + (P' + (p + (-p' + (r + (-r'))))))
-                          by (calc R + (-R' + (p + (-p' + (r + (-r'))))) + (-P + (P' + (-R + R')))
-                            = R + (-R' + (p + (-p' + (r + (-r')))) + (-P + (P' + (-R + R'))))
-                                by gassoc Group R (-R' + (p + (-p' + (r + (-r'))))) (-P + (P' + (-R + R')))
-                            = R + (-P + (P' + (-R + (p + (-p' + (r + (-r')))))))
-                                by (calc -R' + (p + (-p' + (r + (-r')))) + (-P + (P' + (-R + R')))
-                                  = -R' + (p + (-p' + (r + (-r'))) + (-P + (P' + (-R + R'))))
-                                      by gassoc Group (-R') (p + (-p' + (r + (-r')))) (-P + (P' + (-R + R')))
-                                  = -R' + (-P + (P' + (-R + (R' + (p + (-p' + (r + (-r'))))))))
-                                      by (calc p + (-p' + (r + (-r'))) + (-P + (P' + (-R + R')))
-                                        = p + (-p' + (r + (-r')) + (-P + (P' + (-R + R'))))
-                                            by gassoc Group p (-p' + (r + (-r'))) (-P + (P' + (-R + R')))
-                                        = p + (-P + (P' + (-R + (R' + (-p' + (r + (-r')))))))
-                                            by (calc -p' + (r + (-r')) + (-P + (P' + (-R + R')))
-                                              = -p' + (r + (-r') + (-P + (P' + (-R + R'))))
-                                                  by gassoc Group (-p') (r + (-r')) (-P + (P' + (-R + R')))
-                                              = -p' + (-P + (P' + (-R + (R' + (r + (-r'))))))
-                                                  by (calc r + (-r') + (-P + (P' + (-R + R')))
-                                                    = r + (-r' + (-P + (P' + (-R + R'))))
-                                                        by gassoc Group r (-r') (-P + (P' + (-R + R')))
-                                                    = r + (-P + (P' + (-R + (R' + (-r')))))
-                                                        by (calc -r' + (-P + (P' + (-R + R')))
-                                                          = -P + (-r' + (P' + (-R + R')))
-                                                              by (group_left_comm Group (-r') (-P)
-                                                                (P' + (-R + R')))
-                                                          = -P + (P' + (-R + (R' + (-r'))))
-                                                              by (calc -r' + (P' + (-R + R'))
-                                                                = P' + (-r' + (-R + R'))
-                                                                    by group_left_comm Group (-r') P' (-R + R')
-                                                                = P' + (-R + (R' + (-r')))
-                                                                    by (calc -r' + (-R + R')
-                                                                      = -R + (-r' + R')
-                                                                          by (group_left_comm Group (-r') (-R)
-                                                                            R')
-                                                                      = -R + (R' + (-r'))  by gcomm Group (-r') R')))
-                                                    = -P + (r + (P' + (-R + (R' + (-r')))))
-                                                        by (group_left_comm Group r (-P)
-                                                          (P' + (-R + (R' + (-r')))))
-                                                    = -P + (P' + (-R + (R' + (r + (-r')))))
-                                                        by (calc r + (P' + (-R + (R' + (-r'))))
-                                                          = P' + (r + (-R + (R' + (-r'))))
-                                                              by group_left_comm Group r P' (-R + (R' + (-r')))
-                                                          = P' + (-R + (R' + (r + (-r'))))
-                                                              by (calc r + (-R + (R' + (-r')))
-                                                                = -R + (r + (R' + (-r')))
-                                                                    by (group_left_comm Group r (-R)
-                                                                      (R' + (-r')))
-                                                                = -R + (R' + (r + (-r')))
-                                                                    by group_left_comm Group r R' (-r'))))
-                                              = -P + (-p' + (P' + (-R + (R' + (r + (-r'))))))
-                                                  by (group_left_comm Group (-p') (-P)
-                                                    (P' + (-R + (R' + (r + (-r'))))))
-                                              = -P + (P' + (-R + (R' + (-p' + (r + (-r'))))))
-                                                  by (calc -p' + (P' + (-R + (R' + (r + (-r')))))
-                                                    = P' + (-p' + (-R + (R' + (r + (-r')))))
-                                                        by (group_left_comm Group (-p') P'
-                                                          (-R + (R' + (r + (-r')))))
-                                                    = P' + (-R + (R' + (-p' + (r + (-r')))))
-                                                        by (calc -p' + (-R + (R' + (r + (-r'))))
-                                                          = -R + (-p' + (R' + (r + (-r'))))
-                                                              by (group_left_comm Group (-p') (-R)
-                                                                (R' + (r + (-r'))))
-                                                          = -R + (R' + (-p' + (r + (-r'))))
-                                                              by group_left_comm Group (-p') R' (r + (-r')))))
-                                        = -P + (p + (P' + (-R + (R' + (-p' + (r + (-r')))))))
-                                            by (group_left_comm Group p (-P)
-                                              (P' + (-R + (R' + (-p' + (r + (-r')))))))
-                                        = -P + (P' + (-R + (R' + (p + (-p' + (r + (-r')))))))
-                                            by (calc p + (P' + (-R + (R' + (-p' + (r + (-r'))))))
-                                              = P' + (p + (-R + (R' + (-p' + (r + (-r'))))))
-                                                  by (group_left_comm Group p P'
-                                                    (-R + (R' + (-p' + (r + (-r'))))))
-                                              = P' + (-R + (R' + (p + (-p' + (r + (-r'))))))
-                                                  by (calc p + (-R + (R' + (-p' + (r + (-r')))))
-                                                    = -R + (p + (R' + (-p' + (r + (-r')))))
-                                                        by (group_left_comm Group p (-R)
-                                                          (R' + (-p' + (r + (-r')))))
-                                                    = -R + (R' + (p + (-p' + (r + (-r')))))
-                                                        by group_left_comm Group p R' (-p' + (r + (-r'))))))
-                                  = -P + (-R' + (P' + (-R + (R' + (p + (-p' + (r + (-r'))))))))
-                                      by (group_left_comm Group (-R') (-P)
-                                        (P' + (-R + (R' + (p + (-p' + (r + (-r'))))))))
-                                  = -P + (P' + (-R + (p + (-p' + (r + (-r'))))))
-                                      by (calc -R' + (P' + (-R + (R' + (p + (-p' + (r + (-r')))))))
-                                        = P' + (-R' + (-R + (R' + (p + (-p' + (r + (-r')))))))
-                                            by (group_left_comm Group (-R') P'
-                                              (-R + (R' + (p + (-p' + (r + (-r')))))))
-                                        = P' + (-R + (p + (-p' + (r + (-r')))))
-                                            by (calc -R' + (-R + (R' + (p + (-p' + (r + (-r'))))))
-                                              = -R + (-R' + (R' + (p + (-p' + (r + (-r'))))))
-                                                  by (group_left_comm Group (-R') (-R)
-                                                    (R' + (p + (-p' + (r + (-r'))))))
-                                              = -R + (p + (-p' + (r + (-r'))))
-                                                  by group_neg_add_cancel Group R' (p + (-p' + (r + (-r')))))))
-                            = -P + (R + (P' + (-R + (p + (-p' + (r + (-r')))))))
-                                by group_left_comm Group R (-P) (P' + (-R + (p + (-p' + (r + (-r'))))))
-                            = -P + (P' + (p + (-p' + (r + (-r')))))
-                                by (calc R + (P' + (-R + (p + (-p' + (r + (-r'))))))
-                                  = P' + (R + (-R + (p + (-p' + (r + (-r'))))))
-                                      by group_left_comm Group R P' (-R + (p + (-p' + (r + (-r')))))
-                                  = P' + (p + (-p' + (r + (-r'))))
-                                      by group_add_neg_cancel Group R (p + (-p' + (r + (-r'))))))
-                      = -P + (-P' + (P' + (p + (-p' + (r + (-r'))))))
-                          by group_left_comm Group (-P') (-P) (P' + (p + (-p' + (r + (-r')))))
-                      = -P + (p + (-p' + (r + (-r'))))
-                          by group_neg_add_cancel Group P' (p + (-p' + (r + (-r')))))
-                = p + (-p' + (r + (-r')))
-                    by group_add_neg_cancel Group P (p + (-p' + (r + (-r'))))))
+    = p + q + r + (P + q' + R) - (p' + q' + r' + (P' + q + R')) + (-(R + P - (R' + P')))  by algebra
     = p' + q' + r' + (P' + q + R') - (p' + q' + r' + (P' + q + R')) + (-(R + P - (R' + P')))  by e
-    = -(R + P - (R' + P'))
-        by (calc p' + q' + r' + (P' + q + R') + (-(p' + q' + r' + (P' + q + R'))) + (-(R + P + (-(R' + P'))))
-          = -P + (P' + (-R + R'))
-              by (calc p' + q' + r' + (P' + q + R') + (-(p' + q' + r' + (P' + q + R'))) + (-(R + P + (-(R' + P'))))
-                = 0 + (-P + (P' + (-R + R')))
-                    by (calc p' + q' + r' + (P' + q + R') + (-(p' + q' + r' + (P' + q + R'))) + (-(R + P + (-(R' + P'))))
-                      = 0 + (-(R + P + (-(R' + P'))))
-                          by (calc p' + q' + r' + (P' + q + R') + (-(p' + q' + r' + (P' + q + R')))
-                            = P' + (R' + (p' + (q + (q' + r')))) + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                by (calc p' + q' + r' + (P' + q + R') + (-(p' + q' + r' + (P' + q + R')))
-                                  = P' + (R' + (p' + (q + (q' + r')))) + (-(p' + q' + r' + (P' + q + R')))
-                                      by (calc p' + q' + r' + (P' + q + R')
-                                        = p' + (q' + r') + (P' + (R' + q))
-                                            by (calc p' + q' + r' + (P' + q + R')
-                                              = p' + (q' + r') + (P' + q + R')    by gassoc Group p' q' r'
-                                              = p' + (q' + r') + (P' + (R' + q))
-                                                  by (calc P' + q + R'
-                                                    = P' + (q + R')  by gassoc Group P' q R'
-                                                    = P' + (R' + q)  by gcomm Group q R'))
-                                        = p' + (q' + r' + (P' + (R' + q)))
-                                            by gassoc Group p' (q' + r') (P' + (R' + q))
-                                        = p' + (P' + (R' + (q + (q' + r'))))
-                                            by (calc q' + r' + (P' + (R' + q))
-                                              = q' + (r' + (P' + (R' + q)))  by gassoc Group q' r' (P' + (R' + q))
-                                              = q' + (P' + (R' + (q + r')))
-                                                  by (calc r' + (P' + (R' + q))
-                                                    = P' + (r' + (R' + q))  by group_left_comm Group r' P' (R' + q)
-                                                    = P' + (R' + (q + r'))
-                                                        by (calc r' + (R' + q)
-                                                          = R' + (r' + q)  by group_left_comm Group r' R' q
-                                                          = R' + (q + r')  by gcomm Group r' q))
-                                              = P' + (q' + (R' + (q + r')))
-                                                  by group_left_comm Group q' P' (R' + (q + r'))
-                                              = P' + (R' + (q + (q' + r')))
-                                                  by (calc q' + (R' + (q + r'))
-                                                    = R' + (q' + (q + r'))  by group_left_comm Group q' R' (q + r')
-                                                    = R' + (q + (q' + r'))  by group_left_comm Group q' q r'))
-                                        = P' + (p' + (R' + (q + (q' + r'))))
-                                            by group_left_comm Group p' P' (R' + (q + (q' + r')))
-                                        = P' + (R' + (p' + (q + (q' + r'))))
-                                            by group_left_comm Group p' R' (q + (q' + r')))
-                                  = P' + (R' + (p' + (q + (q' + r')))) + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                      by (calc -(p' + q' + r' + (P' + q + R'))
-                                        = -(P' + (R' + (p' + (q + (q' + r')))))
-                                            by (calc p' + q' + r' + (P' + q + R')
-                                              = p' + (q' + r') + (P' + (R' + q))
-                                                  by (calc p' + q' + r' + (P' + q + R')
-                                                    = p' + (q' + r') + (P' + q + R')    by gassoc Group p' q' r'
-                                                    = p' + (q' + r') + (P' + (R' + q))
-                                                        by (calc P' + q + R'
-                                                          = P' + (q + R')  by gassoc Group P' q R'
-                                                          = P' + (R' + q)  by gcomm Group q R'))
-                                              = p' + (q' + r' + (P' + (R' + q)))
-                                                  by gassoc Group p' (q' + r') (P' + (R' + q))
-                                              = p' + (P' + (R' + (q + (q' + r'))))
-                                                  by (calc q' + r' + (P' + (R' + q))
-                                                    = q' + (r' + (P' + (R' + q)))
-                                                        by gassoc Group q' r' (P' + (R' + q))
-                                                    = q' + (P' + (R' + (q + r')))
-                                                        by (calc r' + (P' + (R' + q))
-                                                          = P' + (r' + (R' + q))
-                                                              by group_left_comm Group r' P' (R' + q)
-                                                          = P' + (R' + (q + r'))
-                                                              by (calc r' + (R' + q)
-                                                                = R' + (r' + q)  by group_left_comm Group r' R' q
-                                                                = R' + (q + r')  by gcomm Group r' q))
-                                                    = P' + (q' + (R' + (q + r')))
-                                                        by group_left_comm Group q' P' (R' + (q + r'))
-                                                    = P' + (R' + (q + (q' + r')))
-                                                        by (calc q' + (R' + (q + r'))
-                                                          = R' + (q' + (q + r'))
-                                                              by group_left_comm Group q' R' (q + r')
-                                                          = R' + (q + (q' + r'))  by group_left_comm Group q' q r'))
-                                              = P' + (p' + (R' + (q + (q' + r'))))
-                                                  by group_left_comm Group p' P' (R' + (q + (q' + r')))
-                                              = P' + (R' + (p' + (q + (q' + r'))))
-                                                  by group_left_comm Group p' R' (q + (q' + r')))
-                                        = -P' + (-(R' + (p' + (q + (q' + r')))))
-                                            by group_neg_add Group P' (R' + (p' + (q + (q' + r'))))
-                                        = -P' + (-R' + (-p' + (-q + (-q' + (-r')))))
-                                            by (calc -(R' + (p' + (q + (q' + r'))))
-                                              = -R' + (-(p' + (q + (q' + r'))))
-                                                  by group_neg_add Group R' (p' + (q + (q' + r')))
-                                              = -R' + (-p' + (-q + (-q' + (-r'))))
-                                                  by (calc -(p' + (q + (q' + r')))
-                                                    = -p' + (-(q + (q' + r')))
-                                                        by group_neg_add Group p' (q + (q' + r'))
-                                                    = -p' + (-q + (-q' + (-r')))
-                                                        by (calc -(q + (q' + r'))
-                                                          = -q + (-(q' + r'))   by group_neg_add Group q (q' + r')
-                                                          = -q + (-q' + (-r'))  by group_neg_add Group q' r')))))
-                            = P' + (R' + (p' + (q + (q' + r'))) + (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                by (gassoc Group P' (R' + (p' + (q + (q' + r'))))
-                                  (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                            = P' + (-P')
-                                by (calc R' + (p' + (q + (q' + r'))) + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                  = R' + (p' + (q + (q' + r')) + (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                      by (gassoc Group R' (p' + (q + (q' + r')))
-                                        (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                  = R' + (-P' + (-R'))
-                                      by (calc p' + (q + (q' + r')) + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                        = p' + (q + (q' + r') + (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                            by (gassoc Group p' (q + (q' + r'))
-                                              (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                        = p' + (-P' + (-R' + (-p')))
-                                            by (calc q + (q' + r') + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                              = q + (q' + r' + (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                                  by (gassoc Group q (q' + r')
-                                                    (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                              = q + (-P' + (-R' + (-p' + (-q))))
-                                                  by (calc q' + r' + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                                    = q' + (r' + (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                                        by (gassoc Group q' r'
-                                                          (-P' + (-R' + (-p' + (-q + (-q' + (-r')))))))
-                                                    = q' + (-P' + (-R' + (-p' + (-q + (-q')))))
-                                                        by (calc r' + (-P' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                                          = -P' + (r' + (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                                              by (group_left_comm Group r' (-P')
-                                                                (-R' + (-p' + (-q + (-q' + (-r'))))))
-                                                          = -P' + (-R' + (-p' + (-q + (-q'))))
-                                                              by (calc r' + (-R' + (-p' + (-q + (-q' + (-r')))))
-                                                                = -R' + (r' + (-p' + (-q + (-q' + (-r')))))
-                                                                    by (group_left_comm Group r' (-R')
-                                                                      (-p' + (-q + (-q' + (-r')))))
-                                                                = -R' + (-p' + (-q + (-q')))
-                                                                    by (calc r' + (-p' + (-q + (-q' + (-r'))))
-                                                                      = -p' + (r' + (-q + (-q' + (-r'))))
-                                                                          by (group_left_comm Group r' (-p')
-                                                                            (-q + (-q' + (-r'))))
-                                                                      = -p' + (-q + (-q'))
-                                                                          by (calc r' + (-q + (-q' + (-r')))
-                                                                            = -q + (r' + (-q' + (-r')))
-                                                                                by (group_left_comm Group r'
-                                                                                  (-q)
-                                                                                  (-q' + (-r')))
-                                                                            = -q + (-q')
-                                                                                by (calc r' + (-q' + (-r'))
-                                                                                  = -q' + 0
-                                                                                      by (calc r' + (-q' + (-r'))
-                                                                                        = -q' + (r' + (-r'))
-                                                                                            by (group_left_comm
-                                                                                              Group
-                                                                                              r'
-                                                                                              (-q')
-                                                                                              (-r'))
-                                                                                        = -q' + 0
-                                                                                            by (group_neg_right
-                                                                                              Group
-                                                                                              r'))
-                                                                                  = -q'
-                                                                                      by (group_zero_right
-                                                                                        Group
-                                                                                        (-q')))))))
-                                                    = -P' + (q' + (-R' + (-p' + (-q + (-q')))))
-                                                        by (group_left_comm Group q' (-P')
-                                                          (-R' + (-p' + (-q + (-q')))))
-                                                    = -P' + (-R' + (-p' + (-q)))
-                                                        by (calc q' + (-R' + (-p' + (-q + (-q'))))
-                                                          = -R' + (q' + (-p' + (-q + (-q'))))
-                                                              by (group_left_comm Group q' (-R')
-                                                                (-p' + (-q + (-q'))))
-                                                          = -R' + (-p' + (-q))
-                                                              by (calc q' + (-p' + (-q + (-q')))
-                                                                = -p' + (q' + (-q + (-q')))
-                                                                    by (group_left_comm Group q' (-p')
-                                                                      (-q + (-q')))
-                                                                = -p' + (-q)
-                                                                    by (calc q' + (-q + (-q'))
-                                                                      = -q + 0
-                                                                          by (calc q' + (-q + (-q'))
-                                                                            = -q + (q' + (-q'))
-                                                                                by (group_left_comm Group q'
-                                                                                  (-q)
-                                                                                  (-q'))
-                                                                            = -q + 0
-                                                                                by group_neg_right Group q')
-                                                                      = -q      by group_zero_right Group (-q)))))
-                                              = -P' + (q + (-R' + (-p' + (-q))))
-                                                  by group_left_comm Group q (-P') (-R' + (-p' + (-q)))
-                                              = -P' + (-R' + (-p'))
-                                                  by (calc q + (-R' + (-p' + (-q)))
-                                                    = -R' + (q + (-p' + (-q)))
-                                                        by group_left_comm Group q (-R') (-p' + (-q))
-                                                    = -R' + (-p')
-                                                        by (calc q + (-p' + (-q))
-                                                          = -p' + 0
-                                                              by (calc q + (-p' + (-q))
-                                                                = -p' + (q + (-q))
-                                                                    by group_left_comm Group q (-p') (-q)
-                                                                = -p' + 0           by group_neg_right Group q)
-                                                          = -p'      by group_zero_right Group (-p'))))
-                                        = -P' + (p' + (-R' + (-p')))
-                                            by group_left_comm Group p' (-P') (-R' + (-p'))
-                                        = -P' + (-R')
-                                            by (calc p' + (-R' + (-p'))
-                                              = -R' + 0
-                                                  by (calc p' + (-R' + (-p'))
-                                                    = -R' + (p' + (-p'))  by group_left_comm Group p' (-R') (-p')
-                                                    = -R' + 0             by group_neg_right Group p')
-                                              = -R'      by group_zero_right Group (-R')))
-                                  = -P' + 0
-                                      by (calc R' + (-P' + (-R'))
-                                        = -P' + (R' + (-R'))  by group_left_comm Group R' (-P') (-R')
-                                        = -P' + 0             by group_neg_right Group R')
-                                  = -P'
-                                      by group_zero_right Group (-P'))
-                            = 0
-                                by group_neg_right Group P')
-                      = 0 + (-P + (P' + (-R + R')))
-                          by (calc -(R + P + (-(R' + P')))
-                            = -(P + (-P' + (R + (-R'))))
-                                by (calc R + P + (-(R' + P'))
-                                  = P + R + (-P' + (-R'))
-                                      by (calc R + P + (-(R' + P'))
-                                        = P + R + (-(R' + P'))   by gcomm Group R P
-                                        = P + R + (-P' + (-R'))
-                                            by (calc -(R' + P')
-                                              = -(P' + R')   by gcomm Group R' P'
-                                              = -P' + (-R')  by group_neg_add Group P' R'))
-                                  = P + (R + (-P' + (-R')))  by gassoc Group P R (-P' + (-R'))
-                                  = P + (-P' + (R + (-R')))  by group_left_comm Group R (-P') (-R'))
-                            = -P + (-(-P' + (R + (-R'))))  by group_neg_add Group P (-P' + (R + (-R')))
-                            = -P + (P' + (-R + R'))
-                                by (calc -(-P' + (R + (-R')))
-                                  = -(-P') + (-(R + (-R')))  by group_neg_add Group (-P') (R + (-R'))
-                                  = P' + (-(R + (-R')))      by group_neg_neg Group P'
-                                  = P' + (-R + R')
-                                      by (calc -(R + (-R'))
-                                        = -R + (-(-R'))  by group_neg_add Group R (-R')
-                                        = -R + R'        by group_neg_neg Group R'))))
-                = -P + (P' + (-R + R'))        by gzero_left Group (-P + (P' + (-R + R'))))
-          = -(R + P + (-(R' + P')))
-              by sym (calc -(R + P + (-(R' + P')))
-                = -(P + (-P' + (R + (-R'))))
-                    by (calc R + P + (-(R' + P'))
-                      = P + R + (-P' + (-R'))
-                          by (calc R + P + (-(R' + P'))
-                            = P + R + (-(R' + P'))   by gcomm Group R P
-                            = P + R + (-P' + (-R'))
-                                by (calc -(R' + P')
-                                  = -(P' + R')   by gcomm Group R' P'
-                                  = -P' + (-R')  by group_neg_add Group P' R'))
-                      = P + (R + (-P' + (-R')))  by gassoc Group P R (-P' + (-R'))
-                      = P + (-P' + (R + (-R')))  by group_left_comm Group R (-P') (-R'))
-                = -P + (-(-P' + (R + (-R'))))  by group_neg_add Group P (-P' + (R + (-R')))
-                = -P + (P' + (-R + R'))
-                    by (calc -(-P' + (R + (-R')))
-                      = -(-P') + (-(R + (-R')))  by group_neg_add Group (-P') (R + (-R'))
-                      = P' + (-(R + (-R')))      by group_neg_neg Group P'
-                      = P' + (-R + R')
-                          by (calc -(R + (-R'))
-                            = -R + (-(-R'))  by group_neg_add Group R (-R')
-                            = -R + R'        by group_neg_neg Group R')))) ;
+    = -(R + P - (R' + P'))  by algebra ;
 Schema form_of_curvature (E : NormedSpace K) (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E))
     (g : (Pi (x u w : Vec E) -> Scalar)) (x u v w z : Vec E)
     (l : IsLinear K E (fieldNormed K) (fn (v : Vec E) => ((g x) v) z))

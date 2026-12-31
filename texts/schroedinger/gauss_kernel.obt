@@ -1,0 +1,118 @@
+# texts/schroedinger/gauss_kernel.obt
+# The heat kernel in closed form: with q(t, x, y) = Re <V(-x) rho(t/2), V(-y) rho(t/2)>, the number of heat_rows.obt and schroedinger_kernel.obt,
+#   q(t, x, y) = g_t(x - y),   g_t(z) = the product over j < r of e^(-z(j)^2/(4t)) / a(t),   a(t) the integral of e^(-y^2/(4t)) over the line.
+# From chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   shifted_rows_value   <V(-x) rho, V(-y) rho> = h(x - y) for each real function w of L^2 with the class rho and the correlation h
+#   heat_kernel_value    the formula above
+#   gaussian_bounds      d(t) g_t(x - y) <= p(t, x, y) <= g_t(x - y) / d(t) for the kernel p of e^(-t(-L + V)), where |V| <= M and d(t) = e^(-Mt)
+#
+# Proof: gauss_convolution.obt gives the integral of g_s(z - x) g_s(z - y), s = t/2, over z. [WHY] The formula holds for all x and y, not only outside of a null set.
+use "heat_family.obt";
+use "gauss_convolution.obt";
+use "perturbed_kernel.obt";
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (E : NormedSpace (cf_reals Z)) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E J) (iv : TranslationInvariant (cf_reals Z) E J)
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (ux : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart))
+  (V : (Pi (c : (el (vecs E))) -> (Map G G))) (jV : (AreTranslations Z E J rpart ipart G R V)) (wt h : (NumFun (cf_reals Z) (el (vecs E)))) (rho : (el G))
+  (o : ((IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart) (fn (x : (el (vecs E))) => ((cf_real Z) (wt x))))) (k : (R (fn (x : (el (vecs E))) => ((cf_real Z) (wt x))) rho)) (c : (HasCorrelation (cf_reals Z) E J wt h)) ;
+open normed_signs (cf_reals Z) ;
+let K := (cf_reals Z) ;
+let X := (el (vecs E)) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
+let hz := (fn (x : X) => ((cf_real Z) (wt x))) ;
+let less z x := (gadd (vecs E) z (gneg (vecs E) x)) ;
+let hs x := (fn (z : X) => ((cf_real Z) (wt (less z x)))) ;
+Schema shifted_row_in (x : X) : ((IsL2 Z X Bump J rpart ipart) (hs x)) := (all_shifted_in em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l (gneg (vecs E) x) hz o) ;
+Schema shifted_class (x : X) : (R (hs x) ((V (gneg (vecs E) x)) rho)) := ((((jV (gneg (vecs E) x)) hz) o) rho k) ;
+Schema parts_multiplied (x y z : X) : (rpart ((hs y) z)) * (rpart ((hs x) z)) = (wt (less z x)) * (wt (less z y)) :=
+  (eq_trans Scalar ((rpart ((hs y) z)) * (rpart ((hs x) z))) ((wt (less z y)) * (wt (less z x))) ((wt (less z x)) * (wt (less z y)))
+    (calc (rpart ((hs y) z)) * (rpart ((hs x) z)) = (wt (less z y)) * (rpart ((hs x) z)) by (real_real_part Z rpart ipart join p (wt (less z y))) = (wt (less z y)) * (wt (less z x)) by (real_real_part Z rpart ipart join p (wt (less z x)))) (rmul_comm (ring K) (wt (less z y)) (wt (less z x)))) ;
+Schema shifted_product (x y : X) : (IntegralIs K X Bump J (fn (z : X) => (rpart ((hs y) z)) * (rpart ((hs x) z))) (rpart (B ((V (gneg (vecs E) x)) rho) ((V (gneg (vecs E) y)) rho)))) :=
+  (integral_with_real em Z complete X Bump J w rpart ipart join p l G m B Q R s q (hs x) (shifted_row_in em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l V jV wt h rho o k c x) ((V (gneg (vecs E) x)) rho) (shifted_class em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l V jV wt h rho o k c x)
+    (hs y) (shifted_row_in em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l V jV wt h rho o k c y) ((V (gneg (vecs E) y)) rho) (shifted_class em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l V jV wt h rho o k c y) (fn (z : X) => (real_imag_part Z rpart ipart join p (wt (less z y))))) ;
+Schema shifted_rows_value (x y : X) : (rpart (B ((V (gneg (vecs E) x)) rho) ((V (gneg (vecs E) y)) rho))) = (h (less x y)) :=
+  (one_integral_value em K complete X Bump J w (fn (z : X) => (wt (less z x)) * (wt (less z y))) (rpart (B ((V (gneg (vecs E) x)) rho) ((V (gneg (vecs E) y)) rho))) (h (less x y))
+    (integral_is_same em K complete X Bump J w (fn (z : X) => (rpart ((hs y) z)) * (rpart ((hs x) z))) (rpart (B ((V (gneg (vecs E) x)) rho) ((V (gneg (vecs E) y)) rho))) (shifted_product em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l V jV wt h rho o k c x y)
+      (fn (z : X) => (wt (less z x)) * (wt (less z y))) (fn (z : X) => (parts_multiplied em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l V jV wt h rho o k c x y z)))
+    (c x y)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# half the rate of t/2 is the rate of t
+Schema half_inverse (h t : Scalar) (h0 : 0 < h) (t0 : 0 < t) : h * inv (h * t) = inv t :=
+  (calc h * inv (h * t) = (h * inv (h * t)) * 1 by algebra
+    = (h * inv (h * t)) * (t * inv t) by (eq_sym Scalar (t * inv t) 1 (finv_right K t (fpos_ne_zero K t t0)))
+    = ((h * t) * inv (h * t)) * inv t by algebra
+    = 1 * inv t by (finv_right K (h * t) (fpos_ne_zero K (h * t) (fmul_pos K h t h0 t0))) = inv t by algebra) ;
+Schema half_rate_of_half (t : Scalar) (t0 : 0 < t) : half * (heatRate K (half * t)) = heatRate K t :=
+  (eq_trans Scalar (half * (heatRate K (half * t))) ((half * inv (half * t)) * (inv (1 + 1) * inv (1 + 1))) (heatRate K t) (calc half * (inv (half * t) * (inv (1 + 1) * inv (1 + 1))) = (half * inv (half * t)) * (inv (1 + 1) * inv (1 + 1)) by algebra)
+    (eq_map Scalar Scalar (r. r * (inv (1 + 1) * inv (1 + 1))) (half * inv (half * t)) (inv t) (half_inverse K half t (fhalf_pos K) t0))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+    (J : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K J) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (rel (ring K)))))
+    (cl : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (rel (ring K)) (rel (ring K))) (uq : UniqueChoice (XYPairs (rel (ring K)) (rel (ring K))) (rel (ring K)))
+    (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (cns : (Forall (n : Nat) -> (CountableChoice (Pi (i : Nat) -> (NumFun K (el (vecs (normedPower K n)))))))) (uxs : (Forall (n : Nat) -> (UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let line := (line_integral_laws em K complete J v) ;
+Section (k A M : (rel (ring K))) (k0 : (flt K (rzero (ring K)) k)) (jA : (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) J (bell K d k) A)) (jM : (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) J (bell K d (rmul (ring K) (fhalf K) k)) M)) ;
+let nz := (fn (k A : Scalar) (k0 : 0 < k) (j : (IntegralIs K Scalar Bump J (bell K d k) A)) => (fpos_ne_zero K A (bell_total_positive em K complete d i J v cl un ux k A k0 j))) ;
+Schema gauss_line_correlation (x y : Scalar) : (IntegralIs K Scalar Bump J (fn (z : Scalar) => (gaussWeight K d A k) (z + (-(x))) * (gaussWeight K d A k) (z + (-(y)))) ((gaussWeight K d M (half * k)) (x + (-(y))))) :=
+  (exists_elim (D. jD. (line_correlation em K complete d i J v cc un ux uq up k A D M k0 jA jD jM (nz k A k0 jA) (nz (half * k) M (fmul_pos K half k (fhalf_pos K) k0) jM) x y)) (bell_integrable em K complete d i J v cl un ux (k + k) (fadd_pos_right K k k (fst k0) k0))) ;
+Schema gauss_correlation (r : Nat) : (HasCorrelation K (normedPower K r) (powerIntegral K J r) (powerWeight K (gaussWeight K d A k) r) (powerWeight K (gaussWeight K d M (half * k)) r)) :=
+  (power_correlation em K complete J line (gaussWeight K d A k) (fn (y : Scalar) => (gauss_weight_nonneg em K complete d i J v cl un ux k A k0 jA y)) (inv A) (fn (y : Scalar) => (gauss_weight_bounded em K complete d i J v cl un ux k A k0 jA y)) (gauss_weight_continuous em K complete d i J v cl un ux k A k0 jA) cns un uxs
+    (gaussWeight K d M (half * k)) (fn (x y : Scalar) => (gauss_line_correlation em K complete d i J v cc cl un ux uq up cns uxs k A M k0 jA jM x y)) r) ;
+End ;
+# g_(t/2) has the correlation g_t
+Schema heat_correlation (a : (Pi (t : Scalar) -> Scalar)) (ja : (Forall (t : Scalar) (t0 : 0 < t) -> (IntegralIs K Scalar Bump J (bell K d (heatRate K t)) (a t)))) (t : Scalar) (t0 : 0 < t) (r : Nat) :
+    (HasCorrelation K (normedPower K r) (powerIntegral K J r) (powerWeight K (gaussWeight K d (a (half * t)) (heatRate K (half * t))) r) (powerWeight K (gaussWeight K d (a t) (heatRate K t)) r)) :=
+  (transport Scalar (z. (HasCorrelation K (normedPower K r) (powerIntegral K J r) (powerWeight K (gaussWeight K d (a (half * t)) (heatRate K (half * t))) r) (powerWeight K (gaussWeight K d (a t) z) r))) (half * (heatRate K (half * t))) (heatRate K t) (half_rate_of_half K t t0)
+    (gauss_correlation em K complete d i J v cc cl un ux uq up cns uxs (heatRate K (half * t)) (a (half * t)) (a t) (heat_rate_positive K (half * t) (fmul_pos K half t (fhalf_pos K) t0)) (ja (half * t) (fmul_pos K half t (fhalf_pos K) t0))
+      (transport Scalar (z. (IntegralIs K Scalar Bump J (bell K d z) (a t))) (heatRate K t) (half * (heatRate K (half * t))) (eq_sym Scalar (half * (heatRate K (half * t))) (heatRate K t) (half_rate_of_half K t t0)) (ja t t0)) r)) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J) (complete : (SupremumLaw (cf_reals Z)))
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
+  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
+  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z))))
+  (V : (Pi (c : (el (vecs (normedPower (cf_reals Z) r)))) -> (Map G G))) (jV : (AreTranslations Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G R V))
+  (cns : (Forall (n : Nat) -> (CountableChoice (Pi (i : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))))))) (uxs : (Forall (n : Nat) -> (UniqueChoice (el (vecs (normedPower (cf_reals Z) n))) (rel (ring (cf_reals Z))))))
+  (a : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ja : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IntegralIs (cf_reals Z) (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) J (bell (cf_reals Z) d (heatRate (cf_reals Z) t)) (a t))))
+  (P : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G))) (rows : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IsHeatRow Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq V (P t) (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (a t) (heatRate (cf_reals Z) t)) r) (rho t)))) ;
+open normed_signs (cf_reals Z) ;
+let K := (cf_reals Z) ;
+let F := (normedPower (cf_reals Z) r) ;
+let Whole := (powerIntegral (cf_reals Z) J r) ;
+let simple := (power_simple_integral em Z complete rpart ipart join p J v r) ;
+let moves := (power_translated em (cf_reals Z) complete J v r) ;
+let laws := (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) ;
+let gauss t := (powerWeight K (gaussWeight K d (a t) (heatRate K t)) r) ;
+Schema heat_kernel_value (t : Scalar) (t0 : 0 < t) (x y : (Vec F)) : (rpart (B ((V (gneg (vecs F) x)) (rho (half * t))) ((V (gneg (vecs F) y)) (rho (half * t))))) = (gauss t) (gadd (vecs F) x (gneg (vecs F) y)) :=
+  ((fn (h0 : 0 < half * t) => (shifted_rows_value em Z complete rpart ipart join p F Whole simple moves cp un uc G m B Q R s q laws V jV (gauss (half * t)) (gauss t) (rho (half * t)) (fst (snd (fst (rows (half * t) h0)))) (snd (snd (fst (rows (half * t) h0))))
+    (heat_correlation em K complete d i J v cc cl un ux uq up cns uxs a ja t t0 r) x y)) (fmul_pos K half t (fhalf_pos K) t0)) ;
+End ;
+
+Section (Z : ComplexField) (E : NormedSpace (cf_reals Z)) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (G : AbelianGroup) (B : (Form G (additive (cf_ring Z)))) (V : (Pi (c : (el (vecs E))) -> (Map G G)))
+  (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G))) (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (kk : (Pi (t : (rel (ring (cf_reals Z)))) (x : (el (vecs E))) -> (el G))) (g : (Pi (t : (rel (ring (cf_reals Z)))) -> (NumFun (cf_reals Z) (el (vecs E))))) ;
+open normed_signs (cf_reals Z) ;
+let X := (el (vecs E)) ;
+let q t x y := (rpart (B ((V (gneg (vecs E) x)) (rho (half * t))) ((V (gneg (vecs E) y)) (rho (half * t))))) ;
+let less x y := (gadd (vecs E) x (gneg (vecs E) y)) ;
+Schema gaussian_bounds (b : (KernelBetween Z E rpart G B V rho d kk)) (e : (Forall (t : Scalar) (t0 : 0 < t) (x y : X) -> q t x y = (g t) (less x y))) (t : Scalar) (t0 : 0 < t) (x y : X) :
+    Both ((d t) * ((g t) (less x y)) <= (rpart (kernelOf Z X G B kk t x y))) ((rpart (kernelOf Z X G B kk t x y)) <= (inv (d t)) * ((g t) (less x y))) :=
+  (transport Scalar (r. (Both ((d t) * r <= (rpart (kernelOf Z X G B kk t x y))) ((rpart (kernelOf Z X G B kk t x y)) <= (inv (d t)) * r))) (q t x y) ((g t) (less x y)) (e t t0 x y) (b t t0 x y)) ;
+End ;

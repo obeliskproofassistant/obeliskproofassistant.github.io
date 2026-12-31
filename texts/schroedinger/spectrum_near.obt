@@ -1,0 +1,146 @@
+# texts/schroedinger/spectrum_near.obt
+# An approximate eigenvector gives a point of the spectrum near the approximate eigenvalue: let T be a bounded symmetric operator on a Hilbert space, w not 0 and |l w - T w| <= e |w|, l real.
+# Then there is a real number r in the spectrum of T with |l - r| <= e.
+# A step to the theorem on the spectra of the subsystems in chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+#   inverse_stays_large     if A J y = y, m v = 1 and k |x| <= |A x - v x|, then k' |y| <= |m y - J y| with some k' > 0
+#   spectrum_point_near     the statement
+#
+# Proof: if l is not in the spectrum, J = (l - T)^(-1) is symmetric, and its norm m or -m is in the spectrum of J (norm_exists_in_spectrum). Then l - 1/m or l + 1/m is in the spectrum of T,
+# and |w| = |J (l - T) w| <= m e |w| gives 1/m <= e. [WHY] No functions of an operator are needed.
+use "../functional_analysis/selfadjoint_spectrum_exists.obt";
+use "../functional_analysis/inner_product_normed.obt";
+use "../functional_analysis/symmetric_norm.obt";
+use "../functional_analysis/hille_yosida_converse.obt";
+use "kernel_limit.obt";
+use "qualitative_continuity.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema bounds_joined (a k y z x : Scalar) (a0 : 0 <= a) (k0 : 0 <= k) (l : a * y <= z + x) (o : a * (k * x) <= z) : (a * k) * (a * y) <= (a * k + 1) * z :=
+  (fle_trans K ((a * k) * (a * y)) ((a * k) * (z + x)) ((a * k + 1) * z) (fmul_le K (a * y) (z + x) (a * k) (fmul_nonneg K a k a0 k0) l)
+    (fle_eq K ((a * k) * z + a * (k * x)) ((a * k) * (z + x)) ((a * k) * z + z) ((a * k + 1) * z) (calc (a * k) * z + a * (k * x) = (a * k) * (z + x) by algebra) (calc (a * k) * z + z = (a * k + 1) * z by algebra)
+      (fle_add_both K ((a * k) * z) ((a * k) * z) (a * (k * x)) z (fle_refl K ((a * k) * z)) o))) ;
+Schema divided_bound (p q y z : Scalar) (q0 : 0 < q) (l : p * y <= q * z) : (inv q * p) * y <= z :=
+  (fle_eq K (inv q * (p * y)) ((inv q * p) * y) (inv q * (q * z)) z (calc inv q * (p * y) = (inv q * p) * y by algebra) (eq_trans Scalar (inv q * (q * z)) ((inv q * q) * z) z (calc inv q * (q * z) = (inv q * q) * z by algebra)
+    (eq_trans Scalar ((inv q * q) * z) (1 * z) z (eq_map Scalar Scalar (r. r * z) (inv q * q) 1 (finv_left K q (fpos_ne_zero K q q0))) (rone_left (ring K) z))) (fmul_le K (p * y) (q * z) (inv q) (fst (finv_pos K q q0)) l)) ;
+Schema factor_size_positive (m v : Scalar) (e : m * v = 1) : 0 < |m| :=
+  (both (0 <= |m|) (Not (0 = |m|)) (fabs_nonneg K m) (fn (z : 0 = |m|) => (snd (fzero_lt_one K)) (eq_trans Scalar 0 (m * v) 1 (eq_sym Scalar (m * v) 0 (eq_trans Scalar (m * v) (0 * v) 0 (eq_map Scalar Scalar (r. r * v) m 0 (fabs_definite K m (eq_sym Scalar 0 (|m|) z))) (ring_zero_mul (ring K) v))) e))) ;
+End ;
+
+Section (K : OrderedField) (H : NormedSpace K) (A J : Fun K H H) (r : (Forall (y : (el (vecs H))) -> (Id (el (vecs H)) (A (J y)) y))) (m v : (rel (ring K))) (e : (Id (rel (ring K)) (rmul (ring K) m v) (rone (ring K)))) (k : (rel (ring K))) (k0 : (flt K (rzero (ring K)) k)) (o : (Forall (x : (el (vecs H))) -> (fle K (rmul (ring K) k (norm H x)) (norm H (gadd (vecs H) (A x) (gneg (vecs H) (scaled H v x))))))) ;
+open normed_signs K ;
+let z y := (m \Scaling_H y -_H J y) ;
+Schema inverse_factored (y : Vec H) : z y =_H m \Scaling_H (A (J y) -_H v \Scaling_H (J y)) :=
+  (eq_sym (Vec H) (m \Scaling_H (A (J y) -_H v \Scaling_H (J y))) (z y) (eq_trans (Vec H) (m \Scaling_H (A (J y) -_H v \Scaling_H (J y))) (m \Scaling_H (A (J y)) -_H m \Scaling_H (v \Scaling_H (J y))) (z y) (scaled_sub K H m (A (J y)) (v \Scaling_H (J y)))
+    (eq_map2 (Vec H) (Vec H) (Vec H) (p. q. p -_H q) (m \Scaling_H (A (J y))) (m \Scaling_H y) (m \Scaling_H (v \Scaling_H (J y))) (J y) (eq_map (Vec H) (Vec H) (p. m \Scaling_H p) (A (J y)) y (r y))
+      (eq_trans (Vec H) (m \Scaling_H (v \Scaling_H (J y))) ((m * v) \Scaling_H (J y)) (J y) (eq_sym (Vec H) ((m * v) \Scaling_H (J y)) (m \Scaling_H (v \Scaling_H (J y))) (mul_scaled K H m v (J y)))
+        (eq_trans (Vec H) ((m * v) \Scaling_H (J y)) (1 \Scaling_H (J y)) (J y) (eq_map Scalar (Vec H) (p. p \Scaling_H (J y)) (m * v) 1 e) (one_scaled K H (J y))))))) ;
+Schema size_sum_split (y : Vec H) : |m| * |y|_H <= |z y|_H + |J y|_H :=
+  (transport Scalar (p. p <= |z y|_H + |J y|_H) (|z y +_H J y|_H) (|m| * |y|_H) (eq_trans Scalar (|z y +_H J y|_H) (|m \Scaling_H y|_H) (|m| * |y|_H) (eq_map (Vec H) Scalar (p. |p|_H) (z y +_H J y) (m \Scaling_H y) (calc (m \Scaling_H y -_H J y) +_H J y =_H m \Scaling_H y by algebra)) (norm_scaled K H m y)) (norm_triangle K H (z y) (J y))) ;
+Schema image_below (y : Vec H) : |m| * (k * |J y|_H) <= |z y|_H :=
+  (transport Scalar (p. |m| * (k * |J y|_H) <= p) (|m| * |A (J y) -_H v \Scaling_H (J y)|_H) (|z y|_H) (eq_sym Scalar (|z y|_H) (|m| * |A (J y) -_H v \Scaling_H (J y)|_H) (eq_trans Scalar (|z y|_H) (|m \Scaling_H (A (J y) -_H v \Scaling_H (J y))|_H) (|m| * |A (J y) -_H v \Scaling_H (J y)|_H) (eq_map (Vec H) Scalar (p. |p|_H) (z y) (m \Scaling_H (A (J y) -_H v \Scaling_H (J y))) (inverse_factored K H A J r m v e k k0 o y)) (norm_scaled K H m (A (J y) -_H v \Scaling_H (J y)))))
+    (fmul_le K (k * |J y|_H) (|A (J y) -_H v \Scaling_H (J y)|_H) (|m|) (fabs_nonneg K m) (o (J y)))) ;
+let q := (|m| * k + 1) ;
+Schema factor_positive : 0 < q := (fadd_pos_right K (|m| * k) 1 (fmul_nonneg K (|m|) k (fabs_nonneg K m) (fst k0)) (fzero_lt_one K)) ;
+Schema value_large (y : Vec H) : (inv q * ((|m| * k) * |m|)) * |y|_H <= |z y|_H :=
+  (divided_bound K ((|m| * k) * |m|) q (|y|_H) (|z y|_H) (factor_positive K H A J r m v e k k0 o) (transport Scalar (p. p <= q * |z y|_H) ((|m| * k) * (|m| * |y|_H)) (((|m| * k) * |m|) * |y|_H) (calc (|m| * k) * (|m| * |y|_H) = ((|m| * k) * |m|) * |y|_H by algebra)
+    (bounds_joined K (|m|) k (|y|_H) (|z y|_H) (|J y|_H) (fabs_nonneg K m) (fst k0) (size_sum_split K H A J r m v e k k0 o y) (image_below K H A J r m v e k k0 o y)))) ;
+Schema inverse_stays_large : (Exists (k' : Scalar) * Both (0 < k') (Forall (y : Vec H) -> k' * |y|_H <= |z y|_H)) :=
+  (exists_intro (k'. Both (0 < k') (Forall (y : Vec H) -> k' * |y|_H <= |z y|_H)) (inv q * ((|m| * k) * |m|))
+    (both (0 < inv q * ((|m| * k) * |m|)) (Forall (y : Vec H) -> (inv q * ((|m| * k) * |m|)) * |y|_H <= |z y|_H)
+      (fmul_pos K (inv q) ((|m| * k) * |m|) (finv_pos K q (factor_positive K H A J r m v e k k0 o)) (fmul_pos K (|m| * k) (|m|) (fmul_pos K (|m|) k (factor_size_positive K m v e) k0) (factor_size_positive K m v e)))
+      (fn (y : Vec H) => (value_large K H A J r m v e k k0 o y)))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let part m := (inv (1 + m) * m) ;
+Schema larger_than_one (m : Scalar) (m0 : 0 < m) : 0 < 1 + m := (fadd_pos_right K 1 m (fst (fzero_lt_one K)) m0) ;
+Schema part_positive (m : Scalar) (m0 : 0 < m) : 0 < part m := (fmul_pos K (inv (1 + m)) m (finv_pos K (1 + m) (larger_than_one K m m0)) m0) ;
+Schema inverse_undone (m : Scalar) (m0 : 0 < m) : inv (1 + m) * (1 + m) = 1 := (finv_left K (1 + m) (fpos_ne_zero K (1 + m) (larger_than_one K m m0))) ;
+Schema part_below_one (m : Scalar) (m0 : 0 < m) : part m <= 1 :=
+  (transport Scalar (z. part m <= z) (inv (1 + m) * (1 + m)) 1 (inverse_undone K m m0) (fmul_le K m (1 + m) (inv (1 + m)) (fst (finv_pos K (1 + m) (larger_than_one K m m0))) (transport Scalar (z. m <= z) (m + 1) (1 + m) (calc m + 1 = 1 + m by algebra) (fle_add_nonneg K m 1 (fst (fzero_lt_one K)))))) ;
+Schema own_part_below (m : Scalar) (m0 : 0 < m) : part m <= m :=
+  (transport Scalar (z. part m <= z) (1 * m) m (rone_left (ring K) m) (fmul_le_right K (inv (1 + m)) 1 m (fst m0)
+    (fle_eq K (inv (1 + m) * 1) (inv (1 + m)) (inv (1 + m) * (1 + m)) 1 (ring_one_right (ring K) (inv (1 + m))) (inverse_undone K m m0) (fmul_le K 1 (1 + m) (inv (1 + m)) (fst (finv_pos K (1 + m) (larger_than_one K m m0))) (fle_add_nonneg K 1 m (fst m0)))))) ;
+Schema own_part_square (m : Scalar) (m0 : 0 < m) : part m * part m <= m :=
+  (transport Scalar (z. part m * part m <= z) (1 * m) m (rone_left (ring K) m) (fmul_le_both K (part m) 1 (part m) m (fst (part_positive K m m0)) (part_below_one K m m0) (fst (part_positive K m m0)) (own_part_below K m m0))) ;
+# x and y are norms, a and b their squares
+Schema norm_bound_from_square (m x y a b : Scalar) (m0 : 0 < m) (y0 : 0 <= y) (ex : x * x = a) (ey : y * y = b) (l : m * a <= b) : part m * x <= y :=
+  (fle_of_square_le K (part m * x) y y0 (fle_eq K ((part m * part m) * (x * x)) ((part m * x) * (part m * x)) b (y * y) (calc (part m * part m) * (x * x) = (part m * x) * (part m * x) by algebra) (eq_sym Scalar (y * y) b ey)
+    (fle_trans K ((part m * part m) * (x * x)) (m * a) b (transport Scalar (z. (part m * part m) * (x * x) <= m * z) (x * x) a ex (fmul_le_right K (part m * part m) m (x * x) (fsquare_nonneg K x) (own_part_square K m m0))) l))) ;
+Schema square_bound_from_norm (k x y a b : Scalar) (k0 : 0 <= k) (x0 : 0 <= x) (ex : x * x = a) (ey : y * y = b) (l : k * x <= y) : (k * k) * a <= b :=
+  (fle_eq K ((k * x) * (k * x)) ((k * k) * a) (y * y) b (eq_trans Scalar ((k * x) * (k * x)) ((k * k) * (x * x)) ((k * k) * a) (calc (k * x) * (k * x) = (k * k) * (x * x) by algebra) (eq_map Scalar Scalar (z. (k * k) * z) (x * x) a ex)) ey
+    (fmul_le_both K (k * x) y (k * x) y (fmul_nonneg K k x k0 x0) l (fmul_nonneg K k x k0 x0) l)) ;
+End ;
+
+Section (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : NormOf E n) (B : Operator E) ;
+open normed_signs (RealField E) ;
+Schema lower_norm_bound (h : (Exists (m : Scalar) * HasLowerBound E B m)) : (Exists (k : Scalar) * Both (0 < k) (Forall (x : (Vector E)) -> k * n x <= n (B x))) :=
+  (exists_elim (m. b. (exists_intro (k. Both (0 < k) (Forall (x : (Vector E)) -> k * n x <= n (B x))) (inv (1 + m) * m) (both (0 < inv (1 + m) * m) (Forall (x : (Vector E)) -> (inv (1 + m) * m) * n x <= n (B x)) (part_positive (RealField E) m (fst b))
+    (fn (x : (Vector E)) => (norm_bound_from_square (RealField E) m (n x) (n (B x)) (nsq E x) (nsq E (B x)) (fst b) (snd (nq (B x))) (fst (nq x)) (fst (nq (B x))) ((snd b) x)))))) h) ;
+Schema lower_square_bound (h : (Exists (k : Scalar) * Both (0 < k) (Forall (x : (Vector E)) -> k * n x <= n (B x)))) : (Exists (m : Scalar) * HasLowerBound E B m) :=
+  (exists_elim (k. b. (exists_intro (m. HasLowerBound E B m) (k * k) (both (0 < k * k) (Forall (x : (Vector E)) -> (k * k) * nsq E x <= nsq E (B x)) (fmul_pos (RealField E) k k (fst b) (fst b))
+    (fn (x : (Vector E)) => (square_bound_from_norm (RealField E) k (n x) (n (B x)) (nsq E x) (nsq E (B x)) (fst (fst b)) (snd (nq x)) (fst (nq x)) (fst (nq (B x))) ((snd b) x)))))) h) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema rate_from_bound (E : NormedSpace K) (m e a : Scalar) (m0 : 0 <= m) (a0 : 0 < a) (l : a <= m * (e * a)) : Both (0 < m) (inv m <= e) :=
+  ((fn (o : 1 <= m * e) => ((fn (m1 : 0 < m) => (both (0 < m) (inv m <= e) m1 (fle_eq K (inv m * 1) (inv m) (inv m * (m * e)) e (ring_one_right (ring K) (inv m))
+        (eq_trans Scalar (inv m * (m * e)) ((inv m * m) * e) e (calc inv m * (m * e) = (inv m * m) * e by algebra) (eq_trans Scalar ((inv m * m) * e) (1 * e) e (eq_map Scalar Scalar (z. z * e) (inv m * m) 1 (finv_left K m (fpos_ne_zero K m m1))) (rone_left (ring K) e)))
+        (fmul_le K 1 (m * e) (inv m) (fst (finv_pos K m m1)) o))))
+      (both (0 <= m) (Not (0 = m)) m0 (fn (z : 0 = m) => (snd (fzero_lt_one K)) (fle_antisym K 0 1 (fst (fzero_lt_one K)) (transport Scalar (y. 1 <= y) (m * e) 0 (eq_trans Scalar (m * e) (0 * e) 0 (eq_map Scalar Scalar (y. y * e) m 0 (eq_sym Scalar 0 m z)) (ring_zero_mul (ring K) e)) o))))))
+    (multiple_cancels K E a 1 (m * e) a0 (fle_eq K a (a * 1) (m * (e * a)) (a * (m * e)) (eq_sym Scalar (a * 1) a (ring_one_right (ring K) a)) (calc m * (e * a) = a * (m * e) by algebra) l))) ;
+Schema own_distance (l v : Scalar) : |l - (l - v)| = |v| := (eq_map Scalar Scalar (z. |z|) (l - (l - v)) v (calc l - (l - v) = v by algebra)) ;
+Schema opposite_product (m v : Scalar) (e : m * v = 1) : (-(m)) * (-(v)) = 1 := (eq_trans Scalar ((-(m)) * (-(v))) (m * v) 1 (calc (-(m)) * (-(v)) = m * v by algebra) e) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (uc : UniqueChoice (Vector E) (Vector E)) (h : HilbertSpace E) (n : (Map (vectors E) (Rx E))) (nq : NormOf E n) (T : Operator E) (lT : IsLinearOperator E T) (c0 : (rel (ring (RealField E)))) (bT : OperatorBoundedBy E T c0) (sT : SelfAdjoint E T) (l : (rel (ring (RealField E)))) ;
+open normed_signs (RealField E) ;
+let N := (normedFrom E n nq) ;
+let V := (Vector E) ;
+let A := (shiftOf E T (creal E l)) ;
+Schema vector_difference_moved (a b c : (Vec N)) : (a +_N (-_N b)) -_N c =_N (a -_N c) -_N b := (calc (a +_N (-_N b)) -_N c =_N (a -_N c) -_N b by algebra) ;
+Schema shift_moved (v : Scalar) (x : V) : (shiftOf E T (creal E (l - v))) x =_N A x -_N v \Scaling_N x :=
+  (eq_trans V ((shiftOf E T (creal E (l - v))) x) ((l \Scaling_N x +_N (-_N (v \Scaling_N x))) -_N T x) (A x -_N v \Scaling_N x)
+    (eq_map V V (y. y -_N T x) ((l + (-(v))) \Scaling_N x) (l \Scaling_N x +_N (-_N (v \Scaling_N x))) (eq_trans V ((l + (-(v))) \Scaling_N x) (l \Scaling_N x +_N (-(v)) \Scaling_N x) (l \Scaling_N x +_N (-_N (v \Scaling_N x))) (add_scaled (RealField E) N l (-(v)) x)
+      (eq_map V V (y. l \Scaling_N x +_N y) ((-(v)) \Scaling_N x) (-_N (v \Scaling_N x)) (minus_scaled (RealField E) N v x))))
+    (vector_difference_moved em E uc h n nq T lT c0 bT sT l (l \Scaling_N x) (v \Scaling_N x) (T x))) ;
+Schema shift_symmetric : IsAdjoint E A A := (transport (el (Cx E)) (z. IsAdjoint E A (shiftOf E T z)) (cbar E (creal E l)) (creal E l) (cbar_real E l) (shift_adjoint E T T sT (creal E l))) ;
+Section (d : (rel (ring (RealField E)))) (J : Operator E) (i : LinearInverse E (shiftOf E T (creal E l)) d J) ;
+Schema inverse_selfadjoint : SelfAdjoint E J :=
+  (fn (x y : V) => (eq_trans (el (Cx E)) (ip E (J x) y) (ip E (J x) (A (J y))) (ip E x (J y)) (eq_map V (el (Cx E)) (z. ip E (J x) z) y (A (J y)) (eq_sym V (A (J y)) y ((fst (fst i)) y)))
+    (eq_trans (el (Cx E)) (ip E (J x) (A (J y))) (ip E (A (J x)) (J y)) (ip E x (J y)) (eq_sym (el (Cx E)) (ip E (A (J x)) (J y)) (ip E (J x) (A (J y))) ((shift_symmetric em E uc h n nq T lT c0 bT sT l) (J x) (J y)))
+      (eq_map V (el (Cx E)) (z. ip E z (J y)) (A (J x)) x ((fst (fst i)) x))))) ;
+Section (m v : (rel (ring (RealField E)))) (e : (Id (rel (ring (RealField E))) (rmul (ring (RealField E)) m v) (rone (ring (RealField E))))) ;
+Schema bound_moved (g : (Exists (k : Scalar) * Both (0 < k) (Forall (x : V) -> k * n x <= n ((shiftOf E T (creal E (l - v))) x)))) : (Exists (k' : Scalar) * Both (0 < k') (Forall (y : V) -> k' * n y <= n ((shiftOf E J (creal E m)) y))) :=
+  (exists_elim (k. b. (inverse_stays_large (RealField E) N A J (fst (fst i)) m v e k (fst b) (fn (x : V) => (transport V (y. k * n x <= n y) ((shiftOf E T (creal E (l - v))) x) (A x -_N v \Scaling_N x) (shift_moved em E uc h n nq T lT c0 bT sT l v x) ((snd b) x))))) g) ;
+Schema spectrum_moved (j : InSpectrumOf E J (creal E m)) : InSpectrumOf E T (creal E (l - v)) :=
+  (fn (g : InResolventOf E T (creal E (l - v))) => (j ((snd (selfadjoint_resolvent_by_bound em E uc h J (fst (snd i)) d (snd (snd i)) (inverse_selfadjoint em E uc h n nq T lT c0 bT sT l d J i) (creal E m)))
+    (lower_square_bound E n nq (shiftOf E J (creal E m)) (bound_moved em E uc h n nq T lT c0 bT sT l d J i m v e (lower_norm_bound E n nq (shiftOf E T (creal E (l - v))) ((fst (selfadjoint_resolvent_by_bound em E uc h T lT c0 bT sT (creal E (l - v)))) g))))))) ;
+End ;
+End ;
+Section (e : (rel (ring (RealField E)))) (e0 : (fle (RealField E) (rzero (ring (RealField E))) e)) (w : (Vector E)) (w0 : (flt (RealField E) (rzero (ring (RealField E))) (n w))) (a : (fle (RealField E) (n ((shiftOf E T (creal E l)) w)) (rmul (ring (RealField E)) e (n w)))) ;
+let IsNearSpectrum := (Exists (r : Scalar) * Both (InSpectrumOf E T (creal E r)) (|l - r| <= e)) ;
+Schema near_intro (r : Scalar) (s : InSpectrumOf E T (creal E r)) (o : |l - r| <= e) : IsNearSpectrum := (exists_intro (r. Both (InSpectrumOf E T (creal E r)) (|l - r| <= e)) r (both (InSpectrumOf E T (creal E r)) (|l - r| <= e) s o)) ;
+Schema near_from_inverse (d : Scalar) (J : Operator E) (i : LinearInverse E A d J) (m : Scalar) (o : HasOperatorNorm E J m) (s : NormInSpectrum E J m) (g : Both (0 < m) (inv m <= e)) : IsNearSpectrum :=
+  ((fn (e1 : m * inv m = 1) => (or_elim (InSpectrumOf E J (creal E m)) (InSpectrumOf E J (creal E (-(m)))) IsNearSpectrum
+    (j. (near_intro em E uc h n nq T lT c0 bT sT l e e0 w w0 a (l - inv m) (spectrum_moved em E uc h n nq T lT c0 bT sT l d J i m (inv m) e1 j) (transport Scalar (z. z <= e) (inv m) (|l - (l - inv m)|) (eq_sym Scalar (|l - (l - inv m)|) (inv m) (eq_trans Scalar (|l - (l - inv m)|) (|inv m|) (inv m) (own_distance (RealField E) l (inv m)) (fabs_of_nonneg (RealField E) (inv m) (fst (finv_pos (RealField E) m (fst g)))))) (snd g))))
+    (j. (near_intro em E uc h n nq T lT c0 bT sT l e e0 w w0 a (l - (-(inv m))) (spectrum_moved em E uc h n nq T lT c0 bT sT l d J i (-(m)) (-(inv m)) (opposite_product (RealField E) m (inv m) e1) j) (transport Scalar (z. z <= e) (inv m) (|l - (l - (-(inv m)))|) (eq_sym Scalar (|l - (l - (-(inv m)))|) (inv m) (eq_trans Scalar (|l - (l - (-(inv m)))|) (| -(inv m)|) (inv m) (own_distance (RealField E) l (-(inv m)))
+      (eq_trans Scalar (| -(inv m)|) (|inv m|) (inv m) (fabs_neg (RealField E) (inv m)) (fabs_of_nonneg (RealField E) (inv m) (fst (finv_pos (RealField E) m (fst g))))))) (snd g)))) s))
+    (finv_right (RealField E) m (fpos_ne_zero (RealField E) m (fst g)))) ;
+Schema norm_is_large (d : Scalar) (J : Operator E) (i : LinearInverse E A d J) (m : Scalar) (o : HasOperatorNorm E J m) : n w <= m * (e * n w) :=
+  (fle_trans (RealField E) (n w) (m * n (A w)) (m * (e * n w))
+    (transport V (z. n z <= m * n (A w)) (J (A w)) w ((snd (fst i)) w) (root_of_scaled_square (RealField E) (n (J (A w))) (nsq E (A w)) (nsq E (J (A w))) (n (A w)) m (fst o) (snd (nq (A w))) (fst (nq (J (A w)))) (fst (nq (A w))) ((snd (fst (snd o))) (A w))))
+    (fmul_le (RealField E) (n (A w)) (e * n w) m (fst o) a)) ;
+Schema vector_not_zero : Not (Id V w (gzero (vectors E))) := (fn (z : (Id V w (gzero (vectors E)))) => (snd w0) (eq_sym Scalar (n w) 0 (eq_trans Scalar (n w) (n (gzero (vectors E))) 0 (eq_map V Scalar (y. n y) w (gzero (vectors E)) z) (norm_zero (RealField E) N)))) ;
+Schema spectrum_point_near : (Exists (r : Scalar) * Both (InSpectrumOf E T (creal E r)) (|l - r| <= e)) :=
+  (or_elim (InResolventOf E T (creal E l)) (Not (InResolventOf E T (creal E l))) IsNearSpectrum
+    (g. (exists_elim (d. g1. (exists_elim (J. i. (exists_elim (m. o. (near_from_inverse em E uc h n nq T lT c0 bT sT l e e0 w w0 a d J i m (fst o) (snd o) (rate_from_bound (RealField E) N m e (n w) (fst (fst o)) w0 (norm_is_large em E uc h n nq T lT c0 bT sT l e e0 w w0 a d J i m (fst o)))))
+      (norm_exists_in_spectrum em E uc h J (fst (snd i)) d (snd (snd i)) (inverse_selfadjoint em E uc h n nq T lT c0 bT sT l d J i) w (vector_not_zero em E uc h n nq T lT c0 bT sT l e e0 w w0 a)))) g1)) g))
+    (g. (near_intro em E uc h n nq T lT c0 bT sT l e e0 w w0 a l g (transport Scalar (z. z <= e) 0 (|l - l|) (eq_sym Scalar (|l - l|) 0 (eq_trans Scalar (|l - l|) (|0|) 0 (eq_map Scalar Scalar (z. |z|) (l - l) 0 (calc l - l = 0 by algebra)) (fabs_of_nonneg (RealField E) 0 (fle_refl (RealField E) 0)))) e0)))
+    (em (InResolventOf E T (creal E l)))) ;
+End ;
+End ;

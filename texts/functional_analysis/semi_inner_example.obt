@@ -1,0 +1,77 @@
+# texts/functional_analysis/semi_inner_example.obt
+# A check of the laws of semi_inner_space.obt: every inner product space F has them, with all vectors admitted, = in the place of E, and V x y c for
+# <x, y> = c. So the laws do not contradict each other, and they ask nothing that fails in an inner product space.
+use "semi_inner_space.obt";
+Section (F : InnerProductSpace) ;
+
+Schema space_equivalence : IsEquivalenceOn (Vector F) (fn (x : Vector F) => Id (Vector F) x x) (fn (x y : Vector F) => Id (Vector F) x y) :=
+  proof
+    let S := (fn (x : Vector F) => Id (Vector F) x x)
+    let x = y := (Id (Vector F) x y)
+    show (Both (Forall (x : Vector F) (a : S x) -> x = x)
+        (Both (Forall (x y : Vector F) (a : S x) (b : S y) (e : x = y) -> y = x)
+          (Forall (x y z : Vector F) (a : S x) (b : S y) (c : S z) (e : x = y) (d : y = z) -> x = z)))
+      by (fn (x : Vector F) (a : S x) => refl x)
+      and (fn (x y : Vector F) (a : S x) (b : S y) (e : x = y) => eq_sym (Vector F) x y e)
+      and (fn (x y z : Vector F) (a : S x) (b : S y) (c : S z) (e : x = y) (d : y = z) => eq_trans (Vector F) x y z e d)
+  qed ;
+
+End ;
+
+Schema space_group_up_to (F : InnerProductSpace) :
+  (IsGroupUpTo (Vector F) (fn (x : (Vector F)) => (Id (Vector F) x x))
+     (fn (x : (Vector F)) => (fn (y : (Vector F)) => (Id (Vector F) x y)))
+     (fn (x : (Vector F)) => (fn (y : (Vector F)) => (gadd (vectors F) x y))) (gzero (vectors F))
+     (fn (x : (Vector F)) => (gneg (vectors F) x))) :=
+  (group_up_to_intro (Vector F) (fn (x : (Vector F)) => (Id (Vector F) x x))
+     (fn (x : (Vector F)) => (fn (y : (Vector F)) => (Id (Vector F) x y))) (fn (x : (Vector F)) => (fn (y : (Vector F)) => (gadd (vectors F) x y)))
+     (gzero (vectors F)) (fn (x : (Vector F)) => (gneg (vectors F) x))
+     (x. y. a. b. (refl (gadd (vectors F) x y)))
+     (x. x'. y. y'. a. a'. b. b'. e. d. (group_add_eq (vectors F) x x' y y' e d))
+     (x. a. (refl (gneg (vectors F) x)))
+     (x. y. a. b. e. (group_neg_eq (vectors F) x y e))
+     (refl (gzero (vectors F)))
+     (x. y. a. b. (gcomm (vectors F) x y))
+     (x. y. z. a. b. c. (gassoc (vectors F) x y z))
+     (x. a. (gzero_left (vectors F) x))
+     (x. a. (gneg_left (vectors F) x))) ;
+Schema space_semi_inner (F : InnerProductSpace) :
+  (IsSemiInner (field_of F) (Vector F) (fn (x : (Vector F)) => (Id (Vector F) x x))
+     (fn (x : (Vector F)) => (fn (y : (Vector F)) => (Id (Vector F) x y)))
+     (fn (x : (Vector F)) => (fn (y : (Vector F)) => (gadd (vectors F) x y))) (gzero (vectors F))
+     (fn (x : (Vector F)) => (gneg (vectors F) x)) (fn (c : (el (Cx F))) => (fn (x : (Vector F)) => (smul F c x)))
+     (fn (x : (Vector F)) => (fn (y : (Vector F)) => (fn (c : (el (Cx F))) => (Id (el (Cx F)) (ip F x y) c))))) :=
+  (semi_inner_intro (field_of F) (Vector F) (x. (Id (Vector F) x x)) (x. y. (Id (Vector F) x y))
+     (x. y. (gadd (vectors F) x y)) (gzero (vectors F)) (x. (gneg (vectors F) x)) (c. x. (smul F c x))
+     (x. y. c. (Id (el (Cx F)) (ip F x y) c)) (c. x. a. (refl (smul F c x)))
+     (c. x. y. a. b. e. (eq_map (Vector F) (Vector F) (x. (smul F c x)) x y e))
+     (x. y. a. b. (exists_intro (c. (Id (el (Cx F)) (ip F x y) c)) (ip F x y) (refl (ip F x y))))
+     (x. y. a. b. c. d. u. v.
+        (eq_trans (el (additive (cf_ring (field_of F)))) c (ip F x y) d
+           (eq_sym (el (additive (cf_ring (field_of F)))) (ip F x y) c u) v))
+     (x. y. z. a. b. s. c. e. u.
+        (eq_trans (el (Cx F)) (ip F y z) (ip F x z) c
+           (eq_sym (el (Cx F)) (ip F x z) (ip F y z) (eq_map (Vector F) (el (Cx F)) (x. (ip F x z)) x y e)) u))
+     (x. y. z. a. b. s. c. d. u. v.
+        (eq_trans (el (Cx F)) (ip F x (gadd (vectors F) y z)) (gadd (Cx F) (ip F x y) (ip F x z))
+           (gadd (additive (cf_ring (field_of F))) c d) (ip_add_right F x y z)
+           (group_add_eq (Cx F) (ip F x y) c (ip F x z) d u v)))
+     (x. y. a. b. c. d. u.
+        (eq_trans (el (Cx F)) (ip F (smul F c x) y) (ctimes F (cbar F c) (ip F x y))
+           (rmul (cf_ring (field_of F)) ((cf_conj (field_of F)) c) d) (ip_scale_left F c x y)
+           (eq_map (el (Cx F)) (el (Cx F)) (d. (ctimes F (cbar F c) d)) (ip F x y) d u)))
+     (x. y. a. b. c. d. u.
+        (eq_trans (el (Cx F)) (ip F x (smul F c y)) (ctimes F c (ip F x y)) (rmul (cf_ring (field_of F)) c d)
+           (ip_scale_right F c x y) (eq_map (el (Cx F)) (el (Cx F)) (d. (ctimes F c d)) (ip F x y) d u)))
+     (x. y. a. b. c. u.
+        (eq_trans (el (Cx F)) (ip F y x) (cbar F (ip F x y)) ((cf_conj (field_of F)) c) (ip_hermitian F y x)
+           (eq_map (el (Cx F)) (el (Cx F)) (d. (cbar F d)) (ip F x y) c u)))
+     (x. a.
+        (exists_intro
+           (s.
+              (Both (fle (cf_reals (field_of F)) (rzero (ring (cf_reals (field_of F)))) s)
+                 (Id (el (Cx F)) (ip F x x) ((cf_real (field_of F)) s)))) (nsq F x)
+           (both (fle (cf_reals (field_of F)) (rzero (ring (cf_reals (field_of F)))) (nsq F x))
+              (Id (el (Cx F)) (ip F x x) ((cf_real (field_of F)) (nsq F x))) (square_nonneg F x)
+              (eq_sym (el (Cx F)) ((cf_real (field_of F)) (nsq F x)) (ip F x x) (square_real F x)))))
+     (x. a. u. (ip_definite F x u))) ;

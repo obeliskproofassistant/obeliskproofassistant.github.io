@@ -1,0 +1,78 @@
+# texts/schroedinger/class_perturbation.obt
+# A + U is self-adjoint for a self-adjoint A and an operator U = [phi] on a space of classes that comes from a symmetric map phi of the elements.
+#
+# bounded_perturbation.obt proves this for any inner product space and any symmetric operator B that is defined everywhere. Here the space is that of the classes
+# (../functional_analysis/class_space.obt), and U [x] = [phi(x)] (class_operator.obt):
+#   symmetric_perturbation     any space: A + U is self-adjoint, if A is and U is symmetric
+#   perturbation_above         any space: the lower bounds of A and of U add up
+#   class_perturbation         A + [phi] is self-adjoint, if <phi x, y> = <x, phi y> for all elements x and y
+#   class_perturbation_above   its lower bound is a + m, if A has the lower bound a and <phi x, x> >= m <x, x> for all elements x
+#
+# In the author's thesis the elements are the square-integrable functions and phi(f) = V f for a bounded real function V: class_perturbation needs of V only that
+# V f is square-integrable for each such f, that it respects "equal outside a null set", and that the integrals of conj(V f) g and conj(f) (V g) agree.
+use "bounded_perturbation.obt";
+use "../functional_analysis/class_operator.obt";
+
+Schema symmetric_perturbation (E : InnerProductSpace) (Y : (PartialOperator E)) (y : (IsSelfAdjoint E Y))
+  (U : (Operator E)) (s : (Symmetric (vectors E) (Cx E) (form_of E) U)) : (IsSelfAdjoint E (perturbedGraph E Y U)) :=
+  (perturbed_self_adjoint E Y y U s) ;
+Schema perturbation_above (E : InnerProductSpace) (Y : (PartialOperator E)) (m0 : (el (Rx E)))
+  (y : (IsBoundedBelow E Y m0)) (U : (Operator E)) (m : (el (Rx E))) (s : (OperatorAbove E U m)) :
+  (IsBoundedBelow E (perturbedGraph E Y U) (gadd (Rx E) m0 m)) :=
+  (perturbed_lower_bound E Y U m0 y m s) ;
+Section (T : prop) (h : (EqualityPremises T)) (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema class_perturbation (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D))
+    (v : IsEquivalenceOn D S E) (add : (Pi (x y : D) -> D)) (zero : D) (neg : (Pi (x : D) -> D))
+    (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
+    (i : IsSemiInner Z D S E add zero neg scale V)
+    (B : Form (classGroup T h D S E v add zero neg w) (additive (cf_ring Z)))
+    (Q : Map (classGroup T h D S E v add zero neg w) Group) (b : IsClassForm T h Z D S E v add zero neg V w B Q)
+    (phi : (Pi (x : D) -> D)) (f : IsUnaryOn D S E phi)
+    (Y : PartialOperator (classSpace T h Z D S E v add zero neg scale V w i B Q b))
+    (y : IsSelfAdjoint (classSpace T h Z D S E v add zero neg scale V w i B Q b) Y)
+    (s : (Forall (x y : D) (a : S x) (b : S y) (c : el (additive (cf_ring Z))) (u : ((V (phi x)) y) c) -> ((V x) (phi y)) c))
+    : IsSelfAdjoint (classSpace T h Z D S E v add zero neg scale V w i B Q b)
+      (perturbedGraph (classSpace T h Z D S E v add zero neg scale V w i B Q b) Y
+         (classOperator T h D S E v add zero neg w phi f)) :=
+  (symmetric_perturbation
+    (classSpace T h Z D S E v add zero neg scale V w i B Q b)
+    Y
+    y
+    (classOperator T h D S E v add zero neg w phi f)
+    (class_operator_symmetric T h Z D S E v add zero neg scale V w i B Q b phi f s)) ;
+
+End ;
+Section (T : prop) (h : (EqualityPremises T)) (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema class_perturbation_above (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D))
+    (v : IsEquivalenceOn D S E) (add : (Pi (x y : D) -> D)) (zero : D) (neg : (Pi (x : D) -> D))
+    (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
+    (i : IsSemiInner Z D S E add zero neg scale V)
+    (B : Form (classGroup T h D S E v add zero neg w) (additive (cf_ring Z)))
+    (Q : Map (classGroup T h D S E v add zero neg w) Group) (b : IsClassForm T h Z D S E v add zero neg V w B Q)
+    (phi : (Pi (x : D) -> D)) (f : IsUnaryOn D S E phi)
+    (Y : PartialOperator (classSpace T h Z D S E v add zero neg scale V w i B Q b)) (m0 : el Group)
+    (y : IsBoundedBelow (classSpace T h Z D S E v add zero neg scale V w i B Q b) Y m0) (m : el Group)
+    (n :
+       (Forall (x : D) (a : S x) (s : el Group) (t : ((V x) x) (complex s)) ->
+          (Exists (r : el Group) * Both (((V (phi x)) x) (complex r)) (m * s <= r))))
+    : IsBoundedBelow (classSpace T h Z D S E v add zero neg scale V w i B Q b)
+      (perturbedGraph (classSpace T h Z D S E v add zero neg scale V w i B Q b) Y
+         (classOperator T h D S E v add zero neg w phi f)) (gadd Group m0 m) :=
+  (perturbation_above
+    (classSpace T h Z D S E v add zero neg scale V w i B Q b)
+    Y
+    m0
+    y
+    (classOperator T h D S E v add zero neg w phi f)
+    m
+    (class_operator_above T h Z D S E v add zero neg scale V w i B Q b phi f m n)) ;
+
+End ;

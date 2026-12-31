@@ -1,0 +1,147 @@
+# texts/schroedinger/moved_core.obt
+# When a set of pairs (x, A x) determines the operator A of a semigroup e^(-tA): for the smooth functions and the Laplacian, chapter 2 of the author's thesis on
+# Schroedinger operators (#19).
+#
+#   PairSums P               the vectors x + z for the pairs (x, z) of P
+#   StaysOrthogonal T P      a vector w that is orthogonal to PairSums P is orthogonal to T(t) (x + z) for them, for t >= 0
+#   only_zero_orthogonal     let P be pairs (x, A x) whose x are dense, and T(t) = e^(-tA) with this property: then only 0 is orthogonal to PairSums P
+#   products_stay            the property of a product of operators D(0)(t), ..., D(r - 1)(t), each an average of operators that map PairSums P into itself
+#   pairs_are_core           if P is a subspace too, then for each x in the domain of A there are pairs (x', A x') of P with x' near x and A x' near A x
+#
+# [WHY] The smooth functions with bounded support are not invariant under e^(-tA), so invariant_core.obt does not apply to them. It applies to the set of the x in the
+# domain with x + A x orthogonal to all vectors that are orthogonal to PairSums P.
+use "commuting_semigroups.obt";
+use "gauss_start.obt";
+use "../functional_analysis/invariant_core.obt";
+use "../functional_analysis/closed_subspace_order.obt";
+
+use "../functional_analysis/linear_relation.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (T : TimeFamily K E) (x y z : (el (vecs E))) ;
+open normed_signs K ;
+Schema steps_apart (h e : Scalar) (h0 : 0 < h) (a : IsNear K E (h * e) ((T h) x) (x -_E h \Scaling_E y)) (b : IsNear K E (h * e) ((T h) x) (x -_E h \Scaling_E z)) : IsNear K E (e + e) z y :=
+  (fcancel_le K h (|z -_E y|_E) (e + e) h0
+    (fle_eq K (|(x -_E h \Scaling_E y) -_E (x -_E h \Scaling_E z)|_E) (h * |z -_E y|_E) (h * e + h * e) (h * (e + e))
+      (eq_trans Scalar (|(x -_E h \Scaling_E y) -_E (x -_E h \Scaling_E z)|_E) (|h \Scaling_E (z -_E y)|_E) (h * |z -_E y|_E)
+        (norm_eq K E ((x -_E h \Scaling_E y) -_E (x -_E h \Scaling_E z)) (h \Scaling_E (z -_E y)) (eq_trans (Vec E) ((x -_E h \Scaling_E y) -_E (x -_E h \Scaling_E z)) (h \Scaling_E z -_E h \Scaling_E y) (h \Scaling_E (z -_E y)) (calc (x -_E h \Scaling_E y) -_E (x -_E h \Scaling_E z) =_E h \Scaling_E z -_E h \Scaling_E y by algebra) (eq_sym (Vec E) (h \Scaling_E (z -_E y)) (h \Scaling_E z -_E h \Scaling_E y) (scaled_sub K E h z y))))
+        (eq_trans Scalar (|h \Scaling_E (z -_E y)|_E) (|h| * |z -_E y|_E) (h * |z -_E y|_E) (norm_scaled K E h (z -_E y)) (eq_map Scalar Scalar (r. r * |z -_E y|_E) (|h|) h (fabs_of_nonneg K h (fst h0)))))
+      (calc h * e + h * e = h * (e + e) by algebra)
+      (near_trans K E (h * e) (h * e) (x -_E h \Scaling_E y) ((T h) x) (x -_E h \Scaling_E z) (near_flip K E (h * e) ((T h) x) (x -_E h \Scaling_E y) a) b))) ;
+# the slope at 0 has one value
+Schema slope0_one_value (a : HasSlope0 K E T x y) (b : HasSlope0 K E T x z) : z =_E y :=
+  (near_equal K E z y (fn (e : Scalar) (e0 : 0 < e) => (transport Scalar (r. IsNear K E r z y) (half * e + half * e) e (fhalf_sum K e)
+    (exists_elim (d1. p. (exists_elim (d2. q. (exists_elim (d. m. (steps_apart K E T x y z d (half * e) (fst m) ((snd p) d (fst (fst m)) (fst (snd m))) ((snd q) d (fst (fst m)) (snd (snd m))))) (positive_below_both K d1 d2 (fst p) (fst q)))) (b (half * e) (fhalf_of_pos K e e0)))) (a (half * e) (fhalf_of_pos K e e0)))))) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema perp_flipped (M : Subset (vectors E)) (w v : Vec) (o : (PerpOf E M) w) (m : M v) : inner v w =_C 0_C :=
+  (orthogonal_flip (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) w v (o v m)) ;
+Schema perp_multiple (M : Subset (vectors E)) (c : Complex) (x : Vec) (a : (PerpOf E M) x) : (PerpOf E M) (c \Scaling x) :=
+  ((snd (snd (perp_subspace (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) M))) c x a) ;
+Section (n : Map (vectors E) R) (nq : NormOf E n) (sup : SupremumLaw Reals) ;
+# a set that meets each ball of the norm is dense for the squared distance
+Schema closure_from_norm (M : Subset (vectors E)) (d : MeetsEachBall Reals (normedFrom E n nq) (fn (x : Vec) => M x)) : (Forall (x : Vec) -> (Closure E M) x) :=
+  (fn (x : Vec) (e : Real) (p : pos E e) => (exists_elim (q. r. (exists_elim (y. b. (exists_intro (y. PointNear E M x e y) y (both (M y) (dsq E y x <=_R e) (fst b) (square_distance_near E n nq y x q e (snd r) (snd b))))) (d x q (fst r)))) (positive_root Reals sup e p))) ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (P : Relation E) ;
+open inner_signs E ;
+let half := (fhalf Reals) ;
+let H := (normedFrom E n nq) ;
+# Example: P = the pairs (x, 2 x): all vectors.
+abbrevTerm PairSums : Subset (vectors E) := (fn (v : Vec) => (Exists (x z : Vec) * Both (P x z) (x + z = v))) ;
+let Free := (PerpOf E (PairSums E n nq P)) ;
+let Y := (PerpOf E (PerpOf E (PairSums E n nq P))) ;
+Section (T : (Pi (t : Real) -> Operator E)) ;
+# Example: each T(t) that is a limit of sums of operators that map P into itself.
+# Counterexample: on R^2 the quarter turn T(t) and P = the pairs (x, 0) with x on the first axis.
+abbrevFm StaysOrthogonal := (Forall (t : Real) (t0 : 0_R <=_R t) (w : Vec) (o : Free w) (v : Vec) (m : (PairSums E n nq P) v) -> inner w ((T t) v) =_C 0_C) ;
+Section (h : IsHeatLike E n nq T) (inside : (Forall (x z : Vec) (a : P x z) -> HasSlope0 Reals H T x z)) (dense : MeetsEachBall Reals H (fn (x : Vec) => (Exists (z : Vec) * P x z))) (stays : StaysOrthogonal E n nq P T) ;
+Schema free_moved (t : Real) (t0 : 0_R <=_R t) (w : Vec) (o : Free w) : Free ((T t) w) :=
+  (fn (v : Vec) (m : (PairSums E n nq P) v) => (eq_trans Complex (inner ((T t) w) v) (inner w ((T t) v)) 0_C ((((snd (snd (snd (snd h)))) t t0) w) v) (stays t t0 w o v m))) ;
+Schema double_moved (t : Real) (t0 : 0_R <=_R t) (y : Vec) (o : Y y) : Y ((T t) y) :=
+  (fn (w : Vec) (m : Free w) => (eq_trans Complex (inner ((T t) y) w) (inner y ((T t) w)) 0_C ((((snd (snd (snd (snd h)))) t t0) y) w) (o ((T t) w) (free_moved E n nq P T h inside dense stays t t0 w m)))) ;
+# See the [WHY] of the head of the file.
+abbrevFm InMovedDomain (x : Vec) := (Exists (z : Vec) * Both (HasSlope0 Reals H T x z) (Y (x + z))) ;
+Schema in_moved_domain (x z : Vec) (s : HasSlope0 Reals H T x z) (y : Y (x + z)) : InMovedDomain E n nq P T h inside dense stays x := (exists_intro (z. Both (HasSlope0 Reals H T x z) (Y (x + z))) z (both (HasSlope0 Reals H T x z) (Y (x + z)) s y)) ;
+let D x := (InMovedDomain E n nq P T h inside dense stays x) ;
+Schema moved_domain_sum (x y : Vec) (a : D x) (b : D y) : D (x + y) :=
+  (exists_elim (z. p. (exists_elim (v. q. (in_moved_domain E n nq P T h inside dense stays (x + y) (z + v) (slope0_sum Reals H T (fst h) x z y v (fst p) (fst q))
+    (transport Vec (r. Y r) ((x + z) + (y + v)) ((x + y) + (z + v)) (calc (x + z) + (y + v) = (x + y) + (z + v) by algebra) (perp_sum E (PerpOf E (PairSums E n nq P)) (x + z) (y + v) (snd p) (snd q))))) b)) a) ;
+Schema moved_domain_scaled (c : Real) (x : Vec) (a : D x) : D (complex c \Scaling x) :=
+  (exists_elim (z. p. (in_moved_domain E n nq P T h inside dense stays (complex c \Scaling x) (complex c \Scaling z) (slope0_scaled Reals H T (fst h) c x z (fst p))
+    (transport Vec (r. Y r) (complex c \Scaling (x + z)) ((complex c \Scaling x) + (complex c \Scaling z)) (scaled_add Reals H c x z) (perp_multiple E (PerpOf E (PairSums E n nq P)) (complex c) (x + z) (snd p))))) a) ;
+Schema moved_domain_kept (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : D x) : D ((T t) x) :=
+  (exists_elim (z. p. (in_moved_domain E n nq P T h inside dense stays ((T t) x) ((T t) z) (slope_moves Reals H T (fst h) (fst (snd h)) t t0 1_R (fst (fzero_lt_one Reals)) ((fst (snd (snd h))) t t0) x z (fst p))
+    (transport Vec (r. Y r) ((T t) (x + z)) ((T t) x + (T t) z) ((fst ((fst h) t)) x z) (double_moved E n nq P T h inside dense stays t t0 (x + z) (snd p))))) a) ;
+Schema pairs_in_moved_domain (x z : Vec) (a : P x z) : D x :=
+  (in_moved_domain E n nq P T h inside dense stays x z (inside x z a) (fn (w : Vec) (m : Free w) => (perp_flipped E (PairSums E n nq P) w (x + z) m (exists_intro (y. (Exists (z' : Vec) * Both (P y z') (y + z' = x + z))) x (exists_intro (z'. Both (P x z') (x + z' = x + z)) z (both (P x z) (x + z = x + z) a (refl (x + z)))))))) ;
+Schema moved_domain_dense : MeetsEachBall Reals H (fn (x : Vec) => D x) :=
+  (fn (w : Vec) (e : Real) (e0 : pos E e) => (exists_elim (x. b. (exists_intro (x. Both (D x) (IsNear Reals H e x w)) x (both (D x) (IsNear Reals H e x w) (exists_elim (z. a. (pairs_in_moved_domain E n nq P T h inside dense stays x z a)) (fst b)) (snd b)))) (dense w e e0))) ;
+Schema moved_domain_invariant : IsInvariantDomain Reals H T (x. D x) :=
+  (both (Both (Forall (x y : Vec) (a : D x) (b : D y) -> D (x + y)) (Forall (c : Real) (x : Vec) (a : D x) -> D (complex c \Scaling x)))
+    (Both (Forall (x : Vec) (a : D x) -> (Exists (y : Vec) * HasSlope0 Reals H T x y)) (Both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : D x) -> D ((T t) x)) (MeetsEachBall Reals H (fn (x : Vec) => D x))))
+    (both (Forall (x y : Vec) (a : D x) (b : D y) -> D (x + y)) (Forall (c : Real) (x : Vec) (a : D x) -> D (complex c \Scaling x)) (fn (x y : Vec) (a : D x) (b : D y) => (moved_domain_sum E n nq P T h inside dense stays x y a b)) (fn (c : Real) (x : Vec) (a : D x) => (moved_domain_scaled E n nq P T h inside dense stays c x a)))
+    (both (Forall (x : Vec) (a : D x) -> (Exists (y : Vec) * HasSlope0 Reals H T x y)) (Both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : D x) -> D ((T t) x)) (MeetsEachBall Reals H (fn (x : Vec) => D x)))
+      (fn (x : Vec) (a : D x) => (exists_elim (z. p. (exists_intro (y. HasSlope0 Reals H T x y) z (fst p))) a))
+      (both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : D x) -> D ((T t) x)) (MeetsEachBall Reals H (fn (x : Vec) => D x)) (fn (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : D x) => (moved_domain_kept E n nq P T h inside dense stays t t0 x a)) (moved_domain_dense E n nq P T h inside dense stays)))) ;
+Schema reached_in_double (v : Vec) (r : ReachedFrom Reals H T (x. D x) v) : Y v :=
+  (exists_elim (x. a. (exists_elim (y. p. (exists_elim (z. q. (transport Vec (r. Y r) (x + z) v (eq_trans Vec (x + z) (x + y) v (eq_map Vec Vec (r. x + r) z y (slope0_one_value Reals H T x y z (fst (snd p)) (fst q))) (snd (snd p))) (snd q))) (fst p))) a)) r) ;
+Section (em : ExcludedMiddle) (sup : SupremumLaw Reals) ;
+Schema double_is_dense : MeetsEachBall Reals H (fn (v : Vec) => Y v) :=
+  (fn (w : Vec) (e : Real) (e0 : pos E e) => (exists_elim (v. b. (exists_intro (v. Both (Y v) (IsNear Reals H e v w)) v (both (Y v) (IsNear Reals H e v w) (reached_in_double E n nq P T h inside dense stays v (fst b)) (snd b))))
+    (reached_dense Reals H T (fst h) (fst (snd h)) (fst (snd (snd h))) (x. D x) (moved_domain_invariant E n nq P T h inside dense stays) em sup w e e0))) ;
+Schema only_zero_orthogonal (w : Vec) (o : Free w) : w = 0 :=
+  (dense_perp_zero E Y (closure_from_norm E n nq sup Y (double_is_dense E n nq P T h inside dense stays em sup)) w (fn (v : Vec) (m : Y v) => (perp_flipped E Free v w m o))) ;
+Section (hs : HilbertSpace E) (sub : SubspaceOf E (PairSums E n nq P)) ;
+Schema sums_dense (v : Vec) : (Closure E (PairSums E n nq P)) v :=
+  ((snd (closure_double_perp em E hs (PairSums E n nq P) sub)) v (fn (w : Vec) (m : Free w) => (eq_trans Complex (inner v w) (inner v 0) 0_C (eq_map Vec Complex (r. inner v r) w 0 (only_zero_orthogonal E n nq P T h inside dense stays em sup w m)) (group_hom_zero (vectors E) C (r. inner v r) (r. u. ip_add_right E v r u))))) ;
+Schema near_pair (x z x' z' : Vec) (s : HasSlope0 Reals H T x z) (a : P x' z') (e : Real) (e0 : pos E e) (i : IsNear Reals H (half *_R e) (x' + z') (x + z)) : Both (IsNear Reals H e x' x) (IsNear Reals H e z' z) :=
+  ((fn (m : IsNear Reals H (half *_R e) x' x) => (both (IsNear Reals H e x' x) (IsNear Reals H e z' z) (near_less Reals H (half *_R e) e (half_part_below Reals H e (fst e0)) x' x m)
+      (core_value_near Reals H T (fst h) (fst (snd h)) (fst (snd (snd h))) (x. D x) (moved_domain_invariant E n nq P T h inside dense stays) em sup x z x' z' e i m)))
+    (fle_trans Reals (n (x' - x)) (n ((x' + z') - (x + z))) (half *_R e) (difference_grows Reals H T (fst h) (fst (snd h)) (fst (snd (snd h))) (x. D x) (moved_domain_invariant E n nq P T h inside dense stays) em sup x z x' z' s (inside x' z' a)) i)) ;
+Schema pairs_are_core (x z : Vec) (s : HasSlope0 Reals H T x z) (e : Real) (e0 : pos E e) : (Exists (x' z' : Vec) * Both (P x' z') (Both (IsNear Reals H e x' x) (IsNear Reals H e z' z))) :=
+  (exists_elim (v. b. (exists_elim (x'. c. (exists_elim (z'. d. (exists_intro (x'. (Exists (z' : Vec) * Both (P x' z') (Both (IsNear Reals H e x' x) (IsNear Reals H e z' z)))) x' (exists_intro (z'. Both (P x' z') (Both (IsNear Reals H e x' x) (IsNear Reals H e z' z))) z'
+      (both (P x' z') (Both (IsNear Reals H e x' x) (IsNear Reals H e z' z)) (fst d) (near_pair E n nq P T h inside dense stays em sup hs sub x z x' z' s (fst d) e e0 (transport Vec (r. IsNear Reals H (half *_R e) r (x + z)) v (x' + z') (eq_sym Vec (x' + z') v (snd d))
+        (distance_near E n nq v (x + z) (half *_R e) (fst (fhalf_of_pos Reals e e0)) (snd b)))))))) c)) (fst b)))
+    ((sums_dense E n nq P T h inside dense stays em sup hs sub (x + z)) ((half *_R e) *_R (half *_R e)) (fmul_pos Reals (half *_R e) (half *_R e) (fhalf_of_pos Reals e e0) (fhalf_of_pos Reals e e0)))) ;
+End ;
+End ;
+End ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (P : Relation E) (D : (Pi (i : Nat) -> (Pi (t : (el (Rx E))) -> Operator E))) ;
+open inner_signs E ;
+let S := (PairSums E n nq P) ;
+# W maps the vectors x + z for the pairs (x, z) of P into such vectors, and commutes with each D(j)(t).
+# Example: W x = x.
+# Counterexample: W x = x + y for a fixed y other than 0, if D(0)(1) = 0.
+abbrevFm KeepsPairSums (W : Operator E) := Both (Forall (j : Nat) (t : Real) (x : Vec) -> ((D j) t) (W x) = W (((D j) t) x)) (Forall (v : Vec) (m : S v) -> S (W v)) ;
+# D(j)(t) is an average of such operators U(y), as far as orthogonal vectors are concerned.
+# Example: D(j)(t) = 1 for all j and t, with U(y) = 1.
+# Counterexample: S = the first axis of the plane, and D(0)(t) the turn by the angle t.
+abbrevFm AreAveragesOfKeeping := (Forall (j : Nat) -> (Exists (U : (Pi (y : Real) -> Operator E)) * Both (Forall (y : Real) -> KeepsPairSums E n nq P D (U y)) (Forall (t : Real) (w v : Vec) (o : (Forall (y : Real) -> inner w ((U y) v) =_C 0_C)) -> inner w (((D j) t) v) =_C 0_C))) ;
+Section (a : AreAveragesOfKeeping E n nq P D) (w : Vec) ;
+# w is orthogonal to W v for all these W.
+abbrevFm OrthogonalToMoved (v : Vec) := (Forall (W : Operator E) (k : KeepsPairSums E n nq P D W) -> inner w (W v) =_C 0_C) ;
+Schema keeping_composed (V W : Operator E) (k : KeepsPairSums E n nq P D V) (k' : KeepsPairSums E n nq P D W) : KeepsPairSums E n nq P D (fn (x : Vec) => V (W x)) :=
+  (both (Forall (j : Nat) (t : Real) (x : Vec) -> ((D j) t) (V (W x)) = V (W (((D j) t) x))) (Forall (v : Vec) (m : S v) -> S (V (W v)))
+    (fn (j : Nat) (t : Real) (x : Vec) => (eq_trans Vec (((D j) t) (V (W x))) (V (((D j) t) (W x))) (V (W (((D j) t) x))) ((fst k) j t (W x)) (eq_map Vec Vec (z. V z) (((D j) t) (W x)) (W (((D j) t) x)) ((fst k') j t x))))
+    (fn (v : Vec) (m : S v) => ((snd k) (W v) ((snd k') v m)))) ;
+Schema one_keeps : KeepsPairSums E n nq P D (fn (x : Vec) => x) :=
+  (both (Forall (j : Nat) (t : Real) (x : Vec) -> ((D j) t) x = ((D j) t) x) (Forall (v : Vec) (m : S v) -> S v) (fn (j : Nat) (t : Real) (x : Vec) => (refl (((D j) t) x))) (fn (v : Vec) (m : S v) => m)) ;
+Schema factor_stays (j : Nat) (t : Real) (v : Vec) (o : OrthogonalToMoved E n nq P D a w v) : OrthogonalToMoved E n nq P D a w (((D j) t) v) :=
+  (fn (W : Operator E) (k : KeepsPairSums E n nq P D W) => (exists_elim (U. u. (eq_trans Complex (inner w (W (((D j) t) v))) (inner w (((D j) t) (W v))) 0_C (eq_map Vec Complex (z. inner w z) (W (((D j) t) v)) (((D j) t) (W v)) (eq_sym Vec (((D j) t) (W v)) (W (((D j) t) v)) ((fst k) j t v)))
+      ((snd u) t w (W v) (fn (y : Real) => (o (fn (x : Vec) => (U y) (W x)) (keeping_composed E n nq P D a w (U y) W ((fst u) y) k)))))) (a j))) ;
+Schema several_stay (k : Nat) : (Forall (t : Real) (v : Vec) (o : OrthogonalToMoved E n nq P D a w v) -> OrthogonalToMoved E n nq P D a w (((familyProduct E n nq D k) t) v)) :=
+  (nat_rec (k. (Forall (t : Real) (v : Vec) (o : OrthogonalToMoved E n nq P D a w v) -> OrthogonalToMoved E n nq P D a w (((familyProduct E n nq D k) t) v)))
+    (fn (t : Real) (v : Vec) (o : OrthogonalToMoved E n nq P D a w v) => o)
+    (k. h. (fn (t : Real) (v : Vec) (o : OrthogonalToMoved E n nq P D a w v) => (h t (((D k) t) v) (factor_stays E n nq P D a w k t v o)))) k) ;
+Schema sums_are_moved (o : (PerpOf E S) w) (v : Vec) (m : S v) : OrthogonalToMoved E n nq P D a w v := (fn (W : Operator E) (k : KeepsPairSums E n nq P D W) => (o (W v) ((snd k) v m))) ;
+End ;
+Schema products_stay (a : AreAveragesOfKeeping E n nq P D) (r : Nat) : StaysOrthogonal E n nq P (familyProduct E n nq D r) :=
+  (fn (t : Real) (t0 : 0_R <=_R t) (w : Vec) (o : (PerpOf E S) w) (v : Vec) (m : S v) => ((several_stay E n nq P D a w r) t v (sums_are_moved E n nq P D a w o v m) (fn (x : Vec) => x) (one_keeps E n nq P D a w))) ;
+End ;

@@ -1,0 +1,227 @@
+# texts/integration/l2_simple_dense.obt
+# The functions with simple parts are dense in the space L^2 of real or complex functions.
+#
+#   HasSimpleParts r        the real part and the imaginary part of r are simple functions
+#   l2_near_simple          for f in L^2 and e > 0 there is an r with simple parts where the integral of |f - r|^2 is at most e
+#   l2_simple_vectors_dense for each vector v of the space L^2 and e > 0 there is an r with simple parts, with the class u, such that |v - u|^2 <= e
+#
+# Both follow from the theorem for real functions (l2_dense.obt), used for the two parts. For K^n the simple functions are the Lipschitz functions that vanish
+# outside of a bounded set: l2_power_space.obt. Letters and premises: as in l2_space.obt and l2_classes.obt.
+use "l2_classes.obt";
+use "l2_limits.obt";
+use "l2_dense.obt";
+
+# both parts of f are simple
+# Example: for the bumps on K^n, f(x) = (1 + i) h(x) with a bump h.
+# Counterexample: for the bumps on the line, f(x) = i for all x, since the imaginary part does not vanish outside of a bounded set.
+abbrevFm HasSimpleParts (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (f : (ComplexFun Z X)) :=
+  (Both (L (fn (x : X) => (rpart (f x)))) (L (fn (x : X) => (ipart (f x))))) ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) ;
+
+Schema simple_parts_in_l2 (pr : SimpleProducts (cf_reals Z) X L) (f : ComplexFun Z X)
+    (s : HasSimpleParts Z X L rpart ipart f) : (IsL2 Z X L I rpart ipart) f :=
+  (both
+    (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => rpart (f x)))
+    (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => ipart (f x)))
+    (simple_square_integrable em (cf_reals Z) complete X L I w pr (fn (x : X) => rpart (f x)) (fst s))
+    (simple_square_integrable em (cf_reals Z) complete X L I w pr (fn (x : X) => ipart (f x)) (snd s))) ;
+Schema near_joined_parts (f : ComplexFun Z X) (r : NumFun (cf_reals Z) X) (Lr : L r) (s : NumFun (cf_reals Z) X)
+    (Ls : L s) (e : rel (ring (cf_reals Z)))
+    (e0 : fle (cf_reals Z) (rzero (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) e))
+    (a : SquareNear (cf_reals Z) X L I (fn (x : X) => rpart (f x)) r (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) e))
+    (b : SquareNear (cf_reals Z) X L I (fn (x : X) => ipart (f x)) s (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) e))
+    : Both (HasSimpleParts Z X L rpart ipart (fn (x : X) => (join (r x)) (s x)))
+      (PartsNear Z X L I rpart ipart f (fn (x : X) => (join (r x)) (s x)) e) :=
+  ((fn
+      (o : Both (L (fn (x : X) => ipart ((join (r x)) (s x))))
+         (SquareNear (cf_reals Z) X L I (fn (x : X) => ipart (f x)) (fn (x : X) => ipart ((join (r x)) (s x)))
+            (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) e))) =>
+      both (HasSimpleParts Z X L rpart ipart (fn (x : X) => (join (r x)) (s x)))
+        (PartsNear Z X L I rpart ipart f (fn (x : X) => (join (r x)) (s x)) e)
+        (both (L (fn (x : X) => rpart ((fn (x : X) => (join (r x)) (s x)) x)))
+           (L (fn (x : X) => ipart ((fn (x : X) => (join (r x)) (s x)) x)))
+           (fst
+              (simple_same (cf_reals Z) X L I w r Lr (fn (x : X) => rpart ((join (r x)) (s x)))
+                 (fn (x : X) =>
+                    eq_sym (rel (ring (cf_reals Z))) ((fn (x : X) => rpart ((join (r x)) (s x))) x) (r x)
+                      (join_real_part Z rpart ipart join p (r x) (s x))))) (fst o))
+        (parts_near_from_halves Z X L I rpart ipart f (fn (x : X) => (join (r x)) (s x)) e
+           (square_near_other_limit em (cf_reals Z) complete X L I w (fn (x : X) => rpart (f x)) r
+              (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) e) a
+              (fn (x : X) => rpart ((fn (x : X) => (join (r x)) (s x)) x))
+              (fn (x : X) =>
+                 eq_sym (rel (ring (cf_reals Z))) ((fn (x : X) => rpart ((fn (x : X) => (join (r x)) (s x)) x)) x)
+                   (r x) (join_real_part Z rpart ipart join p (r x) (s x)))) (snd o)))
+    (or_elim
+      (Forall (s t : rel (ring (cf_reals Z))) -> Id (rel (ring (cf_reals Z))) (ipart ((join s) t)) t)
+      (Forall (z : rel (cf_ring Z)) -> Id (rel (ring (cf_reals Z))) (ipart z) (rzero (ring (cf_reals Z))))
+      (Both
+        (L (fn (x : X) => ipart ((join (r x)) (s x))))
+        (SquareNear (cf_reals Z) X L I (fn (x : X) => ipart (f x))
+          (fn (x : X) => ipart ((join (r x)) (s x)))
+          (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) e)))
+      (h. (both
+          (L (fn (x : X) => ipart ((join (r x)) (s x))))
+          (SquareNear (cf_reals Z) X L I (fn (x : X) => ipart (f x))
+            (fn (x : X) => ipart ((join (r x)) (s x)))
+            (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) e))
+          (fst
+            (simple_same (cf_reals Z) X L I w s Ls
+              (fn (x : X) => ipart ((join (r x)) (s x)))
+              (fn (x : X) =>
+                (eq_sym (rel (ring (cf_reals Z)))
+                  ((fn (x : X) => ipart ((join (r x)) (s x))) x)
+                  (s x)
+                  ((h (r x)) (s x))))))
+          (square_near_other_limit em (cf_reals Z) complete X L I w (fn (x : X) => ipart (f x)) s
+            (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) e)
+            b
+            (fn (x : X) => ipart ((join (r x)) (s x)))
+            (fn (x : X) =>
+              (eq_sym (rel (ring (cf_reals Z)))
+                ((fn (x : X) => ipart ((join (r x)) (s x))) x)
+                (s x)
+                ((h (r x)) (s x)))))))
+      (h. (both
+          (L (fn (x : X) => ipart ((join (r x)) (s x))))
+          (SquareNear (cf_reals Z) X L I (fn (x : X) => ipart (f x))
+            (fn (x : X) => ipart ((join (r x)) (s x)))
+            (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) e))
+          (fst
+            (simple_same (cf_reals Z) X L I w
+              (fn (x : X) => rzero (ring (cf_reals Z)))
+              (simple_zero (cf_reals Z) X L I w)
+              (fn (x : X) => ipart ((join (r x)) (s x)))
+              (fn (x : X) =>
+                (eq_sym (rel (ring (cf_reals Z)))
+                  ((fn (x : X) => ipart ((join (r x)) (s x))) x)
+                  ((fn (x : X) => rzero (ring (cf_reals Z))) x)
+                  (h ((join (r x)) (s x)))))))
+          (square_near_equal em (cf_reals Z) complete X L I w (fn (x : X) => ipart (f x))
+            (fn (x : X) => ipart ((join (r x)) (s x)))
+            (fn (x : X) =>
+              (eq_trans (rel (ring (cf_reals Z))) ((fn (x : X) => ipart (f x)) x)
+                (rzero (ring (cf_reals Z)))
+                ((fn (x : X) => ipart ((join (r x)) (s x))) x)
+                (h (f x))
+                (eq_sym (rel (ring (cf_reals Z)))
+                  ((fn (x : X) => ipart ((join (r x)) (s x))) x)
+                  (rzero (ring (cf_reals Z)))
+                  (h ((join (r x)) (s x))))))
+            (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) e)
+            e0)))
+      (join_imag_part Z rpart ipart join p))) ;
+Schema l2_near_simple (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X))
+    (un : UniqueChoice Nat (rel (ring (cf_reals Z)))) (uc : UniqueChoice X (rel (ring (cf_reals Z))))
+    (pr : SimpleProducts (cf_reals Z) X L) (f : ComplexFun Z X) (a : (IsL2 Z X L I rpart ipart) f)
+    (e : rel (ring (cf_reals Z))) (e0 : flt (cf_reals Z) (rzero (ring (cf_reals Z))) e)
+    : (Exists (r : ComplexFun Z X) * Both (HasSimpleParts Z X L rpart ipart r) (PartsNear Z X L I rpart ipart f r e)) :=
+  (exists_elim
+    (r. i. (exists_elim
+        (s. j. (exists_intro
+            (r. Both (HasSimpleParts Z X L rpart ipart r) (PartsNear Z X L I rpart ipart f r e))
+            (fn (x : X) => (join (r x)) (s x))
+            (near_joined_parts em Z complete X L I w rpart ipart join p f r (fst i) s (fst j) e
+              (fst (fhalf_of_pos (cf_reals Z) e e0))
+              (snd i)
+              (snd j))))
+        (simple_functions_dense em (cf_reals Z) complete X L I w cc un uc pr (fn (x : X) => ipart (f x))
+          (snd a)
+          (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) e)
+          (fhalf_of_pos (cf_reals Z) e e0))))
+    (simple_functions_dense em (cf_reals Z) complete X L I w cc un uc pr (fn (x : X) => rpart (f x)) (fst a)
+      (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) e)
+      (fhalf_of_pos (cf_reals Z) e e0))) ;
+# the vectors of functions that are near are near
+Schema l2_vectors_near (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X))
+    (un : UniqueChoice Nat (rel (ring (cf_reals Z)))) (uc : UniqueChoice X (rel (ring (cf_reals Z))))
+    (pr : SimpleProducts (cf_reals Z) X L) (l : L2Laws Z X L I rpart ipart) (G : AbelianGroup)
+    (m : Scaling (additive (cf_ring Z)) G) (B : Form G (additive (cf_ring Z)))
+    (Q : Map G (additive (ring (cf_reals Z)))) (R : (Pi (f : ComplexFun Z X) (v : el G) -> prop))
+    (s : IsL2Space Z X L I rpart ipart G m B Q R) (f : ComplexFun Z X) (a : (IsL2 Z X L I rpart ipart) f) (v : el G)
+    (i : (R f) v) (g : ComplexFun Z X) (a' : (IsL2 Z X L I rpart ipart) g) (v' : el G) (i' : (R g) v')
+    (e : rel (ring (cf_reals Z))) (n : PartsNear Z X L I rpart ipart f g e)
+    : fle (cf_reals Z) (Q (gadd G v (gneg G v'))) e :=
+  (exists_elim
+    (q. n. (fle_trans (cf_reals Z) (Q (gadd G v (gneg G v'))) q e
+        (fle_of_eq (cf_reals Z) (Q (gadd G v (gneg G v'))) q
+          (space_for_square Z (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (funSum Z X)
+            (funZero Z X)
+            (funNeg Z X)
+            (funScale Z X)
+            (InnerIntegral Z X L I rpart ipart)
+            (fst (snd l))
+            (snd (snd l))
+            G
+            m
+            B
+            Q
+            R
+            s
+            (((funSum Z X) f) ((funNeg Z X) g))
+            (l2_sum em Z complete X L I w rpart ipart join p cc un uc pr f a ((funNeg Z X) g)
+              (l2_neg em Z complete X L I w rpart ipart join p cc un uc pr g a'))
+            (gadd G v (gneg G v'))
+            (((((((((fst (snd (snd (snd (snd (fst s)))))) f) ((funNeg Z X) g)) a)
+                  (l2_neg em Z complete X L I w rpart ipart join p cc un uc pr g a'))
+                 v)
+                (gneg G v'))
+               i)
+              (((((fst (snd (snd (snd (snd (snd (fst s))))))) g) a') v') i'))
+            q
+            (fst n)))
+        (snd n)))
+    (parts_near_is_near em Z complete X L I w rpart ipart join p f g e n)) ;
+Schema l2_simple_vectors_dense (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X))
+    (un : UniqueChoice Nat (rel (ring (cf_reals Z)))) (uc : UniqueChoice X (rel (ring (cf_reals Z))))
+    (pr : SimpleProducts (cf_reals Z) X L) (l : L2Laws Z X L I rpart ipart) (G : AbelianGroup)
+    (m : Scaling (additive (cf_ring Z)) G) (B : Form G (additive (cf_ring Z)))
+    (Q : Map G (additive (ring (cf_reals Z)))) (R : (Pi (f : ComplexFun Z X) (v : el G) -> prop))
+    (s : IsL2Space Z X L I rpart ipart G m B Q R) (v : el G) (e : rel (ring (cf_reals Z)))
+    (e0 : flt (cf_reals Z) (rzero (ring (cf_reals Z))) e)
+    :
+      (Exists (r : ComplexFun Z X) (u : el G) * Both (Both (HasSimpleParts Z X L rpart ipart r) ((R r) u))
+         (fle (cf_reals Z) (Q (gadd G v (gneg G u))) e)) :=
+  (exists_elim
+    (f. i. (exists_elim
+        (r. n. (exists_elim
+            (u. t. (exists_intro
+                (r. (Exists (u : el G) *
+                    (Both
+                      (Both (HasSimpleParts Z X L rpart ipart r) ((R r) u))
+                      (fle (cf_reals Z) (Q (gadd G v (gneg G u))) e))))
+                r
+                (exists_intro
+                  (u. (Both
+                      (Both (HasSimpleParts Z X L rpart ipart r) ((R r) u))
+                      (fle (cf_reals Z) (Q (gadd G v (gneg G u))) e)))
+                  u
+                  (both
+                    (Both (HasSimpleParts Z X L rpart ipart r) ((R r) u))
+                    (fle (cf_reals Z) (Q (gadd G v (gneg G u))) e)
+                    (both (HasSimpleParts Z X L rpart ipart r) ((R r) u) (fst n) t)
+                    (l2_vectors_near em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s f
+                      (fst i)
+                      v
+                      (snd i)
+                      r
+                      (simple_parts_in_l2 em Z complete X L I w rpart ipart join p pr r (fst n))
+                      u
+                      t
+                      e
+                      (snd n))))))
+            (((fst (snd (fst s))) r)
+              (simple_parts_in_l2 em Z complete X L I w rpart ipart join p pr r (fst n)))))
+        (l2_near_simple em Z complete X L I w rpart ipart join p cc un uc pr f (fst i) e e0)))
+    ((fst (fst s)) v)) ;
+
+End ;

@@ -1,0 +1,122 @@
+# texts/schroedinger/l2_potentials_converge.obt
+# From chapter 4 of the author's thesis on Schroedinger operators (#19), the step from potentials to operators in the theorem on the spectrum along an orbit: if
+# the bounded potentials V_k converge at each point, then the operators of multiplication converge strongly on L^2,
+#   V_k(x) -> V'(x) for all x outside of a null set   implies   V_k u -> V' u for each u in L^2.
+# This gives the premise V'_k u -> V' u of semigroups_converge (strong_potentials.obt) and orbit_spectrum (orbit_spectrum.obt).
+#
+#   gap_square_tends          (V_k(x) - V'(x))^2 c -> 0 at one point x
+#   multiplied_gap_integral   |V_k f - V' f|^2 is the integral of (V_k - V')^2 |f|^2
+#   multiplied_gaps_vanish    these integrals converge to 0
+#   potentials_converge       so the operators converge strongly
+#
+# Proof: (V_k - V')^2 |f|^2 is at most (2M)^2 |f|^2 and converges to 0 at each point, so the integrals converge to 0 (dominated_convergence.obt).
+# Letters and premises: as in ../integration/l2_multiplier.obt; G with m, B, Q is the space L^2 and R f v says that v is the class of f (l2_classes.obt).
+use "l2_covariance.obt";
+use "../integration/l2_complete.obt";
+use "../integration/l2_dense.obt";
+use "../integration/dominated_convergence.obt";
+use "../integration/l2_multiplier_spectrum.obt";
+use "../functional_analysis/hilbert_is_banach.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema no_gap (c a : Scalar) : c * ((a + (- a)) * (a + (- a))) = 0 := (calc c * ((a + (- a)) * (a + (- a))) = 0 by algebra) ;
+Schema gap_square_tends (v : (Pi (k : Nat) -> Scalar)) (a c : Scalar) (h : (TendsTo K v a))
+    : (TendsTo K (fn (k : Nat) => (c * ((v k + (- a)) * (v k + (- a))))) 0) :=
+  (transport Scalar (z. (TendsTo K (fn (k : Nat) => (c * ((v k + (- a)) * (v k + (- a))))) z)) (c * ((a + (- a)) * (a + (- a)))) 0 (no_gap K c a)
+    (tends_multiple K c (fn (k : Nat) => ((v k + (- a)) * (v k + (- a)))) ((a + (- a)) * (a + (- a))) (tends_square K v a a h))) ;
+Schema minus_nothing (y : Scalar) : y + (- 0) = y := (calc y + (- 0) = y by algebra) ;
+Schema small_from_zero (y e : Scalar) (h : |y + (- 0)| <= e) : y <= e :=
+  (fle_trans K y (|y|) e (fle_abs K y) (fle_trans K (|y|) (|y + (- 0)|) e (fle_of_eq K (|y|) (|y + (- 0)|) (eq_map Scalar Scalar (z. |z|) y (y + (- 0)) (eq_sym Scalar (y + (- 0)) y (minus_nothing K y)))) h)) ;
+Schema square_at_most (d N : Scalar) (h : |d| <= N) : d * d <= N * N :=
+  (fle_trans K (d * d) (|d * d|) (N * N) (fle_abs K (d * d)) (square_below_square K d N (fle_trans K (|d|) N (|N|) h (fle_abs K N)))) ;
+Schema multiple_of_square_below (d c N : Scalar) (c0 : 0 <= c) (h : |d| <= N) : |c * (d * d)| <= (N * N) * c :=
+  (fle_eq K (c * (d * d)) (|c * (d * d)|) (c * (N * N)) ((N * N) * c)
+    (eq_sym Scalar (|c * (d * d)|) (c * (d * d)) (fabs_of_nonneg K (c * (d * d)) (fmul_nonneg K c (d * d) c0 (fsquare_nonneg K d))))
+    (calc c * (N * N) = (N * N) * c by algebra)
+    (fmul_le K (d * d) (N * N) c c0 (square_at_most K d N h))) ;
+# |v| <= M and |a| <= M give |c (v - a)^2| <= (2M)^2 c, for c >= 0
+Schema gap_square_below (v a c M : Scalar) (c0 : 0 <= c) (h : |v| <= M) (k : |a| <= M)
+    : |c * ((v + (- a)) * (v + (- a)))| <= ((M + M) * (M + M)) * c :=
+  (multiple_of_square_below K (v + (- a)) c (M + M) c0
+    (fle_trans K (|v + (- a)|) (|v| + | -a|) (M + M) (fabs_triangle K v (- a))
+      (fle_add_both K (|v|) M (| -a|) M h (fle_trans K (| -a|) (|a|) M (fle_of_eq K (| -a|) (|a|) (fabs_neg K a)) k)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+let K := (cf_reals Z) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+open l2_signs Z X L I rpart ipart ;
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice X Real)) (pr : (SimpleProducts K X L))
+    (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) ;
+let Mul V := (mulReal Z X V) ;
+let - x := (rneg (ring K) x) ;
+let u -_G v := (gadd G u (gneg G v)) ;
+
+# ---- one function f ----
+Section (f : Fun) (a : (InL2 f)) ;
+Section (V V' : (NumFun K X)) (c : (InL2 ((Mul V) f))) (c' : (InL2 ((Mul V') f))) (y y' : (el G)) (i : ((R ((Mul V) f)) y)) (i' : ((R ((Mul V') f)) y')) ;
+Schema multiplied_gap_at (x : X) : (sqabs (((Sum ((Mul V) f)) (Neg ((Mul V') f))) x)) = (sqabs (f x)) * ((V x + (- (V' x))) * (V x + (- (V' x)))) :=
+  (eq_trans Real (sqabs (((Sum ((Mul V) f)) (Neg ((Mul V') f))) x)) (sqabs (complex (V x + (- (V' x))) *_Z (f x))) ((sqabs (f x)) * ((V x + (- (V' x))) * (V x + (- (V' x)))))
+    (eq_map Number Real (z. (sqabs z)) (((Sum ((Mul V) f)) (Neg ((Mul V') f))) x) (complex (V x + (- (V' x))) *_Z (f x))
+      (real_multiple_difference Z (V x) (V' x) (V x + (- (V' x))) (refl (V x + (- (V' x)))) (f x)))
+    (eq_trans Real (sqabs (complex (V x + (- (V' x))) *_Z (f x))) (((V x + (- (V' x))) * (V x + (- (V' x)))) * (sqabs (f x))) ((sqabs (f x)) * ((V x + (- (V' x))) * (V x + (- (V' x)))))
+      (real_times_square Z rpart ipart join p (V x + (- (V' x))) (f x))
+      (calc ((V x + (- (V' x))) * (V x + (- (V' x)))) * (sqabs (f x)) = (sqabs (f x)) * ((V x + (- (V' x))) * (V x + (- (V' x)))) by algebra))) ;
+Schema multiplied_gap_class : ((R ((Sum ((Mul V) f)) (Neg ((Mul V') f)))) (y -_G y')) :=
+  ((fst (snd (snd (snd (snd (fst s)))))) ((Mul V) f) (Neg ((Mul V') f)) c (l2_neg em Z complete X L I w rpart ipart join p cc un uc pr ((Mul V') f) c') y (gneg G y') i
+    ((fst (snd (snd (snd (snd (snd (fst s))))))) ((Mul V') f) c' y' i')) ;
+Schema multiplied_gap_integral : (IntegralIs K X L I (fn (x : X) => ((sqabs (f x)) * ((V x + (- (V' x))) * (V x + (- (V' x)))))) (Q (y -_G y'))) :=
+  (integral_is_same em K complete X L I w (fn (x : X) => (sqabs (((Sum ((Mul V) f)) (Neg ((Mul V') f))) x))) (Q (y -_G y'))
+    (class_square_integral em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s ((Sum ((Mul V) f)) (Neg ((Mul V') f)))
+      (l2_sum em Z complete X L I w rpart ipart join p cc un uc pr ((Mul V) f) c (Neg ((Mul V') f)) (l2_neg em Z complete X L I w rpart ipart join p cc un uc pr ((Mul V') f) c'))
+      (y -_G y') (multiplied_gap_class em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s f a V V' c c' y y' i i'))
+    (fn (x : X) => ((sqabs (f x)) * ((V x + (- (V' x))) * (V x + (- (V' x))))))
+    (fn (x : X) => (multiplied_gap_at em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s f a V V' c c' y y' i i' x))) ;
+End ;
+End ;
+
+# ---- the operators ----
+Section (V : (Pi (k : Nat) -> (NumFun K X))) (V' : (NumFun K X)) (T : (Pi (x : X) -> prop)) (null : (IsNull K X L I T))
+    (mV : (Forall (k : Nat) -> (IsMeasurable K X L I (V k)))) (mV' : (IsMeasurable K X L I V')) (M : Real)
+    (b : (Forall (k : Nat) -> (BoundedOutside K X (V k) M T))) (b' : (BoundedOutside K X V' M T))
+    (t : (Forall (x : X) (o : (Not (T x))) -> (TendsTo K (fn (k : Nat) => ((V k) x)) (V' x))))
+    (W : (Pi (k : Nat) -> (Map G G))) (jW : (Forall (k : Nat) -> (MapsVectors Fun InL2 G R (Mul (V k)) (W k)))) (W' : (Map G G)) (jW' : (MapsVectors Fun InL2 G R (Mul V') W')) ;
+let Gap f k x := ((sqabs (f x)) * ((((V k) x) + (- (V' x))) * (((V k) x) + (- (V' x))))) ;
+Schema gap_integrals (f : Fun) (a : (InL2 f)) (v : (el G)) (i : ((R f) v)) (k : Nat) : (IntegralIs K X L I (fn (x : X) => (Gap f k x)) (Q (((W k) v) -_G (W' v)))) :=
+  (multiplied_gap_integral em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s f a (V k) V'
+    (l2_multiplied_in em Z complete X L I w rpart ipart join p (V k) T null cc un uc pr (mV k) M (b k) f a)
+    (l2_multiplied_in em Z complete X L I w rpart ipart join p V' T null cc un uc pr mV' M b' f a)
+    ((W k) v) (W' v) ((jW k) f a v i) (jW' f a v i)) ;
+Schema gaps_dominated (f : Fun) (x : X) (o : (Not (T x))) (k : Nat) : (fle K (fabs K (Gap f k x)) (((M + M) * (M + M)) * (sqabs (f x)))) :=
+  (gap_square_below K ((V k) x) (V' x) (sqabs (f x)) M (square_nonneg_parts Z rpart ipart join p (f x)) ((b k) x o) (b' x o)) ;
+Schema gap_bound_integral (f : Fun) (a : (InL2 f)) (v : (el G)) (i : ((R f) v))
+    : (IntegralIs K X L I (fn (x : X) => (((M + M) * (M + M)) * (sqabs (f x)))) (((M + M) * (M + M)) * (Q v))) :=
+  (integral_is_multiple em K complete X L I w ((M + M) * (M + M)) (fn (x : X) => (sqabs (f x))) (Q v)
+    (class_square_integral em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s f a v i)) ;
+Schema multiplied_gaps_limit (f : Fun) (a : (InL2 f)) (v : (el G)) (i : ((R f) v))
+    : (Exists (H : Real) * (Both (IntegralIs K X L I (fn (x : X) => 0) H) (TendsTo K (fn (k : Nat) => (Q (((W k) v) -_G (W' v)))) H))) :=
+  (dominated_convergence em K complete X L I w cc un uc (fn (k : Nat) (x : X) => (Gap f k x)) (fn (k : Nat) => (Q (((W k) v) -_G (W' v))))
+    (fn (k : Nat) => (gap_integrals em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V V' T null mV mV' M b b' t W jW W' jW' f a v i k)) T null
+    (fn (x : X) => (((M + M) * (M + M)) * (sqabs (f x)))) (((M + M) * (M + M)) * (Q v)) (gap_bound_integral em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V V' T null mV mV' M b b' t W jW W' jW' f a v i)
+    (fn (x : X) (o : (Not (T x))) (k : Nat) => (gaps_dominated em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V V' T null mV mV' M b b' t W jW W' jW' f x o k)) (fn (x : X) => 0)
+    (fn (x : X) (o : (Not (T x))) => (gap_square_tends K (fn (k : Nat) => ((V k) x)) (V' x) (sqabs (f x)) (t x o)))) ;
+Schema multiplied_gaps_vanish (f : Fun) (a : (InL2 f)) (v : (el G)) (i : ((R f) v)) : (TendsTo K (fn (k : Nat) => (Q (((W k) v) -_G (W' v)))) 0) :=
+  (exists_elim (H. o. (transport Real (z. (TendsTo K (fn (k : Nat) => (Q (((W k) v) -_G (W' v)))) z)) H 0
+      (integral_determined em K complete X L I w (fn (x : X) => 0) H 0 (fst o) (integral_of_zero_function em K complete X L I w)) (snd o)))
+    (multiplied_gaps_limit em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V V' T null mV mV' M b b' t W jW W' jW' f a v i)) ;
+Section (q : (SpaceLaws Z G m B Q)) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+Schema potentials_converge (v : (el G)) : (HasLimit K (normedFrom Space n nq) (fn (k : Nat) => ((W k) v)) (W' v)) :=
+  (converges_in_norm Space n nq (fn (k : Nat) => ((W k) v)) (W' v)
+    (fn (e : Real) (e0 : (flt K 0 e)) =>
+      (exists_elim (f. i.
+          (eventually_map (k. (fle K (fabs K (rsub (ring K) (Q (((W k) v) -_G (W' v))) 0)) e)) (k. (fle K (Q (((W k) v) -_G (W' v))) e))
+            (k. h. (small_from_zero K (Q (((W k) v) -_G (W' v))) e h))
+            ((multiplied_gaps_vanish em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V V' T null mV mV' M b b' t W jW W' jW' f (fst i) v (snd i)) e e0)))
+        ((fst (fst s)) v)))) ;
+End ;
+End ;
+End ;
+End ;

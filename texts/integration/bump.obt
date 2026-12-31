@@ -2,12 +2,35 @@
 # The simple functions of the Lebesgue integral on a normed space E: Lipschitz functions that vanish outside a ball.
 #   IsBump K E f         |f(x) - f(y)| <= N |x - y| for all x and y, and f(x) = 0 if |x| >= R, for some numbers N and R
 #   BumpIntegral K E I   I is an integral on these functions, with the laws of base.obt
+#
+# Letters: K is an ordered field, E a normed space over K with the norm |x|, and f a function on E with values in K.
+# In the examples K = E = R and tent(x) = max(0, 1 - |x|).
 use "base.obt";
-abbrevFm BumpSlope (K : OrderedField) (E : (NormedSpace K)) (f : (NumFun K (el (vecs E)))) (N : (rel (ring K))) :=
-  (Forall (x : (el (vecs E))) -> (Forall (y : (el (vecs E))) -> (fle K (fabs K (rsub (ring K) (f x) (f y))) (rmul (ring K) N (norm E (nsub K E x y)))))) ;
-abbrevFm VanishesFrom (K : OrderedField) (E : (NormedSpace K)) (f : (NumFun K (el (vecs E)))) (R : (rel (ring K))) :=
-  (Forall (x : (el (vecs E))) -> (Forall (h : (fle K R (norm E x))) -> (Id (rel (ring K)) (f x) (rzero (ring K))))) ;
-abbrevFm IsBump (K : OrderedField) (E : (NormedSpace K)) (f : (NumFun K (el (vecs E)))) :=
-  (Exists (N : (rel (ring K))) * (Exists (R : (rel (ring K))) * (Both (Both (fle K (rzero (ring K)) N) (fle K (rzero (ring K)) R)) (Both (BumpSlope K E f N) (VanishesFrom K E f R))))) ;
-abbrevFm BumpIntegral (K : OrderedField) (E : (NormedSpace K)) (I : (Pi (f : (NumFun K (el (vecs E)))) -> (rel (ring K)))) :=
-  (IsSimpleIntegral K (el (vecs E)) (fn (f : (NumFun K (el (vecs E)))) => (IsBump K E f)) I) ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# f has the Lipschitz constant N: |f(x) - f(y)| <= N |x - y| for all x and y in E.
+# Example: f = tent and N = 1.
+# Counterexample: f(x) = x^2, for each N.
+abbrevFm BumpSlope (f : NumFun K (Vec E)) (N : Scalar) :=
+  (Forall (x y : Vec E) -> |f x - f y| <= N * |x -_E y|_E) ;
+
+# f(x) = 0 for all x with |x| >= R.
+# Example: f = tent and R = 1.
+# Counterexample: f = tent and R = 1/2.
+abbrevFm VanishesFrom (f : NumFun K (Vec E)) (R : Scalar) := (Forall (x : Vec E) (h : R <= |x|_E) -> f x = 0) ;
+
+# f is a bump: it has a Lipschitz constant N >= 0, and f(x) = 0 for |x| >= R, for some number R >= 0. Its values may be negative.
+# Example: tent, and also -tent.
+# Counterexample: f(x) = 1 for all x, which does not vanish. Also f(x) = 1 for |x| < 1 and 0 elsewhere, which has no Lipschitz constant.
+abbrevFm IsBump (f : NumFun K (Vec E)) :=
+  (Exists (N R : Scalar) * Both (Both (0 <= N) (0 <= R)) (Both (BumpSlope K E f N) (VanishesFrom K E f R))) ;
+
+# I is an integral on the bumps of E: it has the laws IsSimpleIntegral of base.obt.
+# Example: the usual integral on R. Also I f = f(0).
+# Counterexample: the integral of |f| as I f: for f = tent and -f it is 1 both times.
+abbrevFm BumpIntegral (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) :=
+  IsSimpleIntegral K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I ;
+
+End ;

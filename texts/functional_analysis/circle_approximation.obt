@@ -1,0 +1,281 @@
+# texts/functional_analysis/circle_approximation.obt
+# Each continuous function on the circle is a uniform limit of trigonometric polynomials (theorem of Fejer and Weierstrass).
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): used in Example 1.28 ii).
+#
+# How to read the names (IsCircleContinuous is in circle_continuous.obt; cosineWave, sineWave, fejerSum are in circle_kernel.obt):
+#   IsCircleMean J      J f is the mean of f over a full turn, described by its laws
+#   IsWaveClass P       P contains all waves, their sums and their multiples, so also every trigonometric polynomial
+#   smoothedSum f n t   the mean of u -> f(u) fejerSum n (t - u)
+# Proved:
+# - moved_kernel_continuous, kernel_mean: u -> fejerSum n (t - u) is continuous with the mean n;
+# - smoothed_in_class: smoothedSum f n is a trigonometric polynomial;
+# - smoothed_error: if |f(t) - f(u)| <= e + C (1 - cos(t - u)), then |smoothedSum f n t - n f(t)| <= n e + 2 C;
+# - circle_approximation: for each e > 0 each wave class contains a p with |p(t) - f(t)| <= e for all t.
+use "circle_kernel.obt" ;
+use "../common/complete_ordered_field.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema kernel_bound (d F e C g w : Scalar) (F0 : 0 <= F) (C0 : 0 <= C) (h : |d| <= e + C * g) (q : g * F = 1 - w) (l : | -w| <= 1) : |d * F| <= e * F + C *
+  (1 + 1) :=
+  (calc |d * F| = |d| * |F| by fabs_mul K d F = |d| * F by fabs_of_nonneg K F F0 at |F| = F * |d| by algebra <= F * (e + C * g) by fmul_le K (|d|)
+    (e + C * g) F F0 h
+    = e * F + C * (g * F) by algebra = e * F + C * (1 - w) by q
+    <= e * F + C * (1 + 1) by fle_add_both K (e * F) (e * F) (C * (1 - w)) (C * (1 + 1)) (fle_refl K (e * F))
+      (fmul_le K (1 - w) (1 + 1) C C0 (fle_add_both K 1 1 (-w) 1 (fle_refl K 1) (fle_trans K (-w) (| -w|) 1 (fle_abs K (-w)) l)))) ;
+Schema mean_error (N a f e C : Scalar) (N0 : 0 < N) (h : |a - f * N| <= e * N + C * (1 + 1)) (l : C * (1 + 1) <= e * N) : |inv N * a - f| <= e + e :=
+  (calc |inv N * a - f| = |inv N * a - f * 1| by algebra = |inv N * a - f * (inv N * N)| by sym finv_left K N (fpos_ne_zero K N N0) at 1 = |inv N *
+    (a - f * N)| by algebra
+    = |inv N| * |a - f * N| by fabs_mul K (inv N) (a - f * N) = inv N * |a - f * N| by fabs_of_nonneg K (inv N) (fst (finv_pos K N N0)) at |inv N|
+    <= inv N * (e * N + e * N) by fmul_le K (|a - f * N|) (e * N + e * N) (inv N) (fst (finv_pos K N N0))
+      (fle_trans K (|a - f * N|) (e * N + C * (1 + 1)) (e * N + e * N) h (fle_add_both K (e * N) (e * N) (C * (1 + 1)) (e * N) (fle_refl K (e * N)) l))
+    = inv N * N * (e + e) by algebra = 1 * (e + e) by finv_left K N (fpos_ne_zero K N N0) = e + e by algebra) ;
+Schema enough_waves (x e N : Scalar) (e0 : 0 < e) (l : x * inv e < N) : x <= e * N :=
+  (calc x = 1 * x by algebra = inv e * e * x by sym finv_left K e (fpos_ne_zero K e e0) at 1 = e * (x * inv e) by algebra <= e * N by fmul_le K (x * inv e) N e
+    (fst e0) (fst l)) ;
+End ;
+
+Section (K : OrderedField) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Good f := (IsCircleContinuous K Co Si cs f) ;
+let c n t := (cosineWave K Co Si cs n t) ;
+let s n t := (sineWave K Co Si cs n t) ;
+let D n t := (waveSum K Co Si cs n t) ;
+let F n t := (fejerSum K Co Si cs n t) ;
+# J is linear on the continuous functions on the circle and not negative on those that are not negative, the mean of 1 is 1, and that of each other wave is 0.
+# Example: J f = the integral of f from 0 to 2 pi, divided by 2 pi.
+# Counterexample: J f = f(0): the mean of cos would be 1.
+abbrevFm IsCircleMean (J : (Pi (f : RealMap) -> Scalar)) := (Both
+  (Both (Forall (f g : RealMap) (h : Good f) (j : Good g) (e : (Forall (t : Scalar) -> f t = g t)) -> J f = J g)
+    (Forall (f g : RealMap) (h : Good f) (j : Good g) -> J (fn (t : Scalar) => f t + g t) = J f + J g))
+  (Both (Forall (a : Scalar) (f : RealMap) (h : Good f) -> J (fn (t : Scalar) => a * f t) = a * J f)
+    (Both (Forall (f : RealMap) (h : Good f) (p : (Forall (t : Scalar) -> 0 <= f t)) -> 0 <= J f)
+      (Both (J (fn (t : Scalar) => 1) = 1) (Forall (n : Nat) -> Both (J (fn (t : Scalar) => c (succ n) t) = 0) (J (fn (t : Scalar) => s (succ n) t) = 0)))))) ;
+# See the head of the file.
+# Example: the finite sums of a cos(n t) + b sin(n t). Also the class of all functions.
+# Counterexample: the functions a cos t + b sin t: the wave cos(2 t) is not among them.
+abbrevFm IsWaveClass (P : (Pi (f : RealMap) -> prop)) := (Both
+  (Both (Forall (f g : RealMap) (h : P f) (e : (Forall (t : Scalar) -> f t = g t)) -> P g)
+    (Forall (f g : RealMap) (h : P f) (j : P g) -> P (fn (t : Scalar) => f t + g t)))
+  (Both (Forall (a : Scalar) (f : RealMap) (h : P f) -> P (fn (t : Scalar) => a * f t))
+    (Forall (n : Nat) -> Both (P (fn (t : Scalar) => c n t)) (P (fn (t : Scalar) => s n t))))) ;
+Schema good_wave_class : IsWaveClass K Co Si cs (fn (f : RealMap) => Good f) :=
+  (both (Both (Forall (f g : RealMap) (h : Good f) (e : (Forall (t : Scalar) -> f t = g t)) -> Good g)
+    (Forall (f g : RealMap) (h : Good f) (j : Good g) -> Good (fn (t : Scalar) => f t + g t)))
+    (Both (Forall (a : Scalar) (f : RealMap) (h : Good f) -> Good (fn (t : Scalar) => a * f t))
+      (Forall (n : Nat) -> Both (Good (fn (t : Scalar) => c n t)) (Good (fn (t : Scalar) => s n t))))
+    (both (Forall (f g : RealMap) (h : Good f) (e : (Forall (t : Scalar) -> f t = g t)) -> Good g)
+      (Forall (f g : RealMap) (h : Good f) (j : Good g) -> Good (fn (t : Scalar) => f t + g t))
+      (fn (f g : RealMap) (h : Good f) (e : (Forall (t : Scalar) -> f t = g t)) => circle_same K Co Si cs f g h e)
+        (fn (f g : RealMap) (h : Good f) (j : Good g) => circle_sum K Co Si cs f g h j))
+    (both (Forall (a : Scalar) (f : RealMap) (h : Good f) -> Good (fn (t : Scalar) => a * f t))
+      (Forall (n : Nat) -> Both (Good (fn (t : Scalar) => c n t)) (Good (fn (t : Scalar) => s n t)))
+      (fn (a : Scalar) (f : RealMap) (h : Good f) => circle_multiple K Co Si cs a f h) (fn (n : Nat) => circle_waves_continuous K Co Si cs n))) ;
+# ---- the kernel as a function of u ----
+Schema moved_wave_continuous (n : Nat) (t : Scalar) : Good (fn (u : Scalar) => c n (t - u)) :=
+  (circle_same K Co Si cs (fn (u : Scalar) => c n t * c n u + s n t * s n u) (fn (u : Scalar) => c n (t - u))
+    (circle_sum K Co Si cs (fn (u : Scalar) => c n t * c n u) (fn (u : Scalar) => s n t * s n u)
+      (circle_multiple K Co Si cs (c n t) (fn (u : Scalar) => c n u) (fst (circle_waves_continuous K Co Si cs n)))
+      (circle_multiple K Co Si cs (s n t) (fn (u : Scalar) => s n u) (snd (circle_waves_continuous K Co Si cs n))))
+    (fn (u : Scalar) => eq_sym Scalar (c n (t - u)) (c n t * c n u + s n t * s n u) (cosine_wave_difference K Co Si cs n t u))) ;
+Schema moved_sum_continuous (n : Nat) (t : Scalar) : Good (fn (u : Scalar) => D n (t - u)) :=
+  (nat_rec (n. Good (fn (u : Scalar) => D n (t - u))) (circle_constant K Co Si cs 1)
+    (n. h. circle_sum K Co Si cs (fn (u : Scalar) => D n (t - u)) (fn (u : Scalar) => c (succ n) (t - u) + c (succ n) (t - u)) h
+      (circle_sum K Co Si cs (fn (u : Scalar) => c (succ n) (t - u)) (fn (u : Scalar) => c (succ n) (t - u)) (moved_wave_continuous K Co Si cs (succ n) t)
+        (moved_wave_continuous K Co Si cs (succ n) t))) n) ;
+Schema moved_kernel_continuous (n : Nat) (t : Scalar) : Good (fn (u : Scalar) => F n (t - u)) :=
+  (nat_rec (n. Good (fn (u : Scalar) => F n (t - u))) (circle_constant K Co Si cs 0)
+    (n. h. circle_sum K Co Si cs (fn (u : Scalar) => F n (t - u)) (fn (u : Scalar) => D n (t - u)) h (moved_sum_continuous K Co Si cs n t)) n) ;
+Section (J : (Pi (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) -> (rel (ring K)))) (m : IsCircleMean K Co Si cs J) ;
+Schema mean_same (f g : RealMap) (h : Good f) (j : Good g) (e : (Forall (t : Scalar) -> f t = g t)) : J f = J g := ((fst (fst m)) f g h j e) ;
+Schema mean_of_sum (f g : RealMap) (h : Good f) (j : Good g) : J (fn (t : Scalar) => f t + g t) = J f + J g := ((snd (fst m)) f g h j) ;
+Schema mean_of_multiple (a : Scalar) (f : RealMap) (h : Good f) : J (fn (t : Scalar) => a * f t) = a * J f := ((fst (snd m)) a f h) ;
+Schema mean_not_negative (f : RealMap) (h : Good f) (p : (Forall (t : Scalar) -> 0 <= f t)) : 0 <= J f := ((fst (snd (snd m))) f h p) ;
+Schema mean_constant (a : Scalar) : J (fn (t : Scalar) => a) = a :=
+  (calc J (fn (t : Scalar) => a) = J (fn (t : Scalar) => a * 1) by mean_same K Co Si cs J m (fn (t : Scalar) => a) (fn (t : Scalar) => a * 1)
+    (circle_constant K Co Si cs a) (circle_constant K Co Si cs (a * 1)) (fn (t : Scalar) => (calc a = a * 1 by algebra)) at J (fn (t : Scalar) => a)
+    = a * J (fn (t : Scalar) => 1) by mean_of_multiple K Co Si cs J m a (fn (t : Scalar) => 1) (circle_constant K Co Si cs 1) = a * 1 by fst
+      (snd (snd (snd m))) = a by algebra) ;
+Schema mean_monotone (f g : RealMap) (h : Good f) (j : Good g) (l : (Forall (t : Scalar) -> f t <= g t)) : J f <= J g :=
+  proof
+    have h' : Good (fn (t : Scalar) => (-1) * f t) by circle_multiple K Co Si cs (-1) f h
+    have p : 0 <= J (fn (t : Scalar) => g t + (-1) * f t) by mean_not_negative K Co Si cs J m (fn (t : Scalar) => g t + (-1) * f t)
+      (circle_sum K Co Si cs g (fn (t : Scalar) => (-1) * f t) j h')
+      (fn (t : Scalar) => (calc 0 <= g t - f t by fsub_nonneg K (f t) (g t) (l t) = g t + (-1) * f t by algebra))
+    show J f <= J g by (calc J f = J f + 0 by algebra <= J f + J (fn (t : Scalar) => g t + (-1) * f t) by fle_add_both K (J f) (J f) 0
+      (J (fn (t : Scalar) => g t + (-1) * f t)) (fle_refl K (J f)) p
+      = J f + (J g + J (fn (t : Scalar) => (-1) * f t)) by mean_of_sum K Co Si cs J m g (fn (t : Scalar) => (-1) * f t) j h' = J f +
+        (J g + (-1) * J f) by mean_of_multiple K Co Si cs J m (-1) f h = J g by algebra)
+  qed ;
+Schema mean_size (f g : RealMap) (h : Good f) (j : Good g) (l : (Forall (t : Scalar) -> |f t| <= g t)) : |J f| <= J g :=
+  (fabs_le K (J f) (J g) (mean_monotone K Co Si cs J m f g h j (fn (t : Scalar) => fle_trans K (f t) (|f t|) (g t) (fle_abs K (f t)) (l t)))
+    (calc -(J f) = (-1) * J f by algebra = J (fn (t : Scalar) => (-1) * f t) by sym mean_of_multiple K Co Si cs J m (-1) f h
+      <= J g by mean_monotone K Co Si cs J m (fn (t : Scalar) => (-1) * f t) g (circle_multiple K Co Si cs (-1) f h) j
+        (fn (t : Scalar) => (calc (-1) * f t = -(f t) by algebra <= |f t| by fneg_le_abs K (f t) <= g t by l t)))) ;
+# the mean of a function that is a A + b B at each point
+Schema mean_combination (a b : Scalar) (A B h : RealMap) (gA : Good A) (gB : Good B) (gh : Good h) (e : (Forall (t : Scalar) -> h t = a * A t + b * B t))
+  : J h = a * J A + b * J B :=
+  (calc J h = J (fn (t : Scalar) => a * A t + b * B t) by mean_same K Co Si cs J m h (fn (t : Scalar) => a * A t + b * B t) gh
+    (circle_sum K Co Si cs (fn (t : Scalar) => a * A t) (fn (t : Scalar) => b * B t) (circle_multiple K Co Si cs a A gA)
+    (circle_multiple K Co Si cs b B gB)) e at J h
+    = J (fn (t : Scalar) => a * A t) + J (fn (t : Scalar) => b * B t) by mean_of_sum K Co Si cs J m (fn (t : Scalar) => a * A t) (fn (t : Scalar) => b * B t)
+      (circle_multiple K Co Si cs a A gA) (circle_multiple K Co Si cs b B gB)
+    = a * J A + J (fn (t : Scalar) => b * B t) by mean_of_multiple K Co Si cs J m a A gA = a * J A + b * J B by mean_of_multiple K Co Si cs J m b B gB) ;
+# the mean of a(u) c_n(t - u), and of a(u) times the kernel, for a continuous a
+Schema wave_product_split (x a b p q w : Scalar) (e : w = p * a + q * b) : x * w = p * (x * a) + q * (x * b) :=
+  (calc x * w = x * (p * a + q * b) by e = p * (x * a) + q * (x * b) by algebra) ;
+Schema mean_with_wave (a : RealMap) (h : Good a) (n : Nat) (t : Scalar) : J (fn (u : Scalar) => a u * c n (t - u)) = c n t * J
+  (fn (u : Scalar) => a u * c n u) + s n t * J (fn (u : Scalar) => a u * s n u) :=
+  (mean_combination K Co Si cs J m (c n t) (s n t) (fn (u : Scalar) => a u * c n u) (fn (u : Scalar) => a u * s n u) (fn (u : Scalar) => a u * c n (t - u))
+    (circle_product K Co Si cs a (fn (u : Scalar) => c n u) h (fst (circle_waves_continuous K Co Si cs n)))
+      (circle_product K Co Si cs a (fn (u : Scalar) => s n u) h (snd (circle_waves_continuous K Co Si cs n)))
+    (circle_product K Co Si cs a (fn (u : Scalar) => c n (t - u)) h (moved_wave_continuous K Co Si cs n t))
+    (fn (u : Scalar) => wave_product_split K Co Si cs J m (a u) (c n u) (s n u) (c n t) (s n t) (c n (t - u)) (cosine_wave_difference K Co Si cs n t u))) ;
+Schema mean_with_sum_step (a b w : RealMap) (h : Good a) (j : Good b) (k : Good w) : J (fn (u : Scalar) => a u * (b u + w u)) = J
+  (fn (u : Scalar) => a u * b u) + J (fn (u : Scalar) => a u * w u) :=
+  (calc J (fn (u : Scalar) => a u * (b u + w u)) = J (fn (u : Scalar) => a u * b u + a u * w u)
+      by mean_same K Co Si cs J m (fn (u : Scalar) => a u * (b u + w u)) (fn (u : Scalar) => a u * b u + a u * w u)
+        (circle_product K Co Si cs a (fn (u : Scalar) => b u + w u) h (circle_sum K Co Si cs b w j k))
+        (circle_sum K Co Si cs (fn (u : Scalar) => a u * b u) (fn (u : Scalar) => a u * w u) (circle_product K Co Si cs a b h j)
+          (circle_product K Co Si cs a w h k)) (fn (u : Scalar) => (calc a u * (b u + w u) = a u * b u + a u * w u by algebra)) at J
+          (fn (u : Scalar) => a u * (b u + w u))
+    = J (fn (u : Scalar) => a u * b u) + J (fn (u : Scalar) => a u * w u) by mean_of_sum K Co Si cs J m (fn (u : Scalar) => a u * b u)
+      (fn (u : Scalar) => a u * w u) (circle_product K Co Si cs a b h j) (circle_product K Co Si cs a w h k)) ;
+# See the head of the file.
+# Example: for f = 1 it is n for each t.
+abbrevTerm smoothedSum (f : RealMap) (n : Nat) (t : Scalar) : Scalar := J (fn (u : Scalar) => f u * F n (t - u)) ;
+Section (P : (Pi (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) -> prop)) (w : IsWaveClass K Co Si cs P) ;
+Schema class_has_wave (a : RealMap) (h : Good a) (n : Nat) : P (fn (t : Scalar) => J (fn (u : Scalar) => a u * c n (t - u))) :=
+  ((fst (fst w)) (fn (t : Scalar) => J (fn (u : Scalar) => a u * c n u) * c n t + J (fn (u : Scalar) => a u * s n u) * s n t)
+    (fn (t : Scalar) => J (fn (u : Scalar) => a u * c n (t - u)))
+    ((snd (fst w)) (fn (t : Scalar) => J (fn (u : Scalar) => a u * c n u) * c n t) (fn (t : Scalar) => J (fn (u : Scalar) => a u * s n u) * s n t)
+      ((fst (snd w)) (J (fn (u : Scalar) => a u * c n u)) (fn (t : Scalar) => c n t) (fst ((snd (snd w)) n)))
+        ((fst (snd w)) (J (fn (u : Scalar) => a u * s n u)) (fn (t : Scalar) => s n t) (snd ((snd (snd w)) n))))
+    (fn (t : Scalar) => (calc J (fn (u : Scalar) => a u * c n u) * c n t + J (fn (u : Scalar) => a u * s n u) * s n t = c n t * J
+      (fn (u : Scalar) => a u * c n u) + s n t * J (fn (u : Scalar) => a u * s n u) by algebra = J
+      (fn (u : Scalar) => a u * c n (t - u)) by sym mean_with_wave K Co Si cs J m a h n t))) ;
+Schema class_adds (a : RealMap) (h : Good a) (b v : (Pi (t : Scalar) -> RealMap)) (j : (Forall (t : Scalar) -> Good (b t)))
+  (k : (Forall (t : Scalar) -> Good (v t)))
+    (p : P (fn (t : Scalar) => J (fn (u : Scalar) => a u * (b t) u))) (q : P (fn (t : Scalar) => J (fn (u : Scalar) => a u * (v t) u))) : P
+      (fn (t : Scalar) => J (fn (u : Scalar) => a u * ((b t) u + (v t) u))) :=
+  ((fst (fst w)) (fn (t : Scalar) => J (fn (u : Scalar) => a u * (b t) u) + J (fn (u : Scalar) => a u * (v t) u))
+    (fn (t : Scalar) => J (fn (u : Scalar) => a u * ((b t) u + (v t) u)))
+    ((snd (fst w)) (fn (t : Scalar) => J (fn (u : Scalar) => a u * (b t) u)) (fn (t : Scalar) => J (fn (u : Scalar) => a u * (v t) u)) p q)
+    (fn (t : Scalar) => eq_sym Scalar (J (fn (u : Scalar) => a u * ((b t) u + (v t) u)))
+      (J (fn (u : Scalar) => a u * (b t) u) + J (fn (u : Scalar) => a u * (v t) u)) (mean_with_sum_step K Co Si cs J m a (b t) (v t) h (j t) (k t)))) ;
+Schema class_has_sum (a : RealMap) (h : Good a) (n : Nat) : P (fn (t : Scalar) => J (fn (u : Scalar) => a u * D n (t - u))) :=
+  (nat_rec (n. P (fn (t : Scalar) => J (fn (u : Scalar) => a u * D n (t - u))))
+    ((fst (fst w)) (fn (t : Scalar) => J (fn (u : Scalar) => a u * c zero (t - u))) (fn (t : Scalar) => J (fn (u : Scalar) => a u * 1))
+      (class_has_wave K Co Si cs J m P w a h zero)
+      (fn (t : Scalar) => mean_same K Co Si cs J m (fn (u : Scalar) => a u * c zero (t - u)) (fn (u : Scalar) => a u * 1)
+        (circle_product K Co Si cs a (fn (u : Scalar) => c zero (t - u)) h (moved_wave_continuous K Co Si cs zero t))
+        (circle_product K Co Si cs a (fn (u : Scalar) => 1) h (circle_constant K Co Si cs 1))
+        (fn (u : Scalar) => eq_map Scalar Scalar (z. a u * z) (c zero (t - u)) 1 (fst (wave_zero K Co Si cs (t - u))))))
+    (n. p. class_adds K Co Si cs J m P w a h (fn (t u : Scalar) => D n (t - u)) (fn (t u : Scalar) => c (succ n) (t - u) + c (succ n) (t - u))
+      (fn (t : Scalar) => moved_sum_continuous K Co Si cs n t)
+      (fn (t : Scalar) => circle_sum K Co Si cs (fn (u : Scalar) => c (succ n) (t - u)) (fn (u : Scalar) => c (succ n) (t - u))
+        (moved_wave_continuous K Co Si cs (succ n) t) (moved_wave_continuous K Co Si cs (succ n) t)) p
+      (class_adds K Co Si cs J m P w a h (fn (t u : Scalar) => c (succ n) (t - u)) (fn (t u : Scalar) => c (succ n) (t - u))
+        (fn (t : Scalar) => moved_wave_continuous K Co Si cs (succ n) t) (fn (t : Scalar) => moved_wave_continuous K Co Si cs (succ n) t)
+        (class_has_wave K Co Si cs J m P w a h (succ n)) (class_has_wave K Co Si cs J m P w a h (succ n))))
+    n) ;
+# See the head of the file.
+Schema smoothed_in_class (f : RealMap) (h : Good f) (n : Nat) : P (fn (t : Scalar) => smoothedSum K Co Si cs J m f n t) :=
+  (nat_rec (n. P (fn (t : Scalar) => smoothedSum K Co Si cs J m f n t))
+    ((fst (fst w)) (fn (t : Scalar) => 0 * c zero t) (fn (t : Scalar) => J (fn (u : Scalar) => f u * 0))
+      ((fst (snd w)) 0 (fn (t : Scalar) => c zero t) (fst ((snd (snd w)) zero)))
+      (fn (t : Scalar) => (calc 0 * c zero t = 0 * J f by algebra = J (fn (u : Scalar) => 0 * f u) by sym mean_of_multiple K Co Si cs J m 0 f h
+        = J (fn (u : Scalar) => f u * 0) by mean_same K Co Si cs J m (fn (u : Scalar) => 0 * f u) (fn (u : Scalar) => f u * 0)
+          (circle_multiple K Co Si cs 0 f h) (circle_product K Co Si cs f (fn (u : Scalar) => 0) h (circle_constant K Co Si cs 0))
+          (fn (u : Scalar) => (calc 0 * f u = f u * 0 by algebra)) at J (fn (u : Scalar) => 0 * f u))))
+    (n. p. class_adds K Co Si cs J m P w f h (fn (t u : Scalar) => F n (t - u)) (fn (t u : Scalar) => D n (t - u))
+      (fn (t : Scalar) => moved_kernel_continuous K Co Si cs n t) (fn (t : Scalar) => moved_sum_continuous K Co Si cs n t) p
+      (class_has_sum K Co Si cs J m P w f h n))
+    n) ;
+End ;
+Schema moved_wave_mean (n : Nat) (t : Scalar) : J (fn (u : Scalar) => c (succ n) (t - u)) = 0 :=
+  (calc J (fn (u : Scalar) => c (succ n) (t - u)) = c (succ n) t * J (fn (u : Scalar) => c (succ n) u) + s (succ n) t * J (fn (u : Scalar) => s (succ n) u)
+      by mean_combination K Co Si cs J m (c (succ n) t) (s (succ n) t) (fn (u : Scalar) => c (succ n) u) (fn (u : Scalar) => s (succ n) u)
+        (fn (u : Scalar) => c (succ n) (t - u)) (fst (circle_waves_continuous K Co Si cs (succ n))) (snd (circle_waves_continuous K Co Si cs (succ n)))
+        (moved_wave_continuous K Co Si cs (succ n) t) (fn (u : Scalar) => cosine_wave_difference K Co Si cs (succ n) t u)
+    = c (succ n) t * 0 + s (succ n) t * J (fn (u : Scalar) => s (succ n) u) by fst ((snd (snd (snd (snd m)))) n) at J (fn (u : Scalar) => c (succ n) u) = c
+      (succ n) t * 0 + s (succ n) t * 0 by snd ((snd (snd (snd (snd m)))) n) at J (fn (u : Scalar) => s (succ n) u) = 0 by algebra) ;
+Schema moved_sum_mean (n : Nat) (t : Scalar) : J (fn (u : Scalar) => D n (t - u)) = 1 :=
+  (nat_rec (n. J (fn (u : Scalar) => D n (t - u)) = 1) (fst (snd (snd (snd m))))
+    (n. h. calc J (fn (u : Scalar) => D n (t - u) + (c (succ n) (t - u) + c (succ n) (t - u))) = J (fn (u : Scalar) => D n (t - u)) + J
+      (fn (u : Scalar) => c (succ n) (t - u) + c (succ n) (t - u))
+        by mean_of_sum K Co Si cs J m (fn (u : Scalar) => D n (t - u)) (fn (u : Scalar) => c (succ n) (t - u) + c (succ n) (t - u))
+          (moved_sum_continuous K Co Si cs n t) (circle_sum K Co Si cs (fn (u : Scalar) => c (succ n) (t - u)) (fn (u : Scalar) => c (succ n) (t - u))
+          (moved_wave_continuous K Co Si cs (succ n) t) (moved_wave_continuous K Co Si cs (succ n) t))
+      = 1 + J (fn (u : Scalar) => c (succ n) (t - u) + c (succ n) (t - u)) by h
+      = 1 + (J (fn (u : Scalar) => c (succ n) (t - u)) + J (fn (u : Scalar) => c (succ n) (t - u))) by mean_of_sum K Co Si cs J m
+        (fn (u : Scalar) => c (succ n) (t - u)) (fn (u : Scalar) => c (succ n) (t - u)) (moved_wave_continuous K Co Si cs (succ n) t)
+        (moved_wave_continuous K Co Si cs (succ n) t)
+      = 1 + (0 + 0) by eq_map Scalar Scalar (z. z + z) (J (fn (u : Scalar) => c (succ n) (t - u))) 0 (moved_wave_mean K Co Si cs J m n t) = 1 by algebra)
+    n) ;
+Schema kernel_mean (n : Nat) (t : Scalar) : J (fn (u : Scalar) => F n (t - u)) = fnat K n :=
+  (nat_rec (n. J (fn (u : Scalar) => F n (t - u)) = fnat K n) (mean_constant K Co Si cs J m 0)
+    (n. h. calc J (fn (u : Scalar) => F n (t - u) + D n (t - u)) = J (fn (u : Scalar) => F n (t - u)) + J
+      (fn (u : Scalar) => D n (t - u)) by mean_of_sum K Co Si cs J m (fn (u : Scalar) => F n (t - u)) (fn (u : Scalar) => D n (t - u))
+      (moved_kernel_continuous K Co Si cs n t) (moved_sum_continuous K Co Si cs n t)
+      = fnat K n + J (fn (u : Scalar) => D n (t - u)) by h = fnat K n + 1 by moved_sum_mean K Co Si cs J m n t)
+    n) ;
+Schema shifted_weight (x y w : Scalar) : (x + (-y)) * w = 1 * (x * w) + (-y) * w := (calc (x + (-y)) * w = 1 * (x * w) + (-y) * w by algebra) ;
+Schema mean_of_shifted (f G : RealMap) (h : Good f) (g : Good G) (a : Scalar) : J (fn (u : Scalar) => (f u + (-a)) * G u) = J
+  (fn (u : Scalar) => f u * G u) - a * J G :=
+  (calc J (fn (u : Scalar) => (f u + (-a)) * G u) = 1 * J (fn (u : Scalar) => f u * G u) + (-a) * J G by mean_combination K Co Si cs J m 1 (-a)
+    (fn (u : Scalar) => f u * G u) G (fn (u : Scalar) => (f u + (-a)) * G u) (circle_product K Co Si cs f G h g) g
+        (circle_product K Co Si cs (fn (u : Scalar) => f u + (-a)) G (circle_sum K Co Si cs f (fn (u : Scalar) => -a) h (circle_constant K Co Si cs (-a))) g)
+          (fn (u : Scalar) => shifted_weight K Co Si cs J m (f u) a (G u))
+    = J (fn (u : Scalar) => f u * G u) - a * J G by algebra) ;
+Schema mean_of_bound (G : RealMap) (g : Good G) (a b : Scalar) : J (fn (u : Scalar) => a * G u + b) = a * J G + b :=
+  (calc J (fn (u : Scalar) => a * G u + b) = J (fn (u : Scalar) => a * G u) + J (fn (u : Scalar) => b) by mean_of_sum K Co Si cs J m
+    (fn (u : Scalar) => a * G u) (fn (u : Scalar) => b) (circle_multiple K Co Si cs a G g) (circle_constant K Co Si cs b)
+    = a * J G + J (fn (u : Scalar) => b) by mean_of_multiple K Co Si cs J m a G g = a * J G + b by mean_constant K Co Si cs J m b) ;
+# |J (f G) - a J G| <= e J G + b if |(f - a) G| <= e G + b at each point
+Schema weighted_mean_near (f G : RealMap) (h : Good f) (g : Good G) (a e b N : Scalar) (q : J G = N)
+  (l : (Forall (u : Scalar) -> |(f u + (-a)) * G u| <= e * G u + b)) : |J (fn (u : Scalar) => f u * G u) - a * N| <= e * N + b :=
+  (calc |J (fn (u : Scalar) => f u * G u) - a * N| = |J (fn (u : Scalar) => f u * G u) - a * J G| by sym q = |J
+    (fn (u : Scalar) => (f u + (-a)) * G u)| by sym mean_of_shifted K Co Si cs J m f G h g a
+    <= J (fn (u : Scalar) => e * G u + b) by mean_size K Co Si cs J m (fn (u : Scalar) => (f u + (-a)) * G u) (fn (u : Scalar) => e * G u + b)
+      (circle_product K Co Si cs (fn (u : Scalar) => f u + (-a)) G (circle_sum K Co Si cs f (fn (u : Scalar) => -a) h (circle_constant K Co Si cs (-a))) g)
+      (circle_sum K Co Si cs (fn (u : Scalar) => e * G u) (fn (u : Scalar) => b) (circle_multiple K Co Si cs e G g) (circle_constant K Co Si cs b)) l
+    = e * J G + b by mean_of_bound K Co Si cs J m G g e b = e * N + b by q) ;
+Schema turned_value_bound (x y b : Scalar) (l : |y - x| <= b) : |x + (-y)| <= b :=
+  (calc |x + (-y)| = |y - x| by distance_flipped K x y at |x + (-y)| <= b by l) ;
+# See the head of the file.
+Schema smoothed_error (f : RealMap) (h : Good f) (e C : Scalar) (C0 : 0 <= C) (b : (Forall (t u : Scalar) -> |f t - f u| <= e + C * circleGap K Co Si cs t u))
+  (n : Nat) (t : Scalar)
+    : |smoothedSum K Co Si cs J m f n t - f t * fnat K n| <= e * fnat K n + C * (1 + 1) :=
+  (weighted_mean_near K Co Si cs J m f (fn (u : Scalar) => F n (t - u)) h (moved_kernel_continuous K Co Si cs n t) (f t) e (C * (1 + 1)) (fnat K n)
+    (kernel_mean K Co Si cs J m n t)
+    (fn (u : Scalar) => kernel_bound K (f u + (-(f t))) (F n (t - u)) e C (circleGap K Co Si cs t u) (c n (t - u)) (fejer_nonneg K Co Si cs n (t - u)) C0
+      (turned_value_bound K Co Si cs J m (f u) (f t) (e + C * circleGap K Co Si cs t u) (b t u)) (fejer_closed K Co Si cs n (t - u))
+      (calc | -(c n (t - u))| = |c n (t - u)| by fabs_neg K (c n (t - u)) at | -(c n (t - u))| <= 1 by cosine_at_most_one K Co Si cs (fnat K n * (t - u))))) ;
+Schema smoothed_near (f : RealMap) (h : Good f) (e C : Scalar) (e0 : 0 < e) (C0 : 0 <= C)
+  (b : (Forall (t u : Scalar) -> |f t - f u| <= e + C * circleGap K Co Si cs t u)) (n : Nat) (l : C * (1 + 1) * inv e < fnat K n) (t : Scalar)
+    : |inv (fnat K n) * smoothedSum K Co Si cs J m f n t - f t| <= e + e :=
+  (mean_error K (fnat K n) (smoothedSum K Co Si cs J m f n t) (f t) e C
+    (fle_lt_trans K 0 (C * (1 + 1) * inv e) (fnat K n) (fmul_nonneg K (C * (1 + 1)) (inv e) (fmul_nonneg K C (1 + 1) C0 (fst (ftwo_pos K)))
+      (fst (finv_pos K e e0))) l)
+    (smoothed_error K Co Si cs J m f h e C C0 b n t) (enough_waves K (C * (1 + 1)) e (fnat K n) e0 l)) ;
+# See the head of the file.
+Schema circle_approximation (ar : (Forall (x : Scalar) -> BelowNatural K x)) (P : (Pi (f : RealMap) -> prop)) (w : IsWaveClass K Co Si cs P) (f : RealMap)
+  (h : Good f) (e : Scalar) (e0 : 0 < e)
+    : (Exists (p : RealMap) * Both (P p) (Both (Good p) (Forall (t : Scalar) -> |p t - f t| <= e))) :=
+  (exists_elim (C. b. exists_elim (n. l. exists_intro (p. Both (P p) (Both (Good p) (Forall (t : Scalar) -> |p t - f t| <= e)))
+    (fn (t : Scalar) => inv (fnat K n) * smoothedSum K Co Si cs J m f n t)
+      (both (P (fn (t : Scalar) => inv (fnat K n) * smoothedSum K Co Si cs J m f n t))
+        (Both (Good (fn (t : Scalar) => inv (fnat K n) * smoothedSum K Co Si cs J m f n t))
+        (Forall (t : Scalar) -> |inv (fnat K n) * smoothedSum K Co Si cs J m f n t - f t| <= e))
+        ((fst (snd w)) (inv (fnat K n)) (fn (t : Scalar) => smoothedSum K Co Si cs J m f n t) (smoothed_in_class K Co Si cs J m P w f h n))
+        (both (Good (fn (t : Scalar) => inv (fnat K n) * smoothedSum K Co Si cs J m f n t))
+          (Forall (t : Scalar) -> |inv (fnat K n) * smoothedSum K Co Si cs J m f n t - f t| <= e)
+          (circle_multiple K Co Si cs (inv (fnat K n)) (fn (t : Scalar) => smoothedSum K Co Si cs J m f n t)
+            (smoothed_in_class K Co Si cs J m (fn (g : RealMap) => Good g) (good_wave_class K Co Si cs) f h n))
+          (fn (t : Scalar) => (calc |inv (fnat K n) * smoothedSum K Co Si cs J m f n t - f t| <= half * e + half * e by smoothed_near K Co Si cs J m f h
+            (half * e) C (fhalf_of_pos K e e0) (fst b) (snd b) n l t = e by fhalf_sum K e)))))
+    (ar (C * (1 + 1) * inv (half * e)))) (h (half * e) (fhalf_of_pos K e e0))) ;
+End ;
+End ;

@@ -1,0 +1,195 @@
+# texts/functional_analysis/wave_multiplier.obt
+# The unitary group M(t) = C(t) + i S(t) from two families of symmetric operators that obey the laws of cosine and sine.
+#
+#   wavesOf C S        the family t -> C(t) + i S(t)
+# Proved:
+# - waves_linear, waves_start, waves_add, waves_keep_square: M(t) is linear, M(0) = 1, M(s + t) = M(s) M(t) and |M(t) x| = |x|;
+# - continuous_from_dense: contractions T(t) with T(t) x -> x for t -> 0 for the vectors x with a slope have this for each x, if such x are dense;
+# - waves_flow: if M(t) multiplies the functions on the plane by e^(itx) (wave_slopes.obt), it is strongly continuous.
+#
+# [WHY] The multiplications by the bounded functions cos(tx) and sin(tx) on L^2 exist (../integration/l2_multiplier.obt), so no theory of complex multipliers is needed.
+use "wave_plane.obt" ;
+use "circle_space.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (T : TimeFamily K E) (l : FamilyLinear K E T) (c : IsContraction K E T) ;
+open normed_signs K ;
+let Quarter e := (half * (half * e)) ;
+Schema values_stay_near (h e : Scalar) (h0 : 0 <= h) (x v : Vec E) (a : IsNear K E e v x) : IsNear K E e ((T h) x) ((T h) v) :=
+  (transport Scalar (z. IsNear K E z ((T h) x) ((T h) v)) (1 * e) e (calc 1 * e = e by algebra)
+    (near_after_bounded K E T T (T h) (l h) 1 (fzero_lt_one K) (c h h0) e x v (near_flip K E e v x a))) ;
+Schema near_in_steps (d : Scalar) (x v y z : Vec E) (a : IsNear K E d x y) (b : IsNear K E d y z) (k : IsNear K E (d + d) z v) : IsNear K E
+  (d + d + (d + d)) x v :=
+  (near_trans K E (d + d) (d + d) x z v (near_trans K E d d x y z a b) k) ;
+Schema quarters_make_whole (e : Scalar) : Quarter e + Quarter e + (Quarter e + Quarter e) = e :=
+  (eq_trans Scalar (Quarter e + Quarter e + (Quarter e + Quarter e)) (half * e + half * e) e
+    (eq_map Scalar Scalar (z. z + z) (Quarter e + Quarter e) (half * e) (fhalf_sum K (half * e))) (fhalf_sum K e)) ;
+# See the head of the file.
+Schema continuous_from_dense (d : MeetsEachBall K E (fn (x : Vec E) => (Exists (y : Vec E) * HasSlope0 K E T x y))) : StronglyContinuous K E T :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) =>
+    proof
+      let q := (half * (half * e))
+      have q0 : 0 < q by fhalf_of_pos K (half * e) (fhalf_of_pos K e e0)
+      obtain v where k : Both (Exists (y : Vec E) * HasSlope0 K E T v y) (IsNear K E q v x) by d x q q0
+      obtain y where s by fst k
+      obtain r where j by (continuous_at_slope K E T v y s) q q0
+      show (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((T h) x) x)) by
+        exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((T h) x) x)) r
+          (both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r) -> IsNear K E e ((T h) x) x) (fst j)
+            (fn (h : Scalar) (h0 : 0 <= h) (i : h <= r) => transport Scalar (z. IsNear K E z ((T h) x) x) (q + q + (q + q)) e (quarters_make_whole K E T l c e)
+              (near_in_steps K E T l c q ((T h) x) x ((T h) v) v (values_stay_near K E T l c h q h0 x v (snd k)) ((snd j) h h0 i)
+                (near_less K E q (q + q) (fle_add_nonneg K q q (fst q0)) v x (snd k)))))
+    qed) ;
+End ;
+
+Section (E : InnerProductSpace) (A : Relation E) ;
+open inner_signs E ;
+let Has := (fn (x : Vec) => (Exists (y : Vec) * A x y)) ;
+Schema domain_of_relation (s : (Forall (x y z w : Vec) (k : A x z) (l : A y w) -> A (x + y) (z + w)))
+  (c : (Forall (d : Complex) (x z : Vec) (k : A x z) -> A (d \Scaling x) (d \Scaling z)))
+  : IsLinearDomain E (x. Has x) :=
+  (both (Forall (x y : Vec) (a : Has x) (b : Has y) -> Has (x + y)) (Forall (c : Complex) (x : Vec) (a : Has x) -> Has (c \Scaling x))
+    (fn (x y : Vec) (a : Has x) (b : Has y) => exists_elim (z. k. exists_elim (w. l. exists_intro (z. A (x + y) z) (z + w) (s x y z w k l)) b) a)
+    (fn (d : Complex) (x : Vec) (a : Has x) => exists_elim (z. k. exists_intro (z. A (d \Scaling x) z) (d \Scaling z) (c d x z k)) a)) ;
+End ;
+
+Section (E : InnerProductSpace) (i : rel (cf_ring (field_of E))) (u : IsImaginaryNumber E i) (Cq Sq : (Pi (t : el (Rx E)) -> Operator E)) ;
+open inner_signs E ;
+let Fam := (Pi (t : Real) -> Operator E) ;
+# Example: L^2(R), C(t) and S(t) the multiplications by cos(tx) and sin(tx): M(t) f = e^(itx) f.
+# Counterexample: C(t) = 1 and S(t) = 1 for all t: M(t) = 1 + i is no isometry.
+abbrevTerm wavesOf : Fam := (fn (t : Real) (x : Vec) => (Cq t) x + i \Scaling (Sq t) x) ;
+let M := (wavesOf E i u Cq Sq) ;
+Section (lC : (Forall (t : el (Rx E)) -> IsLinearOperator E (Cq t))) (lS : (Forall (t : el (Rx E)) -> IsLinearOperator E (Sq t))) ;
+Schema waves_linear (t : Real) : IsLinearOperator E (M t) :=
+  (both (Forall (x y : Vec) -> (M t) (x + y) = (M t) x + (M t) y) (Forall (d : Complex) (x : Vec) -> (M t) (d \Scaling x) = d \Scaling ((M t) x))
+    (fn (x y : Vec) => (calc (Cq t) (x + y) + i \Scaling (Sq t) (x + y) = (Cq t) x + (Cq t) y + i \Scaling (Sq t) (x + y) by (fst (lC t)) x y
+      = (Cq t) x + (Cq t) y + i \Scaling ((Sq t) x + (Sq t) y) by (fst (lS t)) x y
+      = (Cq t) x + (Cq t) y + (i \Scaling (Sq t) x + i \Scaling (Sq t) y) by scale_sum_of_vectors E i ((Sq t) x) ((Sq t) y)
+      = (Cq t) x + i \Scaling (Sq t) x + ((Cq t) y + i \Scaling (Sq t) y) by algebra))
+    (fn (d : Complex) (x : Vec) => (calc (Cq t) (d \Scaling x) + i \Scaling (Sq t) (d \Scaling x) = d \Scaling (Cq t) x + i \Scaling (Sq t) (d \Scaling x) by
+      (snd (lC t)) d x
+      = d \Scaling (Cq t) x + i \Scaling (d \Scaling (Sq t) x) by (snd (lS t)) d x
+      = d \Scaling (Cq t) x + d \Scaling (i \Scaling (Sq t) x) by numbers_swap E i d ((Sq t) x)
+      = d \Scaling ((Cq t) x + i \Scaling (Sq t) x) by sym scale_sum_of_vectors E d ((Cq t) x) (i \Scaling (Sq t) x)))) ;
+Schema waves_start (zC : (Forall (x : Vec) -> (Cq 0_R) x = x)) (zS : (Forall (x : Vec) -> (Sq 0_R) x = 0)) (x : Vec) : (M 0_R) x = x :=
+  (calc (Cq 0_R) x + i \Scaling (Sq 0_R) x = x + i \Scaling (Sq 0_R) x by zC x = x + i \Scaling 0 by zS x = x + 0 by multiple_of_none E i = x by algebra) ;
+Schema imaginary_double (x : Vec) : i \Scaling (i \Scaling x) = - x := (eq_trans Vec (i \Scaling (i \Scaling x)) (complex (-_R 1_R) \Scaling x) (- x)
+  (imaginary_twice E i u x) (opposite_multiple_value E x)) ;
+Schema four_waves (a b p q : Vec) : a - b + (p + q) = a + p + (q + (- b)) := (calc a - b + (p + q) = a + p + (q + (- b)) by algebra) ;
+Schema waves_add (aC : (Forall (s t : Real) (x : Vec) -> (Cq (s +_R t)) x = (Cq s) ((Cq t) x) - (Sq s) ((Sq t) x)))
+  (aS : (Forall (s t : Real) (x : Vec) -> (Sq (s +_R t)) x = (Sq s) ((Cq t) x) + (Cq s) ((Sq t) x))) (s t : Real) (x : Vec) : (M (s +_R t)) x = (M s) ((M t) x)
+    :=
+  proof
+    let a := ((Cq t) x)
+    let b := ((Sq t) x)
+    have k : (M (s +_R t)) x = (Cq s) a - (Sq s) b + (i \Scaling (Sq s) a + i \Scaling (Cq s) b) by
+      (calc (Cq (s +_R t)) x + i \Scaling (Sq (s +_R t)) x = (Cq s) a - (Sq s) b + i \Scaling (Sq (s +_R t)) x by aC s t x
+        = (Cq s) a - (Sq s) b + i \Scaling ((Sq s) a + (Cq s) b) by aS s t x = (Cq s) a - (Sq s) b +
+          (i \Scaling (Sq s) a + i \Scaling (Cq s) b) by scale_sum_of_vectors E i ((Sq s) a) ((Cq s) b))
+    have j : (M s) ((M t) x) = (Cq s) a + i \Scaling (Sq s) a + (i \Scaling (Cq s) b + (- (Sq s) b)) by
+      (calc (M s) (a + i \Scaling b) = (M s) a + (M s) (i \Scaling b) by (fst (waves_linear E i u Cq Sq lC lS s)) a (i \Scaling b)
+        = (M s) a + i \Scaling ((M s) b) by (snd (waves_linear E i u Cq Sq lC lS s)) i b
+        = (M s) a + (i \Scaling (Cq s) b + i \Scaling (i \Scaling (Sq s) b)) by scale_sum_of_vectors E i ((Cq s) b) (i \Scaling (Sq s) b)
+        = (M s) a + (i \Scaling (Cq s) b + (- (Sq s) b)) by imaginary_double E i u Cq Sq lC lS ((Sq s) b))
+    show (M (s +_R t)) x = (M s) ((M t) x) by eq_trans Vec ((M (s +_R t)) x) ((Cq s) a - (Sq s) b + (i \Scaling (Sq s) a + i \Scaling (Cq s) b))
+      ((M s) ((M t) x)) k
+      (eq_trans Vec ((Cq s) a - (Sq s) b + (i \Scaling (Sq s) a + i \Scaling (Cq s) b)) ((Cq s) a + i \Scaling (Sq s) a + (i \Scaling (Cq s) b + (- (Sq s) b)))
+        ((M s) ((M t) x))
+        (four_waves E i u Cq Sq lC lS ((Cq s) a) ((Sq s) b) (i \Scaling (Sq s) a) (i \Scaling (Cq s) b))
+        (eq_sym Vec ((M s) ((M t) x)) ((Cq s) a + i \Scaling (Sq s) a + (i \Scaling (Cq s) b + (- (Sq s) b))) j))
+  qed ;
+Section (yC : (Forall (t : el (Rx E)) (x y : el (vectors E)) -> Id (el (Cx E)) (ip E ((Cq t) x) y) (ip E x ((Cq t) y))))
+  (yS : (Forall (t : el (Rx E)) (x y : el (vectors E)) -> Id (el (Cx E)) (ip E ((Sq t) x) y) (ip E x ((Sq t) y))))
+  (cc : (Forall (t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((Cq t) ((Sq t) x)) ((Sq t) ((Cq t) x))))
+  (sq : (Forall (t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) (gadd (vectors E) ((Cq t) ((Cq t) x)) ((Sq t) ((Sq t) x))) x)) ;
+Schema waves_parts_swap (t : Real) (x : Vec) : inner ((Cq t) x) ((Sq t) x) =_C inner ((Sq t) x) ((Cq t) x) :=
+  (eq_trans Complex (inner ((Cq t) x) ((Sq t) x)) (inner x ((Cq t) ((Sq t) x))) (inner ((Sq t) x) ((Cq t) x)) (yC t x ((Sq t) x))
+    (eq_trans Complex (inner x ((Cq t) ((Sq t) x))) (inner x ((Sq t) ((Cq t) x))) (inner ((Sq t) x) ((Cq t) x))
+      (eq_map Vec Complex (v. inner x v) ((Cq t) ((Sq t) x)) ((Sq t) ((Cq t) x)) (cc t x))
+      (eq_sym Complex (inner ((Sq t) x) ((Cq t) x)) (inner x ((Sq t) ((Cq t) x))) (yS t x ((Cq t) x))))) ;
+Schema waves_squares_product (t : Real) (x : Vec) : inner ((Cq t) x) ((Cq t) x) +_C inner ((Sq t) x) ((Sq t) x) =_C inner x x :=
+  (eq_trans Complex (inner ((Cq t) x) ((Cq t) x) +_C inner ((Sq t) x) ((Sq t) x)) (inner x ((Cq t) ((Cq t) x)) +_C inner x ((Sq t) ((Sq t) x))) (inner x x)
+    (eq_trans Complex (inner ((Cq t) x) ((Cq t) x) +_C inner ((Sq t) x) ((Sq t) x)) (inner x ((Cq t) ((Cq t) x)) +_C inner ((Sq t) x) ((Sq t) x))
+      (inner x ((Cq t) ((Cq t) x)) +_C inner x ((Sq t) ((Sq t) x)))
+      (eq_map Complex Complex (z. z +_C inner ((Sq t) x) ((Sq t) x)) (inner ((Cq t) x) ((Cq t) x)) (inner x ((Cq t) ((Cq t) x))) (yC t x ((Cq t) x)))
+      (eq_map Complex Complex (z. inner x ((Cq t) ((Cq t) x)) +_C z) (inner ((Sq t) x) ((Sq t) x)) (inner x ((Sq t) ((Sq t) x))) (yS t x ((Sq t) x))))
+    (eq_trans Complex (inner x ((Cq t) ((Cq t) x)) +_C inner x ((Sq t) ((Sq t) x))) (inner x ((Cq t) ((Cq t) x) + (Sq t) ((Sq t) x))) (inner x x)
+      (eq_sym Complex (inner x ((Cq t) ((Cq t) x) + (Sq t) ((Sq t) x))) (inner x ((Cq t) ((Cq t) x)) +_C inner x ((Sq t) ((Sq t) x)))
+        (ip_add_right E x ((Cq t) ((Cq t) x)) ((Sq t) ((Sq t) x))))
+      (eq_map Vec Complex (v. inner x v) ((Cq t) ((Cq t) x) + (Sq t) ((Sq t) x)) x (sq t x)))) ;
+Schema waves_squares (t : Real) (x : Vec) : sqnorm ((Cq t) x) +_R sqnorm ((Sq t) x) =_R sqnorm x :=
+  (creal_injective E (sqnorm ((Cq t) x) +_R sqnorm ((Sq t) x)) (sqnorm x)
+    (calc complex (sqnorm ((Cq t) x) +_R sqnorm ((Sq t) x)) =_C complex (sqnorm ((Cq t) x)) +_C complex (sqnorm ((Sq t) x)) by creal_add E (sqnorm ((Cq t) x))
+      (sqnorm ((Sq t) x))
+      =_C inner ((Cq t) x) ((Cq t) x) +_C complex (sqnorm ((Sq t) x)) by square_real E ((Cq t) x)
+      =_C inner ((Cq t) x) ((Cq t) x) +_C inner ((Sq t) x) ((Sq t) x) by square_real E ((Sq t) x)
+      =_C inner x x by waves_squares_product E i u Cq Sq lC lS yC yS cc sq t x =_C complex (sqnorm x) by sym square_real E x)) ;
+Schema waves_keep_square (t : Real) (x : Vec) : sqnorm ((M t) x) =_R sqnorm x :=
+  (eq_trans Real (sqnorm ((M t) x)) (sqnorm ((Cq t) x) +_R sqnorm ((Sq t) x)) (sqnorm x)
+    (length_with_parts E i u ((Cq t) x) ((Sq t) x) (waves_parts_swap E i u Cq Sq lC lS yC yS cc sq t x)) (waves_squares E i u Cq Sq lC lS yC yS cc sq t x)) ;
+End ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E)))
+  (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar)
+  (F : (Pi (x : el (Rx E)) -> el (Rx E))) (h : IsHump (cf_reals (field_of E)) F) (em : ExcludedMiddle) (complete : SupremumLaw (cf_reals (field_of E)))
+    (a : Averages (cf_reals (field_of E)) F F) (i : rel (cf_ring (field_of E))) (total : IsTotalMap E n nq Phi Ar m F h em complete a i)
+  (U : (Pi (t : el (Rx E)) -> Operator E)) (gU : IsUnitaryFlow E n nq U) (u : IsImaginaryNumber E i)
+  (Co Si : (Pi (x : el (Rx E)) -> el (Rx E))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si)
+  (M : (Pi (t : el (Rx E)) -> Operator E)) (mM : MultipliesByWaves E n nq Phi Ar m Co Si cs i M) (lM : (Forall (t : el (Rx E)) -> IsLinearOperator E (M t)))
+  (kM : (Forall (t : el (Rx E)) (x : el (vectors E)) -> Id (el (Rx E)) (nsq E ((M t) x)) (nsq E x))) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let Tame f := (IsTame Reals f) ;
+let Sm := (slopesOf E n nq M) ;
+let Slopes := (fn (x : Vec) => (Exists (y : Vec) * Sm x y)) ;
+Schema waves_family_linear : FamilyLinear Reals N M := (fn (t : Real) => operator_linear E n nq (M t) (lM t)) ;
+Schema waves_keep_norm (t : Real) (x : Vec) : n ((M t) x) =_R n x :=
+  (fsquare_cancel Reals (n ((M t) x)) (n x) (snd (nq ((M t) x))) (snd (nq x))
+    (eq_trans Real (n ((M t) x) *_R n ((M t) x)) (sqnorm ((M t) x)) (n x *_R n x) (fst (nq ((M t) x)))
+      (eq_trans Real (sqnorm ((M t) x)) (sqnorm x) (n x *_R n x) (kM t x) (eq_sym Real (n x *_R n x) (sqnorm x) (fst (nq x)))))) ;
+Schema waves_bounded (t : Real) : BoundedBy Reals N N (M t) 1_R :=
+  (fn (x : Vec) => fle_of_eq Reals (n ((M t) x)) (1_R *_R n x) (eq_trans Real (n ((M t) x)) (n x) (1_R *_R n x)
+    (waves_keep_norm E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM t x)
+    (eq_sym Real (1_R *_R n x) (n x) (rone_left (ring Reals) (n x))))) ;
+Schema wave_slope_multiple (d : Complex) (x y : Vec) (s : Sm x y) : Sm (d \Scaling x) (d \Scaling y) :=
+  (slope_after_bounded Reals N M M (fn (x : Vec) => d \Scaling x) (multiplying_map_linear E n nq U gU d) (1_R +_R sqabs d) (scale_bound_positive E n nq U gU d)
+    (fn (x : Vec) => scale_bound_holds E n nq U gU d x) x y (fn (h : Real) (h0 : 0_R <=_R h) => (snd (lM h)) d x) s) ;
+Schema wave_slope_sum (x y z w : Vec) (k : Sm x z) (l : Sm y w) : Sm (x + y) (z + w) :=
+  (slope0_sum Reals N M (waves_family_linear E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM) x z y w k l) ;
+Schema wave_slopes_domain : IsLinearDomain E (x. Slopes x) :=
+  (domain_of_relation E Sm (fn (x y z w : Vec) (k : Sm x z) (l : Sm y w) =>
+    wave_slope_sum E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM x y z w k l)
+      (fn (d : Complex) (x z : Vec) (k : Sm x z) => wave_slope_multiple E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM d x z k)) ;
+let Second := (fn (b c : Real) => flt Reals 1_R (fabs Reals c)) ;
+let bump := (copyOf Reals F 1_R 1_R) ;
+Schema copy_wave_slope (s b t c : Real) (s0 : pos E s) (t0 : pos E t) : Slopes (Phi (copyProduct E Phi Ar m F h Second s b t c)) :=
+  (exists_intro (y. Sm (Phi (copyProduct E Phi Ar m F h Second s b t c)) y)
+    (- (i \Scaling Phi (fn (x y : Real) => x *_R (copyOf Reals F s b) x *_R (copyOf Reals F t c) y)))
+    (multiplier_slope E n nq Phi Ar m Co Si cs i u M mM (copyOf Reals F s b) (copyOf Reals F t c) (copy_is_good em Reals complete F h a s b s0 s b s0)
+      (copy_is_good em Reals complete F h a t c t0 t c t0))) ;
+Schema zero_has_wave_slope : Slopes 0 :=
+  (transport Vec (v. Slopes v) (0_C \Scaling Phi (copyProduct E Phi Ar m F h Second 1_R 1_R 1_R 1_R)) 0
+    (group_hom_zero C (vectors E) (r. r \Scaling Phi (copyProduct E Phi Ar m F h Second 1_R 1_R 1_R 1_R))
+      (r. s. scale_sum_of_scalars E r s (Phi (copyProduct E Phi Ar m F h Second 1_R 1_R 1_R 1_R))))
+    ((snd (wave_slopes_domain E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM)) 0_C
+      (Phi (copyProduct E Phi Ar m F h Second 1_R 1_R 1_R 1_R)) (copy_wave_slope E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM 1_R 1_R 1_R 1_R (fzero_lt_one Reals) (fzero_lt_one Reals)))) ;
+Schema copies_have_wave_slopes (v : Vec) (p : (inPlaneSpan E Phi Ar m F h Second) v) : Slopes v :=
+  (p Slopes (wave_slopes_domain E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM)
+    (zero_has_wave_slope E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM)
+    (fn (s b t c : Real) (s0 : pos E s) (t0 : pos E t) (o : Second b c) => copy_wave_slope E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM s b t c s0 t0)) ;
+Schema wave_slopes_dense : MeetsEachBall Reals N Slopes :=
+  (fn (w : Vec) (e : Real) (e0 : pos E e) => exists_elim (v. k. exists_intro (v. Both (Slopes v) (IsNear Reals N e v w)) v
+    (both (Slopes v) (IsNear Reals N e v w) (copies_have_wave_slopes E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM v (fst k)) (snd k)))
+    ((span_dense E n nq Phi Ar m F h em complete a i U gU total Second (fn (f : PlaneMap) (t : Tame f) (e : Real)
+      (e0 : pos E e) => dense_beside_axis E Phi Ar m F h em complete f t e e0)) w e e0)) ;
+# See the head of the file.
+Schema waves_flow (z : (Forall (x : Vec) -> (M 0_R) x = x)) (d : (Forall (s t : Real) (x : Vec) -> (M (s +_R t)) x = (M s) ((M t) x))) : IsUnitaryFlow E n nq M
+  :=
+  (flow_intro E n nq M lM z d (fn (t : Real) (x : Vec) => (waves_bounded E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM t) x)
+    (continuous_from_dense Reals N M (waves_family_linear E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM)
+      (fn (t : Real) (t0 : 0_R <=_R t) => waves_bounded E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM t)
+      (wave_slopes_dense E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M mM lM kM))) ;
+End ;

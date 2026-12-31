@@ -1,0 +1,351 @@
+# texts/integration/exhaustion.obt
+# A function is integrable if its clipped values under a growing sequence of integrable functions are, with bounded integrals.
+#
+#   IsExhaustion G             G(0) <= G(1) <= ... are integrable functions >= 0, and G(n)(x) exceeds each number, for each x
+#   integrable_by_exhaustion   if all clip (G(n)(x)) (f(x)) are integrable, and the integrals of their absolute values are at most C, then f is integrable
+#   bumpTower n                the sum of the plateaus of radius 0, 1, ..., n - 1 around 0 in a normed space
+#   bump_exhaustion            the functions bumpTower n are an exhaustion for each integral on the bumps
+#
+# Idea: the positive parts of the clipped functions grow to the positive part of f, so monotone convergence applies. The same for -f, and f is the difference.
+# Premises: excluded middle, the supremum law, countable choice for sequences of functions, and unique choice for sequences of numbers.
+use "measurable.obt";
+use "bump_product.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- at one point ----
+Schema clip_opposite (c : Scalar) (c0 : 0 <= c) (y : Scalar) : clip K c (-y) = -clip K c y :=
+  (clip_cases K c c0 y (fn (z : Scalar) => clip K c (-y) = -z)
+    (fn (h : c <= y) =>
+      (clip_low K c c0 (-y)
+        (le_from K (-y) (-c) c y h
+          (calc -c + (-(-y)) = y + (-c) by algebra))))
+    (fn (h : y <= -c) =>
+      (calc clip K c (-y)
+        = c      by clip_high K c c0 (-y) (le_from K c (-y) y (-c) h (gcomm Group (-y) (-c)))
+        = -(-c)  by sym group_neg_neg Group c))
+    (fn (l : -c <= y) (h : y <= c) =>
+      (clip_between K c (-y)
+        (le_from K (-c) (-y) y c h
+          (calc -y + (-(-c)) = c + (-y) by algebra))
+        (le_from K (-y) c (-c) y l
+          (calc c + (-(-y)) = y + (-(-c)) by algebra))))) ;
+Schema positive_clip_grows (c : Scalar) (c0 : 0 <= c) (d : Scalar) (cd : c <= d) (y : Scalar)
+    : max 0 (clip K c y) <= max 0 (clip K d y) :=
+  ((fn (d0 : 0 <= d) =>
+      fmax_le K 0 (clip K c y) (max 0 (clip K d y)) (fle_max_left K 0 (clip K d y))
+        (clip_cases K c c0 y (fn (z : Scalar) => z <= max 0 (clip K d y))
+           (fn (h : c <= y) =>
+              clip_cases K d d0 y (fn (z : Scalar) => c <= max 0 z)
+                (fn (i : d <= y) => fle_trans K c d (max 0 d) cd (fle_max_right K 0 d))
+                (fn (i : y <= -d) =>
+                   fle_trans K c 0 (max 0 (-d))
+                     (le_from K c 0 (c + (y + 0)) (y + (-d + d))
+                        (fle_add_both K c y (y + 0) (-d + d) h (fle_add_both K y (-d) 0 d i d0))
+                        (calc 0 + (-c) = y + (-d + d) + (-(c + (y + 0)))  by algebra)) (fle_max_left K 0 (-d)))
+                (fn (l : -d <= y) (i : y <= d) => fle_trans K c y (max 0 y) h (fle_max_right K 0 y)))
+           (fn (h : y <= -c) =>
+              fle_trans K (-c) 0 (max 0 (clip K d y))
+                (le_from K (-c) 0 0 c c0 (calc 0 + (-(-c)) = c + (-0)  by algebra)) (fle_max_left K 0 (clip K d y)))
+           (fn (l : -c <= y) (h : y <= c) =>
+              clip_cases K d d0 y (fn (z : Scalar) => y <= max 0 z)
+                (fn (i : d <= y) =>
+                   fle_trans K y d (max 0 d)
+                     (le_from K y d (y + c) (c + d) (fle_add_both K y c c d h cd)
+                        (eq_sym Scalar (c + d + (-(y + c))) (d + (-y))
+                           (calc c + d + (-(y + c)) = d + (-y)  by algebra))) (fle_max_right K 0 d))
+                (fn (i : y <= -d) =>
+                   fle_trans K y 0 (max 0 (-d))
+                     (le_from K y 0 (y + 0) (-d + d) (fle_add_both K y (-d) 0 d i d0)
+                        (calc 0 + (-y) = -d + d + (-(y + 0))  by algebra)) (fle_max_left K 0 (-d)))
+                (fn (m : -d <= y) (i : y <= d) => fle_max_right K 0 y))))
+    (fle_trans K 0 c d c0 cd)) ;
+Schema positive_clip_tends (v : (Pi (n : Nat) -> Scalar)) (y : Scalar) (h : Eventually (n. |y| <= v n))
+    : TendsTo K (fn (n : Nat) => max 0 (clip K (v n) y)) (max 0 y) :=
+  (tends_eventually K
+    (fn (n : Nat) => max 0 (clip K (v n) y))
+    (max 0 y)
+    (eventually_map (n. |y| <= v n) (n. max 0 (clip K (v n) y) = max 0 y)
+      (n. l. eq_map Scalar Scalar (z. max 0 z) (clip K (v n) y) y (clip_inside K (v n) y l))
+      h)) ;
+Schema positive_parts_differ (y : Scalar) : max 0 y - max 0 (-y) = y :=
+  (or_elim (0 <= y) (y <= 0) (max 0 y - max 0 (-y) = y)
+    (h. (calc max 0 y - max 0 (-y)
+        = y - max 0 (-y)  by fmax_right K 0 y h
+        = y - 0
+            by (fmax_left K 0 (-y)
+              (le_from K (-y) 0 0 y h
+                (calc 0 + (-(-y)) = y + (-0) by algebra)))
+        = y  by algebra))
+    (h. (calc max 0 y - max 0 (-y)
+        = 0 - max 0 (-y)  by fmax_left K 0 y h
+        = 0 - (-y)
+            by (fmax_right K 0 (-y)
+              (le_from K 0 (-y) y 0 h
+                (calc -y + (-0) = 0 + (-y) by algebra)))
+        = y  by algebra))
+    (fle_total K 0 y)) ;
+Schema positive_part_below (y : Scalar) : max 0 y <= |y| :=
+  fmax_le K 0 y (|y|) (fabs_nonneg K y) (fle_abs K y) ;
+
+# ---- the theorem ----
+# G(0) <= G(1) <= ... are integrable functions >= 0 on X, and for each point x and each number c some G(n)(x) is at least c.
+# Example: the integral on the line, G(0) = 0 and G(n)(x) = n h(x/n) for n > 0, where h(x) is 1 for |x| <= 1, 0 for |x| >= 2, and 2 - |x| between.
+# Counterexample: h(x/n) for n > 0, as these numbers are at most 1. If X is uncountable, and I the sum of the values of functions with finitely many values other
+# than 0, there is no exhaustion.
+abbrevFm IsExhaustion (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (G : (Pi (n : Nat) -> NumFun K X)) :=
+  (Both
+    (Both (Forall (n : Nat) -> IsIntegrable K X L I (G n)) (Forall (n : Nat) (x : X) -> 0 <= (G n) x))
+    (Both
+      (Forall (n : Nat) (x : X) -> (G n) x <= (G (succ n)) x)
+      (Forall (x : X) (c : Scalar) -> (Exists (n : Nat) * c <= (G n) x)))) ;
+Schema exhaustion_exceeds (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (G : (Pi (n : Nat) -> NumFun K X)) (gx : IsExhaustion K X L I G) (x : X) (c : Scalar)
+    : Eventually (n. c <= (G n) x) :=
+  (exists_elim
+    (N. h. (exists_intro
+        (N. (Forall (k : Nat) -> c <= (G (nadd N k)) x))
+        N
+        (fn (k : Nat) =>
+          (fle_trans K c ((G N) x) ((G (nadd N k)) x) h
+            (growing_steps K (fn (n : Nat) => (G n) x) (fn (n : Nat) => ((fst (snd gx)) n) x) N k)))))
+    (((snd (snd gx)) x) c)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema positive_clip_integrable (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (u : NumFun K X)
+    (i : IsIntegrable K X L I u) : IsIntegrable K X L I (fn (x : X) => max 0 (u x)) :=
+  (exists_elim
+    (J. j. (integral_is_max em K complete X L I w (fn (x : X) => 0) (I (fn (x : X) => 0))
+        (integral_is_simple em K complete X L I w (fn (x : X) => 0) (simple_zero K X L I w))
+        u
+        J
+        j))
+    i) ;
+Schema positive_part_integrable (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar)
+    (G : (Pi (n : Nat) -> NumFun K X)) (gx : IsExhaustion K X L I G) (f : NumFun K X)
+    (m : (Forall (n : Nat) -> IsIntegrable K X L I (fn (x : X) => clip K ((G n) x) (f x)))) (C : Scalar)
+    (b : (Forall (n : Nat) (J : Scalar) (j : IntegralIs K X L I (fn (x : X) => |clip K ((G n) x) (f x)|) J) -> J <= C))
+    : IsIntegrable K X L I (fn (x : X) => max 0 (f x)) :=
+  (exists_elim
+    (J. j. (exists_elim
+        (R. r. exists_intro (J. IntegralIs K X L I (fn (x : X) => max 0 (f x)) J) R (snd r))
+        (monotone_convergence em K complete X L I w cc
+          (fn (n : Nat) (x : X) => max 0 (clip K ((G n) x) (f x)))
+          J
+          j
+          C
+          (fn (n : Nat) =>
+            (exists_elim
+              (M. h. (exists_elim
+                  (H. a. (fle_trans K (J n) H C
+                      (integral_is_monotone em K complete X L I w
+                        (fn (x : X) => max 0 (clip K ((G n) x) (f x)))
+                        (J n)
+                        (j n)
+                        (fn (x : X) => |clip K ((G n) x) (f x)|)
+                        H
+                        a
+                        (fn (x : X) => positive_part_below K (clip K ((G n) x) (f x))))
+                      (((b n) H) a)))
+                  (integral_has_abs em K complete X L I w (fn (x : X) => clip K ((G n) x) (f x)) M h)))
+              (m n)))
+          (fn (x : X) => False)
+          (null_empty K X L I w)
+          (fn (x : X) (t : Not ((fn (x : X) => False) x)) (n : Nat) =>
+            (positive_clip_grows K ((G n) x) (((snd (fst gx)) n) x) ((G (succ n)) x) (((fst (snd gx)) n) x)
+              (f x)))
+          (fn (x : X) => max 0 (f x))
+          (fn (x : X) (t : Not ((fn (x : X) => False) x)) =>
+            (positive_clip_tends K (fn (n : Nat) => (G n) x) (f x)
+              (exhaustion_exceeds K X L I G gx x (|f x|)))))))
+    (integrals_exist em K complete X L I w un
+      (fn (n : Nat) (x : X) => max 0 (clip K ((G n) x) (f x)))
+      (fn (n : Nat) =>
+        positive_clip_integrable em K complete X L I w (fn (x : X) => clip K ((G n) x) (f x)) (m n)))) ;
+Schema opposite_clip_integrable (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (G : (Pi (n : Nat) -> NumFun K X))
+    (gx : IsExhaustion K X L I G) (f : NumFun K X) (n : Nat)
+    (m : IsIntegrable K X L I (fn (x : X) => clip K ((G n) x) (f x)))
+    : IsIntegrable K X L I (fn (x : X) => clip K ((G n) x) (-f x)) :=
+  (exists_elim
+    (J. j. (exists_intro
+        (J. IntegralIs K X L I (fn (x : X) => clip K ((G n) x) (-f x)) J)
+        ((-1) * J)
+        (integral_is_same em K complete X L I w
+          (fn (x : X) => (-1) * (fn (x : X) => clip K ((G n) x) (f x)) x)
+          ((-1) * J)
+          (integral_is_multiple em K complete X L I w (-1) (fn (x : X) => clip K ((G n) x) (f x)) J j)
+          (fn (x : X) => clip K ((G n) x) (-f x))
+          (fn (x : X) =>
+            (calc (fn (x : X) => (-1) * (fn (x : X) => clip K ((G n) x) (f x)) x) x
+              = -clip K ((G n) x) (f x)
+                  by (calc (-1) * clip K ((G n) x) (f x) = -clip K ((G n) x) (f x) by algebra)
+              = (fn (x : X) => clip K ((G n) x) (-f x)) x
+                  by sym clip_opposite K ((G n) x) (((snd (fst gx)) n) x) (f x))))))
+    m) ;
+Schema integrable_by_exhaustion (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar)
+    (G : (Pi (n : Nat) -> NumFun K X)) (gx : IsExhaustion K X L I G) (f : NumFun K X)
+    (m : (Forall (n : Nat) -> IsIntegrable K X L I (fn (x : X) => clip K ((G n) x) (f x)))) (C : Scalar)
+    (b : (Forall (n : Nat) (J : Scalar) (j : IntegralIs K X L I (fn (x : X) => |clip K ((G n) x) (f x)|) J) -> J <= C))
+    : IsIntegrable K X L I f :=
+  (exists_elim
+    (P. p. (exists_elim
+        (Q. q. (exists_intro (J. IntegralIs K X L I f J) (P - Q)
+            (integral_is_same em K complete X L I w
+              (fn (x : X) => (fn (x : X) => max 0 (f x)) x - (fn (x : X) => max 0 (-f x)) x)
+              (P - Q)
+              (integral_is_difference em K complete X L I w (fn (x : X) => max 0 (f x)) P p
+                (fn (x : X) => max 0 (-f x))
+                Q
+                q)
+              f
+              (fn (x : X) => positive_parts_differ K (f x)))))
+        (positive_part_integrable em K complete X L I w cc un G gx (fn (x : X) => -f x)
+          (fn (n : Nat) => opposite_clip_integrable em K complete X L I w G gx f n (m n))
+          C
+          (fn (n : Nat) (J : Scalar) (j : IntegralIs K X L I (fn (x : X) => |clip K ((G n) x) ((fn (x : X) => -f x) x)|) J) =>
+            (((b n) J)
+              (integral_is_same em K complete X L I w
+                (fn (x : X) => |clip K ((G n) x) ((fn (x : X) => -f x) x)|)
+                J
+                j
+                (fn (x : X) => |clip K ((G n) x) (f x)|)
+                (fn (x : X) =>
+                  (calc (fn (x : X) => |clip K ((G n) x) ((fn (x : X) => -f x) x)|) x
+                    = | -clip K ((G n) x) (f x)|
+                        by (abs_same K
+                          (clip K ((G n) x) ((fn (x : X) => -f x) x))
+                          (-clip K ((G n) x) (f x))
+                          (clip_opposite K ((G n) x) (((snd (fst gx)) n) x) (f x)))
+                    = (fn (x : X) => |clip K ((G n) x) (f x)|) x  by fabs_neg K (clip K ((G n) x) (f x))))))))))
+    (positive_part_integrable em K complete X L I w cc un G gx f m C b)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- bumps ----
+
+# The sum h(0) + ... + h(n - 1), where h(i) is the plateau of radius i: 1 for |x| <= i, 0 for |x| >= i + 1, and i + 1 - |x| between.
+# Example: on the line with n = 3: 3 for x = 0, 2 for |x| = 1, 1 for |x| = 2, and 0 for |x| >= 3.
+abbrevTerm bumpTower (E : NormedSpace K) (n : Nat) : NumFun K (Vec E) :=
+  (fn (x : Vec E) => psum K (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) n) ;
+Schema one_sums_nonneg (n : Nat) : 0 <= psum K (fn (i : Nat) => 1) n :=
+  psum_nonneg K (fn (i : Nat) => 1) (fn (i : Nat) => fst (fzero_lt_one K)) n ;
+Schema tower_nonneg (E : NormedSpace K) (n : Nat) (x : Vec E) : 0 <= (bumpTower K E n) x :=
+  (psum_nonneg K
+    (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x)
+    (fn (i : Nat) => plateau_nonneg K E (psum K (fn (i : Nat) => 1) i) x)
+    n) ;
+Schema tower_grows (E : NormedSpace K) (n : Nat) (x : Vec E) : (bumpTower K E n) x <= (bumpTower K E (succ n)) x :=
+  (le_from K
+    (psum K (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) n)
+    (psum K (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) (succ n))
+    0
+    (plateau K E (psum K (fn (i : Nat) => 1) n) x)
+    (plateau_nonneg K E (psum K (fn (i : Nat) => 1) n) x)
+    (calc nat_rec (k. Scalar) 0 (k. s. s + (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) k) n +
+       (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) n +
+       (-psum K (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) n)
+      = (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) n
+          by
+            (calc nat_rec (k. Scalar) 0 (k. s. s + (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) k) n
+               + (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) n +
+               (-psum K (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) n)
+            = nat_rec (k. Scalar) 0 (k. s. s + (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) k) n +
+              (-psum K (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) n +
+                 (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) n)
+                by algebra
+            = (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) n
+                by (group_add_neg_cancel Group
+                  (nat_rec (k. Scalar) 0
+                    (k. s. s + (fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) k)
+                    n)
+                  ((fn (i : Nat) => plateau K E (psum K (fn (i : Nat) => 1) i) x) n)))
+      = plateau K E (psum K (fn (i : Nat) => 1) n) x + (-0)
+          by sym (calc plateau K E (psum K (fn (i : Nat) => 1) n) x + (-0) = plateau K E (psum K (fn (i : Nat) => 1) n) x by algebra))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema tower_exceeds (complete : SupremumLaw K) (E : NormedSpace K) (x : Vec E) (c : Scalar)
+    : (Exists (n : Nat) * c <= (bumpTower K E n) x) :=
+  proof
+    let ones := (fn (i : Nat) => 1)
+    let tower := (fn (i : Nat) => plateau K E (psum K ones i) x)
+    obtain N where r : (Forall (k : Nat) -> |x|_E <= psum K ones (nadd N k))
+      by constant_sums_exceed em K complete 1 (fzero_lt_one K) (|x|_E)
+    obtain M where s : (Forall (k : Nat) -> c <= psum K ones (nadd M k))
+      by constant_sums_exceed em K complete 1 (fzero_lt_one K) c
+    let later := (fn (i : Nat) => tower (nadd N i))
+    have one : (Forall (i : Nat) -> 1 <= later i)
+      by (fn (i : Nat) =>
+        fle_of_eq K 1 (later i) (eq_sym Scalar (later i) 1 (plateau_one K E (psum K ones (nadd N i)) x (r i))))
+    have high : c <= psum K later M
+      by fle_trans K c (psum K ones M) (psum K later M) (s zero) (psum_below K ones later one M)
+    show (Exists (n : Nat) * c <= (bumpTower K E n) x) with (nadd N M)
+      by (calc c
+        = 0 + c                             by algebra
+        <= psum K tower N + psum K later M  by fle_add_both K 0 (psum K tower N) c (psum K later M) (tower_nonneg K E N x) high
+        = psum K tower (nadd N M)           by sym psum_split K tower N M)
+  qed ;
+Schema bump_exhaustion (complete : SupremumLaw K) (E : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar))
+    (S : BumpIntegral K E I)
+    : IsExhaustion K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (fn (n : Nat) => bumpTower K E n) :=
+  proof show (Both (Both
+      (Forall (n : Nat) ->
+        (IsIntegrable K (Vec E)
+          (fn (f : NumFun K (Vec E)) => IsBump K E f)
+          I
+          ((fn (n : Nat) => bumpTower K E n) n)))
+      (Forall (n : Nat) (x : Vec E) -> 0 <= ((fn (n : Nat) => bumpTower K E n) n) x)) (Both
+      (Forall (n : Nat) (x : Vec E) ->
+        ((fn (n : Nat) => bumpTower K E n) n) x <= ((fn (n : Nat) => bumpTower K E n) (succ n)) x)
+      (Forall (x : Vec E) (c : Scalar) -> (Exists (n : Nat) * c <= ((fn (n : Nat) => bumpTower K E n) n) x))))
+ by (both
+      (Forall (n : Nat) ->
+        (IsIntegrable K (Vec E)
+          (fn (f : NumFun K (Vec E)) => IsBump K E f)
+          I
+          ((fn (n : Nat) => bumpTower K E n) n)))
+      (Forall (n : Nat) (x : Vec E) -> 0 <= ((fn (n : Nat) => bumpTower K E n) n) x)
+      (fn (n : Nat) =>
+        (exists_intro
+          (J. (IntegralIs K (Vec E)
+              (fn (f : NumFun K (Vec E)) => IsBump K E f)
+              I
+              ((fn (n : Nat) => bumpTower K E n) n)
+              J))
+          (I (bumpTower K E n))
+          (integral_is_simple em K complete (Vec E)
+            (fn (f : NumFun K (Vec E)) => IsBump K E f)
+            I
+            S
+            (bumpTower K E n)
+            (fst
+              (simple_psum K (Vec E)
+                (fn (f : NumFun K (Vec E)) => IsBump K E f)
+                I
+                S
+                (fn (i : Nat) (x : Vec E) => plateau K E (psum K (fn (i : Nat) => 1) i) x)
+                (fn (i : Nat) => plateau_is_bump K E (psum K (fn (i : Nat) => 1) i) (one_sums_nonneg K i))
+                n)))))
+      (fn (n : Nat) (x : Vec E) => tower_nonneg K E n x))
+ and (fn (n : Nat) (x : Vec E) => tower_grows K E n x)
+ and (fn (x : Vec E) (c : Scalar) => tower_exceeds em K complete E x c) qed ;
+
+End ;

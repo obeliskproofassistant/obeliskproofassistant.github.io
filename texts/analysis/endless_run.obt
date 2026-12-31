@@ -1,0 +1,324 @@
+# texts/analysis/endless_run.obt
+# Solutions of X' = F(X) that last forever.
+#
+#   (LastsUntil K E W F x t)   some solution in W starts at x and lasts until the time t
+#   (lasts_forever)            if a solution that lasts for all times t < T always lasts longer than T, then it lasts forever
+#   (lasting_path)             if there are solutions until each t < T, one path Z is all of them
+#   (lasting_curve)            this path Z is an integral curve
+#   (run_rescaled)             L is linear with |L(z)| <= B |z| and F(L(z)) = c L(F(z)), and c b = 1. If V runs from p to q during the time 1, then
+#                              t |-> L(V(ct)) runs from L(p) to L(q) during the time b. For b < 1 this is a faster run (slower_run.obt has c <= 1).
+#
+# Used for geodesics of a complete metric: ../differential_geometry/complete_geodesics.obt.
+use "slower_run.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# Some solution of X' = F(X) in W starts at x at the time 0 and lasts until the time t.
+# Example: F(x) = x^2 on R, x = 1 and t = 1/2: X(u) = 1/(1 - u).
+# Counterexample: the same with t = 1.
+abbrevFm LastsUntil (W : Sets (Vec E)) (F : Fun K E E) (x : Vec E) (t : Scalar) :=
+  (Exists (q : Vec E) * Runs K E W F 0 t x q) ;
+
+# ---- a part of a run from its start ----
+
+Schema run_from_start (W : Sets (Vec E)) (F : Fun K E E) (b : Scalar) (x q : Vec E) (V : Path K E) (C N : Scalar)
+    (h : IsRun K E W F 0 b x q V C N) (t : Scalar) (l : t <= b) : IsRun K E W F 0 t x (V t) V C N :=
+  (is_run K E W F 0 t x (V t) V C N
+    (is_transport K E (fixedMaps K E F) 0 t x (V t) V C N
+      (fst (fst (fst h)))
+      (refl (V t))
+      (fst (fst (snd (fst h))))
+      (snd (fst (snd (fst h))))
+      (fn (u v : Scalar) (i : 0 <= u) (j : u <= v) (k : v <= t) =>
+        ((((fst (snd (snd (fst h)))) u) v) i j) (fle_trans K v t b k l))
+      (fn (u v : Scalar) (i : 0 <= u) (j : u <= v) (k : v <= t) =>
+        ((((snd (snd (snd (fst h)))) u) v) i j) (fle_trans K v t b k l)))
+    (fn (u : Scalar) (i : 0 <= u) (j : u <= t) => (((snd h) u) i) (fle_trans K u t b j l))) ;
+Schema lasts_less (W : Sets (Vec E)) (F : Fun K E E) (x : Vec E) (b : Scalar) (h : LastsUntil K E W F x b)
+    (t : Scalar) (l : t <= b) : LastsUntil K E W F x t :=
+  proof
+    obtain (q : Vec E) where h1 by h
+    obtain (V : Path K E) where h2 by h1
+    obtain (C : Scalar) where h3 by h2
+    obtain (N : Scalar) where r by h3
+    show (Exists (q : Vec E) * Runs K E W F 0 t x q) with (V t)
+      by runs_by K E W F 0 t x (V t) V C N (run_from_start K E W F b x q V C N r t l)
+  qed ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# ---- a solution that never has to stop ----
+
+# [WHY] The times until which the solution lasts have no upper bound: beyond their supremum T there would be another one.
+Schema lasts_forever (complete : SupremumLaw K) (W : Sets (Vec E)) (F : Fun K E E) (x : Vec E) (a : Scalar)
+    (a0 : 0 < a) (first : LastsUntil K E W F x a)
+    (step : (Forall (T : Scalar) (T0 : 0 < T) (h : (Forall (t : Scalar) (i : t < T) -> LastsUntil K E W F x t)) ->
+      (Exists (u : Scalar) * Both (T < u) (LastsUntil K E W F x u))))
+    (b : Scalar) : LastsUntil K E W F x b :=
+  (by_contradiction em (LastsUntil K E W F x b)
+    (n.
+      proof
+        have bound : (UpperBound K (t. LastsUntil K E W F x t) b) by
+          (fn (t : Scalar) (h : LastsUntil K E W F x t) =>
+            (fle_of_not_lt K t b (fn (l : b < t) => n (lasts_less K E W F x t h b (fst l)))))
+        obtain (T : Scalar) where s by
+          (((complete (fn (t : Scalar) => LastsUntil K E W F x t))
+             (exists_intro (t. LastsUntil K E W F x t) a first))
+            (exists_intro (b. (UpperBound K (t. LastsUntil K E W F x t) b)) b bound))
+        have T0 : 0 < T by flt_le_trans K 0 a T a0 (((fst s) a) first)
+        have before : (Forall (t : Scalar) (i : t < T) -> LastsUntil K E W F x t) by
+          (fn (t : Scalar) (i : t < T) =>
+            (by_contradiction em (LastsUntil K E W F x t)
+              (m. (flt_not_le K t T i
+                  (((snd s) t)
+                    (fn (r : Scalar) (h : LastsUntil K E W F x r) =>
+                      (fle_of_not_lt K r t (fn (l : t < r) => m (lasts_less K E W F x r h t (fst l))))))))))
+        obtain (u : Scalar) where l : T < u and h : LastsUntil K E W F x u by ((step T) T0) before
+        show False by flt_not_le K T u l (((fst s) u) h)
+      qed)) ;
+
+# ---- one path for all times before T ----
+
+Schema lasting_path (complete : SupremumLaw K) (uc : UniqueChoice Scalar (Vec E)) (W : Sets (Vec E)) (F : Fun K E E)
+    (tame : LocallyTame K E W F) (x : Vec E) (T : Scalar)
+    (h : (Forall (t : Scalar) (i : t < T) -> LastsUntil K E W F x t))
+    : (Exists (Z : Path K E) * (Forall (t : Scalar) (t0 : 0 <= t) (i : t < T) -> (Exists (C N : Scalar) * IsRun K E W F 0 t x (Z t) Z C N))) :=
+  proof
+    obtain (Z : Path K E) where z by
+      (choice_on_set em Scalar (Vec E) uc (t. Both (0 <= t) (t < T)) (t. q. Runs K E W F 0 t x q) 0_E
+        (t. n. (exists_elim
+            (q. i. (one_related Scalar (Vec E) (t. q. Runs K E W F 0 t x q) t q i
+                (r. k. runs_unique em K E complete W F tame 0 t (fst n) x r q k i)))
+            ((h t) (snd n)))))
+    show (Exists (Z : Path K E) * (Forall (t : Scalar) (t0 : 0 <= t) (i : t < T) -> (Exists (C N : Scalar) * IsRun K E W F 0 t x (Z t) Z C N))) with Z
+      by
+        proof
+          take (t : Scalar) (t0 : 0 <= t) (i : t < T)
+          obtain (V : Path K E) where h2 by (z t) (both (0 <= t) (t < T) t0 i)
+          obtain (C : Scalar) where h3 by h2
+          obtain (N : Scalar) where r by h3
+          have same : SamePath K E V Z 0 t by
+            (fn (s : Scalar) (s0 : 0 <= s) (l : s <= t) =>
+              (runs_unique em K E complete W F tame 0 s s0 x (V s) (Z s)
+                (runs_by K E W F 0 s x (V s) V C N (run_from_start K E W F t x (Z t) V C N r s l))
+                ((z s) (both (0 <= s) (s < T) s0 (fle_lt_trans K s t T l i)))))
+          show (Exists (C N : Scalar) * IsRun K E W F 0 t x (Z t) Z C N) with C
+            by (exists_intro (N. IsRun K E W F 0 t x (Z t) Z C N) N
+                (is_run K E W F 0 t x (Z t) Z C N
+                  (transport_same K E (fixedMaps K E F) 0 t t0 x (Z t) V Z same C N (fst r))
+                  (stays_same K E W V Z 0 t same (snd r))))
+        qed
+  qed ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- a run at any speed ----
+
+Schema rescaled_error (B C c s t : Scalar)
+    : B * ((c * t - c * s) * (C * (c * t - c * s) + 0)) = (t - s) * (B * (c * c * C) * (t - s) + 0) :=
+  calc B * ((c * t - c * s) * (C * (c * t - c * s) + 0)) = (t - s) * (B * (c * c * C) * (t - s) + 0) by algebra ;
+Schema rescaled_change (B N c s t : Scalar) : c * (B * (N * (c * t - c * s))) = c * (B * (N * c)) * (t - s) :=
+  calc c * (B * (N * (c * t - c * s))) = c * (B * (N * c)) * (t - s) by algebra ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+Schema bounded_value (L : Fun K E E) (B : Scalar) (B0 : 0 <= B) (n : (Forall (z : Vec E) -> |L z|_E <= B * |z|_E))
+    (z : Vec E) (d : Scalar) (h : |z|_E <= d) : |L z|_E <= B * d :=
+  fle_trans K (|L z|_E) (B * |z|_E) (B * d) (n z) (fmul_le K (|z|_E) d B B0 h) ;
+
+# L is linear with |L(z)| <= B |z|, and for z in W, L(z) is in W with F(L(z)) = c L(F(z)). So L makes from a solution one with the speed c, also for c > 1.
+# Example: F(x, v) = (v, 0), the field of the straight lines, L(x, v) = (x, 3 v), c = 3 and B = 3.
+# Counterexample: the same with B = 1.
+abbrevFm ChangesSpeed (W : Sets (Vec E)) (F L : Fun K E E) (c B : Scalar) :=
+  (Both
+    (Both (IsLinear K E E L) (Both (0 <= B) (Forall (z : Vec E) -> |L z|_E <= B * |z|_E)))
+    (Forall (z : Vec E) (w : W z) -> Both (W (L z)) (F (L z) =_E c \Scaling_E L (F z)))) ;
+
+Schema rescaled_step (L : Fun K E E) (l : IsLinear K E E L) (B : Scalar) (B0 : 0 <= B)
+    (n : (Forall (z : Vec E) -> |L z|_E <= B * |z|_E)) (x y a : Vec E) (C c s t : Scalar)
+    (h : |y -_E x -_E (c * t - c * s) a|_E <= (c * t - c * s) * (C * (c * t - c * s) + 0))
+    : |L y -_E L x -_E (t - s) \Scaling_E (c \Scaling_E L a)|_E <= (t - s) * (B * (c * c * C) * (t - s) + 0) :=
+  (norm_same_below K E
+    (L (y -_E x -_E (c * t - c * s) a))
+    (L y -_E L x -_E (t - s) \Scaling_E (c \Scaling_E L a))
+    (B * ((c * t - c * s) * (C * (c * t - c * s) + 0)))
+    ((t - s) * (B * (c * c * C) * (t - s) + 0))
+    (eq_trans (Vec E)
+      (L (y -_E x -_E (c * t - c * s) a))
+      (L y -_E L x -_E (c * t - c * s) \Scaling_E L a)
+      (L y -_E L x -_E (t - s) \Scaling_E (c \Scaling_E L a))
+      (linear_drift K E E L l y x a (c * t - c * s))
+      (slower_drift K E (L y) (L x) (L a) c s t))
+    (bounded_value K E L B B0 n (y -_E x -_E (c * t - c * s) a) ((c * t - c * s) * (C * (c * t - c * s) + 0)) h)
+    (fle_of_eq K
+      (B * ((c * t - c * s) * (C * (c * t - c * s) + 0)))
+      ((t - s) * (B * (c * c * C) * (t - s) + 0))
+      (rescaled_error K B C c s t))) ;
+Schema rescaled_growth (L : Fun K E E) (l : IsLinear K E E L) (B : Scalar) (B0 : 0 <= B)
+    (n : (Forall (z : Vec E) -> |L z|_E <= B * |z|_E)) (a a' : Vec E) (N c : Scalar) (c0 : 0 <= c) (s t : Scalar)
+    (h : |a' -_E a|_E <= N * (c * t - c * s))
+    : |c \Scaling_E L a' -_E c \Scaling_E L a|_E <= c * (B * (N * c)) * (t - s) :=
+  (norm_same_below K E
+    (c \Scaling_E L (a' -_E a))
+    (c \Scaling_E L a' -_E c \Scaling_E L a)
+    (c * (B * (N * (c * t - c * s))))
+    (c * (B * (N * c)) * (t - s))
+    (eq_trans (Vec E)
+      (c \Scaling_E L (a' -_E a))
+      (c \Scaling_E (L a' -_E L a))
+      (c \Scaling_E L a' -_E c \Scaling_E L a)
+      (eq_map (Vec E) (Vec E) (z. c \Scaling_E z) (L (a' -_E a)) (L a' -_E L a) (linear_sub K E E L l a' a))
+      (scaled_sub K E c (L a') (L a)))
+    (norm_scaled_below K E c (L (a' -_E a)) (B * (N * (c * t - c * s))) c0
+      (bounded_value K E L B B0 n (a' -_E a) (N * (c * t - c * s)) h))
+    (fle_of_eq K (c * (B * (N * (c * t - c * s)))) (c * (B * (N * c)) * (t - s)) (rescaled_change K B N c s t))) ;
+Schema rescaled_early (c : Scalar) (c0 : 0 <= c) (b : Scalar) (cb : c * b = 1) (u : Scalar) (l : u <= b) : c * u <= 1 :=
+  calc c * u <= c * b by fmul_le K u b c c0 l = 1 by cb ;
+
+# The velocity c L(F(V(cu))) of the path u -> L(V(cu)).
+# Example: F(x) = x, L(x) = x, V(u) = e^u and c = 2: 2 e^(2u).
+abbrevTerm rescaledRate (F L : Fun K E E) (V : Path K E) (c : Scalar) : Path K E :=
+  (fn (u : Scalar) => c \Scaling_E L (F (V (c * u)))) ;
+Schema rescaled_velocity (F L : Fun K E E) (l : IsLinear K E E L) (B : Scalar) (B0 : 0 <= B)
+    (n : (Forall (z : Vec E) -> |L z|_E <= B * |z|_E)) (V : Path K E) (C c : Scalar) (c0 : 0 <= c) (b : Scalar)
+    (cb : c * b = 1) (h : HasVelocity K E V (alongPath K E F V) 0 1 C)
+    : HasVelocity K E (slowed K E L V c) (rescaledRate K E F L V c) 0 b (B * (c * c * C)) :=
+  (fn (s t : Scalar) (i : 0 <= s) (j : s <= t) (k : t <= b) =>
+    (rescaled_step K E L l B B0 n (V (c * s)) (V (c * t)) (F (V (c * s))) C c s t
+      ((((h (c * s)) (c * t)) (fmul_nonneg K c s c0 i) (fmul_le K s t c c0 j)) (rescaled_early K E c c0 b cb t k)))) ;
+Schema rescaled_speed (F L : Fun K E E) (l : IsLinear K E E L) (B : Scalar) (B0 : 0 <= B)
+    (n : (Forall (z : Vec E) -> |L z|_E <= B * |z|_E)) (V : Path K E) (N c : Scalar) (c0 : 0 <= c) (b : Scalar)
+    (cb : c * b = 1) (h : SpeedBelow K E (alongPath K E F V) 0 1 N)
+    : SpeedBelow K E (rescaledRate K E F L V c) 0 b (c * (B * (N * c))) :=
+  (fn (s t : Scalar) (i : 0 <= s) (j : s <= t) (k : t <= b) =>
+    (rescaled_growth K E L l B B0 n (F (V (c * s))) (F (V (c * t))) N c c0 s t
+      ((((h (c * s)) (c * t)) (fmul_nonneg K c s c0 i) (fmul_le K s t c c0 j)) (rescaled_early K E c c0 b cb t k)))) ;
+Schema rescaled_rate (W : Sets (Vec E)) (F L : Fun K E E) (c B : Scalar) (c0 : 0 <= c)
+    (S : ChangesSpeed K E W F L c B) (b : Scalar) (cb : c * b = 1) (V : Path K E) (st : StaysBetween K E W V 0 1)
+    :
+      (Forall (u : Scalar) (i : 0 <= u) (k : u <= b) -> Both (W ((slowed K E L V c) u))
+         ((rescaledRate K E F L V c) u =_E (alongPath K E F (slowed K E L V c)) u)) :=
+  proof
+    take (u : Scalar) (i : 0 <= u) (k : u <= b)
+    have v : Both (W (L (V (c * u)))) (F (L (V (c * u))) =_E c \Scaling_E L (F (V (c * u)))) by
+      ((snd S) (V (c * u))) (((st (c * u)) (fmul_nonneg K c u c0 i)) (rescaled_early K E c c0 b cb u k))
+    show Both (W ((slowed K E L V c) u)) ((rescaledRate K E F L V c) u =_E (alongPath K E F (slowed K E L V c)) u)
+      by fst v and eq_sym (Vec E) (F (L (V (c * u)))) (c \Scaling_E L (F (V (c * u)))) (snd v)
+  qed ;
+
+Schema rescaled_transport (W : Sets (Vec E)) (F L : Fun K E E) (c B : Scalar) (c0 : 0 <= c)
+    (S : ChangesSpeed K E W F L c B) (b : Scalar) (cb : c * b = 1) (V : Path K E) (st : StaysBetween K E W V 0 1)
+    (C N : Scalar) (C0 : 0 <= C) (N0 : 0 <= N) (v : HasVelocity K E V (alongPath K E F V) 0 1 C)
+    (w : SpeedBelow K E (alongPath K E F V) 0 1 N)
+    : IsTransport K E (fixedMaps K E F) 0 b ((slowed K E L V c) 0) ((slowed K E L V c) b) (slowed K E L V c) (B * (c * c * C)) (c * (B * (N * c))) :=
+  proof
+    have B0 : 0 <= B by fst (snd (fst S))
+    have same : SamePath K E (rescaledRate K E F L V c) (alongPath K E F (slowed K E L V c)) 0 b by
+      (fn (u : Scalar) (i : 0 <= u) (k : u <= b) => snd ((((rescaled_rate K E W F L c B c0 S b cb V st) u) i) k))
+    show IsTransport K E (fixedMaps K E F) 0 b ((slowed K E L V c) 0) ((slowed K E L V c) b) (slowed K E L V c) (B * (c * c * C)) (c * (B * (N * c)))
+      by
+        (is_transport K E (fixedMaps K E F) 0 b ((slowed K E L V c) 0) ((slowed K E L V c) b) (slowed K E L V c)
+          (B * (c * c * C))
+          (c * (B * (N * c)))
+          (refl ((slowed K E L V c) 0))
+          (refl ((slowed K E L V c) b))
+          (fmul_nonneg K B (c * c * C) B0 (fmul_nonneg K (c * c) C (fmul_nonneg K c c c0 c0) C0))
+          (fmul_nonneg K c (B * (N * c)) c0 (fmul_nonneg K B (N * c) B0 (fmul_nonneg K N c N0 c0)))
+          (velocity_same K E (slowed K E L V c) (rescaledRate K E F L V c) (alongPath K E F (slowed K E L V c)) 0 b
+            (B * (c * c * C))
+            same
+            (rescaled_velocity K E F L (fst (fst S)) B B0 (snd (snd (fst S))) V C c c0 b cb v))
+          (speed_same K E (rescaledRate K E F L V c) (alongPath K E F (slowed K E L V c)) 0 b same (c * (B * (N * c)))
+            (rescaled_speed K E F L (fst (fst S)) B B0 (snd (snd (fst S))) V N c c0 b cb w)))
+  qed ;
+Schema rescaled_runs (W : Sets (Vec E)) (F L : Fun K E E) (c B : Scalar) (c0 : 0 <= c)
+    (S : ChangesSpeed K E W F L c B) (b : Scalar) (cb : c * b = 1) (V : Path K E) (st : StaysBetween K E W V 0 1)
+    (C N : Scalar) (C0 : 0 <= C) (N0 : 0 <= N) (v : HasVelocity K E V (alongPath K E F V) 0 1 C)
+    (w : SpeedBelow K E (alongPath K E F V) 0 1 N)
+    : Runs K E W F 0 b ((slowed K E L V c) 0) ((slowed K E L V c) b) :=
+  (runs_by K E W F 0 b ((slowed K E L V c) 0) ((slowed K E L V c) b) (slowed K E L V c) (B * (c * c * C))
+    (c * (B * (N * c)))
+    (is_run K E W F 0 b ((slowed K E L V c) 0) ((slowed K E L V c) b) (slowed K E L V c) (B * (c * c * C))
+      (c * (B * (N * c)))
+      (rescaled_transport K E W F L c B c0 S b cb V st C N C0 N0 v w)
+      (fn (u : Scalar) (i : 0 <= u) (k : u <= b) => fst ((((rescaled_rate K E W F L c B c0 S b cb V st) u) i) k)))) ;
+Schema runs_moved (W : Sets (Vec E)) (F : Fun K E E) (b : Scalar) (p q p' q' : Vec E) (e : p =_E p') (d : q =_E q')
+    (h : Runs K E W F 0 b p q) : Runs K E W F 0 b p' q' :=
+  (transport (Vec E) (z. Runs K E W F 0 b z q') p p' e (transport (Vec E) (z. Runs K E W F 0 b p z) q q' d h)) ;
+Schema rescaled_last (L : Fun K E E) (V : Path K E) (c b : Scalar) (cb : c * b = 1) (q : Vec E) (e : V 1 =_E q)
+    : (slowed K E L V c) b =_E L q :=
+  (eq_trans (Vec E) (L (V (c * b))) (L (V 1)) (L q) (eq_map Scalar (Vec E) (z. L (V z)) (c * b) 1 cb)
+    (eq_map (Vec E) (Vec E) (z. L z) (V 1) q e)) ;
+Schema run_rescaled (W : Sets (Vec E)) (F L : Fun K E E) (c B : Scalar) (c0 : 0 <= c)
+    (S : ChangesSpeed K E W F L c B) (b : Scalar) (cb : c * b = 1) (p q : Vec E) (h : Runs K E W F 0 1 p q)
+    : Runs K E W F 0 b (L p) (L q) :=
+  proof
+    obtain (V : Path K E) where h2 by h
+    obtain (C : Scalar) where h3 by h2
+    obtain (N : Scalar) where r by h3
+    show Runs K E W F 0 b (L p) (L q) by
+      (runs_moved K E W F b ((slowed K E L V c) 0) ((slowed K E L V c) b) (L p) (L q)
+        (slowed_first K E L V c p (fst (fst (fst r))))
+        (rescaled_last K E L V c b cb q (snd (fst (fst r))))
+        (rescaled_runs K E W F L c B c0 S b cb V (snd r) C N (fst (fst (snd (fst r)))) (snd (fst (snd (fst r))))
+          (run_velocity K E W F 0 1 p q V C N r)
+          (snd (snd (snd (fst r))))))
+  qed ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+Schema changes_speed (W : Sets (Vec E)) (F L : Fun K E E) (c B : Scalar) (l : IsLinear K E E L) (B0 : 0 <= B)
+    (n : (Forall (z : Vec E) -> |L z|_E <= B * |z|_E)) (i : (Forall (z : Vec E) (w : W z) -> W (L z)))
+    (e : (Forall (z : Vec E) (w : W z) -> F (L z) =_E c \Scaling_E L (F z))) : ChangesSpeed K E W F L c B :=
+  (both
+    (Both (IsLinear K E E L) (Both (0 <= B) (Forall (z : Vec E) -> |L z|_E <= B * |z|_E)))
+    (Forall (z : Vec E) (w : W z) -> Both (W (L z)) (F (L z) =_E c \Scaling_E L (F z)))
+    (proof show (Both (IsLinear K E E L) (Both (0 <= B) (Forall (z : Vec E) -> |L z|_E <= B * |z|_E)))
+ by l
+ and B0
+ and n qed)
+    (fn (z : Vec E) (w : W z) => both (W (L z)) (F (L z) =_E c \Scaling_E L (F z)) ((i z) w) ((e z) w))) ;
+Schema lasts_rescaled (W : Sets (Vec E)) (F L : Fun K E E) (c B : Scalar) (c0 : 0 <= c)
+    (S : ChangesSpeed K E W F L c B) (b : Scalar) (cb : c * b = 1) (p : Vec E) (h : LastsUntil K E W F p 1)
+    (p' : Vec E) (e : L p =_E p') : LastsUntil K E W F p' b :=
+  proof
+    obtain (q : Vec E) where r by h
+    show (Exists (q : Vec E) * Runs K E W F 0 b p' q) with (L q) by
+      runs_moved K E W F b (L p) (L q) p' (L q) e (refl (L q)) (run_rescaled K E W F L c B c0 S b cb p q r)
+  qed ;
+
+# ---- the path of all runs before T is an integral curve ----
+
+Schema lasting_curve (W : Sets (Vec E)) (F : Fun K E E) (x : Vec E) (T : Scalar) (Z : Path K E)
+    (h : (Forall (t : Scalar) (t0 : 0 <= t) (i : t < T) -> (Exists (C N : Scalar) * IsRun K E W F 0 t x (Z t) Z C N)))
+    : IsIntegralCurve K E W F Z 0 T :=
+  proof
+    take (u : Scalar) (i : 0 < u) (j : u < T)
+    let t := (fmid K u T)
+    have ut : u < t by fmid_above K u T j
+    obtain (C : Scalar) where h1 by ((h t) (fle_trans K 0 u t (fst i) (fst ut))) (fmid_below K u T j)
+    obtain (N : Scalar) where r by h1
+    show Both (W (Z u)) (IsDerivative K (fieldNormed K) E Z u (multiples K E (F (Z u))))
+      by (((snd r) u) (fst i)) (fst ut)
+      and (velocity_derivative K E Z (alongPath K E F Z) 0 t C (fst (snd (snd (fst r)))) N (snd (fst (snd (fst r))))
+        (snd (snd (snd (fst r))))
+        (fst (fst (snd (fst r))))
+        u
+        i
+        ut)
+  qed ;
+
+End ;

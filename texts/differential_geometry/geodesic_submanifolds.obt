@@ -1,0 +1,119 @@
+# Examples of totally geodesic submanifolds: Bär, Differential Geometry, Examples 4.3.4 and 4.3.5, in charts.
+#
+# Main statements:
+#   geodesic_if_tangent    if the second derivative of the patch, corrected by the connection, is tangent to the submanifold, then II = 0
+#   affine_is_geodesic     Example 4.3.4: an affine subspace, for a constant metric such as the Euclidean or the Minkowski metric
+#   open_is_geodesic       Example 4.3.5 (2): a submanifold of codimension 0
+#   image_is_geodesic      Example 4.3.5 (3): the image of a geodesic
+#
+# Idea. II(u, v) is the normal part of f'' (u, v) + G(f' u, f' v), and the normal part of a tangent vector is 0.
+# Compared with the notes: they use the criterion (iii) of Theorem 4.3.3 for affine subspaces. Submanifolds of dimension 0 (Example 4.3.5 (1)) are left out: all
+# tangent vectors are 0 there. The induced metric has to separate vectors: this is the premise that the submanifold is semi-Riemannian.
+# Premises: excluded middle and the supremum law.
+use "submanifold_geodesics.obt";
+use "flat_metric.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E)
+  (Q : Sets (el (vecs H))) (W : Sets (el (vecs E)))
+    (f : Fun K H E) (D : MapField K H H E) (DD : (Pi (x u : (el (vecs H))) -> Fun K H E)) (p : IsPatch K H E Q W f D DD)
+      (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E)
+    (lc : LeviCivitaIn K E W g G) (S : ConnectionMap K H) (ls : LeviCivitaIn K H Q (inducedForm K H E f D g) S) ;
+open normed_signs K ;
+
+Schema normal_of_tangent (x : Vec H) (i : Q x) (u v z : Vec H) (e : ambientSecond K H E G f D DD x u v =_E (D x) z) : secondForm K H E G f D DD S x u v =_E
+  (D x) (z -_H ((S x) u) v) :=
+  (eq_trans (Vec E) (secondForm K H E G f D DD S x u v) ((D x) z -_E (D x) (((S x) u) v)) ((D x) (z -_H ((S x) u) v))
+    (eq_map (Vec E) (Vec E) (y. y -_E (D x) (((S x) u) v)) (ambientSecond K H E G f D DD x u v) ((D x) z) e)
+    (eq_sym (Vec E) ((D x) (z -_H ((S x) u) v)) ((D x) z -_E (D x) (((S x) u) v))
+      (linear_sub K H E (D x) (patch_linear K H E Q W f D DD p x i) z (((S x) u) v)))) ;
+Schema tangent_and_normal (x : Vec H) (i : Q x) (z : Vec H) (n : (Forall (w : Vec H) -> ((g (f x)) ((D x) z)) ((D x) w) = 0)) : z =_H 0_H :=
+  ((((metric_decides K H Q (inducedForm K H E f D g) (fst ls) x i) z) 0_H)
+    (fn (w : Vec H) => (eq_trans Scalar (((g (f x)) ((D x) z)) ((D x) w)) 0 (((g (f x)) ((D x) 0_H)) ((D x) w)) (n w)
+      (eq_sym Scalar (((g (f x)) ((D x) 0_H)) ((D x) w)) 0 (linear_zero K H (fieldNormed K) (fn (y : Vec H) => ((g (f x)) ((D x) y)) ((D x) w))
+        (metric_linear_left K H Q (inducedForm K H E f D g) (fst ls) x i w)))))) ;
+Schema normal_and_moved (x : Vec H) (i : Q x) (y : Vec E) (z : Vec H) (e : y =_E (D x) z) (n : (Forall (w : Vec H) -> ((g (f x)) y) ((D x) w) = 0)) : y =_E 0_E
+  :=
+  (eq_trans (Vec E) y ((D x) z) 0_E e
+    (eq_trans (Vec E) ((D x) z) ((D x) 0_H) 0_E
+      (eq_map (Vec H) (Vec E) (y. (D x) y) z 0_H (tangent_and_normal em K complete H E hH hE Q W f D DD p g G lc S ls x i z
+        (fn (w : Vec H) => (eq_trans Scalar (((g (f x)) ((D x) z)) ((D x) w)) (((g (f x)) y) ((D x) w)) 0
+          (eq_map (Vec E) Scalar (y. ((g (f x)) y) ((D x) w)) ((D x) z) y (eq_sym (Vec E) y ((D x) z) e)) (n w)))))
+      (linear_zero K H E (D x) (patch_linear K H E Q W f D DD p x i)))) ;
+Schema second_zero_if_tangent (x : Vec H) (i : Q x) (u v z : Vec H) (e : ambientSecond K H E G f D DD x u v =_E (D x) z)
+  : secondForm K H E G f D DD S x u v =_E 0_E :=
+  (normal_and_moved em K complete H E hH hE Q W f D DD p g G lc S ls x i (secondForm K H E G f D DD S x u v) (z -_H ((S x) u) v)
+    (normal_of_tangent em K complete H E hH hE Q W f D DD p g G lc S ls x i u v z e)
+    (fn (w : Vec H) => second_form_normal em K complete H E hH hE Q W f D DD p g G lc S ls x i u v w)) ;
+# if f'' (u, v) + G(f' u, f' v) is tangent to the submanifold for all u and v, then II = 0
+# Example: a plane in R^3.
+# Counterexample: the unit circle in R^2: the second derivative -f(x) is normal.
+Schema geodesic_if_tangent (t : (Forall (x : Vec H) (i : Q x) (u v : Vec H) -> (Exists (z : Vec H) * ambientSecond K H E G f D DD x u v =_E (D x) z)))
+  : TotallyGeodesic K H E Q G f D DD S :=
+  (fn (x : Vec H) (i : Q x) (u v : Vec H) => (exists_elim (z. e. (second_zero_if_tangent em K complete H E hH hE Q W f D DD p g G lc S ls x i u v z e))
+    ((((t x) i) u) v))) ;
+# Example 4.3.5 (2): in codimension 0 each vector is tangent
+# Example: the open unit ball in R^3, in polar coordinates.
+# Counterexample: the unit sphere in R^3.
+Schema open_is_geodesic (onto : (Forall (x : Vec H) (i : Q x) (y : Vec E) -> (Exists (z : Vec H) * y =_E (D x) z))) : TotallyGeodesic K H E Q G f D DD S :=
+  (geodesic_if_tangent em K complete H E hH hE Q W f D DD p g G lc S ls
+    (fn (x : Vec H) (i : Q x) (u v : Vec H) => (((onto x) i) (ambientSecond K H E G f D DD x u v)))) ;
+# Example 4.3.4: the patch f(x) = f(0) + L x has the second derivative 0
+# Example: the plane x_0 = 0 in the Minkowski space, with L the inclusion.
+# Counterexample: the cylinder over a parabola in R^3.
+Schema affine_is_geodesic (q : IsConstantForm K E W g) (flat : (Forall (x : Vec H) (i : Q x) (u v : Vec H) -> ((DD x) u) v =_E 0_E))
+  : TotallyGeodesic K H E Q G f D DD S :=
+  (geodesic_if_tangent em K complete H E hH hE Q W f D DD p g G lc S ls (fn (x : Vec H) (i : Q x) (u v : Vec H) =>
+      (exists_intro (z. ambientSecond K H E G f D DD x u v =_E (D x) z) 0_H
+        (eq_trans (Vec E) (ambientSecond K H E G f D DD x u v) (0_E +_E 0_E) ((D x) 0_H)
+          (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y +_E z) (((DD x) u) v) 0_E (((G (f x)) ((D x) u)) ((D x) v)) 0_E ((((flat x) i) u) v)
+            (constant_symbols K E W (snd (fst p)) g G lc q (f x) (((fst (snd p)) x) i) ((D x) u) ((D x) v)))
+          (eq_trans (Vec E) (0_E +_E 0_E) 0_E ((D x) 0_H) (calc 0_E +_E 0_E = 0_E by algebra)
+            (eq_sym (Vec E) ((D x) 0_H) 0_E (linear_zero K H E (D x) (patch_linear K H E Q W f D DD p x i)))))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (Q : Sets (rel (ring K)))
+  (W : Sets (el (vecs E)))
+    (f : Fun K (fieldNormed K) E) (D : MapField K (fieldNormed K) (fieldNormed K) E) (DD : (Pi (x u : (rel (ring K))) -> Fun K (fieldNormed K) E))
+      (p : IsPatch K (fieldNormed K) E Q W f D DD) (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E)
+    (lc : LeviCivitaIn K E W g G) (S : ConnectionMap K (fieldNormed K)) (ls : LeviCivitaIn K (fieldNormed K) Q (inducedForm K (fieldNormed K) E f D g) S) ;
+open normed_signs K ;
+
+# ---- curves ----
+Schema curve_second (a b : Scalar) (geo : IsGeodesic K E W (acceleration K E G) f (fn (t : Scalar) => (D t) 1) a b) (x : Scalar) (i : Q x) (l : a < x)
+  (l' : x < b) : secondForm K (fieldNormed K) E G f D DD S x 1 1 =_E 0_E :=
+  (second_zero_if_tangent em K complete (fieldNormed K) E (finite_like_field K) hE Q W f D DD p g G lc S ls x i 1 1 0
+    (eq_trans (Vec E) (((DD x) 1) 1 +_E ((G (f x)) ((D x) 1)) ((D x) 1)) (-_E ((G (f x)) ((D x) 1)) ((D x) 1) +_E ((G (f x)) ((D x) 1)) ((D x) 1)) ((D x) 0)
+      (eq_map (Vec E) (Vec E) (z. z +_E ((G (f x)) ((D x) 1)) ((D x) 1)) (((DD x) 1) 1) (-_E ((G (f x)) ((D x) 1)) ((D x) 1))
+        (slope_unique K E (fn (t : Scalar) => (D t) 1) x (((DD x) 1) 1) (-_E ((G (f x)) ((D x) 1)) ((D x) 1))
+          (patch_field_slope K (fieldNormed K) E Q W f D DD p (fn (t : Scalar) => t) x i 1 (own_slope K x) 1) (snd (snd (((geo x) l) l')))))
+      (eq_trans (Vec E) (-_E ((G (f x)) ((D x) 1)) ((D x) 1) +_E ((G (f x)) ((D x) 1)) ((D x) 1)) 0_E ((D x) 0)
+        (calc -_E ((G (f x)) ((D x) 1)) ((D x) 1) +_E ((G (f x)) ((D x) 1)) ((D x) 1) = 0_E by algebra)
+        (eq_sym (Vec E) ((D x) 0) 0_E (linear_zero K (fieldNormed K) E (D x) (patch_linear K (fieldNormed K) E Q W f D DD p x i)))))) ;
+Schema line_map_zero (L : Fun K (fieldNormed K) E) (l : IsLinear K (fieldNormed K) E L) (e : L 1 =_E 0_E) (u : Scalar) : L u =_E 0_E :=
+  (eq_trans (Vec E) (L u) (L (u * 1)) 0_E (eq_map Scalar (Vec E) (z. L z) u (u * 1) (calc u = u * 1 by algebra))
+    (eq_trans (Vec E) (L (u * 1)) (u \Scaling_E L 1) 0_E (((snd l) u) 1)
+      (eq_trans (Vec E) (u \Scaling_E L 1) (u \Scaling_E 0_E) 0_E (eq_map (Vec E) (Vec E) (z. u \Scaling_E z) (L 1) 0_E e) (scaled_zero K E u)))) ;
+Schema second_first (hG : IsConnectionMap K E W G) (hS : IsConnectionMap K (fieldNormed K) Q S) (x : Scalar) (i : Q x) (v : Scalar) : IsLinear K
+  (fieldNormed K) E (fn (u : Scalar) => secondForm K (fieldNormed K) E G f D DD S x u v) :=
+  (second_form_linear_first K (fieldNormed K) E (finite_like_field K) hE Q W f D DD p g G lc S ls hG hS x i v) ;
+Schema second_second (hG : IsConnectionMap K E W G) (hS : IsConnectionMap K (fieldNormed K) Q S) (x : Scalar) (i : Q x) (u : Scalar) : IsLinear K
+  (fieldNormed K) E (fn (v : Scalar) => secondForm K (fieldNormed K) E G f D DD S x u v) :=
+  (second_form_linear_second em K complete (fieldNormed K) E (finite_like_field K) hE Q W f D DD p g G lc S ls hG hS x i u) ;
+Schema second_at_point (hG : IsConnectionMap K E W G) (hS : IsConnectionMap K (fieldNormed K) Q S) (x : Scalar) (i : Q x)
+  (e : secondForm K (fieldNormed K) E G f D DD S x 1 1 =_E 0_E) (u v : Scalar) : secondForm K (fieldNormed K) E G f D DD S x u v =_E 0_E :=
+  (line_map_zero em K complete E hE Q W f D DD p g G lc S ls (fn (u : Scalar) => secondForm K (fieldNormed K) E G f D DD S x u v)
+    (second_first em K complete E hE Q W f D DD p g G lc S ls hG hS x i v)
+    (line_map_zero em K complete E hE Q W f D DD p g G lc S ls (fn (v : Scalar) => secondForm K (fieldNormed K) E G f D DD S x 1 v)
+    (second_second em K complete E hE Q W f D DD p g G lc S ls hG hS x i 1) e v) u) ;
+# Example 4.3.5 (3): the patch of dimension 1 is a geodesic c on the times of Q
+# Example: an arc of a great circle in the unit sphere.
+# Counterexample: an arc of another circle of latitude.
+Schema image_is_geodesic (hG : IsConnectionMap K E W G) (hS : IsConnectionMap K (fieldNormed K) Q S) (a b : Scalar)
+  (geo : IsGeodesic K E W (acceleration K E G) f (fn (t : Scalar) => (D t) 1) a b) (inside : (Forall (x : Scalar) (i : Q x) -> Both (a < x) (x < b)))
+  : TotallyGeodesic K (fieldNormed K) E Q G f D DD S :=
+  (fn (x : Scalar) (i : Q x) (u v : Scalar) =>
+    (second_at_point em K complete E hE Q W f D DD p g G lc S ls hG hS x i
+      (curve_second em K complete E hE Q W f D DD p g G lc S ls a b geo x i (fst ((inside x) i)) (snd ((inside x) i))) u v)) ;
+
+End ;

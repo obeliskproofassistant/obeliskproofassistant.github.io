@@ -1,0 +1,209 @@
+# The second fundamental form of the sphere, and great subspheres: Bär, Differential Geometry, Examples 4.2.12 and 4.3.8. That great circles are geodesics (4.2.8, 4.3.1) is quadric_geodesic in hypersurface.obt.
+#
+# How to read the names:
+#   f, Q, D, DD, S     a patch of the surface g(x, x) = c of a constant metric g on E, as in quadric_curvature (hypersurface.obt). The sphere of radius r has c = r^2
+#   c2                 the number 1/c
+#   h, Q1, Dh, DDh     a patch of a submanifold of this surface, in the coordinates of f
+#   P j                numbers P_j(z), linear in z. The vectors z of E with P_j(z) = 0 for each j form the linear subspace of the example
+#
+# Main statements:
+#   quadric_second_form    II(u, v) = -(1/c) g(u, v) x at the point x. For the unit circle and the unit tangent vector eta it is II(eta, eta) = -x (4.2.12)
+#   great_subsphere        Example 4.3.8: the intersection of the surface with a linear subspace is totally geodesic
+#
+# Idea of great_subsphere. The derivatives of a map with values in the subspace lie in the subspace, and so does II, a multiple of the position x. Hence the covariant
+# second derivative of h, moved to E, lies in the subspace and is orthogonal to x, so it is tangent to the intersection.
+# Compared with the notes: they use that the fixed points of an isometry, here of the reflection about the subspace, are totally geodesic (4.3.7). The proof
+# here needs no reflection, so the metric may be indefinite.
+# That the numbers P_j describe the subspace, and that its vectors orthogonal to x are the tangent vectors of the intersection, are premises.
+use "hypersurface.obt";
+use "geodesic_submanifolds.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema scaled_from_product (s c c2 : Scalar) (rec : c * c2 = 1) : s = s * c * c2 :=
+  (calc s = s * 1 by (calc s = s * 1 by algebra) = s * (c * c2) by sym rec = s * c * c2 by (calc s * (c * c2) = s * c * c2 by algebra)) ;
+Schema minus_order (a c2 : Scalar) : (-a) * c2 = -(c2 * a) := (calc (-a) * c2 = -(c2 * a) by algebra) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E)
+  (Q : Sets (el (vecs H))) (W : Sets (el (vecs E)))
+    (f : Fun K H E) (D : MapField K H H E) (DD : (Pi (x u : (el (vecs H))) -> Fun K H E)) (p : IsPatch K H E Q W f D DD)
+      (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E)
+    (lc : LeviCivitaIn K E W g G) (S : ConnectionMap K H) (ls : LeviCivitaIn K H Q (inducedForm K H E f D g) S)
+      (flat : IsConstantForm K E W g) (nrm : OneNormal K H E Q f D g f) (c : (rel (ring K)))
+    (len : (Forall (x : (el (vecs H))) (i : Q x) -> (Id (rel (ring K)) (((g (f x)) (f x)) (f x)) c))) (c2 : (rel (ring K)))
+      (rec : (Id (rel (ring K)) (rmul (ring K) c c2) (rone (ring K)))) ;
+open normed_signs K ;
+
+# ---- the second fundamental form of the surface g(x, x) = c ----
+
+Schema multiple_number (x : Vec H) (i : Q x) (u v : Vec H) (s : Scalar) (e : secondForm K H E G f D DD S x u v =_E s \Scaling_E f x)
+  : s = -(c2 * (((inducedForm K H E f D g) x) u) v) :=
+  (calc s
+    = s * c * c2  by scaled_from_product K s c c2 rec
+    = (-((((inducedForm K H E f D g) x) u) v)) * c2
+        by (eq_trans Scalar (s * c) (((g (f x)) (secondForm K H E G f D DD S x u v)) (f x)) (-((((inducedForm K H E f D g) x) u) v))
+          (eq_sym Scalar (((g (f x)) (secondForm K H E G f D DD S x u v)) (f x)) (s * c)
+            (eq_trans Scalar (((g (f x)) (secondForm K H E G f D DD S x u v)) (f x)) (((g (f x)) (s \Scaling_E f x)) (f x)) (s * c)
+              (eq_map (Vec E) Scalar (z. ((g (f x)) z) (f x)) (secondForm K H E G f D DD S x u v) (s \Scaling_E f x) e)
+              (eq_trans Scalar (((g (f x)) (s \Scaling_E f x)) (f x)) (s * ((g (f x)) (f x)) (f x)) (s * c)
+                (((snd (metric_linear_left K E W g (fst lc) (f x) (((fst (snd p)) x) i) (f x))) s) (f x))
+                (eq_map Scalar Scalar (z. s * z) (((g (f x)) (f x)) (f x)) c ((len x) i)))))
+          (position_form em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec x i u v))
+    = -(c2 * (((inducedForm K H E f D g) x) u) v)  by minus_order K ((((inducedForm K H E f D g) x) u) v) c2) ;
+# II(u, v) = -(1/c) g(u, v) x
+# Example: the unit circle with a tangent vector eta of length 1: II(eta, eta) = -x, as in Example 4.2.12.
+# Counterexample: a plane in R^3, where II = 0.
+Schema quadric_second_form (x : Vec H) (i : Q x) (u v : Vec H) : secondForm K H E G f D DD S x u v =_E
+  (-(c2 * (((inducedForm K H E f D g) x) u) v)) \Scaling_E f x :=
+  (exists_elim
+    (s. e. (eq_trans (Vec E) (secondForm K H E G f D DD S x u v) (s \Scaling_E f x) ((-(c2 * (((inducedForm K H E f D g) x) u) v)) \Scaling_E f x) e
+      (eq_map Scalar (Vec E) (z. z \Scaling_E f x) s (-(c2 * (((inducedForm K H E f D g) x) u) v))
+        (multiple_number em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec x i u v s e))))
+    ((((nrm x) i) (secondForm K H E G f D DD S x u v)) (fn (w : Vec H) => second_form_normal em K complete H E hH hE Q W f D DD p g G lc S ls x i u v w))) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (L : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) L) ;
+open normed_signs K ;
+
+# ---- a linear function that is 0 on the second derivative ----
+
+Schema sum_split (d r dd gg : Vec E) : d +_E r =_E dd +_E d +_E gg -_E (dd +_E gg -_E r) :=
+  (calc d +_E r =_E dd +_E d +_E gg -_E (dd +_E gg -_E r) by algebra) ;
+Schema zeros_left (a b c : Scalar) (e : a = 0) (e' : b = 0) (e'' : c = 0) : a + b - c = 0 :=
+  (eq_trans Scalar (a + b - c) (0 + 0 - 0) 0
+    (eq_trans Scalar (a + b - c) (0 + 0 - c) (0 + 0 - 0) (eq_map2 Scalar Scalar Scalar (x. y. x + y - c) a 0 b 0 e e')
+      (eq_map Scalar Scalar (z. 0 + 0 - z) c 0 e''))
+    (calc 0 + 0 - 0 = 0 by algebra)) ;
+Schema zero_on_moved (d r dd gg : Vec E) (e : L (dd +_E d) = 0) (e' : L gg = 0) (e'' : L (dd +_E gg -_E r) = 0) : L (d +_E r) = 0 :=
+  (eq_trans Scalar (L (d +_E r)) (L (dd +_E d +_E gg -_E (dd +_E gg -_E r))) 0
+    (eq_map (Vec E) Scalar (z. L z) (d +_E r) (dd +_E d +_E gg -_E (dd +_E gg -_E r)) (sum_split K E L l d r dd gg))
+    (eq_trans Scalar (L (dd +_E d +_E gg -_E (dd +_E gg -_E r))) (L (dd +_E d +_E gg) - L (dd +_E gg -_E r)) 0
+      (linear_sub K E (fieldNormed K) L l (dd +_E d +_E gg) (dd +_E gg -_E r))
+      (eq_trans Scalar (L (dd +_E d +_E gg) - L (dd +_E gg -_E r)) (L (dd +_E d) + L gg - L (dd +_E gg -_E r)) 0
+        (eq_map Scalar Scalar (z. z - L (dd +_E gg -_E r)) (L (dd +_E d +_E gg)) (L (dd +_E d) + L gg) (((fst l) (dd +_E d)) gg))
+        (zeros_left K E L l (L (dd +_E d)) (L gg) (L (dd +_E gg -_E r)) e e' e'')))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E)
+  (Q : Sets (el (vecs H))) (W : Sets (el (vecs E)))
+    (f : Fun K H E) (D : MapField K H H E) (DD : (Pi (x u : (el (vecs H))) -> Fun K H E)) (p : IsPatch K H E Q W f D DD)
+      (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E)
+    (lc : LeviCivitaIn K E W g G) (S : ConnectionMap K H) (ls : LeviCivitaIn K H Q (inducedForm K H E f D g) S)
+      (flat : IsConstantForm K E W g) (nrm : OneNormal K H E Q f D g f) (c : (rel (ring K)))
+    (len : (Forall (x : (el (vecs H))) (i : Q x) -> (Id (rel (ring K)) (((g (f x)) (f x)) (f x)) c))) (c2 : (rel (ring K)))
+      (rec : (Id (rel (ring K)) (rmul (ring K) c c2) (rone (ring K))))
+  (H1 : NormedSpace K) (hH1 : FiniteLike K H1) (Q1 : Sets (el (vecs H1))) (h : Fun K H1 H) (Dh : MapField K H1 H1 H)
+    (DDh : (Pi (x u : (el (vecs H1))) -> Fun K H1 H)) (p1 : IsPatch K H1 H Q1 Q h Dh DDh) (J : type) (P : (Pi (j : J) -> Fun K E (fieldNormed K)))
+      (lin : (Forall (j : J) -> (BoundedLinear K E (fieldNormed K) (P j))))
+    (inside : (Forall (j : J) (x : (el (vecs H1))) (i : Q1 x) -> (Id (rel (ring K)) ((P j) (f (h x))) (rzero (ring K))))) ;
+open normed_signs K ;
+
+# ---- Example 4.3.8 ----
+
+Schema first_on_path (j : J) (v : Vec H1) (c0 : Path K H1) (t : Scalar) (i : Q1 (c0 t)) (hc : HasSlopeAt K H1 c0 t v) : (P j)
+  ((D (h (c0 t))) ((Dh (c0 t)) v)) = 0 :=
+  (constant_on_slope K H1 E hH1 Q1 (fst (fst p1)) (fn (y : Vec H1) => (P j) (f (h y))) 0 (inside j) c0 t i v hc ((P j) ((D (h (c0 t))) ((Dh (c0 t)) v)))
+    (linear_slope K E (fieldNormed K) (P j) (lin j) (fn (r : Scalar) => f (h (c0 r))) t ((D (h (c0 t))) ((Dh (c0 t)) v))
+      (patch_slope K H E Q W f D DD p (fn (r : Scalar) => h (c0 r)) t (((fst (snd p1)) (c0 t)) i) ((Dh (c0 t)) v)
+        (patch_slope K H1 H Q1 Q h Dh DDh p1 c0 t i v hc)))) ;
+Schema line_inside (x u : Vec H1) (i : Q1 x) : Q1 ((lineThrough K H1 x u) 0) :=
+  (transport (Vec H1) (z. Q1 z) x ((lineThrough K H1 x u) 0) (eq_sym (Vec H1) ((lineThrough K H1 x u) 0) x (line_start K H1 x u)) i) ;
+# the first derivative of f o h lies in the subspace
+Schema first_in_subspace (j : J) (v x : Vec H1) (i : Q1 x) : (P j) ((D (h x)) ((Dh x) v)) = 0 :=
+  (transport (Vec H1) (z. (P j) ((D (h z)) ((Dh z) v)) = 0) ((lineThrough K H1 x v) 0) x (line_start K H1 x v)
+    (first_on_path em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside j v (lineThrough K H1 x v) 0
+      (line_inside em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside x v i)
+      (line_derivative K H1 x v 0))) ;
+Schema second_on_path (j : J) (u v : Vec H1) (c0 : Path K H1) (t : Scalar) (i : Q1 (c0 t)) (hc : HasSlopeAt K H1 c0 t u)
+  : (P j) (((DD (h (c0 t))) ((Dh (c0 t)) u)) ((Dh (c0 t)) v) +_E (D (h (c0 t))) (((DDh (c0 t)) u) v)) = 0 :=
+  (constant_on_slope K H1 E hH1 Q1 (fst (fst p1)) (fn (y : Vec H1) => (P j) ((D (h y)) ((Dh y) v))) 0
+    (fn (y : Vec H1) (k : Q1 y) => first_in_subspace em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside j v y k) c0 t i u hc
+    ((P j) (((DD (h (c0 t))) ((Dh (c0 t)) u)) ((Dh (c0 t)) v) +_E (D (h (c0 t))) (((DDh (c0 t)) u) v)))
+    (linear_slope K E (fieldNormed K) (P j) (lin j) (fn (r : Scalar) => (D (h (c0 r))) ((Dh (c0 r)) v)) t
+      (((DD (h (c0 t))) ((Dh (c0 t)) u)) ((Dh (c0 t)) v) +_E (D (h (c0 t))) (((DDh (c0 t)) u) v))
+      (tangent_field_slope K H E hH Q W f D DD p (fn (r : Scalar) => h (c0 r)) (fn (r : Scalar) => (Dh (c0 r)) v) t (((fst (snd p1)) (c0 t)) i) ((Dh (c0 t)) u)
+        (((DDh (c0 t)) u) v)
+        (patch_slope K H1 H Q1 Q h Dh DDh p1 c0 t i u hc)
+        (patch_field_slope K H1 H Q1 Q h Dh DDh p1 c0 t i u hc v)))) ;
+# and so does the second derivative
+Schema second_in_subspace (j : J) (u v x : Vec H1) (i : Q1 x) : (P j) (((DD (h x)) ((Dh x) u)) ((Dh x) v) +_E (D (h x)) (((DDh x) u) v)) = 0 :=
+  (transport (Vec H1) (z. (P j) (((DD (h z)) ((Dh z) u)) ((Dh z) v) +_E (D (h z)) (((DDh z) u) v)) = 0) ((lineThrough K H1 x u) 0) x (line_start K H1 x u)
+    (second_on_path em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside j u v (lineThrough K H1 x u) 0
+      (line_inside em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside x u i)
+      (line_derivative K H1 x u 0))) ;
+Schema multiple_of_zero (s : Scalar) : s * 0 = 0 := (calc s * 0 = 0 by algebra) ;
+Schema normal_in_subspace (j : J) (x : Vec H1) (i : Q1 x) (a b : Vec H) : (P j) (secondForm K H E G f D DD S (h x) a b) = 0 :=
+  (eq_trans Scalar ((P j) (secondForm K H E G f D DD S (h x) a b)) ((P j) ((-(c2 * (((inducedForm K H E f D g) (h x)) a) b)) \Scaling_E f (h x))) 0
+    (eq_map (Vec E) Scalar (z. (P j) z) (secondForm K H E G f D DD S (h x) a b) ((-(c2 * (((inducedForm K H E f D g) (h x)) a) b)) \Scaling_E f (h x))
+      (quadric_second_form em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec (h x) (((fst (snd p1)) x) i) a b))
+    (eq_trans Scalar ((P j) ((-(c2 * (((inducedForm K H E f D g) (h x)) a) b)) \Scaling_E f (h x)))
+      ((-(c2 * (((inducedForm K H E f D g) (h x)) a) b)) * (P j) (f (h x))) 0
+      (((snd (fst (lin j))) (-(c2 * (((inducedForm K H E f D g) (h x)) a) b))) (f (h x)))
+      (eq_trans Scalar ((-(c2 * (((inducedForm K H E f D g) (h x)) a) b)) * (P j) (f (h x))) ((-(c2 * (((inducedForm K H E f D g) (h x)) a) b)) * 0) 0
+        (eq_map Scalar Scalar (z. (-(c2 * (((inducedForm K H E f D g) (h x)) a) b)) * z) ((P j) (f (h x))) 0 (inside j x i))
+        (multiple_of_zero em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside
+          (-(c2 * (((inducedForm K H E f D g) (h x)) a) b)))))) ;
+Schema symbols_in_subspace (j : J) (x : Vec H1) (i : Q1 x) (a b : Vec E) : (P j) (((G (f (h x))) a) b) = 0 :=
+  (eq_trans Scalar ((P j) (((G (f (h x))) a) b)) ((P j) 0_E) 0
+    (eq_map (Vec E) Scalar (z. (P j) z) (((G (f (h x))) a) b) 0_E
+      (constant_symbols K E W (snd (fst p)) g G lc flat (f (h x)) (((fst (snd p)) (h x)) (((fst (snd p1)) x) i)) a b))
+    (linear_zero K E (fieldNormed K) (P j) (fst (lin j)))) ;
+# the covariant second derivative of h on the surface, moved to E, lies in the subspace
+Schema covariant_in_subspace (j : J) (x : Vec H1) (i : Q1 x) (u v : Vec H1) : (P j) ((D (h x)) (ambientSecond K H1 H S h Dh DDh x u v)) = 0 :=
+  (eq_trans Scalar ((P j) ((D (h x)) (ambientSecond K H1 H S h Dh DDh x u v)))
+    ((P j) ((D (h x)) (((DDh x) u) v) +_E (D (h x)) (((S (h x)) ((Dh x) u)) ((Dh x) v)))) 0
+    (eq_map (Vec E) Scalar (z. (P j) z) ((D (h x)) (ambientSecond K H1 H S h Dh DDh x u v))
+      ((D (h x)) (((DDh x) u) v) +_E (D (h x)) (((S (h x)) ((Dh x) u)) ((Dh x) v)))
+      (((fst (patch_linear K H E Q W f D DD p (h x) (((fst (snd p1)) x) i))) (((DDh x) u) v)) (((S (h x)) ((Dh x) u)) ((Dh x) v))))
+    (zero_on_moved K E (P j) (fst (lin j)) ((D (h x)) (((DDh x) u) v)) ((D (h x)) (((S (h x)) ((Dh x) u)) ((Dh x) v)))
+      (((DD (h x)) ((Dh x) u)) ((Dh x) v)) (((G (f (h x))) ((D (h x)) ((Dh x) u))) ((D (h x)) ((Dh x) v)))
+      (second_in_subspace em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside j u v x i)
+      (symbols_in_subspace em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside j x i
+        ((D (h x)) ((Dh x) u)) ((D (h x)) ((Dh x) v)))
+      (normal_in_subspace em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside j x i ((Dh x) u)
+        ((Dh x) v)))) ;
+
+# two vectors of H with the same image under D y are equal
+Schema same_gap (a b : Vec E) (e : a =_E b) : a -_E b =_E 0_E :=
+  (eq_trans (Vec E) (a -_E b) (b -_E b) 0_E (eq_map (Vec E) (Vec E) (z. z -_E b) a b e) (calc b -_E b =_E 0_E by algebra)) ;
+Schema gap_normal (y : Vec H) (i : Q y) (a b : Vec E) (e : a =_E b) : IsNormal K H E f D g y (a -_E b) :=
+  (fn (w : Vec H) => (eq_trans Scalar (((g (f y)) (a -_E b)) ((D y) w)) (((g (f y)) 0_E) ((D y) w)) 0
+    (eq_map (Vec E) Scalar (z. ((g (f y)) z) ((D y) w)) (a -_E b) 0_E (same_gap em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside a b e))
+    (linear_zero K E (fieldNormed K) (fn (z : Vec E) => ((g (f y)) z) ((D y) w))
+      (metric_linear_left K E W g (fst lc) (f y) (((fst (snd p)) y) i) ((D y) w))))) ;
+Schema same_image (y : Vec H) (i : Q y) (a b : Vec H) (e : (D y) a =_E (D y) b) : a =_H b :=
+  (tangent_unique K H E Q W f D DD p g (fst lc) (snd (snd (fst ls))) y i ((D y) a) a b
+    (gap_normal em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside y i ((D y) a) ((D y) a)
+      (refl ((D y) a))) (gap_normal em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside y i ((D y) a)
+      ((D y) b) e)) ;
+
+# The vectors of the subspace that are orthogonal to the position are the tangent vectors of the intersection, moved to E.
+# Example: The unit sphere in R^3, the subspace z = 0 and h a patch of the equator: the vectors of the plane orthogonal to x are the multiples of the velocity.
+# Counterexample: The same subspace with E = R^4 and the unit sphere there, if P is only the number z: the intersection has the dimension 2, h only 1.
+abbrevFm FillsSubspace :=
+  (Forall (x : Vec H1) (i : Q1 x) (z : Vec E) (s : (Forall (j : J) -> (P j) z = 0)) (n : ((g (f (h x))) (f (h x))) z = 0) ->
+    (Exists (w : Vec H1) * z =_E (D (h x)) ((Dh x) w))) ;
+
+# Example 4.3.8: the intersection of the surface g(x, x) = c with a linear subspace is totally geodesic
+# Example: a great circle on the sphere in R^3.
+# Counterexample: a circle of latitude other than the equator. Its plane does not contain 0, so it is no linear subspace.
+Schema great_subsphere (S1 : ConnectionMap K H1) (ls1 : LeviCivitaIn K H1 Q1 (inducedForm K H1 H h Dh (inducedForm K H E f D g)) S1)
+  (fills : FillsSubspace em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside)
+  : TotallyGeodesic K H1 H Q1 S h Dh DDh S1 :=
+  (geodesic_if_tangent em K complete H1 H hH1 hH Q1 Q h Dh DDh p1 (inducedForm K H E f D g) S ls S1 ls1
+    (fn (x : Vec H1) (i : Q1 x) (u v : Vec H1) =>
+      (exists_elim
+        (w. e. (exists_intro (z. ambientSecond K H1 H S h Dh DDh x u v =_H (Dh x) z) w
+          (same_image em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside (h x) (((fst (snd p1)) x) i)
+            (ambientSecond K H1 H S h Dh DDh x u v) ((Dh x) w) e)))
+        ((((fills x) i) ((D (h x)) (ambientSecond K H1 H S h Dh DDh x u v)))
+          (fn (j : J) => covariant_in_subspace em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec H1 hH1 Q1 h Dh DDh p1 J P lin inside j x i u v)
+          (((position_normal em K complete H E hH hE Q W f D DD p g G lc S ls flat nrm c len c2 rec) (h x) (((fst (snd p1)) x) i))
+            (ambientSecond K H1 H S h Dh DDh x u v)))))) ;
+
+End ;

@@ -1,0 +1,746 @@
+# Cosine, sine and the number pi, from the addition formulas.
+#
+#   IsCosineSine Co Si     Co and Si satisfy the addition formulas, Co is even, Si is odd, Si^2 + Co^2 = 1, and Si t is near t for small t >= 0
+#   IsQuarterTurn Co h     h > 0 is the first zero of Co: Co h = 0, and Co u > 0 for 0 <= u < h
+#   IsHalfTurn Si p        p > 0 is the first positive zero of Si
+#
+# Main statements, for functions with IsCosineSine:
+#   quarter_turn_exists    Co has a first positive zero h
+#   sine_at_quarter        Si h = 1
+#   half_turn_is_zero      p = h + h is the first positive zero of Si, so p is the number pi
+#   sine_positive, cosine_falls, cosine_of_rest     the signs and the monotonicity on [0, p], and Co(p - (x + y)) = Si x Si y - Co x Co y
+#
+# That such functions exist is proved in cosine_sine.obt.
+#
+# [WHY] No derivative is used. If Co had no zero, then 1 - Co 1 <= (1 - Co(2^n)) / 2^n < 1 / 2^n for each n by the formula for the double, so Co 1 = 1.
+# And Si t = 2 Si(t/2) Co(t/2) carries the sign of Si from small numbers to all numbers before the zero of Co.
+# Premises: excluded middle and the supremum law.
+use "compare_paths.obt";
+use "mean_value.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- equations with a premise ----
+Schema by_one (l r a p q : Scalar) (e : p = q) (h : l + a * q = r + a * p) : l = r :=
+  calc l
+    = l + a * q - a * q  by algebra
+    = r + a * p - a * q  by h
+    = r + a * q - a * q  by e in el Group
+    = r  by algebra ;
+Schema by_two (l r a p q : Scalar) (e : p = q) (b s t : Scalar) (d : s = t)
+    (h : l + a * q + b * t = r + a * p + b * s) : l = r :=
+  by_one K l r a p q e (by_one K (l + a * q) (r + a * p) b s t d h) ;
+Schema by_three (l r a p q : Scalar) (e : p = q) (b s t : Scalar) (d : s = t) (c u v : Scalar) (g : u = v)
+    (h : l + a * q + b * t + c * v = r + a * p + b * s + c * u) : l = r :=
+  by_two K l r a p q e b s t d (by_one K (l + a * q + b * t) (r + a * p + b * s) c u v g h) ;
+
+# ---- the laws ----
+# Near 0 the function Si is nearly t and Co is nearly 1: |Si t - t| <= M t^2 and |Co t - 1| <= M t^2 for 0 <= t <= b.
+# Example: Si and Co the sine and the cosine over the real numbers, with M = 1 and b = 1.
+# Counterexample: Si t = sin (2 t) and Co t = cos (2 t), for each M and each b > 0.
+abbrevFm NearStart (Co Si : (Pi (x : Scalar) -> Scalar)) (M b : Scalar) :=
+  (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) ->
+    Both (|Si t - t| <= M * (t * t)) (|Co t - 1| <= M * (t * t))) ;
+# Co and Si have the laws of the cosine and the sine: the addition formulas, Co(-x) = Co(x), Si(-x) = -Si(x), Si^2 + Co^2 = 1, and near 0 they are nearly 1
+# and t.
+# Example: the cosine and the sine over the real numbers.
+# Counterexample: Co t = 1 and Si t = 0: the first five laws hold, but Si t is not near t.
+abbrevFm IsCosineSine (Co Si : (Pi (x : Scalar) -> Scalar)) :=
+  (Both
+    (Forall (x y : Scalar) -> Co (x + y) = Co x * Co y - Si x * Si y)
+    (Both
+      (Forall (x y : Scalar) -> Si (x + y) = Si x * Co y + Co x * Si y)
+      (Both (Forall (x : Scalar) -> Co (-x) = Co x)
+        (Both
+          (Forall (x : Scalar) -> Si (-x) = -Si x)
+          (Both
+            (Forall (x : Scalar) -> Si x * Si x + Co x * Co x = 1)
+            (Exists (M b : Scalar) * Both (0 <= M) (Both (0 < b) (NearStart K Co Si M b)))))))) ;
+Schema cosine_sum (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (x y : Scalar)
+    : Co (x + y) = Co x * Co y - Si x * Si y := ((fst cs) x) y ;
+Schema sine_sum (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (x y : Scalar)
+    : Si (x + y) = Si x * Co y + Co x * Si y := ((fst (snd cs)) x) y ;
+Schema cosine_even (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (x : Scalar) : Co (-x) = Co x :=
+  (fst (snd (snd cs))) x ;
+Schema sine_odd (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (x : Scalar) : Si (-x) = -Si x :=
+  (fst (snd (snd (snd cs)))) x ;
+Schema unit_circle (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (x : Scalar)
+    : Si x * Si x + Co x * Co x = 1 := (fst (snd (snd (snd (snd cs))))) x ;
+Schema near_start (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si)
+    : (Exists (M b : Scalar) * Both (0 <= M) (Both (0 < b) (NearStart K Co Si M b))) :=
+  snd (snd (snd (snd (snd cs)))) ;
+Schema equal_to_negative (x : Scalar) (e : -x = x) : x = 0 :=
+  (fdouble_cancel K x 0
+    (by_one K (x + x) (0 + 0) (-1) (-x) x e
+      (calc x + x + (-1) * x = 0 + 0 + (-1) * (-x) by algebra))) ;
+Schema sine_of_zero (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) : Si 0 = 0 :=
+  (equal_to_negative K (Si 0)
+    (calc -Si 0
+      = Si (-0)  by sym sine_odd K Co Si cs 0
+      = Si 0     by group_neg_zero Group)) ;
+Schema cosine_of_zero (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) : Co 0 = 1 :=
+  (by_three K (Co 0) 1 1 (Co 0) (Co 0 * Co 0 - Si 0 * Si 0)
+    (calc Co 0
+      = Co (0 + 0)                 by sym gzero_left Group 0
+      = Co 0 * Co 0 - Si 0 * Si 0  by cosine_sum K Co Si cs 0 0)
+    1
+    (Si 0 * Si 0 + Co 0 * Co 0)
+    1
+    (unit_circle K Co Si cs 0)
+    (-(Si 0 + Si 0))
+    (Si 0)
+    0
+    (sine_of_zero K Co Si cs)
+    (calc Co 0 + 1 * (Co 0 * Co 0 + (-(Si 0 * Si 0))) + 1 * 1 + (-(Si 0 + Si 0)) * 0
+      = 1 + 1 * Co 0 + 1 * (Si 0 * Si 0 + Co 0 * Co 0) + (-(Si 0 + Si 0)) * Si 0  by algebra)) ;
+Schema cosine_double (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (x : Scalar)
+    : Co (x + x) = Co x * Co x + Co x * Co x - 1 :=
+  (by_two K (Co (x + x)) (Co x * Co x + Co x * Co x - 1) 1 (Co (x + x)) (Co x * Co x - Si x * Si x)
+    (cosine_sum K Co Si cs x x)
+    (-1)
+    (Si x * Si x + Co x * Co x)
+    1
+    (unit_circle K Co Si cs x)
+    (calc Co (x + x) + 1 * (Co x * Co x + (-(Si x * Si x))) + (-1) * 1
+      = Co x * Co x + Co x * Co x + (-1) + 1 * Co (x + x) + (-1) * (Si x * Si x + Co x * Co x)  by algebra)) ;
+Schema sine_double (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (x : Scalar)
+    : Si (x + x) = Si x * Co x + Si x * Co x :=
+  calc Si (x + x)
+    = Si x * Co x + Co x * Si x  by sine_sum K Co Si cs x x
+    = Si x * Co x + Si x * Co x  by algebra ;
+
+# ---- near 0 ----
+Schema more_pos (M : Scalar) (M0 : 0 <= M) : 0 < M + 1 := fsuccessor_pos K M M0 ;
+Schema below_part (M : Scalar) (M0 : 0 <= M) (e t : Scalar) (h : t <= inv (M + 1) * e) : (M + 1) * t <= e :=
+  (fle_eq K ((M + 1) * t) ((M + 1) * t) ((M + 1) * (inv (M + 1) * e)) e (refl ((M + 1) * t))
+    (calc (M + 1) * (inv (M + 1) * e)
+      = inv (M + 1) * (M + 1) * e  by algebra
+      = 1 * e
+          by (eq_map (el Group) (el Group) (z. z * e) (inv (M + 1) * (M + 1)) 1
+            (finv_left K (M + 1) (fpos_ne_zero K (M + 1) (more_pos K M M0)))) at inv (M + 1) * (M + 1) * e
+      = e                          by rone_left Ring e)
+    (fmul_le K t (inv (M + 1) * e) (M + 1) (fst (more_pos K M M0)) h)) ;
+Schema start_square_below (M : Scalar) (M0 : 0 <= M) (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1)
+    : M * (t * t) + t <= (M + 1) * t :=
+  (fle_eq K (M * (t * t) + t) (M * (t * t) + t) (M * (t * 1) + t) ((M + 1) * t) (refl (M * (t * t) + t))
+    (calc M * (t * 1) + t = (M + 1) * t by algebra)
+    (fle_add K (M * (t * t)) (M * (t * 1)) t (fmul_le K (t * t) (t * 1) M M0 (fmul_le K t 1 t t0 t1)))) ;
+Schema start_square_small (M : Scalar) (M0 : 0 <= M) (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1)
+    : M * (t * t) <= (M + 1) * t :=
+  (fle_trans K (M * (t * t)) (M * (t * t) + t) ((M + 1) * t) (fle_add_nonneg K (M * (t * t)) t t0)
+    (start_square_below K M M0 t t0 t1)) ;
+Schema near_value (x t : Scalar) (t0 : 0 <= t) (d : Scalar) (h : |x - t| <= d) : |x| <= d + t :=
+  (fle_trans K (|x|) (|x - t| + |t|) (d + t)
+    (fle_eq K (|x - t + t|) (|x|) (|x - t| + |t|) (|x - t| + |t|)
+      (eq_map Scalar Scalar (z. |z|) (x - t + t) x
+        (calc x + (-t) + t = x by algebra))
+      (refl (|x - t| + |t|))
+      (fabs_triangle K (x - t) t))
+    (fle_add_both K (|x - t|) d (|t|) t h (fle_of_eq K (|t|) t (fabs_of_nonneg K t t0)))) ;
+# |Si t| <= e and |Co t - 1| <= e for 0 <= t <= r.
+# Example: the cosine and the sine with e = r = 1/2.
+# Counterexample: the same with e = 0 and r = 1.
+abbrevFm CloseToStart (Co Si : (Pi (x : Scalar) -> Scalar)) (e r : Scalar) :=
+  (Forall (t : Scalar) (t0 : 0 <= t) (tr : t <= r) -> Both (|Si t| <= e) (|Co t - 1| <= e)) ;
+Schema close_to_start (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (e : Scalar) (e0 : 0 < e)
+    : (Exists (r : Scalar) * Both (0 < r) (CloseToStart K Co Si e r)) :=
+  (exists_elim
+    (M. w. (exists_elim
+        (b. g. (exists_elim
+            (c. u. (exists_elim
+                (r. v. (exists_intro
+                    (r. Both (0 < r) (CloseToStart K Co Si e r))
+                    r
+                    (both (0 < r) (CloseToStart K Co Si e r) (fst v)
+                      (fn (t : Scalar) (t0 : 0 <= t) (l : t <= r) =>
+                        ((fn (t1 : t <= 1) =>
+                            (fn (te : (M + 1) * t <= e) =>
+                               (fn (n : Both (|Si t - t| <= M * (t * t)) (|Co t - 1| <= M * (t * t))) =>
+                                  both (|Si t| <= e) (|Co t - 1| <= e)
+                                    (fle_trans K (|Si t|) (M * (t * t) + t) e
+                                       (near_value K (Si t) t t0 (M * (t * t)) (fst n))
+                                       (fle_trans K (M * (t * t) + t) ((M + 1) * t) e
+                                          (start_square_below K M (fst g) t t0 t1) te))
+                                    (fle_trans K (|Co t - 1|) (M * (t * t)) e (snd n)
+                                       (fle_trans K (M * (t * t)) ((M + 1) * t) e
+                                          (start_square_small K M (fst g) t t0 t1) te)))
+                                 ((((snd (snd g)) t) t0)
+                                    (fle_trans K t r b l (fle_trans K r c b (fst (snd v)) (fst (snd u))))))
+                              (below_part K M (fst g) e t (fle_trans K t r (inv (M + 1) * e) l (snd (snd v)))))
+                          (fle_trans K t r 1 l (fle_trans K r c 1 (fst (snd v)) (snd (snd u)))))))))
+                (smaller_above K c (inv (M + 1) * e) 0 (fst u)
+                  (fquotient_pos K (M + 1) e (more_pos K M (fst g)) e0))))
+            (smaller_above K b 1 0 (fst (snd g)) (fzero_lt_one K))))
+        w))
+    (near_start K Co Si cs)) ;
+Schema sine_above (M s t : Scalar) (t0 : 0 < t) (l : (M + 1) * t <= half) (h : |s - t| <= M * (t * t)) : 0 < s :=
+  (flt_le_trans K 0 (half * t) s (fmul_pos K half t (fhalf_pos K) t0)
+    ((fn (a : t - s <= t * (half - t)) =>
+        fle_of_sub K (half * t) s
+          (fle_eq K 0 0 (t * (half - t) - (t - s) + t * t) (s + (-(half * t))) (refl 0)
+             (by_one K (t * (half - t) - (t - s) + t * t) (s - half * t) t (half * 1 + half * 1) 1 (fhalf_sum K 1)
+                (calc t * (half + (-t)) + (-(t + (-s))) + t * t + t * 1
+                   = s + (-(half * t)) + t * (half * 1 + half * 1) by algebra))
+             (fadd_nonneg K (t * (half - t) - (t - s)) (t * t) (fsub_nonneg K (t - s) (t * (half - t)) a)
+                (fsquare_nonneg K t))))
+      (fle_eq K (-(s - t)) (t - s) (t * (half - t)) (t * (half - t))
+        (calc -(s + (-t)) = t + (-s) by algebra)
+        (refl (t * (half - t)))
+        (fle_trans K (-(s - t)) (|s - t|) (t * (half - t)) (fneg_le_abs K (s - t))
+          (fle_trans K (|s - t|) (M * (t * t)) (t * (half - t)) h
+            (fle_eq K (t * ((M + 1) * t - t)) (M * (t * t)) (t * (half - t)) (t * (half - t))
+              (calc t * ((M + 1) * t + (-t)) = M * (t * t) by algebra)
+              (refl (t * (half - t)))
+              (fmul_le K ((M + 1) * t - t) (half - t) t (fst t0) (fle_add K ((M + 1) * t) half (-t) l)))))))) ;
+Schema sine_positive_near (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si)
+    : (Exists (r : Scalar) * Both (0 < r) (Forall (t : Scalar) (t0 : 0 < t) (l : t <= r) -> 0 < Si t)) :=
+  (exists_elim
+    (M. w. (exists_elim
+        (b. g. (exists_elim
+            (r. v. (exists_intro
+                (r. Both (0 < r) (Forall (t : Scalar) (t0 : 0 < t) (l : t <= r) -> 0 < Si t))
+                r
+                (both (0 < r)
+                  (Forall (t : Scalar) (t0 : 0 < t) (l : t <= r) -> 0 < Si t)
+                  (fst v)
+                  (fn (t : Scalar) (t0 : 0 < t) (l : t <= r) =>
+                    (sine_above K M (Si t) t t0
+                      (below_part K M (fst g) half t (fle_trans K t r (inv (M + 1) * half) l (snd (snd v))))
+                      (fst ((((snd (snd g)) t) (fst t0)) (fle_trans K t r b l (fst (snd v))))))))))
+            (smaller_above K b (inv (M + 1) * half) 0 (fst (snd g))
+              (fquotient_pos K (M + 1) half (more_pos K M (fst g)) (fhalf_pos K)))))
+        w))
+    (near_start K Co Si cs)) ;
+
+# ---- the sign of the sine before the zero of the cosine ----
+# Co u > 0 for 0 <= u <= t.
+# Example: the cosine and t = 1.
+# Counterexample: the cosine and t = 2.
+abbrevFm PositiveUntil (Co : (Pi (x : Scalar) -> Scalar)) (t : Scalar) :=
+  (Forall (u : Scalar) (u0 : 0 <= u) (l : u <= t) -> 0 < Co u) ;
+Schema half_before (t : Scalar) (t0 : 0 <= t) : half * t <= t :=
+  (fle_eq K (half * t) (half * t) (half * t + half * t) t (refl (half * t)) (fhalf_sum K t)
+    (fle_add_nonneg K (half * t) (half * t) (fmul_nonneg K half t (fst (fhalf_pos K)) t0))) ;
+Schema sine_from_half (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (t : Scalar)
+    (s : 0 < Si (half * t)) (c : 0 < Co (half * t)) : 0 < Si t :=
+  ((fn (p : 0 < Si (half * t) * Co (half * t)) =>
+      flt_eq K (0 + 0) 0 (Si (half * t) * Co (half * t) + Si (half * t) * Co (half * t)) (Si t) (gzero_left Group 0)
+        (calc Si (half * t) * Co (half * t) + Si (half * t) * Co (half * t)
+           = Si (half * t + half * t) by sym sine_double K Co Si cs (half * t)
+           = Si t by fhalf_sum K t)
+        (flt_add_both K 0 (Si (half * t) * Co (half * t)) 0 (Si (half * t) * Co (half * t)) p p))
+    (fmul_pos K (Si (half * t)) (Co (half * t)) s c)) ;
+Schema until_half (Co : (Pi (x : Scalar) -> Scalar)) (t : Scalar) (t0 : 0 <= t) (h : PositiveUntil K Co t)
+    : PositiveUntil K Co (half * t) :=
+  (fn (u : Scalar) (u0 : 0 <= u) (l : u <= half * t) =>
+    ((h u) u0) (fle_trans K u (half * t) t l (half_before K t t0))) ;
+Schema sine_by_halving (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (r : Scalar)
+    (h : (Forall (t : Scalar) (t0 : 0 < t) (l : t <= r) -> 0 < Si t)) (n : Nat)
+    : (Forall (t : Scalar) (t0 : 0 < t) (c : PositiveUntil K Co t) (l : halved K t n <= r) -> 0 < Si t) :=
+  (nat_rec
+    (j. (Forall (t : Scalar) (t0 : 0 < t) (c : PositiveUntil K Co t) (l : halved K t j <= r) -> 0 < Si t))
+    (fn (t : Scalar) (t0 : 0 < t) (c : PositiveUntil K Co t) (l : halved K t zero <= r) => ((h t) t0) l)
+    (j. i. (fn (t : Scalar) (t0 : 0 < t) (c : PositiveUntil K Co t) (l : halved K t (succ j) <= r) =>
+        (sine_from_half K Co Si cs t
+          ((((i (half * t)) (fmul_pos K half t (fhalf_pos K) t0)) (until_half K Co t (fst t0) c))
+            (fle_eq K (half * halved K t j) (halved K (half * t) j) r r
+              (eq_sym Scalar (halved K (half * t) j) (half * halved K t j) (halved_times K half t j))
+              (refl r)
+              l))
+          (((c (half * t)) (fmul_nonneg K half t (fst (fhalf_pos K)) (fst t0))) (half_before K t (fst t0))))))
+    n) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema sine_before_zero (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si)
+    (t : Scalar) (t0 : 0 < t) (c : PositiveUntil K Co t) : 0 < Si t :=
+  (exists_elim
+    (r. w. (exists_elim
+        (n. l. ((((sine_by_halving K Co Si cs r (snd w) n) t) t0) c) l)
+        (halved_small em K complete t (fst t0) r (fst w))))
+    (sine_positive_near K Co Si cs)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the cosine has a zero ----
+Schema less_than_one (c : Scalar) (c0 : 0 <= c) (s : Scalar) (e : s * s + c * c = 1) : c <= 1 :=
+  (fle_of_square_le K c 1 (fst (fzero_lt_one K))
+    (fle_eq K (0 + c * c) (c * c) (s * s + c * c) (1 * 1) (gzero_left Group (c * c))
+      (calc s * s + c * c
+        = 1      by e
+        = 1 * 1  by sym rone_left Ring 1)
+      (fle_add K 0 (s * s) (c * c) (fsquare_nonneg K s)))) ;
+Schema doubled_gap (c : Scalar) (c0 : 0 <= c) (c1 : c <= 1) (d : Scalar) (e : d = c * c + c * c - 1)
+    : 1 - c <= half * (1 - d) :=
+  (fle_eq K (0 + (1 - c)) (1 - c) (c * (1 - c) + (1 - c)) (half * (1 - d)) (gzero_left Group (1 + (-c)))
+    (calc c * (1 - c) + (1 - c)
+      = half * (c * (1 - c) + (1 - c) + (c * (1 - c) + (1 - c)))  by sym fhalf_double K (c * (1 - c) + (1 - c))
+      = half * (1 - d)
+          by (eq_map (el Group) (el Group) (z. half * z)
+            (c * (1 - c) + (1 - c) + (c * (1 - c) + (1 - c)))
+            (1 - d)
+            (by_one K
+              (c * (1 - c) + (1 - c) + (c * (1 - c) + (1 - c)))
+              (1 - d)
+              1
+              d
+              (c * c + c * c - 1)
+              e
+              (calc c * (1 + (-c)) + (1 + (-c)) + (c * (1 + (-c)) + (1 + (-c))) + 1 * (c * c + c * c + (-1)) = 1 + (-d) + 1 * d by algebra)))
+          at half * (c * (1 - c) + (1 - c) + (c * (1 - c) + (1 - c))))
+    (fle_add K 0 (c * (1 - c)) (1 - c) (fmul_nonneg K c (1 - c) c0 (fsub_nonneg K c 1 c1)))) ;
+Schema gap_halved (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si)
+    (a : (Forall (t : Scalar) (t0 : 0 <= t) -> 0 < Co t)) (n : Nat)
+    : (Forall (t : Scalar) (t0 : 0 <= t) -> 1 - Co t <= halved K 1 n) :=
+  (nat_rec
+    (j. (Forall (t : Scalar) (t0 : 0 <= t) -> 1 - Co t <= halved K 1 j))
+    (fn (t : Scalar) (t0 : 0 <= t) =>
+      (fle_eq K (1 - Co t) (1 - Co t) (1 - 0) (halved K 1 zero) (refl (1 - Co t))
+        (calc 1 + (-0) = 1 by algebra)
+        (fle_eq K (-Co t + 1) (1 - Co t) (-0 + 1) (1 - 0) (gcomm Group (-Co t) 1)
+          (calc -0 + 1 = 1 + (-0) by algebra)
+          (fle_add K (-Co t) (-0) 1 (fle_neg K 0 (Co t) (fst ((a t) t0)))))))
+    (j. i. (fn (t : Scalar) (t0 : 0 <= t) =>
+        (fle_trans K (1 - Co t) (half * (1 - Co (t + t))) (halved K 1 (succ j))
+          (doubled_gap K (Co t) (fst ((a t) t0))
+            (less_than_one K (Co t) (fst ((a t) t0)) (Si t) (unit_circle K Co Si cs t))
+            (Co (t + t))
+            (cosine_double K Co Si cs t))
+          (fmul_le K (1 - Co (t + t))
+            (nat_rec (j. Scalar) 1 (j. h. half * h) j)
+            half
+            (fst (fhalf_pos K))
+            ((i (t + t)) (fadd_nonneg K t t t0 t0))))))
+    n) ;
+Schema circle_top (s c : Scalar) (e : s * s + c * c = 1) (h : 1 <= c) : s = 0 :=
+  (fsquare_zero K s
+    (fle_antisym K (s * s) 0
+      (fle_eq K (1 + (s * s - 1)) (s * s) (c * c + (s * s - 1)) 0
+        (calc 1 + (s * s + (-1)) = s * s by algebra)
+        (by_one K (c * c + (s * s - 1)) 0 1 (s * s + c * c) 1 e
+          (calc c * c + (s * s + (-1)) + 1 * 1 = 0 + 1 * (s * s + c * c) by algebra))
+        (fle_add K 1 (c * c) (s * s - 1)
+          (fle_trans K 1 (c * 1) (c * c)
+            (fle_eq K 1 1 c (c * 1) (refl 1) (eq_sym Scalar (c * 1) c (ring_one_right Ring c)) h)
+            (fmul_le K 1 c c (fle_trans K 0 1 c (fst (fzero_lt_one K)) h) h))))
+      (fsquare_nonneg K s))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema cosine_not_positive (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar))
+    (cs : IsCosineSine K Co Si) : (Exists (t : Scalar) * Both (0 <= t) (Co t <= 0)) :=
+  (by_contradiction em
+    (Exists (t : Scalar) * Both (0 <= t) (Co t <= 0))
+    (no.
+       ((fn (a : (Forall (t : Scalar) (t0 : 0 <= t) -> 0 < Co t)) =>
+           (fn (g : 1 - Co 1 <= 0) =>
+              (snd
+                 (sine_before_zero em K complete Co Si cs 1 (fzero_lt_one K)
+                    (fn (u : Scalar) (u0 : 0 <= u) (l : u <= 1) => (a u) u0)))
+                (eq_sym Scalar (Si 1) 0
+                   (circle_top K (Si 1) (Co 1) (unit_circle K Co Si cs 1)
+                      (fle_eq K (1 - Co 1 + Co 1) 1 (0 + Co 1) (Co 1) (calc 1 + (-Co 1) + Co 1 = 1  by algebra)
+                         (gzero_left Group (Co 1)) (fle_add K (1 - Co 1) 0 (Co 1) g)))))
+             (below_halved em K complete (1 - Co 1) 0 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K))
+                (n.
+                   fle_eq K (1 - Co 1) (1 - Co 1) (halved K 1 n) (0 + 1 * halved K 1 n) (refl (1 - Co 1))
+                     (eq_sym Scalar (0 + 1 * halved K 1 n) (halved K 1 n)
+                        (calc 0 + 1 * halved K 1 n = halved K 1 n  by algebra))
+                     (((gap_halved K Co Si cs a n) 1) (fst (fzero_lt_one K))))))
+        (fn (t : Scalar) (t0 : 0 <= t) =>
+          (or_elim (Co t <= 0) (0 < Co t) (0 < Co t)
+            (l. (false_elim (0 < Co t)
+                (no (exists_intro (t. Both (0 <= t) (Co t <= 0)) t (both (0 <= t) (Co t <= 0) t0 l)))))
+            (l. l)
+            (fle_or_lt K (Co t) 0)))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the first zero of the cosine ----
+Schema unit_above (x y : Scalar) (e : x * x + y * y = 1) : |x| <= 1 :=
+  (fabs_le_of_square K x 1 (fst (fzero_lt_one K))
+    (fle_eq K (x * x + 0) (x * x) (x * x + y * y) (1 * 1) (group_zero_right Group (x * x))
+      (calc x * x + y * y
+        = 1      by e
+        = 1 * 1  by sym rone_left Ring 1)
+      (fle_add_both K (x * x) (x * x) 0 (y * y) (fle_refl K (x * x)) (fsquare_nonneg K y)))) ;
+Schema unit_times (x : Scalar) (h : |x| <= 1) (y e : Scalar) (l : |y| <= e) : |x * y| <= e :=
+  (fle_eq K (|x| * |y|) (|x * y|) (1 * e) e
+    (eq_sym Scalar (|x * y|) (|x| * |y|) (fabs_mul K x y))
+    (rone_left Ring e)
+    (fmul_le_both K (|x|) 1 (|y|) e (fabs_nonneg K x) h (fabs_nonneg K y) l)) ;
+Schema cosine_moves (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (e r : Scalar)
+    (c : CloseToStart K Co Si (half * e) r) (x t : Scalar) (t0 : 0 <= t) (l : t <= r) : |Co (x + t) - Co x| <= e :=
+  (fle_eq K (|Co x * (Co t - 1) + (-Si x) * Si t|) (|Co (x + t) - Co x|) (half * e + half * e) e
+    (eq_map Scalar Scalar (z. |z|) (Co x * (Co t - 1) + (-Si x) * Si t) (Co (x + t) - Co x)
+      (by_one K (Co x * (Co t - 1) + (-Si x) * Si t) (Co (x + t) - Co x) (-1) (Co (x + t))
+        (Co x * Co t - Si x * Si t)
+        (cosine_sum K Co Si cs x t)
+        (calc Co x * (Co t + (-1)) + (-Si x) * Si t + (-1) * (Co x * Co t + (-(Si x * Si t))) = Co (x + t) + (-Co x) + (-1) * Co (x + t) by algebra)))
+    (fhalf_sum K e)
+    (fle_trans K (|Co x * (Co t - 1) + (-Si x) * Si t|)
+      (|Co x * (Co t - 1)| + |(-Si x) * Si t|)
+      (half * e + half * e)
+      (fabs_triangle K (Co x * (Co t - 1)) ((-Si x) * Si t))
+      (fle_add_both K (|Co x * (Co t - 1)|) (half * e) (|(-Si x) * Si t|) (half * e)
+        (unit_times K (Co x)
+          (unit_above K (Co x) (Si x)
+            (calc Co x * Co x + Si x * Si x
+              = Si x * Si x + Co x * Co x  by sym gcomm Group (Si x * Si x) (Co x * Co x)
+              = 1                          by unit_circle K Co Si cs x))
+          (Co t - 1)
+          (half * e)
+          (snd (((c t) t0) l)))
+        (unit_times K (-Si x)
+          (fle_eq K (|Si x|) (| -Si x|) 1 1
+            (eq_sym Scalar (| -Si x|) (|Si x|) (fabs_neg K (Si x)))
+            (refl 1)
+            (unit_above K (Si x) (Co x) (unit_circle K Co Si cs x)))
+          (Si t)
+          (half * e)
+          (fst (((c t) t0) l)))))) ;
+Schema half_strict (t : Scalar) (t0 : 0 < t) : half * t < t :=
+  (flt_eq K (half * t) (half * t) (half * t + half * t) t (refl (half * t)) (fhalf_sum K t)
+    (fabove K (half * t) (half * t) (fmul_pos K half t (fhalf_pos K) t0))) ;
+Schema stays_positive (a b : Scalar) (a0 : 0 < a) (h : |b - a| <= half * a) : 0 < b :=
+  (flt_le_trans K 0 (a - half * a) b
+    (fsub_pos K (half * a) a (half_strict K a a0))
+    (fle_eq K (-(b - a) + (b - half * a)) (a - half * a) (half * a + (b - half * a)) b
+      (calc -(b + (-a)) + (b + (-(half * a))) = a + (-(half * a)) by algebra)
+      (calc half * a + (b + (-(half * a))) = b by algebra)
+      (fle_add K (-(b - a)) (half * a) (b - half * a)
+        (fle_trans K (-(b - a)) (|b - a|) (half * a) (fneg_le_abs K (b - a)) h)))) ;
+# 0 <= t and Co u > 0 for 0 <= u <= t.
+# Example: the cosine and t = 1.
+# Counterexample: the cosine and t = 2.
+abbrevFm BeforeZero (Co : (Pi (x : Scalar) -> Scalar)) (t : Scalar) := Both (0 <= t) (PositiveUntil K Co t) ;
+# h > 0 is the first zero of Co: Co h = 0, and Co u > 0 for 0 <= u < h.
+# Example: the cosine and h = pi / 2.
+# Counterexample: the cosine and h = 3 pi / 2.
+abbrevFm IsQuarterTurn (Co : (Pi (x : Scalar) -> Scalar)) (h : Scalar) :=
+  Both (0 < h) (Both (Co h = 0) (Forall (u : Scalar) (u0 : 0 <= u) (l : u < h) -> 0 < Co u)) ;
+Schema zero_is_before (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) : BeforeZero K Co 0 :=
+  (both (0 <= 0) (PositiveUntil K Co 0) (fle_refl K 0)
+    (fn (u : Scalar) (u0 : 0 <= u) (l : u <= 0) =>
+      (flt_eq K 0 0 1 (Co u) (refl 0)
+        (calc 1
+          = Co 0  by sym cosine_of_zero K Co Si cs
+          = Co u  by fle_antisym K 0 u u0 l)
+        (fzero_lt_one K)))) ;
+Schema zeros_above (Co : (Pi (x : Scalar) -> Scalar)) (z : Scalar) (z0 : 0 <= z) (e : Co z <= 0) (t : Scalar)
+    (h : BeforeZero K Co t) : t <= z :=
+  fle_of_not_lt K t z (fn (l : z < t) => flt_not_le K 0 (Co z) ((((snd h) z) z0) (fst l)) e) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema positive_before_sup (Co : (Pi (x : Scalar) -> Scalar)) (h : Scalar)
+    (s : IsSupremum K (t. BeforeZero K Co t) h) (u : Scalar) (u0 : 0 <= u) (l : u < h) : 0 < Co u :=
+  (exists_elim
+    (t. w. ((((snd (fst w)) u) u0)
+        (fst
+          (flt_eq K (h - (h - u)) u t t
+            (calc h + (-(h + (-u))) = u by algebra)
+            (refl t)
+            (snd w)))))
+    (near_supremum em K (t. BeforeZero K Co t) h (h - u) s (fsub_pos K u h l))) ;
+Schema sup_not_positive (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (h : Scalar)
+    (s : IsSupremum K (t. BeforeZero K Co t) h) (p : 0 < Co h) : False :=
+  (exists_elim
+    (r. w. (flt_not_le K h (h + r) (fabove K h r (fst w))
+        (((fst s) (h + r))
+          (both (0 <= h + r) (PositiveUntil K Co (h + r))
+            (fadd_nonneg K h r (((fst s) 0) (zero_is_before K Co Si cs)) (fst (fst w)))
+            (fn (u : Scalar) (u0 : 0 <= u) (l : u <= h + r) =>
+              (or_elim (h <= u) (u < h) (0 < Co u)
+                (m. (stays_positive K (Co h) (Co u) p
+                    (fle_eq K (|Co (h + (u - h)) - Co h|) (|Co u - Co h|) (half * Co h) (half * Co h)
+                      (eq_map Scalar Scalar (z. |Co z - Co h|) (h + (u - h)) u
+                        (calc h + (u + (-h)) = u by algebra))
+                      (refl (half * Co h))
+                      (cosine_moves K Co Si cs (half * Co h) r (snd w) h (u - h) (fsub_nonneg K h u m)
+                        (fle_eq K (u - h) (u - h) (h + r + (-h)) r (refl (u - h))
+                          (calc h + r + (-h) = r by algebra)
+                          (fle_add K u (h + r) (-h) l))))))
+                (m. positive_before_sup em K Co h s u u0 m)
+                (fle_or_lt K h u)))))))
+    (close_to_start K Co Si cs (half * (half * Co h))
+      (fmul_pos K half (half * Co h) (fhalf_pos K) (fmul_pos K half (Co h) (fhalf_pos K) p)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema sup_is_positive (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (h : Scalar)
+    (s : IsSupremum K (t. BeforeZero K Co t) h) (n : Co h < 0) : 0 < h :=
+  (fpos_of_nonneg K h
+    (((fst s) 0) (zero_is_before K Co Si cs))
+    (fn (e : h = 0) =>
+      (flt_not_le K 1 0
+        (flt_eq K (Co h) 1 0 0
+          (calc Co h
+            = Co 0  by e
+            = 1     by cosine_of_zero K Co Si cs)
+          (refl 0)
+          n)
+        (fst (fzero_lt_one K))))) ;
+Schema not_near_opposite (a b : Scalar) (n : a < 0) (b0 : 0 < b) (h : |a - b| <= half * (-a)) : False :=
+  ((fn (p : 0 < -a) =>
+      flt_not_le K (half * (-a)) (-a) (half_strict K (-a) p)
+        (fle_trans K (-a) (-(a - b)) (half * (-a))
+           (fle_eq K (0 + (-a)) (-a) (b + (-a)) (-(a - b)) (gzero_left Group (-a))
+              (calc b + (-a) = -(a + (-b))  by algebra) (fle_add K 0 b (-a) (fst b0)))
+           (fle_trans K (-(a - b)) (|a - b|) (half * (-a)) (fneg_le_abs K (a - b)) h)))
+    (flt_eq K 0 0 (0 - a) (-a) (refl 0) (gzero_left Group (-a)) (fsub_pos K a 0 n))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema sup_not_negative (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (h : Scalar)
+    (s : IsSupremum K (t. BeforeZero K Co t) h) (n : Co h < 0) : False :=
+  ((fn (p : 0 < -Co h) =>
+      exists_elim
+        (r. w.
+           exists_elim
+             (c. u.
+                not_near_opposite K (Co h) (Co (h - c)) n
+                  (positive_before_sup em K Co h s (h - c) (fsub_nonneg K c h (snd (snd u))) (fbelow K h c (fst u)))
+                  (fle_eq K (|Co (h - c + c) - Co (h - c)|) (|Co h - Co (h - c)|) (half * (-Co h)) (half * (-Co h))
+                     (eq_map Scalar Scalar (z. |Co z - Co (h - c)|) (h - c + c) h (calc h + (-c) + c = h  by algebra))
+                     (refl (half * (-Co h)))
+                     (cosine_moves K Co Si cs (half * (-Co h)) r (snd w) (h - c) c (fst (fst u)) (fst (snd u)))))
+             (smaller_above K r h 0 (fst w) (sup_is_positive K Co Si cs h s n)))
+        (close_to_start K Co Si cs (half * (half * (-Co h)))
+           (fmul_pos K half (half * (-Co h)) (fhalf_pos K) (fmul_pos K half (-Co h) (fhalf_pos K) p))))
+    (flt_eq K 0 0 (0 - Co h) (-Co h) (refl 0) (gzero_left Group (-Co h)) (fsub_pos K (Co h) 0 n))) ;
+Schema quarter_turn_exists (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar))
+    (cs : IsCosineSine K Co Si) : (Exists (h : Scalar) * IsQuarterTurn K Co h) :=
+  (exists_elim
+    (z. w. (exists_elim
+        (h. s.
+           ((fn (e : Co h = 0) =>
+               exists_intro (h. IsQuarterTurn K Co h) h
+                 (proof
+                    show
+                      (Both (0 < h) (Both (Co h = 0) (Forall (u : Scalar) (u0 : 0 <= u) (l : u < h) -> 0 < Co u)))
+ by
+   (fpos_of_nonneg K h (((fst s) 0) (zero_is_before K Co Si cs))
+      (fn (d : h = 0) =>
+         (snd (fzero_lt_one K)) (calc 0 = Co h by sym e = Co 0 by d = 1 by cosine_of_zero K Co Si cs)))
+ and e
+ and (fn (u : Scalar) (u0 : 0 <= u) (l : u < h) => positive_before_sup em K Co h s u u0 l) qed))
+            (fle_antisym K (Co h) 0
+              (fle_of_not_lt K (Co h) 0 (fn (p : 0 < Co h) => sup_not_positive em K Co Si cs h s p))
+              (fle_of_not_lt K 0 (Co h) (fn (n : Co h < 0) => sup_not_negative em K Co Si cs h s n)))))
+        (((complete (fn (t : Scalar) => BeforeZero K Co t))
+           (exists_intro (x. (fn (t : Scalar) => BeforeZero K Co t) x) 0 (zero_is_before K Co Si cs)))
+          (exists_intro
+            (b. UpperBound K (x. (fn (t : Scalar) => BeforeZero K Co t) x) b)
+            z
+            (fn (t : Scalar) (b : (fn (t : Scalar) => BeforeZero K Co t) t) =>
+              zeros_above K Co z (fst w) (snd w) t b)))))
+    (cosine_not_positive em K complete Co Si cs)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the number pi ----
+Schema until_before (Co : (Pi (x : Scalar) -> Scalar)) (h : Scalar) (q : IsQuarterTurn K Co h) (t : Scalar)
+    (l : t < h) : PositiveUntil K Co t :=
+  (fn (u : Scalar) (u0 : 0 <= u) (m : u <= t) => (((snd (snd q)) u) u0) (fle_lt_trans K u t h m l)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema sine_at_quarter (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si)
+    (h : Scalar) (q : IsQuarterTurn K Co h) : Si h = 1 :=
+  ((fn (l : half * h < h) =>
+      (fn (p : 0 < half * h) =>
+         (fn (s : 0 < Si h) =>
+            fsquare_cancel K (Si h) 1 (fst s) (fst (fzero_lt_one K))
+              (by_two K (Si h * Si h) (1 * 1) 1 (Si h * Si h + Co h * Co h) 1 (unit_circle K Co Si cs h) (-Co h)
+                 (Co h) 0 (fst (snd q))
+                 (calc Si h * Si h + 1 * 1 + (-Co h) * 0
+                    = 1 * 1 + 1 * (Si h * Si h + Co h * Co h) + (-Co h) * Co h by algebra)))
+           (sine_from_half K Co Si cs h
+              (sine_before_zero em K complete Co Si cs (half * h) p (until_before K Co h q (half * h) l))
+              ((((snd (snd q)) (half * h)) (fst p)) l))) (fmul_pos K half h (fhalf_pos K) (fst q)))
+    (half_strict K h (fst q))) ;
+Schema sine_past_quarter (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar))
+    (cs : IsCosineSine K Co Si) (h : Scalar) (q : IsQuarterTurn K Co h) (x : Scalar) : Si (x + h) = Co x :=
+  (by_three K (Si (x + h)) (Co x) 1 (Si (x + h)) (Si x * Co h + Co x * Si h) (sine_sum K Co Si cs x h)
+    (Si x)
+    (Co h)
+    0
+    (fst (snd q))
+    (Co x)
+    (Si h)
+    1
+    (sine_at_quarter em K complete Co Si cs h q)
+    (calc Si (x + h) + 1 * (Si x * Co h + Co x * Si h) + Si x * 0 + Co x * 1 = Co x + 1 * Si (x + h) + Si x * Co h + Co x * Si h by algebra)) ;
+Schema cosine_past_quarter (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar))
+    (cs : IsCosineSine K Co Si) (h : Scalar) (q : IsQuarterTurn K Co h) (x : Scalar) : Co (x + h) = -Si x :=
+  (by_three K (Co (x + h)) (-Si x) 1 (Co (x + h)) (Co x * Co h - Si x * Si h) (cosine_sum K Co Si cs x h)
+    (Co x)
+    (Co h)
+    0
+    (fst (snd q))
+    (-Si x)
+    (Si h)
+    1
+    (sine_at_quarter em K complete Co Si cs h q)
+    (calc Co (x + h) + 1 * (Co x * Co h + (-(Si x * Si h))) + Co x * 0 + (-Si x) * 1
+      = -Si x + 1 * Co (x + h) + Co x * Co h + (-Si x) * Si h  by algebra)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# p > 0 is the first positive zero of Si: Si p = 0, and Si u > 0 for 0 < u < p.
+# Example: the sine and p = pi.
+# Counterexample: the sine and p = 2 pi.
+abbrevFm IsHalfTurn (Si : (Pi (x : Scalar) -> Scalar)) (p : Scalar) :=
+  Both (0 < p) (Both (Si p = 0) (Forall (u : Scalar) (u0 : 0 < u) (l : u < p) -> 0 < Si u)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema sine_positive (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si)
+    (h : Scalar) (q : IsQuarterTurn K Co h) (x : Scalar) (x0 : 0 < x) (l : x < h + h) : 0 < Si x :=
+  (or_elim (h <= x) (x < h) (0 < Si x)
+    (m. (flt_eq K 0 0 (Co (x - h)) (Si x) (refl 0)
+        (calc Co (x - h)
+          = Si (x - h + h)  by sym sine_past_quarter em K complete Co Si cs h q (x - h)
+          = Si x  by algebra)
+        ((((snd (snd q)) (x - h)) (fsub_nonneg K h x m)) (flt_sub_of_add K h x h l))))
+    (m. sine_before_zero em K complete Co Si cs x x0 (until_before K Co h q x m))
+    (fle_or_lt K h x)) ;
+Schema half_turn_is_zero (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar))
+    (cs : IsCosineSine K Co Si) (h : Scalar) (q : IsQuarterTurn K Co h) : IsHalfTurn K Si (h + h) :=
+  proof show (Both (0 < h + h) (Both (Si (h + h) = 0) (Forall (u : Scalar) (u0 : 0 < u) (l : u < h + h) -> 0 < Si u)))
+ by (fadd_pos_right K h h (fst (fst q)) (fst q))
+ and (calc Si (h + h)
+        = Co h  by sine_past_quarter em K complete Co Si cs h q h
+        = 0     by fst (snd q))
+ and (fn (u : Scalar) (u0 : 0 < u) (l : u < h + h) => sine_positive em K complete Co Si cs h q u u0 l) qed ;
+Schema cosine_of_rest (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si)
+    (h : Scalar) (q : IsQuarterTurn K Co h) (x y : Scalar) : Co (h + h - (x + y)) = Si x * Si y - Co x * Co y :=
+  (by_three K (Co (h + h - (x + y))) (Si x * Si y - Co x * Co y) 1 (Co (h + h - (x + y)))
+    (-Si (-(x + y) + h))
+    (calc Co (h + h - (x + y))
+      = Co (-(x + y) + h + h)  by algebra
+      = -Si (-(x + y) + h)     by cosine_past_quarter em K complete Co Si cs h q (-(x + y) + h))
+    (-1)
+    (Si (-(x + y) + h))
+    (Co (-(x + y)))
+    (sine_past_quarter em K complete Co Si cs h q (-(x + y)))
+    (-1)
+    (Co (-(x + y)))
+    (Co x * Co y - Si x * Si y)
+    (calc Co (-(x + y))
+      = Co (x + y)                 by cosine_even K Co Si cs (x + y) at Co (-(x + y))
+      = Co x * Co y - Si x * Si y  by cosine_sum K Co Si cs x y)
+    (calc Co (h + h - (x + y)) + 1 * (-Si (-(x + y) + h)) + (-1) * Co (-(x + y)) + (-1) * (Co x * Co y + (-(Si x * Si y)))
+      = Si x * Si y + (-(Co x * Co y)) + 1 * Co (h + h - (x + y)) + (-1) * Si (-(x + y) + h) + (-1) * Co (-(x + y))  by algebra)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema cosine_difference (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (m d : Scalar)
+    : Co (m - d) - Co (m + d) = Si m * Si d + Si m * Si d :=
+  (by_two K (Co (m - d) - Co (m + d)) (Si m * Si d + Si m * Si d) 1 (Co (m - d)) (Co m * Co d + Si m * Si d)
+    (calc Co (m - d)
+      = Co (m + (-d))  by algebra
+      = Co m * Co (-d) - Si m * Si (-d)  by cosine_sum K Co Si cs m (-d)
+      = Co m * Co d + Si m * Si d
+          by (by_two K (Co m * Co (-d) - Si m * Si (-d)) (Co m * Co d + Si m * Si d) (Co m) (Co (-d)) (Co d)
+            (cosine_even K Co Si cs d)
+            (-Si m)
+            (Si (-d))
+            (-Si d)
+            (sine_odd K Co Si cs d)
+            (calc Co m * Co (-d) + (-(Si m * Si (-d))) + Co m * Co d + (-Si m) * (-Si d)
+              = Co m * Co d + Si m * Si d + Co m * Co (-d) + (-Si m) * Si (-d)  by algebra)))
+    (-1)
+    (Co (m + d))
+    (Co m * Co d - Si m * Si d)
+    (cosine_sum K Co Si cs m d)
+    (calc Co (m - d) + (-Co (m + d)) + 1 * (Co m * Co d + Si m * Si d) + (-1) * (Co m * Co d + (-(Si m * Si d)))
+      = Si m * Si d + Si m * Si d + 1 * Co (m - d) + (-1) * Co (m + d)  by algebra)) ;
+Schema halves_below (a p : Scalar) (l : a < p + p) : half * a < p :=
+  (flt_eq K (half * a) (half * a) (half * (p + p)) p (refl (half * a)) (fhalf_double K p)
+    (fmul_lt_left K a (p + p) half (fhalf_pos K) l)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema cosine_falls (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si)
+    (h : Scalar) (q : IsQuarterTurn K Co h) (x y : Scalar) (x0 : 0 <= x) (l : x < y) (yp : y <= h + h)
+    : Co y < Co x :=
+  ((fn (y0 : 0 < y) =>
+      (fn (m : 0 < Si (half * (y + x))) =>
+         (fn (d : 0 < Si (half * (y - x))) =>
+            (fn (g : 0 < Si (half * (y + x)) * Si (half * (y - x))) =>
+               flt_of_sub_pos K (Co y) (Co x)
+                 (flt_eq K (0 + 0) 0
+                    (Si (half * (y + x)) * Si (half * (y - x)) + Si (half * (y + x)) * Si (half * (y - x)))
+                    (Co x - Co y) (gzero_left Group 0)
+                    (calc Si (half * (y + x)) * Si (half * (y - x)) + Si (half * (y + x)) * Si (half * (y - x))
+                       = Co (half * (y + x) - half * (y - x)) - Co (half * (y + x) + half * (y - x)) by sym
+                         cosine_difference K Co Si cs (half * (y + x)) (half * (y - x))
+                       = Co x - Co (half * (y + x) + half * (y - x)) by
+                         (calc half * (y + x) - half * (y - x) = half * (x + x)  by algebra = x by fhalf_double K x)
+                       = Co x - Co y by
+                         (calc half * (y + x) + half * (y - x) = half * (y + y)  by algebra = y by fhalf_double K y))
+                    (flt_add_both K 0 (Si (half * (y + x)) * Si (half * (y - x))) 0
+                       (Si (half * (y + x)) * Si (half * (y - x))) g g)))
+              (fmul_pos K (Si (half * (y + x))) (Si (half * (y - x))) m d))
+           (sine_positive em K complete Co Si cs h q (half * (y - x))
+              (fmul_pos K half (y - x) (fhalf_pos K) (fsub_pos K x y l))
+              (halves_below K (y - x) (h + h)
+                 (fle_lt_trans K (y - x) y (h + h + (h + h))
+                    (fle_eq K (0 + (y - x)) (y - x) (x + (y - x)) y (calc 0 + (y + (-x)) = y + (-x)  by algebra)
+                       (calc x + (y + (-x)) = y  by algebra) (fle_add K 0 x (y - x) x0))
+                    (fle_lt_trans K y (h + h) (h + h + (h + h)) yp
+                       (fabove K (h + h) (h + h) (flt_le_trans K 0 y (h + h) y0 yp)))))))
+        (sine_positive em K complete Co Si cs h q (half * (y + x))
+           (fmul_pos K half (y + x) (fhalf_pos K)
+              (flt_eq K 0 0 (x + y) (y + x) (refl 0) (eq_sym Scalar (y + x) (x + y) (gcomm Group y x))
+                 (fadd_pos_right K x y x0 y0)))
+           (halves_below K (y + x) (h + h)
+              (fle_lt_trans K (y + x) (h + h + x) (h + h + (h + h)) (fle_add_both K y (h + h) x x yp (fle_refl K x))
+                 (flt_eq K (x + (h + h)) (h + h + x) (h + h + (h + h)) (h + h + (h + h))
+                    (calc x + (h + h) = h + h + x  by algebra) (refl (h + h + (h + h)))
+                    (flt_add K x (h + h) (h + h) (flt_le_trans K x y (h + h) l yp)))))))
+    (fle_lt_trans K 0 x y x0 l)) ;
+
+End ;

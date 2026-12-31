@@ -23,73 +23,160 @@ use "integral.obt";
 abbrevFm KeepsStart (K : OrderedField) (V : type) (R : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) :=
   (Forall (x : V) -> (((R x) x) (rzero (ring K)))) ;
 
+Section (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) ;
+open normed_signs K ;
+
 # If R(x, y, l) and a piece leads from y to z with the length m, then R(x, z, l + m).
 # Example: R(x, y, l) is (l >= 0), if no piece has a negative length.
 # Counterexample: R(x, y, l) is (l = |x - y|) on R, with the pieces of length |y - z| from y to z: from 0 to 1 and back to 0 gives the length 2.
-abbrevFm AddsPieces (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (R : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) :=
-  (Forall (x : V) -> (Forall (y : V) -> (Forall (z : V) -> (Forall (l : (rel (ring K))) -> (Forall (m : (rel (ring K))) -> (Forall (h : (((R x) y) l)) -> (Forall (q : (((Q y) z) m)) -> (((R x) z) (radd (ring K) l m))))))))) ;
+abbrevFm AddsPieces (R : (Pi (x y : V) (l : Scalar) -> prop)) :=
+  (Forall (x y z : V) (l m : Scalar) (h : ((R x) y) l) (q : ((Q y) z) m) -> ((R x) z) (l + m)) ;
 
 # Finitely many pieces, one after the other, lead from p to q and have the total length L: R(p, q, L) for each R that has the empty chains and is closed
 # under adding a piece.
 # Example: three towns A, B, C with roads A to B and B to C of length 2 and A to C of length 5, in both directions: L = 4 and L = 5 for A and C.
 # Counterexample: the same with L = 3.
-abbrevFm ChainLength (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (p : V) (q : V) (L : (rel (ring K))) :=
-  (Forall (R : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) -> (Forall (s : (KeepsStart K V R)) -> (Forall (a : (AddsPieces K V Q R)) -> (((R p) q) L)))) ;
+abbrevFm ChainLength (p q : V) (L : Scalar) :=
+  (Forall (R : (Pi (x y : V) (l : Scalar) -> prop)) (s : KeepsStart K V R) (a : AddsPieces K V Q R) ->
+    ((R p) q) L) ;
 
 # Each piece from x to y can be run backwards with the same length, and its length is not negative.
 # Example: the straight segments of the plane with their lengths.
 # Counterexample: the roads of a town with one-way streets.
-abbrevFm PiecesAreFair (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) :=
-  (Forall (x : V) -> (Forall (y : V) -> (Forall (l : (rel (ring K))) -> (Forall (h : (((Q x) y) l)) -> (Both (((Q y) x) l) (fle K (rzero (ring K)) l)))))) ;
+abbrevFm PiecesAreFair := (Forall (x y : V) (l : Scalar) (h : ((Q x) y) l) -> Both (((Q y) x) l) (0 <= l)) ;
 
 # d is the infimum of the lengths of all chains of pieces from p to q.
 # Example: the towns A, B, C with roads A to B and B to C of length 2 and A to C of length 5, in both directions: the distance of A and C is 4.
 # Counterexample: the same with d = 5.
-abbrevFm IsDistance (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (p : V) (q : V) (d : (rel (ring K))) :=
-  (IsInfimum K (L. (ChainLength K V Q p q L)) d) ;
+abbrevFm IsDistance (p q : V) (d : Scalar) := IsInfimum K (L. ChainLength K V Q p q L) d ;
 
 # rho(y) <= rho(x) + l for each piece from x to y with the length l: along a piece rho grows at most by its length.
 # Example: rho(x1, x2) = x1 in the plane with the straight segments.
 # Counterexample: rho(x1, x2) = 2 x1 with the same segments.
-abbrevFm GrowsAlong (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (rho : (Pi (x : V) -> (rel (ring K)))) :=
-  (Forall (x : V) -> (Forall (y : V) -> (Forall (l : (rel (ring K))) -> (Forall (h : (((Q x) y) l)) -> (fle K (rho y) (radd (ring K) (rho x) l)))))) ;
+abbrevFm GrowsAlong (rho : (Pi (x : V) -> Scalar)) :=
+  (Forall (x y : V) (l : Scalar) (h : ((Q x) y) l) -> rho y <= rho x + l) ;
 
 # ---- chains ----
-Schema chain_empty (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (p : V) : (ChainLength K V Q p p (rzero (ring K))) :=
-  (fn (R : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) => (fn (s : (KeepsStart K V R)) => (fn (a : (AddsPieces K V Q R)) => (s p)))) ;
-Schema chain_longer (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (p : V) (q : V) (r : V) (l : (rel (ring K))) (m : (rel (ring K))) (h : (ChainLength K V Q p q l)) (k : (((Q q) r) m)) : (ChainLength K V Q p r (radd (ring K) l m)) :=
-  (fn (R : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) => (fn (s : (KeepsStart K V R)) => (fn (a : (AddsPieces K V Q R)) => (((((((a p) q) r) l) m) (((h R) s) a)) k)))) ;
-Schema chain_same (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (p : V) (q : V) (l : (rel (ring K))) (m : (rel (ring K))) (e : (Id (rel (ring K)) l m)) (h : (ChainLength K V Q p q l)) : (ChainLength K V Q p q m) :=
-  (transport (rel (ring K)) (z. (ChainLength K V Q p q z)) l m e h) ;
-Schema chain_of_piece (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (p : V) (q : V) (l : (rel (ring K))) (h : (((Q p) q) l)) : (ChainLength K V Q p q l) :=
-  (chain_same K V Q p q (radd (ring K) (rzero (ring K)) l) l (gzero_left (additive (ring K)) l) (chain_longer K V Q p p q (rzero (ring K)) l (chain_empty K V Q p) h)) ;
-Schema chain_joined (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (p : V) (q : V) (r : V) (l : (rel (ring K))) (m : (rel (ring K))) (h : (ChainLength K V Q p q l)) (k : (ChainLength K V Q q r m)) : (ChainLength K V Q p r (radd (ring K) l m)) :=
-  (((((k (fn (x : V) => (fn (y : V) => (fn (m : (rel (ring K))) => (Forall (l : (rel (ring K))) -> (Forall (h : (ChainLength K V Q p x l)) -> (ChainLength K V Q p y (radd (ring K) l m)))))))) (fn (x : V) => (fn (l : (rel (ring K))) => (fn (h : (ChainLength K V Q p x l)) => (chain_same K V Q p x l (radd (ring K) l (rzero (ring K))) (eq_sym (rel (ring K)) (radd (ring K) l (rzero (ring K))) l (group_zero_right (additive (ring K)) l)) h))))) (fn (x : V) => (fn (y : V) => (fn (z : V) => (fn (m : (rel (ring K))) => (fn (n : (rel (ring K))) => (fn (h : ((((fn (x : V) => (fn (y : V) => (fn (m : (rel (ring K))) => (Forall (l : (rel (ring K))) -> (Forall (h : (ChainLength K V Q p x l)) -> (ChainLength K V Q p y (radd (ring K) l m))))))) x) y) m)) => (fn (q : (((Q y) z) n)) => (fn (l : (rel (ring K))) => (fn (i : (ChainLength K V Q p x l)) => (chain_same K V Q p z (radd (ring K) (radd (ring K) l m) n) (radd (ring K) l (radd (ring K) m n)) (gassoc (additive (ring K)) l m n) (chain_longer K V Q p y z (radd (ring K) l m) n ((h l) i) q)))))))))))) l) h) ;
-Schema chain_reversed (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (f : (PiecesAreFair K V Q)) (p : V) (q : V) (l : (rel (ring K))) (h : (ChainLength K V Q p q l)) : (ChainLength K V Q q p l) :=
-  (((h (fn (x : V) => (fn (y : V) => (fn (m : (rel (ring K))) => (ChainLength K V Q y x m))))) (fn (x : V) => (chain_empty K V Q x))) (fn (x : V) => (fn (y : V) => (fn (z : V) => (fn (l : (rel (ring K))) => (fn (m : (rel (ring K))) => (fn (h : ((((fn (x : V) => (fn (y : V) => (fn (m : (rel (ring K))) => (ChainLength K V Q y x m)))) x) y) l)) => (fn (q : (((Q y) z) m)) => (chain_same K V Q z x (radd (ring K) m l) (radd (ring K) l m) (gcomm (additive (ring K)) m l) (chain_joined K V Q z y x m l (chain_of_piece K V Q z y m (fst ((((f y) z) m) q))) h)))))))))) ;
-Schema chain_nonneg (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (f : (PiecesAreFair K V Q)) (p : V) (q : V) (l : (rel (ring K))) (h : (ChainLength K V Q p q l)) : (fle K (rzero (ring K)) l) :=
-  (((h (fn (x : V) => (fn (y : V) => (fn (m : (rel (ring K))) => (fle K (rzero (ring K)) m))))) (fn (x : V) => (fle_refl K (rzero (ring K))))) (fn (x : V) => (fn (y : V) => (fn (z : V) => (fn (l : (rel (ring K))) => (fn (m : (rel (ring K))) => (fn (h : ((((fn (x : V) => (fn (y : V) => (fn (m : (rel (ring K))) => (fle K (rzero (ring K)) m)))) x) y) l)) => (fn (q : (((Q y) z) m)) => (fadd_nonneg K l m h (snd ((((f y) z) m) q))))))))))) ;
-Schema chain_radius (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (rho : (Pi (x : V) -> (rel (ring K)))) (g : (GrowsAlong K V Q rho)) (p : V) (q : V) (l : (rel (ring K))) (h : (ChainLength K V Q p q l)) : (fle K (rho q) (radd (ring K) (rho p) l)) :=
-  (((h (fn (x : V) => (fn (y : V) => (fn (m : (rel (ring K))) => (fle K (rho y) (radd (ring K) (rho x) m)))))) (fn (x : V) => (fle_eq K (rho x) (rho x) (rho x) (radd (ring K) (rho x) (rzero (ring K))) (refl (rho x)) (eq_sym (rel (ring K)) (radd (ring K) (rho x) (rzero (ring K))) (rho x) (group_zero_right (additive (ring K)) (rho x))) (fle_refl K (rho x))))) (fn (x : V) => (fn (y : V) => (fn (z : V) => (fn (l : (rel (ring K))) => (fn (m : (rel (ring K))) => (fn (h : ((((fn (x : V) => (fn (y : V) => (fn (m : (rel (ring K))) => (fle K (rho y) (radd (ring K) (rho x) m))))) x) y) l)) => (fn (q : (((Q y) z) m)) => (fle_trans K (rho z) (radd (ring K) (rho y) m) (radd (ring K) (rho x) (radd (ring K) l m)) ((((g y) z) m) q) (fle_eq K (radd (ring K) (rho y) m) (radd (ring K) (rho y) m) (radd (ring K) (radd (ring K) (rho x) l) m) (radd (ring K) (rho x) (radd (ring K) l m)) (refl (radd (ring K) (rho y) m)) (gassoc (additive (ring K)) (rho x) l m) (fle_add K (rho y) (radd (ring K) (rho x) l) m h))))))))))) ;
+Schema chain_empty (p : V) : ChainLength K V Q p p 0 :=
+  (fn (R : (Pi (x y : V) (l : Scalar) -> prop)) (s : KeepsStart K V R) (a : AddsPieces K V Q R) => s p) ;
+Schema chain_longer (p q r : V) (l m : Scalar) (h : ChainLength K V Q p q l) (k : ((Q q) r) m)
+    : ChainLength K V Q p r (l + m) :=
+  (fn (R : (Pi (x y : V) (l : Scalar) -> prop)) (s : KeepsStart K V R) (a : AddsPieces K V Q R) =>
+    ((((((a p) q) r) l) m) (((h R) s) a)) k) ;
+Schema chain_same (p q : V) (l m : Scalar) (e : l = m) (h : ChainLength K V Q p q l) : ChainLength K V Q p q m :=
+  transport Scalar (z. ChainLength K V Q p q z) l m e h ;
+Schema chain_of_piece (p q : V) (l : Scalar) (h : ((Q p) q) l) : ChainLength K V Q p q l :=
+  chain_same K V Q p q (0 + l) l (gzero_left Group l) (chain_longer K V Q p p q 0 l (chain_empty K V Q p) h) ;
+Schema chain_joined (p q r : V) (l m : Scalar) (h : ChainLength K V Q p q l) (k : ChainLength K V Q q r m)
+    : ChainLength K V Q p r (l + m) :=
+  (((((k
+        (fn (x y : V) (m : Scalar) =>
+          (Forall (l : Scalar) (h : ChainLength K V Q p x l) -> ChainLength K V Q p y (l + m))))
+       (fn (x : V) (l : Scalar) (h : ChainLength K V Q p x l) =>
+         chain_same K V Q p x l (l + 0) (eq_sym Scalar (l + 0) l (group_zero_right Group l)) h))
+      (fn (x y z : V) (m n : Scalar) (h : (((fn (x y : V) (m : Scalar) => (Forall (l : Scalar) (h : ChainLength K V Q p x l) -> ChainLength K V Q p y (l + m))) x) y) m) (q : ((Q y) z) n) (l : Scalar) (i : ChainLength K V Q p x l) =>
+        (chain_same K V Q p z (l + m + n) (l + (m + n)) (gassoc Group l m n)
+          (chain_longer K V Q p y z (l + m) n ((h l) i) q))))
+     l)
+    h) ;
+Schema chain_reversed (f : PiecesAreFair K V Q) (p q : V) (l : Scalar) (h : ChainLength K V Q p q l)
+    : ChainLength K V Q q p l :=
+  (((h (fn (x y : V) (m : Scalar) => ChainLength K V Q y x m)) (fn (x : V) => chain_empty K V Q x))
+    (fn (x y z : V) (l m : Scalar) (h : (((fn (x y : V) (m : Scalar) => ChainLength K V Q y x m) x) y) l) (q : ((Q y) z) m) =>
+      (chain_same K V Q z x (m + l) (l + m) (gcomm Group m l)
+        (chain_joined K V Q z y x m l (chain_of_piece K V Q z y m (fst ((((f y) z) m) q))) h)))) ;
+Schema chain_nonneg (f : PiecesAreFair K V Q) (p q : V) (l : Scalar) (h : ChainLength K V Q p q l) : 0 <= l :=
+  (((h (fn (x y : V) (m : Scalar) => 0 <= m)) (fn (x : V) => fle_refl K 0))
+    (fn (x y z : V) (l m : Scalar) (h : (((fn (x y : V) (m : Scalar) => 0 <= m) x) y) l) (q : ((Q y) z) m) =>
+      fadd_nonneg K l m h (snd ((((f y) z) m) q)))) ;
+Schema chain_radius (rho : (Pi (x : V) -> Scalar)) (g : GrowsAlong K V Q rho) (p q : V) (l : Scalar)
+    (h : ChainLength K V Q p q l) : rho q <= rho p + l :=
+  (((h (fn (x y : V) (m : Scalar) => rho y <= rho x + m))
+     (fn (x : V) =>
+       (fle_eq K (rho x) (rho x) (rho x) (rho x + 0) (refl (rho x))
+         (eq_sym Scalar (rho x + 0) (rho x) (group_zero_right Group (rho x)))
+         (fle_refl K (rho x)))))
+    (fn (x y z : V) (l m : Scalar) (h : (((fn (x y : V) (m : Scalar) => rho y <= rho x + m) x) y) l) (q : ((Q y) z) m) =>
+      (fle_trans K (rho z) (rho y + m) (rho x + (l + m)) ((((g y) z) m) q)
+        (fle_eq K (rho y + m) (rho y + m) (rho x + l + m) (rho x + (l + m)) (refl (rho y + m))
+          (gassoc Group (rho x) l m)
+          (fle_add K (rho y) (rho x + l) m h))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- the distance ----
-Schema distance_exists (em : ExcludedMiddle) (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (complete : (SupremumLaw K)) (f : (PiecesAreFair K V Q)) (p : V) (q : V) (l : (rel (ring K))) (h : (ChainLength K V Q p q l)) : (Exists (d : (rel (ring K))) * (IsDistance K V Q p q d)) :=
-  (infimum_exists em K complete (L. (ChainLength K V Q p q L)) (exists_intro (x. (ChainLength K V Q p q x)) l h) (exists_intro (b. (LowerBound K (L. (ChainLength K V Q p q L)) b)) (rzero (ring K)) (fn (x : (rel (ring K))) => (fn (i : (ChainLength K V Q p q x)) => (chain_nonneg K V Q f p q x i))))) ;
-Schema bound_below_distance (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (p : V) (q : V) (d : (rel (ring K))) (h : (IsDistance K V Q p q d)) (b : (rel (ring K))) (n : (Forall (L : (rel (ring K))) -> (Forall (i : (ChainLength K V Q p q L)) -> (fle K b L)))) : (fle K b d) :=
-  (below_by_small K b d (rone (ring K)) (fst (fzero_lt_one K)) (fn (e : (rel (ring K))) => (fn (e0 : (flt K (rzero (ring K)) e)) => (exists_elim (x. y. (fle_trans K b x (radd (ring K) d (rmul (ring K) e (rone (ring K)))) ((n x) (fst y)) (fle_eq K x x (radd (ring K) d e) (radd (ring K) d (rmul (ring K) e (rone (ring K)))) (refl x) (eq_sym (rel (ring K)) (radd (ring K) d (rmul (ring K) e (rone (ring K)))) (radd (ring K) d e) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) d z)) (rmul (ring K) e (rone (ring K))) e (ring_one_right (ring K) e))) (snd y)))) (((snd h) e) e0))))) ;
-Schema distance_below_chain (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (p : V) (q : V) (d : (rel (ring K))) (h : (IsDistance K V Q p q d)) (l : (rel (ring K))) (i : (ChainLength K V Q p q l)) : (fle K d l) :=
-  (((fst h) l) i) ;
-Schema distance_unique (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (p : V) (q : V) (d : (rel (ring K))) (h : (IsDistance K V Q p q d)) (d' : (rel (ring K))) (h' : (IsDistance K V Q p q d')) : (Id (rel (ring K)) d d') :=
-  (fle_antisym K d d' (bound_below_distance K V Q p q d' h' d (fst h)) (bound_below_distance K V Q p q d h d' (fst h'))) ;
-Schema distance_nonneg (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (f : (PiecesAreFair K V Q)) (p : V) (q : V) (d : (rel (ring K))) (h : (IsDistance K V Q p q d)) : (fle K (rzero (ring K)) d) :=
-  (bound_below_distance K V Q p q d h (rzero (ring K)) (fn (x : (rel (ring K))) => (fn (i : (ChainLength K V Q p q x)) => (chain_nonneg K V Q f p q x i)))) ;
-Schema distance_self (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (f : (PiecesAreFair K V Q)) (p : V) (d : (rel (ring K))) (h : (IsDistance K V Q p p d)) : (Id (rel (ring K)) d (rzero (ring K))) :=
-  (fle_antisym K d (rzero (ring K)) (((fst h) (rzero (ring K))) (chain_empty K V Q p)) (distance_nonneg K V Q f p p d h)) ;
-Schema distance_symmetric (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (f : (PiecesAreFair K V Q)) (p : V) (q : V) (d : (rel (ring K))) (h : (IsDistance K V Q p q d)) (d' : (rel (ring K))) (h' : (IsDistance K V Q q p d')) : (Id (rel (ring K)) d d') :=
-  (fle_antisym K d d' (bound_below_distance K V Q q p d' h' d (fn (x : (rel (ring K))) => (fn (i : (ChainLength K V Q q p x)) => (((fst h) x) (chain_reversed K V Q f q p x i))))) (bound_below_distance K V Q p q d h d' (fn (x : (rel (ring K))) => (fn (i : (ChainLength K V Q p q x)) => (((fst h') x) (chain_reversed K V Q f p q x i)))))) ;
-Schema distance_triangle (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (p : V) (q : V) (r : V) (a : (rel (ring K))) (h : (IsDistance K V Q p q a)) (b : (rel (ring K))) (i : (IsDistance K V Q q r b)) (c : (rel (ring K))) (j : (IsDistance K V Q p r c)) : (fle K c (radd (ring K) a b)) :=
-  (below_by_small K c (radd (ring K) a b) (radd (ring K) (rone (ring K)) (rone (ring K))) (fadd_nonneg K (rone (ring K)) (rone (ring K)) (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) (fn (e : (rel (ring K))) => (fn (e0 : (flt K (rzero (ring K)) e)) => (exists_elim (x. y. (exists_elim (x'. y'. (fle_trans K c (radd (ring K) x x') (radd (ring K) (radd (ring K) a b) (rmul (ring K) e (radd (ring K) (rone (ring K)) (rone (ring K))))) (((fst j) (radd (ring K) x x')) (chain_joined K V Q p q r x x' (fst y) (fst y'))) (fle_eq K (radd (ring K) x x') (radd (ring K) x x') (radd (ring K) (radd (ring K) a e) (radd (ring K) b e)) (radd (ring K) (radd (ring K) a b) (rmul (ring K) e (radd (ring K) (rone (ring K)) (rone (ring K))))) (refl (radd (ring K) x x')) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a e) (radd (ring K) b e)) (radd (ring K) a (radd (ring K) b (radd (ring K) e e))) (radd (ring K) (radd (ring K) a b) (rmul (ring K) e (radd (ring K) (rone (ring K)) (rone (ring K))))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a e) (radd (ring K) b e)) (radd (ring K) a (radd (ring K) e (radd (ring K) b e))) (radd (ring K) a (radd (ring K) b (radd (ring K) e e))) (gassoc (additive (ring K)) a e (radd (ring K) b e)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) a z)) (radd (ring K) e (radd (ring K) b e)) (radd (ring K) b (radd (ring K) e e)) (group_left_comm (additive (ring K)) e b e))) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) a b) (rmul (ring K) e (radd (ring K) (rone (ring K)) (rone (ring K))))) (radd (ring K) a (radd (ring K) b (radd (ring K) e e))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a b) (rmul (ring K) e (radd (ring K) (rone (ring K)) (rone (ring K))))) (radd (ring K) (radd (ring K) a b) (radd (ring K) e e)) (radd (ring K) a (radd (ring K) b (radd (ring K) e e))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (radd (ring K) a b) z)) (rmul (ring K) e (radd (ring K) (rone (ring K)) (rone (ring K)))) (radd (ring K) e e) (eq_trans (rel (ring K)) (rmul (ring K) e (radd (ring K) (rone (ring K)) (rone (ring K)))) (radd (ring K) (rmul (ring K) e (rone (ring K))) (rmul (ring K) e (rone (ring K)))) (radd (ring K) e e) (rdistrib (ring K) e (rone (ring K)) (rone (ring K))) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) e (rone (ring K))) (rmul (ring K) e (rone (ring K)))) (radd (ring K) e (rmul (ring K) e (rone (ring K)))) (radd (ring K) e e) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rmul (ring K) e (rone (ring K))))) (rmul (ring K) e (rone (ring K))) e (ring_one_right (ring K) e)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) e z)) (rmul (ring K) e (rone (ring K))) e (ring_one_right (ring K) e))))) (gassoc (additive (ring K)) a b (radd (ring K) e e))))) (fle_add_both K x (radd (ring K) a e) x' (radd (ring K) b e) (snd y) (snd y'))))) (((snd i) e) e0))) (((snd h) e) e0))))) ;
-Schema radius_below_distance (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (rho : (Pi (x : V) -> (rel (ring K)))) (g : (GrowsAlong K V Q rho)) (p : V) (q : V) (d : (rel (ring K))) (h : (IsDistance K V Q p q d)) : (fle K (rsub (ring K) (rho q) (rho p)) d) :=
-  (bound_below_distance K V Q p q d h (rsub (ring K) (rho q) (rho p)) (fn (x : (rel (ring K))) => (fn (i : (ChainLength K V Q p q x)) => (fle_eq K (rsub (ring K) (rho q) (rho p)) (rsub (ring K) (rho q) (rho p)) (rsub (ring K) (radd (ring K) (rho p) x) (rho p)) x (refl (rsub (ring K) (rho q) (rho p))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rho p) x) (rneg (ring K) (rho p))) (radd (ring K) (rho p) (radd (ring K) x (rneg (ring K) (rho p)))) x (gassoc (additive (ring K)) (rho p) x (rneg (ring K) (rho p))) (eq_trans (rel (ring K)) (radd (ring K) (rho p) (radd (ring K) x (rneg (ring K) (rho p)))) (radd (ring K) (rho p) (radd (ring K) (rneg (ring K) (rho p)) x)) x (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rho p) z)) (radd (ring K) x (rneg (ring K) (rho p))) (radd (ring K) (rneg (ring K) (rho p)) x) (gcomm (additive (ring K)) x (rneg (ring K) (rho p)))) (group_add_neg_cancel (additive (ring K)) (rho p) x))) (fle_add K (rho q) (radd (ring K) (rho p) x) (rneg (ring K) (rho p)) (chain_radius K V Q rho g p q x i)))))) ;
-Schema distance_positive (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) (rho : (Pi (x : V) -> (rel (ring K)))) (g : (GrowsAlong K V Q rho)) (p : V) (q : V) (d : (rel (ring K))) (h : (IsDistance K V Q p q d)) (l : (flt K (rho p) (rho q))) : (flt K (rzero (ring K)) d) :=
-  (flt_le_trans K (rzero (ring K)) (rsub (ring K) (rho q) (rho p)) d (fsub_pos K (rho p) (rho q) l) (radius_below_distance K V Q rho g p q d h)) ;
+Schema distance_exists (V : type) (Q : (Pi (x y : V) (l : Scalar) -> prop)) (complete : SupremumLaw K)
+    (f : PiecesAreFair K V Q) (p q : V) (l : Scalar) (h : ChainLength K V Q p q l)
+    : (Exists (d : Scalar) * IsDistance K V Q p q d) :=
+  (infimum_exists em K complete (L. ChainLength K V Q p q L)
+    (exists_intro (x. ChainLength K V Q p q x) l h)
+    (exists_intro
+      (b. LowerBound K (L. ChainLength K V Q p q L) b)
+      0
+      (fn (x : Scalar) (i : ChainLength K V Q p q x) => chain_nonneg K V Q f p q x i))) ;
+
+End ;
+
+Section (K : OrderedField) (V : type) (Q : (Pi (x : V) -> (Pi (y : V) -> (Pi (l : (rel (ring K))) -> prop)))) ;
+open normed_signs K ;
+
+Schema bound_below_distance (p q : V) (d : Scalar) (h : IsDistance K V Q p q d) (b : Scalar)
+    (n : (Forall (L : Scalar) (i : ChainLength K V Q p q L) -> b <= L)) : b <= d :=
+  (below_by_small K b d 1 (fst (fzero_lt_one K))
+    (fn (e : Scalar) (e0 : 0 < e) =>
+      (exists_elim
+        (x. y. (fle_trans K b x (d + e * 1) ((n x) (fst y))
+            (fle_eq K x x (d + e) (d + e * 1) (refl x)
+              (eq_sym Scalar (d + e * 1) (d + e)
+                (eq_map Scalar Scalar (z. d + z) (e * 1) e (ring_one_right Ring e)))
+              (snd y))))
+        (((snd h) e) e0)))) ;
+Schema distance_below_chain (p q : V) (d : Scalar) (h : IsDistance K V Q p q d) (l : Scalar)
+    (i : ChainLength K V Q p q l) : d <= l := ((fst h) l) i ;
+Schema distance_unique (p q : V) (d : Scalar) (h : IsDistance K V Q p q d) (d' : Scalar)
+    (h' : IsDistance K V Q p q d') : d = d' :=
+  (fle_antisym K d d'
+    (bound_below_distance K V Q p q d' h' d (fst h))
+    (bound_below_distance K V Q p q d h d' (fst h'))) ;
+Schema distance_nonneg (f : PiecesAreFair K V Q) (p q : V) (d : Scalar) (h : IsDistance K V Q p q d) : 0 <= d :=
+  (bound_below_distance K V Q p q d h 0
+    (fn (x : Scalar) (i : ChainLength K V Q p q x) => chain_nonneg K V Q f p q x i)) ;
+Schema distance_self (f : PiecesAreFair K V Q) (p : V) (d : Scalar) (h : IsDistance K V Q p p d) : d = 0 :=
+  fle_antisym K d 0 (((fst h) 0) (chain_empty K V Q p)) (distance_nonneg K V Q f p p d h) ;
+Schema distance_symmetric (f : PiecesAreFair K V Q) (p q : V) (d : Scalar) (h : IsDistance K V Q p q d)
+    (d' : Scalar) (h' : IsDistance K V Q q p d') : d = d' :=
+  (fle_antisym K d d'
+    (bound_below_distance K V Q q p d' h' d
+      (fn (x : Scalar) (i : ChainLength K V Q q p x) => ((fst h) x) (chain_reversed K V Q f q p x i)))
+    (bound_below_distance K V Q p q d h d'
+      (fn (x : Scalar) (i : ChainLength K V Q p q x) => ((fst h') x) (chain_reversed K V Q f p q x i)))) ;
+Schema distance_triangle (p q r : V) (a : Scalar) (h : IsDistance K V Q p q a) (b : Scalar)
+    (i : IsDistance K V Q q r b) (c : Scalar) (j : IsDistance K V Q p r c) : c <= a + b :=
+  (below_by_small K c (a + b) (1 + 1)
+    (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))
+    (fn (e : Scalar) (e0 : 0 < e) =>
+      (exists_elim
+        (x. y. (exists_elim
+            (x'. y'. (fle_trans K c (x + x') (a + b + e * (1 + 1))
+                (((fst j) (x + x')) (chain_joined K V Q p q r x x' (fst y) (fst y')))
+                (fle_eq K (x + x') (x + x') (a + e + (b + e)) (a + b + e * (1 + 1)) (refl (x + x'))
+                  (calc a + e + (b + e) = a + b + e * (1 + 1) by algebra)
+                  (fle_add_both K x (a + e) x' (b + e) (snd y) (snd y')))))
+            (((snd i) e) e0)))
+        (((snd h) e) e0)))) ;
+Schema radius_below_distance (rho : (Pi (x : V) -> Scalar)) (g : GrowsAlong K V Q rho) (p q : V) (d : Scalar)
+    (h : IsDistance K V Q p q d) : rho q - rho p <= d :=
+  (bound_below_distance K V Q p q d h (rho q - rho p)
+    (fn (x : Scalar) (i : ChainLength K V Q p q x) =>
+      (fle_eq K (rho q - rho p) (rho q - rho p) (rho p + x - rho p) x (refl (rho q - rho p))
+        (calc rho p + x + (-rho p) = x by algebra)
+        (fle_add K (rho q) (rho p + x) (-rho p) (chain_radius K V Q rho g p q x i))))) ;
+Schema distance_positive (rho : (Pi (x : V) -> Scalar)) (g : GrowsAlong K V Q rho) (p q : V) (d : Scalar)
+    (h : IsDistance K V Q p q d) (l : rho p < rho q) : 0 < d :=
+  (flt_le_trans K 0 (rho q - rho p) d (fsub_pos K (rho p) (rho q) l)
+    (radius_below_distance K V Q rho g p q d h)) ;
+
+End ;

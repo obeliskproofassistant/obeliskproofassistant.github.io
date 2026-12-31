@@ -1,0 +1,200 @@
+# texts/schroedinger/normalized_metric.obt
+# From chapter 4 of the author's thesis on Schroedinger operators (#19), Lemma "Normalization of the growth constant":
+# the vectors g of the normed space E act on the points of a space X with the distance d, and d(T(g, x), T(g, y)) <= C (1 + |g|) d(x, y). For
+#   D(x, y) = the supremum over g of d(T(g, x), T(g, y)) / (1 + |g|)
+# D is a distance on X (normalized_is_metric) with d <= D <= C d (normalized_above, normalized_below), a function that is Lipschitz for d is so for D with the
+# same constant (normalized_lipschitz), and D(T(h, x), T(h, y)) <= (1 + |h|) D(x, y) (normalized_grows): the constant C is 1 for D. D exists: normalized_exists.
+# Of Proposition "Hull of a bounded uniformly continuous potential", the distance: for functions that are moved, and d(f, f') = |f(0) - f'(0)|, D is the
+# supremum over h of |f(h) - f'(h)| / (1 + |h|) (hull_distance). So its growth under translations is normalized_grows. That the hull is compact: potential_hull.obt.
+#
+# How to read the names: weight g is 1 + |g|; IsNormalized d T D says that D(x, y) is the least number c with d(T(g, x), T(g, y)) <= c (1 + |g|) for all g.
+# [WHY] The least such c is the supremum of the quotients. Said in this way, the proofs need no division; only the proof of existence divides.
+# As in baire.obt, a distance (IsMetric) may be 0 for two different points. If d is 0 only for equal points, so is D: normalized_separates.
+# Compared with the thesis: the same lemma, for any normed space E over any ordered field with suprema in place of R^d, and any type X in place of a compact space.
+# Premises: sup (the law of the supremum) and uc (unique choice, to make a function of the numbers D(x, y)), both only for normalized_exists.
+use "../functional_analysis/baire.obt";
+use "../common/complete_ordered_field.obt";
+use "../integration/product_integral.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# The number 1 + |g| for a vector g.
+# Example: 1 for g = 0.
+abbrevTerm weight (g : Vec E) : Scalar := 1 + |g|_E ;
+
+Schema weight_above_one (g : Vec E) : 1 <= weight K E g := fle_add_nonneg K 1 (|g|_E) (norm_nonneg K E g) ;
+Schema weight_positive (g : Vec E) : 0 < weight K E g := flt_le_trans K 0 1 (weight K E g) (fzero_lt_one K) (weight_above_one K E g) ;
+Schema weight_from_zero (g : Vec E) : 0 <= weight K E g := fst (weight_positive K E g) ;
+Schema weight_zero : weight K E 0_E = 1 :=
+  calc weight K E 0_E = 1 + 0 by eq_map Scalar Scalar (z. 1 + z) (|0_E|_E) 0 (norm_zero K E) = 1 by algebra ;
+# 1 + |g + h| <= (1 + |h|) (1 + |g|)
+Schema weight_of_sum (g h : Vec E) : weight K E (g +_E h) <= weight K E h * weight K E g :=
+  calc weight K E (g +_E h)
+    <= 1 + (|g|_E + |h|_E) by fle_add_both K 1 1 (|g +_E h|_E) (|g|_E + |h|_E) (fle_refl K 1) (norm_triangle K E g h)
+    <= (1 + (|g|_E + |h|_E)) + |h|_E * |g|_E by fle_add_nonneg K (1 + (|g|_E + |h|_E)) (|h|_E * |g|_E) (fmul_nonneg K (|h|_E) (|g|_E) (norm_nonneg K E h) (norm_nonneg K E g))
+    = (1 + |h|_E) * (1 + |g|_E) by algebra ;
+
+# T(0, x) = x and T(g, T(h, x)) = T(g + h, x)
+# Example: T(g, x) = x + g on X = E.
+# Counterexample: T(g, x) = x + g + g': then T(0, x) is not x for g' different from 0.
+abbrevFm IsActionOf (X : Large) (T : (Pi (g : Vec E) (x : X) -> X)) := (Both (Forall (x : X) -> (Id X ((T 0_E) x) x)) (Forall (g h : Vec E) (x : X) -> (Id X ((T g) ((T h) x)) ((T (g +_E h)) x)))) ;
+
+Section (X : Large) (d : (Pi (x y : X) -> Scalar)) (T : (Pi (g : Vec E) (x : X) -> X)) ;
+
+# The distance of T(g, x) and T(g, y) is at most c (1 + |g|) for every g.
+# Example: X = R, T(g, x) = x + g, d x y = |x - y|, and c = |x - y|.
+# Counterexample: X = R, T(g, x) = e^g x, x = 1 and y = 0: no c will do.
+abbrevFm StretchBelow (x y : X) (c : Scalar) := (Forall (g : Vec E) -> (d ((T g) x)) ((T g) y) <= c * weight K E g) ;
+
+# D(x, y) is the least number c with StretchBelow x y c, for all x and y: the supremum of the d(T(g, x), T(g, y)) / (1 + |g|).
+# Example: X = R, T(g, x) = x + g, d x y = |x - y|: D = d.
+# Counterexample: D = 2 d in this example: the bound holds, but it is not the least.
+abbrevFm IsNormalized (D : (Pi (x y : X) -> Scalar)) :=
+  (Forall (x y : X) -> Both (StretchBelow K E X d T x y ((D x) y)) (Forall (c : Scalar) (h : StretchBelow K E X d T x y c) -> (D x) y <= c)) ;
+
+# The quotients d(T(g, x), T(g, y)) / (1 + |g|) for the vectors g.
+# Example: X = R, T(g, x) = x + g, d x y = |x - y|, x = 1, y = 0: the numbers 1 / (1 + |g|).
+abbrevFm IsStretch (x y : X) (q : Scalar) := (Exists (g : Vec E) * fquot K ((d ((T g) x)) ((T g) y)) (weight K E g) = q) ;
+
+# an upper bound of the quotients is a c with StretchBelow x y c, and the other way round
+Schema stretch_from_bound (x y : X) (c : Scalar) (h : UpperBound K (q. IsStretch K E X d T x y q) c) : StretchBelow K E X d T x y c :=
+  (fn (g : Vec E) =>
+    calc (d ((T g) x)) ((T g) y)
+      = fquot K ((d ((T g) x)) ((T g) y)) (weight K E g) * weight K E g by eq_sym Scalar (fquot K ((d ((T g) x)) ((T g) y)) (weight K E g) * weight K E g) ((d ((T g) x)) ((T g) y)) (fquot_mul K ((d ((T g) x)) ((T g) y)) (weight K E g) (weight_positive K E g))
+      = weight K E g * fquot K ((d ((T g) x)) ((T g) y)) (weight K E g) by algebra
+      <= weight K E g * c by fmul_le K (fquot K ((d ((T g) x)) ((T g) y)) (weight K E g)) c (weight K E g) (weight_from_zero K E g)
+        ((h (fquot K ((d ((T g) x)) ((T g) y)) (weight K E g))) (exists_intro (g'. fquot K ((d ((T g') x)) ((T g') y)) (weight K E g') = fquot K ((d ((T g) x)) ((T g) y)) (weight K E g)) g (refl (fquot K ((d ((T g) x)) ((T g) y)) (weight K E g)))))
+      = c * weight K E g by algebra) ;
+Schema bound_from_stretch (x y : X) (c : Scalar) (h : StretchBelow K E X d T x y c) : UpperBound K (q. IsStretch K E X d T x y q) c :=
+  (fn (q : Scalar) => (fn (a : IsStretch K E X d T x y q) => (exists_elim
+    (g. e. (transport Scalar (z. z <= c) (fquot K ((d ((T g) x)) ((T g) y)) (weight K E g)) q e (fquot_le K ((d ((T g) x)) ((T g) y)) (weight K E g) c (weight_positive K E g) (h g)))) a))) ;
+
+Schema stretch_supremum (x y : X) (s : Scalar) (h : IsSupremum K (q. IsStretch K E X d T x y q) s)
+    : Both (StretchBelow K E X d T x y s) (Forall (c : Scalar) (h : StretchBelow K E X d T x y c) -> s <= c) :=
+  (both (StretchBelow K E X d T x y s) (Forall (c : Scalar) (h : StretchBelow K E X d T x y c) -> s <= c)
+    (stretch_from_bound K E X d T x y s (fst h))
+    (fn (c : Scalar) (b : StretchBelow K E X d T x y c) => ((snd h) c) (bound_from_stretch K E X d T x y c b))) ;
+Schema stretch_supremum_exists (sup : SupremumLaw K) (x y : X) (b : (Exists (c : Scalar) * StretchBelow K E X d T x y c))
+    : (Exists (s : Scalar) * Both (IsSupremum K (q. IsStretch K E X d T x y q) s) (Forall (z : Scalar) (k : IsSupremum K (q. IsStretch K E X d T x y q) z) -> z = s)) :=
+  (exists_elim (s. h. exists_intro (s. Both (IsSupremum K (q. IsStretch K E X d T x y q) s) (Forall (z : Scalar) (k : IsSupremum K (q. IsStretch K E X d T x y q) z) -> z = s)) s
+      (both (IsSupremum K (q. IsStretch K E X d T x y q) s) (Forall (z : Scalar) (k : IsSupremum K (q. IsStretch K E X d T x y q) z) -> z = s) h
+        (fn (z : Scalar) (k : IsSupremum K (q. IsStretch K E X d T x y q) z) => supremum_unique K (q. IsStretch K E X d T x y q) z s k h)))
+    (((sup (fn (q : Scalar) => IsStretch K E X d T x y q))
+      (exists_intro (q. IsStretch K E X d T x y q) (fquot K ((d ((T 0_E) x)) ((T 0_E) y)) (weight K E 0_E))
+        (exists_intro (g. fquot K ((d ((T g) x)) ((T g) y)) (weight K E g) = fquot K ((d ((T 0_E) x)) ((T 0_E) y)) (weight K E 0_E)) 0_E (refl (fquot K ((d ((T 0_E) x)) ((T 0_E) y)) (weight K E 0_E))))))
+      (exists_elim (c. h. exists_intro (c. UpperBound K (q. IsStretch K E X d T x y q) c) c (bound_from_stretch K E X d T x y c h)) b))) ;
+
+# D exists, if for all x and y there is a bound for the quotients
+Schema normalized_exists (sup : SupremumLaw K) (uc : UniqueChoice (XYPairs X X) Scalar) (b : (Forall (x y : X) -> (Exists (c : Scalar) * StretchBelow K E X d T x y c)))
+    : (Exists (D : (Pi (x y : X) -> Scalar)) * IsNormalized K E X d T D) :=
+  (exists_elim (F. f. exists_intro (D. IsNormalized K E X d T D) (fn (x y : X) => F (xyPair X X x y))
+      (fn (x y : X) => stretch_supremum K E X d T x y (F (xyPair X X x y)) (f (xyPair X X x y))))
+    ((uc (fn (p : XYPairs X X) (s : Scalar) => IsSupremum K (q. IsStretch K E X d T (fst p) (snd p) q) s))
+      (fn (p : XYPairs X X) => stretch_supremum_exists K E X d T sup (fst p) (snd p) ((b (fst p)) (snd p))))) ;
+
+Section (m : IsMetric K X d) (a : IsActionOf K E X T) (D : (Pi (x y : X) -> Scalar)) (n : IsNormalized K E X d T D) ;
+
+# d <= D: take g = 0
+Schema normalized_above (x y : X) : (d x) y <= (D x) y :=
+  calc (d x) y
+    = (d ((T 0_E) x)) ((T 0_E) y) by eq_sym Scalar ((d ((T 0_E) x)) ((T 0_E) y)) ((d x) y) (eq_map2 X X Scalar (u. v. (d u) v) ((T 0_E) x) x ((T 0_E) y) y ((fst a) x) ((fst a) y))
+    <= (D x) y * weight K E 0_E by (fst ((n x) y)) 0_E
+    = (D x) y * 1 by weight_zero K E
+    = (D x) y by algebra ;
+
+# D <= C d
+Schema normalized_below (C : Scalar) (h : (Forall (g : Vec E) (x y : X) -> (d ((T g) x)) ((T g) y) <= C * weight K E g * (d x) y)) (x y : X) : (D x) y <= C * (d x) y :=
+  ((snd ((n x) y)) (C * (d x) y))
+    (fn (g : Vec E) => calc (d ((T g) x)) ((T g) y) <= C * weight K E g * (d x) y by ((h g) x) y = C * (d x) y * weight K E g by algebra) ;
+
+# distances are not negative: 0 = d x x <= d x y + d y x = 2 d x y
+Schema distance_nonneg (x y : X) : 0 <= (d x) y :=
+  fdouble_le_cancel K 0 ((d x) y)
+    (calc 0 + 0
+      = 0 by algebra
+      = (d x) x by eq_sym Scalar ((d x) x) 0 ((fst m) x)
+      <= (d x) y + (d y) x by (((snd (snd m)) x) y) x
+      = (d x) y + (d x) y by ((fst (snd m)) y) x) ;
+Schema normalized_nonneg (x y : X) : 0 <= (D x) y :=
+  fle_trans K 0 ((d x) y) ((D x) y) (distance_nonneg K E X d T m a D n x y) (normalized_above K E X d T m a D n x y) ;
+
+Schema normalized_self (x : X) : (D x) x = 0 :=
+  fle_antisym K ((D x) x) 0
+    (((snd ((n x) x)) 0) (fn (g : Vec E) => fle_of_eq K ((d ((T g) x)) ((T g) x)) (0 * weight K E g)
+      (calc (d ((T g) x)) ((T g) x) = 0 by (fst m) ((T g) x) = 0 * weight K E g by algebra)))
+    (normalized_nonneg K E X d T m a D n x x) ;
+Schema normalized_swap (x y : X) : (D x) y <= (D y) x :=
+  ((snd ((n x) y)) ((D y) x))
+    (fn (g : Vec E) => calc (d ((T g) x)) ((T g) y) = (d ((T g) y)) ((T g) x) by ((fst (snd m)) ((T g) x)) ((T g) y) <= (D y) x * weight K E g by (fst ((n y) x)) g) ;
+Schema normalized_triangle (x y z : X) : (D x) z <= (D x) y + (D y) z :=
+  ((snd ((n x) z)) ((D x) y + (D y) z))
+    (fn (g : Vec E) => calc (d ((T g) x)) ((T g) z)
+      <= (d ((T g) x)) ((T g) y) + (d ((T g) y)) ((T g) z) by (((snd (snd m)) ((T g) x)) ((T g) y)) ((T g) z)
+      <= (D x) y * weight K E g + (D y) z * weight K E g
+        by fle_add_both K ((d ((T g) x)) ((T g) y)) ((D x) y * weight K E g) ((d ((T g) y)) ((T g) z)) ((D y) z * weight K E g) ((fst ((n x) y)) g) ((fst ((n y) z)) g)
+      = ((D x) y + (D y) z) * weight K E g by algebra) ;
+
+# D is a distance
+Schema normalized_is_metric : IsMetric K X D :=
+  (both (Forall (x : X) -> (D x) x = 0) (Both (Forall (x y : X) -> (D x) y = (D y) x) (Forall (x y z : X) -> (D x) z <= (D x) y + (D y) z))
+    (fn (x : X) => normalized_self K E X d T m a D n x)
+    (both (Forall (x y : X) -> (D x) y = (D y) x) (Forall (x y z : X) -> (D x) z <= (D x) y + (D y) z)
+      (fn (x y : X) => fle_antisym K ((D x) y) ((D y) x) (normalized_swap K E X d T m a D n x y) (normalized_swap K E X d T m a D n y x))
+      (fn (x y z : X) => normalized_triangle K E X d T m a D n x y z))) ;
+Schema normalized_separates (s : (Forall (x y : X) (e : (d x) y = 0) -> (Id X x y))) (x y : X) (e : (D x) y = 0) : (Id X x y) :=
+  ((s x) y) (fle_antisym K ((d x) y) 0 (transport Scalar (z. (d x) y <= z) ((D x) y) 0 e (normalized_above K E X d T m a D n x y)) (distance_nonneg K E X d T m a D n x y)) ;
+
+# |v(x) - v(y)| <= L d(x, y) <= L D(x, y)
+Schema normalized_lipschitz (v : (Pi (x : X) -> Scalar)) (L : Scalar) (L0 : 0 <= L) (h : (Forall (x y : X) -> |v x - v y| <= L * (d x) y)) (x y : X) : |v x - v y| <= L * (D x) y :=
+  calc |v x - v y| <= L * (d x) y by (h x) y <= L * (D x) y by fmul_le K ((d x) y) ((D x) y) L L0 (normalized_above K E X d T m a D n x y) ;
+
+# D(T(h, x), T(h, y)) <= (1 + |h|) D(x, y)
+Schema normalized_grows (h : Vec E) (x y : X) : (D ((T h) x)) ((T h) y) <= weight K E h * (D x) y :=
+  ((snd ((n ((T h) x)) ((T h) y))) (weight K E h * (D x) y))
+    (fn (g : Vec E) => calc (d ((T g) ((T h) x))) ((T g) ((T h) y))
+      = (d ((T (g +_E h)) x)) ((T (g +_E h)) y) by eq_map2 X X Scalar (u. v. (d u) v) ((T g) ((T h) x)) ((T (g +_E h)) x) ((T g) ((T h) y)) ((T (g +_E h)) y) ((((snd a) g) h) x) ((((snd a) g) h) y)
+      <= (D x) y * weight K E (g +_E h) by (fst ((n x) y)) (g +_E h)
+      <= (D x) y * (weight K E h * weight K E g) by fmul_le K (weight K E (g +_E h)) (weight K E h * weight K E g) ((D x) y) (normalized_nonneg K E X d T m a D n x y) (weight_of_sum K E g h)
+      = weight K E h * (D x) y * weight K E g by algebra) ;
+End ;
+End ;
+
+# ---- functions that are moved: the distance of the hull ----
+
+# The points x of X stand for functions w(x) on E, and T(g, x) for the function h -> w(x)(h - g). d(x, y) is |w(x)(0) - w(y)(0)|.
+Section (X : Large) (T : (Pi (g : Vec E) (x : X) -> X)) (w : (Pi (x : X) (h : Vec E) -> Scalar)) (t : (Forall (g : Vec E) (x : X) (h : Vec E) -> (w ((T g) x)) h = (w x) (h +_E (-_E g)))) ;
+
+# |f(0) - f'(0)| for the functions f and f' of the points x and y.
+# Example: 1 for the functions h -> 1 + |h| and h -> 0.
+abbrevTerm originDistance (x y : X) : Scalar := |(w x) 0_E - (w y) 0_E| ;
+
+Schema weight_negative (g : Vec E) : weight K E (0_E +_E (-_E g)) = weight K E g :=
+  eq_map Scalar Scalar (z. 1 + z) (|0_E +_E (-_E g)|_E) (|g|_E)
+    (eq_trans Scalar (|0_E +_E (-_E g)|_E) (| -_E g|_E) (|g|_E) (norm_eq K E (0_E +_E (-_E g)) (-_E g) (gzero_left (vecs E) (-_E g))) (norm_neg K E g)) ;
+Schema origin_moved (g : Vec E) (x y : X) : originDistance K E X T w t ((T g) x) ((T g) y) = |(w x) (0_E +_E (-_E g)) - (w y) (0_E +_E (-_E g))| :=
+  eq_map2 Scalar Scalar Scalar (a. b. |a - b|) ((w ((T g) x)) 0_E) ((w x) (0_E +_E (-_E g))) ((w ((T g) y)) 0_E) ((w y) (0_E +_E (-_E g))) (((t g) x) 0_E) (((t g) y) 0_E) ;
+Schema twice_negative (h : Vec E) (x y : X) : |(w x) h - (w y) h| = |(w x) (0_E +_E (-_E (-_E h))) - (w y) (0_E +_E (-_E (-_E h)))| :=
+  eq_map (Vec E) Scalar (z. |(w x) z - (w y) z|) h (0_E +_E (-_E (-_E h))) (calc h = 0_E +_E (-_E (-_E h)) by algebra in (Vec E)) ;
+Schema moved_to_origin (h : Vec E) (x y : X) : |(w x) h - (w y) h| = originDistance K E X T w t ((T (-_E h)) x) ((T (-_E h)) y) :=
+  eq_trans Scalar (|(w x) h - (w y) h|) (|(w x) (0_E +_E (-_E (-_E h))) - (w y) (0_E +_E (-_E (-_E h)))|) (originDistance K E X T w t ((T (-_E h)) x) ((T (-_E h)) y))
+    (twice_negative K E X T w t h x y)
+    (eq_sym Scalar (originDistance K E X T w t ((T (-_E h)) x) ((T (-_E h)) y)) (|(w x) (0_E +_E (-_E (-_E h))) - (w y) (0_E +_E (-_E (-_E h)))|) (origin_moved K E X T w t (-_E h) x y)) ;
+
+# D(x, y) is the supremum of the |w(x)(h) - w(y)(h)| / (1 + |h|): the distance of the hull of a potential
+Schema hull_distance (D : (Pi (x y : X) -> Scalar)) (n : IsNormalized K E X (fn (x y : X) => originDistance K E X T w t x y) T D) (x y : X)
+    : Both (Forall (h : Vec E) -> |(w x) h - (w y) h| <= (D x) y * weight K E h) (Forall (c : Scalar) (b : (Forall (h : Vec E) -> |(w x) h - (w y) h| <= c * weight K E h)) -> (D x) y <= c) :=
+  (both (Forall (h : Vec E) -> |(w x) h - (w y) h| <= (D x) y * weight K E h) (Forall (c : Scalar) (b : (Forall (h : Vec E) -> |(w x) h - (w y) h| <= c * weight K E h)) -> (D x) y <= c)
+    (fn (h : Vec E) =>
+      transport Scalar (z. |(w x) h - (w y) h| <= (D x) y * z) (weight K E (-_E h)) (weight K E h) (eq_map Scalar Scalar (z. 1 + z) (| -_E h|_E) (|h|_E) (norm_neg K E h))
+        (calc |(w x) h - (w y) h|
+          = originDistance K E X T w t ((T (-_E h)) x) ((T (-_E h)) y) by moved_to_origin K E X T w t h x y
+          <= (D x) y * weight K E (-_E h) by (fst ((n x) y)) (-_E h)))
+    (fn (c : Scalar) (b : (Forall (h : Vec E) -> |(w x) h - (w y) h| <= c * weight K E h)) => ((snd ((n x) y)) c)
+      (fn (g : Vec E) =>
+        transport Scalar (z. originDistance K E X T w t ((T g) x) ((T g) y) <= c * z) (weight K E (0_E +_E (-_E g))) (weight K E g) (weight_negative K E X T w t g)
+          (calc originDistance K E X T w t ((T g) x) ((T g) y)
+            = |(w x) (0_E +_E (-_E g)) - (w y) (0_E +_E (-_E g))| by origin_moved K E X T w t g x y
+            <= c * weight K E (0_E +_E (-_E g)) by b (0_E +_E (-_E g)))))) ;
+End ;
+End ;

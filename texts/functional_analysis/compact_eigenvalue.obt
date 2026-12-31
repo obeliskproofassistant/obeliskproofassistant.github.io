@@ -1,0 +1,224 @@
+# texts/functional_analysis/compact_eigenvalue.obt
+# Eigenvalues of a compact symmetric operator T on an inner product space E over the real or the complex numbers.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorems 1.4 and 1.5, of which the notes cite
+# the proof. Here the main step: T is 0 on the vectors that are orthogonal to all eigenvectors with an eigenvalue other than 0.
+#
+# How to read the names (W is a subspace of E that T maps into itself):
+#   IsRealEigenvector T l x   x ≠ 0 and T x = l x, with a real number l
+#   IsSquareBoundOn T W s     |T x|^2 <= s |x|^2 for the x in W
+#   IsLeastSquareBound T W s  s is the least such number: moreover some x in W with |x| <= 1 have s <= |T x|^2 + e, for each e > 0
+#   largestValues T W s       the sets of these x, one for each e
+# Proved:
+# - least_square_bound_exists: there is such an s, if T is bounded on the unit ball;
+# - compact_square_eigenvector: T (T y) = s y for some y ≠ 0 in W, if s > 0 and W is closed;
+# - compact_eigenvector: T has an eigenvector in W, with an eigenvalue l and l^2 = s, so |l| is the norm of T on W;
+# - compact_zero_off_eigenvectors: if x is orthogonal to all eigenvectors with eigenvalues other than 0, then T x = 0.
+#
+# [WHY] The square of T is used, not the form <x, T x>: |T (T x) - s x|^2 <= s (s - |T x|^2) for |x| <= 1 follows from the squares alone, for both signs of the eigenvalue
+# at once. From T (T y) = s y and l^2 = s, either T y + l y is an eigenvector with l, or it is 0 and y is one with -l.
+# E need not be complete. Premises: excluded middle and the supremum law.
+use "compact_operator.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+Schema deviation_number (w p q s d : Scalar) (s0 : 0 <= s) (a : w <= s * p) (b : q <= 1) (c : s <= p + d) : w + ((-s) * q + (p + p)) * (-s) <= s * d :=
+  (fle_trans K (w + ((-s) * q + (p + p)) * (-s)) (s * p + ((-s) * q + (p + p)) * (-s)) (s * d) (fle_add K w (s * p) (((-s) * q + (p + p)) * (-s)) a)
+    (transport Scalar (z. z <= s * d) (s * (s * q - p)) (s * p + ((-s) * q + (p + p)) * (-s)) (calc s * (s * q - p) = s * p + ((-s) * q + (p + p)) * (-s) by algebra)
+      (fmul_le K (s * q - p) d s s0 (fsub_le_of_le_add K (s * q) p d (fle_trans K (s * q) s (p + d) (transport Scalar (z. s * q <= z) (s * 1) s (calc s * 1 = s by algebra) (fmul_le K q 1 s s0 b)) c))))) ;
+Schema divided_twice (s e : Scalar) (s0 : 0 < s) : s * (s * (inv s * (inv s * e))) = e :=
+  (calc s * (s * (inv s * (inv s * e))) = (inv s * s) * ((inv s * s) * e) by algebra = 1 * ((inv s * s) * e) by finv_left K s (fpos_ne_zero K s s0) = 1 * (1 * e) by finv_left K s (fpos_ne_zero K s s0) = e by algebra) ;
+Schema moved_square (s d : Scalar) : d * (s * s) = s * (s * d) := (calc d * (s * s) = s * (s * d) by algebra) ;
+Schema opposite_square (r : Scalar) : (-r) * (-r) = r * r := (calc (-r) * (-r) = r * r by algebra) ;
+Schema above_difference (s e r : Scalar) (h : s - e <= r) : s <= r + e := (transport Scalar (z. z <= r + e) (s - e + e) s (calc s - e + e = s by algebra) (fle_add K (s - e) r e h)) ;
+Schema zero_second (a b : Scalar) (e : b = 0) : a * b = 0 := (eq_trans Scalar (a * b) (b * a) 0 (rmul_comm Ring a b) (ring_zero_factor Ring b a e)) ;
+Schema root_not_zero (r s : Scalar) (s0 : 0 < s) (e : r * r = s) : r ≠ 0 := (fn (z : r = 0) => (fpos_ne_zero K s s0) (eq_trans Scalar s (r * r) 0 (eq_sym Scalar (r * r) s e) (ring_zero_factor Ring r r z))) ;
+Schema square_below_zero (a s q : Scalar) (n : 0 <= a) (h : a <= s * q) (e : s = 0) : a = 0 := (fle_zero K a n (transport Scalar (z. a <= z) (s * q) 0 (ring_zero_factor Ring s q e) h)) ;
+Schema bound_of_unit (t q p s : Scalar) (q0 : 0 < q) (e : t * t = inv q) (h : t * t * p <= s) : p <= s * q :=
+  (fle_eq K (q * (t * t * p)) p (q * s) (s * q) (calc q * (t * t * p) = q * (inv q * p) by e = (inv q * q) * p by algebra = 1 * p by finv_left K q (fpos_ne_zero K q q0) = p by algebra) (calc q * s = s * q by algebra) (fmul_le K (t * t * p) s q (fst q0) h)) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# x ≠ 0 and T x = l x
+# Example: T(x1, x2) = (2 x1, 3 x2) on R^2, l = 3 and x = (0, 1).
+# Counterexample: the same T and x = (1, 1), for each l.
+abbrevFm IsRealEigenvector (T : Operator E) (l : Real) (x : Vec) := Both (Not (x = 0)) (T x = complex l \Scaling x) ;
+# |T x|^2 <= s |x|^2 for each x in W
+# Example: T(x1, x2) = (2 x1, 3 x2) on R^2, W the vectors (x1, 0) and s = 4.
+# Counterexample: the same T and s, and W the whole plane.
+abbrevFm IsSquareBoundOn (T : Operator E) (W : Subset (vectors E)) (s : Real) := (Forall (x : Vec) (w : W x) -> sqnorm (T x) <=_R s *_R sqnorm x) ;
+# the vectors x of W with |x| <= 1 and s <= |T x|^2 + e, for each number e
+# Example: T(x1, x2) = (2 x1, 3 x2) on R^2, W the plane, s = 9 and e = 0: the vectors (0, 1) and (0, -1).
+abbrevTerm largestValues (T : Operator E) (W : Subset (vectors E)) (s : Real) : SubsetFamily E := (fn (e : Real) (x : Vec) => Both (W x) (Both (sqnorm x <=_R 1_R) (s <=_R sqnorm (T x) +_R e))) ;
+# s is a bound and there are such vectors x for each e > 0.
+# Example: s = 9 for the T of the last example and the plane.
+# Counterexample: s = 10 for them.
+abbrevFm IsLeastSquareBound (T : Operator E) (W : Subset (vectors E)) (s : Real) := Both (0_R <=_R s) (Both (IsSquareBoundOn E T W s) (Inhabited E (largestValues E T W s))) ;
+# T x is in W for x in W.
+# Example: T(x1, x2) = (2 x1, 3 x2) and W the vectors (x1, 0).
+# Counterexample: T(x1, x2) = (x2, x1) and the same W.
+abbrevFm KeepsSubset (T : Operator E) (W : Subset (vectors E)) := (Forall (x : Vec) (w : W x) -> W (T x)) ;
+
+Schema largest_nested (T : Operator E) (W : Subset (vectors E)) (s : Real) : Nested E (largestValues E T W s) :=
+  (fn (d e : Real) (h : d <=_R e) (x : Vec) (a : ((largestValues E T W s) d) x) => both (W x) (Both (sqnorm x <=_R 1_R) (s <=_R sqnorm (T x) +_R e)) (fst a)
+    (both (sqnorm x <=_R 1_R) (s <=_R sqnorm (T x) +_R e) (fst (snd a)) (fle_trans Reals s (sqnorm (T x) +_R d) (sqnorm (T x) +_R e) (snd (snd a)) (fle_add_both Reals (sqnorm (T x)) (sqnorm (T x)) d e (fle_refl Reals (sqnorm (T x))) h)))) ;
+Schema subset_combination (W : Subset (vectors E)) (l : SubspaceOf E W) (x y : Vec) (a : W x) (b : W y) : W (x + y) :=
+  (transport Vec (z. W z) (x - (0 - y)) (x + y) (calc x - (0 - y) = x + y by algebra) ((((fst (snd l)) x) (0 - y) a) ((((fst (snd l)) 0) y (fst l)) b))) ;
+
+Section (T : Operator E) (t : SymmetricOperator E T) ;
+Schema cross_of_square (x : Vec) : Cross E (T (T x)) x =_R sqnorm (T x) +_R sqnorm (T x) :=
+  (eq_trans Real (Cross E (T (T x)) x) (Cross E x (T (T x))) (sqnorm (T x) +_R sqnorm (T x)) (cross_flip E (T (T x)) x)
+    (eq_trans Real (Cross E x (T (T x))) (Cross E (T x) (T x)) (sqnorm (T x) +_R sqnorm (T x)) (cross_form_flip E T t x (T x)) (cross_self E (T x)))) ;
+Schema square_deviation (s : Real) (x : Vec) : dsq E (T (T x)) (complex s \Scaling x) =_R sqnorm (T (T x)) +_R (gneg R s *_R sqnorm x +_R (sqnorm (T x) +_R sqnorm (T x))) *_R gneg R s :=
+  (calc dsq E (T (T x)) (complex s \Scaling x)
+    =_R sqnorm (T (T x) + complex (gneg R s) \Scaling x) by eq_map Vec Real (z. sqnorm (T (T x) + z)) (- (complex s \Scaling x)) (complex (gneg R s) \Scaling x) (eq_sym Vec (complex (gneg R s) \Scaling x) (- (complex s \Scaling x)) (scale_real_neg E s x))
+    =_R sqnorm (T (T x)) +_R (gneg R s *_R sqnorm x +_R Cross E (T (T x)) x) *_R gneg R s by square_on_line E (T (T x)) x (gneg R s)
+    =_R sqnorm (T (T x)) +_R (gneg R s *_R sqnorm x +_R (sqnorm (T x) +_R sqnorm (T x))) *_R gneg R s by cross_of_square E T t x) ;
+Schema difference_kept (a b : Vec) : vsub E (T a) (T b) = T (vsub E a b) := (eq_sym Vec (T (vsub E a b)) (vsub E (T a) (T b)) (group_hom_sub (vectors E) (vectors E) (x. T x) (x. y. symmetric_additive E T t x y) a b)) ;
+
+Section (W : Subset (vectors E)) (l : SubspaceOf E W) (k : KeepsSubset E T W) ;
+Schema bounded_keeps_near (s d : Real) (s0 : 0_R <=_R s) (b : IsSquareBoundOn E T W s) (x y : Vec) (wx : W x) (wy : W y) (h : dsq E x y <=_R d) : dsq E (T x) (T y) <=_R s *_R d :=
+  (transport Vec (z. sqnorm z <=_R s *_R d) (T (vsub E x y)) (vsub E (T x) (T y)) (eq_sym Vec (vsub E (T x) (T y)) (T (vsub E x y)) (difference_kept E T t x y))
+    (fle_trans Reals (sqnorm (T (vsub E x y))) (s *_R dsq E x y) (s *_R d) (b (vsub E x y) ((((fst (snd l)) x) y wx) wy)) (fmul_le Reals (dsq E x y) d s s0 h))) ;
+Schema largest_almost_eigenvector (s d : Real) (s0 : 0_R <=_R s) (b : IsSquareBoundOn E T W s) (x : Vec) (a : ((largestValues E T W s) d) x) : dsq E (T (T x)) (complex s \Scaling x) <=_R s *_R d :=
+  (transport Real (z. z <=_R s *_R d) (sqnorm (T (T x)) +_R (gneg R s *_R sqnorm x +_R (sqnorm (T x) +_R sqnorm (T x))) *_R gneg R s) (dsq E (T (T x)) (complex s \Scaling x)) (eq_sym Real (dsq E (T (T x)) (complex s \Scaling x)) (sqnorm (T (T x)) +_R (gneg R s *_R sqnorm x +_R (sqnorm (T x) +_R sqnorm (T x))) *_R gneg R s) (square_deviation E T t s x))
+    (deviation_number Reals (sqnorm (T (T x))) (sqnorm (T x)) (sqnorm x) s d s0 (b (T x) (k x (fst a))) (fst (snd a)) (snd (snd a)))) ;
+Schema scaled_near (s d : Real) (a y : Vec) (h : dsq E a y <=_R d) : dsq E (complex s \Scaling a) (complex s \Scaling y) <=_R s *_R (s *_R d) :=
+  (multiple_near E (complex s) y a d (s *_R (s *_R d)) h (fle_of_eq Reals (d *_R sqabs (complex s)) (s *_R (s *_R d)) (calc d *_R sqabs (complex s) =_R d *_R (s *_R s) by modulus_of_real E s =_R s *_R (s *_R d) by moved_square Reals s d))) ;
+Schema limit_almost_eigenvector (s d q : Real) (s0 : 0_R <=_R s) (b : IsSquareBoundOn E T W s) (x y : Vec) (wy : W y) (a : ((largestValues E T W s) d) x) (h : dsq E (T x) y <=_R d) (q0 : pos E q) (small : s *_R (s *_R d) <=_R quarterReal E (quarterReal E q)) : dsq E (T (T y)) (complex s \Scaling y) <=_R q :=
+  proof
+    have wT : W (T x) by k x (fst a)
+    have one : dsq E (T (T y)) (T (T (T x))) <=_R quarterReal E (quarterReal E q) by fle_trans Reals (dsq E (T (T y)) (T (T (T x)))) (s *_R (s *_R d)) (quarterReal E (quarterReal E q)) (bounded_keeps_near E T t W l k s (s *_R d) s0 b (T y) (T (T x)) (k y wy) (k (T x) wT) (bounded_keeps_near E T t W l k s d s0 b y (T x) wy wT (dsq_near_flip E (T x) y d h))) small
+    have two : dsq E (T (T (T x))) (complex s \Scaling T x) <=_R quarterReal E (quarterReal E q) by fle_trans Reals (dsq E (T (T (T x))) (complex s \Scaling T x)) (s *_R (s *_R d)) (quarterReal E (quarterReal E q))
+      (transport Vec (z. dsq E (T (T (T x))) z <=_R s *_R (s *_R d)) (T (complex s \Scaling x)) (complex s \Scaling T x) (symmetric_multiples E T t (complex s) x)
+        (bounded_keeps_near E T t W l k s (s *_R d) s0 b (T (T x)) (complex s \Scaling x) (k (T x) wT) (((snd (snd l)) (complex s)) x (fst a)) (largest_almost_eigenvector E T t W l k s d s0 b x a))) small
+    have three : dsq E (complex s \Scaling T x) (complex s \Scaling y) <=_R quarterReal E (quarterReal E q) by fle_trans Reals (dsq E (complex s \Scaling T x) (complex s \Scaling y)) (s *_R (s *_R d)) (quarterReal E (quarterReal E q)) (scaled_near E T t W l k s d (T x) y h) small
+    show dsq E (T (T y)) (complex s \Scaling y) <=_R q by dsq_near_trans E (T (T y)) (complex s \Scaling T x) (complex s \Scaling y) q (dsq_near_trans E (T (T y)) (T (T (T x))) (complex s \Scaling T x) (quarterReal E q) one two)
+      (dsq_near_trans E (complex s \Scaling T x) (complex s \Scaling y) (complex s \Scaling y) (quarterReal E q) three (dsq_near E (complex s \Scaling y) (quarterReal E (quarterReal E q)) (fquarter_pos Reals (quarterReal E q) (fquarter_pos Reals q q0))))
+  qed ;
+Schema cluster_square_eigen (s : Real) (s0 : pos E s) (b : IsSquareBoundOn E T W s) (y : Vec) (wy : W y) (h : IsClusterOfImages E T (largestValues E T W s) y) : T (T y) = complex s \Scaling y :=
+  (dsq_definite E (T (T y)) (complex s \Scaling y) (fzero_of_small Reals (dsq E (T (T y)) (complex s \Scaling y)) (square_nonneg E (vsub E (T (T y)) (complex s \Scaling y))) (q. q0. ((fn (d0 : pos E (finv Reals s *_R (finv Reals s *_R quarterReal E (quarterReal E q)))) =>
+    (exists_elim (x. a. limit_almost_eigenvector E T t W l k s (finv Reals s *_R (finv Reals s *_R quarterReal E (quarterReal E q))) q (fst s0) b x y wy (fst a) (snd a) q0 (fle_of_eq Reals (s *_R (s *_R (finv Reals s *_R (finv Reals s *_R quarterReal E (quarterReal E q))))) (quarterReal E (quarterReal E q)) (divided_twice Reals s (quarterReal E (quarterReal E q)) s0)))
+      (h (finv Reals s *_R (finv Reals s *_R quarterReal E (quarterReal E q))) (finv Reals s *_R (finv Reals s *_R quarterReal E (quarterReal E q))) d0 d0)))
+    (fmul_pos Reals (finv Reals s) (finv Reals s *_R quarterReal E (quarterReal E q)) (finv_pos Reals s s0) (fmul_pos Reals (finv Reals s) (quarterReal E (quarterReal E q)) (finv_pos Reals s s0) (fquarter_pos Reals (quarterReal E q) (fquarter_pos Reals q q0)))))))) ;
+Schema cluster_not_zero (s : Real) (s0 : pos E s) (y : Vec) (h : IsClusterOfImages E T (largestValues E T W s) y) : Not (y = 0) :=
+  (fn (e : y = 0) => (exists_elim (x. a. flt_not_le Reals (fhalf Reals *_R s) s
+      (flt_eq Reals (fhalf Reals *_R s) (fhalf Reals *_R s) (fhalf Reals *_R s +_R fhalf Reals *_R s) s (refl (fhalf Reals *_R s)) (fhalf_sum Reals s) (fabove Reals (fhalf Reals *_R s) (fhalf Reals *_R s) (fhalf_of_pos Reals s s0)))
+      (fle_trans Reals s (sqnorm (T x) +_R fhalf Reals *_R (fhalf Reals *_R s)) (fhalf Reals *_R s) (snd (snd (fst a)))
+        (transport Real (z. sqnorm (T x) +_R fhalf Reals *_R (fhalf Reals *_R s) <=_R z) (fhalf Reals *_R (fhalf Reals *_R s) +_R fhalf Reals *_R (fhalf Reals *_R s)) (fhalf Reals *_R s) (fhalf_sum Reals (fhalf Reals *_R s))
+          (fle_add Reals (sqnorm (T x)) (fhalf Reals *_R (fhalf Reals *_R s)) (fhalf Reals *_R (fhalf Reals *_R s))
+            (transport Vec (z. sqnorm z <=_R fhalf Reals *_R (fhalf Reals *_R s)) (vsub E (T x) y) (T x) (eq_trans Vec (vsub E (T x) y) (vsub E (T x) 0) (T x) (eq_map Vec Vec (z. vsub E (T x) z) y 0 e) (calc T x - 0 = T x by algebra)) (snd a))))))
+    (h (fhalf Reals *_R (fhalf Reals *_R s)) (fhalf Reals *_R (fhalf Reals *_R s)) (fhalf_of_pos Reals (fhalf Reals *_R s) (fhalf_of_pos Reals s s0)) (fhalf_of_pos Reals (fhalf Reals *_R s) (fhalf_of_pos Reals s s0))))) ;
+Schema cluster_in_subset (cl : ClosedSet E W) (s : Real) (y : Vec) (h : IsClusterOfImages E T (largestValues E T W s) y) : W y :=
+  ((cl y) (fn (e : Real) (e0 : pos E e) => (exists_elim (x. a. (exists_intro (z. PointNear E W y e z) (T x) (both (W (T x)) (dsq E (T x) y <=_R e) (k x (fst (fst a))) (snd a)))) (h e e e0 e0)))) ;
+Schema compact_square_eigenvector (c : IsCompactOperator E T) (cl : ClosedSet E W) (s : Real) (s0 : pos E s) (b : IsLeastSquareBound E T W s) : (Exists (y : Vec) * Both (W y) (Both (Not (y = 0)) (T (T y) = complex s \Scaling y))) :=
+  proof
+    obtain y where h : IsClusterOfImages E T (largestValues E T W s) y by c 1_R (largestValues E T W s) (snd (snd b)) (largest_nested E T W s) (fn (d : Real) (x : Vec) (a : ((largestValues E T W s) d) x) => fst (snd a))
+    have wy : W y by cluster_in_subset E T t W l k cl s y h
+    show (Exists (y : Vec) * Both (W y) (Both (Not (y = 0)) (T (T y) = complex s \Scaling y))) with y by wy and (both (Not (y = 0)) (T (T y) = complex s \Scaling y) (cluster_not_zero E T t W l k s s0 y h) (cluster_square_eigen E T t W l k s s0 (fst (snd b)) y wy h))
+  qed ;
+End ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# r x has length 1, with r^2 = 1/|x|^2
+Schema unit_multiple (sup : SupremumLaw Reals) (x : Vec) (p : pos E (sqnorm x)) : (Exists (r : Real) * Both (r *_R r =_R finv Reals (sqnorm x)) (sqnorm (complex r \Scaling x) =_R 1_R)) :=
+  (exists_elim (r. i. (exists_intro (r. Both (r *_R r =_R finv Reals (sqnorm x)) (sqnorm (complex r \Scaling x) =_R 1_R)) r (both (r *_R r =_R finv Reals (sqnorm x)) (sqnorm (complex r \Scaling x) =_R 1_R) (snd i)
+    (calc sqnorm (complex r \Scaling x) =_R r *_R r *_R sqnorm x by square_real_multiple E r x =_R finv Reals (sqnorm x) *_R sqnorm x by snd i =_R 1_R by finv_left Reals (sqnorm x) (fpos_ne_zero Reals (sqnorm x) p)))))
+    (square_root_exists (mkCompleteOrderedField Reals sup) (finv Reals (sqnorm x)) (fst (finv_pos Reals (sqnorm x) p)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (T : Operator E) (t : SymmetricOperator E T) (W : Subset (vectors E)) (l : SubspaceOf E W) ;
+open inner_signs E ;
+Schema eigenvector_of_opposite (r : Real) (y : Vec) (n : Not (y = 0)) (e : T y + complex r \Scaling y = 0) : IsRealEigenvector E T (gneg R r) y :=
+  (both (Not (y = 0)) (T y = complex (gneg R r) \Scaling y) n (calc T y = (T y + complex r \Scaling y) - complex r \Scaling y by algebra = 0 - complex r \Scaling y by e = - (complex r \Scaling y) by algebra = complex (gneg R r) \Scaling y by sym scale_real_neg E r y)) ;
+Schema eigenvector_of_sum (r : Real) (y : Vec) (g : T (T y) = complex (r *_R r) \Scaling y) : T (T y + complex r \Scaling y) = complex r \Scaling (T y + complex r \Scaling y) :=
+  (calc T (T y + complex r \Scaling y) = T (T y) + T (complex r \Scaling y) by symmetric_additive E T t (T y) (complex r \Scaling y)
+    = T (T y) + complex r \Scaling T y by symmetric_multiples E T t (complex r) y
+    = complex (r *_R r) \Scaling y + complex r \Scaling T y by g
+    = (complex r *_C complex r) \Scaling y + complex r \Scaling T y by creal_mul E r r in Complex
+    = complex r \Scaling (complex r \Scaling y) + complex r \Scaling T y by sym scale_product E (complex r) (complex r) y
+    = complex r \Scaling T y + complex r \Scaling (complex r \Scaling y) by gcomm (vectors E) (complex r \Scaling (complex r \Scaling y)) (complex r \Scaling T y)
+    = complex r \Scaling (T y + complex r \Scaling y) by sym scale_sum_of_vectors E (complex r) (T y) (complex r \Scaling y)) ;
+Schema eigenvector_from_square (k : KeepsSubset E T W) (r s : Real) (e : r *_R r =_R s) (y : Vec) (wy : W y) (n : Not (y = 0)) (g : T (T y) = complex s \Scaling y) : (Exists (r : Real) (x : Vec) * Both (W x) (Both (r *_R r =_R s) (IsRealEigenvector E T r x))) :=
+  proof
+    have g' : T (T y) = complex (r *_R r) \Scaling y by transport Real (z. T (T y) = complex z \Scaling y) s (r *_R r) (eq_sym Real (r *_R r) s e) g
+    show (Exists (r : Real) (x : Vec) * Both (W x) (Both (r *_R r =_R s) (IsRealEigenvector E T r x))) by or_elim (T y + complex r \Scaling y = 0) (Not (T y + complex r \Scaling y = 0)) (Exists (r : Real) (x : Vec) * Both (W x) (Both (r *_R r =_R s) (IsRealEigenvector E T r x)))
+      (h. (exists_intro (r. (Exists (x : Vec) * Both (W x) (Both (r *_R r =_R s) (IsRealEigenvector E T r x)))) (gneg R r) (exists_intro (x. Both (W x) (Both (gneg R r *_R gneg R r =_R s) (IsRealEigenvector E T (gneg R r) x))) y
+        (both (W y) (Both (gneg R r *_R gneg R r =_R s) (IsRealEigenvector E T (gneg R r) y)) wy (both (gneg R r *_R gneg R r =_R s) (IsRealEigenvector E T (gneg R r) y) (eq_trans Real (gneg R r *_R gneg R r) (r *_R r) s (opposite_square Reals r) e) (eigenvector_of_opposite em E T t W l r y n h))))))
+      (h. (exists_intro (r. (Exists (x : Vec) * Both (W x) (Both (r *_R r =_R s) (IsRealEigenvector E T r x)))) r (exists_intro (x. Both (W x) (Both (r *_R r =_R s) (IsRealEigenvector E T r x))) (T y + complex r \Scaling y)
+        (both (W (T y + complex r \Scaling y)) (Both (r *_R r =_R s) (IsRealEigenvector E T r (T y + complex r \Scaling y))) (subset_combination E W l (T y) (complex r \Scaling y) (k y wy) (((snd (snd l)) (complex r)) y wy))
+          (both (r *_R r =_R s) (IsRealEigenvector E T r (T y + complex r \Scaling y)) e (both (Not (T y + complex r \Scaling y = 0)) (T (T y + complex r \Scaling y) = complex r \Scaling (T y + complex r \Scaling y)) h (eigenvector_of_sum em E T t W l r y g')))))))
+      (em (T y + complex r \Scaling y = 0))
+  qed ;
+# T has an eigenvector in W, with an eigenvalue r such that r^2 is the least square bound of T on W.
+Schema compact_eigenvector (sup : SupremumLaw Reals) (k : KeepsSubset E T W) (c : IsCompactOperator E T) (cl : ClosedSet E W) (s : Real) (s0 : pos E s) (b : IsLeastSquareBound E T W s) : (Exists (r : Real) (x : Vec) * Both (W x) (Both (r *_R r =_R s) (IsRealEigenvector E T r x))) :=
+  (exists_elim (y. h. (exists_elim (r. i. eigenvector_from_square em E T t W l k r s (snd i) y (fst h) (fst (snd h)) (snd (snd h))) (square_root_exists (mkCompleteOrderedField Reals sup) s (fst s0)))) (compact_square_eigenvector E T t W l k c cl s s0 b)) ;
+
+# ---- the least square bound ----
+
+Schema bound_at_zero (s : Real) (x : Vec) (q : sqnorm x =_R 0_R) : sqnorm (T x) <=_R s *_R sqnorm x :=
+  (fle_eq Reals 0_R (sqnorm (T x)) 0_R (s *_R sqnorm x)
+    (eq_sym Real (sqnorm (T x)) 0_R (eq_trans Real (sqnorm (T x)) (sqnorm 0) 0_R (eq_map Vec Real (z. sqnorm z) (T x) 0 (eq_trans Vec (T x) (T 0) 0 (eq_map Vec Vec (z. T z) x 0 (square_definite E x q)) (group_hom_zero (vectors E) (vectors E) (x. T x) (x. y. symmetric_additive E T t x y)))) (square_zero E)))
+    (eq_sym Real (s *_R sqnorm x) 0_R (zero_second Reals s (sqnorm x) q)) (fle_refl Reals 0_R)) ;
+Schema bound_from_unit_vectors (sup : SupremumLaw Reals) (s : Real) (h : (Forall (x : Vec) (w : W x) (u : sqnorm x <=_R 1_R) -> sqnorm (T x) <=_R s)) : IsSquareBoundOn E T W s :=
+  (fn (x : Vec) (w : W x) => or_elim (sqnorm x =_R 0_R) (pos E (sqnorm x)) (sqnorm (T x) <=_R s *_R sqnorm x) (q. bound_at_zero em E T t W l s x q)
+    (p. (exists_elim (r. i. bound_of_unit Reals r (sqnorm x) (sqnorm (T x)) s p (fst i) (fle_eq Reals (sqnorm (T (complex r \Scaling x))) (r *_R r *_R sqnorm (T x)) s s
+        (eq_trans Real (sqnorm (T (complex r \Scaling x))) (sqnorm (complex r \Scaling T x)) (r *_R r *_R sqnorm (T x)) (eq_map Vec Real (z. sqnorm z) (T (complex r \Scaling x)) (complex r \Scaling T x) (symmetric_multiples E T t (complex r) x)) (square_real_multiple E r (T x))) (refl s)
+        (h (complex r \Scaling x) (((snd (snd l)) (complex r)) x w) (fle_of_eq Reals (sqnorm (complex r \Scaling x)) 1_R (snd i))))) (unit_multiple E sup x p)))
+    (fzero_or_pos Reals (sqnorm x) (square_nonneg E x))) ;
+# r = |T x|^2 for some x in W with |x| <= 1
+# Example: T x = 3 x on R and W = R: the numbers from 0 to 9.
+# Counterexample: r = 10 for them.
+abbrevFm IsValueOnBall (r : Real) := (Exists (x : Vec) * Both (W x) (Both (sqnorm x <=_R 1_R) (r =_R sqnorm (T x)))) ;
+Schema value_on_ball (x : Vec) (w : W x) (u : sqnorm x <=_R 1_R) : IsValueOnBall em E T t W l (sqnorm (T x)) := (exists_intro (x'. Both (W x') (Both (sqnorm x' <=_R 1_R) (sqnorm (T x) =_R sqnorm (T x')))) x (both (W x) (Both (sqnorm x <=_R 1_R) (sqnorm (T x) =_R sqnorm (T x))) w (both (sqnorm x <=_R 1_R) (sqnorm (T x) =_R sqnorm (T x)) u (refl (sqnorm (T x)))))) ;
+Schema zero_square_small : sqnorm 0 <=_R 1_R := (transport Real (z. z <=_R 1_R) 0_R (sqnorm 0) (eq_sym Real (sqnorm 0) 0_R (square_zero E)) (fst (fzero_lt_one Reals))) ;
+Schema supremum_is_least_bound (sup : SupremumLaw Reals) (s : Real) (i : IsSupremum Reals (r. IsValueOnBall em E T t W l r) s) : IsLeastSquareBound E T W s :=
+  proof
+    have s0 : 0_R <=_R s by fle_trans Reals 0_R (sqnorm (T 0)) s (square_nonneg E (T 0)) (((fst i) (sqnorm (T 0))) (value_on_ball em E T t W l 0 (fst l) (zero_square_small em E T t W l)))
+    have b : IsSquareBoundOn E T W s by bound_from_unit_vectors em E T t W l sup s (fn (x : Vec) (w : W x) (u : sqnorm x <=_R 1_R) => (((fst i) (sqnorm (T x))) (value_on_ball em E T t W l x w u)))
+    have n : Inhabited E (largestValues E T W s) by (fn (e : Real) (e0 : pos E e) => by_contradiction em (Exists (x : Vec) * ((largestValues E T W s) e) x) (no. (below_supremum Reals (r. IsValueOnBall em E T t W l r) s (s -_R e) i (fbelow Reals s e e0))
+      (fn (r : Real) (v : IsValueOnBall em E T t W l r) => (exists_elim (x. a. fle_of_not_lt Reals r (s -_R e) (fn (q : flt Reals (s -_R e) r) => no (exists_intro (x. ((largestValues E T W s) e) x) x (both (W x) (Both (sqnorm x <=_R 1_R) (s <=_R sqnorm (T x) +_R e)) (fst a)
+        (both (sqnorm x <=_R 1_R) (s <=_R sqnorm (T x) +_R e) (fst (snd a)) (transport Real (z. s <=_R z +_R e) r (sqnorm (T x)) (snd (snd a)) (above_difference Reals s e r (fst q)))))))) v))))
+    show IsLeastSquareBound E T W s by both (0_R <=_R s) (Both (IsSquareBoundOn E T W s) (Inhabited E (largestValues E T W s))) s0 (both (IsSquareBoundOn E T W s) (Inhabited E (largestValues E T W s)) b n)
+  qed ;
+Schema least_square_bound_exists (sup : SupremumLaw Reals) (c : Real) (b : BoundedOnBall em E T c) : (Exists (s : Real) * IsLeastSquareBound E T W s) :=
+  (exists_elim (s. i. (exists_intro (s. IsLeastSquareBound E T W s) s (supremum_is_least_bound em E T t W l sup s i)))
+    (sup (fn (r : Real) => IsValueOnBall em E T t W l r) (exists_intro (r. IsValueOnBall em E T t W l r) (sqnorm (T 0)) (value_on_ball em E T t W l 0 (fst l) (zero_square_small em E T t W l)))
+      (exists_intro (c. UpperBound Reals (r. IsValueOnBall em E T t W l r) c) c (fn (r : Real) (v : IsValueOnBall em E T t W l r) => (exists_elim (x. a. transport Real (z. z <=_R c) (sqnorm (T x)) r (eq_sym Real r (sqnorm (T x)) (snd (snd a))) (b x (fst (snd a)))) v))))) ;
+End ;
+
+# ---- off the eigenvectors ----
+
+Section (E : InnerProductSpace) (T : Operator E) ;
+open inner_signs E ;
+# the eigenvectors of T with a real eigenvalue other than 0
+# Example: T(x1, x2) = (2 x1, 0) on R^2: the vectors (x1, 0) with x1 ≠ 0.
+# Counterexample: the same T: (0, 1) is an eigenvector, but with the eigenvalue 0.
+abbrevTerm activeVectors : Subset (vectors E) := (fn (x : Vec) => (Exists (r : Real) * Both (r ≠_R 0_R) (IsRealEigenvector E T r x))) ;
+Schema off_active_kept (t : SymmetricOperator E T) : KeepsSubset E T (PerpOf E (activeVectors E T)) :=
+  (fn (x : Vec) (w : (PerpOf E (activeVectors E T)) x) (v : Vec) (a : (activeVectors E T) v) => (exists_elim (r. i. (calc inner (T x) v =_C inner x (T v) by (t x) v =_C inner x (complex r \Scaling v) by snd (snd i) in Vec =_C complex r *_C inner x v by ip_scale_right E (complex r) x v
+    =_C complex r *_C 0_C by (w v) a =_C 0_C *_C complex r by rmul_comm (cf_ring (field_of E)) (complex r) 0_C =_C 0_C by ring_zero_factor (cf_ring (field_of E)) 0_C (complex r) (refl 0_C))) a)) ;
+Schema off_active_subspace : SubspaceOf E (PerpOf E (activeVectors E T)) := (perp_subspace (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) (activeVectors E T)) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (T : Operator E) ;
+open inner_signs E ;
+Schema no_square_bound (t : SymmetricOperator E T) (sup : SupremumLaw Reals) (c : IsCompactOperator E T) (s : Real) (b : IsLeastSquareBound E T (PerpOf E (activeVectors E T)) s) : s =_R 0_R :=
+  or_elim (s =_R 0_R) (pos E s) (s =_R 0_R) (e. e) (p. (exists_elim (r. h. (exists_elim (x. a. false_elim (s =_R 0_R) ((fst (snd (snd a))) (ip_definite E x (((fst a) x)
+      (exists_intro (r. Both (r ≠_R 0_R) (IsRealEigenvector E T r x)) r (both (r ≠_R 0_R) (IsRealEigenvector E T r x) (root_not_zero Reals r s p (fst (snd a))) (snd (snd a)))))))) h))
+    (compact_eigenvector em E T t (PerpOf E (activeVectors E T)) (off_active_subspace E T) sup (off_active_kept E T t) c (perp_closed E (activeVectors E T)) s p b))) (fzero_or_pos Reals s (fst b)) ;
+Schema least_zero_kills (x : Vec) (s : Real) (b : IsLeastSquareBound E T (PerpOf E (activeVectors E T)) s) (o : (PerpOf E (activeVectors E T)) x) (e : s =_R 0_R) : T x = 0 :=
+  (square_definite E (T x) (square_below_zero Reals (sqnorm (T x)) s (sqnorm x) (square_nonneg E (T x)) ((fst (snd b)) x o) e)) ;
+# T x = 0, if x is orthogonal to all eigenvectors of T with eigenvalues other than 0.
+Schema compact_zero_off_eigenvectors (t : SymmetricOperator E T) (sup : SupremumLaw Reals) (c : IsCompactOperator E T) (x : Vec) (o : (PerpOf E (activeVectors E T)) x) : T x = 0 :=
+  proof
+    obtain (d : Real) where h : Both (0_R <=_R d) (BoundedOnBall em E T d) by compact_bounded em E T c
+    obtain (s : Real) where b : IsLeastSquareBound E T (PerpOf E (activeVectors E T)) s by least_square_bound_exists em E T t (PerpOf E (activeVectors E T)) (off_active_subspace E T) sup d (snd h)
+    show T x = 0 by least_zero_kills em E T x s b o (no_square_bound em E T t sup c s b)
+  qed ;
+End ;

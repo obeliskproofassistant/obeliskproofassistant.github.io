@@ -10,119 +10,121 @@
 use "../common/ordered_field_estimates.obt";
 use "predicates.obt";
 
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
 # ---- the laws of a cut ----
 
 # Each element q of the set S has 0 <= q. S is a predicate on the elements of the ordered field K.
 # Example: S(q) for 0 <= q < 2.
 # Counterexample: S(q) for q < 2, as -1 is in it.
-abbrevFm CutNonneg (K : OrderedField) (S : (Predicate (rel (ring K)))) :=
-  (Forall (q : (rel (ring K))) -> (Forall (s : (S q)) -> (fle K (rzero (ring K)) q))) ;
+abbrevFm CutNonneg (S : Predicate Scalar) := (Forall (q : Scalar) (s : S q) -> 0 <= q) ;
 
 # If q is in the set S and 0 <= p <= q, then p is in S, for elements of the ordered field K.
 # Example: S(q) for 0 <= q < 2.
 # Counterexample: S(q) for 1 <= q < 2, as 0 is not in it.
-abbrevFm CutDown (K : OrderedField) (S : (Predicate (rel (ring K)))) :=
-  (Forall (q : (rel (ring K))) -> (Forall (p : (rel (ring K))) -> (Forall (s : (S q)) ->
-    (Forall (h : (fle K (rzero (ring K)) p)) -> (Forall (k : (fle K p q)) -> (S p)))))) ;
+abbrevFm CutDown (S : Predicate Scalar) := (Forall (q p : Scalar) (s : S q) (h : 0 <= p) (k : p <= q) -> S p) ;
 
 # The set S has an element r above q: q < r, in the ordered field K.
 # Example: S(q) for 0 <= q < 2 and q = 1.9, with r = 1.95.
 # Counterexample: S(q) for 0 <= q <= 2 and q = 2.
-abbrevFm Above (K : OrderedField) (S : (Predicate (rel (ring K)))) (q : (rel (ring K))) := (Exists (r : (rel (ring K))) * (Both (S r) (flt K q r))) ;
+abbrevFm Above (S : Predicate Scalar) (q : Scalar) := (Exists (r : Scalar) * Both (S r) (q < r)) ;
 
 # Each positive element q of the set S has a larger one in S, so S has no largest element, unless it is 0.
 # Example: S(q) for 0 <= q < 2, and the set {0}.
 # Counterexample: S(q) for 0 <= q <= 2, as 2 is its largest element.
-abbrevFm CutOpen (K : OrderedField) (S : (Predicate (rel (ring K)))) :=
-  (Forall (q : (rel (ring K))) -> (Forall (s : (S q)) -> (Forall (h : (flt K (rzero (ring K)) q)) -> (Above K S q)))) ;
+abbrevFm CutOpen (S : Predicate Scalar) := (Forall (q : Scalar) (s : S q) (h : 0 < q) -> Above K S q) ;
 
 # The set S of elements of the ordered field K has an upper bound.
 # Example: S(q) for 0 <= q < 2.
 # Counterexample: S(q) for 0 <= q.
-abbrevFm CutBounded (K : OrderedField) (S : (Predicate (rel (ring K)))) := (BoundedAbove K (q. (S q))) ;
+abbrevFm CutBounded (S : Predicate Scalar) := BoundedAbove K (q. S q) ;
 
 # The set S of elements of the ordered field K is a cut: no element is negative, 0 is in S, with q also each p with 0 <= p <= q is, a positive element
 # has a larger one in S, and S has an upper bound.
 # Example: S(q) for 0 <= q < 2, which stands for the number 2; also the q >= 0 with q^2 < 2 among the rational numbers.
 # Counterexample: S(q) for 0 <= q <= 2, as 2 has no larger element there.
-abbrevFm CutLaws (K : OrderedField) (S : (Predicate (rel (ring K)))) :=
-  (Both (Both (CutNonneg K S) (S (rzero (ring K)))) (Both (CutDown K S) (Both (CutOpen K S) (CutBounded K S)))) ;
+abbrevFm CutLaws (S : Predicate Scalar) :=
+  Both (Both (CutNonneg K S) (S 0)) (Both (CutDown K S) (Both (CutOpen K S) (CutBounded K S))) ;
 
-Schema above (K : OrderedField) (S : (Predicate (rel (ring K)))) (q : (rel (ring K))) (r : (rel (ring K))) (s : (S r)) (h : (flt K q r))
-    : (Above K S q) :=
-  (exists_intro (r. (Both (S r) (flt K q r))) r (both (S r) (flt K q r) s h)) ;
+Schema above (S : Predicate Scalar) (q r : Scalar) (s : S r) (h : q < r) : Above K S q :=
+  exists_intro (r. Both (S r) (q < r)) r (both (S r) (q < r) s h) ;
+
+End ;
 
 # all laws as one proposition
 Schema cut_laws (K : OrderedField) (S : (Predicate (rel (ring K)))) (nonneg : (CutNonneg K S)) (zero : (S (rzero (ring K))))
     (down : (CutDown K S)) (open : (CutOpen K S)) (bounded : (CutBounded K S))
     : (CutLaws K S) :=
-  (both (Both (CutNonneg K S) (S (rzero (ring K)))) (Both (CutDown K S) (Both (CutOpen K S) (CutBounded K S)))
-    (both (CutNonneg K S) (S (rzero (ring K))) nonneg zero)
-    (both (CutDown K S) (Both (CutOpen K S) (CutBounded K S)) down (both (CutOpen K S) (CutBounded K S) open bounded))) ;
+  proof show (Both (Both (CutNonneg K S) (S (rzero (ring K)))) (Both (CutDown K S) (Both (CutOpen K S) (CutBounded K S))))
+ by (both (CutNonneg K S) (S (rzero (ring K))) nonneg zero)
+ and down
+ and open
+ and bounded qed ;
+
+Section (K : OrderedField) (T : prop) ;
+open scalar_signs K ;
 
 # the padded form of a cut is a cut
-Schema padded_cut (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : (Predicate (rel (ring K)))) (c : (CutLaws K S))
-    : (CutLaws K (padded T (rel (ring K)) S)) :=
-  (cut_laws K (padded T (rel (ring K)) S)
-    (fn (q : (rel (ring K))) => (fn (s : (Padded T (S q))) => (((fst (fst c)) q) (snd s))))
-    (padded_intro T h (S (rzero (ring K))) (snd (fst c)))
-    (fn (q : (rel (ring K))) => (fn (p : (rel (ring K))) => (fn (s : (Padded T (S q))) => (fn (k : (fle K (rzero (ring K)) p)) => (fn (l : (fle K p q)) => (padded_intro T h (S p) ((((((fst (snd c)) q) p) (snd s)) k) l)))))))
-    (fn (q : (rel (ring K))) => (fn (s : (Padded T (S q))) => (fn (k : (flt K (rzero (ring K)) q)) => (exists_elim (r. m. (above K (padded T (rel (ring K)) S) q r (padded_intro T h (S r) (fst m)) (snd m))) ((((fst (snd (snd c))) q) (snd s)) k)))))
-    (exists_elim (b. m. (exists_intro (b. (UpperBound K (q. (Padded T (S q))) b)) b (fn (q : (rel (ring K))) => (fn (s : (Padded T (S q))) => ((m q) (snd s)))))) (snd (snd (snd c))))) ;
+Schema padded_cut (h : EqualityPremises T) (S : Predicate Scalar) (c : CutLaws K S)
+    : CutLaws K (padded T Scalar S) :=
+  (cut_laws K (padded T Scalar S)
+    (fn (q : Scalar) (s : Padded T (S q)) => ((fst (fst c)) q) (snd s))
+    (padded_intro T h (S 0) (snd (fst c)))
+    (fn (q p : Scalar) (s : Padded T (S q)) (k : 0 <= p) (l : p <= q) =>
+      padded_intro T h (S p) ((((((fst (snd c)) q) p) (snd s)) k) l))
+    (fn (q : Scalar) (s : Padded T (S q)) (k : 0 < q) =>
+      (exists_elim
+        (r. m. above K (padded T Scalar S) q r (padded_intro T h (S r) (fst m)) (snd m))
+        ((((fst (snd (snd c))) q) (snd s)) k)))
+    (exists_elim
+      (b. m. (exists_intro (b. UpperBound K (q. Padded T (S q)) b) b
+          (fn (q : Scalar) (s : Padded T (S q)) => (m q) (snd s))))
+      (snd (snd (snd c))))) ;
 
 # ---- the type of the cuts ----
 
 # S is a cut, written as a padded predicate: S(q) is the same as "T and S(q)" for the true proposition T. Then cuts with the same elements are equal.
 # Example: "T and 0 <= q < 2".
-abbrevFm IsCut (K : OrderedField) (T : prop) (S : (Predicate (rel (ring K)))) := (Both (IsPadded T (rel (ring K)) S) (CutLaws K S)) ;
+abbrevFm IsCut (S : Predicate Scalar) := Both (IsPadded T Scalar S) (CutLaws K S) ;
 
 # The proposition that S is a cut, as a type of the first level. It is a step to LargeIsCut and says nothing new.
 # Example: for "T and 0 <= q < 2" it is the type of the proofs that this is a cut.
-abbrevTerm SmallIsCut (K : OrderedField) (T : prop) (S : (Predicate (rel (ring K)))) : (SmallType 0) := (IsCut K T S) ;
+abbrevTerm SmallIsCut (S : Predicate Scalar) : SmallType zero := IsCut K T S ;
 
 # The proposition that S is a cut, as a type of the level of the elements of K, so that the type Cut is of this level too.
 # Example: for "T and 0 <= q < 2" it is the type of the proofs that this is a cut.
-abbrevTerm LargeIsCut (K : OrderedField) (T : prop) (S : (Predicate (rel (ring K)))) : (LargeType 0) := (SmallIsCut K T S) ;
+abbrevTerm LargeIsCut (S : Predicate Scalar) : Large := SmallIsCut K T S ;
 
 # The type of the cuts of the ordered field K: a predicate S with a proof that it is a cut. Each cut stands for a number that is not negative. T is a
 # true proposition, needed for the equality of cuts.
 # Example: the q with 0 <= q < 2, for the number 2; the q >= 0 with q^2 < 2, for its square root; and {0}, for 0.
-abbrevTerm Cut (K : OrderedField) (T : prop) : (LargeType 0) := (Sigma (S : (Predicate (rel (ring K)))) * (LargeIsCut K T S)) ;
+abbrevTerm Cut : Large := (Sigma (S : Predicate Scalar) * LargeIsCut K T S) ;
 
 # q is an element of the cut x: q = 0, or 0 < q and q is below the number for which x stands.
 # Example: x the cut of 2 and q = 1.5.
 # Counterexample: x the cut of 2 and q = 2.
-abbrevFm Mem (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) := ((fst x) q) ;
+abbrevFm Mem (x : Cut K T) (q : Scalar) := (fst x) q ;
 
-Schema mem_nonneg (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) (s : (Mem K T x q))
-    : (fle K (rzero (ring K)) q) :=
-  (((fst (fst (snd (snd x)))) q) s) ;
+Schema mem_nonneg (x : Cut K T) (q : Scalar) (s : Mem K T x q) : 0 <= q := ((fst (fst (snd (snd x)))) q) s ;
 
-Schema mem_zero (K : OrderedField) (T : prop) (x : (Cut K T))
-    : (Mem K T x (rzero (ring K))) :=
-  (snd (fst (snd (snd x)))) ;
+Schema mem_zero (x : Cut K T) : Mem K T x 0 := snd (fst (snd (snd x))) ;
 
-Schema mem_down (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) (p : (rel (ring K))) (s : (Mem K T x q)) (h : (fle K (rzero (ring K)) p)) (k : (fle K p q))
-    : (Mem K T x p) :=
-  ((((((fst (snd (snd (snd x)))) q) p) s) h) k) ;
+Schema mem_down (x : Cut K T) (q p : Scalar) (s : Mem K T x q) (h : 0 <= p) (k : p <= q) : Mem K T x p :=
+  (((((fst (snd (snd (snd x)))) q) p) s) h) k ;
 
-Schema mem_open (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) (s : (Mem K T x q)) (h : (flt K (rzero (ring K)) q))
-    : (Above K (fst x) q) :=
-  ((((fst (snd (snd (snd (snd x))))) q) s) h) ;
+Schema mem_open (x : Cut K T) (q : Scalar) (s : Mem K T x q) (h : 0 < q) : Above K (fst x) q :=
+  (((fst (snd (snd (snd (snd x))))) q) s) h ;
 
-Schema mem_bounded (K : OrderedField) (T : prop) (x : (Cut K T))
-    : (CutBounded K (fst x)) :=
-  (snd (snd (snd (snd (snd x))))) ;
+Schema mem_bounded (x : Cut K T) : CutBounded K (fst x) := snd (snd (snd (snd (snd x)))) ;
 
-Schema mem_eq (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) (p : (rel (ring K))) (e : (Id (rel (ring K)) q p)) (s : (Mem K T x q))
-    : (Mem K T x p) :=
-  (transport (rel (ring K)) (u. (Mem K T x u)) q p e s) ;
+Schema mem_eq (x : Cut K T) (q p : Scalar) (e : q = p) (s : Mem K T x q) : Mem K T x p :=
+  transport Scalar (u. Mem K T x u) q p e s ;
 
 # an element of x is below every r >= 0 that is not in x
-Schema below_nonmember (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (ring K))) (r : (rel (ring K))) (s : (Mem K T x q)) (h : (fle K (rzero (ring K)) r)) (n : (Not (Mem K T x r)))
-    : (flt K q r) :=
-  (or_elim (fle K r q) (flt K q r) (flt K q r)
-    (l. (false_elim (flt K q r) (n (mem_down K T x q r s h l))))
+Schema below_nonmember (x : Cut K T) (q r : Scalar) (s : Mem K T x q) (h : 0 <= r) (n : Not (Mem K T x r)) : q < r :=
+  (or_elim (r <= q) (q < r) (q < r)
+    (l. false_elim (q < r) (n (mem_down K T x q r s h l)))
     (l. l)
     (fle_or_lt K r q)) ;
 
@@ -130,50 +132,51 @@ Schema below_nonmember (K : OrderedField) (T : prop) (x : (Cut K T)) (q : (rel (
 
 # The cut x has the same elements as the set S.
 # Example: S(q) for 0 <= q < 2 and x the cut of 2.
-abbrevFm HasElements (K : OrderedField) (T : prop) (S : (Predicate (rel (ring K)))) (x : (Cut K T)) :=
-  (Forall (q : (rel (ring K))) -> (Both (Forall (s : (S q)) -> (Mem K T x q)) (Forall (s : (Mem K T x q)) -> (S q)))) ;
+abbrevFm HasElements (S : Predicate Scalar) (x : Cut K T) :=
+  (Forall (q : Scalar) -> Both (Forall (s : S q) -> Mem K T x q) (Forall (s : Mem K T x q) -> S q)) ;
 
-Schema cut_exists (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : (Predicate (rel (ring K)))) (c : (CutLaws K S))
-    : (Sigma (x : (Cut K T)) * (HasElements K T S x)) :=
-  (pair (x. (HasElements K T S x))
-    (pair (S. (LargeIsCut K T S)) (padded T (rel (ring K)) S)
-      (both (IsPadded T (rel (ring K)) (padded T (rel (ring K)) S)) (CutLaws K (padded T (rel (ring K)) S)) (padded_is_padded T h (rel (ring K)) S) (padded_cut K T h S c)))
-    (fn (q : (rel (ring K))) => (both (Forall (s : (S q)) -> (Padded T (S q))) (Forall (s : (Padded T (S q))) -> (S q))
-      (fn (s : (S q)) => (padded_intro T h (S q) s)) (fn (s : (Padded T (S q))) => (snd s))))) ;
+Schema cut_exists (h : EqualityPremises T) (S : Predicate Scalar) (c : CutLaws K S)
+    : (Sigma (x : Cut K T) * HasElements K T S x) :=
+  (pair (x. HasElements K T S x)
+    (pair (S. LargeIsCut K T S) (padded T Scalar S)
+      (both (IsPadded T Scalar (padded T Scalar S)) (CutLaws K (padded T Scalar S))
+        (padded_is_padded T h Scalar S)
+        (padded_cut K T h S c)))
+    (fn (q : Scalar) =>
+      (both (Forall (s : S q) -> Padded T (S q)) (Forall (s : Padded T (S q)) -> S q)
+        (fn (s : S q) => padded_intro T h (S q) s)
+        (fn (s : Padded T (S q)) => snd s)))) ;
 
 # The cut with the elements of the set S, for a proof c that S satisfies the laws of a cut. h gives the premises on equality.
 # Example: S(q) for 0 <= q < 2: the cut of 2.
-abbrevTerm cutOf (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : (Predicate (rel (ring K)))) (c : (CutLaws K S)) : (Cut K T) := (fst (cut_exists K T h S c)) ;
+abbrevTerm cutOf (h : EqualityPremises T) (S : Predicate Scalar) (c : CutLaws K S) : Cut K T :=
+  fst (cut_exists K T h S c) ;
 
-Schema cut_in (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : (Predicate (rel (ring K)))) (c : (CutLaws K S)) (q : (rel (ring K))) (s : (S q))
-    : (Mem K T (cutOf K T h S c) q) :=
-  ((fst ((snd (cut_exists K T h S c)) q)) s) ;
+Schema cut_in (h : EqualityPremises T) (S : Predicate Scalar) (c : CutLaws K S) (q : Scalar) (s : S q)
+    : Mem K T (cutOf K T h S c) q := (fst ((snd (cut_exists K T h S c)) q)) s ;
 
-Schema cut_out (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (S : (Predicate (rel (ring K)))) (c : (CutLaws K S)) (q : (rel (ring K))) (s : (Mem K T (cutOf K T h S c) q))
-    : (S q) :=
-  ((snd ((snd (cut_exists K T h S c)) q)) s) ;
+Schema cut_out (h : EqualityPremises T) (S : Predicate Scalar) (c : CutLaws K S) (q : Scalar)
+    (s : Mem K T (cutOf K T h S c) q) : S q := (snd ((snd (cut_exists K T h S c)) q)) s ;
 
 # ---- the order ----
 
 # x <= y for the cuts x and y: each element of x is one of y.
 # Example: the cut of 2 and that of 3.
 # Counterexample: the cut of 3 and that of 2, as 2.5 is only in the first.
-abbrevFm CutLe (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) := (Forall (q : (rel (ring K))) -> (Forall (s : (Mem K T x q)) -> (Mem K T y q))) ;
+abbrevFm CutLe (x y : Cut K T) := (Forall (q : Scalar) (s : Mem K T x q) -> Mem K T y q) ;
 
 # cuts with the same elements are equal
-Schema cut_antisym (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (x : (Cut K T)) (y : (Cut K T)) (a : (CutLe K T x y)) (b : (CutLe K T y x))
-    : (Id (Cut K T) x y) :=
-  (with_proofs_equal (snd (snd h)) (Predicate (rel (ring K))) (S. (IsCut K T S)) x y
-    (predicates_equal T h (rel (ring K)) (fst x) (fst y) (fst (snd x)) (fst (snd y)) (q. s. ((a q) s)) (q. s. ((b q) s)))) ;
+Schema cut_antisym (h : EqualityPremises T) (x y : Cut K T) (a : CutLe K T x y) (b : CutLe K T y x)
+    : Id (Cut K T) x y :=
+  (with_proofs_equal (snd (snd h)) (Predicate Scalar) (S. IsCut K T S) x y
+    (predicates_equal T h Scalar (fst x) (fst y) (fst (snd x)) (fst (snd y)) (q. s. (a q) s) (q. s. (b q) s))) ;
 
-Schema cut_le_refl (K : OrderedField) (T : prop) (x : (Cut K T))
-    : (CutLe K T x x) :=
-  (fn (q : (rel (ring K))) => (fn (s : (Mem K T x q)) => s)) ;
+Schema cut_le_refl (x : Cut K T) : CutLe K T x x := (fn (q : Scalar) (s : Mem K T x q) => s) ;
 
-Schema cut_le_of_eq (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) (e : (Id (Cut K T) x y))
-    : (CutLe K T x y) :=
-  (transport (Cut K T) (y. (CutLe K T x y)) x y e (cut_le_refl K T x)) ;
+Schema cut_le_of_eq (x y : Cut K T) (e : Id (Cut K T) x y) : CutLe K T x y :=
+  transport (Cut K T) (y. CutLe K T x y) x y e (cut_le_refl K T x) ;
 
-Schema cut_le_trans (K : OrderedField) (T : prop) (x : (Cut K T)) (y : (Cut K T)) (z : (Cut K T)) (a : (CutLe K T x y)) (b : (CutLe K T y z))
-    : (CutLe K T x z) :=
-  (fn (q : (rel (ring K))) => (fn (s : (Mem K T x q)) => ((b q) ((a q) s)))) ;
+Schema cut_le_trans (x y z : Cut K T) (a : CutLe K T x y) (b : CutLe K T y z) : CutLe K T x z :=
+  (fn (q : Scalar) (s : Mem K T x q) => (b q) ((a q) s)) ;
+
+End ;

@@ -1,0 +1,63 @@
+# texts/schroedinger/schroedinger_holomorphic.obt
+# The semigroup e^(-z(H + M)) for complex z with Re z > 0, for H = -Laplacian + V on L^2(K^r) with |V| <= M: it is holomorphic in the operator norm.
+# For chapter 3 of the author's thesis on Schroedinger operators (#19).
+#
+# How to read the names:
+#   S                    the semigroup e^(-tH), which grows at most like e^(Mt); dm(t) = e^(-Mt)
+#   RaisedBy E H M       the operator H + M >= 0; its semigroup is dm(t) S(t) (timesNumbers)
+#   ComplexTimes A T     there is a unitary group U = e^(itA), and z = s + i t -> T(s) U(-t) = e^(-zA) is holomorphic for s > 0 (HasComplexTimes)
+# Proved:
+# - complex_times_exist: for each self-adjoint A >= 0 with a dense domain and its semigroup T;
+# - raised_complex_times: for A = H + M, where H is self-adjoint and bounded below by -M;
+# - laplace_complex_times: for A = minus the Laplacian;
+# - schroedinger_complex_times: for A = -Laplacian + V + M.
+# The same for H itself, with a factor e^(zM) more: schroedinger_times.obt.
+use "holomorphic_semigroup.obt";
+use "laplace_schroedinger.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Section (n : Map (vectors E) R) (nq : NormOf E n) (one : complex 1_R =_C rone (cf_ring (field_of E))) (i : Complex) (u : IsImaginaryNumber E i) ;
+let N := (normedFrom E n nq) ;
+# See the head of the file.
+# Example: E = C and A x = a x with a >= 0, T(s) = e^(-as) and U(t) = e^(iat): the function e^(-az).
+# Counterexample: A = -1 on E = C and T(s) = e^s: A is not >= 0, and the derivative -e^z is larger than 1/s for large s.
+abbrevFm HasComplexTimes (A : Relation E) (sA : SelfAdjointGraph E A) (T : (Pi (t : Real) -> Operator E)) :=
+  (Exists (U : (Pi (t : Real) -> Operator E)) * Both (IsGroupOf E one A sA i u n nq U) (IsHolomorphicOnRight E n nq i (fn (s t : Real) => complexTime E T U s t))) ;
+Section (em : ExcludedMiddle) (hs : HilbertSpace E) (cc : CountableChoice (Path Reals N)) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) ;
+Schema complex_times_exist (A : Relation E) (sA : SelfAdjointGraph E A) (dA : DenseDomain E A) (T : (Pi (t : Real) -> Operator E)) (sT : IsSymmetricSemigroup E n nq A T) : HasComplexTimes E n nq one i u A sA T :=
+  (exists_elim (U. g. (exists_intro (U. Both (IsGroupOf E one A sA i u n nq U) (IsHolomorphicOnRight E n nq i (fn (s t : Real) => complexTime E T U s t))) U
+      (both (IsGroupOf E one A sA i u n nq U) (IsHolomorphicOnRight E n nq i (fn (s t : Real) => complexTime E T U s t)) g (complex_semigroup_holomorphic E n nq one A sA i u T U sT g em hs cc uc dA))))
+    (stone_group_exists E one A sA i u n nq em hs uc dA)) ;
+Section (H : Relation E) (sH : SelfAdjointGraph E H) (dH : DenseDomain E H) (M : Real) (M0 : 0_R <=_R M) (dm : (Pi (t : Real) -> Real)) (im : IsDecay Reals M dm) (S : (Pi (t : Real) -> Operator E)) (g : IsSymmetricGrowing E n nq H dm S) ;
+Schema raised_symmetric_semigroup : IsSymmetricSemigroup E n nq (RaisedBy E H M) (timesNumbers Reals N dm S) :=
+  (symmetric_semigroup_parts E n nq (RaisedBy E H M) (timesNumbers Reals N dm S) (raised_from_growing Reals N M M0 dm im (x. y. H x y) S (fst g)) (fn (t : Real) (t0 : 0_R <=_R t) => (symmetric_real_multiple E (dm t) (S t) ((snd g) t t0)))) ;
+Schema raised_complex_times : HasComplexTimes E n nq one i u (RaisedBy E H M) (raised_selfadjoint E H sH M) (timesNumbers Reals N dm S) :=
+  (complex_times_exist E n nq one i u em hs cc uc (RaisedBy E H M) (raised_selfadjoint E H sH M) (raised_dense E H M dH) (timesNumbers Reals N dm S) (raised_symmetric_semigroup E n nq one i u em hs cc uc H sH dH M M0 dm im S g)) ;
+End ;
+Schema raised_sum_complex_times (G : Relation E) (sG : SelfAdjointGraph E G) (dG : DenseDomain E G) (V : Operator E) (sV : SymmetricOperator E V) (M : Real) (M0 : 0_R <=_R M) (dm : (Pi (t : Real) -> Real)) (im : IsDecay Reals M dm)
+  (S : (Pi (t : Real) -> Operator E)) (g : IsSymmetricGrowing E n nq (SumWith E G V) dm S) : HasComplexTimes E n nq one i u (RaisedBy E (SumWith E G V) M) (raised_selfadjoint E (SumWith E G V) (sum_selfadjoint E G sG V sV) M) (timesNumbers Reals N dm S) :=
+  (raised_complex_times E n nq one i u em hs cc uc (SumWith E G V) (sum_selfadjoint E G sG V sV) (sum_dense E G dG V) M M0 dm im S g) ;
+End ;
+End ;
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (J : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z))))) (v : (GivesLineValues (cf_reals Z) J)) (r : Nat) ;
+let K := (cf_reals Z) ;
+open power_signs K J r ;
+open l2_signs Z Points Simple Power rpart ipart ;
+let x +_P c := (gadd (vecs (normedPower K r)) x c) ;
+let -_P c := (gneg (vecs (normedPower K r)) c) ;
+Section (V : (NumFun K Points)) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice Points Real)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (b : (BoundedOutside K Points V M T))
+    (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+    (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (mulReal Z Points V) W))
+    (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (up : (UniqueChoice (Sigma (t : Real) * (el G)) (el G)))
+    (P : (Pi (t : Real) -> (Map G G))) (hP : (IsLaplaceSemigroup Z rpart ipart r Power G m B Q R q n nq P)) (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : Real) -> Real)) (i : (IsDecay K M d)) ;
+Section (cq : (CountableChoice (Path K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq)))) (one : (Id (rel (cf_ring Z)) (creal (mkInnerProductSpace Z G m B Q q) (rone (ring K))) (rone (cf_ring Z)))) (im1 : (rel (cf_ring Z))) (u : (IsImaginaryNumber (mkInnerProductSpace Z G m B Q q) im1)) ;
+Schema laplace_complex_times : (HasComplexTimes (mkInnerProductSpace Z G m B Q q) n nq one im1 u (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (laplace_selfadjoint em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) P) :=
+  (complex_times_exist (mkInnerProductSpace Z G m B Q q) n nq one im1 u em h cq up (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (laplace_selfadjoint em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_dense em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) P (laplace_generates em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i)) ;
+Schema schroedinger_complex_times (S : (Pi (t : Real) -> (Map G G))) (gS : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) d S))
+  : (HasComplexTimes (mkInnerProductSpace Z G m B Q q) n nq one im1 u (RaisedBy (mkInnerProductSpace Z G m B Q q) (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) M) (raised_selfadjoint (mkInnerProductSpace Z G m B Q q) (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) (sum_selfadjoint (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (laplace_selfadjoint em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) W (laplace_potential_symmetric em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i)) M) (timesNumbers K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) d S)) :=
+  (raised_sum_complex_times (mkInnerProductSpace Z G m B Q q) n nq one im1 u em h cq up (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (laplace_selfadjoint em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_dense em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) W (laplace_potential_symmetric em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) M M0 d i S gS) ;
+End ;
+End ;
+End ;

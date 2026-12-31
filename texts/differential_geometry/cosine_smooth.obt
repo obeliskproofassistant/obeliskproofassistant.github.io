@@ -1,0 +1,269 @@
+# Cosine and sine are smooth, and their slopes: the slope of Co is -Si and the slope of Si is Co, at each time.
+#
+#   scaledTurning w        the map (x, y) to (-w y, w x), for each time
+#
+# Main statements, for functions with IsCosineSine (../analysis/cosine_laws.obt):
+#   cosine_slope, sine_slope              the slopes at each time u, also for u <= 0
+#   fast_cosine_slope, fast_sine_slope    the slopes of t -> Co(w t) and t -> Si(w t)
+#   fast_turn_smooth                      t -> (Co(w t), Si(w t)) is smooth on each interval
+#   fast_sine_smooth                      so t -> Si(w t) is smooth on each interval
+#
+# Idea: Co(u + h) - Co u + h Si u = Co u (Co h - 1) - Si u (Si h - h) by the addition formula, and this is at most 2 M h^2. The pair (Co(w t), Si(w t)) follows
+# a linear equation with constant maps, and such paths are smooth (follower_smooth).
+# Premises: excluded middle and the supremum law for the smoothness.
+use "parallel_fields.obt";
+use "varied_start.obt";
+use "../analysis/cosine_sine.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema product_with_itself (h : Scalar) : h * h = |h| * |h| :=
+  calc h * h
+    = |h * h|    by sym fabs_of_nonneg K (h * h) (fsquare_nonneg K h)
+    = |h| * |h|  by fabs_mul K h h ;
+Schema start_after (Co Si : (Pi (x : Scalar) -> Scalar)) (M b : Scalar) (n : NearStart K Co Si M b) (h : Scalar)
+    (l : |h| <= b) (h0 : 0 <= h) : Both (|Si h - h| <= M * (h * h)) (|Co h - 1| <= M * (h * h)) :=
+  ((n h) h0) (fle_trans K h (|h|) b (fle_abs K h) l) ;
+Schema start_before (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (M b : Scalar)
+    (n : NearStart K Co Si M b) (h : Scalar) (l : |h| <= b) (h0 : 0 <= -h)
+    : Both (|Si h - h| <= M * (h * h)) (|Co h - 1| <= M * (h * h)) :=
+  ((fn (w : Both (|Si (-h) - (-h)| <= M * ((-h) * (-h))) (|Co (-h) - 1| <= M * ((-h) * (-h)))) =>
+      (fn (q : M * ((-h) * (-h)) = M * (h * h)) =>
+         both (|Si h - h| <= M * (h * h)) (|Co h - 1| <= M * (h * h))
+           (fle_eq K (|Si (-h) - (-h)|) (|Si h - h|) (M * ((-h) * (-h))) (M * (h * h))
+              (calc |Si (-h) - (-h)|
+                 = | -Si h - (-h)| by sine_odd K Co Si cs h
+                 = | -(Si h - h)| by algebra
+                 = |Si h - h| by fabs_neg K (Si h - h) at | -(Si h - h)|) q (fst w))
+           (fle_eq K (|Co (-h) - 1|) (|Co h - 1|) (M * ((-h) * (-h))) (M * (h * h))
+              (eq_map Scalar Scalar (z. |z - 1|) (Co (-h)) (Co h) (cosine_even K Co Si cs h)) q (snd w)))
+        (eq_map Scalar Scalar (z. M * z) ((-h) * (-h)) (h * h) (ring_neg_mul_neg Ring h h)))
+    (((n (-h)) h0) (fle_trans K (-h) (|h|) b (fneg_le_abs K h) l))) ;
+Schema start_both (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (M b : Scalar)
+    (n : NearStart K Co Si M b) (h : Scalar) (l : |h| <= b)
+    : Both (|Si h - h| <= M * (h * h)) (|Co h - 1| <= M * (h * h)) :=
+  (or_elim (0 <= h) (h <= 0)
+    (Both (|Si h - h| <= M * (h * h)) (|Co h - 1| <= M * (h * h)))
+    (i. start_after K Co Si M b n h l i)
+    (i. start_before K Co Si cs M b n h l (negative_time K h i))
+    (fle_total K 0 h)) ;
+Schema two_errors (x y : Scalar) (hx : |x| <= 1) (hy : |y| <= 1) (a b e : Scalar) (ha : |a| <= e) (hb : |b| <= e)
+    : |x * a + y * b| <= e + e :=
+  (fle_trans K (|x * a + y * b|) (|x * a| + |y * b|) (e + e) (fabs_triangle K (x * a) (y * b))
+    (fle_add_both K (|x * a|) e (|y * b|) e (unit_times K x hx a e ha) (unit_times K y hy b e hb))) ;
+Schema cosine_small (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (x : Scalar) : |Co x| <= 1 :=
+  (unit_above K (Co x) (Si x)
+    (calc Co x * Co x + Si x * Si x
+      = Si x * Si x + Co x * Co x  by sym gcomm Group (Si x * Si x) (Co x * Co x)
+      = 1                          by unit_circle K Co Si cs x)) ;
+Schema sine_small (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (x : Scalar) : |Si x| <= 1 :=
+  unit_above K (Si x) (Co x) (unit_circle K Co Si cs x) ;
+Schema both_squares (M h : Scalar) : M * (h * h) + M * (h * h) = (M + M) * (|h| * |h|) :=
+  calc M * (h * h) + M * (h * h)
+    = (M + M) * (h * h)      by sym ring_distrib_right Ring M M (h * h)
+    = (M + M) * (|h| * |h|)
+        by eq_map (el Group) (el Group) (z. (M + M) * z) (h * h) (|h| * |h|) (product_with_itself K h)
+        at (M + M) * (h * h) ;
+Schema cosine_remainder (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (M b : Scalar)
+    (n : NearStart K Co Si M b) (u y : Scalar) (l : |y - u| <= b)
+    : |Co y - Co u - (y - u) * (-Si u)| <= (M + M) * (|y - u| * |y - u|) :=
+  ((fn (w : Both (|Si (y - u) - (y - u)| <= M * ((y - u) * (y - u))) (|Co (y - u) - 1| <= M * ((y - u) * (y - u)))) =>
+      fle_eq K (|Co u * (Co (y - u) - 1) + (-Si u) * (Si (y - u) - (y - u))|) (|Co y - Co u - (y - u) * (-Si u)|)
+        (M * ((y - u) * (y - u)) + M * ((y - u) * (y - u))) ((M + M) * (|y - u| * |y - u|))
+        (eq_map Scalar Scalar (z. |z|) (Co u * (Co (y - u) - 1) + (-Si u) * (Si (y - u) - (y - u)))
+           (Co y - Co u - (y - u) * (-Si u))
+           (by_one K (Co u * (Co (y - u) - 1) + (-Si u) * (Si (y - u) - (y - u))) (Co y - Co u - (y - u) * (-Si u))
+              (-1) (Co y) (Co u * Co (y - u) - Si u * Si (y - u))
+              (calc Co y
+                 = Co (u + (y - u)) by algebra
+                 = Co u * Co (y - u) - Si u * Si (y - u) by cosine_sum K Co Si cs u (y - u))
+              (calc Co u * (Co (y - u) + (-1)) + (-Si u) * (Si (y - u) + (-(y + (-u)))) + (-1) *
+                 (Co u * Co (y - u) + (-(Si u * Si (y - u))))
+                 = Co y + (-Co u) + (-((y + (-u)) * (-Si u))) + (-1) * Co y by algebra))) (both_squares K M (y - u))
+        (two_errors K (Co u) (-Si u) (cosine_small K Co Si cs u)
+           (fle_eq K (|Si u|) (| -Si u|) 1 1 (eq_sym Scalar (| -Si u|) (|Si u|) (fabs_neg K (Si u))) (refl 1)
+              (sine_small K Co Si cs u)) (Co (y - u) - 1) (Si (y - u) - (y - u)) (M * ((y - u) * (y - u))) (snd w)
+           (fst w)))
+    (start_both K Co Si cs M b n (y - u) l)) ;
+Schema sine_remainder (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (M b : Scalar)
+    (n : NearStart K Co Si M b) (u y : Scalar) (l : |y - u| <= b)
+    : |Si y - Si u - (y - u) * Co u| <= (M + M) * (|y - u| * |y - u|) :=
+  ((fn (w : Both (|Si (y - u) - (y - u)| <= M * ((y - u) * (y - u))) (|Co (y - u) - 1| <= M * ((y - u) * (y - u)))) =>
+      fle_eq K (|Si u * (Co (y - u) - 1) + Co u * (Si (y - u) - (y - u))|) (|Si y - Si u - (y - u) * Co u|)
+        (M * ((y - u) * (y - u)) + M * ((y - u) * (y - u))) ((M + M) * (|y - u| * |y - u|))
+        (eq_map Scalar Scalar (z. |z|) (Si u * (Co (y - u) - 1) + Co u * (Si (y - u) - (y - u)))
+           (Si y - Si u - (y - u) * Co u)
+           (by_one K (Si u * (Co (y - u) - 1) + Co u * (Si (y - u) - (y - u))) (Si y - Si u - (y - u) * Co u) (-1)
+              (Si y) (Si u * Co (y - u) + Co u * Si (y - u))
+              (calc Si y
+                 = Si (u + (y - u)) by algebra
+                 = Si u * Co (y - u) + Co u * Si (y - u) by sine_sum K Co Si cs u (y - u))
+              (calc Si u * (Co (y - u) + (-1)) + Co u * (Si (y - u) + (-(y + (-u)))) + (-1) *
+                 (Si u * Co (y - u) + Co u * Si (y - u))
+                 = Si y + (-Si u) + (-((y + (-u)) * Co u)) + (-1) * Si y by algebra))) (both_squares K M (y - u))
+        (two_errors K (Si u) (Co u) (sine_small K Co Si cs u) (cosine_small K Co Si cs u) (Co (y - u) - 1)
+           (Si (y - u) - (y - u)) (M * ((y - u) * (y - u))) (snd w) (fst w)))
+    (start_both K Co Si cs M b n (y - u) l)) ;
+Schema slope_by_squares (f : Path K (fieldNormed K)) (u m b : Scalar) (b0 : 0 < b) (C : Scalar) (C0 : 0 <= C)
+    (q : (Forall (y : Scalar) (l : |y - u| <= b) -> |f y - f u - (y - u) * m| <= C * (|y - u| * |y - u|)))
+    : HasSlopeAt K (fieldNormed K) f u m :=
+  (quadratic_derivative K (fieldNormed K) (fieldNormed K) f u (multiples K (fieldNormed K) m)
+    (multiples_linear K (fieldNormed K) m)
+    b
+    b0
+    C
+    C0
+    (fn (y : Vec (fieldNormed K)) (n : (normBall K (fieldNormed K) u b) y) => (q y) (fst n))) ;
+Schema cosine_slope (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (u : Scalar)
+    : HasSlopeAt K (fieldNormed K) Co u (-Si u) :=
+  (exists_elim
+    (M. a. (exists_elim
+        (b. n. (slope_by_squares K Co u (-Si u) b (fst (snd n)) (M + M) (fadd_nonneg K M M (fst n) (fst n))
+            (fn (y : Scalar) (l : |y - u| <= b) => cosine_remainder K Co Si cs M b (snd (snd n)) u y l)))
+        a))
+    (near_start K Co Si cs)) ;
+Schema sine_slope (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (u : Scalar)
+    : HasSlopeAt K (fieldNormed K) Si u (Co u) :=
+  (exists_elim
+    (M. a. (exists_elim
+        (b. n. (slope_by_squares K Si u (Co u) b (fst (snd n)) (M + M) (fadd_nonneg K M M (fst n) (fst n))
+            (fn (y : Scalar) (l : |y - u| <= b) => sine_remainder K Co Si cs M b (snd (snd n)) u y l)))
+        a))
+    (near_start K Co Si cs)) ;
+
+# ---- another speed ----
+# The function t -> f(w t).
+# Example: w = 2 and f(x) = x^2: t -> 4 t^2.
+abbrevTerm fastPath (f : (Pi (x : Scalar) -> Scalar)) (w : Scalar) : Path K (fieldNormed K) :=
+  (fn (t : Scalar) => f (w * t)) ;
+Schema fast_cosine_slope (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (w u : Scalar)
+    : HasSlopeAt K (fieldNormed K) (fastPath K Co w) u (w * (-Si (w * u))) :=
+  rescaled_slope K (fieldNormed K) Co w u (-Si (w * u)) (cosine_slope K Co Si cs (w * u)) ;
+Schema fast_sine_slope (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (w u : Scalar)
+    : HasSlopeAt K (fieldNormed K) (fastPath K Si w) u (w * Co (w * u)) :=
+  rescaled_slope K (fieldNormed K) Si w u (Co (w * u)) (sine_slope K Co Si cs (w * u)) ;
+# The map (x, y) to w (-y, x), for each time.
+# Example: w = 2: (1, 0) goes to (0, 2).
+abbrevTerm scaledTurn (w : Scalar)
+    : Fun K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K)) :=
+  (fn (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+    scaled (normedProduct K (fieldNormed K) (fieldNormed K)) w ((quarterTurned K) p)) ;
+abbrevTerm scaledTurning (w : Scalar) : TimeMaps K (normedProduct K (fieldNormed K) (fieldNormed K)) :=
+  (fn (t : Scalar) => scaledTurn K w) ;
+# The path t -> (Co(w t), Si(w t)).
+# Example: w = 1: a circle with the radius 1.
+abbrevTerm circlePath (Co Si : (Pi (x : Scalar) -> Scalar)) (w : Scalar)
+    : Path K (normedProduct K (fieldNormed K) (fieldNormed K)) :=
+  pathPair K (fieldNormed K) (fastPath K Co w) (fastPath K Si w) ;
+Schema scaled_turn_linear (w : Scalar)
+    : IsLinear K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K)) (scaledTurn K w) :=
+  (linear_compose K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (multiplyBy K (normedProduct K (fieldNormed K) (fieldNormed K)) w)
+    (quarterTurned K)
+    (homothety_linear K (normedProduct K (fieldNormed K) (fieldNormed K)) w)
+    (quarter_linear K)) ;
+Schema circle_velocity (w x y : Scalar)
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (vpair K (fieldNormed K) (fieldNormed K) (w * (-y)) (w * x))
+      ((scaledTurn K w) (vpair K (fieldNormed K) (fieldNormed K) x y)) :=
+  refl (vpair K (fieldNormed K) (fieldNormed K) (w * (-y)) (w * x)) ;
+Schema circle_slope (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (w u : Scalar)
+    : HasSlopeAt K (normedProduct K (fieldNormed K) (fieldNormed K)) (circlePath K Co Si w) u
+      (vpair K (fieldNormed K) (fieldNormed K) (w * (-Si (w * u))) (w * Co (w * u))) :=
+  (pair_slope K (fieldNormed K) (fastPath K Co w) (fastPath K Si w) u (w * (-Si (w * u))) (w * Co (w * u))
+    (fast_cosine_slope K Co Si cs w u)
+    (fast_sine_slope K Co Si cs w u)) ;
+Schema circle_follows (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (w : Scalar)
+    (S : Sets Scalar)
+    : FollowsMaps K (normedProduct K (fieldNormed K) (fieldNormed K)) S (scaledTurning K w) (circlePath K Co Si w) :=
+  (fn (u : Scalar) (i : S u) =>
+    (transport
+      (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (z. HasSlopeAt K (normedProduct K (fieldNormed K) (fieldNormed K)) (circlePath K Co Si w) u z)
+      (vpair K (fieldNormed K) (fieldNormed K) (w * (-Si (w * u))) (w * Co (w * u)))
+      ((scaledTurn K w) (vpair K (fieldNormed K) (fieldNormed K) (Co (w * u)) (Si (w * u))))
+      (circle_velocity K w (Co (w * u)) (Si (w * u)))
+      (circle_slope K Co Si cs w u))) ;
+Schema scaled_turning_smooth (w : Scalar) (T : Sets Scalar)
+    : SmoothFamily K (normedProduct K (fieldNormed K) (fieldNormed K)) T (scaledTurning K w) :=
+  (both
+    (AllLinear K (fieldNormed K)
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      T
+      (scaledTurning K w))
+    (Forall (v : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) ->
+      (IsSmooth K (fieldNormed K)
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        T
+        (along K (fieldNormed K)
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (scaledTurning K w)
+          v)))
+    (fn (t : Vec (fieldNormed K)) (i : T t) => scaled_turn_linear K w)
+    (fn (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+      (smooth_constant K (fieldNormed K)
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        T
+        ((scaledTurn K w) p)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema fast_turn_smooth (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si)
+    (w a b : Scalar)
+    : IsSmooth K (fieldNormed K) (normedProduct K (fieldNormed K) (fieldNormed K)) (interval K a b) (circlePath K Co Si w) :=
+  (follower_smooth K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (finite_like_product K (fieldNormed K) (fieldNormed K) (finite_like_field K) (finite_like_field K))
+    (interval K a b)
+    (interval_is_open K a b)
+    (scaledTurning K w)
+    (scaled_turning_smooth K w (interval K a b))
+    (circlePath K Co Si w)
+    a
+    b
+    (fn (x : Scalar) (h : (interval K a b) x) => h)
+    (circle_follows K Co Si cs w (interval K a b))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema plane_is_finite : FiniteLike K (normedProduct K (fieldNormed K) (fieldNormed K)) :=
+  finite_like_product K (fieldNormed K) (fieldNormed K) (finite_like_field K) (finite_like_field K) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema fast_sine_smooth (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si)
+    (w a b : Scalar) : IsSmooth K (fieldNormed K) (fieldNormed K) (interval K a b) (fastPath K Si w) :=
+  (composed_smooth K (fieldNormed K)
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (fieldNormed K)
+    (interval K a b)
+    (allPoints K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (((((snd (snd (plane_is_finite K))) (fieldNormed K)) (fieldNormed K)) (interval K a b))
+      (interval_is_open K a b))
+    (secondMap K (fieldNormed K) (fieldNormed K))
+    (circlePath K Co Si w)
+    (fn (x : Vec (fieldNormed K)) (i : (interval K a b) x) => refl ((circlePath K Co Si w) x))
+    (smooth_linear K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (fieldNormed K)
+      (allPoints K (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (secondMap K (fieldNormed K) (fieldNormed K))
+      (second_bounded_linear K (fieldNormed K) (fieldNormed K)))
+    (fast_turn_smooth em K complete Co Si cs w a b)) ;
+
+End ;

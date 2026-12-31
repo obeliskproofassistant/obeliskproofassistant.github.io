@@ -1,0 +1,243 @@
+# texts/functional_analysis/scalar_decay.obt
+# The numbers e^(-Mt) for M >= 0 and t >= 0 in a complete ordered field, without a function exp: IsDecay says what is used of them.
+#
+# Proved: decay_exists: there are such numbers. They are T(t) 1 for the contraction semigroup T of the operator x -> M x on the numbers, which hille_yosida.obt
+# gives; that they are > 0 is proved from d(t) = d(t/2)^2 and d(t) >= 1/2 for small t (decay_descent).
+# [WHY] An exponential series would need the product of two series; the theorem of Hille and Yosida has the law d(s + t) = d(s) d(t) already.
+use "hille_yosida.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the numbers e^(-Mt) ----
+
+# d(t) = e^(-Mt) for t >= 0, said without a function exp: d(0) = 1, d(s + t) = d(s) d(t), 0 < d(t) <= 1, d(t) differs from 1 by at most t M and from
+# 1 - t M by at most (t M)^2.
+# Example: M = 0 and d(t) = 1; in R, d(t) = e^(-Mt) for M >= 0.
+# Counterexample: d(t) = 1 / (1 + M t) for M > 0, as d(s + t) is not d(s) d(t).
+abbrevFm IsDecay (M : Scalar) (d : (Pi (t : Scalar) -> Scalar)) :=
+  (Both (Both (d 0 = 1) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> d (s + t) = d s * d t))
+    (Both (Forall (t : Scalar) (t0 : 0 <= t) -> Both (0 < d t) (d t <= 1))
+      (Both (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - 1| <= t * M)
+        (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - (1 - t * M)| <= t * (t * (M * M)))))) ;
+
+# The operator x -> M x on the numbers, as a graph.
+# Example: M = 2: 3 is related to 6.
+abbrevTerm multipleGraph (M : Scalar) : (Pi (x y : Scalar) -> prop) := (fn (x y : Scalar) => y = M * x) ;
+
+# w / (1 + h M), the resolvent of x -> M x.
+# Example: M = 2, h = 1 and w = 6: 2.
+abbrevTerm lineSteps (M : Scalar) : TimeFamily K (fieldNormed K) := (fn (h w : Scalar) => inv (1 + h * M) * w) ;
+
+Schema step_factor_large (M h : Scalar) (m : 0 <= M) (h0 : 0 <= h) : 1 <= 1 + h * M :=
+  fle_add_nonneg K 1 (h * M) (fmul_nonneg K h M h0 m) ;
+Schema step_factor_pos (M h : Scalar) (m : 0 <= M) (h0 : 0 <= h) : 0 < 1 + h * M :=
+  flt_le_trans K 0 1 (1 + h * M) (fzero_lt_one K) (step_factor_large K M h m h0) ;
+Schema step_factor_cancels (M h : Scalar) (m : 0 <= M) (h0 : 0 <= h) : inv (1 + h * M) * (1 + h * M) = 1 :=
+  finv_left K (1 + h * M) (fpos_ne_zero K (1 + h * M) (step_factor_pos K M h m h0)) ;
+Schema step_factor_bound (M h : Scalar) (m : 0 <= M) (h0 : 0 <= h) : inv (1 + h * M) <= 1 :=
+  calc inv (1 + h * M)
+    = inv (1 + h * M) * 1              by algebra
+    <= inv (1 + h * M) * (1 + h * M)
+        by fmul_le K 1 (1 + h * M) (inv (1 + h * M)) (fst (finv_pos K (1 + h * M) (step_factor_pos K M h m h0))) (step_factor_large K M h m h0)
+    = 1                                by step_factor_cancels K M h m h0 ;
+
+Schema line_steps_bound (M h : Scalar) (m : 0 <= M) (h0 : 0 <= h) (w : Scalar) : |inv (1 + h * M) * w| <= 1 * |w| :=
+  calc |inv (1 + h * M) * w|
+    = |inv (1 + h * M)| * |w|  by fabs_mul K (inv (1 + h * M)) w
+    = inv (1 + h * M) * |w|
+        by fabs_of_nonneg K (inv (1 + h * M)) (fst (finv_pos K (1 + h * M) (step_factor_pos K M h m h0)))
+    <= 1 * |w|  by fmul_le_right K (inv (1 + h * M)) 1 (|w|) (fabs_nonneg K w) (step_factor_bound K M h m h0) ;
+
+Schema line_step_forward (M h : Scalar) (m : 0 <= M) (h0 : 0 <= h) (w : Scalar)
+    : inv (1 + h * M) * w + h * (M * (inv (1 + h * M) * w)) = w :=
+  calc inv (1 + h * M) * w + h * (M * (inv (1 + h * M) * w))
+    = inv (1 + h * M) * (1 + h * M) * w  by algebra
+    = 1 * w                              by step_factor_cancels K M h m h0
+    = w                                  by algebra ;
+Schema line_step_back (M h : Scalar) (m : 0 <= M) (h0 : 0 <= h) (x y : Scalar) (g : (multipleGraph K M) x y)
+    : inv (1 + h * M) * (x + h * y) = x :=
+  calc inv (1 + h * M) * (x + h * y)
+    = inv (1 + h * M) * (x + h * (M * x))  by g
+    = inv (1 + h * M) * (1 + h * M) * x    by algebra
+    = 1 * x                                by step_factor_cancels K M h m h0
+    = x                                    by algebra ;
+
+Schema line_step (M h : Scalar) (m : 0 <= M) (h0 : 0 <= h)
+    : IsStep K (fieldNormed K) (x. y. (multipleGraph K M) x y) h ((lineSteps K M) h) :=
+  (both
+    (Both
+      (Forall (w : Scalar) -> (Exists (y : Scalar) * Both ((multipleGraph K M) (inv (1 + h * M) * w) y) (inv (1 + h * M) * w + h * y = w)))
+      (Forall (x y : Scalar) (g : (multipleGraph K M) x y) -> inv (1 + h * M) * (x + h * y) = x))
+    (Forall (w : Scalar) -> |inv (1 + h * M) * w| <= 1 * |w|)
+    (both
+      (Forall (w : Scalar) -> (Exists (y : Scalar) * Both ((multipleGraph K M) (inv (1 + h * M) * w) y) (inv (1 + h * M) * w + h * y = w)))
+      (Forall (x y : Scalar) (g : (multipleGraph K M) x y) -> inv (1 + h * M) * (x + h * y) = x)
+      (fn (w : Scalar) =>
+        (exists_intro (y. Both ((multipleGraph K M) (inv (1 + h * M) * w) y) (inv (1 + h * M) * w + h * y = w)) (M * (inv (1 + h * M) * w))
+          (both ((multipleGraph K M) (inv (1 + h * M) * w) (M * (inv (1 + h * M) * w)))
+            (inv (1 + h * M) * w + h * (M * (inv (1 + h * M) * w)) = w)
+            (refl (M * (inv (1 + h * M) * w)))
+            (line_step_forward K M h m h0 w))))
+      (fn (x y : Scalar) (g : (multipleGraph K M) x y) => line_step_back K M h m h0 x y g))
+    (fn (w : Scalar) => line_steps_bound K M h m h0 w)) ;
+
+Schema line_step_zero (M w : Scalar) (m : 0 <= M) : inv (1 + 0 * M) * w = w :=
+  calc inv (1 + 0 * M) * w
+    = inv (1 + 0 * M) * (1 + 0 * M) * w  by algebra
+    = 1 * w                              by step_factor_cancels K M 0 m (fle_refl K 0)
+    = w                                  by algebra ;
+
+Schema line_steps_family (M : Scalar) (m : 0 <= M)
+    : IsStepFamily K (fieldNormed K) (x. y. (multipleGraph K M) x y) (lineSteps K M) :=
+  (both (KeepsCombinations K (fieldNormed K) (x. y. (multipleGraph K M) x y))
+    (Both (Forall (w : Scalar) -> inv (1 + 0 * M) * w = w)
+      (Forall (h : Scalar) (h0 : 0 < h) -> IsStep K (fieldNormed K) (x. y. (multipleGraph K M) x y) h ((lineSteps K M) h)))
+    (both
+      (Forall (x x' y y' : Scalar) (g : (multipleGraph K M) x y) (g' : (multipleGraph K M) x' y') -> (multipleGraph K M) (x + x') (y + y'))
+      (Forall (c x y : Scalar) (g : (multipleGraph K M) x y) -> (multipleGraph K M) (c * x) (c * y))
+      (fn (x x' y y' : Scalar) (g : (multipleGraph K M) x y) (g' : (multipleGraph K M) x' y') =>
+        (calc y + y' = M * x + y' by g = M * x + M * x' by g' = M * (x + x') by algebra))
+      (fn (c x y : Scalar) (g : (multipleGraph K M) x y) => (calc c * y = c * (M * x) by g = M * (c * x) by algebra)))
+    (both (Forall (w : Scalar) -> inv (1 + 0 * M) * w = w)
+      (Forall (h : Scalar) (h0 : 0 < h) -> IsStep K (fieldNormed K) (x. y. (multipleGraph K M) x y) h ((lineSteps K M) h))
+      (fn (w : Scalar) => line_step_zero K M w m)
+      (fn (h : Scalar) (h0 : 0 < h) => line_step K M h m (fst h0)))) ;
+
+Schema line_domain_dense (M : Scalar)
+    : MeetsEachBall K (fieldNormed K) (domainOf K (fieldNormed K) (x. y. (multipleGraph K M) x y)) :=
+  (fn (w e : Scalar) (e0 : 0 < e) =>
+    (exists_intro (u. Both (Exists (y : Scalar) * (multipleGraph K M) u y) (IsNear K (fieldNormed K) e u w)) w
+      (both (Exists (y : Scalar) * (multipleGraph K M) w y) (IsNear K (fieldNormed K) e w w)
+        (exists_intro (y. (multipleGraph K M) w y) (M * w) (refl (M * w)))
+        (near_itself K (fieldNormed K) e (fst e0) w w (refl w))))) ;
+
+# ---- the value of a linear map at 1 ----
+
+Schema line_value (T : TimeFamily K (fieldNormed K)) (l : FamilyLinear K (fieldNormed K) T) (t x : Scalar) : (T t) x = (T t) 1 * x :=
+  calc (T t) x
+    = (T t) (x * 1)   by (calc x = x * 1 by algebra)
+    = x * (T t) 1     by ((snd (l t)) x) 1
+    = (T t) 1 * x     by algebra ;
+
+# M * 1 and M * (M * 1) without the factors 1
+Schema line_first (M : Scalar) (m : 0 <= M) : |M * 1| = M :=
+  calc |M * 1| = |M| by (calc M * 1 = M by algebra) = M by fabs_of_nonneg K M m ;
+Schema line_second (M : Scalar) (m : 0 <= M) : |M * (M * 1)| = M * M :=
+  calc |M * (M * 1)| = |M * M| by ring_one_right Ring M = M * M by fabs_of_nonneg K (M * M) (fmul_nonneg K M M m m) ;
+
+# ---- d(t) > 0 ----
+
+# d(t) is a square, and not 0 if d(t/2) is not
+Schema decay_halves (d : (Pi (t : Scalar) -> Scalar))
+    (a : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> d (s + t) = d s * d t)) (t : Scalar) (t0 : 0 <= t)
+    : d t = d (half * t) * d (half * t) :=
+  calc d t
+    = d (half * t + half * t)      by sym fhalf_sum K t
+    = d (half * t) * d (half * t)  by ((((a (half * t)) (half * t)) (fmul_nonneg K half t (fst (fhalf_pos K)) t0)) (fmul_nonneg K half t (fst (fhalf_pos K)) t0)) ;
+
+# d(t) >= 1/2, if t M is at most 1/2
+Schema decay_half (M : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (b : (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - 1| <= t * M))
+    (t : Scalar) (t0 : 0 <= t) (h : t * M <= half) : half <= d t :=
+  proof
+    have l : 1 - d t <= half by
+      calc 1 - d t
+        = - (d t - 1)  by algebra
+        <= |d t - 1|   by fneg_le_abs K (d t - 1)
+        <= t * M       by b t t0
+        <= half        by h
+    show half <= d t by
+      calc half
+        = 1 - d t + (half - 1 + d t)   by algebra
+        <= half + (half - 1 + d t)     by fle_add K (1 - d t) half (half - 1 + d t) l
+        = half + half - 1 + d t        by algebra
+        = 1 - 1 + d t                  by fhalf_and_half K
+        = d t                          by algebra
+  qed ;
+
+Schema decay_descent (M : Scalar) (d : (Pi (t : Scalar) -> Scalar))
+    (a : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> d (s + t) = d s * d t))
+    (b : (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - 1| <= t * M)) (n : Nat)
+    : (Forall (t : Scalar) (t0 : 0 <= t) (h : powered K half 1 n * (t * M) <= half) -> 0 < d t) :=
+  (nat_rec (n. (Forall (t : Scalar) (t0 : 0 <= t) (h : powered K half 1 n * (t * M) <= half) -> 0 < d t))
+    (fn (t : Scalar) (t0 : 0 <= t) (h : 1 * (t * M) <= half) =>
+      flt_le_trans K 0 half (d t) (fhalf_pos K) (decay_half K M d b t t0 (calc t * M = 1 * (t * M) by algebra <= half by h)))
+    (n. i. (fn (t : Scalar) (t0 : 0 <= t) (h : half * powered K half 1 n * (t * M) <= half) =>
+        (transport Scalar (r. 0 < r) (d (half * t) * d (half * t)) (d t)
+          (eq_sym Scalar (d t) (d (half * t) * d (half * t)) (decay_halves K d a t t0))
+          ((fn (p : 0 < d (half * t)) => fmul_pos K (d (half * t)) (d (half * t)) p p)
+            (i (half * t) (fmul_nonneg K half t (fst (fhalf_pos K)) t0)
+              (calc powered K half 1 n * (half * t * M)
+                = half * powered K half 1 n * (t * M)  by algebra
+                <= half                                by h))))))
+    n) ;
+
+Schema decay_parts (M : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (z : d 0 = 1)
+    (a : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> d (s + t) = d s * d t))
+    (p : (Forall (t : Scalar) (t0 : 0 <= t) -> 0 < d t)) (o : (Forall (t : Scalar) (t0 : 0 <= t) -> d t <= 1))
+    (b : (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - 1| <= t * M))
+    (c : (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - (1 - t * M)| <= t * (t * (M * M)))) : IsDecay K M d :=
+  (both (Both (d 0 = 1) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> d (s + t) = d s * d t))
+    (Both (Forall (t : Scalar) (t0 : 0 <= t) -> Both (0 < d t) (d t <= 1))
+      (Both (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - 1| <= t * M)
+        (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - (1 - t * M)| <= t * (t * (M * M)))))
+    (both (d 0 = 1) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> d (s + t) = d s * d t) z a)
+    (both (Forall (t : Scalar) (t0 : 0 <= t) -> Both (0 < d t) (d t <= 1))
+      (Both (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - 1| <= t * M)
+        (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - (1 - t * M)| <= t * (t * (M * M))))
+      (fn (t : Scalar) (t0 : 0 <= t) => both (0 < d t) (d t <= 1) (p t t0) (o t t0))
+      (both (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - 1| <= t * M)
+        (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - (1 - t * M)| <= t * (t * (M * M))) b c))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema decay_positive (complete : SupremumLaw K) (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar))
+    (a : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> d (s + t) = d s * d t))
+    (b : (Forall (t : Scalar) (t0 : 0 <= t) -> |d t - 1| <= t * M)) (t : Scalar) (t0 : 0 <= t) : 0 < d t :=
+  (exists_elim
+    (n. k. ((decay_descent K M d a b n) t t0
+        (calc powered K half 1 n * (t * M)
+          = powered K half (t * M) n  by sym powered_times K half (t * M) n
+          <= half                     by k)))
+    (powered_small em K complete half (half_factor K) (t * M) (fmul_nonneg K t M t0 m) half (fhalf_pos K))) ;
+
+# For each M >= 0 there is such a d. It is T(t) 1 for the semigroup T of x -> M x on the numbers.
+Schema decay_exists (complete : SupremumLaw K) (uc : UniqueChoice (Sigma (t : Scalar) * Scalar) Scalar) (M : Scalar) (m : 0 <= M)
+    : (Exists (d : (Pi (t : Scalar) -> Scalar)) * IsDecay K M d) :=
+  proof
+    obtain (T : TimeFamily K (fieldNormed K)) where g : IsGeneratedBy K (fieldNormed K) (x. y. (multipleGraph K M) x y) T
+      and l : IsStepLimit K (fieldNormed K) (lineSteps K M) T by
+      (hille_yosida em K (fieldNormed K) complete (field_banach K complete) uc (x. y. (multipleGraph K M) x y) (lineSteps K M)
+        (line_steps_family K M m) (line_domain_dense K M))
+    let d := (fn (t : Scalar) => (T t) 1)
+    have a : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> (T (s + t)) 1 = (T s) 1 * (T t) 1) by
+      (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) =>
+        (eq_trans Scalar ((T (s + t)) 1) ((T s) ((T t) 1)) ((T s) 1 * (T t) 1) (((((((snd (fst (snd g))) s) t) s0) t0) 1))
+          (line_value K T (fst g) s ((T t) 1))))
+    have b : (Forall (t : Scalar) (t0 : 0 <= t) -> |(T t) 1 - 1| <= t * M) by
+      (fn (t : Scalar) (t0 : 0 <= t) =>
+        (transport Scalar (r. |(T t) 1 - 1| <= t * r) (|M * 1|) M (line_first K M m)
+          ((step_limit_start K (fieldNormed K) (x. y. (multipleGraph K M) x y) (lineSteps K M) (line_steps_family K M m) T l) t t0 1 (M * 1)
+            (refl (M * 1)))))
+    have c : (Forall (t : Scalar) (t0 : 0 <= t) -> |(T t) 1 - (1 - t * M)| <= t * (t * (M * M))) by
+      (fn (t : Scalar) (t0 : 0 <= t) =>
+        (transport Scalar (r. |(T t) 1 - (1 - t * r)| <= t * (t * (M * M))) (M * 1) M (calc M * 1 = M by algebra)
+          (transport Scalar (r. |(T t) 1 - (1 - t * (M * 1))| <= t * (t * r)) (|M * (M * 1)|) (M * M) (line_second K M m)
+            ((limit_second K (fieldNormed K) (x. y. (multipleGraph K M) x y) (lineSteps K M) (line_steps_family K M m) T l) t t0 1 (M * 1) (M * (M * 1))
+              (both ((multipleGraph K M) 1 (M * 1)) ((multipleGraph K M) (M * 1) (M * (M * 1))) (refl (M * 1)) (refl (M * (M * 1))))))))
+    have o : (Forall (t : Scalar) (t0 : 0 <= t) -> (T t) 1 <= 1) by
+      (fn (t : Scalar) (t0 : 0 <= t) =>
+        (calc (T t) 1
+          <= |(T t) 1|  by fle_abs K ((T t) 1)
+          <= 1 * |1|    by (((fst (snd (snd g))) t) t0) 1
+          = |1|         by algebra
+          = 1           by fabs_of_nonneg K 1 (fst (fzero_lt_one K))))
+    have all : IsDecay K M d by
+      decay_parts K M d ((fst (fst (snd g))) 1) a (fn (t : Scalar) (t0 : 0 <= t) => decay_positive em K complete M m d a b t t0) o b c
+    show (Exists (d : (Pi (t : Scalar) -> Scalar)) * IsDecay K M d) with d by all
+  qed ;
+
+End ;

@@ -1,0 +1,50 @@
+# texts/schroedinger/l2_perturbation.obt
+# From chapter 3 of the author's thesis on Schroedinger operators (#19), Proposition "Self-adjointness and spectral semigroup for bounded real perturbations",
+# first part, on the space L^2 itself: if A is self-adjoint on L^2 and V is a bounded measurable real function, then A + V is self-adjoint on the domain of A, and
+# the lower bounds of A and V add up.
+#
+#   potential_self_adjoint     A + U is self-adjoint, where U is the multiplication by V
+#   potential_above            if A >= a and V >= y outside of a null set, then A + U >= a + y
+#   potential_above_bound      if A >= a and |V| <= M outside of a null set, then A + U >= a - M
+#
+# bounded_perturbation.obt proves this for any inner product space and any symmetric operator that is defined everywhere. Here the operator is found from V
+# (../integration/l2_multiplier.obt). L^2 is any space of the classes of square-integrable functions, for example L^2(K^n) with complex values
+# (../integration/l2_power_space.obt).
+# For a self-adjoint A >= 0 the semigroup e^(-t (A + V)) is in schroedinger_semigroup.obt, and for A = minus the Laplacian on L^2(K^n) in laplace_schroedinger.obt.
+# Letters and premises: as in l2_multiplier.obt.
+use "bounded_perturbation.obt";
+use "../integration/l2_multiplier.obt";
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open l2_signs Z X L I rpart ipart ;
+let K := (cf_reals Z) ;
+Section (V : (NumFun K X)) (T : (Pi (x : X) -> prop)) (null : (IsNull K X L I T))
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice X Real))
+  (pr : (SimpleProducts K X L)) (mV : (IsMeasurable K X L I V)) (M : Real) (b : (BoundedOutside K X V M T))
+  (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop))
+  (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) (U : (Map G G))
+  (j : (MapsVectors Fun InL2 G R (mulReal Z X V) U)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+Section (A : (PartialOperator (mkInnerProductSpace Z G m B Q q))) ;
+Schema potential_self_adjoint (a : (IsSelfAdjoint Space A)) : (IsSelfAdjoint Space (perturbedGraph Space A U)) :=
+  (perturbed_self_adjoint Space A a U
+     (multiplier_operator_symmetric em Z complete X L I w rpart ipart join p V T null cc un uc pr mV M b l G m B Q R s
+        q U j)) ;
+Schema potential_above (a : Real) (h : (IsBoundedBelow Space A a)) (y : Real)
+  (k : (Forall (x : X) (n : (Not (T x))) -> (fle K y (V x)))) :
+  (IsBoundedBelow Space (perturbedGraph Space A U) (radd (ring K) a y)) :=
+  (perturbed_lower_bound Space A U a h y
+     (multiplier_operator_above em Z complete X L I w rpart ipart join p V T null cc un uc pr mV M b l G m B Q R s q U
+        j y k)) ;
+Schema potential_above_bound (a : Real) (h : (IsBoundedBelow Space A a)) :
+  (IsBoundedBelow Space (perturbedGraph Space A U) (radd (ring K) a (rneg (ring K) M))) :=
+  (potential_above em Z complete X L I w rpart ipart join p V T null cc un uc pr mV M b l G m B Q R s q U j A a h (rneg (ring K) M)
+    (fn (x : X) (n : (Not (T x))) => (bounded_from_below K (V x) M ((b x) n)))) ;
+End ;
+End ;
+End ;

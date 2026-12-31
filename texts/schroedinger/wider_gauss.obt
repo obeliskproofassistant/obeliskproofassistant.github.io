@@ -1,0 +1,70 @@
+# texts/schroedinger/wider_gauss.obt
+# The Gaussian weight g_t(z) = c(t) e^(-|z|^2/(4t)) on K^n falls slowly in t: g_4t(z) >= c g_t(z) for all z and t > 0, with a number c > 0 that depends on n only (c = 2^(-n)).
+# So the semigroup of the Laplacian does not decay as e^(-mt) with m > 0 (free_bottom.obt). For the bottom of the spectrum in chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+#   rate_quartered      the rate 1/(4t) for 4t is a quarter of that for t
+#   mass_doubled        the integral of e^(-x^2/(16t)) is twice that of e^(-x^2/(4t))
+#   line_weight_falls   on the line, g_4t >= g_t / 2
+#   power_falls         the statement for a product weight
+#   gauss_falls_slowly  the statement, with c = 2^(-n)
+#   gauss_positive      g_t(z) > 0
+use "heat_square.obt";
+use "gauss_scaling.obt";
+Section (K : OrderedField) (q q' : (Pi (y : (rel (ring K))) -> (rel (ring K)))) (q0 : (Forall (y : (rel (ring K))) -> (fle K (rzero (ring K)) (q y)))) (w0 : (Forall (y : (rel (ring K))) -> (fle K (rzero (ring K)) (q' y)))) (l : (Forall (y : (rel (ring K))) -> (fle K (rmul (ring K) (fhalf K) (q y)) (q' y)))) ;
+open normed_signs K ;
+let FallsBy c n := (Forall (x : Vec (normedPower K n)) -> c * (powerWeight K q n) x <= (powerWeight K q' n) x) ;
+Schema power_falls_step (n : Nat) (c : Scalar) (c0 : 0 < c) (o : FallsBy c n) (x : (Vec (normedPower K n))) (y : Scalar) : (c * half) * ((powerWeight K q n) x * q y) <= (powerWeight K q' n) x * q' y :=
+  (fle_eq K ((c * (powerWeight K q n) x) * (half * q y)) ((c * half) * ((powerWeight K q n) x * q y)) ((powerWeight K q' n) x * q' y) ((powerWeight K q' n) x * q' y) (calc (c * (powerWeight K q n) x) * (half * q y) = (c * half) * ((powerWeight K q n) x * q y) by algebra) (refl ((powerWeight K q' n) x * q' y))
+    (fle_trans K ((c * (powerWeight K q n) x) * (half * q y)) ((powerWeight K q' n) x * (half * q y)) ((powerWeight K q' n) x * q' y) (fmul_le_right K (c * (powerWeight K q n) x) ((powerWeight K q' n) x) (half * q y) (fmul_nonneg K half (q y) (fst (fhalf_pos K)) (q0 y)) (o x))
+      (fmul_le K (half * q y) (q' y) ((powerWeight K q' n) x) ((power_weight_nonneg K q' w0 n) x) (l y)))) ;
+let small n := (powered K half 1 n) ;
+Schema small_positive (n : Nat) : 0 < small n := (nat_rec (n. 0 < small n) (fzero_lt_one K) (n. h. (fmul_pos K half (small n) (fhalf_pos K) h)) n) ;
+Schema power_falls (n : Nat) : FallsBy (small n) n :=
+  (nat_rec (n. FallsBy (small n) n) (fn (x : (Vec (normedPower K zero))) => (fle_of_eq K (1 * 1) 1 (calc 1 * 1 = 1 by algebra)))
+    (n. h. (fn (p : (XYPairs (Vec (normedPower K n)) Scalar)) => (transport Scalar (c. c * ((powerWeight K q n) (fst p) * q (snd p)) <= (powerWeight K q' n) (fst p) * q' (snd p)) (small n * half) (half * small n) (rmul_comm (ring K) (small n) half) (power_falls_step K q q' q0 w0 l n (small n) (small_positive K q q' q0 w0 l n) h (fst p) (snd p))))) n) ;
+End ;
+Section (K : OrderedField) (q : NumFun K (rel (ring K))) (qp : (Forall (y : (rel (ring K))) -> (flt K (rzero (ring K)) (q y)))) ;
+open normed_signs K ;
+Schema power_weight_positive (n : Nat) : (Forall (x : Vec (normedPower K n)) -> 0 < (powerWeight K q n) x) :=
+  (nat_rec (n. (Forall (x : Vec (normedPower K n)) -> 0 < (powerWeight K q n) x)) (fn (x : (Vec (normedPower K zero))) => (fzero_lt_one K))
+    (n. h. (fn (p : (XYPairs (Vec (normedPower K n)) Scalar)) => (fmul_pos K ((powerWeight K q n) (fst p)) (q (snd p)) (h (fst p)) (qp (snd p))))) n) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
+  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))
+  (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ja : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (heatRate K t)) (a t)))) (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let k := (heatRate K t) ;
+let t4 := ((t + t) + (t + t)) ;
+let k4 := (heatRate K ((t + t) + (t + t))) ;
+Schema later_positive : 0 < t4 := (fadd_pos_right K (t + t) (t + t) (fst (fadd_pos_right K t t (fst t0) t0)) (fadd_pos_right K t t (fst t0) t0)) ;
+Schema halved_rate (s : Scalar) (s0 : 0 < s) : heatRate K (s + s) = half * heatRate K s :=
+  (eq_trans Scalar (heatRate K (s + s)) (half * (heatRate K (s + s) + heatRate K (s + s))) (half * heatRate K s) (eq_sym Scalar (half * (heatRate K (s + s) + heatRate K (s + s))) (heatRate K (s + s)) (fhalf_double K (heatRate K (s + s)))) (eq_map Scalar Scalar (z. half * z) (heatRate K (s + s) + heatRate K (s + s)) (heatRate K s) (rate_doubled em K complete d i I v cc un uc cn ux a ja zero s s0))) ;
+Schema rate_quartered : k4 = half * (half * k) :=
+  (eq_trans Scalar k4 (half * heatRate K (t + t)) (half * (half * k)) (halved_rate em K complete d i I v cc un uc cn ux a ja t t0 (t + t) (fadd_pos_right K t t (fst t0) t0)) (eq_map Scalar Scalar (z. half * z) (heatRate K (t + t)) (half * k) (halved_rate em K complete d i I v cc un uc cn ux a ja t t0 t t0))) ;
+Schema wide_bell (x : Scalar) : (bell K d k) (half * x) = (bell K d k4) x :=
+  (eq_map Scalar Scalar (z. d z) (k * ((half * x) * (half * x))) (k4 * (x * x)) (eq_trans Scalar (k * ((half * x) * (half * x))) ((half * (half * k)) * (x * x)) (k4 * (x * x)) (calc k * ((half * x) * (half * x)) = (half * (half * k)) * (x * x) by algebra) (eq_map Scalar Scalar (z. z * (x * x)) (half * (half * k)) k4 (eq_sym Scalar k4 (half * (half * k)) (rate_quartered em K complete d i I v cc un uc cn ux a ja t t0))))) ;
+Schema mass_doubled : a t4 = inv half * a t :=
+  (integral_determined em K complete Scalar Bump I (line_integral_laws em K complete I v) (bell K d k4) (a t4) (inv half * a t) (ja t4 (later_positive em K complete d i I v cc un uc cn ux a ja t t0))
+    (integral_is_same em K complete Scalar Bump I (line_integral_laws em K complete I v) (fn (x : Scalar) => (bell K d k) (half * x)) (inv half * a t) (line_integral_scaled em K complete I v half (fhalf_pos K) (bell K d k) (a t) (ja t t0)) (bell K d k4) (fn (x : Scalar) => (wide_bell em K complete d i I v cc un uc cn ux a ja t t0 x)))) ;
+Schema mass_is_positive : 0 < a t := (bell_total_positive em K complete d i I v cc un uc k (a t) (heat_rate_positive K t t0) (ja t t0)) ;
+Schema mass_inverse : inv (a t4) = half * inv (a t) :=
+  (eq_trans Scalar (inv (a t4)) (inv (inv half * a t)) (half * inv (a t)) (eq_map Scalar Scalar (z. inv z) (a t4) (inv half * a t) (mass_doubled em K complete d i I v cc un uc cn ux a ja t t0)) (inverse_of_scaled K half (a t) (fpos_ne_zero K half (fhalf_pos K)) (fpos_ne_zero K (a t) (mass_is_positive em K complete d i I v cc un uc cn ux a ja t t0)))) ;
+Schema bell_is_wider (y : Scalar) : (bell K d k) y <= (bell K d k4) y :=
+  (decay_falls K d i (k4 * (y * y)) (k * (y * y)) (bell_argument_nonneg K d i k4 y (fst (heat_rate_positive K t4 (later_positive em K complete d i I v cc un uc cn ux a ja t t0))))
+    (fmul_le_right K k4 k (y * y) (fsquare_nonneg K y) (fle_eq K (half * (half * k)) k4 k k (eq_sym Scalar k4 (half * (half * k)) (rate_quartered em K complete d i I v cc un uc cn ux a ja t t0)) (refl k)
+        (fle_trans K (half * (half * k)) (half * k) k (half_smaller K (half * k) (fst (fhalf_of_pos K k (heat_rate_positive K t t0)))) (half_smaller K k (fst (heat_rate_positive K t t0))))))) ;
+let q := (gaussWeight K d (a t) k) ;
+let q4 := (gaussWeight K d (a t4) k4) ;
+Schema line_weight_falls (y : Scalar) : half * q y <= q4 y :=
+  (fle_eq K ((half * inv (a t)) * (bell K d k) y) (half * (inv (a t) * (bell K d k) y)) ((half * inv (a t)) * (bell K d k4) y) (inv (a t4) * (bell K d k4) y) (calc (half * inv (a t)) * (bell K d k) y = half * (inv (a t) * (bell K d k) y) by algebra)
+    (eq_map Scalar Scalar (z. z * (bell K d k4) y) (half * inv (a t)) (inv (a t4)) (eq_sym Scalar (inv (a t4)) (half * inv (a t)) (mass_inverse em K complete d i I v cc un uc cn ux a ja t t0)))
+    (fmul_le K ((bell K d k) y) ((bell K d k4) y) (half * inv (a t)) (fst (fhalf_of_pos K (inv (a t)) (finv_pos K (a t) (mass_is_positive em K complete d i I v cc un uc cn ux a ja t t0)))) (bell_is_wider em K complete d i I v cc un uc cn ux a ja t t0 y))) ;
+Schema line_gauss_positive (y : Scalar) : 0 < q y := (fmul_pos K (inv (a t)) ((bell K d k) y) (finv_pos K (a t) (mass_is_positive em K complete d i I v cc un uc cn ux a ja t t0)) (fst ((fst (snd i)) (k * (y * y)) (bell_argument_nonneg K d i k y (fst (heat_rate_positive K t t0)))))) ;
+Schema late_gauss_nonneg (y : Scalar) : 0 <= q4 y := (fle_trans K 0 (half * q y) (q4 y) (fst (fhalf_of_pos K (q y) (line_gauss_positive em K complete d i I v cc un uc cn ux a ja t t0 y))) (line_weight_falls em K complete d i I v cc un uc cn ux a ja t t0 y)) ;
+Schema gauss_positive (n : Nat) (x : (Vec (normedPower K n))) : 0 < (powerWeight K q n) x := ((power_weight_positive K q (fn (y : Scalar) => (line_gauss_positive em K complete d i I v cc un uc cn ux a ja t t0 y)) n) x) ;
+Schema gauss_falls_slowly (n : Nat) (x : (Vec (normedPower K n))) : powered K half 1 n * (powerWeight K q n) x <= (powerWeight K q4 n) x :=
+  ((power_falls K q q4 (fn (y : Scalar) => (fst (line_gauss_positive em K complete d i I v cc un uc cn ux a ja t t0 y))) (fn (y : Scalar) => (late_gauss_nonneg em K complete d i I v cc un uc cn ux a ja t t0 y)) (fn (y : Scalar) => (line_weight_falls em K complete d i I v cc un uc cn ux a ja t t0 y)) n) x) ;
+Schema fall_factor_positive (n : Nat) : 0 < powered K half 1 n := (small_positive K q q4 (fn (y : Scalar) => (fst (line_gauss_positive em K complete d i I v cc un uc cn ux a ja t t0 y))) (fn (y : Scalar) => (late_gauss_nonneg em K complete d i I v cc un uc cn ux a ja t t0 y)) (fn (y : Scalar) => (line_weight_falls em K complete d i I v cc un uc cn ux a ja t t0 y)) n) ;
+End ;

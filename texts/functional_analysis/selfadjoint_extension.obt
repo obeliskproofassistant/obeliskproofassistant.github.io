@@ -1,0 +1,270 @@
+# texts/functional_analysis/selfadjoint_extension.obt
+# When a symmetric operator T has a self-adjoint extension: exactly if there is an isometry between its two deficiency spaces.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 2.23 and Theorem 2.24.
+#
+# How to read the names (G is the graph of T, s a scalar that is not real, for example i):
+#   lowerDefect G s   the w with T* w = conj(s) w, the vectors orthogonal to all values of s - T
+#   upperDefect G s   the w with T* w = s w, the vectors orthogonal to all values of conj(s) - T
+#   IsDefectIsometry G s W   the relation W maps the first space onto the second and keeps inner products
+#   extendedBy G s W         T with the vectors a - b added to its domain, for each pair W b a, with the values s a - conj(s) b
+# Proved:
+# - extension_from_isometry: for a closed T and such a W, extendedBy G s W is self-adjoint, and it extends T;
+# - isometry_from_extension: a self-adjoint extension S gives such a W, s x - S x -> conj(s) x - S x;
+# - selfadjoint_extension_exists_iff: both directions together, for a symmetric T that need not be closed.
+#
+# [WHY] The deficiency indices of the notes are the cardinalities of orthonormal bases of the two spaces. They are equal exactly if an isometry of one space onto the
+# other exists. That needs bases, so the axiom of choice, and is not proved here; the theorem is stated with the isometry. W is a relation, so no choice is needed.
+# The extension is written down at once instead of through the operator V of the notes on the whole space, and T need not have a dense domain.
+# Premises: excluded middle and a HilbertSpace; Im s ≠ 0 is written for s and for conj(s), because conj(conj(s)) = s is no law here.
+use "essential_selfadjoint.obt";
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+# <A, B'> = <B, A'> on the deficiency spaces: q and r are the products, equal in both
+Schema boundary_cancels (s c q y w : (rel R)) : s * q - c * y - (s * w - c * q) = c * q - c * y - (s * w - s * q) := (calc s * q - c * y - (s * w - c * q) = c * q - c * y - (s * w - s * q) by algebra) ;
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+Schema rest_of_solution (p q k v u : E) (e : q - k = v - u) : p + q - v = p - u + k := (calc p + q - v = p + (q - k) + k - v by algebra = p + (v - u) + k - v by e = p - u + k by algebra) ;
+Schema lower_difference_law (a b c t : E) (e : b - c = - t) : a - b - (a - c) = t := (calc a - b - (a - c) = - (b - c) by algebra = - (- t) by e = t by algebra) ;
+Schema upper_difference_law (a c b t : E) (e : a - c = - t) : c - b - (a - b) = t := (calc c - b - (a - b) = - (a - c) by algebra = - (- t) by e = t by algebra) ;
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+# |s x - z|^2 = |conj(s) x - z|^2 in products: x, y, z are <x, x'>, <x, z'>, <z, z'>
+Schema shifted_products_law (s c x y z : (rel R)) : c * (s * x) - c * y - (s * y - z) = s * (c * x) - s * y - (c * y - z) := (calc c * (s * x) - c * y - (s * y - z) = s * (c * x) - s * y - (c * y - z) by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# The vectors w with T* w = conj(s) w.
+# Example: T = i d/dx on the smooth functions with compact support in ]0, 1[ and s = i: the multiples of e^(-x).
+abbrevTerm lowerDefect (G : Relation E) (s : Complex) : Subset (vectors E) := (fn (w : Vec) => (AdjointGraph E G) w (conj s \Scaling w)) ;
+# The vectors w with T* w = s w.
+# Example: the same T and s: the multiples of e^x.
+abbrevTerm upperDefect (G : Relation E) (s : Complex) : Subset (vectors E) := (fn (w : Vec) => (AdjointGraph E G) w (s \Scaling w)) ;
+# Every vector of A is related to one of B, and every vector of B to one of A.
+# Example: A = B = R and W b a = (a = -b).
+# Counterexample: A = B = R and W b a = (a = b^2).
+abbrevFm RelatesOnto (W : Relation E) (A B : Subset (vectors E)) := Both (Forall (b : Vec) (i : A b) -> (Exists (a : Vec) * W b a)) (Forall (a : Vec) (i : B a) -> (Exists (b : Vec) * W b a)) ;
+# W b a and W b' a' give <a, a'> = <b, b'>.
+# Example: W b a = (a = i b) on C.
+# Counterexample: W b a = (a = 2 b) on C.
+abbrevFm RelationKeepsProducts (W : Relation E) := (Forall (b a b' a' : Vec) (g : W b a) (g' : W b' a') -> inner a a' =_C inner b b') ;
+# W maps lowerDefect onto upperDefect and keeps inner products.
+# Example: for T = i d/dx as above and |c| = 1, the map of t e^(-x) to c t e^(x - 1).
+# Counterexample: for T = i d/dx on the smooth functions with compact support in ]0, ∞[ there is none: e^(-x) is in L^2, e^x is not.
+abbrevFm IsDefectIsometry (G : Relation E) (s : Complex) (W : Relation E) :=
+  Both (Forall (b a : Vec) (g : W b a) -> Both ((lowerDefect E G s) b) ((upperDefect E G s) a)) (Both (RelatesOnto E W (lowerDefect E G s) (upperDefect E G s)) (RelationKeepsProducts E W)) ;
+# The value s a - conj(s) b that T* has at a - b.
+# Example: i a + i b for s = i.
+abbrevTerm defectValue (s : Complex) (b a : Vec) : Vec := s \Scaling a - conj s \Scaling b ;
+# The pairs (x + (a - b), T x + (s a - conj(s) b)) with W b a.
+# Example: for T = i d/dx on ]0, 1[ and the isometry with the number c it is i d/dx on the f with f(1) = d f(0), for a number d with |d| = 1 that depends on c.
+abbrevTerm extendedBy (G : Relation E) (s : Complex) (W : Relation E) : Relation E :=
+  (fn (p v : Vec) => (Exists (x z : Vec) * (Exists (b a : Vec) * Both (Both (G x z) (W b a)) (Both (p = x + (a - b)) (v = z + defectValue E s b a))))) ;
+
+# ---- scalars that are not real ----
+
+Schema inverse_modulus (d : Complex) (n : sqabs d ≠_R 0_R) : (complex (finv Reals (sqabs d)) *_C conj d) *_C d =_C complex 1_R :=
+  (eq_trans Complex ((complex (finv Reals (sqabs d)) *_C conj d) *_C d) (complex (finv Reals (sqabs d)) *_C (conj d *_C d)) (complex 1_R) (rmul_assoc (cf_ring (field_of E)) (complex (finv Reals (sqabs d))) (conj d) d)
+    (eq_trans Complex (complex (finv Reals (sqabs d)) *_C (conj d *_C d)) (complex (finv Reals (sqabs d)) *_C complex (sqabs d)) (complex 1_R) (eq_map Complex Complex (r. complex (finv Reals (sqabs d)) *_C r) (conj d *_C d) (complex (sqabs d)) (eq_sym Complex (complex (sqabs d)) (conj d *_C d) (modulus_product E d)))
+      (eq_trans Complex (complex (finv Reals (sqabs d)) *_C complex (sqabs d)) (complex (finv Reals (sqabs d) *_R sqabs d)) (complex 1_R) (eq_sym Complex (complex (finv Reals (sqabs d) *_R sqabs d)) (complex (finv Reals (sqabs d)) *_C complex (sqabs d)) (creal_mul E (finv Reals (sqabs d)) (sqabs d))) (eq_map Real Complex (r. complex r) (finv Reals (sqabs d) *_R sqabs d) 1_R (finv_left Reals (sqabs d) n))))) ;
+# n = s b - conj(s) b for a multiple b of n
+Schema divided_defect (s : Complex) (n : imaginarySquare E s ≠_R 0_R) (v : Vec) : (Exists (c : Complex) * s \Scaling (c \Scaling v) - conj s \Scaling (c \Scaling v) = v) :=
+  proof
+    let d := (s -_C conj s)
+    let c := (complex (finv Reals (sqabs d)) *_C conj d)
+    have e : s \Scaling (c \Scaling v) - conj s \Scaling (c \Scaling v) = v by eq_trans Vec (s \Scaling (c \Scaling v) - conj s \Scaling (c \Scaling v)) (d \Scaling (c \Scaling v)) v (eq_sym Vec (d \Scaling (c \Scaling v)) (s \Scaling (c \Scaling v) - conj s \Scaling (c \Scaling v)) (scale_difference_of_scalars E s (conj s) (c \Scaling v)))
+      (eq_trans Vec (d \Scaling (c \Scaling v)) (c \Scaling (d \Scaling v)) v (multiples_swapped E d c v) (eq_trans Vec (c \Scaling (d \Scaling v)) ((c *_C d) \Scaling v) v (scale_product E c d v) (eq_trans Vec ((c *_C d) \Scaling v) (complex 1_R \Scaling v) v (eq_map Complex Vec (z. z \Scaling v) (c *_C d) (complex 1_R) (inverse_modulus E d n)) (scale_one E v))))
+    show (Exists (c : Complex) * s \Scaling (c \Scaling v) - conj s \Scaling (c \Scaling v) = v) by exists_intro (c. s \Scaling (c \Scaling v) - conj s \Scaling (c \Scaling v) = v) c e
+  qed ;
+
+# ---- the deficiency spaces ----
+
+Schema lower_defect_multiple (G : Relation E) (s c : Complex) (w : Vec) (a : (lowerDefect E G s) w) : (lowerDefect E G s) (c \Scaling w) :=
+  (relation_same_value E (AdjointGraph E G) (c \Scaling w) (c \Scaling (conj s \Scaling w)) (conj s \Scaling (c \Scaling w)) (multiples_swapped E c (conj s) w) ((snd (snd (adjoint_graph_linear E G))) c w (conj s \Scaling w) a)) ;
+Schema upper_defect_multiple (G : Relation E) (s c : Complex) (w : Vec) (a : (upperDefect E G s) w) : (upperDefect E G s) (c \Scaling w) :=
+  (relation_same_value E (AdjointGraph E G) (c \Scaling w) (c \Scaling (s \Scaling w)) (s \Scaling (c \Scaling w)) (multiples_swapped E c s w) ((snd (snd (adjoint_graph_linear E G))) c w (s \Scaling w) a)) ;
+Schema scale_moves_back (s : Complex) (w x : Vec) : inner w (conj s \Scaling x) =_C inner (s \Scaling w) x := (eq_trans Complex (inner w (conj s \Scaling x)) (conj s *_C inner w x) (inner (s \Scaling w) x) (ip_scale_right E (conj s) w x) (eq_sym Complex (inner (s \Scaling w) x) (conj s *_C inner w x) (ip_scale_left E s w x))) ;
+Schema upper_defect_from_perp (G : Relation E) (s : Complex) (w : Vec) (o : (PerpOf E (ValuesOf E (ShiftedGraph E G (conj s)))) w) : (upperDefect E G s) w :=
+  (fn (x z : Vec) (g : G x z) => eq_trans Complex (inner w z) (inner w (conj s \Scaling x)) (inner (s \Scaling w) x)
+    (eq_sym Complex (inner w (conj s \Scaling x)) (inner w z) (group_sub_zero C (inner w (conj s \Scaling x)) (inner w z) (eq_trans Complex (inner w (conj s \Scaling x) -_C inner w z) (inner w (conj s \Scaling x - z)) 0_C (eq_sym Complex (inner w (conj s \Scaling x - z)) (inner w (conj s \Scaling x) -_C inner w z) (inner_sub_right E w (conj s \Scaling x) z)) (o (conj s \Scaling x - z) (value_of_shift E G (conj s) x z g)))))
+    (scale_moves_back E s w x)) ;
+Schema upper_defect_is_perp (G : Relation E) (s : Complex) (w : Vec) (i : (upperDefect E G s) w) (p q : Vec) (k : G p q) : inner w (conj s \Scaling p - q) =_C 0_C :=
+  (eq_trans Complex (inner w (conj s \Scaling p - q)) (inner w (conj s \Scaling p) -_C inner w q) 0_C (inner_sub_right E w (conj s \Scaling p) q) (eq_trans Complex (inner w (conj s \Scaling p) -_C inner w q) (inner w q -_C inner w q) 0_C (eq_map Complex Complex (r. r -_C inner w q) (inner w (conj s \Scaling p)) (inner w q) (eq_trans Complex (inner w (conj s \Scaling p)) (inner (s \Scaling w) p) (inner w q) (scale_moves_back E s w p) (eq_sym Complex (inner w q) (inner (s \Scaling w) p) (i p q k)))) (group_neg_right C (inner w q)))) ;
+Schema defect_pair (G : Relation E) (s : Complex) (b a : Vec) (i : (lowerDefect E G s) b) (j : (upperDefect E G s) a) : (AdjointGraph E G) (a - b) (defectValue E s b a) :=
+  ((fst (snd (adjoint_graph_linear E G))) a b (s \Scaling a) (conj s \Scaling b) j i) ;
+
+Schema defect_opposite (G : Relation E) (r : Complex) (w : Vec) (a : (AdjointGraph E G) w (r \Scaling w)) : (AdjointGraph E G) (- w) (r \Scaling (- w)) :=
+  (fn (x z : Vec) (g : G x z) => eq_trans Complex (inner (- w) z) (gneg C (inner w z)) (inner (r \Scaling (- w)) x) (group_hom_neg (vectors E) C (v. inner v z) (v. t. ip_add_left E v t z) w)
+    (eq_trans Complex (gneg C (inner w z)) (gneg C (inner (r \Scaling w) x)) (inner (r \Scaling (- w)) x) (eq_map Complex Complex (t. gneg C t) (inner w z) (inner (r \Scaling w) x) (a x z g))
+      (eq_sym Complex (inner (r \Scaling (- w)) x) (gneg C (inner (r \Scaling w) x)) (group_hom_neg (vectors E) C (v. inner (r \Scaling v) x) (v. t. eq_trans Complex (inner (r \Scaling (v + t)) x) (inner (r \Scaling v + r \Scaling t) x) (inner (r \Scaling v) x +_C inner (r \Scaling t) x) (eq_map Vec Complex (q. inner q x) (r \Scaling (v + t)) (r \Scaling v + r \Scaling t) (scale_sum_of_vectors E r v t)) (ip_add_left E (r \Scaling v) (r \Scaling t) x)) w)))) ;
+
+# ---- the extension is symmetric ----
+
+Schema product_of_differences (x y v w : Vec) : inner (x - y) (v - w) =_C inner x v -_C inner x w -_C (inner y v -_C inner y w) :=
+  (eq_trans Complex (inner (x - y) (v - w)) (inner x (v - w) -_C inner y (v - w)) (inner x v -_C inner x w -_C (inner y v -_C inner y w)) (inner_sub_left E x y (v - w)) (eq_map2 Complex Complex Complex (r. t. r -_C t) (inner x (v - w)) (inner x v -_C inner x w) (inner y (v - w)) (inner y v -_C inner y w) (inner_sub_right E x v w) (inner_sub_right E y v w))) ;
+Schema product_of_two_sums (x y v w : Vec) : inner (x + y) (v + w) =_C inner x v +_C inner x w +_C (inner y v +_C inner y w) :=
+  (eq_trans Complex (inner (x + y) (v + w)) (inner x (v + w) +_C inner y (v + w)) (inner x v +_C inner x w +_C (inner y v +_C inner y w)) (ip_add_left E x y (v + w)) (eq_map2 Complex Complex Complex (r. t. r +_C t) (inner x (v + w)) (inner x v +_C inner x w) (inner y (v + w)) (inner y v +_C inner y w) (ip_add_right E x v w) (ip_add_right E y v w))) ;
+Schema four_differences (a a' b b' c c' d d' : Complex) (h : a =_C a') (i : b =_C b') (j : c =_C c') (k : d =_C d') : a -_C b -_C (c -_C d) =_C a' -_C b' -_C (c' -_C d') :=
+  (eq_map2 Complex Complex Complex (r. t. r -_C t) (a -_C b) (a' -_C b') (c -_C d) (c' -_C d') (eq_map2 Complex Complex Complex (r. t. r -_C t) a a' b b' h i) (eq_map2 Complex Complex Complex (r. t. r -_C t) c c' d d' j k)) ;
+Schema four_summands (a a' b b' c c' d d' : Complex) (h : a =_C a') (i : b =_C b') (j : c =_C c') (k : d =_C d') : a +_C b +_C (c +_C d) =_C a' +_C b' +_C (c' +_C d') :=
+  (eq_map2 Complex Complex Complex (r. t. r +_C t) (a +_C b) (a' +_C b') (c +_C d) (c' +_C d') (eq_map2 Complex Complex Complex (r. t. r +_C t) a a' b b' h i) (eq_map2 Complex Complex Complex (r. t. r +_C t) c c' d d' j k)) ;
+Schema conj_moves_out (s : Complex) (b a : Vec) : inner (conj s \Scaling b) a =_C s *_C inner b a := (eq_trans Complex (inner (conj s \Scaling b) a) (inner b (s \Scaling a)) (s *_C inner b a) (conj_scale_moves E s b a) (ip_scale_right E s b a)) ;
+Schema defect_values_symmetric (s : Complex) (b a b' a' : Vec) (e : inner a a' =_C inner b b') : inner (a - b) (defectValue E s b' a') =_C inner (defectValue E s b a) (a' - b') :=
+  proof
+    let q := (inner b b')
+    let y := (inner a b')
+    let w := (inner b a')
+    have l : inner (a - b) (defectValue E s b' a') =_C s *_C q -_C conj s *_C y -_C (s *_C w -_C conj s *_C q) by eq_trans Complex (inner (a - b) (defectValue E s b' a')) (inner a (s \Scaling a') -_C inner a (conj s \Scaling b') -_C (inner b (s \Scaling a') -_C inner b (conj s \Scaling b'))) (s *_C q -_C conj s *_C y -_C (s *_C w -_C conj s *_C q)) (product_of_differences E a b (s \Scaling a') (conj s \Scaling b'))
+      (four_differences E (inner a (s \Scaling a')) (s *_C q) (inner a (conj s \Scaling b')) (conj s *_C y) (inner b (s \Scaling a')) (s *_C w) (inner b (conj s \Scaling b')) (conj s *_C q) (eq_trans Complex (inner a (s \Scaling a')) (s *_C inner a a') (s *_C q) (ip_scale_right E s a a') (eq_map Complex Complex (r. s *_C r) (inner a a') q e)) (ip_scale_right E (conj s) a b') (ip_scale_right E s b a') (ip_scale_right E (conj s) b b'))
+    have m : inner (defectValue E s b a) (a' - b') =_C conj s *_C q -_C conj s *_C y -_C (s *_C w -_C s *_C q) by eq_trans Complex (inner (defectValue E s b a) (a' - b')) (inner (s \Scaling a) a' -_C inner (s \Scaling a) b' -_C (inner (conj s \Scaling b) a' -_C inner (conj s \Scaling b) b')) (conj s *_C q -_C conj s *_C y -_C (s *_C w -_C s *_C q)) (product_of_differences E (s \Scaling a) (conj s \Scaling b) a' b')
+      (four_differences E (inner (s \Scaling a) a') (conj s *_C q) (inner (s \Scaling a) b') (conj s *_C y) (inner (conj s \Scaling b) a') (s *_C w) (inner (conj s \Scaling b) b') (s *_C q) (eq_trans Complex (inner (s \Scaling a) a') (conj s *_C inner a a') (conj s *_C q) (ip_scale_left E s a a') (eq_map Complex Complex (r. conj s *_C r) (inner a a') q e)) (ip_scale_left E s a b') (conj_moves_out E s b a') (conj_moves_out E s b b'))
+    show inner (a - b) (defectValue E s b' a') =_C inner (defectValue E s b a) (a' - b') by eq_trans Complex (inner (a - b) (defectValue E s b' a')) (s *_C q -_C conj s *_C y -_C (s *_C w -_C conj s *_C q)) (inner (defectValue E s b a) (a' - b')) l (eq_trans Complex (s *_C q -_C conj s *_C y -_C (s *_C w -_C conj s *_C q)) (conj s *_C q -_C conj s *_C y -_C (s *_C w -_C s *_C q)) (inner (defectValue E s b a) (a' - b')) (boundary_cancels (cf_ring (field_of E)) s (conj s) q y w) (eq_sym Complex (inner (defectValue E s b a) (a' - b')) (conj s *_C q -_C conj s *_C y -_C (s *_C w -_C s *_C q)) m))
+  qed ;
+Section (G : Relation E) (y : SymmetricGraph E G) (s : Complex) (W : Relation E) (d : IsDefectIsometry E G s W) ;
+Schema symmetric_with_defects (x z b a x' z' b' a' : Vec) (g : G x z) (w : W b a) (g' : G x' z') (w' : W b' a') : inner (x + (a - b)) (z' + defectValue E s b' a') =_C inner (z + defectValue E s b a) (x' + (a' - b')) :=
+  (eq_trans Complex (inner (x + (a - b)) (z' + defectValue E s b' a')) (inner x z' +_C inner x (defectValue E s b' a') +_C (inner (a - b) z' +_C inner (a - b) (defectValue E s b' a'))) (inner (z + defectValue E s b a) (x' + (a' - b'))) (product_of_two_sums E x (a - b) z' (defectValue E s b' a'))
+    (eq_trans Complex (inner x z' +_C inner x (defectValue E s b' a') +_C (inner (a - b) z' +_C inner (a - b) (defectValue E s b' a'))) (inner z x' +_C inner z (a' - b') +_C (inner (defectValue E s b a) x' +_C inner (defectValue E s b a) (a' - b'))) (inner (z + defectValue E s b a) (x' + (a' - b')))
+      (four_summands E (inner x z') (inner z x') (inner x (defectValue E s b' a')) (inner z (a' - b')) (inner (a - b) z') (inner (defectValue E s b a) x') (inner (a - b) (defectValue E s b' a')) (inner (defectValue E s b a) (a' - b')) (y x z g x' z' g')
+        (products_flipped E x z (a' - b') (defectValue E s b' a') ((defect_pair E G s b' a' (fst ((fst d) b' a' w')) (snd ((fst d) b' a' w'))) x z g)) ((defect_pair E G s b a (fst ((fst d) b a w)) (snd ((fst d) b a w))) x' z' g') (defect_values_symmetric E s b a b' a' ((snd (snd d)) b a b' a' w w')))
+      (eq_sym Complex (inner (z + defectValue E s b a) (x' + (a' - b'))) (inner z x' +_C inner z (a' - b') +_C (inner (defectValue E s b a) x' +_C inner (defectValue E s b a) (a' - b'))) (product_of_two_sums E z (defectValue E s b a) x' (a' - b'))))) ;
+Schema in_extension (p v x z b a : Vec) (g : Both (Both (G x z) (W b a)) (Both (p = x + (a - b)) (v = z + defectValue E s b a))) : (extendedBy E G s W) p v :=
+  (exists_intro (x. (Exists (z : Vec) * (Exists (b a : Vec) * Both (Both (G x z) (W b a)) (Both (p = x + (a - b)) (v = z + defectValue E s b a))))) x (exists_intro (z. (Exists (b a : Vec) * Both (Both (G x z) (W b a)) (Both (p = x + (a - b)) (v = z + defectValue E s b a)))) z (exists_intro (b. (Exists (a : Vec) * Both (Both (G x z) (W b a)) (Both (p = x + (a - b)) (v = z + defectValue E s b a)))) b (exists_intro (a. Both (Both (G x z) (W b a)) (Both (p = x + (a - b)) (v = z + defectValue E s b a))) a g)))) ;
+Schema extension_symmetric_step (p v p' v' x z b a x' z' b' a' : Vec) (g : Both (Both (G x z) (W b a)) (Both (p = x + (a - b)) (v = z + defectValue E s b a))) (g' : Both (Both (G x' z') (W b' a')) (Both (p' = x' + (a' - b')) (v' = z' + defectValue E s b' a'))) : inner p v' =_C inner v p' :=
+  (eq_trans Complex (inner p v') (inner (x + (a - b)) (z' + defectValue E s b' a')) (inner v p') (eq_map2 Vec Vec Complex (r. t. inner r t) p (x + (a - b)) v' (z' + defectValue E s b' a') (fst (snd g)) (snd (snd g')))
+    (eq_trans Complex (inner (x + (a - b)) (z' + defectValue E s b' a')) (inner (z + defectValue E s b a) (x' + (a' - b'))) (inner v p') (symmetric_with_defects E G y s W d x z b a x' z' b' a' (fst (fst g)) (snd (fst g)) (fst (fst g')) (snd (fst g')))
+      (eq_sym Complex (inner v p') (inner (z + defectValue E s b a) (x' + (a' - b'))) (eq_map2 Vec Vec Complex (r. t. inner r t) v (z + defectValue E s b a) p' (x' + (a' - b')) (snd (snd g)) (fst (snd g')))))) ;
+Schema extension_symmetric : SymmetricGraph E (extendedBy E G s W) :=
+  (fn (p v : Vec) (g : (extendedBy E G s W) p v) (p' v' : Vec) (g' : (extendedBy E G s W) p' v') => exists_elim (x. i. exists_elim (z. j. exists_elim (b. k. exists_elim (a. m. exists_elim (x'. i'. exists_elim (z'. j'. exists_elim (b'. k'. exists_elim (a'. m'. extension_symmetric_step E G y s W d p v p' v' x z b a x' z' b' a' m m') k') j') i') g') k) j) i) g) ;
+
+# ---- the extension is self-adjoint ----
+
+Section (em : ExcludedMiddle) (h : HilbertSpace E) (l : IsGraphSubspace E G) (c : GraphIsClosed E G) (n : imaginarySquare E s ≠_R 0_R) (n' : imaginarySquare E (conj s) ≠_R 0_R) ;
+# every v is a sum of a value of r - T and a vector orthogonal to these values
+Schema value_and_defect (r : Complex) (m : imaginarySquare E r ≠_R 0_R) (v : Vec) : (Exists (u : Vec) * PartIn E (ValuesOf E (ShiftedGraph E G r)) v u) :=
+  (part_exists em E h (ValuesOf E (ShiftedGraph E G r)) (shifted_values_closed E (snd h) G l y c r m) (shifted_values_subspace E G l r) v) ;
+Schema solved_with_defect (r : Complex) (v x u b a : Vec) (g : G x (r \Scaling x - u)) (w : W b a) (e : r \Scaling (a - b) - defectValue E s b a = v - u) : (ValuesOf E (ShiftedGraph E (extendedBy E G s W) r)) v :=
+  (exists_intro (p. (ShiftedGraph E (extendedBy E G s W) r) p v) (x + (a - b)) (in_extension E G y s W d (x + (a - b)) (r \Scaling (x + (a - b)) - v) x (r \Scaling x - u) b a
+    (both (Both (G x (r \Scaling x - u)) (W b a)) (Both (x + (a - b) = x + (a - b)) (r \Scaling (x + (a - b)) - v = r \Scaling x - u + defectValue E s b a)) (both (G x (r \Scaling x - u)) (W b a) g w)
+      (both (x + (a - b) = x + (a - b)) (r \Scaling (x + (a - b)) - v = r \Scaling x - u + defectValue E s b a) (refl (x + (a - b)))
+        (eq_trans Vec (r \Scaling (x + (a - b)) - v) (r \Scaling x + r \Scaling (a - b) - v) (r \Scaling x - u + defectValue E s b a) (eq_map Vec Vec (t. t - v) (r \Scaling (x + (a - b))) (r \Scaling x + r \Scaling (a - b)) (scale_sum_of_vectors E r x (a - b)))
+          (rest_of_solution (vectors E) (r \Scaling x) (r \Scaling (a - b)) (defectValue E s b a) v u e)))))) ;
+Schema lower_difference (b a t : Vec) (e : s \Scaling b - conj s \Scaling b = - t) : s \Scaling (a - b) - defectValue E s b a = t :=
+  (eq_trans Vec (s \Scaling (a - b) - defectValue E s b a) (s \Scaling a - s \Scaling b - defectValue E s b a) t (eq_map Vec Vec (r. r - defectValue E s b a) (s \Scaling (a - b)) (s \Scaling a - s \Scaling b) (scale_difference_of_vectors E s a b)) (lower_difference_law (vectors E) (s \Scaling a) (s \Scaling b) (conj s \Scaling b) t e)) ;
+Schema upper_difference (b a t : Vec) (e : s \Scaling a - conj s \Scaling a = - t) : conj s \Scaling (a - b) - defectValue E s b a = t :=
+  (eq_trans Vec (conj s \Scaling (a - b) - defectValue E s b a) (conj s \Scaling a - conj s \Scaling b - defectValue E s b a) t (eq_map Vec Vec (r. r - defectValue E s b a) (conj s \Scaling (a - b)) (conj s \Scaling a - conj s \Scaling b) (scale_difference_of_vectors E (conj s) a b)) (upper_difference_law (vectors E) (s \Scaling a) (conj s \Scaling a) (conj s \Scaling b) t e)) ;
+Schema lower_shift_onto (v : Vec) : (ValuesOf E (ShiftedGraph E (extendedBy E G s W) s)) v :=
+  (exists_elim (u. i. exists_elim (x. g. exists_elim (k. e. exists_elim (a. w. solved_with_defect E G y s W d em h l c n n' s v x u (k \Scaling (- (v - u))) a g w (lower_difference E G y s W d em h l c n n' (k \Scaling (- (v - u))) a (v - u) e))
+    ((fst (fst (snd d))) (k \Scaling (- (v - u))) (lower_defect_multiple E G s k (- (v - u)) (defect_opposite E G (conj s) (v - u) (perp_adjoint_value E G s (v - u) (snd i)))))) (divided_defect E s n (- (v - u)))) (fst i)) (value_and_defect E G y s W d em h l c n n' s n v)) ;
+Schema upper_shift_onto (v : Vec) : (ValuesOf E (ShiftedGraph E (extendedBy E G s W) (conj s))) v :=
+  (exists_elim (u. i. exists_elim (x. g. exists_elim (k. e. exists_elim (b. w. solved_with_defect E G y s W d em h l c n n' (conj s) v x u b (k \Scaling (- (v - u))) g w (upper_difference E G y s W d em h l c n n' b (k \Scaling (- (v - u))) (v - u) e))
+    ((snd (fst (snd d))) (k \Scaling (- (v - u))) (upper_defect_multiple E G s k (- (v - u)) (defect_opposite E G s (v - u) (upper_defect_from_perp E G s (v - u) (snd i)))))) (divided_defect E s n (- (v - u)))) (fst i)) (value_and_defect E G y s W d em h l c n n' (conj s) n' v)) ;
+Schema extension_from_isometry : SelfAdjointGraph E (extendedBy E G s W) :=
+  (selfadjoint_from_shifts E (extendedBy E G s W) (extension_symmetric E G y s W d) s (fn (v : Vec) => lower_shift_onto E G y s W d em h l c n n' v) (fn (v : Vec) => upper_shift_onto E G y s W d em h l c n n' v)) ;
+End ;
+
+# W contains the pair (0, 0), so the extension contains G
+Schema isometry_at_zero : W 0 0 :=
+  proof
+    have i : (lowerDefect E G s) 0 by relation_same_value E (AdjointGraph E G) 0 0 (conj s \Scaling 0) (eq_sym Vec (conj s \Scaling 0) 0 (group_hom_zero (vectors E) (vectors E) (v. conj s \Scaling v) (v. t. scale_sum_of_vectors E (conj s) v t))) (fst (adjoint_graph_linear E G))
+    obtain a where w by (fst (fst (snd d))) 0 i
+    have e : a = 0 by ip_definite E a (eq_trans Complex (inner a a) (inner 0 0) 0_C ((snd (snd d)) 0 a 0 a w w) (inner_zero_left E 0))
+    show W 0 0 by transport Vec (r. W 0 r) a 0 e w
+  qed ;
+Schema extension_contains (x z : Vec) (g : G x z) : (extendedBy E G s W) x z :=
+  (in_extension E G y s W d x z x z 0 0 (both (Both (G x z) (W 0 0)) (Both (x = x + (0 - 0)) (z = z + defectValue E s 0 0)) (both (G x z) (W 0 0) g (isometry_at_zero E G y s W d)) (both (x = x + (0 - 0)) (z = z + defectValue E s 0 0) (calc x = x + (0 - 0) by algebra)
+    (eq_trans Vec z (z + (0 - 0)) (z + defectValue E s 0 0) (calc z = z + (0 - 0) by algebra) (eq_map2 Vec Vec Vec (r. t. z + (r - t)) 0 (s \Scaling 0) 0 (conj s \Scaling 0) (eq_sym Vec (s \Scaling 0) 0 (group_hom_zero (vectors E) (vectors E) (v. s \Scaling v) (v. t. scale_sum_of_vectors E s v t))) (eq_sym Vec (conj s \Scaling 0) 0 (group_hom_zero (vectors E) (vectors E) (v. conj s \Scaling v) (v. t. scale_sum_of_vectors E (conj s) v t)))))))) ;
+End ;
+
+# ---- the isometry of a self-adjoint extension ----
+
+# The pairs (s x - z, conj(s) x - z) for the pairs (x, z) of S, as far as the first is in the lower deficiency space of G.
+# Example: for G = S every such pair is (0, 0).
+abbrevTerm defectTransform (G S : Relation E) (s : Complex) : Relation E := (fn (b a : Vec) => Both ((lowerDefect E G s) b) (Exists (x z : Vec) * Both (S x z) (Both (b = s \Scaling x - z) (a = conj s \Scaling x - z)))) ;
+Section (S : Relation E) (y : SymmetricGraph E S) (s : Complex) ;
+Schema shifted_products (x z x' z' : Vec) (g : S x z) (g' : S x' z') : inner (s \Scaling x - z) (s \Scaling x' - z') =_C inner (conj s \Scaling x - z) (conj s \Scaling x' - z') :=
+  proof
+    let q := (inner x x')
+    let p := (inner x z')
+    let t := (inner z z')
+    have o : inner z x' =_C p by eq_sym Complex p (inner z x') (y x z g x' z' g')
+    have m : inner (s \Scaling x - z) (s \Scaling x' - z') =_C conj s *_C (s *_C q) -_C conj s *_C p -_C (s *_C p -_C t) by eq_trans Complex (inner (s \Scaling x - z) (s \Scaling x' - z')) (inner (s \Scaling x) (s \Scaling x') -_C inner (s \Scaling x) z' -_C (inner z (s \Scaling x') -_C inner z z')) (conj s *_C (s *_C q) -_C conj s *_C p -_C (s *_C p -_C t)) (product_of_differences E (s \Scaling x) z (s \Scaling x') z')
+      (four_differences E (inner (s \Scaling x) (s \Scaling x')) (conj s *_C (s *_C q)) (inner (s \Scaling x) z') (conj s *_C p) (inner z (s \Scaling x')) (s *_C p) (inner z z') t
+        (eq_trans Complex (inner (s \Scaling x) (s \Scaling x')) (conj s *_C inner x (s \Scaling x')) (conj s *_C (s *_C q)) (ip_scale_left E s x (s \Scaling x')) (eq_map Complex Complex (r. conj s *_C r) (inner x (s \Scaling x')) (s *_C q) (ip_scale_right E s x x')))
+        (ip_scale_left E s x z') (eq_trans Complex (inner z (s \Scaling x')) (s *_C inner z x') (s *_C p) (ip_scale_right E s z x') (eq_map Complex Complex (r. s *_C r) (inner z x') p o)) (refl t))
+    have n : inner (conj s \Scaling x - z) (conj s \Scaling x' - z') =_C s *_C (conj s *_C q) -_C s *_C p -_C (conj s *_C p -_C t) by eq_trans Complex (inner (conj s \Scaling x - z) (conj s \Scaling x' - z')) (inner (conj s \Scaling x) (conj s \Scaling x') -_C inner (conj s \Scaling x) z' -_C (inner z (conj s \Scaling x') -_C inner z z')) (s *_C (conj s *_C q) -_C s *_C p -_C (conj s *_C p -_C t)) (product_of_differences E (conj s \Scaling x) z (conj s \Scaling x') z')
+      (four_differences E (inner (conj s \Scaling x) (conj s \Scaling x')) (s *_C (conj s *_C q)) (inner (conj s \Scaling x) z') (s *_C p) (inner z (conj s \Scaling x')) (conj s *_C p) (inner z z') t
+        (eq_trans Complex (inner (conj s \Scaling x) (conj s \Scaling x')) (s *_C inner x (conj s \Scaling x')) (s *_C (conj s *_C q)) (conj_moves_out E s x (conj s \Scaling x')) (eq_map Complex Complex (r. s *_C r) (inner x (conj s \Scaling x')) (conj s *_C q) (ip_scale_right E (conj s) x x')))
+        (conj_moves_out E s x z') (eq_trans Complex (inner z (conj s \Scaling x')) (conj s *_C inner z x') (conj s *_C p) (ip_scale_right E (conj s) z x') (eq_map Complex Complex (r. conj s *_C r) (inner z x') p o)) (refl t))
+    show inner (s \Scaling x - z) (s \Scaling x' - z') =_C inner (conj s \Scaling x - z) (conj s \Scaling x' - z') by eq_trans Complex (inner (s \Scaling x - z) (s \Scaling x' - z')) (conj s *_C (s *_C q) -_C conj s *_C p -_C (s *_C p -_C t)) (inner (conj s \Scaling x - z) (conj s \Scaling x' - z')) m
+      (eq_trans Complex (conj s *_C (s *_C q) -_C conj s *_C p -_C (s *_C p -_C t)) (s *_C (conj s *_C q) -_C s *_C p -_C (conj s *_C p -_C t)) (inner (conj s \Scaling x - z) (conj s \Scaling x' - z')) (shifted_products_law (cf_ring (field_of E)) s (conj s) q p t) (eq_sym Complex (inner (conj s \Scaling x - z) (conj s \Scaling x' - z')) (s *_C (conj s *_C q) -_C s *_C p -_C (conj s *_C p -_C t)) n))
+  qed ;
+Section (G : Relation E) (to : (Forall (x z : Vec) (g : G x z) -> S x z)) ;
+Schema shifted_perp_step (x z : Vec) (g : S x z) (p q : Vec) (k : G p q) (v : Vec) (e : conj s \Scaling p - q = v) (o : inner (s \Scaling x - z) (s \Scaling p - q) =_C 0_C) : inner (conj s \Scaling x - z) v =_C 0_C :=
+  (transport Vec (r. inner (conj s \Scaling x - z) r =_C 0_C) (conj s \Scaling p - q) v e (eq_trans Complex (inner (conj s \Scaling x - z) (conj s \Scaling p - q)) (inner (s \Scaling x - z) (s \Scaling p - q)) 0_C (eq_sym Complex (inner (s \Scaling x - z) (s \Scaling p - q)) (inner (conj s \Scaling x - z) (conj s \Scaling p - q)) (shifted_products E S y s x z p q g (to p q k))) o)) ;
+Schema lower_perp_step (x z : Vec) (g : S x z) (p q : Vec) (k : G p q) (v : Vec) (e : s \Scaling p - q = v) (o : inner (conj s \Scaling x - z) (conj s \Scaling p - q) =_C 0_C) : inner (s \Scaling x - z) v =_C 0_C :=
+  (transport Vec (r. inner (s \Scaling x - z) r =_C 0_C) (s \Scaling p - q) v e (eq_trans Complex (inner (s \Scaling x - z) (s \Scaling p - q)) (inner (conj s \Scaling x - z) (conj s \Scaling p - q)) 0_C (shifted_products E S y s x z p q g (to p q k)) o)) ;
+Schema upper_from_lower (x z : Vec) (g : S x z) (i : (lowerDefect E G s) (s \Scaling x - z)) : (upperDefect E G s) (conj s \Scaling x - z) :=
+  (upper_defect_from_perp E G s (conj s \Scaling x - z) (fn (v : Vec) (j : (ValuesOf E (ShiftedGraph E G (conj s))) v) => exists_elim (p. k. shifted_perp_step E S y s G to x z g p (conj s \Scaling p - v) k v (calc conj s \Scaling p - (conj s \Scaling p - v) = v by algebra) ((defect_is_perp E G s (s \Scaling x - z) i) (s \Scaling p - (conj s \Scaling p - v)) (value_of_shift E G s p (conj s \Scaling p - v) k))) j)) ;
+Schema lower_from_upper (x z : Vec) (g : S x z) (i : (upperDefect E G s) (conj s \Scaling x - z)) : (lowerDefect E G s) (s \Scaling x - z) :=
+  (perp_adjoint_value E G s (s \Scaling x - z) (fn (v : Vec) (j : (ValuesOf E (ShiftedGraph E G s)) v) => exists_elim (p. k. lower_perp_step E S y s G to x z g p (s \Scaling p - v) k v (calc s \Scaling p - (s \Scaling p - v) = v by algebra) (upper_defect_is_perp E G s (conj s \Scaling x - z) i p (s \Scaling p - v) k)) j)) ;
+Schema transform_kept (b a b' a' : Vec) (w : (defectTransform E G S s) b a) (w' : (defectTransform E G S s) b' a') : inner a a' =_C inner b b' :=
+  (exists_elim (x. i. exists_elim (z. j. exists_elim (x'. i'. exists_elim (z'. j'. eq_trans Complex (inner a a') (inner (conj s \Scaling x - z) (conj s \Scaling x' - z')) (inner b b') (eq_map2 Vec Vec Complex (r. t. inner r t) a (conj s \Scaling x - z) a' (conj s \Scaling x' - z') (snd (snd j)) (snd (snd j')))
+    (eq_trans Complex (inner (conj s \Scaling x - z) (conj s \Scaling x' - z')) (inner (s \Scaling x - z) (s \Scaling x' - z')) (inner b b') (eq_sym Complex (inner (s \Scaling x - z) (s \Scaling x' - z')) (inner (conj s \Scaling x - z) (conj s \Scaling x' - z')) (shifted_products E S y s x z x' z' (fst j) (fst j')))
+      (eq_sym Complex (inner b b') (inner (s \Scaling x - z) (s \Scaling x' - z')) (eq_map2 Vec Vec Complex (r. t. inner r t) b (s \Scaling x - z) b' (s \Scaling x' - z') (fst (snd j)) (fst (snd j')))))) i') (snd w')) i) (snd w)) ;
+Schema transform_upper (b a : Vec) (w : (defectTransform E G S s) b a) : (upperDefect E G s) a :=
+  (exists_elim (x. i. exists_elim (z. j. transport Vec (r. (upperDefect E G s) r) (conj s \Scaling x - z) a (eq_sym Vec a (conj s \Scaling x - z) (snd (snd j))) (upper_from_lower E S y s G to x z (fst j) (transport Vec (r. (lowerDefect E G s) r) b (s \Scaling x - z) (fst (snd j)) (fst w)))) i) (snd w)) ;
+Schema transform_pair (x z b a : Vec) (g : S x z) (i : (lowerDefect E G s) b) (e : b = s \Scaling x - z) (e' : a = conj s \Scaling x - z) : (defectTransform E G S s) b a :=
+  (both ((lowerDefect E G s) b) (Exists (x z : Vec) * Both (S x z) (Both (b = s \Scaling x - z) (a = conj s \Scaling x - z))) i (exists_intro (x. (Exists (z : Vec) * Both (S x z) (Both (b = s \Scaling x - z) (a = conj s \Scaling x - z)))) x (exists_intro (z. Both (S x z) (Both (b = s \Scaling x - z) (a = conj s \Scaling x - z))) z
+    (both (S x z) (Both (b = s \Scaling x - z) (a = conj s \Scaling x - z)) g (both (b = s \Scaling x - z) (a = conj s \Scaling x - z) e e'))))) ;
+Schema transform_total (b : Vec) (i : (lowerDefect E G s) b) (o : (ValuesOf E (ShiftedGraph E S s)) b) : (Exists (a : Vec) * (defectTransform E G S s) b a) :=
+  (exists_elim (x. g. exists_intro (a. (defectTransform E G S s) b a) (conj s \Scaling x - (s \Scaling x - b)) (transform_pair E S y s G to x (s \Scaling x - b) b (conj s \Scaling x - (s \Scaling x - b)) g i (calc b = s \Scaling x - (s \Scaling x - b) by algebra) (refl (conj s \Scaling x - (s \Scaling x - b))))) o) ;
+Schema transform_onto (a : Vec) (i : (upperDefect E G s) a) (o : (ValuesOf E (ShiftedGraph E S (conj s))) a) : (Exists (b : Vec) * (defectTransform E G S s) b a) :=
+  (exists_elim (x. g. exists_intro (b. (defectTransform E G S s) b a) (s \Scaling x - (conj s \Scaling x - a)) (transform_pair E S y s G to x (conj s \Scaling x - a) (s \Scaling x - (conj s \Scaling x - a)) a g
+    (lower_from_upper E S y s G to x (conj s \Scaling x - a) g (transport Vec (r. (upperDefect E G s) r) a (conj s \Scaling x - (conj s \Scaling x - a)) (calc a = conj s \Scaling x - (conj s \Scaling x - a) by algebra) i)) (refl (s \Scaling x - (conj s \Scaling x - a))) (calc a = conj s \Scaling x - (conj s \Scaling x - a) by algebra))) o) ;
+End ;
+End ;
+Schema isometry_from_extension (em : ExcludedMiddle) (h : HilbertSpace E) (G S : Relation E) (t : SelfAdjointGraph E S) (to : (Forall (x z : Vec) (g : G x z) -> S x z)) (s : Complex) (n : imaginarySquare E s ≠_R 0_R) (n' : imaginarySquare E (conj s) ≠_R 0_R) : IsDefectIsometry E G s (defectTransform E G S s) :=
+  proof
+    let D := (defectTransform E G S s)
+    let A := (lowerDefect E G s)
+    let B := (upperDefect E G s)
+    have p : (Forall (b a : Vec) (g : D b a) -> Both (A b) (B a)) by (fn (b a : Vec) (g : D b a) => both (A b) (B a) (fst g) (transform_upper E S (fst t) s G to b a g))
+    have q : RelatesOnto E D A B by both (Forall (b : Vec) (i : A b) -> (Exists (a : Vec) * D b a)) (Forall (a : Vec) (i : B a) -> (Exists (b : Vec) * D b a)) (fn (b : Vec) (i : A b) => transform_total E S (fst t) s G to b i (selfadjoint_shift_onto em E h S t s n b)) (fn (a : Vec) (i : B a) => transform_onto E S (fst t) s G to a i (selfadjoint_shift_onto em E h S t (conj s) n' a))
+    have r : RelationKeepsProducts E D by (fn (b a b' a' : Vec) (g : D b a) (g' : D b' a') => transform_kept E S (fst t) s G to b a b' a' g g')
+    show IsDefectIsometry E G s D by both (Forall (b a : Vec) (g : D b a) -> Both (A b) (B a)) (Both (RelatesOnto E D A B) (RelationKeepsProducts E D)) p (both (RelatesOnto E D A B) (RelationKeepsProducts E D) q r)
+  qed ;
+
+# ---- Theorem 2.24 ----
+
+Schema isometry_of_closure (G : Relation E) (s : Complex) (W : Relation E) (d : IsDefectIsometry E G s W) : IsDefectIsometry E (closureGraph E G) s W :=
+  proof
+    let H := (closureGraph E G)
+    let A := (lowerDefect E H s)
+    let B := (upperDefect E H s)
+    have back : (Forall (w v : Vec) (a : (AdjointGraph E H) w v) -> (AdjointGraph E G) w v) by (fn (w v : Vec) (a : (AdjointGraph E H) w v) => adjoint_reverses E G H (fn (x z : Vec) (g : G x z) => graph_in_closure E G x z g) w v a)
+    have p : (Forall (b a : Vec) (g : W b a) -> Both (A b) (B a)) by (fn (b a : Vec) (g : W b a) => both (A b) (B a) (closure_same_adjoint E G b (conj s \Scaling b) (fst ((fst d) b a g))) (closure_same_adjoint E G a (s \Scaling a) (snd ((fst d) b a g))))
+    have q : RelatesOnto E W A B by both (Forall (b : Vec) (i : A b) -> (Exists (a : Vec) * W b a)) (Forall (a : Vec) (i : B a) -> (Exists (b : Vec) * W b a)) (fn (b : Vec) (i : A b) => (fst (fst (snd d))) b (back b (conj s \Scaling b) i)) (fn (a : Vec) (i : B a) => (snd (fst (snd d))) a (back a (s \Scaling a) i))
+    show IsDefectIsometry E H s W by both (Forall (b a : Vec) (g : W b a) -> Both (A b) (B a)) (Both (RelatesOnto E W A B) (RelationKeepsProducts E W)) p (both (RelatesOnto E W A B) (RelationKeepsProducts E W) q (snd (snd d)))
+  qed ;
+# S is self-adjoint and extends G.
+# Example: for G = i d/dx on the smooth functions with compact support in ]0, 1[: i d/dx on the f with f(0) = f(1).
+# Counterexample: the closure of the same G, which is not self-adjoint.
+abbrevFm IsSelfAdjointExtension (G S : Relation E) := Both (SelfAdjointGraph E S) (Forall (x z : Vec) (g : G x z) -> S x z) ;
+Schema extension_of_closure (em : ExcludedMiddle) (h : HilbertSpace E) (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R) (n' : imaginarySquare E (conj s) ≠_R 0_R) (W : Relation E) (d : IsDefectIsometry E G s W) : IsSelfAdjointExtension E G (extendedBy E (closureGraph E G) s W) :=
+  (both (SelfAdjointGraph E (extendedBy E (closureGraph E G) s W)) (Forall (x z : Vec) (g : G x z) -> (extendedBy E (closureGraph E G) s W) x z)
+    (extension_from_isometry E (closureGraph E G) (closure_symmetric E G y) s W (isometry_of_closure E G s W d) em h (closure_linear E G l) (closure_is_closed E G) n n')
+    (fn (x z : Vec) (g : G x z) => extension_contains E (closureGraph E G) (closure_symmetric E G y) s W (isometry_of_closure E G s W d) x z (graph_in_closure E G x z g))) ;
+# Theorem 2.24
+Schema selfadjoint_extension_exists_iff (em : ExcludedMiddle) (h : HilbertSpace E) (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R) (n' : imaginarySquare E (conj s) ≠_R 0_R)
+    : Both (Forall (i : (Exists (S : Relation E) * IsSelfAdjointExtension E G S)) -> (Exists (W : Relation E) * IsDefectIsometry E G s W)) (Forall (i : (Exists (W : Relation E) * IsDefectIsometry E G s W)) -> (Exists (S : Relation E) * IsSelfAdjointExtension E G S)) :=
+  (both (Forall (i : (Exists (S : Relation E) * IsSelfAdjointExtension E G S)) -> (Exists (W : Relation E) * IsDefectIsometry E G s W)) (Forall (i : (Exists (W : Relation E) * IsDefectIsometry E G s W)) -> (Exists (S : Relation E) * IsSelfAdjointExtension E G S))
+    (fn (i : (Exists (S : Relation E) * IsSelfAdjointExtension E G S)) => exists_elim (S. t. exists_intro (W. IsDefectIsometry E G s W) (defectTransform E G S s) (isometry_from_extension E em h G S (fst t) (snd t) s n n')) i)
+    (fn (i : (Exists (W : Relation E) * IsDefectIsometry E G s W)) => exists_elim (W. d. exists_intro (S. IsSelfAdjointExtension E G S) (extendedBy E (closureGraph E G) s W) (extension_of_closure E em h G l y s n n' W d)) i)) ;
+End ;

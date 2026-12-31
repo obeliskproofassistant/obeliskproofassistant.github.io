@@ -1,0 +1,248 @@
+# texts/functional_analysis/near_identity.obt
+# A linear relation N on a Hilbert space E whose value v at w is near w itself, |w - v|^2 <= c |w|^2 with c < 1, takes every value. For an operator B with
+# |B w|^2 <= c |w|^2 this says that 1 - B takes every value. The theorem of Kato and Rellich (kato_rellich.obt) rests on it.
+#
+# How to read the names:
+#   NearIdentity N c     0 <= c, c < 1, and |w - v|^2 <= c |w|^2 if v is a value of N at w
+# Proved:
+# - weighted_square: e |v + r|^2 <= (1 + e) (|v|^2 + e |r|^2) for each real e;
+# - near_identity_bounded, near_identity_large: |v|^2 <= (2 + 2 c) |w|^2, and m |w|^2 <= |v|^2 for some m > 0;
+# - near_identity_perp: only 0 is orthogonal to all values;
+# - near_identity_onto: every vector is a value.
+#
+# [WHY] The usual proof sums the series 1 + B + B^2 + ... . Here the values are a closed set by the lower bound m, and nothing but 0 is orthogonal to them
+# (linear_relation.obt), so no series and no sequence is chosen.
+# Premises, only for near_identity_onto: em (excluded middle) and h (E is a HilbertSpace).
+use "linear_relation.obt";
+use "selfadjoint_spectrum.obt";
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+
+# with a = <v, v>, b = <v, r>, d = <r, v>, k = <r, r>
+Schema weighted_identity (e a b d k : F)
+    : a + (- (e * b)) + (- (e * d)) + e * (e * k) + e * (a + b + (d + k)) = a + e * a + e * (k + e * k) :=
+  calc a + (- (e * b)) + (- (e * d)) + e * (e * k) + e * (a + b + (d + k)) = a + e * a + e * (k + e * k) by algebra ;
+Schema back_identity (e a b d k : F) : a + (- (e * b)) + (- (e * (d + (- (e * k))))) = a + (- (e * b)) + (- (e * d)) + e * (e * k) :=
+  calc a + (- (e * b)) + (- (e * (d + (- (e * k))))) = a + (- (e * b)) + (- (e * d)) + e * (e * k) by algebra ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+# With t = |w|^2, n = |v|^2, q = |w - v|^2 <= c t and c + 2 e <= 1 the inequality e t <= (1 + e) (n + e q) gives e e t <= (1 + e) n.
+Schema large_from_weighted (e c t n q : Scalar) (e0 : 0 < e) (t0 : 0 <= t) (s : c + (e + e) = 1) (c1 : c <= 1) (l : q <= c * t)
+    (h : e * t <= n + e * n + e * (q + e * q)) : e * e * t <= (1 + e) * n :=
+  proof
+    have a : e * q <= e * (c * t) by fmul_le K q (c * t) e (fst e0) l
+    have a' : e * (c * t) <= e * t
+      by (fmul_le K (c * t) t e (fst e0)
+        (fle_eq K (t * c) (c * t) (t * 1) t (calc t * c = c * t by algebra) (calc t * 1 = t by algebra) (fmul_le K c 1 t t0 c1)))
+    have b : q + e * q <= c * t + e * t by fle_add_both K q (c * t) (e * q) (e * t) l (fle_trans K (e * q) (e * (c * t)) (e * t) a a')
+    have d : e * t <= n + e * n + e * (c * t + e * t)
+      by (fle_trans K (e * t) (n + e * n + e * (q + e * q)) (n + e * n + e * (c * t + e * t)) h
+        (fle_eq K (e * (q + e * q) + (n + e * n)) (n + e * n + e * (q + e * q)) (e * (c * t + e * t) + (n + e * n)) (n + e * n + e * (c * t + e * t))
+          (calc e * (q + e * q) + (n + e * n) = n + e * n + e * (q + e * q) by algebra)
+          (calc e * (c * t + e * t) + (n + e * n) = n + e * n + e * (c * t + e * t) by algebra)
+          (fle_add K (e * (q + e * q)) (e * (c * t + e * t)) (n + e * n) (fmul_le K (q + e * q) (c * t + e * t) e (fst e0) b))))
+    show e * e * t <= (1 + e) * n
+      by (fle_add_cancel K (e * e * t) ((1 + e) * n) (e * (c * t + e * t))
+        (fle_eq K (e * t) (e * e * t + e * (c * t + e * t)) (n + e * n + e * (c * t + e * t)) ((1 + e) * n + e * (c * t + e * t))
+          (calc e * t
+            = e * (1 * t)                      by algebra
+            = e * ((c + (e + e)) * t)          by sym s
+            = e * e * t + e * (c * t + e * t)  by algebra)
+          (calc n + e * n + e * (c * t + e * t) = (1 + e) * n + e * (c * t + e * t) by algebra)
+          d))
+  qed ;
+
+# 2 + 2 c
+abbrevTerm collectedBound (c : Scalar) : Scalar := 1 + 1 + (c + c) ;
+Schema collected_nonneg (c : Scalar) (c0 : 0 <= c) : 0 <= collectedBound K c :=
+  (fadd_nonneg K (1 + 1) (c + c) (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) (fadd_nonneg K c c c0 c0)) ;
+Schema collected_bound (c t n q : Scalar) (l : q <= c * t) (h : n <= t + t + (q + q)) : n <= collectedBound K c * t :=
+  (fle_trans K n (t + t + (q + q)) (collectedBound K c * t) h
+    (fle_eq K (q + q + (t + t)) (t + t + (q + q)) (c * t + c * t + (t + t)) (collectedBound K c * t)
+      (calc q + q + (t + t) = t + t + (q + q) by algebra)
+      (calc c * t + c * t + (t + t) = (1 + 1 + (c + c)) * t by algebra)
+      (fle_add K (q + q) (c * t + c * t) (t + t) (fle_add_both K q (c * t) q (c * t) l l)))) ;
+
+# e = (1 - c)/2, and m = e e / (1 + e)
+abbrevTerm halfRest (c : Scalar) : Scalar := fhalf K * (1 - c) ;
+abbrevTerm lowerBound (c : Scalar) : Scalar := inv (1 + halfRest K c) * (halfRest K c * halfRest K c) ;
+Schema half_rest_pos (c : Scalar) (c1 : c < 1) : 0 < halfRest K c := (fhalf_of_pos K (1 - c) (fsub_pos K c 1 c1)) ;
+Schema half_rest_sum (c : Scalar) : c + (halfRest K c + halfRest K c) = 1 :=
+  (calc c + (fhalf K * (1 - c) + fhalf K * (1 - c))
+    = c + (1 - c)  by fhalf_sum K (1 - c)
+    = 1            by algebra) ;
+Schema one_plus_pos (e : Scalar) (e0 : 0 < e) : 0 < 1 + e := (fadd_pos_right K 1 e (fst (fzero_lt_one K)) e0) ;
+Schema lower_bound_pos (c : Scalar) (c1 : c < 1) : 0 < lowerBound K c :=
+  (fmul_pos K (inv (1 + halfRest K c)) (halfRest K c * halfRest K c)
+    (finv_pos K (1 + halfRest K c) (one_plus_pos K (halfRest K c) (half_rest_pos K c c1)))
+    (fmul_pos K (halfRest K c) (halfRest K c) (half_rest_pos K c c1) (half_rest_pos K c c1))) ;
+Schema lower_bound_law (c : Scalar) (c1 : c < 1) (t n : Scalar) (h : halfRest K c * halfRest K c * t <= (1 + halfRest K c) * n)
+    : lowerBound K c * t <= n :=
+  (fle_eq K (inv (1 + halfRest K c) * (halfRest K c * halfRest K c * t)) (lowerBound K c * t) n n
+    (eq_sym Scalar (lowerBound K c * t) (inv (1 + halfRest K c) * (halfRest K c * halfRest K c * t))
+      (rmul_assoc Ring (inv (1 + halfRest K c)) (halfRest K c * halfRest K c) t)) (refl n)
+    (divide_bound_left K (1 + halfRest K c) (halfRest K c * halfRest K c * t) n (one_plus_pos K (halfRest K c) (half_rest_pos K c c1)) h)) ;
+
+# (1 - c) n <= 0 from n <= c n
+Schema rest_multiple (c n : Scalar) (h : n <= c * n) : (1 - c) * n <= 0 :=
+  (fle_eq K (n - c * n) ((1 - c) * n) (c * n - c * n) 0 (calc n - c * n = (1 - c) * n by algebra) (calc c * n - c * n = 0 by algebra)
+    (fle_add K n (c * n) (-(c * n)) h)) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# <v - e r, v - e r> for a real e
+Schema product_moved_back (e : Real) (v r : Vec)
+    : inner (vsub E v (complex e \Scaling r)) (vsub E v (complex e \Scaling r))
+      =_C inner v v +_C (gneg C (complex e *_C inner v r)) +_C (gneg C (complex e *_C inner r v)) +_C complex e *_C (complex e *_C inner r r) :=
+  proof
+    let k := (complex e)
+    let u := (vsub E v (k \Scaling r))
+    have a : inner v u =_C inner v v -_C k *_C inner v r
+      by (calc inner v u
+        =_C inner v v -_C inner v (k \Scaling r)  by group_hom_sub (vectors E) C (z. inner v z) (y. z. ip_add_right E v y z) v (k \Scaling r)
+        =_C inner v v -_C k *_C inner v r         by ip_scale_right E k v r)
+    have b : inner r u =_C inner r v -_C k *_C inner r r
+      by (calc inner r u
+        =_C inner r v -_C inner r (k \Scaling r)  by group_hom_sub (vectors E) C (z. inner r z) (y. z. ip_add_right E r y z) v (k \Scaling r)
+        =_C inner r v -_C k *_C inner r r         by ip_scale_right E k r r)
+    have d : inner (k \Scaling r) u =_C k *_C inner r u
+      by (calc inner (k \Scaling r) u
+        =_C conj k *_C inner r u  by ip_scale_left E k r u
+        =_C k *_C inner r u       by cbar_real E e)
+    show inner u u =_C inner v v +_C (gneg C (k *_C inner v r)) +_C (gneg C (k *_C inner r v)) +_C k *_C (k *_C inner r r)
+      by (calc inner u u
+        =_C inner v u -_C inner (k \Scaling r) u  by group_hom_sub (vectors E) C (z. inner z u) (y. z. ip_add_left E y z u) v (k \Scaling r)
+        =_C inner v u -_C k *_C inner r u         by d
+        =_C inner v u -_C k *_C (inner r v -_C k *_C inner r r)  by b
+        =_C (inner v v -_C k *_C inner v r) -_C k *_C (inner r v -_C k *_C inner r r)  by a
+        =_C inner v v +_C (gneg C (k *_C inner v r)) +_C (gneg C (k *_C inner r v)) +_C k *_C (k *_C inner r r)
+            by back_identity (cf_ring (field_of E)) k (inner v v) (inner v r) (inner r v) (inner r r))
+  qed ;
+
+# e |v + r|^2 <= |v|^2 + e |v|^2 + e (|r|^2 + e |r|^2), as the difference is |v - e r|^2
+Schema weighted_square (e : Real) (v r : Vec)
+    : e *_R sqnorm (v + r) <=_R sqnorm v +_R e *_R sqnorm v +_R e *_R (sqnorm r +_R e *_R sqnorm r) :=
+  proof
+    let k := (complex e)
+    let u := (vsub E v (k \Scaling r))
+    let n := (sqnorm v)
+    let q := (sqnorm r)
+    have a : complex (sqnorm u +_R e *_R sqnorm (v + r)) =_C complex (n +_R e *_R n +_R e *_R (q +_R e *_R q))
+      by (calc complex (sqnorm u +_R e *_R sqnorm (v + r))
+        =_C complex (sqnorm u) +_C complex (e *_R sqnorm (v + r))  by creal_add E (sqnorm u) (e *_R sqnorm (v + r))
+        =_C inner u u +_C complex (e *_R sqnorm (v + r))           by square_real E u
+        =_C inner u u +_C k *_C complex (sqnorm (v + r))           by creal_mul E e (sqnorm (v + r))
+        =_C inner u u +_C k *_C inner (v + r) (v + r)              by square_real E (v + r)
+        =_C inner u u +_C k *_C (inner v v +_C inner v r +_C (inner r v +_C inner r r))
+            by (square_of_sum (vectors E) C (fn (y z : el (vectors E)) => inner y z) (fst (fst (space_laws E)))
+              (fst (snd (fst (space_laws E)))) v r)
+        =_C inner v v +_C (gneg C (k *_C inner v r)) +_C (gneg C (k *_C inner r v)) +_C k *_C (k *_C inner r r)
+            +_C k *_C (inner v v +_C inner v r +_C (inner r v +_C inner r r))  by product_moved_back E e v r
+        =_C inner v v +_C k *_C inner v v +_C k *_C (inner r r +_C k *_C inner r r)
+            by weighted_identity (cf_ring (field_of E)) k (inner v v) (inner v r) (inner r v) (inner r r)
+        =_C complex n +_C k *_C complex n +_C k *_C (complex q +_C k *_C complex q)
+            by (eq_map2 Complex Complex Complex (y. z. y +_C k *_C y +_C k *_C (z +_C k *_C z)) (inner v v) (complex n) (inner r r) (complex q)
+              (eq_sym Complex (complex n) (inner v v) (square_real E v)) (eq_sym Complex (complex q) (inner r r) (square_real E r)))
+        =_C complex n +_C k *_C complex n +_C k *_C (complex q +_C complex (e *_R q))    by sym creal_mul E e q
+        =_C complex n +_C k *_C complex n +_C k *_C complex (q +_R e *_R q)              by sym creal_add E q (e *_R q)
+        =_C complex n +_C k *_C complex n +_C complex (e *_R (q +_R e *_R q))            by sym creal_mul E e (q +_R e *_R q)
+        =_C complex n +_C complex (e *_R n) +_C complex (e *_R (q +_R e *_R q))          by sym creal_mul E e n
+        =_C complex (n +_R e *_R n) +_C complex (e *_R (q +_R e *_R q))                  by sym creal_add E n (e *_R n)
+        =_C complex (n +_R e *_R n +_R e *_R (q +_R e *_R q))  by sym creal_add E (n +_R e *_R n) (e *_R (q +_R e *_R q)))
+    show e *_R sqnorm (v + r) <=_R n +_R e *_R n +_R e *_R (q +_R e *_R q)
+      by (fle_eq Reals (0_R +_R e *_R sqnorm (v + r)) (e *_R sqnorm (v + r)) (sqnorm u +_R e *_R sqnorm (v + r))
+        (n +_R e *_R n +_R e *_R (q +_R e *_R q))
+        (gzero_left R (e *_R sqnorm (v + r)))
+        (creal_injective E (sqnorm u +_R e *_R sqnorm (v + r)) (n +_R e *_R n +_R e *_R (q +_R e *_R q)) a)
+        (fle_add Reals 0_R (sqnorm u) (e *_R sqnorm (v + r)) (square_nonneg E u)))
+  qed ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# ---- relations near the identity ----
+
+# Each value v of N at w has |w - v|^2 <= c |w|^2, with 0 <= c < 1.
+# Example: N w v = (v = w/2) with c = 1/4.
+# Counterexample: N w v = (v = 0), for every c < 1, if E is not {0}.
+abbrevFm NearIdentity (N : Relation E) (c : Real) :=
+  Both (Both (0_R <=_R c) (c <_Reals 1_R)) (Forall (w v : Vec) (a : N w v) -> dsq E w v <=_R c *_R sqnorm w) ;
+
+# |v|^2 <= 2 |w|^2 + 2 |w - v|^2
+Schema value_square (w v : Vec) : sqnorm v <=_R sqnorm w +_R sqnorm w +_R (dsq E w v +_R dsq E w v) :=
+  (fle_eq Reals (sqnorm (w + (-(vsub E w v)))) (sqnorm v)
+    (sqnorm w +_R sqnorm w +_R (sqnorm (-(vsub E w v)) +_R sqnorm (-(vsub E w v)))) (sqnorm w +_R sqnorm w +_R (dsq E w v +_R dsq E w v))
+    (eq_map Vec Real (u. sqnorm u) (w + (-(vsub E w v))) v (calc w + (-(w + (- v))) = v by algebra))
+    (eq_map Real Real (u. sqnorm w +_R sqnorm w +_R (u +_R u)) (sqnorm (-(vsub E w v))) (dsq E w v) (square_neg E (vsub E w v)))
+    (square_of_sum_le E w (-(vsub E w v)))) ;
+
+# <w, v> = 0 gives |w|^2 <= |w - v|^2
+Schema orthogonal_far (w v : Vec) (o : inner w v =_C 0_C) : sqnorm w <=_R dsq E w v :=
+  (fle_eq Reals (sqnorm w) (sqnorm w) (sqnorm w +_R sqnorm (- v)) (dsq E w v) (refl (sqnorm w))
+    (eq_sym Real (sqnorm (w + (- v))) (sqnorm w +_R sqnorm (- v))
+      (square_pythagoras E w (- v)
+        (calc inner w (- v)
+          =_C gneg C (inner w v)  by group_hom_neg (vectors E) C (r. inner w r) (r. z. ip_add_right E w r z) v
+          =_C gneg C 0_C          by o
+          =_C 0_C                 by group_neg_zero C)))
+    (fle_add_nonneg Reals (sqnorm w) (sqnorm (- v)) (square_nonneg E (- v)))) ;
+
+Schema near_identity_bounded (N : Relation E) (c : Real) (h : NearIdentity E N c) : ValuesBounded E N (collectedBound Reals c) :=
+  (both (0_R <=_R collectedBound Reals c) (Forall (w v : Vec) (a : N w v) -> sqnorm v <=_R collectedBound Reals c *_R sqnorm w)
+    (collected_nonneg Reals c (fst (fst h)))
+    (fn (w v : Vec) (g : N w v) =>
+      (collected_bound Reals c (sqnorm w) (sqnorm v) (dsq E w v) ((snd h) w v g) (value_square E w v)))) ;
+
+# |w|^2 <= |v|^2 / m with m = e e / (1 + e), where c + 2 e = 1
+Schema near_identity_weighted (N : Relation E) (c : Real) (h : NearIdentity E N c) (e : Real) (e0 : pos E e) (s : c +_R (e +_R e) =_R 1_R)
+    (w v : Vec) (g : N w v) : (e *_R e) *_R sqnorm w <=_R (1_R +_R e) *_R sqnorm v :=
+  (large_from_weighted Reals e c (sqnorm w) (sqnorm v) (dsq E w v) e0 (square_nonneg E w) s (fst (snd (fst h))) ((snd h) w v g)
+    (fle_eq Reals (e *_R sqnorm (v + (vsub E w v))) (e *_R sqnorm w)
+      (sqnorm v +_R e *_R sqnorm v +_R e *_R (dsq E w v +_R e *_R dsq E w v)) (sqnorm v +_R e *_R sqnorm v +_R e *_R (dsq E w v +_R e *_R dsq E w v))
+      (eq_map Vec Real (u. e *_R sqnorm u) (v + (vsub E w v)) w (calc v + (w + (- v)) = w by algebra))
+      (refl (sqnorm v +_R e *_R sqnorm v +_R e *_R (dsq E w v +_R e *_R dsq E w v)))
+      (weighted_square E e v (vsub E w v)))) ;
+
+# m |w|^2 <= |v|^2 with the m of lowerBound
+Schema near_identity_large (N : Relation E) (c : Real) (h : NearIdentity E N c) : ValuesLarge E N (lowerBound Reals c) :=
+  (both (pos E (lowerBound Reals c)) (Forall (w v : Vec) (a : N w v) -> lowerBound Reals c *_R sqnorm w <=_R sqnorm v)
+    (lower_bound_pos Reals c (snd (fst h)))
+    (fn (w v : Vec) (g : N w v) =>
+      (lower_bound_law Reals c (snd (fst h)) (sqnorm w) (sqnorm v)
+        (near_identity_weighted E N c h (halfRest Reals c) (half_rest_pos Reals c (snd (fst h))) (half_rest_sum Reals c) w v g)))) ;
+
+# If w is orthogonal to its own value v, then |w|^2 <= |w - v|^2 <= c |w|^2, so w = 0.
+Schema near_identity_perp (N : Relation E) (c : Real) (h : NearIdentity E N c) (t : HasValues E N) : OnlyZeroPerp E (ValuesOf E N) :=
+  (fn (w : Vec) (o : (PerpOf E (ValuesOf E N)) w) =>
+    (exists_elim
+      (v. g. (square_definite E w
+          (zero_of_multiple Reals (rsub (ring Reals) 1_R c) (sqnorm w) (fsub_pos Reals c 1_R (snd (fst h))) (square_nonneg E w)
+            (rest_multiple Reals c (sqnorm w)
+              (fle_trans Reals (sqnorm w) (dsq E w v) (c *_R sqnorm w)
+                (orthogonal_far E w v (o v (exists_intro (z. N z v) w g)))
+                ((snd h) w v g))))))
+      (t w))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# Every vector is a value of N.
+Schema near_identity_onto (h : HilbertSpace E) (N : Relation E) (l : IsLinearRelation E N) (c : Real) (i : NearIdentity E N c) (y : Vec)
+    : (ValuesOf E N) y :=
+  (every_value em E h N l (collectedBound Reals c) (lowerBound Reals c) (near_identity_bounded E N c i) (near_identity_large E N c i)
+    (near_identity_perp E N c i (snd (snd l))) y) ;
+
+End ;

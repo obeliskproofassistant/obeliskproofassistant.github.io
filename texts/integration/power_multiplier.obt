@@ -1,0 +1,114 @@
+# texts/integration/power_multiplier.obt
+# The multiplication by a measurable real function V on L^2(K^n), the case of the thesis (#19, chapter 1): it is self-adjoint on the domain of all f with V f in
+# L^2(K^n), this domain is dense, and the spectrum is the essential range of V. For an unbounded V such as |x|^2 too: this is minus the Laplacian on the side of the
+# Fourier transform.
+#
+#   power_constant_measurable, power_seen     the premises of l2_unbounded_multiplier.obt and l2_multiplier_spectrum.obt that ask something of the integral
+#   power_multiplier_selfadjoint, power_multiplier_dense, power_multiplier_spectrum     the three statements
+#
+# Letters and premises: as in l2_power_space.obt.
+use "l2_power_space.obt";
+use "l2_multiplier_spectrum.obt";
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (I : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z)))))
+  (v : (GivesLineValues (cf_reals Z) I)) (n : Nat) ;
+let K := (cf_reals Z) ;
+let Real := (rel (ring K)) ;
+let Number := (rel (cf_ring Z)) ;
+let Space := (normedPower K n) ;
+open power_signs K I n ;
+Section (cc : (CountableChoice (Pi (n' : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat (rel (ring K))))
+  (uc : (UniqueChoice Points (rel (ring K)))) ;
+let PowerSimple := (power_simple_integral em Z complete rpart ipart join p I v n) ;
+let Laws := (power_l2_laws em Z complete rpart ipart join p I v n cc un uc) ;
+let Products := (bump_products K (normedPower K n)) ;
+
+Schema power_constant_measurable (c : Real) : (IsMeasurable K Points Simple Power (fn (x : Points) => c)) :=
+  (bump_constant_measurable em K complete (normedPower K n) Power (power_integral K I (line_integral_laws em K complete I v) n) cc un uc c) ;
+
+# the function that is 1 for |x| <= k and 0 for |x| >= k + 1, as a function with values in Z
+abbrevTerm plateauNumber (k : Nat) : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) n)))) :=
+  (fn (x : Points) => ((cf_real Z) (plateau K (normedPower K n) (fnat K k) x))) ;
+Schema plateau_in_l2 (k : Nat) : ((IsL2 Z Points Simple Power rpart ipart) (plateauNumber em Z complete rpart ipart join p I v n cc un uc k)) :=
+  (both (IsSquareIntegrable K Points Simple Power (fn (x : Points) => (rpart ((plateauNumber em Z complete rpart ipart join p I v n cc un uc k) x))))
+    (IsSquareIntegrable K Points Simple Power (fn (x : Points) => (ipart ((plateauNumber em Z complete rpart ipart join p I v n cc un uc k) x))))
+    (square_integrable_same em K complete Points Simple Power PowerSimple (fn (x : Points) => (plateau K (normedPower K n) (fnat K k) x))
+      (simple_square_integrable em K complete Points Simple Power PowerSimple Products (fn (x : Points) => (plateau K (normedPower K n) (fnat K k) x))
+        (plateau_is_bump K (normedPower K n) (fnat K k) (fnat_nonneg K k)))
+      (fn (x : Points) => (rpart ((plateauNumber em Z complete rpart ipart join p I v n cc un uc k) x)))
+      (fn (x : Points) =>
+         (eq_sym Real (rpart ((plateauNumber em Z complete rpart ipart join p I v n cc un uc k) x))
+            (plateau K (normedPower K n) (fnat K k) x)
+            (real_real_part Z rpart ipart join p (plateau K (normedPower K n) (fnat K k) x)))))
+    (square_integrable_same em K complete Points Simple Power PowerSimple (fn (x : Points) => (rzero (ring K)))
+       (l2_zero_part em K complete Points Simple Power PowerSimple)
+      (fn (x : Points) => (ipart ((plateauNumber em Z complete rpart ipart join p I v n cc un uc k) x)))
+      (fn (x : Points) =>
+         (eq_sym Real (ipart ((plateauNumber em Z complete rpart ipart join p I v n cc un uc k) x)) (rzero (ring K))
+            (real_imag_part Z rpart ipart join p (plateau K (normedPower K n) (fnat K k) x)))))) ;
+
+# it is not 0 where |x| <= k: its real part is 1
+Schema plateau_not_zero (k : Nat) (x : Points) (a : (flt K (norm (normedPower K n) x) (fnat K k)))
+    (e : (Id Number ((plateauNumber em Z complete rpart ipart join p I v n cc un uc k) x) (rzero (cf_ring Z)))) : False :=
+  ((fpos_ne_zero K (rone (ring K)) (fzero_lt_one K))
+    (eq_trans Real (rone (ring K)) (plateau K (normedPower K n) (fnat K k) x) (rzero (ring K))
+      (eq_sym Real (plateau K (normedPower K n) (fnat K k) x) (rone (ring K)) (plateau_one K (normedPower K n) (fnat K k) x (fst a)))
+      (eq_trans Real (plateau K (normedPower K n) (fnat K k) x)
+         (rpart ((plateauNumber em Z complete rpart ipart join p I v n cc un uc k) x)) (rzero (ring K))
+        (eq_sym Real (rpart ((plateauNumber em Z complete rpart ipart join p I v n cc un uc k) x))
+           (plateau K (normedPower K n) (fnat K k) x)
+           (real_real_part Z rpart ipart join p (plateau K (normedPower K n) (fnat K k) x)))
+        (eq_trans Real (rpart ((plateauNumber em Z complete rpart ipart join p I v n cc un uc k) x))
+           (rpart (rzero (cf_ring Z))) (rzero (ring K))
+           (eq_map Number Real (z. (rpart z)) ((plateauNumber em Z complete rpart ipart join p I v n cc un uc k) x)
+              (rzero (cf_ring Z)) e)
+          (zero_real_part Z rpart ipart join p))))) ;
+Schema power_seen : (SeenBySquares em Z complete Points Simple Power PowerSimple rpart ipart join p) :=
+  (seen_by_sequence em Z complete Points Simple Power PowerSimple rpart ipart join p cc
+     (fn (k : Nat) => (plateauNumber em Z complete rpart ipart join p I v n cc un uc k))
+     (fn (k : Nat) => (plateau_in_l2 em Z complete rpart ipart join p I v n cc un uc k))
+    (fn (x : Points) =>
+       (exists_elim
+          (k. a.
+             (exists_intro
+                (k.
+                   (Not
+                      (Id Number ((plateauNumber em Z complete rpart ipart join p I v n cc un uc k) x)
+                         (rzero (cf_ring Z))))) k
+                (fn
+                   (e :
+                      (Id Number ((plateauNumber em Z complete rpart ipart join p I v n cc un uc k) x)
+                         (rzero (cf_ring Z)))) =>
+                   (plateau_not_zero em Z complete rpart ipart join p I v n cc un uc k x a e))))
+        (archimedean em (mkCompleteOrderedField K complete) (norm (normedPower K n) x))))) ;
+
+# ---- the three statements ----
+# G with m, B, Q is the space L^2(K^n), and R f v says that v is the class of f.
+Section (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z Points)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) (V : (NumFun K Points))
+  (mV : (IsMeasurable K Points Simple Power V)) ;
+let L2 := (mkInnerProductSpace Z G m B Q q) ;
+let A := (MultiplierGraph em Z complete Points Simple Power PowerSimple rpart ipart join p cc un uc Products Laws G m B Q R s V) ;
+let Constants := (fn (c : Real) => (power_constant_measurable em Z complete rpart ipart join p I v n cc un uc c)) ;
+Schema power_multiplier_selfadjoint : (SelfAdjointGraph L2 A) :=
+  (multiplier_graph_selfadjoint em Z complete Points Simple Power PowerSimple rpart ipart join p cc un uc Products
+     Laws G m B Q R s V Constants mV q) ;
+Schema power_multiplier_dense (h : (HilbertSpace L2)) : (DenseDomain L2 A) :=
+  (multiplier_domain_dense em Z complete Points Simple Power PowerSimple rpart ipart join p cc un uc Products Laws G m B Q R s q Constants V mV h) ;
+Schema power_multiplier_spectrum (h : (HilbertSpace L2)) (uv : (UniqueChoice (el G) (el G))) (s' : Number)
+    :
+      (Both
+         (Forall (n' : (InGraphSpectrum L2 A s')) ->
+            (Exists (t : Real) *
+               (Both (Id Number s' ((cf_real Z) t))
+                  (EssentialValue em Z complete Points Simple Power PowerSimple rpart ipart join p V t))))
+        (Forall (v' : (Exists (t : Real) * (Both (Id Number s' ((cf_real Z) t)) (EssentialValue em Z complete Points Simple Power PowerSimple rpart ipart join p V t)))) -> (InGraphSpectrum L2 A s'))) :=
+  (multiplier_spectrum em Z complete Points Simple Power PowerSimple rpart ipart join p cc un uc Products Laws G m B Q
+     R s q Constants V mV h uv (power_seen em Z complete rpart ipart join p I v n cc un uc) s') ;
+End ;
+End ;
+End ;

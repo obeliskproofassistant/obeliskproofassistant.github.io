@@ -1,0 +1,138 @@
+# texts/functional_analysis/moved_factor.obt
+# The integral of (integral of w(t r) y(r) over r) x(t) over t is the integral of (integral of w(t r) x(t) over t) y(r) over r: the kernel w(t r) may be moved from one function to
+# the other. There is no theorem of Fubini here. For each t let e(r, t) be the primitive of r -> w(t r) y(r) that is 0 at r = 0. The integral H(r) of e(r, t) x(t) over t has the derivative
+# y(r) (integral of w(t r) x(t) over t), and for large r the difference e(r, t) - e(-r, t) is near the integral of w(t r) y(r) over r, for all t at once.
+#
+# How to read the names:
+#   FallsAndMoves y N     (1 + |t|)^2 |y t| <= N and |y p - y q| <= N |p - q|
+#   IsTameKernel w        |w u| <= 1 and |w u - w v| <= |u - v|, for example cos and sin
+#   swept t               r -> w(t r) y(r)
+#   IsKernelPartial t r v       v is the integral of swept t from 0 to r
+# Proved:
+# - straight_step_error: |F q - F p - (q - p) F'(p)| <= B (q - p)^2 if |F' r - F' s| <= B |r - s|;
+# - partial_exists, partial_integral_unique, partial_bound, partial_moves, partial_error, partial_limit.
+use "line_primitive.obt" ;
+use "wave_transform.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# Example: y t = 1/(1 + |t|)^2 and N = 2.
+# Counterexample: y t = 1, for each N.
+abbrevFm FallsAndMoves (y : RealMap) (N : Scalar) := (Both (FallsTwice K y N) (Forall (p q : Scalar) -> |y p - y q| <= N * |p - q|)) ;
+# Example: w = cos.
+# Counterexample: w u = 2 u.
+abbrevFm IsTameKernel (w : RealMap) := (Both (Forall (u : Scalar) -> |w u| <= 1) (Forall (u v : Scalar) -> |w u - w v| <= |u - v|)) ;
+Schema one_below (r : Scalar) (r0 : 0 <= r) : 1 <= 1 + r := (fle_add_nonneg K 1 r r0) ;
+Schema grown_size (r z : Scalar) (r0 : 0 <= r) (z0 : 0 <= z) : z <= (1 + r) * z :=
+  (calc z = 1 * z by algebra <= (1 + r) * z by fmul_le_right K 1 (1 + r) z z0 (one_below K r r0)) ;
+Schema falling_below (y : RealMap) (N : Scalar) (h : FallsTwice K y N) (s : Scalar) : |y s| <= N :=
+  ((fn (r0 : 0 <= |s|) (P : 0 <= 1 + |s|) => (calc |y s| <= (1 + |s|) * |y s| by grown_size K (|s|) (|y s|) r0 (fabs_nonneg K (y s)) <= (1 + |s|) *
+    ((1 + |s|) * |y s|) by
+    grown_size K (|s|) ((1 + |s|) * |y s|) r0 (fmul_nonneg K (1 + |s|) (|y s|) P (fabs_nonneg K (y s))) <= N by h s)) (fabs_nonneg K s)
+      (fst (one_and_more_pos K (|s|) (fabs_nonneg K s)))) ;
+Schema falling_moment (y : RealMap) (N : Scalar) (h : FallsTwice K y N) (s : Scalar) : |s| * |y s| <= N :=
+  ((fn (r0 : 0 <= |s|) (P : 0 <= 1 + |s|) => (calc |s| * |y s| <= |s| * |y s| + |y s| by fle_add_nonneg K (|s| * |y s|) (|y s|) (fabs_nonneg K (y s)) =
+    (1 + |s|) * |y s| by algebra <= (1 + |s|) * ((1 + |s|) * |y s|) by
+    grown_size K (|s|) ((1 + |s|) * |y s|) r0 (fmul_nonneg K (1 + |s|) (|y s|) P (fabs_nonneg K (y s))) <= N by h s)) (fabs_nonneg K s)
+      (fst (one_and_more_pos K (|s|) (fabs_nonneg K s)))) ;
+# |a b - a' b'| from the differences of the factors
+Schema factors_move (a b a' b' A B P Q : Scalar) (ha : |a| <= A) (hb : |b'| <= B) (hp : |a - a'| <= P) (hq : |b - b'| <= Q)
+  : |a * b - a' * b'| <= A * Q + P * B :=
+  (calc |a * b - a' * b'| = |a * (b - b') + (a - a') * b'| by algebra <= |a * (b - b')| + |(a - a') * b'| by fabs_triangle K (a * (b - b')) ((a - a') * b')
+    = |a| * |b - b'| + |(a - a') * b'| by fabs_mul K a (b - b') = |a| * |b - b'| + |a - a'| * |b'| by fabs_mul K (a - a') b'
+    <= A * Q + P * B by fle_add_both K (|a| * |b - b'|) (A * Q) (|a - a'| * |b'|) (P * B)
+      (fmul_le_both K (|a|) A (|b - b'|) Q (fabs_nonneg K a) ha (fabs_nonneg K (b - b')) hq)
+      (fmul_le_both K (|a - a'|) P (|b'|) B (fabs_nonneg K (a - a')) hp (fabs_nonneg K b') hb)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+Schema straight_line_slope (c a b : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => -c) (fn (t : Scalar) => (-(t * c))) a b :=
+  (exact_slope K (fn (t : Scalar) => -c) (fn (t : Scalar) => (-(t * c))) a b
+    (fn (p q r : Scalar) => (calc (-(q * c)) - (-(p * c)) = (q - p) * (-c) by algebra))) ;
+Schema straight_step_error (u F : RealMap) (B p q : Scalar) (B0 : 0 <= B) (h : IsCurvePrimitive K Line u F p q)
+  (l : (Forall (r s : Scalar) -> |u r - u s| <= B * |r - s|)) (pq : p <= q)
+  : |F q - F p - (q - p) * u p| <= B * ((q - p) * (q - p)) :=
+  (calc |F q - F p - (q - p) * u p| = |F q + (-(q * u p)) - (F p + (-(p * u p)))| by algebra <= (q - p) * (B * (q - p)) by flat_bound em K Line complete
+    (fn (t : Scalar) => u t + (-(u p))) (fn (t : Scalar) => F t + (-(t * u p))) (B * (q - p)) p q pq
+      (primitive_sum K Line u (fn (t : Scalar) => (-(u p))) F (fn (t : Scalar) => (-(t * u p))) p q h (straight_line_slope em K complete (u p) p q))
+      (fn (r : Scalar) (pr : p <= r) (rq : r <= q) => (calc |u r + (-(u p))| <= B * |r - p| by l r p = B * (r - p) by fabs_of_nonneg K (r - p)
+        (fsub_nonneg K p r pr) <= B * (q - p) by fmul_le K (r - p) (q - p) B B0 (fle_add K r q (-p) rq)))
+    = B * ((q - p) * (q - p)) by algebra) ;
+Section (w : (Pi (t : rel (ring K)) -> rel (ring K))) (tw : IsTameKernel K w) (y : (Pi (t : rel (ring K)) -> rel (ring K))) (N : rel (ring K))
+  (ty : FallsAndMoves K y N) ;
+# Example: w = cos and t = 0: the function y.
+abbrevTerm swept (t : Scalar) : RealMap := (fn (r : Scalar) => w (t * r) * y r) ;
+Schema growth_from_start (F : RealMap) (z : F 0 = 0) (r : Scalar) : F r = F r - F 0 := (calc F r = F r - 0 by algebra = F r - F 0 by sym z) ;
+Schema tame_nonneg : 0 <= N := (at_least_zero K N y (fst ty)) ;
+Schema kernel_shrinks (u z : Scalar) : |w u * z| <= |z| :=
+  (calc |w u * z| = |w u| * |z| by fabs_mul K (w u) z <= 1 * |z| by fmul_le_right K (|w u|) 1 (|z|) (fabs_nonneg K z) ((fst tw) u) = |z| by algebra) ;
+Schema swept_bound (t r : Scalar) : |(swept em K complete w tw y N ty t) r| <= N :=
+  (fle_trans K (|w (t * r) * y r|) (|y r|) N (kernel_shrinks em K complete w tw y N ty (t * r) (y r)) (falling_below K y N (fst ty) r)) ;
+Schema swept_falls (t : Scalar) : FallsTwice K (swept em K complete w tw y N ty t) N :=
+  (fn (r : Scalar) => (fn (P : 0 <= 1 + |r|) => fle_trans K ((1 + |r|) * ((1 + |r|) * |w (t * r) * y r|)) ((1 + |r|) * ((1 + |r|) * |y r|)) N
+    (fmul_le K ((1 + |r|) * |w (t * r) * y r|) ((1 + |r|) * |y r|) (1 + |r|) P
+      (fmul_le K (|w (t * r) * y r|) (|y r|) (1 + |r|) P (kernel_shrinks em K complete w tw y N ty (t * r) (y r)))) ((fst ty) r))
+    (fst (one_and_more_pos K (|r|) (fabs_nonneg K r)))) ;
+Schema swept_moves_time (t t' r : Scalar) : |(swept em K complete w tw y N ty t) r + (-((swept em K complete w tw y N ty t') r))| <= N * |t - t'| :=
+  (calc |w (t * r) * y r + (-(w (t' * r) * y r))| = |(w (t * r) - w (t' * r)) * y r| by algebra = |w (t * r) - w (t' * r)| * |y r| by fabs_mul K
+    (w (t * r) - w (t' * r)) (y r)
+    <= |t * r - t' * r| * |y r| by fmul_le_right K (|w (t * r) - w (t' * r)|) (|t * r - t' * r|) (|y r|) (fabs_nonneg K (y r)) ((snd tw) (t * r) (t' * r))
+    = |(t - t') * r| * |y r| by algebra = |t - t'| * |r| * |y r| by fabs_mul K (t - t') r = |t - t'| * (|r| * |y r|) by algebra
+    <= |t - t'| * N by fmul_le K (|r| * |y r|) N (|t - t'|) (fabs_nonneg K (t - t')) (falling_moment K y N (fst ty) r) = N * |t - t'| by algebra) ;
+Schema swept_moves (t r s : Scalar) : |(swept em K complete w tw y N ty t) r - (swept em K complete w tw y N ty t) s| <= N * (1 + |t|) * |r - s| :=
+  (calc |w (t * r) * y r - w (t * s) * y s| <= 1 * (N * |r - s|) + |t * r - t * s| * N by factors_move K (w (t * r)) (y r) (w (t * s)) (y s) 1 N
+    (|t * r - t * s|) (N * |r - s|) ((fst tw) (t * r)) (falling_below K y N (fst ty) s)
+      ((snd tw) (t * r) (t * s)) ((snd ty) r s) = 1 * (N * |r - s|) + |t * (r - s)| * N by algebra = 1 * (N * |r - s|) + |t| * |r - s| * N by fabs_mul K t
+        (r - s) = N * (1 + |t|) * |r - s| by algebra) ;
+Schema time_size_nonneg (t : Scalar) : 0 <= N * (1 + |t|) := (fmul_nonneg K N (1 + |t|) (tame_nonneg em K complete w tw y N ty)
+  (fst (one_and_more_pos K (|t|) (fabs_nonneg K t)))) ;
+Schema swept_continuous (t a b : Scalar) : CurveContinuous K Line (swept em K complete w tw y N ty t) a b :=
+  (continuous_from_distance K (swept em K complete w tw y N ty t) (N * (1 + |t|)) (time_size_nonneg em K complete w tw y N ty t)
+  (fn (r s : Scalar) => swept_moves em K complete w tw y N ty t r s) a b) ;
+# ---- the integral from 0 to r ----
+# Example: w = cos, t = 0 and y = e^(-|r|), r = 1: v = 1 - 1/e.
+# Counterexample: the same with v = 1.
+abbrevFm IsKernelPartial (t r v : Scalar) := (Exists (F : RealMap) * Both (IsLinePrimitive K (swept em K complete w tw y N ty t) F) (v = F r)) ;
+Schema partial_from (t r : Scalar) (F : RealMap) (h : IsLinePrimitive K (swept em K complete w tw y N ty t) F) : IsKernelPartial em K complete w tw y N ty t r (F r)
+  :=
+  (exists_intro (F'. Both (IsLinePrimitive K (swept em K complete w tw y N ty t) F') (F r = F' r)) F
+    (both (IsLinePrimitive K (swept em K complete w tw y N ty t) F) (F r = F r) h (refl (F r)))) ;
+Schema partial_integral_unique (t r v v' : Scalar) (i : IsKernelPartial em K complete w tw y N ty t r v) (i' : IsKernelPartial em K complete w tw y N ty t r v') : v = v' :=
+  (exists_elim (F. j. exists_elim (F'. j'. (calc v = F r by snd j = F' r by line_primitive_unique em K complete (swept em K complete w tw y N ty t) F F'
+    (fst j) (fst j') r = v' by sym snd j')) i') i) ;
+Schema partial_value (t r v : Scalar) (i : IsKernelPartial em K complete w tw y N ty t r v) (F : RealMap)
+  (h : IsLinePrimitive K (swept em K complete w tw y N ty t) F) : v = F r :=
+  (partial_integral_unique em K complete w tw y N ty t r v (F r) i (partial_from em K complete w tw y N ty t r F h)) ;
+Schema partial_bound (t r v : Scalar) (i : IsKernelPartial em K complete w tw y N ty t r v) : |v| <= N * |r| :=
+  (exists_elim (F. j. (calc |v| = |F r| by snd j = |F r - F 0| by growth_from_start em K complete w tw y N ty F
+    (snd (fst j)) r at F r <= N * |r - 0| by value_moves em K complete (swept em K complete w tw y N ty t) F N 0 r (fst (fst j))
+    (fn (s : Scalar) => swept_bound em K complete w tw y N ty t s) = N * |r| by algebra)) i) ;
+Schema partial_moves (t t' r v v' : Scalar) (i : IsKernelPartial em K complete w tw y N ty t r v) (i' : IsKernelPartial em K complete w tw y N ty t' r v')
+  : |v - v'| <= N * |r| * |t - t'| :=
+  (exists_elim (F. j. exists_elim (F'. j'. (calc |v - v'| = |F r - v'| by snd j = |F r - F' r| by snd j' = |F r - F 0 - F' r| by growth_from_start em K complete w tw y N ty F (snd (fst j)) r at F r = |F r - F 0 - (F' r - F' 0)| by growth_from_start em K complete w tw y N ty F' (snd (fst j')) r at F' r = |F r + (-(F' r)) - (F 0 + (-(F' 0)))| by algebra <= N * |t - t'| * |r - 0| by value_moves em K complete (fn (s : Scalar) => (swept em K complete w tw y N ty t) s + (-((swept em K complete w tw y N ty t') s))) (fn (s : Scalar) => F s + (-(F' s))) (N * |t - t'|) 0 r
+        (fn (a b : Scalar) => primitive_sum K Line (swept em K complete w tw y N ty t) (fn (s : Scalar) => (-((swept em K complete w tw y N ty t') s))) F
+          (fn (s : Scalar) => (-(F' s))) a b ((fst (fst j)) a b) (primitive_minus em K Line (swept em K complete w tw y N ty t') F' a b ((fst (fst j')) a b)))
+        (fn (s : Scalar) => swept_moves_time em K complete w tw y N ty t t' s) = N * |t - t'| * |r| by algebra = N * |r| * |t - t'| by algebra)) i') i) ;
+Schema partial_error (t p q v v' : Scalar) (pq : p <= q) (i : IsKernelPartial em K complete w tw y N ty t q v) (i' : IsKernelPartial em K complete w tw y N ty t p v')
+  : |v - v' - (q - p) * (swept em K complete w tw y N ty t) p| <= N * (1 + |t|) * ((q - p) * (q - p)) :=
+  (exists_elim (F. j. (calc |v - v' - (q - p) * (swept em K complete w tw y N ty t) p| = |F q - v' - (q - p) *
+    (swept em K complete w tw y N ty t) p| by snd j = |F q - F p - (q - p) *
+    (swept em K complete w tw y N ty t) p| by partial_value em K complete w tw y N ty t p v' i' F (fst j)
+    <= N * (1 + |t|) * ((q - p) * (q - p)) by straight_step_error em K complete (swept em K complete w tw y N ty t) F (N * (1 + |t|)) p q
+      (time_size_nonneg em K complete w tw y N ty t) ((fst (fst j)) p q) (fn (r s : Scalar) => swept_moves em K complete w tw y N ty t r s) pq)) i) ;
+Schema partial_limit (t r v v' Y : Scalar) (r0 : 0 <= r) (i : IsKernelPartial em K complete w tw y N ty t r v) (i' : IsKernelPartial em K complete w tw y N ty t (-r) v')
+  (l : IsLineIntegral K (swept em K complete w tw y N ty t) Y) : |v - v' - Y| <= N * inv (1 + r) + N * inv (1 + r) :=
+  (exists_elim (F. j. (calc |v - v' - Y| = |F r - v' - Y| by snd j = |F r - F (-r) - Y| by partial_value em K complete w tw y N ty t (-r) v' i' F
+    (fst j) <= N * inv (1 + r) + N * inv (1 + r) by
+    near_whole_integral em K complete (swept em K complete w tw y N ty t) (fn (a b : Scalar) => swept_continuous em K complete w tw y N ty t a b) N
+      (swept_falls em K complete w tw y N ty t) F (fst (fst j)) Y l r (-r) r r0 (fle_refl K (-r)) (fle_refl K r))) i) ;
+Schema partial_exists (cc : CountableChoice (Path K Line)) (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (t r : Scalar) :
+  (Exists (v : Scalar) * IsKernelPartial em K complete w tw y N ty t r v) :=
+  (exists_elim (F. h. exists_intro (v. IsKernelPartial em K complete w tw y N ty t r v) (F r) (partial_from em K complete w tw y N ty t r F h))
+    (line_primitive_exists em K complete cc us (swept em K complete w tw y N ty t) (fn (a b : Scalar) => swept_continuous em K complete w tw y N ty t a b))) ;
+End ;
+End ;

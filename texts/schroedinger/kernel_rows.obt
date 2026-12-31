@@ -1,0 +1,117 @@
+# texts/schroedinger/kernel_rows.obt
+# The rows k(x) of the kernel of a semigroup T(t) = e^(-t(A + W)) at all points x, from the row r(t) at 0 of the kernel of P(t) = e^(-tA), which commutes with the
+# translations V(x). From chapter 3 of the author's thesis on Schroedinger operators (#19).
+#
+#   rows_exist         for each t > 0 there is a map k from the points to the vectors, k(x) the limit of T(t - s) V(-x) r(s) for s -> 0
+#   rows_unique        there is only one
+#   rows_continuous    k is continuous
+#   rows_moved         T(h) k(x) = k'(x), k' the rows for h + t
+#   row_above, row_below   d(t) V(-x) r(t) <= k(x) <= (1/d(t)) V(-x) r(t)
+#   row_pairs_above, row_pairs_below   d(t)^2 p(x, y) <= g(k(x), k(y)) <= (1/d(t))^2 p(x, y) for p(x, y) = g(V(-x) r(t), V(-y) r(t))
+#
+# Letters: g is the inner product of E, D the cone of the vectors >= 0, d(t) = e^(-Mt), W between -M and M. The potential W does not commute with the translations, so
+# T(t) k(x) is not a translation of k(0): kernel_limit.obt is used for each point x with the family V(-x) r(s) in place of r(s).
+use "kernel_limit.obt";
+use "power_average.obt";
+use "unitary_group.obt";
+
+# k is the limit of T(t - s) V(-x) r(s) for s -> 0, for each x, with a rate that does not depend on x
+# Example: M = 0, d = 1, T = P: k(x) = V(-x) r(t).
+# Counterexample: the same with k(x) = 0, if r(t) is not 0.
+Section (K : OrderedField) (E F : NormedSpace K) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (T : TimeFamily K E) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E)))) ;
+open normed_signs K ;
+abbrevFm AreRows (t : Scalar) (k : (Pi (x : Vec F) -> Vec E)) :=
+  (Forall (x : Vec F) (s : Scalar) (s0 : 0 < s) (l : s <= t) -> |(T (t - s)) ((V (-_F x)) (rho s)) -_E k x|_E <= s * (M * (inv (d t) * (inv (d t) * |(V (-_F x)) (rho t)|_E)))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) ;
+open normed_signs K ;
+Schema cone_pair_monotone (D : (Pi (x : Vec E) -> prop)) (pos : (Forall (x y : Vec E) (a : D x) (b : D y) -> 0 <= g x y)) (a b u w : Vec E) (da : D a) (dw : D w) (ua : D (u -_E a)) (wb : D (w -_E b)) : g a b <= g u w :=
+  (fle_trans K (g a b) (g a w) (g u w) (fle_of_sub K (g a b) (g a w) (transport Scalar (z. 0 <= z) (g a (w -_E b)) (g a w - g a b)
+      (form_right_gap K E (x. y. g x y) ig a w b) (pos a (w -_E b) da wb)))
+    (fle_of_sub K (g a w) (g u w) (transport Scalar (z. 0 <= z) (g (u -_E a) w) (g u w - g a w) (form_left_gap K E (x. y. g x y) ig u a w) (pos (u -_E a) w ua dw)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (D : (Pi (x : (el (vecs E))) -> prop)) (kD : IsClosedCone K E D)
+    (pos : (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> fle K (rzero (ring K)) (g x y)))
+    (M : (rel (ring K))) (M0 : fle K (rzero (ring K)) M) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M d) (P T : TimeFamily K E) (lT : FamilyLinear K E T) (sT : IsSemigroup K E T)
+    (kT : (Forall (t : (rel (ring K))) (t0 : fle K (rzero (ring K)) t) -> KeepsCone K E D (T t)))
+    (lo : (Forall (t : (rel (ring K))) (t0 : fle K (rzero (ring K)) t) (x : (el (vecs E))) (a : D x) -> D (gadd (vecs E) ((T t) x) (gneg (vecs E) (scaled E (d t) ((P t) x))))))
+    (up : (Forall (t : (rel (ring K))) (t0 : fle K (rzero (ring K)) t) (x : (el (vecs E))) (a : D x) -> D (gadd (vecs E) (scaled E (finv K (d t)) ((P t) x)) (gneg (vecs E) ((T t) x)))))
+    (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (act : IsAction K E (x. y. g x y) F V)
+    (near : (Forall (f : (el (vecs E))) (e : (rel (ring K))) (e0 : flt K (rzero (ring K)) e) -> (Exists (r : (rel (ring K))) * Both (flt K (rzero (ring K)) r) (Forall (y : (el (vecs F))) (l : flt K (norm F y) r) -> flt K (norm E (gadd (vecs E) ((V y) f) (gneg (vecs E) f))) e))))
+    (linV : (Forall (y : (el (vecs F))) (f h : (el (vecs E))) -> (Id (el (vecs E)) ((V y) (gadd (vecs E) f (gneg (vecs E) h))) (gadd (vecs E) ((V y) f) (gneg (vecs E) ((V y) h))))))
+    (kV : (Forall (y : (el (vecs F))) (f : (el (vecs E))) (a : D f) -> D ((V y) f)))
+    (cP : (Forall (t : (rel (ring K))) (t0 : fle K (rzero (ring K)) t) (y : (el (vecs F))) (f : (el (vecs E))) -> (Id (el (vecs E)) ((P t) ((V y) f)) ((V y) ((P t) f)))))
+    (rho : (Pi (s : (rel (ring K))) -> (el (vecs E)))) (rD : (Forall (s : (rel (ring K))) (s0 : flt K (rzero (ring K)) s) -> D (rho s)))
+    (sem : (Forall (h s : (rel (ring K))) (h0 : fle K (rzero (ring K)) h) (s0 : flt K (rzero (ring K)) s) -> (Id (el (vecs E)) ((P h) (rho s)) (rho (radd (ring K) h s)))))
+    (bT : (Forall (r : (rel (ring K))) (r0 : fle K (rzero (ring K)) r) -> BoundedBy K E E (T r) (finv K (d r)))) ;
+open normed_signs K ;
+let X := (Vec F) ;
+let rr x := (fn (s : (rel (ring K))) => (V (gneg (vecs F) x)) (rho s)) ;
+let quarter e := (half * (half * e)) ;
+let quarter0 := (fn (e : (rel (ring K))) (e0 : flt K (rzero (ring K)) e) => (fhalf_of_pos K (half * e) (fhalf_of_pos K e e0))) ;
+let IsRowsAt t k := (AreRows K E F M d T V rho t k) ;
+Schema point_row_cone (x : X) (s : Scalar) (s0 : 0 < s) : D ((rr x) s) := (kV (-_F x) (rho s) (rD s s0)) ;
+Schema point_row_moved (x : X) (h s : Scalar) (h0 : 0 <= h) (s0 : 0 < s) : (P h) ((rr x) s) =_E (rr x) (h + s) :=
+  (eq_trans (Vec E) ((P h) ((rr x) s)) ((V (-_F x)) ((P h) (rho s))) ((rr x) (h + s)) (cP h h0 (-_F x) (rho s)) (eq_map (Vec E) (Vec E) (z. (V (-_F x)) z) ((P h) (rho s)) (rho (h + s)) (sem h s h0 s0))) ;
+Section (t : Scalar) (t0 : 0 < t) ;
+Schema one_row_exists (ban : IsBanach K E) (x : X) : (Exists (k : Vec E) * (IsKernelVector K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT (rr x) (fn (s : Scalar) (s0 : 0 < s) => point_row_cone em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x s s0) (fn (h s : Scalar) (h0 : 0 <= h) (s0 : 0 < s) => point_row_moved em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x h s h0 s0) lo up t k)) :=
+  (kernel_vector_exists em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT (rr x) (fn (s : Scalar) (s0 : 0 < s) => point_row_cone em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x s s0) (fn (h s : Scalar) (h0 : 0 <= h) (s0 : 0 < s) => point_row_moved em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x h s h0 s0) lo up t t0 ban) ;
+Schema rows_exist (ban : IsBanach K E) (uc : UniqueChoice (el (vecs F)) (el (vecs E))) : (Exists (k : (Pi (x : X) -> Vec E)) * IsRowsAt t k) :=
+  ((uc (fn (x : X) (k : Vec E) => (Forall (s : Scalar) (s0 : 0 < s) (l : s <= t) -> |(T (t - s)) ((V (-_F x)) (rho s)) -_E k|_E <= s * (M * (inv (d t) * (inv (d t) * |(V (-_F x)) (rho t)|_E))))))
+    (fn (x : X) => (exists_elim (k. h. (exists_intro (k. (Both (Forall (s : Scalar) (s0 : 0 < s) (l : s <= t) -> |(T (t - s)) ((V (-_F x)) (rho s)) -_E k|_E <= s * (M * (inv (d t) * (inv (d t) * |(V (-_F x)) (rho t)|_E))))
+        (Forall (k' : Vec E) (h' : (Forall (s : Scalar) (s0 : 0 < s) (l : s <= t) -> |(T (t - s)) ((V (-_F x)) (rho s)) -_E k'|_E <= s * (M * (inv (d t) * (inv (d t) * |(V (-_F x)) (rho t)|_E))))) -> k' =_E k))) k
+      (both (Forall (s : Scalar) (s0 : 0 < s) (l : s <= t) -> |(T (t - s)) ((V (-_F x)) (rho s)) -_E k|_E <= s * (M * (inv (d t) * (inv (d t) * |(V (-_F x)) (rho t)|_E))))
+        (Forall (k' : Vec E) (h' : (Forall (s : Scalar) (s0 : 0 < s) (l : s <= t) -> |(T (t - s)) ((V (-_F x)) (rho s)) -_E k'|_E <= s * (M * (inv (d t) * (inv (d t) * |(V (-_F x)) (rho t)|_E))))) -> k' =_E k) h
+        (fn (k' : Vec E) (h' : (Forall (s : Scalar) (s0 : 0 < s) (l : s <= t) -> |(T (t - s)) ((V (-_F x)) (rho s)) -_E k'|_E <= s * (M * (inv (d t) * (inv (d t) * |(V (-_F x)) (rho t)|_E))))) => (kernel_vector_unique em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT (rr x) (fn (s : Scalar) (s0 : 0 < s) => point_row_cone em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x s s0) (fn (h s : Scalar) (h0 : 0 <= h) (s0 : 0 < s) => point_row_moved em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x h s h0 s0) lo up t t0 k' h' k h))))) (one_row_exists em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT t t0 ban x)))) ;
+Section (k : (Pi (x : X) -> Vec E)) (r : IsRowsAt t k) ;
+Schema rows_unique (k' : (Pi (x : X) -> Vec E)) (r' : IsRowsAt t k') (x : X) : k x =_E k' x := (kernel_vector_unique em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT (rr x) (fn (s : Scalar) (s0 : 0 < s) => point_row_cone em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x s s0) (fn (h s : Scalar) (h0 : 0 <= h) (s0 : 0 < s) => point_row_moved em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x h s h0 s0) lo up t t0 (k x) (r x) (k' x) (r' x)) ;
+Schema row_above (x : X) : D (k x -_E d t \Scaling_E (rr x) t) := (kernel_vector_above em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT (rr x) (fn (s : Scalar) (s0 : 0 < s) => point_row_cone em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x s s0) (fn (h s : Scalar) (h0 : 0 <= h) (s0 : 0 < s) => point_row_moved em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x h s h0 s0) lo up t t0 (k x) (r x)) ;
+Schema row_below (x : X) : D (inv (d t) \Scaling_E (rr x) t -_E k x) := (kernel_vector_below em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT (rr x) (fn (s : Scalar) (s0 : 0 < s) => point_row_cone em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x s s0) (fn (h s : Scalar) (h0 : 0 <= h) (s0 : 0 < s) => point_row_moved em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x h s h0 s0) lo up t t0 (k x) (r x)) ;
+Schema rows_moved (h : Scalar) (h0 : 0 <= h) (k' : (Pi (x : X) -> Vec E)) (r' : IsRowsAt (h + t) k') (x : X) : (T h) (k x) =_E k' x := (kernel_vector_moved em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT (rr x) (fn (s : Scalar) (s0 : 0 < s) => point_row_cone em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x s s0) (fn (h s : Scalar) (h0 : 0 <= h) (s0 : 0 < s) => point_row_moved em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x h s h0 s0) lo up t t0 (k x) (r x) bT h h0 (k' x) (r' x)) ;
+Schema row_in_cone (x : X) : D (k x) :=
+  (transport (Vec E) (z. D z) ((k x -_E d t \Scaling_E (rr x) t) +_E d t \Scaling_E (rr x) t) (k x) (calc (k x -_E d t \Scaling_E (rr x) t) +_E d t \Scaling_E (rr x) t =_E k x by algebra)
+    (cone_sum K E D kD (k x -_E d t \Scaling_E (rr x) t) (d t \Scaling_E (rr x) t) (row_above em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT t t0 k r x) (cone_multiple K E D kD (d t) (fst (fst ((fst (snd i)) t (fst t0)))) ((rr x) t) (point_row_cone em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x t t0)))) ;
+let pair0 x y := (g ((rr x) t) ((rr y) t)) ;
+let small x := (d t \Scaling_E (rr x) t) ;
+let large x := (inv (d t) \Scaling_E (rr x) t) ;
+let d0 := (fst (fst ((fst (snd i)) t (fst t0)))) ;
+let D0 := (fst (finv_pos K (d t) (fst ((fst (snd i)) t (fst t0))))) ;
+Schema row_pairs_above (x y : X) : (d t * d t) * pair0 x y <= g (k x) (k y) :=
+  (fle_eq K (g (small x) (small y)) ((d t * d t) * pair0 x y) (g (k x) (k y)) (g (k x) (k y)) (form_multiples K E (x. y. g x y) ig (d t) (d t) ((rr x) t) ((rr y) t)) (refl (g (k x) (k y)))
+    (cone_pair_monotone K E (x. y. g x y) ig D pos (small x) (small y) (k x) (k y) (cone_multiple K E D kD (d t) d0 ((rr x) t) (point_row_cone em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT x t t0)) (row_in_cone em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT t t0 k r y) (row_above em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT t t0 k r x) (row_above em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT t t0 k r y))) ;
+Schema row_pairs_below (x y : X) : g (k x) (k y) <= (inv (d t) * inv (d t)) * pair0 x y :=
+  (fle_eq K (g (k x) (k y)) (g (k x) (k y)) (g (large x) (large y)) ((inv (d t) * inv (d t)) * pair0 x y) (refl (g (k x) (k y))) (form_multiples K E (x. y. g x y) ig (inv (d t)) (inv (d t)) ((rr x) t) ((rr y) t))
+    (cone_pair_monotone K E (x. y. g x y) ig D pos (k x) (k y) (large x) (large y) (row_in_cone em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT t t0 k r x) (cone_multiple K E D kD (inv (d t)) D0 ((rr y) t) (point_row_cone em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT y t t0)) (row_below em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT t t0 k r x) (row_below em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT t t0 k r y))) ;
+# ---- continuity ----
+let bound := (M * (inv (d t) * (inv (d t) * |rho t|_E))) ;
+Schema bound_nonneg : 0 <= bound := (fmul_nonneg K M (inv (d t) * (inv (d t) * |rho t|_E)) M0 (fmul_nonneg K (inv (d t)) (inv (d t) * |rho t|_E) D0 (fmul_nonneg K (inv (d t)) (|rho t|_E) D0 (norm_nonneg K E (rho t))))) ;
+Schema row_near (x : X) (s : Scalar) (s0 : 0 < s) (l : s <= t) : |(T (t - s)) ((rr x) s) -_E k x|_E <= s * bound :=
+  (fle_trans K (|(T (t - s)) ((rr x) s) -_E k x|_E) (s * (M * (inv (d t) * (inv (d t) * |(rr x) t|_E)))) (s * bound) (r x s s0 l)
+    (fmul_le K (M * (inv (d t) * (inv (d t) * |(rr x) t|_E))) bound s (fst s0) (fmul_le K (inv (d t) * (inv (d t) * |(rr x) t|_E)) (inv (d t) * (inv (d t) * |rho t|_E)) M M0
+      (fmul_le K (inv (d t) * |(rr x) t|_E) (inv (d t) * |rho t|_E) (inv (d t)) D0 (fmul_le K (|(rr x) t|_E) (|rho t|_E) (inv (d t)) D0 ((snd (fst (snd act))) (-_F x) (rho t))))))) ;
+Schema translates_near (x y : X) (f : Vec E) : |(V (-_F y)) f -_E (V (-_F x)) f|_E <= |(V (-_F (y -_F x))) f -_E f|_E :=
+  (fle_eq K (|(V (-_F x)) ((V (-_F (y -_F x))) f -_E f)|_E) (|(V (-_F y)) f -_E (V (-_F x)) f|_E) (|(V (-_F (y -_F x))) f -_E f|_E) (|(V (-_F (y -_F x))) f -_E f|_E)
+    (eq_map (Vec E) Scalar (z. |z|_E) ((V (-_F x)) ((V (-_F (y -_F x))) f -_E f)) ((V (-_F y)) f -_E (V (-_F x)) f) (eq_trans (Vec E) ((V (-_F x)) ((V (-_F (y -_F x))) f -_E f)) ((V (-_F x)) ((V (-_F (y -_F x))) f) -_E (V (-_F x)) f) ((V (-_F y)) f -_E (V (-_F x)) f)
+      (linV (-_F x) ((V (-_F (y -_F x))) f) f) (eq_map (Vec E) (Vec E) (z. z -_E (V (-_F x)) f) ((V (-_F x)) ((V (-_F (y -_F x))) f)) ((V (-_F y)) f)
+        (eq_trans (Vec E) ((V (-_F x)) ((V (-_F (y -_F x))) f)) ((V ((-_F x) +_F (-_F (y -_F x)))) f) ((V (-_F y)) f) (eq_sym (Vec E) ((V ((-_F x) +_F (-_F (y -_F x)))) f) ((V (-_F x)) ((V (-_F (y -_F x))) f)) ((snd (fst act)) (-_F x) (-_F (y -_F x)) f))
+          (eq_map X (Vec E) (z. (V z) f) ((-_F x) +_F (-_F (y -_F x))) (-_F y) (calc (-_F x) +_F (-_F (y -_F x)) =_F -_F y by algebra)))))) (refl (|(V (-_F (y -_F x))) f -_E f|_E)) ((snd (fst (snd act))) (-_F x) ((V (-_F (y -_F x))) f -_E f))) ;
+Schema moved_rows_near (s : Scalar) (s0 : 0 < s) (l : s <= t) (q e : Scalar) (sq : s * bound <= q) (w : (inv (d (t - s))) * e <= q) (x y : X) (n : |(V (-_F (y -_F x))) (rho s) -_E rho s|_E <= e) : |k y -_E k x|_E <= q + q + q :=
+  (near_trans K E (q + q) q (k y) ((T (t - s)) ((rr x) s)) (k x)
+    (near_trans K E q q (k y) ((T (t - s)) ((rr y) s)) ((T (t - s)) ((rr x) s)) (near_flip K E q ((T (t - s)) ((rr y) s)) (k y) (fle_trans K (|(T (t - s)) ((rr y) s) -_E k y|_E) (s * bound) q (row_near em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT t t0 k r y s s0 l) sq))
+      (fle_trans K (|(T (t - s)) ((rr y) s) -_E (T (t - s)) ((rr x) s)|_E) (inv (d (t - s)) * e) q
+        (fle_eq K (|(T (t - s)) ((rr y) s -_E (rr x) s)|_E) (|(T (t - s)) ((rr y) s) -_E (T (t - s)) ((rr x) s)|_E) (inv (d (t - s)) * e) (inv (d (t - s)) * e) (eq_map (Vec E) Scalar (z. |z|_E) ((T (t - s)) ((rr y) s -_E (rr x) s)) ((T (t - s)) ((rr y) s) -_E (T (t - s)) ((rr x) s)) (linear_sub K E E (T (t - s)) (lT (t - s)) ((rr y) s) ((rr x) s))) (refl (inv (d (t - s)) * e))
+          (fle_trans K (|(T (t - s)) ((rr y) s -_E (rr x) s)|_E) (inv (d (t - s)) * |(rr y) s -_E (rr x) s|_E) (inv (d (t - s)) * e) (bT (t - s) (fsub_nonneg K s t l) ((rr y) s -_E (rr x) s))
+            (fmul_le K (|(rr y) s -_E (rr x) s|_E) e (inv (d (t - s))) (fst (finv_pos K (d (t - s)) (fst ((fst (snd i)) (t - s) (fsub_nonneg K s t l))))) (fle_trans K (|(rr y) s -_E (rr x) s|_E) (|(V (-_F (y -_F x))) (rho s) -_E rho s|_E) e (translates_near em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT t t0 k r x y (rho s)) n)))) w))
+    (fle_trans K (|(T (t - s)) ((rr x) s) -_E k x|_E) (s * bound) q (row_near em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT t t0 k r x s s0 l) sq)) ;
+Schema rows_continuous : IsContinuousMap K F E k :=
+  (fn (x : X) (e : Scalar) (e0 : 0 < e) => (exists_elim (s. a. (exists_elim (w. b. (exists_elim (o. c. (exists_intro (o. Both (0 < o) (NormWithin K F E k x e o)) o
+        (both (0 < o) (NormWithin K F E k x e o) (fst c) (fn (y : X) (n : |y -_F x|_F < o) => (fle_lt_trans K (|k y -_E k x|_E) (quarter e + quarter e + quarter e) e
+          (moved_rows_near em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT t t0 k r s (fst a) (fst (snd a)) (quarter e) w (snd (snd a)) (fle_eq K (w * inv (d (t - s))) (inv (d (t - s)) * w) (quarter e) (quarter e) (calc w * inv (d (t - s)) = inv (d (t - s)) * w by algebra) (refl (quarter e)) (snd (snd b))) x y
+            (fst ((snd c) (-_F (y -_F x)) (flt_eq K (|y -_F x|_F) (| -_F (y -_F x)|_F) o o (eq_sym Scalar (| -_F (y -_F x)|_F) (|y -_F x|_F) (norm_neg K F (y -_F x))) (refl o) n))))
+          (three_quarters_below K e e0)))))) (near (rho s) w (fst b)))) (small_factor K (inv (d (t - s))) (quarter e) (fst (finv_pos K (d (t - s)) (fst ((fst (snd i)) (t - s) (fsub_nonneg K s t (fst (snd a))))))) (quarter0 e e0))))
+    (short_time K t bound (quarter e) t0 (bound_nonneg em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT lo up F V act near linV kV cP rho rD sem bT t t0 k r) (quarter0 e e0)))) ;
+End ;
+End ;
+End ;

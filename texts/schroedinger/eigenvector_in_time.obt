@@ -1,0 +1,58 @@
+# texts/schroedinger/eigenvector_in_time.obt
+# Let S(t) = e^(-tA) be a contraction semigroup on a normed space, and d(t) = e^(-Mt) with a number M >= 0. If |A x - M x| <= c, then |S(t) x - e^(-Mt) x| <= t c.
+# So an approximate eigenvector of A is one of S(t). No integral over the time is needed. For the bottom of the spectrum in chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+#   number_slope          the family t -> e^(-Mt) x has the derivative -M x at t = 0
+#   number_halves         if the bound holds for t/2, it holds for t
+#   eigenvector_in_time   the statement
+use "../functional_analysis/growing_semigroup.obt";
+use "../functional_analysis/curve_integral.obt";
+Section (K : OrderedField) (E : NormedSpace K) (M : (rel (ring K))) (m : (fle K (rzero (ring K)) M)) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M d) ;
+open normed_signs K ;
+let Still := (fn (t : Scalar) (x : Vec E) => x) ;
+let Damped := (timesNumbers K E d Still) ;
+Schema still_slope (x : Vec E) : HasSlope0 K E Still x 0_E :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_intro (r. Both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= r) -> IsNear K E (h * e) (Still h x) (x -_E h \Scaling_E 0_E))) 1
+    (both (0 < 1) (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= 1) -> IsNear K E (h * e) (Still h x) (x -_E h \Scaling_E 0_E)) (fzero_lt_one K)
+      (fn (h : Scalar) (h0 : 0 <= h) (k : h <= 1) => (near_itself K E (h * e) (fmul_nonneg K h e h0 (fst e0)) x (x -_E h \Scaling_E 0_E) (eq_trans (Vec E) x (x -_E 0_E) (x -_E h \Scaling_E 0_E) (calc x =_E x -_E 0_E by algebra) (eq_map (Vec E) (Vec E) (z. x -_E z) 0_E (h \Scaling_E 0_E) (eq_sym (Vec E) (h \Scaling_E 0_E) 0_E (scaled_zero K E h))))))))) ;
+Schema number_slope (x : Vec E) : HasSlope0 K E Damped x (M \Scaling_E x) :=
+  (transport (Vec E) (y. HasSlope0 K E Damped x y) (0_E +_E M \Scaling_E x) (M \Scaling_E x) (calc 0_E +_E M \Scaling_E x =_E M \Scaling_E x by algebra) (slope_multiplied K E M m d i Still x 0_E (still_slope K E M m d i x))) ;
+Schema damped_halves (t : Scalar) (t0 : 0 <= t) (x : Vec E) : d (half * t) \Scaling_E (d (half * t) \Scaling_E x) =_E d t \Scaling_E x :=
+  (eq_trans (Vec E) (d (half * t) \Scaling_E (d (half * t) \Scaling_E x)) ((d (half * t) * d (half * t)) \Scaling_E x) (d t \Scaling_E x) (eq_sym (Vec E) ((d (half * t) * d (half * t)) \Scaling_E x) (d (half * t) \Scaling_E (d (half * t) \Scaling_E x)) (mul_scaled K E (d (half * t)) (d (half * t)) x))
+    (eq_map Scalar (Vec E) (z. z \Scaling_E x) (d (half * t) * d (half * t)) (d t) (eq_trans Scalar (d (half * t) * d (half * t)) (d (half * t + half * t)) (d t) (eq_sym Scalar (d (half * t + half * t)) (d (half * t) * d (half * t)) ((snd (fst i)) (half * t) (half * t) (half_time K E t t0) (half_time K E t t0))) (eq_map Scalar Scalar (z. d z) (half * t + half * t) t (fhalf_sum K t))))) ;
+Section (S : TimeFamily K E) (l : FamilyLinear K E S) (s : IsSemigroup K E S) (b : IsContraction K E S) ;
+Schema number_halves (x : Vec E) (r t : Scalar) (t0 : 0 <= t) (r0 : 0 <= r) (n : IsNear K E ((half * t) * r) ((S (half * t)) x) (d (half * t) \Scaling_E x)) : IsNear K E (t * r) ((S t) x) (d t \Scaling_E x) :=
+  (near_less K E (1 * ((half * t) * r) + d (half * t) * ((half * t) * r)) (t * r)
+    (fle_eq K (1 * ((half * t) * r) + d (half * t) * ((half * t) * r)) (1 * ((half * t) * r) + d (half * t) * ((half * t) * r)) (1 * ((half * t) * r) + 1 * ((half * t) * r)) (t * r) (refl (1 * ((half * t) * r) + d (half * t) * ((half * t) * r)))
+      (eq_trans Scalar (1 * ((half * t) * r) + 1 * ((half * t) * r)) ((half * t + half * t) * r) (t * r) (calc 1 * ((half * t) * r) + 1 * ((half * t) * r) = (half * t + half * t) * r by algebra) (eq_map Scalar Scalar (z. z * r) (half * t + half * t) t (fhalf_sum K t)))
+      (fle_add_both K (1 * ((half * t) * r)) (1 * ((half * t) * r)) (d (half * t) * ((half * t) * r)) (1 * ((half * t) * r)) (fle_refl K (1 * ((half * t) * r))) (fmul_le_right K (d (half * t)) 1 ((half * t) * r) (fmul_nonneg K (half * t) r (half_time K E t t0) r0) (snd ((fst (snd i)) (half * t) (half_time K E t t0))))))
+    ((S t) x) (d t \Scaling_E x)
+    (near_trans K E (1 * ((half * t) * r)) (d (half * t) * ((half * t) * r)) ((S t) x) (d (half * t) \Scaling_E (S (half * t)) x) (d t \Scaling_E x)
+      (near_replaced K E (1 * ((half * t) * r)) ((S (half * t)) ((S (half * t)) x)) ((S t) x) ((S (half * t)) (d (half * t) \Scaling_E x)) (d (half * t) \Scaling_E (S (half * t)) x) (semigroup_halves K E S s t t0 x) ((snd (l (half * t))) (d (half * t)) x)
+        (near_through K E (S (half * t)) (l (half * t)) 1 (fst (fzero_lt_one K)) (b (half * t) (half_time K E t t0)) ((half * t) * r) ((S (half * t)) x) (d (half * t) \Scaling_E x) n))
+      (near_replaced K E (d (half * t) * ((half * t) * r)) (d (half * t) \Scaling_E (S (half * t)) x) (d (half * t) \Scaling_E (S (half * t)) x) (d (half * t) \Scaling_E (d (half * t) \Scaling_E x)) (d t \Scaling_E x) (refl (d (half * t) \Scaling_E (S (half * t)) x)) (damped_halves K E M m d i t t0 x)
+        (near_scaled_number K E (d (half * t)) (fst (fst ((fst (snd i)) (half * t) (half_time K E t t0)))) ((half * t) * r) ((S (half * t)) x) (d (half * t) \Scaling_E x) n)))) ;
+Section (x y : (Vec E)) (c : (rel (ring K))) (c0 : (fle K (rzero (ring K)) c)) (a : IsNear K E c y (scaled E M x)) (g : HasSlope0 K E S x y) ;
+Schema slopes_joined (h e : Scalar) (h0 : 0 <= h) (p : IsNear K E (h * (half * e)) ((S h) x) (x -_E h \Scaling_E y)) (q : IsNear K E (h * (half * e)) (d h \Scaling_E x) (x -_E h \Scaling_E (M \Scaling_E x))) : IsNear K E (h * (c + e)) ((S h) x) (d h \Scaling_E x) :=
+  (transport Scalar (z. IsNear K E z ((S h) x) (d h \Scaling_E x)) ((h * (half * e) + (0 + h * c)) + h * (half * e)) (h * (c + e))
+    (eq_trans Scalar ((h * (half * e) + (0 + h * c)) + h * (half * e)) (h * (c + (half * e + half * e))) (h * (c + e)) (calc (h * (half * e) + (0 + h * c)) + h * (half * e) = h * (c + (half * e + half * e)) by algebra) (eq_map Scalar Scalar (z. h * (c + z)) (half * e + half * e) e (fhalf_sum K e)))
+    (near_trans K E (h * (half * e) + (0 + h * c)) (h * (half * e)) ((S h) x) (x -_E h \Scaling_E (M \Scaling_E x)) (d h \Scaling_E x)
+      (near_trans K E (h * (half * e)) (0 + h * c) ((S h) x) (x -_E h \Scaling_E y) (x -_E h \Scaling_E (M \Scaling_E x)) p
+        (near_difference K E 0 (h * c) x x (h \Scaling_E y) (h \Scaling_E (M \Scaling_E x)) (near_itself K E 0 (fle_refl K 0) x x (refl x)) (near_scaled_number K E h h0 c y (M \Scaling_E x) a)))
+      (near_flip K E (h * (half * e)) (d h \Scaling_E x) (x -_E h \Scaling_E (M \Scaling_E x)) q))) ;
+Schema eigenvector_in_time (em : ExcludedMiddle) (complete : SupremumLaw K) (t : Scalar) (t0 : 0 <= t) : IsNear K E (t * c) ((S t) x) (d t \Scaling_E x) :=
+  (bound_without_rest em K E (|(S t) x -_E d t \Scaling_E x|_E) t c t0
+    (fn (e : Scalar) (e0 : 0 < e) =>
+      (exists_elim (u. j. (exists_elim (v. k. (exists_elim
+          (w. q. (from_small_times em K E complete (t. IsNear K E (t * (c + e)) ((S t) x) (d t \Scaling_E x))
+              (fn (t : Scalar) (t0 : 0 <= t) (n : IsNear K E ((half * t) * (c + e)) ((S (half * t)) x) (d (half * t) \Scaling_E x)) =>
+                (number_halves K E M m d i S l s b x (c + e) t t0 (fadd_nonneg K c e c0 (fst e0)) n))
+              w (fst q)
+              (fn (h : Scalar) (h0 : 0 <= h) (o : h <= w) => (slopes_joined K E M m d i S l s b x y c c0 a g h e h0 ((snd j) h h0 (fle_trans K h w u o (fst (snd q)))) ((snd k) h h0 (fle_trans K h w v o (snd (snd q))))))
+              t t0))
+          (smaller_above K u v 0 (fst j) (fst k))))
+        ((number_slope K E M m d i x) (half * e) (fhalf_of_pos K e e0))))
+      (g (half * e) (fhalf_of_pos K e e0))))) ;
+End ;
+End ;
+End ;

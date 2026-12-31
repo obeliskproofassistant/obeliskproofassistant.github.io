@@ -1,0 +1,501 @@
+# texts/integration/l2_complete.obt
+# The square-integrable functions are complete for the distance "integral of (f - g)(f - g)" (Riesz and Fischer): the completeness of L^2 for sequences.
+#
+#   SquareNear f g e      (f - g)(f - g) is integrable, with an integral at most e
+#   SquareCauchy F        the functions F(n) come arbitrarily near to each other in this sense
+#   SquareTends F f       the F(n) come arbitrarily near to f
+#   fast_differences      if neighbours G(i), G(i + 1) are near with e = 1/4, 1/16, ..., the series of the |G(i + 1)(x) - G(i)(x)| converges outside of a null set
+#   square_near_limit     if the G(n) are near to g for one e, and tend to f at each point outside of a null set, then f is near to g for the same e
+#   square_mean_complete       for a SquareCauchy sequence F of square-integrable functions there is a square-integrable f with SquareTends F f, and a subsequence
+#                         tends to f at each point outside of a null set
+#
+# Idea: with h(i) = 1/2, 1/4, ... and d = G(i + 1)(x) - G(i)(x), |d| is at most h(i) + d d / h(i). The integrals of the d d / h(i) are at most h(i), so Beppo
+# Levi applies to them. |d| itself need not be integrable. The lemma of Fatou gives that f is square-integrable and near to F(m) for large m.
+# Premises: excluded middle, the supremum law, countable choice for sequences of functions and for natural numbers, and unique choice on X and on the natural numbers.
+# [WHY] SimpleProducts is not a premise here: all squares are integrable by assumption or by the lemma of Fatou.
+use "l1_complete.obt";
+use "square_integrable.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# (f - g)(f - g) has an integral, and it is at most e
+# Example: SquareNear f f 0, for each f.
+# Counterexample: for the integral of line_integral.obt, a function that is 1 near 0 and the function 0 are not near for e = 0. But two functions that are equal outside of
+# a null set are near for e = 0.
+abbrevFm SquareNear (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (f g : NumFun K X) (e : Scalar) :=
+  (Exists (d : Scalar) * Both (IntegralIs K X L I (fn (x : X) => (f x - g x) * (f x - g x)) d) (d <= e)) ;
+# for each e > 0, all F(n) and F(m) with n and m large enough are near for e
+# Example: each sequence with SquareTends F f, if the F(n) and f are square-integrable and products of simple functions are simple.
+# Counterexample: for the integral of line_integral.obt, F(n) = a bump of height 1 around the number n, of the same shape for each n.
+abbrevFm SquareCauchy (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (F : (Pi (n : Nat) -> NumFun K X)) :=
+  (Forall (e : Scalar) (e0 : 0 < e) ->
+    (Exists (N : Nat) * (Forall (k l : Nat) -> SquareNear K X L I (F (nadd N k)) (F (nadd N l)) e))) ;
+# for each e > 0, all F(n) with n large enough are near to f for e
+# Example: a constant sequence F(n) = f.
+# Counterexample: the bumps around the numbers n of the example before: they tend to 0 at each point, but not in this sense.
+abbrevFm SquareTends (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (F : (Pi (n : Nat) -> NumFun K X)) (f : NumFun K X) :=
+  (Forall (e : Scalar) (e0 : 0 < e) ->
+    (Exists (N : Nat) * (Forall (k : Nat) -> SquareNear K X L I (F (nadd N k)) f e))) ;
+
+# ---- numbers ----
+Schema swapped_square (x y : Scalar) : (x - y) * (x - y) = (y - x) * (y - x) :=
+  calc (x - y) * (x - y) = (y - x) * (y - x) by algebra ;
+Schema weighted_square_parts (r h a : Scalar)
+    : r * ((a - h) * (a - h)) = r * (a * a) - (h * r * a + h * r * a) + h * r * h :=
+  calc r * ((a - h) * (a - h)) = r * (a * a) - (h * r * a + h * r * a) + h * r * h by algebra ;
+Schema weighted_square_one (r h a : Scalar) (e : h * r = 1) : r * ((a - h) * (a - h)) = r * (a * a) - (a + a) + h :=
+  calc r * ((a - h) * (a - h))
+    = r * (a * a) - (h * r * a + h * r * a) + h * r * h  by weighted_square_parts K r h a
+    = r * (a * a) - (1 * a + 1 * a) + 1 * h
+        by eq_map (el Group) Scalar (z. r * (a * a) - (z * a + z * a) + z * h) (h * r) 1 e
+    = r * (a * a) - (a + a) + h  by algebra ;
+Schema below_by_square (a h p q : Scalar) (u : 0 <= q) (e : q = p - (a + a) + h) (a0 : 0 <= a) : a <= h + p :=
+  (le_from K a (h + p) (0 + (q + 0)) (q + (p - (a + a) + h + a))
+    (fle_add_both K 0 q (q + 0) (p - (a + a) + h + a) u
+      (fle_add_both K q (p - (a + a) + h) 0 a (fle_of_eq K q (p - (a + a) + h) e) a0))
+    (calc h + p + (-a) = q + (p + (-(a + a)) + h + a) + (-(0 + (q + 0))) by algebra)) ;
+Schema abs_by_weighted_square (r h : Scalar) (r0 : 0 <= r) (e : h * r = 1) (t : Scalar) : |t| <= h + r * (t * t) :=
+  (transport Scalar (z. |t| <= h + r * z) (|t| * |t|) (t * t) (fabs_square K t)
+    (below_by_square K (|t|) h (r * (|t| * |t|)) (r * ((|t| - h) * (|t| - h)))
+      (fmul_nonneg K r ((|t| - h) * (|t| - h)) r0 (fsquare_nonneg K (|t| - h)))
+      (weighted_square_one K r h (|t|) e)
+      (fabs_nonneg K t))) ;
+Schema abs_by_weighted_abs (r h : Scalar) (r0 : 0 <= r) (e : h * r = 1) (t : Scalar) : |t| <= h + |r * (t * t)| :=
+  (fle_trans K (|t|) (h + r * (t * t)) (h + |r * (t * t)|) (abs_by_weighted_square K r h r0 e t)
+    (fle_add_both K h h (r * (t * t)) (|r * (t * t)|) (fle_refl K h) (fle_abs K (r * (t * t))))) ;
+Schema weighted_square_abs (r : Scalar) (r0 : 0 <= r) (t : Scalar) : r * (t * t) = |r * (t * t)| :=
+  (eq_sym Scalar (|r * (t * t)|) (r * (t * t))
+    (fabs_of_nonneg K (r * (t * t)) (fmul_nonneg K r (t * t) r0 (fsquare_nonneg K t)))) ;
+Schema inverse_of_positive (h : Scalar) (h0 : 0 < h) : h * inv h = 1 :=
+  finv_right K h (fn (e : h = 0) => flt_not_le K 0 h h0 (fle_of_eq K h 0 e)) ;
+Schema weighted_bound (h : Scalar) (h0 : 0 < h) (d : Scalar) (l : d <= h * h) : inv h * d <= h :=
+  (fle_trans K (inv h * d) (inv h * (h * h)) h
+    (fmul_le K d (h * h) (inv h) (fst (finv_pos K h h0)) l)
+    (fle_of_eq K (inv h * (h * h)) h
+      (calc inv h * (h * h)
+        = 1 * h
+            by (calc inv h * (h * h)
+              = h * inv h * h  by algebra
+              = 1 * h
+                  by eq_map (el Group) (el Group) (z. z * h) (h * inv h) 1 (inverse_of_positive K h h0) at h * inv h * h)
+        = h      by rone_left Ring h))) ;
+Schema halves_positive_part (i : Nat) : 0 < halves K 1 (succ i) := halves_pos K 1 (fzero_lt_one K) (succ i) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- near functions ----
+Schema square_near_swap (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (f g : NumFun K X) (e : Scalar)
+    (h : SquareNear K X L I f g e) : SquareNear K X L I g f e :=
+  (exists_elim
+    (d. a. (exists_intro
+        (d. Both (IntegralIs K X L I (fn (x : X) => (g x - f x) * (g x - f x)) d) (d <= e))
+        d
+        (both
+          (IntegralIs K X L I (fn (x : X) => (g x - f x) * (g x - f x)) d)
+          (d <= e)
+          (integral_is_same em K complete X L I w
+            (fn (x : X) => (f x - g x) * (f x - g x))
+            d
+            (fst a)
+            (fn (x : X) => (g x - f x) * (g x - f x))
+            (fn (x : X) => swapped_square K (f x) (g x)))
+          (snd a))))
+    h) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema square_near_by_index (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (F : (Pi (n : Nat) -> NumFun K X)) (N : Nat) (e : Scalar)
+    (h : (Forall (k l : Nat) -> SquareNear K X L I (F (nadd N k)) (F (nadd N l)) e)) (m : Nat)
+    (a : (Exists (k : Nat) * Id Nat (nadd N k) m)) (n : Nat) (b : (Exists (k : Nat) * Id Nat (nadd N k) n))
+    : SquareNear K X L I (F m) (F n) e :=
+  (exists_elim
+    (k. s. (exists_elim
+        (l. t. (transport Nat (z. SquareNear K X L I (F z) (F n) e) (nadd N k) m s
+            (transport Nat (z. SquareNear K X L I (F (nadd N k)) (F z) e) (nadd N l) n t ((h k) l))))
+        b))
+    a) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema fast_differences (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar)
+    (G : (Pi (n : Nat) -> NumFun K X))
+    (h : (Forall (i : Nat) -> SquareNear K X L I (G (succ i)) (G i) (halves K 1 (succ i) * halves K 1 (succ i))))
+    : IsNull K X L I (fn (x : X) => Not (SumsBounded K (fn (i : Nat) => |(G (succ i)) x - (G i) x|))) :=
+  (exists_elim
+    (E. m.
+       ((fn
+           (j :
+              (Forall (i : Nat) -> IntegralIs K X L I
+                 (fn (x : X) => inv (halves K 1 (succ i)) * (((G (succ i)) x - (G i) x) * ((G (succ i)) x - (G i) x)))
+                 (inv (halves K 1 (succ i)) * E i))) =>
+           null_subset K X L I
+             (fn (x : X) =>
+                Not
+                  (SumsBounded K
+                     (fn (i : Nat) =>
+                        |((fn (i : Nat) (x : X) =>
+                             inv (halves K 1 (succ i)) * (((G (succ i)) x - (G i) x) * ((G (succ i)) x - (G i) x))) i)
+                          x|)))
+             (levi_null em K complete X L I w cc
+                (fn (i : Nat) (x : X) =>
+                   inv (halves K 1 (succ i)) * (((G (succ i)) x - (G i) x) * ((G (succ i)) x - (G i) x)))
+                (fn (i : Nat) => inv (halves K 1 (succ i)) * E i) j (fn (i : Nat) => inv (halves K 1 (succ i)) * E i)
+                (fn (i : Nat) =>
+                   integral_is_same em K complete X L I w
+                     (fn (x : X) =>
+                        inv (halves K 1 (succ i)) * (((G (succ i)) x - (G i) x) * ((G (succ i)) x - (G i) x)))
+                     (inv (halves K 1 (succ i)) * E i) (j i)
+                     (fn (x : X) =>
+                        |inv (halves K 1 (succ i)) * (((G (succ i)) x - (G i) x) * ((G (succ i)) x - (G i) x))|)
+                     (fn (x : X) =>
+                        weighted_square_abs K (inv (halves K 1 (succ i)))
+                          (fst (finv_pos K (halves K 1 (succ i)) (halves_positive_part K i)))
+                          ((G (succ i)) x - (G i) x)))
+                (bounded_below K (fn (i : Nat) => inv (halves K 1 (succ i)) * E i)
+                   (fn (i : Nat) => halves K 1 (succ i))
+                   (fn (i : Nat) =>
+                      weighted_bound K (halves K 1 (succ i)) (halves_positive_part K i) (E i)
+                        (exists_elim
+                           (d. a.
+                              transport Scalar (z. z <= halves K 1 (succ i) * halves K 1 (succ i)) d (E i)
+                                (integral_determined em K complete X L I w
+                                   (fn (x : X) => ((G (succ i)) x - (G i) x) * ((G (succ i)) x - (G i) x)) d (E i)
+                                   (fst a) (m i)) (snd a)) (h i)))
+                   (exists_intro (C. PartialSumsBelow K (fn (i : Nat) => halves K 1 (succ i)) C) 1
+                      (halves_sum K 1 (fzero_lt_one K)))))
+             (fn (x : X) => Not (SumsBounded K (fn (i : Nat) => |(G (succ i)) x - (G i) x|)))
+             (fn (x : X) (n : (fn (x : X) => Not (SumsBounded K (fn (i : Nat) => |(G (succ i)) x - (G i) x|))) x)
+                (b : SumsBounded K
+                   (fn (i : Nat) =>
+                      |((fn (i : Nat) (x : X) =>
+                           inv (halves K 1 (succ i)) * (((G (succ i)) x - (G i) x) * ((G (succ i)) x - (G i) x))) i)
+                        x|)) =>
+                n
+                  (bounded_below K (fn (i : Nat) => |(G (succ i)) x - (G i) x|)
+                     (fn (i : Nat) =>
+                        halves K 1 (succ i) + |inv (halves K 1 (succ i)) *
+                          (((G (succ i)) x - (G i) x) * ((G (succ i)) x - (G i) x))|)
+                     (fn (i : Nat) =>
+                        abs_by_weighted_abs K (inv (halves K 1 (succ i))) (halves K 1 (succ i))
+                          (fst (finv_pos K (halves K 1 (succ i)) (halves_positive_part K i)))
+                          (inverse_of_positive K (halves K 1 (succ i)) (halves_positive_part K i))
+                          ((G (succ i)) x - (G i) x))
+                     (bounded_sum K (fn (i : Nat) => halves K 1 (succ i))
+                        (fn (i : Nat) =>
+                           |inv (halves K 1 (succ i)) * (((G (succ i)) x - (G i) x) * ((G (succ i)) x - (G i) x))|)
+                        (exists_intro (C. PartialSumsBelow K (fn (i : Nat) => halves K 1 (succ i)) C) 1
+                           (halves_sum K 1 (fzero_lt_one K))) b))))
+        (fn (i : Nat) =>
+          (integral_is_multiple em K complete X L I w (inv (halves K 1 (succ i)))
+            (fn (x : X) => ((G (succ i)) x - (G i) x) * ((G (succ i)) x - (G i) x))
+            (E i)
+            (m i)))))
+    (integrals_exist em K complete X L I w un
+      (fn (i : Nat) (x : X) => ((G (succ i)) x - (G i) x) * ((G (succ i)) x - (G i) x))
+      (fn (i : Nat) =>
+        (exists_elim
+          (d. a. (exists_intro
+              (J. (IntegralIs K X L I
+                  ((fn (i : Nat) (x : X) => ((G (succ i)) x - (G i) x) * ((G (succ i)) x - (G i) x)) i)
+                  J))
+              d
+              (fst a)))
+          (h i))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema tends_square (v : (Pi (n : Nat) -> Scalar)) (a b : Scalar) (h : TendsTo K v a)
+    : TendsTo K (fn (n : Nat) => (v n - b) * (v n - b)) ((a - b) * (a - b)) :=
+  ((fn (d : TendsTo K (fn (n : Nat) => v n - b) (a - b)) => tends_product K (fn (n : Nat) => v n - b) (fn (n : Nat) => v n - b) (a - b) (a - b) d d)
+    (tends_difference K v (fn (n : Nat) => b) a b h (tends_constant K b))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema square_near_limit (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice X Scalar)
+    (G : (Pi (n : Nat) -> NumFun K X)) (T : (Pi (x : X) -> prop)) (null : IsNull K X L I T) (f : NumFun K X)
+    (l : (Forall (x : X) (t : Not (T x)) -> TendsTo K (fn (n : Nat) => (G n) x) (f x))) (g : NumFun K X)
+    (e : Scalar) (h : (Forall (n : Nat) -> SquareNear K X L I (G n) g e)) : SquareNear K X L I f g e :=
+  (exists_elim
+    (E. m. (fatou em K complete X L I w cc un uc
+        (fn (n : Nat) (x : X) => ((G n) x - g x) * ((G n) x - g x))
+        E
+        m
+        e
+        (fn (n : Nat) =>
+          (exists_elim
+            (d. a. (transport Scalar (z. z <= e) d (E n)
+                (integral_determined em K complete X L I w
+                  (fn (x : X) => ((G n) x - g x) * ((G n) x - g x))
+                  d
+                  (E n)
+                  (fst a)
+                  (m n))
+                (snd a)))
+            (h n)))
+        T
+        null
+        (fn (x : X) (p : Not (T x)) (n : Nat) => fsquare_nonneg K ((G n) x - g x))
+        (fn (x : X) => (f x - g x) * (f x - g x))
+        (fn (x : X) (p : Not (T x)) => tends_square K (fn (n : Nat) => (G n) x) (f x) (g x) ((l x) p))))
+    (integrals_exist em K complete X L I w un
+      (fn (n : Nat) (x : X) => ((G n) x - g x) * ((G n) x - g x))
+      (fn (n : Nat) =>
+        (exists_elim
+          (d. a. (exists_intro
+              (J. IntegralIs K X L I ((fn (n : Nat) (x : X) => ((G n) x - g x) * ((G n) x - g x)) n) J)
+              d
+              (fst a)))
+          (h n))))) ;
+
+End ;
+
+# ---- the limit ----
+Schema beyond_first (N : (Pi (i : Nat) -> Nat)) (n : Nat) : (Exists (a : Nat) * (Id Nat (nadd (N 0) a) (laterIndex N n))) :=
+  (nat_rec (n. (Exists (a : Nat) * (Id Nat (nadd (N 0) a) (laterIndex N n))))
+     (exists_intro (a. (Id Nat (nadd (N 0) a) (laterIndex N 0))) 0 (refl (N 0)))
+     (n. r.
+        (exists_elim
+           (a. e.
+              (exists_intro (a. (Id Nat (nadd (N 0) a) (laterIndex N (succ n)))) (nadd a (succ (N (succ n))))
+                 (eq_trans Nat (nadd (N 0) (nadd a (succ (N (succ n))))) (nadd (nadd (N 0) a) (succ (N (succ n))))
+                    (laterIndex N (succ n))
+                    (eq_sym Nat (nadd (nadd (N 0) a) (succ (N (succ n)))) (nadd (N 0) (nadd a (succ (N (succ n)))))
+                       (nadd_assoc (N 0) a (succ (N (succ n)))))
+                    (eq_map Nat Nat (z. (nadd z (succ (N (succ n))))) (nadd (N 0) a)
+                       (nat_rec (n. Nat) (N 0) (n. r. (nadd r (succ (N (succ n))))) n) e)))) r)) n) ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema difference_and_back (x y : Scalar) : x * x = (x - y + y) * (x - y + y) :=
+  calc x * x = (x - y + y) * (x - y + y) by algebra ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema bounded_near_one (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (g : NumFun K X) (A : Scalar)
+    (a : IntegralIs K X L I (fn (x : X) => g x * g x) A) (f : NumFun K X) (e : Scalar)
+    (h : SquareNear K X L I f g e) (E : Scalar) (c : IntegralIs K X L I (fn (x : X) => f x * f x) E)
+    : E <= e + e + (A + A) :=
+  (exists_elim
+    (d. b. (le_from K E (e + e + (A + A)) (d + (d + E)) (e + (e + (d + d + (A + A))))
+        (fle_add_both K d e (d + E) (e + (d + d + (A + A))) (snd b)
+          (fle_add_both K d e E (d + d + (A + A)) (snd b)
+            (square_sum_integral em K complete X L I w (fn (x : X) => f x - g x) g d (fst b) A a E
+              (integral_is_same em K complete X L I w (fn (x : X) => f x * f x) E c
+                (fn (x : X) => ((fn (x : X) => f x - g x) x + g x) * ((fn (x : X) => f x - g x) x + g x))
+                (fn (x : X) => difference_and_back K (f x) (g x))))))
+        (calc e + e + (A + A) + (-E) = e + (e + (d + d + (A + A))) + (-(d + (d + E))) by algebra)))
+    h) ;
+# a limit of square-integrable functions that are all near to the first of them
+Schema square_integrable_limit (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice X Scalar)
+    (G : (Pi (n : Nat) -> NumFun K X)) (s : (Forall (n : Nat) -> IsSquareIntegrable K X L I (G n))) (e : Scalar)
+    (h : (Forall (n : Nat) -> SquareNear K X L I (G n) (G zero) e)) (T : (Pi (x : X) -> prop))
+    (null : IsNull K X L I T) (f : NumFun K X)
+    (l : (Forall (x : X) (t : Not (T x)) -> TendsTo K (fn (n : Nat) => (G n) x) (f x)))
+    : IsSquareIntegrable K X L I f :=
+  (both (IsMeasurable K X L I f)
+    (IsIntegrable K X L I (fn (x : X) => f x * f x))
+    (measurable_limit em K complete X L I w cc un uc G (fn (n : Nat) => fst (s n)) T null f l)
+    (exists_elim
+      (J. j. (exists_elim
+          (E. a. exists_intro (J. IntegralIs K X L I (fn (x : X) => f x * f x) J) E (fst a))
+          (fatou em K complete X L I w cc un uc
+            (fn (n : Nat) (x : X) => (G n) x * (G n) x)
+            J
+            j
+            (e + e + (J zero + J zero))
+            (fn (n : Nat) =>
+              bounded_near_one em K complete X L I w (G zero) (J zero) (j zero) (G n) e (h n) (J n) (j n))
+            T
+            null
+            (fn (x : X) (t : Not (T x)) (n : Nat) => fsquare_nonneg K ((G n) x))
+            (fn (x : X) => f x * f x)
+            (fn (x : X) (t : Not (T x)) =>
+              (tends_product K (fn (n : Nat) => (G n) x) (fn (n : Nat) => (G n) x) (f x) (f x) ((l x) t)
+                ((l x) t))))))
+      (integrals_exist em K complete X L I w un
+        (fn (n : Nat) (x : X) => (G n) x * (G n) x)
+        (fn (n : Nat) => snd (s n))))) ;
+Schema square_mean_complete (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (cn : CountableChoice Nat) (un : UniqueChoice Nat Scalar)
+    (uc : UniqueChoice X Scalar) (F : (Pi (n : Nat) -> NumFun K X))
+    (s : (Forall (n : Nat) -> IsSquareIntegrable K X L I (F n))) (h : SquareCauchy K X L I F)
+    :
+      (Exists (f : NumFun K X) * Both (Both (IsSquareIntegrable K X L I f) (SquareTends K X L I F f))
+         (Exists (p : (Pi (n : Nat) -> Nat)) * Both (IsSubsequence p)
+            (Exists (T : (Pi (x : X) -> prop)) * Both (IsNull K X L I T)
+               (Forall (x : X) (t : Not (T x)) -> TendsTo K (fn (n : Nat) => (F (p n)) x) (f x))))) :=
+  (exists_elim
+    (N. a. (exists_elim
+        (f. r.
+           ((fn
+               (null : IsNull K X L I
+                  (fn (x : X) =>
+                     Not (SumsBounded K (fn (i : Nat) => |(F (laterIndex N (succ i))) x - (F (laterIndex N i)) x|))))
+               =>
+               (fn
+                  (l :
+                     (Forall (x : X)
+                        (t : Not
+                           (Not
+                              (SumsBounded K
+                                 (fn (i : Nat) => |(F (laterIndex N (succ i))) x - (F (laterIndex N i)) x|)))) ->
+                        TendsTo K (fn (n : Nat) => (F (laterIndex N n)) x) (f x))) =>
+                  exists_intro
+                    (f.
+                       Both (Both (IsSquareIntegrable K X L I f) (SquareTends K X L I F f))
+                         (Exists (p : (Pi (n : Nat) -> Nat)) * Both (IsSubsequence p)
+                            (Exists (T : (Pi (x : X) -> prop)) * Both (IsNull K X L I T)
+                               (Forall (x : X) (t : Not (T x)) -> TendsTo K (fn (n : Nat) => (F (p n)) x) (f x))))) f
+                    (both (Both (IsSquareIntegrable K X L I f) (SquareTends K X L I F f))
+                       (Exists (p : (Pi (n : Nat) -> Nat)) * Both (IsSubsequence p)
+                          (Exists (T : (Pi (x : X) -> prop)) * Both (IsNull K X L I T)
+                             (Forall (x : X) (t : Not (T x)) -> TendsTo K (fn (n : Nat) => (F (p n)) x) (f x))))
+                       (both (IsSquareIntegrable K X L I f) (SquareTends K X L I F f)
+                          (square_integrable_limit em K complete X L I w cc un uc (fn (n : Nat) => F (laterIndex N n))
+                             (fn (n : Nat) => s (laterIndex N n)) (halves K 1 (succ zero) * halves K 1 (succ zero))
+                             (fn (n : Nat) =>
+                                square_near_by_index K X L I F (N zero)
+                                  (halves K 1 (succ zero) * halves K 1 (succ zero)) (a zero) (laterIndex N n)
+                                  (beyond_first N n) (laterIndex N zero) (beyond_given N zero))
+                             (fn (x : X) =>
+                                Not
+                                  (SumsBounded K
+                                     (fn (i : Nat) => |(F (laterIndex N (succ i))) x - (F (laterIndex N i)) x|))) null
+                             f l)
+                          (fn (e : Scalar) (e0 : 0 < e) =>
+                             exists_elim
+                               (M. m.
+                                  exists_intro (N. (Forall (k : Nat) -> SquareNear K X L I (F (nadd N k)) f e)) M
+                                    (fn (k : Nat) =>
+                                       square_near_swap em K complete X L I w f (F (nadd M k)) e
+                                         (square_near_limit em K complete X L I w cc un uc
+                                            (fn (n : Nat) => F (laterIndex N (nadd M n)))
+                                            (fn (x : X) =>
+                                               Not
+                                                 (SumsBounded K
+                                                    (fn (i : Nat) =>
+                                                       |(F (laterIndex N (succ i))) x - (F (laterIndex N i)) x|)))
+                                            null f
+                                            (fn (x : X)
+                                               (t : Not
+                                                  ((fn (x : X) =>
+                                                      Not
+                                                        (SumsBounded K
+                                                           (fn (i : Nat) =>
+                                                              |(F (laterIndex N (succ i))) x - (F (laterIndex N i))
+                                                                x|))) x)) =>
+                                               tends_shift K (fn (n : Nat) => (F (laterIndex N n)) x) (f x) M
+                                                 ((l x) t)) (F (nadd M k)) e
+                                            (fn (n : Nat) =>
+                                               square_near_by_index K X L I F M e m (laterIndex N (nadd M n))
+                                                 (exists_elim
+                                                    (a. q.
+                                                       exists_intro (k. Id Nat (nadd M k) (laterIndex N (nadd M n)))
+                                                         (nadd n a)
+                                                         (eq_trans Nat (nadd M (nadd n a)) (nadd (nadd M n) a)
+                                                            (laterIndex N (nadd M n))
+                                                            (eq_sym Nat (nadd (nadd M n) a) (nadd M (nadd n a))
+                                                               (nadd_assoc M n a)) q)) (beyond_index N (nadd M n)))
+                                                 (nadd M k)
+                                                 (exists_intro (k'. Id Nat (nadd M k') (nadd M k)) k
+                                                    (refl (nadd M k))))))) ((h e) e0)))
+                       (exists_intro
+                          (p.
+                             Both (IsSubsequence p)
+                               (Exists (T : (Pi (x : X) -> prop)) * Both (IsNull K X L I T)
+                                  (Forall (x : X) (t : Not (T x)) -> TendsTo K (fn (n : Nat) => (F (p n)) x) (f x))))
+                          (fn (n : Nat) => laterIndex N n)
+                          (both (IsSubsequence (fn (n : Nat) => laterIndex N n))
+                             (Exists (T : (Pi (x : X) -> prop)) * Both (IsNull K X L I T)
+                                (Forall (x : X) (t : Not (T x)) -> TendsTo K
+                                   (fn (n : Nat) => (F ((fn (n : Nat) => laterIndex N n) n)) x) (f x)))
+                             (beyond_subsequence N)
+                             (exists_intro
+                                (T.
+                                   Both (IsNull K X L I T)
+                                     (Forall (x : X) (t : Not (T x)) -> TendsTo K
+                                        (fn (n : Nat) => (F ((fn (n : Nat) => laterIndex N n) n)) x) (f x)))
+                                (fn (x : X) =>
+                                   Not
+                                     (SumsBounded K
+                                        (fn (i : Nat) => |(F (laterIndex N (succ i))) x - (F (laterIndex N i)) x|)))
+                                (both
+                                   (IsNull K X L I
+                                      (fn (x : X) =>
+                                         Not
+                                           (SumsBounded K
+                                              (fn (i : Nat) =>
+                                                 |(F (laterIndex N (succ i))) x - (F (laterIndex N i)) x|))))
+                                   (Forall (x : X)
+                                      (t : Not
+                                         ((fn (x : X) =>
+                                             Not
+                                               (SumsBounded K
+                                                  (fn (i : Nat) =>
+                                                     |(F (laterIndex N (succ i))) x - (F (laterIndex N i)) x|))) x))
+                                      -> TendsTo K (fn (n : Nat) => (F ((fn (n : Nat) => laterIndex N n) n)) x) (f x))
+                                   null l))))))
+                 (fn (x : X)
+                    (t : Not
+                       (Not
+                          (SumsBounded K (fn (i : Nat) => |(F (laterIndex N (succ i))) x - (F (laterIndex N i)) x|))))
+                    =>
+                    (r x)
+                      (by_contradiction em
+                         (SumsBounded K
+                            (fn (i : Nat) =>
+                               |((fn (n : Nat) => F (laterIndex N n)) (succ i)) x -
+                                 ((fn (n : Nat) => F (laterIndex N n)) i) x|)) (u. t u))))
+            (fast_differences em K complete X L I w cc un (fn (n : Nat) => F (laterIndex N n))
+              (fn (i : Nat) =>
+                (square_near_by_index K X L I F (N i)
+                  (halves K 1 (succ i) * halves K 1 (succ i))
+                  (a i)
+                  (laterIndex N (succ i))
+                  (beyond_next N i)
+                  (laterIndex N i)
+                  (beyond_given N i))))))
+        (limit_function em K complete X uc (fn (n : Nat) => F (laterIndex N n)))))
+    ((cn
+       (fn (i N : Nat) =>
+         (Forall (k l : Nat) ->
+           SquareNear K X L I (F (nadd N k)) (F (nadd N l)) (halves K 1 (succ i) * halves K 1 (succ i)))))
+      (fn (i : Nat) =>
+        ((h (halves K 1 (succ i) * halves K 1 (succ i)))
+          (fmul_pos K (halves K 1 (succ i)) (halves K 1 (succ i)) (halves_positive_part K i)
+            (halves_positive_part K i)))))) ;
+
+End ;

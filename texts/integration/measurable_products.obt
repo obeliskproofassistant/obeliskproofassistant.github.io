@@ -1,0 +1,325 @@
+# texts/integration/measurable_products.obt
+# Products of measurable functions, and the constant functions.
+#
+#   SimpleProducts               the product of two simple functions is simple
+#   measurable_product           then the product of two measurable functions is measurable
+#   bump_products                the bumps on a normed space have this property
+#   bump_constant_measurable     if the bumps have an integral, each constant function is measurable
+#
+# Idea: integrable u and v are, outside of a null set, limits of simple functions U(m) and V(m). The products U(m) V(m) are simple and tend to u v. The step to
+# measurable functions is measurable_combination. The constant 1 is a limit of plateaus.
+# Premises: as in dominated_convergence.obt. The statements about numbers and about products of bumps have no premise.
+use "measurable.obt";
+use "bump_laws.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- limits of products ----
+Schema product_abs_below (x y p q : Scalar) (h : |x| <= p) (l : |y| <= q) : |x * y| <= p * q :=
+  (fle_trans K (|x * y|) (|x| * |y|) (p * q)
+    (fle_of_eq K (|x * y|) (|x| * |y|) (fabs_mul K x y))
+    (fmul_le_both K (|x|) p (|y|) q (fabs_nonneg K x) h (fabs_nonneg K y) l)) ;
+Schema product_of_small (u v : (Pi (n : Nat) -> Scalar)) (h : TendsTo K u 0) (l : TendsTo K v 0)
+    : TendsTo K (fn (n : Nat) => u n * v n) 0 :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (eventually_map
+      (n. Both (|u n - 0| <= e) (|v n - 0| <= 1))
+      (n. |u n * v n - 0| <= e)
+      (n. p. (fle_trans K (|u n * v n - 0|) (|(u n - 0) * (v n - 0)|) e
+          (fle_of_eq K (|u n * v n - 0|) (|(u n - 0) * (v n - 0)|)
+            (abs_same K (u n * v n - 0) ((u n - 0) * (v n - 0))
+              (calc u n * v n + (-0) = (u n + (-0)) * (v n + (-0)) by algebra)))
+          (fle_trans K (|(u n - 0) * (v n - 0)|) (e * 1) e
+            (product_abs_below K (u n - 0) (v n - 0) e 1 (fst p) (snd p))
+            (fle_of_eq K (e * 1) e (ring_one_right Ring e)))))
+      (eventually_both (n. |u n - 0| <= e) (n. |v n - 0| <= 1) ((h e) e0) ((l 1) (fzero_lt_one K))))) ;
+Schema tends_to_zero (v : (Pi (n : Nat) -> Scalar)) (a : Scalar) (h : TendsTo K v a)
+    : TendsTo K (fn (n : Nat) => v n - a) 0 :=
+  (transport Scalar
+    (z. TendsTo K (fn (n : Nat) => v n - a) z)
+    (a - a)
+    0
+    (group_neg_right Group a)
+    (tends_difference K v (fn (n : Nat) => a) a a h (tends_constant K a))) ;
+Schema limit_product_split (x y a b : Scalar) : (x - a) * (y - b) + (a * y + b * x - a * b) = x * y :=
+  calc (x - a) * (y - b) + (a * y + b * x - a * b) = x * y by algebra ;
+Schema limit_product_value (a b : Scalar) : 0 + (a * b + b * a - a * b) = a * b :=
+  calc 0 + (a * b + b * a - a * b) = a * b by algebra ;
+Schema tends_product (u v : (Pi (n : Nat) -> Scalar)) (a b : Scalar) (h : TendsTo K u a) (l : TendsTo K v b)
+    : TendsTo K (fn (n : Nat) => u n * v n) (a * b) :=
+  (tends_near K
+    (fn (n : Nat) => (u n - a) * (v n - b) + (a * v n + b * u n - a * b))
+    (fn (n : Nat) => u n * v n)
+    (a * b)
+    (transport Scalar
+      (z. TendsTo K (fn (n : Nat) => (u n - a) * (v n - b) + (a * v n + b * u n - a * b)) z)
+      (0 + (a * b + b * a - a * b))
+      (a * b)
+      (limit_product_value K a b)
+      (tends_sum K (fn (n : Nat) => (u n - a) * (v n - b))
+        (fn (n : Nat) => a * v n + b * u n - a * b)
+        0
+        (a * b + b * a - a * b)
+        (product_of_small K (fn (n : Nat) => u n - a) (fn (n : Nat) => v n - b) (tends_to_zero K u a h)
+          (tends_to_zero K v b l))
+        (tends_difference K (fn (n : Nat) => a * v n + b * u n) (fn (n : Nat) => a * b) (a * b + b * a)
+          (a * b)
+          (tends_sum K (fn (n : Nat) => a * v n) (fn (n : Nat) => b * u n) (a * b) (b * a)
+            (tends_multiple K a v b l)
+            (tends_multiple K b u a h))
+          (tends_constant K (a * b)))))
+    (fn (n : Nat) => limit_product_split K (u n) (v n) a b)) ;
+
+# ---- measurable products ----
+# f g is simple for all simple f and g
+# Example: the bumps on a normed space (bump_products).
+# Counterexample: the continuous functions on [0, 1] that are linear on each of finitely many parts. The square of x -> x is not one of them.
+abbrevFm SimpleProducts (X : Large) (L : (Pi (f : NumFun K X) -> prop)) :=
+  (Forall (f : NumFun K X) (h : L f) (g : NumFun K X) (l : L g) -> L (fn (x : X) => f x * g x)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema simple_approximation (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (f : NumFun K X)
+    (i : IsIntegrable K X L I f)
+    :
+      (Exists (U : (Pi (n : Nat) -> NumFun K X)) * Both (Forall (n : Nat) -> L (U n))
+         (Exists (T : (Pi (x : X) -> prop)) * Both (IsNull K X L I T)
+            (Forall (x : X) (t : Not (T x)) -> TendsTo K (fn (n : Nat) => (U n) x) (f x)))) :=
+  (exists_elim
+    (J. j. (exists_elim
+        (s. a. (exists_intro
+            (U. (Both (Forall (n : Nat) -> L (U n))
+                (Exists (T : (Pi (x : X) -> prop)) *
+                  (Both (IsNull K X L I T)
+                    (Forall (x : X) (t : Not (T x)) -> TendsTo K (fn (n : Nat) => (U n) x) (f x))))))
+            (fn (m : Nat) (x : X) => psum K (fn (n : Nat) => (s n) x) m)
+            (both
+              (Forall (n : Nat) -> L ((fn (m : Nat) (x : X) => psum K (fn (n : Nat) => (s n) x) m) n))
+              (Exists (T : (Pi (x : X) -> prop)) *
+                (Both (IsNull K X L I T)
+                  (Forall (x : X) (t : Not (T x)) ->
+                    (TendsTo K
+                      (fn (n : Nat) => ((fn (m : Nat) (x : X) => psum K (fn (n : Nat) => (s n) x) m) n) x)
+                      (f x)))))
+              (fn (m : Nat) => fst (simple_psum K X L I w s (fst (fst (fst a))) m))
+              (exists_intro
+                (T. (Both (IsNull K X L I T)
+                    (Forall (x : X) (t : Not (T x)) ->
+                      (TendsTo K
+                        (fn (n : Nat) => ((fn (m : Nat) (x : X) => psum K (fn (n : Nat) => (s n) x) m) n) x)
+                        (f x)))))
+                (fn (x : X) => Not (ConvergesAt K X s x))
+                (both
+                  (IsNull K X L I (fn (x : X) => Not (ConvergesAt K X s x)))
+                  (Forall (x : X) (t : Not ((fn (x : X) => Not (ConvergesAt K X s x)) x)) ->
+                    (TendsTo K
+                      (fn (n : Nat) => ((fn (m : Nat) (x : X) => psum K (fn (n : Nat) => (s n) x) m) n) x)
+                      (f x)))
+                  (exists_intro
+                    (s'. (Both (IsSmallSeries K X L I s')
+                        (Forall (x : X) (h : (fn (x : X) => Not (ConvergesAt K X s x)) x) ->
+                          Not (ConvergesAt K X s' x))))
+                    s
+                    (both (IsSmallSeries K X L I s)
+                      (Forall (x : X) (h : (fn (x : X) => Not (ConvergesAt K X s x)) x) ->
+                        Not (ConvergesAt K X s x))
+                      (fst (fst a))
+                      (fn (x : X) (h : (fn (x : X) => Not (ConvergesAt K X s x)) x) => h)))
+                  (fn (x : X) (t : Not ((fn (x : X) => Not (ConvergesAt K X s x)) x)) =>
+                    ((snd (fst a)) x) (by_contradiction em (ConvergesAt K X s x) (u. t u))))))))
+        j))
+    i) ;
+Schema integrable_product_measurable (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice X Scalar)
+    (pr : SimpleProducts K X L) (u : NumFun K X) (iu : IsIntegrable K X L I u) (v : NumFun K X)
+    (iv : IsIntegrable K X L I v) : IsMeasurable K X L I (fn (x : X) => u x * v x) :=
+  (exists_elim
+    (U. a. (exists_elim
+        (T. t. (exists_elim
+            (V. b. (exists_elim
+                (R. r. (measurable_limit em K complete X L I w cc un uc
+                    (fn (n : Nat) (x : X) => (U n) x * (V n) x)
+                    (fn (n : Nat) =>
+                      (integrable_is_measurable em K complete X L I w
+                        ((fn (n : Nat) (x : X) => (U n) x * (V n) x) n)
+                        (exists_intro
+                          (J. IntegralIs K X L I ((fn (n : Nat) (x : X) => (U n) x * (V n) x) n) J)
+                          (I (fn (x : X) => (U n) x * (V n) x))
+                          (integral_is_simple em K complete X L I w (fn (x : X) => (U n) x * (V n) x)
+                            ((((pr (U n)) ((fst a) n)) (V n)) ((fst b) n))))))
+                    (fn (x : X) => Or (T x) (R x))
+                    (null_or K X L I w T (fst t) R (fst r))
+                    (fn (x : X) => u x * v x)
+                    (fn (x : X) (n : Not ((fn (x : X) => Or (T x) (R x)) x)) =>
+                      (tends_product K (fn (n : Nat) => (U n) x) (fn (n : Nat) => (V n) x) (u x) (v x)
+                        (((snd t) x) (fn (p : T x) => n (or_left (T x) (R x) p)))
+                        (((snd r) x) (fn (p : R x) => n (or_right (T x) (R x) p)))))))
+                (snd b)))
+            (simple_approximation em K complete X L I w v iv)))
+        (snd a)))
+    (simple_approximation em K complete X L I w u iu)) ;
+Schema measurable_product (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice X Scalar)
+    (pr : SimpleProducts K X L) (f : NumFun K X) (mf : IsMeasurable K X L I f) (d : NumFun K X)
+    (md : IsMeasurable K X L I d) : IsMeasurable K X L I (fn (x : X) => f x * d x) :=
+  (measurable_combination em K complete X L I w cc un uc (fn (y z : Scalar) => y * z)
+    (fn (u : NumFun K X) (iu : IsIntegrable K X L I u) (v : NumFun K X) (iv : IsIntegrable K X L I v) =>
+      integrable_product_measurable em K complete X L I w cc un uc pr u iu v iv)
+    f
+    mf
+    d
+    md) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- bumps ----
+Schema product_change_parts (a b c d : Scalar) : a * b - c * d = a * (b - d) + d * (a - c) :=
+  calc a * b - c * d = a * (b - d) + d * (a - c) by algebra ;
+Schema slope_of_product (B M C N d : Scalar) : B * (M * d) + C * (N * d) = (B * M + C * N) * d :=
+  calc B * (M * d) + C * (N * d) = (B * M + C * N) * d by algebra ;
+Schema bump_product_is_bump (E : NormedSpace K) (f : NumFun K (Vec E)) (p : IsBump K E f) (g : NumFun K (Vec E))
+    (q : IsBump K E g) : IsBump K E (fn (x : Vec E) => f x * g x) :=
+  (exists_elim
+    (N. a. (exists_elim
+        (R. b. (exists_elim
+            (M. c. (exists_elim
+                (P. h. (exists_elim
+                    (B. m. (exists_elim
+                        (C. l. (make_bump K E (fn (x : Vec E) => f x * g x) (B * M + C * N) R
+                            (fadd_nonneg K (B * M) (C * N)
+                              (fmul_nonneg K B M (fst m) (fst (fst h)))
+                              (fmul_nonneg K C N (fst l) (fst (fst b))))
+                            (snd (fst b))
+                            (fn (x y : Vec E) =>
+                              (fle_trans K
+                                (|(fn (x : Vec E) => f x * g x) x - (fn (x : Vec E) => f x * g x) y|)
+                                (|f x * (g x - g y) + g y * (f x - f y)|)
+                                ((B * M + C * N) * |x -_E y|_E)
+                                (fle_of_eq K
+                                  (|(fn (x : Vec E) => f x * g x) x - (fn (x : Vec E) => f x * g x) y|)
+                                  (|f x * (g x - g y) + g y * (f x - f y)|)
+                                  (abs_same K
+                                    ((fn (x : Vec E) => f x * g x) x - (fn (x : Vec E) => f x * g x) y)
+                                    (f x * (g x - g y) + g y * (f x - f y))
+                                    (product_change_parts K (f x) (g x) (f y) (g y))))
+                                (fle_trans K
+                                  (|f x * (g x - g y) + g y * (f x - f y)|)
+                                  (|f x * (g x - g y)| + |g y * (f x - f y)|)
+                                  ((B * M + C * N) * |x -_E y|_E)
+                                  (fabs_triangle K (f x * (g x - g y)) (g y * (f x - f y)))
+                                  (fle_trans K
+                                    (|f x * (g x - g y)| + |g y * (f x - f y)|)
+                                    (B * (M * |x -_E y|_E) + C * (N * |x -_E y|_E))
+                                    ((B * M + C * N) * |x -_E y|_E)
+                                    (fle_add_both K (|f x * (g x - g y)|) (B * (M * |x -_E y|_E))
+                                      (|g y * (f x - f y)|)
+                                      (C * (N * |x -_E y|_E))
+                                      (product_abs_below K (f x) (g x - g y) B (M * |x -_E y|_E) ((snd m) x)
+                                        (((fst (snd h)) x) y))
+                                      (product_abs_below K (g y) (f x - f y) C (N * |x -_E y|_E) ((snd l) y)
+                                        (((fst (snd b)) x) y)))
+                                    (fle_of_eq K
+                                      (B * (M * |x -_E y|_E) + C * (N * |x -_E y|_E))
+                                      ((B * M + C * N) * |x -_E y|_E)
+                                      (slope_of_product K B M C N (|x -_E y|_E)))))))
+                            (fn (x : Vec E) (r : R <= |x|_E) =>
+                              (calc (fn (x : Vec E) => f x * g x) x
+                                = 0 * g x
+                                    by eq_map (el Group) (el Group) (z. z * g x) (f x) 0 (((snd (snd b)) x) r)
+                                = 0        by ring_zero_mul Ring (g x)))))
+                        (bump_bounded K E g q)))
+                    (bump_bounded K E f p)))
+                c))
+            q))
+        a))
+    p) ;
+Schema bump_products (E : NormedSpace K) : SimpleProducts K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) :=
+  (fn (f : NumFun K (Vec E)) (p : (fn (f : NumFun K (Vec E)) => IsBump K E f) f) (g : NumFun K (Vec E))
+     (q : (fn (f : NumFun K (Vec E)) => IsBump K E f) g) =>
+    bump_product_is_bump K E f p g q) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema bump_one_measurable (complete : SupremumLaw K) (E : NormedSpace K)
+    (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (w : BumpIntegral K E I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) (un : UniqueChoice Nat Scalar)
+    (uc : UniqueChoice (Vec E) Scalar)
+    : IsMeasurable K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (fn (x : Vec E) => 1) :=
+  (exists_elim
+    (g. a. (measurable_limit em K complete (Vec E)
+        (fn (f : NumFun K (Vec E)) => IsBump K E f)
+        I
+        w
+        cc
+        un
+        uc
+        g
+        (fn (n : Nat) =>
+          (integrable_is_measurable em K complete (Vec E)
+            (fn (f : NumFun K (Vec E)) => IsBump K E f)
+            I
+            w
+            (g n)
+            (exists_intro
+              (J. IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (g n) J)
+              (I (g n))
+              (integral_is_simple em K complete (Vec E)
+                (fn (f : NumFun K (Vec E)) => IsBump K E f)
+                I
+                w
+                (g n)
+                (fst (a n))))))
+        (fn (x : Vec E) => False)
+        (null_empty K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I w)
+        (fn (x : Vec E) => 1)
+        (fn (x : Vec E) (t : Not ((fn (x : Vec E) => False) x)) =>
+          (tends_eventually K (fn (n : Nat) => (g n) x) 1
+            (eventually_map
+              (n. |x|_E <= psum K (fn (i : Nat) => 1) n)
+              (n. (g n) x = 1)
+              (n. p. (snd ((snd (a n)) x)) p)
+              (constant_sums_exceed em K complete 1 (fzero_lt_one K) (|x|_E)))))))
+    (function_choice K (Vec E) cc
+      (fn (n : Nat) (g : NumFun K (Vec E)) =>
+        (Both (IsBump K E g)
+          (Forall (x : Vec E) ->
+            (Both (Both (0 <= g x) (g x <= 1))
+              (Forall (h : |x|_E <= psum K (fn (i : Nat) => 1) n) -> g x = 1)))))
+      (fn (n : Nat) => bump_plateau K E (psum K (fn (i : Nat) => 1) n)))) ;
+Schema bump_constant_measurable (complete : SupremumLaw K) (E : NormedSpace K)
+    (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (w : BumpIntegral K E I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) (un : UniqueChoice Nat Scalar)
+    (uc : UniqueChoice (Vec E) Scalar) (c : Scalar)
+    : IsMeasurable K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (fn (x : Vec E) => c) :=
+  (measurable_same em K complete (Vec E)
+    (fn (f : NumFun K (Vec E)) => IsBump K E f)
+    I
+    w
+    (fn (x : Vec E) => c * 1)
+    (measurable_multiple em K complete (Vec E)
+      (fn (f : NumFun K (Vec E)) => IsBump K E f)
+      I
+      w
+      cc
+      un
+      uc
+      c
+      (fn (x : Vec E) => 1)
+      (bump_one_measurable em K complete E I w cc un uc))
+    (fn (x : Vec E) => c)
+    (fn (x : Vec E) => ring_one_right Ring c)) ;
+
+End ;

@@ -1,0 +1,82 @@
+# texts/integration/iterated_weight.obt
+# Integrals with a weight a(x) b(y) on a product E x F: for a bounded function phi(x, y) the integral over E x F may be found by integrating first over y and then
+# over x. Standard; prepared for the kernel of the heat semigroup in chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   weight_on_pairs        a(x) b(y) has the integral B A, if a >= 0 and b >= 0 have the integrals A and B
+#   weighted_on_pairs      a(x) b(y) phi(x, y) is integrable, if phi is bounded and measurable
+#   weighted_by_slices     if G(x) is the integral of a(x) b(y) phi(x, y) over y, and R the integral of G, then R is the integral over E x F
+#
+# Proof: Tonelli and Fubini. Premises: as in tonelli.obt.
+use "heat_law.obt";
+
+Section (K : OrderedField) (E F : NormedSpace K) ;
+open normed_signs K ;
+let Both2 := (normedProduct K E F) ;
+Schema first_near (p a : Vec Both2) (r : Scalar) (l : |p -_Both2 a|_Both2 < r) : |fst p -_E fst a|_E < r := (fle_lt_trans K (|fst p -_E fst a|_E) (|p -_Both2 a|_Both2) r (first_moves_less K E F p a) l) ;
+Schema first_within (f : NumFun K (Vec E)) (a : Vec Both2) (e r : Scalar) (h : NormWithin K E (fieldNormed K) f (fst a) e r) : (NormWithin K Both2 (fieldNormed K) (fn (p : Vec Both2) => f (fst p)) a e r) :=
+  (fn (p : Vec Both2) (l : |p -_Both2 a|_Both2 < r) => (h (fst p) (first_near K E F p a r l))) ;
+Schema first_continuous (f : NumFun K (Vec E)) (c : IsContinuousMap K E (fieldNormed K) f) : (IsContinuousMap K Both2 (fieldNormed K) (fn (p : Vec Both2) => f (fst p))) :=
+  (fn (a : Vec Both2) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. h. (norm_within_intro K Both2 (fieldNormed K) (fn (p : Vec Both2) => f (fst p)) a e r (fst h) (first_within K E F f a e r (snd h)))) (c (fst a) e e0))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (S : IsSimpleIntegral K X L I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uq : UniqueChoice X (rel (ring K))) (pr : (SimpleProducts K X L)) ;
+open normed_signs K ;
+# a nonnegative integrable weight times a bounded measurable function
+Schema weighted_bounded_integrable (w : NumFun K X) (w0 : (Forall (x : X) -> 0 <= w x)) (A : Scalar) (j : (IntegralIs K X L I w A)) (mw : (IsMeasurable K X L I w)) (phi : NumFun K X) (mp : (IsMeasurable K X L I phi)) (C : Scalar) (bd : (Forall (x : X) -> |phi x| <= C)) : (IsIntegrable K X L I (fn (x : X) => w x * phi x)) :=
+  (measurable_is_integrable em K complete X L I S (fn (x : X) => False) (null_empty K X L I S) (fn (x : X) => w x * phi x) (measurable_product em K complete X L I S cc un uq pr w mw phi mp) (fn (x : X) => C * w x)
+    (exists_intro (R. (IntegralIs K X L I (fn (x : X) => C * w x) R)) (C * A) (integral_is_multiple em K complete X L I S C w A j)) (fn (x : X) (t : (Not False)) => (weight_below K (w x) (phi x) C (w0 x) (bd x)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I)
+    (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (un : UniqueChoice Nat (rel (ring K)))
+    (ux : UniqueChoice (el (vecs E)) (rel (ring K))) (uq : UniqueChoice (XYPairs (el (vecs E)) (el (vecs F))) (rel (ring K))) ;
+open normed_signs K ;
+let Both2 := (normedProduct K E F) ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => (IsBump K E f)) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => (IsBump K F f)) ;
+let Bump2 := (fn (f : NumFun K Pt) => (IsBump K Both2 f)) ;
+let I2 := (fn (f : NumFun K Pt) => (iterated K (Vec E) (Vec F) I J f)) ;
+let w2 := (bump_product K E F I S J T) ;
+Schema continuous_first_measurable (a : NumFun K (Vec E)) (c : IsContinuousMap K E (fieldNormed K) a) (C : Scalar) (b : (Forall (x : Vec E) -> |a x| <= C)) : (IsMeasurable K Pt Bump2 I2 (fn (p : Pt) => a (fst p))) :=
+  (continuous_measurable em K complete Both2 (fn (p : Pt) => a (fst p)) C (fn (p : Pt) => (b (fst p))) I2 w2 cc un uq (first_continuous K E F a c)) ;
+Schema continuous_second_measurable (a : NumFun K (Vec F)) (c : IsContinuousMap K F (fieldNormed K) a) (C : Scalar) (b : (Forall (x : Vec F) -> |a x| <= C)) : (IsMeasurable K Pt Bump2 I2 (fn (p : Pt) => a (snd p))) :=
+  (continuous_measurable em K complete Both2 (fn (p : Pt) => a (snd p)) C (fn (p : Pt) => (b (snd p))) I2 w2 cc un uq (second_continuous K E F a c)) ;
+Section (a : NumFun K (el (vecs E))) (b : NumFun K (el (vecs F))) (a0 : (Forall (x : (el (vecs E))) -> 0 <= a x)) (b0 : (Forall (y : (el (vecs F))) -> 0 <= b y)) (A B : (rel (ring K)))
+    (jA : (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) I a A)) (jB : (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J b B))
+    (ma : (IsMeasurable K (XYPairs (el (vecs E)) (el (vecs F))) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => (IsBump K (normedProduct K E F) f)) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => (iterated K (el (vecs E)) (el (vecs F)) I J f)) (fn (p : (XYPairs (el (vecs E)) (el (vecs F)))) => a (fst p))))
+    (mb : (IsMeasurable K (XYPairs (el (vecs E)) (el (vecs F))) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => (IsBump K (normedProduct K E F) f)) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => (iterated K (el (vecs E)) (el (vecs F)) I J f)) (fn (p : (XYPairs (el (vecs E)) (el (vecs F)))) => b (snd p)))) ;
+let ab := (fn (p : Pt) => a (fst p) * b (snd p)) ;
+Schema pairs_weight_measurable : (IsMeasurable K Pt Bump2 I2 ab) := (measurable_product em K complete Pt Bump2 I2 w2 cc un uq (bump_products K Both2) (fn (p : Pt) => a (fst p)) ma (fn (p : Pt) => b (snd p)) mb) ;
+Schema pairs_weight_nonneg (p : Pt) : 0 <= ab p := (fmul_nonneg K (a (fst p)) (b (snd p)) (a0 (fst p)) (b0 (snd p))) ;
+Schema pairs_weight_abs (p : Pt) : |ab p| = ab p := (fabs_of_nonneg K (ab p) (pairs_weight_nonneg em K complete E F I S J T cc un ux uq a b a0 b0 A B jA jB ma mb p)) ;
+Schema pairs_weight_slice (x : Vec E) : (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => |ab (xyPair (Vec E) (Vec F) x y)|) (B * a x)) :=
+  (transport Scalar (z. (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => |ab (xyPair (Vec E) (Vec F) x y)|) z)) (a x * B) (B * a x) (rmul_comm (ring K) (a x) B)
+    (integral_is_same em K complete (Vec F) BumpF J T (fn (y : Vec F) => a x * b y) (a x * B) (integral_is_multiple em K complete (Vec F) BumpF J T (a x) b B jB) (fn (y : Vec F) => |ab (xyPair (Vec E) (Vec F) x y)|)
+      (fn (y : Vec F) => (eq_sym Scalar (|ab (xyPair (Vec E) (Vec F) x y)|) (ab (xyPair (Vec E) (Vec F) x y)) (pairs_weight_abs em K complete E F I S J T cc un ux uq a b a0 b0 A B jA jB ma mb (xyPair (Vec E) (Vec F) x y)))))) ;
+Schema weight_on_pairs : (IntegralIs K Pt Bump2 I2 ab (B * A)) :=
+  (integral_is_same em K complete Pt Bump2 I2 w2 (fn (p : Pt) => |ab p|) (B * A)
+    (snd (tonelli_bumps em K complete E F I S J T cc un ux ab (pairs_weight_measurable em K complete E F I S J T cc un ux uq a b a0 b0 A B jA jB ma mb) (B * A)
+      (exists_intro (g. (Both (IntegralIs K (Vec E) BumpE I g (B * A)) (Exists (N : (Pi (x : Vec E) -> prop)) * (Both (IsNull K (Vec E) BumpE I N) (Forall (x : Vec E) (n : (Not (N x))) -> (IntegralIs K (Vec F) BumpF J (slice K (Vec E) (Vec F) (fn (p : Pt) => |ab p|) x) (g x)))))))
+        (fn (x : Vec E) => B * a x)
+        (both (IntegralIs K (Vec E) BumpE I (fn (x : Vec E) => B * a x) (B * A)) (Exists (N : (Pi (x : Vec E) -> prop)) * (Both (IsNull K (Vec E) BumpE I N) (Forall (x : Vec E) (n : (Not (N x))) -> (IntegralIs K (Vec F) BumpF J (slice K (Vec E) (Vec F) (fn (p : Pt) => |ab p|) x) (B * a x)))))
+          (integral_is_multiple em K complete (Vec E) BumpE I S B a A jA)
+          (exists_intro (N. (Both (IsNull K (Vec E) BumpE I N) (Forall (x : Vec E) (n : (Not (N x))) -> (IntegralIs K (Vec F) BumpF J (slice K (Vec E) (Vec F) (fn (p : Pt) => |ab p|) x) (B * a x))))) (fn (x : Vec E) => False)
+            (both (IsNull K (Vec E) BumpE I (fn (x : Vec E) => False)) (Forall (x : Vec E) (n : (Not False)) -> (IntegralIs K (Vec F) BumpF J (slice K (Vec E) (Vec F) (fn (p : Pt) => |ab p|) x) (B * a x)))
+              (null_empty K (Vec E) BumpE I S) (fn (x : Vec E) (n : (Not False)) => (pairs_weight_slice em K complete E F I S J T cc un ux uq a b a0 b0 A B jA jB ma mb x))))))))
+    ab (fn (p : Pt) => (pairs_weight_abs em K complete E F I S J T cc un ux uq a b a0 b0 A B jA jB ma mb p))) ;
+Section (phi : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (C : (rel (ring K))) (bd : (Forall (p : (XYPairs (el (vecs E)) (el (vecs F)))) -> |phi p| <= C))
+    (mp : (IsMeasurable K (XYPairs (el (vecs E)) (el (vecs F))) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => (IsBump K (normedProduct K E F) f)) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => (iterated K (el (vecs E)) (el (vecs F)) I J f)) phi)) ;
+let whole := (fn (p : Pt) => ab p * phi p) ;
+Schema weighted_on_pairs : (IsIntegrable K Pt Bump2 I2 whole) :=
+  (weighted_bounded_integrable em K complete Pt Bump2 I2 w2 cc un uq (bump_products K Both2) ab (fn (p : Pt) => (pairs_weight_nonneg em K complete E F I S J T cc un ux uq a b a0 b0 A B jA jB ma mb p)) (B * A)
+    (weight_on_pairs em K complete E F I S J T cc un ux uq a b a0 b0 A B jA jB ma mb) (pairs_weight_measurable em K complete E F I S J T cc un ux uq a b a0 b0 A B jA jB ma mb) phi mp C bd) ;
+Schema weighted_by_slices (g : NumFun K (Vec E)) (j : (Forall (x : Vec E) -> (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => whole (xyPair (Vec E) (Vec F) x y)) (g x)))) (R : Scalar) (r : (IntegralIs K (Vec E) BumpE I g R)) : (IntegralIs K Pt Bump2 I2 whole R) :=
+  (exists_elim (H. h. (transport Scalar (z. (IntegralIs K Pt Bump2 I2 whole z)) H R
+      (integral_determined em K complete (Vec E) BumpE I S g H R
+        ((snd (fubini_bumps em K complete E F I S J T whole H h)) g (fn (x : Vec E) (k : Scalar) (m : (IntegralIs K (Vec F) BumpF J (slice K (Vec E) (Vec F) whole x) k)) => (integral_determined em K complete (Vec F) BumpF J T (slice K (Vec E) (Vec F) whole x) (g x) k (j x) m))) r) h))
+    (weighted_on_pairs em K complete E F I S J T cc un ux uq a b a0 b0 A B jA jB ma mb phi C bd mp)) ;
+End ;
+End ;
+End ;

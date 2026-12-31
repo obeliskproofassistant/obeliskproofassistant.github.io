@@ -1,0 +1,121 @@
+# texts/differential_geometry/arc_changes.obt
+# Increasing changes of the parameter of an arc.
+#
+#   IsLineChange u v     u and v are increasing maps of the line, inverse to each other
+#   slopeMap p r L       the map x -> r + L (x - p)
+#   line_change_exists   there is a change that sends the interval from p to p' to the one from r to r'
+#   arc_changed          an arc after a change of its parameter is an arc
+use "arc_ends.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# u and v are increasing, and each undoes the other.
+# Example: u(x) = 2 x + 1 and v(y) = (y - 1) / 2.
+# Counterexample: u(x) = -x and v(y) = -y, which are decreasing.
+abbrevFm IsLineChange (u v : (Pi (x : Scalar) -> Scalar)) := Both (Both (Forall (x y : Scalar) (h : x < y) -> u x < u y)
+  (Forall (x y : Scalar) (h : x < y) -> v x < v y)) (Both (Forall (x : Scalar) -> v (u x) = x) (Forall (x : Scalar) -> u (v x) = x)) ;
+
+# The map of slope L that sends p to r.
+# Example: p = 0, r = 1, L = 2: x -> 1 + 2 x.
+abbrevTerm slopeMap (p r L : Scalar) : (Pi (x : Scalar) -> Scalar) := (fn (x : Scalar) => r + L * (x - p)) ;
+
+Schema slope_increases (p r L : Scalar) (L0 : 0 < L) (x y : Scalar) (h : x < y) : (slopeMap K p r L) x < (slopeMap K p r L) y :=
+  (flt_of_sub_pos K ((slopeMap K p r L) x) ((slopeMap K p r L) y) (transport Scalar (z. 0 < z) (L * (y - x)) ((slopeMap K p r L) y - (slopeMap K p r L) x)
+    (calc L * (y - x) = r + L * (y - p) - (r + L * (x - p)) by algebra) (fmul_pos K L (y - x) L0 (fsub_pos K x y h)))) ;
+Schema slope_undone (p r L L' : Scalar) (e : L * L' = 1) (x : Scalar) : (slopeMap K r p L') ((slopeMap K p r L) x) = x :=
+  (calc p + L' * (r + L * (x - p) - r) = p + L * L' * (x - p) by algebra
+    = p + 1 * (x - p) by e
+    = x by algebra) ;
+Schema slope_is_change (p r L L' : Scalar) (L0 : 0 < L) (L0' : 0 < L') (e : L * L' = 1) : IsLineChange K (slopeMap K p r L) (slopeMap K r p L') :=
+  (both (Both (Forall (x y : Scalar) (h : x < y) -> (slopeMap K p r L) x < (slopeMap K p r L) y)
+    (Forall (x y : Scalar) (h : x < y) -> (slopeMap K r p L') x < (slopeMap K r p L') y))
+    (Both (Forall (x : Scalar) -> (slopeMap K r p L') ((slopeMap K p r L) x) = x) (Forall (x : Scalar) -> (slopeMap K p r L) ((slopeMap K r p L') x) = x))
+    (both (Forall (x y : Scalar) (h : x < y) -> (slopeMap K p r L) x < (slopeMap K p r L) y)
+      (Forall (x y : Scalar) (h : x < y) -> (slopeMap K r p L') x < (slopeMap K r p L') y) (fn (x y : Scalar) (h : x < y) => slope_increases K p r L L0 x y h)
+      (fn (x y : Scalar) (h : x < y) => slope_increases K r p L' L0' x y h))
+    (both (Forall (x : Scalar) -> (slopeMap K r p L') ((slopeMap K p r L) x) = x) (Forall (x : Scalar) -> (slopeMap K p r L) ((slopeMap K r p L') x) = x)
+      (fn (x : Scalar) => slope_undone K p r L L' e x) (fn (x : Scalar) => slope_undone K r p L' L
+      (eq_trans Scalar (L' * L) (L * L') 1 (calc L' * L = L * L' by algebra) e) x))) ;
+Schema slope_at (p r L : Scalar) : (slopeMap K p r L) p = r := (calc r + L * (p - p) = r by algebra) ;
+# the slope from p, p' to r, r' and the slope back
+Schema slope_end (p p' r r' : Scalar) (h : p < p') : (slopeMap K p r (inv (p' - p) * (r' - r))) p' = r' :=
+  (calc r + inv (p' - p) * (r' - r) * (p' - p) = r + inv (p' - p) * (p' - p) * (r' - r) by algebra
+    = r + 1 * (r' - r) by finv_left K (p' - p) (fpos_ne_zero K (p' - p) (fsub_pos K p p' h))
+    = r' by algebra) ;
+Schema slopes_inverse (x y : Scalar) (x0 : 0 < x) (y0 : 0 < y) : inv x * y * (inv y * x) = 1 :=
+  (calc inv x * y * (inv y * x) = inv x * x * (inv y * y) by algebra
+    = 1 * (inv y * y) by finv_left K x (fpos_ne_zero K x x0)
+    = 1 * 1 by finv_left K y (fpos_ne_zero K y y0)
+    = 1 by algebra) ;
+Schema line_change_exists (p p' r r' : Scalar) (h : p < p') (k : r < r') :
+  (Exists (u v : (Pi (x : Scalar) -> Scalar)) * Both (IsLineChange K u v) (Both (u p = r) (u p' = r'))) :=
+  (exists_intro (u. (Exists (v : (Pi (x : Scalar) -> Scalar)) * Both (IsLineChange K u v) (Both (u p = r) (u p' = r'))))
+    (slopeMap K p r (inv (p' - p) * (r' - r)))
+   (exists_intro (v. Both (IsLineChange K (slopeMap K p r (inv (p' - p) * (r' - r))) v)
+     (Both ((slopeMap K p r (inv (p' - p) * (r' - r))) p = r) ((slopeMap K p r (inv (p' - p) * (r' - r))) p' = r'))) (slopeMap K r p (inv (r' - r) * (p' - p)))
+     (both (IsLineChange K (slopeMap K p r (inv (p' - p) * (r' - r))) (slopeMap K r p (inv (r' - r) * (p' - p))))
+     (Both ((slopeMap K p r (inv (p' - p) * (r' - r))) p = r) ((slopeMap K p r (inv (p' - p) * (r' - r))) p' = r'))
+     (slope_is_change K p r (inv (p' - p) * (r' - r)) (inv (r' - r) * (p' - p)) (fquotient_pos K (p' - p) (r' - r) (fsub_pos K p p' h) (fsub_pos K r r' k))
+     (fquotient_pos K (r' - r) (p' - p) (fsub_pos K r r' k) (fsub_pos K p p' h)) (slopes_inverse K (p' - p) (r' - r) (fsub_pos K p p' h) (fsub_pos K r r' k)))
+     (both ((slopeMap K p r (inv (p' - p) * (r' - r))) p = r) ((slopeMap K p r (inv (p' - p) * (r' - r))) p' = r') (slope_at K p r (inv (p' - p) * (r' - r)))
+     (slope_end K p p' r r' h))))) ;
+End ;
+
+Section (K : OrderedField) (u v : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (i : (IsLineChange K u v)) ;
+open normed_signs K ;
+Schema change_reversed : IsLineChange K v u :=
+  (both (Both (Forall (x y : Scalar) (h : x < y) -> v x < v y) (Forall (x y : Scalar) (h : x < y) -> u x < u y))
+    (Both (Forall (x : Scalar) -> u (v x) = x) (Forall (x : Scalar) -> v (u x) = x))
+    (both (Forall (x y : Scalar) (h : x < y) -> v x < v y) (Forall (x y : Scalar) (h : x < y) -> u x < u y) (snd (fst i)) (fst (fst i)))
+    (both (Forall (x : Scalar) -> u (v x) = x) (Forall (x : Scalar) -> v (u x) = x) (snd (snd i)) (fst (snd i)))) ;
+Schema change_left (x y : Scalar) (h : u x < y) : x < v y := (flt_eq K (v (u x)) x (v y) (v y) ((fst (snd i)) x) (refl (v y)) (((snd (fst i)) (u x) y) h)) ;
+Schema change_right (x y : Scalar) (h : y < u x) : v y < x := (flt_eq K (v y) (v y) (v (u x)) x (refl (v y)) ((fst (snd i)) x) (((snd (fst i)) y (u x)) h)) ;
+Schema change_keeps_le (x y : Scalar) (h : x <= y) : u x <= u y :=
+  (fle_of_not_lt K (u x) (u y) (fn (l : u y < u x) => (flt_not_le K y x
+    (flt_eq K (v (u y)) y (v (u x)) x ((fst (snd i)) y) ((fst (snd i)) x) (((snd (fst i)) (u y) (u x)) l)) h))) ;
+End ;
+
+Section (K : OrderedField) (M : TopSpace) (u v : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (i : (IsLineChange K u v))
+  (g : (Pi (x : (rel (ring K))) -> pt M)) ;
+open normed_signs K ;
+# The map x -> g(u(x)).
+# Example: M = R, u(x) = 2 x and g(t) = t + 1: x -> 2 x + 1.
+abbrevTerm alongChange : (Pi (x : Scalar) -> pt M) := (fn (x : Scalar) => g (u x)) ;
+Schema points_changed (l r : Scalar) (p : pt M) (h : ((pointsOn K M g (u l) (u r)) p)) : ((pointsOn K M (alongChange K M u v i g) l r) p) :=
+  (exists_elim (x. j. (transport (pt M) (z. ((pointsOn K M (alongChange K M u v i g) l r) z)) (g x) p (snd j)
+    (transport Scalar (z. ((pointsOn K M (alongChange K M u v i g) l r) (g z))) (u (v x)) x ((snd (snd i)) x)
+    (point_on K M (alongChange K M u v i g) l r (v x) (change_left K u v i l x (fst (fst j))) (change_right K u v i r x (snd (fst j))))))) h) ;
+Schema points_changed_back (l r : Scalar) (p : pt M) (h : ((pointsOn K M (alongChange K M u v i g) l r) p)) : ((pointsOn K M g (u l) (u r)) p) :=
+  (exists_elim (x. j. (transport (pt M) (z. ((pointsOn K M g (u l) (u r)) z)) (g (u x)) p (snd j)
+    (point_on K M g (u l) (u r) (u x) (((fst (fst i)) l x) (fst (fst j))) (((fst (fst i)) x r) (snd (fst j)))))) h) ;
+Schema continuous_along (x : Scalar) (h : IsContinuousAt K M g (u x)) : IsContinuousAt K M (alongChange K M u v i g) x :=
+  (fn (V : Sets (pt M)) (o : Open M V) (w : V (g (u x))) => (exists_elim (l. j. (exists_elim (r. j.
+    (exists_intro (l. (Exists (r : Scalar) * Both (Both (l < x) (x < r)) (Forall (y : Scalar) (h : l < y) (k : y < r) -> V (g (u y))))) (v l)
+   (exists_intro (r. Both (Both ((v l) < x) (x < r)) (Forall (y : Scalar) (h : (v l) < y) (k : y < r) -> V (g (u y)))) (v r)
+     (both (Both ((v l) < x) (x < (v r))) (Forall (y : Scalar) (h : v l < y) (k : y < v r) -> V (g (u y)))
+       (both (v l < x) (x < v r) (change_right K u v i x l (fst (fst j))) (change_left K u v i x r (snd (fst j))))
+       (fn (y : Scalar) (h : v l < y) (k : y < v r) => ((((snd j) (u y)) (change_left K v u (change_reversed K u v i) l y h))
+         (change_right K v u (change_reversed K u v i) r y k))))))) j)) (((h V) o) w))) ;
+End ;
+
+Section (K : OrderedField) (M : TopSpace) (u v : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (i : (IsLineChange K u v))
+  (g : (Pi (x : (rel (ring K))) -> pt M)) ;
+open normed_signs K ;
+let G := (alongChange K M u v i g) ;
+Schema arc_changed (c d : Scalar) (A : (IsArc K M g (u c) (u d))) : (IsArc K M G c d) :=
+  (both (Both (c < d) (InjectiveBetween K M G c d)) (Both (Forall (x : Scalar) (h : Both (c < x) (x < d)) -> IsContinuousAt K M G x) (OpenBetween K M G c d))
+    (both (c < d) (InjectiveBetween K M G c d) (flt_eq K (v (u c)) c (v (u d)) d ((fst (snd i)) c) ((fst (snd i)) d)
+      (((snd (fst i)) (u c) (u d)) (fst (fst A))))
+      (fn (x y : Scalar) (h : Both (c < x) (x < d)) (k : Both (c < y) (y < d)) (e : Id (pt M) (g (u x)) (g (u y))) =>
+        (eq_trans Scalar x (v (u x)) y (eq_sym Scalar (v (u x)) x ((fst (snd i)) x)) (eq_trans Scalar (v (u x)) (v (u y)) y
+          (eq_map Scalar Scalar (z. v z) (u x) (u y) (((((snd (fst A)) (u x) (u y))
+            (both (u c < u x) (u x < u d) (((fst (fst i)) c x) (fst h)) (((fst (fst i)) x d) (snd h))))
+            (both (u c < u y) (u y < u d) (((fst (fst i)) c y) (fst k)) (((fst (fst i)) y d) (snd k)))) e)) ((fst (snd i)) y)))))
+    (both (Forall (x : Scalar) (h : Both (c < x) (x < d)) -> IsContinuousAt K M G x) (OpenBetween K M G c d)
+      (fn (x : Scalar) (h : Both (c < x) (x < d)) => (continuous_along K M u v i g x
+        (((fst (snd A)) (u x)) (both (u c < u x) (u x < u d) (((fst (fst i)) c x) (fst h)) (((fst (fst i)) x d) (snd h))))))
+      (fn (l r : Scalar) (h : c <= l) (k : r <= d) => (open_same M (pointsOn K M g (u l) (u r)) (pointsOn K M G l r)
+        ((((snd (snd A)) (u l) (u r)) (change_keeps_le K u v i c l h)) (change_keeps_le K u v i r d k))
+        (fn (p : pt M) (h : ((pointsOn K M g (u l) (u r)) p)) => (points_changed K M u v i g l r p h))
+          (fn (p : pt M) (h : ((pointsOn K M G l r) p)) => (points_changed_back K M u v i g l r p h)))))) ;
+End ;

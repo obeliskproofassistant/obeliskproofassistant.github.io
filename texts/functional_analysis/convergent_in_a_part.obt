@@ -1,0 +1,257 @@
+# texts/functional_analysis/convergent_in_a_part.obt
+# A convergent sequence of test functions stays in one part, that is, all its elements are 0 outside of one compact set.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the step from (i) to (ii) of Proposition 3.38. Here it is said for
+# a space V with linear functionals L c, where the part number n is the set of the x with L c x = 0 for all c in Q n. For test functions c is a pair of an order k and
+# a point t, L c x = x^(k)(t), and c is in Q n if t is not in the compact set number n.
+#
+# How to read the names:
+#   zeroPart n            the x with L c x = 0 for all c in Q n
+#   memberSize n x        |L (c n) x| / |L (c n) (u (k n))|, for chosen c n in Q n and numbers k n
+#   IsLargestSize q       q x is the supremum of the numbers memberSize n x
+# Proved:
+# - null_sequence_in_part: if u tends to 0 in the topology of union_of_spaces.obt, then all u k are in one part.
+#
+# [WHY] If not, each part n misses some u (k n), so that some L (c n) with c n in Q n is not 0 there. The supremum q of the sizes is finite, because for each x only finitely many
+# of them are not 0; it is a seminorm of the topology, but q (u (k n)) >= 1 for all n. The notes take the sum of the sizes in place of the supremum.
+# Premises: excluded middle, the supremum law, countable choice and unique choice.
+use "union_of_spaces.obt" ;
+use "seminorm_from_bounds.obt" ;
+use "frechet_space.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (X : (LargeType 0)) (L : (Pi (c : X) -> SizeOn K V m))
+  (Q : (Pi (n : Nat) -> Sets X)) ;
+open normed_signs K ;
+# Example: L c x = x(c) on the continuous functions with compact support on R, and Q n c says |c| > n: the functions that are 0 outside of [-n, n].
+abbrevTerm zeroPart : (Pi (n : Nat) -> Sets (el V)) := (fn (n : Nat) (x : el V) => (Forall (c : X) (q : (Q n) c) -> (L c) x = 0)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (p : (Pi (n : Nat) -> SizeOn K V m)) (f : IsSeminormFamily K V m Nat p)
+  (grow : (Forall (n i : Nat) (x : el V) -> fle K ((p n) x) ((p (nadd n i)) x)))
+  (X : (LargeType 0)) (L : (Pi (c : X) -> SizeOn K V m)) (l : (Forall (c : X) -> IsLinearFunctional K V (c. x. m c x) (L c))) (od : (Pi (c : X) -> Nat))
+    (lb : (Forall (c : X) (x : el V) -> fle K (fabs K ((L c) x)) ((p (od c)) x))) (Q : (Pi (n : Nat) -> Sets X))
+    (dec : (Forall (n i : Nat) (c : X) (q : (Q (nadd n i)) c) -> (Q n) c))
+  (cov : (Forall (x : el V) -> (Exists (n : Nat) * ((zeroPart K V m X L Q) n) x))) ;
+open normed_signs K ;
+open groups_signs ;
+Schema part_grows (n i : Nat) (x : el V) (a : ((zeroPart K V m X L Q) n) x) : ((zeroPart K V m X L Q) (nadd n i)) x :=
+  (fn (c : X) (q : (Q (nadd n i)) c) => (a c) (((((dec n) i) c) q))) ;
+Schema later_part (n k : Nat) (h : IsAfter n k) (x : el V) (a : ((zeroPart K V m X L Q) n) x) : ((zeroPart K V m X L Q) k) x :=
+  (exists_elim (i. e. transport Nat (z. ((zeroPart K V m X L Q) z) x) (nadd n i) k (eq_sym Nat k (nadd n i) e)
+    (part_grows em K complete V m vl p f grow X L l od lb Q dec cov n i x a)) h) ;
+# the first N elements of a sequence are in one part
+Schema or_later (N k : Nat) (h : IsAfter N k) : Or (Id Nat k N) (IsAfter (succ N) k) :=
+  (exists_elim (i. e. (nat_rec (i. (Forall (e : Id Nat k (nadd N i)) -> Or (Id Nat k N) (IsAfter (succ N) k)))
+    (fn (e : Id Nat k (nadd N zero)) => or_left (Id Nat k N) (IsAfter (succ N) k) e)
+    (i. r. (fn (e : Id Nat k (nadd N (succ i))) => or_right (Id Nat k N) (IsAfter (succ N) k)
+      (exists_intro (i. Id Nat k (nadd (succ N) i)) i (eq_trans Nat k (succ (nadd N i)) (nadd (succ N) i) e
+      (eq_sym Nat (nadd (succ N) i) (succ (nadd N i)) (nadd_succ_left N i)))))) i) e) h) ;
+Schema next_in_part (u : (Pi (k : Nat) -> el V)) (N j j' : Nat) (a : (Forall (k : Nat) -> Or (((zeroPart K V m X L Q) j) (u k)) (IsAfter N k)))
+  (a' : ((zeroPart K V m X L Q) j') (u N)) (k : Nat) : Or (((zeroPart K V m X L Q) (nadd j j')) (u k)) (IsAfter (succ N) k) :=
+  (or_elim (((zeroPart K V m X L Q) j) (u k)) (IsAfter N k) (Or (((zeroPart K V m X L Q) (nadd j j')) (u k)) (IsAfter (succ N) k))
+    (h. or_left (((zeroPart K V m X L Q) (nadd j j')) (u k)) (IsAfter (succ N) k) (part_grows em K complete V m vl p f grow X L l od lb Q dec cov j j' (u k) h))
+    (h. or_elim (Id Nat k N) (IsAfter (succ N) k) (Or (((zeroPart K V m X L Q) (nadd j j')) (u k)) (IsAfter (succ N) k))
+      (e. or_left (((zeroPart K V m X L Q) (nadd j j')) (u k)) (IsAfter (succ N) k)
+        (transport Nat (z. ((zeroPart K V m X L Q) (nadd j j')) (u z)) N k (eq_sym Nat k N e)
+          (transport Nat (z. ((zeroPart K V m X L Q) z) (u N)) (nadd j' j) (nadd j j') (nadd_comm j' j)
+          (part_grows em K complete V m vl p f grow X L l od lb Q dec cov j' j (u N) a'))))
+      (h'. or_right (((zeroPart K V m X L Q) (nadd j j')) (u k)) (IsAfter (succ N) k) h') (or_later em K complete V m vl p f grow X L l od lb Q dec cov N k h))
+        (a k)) ;
+Schema first_elements_in_part (u : (Pi (k : Nat) -> el V)) (N : Nat) : (Exists (j : Nat) *
+  (Forall (k : Nat) -> Or (((zeroPart K V m X L Q) j) (u k)) (IsAfter N k))) :=
+  (nat_rec (N. (Exists (j : Nat) * (Forall (k : Nat) -> Or (((zeroPart K V m X L Q) j) (u k)) (IsAfter N k))))
+    (exists_intro (j. (Forall (k : Nat) -> Or (((zeroPart K V m X L Q) j) (u k)) (IsAfter zero k))) zero
+      (fn (k : Nat) => or_right (((zeroPart K V m X L Q) zero) (u k)) (IsAfter zero k)
+      (exists_intro (i. Id Nat k (nadd zero i)) k (eq_sym Nat (nadd zero k) k (nadd_zero_left k)))))
+    (N. h. exists_elim (j. a. exists_elim (j'. a'. exists_intro (j. (Forall (k : Nat) -> Or (((zeroPart K V m X L Q) j) (u k)) (IsAfter (succ N) k)))
+      (nadd j j') (fn (k : Nat) => next_in_part em K complete V m vl p f grow X L l od lb Q dec cov u N j j' a a' k)) (cov (u N))) h) N) ;
+
+# ---- the sizes and their supremum ----
+Section (u : (Pi (k : Nat) -> el V)) (c : (Pi (n : Nat) -> X)) (k : (Pi (n : Nat) -> Nat)) (cq : (Forall (n : Nat) -> (Q n) (c n)))
+  (nz : (Forall (n : Nat) -> (L (c n)) (u (k n)) ≠ 0)) ;
+# Example: L (c n) x = x(n + 1) and u (k n) with the value 1/2 at n + 1: 2 |x(n + 1)|.
+abbrevTerm memberSize : (Pi (n : Nat) -> SizeOn K V m) := (fn (n : Nat) (x : el V) => inv (|(L (c n)) (u (k n))|) * |(L (c n)) x|) ;
+Schema factor_pos (n : Nat) : 0 < inv (|(L (c n)) (u (k n))|) := finv_pos K (|(L (c n)) (u (k n))|) (fabs_pos K ((L (c n)) (u (k n))) (nz n)) ;
+Schema member_nonneg (n : Nat) (x : el V) : 0 <= ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x :=
+  (fmul_nonneg K (inv (|(L (c n)) (u (k n))|)) (|(L (c n)) x|) (fst (factor_pos em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz n))
+  (fabs_nonneg K ((L (c n)) x))) ;
+Schema member_sum (n : Nat) (x y : el V) : ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) (x +_V y) <=
+  ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x +
+  ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) y :=
+  (calc inv (|(L (c n)) (u (k n))|) * |(L (c n)) (x +_V y)| = inv (|(L (c n)) (u (k n))|) * |(L (c n)) x + (L (c n)) y| by ((fst (l (c n))) x) y
+    <= inv (|(L (c n)) (u (k n))|) * (|(L (c n)) x| + |(L (c n)) y|) by fmul_le K (|(L (c n)) x + (L (c n)) y|) (|(L (c n)) x| + |(L (c n)) y|)
+      (inv (|(L (c n)) (u (k n))|)) (fst (factor_pos em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz n))
+      (fabs_triangle K ((L (c n)) x) ((L (c n)) y))
+    = inv (|(L (c n)) (u (k n))|) * |(L (c n)) x| + inv (|(L (c n)) (u (k n))|) * |(L (c n)) y| by algebra) ;
+Schema member_multiple (n : Nat) (b : Scalar) (x : el V) : ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) (m b x) = |b| *
+  ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x :=
+  (calc inv (|(L (c n)) (u (k n))|) * |(L (c n)) (m b x)| = inv (|(L (c n)) (u (k n))|) * |b * (L (c n)) x| by ((snd (l (c n))) b) x = inv
+    (|(L (c n)) (u (k n))|) * (|b| * |(L (c n)) x|) by fabs_mul K b ((L (c n)) x)
+    = |b| * (inv (|(L (c n)) (u (k n))|) * |(L (c n)) x|) by algebra) ;
+Schema member_late (j n : Nat) (h : IsAfter j n) (x : el V) (a : ((zeroPart K V m X L Q) j) x) :
+  ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x = 0 :=
+  (calc inv (|(L (c n)) (u (k n))|) * |(L (c n)) x| = inv (|(L (c n)) (u (k n))|) * |0| by
+    ((later_part em K complete V m vl p f grow X L l od lb Q dec cov j n h x a) (c n)) (cq n) at (L (c n)) x = inv
+    (|(L (c n)) (u (k n))|) * 0 by fabs_zero K = 0 by algebra) ;
+Schema member_one (n : Nat) : ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) (u (k n)) = 1 := finv_left K
+  (|(L (c n)) (u (k n))|) (fpos_ne_zero K (|(L (c n)) (u (k n))|) (fabs_pos K ((L (c n)) (u (k n))) (nz n))) ;
+Schema member_size_below (n : Nat) (x : el V) : ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <= inv (|(L (c n)) (u (k n))|) *
+  (p (od (c n))) x := (fmul_le K (|(L (c n)) x|) ((p (od (c n))) x) (inv (|(L (c n)) (u (k n))|))
+  (fst (factor_pos em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz n)) ((lb (c n)) x)) ;
+Schema larger_left (A A' P P' : Scalar) (A0 : 0 <= A) (A0' : 0 <= A') (P0 : 0 <= P) (h : P <= P') : A * P <= (A + A') * P' :=
+  (fmul_le_both K A (A + A') P P' A0 (fle_add_nonneg K A A' A0') P0 h) ;
+Schema larger_right (A A' P P' : Scalar) (A0 : 0 <= A) (A0' : 0 <= A') (P0 : 0 <= P) (h : P <= P') : A' * P <= (A + A') * P' :=
+  (fmul_le_both K A' (A + A') P P' A0' (fle_eq K A' A' (A' + A) (A + A') (refl A') (calc A' + A = A + A' by algebra) (fle_add_nonneg K A' A A0)) P0 h) ;
+Schema grow_left (n i : Nat) (x : el V) : (p n) x <= (p (nadd i n)) x :=
+  (transport Nat (z. (p n) x <= (p z) x) (nadd n i) (nadd i n) (nadd_comm n i) (((grow n) i) x)) ;
+# the sizes with a number below N are below one multiple of one seminorm
+# Example: L (c n) x = x(n + 1), od (c n) = 0 and the first two sizes 2 |x(1)|, 2 |x(2)|: N = 2, I = 0 and A = 4.
+abbrevFm IsStageBound (N I : Nat) (A : Scalar) := (Both (0 <= A) (Forall (x : el V) (n : Nat) -> Or (IsAfter N n)
+  (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <= A * (p I) x))) ;
+Schema next_stage (N I : Nat) (A : Scalar) (h : IsStageBound em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz N I A)
+  : IsStageBound em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz (succ N) (nadd I (od (c N))) (A + inv (|(L (c N)) (u (k N))|)) :=
+  (both (0 <= A + inv (|(L (c N)) (u (k N))|)) (Forall (x : el V) (n : Nat) -> Or (IsAfter (succ N) n)
+    (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <= (A + inv (|(L (c N)) (u (k N))|)) * (p (nadd I (od (c N)))) x))
+    (fadd_nonneg K A (inv (|(L (c N)) (u (k N))|)) (fst h) (fst (factor_pos em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz N)))
+    (fn (x : el V) (n : Nat) => or_elim (IsAfter N n) (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <= A * (p I) x)
+      (Or (IsAfter (succ N) n) (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <= (A + inv (|(L (c N)) (u (k N))|)) *
+      (p (nadd I (od (c N)))) x))
+      (a. or_elim (Id Nat n N) (IsAfter (succ N) n) (Or (IsAfter (succ N) n)
+        (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <= (A + inv (|(L (c N)) (u (k N))|)) * (p (nadd I (od (c N)))) x))
+        (e. or_right (IsAfter (succ N) n) (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <=
+          (A + inv (|(L (c N)) (u (k N))|)) * (p (nadd I (od (c N)))) x)
+          (transport Nat (z. ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) z) x <= (A + inv (|(L (c N)) (u (k N))|)) *
+          (p (nadd I (od (c N)))) x) N n (eq_sym Nat n N e)
+          (fle_trans K (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) N) x) (inv (|(L (c N)) (u (k N))|) * (p (od (c N))) x)
+            ((A + inv (|(L (c N)) (u (k N))|)) * (p (nadd I (od (c N)))) x) (member_size_below em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz N x)
+            (larger_right em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz A (inv (|(L (c N)) (u (k N))|)) ((p (od (c N))) x)
+              ((p (nadd I (od (c N)))) x) (fst h) (fst (factor_pos em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz N))
+              (seminorm_nonneg K V m vl (p (od (c N))) (f (od (c N))) x)
+              (grow_left em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz (od (c N)) I x)))))
+        (b. or_left (IsAfter (succ N) n) (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <=
+          (A + inv (|(L (c N)) (u (k N))|)) * (p (nadd I (od (c N)))) x) b) (or_later em K complete V m vl p f grow X L l od lb Q dec cov N n a))
+      (b. or_right (IsAfter (succ N) n) (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <=
+        (A + inv (|(L (c N)) (u (k N))|)) * (p (nadd I (od (c N)))) x) (fle_trans K
+        (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x) (A * (p I) x)
+        ((A + inv (|(L (c N)) (u (k N))|)) * (p (nadd I (od (c N)))) x) b
+        (larger_left em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz A (inv (|(L (c N)) (u (k N))|)) ((p I) x) ((p (nadd I (od (c N)))) x)
+          (fst h) (fst (factor_pos em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz N)) (seminorm_nonneg K V m vl (p I) (f I) x)
+          (((grow I) (od (c N))) x))))
+      ((((snd h) x) n)))) ;
+Schema stage_bound (N : Nat) : (Exists (I : Nat) * (Exists (A : Scalar) * IsStageBound em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz N I A))
+  :=
+  (nat_rec (N. (Exists (I : Nat) * (Exists (A : Scalar) * IsStageBound em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz N I A)))
+    (exists_intro (I. (Exists (A : Scalar) * IsStageBound em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz zero I A)) zero
+      (exists_intro (A. IsStageBound em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz zero zero A) 0
+      (both (0 <= 0) (Forall (x : el V) (n : Nat) -> Or (IsAfter zero n)
+      (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <= 0 * (p zero) x)) (fle_refl K 0)
+      (fn (x : el V) (n : Nat) => or_left (IsAfter zero n) (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <= 0 *
+        (p zero) x) (exists_intro (i. Id Nat n (nadd zero i)) n (eq_sym Nat (nadd zero n) n (nadd_zero_left n)))))))
+    (N. h. exists_elim (I. h'. exists_elim (A. b. exists_intro (I. (Exists
+      (A : Scalar) * IsStageBound em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz (succ N) I A)) (nadd I (od (c N)))
+      (exists_intro (A. IsStageBound em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz (succ N) (nadd I (od (c N))) A)
+      (A + inv (|(L (c N)) (u (k N))|)) (next_stage em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz N I A b))) h') h) N) ;
+# on each part all sizes are below one multiple of one seminorm
+Schema stage_on_part (N I : Nat) (A : Scalar) (b : IsStageBound em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz N I A) (x : el V)
+  (a : ((zeroPart K V m X L Q) N) x) (n : Nat) : ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <= A * (p I) x :=
+  (or_elim (IsAfter N n) (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <= A * (p I) x)
+    (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <= A * (p I) x)
+    (h. (calc ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x = 0 by member_late em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz N n h x a <= A * (p I) x by fmul_nonneg K A ((p I) x) (fst b) (seminorm_nonneg K V m vl (p I) (f I) x))) (h. h) (((snd b) x) n)) ;
+Schema size_supremum (x : el V) : HasSupremum K (r. (Exists (n : Nat) * r =
+  ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)) :=
+  (exists_elim (N. a. exists_elim (I. h. exists_elim (A. b. (complete (fn (r : Scalar) =>
+    (Exists (n : Nat) * r = ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)))
+    (exists_intro (r. (Exists (n : Nat) * r = ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x))
+    (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) zero) x)
+    (exists_intro (n. ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) zero) x =
+    ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x) zero
+    (refl (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) zero) x))))
+      (exists_intro (b. UpperBound K (r. (Exists (n : Nat) * r = ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)) b)
+        (A * (p I) x) (fn (r : Scalar) (h : (Exists (n : Nat) * r = ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)) => exists_elim (n. e. fle_trans K r (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x) (A * (p I) x) (fle_of_eq K r (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x) e) (stage_on_part em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz N I A b x a n)) h))) h) (stage_bound em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz N)) (cov x)) ;
+Section (q : SizeOn K V m) (lq : (Forall (x : el V) -> IsSupremum K (r.
+  (Exists (n : Nat) * r = ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)) (q x))) ;
+Schema member_below_largest (n : Nat) (x : el V) : ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <= q x :=
+  ((fst (lq x)) (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)
+  (exists_intro (i. ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x =
+  ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) i) x) n
+  (refl (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)))) ;
+Schema largest_size_below (x : el V) (b : Scalar) (h : (Forall (n : Nat) -> ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x <= b)) : q x <= b := ((snd (lq x)) b (fn (r : Scalar) (i : (Exists (n : Nat) * r = ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)) => exists_elim (n. e. fle_trans K r (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x) b (fle_of_eq K r (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x) e) (h n)) i)) ;
+Schema largest_size_nonneg (x : el V) : 0 <= q x := (fle_trans K 0 (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) zero) x) (q x)
+  (member_nonneg em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz zero x)
+  (member_below_largest em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz q lq zero x)) ;
+Schema largest_seminorm : IsSeminorm K V m q :=
+  (seminorm_from_bounds K V m vl q (fn (x : el V) => largest_size_nonneg em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz q lq x)
+    (fn (b : Scalar) (x : el V) => largest_size_below em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz q lq (m b x) (|b| * q x)
+      (fn (n : Nat) => (calc ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) (m b x) = |b| *
+      ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x by member_multiple em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz n b x <= |b| * q x by fmul_le K (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x) (q x) (|b|) (fabs_nonneg K b) (member_below_largest em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz q lq n x))))
+    (fn (x y : el V) => largest_size_below em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz q lq (x +_V y) (q x + q y)
+      (fn (n : Nat) => fle_trans K (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) (x +_V y))
+      (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x +
+      ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) y) (q x + q y)
+      (member_sum em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz n x y)
+      (fle_add_both K (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x) (q x)
+      (((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) y) (q y)
+      (member_below_largest em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz q lq n x)
+      (member_below_largest em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz q lq n y))))) ;
+Schema largest_is_fine : IsFineSize K V m Nat p Nat (zeroPart K V m X L Q) q :=
+  (both (IsSeminorm K V m q) (Forall (j : Nat) -> IsBelowOnPart K V m Nat p Nat (zeroPart K V m X L Q) j q)
+    (largest_seminorm em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz q lq) (fn (j : Nat) => exists_elim (I. h. exists_elim (A. b.
+      below_on_part_by K V m vl Nat p f Nat (zeroPart K V m X L Q) j q (p I) (finite_sum_one K V m Nat p I) A (fst b)
+        (fn (x : el V) (a : ((zeroPart K V m X L Q) j) x) => (calc |q x| = q x by fabs_of_nonneg K (q x)
+        (largest_size_nonneg em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz q lq x) <= A *
+        (p I) x by largest_size_below em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz q lq x (A * (p I) x)
+        (fn (n : Nat) => stage_on_part em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz j I A b x a n)))) h)
+    (stage_bound em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz j))) ;
+Schema no_null_sequence (h : NetTendsTo Nat afterOrder (el V) (familyOpens K V m (FineSize K V m Nat p Nat (zeroPart K V m X L Q))
+  (fineFamily K V m Nat p Nat (zeroPart K V m X L Q))) u 0_V) : False :=
+  (exists_elim (N. a. exists_elim (j. i. or_elim (((zeroPart K V m X L Q) j) (u (k j))) (IsAfter N (k j)) False (z. (nz j) ((z (c j)) (cq j)))
+      (g. flt_not_le K (q (u (k j) -_V 0_V)) 1 ((a (k j)) g) (calc 1 = ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) j)
+        (u (k j)) by sym member_one em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz j <= q
+        (u (k j)) by member_below_largest em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz q lq j (u (k j)) = q (u (k j) -_V 0_V) by eq_map
+        (el V) Scalar (z. q z) (u (k j)) (u (k j) -_V 0_V) (calc u (k j) =_V u (k j) -_V 0_V by algebra) at q (u (k j))))
+      (i (k j))) (first_elements_in_part em K complete V m vl p f grow X L l od lb Q dec cov u N))
+    (((seminorms_from_net K V m vl (FineSize K V m Nat p Nat (zeroPart K V m X L Q)) (fineFamily K V m Nat p Nat (zeroPart K V m X L Q))
+      (fine_family K V m vl Nat p f Nat (zeroPart K V m X L Q)) Nat afterOrder numbers_directed u 0_V h
+      (pair (q. IsFineSize K V m Nat p Nat (zeroPart K V m X L Q) q) q (largest_is_fine em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz q lq))) 1) (fzero_lt_one K))) ;
+End ;
+End ;
+
+# ---- the theorem ----
+# a place where the sequence u leaves the part n: a number k and an index c in Q n with L c (u k) not 0
+# Example: L c x = x(c), Q n c says |c| > n, u k t = 1 for |t| <= k + 1: for n = 3 the pair (3, 4).
+abbrevFm LeavesAt (u : (Pi (k : Nat) -> el V)) (n : Nat) (z : (Sigma (k : Nat) * X)) := (Both ((Q n) (snd z)) ((L (snd z)) (u (fst z)) ≠ 0)) ;
+Schema leaving_place (u : (Pi (k : Nat) -> el V)) (no : Not (Exists (j : Nat) * (Forall (k : Nat) -> ((zeroPart K V m X L Q) j) (u k)))) (n : Nat) :
+  (Exists (z : (Sigma (k : Nat) * X)) * LeavesAt em K complete V m vl p f grow X L l od lb Q dec cov u n z) :=
+  (by_contradiction em (Exists (z : (Sigma (k : Nat) * X)) * LeavesAt em K complete V m vl p f grow X L l od lb Q dec cov u n z)
+    (no'. no (exists_intro (j. (Forall (k : Nat) -> ((zeroPart K V m X L Q) j) (u k))) n
+    (fn (k : Nat) (c : X) (q : (Q n) c) => by_contradiction em ((L c) (u k) = 0)
+    (nz. no' (exists_intro (z. LeavesAt em K complete V m vl p f grow X L l od lb Q dec cov u n z) (pair (k. X) k c)
+      (both ((Q n) c) ((L c) (u k) ≠ 0) q nz))))))) ;
+Schema sizes_supremum_function (u : (Pi (k : Nat) -> el V)) (c : (Pi (n : Nat) -> X)) (k : (Pi (n : Nat) -> Nat)) (cq : (Forall (n : Nat) -> (Q n) (c n)))
+  (nz : (Forall (n : Nat) -> (L (c n)) (u (k n)) ≠ 0)) (uc : UniqueChoice (el V) Scalar)
+    : (Exists (q : SizeOn K V m) * (Forall (x : el V) -> IsSupremum K (r.
+      (Exists (n : Nat) * r = ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)) (q x))) :=
+  ((uc (fn (x : el V) (s : Scalar) => IsSupremum K (r. (Exists (n : Nat) * r =
+    ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)) s)) (fn (x : el V) => exists_elim (s. h. exists_intro
+      (s. Both (IsSupremum K (r. (Exists (n : Nat) * r = ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)) s)
+        (Forall (z : Scalar) (h' : IsSupremum K (r. (Exists (n : Nat) * r =
+        ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)) z) -> z = s)) s
+      (both (IsSupremum K (r. (Exists (n : Nat) * r = ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)) s)
+        (Forall (z : Scalar) (h' : IsSupremum K (r. (Exists (n : Nat) * r =
+        ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)) z) -> z = s) h
+        (fn (z : Scalar) (h' : IsSupremum K (r. (Exists (n : Nat) * r =
+          ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)) z) => supremum_unique K
+          (r. (Exists (n : Nat) * r = ((memberSize em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz) n) x)) z s h' h)))
+    (size_supremum em K complete V m vl p f grow X L l od lb Q dec cov u c k cq nz x))) ;
+# Proposition 3.38 of the notes, from (i) to (ii)
+Schema null_sequence_in_part (uc : UniqueChoice (el V) Scalar) (cc : CountableChoice (Sigma (k : Nat) * X)) (u : (Pi (k : Nat) -> el V))
+    (h : NetTendsTo Nat afterOrder (el V) (familyOpens K V m (FineSize K V m Nat p Nat (zeroPart K V m X L Q))
+      (fineFamily K V m Nat p Nat (zeroPart K V m X L Q))) u 0_V) : (Exists (j : Nat) * (Forall (k : Nat) -> ((zeroPart K V m X L Q) j) (u k))) :=
+  (by_contradiction em (Exists (j : Nat) * (Forall (k : Nat) -> ((zeroPart K V m X L Q) j) (u k))) (no. exists_elim (z. b. exists_elim (q. lq.
+      no_null_sequence em K complete V m vl p f grow X L l od lb Q dec cov u (fn (n : Nat) => snd (z n)) (fn (n : Nat) => fst (z n))
+        (fn (n : Nat) => fst (b n)) (fn (n : Nat) => snd (b n)) q lq h)
+    (sizes_supremum_function em K complete V m vl p f grow X L l od lb Q dec cov u (fn (n : Nat) => snd (z n)) (fn (n : Nat) => fst (z n))
+      (fn (n : Nat) => fst (b n)) (fn (n : Nat) => snd (b n)) uc))
+    ((cc (fn (n : Nat) (z : (Sigma (k : Nat) * X)) => LeavesAt em K complete V m vl p f grow X L l od lb Q dec cov u n z))
+      (fn (n : Nat) => leaving_place em K complete V m vl p f grow X L l od lb Q dec cov u no n)))) ;
+End ;

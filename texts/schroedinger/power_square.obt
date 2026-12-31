@@ -1,0 +1,137 @@
+# texts/schroedinger/power_square.obt
+# The square |x|^2 = x_0^2 + ... + x_(n-1)^2 of the length on K^n, and its derivatives along the unit vectors: from chapter 2 of the author's thesis on
+# Schroedinger operators (#19).
+#
+#   powerSquare            |x|^2 on K^n
+#   power_square_barrier   it is a barrier (square_barrier.obt)
+#   power_square_steps     |x + h e_j|^2 = |x|^2 + h b(j) + h^2 q(j) with b(0)^2 + ... + b(n-1)^2 <= 4 |x|^2, and q(j) = 1 for j < n, else 0
+use "gauss_slabs.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) (r : Nat) (q : (Pi (j : Nat) -> (rel (ring K)))) ;
+open normed_signs K ;
+let four b := (b + b + (b + b)) ;
+# Example: Q(x) = x^2 on the line, a(0) = 1, r = 1, q(0) = 1 and 0 otherwise, a(j) = 0 for j > 0.
+# Counterexample: the same with q = 0.
+abbrevFm IsStepData (x : Vec E) (b : (Pi (j : Nat) -> Scalar)) := Both (HasSquareSteps K E a Q x b q) (slopeSum K E a r (fn (j : Nat) => b j * b j) r <= four (Q x)) ;
+Schema step_data (x : Vec E) (b : (Pi (j : Nat) -> Scalar)) (s : HasSquareSteps K E a Q x b q) (l : slopeSum K E a r (fn (j : Nat) => b j * b j) r <= four (Q x)) : IsStepData K E a Q r q x b := (both (HasSquareSteps K E a Q x b q) (slopeSum K E a r (fn (j : Nat) => b j * b j) r <= four (Q x)) s l) ;
+# There are such b for each x.
+# Example: the same Q.
+# Counterexample: Q(x) = x^4 on the line.
+abbrevFm IsSteppedSquare := (Forall (x : Vec E) -> (Exists (b : (Pi (j : Nat) -> Scalar)) * IsStepData K E a Q r q x b)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let four b := (b + b + (b + b)) ;
+let Seq := (Pi (j : Nat) -> Scalar) ;
+# c, f(0), f(1), ...
+# Example: 5 for j = 0 and c = 5.
+abbrevTerm firstThen (c : Scalar) (f : (Pi (j : Nat) -> (rel (ring K)))) : (Pi (j : Nat) -> Scalar) := (fn (j : Nat) => (nat_rec (i. Scalar) c (i. before. f i) j)) ;
+Schema first_plus (Q s h B : Scalar) (e : Q = B) : Q + (s + h * 1) * (s + h * 1) = (B + s * s) + (h * (s + s) + h * h * 1) := (eq_trans Scalar (Q + (s + h * 1) * (s + h * 1)) (B + (s + h * 1) * (s + h * 1)) ((B + s * s) + (h * (s + s) + h * h * 1)) (eq_map Scalar Scalar (z. z + (s + h * 1) * (s + h * 1)) Q B e) (calc B + (s + h * 1) * (s + h * 1) = (B + s * s) + (h * (s + s) + h * h * 1) by algebra)) ;
+Schema first_minus (Q s h B : Scalar) (e : Q = B) : Q + (s + (-(h * 1))) * (s + (-(h * 1))) = (B + s * s) + (-(h * (s + s)) + h * h * 1) := (eq_trans Scalar (Q + (s + (-(h * 1))) * (s + (-(h * 1)))) (B + (s + (-(h * 1))) * (s + (-(h * 1)))) ((B + s * s) + (-(h * (s + s)) + h * h * 1)) (eq_map Scalar Scalar (z. z + (s + (-(h * 1))) * (s + (-(h * 1)))) Q B e) (calc B + (s + (-(h * 1))) * (s + (-(h * 1))) = (B + s * s) + (-(h * (s + s)) + h * h * 1) by algebra)) ;
+Schema others_plus (Q s h B y : Scalar) (e : Q = B + y) : Q + (s + h * 0) * (s + h * 0) = (B + s * s) + y := (eq_trans Scalar (Q + (s + h * 0) * (s + h * 0)) ((B + y) + (s + h * 0) * (s + h * 0)) ((B + s * s) + y) (eq_map Scalar Scalar (z. z + (s + h * 0) * (s + h * 0)) Q (B + y) e) (calc (B + y) + (s + h * 0) * (s + h * 0) = (B + s * s) + y by algebra)) ;
+Schema others_minus (Q s h B y : Scalar) (e : Q = B + y) : Q + (s + (-(h * 0))) * (s + (-(h * 0))) = (B + s * s) + y := (eq_trans Scalar (Q + (s + (-(h * 0))) * (s + (-(h * 0)))) ((B + y) + (s + (-(h * 0))) * (s + (-(h * 0)))) ((B + s * s) + y) (eq_map Scalar Scalar (z. z + (s + (-(h * 0))) * (s + (-(h * 0)))) Q (B + y) e) (calc (B + y) + (s + (-(h * 0))) * (s + (-(h * 0))) = (B + s * s) + y by algebra)) ;
+Schema last_term_moved (c x y : Scalar) : (c + x) + y = c + (x + y) := (calc (c + x) + y = c + (x + y) by algebra) ;
+Schema first_term_out (f : Seq) (k : Nat) : (nat_rec (j. Scalar) 0 (j. sum. sum + f j) (succ k)) = f zero + (nat_rec (j. Scalar) 0 (j. sum. sum + f (succ j)) k) :=
+  (nat_rec (k. (nat_rec (j. Scalar) 0 (j. sum. sum + f j) (succ k)) = f zero + (nat_rec (j. Scalar) 0 (j. sum. sum + f (succ j)) k)) (calc 0 + f zero = f zero + 0 by algebra)
+    (k. h. (eq_trans Scalar ((nat_rec (j. Scalar) 0 (j. sum. sum + f j) (succ k)) + f (succ k)) ((f zero + (nat_rec (j. Scalar) 0 (j. sum. sum + f (succ j)) k)) + f (succ k)) (f zero + ((nat_rec (j. Scalar) 0 (j. sum. sum + f (succ j)) k) + f (succ k)))
+      (eq_map Scalar Scalar (z. z + f (succ k)) (nat_rec (j. Scalar) 0 (j. sum. sum + f j) (succ k)) (f zero + (nat_rec (j. Scalar) 0 (j. sum. sum + f (succ j)) k)) h) (last_term_moved K (f zero) (nat_rec (j. Scalar) 0 (j. sum. sum + f (succ j)) k) (f (succ k))))) k) ;
+Schema four_of_sum (s Q : Scalar) : (s + s) * (s + s) + four Q = four (Q + s * s) := (calc (s + s) * (s + s) + four Q = four (Q + s * s) by algebra) ;
+Schema squares_next_below (s Q : Scalar) (b : Seq) (k : Nat) (l : (nat_rec (j. Scalar) 0 (j. sum. sum + b j * b j) k) <= four Q) : (nat_rec (j. Scalar) 0 (j. sum. sum + (firstThen K (s + s) b) j * (firstThen K (s + s) b) j) (succ k)) <= four (Q + s * s) :=
+  (fle_eq K ((s + s) * (s + s) + (nat_rec (j. Scalar) 0 (j. sum. sum + b j * b j) k)) (nat_rec (j. Scalar) 0 (j. sum. sum + (firstThen K (s + s) b) j * (firstThen K (s + s) b) j) (succ k)) ((s + s) * (s + s) + four Q) (four (Q + s * s))
+    (eq_sym Scalar (nat_rec (j. Scalar) 0 (j. sum. sum + (firstThen K (s + s) b) j * (firstThen K (s + s) b) j) (succ k)) ((s + s) * (s + s) + (nat_rec (j. Scalar) 0 (j. sum. sum + b j * b j) k)) (first_term_out K (fn (j : Nat) => (firstThen K (s + s) b) j * (firstThen K (s + s) b) j) k)) (four_of_sum K s Q)
+    (fle_add_both K ((s + s) * (s + s)) ((s + s) * (s + s)) (nat_rec (j. Scalar) 0 (j. sum. sum + b j * b j) k) (four Q) (fle_refl K ((s + s) * (s + s))) l)) ;
+Schema terms_nonneg_next (q : Seq) (q0 : (Forall (j : Nat) -> 0 <= q j)) (j : Nat) : 0 <= (firstThen K 1 q) j := (nat_rec (j. 0 <= (firstThen K 1 q) j) (fst (fzero_lt_one K)) (i. before. (q0 i)) j) ;
+Schema sum_of_nonneg (q : Seq) (q0 : (Forall (j : Nat) -> 0 <= q j)) (k : Nat) : 0 <= (nat_rec (j. Scalar) 0 (j. sum. sum + q j) k) := (nat_rec (k. 0 <= (nat_rec (j. Scalar) 0 (j. sum. sum + q j) k)) (fle_refl K 0) (k. h. (fadd_nonneg K (nat_rec (j. Scalar) 0 (j. sum. sum + q j) k) (q k) h (q0 k))) k) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) (x v : (el (vecs E))) (c b n : (rel (ring K))) ;
+open normed_signs K ;
+# Q(x + c v) = Q(x) + c b + c^2 n, and the same with -c
+# Example: Q(x) = x^2 on the line, v = 1, b = 2 x, n = 1.
+# Counterexample: the same with n = 0 and c = 1.
+abbrevFm HasStep := Both (Q (x +_E (scaled E c v)) = Q x + (c * b + c * c * n)) (Q (x -_E (scaled E c v)) = Q x + (-(c * b) + c * c * n)) ;
+Schema has_step (l : Q (x +_E (scaled E c v)) = Q x + (c * b + c * c * n)) (l' : Q (x -_E (scaled E c v)) = Q x + (-(c * b) + c * c * n)) : HasStep K E Q x v c b n :=
+  (both (Q (x +_E (scaled E c v)) = Q x + (c * b + c * c * n)) (Q (x -_E (scaled E c v)) = Q x + (-(c * b) + c * c * n)) l l') ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) (x : (el (vecs E))) (b q : (Pi (j : Nat) -> (rel (ring K)))) ;
+open normed_signs K ;
+Schema steps_from (h : (Forall (j : Nat) (c : Scalar) -> HasStep K E Q x (a j) c (b j) (q j))) : HasSquareSteps K E a Q x b q := (fn (j : Nat) (c : Scalar) => (h j c)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema zero_step_added (c : Scalar) (x : Vec E) : x +_E scaled E c 0_E =_E x := (eq_trans (Vec E) (x +_E scaled E c 0_E) (x +_E 0_E) x (eq_map (Vec E) (Vec E) (y. x +_E y) (scaled E c 0_E) 0_E (scaled_zero K E c)) (calc x +_E 0_E =_E x by algebra)) ;
+Schema zero_step_removed (c : Scalar) (x : Vec E) : x -_E scaled E c 0_E =_E x := (eq_trans (Vec E) (x -_E scaled E c 0_E) (x -_E 0_E) x (eq_map (Vec E) (Vec E) (y. x -_E y) (scaled E c 0_E) 0_E (scaled_zero K E c)) (calc x -_E 0_E =_E x by algebra)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (u : Family K E) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) (N : (rel (ring K))) (h : IsBarrier K E u Q N) (r : Nat) (q : (Pi (j : Nat) -> (rel (ring K)))) (st : IsSteppedSquare K E u Q r q) ;
+open normed_signs K ;
+let four b := (b + b + (b + b)) ;
+let P := (normedProduct K E (fieldNormed K)) ;
+let S := (nextSquare K E Q) ;
+let u' := (nextFamily K E u) ;
+Section (z v : Vec P) (y : Vec E) (t c : Scalar) (e1 : fst v =_E y) (e2 : snd v = t) ;
+Schema multiple_first : fst (scaled P c v) =_E scaled E c y := (eq_trans (Vec E) (fst (scaled P c v)) (scaled E c (fst v)) (scaled E c y) (next_square_of_multiple_first K E u Q N h c v) (eq_map (Vec E) (Vec E) (x. scaled E c x) (fst v) y e1)) ;
+Schema multiple_second : snd (scaled P c v) = c * t := (eq_trans Scalar (snd (scaled P c v)) (c * snd v) (c * t) (next_square_of_multiple_second K E u Q N h c v) (eq_map Scalar Scalar (x. c * x) (snd v) t e2)) ;
+Schema square_moved_up : S (z +_P (scaled P c v)) = Q (fst z +_E scaled E c y) + (snd z + c * t) * (snd z + c * t) :=
+  (eq_trans Scalar (S (z +_P (scaled P c v))) (Q (fst z +_E fst (scaled P c v)) + (snd z + snd (scaled P c v)) * (snd z + snd (scaled P c v))) (Q (fst z +_E scaled E c y) + (snd z + c * t) * (snd z + c * t)) (next_square_of_sum K E u Q N h z (scaled P c v))
+    (eq_map2 (Vec E) Scalar Scalar (x. s. Q (fst z +_E x) + (snd z + s) * (snd z + s)) (fst (scaled P c v)) (scaled E c y) (snd (scaled P c v)) (c * t) (multiple_first K E u Q N h r q st z v y t c e1 e2) (multiple_second K E u Q N h r q st z v y t c e1 e2))) ;
+Schema square_moved_down : S (z -_P (scaled P c v)) = Q (fst z -_E scaled E c y) + (snd z + (-(c * t))) * (snd z + (-(c * t))) :=
+  (eq_trans Scalar (S (z -_P (scaled P c v))) (Q (fst z -_E fst (scaled P c v)) + (snd z + (-(snd (scaled P c v)))) * (snd z + (-(snd (scaled P c v))))) (Q (fst z -_E scaled E c y) + (snd z + (-(c * t))) * (snd z + (-(c * t)))) (next_square_of_difference K E u Q N h z (scaled P c v))
+    (eq_map2 (Vec E) Scalar Scalar (x. s. Q (fst z -_E x) + (snd z + (-(s))) * (snd z + (-(s)))) (fst (scaled P c v)) (scaled E c y) (snd (scaled P c v)) (c * t) (multiple_first K E u Q N h r q st z v y t c e1 e2) (multiple_second K E u Q N h r q st z v y t c e1 e2))) ;
+End ;
+Schema first_up (z v : Vec P) (c : Scalar) (e1 : fst v =_E 0_E) (e2 : snd v = 1) : S (z +_P (scaled P c v)) = S z + (c * (snd z + snd z) + c * c * 1) :=
+  (eq_trans Scalar (S (z +_P (scaled P c v))) (Q (fst z +_E scaled E c 0_E) + (snd z + c * 1) * (snd z + c * 1)) (S z + (c * (snd z + snd z) + c * c * 1)) (square_moved_up K E u Q N h r q st z v 0_E 1 c e1 e2)
+      (first_plus K (Q (fst z +_E scaled E c 0_E)) (snd z) c (Q (fst z)) (eq_map (Vec E) Scalar (x. Q x) (fst z +_E scaled E c 0_E) (fst z) (zero_step_added K E c (fst z))))) ;
+Schema first_down (z v : Vec P) (c : Scalar) (e1 : fst v =_E 0_E) (e2 : snd v = 1) : S (z -_P (scaled P c v)) = S z + (-(c * (snd z + snd z)) + c * c * 1) :=
+  (eq_trans Scalar (S (z -_P (scaled P c v))) (Q (fst z -_E scaled E c 0_E) + (snd z + (-(c * 1))) * (snd z + (-(c * 1)))) (S z + (-(c * (snd z + snd z)) + c * c * 1)) (square_moved_down K E u Q N h r q st z v 0_E 1 c e1 e2)
+      (first_minus K (Q (fst z -_E scaled E c 0_E)) (snd z) c (Q (fst z)) (eq_map (Vec E) Scalar (x. Q x) (fst z -_E scaled E c 0_E) (fst z) (zero_step_removed K E c (fst z))))) ;
+Schema square_along_first (z v : Vec P) (c : Scalar) (e1 : fst v =_E 0_E) (e2 : snd v = 1) : HasStep K P S z v c (snd z + snd z) 1 := (has_step K P S z v c (snd z + snd z) 1 (first_up K E u Q N h r q st z v c e1 e2) (first_down K E u Q N h r q st z v c e1 e2)) ;
+Schema other_up (z v : Vec P) (y : Vec E) (c m : Scalar) (e1 : fst v =_E y) (e2 : snd v = 0) (s : Q (fst z +_E (scaled E c y)) = Q (fst z) + m) : S (z +_P (scaled P c v)) = S z + m :=
+  (eq_trans Scalar (S (z +_P (scaled P c v))) (Q (fst z +_E scaled E c y) + (snd z + c * 0) * (snd z + c * 0)) (S z + m) (square_moved_up K E u Q N h r q st z v y 0 c e1 e2) (others_plus K (Q (fst z +_E scaled E c y)) (snd z) c (Q (fst z)) m s)) ;
+Schema other_down (z v : Vec P) (y : Vec E) (c m : Scalar) (e1 : fst v =_E y) (e2 : snd v = 0) (s : Q (fst z -_E (scaled E c y)) = Q (fst z) + m) : S (z -_P (scaled P c v)) = S z + m :=
+  (eq_trans Scalar (S (z -_P (scaled P c v))) (Q (fst z -_E scaled E c y) + (snd z + (-(c * 0))) * (snd z + (-(c * 0)))) (S z + m) (square_moved_down K E u Q N h r q st z v y 0 c e1 e2) (others_minus K (Q (fst z -_E scaled E c y)) (snd z) c (Q (fst z)) m s)) ;
+Schema square_along_other (z v : Vec P) (y : Vec E) (c b n : Scalar) (e1 : fst v =_E y) (e2 : snd v = 0) (s : HasStep K E Q (fst z) y c b n) : HasStep K P S z v c b n :=
+  (has_step K P S z v c b n (other_up K E u Q N h r q st z v y c (c * b + c * c * n) e1 e2 (fst s)) (other_down K E u Q N h r q st z v y c (-(c * b) + c * c * n) e1 e2 (snd s))) ;
+Section (z : Vec P) (b : (Pi (j : Nat) -> Scalar)) (s : HasSquareSteps K E u Q (fst z) b q) ;
+let b' := (firstThen K (snd z + snd z) b) ;
+let q' := (firstThen K 1 q) ;
+let Along j c := (HasStep K P S z (u' j) c (b' j) (q' j)) ;
+Schema first_direction (c : Scalar) : Along zero c := (square_along_first K E u Q N h r q st z (u' zero) c (refl 0_E) (refl 1)) ;
+Schema step_before (i : Nat) (c : Scalar) : HasStep K E Q (fst z) (u i) c (b i) (q i) := ((s i) c) ;
+Schema axis_first_part (i : Nat) : fst (u' (succ i)) =_E u i := (refl (u i)) ;
+Schema axis_second_part (i : Nat) : snd (u' (succ i)) = 0 := (refl 0) ;
+Schema other_direction (i : Nat) (c : Scalar) : HasStep K P S z (u' (succ i)) c (b i) (q i) :=
+  (square_along_other K E u Q N h r q st z (u' (succ i)) (u i) c (b i) (q i) (axis_first_part K E u Q N h r q st z b s i) (axis_second_part K E u Q N h r q st z b s i) (step_before K E u Q N h r q st z b s i c)) ;
+Schema every_direction (j : Nat) (c : Scalar) : Along j c := (nat_rec (j. Along j c) (first_direction K E u Q N h r q st z b s c) (i. before. (other_direction K E u Q N h r q st z b s i c)) j) ;
+Schema next_steps : HasSquareSteps K P u' S z b' q' := (steps_from K P u' S z b' q' (fn (j : Nat) (c : Scalar) => (every_direction K E u Q N h r q st z b s j c))) ;
+Schema next_sum (l : slopeSum K E u r (fn (j : Nat) => b j * b j) r <= four (Q (fst z))) : slopeSum K P u' (succ r) (fn (j : Nat) => b' j * b' j) (succ r) <= four (S z) := (squares_next_below K (snd z) (Q (fst z)) b r l) ;
+End ;
+Schema next_stepped : IsSteppedSquare K P u' S (succ r) (firstThen K 1 q) :=
+  (fn (z : Vec P) => (exists_elim (b. s. (exists_intro (b. IsStepData K P u' S (succ r) (firstThen K 1 q) z b) (firstThen K (snd z + snd z) b)
+    (step_data K P u' S (succ r) (firstThen K 1 q) z (firstThen K (snd z + snd z) b) (next_steps K E u Q N h r q st z b (fst s)) (next_sum K E u Q N h r q st z b (fst s) (snd s))))) (st (fst z)))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# |x|^2 = x_0^2 + ... + x_(n-1)^2
+# Example: 25 for n = 2 and x = (3, 4).
+abbrevTerm powerSquare (n : Nat) : (Pi (x : Vec (normedPower K n)) -> Scalar) := (nat_rec (n. (Pi (x : Vec (normedPower K n)) -> Scalar)) (zeroSquare K) (n. Q. (nextSquare K (normedPower K n) Q)) n) ;
+# 1 for j < n, and 0 for the other j.
+# Example: 1 for n = 2 and j = 1.
+abbrevTerm axisSizes (n : Nat) : (Pi (j : Nat) -> Scalar) := (nat_rec (n. (Pi (j : Nat) -> Scalar)) (fn (j : Nat) => 0) (n. q. (firstThen K 1 q)) n) ;
+Schema power_square_barrier (n : Nat) : IsBarrier K (normedPower K n) (axes K n) (powerSquare K n) (fnat K n) :=
+  (nat_rec (n. IsBarrier K (normedPower K n) (axes K n) (powerSquare K n) (fnat K n)) (zero_barrier K) (n. h. (next_barrier K (normedPower K n) (axes K n) (powerSquare K n) (fnat K n) h)) n) ;
+Schema axis_sizes_nonneg (n : Nat) : (Forall (j : Nat) -> 0 <= (axisSizes K n) j) :=
+  (nat_rec (n. (Forall (j : Nat) -> 0 <= (axisSizes K n) j)) (fn (j : Nat) => (fle_refl K 0)) (n. h. (fn (j : Nat) => (terms_nonneg_next K (axisSizes K n) h j))) n) ;
+let Z := (normedPower K zero) ;
+Schema zero_letters (c : Scalar) : Both (0 = 0 + (c * 0 + c * c * 0)) (0 = 0 + (-(c * 0) + c * c * 0)) := (both (0 = 0 + (c * 0 + c * c * 0)) (0 = 0 + (-(c * 0) + c * c * 0)) (calc 0 = 0 + (c * 0 + c * c * 0) by algebra) (calc 0 = 0 + (-(c * 0) + c * c * 0) by algebra)) ;
+Schema zero_stepped : IsSteppedSquare K Z (axes K zero) (zeroSquare K) zero (fn (j : Nat) => 0) :=
+  (fn (x : Vec Z) => (exists_intro (b. IsStepData K Z (axes K zero) (zeroSquare K) zero (fn (j : Nat) => 0) x b) (fn (j : Nat) => 0)
+    (step_data K Z (axes K zero) (zeroSquare K) zero (fn (j : Nat) => 0) x (fn (j : Nat) => 0) (fn (j : Nat) (c : Scalar) => (zero_letters K c)) (fle_eq K 0 0 0 (0 + 0 + (0 + 0)) (refl 0) (calc 0 = 0 + 0 + (0 + 0) by algebra) (fle_refl K 0))))) ;
+Schema power_square_steps (n : Nat) : IsSteppedSquare K (normedPower K n) (axes K n) (powerSquare K n) n (axisSizes K n) :=
+  (nat_rec (n. IsSteppedSquare K (normedPower K n) (axes K n) (powerSquare K n) n (axisSizes K n)) (zero_stepped K)
+    (n. h. (next_stepped K (normedPower K n) (axes K n) (powerSquare K n) (fnat K n) (power_square_barrier K n) n (axisSizes K n) h)) n) ;
+End ;

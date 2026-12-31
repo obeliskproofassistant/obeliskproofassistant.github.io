@@ -1,0 +1,166 @@
+# texts/functional_analysis/compact_spectrum.obt
+# The spectrum of a compact symmetric operator T on a Hilbert space over the real or the complex numbers: each number s ≠ 0 of it is an eigenvalue, and
+# no orthonormal sequence of eigenvectors has eigenvalues that stay away from 0.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 1.3 (Riesz and Schauder), of which the
+# notes cite the proof.
+#
+# How to read the names (s is a scalar, |s|^2 is not 0):
+#   IsOrthonormalSequence u   |u n| = 1, and u n is orthogonal to each later u k
+#   almostEigenvectors T s    the sets of the x with |x| = 1 and |s x - T x|^2 <= d, one for each number d
+#   InSpectrumOf T s          s - T has no bounded inverse (selfadjoint_spectrum.obt)
+# Proved:
+# - compact_no_large_eigenvalues: no orthonormal sequence of eigenvectors has eigenvalues l n with r <= (l n)^2 for one r > 0. That for each r > 0 only
+#   finitely many eigenvalues have |l|^2 >= r, each with an eigenspace of finite dimension, follows by the steps of Gram and Schmidt, which are not done here;
+# - compact_lower_bound: if s ≠ 0 is not an eigenvalue, then m |x|^2 <= |s x - T x|^2 for some m > 0;
+# - compact_spectrum_eigenvalue: each s ≠ 0 in the spectrum is an eigenvalue.
+#
+# [WHY] The first statement speaks of sequences, not of dimensions: one statement covers both the limit points and the multiplicity.
+# Premises: excluded middle and the supremum law; the last theorem also needs that E is a HilbertSpace, and unique choice for the inverse as a function.
+use "compact_eigenvalue.obt";
+use "selfadjoint_spectrum.obt";
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+Schema zero_at_last (a b : F) : a * (b * 0) = 0 := (calc a * (b * 0) = 0 by algebra) ;
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+Schema times_one (a : Scalar) : a * 1 = a := (calc a * 1 = a by algebra) ;
+Schema product_with_inverse (c e : Scalar) (c0 : 0 < c) : c * (inv c * e) = e := (calc c * (inv c * e) = (inv c * c) * e by algebra = 1 * e by finv_left K c (fpos_ne_zero K c c0) = e by algebra) ;
+Schema two_large (r a b : Scalar) (r0 : 0 < r) (h : r <= a) (k : r <= b) (l : a + b <= r) : False :=
+  (flt_not_le K r (r + r) (fabove K r r r0) (fle_trans K (r + r) (a + b) r (fle_add_both K r a r b h k) l)) ;
+Schema share_of_sum (c q d e : Scalar) (d0 : 0 <= d) (q0 : 0 <= q) (h : (c + q) * d <= e) : c * d <= e :=
+  (fle_trans K (c * d) ((c + q) * d) e (transport Scalar (z. c * d <= z) (c * d + q * d) ((c + q) * d) (calc c * d + q * d = (c + q) * d by algebra) (fle_add_nonneg K (c * d) (q * d) (fmul_nonneg K q d q0 d0))) h) ;
+Schema share_of_sum_right (c q d e : Scalar) (d0 : 0 <= d) (c0 : 0 <= c) (h : (c + q) * d <= e) : d * q <= e :=
+  (fle_trans K (d * q) ((c + q) * d) e (transport Scalar (z. d * q <= z) (d * q + c * d) ((c + q) * d) (calc d * q + c * d = (c + q) * d by algebra) (fle_add_nonneg K (d * q) (c * d) (fmul_nonneg K c d c0 d0))) h) ;
+Schema multiple_below_share (t q a d : Scalar) (t0 : 0 <= t) (h : a <= d * q) (e : t * q = 1) : t * a <= d :=
+  (fle_eq K (t * a) (t * a) (t * (d * q)) d (refl (t * a)) (calc t * (d * q) = d * (t * q) by algebra = d * 1 by e = d by algebra) (fmul_le K a (d * q) t t0 h)) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# The vectors have length 1, and each is orthogonal to the later ones.
+# Example: u n = the n-th unit vector of l^2.
+# Counterexample: a sequence with u 3 = u 5.
+abbrevFm IsOrthonormalSequence (u : Sequence E) := Both (Forall (n : Nat) -> sqnorm (u n) =_R 1_R) (Forall (n k : Nat) -> inner (u n) (u (nadd (succ n) k)) =_C 0_C) ;
+End ;
+
+Section (E : InnerProductSpace) (T : Operator E) ;
+open inner_signs E ;
+Schema square_of_eigenvector (r : Real) (x : Vec) (o : sqnorm x =_R 1_R) (e : T x = complex r \Scaling x) : sqnorm (T x) =_R r *_R r :=
+  (eq_trans Real (sqnorm (T x)) (sqnorm (complex r \Scaling x)) (r *_R r) (eq_map Vec Real (z. sqnorm z) (T x) (complex r \Scaling x) e)
+    (eq_trans Real (sqnorm (complex r \Scaling x)) (r *_R r *_R sqnorm x) (r *_R r) (square_real_multiple E r x) (eq_trans Real (r *_R r *_R sqnorm x) (r *_R r *_R 1_R) (r *_R r) (eq_map Real Real (z. r *_R r *_R z) (sqnorm x) 1_R o) (times_one Reals (r *_R r))))) ;
+Schema orthogonal_images (r q : Real) (x z : Vec) (o : inner x z =_C 0_C) (e : T x = complex r \Scaling x) (f : T z = complex q \Scaling z) : inner (T x) (- T z) =_C 0_C :=
+  (calc inner (T x) (- T z) =_C inner (complex r \Scaling x) (- T z) by e in Vec =_C inner (complex r \Scaling x) (- (complex q \Scaling z)) by f in Vec =_C inner (complex r \Scaling x) (complex (gneg R q) \Scaling z) by sym scale_real_neg E q z in Vec
+    =_C complex (gneg R q) *_C inner (complex r \Scaling x) z by ip_scale_right E (complex (gneg R q)) (complex r \Scaling x) z =_C complex (gneg R q) *_C (conj (complex r) *_C inner x z) by ip_scale_left E (complex r) x z
+    =_C complex (gneg R q) *_C (conj (complex r) *_C 0_C) by o =_C 0_C by zero_at_last (cf_ring (field_of E)) (complex (gneg R q)) (conj (complex r))) ;
+Schema image_distance (r q : Real) (x z : Vec) (o : inner x z =_C 0_C) (e : T x = complex r \Scaling x) (f : T z = complex q \Scaling z) : dsq E (T x) (T z) =_R sqnorm (T x) +_R sqnorm (T z) :=
+  (eq_trans Real (dsq E (T x) (T z)) (sqnorm (T x) +_R sqnorm (- T z)) (sqnorm (T x) +_R sqnorm (T z)) (square_pythagoras E (T x) (- T z) (orthogonal_images E T r q x z o e f)) (eq_map Real Real (a. sqnorm (T x) +_R a) (sqnorm (- T z)) (sqnorm (T z)) (square_neg E (T z)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (T : Operator E) ;
+open inner_signs E ;
+# No orthonormal sequence of eigenvectors of a compact operator has eigenvalues that stay away from 0.
+Schema compact_no_large_eigenvalues (sup : SupremumLaw Reals) (c : IsCompactOperator E T) (u : Sequence E) (o : IsOrthonormalSequence E u) (l : (Pi (n : Nat) -> Real)) (e : (Forall (n : Nat) -> T (u n) = complex (l n) \Scaling u n))
+    (r : Real) (r0 : pos E r) (h : (Forall (n : Nat) -> r <=_R l n *_R l n)) : False :=
+  proof
+    have large : (Forall (n : Nat) -> r <=_R sqnorm (T (u n))) by (fn (n : Nat) => transport Real (z. r <=_R z) (l n *_R l n) (sqnorm (T (u n))) (eq_sym Real (sqnorm (T (u n))) (l n *_R l n) (square_of_eigenvector E T (l n) (u n) ((fst o) n) (e n))) (h n))
+    obtain y where g : IsClusterOfValues E T u y by compact_sequence em E sup T c u 1_R (fn (n : Nat) => fle_of_eq Reals (sqnorm (u n)) 1_R ((fst o) n))
+    obtain n where a : dsq E (T (u (nadd zero n))) y <=_R quarterReal E r by g (quarterReal E r) (fquarter_pos Reals r r0) zero
+    let i := (nadd zero n)
+    obtain k where b : dsq E (T (u (nadd (succ i) k))) y <=_R quarterReal E r by g (quarterReal E r) (fquarter_pos Reals r r0) (succ i)
+    let j := (nadd (succ i) k)
+    have near : dsq E (T (u i)) (T (u j)) <=_R r by dsq_near_trans E (T (u i)) y (T (u j)) r a (dsq_near_flip E (T (u j)) y (quarterReal E r) b)
+    show False by two_large Reals r (sqnorm (T (u i))) (sqnorm (T (u j))) r0 (large i) (large j) (transport Real (z. z <=_R r) (dsq E (T (u i)) (T (u j))) (sqnorm (T (u i)) +_R sqnorm (T (u j))) (image_distance E T (l i) (l j) (u i) (u j) ((snd o) i k) (e i) (e j)) near)
+  qed ;
+End ;
+
+# ---- the numbers that are not eigenvalues ----
+
+Section (E : InnerProductSpace) (T : Operator E) ;
+open inner_signs E ;
+Section (s : Complex) ;
+# |x| = 1 and |s x - T x|^2 <= d
+# Example: T(x1, x2) = (2 x1, 3 x2) on R^2, s = 3 and d = 0: the vectors (0, 1) and (0, -1).
+abbrevTerm almostEigenvectors : SubsetFamily E := (fn (d : Real) (x : Vec) => Both (sqnorm x =_R 1_R) (sqnorm ((shiftOf E T s) x) <=_R d)) ;
+Schema almost_nested : Nested E (almostEigenvectors E T s) :=
+  (fn (d e : Real) (h : d <=_R e) (x : Vec) (a : ((almostEigenvectors E T s) d) x) => both (sqnorm x =_R 1_R) (sqnorm ((shiftOf E T s) x) <=_R e) (fst a) (fle_trans Reals (sqnorm ((shiftOf E T s) x)) d e (snd a) h)) ;
+Schema almost_below : MembersBelow E (almostEigenvectors E T s) 1_R := (fn (d : Real) (x : Vec) (a : ((almostEigenvectors E T s) d) x) => fle_of_eq Reals (sqnorm x) 1_R (fst a)) ;
+Schema mapped_near (t : SymmetricOperator E T) (c d : Real) (b : OperatorBoundedBy E T c) (x y : Vec) (h : dsq E x y <=_R d) : dsq E (T x) (T y) <=_R c *_R d :=
+  (transport Vec (z. sqnorm z <=_R c *_R d) (T (vsub E x y)) (vsub E (T x) (T y)) (eq_sym Vec (vsub E (T x) (T y)) (T (vsub E x y)) (difference_kept E T t x y))
+    (fle_trans Reals (sqnorm (T (vsub E x y))) (c *_R dsq E x y) (c *_R d) ((snd b) (vsub E x y)) (fmul_le Reals (dsq E x y) d c (fst b) h))) ;
+Schema limit_near_eigen (t : SymmetricOperator E T) (c d q : Real) (b : OperatorBoundedBy E T c) (x y : Vec) (a : sqnorm ((shiftOf E T s) x) <=_R d) (h : dsq E (T x) y <=_R d) (d0 : 0_R <=_R d) (q0 : pos E q) (small : (c +_R sqabs s) *_R d <=_R quarterReal E (quarterReal E q)) : dsq E (T y) (s y) <=_R q :=
+  proof
+    have small' : c *_R d <=_R quarterReal E (quarterReal E q) by share_of_sum Reals c (sqabs s) d (quarterReal E (quarterReal E q)) d0 (modulus_nonneg E s) small
+    have one : dsq E (T y) (T (T x)) <=_R quarterReal E (quarterReal E q) by fle_trans Reals (dsq E (T y) (T (T x))) (c *_R d) (quarterReal E (quarterReal E q)) (mapped_near E T s t c d b y (T x) (dsq_near_flip E (T x) y d h)) small'
+    have two : dsq E (T (T x)) (s \Scaling T x) <=_R quarterReal E (quarterReal E q) by transport Vec (z. dsq E (T (T x)) z <=_R quarterReal E (quarterReal E q)) (T (s x)) (s \Scaling T x) (symmetric_multiples E T t s x)
+      (fle_trans Reals (dsq E (T (T x)) (T (s x))) (c *_R d) (quarterReal E (quarterReal E q)) (mapped_near E T s t c d b (T x) (s x) (dsq_near_flip E (s x) (T x) d a)) small')
+    have three : dsq E (s \Scaling T x) (s y) <=_R quarterReal E (quarterReal E q) by multiple_near E s y (T x) d (quarterReal E (quarterReal E q)) h (share_of_sum_right Reals c (sqabs s) d (quarterReal E (quarterReal E q)) d0 (fst b) small)
+    show dsq E (T y) (s y) <=_R q by dsq_near_trans E (T y) (s \Scaling T x) (s y) q (dsq_near_trans E (T y) (T (T x)) (s \Scaling T x) (quarterReal E q) one two)
+      (dsq_near_trans E (s \Scaling T x) (s y) (s y) (quarterReal E q) three (dsq_near E (s y) (quarterReal E (quarterReal E q)) (fquarter_pos Reals (quarterReal E q) (fquarter_pos Reals q q0))))
+  qed ;
+Schema bound_and_modulus_pos (c : Real) (c0 : 0_R <=_R c) (n : pos E (sqabs s)) : pos E (c +_R sqabs s) := (fadd_pos_right Reals c (sqabs s) c0 n) ;
+Schema cluster_is_eigen (t : SymmetricOperator E T) (c : Real) (b : OperatorBoundedBy E T c) (n : pos E (sqabs s)) (y : Vec) (h : IsClusterOfImages E T (almostEigenvectors E T s) y) : T y = s y :=
+  (dsq_definite E (T y) (s y) (fzero_of_small Reals (dsq E (T y) (s y)) (square_nonneg E (vsub E (T y) (s y))) (q. q0. ((fn (d0 : pos E (finv Reals (c +_R sqabs s) *_R quarterReal E (quarterReal E q))) =>
+    (exists_elim (x. a. limit_near_eigen E T s t c (finv Reals (c +_R sqabs s) *_R quarterReal E (quarterReal E q)) q b x y (snd (fst a)) (snd a) (fst d0) q0
+        (fle_of_eq Reals ((c +_R sqabs s) *_R (finv Reals (c +_R sqabs s) *_R quarterReal E (quarterReal E q))) (quarterReal E (quarterReal E q)) (product_with_inverse Reals (c +_R sqabs s) (quarterReal E (quarterReal E q)) (bound_and_modulus_pos E T s c (fst b) n))))
+      (h (finv Reals (c +_R sqabs s) *_R quarterReal E (quarterReal E q)) (finv Reals (c +_R sqabs s) *_R quarterReal E (quarterReal E q)) d0 d0)))
+    (fmul_pos Reals (finv Reals (c +_R sqabs s)) (quarterReal E (quarterReal E q)) (finv_pos Reals (c +_R sqabs s) (bound_and_modulus_pos E T s c (fst b) n)) (fquarter_pos Reals (quarterReal E q) (fquarter_pos Reals q q0))))))) ;
+Schema square_of_unit_multiple (x : Vec) (o : sqnorm x =_R 1_R) : dsq E (s x) 0 =_R sqabs s :=
+  (eq_trans Real (dsq E (s x) 0) (sqnorm (s x)) (sqabs s) (eq_map Vec Real (z. sqnorm z) (vsub E (s x) 0) (s x) (calc s x - 0 = s x by algebra))
+    (eq_trans Real (sqnorm (s x)) (sqabs s *_R sqnorm x) (sqabs s) (square_scale E s x) (eq_trans Real (sqabs s *_R sqnorm x) (sqabs s *_R 1_R) (sqabs s) (eq_map Real Real (z. sqabs s *_R z) (sqnorm x) 1_R o) (times_one Reals (sqabs s))))) ;
+Schema cluster_eigen_not_zero (n : pos E (sqabs s)) (y : Vec) (h : IsClusterOfImages E T (almostEigenvectors E T s) y) : Not (y = 0) :=
+  proof
+    assume e : y = 0
+    let q := (quarterReal E (fhalf Reals *_R sqabs s))
+    have q0 : pos E q by fquarter_pos Reals (fhalf Reals *_R sqabs s) (fhalf_of_pos Reals (sqabs s) n)
+    obtain x where a : ((almostEigenvectors E T s) q) x and b : dsq E (T x) y <=_R q by h q q q0 q0
+    have near : dsq E (s \Scaling x) y <=_R fhalf Reals *_R sqabs s by dsq_near_trans E (s \Scaling x) (T x) y (fhalf Reals *_R sqabs s) (snd a) b
+    show False by flt_not_le Reals (fhalf Reals *_R sqabs s) (sqabs s) (flt_eq Reals (fhalf Reals *_R sqabs s) (fhalf Reals *_R sqabs s) (fhalf Reals *_R sqabs s +_R fhalf Reals *_R sqabs s) (sqabs s) (refl (fhalf Reals *_R sqabs s)) (fhalf_sum Reals (sqabs s)) (fabove Reals (fhalf Reals *_R sqabs s) (fhalf Reals *_R sqabs s) (fhalf_of_pos Reals (sqabs s) n)))
+      (transport Real (z. z <=_R fhalf Reals *_R sqabs s) (dsq E (s \Scaling x) 0) (sqabs s) (square_of_unit_multiple E T s x (fst a)) (transport Vec (z. dsq E (s \Scaling x) z <=_R fhalf Reals *_R sqabs s) y 0 e near))
+  qed ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (T : Operator E) (t : SymmetricOperator E T) ;
+open inner_signs E ;
+# The whole space as a subset: x is in it, as x = x.
+# Example: each vector of R^2, if E is R^2.
+abbrevTerm allVectors : Subset (vectors E) := (fn (x : Vec) => x = x) ;
+Schema all_vectors_subspace : SubspaceOf E (allVectors em E T t) :=
+  (pair (h. (And (d : ClosedSub (vectors E) (allVectors em E T t)) * (Forall (c : Complex) (x : Vec) (p : (allVectors em E T t) x) -> (allVectors em E T t) (c x)))) (refl 0)
+    (pair (h. (Forall (c : Complex) (x : Vec) (p : (allVectors em E T t) x) -> (allVectors em E T t) (c x))) (fn (x y : Vec) (a : x = x) (b : y = y) => refl (x - y)) (fn (c : Complex) (x : Vec) (p : x = x) => refl (c x)))) ;
+# A compact symmetric operator is bounded.
+Schema compact_operator_bound (sup : SupremumLaw Reals) (k : IsCompactOperator E T) : (Exists (c : Real) * OperatorBoundedBy E T c) :=
+  proof
+    obtain (c : Real) where c0 : 0_R <=_R c and b : BoundedOnBall em E T c by compact_bounded em E T k
+    have all : IsSquareBoundOn E T (allVectors em E T t) c by bound_from_unit_vectors em E T t (allVectors em E T t) (all_vectors_subspace em E T t) sup c (fn (x : Vec) (w : x = x) (u : sqnorm x <=_R 1_R) => b x u)
+    show (Exists (c : Real) * OperatorBoundedBy E T c) with c by both (0_R <=_R c) (Forall (x : Vec) -> sqnorm (T x) <=_R c *_R sqnorm x) c0 (fn (x : Vec) => all x (refl x))
+  qed ;
+Schema symmetric_operator_linear : IsLinearOperator E T := (pair (a. Homogeneous (vectors E) C (scale_of E) T) (fn (x y : Vec) => symmetric_additive E T t x y) (fn (c : Complex) (x : Vec) => symmetric_multiples E T t c x)) ;
+
+Section (s : Complex) ;
+Schema unit_almost_eigenvector (sup : SupremumLaw Reals) (d : Real) (x : Vec) (p : pos E (sqnorm x)) (h : sqnorm ((shiftOf E T s) x) <=_R d *_R sqnorm x) : (Exists (z : Vec) * ((almostEigenvectors E T s) d) z) :=
+  (exists_elim (r. i. (exists_intro (z. ((almostEigenvectors E T s) d) z) (complex r \Scaling x) (both (sqnorm (complex r \Scaling x) =_R 1_R) (sqnorm ((shiftOf E T s) (complex r \Scaling x)) <=_R d) (snd i)
+      (transport Real (z. z <=_R d) (r *_R r *_R sqnorm ((shiftOf E T s) x)) (sqnorm ((shiftOf E T s) (complex r \Scaling x)))
+        (eq_sym Real (sqnorm ((shiftOf E T s) (complex r \Scaling x))) (r *_R r *_R sqnorm ((shiftOf E T s) x)) (eq_trans Real (sqnorm ((shiftOf E T s) (complex r \Scaling x))) (sqnorm (complex r \Scaling ((shiftOf E T s) x))) (r *_R r *_R sqnorm ((shiftOf E T s) x))
+          (eq_map Vec Real (z. sqnorm z) ((shiftOf E T s) (complex r \Scaling x)) (complex r \Scaling ((shiftOf E T s) x)) ((snd (shift_linear E T (symmetric_operator_linear em E T t) s)) (complex r) x)) (square_real_multiple E r ((shiftOf E T s) x))))
+        (multiple_below_share Reals (r *_R r) (sqnorm x) (sqnorm ((shiftOf E T s) x)) d (fsquare_nonneg Reals r) h (eq_trans Real (r *_R r *_R sqnorm x) (sqnorm (complex r \Scaling x)) 1_R (eq_sym Real (sqnorm (complex r \Scaling x)) (r *_R r *_R sqnorm x) (square_real_multiple E r x)) (snd i)))))))
+    (unit_multiple E sup x p)) ;
+Schema lower_bound_at (m : Real) (x : Vec) (h : (Forall (p : pos E (sqnorm x)) -> m *_R sqnorm x <=_R sqnorm ((shiftOf E T s) x))) : m *_R sqnorm x <=_R sqnorm ((shiftOf E T s) x) :=
+  (or_elim (sqnorm x =_R 0_R) (pos E (sqnorm x)) (m *_R sqnorm x <=_R sqnorm ((shiftOf E T s) x)) (e. transport Real (z. z <=_R sqnorm ((shiftOf E T s) x)) 0_R (m *_R sqnorm x) (eq_sym Real (m *_R sqnorm x) 0_R (zero_second Reals m (sqnorm x) e)) (square_nonneg E ((shiftOf E T s) x))) (p. h p) (fzero_or_pos Reals (sqnorm x) (square_nonneg E x))) ;
+Schema almost_inhabited (sup : SupremumLaw Reals) (no : (Forall (m : Real) -> Not (HasLowerBound E (shiftOf E T s) m))) : Inhabited E (almostEigenvectors E T s) :=
+  (fn (d : Real) (d0 : pos E d) => by_contradiction em (Exists (z : Vec) * ((almostEigenvectors E T s) d) z) (n. (no d) (both (pos E d) (Forall (x : Vec) -> d *_R sqnorm x <=_R sqnorm ((shiftOf E T s) x)) d0
+    (fn (x : Vec) => lower_bound_at em E T t s d x (fn (p : pos E (sqnorm x)) => fle_of_not_lt Reals (d *_R sqnorm x) (sqnorm ((shiftOf E T s) x)) (fn (l : flt Reals (sqnorm ((shiftOf E T s) x)) (d *_R sqnorm x)) => n (unit_almost_eigenvector em E T t s sup d x p (fst l)))))))) ;
+# If s ≠ 0 is not an eigenvalue of the compact symmetric operator T, then s - T has a lower bound.
+Schema compact_lower_bound (sup : SupremumLaw Reals) (k : IsCompactOperator E T) (n : pos E (sqabs s)) (i : (Forall (x : Vec) (e : T x = s x) -> x = 0)) : (Exists (m : Real) * HasLowerBound E (shiftOf E T s) m) :=
+  by_contradiction em (Exists (m : Real) * HasLowerBound E (shiftOf E T s) m) (no. (exists_elim (c. b. (exists_elim (y. h. (cluster_eigen_not_zero E T s n y h) (i y (cluster_is_eigen E T s t c b n y h)))
+      (k 1_R (almostEigenvectors E T s) (almost_inhabited em E T t s sup (fn (m : Real) (g : HasLowerBound E (shiftOf E T s) m) => no (exists_intro (m. HasLowerBound E (shiftOf E T s) m) m g))) (almost_nested E T s) (almost_below E T s))))
+    (compact_operator_bound em E T t sup k))) ;
+# Each s ≠ 0 in the spectrum of a compact symmetric operator on a Hilbert space is an eigenvalue.
+Schema compact_spectrum_eigenvalue (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (k : IsCompactOperator E T) (n : pos E (sqabs s)) (i : InSpectrumOf E T s) : (Exists (x : Vec) * Both (Not (x = 0)) (T x = s x)) :=
+  by_contradiction em (Exists (x : Vec) * Both (Not (x = 0)) (T x = s x)) (no. (exists_elim (c. b. i ((snd (selfadjoint_resolvent_by_bound em E uc h T (symmetric_operator_linear em E T t) c b t s))
+      (compact_lower_bound em E T t s (fst h) k n (fn (x : Vec) (e : T x = s x) => by_contradiction em (x = 0) (z. no (exists_intro (x. Both (Not (x = 0)) (T x = s \Scaling x)) x (both (Not (x = 0)) (T x = s x) z e))))))) (compact_operator_bound em E T t (fst h) k))) ;
+End ;
+End ;

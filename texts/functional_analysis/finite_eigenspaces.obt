@@ -1,0 +1,44 @@
+# texts/functional_analysis/finite_eigenspaces.obt
+# The eigenvalues r ≠ 0 of a compact symmetric operator T have finite multiplicity: finitely many vectors span the vectors u with T u = r u.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 1.3 for symmetric operators.
+#
+# l(n) and v(n) are the eigenvalues and eigenvectors of compact_sum.obt.
+# Proved:
+# - eigenspace_is_finite: for each r ≠ 0 there is an N such that r u is the sum of the l(n) <v(n), u> v(n) over the n < N, for all u with T u = r u.
+#
+# [WHY] As l(n) -> 0, no l(n) with n >= N is r. Then u is orthogonal to these v(n), and the series of T u ends at N.
+use "compact_eigenspaces.obt";
+
+Section (E : InnerProductSpace) (T : Operator E) (t : SymmetricOperator E T) (l : (Pi (n : Nat) -> (el (Rx E)))) (v : Sequence E) (g : IsEigenSystem E T l v) ;
+open inner_signs E ;
+Schema square_not_zero (r : Real) (n : r ≠_R 0_R) : 0_R <_Reals r *_R r := (fpos_of_nonneg Reals (r *_R r) (fsquare_nonneg Reals r) (fn (e : r *_R r =_R 0_R) => n (fsquare_zero Reals r e))) ;
+Schema half_square_less (r : Real) (n : r ≠_R 0_R) (q : Real) (h : q *_R q <=_R fhalf Reals *_R (r *_R r)) : r ≠_R q :=
+  (fn (e : r =_R q) =>
+    proof
+      let X := (fhalf Reals *_R (r *_R r))
+      have X0 : 0_R <_Reals X by fhalf_of_pos Reals (r *_R r) (square_not_zero E T t l v g r n)
+      have less : X <_Reals (X +_R X) by fabove Reals X X X0
+      have back : (X +_R X) <=_R X by fle_eq Reals (q *_R q) (X +_R X) X X (eq_trans Real (q *_R q) (r *_R r) (X +_R X) (eq_map Real Real (z. z *_R z) q r (eq_sym Real r q e)) (eq_sym Real (X +_R X) (r *_R r) (fhalf_sum Reals (r *_R r)))) (refl X) h
+      show False by (snd less) (fle_antisym Reals X (X +_R X) (fst less) back)
+    qed) ;
+Schema no_term_added (x y : Vec) (r : Real) (c : Complex) (e : c =_C 0_C) : x + complex r \Scaling (c \Scaling y) = x :=
+  (calc x + complex r \Scaling (c \Scaling y) = x + complex r \Scaling (0_C \Scaling y) by e in Complex = x + complex r \Scaling 0 by no_times_vector E y = x + 0 by multiple_of_nothing E (complex r) = x by algebra) ;
+Schema later_terms_vanish (N : Nat) (u : Vec) (o : (Forall (k : Nat) -> inner (v (nadd N k)) u =_C 0_C)) (k : Nat) : eigenSum E l v (nadd N k) u = eigenSum E l v N u :=
+  (nat_rec (k. eigenSum E l v (nadd N k) u = eigenSum E l v N u) (refl (eigenSum E l v N u))
+    (k. h. eq_trans Vec (eigenSum E l v (nadd N k) u + complex (l (nadd N k)) \Scaling (inner (v (nadd N k)) u \Scaling v (nadd N k))) (eigenSum E l v (nadd N k) u) (eigenSum E l v N u)
+      (no_term_added E T t l v g (eigenSum E l v (nadd N k) u) (v (nadd N k)) (l (nadd N k)) (inner (v (nadd N k)) u) (o k)) h) k) ;
+Section (s : IsSpectralSum E T l v) ;
+Schema sum_that_ends (N : Nat) (u : Vec) (o : (Forall (k : Nat) -> inner (v (nadd N k)) u =_C 0_C)) : T u = eigenSum E l v N u :=
+  (dsq_definite E (T u) (eigenSum E l v N u) (fzero_of_small Reals (dsq E (T u) (eigenSum E l v N u)) (square_nonneg E (vsub E (T u) (eigenSum E l v N u)))
+    (e. e0. exists_elim (d. h. fle_trans Reals (dsq E (T u) (eigenSum E l v N u)) (d *_R sqnorm u) e
+      (exists_elim (M. near. transport Vec (y. dsq E (T u) y <=_R d *_R sqnorm u) (eigenSum E l v (nadd M N) u) (eigenSum E l v N u)
+        (eq_trans Vec (eigenSum E l v (nadd M N) u) (eigenSum E l v (nadd N M) u) (eigenSum E l v N u) (eq_map Nat Vec (m. eigenSum E l v m u) (nadd M N) (nadd N M) (nadd_comm M N)) (later_terms_vanish E T t l v g N u o M)) (near N u)) (s d (fst h)))
+      (snd (snd h))) (small_factor Reals (sqnorm u) e (square_nonneg E u) e0)))) ;
+# See the head of the file.
+Schema eigenspace_is_finite (z : IsNullSquares E l) (r : Real) (n : r ≠_R 0_R) : (Exists (N : Nat) * (Forall (u : Vec) (e : T u = complex r \Scaling u) -> complex r \Scaling u = eigenSum E l v N u)) :=
+  (exists_elim (N. h. exists_intro (N. (Forall (u : Vec) (e : T u = complex r \Scaling u) -> complex r \Scaling u = eigenSum E l v N u)) N
+    (fn (u : Vec) (e : T u = complex r \Scaling u) => eq_trans Vec (complex r \Scaling u) (T u) (eigenSum E l v N u) (eq_sym Vec (T u) (complex r \Scaling u) e) (sum_that_ends E T t l v g s N u
+      (fn (k : Nat) => eigenvectors_orthogonal E T t (l (nadd N k)) r (fn (a : l (nadd N k) =_R r) => (half_square_less E T t l v g r n (l (nadd N k)) (h k)) (eq_sym Real (l (nadd N k)) r a)) (v (nadd N k)) u ((fst g) (nadd N k)) e))))
+    (z (fhalf Reals *_R (r *_R r)) (fhalf_of_pos Reals (r *_R r) (square_not_zero E T t l v g r n)))) ;
+End ;
+End ;

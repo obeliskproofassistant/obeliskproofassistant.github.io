@@ -1,0 +1,279 @@
+# texts/functional_analysis/wave_example.obt
+# Example 2.97 from two families of operators C(t) and S(t), the multiplications by cos(tx) and sin(tx).
+#
+#   HasWaveExample     there are unitary groups U and V on E, and a common domain on which their generators P and Q are essentially self-adjoint
+#                      with P Q - Q P = -i, although U and V do not fulfil the Weyl relation
+# Proved:
+# - waves_commute: M(t) = C(t) + i S(t) commutes with each linear operator that commutes with C(t) and S(t);
+# - waves_turned: U(t) M(s) = e^(ist) M(s) U(t), if U(t) turns C(s) and S(s) as a translation does;
+# - wave_example_from_parts, wave_example_from_laws: with these laws and those of wave_plane.obt E has such an example.
+#
+# [WHY] The laws are those of real functions and real multiplications, so that they can be read off pointwise in L^2 of the plane (wave_multiplier_l2.obt).
+use "wave_multiplier.obt" ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (i : rel (cf_ring (field_of E))) (u : IsImaginaryNumber E i)
+  (one : Id (rel (cf_ring (field_of E))) ((cf_real (field_of E)) (rone (ring (cf_reals (field_of E))))) (rone (cf_ring (field_of E))))
+  (Co Si : (Pi (x : el (Rx E)) -> el (Rx E))) ;
+open inner_signs E ;
+let Fam := (Pi (t : Real) -> Operator E) ;
+let On U g D := (restrictedGraph E (generatorGraph E n nq U g i u one) (x. D x)) ;
+let Domain U V g h D := (Both (Both (IsEssentiallySelfAdjoint E (On U g D)) (IsEssentiallySelfAdjoint E (On V h D)))
+  (IsCanonicalOn E i (generatorGraph E n nq U g i u one) (generatorGraph E n nq V h i u one) (x. D x))) ;
+let Weyl U V := (HasWeylRelation Reals (normedFrom E n nq) (fn (v : Vec) => i \Scaling v) Co Si U V) ;
+# Example: L^2 of the plane (wave_example_l2.obt).
+# Counterexample: C^n, as the trace of P Q - Q P is 0 for matrices.
+abbrevFm HasWaveExample := (Exists (U V : Fam) * (Exists (g : IsUnitaryFlow E n nq U) *
+  (Exists (h : IsUnitaryFlow E n nq V) * (Exists (D : (Pi (x : Vec) -> prop)) * Both (Domain U V g h D) (Not (Weyl U V)))))) ;
+Schema wave_example_intro (U V : Fam) (g : IsUnitaryFlow E n nq U) (h : IsUnitaryFlow E n nq V) (D : (Pi (x : Vec) -> prop)) (a : Domain U V g h D)
+  (b : Not (Weyl U V)) : HasWaveExample E n nq i u one Co Si :=
+  (exists_intro (U. (Exists (V : Fam) * (Exists (g : IsUnitaryFlow E n nq U) *
+    (Exists (h : IsUnitaryFlow E n nq V) * (Exists (D : (Pi (x : Vec) -> prop)) * Both (Domain U V g h D) (Not (Weyl U V))))))) U
+    (exists_intro (V. (Exists (g : IsUnitaryFlow E n nq U) * (Exists (h : IsUnitaryFlow E n nq V) *
+      (Exists (D : (Pi (x : Vec) -> prop)) * Both (Domain U V g h D) (Not (Weyl U V)))))) V
+      (exists_intro (g. (Exists (h : IsUnitaryFlow E n nq V) * (Exists (D : (Pi (x : Vec) -> prop)) * Both (Domain U V g h D) (Not (Weyl U V))))) g
+        (exists_intro (h. (Exists (D : (Pi (x : Vec) -> prop)) * Both (Domain U V g h D) (Not (Weyl U V)))) h
+          (exists_intro (D. Both (Domain U V g h D) (Not (Weyl U V))) D (both (Domain U V g h D) (Not (Weyl U V)) a b)))))) ;
+End ;
+
+Section (E : InnerProductSpace)  (Cq Sq : (Pi (t : el (Rx E)) -> Operator E)) ;
+let L1 := (Forall (t : el (Rx E)) -> IsLinearOperator E (Cq t)) ;
+let L2 := (Forall (t : el (Rx E)) -> IsLinearOperator E (Sq t)) ;
+let L3 := (Forall (t : el (Rx E)) (x y : el (vectors E)) -> Id (el (Cx E)) (ip E ((Cq t) x) y) (ip E x ((Cq t) y))) ;
+let L4 := (Forall (t : el (Rx E)) (x y : el (vectors E)) -> Id (el (Cx E)) (ip E ((Sq t) x) y) (ip E x ((Sq t) y))) ;
+let L5 := (Forall (t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((Cq t) ((Sq t) x)) ((Sq t) ((Cq t) x))) ;
+let L6 := (Forall (t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) (gadd (vectors E) ((Cq t) ((Cq t) x)) ((Sq t) ((Sq t) x))) (x)) ;
+let L7 := (Forall (x : el (vectors E)) -> Id (el (vectors E)) ((Cq (rzero (ring (cf_reals (field_of E))))) x) (x)) ;
+let L8 := (Forall (x : el (vectors E)) -> Id (el (vectors E)) ((Sq (rzero (ring (cf_reals (field_of E))))) x) (gzero (vectors E))) ;
+let L9 := (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((Cq (radd (ring (cf_reals (field_of E))) s t)) x)
+  (gadd (vectors E) ((Cq s) ((Cq t) x)) (gneg (vectors E) ((Sq s) ((Sq t) x))))) ;
+let L10 := (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((Sq (radd (ring (cf_reals (field_of E))) s t)) x)
+  (gadd (vectors E) ((Sq s) ((Cq t) x)) ((Cq s) ((Sq t) x)))) ;
+# C(t) and S(t) are linear and symmetric and commute, C(t)^2 + S(t)^2 = 1, and C and S have the values and the sums of cosine and sine.
+# Example: L^2(R), the multiplications by cos(tx) and sin(tx).
+# Counterexample: C(t) = S(t) = 1.
+abbrevFm HasCircleLaws := (Both L1 (Both L2 (Both L3 (Both L4 (Both L5 (Both L6 (Both L7 (Both L8 (Both L9 L10))))))))) ;
+Schema circle_laws_intro (lC : L1) (lS : L2) (yC : L3) (yS : L4) (cc : L5) (sq : L6) (zC : L7) (zS : L8) (aC : L9) (aS : L10) : HasCircleLaws E Cq Sq :=
+  (both L1 (Both L2 (Both L3 (Both L4 (Both L5 (Both L6 (Both L7 (Both L8 (Both L9 L10)))))))) lC
+    (both L2 (Both L3 (Both L4 (Both L5 (Both L6 (Both L7 (Both L8 (Both L9 L10))))))) lS
+    (both L3 (Both L4 (Both L5 (Both L6 (Both L7 (Both L8 (Both L9 L10)))))) yC
+    (both L4 (Both L5 (Both L6 (Both L7 (Both L8 (Both L9 L10))))) yS (both L5 (Both L6 (Both L7 (Both L8 (Both L9 L10)))) cc
+    (both L6 (Both L7 (Both L8 (Both L9 L10))) sq (both L7 (Both L8 (Both L9 L10)) zC (both L8 (Both L9 L10) zS (both L9 L10 aC aS))))))))) ;
+End ;
+
+Section (E : InnerProductSpace) (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E))) (Co Si : (Pi (x : el (Rx E)) -> el (Rx E)))
+  (Cq Sq : (Pi (t : el (Rx E)) -> Operator E)) ;
+let L1 := (Forall (t : el (Rx E)) (a w : (Pi (x : el (Rx E)) -> el (Rx E))) (g : (Exists (M : el (Rx E)) * IsLineGood (cf_reals (field_of E)) M a))
+  (g' : (Exists (M : el (Rx E)) * IsLineGood (cf_reals (field_of E)) M w)) -> Id (el (vectors E))
+  ((Cq t) (Phi (fn (x y : el (Rx E)) => rmul (ring (cf_reals (field_of E))) (a x) (w y))))
+  (Phi (fn (x y : el (Rx E)) => rmul (ring (cf_reals (field_of E))) (rmul (ring (cf_reals (field_of E))) (Co (rmul (ring (cf_reals (field_of E))) t x)) (a x))
+  (w y)))) ;
+let L2 := (Forall (t : el (Rx E)) (a w : (Pi (x : el (Rx E)) -> el (Rx E))) (g : (Exists (M : el (Rx E)) * IsLineGood (cf_reals (field_of E)) M a))
+  (g' : (Exists (M : el (Rx E)) * IsLineGood (cf_reals (field_of E)) M w)) -> Id (el (vectors E))
+  ((Sq t) (Phi (fn (x y : el (Rx E)) => rmul (ring (cf_reals (field_of E))) (a x) (w y))))
+  (Phi (fn (x y : el (Rx E)) => rmul (ring (cf_reals (field_of E))) (rmul (ring (cf_reals (field_of E))) (Si (rmul (ring (cf_reals (field_of E))) t x)) (a x))
+  (w y)))) ;
+# C(t) and S(t) multiply a(x) w(y) by Co(tx) and Si(tx).
+# Example: L^2(R^2), the multiplications by cos(tx) and sin(tx).
+# Counterexample: C(t) = 1 for all t.
+abbrevFm MultipliesClasses := (Both L1 L2) ;
+Schema classes_multiplied_intro (mC : L1) (mS : L2) : MultipliesClasses E Phi Co Si Cq Sq :=
+  (both L1 L2 mC mS) ;
+End ;
+
+Section (E : InnerProductSpace) (U W : (Pi (t : el (Rx E)) -> Operator E)) (G : Operator E) (Co Si : (Pi (x : el (Rx E)) -> el (Rx E)))
+  (Cq Sq : (Pi (t : el (Rx E)) -> Operator E)) ;
+let L1 := (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((W t) ((Cq s) x)) ((Cq s) ((W t) x))) ;
+let L2 := (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((W t) ((Sq s) x)) ((Sq s) ((W t) x))) ;
+let L3 := (Forall (s : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) (G ((Cq s) x)) ((Cq s) (G x))) ;
+let L4 := (Forall (s : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) (G ((Sq s) x)) ((Sq s) (G x))) ;
+let L5 := (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((U t) ((Cq s) x))
+  (gadd (vectors E) (smul E ((cf_real (field_of E)) (Co (rmul (ring (cf_reals (field_of E))) t s))) ((Cq s) ((U t) x)))
+  (smul E ((cf_real (field_of E)) (rneg (ring (cf_reals (field_of E))) (Si (rmul (ring (cf_reals (field_of E))) t s)))) ((Sq s) ((U t) x))))) ;
+let L6 := (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((U t) ((Sq s) x))
+  (gadd (vectors E) (smul E ((cf_real (field_of E)) (Si (rmul (ring (cf_reals (field_of E))) t s))) ((Cq s) ((U t) x)))
+  (smul E ((cf_real (field_of E)) (Co (rmul (ring (cf_reals (field_of E))) t s))) ((Sq s) ((U t) x))))) ;
+# C(s) and S(s) commute with W(t) and with G, and U(t) turns them: U(t) C(s) = Co(ts) C(s) U(t) - Si(ts) S(s) U(t), and so on.
+# Example: L^2(R^2), W(t) the translations in y and U(t) those in x, G the multiplication by a function.
+# Counterexample: the same with the two translations exchanged.
+abbrevFm HasTurnLaws := (Both L1 (Both L2 (Both L3 (Both L4 (Both L5 L6))))) ;
+Schema turn_laws_intro (cW : L1) (sW : L2) (cG : L3) (sG : L4) (tC : L5) (tS : L6) : HasTurnLaws E U W G Co Si Cq Sq :=
+  (both L1 (Both L2 (Both L3 (Both L4 (Both L5 L6)))) cW (both L2 (Both L3 (Both L4 (Both L5 L6))) sW
+    (both L3 (Both L4 (Both L5 L6)) cG (both L4 (Both L5 L6) sG (both L5 L6 tC tS))))) ;
+End ;
+
+Section (E : InnerProductSpace) (i : rel (cf_ring (field_of E))) (u : IsImaginaryNumber E i) (Cq Sq : (Pi (t : el (Rx E)) -> Operator E)) (T : Operator E)
+  (lT : IsLinearOperator E T) ;
+open inner_signs E ;
+let M := (wavesOf E i u Cq Sq) ;
+Schema waves_commute (s : Real) (c : (Forall (x : Vec) -> T ((Cq s) x) = (Cq s) (T x))) (d : (Forall (x : Vec) -> T ((Sq s) x) = (Sq s) (T x))) (x : Vec)
+  : T ((M s) x) = (M s) (T x) :=
+  (calc T ((Cq s) x + i \Scaling (Sq s) x) = T ((Cq s) x) + T (i \Scaling (Sq s) x) by (fst lT) ((Cq s) x) (i \Scaling (Sq s) x)
+    = T ((Cq s) x) + i \Scaling (T ((Sq s) x)) by (snd lT) i ((Sq s) x)
+    = (Cq s) (T x) + i \Scaling (T ((Sq s) x)) by c x = (Cq s) (T x) + i \Scaling (Sq s) (T x) by d x) ;
+Schema opposite_number_multiple (r : Real) (x : Vec) : complex (-_R r) \Scaling x = - (complex r \Scaling x) :=
+  (group_hom_neg R (vectors E) (r. complex r \Scaling x)
+    (a. b. eq_trans Vec (complex (a +_R b) \Scaling x) ((complex a +_C complex b) \Scaling x) (complex a \Scaling x + complex b \Scaling x)
+      (eq_map Complex Vec (z. z \Scaling x) (complex (a +_R b)) (complex a +_C complex b) (creal_add E a b))
+        (scale_sum_of_scalars E (complex a) (complex b) x)) r) ;
+Schema imaginary_out (r : Real) (x : Vec) : complex r \Scaling (i \Scaling (i \Scaling x)) = complex (-_R r) \Scaling x :=
+  (eq_trans Vec (complex r \Scaling (i \Scaling (i \Scaling x))) (- (complex r \Scaling x)) (complex (-_R r) \Scaling x)
+    (eq_trans Vec (complex r \Scaling (i \Scaling (i \Scaling x))) (i \Scaling (i \Scaling (complex r \Scaling x))) (- (complex r \Scaling x))
+      (eq_trans Vec (complex r \Scaling (i \Scaling (i \Scaling x))) (i \Scaling (complex r \Scaling (i \Scaling x)))
+        (i \Scaling (i \Scaling (complex r \Scaling x)))
+        (numbers_swap E (complex r) i (i \Scaling x)) (eq_map Vec Vec (v. i \Scaling v) (complex r \Scaling (i \Scaling x)) (i \Scaling (complex r \Scaling x))
+          (numbers_swap E (complex r) i x)))
+      (eq_trans Vec (i \Scaling (i \Scaling (complex r \Scaling x))) (complex (-_R 1_R) \Scaling (complex r \Scaling x)) (- (complex r \Scaling x))
+        (imaginary_twice E i u (complex r \Scaling x)) (opposite_multiple_value E (complex r \Scaling x))))
+    (eq_sym Vec (complex (-_R r) \Scaling x) (- (complex r \Scaling x)) (opposite_number_multiple E i u Cq Sq T lT r x))) ;
+Schema four_turned (a b c d : Vec) : a + b + (c + d) = a + d + (c + b) := (calc a + b + (c + d) = a + d + (c + b) by algebra) ;
+Schema waves_turned (s : Real) (c d : Real) (x : Vec) (k : T ((Cq s) x) = complex c \Scaling (Cq s) (T x) + complex (-_R d) \Scaling (Sq s) (T x))
+  (l : T ((Sq s) x) = complex d \Scaling (Cq s) (T x) + complex c \Scaling (Sq s) (T x))
+  : T ((M s) x) = complex c \Scaling ((M s) (T x)) + complex d \Scaling (i \Scaling ((M s) (T x))) :=
+  proof
+    let a := ((Cq s) (T x))
+    let b := ((Sq s) (T x))
+    have left : T ((M s) x) = complex c \Scaling a + complex (-_R d) \Scaling b + (complex d \Scaling (i \Scaling a) + complex c \Scaling (i \Scaling b)) by
+      (calc T ((Cq s) x + i \Scaling (Sq s) x) = T ((Cq s) x) + T (i \Scaling (Sq s) x) by (fst lT) ((Cq s) x) (i \Scaling (Sq s) x)
+        = T ((Cq s) x) + i \Scaling (T ((Sq s) x)) by (snd lT) i ((Sq s) x)
+        = complex c \Scaling a + complex (-_R d) \Scaling b + i \Scaling (T ((Sq s) x)) by k
+        = complex c \Scaling a + complex (-_R d) \Scaling b + i \Scaling (complex d \Scaling a + complex c \Scaling b) by l
+        = complex c \Scaling a + complex (-_R d) \Scaling b + (i \Scaling (complex d \Scaling a) + i \Scaling
+          (complex c \Scaling b)) by scale_sum_of_vectors E i (complex d \Scaling a) (complex c \Scaling b)
+        = complex c \Scaling a + complex (-_R d) \Scaling b + (complex d \Scaling (i \Scaling a) + i \Scaling (complex c \Scaling b)) by numbers_swap E i
+          (complex d) a
+        = complex c \Scaling a + complex (-_R d) \Scaling b + (complex d \Scaling (i \Scaling a) + complex c \Scaling (i \Scaling b)) by numbers_swap E i
+          (complex c) b)
+    have right : complex c \Scaling ((M s) (T x)) + complex d \Scaling (i \Scaling ((M s) (T x)))
+      = complex c \Scaling a + complex c \Scaling (i \Scaling b) + (complex d \Scaling (i \Scaling a) + complex (-_R d) \Scaling b) by
+      (calc complex c \Scaling (a + i \Scaling b) + complex d \Scaling (i \Scaling (a + i \Scaling b))
+        = complex c \Scaling a + complex c \Scaling (i \Scaling b) + complex d \Scaling (i \Scaling (a + i \Scaling b)) by scale_sum_of_vectors E (complex c) a
+          (i \Scaling b)
+        = complex c \Scaling a + complex c \Scaling (i \Scaling b) + complex d \Scaling
+          (i \Scaling a + i \Scaling (i \Scaling b)) by scale_sum_of_vectors E i a (i \Scaling b)
+        = complex c \Scaling a + complex c \Scaling (i \Scaling b) + (complex d \Scaling (i \Scaling a) + complex d \Scaling (i \Scaling (i \Scaling b))) by
+          scale_sum_of_vectors E (complex d) (i \Scaling a) (i \Scaling (i \Scaling b))
+        = complex c \Scaling a + complex c \Scaling (i \Scaling b) + (complex d \Scaling (i \Scaling a) + complex
+          (-_R d) \Scaling b) by imaginary_out E i u Cq Sq T lT d b)
+    show T ((M s) x) = complex c \Scaling ((M s) (T x)) + complex d \Scaling (i \Scaling ((M s) (T x))) by
+      eq_trans Vec (T ((M s) x)) (complex c \Scaling a + complex (-_R d) \Scaling b + (complex d \Scaling (i \Scaling a) + complex c \Scaling (i \Scaling b)))
+        (complex c \Scaling ((M s) (T x)) + complex d \Scaling (i \Scaling ((M s) (T x)))) left
+        (eq_trans Vec (complex c \Scaling a + complex (-_R d) \Scaling b + (complex d \Scaling (i \Scaling a) + complex c \Scaling (i \Scaling b)))
+          (complex c \Scaling a + complex c \Scaling (i \Scaling b) + (complex d \Scaling (i \Scaling a) + complex (-_R d) \Scaling b))
+          (complex c \Scaling ((M s) (T x)) + complex d \Scaling (i \Scaling ((M s) (T x))))
+          (four_turned E i u Cq Sq T lT (complex c \Scaling a) (complex (-_R d) \Scaling b) (complex d \Scaling (i \Scaling a))
+            (complex c \Scaling (i \Scaling b)))
+          (eq_sym Vec (complex c \Scaling ((M s) (T x)) + complex d \Scaling (i \Scaling ((M s) (T x))))
+            (complex c \Scaling a + complex c \Scaling (i \Scaling b) + (complex d \Scaling (i \Scaling a) + complex (-_R d) \Scaling b)) right))
+  qed ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E)))
+  (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar)
+  (F : (Pi (x : el (Rx E)) -> el (Rx E))) (h : IsHump (cf_reals (field_of E)) F) (em : ExcludedMiddle) (complete : SupremumLaw (cf_reals (field_of E)))
+    (a : Averages (cf_reals (field_of E)) F F) (i : rel (cf_ring (field_of E)))
+  (total : IsTotalMap E n nq Phi Ar m F h em complete a i) (U : (Pi (t : el (Rx E)) -> Operator E)) (gU : IsUnitaryFlow E n nq U)
+  (mU : MovesFirst E n nq Phi Ar m U)
+  (W : (Pi (t : el (Rx E)) -> Operator E)) (gW : IsUnitaryFlow E n nq W) (mW : MovesSecond E n nq Phi Ar m W) (G H H' : Operator E) (r : IsReflection E n nq G)
+    (q : IsQuadrantSign E n nq W gW G r Phi Ar m H) (q' : IsQuadrantSign E n nq U gU G r (swappedMap E Phi Ar) Ar (swapped_plane_map E Phi Ar m) H')
+  (u : IsImaginaryNumber E i) (Co Si : (Pi (x : el (Rx E)) -> el (Rx E))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si)
+  (Cq Sq : (Pi (t : el (Rx E)) -> Operator E)) (lC : (Forall (t : el (Rx E)) -> IsLinearOperator E (Cq t)))
+    (lS : (Forall (t : el (Rx E)) -> IsLinearOperator E (Sq t)))
+  (yC : (Forall (t : el (Rx E)) (x y : el (vectors E)) -> Id (el (Cx E)) (ip E ((Cq t) x) y) (ip E x ((Cq t) y))))
+  (yS : (Forall (t : el (Rx E)) (x y : el (vectors E)) -> Id (el (Cx E)) (ip E ((Sq t) x) y) (ip E x ((Sq t) y))))
+  (cc : (Forall (t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((Cq t) ((Sq t) x)) ((Sq t) ((Cq t) x))))
+  (sq : (Forall (t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) (gadd (vectors E) ((Cq t) ((Cq t) x)) ((Sq t) ((Sq t) x))) (x)))
+  (zC : (Forall (x : el (vectors E)) -> Id (el (vectors E)) ((Cq (rzero (ring (cf_reals (field_of E))))) x) (x)))
+    (zS : (Forall (x : el (vectors E)) -> Id (el (vectors E)) ((Sq (rzero (ring (cf_reals (field_of E))))) x) (gzero (vectors E))))
+  (aC : (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((Cq (radd (ring (cf_reals (field_of E))) s t)) x)
+    (gadd (vectors E) ((Cq s) ((Cq t) x)) (gneg (vectors E) ((Sq s) ((Sq t) x))))))
+  (aS : (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((Sq (radd (ring (cf_reals (field_of E))) s t)) x)
+    (gadd (vectors E) ((Sq s) ((Cq t) x)) ((Cq s) ((Sq t) x)))))
+  (mC : (Forall (t : el (Rx E)) (a w : (Pi (x : el (Rx E)) -> el (Rx E))) (g : (Exists (M : el (Rx E)) * IsLineGood (cf_reals (field_of E)) M a))
+    (g' : (Exists (M : el (Rx E)) * IsLineGood (cf_reals (field_of E)) M w)) -> Id (el (vectors E))
+    ((Cq t) (Phi (fn (x y : el (Rx E)) => rmul (ring (cf_reals (field_of E))) (a x) (w y))))
+    (Phi (fn (x y : el (Rx E)) => rmul (ring (cf_reals (field_of E))) (rmul (ring (cf_reals (field_of E))) (Co (rmul (ring (cf_reals (field_of E))) t x))
+    (a x)) (w y)))))
+  (mS : (Forall (t : el (Rx E)) (a w : (Pi (x : el (Rx E)) -> el (Rx E))) (g : (Exists (M : el (Rx E)) * IsLineGood (cf_reals (field_of E)) M a))
+    (g' : (Exists (M : el (Rx E)) * IsLineGood (cf_reals (field_of E)) M w)) -> Id (el (vectors E))
+    ((Sq t) (Phi (fn (x y : el (Rx E)) => rmul (ring (cf_reals (field_of E))) (a x) (w y))))
+    (Phi (fn (x y : el (Rx E)) => rmul (ring (cf_reals (field_of E))) (rmul (ring (cf_reals (field_of E))) (Si (rmul (ring (cf_reals (field_of E))) t x))
+    (a x)) (w y)))))
+  (cW : (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((W t) ((Cq s) x)) ((Cq s) ((W t) x))))
+  (sW : (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((W t) ((Sq s) x)) ((Sq s) ((W t) x))))
+  (cG : (Forall (s : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) (G ((Cq s) x)) ((Cq s) (G x))))
+  (sG : (Forall (s : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) (G ((Sq s) x)) ((Sq s) (G x))))
+  (tC : (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((U t) ((Cq s) x))
+    (gadd (vectors E) (smul E ((cf_real (field_of E)) (Co (rmul (ring (cf_reals (field_of E))) t s))) ((Cq s) ((U t) x)))
+    (smul E ((cf_real (field_of E)) (rneg (ring (cf_reals (field_of E))) (Si (rmul (ring (cf_reals (field_of E))) t s)))) ((Sq s) ((U t) x))))))
+  (tS : (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((U t) ((Sq s) x))
+    (gadd (vectors E) (smul E ((cf_real (field_of E)) (Si (rmul (ring (cf_reals (field_of E))) t s))) ((Cq s) ((U t) x)))
+    (smul E ((cf_real (field_of E)) (Co (rmul (ring (cf_reals (field_of E))) t s))) ((Sq s) ((U t) x)))))) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let LineMap := (Pi (t : Real) -> Real) ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let Tame f := (IsTame Reals f) ;
+let Good a := (Exists (M : Real) * IsLineGood Reals M a) ;
+let M := (wavesOf E i u Cq Sq) ;
+Schema parts_multiply_by_waves : MultipliesByWaves E n nq Phi Ar m Co Si cs i M :=
+  (fn (t : Real) (a w : LineMap) (g : Good a) (g' : Good w) => (calc (Cq t) (Phi (fn (x y : Real) => a x *_R w y)) + i \Scaling (Sq t)
+    (Phi (fn (x y : Real) => a x *_R w y))
+    = Phi (fn (x y : Real) => Co (t *_R x) *_R a x *_R w y) + i \Scaling (Sq t) (Phi (fn (x y : Real) => a x *_R w y)) by mC t a w g g'
+    = Phi (fn (x y : Real) => Co (t *_R x) *_R a x *_R w y) + i \Scaling Phi (fn (x y : Real) => Si (t *_R x) *_R a x *_R w y) by mS t a w g g')) ;
+Schema parts_flow : IsUnitaryFlow E n nq M :=
+  (waves_flow E n nq Phi Ar m F h em complete a i total U gU u Co Si cs M
+    (parts_multiply_by_waves E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS) (fn (t : Real) => waves_linear E i u Cq Sq lC lS t)
+    (fn (t : Real) (x : Vec) => waves_keep_square E i u Cq Sq lC lS yC yS cc sq t x) (fn (x : Vec) => waves_start E i u Cq Sq lC lS zC zS x)
+    (fn (s t : Real) (x : Vec) => waves_add E i u Cq Sq lC lS aC aS s t x)) ;
+Schema parts_meet_second (s t : Real) (x : Vec) : (M s) ((W t) x) = (W t) ((M s) x) :=
+  (eq_sym Vec ((W t) ((M s) x)) ((M s) ((W t) x)) (waves_commute E i u Cq Sq (W t) ((fst gW) t) s (cW s t) (sW s t) x)) ;
+Schema parts_meet_corner (s : Real) (x : Vec) : (M s) (G x) = G ((M s) x) :=
+  (eq_sym Vec (G ((M s) x)) ((M s) (G x)) (waves_commute E i u Cq Sq G (fst r) s (cG s) (sG s) x)) ;
+Schema parts_weyl : HasWeylRelation Reals N (fn (v : Vec) => i \Scaling v) Co Si U M :=
+  (fn (t s : Real) (x : Vec) => waves_turned E i u Cq Sq (U t) ((fst gU) t) s (Co (t *_R s)) (Si (t *_R s)) x (tC s t x) (tS s t x)) ;
+let Zf := (timesFlow E n nq M W) ;
+let hZf := (combined_flow E n nq M W (parts_flow E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS) gW (fn (s t : Real) (x : Vec) => parts_meet_second E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS s t x)) ;
+let D1 := (planePart E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M
+  (parts_flow E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS)
+  (parts_multiply_by_waves E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS) (fn (s t : Real) (x : Vec) => parts_meet_second E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS s t x) (fn (s : Real) (x : Vec) => parts_meet_corner E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS s x)) ;
+let D2 := (crossPart E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M
+  (parts_flow E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS)
+  (parts_multiply_by_waves E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS) (fn (s t : Real) (x : Vec) => parts_meet_second E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS s t x) (fn (s : Real) (x : Vec) => parts_meet_corner E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS s x)) ;
+# See the head of the file.
+Schema wave_example_from_parts (qm : (Forall (f : PlaneMap) (t : Tame f) (z : (Forall (x y : Real) (l : 0_R <=_R x) -> f x y =_R 0_R)) -> H (Phi f) = - Phi f))
+  (nz : (Forall (f : PlaneMap) (t : Tame f) (e : Phi f = 0) (x y : Real) -> f x y =_R 0_R)) (one : complex 1_R =_C rone (cf_ring (field_of E)))
+    (hs : HilbertSpace E)
+  (cp : CountableChoice (Path Reals N)) (us : UniqueChoice Real Vec) (uv : UniqueChoice Vec Vec) : HasWaveExample E n nq i u one Co Si :=
+  (wave_example_intro E n nq i u one Co Si U (reflectedGroup E n nq Zf G) gU (reflected_flow E n nq Zf hZf G r)
+    (sumOfSpaces E (x. D1 x) (x. D2 (G x))) (wave_example_domain E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M
+      (parts_flow E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS) (parts_multiply_by_waves E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS) (fn (s t : Real) (x : Vec) => parts_meet_second E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS s t x) (fn (s : Real) (x : Vec) => parts_meet_corner E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS s x) one hs cp us uv)
+    (wave_example_no_weyl E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs M
+      (parts_flow E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS) (parts_multiply_by_waves E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS) (fn (s t : Real) (x : Vec) => parts_meet_second E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS s t x) (fn (s : Real) (x : Vec) => parts_meet_corner E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS s x) qm nz (parts_weyl E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq lC lS yC yS cc sq zC zS aC aS mC mS cW sW cG sG tC tS))) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E)))
+  (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar)
+  (F : (Pi (x : el (Rx E)) -> el (Rx E))) (h : IsHump (cf_reals (field_of E)) F) (em : ExcludedMiddle) (complete : SupremumLaw (cf_reals (field_of E)))
+    (a : Averages (cf_reals (field_of E)) F F) (i : rel (cf_ring (field_of E)))
+  (total : IsTotalMap E n nq Phi Ar m F h em complete a i) (U : (Pi (t : el (Rx E)) -> Operator E)) (gU : IsUnitaryFlow E n nq U)
+  (mU : MovesFirst E n nq Phi Ar m U)
+  (W : (Pi (t : el (Rx E)) -> Operator E)) (gW : IsUnitaryFlow E n nq W) (mW : MovesSecond E n nq Phi Ar m W) (G H H' : Operator E) (r : IsReflection E n nq G)
+    (q : IsQuadrantSign E n nq W gW G r Phi Ar m H) (q' : IsQuadrantSign E n nq U gU G r (swappedMap E Phi Ar) Ar (swapped_plane_map E Phi Ar m) H')
+  (u : IsImaginaryNumber E i) (Co Si : (Pi (x : el (Rx E)) -> el (Rx E))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let Tame f := (IsTame Reals f) ;
+
+Schema wave_example_from_laws (Cq Sq : (Pi (t : el (Rx E)) -> Operator E)) (o1 : HasCircleLaws E Cq Sq) (o2 : MultipliesClasses E Phi Co Si Cq Sq)
+  (o3 : HasTurnLaws E U W G Co Si Cq Sq)
+  (qm : (Forall (f : PlaneMap) (t : Tame f) (z : (Forall (x y : Real) (l : 0_R <=_R x) -> f x y =_R 0_R)) -> H (Phi f) = - Phi f))
+  (nz : (Forall (f : PlaneMap) (t : Tame f) (e : Phi f = 0) (x y : Real) -> f x y =_R 0_R)) (one : complex 1_R =_C rone (cf_ring (field_of E)))
+    (hs : HilbertSpace E)
+  (cp : CountableChoice (Path Reals N)) (us : UniqueChoice Real Vec) (uv : UniqueChoice Vec Vec) : HasWaveExample E n nq i u one Co Si :=
+  (wave_example_from_parts E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u Co Si cs Cq Sq (fst o1) (fst (snd o1))
+    (fst (snd (snd o1))) (fst (snd (snd (snd o1)))) (fst (snd (snd (snd (snd o1))))) (fst (snd (snd (snd (snd (snd o1))))))
+    (fst (snd (snd (snd (snd (snd (snd o1))))))) (fst (snd (snd (snd (snd (snd (snd (snd o1)))))))) (fst (snd (snd (snd (snd (snd (snd (snd (snd o1)))))))))
+    (snd (snd (snd (snd (snd (snd (snd (snd (snd o1))))))))) (fst o2) (snd o2) (fst o3) (fst (snd o3)) (fst (snd (snd o3))) (fst (snd (snd (snd o3))))
+    (fst (snd (snd (snd (snd o3))))) (snd (snd (snd (snd (snd o3))))) qm nz one hs cp us uv) ;
+End ;

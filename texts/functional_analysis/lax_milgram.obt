@@ -64,7 +64,7 @@ Schema vectors_differences (B : Form (vectors E) C) (s : IsSesquilinear E B) : K
       =_C inner (vsub E z z') y
           by sym group_hom_sub (vectors E) C (r. inner r y) (r. s. ip_add_left E r s y) z z')) ;
 
-Schema vectors_multiples (B : Form (vectors E) C) (s : IsSesquilinear E B) : KeepsMultiples E (VectorsOf E B) :=
+Schema vectors_multiples (B : Form (vectors E) C) (s : IsSesquilinear E B) : GraphKeepsMultiples E (VectorsOf E B) :=
   (fn (c : Complex) (x z : Vec) (u : ((VectorsOf E B) x) z) (y : Vec) =>
     (calc (B (c x)) y
       =_C conj c *_C (B x) y    by (((fst (snd (snd s))) c) x) y
@@ -79,12 +79,11 @@ open inner_signs E ;
 # this relation is linear, and bounded as B is
 Schema vectors_linear (h : HilbertSpace E) (B : Form (vectors E) C) (s : IsSesquilinear E B) (a : Real)
     (b : FormBoundedBy E B a) : IsLinearRelation E (VectorsOf E B) :=
-  (both (KeepsDifferences E (VectorsOf E B))
-    (Both (KeepsMultiples E (VectorsOf E B)) (HasValues E (VectorsOf E B)))
-    (vectors_differences E B s)
-    (both (KeepsMultiples E (VectorsOf E B)) (HasValues E (VectorsOf E B)) (vectors_multiples E B s)
-      (fn (x : Vec) =>
-        exists_elim (z. o. exists_intro (z. ((VectorsOf E B) x) z) z (fst o)) (form_vector em E h B s a b x)))) ;
+  proof show (Both (KeepsDifferences E (VectorsOf E B)) (Both (GraphKeepsMultiples E (VectorsOf E B)) (HasValues E (VectorsOf E B))))
+ by (vectors_differences E B s)
+ and (vectors_multiples E B s)
+ and (fn (x : Vec) =>
+        exists_elim (z. o. exists_intro (z. ((VectorsOf E B) x) z) z (fst o)) (form_vector em E h B s a b x)) qed ;
 
 End ;
 
@@ -115,16 +114,7 @@ Schema fcancel_square (c n t : Scalar) (n0 : 0 <= n) (t0 : 0 <= t) (h : c * n * 
         t0))
     (d. (fcancel_le K n (c * c * n) t (fpos_of_nonneg K n n0 d)
         (fle_eq K (c * n * (c * n)) (n * (c * c * n)) (t * n) (n * t)
-          (calc c * n * (c * n)
-            = c * (c * (n * n))
-                by (calc c * n * (c * n)
-                  = c * (n * (c * n))  by rmul_assoc Ring c n (c * n)
-                  = c * (c * (n * n))  by ring_mul_left_comm Ring n c n)
-            = n * (c * c * n)
-                by sym (calc n * (c * c * n)
-                  = n * (c * (c * n))  by rmul_assoc Ring c c n
-                  = c * (n * (c * n))  by ring_mul_left_comm Ring n c (c * n)
-                  = c * (c * (n * n))  by ring_mul_left_comm Ring n c n))
+          (calc c * n * (c * n) = n * (c * c * n) by algebra)
           (rmul_comm Ring t n)
           h)))
     (feq_or_ne K n 0)) ;
@@ -246,7 +236,7 @@ Schema solution_inverse (B : Form (vectors E) C) (c : Real) (k : Coercive E B c)
         (value_form E B T r x)))) ;
 
 # the inverse of a linear operator is linear
-Schema inverse_linear (T : Operator E) (l : IsLinear E T) (S : Operator E) (i : InverseOf E T S) : IsLinear E S :=
+Schema inverse_operator_linear (T : Operator E) (l : IsLinearOperator E T) (S : Operator E) (i : InverseOf E T S) : IsLinearOperator E S :=
   (pair
     (a. Homogeneous (vectors E) C (scale_of E) S)
     (fn (x y : Vec) =>
@@ -291,7 +281,7 @@ Schema solution_bound (B : Form (vectors E) C) (c : Real) (k : Coercive E B c) (
 # Example: T x = 2 x, S x = x/2, d = 1/4.
 # Counterexample: the same with d = 1/8.
 abbrevFm LinearInverse (T : Operator E) (d : Real) (S : Operator E) :=
-  Both (InverseOf E T S) (Both (IsLinear E S) (OperatorBoundedBy E S d)) ;
+  Both (InverseOf E T S) (Both (IsLinearOperator E S) (OperatorBoundedBy E S d)) ;
 
 End ;
 
@@ -306,14 +296,11 @@ Schema coercive_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (B : Fo
     (S. v. (exists_intro
         (S. LinearInverse E T (finv Reals (c *_R c)) S)
         S
-        (both (InverseOf E T S)
-          (Both (IsLinear E S) (OperatorBoundedBy E S (finv Reals (c *_R c))))
-          (solution_inverse E B c k (vectors_linear em E h B s a b) T r S v)
-          (both (IsLinear E S)
-            (OperatorBoundedBy E S (finv Reals (c *_R c)))
-            (inverse_linear E T (form_operator_linear E B s T r) S
+        (proof show (Both (InverseOf E T S) (Both (IsLinearOperator E S) (OperatorBoundedBy E S (finv Reals (c *_R c)))))
+ by (solution_inverse E B c k (vectors_linear em E h B s a b) T r S v)
+ and (inverse_operator_linear E T (form_operator_linear E B s T r) S
               (solution_inverse E B c k (vectors_linear em E h B s a b) T r S v))
-            (solution_bound E B c k S v)))))
+ and (solution_bound E B c k S v) qed)))
     ((uc (fn (y x : Vec) => RepresentedBy E (B x) y)) (fn (y : Vec) => lax_milgram em E h B s a b c k y))) ;
 
 End ;

@@ -1,0 +1,31 @@
+# texts/common/later_numbers.obt
+# The order of the natural numbers, by sums: k is after n if k = n + j. Proved: this is transitive, two numbers have a common later one (their sum), and of two
+# numbers one is after the other (one_is_after).
+use "nat_addition.obt";
+use "classical.obt";
+
+Section ;
+# k = n + j for some j.
+# Example: 5 is after 3, and 3 is after 3.
+# Counterexample: 2 is not after 3.
+abbrevFm IsAfter (n k : Nat) := (Exists (j : Nat) * Id Nat k (nadd n j)) ;
+Schema after_start (n j : Nat) : IsAfter n (nadd n j) := (exists_intro (i. Id Nat (nadd n j) (nadd n i)) j (refl (nadd n j))) ;
+Schema after_after (a b c : Nat) (h : IsAfter a b) (k : IsAfter b c) : IsAfter a c :=
+  (exists_elim (i. e. (exists_elim (j. e'. (exists_intro (i. Id Nat c (nadd a i)) (nadd i j)
+    (eq_trans Nat c (nadd b j) (nadd a (nadd i j)) e' (eq_trans Nat (nadd b j) (nadd (nadd a i) j) (nadd a (nadd i j)) (eq_map Nat Nat (u. nadd u j) b (nadd a i) e) (nadd_assoc a i j))))) k)) h) ;
+Schema after_both_numbers (a b : Nat) : (Exists (c : Nat) * Both (IsAfter a c) (IsAfter b c)) :=
+  (exists_intro (c. Both (IsAfter a c) (IsAfter b c)) (nadd a b) (both (IsAfter a (nadd a b)) (IsAfter b (nadd a b)) (after_start a b) (exists_intro (i. Id Nat (nadd a b) (nadd b i)) a (nadd_comm a b)))) ;
+Schema after_succ (n m : Nat) (h : Or (IsAfter n m) (IsAfter m n)) : Or (IsAfter (succ n) m) (IsAfter m (succ n)) :=
+  (or_elim (IsAfter n m) (IsAfter m n) (Or (IsAfter (succ n) m) (IsAfter m (succ n)))
+    (a. (exists_elim (j. e. ((nat_rec (j. (Forall (e : Id Nat m (nadd n j)) -> Or (IsAfter (succ n) m) (IsAfter m (succ n))))
+        (fn (e : Id Nat m n) => or_right (IsAfter (succ n) m) (IsAfter m (succ n)) (exists_intro (i. Id Nat (succ n) (nadd m i)) (succ 0) (eq_map Nat Nat (z. succ z) n m (eq_sym Nat m n e))))
+        (i. r. (fn (e : Id Nat m (nadd n (succ i))) => or_left (IsAfter (succ n) m) (IsAfter m (succ n)) (exists_intro (i. Id Nat m (nadd (succ n) i)) i (eq_trans Nat m (succ (nadd n i)) (nadd (succ n) i) e (eq_sym Nat (nadd (succ n) i) (succ (nadd n i)) (nadd_succ_left n i))))))
+        j) e)) a))
+    (b. (exists_elim (j. e. or_right (IsAfter (succ n) m) (IsAfter m (succ n)) (exists_intro (i. Id Nat (succ n) (nadd m i)) (succ j) (eq_map Nat Nat (z. succ z) n (nadd m j) e))) b)) h) ;
+# Of two natural numbers one is after the other.
+Schema one_is_after (n : Nat) : (Forall (m : Nat) -> Or (IsAfter n m) (IsAfter m n)) :=
+  (nat_rec (n. (Forall (m : Nat) -> Or (IsAfter n m) (IsAfter m n)))
+    (fn (m : Nat) => or_left (IsAfter 0 m) (IsAfter m 0) (exists_intro (i. Id Nat m (nadd 0 i)) m (eq_sym Nat (nadd 0 m) m (nadd_zero_left m))))
+    (n. h. (fn (m : Nat) => after_succ n m (h m))) n) ;
+
+End ;

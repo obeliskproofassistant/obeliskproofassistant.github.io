@@ -89,9 +89,11 @@ End ;
 Schema ring_laws_intro (G : AbelianGroup) (mul(x : (el G)) (y : (el G)) : (el G)) (one : (el G))
     (comm : (CommutativeLaw (el G) mul)) (assoc : (AssociativeLaw (el G) mul)) (one_left : (LeftUnit (el G) mul one)) (distrib : (Distributive G mul))
     : (RingLaws G mul one) :=
-  (both (CommutativeLaw (el G) mul) (Both (AssociativeLaw (el G) mul) (Both (LeftUnit (el G) mul one) (Distributive G mul))) comm
-    (both (AssociativeLaw (el G) mul) (Both (LeftUnit (el G) mul one) (Distributive G mul)) assoc
-      (both (LeftUnit (el G) mul one) (Distributive G mul) one_left distrib))) ;
+  proof show (Both (CommutativeLaw (el G) mul) (Both (AssociativeLaw (el G) mul) (Both (LeftUnit (el G) mul one) (Distributive G mul))))
+ by comm
+ and assoc
+ and one_left
+ and distrib qed ;
 
 Section (R : CommutativeRing) ;
 open ring_signs R ;
@@ -100,28 +102,30 @@ open ring_signs R ;
 
 # equal arguments give equal products
 Schema ring_mul_eq (x x' y y' : F) (e : x = x') (d : y = y') : x * y = x' * y' :=
-  (eq_map2 F F F (u. v. u * v) x x' y y' e d) ;
+  (eq_map2 (u. v. u * v) e d) ;
 
 # -0 = 0
-Schema ring_neg_zero : -0 = 0 := (group_neg_zero G) ;
+Schema ring_neg_zero : -0 = 0 := group_neg_zero ;
 
 # x + (y + z) = y + (x + z)
-Schema ring_add_left_comm (x y z : F) : x + (y + z) = y + (x + z) := (group_left_comm G x y z) ;
+Schema ring_add_left_comm (x y z : F) : x + (y + z) = y + (x + z) := group_left_comm ;
 
 # x + (-x + y) = y
-Schema ring_add_neg_cancel (x y : F) : x + (-x + y) = y := (group_add_neg_cancel G x y) ;
+Schema ring_add_neg_cancel (x y : F) : x + (-x + y) = y := group_add_neg_cancel ;
 
 # -x + (x + y) = y
-Schema ring_neg_add_cancel (x y : F) : -x + (x + y) = y := (group_neg_add_cancel G x y) ;
+Schema ring_neg_add_cancel (x y : F) : -x + (x + y) = y := group_neg_add_cancel ;
 
 End ;
 
 # (p + q) + (r + s) = q + r, if p = 0 and s = 0
-Schema ring_outer_zero (K : CommutativeRing) (p : (rel K)) (q : (rel K)) (r : (rel K)) (s : (rel K)) (e : (Id (rel K) p (rzero K))) (d : (Id (rel K) s (rzero K)))
+Schema ring_outer_zero (K : CommutativeRing) (p : (rel K)) (q : (rel K)) (r : (rel K)) (s : (rel K))
+  (e : (Id (rel K) p (rzero K))) (d : (Id (rel K) s (rzero K)))
     : (Id (rel K) (radd K (radd K p q) (radd K r s)) (radd K q r)) :=
-  (group_add_eq (additive K) (radd K p q) q (radd K r s) r
-    (eq_trans (rel K) (radd K p q) (radd K (rzero K) q) q (eq_map (rel K) (rel K) (u. (radd K u q)) p (rzero K) e) (gzero_left (additive K) q))
-    (eq_trans (rel K) (radd K r s) (radd K r (rzero K)) r (eq_map (rel K) (rel K) (u. (radd K r u)) s (rzero K) d) (group_zero_right (additive K) r))) ;
+  (group_add_eq
+    (eq_trans (eq_map (u. (radd K u q)) e) gzero_left)
+    (eq_trans (eq_map (u. (radd K r u)) d)
+       group_zero_right)) ;
 
 Section (R : CommutativeRing) ;
 open ring_signs R ;
@@ -131,111 +135,122 @@ open ring_signs R ;
 # x 1 = x
 Schema ring_one_right (x : F) : x * 1 = x :=
   calc x * 1
-    = 1 * x  by rmul_comm R x 1
-    = x      by rone_left R x ;
+    = 1 * x  by rmul_comm
+    = x      by rone_left ;
 
 # (x + y) z = x z + y z
 Schema ring_distrib_right (x y z : F) : (x + y) * z = x * z + y * z :=
   calc (x + y) * z
-    = z * (x + y)    by rmul_comm R (x + y) z
-    = z * x + z * y  by rdistrib R z x y
-    = x * z + z * y  by rmul_comm R z x
-    = x * z + y * z  by rmul_comm R z y ;
+    = z * (x + y)    by rmul_comm
+    = z * x + z * y  by rdistrib
+    = x * z + z * y  by rmul_comm
+    = x * z + y * z  by rmul_comm ;
 
 # x (y z) = y (x z)
 Schema ring_mul_left_comm (x y z : F) : x * (y * z) = y * (x * z) :=
   calc x * (y * z)
-    = x * y * z    by sym rmul_assoc R x y z
-    = y * x * z    by rmul_comm R x y
-    = y * (x * z)  by rmul_assoc R y x z ;
+    = x * y * z    by sym rmul_assoc
+    = y * x * z    by rmul_comm
+    = y * (x * z)  by rmul_assoc ;
 
 # (a b) (c d) = (a c) (b d)
 Schema ring_mul_medial (a b c d : F) : a * b * (c * d) = a * c * (b * d) :=
   calc a * b * (c * d)
-    = a * (b * (c * d))  by rmul_assoc R a b (c * d)
-    = a * (c * (b * d))  by ring_mul_left_comm R b c d
-    = a * c * (b * d)    by sym rmul_assoc R a c (b * d) ;
+    = a * (b * (c * d))  by rmul_assoc
+    = a * (c * (b * d))  by ring_mul_left_comm
+    = a * c * (b * d)    by sym rmul_assoc ;
 
 # x 0 = 0, as u -> x u is additive
-Schema ring_mul_zero (x : F) : x * 0 = 0 := (group_hom_zero G G (u. x * u) (u. v. (rdistrib R x u v))) ;
+Schema ring_mul_zero (x : F) : x * 0 = 0 := (group_hom_zero G (u. v. (rdistrib x u v))) ;
 
 # 0 x = 0
 Schema ring_zero_mul (x : F) : 0 * x = 0 :=
   calc 0 * x
-    = x * 0  by rmul_comm R 0 x
-    = 0      by ring_mul_zero R x ;
+    = x * 0  by rmul_comm
+    = 0      by ring_mul_zero ;
 
 # x (-y) = -(x y)
 Schema ring_mul_neg (x y : F) : x * (-y) = -(x * y) :=
-  (group_hom_neg G G (u. x * u) (u. v. (rdistrib R x u v)) y) ;
+  (group_hom_neg (u. v. (rdistrib x u v)) y) ;
 
 # (-x) y = -(x y)
 Schema ring_neg_mul (x y : F) : (-x) * y = -(x * y) :=
   calc (-x) * y
-    = y * (-x)  by rmul_comm R (-x) y
-    = -(y * x)  by ring_mul_neg R y x
-    = -(x * y)  by rmul_comm R y x ;
+    = y * (-x)  by rmul_comm
+    = -(y * x)  by ring_mul_neg
+    = -(x * y)  by rmul_comm ;
 
 # (-1) x = -x
 Schema ring_minus_one_mul (x : F) : (-1) * x = -x :=
   calc (-1) * x
-    = -(1 * x)  by ring_neg_mul R 1 x
-    = -x        by rone_left R x ;
+    = -(1 * x)  by ring_neg_mul
+    = -x        by rone_left ;
 
 # x = 0 gives x y = 0
 Schema ring_zero_factor (x y : F) (e : x = 0) : x * y = 0 :=
   calc x * y
     = 0 * y  by e
-    = 0      by ring_zero_mul R y ;
+    = 0      by ring_zero_mul ;
 
 # (-x) (-y) = x y
 Schema ring_neg_mul_neg (x y : F) : (-x) * (-y) = x * y :=
   calc (-x) * (-y)
-    = -(x * (-y))  by ring_neg_mul R x (-y)
-    = -(-(x * y))  by ring_mul_neg R x y
-    = x * y        by group_neg_neg G (x * y) ;
+    = -(x * (-y))  by ring_neg_mul
+    = -(-(x * y))  by ring_mul_neg
+    = x * y        by group_neg_neg ;
 
 # x (y - z) = x y - x z
 Schema ring_mul_sub (x y z : F) : x * (y - z) = x * y - x * z :=
   calc x * (y - z)
-    = x * y + x * (-z)  by rdistrib R x y (-z)
-    = x * y - x * z     by ring_mul_neg R x z ;
+    = x * y + x * (-z)  by rdistrib
+    = x * y - x * z     by ring_mul_neg ;
 
 # (x - y) z = x z - y z
 Schema ring_sub_mul (x y z : F) : (x - y) * z = x * z - y * z :=
   calc (x - y) * z
-    = x * z + (-y) * z  by ring_distrib_right R x (-y) z
-    = x * z - y * z     by ring_neg_mul R y z ;
+    = x * z + (-y) * z  by ring_distrib_right
+    = x * z - y * z     by ring_neg_mul ;
 
 # (x + y)^2 = (x^2 + y^2) + (x y + x y)
 Schema ring_square_of_sum (x y : F) : (x + y) * (x + y) = x * x + y * y + (x * y + x * y) :=
   calc (x + y) * (x + y)
-    = x * (x + y) + y * (x + y)          by ring_distrib_right R x y (x + y)
-    = x * x + x * y + y * (x + y)        by rdistrib R x x y
-    = x * x + x * y + (y * x + y * y)    by rdistrib R y x y
-    = x * x + x * y + (x * y + y * y)    by rmul_comm R y x
-    = x * x + (x * y + (x * y + y * y))  by gassoc G (x * x) (x * y) (x * y + y * y)
-    = x * x + (x * y + (y * y + x * y))  by gcomm G (x * y) (y * y)
-    = x * x + (y * y + (x * y + x * y))  by ring_add_left_comm R (x * y) (y * y) (x * y)
-    = x * x + y * y + (x * y + x * y)    by sym gassoc G (x * x) (y * y) (x * y + x * y) ;
+    = x * (x + y) + y * (x + y)          by ring_distrib_right
+    = x * x + x * y + y * (x + y)        by rdistrib
+    = x * x + x * y + (y * x + y * y)    by rdistrib
+    = x * x + x * y + (x * y + y * y)    by rmul_comm
+    = x * x + (x * y + (x * y + y * y))  by gassoc
+    = x * x + (x * y + (y * y + x * y))  by gcomm
+    = x * x + (y * y + (x * y + x * y))  by ring_add_left_comm
+    = x * x + y * y + (x * y + x * y)    by sym gassoc ;
 
 # (x - y) (x + y) = x^2 - y^2
 Schema ring_difference_of_squares (x y : F) : (x - y) * (x + y) = x * x - y * y :=
   calc (x - y) * (x + y)
-    = x * (x + y) + (-y) * (x + y)           by ring_distrib_right R x (-y) (x + y)
-    = x * x + x * y + (-y) * (x + y)         by rdistrib R x x y
-    = x * x + x * y + ((-y) * x + (-y) * y)  by rdistrib R (-y) x y
-    = x * x + x * y + (-(y * x) + (-y) * y)  by ring_neg_mul R y x
-    = x * x + x * y + (-(x * y) + (-y) * y)  by rmul_comm R y x
-    = x * x + x * y + (-(x * y) - y * y)     by ring_neg_mul R y y
-    = x * x + (x * y + (-(x * y) - y * y))   by gassoc G (x * x) (x * y) (-(x * y) - y * y)
-    = x * x - y * y                          by ring_add_neg_cancel R (x * y) (-(y * y)) ;
+    = x * (x + y) + (-y) * (x + y)           by ring_distrib_right
+    = x * x + x * y + (-y) * (x + y)         by rdistrib
+    = x * x + x * y + ((-y) * x + (-y) * y)  by rdistrib
+    = x * x + x * y + (-(y * x) + (-y) * y)  by ring_neg_mul
+    = x * x + x * y + (-(x * y) + (-y) * y)  by rmul_comm
+    = x * x + x * y + (-(x * y) - y * y)     by ring_neg_mul
+    = x * x + (x * y + (-(x * y) - y * y))   by gassoc
+    = x * x - y * y                          by ring_add_neg_cancel ;
 
 # (1 + 1) x = x + x
 Schema ring_double (x : F) : (1 + 1) * x = x + x :=
   calc (1 + 1) * x
-    = 1 * x + 1 * x  by ring_distrib_right R 1 1 x
-    = x + 1 * x      by rone_left R x
-    = x + x          by rone_left R x ;
+    = 1 * x + 1 * x  by ring_distrib_right
+    = x + 1 * x      by rone_left
+    = x + x          by rone_left ;
+
+# These two are for `by algebra`, as group_put_second and group_put_rest are.
+Schema ring_put_second (x y t c : F) (e : x * t = c) : x * (y * t) = y * c :=
+  calc x * (y * t)
+    = y * (x * t)  by ring_mul_left_comm
+    = y * c        by e ;
+
+Schema ring_put_rest (x s t c : F) (e : s * t = c) : x * s * t = x * c :=
+  calc x * s * t
+    = x * (s * t)  by rmul_assoc
+    = x * c        by e ;
 
 End ;

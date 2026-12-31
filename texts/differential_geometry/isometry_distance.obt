@@ -1,0 +1,743 @@
+# Isometries keep the distance: Bär, Differential Geometry, Remark 5.1.15, in charts.
+#
+#   the letters: K is the field of the real numbers, E and H are normed spaces, W and V open sets of the chart space E, g the metric on W and g2 the
+#   metric on V, phi the map from W to V with the derivative L, c a curve in W with the velocity c'
+#
+# Main statements:
+#   moved_curve_moves       a smooth map carries curves to curves
+#   isometry_keeps_length   L[phi o c] = L[c]: both curves have the same speed
+#   isometry_shortens       d2(phi(p), phi(q)) <= d(p, q), if phi keeps the metric
+#   isometry_keeps_distance Remark 5.1.15: d2(phi(p), phi(q)) = d(p, q), if phi has an inverse that keeps the metric too
+#
+# Compared with the notes: they need no proof, since a chain of smooth curves goes to such a chain. Here a curve has a velocity with uniform bounds, so
+# these bounds are carried over first: near each time by the bounds of phi there, then on the whole interval by completeness.
+# Premises: excluded middle, the supremum law, unique choice.
+use "distance_topology.obt";
+use "submanifold_geodesics.obt";
+use "parallel_across_charts.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- bounds near each time give bounds on the interval ----
+# T has a Lipschitz constant on some ball around p.
+# Example: each map with a continuous derivative, at each p.
+# Counterexample: the square root on the numbers >= 0, at p = 0.
+abbrevFm LipschitzAt (H G : NormedSpace K) (T : Fun K H G) (p : Vec H) :=
+  (Exists (r L : Scalar) * Both (Both (0 < r) (0 <= L)) (LipschitzOn K H G T (normBall K H p r) L)) ;
+# The time u belongs to S, if T has a Lipschitz constant on the set S of points and Z(u) is in S.
+# Example: T(x) = x^2, S the numbers between -1 and 1, Z(u) = u: the times between -1 and 1.
+abbrevFm InGoodSet (H G : NormedSpace K) (T : Fun K H G) (Z : Path K H) (S : Sets (Vec H)) (u : Scalar) :=
+  Both (S (Z u)) (Exists (L : Scalar) * Both (0 <= L) (LipschitzOn K H G T S L)) ;
+Schema stays_near_time (H : NormedSpace K) (Z : Path K H) (a b N : Scalar) (N0 : 0 <= N)
+    (sp : SpeedBelow K H Z a b N) (r : Scalar) (r0 : 0 < r) (u : Scalar) (i : a <= u) (j : u <= b) (t : Scalar)
+    (n : |t - u| < inv (N + 1) * r) (i' : a <= t) (j' : t <= b) : |Z t -_H Z u|_H < r :=
+  (fle_lt_trans K (|Z t -_H Z u|_H) (N * |t - u|) r
+    (moves_any_order K H Z a b N N0 sp u t i j i' j')
+    (share_strict K N N0 r (|t - u|) (fabs_nonneg K (t - u)) n)) ;
+Schema good_sets_near (H G : NormedSpace K) (T : Fun K H G) (Z : Path K H) (a b N : Scalar) (N0 : 0 <= N)
+    (sp : SpeedBelow K H Z a b N) (h : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> LipschitzAt K H G T (Z u)))
+    : ChartsNear K (Sets (Vec H)) (fn (S : Sets (Vec H)) (u : Scalar) => InGoodSet K H G T Z S u) a b :=
+  (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+    (exists_elim
+      (r. x1. (exists_elim
+          (L. x. (exists_intro
+              (i. (Exists (d : Scalar) *
+                  (Both (0 < d)
+                    (Forall (t : Scalar) (n : |t - u| < d) (m : a <= t) (m' : t <= b) ->
+                      ((fn (S : Sets (Vec H)) (u : Scalar) => InGoodSet K H G T Z S u) i) t))))
+              (normBall K H (Z u) r)
+              (exists_intro
+                (d. (Both (0 < d)
+                    (Forall (t : Scalar) (n : |t - u| < d) (m : a <= t) (m' : t <= b) ->
+                      (((fn (S : Sets (Vec H)) (u : Scalar) => InGoodSet K H G T Z S u)
+                         (normBall K H (Z u) r))
+                        t))))
+                (inv (N + 1) * r)
+                (both (0 < inv (N + 1) * r)
+                  (Forall (t : Scalar) (n : |t - u| < inv (N + 1) * r) (m : a <= t) (m' : t <= b) ->
+                    (((fn (S : Sets (Vec H)) (u : Scalar) => InGoodSet K H G T Z S u) (normBall K H (Z u) r))
+                      t))
+                  (share_positive K N N0 r (fst (fst x)))
+                  (fn (t : Scalar) (n : |t - u| < inv (N + 1) * r) (i' : a <= t) (j' : t <= b) =>
+                    (both ((normBall K H (Z u) r) (Z t))
+                      (Exists (L : Scalar) * Both (0 <= L) (LipschitzOn K H G T (normBall K H (Z u) r) L))
+                      (stays_near_time K H Z a b N N0 sp r (fst (fst x)) u i j t n i' j')
+                      (exists_intro
+                        (L. Both (0 <= L) (LipschitzOn K H G T (normBall K H (Z u) r) L))
+                        L
+                        (both (0 <= L) (LipschitzOn K H G T (normBall K H (Z u) r) L) (snd (fst x)) (snd x)))))))))
+          x1))
+      (((h u) i) j))) ;
+Schema good_set_speed (H G : NormedSpace K) (T : Fun K H G) (Z : Path K H) (a b N : Scalar) (N0 : 0 <= N)
+    (sp : SpeedBelow K H Z a b N) (S : Sets (Vec H)) (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b)
+    (c : CoversTimes K (Sets (Vec H)) (fn (S : Sets (Vec H)) (u : Scalar) => InGoodSet K H G T Z S u) S s t)
+    : (Exists (M : Scalar) * Both (0 <= M) (SpeedBelow K G (fn (u : Scalar) => T (Z u)) s t M)) :=
+  (exists_elim
+    (L. x. (exists_intro
+        (M. Both (0 <= M) (SpeedBelow K G (fn (u : Scalar) => T (Z u)) s t M))
+        (L * N)
+        (both (0 <= L * N)
+          (SpeedBelow K G (fn (u : Scalar) => T (Z u)) s t (L * N))
+          (fmul_nonneg K L N (fst x) N0)
+          (fn (p q : Scalar) (i : s <= p) (j : p <= q) (k : q <= t) =>
+            (fle_trans K
+              (|(fn (u : Scalar) => T (Z u)) q -_G (fn (u : Scalar) => T (Z u)) p|_G)
+              (L * |Z q -_H Z p|_H)
+              (L * N * (q - p))
+              (((((snd x) (Z q)) (fst (((c q) (fle_trans K s p q i j)) k))) (Z p))
+                (fst (((c p) i) (fle_trans K p q t j k))))
+              (fle_eq K (L * |Z q -_H Z p|_H) (L * |Z q -_H Z p|_H) (L * (N * (q - p))) (L * N * (q - p))
+                (refl (L * |Z q -_H Z p|_H))
+                (calc L * (N * (q + (-p))) = L * N * (q + (-p)) by algebra)
+                (fmul_le K (|Z q -_H Z p|_H) (N * (q - p)) L (fst x)
+                  (((((sp p) q) (fle_trans K a s p l i)) j) (fle_trans K q t b k r)))))))))
+    (snd (((c s) (fle_refl K s)) m))) ;
+Schema has_speed_joined (G : NormedSpace K) (Y : Path K G) (r s t : Scalar) (m : r <= s) (m' : s <= t)
+    (h : (Exists (M : Scalar) * Both (0 <= M) (SpeedBelow K G Y r s M)))
+    (h' : (Exists (M : Scalar) * Both (0 <= M) (SpeedBelow K G Y s t M)))
+    : (Exists (M : Scalar) * Both (0 <= M) (SpeedBelow K G Y r t M)) :=
+  (exists_elim
+    (M. x. (exists_elim
+        (M2. y. (exists_intro
+            (M. Both (0 <= M) (SpeedBelow K G Y r t M))
+            (M + M2)
+            (both (0 <= M + M2) (SpeedBelow K G Y r t (M + M2)) (fadd_nonneg K M M2 (fst x) (fst y))
+              (speed_join K G Y (M + M2) r s t m m'
+                (speed_larger K G Y r s M (M + M2) (fle_add_nonneg K M M2 (fst y)) (snd x))
+                (speed_larger K G Y s t M2 (M + M2)
+                  (fle_eq K M2 M2 (M2 + M) (M + M2) (refl M2) (gcomm Group M2 M)
+                    (fle_add_nonneg K M2 M (fst x)))
+                  (snd y))))))
+        h'))
+    h) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema speed_of_image (complete : SupremumLaw K) (H G : NormedSpace K) (T : Fun K H G) (Z : Path K H)
+    (a b N : Scalar) (N0 : 0 <= N) (sp : SpeedBelow K H Z a b N) (ab : a <= b)
+    (h : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> LipschitzAt K H G T (Z u)))
+    : (Exists (M : Scalar) * Both (0 <= M) (SpeedBelow K G (fn (u : Scalar) => T (Z u)) a b M)) :=
+  (holds_on_curve em K complete (Sets (Vec H))
+    (fn (S : Sets (Vec H)) (u : Scalar) => InGoodSet K H G T Z S u)
+    (s. t. (Exists (M : Scalar) * Both (0 <= M) (SpeedBelow K G (fn (u : Scalar) => T (Z u)) s t M)))
+    a
+    b
+    ab
+    (good_sets_near K H G T Z a b N N0 sp h)
+    (fn (S : Sets (Vec H)) (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b)
+       (c : CoversTimes K (Sets (Vec H)) (fn (S : Sets (Vec H)) (u : Scalar) => InGoodSet K H G T Z S u) S s t) =>
+      good_set_speed K H G T Z a b N N0 sp S s t l m r c)
+    (fn (r s t : Scalar) (l : a <= r) (m : r <= s) (m' : s <= t) (l' : t <= b)
+       (h1 : (Exists (M : Scalar) * Both (0 <= M) (SpeedBelow K G (fn (u : Scalar) => T (Z u)) r s M)))
+       (h2 : (Exists (M : Scalar) * Both (0 <= M) (SpeedBelow K G (fn (u : Scalar) => T (Z u)) s t M))) =>
+      has_speed_joined K G (fn (u : Scalar) => T (Z u)) r s t m m' h1 h2)) ;
+Schema smooth_lipschitz_at (complete : SupremumLaw K) (H G : NormedSpace K) (hH : FiniteLike K H) (Q : Sets (Vec H))
+    (o : IsNormOpen K H Q) (T : Fun K H G) (s : IsSmooth K H G Q T) (p : Vec H) (i : Q p) : LipschitzAt K H G T p :=
+  (exists_elim
+    (D. d. (exists_elim
+        (r. x1. (exists_elim
+            (L. x. (exists_intro
+                (r. (Exists (L : Scalar) *
+                    Both (Both (0 < r) (0 <= L)) (LipschitzOn K H G T (normBall K H p r) L)))
+                r
+                (exists_intro
+                  (L. Both (Both (0 < r) (0 <= L)) (LipschitzOn K H G T (normBall K H p r) L))
+                  L
+                  (both (Both (0 < r) (0 <= L))
+                    (LipschitzOn K H G T (normBall K H p r) L)
+                    (both (0 < r) (0 <= L) (fst (fst x)) (fst (snd (fst x))))
+                    (fst (snd (snd x)))))))
+            x1))
+        (lipschitz_near em K H G complete (fst hH) Q o T D (fst d) (fn (v : Vec H) => ((snd d) v) zero) p i)))
+    (first_exists K H G Q o T s)) ;
+
+End ;
+
+Section (B : AbelianGroup) ;
+open group_signs B ;
+
+# ---- the velocity of the image of a curve ----
+Schema image_error (y x dd dh : E) : y - x - dh = y - x - dd + (dd - dh) :=
+  calc y - x - dh = y - x - dd + (dd - dh) by algebra ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema image_numbers (Q : Scalar) (Q0 : 0 <= Q) (L : Scalar) (L0 : 0 <= L) (P C h : Scalar) (h0 : 0 <= h)
+    (n : Scalar) (n0 : 0 <= n) (nb : n <= P * h) (e : Scalar) (eb : e <= h * (C * h + 0))
+    : Q * (n * n) + L * e <= h * ((Q * (P * P) + L * C) * h + 0) :=
+  (fle_eq K (Q * (n * n) + L * e) (Q * (n * n) + L * e)
+    (Q * (P * h * (P * h)) + L * (h * (C * h + 0)))
+    (h * ((Q * (P * P) + L * C) * h + 0))
+    (refl (Q * (n * n) + L * e))
+    (calc Q * (P * h * (P * h)) + L * (h * (C * h + 0)) = h * ((Q * (P * P) + L * C) * h + 0) by algebra)
+    (fle_add_both K (Q * (n * n)) (Q * (P * h * (P * h))) (L * e) (L * (h * (C * h + 0)))
+      (fmul_le K (n * n) (P * h * (P * h)) Q Q0 (fmul_le_both K n (P * h) n (P * h) n0 nb n0 nb))
+      (fmul_le K e (h * (C * h + 0)) L L0 eb))) ;
+Schema difference_carried (E : NormedSpace K) (M : Fun K E E) (l : IsLinear K E E M) (h : Scalar) (x w : Vec E)
+    : M (x -_E h \Scaling_E w) =_E M x -_E h \Scaling_E M w :=
+  calc M (x -_E h \Scaling_E w)
+    =_E M x -_E M (h \Scaling_E w)  by linear_sub K E E M l x (h \Scaling_E w)
+    =_E M x -_E h \Scaling_E M w    by ((snd l) h) w ;
+Schema image_velocity_at (E : NormedSpace K) (F : Fun K E E) (D : MapField K E E E) (S : Sets (Vec E)) (Q : Scalar)
+    (Q0 : 0 <= Q) (L : Scalar) (L0 : 0 <= L) (qu : QuadraticOn K E F D S Q) (c c' : Path K E) (P C p q : Scalar)
+    (h0 : 0 <= q - p) (ip : S (c p)) (iq : S (c q)) (l : IsLinear K E E (D (c p)))
+    (bd : BoundedBy K E E (D (c p)) L) (nb : |c q -_E c p|_E <= P * (q - p)) (ve : VelocityAt K E c c' C p q)
+    : VelocityAt K E (pathThrough K E E F c) (movedAlong K E E D c c') (Q * (P * P) + L * C) p q :=
+  (fle_trans K
+    (|(pathThrough K E E F c) q -_E (pathThrough K E E F c) p -_E (q - p) \Scaling_E (movedAlong K E E D c c') p|_E)
+    (|remainder K E E F (c p) (D (c p)) (c q)|_E + |(D (c p)) (c q -_E c p -_E (q - p) \Scaling_E c' p)|_E)
+    ((q - p) * ((Q * (P * P) + L * C) * (q - p) + 0))
+    (fle_eq K
+      (|remainder K E E F (c p) (D (c p)) (c q) +_E (D (c p)) (c q -_E c p -_E (q - p) \Scaling_E c' p)|_E)
+      (|(pathThrough K E E F c) q -_E (pathThrough K E E F c) p -_E (q - p) \Scaling_E (movedAlong K E E D c c') p|_E)
+      (|remainder K E E F (c p) (D (c p)) (c q)|_E + |(D (c p)) (c q -_E c p -_E (q - p) \Scaling_E c' p)|_E)
+      (|remainder K E E F (c p) (D (c p)) (c q)|_E + |(D (c p)) (c q -_E c p -_E (q - p) \Scaling_E c' p)|_E)
+      (eq_sym Scalar
+        (|(pathThrough K E E F c) q -_E (pathThrough K E E F c) p -_E (q - p) \Scaling_E (movedAlong K E E D c c') p|_E)
+        (|remainder K E E F (c p) (D (c p)) (c q) +_E (D (c p)) (c q -_E c p -_E (q - p) \Scaling_E c' p)|_E)
+        (eq_map (Vec E) Scalar (z. |z|_E)
+          ((pathThrough K E E F c) q -_E (pathThrough K E E F c) p -_E (q - p) \Scaling_E (movedAlong K E E D c c') p)
+          (remainder K E E F (c p) (D (c p)) (c q) +_E (D (c p)) (c q -_E c p -_E (q - p) \Scaling_E c' p))
+          (calc (pathThrough K E E F c) q -_E (pathThrough K E E F c) p -_E (q - p) \Scaling_E (movedAlong K E E D c c') p
+            =_E F (c q) +_E (-_E F (c p)) +_E (-_E (D (c p)) (c q -_E c p)) +_E
+              ((D (c p)) (c q -_E c p) +_E (-_E ((q - p) \Scaling_E (D (c p)) (c' p))))
+                by (image_error (vecs E) (F (c q)) (F (c p)) ((D (c p)) (c q -_E c p))
+                  ((q - p) \Scaling_E (D (c p)) (c' p)))
+            =_E remainder K E E F (c p) (D (c p)) (c q) +_E (D (c p)) (c q -_E c p -_E (q - p) \Scaling_E c' p)
+                by (eq_map (Vec E) (Vec E)
+                  (z. remainder K E E F (c p) (D (c p)) (c q) +_E z)
+                  ((D (c p)) (c q -_E c p) +_E (-_E ((q - p) \Scaling_E (D (c p)) (c' p))))
+                  ((D (c p)) (c q -_E c p -_E (q - p) \Scaling_E c' p))
+                  (eq_sym (Vec E)
+                    ((D (c p)) (c q -_E c p -_E (q - p) \Scaling_E c' p))
+                    ((D (c p)) (c q -_E c p) +_E (-_E ((q - p) \Scaling_E (D (c p)) (c' p))))
+                    (difference_carried K E (D (c p)) l (q - p) (c q -_E c p) (c' p)))))))
+      (refl
+        (|remainder K E E F (c p) (D (c p)) (c q)|_E + |(D (c p)) (c q -_E c p -_E (q - p) \Scaling_E c' p)|_E))
+      (norm_triangle K E
+        (remainder K E E F (c p) (D (c p)) (c q))
+        ((D (c p)) (c q -_E c p -_E (q - p) \Scaling_E c' p))))
+    (fle_trans K
+      (|remainder K E E F (c p) (D (c p)) (c q)|_E + |(D (c p)) (c q -_E c p -_E (q - p) \Scaling_E c' p)|_E)
+      (Q * (|c q -_E c p|_E * |c q -_E c p|_E) + L * |c q -_E c p -_E (q - p) \Scaling_E c' p|_E)
+      ((q - p) * ((Q * (P * P) + L * C) * (q - p) + 0))
+      (fle_add_both K
+        (|remainder K E E F (c p) (D (c p)) (c q)|_E)
+        (Q * (|c q -_E c p|_E * |c q -_E c p|_E))
+        (|(D (c p)) (c q -_E c p -_E (q - p) \Scaling_E c' p)|_E)
+        (L * |c q -_E c p -_E (q - p) \Scaling_E c' p|_E)
+        ((((qu (c p)) ip) (c q)) iq)
+        (bd (c q -_E c p -_E (q - p) \Scaling_E c' p)))
+      (image_numbers K Q Q0 L L0 P C (q - p) h0 (|c q -_E c p|_E) (norm_nonneg K E (c q -_E c p)) nb
+        (|c q -_E c p -_E (q - p) \Scaling_E c' p|_E)
+        ve))) ;
+# S is a set of points on which F has a quadratic remainder and D is bounded, and c(u) is in S.
+# Example: F(x) = x^2 and D(x)(v) = 2 x v on R, S the numbers between -1 and 1, c(u) = u, with Q = 1 and L = 2.
+abbrevFm InTameSet (E : NormedSpace K) (F : Fun K E E) (D : MapField K E E E) (c : Path K E) (S : Sets (Vec E))
+    (u : Scalar) :=
+  (Both (S (c u))
+    (Exists (Q L : Scalar) *
+      (Both (Both (0 <= Q) (0 <= L))
+        (Both (QuadraticOn K E F D S Q) (Forall (x : Vec E) (i : S x) -> BoundedBy K E E (D x) L))))) ;
+Schema tame_set_velocity (E : NormedSpace K) (F : Fun K E E) (D : MapField K E E E) (c c' : Path K E)
+    (a b P : Scalar) (P0 : 0 <= P) (sp : SpeedBelow K E c a b P) (C : Scalar) (C0 : 0 <= C)
+    (hc : HasVelocity K E c c' a b C)
+    (lin : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E (D (c u)))) (S : Sets (Vec E))
+    (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b)
+    (cs : CoversTimes K (Sets (Vec E)) (fn (S : Sets (Vec E)) (u : Scalar) => InTameSet K E F D c S u) S s t)
+    : (Exists (B : Scalar) * Both (0 <= B) (HasVelocity K E (pathThrough K E E F c) (movedAlong K E E D c c') s t B)) :=
+  (exists_elim
+    (Q. y. (exists_elim
+        (L. x. (exists_intro
+            (B. Both (0 <= B) (HasVelocity K E (pathThrough K E E F c) (movedAlong K E E D c c') s t B))
+            (Q * (P * P) + L * C)
+            (both (0 <= Q * (P * P) + L * C)
+              (HasVelocity K E (pathThrough K E E F c) (movedAlong K E E D c c') s t (Q * (P * P) + L * C))
+              (fadd_nonneg K (Q * (P * P)) (L * C)
+                (fmul_nonneg K Q (P * P) (fst (fst x)) (fmul_nonneg K P P P0 P0))
+                (fmul_nonneg K L C (snd (fst x)) C0))
+              (fn (p q : Scalar) (i : s <= p) (j : p <= q) (k : q <= t) =>
+                (image_velocity_at K E F D S Q (fst (fst x)) L (snd (fst x)) (fst (snd x)) c c' P C p q
+                  (fsub_nonneg K p q j)
+                  (fst (((cs p) i) (fle_trans K p q t j k)))
+                  (fst (((cs q) (fle_trans K s p q i j)) k))
+                  (((lin p) (fle_trans K a s p l i)) (fle_trans K p q b j (fle_trans K q t b k r)))
+                  (((snd (snd x)) (c p)) (fst (((cs p) i) (fle_trans K p q t j k))))
+                  (((((sp p) q) (fle_trans K a s p l i)) j) (fle_trans K q t b k r))
+                  (((((hc p) q) (fle_trans K a s p l i)) j) (fle_trans K q t b k r)))))))
+        y))
+    (snd (((cs s) (fle_refl K s)) m))) ;
+Schema speed_on_part (E : NormedSpace K) (Y : Path K E) (N a b : Scalar) (sp : SpeedBelow K E Y a b N)
+    (s t : Scalar) (l : a <= s) (r : t <= b) : SpeedBelow K E Y s t N :=
+  (fn (p q : Scalar) (i : s <= p) (j : p <= q) (k : q <= t) =>
+    ((((sp p) q) (fle_trans K a s p l i)) j) (fle_trans K q t b k r)) ;
+Schema has_velocity_joined (E : NormedSpace K) (Z B : Path K E) (N : Scalar) (N0 : 0 <= N) (r s t : Scalar)
+    (m : r <= s) (m' : s <= t) (sp : SpeedBelow K E B r s N)
+    (h : (Exists (M : Scalar) * Both (0 <= M) (HasVelocity K E Z B r s M)))
+    (h' : (Exists (M : Scalar) * Both (0 <= M) (HasVelocity K E Z B s t M)))
+    : (Exists (M : Scalar) * Both (0 <= M) (HasVelocity K E Z B r t M)) :=
+  (exists_elim
+    (M. x. (exists_elim
+        (M2. y. (exists_intro
+            (M. Both (0 <= M) (HasVelocity K E Z B r t M))
+            (M + M2 + N)
+            (both (0 <= M + M2 + N) (HasVelocity K E Z B r t (M + M2 + N))
+              (fadd_nonneg K (M + M2) N (fadd_nonneg K M M2 (fst x) (fst y)) N0)
+              (velocity_join K E Z B (M + M2) (fadd_nonneg K M M2 (fst x) (fst y)) N N0 r s t m m'
+                (velocity_larger K E Z B r s M (M + M2) (fle_add_nonneg K M M2 (fst y)) (snd x))
+                (velocity_larger K E Z B s t M2 (M + M2)
+                  (fle_eq K M2 M2 (M2 + M) (M + M2) (refl M2) (gcomm Group M2 M)
+                    (fle_add_nonneg K M2 M (fst x)))
+                  (snd y))
+                sp))))
+        h'))
+    h) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema velocity_of_moved (complete : SupremumLaw K) (E : NormedSpace K) (F : Fun K E E) (D : MapField K E E E)
+    (c c' : Path K E) (a b P : Scalar) (P0 : 0 <= P) (sp : SpeedBelow K E c a b P) (ab : a <= b) (C : Scalar)
+    (C0 : 0 <= C) (hc : HasVelocity K E c c' a b C)
+    (lin : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E (D (c u))))
+    (near : ChartsNear K (Sets (Vec E)) (fn (S : Sets (Vec E)) (u : Scalar) => InTameSet K E F D c S u) a b)
+    (N : Scalar) (N0 : 0 <= N) (sm : SpeedBelow K E (movedAlong K E E D c c') a b N)
+    : (Exists (B : Scalar) * Both (0 <= B) (HasVelocity K E (pathThrough K E E F c) (movedAlong K E E D c c') a b B)) :=
+  (holds_on_curve em K complete (Sets (Vec E))
+    (fn (S : Sets (Vec E)) (u : Scalar) => InTameSet K E F D c S u)
+    (s. t. (Exists (B : Scalar) *
+        Both (0 <= B) (HasVelocity K E (pathThrough K E E F c) (movedAlong K E E D c c') s t B)))
+    a
+    b
+    ab
+    near
+    (fn (S : Sets (Vec E)) (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b)
+       (cs : CoversTimes K (Sets (Vec E)) (fn (S : Sets (Vec E)) (u : Scalar) => InTameSet K E F D c S u) S s t) =>
+      tame_set_velocity K E F D c c' a b P P0 sp C C0 hc lin S s t l m r cs)
+    (fn (r s t : Scalar) (l : a <= r) (m : r <= s) (m' : s <= t) (l' : t <= b)
+       (h1 :
+          (Exists (B : Scalar) * Both (0 <= B)
+             (HasVelocity K E (pathThrough K E E F c) (movedAlong K E E D c c') r s B)))
+       (h2 :
+          (Exists (B : Scalar) * Both (0 <= B)
+             (HasVelocity K E (pathThrough K E E F c) (movedAlong K E E D c c') s t B))) =>
+      (has_velocity_joined K E (pathThrough K E E F c) (movedAlong K E E D c c') N N0 r s t m m'
+        (speed_on_part K E (movedAlong K E E D c c') N a b sm r s l (fle_trans K s t b m' l'))
+        h1
+        h2))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- a patch map carries curves to curves ----
+Schema patch_first (E : NormedSpace K) (W V : Sets (Vec E)) (phi : Fun K E E) (L : MapField K E E E)
+    (LL : ConnectionMap K E) (q : IsPatch K E E W V phi L LL) : FirstPart K E E W phi L :=
+  fst (snd (snd (snd q))) ;
+Schema part_is_linear (E : NormedSpace K) (W : Sets (Vec E)) (F : Fun K E E) (D : MapField K E E E)
+    (h : FirstPart K E E W F D) (x : Vec E) (i : W x) : IsLinear K E E (D x) := fst (fst (((fst h) x) i)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema tame_ball_near (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E))
+    (o : IsNormOpen K E W) (F : Fun K E E) (D : MapField K E E E) (h : FirstPart K E E W F D) (p : Vec E) (i : W p)
+    :
+      (Exists (r Q L : Scalar) * Both (Both (0 < r) (Both (0 <= Q) (0 <= L)))
+         (Both (QuadraticOn K E F D (normBall K E p r) Q)
+            (Forall (x : Vec E) (i : (normBall K E p r) x) -> BoundedBy K E E (D x) L))) :=
+  (exists_elim
+    (r1. x1. (exists_elim
+        (L. x. (exists_elim
+            (r2. y1. (exists_elim
+                (Q. y. (exists_elim
+                    (r. z. (exists_intro
+                        (r. (Exists (Q L : Scalar) *
+                            (Both (Both (0 < r) (Both (0 <= Q) (0 <= L)))
+                              (Both
+                                (QuadraticOn K E F D (normBall K E p r) Q)
+                                (Forall (x : Vec E) (i : (normBall K E p r) x) -> BoundedBy K E E (D x) L)))))
+                        r
+                        (exists_intro
+                          (Q. (Exists (L : Scalar) *
+                              (Both (Both (0 < r) (Both (0 <= Q) (0 <= L)))
+                                (Both
+                                  (QuadraticOn K E F D (normBall K E p r) Q)
+                                  (Forall (x : Vec E) (i : (normBall K E p r) x) -> BoundedBy K E E (D x) L)))))
+                          Q
+                          (exists_intro
+                            (L. (Both (Both (0 < r) (Both (0 <= Q) (0 <= L)))
+                                (Both
+                                  (QuadraticOn K E F D (normBall K E p r) Q)
+                                  (Forall (x : Vec E) (i : (normBall K E p r) x) -> BoundedBy K E E (D x) L))))
+                            L
+                            (proof show (Both (Both (0 < r) (Both (0 <= Q) (0 <= L))) (Both
+                                (QuadraticOn K E F D (normBall K E p r) Q)
+                                (Forall (x : Vec E) (i : (normBall K E p r) x) -> BoundedBy K E E (D x) L)))
+ by (both (0 < r) (Both (0 <= Q) (0 <= L)) (fst z)
+                                (both (0 <= Q) (0 <= L) (fst (snd y)) (fst (snd (fst x)))))
+ and (fn (x1' : Vec E) (i1 : (normBall K E p r) x1') (y1' : Vec E) (i2 : (normBall K E p r) y1') =>
+                                  (((((snd (snd y)) x1')
+                                      (flt_le_trans K (|x1' -_E p|_E) r r2 i1 (snd (snd z))))
+                                     y1')
+                                    (flt_le_trans K (|y1' -_E p|_E) r r2 i2 (snd (snd z)))))
+ and (fn (x' : Vec E) (n : (normBall K E p r) x') =>
+                                  (((snd (snd (snd x))) x')
+                                    (flt_le_trans K (|x' -_E p|_E) r r1 n (fst (snd z))))) qed)))))
+                    (smaller_above K r1 r2 0 (fst (fst x)) (fst y))))
+                y1))
+            (quadratic_near em K E complete hE W o F D (fst h) (fn (v : Vec E) => ((snd h) v) one) p i)))
+        x1))
+    (lipschitz_near em K E E complete (fst hE) W o F D (fst h) (fn (v : Vec E) => ((snd h) v) zero) p i)) ;
+Schema tame_sets_near (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E))
+    (o : IsNormOpen K E W) (F : Fun K E E) (D : MapField K E E E) (h : FirstPart K E E W F D) (c : Path K E)
+    (a b P : Scalar) (P0 : 0 <= P) (sp : SpeedBelow K E c a b P)
+    (ins : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> W (c u)))
+    : ChartsNear K (Sets (Vec E)) (fn (S : Sets (Vec E)) (u : Scalar) => InTameSet K E F D c S u) a b :=
+  (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+    (exists_elim
+      (r. x1. (exists_elim
+          (Q. x2. (exists_elim
+              (L. x. (exists_intro
+                  (i. (Exists (d : Scalar) *
+                      (Both (0 < d)
+                        (Forall (t : Scalar) (n : |t - u| < d) (m : a <= t) (m' : t <= b) ->
+                          ((fn (S : Sets (Vec E)) (u : Scalar) => InTameSet K E F D c S u) i) t))))
+                  (normBall K E (c u) r)
+                  (exists_intro
+                    (d. (Both (0 < d)
+                        (Forall (t : Scalar) (n : |t - u| < d) (m : a <= t) (m' : t <= b) ->
+                          (((fn (S : Sets (Vec E)) (u : Scalar) => InTameSet K E F D c S u)
+                             (normBall K E (c u) r))
+                            t))))
+                    (inv (P + 1) * r)
+                    (both (0 < inv (P + 1) * r)
+                      (Forall (t : Scalar) (n : |t - u| < inv (P + 1) * r) (m : a <= t) (m' : t <= b) ->
+                        (((fn (S : Sets (Vec E)) (u : Scalar) => InTameSet K E F D c S u)
+                           (normBall K E (c u) r))
+                          t))
+                      (share_positive K P P0 r (fst (fst x)))
+                      (fn (t : Scalar) (n : |t - u| < inv (P + 1) * r) (i' : a <= t) (j' : t <= b) =>
+                        (both ((normBall K E (c u) r) (c t))
+                          (Exists (Q L : Scalar) *
+                            (Both (Both (0 <= Q) (0 <= L))
+                              (Both
+                                (QuadraticOn K E F D (normBall K E (c u) r) Q)
+                                (Forall (x : Vec E) (i : (normBall K E (c u) r) x) ->
+                                  BoundedBy K E E (D x) L))))
+                          (stays_near_time K E c a b P P0 sp r (fst (fst x)) u i j t n i' j')
+                          (exists_intro
+                            (Q. (Exists (L : Scalar) *
+                                (Both (Both (0 <= Q) (0 <= L))
+                                  (Both
+                                    (QuadraticOn K E F D (normBall K E (c u) r) Q)
+                                    (Forall (x : Vec E) (i : (normBall K E (c u) r) x) ->
+                                      BoundedBy K E E (D x) L)))))
+                            Q
+                            (exists_intro
+                              (L. (Both (Both (0 <= Q) (0 <= L))
+                                  (Both
+                                    (QuadraticOn K E F D (normBall K E (c u) r) Q)
+                                    (Forall (x : Vec E) (i : (normBall K E (c u) r) x) ->
+                                      BoundedBy K E E (D x) L))))
+                              L
+                              (both (Both (0 <= Q) (0 <= L))
+                                (Both
+                                  (QuadraticOn K E F D (normBall K E (c u) r) Q)
+                                  (Forall (x : Vec E) (i : (normBall K E (c u) r) x) ->
+                                    BoundedBy K E E (D x) L))
+                                (snd (fst x))
+                                (snd x))))))))))
+              x2))
+          x1))
+      (tame_ball_near em K complete E hE W o F D h (c u) (((ins u) i) j)))) ;
+Schema field_applied_smooth (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E))
+    (o : IsNormOpen K E W) (F : Fun K E E) (D : MapField K E E E) (h : FirstPart K E E W F D)
+    : IsSmooth K (normedProduct K E E) E (cylinder K E E W) (evaluated K E E E D) :=
+  (fn (n : Nat) =>
+    (evaluated_class K E E E (snd (snd hE)) (snd (snd hE)) W o n D
+      (fn (x : Vec E) (i : W x) => part_is_linear K E W F D h x i)
+      (fn (v : Vec E) => ((snd h) v) n))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema pair_moves (E : NormedSpace K) (c c' : Path K E) (a b P N : Scalar) (sp : SpeedBelow K E c a b P)
+    (sq : SpeedBelow K E c' a b N)
+    : SpeedBelow K (normedProduct K E E) (fn (t : Scalar) => vpair K E E (c t) (c' t)) a b (P + N) :=
+  (fn (p q : Scalar) (i : a <= p) (j : p <= q) (l : q <= b) =>
+    (fle_eq K (|c q -_E c p|_E + |c' q -_E c' p|_E)
+      (norm (normedProduct K E E)
+        (nsub K (normedProduct K E E)
+          ((fn (t : Scalar) => vpair K E E (c t) (c' t)) q)
+          ((fn (t : Scalar) => vpair K E E (c t) (c' t)) p)))
+      (P * (q - p) + N * (q - p))
+      ((P + N) * (q - p))
+      (eq_sym Scalar
+        (norm (normedProduct K E E)
+          (nsub K (normedProduct K E E)
+            ((fn (t : Scalar) => vpair K E E (c t) (c' t)) q)
+            ((fn (t : Scalar) => vpair K E E (c t) (c' t)) p)))
+        (|c q -_E c p|_E + |c' q -_E c' p|_E)
+        (pair_apart K E E (c q) (c' q) (c p) (c' p)))
+      (calc P * (q + (-p)) + N * (q + (-p)) = (P + N) * (q + (-p)) by algebra)
+      (fle_add_both K (|c q -_E c p|_E) (P * (q - p)) (|c' q -_E c' p|_E) (N * (q - p))
+        (((((sp p) q) i) j) l)
+        (((((sq p) q) i) j) l)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema field_along_speed (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E))
+    (o : IsNormOpen K E W) (F : Fun K E E) (D : MapField K E E E) (h : FirstPart K E E W F D) (c c' : Path K E)
+    (a b : Scalar) (ab : a <= b) (P : Scalar) (P0 : 0 <= P) (sp : SpeedBelow K E c a b P) (N : Scalar) (N0 : 0 <= N)
+    (sq : SpeedBelow K E c' a b N) (ins : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> W (c u)))
+    : (Exists (M : Scalar) * Both (0 <= M) (SpeedBelow K E (movedAlong K E E D c c') a b M)) :=
+  (speed_of_image em K complete (normedProduct K E E) E (evaluated K E E E D)
+    (fn (t : Scalar) => vpair K E E (c t) (c' t))
+    a
+    b
+    (P + N)
+    (fadd_nonneg K P N P0 N0)
+    (pair_moves K E c c' a b P N sp sq)
+    ab
+    (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+      (smooth_lipschitz_at em K complete (normedProduct K E E) E (finite_like_product K E E hE hE)
+        (cylinder K E E W)
+        (cylinder_open K E E W o)
+        (evaluated K E E E D)
+        (field_applied_smooth em K complete E hE W o F D h)
+        (vpair K E E (c u) (c' u))
+        (((ins u) i) j)))) ;
+Schema moved_curve_moves (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E))
+    (phi : Fun K E E) (L : MapField K E E E) (LL : ConnectionMap K E) (q : IsPatch K E E W V phi L LL)
+    (c c' : Path K E) (a b : Scalar) (ab : a <= b) (cm : CurveMoves K E W c c' a b)
+    : CurveMoves K E V (pathThrough K E E phi c) (movedAlong K E E L c c') a b :=
+  (exists_elim
+    (C. x1. (exists_elim
+        (N. x.
+           ((fn (P0 : 0 <= |c' a|_E + N * (b - a) + C * (b - a)) =>
+               (fn (sp : SpeedBelow K E c a b (|c' a|_E + N * (b - a) + C * (b - a))) =>
+                  exists_elim
+                    (M. y.
+                       exists_elim
+                         (B. z.
+                            both (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> V ((pathThrough K E E phi c) u))
+                              (Exists (C N : Scalar) * Both (Both (0 <= C) (0 <= N))
+                                 (Both (HasVelocity K E (pathThrough K E E phi c) (movedAlong K E E L c c') a b C)
+                                    (SpeedBelow K E (movedAlong K E E L c c') a b N)))
+                              (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+                                 ((fst (snd q)) (c u)) ((((fst cm) u) i) j))
+                              (exists_intro
+                                 (C.
+                                    (Exists (N : Scalar) * Both (Both (0 <= C) (0 <= N))
+                                       (Both
+                                          (HasVelocity K E (pathThrough K E E phi c) (movedAlong K E E L c c') a b C)
+                                          (SpeedBelow K E (movedAlong K E E L c c') a b N)))) B
+                                 (exists_intro
+                                    (N.
+                                       Both (Both (0 <= B) (0 <= N))
+                                         (Both
+                                            (HasVelocity K E (pathThrough K E E phi c) (movedAlong K E E L c c') a b
+                                               B) (SpeedBelow K E (movedAlong K E E L c c') a b N))) M
+                                    (proof
+                                       show
+                                         (Both (Both (0 <= B) (0 <= M))
+                                            (Both
+                                               (HasVelocity K E (pathThrough K E E phi c) (movedAlong K E E L c c') a
+                                                  b B) (SpeedBelow K E (movedAlong K E E L c c') a b M)))
+ by (both (0 <= B) (0 <= M) (fst z) (fst y))
+ and (snd z)
+ and (snd y) qed)))) (velocity_of_moved em K complete E phi L c c' a b (|c' a|_E + N * (b - a) + C * (b - a)) P0 sp ab C (fst (fst x)) (fst (snd x)) (fn (u : Scalar) (i : a <= u) (j : u <= b) => part_is_linear K E W phi L (patch_first K E W V phi L LL q) (c u) ((((fst cm) u) i) j)) (tame_sets_near em K complete E hE W (fst (fst q)) phi L (patch_first K E W V phi L LL q) c a b (|c' a|_E + N * (b - a) + C * (b - a)) P0 sp (fst cm)) M (fst y) (snd y))) (field_along_speed em K complete E hE W (fst (fst q)) phi L (patch_first K E W V phi L LL q) c c' a b ab (|c' a|_E + N * (b - a) + C * (b - a)) P0 sp N (snd (fst x)) (snd (snd x)) (fst cm))) (curve_speed K E c c' a b C (fst (fst x)) (fst (snd x)) N (snd (fst x)) (snd (snd x))))
+            (fadd_nonneg K (|c' a|_E + N * (b - a)) (C * (b - a))
+              (fadd_nonneg K (|c' a|_E) (N * (b - a)) (norm_nonneg K E (c' a))
+                (fmul_nonneg K N (b - a) (snd (fst x)) (fsub_nonneg K a b ab)))
+              (fmul_nonneg K C (b - a) (fst (fst x)) (fsub_nonneg K a b ab)))))
+        x1))
+    (snd cm)) ;
+
+# ---- Remark 5.1.15 ----
+Schema isometry_curve (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E))
+    (phi : Fun K E E) (L : MapField K E E E) (LL : ConnectionMap K E) (q : IsPatch K E E W V phi L LL)
+    (g g2 : (Pi (x v w : Vec E) -> Scalar)) (is : KeepsMetric K E W phi L g g2) (c c' : Path K E)
+    (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b) (h : IsCurve K E W g c c' s a b)
+    : IsCurve K E V g2 (pathThrough K E E phi c) (movedAlong K E E L c c') s a b :=
+  proof show (Both (CurveMoves K E V (pathThrough K E E phi c) (movedAlong K E E L c c') a b) (Both (IsTameFunction K s a b)
+      (IsSpeed K E V g2 (pathThrough K E E phi c) (movedAlong K E E L c c') s a b)))
+ by (moved_curve_moves em K complete E hE W V phi L LL q c c' a b ab (fst h))
+ and (fst (snd h))
+ and (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+        (both (0 <= s u)
+          (s u * s u = ((g2 ((pathThrough K E E phi c) u)) ((movedAlong K E E L c c') u)) ((movedAlong K E E L c c') u))
+          (fst ((((snd (snd h)) u) i) j))
+          (calc s u * s u
+            = ((g (c u)) (c' u)) (c' u)                                       by snd ((((snd (snd h)) u) i) j)
+            = ((g2 ((pathThrough K E E phi c) u)) ((movedAlong K E E L c c') u)) ((movedAlong K E E L c c') u)
+                by sym (((is (c u)) ((((fst (fst h)) u) i) j)) (c' u)) (c' u)))) qed ;
+Schema isometry_piece (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E))
+    (phi : Fun K E E) (L : MapField K E E E) (LL : ConnectionMap K E) (q : IsPatch K E E W V phi L LL)
+    (g g2 : (Pi (x v w : Vec E) -> Scalar)) (is : KeepsMetric K E W phi L g g2) (x y : Vec E) (l : Scalar)
+    (h : CurvePiece K E W g x y l) : CurvePiece K E V g2 (phi x) (phi y) l :=
+  (exists_elim
+    (c. h1. (exists_elim
+        (c'. h2. (exists_elim
+            (s. h3. (exists_elim
+                (a. h4. (exists_elim
+                    (b. z. (piece_of K E V g2 (pathThrough K E E phi c) (movedAlong K E E L c c') s a b (phi x)
+                        (phi y)
+                        l
+                        (proof show (Both (Both (a <= b)
+                            (IsCurve K E V g2 (pathThrough K E E phi c) (movedAlong K E E L c c') s a b)) (Both
+                            (Both ((pathThrough K E E phi c) a =_E phi x)
+                              ((pathThrough K E E phi c) b =_E phi y))
+                            (IsLength K s a b l)))
+ by (both (a <= b)
+                            (IsCurve K E V g2 (pathThrough K E E phi c) (movedAlong K E E L c c') s a b)
+                            (fst (fst z))
+                            (isometry_curve em K complete E hE W V phi L LL q g g2 is c c' s a b
+                              (fst (fst z))
+                              (snd (fst z))))
+ and (both ((pathThrough K E E phi c) a =_E phi x)
+                              ((pathThrough K E E phi c) b =_E phi y)
+                              (eq_map (Vec E) (Vec E) (q. phi q) (c a) x (fst (fst (snd z))))
+                              (eq_map (Vec E) (Vec E) (q. phi q) (c b) y (snd (fst (snd z)))))
+ and (snd (snd z)) qed)))
+                    h4))
+                h3))
+            h2))
+        h1))
+    h) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema chain_image (A : type) (Q Q2 : (Pi (x y : A) (l : Scalar) -> prop)) (f : (Pi (x : A) -> A))
+    (h : (Forall (x y : A) (l : Scalar) (q : ((Q x) y) l) -> ((Q2 (f x)) (f y)) l)) (p q : A) (l : Scalar)
+    (c : ChainLength K A Q p q l) : ChainLength K A Q2 (f p) (f q) l :=
+  (((c (fn (x y : A) (m : Scalar) => ChainLength K A Q2 (f x) (f y) m))
+     (fn (x : A) => chain_empty K A Q2 (f x)))
+    (fn (x y z : A) (l' m : Scalar) (c' : (((fn (x y : A) (m : Scalar) => ChainLength K A Q2 (f x) (f y) m) x) y) l') (q' : ((Q y) z) m) =>
+      chain_longer K A Q2 (f x) (f y) (f z) l' m c' ((((h y) z) m) q'))) ;
+Schema distance_carried (A : type) (Q Q2 : (Pi (x y : A) (l : Scalar) -> prop)) (f : (Pi (x : A) -> A))
+    (h : (Forall (x y : A) (l : Scalar) (q : ((Q x) y) l) -> ((Q2 (f x)) (f y)) l)) (f2 : (Pi (x : A) -> A))
+    (h2 : (Forall (x y : A) (l : Scalar) (q : ((Q2 x) y) l) -> ((Q (f2 x)) (f2 y)) l)) (p q : A)
+    (ep : Id A (f2 (f p)) p) (eq : Id A (f2 (f q)) q) (d : Scalar) (i : IsDistance K A Q p q d)
+    : IsDistance K A Q2 (f p) (f q) d :=
+  (both
+    (LowerBound K (L. ChainLength K A Q2 (f p) (f q) L) d)
+    (Forall (e : Scalar) (p' : Positive K e) ->
+      ElementBelow K (L. ChainLength K A Q2 (f p) (f q) L) (d + e))
+    (fn (L : Scalar) (c : ChainLength K A Q2 (f p) (f q) L) =>
+      (((fst i) L)
+        (transport A (z. ChainLength K A Q p z L) (f2 (f q)) q eq
+          (transport A (z. ChainLength K A Q z (f2 (f q)) L) (f2 (f p)) p ep
+            (chain_image K A Q2 Q f2 h2 (f p) (f q) L c)))))
+    (fn (e : Scalar) (e0 : Positive K e) =>
+      (exists_elim
+        (L. y. (exists_intro
+            (x. Both (ChainLength K A Q2 (f p) (f q) x) (x <= d + e))
+            L
+            (both (ChainLength K A Q2 (f p) (f q) L) (L <= d + e)
+              (chain_image K A Q Q2 f h p q L (fst y))
+              (snd y))))
+        (((snd i) e) e0)))) ;
+# phi maps W to V smoothly with the derivative L and keeps the metric: g2(L v, L w) = g(v, w).
+# Example: x to x + 1 on R with the Euclidean metric, L(x)(v) = v.
+# Counterexample: x to 2 x with the same metric on both sides.
+abbrevFm KeepsLengths (E : NormedSpace K) (W V : Sets (Vec E)) (g g2 : (Pi (x v w : Vec E) -> Scalar))
+    (phi : Fun K E E) (L : MapField K E E E) (LL : ConnectionMap K E) :=
+  Both (IsPatch K E E W V phi L LL) (KeepsMetric K E W phi L g g2) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema isometry_keeps_length (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+    (W V : Sets (Vec E)) (phi : Fun K E E) (L : MapField K E E E) (LL : ConnectionMap K E)
+    (q : IsPatch K E E W V phi L LL) (g g2 : (Pi (x v w : Vec E) -> Scalar)) (is : KeepsMetric K E W phi L g g2)
+    (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b) (h : IsCurve K E W g c c' s a b)
+    (l : Scalar) (i : IsLength K s a b l)
+    : Both (IsCurve K E V g2 (pathThrough K E E phi c) (movedAlong K E E L c c') s a b) (IsLength K s a b l) :=
+  (both
+    (IsCurve K E V g2 (pathThrough K E E phi c) (movedAlong K E E L c c') s a b)
+    (IsLength K s a b l)
+    (isometry_curve em K complete E hE W V phi L LL q g g2 is c c' s a b ab h)
+    i) ;
+Schema isometry_shortens (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E))
+    (phi : Fun K E E) (L : MapField K E E E) (LL : ConnectionMap K E) (q : IsPatch K E E W V phi L LL)
+    (g g2 : (Pi (x v w : Vec E) -> Scalar)) (is : KeepsMetric K E W phi L g g2) (x y : Vec E) (d : Scalar)
+    (h : RiemannianDistance K E W g x y d) (d2 : Scalar) (h2 : RiemannianDistance K E V g2 (phi x) (phi y) d2)
+    : d2 <= d :=
+  (bound_below_distance K (Vec E)
+    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l)
+    x
+    y
+    d
+    h
+    d2
+    (fn (l : Scalar) (c : ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l) x y l) =>
+      (distance_below_chain K (Vec E)
+        (fn (x y : Vec E) (l : Scalar) => CurvePiece K E V g2 x y l)
+        (phi x)
+        (phi y)
+        d2
+        h2
+        l
+        (chain_image K (Vec E)
+          (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l)
+          (fn (x y : Vec E) (l : Scalar) => CurvePiece K E V g2 x y l)
+          phi
+          (fn (a1 b1 : Vec E) (l1 : Scalar) (q1 : (((fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l) a1) b1) l1) =>
+            isometry_piece em K complete E hE W V phi L LL q g g2 is a1 b1 l1 q1)
+          x
+          y
+          l
+          c)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema isometry_keeps_distance (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+    (W V : Sets (Vec E)) (g g2 : (Pi (x v w : Vec E) -> Scalar)) (phi : Fun K E E) (L : MapField K E E E)
+    (LL : ConnectionMap K E) (r : KeepsLengths K E W V g g2 phi L LL) (psi : Fun K E E) (M : MapField K E E E)
+    (MM : ConnectionMap K E) (r2 : KeepsLengths K E V W g2 g psi M MM)
+    (inv : (Forall (x : Vec E) (i : W x) -> psi (phi x) =_E x)) (x : Vec E) (ix : W x) (y : Vec E) (iy : W y)
+    (d : Scalar) (h : RiemannianDistance K E W g x y d) : RiemannianDistance K E V g2 (phi x) (phi y) d :=
+  (distance_carried K (Vec E)
+    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l)
+    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E V g2 x y l)
+    phi
+    (fn (a1 b1 : Vec E) (l1 : Scalar) (q1 : (((fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l) a1) b1) l1) =>
+      isometry_piece em K complete E hE W V phi L LL (fst r) g g2 (snd r) a1 b1 l1 q1)
+    psi
+    (fn (a1 b1 : Vec E) (l1 : Scalar) (q1 : (((fn (x y : Vec E) (l : Scalar) => CurvePiece K E V g2 x y l) a1) b1) l1) =>
+      isometry_piece em K complete E hE V W psi M MM (fst r2) g2 g (snd r2) a1 b1 l1 q1)
+    x
+    y
+    ((inv x) ix)
+    ((inv y) iy)
+    d
+    h) ;
+
+End ;

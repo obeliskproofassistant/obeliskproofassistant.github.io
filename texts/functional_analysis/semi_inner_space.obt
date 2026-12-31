@@ -1,0 +1,604 @@
+# texts/functional_analysis/semi_inner_space.obt
+# Inner products up to an equivalence relation, and the inner product space whose vectors stand for the classes of elements.
+#
+# D is a type with a predicate S for the admitted elements, an equivalence relation E, operations add, zero, neg and scale, and a relation V: V x y c
+# says that <x, y> = c. The laws of an inner product are asked only for the admitted elements, and <x, x> = 0 gives only E x zero (IsSemiInner).
+# A group G stands for the classes if a relation R x p, "p is the vector of x", fits to the operations and to E (IsVectorsOf). Then:
+#   forms_exist        there are a form B on G with V x y (B p q), and a square Q with V x x (Q p) as a real number, where p and q are the vectors of x and y
+#   semi_inner_laws    G with this form and this square has all laws of an inner product space (SpaceLaws)
+# class_space.obt puts the group of the classes in the place of G.
+#
+# [WHY] <x, y> is given by a relation and not by a function, since an integral is one: "the integral of f is J". A function on the classes is found
+# from it by the principle of unique choice (UniqueChoice), a premise: each pair of classes has exactly one value.
+# [WHY] The theorems speak of an abstract group G and not of the classes themselves. So the checker never unfolds the classes.
+use "class_group.obt";
+use "inner_product_space.obt";
+
+# The laws of an inner product up to E. V x y c says that <x, y> = c, a number of Z; S x says that x is admitted. For admitted x, y, z and numbers c:
+# scale c respects S and E; <x, y> has a value, and only one; it is the same for a related x; <x, y + z> = <x, y> + <x, z>, <c x, y> = conj(c) <x, y>,
+# <x, c y> = c <x, y>, <y, x> = conj(<x, y>); <x, x> is a real number >= 0; and <x, x> = 0 only if E x zero.
+# Example: the functions f from R to C with an integral of |f|^2, V f g c for "c is the integral of conj(f) g", E f g for "f = g outside a null set".
+# Counterexample: the same with = in the place of E, as the function with f(0) = 1 and f(x) = 0 for x ≠ 0 has <f, f> = 0.
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+abbrevFm IsSemiInner (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D)) (add : (Pi (x y : D) -> D))
+    (zero : D) (neg : (Pi (x : D) -> D)) (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) :=
+  (Both
+    (Forall (c : el (additive (cf_ring Z))) -> IsUnaryOn D S E (scale c))
+    (Both
+      (Forall (x y : D) (a : S x) (b : S y) -> (Exists (c : el (additive (cf_ring Z))) * ((V x) y) c))
+      (Both
+        (Forall (x y : D) (a : S x) (b : S y) (c d : el (additive (cf_ring Z))) (u : ((V x) y) c) (v : ((V x) y) d) ->
+          Id (el (additive (cf_ring Z))) c d)
+        (Both
+          (Forall (x y z : D) (a : S x) (b : S y) (s : S z) (c : el (additive (cf_ring Z))) (e : (E x) y) (u : ((V x) z) c) ->
+            ((V y) z) c)
+          (Both
+            (Forall (x y z : D) (a : S x) (b : S y) (s : S z) (c d : el (additive (cf_ring Z))) (u : ((V x) y) c) (v : ((V x) z) d) ->
+              ((V x) ((add y) z)) (gadd (additive (cf_ring Z)) c d))
+            (Both
+              (Forall (x y : D) (a : S x) (b : S y) (c d : el (additive (cf_ring Z))) (u : ((V x) y) d) ->
+                ((V ((scale c) x)) y) (conj c *_Z d))
+              (Both
+                (Forall (x y : D) (a : S x) (b : S y) (c d : el (additive (cf_ring Z))) (u : ((V x) y) d) ->
+                  ((V x) ((scale c) y)) (c *_Z d))
+                (Both
+                  (Forall (x y : D) (a : S x) (b : S y) (c : el (additive (cf_ring Z))) (u : ((V x) y) c) ->
+                    ((V y) x) (conj c))
+                  (Both
+                    (Forall (x : D) (a : S x) ->
+                      (Exists (s : el Group) * Both (0 <= s) (((V x) x) (complex s))))
+                    (Forall (x : D) (a : S x) (u : ((V x) x) 0_Z) -> (E x) zero)))))))))) ;
+
+End ;
+
+# R x p says that the vector p of the group G stands for the element x: each vector stands for some admitted element, and each admitted element has a
+# vector; elements with the same vector are related; a vector of an element related to zero is 0; and R fits to the sum, to neg and to the
+# multiplication m of the vectors of G by numbers.
+# Example: G the group of the classes, and R x p for "p is the class of x".
+# Counterexample: G = 0, unless all admitted elements are related to each other.
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+abbrevFm IsVectorsOf (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D)) (add : (Pi (x y : D) -> D))
+    (zero : D) (neg : (Pi (x : D) -> D)) (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G) (R : (Pi (x : D) (p : el G) -> prop)) :=
+  (Both
+    (Forall (p : el G) -> (Exists (x : D) * Both (S x) ((R x) p)))
+    (Both
+      (Forall (x : D) (a : S x) -> (Exists (p : el G) * (R x) p))
+      (Both
+        (Forall (x y : D) (a : S x) (b : S y) (p : el G) (u : (R x) p) (v : (R y) p) -> (E x) y)
+        (Both
+          (Forall (x : D) (a : S x) (p : el G) (u : (R x) p) (e : (E x) zero) -> Id (el G) p (gzero G))
+          (Both
+            (Forall (x y : D) (a : S x) (b : S y) (p q : el G) (u : (R x) p) (v : (R y) q) ->
+              (R ((add x) y)) (gadd G p q))
+            (Both
+              (Forall (x : D) (a : S x) (p : el G) (u : (R x) p) -> (R (neg x)) (gneg G p))
+              (Forall (x : D) (a : S x) (c : el (additive (cf_ring Z))) (p : el G) (u : (R x) p) ->
+                (R ((scale c) x)) ((m c) p)))))))) ;
+
+End ;
+
+# The form B and the square Q on G have the values that V gives: <x, y> = B p q and <x, x> = Q p >= 0, if p is the vector of x and q that of y.
+# Example: G the classes of the functions with an integral of |f|^2: B [f] [g] is the integral of conj(f) g, and Q [f] that of |f|^2.
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+abbrevFm IsFormOf (D : Large) (S : Predicate D) (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop))
+    (G : AbelianGroup) (R : (Pi (x : D) (p : el G) -> prop)) (B : Form G (additive (cf_ring Z))) (Q : Map G Group) :=
+  (Both
+    (Forall (x y : D) (a : S x) (b : S y) (p q : el G) (u : (R x) p) (v : (R y) q) -> ((V x) y) ((B p) q))
+    (Forall (x : D) (a : S x) (p : el G) (u : (R x) p) -> Both (0 <= Q p) (((V x) x) (complex (Q p))))) ;
+
+End ;
+
+# The laws from ten separate facts. The data are given as terms with variables, so that the checker compares each fact by itself.
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+let Num := (el (additive (cf_ring Z))) ;
+
+Schema semi_inner_intro (D : Large) (S(x : D) : prop) (E(x : D) (y : D) : prop)
+  (add(x : D) (y : D) : D) (zero : D) (neg(x : D) : D) (scale(c : (el (additive (cf_ring Z)))) (x : D) : D)
+  (V(x : D) (y : D) (c : (el (additive (cf_ring Z)))) : prop)
+  (l0(c : (el (additive (cf_ring Z)))) (x : D) (a : (S x)) : (S (scale c x)))
+  (l0'(c : (el (additive (cf_ring Z)))) (x : D) (y : D) (a : (S x)) (b : (S y)) (e : (E x y)) :
+     (E (scale c x) (scale c y)))
+  (l1(x : D) (y : D) (a : (S x)) (b : (S y)) : (Exists (c : (el (additive (cf_ring Z)))) * (V x y c)))
+  (l2(x : D) (y : D) (a : (S x)) (b : (S y)) (c : (el (additive (cf_ring Z)))) (d : (el (additive (cf_ring Z))))
+     (u : (V x y c)) (v : (V x y d)) : (Id (el (additive (cf_ring Z))) c d))
+  (l3(x : D) (y : D) (z : D) (a : (S x)) (b : (S y)) (s : (S z)) (c : (el (additive (cf_ring Z)))) (e : (E x y))
+     (u : (V x z c)) : (V y z c))
+  (l4(x : D) (y : D) (z : D) (a : (S x)) (b : (S y)) (s : (S z)) (c : (el (additive (cf_ring Z))))
+     (d : (el (additive (cf_ring Z)))) (u : (V x y c)) (v : (V x z d)) :
+     (V x (add y z) (gadd (additive (cf_ring Z)) c d)))
+  (l5(x : D) (y : D) (a : (S x)) (b : (S y)) (c : (el (additive (cf_ring Z)))) (d : (el (additive (cf_ring Z))))
+     (u : (V x y d)) : (V (scale c x) y (rmul (cf_ring Z) ((cf_conj Z) c) d)))
+  (l6(x : D) (y : D) (a : (S x)) (b : (S y)) (c : (el (additive (cf_ring Z)))) (d : (el (additive (cf_ring Z))))
+     (u : (V x y d)) : (V x (scale c y) (rmul (cf_ring Z) c d)))
+  (l7(x : D) (y : D) (a : (S x)) (b : (S y)) (c : (el (additive (cf_ring Z)))) (u : (V x y c)) :
+     (V y x ((cf_conj Z) c)))
+  (l8(x : D) (a : (S x)) :
+     (Exists (s : (el (additive (ring (cf_reals Z))))) *
+        (Both (fle (cf_reals Z) (rzero (ring (cf_reals Z))) s) (V x x ((cf_real Z) s)))))
+  (l9(x : D) (a : (S x)) (u : (V x x (rzero (cf_ring Z)))) : (E x zero)) :
+  (IsSemiInner Z D (fn (x : D) => (S x)) (fn (x : D) => (fn (y : D) => (E x y)))
+     (fn (x : D) => (fn (y : D) => (add x y))) zero (fn (x : D) => (neg x))
+     (fn (c : (el (additive (cf_ring Z)))) => (fn (x : D) => (scale c x)))
+     (fn (x : D) => (fn (y : D) => (fn (c : (el (additive (cf_ring Z)))) => (V x y c))))) :=
+  proof
+    show (Both (Forall (c : Num) -> IsUnaryOn D (fn (x : D) => S x) (fn (x y : D) => E x y) (fn (x : D) => scale c x))
+        (Both (Forall (x y : D) (a : S x) (b : S y) -> (Exists (c : Num) * V x y c))
+        (Both (Forall (x y : D) (a : S x) (b : S y) (c d : Num) (u : V x y c) (v : V x y d) -> Id Num c d)
+        (Both (Forall (x y z : D) (a : S x) (b : S y) (s : S z) (c : Num) (e : E x y) (u : V x z c) -> V y z c)
+        (Both (Forall (x y z : D) (a : S x) (b : S y) (s : S z) (c d : Num) (u : V x y c) (v : V x z d) ->
+            V x (add y z) (gadd (additive (cf_ring Z)) c d))
+        (Both (Forall (x y : D) (a : S x) (b : S y) (c d : Num) (u : V x y d) -> V (scale c x) y (conj c *_Z d))
+        (Both (Forall (x y : D) (a : S x) (b : S y) (c d : Num) (u : V x y d) -> V x (scale c y) (c *_Z d))
+        (Both (Forall (x y : D) (a : S x) (b : S y) (c : Num) (u : V x y c) -> V y x (conj c))
+        (Both (Forall (x : D) (a : S x) -> (Exists (s : el Group) * Both (0 <= s) (V x x (complex s))))
+          (Forall (x : D) (a : S x) (u : V x x 0_Z) -> E x zero))))))))))
+      by (fn (c : Num) =>
+        (both (Forall (x : D) (a : S x) -> S (scale c x))
+          (Forall (x y : D) (a : S x) (b : S y) (e : E x y) -> E (scale c x) (scale c y))
+          (fn (x : D) (a : S x) => l0 c x a)
+          (fn (x y : D) (a : S x) (b : S y) (e : E x y) => l0' c x y a b e)))
+      and (fn (x y : D) (a : S x) (b : S y) => l1 x y a b)
+      and (fn (x y : D) (a : S x) (b : S y) (c d : Num) (u : V x y c) (v : V x y d) => l2 x y a b c d u v)
+      and (fn (x y z : D) (a : S x) (b : S y) (s : S z) (c : Num) (e : E x y) (u : V x z c) => l3 x y z a b s c e u)
+      and (fn (x y z : D) (a : S x) (b : S y) (s : S z) (c d : Num) (u : V x y c) (v : V x z d) => l4 x y z a b s c d u v)
+      and (fn (x y : D) (a : S x) (b : S y) (c d : Num) (u : V x y d) => l5 x y a b c d u)
+      and (fn (x y : D) (a : S x) (b : S y) (c d : Num) (u : V x y d) => l6 x y a b c d u)
+      and (fn (x y : D) (a : S x) (b : S y) (c : Num) (u : V x y c) => l7 x y a b c u)
+      and (fn (x : D) (a : S x) => l8 x a)
+      and (fn (x : D) (a : S x) (u : V x x 0_Z) => l9 x a u)
+  qed ;
+
+End ;
+
+Section (Z : ComplexField) (D : (LargeType 0)) (S : (Predicate D)) (E : (Pi (x : D) -> (Predicate D)))
+  (add : (Pi (x : D) -> (Pi (y : D) -> D))) (zero : D) (neg : (Pi (x : D) -> D))
+  (scale : (Pi (c : (el (additive (cf_ring Z)))) -> (Pi (x : D) -> D)))
+  (V : (Pi (x : D) -> (Pi (y : D) -> (Pi (c : (el (additive (cf_ring Z)))) -> prop))))
+  (w : (IsGroupUpTo D S E add zero neg)) (i : (IsSemiInner Z D S E add zero neg scale V)) ;
+
+# ---- the laws ----
+# <x, y> has the same value for related x and related y
+Schema semi_respects (x : D) (a : S x) (y : D) (b : S y) (x' : D) (a' : S x') (y' : D) (b' : S y')
+    (c : el (additive (cf_ring Z))) (u : ((V x) y) c) (e : (E x) x') (d : (E y) y') : ((V x') y') c :=
+  ((fn (t : Id (el (additive (cf_ring Z))) ((cf_conj Z) ((cf_conj Z) c)) c) =>
+      (((((((((fst (snd (snd (snd i)))) x) x') y') a) a') b') c) e)
+        (transport (el (additive (cf_ring Z))) (c. ((V x) y') c) ((cf_conj Z) ((cf_conj Z) c)) c t
+           (((((((fst (snd (snd (snd (snd (snd (snd (snd i)))))))) y') x) b') a) ((cf_conj Z) c))
+              ((((((((((fst (snd (snd (snd i)))) y) y') x) b) b') a) ((cf_conj Z) c)) d)
+                 (((((((fst (snd (snd (snd (snd (snd (snd (snd i)))))))) x) y) a) b) c) u)))))
+    (((((((((fst (snd (snd i))) x) y) a) b) ((cf_conj Z) ((cf_conj Z) c))) c)
+       (((((((fst (snd (snd (snd (snd (snd (snd (snd i)))))))) y) x) b) a) ((cf_conj Z) c))
+         (((((((fst (snd (snd (snd (snd (snd (snd (snd i)))))))) x) y) a) b) c) u)))
+      u)) ;
+
+Schema semi_form_eq (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G) (R : (Pi (x : D) (p : el G) -> prop))
+    (k : IsVectorsOf Z D S E add zero neg scale G m R) (B : Form G (additive (cf_ring Z)))
+    (Q : Map G (additive (ring (cf_reals Z)))) (b : IsFormOf Z D S V G R B Q) (x : D) (a : S x) (y : D) (b' : S y)
+    (p : el G) (u : (R x) p) (q : el G) (v : (R y) q) (c : el (additive (cf_ring Z))) (t : ((V x) y) c)
+    : Id (el (additive (cf_ring Z))) ((B p) q) c :=
+  ((((((((fst (snd (snd i))) x) y) a) b') ((B p) q)) c) (((((((((fst b) x) y) a) b') p) q) u) v)) t ;
+Schema semi_hermitian (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    (B : Form G (additive (cf_ring Z))) (Q : Map G (additive (ring (cf_reals Z)))) (b : IsFormOf Z D S V G R B Q)
+    : Hermitian G (additive (cf_ring Z)) (cf_conj Z) B :=
+  (fn (p q : el G) =>
+    (exists_elim
+      (x. s. (exists_elim
+          (y. t. (semi_form_eq Z D S E add zero neg scale V w i G m R k B Q b x (fst s) y (fst t) p (snd s) q
+              (snd t)
+              ((cf_conj Z) ((B q) p))
+              (((((((fst (snd (snd (snd (snd (snd (snd (snd i)))))))) y) x) (fst t)) (fst s)) ((B q) p))
+                (((((((((fst b) y) x) (fst t)) (fst s)) q) p) (snd t)) (snd s)))))
+          ((fst k) q)))
+      ((fst k) p))) ;
+Schema semi_add_right (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    (B : Form G (additive (cf_ring Z))) (Q : Map G (additive (ring (cf_reals Z)))) (b : IsFormOf Z D S V G R B Q)
+    : AdditiveRight G (additive (cf_ring Z)) B :=
+  (fn (p q r : el G) =>
+    (exists_elim
+      (x. s. (exists_elim
+          (y. t. (exists_elim
+              (z. l. (semi_form_eq Z D S E add zero neg scale V w i G m R k B Q b x (fst s) ((add y) z)
+                  (((((fst (fst (fst w))) y) z) (fst t)) (fst l))
+                  p
+                  (snd s)
+                  (gadd G q r)
+                  (((((((((fst (snd (snd (snd (snd k))))) y) z) (fst t)) (fst l)) q) r) (snd t)) (snd l))
+                  (gadd (additive (cf_ring Z)) ((B p) q) ((B p) r))
+                  (((((((((((fst (snd (snd (snd (snd i))))) x) y) z) (fst s)) (fst t)) (fst l)) ((B p) q))
+                      ((B p) r))
+                     (((((((((fst b) x) y) (fst s)) (fst t)) p) q) (snd s)) (snd t)))
+                    (((((((((fst b) x) z) (fst s)) (fst l)) p) r) (snd s)) (snd l)))))
+              ((fst k) r)))
+          ((fst k) q)))
+      ((fst k) p))) ;
+Schema semi_add_left (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G) (R : (Pi (x : D) (p : el G) -> prop))
+    (k : IsVectorsOf Z D S E add zero neg scale G m R) (B : Form G (additive (cf_ring Z)))
+    (Q : Map G (additive (ring (cf_reals Z)))) (b : IsFormOf Z D S V G R B Q)
+    : AdditiveLeft G (additive (cf_ring Z)) B :=
+  (fn (p q r : el G) =>
+    (eq_trans (el (additive (cf_ring Z))) ((B (gadd G p q)) r) ((cf_conj Z) ((B r) (gadd G p q)))
+      (gadd (additive (cf_ring Z)) ((B p) r) ((B q) r))
+      (((semi_hermitian Z D S E add zero neg scale V w i G m R k B Q b) (gadd G p q)) r)
+      (eq_trans (el (additive (cf_ring Z))) ((cf_conj Z) ((B r) (gadd G p q)))
+        ((cf_conj Z) (gadd (additive (cf_ring Z)) ((B r) p) ((B r) q)))
+        (gadd (additive (cf_ring Z)) ((B p) r) ((B q) r))
+        (eq_map (el (additive (cf_ring Z))) (el (additive (cf_ring Z))) (c. (cf_conj Z) c)
+          ((B r) (gadd G p q))
+          (gadd (additive (cf_ring Z)) ((B r) p) ((B r) q))
+          ((((semi_add_right Z D S E add zero neg scale V w i G m R k B Q b) r) p) q))
+        (eq_trans (el (additive (cf_ring Z)))
+          ((cf_conj Z) (gadd (additive (cf_ring Z)) ((B r) p) ((B r) q)))
+          (gadd (additive (cf_ring Z)) ((cf_conj Z) ((B r) p)) ((cf_conj Z) ((B r) q)))
+          (gadd (additive (cf_ring Z)) ((B p) r) ((B q) r))
+          (((fst (snd (snd (snd (snd (complex_laws Z)))))) ((B r) p)) ((B r) q))
+          (group_add_eq (additive (cf_ring Z)) ((cf_conj Z) ((B r) p)) ((B p) r) ((cf_conj Z) ((B r) q))
+            ((B q) r)
+            (eq_sym (el (additive (cf_ring Z))) ((B p) r) ((cf_conj Z) ((B r) p))
+              (((semi_hermitian Z D S E add zero neg scale V w i G m R k B Q b) p) r))
+            (eq_sym (el (additive (cf_ring Z))) ((B q) r) ((cf_conj Z) ((B r) q))
+              (((semi_hermitian Z D S E add zero neg scale V w i G m R k B Q b) q) r))))))) ;
+Schema semi_scale_left (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    (B : Form G (additive (cf_ring Z))) (Q : Map G (additive (ring (cf_reals Z)))) (b : IsFormOf Z D S V G R B Q)
+    : ScalesLeft G (additive (cf_ring Z)) (cf_conj Z) m (RingMul (cf_ring Z)) B :=
+  (fn (c : el (additive (cf_ring Z))) (p q : el G) =>
+    (exists_elim
+      (x. s. (exists_elim
+          (y. t. (semi_form_eq Z D S E add zero neg scale V w i G m R k B Q b ((scale c) x)
+              (((fst ((fst i) c)) x) (fst s))
+              y
+              (fst t)
+              ((m c) p)
+              ((((((snd (snd (snd (snd (snd (snd k)))))) x) (fst s)) c) p) (snd s))
+              q
+              (snd t)
+              (rmul (cf_ring Z) ((cf_conj Z) c) ((B p) q))
+              ((((((((fst (snd (snd (snd (snd (snd i)))))) x) y) (fst s)) (fst t)) c) ((B p) q))
+                (((((((((fst b) x) y) (fst s)) (fst t)) p) q) (snd s)) (snd t)))))
+          ((fst k) q)))
+      ((fst k) p))) ;
+Schema semi_scale_right (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    (B : Form G (additive (cf_ring Z))) (Q : Map G (additive (ring (cf_reals Z)))) (b : IsFormOf Z D S V G R B Q)
+    : ScalesRight G (additive (cf_ring Z)) m (RingMul (cf_ring Z)) B :=
+  (fn (c : el (additive (cf_ring Z))) (p q : el G) =>
+    (exists_elim
+      (x. s. (exists_elim
+          (y. t. (semi_form_eq Z D S E add zero neg scale V w i G m R k B Q b x (fst s) ((scale c) y)
+              (((fst ((fst i) c)) y) (fst t))
+              p
+              (snd s)
+              ((m c) q)
+              ((((((snd (snd (snd (snd (snd (snd k)))))) y) (fst t)) c) q) (snd t))
+              (rmul (cf_ring Z) c ((B p) q))
+              ((((((((fst (snd (snd (snd (snd (snd (snd i))))))) x) y) (fst s)) (fst t)) c) ((B p) q))
+                (((((((((fst b) x) y) (fst s)) (fst t)) p) q) (snd s)) (snd t)))))
+          ((fst k) q)))
+      ((fst k) p))) ;
+Schema semi_definite (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G) (R : (Pi (x : D) (p : el G) -> prop))
+    (k : IsVectorsOf Z D S E add zero neg scale G m R) (B : Form G (additive (cf_ring Z)))
+    (Q : Map G (additive (ring (cf_reals Z)))) (b : IsFormOf Z D S V G R B Q)
+    : Definite G (additive (cf_ring Z)) B :=
+  (fn (p : el G) (e : Id (el (additive (cf_ring Z))) ((B p) p) (gzero (additive (cf_ring Z)))) =>
+    (exists_elim
+      (x. s. ((((((fst (snd (snd (snd k)))) x) (fst s)) p) (snd s))
+          ((((snd (snd (snd (snd (snd (snd (snd (snd (snd i))))))))) x) (fst s))
+            (transport (el (additive (cf_ring Z))) (c. ((V x) x) c) ((B p) p) (gzero (additive (cf_ring Z)))
+              e
+              (((((((((fst b) x) x) (fst s)) (fst s)) p) p) (snd s)) (snd s))))))
+      ((fst k) p))) ;
+Schema semi_square (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G) (R : (Pi (x : D) (p : el G) -> prop))
+    (k : IsVectorsOf Z D S E add zero neg scale G m R) (B : Form G (additive (cf_ring Z)))
+    (Q : Map G (additive (ring (cf_reals Z)))) (b : IsFormOf Z D S V G R B Q) : SquaredNorm Z G B Q :=
+  (fn (p : el G) =>
+    (exists_elim
+      (x. s. (both
+          (Id (rel (cf_ring Z)) ((cf_real Z) (Q p)) ((B p) p))
+          (fle (cf_reals Z) (rzero (ring (cf_reals Z))) (Q p))
+          (eq_sym (rel (cf_ring Z)) ((B p) p) ((cf_real Z) (Q p))
+            (semi_form_eq Z D S E add zero neg scale V w i G m R k B Q b x (fst s) x (fst s) p (snd s) p
+              (snd s)
+              ((cf_real Z) (Q p))
+              (snd (((((snd b) x) (fst s)) p) (snd s)))))
+          (fst (((((snd b) x) (fst s)) p) (snd s)))))
+      ((fst k) p))) ;
+Schema semi_square_eq (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    (B : Form G (additive (cf_ring Z))) (Q : Map G (additive (ring (cf_reals Z)))) (b : IsFormOf Z D S V G R B Q)
+    (x : D) (a : S x) (p : el G) (u : (R x) p) (s : el (additive (ring (cf_reals Z))))
+    (t : ((V x) x) ((cf_real Z) s)) : Id (el (additive (ring (cf_reals Z)))) (Q p) s :=
+  ((((fst (snd (snd (complex_laws Z)))) (Q p)) s)
+    (((((((((fst (snd (snd i))) x) x) a) a) ((cf_real Z) (Q p))) ((cf_real Z) s))
+       (snd (((((snd b) x) a) p) u)))
+      t)) ;
+# G with the form B and the square Q has all laws of an inner product space.
+Schema semi_inner_laws (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    (B : Form G (additive (cf_ring Z))) (Q : Map G (additive (ring (cf_reals Z)))) (b : IsFormOf Z D S V G R B Q)
+    : SpaceLaws Z G m B Q :=
+  (both
+    (InnerProduct G (additive (cf_ring Z)) (cf_conj Z) m (RingMul (cf_ring Z)) B)
+    (SquaredNorm Z G B Q)
+    (both
+      (AdditiveLeft G (additive (cf_ring Z)) B)
+      (And (r : AdditiveRight G (additive (cf_ring Z)) B)
+         (sl : ScalesLeft G (additive (cf_ring Z)) (cf_conj Z) m (RingMul (cf_ring Z)) B)
+         (sr : ScalesRight G (additive (cf_ring Z)) m (RingMul (cf_ring Z)) B)
+         (h : Hermitian G (additive (cf_ring Z)) (cf_conj Z) B) *
+        Definite G (additive (cf_ring Z)) B)
+      (semi_add_left Z D S E add zero neg scale V w i G m R k B Q b)
+      (both
+        (AdditiveRight G (additive (cf_ring Z)) B)
+        (And (sl : ScalesLeft G (additive (cf_ring Z)) (cf_conj Z) m (RingMul (cf_ring Z)) B)
+           (sr : ScalesRight G (additive (cf_ring Z)) m (RingMul (cf_ring Z)) B)
+           (h : Hermitian G (additive (cf_ring Z)) (cf_conj Z) B) *
+          Definite G (additive (cf_ring Z)) B)
+        (semi_add_right Z D S E add zero neg scale V w i G m R k B Q b)
+        (both
+          (ScalesLeft G (additive (cf_ring Z)) (cf_conj Z) m (RingMul (cf_ring Z)) B)
+          (And (sr : ScalesRight G (additive (cf_ring Z)) m (RingMul (cf_ring Z)) B) (h : Hermitian G (additive (cf_ring Z)) (cf_conj Z) B) *
+            Definite G (additive (cf_ring Z)) B)
+          (semi_scale_left Z D S E add zero neg scale V w i G m R k B Q b)
+          (both
+            (ScalesRight G (additive (cf_ring Z)) m (RingMul (cf_ring Z)) B)
+            (And (h : Hermitian G (additive (cf_ring Z)) (cf_conj Z) B) *
+              Definite G (additive (cf_ring Z)) B)
+            (semi_scale_right Z D S E add zero neg scale V w i G m R k B Q b)
+            (both
+              (Hermitian G (additive (cf_ring Z)) (cf_conj Z) B)
+              (Definite G (additive (cf_ring Z)) B)
+              (semi_hermitian Z D S E add zero neg scale V w i G m R k B Q b)
+              (semi_definite Z D S E add zero neg scale V w i G m R k B Q b))))))
+    (semi_square Z D S E add zero neg scale V w i G m R k B Q b)) ;
+
+End ;
+
+# ---- the form and the square exist ----
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema semi_form_exists (G : AbelianGroup) (uc : UniqueChoice (Sigma (p : el G) * el G) (el (additive (cf_ring Z))))
+    (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D)) (add : (Pi (x y : D) -> D)) (zero : D)
+    (neg : (Pi (x : D) -> D)) (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
+    (i : IsSemiInner Z D S E add zero neg scale V) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    :
+      (Exists (B : Form G (additive (cf_ring Z))) *
+         (Forall (x y : D) (a : S x) (b : S y) (p q : el G) (u : (R x) p) (v : (R y) q) -> ((V x) y) ((B p) q))) :=
+  (exists_elim
+    (F. t. (exists_intro
+        (B. (Forall (x y : D) (a : S x) (b : S y) (p q : el G) (u : (R x) p) (v : (R y) q) ->
+            ((V x) y) ((B p) q)))
+        (fn (p q : el G) => F (pair (p. el G) p q))
+        (fn (x y : D) (a : S x) (b : S y) (p q : el G) (u : (R x) p) (v : (R y) q) =>
+          (exists_elim
+            (x'. l. (exists_elim
+                (y'. n. (semi_respects Z D S E add zero neg scale V w i x' (fst (fst (fst n))) y'
+                    (snd (fst (fst n)))
+                    x
+                    a
+                    y
+                    b
+                    (((fn (p q : el G) => F (pair (p. el G) p q)) p) q)
+                    (snd n)
+                    ((((((((fst (snd (snd k))) x') x) (fst (fst (fst n)))) a) p) (fst (snd (fst n)))) u)
+                    ((((((((fst (snd (snd k))) y') y) (snd (fst (fst n)))) b) q) (snd (snd (fst n)))) v)))
+                l))
+            (t (pair (p. el G) p q))))))
+    ((uc
+       (fn (z : (Sigma (p : el G) * el G)) (c : el (additive (cf_ring Z))) =>
+         (Exists (x y : D) *
+           Both (Both (Both (S x) (S y)) (Both ((R x) (fst z)) ((R y) (snd z)))) (((V x) y) c))))
+      (fn (z : (Sigma (p : el G) * el G)) =>
+        (exists_elim
+          (x. s. (exists_elim
+              (y. t. (exists_elim
+                  (c. j. (exists_intro
+                      (y. (Both
+                          (((fn (z : (Sigma (p : el G) * el G)) (c : el (additive (cf_ring Z))) =>
+                               (Exists (x y : D) * Both
+                                  (Both (Both (S x) (S y)) (Both ((R x) (fst z)) ((R y) (snd z)))) (((V x) y) c)))
+                             z)
+                            y)
+                          (Forall (z' : el (additive (cf_ring Z)))
+                             (k :
+                                ((fn (z : (Sigma (p : el G) * el G)) (c : el (additive (cf_ring Z))) =>
+                                    (Exists (x y : D) * Both
+                                       (Both (Both (S x) (S y)) (Both ((R x) (fst z)) ((R y) (snd z))))
+                                       (((V x) y) c))) z) z') ->
+                            Id (el (additive (cf_ring Z))) z' y)))
+                      c
+                      (both
+                        (((fn (z : (Sigma (p : el G) * el G)) (c : el (additive (cf_ring Z))) =>
+                             (Exists (x y : D) * Both (Both (Both (S x) (S y)) (Both ((R x) (fst z)) ((R y) (snd z))))
+                                (((V x) y) c)))
+                           z)
+                          c)
+                        (Forall (z' : el (additive (cf_ring Z)))
+                           (k :
+                              ((fn (z : (Sigma (p : el G) * el G)) (c : el (additive (cf_ring Z))) =>
+                                  (Exists (x y : D) * Both
+                                     (Both (Both (S x) (S y)) (Both ((R x) (fst z)) ((R y) (snd z)))) (((V x) y) c)))
+                                 z) z') ->
+                          Id (el (additive (cf_ring Z))) z' c)
+                        (exists_intro
+                          (x. (Exists (y : D) *
+                              (Both
+                                (Both (Both (S x) (S y)) (Both ((R x) (fst z)) ((R y) (snd z))))
+                                (((V x) y) c))))
+                          x
+                          (exists_intro
+                            (y. (Both
+                                (Both (Both (S x) (S y)) (Both ((R x) (fst z)) ((R y) (snd z))))
+                                (((V x) y) c)))
+                            y
+                            (both
+                              (Both (Both (S x) (S y)) (Both ((R x) (fst z)) ((R y) (snd z))))
+                              (((V x) y) c)
+                              (both (Both (S x) (S y)) (Both ((R x) (fst z)) ((R y) (snd z)))
+                                (both (S x) (S y) (fst s) (fst t))
+                                (both ((R x) (fst z)) ((R y) (snd z)) (snd s) (snd t)))
+                              j)))
+                        (fn (d : el (additive (cf_ring Z)))
+                           (l :
+                              ((fn (z : (Sigma (p : el G) * el G)) (c : el (additive (cf_ring Z))) =>
+                                  (Exists (x y : D) * Both
+                                     (Both (Both (S x) (S y)) (Both ((R x) (fst z)) ((R y) (snd z)))) (((V x) y) c)))
+                                 z) d) =>
+                          (exists_elim
+                            (x'. l. (exists_elim
+                                (y'. n. (((((((((fst (snd (snd i))) x) y) (fst s)) (fst t)) d) c)
+                                     (semi_respects Z D S E add zero neg scale V w i x' (fst (fst (fst n)))
+                                       y'
+                                       (snd (fst (fst n)))
+                                       x
+                                       (fst s)
+                                       y
+                                       (fst t)
+                                       d
+                                       (snd n)
+                                       ((((((((fst (snd (snd k))) x') x) (fst (fst (fst n)))) (fst s))
+                                           (fst z))
+                                          (fst (snd (fst n))))
+                                         (snd s))
+                                       ((((((((fst (snd (snd k))) y') y) (snd (fst (fst n)))) (fst t))
+                                           (snd z))
+                                          (snd (snd (fst n))))
+                                         (snd t))))
+                                    j))
+                                l))
+                            l)))))
+                  (((((fst (snd i)) x) y) (fst s)) (fst t))))
+              ((fst k) (snd z))))
+          ((fst k) (fst z)))))) ;
+
+End ;
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema semi_square_exists (G : AbelianGroup) (uc : UniqueChoice (el G) (el Group)) (D : Large) (S : Predicate D)
+    (E : (Pi (x : D) -> Predicate D)) (add : (Pi (x y : D) -> D)) (zero : D) (neg : (Pi (x : D) -> D))
+    (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
+    (i : IsSemiInner Z D S E add zero neg scale V) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    : (Exists (Q : Map G Group) * (Forall (x : D) (a : S x) (p : el G) (u : (R x) p) -> Both (0 <= Q p) (((V x) x) (complex (Q p))))) :=
+  (exists_elim
+    (F. t. (exists_intro
+        (Q. (Forall (x : D) (a : S x) (p : el G) (u : (R x) p) -> Both (0 <= Q p) (((V x) x) (complex (Q p)))))
+        F
+        (fn (x : D) (a : S x) (p : el G) (u : (R x) p) =>
+          (exists_elim
+            (x'. n. (both (0 <= F p) (((V x) x) (complex (F p))) (fst (snd n))
+                (semi_respects Z D S E add zero neg scale V w i x' (fst (fst n)) x' (fst (fst n)) x a x a
+                  (complex (F p))
+                  (snd (snd n))
+                  ((((((((fst (snd (snd k))) x') x) (fst (fst n))) a) p) (snd (fst n))) u)
+                  ((((((((fst (snd (snd k))) x') x) (fst (fst n))) a) p) (snd (fst n))) u))))
+            (t p)))))
+    ((uc
+       (fn (p : el G) (s : el Group) =>
+         (Exists (x : D) * Both (Both (S x) ((R x) p)) (Both (0 <= s) (((V x) x) (complex s))))))
+      (fn (p : el G) =>
+        (exists_elim
+          (x. s. (exists_elim
+              (c. j. (exists_intro
+                  (y. (Both
+                      (((fn (p : el G) (s : el Group) => (Exists (x : D) * Both (Both (S x) ((R x) p)) (Both (0 <= s) (((V x) x) (complex s)))))
+                         p)
+                        y)
+                      (Forall (z : el Group)
+                         (k :
+                            ((fn (p : el G) (s : el Group) =>
+                                (Exists (x : D) * Both (Both (S x) ((R x) p))
+                                   (Both (0 <= s) (((V x) x) (complex s))))) p) z) ->
+                        Id (el Group) z y)))
+                  c
+                  (both
+                    (((fn (p : el G) (s : el Group) => (Exists (x : D) * Both (Both (S x) ((R x) p)) (Both (0 <= s) (((V x) x) (complex s)))))
+                       p)
+                      c)
+                    (Forall (z : el Group)
+                       (k :
+                          ((fn (p : el G) (s : el Group) =>
+                              (Exists (x : D) * Both (Both (S x) ((R x) p)) (Both (0 <= s) (((V x) x) (complex s)))))
+                             p) z) ->
+                      Id (el Group) z c)
+                    (exists_intro
+                      (x. Both (Both (S x) ((R x) p)) (Both (0 <= c) (((V x) x) (complex c))))
+                      x
+                      (both (Both (S x) ((R x) p)) (Both (0 <= c) (((V x) x) (complex c))) s j))
+                    (fn (d : el Group)
+                       (l :
+                          ((fn (p : el G) (s : el Group) =>
+                              (Exists (x : D) * Both (Both (S x) ((R x) p)) (Both (0 <= s) (((V x) x) (complex s)))))
+                             p) d) =>
+                      (exists_elim
+                        (x'. n. ((((fst (snd (snd (complex_laws Z)))) d) c)
+                            (((((((((fst (snd (snd i))) x) x) (fst s)) (fst s)) (complex d)) (complex c))
+                               (semi_respects Z D S E add zero neg scale V w i x' (fst (fst n)) x'
+                                 (fst (fst n))
+                                 x
+                                 (fst s)
+                                 x
+                                 (fst s)
+                                 (complex d)
+                                 (snd (snd n))
+                                 ((((((((fst (snd (snd k))) x') x) (fst (fst n))) (fst s)) p) (snd (fst n)))
+                                   (snd s))
+                                 ((((((((fst (snd (snd k))) x') x) (fst (fst n))) (fst s)) p) (snd (fst n)))
+                                   (snd s))))
+                              (snd j))))
+                        l)))))
+              (((fst (snd (snd (snd (snd (snd (snd (snd (snd i))))))))) x) (fst s))))
+          ((fst k) p))))) ;
+
+End ;
+# There are a form and a square on G with the values that V gives.
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema forms_exist (G : AbelianGroup) (uc : UniqueChoice (Sigma (p : el G) * el G) (el (additive (cf_ring Z))))
+    (ur : UniqueChoice (el G) (el Group)) (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D))
+    (add : (Pi (x y : D) -> D)) (zero : D) (neg : (Pi (x : D) -> D))
+    (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
+    (i : IsSemiInner Z D S E add zero neg scale V) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    : (Exists (B : Form G (additive (cf_ring Z))) (Q : Map G Group) * IsFormOf Z D S V G R B Q) :=
+  (exists_elim
+    (B. s. (exists_elim
+        (Q. t. (exists_intro
+            (B. (Exists (Q : Map G Group) * IsFormOf Z D S V G R B Q))
+            B
+            (exists_intro (Q. IsFormOf Z D S V G R B Q) Q
+              (both
+                (Forall (x y : D) (a : S x) (b : S y) (p q : el G) (u : (R x) p) (v : (R y) q) ->
+                  ((V x) y) ((B p) q))
+                (Forall (x : D) (a : S x) (p : el G) (u : (R x) p) ->
+                  Both (0 <= Q p) (((V x) x) (complex (Q p))))
+                s
+                t))))
+        (semi_square_exists Z G ur D S E add zero neg scale V w i m R k)))
+    (semi_form_exists Z G uc D S E add zero neg scale V w i m R k)) ;
+
+End ;

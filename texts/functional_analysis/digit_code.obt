@@ -1,0 +1,59 @@
+# texts/functional_analysis/digit_code.obt
+# Countably many commuting projections G(0), G(1), ... are coded in one operator G(0)/2 + G(1)/8 + G(2)/32 + ...
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): a step to Proposition 2.42, by a way that is not the one of the notes.
+#
+# How to read the names:
+#   tailOf G n           the sequence G(n), G(n + 1), ...
+#   IsDigitCode G n L       L is the limit of the sums G(n)/2 + G(n + 1)/8 + ... (digitSum with k = 1/2) at each vector
+# Proved:
+# - digit_code_exists: there are operators L(0), L(1), ... with CodesDigits G L (digit_functions.obt), where L(n) is the code of tailOf G n; so L(0) is the code of all G(n);
+# - code_commutes: a symmetric operator that commutes with all G(n) commutes with each L(n).
+use "digit_functions.obt";
+
+Section (E : InnerProductSpace) (G : (Pi (n : Nat) -> Operator E)) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Seq := (Pi (n : Nat) -> Op) ;
+let k := (fhalf Reals) ;
+let k0 := (fst (fhalf_pos Reals)) ;
+let k1 := (half_not_above_one Reals) ;
+# See the head of the file.
+# Example: (tailOf G 2) 0 = G(2).
+abbrevTerm tailOf (n : Nat) : Seq := nat_rec (n. Seq) G (n. H. laterOnes E H) n ;
+Schema tail_at (n m : Nat) : Id Op ((tailOf E G n) m) (G (nadd n m)) :=
+  ((nat_rec (n. (Forall (m : Nat) -> Id Op ((tailOf E G n) m) (G (nadd n m)))) (fn (m : Nat) => eq_map Nat Op (j. G j) m (nadd zero m) (eq_sym Nat (nadd zero m) m (nadd_zero_left m)))
+    (n. h. (fn (m : Nat) => eq_trans Op ((tailOf E G n) (succ m)) (G (nadd n (succ m))) (G (nadd (succ n) m)) (h (succ m)) (eq_map Nat Op (j. G j) (nadd n (succ m)) (nadd (succ n) m) (eq_sym Nat (nadd (succ n) m) (nadd n (succ m)) (nadd_succ_left n m))))) n) m) ;
+# See the head of the file.
+# Example: for the numbers G(n) = 1: L = 1/2 + 1/8 + 1/32 + ... = 2/3.
+# Counterexample: the same G and L = 1.
+abbrevFm IsDigitCode (n : Nat) (L : Op) := ConvergesAtEach E (fn (N : Nat) => digitSum E k N (tailOf E G n)) L ;
+Section (p : (Forall (n : Nat) -> IsSymmetricProjection E (G n))) ;
+Schema tail_between (n m : Nat) : ValuesBetween E ((tailOf E G n) m) :=
+  (transport Op (X. ValuesBetween E X) (G (nadd n m)) ((tailOf E G n) m) (eq_sym Op ((tailOf E G n) m) (G (nadd n m)) (tail_at E G n m)) (values_from_between E (G (nadd n m)) (projection_between E (G (nadd n m)) (p (nadd n m))))) ;
+Schema code_between (n : Nat) (L : Op) (l : IsDigitCode E G n L) : ValuesBetween E L := (digit_limit_between E k k0 k1 (tailOf E G n) (fn (m : Nat) => tail_between E G p n m) L l) ;
+Schema code_commutes (S : Op) (s : SymmetricOperator E S) (c : (Forall (m : Nat) -> Commute (vectors E) S (G m))) (n : Nat) (L : Op) (l : IsDigitCode E G n L) : Commute (vectors E) S L :=
+  (operator_limit_commutes E (fn (N : Nat) => digitSum E k N (tailOf E G n)) L l S s
+    (fn (N : Nat) => digit_sum_commutes E k k0 k1 S s N (tailOf E G n) (fn (m : Nat) => transport Op (X. Commute (vectors E) S X) (G (nadd n m)) ((tailOf E G n) m) (eq_sym Op ((tailOf E G n) m) (G (nadd n m)) (tail_at E G n m)) (c (nadd n m))))) ;
+Schema digit_code_step (n : Nat) (L D : Op) (l : IsDigitCode E G n L) (d : IsDigitCode E G (succ n) D) (x : Vec) : L x = (mixed E k (G n) D) x :=
+  (transport Op (X. L x = (mixed E k X D) x) ((tailOf E G n) zero) (G n) (tail_at E G n zero) (limit_is_mixed E k k0 k1 (tailOf E G n) (fn (m : Nat) => tail_between E G p n m) L D l d x)) ;
+Section (c : (Forall (m n : Nat) -> Commute (vectors E) (G m) (G n))) ;
+Schema codes_are_coding (L : Seq) (l : (Forall (n : Nat) -> IsDigitCode E G n (L n))) : CodesDigits E G L :=
+  (fn (n : Nat) => both (Both (IsSymmetricProjection E (G n)) (ValuesBetween E (L n))) (Both (Commute (vectors E) (G n) (L (succ n))) (Forall (x : Vec) -> (L n) x = (mixed E k (G n) (L (succ n))) x))
+    (both (IsSymmetricProjection E (G n)) (ValuesBetween E (L n)) (p n) (code_between E G p n (L n) (l n)))
+    (both (Commute (vectors E) (G n) (L (succ n))) (Forall (x : Vec) -> (L n) x = (mixed E k (G n) (L (succ n))) x) (code_commutes E G p (G n) (fst (p n)) (fn (m : Nat) => c n m) (succ n) (L (succ n)) (l (succ n)))
+      (fn (x : Vec) => digit_code_step E G p n (L n) (L (succ n)) (l n) (l (succ n)) x))) ;
+let Pt := (Sigma (n : Nat) * (el (vectors E))) ;
+let sums n x := (fn (N : Nat) => (digitSum E k N (tailOf E G n)) x) ;
+Schema code_value_exists (em : ExcludedMiddle) (hs : HilbertSpace E) (uc : UniqueChoice Vec Vec) (n : Nat) (x : Vec) : (Exists (y : Vec) * Both (Converges E (sums n x) y) (Forall (z : Vec) (h : Converges E (sums n x) z) -> z = y)) :=
+  (exists_elim (L. l. exists_intro (y. Both (Converges E (sums n x) y) (Forall (z : Vec) (h : Converges E (sums n x) z) -> z = y)) (L x)
+      (both (Converges E (sums n x) (L x)) (Forall (z : Vec) (h : Converges E (sums n x) z) -> z = L x) (l x) (fn (z : Vec) (h : Converges E (sums n x) z) => sequence_limit_unique E (sums n x) z (L x) h (l x))))
+    (digit_limit_exists E k k0 k1 (tailOf E G n) (fn (m : Nat) => tail_between E G p n m) em uc hs)) ;
+# See the head of the file.
+Schema digit_code_exists (em : ExcludedMiddle) (hs : HilbertSpace E) (uc : UniqueChoice Vec Vec) (ud : UniqueChoice Pt Vec) : (Exists (L : Seq) * Both (CodesDigits E G L) (Forall (n : Nat) -> IsDigitCode E G n (L n))) :=
+  (exists_elim (F. f. exists_intro (L. Both (CodesDigits E G L) (Forall (n : Nat) -> IsDigitCode E G n (L n))) (fn (n : Nat) (x : Vec) => F (pair (z. Vec) n x))
+      (both (CodesDigits E G (fn (n : Nat) (x : Vec) => F (pair (z. Vec) n x))) (Forall (n : Nat) -> IsDigitCode E G n (fn (x : Vec) => F (pair (z. Vec) n x)))
+        (codes_are_coding E G p c (fn (n : Nat) (x : Vec) => F (pair (z. Vec) n x)) (fn (n : Nat) (x : Vec) => f (pair (z. Vec) n x))) (fn (n : Nat) (x : Vec) => f (pair (z. Vec) n x))))
+    (ud (fn (t : Pt) (y : Vec) => Converges E (sums (fst t) (snd t)) y) (fn (t : Pt) => code_value_exists E G p c em hs uc (fst t) (snd t)))) ;
+End ;
+End ;
+End ;

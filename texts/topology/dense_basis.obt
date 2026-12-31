@@ -4,37 +4,54 @@
 use "order_topology.obt";
 use "countable_basis.obt";
 
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
 # Some element d of the set D lies between x and y: x < d < y in the ordered field K.
 # Example: D the rational numbers among the real numbers, x = 1.41 and y the square root of 2: d = 1.412.
 # Counterexample: D the integers, x = 0 and y = 1.
-abbrevFm HasBetween (K : OrderedField) (D : (Sets (rel (ring K)))) (x : (rel (ring K))) (y : (rel (ring K))) := (Exists (d : (rel (ring K))) * (Both (D d) (Both (flt K x d) (flt K d y)))) ;
+abbrevFm HasBetween (D : Sets Scalar) (x y : Scalar) :=
+  (Exists (d : Scalar) * Both (D d) (Both (x < d) (d < y))) ;
 
 # Between any two numbers x < y of the ordered field K lies an element of the set D.
 # Example: D the rational numbers among the real numbers.
 # Counterexample: D the integers.
-abbrevFm OrderDense (K : OrderedField) (D : (Sets (rel (ring K)))) :=
-  (Forall (x : (rel (ring K))) -> (Forall (y : (rel (ring K))) -> (Forall (l : (flt K x y)) -> (HasBetween K D x y)))) ;
+abbrevFm OrderDense (D : Sets Scalar) := (Forall (x y : Scalar) (l : x < y) -> HasBetween K D x y) ;
 
 # The open intervals of K whose ends a and b are in the set D.
 # Example: D the rational numbers among the real numbers: countably many intervals, and a basis of the real line.
-abbrevTerm intervalsOf (K : OrderedField) (D : (Sets (rel (ring K)))) : (Sets (Sets (rel (ring K)))) :=
-  (values2 (rel (ring K)) (rel (ring K)) (Sets (rel (ring K))) (a. b. (interval K a b)) D D) ;
+abbrevTerm intervalsOf (D : Sets Scalar) : Sets (Sets Scalar) :=
+  values2 Scalar Scalar (Sets Scalar) (a. b. interval K a b) D D ;
 
 # a <= a' and b' <= b make (a', b') a subset of (a, b)
-Schema interval_within (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (a' : (rel (ring K))) (b' : (rel (ring K))) (h : (fle K a a')) (k : (fle K b' b))
-    : (Within (rel (ring K)) (interval K a' b') (interval K a b)) :=
-  (fn (x : (rel (ring K))) => (fn (i : ((interval K a' b') x)) =>
-    (both (flt K a x) (flt K x b) (fle_lt_trans K a a' x h (fst i)) (flt_le_trans K x b' b (snd i) k)))) ;
+Schema interval_within (a b a' b' : Scalar) (h : a <= a') (k : b' <= b)
+    : Within Scalar (interval K a' b') (interval K a b) :=
+  (fn (x : Scalar) (i : (interval K a' b') x) =>
+    both (a < x) (x < b) (fle_lt_trans K a a' x h (fst i)) (flt_le_trans K x b' b (snd i) k)) ;
 
-Schema dense_basis (K : OrderedField) (D : (Sets (rel (ring K)))) (c : (Countable (rel (ring K)) D)) (dense : (OrderDense K D)) : (CountableBasis (orderSpace K)) :=
+Schema dense_basis (D : Sets Scalar) (c : Countable Scalar D) (dense : OrderDense K D)
+    : CountableBasis (orderSpace K) :=
   (countable_basis (orderSpace K) (intervalsOf K D)
-    (countable_values2 (rel (ring K)) (rel (ring K)) (Sets (rel (ring K))) (a. b. (interval K a b)) D D c c)
-    (V. m. (exists_elim (a. i. (exists_elim (b. j.
-      (transport (Sets (rel (ring K))) (Z. (Open (orderSpace K) Z)) (interval K a b) V (snd j) (interval_open K a b))) (snd i))) m))
-    (U. o. x. u. (exists_elim (a. i. (exists_elim (b. j. (exists_elim (a'. s. (exists_elim (b'. t.
-      (inside (rel (ring K)) (intervalsOf K D) U x (interval K a' b')
-        (value2 (rel (ring K)) (rel (ring K)) (Sets (rel (ring K))) (a. b. (interval K a b)) D D a' b' (fst s) (fst t))
-        (both (flt K a' x) (flt K x b') (snd (snd s)) (fst (snd t)))
-        (fn (y : (rel (ring K))) => (fn (m : ((interval K a' b') y)) =>
-          (((snd j) y) (((interval_within K a b a' b' (fst (fst (snd s))) (fst (snd (snd t)))) y) m))))))
-      (((dense x) b) (snd (fst j))))) (((dense a) x) (fst (fst j))))) i)) ((o x) u)))) ;
+    (countable_values2 Scalar Scalar (Sets Scalar) (a. b. interval K a b) D D c c)
+    (V. m. (exists_elim
+        (a. i. (exists_elim
+            (b. j. (transport (Sets Scalar) (Z. Open (orderSpace K) Z) (interval K a b) V (snd j)
+                (interval_open K a b)))
+            (snd i)))
+        m))
+    (U. o. x. u. (exists_elim
+        (a. i. (exists_elim
+            (b. j. (exists_elim
+                (a'. s. (exists_elim
+                    (b'. t. (inside Scalar (intervalsOf K D) U x (interval K a' b')
+                        (value2 Scalar Scalar (Sets Scalar) (a. b. interval K a b) D D a' b' (fst s) (fst t))
+                        (both (a' < x) (x < b') (snd (snd s)) (fst (snd t)))
+                        (fn (y : Scalar) (m : (interval K a' b') y) =>
+                          (((snd j) y)
+                            (((interval_within K a b a' b' (fst (fst (snd s))) (fst (snd (snd t)))) y) m)))))
+                    (((dense x) b) (snd (fst j)))))
+                (((dense a) x) (fst (fst j)))))
+            i))
+        ((o x) u)))) ;
+
+End ;

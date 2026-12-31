@@ -1,0 +1,475 @@
+# texts/functional_analysis/growing_semigroup.obt
+# Semigroups e^(-tA) with |e^(-tA)| <= e^(Mt) on a normed space, from the contraction semigroups of A + M (hille_yosida.obt), and back.
+#
+# How to read the names:
+#   IsDecay M d               d(t) = e^(-Mt) (scalar_decay.obt)
+#   timesNumbers r S          the family r(t) S(t)
+#   raisedGraph G M           the graph of A + M, if G is that of A
+#   IsGrowingSemigroup G d T  T is e^(-tA): linear, T(0) = 1, T(s + t) = T(s) T(t), |T(t) x| <= |x| / d(t), T(t) x -> x for t -> 0, and the derivative -A at
+#                             t = 0 on exactly the domain of A
+# Proved:
+# - growing_from_raised: if S is the contraction semigroup of A + M, then S(t) / d(t) is e^(-tA);
+# - raised_from_growing: if T is e^(-tA), then d(t) T(t) is the contraction semigroup of A + M; so growing_unique: T is the only one.
+# Both rest on defect_small: x - t (y + M x) and d(t) (x - t y) differ by at most t^2 (M^2 |x| + M |y|).
+use "scalar_decay.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
+# inv (a b) = inv a inv b
+Schema inverse_of_product (a b : Scalar) (a0 : a ≠ 0) (b0 : b ≠ 0) : inv (a * b) = inv a * inv b :=
+  eq_sym Scalar (inv a * inv b) (inv (a * b))
+    (calc inv a * inv b
+      = 1 * (inv a * inv b)                      by algebra
+      = inv (a * b) * (a * b) * (inv a * inv b)
+          by sym finv_left K (a * b) (fmul_ne_zero K a b a0 b0)
+      = inv (a * b) * (inv a * a * (inv b * b))  by algebra
+      = inv (a * b) * (1 * (inv b * b))          by finv_left K a a0
+      = inv (a * b) * (1 * 1)                    by finv_left K b b0
+      = inv (a * b)                              by algebra) ;
+Schema inverse_of_one : inv 1 = 1 := calc inv 1 = inv 1 * 1 by algebra = 1 by finv_left K 1 (fone_ne_zero K) ;
+
+# 1/2 <= d gives inv d <= 2
+Schema inverse_below_two (d : Scalar) (d0 : 0 < d) (h : half <= d) : inv d <= 1 + 1 :=
+  calc inv d
+    = inv d * 1 * 1                        by algebra
+    = inv d * (half + half) * 1            by sym fhalf_and_half K
+    = inv d * half * (1 + 1)               by algebra
+    <= inv d * d * (1 + 1)
+        by fmul_le_right K (inv d * half) (inv d * d) (1 + 1) (fst (ftwo_pos K)) (fmul_le K half d (inv d) (fst (finv_pos K d d0)) h)
+    = 1 * (1 + 1)                          by finv_left K d (fpos_ne_zero K d d0)
+    = 1 + 1                                by algebra ;
+
+# All h >= 0 up to some d > 0 are at most D, and h A <= a, h B <= b.
+# Example: D = 1, A = 2, a = 1, B = 5, b = 1 and d = 1/5.
+# Counterexample: D = 0: then d would be at most 0.
+abbrevFm ShortFor (D A a B b d : Scalar) :=
+  (Both (0 < d) (Forall (h : Scalar) (i : h <= d) -> Both (h <= D) (Both (h * A <= a) (h * B <= b)))) ;
+
+Schema short_for (D A a B b : Scalar) (D0 : 0 < D) (A0 : 0 <= A) (a0 : 0 < a) (B0 : 0 <= B) (b0 : 0 < b)
+    : (Exists (d : Scalar) * ShortFor K D A a B b d) :=
+  proof
+    obtain (p : Scalar) where p0 : 0 < p and pa : A * p <= a by short_enough K A A0 a a0
+    obtain (q : Scalar) where q0 : 0 < q and qb : B * q <= b by short_enough K B B0 b b0
+    obtain (c : Scalar) where c0 : 0 < c and cc : Both (c <= p) (c <= q) by smaller_above K p q 0 p0 q0
+    obtain (d : Scalar) where d0 : 0 < d and dd : Both (d <= c) (d <= D) by smaller_above K c D 0 c0 D0
+    have times : (Forall (C r e h : Scalar) (C0 : 0 <= C) (k : C * r <= e) (i : h <= r) -> h * C <= e) by
+      (fn (C r e h : Scalar) (C0 : 0 <= C) (k : C * r <= e) (i : h <= r) =>
+        (calc h * C = C * h by algebra <= C * r by fmul_le K h r C C0 i <= e by k))
+    have all : (Forall (h : Scalar) (i : h <= d) -> Both (h <= D) (Both (h * A <= a) (h * B <= b))) by
+      (fn (h : Scalar) (i : h <= d) =>
+        (both (h <= D) (Both (h * A <= a) (h * B <= b)) (fle_trans K h d D i (snd dd))
+          (both (h * A <= a) (h * B <= b)
+            ((((((times A) p) a) h) A0) pa (fle_trans K h d p i (fle_trans K d c p (fst dd) (fst cc))))
+            ((((((times B) q) b) h) B0) qb (fle_trans K h d q i (fle_trans K d c q (fst dd) (snd cc)))))))
+    show (Exists (d : Scalar) * ShortFor K D A a B b d) with d by
+      (both (0 < d) (Forall (h : Scalar) (i : h <= d) -> Both (h <= D) (Both (h * A <= a) (h * B <= b))) d0 all)
+  qed ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# ---- a family times numbers ----
+
+# (r S)(t) x = r(t) S(t) x.
+# Example: for S(t) x = x and r(t) = 1 / (1 + t) it is x / (1 + t).
+abbrevTerm timesNumbers (r : (Pi (t : Scalar) -> Scalar)) (S : TimeFamily K E) : TimeFamily K E :=
+  (fn (t : Scalar) (x : Vec E) => r t \Scaling_E (S t) x) ;
+
+Schema times_numbers_linear (r : (Pi (t : Scalar) -> Scalar)) (S : TimeFamily K E) (l : FamilyLinear K E S)
+    : FamilyLinear K E (timesNumbers K E r S) :=
+  (fn (t : Scalar) =>
+    (both (Forall (x y : Vec E) -> r t \Scaling_E (S t) (x +_E y) =_E r t \Scaling_E (S t) x +_E r t \Scaling_E (S t) y)
+      (Forall (c : Scalar) (x : Vec E) -> r t \Scaling_E (S t) (c x) =_E c \Scaling_E (r t \Scaling_E (S t) x))
+      (fn (x y : Vec E) =>
+        (calc r t \Scaling_E (S t) (x +_E y)
+          =_E r t \Scaling_E ((S t) x +_E (S t) y)                by ((fst (l t)) x) y
+          =_E r t \Scaling_E (S t) x +_E r t \Scaling_E (S t) y   by scaled_add K E (r t) ((S t) x) ((S t) y)))
+      (fn (c : Scalar) (x : Vec E) =>
+        (calc r t \Scaling_E (S t) (c x)
+          =_E r t \Scaling_E (c \Scaling_E (S t) x)  by ((snd (l t)) c) x
+          =_E c \Scaling_E (r t \Scaling_E (S t) x)  by scaled_exchange K E (r t) c ((S t) x))))) ;
+
+Schema times_numbers_semigroup (r : (Pi (t : Scalar) -> Scalar)) (r1 : r 0 = 1)
+    (m : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> r (s + t) = r s * r t)) (S : TimeFamily K E)
+    (l : FamilyLinear K E S) (g : IsSemigroup K E S) : IsSemigroup K E (timesNumbers K E r S) :=
+  (both (Forall (x : Vec E) -> r 0 \Scaling_E (S 0) x =_E x)
+    (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) ->
+      r (s + t) \Scaling_E (S (s + t)) x =_E r s \Scaling_E (S s) (r t \Scaling_E (S t) x))
+    (fn (x : Vec E) =>
+      (calc r 0 \Scaling_E (S 0) x
+        =_E r 0 \Scaling_E x  by (fst g) x
+        =_E 1 x               by r1 in Scalar
+        =_E x                 by one_scaled K E x))
+    (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) =>
+      (calc r (s + t) \Scaling_E (S (s + t)) x
+        =_E r (s + t) \Scaling_E (S s) ((S t) x)            by ((((((snd g) s) t) s0) t0) x)
+        =_E (r s * r t) \Scaling_E (S s) ((S t) x)          by ((((m s) t) s0) t0) in Scalar
+        =_E r s \Scaling_E (r t \Scaling_E (S s) ((S t) x))  by mul_scaled K E (r s) (r t) ((S s) ((S t) x))
+        =_E r s \Scaling_E (S s) (r t \Scaling_E (S t) x)    by sym ((snd (l s)) (r t)) ((S t) x)))) ;
+
+# ---- two estimates ----
+
+# |d u - v| <= p + q, if |u - w| <= p, |v - d w| <= q and 0 <= d <= 1
+Schema near_times (d : Scalar) (d0 : 0 <= d) (d1 : d <= 1) (p q : Scalar) (u v w : Vec E) (a : IsNear K E p u w)
+    (b : IsNear K E q v (d \Scaling_E w)) : IsNear K E (p + q) (d \Scaling_E u) v :=
+  (near_trans K E p q (d \Scaling_E u) (d \Scaling_E w) v
+    (near_less K E (|d| * p) p
+      (calc |d| * p
+        = d * p     by fabs_of_nonneg K d d0
+        <= 1 * p    by fmul_le_right K d 1 p (fle_trans K 0 (|u -_E w|_E) p (norm_nonneg K E (u -_E w)) a) d1
+        = p         by algebra)
+      (d \Scaling_E u) (d \Scaling_E w) (near_scaled K E d p u w a))
+    (near_flip K E q v (d \Scaling_E w) b)) ;
+
+# |inv d u - w| <= 2 (p + q), if |u - v| <= p, |v - d w| <= q and d >= 1/2
+Schema near_divided (d : Scalar) (d0 : 0 < d) (h : half <= d) (p q : Scalar) (u v w : Vec E) (a : IsNear K E p u v)
+    (b : IsNear K E q v (d \Scaling_E w)) : IsNear K E ((1 + 1) * (p + q)) (inv d \Scaling_E u) w :=
+  proof
+    have near : IsNear K E (p + q) u (d \Scaling_E w) by near_trans K E p q u v (d \Scaling_E w) a b
+    have pq : 0 <= p + q by fle_trans K 0 (|u -_E d \Scaling_E w|_E) (p + q) (norm_nonneg K E (u -_E d \Scaling_E w)) near
+    have less : |inv d| * (p + q) <= (1 + 1) * (p + q) by
+      calc |inv d| * (p + q)
+        = inv d * (p + q)       by fabs_of_nonneg K (inv d) (fst (finv_pos K d d0))
+        <= (1 + 1) * (p + q)    by fmul_le_right K (inv d) (1 + 1) (p + q) pq (inverse_below_two K d d0 h)
+    have back : inv d \Scaling_E (d \Scaling_E w) =_E w by
+      calc inv d \Scaling_E (d \Scaling_E w)
+        =_E (inv d * d) w  by sym mul_scaled K E (inv d) d w
+        =_E 1 w            by finv_left K d (fpos_ne_zero K d d0) in Scalar
+        =_E w              by one_scaled K E w
+    show IsNear K E ((1 + 1) * (p + q)) (inv d \Scaling_E u) w by
+      near_replaced K E ((1 + 1) * (p + q)) (inv d \Scaling_E u) (inv d \Scaling_E u) (inv d \Scaling_E (d \Scaling_E w)) w
+        (refl (inv d \Scaling_E u)) back
+        (near_less K E (|inv d| * (p + q)) ((1 + 1) * (p + q)) less (inv d \Scaling_E u) (inv d \Scaling_E (d \Scaling_E w))
+          (near_scaled K E (inv d) (p + q) u (d \Scaling_E w) near))
+  qed ;
+
+# ---- x - h (y + M x) and d(h) (x - h y) ----
+
+Schema defect_sum (d h M : Scalar) (x y : Vec E)
+    : x -_E h \Scaling_E (y +_E M x) -_E d \Scaling_E (x -_E h y) =_E (- (d - (1 - h * M))) x +_E (h * (d - 1)) y :=
+  proof
+    have left : x -_E h \Scaling_E (y +_E M x) -_E d \Scaling_E (x -_E h y) =_E x -_E (h y +_E (h * M) x) -_E (d x -_E (d * h) y) by
+      calc x -_E h \Scaling_E (y +_E M x) -_E d \Scaling_E (x -_E h y)
+        =_E x -_E (h y +_E h (M x)) -_E d \Scaling_E (x -_E h y)     by scaled_add K E h y (M x)
+        =_E x -_E (h y +_E (h * M) x) -_E d \Scaling_E (x -_E h y)   by sym mul_scaled K E h M x
+        =_E x -_E (h y +_E (h * M) x) -_E (d x -_E d (h y))          by scaled_sub K E d x (h y)
+        =_E x -_E (h y +_E (h * M) x) -_E (d x -_E (d * h) y)        by sym mul_scaled K E d h y
+    have first : (- (d - (1 - h * M))) x =_E x -_E (h * M) x -_E d x by
+      calc (- (d - (1 - h * M))) x
+        =_E (1 - h * M - d) x          by (calc - (d - (1 - h * M)) = 1 - h * M - d by algebra) in Scalar
+        =_E (1 - h * M) x -_E d x      by sub_scaled K E (1 - h * M) d x
+        =_E 1 x -_E (h * M) x -_E d x  by sub_scaled K E 1 (h * M) x
+        =_E x -_E (h * M) x -_E d x    by one_scaled K E x
+    have second : (h * (d - 1)) y =_E (d * h) y -_E h y by
+      calc (h * (d - 1)) y
+        =_E (d * h - h) y       by (calc h * (d - 1) = d * h - h by algebra) in Scalar
+        =_E (d * h) y -_E h y   by sub_scaled K E (d * h) h y
+    show x -_E h \Scaling_E (y +_E M x) -_E d \Scaling_E (x -_E h y) =_E (- (d - (1 - h * M))) x +_E (h * (d - 1)) y by
+      calc x -_E h \Scaling_E (y +_E M x) -_E d \Scaling_E (x -_E h y)
+        =_E x -_E (h y +_E (h * M) x) -_E (d x -_E (d * h) y)         by left
+        =_E x -_E (h * M) x -_E d x +_E ((d * h) y -_E h y)           by algebra
+        =_E (- (d - (1 - h * M))) x +_E ((d * h) y -_E h y)           by sym first
+        =_E (- (d - (1 - h * M))) x +_E (h * (d - 1)) y               by sym second
+  qed ;
+
+Schema norm_neg_multiple (c : Scalar) (x : Vec E) : |(- c) x|_E = |c| * |x|_E :=
+  calc |(- c) x|_E = | - c| * |x|_E by norm_scaled K E (- c) x = |c| * |x|_E by fabs_neg K c at | - c| ;
+
+# The constant of the next estimate.
+# Example: M = 1, |x| = 2 and |y| = 3: 5.
+abbrevTerm defectBound (M : Scalar) (x y : Vec E) : Scalar := M * M * |x|_E + M * |y|_E ;
+
+Schema defect_bound_nonneg (M : Scalar) (m : 0 <= M) (x y : Vec E) : 0 <= defectBound K E M x y :=
+  fadd_nonneg K (M * M * |x|_E) (M * |y|_E) (fmul_nonneg K (M * M) (|x|_E) (fmul_nonneg K M M m m) (norm_nonneg K E x))
+    (fmul_nonneg K M (|y|_E) m (norm_nonneg K E y)) ;
+
+Schema defect_small (M : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (h : Scalar) (h0 : 0 <= h) (x y : Vec E)
+    : IsNear K E (h * (h * defectBound K E M x y)) (x -_E h \Scaling_E (y +_E M x)) (d h \Scaling_E (x -_E h y)) :=
+  calc |x -_E h \Scaling_E (y +_E M x) -_E d h \Scaling_E (x -_E h y)|_E
+    = |(- (d h - (1 - h * M))) x +_E (h * (d h - 1)) y|_E
+        by (norm_eq K E (x -_E h \Scaling_E (y +_E M x) -_E d h \Scaling_E (x -_E h y)) ((- (d h - (1 - h * M))) x +_E (h * (d h - 1)) y)
+          (defect_sum K E (d h) h M x y)) at |x -_E h \Scaling_E (y +_E M x) -_E d h \Scaling_E (x -_E h y)|_E
+    <= |(- (d h - (1 - h * M))) x|_E + |(h * (d h - 1)) y|_E
+        by norm_triangle K E ((- (d h - (1 - h * M))) x) ((h * (d h - 1)) y)
+    <= h * (h * (M * M)) * |x|_E + h * (h * M) * |y|_E
+        by fle_add_both K (|(- (d h - (1 - h * M))) x|_E) (h * (h * (M * M)) * |x|_E) (|(h * (d h - 1)) y|_E) (h * (h * M) * |y|_E)
+          (calc |(- (d h - (1 - h * M))) x|_E
+            = |d h - (1 - h * M)| * |x|_E        by norm_neg_multiple K E (d h - (1 - h * M)) x
+            <= h * (h * (M * M)) * |x|_E
+                by fmul_le_right K (|d h - (1 - h * M)|) (h * (h * (M * M))) (|x|_E) (norm_nonneg K E x) ((snd (snd (snd i))) h h0))
+          (calc |(h * (d h - 1)) y|_E
+            = |h * (d h - 1)| * |y|_E    by norm_scaled K E (h * (d h - 1)) y
+            = |h| * |d h - 1| * |y|_E    by fabs_mul K h (d h - 1)
+            = h * |d h - 1| * |y|_E      by fabs_of_nonneg K h h0
+            <= h * (h * M) * |y|_E
+                by fmul_le_right K (h * |d h - 1|) (h * (h * M)) (|y|_E) (norm_nonneg K E y)
+                  (fmul_le K (|d h - 1|) (h * M) h h0 ((fst (snd (snd i))) h h0)))
+    = h * (h * defectBound K E M x y)
+        by (calc h * (h * (M * M)) * |x|_E + h * (h * M) * |y|_E = h * (h * (M * M * |x|_E + M * |y|_E)) by algebra) ;
+
+# |x - d(h) x| <= h (M |x|)
+Schema decay_moves (M : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (h : Scalar) (h0 : 0 <= h) (x : Vec E)
+    : IsNear K E (h * (M * |x|_E)) x (d h \Scaling_E x) :=
+  (near_flip K E (h * (M * |x|_E)) (d h \Scaling_E x) x
+    (calc |d h \Scaling_E x -_E x|_E
+      = |(d h - 1) x|_E
+          by (norm_eq K E (d h \Scaling_E x -_E x) ((d h - 1) x)
+            (eq_sym (Vec E) ((d h - 1) x) (d h \Scaling_E x -_E x)
+              (calc (d h - 1) x
+                =_E d h \Scaling_E x -_E 1 x  by sub_scaled K E (d h) 1 x
+                =_E d h \Scaling_E x -_E x    by one_scaled K E x))) at |d h \Scaling_E x -_E x|_E
+      = |d h - 1| * |x|_E   by norm_scaled K E (d h - 1) x
+      <= h * M * |x|_E      by fmul_le_right K (|d h - 1|) (h * M) (|x|_E) (norm_nonneg K E x) ((fst (snd (snd i))) h h0)
+      = h * (M * |x|_E)     by algebra)) ;
+
+# ---- a semigroup that may grow ----
+
+# G is the graph of A, and T(t) = e^(-tA) with |T(t) x| <= |x| / d(t). For d(t) = e^(-Mt) (IsDecay) the bound is e^(Mt) |x|.
+# Example: A x = -x on R, d(t) = e^(-t) and T(t) x = e^t x.
+# Counterexample: the same A and T with d(t) = 1.
+abbrevFm IsGrowingSemigroup (G(x : Vec E)(y : Vec E) : prop) (d : (Pi (t : Scalar) -> Scalar)) (T : TimeFamily K E) :=
+  (Both (FamilyLinear K E T)
+    (Both (IsSemigroup K E T)
+      (Both (Forall (t : Scalar) (t0 : 0 <= t) -> BoundedBy K E E (T t) (inv (d t)))
+        (Both (StronglyContinuous K E T)
+          (Both
+            (Forall (x y : Vec E) (g : G x y) -> HasSlope0 K E T x y)
+            (Forall (x y : Vec E) (h : HasSlope0 K E T x y) -> G x y)))))) ;
+
+# The graph of A + M, if G is that of A.
+# Example: A x = -x on R and M = 1: x is related to 0.
+abbrevTerm raisedGraph (G(x : Vec E)(y : Vec E) : prop) (M : Scalar) : (Pi (x y : Vec E) -> prop) := (fn (x y : Vec E) => G x (y -_E M x)) ;
+
+Schema two_shares (e h : Scalar) : h * (half * e) + h * (half * e) = h * e :=
+  calc h * (half * e) + h * (half * e) = h * (half * e + half * e) by algebra = h * e by fhalf_sum K e ;
+Schema quarters_doubled (e : Scalar) : (1 + 1) * (half * (half * e) + half * (half * e)) = e :=
+  calc (1 + 1) * (half * (half * e) + half * (half * e))
+    = (1 + 1) * (half * e)   by fhalf_sum K (half * e)
+    = half * e + half * e    by algebra
+    = e                      by fhalf_sum K e ;
+
+Schema eight_shares (e : Scalar) (h : Scalar) : (1 + 1) * (h * (half * (half * e)) + h * (half * (half * e))) = h * e :=
+  calc (1 + 1) * (h * (half * (half * e)) + h * (half * (half * e)))
+    = h * ((1 + 1) * (half * (half * e) + half * (half * e)))  by algebra
+    = h * e                                                    by quarters_doubled K E e ;
+
+Schema quarter_is_pos (e : Scalar) (e0 : 0 < e) : 0 < half * (half * e) := fhalf_of_pos K (half * e) (fhalf_of_pos K e e0) ;
+
+# S(t) x = x - t (y + M x) + o(t) gives S(t) x / d(t) = x - t y + o(t)
+Schema slope_divided (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (S : TimeFamily K E)
+    (x y : Vec E) (s : HasSlope0 K E S x (y +_E M x)) : HasSlope0 K E (timesNumbers K E (fn (t : Scalar) => inv (d t)) S) x y :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (D. a. (exists_elim
+          (r. b. (exists_intro
+              (r. Both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= r) ->
+                IsNear K E (h * e) (inv (d h) \Scaling_E (S h) x) (x -_E h y)))
+              r
+              (both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= r) ->
+                  IsNear K E (h * e) (inv (d h) \Scaling_E (S h) x) (x -_E h y))
+                (fst b)
+                (fn (h : Scalar) (h0 : 0 <= h) (k : h <= r) =>
+                  (transport Scalar (p. IsNear K E p (inv (d h) \Scaling_E (S h) x) (x -_E h y))
+                    ((1 + 1) * (h * (half * (half * e)) + h * (half * (half * e)))) (h * e) (eight_shares K E e h)
+                    (near_divided K E (d h) (fst (((fst (snd i)) h) h0))
+                      (decay_half K M d (fst (snd (snd i))) h h0 (snd (snd (((snd b) h) k))))
+                      (h * (half * (half * e))) (h * (half * (half * e))) ((S h) x) (x -_E h \Scaling_E (y +_E M x)) (x -_E h y)
+                      ((((snd a) h) h0) (fst (((snd b) h) k)))
+                      (near_less K E (h * (h * defectBound K E M x y)) (h * (half * (half * e)))
+                        (fmul_le K (h * defectBound K E M x y) (half * (half * e)) h h0 (fst (snd (((snd b) h) k))))
+                        (x -_E h \Scaling_E (y +_E M x)) (d h \Scaling_E (x -_E h y)) (defect_small K E M d i h h0 x y))))))))
+          (short_for K D (defectBound K E M x y) (half * (half * e)) M half (fst a) (defect_bound_nonneg K E M m x y)
+             (quarter_is_pos K E e e0) m (fhalf_pos K))))
+      ((s (half * (half * e))) (quarter_is_pos K E e e0)))) ;
+
+# T(t) x = x - t y + o(t) gives d(t) T(t) x = x - t (y + M x) + o(t)
+Schema slope_multiplied (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (T : TimeFamily K E)
+    (x y : Vec E) (s : HasSlope0 K E T x y) : HasSlope0 K E (timesNumbers K E d T) x (y +_E M x) :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (D. a. (exists_elim
+          (r. b. (exists_intro
+              (r. Both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= r) ->
+                IsNear K E (h * e) (d h \Scaling_E (T h) x) (x -_E h \Scaling_E (y +_E M x))))
+              r
+              (both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= r) ->
+                  IsNear K E (h * e) (d h \Scaling_E (T h) x) (x -_E h \Scaling_E (y +_E M x)))
+                (fst b)
+                (fn (h : Scalar) (h0 : 0 <= h) (k : h <= r) =>
+                  (transport Scalar (p. IsNear K E p (d h \Scaling_E (T h) x) (x -_E h \Scaling_E (y +_E M x)))
+                    (h * (half * e) + h * (half * e)) (h * e) (two_shares K E e h)
+                    (near_times K E (d h) (fst (fst (((fst (snd i)) h) h0))) (snd (((fst (snd i)) h) h0))
+                      (h * (half * e)) (h * (half * e)) ((T h) x) (x -_E h \Scaling_E (y +_E M x)) (x -_E h y)
+                      ((((snd a) h) h0) (fst (((snd b) h) k)))
+                      (near_less K E (h * (h * defectBound K E M x y)) (h * (half * e))
+                        (fmul_le K (h * defectBound K E M x y) (half * e) h h0 (fst (snd (((snd b) h) k))))
+                        (x -_E h \Scaling_E (y +_E M x)) (d h \Scaling_E (x -_E h y)) (defect_small K E M d i h h0 x y))))))))
+          (short_for K D (defectBound K E M x y) (half * e) M half (fst a) (defect_bound_nonneg K E M m x y) (fhalf_of_pos K e e0) m (fhalf_pos K))))
+      ((s (half * e)) (fhalf_of_pos K e e0)))) ;
+
+Schema continuous_divided (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (S : TimeFamily K E)
+    (s : StronglyContinuous K E S) : StronglyContinuous K E (timesNumbers K E (fn (t : Scalar) => inv (d t)) S) :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (D. a. (exists_elim
+          (r. b. (exists_intro
+              (r. Both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= r) -> IsNear K E e (inv (d h) \Scaling_E (S h) x) x))
+              r
+              (both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= r) -> IsNear K E e (inv (d h) \Scaling_E (S h) x) x)
+                (fst b)
+                (fn (h : Scalar) (h0 : 0 <= h) (k : h <= r) =>
+                  (transport Scalar (p. IsNear K E p (inv (d h) \Scaling_E (S h) x) x)
+                    ((1 + 1) * (half * (half * e) + half * (half * e))) e (quarters_doubled K E e)
+                    (near_divided K E (d h) (fst (((fst (snd i)) h) h0))
+                      (decay_half K M d (fst (snd (snd i))) h h0 (snd (snd (((snd b) h) k))))
+                      (half * (half * e)) (half * (half * e)) ((S h) x) x x
+                      ((((snd a) h) h0) (fst (((snd b) h) k)))
+                      (near_less K E (h * (M * |x|_E)) (half * (half * e)) (fst (snd (((snd b) h) k)))
+                        x (d h \Scaling_E x) (decay_moves K E M d i h h0 x))))))))
+          (short_for K D (M * |x|_E) (half * (half * e)) M half (fst a)
+             (fmul_nonneg K M (|x|_E) m (norm_nonneg K E x)) (quarter_is_pos K E e e0) m (fhalf_pos K))))
+      (((s x) (half * (half * e))) (quarter_is_pos K E e e0)))) ;
+
+Schema continuous_multiplied (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (T : TimeFamily K E)
+    (s : StronglyContinuous K E T) : StronglyContinuous K E (timesNumbers K E d T) :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (D. a. (exists_elim
+          (r. b. (exists_intro
+              (r. Both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= r) -> IsNear K E e (d h \Scaling_E (T h) x) x))
+              r
+              (both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= r) -> IsNear K E e (d h \Scaling_E (T h) x) x)
+                (fst b)
+                (fn (h : Scalar) (h0 : 0 <= h) (k : h <= r) =>
+                  (transport Scalar (p. IsNear K E p (d h \Scaling_E (T h) x) x)
+                    (half * e + half * e) e (fhalf_sum K e)
+                    (near_times K E (d h) (fst (fst (((fst (snd i)) h) h0))) (snd (((fst (snd i)) h) h0))
+                      (half * e) (half * e) ((T h) x) x x
+                      ((((snd a) h) h0) (fst (((snd b) h) k)))
+                      (near_less K E (h * (M * |x|_E)) (half * e) (fst (snd (((snd b) h) k)))
+                        x (d h \Scaling_E x) (decay_moves K E M d i h h0 x))))))))
+          (short_for K D (M * |x|_E) (half * e) M half (fst a) (fmul_nonneg K M (|x|_E) m (norm_nonneg K E x))
+             (fhalf_of_pos K e e0) m (fhalf_pos K))))
+      (((s x) (half * e)) (fhalf_of_pos K e e0)))) ;
+
+Schema slope_same (S T : TimeFamily K E) (e : (Forall (h : Scalar) (h0 : 0 <= h) (x : Vec E) -> (S h) x =_E (T h) x)) (x y : Vec E)
+    (s : HasSlope0 K E S x y) : HasSlope0 K E T x y :=
+  (fn (p : Scalar) (p0 : 0 < p) =>
+    (exists_elim
+      (r. a. (exists_intro (r. Both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= r) -> IsNear K E (h * p) ((T h) x) (x -_E h y))) r
+          (both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= r) -> IsNear K E (h * p) ((T h) x) (x -_E h y)) (fst a)
+            (fn (h : Scalar) (h0 : 0 <= h) (k : h <= r) =>
+              transport (Vec E) (u. IsNear K E (h * p) u (x -_E h y)) ((S h) x) ((T h) x) (((e h) h0) x) ((((snd a) h) h0) k)))))
+      ((s p) p0))) ;
+
+# d (inv d v) = v and inv d (d v) = v
+Schema numbers_cancel (d : Scalar) (d0 : 0 < d) (v : Vec E) : d \Scaling_E (inv d \Scaling_E v) =_E v :=
+  calc d \Scaling_E (inv d \Scaling_E v)
+    =_E (d * inv d) v  by sym mul_scaled K E d (inv d) v
+    =_E 1 v            by finv_right K d (fpos_ne_zero K d d0) in Scalar
+    =_E v              by one_scaled K E v ;
+Schema numbers_cancel_back (d : Scalar) (d0 : 0 < d) (v : Vec E) : inv d \Scaling_E (d \Scaling_E v) =_E v :=
+  calc inv d \Scaling_E (d \Scaling_E v)
+    =_E (inv d * d) v  by sym mul_scaled K E (inv d) d v
+    =_E 1 v            by finv_left K d (fpos_ne_zero K d d0) in Scalar
+    =_E v              by one_scaled K E v ;
+
+Schema raised_value (G(x : Vec E)(y : Vec E) : prop) (M : Scalar) (x y : Vec E) (g : G x y) : (raisedGraph K E (x. y. G x y) M) x (y +_E M x) :=
+  transport (Vec E) (v. G x v) y (y +_E M x -_E M x) (calc y =_E y +_E M x -_E M x by algebra) g ;
+Schema lowered_value (G(x : Vec E)(y : Vec E) : prop) (M : Scalar) (x y : Vec E) (g : (raisedGraph K E (x. y. G x y) M) x (y +_E M x)) : G x y :=
+  transport (Vec E) (v. G x v) (y +_E M x -_E M x) y (calc y +_E M x -_E M x =_E y by algebra) g ;
+
+Schema growing_parts (G(x : Vec E)(y : Vec E) : prop) (d : (Pi (t : Scalar) -> Scalar)) (T : TimeFamily K E) (l : FamilyLinear K E T)
+    (s : IsSemigroup K E T) (b : (Forall (t : Scalar) (t0 : 0 <= t) -> BoundedBy K E E (T t) (inv (d t)))) (c : StronglyContinuous K E T)
+    (i : (Forall (x y : Vec E) (g : G x y) -> HasSlope0 K E T x y)) (j : (Forall (x y : Vec E) (h : HasSlope0 K E T x y) -> G x y))
+    : IsGrowingSemigroup K E (x. y. G x y) d T :=
+  proof show (Both (FamilyLinear K E T) (Both (IsSemigroup K E T)
+      (Both (Forall (t : Scalar) (t0 : 0 <= t) -> BoundedBy K E E (T t) (inv (d t)))
+        (Both (StronglyContinuous K E T)
+          (Both (Forall (x y : Vec E) (g : G x y) -> HasSlope0 K E T x y) (Forall (x y : Vec E) (h : HasSlope0 K E T x y) -> G x y))))))
+ by l
+ and s
+ and b
+ and c
+ and i
+ and j qed ;
+
+# the numbers inv (d t) form a family of the same kind
+Schema inverse_decay_products (M : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d)
+    : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> inv (d (s + t)) = inv (d s) * inv (d t)) :=
+  (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) =>
+    (calc inv (d (s + t))
+      = inv (d s * d t)        by ((((snd (fst i)) s) t) s0) t0
+      = inv (d s) * inv (d t)
+          by inverse_of_product K (d s) (d t) (fpos_ne_zero K (d s) (fst (((fst (snd i)) s) s0)))
+            (fpos_ne_zero K (d t) (fst (((fst (snd i)) t) t0))))) ;
+Schema inverse_decay_start (M : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) : inv (d 0) = 1 :=
+  calc inv (d 0) = inv 1 by fst (fst i) = 1 by inverse_of_one K ;
+
+# If S is e^(-t(A + M)), then T(t) = S(t) / d(t) is e^(-tA).
+Schema growing_from_raised (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (G(x : Vec E)(y : Vec E) : prop)
+    (S : TimeFamily K E) (g : IsGeneratedBy K E (x. y. (raisedGraph K E (x. y. G x y) M) x y) S)
+    : IsGrowingSemigroup K E (x. y. G x y) d (timesNumbers K E (fn (t : Scalar) => inv (d t)) S) :=
+  (growing_parts K E (x. y. G x y) d (timesNumbers K E (fn (t : Scalar) => inv (d t)) S)
+    (times_numbers_linear K E (fn (t : Scalar) => inv (d t)) S (fst g))
+    (times_numbers_semigroup K E (fn (t : Scalar) => inv (d t)) (inverse_decay_start K E M d i)
+       (inverse_decay_products K E M d i) S (fst g) (fst (snd g)))
+    (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) =>
+      (multiple_below K E (inv (d t)) (fst (finv_pos K (d t) (fst (((fst (snd i)) t) t0)))) ((S t) x) (|x|_E)
+        (calc |(S t) x|_E <= 1 * |x|_E by (((fst (snd (snd g))) t) t0) x = |x|_E by algebra)))
+    (continuous_divided K E M m d i S (fst (snd (snd (snd g)))))
+    (fn (x y : Vec E) (h : G x y) =>
+      slope_divided K E M m d i S x y (((fst (snd (snd (snd (snd g))))) x) (y +_E M x) (raised_value K E (x. y. G x y) M x y h)))
+    (fn (x y : Vec E) (h : HasSlope0 K E (timesNumbers K E (fn (t : Scalar) => inv (d t)) S) x y) =>
+      (lowered_value K E (x. y. G x y) M x y
+        (((snd (snd (snd (snd (snd g))))) x) (y +_E M x)
+          (slope_same K E (timesNumbers K E d (timesNumbers K E (fn (t : Scalar) => inv (d t)) S)) S
+            (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => numbers_cancel K E (d t) (fst (((fst (snd i)) t) t0)) ((S t) x))
+            x (y +_E M x)
+            (slope_multiplied K E M m d i (timesNumbers K E (fn (t : Scalar) => inv (d t)) S) x y h)))))) ;
+
+# If T is e^(-tA), then S(t) = d(t) T(t) is e^(-t(A + M)).
+Schema raised_from_growing (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (G(x : Vec E)(y : Vec E) : prop)
+    (T : TimeFamily K E) (g : IsGrowingSemigroup K E (x. y. G x y) d T)
+    : IsGeneratedBy K E (x. y. (raisedGraph K E (x. y. G x y) M) x y) (timesNumbers K E d T) :=
+  (generated_parts K E (x. y. (raisedGraph K E (x. y. G x y) M) x y) (timesNumbers K E d T)
+    (times_numbers_linear K E d T (fst g))
+    (times_numbers_semigroup K E d (fst (fst i)) (snd (fst i)) T (fst g) (fst (snd g)))
+    (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) =>
+      (fle_eq K (|d t \Scaling_E (T t) x|_E) (|d t \Scaling_E (T t) x|_E) (d t * (inv (d t) * |x|_E)) (1 * |x|_E) (refl (|d t \Scaling_E (T t) x|_E))
+        (calc d t * (inv (d t) * |x|_E)
+          = d t * inv (d t) * |x|_E  by algebra
+          = 1 * |x|_E                by finv_right K (d t) (fpos_ne_zero K (d t) (fst (((fst (snd i)) t) t0))))
+        (multiple_below K E (d t) (fst (fst (((fst (snd i)) t) t0))) ((T t) x) (inv (d t) * |x|_E) ((((fst (snd (snd g))) t) t0) x))))
+    (continuous_multiplied K E M m d i T (fst (snd (snd (snd g)))))
+    (fn (x w : Vec E) (h : (raisedGraph K E (x. y. G x y) M) x w) =>
+      (transport (Vec E) (v. HasSlope0 K E (timesNumbers K E d T) x v) (w -_E M x +_E M x) w (calc w -_E M x +_E M x =_E w by algebra)
+        (slope_multiplied K E M m d i T x (w -_E M x) (((fst (snd (snd (snd (snd g))))) x) (w -_E M x) h))))
+    (fn (x w : Vec E) (h : HasSlope0 K E (timesNumbers K E d T) x w) =>
+      (((snd (snd (snd (snd (snd g))))) x) (w -_E M x)
+        (slope_same K E (timesNumbers K E (fn (t : Scalar) => inv (d t)) (timesNumbers K E d T)) T
+          (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => numbers_cancel_back K E (d t) (fst (((fst (snd i)) t) t0)) ((T t) x))
+          x (w -_E M x)
+          (slope_divided K E M m d i (timesNumbers K E d T) x (w -_E M x)
+            (transport (Vec E) (v. HasSlope0 K E (timesNumbers K E d T) x v) w (w -_E M x +_E M x) (calc w =_E w -_E M x +_E M x by algebra) h)))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# So there is at most one semigroup e^(-tA) with this bound, if the domain of (A + M)^2 is dense.
+Schema growing_unique (complete : SupremumLaw K) (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d)
+    (G(x : Vec E)(y : Vec E) : prop) (dense : MeetsEachBall K E (squareDomainOf K E (x. y. (raisedGraph K E (x. y. G x y) M) x y)))
+    (S T : TimeFamily K E) (g : IsGrowingSemigroup K E (x. y. G x y) d S) (h : IsGrowingSemigroup K E (x. y. G x y) d T)
+    (t : Scalar) (t0 : 0 <= t) (x : Vec E) : (S t) x =_E (T t) x :=
+  (scaled_apart K E (d t) (fst (((fst (snd i)) t) t0)) ((S t) x) ((T t) x)
+    (generated_unique em K E complete (x. y. (raisedGraph K E (x. y. G x y) M) x y) (timesNumbers K E d S) (timesNumbers K E d T) dense
+      (raised_from_growing K E M m d i (x. y. G x y) S g)
+      (raised_from_growing K E M m d i (x. y. G x y) T h)
+      t t0 x)) ;
+
+End ;

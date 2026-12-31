@@ -47,7 +47,8 @@ Schema half_and_half (x : Vec) : complex (fhalf Reals) \Scaling x + complex (fha
 
 Schema middle_between (x y : Vec) : between E (fhalf Reals) x y + between E (fhalf Reals) x y = x + y :=
   (eq_trans (el (vectors E))
-    (complex (fhalf Reals) \Scaling x + complex (1_R -_R fhalf Reals) \Scaling y + (complex (fhalf Reals) \Scaling x + complex (1_R -_R fhalf Reals) \Scaling y))
+    (complex (fhalf Reals) \Scaling x + complex (1_R -_R fhalf Reals) \Scaling y +
+       (complex (fhalf Reals) \Scaling x + complex (1_R -_R fhalf Reals) \Scaling y))
     (complex (fhalf Reals) \Scaling x + complex (fhalf Reals) \Scaling y + (complex (fhalf Reals) \Scaling x + complex (fhalf Reals) \Scaling y))
     (x + y)
     (eq_map (el (vectors E)) (el (vectors E))
@@ -98,7 +99,8 @@ End ;
 # 2 a + 2 b
 # a and b are numbers of the ordered field K.
 # Example: fdoubles(1, 2) = 6.
-abbrevTerm fdoubles (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K)) := (radd (ring K) (radd (ring K) a a) (radd (ring K) b b)) ;
+abbrevTerm fdoubles (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K)) :=
+  (radd (ring K) (radd (ring K) a a) (radd (ring K) b b)) ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -119,7 +121,8 @@ Schema square_double (v : Vec) : sqnorm (v + v) =_R sqnorm v +_R sqnorm v +_R (s
 Schema median_identity (x0 y z m : Vec) (e : m + m = y + z)
     : dsq E z y +_R doubles E (sqnorm (vsub E x0 m)) (sqnorm (vsub E x0 m)) =_R doubles E (sqnorm (vsub E x0 y)) (sqnorm (vsub E x0 z)) :=
   calc dsq E z y +_R (sqnorm (vsub E x0 m) +_R sqnorm (vsub E x0 m) +_R (sqnorm (vsub E x0 m) +_R sqnorm (vsub E x0 m)))
-    =_R sqnorm (vsub E (vsub E x0 y) (vsub E x0 z)) +_R (sqnorm (vsub E x0 m) +_R sqnorm (vsub E x0 m) +_R (sqnorm (vsub E x0 m) +_R sqnorm (vsub E x0 m)))
+    =_R sqnorm (vsub E (vsub E x0 y) (vsub E x0 z)) +_R
+      (sqnorm (vsub E x0 m) +_R sqnorm (vsub E x0 m) +_R (sqnorm (vsub E x0 m) +_R sqnorm (vsub E x0 m)))
         by (eq_map Vec Real (u. sqnorm u) (vsub E z y) (vsub E (vsub E x0 y) (vsub E x0 z))
           (eq_sym Vec (vsub E (vsub E x0 y) (vsub E x0 z)) (vsub E z y)
             (group_sub_cancel_left (vectors E) x0 y z)))
@@ -148,12 +151,7 @@ Schema fdoubles_le (a b c d : Scalar) (h : a <= c) (k : b <= d) : fdoubles K a b
 
 # (2 a + 2 b) + (2 c + 2 d) = 2 (a + c) + 2 (b + d)
 Schema fdoubles_add (a b c d : Scalar) : fdoubles K a b + fdoubles K c d = fdoubles K (a + c) (b + d) :=
-  calc a + a + (b + b) + (c + c + (d + d))
-    = a + a + (c + c) + (b + b + (d + d))  by group_medial Group (a + a) (b + b) (c + c) (d + d)
-    = a + c + (a + c) + (b + d + (b + d))
-        by (group_add_eq Group (a + a + (c + c)) (a + c + (a + c)) (b + b + (d + d)) (b + d + (b + d))
-          (group_medial Group a a c c)
-          (group_medial Group b b d d)) ;
+  calc a + a + (b + b) + (c + c + (d + d)) = a + c + (a + c) + (b + d + (b + d)) by algebra ;
 
 # s + 4 n = 2 a + 2 b and d <= n give s <= 2 (a - d) + 2 (b - d)
 Schema excess_estimate (s n a b d : Scalar) (e : s + fdoubles K n n = fdoubles K a b) (h : d <= n)
@@ -183,17 +181,17 @@ open inner_signs E ;
 # x0 and y are vectors of E, d and e real numbers.
 # Example: in R^2, x0 = (0, 2), y = (0, 0), d = 4, e = 0.
 # Counterexample: the same with y = (1, 0), where the squared distance is 5.
-abbrevFm Within (x0 : Vec) (d e : Real) (y : Vec) := dsq E x0 y <=_R d +_R e ;
+abbrevFm WithinDistance (x0 : Vec) (d e : Real) (y : Vec) := dsq E x0 y <=_R d +_R e ;
 
 # |x0 - y|^2, |x0 - z|^2 <= d + e/4 and d <= |x0 - m|^2 give |z - y|^2 <= e
 Schema almost_nearest_near (x0 y z m : Vec) (i : m + m = y + z) (d e : Real) (l : d <=_R dsq E x0 m)
-    (h : Within E x0 d (quarter E e) y) (k : Within E x0 d (quarter E e) z) : dsq E z y <=_R e :=
+    (h : WithinDistance E x0 d (quarterReal E e) y) (k : WithinDistance E x0 d (quarterReal E e) z) : dsq E z y <=_R e :=
   (fquarter_sum Reals (dsq E z y) (dsq E x0 y -_R d) (dsq E x0 z -_R d) e
     (excess_estimate Reals (dsq E z y) (dsq E x0 m) (dsq E x0 y) (dsq E x0 z) d
       (median_identity E x0 y z m i)
       l)
-    (fsub_le_of_le_add Reals (dsq E x0 y) d (quarter E e) h)
-    (fsub_le_of_le_add Reals (dsq E x0 z) d (quarter E e) k)) ;
+    (fsub_le_of_le_add Reals (dsq E x0 y) d (quarterReal E e) h)
+    (fsub_le_of_le_add Reals (dsq E x0 z) d (quarterReal E e) k)) ;
 
 # ---- the nearest point ----
 # r is the squared distance of x0 from an element of A
@@ -212,7 +210,7 @@ abbrevFm IsDistance (A : Subset (vectors E)) (x0 : Vec) (d : Real) :=
 # For each e the points of A whose squared distance from x0 is at most d + e.
 # Example: in R^2, A = the first axis, x0 = (0, 2), d = 4: the points (y, 0) with y^2 <= e.
 abbrevTerm AlmostNearest (A : Subset (vectors E)) (x0 : Vec) (d : Real) : SubsetFamily E :=
-  (fn (e : Real) (y : Vec) => Both (A y) (Within E x0 d e y)) ;
+  (fn (e : Real) (y : Vec) => Both (A y) (WithinDistance E x0 d e y)) ;
 
 # The set A of vectors is not empty.
 # Example: each subspace, as it contains 0.
@@ -272,11 +270,11 @@ Schema almost_nearest_small (A : Subset (vectors E)) (g : HasMiddles E A) (x0 : 
   (fn (e : Real) (p : pos E e) =>
     (exists_intro
       (c. Both (pos E c) (SmallSet E ((AlmostNearest E A x0 d) c) e))
-      (quarter E e)
-      (both (pos E (quarter E e))
-        (SmallSet E ((AlmostNearest E A x0 d) (quarter E e)) e)
+      (quarterReal E e)
+      (both (pos E (quarterReal E e))
+        (SmallSet E ((AlmostNearest E A x0 d) (quarterReal E e)) e)
         (fquarter_pos Reals e p)
-        (fn (z y : Vec) (b : ((AlmostNearest E A x0 d) (quarter E e)) z) (a : ((AlmostNearest E A x0 d) (quarter E e)) y) =>
+        (fn (z y : Vec) (b : ((AlmostNearest E A x0 d) (quarterReal E e)) z) (a : ((AlmostNearest E A x0 d) (quarterReal E e)) y) =>
           (exists_elim
             (m. j. (almost_nearest_near E x0 y z m (snd j) d e
                 (((fst i) (dsq E x0 m))
@@ -290,13 +288,10 @@ Schema almost_nearest_small (A : Subset (vectors E)) (g : HasMiddles E A) (x0 : 
 
 Schema almost_nearest_cauchy (A : Subset (vectors E)) (g : HasMiddles E A) (x0 : Vec) (d : Real)
     (i : IsDistance E A x0 d) : CauchyFamily E (AlmostNearest E A x0 d) :=
-  (both (Inhabited E (AlmostNearest E A x0 d))
-    (Both (Nested E (AlmostNearest E A x0 d)) (SmallMembers E (AlmostNearest E A x0 d)))
-    (almost_nearest_inhabited E A x0 d i)
-    (both (Nested E (AlmostNearest E A x0 d))
-      (SmallMembers E (AlmostNearest E A x0 d))
-      (almost_nearest_nested E A x0 d)
-      (almost_nearest_small E A g x0 d i))) ;
+  proof show (Both (Inhabited E (AlmostNearest E A x0 d)) (Both (Nested E (AlmostNearest E A x0 d)) (SmallMembers E (AlmostNearest E A x0 d))))
+ by (almost_nearest_inhabited E A x0 d i)
+ and (almost_nearest_nested E A x0 d)
+ and (almost_nearest_small E A g x0 d i) qed ;
 
 # a point in the closure of every A(e) is in A if A is closed, and it is nearest
 Schema common_point_in (A : Subset (vectors E)) (cl : ClosedSet E A) (x0 : Vec) (d : Real) (x : Vec)

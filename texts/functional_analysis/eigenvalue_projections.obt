@@ -1,0 +1,129 @@
+# texts/functional_analysis/eigenvalue_projections.obt
+# The eigenvectors of a self-adjoint operator A for a real number a are the vectors that belong to a alone in the spectral family P of A: A x = a x exactly if
+# P(a) x = x and P(r) x = 0 for all r < a.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): used in the proof of Theorem 1.31.
+#
+# How to read the names (G is the graph of A):
+#   IsAtPoint P a x      P(a) x = x and P(r) x = 0 for all r < a; the notes write that x is in the range of the projection of the set {a}
+# Proved:
+# - eigenvector_at_point: A x = a x gives IsAtPoint P a x;
+# - at_point_eigenvector: the converse, for a closed symmetric A with a dense domain;
+# - eigenvector_iff_at_point: both, for a self-adjoint A.
+#
+# [WHY] The converse is not clear from the laws of the family, as x must first be shown to be in the domain: x is a limit of vectors D y with D = P(a) - P(a - c)
+# and y in the domain, on which A is near a (graph_step_small), and the graph is closed.
+use "resolvent_and_projections.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+Schema half_of_two_multiples (a q : Scalar) : half * (a * (q + q)) = a * q := (calc half * (a * (q + q)) = a * (half * (q + q)) by algebra = a * q by fhalf_double K q) ;
+Schema whole_step (a c : Scalar) : a - (a - c) = c := (calc a - (a - c) = c by algebra) ;
+# c <= 1 and c (2 q + 2) <= t give c^2 u <= t for u <= 2 q + 2
+Schema square_step_bound (c q u t : Scalar) (c0 : 0 <= c) (c1 : c <= 1) (q0 : 0 <= q) (h : c * (q + q + (1 + 1)) <= t) (k : u <= q + q + (1 + 1)) : c * c * u <= t :=
+  proof
+    let p := (q + q + (1 + 1))
+    have p0 : 0 <= p by fadd_nonneg K (q + q) (1 + 1) (fadd_nonneg K q q q0 q0) (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))
+    have x : c * c * u <= c * c * p by fmul_le K u p (c * c) (fsquare_nonneg K c) k
+    have y : c * c * p <= 1 * c * p by factor_le K (c * c) (1 * c) p p0 (factor_le K c 1 c c0 c1)
+    show c * c * u <= t by fle_trans K (c * c * u) (c * c * p) t x (fle_trans K (c * c * p) (1 * c * p) t y (fle_eq K (c * p) (1 * c * p) t t (calc c * p = 1 * c * p by algebra) (refl t) h))
+  qed ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Fam := (Pi (r : Real) -> Operator E) ;
+
+# See the head of the file.
+# Example: the family of A(x1, x2) = (2 x1, 3 x2), a = 3 and x = (0, 1).
+# Counterexample: the same family, a = 3 and x = (1, 1), as P(2) x = (1, 0).
+abbrevFm IsAtPoint (P : Fam) (a : Real) (x : Vec) := Both ((P a) x = x) (Forall (r : Real) (l : r <_Reals a) -> (P r) x = 0) ;
+
+Schema value_at_multiple (a : Real) (x : Vec) : graphValue E x (complex a \Scaling x) =_R a *_R sqnorm x :=
+  (eq_trans Real (graphValue E x (complex a \Scaling x)) (fhalf Reals *_R (a *_R (sqnorm x +_R sqnorm x))) (a *_R sqnorm x)
+    (eq_map Real Real (v. fhalf Reals *_R v) (Cross E x (complex a \Scaling x)) (a *_R (sqnorm x +_R sqnorm x))
+      (eq_trans Real (Cross E x (complex a \Scaling x)) (a *_R Cross E x x) (a *_R (sqnorm x +_R sqnorm x)) (cross_scale E x x a) (eq_map Real Real (v. a *_R v) (Cross E x x) (sqnorm x +_R sqnorm x) (cross_self E x))))
+    (half_of_two_multiples Reals a (sqnorm x))) ;
+Schema near_length (u x : Vec) (h : dsq E u x <=_R 1_R) : sqnorm u <=_R sqnorm x +_R sqnorm x +_R (1_R +_R 1_R) :=
+  (transport Vec (v. sqnorm v <=_R sqnorm x +_R sqnorm x +_R (1_R +_R 1_R)) (x + vsub E u x) u (group_add_sub (vectors E) x u)
+    (fle_trans Reals (sqnorm (x + vsub E u x)) (sqnorm x +_R sqnorm x +_R (dsq E u x +_R dsq E u x)) (sqnorm x +_R sqnorm x +_R (1_R +_R 1_R)) (square_of_sum_le E x (vsub E u x))
+      (fle_add_both Reals (sqnorm x +_R sqnorm x) (sqnorm x +_R sqnorm x) (dsq E u x +_R dsq E u x) (1_R +_R 1_R) (fle_refl Reals (sqnorm x +_R sqnorm x)) (fle_add_both Reals (dsq E u x) 1_R (dsq E u x) 1_R h h)))) ;
+Schema multiples_near (a : Real) (u x : Vec) : dsq E (complex a \Scaling u) (complex a \Scaling x) =_R a *_R a *_R dsq E u x :=
+  (eq_trans Real (dsq E (complex a \Scaling u) (complex a \Scaling x)) (sqnorm (complex a \Scaling vsub E u x)) (a *_R a *_R dsq E u x)
+    (eq_map Vec Real (v. sqnorm v) (vsub E (complex a \Scaling u) (complex a \Scaling x)) (complex a \Scaling vsub E u x) (eq_sym Vec (complex a \Scaling vsub E u x) (vsub E (complex a \Scaling u) (complex a \Scaling x)) (scale_difference_of_vectors E (complex a) u x)))
+    (square_real_multiple E a (vsub E u x))) ;
+
+Section (G : Relation E) (l : IsGraphSubspace E G) (P : Fam) (p : IsSpectralFamilyOf E G P) (a : Real) (x : Vec) ;
+Schema eigenvector_zero_below (g : G x (complex a \Scaling x)) (r : Real) (lt : r <_Reals a) : (P r) x = 0 :=
+  proof
+    let y := ((P r) x)
+    have f : IsProjectionFamily E P by fst (fst p)
+    have k : G y (complex a \Scaling y) by relation_same_value E G y ((P r) (complex a \Scaling x)) (complex a \Scaling y) (symmetric_multiples E (P r) ((fst f) r) (complex a) x) ((fst (snd p)) r x (complex a \Scaling x) g)
+    have h : graphValue E y (complex a \Scaling y) <=_R r *_R sqnorm y by (fst (snd (snd p))) r y (complex a \Scaling y) k (family_twice E P f r x)
+    show y = 0 by square_definite E y (squeezed_square Reals r a (sqnorm y) (graphValue E y (complex a \Scaling y)) lt (square_nonneg E y) (fle_of_eq Reals (a *_R sqnorm y) (graphValue E y (complex a \Scaling y)) (eq_sym Real (graphValue E y (complex a \Scaling y)) (a *_R sqnorm y) (value_at_multiple E a y))) h)
+  qed ;
+Schema eigenvector_kept_above (g : G x (complex a \Scaling x)) (r : Real) (lt : a <_Reals r) : (P r) x = x :=
+  proof
+    let y := ((P r) x)
+    let w := (vsub E x y)
+    have f : IsProjectionFamily E P by fst (fst p)
+    have k : G y (complex a \Scaling y) by relation_same_value E G y ((P r) (complex a \Scaling x)) (complex a \Scaling y) (symmetric_multiples E (P r) ((fst f) r) (complex a) x) ((fst (snd p)) r x (complex a \Scaling x) g)
+    have m : G w (complex a \Scaling w) by relation_same_value E G w (vsub E (complex a \Scaling x) (complex a \Scaling y)) (complex a \Scaling w) (eq_sym Vec (complex a \Scaling w) (vsub E (complex a \Scaling x) (complex a \Scaling y)) (scale_difference_of_vectors E (complex a) x y)) ((fst (snd l)) x y (complex a \Scaling x) (complex a \Scaling y) g k)
+    have h : r *_R sqnorm w <=_R graphValue E w (complex a \Scaling w) by (snd (snd (snd p))) r w (complex a \Scaling w) m (rest_in_kernel E P f r x)
+    have z : w = 0 by square_definite E w (squeezed_square Reals a r (sqnorm w) (graphValue E w (complex a \Scaling w)) lt (square_nonneg E w) h (fle_of_eq Reals (graphValue E w (complex a \Scaling w)) (a *_R sqnorm w) (value_at_multiple E a w)))
+    show y = x by eq_sym Vec x y (group_sub_zero (vectors E) x y z)
+  qed ;
+Schema eigenvector_at_point (g : G x (complex a \Scaling x)) : IsAtPoint E P a x :=
+  (both ((P a) x = x) (Forall (r : Real) (l : r <_Reals a) -> (P r) x = 0)
+    ((snd (fst p)) a x (fn (s : Real) (lt : a <_Reals s) => eigenvector_kept_above E G l P p a x g s lt)) (fn (r : Real) (lt : r <_Reals a) => eigenvector_zero_below E G l P p a x g r lt)) ;
+
+Section (h : SymmetricGraph E G) (o : DenseDomain E G) (i : IsAtPoint E P a x) ;
+Schema step_at_point (r : Real) (lt : r <_Reals a) : (stepOf E P r a) x = x :=
+  (eq_trans Vec (vsub E ((P a) x) ((P r) x)) (vsub E x 0) x (eq_map2 Vec Vec Vec (v. w. vsub E v w) ((P a) x) x ((P r) x) 0 (fst i) ((snd i) r lt)) (less_nothing E x)) ;
+# D y with its value A(D y), for y in the domain near x and D = P(a) - P(a - c)
+Schema near_eigenvector (e c d : Real) (c0 : pos E c) (c1 : c <=_R 1_R) (c2 : c *_R (sqnorm x +_R sqnorm x +_R (1_R +_R 1_R)) <=_R quarterReal E e)
+    (d1 : d <=_R 1_R) (de : d <=_R e) (d2 : d *_R (a *_R a) <=_R quarterReal E e) (y z : Vec) (g : G y z) (n : dsq E y x <=_R d) : PairNear E G x (complex a \Scaling x) e :=
+  proof
+    let r := (a -_R c)
+    let D := (stepOf E P r a)
+    let u := (D y)
+    have f : IsProjectionFamily E P by fst (fst p)
+    have lt : r <_Reals a by fbelow Reals a c c0
+    have b : dsq E u x <=_R d by fle_trans Reals (dsq E u x) (dsq E y x) d (projected_near E D (step_symmetric E P f r a) (fn (v : Vec) => step_twice E P f r a (fst lt) v) y x (step_at_point E G l P p a x h o i r lt)) n
+    have k : G u (D z) by (projection_step_keeps_graph E G l P (fst (snd p)) r a) y z g
+    have q : dsq E (D z) (complex a \Scaling u) <=_R c *_R c *_R sqnorm u by graph_step_small E G h l o P p r a a c (fst lt) (fle_refl Reals a) (fle_of_eq Reals (a -_R r) c (whole_step Reals a c)) c0 y z g
+    have q' : dsq E (D z) (complex a \Scaling u) <=_R quarterReal E e by fle_trans Reals (dsq E (D z) (complex a \Scaling u)) (c *_R c *_R sqnorm u) (quarterReal E e) q
+      (square_step_bound Reals c (sqnorm x) (sqnorm u) (quarterReal E e) (fst c0) c1 (square_nonneg E x) c2 (near_length E u x (fle_trans Reals (dsq E u x) d 1_R b d1)))
+    have m : dsq E (complex a \Scaling u) (complex a \Scaling x) <=_R quarterReal E e by
+      fle_eq Reals (a *_R a *_R dsq E u x) (dsq E (complex a \Scaling u) (complex a \Scaling x)) (quarterReal E e) (quarterReal E e) (eq_sym Real (dsq E (complex a \Scaling u) (complex a \Scaling x)) (a *_R a *_R dsq E u x) (multiples_near E a u x)) (refl (quarterReal E e))
+        (fle_trans Reals (a *_R a *_R dsq E u x) (a *_R a *_R d) (quarterReal E e) (fmul_le Reals (dsq E u x) d (a *_R a) (fsquare_nonneg Reals a) b) (fle_eq Reals (d *_R (a *_R a)) (a *_R a *_R d) (quarterReal E e) (quarterReal E e) (rmul_comm (ring Reals) d (a *_R a)) (refl (quarterReal E e)) d2))
+    show PairNear E G x (complex a \Scaling x) e by pair_near E G x (complex a \Scaling x) e u (D z) k (fle_trans Reals (dsq E u x) d e b de) (dsq_near_trans E (D z) (complex a \Scaling u) (complex a \Scaling x) e q' m)
+  qed ;
+Schema at_point_eigenvector (cl : GraphIsClosed E G) : G x (complex a \Scaling x) :=
+  (cl x (complex a \Scaling x) (fn (e : Real) (e0 : pos E e) =>
+    proof
+      let t := (quarterReal E e)
+      have t0 : pos E t by fquarter_pos Reals e e0
+      let q := (sqnorm x +_R sqnorm x +_R (1_R +_R 1_R))
+      have q0 : 0_R <=_R q by fadd_nonneg Reals (sqnorm x +_R sqnorm x) (1_R +_R 1_R) (fadd_nonneg Reals (sqnorm x) (sqnorm x) (square_nonneg E x) (square_nonneg E x)) (fadd_nonneg Reals 1_R 1_R (fst (fzero_lt_one Reals)) (fst (fzero_lt_one Reals)))
+      have a0 : 0_R <=_R a *_R a by fsquare_nonneg Reals a
+      obtain c where hc by small_factor Reals q t q0 t0
+      obtain d where hd by small_factor Reals (a *_R a +_R 1_R) t (fadd_nonneg Reals (a *_R a) 1_R a0 (fst (fzero_lt_one Reals))) t0
+      have d0 : 0_R <=_R d by fst (fst hd)
+      have de : d <=_R e by small_number Reals d (a *_R a) e d0 a0 (snd (snd hd))
+      have d2 : d *_R (a *_R a) <=_R t by small_product Reals d (a *_R a) t d0 (snd (snd hd))
+      obtain y where hy by o x d (fst hd)
+      obtain z where g by fst hy
+      show PairNear E G x (complex a \Scaling x) e by near_eigenvector E G l P p a x h o i e c d (fst hc) (fst (snd hc)) (snd (snd hc)) (fst (snd hd)) de d2 y z g (snd hy)
+    qed)) ;
+End ;
+End ;
+
+# The statement at the head of the file.
+Schema eigenvector_iff_at_point (G : Relation E) (t : SelfAdjointGraph E G) (o : DenseDomain E G) (P : Fam) (p : IsSpectralFamilyOf E G P) (a : Real) (x : Vec)
+    : Both (Forall (g : G x (complex a \Scaling x)) -> IsAtPoint E P a x) (Forall (i : IsAtPoint E P a x) -> G x (complex a \Scaling x)) :=
+  (both (Forall (g : G x (complex a \Scaling x)) -> IsAtPoint E P a x) (Forall (i : IsAtPoint E P a x) -> G x (complex a \Scaling x))
+    (fn (g : G x (complex a \Scaling x)) => eigenvector_at_point E G (selfadjoint_graph_linear E G t) P p a x g)
+    (fn (i : IsAtPoint E P a x) => at_point_eigenvector E G (selfadjoint_graph_linear E G t) P p a x (fst t) o i (selfadjoint_graph_closed E G t))) ;
+End ;

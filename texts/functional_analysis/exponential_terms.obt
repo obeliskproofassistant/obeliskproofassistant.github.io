@@ -1,0 +1,105 @@
+# texts/functional_analysis/exponential_terms.obt
+# The numbers expTerm z n = z^n/n!, the terms of the exponential series, for z >= 0.
+#   exp_growth         (q - p) p^n/n! <= q^(n+1)/(n+1)! - p^(n+1)/(n+1)! for 0 <= p <= q: this replaces that the integral of s^n/n! is t^(n+1)/(n+1)!
+#   exp_terms_small    z^n/n! -> 0
+use "hilbert_space.obt";
+use "../analysis/contraction.obt";
+use "spectral_radius_theorem.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# expTerm z 0 = 1 and expTerm z (n + 1) = z expTerm z n / (n + 1).
+# Example: expTerm 2 3 = 8/6.
+abbrevTerm expTerm (z : Scalar) (n : Nat) : Scalar := (nat_rec (k. Scalar) 1 (k. x. inv (fnat K (succ k)) * (z * x)) n) ;
+Schema exp_term_nonneg (z : Scalar) (z0 : 0 <= z) (n : Nat) : 0 <= expTerm K z n :=
+  (nat_rec (n. 0 <= expTerm K z n) (fst (fzero_lt_one K))
+    (n. h. (fmul_nonneg K (inv (fnat K (succ n))) (z * expTerm K z n) (fst (finv_pos K (fnat K (succ n)) (fnat_succ_pos K n))) (fmul_nonneg K z (expTerm K z n) z0 h))) n) ;
+Schema exp_terms_ordered (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (n : Nat) : expTerm K p n <= expTerm K q n :=
+  (nat_rec (n. expTerm K p n <= expTerm K q n) (fle_refl K 1)
+    (n. h. (fmul_le K (p * expTerm K p n) (q * expTerm K q n) (inv (fnat K (succ n))) (fst (finv_pos K (fnat K (succ n)) (fnat_succ_pos K n)))
+      (fmul_le_both K p q (expTerm K p n) (expTerm K q n) p0 pq (exp_term_nonneg K p p0 n) h))) n) ;
+Schema exp_term_times (z : Scalar) (n : Nat) : fnat K (succ n) * expTerm K z (succ n) = z * expTerm K z n :=
+  (eq_trans Scalar (fnat K (succ n) * (inv (fnat K (succ n)) * (z * expTerm K z n))) (fnat K (succ n) * inv (fnat K (succ n)) * (z * expTerm K z n)) (z * expTerm K z n)
+    (calc fnat K (succ n) * (inv (fnat K (succ n)) * (z * expTerm K z n)) = fnat K (succ n) * inv (fnat K (succ n)) * (z * expTerm K z n) by algebra)
+    (eq_trans Scalar (fnat K (succ n) * inv (fnat K (succ n)) * (z * expTerm K z n)) (1 * (z * expTerm K z n)) (z * expTerm K z n)
+      (eq_map Scalar Scalar (y. y * (z * expTerm K z n)) (fnat K (succ n) * inv (fnat K (succ n))) 1 (finv_right K (fnat K (succ n)) (fpos_ne_zero K (fnat K (succ n)) (fnat_succ_pos K n))))
+      (calc 1 * (z * expTerm K z n) = z * expTerm K z n by algebra))) ;
+Schema divided_term_bound (N x y : Scalar) (N0 : 0 < N) (h : N * x <= y) : x <= inv N * y :=
+  (fle_eq K (inv N * (N * x)) x (inv N * y) (inv N * y)
+    (eq_trans Scalar (inv N * (N * x)) (inv N * N * x) x (calc inv N * (N * x) = inv N * N * x by algebra)
+      (eq_trans Scalar (inv N * N * x) (1 * x) x (eq_map Scalar Scalar (z. z * x) (inv N * N) 1 (finv_left K N (fpos_ne_zero K N N0))) (calc 1 * x = x by algebra)))
+    (refl (inv N * y)) (fmul_le K (N * x) y (inv N) (fst (finv_pos K N N0)) h)) ;
+# Example: n = 1: (q - p) p <= (q^2 - p^2)/2.
+# Counterexample: n = 2, p = -1 and q = 0: 1/2 is not at most 1/6. So the theorem asks for p >= 0.
+abbrevFm ExpGrowth (p q : Scalar) (n : Nat) := (q - p) * expTerm K p n <= expTerm K q (succ n) - expTerm K p (succ n) ;
+Schema exp_growth_from (p q : Scalar) (n : Nat) (h : fnat K (succ n) * ((q - p) * expTerm K p n) <= q * expTerm K q n - p * expTerm K p n) : ExpGrowth K p q n :=
+  (fle_eq K ((q - p) * expTerm K p n) ((q - p) * expTerm K p n) (inv (fnat K (succ n)) * (q * expTerm K q n - p * expTerm K p n)) (expTerm K q (succ n) - expTerm K p (succ n))
+    (refl ((q - p) * expTerm K p n))
+    (calc inv (fnat K (succ n)) * (q * expTerm K q n - p * expTerm K p n) = inv (fnat K (succ n)) * (q * expTerm K q n) - inv (fnat K (succ n)) * (p * expTerm K p n) by algebra)
+    (divided_term_bound K (fnat K (succ n)) ((q - p) * expTerm K p n) (q * expTerm K q n - p * expTerm K p n) (fnat_succ_pos K n) h)) ;
+Schema exp_growth_next (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (n : Nat) (h : ExpGrowth K p q n)
+    : fnat K (succ (succ n)) * ((q - p) * expTerm K p (succ n)) <= q * expTerm K q (succ n) - p * expTerm K p (succ n) :=
+  proof
+    let e := (expTerm K p n)
+    let f := (expTerm K p (succ n))
+    let g := (expTerm K q (succ n))
+    let N := (fnat K (succ n))
+    have l0 : 0 <= (q - p) * e by fmul_nonneg K (q - p) e (fsub_nonneg K p q pq) (exp_term_nonneg K p p0 n)
+    have k : p * ((q - p) * e) <= q * (g - f) by fmul_le_both K p q ((q - p) * e) (g - f) p0 pq l0 h
+    have m : p * ((q - p) * e) = (q - p) * (N * f)
+      by (eq_trans Scalar (p * ((q - p) * e)) ((q - p) * (p * e)) ((q - p) * (N * f)) (calc p * ((q - p) * e) = (q - p) * (p * e) by algebra)
+        (eq_map Scalar Scalar (z. (q - p) * z) (p * e) (N * f) (eq_sym Scalar (N * f) (p * e) (exp_term_times K p n))))
+    show (N + 1) * ((q - p) * f) <= q * g - p * f
+      by (fle_eq K (p * ((q - p) * e) + (q - p) * f) ((N + 1) * ((q - p) * f)) (q * (g - f) + (q - p) * f) (q * g - p * f)
+        (eq_trans Scalar (p * ((q - p) * e) + (q - p) * f) ((q - p) * (N * f) + (q - p) * f) ((N + 1) * ((q - p) * f)) (eq_map Scalar Scalar (z. z + (q - p) * f) (p * ((q - p) * e)) ((q - p) * (N * f)) m)
+          (calc (q - p) * (N * f) + (q - p) * f = (N + 1) * ((q - p) * f) by algebra))
+        (calc q * (g - f) + (q - p) * f = q * g - p * f by algebra)
+        (fle_add K (p * ((q - p) * e)) (q * (g - f)) ((q - p) * f) k))
+  qed ;
+# (q - p) p^n/n! <= q^(n+1)/(n+1)! - p^(n+1)/(n+1)!
+Schema exp_growth (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (n : Nat) : ExpGrowth K p q n :=
+  (nat_rec (n. ExpGrowth K p q n)
+    (exp_growth_from K p q zero (fle_of_eq K ((0 + 1) * ((q - p) * 1)) (q * 1 - p * 1) (calc (0 + 1) * ((q - p) * 1) = q * 1 - p * 1 by algebra)))
+    (n. h. (exp_growth_from K p q (succ n) (exp_growth_next K p q p0 pq n h))) n) ;
+End ;
+
+# ---- z^n/n! tends to 0 ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) ;
+open normed_signs K ;
+Schema exp_term_halves (z : Scalar) (z0 : 0 <= z) (N : Nat) (l : z + z <= fnat K N) (k : Nat) : expTerm K z (succ (nadd N k)) <= half * expTerm K z (nadd N k) :=
+  proof
+    let e := (expTerm K z (nadd N k))
+    let m := (fnat K (succ (nadd N k)))
+    have e0 : 0 <= e by exp_term_nonneg K z z0 (nadd N k)
+    have i : z + z <= m
+      by (fle_trans K (z + z) (fnat K (nadd N k)) m (fle_trans K (z + z) (fnat K N) (fnat K (nadd N k)) l (fnat_le_sum K N k)) (fle_add_nonneg K (fnat K (nadd N k)) 1 (fst (fzero_lt_one K))))
+    have j : z <= m * half
+      by (fle_eq K (half * (z + z)) z (half * m) (m * half) (fhalf_double K z) (calc half * m = m * half by algebra) (fmul_le K (z + z) m half (fst (fhalf_pos K)) i))
+    show inv m * (z * e) <= half * e
+      by (fle_eq K (inv m * (z * e)) (inv m * (z * e)) (inv m * (m * half * e)) (half * e) (refl (inv m * (z * e)))
+        (eq_trans Scalar (inv m * (m * half * e)) (inv m * m * (half * e)) (half * e) (calc inv m * (m * half * e) = inv m * m * (half * e) by algebra)
+          (eq_trans Scalar (inv m * m * (half * e)) (1 * (half * e)) (half * e) (eq_map Scalar Scalar (y. y * (half * e)) (inv m * m) 1 (finv_left K m (fpos_ne_zero K m (fnat_succ_pos K (nadd N k)))))
+            (calc 1 * (half * e) = half * e by algebra)))
+        (fmul_le K (z * e) (m * half * e) (inv m) (fst (finv_pos K m (fnat_succ_pos K (nadd N k)))) (fmul_le_right K z (m * half) e e0 j)))
+  qed ;
+Schema exp_term_below_power (z : Scalar) (z0 : 0 <= z) (N : Nat) (l : z + z <= fnat K N) (k : Nat) : expTerm K z (nadd N k) <= powered K half (expTerm K z N) k :=
+  (nat_rec (k. expTerm K z (nadd N k) <= powered K half (expTerm K z N) k) (fle_refl K (expTerm K z N))
+    (k. h. (fle_trans K (expTerm K z (succ (nadd N k))) (half * expTerm K z (nadd N k)) (half * powered K half (expTerm K z N) k) (exp_term_halves em K complete z z0 N l k)
+      (fmul_le K (expTerm K z (nadd N k)) (powered K half (expTerm K z N) k) half (fst (fhalf_pos K)) h))) k) ;
+Schema exp_terms_fall (z : Scalar) (z0 : 0 <= z) (N : Nat) (l : z + z <= fnat K N) (k : Nat) : expTerm K z (nadd N k) <= expTerm K z N :=
+  (nat_rec (k. expTerm K z (nadd N k) <= expTerm K z N) (fle_refl K (expTerm K z N))
+    (k. h. (fle_trans K (expTerm K z (succ (nadd N k))) (expTerm K z (nadd N k)) (expTerm K z N)
+      (fle_trans K (expTerm K z (succ (nadd N k))) (half * expTerm K z (nadd N k)) (expTerm K z (nadd N k)) (exp_term_halves em K complete z z0 N l k)
+        (half_smaller K (expTerm K z (nadd N k)) (exp_term_nonneg K z z0 (nadd N k)))) h)) k) ;
+Schema exp_terms_small (z : Scalar) (z0 : 0 <= z) (e : Scalar) (e0 : 0 < e) : Eventually (n. expTerm K z n <= e) :=
+  (exists_elim
+    (N. l. (exists_elim
+      (j. i. (exists_intro (N. (Forall (k : Nat) -> expTerm K z (nadd N k) <= e)) (nadd N j)
+        (fn (k : Nat) =>
+          (fle_trans K (expTerm K z (nadd (nadd N j) k)) (expTerm K z (nadd N j)) e
+            (exp_terms_fall em K complete z z0 (nadd N j) (fle_trans K (z + z) (fnat K N) (fnat K (nadd N j)) (fst l) (fnat_le_sum K N j)) k)
+            (fle_trans K (expTerm K z (nadd N j)) (powered K half (expTerm K z N) j) e (exp_term_below_power em K complete z z0 N (fst l) j) i)))))
+      (powered_small em K complete half (half_factor K) (expTerm K z N) (exp_term_nonneg K z z0 N) e e0)))
+    (archimedean em (mkCompleteOrderedField K complete) (z + z))) ;
+End ;

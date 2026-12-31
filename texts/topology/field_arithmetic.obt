@@ -10,222 +10,381 @@
 use "product.obt";
 use "order_topology.obt";
 
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
 # ---- estimates ----
 
 # |x| + 1 in the ordered field K, which is positive and larger than |x|. The estimate for products divides by it.
 # Example: x = -2 gives 3.
-abbrevTerm larger (K : OrderedField) (x : (rel (ring K))) : (rel (ring K)) := (radd (ring K) (fabs K x) (rone (ring K))) ;
-Schema larger_pos (K : OrderedField) (x : (rel (ring K))) : (flt K (rzero (ring K)) (larger K x)) := (fsuccessor_pos K (fabs K x) (fabs_nonneg K x)) ;
+abbrevTerm larger (x : Scalar) : Scalar := |x| + 1 ;
+Schema larger_pos (x : Scalar) : 0 < larger K x := fsuccessor_pos K (|x|) (fabs_nonneg K x) ;
 
 # (e/2) / (|x| + 1) in the ordered field K. If |y - y'| is less than it, then |x y - x y'| < e/2.
 # Example: x = 3 and e = 1: 1/8.
-abbrevTerm radius (K : OrderedField) (x : (rel (ring K))) (e : (rel (ring K))) : (rel (ring K)) := (rmul (ring K) (finv K (larger K x)) (rmul (ring K) (fhalf K) e)) ;
-Schema radius_pos (K : OrderedField) (x : (rel (ring K))) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) e)) : (flt K (rzero (ring K)) (radius K x e)) :=
-  (fquotient_pos K (larger K x) (rmul (ring K) (fhalf K) e) (larger_pos K x) (fhalf_of_pos K e h)) ;
+abbrevTerm radius (x e : Scalar) : Scalar := inv (larger K x) * (half * e) ;
+Schema radius_pos (x e : Scalar) (h : 0 < e) : 0 < radius K x e :=
+  fquotient_pos K (larger K x) (half * e) (larger_pos K x) (fhalf_of_pos K e h) ;
 
 # |u - x| < e/2 and |v - y| < e/2 give |(u + v) - (x + y)| < e
-Schema distance_sum (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (u : (rel (ring K))) (v : (rel (ring K))) (e : (rel (ring K)))
-    (h : ((ball K x (rmul (ring K) (fhalf K) e)) u)) (k : ((ball K y (rmul (ring K) (fhalf K) e)) v)) : ((ball K (radd (ring K) x y) e) (radd (ring K) u v)) :=
-  (fle_lt_trans K (distance K (radd (ring K) x y) (radd (ring K) u v)) (radd (ring K) (distance K x u) (distance K y v)) e
-    (fle_eq K (fabs K (radd (ring K) (rsub (ring K) u x) (rsub (ring K) v y))) (distance K (radd (ring K) x y) (radd (ring K) u v)) (radd (ring K) (distance K x u) (distance K y v)) (radd (ring K) (distance K x u) (distance K y v))
-      (eq_map (rel (ring K)) (rel (ring K)) (w. (fabs K w)) (radd (ring K) (rsub (ring K) u x) (rsub (ring K) v y)) (rsub (ring K) (radd (ring K) u v) (radd (ring K) x y))
-        (eq_sym (rel (ring K)) (rsub (ring K) (radd (ring K) u v) (radd (ring K) x y)) (radd (ring K) (rsub (ring K) u x) (rsub (ring K) v y)) (group_sum_sub (additive (ring K)) u v x y)))
-      (refl (radd (ring K) (distance K x u) (distance K y v)))
-      (fabs_triangle K (rsub (ring K) u x) (rsub (ring K) v y)))
-    (flt_eq K (radd (ring K) (distance K x u) (distance K y v)) (radd (ring K) (distance K x u) (distance K y v)) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e
-      (refl (radd (ring K) (distance K x u) (distance K y v))) (fhalf_sum K e)
-      (flt_add_both K (distance K x u) (rmul (ring K) (fhalf K) e) (distance K y v) (rmul (ring K) (fhalf K) e) h k))) ;
+Schema distance_sum (x y u v e : Scalar) (h : (ball K x (half * e)) u) (k : (ball K y (half * e)) v)
+    : (ball K (x + y) e) (u + v) :=
+  (fle_lt_trans K (distance K (x + y) (u + v)) (distance K x u + distance K y v) e
+    (fle_eq K (|u - x + (v - y)|) (distance K (x + y) (u + v)) (distance K x u + distance K y v)
+      (distance K x u + distance K y v)
+      (eq_map Scalar Scalar (w. |w|) (u - x + (v - y)) (u + v - (x + y))
+        (eq_sym Scalar (u + v - (x + y)) (u - x + (v - y)) (group_sum_sub Group u v x y)))
+      (refl (distance K x u + distance K y v))
+      (fabs_triangle K (u - x) (v - y)))
+    (flt_eq K (distance K x u + distance K y v) (distance K x u + distance K y v) (half * e + half * e) e
+      (refl (distance K x u + distance K y v))
+      (fhalf_sum K e)
+      (flt_add_both K (distance K x u) (half * e) (distance K y v) (half * e) h k))) ;
 
 # |z| <= c, 0 < c and |w| < e/c give |z w| < e
-Schema product_small (K : OrderedField) (z : (rel (ring K))) (w : (rel (ring K))) (c : (rel (ring K))) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) c)) (l : (fle K (fabs K z) c)) (k : (flt K (fabs K w) (rmul (ring K) (finv K c) e)))
-    : (flt K (fabs K (rmul (ring K) z w)) e) :=
-  (fle_lt_trans K (fabs K (rmul (ring K) z w)) (rmul (ring K) c (fabs K w)) e
-    (fle_eq K (rmul (ring K) (fabs K z) (fabs K w)) (fabs K (rmul (ring K) z w)) (rmul (ring K) c (fabs K w)) (rmul (ring K) c (fabs K w))
-      (eq_sym (rel (ring K)) (fabs K (rmul (ring K) z w)) (rmul (ring K) (fabs K z) (fabs K w)) (fabs_mul K z w)) (refl (rmul (ring K) c (fabs K w)))
-      (fmul_le_both K (fabs K z) c (fabs K w) (fabs K w) (fabs_nonneg K z) l (fabs_nonneg K w) (fle_refl K (fabs K w))))
-    (fmul_lt_of_quotient K c (fabs K w) e h k)) ;
+Schema product_small (z w c e : Scalar) (h : 0 < c) (l : |z| <= c) (k : |w| < inv c * e) : |z * w| < e :=
+  (fle_lt_trans K (|z * w|) (c * |w|) e
+    (fle_eq K (|z| * |w|) (|z * w|) (c * |w|) (c * |w|)
+      (eq_sym Scalar (|z * w|) (|z| * |w|) (fabs_mul K z w))
+      (refl (c * |w|))
+      (fmul_le_both K (|z|) c (|w|) (|w|) (fabs_nonneg K z) l (fabs_nonneg K w) (fle_refl K (|w|))))
+    (fmul_lt_of_quotient K c (|w|) e h k)) ;
 
 # |u - x| < 1 gives |u| <= |x| + 1
-Schema near_bounded (K : OrderedField) (x : (rel (ring K))) (u : (rel (ring K))) (h : (flt K (distance K x u) (rone (ring K)))) : (fle K (fabs K u) (larger K x)) :=
-  (fle_eq K (fabs K (radd (ring K) x (rsub (ring K) u x))) (fabs K u) (larger K x) (larger K x) (eq_map (rel (ring K)) (rel (ring K)) (w. (fabs K w)) (radd (ring K) x (rsub (ring K) u x)) u (group_add_sub (additive (ring K)) x u)) (refl (larger K x))
-    (fle_trans K (fabs K (radd (ring K) x (rsub (ring K) u x))) (radd (ring K) (fabs K x) (distance K x u)) (larger K x) (fabs_triangle K x (rsub (ring K) u x))
-      (fle_add_both K (fabs K x) (fabs K x) (distance K x u) (rone (ring K)) (fle_refl K (fabs K x)) (fst h)))) ;
+Schema near_bounded (x u : Scalar) (h : distance K x u < 1) : |u| <= larger K x :=
+  (fle_eq K (|x + (u - x)|) (|u|) (larger K x) (larger K x)
+    (eq_map Scalar Scalar (w. |w|) (x + (u - x)) u (group_add_sub Group x u))
+    (refl (larger K x))
+    (fle_trans K (|x + (u - x)|) (|x| + distance K x u) (larger K x) (fabs_triangle K x (u - x))
+      (fle_add_both K (|x|) (|x|) (distance K x u) 1 (fle_refl K (|x|)) (fst h)))) ;
+
+End ;
 
 # |u - x| < 1, |u - x| < radius y and |v - y| < radius x give |u v - x y| < e
-Schema distance_product (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (u : (rel (ring K))) (v : (rel (ring K))) (e : (rel (ring K)))
-    (one : (flt K (distance K x u) (rone (ring K)))) (h : (flt K (distance K x u) (radius K y e)))
-    (k : (flt K (distance K y v) (radius K x e))) : ((ball K (rmul (ring K) x y) e) (rmul (ring K) u v)) :=
-  (fle_lt_trans K (distance K (rmul (ring K) x y) (rmul (ring K) u v)) (radd (ring K) (fabs K (rmul (ring K) u (rsub (ring K) v y))) (fabs K (rmul (ring K) y (rsub (ring K) u x)))) e
-    (fle_eq K (fabs K (radd (ring K) (rmul (ring K) u (rsub (ring K) v y)) (rmul (ring K) y (rsub (ring K) u x)))) (distance K (rmul (ring K) x y) (rmul (ring K) u v)) (radd (ring K) (fabs K (rmul (ring K) u (rsub (ring K) v y))) (fabs K (rmul (ring K) y (rsub (ring K) u x)))) (radd (ring K) (fabs K (rmul (ring K) u (rsub (ring K) v y))) (fabs K (rmul (ring K) y (rsub (ring K) u x))))
-      (eq_map (rel (ring K)) (rel (ring K)) (w. (fabs K w)) (radd (ring K) (rmul (ring K) u (rsub (ring K) v y)) (rmul (ring K) y (rsub (ring K) u x))) (rsub (ring K) (rmul (ring K) u v) (rmul (ring K) x y))
-        (eq_sym (rel (ring K)) (rsub (ring K) (rmul (ring K) u v) (rmul (ring K) x y)) (radd (ring K) (rmul (ring K) u (rsub (ring K) v y)) (rmul (ring K) y (rsub (ring K) u x))) (product_difference K x y u v)))
-      (refl (radd (ring K) (fabs K (rmul (ring K) u (rsub (ring K) v y))) (fabs K (rmul (ring K) y (rsub (ring K) u x)))))
-      (fabs_triangle K (rmul (ring K) u (rsub (ring K) v y)) (rmul (ring K) y (rsub (ring K) u x))))
-    (flt_eq K (radd (ring K) (fabs K (rmul (ring K) u (rsub (ring K) v y))) (fabs K (rmul (ring K) y (rsub (ring K) u x)))) (radd (ring K) (fabs K (rmul (ring K) u (rsub (ring K) v y))) (fabs K (rmul (ring K) y (rsub (ring K) u x)))) (radd (ring K) (rmul (ring K) (fhalf K) e) (rmul (ring K) (fhalf K) e)) e
-      (refl (radd (ring K) (fabs K (rmul (ring K) u (rsub (ring K) v y))) (fabs K (rmul (ring K) y (rsub (ring K) u x))))) (fhalf_sum K e)
-      (flt_add_both K (fabs K (rmul (ring K) u (rsub (ring K) v y))) (rmul (ring K) (fhalf K) e) (fabs K (rmul (ring K) y (rsub (ring K) u x))) (rmul (ring K) (fhalf K) e)
-        (product_small K u (rsub (ring K) v y) (larger K x) (rmul (ring K) (fhalf K) e) (larger_pos K x) (near_bounded K x u one) k)
-        (product_small K y (rsub (ring K) u x) (larger K y) (rmul (ring K) (fhalf K) e) (larger_pos K y)
-          (fst (fabove K (fabs K y) (rone (ring K)) (fzero_lt_one K))) h)))) ;
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+Schema distance_product (x y u v e : Scalar) (one : distance K x u < 1) (h : distance K x u < radius K y e)
+    (k : distance K y v < radius K x e) : (ball K (x * y) e) (u * v) :=
+  (fle_lt_trans K (distance K (x * y) (u * v)) (|u * (v - y)| + |y * (u - x)|) e
+    (fle_eq K (|u * (v - y) + y * (u - x)|) (distance K (x * y) (u * v)) (|u * (v - y)| + |y * (u - x)|)
+      (|u * (v - y)| + |y * (u - x)|)
+      (eq_map Scalar Scalar (w. |w|) (u * (v - y) + y * (u - x)) (u * v - x * y)
+        (eq_sym Scalar (u * v - x * y) (u * (v - y) + y * (u - x)) (product_difference K x y u v)))
+      (refl (|u * (v - y)| + |y * (u - x)|))
+      (fabs_triangle K (u * (v - y)) (y * (u - x))))
+    (flt_eq K (|u * (v - y)| + |y * (u - x)|) (|u * (v - y)| + |y * (u - x)|) (half * e + half * e) e
+      (refl (|u * (v - y)| + |y * (u - x)|))
+      (fhalf_sum K e)
+      (flt_add_both K (|u * (v - y)|) (half * e) (|y * (u - x)|) (half * e)
+        (product_small K u (v - y) (larger K x) (half * e) (larger_pos K x) (near_bounded K x u one) k)
+        (product_small K y (u - x) (larger K y) (half * e) (larger_pos K y)
+          (fst (fabove K (|y|) 1 (fzero_lt_one K)))
+          h)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
 
 # ---- the operations of K are continuous ----
 
 # The sum as a map (x, y) -> x + y from K × K to K, for the ordered field K with its order topology.
 # Example: (1, 2) goes to 3.
-abbrevTerm sumMap (K : OrderedField) : (SpaceMap (product (orderSpace K) (orderSpace K)) (orderSpace K)) := (fn (p : (Pairs (orderSpace K) (orderSpace K))) => (radd (ring K) (fst p) (snd p))) ;
+abbrevTerm sumMap : SpaceMap (product (orderSpace K) (orderSpace K)) (orderSpace K) :=
+  (fn (p : Pairs (orderSpace K) (orderSpace K)) => fst p + snd p) ;
 
 # The product as a map (x, y) -> x y from K × K to K, for the ordered field K with its order topology.
 # Example: (2, 3) goes to 6.
-abbrevTerm productMap (K : OrderedField) : (SpaceMap (product (orderSpace K) (orderSpace K)) (orderSpace K)) := (fn (p : (Pairs (orderSpace K) (orderSpace K))) => (rmul (ring K) (fst p) (snd p))) ;
+abbrevTerm productMap : SpaceMap (product (orderSpace K) (orderSpace K)) (orderSpace K) :=
+  (fn (p : Pairs (orderSpace K) (orderSpace K)) => fst p * snd p) ;
 
 # The map x -> -x from K to K, for the ordered field K with its order topology.
 # Example: 2 goes to -2.
-abbrevTerm negation (K : OrderedField) : (SpaceMap (orderSpace K) (orderSpace K)) := (fn (x : (rel (ring K))) => (rneg (ring K) x)) ;
+abbrevTerm negation : SpaceMap (orderSpace K) (orderSpace K) := (fn (x : Scalar) => -x) ;
 
-Schema continuous_sum_map (K : OrderedField) : (Continuous (product (orderSpace K) (orderSpace K)) (orderSpace K) (sumMap K)) :=
-  (continuous_into_order (product (orderSpace K) (orderSpace K)) K (sumMap K) (p. e. h.
-    (inside (Pairs (orderSpace K) (orderSpace K)) (productOpens (orderSpace K) (orderSpace K)) (preimage (product (orderSpace K) (orderSpace K)) (orderSpace K) (sumMap K) (ball K (radd (ring K) (fst p) (snd p)) e)) p
-      (box (orderSpace K) (orderSpace K) (ball K (fst p) (rmul (ring K) (fhalf K) e)) (ball K (snd p) (rmul (ring K) (fhalf K) e)))
-      (box_open (orderSpace K) (orderSpace K) (ball K (fst p) (rmul (ring K) (fhalf K) e)) (ball K (snd p) (rmul (ring K) (fhalf K) e))
-        (ball_open K (fst p) (rmul (ring K) (fhalf K) e)) (ball_open K (snd p) (rmul (ring K) (fhalf K) e)))
-      (both ((ball K (fst p) (rmul (ring K) (fhalf K) e)) (fst p)) ((ball K (snd p) (rmul (ring K) (fhalf K) e)) (snd p))
-        (ball_center K (fst p) (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e h)) (ball_center K (snd p) (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e h)))
-      (fn (q : (Pairs (orderSpace K) (orderSpace K))) => (fn (b : ((box (orderSpace K) (orderSpace K) (ball K (fst p) (rmul (ring K) (fhalf K) e)) (ball K (snd p) (rmul (ring K) (fhalf K) e))) q)) =>
-        (distance_sum K (fst p) (snd p) (fst q) (snd q) e (fst b) (snd b))))))) ;
+Schema continuous_sum_map : Continuous (product (orderSpace K) (orderSpace K)) (orderSpace K) (sumMap K) :=
+  (continuous_into_order (product (orderSpace K) (orderSpace K)) K (sumMap K)
+    (p. e. h. (inside (Pairs (orderSpace K) (orderSpace K))
+        (productOpens (orderSpace K) (orderSpace K))
+        (preimage (product (orderSpace K) (orderSpace K)) (orderSpace K) (sumMap K)
+          (ball K (fst p + snd p) e))
+        p
+        (box (orderSpace K) (orderSpace K) (ball K (fst p) (half * e)) (ball K (snd p) (half * e)))
+        (box_open (orderSpace K) (orderSpace K) (ball K (fst p) (half * e)) (ball K (snd p) (half * e))
+          (ball_open K (fst p) (half * e))
+          (ball_open K (snd p) (half * e)))
+        (both ((ball K (fst p) (half * e)) (fst p)) ((ball K (snd p) (half * e)) (snd p))
+          (ball_center K (fst p) (half * e) (fhalf_of_pos K e h))
+          (ball_center K (snd p) (half * e) (fhalf_of_pos K e h)))
+        (fn (q : Pairs (orderSpace K) (orderSpace K))
+           (b : (box (orderSpace K) (orderSpace K) (ball K (fst p) (half * e)) (ball K (snd p) (half * e))) q) =>
+          distance_sum K (fst p) (snd p) (fst q) (snd q) e (fst b) (snd b))))) ;
 
-Schema continuous_negation (K : OrderedField) : (Continuous (orderSpace K) (orderSpace K) (negation K)) :=
-  (continuous_into_order (orderSpace K) K (negation K) (x. e. h.
-    (inside (rel (ring K)) (orderOpens K) (preimage (orderSpace K) (orderSpace K) (negation K) (ball K (rneg (ring K) x) e)) x (ball K x e) (ball_open K x e) (ball_center K x e h)
-      (fn (y : (rel (ring K))) => (fn (b : ((ball K x e) y)) =>
-        (flt_eq K (distance K x y) (distance K (rneg (ring K) x) (rneg (ring K) y)) e e
-          (eq_trans (rel (ring K)) (distance K x y) (fabs K (rneg (ring K) (rsub (ring K) y x))) (distance K (rneg (ring K) x) (rneg (ring K) y)) (eq_sym (rel (ring K)) (fabs K (rneg (ring K) (rsub (ring K) y x))) (fabs K (rsub (ring K) y x)) (fabs_neg K (rsub (ring K) y x)))
-            (eq_map (rel (ring K)) (rel (ring K)) (w. (fabs K w)) (rneg (ring K) (rsub (ring K) y x)) (rsub (ring K) (rneg (ring K) y) (rneg (ring K) x)) (group_neg_add (additive (ring K)) y (rneg (ring K) x))))
-          (refl e) b)))))) ;
+Schema continuous_negation : Continuous (orderSpace K) (orderSpace K) (negation K) :=
+  (continuous_into_order (orderSpace K) K (negation K)
+    (x. e. h. (inside Scalar (orderOpens K)
+        (preimage (orderSpace K) (orderSpace K) (negation K) (ball K (-x) e))
+        x
+        (ball K x e)
+        (ball_open K x e)
+        (ball_center K x e h)
+        (fn (y : Scalar) (b : (ball K x e) y) =>
+          (flt_eq K (distance K x y) (distance K (-x) (-y)) e e
+            (calc distance K x y
+              = | -(y - x)|           by eq_sym Scalar (| -(y - x)|) (|y - x|) (fabs_neg K (y - x))
+              = distance K (-x) (-y)
+                  by eq_map Scalar Scalar (w. |w|) (-(y - x)) (-y - (-x)) (group_neg_add Group y (-x)))
+            (refl e)
+            b))))) ;
 
 # the ball around x has a radius d <= 1 and d <= (e/2)/(|y| + 1), the one around y the radius (e/2)/(|x| + 1)
-Schema continuous_product_map (K : OrderedField) : (Continuous (product (orderSpace K) (orderSpace K)) (orderSpace K) (productMap K)) :=
-  (continuous_into_order (product (orderSpace K) (orderSpace K)) K (productMap K) (p. e. h. (exists_elim (d. m.
-    (inside (Pairs (orderSpace K) (orderSpace K)) (productOpens (orderSpace K) (orderSpace K)) (preimage (product (orderSpace K) (orderSpace K)) (orderSpace K) (productMap K) (ball K (rmul (ring K) (fst p) (snd p)) e)) p
-      (box (orderSpace K) (orderSpace K) (ball K (fst p) d) (ball K (snd p) (radius K (fst p) e)))
-      (box_open (orderSpace K) (orderSpace K) (ball K (fst p) d) (ball K (snd p) (radius K (fst p) e))
-        (ball_open K (fst p) d) (ball_open K (snd p) (radius K (fst p) e)))
-      (both ((ball K (fst p) d) (fst p)) ((ball K (snd p) (radius K (fst p) e)) (snd p))
-        (ball_center K (fst p) d (fst m))
-        (ball_center K (snd p) (radius K (fst p) e)
-          (radius_pos K (fst p) e h)))
-      (fn (q : (Pairs (orderSpace K) (orderSpace K))) => (fn (b : ((box (orderSpace K) (orderSpace K) (ball K (fst p) d) (ball K (snd p) (radius K (fst p) e))) q)) =>
-        (distance_product K (fst p) (snd p) (fst q) (snd q) e
-          (flt_le_trans K (distance K (fst p) (fst q)) d (rone (ring K)) (fst b) (fst (snd m)))
-          (flt_le_trans K (distance K (fst p) (fst q)) d (radius K (snd p) e) (fst b) (snd (snd m)))
-          (snd b))))))
-    (smaller_above K (rone (ring K)) (radius K (snd p) e) (rzero (ring K)) (fzero_lt_one K)
-      (radius_pos K (snd p) e h))))) ;
+Schema continuous_product_map : Continuous (product (orderSpace K) (orderSpace K)) (orderSpace K) (productMap K) :=
+  (continuous_into_order (product (orderSpace K) (orderSpace K)) K (productMap K)
+    (p. e. h. (exists_elim
+        (d. m. (inside (Pairs (orderSpace K) (orderSpace K))
+            (productOpens (orderSpace K) (orderSpace K))
+            (preimage (product (orderSpace K) (orderSpace K)) (orderSpace K) (productMap K)
+              (ball K (fst p * snd p) e))
+            p
+            (box (orderSpace K) (orderSpace K) (ball K (fst p) d) (ball K (snd p) (radius K (fst p) e)))
+            (box_open (orderSpace K) (orderSpace K) (ball K (fst p) d) (ball K (snd p) (radius K (fst p) e))
+              (ball_open K (fst p) d)
+              (ball_open K (snd p) (radius K (fst p) e)))
+            (both ((ball K (fst p) d) (fst p))
+              ((ball K (snd p) (radius K (fst p) e)) (snd p))
+              (ball_center K (fst p) d (fst m))
+              (ball_center K (snd p) (radius K (fst p) e) (radius_pos K (fst p) e h)))
+            (fn (q : Pairs (orderSpace K) (orderSpace K))
+               (b : (box (orderSpace K) (orderSpace K) (ball K (fst p) d) (ball K (snd p) (radius K (fst p) e))) q)
+               =>
+              (distance_product K (fst p) (snd p) (fst q) (snd q) e
+                (flt_le_trans K (distance K (fst p) (fst q)) d 1 (fst b) (fst (snd m)))
+                (flt_le_trans K (distance K (fst p) (fst q)) d (radius K (snd p) e) (fst b) (snd (snd m)))
+                (snd b)))))
+        (smaller_above K 1 (radius K (snd p) e) 0 (fzero_lt_one K) (radius_pos K (snd p) e h))))) ;
+
+End ;
+
+Section (T : TopSpace) (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
 
 # ---- continuous functions on a space, with values in K ----
 
 # The function x -> f(x) + g(x) on the space T, for two functions f and g with values in the ordered field K.
 # Example: f(x) = x^2 and g(x) = 1 on the real line: x^2 + 1.
-abbrevTerm sumOf (T : TopSpace) (K : OrderedField) (f : (SpaceMap T (orderSpace K))) (g : (SpaceMap T (orderSpace K))) : (SpaceMap T (orderSpace K)) := (fn (x : (pt T)) => (radd (ring K) (f x) (g x))) ;
+abbrevTerm sumOf (f g : SpaceMap T (orderSpace K)) : SpaceMap T (orderSpace K) :=
+  (fn (x : pt T) => f x + g x) ;
 
 # The function x -> f(x) g(x) on the space T, for two functions f and g with values in the ordered field K.
 # Example: f(x) = x and g(x) = sin(x) on the real line: x sin(x).
-abbrevTerm productOf (T : TopSpace) (K : OrderedField) (f : (SpaceMap T (orderSpace K))) (g : (SpaceMap T (orderSpace K))) : (SpaceMap T (orderSpace K)) := (fn (x : (pt T)) => (rmul (ring K) (f x) (g x))) ;
+abbrevTerm productOf (f g : SpaceMap T (orderSpace K)) : SpaceMap T (orderSpace K) :=
+  (fn (x : pt T) => f x * g x) ;
 
 # The function x -> -f(x) on the space T, for a function f with values in the ordered field K.
 # Example: f(x) = x^2 on the real line: -x^2.
-abbrevTerm negationOf (T : TopSpace) (K : OrderedField) (f : (SpaceMap T (orderSpace K))) : (SpaceMap T (orderSpace K)) := (fn (x : (pt T)) => (rneg (ring K) (f x))) ;
+abbrevTerm negationOf (f : SpaceMap T (orderSpace K)) : SpaceMap T (orderSpace K) := (fn (x : pt T) => -f x) ;
 
-Schema continuous_sum (T : TopSpace) (K : OrderedField) (f : (SpaceMap T (orderSpace K))) (g : (SpaceMap T (orderSpace K))) (cf : (Continuous T (orderSpace K) f)) (cg : (Continuous T (orderSpace K) g))
-    : (Continuous T (orderSpace K) (sumOf T K f g)) :=
-  (continuous_compose T (product (orderSpace K) (orderSpace K)) (orderSpace K) (sumMap K) (pairing T (orderSpace K) (orderSpace K) f g) (continuous_sum_map K) (continuous_pairing T (orderSpace K) (orderSpace K) f g cf cg)) ;
+Schema continuous_sum (f g : SpaceMap T (orderSpace K)) (cf : Continuous T (orderSpace K) f)
+    (cg : Continuous T (orderSpace K) g) : Continuous T (orderSpace K) (sumOf T K f g) :=
+  (continuous_compose T (product (orderSpace K) (orderSpace K)) (orderSpace K) (sumMap K)
+    (pairing T (orderSpace K) (orderSpace K) f g)
+    (continuous_sum_map K)
+    (continuous_pairing T (orderSpace K) (orderSpace K) f g cf cg)) ;
 
-Schema continuous_product (T : TopSpace) (K : OrderedField) (f : (SpaceMap T (orderSpace K))) (g : (SpaceMap T (orderSpace K))) (cf : (Continuous T (orderSpace K) f)) (cg : (Continuous T (orderSpace K) g))
-    : (Continuous T (orderSpace K) (productOf T K f g)) :=
-  (continuous_compose T (product (orderSpace K) (orderSpace K)) (orderSpace K) (productMap K) (pairing T (orderSpace K) (orderSpace K) f g) (continuous_product_map K) (continuous_pairing T (orderSpace K) (orderSpace K) f g cf cg)) ;
+Schema continuous_product (f g : SpaceMap T (orderSpace K)) (cf : Continuous T (orderSpace K) f)
+    (cg : Continuous T (orderSpace K) g) : Continuous T (orderSpace K) (productOf T K f g) :=
+  (continuous_compose T (product (orderSpace K) (orderSpace K)) (orderSpace K) (productMap K)
+    (pairing T (orderSpace K) (orderSpace K) f g)
+    (continuous_product_map K)
+    (continuous_pairing T (orderSpace K) (orderSpace K) f g cf cg)) ;
 
-Schema continuous_negation_of (T : TopSpace) (K : OrderedField) (f : (SpaceMap T (orderSpace K))) (cf : (Continuous T (orderSpace K) f)) : (Continuous T (orderSpace K) (negationOf T K f)) :=
-  (continuous_compose T (orderSpace K) (orderSpace K) (negation K) f (continuous_negation K) cf) ;
+Schema continuous_negation_of (f : SpaceMap T (orderSpace K)) (cf : Continuous T (orderSpace K) f)
+    : Continuous T (orderSpace K) (negationOf T K f) :=
+  continuous_compose T (orderSpace K) (orderSpace K) (negation K) f (continuous_negation K) cf ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
 
 # ---- K^n ----
 
 # The space K^n with the product topology, for the ordered field K. K^0 has one point, and K^(n+1) = K^n × K.
 # Example: K the real numbers and n = 3: the space R^3.
-abbrevTerm coordinateSpace (K : OrderedField) (n : Nat) : TopSpace := (power (orderSpace K) n) ;
+abbrevTerm coordinateSpace (n : Nat) : TopSpace := power (orderSpace K) n ;
 
-Schema coordinate_space_hausdorff (K : OrderedField) (n : Nat) : (Hausdorff (coordinateSpace K n)) :=
-  (hausdorff_power (orderSpace K) (fn (x : (rel (ring K))) => (fn (y : (rel (ring K))) => (feq_or_ne K x y))) (hausdorff_order K) n) ;
+Schema coordinate_space_hausdorff (n : Nat) : Hausdorff (coordinateSpace K n) :=
+  hausdorff_power (orderSpace K) (fn (x y : Scalar) => feq_or_ne K x y) (hausdorff_order K) n ;
 
 # The sum on S × K, from a sum s on S: (p, x) + (q, y) = (s(p, q), x + y). With it the sum of K^(n+1) is made from that of K^n.
 # Example: S the real line with its sum: (1, 2) + (3, 4) = (4, 6) in the plane.
-abbrevTerm sumStep (K : OrderedField) (S : TopSpace) (s : (SpaceMap (product S S) S)) : (SpaceMap (product (product S (orderSpace K)) (product S (orderSpace K))) (product S (orderSpace K))) :=
-  (fn (p : (Pairs (product S (orderSpace K)) (product S (orderSpace K)))) =>
-    (pairOf S (orderSpace K) (s (pairOf S S (fst (fst p)) (fst (snd p)))) (radd (ring K) (snd (fst p)) (snd (snd p))))) ;
+abbrevTerm sumStep (S : TopSpace) (s : SpaceMap (product S S) S)
+    : SpaceMap (product (product S (orderSpace K)) (product S (orderSpace K))) (product S (orderSpace K)) :=
+  (fn (p : Pairs (product S (orderSpace K)) (product S (orderSpace K))) =>
+    pairOf S (orderSpace K) (s (pairOf S S (fst (fst p)) (fst (snd p)))) (snd (fst p) + snd (snd p))) ;
 
 # The sum (p, q) -> p + q of the vectors of K^n, coordinate by coordinate, as a map from K^n × K^n to K^n.
 # Example: n = 2: (1, 2) + (3, 4) = (4, 6).
-abbrevTerm vectorSum (K : OrderedField) (n : Nat) : (SpaceMap (product (coordinateSpace K n) (coordinateSpace K n)) (coordinateSpace K n)) :=
-  (nat_rec (k. (SpaceMap (product (coordinateSpace K k) (coordinateSpace K k)) (coordinateSpace K k)))
-    (fn (p : (Pairs (coordinateSpace K 0) (coordinateSpace K 0))) => (nil False))
-    (k. s. (sumStep K (coordinateSpace K k) s)) n) ;
+abbrevTerm vectorSum (n : Nat)
+    : SpaceMap (product (coordinateSpace K n) (coordinateSpace K n)) (coordinateSpace K n) :=
+  (nat_rec
+    (k. SpaceMap (product (coordinateSpace K k) (coordinateSpace K k)) (coordinateSpace K k))
+    (fn (p : Pairs (coordinateSpace K zero) (coordinateSpace K zero)) => nil False)
+    (k. s. sumStep K (coordinateSpace K k) s)
+    n) ;
 
 # The multiples on S × K, from a multiplication s of S by numbers: c (p, x) = (s(c, p), c x). With it the multiples in K^(n+1) are made from those in
 # K^n.
 # Example: S the real line with its product: 3 (1, 2) = (3, 6) in the plane.
-abbrevTerm scaleStep (K : OrderedField) (S : TopSpace) (s : (SpaceMap (product (orderSpace K) S) S)) : (SpaceMap (product (orderSpace K) (product S (orderSpace K))) (product S (orderSpace K))) :=
-  (fn (p : (Pairs (orderSpace K) (product S (orderSpace K)))) =>
-    (pairOf S (orderSpace K) (s (pairOf (orderSpace K) S (fst p) (fst (snd p)))) (rmul (ring K) (fst p) (snd (snd p))))) ;
+abbrevTerm scaleStep (S : TopSpace) (s : SpaceMap (product (orderSpace K) S) S)
+    : SpaceMap (product (orderSpace K) (product S (orderSpace K))) (product S (orderSpace K)) :=
+  (fn (p : Pairs (orderSpace K) (product S (orderSpace K))) =>
+    pairOf S (orderSpace K) (s (pairOf (orderSpace K) S (fst p) (fst (snd p)))) (fst p * snd (snd p))) ;
 
 # The multiple (c, p) -> c p of a vector p of K^n by a number c, as a map from K × K^n to K^n.
 # Example: n = 2: 3 (1, 2) = (3, 6).
-abbrevTerm vectorScale (K : OrderedField) (n : Nat) : (SpaceMap (product (orderSpace K) (coordinateSpace K n)) (coordinateSpace K n)) :=
-  (nat_rec (k. (SpaceMap (product (orderSpace K) (coordinateSpace K k)) (coordinateSpace K k)))
-    (fn (p : (Pairs (orderSpace K) (coordinateSpace K 0))) => (nil False))
-    (k. s. (scaleStep K (coordinateSpace K k) s)) n) ;
+abbrevTerm vectorScale (n : Nat) : SpaceMap (product (orderSpace K) (coordinateSpace K n)) (coordinateSpace K n) :=
+  (nat_rec
+    (k. SpaceMap (product (orderSpace K) (coordinateSpace K k)) (coordinateSpace K k))
+    (fn (p : Pairs (orderSpace K) (coordinateSpace K zero)) => nil False)
+    (k. s. scaleStep K (coordinateSpace K k) s)
+    n) ;
 
-Schema continuous_sum_step (K : OrderedField) (S : TopSpace) (s : (SpaceMap (product S S) S)) (c : (Continuous (product S S) S s))
-    : (Continuous (product (product S (orderSpace K)) (product S (orderSpace K))) (product S (orderSpace K)) (sumStep K S s)) :=
-  (continuous_pairing (product (product S (orderSpace K)) (product S (orderSpace K))) S (orderSpace K)
-    (fn (p : (Pairs (product S (orderSpace K)) (product S (orderSpace K)))) => (s (pairOf S S (fst (fst p)) (fst (snd p)))))
-    (fn (p : (Pairs (product S (orderSpace K)) (product S (orderSpace K)))) => (radd (ring K) (snd (fst p)) (snd (snd p))))
-    (continuous_compose (product (product S (orderSpace K)) (product S (orderSpace K))) (product S S) S s
-      (fn (p : (Pairs (product S (orderSpace K)) (product S (orderSpace K)))) => (pairOf S S (fst (fst p)) (fst (snd p)))) c
-      (continuous_pairing (product (product S (orderSpace K)) (product S (orderSpace K))) S S
-        (fn (p : (Pairs (product S (orderSpace K)) (product S (orderSpace K)))) => (fst (fst p))) (fn (p : (Pairs (product S (orderSpace K)) (product S (orderSpace K)))) => (fst (snd p)))
-        (continuous_compose (product (product S (orderSpace K)) (product S (orderSpace K))) (product S (orderSpace K)) S (firstOf S (orderSpace K)) (firstOf (product S (orderSpace K)) (product S (orderSpace K)))
-          (continuous_first S (orderSpace K)) (continuous_first (product S (orderSpace K)) (product S (orderSpace K))))
-        (continuous_compose (product (product S (orderSpace K)) (product S (orderSpace K))) (product S (orderSpace K)) S (firstOf S (orderSpace K)) (secondOf (product S (orderSpace K)) (product S (orderSpace K)))
-          (continuous_first S (orderSpace K)) (continuous_second (product S (orderSpace K)) (product S (orderSpace K))))))
-    (continuous_sum (product (product S (orderSpace K)) (product S (orderSpace K))) K
-      (fn (p : (Pairs (product S (orderSpace K)) (product S (orderSpace K)))) => (snd (fst p))) (fn (p : (Pairs (product S (orderSpace K)) (product S (orderSpace K)))) => (snd (snd p)))
-      (continuous_compose (product (product S (orderSpace K)) (product S (orderSpace K))) (product S (orderSpace K)) (orderSpace K) (secondOf S (orderSpace K)) (firstOf (product S (orderSpace K)) (product S (orderSpace K)))
-        (continuous_second S (orderSpace K)) (continuous_first (product S (orderSpace K)) (product S (orderSpace K))))
-      (continuous_compose (product (product S (orderSpace K)) (product S (orderSpace K))) (product S (orderSpace K)) (orderSpace K) (secondOf S (orderSpace K)) (secondOf (product S (orderSpace K)) (product S (orderSpace K)))
-        (continuous_second S (orderSpace K)) (continuous_second (product S (orderSpace K)) (product S (orderSpace K)))))) ;
+Schema continuous_sum_step (S : TopSpace) (s : SpaceMap (product S S) S) (c : Continuous (product S S) S s)
+    : Continuous (product (product S (orderSpace K)) (product S (orderSpace K))) (product S (orderSpace K)) (sumStep K S s) :=
+  (continuous_pairing
+    (product (product S (orderSpace K)) (product S (orderSpace K)))
+    S
+    (orderSpace K)
+    (fn (p : Pairs (product S (orderSpace K)) (product S (orderSpace K))) =>
+      s (pairOf S S (fst (fst p)) (fst (snd p))))
+    (fn (p : Pairs (product S (orderSpace K)) (product S (orderSpace K))) => snd (fst p) + snd (snd p))
+    (continuous_compose
+      (product (product S (orderSpace K)) (product S (orderSpace K)))
+      (product S S)
+      S
+      s
+      (fn (p : Pairs (product S (orderSpace K)) (product S (orderSpace K))) =>
+        pairOf S S (fst (fst p)) (fst (snd p)))
+      c
+      (continuous_pairing
+        (product (product S (orderSpace K)) (product S (orderSpace K)))
+        S
+        S
+        (fn (p : Pairs (product S (orderSpace K)) (product S (orderSpace K))) => fst (fst p))
+        (fn (p : Pairs (product S (orderSpace K)) (product S (orderSpace K))) => fst (snd p))
+        (continuous_compose
+          (product (product S (orderSpace K)) (product S (orderSpace K)))
+          (product S (orderSpace K))
+          S
+          (firstOf S (orderSpace K))
+          (firstOf (product S (orderSpace K)) (product S (orderSpace K)))
+          (continuous_first S (orderSpace K))
+          (continuous_first (product S (orderSpace K)) (product S (orderSpace K))))
+        (continuous_compose
+          (product (product S (orderSpace K)) (product S (orderSpace K)))
+          (product S (orderSpace K))
+          S
+          (firstOf S (orderSpace K))
+          (secondOf (product S (orderSpace K)) (product S (orderSpace K)))
+          (continuous_first S (orderSpace K))
+          (continuous_second (product S (orderSpace K)) (product S (orderSpace K))))))
+    (continuous_sum
+      (product (product S (orderSpace K)) (product S (orderSpace K)))
+      K
+      (fn (p : Pairs (product S (orderSpace K)) (product S (orderSpace K))) => snd (fst p))
+      (fn (p : Pairs (product S (orderSpace K)) (product S (orderSpace K))) => snd (snd p))
+      (continuous_compose
+        (product (product S (orderSpace K)) (product S (orderSpace K)))
+        (product S (orderSpace K))
+        (orderSpace K)
+        (secondOf S (orderSpace K))
+        (firstOf (product S (orderSpace K)) (product S (orderSpace K)))
+        (continuous_second S (orderSpace K))
+        (continuous_first (product S (orderSpace K)) (product S (orderSpace K))))
+      (continuous_compose
+        (product (product S (orderSpace K)) (product S (orderSpace K)))
+        (product S (orderSpace K))
+        (orderSpace K)
+        (secondOf S (orderSpace K))
+        (secondOf (product S (orderSpace K)) (product S (orderSpace K)))
+        (continuous_second S (orderSpace K))
+        (continuous_second (product S (orderSpace K)) (product S (orderSpace K)))))) ;
 
-Schema continuous_scale_step (K : OrderedField) (S : TopSpace) (s : (SpaceMap (product (orderSpace K) S) S)) (c : (Continuous (product (orderSpace K) S) S s))
-    : (Continuous (product (orderSpace K) (product S (orderSpace K))) (product S (orderSpace K)) (scaleStep K S s)) :=
-  (continuous_pairing (product (orderSpace K) (product S (orderSpace K))) S (orderSpace K)
-    (fn (p : (Pairs (orderSpace K) (product S (orderSpace K)))) => (s (pairOf (orderSpace K) S (fst p) (fst (snd p)))))
-    (fn (p : (Pairs (orderSpace K) (product S (orderSpace K)))) => (rmul (ring K) (fst p) (snd (snd p))))
-    (continuous_compose (product (orderSpace K) (product S (orderSpace K))) (product (orderSpace K) S) S s
-      (fn (p : (Pairs (orderSpace K) (product S (orderSpace K)))) => (pairOf (orderSpace K) S (fst p) (fst (snd p)))) c
-      (continuous_pairing (product (orderSpace K) (product S (orderSpace K))) (orderSpace K) S (firstOf (orderSpace K) (product S (orderSpace K))) (fn (p : (Pairs (orderSpace K) (product S (orderSpace K)))) => (fst (snd p)))
+Schema continuous_scale_step (S : TopSpace) (s : SpaceMap (product (orderSpace K) S) S)
+    (c : Continuous (product (orderSpace K) S) S s)
+    : Continuous (product (orderSpace K) (product S (orderSpace K))) (product S (orderSpace K)) (scaleStep K S s) :=
+  (continuous_pairing
+    (product (orderSpace K) (product S (orderSpace K)))
+    S
+    (orderSpace K)
+    (fn (p : Pairs (orderSpace K) (product S (orderSpace K))) =>
+      s (pairOf (orderSpace K) S (fst p) (fst (snd p))))
+    (fn (p : Pairs (orderSpace K) (product S (orderSpace K))) => fst p * snd (snd p))
+    (continuous_compose
+      (product (orderSpace K) (product S (orderSpace K)))
+      (product (orderSpace K) S)
+      S
+      s
+      (fn (p : Pairs (orderSpace K) (product S (orderSpace K))) =>
+        pairOf (orderSpace K) S (fst p) (fst (snd p)))
+      c
+      (continuous_pairing
+        (product (orderSpace K) (product S (orderSpace K)))
+        (orderSpace K)
+        S
+        (firstOf (orderSpace K) (product S (orderSpace K)))
+        (fn (p : Pairs (orderSpace K) (product S (orderSpace K))) => fst (snd p))
         (continuous_first (orderSpace K) (product S (orderSpace K)))
-        (continuous_compose (product (orderSpace K) (product S (orderSpace K))) (product S (orderSpace K)) S (firstOf S (orderSpace K)) (secondOf (orderSpace K) (product S (orderSpace K)))
-          (continuous_first S (orderSpace K)) (continuous_second (orderSpace K) (product S (orderSpace K))))))
-    (continuous_product (product (orderSpace K) (product S (orderSpace K))) K (firstOf (orderSpace K) (product S (orderSpace K))) (fn (p : (Pairs (orderSpace K) (product S (orderSpace K)))) => (snd (snd p)))
+        (continuous_compose
+          (product (orderSpace K) (product S (orderSpace K)))
+          (product S (orderSpace K))
+          S
+          (firstOf S (orderSpace K))
+          (secondOf (orderSpace K) (product S (orderSpace K)))
+          (continuous_first S (orderSpace K))
+          (continuous_second (orderSpace K) (product S (orderSpace K))))))
+    (continuous_product
+      (product (orderSpace K) (product S (orderSpace K)))
+      K
+      (firstOf (orderSpace K) (product S (orderSpace K)))
+      (fn (p : Pairs (orderSpace K) (product S (orderSpace K))) => snd (snd p))
       (continuous_first (orderSpace K) (product S (orderSpace K)))
-      (continuous_compose (product (orderSpace K) (product S (orderSpace K))) (product S (orderSpace K)) (orderSpace K) (secondOf S (orderSpace K)) (secondOf (orderSpace K) (product S (orderSpace K)))
-        (continuous_second S (orderSpace K)) (continuous_second (orderSpace K) (product S (orderSpace K)))))) ;
+      (continuous_compose
+        (product (orderSpace K) (product S (orderSpace K)))
+        (product S (orderSpace K))
+        (orderSpace K)
+        (secondOf S (orderSpace K))
+        (secondOf (orderSpace K) (product S (orderSpace K)))
+        (continuous_second S (orderSpace K))
+        (continuous_second (orderSpace K) (product S (orderSpace K)))))) ;
 
-Schema continuous_vector_sum (K : OrderedField) (n : Nat)
-    : (Continuous (product (coordinateSpace K n) (coordinateSpace K n)) (coordinateSpace K n) (vectorSum K n)) :=
-  (nat_rec (k. (Continuous (product (coordinateSpace K k) (coordinateSpace K k)) (coordinateSpace K k) (vectorSum K k)))
-    (continuous_constant (product (coordinateSpace K 0) (coordinateSpace K 0)) (coordinateSpace K 0) (nil False))
-    (k. c. (continuous_sum_step K (coordinateSpace K k) (vectorSum K k) c)) n) ;
+Schema continuous_vector_sum (n : Nat)
+    : Continuous (product (coordinateSpace K n) (coordinateSpace K n)) (coordinateSpace K n) (vectorSum K n) :=
+  (nat_rec
+    (k. Continuous (product (coordinateSpace K k) (coordinateSpace K k)) (coordinateSpace K k) (vectorSum K k))
+    (continuous_constant
+      (product (coordinateSpace K zero) (coordinateSpace K zero))
+      (coordinateSpace K zero)
+      (nil False))
+    (k. c. continuous_sum_step K (coordinateSpace K k) (vectorSum K k) c)
+    n) ;
 
-Schema continuous_vector_scale (K : OrderedField) (n : Nat)
-    : (Continuous (product (orderSpace K) (coordinateSpace K n)) (coordinateSpace K n) (vectorScale K n)) :=
-  (nat_rec (k. (Continuous (product (orderSpace K) (coordinateSpace K k)) (coordinateSpace K k) (vectorScale K k)))
-    (continuous_constant (product (orderSpace K) (coordinateSpace K 0)) (coordinateSpace K 0) (nil False))
-    (k. c. (continuous_scale_step K (coordinateSpace K k) (vectorScale K k) c)) n) ;
+Schema continuous_vector_scale (n : Nat)
+    : Continuous (product (orderSpace K) (coordinateSpace K n)) (coordinateSpace K n) (vectorScale K n) :=
+  (nat_rec
+    (k. Continuous (product (orderSpace K) (coordinateSpace K k)) (coordinateSpace K k) (vectorScale K k))
+    (continuous_constant
+      (product (orderSpace K) (coordinateSpace K zero))
+      (coordinateSpace K zero)
+      (nil False))
+    (k. c. continuous_scale_step K (coordinateSpace K k) (vectorScale K k) c)
+    n) ;
+
+End ;

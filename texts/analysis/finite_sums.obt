@@ -1,0 +1,94 @@
+# texts/analysis/finite_sums.obt
+# Sums of m numbers of an ordered field: sums with equal terms are equal, and a sum goes through + and through a factor.
+use "partial_derivative.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# Two sums with m terms are equal if their terms a(i) and b(i) are. This is the statement for one m, for the induction.
+# Example: m = 2: a(0) + a(1) = b(0) + b(1).
+abbrevFm EqualSums (m : Nat) :=
+  (Forall (a b : (Pi (i : Nat) -> Scalar)) (e : (Forall (i : Nat) -> a i = b i)) ->
+    sumOver Group m a = sumOver Group m b) ;
+Schema equal_sums (m : Nat) : EqualSums K m :=
+  (nat_rec (m. EqualSums K m)
+    (fn (a b : (Pi (i : Nat) -> Scalar)) (e : (Forall (i : Nat) -> a i = b i)) => refl 0)
+    (m. r. (fn (a b : (Pi (i : Nat) -> Scalar)) (e : (Forall (i : Nat) -> a i = b i)) =>
+        (eq_map2 Scalar Scalar Scalar (x. y. x + y)
+          ((nat_rec
+             (k. (Pi (c : (Pi (i : Nat) -> el Group)) -> el Group))
+             (fn (c : (Pi (i : Nat) -> el Group)) => gzero Group)
+             (k. r. (fn (c : (Pi (i : Nat) -> el Group)) => gadd Group (r (fn (i : Nat) => c (succ i))) (c zero)))
+             m)
+            (fn (i : Nat) => a (succ i)))
+          ((nat_rec
+             (k. (Pi (c : (Pi (i : Nat) -> el Group)) -> el Group))
+             (fn (c : (Pi (i : Nat) -> el Group)) => gzero Group)
+             (k. r. (fn (c : (Pi (i : Nat) -> el Group)) => gadd Group (r (fn (i : Nat) => c (succ i))) (c zero)))
+             m)
+            (fn (i : Nat) => b (succ i)))
+          (a zero)
+          (b zero)
+          (((r (fn (i : Nat) => a (succ i))) (fn (i : Nat) => b (succ i))) (fn (i : Nat) => e (succ i)))
+          (e zero))))
+    m) ;
+
+# The sum of the numbers a(i) + b(i) is the sum of the a(i) plus the sum of the b(i), with m terms each.
+# Example: m = 2: (a(0) + b(0)) + (a(1) + b(1)) = (a(0) + a(1)) + (b(0) + b(1)).
+abbrevFm AddedSums (m : Nat) :=
+  (Forall (a b : (Pi (i : Nat) -> Scalar)) ->
+    sumOver Group m (fn (i : Nat) => a i + b i) = sumOver Group m a + sumOver Group m b) ;
+Schema four_numbers (p q x y : Scalar) : p + q + (x + y) = p + x + (q + y) :=
+  calc p + q + (x + y) = p + x + (q + y) by algebra ;
+Schema added_sums (m : Nat) : AddedSums K m :=
+  (nat_rec (m. AddedSums K m)
+    (fn (a b : (Pi (i : Nat) -> Scalar)) => eq_sym Scalar (0 + 0) 0 (gzero_left Group 0))
+    (m. r. (fn (a b : (Pi (i : Nat) -> Scalar)) =>
+        (calc sumOver Group (succ m) (fn (i : Nat) => a i + b i)
+          = sumOver Group m (fn (i : Nat) => a (succ i)) + sumOver Group m (fn (i : Nat) => b (succ i)) + (a zero + b zero)
+              by (eq_map Scalar Scalar (z. z + (a zero + b zero))
+                ((nat_rec
+                   (k. (Pi (c : (Pi (i : Nat) -> el Group)) -> el Group))
+                   (fn (c : (Pi (i : Nat) -> el Group)) => gzero Group)
+                   (k. r. (fn (c : (Pi (i : Nat) -> el Group)) =>
+                       gadd Group (r (fn (i : Nat) => c (succ i))) (c zero)))
+                   m)
+                  (fn (i : Nat) => (fn (i : Nat) => a i + b i) (succ i)))
+                (sumOver Group m (fn (i : Nat) => a (succ i)) + sumOver Group m (fn (i : Nat) => b (succ i)))
+                ((r (fn (i : Nat) => a (succ i))) (fn (i : Nat) => b (succ i))))
+          = sumOver Group (succ m) a + sumOver Group (succ m) b
+              by (four_numbers K
+                (sumOver Group m (fn (i : Nat) => a (succ i)))
+                (sumOver Group m (fn (i : Nat) => b (succ i)))
+                (a zero)
+                (b zero)))))
+    m) ;
+
+# The sum of the numbers c a(i) is c times the sum of the a(i), with m terms.
+# Example: m = 2 and c = 3: 3 a(0) + 3 a(1) = 3 (a(0) + a(1)).
+abbrevFm ScaledSums (m : Nat) :=
+  (Forall (c : Scalar) (a : (Pi (i : Nat) -> Scalar)) ->
+    sumOver Group m (fn (i : Nat) => c * a i) = c * sumOver Group m a) ;
+Schema times_sum (c x y : Scalar) : c * x + c * y = c * (x + y) :=
+  eq_sym Scalar (c * (x + y)) (c * x + c * y) (rdistrib Ring c x y) ;
+Schema scaled_sums (m : Nat) : ScaledSums K m :=
+  (nat_rec (m. ScaledSums K m)
+    (fn (c : Scalar) (a : (Pi (i : Nat) -> Scalar)) => eq_sym Scalar (c * 0) 0 (ring_mul_zero Ring c))
+    (m. r. (fn (c : Scalar) (a : (Pi (i : Nat) -> Scalar)) =>
+        (calc sumOver Group (succ m) (fn (i : Nat) => c * a i)
+          = c * sumOver Group m (fn (i : Nat) => a (succ i)) + c * a zero
+              by (eq_map Scalar Scalar (z. z + c * a zero)
+                ((nat_rec
+                   (k. (Pi (c : (Pi (i : Nat) -> el Group)) -> el Group))
+                   (fn (c : (Pi (i : Nat) -> el Group)) => gzero Group)
+                   (k. r. (fn (c : (Pi (i : Nat) -> el Group)) =>
+                       gadd Group (r (fn (i : Nat) => c (succ i))) (c zero)))
+                   m)
+                  (fn (i : Nat) => (fn (i : Nat) => c * a i) (succ i)))
+                (c * sumOver Group m (fn (i : Nat) => a (succ i)))
+                ((r c) (fn (i : Nat) => a (succ i))))
+          = c * sumOver Group (succ m) a
+              by times_sum K c (sumOver Group m (fn (i : Nat) => a (succ i))) (a zero))))
+    m) ;
+
+End ;

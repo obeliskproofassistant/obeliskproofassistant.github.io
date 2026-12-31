@@ -1,0 +1,410 @@
+# texts/functional_analysis/gauss_square.obt
+# The square of the integral of G over the whole line is 4 h G(0)^2 for a function G with G' = -t G and G >= 0, where h = pi/2 is the first positive zero of the cosine.
+# For G(t) = e^(-t^2/2) this says that the integral is (2 pi)^(1/2).
+#
+# How to read the names (E is the primitive of G with E(0) = 0, m is the tangent on [0, a] with a = pi/4; see quarter_tangent.obt):
+#   wedgeSlice x t        G(x) G(x m(t))
+#   IsWedge x w           w is the integral of wedgeSlice x over [0, a]
+# Proved:
+# - wedge_step: the integral B(x) of G(x) G(x m(t)) over t in [0, a] has the derivative -G(x) E(x);
+# - square_and_wedge: E(x)^2 + 2 B(x) = 2 a G(0)^2 for each x;
+# - gauss_square_over_wedge: I^2 = 8 a G(0)^2 for the integral I of G over the whole line.
+#
+# [WHY] The usual proof takes polar coordinates in the plane. Here the integral over the plane is replaced by one integral over the angle t, and the integral over the radius is the sum
+# E^2 + 2 B, whose derivative is 0. So no double integral is needed.
+use "quarter_tangent.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# the error of a product from the errors of the factors
+Schema product_error_split (a a' b b' u v z : Scalar) : a' * b' - a * b - z * (u * b + a * v) = (a' - a - z * u) * b' + z * u * (b' - b) + a * (b' - b - z * v)
+  :=
+  (calc a' * b' - a * b - z * (u * b + a * v) = (a' - a - z * u) * b' + z * u * (b' - b) + a * (b' - b - z * v) by algebra) ;
+Schema factor_errors_join (a a' b b' u v z P Q R N U : Scalar) (h1 : |a' - a - z * u| <= P * (z * z)) (h2 : |b'| <= N) (h3 : |u| <= U)
+  (h4 : |b' - b| <= Q * |z|) (h5 : |a| <= N) (h6 : |b' - b - z * v| <= R * (z * z))
+  : |a' * b' - a * b - z * (u * b + a * v)| <= (P * N + U * Q + N * R) * (z * z) :=
+  (calc |a' * b' - a * b - z * (u * b + a * v)| = |(a' - a - z * u) * b' + z * u * (b' - b) + a * (b' - b - z * v)| by product_error_split K a a' b b' u v z
+    <= |(a' - a - z * u) * b' + z * u * (b' - b)| + |a * (b' - b - z * v)| by fabs_triangle K ((a' - a - z * u) * b' + z * u * (b' - b)) (a * (b' - b - z * v))
+    <= P * (z * z) * N + |z| * U * (Q * |z|) + N * (R * (z * z)) by fle_add_both K (|(a' - a - z * u) * b' + z * u * (b' - b)|)
+      (P * (z * z) * N + |z| * U * (Q * |z|)) (|a * (b' - b - z * v)|) (N * (R * (z * z)))
+      (fle_trans K (|(a' - a - z * u) * b' + z * u * (b' - b)|) (|(a' - a - z * u) * b'| + |z * u * (b' - b)|) (P * (z * z) * N + |z| * U * (Q * |z|))
+        (fabs_triangle K ((a' - a - z * u) * b') (z * u * (b' - b)))
+        (fle_add_both K (|(a' - a - z * u) * b'|) (P * (z * z) * N) (|z * u * (b' - b)|) (|z| * U * (Q * |z|))
+          (product_size_below K (a' - a - z * u) b' (P * (z * z)) N h1 h2)
+          (product_size_below K (z * u) (b' - b) (|z| * U) (Q * |z|) (product_size_below K z u (|z|) U (fle_refl K (|z|)) h3) h4)))
+      (product_size_below K a (b' - b - z * v) N (R * (z * z)) h5 h6)
+    = P * (z * z) * N + (|z| * |z|) * (U * Q) + N * (R * (z * z)) by algebra = P * (z * z) * N + (z * z) * (U * Q) + N * (R * (z * z)) by fabs_square K z =
+      (P * N + U * Q + N * R) * (z * z) by algebra) ;
+Schema chain_split (e e' x k k' z s g r : Scalar) : r * e' - r * e - z * (r * (x * (s * g))) = r * (e' - e - (x * k' - x * k) * g) + r * (x * g) *
+  (k' - k - z * s) := (calc r * e' - r * e - z * (r * (x * (s * g))) = r * (e' - e - (x * k' - x * k) * g) + r * (x * g) * (k' - k - z * s) by algebra) ;
+Schema chain_error_bound (e e' x k k' z s g r N M : Scalar) (h1 : |e' - e - (x * k' - x * k) * g| <= N * ((|x| * M) * (|x| * M)) * (z * z)) (h2 : |g| <= N)
+  (h3 : |k' - k - z * s| <= M * (z * z))
+  : |r * e' - r * e - z * (r * (x * (s * g)))| <= (|r| * (N * ((|x| * M) * (|x| * M))) + |r| * (|x| * N) * M) * (z * z) :=
+  (calc |r * e' - r * e - z * (r * (x * (s * g)))| = |r * (e' - e - (x * k' - x * k) * g) + r * (x * g) * (k' - k - z * s)| by chain_split K e e' x k k' z s g r
+    <= |r * (e' - e - (x * k' - x * k) * g)| + |r * (x * g) * (k' - k - z * s)| by fabs_triangle K (r * (e' - e - (x * k' - x * k) * g))
+      (r * (x * g) * (k' - k - z * s))
+    <= |r| * (N * ((|x| * M) * (|x| * M)) * (z * z)) + |r| * (|x| * N) * (M * (z * z)) by fle_add_both K (|r * (e' - e - (x * k' - x * k) * g)|)
+      (|r| * (N * ((|x| * M) * (|x| * M)) * (z * z))) (|r * (x * g) * (k' - k - z * s)|) (|r| * (|x| * N) * (M * (z * z)))
+        (product_size_below K r (e' - e - (x * k' - x * k) * g) (|r|) (N * ((|x| * M) * (|x| * M)) * (z * z)) (fle_refl K (|r|)) h1)
+        (product_size_below K (r * (x * g)) (k' - k - z * s) (|r| * (|x| * N)) (M * (z * z))
+          (product_size_below K r (x * g) (|r|) (|x| * N) (fle_refl K (|r|)) (product_size_below K x g (|x|) N (fle_refl K (|x|)) h2)) h3)
+    = (|r| * (N * ((|x| * M) * (|x| * M))) + |r| * (|x| * N) * M) * (z * z) by algebra) ;
+Schema ends_regrouped (qa q0 pa p0 z g e : Scalar) : qa - q0 - (pa - p0) - z * ((-(g * e))) = qa + (-pa) + z * g * e - (q0 + (-p0) + z * g * 0) :=
+  (calc qa - q0 - (pa - p0) - z * ((-(g * e))) = qa + (-pa) + z * g * e - (q0 + (-p0) + z * g * 0) by algebra) ;
+Schema step_from_growth (w w' qa q0 pa p0 z g e ea es A X : Scalar) (h : w = pa - p0) (h' : w' = qa - q0) (k : ea = e) (k0 : es = 0)
+  (b : |qa + (-pa) + z * g * ea - (q0 + (-p0) + z * g * es)| <= (A - 0) * (X * (z * z)))
+  : |w' - w - z * ((-(g * e)))| <= A * X * (z * z) :=
+  (calc |w' - w - z * ((-(g * e)))| = |qa - q0 - w - z * ((-(g * e)))| by h' = |qa - q0 - (pa - p0) - z * ((-(g * e)))| by h = |qa + (-pa) + z * g * e -
+    (q0 + (-p0) + z * g * 0)| by ends_regrouped K qa q0 pa p0 z g e
+    = |qa + (-pa) + z * g * ea - (q0 + (-p0) + z * g * 0)| by sym k = |qa + (-pa) + z * g * ea - (q0 + (-p0) + z * g * es)| by sym k0 at 0 <= (A - 0) *
+      (X * (z * z)) by b = A * X * (z * z) by algebra) ;
+Schema below_by_inverse (g N A : Scalar) (A0 : 0 < A) (A1 : 1 <= A) (g0 : 0 <= g) (h : A * (A * g) <= N) : g <= N * inv A :=
+  (calc g = 1 * g by algebra = inv A * A * g by sym finv_left K A (fpos_ne_zero K A A0) at 1 = inv A * (1 * (A * g)) by algebra <= inv A * N by fmul_le K
+    (1 * (A * g)) N (inv A) (fst (finv_pos K A A0))
+    (fle_trans K (1 * (A * g)) (A * (A * g)) N (fmul_le_right K 1 A (A * g) (fmul_nonneg K A g (fst A0) g0) A1) h) = N * inv A by algebra) ;
+Schema rest_is_small (s b c T : Scalar) (e : s + (b + b) = c) (h : |b| <= T) : |s - c| <= T + T :=
+  (calc |s - c| = |s - (s + (b + b))| by sym e = | -(b + b)| by algebra = |b + b| by fabs_neg K
+    (b + b) at | -(b + b)| <= |b| + |b| by fabs_triangle K b b <= T + T by fle_add_both K (|b|) T (|b|) T h h) ;
+Schema squares_near (u v c T : Scalar) (u0 : 0 <= u) (v0 : 0 <= v) (h : |u * u - c| <= T) (k : |v * v - c| <= T) : |(u - v) * (u - v)| <= T + T :=
+  (calc |(u - v) * (u - v)| = |u - v| * |u - v| by fabs_mul K (u - v) (u - v) <= |u - v| * (u + v) by fmul_le K (|u - v|) (u + v) (|u - v|)
+    (fabs_nonneg K (u - v))
+      (calc |u - v| = |u + (-v)| by algebra <= |u| + | -v| by fabs_triangle K u
+        (-v) = |u| + |v| by fabs_neg K v at | -v| = u + |v| by fabs_of_nonneg K u u0 = u + v by fabs_of_nonneg K v v0)
+    = |u - v| * |u + v| by sym fabs_of_nonneg K (u + v) (fadd_nonneg K u v u0 v0) at u + v = |(u - v) * (u + v)| by sym fabs_mul K (u - v)
+      (u + v) = |u * u - c - (v * v - c)| by algebra <= |u * u - c| + | -(v * v - c)| by fabs_triangle K (u * u - c) ((-(v * v - c)))
+    = |u * u - c| + |v * v - c| by fabs_neg K (v * v - c) at | -(v * v - c)| <= T + T by fle_add_both K (|u * u - c|) T (|v * v - c|) T h k) ;
+Schema total_square_split (u v c I : Scalar) : I * I - (c + c + (c + c)) = ((-((u + v - I) * (I + (u + v))))) +
+  (u * u - c + (u * u - c) + (v * v - c + (v * v - c))) + ((-((u - v) * (u - v)))) :=
+  (calc I * I - (c + c + (c + c)) = ((-((u + v - I) * (I + (u + v))))) + (u * u - c + (u * u - c) + (v * v - c + (v * v - c))) +
+    ((-((u - v) * (u - v)))) by algebra) ;
+Schema three_sizes (x y z X Y Z : Scalar) (h1 : |x| <= X) (h2 : |y| <= Y) (h3 : |z| <= Z) : |(-x) + y + (-z)| <= X + Y + Z :=
+  (calc |(-x) + y + (-z)| <= |(-x) + y| + | -z| by fabs_triangle K (-x + y) (-z) = |(-x) + y| + |z| by fabs_neg K z at | -z| <= | -x| + |y| + |z| by fle_add K
+    (|(-x) + y|) (| -x| + |y|) (|z|) (fabs_triangle K (-x) y)
+    = |x| + |y| + |z| by fabs_neg K x at | -x| <= X + Y + Z by fle_add_both K (|x| + |y|) (X + Y) (|z|) Z (fle_add_both K (|x|) X (|y|) Y h1 h2) h3) ;
+Schema limit_errors_collected (A n i s : Scalar) : (n * i + n * i) * A + (s * i + s * i + (s * i + s * i)) + (s * i + s * i) =
+  ((n + n) * A + (s + s + (s + s) + (s + s))) * i := (calc (n * i + n * i) * A + (s * i + s * i + (s * i + s * i)) + (s * i + s * i) =
+  ((n + n) * A + (s + s + (s + s) + (s + s))) * i by algebra) ;
+Schema one_piece (a N i : Scalar) : a * (N * i * N) + a * (N * i * N) = (a * (N * N) + a * (N * N)) * i :=
+  (calc a * (N * i * N) + a * (N * i * N) = (a * (N * N) + a * (N * N)) * i by algebra) ;
+Schema limit_errors_join (u v c I i N s : Scalar) (u0 : 0 <= u) (v0 : 0 <= v) (h : |u * u - c| <= s * i) (k : |v * v - c| <= s * i)
+  (l : |u + v - I| <= N * i + N * i) (un : |u| <= N) (vn : |v| <= N)
+  : |I * I - (c + c + (c + c))| <= ((N + N) * (|I| + (N + N)) + (s + s + (s + s) + (s + s))) * i :=
+  (calc |I * I - (c + c + (c + c))| = | -((u + v - I) * (I + (u + v))) + (u * u - c + (u * u - c) + (v * v - c + (v * v - c))) +
+    ((-((u - v) * (u - v))))| by total_square_split K u v c I
+    <= (N * i + N * i) * (|I| + (N + N)) + ((s * i) + (s * i) + ((s * i) + (s * i))) + ((s * i) + (s * i)) by three_sizes K ((u + v - I) * (I + (u + v)))
+      (u * u - c + (u * u - c) + (v * v - c + (v * v - c))) ((u - v) * (u - v)) ((N * i + N * i) * (|I| + (N + N))) ((s * i) + (s * i) + ((s * i) + (s * i)))
+      ((s * i) + (s * i))
+        (product_size_below K (u + v - I) (I + (u + v)) (N * i + N * i) (|I| + (N + N)) l
+          (fle_trans K (|I + (u + v)|) (|I| + |u + v|) (|I| + (N + N)) (fabs_triangle K I (u + v)) (second_term_le K (|I|) (|u + v|) (N + N)
+          (fle_trans K (|u + v|) (|u| + |v|) (N + N) (fabs_triangle K u v) (fle_add_both K (|u|) N (|v|) N un vn)))))
+        (four_term_sum K (u * u - c) (u * u - c) (v * v - c) (v * v - c) (s * i) (s * i) (s * i) (s * i) h h k k) (squares_near K u v c (s * i) u0 v0 h k)
+    = ((N + N) * (|I| + (N + N)) + (s + s + (s + s) + (s + s))) * i by limit_errors_collected K (|I| + (N + N)) N i s) ;
+Schema limit_factor_size (N s I : Scalar) (N0 : 0 <= N) (s0 : 0 <= s) : 0 <= (N + N) * (|I| + (N + N)) + (s + s + (s + s) + (s + s)) :=
+  ((fn (n : 0 <= N + N) (o : 0 <= s + s) => fadd_nonneg K ((N + N) * (|I| + (N + N))) (s + s + (s + s) + (s + s))
+    (fmul_nonneg K (N + N) (|I| + (N + N)) n (fadd_nonneg K (|I|) (N + N) (fabs_nonneg K I) n))
+      (fadd_nonneg K (s + s + (s + s)) (s + s) (fadd_nonneg K (s + s) (s + s) o o) o)) (fadd_nonneg K N N N0 N0) (fadd_nonneg K s s s0 s0)) ;
+Schema square_of_size_below (x B : Scalar) (B0 : 0 <= B) (h : |x| <= B) : x * x <= B * B :=
+  (calc x * x = |x| * |x| by sym fabs_square K x <= B * B by fmul_le_both K (|x|) B (|x|) B (fabs_nonneg K x) h (fabs_nonneg K x) h) ;
+Schema scaled_error_square (N p q k M : Scalar) (N0 : 0 <= N) (M0 : 0 <= M) (h : |k| <= M) : N * ((q * k - p * k) * (q * k - p * k)) <= N * (M * M) *
+  ((q - p) * (q - p)) :=
+  (calc N * ((q * k - p * k) * (q * k - p * k)) = N * ((q - p) * (q - p)) * (k * k) by algebra <= N * ((q - p) * (q - p)) * (M * M) by
+    fmul_le K (k * k) (M * M) (N * ((q - p) * (q - p))) (fmul_nonneg K N ((q - p) * (q - p)) N0 (fsquare_nonneg K (q - p))) (square_of_size_below K k M M0 h) = N *
+      (M * M) * ((q - p) * (q - p)) by algebra) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (a M : rel (ring K)) (a0 : fle K (rzero (ring K)) a)
+  (m : (Pi (t : rel (ring K)) -> rel (ring K))) (tp : IsTangentPart K m a M)
+  (G E : (Pi (t : rel (ring K)) -> rel (ring K))) (N : rel (ring K)) (N0 : fle K (rzero (ring K)) N)
+  (gn : (Forall (t : rel (ring K)) -> fle K (fabs K (G t)) N)) (gt : (Forall (t : rel (ring K)) -> fle K (fabs K (rmul (ring K) t (G t))) N))
+  (gm : (Forall (p q : rel (ring K)) -> fle K (fabs K (rsub (ring K) (G p) (G q))) (rmul (ring K) N (fabs K (rsub (ring K) p q)))))
+  (ge : (Forall (p q : rel (ring K)) -> fle K (fabs K (rsub (ring K) (rsub (ring K) (G q) (G p))
+    (rmul (ring K) (rsub (ring K) q p) (rneg (ring K) (rmul (ring K) p (G p)))))) (rmul (ring K) N (rmul (ring K) (rsub (ring K) q p) (rsub (ring K) q p)))))
+  (en : (Forall (t : rel (ring K)) -> fle K (fabs K (E t)) N))
+  (eml : (Forall (p q : rel (ring K)) -> fle K (fabs K (rsub (ring K) (E p) (E q))) (rmul (ring K) N (fabs K (rsub (ring K) p q)))))
+  (ee : (Forall (p q : rel (ring K)) -> fle K (fabs K (rsub (ring K) (rsub (ring K) (E q) (E p)) (rmul (ring K) (rsub (ring K) q p) (G p))))
+    (rmul (ring K) N (rmul (ring K) (rsub (ring K) q p) (rsub (ring K) q p))))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+Schema tangent_size : 0 <= M := (fst (fst tp)) ;
+Schema tangent_bounded (t : Scalar) (w : IsBetweenEnds K 0 a t) : |m t| <= M := ((fst (snd tp)) t w) ;
+# Example: at t = 0 it is G(x) G(0).
+abbrevTerm wedgeSlice (x t : Scalar) : Scalar := (G x * G (x * m t)) ;
+# Example: for G(t) = e^(-t^2/2) and x = 0 it is 0.
+abbrevTerm wedgeSpeed (x t : Scalar) : Scalar := (x * ((1 + m t * m t) * G (x * m t))) ;
+Schema speed_regrouped (x k g f : Scalar) : ((-(x * g))) * f + g * (k * ((-(x * k * f)))) = ((-(g * (x * ((1 + k * k) * f))))) :=
+  (calc ((-(x * g))) * f + g * (k * ((-(x * k * f)))) = ((-(g * (x * ((1 + k * k) * f))))) by algebra) ;
+let T := (N * N + N * (N * M) + N * (N * (M * M))) ;
+Schema slice_scaled_move (p q k : Scalar) (h : |k| <= M) : |G (q * k) - G (p * k)| <= N * M * |q - p| :=
+  (calc |G (q * k) - G (p * k)| <= N * |q * k - p * k| by gm (q * k) (p * k) = N * |(q - p) * k| by algebra = N * (|q - p| * |k|) by fabs_mul K
+    (q - p) k <= N * (|q - p| * M) by
+    fmul_le K (|q - p| * |k|) (|q - p| * M) N N0 (fmul_le K (|k|) M (|q - p|) (fabs_nonneg K (q - p)) h) = N * M * |q - p| by algebra) ;
+Schema slice_scaled_error (p q k : Scalar) (h : |k| <= M) : |G (q * k) - G (p * k) - (q - p) * (k * ((-(p * k * G (p * k)))))| <= N * (M * M) *
+  ((q - p) * (q - p)) :=
+  (calc |G (q * k) - G (p * k) - (q - p) * (k * ((-(p * k * G (p * k)))))| = |G (q * k) - G (p * k) - (q * k - p * k) *
+    ((-(p * k * G (p * k))))| by algebra <= N * ((q * k - p * k) * (q * k - p * k)) by ge (p * k) (q * k)
+    <= N * (M * M) * ((q - p) * (q - p)) by scaled_error_square K N p q k M N0 (tangent_size em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee) h) ;
+Schema slice_error (p q t : Scalar) (w : IsBetweenEnds K 0 a t) : |(wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee q t) -
+  (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t) - (q - p) *
+  ((-(G p * (wedgeSpeed em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t))))| <= T * ((q - p) * (q - p)) :=
+  (transport Scalar (z. |G q * G (q * m t) - G p * G (p * m t) - (q - p) * z| <= T * ((q - p) * (q - p)))
+    ((-(p * G p)) * G (p * m t) + G p * (m t * ((-(p * m t * G (p * m t)))))) ((-(G p * (p * ((1 + m t * m t) * G (p * m t))))))
+    (speed_regrouped em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p (m t) (G p) (G (p * m t)))
+    (factor_errors_join K (G p) (G q) (G (p * m t)) (G (q * m t)) ((-(p * G p))) (m t * ((-(p * m t * G (p * m t))))) (q - p) N (N * M) (N * (M * M)) N N
+      (ge p q) (gn (q * m t))
+      (opposite_within K (p * G p) ((-(p * G p))) N (refl ((-(p * G p)))) (gt p))
+        (slice_scaled_move em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p q (m t)
+        (tangent_bounded em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee t w)) (gn p)
+        (slice_scaled_error em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p q (m t)
+        (tangent_bounded em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee t w)))) ;
+# ---- the slope in the angle ----
+Schema tangent_gentle : IsGentle K m 0 a := (gentle_from K m 0 a M M (tangent_size em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee)
+  (tangent_size em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee) (fst (snd tp))
+  (fn (p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) => (fst (snd (snd tp))) q p w' w)) ;
+Schema curve_after_tangent (x : Scalar) : IsGentle K (fn (t : Scalar) => G (x * m t)) 0 a :=
+  (gentle_from K (fn (t : Scalar) => G (x * m t)) 0 a N (N * (|x| * M)) N0
+    (fmul_nonneg K N (|x| * M) N0 (fmul_nonneg K (|x|) M (fabs_nonneg K x) (tangent_size em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee)))
+    (fn (t : Scalar) (w : IsBetweenEnds K 0 a t) => gn (x * m t))
+    (fn (p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) =>
+      (calc |G (x * m p) - G (x * m q)| <= N * |x * m p - x * m q| by gm (x * m p) (x * m q) = N * |x * (m p - m q)| by algebra = N *
+      (|x| * |m p - m q|) by fabs_mul K x (m p - m q)
+      <= N * (|x| * (M * |p - q|)) by fmul_le K (|x| * |m p - m q|) (|x| * (M * |p - q|)) N N0
+        (fmul_le K (|m p - m q|) (M * |p - q|) (|x|) (fabs_nonneg K x) ((fst (snd (snd tp))) q p w' w)) = N * (|x| * M) * |p - q| by algebra))) ;
+Schema slice_gentle (x : Scalar) : IsGentle K (fn (t : Scalar) => (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x t)) 0 a :=
+  (gentle_product K (fn (t : Scalar) => G x) (fn (t : Scalar) => G (x * m t)) 0 a (gentle_constant K (G x) 0 a)
+  (curve_after_tangent em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x)) ;
+Schema speed_gentle (r x : Scalar) : IsGentle K (fn (t : Scalar) => r * (wedgeSpeed em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x t)) 0 a :=
+  (gentle_product K (fn (t : Scalar) => r) (fn (t : Scalar) => x * ((1 + m t * m t) * G (x * m t))) 0 a (gentle_constant K r 0 a)
+    (gentle_product K (fn (t : Scalar) => x) (fn (t : Scalar) => (1 + m t * m t) * G (x * m t)) 0 a (gentle_constant K x 0 a)
+    (gentle_product K (fn (t : Scalar) => 1 + m t * m t) (fn (t : Scalar) => G (x * m t)) 0 a
+      (gentle_sum K (fn (t : Scalar) => 1) (fn (t : Scalar) => m t * m t) 0 a (gentle_constant K 1 0 a)
+      (gentle_product K m m 0 a (tangent_gentle em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee)
+      (tangent_gentle em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee)))
+      (curve_after_tangent em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x)))) ;
+Schema angle_step (x p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) : |x * m q - x * m p| <= |x| * M * |q - p| :=
+  (calc |x * m q - x * m p| = |x * (m q - m p)| by algebra = |x| * |m q - m p| by fabs_mul K x (m q - m p) <= |x| * (M * |q - p|) by fmul_le K (|m q - m p|)
+    (M * |q - p|) (|x|) (fabs_nonneg K x) ((fst (snd (snd tp))) p q w w') = |x| * M * |q - p| by algebra) ;
+Schema angle_square (x p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) : N * ((x * m q - x * m p) * (x * m q - x * m p)) <= N *
+  ((|x| * M) * (|x| * M)) * ((q - p) * (q - p)) :=
+  (calc N * ((x * m q - x * m p) * (x * m q - x * m p)) <= N * (|x| * M * |q - p| * (|x| * M * |q - p|)) by fmul_le K
+    ((x * m q - x * m p) * (x * m q - x * m p)) (|x| * M * |q - p| * (|x| * M * |q - p|)) N N0
+      (square_of_size_below K (x * m q - x * m p) (|x| * M * |q - p|) (fmul_nonneg K (|x| * M) (|q - p|)
+        (fmul_nonneg K (|x|) M (fabs_nonneg K x) (tangent_size em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee)) (fabs_nonneg K (q - p)))
+        (angle_step em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x p q w w'))
+    = N * ((|x| * M) * (|x| * M)) * (|q - p| * |q - p|) by algebra = N * ((|x| * M) * (|x| * M)) * ((q - p) * (q - p)) by fabs_square K (q - p)) ;
+Schema angle_error (r x p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) : |r * E (x * m q) - r * E (x * m p) - (q - p) *
+  (r * (wedgeSpeed em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x p))| <= (|r| * (N * ((|x| * M) * (|x| * M))) + |r| * (|x| * N) * M) *
+  ((q - p) * (q - p)) :=
+  (chain_error_bound K (E (x * m p)) (E (x * m q)) x (m p) (m q) (q - p) (1 + m p * m p) (G (x * m p)) r N M
+    (fle_trans K (|E (x * m q) - E (x * m p) - (x * m q - x * m p) * G (x * m p)|) (N * ((x * m q - x * m p) * (x * m q - x * m p)))
+      (N * ((|x| * M) * (|x| * M)) * ((q - p) * (q - p))) (ee (x * m p) (x * m q))
+      (angle_square em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x p q w w'))
+    (gn (x * m p)) ((snd (snd (snd tp))) p q w w')) ;
+Schema angle_error_size (r x : Scalar) : 0 <= (|r| * (N * ((|x| * M) * (|x| * M))) + |r| * (|x| * N) * M) :=
+  (fadd_nonneg K (|r| * (N * ((|x| * M) * (|x| * M)))) (|r| * (|x| * N) * M)
+  (fmul_nonneg K (|r|) (N * ((|x| * M) * (|x| * M))) (fabs_nonneg K r) (fmul_nonneg K N ((|x| * M) * (|x| * M)) N0 (fsquare_nonneg K (|x| * M))))
+  (fmul_nonneg K (|r| * (|x| * N)) M (fmul_nonneg K (|r|) (|x| * N) (fabs_nonneg K r) (fmul_nonneg K (|x|) N (fabs_nonneg K x) N0))
+    (tangent_size em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee))) ;
+Schema angle_slope (r x : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => r * (wedgeSpeed em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x t))
+  (fn (t : Scalar) => r * E (x * m t)) 0 a :=
+  (slope_from_gentle K (fn (t : Scalar) => r * E (x * m t)) (fn (t : Scalar) => r * (wedgeSpeed em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x t))
+    (|r| * (N * ((|x| * M) * (|x| * M))) + |r| * (|x| * N) * M) 0 a (angle_error_size em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee r x)
+    (fn (p q : Scalar) (ap : 0 <= p) (pq : p <= q) (qb : q <= a) => angle_error em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee r x p q
+      (both (0 <= p) (p <= a) ap (fle_trans K p q a pq qb)) (both (0 <= q) (q <= a) (fle_trans K 0 p q ap pq) qb))
+      (speed_gentle em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee r x)) ;
+# ---- the slope in the radius ----
+# Example: for G(t) = e^(-t^2/2) and x = 0: w = pi/4.
+# Counterexample: the same with w = 0.
+abbrevFm IsWedge (x w : Scalar) := (IsCurveIntegral K Line (fn (t : Scalar) =>
+  (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x t)) 0 a w) ;
+Schema step_regrouped (sq sp z g u : Scalar) : sq + (-sp) + z * g * u = sq - sp - z * ((-(g * u))) :=
+  (calc sq + (-sp) + z * g * u = sq - sp - z * ((-(g * u))) by algebra) ;
+Section (cc : CountableChoice (Path K (fieldNormed K))) (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) ;
+Schema wedge_exists (x : Scalar) : (Exists (w : Scalar) * IsWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x w) :=
+  (curve_integral_exists em K Line complete (field_banach K complete) cc us
+    (fn (t : Scalar) => (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x t)) 0 a a0
+    (gentle_continuous K (fn (t : Scalar) => (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x t)) 0 a
+    (slice_gentle em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x))) ;
+Schema wedge_unique (x w w' : Scalar) (i : IsWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x w)
+  (i' : IsWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x w') : w = w' :=
+  (curve_integral_unique em K Line complete (fn (t : Scalar) => (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x t))
+    (fn (t : Scalar) => (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x t)) 0 a a0 w w' i i'
+    (fn (t : Scalar) (l : 0 <= t) (l' : t <= a) => refl ((wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x t)))) ;
+Schema wedges_exist : (Exists (B : RealMap) * (Forall (x : Scalar) -> IsWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x (B x))) :=
+  (us (fn (x w : Scalar) => IsWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x w)
+    (fn (x : Scalar) => exists_elim (w. i. exists_intro (w. Both (IsWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x w)
+    (Forall (z : Scalar) (k : IsWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x z) -> z = w)) w
+    (both (IsWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x w)
+      (Forall (z : Scalar) (k : IsWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x z) -> z = w) i
+      (fn (z : Scalar) (k : IsWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x z) => wedge_unique em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee cc us x z w k i))) (wedge_exists em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee cc us x))) ;
+End ;
+Section (ez : Id (rel (ring K)) (E (rzero (ring K))) (rzero (ring K))) ;
+Schema primitive_at_end (x : Scalar) : E (x * m a) = E x := (eq_map Scalar Scalar (z. E z) (x * m a) x
+  (calc x * m a = x * 1 by snd (snd (fst tp)) = x by algebra)) ;
+Schema primitive_at_start (x : Scalar) : E (x * m 0) = 0 := (eq_trans Scalar (E (x * m 0)) (E 0) 0
+  (eq_map Scalar Scalar (z. E z) (x * m 0) 0 (calc x * m 0 = x * 0 by fst (snd (fst tp)) = 0 by algebra)) ez) ;
+Schema wedge_growth (p q : Scalar) (Fp Fq : RealMap) (hp : IsCurvePrimitive K Line
+  (fn (t : Scalar) => (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t)) Fp 0 a)
+  (hq : IsCurvePrimitive K Line (fn (t : Scalar) => (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee q t)) Fq 0 a)
+  : |Fq a + ((-(Fp a))) + (q - p) * G p * E (p * m a) - (Fq 0 + ((-(Fp 0))) + (q - p) * G p * E (p * m 0))| <= (a - 0) * (T * ((q - p) * (q - p))) :=
+  (flat_bound em K Line complete (fn (t : Scalar) => (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee q t) +
+    ((-((wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t)))) + (q - p) * G p *
+    (wedgeSpeed em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t)) (fn (t : Scalar) => Fq t + ((-(Fp t))) + (q - p) * G p * E (p * m t))
+    (T * ((q - p) * (q - p))) 0 a a0
+    (primitive_sum K Line (fn (t : Scalar) => (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee q t) +
+      ((-((wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t)))))
+      (fn (t : Scalar) => (q - p) * G p * (wedgeSpeed em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t)) (fn (t : Scalar) => Fq t + ((-(Fp t))))
+      (fn (t : Scalar) => (q - p) * G p * E (p * m t)) 0 a
+      (primitive_sum K Line (fn (t : Scalar) => (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee q t))
+        (fn (t : Scalar) => -((wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t))) Fq (fn (t : Scalar) => -(Fp t)) 0 a hq
+        (primitive_minus em K Line (fn (t : Scalar) => (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t)) Fp 0 a hp))
+        (angle_slope em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ((q - p) * G p) p))
+    (fn (t : Scalar) (l : 0 <= t) (l' : t <= a) => transport Scalar (z. |z| <= T * ((q - p) * (q - p)))
+      ((wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee q t) - (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t) -
+      (q - p) * ((-(G p * (wedgeSpeed em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t)))))
+      ((wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee q t) +
+      ((-((wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t)))) + (q - p) * G p *
+      (wedgeSpeed em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t))
+      (eq_sym Scalar ((wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee q t) +
+        ((-((wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t)))) + (q - p) * G p *
+        (wedgeSpeed em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t))
+        ((wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee q t) -
+        (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t) - (q - p) *
+        ((-(G p * (wedgeSpeed em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t)))))
+        (step_regrouped em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ((wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee q t))
+        ((wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t)) (q - p) (G p)
+        ((wedgeSpeed em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p t))))
+      (slice_error em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p q t (both (0 <= t) (t <= a) l l')))) ;
+Schema wedge_step (p q w w' : Scalar) (i : IsWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee p w)
+  (i' : IsWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee q w') : |w' - w - (q - p) * ((-(G p * E p)))| <= a * T * ((q - p) * (q - p)) :=
+  (exists_elim (Fp. j. exists_elim (Fq. j'. step_from_growth K w w' (Fq a) (Fq 0) (Fp a) (Fp 0) (q - p) (G p) (E p) (E (p * m a)) (E (p * m 0)) a T (snd j)
+    (snd j') (primitive_at_end em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez p)
+    (primitive_at_start em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez p)
+    (wedge_growth em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez p q Fp Fq (fst j) (fst j'))) i') i) ;
+Section (B : (Pi (x : rel (ring K)) -> rel (ring K))) (hB : (Forall (x : rel (ring K)) -> IsWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x
+  (B x))) (gE : (Forall (u v : rel (ring K)) -> IsCurvePrimitive K (fieldNormed K) G E u v)) ;
+Schema product_gentle (u v : Scalar) : IsGentle K (fn (t : Scalar) => (-1) * (G t * E t)) u v :=
+  (gentle_product K (fn (t : Scalar) => -1) (fn (t : Scalar) => G t * E t) u v (gentle_constant K (-1) u v) (gentle_product K G E u v
+    (gentle_from K G u v N N N0 N0 (fn (t : Scalar) (w : IsBetweenEnds K u v t) => gn t)
+      (fn (p q : Scalar) (w : IsBetweenEnds K u v p) (w' : IsBetweenEnds K u v q) => gm p q))
+    (gentle_from K E u v N N N0 N0 (fn (t : Scalar) (w : IsBetweenEnds K u v t) => en t)
+      (fn (p q : Scalar) (w : IsBetweenEnds K u v p) (w' : IsBetweenEnds K u v q) => eml p q)))) ;
+Schema bound_size : 0 <= a * T := (fmul_nonneg K a T a0 (fadd_nonneg K (N * N + N * (N * M)) (N * (N * (M * M)))
+  (fadd_nonneg K (N * N) (N * (N * M)) (fmul_nonneg K N N N0 N0) (fmul_nonneg K N (N * M) N0
+  (fmul_nonneg K N M N0 (tangent_size em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee))))
+  (fmul_nonneg K N (N * (M * M)) N0 (fmul_nonneg K N (M * M) N0 (fsquare_nonneg K M))))) ;
+Schema wedge_slope (u v : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => (-1) * (G t * E t)) B u v :=
+  (slope_from_gentle K B (fn (t : Scalar) => (-1) * (G t * E t)) (a * T) u v (bound_size em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE)
+    (fn (p q : Scalar) (up : u <= p) (pq : p <= q) (qv : q <= v) =>
+    (calc |B q - B p - (q - p) * ((-1) * (G p * E p))| = |B q - B p - (q - p) * ((-(G p * E p)))| by algebra <= a * T *
+      ((q - p) * (q - p)) by wedge_step em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez p q (B p) (B q) (hB p) (hB q)))
+      (product_gentle em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE u v)) ;
+# Example: for G(t) = e^(-t^2/2) it is pi/2 for each x.
+abbrevTerm squareAndWedge (x : Scalar) : Scalar := (E x * E x + (B x + B x)) ;
+Schema square_and_wedge_slope (u v : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => G t * E t + E t * G t + ((-1) * (G t * E t) + (-1) * (G t * E t)))
+  (fn (t : Scalar) => (squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE t)) u v :=
+  (primitive_sum K Line (fn (t : Scalar) => G t * E t + E t * G t) (fn (t : Scalar) => (-1) * (G t * E t) + (-1) * (G t * E t)) (fn (t : Scalar) => E t * E t)
+    (fn (t : Scalar) => B t + B t) u v
+    (primitive_product K G E G E u v (gE u v) (gE u v) (primitive_continuous K G E u v (gE u v)) (primitive_continuous K G E u v (gE u v)))
+    (primitive_sum K Line (fn (t : Scalar) => (-1) * (G t * E t)) (fn (t : Scalar) => (-1) * (G t * E t)) B B u v
+      (wedge_slope em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE u v)
+      (wedge_slope em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE u v))) ;
+Schema energy_same (u v : Scalar) (uv : u <= v) : (squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE v) =
+  (squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE u) :=
+  (equal_from_distance K ((squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE v))
+    ((squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE u))
+    (fn (e : Scalar) (e0 : 0 < e) => (calc |(squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE v) -
+    (squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE u)| <= (v - u) * 0 by
+      flat_bound em K Line complete (fn (t : Scalar) => G t * E t + E t * G t + ((-1) * (G t * E t) + (-1) * (G t * E t)))
+        (fn (t : Scalar) => (squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE t)) 0 u v uv
+        (square_and_wedge_slope em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE u v)
+        (fn (t : Scalar) (l : u <= t) (l' : t <= v) => (calc |G t * E t + E t * G t +
+          ((-1) * (G t * E t) + (-1) * (G t * E t))| = |0| by algebra = 0 by fabs_zero K <= 0 by fle_refl K 0))
+    = 0 by algebra <= e by fst e0))) ;
+Schema energy_everywhere (x : Scalar) : (squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE x) =
+  (squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE 0) :=
+  (or_elim (0 <= x) (x <= 0) ((squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE x) =
+    (squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE 0))
+    (l. energy_same em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE 0 x l)
+    (l. eq_sym Scalar ((squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE 0))
+    (squareAndWedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE x)
+    (energy_same em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE x 0 l)) (fle_total K 0 x)) ;
+Schema constant_over_angle (c : Scalar) : IsCurveIntegral K Line (fn (t : Scalar) => c) 0 a (a * c) :=
+  (exists_intro (F. Both (IsCurvePrimitive K Line (fn (t : Scalar) => c) F 0 a) (a * c = F a - F 0)) (fn (t : Scalar) => t * c)
+    (both (IsCurvePrimitive K Line (fn (t : Scalar) => c) (fn (t : Scalar) => t * c) 0 a) (a * c = a * c - 0 * c)
+    (exact_slope K (fn (t : Scalar) => c) (fn (t : Scalar) => t * c) 0 a (fn (p q r : Scalar) => (calc q * c - p * c = (q - p) * c by algebra)))
+      (calc a * c = a * c - 0 * c by algebra))) ;
+Schema wedge_at_start : B 0 = a * (G 0 * G 0) :=
+  (curve_integral_unique em K Line complete (fn (t : Scalar) => wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee 0 t)
+    (fn (t : Scalar) => G 0 * G 0) 0 a a0 (B 0) (a * (G 0 * G 0)) (hB 0)
+    (constant_over_angle em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE (G 0 * G 0))
+    (fn (t : Scalar) (l : 0 <= t) (l' : t <= a) => eq_map Scalar Scalar (z. G 0 * G z) (0 * m t) 0 (calc 0 * m t = 0 by algebra))) ;
+Schema square_and_wedge (x : Scalar) : E x * E x + (B x + B x) = a * (G 0 * G 0) + a * (G 0 * G 0) :=
+  (calc E x * E x + (B x + B x) = E 0 * E 0 + (B 0 + B 0) by energy_everywhere em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE x = 0 * 0 +
+    (B 0 + B 0) by eq_map Scalar Scalar (z. z * z) (E 0) 0 ez = B 0 + B 0 by algebra = a * (G 0 * G 0) + a * (G 0 * G 0) by eq_map Scalar Scalar (z. z + z)
+    (B 0) (a * (G 0 * G 0)) (wedge_at_start em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE)) ;
+Schema wedge_small (x : Scalar) : |B x| <= a * (|G x| * N) :=
+  (exists_elim (F. j. (calc |B x| = |F a - F 0| by snd j <= (a - 0) * (|G x| * N) by flat_bound em K Line complete
+    (fn (t : Scalar) => (wedgeSlice em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee x t)) F (|G x| * N) 0 a a0 (fst j)
+      (fn (t : Scalar) (l : 0 <= t) (l' : t <= a) => product_size_below K (G x) (G (x * m t)) (|G x|) N (fle_refl K (|G x|)) (gn (x * m t))) = a *
+        (|G x| * N) by algebra)) (hB x)) ;
+# ---- the limit for large x ----
+Section (g0 : (Forall (t : rel (ring K)) -> fle K (rzero (ring K)) (G t))) (ft : FallsTwice K G N) (I : rel (ring K)) (gI : IsLineIntegral K G I)
+  (gc : (Forall (u v : rel (ring K)) -> CurveContinuous K (fieldNormed K) G u v)) ;
+Schema curve_falls (x r : Scalar) (r0 : 0 <= r) (h : |x| = r) : |G x| <= N * inv (1 + r) :=
+  (transport Scalar (z. |G x| <= N * inv (1 + z)) (|x|) r h (below_by_inverse K (|G x|) N (1 + |x|) (one_and_more_pos K (|x|) (fabs_nonneg K x))
+  (one_below K (|x|) (fabs_nonneg K x)) (fabs_nonneg K (G x)) (ft x))) ;
+Schema square_near_end (x r : Scalar) (r0 : 0 <= r) (h : |x| = r) : |E x * E x - (a * (G 0 * G 0) + a * (G 0 * G 0))| <= (a * (N * N) + a * (N * N)) * inv
+  (1 + r) :=
+  (transport Scalar (z. |E x * E x - (a * (G 0 * G 0) + a * (G 0 * G 0))| <= z) (a * (N * inv (1 + r) * N) + a * (N * inv (1 + r) * N))
+    ((a * (N * N) + a * (N * N)) * inv (1 + r)) (one_piece K a N (inv (1 + r)))
+    (rest_is_small K (E x * E x) (B x) (a * (G 0 * G 0) + a * (G 0 * G 0)) (a * (N * inv (1 + r) * N))
+      (square_and_wedge em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE x)
+      (fle_trans K (|B x|) (a * (|G x| * N)) (a * (N * inv (1 + r) * N)) (wedge_small em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE x)
+    (fmul_le K (|G x| * N) (N * inv (1 + r) * N) a a0 (fmul_le_right K (|G x|) (N * inv (1 + r)) N N0
+      (curve_falls em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE g0 ft I gI gc x r r0 h)))))) ;
+Schema primitive_right (x : Scalar) (x0 : 0 <= x) : 0 <= E x := (calc 0 = (x - 0) * 0 by algebra <= E x - E 0 by growth_at_least em K complete G E 0 N 0 x x0
+  (gE 0 x) (fn (t : Scalar) (l : 0 <= t) (l' : t <= x) => both (0 <= G t) (G t <= N) (g0 t)
+  (fle_trans K (G t) (|G t|) N (fle_abs K (G t)) (gn t))) = E x - 0 by ez = E x by algebra) ;
+Schema primitive_left (x : Scalar) (x0 : 0 <= x) : 0 <= ((-(E (-x)))) :=
+  (calc 0 = (0 - (-x)) * 0 by algebra <= E 0 - E (-x) by growth_at_least em K complete G E 0 N (-x) 0 (fneg_nonpos K x x0) (gE (-x) 0)
+  (fn (t : Scalar) (l : -x <= t) (l' : t <= 0) => both (0 <= G t) (G t <= N) (g0 t) (fle_trans K (G t) (|G t|) N (fle_abs K (G t)) (gn t))) = 0 - E
+  (-x) by ez = ((-(E (-x)))) by algebra) ;
+Schema gauss_gap (r : Scalar) (r0 : 0 <= r) : |I * I - (a * (G 0 * G 0) + a * (G 0 * G 0) + (a * (G 0 * G 0) + a * (G 0 * G 0)) +
+  (a * (G 0 * G 0) + a * (G 0 * G 0) + (a * (G 0 * G 0) + a * (G 0 * G 0))))| <=
+  ((N + N) * (|I| + (N + N)) + ((a * (N * N) + a * (N * N)) + (a * (N * N) + a * (N * N)) + ((a * (N * N) + a * (N * N)) + (a * (N * N) + a * (N * N))) +
+  ((a * (N * N) + a * (N * N)) + (a * (N * N) + a * (N * N))))) * inv (1 + r) :=
+  (limit_errors_join K (E r) ((-(E (-r)))) (a * (G 0 * G 0) + a * (G 0 * G 0)) I (inv (1 + r)) N (a * (N * N) + a * (N * N))
+    (primitive_right em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE g0 ft I gI gc r r0)
+    (primitive_left em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE g0 ft I gI gc r r0)
+    (square_near_end em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE g0 ft I gI gc r r r0 (fabs_of_nonneg K r r0))
+    (transport Scalar (z. |z - (a * (G 0 * G 0) + a * (G 0 * G 0))| <= (a * (N * N) + a * (N * N)) * inv (1 + r)) (E (-r) * E (-r))
+      ((-(E (-r))) * ((-(E (-r))))) (calc E (-r) * E (-r) = ((-(E (-r)))) * ((-(E (-r)))) by algebra)
+      (square_near_end em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE g0 ft I gI gc (-r) r r0
+        (eq_trans Scalar (| -r|) (|r|) r (fabs_neg K r) (fabs_of_nonneg K r r0))))
+    (transport Scalar (z. |z - I| <= N * inv (1 + r) + N * inv (1 + r)) (E r - E (-r)) (E r + ((-(E (-r)))))
+      (calc E r - E (-r) = E r + ((-(E (-r)))) by algebra) (near_whole_integral em K complete G gc N ft E gE I gI r (-r) r r0 (fle_refl K (-r)) (fle_refl K r)))
+    (en r) (opposite_within K (E (-r)) ((-(E (-r)))) N (refl ((-(E (-r))))) (en (-r)))) ;
+Schema gauss_square_from : I * I = (a * (G 0 * G 0) + a * (G 0 * G 0) + (a * (G 0 * G 0) + a * (G 0 * G 0)) +
+  (a * (G 0 * G 0) + a * (G 0 * G 0) + (a * (G 0 * G 0) + a * (G 0 * G 0)))) :=
+  (equal_from_distance K (I * I) ((a * (G 0 * G 0) + a * (G 0 * G 0) + (a * (G 0 * G 0) + a * (G 0 * G 0)) +
+    (a * (G 0 * G 0) + a * (G 0 * G 0) + (a * (G 0 * G 0) + a * (G 0 * G 0)))))
+    (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. n. fle_trans K (|I * I -
+    (a * (G 0 * G 0) + a * (G 0 * G 0) + (a * (G 0 * G 0) + a * (G 0 * G 0)) + (a * (G 0 * G 0) + a * (G 0 * G 0) + (a * (G 0 * G 0) + a * (G 0 * G 0))))|)
+    (((N + N) * (|I| + (N + N)) + ((a * (N * N) + a * (N * N)) + (a * (N * N) + a * (N * N)) + ((a * (N * N) + a * (N * N)) + (a * (N * N) + a * (N * N))) +
+    ((a * (N * N) + a * (N * N)) + (a * (N * N) + a * (N * N))))) * inv (1 + r)) e
+    (gauss_gap em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE g0 ft I gI gc r (fst n)) (snd n))
+    (far_end_small K ((N + N) * (|I| + (N + N)) + ((a * (N * N) + a * (N * N)) + (a * (N * N) + a * (N * N)) +
+      ((a * (N * N) + a * (N * N)) + (a * (N * N) + a * (N * N))) + ((a * (N * N) + a * (N * N)) + (a * (N * N) + a * (N * N)))))
+      (limit_factor_size K N (a * (N * N) + a * (N * N)) I N0 (fadd_nonneg K (a * (N * N)) (a * (N * N)) (fmul_nonneg K a (N * N) a0 (fsquare_nonneg K N))
+      (fmul_nonneg K a (N * N) a0 (fsquare_nonneg K N)))) e e0))) ;
+End ;
+End ;
+End ;
+Schema gauss_square_over_wedge (cc : CountableChoice (Path K Line)) (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (ez : E 0 = 0)
+  (gE : (Forall (u v : Scalar) -> IsCurvePrimitive K Line G E u v)) (g0 : (Forall (t : Scalar) -> 0 <= G t)) (ft : FallsTwice K G N)
+  (I : Scalar) (gI : IsLineIntegral K G I) (gc : (Forall (u v : Scalar) -> CurveContinuous K Line G u v)) : I * I =
+    (a * (G 0 * G 0) + a * (G 0 * G 0) + (a * (G 0 * G 0) + a * (G 0 * G 0)) + (a * (G 0 * G 0) + a * (G 0 * G 0) + (a * (G 0 * G 0) + a * (G 0 * G 0)))) :=
+  (exists_elim (B. hB. gauss_square_from em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee ez B hB gE g0 ft I gI gc)
+    (wedges_exist em K complete a M a0 m tp G E N N0 gn gt gm ge en eml ee cc us)) ;
+End ;

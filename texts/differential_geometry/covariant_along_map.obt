@@ -1,0 +1,198 @@
+# texts/differential_geometry/covariant_along_map.obt
+# The covariant derivative of a vector field along a map f : N -> M: C. Baer, Differential Geometry (lecture notes, version of July 6, 2023), Definition 2.4.3
+# and Proposition 2.4.4, in charts.
+#
+# How to read the names:
+#   H, E       the coordinate spaces of N and M. G are the Christoffel symbols of the chart of M
+#   f, L       the map in the charts, and its derivative at the point p
+#   Y, A       a vector field along f in the charts (Y(p) is a tangent vector of M at f(p)), and its derivative at p
+#   covariantAlong K H E G f L Y A p u    the covariant derivative at p in the direction u: A u + G(f p)(L u, Y p)
+#
+# Main statements, with the numbers of Proposition 2.4.4:
+#   covariant_along_curve                         the choice of the curve with the velocity u does not matter
+#   covariant_along_source_chart, covariant_along_target_chart    the choice of the charts does not matter. For M the change of charts satisfies the law of the
+#                                                 Christoffel symbols; levi_civita_chart_change (christoffel_law.obt) proves this for the symbols of a metric
+#   covariant_along_of_field                      (i)    fields Z(f(p)) for a vector field Z on M
+#   covariant_along_local                         (ii)   only the values near p matter
+#   covariant_along_linear                        (iii)  linear in the direction
+#   covariant_along_sum, covariant_along_product  (iv), (v)
+#   covariant_along_metric                        (vi)   the product rule for the metric
+#   covariant_along_torsion_free                  (vii)
+#
+# Premises: (vii) uses the symmetry of the second derivatives, so excluded middle and the supremum law; the other statements do not.
+use "submanifold.obt";
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+Schema sum_turned (a b c : E) : a + b + c = b + (a + c) :=
+  calc a + b + c = b + (a + c) by algebra ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the covariant derivative ----
+
+# The covariant derivative of the field Y along the map f, at the point p in the direction u (Definition 2.4.3): A u + G(f p)(L u, Y p),
+# where L is the derivative of f at p, A that of Y, and G are the Christoffel symbols of the chart of M.
+# Example: f(t) = (1, t) and Y(t) = (0, 1), the velocity of the unit circle in polar coordinates (Example 2.4.8): L u = (0, u) and A = 0.
+# At u = 1 it is (-1, 0).
+# Counterexample: The derivative A u alone: it is 0 in this example in polar coordinates, but not 0 in Cartesian ones.
+abbrevTerm covariantAlong (H E : NormedSpace K) (G : ConnectionMap K E) (f L Y A : Fun K H E) (p u : Vec H) : Vec E :=
+  A u +_E ((G (f p)) (L u)) (Y p) ;
+
+# The slope of g(c(r)) at t is L u, if L is the derivative of g and u the velocity of the curve c.
+Schema slope_of_map (H E : NormedSpace K) (g L : Fun K H E) (c : Path K H) (t : Scalar) (d : IsDerivative K H E g (c t) L) (b : Bounded K H E L)
+    (u : Vec H) (h : HasSlopeAt K H c t u) : HasSlopeAt K E (fn (r : Scalar) => g (c r)) t (L u) :=
+  slope_through K H E g c t L d b u h ;
+
+# The line r -> p + r u has the velocity u and starts at p.
+Schema line_through_velocity (H : NormedSpace K) (p u : Vec H) : HasSlopeAt K H (lineThrough K H p u) 0 u := line_derivative K H p u 0 ;
+
+Schema line_slope_same (H E : NormedSpace K) (Y A : Fun K H E) (p u : Vec H) (d : IsDerivative K H E Y p A) (b : Bounded K H E A)
+    : HasSlopeAt K E (fn (r : Scalar) => Y ((lineThrough K H p u) r)) 0 (A u) :=
+  (slope_of_map K H E Y A (lineThrough K H p u) 0
+    (transport (Vec H) (z. IsDerivative K H E Y z A) p ((lineThrough K H p u) 0) (eq_sym (Vec H) ((lineThrough K H p u) 0) p (line_start K H p u)) d)
+    b u (line_through_velocity K H p u)) ;
+Schema covariant_same (H E : NormedSpace K) (G : ConnectionMap K E) (f L Y A Y' A' : Fun K H E) (p u : Vec H) (e : Y p =_E Y' p) (e' : A u =_E A' u)
+    : covariantAlong K H E G f L Y A p u =_E covariantAlong K H E G f L Y' A' p u :=
+  (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x +_E ((G (f p)) (L u)) y) (A u) (A' u) (Y p) (Y' p) e' e) ;
+
+# ---- independence of the curve ----
+
+# Definition 2.4.3 uses a curve c with the velocity u at p = c(t): a and b are the velocities of the coordinates of Y and f along c
+Schema covariant_along_curve (H E : NormedSpace K) (G : ConnectionMap K E) (f L Y A : Fun K H E) (c : Path K H) (t : Scalar)
+    (df : IsDerivative K H E f (c t) L) (bf : Bounded K H E L) (dY : IsDerivative K H E Y (c t) A) (bY : Bounded K H E A) (u : Vec H) (h : HasSlopeAt K H c t u)
+    (a b : Vec E) (hY : HasSlopeAt K E (fn (r : Scalar) => Y (c r)) t a) (hf : HasSlopeAt K E (fn (r : Scalar) => f (c r)) t b)
+    : a +_E ((G (f (c t))) b) (Y (c t)) =_E covariantAlong K H E G f L Y A (c t) u :=
+  (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x +_E ((G (f (c t))) y) (Y (c t))) a (A u) b (L u)
+    (slope_unique K E (fn (r : Scalar) => Y (c r)) t a (A u) hY (slope_of_map K H E Y A c t dY bY u h))
+    (slope_unique K E (fn (r : Scalar) => f (c r)) t b (L u) hf (slope_of_map K H E f L c t df bf u h))) ;
+
+# ---- the rules ----
+
+# (i): for the field Z(f(p)) of a vector field Z on M with the derivative C it is the covariant derivative of Z in the direction L u
+Schema covariant_along_of_field (H E : NormedSpace K) (G : ConnectionMap K E) (f L : Fun K H E) (Z : Fun K E E) (C : MapField K E E E) (p u : Vec H)
+    : covariantAlong K H E G f L (mapAfter K H E E Z f) (mapAfter K H E E (C (f p)) L) p u =_E covariantAt K E G Z C (f p) (L u) :=
+  refl (covariantAt K E G Z C (f p) (L u)) ;
+Schema field_on_map_derivative (H E : NormedSpace K) (f L : Fun K H E) (Z : Fun K E E) (C : MapField K E E E) (p : Vec H) (df : IsDerivative K H E f p L)
+    (bf : Bounded K H E L) (dZ : IsDerivative K E E Z (f p) (C (f p))) (bZ : Bounded K E E (C (f p)))
+    : IsDerivative K H E (mapAfter K H E E Z f) p (mapAfter K H E E (C (f p)) L) :=
+  map_derivative_chain K H E E Z f p (C (f p)) L dZ df bZ bf ;
+
+# (ii): if Y and Y' are equal on an open set around p, their covariant derivatives at p are equal
+Schema covariant_along_local (H E : NormedSpace K) (G : ConnectionMap K E) (f L Y A Y' A' : Fun K H E) (p : Vec H) (V : Sets (Vec H)) (o : IsNormOpen K H V)
+    (i : V p) (same : SameOn K H E V Y Y') (d : IsDerivative K H E Y p A) (b : Bounded K H E A) (d' : IsDerivative K H E Y' p A') (b' : Bounded K H E A')
+      (u : Vec H)
+    : covariantAlong K H E G f L Y A p u =_E covariantAlong K H E G f L Y' A' p u :=
+  (covariant_same K H E G f L Y A Y' A' p u ((same p) i)
+     (slope_unique K E (fn (r : Scalar) => Y' ((lineThrough K H p u) r)) 0 (A u) (A' u)
+       (line_slope_same K H E Y' A p u (derivative_same K H E V o Y Y' same p i A d) b)
+       (line_slope_same K H E Y' A' p u d' b'))) ;
+
+# (iii): linear in the direction u
+Schema covariant_along_linear (H E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E) (cm : IsConnectionMap K E W G) (f L Y A : Fun K H E) (p : Vec H)
+    (i : W (f p)) (lL : IsLinear K H E L) (lA : IsLinear K H E A) : IsLinear K H E (fn (u : Vec H) => covariantAlong K H E G f L Y A p u) :=
+  (sum_linear K H E A (mapAfter K H E E (fn (x : Vec E) => ((G (f p)) x) (Y p)) L) lA
+    (linear_compose K H E E (fn (x : Vec E) => ((G (f p)) x) (Y p)) L ((((snd (fst cm)) (Y p)) (f p)) i) lL)) ;
+
+# (iv): linear in the field Y
+Schema covariant_along_sum (H E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E) (cm : IsConnectionMap K E W G) (f L Y A Y' A' : Fun K H E)
+  (p : Vec H)
+    (i : W (f p)) (u : Vec H)
+    : covariantAlong K H E G f L (mapSum K H E Y Y') (mapSum K H E A A') p u =_E covariantAlong K H E G f L Y A p u +_E covariantAlong K H E G f L Y' A' p u :=
+  calc A u +_E A' u +_E ((G (f p)) (L u)) (Y p +_E Y' p)
+    =_E A u +_E A' u +_E (((G (f p)) (L u)) (Y p) +_E ((G (f p)) (L u)) (Y' p))
+        by (((fst ((((fst (fst cm)) (L u)) (f p)) i)) (Y p)) (Y' p))
+    =_E A u +_E ((G (f p)) (L u)) (Y p) +_E (A' u +_E ((G (f p)) (L u)) (Y' p))
+        by group_medial (vecs E) (A u) (A' u) (((G (f p)) (L u)) (Y p)) (((G (f p)) (L u)) (Y' p)) ;
+
+# (v): the product rule for r Y, with a function r on N and its derivative S. For a constant r this is the other half of (iv)
+Schema covariant_along_product (H E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E) (cm : IsConnectionMap K E W G) (f L Y A : Fun K H E)
+    (r S : Fun K H (fieldNormed K)) (p : Vec H) (i : W (f p)) (u : Vec H)
+    : covariantAlong K H E G f L (timesMap K H E r Y) (timesDerivative K H E r Y p S A) p u
+        =_E S u \Scaling_E Y p +_E r p \Scaling_E covariantAlong K H E G f L Y A p u :=
+  calc S u \Scaling_E Y p +_E r p \Scaling_E A u +_E ((G (f p)) (L u)) (r p \Scaling_E Y p)
+    =_E S u \Scaling_E Y p +_E r p \Scaling_E A u +_E r p \Scaling_E ((G (f p)) (L u)) (Y p)
+        by (((snd ((((fst (fst cm)) (L u)) (f p)) i)) (r p)) (Y p))
+    =_E S u \Scaling_E Y p +_E (r p \Scaling_E A u +_E r p \Scaling_E ((G (f p)) (L u)) (Y p))
+        by gassoc (vecs E) (S u \Scaling_E Y p) (r p \Scaling_E A u) (r p \Scaling_E ((G (f p)) (L u)) (Y p))
+    =_E S u \Scaling_E Y p +_E r p \Scaling_E (A u +_E ((G (f p)) (L u)) (Y p))
+        by (eq_sym (Vec E) (r p \Scaling_E (A u +_E ((G (f p)) (L u)) (Y p))) (r p \Scaling_E A u +_E r p \Scaling_E ((G (f p)) (L u)) (Y p))
+          (((fst (fst (multiply_bounded_linear K E (r p)))) (A u)) (((G (f p)) (L u)) (Y p)))) ;
+
+# (vi): the product rule for the metric. The left side is the derivative of g(Y, Y') along the curve c with the velocity u
+Schema covariant_along_metric (H E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W) (g : (Pi (x v w : Vec E) -> Scalar))
+    (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G) (f L Y A Y' A' : Fun K H E) (c : Path K H) (t : Scalar) (i : W (f (c t)))
+    (df : IsDerivative K H E f (c t) L) (bf : Bounded K H E L) (d : IsDerivative K H E Y (c t) A) (b : Bounded K H E A) (d' : IsDerivative K H E Y' (c t) A')
+    (b' : Bounded K H E A') (u : Vec H) (h : HasSlopeAt K H c t u)
+    : HasSlopeAt K (fieldNormed K) (fn (r : Scalar) => ((g (f (c r))) (Y (c r))) (Y' (c r))) t
+      (((g (f (c t))) (covariantAlong K H E G f L Y A (c t) u)) (Y' (c t)) + ((g (f (c t))) (Y (c t))) (covariantAlong K H E G f L Y' A' (c t) u)) :=
+  (metric_rule K E hE W o g G lc (fn (r : Scalar) => f (c r)) (fn (r : Scalar) => Y (c r)) (fn (r : Scalar) => Y' (c r)) t i (L u) (A u) (A' u)
+    (slope_of_map K H E f L c t df bf u h) (slope_of_map K H E Y A c t d b u h) (slope_of_map K H E Y' A' c t d' b' u h)) ;
+
+# ---- independence of the charts ----
+
+# the same for two curves C and V in place of f(c) and Y(c): the law of the Christoffel symbols and the product rule
+Schema target_chart_step (E : NormedSpace K) (W : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E) (DD G G' : ConnectionMap K E)
+    (r : IsChartChange K E W h D DD G G') (C V : Path K E) (t : Scalar) (i : W (C t)) (l a l' a' : Vec E) (hE : FiniteLike K E)
+    (hC : HasSlopeAt K E C t l) (hV : HasSlopeAt K E V t a) (hC' : HasSlopeAt K E (fn (z : Scalar) => h (C z)) t l')
+    (hV' : HasSlopeAt K E (fn (z : Scalar) => (D (C z)) (V z)) t a')
+    : a' +_E ((G' (h (C t))) l') ((D (C t)) (V t)) =_E (D (C t)) (a +_E ((G (C t)) l) (V t)) :=
+  calc a' +_E ((G' (h (C t))) l') ((D (C t)) (V t))
+    =_E ((DD (C t)) l) (V t) +_E (D (C t)) a +_E ((G' (h (C t))) ((D (C t)) l)) ((D (C t)) (V t))
+        by (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x +_E ((G' (h (C t))) y) ((D (C t)) (V t))) a' (((DD (C t)) l) (V t) +_E (D (C t)) a) l' ((D (C t)) l)
+          (slope_unique K E (fn (z : Scalar) => (D (C z)) (V z)) t a' (((DD (C t)) l) (V t) +_E (D (C t)) a) hV'
+            (applied_slope K E hE W (change_open K E W h D DD G G' r) D (change_linear K E W h D DD G G' r)
+              (fn (v : Vec E) => change_smooth_at K E W h D DD G G' r v) DD (change_second K E W h D DD G G' r) C V t i l a hC hV))
+          (slope_unique K E (fn (z : Scalar) => h (C z)) t l' ((D (C t)) l) hC'
+            (slope_through K E E h C t (D (C t)) (fst (((change_first K E W h D DD G G' r) (C t)) i))
+            (snd (((change_first K E W h D DD G G' r) (C t)) i)) l hC)))
+    =_E (D (C t)) a +_E (((DD (C t)) l) (V t) +_E ((G' (h (C t))) ((D (C t)) l)) ((D (C t)) (V t)))
+        by sum_turned (vecs E) (((DD (C t)) l) (V t)) ((D (C t)) a) (((G' (h (C t))) ((D (C t)) l)) ((D (C t)) (V t)))
+    =_E (D (C t)) a +_E (D (C t)) (((G (C t)) l) (V t))
+        by (eq_sym (Vec E) ((D (C t)) (((G (C t)) l) (V t))) (((DD (C t)) l) (V t) +_E ((G' (h (C t))) ((D (C t)) l)) ((D (C t)) (V t)))
+          (((((change_law K E W h D DD G G' r) (C t)) i) l) (V t)))
+    =_E (D (C t)) (a +_E ((G (C t)) l) (V t))
+        by (eq_sym (Vec E) ((D (C t)) (a +_E ((G (C t)) l) (V t))) ((D (C t)) a +_E (D (C t)) (((G (C t)) l) (V t)))
+          (((fst (((change_linear K E W h D DD G G' r) (C t)) i)) a) (((G (C t)) l) (V t)))) ;
+
+# Another chart of N, with the change of charts k and its derivative J: the direction v there is the direction J v here
+Schema covariant_along_source_chart (H E : NormedSpace K) (G : ConnectionMap K E) (f L Y A : Fun K H E) (k J : Fun K H H) (q v : Vec H)
+    : covariantAlong K H E G (mapAfter K H H E f k) (mapAfter K H H E L J) (mapAfter K H H E Y k) (mapAfter K H H E A J) q v
+        =_E covariantAlong K H E G f L Y A (k q) (J v) :=
+  refl (covariantAlong K H E G f L Y A (k q) (J v)) ;
+
+# Another chart of M, with the change of charts h and its derivative D: there f is h(f) and Y is D(f)(Y), and the covariant derivative is D(f p) of the one here
+Schema covariant_along_target_chart (H E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E)
+    (DD G G' : ConnectionMap K E) (r : IsChartChange K E W h D DD G G') (f L Y A : Fun K H E) (c : Path K H) (t : Scalar) (i : W (f (c t)))
+    (df : IsDerivative K H E f (c t) L) (bf : Bounded K H E L) (d : IsDerivative K H E Y (c t) A) (b : Bounded K H E A)
+    (L' A' : Fun K H E) (df' : IsDerivative K H E (mapAfter K H E E h f) (c t) L') (bf' : Bounded K H E L')
+    (d' : IsDerivative K H E (applyTo K H E E (fn (x : Vec H) => D (f x)) Y) (c t) A') (b' : Bounded K H E A') (u : Vec H) (s : HasSlopeAt K H c t u)
+    : covariantAlong K H E G' (mapAfter K H E E h f) L' (applyTo K H E E (fn (x : Vec H) => D (f x)) Y) A' (c t) u =_E (D (f (c t)))
+      (covariantAlong K H E G f L Y A (c t) u) :=
+  (target_chart_step K E W h D DD G G' r (fn (z : Scalar) => f (c z)) (fn (z : Scalar) => Y (c z)) t i (L u) (A u) (L' u) (A' u) hE
+    (slope_of_map K H E f L c t df bf u s) (slope_of_map K H E Y A c t d b u s)
+    (slope_of_map K H E (mapAfter K H E E h f) L' c t df' bf' u s)
+    (slope_of_map K H E (applyTo K H E E (fn (x : Vec H) => D (f x)) Y) A' c t d' b' u s)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# (vii): torsion freeness. The field v is x -> D(x)(v), the image of the coordinate field v of N; DD is the second derivative of f. For v = e_j and u = e_i
+# this is the statement of the notes
+Schema covariant_along_torsion_free (complete : SupremumLaw K) (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E) (Q : Sets (Vec H))
+    (oQ : IsNormOpen K H Q) (W : Sets (Vec E)) (G : ConnectionMap K E) (tf : IsTorsionFree K E W G) (f : Fun K H E) (D : MapField K H H E)
+    (DD : (Pi (x u : Vec H) -> Fun K H E)) (tw : TwiceOn K H E Q f D DD) (p : Vec H) (j : Q p) (i : W (f p)) (u v : Vec H)
+    : covariantAlong K H E G f (D p) (along K H H E D v) ((inDirection K H E DD v) p) p u =_E covariantAlong K H E G f (D p) (along K H H E D u)
+      ((inDirection K H E DD u) p) p v :=
+  (eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) (((DD p) u) v) (((DD p) v) u)
+    (((G (f p)) ((D p) u)) ((D p) v)) (((G (f p)) ((D p) v)) ((D p) u))
+    (mixed_derivatives em K complete H E hH hE Q oQ f D DD tw p j u v)
+    ((((tf (f p)) i) ((D p) u)) ((D p) v))) ;
+
+End ;

@@ -1,0 +1,159 @@
+# texts/functional_analysis/momentum_slope_l2.obt
+# The translations U(t) f(x) = f(x + t) on L^2 of the line have the derivative f' at each smooth function f of compact support, so their generator there is -i d/dx.
+#
+# How to read the names (copyClass: copy_class.obt; HasGoodSlope p p', in product_slopes.obt, says that p' is the derivative of p; HasSlope0 U x y: U(t) x is x - t y up to o(t)):
+#   T p                    the class in L^2 of the function p
+# Proved:
+# - slope_from_near_square: a slope from an error of size c h^2 for 0 <= h <= 1 only;
+# - line_class_shifted: U(d) T p is T of the function x -> p(x + d);
+# - momentum_slope: U has the slope - T p' at T p.
+use "line_grid_dense.obt" ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+# Example: v h = e^h in the reals, p = 1 and q = -1, with c = 1 and B = 1.
+# Counterexample: v h = 1 + 2 h with the same p and q: the square of the error is h^2, and not a multiple of h^4.
+abbrevFm HasNearErrors (v : (Pi (t : Real) -> Vec)) (p q : Vec) (c B : Real) := (Both (0_R <=_R c *_R c *_R B)
+  (Forall (h : Real) (h0 : 0_R <=_R h) (h1 : h <=_R 1_R) -> dsq E (v h) (p - complex h \Scaling q) <=_R c *_R (h *_R h) *_R (c *_R (h *_R h)) *_R B)) ;
+Schema near_errors_intro (v : (Pi (t : Real) -> Vec)) (p q : Vec) (c B : Real) (B0 : 0_R <=_R c *_R c *_R B)
+  (k : (Forall (h : Real) (h0 : 0_R <=_R h) (h1 : h <=_R 1_R) -> dsq E (v h) (p - complex h \Scaling q) <=_R c *_R (h *_R h) *_R (c *_R (h *_R h)) *_R B))
+  : HasNearErrors E n nq v p q c B :=
+  (both B0 k) ;
+Schema slope_from_near_square (v : (Pi (t : Real) -> Vec)) (p q : Vec) (c B : Real) (B0 : 0_R <=_R c *_R c *_R B)
+  (k : (Forall (h : Real) (h0 : 0_R <=_R h) (h1 : h <=_R 1_R) -> dsq E (v h) (p - complex h \Scaling q) <=_R c *_R (h *_R h) *_R (c *_R (h *_R h)) *_R B))
+  : HasSlope0 Reals N (fn (t : Real) (x : Vec) => v t) p q :=
+  (fn (e : Real) (e0 : pos E e) => exists_elim (s. a. exists_intro (finv Reals s)
+    (both
+      (finv_pos (flt_le_trans fzero_lt_one (fst (fst a))))
+      (fn (h : Real) (h0 : 0_R <=_R h) (i : h <=_R finv Reals s) => norm_below_root E n nq (v h - (p - complex h \Scaling q)) (h *_R e)
+        (fmul_nonneg Reals h e h0 (fst e0))
+        (fle_trans
+          (k h h0 (fle_trans i (inverse_at_most_unit (fst (fst a)))))
+          (quadratic_step B0 h0 i (snd a))))))
+    (fine_scale Reals (c *_R c *_R B) (e *_R e) 0_R B0 (fmul_pos e0 e0) fle_refl)) ;
+Schema slope_from_near_errors (U : (Pi (t : Real) -> Operator E)) (p q : Vec) (c B : Real) (k : HasNearErrors E n nq (fn (h : Real) => (U h) p) p q c B)
+  : HasSlope0 Reals N U p q :=
+  (slope_from_near_square nq (fst k) (snd k)) ;
+Schema opposite_slope_target (p y : Vec) (h : Real) : p + complex h \Scaling y = p - complex h \Scaling (- y) :=
+  (eq_trans (calc p + complex h \Scaling y = p - (- (complex h \Scaling y)) by algebra)
+    (eq_map (v. p - v) (eq_sym
+      (group_hom_neg (v. z. scale_sum_of_vectors (complex h) v z) y)))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema unit_step_value (x d : Scalar) : x + d * 1 = x + d := (calc x + d * 1 = x + d by algebra) ;
+Schema still_far_after_step (r x h : Scalar) (h0 : 0 <= h) (h1 : h <= 1) (l : r + 1 <= |x|) : r <= |x + h| :=
+  (fle_of_sub (fle_trans (fsub_nonneg l)
+    (fle_of_sub (transport (z. 0 <= z)
+      (calc |x + h| + 1 - |x| = |x + h| - r - (|x| - (r + 1)) by algebra)
+      (fsub_nonneg (calc |x| = |x + h + (-h)| by algebra <= |x + h| + | -h| by fabs_triangle
+        = |x + h| + |h| by fabs_neg at | -h| = |x + h| + h by fabs_of_nonneg h0 at |h|
+        <= |x + h| + 1 by fle_add_both fle_refl h1)))))) ;
+Schema quadratic_error_at (p p' : (Pi (x : Scalar) -> Scalar)) (D : Scalar) (k : HasQuadraticSlope K p p' D) (x h : Scalar) : |p x + h * p' x - p
+  (x + h)| <= |D| * (h * h) :=
+  (calc |p x + h * p' x - p (x + h)| = |p (x + h) - (p x + h * p' x)| by abs_swap_change at |p x + h * p' x - p (x + h)|
+    = |p (x + h) - p x - (x + h - x) * p' x| by algebra <= D * ((x + h - x) * (x + h - x)) by k x (x + h) = D * (h * h) by algebra
+    <= |D| * (h * h) by fmul_le_right fsquare_nonneg fle_abs) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+    (p : (HasRealParts Z rpart ipart join))
+  (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) -> (rel (ring (cf_reals Z)))))
+    (w : BumpIntegral (cf_reals Z) (fieldNormed (cf_reals Z)) I)
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
+    (uc : (UniqueChoice (el (vecs (fieldNormed (cf_reals Z)))) (rel (ring (cf_reals Z)))))
+  (l : (L2Laws Z (el (vecs (fieldNormed (cf_reals Z)))) (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) =>
+    (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+    (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z (el (vecs (fieldNormed (cf_reals Z)))))) (v : (el G)) -> prop))
+    (s : (IsL2Space Z (el (vecs (fieldNormed (cf_reals Z)))) (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) =>
+    (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (T : (Pi (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) -> el G))
+    (t : IsRealClassMap em Z complete (el (vecs (fieldNormed (cf_reals Z))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I w rpart ipart join p
+    (bump_products (cf_reals Z) (fieldNormed (cf_reals Z))) l G m B Q R s T)
+  (F : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (h : IsHump (cf_reals Z) F) (a : Averages (cf_reals Z) F F)
+    (Co Si : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (cs : IsCosineSine (cf_reals Z) Co Si)
+  (mv : TranslationInvariant (cf_reals Z) (fieldNormed (cf_reals Z)) I) (U : (Pi (d : (rel (ring (cf_reals Z)))) -> Map G G))
+    (jU : IsTranslationFamily Z (fieldNormed (cf_reals Z)) I rpart ipart G R (rone (ring (cf_reals Z))) U)
+  (n : (Map (vectors (mkInnerProductSpace Z G m B Q q)) (Rx (mkInnerProductSpace Z G m B Q q)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Line := (fieldNormed (cf_reals Z)) ;
+let Points := (el (vecs (fieldNormed (cf_reals Z)))) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let Fam := (Pi (c : Scalar) -> Map G G) ;
+open l2_signs Z Points Bump I rpart ipart ;
+let Acts V H := (MapsVectors Fun InL2 G R (mulReal Z Points V) H) ;
+
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Ok := (AnyCopy em K complete F h a Co Si cs) ;
+let Any := (copyClass em K complete F h a Co Si cs Ok) ;
+let N := (normedFrom Space n nq) ;
+let hat r := (fn (x : Points) => plateau K Line r x) ;
+let Total r := (I (fn (x : Points) => (hat r) x * (hat r) x)) ;
+let moved ff d := (fn (x : Points) => ff (x + d)) ;
+let bump_of ff k := (class_is_bump em K complete F h a Co Si cs ff k) ;
+Schema moved_in_class (ff : RealMap) (k : Any ff) (d : Scalar) : Any (moved ff d) := ((copy_class_shifts em complete h a cs) d ff k) ;
+# See the head of the file.
+Schema line_class_shifted (ff : RealMap) (k : Any ff) (d : Scalar) : Id (el G) ((U d) (T ff)) (T (moved ff d)) :=
+  (eq_trans
+    (pulled_class em Z complete Points Bump I w rpart ipart join p bump_products l G m B Q R s T t (fn (x : Points) => x + d * 1) (U d) (jU d) ff
+      (bump_of ff k) (bump_of (moved ff (d * 1)) (moved_in_class cc un uc t mv jU nq k)))
+    (class_by_values t (bump_of (moved ff (d * 1)) (moved_in_class cc un uc t mv jU nq k)) (bump_of (moved ff d) (moved_in_class cc un uc t mv jU nq k))
+      (fn (x : Points) => eq_map (z. ff z) (unit_step_value x d)))) ;
+let lined ff vv d := (fn (x : Points) => ff x + d * vv x) ;
+Schema lined_in_class (ff vv : RealMap) (k : Any ff) (k' : Any vv) (d : Scalar) : Any (lined ff vv d) :=
+  (any_sum k (any_multiple d k')) ;
+Schema lined_class (ff vv : RealMap) (k : Any ff) (k' : Any vv) (d : Scalar) : Id (el G) (T (lined ff vv d))
+  (gadd G (T ff) (gneg G ((m (complex d)) (gneg G (T vv))))) :=
+  (eq_trans
+    (eq_trans
+      (class_of_sum em Z complete Points Bump I w rpart ipart join p bump_products l G m B Q R s T t ff (fn (x : Points) => d * vv x) (bump_of ff k)
+        (bump_of (fn (x : Points) => d * vv x) (any_multiple d k')))
+      (eq_map (v. gadd G (T ff) v) (class_of_real_multiple em Z complete Points Bump I w rpart ipart join p bump_products l G m B Q R s T t d vv
+        (bump_of vv k'))))
+    (opposite_slope_target nq (T ff) (T vv) d)) ;
+Section (ff vv : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z)))))
+  (k : (copyClass em (cf_reals Z) complete F h a Co Si cs (AnyCopy em (cf_reals Z) complete F h a Co Si cs)) ff)
+  (k' : (copyClass em (cf_reals Z) complete F h a Co Si cs (AnyCopy em (cf_reals Z) complete F h a Co Si cs)) vv)
+  (r1 r2 D : (rel (ring (cf_reals Z)))) (g1 : IsLineGood (cf_reals Z) r1 ff) (g2 : IsLineGood (cf_reals Z) r2 vv)
+    (qs : HasQuadraticSlope (cf_reals Z) ff vv D) ;
+let r := (r1 + r2) ;
+Schema first_zero (x : Scalar) (o : r <= |x|) : ff x = 0 := ((snd (snd (snd g1))) x (fle_trans (fle_add_nonneg (fst g2)) o)) ;
+Schema second_zero (x : Scalar) (o : r <= |x|) : vv x = 0 :=
+  ((snd (snd (snd g2))) x (fle_trans (transport (z. r2 <= z) (calc r2 + r1 = r1 + r2 by algebra) (fle_add_nonneg r2 (fst g1))) o)) ;
+Schema unit_further (x : Scalar) (o : r + 1 <= |x|) : r <= |x| := (fle_trans (fle_add_nonneg (fst (fzero_lt_one K))) o) ;
+Schema lined_zero (d x : Scalar) (o : r + 1 <= |x|) : ff x + d * vv x = 0 :=
+  (calc ff x + d * vv x = 0 + d * vv x by first_zero cc un uc t mv jU nq k k' g1 g2 qs
+    (unit_further cc un uc t mv jU nq k k' g1 g2 qs o) = 0 + d * 0 by second_zero cc un uc t mv jU nq k k' g1 g2 qs
+    (unit_further cc un uc t mv jU nq k k' g1 g2 qs o) = 0 by algebra) ;
+let Err d := (|D| * (d * d)) ;
+Schema momentum_class_error (d : Scalar) (d0 : 0 <= d) (d1 : d <= 1)
+  : dsq Space ((U d) (T ff)) (gadd G (T ff) (gneg G ((m (complex d)) (gneg G (T vv))))) <= Err d * Err d * Total (r + 1) :=
+  (transport (v. Q (gadd G v (gneg G (gadd G (T ff) (gneg G ((m (complex d)) (gneg G (T vv))))))) <= Err d * Err d * Total (r + 1))
+    (eq_sym (line_class_shifted cc un uc t mv jU nq k d))
+    (transport (v. Q (gadd G (T (moved ff d)) (gneg G v)) <= Err d * Err d * Total (r + 1))
+      (lined_class cc un uc t mv jU nq k k' d)
+      (class_near_when cc un uc q t h a cs (bump_of (moved ff d) (moved_in_class cc un uc t mv jU nq k))
+        (bump_of (lined ff vv d) (lined_in_class cc un uc t mv jU nq k k'))
+        (fadd_nonneg (fadd_nonneg (fst g1) (fst g2)) (fst (fzero_lt_one K))) (fmul_nonneg fabs_nonneg fsquare_nonneg)
+        (fn (x : Points) (o : r + 1 <= |x|) => first_zero em Z complete rpart ipart join p I w cc un uc l G m B Q R s q T t F h a Co Si cs mv U jU n nq ff vv k k' r1 r2 D g1 g2 qs (x + d) (still_far_after_step d0 d1 o)) (fn (x : Points) (o : r + 1 <= |x|) => lined_zero cc un uc t mv jU nq k k' g1 g2 qs o)
+        (fn (x : Points) => quadratic_error_at qs)))) ;
+Schema momentum_total_nonneg : 0 <= |D| * |D| * Total (r + 1) :=
+  (fmul_nonneg fsquare_nonneg (hat_total_nonneg cc un uc q t h a cs (fadd_nonneg (fadd_nonneg (fst g1) (fst g2)) (fst (fzero_lt_one K))))) ;
+Schema momentum_errors : HasNearErrors Space n nq (fn (d : Scalar) => (U d) (T ff)) (T ff) (gneg G (T vv)) (|D|) (Total (r + 1)) :=
+  (near_errors_intro (momentum_total_nonneg cc un uc t mv jU nq k k' g1 g2 qs)
+    (fn (d : Scalar) (d0 : 0 <= d) (d1 : d <= 1) => momentum_class_error cc un uc t mv jU nq k k' g1 g2 qs d0 d1)) ;
+Schema momentum_slope_by : HasSlope0 K N U (T ff) (gneg G (T vv)) :=
+  (slope_from_near_errors Space n nq U (T ff) (gneg G (T vv)) (|D|) (Total (r + 1)) (momentum_errors cc un uc t mv jU nq k k' g1 g2 qs)) ;
+End ;
+# See the head of the file.
+Schema momentum_slope (ff vv : RealMap) (k : Any ff) (k' : Any vv) (g : HasGoodSlope K ff vv) : HasSlope0 K N U (T ff) (gneg G (T vv)) :=
+  (exists_elim (r1. g1. exists_elim (r2. g2. exists_elim (D. qs. momentum_slope_by cc un uc t mv jU k k' g1 g2 qs) (snd g)) (snd (fst g))) (fst (fst g))) ;
+End ;

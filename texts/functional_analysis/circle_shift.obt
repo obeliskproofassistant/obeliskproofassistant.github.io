@@ -1,0 +1,263 @@
+# texts/functional_analysis/circle_shift.obt
+# The shift of the square summable families x(k), k an integer, is the multiplication by exp(i t) on L^2 of the circle.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Example 1.28 ii).
+#
+# How to read the names (partsVector f g, TurnPairs are in circle_space.obt; waveVector, backWave in circle_series.obt; IsTwoWayShift, stepsOf in two_way_shift.obt):
+#   IsTurnOperator M N       M is the multiplication by exp(i t), and N is its inverse and its adjoint
+# Proved:
+# - turn_operators: there are M and N with IsTurnOperator M N; back_values: N is the multiplication by exp(-i t);
+# - turn_is_shift: M, N and the function 1 are a two-way shift;
+# - shift_is_multiplication: for each two-way shift L, S, e there is a unitary U with U L^n e = exp(i n t) and U S^n e = exp(-i n t), and U (L + S) U^-1 is the multiplication by 2 cos t.
+#
+# [WHY] The notes take the unitary operator from the completeness of the exponentials. Here it comes from shifts_equivalent, which needs only that M, N and 1 are a two-way shift. The notes write 2 cos(2 pi t) on [0, 1]; the angle here is their 2 pi t.
+use "circle_series.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema two_turns_added (c s x y : Scalar) : Both (c * x + (-1) * (s * y) + (c * x + s * y) = (c + c) * x)
+  (c * y + s * x + (c * y + (-1) * (s * x)) = (c + c) * y) :=
+  (both (c * x + (-1) * (s * y) + (c * x + s * y) = (c + c) * x) (c * y + s * x + (c * y + (-1) * (s * x)) = (c + c) * y)
+    (calc c * x + (-1) * (s * y) + (c * x + s * y) = (c + c) * x by algebra) (calc c * y + s * x + (c * y + (-1) * (s * x)) = (c + c) * y by algebra)) ;
+End ;
+
+Section (Q : CommutativeRing) ;
+open ring_signs Q ;
+Schema four_zero_terms (a b d e p q r : F) (ha : a = 0) (hb : b = 0) (hd : d = 0) (he : e = 0) : a + p * b + (q * d + q * (r * e)) = 0 :=
+  (calc a + p * b + (q * d + q * (r * e)) = 0 + p * b + (q * d + q * (r * e)) by ha = 0 + p * 0 + (q * d + q * (r * e)) by hb = 0 + p * 0 +
+    (q * 0 + q * (r * e)) by hd = 0 + p * 0 + (q * 0 + q * (r * 0)) by he = 0 by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) (Co Si : (Pi (x : (el (Rx E))) -> (el (Rx E)))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si)
+  (J : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E)))) (m : IsCircleMean (cf_reals (field_of E)) Co Si cs J)
+  (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) (V : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (vectors E))))
+    (v : IsCircleSpace E Co Si cs J m i u V) ;
+open inner_signs E ;
+let RealFun := (Pi (t : Real) -> Real) ;
+let Op := (Operator E) ;
+let Good f := (IsCircleContinuous Reals Co Si cs f) ;
+let TC f g := (turnedReal Reals Co Si cs f g) ;
+let TS f g := (turnedImaginary Reals Co Si cs f g) ;
+let BC f g := (backReal Reals Co Si cs f g) ;
+let BS f g := (backImaginary Reals Co Si cs f g) ;
+let prod f g := (fn (t : Real) => f t *_R g t) ;
+let cv f g := (partsVector E Co Si cs J m i u V v f g) ;
+let c n := (fn (t : Real) => cosineWave Reals Co Si cs n t) ;
+let s n := (fn (t : Real) => sineWave Reals Co Si cs n t) ;
+let c_good n := (fst (circle_waves_continuous Reals Co Si cs n)) ;
+let s_good n := (snd (circle_waves_continuous Reals Co Si cs n)) ;
+let minus f := (fn (t : Real) => (-_R 1_R) *_R f t) ;
+let Tp := (TurnPairs E Co Si cs J m i u V v) ;
+let w n := (waveVector E Co Si cs J m i u V v n) ;
+let w' n := (backWave E Co Si cs J m i u V v n) ;
+# See the head of the file.
+# Example: on L^2 the maps f -> exp(i t) f and f -> exp(-i t) f.
+# Counterexample: M = N = 1.
+abbrevFm IsTurnOperator (M N : Op) := (Both (Both (Forall (x y : Vec) -> inner (M x) y =_C inner x (N y))
+  (Both (Forall (x : Vec) -> M (N x) = x) (Forall (x : Vec) -> N (M x) = x)))
+  (Forall (f g : RealFun) (h : Good f) (j : Good g) -> M (cv f g) = cv (TC f g) (TS f g))) ;
+Schema parts_vector_sum (f g f' g' : RealFun) (h : Good f) (j : Good g) (h' : Good f') (j' : Good g') : cv f g + cv f' g' = cv (fn (t : Real) => f t +_R f' t)
+  (fn (t : Real) => g t +_R g' t) :=
+  (eq_sym Vec (cv (fn (t : Real) => f t +_R f' t) (fn (t : Real) => g t +_R g' t)) (cv f g + cv f' g')
+    (calc V (fn (t : Real) => f t +_R f' t) + i \Scaling V (fn (t : Real) => g t +_R g' t) = V f + V f' + i \Scaling V (fn (t : Real) => g t +_R g' t) by
+    (fst (fst v)) f f' h h' at V (fn (t : Real) => f t +_R f' t)
+    = V f + V f' + i \Scaling (V g + V g') by (fst (fst v)) g g' j j' at V (fn (t : Real) => g t +_R g' t) = V f + V f' +
+      (i \Scaling V g + i \Scaling V g') by scale_sum_of_vectors E i (V g) (V g') = V f + i \Scaling V g + (V f' + i \Scaling V g') by algebra)) ;
+Schema turned_back_vector (f g : RealFun) (h : Good f) (j : Good g) : cv f g = cv (TC (BC f g) (BS f g)) (TS (BC f g) (BS f g)) :=
+  (parts_vector_same E Co Si cs J m i u V v f g (TC (BC f g) (BS f g)) (TS (BC f g) (BS f g)) h j
+    (turned_real_good Reals Co Si cs (BC f g) (BS f g) (back_real_good Reals Co Si cs f g h j) (back_imaginary_good Reals Co Si cs f g h j))
+      (turned_imaginary_good Reals Co Si cs (BC f g) (BS f g) (back_real_good Reals Co Si cs f g h j) (back_imaginary_good Reals Co Si cs f g h j))
+    (fn (t : Real) => fst (turned_back_parts Reals Co Si cs f g t)) (fn (t : Real) => snd (turned_back_parts Reals Co Si cs f g t))) ;
+Section (sp : (Forall (c : (el (additive (cf_ring (field_of E))))) -> (Exists (a b : (el (Rx E))) * Id (el (additive (cf_ring (field_of E)))) c
+  (gadd (additive (cf_ring (field_of E))) (creal E a) (ctimes E (creal E b) i))))) ;
+Schema turn_isometric : IsIsometricRelation E (overOwn E) Tp :=
+  (both (Both (Forall (x x' : Vec) (y y' : Vec) (a : Tp x y) (b : Tp x' y') -> Tp (vsub E x x') (vsub E y y'))
+    (Forall (c : Complex) (x : Vec) (y : Vec) (a : Tp x y) -> Tp (c \Scaling x) (c \Scaling y)))
+    (Forall (x : Vec) (y : Vec) (a : Tp x y) -> sqnorm x =_R sqnorm y)
+    (both (Forall (x x' : Vec) (y y' : Vec) (a : Tp x y) (b : Tp x' y') -> Tp (vsub E x x') (vsub E y y'))
+      (Forall (c : Complex) (x : Vec) (y : Vec) (a : Tp x y) -> Tp (c \Scaling x) (c \Scaling y))
+      (fn (x x' : Vec) (y y' : Vec) (a : Tp x y) (b : Tp x' y') => turn_difference E Co Si cs J m i u V v x x' y y' a b)
+        (fn (c : Complex) (x : Vec) (y : Vec) (a : Tp x y) => turn_multiple E Co Si cs J m i u V v sp c x y a))
+    (fn (x : Vec) (y : Vec) (a : Tp x y) => turn_length E Co Si cs J m i u V v x y a)) ;
+Schema turn_from : IsReachedFrom E (overOwn E) Tp :=
+  (fn (x : Vec) (e : Real) (e0 : pos E e) => exists_elim (f. h1. exists_elim
+    (g. h. exists_intro (y. (Exists (z : Vec) * Both (Tp y z) (dsq E y x <=_R e))) (cv f g)
+    (exists_intro (z. Both (Tp (cv f g) z) (dsq E (cv f g) x <=_R e)) (cv (TC f g) (TS f g))
+    (both (Tp (cv f g) (cv (TC f g) (TS f g))) (dsq E (cv f g) x <=_R e)
+      (turn_pair E Co Si cs J m i u V v f g (fst (fst h)) (snd (fst h)) (cv f g) (cv (TC f g) (TS f g)) (refl (cv f g)) (refl (cv (TC f g) (TS f g))))
+      (snd h)))) h1) ((snd (snd v)) x e e0)) ;
+Schema turn_into : IsReachedInto E (overOwn E) Tp :=
+  (fn (x : Vec) (e : Real) (e0 : pos E e) => exists_elim (f. h1. exists_elim
+    (g. h. exists_intro (y. (Exists (z : Vec) * Both (Tp y z) (dsq E z x <=_R e))) (cv (BC f g) (BS f g))
+    (exists_intro (z. Both (Tp (cv (BC f g) (BS f g)) z) (dsq E z x <=_R e)) (cv f g)
+    (both (Tp (cv (BC f g) (BS f g)) (cv f g)) (dsq E (cv f g) x <=_R e)
+      (turn_pair E Co Si cs J m i u V v (BC f g) (BS f g) (back_real_good Reals Co Si cs f g (fst (fst h)) (snd (fst h)))
+      (back_imaginary_good Reals Co Si cs f g (fst (fst h)) (snd (fst h)))
+      (cv (BC f g) (BS f g)) (cv f g) (refl (cv (BC f g) (BS f g))) (turned_back_vector E Co Si cs J m i u V v f g (fst (fst h)) (snd (fst h)))) (snd h)))) h1)
+        ((snd (snd v)) x e e0)) ;
+Schema unitary_is_turn (M N : Op) (h : IsUnitaryBetween E (overOwn E) M N) (k : (Forall (x : Vec) (y : Vec) (a : Tp x y) -> M x = y))
+  : IsTurnOperator E Co Si cs J m i u V v M N :=
+  (both (Both (Forall (x y : Vec) -> inner (M x) y =_C inner x (N y)) (Both (Forall (x : Vec) -> M (N x) = x) (Forall (x : Vec) -> N (M x) = x)))
+    (Forall (f g : RealFun) (h : Good f) (j : Good g) -> M (cv f g) = cv (TC f g) (TS f g))
+    (both (Forall (x y : Vec) -> inner (M x) y =_C inner x (N y)) (Both (Forall (x : Vec) -> M (N x) = x) (Forall (x : Vec) -> N (M x) = x))
+      (fn (x y : Vec) => eq_trans Complex (inner (M x) y) (inner (M x) (M (N y))) (inner x (N y))
+        (eq_map Vec Complex (z. inner (M x) z) y (M (N y)) (eq_sym Vec (M (N y)) y ((snd (fst h)) y)))
+        (eq_sym Complex (inner x (N y)) (inner (M x) (M (N y))) ((snd (snd h)) x (N y))))
+      (both (Forall (x : Vec) -> M (N x) = x) (Forall (x : Vec) -> N (M x) = x) (snd (fst h)) (fst (fst h))))
+    (fn (f g : RealFun) (h : Good f) (j : Good g) => k (cv f g) (cv (TC f g) (TS f g))
+      (turn_pair E Co Si cs J m i u V v f g h j (cv f g) (cv (TC f g) (TS f g)) (refl (cv f g)) (refl (cv (TC f g) (TS f g)))))) ;
+# See the head of the file.
+Schema turn_operators (em : ExcludedMiddle) (hE : HilbertSpace E) (ui : UniqueChoice Vec Vec) : (Exists (M N : Op) * IsTurnOperator E Co Si cs J m i u V v M N)
+  :=
+  (exists_elim (M. h. exists_elim (N. k. exists_intro (M. (Exists (N : Op) * IsTurnOperator E Co Si cs J m i u V v M N)) M
+    (exists_intro (N. IsTurnOperator E Co Si cs J m i u V v M N) N (unitary_is_turn E Co Si cs J m i u V v sp M N (fst k) (snd k)))) h)
+    (unitary_extension E (overOwn E) Tp (turn_isometric E Co Si cs J m i u V v sp) em hE hE ui ui (turn_from E Co Si cs J m i u V v sp)
+      (turn_into E Co Si cs J m i u V v sp))) ;
+End ;
+Section (M N : Operator E) (t : IsTurnOperator E Co Si cs J m i u V v M N) ;
+# See the head of the file.
+Schema back_values (f g : RealFun) (h : Good f) (j : Good g) : N (cv f g) = cv (BC f g) (BS f g) :=
+  (eq_trans Vec (N (cv f g)) (N (M (cv (BC f g) (BS f g)))) (cv (BC f g) (BS f g)) (eq_map Vec Vec (z. N z) (cv f g) (M (cv (BC f g) (BS f g)))
+    (eq_trans Vec (cv f g) (cv (TC (BC f g) (BS f g)) (TS (BC f g) (BS f g))) (M (cv (BC f g) (BS f g))) (turned_back_vector E Co Si cs J m i u V v f g h j)
+      (eq_sym Vec (M (cv (BC f g) (BS f g))) (cv (TC (BC f g) (BS f g)) (TS (BC f g) (BS f g)))
+        ((snd t) (BC f g) (BS f g) (back_real_good Reals Co Si cs f g h j) (back_imaginary_good Reals Co Si cs f g h j)))))
+        ((snd (snd (fst t))) (cv (BC f g) (BS f g)))) ;
+Schema steps_of_turn (n : Nat) : stepsOf E M (w zero) n = w n :=
+  (nat_rec (n. stepsOf E M (w zero) n = w n) (refl (w zero))
+    (n. h. eq_trans Vec (M (stepsOf E M (w zero) n)) (M (w n)) (w (succ n)) (eq_map Vec Vec (z. M z) (stepsOf E M (w zero) n) (w n) h)
+      (eq_trans Vec (M (w n)) (cv (TC (c n) (s n)) (TS (c n) (s n))) (w (succ n)) ((snd t) (c n) (s n) (c_good n) (s_good n))
+        (parts_vector_same E Co Si cs J m i u V v (TC (c n) (s n)) (TS (c n) (s n)) (c (succ n)) (s (succ n))
+          (turned_real_good Reals Co Si cs (c n) (s n) (c_good n) (s_good n)) (turned_imaginary_good Reals Co Si cs (c n) (s n) (c_good n) (s_good n))
+          (c_good (succ n)) (s_good (succ n))
+          (fn (t : Real) => fst (wave_turned Reals Co Si cs n t)) (fn (t : Real) => snd (wave_turned Reals Co Si cs n t))))) n) ;
+let minus_good n := (circle_multiple Reals Co Si cs (-_R 1_R) (s n) (s_good n)) ;
+Schema steps_of_back_turn (n : Nat) : stepsOf E N (w zero) n = w' n :=
+  (nat_rec (n. stepsOf E N (w zero) n = w' n) (first_waves_equal E Co Si cs J m i u V v)
+    (n. h. eq_trans Vec (N (stepsOf E N (w zero) n)) (N (w' n)) (w' (succ n)) (eq_map Vec Vec (z. N z) (stepsOf E N (w zero) n) (w' n) h)
+      (eq_trans Vec (N (w' n)) (cv (BC (c n) (minus (s n))) (BS (c n) (minus (s n)))) (w' (succ n))
+        (back_values E Co Si cs J m i u V v M N t (c n) (minus (s n)) (c_good n) (minus_good n))
+        (parts_vector_same E Co Si cs J m i u V v (BC (c n) (minus (s n))) (BS (c n) (minus (s n))) (c (succ n)) (minus (s (succ n)))
+          (back_real_good Reals Co Si cs (c n) (minus (s n)) (c_good n) (minus_good n))
+          (back_imaginary_good Reals Co Si cs (c n) (minus (s n)) (c_good n) (minus_good n)) (c_good (succ n)) (minus_good (succ n))
+          (fn (t : Real) => fst (wave_turned_back Reals Co Si cs n t)) (fn (t : Real) => snd (wave_turned_back Reals Co Si cs n t))))) n) ;
+Schema first_wave_unit : sqnorm (w zero) =_R 1_R :=
+  (calc sqnorm (w zero) =_R J (prod (c zero) (c zero)) +_R J (prod (s zero) (s zero)) by parts_vector_length E Co Si cs J m i u V v (c zero) (s zero)
+    (c_good zero) (s_good zero)
+    =_R J (c zero) +_R J (prod (s zero) (s zero)) by fst (mean_with_first_waves Reals Co Si cs J m (c zero) (c_good zero)) at J (prod (c zero) (c zero)) =_R J
+      (c zero) +_R 0_R by snd (mean_with_first_waves Reals Co Si cs J m (s zero) (s_good zero)) at J (prod (s zero) (s zero))
+    =_R 1_R +_R 0_R by first_wave_mean Reals Co Si cs J m at J (c zero) =_R 1_R by algebra) ;
+Schema four_zero_products (a b d e p q r : Complex) (ha : a =_C 0_C) (hb : b =_C 0_C) (hd : d =_C 0_C) (he : e =_C 0_C) : a +_C p *_C b +_C
+  (q *_C d +_C q *_C (r *_C e)) =_C 0_C :=
+  (four_zero_terms (cf_ring (field_of E)) a b d e p q r ha hb hd he) ;
+Schema product_of_functions_zero (f g : RealFun) (h : Good f) (j : Good g) (a : J (prod f g) =_R 0_R) : inner (V f) (V g) =_C 0_C :=
+  (eq_trans Complex (inner (V f) (V g)) (complex (J (prod f g))) 0_C ((fst (snd v)) f g h j)
+  (eq_trans Complex (complex (J (prod f g))) (complex 0_R) 0_C (eq_map Real Complex (z. complex z) (J (prod f g)) 0_R a) (creal_zero E))) ;
+Schema beside_first_wave (f g : RealFun) (h : Good f) (j : Good g) (a : J f =_R 0_R) (b : J g =_R 0_R) : inner (cv f g) (w zero) =_C 0_C :=
+  proof
+    have p : (Forall (f : RealFun) (h : Good f) (a : J f =_R 0_R) -> inner (V f) (V (c zero)) =_C 0_C) by
+      (fn (f : RealFun) (h : Good f) (a : J f =_R 0_R) => product_of_functions_zero E Co Si cs J m i u V v M N t f (c zero) h (c_good zero)
+      (eq_trans Real (J (prod f (c zero))) (J f) 0_R (fst (mean_with_first_waves Reals Co Si cs J m f h)) a))
+    have q : (Forall (f : RealFun) (h : Good f) -> inner (V f) (V (s zero)) =_C 0_C) by
+      (fn (f : RealFun) (h : Good f) => product_of_functions_zero E Co Si cs J m i u V v M N t f (s zero) h (s_good zero)
+      (snd (mean_with_first_waves Reals Co Si cs J m f h)))
+    show inner (cv f g) (w zero) =_C 0_C by eq_trans Complex (inner (cv f g) (w zero))
+      (inner (V f) (V (c zero)) +_C i *_C inner (V f) (V (s zero)) +_C (conj i *_C inner (V g) (V (c zero)) +_C conj i *_C
+      (i *_C inner (V g) (V (s zero))))) 0_C (product_with_parts E i u (V f) (V g) (V (c zero)) (V (s zero)))
+      (four_zero_products E Co Si cs J m i u V v M N t (inner (V f) (V (c zero))) (inner (V f) (V (s zero))) (inner (V g) (V (c zero)))
+        (inner (V g) (V (s zero))) i (conj i) i (p f h a) (q f h) (p g j b) (q g j))
+  qed ;
+# See the head of the file.
+Schema turn_is_shift (ar : (Forall (x : Real) -> BelowNatural Reals x)) : IsTwoWayShift E M N (w zero) :=
+  proof
+    let Whole := (Forall (x : Vec) (o : (Forall (n : Nat) -> inner (stepsOf E M (w zero) n) x =_C 0_C))
+      (o' : (Forall (n : Nat) -> inner (stepsOf E N (w zero) n) x =_C 0_C)) -> x = 0)
+    let Unit := (Both (sqnorm (w zero) =_R 1_R) (Forall (n : Nat) -> inner (stepsOf E M (w zero) (succ n)) (w zero) =_C 0_C))
+    have a : Unit by both (sqnorm (w zero) =_R 1_R) (Forall (n : Nat) -> inner (stepsOf E M (w zero) (succ n)) (w zero) =_C 0_C)
+      (first_wave_unit E Co Si cs J m i u V v M N t)
+      (fn (n : Nat) => eq_trans Complex (inner (stepsOf E M (w zero) (succ n)) (w zero)) (inner (w (succ n)) (w zero)) 0_C
+        (eq_map Vec Complex (z. inner z (w zero)) (stepsOf E M (w zero) (succ n)) (w (succ n)) (steps_of_turn E Co Si cs J m i u V v M N t (succ n)))
+        (beside_first_wave E Co Si cs J m i u V v M N t (c (succ n)) (s (succ n)) (c_good (succ n)) (s_good (succ n)) (fst ((snd (snd (snd (snd m)))) n))
+          (snd ((snd (snd (snd (snd m)))) n))))
+    have b : Whole by (fn (x : Vec) (o : (Forall (n : Nat) -> inner (stepsOf E M (w zero) n) x =_C 0_C))
+      (o' : (Forall (n : Nat) -> inner (stepsOf E N (w zero) n) x =_C 0_C)) => only_zero_beside_waves E Co Si cs J m i u V v ar x
+      (fn (n : Nat) => transport Vec (z. inner z x =_C 0_C) (stepsOf E M (w zero) n) (w n) (steps_of_turn E Co Si cs J m i u V v M N t n) (o n))
+        (fn (n : Nat) => transport Vec (z. inner z x =_C 0_C) (stepsOf E N (w zero) n) (w' n) (steps_of_back_turn E Co Si cs J m i u V v M N t n) (o' n)))
+    show IsTwoWayShift E M N (w zero) by both (Both (Forall (x y : Vec) -> inner (M x) y =_C inner x (N y))
+      (Both (Forall (x : Vec) -> M (N x) = x) (Forall (x : Vec) -> N (M x) = x))) (Both Unit Whole) (fst t) (both Unit Whole a b)
+  qed ;
+# exp(i t) h + exp(-i t) h = 2 cos t h
+Schema turned_both_ways (f g : RealFun) (h : Good f) (j : Good g) : M (cv f g) + N (cv f g) = cv (fn (t : Real) => (Co t +_R Co t) *_R f t)
+  (fn (t : Real) => (Co t +_R Co t) *_R g t) :=
+  proof
+    let k1 := (turned_real_good Reals Co Si cs f g h j)
+    let k2 := (turned_imaginary_good Reals Co Si cs f g h j)
+    let k3 := (back_real_good Reals Co Si cs f g h j)
+    let k4 := (back_imaginary_good Reals Co Si cs f g h j)
+    let sum f g := (fn (t : Real) => f t +_R g t)
+    let two f := (fn (t : Real) => (Co t +_R Co t) *_R f t)
+    let two_good := (circle_sum Reals Co Si cs Co Co (circle_cosine Reals Co Si cs) (circle_cosine Reals Co Si cs))
+    show M (cv f g) + N (cv f g) = cv (two f) (two g) by eq_trans Vec (M (cv f g) + N (cv f g)) (cv (TC f g) (TS f g) + cv (BC f g) (BS f g))
+      (cv (two f) (two g)) (eq_map2 Vec Vec Vec (x. y. x + y) (M (cv f g)) (cv (TC f g) (TS f g)) (N (cv f g)) (cv (BC f g) (BS f g)) ((snd t) f g h j)
+      (back_values E Co Si cs J m i u V v M N t f g h j))
+      (eq_trans Vec (cv (TC f g) (TS f g) + cv (BC f g) (BS f g)) (cv (sum (TC f g) (BC f g)) (sum (TS f g) (BS f g))) (cv (two f) (two g))
+        (parts_vector_sum E Co Si cs J m i u V v (TC f g) (TS f g) (BC f g) (BS f g) k1 k2 k3 k4)
+        (parts_vector_same E Co Si cs J m i u V v (sum (TC f g) (BC f g)) (sum (TS f g) (BS f g)) (two f) (two g)
+          (circle_sum Reals Co Si cs (TC f g) (BC f g) k1 k3) (circle_sum Reals Co Si cs (TS f g) (BS f g) k2 k4)
+          (circle_product Reals Co Si cs (fn (t : Real) => Co t +_R Co t) f two_good h)
+            (circle_product Reals Co Si cs (fn (t : Real) => Co t +_R Co t) g two_good j)
+            (fn (t : Real) => fst (two_turns_added Reals (Co t) (Si t) (f t) (g t))) (fn (t : Real) => snd (two_turns_added Reals (Co t) (Si t) (f t) (g t)))))
+  qed ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (F : SpaceOver (field_of E)) (Co Si : (Pi (x : (el (Rx E))) -> (el (Rx E)))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si)
+  (J : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E)))) (m : IsCircleMean (cf_reals (field_of E)) Co Si cs J)
+  (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber (asSpace (field_of E) F) i)
+    (V : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (vectorsOver F)))) (v : IsCircleSpace (asSpace (field_of E) F) Co Si cs J m i u V) ;
+open inner_signs E ;
+let Other := (asSpace (field_of E) F) ;
+let VecF := (el (vectorsOver F)) ;
+let RealFun := (Pi (t : Real) -> Real) ;
+let Good f := (IsCircleContinuous Reals Co Si cs f) ;
+let cv f g := (partsVector Other Co Si cs J m i u V v f g) ;
+let w n := (waveVector Other Co Si cs J m i u V v n) ;
+let w' n := (backWave Other Co Si cs J m i u V v n) ;
+let addF y z := (gadd (vectorsOver F) y z) ;
+let two f := (fn (t : Real) => (Co t +_R Co t) *_R f t) ;
+Section (M N : Operator (asSpace (field_of E) F)) (t : IsTurnOperator (asSpace (field_of E) F) Co Si cs J m i u V v M N) (L S : Operator E)
+  (e : (el (vectors E))) ;
+Schema steps_carried (T : Operator E) (P : Operator Other) (U : MapInto E F) (a : Id VecF (U e) (w zero))
+  (h : (Forall (x : Vec) -> Id VecF (U (T x)) (P (U x)))) (n : Nat) : Id VecF (U (stepsOf E T e n)) (stepsOf Other P (w zero) n) :=
+  (nat_rec (n. Id VecF (U (stepsOf E T e n)) (stepsOf Other P (w zero) n)) a
+    (n. k. eq_trans VecF (U (T (stepsOf E T e n))) (P (U (stepsOf E T e n))) (P (stepsOf Other P (w zero) n)) (h (stepsOf E T e n))
+    (eq_map VecF VecF (z. P z) (U (stepsOf E T e n)) (stepsOf Other P (w zero) n) k)) n) ;
+# U L^n e = exp(i n t), U S^n e = exp(-i n t), and U (L + S) x = 2 cos(t) (f + i g) for the x with U x = f + i g
+abbrevFm CarriesShift (U : MapInto E F) := (Both (Forall (n : Nat) -> Both (Id VecF (U (stepsOf E L e n)) (w n)) (Id VecF (U (stepsOf E S e n)) (w' n)))
+  (Forall (f g : RealFun) (h : Good f) (j : Good g) (x : Vec) (a : Id VecF (U x) (cv f g)) -> Id VecF (U (L x + S x)) (cv (two f) (two g)))) ;
+Schema carried_values (U : MapInto E F) (l : LinearInto E F U) (a : Id VecF (U e) (w zero))
+  (h : (Forall (x : Vec) -> Both (Id VecF (U (L x)) (M (U x))) (Id VecF (U (S x)) (N (U x))))) : CarriesShift E F Co Si cs J m i u V v M N t L S e U :=
+  (both (Forall (n : Nat) -> Both (Id VecF (U (stepsOf E L e n)) (w n)) (Id VecF (U (stepsOf E S e n)) (w' n)))
+    (Forall (f g : RealFun) (h : Good f) (j : Good g) (x : Vec) (a : Id VecF (U x) (cv f g)) -> Id VecF (U (L x + S x)) (cv (two f) (two g)))
+    (fn (n : Nat) => both (Id VecF (U (stepsOf E L e n)) (w n)) (Id VecF (U (stepsOf E S e n)) (w' n))
+      (eq_trans VecF (U (stepsOf E L e n)) (stepsOf Other M (w zero) n) (w n)
+        (steps_carried E F Co Si cs J m i u V v M N t L S e L M U a (fn (x : Vec) => fst (h x)) n) (steps_of_turn Other Co Si cs J m i u V v M N t n))
+      (eq_trans VecF (U (stepsOf E S e n)) (stepsOf Other N (w zero) n) (w' n)
+        (steps_carried E F Co Si cs J m i u V v M N t L S e S N U a (fn (x : Vec) => snd (h x)) n) (steps_of_back_turn Other Co Si cs J m i u V v M N t n)))
+    (fn (f g : RealFun) (hf : Good f) (j : Good g) (x : Vec) (b : Id VecF (U x) (cv f g)) => eq_trans VecF (U (L x + S x)) (addF (U (L x)) (U (S x)))
+      (cv (two f) (two g)) ((fst l) (L x) (S x))
+      (eq_trans VecF (addF (U (L x)) (U (S x))) (addF (M (cv f g)) (N (cv f g))) (cv (two f) (two g))
+        (eq_map2 VecF VecF VecF (y. z. addF y z) (U (L x)) (M (cv f g)) (U (S x)) (N (cv f g))
+          (eq_trans VecF (U (L x)) (M (U x)) (M (cv f g)) (fst (h x)) (eq_map VecF VecF (z. M z) (U x) (cv f g) b))
+          (eq_trans VecF (U (S x)) (N (U x)) (N (cv f g)) (snd (h x)) (eq_map VecF VecF (z. N z) (U x) (cv f g) b)))
+        (turned_both_ways Other Co Si cs J m i u V v M N t f g hf j)))) ;
+# See the head of the file.
+Schema shift_is_multiplication (em : ExcludedMiddle) (hE : HilbertSpace E) (hF : HilbertSpace Other) (ar : (Forall (x : Real) -> BelowNatural Reals x))
+  (ui : UniqueChoice Vec VecF) (ub : UniqueChoice VecF Vec) (s : IsTwoWayShift E L S e)
+    : (Exists (U : MapInto E F) * (Exists (W : MapFrom E F) * Both (IsUnitaryBetween E F U W) (CarriesShift E F Co Si cs J m i u V v M N t L S e U))) :=
+  (exists_elim (U. h. exists_elim (W. k. exists_intro (U. (Exists (W : MapFrom E F) * Both (IsUnitaryBetween E F U W)
+    (CarriesShift E F Co Si cs J m i u V v M N t L S e U))) U
+      (exists_intro (W. Both (IsUnitaryBetween E F U W) (CarriesShift E F Co Si cs J m i u V v M N t L S e U)) W
+        (both (IsUnitaryBetween E F U W) (CarriesShift E F Co Si cs J m i u V v M N t L S e U) (fst k)
+        (carried_values E F Co Si cs J m i u V v M N t L S e U (fst (snd (fst k))) (fst (snd k)) (snd (snd k)))))) h)
+    (shifts_equivalent E F L S e s M N (w zero) (turn_is_shift Other Co Si cs J m i u V v M N t ar) em hE hF ui ub)) ;
+End ;
+End ;

@@ -1,0 +1,328 @@
+# texts/functional_analysis/spectral_mapping.obt
+# The spectral mapping theorem: the spectrum of f(A) is the set of the numbers f(a) with a in the spectrum of A.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 1.2, v), for real functions.
+#
+# IsSpectralPoint P a (functions_on_spectrum.obt) says that a is in the spectrum of A, for the spectral family P of A.
+# Proved, for T = f(A):
+# - value_in_spectrum: if a is in the spectrum of A, then f(a) is in the spectrum of T;
+# - far_values_resolvent: if |f(a) - m| >= d > 0 for each a in the spectrum of A, then m is in the resolvent set of T;
+# - values_stay_apart: if f is continuous and f(a) ≠ m for each a in the spectrum, then there is such a d;
+# - spectral_mapping: m is in the spectrum of T exactly if m = f(a) for some a in the spectrum of A.
+# - spectrum_is_spectral_points: the numbers a with IsSpectralPoint P a are the real numbers in the spectrum of A;
+# - spectral_mapping_of_operator: the spectral mapping theorem with the spectrum of A itself.
+# The numbers m are real; that T has no other numbers in its spectrum is selfadjoint_spectrum of selfadjoint_spectrum.obt.
+#
+# [WHY] The notes use that the spectrum is compact. Here values_stay_apart goes along the interval by real induction (interval_chain), as the other files do.
+use "functions_on_spectrum.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+Schema opposite_adds (m : Scalar) : - m + m = 0 := (calc - m + m = 0 by algebra) ;
+Schema times_nothing (a : Scalar) : a * 0 = 0 := (calc a * 0 = 0 by algebra) ;
+Schema square_made_small (m : Scalar) (m0 : 0 < m) : (Exists (e : Scalar) * Both (0 < e) (e * e < m)) :=
+  proof
+    obtain e where he by small_factor K 1 (half * m) (fst (fzero_lt_one K)) (fhalf_of_pos K m m0)
+    have e0 : 0 <= e by fst (fst he)
+    have a : e * e <= half * m by fle_trans K (e * e) (e * 1) (half * m) (fmul_le K e 1 e e0 (fst (snd he))) (snd (snd he))
+    show (Exists (e : Scalar) * Both (0 < e) (e * e < m)) by exists_intro (e. Both (0 < e) (e * e < m)) e (both (0 < e) (e * e < m) (fst he) (fle_lt_trans K (e * e) (half * m) m a (strict_half K m m0)))
+  qed ;
+Schema not_both_bounds (m n q : Scalar) (q0 : 0 < q) (l : n < m) (h : m * q <= n * q) : False :=
+  ((snd (fle_lt_trans K m n m (fle_cancel_left_factor K q m n (fst q0) (fn (k : q = 0) => (snd q0) (eq_sym Scalar q 0 k)) (fle_eq K (m * q) (q * m) (n * q) (q * n) (calc m * q = q * m by algebra) (calc n * q = q * n by algebra) h)) l)) (refl m)) ;
+Schema times_inverse_square (h q : Scalar) (h0 : 0 < h) : q = inv h * inv h * (h * h * q) :=
+  (calc q = 1 * (1 * q) by algebra
+    = inv h * h * (1 * q) by eq_sym Scalar (inv h * h) 1 (finv_left K h (fn (k : h = 0) => (snd h0) (eq_sym Scalar h 0 k)))
+    = inv h * h * (inv h * h * q) by eq_sym Scalar (inv h * h) 1 (finv_left K h (fn (k : h = 0) => (snd h0) (eq_sym Scalar h 0 k)))
+    = inv h * inv h * (h * h * q) by algebra) ;
+Schema over_inverse (h q u : Scalar) (h0 : 0 < h) (k : h * h * q <= u) : q <= inv h * inv h * u :=
+  (fle_eq K (inv h * inv h * (h * h * q)) q (inv h * inv h * u) (inv h * inv h * u) (eq_sym Scalar q (inv h * inv h * (h * h * q)) (times_inverse_square K h q h0)) (refl (inv h * inv h * u)) (fmul_le K (h * h * q) u (inv h * inv h) (fsquare_nonneg K (inv h)) k)) ;
+Schema below_inverse (h q u : Scalar) (h0 : 0 < h) (k : q <= inv h * inv h * u) : h * h * q <= u :=
+  (fle_trans K (h * h * q) (h * h * (inv h * inv h * u)) u (fmul_le K q (inv h * inv h * u) (h * h) (fsquare_nonneg K h) k)
+    (fle_of_eq K (h * h * (inv h * inv h * u)) u (eq_trans Scalar (h * h * (inv h * inv h * u)) (inv h * inv h * (h * h * u)) u (calc h * h * (inv h * inv h * u) = inv h * inv h * (h * h * u) by algebra) (eq_sym Scalar u (inv h * inv h * (h * h * u)) (times_inverse_square K h u h0))))) ;
+# b is at least half of |v - m| if b is nearer to v than that
+Schema still_apart (u v m g : Scalar) (h : |v + (- m)| = g + g) (k : |u - v| <= g) : g <= |u + (- m)| :=
+  proof
+    have a : g + g <= g + |u + (- m)| by transport Scalar (z. z <= g + |u + (- m)|) (|v + (- m)|) (g + g) h
+      (fle_trans K (|v + (- m)|) (|(- (u - v))| + |u + (- m)|) (g + |u + (- m)|) (transport Scalar (z. |z| <= |(- (u - v))| + |u + (- m)|) (- (u - v) + (u + (- m))) (v + (- m)) (calc - (u - v) + (u + (- m)) = v + (- m) by algebra) (fabs_triangle K (- (u - v)) (u + (- m))))
+        (fle_add K (|(- (u - v))|) g (|u + (- m)|) (transport Scalar (z. z <= g) (|u - v|) (|(- (u - v))|) (eq_sym Scalar (|(- (u - v))|) (|u - v|) (fabs_neg K (u - v))) k)))
+    show g <= |u + (- m)| by fle_add_cancel K g (|u + (- m)|) g (fle_eq K (g + g) (g + g) (g + |u + (- m)|) (|u + (- m)| + g) (refl (g + g)) (swapped_sum K g (|u + (- m)|)) a)
+  qed ;
+Schema difference_not_zero (v m : Scalar) (n : Not (v = m)) : 0 < |v + (- m)| :=
+  (fabs_pos K (v + (- m)) (fn (k : v + (- m) = 0) => n (group_sub_zero (additive Ring) v m k))) ;
+# |a - r| < g gives r - g <= a - g' and a + g' <= r + g for g' = g/2, if |a - r| <= g/2
+Schema inside_right (a r d : Scalar) (h : |a - r| < half * d) : a + half * d <= r + d :=
+  (fle_trans K (a + half * d) (half * d + r + half * d) (r + d) (fle_add K a (half * d + r) (half * d) (fle_eq K (a - r + r) a (half * d + r) (half * d + r) (calc a - r + r = a by algebra) (refl (half * d + r)) (fle_add K (a - r) (half * d) r (fle_trans K (a - r) (|a - r|) (half * d) (fle_abs K (a - r)) (fst h)))))
+    (fle_of_eq K (half * d + r + half * d) (r + d) (eq_trans Scalar (half * d + r + half * d) (r + (half * d + half * d)) (r + d) (calc half * d + r + half * d = r + (half * d + half * d) by algebra) (eq_map Scalar Scalar (z. r + z) (half * d + half * d) d (fhalf_sum K d))))) ;
+Schema inside_left (a r d : Scalar) (h : |a - r| < half * d) : r - d <= a - half * d :=
+  proof
+    have k : r - a <= half * d by fle_trans K (r - a) (|a - r|) (half * d) (fle_eq K (- (a - r)) (r - a) (|a - r|) (|a - r|) (calc - (a - r) = r - a by algebra) (refl (|a - r|)) (fneg_le_abs K (a - r))) (fst h)
+    show r - d <= a - half * d by transport Scalar (z. r - z <= a - half * d) (half * d + half * d) d (fhalf_sum K d)
+      (fle_eq K (r - a + (a - (half * d + half * d))) (r - (half * d + half * d)) (half * d + (a - (half * d + half * d))) (a - half * d) (calc r - a + (a - (half * d + half * d)) = r - (half * d + half * d) by algebra) (calc half * d + (a - (half * d + half * d)) = a - half * d by algebra)
+        (fle_add K (r - a) (half * d) (a - (half * d + half * d)) k))
+  qed ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+Schema opposite_vector_adds (x : Vec) : - x + x = 0 := (calc - x + x = 0 by algebra) ;
+# complex(-m) x = - (m x)
+Schema opposite_multiple (m : Real) (x : Vec) : complex (-_R m) \Scaling x = - (complex m \Scaling x) :=
+  (equal_after_adding E (complex (-_R m) \Scaling x) (- (complex m \Scaling x)) (complex m \Scaling x)
+    (eq_trans Vec (complex (-_R m) \Scaling x + complex m \Scaling x) 0 (- (complex m \Scaling x) + complex m \Scaling x)
+      (eq_trans Vec (complex (-_R m) \Scaling x + complex m \Scaling x) (complex ((-_R m) +_R m) \Scaling x) 0 (eq_sym Vec (complex ((-_R m) +_R m) \Scaling x) (complex (-_R m) \Scaling x + complex m \Scaling x) (sum_of_real_multiples E (-_R m) m x))
+        (eq_trans Vec (complex ((-_R m) +_R m) \Scaling x) (complex 0_R \Scaling x) 0 (eq_map Real Vec (z. complex z \Scaling x) ((-_R m) +_R m) 0_R (opposite_adds Reals m)) (nothing_of_it E x)))
+      (eq_sym Vec (- (complex m \Scaling x) + complex m \Scaling x) 0 (opposite_vector_adds E (complex m \Scaling x))))) ;
+# |b y| >= (h + h) |y| and |u - b y| <= h/2 |y| give |u| >= h |y|
+Schema still_long (em : ExcludedMiddle) (u y : Vec) (b h : Real) (h0 : pos E h) (k : h +_R h <=_R fabs Reals b) (n : dsq E u (complex b \Scaling y) <=_R fhalf Reals *_R h *_R (fhalf Reals *_R h) *_R sqnorm y) : h *_R h *_R sqnorm y <=_R sqnorm u :=
+  proof
+    let g := (fhalf Reals *_R h)
+    let G := (h *_R h *_R sqnorm y <=_R sqnorm u)
+    have g0 : pos E g by fhalf_of_pos Reals h h0
+    show G by or_elim G (sqnorm u <_Reals h *_R h *_R sqnorm y) G (i. i)
+      (i. or_elim (sqnorm y =_R 0_R) (Not (sqnorm y =_R 0_R)) G
+        (z. fle_trans Reals (h *_R h *_R sqnorm y) 0_R (sqnorm u) (fle_of_eq Reals (h *_R h *_R sqnorm y) 0_R (eq_trans Real (h *_R h *_R sqnorm y) (h *_R h *_R 0_R) 0_R (eq_map Real Real (z. h *_R h *_R z) (sqnorm y) 0_R z) (times_nothing Reals (h *_R h)))) (square_nonneg E u))
+        (z. proof
+          have y0 : pos E (sqnorm y) by both (0_R <=_R sqnorm y) (Not (0_R =_R sqnorm y)) (square_nonneg E y) (fn (o : 0_R =_R sqnorm y) => z (eq_sym Real 0_R (sqnorm y) o))
+          have a : fabs Reals b <=_R g +_R h by number_from_multiple E u y b h g (fst h0) (fst g0) y0 (fst i) n
+          have l : (g +_R h) <_Reals (h +_R h) by flt_add Reals g h h (strict_half Reals h h0)
+          show G by false_elim G ((snd (fle_lt_trans Reals (h +_R h) (g +_R h) (h +_R h) (fle_trans Reals (h +_R h) (fabs Reals b) (g +_R h) k a) l)) (refl (h +_R h)))
+        qed)
+        (em (sqnorm y =_R 0_R)))
+      (fle_or_lt Reals (h *_R h *_R sqnorm y) (sqnorm u))
+  qed ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (c : (el (Rx E))) (w : LivesWithin E P c) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+
+Section (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (T : Operator E) (h : IsFunctionOf E P f c T) ;
+# If s - T had a bounded inverse for s = f(a), then m |y| <= |f(a) y - T y| for some m > 0 and all y.
+Schema value_in_spectrum (a : Real) (s : IsSpectralPoint em E sup P p c w a) : InSpectrumOf E T (complex (f a)) :=
+  (fn (i : InResolventOf E T (complex (f a))) => exists_elim (d. o. exists_elim (S. o'.
+      (proof
+        have k : HasLowerBound E (shiftOf E T (complex (f a))) (finv Reals (d +_R 1_R)) by inverse_lower_bound E (shiftOf E T (complex (f a))) d S o'
+        obtain e where he by square_made_small Reals (finv Reals (d +_R 1_R)) (fst k)
+        obtain (y : Vec) where hy by almost_eigenvector em E sup P p c w f T h a s e (fst he)
+        show False by not_both_bounds Reals (finv Reals (d +_R 1_R)) (e *_R e) (sqnorm y) (fst hy) (snd he) (fle_trans Reals (finv Reals (d +_R 1_R) *_R sqnorm y) (dsq E (complex (f a) \Scaling y) (T y)) (e *_R e *_R sqnorm y) ((snd k) y) (dsq_near_flip E (T y) (complex (f a) \Scaling y) (e *_R e *_R sqnorm y) (snd hy)))
+      qed)) o) i) ;
+
+# ---- |f| >= 2 h on the spectrum gives h |x| <= |T x| ----
+
+Section (g : (el (Rx E))) (g0 : pos E g) (k : (Forall (a : (el (Rx E))) (s : IsSpectralPoint em E sup P p c w a) -> g +_R g <=_R fabs Reals (f a))) ;
+Schema step_not_shorter (d : Real) (n : NearOnSteps E P f c d (fhalf Reals *_R g) T) (r s : Real) (l : r <=_R s) (j : s -_R r <=_R d) (x : Vec) : sqnorm (stepError E P r s 0_R (T x) x) <=_R finv Reals g *_R finv Reals g *_R sqnorm ((stepOf E P r s) (T x)) :=
+  proof
+    let D := (stepOf E P r s)
+    let y := (D x)
+    let i := (finv Reals g)
+    let G := (sqnorm (stepError E P r s 0_R (T x) x) <=_R i *_R i *_R sqnorm (D (T x)))
+    let Q := (Exists (a : Real) * Both (Both (r <=_R a) (a <=_R s)) (IsSpectralPoint em E sup P p c w a))
+    show G by or_elim Q (Not Q) G
+      (q. proof
+        obtain a where ha by q
+        have b : g *_R g *_R sqnorm y <=_R sqnorm (T y) by still_long E em (T y) y (f a) g g0 (k a (snd ha)) (n r s a (fst (fst ha)) (snd (fst ha)) j (spectral_point_within em E sup P p c w a (snd ha)) x)
+        have b' : sqnorm y <=_R i *_R i *_R sqnorm (D (T x)) by transport Vec (v. sqnorm y <=_R i *_R i *_R sqnorm v) (T y) (D (T x)) ((step_commutes E T (fst (fst h)) P (snd (fst h)) r s) x) (over_inverse Reals g (sqnorm y) (sqnorm (T y)) g0 b)
+        show G by transport Vec (v. sqnorm v <=_R i *_R i *_R sqnorm (D (T x))) y (stepError E P r s 0_R (T x) x)
+          (eq_sym Vec (stepError E P r s 0_R (T x) x) y (eq_trans Vec (vsub E y (complex 0_R \Scaling (D (T x)))) (vsub E y 0) y (eq_map Vec Vec (v. vsub E y v) (complex 0_R \Scaling (D (T x))) 0 (nothing_of_it E (D (T x)))) (less_nothing E y))) b'
+      qed)
+      (q. proof
+        have o : (Forall (y : Vec) -> (stepOf E P r s) y = 0) by (fn (y : Vec) => no_point_no_step em E sup P p c w r s l q y)
+        show G by zero_error_small E P p c w r s 0_R i (T x) x (o x) (o (T x))
+      qed)
+      (em Q)
+  qed ;
+Schema not_shorter (x : Vec) : g *_R g *_R sqnorm x <=_R sqnorm (T x) :=
+  proof
+    let i := (finv Reals g)
+    let e := (fhalf Reals *_R g)
+    have e0 : pos E e by fhalf_of_pos Reals g g0
+    obtain d where hd by near_together E P c f f T T h h e e0
+    obtain t where ht by steps_exist em Reals sup c d (fst (fst hd))
+    obtain (N : Nat) where hN by snd ht
+    have q : StepsBelow Reals t d by fst (fst ht)
+    have tags : TagsBetween Reals t t by (fn (n : Nat) => both (t n <=_R t n) (t n <=_R t (succ n)) (fle_refl Reals (t n)) (fst (q n)))
+    let z := (fn (n : Nat) => 0_R)
+    have r : dsq E x ((spectralSum E P t z N) (T x)) <=_R i *_R i *_R sqnorm (T x) by
+      near_sum_from_steps E P p c w t t z d i (snd (fst hd)) q tags N (snd (fst ht)) hN (T x) x
+        (fn (n : Nat) (k' : IsWithinOne Reals c (t n)) => step_not_shorter em E sup P p c w f T h g g0 k d (fst (snd hd)) (t n) (t (succ n)) (fst (q n)) (snd (q n)) x)
+    have r' : sqnorm x <=_R i *_R i *_R sqnorm (T x) by transport Vec (v. sqnorm v <=_R i *_R i *_R sqnorm (T x)) (vsub E x ((spectralSum E P t z N) (T x))) x
+      (eq_trans Vec (vsub E x ((spectralSum E P t z N) (T x))) (vsub E x 0) x (eq_map Vec Vec (v. vsub E x v) ((spectralSum E P t z N) (T x)) 0 (sum_of_zeros em E sup P p c w t N (T x))) (less_nothing E x)) r
+    show g *_R g *_R sqnorm x <=_R sqnorm (T x) by below_inverse Reals g (sqnorm x) (sqnorm (T x)) g0 r'
+  qed ;
+End ;
+
+# See the head of the file.
+Schema far_values_resolvent (hs : HilbertSpace E) (uc : UniqueChoice Vec Vec) (B : Real) (b : OperatorBoundedBy E T B) (m g : Real) (g0 : pos E g) (k : (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> g +_R g <=_R fabs Reals (f a +_R (-_R m)))) : InResolventOf E T (complex m) :=
+  proof
+    have o : HasLowerBound E (shiftOf E T (complex m)) (g *_R g) by both (pos E (g *_R g)) (Forall (x : Vec) -> g *_R g *_R sqnorm x <=_R sqnorm (vsub E (complex m \Scaling x) (T x))) (fmul_pos Reals g g g0 g0)
+      (fn (x : Vec) => transport Real (z. g *_R g *_R sqnorm x <=_R z) (dsq E (T x) (complex m \Scaling x)) (dsq E (complex m \Scaling x) (T x)) (dsq_sym E (T x) (complex m \Scaling x))
+        (transport Vec (v. g *_R g *_R sqnorm x <=_R sqnorm (T x + v)) (complex (-_R m) \Scaling x) (- (complex m \Scaling x)) (opposite_multiple E m x)
+          (not_shorter em E sup P p c w (fn (r : Real) => f r +_R (-_R m)) (fn (x : Vec) => T x + complex (-_R m) \Scaling x) (lowered_function em E sup P p c w f T h (-_R m)) g g0 k x)))
+    show InResolventOf E T (complex m) by (snd (selfadjoint_resolvent_by_bound em E uc hs T (symmetric_is_operator E T (fst (fst h))) B b (fst (fst h)) (complex m))) (exists_intro (m'. HasLowerBound E (shiftOf E T (complex m)) m') (g *_R g) o)
+  qed ;
+End ;
+
+# ---- the values stay away from m ----
+
+Section (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (m : (el (Rx E))) ;
+# |f(a) - m| >= g for the spectral points a between s and t
+# Example: the family of A(x1, x2) = (2 x1, 3 x2), f(r) = r, m = 5/2 and g = 1/2, for s = 0 and t = 5.
+# Counterexample: the same with m = 2.
+abbrevFm IsApartBetween (s t : Real) := (Exists (g : Real) * Both (pos E g) (Forall (a : Real) (i : s <=_R a) (j : a <=_R t) (z : IsSpectralPoint em E sup P p c w a) -> g <=_R fabs Reals (f a +_R (-_R m)))) ;
+Schema apart_transitive : TransitiveRelation Reals (s. t. IsApartBetween em E sup P p c w f m s t) :=
+  (fn (r s t : Real) (h : IsApartBetween em E sup P p c w f m r s) (k : IsApartBetween em E sup P p c w f m s t) =>
+    proof
+      obtain g1 where h1 by h
+      obtain g2 where h2 by k
+      obtain g where hg by smaller_above Reals g1 g2 0_R (fst h1) (fst h2)
+      show IsApartBetween em E sup P p c w f m r t by exists_intro (g. Both (pos E g) (Forall (a : Real) (i : r <=_R a) (j : a <=_R t) (z : IsSpectralPoint em E sup P p c w a) -> g <=_R fabs Reals (f a +_R (-_R m)))) g
+        (both (pos E g) (Forall (a : Real) (i : r <=_R a) (j : a <=_R t) (z : IsSpectralPoint em E sup P p c w a) -> g <=_R fabs Reals (f a +_R (-_R m))) (fst hg)
+          (fn (a : Real) (i : r <=_R a) (j : a <=_R t) (z : IsSpectralPoint em E sup P p c w a) => or_elim (a <=_R s) (s <=_R a) (g <=_R fabs Reals (f a +_R (-_R m)))
+            (l. fle_trans Reals g g1 (fabs Reals (f a +_R (-_R m))) (fst (snd hg)) ((snd h1) a i l z)) (l. fle_trans Reals g g2 (fabs Reals (f a +_R (-_R m))) (snd (snd hg)) ((snd h2) a l j z)) (fle_total Reals a s)))
+    qed) ;
+# the same for all spectral points a with |a - r| < d
+Schema apart_beside (r d g : Real) (d0 : pos E d) (g0 : pos E g) (h : (Forall (a : Real) (i : fabs Reals (a -_R r) <_Reals d) (z : IsSpectralPoint em E sup P p c w a) -> g <=_R fabs Reals (f a +_R (-_R m)))) : LocallyRelated Reals (s. t. IsApartBetween em E sup P p c w f m s t) r :=
+  (exists_intro (d. Both (pos E d) (RelatedWithin Reals (s. t. IsApartBetween em E sup P p c w f m s t) r d)) d
+    (both (pos E d) (RelatedWithin Reals (s. t. IsApartBetween em E sup P p c w f m s t) r d) d0
+      (fn (t : Real) (n : fabs Reals (t -_R r) <_Reals d) =>
+        both (Forall (l : r <=_R t) -> IsApartBetween em E sup P p c w f m r t) (Forall (l : t <=_R r) -> IsApartBetween em E sup P p c w f m t r)
+          (fn (l : r <=_R t) => exists_intro (g. Both (pos E g) (Forall (a : Real) (i : r <=_R a) (j : a <=_R t) (z : IsSpectralPoint em E sup P p c w a) -> g <=_R fabs Reals (f a +_R (-_R m)))) g
+            (both (pos E g) (Forall (a : Real) (i : r <=_R a) (j : a <=_R t) (z : IsSpectralPoint em E sup P p c w a) -> g <=_R fabs Reals (f a +_R (-_R m))) g0
+              (fn (a : Real) (i : r <=_R a) (j : a <=_R t) (z : IsSpectralPoint em E sup P p c w a) => h a (near_after em Reals (fieldNormed Reals) r a t d i j n) z)))
+          (fn (l : t <=_R r) => exists_intro (g. Both (pos E g) (Forall (a : Real) (i : t <=_R a) (j : a <=_R r) (z : IsSpectralPoint em E sup P p c w a) -> g <=_R fabs Reals (f a +_R (-_R m)))) g
+            (both (pos E g) (Forall (a : Real) (i : t <=_R a) (j : a <=_R r) (z : IsSpectralPoint em E sup P p c w a) -> g <=_R fabs Reals (f a +_R (-_R m))) g0
+              (fn (a : Real) (i : t <=_R a) (j : a <=_R r) (z : IsSpectralPoint em E sup P p c w a) => h a (near_before em Reals (fieldNormed Reals) r a t d i j n) z)))))) ;
+# beside a gap at r there are no spectral points
+Schema gap_beside (r e : Real) (e0 : pos E e) (h : (Forall (x : Vec) -> (P (r +_R e)) x = (P (r -_R e)) x)) (a : Real) (n : fabs Reals (a -_R r) <_Reals fhalf Reals *_R e) : HasGapAt E P a :=
+  proof
+    let u := (fhalf Reals *_R e)
+    have u0 : pos E u by fhalf_of_pos Reals e e0
+    have i : (a +_R u) <=_R (r +_R e) by inside_right Reals a r e n
+    have j : (r -_R e) <=_R (a -_R u) by inside_left Reals a r e n
+    have ao : (a -_R u) <=_R (a +_R u) by fle_trans Reals (a -_R u) a (a +_R u) (fst (fbelow Reals a u u0)) (fst (fabove Reals a u u0))
+    show HasGapAt E P a by exists_intro (e. Both (pos E e) (Forall (x : Vec) -> (P (a +_R e)) x = (P (a -_R e)) x)) u
+      (both (pos E u) (Forall (x : Vec) -> (P (a +_R u)) x = (P (a -_R u)) x) u0
+        (fn (x : Vec) => eq_trans Vec ((P (a +_R u)) x) ((P (r -_R e)) x) ((P (a -_R u)) x)
+          (projections_constant_inside E P p (r -_R e) (r +_R e) (a +_R u) h (fle_trans Reals (r -_R e) (a -_R u) (a +_R u) j ao) i x)
+          (eq_sym Vec ((P (a -_R u)) x) ((P (r -_R e)) x) (projections_constant_inside E P p (r -_R e) (r +_R e) (a -_R u) h j (fle_trans Reals (a -_R u) (a +_R u) (r +_R e) ao i) x))))
+  qed ;
+Schema values_stay_apart (h : IsContinuousWithin em E sup c f) (n : (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> Not (f a =_R m))) : (Exists (g : Real) * Both (pos E g) (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> g <=_R fabs Reals (f a +_R (-_R m)))) :=
+  proof
+    let l := (gneg R (c +_R 1_R))
+    let u := (c +_R 1_R)
+    let G := (Exists (g : Real) * Both (pos E g) (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> g <=_R fabs Reals (f a +_R (-_R m))))
+    have local : AlongInterval Reals (s. t. IsApartBetween em E sup P p c w f m s t) l u by
+      (fn (r : Real) (lr : l <=_R r) (ru : r <=_R u) => or_elim (HasGapAt E P r) (Not (HasGapAt E P r)) (LocallyRelated Reals (s. t. IsApartBetween em E sup P p c w f m s t) r)
+        (q. proof
+          obtain e where he by q
+          show LocallyRelated Reals (s. t. IsApartBetween em E sup P p c w f m s t) r by apart_beside em E sup P p c w f m r (fhalf Reals *_R e) 1_R (fhalf_of_pos Reals e (fst he)) (fzero_lt_one Reals)
+            (fn (a : Real) (i : fabs Reals (a -_R r) <_Reals (fhalf Reals *_R e)) (z : IsSpectralPoint em E sup P p c w a) => false_elim (1_R <=_R fabs Reals (f a +_R (-_R m))) (z (gap_beside em E sup P p c w f m r e (fst he) (snd he) a i)))
+        qed)
+        (q. proof
+          let v := (fabs Reals (f r +_R (-_R m)))
+          let g := (fhalf Reals *_R v)
+          have g0 : pos E g by fhalf_of_pos Reals v (difference_not_zero Reals (f r) m (n r q))
+          obtain d where hd by h r lr ru g g0
+          show LocallyRelated Reals (s. t. IsApartBetween em E sup P p c w f m s t) r by apart_beside em E sup P p c w f m r d g (fst hd) g0
+            (fn (a : Real) (i : fabs Reals (a -_R r) <_Reals d) (z : IsSpectralPoint em E sup P p c w a) =>
+              still_apart Reals (f a) (f r) m g (eq_sym Real (g +_R g) v (fhalf_sum Reals v)) ((snd hd) a (fst (spectral_point_within em E sup P p c w a z)) (snd (spectral_point_within em E sup P p c w a z)) i))
+        qed)
+        (em (HasGapAt E P r)))
+    show G by or_elim (l <=_R u) (u <_Reals l) G
+      (o. proof
+        obtain g where hg by interval_chain em Reals sup (s. t. IsApartBetween em E sup P p c w f m s t) l u o (apart_transitive em E sup P p c w f m) local
+        show G by exists_intro (g. Both (pos E g) (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> g <=_R fabs Reals (f a +_R (-_R m)))) g
+          (both (pos E g) (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> g <=_R fabs Reals (f a +_R (-_R m))) (fst hg) (fn (a : Real) (s : IsSpectralPoint em E sup P p c w a) => (snd hg) a (fst (spectral_point_within em E sup P p c w a s)) (snd (spectral_point_within em E sup P p c w a s)) s))
+      qed)
+      (o. exists_intro (g. Both (pos E g) (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> g <=_R fabs Reals (f a +_R (-_R m)))) 1_R
+          (both (pos E 1_R) (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> 1_R <=_R fabs Reals (f a +_R (-_R m))) (fzero_lt_one Reals)
+            (fn (a : Real) (s : IsSpectralPoint em E sup P p c w a) => false_elim (1_R <=_R fabs Reals (f a +_R (-_R m))) (not_between_itself Reals l u (fle_trans Reals l a u (fst (spectral_point_within em E sup P p c w a s)) (snd (spectral_point_within em E sup P p c w a s))) o))))
+      (fle_or_lt Reals l u)
+  qed ;
+End ;
+
+# ---- Theorem 1.2, v) ----
+
+# f is bounded on the interval, so f(A) is a bounded operator
+Schema continuous_function_bounded (f : RealFun) (i : IsContinuousWithin em E sup c f) (T : Op) (h : IsFunctionOf E P f c T) : (Exists (B : Real) * OperatorBoundedBy E T B) :=
+  proof
+    let l := (gneg R (c +_R 1_R))
+    let u := (c +_R 1_R)
+    let G := (Exists (B : Real) * OperatorBoundedBy E T B)
+    have bounded : (Forall (m : Real) (m0 : 0_R <=_R m) (k : (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> fabs Reals (f a) <=_R m)) -> G) by (fn (m : Real) (m0 : 0_R <=_R m) (k : (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> fabs Reals (f a) <=_R m)) =>
+      exists_intro (B. OperatorBoundedBy E T B) (m *_R m) (both (0_R <=_R m *_R m) (Forall (x : Vec) -> sqnorm (T x) <=_R m *_R m *_R sqnorm x) (fsquare_nonneg Reals m) (fn (x : Vec) => bound_on_spectrum em E sup P p c w f T h m m0 k x)))
+    show G by or_elim (l <=_R u) (u <_Reals l) G
+      (o. proof
+        obtain m where hm by continuous_curve_bounded em Reals (fieldNormed Reals) sup f l u o i
+        show G by bounded (fabs Reals m) (fabs_nonneg Reals m) (fn (a : Real) (s : IsSpectralPoint em E sup P p c w a) => fle_trans Reals (fabs Reals (f a)) m (fabs Reals m) (hm a (fst (spectral_point_within em E sup P p c w a s)) (snd (spectral_point_within em E sup P p c w a s))) (fle_abs Reals m))
+      qed)
+      (o. bounded 0_R (fle_refl Reals 0_R) (fn (a : Real) (s : IsSpectralPoint em E sup P p c w a) => false_elim (fabs Reals (f a) <=_R 0_R) (not_between_itself Reals l u (fle_trans Reals l a u (fst (spectral_point_within em E sup P p c w a s)) (snd (spectral_point_within em E sup P p c w a s))) o)))
+      (fle_or_lt Reals l u)
+  qed ;
+
+Schema spectral_mapping (hs : HilbertSpace E) (uc : UniqueChoice Vec Vec) (f : RealFun) (i : IsContinuousWithin em E sup c f) (T : Op) (h : IsFunctionOf E P f c T) (m : Real)
+    : Both (Forall (s : InSpectrumOf E T (complex m)) -> (Exists (a : Real) * Both (IsSpectralPoint em E sup P p c w a) (f a =_R m))) (Forall (s : (Exists (a : Real) * Both (IsSpectralPoint em E sup P p c w a) (f a =_R m))) -> InSpectrumOf E T (complex m)) :=
+  (both (Forall (s : InSpectrumOf E T (complex m)) -> (Exists (a : Real) * Both (IsSpectralPoint em E sup P p c w a) (f a =_R m))) (Forall (s : (Exists (a : Real) * Both (IsSpectralPoint em E sup P p c w a) (f a =_R m))) -> InSpectrumOf E T (complex m))
+    (fn (s : InSpectrumOf E T (complex m)) => by_contradiction em (Exists (a : Real) * Both (IsSpectralPoint em E sup P p c w a) (f a =_R m)) (n. s
+      (proof
+        obtain g where hg by values_stay_apart em E sup P p c w f m i (fn (a : Real) (z : IsSpectralPoint em E sup P p c w a) (e : f a =_R m) => n (exists_intro (a. Both (IsSpectralPoint em E sup P p c w a) (f a =_R m)) a (both (IsSpectralPoint em E sup P p c w a) (f a =_R m) z e)))
+        obtain B where b by continuous_function_bounded em E sup P p c w f i T h
+        let u := (fhalf Reals *_R g)
+        show InResolventOf E T (complex m) by far_values_resolvent em E sup P p c w f T h hs uc B b m u (fhalf_of_pos Reals g (fst hg))
+          (fn (a : Real) (z : IsSpectralPoint em E sup P p c w a) => transport Real (v. v <=_R fabs Reals (f a +_R (-_R m))) g (u +_R u) (eq_sym Real (u +_R u) g (fhalf_sum Reals g)) ((snd hg) a z))
+      qed)))
+    (fn (s : (Exists (a : Real) * Both (IsSpectralPoint em E sup P p c w a) (f a =_R m))) =>
+      proof
+        obtain a where ha by s
+        show InSpectrumOf E T (complex m) by transport Real (z. InSpectrumOf E T (complex z)) (f a) m (snd ha) (value_in_spectrum em E sup P p c w f T h a (fst ha))
+      qed)) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (uc : UniqueChoice (Vector E) (Vector E)) (A : Operator E) (t : SymmetricOperator E A) (P : (Pi (r : (el (Rx E))) -> Operator E)) (q : IsSpectralFamily E A P) (c : (el (Rx E))) (k : FormWithin E A c) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+Schema family_lives_within : LivesWithin E P c :=
+  (both (Forall (r : Real) (l : r <_Reals gneg R c) (x : Vec) -> (P r) x = 0) (Forall (r : Real) (l : c <_Reals r) (x : Vec) -> (P r) x = x)
+    (fn (r : Real) (l : r <_Reals gneg R c) (x : Vec) => family_below_zero E A P q c k r l x) (fn (r : Real) (l : c <_Reals r) (x : Vec) => family_above_one E A P q c k r l x)) ;
+Schema identity_continuous : IsContinuousWithin em E (fst hs) c (fn (r : Real) => r) :=
+  (fn (r : Real) (ar : gneg R (c +_R 1_R) <=_R r) (rb : r <=_R (c +_R 1_R)) (e : Real) (e0 : pos E e) =>
+    exists_intro (d. Both (pos E d) (CurveNear Reals (fieldNormed Reals) (fn (r : Real) => r) (gneg R (c +_R 1_R)) (c +_R 1_R) r e d)) e
+      (both (pos E e) (CurveNear Reals (fieldNormed Reals) (fn (r : Real) => r) (gneg R (c +_R 1_R)) (c +_R 1_R) r e e) e0
+        (fn (s : Real) (as : gneg R (c +_R 1_R) <=_R s) (sb : s <=_R (c +_R 1_R)) (h : fabs Reals (s -_R r) <_Reals e) => fst h))) ;
+# a is a spectral point of the family of A.
+# Example: A(x1, x2) = (2 x1, 3 x2) and a = 2.
+# Counterexample: the same A and a = 5/2.
+abbrevFm IsPointOfFamily (a : Real) := IsSpectralPoint em E (fst hs) P (fst (fst q)) c (family_lives_within em E hs uc A t P q c k) a ;
+Schema spectrum_is_spectral_points (a : Real) : Both (Forall (s : InSpectrumOf E A (complex a)) -> IsPointOfFamily em E hs uc A t P q c k a) (Forall (s : IsPointOfFamily em E hs uc A t P q c k a) -> InSpectrumOf E A (complex a)) :=
+  proof
+    let w := (family_lives_within em E hs uc A t P q c k)
+    let p := (fst (fst q))
+    have m : Both (Forall (s : InSpectrumOf E A (complex a)) -> (Exists (b : Real) * Both (IsSpectralPoint em E (fst hs) P (fst (fst q)) c (family_lives_within em E hs uc A t P q c k) b) (b =_R a))) (Forall (s : (Exists (b : Real) * Both (IsSpectralPoint em E (fst hs) P (fst (fst q)) c (family_lives_within em E hs uc A t P q c k) b) (b =_R a))) -> InSpectrumOf E A (complex a)) by
+      spectral_mapping em E (fst hs) P p c w hs uc (fn (r : Real) => r) (identity_continuous em E hs uc A t P q c k) A (function_of_identity E P c A t q) a
+    show Both (Forall (s : InSpectrumOf E A (complex a)) -> IsPointOfFamily em E hs uc A t P q c k a) (Forall (s : IsPointOfFamily em E hs uc A t P q c k a) -> InSpectrumOf E A (complex a)) by
+      both (Forall (s : InSpectrumOf E A (complex a)) -> IsPointOfFamily em E hs uc A t P q c k a) (Forall (s : IsPointOfFamily em E hs uc A t P q c k a) -> InSpectrumOf E A (complex a))
+        (fn (s : InSpectrumOf E A (complex a)) =>
+          proof
+            obtain b where hb by (fst m) s
+            show IsPointOfFamily em E hs uc A t P q c k a by transport Real (z. IsPointOfFamily em E hs uc A t P q c k z) b a (snd hb) (fst hb)
+          qed)
+        (fn (s : IsPointOfFamily em E hs uc A t P q c k a) => value_in_spectrum em E (fst hs) P p c w (fn (r : Real) => r) A (function_of_identity E P c A t q) a s)
+  qed ;
+Schema spectral_mapping_of_operator (f : RealFun) (i : IsContinuousWithin em E (fst hs) c f) (T : Op) (h : IsFunctionOf E P f c T) (m : Real)
+    : Both (Forall (s : InSpectrumOf E T (complex m)) -> (Exists (a : Real) * Both (InSpectrumOf E A (complex a)) (f a =_R m))) (Forall (a : Real) (s : InSpectrumOf E A (complex a)) -> InSpectrumOf E T (complex (f a))) :=
+  proof
+    let w := (family_lives_within em E hs uc A t P q c k)
+    let p := (fst (fst q))
+    show Both (Forall (s : InSpectrumOf E T (complex m)) -> (Exists (a : Real) * Both (InSpectrumOf E A (complex a)) (f a =_R m))) (Forall (a : Real) (s : InSpectrumOf E A (complex a)) -> InSpectrumOf E T (complex (f a))) by
+      both (Forall (s : InSpectrumOf E T (complex m)) -> (Exists (a : Real) * Both (InSpectrumOf E A (complex a)) (f a =_R m))) (Forall (a : Real) (s : InSpectrumOf E A (complex a)) -> InSpectrumOf E T (complex (f a)))
+        (fn (s : InSpectrumOf E T (complex m)) =>
+          proof
+            obtain a where ha by (fst (spectral_mapping em E (fst hs) P p c w hs uc f i T h m)) s
+            show (Exists (a : Real) * Both (InSpectrumOf E A (complex a)) (f a =_R m)) by exists_intro (a. Both (InSpectrumOf E A (complex a)) (f a =_R m)) a (both (InSpectrumOf E A (complex a)) (f a =_R m) ((snd (spectrum_is_spectral_points em E hs uc A t P q c k a)) (fst ha)) (snd ha))
+          qed)
+        (fn (a : Real) (s : InSpectrumOf E A (complex a)) => value_in_spectrum em E (fst hs) P p c w f T h a ((fst (spectrum_is_spectral_points em E hs uc A t P q c k a)) s))
+  qed ;
+End ;

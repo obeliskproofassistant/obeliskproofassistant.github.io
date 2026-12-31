@@ -1,0 +1,350 @@
+# texts/integration/l2_classes.obt
+# The space L^2 of the classes of square-integrable functions with values in a ComplexField Z, as an inner product space. The vectors are the classes [f] of the f
+# in IsL2, and [f] = [g] exactly if f = g outside of a null set.
+#
+#   l2Class f a          the class [f], where a proves that f is in L^2
+#   IsL2Form B Q         B and Q are the inner product and the square of the norm on the classes, from the integrals of conj(f) g and conj(f) f
+#   L2Laws, l2_laws      the laws of l2_space.obt in one statement, and its proof
+#   l2Space              the inner product space, for such laws and such B and Q
+#   l2_form_exists       B and Q exist, by unique choice
+#   IsL2Space G m B Q R  the group G with the scaling m, the inner product B and the square Q is the space L^2, where R f v says "v is the class of f"
+#   l2_space_exists      there is one: l2Space, by class_space_facts
+#   l2_inner             <v, v'> = c, if v and v' are the classes of f and g, and the integral of conj(f) g is c. l2_norm_square: the same for |v|^2
+#   l2_vectors_equal, l2_functions_same      v = v' if and only if f and g are equal outside of a null set
+#   l2_equal, l2_exact   [f] = [g] if and only if f and g are equal outside of a null set
+#   l2_ind               what holds for all classes [f] holds for all vectors
+# All this is class_space.obt and space_of_classes.obt with the data of l2_space.obt. For X = K^n: l2_power_space.obt. Complete: l2_hilbert.obt.
+#
+# [WHY] The theorems on the space speak of any IsL2Space, and not of l2Space: each time the checker meets the classes themselves, it takes thousands of steps.
+# Letters and premises: as in l2_space.obt. T with EqualityPremises T: equal propositions, as in numbers/predicates.obt, since a class is a predicate.
+# [WHY] l is a premise of each theorem on the space, in place of the premises of l2_laws: so the checker compares one variable, and not a long proof.
+use "l2_space.obt";
+use "../functional_analysis/space_of_classes.obt";
+
+# SameOutside is an equivalence relation on L^2, the laws of an abelian group hold up to it, and so do the laws of an inner product for the integral of conj(f) g
+# Example: l2_laws below: this holds for each integral with SimpleProducts, for real and for complex functions.
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+abbrevFm L2Laws (X : Large) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop))
+    (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar)) (rpart ipart : (Pi (z : Complex) -> Scalar)) :=
+  (Both
+    (IsEquivalenceOn (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I))
+    (Both
+      (IsGroupUpTo (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (funSum Z X)
+        (funZero Z X)
+        (funNeg Z X))
+      (IsSemiInner Z (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (funSum Z X)
+        (funZero Z X)
+        (funNeg Z X)
+        (funScale Z X)
+        (InnerIntegral Z X L I rpart ipart)))) ;
+
+End ;
+Schema l2_laws (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))))
+  (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z)))))
+  (pr : (SimpleProducts (cf_reals Z) X L)) : (L2Laws Z X L I rpart ipart) :=
+  proof show (Both (IsEquivalenceOn (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I)) (Both
+        (IsGroupUpTo (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (funSum Z X) (funZero Z X)
+           (funNeg Z X))
+        (IsSemiInner Z (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (funSum Z X) (funZero Z X)
+           (funNeg Z X) (funScale Z X) (InnerIntegral Z X L I rpart ipart))))
+ by (l2_equivalence em Z X L I w rpart ipart)
+ and (l2_group em Z complete X L I w rpart ipart join p cc un uc pr)
+ and (l2_semi_inner em Z complete X L I w rpart ipart join p cc un uc pr) qed ;
+
+# the class of f: the functions of L^2 that are equal to f outside of a null set; a proves that f is in L^2
+# Example: on the line, the class of the function 0 contains the function that is 1 at the point 0 and 0 elsewhere.
+abbrevTerm l2Class (T : prop) (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (f : (ComplexFun Z X))
+  (a : ((IsL2 Z X L I rpart ipart) f)) :
+  (ClassesOf T (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I)) :=
+  (classOf T (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) f a) ;
+
+Section (T : prop) (h : (EqualityPremises T)) (Z : ComplexField) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) ;
+
+# B and Q are the inner product and the square of the norm on the classes: B [f] [g] is the integral of conj(f) g, and Q [f] that of conj(f) f
+# Example: l2_form_exists gives B and Q, and there is only one such pair, since an integral has one value.
+abbrevFm IsL2Form (l : L2Laws Z X L I rpart ipart)
+    (B : Form
+       (classGroup T h (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (fst l) (funSum Z X)
+          (funZero Z X) (funNeg Z X) (fst (snd l))) (additive (cf_ring Z)))
+    (Q : Map
+       (classGroup T h (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (fst l) (funSum Z X)
+          (funZero Z X) (funNeg Z X) (fst (snd l))) (additive (ring (cf_reals Z)))) :=
+  (IsClassForm T h Z (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (fst l) (funSum Z X)
+    (funZero Z X)
+    (funNeg Z X)
+    (InnerIntegral Z X L I rpart ipart)
+    (fst (snd l))
+    B
+    Q) ;
+Schema l2_form_exists (l : L2Laws Z X L I rpart ipart)
+    (u1 : UniqueChoice
+       (Sigma (p : ClassesOf T (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I)) * ClassesOf T
+          (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I)) (rel (cf_ring Z)))
+    (u2 : UniqueChoice (ClassesOf T (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I)) (rel (ring (cf_reals Z))))
+    :
+      (Exists
+         (B : Form
+            (classGroup T h (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (fst l) (funSum Z X)
+               (funZero Z X) (funNeg Z X) (fst (snd l))) (additive (cf_ring Z)))
+         (Q : Map
+            (classGroup T h (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (fst l) (funSum Z X)
+               (funZero Z X) (funNeg Z X) (fst (snd l))) (additive (ring (cf_reals Z)))) * IsL2Form T h Z X L I rpart
+         ipart l B Q) :=
+  (class_forms_exist T h Z (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (fst l)
+    (funSum Z X)
+    (funZero Z X)
+    (funNeg Z X)
+    (funScale Z X)
+    (InnerIntegral Z X L I rpart ipart)
+    (fst (snd l))
+    (snd (snd l))
+    u1
+    u2) ;
+# the space of the classes with this inner product
+# Example: X = the line with the integral of bumps, and Z = the complex numbers: the space L^2(R).
+abbrevTerm l2Space (l : L2Laws Z X L I rpart ipart)
+    (B : Form
+       (classGroup T h (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (fst l) (funSum Z X)
+          (funZero Z X) (funNeg Z X) (fst (snd l))) (additive (cf_ring Z)))
+    (Q : Map
+       (classGroup T h (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (fst l) (funSum Z X)
+          (funZero Z X) (funNeg Z X) (fst (snd l))) (additive (ring (cf_reals Z))))
+    (b : IsL2Form T h Z X L I rpart ipart l B Q) : InnerProductSpace :=
+  (classSpace T h Z (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (fst l) (funSum Z X)
+    (funZero Z X)
+    (funNeg Z X)
+    (funScale Z X)
+    (InnerIntegral Z X L I rpart ipart)
+    (fst (snd l))
+    (snd (snd l))
+    B
+    Q
+    b) ;
+
+# ---- equal classes ----
+Schema l2_equal (l : L2Laws Z X L I rpart ipart) (f : ComplexFun Z X) (a : (IsL2 Z X L I rpart ipart) f)
+    (g : ComplexFun Z X) (a' : (IsL2 Z X L I rpart ipart) g) (e : ((SameOutside Z X L I) f) g)
+    : Id (ClassesOf T (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I))
+      (l2Class T Z X L I rpart ipart f a) (l2Class T Z X L I rpart ipart g a') :=
+  class_equal T h (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (fst l) f a g a' e ;
+Schema l2_exact (l : L2Laws Z X L I rpart ipart) (f : ComplexFun Z X) (a : (IsL2 Z X L I rpart ipart) f)
+    (g : ComplexFun Z X) (a' : (IsL2 Z X L I rpart ipart) g)
+    (e : Id (ClassesOf T (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I))
+       (l2Class T Z X L I rpart ipart f a) (l2Class T Z X L I rpart ipart g a'))
+    : ((SameOutside Z X L I) f) g :=
+  class_exact T h (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (fst l) f a g a' e ;
+Schema l2_ind (Q(v : ClassesOf T (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I)) : prop)
+    (q(f : ComplexFun Z X)(a : (IsL2 Z X L I rpart ipart) f) : Q (l2Class T Z X L I rpart ipart f a))
+    (v : ClassesOf T (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I)) : Q v :=
+  class_ind T h (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (v. Q v) (f. a. q f a) v ;
+
+End ;
+
+# ---- the space by its equations ----
+# G with the scaling m, the form B and the square Q is the space L^2, where R f v says that the vector v is the class of f: each f in L^2 has a class and each v
+# is one; sums, negatives, multiples, <v, v'> and |v|^2 are those of the functions, and |v|^2 is the integral of conj(f) f (IsSpaceFor, space_of_classes.obt)
+# Example: the group of l2Space, by class_space_facts.
+# Counterexample: the space with 0 as its only vector, if some f in L^2 is not 0 outside of a null set.
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+abbrevFm IsL2Space (X : Large) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop))
+    (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar)) (rpart ipart : (Pi (z : Complex) -> Scalar)) (G : AbelianGroup)
+    (m : Scaling (additive (cf_ring Z)) G) (B : Form G (additive (cf_ring Z))) (Q : Map G Group)
+    (R : (Pi (f : ComplexFun Z X) (v : el G) -> prop)) :=
+  (IsSpaceFor Z (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (funSum Z X) (funZero Z X)
+    (funNeg Z X)
+    (funScale Z X)
+    (InnerIntegral Z X L I rpart ipart)
+    G
+    m
+    B
+    Q
+    R) ;
+
+End ;
+
+Section (T : prop) (h : (EqualityPremises T)) (Z : ComplexField) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) ;
+
+Schema l2_space_exists (l : L2Laws Z X L I rpart ipart)
+    (u1 : UniqueChoice
+       (Sigma (p : ClassesOf T (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I)) * ClassesOf T
+          (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I)) (rel (cf_ring Z)))
+    (u2 : UniqueChoice (ClassesOf T (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I)) (rel (ring (cf_reals Z))))
+    :
+      (Exists (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G) (B : Form G (additive (cf_ring Z)))
+         (Q : Map G (additive (ring (cf_reals Z)))) (R : (Pi (f : ComplexFun Z X) (v : el G) -> prop)) * Both
+         (SpaceLaws Z G m B Q) (IsL2Space Z X L I rpart ipart G m B Q R)) :=
+  (space_for_exists T h Z (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (fst l)
+    (funSum Z X)
+    (funZero Z X)
+    (funNeg Z X)
+    (funScale Z X)
+    (InnerIntegral Z X L I rpart ipart)
+    (fst (snd l))
+    (snd (snd l))
+    u1
+    u2) ;
+
+End ;
+
+Section (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (l : (L2Laws Z X L I rpart ipart))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) -> (Pi (v : (el G)) -> prop)))
+  (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (f : (ComplexFun Z X)) (a : ((IsL2 Z X L I rpart ipart) f))
+  (v : (el G)) (i : ((R f) v)) ;
+open group_signs G ;
+
+# <v, v'> = c if the integral of conj(f) g is c, and |v|^2 = q if that of conj(f) f is q, where v and v' are the classes of f and g
+Schema l2_inner (g : ComplexFun Z X) (a' : (IsL2 Z X L I rpart ipart) g) (v' : E) (i' : (R g) v')
+    (c : rel (cf_ring Z)) (e : (((InnerIntegral Z X L I rpart ipart) f) g) c) : Id (rel (cf_ring Z)) ((B v) v') c :=
+  (space_for_inner Z (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (funSum Z X)
+    (funZero Z X)
+    (funNeg Z X)
+    (funScale Z X)
+    (InnerIntegral Z X L I rpart ipart)
+    (fst (snd l))
+    (snd (snd l))
+    G
+    m
+    B
+    Q
+    R
+    s
+    f
+    a
+    v
+    i
+    g
+    a'
+    v'
+    i'
+    c
+    e) ;
+Schema l2_norm_square (q : rel (ring (cf_reals Z)))
+    (e : (((InnerIntegral Z X L I rpart ipart) f) f) ((cf_real Z) q)) : Id (rel (ring (cf_reals Z))) (Q v) q :=
+  (space_for_square Z (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (funSum Z X)
+    (funZero Z X)
+    (funNeg Z X)
+    (funScale Z X)
+    (InnerIntegral Z X L I rpart ipart)
+    (fst (snd l))
+    (snd (snd l))
+    G
+    m
+    B
+    Q
+    R
+    s
+    f
+    a
+    v
+    i
+    q
+    e) ;
+
+End ;
+
+Section (C : CommutativeRing) ;
+open ring_signs C ;
+
+# v = v' if f and g are equal outside of a null set, and only then
+Schema difference_of_equal (x y : F) (h : x = y) : x - y = 0 :=
+  calc x - y
+    = y - y  by h
+    = 0      by group_neg_right G y ;
+
+End ;
+
+Section (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (l : (L2Laws Z X L I rpart ipart))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) -> (Pi (v : (el G)) -> prop)))
+  (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (f : (ComplexFun Z X)) (a : ((IsL2 Z X L I rpart ipart) f))
+  (v : (el G)) (i : ((R f) v)) ;
+open group_signs G ;
+
+Schema l2_vectors_equal (g : ComplexFun Z X) (a' : (IsL2 Z X L I rpart ipart) g) (v' : E) (i' : (R g) v')
+    (e : ((SameOutside Z X L I) f) g) : v = v' :=
+  (space_for_equal Z (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (funSum Z X)
+    (funZero Z X)
+    (funNeg Z X)
+    (funScale Z X)
+    (InnerIntegral Z X L I rpart ipart)
+    (fst (snd l))
+    (snd (snd l))
+    G
+    m
+    B
+    Q
+    R
+    s
+    f
+    a
+    v
+    i
+    g
+    a'
+    v'
+    i'
+    (null_subset (cf_reals Z) X L I
+      (fn (x : X) => Not (Id (rel (cf_ring Z)) (f x) (g x)))
+      e
+      (fn (x : X) =>
+        Not (Id (rel (cf_ring Z)) (radd (cf_ring Z) (f x) (rneg (cf_ring Z) (g x))) (rzero (cf_ring Z))))
+      (fn (x : X)
+         (t :
+            (fn (x : X) =>
+               Not (Id (rel (cf_ring Z)) (radd (cf_ring Z) (f x) (rneg (cf_ring Z) (g x))) (rzero (cf_ring Z)))) x)
+         (q : Id (rel (cf_ring Z)) (f x) (g x)) =>
+        t (difference_of_equal (cf_ring Z) (f x) (g x) q)))) ;
+Schema l2_functions_same (g : ComplexFun Z X) (a' : (IsL2 Z X L I rpart ipart) g) (i' : (R g) v)
+    : ((SameOutside Z X L I) f) g :=
+  (space_for_same Z (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (funSum Z X)
+    (funZero Z X)
+    (funNeg Z X)
+    (funScale Z X)
+    (InnerIntegral Z X L I rpart ipart)
+    (fst (snd l))
+    (snd (snd l))
+    G
+    m
+    B
+    Q
+    R
+    s
+    f
+    a
+    v
+    i
+    g
+    a'
+    i') ;
+
+End ;

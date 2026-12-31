@@ -1,0 +1,119 @@
+# texts/schroedinger/cut_eigenvector.obt
+# Let S, C and H be symmetric operators with C^2 + H^2 = 1, and let f be a vector with |(S - l) f|^2 <= p |f|^2. Then Cf or Hf is such a vector too, with a number that is only a little larger:
+# it is p + k2 + 2 L k1, if |C S C + H S H - S| <= k1, |C S^2 C + H S^2 H - S^2| <= k2 and |l| <= L.
+# A step to the theorem on the spectra of the subsystems in chapter 5 of the author's thesis on Schroedinger operators (#19). There C and H are the multiplications by the two functions of two_cuts.obt.
+#
+#   cut_sizes_sum     |(S - l) Cf|^2 + |(S - l) Hf|^2 = |(S - l) f|^2 + g(E2 f, f) - 2 l g(E1 f, f), where E1 = C S C + H S H - S, and E2 is the same for S^2
+#   cut_eigenvector   the theorem
+#
+# How to read the names: g is a real inner product of the norm (real_form.obt), so |x|^2 = g(x, x).
+use "../functional_analysis/real_form.obt";
+use "../functional_analysis/growing_semigroup.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema three_sums (a a1 a2 x2 b b1 b2 x1 c c1 c2 l : Scalar) (ea : a1 + a2 = a + x2) (eb : b1 + b2 = b + x1) (ec : c1 + c2 = c) :
+    (a1 + (l * l) * c1 - (l * b1 + l * b1)) + (a2 + (l * l) * c2 - (l * b2 + l * b2)) = (a + (l * l) * c - (l * b + l * b)) + (x2 - (l * x1 + l * x1)) :=
+  (eq_trans Scalar ((a1 + (l * l) * c1 - (l * b1 + l * b1)) + (a2 + (l * l) * c2 - (l * b2 + l * b2))) (((a1 + a2) + (l * l) * (c1 + c2)) - (l * (b1 + b2) + l * (b1 + b2))) ((a + (l * l) * c - (l * b + l * b)) + (x2 - (l * x1 + l * x1)))
+    (calc (a1 + (l * l) * c1 - (l * b1 + l * b1)) + (a2 + (l * l) * c2 - (l * b2 + l * b2)) = ((a1 + a2) + (l * l) * (c1 + c2)) - (l * (b1 + b2) + l * (b1 + b2)) by algebra)
+    (eq_trans Scalar (((a1 + a2) + (l * l) * (c1 + c2)) - (l * (b1 + b2) + l * (b1 + b2))) (((a + x2) + (l * l) * c) - (l * (b + x1) + l * (b + x1))) ((a + (l * l) * c - (l * b + l * b)) + (x2 - (l * x1 + l * x1)))
+      (eq_trans Scalar (((a1 + a2) + (l * l) * (c1 + c2)) - (l * (b1 + b2) + l * (b1 + b2))) (((a + x2) + (l * l) * c) - (l * (b1 + b2) + l * (b1 + b2))) (((a + x2) + (l * l) * c) - (l * (b + x1) + l * (b + x1)))
+        (eq_map2 Scalar Scalar Scalar (y. z. (y + (l * l) * z) - (l * (b1 + b2) + l * (b1 + b2))) (a1 + a2) (a + x2) (c1 + c2) c ea ec) (eq_map Scalar Scalar (z. ((a + x2) + (l * l) * c) - (l * z + l * z)) (b1 + b2) (b + x1) eb))
+      (calc ((a + x2) + (l * l) * c) - (l * (b + x1) + l * (b + x1)) = (a + (l * l) * c - (l * b + l * b)) + (x2 - (l * x1 + l * x1)) by algebra))) ;
+Schema cut_loss_below (x2 x1 l k2 k1 L N : Scalar) (N0 : 0 <= N) (k0 : 0 <= k1) (h2 : |x2| <= k2 * N) (h1 : |x1| <= k1 * N) (o : |l| <= L) : x2 - (l * x1 + l * x1) <= (k2 + (L * k1 + L * k1)) * N :=
+  ((fn (w : -(l * x1) <= (L * k1) * N) => (fle_eq K (x2 + ((-(l * x1)) + (-(l * x1)))) (x2 - (l * x1 + l * x1)) (k2 * N + ((L * k1) * N + (L * k1) * N)) ((k2 + (L * k1 + L * k1)) * N)
+      (calc x2 + ((-(l * x1)) + (-(l * x1))) = x2 - (l * x1 + l * x1) by algebra) (calc k2 * N + ((L * k1) * N + (L * k1) * N) = (k2 + (L * k1 + L * k1)) * N by algebra)
+      (fle_add_both K x2 (k2 * N) ((-(l * x1)) + (-(l * x1))) ((L * k1) * N + (L * k1) * N) (fle_trans K x2 (|x2|) (k2 * N) (fle_abs K x2) h2) (fle_add_both K (-(l * x1)) ((L * k1) * N) (-(l * x1)) ((L * k1) * N) w w))))
+    (fle_trans K (-(l * x1)) (|l * x1|) ((L * k1) * N) (fneg_le_abs K (l * x1))
+      (fle_eq K (|l| * |x1|) (|l * x1|) (L * (k1 * N)) ((L * k1) * N) (eq_sym Scalar (|l * x1|) (|l| * |x1|) (fabs_mul K l x1)) (calc L * (k1 * N) = (L * k1) * N by algebra)
+        (fmul_le_both K (|l|) L (|x1|) (k1 * N) (fabs_nonneg K l) o (fabs_nonneg K x1) h1)))) ;
+# one of two numbers u, v with u + v <= p (a + b) is at most p a or p b, with a > 0 or b > 0
+Schema one_of_two (u v p a b : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) (o : 0 < a + b) (h : u + v <= p * (a + b)) (ua : (Pi (e : a = 0) -> u = 0)) (vb : (Pi (e : b = 0) -> v = 0)) : Or (Both (0 < a) (u <= p * a)) (Both (0 < b) (v <= p * b)) :=
+  (or_elim (u <= p * a) (p * a < u) (Or (Both (0 < a) (u <= p * a)) (Both (0 < b) (v <= p * b)))
+    (l. (or_elim (a = 0) (a ≠ 0) (Or (Both (0 < a) (u <= p * a)) (Both (0 < b) (v <= p * b)))
+      (e. (or_right (Both (0 < a) (u <= p * a)) (Both (0 < b) (v <= p * b)) (both (0 < b) (v <= p * b)
+        (transport Scalar (z. 0 < z) (a + b) b (eq_trans Scalar (a + b) (0 + b) b (eq_map Scalar Scalar (z. z + b) a 0 e) (gzero_left (additive (ring K)) b)) o)
+        (fle_eq K (u + v) v (p * (a + b)) (p * b) (eq_trans Scalar (u + v) (0 + v) v (eq_map Scalar Scalar (z. z + v) u 0 (ua e)) (gzero_left (additive (ring K)) v)) (eq_trans Scalar (p * (a + b)) (p * (0 + b)) (p * b) (eq_map Scalar Scalar (z. p * (z + b)) a 0 e) (calc p * (0 + b) = p * b by algebra)) h))))
+      (n. (or_left (Both (0 < a) (u <= p * a)) (Both (0 < b) (v <= p * b)) (both (0 < a) (u <= p * a) (fpos_of_nonneg K a a0 n) l)))
+      (feq_or_ne K a 0)))
+    (l. ((fn (w : v < p * b) => (or_right (Both (0 < a) (u <= p * a)) (Both (0 < b) (v <= p * b)) (both (0 < b) (v <= p * b)
+        (fpos_of_nonneg K b b0 (fn (e : b = 0) => ((snd (flt_eq K v 0 (p * b) 0 (vb e) (eq_trans Scalar (p * b) (p * 0) 0 (eq_map Scalar Scalar (z. p * z) b 0 e) (ring_mul_zero (ring K) p)) w)) (refl 0)))) (fst w))))
+      (flt_le_trans K v ((p * (a + b)) - p * a) (p * b) (fle_lt_trans K v ((p * (a + b)) - u) ((p * (a + b)) - p * a) (fle_eq K ((u + v) - u) v ((p * (a + b)) - u) ((p * (a + b)) - u) (calc (u + v) - u = v by algebra) (refl ((p * (a + b)) - u)) (fle_add K (u + v) (p * (a + b)) (-(u)) h))
+        (flt_eq K (p * a + ((p * (a + b)) - u - p * a)) ((p * (a + b)) - u) (u + ((p * (a + b)) - u - p * a)) ((p * (a + b)) - p * a) (calc p * a + ((p * (a + b)) - u - p * a) = (p * (a + b)) - u by algebra) (calc u + ((p * (a + b)) - u - p * a) = (p * (a + b)) - p * a by algebra) (flt_add K (p * a) u ((p * (a + b)) - u - p * a) l))) (fle_of_eq K ((p * (a + b)) - p * a) (p * b) (calc (p * (a + b)) - p * a = p * b by algebra)))))
+    (fle_or_lt K u (p * a))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) ;
+open normed_signs K ;
+let Moves T := (Forall (x y : Vec E) -> g (T x) y = g x (T y)) ;
+let sq x := (|x|_E * |x|_E) ;
+Section (S : Fun K E E) (sS : (Forall (x y : (el (vecs E))) -> g (S x) y = g x (S y))) (l : (rel (ring K))) ;
+let gapAt x := ((S x) -_E l \Scaling_E x) ;
+Schema shifted_size (x : Vec E) : sq (gapAt x) = g (S (S x)) x + (l * l) * g x x - (l * g (S x) x + l * g (S x) x) :=
+  (eq_trans Scalar (sq (gapAt x)) (sq (S x) + sq (l \Scaling_E x) - (g (S x) (l \Scaling_E x) + g (S x) (l \Scaling_E x))) (g (S (S x)) x + (l * l) * g x x - (l * g (S x) x + l * g (S x) x))
+    (eq_sym Scalar (sq (S x) + sq (l \Scaling_E x) - (g (S x) (l \Scaling_E x) + g (S x) (l \Scaling_E x))) (sq (gapAt x)) (form_gap_norm K E (x. y. g x y) ig (S x) (l \Scaling_E x)))
+    (group_add_eq Group (sq (S x) + sq (l \Scaling_E x)) (g (S (S x)) x + (l * l) * g x x) (-(g (S x) (l \Scaling_E x) + g (S x) (l \Scaling_E x))) (-(l * g (S x) x + l * g (S x) x))
+      (group_add_eq Group (sq (S x)) (g (S (S x)) x) (sq (l \Scaling_E x)) ((l * l) * g x x)
+        (eq_trans Scalar (sq (S x)) (g (S x) (S x)) (g (S (S x)) x) (eq_sym Scalar (g (S x) (S x)) (sq (S x)) (form_self K E (x. y. g x y) ig (S x))) (eq_sym Scalar (g (S (S x)) x) (g (S x) (S x)) (sS (S x) x)))
+        (eq_trans Scalar (sq (l \Scaling_E x)) (g (l \Scaling_E x) (l \Scaling_E x)) ((l * l) * g x x) (eq_sym Scalar (g (l \Scaling_E x) (l \Scaling_E x)) (sq (l \Scaling_E x)) (form_self K E (x. y. g x y) ig (l \Scaling_E x))) (form_multiples K E (x. y. g x y) ig l l x x)))
+      (eq_map Scalar Scalar (z. -(z + z)) (g (S x) (l \Scaling_E x)) (l * g (S x) x) (eq_trans Scalar (g (S x) (l \Scaling_E x)) (g (l \Scaling_E x) (S x)) (l * g (S x) x) ((fst ig) (S x) (l \Scaling_E x))
+        (eq_trans Scalar (g (l \Scaling_E x) (S x)) (l * g x (S x)) (l * g (S x) x) (form_left_multiple K E (x. y. g x y) ig l x (S x)) (eq_map Scalar Scalar (z. l * z) (g x (S x)) (g (S x) x) ((fst ig) x (S x)))))))) ;
+Section (C H : Fun K E E) (sC : (Forall (x y : (el (vecs E))) -> g (C x) y = g x (C y))) (sH : (Forall (x y : (el (vecs E))) -> g (H x) y = g x (H y))) (one : (Forall (x : (el (vecs E))) -> (Id (el (vecs E)) (gadd (vecs E) (C (C x)) (H (H x))) x))) ;
+# the error of a cut operator T: C T C + H T H - T
+let cutError T x := ((C (T (C x)) +_E H (T (H x))) -_E T x) ;
+Schema error_split (T : Fun K E E) (f : Vec E) : g (T (C f)) (C f) + g (T (H f)) (H f) = g (T f) f + g (cutError T f) f :=
+  (eq_trans Scalar (g (T (C f)) (C f) + g (T (H f)) (H f)) (g (C (T (C f))) f + g (H (T (H f))) f) (g (T f) f + g (cutError T f) f)
+    (group_add_eq Group (g (T (C f)) (C f)) (g (C (T (C f))) f) (g (T (H f)) (H f)) (g (H (T (H f))) f) (eq_sym Scalar (g (C (T (C f))) f) (g (T (C f)) (C f)) (sC (T (C f)) f)) (eq_sym Scalar (g (H (T (H f))) f) (g (T (H f)) (H f)) (sH (T (H f)) f)))
+    (eq_trans Scalar (g (C (T (C f))) f + g (H (T (H f))) f) (g (C (T (C f)) +_E H (T (H f))) f) (g (T f) f + g (cutError T f) f)
+      (eq_sym Scalar (g (C (T (C f)) +_E H (T (H f))) f) (g (C (T (C f))) f + g (H (T (H f))) f) (form_left_sum K E (x. y. g x y) ig (C (T (C f))) (H (T (H f))) f))
+      (eq_trans Scalar (g (C (T (C f)) +_E H (T (H f))) f) (g (T f +_E cutError T f) f) (g (T f) f + g (cutError T f) f)
+        (eq_map (Vec E) Scalar (z. g z f) (C (T (C f)) +_E H (T (H f))) (T f +_E cutError T f) (calc C (T (C f)) +_E H (T (H f)) =_E T f +_E ((C (T (C f)) +_E H (T (H f))) -_E T f) by algebra))
+        (form_left_sum K E (x. y. g x y) ig (T f) (cutError T f) f)))) ;
+Schema pieces_size (f : Vec E) : g (C f) (C f) + g (H f) (H f) = g f f :=
+  (eq_trans Scalar (g (C f) (C f) + g (H f) (H f)) (g (C (C f)) f + g (H (H f)) f) (g f f)
+    (group_add_eq Group (g (C f) (C f)) (g (C (C f)) f) (g (H f) (H f)) (g (H (H f)) f) (eq_sym Scalar (g (C (C f)) f) (g (C f) (C f)) (sC (C f) f)) (eq_sym Scalar (g (H (H f)) f) (g (H f) (H f)) (sH (H f) f)))
+    (eq_trans Scalar (g (C (C f)) f + g (H (H f)) f) (g (C (C f) +_E H (H f)) f) (g f f) (eq_sym Scalar (g (C (C f) +_E H (H f)) f) (g (C (C f)) f + g (H (H f)) f) (form_left_sum K E (x. y. g x y) ig (C (C f)) (H (H f)) f))
+      (eq_map (Vec E) Scalar (z. g z f) (C (C f) +_E H (H f)) f (one f)))) ;
+let twice := (fn (x : Vec E) => S (S x)) ;
+Schema cut_sizes_sum (f : Vec E) : sq (gapAt (C f)) + sq (gapAt (H f)) = sq (gapAt f) + (g (cutError twice f) f - (l * g (cutError S f) f + l * g (cutError S f) f)) :=
+  (eq_trans Scalar (sq (gapAt (C f)) + sq (gapAt (H f))) ((g (S (S (C f))) (C f) + (l * l) * g (C f) (C f) - (l * g (S (C f)) (C f) + l * g (S (C f)) (C f))) + (g (S (S (H f))) (H f) + (l * l) * g (H f) (H f) - (l * g (S (H f)) (H f) + l * g (S (H f)) (H f)))) (sq (gapAt f) + (g (cutError twice f) f - (l * g (cutError S f) f + l * g (cutError S f) f)))
+    (group_add_eq Group (sq (gapAt (C f))) (g (S (S (C f))) (C f) + (l * l) * g (C f) (C f) - (l * g (S (C f)) (C f) + l * g (S (C f)) (C f))) (sq (gapAt (H f))) (g (S (S (H f))) (H f) + (l * l) * g (H f) (H f) - (l * g (S (H f)) (H f) + l * g (S (H f)) (H f))) (shifted_size K E (x. y. g x y) ig S sS l (C f)) (shifted_size K E (x. y. g x y) ig S sS l (H f)))
+    (eq_trans Scalar ((g (S (S (C f))) (C f) + (l * l) * g (C f) (C f) - (l * g (S (C f)) (C f) + l * g (S (C f)) (C f))) + (g (S (S (H f))) (H f) + (l * l) * g (H f) (H f) - (l * g (S (H f)) (H f) + l * g (S (H f)) (H f)))) ((g (S (S f)) f + (l * l) * g f f - (l * g (S f) f + l * g (S f) f)) + (g (cutError twice f) f - (l * g (cutError S f) f + l * g (cutError S f) f))) (sq (gapAt f) + (g (cutError twice f) f - (l * g (cutError S f) f + l * g (cutError S f) f)))
+      (three_sums K (g (S (S f)) f) (g (S (S (C f))) (C f)) (g (S (S (H f))) (H f)) (g (cutError twice f) f) (g (S f) f) (g (S (C f)) (C f)) (g (S (H f)) (H f)) (g (cutError S f) f) (g f f) (g (C f) (C f)) (g (H f) (H f)) l
+        (error_split K E (x. y. g x y) ig S sS l C H sC sH one twice f) (error_split K E (x. y. g x y) ig S sS l C H sC sH one S f) (pieces_size K E (x. y. g x y) ig S sS l C H sC sH one f))
+      (eq_map Scalar Scalar (z. z + (g (cutError twice f) f - (l * g (cutError S f) f + l * g (cutError S f) f))) (g (S (S f)) f + (l * l) * g f f - (l * g (S f) f + l * g (S f) f)) (sq (gapAt f)) (eq_sym Scalar (sq (gapAt f)) (g (S (S f)) f + (l * l) * g f f - (l * g (S f) f + l * g (S f) f)) (shifted_size K E (x. y. g x y) ig S sS l f))))) ;
+Section (k1 k2 L : (rel (ring K))) (k0 : (fle K (rzero (ring K)) k1)) (h1 : (Forall (x : (el (vecs E))) -> (fle K (norm E (gadd (vecs E) (gadd (vecs E) (C (S (C x))) (H (S (H x)))) (gneg (vecs E) (S x)))) (rmul (ring K) k1 (norm E x)))))
+    (h2 : (Forall (x : (el (vecs E))) -> (fle K (norm E (gadd (vecs E) (gadd (vecs E) (C (S (S (C x)))) (H (S (S (H x))))) (gneg (vecs E) (S (S x))))) (rmul (ring K) k2 (norm E x))))) (o : (fle K (fabs K l) L)) ;
+let loss := (k2 + (L * k1 + L * k1)) ;
+Schema form_from_bound (k : Scalar) (y f : Vec E) (h : |y|_E <= k * |f|_E) : |g y f| <= k * sq f :=
+  (fle_trans K (|g y f|) (|y|_E * |f|_E) (k * sq f) (form_abs_below K E (x. y. g x y) ig y f) (fle_eq K (|y|_E * |f|_E) (|y|_E * |f|_E) ((k * |f|_E) * |f|_E) (k * sq f) (refl (|y|_E * |f|_E)) (rmul_assoc (ring K) k (|f|_E) (|f|_E)) (fmul_le_right K (|y|_E) (k * |f|_E) (|f|_E) (norm_nonneg K E f) h))) ;
+Schema cut_sizes_below (p : Scalar) (f : Vec E) (a : sq (gapAt f) <= p * sq f) : sq (gapAt (C f)) + sq (gapAt (H f)) <= (p + loss) * (sq (C f) + sq (H f)) :=
+  (fle_eq K (sq (gapAt f) + (g (cutError twice f) f - (l * g (cutError S f) f + l * g (cutError S f) f))) (sq (gapAt (C f)) + sq (gapAt (H f))) (p * sq f + loss * sq f) ((p + loss) * (sq (C f) + sq (H f)))
+    (eq_sym Scalar (sq (gapAt (C f)) + sq (gapAt (H f))) (sq (gapAt f) + (g (cutError twice f) f - (l * g (cutError S f) f + l * g (cutError S f) f))) (cut_sizes_sum K E (x. y. g x y) ig S sS l C H sC sH one f))
+    (eq_trans Scalar (p * sq f + loss * sq f) ((p + loss) * sq f) ((p + loss) * (sq (C f) + sq (H f))) (calc p * sq f + loss * sq f = (p + loss) * sq f by algebra)
+      (eq_map Scalar Scalar (z. (p + loss) * z) (sq f) (sq (C f) + sq (H f)) (eq_trans Scalar (sq f) (g f f) (sq (C f) + sq (H f)) (eq_sym Scalar (g f f) (sq f) (form_self K E (x. y. g x y) ig f))
+        (eq_trans Scalar (g f f) (g (C f) (C f) + g (H f) (H f)) (sq (C f) + sq (H f)) (eq_sym Scalar (g (C f) (C f) + g (H f) (H f)) (g f f) (pieces_size K E (x. y. g x y) ig S sS l C H sC sH one f))
+          (group_add_eq Group (g (C f) (C f)) (sq (C f)) (g (H f) (H f)) (sq (H f)) (form_self K E (x. y. g x y) ig (C f)) (form_self K E (x. y. g x y) ig (H f)))))))
+    (fle_add_both K (sq (gapAt f)) (p * sq f) (g (cutError twice f) f - (l * g (cutError S f) f + l * g (cutError S f) f)) (loss * sq f) a
+      (cut_loss_below K (g (cutError twice f) f) (g (cutError S f) f) l k2 k1 L (sq f) (fsquare_nonneg K (|f|_E)) k0 (form_from_bound K E (x. y. g x y) ig S sS l C H sC sH one k1 k2 L k0 h1 h2 o k2 (cutError twice f) f (h2 f)) (form_from_bound K E (x. y. g x y) ig S sS l C H sC sH one k1 k2 L k0 h1 h2 o k1 (cutError S f) f (h1 f)) o))) ;
+Schema gap_of_nothing (z9 : S 0_E =_E 0_E) (x : Vec E) (e : sq x = 0) : sq (gapAt x) = 0 :=
+  (eq_trans Scalar (sq (gapAt x)) (sq (0_E -_E l \Scaling_E 0_E)) 0
+    (eq_trans Scalar (sq (gapAt x)) (sq (S 0_E -_E l \Scaling_E 0_E)) (sq (0_E -_E l \Scaling_E 0_E)) (eq_map (Vec E) Scalar (z. sq (S z -_E l \Scaling_E z)) x 0_E (norm_definite K E x (fsquare_zero K (|x|_E) e))) (eq_map (Vec E) Scalar (z. sq (z -_E l \Scaling_E 0_E)) (S 0_E) 0_E z9))
+    (eq_trans Scalar (sq (0_E -_E l \Scaling_E 0_E)) (|l| * 0 * (|l| * 0)) 0
+      (eq_map Scalar Scalar (z. z * z) (|0_E -_E l \Scaling_E 0_E|_E) (|l| * 0)
+        (eq_trans Scalar (|0_E -_E l \Scaling_E 0_E|_E) (| -_E (l \Scaling_E 0_E)|_E) (|l| * 0) (eq_map (Vec E) Scalar (z. |z|_E) (0_E -_E l \Scaling_E 0_E) (-_E (l \Scaling_E 0_E)) (gzero_left (vecs E) (-_E (l \Scaling_E 0_E))))
+          (eq_trans Scalar (| -_E (l \Scaling_E 0_E)|_E) (|l \Scaling_E 0_E|_E) (|l| * 0) (norm_neg K E (l \Scaling_E 0_E)) (eq_trans Scalar (|l \Scaling_E 0_E|_E) (|l| * |0_E|_E) (|l| * 0) (norm_scaled K E l 0_E) (eq_map Scalar Scalar (z. |l| * z) (|0_E|_E) 0 (norm_zero K E))))))
+      (calc |l| * 0 * (|l| * 0) = 0 by algebra))) ;
+# Example: S = 1, l = 1, p = 0: every vector f ≠ 0 is such a vector, and so are Cf and Hf where they are not 0.
+Schema cut_eigenvector (z9 : S 0_E =_E 0_E) (p : Scalar) (f : Vec E) (f9 : 0 < sq f) (a : sq (gapAt f) <= p * sq f) : Or (Both (0 < sq (C f)) (sq (gapAt (C f)) <= (p + loss) * sq (C f))) (Both (0 < sq (H f)) (sq (gapAt (H f)) <= (p + loss) * sq (H f))) :=
+  (one_of_two K (sq (gapAt (C f))) (sq (gapAt (H f))) (p + loss) (sq (C f)) (sq (H f)) (fsquare_nonneg K (|C f|_E)) (fsquare_nonneg K (|H f|_E))
+    (transport Scalar (z. 0 < z) (sq f) (sq (C f) + sq (H f)) (eq_trans Scalar (sq f) (g f f) (sq (C f) + sq (H f)) (eq_sym Scalar (g f f) (sq f) (form_self K E (x. y. g x y) ig f))
+        (eq_trans Scalar (g f f) (g (C f) (C f) + g (H f) (H f)) (sq (C f) + sq (H f)) (eq_sym Scalar (g (C f) (C f) + g (H f) (H f)) (g f f) (pieces_size K E (x. y. g x y) ig S sS l C H sC sH one f))
+          (group_add_eq Group (g (C f) (C f)) (sq (C f)) (g (H f) (H f)) (sq (H f)) (form_self K E (x. y. g x y) ig (C f)) (form_self K E (x. y. g x y) ig (H f))))) f9)
+    (cut_sizes_below K E (x. y. g x y) ig S sS l C H sC sH one k1 k2 L k0 h1 h2 o p f a)
+    (fn (e : sq (C f) = 0) => (gap_of_nothing K E (x. y. g x y) ig S sS l C H sC sH one k1 k2 L k0 h1 h2 o z9 (C f) e))
+    (fn (e : sq (H f) = 0) => (gap_of_nothing K E (x. y. g x y) ig S sS l C H sC sH one k1 k2 L k0 h1 h2 o z9 (H f) e))) ;
+End ;
+End ;
+End ;
+End ;

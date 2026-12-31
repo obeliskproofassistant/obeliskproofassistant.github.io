@@ -1,0 +1,163 @@
+# texts/schroedinger/shifted_moment.obt
+# The first moment of g(z - x) g'(z - y) on K^n, where g and g' are products of the weights q and q' over the coordinates: if on the line the integral of q(z - u) q'(z - w)
+# is q2(u - w) and that of |z| q(z - u) q'(z - w) is at most (a |u| + b |w| + c) q2(u - w), then on K^n the integrals are g2(x - y) and at most
+# (a |x| + b |y| + c n) g2(x - y), with |x| = |x_1| + ... + |x_n|. From chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+#   power_moment    the statement above, by induction on n with pair_has_moment (weight_moment.obt)
+use "weight_moment.obt";
+
+Section (K : OrderedField) (F : NormedSpace K) (f f' : NumFun K (el (vecs F))) (e : (Forall (x : (el (vecs F))) -> (Id (rel (ring K)) (f x) (f' x)))) ;
+open normed_signs K ;
+Schema tame_weight_same (t : IsTameWeight K F f) : IsTameWeight K F f' :=
+  (exists_elim (C. b. (tame_weight_intro K F f' (fn (x : Vec F) => (transport Scalar (z. 0 <= z) (f x) (f' x) (e x) ((fst t) x)))
+    (fn (a : Vec F) (r : Scalar) (r0 : 0 < r) => (exists_elim (s. h. (norm_within_intro K F (fieldNormed K) f' a r s (fst h) (fn (x : Vec F) (l : |x -_F a|_F < s) =>
+      (transport Scalar (z. |z| < r) (f x - f a) (f' x - f' a) (eq_map2 Scalar Scalar Scalar (u. v. u - v) (f x) (f' x) (f a) (f' a) (e x) (e a)) ((snd h) x l))))) (((fst (snd t)) a) r r0)))
+    C (fn (x : Vec F) => (transport Scalar (z. Both (|z| <= C) (||x|_F * z| <= C)) (f x) (f' x) (e x) (b x))))) (snd (snd t))) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (SJ : BumpIntegral K F J) (f f' : NumFun K (el (vecs F))) (e : (Forall (x : (el (vecs F))) -> (Id (rel (ring K)) (f x) (f' x)))) ;
+open normed_signs K ;
+Schema moment_below_same (h h' b b' : Scalar) (eh : h = h') (eb : b = b') (m : (HasMomentBelow K F J f h b)) : (HasMomentBelow K F J f' h' b') :=
+  (exists_elim (r. a. (moment_below_intro K F J f' h' b' r (transport Scalar (z. (IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => (IsBump K F f)) J f' z)) h h' eh (integral_is_same em K complete (Vec F) (fn (f : NumFun K (Vec F)) => (IsBump K F f)) J SJ f h (fst m) f' e))
+      (integral_is_same em K complete (Vec F) (fn (f : NumFun K (Vec F)) => (IsBump K F f)) J SJ (fn (x : Vec F) => |x|_F * f x) r (fst a) (fn (x : Vec F) => |x|_F * f' x) (fn (x : Vec F) => (eq_map Scalar Scalar (z. |x|_F * z) (f x) (f' x) (e x))))
+      (transport Scalar (z. r <= z) (b * h) (b' * h') (eq_map2 Scalar Scalar Scalar (u. v. u * v) b b' h h' eb eh) (snd a)))) (snd m)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema shifts_regrouped (a b c d : Scalar) : (a * b) * (c * d) = (a * c) * (b * d) := (calc (a * b) * (c * d) = (a * c) * (b * d) by algebra) ;
+Schema rates_joined (a b c n p q u w : Scalar) : (a * p + b * q + c * n) + (a * u + b * w + c) = a * (p + u) + b * (q + w) + c * (n + 1) := (calc (a * p + b * q + c * n) + (a * u + b * w + c) = a * (p + u) + b * (q + w) + c * (n + 1) by algebra) ;
+End ;
+
+# both statements for one pair of shifts
+Section (K : OrderedField) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (W W' W2 : NumFun K (el (vecs F))) (a b c : (rel (ring K))) ;
+open normed_signs K ;
+# the function z -> W(z - x) W'(z - y) is tame, its integral is W2(x - y), and its first moment is at most (a |x| + b |y| + c) W2(x - y)
+# Example: W(z) = W'(z) = e^(-z^2) on the line, with a = b = 1/2, c = 1 and W2(z) = m e^(-z^2/2) for a number m. Counterexample: the same with a = b = c = 0.
+abbrevFm HasShiftedMoments := (Forall (x y : (Vec F)) -> (Both (IsTameWeight K F (fn (z : (Vec F)) => W (z -_F x) * W' (z -_F y))) (HasMomentBelow K F J (fn (z : (Vec F)) => W (z -_F x) * W' (z -_F y)) (W2 (x -_F y)) (a * |x|_F + b * |y|_F + c)))) ;
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) ;
+open normed_signs K ;
+let Product := (normedProduct K F (fieldNormed K)) ;
+let Pt := (XYPairs (Vec F) Scalar) ;
+let VP := (Vec Product) ;
+let First := (fn (p : Pt) => (fst p)) ;
+let Second := (fn (p : Pt) => (snd p)) ;
+Schema first_of_gap (z x : Pt) : fst (gadd (vecs Product) z (gneg (vecs Product) x)) =_F (fst z) -_F (fst x) := (refl ((fst z) -_F (fst x))) ;
+Schema second_of_gap (z x : Pt) : snd (gadd (vecs Product) z (gneg (vecs Product) x)) = (snd z) + (-(snd x)) := (refl ((snd z) + (-(snd x)))) ;
+Schema first_part_of_gap (z x : VP) : First (gadd (vecs Product) z (gneg (vecs Product) x)) =_F (First z) -_F (First x) := (first_of_gap K F z x) ;
+Schema second_part_of_gap (z x : VP) : Second (gadd (vecs Product) z (gneg (vecs Product) x)) = (Second z) + (-(Second x)) := (second_of_gap K F z x) ;
+End ;
+# [WHY] The space G stands for K^n x K with the two parts a1 and a2, and its premises have names. Without that the steps for the product space exceed the limit.
+Section (K : OrderedField) (F G : NormedSpace K) (a1 : (Pi (z : (el (vecs G))) -> (el (vecs F)))) (a2 : (Pi (z : (el (vecs G))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# a1 and a2 respect differences, and |z| = |a1 z| + |a2 z|
+# Example: G = R^2 with |(x, u)| = |x| + |u| and the two coordinates. Counterexample: a1 = a2 = the first coordinate.
+abbrevFm AreParts := (Both (Forall (z x : (Vec G)) -> a1 (z -_G x) =_F (a1 z) -_F (a1 x)) (Both (Forall (z x : (Vec G)) -> a2 (z -_G x) = (a2 z) + (-(a2 x))) (Forall (z : (Vec G)) -> |z|_G = |a1 z|_F + |a2 z|))) ;
+Schema are_parts_intro (m1 : (Forall (z x : (Vec G)) -> a1 (z -_G x) =_F (a1 z) -_F (a1 x))) (m2 : (Forall (z x : (Vec G)) -> a2 (z -_G x) = (a2 z) + (-(a2 x)))) (n : (Forall (z : (Vec G)) -> |z|_G = |a1 z|_F + |a2 z|)) : AreParts K F G a1 a2 :=
+  (both (Forall (z x : (Vec G)) -> a1 (z -_G x) =_F (a1 z) -_F (a1 x)) (Both (Forall (z x : (Vec G)) -> a2 (z -_G x) = (a2 z) + (-(a2 x))) (Forall (z : (Vec G)) -> |z|_G = |a1 z|_F + |a2 z|)) m1 (both (Forall (z x : (Vec G)) -> a2 (z -_G x) = (a2 z) + (-(a2 x))) (Forall (z : (Vec G)) -> |z|_G = |a1 z|_F + |a2 z|) m2 n)) ;
+# Q(z) = U(a1 z) r(a2 z)
+# Example: Q(x, u) = e^(-x^2 - u^2) = e^(-x^2) e^(-u^2). Counterexample: Q(x, u) = e^(-(x + u)^2) with the same U and r.
+abbrevFm IsWeightOfParts (Q : NumFun K (Vec G)) (U : NumFun K (Vec F)) (r : NumFun K Scalar) := (Forall (p : (Vec G)) -> Q p = U (a1 p) * r (a2 p)) ;
+Section (W W' : NumFun K (el (vecs F))) (q q' : NumFun K (rel (ring K))) ;
+abbrevTerm splitWeight (x y : (Vec F)) (u w : Scalar) : NumFun K (Vec G) := (fn (z : (Vec G)) => (W ((a1 z) -_F x) * W' ((a1 z) -_F y)) * (q ((a2 z) + (-(u))) * q' ((a2 z) + (-(w))))) ;
+# each such product is a tame weight on G
+# Example: G = R^2 with Gaussians. Counterexample: W = W' = q = q' = 1.
+abbrevFm SplitsAreTame := (Forall (x y : (Vec F)) (u w : Scalar) -> IsTameWeight K G (splitWeight K F G a1 a2 W W' q q' x y u w)) ;
+Section (J : (Pi (f : NumFun K (el (vecs G))) -> (rel (ring K)))) (W2 : NumFun K (el (vecs F))) (q2 : NumFun K (rel (ring K))) (a b c c' : (rel (ring K))) ;
+# the integral and the first moment of each such product
+# Example: G = R^2 with Gaussians. Counterexample: the same with a = b = c = c' = 0.
+abbrevFm SplitsHaveMoments := (Forall (x y : (Vec F)) (u w : Scalar) -> (HasMomentBelow K G J (splitWeight K F G a1 a2 W W' q q' x y u w) (W2 (x -_F y) * q2 (u + (-(w)))) ((a * |x|_F + b * |y|_F + c') + (a * |u| + b * |w| + c)))) ;
+End ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F G : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs G))) -> (rel (ring K)))) (SJ : BumpIntegral K G J) (W W' W2 : NumFun K (el (vecs F))) (q q' q2 : NumFun K (rel (ring K))) (a b c c' : (rel (ring K)))
+  (a1 : (Pi (z : (el (vecs G))) -> (el (vecs F)))) (a2 : (Pi (z : (el (vecs G))) -> (rel (ring K)))) (parts : AreParts K F G a1 a2) (tame : SplitsAreTame K F G a1 a2 W W' q q') (moment : SplitsHaveMoments K F G a1 a2 W W' q q' J W2 q2 a b c c')
+  (P P' P2 : NumFun K (el (vecs G))) (d1 : IsWeightOfParts K F G a1 a2 P W q) (d2 : IsWeightOfParts K F G a1 a2 P' W' q') (d3 : IsWeightOfParts K F G a1 a2 P2 W2 q2) ;
+open normed_signs K ;
+let split_at x y u w := (splitWeight K F G a1 a2 W W' q q' x y u w) ;
+Schema product_shift (Q : NumFun K (Vec G)) (U : NumFun K (Vec F)) (r : NumFun K Scalar) (d : IsWeightOfParts K F G a1 a2 Q U r) (z x : (Vec G)) : U ((a1 z) -_F (a1 x)) * r ((a2 z) + (-(a2 x))) = Q (z -_G x) :=
+  (eq_sym Scalar (Q (z -_G x)) (U ((a1 z) -_F (a1 x)) * r ((a2 z) + (-(a2 x)))) (eq_trans Scalar (Q (z -_G x)) (U (a1 (z -_G x)) * r (a2 (z -_G x))) (U ((a1 z) -_F (a1 x)) * r ((a2 z) + (-(a2 x)))) (d (z -_G x))
+    (eq_map2 Scalar Scalar Scalar (s. t. s * t) (U (a1 (z -_G x))) (U ((a1 z) -_F (a1 x))) (r (a2 (z -_G x))) (r ((a2 z) + (-(a2 x)))) (eq_map (Vec F) Scalar (s. U s) (a1 (z -_G x)) ((a1 z) -_F (a1 x)) ((fst parts) z x)) (eq_map Scalar Scalar (s. r s) (a2 (z -_G x)) ((a2 z) + (-(a2 x))) ((fst (snd parts)) z x))))) ;
+Schema shifts_together (x y z : (Vec G)) : (split_at (a1 x) (a1 y) (a2 x) (a2 y)) z = P (z -_G x) * P' (z -_G y) :=
+  (eq_trans Scalar ((split_at (a1 x) (a1 y) (a2 x) (a2 y)) z) ((W ((a1 z) -_F (a1 x)) * q ((a2 z) + (-(a2 x)))) * (W' ((a1 z) -_F (a1 y)) * q' ((a2 z) + (-(a2 y))))) (P (z -_G x) * P' (z -_G y))
+    (shifts_regrouped K (W ((a1 z) -_F (a1 x))) (W' ((a1 z) -_F (a1 y))) (q ((a2 z) + (-(a2 x)))) (q' ((a2 z) + (-(a2 y)))))
+    (eq_map2 Scalar Scalar Scalar (s. t. s * t) (W ((a1 z) -_F (a1 x)) * q ((a2 z) + (-(a2 x)))) (P (z -_G x)) (W' ((a1 z) -_F (a1 y)) * q' ((a2 z) + (-(a2 y)))) (P' (z -_G y)) (product_shift em K complete F G J SJ W W' W2 q q' q2 a b c c' a1 a2 parts tame moment P P' P2 d1 d2 d3 P W q d1 z x) (product_shift em K complete F G J SJ W W' W2 q q' q2 a b c c' a1 a2 parts tame moment P P' P2 d1 d2 d3 P' W' q' d2 z y))) ;
+Schema rate_on_pairs (r : Scalar) (e : c' = c * r) (x y : (Vec G)) : (a * |a1 x|_F + b * |a1 y|_F + c') + (a * |a2 x| + b * |a2 y| + c) = a * |x|_G + b * |y|_G + c * (r + 1) :=
+  (eq_trans Scalar ((a * |a1 x|_F + b * |a1 y|_F + c') + (a * |a2 x| + b * |a2 y| + c)) ((a * |a1 x|_F + b * |a1 y|_F + c * r) + (a * |a2 x| + b * |a2 y| + c)) (a * |x|_G + b * |y|_G + c * (r + 1))
+    (eq_map Scalar Scalar (z. (a * |a1 x|_F + b * |a1 y|_F + z) + (a * |a2 x| + b * |a2 y| + c)) c' (c * r) e)
+    (eq_trans Scalar ((a * |a1 x|_F + b * |a1 y|_F + c * r) + (a * |a2 x| + b * |a2 y| + c)) (a * (|a1 x|_F + |a2 x|) + b * (|a1 y|_F + |a2 y|) + c * (r + 1)) (a * |x|_G + b * |y|_G + c * (r + 1)) (rates_joined K a b c r (|a1 x|_F) (|a1 y|_F) (|a2 x|) (|a2 y|))
+      (eq_map2 Scalar Scalar Scalar (s. t. a * s + b * t + c * (r + 1)) (|a1 x|_F + |a2 x|) (|x|_G) (|a1 y|_F + |a2 y|) (|y|_G) (eq_sym Scalar (|x|_G) (|a1 x|_F + |a2 x|) ((snd (snd parts)) x)) (eq_sym Scalar (|y|_G) (|a1 y|_F + |a2 y|) ((snd (snd parts)) y))))) ;
+Schema split_shifted_moments (r : Scalar) (e : c' = c * r) : HasShiftedMoments K G J P P' P2 a b (c * (r + 1)) :=
+  (fn (x y : (Vec G)) => (both (IsTameWeight K G (fn (z : (Vec G)) => P (z -_G x) * P' (z -_G y))) (HasMomentBelow K G J (fn (z : (Vec G)) => P (z -_G x) * P' (z -_G y)) (P2 (x -_G y)) (a * |x|_G + b * |y|_G + c * (r + 1)))
+    (tame_weight_same K G (split_at (a1 x) (a1 y) (a2 x) (a2 y)) (fn (z : (Vec G)) => P (z -_G x) * P' (z -_G y)) (fn (z : (Vec G)) => (shifts_together em K complete F G J SJ W W' W2 q q' q2 a b c c' a1 a2 parts tame moment P P' P2 d1 d2 d3 x y z)) (tame (a1 x) (a1 y) (a2 x) (a2 y)))
+    (moment_below_same em K complete G J SJ (split_at (a1 x) (a1 y) (a2 x) (a2 y)) (fn (z : (Vec G)) => P (z -_G x) * P' (z -_G y)) (fn (z : (Vec G)) => (shifts_together em K complete F G J SJ W W' W2 q q' q2 a b c c' a1 a2 parts tame moment P P' P2 d1 d2 d3 x y z)) (W2 ((a1 x) -_F (a1 y)) * q2 ((a2 x) + (-(a2 y)))) (P2 (x -_G y))
+      ((a * |a1 x|_F + b * |a1 y|_F + c') + (a * |a2 x| + b * |a2 y| + c)) (a * |x|_G + b * |y|_G + c * (r + 1)) (product_shift em K complete F G J SJ W W' W2 q q' q2 a b c c' a1 a2 parts tame moment P P' P2 d1 d2 d3 P2 W2 q2 d3 x y) (rate_on_pairs em K complete F G J SJ W W' W2 q q' q2 a b c c' a1 a2 parts tame moment P P' P2 d1 d2 d3 r e x y) (moment (a1 x) (a1 y) (a2 x) (a2 y))))) ;
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) ;
+open normed_signs K ;
+abbrevTerm powerPart : (Pi (z : (el (vecs (normedProduct K F (fieldNormed K))))) -> (el (vecs F))) := (fn (p : (XYPairs (el (vecs F)) (rel (ring K)))) => (fst p)) ;
+abbrevTerm linePart : (Pi (z : (el (vecs (normedProduct K F (fieldNormed K))))) -> (rel (ring K))) := (fn (p : (XYPairs (el (vecs F)) (rel (ring K)))) => (snd p)) ;
+let Product := (normedProduct K F (fieldNormed K)) ;
+let VP := (Vec Product) ;
+Schema part_sizes (z : VP) : |z|_Product = |(powerPart K F) z|_F + |(linePart K F) z| := (refl (|fst z|_F + |snd z|)) ;
+Schema first_part_gap (z x : VP) : (powerPart K F) (gadd (vecs Product) z (gneg (vecs Product) x)) =_F ((powerPart K F) z) -_F ((powerPart K F) x) := (first_part_of_gap K F z x) ;
+Schema second_part_gap (z x : VP) : (linePart K F) (gadd (vecs Product) z (gneg (vecs Product) x)) = ((linePart K F) z) + (-((linePart K F) x)) := (second_part_of_gap K F z x) ;
+Schema product_parts : AreParts K F Product (powerPart K F) (linePart K F) := (are_parts_intro K F Product (powerPart K F) (linePart K F) (fn (z x : VP) => (first_part_gap K F z x)) (fn (z x : VP) => (second_part_gap K F z x)) (fn (z : VP) => (part_sizes K F z))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (SI : BumpIntegral K (fieldNormed K) I) (un : UniqueChoice Nat (rel (ring K))) (q q' q2 : NumFun K (rel (ring K))) (a b c : (rel (ring K))) (line : HasShiftedMoments K (fieldNormed K) I q q' q2 a b c) (q20 : (Forall (u : (rel (ring K))) -> (fle K (rzero (ring K)) (q2 u)))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let line_at u w := (fn (z : Scalar) => q (z + (-(u))) * q' (z + (-(w)))) ;
+Schema line_tame (u w : Scalar) : IsTameWeight K Line (line_at u w) := (fst (line u w)) ;
+Schema line_moment (u w : Scalar) : (HasMomentBelow K Line I (line_at u w) (q2 (u + (-(w)))) (a * |u| + b * |w| + c)) := (snd (line u w)) ;
+Section (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (SJ : BumpIntegral K F J) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs F)) (rel (ring K))))) (uf : UniqueChoice (el (vecs F)) (rel (ring K))) (uq : UniqueChoice (XYPairs (el (vecs F)) (rel (ring K))) (rel (ring K)))
+  (W W' W2 : NumFun K (el (vecs F))) (c' : (rel (ring K))) (h : HasShiftedMoments K F J W W' W2 a b c') (W20 : (Forall (x : (el (vecs F))) -> (fle K (rzero (ring K)) (W2 x)))) ;
+let Product := (normedProduct K F Line) ;
+let VP := (Vec Product) ;
+let IterV := (fn (f : NumFun K VP) => (iterated K (Vec F) Scalar J I f)) ;
+let space_at x y := (fn (z : (Vec F)) => W (z -_F x) * W' (z -_F y)) ;
+Schema split_is_tame (x y : (Vec F)) (u w : Scalar) : IsTameWeight K Product (fn (p : VP) => (space_at x y) (fst p) * (line_at u w) (snd p)) :=
+  (pair_is_tame em K complete F Line J SJ I SI cc un uf uq (space_at x y) (line_at u w) (fst (h x y)) (line_tame em K complete I SI un q q' q2 a b c line q20 u w)) ;
+Schema split_has_moment (x y : (Vec F)) (u w : Scalar) : (HasMomentBelow K Product IterV (fn (p : VP) => (space_at x y) (fst p) * (line_at u w) (snd p)) (W2 (x -_F y) * q2 (u + (-(w)))) ((a * |x|_F + b * |y|_F + c') + (a * |u| + b * |w| + c))) :=
+  (pair_has_moment em K complete F Line J SJ I SI cc un uf uq (space_at x y) (line_at u w) (fst (h x y)) (line_tame em K complete I SI un q q' q2 a b c line q20 u w)
+    (W2 (x -_F y)) (q2 (u + (-(w)))) (a * |x|_F + b * |y|_F + c') (a * |u| + b * |w| + c) (W20 (x -_F y)) (q20 (u + (-(w)))) (snd (h x y)) (line_moment em K complete I SI un q q' q2 a b c line q20 u w)) ;
+Schema product_laws : BumpIntegral K Product IterV := (bump_product K F Line J SJ I SI) ;
+Schema parts_tame : SplitsAreTame K F Product (powerPart K F) (linePart K F) W W' q q' := (fn (x y : (Vec F)) (u w : Scalar) => (split_is_tame em K complete I SI un q q' q2 a b c line q20 F J SJ cc uf uq W W' W2 c' h W20 x y u w)) ;
+Schema parts_moment : SplitsHaveMoments K F Product (powerPart K F) (linePart K F) W W' q q' IterV W2 q2 a b c c' := (fn (x y : (Vec F)) (u w : Scalar) => (split_has_moment em K complete I SI un q q' q2 a b c line q20 F J SJ cc uf uq W W' W2 c' h W20 x y u w)) ;
+Schema pairs_shifted_moments (P P' P2 : NumFun K VP) (d1 : IsWeightOfParts K F Product (powerPart K F) (linePart K F) P W q) (d2 : IsWeightOfParts K F Product (powerPart K F) (linePart K F) P' W' q') (d3 : IsWeightOfParts K F Product (powerPart K F) (linePart K F) P2 W2 q2) (r : Scalar) (e : c' = c * r) : HasShiftedMoments K Product IterV P P' P2 a b (c * (r + 1)) :=
+  (split_shifted_moments em K complete F Product IterV (product_laws em K complete I SI un q q' q2 a b c line q20 F J SJ cc uf uq W W' W2 c' h W20) W W' W2 q q' q2 a b c c' (powerPart K F) (linePart K F) (product_parts K F) (parts_tame em K complete I SI un q q' q2 a b c line q20 F J SJ cc uf uq W W' W2 c' h W20) (parts_moment em K complete I SI un q q' q2 a b c line q20 F J SJ cc uf uq W W' W2 c' h W20) P P' P2 d1 d2 d3 r e) ;
+End ;
+Section (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K)))) ;
+let MomentsAt n := (HasShiftedMoments K (normedPower K n) (powerIntegral K I n) (powerWeight K q n) (powerWeight K q' n) (powerWeight K q2 n) a b (c * fnat K n)) ;
+let PairSpace n := (normedProduct K (normedPower K n) Line) ;
+let F1 n := (powerPart K (normedPower K n)) ;
+let F2 n := (linePart K (normedPower K n)) ;
+Schema product_weight (r : NumFun K Scalar) (n : Nat) : IsWeightOfParts K (normedPower K n) (PairSpace n) (F1 n) (F2 n) (powerWeight K r (succ n)) (powerWeight K r n) r := (fn (p : (Vec (PairSpace n))) => (refl ((powerWeight K r n) (fst p) * r (snd p)))) ;
+Schema moments_at_pairs (n : Nat) (h : (MomentsAt n)) (P P' P2 : NumFun K (Vec (PairSpace n))) (d1 : IsWeightOfParts K (normedPower K n) (PairSpace n) (F1 n) (F2 n) P (powerWeight K q n) q) (d2 : IsWeightOfParts K (normedPower K n) (PairSpace n) (F1 n) (F2 n) P' (powerWeight K q' n) q') (d3 : IsWeightOfParts K (normedPower K n) (PairSpace n) (F1 n) (F2 n) P2 (powerWeight K q2 n) q2) :
+    HasShiftedMoments K (PairSpace n) (fn (f : NumFun K (Vec (PairSpace n))) => (iterated K (Vec (normedPower K n)) Scalar (powerIntegral K I n) I f)) P P' P2 a b (c * (fnat K n + 1)) :=
+  (pairs_shifted_moments em K complete I SI un q q' q2 a b c line q20 (normedPower K n) (powerIntegral K I n) (power_integral K I SI n) (cn (succ n)) (ux n) (ux (succ n)) (powerWeight K q n) (powerWeight K q' n) (powerWeight K q2 n) (c * fnat K n) h (power_weight_nonneg K q2 q20 n) P P' P2 d1 d2 d3 (fnat K n) (refl (c * fnat K n))) ;
+Schema moments_on_succ (n : Nat) (P P' P2 : NumFun K (Vec (normedPower K (succ n)))) (r : Scalar) (h : HasShiftedMoments K (PairSpace n) (fn (f : NumFun K (Vec (PairSpace n))) => (iterated K (Vec (normedPower K n)) Scalar (powerIntegral K I n) I f)) P P' P2 a b r) : HasShiftedMoments K (normedPower K (succ n)) (powerIntegral K I (succ n)) P P' P2 a b r := h ;
+Schema next_moments (n : Nat) (h : (MomentsAt n)) : (MomentsAt (succ n)) :=
+  (moments_on_succ em K complete I SI un q q' q2 a b c line q20 cn ux n (powerWeight K q (succ n)) (powerWeight K q' (succ n)) (powerWeight K q2 (succ n)) (c * (fnat K n + 1)) (moments_at_pairs em K complete I SI un q q' q2 a b c line q20 cn ux n h (powerWeight K q (succ n)) (powerWeight K q' (succ n)) (powerWeight K q2 (succ n))
+    (product_weight em K complete I SI un q q' q2 a b c line q20 cn ux q n) (product_weight em K complete I SI un q q' q2 a b c line q20 cn ux q' n) (product_weight em K complete I SI un q q' q2 a b c line q20 cn ux q2 n))) ;
+let Zero := (normedPower K zero) ;
+let one_at := (fn (z : (Vec Zero)) => 1 * 1) ;
+let size_at := (fn (z : (Vec Zero)) => |z|_Zero * (1 * 1)) ;
+Schema point_tame : IsTameWeight K Zero one_at :=
+  (tame_weight_intro K Zero one_at (fn (x : (Vec Zero)) => (fmul_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))) (constant_continuous K Zero (fieldNormed K) (1 * 1)) 1
+    (fn (x : (Vec Zero)) => (both (|1 * 1| <= 1) (|0 * (1 * 1)| <= 1) (transport Scalar (z. |z| <= 1) 1 (1 * 1) (calc 1 = 1 * 1 by algebra) (one_bounded K))
+      (transport Scalar (z. |z| <= 1) 0 (0 * (1 * 1)) (calc 0 = 0 * (1 * 1) by algebra) (transport Scalar (z. z <= 1) 0 (|0|) (eq_sym Scalar (|0|) 0 (fabs_of_nonneg K 0 (fle_refl K 0))) (fst (fzero_lt_one K))))))) ;
+Schema one_point_integral (f : NumFun K (Vec Zero)) : (IntegralIs K (Vec Zero) (fn (f : NumFun K (Vec Zero)) => (IsBump K Zero f)) (powerIntegral K I zero) f (f (nil False))) :=
+  (integral_is_simple em K complete (Vec Zero) (fn (f : NumFun K (Vec Zero)) => (IsBump K Zero f)) (powerIntegral K I zero) (power_integral K I SI zero) f (point_bump K f)) ;
+Schema point_moment (r : Scalar) (e : r = 0) : (HasMomentBelow K Zero (powerIntegral K I zero) one_at 1 r) :=
+  (moment_below_intro K Zero (powerIntegral K I zero) one_at 1 r (0 * (1 * 1)) (transport Scalar (z. (IntegralIs K (Vec Zero) (fn (f : NumFun K (Vec Zero)) => (IsBump K Zero f)) (powerIntegral K I zero) one_at z)) (1 * 1) 1 (calc 1 * 1 = 1 by algebra) (one_point_integral em K complete I SI un q q' q2 a b c line q20 cn ux one_at)) (one_point_integral em K complete I SI un q q' q2 a b c line q20 cn ux size_at)
+    (fle_of_eq K (0 * (1 * 1)) (r * 1) (eq_trans Scalar (0 * (1 * 1)) (0 * 1) (r * 1) (calc 0 * (1 * 1) = 0 * 1 by algebra) (eq_map Scalar Scalar (z. z * 1) 0 r (eq_sym Scalar r 0 e))))) ;
+Schema first_moments : (MomentsAt zero) :=
+  (fn (x y : (Vec Zero)) => (both (IsTameWeight K Zero one_at) (HasMomentBelow K Zero (powerIntegral K I zero) one_at 1 (a * 0 + b * 0 + c * 0)) (point_tame em K complete I SI un q q' q2 a b c line q20 cn ux) (point_moment em K complete I SI un q q' q2 a b c line q20 cn ux (a * 0 + b * 0 + c * 0) (calc a * 0 + b * 0 + c * 0 = 0 by algebra)))) ;
+Schema power_moment (n : Nat) : (MomentsAt n) := (nat_rec (n. (MomentsAt n)) (first_moments em K complete I SI un q q' q2 a b c line q20 cn ux) (n. h. (next_moments em K complete I SI un q q' q2 a b c line q20 cn ux n h)) n) ;
+End ;
+End ;

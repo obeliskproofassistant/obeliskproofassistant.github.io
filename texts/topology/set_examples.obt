@@ -1,0 +1,104 @@
+# texts/topology/set_examples.obt
+# Checked examples for sets, laws of open sets, maps and separated points in topological_space.obt, product.obt and countable.obt.
+# The sets are sets of natural numbers; where a space is needed, it is the discrete space or any space T.
+use "product.obt";
+use "countable.obt";
+use "limit.obt";
+use "../common/natural_successor.obt";
+
+Section ;
+let x = y := (Id Nat x y) ;
+let Zero := (fn (x : Nat) => x = 0) ;
+let One := (fn (x : Nat) => x = 1) ;
+let All := (fn (x : Nat) => x = x) ;
+
+# {0} is a subset of the set of all numbers.
+Example zero_within_all of Within : Within Nat Zero All := (fn (x : Nat) (h : x = 0) => refl x) ;
+
+# 1 is not in {0}.
+Counterexample all_not_within_zero of Within : Not (Within Nat All Zero) :=
+  (fn (h : Within Nat All Zero) => (succ_not_zero 0) (h 1 (refl 1))) ;
+
+# 0 is in the intersection of {0} and the set of all numbers.
+Example zero_in_both of meet : (meet Nat Zero All) 0 := both (0 = 0) (0 = 0) (refl 0) (refl 0) ;
+
+# 0 is not in the intersection of {0} and {1}.
+Counterexample zero_not_in_both of meet : Not ((meet Nat Zero One) 0) :=
+  (fn (h : (meet Nat Zero One) 0) => (succ_not_zero 0) (eq_sym Nat 0 1 (snd h))) ;
+
+# The system with no set at all does not have the set of all numbers.
+Counterexample no_sets_no_whole of WholeLaw : Not (WholeLaw Nat (fn (U : Sets Nat) => False)) :=
+  (fn (h : WholeLaw Nat (fn (U : Sets Nat) => False)) => h All (fn (x : Nat) => refl x)) ;
+
+Example no_sets_meet of MeetLaw : MeetLaw Nat (fn (U : Sets Nat) => False) :=
+  (fn (U V : Sets Nat) (h : False) (k : False) => h) ;
+
+# The sets that contain 0 or 1: {0} and {1} meet in the empty set.
+Counterexample zero_or_one_in_sets of MeetLaw : Not (MeetLaw Nat (fn (U : Sets Nat) => Or (U 0) (U 1))) :=
+  (fn (h : MeetLaw Nat (fn (U : Sets Nat) => Or (U 0) (U 1))) =>
+    or_elim ((meet Nat Zero One) 0) ((meet Nat Zero One) 1) False
+      (m. (succ_not_zero 0) (eq_sym Nat 0 1 (snd m))) (m. (succ_not_zero 0) (fst m))
+      (h Zero One (or_left (0 = 0) (1 = 0) (refl 0)) (or_right (0 = 1) (1 = 1) (refl 1)))) ;
+
+# All sets of numbers: the discrete topology.
+Example all_sets_are_a_topology of IsTopology : IsTopology Nat (allSets Nat) := all_sets_topology Nat ;
+
+Counterexample no_sets_are_no_topology of IsTopology : Not (IsTopology Nat (fn (U : Sets Nat) => False)) :=
+  (fn (h : IsTopology Nat (fn (U : Sets Nat) => False)) => (fst h) All (fn (x : Nat) => refl x)) ;
+
+# 1 is in the union of all sets of numbers.
+Example one_in_the_union of union : (union Nat (allSets Nat)) 1 :=
+  exists_intro (U. Both ((allSets Nat) U) (U 1)) One (both ((allSets Nat) One) (One 1) (refl One) (refl 1)) ;
+
+# {0} and {1}
+Example zero_and_one_disjoint of Disjoint : Disjoint Nat Zero One :=
+  (fn (x : Nat) (h : x = 0) (k : x = 1) => (succ_not_zero 0) (eq_trans Nat 1 x 0 (eq_sym Nat x 1 k) h)) ;
+
+# Both contain 0.
+Counterexample zero_and_all_meet of Disjoint : Not (Disjoint Nat Zero All) :=
+  (fn (h : Disjoint Nat Zero All) => h 0 (refl 0) (refl 0)) ;
+
+Example zero_in_its_singleton of singleton : (singleton Nat 0) 0 := refl 0 ;
+
+Counterexample one_not_in_the_singleton of singleton : Not ((singleton Nat 0) 1) :=
+  (fn (h : (singleton Nat 0) 1) => (succ_not_zero 0) (eq_sym Nat 0 1 h)) ;
+
+Example one_away_from_zero of away : (away Nat 0) 1 := succ_not_zero 0 ;
+
+Counterexample zero_not_away_from_zero of away : Not ((away Nat 0) 0) := (fn (h : (away Nat 0) 0) => h (refl 0)) ;
+
+# Each number x has the number x.
+Example numbers_number_themselves of Numbering : Numbering Nat All (fn (n x : Nat) => n = x) :=
+  both (Forall (n x y : Nat) (h : n = x) (k : n = y) -> x = y) (Forall (x : Nat) (s : x = x) -> (Exists (n : Nat) * n = x))
+    (fn (n x y : Nat) (h : n = x) (k : n = y) => eq_trans Nat x n y (eq_sym Nat n x h) k)
+    (fn (x : Nat) (s : x = x) => exists_intro (n. n = x) x (refl x)) ;
+
+# The relation that never holds gives 0 no number.
+Counterexample zero_without_a_number of Numbering : Not (Numbering Nat All (fn (n x : Nat) => False)) :=
+  (fn (h : Numbering Nat All (fn (n x : Nat) => False)) => exists_elim (n. k. k) ((snd h) 0 (refl 0))) ;
+
+Example natural_numbers_countable of Countable : Countable Nat All := countable_injection Nat All (x. x) (x. y. e. e) ;
+
+End ;
+
+Section (T : TopSpace) ;
+
+Example identity_is_continuous of Continuous : Continuous T T (identity T) := continuous_identity T ;
+
+Example identity_undoes_itself of Undoes : Undoes T T (identity T) (identity T) := (fn (x : pt T) => refl x) ;
+
+# No point is separated from itself.
+Counterexample point_and_itself of Separated (x : pt T) : Not (Separated T x x) :=
+  (fn (h : Separated T x x) => exists_elim (U. k. exists_elim (V. m. (snd (snd m)) x (fst (fst (snd m))) (snd (fst (snd m)))) k) h) ;
+
+Example every_space_is_like_itself of Homeomorphic : Homeomorphic T T := homeomorphic_refl T ;
+
+End ;
+
+# On the natural numbers x -> 0 undoes nothing: 1 goes to 0.
+Counterexample zero_map_undoes_nothing of Undoes :
+    Not (Undoes (discreteSpace Nat) (discreteSpace Nat) (identity (discreteSpace Nat)) (fn (x : Nat) => 0)) :=
+  (fn (h : Undoes (discreteSpace Nat) (discreteSpace Nat) (identity (discreteSpace Nat)) (fn (x : Nat) => 0)) =>
+    (succ_not_zero 0) (eq_sym Nat 0 1 (h 1))) ;
+
+Example discrete_space_is_discrete of Discrete : Discrete (discreteSpace Nat) := discrete_space Nat ;

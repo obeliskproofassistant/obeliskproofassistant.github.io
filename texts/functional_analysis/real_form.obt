@@ -1,0 +1,146 @@
+# texts/functional_analysis/real_form.obt
+# A real inner product g of the norm of a normed space E (InnerProductOfNorm, parallelogram_norm.obt): what follows from its laws, and the real part of the inner
+# product of a complex space as an example. S. Beckus and E. Rosenberger, Functional Analysis 1 (lecture notes, University of Potsdam, Winter Term 2023/24), chapter 7.
+#
+#   form_twice_below    2 g(x, y) <= |x|^2 + |y|^2
+#   form_below, form_abs_below     g(x, y) <= |x| |y| and |g(x, y)| <= |x| |y| (Cauchy and Schwarz)
+#   form_separates      g(x, k) = g(y, k) for all k gives x = y
+#   real_part_form      (x, y) -> the real part of <x, y> is a real inner product of the norm of an inner product space
+#
+# [WHY] cauchy_schwarz.obt has these laws for an InnerProductSpace. With g on a NormedSpace the theorems on semigroups (time_family.obt, hille_yosida.obt) apply
+# without a translation of the signs.
+use "parallelogram_norm.obt";
+use "inner_product_normed.obt";
+use "real_multiples.obt";
+use "../common/complete_ordered_field.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema gap_square (a b c : Scalar) : a - c - (c - b) = a + b - (c + c) := (calc a - c - (c - b) = a + b - (c + c) by algebra) ;
+Schema undone_factor (c x : Scalar) (n : c ≠ 0) : inv c * (c * x) = x :=
+  (eq_trans Scalar (inv c * (c * x)) ((c * inv c) * x) x (calc inv c * (c * x) = (c * inv c) * x by algebra)
+    (eq_trans Scalar ((c * inv c) * x) (1 * x) x (eq_map Scalar Scalar (z. z * x) (c * inv c) 1 (finv_right K c n)) (rone_left (ring K) x))) ;
+# c x <= c y with c > 0 gives x <= y
+Schema half_is_less (e : Scalar) (e0 : 0 < e) : half * e < e :=
+  (flt_eq K (half * e) (half * e) (half * e + half * e) e (refl (half * e)) (fhalf_sum K e) (fabove K (half * e) (half * e) (fhalf_of_pos K e e0))) ;
+Schema small_product_below (m c e : Scalar) (c0 : 0 <= c) (m0 : 0 <= m) (h : m <= inv (c + 1) * (half * e)) (e0 : 0 < e) : m * c < e :=
+  (fle_lt_trans K (m * c) (half * e) e
+    (fle_trans K (m * c) ((c + 1) * m) (half * e)
+      (fle_of_sub K (m * c) ((c + 1) * m) (fle_eq K 0 0 m ((c + 1) * m - m * c) (refl 0) (calc m = (c + 1) * m - m * c by algebra) m0))
+      (fle_eq K ((c + 1) * m) ((c + 1) * m) ((c + 1) * (inv (c + 1) * (half * e))) (half * e) (refl ((c + 1) * m))
+        (eq_trans Scalar ((c + 1) * (inv (c + 1) * (half * e))) (((c + 1) * inv (c + 1)) * (half * e)) (half * e) (calc (c + 1) * (inv (c + 1) * (half * e)) = ((c + 1) * inv (c + 1)) * (half * e) by algebra)
+          (eq_trans Scalar (((c + 1) * inv (c + 1)) * (half * e)) (1 * (half * e)) (half * e) (eq_map Scalar Scalar (z. z * (half * e)) ((c + 1) * inv (c + 1)) 1 (finv_right K (c + 1) (fpos_ne_zero K (c + 1) (fadd_pos_right K c 1 c0 (fzero_lt_one K))))) (rone_left (ring K) (half * e))))
+        (fmul_le K m (inv (c + 1) * (half * e)) (c + 1) (fadd_nonneg K c 1 c0 (fst (fzero_lt_one K))) h)))
+    (half_is_less K e e0)) ;
+Schema positive_cancel (c x y : Scalar) (c0 : 0 < c) (h : c * x <= c * y) : x <= y :=
+  (fle_eq K (inv c * (c * x)) x (inv c * (c * y)) y (undone_factor K c x (fpos_ne_zero K c c0)) (undone_factor K c y (fpos_ne_zero K c c0)) (fmul_le K (c * x) (c * y) (inv c) (fst (finv_pos K c c0)) h)) ;
+Section (E : NormedSpace K) (g(x : Vec E)(y : Vec E) : Scalar) (ig : InnerProductOfNorm K E (x. y. g x y)) ;
+Schema form_left_sum (x y k : Vec E) : g (x +_E y) k = g x k + g y k := ((fst (snd ig)) x y k) ;
+Schema form_right_sum (k x y : Vec E) : g k (x +_E y) = g k x + g k y :=
+  (eq_trans Scalar (g k (x +_E y)) (g (x +_E y) k) (g k x + g k y) ((fst ig) k (x +_E y))
+    (eq_trans Scalar (g (x +_E y) k) (g x k + g y k) (g k x + g k y) (form_left_sum K E (x. y. g x y) ig x y k)
+      (group_add_eq Group (g x k) (g k x) (g y k) (g k y) ((fst ig) x k) ((fst ig) y k)))) ;
+Schema form_left_multiple (c : Scalar) (x k : Vec E) : g (c \Scaling_E x) k = c * g x k := ((fst (snd (snd ig))) c x k) ;
+Schema form_left_opposite (x k : Vec E) : g (-_E x) k = -(g x k) :=
+  (eq_trans Scalar (g (-_E x) k) (g ((-1) \Scaling_E x) k) (-(g x k)) (eq_map (Vec E) Scalar (z. g z k) (-_E x) ((-1) \Scaling_E x) (eq_sym (Vec E) ((-1) \Scaling_E x) (-_E x) (scaled_minus_one K E x)))
+    (eq_trans Scalar (g ((-1) \Scaling_E x) k) ((-1) * g x k) (-(g x k)) (form_left_multiple K E (x. y. g x y) ig (-1) x k) (calc (-1) * g x k = -(g x k) by algebra))) ;
+Schema form_left_gap (x y k : Vec E) : g (x -_E y) k = g x k - g y k :=
+  (eq_trans Scalar (g (x -_E y) k) (g x k + g (-_E y) k) (g x k - g y k) (form_left_sum K E (x. y. g x y) ig x (-_E y) k)
+    (eq_map Scalar Scalar (z. g x k + z) (g (-_E y) k) (-(g y k)) (form_left_opposite K E (x. y. g x y) ig y k))) ;
+Schema form_right_gap (k x y : Vec E) : g k (x -_E y) = g k x - g k y :=
+  (eq_trans Scalar (g k (x -_E y)) (g (x -_E y) k) (g k x - g k y) ((fst ig) k (x -_E y))
+    (eq_trans Scalar (g (x -_E y) k) (g x k - g y k) (g k x - g k y) (form_left_gap K E (x. y. g x y) ig x y k)
+      (group_add_eq Group (g x k) (g k x) (-(g y k)) (-(g k y)) ((fst ig) x k) (eq_map Scalar Scalar (z. -(z)) (g y k) (g k y) ((fst ig) y k))))) ;
+Schema form_self (x : Vec E) : g x x = |x|_E * |x|_E := ((snd (snd (snd ig))) x) ;
+Schema form_gap_self (x y : Vec E) : g (x -_E y) (x -_E y) = |x|_E * |x|_E + |y|_E * |y|_E - (g x y + g x y) :=
+  (eq_trans Scalar (g (x -_E y) (x -_E y)) (g x x - g x y - (g x y - g y y)) (|x|_E * |x|_E + |y|_E * |y|_E - (g x y + g x y))
+    (eq_trans Scalar (g (x -_E y) (x -_E y)) (g x (x -_E y) - g y (x -_E y)) (g x x - g x y - (g x y - g y y)) (form_left_gap K E (x. y. g x y) ig x y (x -_E y))
+      (group_add_eq Group (g x (x -_E y)) (g x x - g x y) (-(g y (x -_E y))) (-(g x y - g y y)) (form_right_gap K E (x. y. g x y) ig x x y)
+        (eq_map Scalar Scalar (z. -(z)) (g y (x -_E y)) (g x y - g y y)
+          (eq_trans Scalar (g y (x -_E y)) (g y x - g y y) (g x y - g y y) (form_right_gap K E (x. y. g x y) ig y x y) (eq_map Scalar Scalar (z. z - g y y) (g y x) (g x y) ((fst ig) y x))))))
+    (eq_trans Scalar (g x x - g x y - (g x y - g y y)) (g x x + g y y - (g x y + g x y)) (|x|_E * |x|_E + |y|_E * |y|_E - (g x y + g x y)) (gap_square K (g x x) (g y y) (g x y))
+      (group_add_eq Group (g x x + g y y) (|x|_E * |x|_E + |y|_E * |y|_E) (-(g x y + g x y)) (-(g x y + g x y))
+        (group_add_eq Group (g x x) (|x|_E * |x|_E) (g y y) (|y|_E * |y|_E) (form_self K E (x. y. g x y) ig x) (form_self K E (x. y. g x y) ig y)) (refl (-(g x y + g x y)))))) ;
+Schema form_gap_norm (x y : Vec E) : |x|_E * |x|_E + |y|_E * |y|_E - (g x y + g x y) = |x -_E y|_E * |x -_E y|_E :=
+  (eq_trans Scalar (|x|_E * |x|_E + |y|_E * |y|_E - (g x y + g x y)) (g (x -_E y) (x -_E y)) (|x -_E y|_E * |x -_E y|_E) (eq_sym Scalar (g (x -_E y) (x -_E y)) (|x|_E * |x|_E + |y|_E * |y|_E - (g x y + g x y)) (form_gap_self K E (x. y. g x y) ig x y)) (form_self K E (x. y. g x y) ig (x -_E y))) ;
+# 2 g(x, y) <= |x|^2 + |y|^2
+Schema form_twice_below (x y : Vec E) : g x y + g x y <= |x|_E * |x|_E + |y|_E * |y|_E :=
+  (fle_of_sub K (g x y + g x y) (|x|_E * |x|_E + |y|_E * |y|_E)
+    (fle_eq K 0 0 (|x -_E y|_E * |x -_E y|_E) (|x|_E * |x|_E + |y|_E * |y|_E - (g x y + g x y)) (refl 0)
+      (eq_trans Scalar (|x -_E y|_E * |x -_E y|_E) (g (x -_E y) (x -_E y)) (|x|_E * |x|_E + |y|_E * |y|_E - (g x y + g x y)) (eq_sym Scalar (g (x -_E y) (x -_E y)) (|x -_E y|_E * |x -_E y|_E) (form_self K E (x. y. g x y) ig (x -_E y))) (form_gap_self K E (x. y. g x y) ig x y))
+      (fsquare_nonneg K (|x -_E y|_E)))) ;
+# g(x, k) = g(y, k) for all k gives x = y
+Schema form_separates (x y : Vec E) (h : (Forall (k : Vec E) -> g x k = g y k)) : x =_E y :=
+  (group_sub_zero (vecs E) x y (norm_definite K E (x -_E y) (fsquare_zero K (|x -_E y|_E)
+    (eq_trans Scalar (|x -_E y|_E * |x -_E y|_E) (g (x -_E y) (x -_E y)) 0 (eq_sym Scalar (g (x -_E y) (x -_E y)) (|x -_E y|_E * |x -_E y|_E) (form_self K E (x. y. g x y) ig (x -_E y)))
+      (eq_trans Scalar (g (x -_E y) (x -_E y)) (g x (x -_E y) - g y (x -_E y)) 0 (form_left_gap K E (x. y. g x y) ig x y (x -_E y))
+        (eq_trans Scalar (g x (x -_E y) - g y (x -_E y)) (g y (x -_E y) - g y (x -_E y)) 0 (eq_map Scalar Scalar (z. z - g y (x -_E y)) (g x (x -_E y)) (g y (x -_E y)) (h (x -_E y))) (group_neg_right Group (g y (x -_E y))))))))) ;
+Schema form_zero_left (y : Vec E) : g 0_E y = 0 :=
+  (eq_trans Scalar (g 0_E y) (g (y -_E y) y) 0 (eq_map (Vec E) Scalar (z. g z y) 0_E (y -_E y) (eq_sym (Vec E) (y -_E y) 0_E (group_neg_right (vecs E) y)))
+    (eq_trans Scalar (g (y -_E y) y) (g y y - g y y) 0 (form_left_gap K E (x. y. g x y) ig y y y) (group_neg_right Group (g y y)))) ;
+# the case |x| = 0
+Schema form_below_zero (x y : Vec E) (e : |x|_E = 0) : g x y <= |x|_E * |y|_E :=
+  (fle_eq K 0 (g x y) 0 (|x|_E * |y|_E)
+    (eq_sym Scalar (g x y) 0 (eq_trans Scalar (g x y) (g 0_E y) 0 (eq_map (Vec E) Scalar (z. g z y) x 0_E (norm_definite K E x e)) (form_zero_left K E (x. y. g x y) ig y)))
+    (eq_sym Scalar (|x|_E * |y|_E) 0 (eq_trans Scalar (|x|_E * |y|_E) (0 * |y|_E) 0 (eq_map Scalar Scalar (z. z * |y|_E) (|x|_E) 0 e) (ring_zero_mul (ring K) (|y|_E)))) (fle_refl K 0)) ;
+Schema products_swapped (a b : Scalar) : (b * a) * (b * a) + (a * b) * (a * b) = (a * b) * (a * b) + (a * b) * (a * b) := (calc (b * a) * (b * a) + (a * b) * (a * b) = (a * b) * (a * b) + (a * b) * (a * b) by algebra) ;
+Schema doubled_factor (c z : Scalar) : (c + c) * z = c * z + c * z := (calc (c + c) * z = c * z + c * z by algebra) ;
+Schema size_of_multiple (c : Scalar) (x : Vec E) (c0 : 0 <= c) : |c \Scaling_E x|_E = c * |x|_E :=
+  (eq_trans Scalar (|c \Scaling_E x|_E) (|c| * |x|_E) (c * |x|_E) (norm_scaled K E c x) (eq_map Scalar Scalar (z. z * |x|_E) (|c|) c (fabs_of_nonneg K c c0))) ;
+Schema form_multiples (a b : Scalar) (x y : Vec E) : g (b \Scaling_E x) (a \Scaling_E y) = (a * b) * g x y :=
+  (eq_trans Scalar (g (b \Scaling_E x) (a \Scaling_E y)) (b * g x (a \Scaling_E y)) ((a * b) * g x y) (form_left_multiple K E (x. y. g x y) ig b x (a \Scaling_E y))
+    (eq_trans Scalar (b * g x (a \Scaling_E y)) (b * (a * g y x)) ((a * b) * g x y)
+      (eq_map Scalar Scalar (z. b * z) (g x (a \Scaling_E y)) (a * g y x) (eq_trans Scalar (g x (a \Scaling_E y)) (g (a \Scaling_E y) x) (a * g y x) ((fst ig) x (a \Scaling_E y)) (form_left_multiple K E (x. y. g x y) ig a y x)))
+      (eq_trans Scalar (b * (a * g y x)) (b * (a * g x y)) ((a * b) * g x y) (eq_map Scalar Scalar (z. b * (a * z)) (g y x) (g x y) ((fst ig) y x)) (calc b * (a * g x y) = (a * b) * g x y by algebra)))) ;
+Schema form_below_positive (x y : Vec E) (a0 : 0 < |x|_E) (b0 : 0 < |y|_E) : g x y <= |x|_E * |y|_E :=
+  (positive_cancel K (|x|_E * |y|_E + |x|_E * |y|_E) (g x y) (|x|_E * |y|_E) (fadd_pos_right K (|x|_E * |y|_E) (|x|_E * |y|_E) (fmul_nonneg K (|x|_E) (|y|_E) (fst a0) (fst b0)) (fmul_pos K (|x|_E) (|y|_E) a0 b0))
+    (fle_eq K (g (|y|_E \Scaling_E x) (|x|_E \Scaling_E y) + g (|y|_E \Scaling_E x) (|x|_E \Scaling_E y)) ((|x|_E * |y|_E + |x|_E * |y|_E) * g x y)
+      ((|y|_E * |x|_E) * (|y|_E * |x|_E) + (|x|_E * |y|_E) * (|x|_E * |y|_E)) ((|x|_E * |y|_E + |x|_E * |y|_E) * (|x|_E * |y|_E))
+      (eq_trans Scalar (g (|y|_E \Scaling_E x) (|x|_E \Scaling_E y) + g (|y|_E \Scaling_E x) (|x|_E \Scaling_E y)) ((|x|_E * |y|_E) * g x y + (|x|_E * |y|_E) * g x y) ((|x|_E * |y|_E + |x|_E * |y|_E) * g x y)
+        (eq_map Scalar Scalar (z. z + z) (g (|y|_E \Scaling_E x) (|x|_E \Scaling_E y)) ((|x|_E * |y|_E) * g x y) (form_multiples K E (x. y. g x y) ig (|x|_E) (|y|_E) x y))
+        (eq_sym Scalar ((|x|_E * |y|_E + |x|_E * |y|_E) * g x y) ((|x|_E * |y|_E) * g x y + (|x|_E * |y|_E) * g x y) (doubled_factor K E (x. y. g x y) ig (|x|_E * |y|_E) (g x y))))
+      (eq_trans Scalar ((|y|_E * |x|_E) * (|y|_E * |x|_E) + (|x|_E * |y|_E) * (|x|_E * |y|_E)) ((|x|_E * |y|_E) * (|x|_E * |y|_E) + (|x|_E * |y|_E) * (|x|_E * |y|_E)) ((|x|_E * |y|_E + |x|_E * |y|_E) * (|x|_E * |y|_E))
+        (products_swapped K E (x. y. g x y) ig (|x|_E) (|y|_E)) (eq_sym Scalar ((|x|_E * |y|_E + |x|_E * |y|_E) * (|x|_E * |y|_E)) ((|x|_E * |y|_E) * (|x|_E * |y|_E) + (|x|_E * |y|_E) * (|x|_E * |y|_E)) (doubled_factor K E (x. y. g x y) ig (|x|_E * |y|_E) (|x|_E * |y|_E))))
+      (fle_eq K (g (|y|_E \Scaling_E x) (|x|_E \Scaling_E y) + g (|y|_E \Scaling_E x) (|x|_E \Scaling_E y)) (g (|y|_E \Scaling_E x) (|x|_E \Scaling_E y) + g (|y|_E \Scaling_E x) (|x|_E \Scaling_E y))
+        ((|(|y|_E \Scaling_E x)|_E * |(|y|_E \Scaling_E x)|_E + |(|x|_E \Scaling_E y)|_E * |(|x|_E \Scaling_E y)|_E)) ((|y|_E * |x|_E) * (|y|_E * |x|_E) + (|x|_E * |y|_E) * (|x|_E * |y|_E))
+        (refl (g (|y|_E \Scaling_E x) (|x|_E \Scaling_E y) + g (|y|_E \Scaling_E x) (|x|_E \Scaling_E y)))
+        (group_add_eq Group (|(|y|_E \Scaling_E x)|_E * |(|y|_E \Scaling_E x)|_E) ((|y|_E * |x|_E) * (|y|_E * |x|_E)) (|(|x|_E \Scaling_E y)|_E * |(|x|_E \Scaling_E y)|_E) ((|x|_E * |y|_E) * (|x|_E * |y|_E))
+          (eq_map Scalar Scalar (z. z * z) (|(|y|_E \Scaling_E x)|_E) (|y|_E * |x|_E) (size_of_multiple K E (x. y. g x y) ig (|y|_E) x (fst b0)))
+          (eq_map Scalar Scalar (z. z * z) (|(|x|_E \Scaling_E y)|_E) (|x|_E * |y|_E) (size_of_multiple K E (x. y. g x y) ig (|x|_E) y (fst a0))))
+        (form_twice_below K E (x. y. g x y) ig (|y|_E \Scaling_E x) (|x|_E \Scaling_E y))))) ;
+Schema form_below (x y : Vec E) : g x y <= |x|_E * |y|_E :=
+  (or_elim (|x|_E = 0) (|x|_E ≠ 0) (g x y <= |x|_E * |y|_E) (e. (form_below_zero K E (x. y. g x y) ig x y e))
+    (n. (or_elim (|y|_E = 0) (|y|_E ≠ 0) (g x y <= |x|_E * |y|_E)
+        (e. (fle_eq K (g y x) (g x y) (|y|_E * |x|_E) (|x|_E * |y|_E) ((fst ig) y x) (rmul_comm (ring K) (|y|_E) (|x|_E)) (form_below_zero K E (x. y. g x y) ig y x e)))
+        (m. (form_below_positive K E (x. y. g x y) ig x y (fpos_of_nonneg K (|x|_E) (norm_nonneg K E x) n) (fpos_of_nonneg K (|y|_E) (norm_nonneg K E y) m)))
+        (feq_or_ne K (|y|_E) 0)))
+    (feq_or_ne K (|x|_E) 0)) ;
+Schema form_abs_below (x y : Vec E) : |g x y| <= |x|_E * |y|_E :=
+  (fabs_le K (g x y) (|x|_E * |y|_E) (form_below K E (x. y. g x y) ig x y)
+    (fle_eq K (g (-_E x) y) (-(g x y)) (| -_E x|_E * |y|_E) (|x|_E * |y|_E) (form_left_opposite K E (x. y. g x y) ig x y) (eq_map Scalar Scalar (z. z * |y|_E) (| -_E x|_E) (|x|_E) (norm_neg K E x)) (form_below K E (x. y. g x y) ig (-_E x) y))) ;
+End ;
+End ;
+
+# ---- the real part of <x, y> ----
+Section (E : InnerProductSpace) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join)) ;
+open inner_signs E ;
+Schema real_part_symmetric (x y : Vec) : rpart (inner x y) =_R rpart (inner y x) :=
+  (eq_trans Real (rpart (inner x y)) (rpart (conj (inner y x))) (rpart (inner y x)) (eq_map Complex Real (z. rpart z) (inner x y) (conj (inner y x)) (ip_hermitian E x y)) (conj_real_part (field_of E) rpart ipart join p (inner y x))) ;
+Schema real_part_additive (x x' y : Vec) : rpart (inner (x + x') y) =_R rpart (inner x y) +_R rpart (inner x' y) :=
+  (eq_trans Real (rpart (inner (x + x') y)) (rpart (inner x y +_C inner x' y)) (rpart (inner x y) +_R rpart (inner x' y)) (eq_map Complex Real (z. rpart z) (inner (x + x') y) (inner x y +_C inner x' y) (ip_add_left E x x' y)) (sum_real_part (field_of E) rpart ipart join p (inner x y) (inner x' y))) ;
+Schema real_part_homogeneous (c : Real) (x y : Vec) : rpart (inner (complex c \Scaling x) y) =_R c *_R rpart (inner x y) :=
+  (eq_trans Real (rpart (inner (complex c \Scaling x) y)) (rpart (complex c *_C inner x y)) (c *_R rpart (inner x y))
+    (eq_map Complex Real (z. rpart z) (inner (complex c \Scaling x) y) (complex c *_C inner x y)
+      (eq_trans Complex (inner (complex c \Scaling x) y) (conj (complex c) *_C inner x y) (complex c *_C inner x y) (ip_scale_left E (complex c) x y) (eq_map Complex Complex (z. z *_C inner x y) (conj (complex c)) (complex c) (cbar_real E c))))
+    (real_times_real_part (field_of E) rpart ipart join p c (inner x y))) ;
+Schema real_part_square (x : Vec) : rpart (inner x x) =_R sqnorm x :=
+  (eq_trans Real (rpart (inner x x)) (rpart (complex (sqnorm x))) (sqnorm x) (eq_map Complex Real (z. rpart z) (inner x x) (complex (sqnorm x)) (eq_sym Complex (complex (sqnorm x)) (inner x x) (square_real E x))) (real_real_part (field_of E) rpart ipart join p (sqnorm x))) ;
+Schema real_part_form (n : Map (vectors E) R) (nq : NormOf E n) : InnerProductOfNorm Reals (normedFrom E n nq) (x. y. rpart (inner x y)) :=
+  (both (FormSymmetric Reals (normedFrom E n nq) (x. y. rpart (inner x y))) (Both (FormAdditive Reals (normedFrom E n nq) (x. y. rpart (inner x y))) (Both (FormHomogeneous Reals (normedFrom E n nq) (x. y. rpart (inner x y))) (FormOfNorm Reals (normedFrom E n nq) (x. y. rpart (inner x y)))))
+    (fn (x y : Vec) => (real_part_symmetric E rpart ipart join p x y))
+    (both (FormAdditive Reals (normedFrom E n nq) (x. y. rpart (inner x y))) (Both (FormHomogeneous Reals (normedFrom E n nq) (x. y. rpart (inner x y))) (FormOfNorm Reals (normedFrom E n nq) (x. y. rpart (inner x y))))
+      (fn (x x' y : Vec) => (real_part_additive E rpart ipart join p x x' y))
+      (both (FormHomogeneous Reals (normedFrom E n nq) (x. y. rpart (inner x y))) (FormOfNorm Reals (normedFrom E n nq) (x. y. rpart (inner x y)))
+        (fn (c : Real) (x y : Vec) => (real_part_homogeneous E rpart ipart join p c x y))
+        (fn (x : Vec) => (eq_trans Real (rpart (inner x x)) (sqnorm x) (n x *_R n x) (real_part_square E rpart ipart join p x) (eq_sym Real (n x *_R n x) (sqnorm x) (fst (nq x)))))))) ;
+End ;

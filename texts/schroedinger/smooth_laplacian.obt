@@ -1,0 +1,81 @@
+# texts/schroedinger/smooth_laplacian.obt
+# The self-adjoint operator A of l2_laplacian.obt is minus the Laplacian on smooth functions, from chapter 2 of the author's thesis on Schroedinger operators
+# (#19).
+#
+#   laplacian_on_smooth     let D(j) be the heat semigroup of L^2 in the direction 2 a(j), and e^(-tA) the product of D(0), ..., D(r - 1). If g(j) is the
+#                           second derivative of the smooth function f in the direction a(j), then A f = -(g(0) + ... + g(r - 1))
+#   power_laplacian         for K^r and the directions a(j) = e(j) of the axes: a self-adjoint A >= 0 with a dense domain and A f = -(d^2 f/dx_0^2 + ...)
+#
+# Smooth means here: the real and imaginary parts of f and g(j) are bumps (Lipschitz, and 0 outside of a ball), and the second derivative is a uniform limit
+# (PartsSecondDerivative in l2_second_derivative.obt). That these f determine A (A is the closure of this operator)
+# is proved in laplacian_core.obt.
+# Letters and premises: as in l2_laplacian.obt.
+use "l2_second_derivative.obt";
+use "l2_laplacian.obt";
+use "../analysis/partial_derivative.obt";
+
+Section (G : AbelianGroup) (z : (Pi (j : Nat) -> (el G))) ;
+Schema sum_of_opposites (r : Nat) : (Id (el G) (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (gneg G (z j)))) r) (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) r))) :=
+  (nat_rec (k. (Id (el G) (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (gneg G (z j)))) k) (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) k))))
+    (eq_sym (el G) (gneg G (gzero G)) (gzero G) (group_neg_zero G))
+    (k. e. (eq_trans (el G) (gadd G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (gneg G (z j)))) k) (gneg G (z k))) (gadd G (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) k)) (gneg G (z k))) (gneg G (gadd G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) k) (z k)))
+      (eq_map (el G) (el G) (y. (gadd G y (gneg G (z k)))) (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (gneg G (z j)))) k) (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) k)) e)
+      (eq_sym (el G) (gneg G (gadd G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) k) (z k))) (gadd G (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) k)) (gneg G (z k))) (group_neg_add G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) k) (z k)))))
+    r) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (E : NormedSpace (cf_reals Z)) (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E I) (inv : TranslationInvariant (cf_reals Z) E I)
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart)) (a : (Pi (i : Nat) -> (el (vecs E))))
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
+  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
+  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z)))) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let H := (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ;
+Schema laplacian_on_smooth (D : (Pi (j : Nat) -> (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))) (h : (IsHeatOf Z E I rpart ipart G m B Q R q n nq d J (fn (j : Nat) => (gadd (vecs E) (a j) (a j))) D)) (f : (ComplexFun Z (el (vecs E)))) (g : (Pi (j : Nat) -> (ComplexFun Z (el (vecs E)))))
+    (b : (Forall (j : Nat) -> (PartsSecondDerivative Z E rpart ipart (a j) f (g j)))) (x : (el G)) (z : (Pi (j : Nat) -> (el G))) (c : ((R f) x)) (c2 : (Forall (j : Nat) -> ((R (g j)) (z j)))) (r : Nat)
+    : (HasSlope0 (cf_reals Z) H (familyProduct Space n nq D r) x (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) r))) :=
+  (transport (el G) (y. (HasSlope0 (cf_reals Z) H (familyProduct Space n nq D r) x y)) (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (gneg G (z j)))) r) (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) r)) (sum_of_opposites G z r)
+    (several_directions_extend em Z rpart ipart join p E I w inv cp un uc G m B Q R s q l (fn (j : Nat) => (gadd (vecs E) (a j) (a j))) hE n nq d i J v cc cl ux uq up D h x (fn (j : Nat) => (gneg G (z j)))
+      (fn (j : Nat) => (exists_elim (U. k. (doubled_directional_slope em Z rpart ipart join p E I w inv cp un uc G m B Q R s q l (a j) hE n nq d i J v cc cl ux uq up U (D j) k f (g j) (b j) x (z j) c (c2 j))) (h j))) r)) ;
+End ;
+
+# ---- K^r ----
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (r : Nat) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop)) (q : (SpaceLaws Z G m B Q)) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+# For smooth f on K^r, A f is minus the sum of the second derivatives in the coordinates; here T(t) = e^(-tA), and x and z(j) are the classes of f and of its second
+# derivative g(j) in the coordinate with the number j.
+# Example: r = 1 and T(t) f the convolution of f with e^(-x^2/(4t)) / (4 pi t)^(1/2).
+# Counterexample: T(t) = 1 for all t, if r > 0.
+abbrevFm ExtendsLaplacian (T : (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G))) :=
+  (Forall (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (g : (Pi (j : Nat) -> (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r)))))) (b : (Forall (j : Nat) -> (PartsSecondDerivative Z (normedPower (cf_reals Z) r) rpart ipart (axis (cf_reals Z) r j) f (g j))))
+     (x : (el G)) (z : (Pi (j : Nat) -> (el G))) (c : ((R f) x)) (c2 : (Forall (j : Nat) -> ((R (g j)) (z j)))) -> (HasSlope0 (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) T x (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) r)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J) (complete : (SupremumLaw (cf_reals Z)))
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
+  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
+  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z)))) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+# On L^2(K^r) there is a self-adjoint A >= 0 with a dense domain that is minus the Laplacian on the smooth functions, and the heat semigroup e^(-tA).
+Schema power_laplacian (ch : (CountableChoice (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))) (cn : CountableChoice (Path (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq))) (ut : (UniqueChoice (Sigma (y : (rel (ring (cf_reals Z)))) * (el G)) (el G))) (uv : (UniqueChoice (el G) (el G))) (uz : (UniqueChoice (el G) (rel (cf_ring Z))))
+    : (Exists (T : (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G))) * (Both (IsHeatSemigroup Space n nq T) (ExtendsLaplacian Z rpart ipart r G m B Q R q n nq T))) :=
+  (exists_elim (D. h. (exists_intro (T. (Both (IsHeatSemigroup Space n nq T) (ExtendsLaplacian Z rpart ipart r G m B Q R q n nq T))) (familyProduct Space n nq D r)
+      (both (IsHeatSemigroup Space n nq (familyProduct Space n nq D r)) (ExtendsLaplacian Z rpart ipart r G m B Q R q n nq (familyProduct Space n nq D r))
+        (several_directions em Z rpart ipart join p (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) (power_simple_integral em Z complete rpart ipart join p J v r) (power_translated em (cf_reals Z) complete J v r) cp un uc G m B Q R s q (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) hE n nq d i J v cc cl ux uq up D h cn ut r)
+        (fn (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (g : (Pi (j : Nat) -> (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r)))))) (b : (Forall (j : Nat) -> (PartsSecondDerivative Z (normedPower (cf_reals Z) r) rpart ipart (axis (cf_reals Z) r j) f (g j))))
+           (x : (el G)) (z : (Pi (j : Nat) -> (el G))) (c : ((R f) x)) (c2 : (Forall (j : Nat) -> ((R (g j)) (z j)))) =>
+          (laplacian_on_smooth em Z rpart ipart join p (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) (power_simple_integral em Z complete rpart ipart join p J v r) (power_translated em (cf_reals Z) complete J v r) cp un uc G m B Q R s q (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) (fn (j : Nat) => (axis (cf_reals Z) r j)) hE n nq d i J v cc cl ux uq up D h f g b x z c c2 r)))))
+    (heats_exist em Z rpart ipart join p (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) (power_simple_integral em Z complete rpart ipart join p J v r) (power_translated em (cf_reals Z) complete J v r) cp un uc G m B Q R s q (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) hE n nq d i J v cc cl ux uq up ch cn ut uv uz)) ;
+End ;

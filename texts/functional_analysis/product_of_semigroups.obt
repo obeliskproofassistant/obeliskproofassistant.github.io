@@ -1,0 +1,146 @@
+# texts/functional_analysis/product_of_semigroups.obt
+# The product formula: (P(t/n) Q(t/n))^n x -> T(t) x, where P, Q and T are the contraction semigroups of -A, -B and -(A + B) on a Banach space.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 2.104 in the case that A + B itself is the generator, with the proof of Theorem 2.102.
+#
+# How to read the names (G and H are the graphs of the operators A and B, which may be unbounded):
+#   sumOfGraphs G H      the graph of A + B on the x that are in both domains
+#   IsGeneratedBy G P    P is the contraction semigroup with P(t) x = x - t A x + o(t) (hille_yosida.obt)
+#   ProductFormula F T b x   F(t/n)^n x -> T(t) x, uniformly for 0 <= t <= b (../schroedinger/product_formula.obt); splitStep P Q is F(h) = P(h) Q(h)
+# Proved:
+# - product_of_semigroups: the product formula for each x and b > 0. No operator has to be bounded, in contrast to ../schroedinger/lie_trotter.obt.
+#
+# [WHY] The notes make the domain of A + B a Banach space with the norm of the graph. Here J = (1 + A + B)^(-1) maps E one to one onto this domain, so E itself, with its own norm, is used for it.
+# A J is defined on all of E and closed, so the closed graph theorem says that it is bounded; the notes use the principle of uniform boundedness instead.
+use "hille_yosida_converse.obt";
+use "closed_generator.obt";
+use "closed_graph.obt";
+use "../schroedinger/lie_trotter.obt";
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+# Example: A x = 2 x and B x = 3 x on R: 1 is related to 5.
+abbrevTerm sumOfGraphs (G(x : Vec E)(y : Vec E) : prop) (H(x : Vec E)(y : Vec E) : prop) : (Pi (x y : Vec E) -> prop) :=
+  (fn (x y : Vec E) => (Exists (a : Vec E) * (Exists (c : Vec E) * Both (Both (G x a) (H x c)) (y =_E a +_E c)))) ;
+
+# a semigroup and its operator, with the graph written in another way
+Schema same_graph_generated (G(x : Vec E)(y : Vec E) : prop) (H(x : Vec E)(y : Vec E) : prop) (T : TimeFamily K E) (g : IsGeneratedBy K E (x. y. G x y) T) (back : (Forall (x y : Vec E) (h : H x y) -> G x y)) (to : (Forall (x y : Vec E) (h : G x y) -> H x y))
+    : IsGeneratedBy K E (x. y. H x y) T :=
+  (generated_parts K E (x. y. H x y) T (fst g) (fst (snd g)) (fst (snd (snd g))) (fst (snd (snd (snd g)))) (fn (x y : Vec E) (h : H x y) => (fst (snd (snd (snd (snd g))))) x y (back x y h)) (fn (x y : Vec E) (h : HasSlope0 K E T x y) => to x y ((snd (snd (snd (snd (snd g))))) x y h))) ;
+Schema one_powers (n : Nat) : powered K 1 1 n <= 1 := (nat_rec (n. powered K 1 1 n <= 1) (fle_refl K 1) (n. h. fle_eq K (powered K 1 1 n) (1 * powered K 1 1 n) 1 1 (calc powered K 1 1 n = 1 * powered K 1 1 n by algebra) (refl 1) h) n) ;
+Schema one_rate (b : Scalar) : RateBelow K (fn (h : Scalar) => 1) b 1 :=
+  (both (Forall (h : Scalar) (h0 : 0 <= h) -> 0 <= 1) (Forall (n : Nat) (h : Scalar) (h0 : 0 <= h) (i : fnat K n * h <= b) -> powered K 1 1 n <= 1)
+    (fn (h : Scalar) (h0 : 0 <= h) => fst (fzero_lt_one K)) (fn (n : Nat) (h : Scalar) (h0 : 0 <= h) (i : fnat K n * h <= b) => one_powers K E n)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (ba : IsBanach K E) (cc : CountableChoice (Path K E))
+  (uc : UniqueChoice (Sigma (t : rel (ring K)) * el (vecs E)) (el (vecs E))) (dc : DependentChoice (NumberedOf (PointPair K E E))) ;
+open normed_signs K ;
+# ---- A J is bounded ----
+Section (L : Fun K E E) (l : IsLinear K E E L) (o : BoundedBy K E E L 1) ;
+Schema chosen_values_linear (G(x : Vec E)(y : Vec E) : prop) (T : TimeFamily K E) (g : IsGeneratedBy K E (x. y. G x y) T) (A : Fun K E E) (a : (Forall (w : Vec E) -> G (L w) (A w))) : IsLinear K E E A :=
+  proof
+    have c : KeepsCombinations K E (x. y. G x y) by generated_combinations em K E complete ba cc uc (x. y. G x y) T g
+    show IsLinear K E E A by both (Forall (x y : Vec E) -> A (x +_E y) =_E A x +_E A y) (Forall (c : Scalar) (x : Vec E) -> A (c x) =_E c \Scaling_E A x)
+      (fn (x y : Vec E) => generated_value_single em K E complete ba cc uc (x. y. G x y) T g (L (x +_E y)) (A (x +_E y)) (A x +_E A y) (a (x +_E y))
+        (transport (Vec E) (z. G z (A x +_E A y)) (L x +_E L y) (L (x +_E y)) (eq_sym (Vec E) (L (x +_E y)) (L x +_E L y) ((fst l) x y)) ((fst c) (L x) (L y) (A x) (A y) (a x) (a y))))
+      (fn (r : Scalar) (x : Vec E) => generated_value_single em K E complete ba cc uc (x. y. G x y) T g (L (r x)) (A (r x)) (r \Scaling_E A x) (a (r x))
+        (transport (Vec E) (z. G z (r \Scaling_E A x)) (r \Scaling_E L x) (L (r x)) (eq_sym (Vec E) (L (r x)) (r \Scaling_E L x) ((snd l) r x)) ((snd c) r (L x) (A x) (a x))))
+  qed ;
+Schema chosen_values_closed (G(x : Vec E)(y : Vec E) : prop) (T : TimeFamily K E) (g : IsGeneratedBy K E (x. y. G x y) T) (A : Fun K E E) (a : (Forall (w : Vec E) -> G (L w) (A w))) : IsClosedOperator K E E A :=
+  (fn (u v : NormSequence K E) (e : (Forall (n : Nat) -> A (u n) =_E v n)) (x y : Vec E) (h : HasLimit K E u x) (k : HasLimit K E v y) =>
+    generated_value_single em K E complete ba cc uc (x. y. G x y) T g (L x) (A x) y (a x)
+      ((generated_closed em K E complete ba cc uc (x. y. G x y) T g) (fn (n : Nat) => L (u n)) v (fn (n : Nat) => transport (Vec E) (z. G (L (u n)) z) (A (u n)) (v n) (e n) (a (u n))) (L x) y
+        (values_converge K E E L l (bounded K E E L 1 o) u x h) k)) ;
+Schema values_bounded (G(x : Vec E)(y : Vec E) : prop) (T : TimeFamily K E) (g : IsGeneratedBy K E (x. y. G x y) T) (each : (Forall (w : Vec E) -> (Exists (y : Vec E) * G (L w) y)))
+    : (Exists (A : Fun K E E) * Both (Forall (w : Vec E) -> G (L w) (A w)) (Bounded K E E A)) :=
+  (exists_elim (A. a. exists_intro (A. Both (Forall (w : Vec E) -> G (L w) (A w)) (Bounded K E E A)) A (both (Forall (w : Vec E) -> G (L w) (A w)) (Bounded K E E A) a
+      (closed_graph em K complete E ba E ba dc A (chosen_values_linear em K E complete ba cc uc dc L l o (x. y. G x y) T g A a) (chosen_values_closed em K E complete ba cc uc dc L l o (x. y. G x y) T g A a))))
+    ((choice_for_vectors em K E complete ba cc uc) (fn (w y : Vec E) => G (L w) y) (fn (w : Vec E) => exists_elim (y. h. exists_intro (y. Both (G (L w) y) (Forall (z : Vec E) (k : G (L w) z) -> z =_E y)) y
+      (both (G (L w) y) (Forall (z : Vec E) (k : G (L w) z) -> z =_E y) h (fn (z : Vec E) (k : G (L w) z) => generated_value_single em K E complete ba cc uc (x. y. G x y) T g (L w) z y k h))) (each w)))) ;
+End ;
+
+# ---- the formula ----
+Section (G(x : el (vecs E))(y : el (vecs E)) : prop) (H(x : el (vecs E))(y : el (vecs E)) : prop) (P Q T : TimeFamily K E)
+  (gP : IsGeneratedBy K E (x. y. G x y) P) (gQ : IsGeneratedBy K E (x. y. H x y) Q) (gT : IsGeneratedBy K E (x. y. (sumOfGraphs K E (x. y. G x y) (x. y. H x y)) x y) T) ;
+let AddedGraph := (sumOfGraphs K E (x. y. G x y) (x. y. H x y)) ;
+Section (L : Fun K E E) (l : IsLinear K E E L) (s : IsStep K E (x. y. AddedGraph x y) 1 L) ;
+Schema in_first_domain (w : Vec E) : (Exists (y : Vec E) * G (L w) y) :=
+  (exists_elim (y. h. exists_elim (a. h'. exists_elim (c. i. exists_intro (y. G (L w) y) a (fst (fst i))) h') (fst h)) ((fst (fst s)) w)) ;
+Schema in_second_domain (w : Vec E) : (Exists (y : Vec E) * H (L w) y) :=
+  (exists_elim (y. h. exists_elim (a. h'. exists_elim (c. i. exists_intro (y. H (L w) y) c (snd (fst i))) h') (fst h)) ((fst (fst s)) w)) ;
+Schema inverse_moves (r : Scalar) (r0 : 0 <= r) (w : Vec E) : L ((T r) w) =_E (T r) (L w) :=
+  proof
+    obtain (y : Vec E) where hy by (fst (fst s)) w
+    have slope : HasSlope0 K E T ((T r) (L w)) ((T r) y) by slope_moves K E T (fst gT) (fst (snd gT)) r r0 1 (fst (fzero_lt_one K)) ((fst (snd (snd gT))) r r0) (L w) y ((fst (snd (snd (snd (snd gT))))) (L w) y (fst hy))
+    have back : L ((T r) (L w) +_E 1 \Scaling_E (T r) y) =_E (T r) (L w) by (snd (fst s)) ((T r) (L w)) ((T r) y) ((snd (snd (snd (snd (snd gT))))) ((T r) (L w)) ((T r) y) slope)
+    have whole : (T r) w =_E (T r) (L w) +_E 1 \Scaling_E (T r) y by eq_trans (Vec E) ((T r) w) ((T r) (L w +_E 1 \Scaling_E y)) ((T r) (L w) +_E 1 \Scaling_E (T r) y)
+      (eq_map (Vec E) (Vec E) (z. (T r) z) w (L w +_E 1 \Scaling_E y) (eq_sym (Vec E) (L w +_E 1 \Scaling_E y) w (snd hy)))
+      (eq_trans (Vec E) ((T r) (L w +_E 1 \Scaling_E y)) ((T r) (L w) +_E (T r) (1 \Scaling_E y)) ((T r) (L w) +_E 1 \Scaling_E (T r) y) ((fst ((fst gT) r)) (L w) (1 \Scaling_E y))
+        (eq_map (Vec E) (Vec E) (z. (T r) (L w) +_E z) ((T r) (1 \Scaling_E y)) (1 \Scaling_E (T r) y) ((snd ((fst gT) r)) 1 y)))
+    show L ((T r) w) =_E (T r) (L w) by eq_trans (Vec E) (L ((T r) w)) (L ((T r) (L w) +_E 1 \Scaling_E (T r) y)) ((T r) (L w)) (eq_map (Vec E) (Vec E) (z. L z) ((T r) w) ((T r) (L w) +_E 1 \Scaling_E (T r) y) whole) back
+  qed ;
+Schema inverse_image_dense : MeetsEachBall K E (ImageOf K E E L) :=
+  (fn (w : Vec E) (e : Scalar) (e0 : 0 < e) => exists_elim (x. i. exists_elim (y. g. exists_intro (x. Both ((ImageOf K E E L) x) (IsNear K E e x w)) x
+      (both ((ImageOf K E E L) x) (IsNear K E e x w) (exists_intro (v. L v =_E x) (x +_E 1 \Scaling_E y) ((snd (fst s)) x y g)) (snd i))) (fst i))
+    ((generated_domain_dense em K E complete ba cc uc (x. y. AddedGraph x y) T gT) w e e0)) ;
+let F := (splitStep K E P Q) ;
+Schema contraction_powers (S : TimeFamily K E) (c : IsContraction K E S) (b : Scalar) : PowersBounded K E S b 1 := (powers_from_growth K E S (fn (h : Scalar) => 1) b 1 (one_rate K E b) c) ;
+Schema product_powers (b : Scalar) : PowersBounded K E F b 1 :=
+  (powers_from_growth K E F (fn (h : Scalar) => 1) b 1 (one_rate K E b) (split_step_growth K E P (fst (snd (snd gP))) Q (fn (h : Scalar) => 1) (fst (snd (snd gQ))))) ;
+Schema contraction_values (S : TimeFamily K E) (c : IsContraction K E S) (b : Scalar) : BoundedUpTo K E S b 1 := (fn (r : Scalar) (r0 : 0 <= r) (i : r <= b) => c r r0) ;
+Schema product_family_linear : FamilyLinear K E F := (fn (h : Scalar) => linear_compose K E E E (P h) (Q h) ((fst gP) h) ((fst gQ) h)) ;
+Schema orbit_path_continuous (w : Vec E) (b : Scalar) : PathContinuous K E (fn (r : Scalar) => (T r) w) b :=
+  (fn (r : Scalar) (r0 : 0 <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim (d. h. exists_intro (d. Both (0 < d) (PathNear K E (fn (r : Scalar) => (T r) w) b r e d)) d
+      (both (0 < d) (PathNear K E (fn (r : Scalar) => (T r) w) b r e d) (fst h) (fn (q : Scalar) (q0 : 0 <= q) (qb : q <= b) (n : |q - r| < d) => (snd h) q q0 qb r r0 rb n)))
+    (values_continuous K E T (fst gT) (fst (snd gT)) (fst (snd (snd (snd gT)))) b 1 (fst (fzero_lt_one K)) (contraction_values em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s T (fst (snd (snd gT))) b) w e e0)) ;
+Section (A C : Fun K E E) (a : (Forall (w : Vec E) -> G (L w) (A w))) (c : (Forall (w : Vec E) -> H (L w) (C w))) ;
+Schema sum_slope (w : Vec E) : HasSlope0 K E T (L w) (A w +_E C w) :=
+  ((fst (snd (snd (snd (snd gT))))) (L w) (A w +_E C w) (exists_intro (a. (Exists (c : Vec E) * Both (Both (G (L w) a) (H (L w) c)) (A w +_E C w =_E a +_E c))) (A w)
+    (exists_intro (c. Both (Both (G (L w) (A w)) (H (L w) c)) (A w +_E C w =_E A w +_E c)) (C w) (both (Both (G (L w) (A w)) (H (L w) (C w))) (A w +_E C w =_E A w +_E C w) (both (G (L w) (A w)) (H (L w) (C w)) (a w) (c w)) (refl (A w +_E C w)))))) ;
+Schema first_operator_slope (w : Vec E) : HasSlope0 K E P (L w) (A w) := ((fst (snd (snd (snd (snd gP))))) (L w) (A w) (a w)) ;
+Schema second_operator_slope (w : Vec E) : HasSlope0 K E Q (L w) (C w) := ((fst (snd (snd (snd (snd gQ))))) (L w) (C w) (c w)) ;
+Schema difference_vanishes_on_domain (w : Vec E) : DifferenceVanishes K E F T (L w) :=
+  (split_step_vanishes K E P (fst gP) (fst (snd (snd gP))) (fst (snd (snd (snd gP)))) Q T (L w) (A w) (C w) (second_operator_slope em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s A C a c w)
+    (first_operator_slope em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s A C a c w) (sum_slope em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s A C a c w)) ;
+Section (N : Scalar) (N0 : 0 <= N) (nA : BoundedBy K E E A N) (nC : BoundedBy K E E C N) (b : Scalar) (b0 : 0 < b) ;
+Schema difference_bounded_on_domain : DifferenceBounded K E F T E L b (stepRate K 1 1 * N) :=
+  (fn (h : Scalar) (h0 : 0 <= h) (i : h <= b) (w : Vec E) => transport Scalar (z. StepNear K E F T z h (L w)) (stepRate K 1 1 * (N * |w|_E)) (stepRate K 1 1 * N * |w|_E) (calc stepRate K 1 1 * (N * |w|_E) = stepRate K 1 1 * N * |w|_E by algebra)
+    (split_step_bound em K E complete P (fst gP) (fst (snd gP)) (fst (snd (snd gP))) Q (fst gQ) (fst (snd gQ)) T (fst gT) (fst (snd gT)) b 1 (fst (fzero_lt_one K))
+      (contraction_values em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s Q (fst (snd (snd gQ))) b) (contraction_values em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s T (fst (snd (snd gT))) b)
+      (L w) (A w) (C w) (second_operator_slope em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s A C a c w)
+      (first_operator_slope em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s A C a c w) (sum_slope em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s A C a c w)
+      1 (N * |w|_E) (nA w) (fle_eq K (|C w|_E) (|C w|_E) (N * |w|_E) (1 * (N * |w|_E)) (refl (|C w|_E)) (calc N * |w|_E = 1 * (N * |w|_E) by algebra) (nC w)) h h0 i)) ;
+Schema converges_on_domain (w : Vec E) : PowersConverge K E F T b (L w) :=
+  (converges_along K E F T (product_family_linear em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s) (fst (snd gT)) b (fst b0) 1 (fst (fzero_lt_one K)) (product_powers em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s b) (L w)
+    (agrees_along_path em K E complete F T E L (product_family_linear em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s) (fst gT) l b b0 (stepRate K 1 1 * N)
+      (fmul_nonneg K (stepRate K 1 1) N (step_rate_nonneg K 1 (fst (fzero_lt_one K)) 1 (fst (fzero_lt_one K))) N0)
+      (difference_bounded_on_domain em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s A C a c N N0 nA nC b b0)
+      (fn (w : Vec E) => difference_vanishes_on_domain em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s A C a c w) b (fst b0) (L w) (fn (r : Scalar) => (T r) w)
+      (orbit_path_continuous em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s w b)
+      (fn (r : Scalar) (r0 : 0 <= r) (i : r <= b) => inverse_moves em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s r r0 w))) ;
+Schema formula_with_bounds (x : Vec E) : ProductFormula K E F T b x :=
+  (formula_from_powers em K E complete F T (fst (snd gT)) b x (converges_everywhere K E F T (product_family_linear em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s) (fst gT) b 1 (fst (fzero_lt_one K))
+    (product_powers em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s b) (contraction_powers em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s T (fst (snd (snd gT))) b)
+    (ImageOf K E E L) (inverse_image_dense em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s)
+    (fn (u : Vec E) (i : (ImageOf K E E L) u) => exists_elim (w. e. transport (Vec E) (z. PowersConverge K E F T b z) (L w) u e (converges_on_domain em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L l s A C a c N N0 nA nC b b0 w)) i) x)) ;
+End ;
+End ;
+End ;
+Schema raised_bound (A : Fun K E E) (M N : Scalar) (l : M <= N) (h : BoundedBy K E E A M) : BoundedBy K E E A N :=
+  (fn (w : Vec E) => fle_trans K (|A w|_E) (M * |w|_E) (N * |w|_E) (h w) (fle_eq K (|w|_E * M) (M * |w|_E) (|w|_E * N) (N * |w|_E) (calc |w|_E * M = M * |w|_E by algebra) (calc |w|_E * N = N * |w|_E by algebra) (fmul_le K M N (|w|_E) (norm_nonneg K E w) l))) ;
+# See the head of the file.
+Schema product_of_semigroups (b : Scalar) (b0 : 0 < b) (x : Vec E) : ProductFormula K E (splitStep K E P Q) T b x :=
+  proof
+    obtain (L : Fun K E E) where hL by first_step_of em K E complete ba cc uc (x. y. AddedGraph x y) T gT
+    obtain (A : Fun K E E) where hA by values_bounded em K E complete ba cc uc dc L (fst hL) (snd (snd hL)) (x. y. G x y) P gP (fn (w : Vec E) => in_first_domain em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L (fst hL) (snd hL) w)
+    obtain (C : Fun K E E) where hC by values_bounded em K E complete ba cc uc dc L (fst hL) (snd (snd hL)) (x. y. H x y) Q gQ (fn (w : Vec E) => in_second_domain em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L (fst hL) (snd hL) w)
+    obtain (M : Scalar) where m by (snd hA)
+    obtain (M' : Scalar) where m' by (snd hC)
+    have one : M <= M + M' by fle_add_nonneg K M M' (fst (fst m'))
+    have two : M' <= M + M' by fle_eq K M' M' (M' + M) (M + M') (refl M') (calc M' + M = M + M' by algebra) (fle_add_nonneg K M' M (fst (fst m)))
+    show ProductFormula K E (splitStep K E P Q) T b x by formula_with_bounds em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT L (fst hL) (snd hL) A C (fst hA) (fst hC)
+      (M + M') (fle_trans K 0 M (M + M') (fst (fst m)) one) (raised_bound em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT A M (M + M') one (snd m))
+      (raised_bound em K E complete ba cc uc dc (x. y. G x y) (x. y. H x y) P Q T gP gQ gT C M' (M + M') two (snd m')) b b0 x
+  qed ;
+End ;
+End ;

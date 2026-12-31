@@ -1,0 +1,244 @@
+# The images of the critical points in a ball form a closed set.
+#
+#   IsCriticalFor f x        a linear functional that is not 0 vanishes on all values f'(x)(v), so f'(x) is not onto
+#   critical_images_closed   for a closed bounded set C the images f(x) of the critical points x in C form a closed set
+#
+# Idea: the functional is the dot product with a unit vector a (functionals_by_vectors.obt). If f(x_i) tends to w, then the pairs (x_i, a_i) cluster at a pair (x, a), and the
+# equations |a| = 1 and a . f'(x)(v) = 0 stay true there. It is used for the theorem of Sard (sard_general.obt).
+use "functionals_by_vectors.obt";
+use "chart_ball.obt";
+use "../analysis/zero_by_estimates.obt";
+use "../analysis/flow_derivative.obt";
+use "../analysis/norm_products.obt";
+use "../integration/null_slices.obt";
+
+Section (K : OrderedField) (E F : NormedSpace K) ;
+open normed_signs K ;
+# The derivative of f at x is not onto: some linear functional that is not 0 vanishes on all its values.
+# Example: f(x, y) = (x, x) at each point: the functional is l(s, t) = s - t.
+# Counterexample: f(x, y) = (y, x).
+abbrevFm IsCriticalFor (f : Fun K E F) (x : Vec E) := (Exists (l : Fun K F (fieldNormed K)) * Both
+  (Both (IsLinear K F (fieldNormed K) l) (IsNonzeroFunctional K F l))
+  (Exists (L : Fun K E F) * Both (IsDerivative K E F f x L) (Forall (v : Vec E) -> l (L v) = 0))) ;
+Schema critical_for (f : Fun K E F) (x : Vec E) (l : Fun K F (fieldNormed K)) (i : IsLinear K F (fieldNormed K) l) (n : IsNonzeroFunctional K F l)
+  (L : Fun K E F) (d : IsDerivative K E F f x L) (z : (Forall (v : Vec E) -> l (L v) = 0)) : (IsCriticalFor K E F f x) :=
+  (exists_intro (l. Both (Both (IsLinear K F (fieldNormed K) l) (IsNonzeroFunctional K F l))
+    (Exists (L : Fun K E F) * Both (IsDerivative K E F f x L) (Forall (v : Vec E) -> l (L v) = 0))) l
+    (both (Both (IsLinear K F (fieldNormed K) l) (IsNonzeroFunctional K F l))
+      (Exists (L : Fun K E F) * Both (IsDerivative K E F f x L) (Forall (v : Vec E) -> l (L v) = 0))
+      (both (IsLinear K F (fieldNormed K) l) (IsNonzeroFunctional K F l) i n)
+      (exists_intro (L. Both (IsDerivative K E F f x L) (Forall (v : Vec E) -> l (L v) = 0)) L
+        (both (IsDerivative K E F f x L) (Forall (v : Vec E) -> l (L v) = 0) d z)))) ;
+# The pairs z = (x, a) with x in C, |a| = 1, a . P(x)(v) = 0 for all v, and f(x) nearer to w than e. Here P(x) is the derivative of f at x.
+# Example: f(x) = x^2 on R, C = [-1, 1], w = 0: the pairs (0, 1) and (0, -1).
+# Counterexample: (1, 1) for the same f.
+abbrevFm AlmostCritical (D : (Pi (a : Vec F) -> Fun K F (fieldNormed K))) (f : Fun K E F) (P : MapField K E E F) (C : Sets (Vec E)) (w : Vec F) (e : Scalar)
+  (z : (PairOf K E F)) := Both (Both (C (fst z)) (|(snd z)|_F = 1)) (Both (Forall (v : Vec E) -> (D (snd z)) ((P (fst z)) v) = 0) (|f (fst z) -_F w|_F < e)) ;
+Schema almost_critical (D : (Pi (a : Vec F) -> Fun K F (fieldNormed K))) (f : Fun K E F) (P : MapField K E E F) (C : Sets (Vec E)) (w : Vec F) (e : Scalar)
+  (x : Vec E) (a : Vec F) (c : C x) (u : |a|_F = 1) (k : (Forall (v : Vec E) -> (D a) ((P x) v) = 0)) (l : (|f x -_F w|_F < e))
+  : AlmostCritical K E F D f P C w e (vpair K E F x a) := (both (Both (C x) (|a|_F = 1)) (Both (Forall (v : Vec E) -> (D a) ((P x) v) = 0) (|f x -_F w|_F < e))
+    (both (C x) (|a|_F = 1) c u) (both (Forall (v : Vec E) -> (D a) ((P x) v) = 0) (|f x -_F w|_F < e) k l)) ;
+End ;
+
+Section (K : OrderedField) (E F G : NormedSpace K) ;
+open normed_signs K ;
+Schema both_nearer (p z : (PairOf K E F)) (m d e : Scalar) (l : (norm (normedProduct K E F) (nsub K (normedProduct K E F) z p)) < m) (k : m <= d) (j : m <= e)
+  : Both (|fst z -_E fst p|_E < d) (|snd z -_F snd p|_F < e) :=
+  (both (|fst z -_E fst p|_E < d) (|snd z -_F snd p|_F < e) (flt_le_trans K (|fst z -_E fst p|_E) m d (first_closer K E F p z m l) k)
+    (flt_le_trans K (|snd z -_F snd p|_F) m e (second_closer K E F p z m l) j)) ;
+Schema seen_one (S : (Pi (e : Scalar) (z : (PairOf K E F)) -> prop)) (p : (PairOf K E F)) (g : Fun K E G) (e d : Scalar) (n : NormWithin K E G g (fst p) e d)
+  (z : (PairOf K E F)) (s : (S e) z) (c : Both (|fst z -_E fst p|_E < d) (|snd z -_F snd p|_F < e)) :
+  (Exists (z : (PairOf K E F)) * Both ((S e) z) (Both (|g (fst z) -_G g (fst p)|_G < e) (|snd z -_F snd p|_F < e))) :=
+  (exists_intro (z. Both ((S e) z) (Both (|g (fst z) -_G g (fst p)|_G < e) (|snd z -_F snd p|_F < e))) z
+      (both ((S e) z) (Both (|g (fst z) -_G g (fst p)|_G < e) (|snd z -_F snd p|_F < e)) s
+        (both (|g (fst z) -_G g (fst p)|_G < e) (|snd z -_F snd p|_F < e) ((n (fst z)) (fst c)) (snd c)))) ;
+Schema seen_near (S : (Pi (e : Scalar) (z : (PairOf K E F)) -> prop)) (p : (PairOf K E F)) (c : ClustersAt K (normedProduct K E F) S p) (g : Fun K E G)
+  (n : NormContinuousAt K E G g (fst p)) (e : Scalar) (e0 : 0 < e) : (Exists (z : (PairOf K E F)) * Both ((S e) z)
+  (Both (|g (fst z) -_G g (fst p)|_G < e) (|snd z -_F snd p|_F < e))) :=
+  (exists_elim (d. nd. (exists_elim (m. mm. (exists_elim (z. zz. (seen_one K E F G S p g e d (snd nd) z (fst zz)
+    (both_nearer K E F G p z m d e (snd zz) (fst (snd mm)) (snd (snd mm))))) ((((c e) e0) m) (fst mm))))
+    (smaller_above K d e 0 (fst nd) e0))) ((n e) e0)) ;
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) ;
+open normed_signs K ;
+Schema norm_by_step (a b : Vec F) : |a|_F <= |a -_F b|_F + |b|_F := (fle_eq K (|(a -_F b) +_F b|_F) (|a|_F) (|a -_F b|_F + |b|_F) (|a -_F b|_F + |b|_F)
+  (norm_eq K F ((a -_F b) +_F b) a (calc (a -_F b) +_F b =_F a by algebra)) (refl (|a -_F b|_F + |b|_F)) (norm_triangle K F (a -_F b) b)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema norm_zero_by_estimate (em : ExcludedMiddle) (x : Scalar) (x0 : 0 <= x) (h : (Forall (e : Scalar) (e0 : 0 < e) -> x <= (1 + 1) * e)) : x = 0 :=
+  (small_is_zero em K x (1 + 1) (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))
+    (fn (e : Scalar) (e0 : 0 < e) => (fle_eq K x (|x|) ((1 + 1) * e) ((1 + 1) * e) (eq_sym Scalar (|x|) x (fabs_of_nonneg K x x0)) (refl ((1 + 1) * e))
+    ((h e) e0)))) ;
+Schema same_differences (a a' b b' : Scalar) (h : a = a') (k : b = b') : a + (-b) = a' + (-b') :=
+  (eq_trans Scalar (a + (-b)) (a' + (-b)) (a' + (-b')) (eq_map Scalar Scalar (z. z + (-b)) a a' h) (eq_map Scalar Scalar (z. a' + (-z)) b b' k)) ;
+Schema change_in_two_steps (X A B C p : Scalar) (h : A = p + (-C)) (k : B = X + (-p)) : X = A + B + C :=
+  (eq_trans Scalar X ((p + (-C)) + (X + (-p)) + C) (A + B + C) (calc X = (p + (-C)) + (X + (-p)) + C by algebra)
+    (eq_trans Scalar ((p + (-C)) + (X + (-p)) + C) (A + (X + (-p)) + C) (A + B + C)
+    (eq_map Scalar Scalar (z. z + (X + (-p)) + C) (p + (-C)) A (eq_sym Scalar A (p + (-C)) h))
+      (eq_map Scalar Scalar (z. A + z + C) (X + (-p)) B (eq_sym Scalar B (X + (-p)) k)))) ;
+Schema unit_is_near (x y s e : Scalar) (u : y = 1) (h : x <= s + y) (k : y <= s + x) (l : s <= e) : |x + (-1)| <= 1 * e :=
+  (fabs_le K (x + (-1)) (1 * e)
+    (fle_eq K (x + (-1)) (x + (-1)) (e + y + (-1)) (1 * e) (refl (x + (-1)))
+      (eq_trans Scalar (e + y + (-1)) (e + 1 + (-1)) (1 * e) (eq_map Scalar Scalar (z. e + z + (-1)) y 1 u) (calc e + 1 + (-1) = 1 * e by algebra))
+      (fle_add_both K x (e + y) (-1) (-1) (fle_trans K x (s + y) (e + y) h (fle_add_both K s e y y l (fle_refl K y))) (fle_refl K (-1))))
+    (fle_eq K (y + (-x)) (-(x + (-1))) (e + x + (-x)) (1 * e) (eq_trans Scalar (y + (-x)) (1 + (-x)) (-(x + (-1))) (eq_map Scalar Scalar (z. z + (-x)) y 1 u)
+      (calc 1 + (-x) = -(x + (-1)) by algebra)) (calc e + x + (-x) = 1 * e by algebra)
+      (fle_add_both K y (e + x) (-x) (-x) (fle_trans K y (s + x) (e + x) k (fle_add_both K s e x x l (fle_refl K x))) (fle_refl K (-x))))) ;
+Schema is_one_by_estimate (x : Scalar) (h : x + (-1) = 0) : x = 1 := (eq_trans Scalar x (x + (-1) + 1) 1 (calc x = x + (-1) + 1 by algebra)
+  (eq_trans Scalar (x + (-1) + 1) (0 + 1) 1 (eq_map Scalar Scalar (z. z + 1) (x + (-1)) 0 h) (calc 0 + 1 = 1 by algebra))) ;
+Schema estimate_in_two_parts (A B C X s u t N e : Scalar) (h : X = A + B + C) (z : C = 0) (a : |A| <= u * s) (b : |B| <= t * N) (u1 : u = 1) (l : s <= e)
+  (k : t <= e) (N0 : 0 <= N) : |X| <= (1 + N) * e :=
+  (fle_eq K (|A + B|) (|X|) (e + e * N) ((1 + N) * e) (eq_map Scalar Scalar (z. |z|) (A + B) X
+    (eq_trans Scalar (A + B) (A + B + C) X (eq_trans Scalar (A + B) (A + B + 0) (A + B + C) (calc A + B = A + B + 0 by algebra)
+    (eq_map Scalar Scalar (z. A + B + z) 0 C (eq_sym Scalar C 0 z))) (eq_sym Scalar X (A + B + C) h)))
+    (calc e + e * N = (1 + N) * e by algebra)
+    (fle_trans K (|A + B|) (|A| + |B|) (e + e * N) (fabs_triangle K A B) (fle_add_both K (|A|) e (|B|) (e * N)
+      (fle_trans K (|A|) (u * s) e a (fle_eq K s (u * s) e e (eq_trans Scalar s (1 * s) (u * s) (calc s = 1 * s by algebra)
+        (eq_map Scalar Scalar (z. z * s) 1 u (eq_sym Scalar u 1 u1))) (refl e) l))
+      (fle_trans K (|B|) (t * N) (e * N) b (fmul_le_right K t e N N0 k))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E F : NormedSpace K) (D : (Pi (a : (el (vecs F))) -> Fun K F (fieldNormed K))) (h : IsDotProduct K F D)
+  (f : Fun K E F) (P : MapField K E E F) (C : Sets (el (vecs E))) (w : (el (vecs F))) (x : (el (vecs E))) (a : (el (vecs F)))
+  (cl : ClustersAt K (normedProduct K E F) (fn (e : (rel (ring K))) (z : (PairOf K E F)) => (AlmostCritical K E F D f P C w e z)) (vpair K E F x a)) ;
+open normed_signs K ;
+Schema cluster_in_closed (cC : HasRoomOutside K E C) : C x :=
+  (or_elim (C x) (Not (C x)) (C x) (c. c) (n. (false_elim (C x) (exists_elim
+    (r. b. (exists_elim (z. zz. ((((snd b) (fst z)) (fst (snd zz))) (fst (fst (fst zz)))))
+    (seen_near K E F E (fn (e : Scalar) (z : (PairOf K E F)) => (AlmostCritical K E F D f P C w e z)) (vpair K E F x a) cl (fn (y : Vec E) => y)
+      (identity_continuous_at K E x) r (fst b)))) ((cC x) n)))) (em (C x))) ;
+Schema cluster_is_unit : |a|_F = 1 :=
+  (is_one_by_estimate K (|a|_F) (small_is_zero em K (|a|_F + (-1)) 1 (fst (fzero_lt_one K)) (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (z. zz.
+    (unit_is_near K (|a|_F) (|snd z|_F) (|snd z -_F a|_F) e (snd (fst (fst zz)))
+      (fle_trans K (|a|_F) (|a -_F snd z|_F + |snd z|_F) (|snd z -_F a|_F + |snd z|_F) (norm_by_step K F a (snd z))
+        (fle_of_eq K (|a -_F snd z|_F + |snd z|_F) (|snd z -_F a|_F + |snd z|_F)
+        (eq_map Scalar Scalar (t. t + |snd z|_F) (|a -_F snd z|_F) (|snd z -_F a|_F) (places_swapped K F a (snd z)))))
+      (norm_by_step K F (snd z) a) (fst (snd (snd zz)))))
+    (seen_near K E F E (fn (e : Scalar) (z : (PairOf K E F)) => (AlmostCritical K E F D f P C w e z)) (vpair K E F x a) cl (fn (y : Vec E) => y)
+      (identity_continuous_at K E x) e e0))))) ;
+Schema cluster_image (cf : NormContinuousAt K E F f x) : f x =_F w :=
+  (sub_norm_zero K F (f x) w (fle_of_eq K (|f x -_F w|_F) 0 (norm_zero_by_estimate K em (|f x -_F w|_F) (norm_nonneg K F (f x -_F w))
+    (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (z. zz.
+    (norm_through K F (f x) (f (fst z)) w e e ((1 + 1) * e) (fle_eq K (|f (fst z) -_F f x|_F) (|f x -_F f (fst z)|_F) e e
+      (places_swapped K F (f (fst z)) (f x)) (refl e) (fst (fst (snd zz)))) (fst (snd (snd (fst zz))))
+      (fle_of_eq K (e + e) ((1 + 1) * e) (calc e + e = (1 + 1) * e by algebra))))
+    (seen_near K E F F (fn (e : Scalar) (z : (PairOf K E F)) => (AlmostCritical K E F D f P C w e z)) (vpair K E F x a) cl f cf e e0)))))) ;
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) (D : (Pi (a : (el (vecs F))) -> Fun K F (fieldNormed K))) (h : IsDotProduct K F D) ;
+open normed_signs K ;
+Schema dot_of_difference (a b u : Vec F) : (D (a -_F b)) u = (D a) u + (-((D b) u)) :=
+  (eq_trans Scalar ((D (a -_F b)) u) ((D u) (a -_F b)) ((D a) u + (-((D b) u))) ((dot_symmetric K F D h) (a -_F b) u)
+    (eq_trans Scalar ((D u) (a -_F b)) ((D u) a + (-((D u) b))) ((D a) u + (-((D b) u)))
+    (linear_sub K F (fieldNormed K) (D u) ((dot_is_linear K F D h) u) a b)
+      (same_differences K ((D u) a) ((D a) u) ((D u) b) ((D b) u) ((dot_symmetric K F D h) u a) ((dot_symmetric K F D h) u b)))) ;
+Schema dot_change (a b u t : Vec F) : (D a) u = (D b) (u -_F t) + (D (a -_F b)) u + (D b) t :=
+  (change_in_two_steps K ((D a) u) ((D b) (u -_F t)) ((D (a -_F b)) u) ((D b) t) ((D b) u)
+    (linear_sub K F (fieldNormed K) (D b) ((dot_is_linear K F D h) b) u t) (dot_of_difference K F D h a b u)) ;
+Schema dot_is_small (a b u t : Vec F) (e : Scalar) (u1 : |b|_F = 1) (z : (D b) t = 0) (k : |t -_F u|_F < e) (l : |b -_F a|_F < e) : |(D a) u| <=
+  (1 + |u|_F) * e :=
+  (estimate_in_two_parts K ((D b) (u -_F t)) ((D (a -_F b)) u) ((D b) t) ((D a) u) (|u -_F t|_F) (|b|_F) (|a -_F b|_F) (|u|_F) e (dot_change K F D h a b u t) z
+    ((dot_at_most K F D h) b (u -_F t)) ((dot_at_most K F D h) (a -_F b) u) u1
+    (fle_eq K (|t -_F u|_F) (|u -_F t|_F) e e (places_swapped K F t u) (refl e) (fst k))
+      (fle_eq K (|b -_F a|_F) (|a -_F b|_F) e e (places_swapped K F b a) (refl e) (fst l)) (norm_nonneg K F u)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E F : NormedSpace K) (D : (Pi (a : (el (vecs F))) -> Fun K F (fieldNormed K))) (h : IsDotProduct K F D)
+  (f : Fun K E F) (P : MapField K E E F) (C : Sets (el (vecs E))) (w : (el (vecs F))) (x : (el (vecs E))) (a : (el (vecs F)))
+  (cl : ClustersAt K (normedProduct K E F) (fn (e : (rel (ring K))) (z : (PairOf K E F)) => (AlmostCritical K E F D f P C w e z)) (vpair K E F x a)) ;
+open normed_signs K ;
+Schema cluster_kills (v : Vec E) (c : NormContinuousAt K E F (fn (y : Vec E) => (P y) v) x) : (D a) ((P x) v) = 0 :=
+  (small_is_zero em K ((D a) ((P x) v)) (1 + |((P x) v)|_F) (fadd_nonneg K 1 (|((P x) v)|_F) (fst (fzero_lt_one K)) (norm_nonneg K F ((P x) v)))
+    (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (z. zz.
+    (dot_is_small K F D h a (snd z) ((P x) v) ((P (fst z)) v) e (snd (fst (fst zz))) ((fst (snd (fst zz))) v) (fst (snd zz)) (snd (snd zz))))
+    (seen_near K E F F (fn (e : Scalar) (z : (PairOf K E F)) => (AlmostCritical K E F D f P C w e z)) (vpair K E F x a) cl
+      (fn (y : Vec E) => (P y) v) c e e0)))) ;
+Schema cluster_is_critical (cC : HasRoomOutside K E C) (d : (Forall (x : Vec E) (c : C x) -> IsDerivative K E F f x (P x)))
+  (cP : (Forall (v x : Vec E) (c : C x) -> NormContinuousAt K E F (fn (y : Vec E) => (P y) v) x))
+  (cf : (Forall (x : Vec E) (c : C x) -> NormContinuousAt K E F f x)) :
+    (fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) w :=
+  ((fn (c : C x) => (exists_intro (x. Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F w)) x
+    (both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F w) (both (C x) (IsCriticalFor K E F f x) c
+      (critical_for K E F f x (D a) ((dot_is_linear K F D h) a) (unit_dot_nonzero em K F D h a (cluster_is_unit em K E F D h f P C w x a cl)) (P x) ((d x) c)
+        (fn (v : Vec E) => (cluster_kills em K E F D h f P C w x a cl v ((cP v x) c)))))
+      (cluster_image em K E F D h f P C w x a cl ((cf x) c))))) (cluster_in_closed em K E F D h f P C w x a cl cC)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E F : NormedSpace K) (D : (Pi (a : (el (vecs F))) -> Fun K F (fieldNormed K))) (h : IsDotProduct K F D)
+  (f : Fun K E F) (P : MapField K E E F) (C : Sets (el (vecs E))) (w : (el (vecs F)))
+  (d : (Forall (x : (el (vecs E))) (c : C x) -> IsDerivative K E F f x (P x))) ;
+open normed_signs K ;
+Schema critical_is_almost (x : Vec E) (c : C x) (k : (IsCriticalFor K E F f x)) (e : Scalar) (l : (|f x -_F w|_F < e)) :
+  (Exists (z : (PairOf K E F)) * AlmostCritical K E F D f P C w e z) :=
+  (exists_elim (l'. t. (exists_elim (L. q. (exists_elim (a. u. (exists_intro (z. AlmostCritical K E F D f P C w e z) (vpair K E F x a)
+    (almost_critical K E F D f P C w e x a c (fst u)
+      (fn (v : Vec E) => (((snd u) ((P x) v)) (eq_trans Scalar (l' ((P x) v)) (l' (L v)) 0
+        (eq_map (Vec F) Scalar (z. l' z) ((P x) v) (L v) (map_derivative_unique K E F f x (P x) L ((d x) c) (fst q) v)) ((snd q) v)))) l)))
+    (turned_to_unit em K F D h l' (fst (fst t)) (snd (fst t))))) (snd t))) k) ;
+Schema almost_critical_bounded (r : Scalar) (bC : (Forall (x : Vec E) (c : C x) -> |x|_E <= r))
+  (ne : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (z : (PairOf K E F)) * AlmostCritical K E F D f P C w e z)))
+  : IsBoundedFamily K (normedProduct K E F) (fn (e : Scalar) (z : (PairOf K E F)) => (AlmostCritical K E F D f P C w e z)) (r + 1) :=
+  (both (Forall (e d : Scalar) (l : e <= d) (z : (PairOf K E F)) (h : AlmostCritical K E F D f P C w e z) -> AlmostCritical K E F D f P C w d z)
+    (Both (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (z : (PairOf K E F)) * AlmostCritical K E F D f P C w e z))
+      (Forall (e : Scalar) (e0 : 0 < e) (z : (PairOf K E F)) (h : AlmostCritical K E F D f P C w e z) -> |fst z|_E + |snd z|_F <= r + 1))
+    (fn (e d : Scalar) (l : e <= d) (z : (PairOf K E F)) (h : AlmostCritical K E F D f P C w e z) =>
+      (both (Both (C (fst z)) (|(snd z)|_F = 1)) (Both (Forall (v : Vec E) -> (D (snd z)) ((P (fst z)) v) = 0) (|f (fst z) -_F w|_F < d)) (fst h)
+      (both (Forall (v : Vec E) -> (D (snd z)) ((P (fst z)) v) = 0) (|f (fst z) -_F w|_F < d) (fst (snd h))
+      (flt_le_trans K (|f (fst z) -_F w|_F) e d (snd (snd h)) l))))
+    (both (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (z : (PairOf K E F)) * AlmostCritical K E F D f P C w e z))
+      (Forall (e : Scalar) (e0 : 0 < e) (z : (PairOf K E F)) (h : AlmostCritical K E F D f P C w e z) -> |fst z|_E + |snd z|_F <= r + 1) ne
+      (fn (e : Scalar) (e0 : 0 < e) (z : (PairOf K E F)) (h : AlmostCritical K E F D f P C w e z) =>
+        (fle_add_both K (|fst z|_E) r (|snd z|_F) 1 ((bC (fst z)) (fst (fst h))) (fle_of_eq K (|snd z|_F) 1 (snd (fst h))))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E F : NormedSpace K) (cE : AlwaysClusters K E) (cF : AlwaysClusters K F)
+  (D : (Pi (a : (el (vecs F))) -> Fun K F (fieldNormed K))) (h : IsDotProduct K F D) (f : Fun K E F) (P : MapField K E E F) (C : Sets (el (vecs E)))
+  (d : (Forall (x : (el (vecs E))) (c : C x) -> IsDerivative K E F f x (P x)))
+    (cP : (Forall (v x : (el (vecs E))) (c : C x) -> NormContinuousAt K E F (fn (y : (el (vecs E))) => (P y) v) x))
+  (cf : (Forall (x : (el (vecs E))) (c : C x) -> NormContinuousAt K E F f x)) (cC : HasRoomOutside K E C) (r : (rel (ring K))) ;
+open normed_signs K ;
+Schema limit_of_images (bC : (Forall (x : Vec E) (c : C x) -> |x|_E <= r)) (w : Vec F)
+  (s : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (q : Vec F) * Both ((fn (q : Vec F) =>
+  (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) q) (|q -_F w|_F < e)))) :
+  (fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) w :=
+  (exists_elim (p. cl. (cluster_is_critical em K E F D h f P C w (fst p) (snd p) cl cC d cP cf))
+    ((((clusters_product em K E F cE cF) (fn (e : Scalar) (z : (PairOf K E F)) => (AlmostCritical K E F D f P C w e z))) (r + 1))
+      (almost_critical_bounded em K E F D h f P C w d r bC (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (q. t. (exists_elim (x. i.
+      (critical_is_almost em K E F D h f P C w d x (fst (fst i)) (snd (fst i)) e
+        (transport (Vec F) (q. |q -_F w|_F < e) q (f x) (eq_sym (Vec F) (f x) q (snd i)) (snd t)))) (fst t))) ((s e) e0)))))) ;
+# For a closed set C in a ball the images of the critical points in C form a closed set.
+# Example: f(x) = x^2 on [-1, 1]: the set with the one element 0.
+Schema critical_images_closed (bC : (Forall (x : Vec E) (c : C x) -> |x|_E <= r)) : HasRoomOutside K F
+  (fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) :=
+  (fn (w : Vec F) (n : Not ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) w)) =>
+    (or_elim (Exists (r : Scalar) * Both (0 < r) (Forall (y : Vec F) (l : |y -_F w|_F < r) -> Not
+      ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) y)))
+      (Not (Exists (r : Scalar) * Both (0 < r) (Forall (y : Vec F) (l : |y -_F w|_F < r) -> Not
+      ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) y))))
+      (Exists (r : Scalar) * Both (0 < r) (Forall (y : Vec F) (l : |y -_F w|_F < r) -> Not
+      ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) y))) (t. t)
+      (t. (false_elim (Exists (r : Scalar) * Both (0 < r) (Forall (y : Vec F) (l : |y -_F w|_F < r) -> Not
+        ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) y)))
+        (n (limit_of_images em K E F cE cF D h f P C d cP cf cC r bC w (fn (e : Scalar) (e0 : 0 < e) =>
+        (or_elim (Exists (q : Vec F) * Both ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) q)
+          (|q -_F w|_F < e)) (Not (Exists (q : Vec F) * Both ((fn (q : Vec F) =>
+          (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) q) (|q -_F w|_F < e)))
+          (Exists (q : Vec F) * Both ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) q) (|q -_F w|_F < e))
+          (g. g)
+          (g. (false_elim (Exists (q : Vec F) * Both ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) q)
+            (|q -_F w|_F < e)) (t (exists_intro (r. Both (0 < r) (Forall (y : Vec F) (l : |y -_F w|_F < r) -> Not
+            ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) y))) e
+            (both (0 < e) (Forall (y : Vec F) (l : |y -_F w|_F < e) -> Not
+            ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) y)) e0
+            (fn (y : Vec F) (l : |y -_F w|_F < e) (c : (fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) y) =>
+              (g (exists_intro (q. Both ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) q)
+              (|q -_F w|_F < e)) y (both ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) y)
+              (|y -_F w|_F < e) c l)))))))))
+          (em (Exists (q : Vec F) * Both ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) q)
+            (|q -_F w|_F < e)))))))))
+      (em (Exists (r : Scalar) * Both (0 < r) (Forall (y : Vec F) (l : |y -_F w|_F < r) -> Not
+        ((fn (q : Vec F) => (Exists (x : Vec E) * Both (Both (C x) (IsCriticalFor K E F f x)) (f x =_F q))) y)))))) ;
+End ;

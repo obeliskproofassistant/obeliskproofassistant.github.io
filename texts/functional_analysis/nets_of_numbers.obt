@@ -1,0 +1,115 @@
+# texts/functional_analysis/nets_of_numbers.obt
+# Nets of numbers: in a complete ordered field each Cauchy net has a limit, the limit is unique, and bounds are kept in the limit.
+#
+# How to read the names (D, le as in nets.obt):
+#   NumbersTendTo z s     for each e > 0: |z b - s| < e for all b after some index
+#   NumbersCauchy z       for each e > 0: |z b - z c| < e for all b and c after some index
+# Proved:
+# - cauchy_numbers_converge: a Cauchy net of numbers has a limit;
+# - number_limit_unique: it has only one;
+# - limit_keeps_bound: if u |y - z b| <= e for all b after some index, then u |y - s| <= e for the limit s; limit_keeps_distance is this without u;
+# - number_limit_difference: the limit of z b - z' b is the difference of the limits.
+#
+# [WHY] The limit is the supremum of the numbers r with r <= z b for all b after some index. So no sequence has to be chosen from the net.
+use "nets.obt" ;
+
+Section (K : OrderedField) (D : (LargeType 0)) (le : (Pi (a : D) (b : D) -> prop)) (z : (Pi (a : D) -> rel (ring K))) ;
+open normed_signs K ;
+# Example: z n = 1/(n + 1) and s = 0.
+# Counterexample: z n = n, for each s.
+abbrevFm NumbersTendTo (s : Scalar) := (Forall (e : Scalar) (e0 : 0 < e) -> AfterSome D le (fn (b : D) => |z b - s| < e)) ;
+# Example: z n = 1/(n + 1).
+# Counterexample: z n = n.
+abbrevFm NumbersCauchy := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (a : D) * (Forall (b c : D) (h : le a b) (k : le a c) -> |z b - z c| < e))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema distance_flipped (x y : Scalar) : |x - y| = |y - x| := (eq_trans Scalar (|x - y|) (| -(y - x)|) (|y - x|) (calc |x - y| = | -(y - x)| by algebra)
+  (fabs_neg K (y - x))) ;
+Schema distance_between (x y z : Scalar) : |x - z| <= |x - y| + |y - z| :=
+  (calc |x - z| = |x - y + (y - z)| by algebra <= |x - y| + |y - z| by fabs_triangle K (x - y) (y - z)) ;
+Schema below_with_distance (x y e : Scalar) (h : |x - y| < e) : x <= y + e :=
+  (calc x = x - y + y by algebra <= e + y by fle_add K (x - y) e y (fle_trans K (x - y) (|x - y|) e (fle_abs K (x - y)) (fst h)) = y + e by algebra) ;
+Schema below_with_distance_left (x y e : Scalar) (h : |x - y| < e) : y - e <= x :=
+  (calc y - e <= x + e - e by fle_add K y (x + e) (-e) (below_with_distance K y x e
+    (flt_eq K (|x - y|) (|y - x|) e e (distance_flipped K x y) (refl e) h)) = x by algebra) ;
+Schema distance_within (x y e : Scalar) (h : x <= y + e) (k : y - e <= x) : |x - y| <= e :=
+  (fabs_le K (x - y) e (calc x - y <= y + e - y by fle_add K x (y + e) (-y) h = e by algebra)
+    (calc -(x - y) = y - e + (e - x) by algebra <= x + (e - x) by fle_add K (y - e) x (e - x) k = e by algebra)) ;
+Schema number_within_halves (x y z e : Scalar) (h : |x - y| < half * e) (k : |y - z| <= half * e) : |x - z| < e :=
+  (fle_lt_trans K (|x - z|) (|x - y| + |y - z|) e (distance_between K x y z)
+    (fle_lt_trans K (|x - y| + |y - z|) (|x - y| + half * e) e (fle_add_both K (|x - y|) (|x - y|) (|y - z|) (half * e) (fle_refl K (|x - y|)) k)
+      (flt_eq K (|x - y| + half * e) (|x - y| + half * e) (half * e + half * e) e (refl (|x - y| + half * e)) (fhalf_sum K e)
+        (flt_add K (|x - y|) (half * e) (half * e) h)))) ;
+Schema size_from_difference (u v : Scalar) : |v| <= |u| + |u - v| :=
+  (calc |v| = |u + (-(u - v))| by algebra <= |u| + | -(u - v)| by fabs_triangle K u (-(u - v)) = |u| + |u - v| by fabs_neg K (u - v) at | -(u - v)|) ;
+# two numbers that are nearer than each e > 0 are equal
+Schema equal_from_distance (x y : Scalar) (h : (Forall (e : Scalar) (e0 : 0 < e) -> |x - y| <= e)) : x = y :=
+  (group_sub_zero (additive (ring K)) x y (fabs_definite K (x - y) (fle_antisym K (|x - y|) 0
+    (fle_with_room K (|x - y|) 0 (fn (d : Scalar) (d0 : 0 < d) => fle_eq K (|x - y|) (|x - y|) d (0 + d) (refl (|x - y|)) (calc d = 0 + d by algebra)
+    ((h d) d0)))
+    (fabs_nonneg K (x - y))))) ;
+End ;
+
+Section (K : OrderedField) (D : (LargeType 0)) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (z : (Pi (a : D) -> rel (ring K))) ;
+open normed_signs K ;
+Schema index_reflexive (a : D) : le a a := ((fst (snd dir)) a) ;
+# two properties that hold after some index hold at a common index
+Schema common_index (P Q : Sets D) (h : AfterSome D le P) (k : AfterSome D le Q) : (Exists (b : D) * Both (P b) (Q b)) :=
+  (exists_elim (a. i. (exists_intro (b. Both (P b) (Q b)) a ((i a) (index_reflexive K D le dir z a)))) (after_both D le dir P Q h k)) ;
+# the numbers that are below z b for all b after some index
+# Example: z n = 1 - 1/(n + 1): all r < 1.
+# Counterexample: z n = -n: no r.
+abbrevTerm eventuallyBelow : (Pi (r : Scalar) -> prop) := (fn (r : Scalar) => AfterSome D le (fn (b : D) => r <= z b)) ;
+Schema below_member (a : D) (e : Scalar) (i : (Forall (b c : D) (h : le a b) (k : le a c) -> |z b - z c| < e)) : (eventuallyBelow K D le dir z) (z a - e) :=
+  (exists_intro (a'. (Forall (b : D) (h : le a' b) -> z a - e <= z b)) a
+    (fn (b : D) (h : le a b) => below_with_distance_left K (z b) (z a) e (((i b) a) h (index_reflexive K D le dir z a)))) ;
+Schema bounded_from_index (a : D) (e : Scalar) (i : (Forall (b c : D) (h : le a b) (k : le a c) -> |z b - z c| < e)) : UpperBound K
+  (r. (eventuallyBelow K D le dir z) r) (z a + e) :=
+  (fn (r : Scalar) (h : (eventuallyBelow K D le dir z) r) => exists_elim (b. j. fle_trans K r (z b) (z a + e) (snd j) (fst j))
+    (common_index K D le dir z (fn (b : D) => z b <= z a + e) (fn (b : D) => r <= z b)
+      (exists_intro (a'. (Forall (b : D) (h : le a' b) -> z b <= z a + e)) a
+        (fn (b : D) (h : le a b) => below_with_distance K (z b) (z a) e (((i b) a) h (index_reflexive K D le dir z a)))) h)) ;
+Schema supremum_is_limit (h : NumbersCauchy K D le z) (s : Scalar) (l : IsSupremum K (r. (eventuallyBelow K D le dir z) r) s) : NumbersTendTo K D le z s :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (a. i. exists_intro (a. (Forall (b : D) (h : le a b) -> |z b - s| < e)) a
+    (fn (b : D) (k : le a b) => number_within_halves K (z b) (z a) s e (((i b) a) k (index_reflexive K D le dir z a))
+      (fle_eq K (|s - z a|) (|z a - s|) (half * e) (half * e) (distance_flipped K s (z a)) (refl (half * e))
+        (distance_within K s (z a) (half * e) ((snd l) (z a + half * e) (bounded_from_index K D le dir z a (half * e) i))
+          ((fst l) (z a - half * e) (below_member K D le dir z a (half * e) i))))))
+    ((h (half * e)) (fhalf_of_pos K e e0))) ;
+Schema cauchy_numbers_converge (complete : SupremumLaw K) (h : NumbersCauchy K D le z) : (Exists (s : Scalar) * NumbersTendTo K D le z s) :=
+  (exists_elim (a. i. exists_elim (s. l. exists_intro (s. NumbersTendTo K D le z s) s (supremum_is_limit K D le dir z h s l))
+    ((complete (eventuallyBelow K D le dir z)) (exists_intro (r. (eventuallyBelow K D le dir z) r) (z a - 1) (below_member K D le dir z a 1 i))
+      (exists_intro (b. UpperBound K (r. (eventuallyBelow K D le dir z) r) b) (z a + 1) (bounded_from_index K D le dir z a 1 i))))
+    ((h 1) (fzero_lt_one K))) ;
+Section (s : rel (ring K)) (l : NumbersTendTo K D le z s) ;
+Schema limit_keeps_bound (y u e : Scalar) (h : AfterSome D le (fn (b : D) => |u| * |y - z b| <= e)) : |u| * |y - s| <= e :=
+  (fle_with_room K (|u| * |y - s|) e (fn (d : Scalar) (d0 : 0 < d) => exists_elim (t. j. exists_elim (b. i.
+      (calc |u| * |y - s| <= |u| * (|y - z b| + |z b - s|) by fmul_le K (|y - s|) (|y - z b| + |z b - s|) (|u|) (fabs_nonneg K u) (distance_between K y (z b) s)
+        = |u| * |y - z b| + |u| * |z b - s| by algebra <= e + d by fle_add_both K (|u| * |y - z b|) e (|u| * |z b - s|) d (fst i)
+          (fle_trans K (|u| * |z b - s|) (|u| * t) d (fmul_le K (|z b - s|) t (|u|) (fabs_nonneg K u) (fst (snd i))) (snd j))))
+      (common_index K D le dir z (fn (b : D) => |u| * |y - z b| <= e) (fn (b : D) => |z b - s| < t) h ((l t) (fst j))))
+    (short_enough K (|u|) (fabs_nonneg K u) d d0))) ;
+Schema limit_keeps_distance (y e : Scalar) (h : AfterSome D le (fn (b : D) => |y - z b| <= e)) : |y - s| <= e :=
+  (fle_with_room K (|y - s|) e (fn (d : Scalar) (d0 : 0 < d) => exists_elim (b. i.
+      fle_trans K (|y - s|) (|y - z b| + |z b - s|) (e + d) (distance_between K y (z b) s) (fle_add_both K (|y - z b|) e (|z b - s|) d (fst i) (fst (snd i))))
+    (common_index K D le dir z (fn (b : D) => |y - z b| <= e) (fn (b : D) => |z b - s| < d) h ((l d) d0)))) ;
+Schema number_limit_difference (z' : (Pi (a : D) -> Scalar)) (s' : Scalar) (l' : NumbersTendTo K D le z' s') : NumbersTendTo K D le (fn (b : D) => z b - z' b)
+  (s - s') :=
+  (fn (e : Scalar) (e0 : 0 < e) => after_implies D le dir (fn (b : D) => Both (|z b - s| < half * e) (|z' b - s'| < half * e))
+    (fn (b : D) => |z b - z' b - (s - s')| < e)
+    (after_both D le dir (fn (b : D) => |z b - s| < half * e) (fn (b : D) => |z' b - s'| < half * e) ((l (half * e)) (fhalf_of_pos K e e0))
+      ((l' (half * e)) (fhalf_of_pos K e e0)))
+    (fn (b : D) (i : Both (|z b - s| < half * e) (|z' b - s'| < half * e)) => fle_lt_trans K (|z b - z' b - (s - s')|) (|z b - s| + |z' b - s'|) e
+      (calc |z b - z' b - (s - s')| = |z b - s + (s' - z' b)| by algebra <= |z b - s| + |s' - z' b| by fabs_triangle K (z b - s)
+        (s' - z' b) = |z b - s| + |z' b - s'| by distance_flipped K s' (z' b) at |s' - z' b|)
+      (flt_eq K (|z b - s| + |z' b - s'|) (|z b - s| + |z' b - s'|) (half * e + half * e) e (refl (|z b - s| + |z' b - s'|)) (fhalf_sum K e)
+        (flt_add_both K (|z b - s|) (half * e) (|z' b - s'|) (half * e) (fst i) (snd i))))) ;
+Schema number_limit_unique (s' : Scalar) (l' : NumbersTendTo K D le z s') : s = s' :=
+  (equal_from_distance K s s' (fn (e : Scalar) (e0 : 0 < e) => exists_elim (b. i. fst (number_within_halves K s (z b) s' e
+      (flt_eq K (|z b - s|) (|s - z b|) (half * e) (half * e) (distance_flipped K (z b) s) (refl (half * e)) (fst i)) (fst (snd i))))
+    (common_index K D le dir z (fn (b : D) => |z b - s| < half * e) (fn (b : D) => |z b - s'| < half * e) ((l (half * e)) (fhalf_of_pos K e e0))
+      ((l' (half * e)) (fhalf_of_pos K e e0))))) ;
+End ;
+End ;

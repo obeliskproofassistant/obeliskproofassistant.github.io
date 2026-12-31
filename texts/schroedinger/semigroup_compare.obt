@@ -1,0 +1,349 @@
+# texts/schroedinger/semigroup_compare.obt
+# How the semigroup e^(-t(A + V)) depends on the bounded operator V, and what a symmetry of A does to it (from chapters 4 and 5 of the author's thesis on
+# Schroedinger operators, #19). A is self-adjoint and >= 0 with a dense domain in a Hilbert space E, V and V' are symmetric with |V x|, |V' x| <= M |x|.
+#
+#   schroedinger_lipschitz     if |V' x - V x| <= c |x| for all x, then |e^(-t(A + V)) x - e^(-t(A + V')) x| <= t c e^(Mt) |x|
+#   schroedinger_covariant     if U is linear, keeps the norm, has an inverse, A U = U A and V' U = U V, then e^(-t(A + V')) U = U e^(-t(A + V))
+#
+# In the thesis A is minus the Laplacian on L^2(R^d), V is the multiplication by the function u -> v(T(u, x)) and U is the translation by a. Then V' belongs to the
+# point T(a, x), so the second statement is the translation covariance of the operators; and c is the largest difference of the two potentials.
+# The thesis has a bound of the first kind for the kernels, near a bounded set; the kernels are NOT formalised.
+#
+# Proof of the first statement: A + V + M is >= 0, so it has a semigroup of contractions S, and that of A + V' + M is S' of the same kind. By Duhamel's formula
+# S(t) x - S'(t) x is the integral of S(t - s) (V' - V) S'(s) x over [0, t], which has at most the norm t c |x|. Then multiply by e^(Mt).
+# Proof of the second: U^(-1) e^(-t(A + V')) U is a semigroup of A + V too, and there is only one.
+# How to read the names and premises: as in schroedinger_semigroup.obt.
+use "schroedinger_semigroup.obt";
+use "../functional_analysis/semi_inner_operator.obt";
+use "../functional_analysis/adjoint_operator.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) ;
+open normed_signs K ;
+
+# |w| <= t k for the integral w of u over [0, t], if |u| <= k
+Schema integral_flat_bound (u : Path K E) (t k : Scalar) (t0 : 0 <= t) (w : Vec E) (h : IsCurveIntegral K E u 0 t w)
+    (m : (Forall (r : Scalar) (r0 : 0 <= r) (rt : r <= t) -> |u r|_E <= k)) : |w|_E <= t * k :=
+  (exists_elim
+    (F. i. (fle_eq K (|F t -_E F 0|_E) (|w|_E) ((t - 0) * k) (t * k)
+        (norm_eq K E (F t -_E F 0) w (eq_sym (Vec E) w (F t -_E F 0) (snd i))) (calc (t - 0) * k = t * k by algebra)
+        (flat_bound em K E complete u F k 0 t t0 (fst i) m)))
+    h) ;
+
+# two semigroups of contractions, of A and of A + V: |P(t) x - T(t) x| <= t c |x|, if |V x| <= c |x|
+Section (G(x : Vec E)(y : Vec E) : prop) (J : Fun K E E) (u : IsUnitResolvent K E (x. y. G x y) J) (dense : MeetsEachBall K E (domainOf K E (x. y. G x y)))
+    (P : TimeFamily K E) (gP : IsGeneratedBy K E (x. y. G x y) P)
+    (V : Fun K E E) (lV : IsLinear K E E V) (M : Scalar) (M0 : 0 <= M) (v : BoundedBy K E E V M)
+    (T : TimeFamily K E) (gT : IsGeneratedBy K E (x. y. (sumGraph K E (x. y. G x y) V) x y) T) (b : Scalar) (b0 : 0 < b)
+    (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E)) ;
+let one := (fst (fzero_lt_one K)) ;
+let c := (fst (snd (snd gP))) ;
+let cT := (fst (snd (snd gT))) ;
+let slopes := (fst (snd (snd (snd (snd gT))))) ;
+
+Schema contraction_duhamel (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : IsCurveIntegral K E (duhamelCurve K E P V T t x) 0 t ((P t) x -_E (T t) x) :=
+  (duhamel em K E complete P (fst gP) (fst (snd gP)) (fst (snd (snd (snd gP)))) c V lV M M0 v T (fst gT) (fst (snd gT)) (fst (snd (snd (snd gT)))) b 1 b0 one
+    (fn (s : Scalar) (s0 : 0 <= s) (sb : s <= b) => cT s s0) E J (restOf K E J)
+    (unit_resolvent_linear K E (x. y. G x y) J u) (rest_linear K E (x. y. G x y) J u) (graph_norm_from_resolvent K E (x. y. G x y) J u)
+    (resolvent_generates K E (x. y. G x y) J u P (fst (snd (snd (snd (snd gP))))))
+    (resolvent_generates_sum K E (x. y. G x y) J u V T slopes) (keptValue K E J V T)
+    (resolvent_keeps_domain K E (x. y. G x y) J u V T (fst gT) (fst (snd gT)) (fn (s : Scalar) => 1)
+      (fn (s : Scalar) (s0 : 0 <= s) => both (0 <= 1) (BoundedBy K E E (T s) 1) one (cT s s0)) slopes (snd (snd (snd (snd (snd gT))))))
+    ban cc uv (resolvent_image_dense K E (x. y. G x y) J u dense) t t0 tb x) ;
+
+Schema duhamel_curve_bound (t s : Scalar) (s0 : 0 <= s) (st : s <= t) (x : Vec E) : |(P (t - s)) (V ((T s) x))|_E <= M * |x|_E :=
+  calc |(P (t - s)) (V ((T s) x))|_E
+    <= 1 * |V ((T s) x)|_E   by c (t - s) (fsub_nonneg K s t st) (V ((T s) x))
+    = |V ((T s) x)|_E        by algebra
+    <= M * |(T s) x|_E       by v ((T s) x)
+    <= M * (1 * |x|_E)       by fmul_le K (|(T s) x|_E) (1 * |x|_E) M M0 (cT s s0 x)
+    = M * |x|_E              by algebra ;
+
+Schema contractions_near (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : |(P t) x -_E (T t) x|_E <= t * (M * |x|_E) :=
+  (integral_flat_bound em K E complete (duhamelCurve K E P V T t x) t (M * |x|_E) t0 ((P t) x -_E (T t) x)
+    (contraction_duhamel em K E complete (x. y. G x y) J u dense P gP V lV M M0 v T gT b b0 ban cc uv t t0 tb x)
+    (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => duhamel_curve_bound em K E complete (x. y. G x y) J u dense P gP V lV M M0 v T gT b b0 ban cc uv t s s0 st x)) ;
+End ;
+End ;
+
+# ---- a symmetry ----
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Section (U W : Fun K E E) (lU : IsLinear K E E U) (lW : IsLinear K E E W) (bU : BoundedBy K E E U 1) (bW : BoundedBy K E E W 1)
+    (wu : (Forall (x : Vec E) -> W (U x) =_E x)) (uw : (Forall (x : Vec E) -> U (W x) =_E x)) ;
+
+# W T(t) U, where W is the inverse of U.
+# Example: on R, U x = -x and T(t) x = e^(-t) x: T(t) again.
+abbrevTerm movedFamily (T : TimeFamily K E) : TimeFamily K E := (fn (t : Scalar) (x : Vec E) => W ((T t) (U x))) ;
+
+Schema through_symmetry (L : Fun K E E) (l : IsLinear K E E L) (b : BoundedBy K E E L 1) (e : Scalar) (x y : Vec E) (n : IsNear K E e x y) : IsNear K E e (L x) (L y) :=
+  near_less K E (1 * e) e (fle_of_eq K (1 * e) e (calc 1 * e = e by algebra)) (L x) (L y) (near_through K E L l 1 (fst (fzero_lt_one K)) b e x y n) ;
+
+Schema linear_step (L : Fun K E E) (l : IsLinear K E E L) (h : Scalar) (x y : Vec E) : L (x -_E h \Scaling_E y) =_E L x -_E h \Scaling_E L y :=
+  calc L (x -_E h \Scaling_E y) =_E L x -_E L (h \Scaling_E y) by linear_sub K E E L l x (h \Scaling_E y) =_E L x -_E h \Scaling_E L y by (snd l) h y ;
+
+Schema moved_semigroup (T : TimeFamily K E) (s : IsSemigroup K E T) : IsSemigroup K E (movedFamily K E U W lU lW bU bW wu uw T) :=
+  (both (Forall (x : Vec E) -> W ((T 0) (U x)) =_E x)
+    (Forall (r t : Scalar) (r0 : 0 <= r) (t0 : 0 <= t) (x : Vec E) -> W ((T (r + t)) (U x)) =_E W ((T r) (U (W ((T t) (U x))))))
+    (fn (x : Vec E) => (calc W ((T 0) (U x)) =_E W (U x) by (fst s) (U x) in Vec E =_E x by wu x))
+    (fn (r t : Scalar) (r0 : 0 <= r) (t0 : 0 <= t) (x : Vec E) =>
+      (calc W ((T (r + t)) (U x))
+        =_E W ((T r) ((T t) (U x)))          by (snd s) r t r0 t0 (U x) in Vec E
+        =_E W ((T r) (U (W ((T t) (U x)))))  by sym uw ((T t) (U x)) in Vec E))) ;
+
+Schema moved_slope (T : TimeFamily K E) (x y : Vec E) (h : HasSlope0 K E T (U x) (U y)) : HasSlope0 K E (movedFamily K E U W lU lW bU bW wu uw T) x y :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (d. i. (exists_intro (d. Both (0 < d) (Forall (r : Scalar) (r0 : 0 <= r) (l : r <= d) -> IsNear K E (r * e) (W ((T r) (U x))) (x -_E r \Scaling_E y))) d
+          (both (0 < d) (Forall (r : Scalar) (r0 : 0 <= r) (l : r <= d) -> IsNear K E (r * e) (W ((T r) (U x))) (x -_E r \Scaling_E y)) (fst i)
+            (fn (r : Scalar) (r0 : 0 <= r) (l : r <= d) =>
+              (near_replaced K E (r * e) (W ((T r) (U x))) (W ((T r) (U x))) (W (U x -_E r \Scaling_E U y)) (x -_E r \Scaling_E y) (refl (W ((T r) (U x))))
+                (calc W (U x -_E r \Scaling_E U y)
+                  =_E W (U x) -_E r \Scaling_E W (U y)  by linear_step K E U W lU lW bU bW wu uw W lW r (U x) (U y)
+                  =_E x -_E r \Scaling_E W (U y)        by wu x
+                  =_E x -_E r \Scaling_E y              by wu y)
+                (through_symmetry K E U W lU lW bU bW wu uw W lW bW (r * e) ((T r) (U x)) (U x -_E r \Scaling_E U y) ((snd i) r r0 l)))))))
+      (h e e0))) ;
+
+Schema moved_slope_back (T : TimeFamily K E) (x y : Vec E) (h : HasSlope0 K E (movedFamily K E U W lU lW bU bW wu uw T) x y) : HasSlope0 K E T (U x) (U y) :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (d. i. (exists_intro (d. Both (0 < d) (Forall (r : Scalar) (r0 : 0 <= r) (l : r <= d) -> IsNear K E (r * e) ((T r) (U x)) (U x -_E r \Scaling_E U y))) d
+          (both (0 < d) (Forall (r : Scalar) (r0 : 0 <= r) (l : r <= d) -> IsNear K E (r * e) ((T r) (U x)) (U x -_E r \Scaling_E U y)) (fst i)
+            (fn (r : Scalar) (r0 : 0 <= r) (l : r <= d) =>
+              (near_replaced K E (r * e) (U (W ((T r) (U x)))) ((T r) (U x)) (U (x -_E r \Scaling_E y)) (U x -_E r \Scaling_E U y) (uw ((T r) (U x)))
+                (linear_step K E U W lU lW bU bW wu uw U lU r x y)
+                (through_symmetry K E U W lU lW bU bW wu uw U lU bU (r * e) (W ((T r) (U x))) (x -_E r \Scaling_E y) ((snd i) r r0 l)))))))
+      (h e e0))) ;
+
+Schema moved_continuous (T : TimeFamily K E) (s : StronglyContinuous K E T) : StronglyContinuous K E (movedFamily K E U W lU lW bU bW wu uw T) :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (d. i. (exists_intro (d. Both (0 < d) (Forall (r : Scalar) (r0 : 0 <= r) (l : r <= d) -> IsNear K E e (W ((T r) (U x))) x)) d
+          (both (0 < d) (Forall (r : Scalar) (r0 : 0 <= r) (l : r <= d) -> IsNear K E e (W ((T r) (U x))) x) (fst i)
+            (fn (r : Scalar) (r0 : 0 <= r) (l : r <= d) =>
+              (near_replaced K E e (W ((T r) (U x))) (W ((T r) (U x))) (W (U x)) x (refl (W ((T r) (U x)))) (wu x)
+                (through_symmetry K E U W lU lW bU bW wu uw W lW bW e ((T r) (U x)) (U x) ((snd i) r r0 l)))))))
+      (s (U x) e e0))) ;
+
+Schema moved_bound (L : Fun K E E) (c : Scalar) (c0 : 0 <= c) (l : BoundedBy K E E L c) (x : Vec E) : |W (L (U x))|_E <= c * |x|_E :=
+  calc |W (L (U x))|_E
+    <= 1 * |L (U x)|_E   by bW (L (U x))
+    = |L (U x)|_E        by algebra
+    <= c * |U x|_E       by l (U x)
+    <= c * (1 * |x|_E)   by fmul_le K (|U x|_E) (1 * |x|_E) c c0 (bU x)
+    = c * |x|_E          by algebra ;
+
+# W T(t) U is the semigroup of x -> W G U x
+Schema moved_growing (G(x : Vec E)(y : Vec E) : prop) (d : (Pi (t : Scalar) -> Scalar)) (d0 : (Forall (t : Scalar) (t0 : 0 <= t) -> 0 <= inv (d t)))
+    (T : TimeFamily K E) (g : IsGrowingSemigroup K E (x. y. G x y) d T) : IsGrowingSemigroup K E (x. y. G (U x) (U y)) d (movedFamily K E U W lU lW bU bW wu uw T) :=
+  (growing_parts K E (x. y. G (U x) (U y)) d (movedFamily K E U W lU lW bU bW wu uw T)
+    (fn (t : Scalar) => linear_compose K E E E W (fn (x : Vec E) => (T t) (U x)) lW (linear_compose K E E E (T t) U ((fst g) t) lU))
+    (moved_semigroup K E U W lU lW bU bW wu uw T (fst (snd g)))
+    (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => moved_bound K E U W lU lW bU bW wu uw (T t) (inv (d t)) (d0 t t0) ((fst (snd (snd g))) t t0) x)
+    (moved_continuous K E U W lU lW bU bW wu uw T (fst (snd (snd (snd g)))))
+    (fn (x y : Vec E) (k : G (U x) (U y)) => moved_slope K E U W lU lW bU bW wu uw T x y ((fst (snd (snd (snd (snd g))))) (U x) (U y) k))
+    (fn (x y : Vec E) (k : HasSlope0 K E (movedFamily K E U W lU lW bU bW wu uw T) x y) =>
+      (snd (snd (snd (snd (snd g))))) (U x) (U y) (moved_slope_back K E U W lU lW bU bW wu uw T x y k))) ;
+End ;
+
+# a semigroup of the same operator, with the graph written in another way
+Schema growing_same (G(x : Vec E)(y : Vec E) : prop) (H(x : Vec E)(y : Vec E) : prop) (to : (Forall (x y : Vec E) (g : G x y) -> H x y)) (from : (Forall (x y : Vec E) (g : H x y) -> G x y))
+    (d : (Pi (t : Scalar) -> Scalar)) (T : TimeFamily K E) (g : IsGrowingSemigroup K E (x. y. G x y) d T) : IsGrowingSemigroup K E (x. y. H x y) d T :=
+  (growing_parts K E (x. y. H x y) d T (fst g) (fst (snd g)) (fst (snd (snd g))) (fst (snd (snd (snd g))))
+    (fn (x y : Vec E) (k : H x y) => (fst (snd (snd (snd (snd g))))) x y (from x y k))
+    (fn (x y : Vec E) (k : HasSlope0 K E T x y) => to x y ((snd (snd (snd (snd (snd g))))) x y k))) ;
+Schema generated_same (G(x : Vec E)(y : Vec E) : prop) (H(x : Vec E)(y : Vec E) : prop) (to : (Forall (x y : Vec E) (g : G x y) -> H x y)) (from : (Forall (x y : Vec E) (g : H x y) -> G x y))
+    (T : TimeFamily K E) (g : IsGeneratedBy K E (x. y. G x y) T) : IsGeneratedBy K E (x. y. H x y) T :=
+  (generated_parts K E (x. y. H x y) T (fst g) (fst (snd g)) (fst (snd (snd g))) (fst (snd (snd (snd g))))
+    (fn (x y : Vec E) (k : H x y) => (fst (snd (snd (snd (snd g))))) x y (from x y k))
+    (fn (x y : Vec E) (k : HasSlope0 K E T x y) => to x y ((snd (snd (snd (snd (snd g))))) x y k))) ;
+End ;
+
+# ---- differences ----
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema difference_of_linear (L L' : Fun K E E) (l : IsLinear K E E L) (l' : IsLinear K E E L') : IsLinear K E E (fn (x : Vec E) => L' x -_E L x) :=
+  (both (Forall (x y : Vec E) -> L' (x +_E y) -_E L (x +_E y) =_E L' x -_E L x +_E (L' y -_E L y)) (Forall (c : Scalar) (x : Vec E) -> L' (c x) -_E L (c x) =_E c \Scaling_E (L' x -_E L x))
+    (fn (x y : Vec E) =>
+      (calc L' (x +_E y) -_E L (x +_E y)
+        =_E L' x +_E L' y -_E L (x +_E y)     by (fst l') x y
+        =_E L' x +_E L' y -_E (L x +_E L y)   by (fst l) x y
+        =_E L' x -_E L x +_E (L' y -_E L y)   by algebra))
+    (fn (c : Scalar) (x : Vec E) =>
+      (calc L' (c x) -_E L (c x)
+        =_E c \Scaling_E L' x -_E L (c x)            by (snd l') c x
+        =_E c \Scaling_E L' x -_E c \Scaling_E L x   by (snd l) c x
+        =_E c \Scaling_E (L' x -_E L x)              by sym scaled_sub K E c (L' x) (L x)))) ;
+
+# |x - y| <= k / q, if |q x - q y| <= k and q > 0
+Schema difference_divided (q k : Scalar) (q0 : 0 < q) (x y : Vec E) (h : |q \Scaling_E x -_E q \Scaling_E y|_E <= k) : |x -_E y|_E <= inv q * k :=
+  calc |x -_E y|_E
+    = 1 * |x -_E y|_E                            by algebra
+    = inv q * q * |x -_E y|_E                    by sym finv_left K q (fpos_ne_zero K q q0)
+    = inv q * (q * |x -_E y|_E)                  by algebra
+    = inv q * (|q| * |x -_E y|_E)                by sym fabs_of_nonneg K q (fst q0)
+    = inv q * |q \Scaling_E (x -_E y)|_E         by sym norm_scaled K E q (x -_E y)
+    = inv q * |q \Scaling_E x -_E q \Scaling_E y|_E
+        by scaled_sub K E q x y in Vec E
+    <= inv q * k                                 by fmul_le K (|q \Scaling_E x -_E q \Scaling_E y|_E) k (inv q) (fst (finv_pos K q q0)) h ;
+
+Schema change_of_potential (y a b m : Vec E) : y -_E (b -_E a) -_E m -_E a =_E y -_E m -_E b := (calc y -_E (b -_E a) -_E m -_E a =_E y -_E m -_E b by algebra) ;
+# If T is e^(-t(A + V')), then e^(-Mt) T(t) is the semigroup of (A + V + M) + (V' - V).
+Schema other_potential_generated (G(x : Vec E)(y : Vec E) : prop) (V V' : Fun K E E) (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d)
+    (T : TimeFamily K E) (g : IsGrowingSemigroup K E (x. y. (sumGraph K E (x. y. G x y) V') x y) d T)
+    : IsGeneratedBy K E (x. y. (sumGraph K E (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) V) x y) M) x y) (fn (x : Vec E) => V' x -_E V x)) x y) (timesNumbers K E d T) :=
+  (generated_same K E (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) V') x y) M) x y)
+    (x. y. (sumGraph K E (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) V) x y) M) x y) (fn (x : Vec E) => V' x -_E V x)) x y)
+    (fn (x y : Vec E) (k : G x (y -_E M x -_E V' x)) => transport (Vec E) (z. G x z) (y -_E M x -_E V' x) (y -_E (V' x -_E V x) -_E M x -_E V x)
+      (eq_sym (Vec E) (y -_E (V' x -_E V x) -_E M x -_E V x) (y -_E M x -_E V' x) (change_of_potential K E y (V x) (V' x) (M x))) k)
+    (fn (x y : Vec E) (k : G x (y -_E (V' x -_E V x) -_E M x -_E V x)) => transport (Vec E) (z. G x z) (y -_E (V' x -_E V x) -_E M x -_E V x) (y -_E M x -_E V' x)
+      (change_of_potential K E y (V x) (V' x) (M x)) k)
+    (timesNumbers K E d T)
+    (raised_from_growing K E M m d i (x. y. (sumGraph K E (x. y. G x y) V') x y) T g)) ;
+End ;
+
+# |T(t) x - T'(t) x| <= t c e^(Mt) |x| for the semigroups T of A + V and T' of A + V', if |V' x - V x| <= c |x|; J is the resolvent of A + V + M
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) ;
+open normed_signs K ;
+Section (G(x : Vec E)(y : Vec E) : prop) (V V' : Fun K E E) (lV : IsLinear K E E V) (lV' : IsLinear K E E V') (M : Scalar) (m : 0 <= M)
+    (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d)
+    (T T' : TimeFamily K E) (g : IsGrowingSemigroup K E (x. y. (sumGraph K E (x. y. G x y) V) x y) d T) (g' : IsGrowingSemigroup K E (x. y. (sumGraph K E (x. y. G x y) V') x y) d T')
+    (J : Fun K E E) (u : IsUnitResolvent K E (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) V) x y) M) x y) J)
+    (dense : MeetsEachBall K E (domainOf K E (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) V) x y) M) x y)))
+    (c : Scalar) (c0 : 0 <= c) (w : BoundedBy K E E (fn (x : Vec E) => V' x -_E V x) c)
+    (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E)) ;
+Schema shifted_semigroups_near (b : Scalar) (b0 : 0 < b) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E)
+    : |d t \Scaling_E (T t) x -_E d t \Scaling_E (T' t) x|_E <= t * (c * |x|_E) :=
+  (contractions_near em K E complete (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) V) x y) M) x y) J u dense (timesNumbers K E d T)
+    (raised_from_growing K E M m d i (x. y. (sumGraph K E (x. y. G x y) V) x y) T g)
+    (fn (y : Vec E) => V' y -_E V y) (difference_of_linear K E V V' lV lV') c c0 w (timesNumbers K E d T')
+    (other_potential_generated K E (x. y. G x y) V V' M m d i T' g') b b0 ban cc uv t t0 tb x) ;
+Schema growing_semigroups_near (t : Scalar) (t0 : 0 <= t) (x : Vec E) : |(T t) x -_E (T' t) x|_E <= inv (d t) * (t * (c * |x|_E)) :=
+  (difference_divided K E (d t) (t * (c * |x|_E)) (fst ((fst (snd i)) t t0)) ((T t) x) ((T' t) x)
+    (shifted_semigroups_near em K E complete (x. y. G x y) V V' lV lV' M m d i T T' g g' J u dense c c0 w ban cc uv (t + 1)
+      (flt_le_trans K 0 1 (t + 1) (fzero_lt_one K) (fle_eq K 1 1 (1 + t) (t + 1) (refl 1) (calc 1 + t = t + 1 by algebra) (fle_add_nonneg K 1 t t0)))
+      t t0 (fle_add_nonneg K t 1 (fst (fzero_lt_one K))) x)) ;
+End ;
+End ;
+
+# ---- on a Hilbert space ----
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) ;
+open inner_signs E ;
+Section (n : Map (vectors E) R) (nq : NormOf E n) ;
+let N := (normedFrom E n nq) ;
+Section (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (G : Relation E) (s : SelfAdjointGraph E G) (dense : DenseDomain E G) (p : PositiveGraph E G)
+    (V : Operator E) (sV : SymmetricOperator E V) (M : Real) (M0 : 0_R <=_R M) (v : BoundedBy Reals N N V M) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d)
+    (V' : Operator E) (sV' : SymmetricOperator E V') (T T' : (Pi (t : Real) -> Operator E))
+    (gT : IsSymmetricGrowing E n nq (SumWith E G V) d T) (gT' : IsSymmetricGrowing E n nq (SumWith E G V') d T') ;
+
+let Raised := (RaisedBy E (SumWith E G V) M) ;
+let sR := (raised_selfadjoint E (SumWith E G V) (sum_selfadjoint E G s V sV) M) ;
+let dR := (raised_dense E (SumWith E G V) M (sum_dense E G dense V)) ;
+let pR := (raised_positive E (SumWith E G V) M (sum_bounded_below E G p V sV M (potential_form_above em E h n nq uc G s dense p V sV M M0 v d i))) ;
+
+Section (c : Real) (c0 : 0_R <=_R c) (w : (Forall (x : Vec) -> n (vsub E (V' x) (V x)) <=_R c *_R n x)) (cc : CountableChoice (Path Reals N)) (uv : UniqueChoice Real Vec) ;
+# |e^(-t(A + V)) x - e^(-t(A + V')) x| <= t c e^(Mt) |x|
+Schema schroedinger_lipschitz (t : Real) (t0 : 0_R <=_R t) (x : Vec) : n (vsub E ((T t) x) ((T' t) x)) <=_R finv Reals (d t) *_R (t *_R (c *_R n x)) :=
+  (exists_elim
+    (J. u. (growing_semigroups_near em Reals N (fst h) (x. y. G x y) V V' (symmetric_linear E n nq V sV) (symmetric_linear E n nq V' sV') M M0 d i T T' (fst gT) (fst gT')
+        J u (dense_domain_in_norm E n nq Raised dR) c c0 w (hilbert_is_banach E n nq h) cc uv t t0 x))
+    (unit_resolvent_exists em E h n nq uc Raised sR dR pR V sV M M0 v d i)) ;
+End ;
+End ;
+End ;
+End ;
+
+# ---- a unitary operator that commutes with A ----
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Section (U W : Operator E) (l : IsUnitaryOperator E U) (a : IsAdjoint E U W) ;
+# W is the inverse of U
+Schema unitary_back (x : Vec) : W (U x) = x :=
+  (inner_product_separates (vectors E) C (form_of E) (fst (fst (space_laws E))) (snd (snd (snd (snd (snd (fst (space_laws E))))))) (W (U x)) x
+    (y. calc inner (W (U x)) y =_C inner (U x) (U y) by (a (U x)) y =_C inner x y by (fst l) x y)) ;
+Schema unitary_forth (y : Vec) : U (W y) = y :=
+  (exists_elim
+    (x. e. (calc U (W y) = U (W (U x)) by sym e in Vec = U x by unitary_back E U W l a x in Vec = y by e))
+    ((snd l) y)) ;
+Schema unitary_adjoint_back : IsAdjoint E W U :=
+  (fn (x y : Vec) =>
+    (calc inner (U x) y
+      =_C conj (inner y (U x))  by ip_hermitian E (U x) y
+      =_C conj (inner (W y) x)  by sym (a y) x
+      =_C inner x (W y)         by sym ip_hermitian E x (W y))) ;
+Schema unitary_square (x : Vec) : sqnorm (U x) =_R sqnorm x :=
+  (creal_injective E (sqnorm (U x)) (sqnorm x)
+    (calc complex (sqnorm (U x)) =_C inner (U x) (U x) by square_real E (U x) =_C inner x x by (fst l) x x =_C complex (sqnorm x) by sym square_real E x)) ;
+Schema unitary_square_back (x : Vec) : sqnorm (W x) =_R sqnorm x :=
+  (eq_trans Real (sqnorm (W x)) (sqnorm (U (W x))) (sqnorm x) (eq_sym Real (sqnorm (U (W x))) (sqnorm (W x)) (unitary_square E U W l a (W x)))
+    (eq_map Vec Real (z. sqnorm z) (U (W x)) x (unitary_forth E U W l a x))) ;
+
+# if A U = U A on the domain of a self-adjoint A, then x is in the domain if U x is
+Schema commuting_graph_back (G : Relation E) (s : SelfAdjointGraph E G) (k : (Forall (x z : Vec) (g : G x z) -> G (U x) (U z))) (x z : Vec) (g : G (U x) (U z)) : G x z :=
+  (snd s) x z
+    (fn (x' z' : Vec) (g' : G x' z') =>
+      (calc inner x z'
+        =_C inner (U x) (U z')  by sym (fst l) x z'
+        =_C inner (U z) (U x')  by (fst s) (U x) (U z) g (U x') (U z') (k x' z' g')
+        =_C inner z x'          by (fst l) z x')) ;
+End ;
+
+Schema operator_linear_in_norm (n : Map (vectors E) R) (nq : NormOf E n) (L : Operator E) (l : IsLinearOperator E L)
+    : IsLinear Reals (normedFrom E n nq) (normedFrom E n nq) L :=
+  (both (Forall (x y : Vec) -> L (x + y) = L x + L y) (Forall (c : Real) (x : Vec) -> L (complex c \Scaling x) = complex c \Scaling L x)
+    (fn (x y : Vec) => (fst l) x y) (fn (c : Real) (x : Vec) => (snd l) (complex c) x)) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) ;
+open inner_signs E ;
+Section (n : Map (vectors E) R) (nq : NormOf E n) ;
+let N := (normedFrom E n nq) ;
+Section (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (G : Relation E) (s : SelfAdjointGraph E G) (dense : DenseDomain E G) (p : PositiveGraph E G)
+    (V : Operator E) (sV : SymmetricOperator E V) (M : Real) (M0 : 0_R <=_R M) (v : BoundedBy Reals N N V M) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d)
+    (V' : Operator E) (T T' : (Pi (t : Real) -> Operator E))
+    (gT : IsSymmetricGrowing E n nq (SumWith E G V) d T) (gT' : IsSymmetricGrowing E n nq (SumWith E G V') d T')
+    (U W : Operator E) (l : IsUnitaryOperator E U) (a : IsAdjoint E U W) (k : (Forall (x z : Vec) (g : G x z) -> G (U x) (U z)))
+    (m : (Forall (x : Vec) -> V' (U x) = U (V x))) ;
+let lU := (operator_linear_in_norm E n nq U (adjoint_linear E W U (unitary_adjoint_back E U W l a))) ;
+let lW := (operator_linear_in_norm E n nq W (adjoint_linear E U W a)) ;
+let bU := (fn (x : Vec) => (norm_from_squares E n nq (U x) x (fle_of_eq Reals (sqnorm (U x)) (sqnorm x) (unitary_square E U W l a x)))) ;
+let bW := (fn (x : Vec) => (norm_from_squares E n nq (W x) x (fle_of_eq Reals (sqnorm (W x)) (sqnorm x) (unitary_square_back E U W l a x)))) ;
+let back := (fn (x : Vec) => (unitary_back E U W l a x)) ;
+let forth := (fn (x : Vec) => (unitary_forth E U W l a x)) ;
+
+# (A + V') U = U (A + V)
+Schema moved_value (x y : Vec) : vsub E (U y) (V' (U x)) = U (vsub E y (V x)) :=
+  calc vsub E (U y) (V' (U x))
+    = vsub E (U y) (U (V x))  by m x
+    = U (vsub E y (V x))      by sym linear_sub Reals N N U lU y (V x) ;
+Schema moved_sum_to (x y : Vec) (g : (SumWith E G V') (U x) (U y)) : (SumWith E G V) x y :=
+  (commuting_graph_back E U W l a G s k x (vsub E y (V x))
+    (relation_same_value E G (U x) (vsub E (U y) (V' (U x))) (U (vsub E y (V x))) (moved_value em E h n nq uc G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m x y) g)) ;
+Schema moved_sum_from (x y : Vec) (g : (SumWith E G V) x y) : (SumWith E G V') (U x) (U y) :=
+  (relation_same_value E G (U x) (U (vsub E y (V x))) (vsub E (U y) (V' (U x)))
+    (eq_sym Vec (vsub E (U y) (V' (U x))) (U (vsub E y (V x))) (moved_value em E h n nq uc G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m x y))
+    (k x (vsub E y (V x)) g)) ;
+
+# W T'(t) U is the semigroup of A + V
+Schema moved_back_growing : IsGrowingSemigroup Reals N (x. y. (SumWith E G V) x y) d (fn (t : Real) (x : Vec) => W ((T' t) (U x))) :=
+  (growing_same Reals N (x. y. (SumWith E G V') (U x) (U y)) (x. y. (SumWith E G V) x y)
+    (fn (x y : Vec) (g : (SumWith E G V') (U x) (U y)) => moved_sum_to em E h n nq uc G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m x y g)
+    (fn (x y : Vec) (g : (SumWith E G V) x y) => moved_sum_from em E h n nq uc G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m x y g)
+    d (fn (t : Real) (x : Vec) => W ((T' t) (U x)))
+    (moved_growing Reals N U W lU lW bU bW back forth (x. y. (SumWith E G V') x y) d (fn (t : Real) (t0 : 0_R <=_R t) => fst (growth_positive Reals M d i t t0)) T' (fst gT'))) ;
+
+# e^(-t(A + V')) U = U e^(-t(A + V))
+Schema schroedinger_covariant (t : Real) (t0 : 0_R <=_R t) (x : Vec) : (T' t) (U x) = U ((T t) x) :=
+  calc (T' t) (U x)
+    = U (W ((T' t) (U x)))  by sym unitary_forth E U W l a ((T' t) (U x))
+    = U ((T t) x)
+        by (bounded_below_unique em E h uc n nq (SumWith E G V) (sum_selfadjoint E G s V sV) (sum_dense E G dense V) M M0
+          (sum_bounded_below E G p V sV M (potential_form_above em E h n nq uc G s dense p V sV M M0 v d i)) d i (fn (t : Real) (x : Vec) => W ((T' t) (U x))) T
+          (moved_back_growing em E h n nq uc G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m) (fst gT) t t0 x) in Vec ;
+End ;
+End ;
+End ;

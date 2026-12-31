@@ -1,0 +1,147 @@
+# texts/schroedinger/square_barrier.obt
+# The sum of the squares of the coordinates on K^n, with what the maximum principle needs of it (heat_maximum.obt): from chapter 2 of the author's thesis on
+# Schroedinger operators (#19), where a function that grows at infinity shows that a maximum is not reached far away.
+#
+#   IsBarrier E u Q N     Q >= 0 grows at least like |x| - N, is quadratic, continuous, and the vectors u(i) have norms of at most 1
+#   next_barrier          from E to E x K, with Q(x) + t^2 and N + 1
+#   power_barrier_exists  so K^n with its unit vectors has such a Q
+#
+# [WHY] The step from E to E x K is stated for every space E, and Q is not written as a recursion over n: see Reader in partial_derivative.obt.
+use "../integration/derivative_integral.obt";
+use "../analysis/partial_derivative.obt";
+use "../functional_analysis/real_estimates.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema size_below_square (s : Scalar) : |s| <= 1 + s * s :=
+  (or_elim (|s| <= 1) (1 <= |s|) (|s| <= 1 + s * s)
+    (l. (fle_trans K (|s|) 1 (1 + s * s) l (fle_add_nonneg K 1 (s * s) (fsquare_nonneg K s))))
+    (l. (fle_trans K (|s|) (|s| * |s|) (1 + s * s) (fle_eq K (|s| * 1) (|s|) (|s| * |s|) (|s| * |s|) (calc |s| * 1 = |s| by algebra) (refl (|s| * |s|)) (fmul_le K 1 (|s|) (|s|) (fabs_nonneg K s) l))
+      (fle_eq K (s * s) (|s| * |s|) (s * s + 1) (1 + s * s) (eq_sym Scalar (|s| * |s|) (s * s) (fabs_square K s)) (calc s * s + 1 = 1 + s * s by algebra) (fle_add_nonneg K (s * s) 1 (fst (fzero_lt_one K))))))
+    (fle_total K (|s|) 1)) ;
+Schema square_tangent (s t : Scalar) : t * t + (-(s)) * (t - s) + (-(s)) * (t - s) - s * s = (t - s) * (t - s) := (calc t * t + (-(s)) * (t - s) + (-(s)) * (t - s) - s * s = (t - s) * (t - s) by algebra) ;
+Schema product_below_sizes (s d : Scalar) : (-(s)) * d <= |s| * |d| :=
+  (fle_eq K ((-(s)) * d) ((-(s)) * d) (|(-(s)) * d|) (|s| * |d|) (refl ((-(s)) * d)) (eq_trans Scalar (|(-(s)) * d|) (| -s| * |d|) (|s| * |d|) (fabs_mul K (-(s)) d) (eq_map Scalar Scalar (z. z * |d|) (| -s|) (|s|) (fabs_neg K s))) (fle_abs K ((-(s)) * d))) ;
+Schema square_lower (s t : Scalar) : s * s <= t * t + (|s| + |s|) * |t - s| :=
+  (fle_trans K (s * s) (t * t + (-(s)) * (t - s) + (-(s)) * (t - s)) (t * t + (|s| + |s|) * |t - s|)
+    (fle_of_sub K (s * s) (t * t + (-(s)) * (t - s) + (-(s)) * (t - s)) (fle_eq K 0 0 ((t - s) * (t - s)) (t * t + (-(s)) * (t - s) + (-(s)) * (t - s) - s * s) (refl 0) (eq_sym Scalar (t * t + (-(s)) * (t - s) + (-(s)) * (t - s) - s * s) ((t - s) * (t - s)) (square_tangent K s t)) (fsquare_nonneg K (t - s))))
+    (fle_eq K (t * t + (-(s)) * (t - s) + (-(s)) * (t - s)) (t * t + (-(s)) * (t - s) + (-(s)) * (t - s)) (t * t + |s| * |t - s| + |s| * |t - s|) (t * t + (|s| + |s|) * |t - s|) (refl (t * t + (-(s)) * (t - s) + (-(s)) * (t - s))) (calc t * t + |s| * |t - s| + |s| * |t - s| = t * t + (|s| + |s|) * |t - s| by algebra)
+      (fle_add_both K (t * t + (-(s)) * (t - s)) (t * t + |s| * |t - s|) ((-(s)) * (t - s)) (|s| * |t - s|) (fle_add_both K (t * t) (t * t) ((-(s)) * (t - s)) (|s| * |t - s|) (fle_refl K (t * t)) (product_below_sizes K s (t - s))) (product_below_sizes K s (t - s))))) ;
+Schema mixed_below (L m p q : Scalar) (L0 : 0 <= L) (m0 : 0 <= m) (p0 : 0 <= p) (q0 : 0 <= q) : L * p + m * q <= (L + m) * (p + q) :=
+  (fle_eq K (L * p + m * q) (L * p + m * q) (L * p + m * q + (L * q + m * p)) ((L + m) * (p + q)) (refl (L * p + m * q)) (calc L * p + m * q + (L * q + m * p) = (L + m) * (p + q) by algebra)
+    (fle_add_nonneg K (L * p + m * q) (L * q + m * p) (fadd_nonneg K (L * q) (m * p) (fmul_nonneg K L q L0 q0) (fmul_nonneg K m p m0 p0)))) ;
+Schema step_below (qz qy L a s t : Scalar) (L0 : 0 <= L) (a0 : 0 <= a) (l : qz <= qy + L * a) : qz + s * s <= (qy + t * t) + (L + (|s| + |s|)) * (a + |t - s|) :=
+  (fle_trans K (qz + s * s) ((qy + L * a) + (t * t + (|s| + |s|) * |t - s|)) ((qy + t * t) + (L + (|s| + |s|)) * (a + |t - s|))
+    (fle_add_both K qz (qy + L * a) (s * s) (t * t + (|s| + |s|) * |t - s|) l (square_lower K s t))
+    (fle_eq K ((qy + t * t) + (L * a + (|s| + |s|) * |t - s|)) ((qy + L * a) + (t * t + (|s| + |s|) * |t - s|)) ((qy + t * t) + (L + (|s| + |s|)) * (a + |t - s|)) ((qy + t * t) + (L + (|s| + |s|)) * (a + |t - s|))
+      (calc (qy + t * t) + (L * a + (|s| + |s|) * |t - s|) = (qy + L * a) + (t * t + (|s| + |s|) * |t - s|) by algebra) (refl ((qy + t * t) + (L + (|s| + |s|)) * (a + |t - s|)))
+      (fle_add_both K (qy + t * t) (qy + t * t) (L * a + (|s| + |s|) * |t - s|) ((L + (|s| + |s|)) * (a + |t - s|)) (fle_refl K (qy + t * t))
+        (mixed_below K L (|s| + |s|) a (|t - s|) L0 (fadd_nonneg K (|s|) (|s|) (fabs_nonneg K s) (fabs_nonneg K s)) a0 (fabs_nonneg K (t - s)))))) ;
+Schema side_regroup (a b c s t : Scalar) : (a + (s + t) * (s + t)) + (b + (s + (-(t))) * (s + (-(t)))) - ((c + s * s) + (c + s * s)) = (a + b - (c + c)) + (t * t + t * t) := (calc (a + (s + t) * (s + t)) + (b + (s + (-(t))) * (s + (-(t)))) - ((c + s * s) + (c + s * s)) = (a + b - (c + c)) + (t * t + t * t) by algebra) ;
+Schema grows_step (a q N s : Scalar) (l : a <= N + q) : a + |s| <= N + 1 + (q + s * s) :=
+  (fle_eq K (a + |s|) (a + |s|) ((N + q) + (1 + s * s)) (N + 1 + (q + s * s)) (refl (a + |s|)) (calc (N + q) + (1 + s * s) = N + 1 + (q + s * s) by algebra) (fle_add_both K a (N + q) (|s|) (1 + s * s) l (size_below_square K s))) ;
+Schema sides_step (a b c d s t : Scalar) (e : a + b - (c + c) = d + d) : (a + (s + t) * (s + t)) + (b + (s + (-(t))) * (s + (-(t)))) - ((c + s * s) + (c + s * s)) = (d + t * t) + (d + t * t) :=
+  (eq_trans Scalar ((a + (s + t) * (s + t)) + (b + (s + (-(t))) * (s + (-(t)))) - ((c + s * s) + (c + s * s))) ((a + b - (c + c)) + (t * t + t * t)) ((d + t * t) + (d + t * t)) (side_regroup K a b c s t)
+    (eq_trans Scalar ((a + b - (c + c)) + (t * t + t * t)) ((d + d) + (t * t + t * t)) ((d + t * t) + (d + t * t)) (eq_map Scalar Scalar (z. z + (t * t + t * t)) (a + b - (c + c)) (d + d) e) (calc (d + d) + (t * t + t * t) = (d + t * t) + (d + t * t) by algebra))) ;
+Schema sides_replace (p p' q q' c c' d d' : Scalar) (e : p = p') (e' : q = q') (e1 : c = c') (e2 : d = d') (l : p' + q' - (c' + c') = d' + d') : p + q - (c + c) = d + d :=
+  (eq_trans Scalar (p + q - (c + c)) (p' + q' - (c' + c')) (d + d) (eq_trans Scalar (p + q - (c + c)) (p' + q' - (c + c)) (p' + q' - (c' + c')) (eq_map2 Scalar Scalar Scalar (v. w. v + w - (c + c)) p p' q q' e e') (eq_map Scalar Scalar (v. p' + q' - (v + v)) c c' e1))
+    (eq_trans Scalar (p' + q' - (c' + c')) (d' + d') (d + d) l (eq_sym Scalar (d + d) (d' + d') (eq_map Scalar Scalar (v. v + v) d d' e2)))) ;
+Schema scaled_step (a c q s : Scalar) (e : a = c * c * q) : a + (c * s) * (c * s) = c * c * (q + s * s) :=
+  (eq_trans Scalar (a + (c * s) * (c * s)) (c * c * q + (c * s) * (c * s)) (c * c * (q + s * s)) (eq_map Scalar Scalar (z. z + (c * s) * (c * s)) a (c * c * q) e) (calc c * c * q + (c * s) * (c * s) = c * c * (q + s * s) by algebra)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (u : (Pi (i : Nat) -> (el (vecs E)))) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) (N : (rel (ring K))) ;
+open normed_signs K ;
+# Q >= 0; |x| <= N + Q(x); Q(x + y) + Q(x - y) = 2 Q(x) + 2 Q(y); Q(h y) = h^2 Q(y); Q is lower semicontinuous, with a linear bound; |u(i)| <= 1.
+# Example: E = K^n with its unit vectors u(i), Q(x) = x_1^2 + ... + x_n^2 and N = n.
+# Counterexample: Q = 0 and any N, if E is not {0}.
+abbrevFm IsBarrier := (Both (Forall (x : Vec E) -> 0 <= Q x) (Both (Forall (x : Vec E) -> |x|_E <= N + Q x) (Both (Forall (x y : Vec E) -> Q (x +_E y) + Q (x -_E y) - (Q x + Q x) = Q y + Q y) (Both (Forall (h : Scalar) (y : Vec E) -> Q (scaled E h y) = h * h * Q y) (Both (Forall (x : Vec E) -> (Exists (L : Scalar) * Both (0 <= L) (Forall (y : Vec E) -> Q x <= Q y + L * |y -_E x|_E))) (Forall (i : Nat) -> |u i|_E <= 1)))))) ;
+Schema barrier_of (h0 : (Forall (x : Vec E) -> 0 <= Q x)) (h1 : (Forall (x : Vec E) -> |x|_E <= N + Q x)) (h2 : (Forall (x y : Vec E) -> Q (x +_E y) + Q (x -_E y) - (Q x + Q x) = Q y + Q y)) (h3 : (Forall (h : Scalar) (y : Vec E) -> Q (scaled E h y) = h * h * Q y)) (h4 : (Forall (x : Vec E) -> (Exists (L : Scalar) * Both (0 <= L) (Forall (y : Vec E) -> Q x <= Q y + L * |y -_E x|_E)))) (h5 : (Forall (i : Nat) -> |u i|_E <= 1)) : IsBarrier K E u Q N :=
+  (both (Forall (x : Vec E) -> 0 <= Q x) (Both (Forall (x : Vec E) -> |x|_E <= N + Q x) (Both (Forall (x y : Vec E) -> Q (x +_E y) + Q (x -_E y) - (Q x + Q x) = Q y + Q y) (Both (Forall (h : Scalar) (y : Vec E) -> Q (scaled E h y) = h * h * Q y) (Both (Forall (x : Vec E) -> (Exists (L : Scalar) * Both (0 <= L) (Forall (y : Vec E) -> Q x <= Q y + L * |y -_E x|_E))) (Forall (i : Nat) -> |u i|_E <= 1))))) h0
+      (both (Forall (x : Vec E) -> |x|_E <= N + Q x) (Both (Forall (x y : Vec E) -> Q (x +_E y) + Q (x -_E y) - (Q x + Q x) = Q y + Q y) (Both (Forall (h : Scalar) (y : Vec E) -> Q (scaled E h y) = h * h * Q y) (Both (Forall (x : Vec E) -> (Exists (L : Scalar) * Both (0 <= L) (Forall (y : Vec E) -> Q x <= Q y + L * |y -_E x|_E))) (Forall (i : Nat) -> |u i|_E <= 1)))) h1
+      (both (Forall (x y : Vec E) -> Q (x +_E y) + Q (x -_E y) - (Q x + Q x) = Q y + Q y) (Both (Forall (h : Scalar) (y : Vec E) -> Q (scaled E h y) = h * h * Q y) (Both (Forall (x : Vec E) -> (Exists (L : Scalar) * Both (0 <= L) (Forall (y : Vec E) -> Q x <= Q y + L * |y -_E x|_E))) (Forall (i : Nat) -> |u i|_E <= 1))) h2
+      (both (Forall (h : Scalar) (y : Vec E) -> Q (scaled E h y) = h * h * Q y) (Both (Forall (x : Vec E) -> (Exists (L : Scalar) * Both (0 <= L) (Forall (y : Vec E) -> Q x <= Q y + L * |y -_E x|_E))) (Forall (i : Nat) -> |u i|_E <= 1)) h3
+      (both (Forall (x : Vec E) -> (Exists (L : Scalar) * Both (0 <= L) (Forall (y : Vec E) -> Q x <= Q y + L * |y -_E x|_E))) (Forall (i : Nat) -> |u i|_E <= 1) h4
+      h5))))) ;
+Section (h : IsBarrier K E u Q N) ;
+Schema barrier_nonneg : (Forall (x : Vec E) -> 0 <= Q x) := (fst h) ;
+Schema barrier_grows : (Forall (x : Vec E) -> |x|_E <= N + Q x) := (fst (snd h)) ;
+Schema barrier_sides : (Forall (x y : Vec E) -> Q (x +_E y) + Q (x -_E y) - (Q x + Q x) = Q y + Q y) := (fst (snd (snd h))) ;
+Schema barrier_scaled : (Forall (h : Scalar) (y : Vec E) -> Q (scaled E h y) = h * h * Q y) := (fst (snd (snd (snd h)))) ;
+Schema barrier_lower : (Forall (x : Vec E) -> (Exists (L : Scalar) * Both (0 <= L) (Forall (y : Vec E) -> Q x <= Q y + L * |y -_E x|_E))) := (fst (snd (snd (snd (snd h))))) ;
+Schema barrier_axis_short : (Forall (i : Nat) -> |u i|_E <= 1) := (snd (snd (snd (snd (snd h))))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# Q(x) + t^2
+# Example: 25 for E = R, Q(x) = x^2 and (x, t) = (3, 4).
+abbrevTerm nextSquare : (Pi (z : PairOf K E (fieldNormed K)) -> Scalar) := (fn (z : PairOf K E (fieldNormed K)) => Q (fst z) + snd z * snd z) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (u : Family K E) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) (N : (rel (ring K))) (h : IsBarrier K E u Q N) ;
+open normed_signs K ;
+let F := (fieldNormed K) ;
+let P := (normedProduct K E (fieldNormed K)) ;
+let S := (nextSquare K E Q) ;
+Schema next_lower_plain (z y : Vec P) (L : Scalar) (L0 : 0 <= L) (l : Q (fst z) <= Q (fst y) + L * |fst y -_E fst z|_E) : S z <= S y + (L + (|snd z| + |snd z|)) * (|fst y -_E fst z|_E + |snd y - snd z|) :=
+  (step_below K (Q (fst z)) (Q (fst y)) L (|fst y -_E fst z|_E) (snd z) (snd y) L0 (norm_nonneg K E (fst y -_E fst z)) l) ;
+Schema with_distance (z y : Vec P) (M d : Scalar) (e : |y -_P z|_P = d) (l : S z <= S y + M * d) : S z <= S y + M * |y -_P z|_P :=
+  (transport Scalar (v. S z <= S y + M * v) d (|y -_P z|_P) (eq_sym Scalar (|y -_P z|_P) d e) l) ;
+Schema next_lower_at (z y : Vec P) (L : Scalar) (L0 : 0 <= L) (l : Q (fst z) <= Q (fst y) + L * |fst y -_E fst z|_E) : S z <= S y + (L + (|snd z| + |snd z|)) * |y -_P z|_P :=
+  (with_distance K E u Q N h z y (L + (|snd z| + |snd z|)) (|fst y -_E fst z|_E + |snd y - snd z|) (product_distance K E F z y) (next_lower_plain K E u Q N h z y L L0 l)) ;
+Schema next_lower (z : Vec P) : (Exists (L : Scalar) * Both (0 <= L) (Forall (y : Vec P) -> S z <= S y + L * |y -_P z|_P)) :=
+  (exists_elim (L. b. (exists_intro (L. Both (0 <= L) (Forall (y : Vec P) -> S z <= S y + L * |y -_P z|_P)) (L + (|snd z| + |snd z|))
+      (both (0 <= L + (|snd z| + |snd z|)) (Forall (y : Vec P) -> S z <= S y + (L + (|snd z| + |snd z|)) * |y -_P z|_P) (fadd_nonneg K L (|snd z| + |snd z|) (fst b) (fadd_nonneg K (|snd z|) (|snd z|) (fabs_nonneg K (snd z)) (fabs_nonneg K (snd z))))
+        (fn (y : Vec P) => (next_lower_at K E u Q N h z y L (fst b) ((snd b) (fst y))))))) ((barrier_lower K E u Q N h) (fst z))) ;
+Schema next_axis_short (i : Nat) : |(nextFamily K E u) i|_P <= 1 :=
+  (nat_rec (i. |(nextFamily K E u) i|_P <= 1)
+    (fle_of_eq K (|0_E|_E + |1|) 1 (eq_trans Scalar (|0_E|_E + |1|) (0 + 1) 1 (eq_map2 Scalar Scalar Scalar (a. b. a + b) (|0_E|_E) 0 (|1|) 1 (norm_zero K E) (fabs_of_nonneg K 1 (fst (fzero_lt_one K)))) (calc 0 + 1 = 1 by algebra)))
+    (i. r. (fle_eq K (|u i|_E) (|u i|_E + |0|) 1 1 (eq_trans Scalar (|u i|_E) (|u i|_E + 0) (|u i|_E + |0|) (calc |u i|_E = |u i|_E + 0 by algebra) (eq_map Scalar Scalar (z. |u i|_E + z) 0 (|0|) (eq_sym Scalar (|0|) 0 (fabs_of_nonneg K 0 (fle_refl K 0))))) (refl 1) ((barrier_axis_short K E u Q N h) i))) i) ;
+Schema next_square_of_sum_first (z w : Vec P) : fst (z +_P w) =_E fst z +_E fst w := (refl (fst z +_E fst w)) ;
+Schema next_square_of_sum_second (z w : Vec P) : snd (z +_P w) = snd z + snd w := (refl (snd z + snd w)) ;
+Schema next_square_of_sum (z w : Vec P) : S (z +_P w) = Q (fst z +_E fst w) + (snd z + snd w) * (snd z + snd w) :=
+  (eq_map2 (Vec E) Scalar Scalar (a. b. Q a + b * b) (fst (z +_P w)) (fst z +_E fst w) (snd (z +_P w)) (snd z + snd w) (next_square_of_sum_first K E u Q N h z w) (next_square_of_sum_second K E u Q N h z w)) ;
+Schema next_square_of_difference_first (z w : Vec P) : fst (z -_P w) =_E fst z -_E fst w := (refl (fst z -_E fst w)) ;
+Schema next_square_of_difference_second (z w : Vec P) : snd (z -_P w) = snd z + (-(snd w)) := (refl (snd z + (-(snd w)))) ;
+Schema next_square_of_difference (z w : Vec P) : S (z -_P w) = Q (fst z -_E fst w) + (snd z + (-(snd w))) * (snd z + (-(snd w))) :=
+  (eq_map2 (Vec E) Scalar Scalar (a. b. Q a + b * b) (fst (z -_P w)) (fst z -_E fst w) (snd (z -_P w)) (snd z + (-(snd w))) (next_square_of_difference_first K E u Q N h z w) (next_square_of_difference_second K E u Q N h z w)) ;
+Schema next_square_of_multiple_first (c : Scalar) (z : Vec P) : fst (scaled P c z) =_E scaled E c (fst z) := (refl (scaled E c (fst z))) ;
+Schema next_square_of_multiple_second (c : Scalar) (z : Vec P) : snd (scaled P c z) = c * snd z := (refl (c * snd z)) ;
+Schema next_square_of_multiple (c : Scalar) (z : Vec P) : S (scaled P c z) = Q (scaled E c (fst z)) + (c * snd z) * (c * snd z) :=
+  (eq_map2 (Vec E) Scalar Scalar (a. b. Q a + b * b) (fst (scaled P c z)) (scaled E c (fst z)) (snd (scaled P c z)) (c * snd z) (next_square_of_multiple_first K E u Q N h c z) (next_square_of_multiple_second K E u Q N h c z)) ;
+Schema sides_pair (x y : Vec E) (s t : Scalar) : (Q (x +_E y) + (s + t) * (s + t)) + (Q (x -_E y) + (s + (-(t))) * (s + (-(t)))) - ((Q x + s * s) + (Q x + s * s)) = (Q y + t * t) + (Q y + t * t) := (sides_step K (Q (x +_E y)) (Q (x -_E y)) (Q x) (Q y) s t ((barrier_sides K E u Q N h) x y)) ;
+Schema sides_known (p q c d : Scalar) (x y : Vec E) (s t : Scalar) (e : p = Q (x +_E y) + (s + t) * (s + t)) (e' : q = Q (x -_E y) + (s + (-(t))) * (s + (-(t)))) (e1 : c = Q x + s * s) (e2 : d = Q y + t * t) : p + q - (c + c) = d + d :=
+  (sides_replace K p (Q (x +_E y) + (s + t) * (s + t)) q (Q (x -_E y) + (s + (-(t))) * (s + (-(t)))) c (Q x + s * s) d (Q y + t * t) e e' e1 e2 (sides_pair K E u Q N h x y s t)) ;
+Schema next_square_is (z : Vec P) : S z = Q (fst z) + snd z * snd z := (refl (S z)) ;
+Schema next_barrier_nonneg : (Forall (x : Vec P) -> 0 <= S x) :=
+  (fn (z : Vec P) => (fadd_nonneg K (Q (fst z)) (snd z * snd z) ((barrier_nonneg K E u Q N h) (fst z)) (fsquare_nonneg K (snd z)))) ;
+Schema next_grows : (Forall (x : Vec P) -> |x|_P <= (N + 1) + S x) :=
+  (fn (z : Vec P) => (grows_step K (|fst z|_E) (Q (fst z)) N (snd z) ((barrier_grows K E u Q N h) (fst z)))) ;
+Schema next_sides : (Forall (x y : Vec P) -> S (x +_P y) + S (x -_P y) - (S x + S x) = S y + S y) :=
+  (fn (z w : Vec P) => (sides_known K E u Q N h (S (z +_P w)) (S (z -_P w)) (S z) (S w) (fst z) (fst w) (snd z) (snd w) (next_square_of_sum K E u Q N h z w) (next_square_of_difference K E u Q N h z w) (next_square_is K E u Q N h z) (next_square_is K E u Q N h w))) ;
+Schema next_scaled : (Forall (h : Scalar) (y : Vec P) -> S (scaled P h y) = h * h * S y) :=
+  (fn (c : Scalar) (z : Vec P) => (eq_trans Scalar (S (scaled P c z)) (Q (scaled E c (fst z)) + (c * snd z) * (c * snd z)) (c * c * S z) (next_square_of_multiple K E u Q N h c z) (scaled_step K (Q (scaled E c (fst z))) c (Q (fst z)) (snd z) ((barrier_scaled K E u Q N h) c (fst z))))) ;
+Schema next_barrier : IsBarrier K P (nextFamily K E u) S (N + 1) :=
+  (barrier_of K P (nextFamily K E u) S (N + 1) (next_barrier_nonneg K E u Q N h) (next_grows K E u Q N h) (next_sides K E u Q N h) (next_scaled K E u Q N h) (fn (z : Vec P) => (next_lower K E u Q N h z)) (fn (i : Nat) => (next_axis_short K E u Q N h i))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Z := (normedPower K zero) ;
+# The square of the length on K^0, whose one vector has the length 0.
+# Example: 0 for the vector of K^0.
+abbrevTerm zeroSquare : (Pi (x : Vec Z) -> Scalar) := (fn (x : Vec Z) => 0) ;
+Schema zero_sides : 0 + 0 - (0 + 0) = 0 + 0 := (calc 0 + 0 - (0 + 0) = 0 + 0 by algebra) ;
+Schema zero_barrier : IsBarrier K Z (axes K zero) (zeroSquare K) 0 :=
+  (barrier_of K Z (axes K zero) (zeroSquare K) 0
+    (fn (x : Vec Z) => fle_refl K 0) (fn (x : Vec Z) => (fle_add_nonneg K 0 0 (fle_refl K 0))) (fn (x y : Vec Z) => zero_sides K) (fn (h : Scalar) (y : Vec Z) => (calc 0 = h * h * 0 by algebra))
+    (fn (x : Vec Z) => (exists_intro (L. Both (0 <= L) (Forall (y : Vec Z) -> 0 <= 0 + L * |y -_Z x|_Z)) 0 (both (0 <= 0) (Forall (y : Vec Z) -> 0 <= 0 + 0 * |y -_Z x|_Z) (fle_refl K 0) (fn (y : Vec Z) => (fle_add_nonneg K 0 (0 * |y -_Z x|_Z) (fmul_nonneg K 0 (|y -_Z x|_Z) (fle_refl K 0) (norm_nonneg K Z (y -_Z x))))))))
+    (fn (i : Nat) => fst (fzero_lt_one K))) ;
+Schema power_barrier_exists (n : Nat) : (Exists (Q : (Pi (x : Vec (normedPower K n)) -> Scalar)) (N : Scalar) * IsBarrier K (normedPower K n) (axes K n) Q N) :=
+  (nat_rec (n. (Exists (Q : (Pi (x : Vec (normedPower K n)) -> Scalar)) (N : Scalar) * IsBarrier K (normedPower K n) (axes K n) Q N))
+    (exists_intro (Q. (Exists (N : Scalar) * IsBarrier K Z (axes K zero) Q N)) (zeroSquare K) (exists_intro (N. IsBarrier K Z (axes K zero) (zeroSquare K) N) 0 (zero_barrier K)))
+    (n. h. (exists_elim (Q. e. (exists_elim (N. b. (exists_intro (Q. (Exists (N : Scalar) * IsBarrier K (normedPower K (succ n)) (axes K (succ n)) Q N)) (nextSquare K (normedPower K n) Q)
+      (exists_intro (N. IsBarrier K (normedPower K (succ n)) (axes K (succ n)) (nextSquare K (normedPower K n) Q) N) (N + 1) (next_barrier K (normedPower K n) (axes K n) Q N b)))) e)) h)) n) ;
+End ;

@@ -1,0 +1,122 @@
+# texts/schroedinger/first_step_formula.obt
+# The product formula with the simplest step for a bounded potential V, from chapter 3 of the author's thesis on Schroedinger operators (#19):
+#
+#   growth_above_line         1 + h M <= e^(hM), for h >= 0
+#   first_step_formula        (P(h) (1 - h V))^n x -> T(t) x for h = t/n, uniformly for 0 <= t <= b
+#
+# where P(t) = e^(-tA), T(t) = e^(-t(A + V)), and d(t) = e^(-Mt) with |V x| <= M |x|. In lie_trotter.obt the step is P(h) e^(-hV) instead.
+# [WHY] The step 1 - h V is not a semigroup, but it is simple: for a multiplication operator V it is again one, so that its sign can be read off (positive_steps.obt).
+# How: duhamel.obt has that P(h) (1 - h V) y - T(h) y = o(h) along the path of T (first_steps_agree). Here the powers of the step are bounded, by growth_above_line.
+# Premises: as in schroedinger_semigroup.obt.
+use "schroedinger_semigroup.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema decay_step_letters (D a e : Scalar) (D0 : 0 <= D) (D1 : D <= 1) (a0 : 0 <= a) (e0 : 0 <= e) (l : D * a <= 1 - D + e) : D * D * (a + a) <= 1 - D * D + (e + e) :=
+  calc D * D * (a + a)
+    = D * a * D + D * a * D        by algebra
+    <= D * a * 1 + D * a * D       by fle_add K (D * a * D) (D * a * 1) (D * a * D) (fmul_le K D 1 (D * a) (fmul_nonneg K D a D0 a0) D1)
+    = (1 + D) * (D * a)            by algebra
+    <= (1 + D) * (1 - D + e)       by fmul_le K (D * a) (1 - D + e) (1 + D) (fadd_nonneg K 1 D (fst (fzero_lt_one K)) D0) l
+    = e * D + (1 - D * D + e)      by algebra
+    <= e * 1 + (1 - D * D + e)     by fle_add K (e * D) (e * 1) (1 - D * D + e) (fmul_le K D 1 e e0 D1)
+    = 1 - D * D + (e + e)          by algebra ;
+Schema twice_halved_back (y : Scalar) : half * (y + y) = y := calc half * (y + y) = half * y + half * y by algebra = y by fhalf_sum K y ;
+Section (M : Scalar) (M0 : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) ;
+let err h := (h * (h * (M * M))) ;
+Schema error_nonneg (h : Scalar) (h0 : 0 <= h) (n : Nat) : 0 <= powered K half (err h) n := (powered_nonneg K half (half_factor K) (err h) (fmul_nonneg K h (h * (M * M)) h0 (fmul_nonneg K h (M * M) h0 (fmul_nonneg K M M M0 M0))) n) ;
+Schema step_error_start (h : Scalar) (h0 : 0 <= h) : d h * (h * M) <= 1 - d h + err h :=
+  calc d h * (h * M)
+    = h * M * d h              by algebra
+    <= h * M * 1               by fmul_le K (d h) 1 (h * M) (fmul_nonneg K h M h0 M0) (snd ((fst (snd i)) h h0))
+    = (d h - (1 - h * M)) + (1 - d h)   by algebra
+    <= |d h - (1 - h * M)| + (1 - d h)  by fle_add K (d h - (1 - h * M)) (|d h - (1 - h * M)|) (1 - d h) (fle_abs K (d h - (1 - h * M)))
+    <= err h + (1 - d h)       by fle_add K (|d h - (1 - h * M)|) (err h) (1 - d h) ((snd (snd (snd i))) h h0)
+    = 1 - d h + err h          by algebra ;
+Schema power_next (z : Scalar) (n : Nat) : half * (powered K half 1 n * z) = powered K half z (succ n) := (eq_map Scalar Scalar (y. half * y) (powered K half 1 n * z) (powered K half z n) (eq_sym Scalar (powered K half z n) (powered K half 1 n * z) (powered_times K half z n))) ;
+Schema error_halves (u : Scalar) (n : Nat) : powered K half (err u) n + powered K half (err u) n = powered K half (err (u + u)) (succ n) :=
+  calc powered K half (err u) n + powered K half (err u) n
+    = powered K half 1 n * err u + powered K half 1 n * err u
+        by eq_map Scalar Scalar (z. z + z) (powered K half (err u) n) (powered K half 1 n * err u) (powered_times K half (err u) n)
+    = half * ((powered K half 1 n * err u + powered K half 1 n * err u) + (powered K half 1 n * err u + powered K half 1 n * err u))
+        by eq_sym Scalar (half * ((powered K half 1 n * err u + powered K half 1 n * err u) + (powered K half 1 n * err u + powered K half 1 n * err u))) (powered K half 1 n * err u + powered K half 1 n * err u) (twice_halved_back K (powered K half 1 n * err u + powered K half 1 n * err u))
+    = half * (powered K half 1 n * err (u + u))   by algebra
+    = powered K half (err (u + u)) (succ n)       by power_next K M M0 d i (err (u + u)) n ;
+abbrevFm ErrorBelow (n : Nat) (h : Scalar) := (d h * (h * M) <= 1 - d h + powered K half (err h) n) ;
+Schema error_doubled (n : Nat) (u : Scalar) (u0 : 0 <= u) (l : ErrorBelow K M M0 d i n u) : ErrorBelow K M M0 d i (succ n) (u + u) :=
+  (fle_eq K (d u * d u * (u * M + u * M)) (d (u + u) * ((u + u) * M)) (1 - d u * d u + (powered K half (err u) n + powered K half (err u) n)) (1 - d (u + u) + powered K half (err (u + u)) (succ n))
+    (eq_map2 Scalar Scalar Scalar (y. z. y * z) (d u * d u) (d (u + u)) (u * M + u * M) ((u + u) * M) (eq_sym Scalar (d (u + u)) (d u * d u) ((snd (fst i)) u u u0 u0)) (calc u * M + u * M = (u + u) * M by algebra))
+    (eq_map2 Scalar Scalar Scalar (y. z. 1 - y + z) (d u * d u) (d (u + u)) (powered K half (err u) n + powered K half (err u) n) (powered K half (err (u + u)) (succ n)) (eq_sym Scalar (d (u + u)) (d u * d u) ((snd (fst i)) u u u0 u0)) (error_halves K M M0 d i u n))
+    (decay_step_letters K (d u) (u * M) (powered K half (err u) n) (fst (fst ((fst (snd i)) u u0))) (snd ((fst (snd i)) u u0)) (fmul_nonneg K u M u0 M0) (error_nonneg K M M0 d i u u0 n) l)) ;
+Schema error_below (n : Nat) : (Forall (h : Scalar) (h0 : 0 <= h) -> ErrorBelow K M M0 d i n h) :=
+  (nat_rec (n. (Forall (h : Scalar) (h0 : 0 <= h) -> ErrorBelow K M M0 d i n h)) (fn (h : Scalar) (h0 : 0 <= h) => (step_error_start K M M0 d i h h0))
+    (n. r. (fn (h : Scalar) (h0 : 0 <= h) => (transport Scalar (z. ErrorBelow K M M0 d i (succ n) z) (half * h + half * h) h (fhalf_sum K h)
+      (error_doubled K M M0 d i n (half * h) (fmul_nonneg K half h (fst (fhalf_pos K)) h0) (r (half * h) (fmul_nonneg K half h (fst (fhalf_pos K)) h0)))))) n) ;
+Schema decay_times_line (em : ExcludedMiddle) (complete : SupremumLaw K) (h : Scalar) (h0 : 0 <= h) : d h * (h * M) <= 1 - d h :=
+  (fle_with_room K (d h * (h * M)) (1 - d h) (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (n. l. (fle_trans K (d h * (h * M)) (1 - d h + powered K half (err h) n) (1 - d h + e) ((error_below K M M0 d i n) h h0) (fle_add_both K (1 - d h) (1 - d h) (powered K half (err h) n) e (fle_refl K (1 - d h)) l)))
+    (powered_small em K complete half (half_factor K) (err h) (error_nonneg K M M0 d i h h0 zero) e e0)))) ;
+# 1 + h M <= 1 / d(h), that is, 1 + h M <= e^(hM)
+Schema growth_above_line (em : ExcludedMiddle) (complete : SupremumLaw K) (h : Scalar) (h0 : 0 <= h) : 1 + h * M <= inv (d h) :=
+  calc 1 + h * M
+    = (inv (d h) * d h) * (1 + h * M)
+        by eq_trans Scalar (1 + h * M) (1 * (1 + h * M)) ((inv (d h) * d h) * (1 + h * M)) (calc 1 + h * M = 1 * (1 + h * M) by algebra) (eq_map Scalar Scalar (z. z * (1 + h * M)) 1 (inv (d h) * d h) (eq_sym Scalar (inv (d h) * d h) 1 (finv_left K (d h) (fpos_ne_zero K (d h) (fst ((fst (snd i)) h h0))))))
+    = inv (d h) * (d h * (h * M) + d h)   by algebra
+    <= inv (d h) * (1 - d h + d h)        by fmul_le K (d h * (h * M) + d h) (1 - d h + d h) (inv (d h)) (fst (growth_positive K M d i h h0)) (fle_add K (d h * (h * M)) (1 - d h) (d h) (decay_times_line K M M0 d i em complete h h0))
+    = inv (d h)                           by algebra ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) ;
+open normed_signs K ;
+Section (G(x : Vec E)(y : Vec E) : prop) (J : Fun K E E) (u : IsUnitResolvent K E (x. y. G x y) J)
+  (dense : MeetsEachBall K E (domainOf K E (x. y. G x y)))
+    (P : TimeFamily K E) (gP : IsGeneratedBy K E (x. y. G x y) P)
+    (V : Fun K E E) (lV : IsLinear K E E V) (M : Scalar) (M0 : 0 <= M) (v : BoundedBy K E E V M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d)
+    (T : TimeFamily K E) (gT : IsGrowingSemigroup K E (x. y. (sumGraph K E (x. y. G x y) V) x y) d T) (b : Scalar) (b0 : 0 < b) ;
+let D := (restOf K E J) ;
+let R := (keptValue K E J V T) ;
+let lJ := (unit_resolvent_linear K E (x. y. G x y) J u) ;
+let lD := (rest_linear K E (x. y. G x y) J u) ;
+let norms := (graph_norm_from_resolvent K E (x. y. G x y) J u) ;
+let image := (resolvent_image_dense K E (x. y. G x y) J u dense) ;
+let slopesP := (resolvent_generates K E (x. y. G x y) J u P (fst (snd (snd (snd (snd gP)))))) ;
+let slopesT := (resolvent_generates_sum K E (x. y. G x y) J u V T (fst (snd (snd (snd (snd gT)))))) ;
+let lP := (fst gP) ;
+let sP := (fst (snd gP)) ;
+let cP := (fst (snd (snd (snd gP)))) ;
+let c := (fst (snd (snd gP))) ;
+let lT := (fst gT) ;
+let sT := (fst (snd gT)) ;
+let cT := (fst (snd (snd (snd gT)))) ;
+let keeps :=
+  (resolvent_keeps_domain K E (x. y. G x y) J u V T lT sT (growthOf K M d i)
+     (growth_bounds em K E complete (x. y. G x y) J u dense P gP V lV M M0 v d i T gT b b0)
+    (fst (snd (snd (snd (snd gT))))) (snd (snd (snd (snd (snd gT)))))) ;
+let B := (inv (d b)) ;
+let B0 := (fst (growth_positive K M d i b (fst b0))) ;
+let below := (bounded_up_to em K E complete (x. y. G x y) J u dense P gP V lV M M0 v d i T gT b b0) ;
+let F := (splitStep K E P (firstStep K E V)) ;
+let w := (growthOf K M d i) ;
+let rates := (growth_rate_below K M d i b) ;
+Schema first_step_size (h : Scalar) (h0 : 0 <= h) (x : Vec E) : |((firstStep K E V) h) x|_E <= (1 + h * M) * |x|_E :=
+  calc |x -_E h \Scaling_E (V x)|_E
+    <= |x|_E + |h \Scaling_E (V x)|_E    by norm_sub_le K E x (h \Scaling_E (V x))
+    = |x|_E + |h| * |V x|_E               by norm_scaled K E h (V x)
+    = |x|_E + h * |V x|_E                 by fabs_of_nonneg K h h0
+    <= |x|_E + h * (M * |x|_E)            by fle_add_both K (|x|_E) (|x|_E) (h * |V x|_E) (h * (M * |x|_E)) (fle_refl K (|x|_E)) (fmul_le K (|V x|_E) (M * |x|_E) h h0 (v x))
+    = (1 + h * M) * |x|_E                 by algebra ;
+Schema first_step_growth : GrowthBound K E (firstStep K E V) w :=
+  (fn (h : Scalar) (h0 : 0 <= h) (x : Vec E) => (fle_trans K (|((firstStep K E V) h) x|_E) ((1 + h * M) * |x|_E) (inv (d h) * |x|_E) (first_step_size em K E complete (x. y. G x y) J u dense P gP V lV M M0 v d i T gT b b0 h h0 x)
+    (fmul_le_right K (1 + h * M) (inv (d h)) (|x|_E) (norm_nonneg K E x) (growth_above_line K M M0 d i em complete h h0)))) ;
+Schema first_step_powers : PowersBounded K E F b B := (powers_from_growth K E F w b B rates (split_step_growth K E P c (firstStep K E V) w (first_step_growth em K E complete (x. y. G x y) J u dense P gP V lV M M0 v d i T gT b b0))) ;
+Schema perturbed_powers : PowersBounded K E T b B := (powers_from_growth K E T w b B rates (fst (snd (snd gT)))) ;
+Schema first_family_linear : FamilyLinear K E F := (fn (h : Scalar) => (linear_compose K E E E (P h) ((firstStep K E V) h) (lP h) (first_step_linear K E P lP sP cP c V lV M M0 v h))) ;
+Schema first_steps_converge (y : Vec E) (j : (ImageOf K E E J) y) : PowersConverge K E F T b y :=
+  (exists_elim (z. e. (transport (Vec E) (z. PowersConverge K E F T b z) (J z) y e
+    (converges_along K E F T (first_family_linear em K E complete (x. y. G x y) J u dense P gP V lV M M0 v d i T gT b b0) sT b (fst b0) B B0 (first_step_powers em K E complete (x. y. G x y) J u dense P gP V lV M M0 v d i T gT b b0) (J z)
+      (first_steps_agree em K E complete P lP sP cP c V lV M M0 v T lT sT cT b B b0 B0 below E J D lJ lD norms slopesP slopesT R keeps z)))) j) ;
+# (P(h) (1 - h V))^n x -> T(t) x for h = t/n
+Schema first_step_formula (x : Vec E) : ProductFormula K E F T b x :=
+  (formula_from_powers em K E complete F T sT b x (converges_everywhere K E F T (first_family_linear em K E complete (x. y. G x y) J u dense P gP V lV M M0 v d i T gT b b0) lT b B B0 (first_step_powers em K E complete (x. y. G x y) J u dense P gP V lV M M0 v d i T gT b b0) (perturbed_powers em K E complete (x. y. G x y) J u dense P gP V lV M M0 v d i T gT b b0) (ImageOf K E E J) image (fn (y : Vec E) (j : (ImageOf K E E J) y) => (first_steps_converge em K E complete (x. y. G x y) J u dense P gP V lV M M0 v d i T gT b b0 y j)) x)) ;
+End ;
+End ;

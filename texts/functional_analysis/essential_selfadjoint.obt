@@ -1,0 +1,118 @@
+# texts/functional_analysis/essential_selfadjoint.obt
+# The closure of an operator, and essentially self-adjoint operators on a Hilbert space.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 2.11 iii), Definition 2.13, Proposition 2.14 i)
+# and ii), Lemma 2.20 i), Theorem 2.21 ii), Corollary 2.22.
+#
+# How to read the names (graphs of operators and ShiftedGraph G s, the graph of s - T, are explained in unbounded_selfadjoint.obt):
+#   closureGraph G              the closure of the graph G: the pairs that have pairs of G as near as one likes
+#   IsEssentiallySelfAdjoint G  the closure is self-adjoint
+#   HasNoDefect G s             only w = 0 has T* w = conj(s) w; for s = i and s = -i: the deficiency indices are 0
+# Proved, for a symmetric operator T with the graph G:
+# - closure_linear, closure_symmetric, closure_is_closed: the closure is linear, symmetric and closed;
+# - closure_same_adjoint: the closure has the same adjoint as T;
+# - unique_extension: if T is essentially self-adjoint, then its closure is the only self-adjoint extension;
+# - defect_is_perp, perp_is_defect: T* w = conj(s) w holds exactly if w is orthogonal to the values of s - T;
+# - selfadjoint_from_defects: T is self-adjoint if it is closed and has no defect for s and conj(s);
+# - essential_from_dense, defect_from_essential, dense_from_defect: T is essentially self-adjoint exactly if it has no defect for s and conj(s), and exactly if the
+#   values of s - T and of conj(s) - T are dense, where s is a number that is not real.
+#
+# [WHY] The notes take s = i. Here s is any number that is not real, as elsewhere in these files. That conj(s) is not real either is a premise of its own, because
+# conj(conj(s)) = s is no law of the numbers of an inner product space here.
+use "unbounded_selfadjoint.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# See the head of the file.
+# Example: for a graph that is closed it is the same graph.
+abbrevTerm closureGraph (G : Relation E) : Relation E := (fn (x z : Vec) => (Forall (e : Real) (p : pos E e) -> PairNear E G x z e)) ;
+# Example: x -> x'' on the smooth functions with compact support in L^2(R).
+# Counterexample: x -> i x' on the smooth functions with compact support in the interval from 0 to 1: its closure is symmetric, but its adjoint is larger.
+abbrevFm IsEssentiallySelfAdjoint (G : Relation E) := SelfAdjointGraph E (closureGraph E G) ;
+
+# T* w = conj(s) w only for w = 0
+# Example: each self-adjoint operator, for s that is not real.
+# Counterexample: x -> i x' on the smooth functions with compact support in the interval from 0 to 1, and s = i: w = e^t or w = e^(-t).
+abbrevFm HasNoDefect (G : Relation E) (s : Complex) := (Forall (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) -> w = 0) ;
+
+Schema selfadjoint_same (G H : Relation E) (to : (Forall (x z : Vec) (a : G x z) -> H x z)) (back : (Forall (x z : Vec) (a : H x z) -> G x z)) (s : SelfAdjointGraph E H) : SelfAdjointGraph E G :=
+  (both (SymmetricGraph E G) (Forall (w v : Vec) (a : (AdjointGraph E G) w v) -> G w v) (fn (x z : Vec) (a : G x z) (x' z' : Vec) (b : G x' z') => (fst s) x z (to x z a) x' z' (to x' z' b))
+    (fn (w v : Vec) (a : (AdjointGraph E G) w v) => back w v ((snd s) w v (fn (x z : Vec) (b : H x z) => a x z (back x z b))))) ;
+Schema closure_inside (G H : Relation E) (c : GraphIsClosed E H) (to : (Forall (x z : Vec) (a : G x z) -> H x z)) (x z : Vec) (h : (closureGraph E G) x z) : H x z :=
+  (c x z (fn (e : Real) (p : pos E e) => (exists_elim (x'. a. (exists_elim (z'. b. (exists_intro (x'. (Exists (z' : Vec) * Both (H x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e)))) x' (exists_intro (z'. Both (H x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e))) z'
+    (both (H x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e)) (to x' z' (fst b)) (snd b))))) a)) (h e p)))) ;
+
+
+# ---- the closure ----
+
+Schema graph_in_closure (G : Relation E) (x z : Vec) (a : G x z) : (closureGraph E G) x z :=
+  (fn (e : Real) (p : pos E e) => exists_intro (x'. (Exists (z' : Vec) * Both (G x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e)))) x (exists_intro (z'. Both (G x z') (Both (dsq E x x <=_R e) (dsq E z' z <=_R e))) z
+    (both (G x z) (Both (dsq E x x <=_R e) (dsq E z z <=_R e)) a (both (dsq E x x <=_R e) (dsq E z z <=_R e) (dsq_near E x e p) (dsq_near E z e p))))) ;
+Schema pair_near_by (G : Relation E) (x z x' z' : Vec) (e : Real) (a : G x' z') (b : dsq E x' x <=_R e) (c : dsq E z' z <=_R e) : PairNear E G x z e :=
+  (exists_intro (x'. (Exists (z' : Vec) * Both (G x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e)))) x' (exists_intro (z'. Both (G x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e))) z' (both (G x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e)) a (both (dsq E x' x <=_R e) (dsq E z' z <=_R e) b c)))) ;
+Schema closure_is_closed (G : Relation E) : GraphIsClosed E (closureGraph E G) :=
+  (fn (x z : Vec) (h : (Forall (e : Real) (p : pos E e) -> PairNear E (closureGraph E G) x z e)) (e : Real) (p : pos E e) => (exists_elim (x'. a. (exists_elim (z'. b. (exists_elim (x''. c. (exists_elim (z''. d.
+    pair_near_by E G x z x'' z'' e (fst d) (dsq_near_trans E x'' x' x e (fst (snd d)) (fst (snd b))) (dsq_near_trans E z'' z' z e (snd (snd d)) (snd (snd b)))) c)) ((fst b) (quarterReal E e) (fquarter_pos Reals e p)))) a)) (h (quarterReal E e) (fquarter_pos Reals e p)))) ;
+Schema closure_differences (G : Relation E) (l : KeepsDifferences E G) : KeepsDifferences E (closureGraph E G) :=
+  (fn (x y z v : Vec) (a : (closureGraph E G) x z) (b : (closureGraph E G) y v) (e : Real) (p : pos E e) => (exists_elim (x'. h. (exists_elim (z'. c. (exists_elim (y'. k. (exists_elim (v'. d.
+    pair_near_by E G (vsub E x y) (vsub E z v) (vsub E x' y') (vsub E z' v') e (l x' y' z' v' (fst c) (fst d)) (difference_near E x y x' y' e (fst (snd c)) (fst (snd d))) (difference_near E z v z' v' e (snd (snd c)) (snd (snd d)))) k)) (b (quarterReal E e) (fquarter_pos Reals e p)))) h)) (a (quarterReal E e) (fquarter_pos Reals e p)))) ;
+Schema closure_multiples (G : Relation E) (l : GraphKeepsMultiples E G) : GraphKeepsMultiples E (closureGraph E G) :=
+  (fn (c : Complex) (x z : Vec) (a : (closureGraph E G) x z) (e : Real) (p : pos E e) => (exists_elim (d. r. (exists_elim (x'. h. (exists_elim (z'. b. pair_near_by E G (c \Scaling x) (c \Scaling z) (c \Scaling x') (c \Scaling z') e (l c x' z' (fst b)) (multiple_near E c x x' d e (fst (snd b)) (snd (snd r))) (multiple_near E c z z' d e (snd (snd b)) (snd (snd r)))) h)) (a d (fst r))))
+    (small_factor Reals (sqabs c) e (modulus_nonneg E c) p))) ;
+Schema closure_linear (G : Relation E) (l : IsGraphSubspace E G) : IsGraphSubspace E (closureGraph E G) :=
+  (both ((closureGraph E G) 0 0) (Both (KeepsDifferences E (closureGraph E G)) (GraphKeepsMultiples E (closureGraph E G))) (graph_in_closure E G 0 0 (fst l))
+    (both (KeepsDifferences E (closureGraph E G)) (GraphKeepsMultiples E (closureGraph E G)) (closure_differences E G (fst (snd l))) (closure_multiples E G (snd (snd l))))) ;
+
+# ---- the adjoint of the closure ----
+
+# Proposition 2.14 i): a larger operator has a smaller adjoint.
+Schema adjoint_reverses (G H : Relation E) (to : (Forall (x z : Vec) (a : G x z) -> H x z)) (w v : Vec) (a : (AdjointGraph E H) w v) : (AdjointGraph E G) w v := (fn (x z : Vec) (b : G x z) => a x z (to x z b)) ;
+Schema products_flipped (x z w v : Vec) (e : inner w z =_C inner v x) : inner x v =_C inner z w := (calc inner x v =_C conj (inner v x) by ip_hermitian E x v =_C conj (inner w z) by sym e =_C inner z w by sym ip_hermitian E z w) ;
+Schema in_double_adjoint (G : Relation E) (x z : Vec) (a : G x z) : (AdjointGraph E (AdjointGraph E G)) x z := (fn (w v : Vec) (b : (AdjointGraph E G) w v) => products_flipped E x z w v (b x z a)) ;
+Schema closure_in_double_adjoint (G : Relation E) (x z : Vec) (a : (closureGraph E G) x z) : (AdjointGraph E (AdjointGraph E G)) x z := (closure_inside E G (AdjointGraph E (AdjointGraph E G)) (adjoint_graph_closed E (AdjointGraph E G)) (fn (x z : Vec) (b : G x z) => in_double_adjoint E G x z b) x z a) ;
+# Theorem 2.11 iii)
+Schema closure_same_adjoint (G : Relation E) (w v : Vec) (a : (AdjointGraph E G) w v) : (AdjointGraph E (closureGraph E G)) w v :=
+  (fn (x z : Vec) (b : (closureGraph E G) x z) => products_flipped E w v x z ((closure_in_double_adjoint E G x z b) w v a)) ;
+Schema closure_symmetric (G : Relation E) (y : SymmetricGraph E G) : SymmetricGraph E (closureGraph E G) :=
+  (fn (x z : Vec) (a : (closureGraph E G) x z) => closure_same_adjoint E G x z (closure_inside E G (AdjointGraph E G) (adjoint_graph_closed E G) y x z a)) ;
+
+# Proposition 2.14 ii): S is a self-adjoint extension of T
+Schema unique_extension (G S : Relation E) (t : IsEssentiallySelfAdjoint E G) (s : SelfAdjointGraph E S) (to : (Forall (x z : Vec) (a : G x z) -> S x z)) (x z : Vec) : Both (Forall (a : S x z) -> (closureGraph E G) x z) (Forall (a : (closureGraph E G) x z) -> S x z) :=
+  (both (Forall (a : S x z) -> (closureGraph E G) x z) (Forall (a : (closureGraph E G) x z) -> S x z)
+    (fn (a : S x z) => selfadjoint_is_maximal E (closureGraph E G) S t (fn (x z : Vec) (b : (closureGraph E G) x z) => closure_inside E G S (selfadjoint_graph_closed E S s) to x z b) (fst s) x z a) (fn (a : (closureGraph E G) x z) => closure_inside E G S (selfadjoint_graph_closed E S s) to x z a)) ;
+
+# ---- the defect ----
+
+Schema zero_from_difference (w a v : Vec) (e : inner w (vsub E a v) =_C inner w a) : inner w v =_C 0_C :=
+  (calc inner w v =_C inner w (vsub E a (vsub E a v)) by (calc v = a - (a - v) by algebra) in Vec =_C inner w a -_C inner w (vsub E a v) by inner_sub_right E w a (vsub E a v) =_C inner w a -_C inner w a by e at inner w (vsub E a v) =_C 0_C by group_neg_right C (inner w a)) ;
+# Lemma 2.20 i)
+Schema defect_is_perp (G : Relation E) (s : Complex) (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) : (PerpOf E (ValuesOf E (ShiftedGraph E G s))) w :=
+  (fn (v : Vec) (b : (ValuesOf E (ShiftedGraph E G s)) v) => (exists_elim (x. c. zero_from_difference E w (s \Scaling x) v (eq_trans Complex (inner w (vsub E (s \Scaling x) v)) (inner (conj s \Scaling w) x) (inner w (s \Scaling x)) (a x (vsub E (s \Scaling x) v) c) (conj_scale_moves E s w x))) b)) ;
+Schema no_defect_perp (G : Relation E) (s : Complex) (n : HasNoDefect E G s) : OnlyZeroPerp E (ValuesOf E (ShiftedGraph E G s)) := (fn (w : Vec) (o : (PerpOf E (ValuesOf E (ShiftedGraph E G s))) w) => n w (perp_adjoint_value E G s w o)) ;
+Schema no_defect_from_dense (G : Relation E) (s : Complex) (d : IsDense E (ValuesOf E (ShiftedGraph E G s))) : HasNoDefect E G s := (fn (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) => dense_perp_zero E (ValuesOf E (ShiftedGraph E G s)) d w (defect_is_perp E G s w a)) ;
+# a closed symmetric operator with dense values of r - T has every value
+Schema closed_onto (c0 : NestedComplete E) (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (c : GraphIsClosed E G) (r : Complex) (m : imaginarySquare E r ≠_R 0_R) (d : IsDense E (ValuesOf E (ShiftedGraph E G r))) (v : Vec) : (ValuesOf E (ShiftedGraph E G r)) v :=
+  ((shifted_values_closed E c0 G l y c r m) v (d v)) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (G : Relation E) (l : IsGraphSubspace E G) ;
+open inner_signs E ;
+Schema dense_from_defect (s : Complex) (n : HasNoDefect E G s) : IsDense E (ValuesOf E (ShiftedGraph E G s)) :=
+  (fn (v : Vec) => (snd (closure_double_perp em E h (ValuesOf E (ShiftedGraph E G s)) (shifted_values_subspace E G l s))) v
+    (fn (w : Vec) (a : (PerpOf E (ValuesOf E (ShiftedGraph E G s))) w) => (calc inner v w =_C inner v 0 by (no_defect_perp E G s n) w a in Vec =_C 0_C by group_hom_zero (vectors E) C (r. inner v r) (r. u. ip_add_right E v r u)))) ;
+Section (y : SymmetricGraph E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R) (n' : imaginarySquare E (conj s) ≠_R 0_R) ;
+# Theorem 2.21, from ii) to i)
+Schema selfadjoint_from_defects (c : GraphIsClosed E G) (o : HasNoDefect E G s) (o' : HasNoDefect E G (conj s)) : SelfAdjointGraph E G :=
+  (selfadjoint_from_shifts E G y s (fn (v : Vec) => closed_onto E (snd h) G l y c s n (dense_from_defect em E h G l s o) v) (fn (v : Vec) => closed_onto E (snd h) G l y c (conj s) n' (dense_from_defect em E h G l (conj s) o') v)) ;
+# Corollary 2.22, from iii) to i): the values of the closure contain those of T, so they are dense.
+Schema closure_values_dense (r : Complex) (d : IsDense E (ValuesOf E (ShiftedGraph E G r))) : IsDense E (ValuesOf E (ShiftedGraph E (closureGraph E G) r)) :=
+  (fn (v : Vec) => (closure_least E (ValuesOf E (ShiftedGraph E G r)) (Closure E (ValuesOf E (ShiftedGraph E (closureGraph E G) r))) (closure_closed E (ValuesOf E (ShiftedGraph E (closureGraph E G) r)))
+    (fn (v : Vec) (a : (ValuesOf E (ShiftedGraph E G r)) v) => (closure_contains E (ValuesOf E (ShiftedGraph E (closureGraph E G) r))) v (exists_elim (x. b. exists_intro (x. (ShiftedGraph E (closureGraph E G) r) x v) x (graph_in_closure E G x (vsub E (r \Scaling x) v) b)) a))) v (d v)) ;
+Schema essential_from_dense (d : IsDense E (ValuesOf E (ShiftedGraph E G s))) (d' : IsDense E (ValuesOf E (ShiftedGraph E G (conj s)))) : IsEssentiallySelfAdjoint E G :=
+  (selfadjoint_from_shifts E (closureGraph E G) (closure_symmetric E G y) s
+    (fn (v : Vec) => closed_onto E (snd h) (closureGraph E G) (closure_linear E G l) (closure_symmetric E G y) (closure_is_closed E G) s n (closure_values_dense em E h G l y s n n' s d) v)
+    (fn (v : Vec) => closed_onto E (snd h) (closureGraph E G) (closure_linear E G l) (closure_symmetric E G y) (closure_is_closed E G) (conj s) n' (closure_values_dense em E h G l y s n n' (conj s) d') v)) ;
+End ;
+# From i) to ii), for each number r that is not real
+Schema defect_from_essential (t : IsEssentiallySelfAdjoint E G) (r : Complex) (m : imaginarySquare E r ≠_R 0_R) : HasNoDefect E G r :=
+  (fn (w : Vec) (a : (AdjointGraph E G) w (conj r \Scaling w)) => (shifted_only_zero_perp E (closureGraph E G) t r m) w (defect_is_perp E (closureGraph E G) r w (closure_same_adjoint E G w (conj r \Scaling w) a))) ;
+End ;

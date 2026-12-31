@@ -1,0 +1,297 @@
+# texts/functional_analysis/weyl_relation.obt
+# The Weyl relation U(t) V(s) = e^(ist) V(s) U(t) of two groups gives P Q - Q P = -i for their generators.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 2.94 and Corollary 2.96, in part.
+#
+# How to read the names (J is the multiplication by i, Co and Si are the cosine and the sine):
+#   HasWeylRelation U V        see weyl_law.obt
+#   HasSlope0 U x y            U(t) x = x - t y + o(t) (time_family.obt): y = -i P x, for the generator P
+# Proved:
+# - weyl_moved_slope: V(s) keeps the domain of P, and P V(s) x = V(s) P x + s V(s) x;
+# - weyl_slopes: the relation for the slopes, on a Banach space;
+# - canonical_commutation: for self-adjoint P and Q, P Q x = Q P x - i x, if P x, Q x and Q P x exist. That Q x is in the domain of P is part of the conclusion.
+#
+# [WHY] The notes derive the corollary from the theorem of von Neumann, which they do not prove. Here the relation is differentiated, first in t and then in s, and the generator is closed.
+# The dense domain that P and Q keep, and on which both are essentially self-adjoint, is in weyl_corollary.obt. Not proved: the theorem of von Neumann.
+# Premises: excluded middle, the supremum law, a complete space, countable choice and unique choice.
+use "weyl_law.obt" ;
+use "closed_generator.obt" ;
+use "unitary_exponential.obt" ;
+use "unitary_core.obt" ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+# the error of U(h) V(s) x, in four parts
+Schema turn_split (c g h s : Scalar) (a p q j k : Vec E) :
+    c a +_E g j -_E (p -_E h \Scaling_E (q -_E s k)) =_E a -_E (p -_E h q) +_E (c - 1) \Scaling_E a +_E
+      ((g - h * s) \Scaling_E j +_E (h * s) \Scaling_E (j -_E k)) :=
+  proof
+    have e1 : (c - 1) \Scaling_E a =_E c a -_E a by (calc (c - 1) \Scaling_E a =_E c a -_E 1 a by sub_scaled K E c 1 a =_E c a -_E a by one_scaled K E a at 1 a)
+    have e2 : (g - h * s) \Scaling_E j =_E g j -_E (h * s) \Scaling_E j by sub_scaled K E g (h * s) j
+    have e3 : (h * s) \Scaling_E (j -_E k) =_E (h * s) \Scaling_E j -_E (h * s) \Scaling_E k by scaled_sub K E (h * s) j k
+    have e4 : h \Scaling_E (q -_E s k) =_E h q -_E (h * s) \Scaling_E k by
+      (calc h \Scaling_E (q -_E s k) =_E h q -_E h \Scaling_E (s k) by scaled_sub K E h q (s k) =_E h q -_E
+      (h * s) \Scaling_E k by sym mul_scaled K E h s k at h \Scaling_E (s k))
+    show c a +_E g j -_E (p -_E h \Scaling_E (q -_E s k)) =_E a -_E (p -_E h q) +_E (c - 1) \Scaling_E a +_E
+      ((g - h * s) \Scaling_E j +_E (h * s) \Scaling_E (j -_E k))
+      by (calc c a +_E g j -_E (p -_E h \Scaling_E (q -_E s k)) =_E c a +_E g j -_E (p -_E (h q -_E (h * s) \Scaling_E k)) by e4 at h \Scaling_E (q -_E s k)
+        =_E a -_E (p -_E h q) +_E (c a -_E a) +_E (g j -_E (h * s) \Scaling_E j +_E ((h * s) \Scaling_E j -_E (h * s) \Scaling_E k)) by algebra
+        =_E a -_E (p -_E h q) +_E (c - 1) \Scaling_E a +_E (g j -_E (h * s) \Scaling_E j +_E
+          ((h * s) \Scaling_E j -_E (h * s) \Scaling_E k)) by sym e1 at c a -_E a
+        =_E a -_E (p -_E h q) +_E (c - 1) \Scaling_E a +_E ((g - h * s) \Scaling_E j +_E ((h * s) \Scaling_E j -_E (h * s) \Scaling_E k)) by sym e2 at g j -_E
+          (h * s) \Scaling_E j
+        =_E a -_E (p -_E h q) +_E (c - 1) \Scaling_E a +_E ((g - h * s) \Scaling_E j +_E (h * s) \Scaling_E (j -_E k)) by sym e3 at (h * s) \Scaling_E j -_E
+          (h * s) \Scaling_E k)
+  qed ;
+Schema four_parts_small (w x y z : Vec E) (h d : Scalar) (a : |w|_E <= h * d) (b : |x|_E <= h * d) (c : |y|_E <= h * d) (e : |z|_E <= h * d) : |w +_E x +_E
+  (y +_E z)|_E <= h * (d + d + (d + d)) :=
+  (calc |w +_E x +_E (y +_E z)|_E <= |w +_E x|_E + |y +_E z|_E by norm_triangle K E (w +_E x) (y +_E z) <= |w|_E + |x|_E + (|y|_E + |z|_E) by fle_add_both K
+    (|w +_E x|_E) (|w|_E + |x|_E) (|y +_E z|_E) (|y|_E + |z|_E) (norm_triangle K E w x) (norm_triangle K E y z)
+    <= h * d + h * d + (h * d + h * d) by fle_add_both K (|w|_E + |x|_E) (h * d + h * d) (|y|_E + |z|_E) (h * d + h * d)
+      (fle_add_both K (|w|_E) (h * d) (|x|_E) (h * d) a b) (fle_add_both K (|y|_E) (h * d) (|z|_E) (h * d) c e) = h * (d + d + (d + d)) by algebra) ;
+End ;
+
+# ---- P V(s) = V(s) P + s V(s) ----
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (J : Fun K E E) (jl : IsLinear K E E J) (jb : BoundedBy K E E J (rone (ring K)))
+  (Co Si : (Pi (r : rel (ring K)) -> rel (ring K))) (cs : IsCosineSine K Co Si) (U V : TimeFamily K E) (u : IsContractionGroup K E U)
+    (v : IsContractionGroup K E V) (w : HasWeylRelation K E J Co Si U V) ;
+open normed_signs K ;
+Schema shrinks (L : Fun K E E) (b : BoundedBy K E E L 1) (x : Vec E) : |L x|_E <= |x|_E := (calc |L x|_E <= 1 * |x|_E by b x = |x|_E by algebra) ;
+Schema group_shrinks_each (T : TimeFamily K E) (t : IsContractionGroup K E T) (r : Scalar) (x : Vec E) : |(T r) x|_E <= |x|_E :=
+  (shrinks em K E J jl jb Co Si cs U V u v w (T r) ((fst (snd (snd (snd t)))) r) x) ;
+Schema orbit_carried_near (s h d : Scalar) (x y : Vec E) (n : IsNear K E (h * d) ((U h) x) (x -_E h y)) : |(V s) ((U h) x) -_E
+  ((V s) x -_E h \Scaling_E ((V s) y))|_E <= h * d :=
+  (calc |(V s) ((U h) x) -_E ((V s) x -_E h \Scaling_E ((V s) y))|_E = |(V s) ((U h) x -_E (x -_E h y))|_E by norm_eq K E
+    ((V s) ((U h) x) -_E ((V s) x -_E h \Scaling_E ((V s) y))) ((V s) ((U h) x -_E (x -_E h y)))
+      (calc (V s) ((U h) x) -_E ((V s) x -_E h \Scaling_E ((V s) y)) =_E (V s) ((U h) x) -_E ((V s) x -_E (V s) (h y)) by sym
+        (snd ((fst v) s)) h y at h \Scaling_E ((V s) y) =_E (V s) ((U h) x) -_E (V s) (x -_E h y) by sym linear_sub K E E (V s) ((fst v) s) x (h y) at
+        (V s) x -_E (V s) (h y)
+        =_E (V s) ((U h) x -_E (x -_E h y)) by sym linear_sub K E E (V s) ((fst v) s) ((U h) x) (x -_E h y)) at |(V s) ((U h) x) -_E
+          ((V s) x -_E h \Scaling_E ((V s) y))|_E
+    <= |(U h) x -_E (x -_E h y)|_E by group_shrinks_each em K E J jl jb Co Si cs U V u v w V v s ((U h) x -_E (x -_E h y)) <= h * d by n) ;
+Schema small_multiple_below (h q d m : Scalar) (h0 : 0 <= h) (q0 : 0 <= q) (l : m * q <= d) (c : Scalar) (i : |c| <= h * q) (a : Vec E) (n : |a|_E <= m)
+  : |c a|_E <= h * d :=
+  (calc |c a|_E = |c| * |a|_E by norm_scaled K E c a <= h * q * m by fmul_le_both K (|c|) (h * q) (|a|_E) m (fabs_nonneg K c) i (norm_nonneg K E a) n = h *
+    (m * q) by algebra <= h * d by fmul_le K (m * q) d h h0 l) ;
+Schema turned_change_small (h s d t : Scalar) (h0 : 0 <= h) (l : |s| * t <= d) (x : Vec E) (n : IsNear K E t ((U h) x) x) : |(h * s) \Scaling_E
+  (J ((V s) ((U h) x)) -_E J ((V s) x))|_E <= h * d :=
+  (calc |(h * s) \Scaling_E (J ((V s) ((U h) x)) -_E J ((V s) x))|_E = |h * s| * |J ((V s) ((U h) x)) -_E J ((V s) x)|_E by norm_scaled K E (h * s)
+    (J ((V s) ((U h) x)) -_E J ((V s) x))
+    = |h * s| * |J ((V s) ((U h) x -_E x))|_E by norm_eq K E (J ((V s) ((U h) x)) -_E J ((V s) x)) (J ((V s) ((U h) x -_E x)))
+      (calc J ((V s) ((U h) x)) -_E J ((V s) x) =_E J ((V s) ((U h) x) -_E (V s) x) by sym linear_sub K E E J jl ((V s) ((U h) x)) ((V s) x)
+        =_E J ((V s) ((U h) x -_E x)) by sym linear_sub K E E (V s) ((fst v) s) ((U h) x) x at (V s) ((U h) x) -_E (V s) x) at |J ((V s) ((U h) x)) -_E J
+          ((V s) x)|_E
+    <= |h * s| * t by fmul_le K (|J ((V s) ((U h) x -_E x))|_E) t (|h * s|) (fabs_nonneg K (h * s))
+      (fle_trans K (|J ((V s) ((U h) x -_E x))|_E) (|(V s) ((U h) x -_E x)|_E) t (shrinks em K E J jl jb Co Si cs U V u v w J jb ((V s) ((U h) x -_E x)))
+      (fle_trans K (|(V s) ((U h) x -_E x)|_E) (|(U h) x -_E x|_E) t (group_shrinks_each em K E J jl jb Co Si cs U V u v w V v s ((U h) x -_E x)) n))
+    = |h| * |s| * t by fabs_mul K h s at |h * s| = h * |s| * t by fabs_of_nonneg K h h0 at |h| = h * (|s| * t) by algebra <= h * d by fmul_le K
+      (|s| * t) d h h0 l) ;
+Schema moved_slope_at (s h d q t : Scalar) (x y : Vec E) (h0 : 0 <= h) (q0 : 0 <= q) (n : IsNear K E (h * d) ((U h) x) (x -_E h y))
+  (f : Both (|Si (h * s) - h * s| <= h * q) (|Co (h * s) - 1| <= h * q)) (l : |x|_E * q <= d) (o : IsNear K E t ((U h) x) x) (m : |s| * t <= d)
+    : IsNear K E (h * (d + d + (d + d))) ((U h) ((V s) x)) ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x)))) :=
+  proof
+    let a := ((V s) ((U h) x))
+    let g := (Si (h * s))
+    let c := (Co (h * s))
+    have na : |a|_E <= |x|_E by fle_trans K (|a|_E) (|(U h) x|_E) (|x|_E) (group_shrinks_each em K E J jl jb Co Si cs U V u v w V v s ((U h) x))
+      (group_shrinks_each em K E J jl jb Co Si cs U V u v w U u h x)
+    have e : (U h) ((V s) x) -_E ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x)))) =_E a -_E ((V s) x -_E h \Scaling_E ((V s) y)) +_E
+      (c - 1) \Scaling_E a +_E ((g - h * s) \Scaling_E (J a) +_E (h * s) \Scaling_E (J a -_E J ((V s) x)))
+      by eq_trans (Vec E) ((U h) ((V s) x) -_E ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x)))))
+        (c \Scaling_E a +_E g \Scaling_E (J a) -_E ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x)))))
+        (a -_E ((V s) x -_E h \Scaling_E ((V s) y)) +_E (c - 1) \Scaling_E a +_E ((g - h * s) \Scaling_E (J a) +_E (h * s) \Scaling_E (J a -_E J ((V s) x))))
+        (eq_map (Vec E) (Vec E) (z. z -_E ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x))))) ((U h) ((V s) x))
+          (c \Scaling_E a +_E g \Scaling_E (J a)) (w h s x)) (turn_split K E c g h s a ((V s) x) ((V s) y) (J a) (J ((V s) x)))
+    show |(U h) ((V s) x) -_E ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x))))|_E <= h * (d + d + (d + d))
+      by transport (Vec E) (z. |z|_E <= h * (d + d + (d + d))) (a -_E ((V s) x -_E h \Scaling_E ((V s) y)) +_E (c - 1) \Scaling_E a +_E
+        ((g - h * s) \Scaling_E (J a) +_E (h * s) \Scaling_E (J a -_E J ((V s) x))))
+        ((U h) ((V s) x) -_E ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x)))))
+        (eq_sym (Vec E) ((U h) ((V s) x) -_E ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x)))))
+          (a -_E ((V s) x -_E h \Scaling_E ((V s) y)) +_E (c - 1) \Scaling_E a +_E
+          ((g - h * s) \Scaling_E (J a) +_E (h * s) \Scaling_E (J a -_E J ((V s) x)))) e)
+        (four_parts_small K E (a -_E ((V s) x -_E h \Scaling_E ((V s) y))) ((c - 1) \Scaling_E a) ((g - h * s) \Scaling_E (J a))
+          ((h * s) \Scaling_E (J a -_E J ((V s) x))) h d (orbit_carried_near em K E J jl jb Co Si cs U V u v w s h d x y n)
+          (small_multiple_below em K E J jl jb Co Si cs U V u v w h q d (|x|_E) h0 q0 l (c - 1) (snd f) a na)
+          (small_multiple_below em K E J jl jb Co Si cs U V u v w h q d (|x|_E) h0 q0 l (g - h * s) (fst f) (J a)
+            (fle_trans K (|J a|_E) (|a|_E) (|x|_E) (shrinks em K E J jl jb Co Si cs U V u v w J jb a) na))
+            (turned_change_small em K E J jl jb Co Si cs U V u v w h s d t h0 m x o))
+  qed ;
+Schema moved_slope_within (s d q t r e : Scalar) (x y : Vec E) (q0 : 0 < q)
+  (n1 : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r) -> IsNear K E (h * d) ((U h) x) (x -_E h y)))
+    (n2 : FlatWithin K Co Si cs (|s|) q r) (l : |x|_E * q <= d) (n3 : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r) -> IsNear K E t ((U h) x) x))
+      (m : |s| * t <= d) (f : d + d + (d + d) = e)
+    (h : Scalar) (h0 : 0 <= h) (i : h <= r) : IsNear K E (h * e) ((U h) ((V s) x)) ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x)))) :=
+  (transport Scalar (z. IsNear K E (h * z) ((U h) ((V s) x)) ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x))))) (d + d + (d + d)) e f
+    (moved_slope_at em K E J jl jb Co Si cs U V u v w s h d q t x y h0 (fst q0) (n1 h h0 i) (n2 h h0 i s (fle_refl K (|s|))) l (n3 h h0 i) m)) ;
+Schema moved_slope_small (s d q t e : Scalar) (x y : Vec E) (q0 : 0 < q) (l : |x|_E * q <= d) (m : |s| * t <= d) (f : d + d + (d + d) = e) (r1 r2 r3 : Scalar)
+  (p1 : 0 < r1) (p2 : 0 < r2) (p3 : 0 < r3)
+    (n1 : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r1) -> IsNear K E (h * d) ((U h) x) (x -_E h y))) (n2 : FlatWithin K Co Si cs (|s|) q r2)
+      (n3 : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r3) -> IsNear K E t ((U h) x) x))
+    : (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((U h) ((V s) x))
+      ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x)))))) :=
+  (exists_elim (r4. o. exists_elim (r. j. exists_intro (d. Both (0 < d)
+    (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((U h) ((V s) x))
+    ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x)))))) r
+      (both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r) -> IsNear K E (h * e) ((U h) ((V s) x))
+        ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x))))) (fst j)
+        (fn (h : Scalar) (h0 : 0 <= h) (i : h <= r) => moved_slope_within em K E J jl jb Co Si cs U V u v w s d q t r e x y q0
+          (fn (h : Scalar) (h0 : 0 <= h) (i : h <= r) => n1 h h0 (fle_trans K h r r1 i (fle_trans K r r4 r1 (fst (snd j)) (fst (snd o)))))
+          (fn (h : Scalar) (h0 : 0 <= h) (i : h <= r) => n2 h h0 (fle_trans K h r r2 i (fle_trans K r r4 r2 (fst (snd j)) (snd (snd o))))) l
+            (fn (h : Scalar) (h0 : 0 <= h) (i : h <= r) => n3 h h0 (fle_trans K h r r3 i (snd (snd j)))) m f h h0 i)))
+      (smaller_above K r4 r3 0 (fst o) p3)) (smaller_above K r1 r2 0 p1 p2)) ;
+Schema moved_slope_flat (s d e : Scalar) (d0 : 0 < d) (f : d + d + (d + d) = e) (x y : Vec E) (q t : Scalar) (l : Both (0 < q) (|x|_E * q <= d))
+  (m : Both (0 < t) (|s| * t <= d)) (r1 : Scalar) (n1 : Both (0 < r1) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r1) -> IsNear K E (h * d) ((U h) x)
+  (x -_E h y))) : (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((U h) ((V s) x))
+  ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x)))))) :=
+  (exists_elim (r2. n2. exists_elim (r3. n3. moved_slope_small em K E J jl jb Co Si cs U V u v w s d q t e x y (fst l) (snd l) (snd m) f r1 r2 r3 (fst n1)
+    (fst n2) (fst n3) (snd n1) (snd n2) (snd n3))
+    ((snd (snd (snd (snd u)))) x t (fst m))) (flat_within K Co Si cs (|s|) q (fabs_nonneg K s) (fst l))) ;
+Schema moved_slope_by (s d e : Scalar) (d0 : 0 < d) (f : d + d + (d + d) = e) (x y : Vec E)
+  (n : (Exists (r1 : Scalar) * Both (0 < r1) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r1) -> IsNear K E (h * d) ((U h) x) (x -_E h y)))) :
+  (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((U h) ((V s) x))
+  ((V s) x -_E h \Scaling_E ((V s) y -_E s \Scaling_E (J ((V s) x)))))) :=
+  (exists_elim (r1. n1. exists_elim (q. l. exists_elim (t. m. moved_slope_flat em K E J jl jb Co Si cs U V u v w s d e d0 f x y q t l m r1 n1)
+    (short_enough K (|s|) (fabs_nonneg K s) d d0)) (short_enough K (|x|_E) (norm_nonneg K E x) d d0)) n) ;
+Schema quarter_part_pos (e : Scalar) (e0 : 0 < e) : 0 < half * (half * e) := (fhalf_of_pos K (half * e) (fhalf_of_pos K e e0)) ;
+Schema weyl_moved_slope (s : Scalar) (x y : Vec E) (k : HasSlope0 K E U x y) : HasSlope0 K E U ((V s) x) ((V s) y -_E s \Scaling_E (J ((V s) x))) :=
+  (fn (e : Scalar) (e0 : 0 < e) => moved_slope_by em K E J jl jb Co Si cs U V u v w s (half * (half * e)) e
+    (quarter_part_pos em K E J jl jb Co Si cs U V u v w e e0) (four_quarters K e) x y
+    (k (half * (half * e)) (quarter_part_pos em K E J jl jb Co Si cs U V u v w e e0))) ;
+End ;
+
+# ---- limits along 1, 1/2, 1/3, ... ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) ;
+open normed_signs K ;
+Schema limit_along (F : (Pi (h : Scalar) -> Vec E)) (p : Vec E) (n : (Forall (e : Scalar) (e0 : 0 < e) ->
+  (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 < h) (i : h <= d) -> IsNear K E e (F h) p)))) : HasLimit K E
+  (fn (k : Nat) => F (freciprocal K k)) p :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d. i. exists_elim (N. m. exists_intro
+    (N. (Forall (k : Nat) -> IsNear K E e (F (freciprocal K (nadd N k))) p)) N
+    (fn (k : Nat) => (snd i) (freciprocal K (nadd N k)) (freciprocal_pos K (nadd N k)) (m k)))
+      (freciprocals_vanish em K complete d (fst i))) (n e e0)) ;
+Schema slope0_of_difference (T : TimeFamily K E) (l : FamilyLinear K E T) (x y a b : Vec E) (h : HasSlope0 K E T x y) (k : HasSlope0 K E T a b)
+  : HasSlope0 K E T (x -_E a) (y -_E b) :=
+  (slope0_sum K E T l x y (-_E a) (-_E b) h (transport (Vec E) (z. HasSlope0 K E T (-_E a) z) ((-1) b) (-_E b) (scaled_minus_one K E b)
+    (transport (Vec E) (z. HasSlope0 K E T z ((-1) b)) ((-1) a) (-_E a) (scaled_minus_one K E a) (slope0_scaled K E T l (-1) a b k)))) ;
+Section (T : TimeFamily K E) (t : IsContractionGroup K E T) (B : IsBanach K E) (cc : CountableChoice (Path K E))
+  (us : UniqueChoice (rel (ring K)) (el (vecs E))) ;
+# (x - T(h) x)/h
+abbrevTerm quotientAt (x : Vec E) (h : Scalar) : Vec E := inv h \Scaling_E (x -_E (T h) x) ;
+Schema first_quotient_near (x y : Vec E) (e h : Scalar) (h0 : 0 < h) (n : IsNear K E (h * e) ((T h) x) (x -_E h y)) : IsNear K E e
+  (quotientAt em K complete E T t B cc us x h) y :=
+  (mean_near em K E complete T (fst t) (group_semigroup K E T t) (group_contraction K E T t) (snd (snd (snd (snd t)))) B cc us h e h0 y (x -_E (T h) x)
+    (transport Scalar (z. z <= h * e) (|(T h) x -_E (x -_E h y)|_E) (|x -_E (T h) x -_E h y|_E)
+      (eq_trans Scalar (|(T h) x -_E (x -_E h y)|_E) (| -_E (x -_E (T h) x -_E h y)|_E) (|x -_E (T h) x -_E h y|_E)
+      (norm_eq K E ((T h) x -_E (x -_E h y)) (-_E (x -_E (T h) x -_E h y)) (calc (T h) x -_E (x -_E h y) =_E -_E (x -_E (T h) x -_E h y) by algebra))
+        (norm_neg K E (x -_E (T h) x -_E h y))) n)) ;
+Schema quotient_limit (x y : Vec E) (s : HasSlope0 K E T x y) : HasLimit K E (fn (k : Nat) => quotientAt em K complete E T t B cc us x (freciprocal K k)) y :=
+  (limit_along em K complete E (fn (h : Scalar) => quotientAt em K complete E T t B cc us x h) y
+    (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d. i. exists_intro (d. Both (0 < d)
+    (Forall (h : Scalar) (h0 : 0 < h) (i : h <= d) -> IsNear K E e (quotientAt em K complete E T t B cc us x h) y)) d
+      (both (0 < d) (Forall (h : Scalar) (h0 : 0 < h) (i : h <= d) -> IsNear K E e (quotientAt em K complete E T t B cc us x h) y) (fst i)
+        (fn (h : Scalar) (h0 : 0 < h) (l : h <= d) => first_quotient_near em K complete E T t B cc us x y e h h0 ((snd i) h (fst h0) l)))) (s e e0))) ;
+Schema slopes_closed (uc : UniqueChoice (Sigma (t : rel (ring K)) * el (vecs E)) (el (vecs E))) : KeepsLimits K E E (x. y. HasSlope0 K E T x y) :=
+  (generated_closed em K E complete B cc uc (x. y. HasSlope0 K E T x y) T
+    (generated_parts K E (x. y. HasSlope0 K E T x y) T (fst t) (group_semigroup K E T t) (group_contraction K E T t) (snd (snd (snd (snd t))))
+    (fn (x y : Vec E) (h : HasSlope0 K E T x y) => h) (fn (x y : Vec E) (h : HasSlope0 K E T x y) => h))) ;
+End ;
+End ;
+
+# ---- P Q - Q P ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (B : IsBanach K E) (cc : CountableChoice (Path K E))
+  (us : UniqueChoice (rel (ring K)) (el (vecs E))) (uc : UniqueChoice (Sigma (t : rel (ring K)) * el (vecs E)) (el (vecs E)))
+  (J : Fun K E E) (jl : IsLinear K E E J) (jb : BoundedBy K E E J (rone (ring K)))
+  (Co Si : (Pi (r : rel (ring K)) -> rel (ring K))) (cs : IsCosineSine K Co Si) (U V : TimeFamily K E) (u : IsContractionGroup K E U)
+    (v : IsContractionGroup K E V) (w : HasWeylRelation K E J Co Si U V) ;
+open normed_signs K ;
+let Quot := (fn (x : Vec E) (h : Scalar) => quotientAt em K complete E V v B cc us x h) ;
+Schema quotient_of_turned (h : Scalar) (h0 : 0 < h) (y k : Vec E) : inv h \Scaling_E (y -_E ((V h) y -_E h \Scaling_E k)) =_E Quot y h +_E k :=
+  (calc inv h \Scaling_E (y -_E ((V h) y -_E h \Scaling_E k)) =_E inv h \Scaling_E (y -_E (V h) y +_E h \Scaling_E k) by algebra =_E inv h \Scaling_E
+    (y -_E (V h) y) +_E inv h \Scaling_E (h \Scaling_E k) by scaled_add K E (inv h) (y -_E (V h) y) (h \Scaling_E k)
+    =_E inv h \Scaling_E (y -_E (V h) y) +_E (inv h * h) \Scaling_E k by sym mul_scaled K E (inv h) h k at inv h \Scaling_E
+      (h \Scaling_E k) =_E inv h \Scaling_E (y -_E (V h) y) +_E 1 \Scaling_E k by eq_map Scalar (Vec E) (z. z \Scaling_E k) (inv h * h) 1
+      (finv_left K h (fpos_ne_zero K h h0)) at (inv h * h) \Scaling_E k =_E inv h \Scaling_E (y -_E (V h) y) +_E k by one_scaled K E k at 1 \Scaling_E k) ;
+Schema weyl_quotient_slope (h : Scalar) (h0 : 0 < h) (x y : Vec E) (a : HasSlope0 K E U x y) : HasSlope0 K E U (Quot x h) (Quot y h +_E J ((V h) x)) :=
+  (transport (Vec E) (z. HasSlope0 K E U (Quot x h) z) (inv h \Scaling_E (y -_E ((V h) y -_E h \Scaling_E (J ((V h) x))))) (Quot y h +_E J ((V h) x))
+    (quotient_of_turned em K complete E B cc us uc J jl jb Co Si cs U V u v w h h0 y (J ((V h) x)))
+    (slope0_scaled K E U (fst u) (inv h) (x -_E (V h) x) (y -_E ((V h) y -_E h \Scaling_E (J ((V h) x))))
+      (slope0_of_difference em K complete E U (fst u) x y ((V h) x) ((V h) y -_E h \Scaling_E (J ((V h) x))) a
+      (weyl_moved_slope em K E J jl jb Co Si cs U V u v w h x y a)))) ;
+Schema turned_limit (x : Vec E) : HasLimit K E (fn (k : Nat) => J ((V (freciprocal K k)) x)) (J x) :=
+  (limit_along em K complete E (fn (h : Scalar) => J ((V h) x)) (J x) (fn (e : Scalar) (e0 : 0 < e) => exists_elim
+    (d. i. exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 < h) (i : h <= d) -> IsNear K E e (J ((V h) x)) (J x))) d
+      (both (0 < d) (Forall (h : Scalar) (h0 : 0 < h) (i : h <= d) -> IsNear K E e (J ((V h) x)) (J x)) (fst i) (fn (h : Scalar) (h0 : 0 < h) (l : h <= d) =>
+        calc |J ((V h) x) -_E J x|_E = |J ((V h) x -_E x)|_E by norm_eq K E (J ((V h) x) -_E J x) (J ((V h) x -_E x))
+          (eq_sym (Vec E) (J ((V h) x -_E x)) (J ((V h) x) -_E J x) (linear_sub K E E J jl ((V h) x) x)) at |J ((V h) x) -_E J x|_E
+          <= |(V h) x -_E x|_E by shrinks em K E J jl jb Co Si cs U V u v w J jb ((V h) x -_E x) <= e by (snd i) h (fst h0) l)))
+            ((snd (snd (snd (snd v)))) x e e0))) ;
+# With U(t) = e^(itP) and V(t) = e^(itQ): y = -i P x, z = -i Q x and r = -i Q y. Then z is in the domain of P, and -i P z = r + i x.
+Schema weyl_slopes (x y z r : Vec E) (a : HasSlope0 K E U x y) (b : HasSlope0 K E V x z) (c : HasSlope0 K E V y r) : HasSlope0 K E U z (r +_E J x) :=
+  (((slopes_closed em K complete E U u B cc us uc) (fn (k : Nat) => Quot x (freciprocal K k))
+    (fn (k : Nat) => Quot y (freciprocal K k) +_E J ((V (freciprocal K k)) x))
+    (fn (k : Nat) => weyl_quotient_slope em K complete E B cc us uc J jl jb Co Si cs U V u v w (freciprocal K k) (freciprocal_pos K k) x y a)) z (r +_E J x)
+    (quotient_limit em K complete E V v B cc us x z b) (limit_of_sum K E (fn (k : Nat) => Quot y (freciprocal K k))
+      (fn (k : Nat) => J ((V (freciprocal K k)) x)) r (J x) (quotient_limit em K complete E V v B cc us y r c)
+      (turned_limit em K complete E B cc us uc J jl jb Co Si cs U V u v w x))) ;
+End ;
+
+# ---- the generators P and Q in a Hilbert space ----
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (n : Map (vectors E) (additive (ring (cf_reals (field_of E))))) (nq : NormOf E n)
+  (i : el (additive (cf_ring (field_of E)))) (u : IsImaginaryNumber E i) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Schema i_squared_acts (x : Vec) : i \Scaling (i \Scaling x) = - x := (eq_trans Vec (i \Scaling (i \Scaling x)) (complex (-_R 1_R) \Scaling x) (- x)
+  (imaginary_twice E i u x) (scaled_minus_one Reals N x)) ;
+Schema opposite_of_twice (x y : Vec) (e : x = i \Scaling y) : - (i \Scaling x) = y :=
+  (calc - (i \Scaling x) = - (i \Scaling (i \Scaling y)) by e = - (- y) by i_squared_acts em E h n nq i u y = y by algebra) ;
+Section (one : complex 1_R =_C rone (cf_ring (field_of E))) (cc : CountableChoice (Path Reals (normedFrom E n nq))) (us : UniqueChoice Real Vec)
+  (uc : UniqueChoice (Sigma (t : Real) * el (vectors E)) (el (vectors E)))
+  (Co Si : (Pi (r : Real) -> Real)) (cs : IsCosineSine Reals Co Si) (U V : (Pi (t : Real) -> Operator E)) (gU : IsUnitaryFlow E n nq U)
+    (gV : IsUnitaryFlow E n nq V) (w : HasWeylRelation Reals N (fn (x : Vec) => i \Scaling x) Co Si U V) ;
+let P := (generatorGraph E n nq U gU i u one) ;
+let Q := (generatorGraph E n nq V gV i u one) ;
+Schema turning_linear : IsLinear Reals N N (fn (x : Vec) => i \Scaling x) :=
+  (both (Forall (x y : Vec) -> i \Scaling (x + y) = i \Scaling x + i \Scaling y)
+    (Forall (r : Real) (x : Vec) -> i \Scaling (complex r \Scaling x) = complex r \Scaling (i \Scaling x))
+    (fn (x y : Vec) => scale_sum_of_vectors E i x y) (fn (r : Real) (x : Vec) => eq_trans Vec (i \Scaling (complex r \Scaling x))
+      ((i *_C complex r) \Scaling x) (complex r \Scaling (i \Scaling x)) (scale_product E i (complex r) x)
+      (eq_trans Vec ((i *_C complex r) \Scaling x) ((complex r *_C i) \Scaling x) (complex r \Scaling (i \Scaling x))
+        (eq_map Complex Vec (z. z \Scaling x) (i *_C complex r) (complex r *_C i) (rmul_comm (cf_ring (field_of E)) i (complex r)))
+        (eq_sym Vec (complex r \Scaling (i \Scaling x)) ((complex r *_C i) \Scaling x) (scale_product E (complex r) i x))))) ;
+Schema turning_shrinks : BoundedBy Reals N N (fn (x : Vec) => i \Scaling x) 1_R :=
+  (fn (x : Vec) => fle_of_eq Reals (n (i \Scaling x)) (1_R *_R n x) (eq_trans Real (n (i \Scaling x)) (n x) (1_R *_R n x)
+  (imaginary_keeps_norm E n nq U gU i u one x) (eq_sym Real (1_R *_R n x) (n x) (rone_left (ring Reals) (n x))))) ;
+# the slope of U at z, for x, P x and Q x as in the theorem
+Schema canonical_slope (x y z r : Vec) (a : HasSlope0 Reals N U x y) (b : HasSlope0 Reals N V x z) (c : HasSlope0 Reals N V y r) : HasSlope0 Reals N U z
+  (r + i \Scaling x) :=
+  (weyl_slopes em Reals (fst h) N (hilbert_is_banach E n nq h) cc us uc (fn (x : Vec) => i \Scaling x)
+    (turning_linear em E h n nq i u one cc us uc Co Si cs U V gU gV w) (turning_shrinks em E h n nq i u one cc us uc Co Si cs U V gU gV w) Co Si cs U V
+    (snd gU) (snd gV) w x y z r a b c) ;
+Schema minus_slope (x y : Vec) (s : HasSlope0 Reals N V x y) : HasSlope0 Reals N V (- x) (- y) :=
+  (transport Vec (z. HasSlope0 Reals N V (- x) z) (scaled N (-_R 1_R) y) (- y) (scaled_minus_one Reals N y)
+    (transport Vec (z. HasSlope0 Reals N V z (scaled N (-_R 1_R) y)) (scaled N (-_R 1_R) x) (- x) (scaled_minus_one Reals N x)
+    (slope0_scaled Reals N V (fst (snd gV)) (-_R 1_R) x y s))) ;
+Schema back_slope (p y r : Vec) (e : p = i \Scaling y) (s : HasSlope0 Reals N V p r) : HasSlope0 Reals N V y (- (i \Scaling r)) :=
+  (transport Vec (z. HasSlope0 Reals N V z (- (i \Scaling r))) (- (i \Scaling p)) y (opposite_of_twice em E h n nq i u p y e)
+    (minus_slope em E h n nq i u one cc us uc Co Si cs U V gU gV w (i \Scaling p) (i \Scaling r) (imaginary_slope E n nq V gV i u one p r s))) ;
+Schema commutator_value (x r : Vec) : i \Scaling (i \Scaling (- (i \Scaling r) + i \Scaling x)) = i \Scaling r - i \Scaling x :=
+  (calc i \Scaling (i \Scaling (- (i \Scaling r) + i \Scaling x)) = - (- (i \Scaling r) + i \Scaling x) by i_squared_acts em E h n nq i u
+  (- (i \Scaling r) + i \Scaling x) = i \Scaling r - i \Scaling x by algebra) ;
+Schema commutation_from_slopes (x y z t : Vec) (a : HasSlope0 Reals N U x y) (b : HasSlope0 Reals N V x z) (c : HasSlope0 Reals N V y (- (i \Scaling t))) : P
+  (i \Scaling z) (i \Scaling t - i \Scaling x) :=
+  (transport Vec (v. P (i \Scaling z) v) (i \Scaling (i \Scaling (- (i \Scaling t) + i \Scaling x))) (i \Scaling t - i \Scaling x)
+    (commutator_value em E h n nq i u one cc us uc Co Si cs U V gU gV w x t)
+    (generator_pair E n nq U gU i u one (i \Scaling z) (i \Scaling (- (i \Scaling t) + i \Scaling x))
+      (imaginary_slope E n nq U gU i u one z (- (i \Scaling t) + i \Scaling x)
+      (canonical_slope em E h n nq i u one cc us uc Co Si cs U V gU gV w x y z (- (i \Scaling t)) a b c)))) ;
+Schema commutation_of_values (x p q r y z t : Vec) (a : HasSlope0 Reals N U x y) (ep : p = i \Scaling y) (b : HasSlope0 Reals N V x z) (eq : q = i \Scaling z)
+  (c : HasSlope0 Reals N V p t) (er : r = i \Scaling t) : P q (r - i \Scaling x) :=
+  (transport Vec (v. P v (r - i \Scaling x)) (i \Scaling z) q (eq_sym Vec q (i \Scaling z) eq)
+    (transport Vec (v. P (i \Scaling z) (v - i \Scaling x)) (i \Scaling t) r (eq_sym Vec r (i \Scaling t) er)
+    (commutation_from_slopes em E h n nq i u one cc us uc Co Si cs U V gU gV w x y z t a b
+      (back_slope em E h n nq i u one cc us uc Co Si cs U V gU gV w p y t ep c)))) ;
+# If P x = p, Q x = q and Q p = r, then P q = r - i x, that is P Q x = Q P x - i x.
+Schema canonical_commutation (x p q r : Vec) (a : P x p) (b : Q x q) (c : Q p r) : P q (r - i \Scaling x) :=
+  (exists_elim (y. s. exists_elim (z. k. exists_elim (t. m. commutation_of_values em E h n nq i u one cc us uc Co Si cs U V gU gV w x p q r y z t (fst s)
+    (snd s) (fst k) (snd k) (fst m) (snd m)) c) b) a) ;
+End ;
+End ;

@@ -1,0 +1,153 @@
+# texts/schroedinger/turned_dyson.obt
+# Duhamel's formula and the Dyson series for the semigroups of ZA and Z(A + V), where Z is a linear isometry, on a Banach space. For chapter 3 of the author's thesis on
+# Schroedinger operators (#19): there Z is the multiplication by a complex number of size 1, so P(t) = e^(-tZA) and T(t) = e^(-tZ(A + V)) are the semigroups of A and A + V
+# on a ray in the complex plane.
+#
+# How to read the names:
+#   G                the graph of A; J is its resolvent (1 + A)^(-1), and w - J w = A J w
+#   turnedRest       w -> Z(A J w), the operator ZA on its domain, which is given as E itself through J (resolvent_domain.obt)
+#   turned V         w -> Z(V w)
+#   IsTurnedSemigroup T G    each T(t) is linear, and for t >= 0 it commutes with Z and with the operator A of G, and -ZA x is the derivative of T(t) x at t = 0 for x in the domain of A
+# Proved: turned_duhamel, turned_dyson_bound, turned_dyson_series, turned_term_bound (|A(n)(t) x| <= |x| (Mt)^n/n!).
+# [WHY] Z has to be an isometry, because the norm |J w| + |ZA J w| has to be equivalent to |w| with the constants of IsGraphNorm. So a complex number z is written as t Z
+# with t = |z|.
+use "schroedinger_semigroup.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+abbrevTerm turned (Z V : Fun K E E) : Fun K E E := (fn (w : Vec E) => Z (V w)) ;
+abbrevTerm turnedRest (Z J : Fun K E E) : Fun K E E := (fn (w : Vec E) => Z (w -_E J w)) ;
+# Z is linear and |Z x| = |x|.
+# Example: Z x = i x on a complex space.
+# Counterexample: Z x = 2 x.
+abbrevFm IsLinearIsometry (Z : Fun K E E) := Both (IsLinear K E E Z) (Forall (x : Vec E) -> |Z x|_E = |x|_E) ;
+# T is the semigroup of -ZA, where G is the graph of A.
+# Example: E = C, A x = a x, Z x = i x and T(t) x = e^(-ita) x.
+# Counterexample: the same A and Z with T(t) x = e^(-ta) x, if a is not 0.
+abbrevFm IsTurnedSemigroup (Z : Fun K E E) (G(x : Vec E)(y : Vec E) : prop) (T : TimeFamily K E) :=
+  (Both (FamilyLinear K E T) (Both (IsSemigroup K E T) (Both (StronglyContinuous K E T)
+    (Both (Forall (x y : Vec E) (g : G x y) -> HasSlope0 K E T x (Z y))
+      (Both (Forall (t : Scalar) (t0 : 0 <= t) (x y : Vec E) (g : G x y) -> G ((T t) x) ((T t) y))
+        (Forall (t : Scalar) (t0 : 0 <= t) (x : Vec E) -> (T t) (Z x) =_E Z ((T t) x))))))) ;
+
+# The A(n) are the terms of a Dyson series for T: A(0) = P and -A(n + 1)(t) x is the integral of P(t - s) V A(n)(s) x over 0 <= s <= t <= b; |A(n)(t) x| <= |x| (Mt)^n/n!;
+# the sum of the first n terms differs from T(t) x by at most B |x| (Mt)^n/n!; and it converges to T(t) in the operator norm, uniformly for 0 <= t <= b.
+# Example: on R, P(t) = 1, V x = x, T(t) x = e^(-t) x, A(n)(t) x = (-t)^n/n! x, M = 1 and B = 1.
+# Counterexample: the same with T(t) = 1.
+abbrevFm IsDysonExpansion (P T : TimeFamily K E) (V : Fun K E E) (M b B : Scalar) (N : (Pi (n : Nat) -> TimeFamily K E)) :=
+  (Both (IsDysonSequence K E P V b N)
+    (Both (Forall (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> |((N n) t) x|_E <= |x|_E * expTerm K (M * t) n)
+      (Both (Forall (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> |(T t) x -_E sumOfTerms K E N n t x|_E <= B * |x|_E * expTerm K (M * t) n)
+        (Forall (e : Scalar) (e0 : 0 < e) -> Eventually (n. (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> |(T t) x -_E sumOfTerms K E N n t x|_E <= e * |x|_E)))))) ;
+
+Schema composed_is_linear (Z V : Fun K E E) (z : IsLinear K E E Z) (l : IsLinear K E E V) : IsLinear K E E (fn (w : Vec E) => Z (V w)) :=
+  (both (Forall (x y : Vec E) -> Z (V (x +_E y)) =_E Z (V x) +_E Z (V y)) (Forall (c : Scalar) (x : Vec E) -> Z (V (c x)) =_E c \Scaling_E Z (V x))
+    (fn (x y : Vec E) => eq_trans (Vec E) (Z (V (x +_E y))) (Z (V x +_E V y)) (Z (V x) +_E Z (V y)) (eq_map (Vec E) (Vec E) (v. Z v) (V (x +_E y)) (V x +_E V y) ((fst l) x y)) ((fst z) (V x) (V y)))
+    (fn (c : Scalar) (x : Vec E) => eq_trans (Vec E) (Z (V (c x))) (Z (c \Scaling_E V x)) (c \Scaling_E Z (V x)) (eq_map (Vec E) (Vec E) (v. Z v) (V (c x)) (c \Scaling_E V x) ((snd l) c x)) ((snd z) c (V x)))) ;
+Section (Z : Fun K E E) (iz : IsLinearIsometry K E Z) ;
+Schema turned_bounded (V : Fun K E E) (M : Scalar) (v : BoundedBy K E E V M) : BoundedBy K E E (fn (w : Vec E) => Z (V w)) M :=
+  (fn (x : Vec E) => transport Scalar (r. r <= M * |x|_E) (|V x|_E) (|Z (V x)|_E) (eq_sym Scalar (|Z (V x)|_E) (|V x|_E) ((snd iz) (V x))) (v x)) ;
+Section (G(x : Vec E)(y : Vec E) : prop) (J : Fun K E E) (u : IsUnitResolvent K E (x. y. G x y) J) ;
+Schema turned_rest_linear : IsLinear K E E (turnedRest K E Z J) := (composed_is_linear K E Z (restOf K E J) (fst iz) (rest_linear K E (x. y. G x y) J u)) ;
+Schema turned_graph_norm : IsGraphNorm K E E J (turnedRest K E Z J) :=
+  (both (BoundedBy K E E J 1) (Both (BoundedBy K E E (turnedRest K E Z J) 1) (Forall (w : Vec E) -> |w|_E <= |J w|_E + |Z (w -_E J w)|_E)) (snd (fst (snd u)))
+    (both (BoundedBy K E E (turnedRest K E Z J) 1) (Forall (w : Vec E) -> |w|_E <= |J w|_E + |Z (w -_E J w)|_E) (turned_bounded K E Z iz (restOf K E J) 1 (snd (snd u)))
+      (fn (w : Vec E) => transport Scalar (r. |w|_E <= |J w|_E + r) (|w -_E J w|_E) (|Z (w -_E J w)|_E) (eq_sym Scalar (|Z (w -_E J w)|_E) (|w -_E J w|_E) ((snd iz) (w -_E J w)))
+        ((snd (snd (graph_norm_from_resolvent K E (x. y. G x y) J u))) w)))) ;
+Schema turned_rest_generates (P : TimeFamily K E) (i : (Forall (x y : Vec E) (g : G x y) -> HasSlope0 K E P x (Z y))) : GeneratesOn K E E J P (turnedRest K E Z J) :=
+  (fn (w : Vec E) => i (J w) (w -_E J w) (resolvent_pair K E (x. y. G x y) J u w)) ;
+Section (V : Fun K E E) (T : TimeFamily K E) (tT : IsTurnedSemigroup K E Z (x. y. (sumGraph K E (x. y. G x y) V) x y) T) ;
+let lT := (fst tT) ;
+let slopes := (fst (snd (snd (snd tT)))) ;
+let kept := (fst (snd (snd (snd (snd tT))))) ;
+let commutes := (snd (snd (snd (snd (snd tT))))) ;
+Schema value_in_sum (w : Vec E) : (sumGraph K E (x. y. G x y) V) (J w) (w -_E J w +_E V (J w)) := (sum_pair K E (x. y. G x y) J u V (J w) (w -_E J w) (resolvent_pair K E (x. y. G x y) J u w)) ;
+Schema turned_apart (w : Vec E) : Z (w -_E J w +_E V (J w)) =_E Z (w -_E J w) +_E Z (V (J w)) := ((fst (fst iz)) (w -_E J w) (V (J w))) ;
+Schema turned_generates_sum : GeneratesOn K E E J T (perturbed K E E J (turnedRest K E Z J) (turned K E Z V)) :=
+  (fn (w : Vec E) => transport (Vec E) (v. HasSlope0 K E T (J w) v) (Z (w -_E J w +_E V (J w))) (Z (w -_E J w) +_E Z (V (J w))) (turned_apart K E Z iz (x. y. G x y) J u V T tT w)
+    (slopes (J w) (w -_E J w +_E V (J w)) (value_in_sum K E Z iz (x. y. G x y) J u V T tT w))) ;
+let kv := (keptValue K E J V T) ;
+Section (t : Scalar) (t0 : 0 <= t) (w : Vec E) ;
+Schema kept_first : J ((kv t) w) =_E (T t) (J w) :=
+  (resolvent_back K E (x. y. G x y) J u ((T t) (J w)) ((T t) (w -_E J w +_E V (J w)) -_E V ((T t) (J w))) (kept t t0 (J w) (w -_E J w +_E V (J w)) (value_in_sum K E Z iz (x. y. G x y) J u V T tT w))) ;
+Schema kept_rest (x y : Vec E) : x +_E (y -_E V x) -_E x +_E V x =_E y := (calc x +_E (y -_E V x) -_E x +_E V x =_E y by algebra) ;
+Schema kept_second : (kv t) w -_E J ((kv t) w) +_E V (J ((kv t) w)) =_E (T t) (w -_E J w +_E V (J w)) :=
+  (eq_trans (Vec E) ((kv t) w -_E J ((kv t) w) +_E V (J ((kv t) w))) ((kv t) w -_E (T t) (J w) +_E V ((T t) (J w))) ((T t) (w -_E J w +_E V (J w)))
+    (eq_map (Vec E) (Vec E) (z. (kv t) w -_E z +_E V z) (J ((kv t) w)) ((T t) (J w)) (kept_first K E Z iz (x. y. G x y) J u V T tT t t0 w))
+    (kept_rest K E Z iz (x. y. G x y) J u V T tT t t0 w ((T t) (J w)) ((T t) (w -_E J w +_E V (J w))))) ;
+Schema kept_turned : Z ((kv t) w -_E J ((kv t) w)) +_E Z (V (J ((kv t) w))) =_E (T t) (Z (w -_E J w) +_E Z (V (J w))) :=
+  (eq_trans (Vec E) (Z ((kv t) w -_E J ((kv t) w)) +_E Z (V (J ((kv t) w)))) (Z ((T t) (w -_E J w +_E V (J w)))) ((T t) (Z (w -_E J w) +_E Z (V (J w))))
+    (eq_trans (Vec E) (Z ((kv t) w -_E J ((kv t) w)) +_E Z (V (J ((kv t) w)))) (Z ((kv t) w -_E J ((kv t) w) +_E V (J ((kv t) w)))) (Z ((T t) (w -_E J w +_E V (J w))))
+      (eq_sym (Vec E) (Z ((kv t) w -_E J ((kv t) w) +_E V (J ((kv t) w)))) (Z ((kv t) w -_E J ((kv t) w)) +_E Z (V (J ((kv t) w)))) (turned_apart K E Z iz (x. y. G x y) J u V T tT ((kv t) w)))
+      (eq_map (Vec E) (Vec E) (v. Z v) ((kv t) w -_E J ((kv t) w) +_E V (J ((kv t) w))) ((T t) (w -_E J w +_E V (J w))) (kept_second K E Z iz (x. y. G x y) J u V T tT t t0 w)))
+    (eq_trans (Vec E) (Z ((T t) (w -_E J w +_E V (J w)))) ((T t) (Z (w -_E J w +_E V (J w)))) ((T t) (Z (w -_E J w) +_E Z (V (J w))))
+      (eq_sym (Vec E) ((T t) (Z (w -_E J w +_E V (J w)))) (Z ((T t) (w -_E J w +_E V (J w)))) (commutes t t0 (w -_E J w +_E V (J w))))
+      (eq_map (Vec E) (Vec E) (v. (T t) v) (Z (w -_E J w +_E V (J w))) (Z (w -_E J w) +_E Z (V (J w))) (turned_apart K E Z iz (x. y. G x y) J u V T tT w)))) ;
+End ;
+Schema turned_keeps_domain : KeepsDomain K E E J (perturbed K E E J (turnedRest K E Z J) (turned K E Z V)) T kv :=
+  (fn (t : Scalar) (t0 : 0 <= t) (w : Vec E) => both (J ((kv t) w) =_E (T t) (J w)) (Z ((kv t) w -_E J ((kv t) w)) +_E Z (V (J ((kv t) w))) =_E (T t) (Z (w -_E J w) +_E Z (V (J w))))
+    (kept_first K E Z iz (x. y. G x y) J u V T tT t t0 w) (kept_turned K E Z iz (x. y. G x y) J u V T tT t t0 w)) ;
+End ;
+End ;
+End ;
+End ;
+
+# ---- the theorems of duhamel.obt and dyson.obt ----
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) ;
+open normed_signs K ;
+# [WHY] dyson_series once more with variables for the operators ZV and ZA. Cited with these operators themselves the checker refuses it, with a message about levels.
+Schema dyson_series_as_sums (P : TimeFamily K E) (lP : FamilyLinear K E P) (sP : IsSemigroup K E P) (cP : StronglyContinuous K E P) (c : IsContraction K E P)
+  (V : Fun K E E) (lV : IsLinear K E E V) (M : Scalar) (M0 : 0 <= M) (v : BoundedBy K E E V M)
+  (T : TimeFamily K E) (lT : FamilyLinear K E T) (sT : IsSemigroup K E T) (cT : StronglyContinuous K E T) (b B : Scalar) (b0 : 0 < b) (B0 : 0 <= B) (p : BoundedUpTo K E T b B)
+  (J D : Fun K E E) (lJ : IsLinear K E E J) (lD : IsLinear K E E D) (g : IsGraphNorm K E E J D) (gP : GeneratesOn K E E J P D) (gT : GeneratesOn K E E J T (perturbed K E E J D V))
+  (R : TimeFamily K E) (kd : KeepsDomain K E E J (perturbed K E E J D V) T R) (image : MeetsEachBall K E (ImageOf K E E J)) (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E))
+  (N : (Pi (n : Nat) -> TimeFamily K E)) (a : IsDysonSequence K E P V b N) (e : Scalar) (e0 : 0 < e)
+  : Eventually (n. (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> |(T t) x -_E sumOfTerms K E N n t x|_E <= e * |x|_E)) :=
+  (dyson_series em K E complete P lP sP cP c V lV M M0 v T lT sT cT b B b0 B0 p E J D lJ lD g gP gT R kd image ban cc uv N a e e0) ;
+Section (Z : Fun K E E) (iz : IsLinearIsometry K E Z) (G(x : Vec E)(y : Vec E) : prop) (J : Fun K E E) (u : IsUnitResolvent K E (x. y. G x y) J) (dense : MeetsEachBall K E (domainOf K E (x. y. G x y)))
+  (P : TimeFamily K E) (tP : IsTurnedSemigroup K E Z (x. y. G x y) P) (c : IsContraction K E P)
+  (V : Fun K E E) (lV : IsLinear K E E V) (M : Scalar) (M0 : 0 <= M) (v : BoundedBy K E E V M)
+  (T : TimeFamily K E) (tT : IsTurnedSemigroup K E Z (x. y. (sumGraph K E (x. y. G x y) V) x y) T) (b B : Scalar) (b0 : 0 < b) (B0 : 0 <= B) (below : BoundedUpTo K E T b B)
+  (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E)) ;
+let ZV := (turned K E Z V) ;
+let D := (turnedRest K E Z J) ;
+let R := (keptValue K E J V T) ;
+let lJ := (unit_resolvent_linear K E (x. y. G x y) J u) ;
+let lD := (turned_rest_linear K E Z iz (x. y. G x y) J u) ;
+let lZ := (composed_is_linear K E Z V (fst iz) lV) ;
+let vZ := (turned_bounded K E Z iz V M v) ;
+let norms := (turned_graph_norm K E Z iz (x. y. G x y) J u) ;
+let image := (resolvent_image_dense K E (x. y. G x y) J u dense) ;
+let slopesP := (turned_rest_generates K E Z iz (x. y. G x y) J u P (fst (snd (snd (snd tP))))) ;
+let slopesT := (turned_generates_sum K E Z iz (x. y. G x y) J u V T tT) ;
+let keeps := (turned_keeps_domain K E Z iz (x. y. G x y) J u V T tT) ;
+let lP := (fst tP) ;
+let sP := (fst (snd tP)) ;
+let cP := (fst (snd (snd tP))) ;
+let lT := (fst tT) ;
+let sT := (fst (snd tT)) ;
+let cT := (fst (snd (snd tT))) ;
+Schema turned_duhamel (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : IsCurveIntegral K E (duhamelCurve K E P ZV T t x) 0 t ((P t) x -_E (T t) x) :=
+  (duhamel em K E complete P lP sP cP c ZV lZ M M0 vZ T lT sT cT b B b0 B0 below E J D lJ lD norms slopesP slopesT R keeps ban cc uv image t t0 tb x) ;
+Section (N : (Pi (n : Nat) -> TimeFamily K E)) (a : IsDysonSequence K E P ZV b N) ;
+Schema turned_dyson_bound (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) (n : Nat) : |(T t) x -_E sumOfTerms K E N n t x|_E <= B * |x|_E * expTerm K (M * t) n :=
+  (dyson_series_bound em K E complete P lP sP cP c ZV lZ M M0 vZ T lT sT cT b B b0 B0 below E J D lJ lD norms slopesP slopesT R keeps image ban cc uv N a t t0 tb x n) ;
+Schema turned_dyson_series (e : Scalar) (e0 : 0 < e) : Eventually (n. (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> |(T t) x -_E sumOfTerms K E N n t x|_E <= e * |x|_E)) :=
+  (dyson_series_as_sums em K E complete P lP sP cP c ZV lZ M M0 vZ T lT sT cT b B b0 B0 below J D lJ lD norms slopesP slopesT R keeps image ban cc uv N a e e0) ;
+Schema turned_term_bound (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) (n : Nat) : |((N n) t) x|_E <= |x|_E * expTerm K (M * t) n :=
+  ((dyson_term_bound em K E complete P lP sP cP c ZV lZ M M0 vZ b (fst b0) N a x n) t t0 tb) ;
+Schema turned_all_parts : IsDysonExpansion K E P T ZV M b B N :=
+  proof show (Both (IsDysonSequence K E P ZV b N)
+    (Both (Forall (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> |((N n) t) x|_E <= |x|_E * expTerm K (M * t) n)
+      (Both (Forall (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> |(T t) x -_E sumOfTerms K E N n t x|_E <= B * |x|_E * expTerm K (M * t) n)
+        (Forall (e : Scalar) (e0 : 0 < e) -> Eventually (n. (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> |(T t) x -_E sumOfTerms K E N n t x|_E <= e * |x|_E))))))
+    by a and (fn (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) => turned_term_bound em K E complete Z iz (x. y. G x y) J u dense P tP c V lV M M0 v T tT b B b0 B0 below ban cc uv N a t t0 tb x n)
+    and (fn (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) => turned_dyson_bound em K E complete Z iz (x. y. G x y) J u dense P tP c V lV M M0 v T tT b B b0 B0 below ban cc uv N a t t0 tb x n) and (fn (e : Scalar) (e0 : 0 < e) => turned_dyson_series em K E complete Z iz (x. y. G x y) J u dense P tP c V lV M M0 v T tT b B b0 B0 below ban cc uv N a e e0) qed ;
+End ;
+Schema turned_terms_exist (uj : UniqueChoice (Path K E) (Vec E)) : (Exists (N : (Pi (n : Nat) -> TimeFamily K E)) * IsDysonSequence K E P ZV b N) :=
+  (dyson_family_exists em K E complete P lP sP cP c ZV lZ M M0 vZ b (fst b0) ban cc uv uj) ;
+Schema turned_expansion (uj : UniqueChoice (Path K E) (Vec E)) : (Exists (N : (Pi (n : Nat) -> TimeFamily K E)) * IsDysonExpansion K E P T ZV M b B N) :=
+  (exists_elim (N. a. (exists_intro (N. IsDysonExpansion K E P T ZV M b B N) N (turned_all_parts em K E complete Z iz (x. y. G x y) J u dense P tP c V lV M M0 v T tT b B b0 B0 below ban cc uv N a))) (turned_terms_exist em K E complete Z iz (x. y. G x y) J u dense P tP c V lV M M0 v T tT b B b0 B0 below ban cc uv uj)) ;
+End ;
+End ;

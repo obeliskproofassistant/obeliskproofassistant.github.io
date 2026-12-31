@@ -1,0 +1,211 @@
+# Fields that act on normed spaces: the real numbers, and the complex numbers as pairs. For the projective spaces, Bär, Differential Geometry, 1.1.11 and 1.1.15.
+#
+# How to read the names:
+#   F, tm, u1, iv      a normed space F over K with a product tm, its one u1 and the inverses iv. IsScalarField says that F is a field, and that the product is linear
+#   ac                 the product of an element of F and a vector of E. IsScalarAction has the laws of a vector space over F
+#   IsLinearOver       a bounded linear map that keeps the products with the elements of F
+#
+# Main statements:
+#   action_smooth      x to s(x) f(x) is smooth if s and f are smooth
+#   inverses_smooth    x to 1 / s(x) is smooth where s is not 0
+#   own_action         F acts on itself
+#   number_scalars     the numbers of K are such a field
+#   number_action      and the multiples of the vectors of E are its action on E
+#
+# [WHY] The charts of the real and of the complex projective space have the same formulas. So the files on projective spaces are written for F, and K is one case.
+use "derivative_in_charts.obt";
+use "segment_field.obt";
+use "../analysis/smooth_inverse_family.obt";
+use "../common/classical.obt";
+
+Section (K : OrderedField) (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F)))
+  (iv : (Pi (s : (el (vecs F))) -> (el (vecs F)))) ;
+open normed_signs K ;
+
+# F with the product tm, the one u1 and the inverses iv is a field: the product commutes, is associative, linear in the first factor, u1 is the one and not 0,
+# each s other than 0 has the inverse iv(s), and each s is 0 or not 0.
+# Example: the complex numbers as pairs over the real numbers. Counterexample: the pairs with (a, b) (c, d) = (a c, b d): (1, 0) has no inverse.
+abbrevFm IsScalarField := (Both (Forall (s t : Vec F) -> (tm s) t =_F (tm t) s)
+  (Both (Forall (r s t : Vec F) -> (tm ((tm r) s)) t =_F (tm r) ((tm s) t))
+  (Both (Forall (t : Vec F) -> (tm u1) t =_F t) (Both (Forall (r s t : Vec F) -> (tm (r +_F s)) t =_F (tm r) t +_F (tm s) t)
+  (Both (Forall (n : Scalar) (s t : Vec F) -> (tm (n \Scaling_F s)) t =_F n \Scaling_F (tm s) t)
+  (Both (Not (u1 =_F 0_F)) (Both (Forall (s : Vec F) (n : Not (s =_F 0_F)) -> (tm s) (iv s) =_F u1)
+  (Forall (s : Vec F) -> Or (s =_F 0_F) (Not (s =_F 0_F)))))))))) ;
+# The product ac makes E a vector space over F, and it is linear over K in each factor.
+# Example: F = K and the multiples of the vectors. Counterexample: ac(t, x) = 0 for all t and x: the one does not keep x.
+abbrevFm IsScalarAction (E : NormedSpace K) (ac : (Pi (t : Vec F) (x : Vec E) -> Vec E)) :=
+  (Both (Both (Forall (s t : Vec F) (x : Vec E) -> (ac ((tm s) t)) x =_E (ac s) ((ac t) x)) (Forall (x : Vec E) -> (ac u1) x =_E x))
+    (Both (Forall (t : Vec F) -> IsLinear K E E (ac t)) (Forall (x : Vec E) -> IsLinear K F E (fn (t : Vec F) => (ac t) x)))) ;
+# L is bounded, linear over K, and L(t x) = t L(x) for t in F.
+# Example: F the complex numbers and L(z) = i z. Counterexample: L(x + i y) = x - i y.
+abbrevFm IsLinearOver (E : NormedSpace K) (ac : (Pi (t : Vec F) (x : Vec E) -> Vec E)) (G : NormedSpace K) (bc : (Pi (t : Vec F) (x : Vec G) -> Vec G))
+  (L : Fun K E G) :=
+  Both (BoundedLinear K E G L) (Forall (t : Vec F) (x : Vec E) -> L ((ac t) x) =_G (bc t) (L x)) ;
+
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F)))
+  (iv : (Pi (s : (el (vecs F))) -> (el (vecs F)))) (sf : IsScalarField K F tm u1 iv) ;
+open normed_signs K ;
+
+Schema scalars_commute : (Forall (s t : Vec F) -> (tm s) t =_F (tm t) s) := (fst sf) ;
+Schema scalars_associate : (Forall (r s t : Vec F) -> (tm ((tm r) s)) t =_F (tm r) ((tm s) t)) := (fst (snd sf)) ;
+Schema scalars_one : (Forall (t : Vec F) -> (tm u1) t =_F t) := (fst (snd (snd sf))) ;
+Schema scalars_sum : (Forall (r s t : Vec F) -> (tm (r +_F s)) t =_F (tm r) t +_F (tm s) t) := (fst (snd (snd (snd sf)))) ;
+Schema scalars_number : (Forall (n : Scalar) (s t : Vec F) -> (tm (n \Scaling_F s)) t =_F n \Scaling_F (tm s) t) := (fst (snd (snd (snd (snd sf))))) ;
+Schema scalars_distinct : (Not (u1 =_F 0_F)) := (fst (snd (snd (snd (snd (snd sf)))))) ;
+Schema scalars_inverse : (Forall (s : Vec F) (n : Not (s =_F 0_F)) -> (tm s) (iv s) =_F u1) := (fst (snd (snd (snd (snd (snd (snd sf))))))) ;
+Schema scalars_decided : (Forall (s : Vec F) -> Or (s =_F 0_F) (Not (s =_F 0_F))) := (snd (snd (snd (snd (snd (snd (snd sf))))))) ;
+Schema scalars_one_right (t : Vec F) : (tm t) u1 =_F t := (eq_trans (Vec F) ((tm t) u1) ((tm u1) t) t (((scalars_commute K F tm u1 iv sf) t) u1)
+  ((scalars_one K F tm u1 iv sf) t)) ;
+Schema scalars_inverse_left (s : Vec F) (n : Not (s =_F 0_F)) : (tm (iv s)) s =_F u1 :=
+  (eq_trans (Vec F) ((tm (iv s)) s) ((tm s) (iv s)) u1 (((scalars_commute K F tm u1 iv sf) (iv s)) s) (((scalars_inverse K F tm u1 iv sf) s) n)) ;
+Schema scalars_first_linear (t : Vec F) : IsLinear K F F (fn (s : Vec F) => (tm s) t) :=
+  (both (Forall (r s : Vec F) -> (tm (r +_F s)) t =_F (tm r) t +_F (tm s) t)
+    (Forall (n : Scalar) (s : Vec F) -> (tm (n \Scaling_F s)) t =_F n \Scaling_F (tm s) t)
+    (fn (r s : Vec F) => ((((scalars_sum K F tm u1 iv sf) r) s) t)) (fn (n : Scalar) (s : Vec F) => ((((scalars_number K F tm u1 iv sf) n) s) t))) ;
+Schema scalars_second_linear (t : Vec F) : IsLinear K F F (tm t) :=
+  (both (Forall (r s : Vec F) -> (tm t) (r +_F s) =_F (tm t) r +_F (tm t) s)
+    (Forall (n : Scalar) (s : Vec F) -> (tm t) (n \Scaling_F s) =_F n \Scaling_F (tm t) s)
+    (fn (r s : Vec F) => (eq_trans (Vec F) ((tm t) (r +_F s)) ((tm (r +_F s)) t) ((tm t) r +_F (tm t) s) (((scalars_commute K F tm u1 iv sf) t) (r +_F s))
+      (eq_trans (Vec F) ((tm (r +_F s)) t) ((tm r) t +_F (tm s) t) ((tm t) r +_F (tm t) s) ((((scalars_sum K F tm u1 iv sf) r) s) t)
+        (eq_map2 (Vec F) (Vec F) (Vec F) (y. z. y +_F z) ((tm r) t) ((tm t) r) ((tm s) t) ((tm t) s) (((scalars_commute K F tm u1 iv sf) r) t)
+          (((scalars_commute K F tm u1 iv sf) s) t)))))
+    (fn (n : Scalar) (s : Vec F) => (eq_trans (Vec F) ((tm t) (n \Scaling_F s)) ((tm (n \Scaling_F s)) t) (n \Scaling_F (tm t) s)
+      (((scalars_commute K F tm u1 iv sf) t) (n \Scaling_F s))
+      (eq_trans (Vec F) ((tm (n \Scaling_F s)) t) (n \Scaling_F (tm s) t) (n \Scaling_F (tm t) s) ((((scalars_number K F tm u1 iv sf) n) s) t)
+        (eq_map (Vec F) (Vec F) (z. n \Scaling_F z) ((tm s) t) ((tm t) s) (((scalars_commute K F tm u1 iv sf) s) t)))))) ;
+Schema own_action : IsScalarAction K F tm u1 iv F tm :=
+  (both (Both (Forall (s t : Vec F) (x : Vec F) -> (tm ((tm s) t)) x =_F (tm s) ((tm t) x)) (Forall (x : Vec F) -> (tm u1) x =_F x))
+    (Both (Forall (t : Vec F) -> IsLinear K F F (tm t)) (Forall (x : Vec F) -> IsLinear K F F (fn (t : Vec F) => (tm t) x)))
+    (both (Forall (s t : Vec F) (x : Vec F) -> (tm ((tm s) t)) x =_F (tm s) ((tm t) x)) (Forall (x : Vec F) -> (tm u1) x =_F x)
+      (scalars_associate K F tm u1 iv sf) (scalars_one K F tm u1 iv sf))
+    (both (Forall (t : Vec F) -> IsLinear K F F (tm t)) (Forall (x : Vec F) -> IsLinear K F F (fn (t : Vec F) => (tm t) x))
+      (fn (t : Vec F) => (scalars_second_linear K F tm u1 iv sf t)) (fn (t : Vec F) => (scalars_first_linear K F tm u1 iv sf t)))) ;
+# 1 / (t s) t = 1 / s
+Schema scalars_ratio (t s : Vec F) (n : Not ((tm t) s =_F 0_F)) (m : Not (s =_F 0_F)) : (tm (iv ((tm t) s))) t =_F iv s :=
+  proof
+    let r := (iv ((tm t) s))
+    have one2 : (tm ((tm r) t)) s =_F u1 by eq_trans (Vec F) ((tm ((tm r) t)) s) ((tm r) ((tm t) s)) u1 ((((scalars_associate K F tm u1 iv sf) r) t) s)
+      (scalars_inverse_left K F tm u1 iv sf ((tm t) s) n)
+    show ((tm r) t =_F iv s) by
+      (eq_trans (Vec F) ((tm r) t) ((tm ((tm r) t)) ((tm s) (iv s))) (iv s)
+        (eq_sym (Vec F) ((tm ((tm r) t)) ((tm s) (iv s))) ((tm r) t) (eq_trans (Vec F) ((tm ((tm r) t)) ((tm s) (iv s))) ((tm ((tm r) t)) u1) ((tm r) t)
+          (eq_map (Vec F) (Vec F) (z. (tm ((tm r) t)) z) ((tm s) (iv s)) u1 (((scalars_inverse K F tm u1 iv sf) s) m))
+            (scalars_one_right K F tm u1 iv sf ((tm r) t))))
+        (eq_trans (Vec F) ((tm ((tm r) t)) ((tm s) (iv s))) ((tm ((tm ((tm r) t)) s)) (iv s)) (iv s)
+          (eq_sym (Vec F) ((tm ((tm ((tm r) t)) s)) (iv s)) ((tm ((tm r) t)) ((tm s) (iv s))) ((((scalars_associate K F tm u1 iv sf) ((tm r) t)) s) (iv s)))
+          (eq_trans (Vec F) ((tm ((tm ((tm r) t)) s)) (iv s)) ((tm u1) (iv s)) (iv s) (eq_map (Vec F) (Vec F) (z. (tm z) (iv s)) ((tm ((tm r) t)) s) u1 one2)
+            ((scalars_one K F tm u1 iv sf) (iv s)))))
+  qed ;
+# the elements other than 0 are an open set
+Schema scalars_nonzero_open : IsNormOpen K F (fn (y : Vec F) => Not (y =_F 0_F)) :=
+  (fn (a : Vec F) (n : Not (a =_F 0_F)) =>
+    (has_norm_ball K F (fn (y : Vec F) => Not (y =_F 0_F)) a (|a|_F) (or_elim (|a|_F <= 0) (0 < |a|_F) (0 < |a|_F)
+      (e. false_elim (0 < |a|_F) (n (norm_definite K F a (fle_antisym K (|a|_F) 0 e (norm_nonneg K F a))))) (p. p) (fle_or_lt K (|a|_F) 0))
+      (fn (y : Vec F) (h : (normBall K F a (|a|_F)) y) (e : y =_F 0_F) =>
+        ((snd (transport Scalar (z. z < |a|_F) (|y -_F a|_F) (|a|_F)
+          (eq_trans Scalar (|y -_F a|_F) (|a -_F y|_F) (|a|_F) (eq_trans Scalar (|y -_F a|_F) (| -_F (a -_F y)|_F) (|a -_F y|_F)
+            (eq_map (Vec F) Scalar (z. |z|_F) (y -_F a) (-_F (a -_F y)) (calc y -_F a =_F -_F (a -_F y) by algebra)) (norm_neg K F (a -_F y)))
+            (eq_trans Scalar (|a -_F y|_F) (|a -_F 0_F|_F) (|a|_F) (eq_map (Vec F) Scalar (z. |a -_F z|_F) y 0_F e)
+              (eq_map (Vec F) Scalar (z. |z|_F) (a -_F 0_F) a (calc a -_F 0_F =_F a by algebra)))) h)) (refl (|a|_F)))))) ;
+Schema where_scalar_open (H : NormedSpace K) (s : Fun K H F) (j : IsSmooth K H F (allPoints K H) s) : IsNormOpen K H (fn (x : Vec H) => Not (s x =_F 0_F)) :=
+  (preimage_is_open K H F s (fn (x : Vec H) => ((smooth_continuous_on K H F (allPoints K H) s j) x) (refl x)) (fn (y : Vec F) => Not (y =_F 0_F))
+    (scalars_nonzero_open K F tm u1 iv sf)) ;
+Schema inverses_smooth (H : NormedSpace K) (hH : FiniteLike K H) (hF : FiniteLike K F) (S : Sets (Vec H)) (oS : IsNormOpen K H S) (s : Fun K H F)
+  (j : IsSmooth K H F S s)
+  (n : (Forall (x : Vec H) (i : S x) -> Not (s x =_F 0_F))) : IsSmooth K H F S (fn (x : Vec H) => iv (s x)) :=
+  (smooth_same K H F S oS (fn (x : Vec H) => (tm (iv (s x))) u1) (fn (x : Vec H) => iv (s x))
+    (fn (x : Vec H) (i : S x) => scalars_one_right K F tm u1 iv sf (iv (s x)))
+    (smooth_inverse_family K H F hH hF S oS (fn (x : Vec H) => tm (s x)) (fn (x : Vec H) => tm (iv (s x)))
+      (fn (x : Vec H) (i : S x) => scalars_second_linear K F tm u1 iv sf (s x))
+      (fn (x : Vec H) (i : S x) => (both (Forall (z : Vec F) -> (tm (s x)) ((tm (iv (s x))) z) =_F z)
+        (Forall (z : Vec F) -> (tm (iv (s x))) ((tm (s x)) z) =_F z)
+        (fn (z : Vec F) => (eq_trans (Vec F) ((tm (s x)) ((tm (iv (s x))) z)) ((tm ((tm (s x)) (iv (s x)))) z) z
+          (eq_sym (Vec F) ((tm ((tm (s x)) (iv (s x)))) z) ((tm (s x)) ((tm (iv (s x))) z)) ((((scalars_associate K F tm u1 iv sf) (s x)) (iv (s x))) z))
+          (eq_trans (Vec F) ((tm ((tm (s x)) (iv (s x)))) z) ((tm u1) z) z
+            (eq_map (Vec F) (Vec F) (y. (tm y) z) ((tm (s x)) (iv (s x))) u1 (((scalars_inverse K F tm u1 iv sf) (s x)) ((n x) i)))
+            ((scalars_one K F tm u1 iv sf) z))))
+        (fn (z : Vec F) => (eq_trans (Vec F) ((tm (iv (s x))) ((tm (s x)) z)) ((tm ((tm (iv (s x))) (s x))) z) z
+          (eq_sym (Vec F) ((tm ((tm (iv (s x))) (s x))) z) ((tm (iv (s x))) ((tm (s x)) z)) ((((scalars_associate K F tm u1 iv sf) (iv (s x))) (s x)) z))
+          (eq_trans (Vec F) ((tm ((tm (iv (s x))) (s x))) z) ((tm u1) z) z
+            (eq_map (Vec F) (Vec F) (y. (tm y) z) ((tm (iv (s x))) (s x)) u1 (scalars_inverse_left K F tm u1 iv sf (s x) ((n x) i)))
+            ((scalars_one K F tm u1 iv sf) z))))))
+      (fn (v : Vec F) => (fn (k : Nat) => (((((((((((snd (snd hF)) H) F) S) oS) k) (fn (x : Vec H) => (fn (t : Vec F) => (tm t) v)))
+        (fn (x : Vec H) (w : S x) => scalars_first_linear K F tm u1 iv sf v))
+        (fn (t : Vec F) => class_constant K H F S k ((tm t) v))) s) (j k)))) u1)) ;
+Schema scalars_inverse_of_one : iv u1 =_F u1 :=
+  (eq_trans (Vec F) (iv u1) ((tm u1) (iv u1)) u1 (eq_sym (Vec F) ((tm u1) (iv u1)) (iv u1) ((scalars_one K F tm u1 iv sf) (iv u1)))
+    (((scalars_inverse K F tm u1 iv sf) u1) (scalars_distinct K F tm u1 iv sf))) ;
+
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F)))
+  (iv : (Pi (s : (el (vecs F))) -> (el (vecs F)))) (sf : IsScalarField K F tm u1 iv)
+  (E : NormedSpace K) (ac : (Pi (t : (el (vecs F))) (x : (el (vecs E))) -> (el (vecs E)))) (md : IsScalarAction K F tm u1 iv E ac) ;
+open normed_signs K ;
+
+Schema action_product (s t : Vec F) (x : Vec E) : (ac ((tm s) t)) x =_E (ac s) ((ac t) x) := ((((fst (fst md)) s) t) x) ;
+Schema action_one (x : Vec E) : (ac u1) x =_E x := ((snd (fst md)) x) ;
+Schema action_linear (t : Vec F) : IsLinear K E E (ac t) := ((fst (snd md)) t) ;
+Schema action_first_linear (x : Vec E) : IsLinear K F E (fn (t : Vec F) => (ac t) x) := ((snd (snd md)) x) ;
+Schema action_add (t : Vec F) (x y : Vec E) : (ac t) (x +_E y) =_E (ac t) x +_E (ac t) y := (((fst (action_linear K F tm u1 iv sf E ac md t)) x) y) ;
+Schema action_add_first (s t : Vec F) (x : Vec E) : (ac (s +_F t)) x =_E (ac s) x +_E (ac t) x :=
+  (((fst (action_first_linear K F tm u1 iv sf E ac md x)) s) t) ;
+Schema action_of_zero (t : Vec F) : (ac t) 0_E =_E 0_E := (linear_zero K E E (ac t) (action_linear K F tm u1 iv sf E ac md t)) ;
+Schema action_by_zero (x : Vec E) : (ac 0_F) x =_E 0_E := (linear_zero K F E (fn (t : Vec F) => (ac t) x) (action_first_linear K F tm u1 iv sf E ac md x)) ;
+# if t is not 0, 1 / t undoes the product with t
+Schema action_undone (t : Vec F) (n : Not (t =_F 0_F)) (x : Vec E) : (ac (iv t)) ((ac t) x) =_E x :=
+  (eq_trans (Vec E) ((ac (iv t)) ((ac t) x)) ((ac ((tm (iv t)) t)) x) x
+    (eq_sym (Vec E) ((ac ((tm (iv t)) t)) x) ((ac (iv t)) ((ac t) x)) (action_product K F tm u1 iv sf E ac md (iv t) t x))
+    (eq_trans (Vec E) ((ac ((tm (iv t)) t)) x) ((ac u1) x) x (eq_map (Vec F) (Vec E) (z. (ac z) x) ((tm (iv t)) t) u1
+      (scalars_inverse_left K F tm u1 iv sf t n)) (action_one K F tm u1 iv sf E ac md x))) ;
+Schema action_smooth (hF : FiniteLike K F) (hE : FiniteLike K E) (H : NormedSpace K) (S : Sets (Vec H)) (oS : IsNormOpen K H S) (s : Fun K H F) (f : Fun K H E)
+  (is : IsSmooth K H F S s) (if' : IsSmooth K H E S f) : IsSmooth K H E S (fn (x : Vec H) => (ac (s x)) (f x)) :=
+  (fn (k : Nat) => (((((((((((snd (snd hE)) H) E) S) oS) k) (fn (x : Vec H) => ac (s x)))
+    (fn (x : Vec H) (w : S x) => action_linear K F tm u1 iv sf E ac md (s x)))
+    (fn (v : Vec E) => (((((((((((snd (snd hF)) H) E) S) oS) k) (fn (x : Vec H) => (fn (t : Vec F) => (ac t) v)))
+      (fn (x : Vec H) (w : S x) => action_first_linear K F tm u1 iv sf E ac md v)) (fn (t : Vec F) => class_constant K H E S k ((ac t) v))) s) (is k)))) f)
+      (if' k))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the numbers of K themselves ----
+Schema number_scalars : IsScalarField K (fieldNormed K) (fn (s t : Scalar) => s * t) 1 (fn (s : Scalar) => inv s) :=
+  (both (Forall (s t : Scalar) -> s * t = t * s) (Both (Forall (r s t : Scalar) -> r * s * t = r * (s * t))
+    (Both (Forall (t : Scalar) -> 1 * t = t) (Both (Forall (r s t : Scalar) -> (r + s) * t = r * t + s * t)
+    (Both (Forall (n s t : Scalar) -> n * s * t = n * (s * t)) (Both (Not (1 = 0))
+    (Both (Forall (s : Scalar) (n : Not (s = 0)) -> s * inv s = 1) (Forall (s : Scalar) -> Or (s = 0) (Not (s = 0)))))))))
+    (fn (s t : Scalar) => (calc s * t = t * s by algebra)) (both (Forall (r s t : Scalar) -> r * s * t = r * (s * t))
+      (Both (Forall (t : Scalar) -> 1 * t = t) (Both (Forall (r s t : Scalar) -> (r + s) * t = r * t + s * t)
+      (Both (Forall (n s t : Scalar) -> n * s * t = n * (s * t)) (Both (Not (1 = 0))
+      (Both (Forall (s : Scalar) (n : Not (s = 0)) -> s * inv s = 1) (Forall (s : Scalar) -> Or (s = 0) (Not (s = 0))))))))
+    (fn (r s t : Scalar) => (calc r * s * t = r * (s * t) by algebra)) (both (Forall (t : Scalar) -> 1 * t = t)
+      (Both (Forall (r s t : Scalar) -> (r + s) * t = r * t + s * t) (Both (Forall (n s t : Scalar) -> n * s * t = n * (s * t))
+      (Both (Not (1 = 0)) (Both (Forall (s : Scalar) (n : Not (s = 0)) -> s * inv s = 1) (Forall (s : Scalar) -> Or (s = 0) (Not (s = 0)))))))
+    (fn (t : Scalar) => (calc 1 * t = t by algebra)) (both (Forall (r s t : Scalar) -> (r + s) * t = r * t + s * t)
+      (Both (Forall (n s t : Scalar) -> n * s * t = n * (s * t)) (Both (Not (1 = 0))
+      (Both (Forall (s : Scalar) (n : Not (s = 0)) -> s * inv s = 1) (Forall (s : Scalar) -> Or (s = 0) (Not (s = 0))))))
+    (fn (r s t : Scalar) => (calc (r + s) * t = r * t + s * t by algebra))
+      (both (Forall (n s t : Scalar) -> n * s * t = n * (s * t)) (Both (Not (1 = 0))
+      (Both (Forall (s : Scalar) (n : Not (s = 0)) -> s * inv s = 1) (Forall (s : Scalar) -> Or (s = 0) (Not (s = 0)))))
+    (fn (n s t : Scalar) => (calc n * s * t = n * (s * t) by algebra)) (both (Not (1 = 0))
+      (Both (Forall (s : Scalar) (n : Not (s = 0)) -> s * inv s = 1) (Forall (s : Scalar) -> Or (s = 0) (Not (s = 0))))
+    (fn (e : 1 = 0) => ((fpos_ne_zero K 1 (fzero_lt_one K)) e)) (both (Forall (s : Scalar) (n : Not (s = 0)) -> s * inv s = 1)
+      (Forall (s : Scalar) -> Or (s = 0) (Not (s = 0)))
+    (fn (s : Scalar) (n : Not (s = 0)) => finv_right K s n) (fn (s : Scalar) => feq_or_ne K s 0)))))))) ;
+Schema number_action (E : NormedSpace K) : IsScalarAction K (fieldNormed K) (fn (s t : Scalar) => s * t) 1 (fn (s : Scalar) => inv s) E
+  (fn (t : Scalar) (x : Vec E) => t \Scaling_E x) :=
+  (both (Both (Forall (s t : Scalar) (x : Vec E) -> (s * t) \Scaling_E x =_E s \Scaling_E (t \Scaling_E x)) (Forall (x : Vec E) -> 1 \Scaling_E x =_E x))
+    (Both (Forall (t : Scalar) -> IsLinear K E E (fn (x : Vec E) => t \Scaling_E x))
+      (Forall (x : Vec E) -> IsLinear K (fieldNormed K) E (fn (t : Scalar) => t \Scaling_E x)))
+    (both (Forall (s t : Scalar) (x : Vec E) -> (s * t) \Scaling_E x =_E s \Scaling_E (t \Scaling_E x)) (Forall (x : Vec E) -> 1 \Scaling_E x =_E x)
+      (fn (s t : Scalar) (x : Vec E) => mul_scaled K E s t x) (fn (x : Vec E) => one_scaled K E x))
+    (both (Forall (t : Scalar) -> IsLinear K E E (fn (x : Vec E) => t \Scaling_E x))
+      (Forall (x : Vec E) -> IsLinear K (fieldNormed K) E (fn (t : Scalar) => t \Scaling_E x))
+      (fn (t : Scalar) => homothety_linear K E t) (fn (x : Vec E) => multiples_linear K E x))) ;
+
+End ;

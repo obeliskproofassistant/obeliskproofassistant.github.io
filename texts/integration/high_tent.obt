@@ -1,0 +1,56 @@
+# High tents: tents that are at least 1 near their centre, with a known integral.
+#
+#   highTent d z          the tent with the centre z and the width d, divided by d
+#   high_tent_near        it is at least 1 at the points y with |y - z| <= d / 2
+#   high_tent_integral    its integral over the line is 2 d
+#
+# They cover small sets: refined_cover.obt and differential_geometry/sard_on_line.obt.
+use "tent_integral.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# The tent with the centre z and the width d, made so high that it is at least 1 at the points y with |y - z| <= d / 2.
+# Example: z = 0 and d = 1: the values at y = 0, 1/2 and 1 are 2, 1 and 0.
+abbrevTerm highTent (d z : Scalar) : NumFun K Scalar := (fn (y : Scalar) => inv d * (wideTent K d (y + (-z)))) ;
+
+Schema near_gap (A B S d s m : Scalar) (e : m = d) : (((A + B) + (-(S + S))) + (-d)) = ((A + B) + m) + (-(((s + d) + (-(s + (-d)))) + (S + S))) :=
+  (eq_trans Scalar (((A + B) + (-(S + S))) + (-d)) ((A + B) + d + (-(((s + d) + (-(s + (-d)))) + (S + S))))
+    ((A + B) + m + (-(((s + d) + (-(s + (-d)))) + (S + S))))
+    (calc ((A + B) + (-(S + S))) + (-d) = (A + B) + d + (-(((s + d) + (-(s + (-d)))) + (S + S))) by algebra)
+    (eq_map Scalar Scalar (z. (A + B) + z + (-(((s + d) + (-(s + (-d)))) + (S + S)))) d m (eq_sym Scalar m d e))) ;
+# d <= wideTent(d, s) for |s| <= d / 2
+Schema tent_near (d s : Scalar) (h : |s| <= half * d) : d <= (wideTent K d s) :=
+  (le_from K d (wideTent K d s) (((s + d) + (-(s + (-d)))) + (|s| + |s|)) ((|s + d| + |s + (-d)|) + (half * d + half * d))
+    (fle_add_both K ((s + d) + (-(s + (-d)))) (|s + d| + |s + (-d)|) (|s| + |s|) (half * d + half * d)
+      (fle_add_both K (s + d) (|s + d|) (-(s + (-d))) (|s + (-d)|) (fle_abs K (s + d)) (fneg_le_abs K (s + (-d))))
+      (fle_add_both K (|s|) (half * d) (|s|) (half * d) h h))
+    (near_gap K (|s + d|) (|s + (-d)|) (|s|) d s (half * d + half * d) (fhalf_sum K d))) ;
+Schema high_tent_near (d : Scalar) (d0 : 0 < d) (z y : Scalar) (h : |y + (-z)| <= half * d) : 1 <= (highTent K d z) y :=
+  (fle_trans K 1 (inv d * d) (inv d * (wideTent K d (y + (-z)))) (fle_of_eq K 1 (inv d * d) (eq_sym Scalar (inv d * d) 1 (finv_left K d (fpos_ne_zero K d d0))))
+    (fmul_le K d (wideTent K d (y + (-z))) (inv d) (fst (finv_pos K d d0)) (tent_near K d (y + (-z)) h))) ;
+Schema high_tent_nonneg (d : Scalar) (d0 : 0 < d) (z y : Scalar) : 0 <= (highTent K d z) y :=
+  (fmul_nonneg K (inv d) (wideTent K d (y + (-z))) (fst (finv_pos K d d0)) (tent_nonneg K d (y + (-z)))) ;
+Schema high_tent_bump (d z : Scalar) : IsBump K (fieldNormed K) (highTent K d z) :=
+  (bump_multiple K (fieldNormed K) (inv d) (fn (y : Scalar) => (wideTent K d (y + (-z))))
+    (bump_translated K (fieldNormed K) (fn (s : Scalar) => (wideTent K d s)) (tent_bump K d) (-z))) ;
+Schema tent_height (d : Scalar) (d0 : 0 < d) : inv d * (d * d + d * d) = d + d :=
+  (eq_trans Scalar (inv d * (d * d + d * d)) ((inv d * d) * (d + d)) (d + d) (calc inv d * (d * d + d * d) = (inv d * d) * (d + d) by algebra)
+    (eq_trans Scalar ((inv d * d) * (d + d)) (1 * (d + d)) (d + d) (eq_map Scalar Scalar (z. z * (d + d)) (inv d * d) 1 (finv_left K d (fpos_ne_zero K d d0)))
+      (calc 1 * (d + d) = d + d by algebra))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K))))
+  (v : GivesLineValues K I) ;
+open normed_signs K ;
+Schema high_tent_integral (d : Scalar) (d0 : 0 < d) (z : Scalar) : I (highTent K d z) = d + d :=
+  (eq_trans Scalar (I (highTent K d z)) (inv d * I (fn (y : Scalar) => (wideTent K d (y + (-z))))) (d + d)
+    (snd (simple_multiple K Scalar (fn (f : NumFun K (Vec (fieldNormed K))) => IsBump K (fieldNormed K) f) I (line_integral_laws em K complete I v) (inv d)
+      (fn (y : Scalar) => (wideTent K d (y + (-z))))
+      (bump_translated K (fieldNormed K) (fn (s : Scalar) => (wideTent K d s)) (tent_bump K d) (-z))))
+    (eq_trans Scalar (inv d * I (fn (y : Scalar) => (wideTent K d (y + (-z))))) (inv d * (d * d + d * d)) (d + d)
+      (eq_map Scalar Scalar (r. inv d * r) (I (fn (y : Scalar) => (wideTent K d (y + (-z))))) (d * d + d * d)
+        (eq_trans Scalar (I (fn (y : Scalar) => (wideTent K d (y + (-z))))) (I (fn (s : Scalar) => (wideTent K d s))) (d * d + d * d)
+          (line_translated em K complete I v (fn (s : Scalar) => (wideTent K d s)) (tent_bump K d) (-z)) (tent_integral em K complete I v d)))
+      (tent_height K d d0))) ;
+End ;

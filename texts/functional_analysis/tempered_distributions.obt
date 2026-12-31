@@ -1,0 +1,115 @@
+# texts/functional_analysis/tempered_distributions.obt
+# Tempered distributions on R: the continuous linear functionals on the Schwartz space, and the composition L T of such a functional with a continuous linear map T.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definitions 3.36, 3.42 and 3.47, and Example 3.41 (iv), for real
+# functions of one variable.
+#
+# How to read the names (V, m, ev, p as in smooth_function_space.obt, with the weights (1 + |t|)^n and the set Z empty):
+#   IsTempered L       L is linear and continuous on the Schwartz space
+#   composed L T       the functional x -> L (T x), the value at L of the adjoint of T
+# Proved:
+# - composed_continuous: if T is a continuous linear map between two spaces with seminorms, then L T is linear and continuous for each such L (3.42);
+# - composed_bijective: if T has a continuous inverse S, then each such functional on the first space is L T for exactly one L, namely for M S;
+# - tempered_bound, tempered_from_bound: a linear L is tempered exactly if |L x| <= C p n x for some n and C;
+# - tempered_value: x -> x^(k)(t) is tempered; tempered_derivative: the derivative of a tempered distribution is tempered;
+# - tempered_transform: for a continuous linear map F of the Schwartz space into itself, x -> L (F x) is tempered. With the Fourier transform F this is Definition 3.47.
+#
+# [WHY] That the Fourier transform is such a map (3.46) is not proved here.
+use "derivative_map.obt" ;
+use "one_seminorm.obt" ;
+use "continuous_seminorms.obt" ;
+
+# ---- the adjoint of a linear map ----
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0))
+  (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (x : el V') -> el V'))
+  (vl' : VectorSpaceLaws K V' (c. x. m' c x)) (I' : (LargeType 0)) (r : (Pi (j : I') -> SizeOn K V' m')) (hr : IsSeminormFamily K V' m' I' r)
+  (T : (Pi (x : el V) -> el V'))
+  (l : (Both (Forall (x y : el V) -> Id (el V') (T (gadd V x y)) (gadd V' (T x) (T y)))
+    (Forall (c : rel (ring K)) (x : el V) -> Id (el V') (T (m c x)) (m' c (T x))))) (co : IsFamilyContinuousMap K V m vl I p f V' m' vl' I' r hr T l) ;
+open normed_signs K ;
+# Example: T x = x' on the smooth functions and L x = x(0): then it is x -> x'(0).
+abbrevTerm composed (L : SizeOn K V' m') : SizeOn K V m := (fn (x : el V) => L (T x)) ;
+Schema composed_linear (L : SizeOn K V' m') (h : IsLinearFunctional K V' (c. x. m' c x) L) : IsLinearFunctional K V (c. x. m c x)
+  (composed K V m vl I p f V' m' vl' I' r hr T l co L) :=
+  (both (Forall (x y : el V) -> L (T (gadd V x y)) = L (T x) + L (T y)) (Forall (c : Scalar) (x : el V) -> L (T (m c x)) = c * L (T x))
+    (fn (x y : el V) => eq_trans Scalar (L (T (gadd V x y))) (L (gadd V' (T x) (T y))) (L (T x) + L (T y))
+      (eq_map (el V') Scalar (z. L z) (T (gadd V x y)) (gadd V' (T x) (T y)) (((fst l) x) y)) (((fst h) (T x)) (T y)))
+    (fn (c : Scalar) (x : el V) => eq_trans Scalar (L (T (m c x))) (L (m' c (T x))) (c * L (T x))
+      (eq_map (el V') Scalar (z. L z) (T (m c x)) (m' c (T x)) (((snd l) c) x)) (((snd h) c) (T x)))) ;
+Schema composed_continuous (L : SizeOn K V' m') (h : IsContinuousFunctional K V' m' I' r L) : IsContinuousFunctional K V m I p
+  (composed K V m vl I p f V' m' vl' I' r hr T l co L) :=
+  (fn (c e : Scalar) => (co (valuesNear K V' m' I' r L c e)) ((h c) e)) ;
+# M = L T with L = M S, and L is determined by its values L y = M (S y)
+Schema composed_bijective (S : (Pi (y : el V') -> el V)) (st : (Forall (x : el V) -> Id (el V) (S (T x)) x))
+  (ts : (Forall (y : el V') -> Id (el V') (T (S y)) y)) (M : SizeOn K V m) : Both (Forall (x : el V) -> M (S (T x)) = M x)
+  (Forall (L : SizeOn K V' m') (h : (Forall (x : el V) -> L (T x) = M x)) (y : el V') -> L y = M (S y)) :=
+  (both (Forall (x : el V) -> M (S (T x)) = M x) (Forall (L : SizeOn K V' m') (h : (Forall (x : el V) -> L (T x) = M x)) (y : el V') -> L y = M (S y))
+    (fn (x : el V) => eq_map (el V) Scalar (z. M z) (S (T x)) x (st x))
+    (fn (L : SizeOn K V' m') (h : (Forall (x : el V) -> L (T x) = M x)) (y : el V') => eq_trans Scalar (L y) (L (T (S y))) (M (S y))
+      (eq_map (el V') Scalar (z. L z) y (T (S y)) (eq_sym (el V') (T (S y)) y (ts y))) (h (S y)))) ;
+End ;
+
+# ---- the weights ----
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema next_weight (n : Nat) (t : Scalar) : |((growingWeight K) n) t| <= |((growingWeight K) (succ n)) t| :=
+  (calc |((growingWeight K) n) t| = 1 * |((growingWeight K) n) t| by algebra <= (1 + |t|) * |((growingWeight K) n) t| by fmul_le_right K 1 (1 + |t|)
+    (|((growingWeight K) n) t|) (fabs_nonneg K (((growingWeight K) n) t)) (fle_add_nonneg K 1 (|t|) (fabs_nonneg K t))
+    = |1 + |t|| * |((growingWeight K) n) t| by sym fabs_of_nonneg K (1 + |t|) (fadd_nonneg K 1 (|t|) (fst (fzero_lt_one K)) (fabs_nonneg K t)) = |(1 + |t|) *
+      ((growingWeight K) n) t| by sym fabs_mul K (1 + |t|) (((growingWeight K) n) t)) ;
+Schema later_weight (n i : Nat) (t : Scalar) : |((growingWeight K) n) t| <= |((growingWeight K) (nadd n i)) t| :=
+  (nat_rec (i. |((growingWeight K) n) t| <= |((growingWeight K) (nadd n i)) t|) (fle_refl K (|((growingWeight K) n) t|))
+    (i. h. fle_trans K (|((growingWeight K) n) t|) (|((growingWeight K) (nadd n i)) t|) (|((growingWeight K) (succ (nadd n i))) t|) h
+    (next_weight K (nadd n i) t)) i) ;
+End ;
+
+# ---- tempered distributions ----
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+  (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m)) (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K))
+  (sz : IsWeightedSize K V m ev (growingWeight K) p) ;
+open normed_signs K ;
+open groups_signs ;
+Schema schwartz_size_grows (n i : Nat) (x : el V) : (p n) x <= (p (nadd n i)) x :=
+  (size_is_smallest K V m vl ev (growingWeight K) p (fst sp) sz n x ((p (nadd n i)) x)
+    (fn (k i' : Nat) (l : Id Nat n (nadd k i')) (t : Scalar) => (calc |((growingWeight K) n) t| * |((ev x) k) t|
+    <= |((growingWeight K) (nadd n i)) t| * |((ev x) k) t| by fmul_le_right K (|((growingWeight K) n) t|) (|((growingWeight K) (nadd n i)) t|) (|((ev x) k) t|)
+      (fabs_nonneg K (((ev x) k) t)) (later_weight K n i t)
+    <= (p (nadd n i)) x by (((((size_is_bound K V m vl ev (growingWeight K) p (fst sp) sz (nadd n i) x) k) (nadd i' i))
+      (eq_trans Nat (nadd n i) (nadd (nadd k i') i) (nadd k (nadd i' i)) (eq_map Nat Nat (z. nadd z i) n (nadd k i') l) (nadd_assoc k i' i))) t)))) ;
+# Example: L x = x(0); L x = the integral of t x(t) over R.
+# Counterexample: L x = the integral of e^(t^2) x(t), which does not exist for x(t) = e^(-t^2).
+abbrevFm IsTempered (L : SizeOn K V m) := (Both (IsLinearFunctional K V (c. x. m c x) L) (IsContinuousFunctional K V m Nat p L)) ;
+Schema tempered_bound (L : SizeOn K V m) (h : IsTempered K V m vl ev p sp sz L) : IsBelowOne K V m p (fn (x : el V) => |L x|) :=
+  (continuous_below_one K V m p (fn (n i : Nat) (x : el V) => schwartz_size_grows K V m vl ev p sp sz n i x) vl
+  (weighted_seminorms K V m vl ev (growingWeight K) p (fst sp) sz) L (fst h) (snd h)) ;
+Schema tempered_from_bound (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (h : IsBelowOne K V m p (fn (x : el V) => |L x|))
+  : IsTempered K V m vl ev p sp sz L :=
+  (both (IsLinearFunctional K V (c. x. m c x) L) (IsContinuousFunctional K V m Nat p L) l
+    (below_one_continuous K V m p (fn (n i : Nat) (x : el V) => schwartz_size_grows K V m vl ev p sp sz n i x) vl
+    (weighted_seminorms K V m vl ev (growingWeight K) p (fst sp) sz) L l h)) ;
+Schema tempered_value (k : Nat) (t : Scalar) : IsTempered K V m vl ev p sp sz (fn (x : el V) => ((ev x) k) t) :=
+  (tempered_from_bound K V m vl ev p sp sz (fn (x : el V) => ((ev x) k) t)
+    (both (Forall (x y : el V) -> ((ev (x +_V y)) k) t = ((ev x) k) t + ((ev y) k) t) (Forall (c : Scalar) (x : el V) -> ((ev (m c x)) k) t = c * ((ev x) k) t)
+    (fn (x y : el V) => evaluated_sum K V m vl ev (growingWeight K) p (fst sp) sz x y k t)
+    (fn (c : Scalar) (x : el V) => evaluated_multiple K V m vl ev (growingWeight K) p (fst sp) sz c x k t))
+    (below_one_by K V m p (fn (n i : Nat) (x : el V) => schwartz_size_grows K V m vl ev p sp sz n i x) (fn (x : el V) => |((ev x) k) t|) k 1
+      (fst (fzero_lt_one K)) (fn (x : el V) => (calc |((ev x) k) t| <= (p k) x by value_below_size K V m vl ev (growingWeight K) p (fst sp) sz
+      (fn (n : Nat) (t : Scalar) => growing_weight_large K n t) x k t = 1 * (p k) x by algebra)))) ;
+Schema tempered_derivative (d : (Pi (x : el V) -> el V)) (dd : IsDifferentiation K V m ev d) (L : SizeOn K V m) (h : IsTempered K V m vl ev p sp sz L)
+  : IsTempered K V m vl ev p sp sz (distributionDerivative K V m ev d L) :=
+  (tempered_from_bound K V m vl ev p sp sz (distributionDerivative K V m ev d L)
+    (derived_functional_linear K V m vl ev (growingWeight K) p (fst sp) sz (snd (snd (snd sp))) d dd L (fst h)) (exists_elim (n. a. exists_elim (C. b.
+      below_one_by K V m p (fn (n i : Nat) (x : el V) => schwartz_size_grows K V m vl ev p sp sz n i x) (fn (x : el V) => | -(L (d x))|) (succ n) C (fst b)
+        (fn (x : el V) => fle_trans K (| -(L (d x))|) (|L (d x)|) (C * (p (succ n)) x) (fle_of_eq K (| -(L (d x))|) (|L (d x)|) (fabs_neg K (L (d x))))
+        (fle_trans K (|L (d x)|) (C * (p n) (d x)) (C * (p (succ n)) x) ((snd b) (d x))
+          (fmul_le K ((p n) (d x)) ((p (succ n)) x) C (fst b) (derivative_size K V m vl ev (growingWeight K) p (fst sp) sz (snd (snd (snd sp))) d dd
+          (fn (n : Nat) (t : Scalar) => next_weight K n t) n x))))) a) (tempered_bound K V m vl ev p sp sz L h))) ;
+Schema tempered_transform (F : (Pi (x : el V) -> el V)) (l : (Both (Forall (x y : el V) -> F (x +_V y) =_V F x +_V F y)
+  (Forall (c : Scalar) (x : el V) -> F (m c x) =_V m c (F x)))) (co : IsFamilyContinuousMap K V m vl Nat p
+  (weighted_seminorms K V m vl ev (growingWeight K) p (fst sp) sz) V m vl Nat p (weighted_seminorms K V m vl ev (growingWeight K) p (fst sp) sz) F l)
+  (L : SizeOn K V m) (h : IsTempered K V m vl ev p sp sz L) : IsTempered K V m vl ev p sp sz (fn (x : el V) => L (F x)) :=
+  (both (IsLinearFunctional K V (c. x. m c x) (fn (x : el V) => L (F x))) (IsContinuousFunctional K V m Nat p (fn (x : el V) => L (F x)))
+    (composed_linear K V m vl Nat p (weighted_seminorms K V m vl ev (growingWeight K) p (fst sp) sz) V m vl Nat p
+    (weighted_seminorms K V m vl ev (growingWeight K) p (fst sp) sz) F l co L (fst h))
+    (composed_continuous K V m vl Nat p (weighted_seminorms K V m vl ev (growingWeight K) p (fst sp) sz) V m vl Nat p
+    (weighted_seminorms K V m vl ev (growingWeight K) p (fst sp) sz) F l co L (snd h))) ;
+End ;

@@ -1,0 +1,90 @@
+# texts/schroedinger/square_weight.obt
+# |z|^2 g(z) <= C g'(z) on K^n for two Gaussian weights, where the rate of g is twice that of g'. So the second moment of the heat kernel is finite, with the weight g' of the integral 1.
+# A step to the theorem on the spectra of the subsystems in chapter 5 of the author's thesis on Schroedinger operators (#19). Here |z| = |z_1| + ... + |z_n|.
+#
+#   power_weight_compared    q(s) <= c q'(s) e^(-b |s|) on the line gives W(z) <= c^n W'(z) e^(-b |z|) for the products W and W' on K^n
+#   square_absorbed          s^2 e^(-2s) <= 1 for s >= 0
+#   square_weight_below      the theorem
+#   tame_is_unit             a tame weight with the integral 1 is a unit weight (heat_moment.obt)
+# [WHY] The constant c^n is larger than the second moment, but no integral of |z|^2 g(z) is needed.
+use "weighted_space.obt";
+use "heat_moment.obt";
+
+Section (K : OrderedField) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (q q' : NumFun K (rel (ring K))) (c b : (rel (ring K))) (c0 : (fle K (rzero (ring K)) c)) (b0 : (fle K (rzero (ring K)) b)) (q0 : (Forall (s : (rel (ring K))) -> (fle K (rzero (ring K)) (q s))))
+  (h : (Forall (s : (rel (ring K))) -> (fle K (q s) (rmul (ring K) c (rmul (ring K) (q' s) (d (rmul (ring K) b (fabs K s)))))))) ;
+open normed_signs K ;
+let narrow n := (powerWeight K q n) ;
+let wide n := (powerWeight K q' n) ;
+let P n := (normedPower K n) ;
+let cn n := (powered K c (rone (ring K)) n) ;
+let e x := (d (b * x)) ;
+Schema six_factors_moved (w v u c1 v1 u1 : Scalar) : (w * (v * u)) * (c1 * (v1 * u1)) = (c1 * w) * ((v * v1) * (u * u1)) := (calc (w * (v * u)) * (c1 * (v1 * u1)) = (c1 * w) * ((v * v1) * (u * u1)) by algebra) ;
+Schema sizes_multiply (x y : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) : e x * e y = e (x + y) :=
+  (eq_trans Scalar (e x * e y) (d (b * x + b * y)) (e (x + y)) (eq_sym Scalar (d (b * x + b * y)) (e x * e y) ((snd (fst i)) (b * x) (b * y) (fmul_nonneg K b x b0 x0) (fmul_nonneg K b y b0 y0))) (eq_map Scalar Scalar (z. d z) (b * x + b * y) (b * (x + y)) (calc b * x + b * y = b * (x + y) by algebra))) ;
+Schema empty_weights : 1 <= 1 * (1 * e 0) :=
+  (fle_of_eq K 1 (1 * (1 * e 0)) (eq_sym Scalar (1 * (1 * e 0)) 1 (eq_trans Scalar (1 * (1 * e 0)) (1 * (1 * 1)) 1 (eq_map Scalar Scalar (z. 1 * (1 * z)) (e 0) 1 (eq_trans Scalar (e 0) (d 0) 1 (eq_map Scalar Scalar (z. d z) (b * 0) 0 (calc b * 0 = 0 by algebra)) (fst (fst i)))) (calc 1 * (1 * 1) = 1 by algebra)))) ;
+Schema power_weight_compared (n : Nat) : (Forall (x : Vec (P n)) -> (narrow n) x <= cn n * ((wide n) x * e (norm (P n) x))) :=
+  (nat_rec (n. (Forall (x : Vec (P n)) -> (narrow n) x <= cn n * ((wide n) x * e (norm (P n) x))))
+    (fn (x : (Vec (normedPower K zero))) => (empty_weights K d i q q' c b c0 b0 q0 h))
+    (n. o. (fn (x : (XYPairs (Vec (P n)) Scalar)) =>
+      (fle_eq K ((narrow n) (fst x) * q (snd x)) ((narrow n) (fst x) * q (snd x)) ((cn n * ((wide n) (fst x) * e (norm (P n) (fst x)))) * (c * (q' (snd x) * e (fabs K (snd x))))) ((c * cn n) * (((wide n) (fst x) * q' (snd x)) * e ((norm (P n) (fst x)) + (fabs K (snd x))))) (refl ((narrow n) (fst x) * q (snd x)))
+        (eq_trans Scalar ((cn n * ((wide n) (fst x) * e (norm (P n) (fst x)))) * (c * (q' (snd x) * e (fabs K (snd x))))) ((c * cn n) * (((wide n) (fst x) * q' (snd x)) * (e (norm (P n) (fst x)) * e (fabs K (snd x))))) ((c * cn n) * (((wide n) (fst x) * q' (snd x)) * e ((norm (P n) (fst x)) + (fabs K (snd x)))))
+          (six_factors_moved K d i q q' c b c0 b0 q0 h (cn n) ((wide n) (fst x)) (e (norm (P n) (fst x))) c (q' (snd x)) (e (fabs K (snd x))))
+          (eq_map Scalar Scalar (z. (c * cn n) * (((wide n) (fst x) * q' (snd x)) * z)) (e (norm (P n) (fst x)) * e (fabs K (snd x))) (e ((norm (P n) (fst x)) + (fabs K (snd x)))) (sizes_multiply K d i q q' c b c0 b0 q0 h (norm (P n) (fst x)) (fabs K (snd x)) (norm_nonneg K (P n) (fst x)) (fabs_nonneg K (snd x)))))
+        (fmul_le_both K ((narrow n) (fst x)) (cn n * ((wide n) (fst x) * e (norm (P n) (fst x)))) (q (snd x)) (c * (q' (snd x) * e (fabs K (snd x)))) ((power_weight_nonneg K q q0 n) (fst x)) (o (fst x)) (q0 (snd x)) (h (snd x)))))) n) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
+open normed_signs K ;
+Schema line_kept_low (s : Scalar) (s0 : 0 <= s) : s * d s <= 1 :=
+  (fle_trans K (s * d s) (inv (d s) * d s) 1 (fmul_le_right K s (inv (d s)) (d s) (decay_nonneg K d i s s0)
+      (fle_trans K s (1 + s * 1) (inv (d s)) (fle_eq K (s + 0) s (s + 1) (1 + s * 1) (group_zero_right (additive (ring K)) s) (calc s + 1 = 1 + s * 1 by algebra) (fle_add_both K s s 0 1 (fle_refl K s) (fst (fzero_lt_one K)))) (growth_above_line K 1 (fst (fzero_lt_one K)) d i em complete s s0)))
+    (fle_of_eq K (inv (d s) * d s) 1 (finv_left K (d s) (fpos_ne_zero K (d s) (fst ((fst (snd i)) s s0)))))) ;
+Schema square_absorbed (s : Scalar) (s0 : 0 <= s) : (s * s) * d ((1 + 1) * s) <= 1 :=
+  (fle_eq K ((s * d s) * (s * d s)) ((s * s) * d ((1 + 1) * s)) (1 * 1) 1
+    (eq_trans Scalar ((s * d s) * (s * d s)) ((s * s) * (d s * d s)) ((s * s) * d ((1 + 1) * s)) (calc (s * d s) * (s * d s) = (s * s) * (d s * d s) by algebra)
+      (eq_map Scalar Scalar (z. (s * s) * z) (d s * d s) (d ((1 + 1) * s)) (eq_trans Scalar (d s * d s) (d (s + s)) (d ((1 + 1) * s)) (eq_sym Scalar (d (s + s)) (d s * d s) ((snd (fst i)) s s s0 s0)) (eq_map Scalar Scalar (z. d z) (s + s) ((1 + 1) * s) (calc s + s = (1 + 1) * s by algebra)))))
+    (rone_left (ring K) 1)
+    (fmul_le_both K (s * d s) 1 (s * d s) 1 (fmul_nonneg K s (d s) s0 (decay_nonneg K d i s s0)) (line_kept_low em K complete d i s s0) (fmul_nonneg K s (d s) s0 (decay_nonneg K d i s s0)) (line_kept_low em K complete d i s s0))) ;
+Section (k J A A' : (rel (ring K))) (J0 : (fle K (rzero (ring K)) J)) (k0 : (fle K (rzero (ring K)) k)) (e : (Id (rel (ring K)) (rmul (ring K) k J) (rone (ring K)))) (A0 : (flt K (rzero (ring K)) A)) (A1 : (flt K (rzero (ring K)) A')) ;
+let b := (1 + 1) ;
+let b0 := (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) ;
+let rest := (J * ((half * b) * (half * b))) ;
+let q := (gaussWeight K d A (k + k)) ;
+let q' := (gaussWeight K d A' k) ;
+let cq := ((inv A * inv (d rest)) * A') ;
+Schema compared_constant_nonneg : 0 <= cq := (fmul_nonneg K (inv A * inv (d rest)) A' (fmul_nonneg K (inv A) (inv (d rest)) (fst (finv_pos K A A0)) (fst (finv_pos K (d rest) (fst ((fst (snd i)) rest (rest_nonneg K d i k J J0 k0 e b b0)))))) (fst A1)) ;
+Schema bell_twice (s : Scalar) : (bell K d (k + k)) s = (bell K d k) s * (bell K d k) s :=
+  (eq_trans Scalar (d ((k + k) * (s * s))) (d (k * (s * s) + k * (s * s))) (d (k * (s * s)) * d (k * (s * s))) (eq_map Scalar Scalar (z. d z) ((k + k) * (s * s)) (k * (s * s) + k * (s * s)) (calc (k + k) * (s * s) = k * (s * s) + k * (s * s) by algebra))
+    ((snd (fst i)) (k * (s * s)) (k * (s * s)) (bell_argument_nonneg K d i k s k0) (bell_argument_nonneg K d i k s k0))) ;
+Schema mass_exchanged (a a1 r1 y u : Scalar) (n : a1 ≠ 0) : a * (y * (r1 * u)) = ((a * r1) * a1) * ((inv a1 * y) * u) :=
+  (eq_trans Scalar (a * (y * (r1 * u))) ((a * (y * (r1 * u))) * (inv a1 * a1)) (((a * r1) * a1) * ((inv a1 * y) * u))
+    (eq_trans Scalar (a * (y * (r1 * u))) ((a * (y * (r1 * u))) * 1) ((a * (y * (r1 * u))) * (inv a1 * a1)) (eq_sym Scalar ((a * (y * (r1 * u))) * 1) (a * (y * (r1 * u))) (ring_one_right (ring K) (a * (y * (r1 * u))))) (eq_map Scalar Scalar (z. (a * (y * (r1 * u))) * z) 1 (inv a1 * a1) (eq_sym Scalar (inv a1 * a1) 1 (finv_left K a1 n))))
+    (calc (a * (y * (r1 * u))) * (inv a1 * a1) = ((a * r1) * a1) * ((inv a1 * y) * u) by algebra)) ;
+Schema line_compared (s : Scalar) : q s <= cq * (q' s * d (b * |s|)) :=
+  (fle_eq K (inv A * ((bell K d k) s * (bell K d k) s)) (q s) (inv A * ((bell K d k) s * (inv (d rest) * d (b * |s|)))) (cq * (q' s * d (b * |s|)))
+    (eq_map Scalar Scalar (z. inv A * z) ((bell K d k) s * (bell K d k) s) ((bell K d (k + k)) s) (eq_sym Scalar ((bell K d (k + k)) s) ((bell K d k) s * (bell K d k) s) (bell_twice em K complete d i k J A A' J0 k0 e A0 A1 s)))
+    (mass_exchanged em K complete d i k J A A' J0 k0 e A0 A1 (inv A) A' (inv (d rest)) ((bell K d k) s) (d (b * |s|)) (fpos_ne_zero K A' A1))
+    (fmul_le K ((bell K d k) s * (bell K d k) s) ((bell K d k) s * (inv (d rest) * d (b * |s|))) (inv A) (fst (finv_pos K A A0)) (fmul_le K ((bell K d k) s) (inv (d rest) * d (b * |s|)) ((bell K d k) s) (bell_nonneg K d i k s k0) (bell_below_decay K d i k J J0 k0 e b b0 s)))) ;
+let F n := (normedPower K n) ;
+let cn n := (powered K cq (rone (ring K)) n) ;
+Schema product_absorbed (s w c1 w1 u : Scalar) (s0 : 0 <= s) (c0 : 0 <= c1) (w0 : 0 <= w1) (o : w <= c1 * (w1 * u)) (l : s * u <= 1) : s * w <= c1 * w1 :=
+  (fle_trans K (s * w) (s * (c1 * (w1 * u))) (c1 * w1) (fmul_le K w (c1 * (w1 * u)) s s0 o)
+    (fle_eq K ((c1 * w1) * (s * u)) (s * (c1 * (w1 * u))) ((c1 * w1) * 1) (c1 * w1) (calc (c1 * w1) * (s * u) = s * (c1 * (w1 * u)) by algebra) (ring_one_right (ring K) (c1 * w1)) (fmul_le K (s * u) 1 (c1 * w1) (fmul_nonneg K c1 w1 c0 w0) l))) ;
+Schema wide_weight_nonneg (s : Scalar) : 0 <= q' s := (fmul_nonneg K (inv A') ((bell K d k) s) (fst (finv_pos K A' A1)) (bell_nonneg K d i k s k0)) ;
+Schema narrow_weight_nonneg (s : Scalar) : 0 <= q s := (fmul_nonneg K (inv A) ((bell K d (k + k)) s) (fst (finv_pos K A A0)) (bell_nonneg K d i (k + k) s (fadd_nonneg K k k k0 k0))) ;
+Schema compared_power_nonneg (n : Nat) : 0 <= cn n := (nat_rec (n. 0 <= cn n) (fst (fzero_lt_one K)) (n. o. (fmul_nonneg K cq (cn n) (compared_constant_nonneg em K complete d i k J A A' J0 k0 e A0 A1) o)) n) ;
+Schema square_weight_below (n : Nat) (x : Vec (F n)) : ((norm (F n) x) * (norm (F n) x)) * (powerWeight K q n) x <= cn n * (powerWeight K q' n) x :=
+  (product_absorbed em K complete d i k J A A' J0 k0 e A0 A1 ((norm (F n) x) * (norm (F n) x)) ((powerWeight K q n) x) (cn n) ((powerWeight K q' n) x) (d (b * (norm (F n) x))) (fsquare_nonneg K (norm (F n) x)) (compared_power_nonneg em K complete d i k J A A' J0 k0 e A0 A1 n)
+    ((power_weight_nonneg K q' (fn (s : Scalar) => (wide_weight_nonneg em K complete d i k J A A' J0 k0 e A0 A1 s)) n) x)
+    ((power_weight_compared K d i q q' cq b (compared_constant_nonneg em K complete d i k J A A' J0 k0 e A0 A1) b0 (fn (s : Scalar) => (narrow_weight_nonneg em K complete d i k J A A' J0 k0 e A0 A1 s)) (fn (s : Scalar) => (line_compared em K complete d i k J A A' J0 k0 e A0 A1 s)) n) x)
+    (square_absorbed em K complete d i (norm (F n) x) (norm_nonneg K (F n) x))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) ;
+open normed_signs K ;
+Schema tame_is_unit (f : NumFun K (Vec F)) (tf : IsTameWeight K F f) (j : (IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => (IsBump K F f)) J f 1)) : IsUnitWeight K F J f :=
+  proof show (Both (Forall (z : Vec F) -> 0 <= f z) (Both (Exists (C : Scalar) * (Forall (z : Vec F) -> |f z| <= C)) (Both (IsContinuousMap K F (fieldNormed K) f) (IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => (IsBump K F f)) J f 1))))
+  by (fst tf) and (exists_elim (C. o. (exists_intro (C. (Forall (z : Vec F) -> |f z| <= C)) C (fn (z : Vec F) => (fst (o z))))) (snd (snd tf))) and (fst (snd tf)) and j qed ;
+End ;

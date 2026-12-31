@@ -1,0 +1,95 @@
+# texts/schroedinger/unitary_group.obt
+# A family of unitary operators U(y) on an inner product space with U(0) = 1 and U(y + z) = U(y) U(z) is a group of isometries in the sense of gauss_average.obt,
+# if U(y) v -> v for y -> 0 on a dense set of vectors v. It is used for the translations of L^2 in chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   IsUnitaryGroup             each U(y) is linear and unitary, U(0) = 1 and U(y + z) = U(y) U(z)
+#   StillAt U v                U(y) v -> v for y -> 0, with squared distances
+#   unitary_group_isometric    such a group is an IsIsometricGroup on the normed space of E, if the vectors v with StillAt U v are dense
+use "gauss_average.obt";
+use "../functional_analysis/hilbert_is_banach.obt";
+use "../functional_analysis/semi_inner_operator.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+Schema three_quarters_below (e : Scalar) (e0 : 0 < e) : half * (half * e) + half * (half * e) + half * (half * e) < e :=
+  (flt_eq K (half * (half * e) + half * (half * e) + half * (half * e) + 0) (half * (half * e) + half * (half * e) + half * (half * e)) (half * (half * e) + half * (half * e) + half * (half * e) + half * (half * e)) e
+    (calc half * (half * e) + half * (half * e) + half * (half * e) + 0 = half * (half * e) + half * (half * e) + half * (half * e) by algebra)
+    (calc half * (half * e) + half * (half * e) + half * (half * e) + half * (half * e) = (half * (half * e) + half * (half * e)) + (half * (half * e) + half * (half * e)) by algebra
+      = half * e + half * e by (eq_map Scalar Scalar (z. z + z) (half * (half * e) + half * (half * e)) (half * e) (fhalf_sum K (half * e))) = e by fhalf_sum K e)
+    (flt_add_left K 0 (half * (half * e)) (half * (half * e) + half * (half * e) + half * (half * e)) (fhalf_of_pos K (half * e) (fhalf_of_pos K e e0)))) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# Example: on L^2(R), (U(y) f)(x) = f(x + y).
+# Counterexample: U(y) = -1 for all y: then U(0) is not 1.
+abbrevFm IsUnitaryGroup (U : (Pi (y : Real) -> Operator E)) :=
+  (Both (Forall (y : Real) -> Both (IsLinearOperator E (U y)) (IsUnitaryOperator E (U y)))
+    (Both (Forall (f : Vec) -> (U 0_R) f = f) (Forall (y z : Real) (f : Vec) -> (U (y +_R z)) f = (U y) ((U z) f)))) ;
+# For each e > 0 there is an r > 0 with |v - U(y) v|^2 <= e for |y| < r.
+# Example: the translations of L^2(R) and each v.
+# Counterexample: on the functions with countably many values other than 0 on R and the sum of their squares finite: the translations and v with v(0) = 1 and v(x) = 0 for x ≠ 0.
+abbrevFm StillAt (U : (Pi (y : Real) -> Operator E)) (v : Vec) :=
+  (Forall (e : Real) (e0 : pos E e) -> (Exists (r : Real) * Both (pos E r) (Forall (y : Real) (l : flt Reals (fabs Reals y) r) -> dsq E v ((U y) v) <=_R e))) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (U : (Pi (y : (el (Rx E))) -> Operator E)) (g : IsUnitaryGroup E U) ;
+open inner_signs E ;
+let H := (normedFrom E n nq) ;
+Schema unitary_keeps_square (y : Real) (f : Vec) : sqnorm ((U y) f) =_R sqnorm f :=
+  (creal_injective E (sqnorm ((U y) f)) (sqnorm f)
+    (eq_trans Complex (complex (sqnorm ((U y) f))) (inner ((U y) f) ((U y) f)) (complex (sqnorm f)) (square_real E ((U y) f))
+      (eq_trans Complex (inner ((U y) f) ((U y) f)) (inner f f) (complex (sqnorm f)) ((fst (snd ((fst g) y))) f f) (eq_sym Complex (complex (sqnorm f)) (inner f f) (square_real E f))))) ;
+Schema unitary_keeps_norm (y : Real) (f : Vec) : n ((U y) f) =_R n f :=
+  (fsquare_cancel Reals (n ((U y) f)) (n f) (snd (nq ((U y) f))) (snd (nq f))
+    (eq_trans Real (n ((U y) f) *_R n ((U y) f)) (sqnorm ((U y) f)) (n f *_R n f) (fst (nq ((U y) f)))
+      (eq_trans Real (sqnorm ((U y) f)) (sqnorm f) (n f *_R n f) (unitary_keeps_square E n nq U g y f) (eq_sym Real (n f *_R n f) (sqnorm f) (fst (nq f)))))) ;
+Schema group_linear : FamilyLinear Reals H U :=
+  (fn (y : Real) => (both (Forall (x z : Vec) -> (U y) (x + z) = (U y) x + (U y) z) (Forall (c : Real) (x : Vec) -> (U y) (complex c \Scaling x) = complex c \Scaling ((U y) x))
+    (fst (fst ((fst g) y))) (fn (c : Real) (x : Vec) => ((snd (fst ((fst g) y))) (complex c)) x))) ;
+Schema moved_near (y d : Real) (v u : Vec) (h : IsNear Reals H d v u) : IsNear Reals H d ((U y) v) ((U y) u) :=
+  (transport Real (r. r <=_R d) (n (vsub E v u)) (n (vsub E ((U y) v) ((U y) u)))
+    (eq_trans Real (n (vsub E v u)) (n ((U y) (vsub E v u))) (n (vsub E ((U y) v) ((U y) u))) (eq_sym Real (n ((U y) (vsub E v u))) (n (vsub E v u)) (unitary_keeps_norm E n nq U g y (vsub E v u)))
+      (norm_eq Reals H ((U y) (vsub E v u)) (vsub E ((U y) v) ((U y) u)) (linear_sub Reals H H (U y) ((group_linear E n nq U g) y) v u))) h) ;
+Schema small_move (q : Real) (q0 : pos E q) (v u : Vec) (c : dsq E v u <=_R q *_R q) (y : Real) (m : dsq E u ((U y) u) <=_R q *_R q) : IsNear Reals H (q +_R q +_R q) ((U y) v) v :=
+  (near_trans Reals H (q +_R q) q ((U y) v) u v
+    (near_trans Reals H q q ((U y) v) ((U y) u) u (moved_near E n nq U g y q v u (distance_near E n nq v u q (fst q0) c)) (near_flip Reals H q u ((U y) u) (distance_near E n nq u ((U y) u) q (fst q0) m)))
+    (near_flip Reals H q v u (distance_near E n nq v u q (fst q0) c))) ;
+Section (dense : (Forall (v : Vec) (e : Real) (e0 : pos E e) -> (Exists (u : Vec) * Both (dsq E v u <=_R e) (StillAt E U u)))) ;
+Schema group_moves_within (v : Vec) (e q : Real) (q0 : pos E q) (b : flt Reals (q +_R q +_R q) e) : (Exists (r : Real) * Both (pos E r) (Forall (y : Real) (l : flt Reals (fabs Reals y) r) -> flt Reals (n (vsub E ((U y) v) v)) e)) :=
+  (exists_elim (u. c. (exists_elim
+      (r. m. (exists_intro (r. Both (pos E r) (Forall (y : Real) (l : flt Reals (fabs Reals y) r) -> flt Reals (n (vsub E ((U y) v) v)) e)) r
+        (both (pos E r) (Forall (y : Real) (l : flt Reals (fabs Reals y) r) -> flt Reals (n (vsub E ((U y) v) v)) e) (fst m)
+          (fn (y : Real) (l : flt Reals (fabs Reals y) r) => (fle_lt_trans Reals (n (vsub E ((U y) v) v)) (q +_R q +_R q) e (small_move E n nq U g q q0 v u (fst c) y ((snd m) y l)) b)))))
+      ((snd c) (q *_R q) (fmul_pos Reals q q q0 q0))))
+    (dense v (q *_R q) (fmul_pos Reals q q q0 q0))) ;
+Schema group_moves_little (v : Vec) (e : Real) (e0 : pos E e) : (Exists (r : Real) * Both (pos E r) (Forall (y : Real) (l : flt Reals (fabs Reals y) r) -> flt Reals (n (vsub E ((U y) v) v)) e)) :=
+  (group_moves_within E n nq U g dense v e (fhalf Reals *_R (fhalf Reals *_R e)) (fhalf_of_pos Reals (fhalf Reals *_R e) (fhalf_of_pos Reals e e0)) (three_quarters_below Reals e e0)) ;
+Schema unitary_group_isometric : IsIsometricGroup Reals H U :=
+  (both (FamilyLinear Reals H U) (Both (Forall (f : Vec) -> (U 0_R) f = f) (Both (Forall (y z : Real) (f : Vec) -> (U (y +_R z)) f = (U y) ((U z) f)) (Both (Forall (y : Real) (f : Vec) -> n ((U y) f) =_R n f)
+      (Forall (f : Vec) (e : Real) (e0 : pos E e) -> (Exists (r : Real) * Both (pos E r) (Forall (y : Real) (l : flt Reals (fabs Reals y) r) -> flt Reals (n (vsub E ((U y) f) f)) e)))))) (group_linear E n nq U g)
+    (both (Forall (f : Vec) -> (U 0_R) f = f) (Both (Forall (y z : Real) (f : Vec) -> (U (y +_R z)) f = (U y) ((U z) f)) (Both (Forall (y : Real) (f : Vec) -> n ((U y) f) =_R n f)
+        (Forall (f : Vec) (e : Real) (e0 : pos E e) -> (Exists (r : Real) * Both (pos E r) (Forall (y : Real) (l : flt Reals (fabs Reals y) r) -> flt Reals (n (vsub E ((U y) f) f)) e))))) (fst (snd g))
+      (both (Forall (y z : Real) (f : Vec) -> (U (y +_R z)) f = (U y) ((U z) f)) (Both (Forall (y : Real) (f : Vec) -> n ((U y) f) =_R n f)
+          (Forall (f : Vec) (e : Real) (e0 : pos E e) -> (Exists (r : Real) * Both (pos E r) (Forall (y : Real) (l : flt Reals (fabs Reals y) r) -> flt Reals (n (vsub E ((U y) f) f)) e)))) (snd (snd g))
+        (both (Forall (y : Real) (f : Vec) -> n ((U y) f) =_R n f)
+          (Forall (f : Vec) (e : Real) (e0 : pos E e) -> (Exists (r : Real) * Both (pos E r) (Forall (y : Real) (l : flt Reals (fabs Reals y) r) -> flt Reals (n (vsub E ((U y) f) f)) e)))
+          (fn (y : Real) (f : Vec) => unitary_keeps_norm E n nq U g y f) (fn (f : Vec) (e : Real) (e0 : pos E e) => group_moves_little E n nq U g dense f e e0))))) ;
+End ;
+End ;
+
+# ---- a unitary operator as an operator of the real normed space ----
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (W : Operator E) (l : IsLinearOperator E W) ;
+open inner_signs E ;
+let H := (normedFrom E n nq) ;
+Schema real_linear_operator : IsLinear Reals H H W :=
+  (both (Forall (x z : Vec) -> W (x + z) = W x + W z) (Forall (c : Real) (x : Vec) -> W (complex c \Scaling x) = complex c \Scaling (W x)) (fst l) (fn (c : Real) (x : Vec) => (((snd l) (complex c)) x))) ;
+Section (u : IsUnitaryOperator E W) ;
+Schema unitary_operator_norm (f : Vec) : n (W f) =_R n f :=
+  (fsquare_cancel Reals (n (W f)) (n f) (snd (nq (W f))) (snd (nq f))
+    (eq_trans Real (n (W f) *_R n (W f)) (sqnorm (W f)) (n f *_R n f) (fst (nq (W f)))
+      (eq_trans Real (sqnorm (W f)) (sqnorm f) (n f *_R n f)
+        (creal_injective E (sqnorm (W f)) (sqnorm f) (eq_trans Complex (complex (sqnorm (W f))) (inner (W f) (W f)) (complex (sqnorm f)) (square_real E (W f)) (eq_trans Complex (inner (W f) (W f)) (inner f f) (complex (sqnorm f)) ((fst u) f f) (eq_sym Complex (complex (sqnorm f)) (inner f f) (square_real E f)))))
+        (eq_sym Real (n f *_R n f) (sqnorm f) (fst (nq f)))))) ;
+End ;
+End ;

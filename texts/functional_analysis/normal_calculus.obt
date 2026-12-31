@@ -1,0 +1,132 @@
+# texts/functional_analysis/normal_calculus.obt
+# The bounded Borel functions of a bounded normal operator T: there is one, and only one, functional calculus on the plane for T.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the second statement of Proposition 2.42.
+#
+# How to read the names (T' is the adjoint of T; mainPart and otherPart are the A and B with T = A + i B, of normal_parts.obt):
+#   IsNormalCalculus T T' Psi   Psi is a plane calculus (IsPlaneCalculus of plane_calculus.obt), and its coordinates are the functional calculi of A and B
+# Proved:
+# - normal_calculus_exists: IsNormalCalculus T T' Psi for some Psi, for each bounded linear T with T T' = T' T on a Hilbert space;
+# - normal_calculus_unique: two of them agree at all bounded Borel functions of the plane;
+# - normal_is_limit: the operators of max(-n, min(n, s)) + i max(-n, min(n, t)) tend to T at each vector;
+# - normal_calculus_projection: at the indicator function of a set W, the operator is the projection of W in the measure of normal_projections.obt; that this function is a Borel function of the plane is a premise.
+#
+# [WHY] The notes write h(T) as the integral of h for the projection valued measure of T. Here h(T) is Psi h, and the last two theorems connect it with T and with the measure.
+# Sums, products, conjugates and bounds for complex functions are in plane_complex.obt.
+use "normal_projections.obt";
+use "plane_calculus_unique.obt";
+use "plane_complex.obt";
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i)
+  (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let PlaneFun := (Pi (s t : Real) -> Real) ;
+let Assign := (Pi (g : RealFun) -> Op) ;
+let PlaneAssign := (Pi (h : PlaneFun) -> Op) ;
+let PlaneSet := (Pi (s t : Real) -> prop) ;
+let Relates := (Pi (W : PlaneSet) (Q : Op) -> prop) ;
+Section (T T' : Op) (h : IsAdjointPair E T T') ;
+let A := (mainPart E i u T T' h) ;
+let B := (otherPart E i u T T' h) ;
+let Parts PA PB Psi := (Both (Both (IsCalculusOf E (GraphOf E A) PA) (IsCalculusOf E (GraphOf E B) PB)) (IsPlaneCalculus E PA PB Psi)) ;
+# See the head of the file.
+# Example: E = C, T x = (2 + 3 i) x and (Psi h) x = h(2, 3) x.
+# Counterexample: the same T and (Psi h) x = h(3, 2) x.
+abbrevFm IsNormalCalculus (Psi : PlaneAssign) :=
+  (Exists (PA : Assign) * (Exists (PB : Assign) * Parts PA PB Psi)) ;
+let Normal Psi := (IsNormalCalculus em E hs i u uc un ur cc T T' h Psi) ;
+Schema normal_calculus_intro (Psi : PlaneAssign) (PA PB : Assign) (a : IsCalculusOf E (GraphOf E A) PA) (b : IsCalculusOf E (GraphOf E B) PB) (c : IsPlaneCalculus E PA PB Psi) : Normal Psi :=
+  (exists_intro (PA. (Exists (PB : Assign) * Parts PA PB Psi)) PA (exists_intro (PB. Parts PA PB Psi) PB
+      (both (Both (IsCalculusOf E (GraphOf E A) PA) (IsCalculusOf E (GraphOf E B) PB)) (IsPlaneCalculus E PA PB Psi) (both (IsCalculusOf E (GraphOf E A) PA) (IsCalculusOf E (GraphOf E B) PB) a b) c))) ;
+Section (C' : Op) (bC : ValuesBetween E C') (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) (Phi : Assign) (cC : IsCalculusOf E (GraphOf E C') Phi) (c : IsContinuousCalculus E M Phi) (f g : RealFun) (kf : IsBoundedContinuous E f) (kg : IsBoundedContinuous E g) (e : (Forall (x : Vec) -> T x = (sumWithImaginary E i (Phi f) (Phi g)) x)) ;
+Schema calculus_from_curve : Normal (curveCalculus E Phi f g) :=
+  (normal_calculus_intro em E hs i u uc un ur cc T T' h (curveCalculus E Phi f g) (pulledCalculus E f Phi) (pulledCalculus E g Phi) (main_calculus em E hs i u uc un ur cc T T' h C' bC M Phi cC c f g kf kg e) (other_calculus em E hs i u uc un ur cc T T' h C' bC M Phi cC c f g kf kg e)
+    (curve_is_plane_calculus E Phi f g kf kg (fst (fst cC)) (snd (fst cC)) (snd (snd cC)))) ;
+let sa := (operator_selfadjoint E C' (fst bC)) ;
+let Pc := (curveProjection em E (fst hs) cc un ur (GraphOf E C') sa Phi cC f g kf kg) ;
+let CA := (pulledCalculus E f Phi) ;
+let CB := (pulledCalculus E g Phi) ;
+Schema curve_measure : IsMeasureOf em E hs i u uc un ur cc T T' h Pc :=
+  (measure_intro em E hs i u uc un ur cc T T' h Pc CA CB (main_calculus em E hs i u uc un ur cc T T' h C' bC M Phi cC c f g kf kg e) (other_calculus em E hs i u uc un ur cc T T' h C' bC M Phi cC c f g kf kg e)
+      (curve_is_plane_measure em E (fst hs) cc un ur (GraphOf E C') sa Phi cC f g kf kg CA CB (fn (h : RealFun) (m : Real) (hh : IsBoundedBorel E h m) (x : Vec) => refl ((CA h) x)) (fn (h : RealFun) (m : Real) (hh : IsBoundedBorel E h m) (x : Vec) => refl ((CB h) x)))) ;
+End ;
+# the function h is 1 on W and 0 elsewhere
+let Ind2 W q := (Both (Forall (s t : Real) (k : (W s) t) -> (q s) t =_R 1_R) (Forall (s t : Real) (k : Not ((W s) t)) -> (q s) t =_R 0_R)) ;
+Schema plane_indicator_bounded (W : PlaneSet) (q : PlaneFun) (hq : IsPlaneFunction E q) (k : Ind2 W q) : IsBoundedPlane E q 1_R :=
+  (both (IsPlaneFunction E q) (Forall (s t : Real) -> fabs Reals ((q s) t) <=_R 1_R) hq (fn (s t : Real) => size_of_one_or_nothing em Reals (fn (n : Nat) => 0_R) ((q s) t) (or_elim ((W s) t) (Not ((W s) t)) (Or ((q s) t =_R 0_R) ((q s) t =_R 1_R)) (o. or_right ((q s) t =_R 0_R) ((q s) t =_R 1_R) ((fst k) s t o)) (o. or_left ((q s) t =_R 0_R) ((q s) t =_R 1_R) ((snd k) s t o)) (em ((W s) t))))) ;
+Section (uf : UniqueChoice (Sigma (x : Vec) * RealFun) Real) (ug : UniqueChoice (Sigma (g : RealFun) * Vec) Vec) (l : IsLinearOperator E T) (c : Real) (b : OperatorBoundedBy E T c) ;
+let bA := (fst (main_part_bounded E i u T T' h c b (adjoint_bound E T c b T' (adjoint_pair_turned E T T' h)))) ;
+let bB := (fst (other_part_bounded E i u T T' h c b (adjoint_bound E T c b T' (adjoint_pair_turned E T T' h)))) ;
+# See the head of the file.
+Schema normal_calculus_unique (Psi Psi' : PlaneAssign) (p : Normal Psi) (p' : Normal Psi') (q : PlaneFun) (m : Real) (hq : IsBoundedPlane E q m) (x : Vec) : (Psi q) x = (Psi' q) x :=
+  proof
+    obtain (PA : Assign) where m1 by p
+    obtain (PB : Assign) where m2 by m1
+    obtain (PA' : Assign) where n1 by p'
+    obtain (PB' : Assign) where n2 by n1
+    show (Psi q) x = (Psi' q) x by plane_calculus_unique em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' (snd m2) (snd n2)
+      (fn (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) => two_calculi_agree em E hs i u uc un ur cc uf ug A bA PA PA' (fst (fst m2)) (fst (fst n2)) g m hg x)
+      (fn (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) => two_calculi_agree em E hs i u uc un ur cc uf ug B bB PB PB' (snd (fst m2)) (snd (fst n2)) g m hg x) q m hq x
+  qed ;
+let first := (fn (n : Nat) => (fn (s t : Real) => clip Reals (fnat Reals n) s)) ;
+let second := (fn (n : Nat) => (fn (s t : Real) => clip Reals (fnat Reals n) t)) ;
+# See the head of the file.
+Schema normal_is_limit (Psi : PlaneAssign) (p : Normal Psi) (x : Vec) (e : Real) (e0 : pos E e) : Eventually (n. dsq E ((complexPlane E Psi i (first n) (second n)) x) (T x) <=_R e) :=
+  proof
+    obtain (PA : Assign) where m1 by p
+    obtain (PB : Assign) where m2 by m1
+    let cut := (fn (n : Nat) => (fn (r : Real) => clip Reals (fnat Reals n) r))
+    let d := (quarterReal E e)
+    have d0 : pos E d by fquarter_pos Reals e e0
+    have a : Eventually (n. dsq E ((PA (cut n)) x) (A x) <=_R d) by (fst (snd (fst (fst m2)))) cut (fn (n : Nat) => fnat Reals n) (fn (n : Nat) => number_cut_borel em E (fst hs) n) (fn (n : Nat) (r : Real) => clip_below_abs Reals (fnat Reals n) (fnat_nonneg Reals n) r) (fn (r : Real) => cuts_tend em E (fst hs) r) x (A x) (refl (A x)) d d0
+    have b' : Eventually (n. dsq E ((PB (cut n)) x) (B x) <=_R d) by (fst (snd (snd (fst m2)))) cut (fn (n : Nat) => fnat Reals n) (fn (n : Nat) => number_cut_borel em E (fst hs) n) (fn (n : Nat) (r : Real) => clip_below_abs Reals (fnat Reals n) (fnat_nonneg Reals n) r) (fn (r : Real) => cuts_tend em E (fst hs) r) x (B x) (refl (B x)) d d0
+    show Eventually (n. dsq E ((complexPlane E Psi i (first n) (second n)) x) (T x) <=_R e) by eventually_map (n. Both (dsq E ((PA (cut n)) x) (A x) <=_R d) (dsq E ((PB (cut n)) x) (B x) <=_R d)) (n. dsq E ((complexPlane E Psi i (first n) (second n)) x) (T x) <=_R e)
+      (n. k. transport Vec (z. dsq E ((complexPlane E Psi i (first n) (second n)) x) z <=_R e) ((sumWithImaginary E i A B) x) (T x) (eq_sym Vec (T x) ((sumWithImaginary E i A B) x) (parts_give_back E i u T T' h x))
+        (both_parts_near E i u ((Psi (first n)) x) ((Psi (second n)) x) (A x) (B x) e
+          (transport Vec (z. dsq E z (A x) <=_R d) ((PA (cut n)) x) ((Psi (first n)) x) (eq_sym Vec ((Psi (first n)) x) ((PA (cut n)) x) ((fst (snd (snd (snd m2)))) (cut n) (fnat Reals n) (number_cut_borel em E (fst hs) n) x)) (fst k))
+          (transport Vec (z. dsq E z (B x) <=_R d) ((PB (cut n)) x) ((Psi (second n)) x) (eq_sym Vec ((Psi (second n)) x) ((PB (cut n)) x) ((snd (snd (snd (snd m2)))) (cut n) (fnat Reals n) (number_cut_borel em E (fst hs) n) x)) (snd k))))
+      (eventually_both (n. dsq E ((PA (cut n)) x) (A x) <=_R d) (n. dsq E ((PB (cut n)) x) (B x) <=_R d) a b')
+  qed ;
+Section (uv : UniqueChoice Vec Vec) (uo : UniqueChoice (Sigma (X : Op) * Vec) Vec) (ud : UniqueChoice (Sigma (n : Nat) * Vec) Vec) (nn : Commute (vectors E) T T') ;
+# See the head of the file.
+Schema normal_calculus_exists : (Exists (Psi : PlaneAssign) * Normal Psi) :=
+  proof
+    obtain (C' : Op) where h1 by normal_is_function em E hs i u uc un ur cc uf ug uv uo ud T T' l c b h nn
+    obtain (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) where h2 by h1
+    obtain (Phi : Assign) where h3 by h2
+    obtain (f : RealFun) where h4 by snd h3
+    obtain (g : RealFun) where h5 by h4
+    show (Exists (Psi : PlaneAssign) * Normal Psi) by exists_intro (Psi. Normal Psi) (curveCalculus E Phi f g) (calculus_from_curve em E hs i u uc un ur cc T T' h C' (fst (fst h3)) M Phi (fst (snd (fst h3))) (snd (snd (fst h3))) f g (fst (fst h5)) (snd (fst h5)) (snd h5))
+  qed ;
+Section (co : CountableChoice Op) (Psi : PlaneAssign) (p : Normal Psi) (Pr : Relates) (mp : IsMeasureOf em E hs i u uc un ur cc T T' h Pr) (W : PlaneSet) (w : IsPlaneBorel em E (fst hs) cc un ur W)
+    (q : PlaneFun) (hq : IsPlaneFunction E q) (k : Ind2 W q) (Q : Op) (r : (Pr W) Q) ;
+Section (C' : Op) (bC : ValuesBetween E C') (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) (Phi : Assign) (cC : IsCalculusOf E (GraphOf E C') Phi) (kc : IsContinuousCalculus E M Phi) (f g : RealFun) (kf : IsBoundedContinuous E f) (kg : IsBoundedContinuous E g) (e : (Forall (x : Vec) -> T x = (sumWithImaginary E i (Phi f) (Phi g)) x)) ;
+let sa := (operator_selfadjoint E C' (fst bC)) ;
+let Pc := (curveProjection em E (fst hs) cc un ur (GraphOf E C') sa Phi cC f g kf kg) ;
+let on := (fn (r : Real) => (q (f r)) (g r)) ;
+Schema curve_has_value : (Pc W) (Phi on) :=
+  (projection_intro em E (fst hs) cc un ur (GraphOf E C') sa Phi cC f g kf kg W (Phi on) on
+      (both (Forall (r : Real) (z : (W (f r)) (g r)) -> on r =_R 1_R) (Forall (r : Real) (z : Not ((W (f r)) (g r))) -> on r =_R 0_R) (fn (r : Real) (z : (W (f r)) (g r)) => (fst k) (f r) (g r) z) (fn (r : Real) (z : Not ((W (f r)) (g r))) => (snd k) (f r) (g r) z))
+      (curve_borel E Phi f g kf kg q hq) (fn (x : Vec) => refl ((Phi on) x))) ;
+Schema curve_value_is (x : Vec) : (Phi on) x = Q x :=
+  (normal_measure_unique em E hs i u uc un ur cc T T' h uf ug l c b co Pc Pr (curve_measure em E hs i u uc un ur cc T T' h C' bC M Phi cC kc f g kf kg e) mp W w (Phi on) Q (curve_has_value em E hs i u uc un ur cc T T' h uf ug l c b uv uo ud nn co Psi p Pr mp W w q hq k Q r C' bC M Phi cC kc f g kf kg e) r x) ;
+Schema projection_by_curve (x : Vec) : (Psi q) x = Q x :=
+  (eq_trans Vec ((Psi q) x) ((Phi on) x) (Q x) (normal_calculus_unique em E hs i u uc un ur cc T T' h uf ug l c b Psi (curveCalculus E Phi f g) p (calculus_from_curve em E hs i u uc un ur cc T T' h C' bC M Phi cC kc f g kf kg e) q 1_R (plane_indicator_bounded em E hs i u uc un ur cc T T' h W q hq k) x)
+    (curve_value_is em E hs i u uc un ur cc T T' h uf ug l c b uv uo ud nn co Psi p Pr mp W w q hq k Q r C' bC M Phi cC kc f g kf kg e x)) ;
+End ;
+# See the head of the file.
+Schema normal_calculus_projection (x : Vec) : (Psi q) x = Q x :=
+  proof
+    obtain (C' : Op) where h1 by normal_is_function em E hs i u uc un ur cc uf ug uv uo ud T T' l c b h nn
+    obtain (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) where h2 by h1
+    obtain (Phi : Assign) where h3 by h2
+    obtain (f : RealFun) where h4 by snd h3
+    obtain (g : RealFun) where h5 by h4
+    show (Psi q) x = Q x by projection_by_curve em E hs i u uc un ur cc T T' h uf ug l c b uv uo ud nn co Psi p Pr mp W w q hq k Q r C' (fst (fst h3)) M Phi (fst (snd (fst h3))) (snd (snd (fst h3))) f g (fst (fst h5)) (snd (fst h5)) (snd h5) x
+  qed ;
+End ;
+End ;
+End ;
+End ;
+End ;

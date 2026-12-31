@@ -1,0 +1,137 @@
+# texts/schroedinger/kernel_function.obt
+# A symmetric semigroup S whose rows k(t, x) move with it, S(h) k(t, x) = k(h + t, x), has the kernel p(t, x, y) = <k(t/2, x), k(t/2, y)>.
+# From chapter 3 of the author's thesis on Schroedinger operators (#19).
+#
+#   pairing_splits      <k(s, x), k(t, y)> depends on s + t only
+#   kernel_symmetric    p(t, x, y) = p(t, y, x)
+#   kernel_from_rows    p(s + t, x, y) = <k(s, x), k(t, y)>
+#   kernel_row          in L^2: k(t, y) is the class of the function x -> p(t, x, y)
+#   kernel_applied      in L^2: (S(t) v)(x) is the integral of p(t, x, y) f(y) dy, for each f of the class v
+#   kernel_composes     in L^2: p(s + t, x, y) is the integral of p(s, x, z) p(t, z, y) dz (Chapman and Kolmogorov)
+#
+# [WHY] In L^2 the integral of conj(f) g is <f, g>. So p(t, x, y) stands in these integrals as conj(p(t, y, x)), the first factor of Inner.
+#
+# Here E is any inner product space, for the applications L^2. The rows are those of kernel_rows.obt.
+use "kernel_operator.obt";
+use "real_cone.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema time_moved (s s' t t' : Scalar) (e : s + t = s' + t') : t = (s' - s) + t' :=
+  (calc t = (s + t) - s by algebra = (s' + t') - s by e = (s' - s) + t' by algebra) ;
+Schema time_filled (s s' : Scalar) : (s' - s) + s = s' := (calc (s' - s) + s = s' by algebra) ;
+Schema one_part_left (u v : Scalar) : 0 * u + 1 * v = v := (calc 0 * u + 1 * v = v by algebra) ;
+Schema below_zero (u : Scalar) (h : 0 <= -u) : u <= 0 := (fle_eq K (-(-u)) u (-0) 0 (calc -(-u) = u by algebra) (calc -0 = 0 by algebra) (fle_neg K 0 (-u) h)) ;
+Schema half_time_positive (t : Scalar) (t0 : 0 < t) : 0 < half * t := (fhalf_of_pos K t t0) ;
+End ;
+
+Section (E : InnerProductSpace) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join)) ;
+open inner_signs E ;
+let turn := (join 0_R 1_R) ;
+Schema turned_pair_real_part (j : ipart (join 0_R 1_R) =_R 1_R) (a b : Vec) : rpart (inner (turn \Scaling a) b) =_R ipart (inner a b) :=
+  (eq_trans Real (rpart (inner (turn \Scaling a) b)) (rpart (conj turn *_C inner a b)) (ipart (inner a b)) (eq_map Complex Real (z. rpart z) (inner (turn \Scaling a) b) (conj turn *_C inner a b) (ip_scale_left E turn a b))
+    (eq_trans Real (rpart (conj turn *_C inner a b)) (rpart turn *_R rpart (inner a b) +_R ipart turn *_R ipart (inner a b)) (ipart (inner a b)) (product_real_part (field_of E) rpart ipart join p turn (inner a b))
+      (eq_trans Real (rpart turn *_R rpart (inner a b) +_R ipart turn *_R ipart (inner a b)) (0_R *_R rpart (inner a b) +_R 1_R *_R ipart (inner a b)) (ipart (inner a b))
+        (eq_trans Real (rpart turn *_R rpart (inner a b) +_R ipart turn *_R ipart (inner a b)) (0_R *_R rpart (inner a b) +_R ipart turn *_R ipart (inner a b)) (0_R *_R rpart (inner a b) +_R 1_R *_R ipart (inner a b))
+          (eq_map Real Real (z. z *_R rpart (inner a b) +_R ipart turn *_R ipart (inner a b)) (rpart turn) 0_R (join_real_part (field_of E) rpart ipart join p 0_R 1_R))
+          (eq_map Real Real (z. 0_R *_R rpart (inner a b) +_R z *_R ipart (inner a b)) (ipart turn) 1_R j))
+        (one_part_left Reals (rpart (inner a b)) (ipart (inner a b)))))) ;
+Schema imag_part_zero_turned (j : ipart (join 0_R 1_R) =_R 1_R) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (a b : Vec) (u : 0_R <=_R rpart (inner (turn \Scaling a) b)) (v : 0_R <=_R rpart (inner (- (turn \Scaling a)) b)) : ipart (inner a b) =_R 0_R :=
+  (eq_trans Real (ipart (inner a b)) (rpart (inner (turn \Scaling a) b)) 0_R (eq_sym Real (rpart (inner (turn \Scaling a) b)) (ipart (inner a b)) (turned_pair_real_part E rpart ipart join p j a b))
+    (fle_antisym Reals (rpart (inner (turn \Scaling a) b)) 0_R (below_zero Reals (rpart (inner (turn \Scaling a) b)) (transport Real (z. 0_R <=_R z) (rpart (inner (- (turn \Scaling a)) b)) (-_R rpart (inner (turn \Scaling a) b))
+          (form_left_opposite Reals (normedFrom E n nq) (x. y. rpart (inner x y)) (real_part_form E rpart ipart join p n nq) (turn \Scaling a) b) v)) u)) ;
+Schema imag_part_zero (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (a b : Vec) (u : 0_R <=_R rpart (inner (turn \Scaling a) b)) (v : 0_R <=_R rpart (inner (- (turn \Scaling a)) b)) : ipart (inner a b) =_R 0_R :=
+  (or_elim (Forall (s t : Real) -> ipart (join s t) =_R t) (Forall (z : Complex) -> ipart z =_R 0_R) (ipart (inner a b) =_R 0_R)
+    (h. (imag_part_zero_turned E rpart ipart join p (h 0_R 1_R) n nq a b u v)) (h. (h (inner a b))) (join_imag_part (field_of E) rpart ipart join p)) ;
+End ;
+Section (E : InnerProductSpace) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join))
+  (X : (LargeType 0)) (S : (Pi (t : (el (Rx E))) -> Operator E)) (yS : (Forall (t : (el (Rx E))) (t0 : fle (RealField E) (rzero (ring (RealField E))) t) -> SymmetricOperator E (S t)))
+  (kk : (Pi (t : (el (Rx E))) (x : X) -> (el (vectors E)))) (mv : (Forall (h t : (el (Rx E))) (h0 : fle (RealField E) (rzero (ring (RealField E))) h) (t0 : flt (RealField E) (rzero (ring (RealField E))) t) (x : X) -> (Id (el (vectors E)) ((S h) ((kk t) x)) ((kk (radd (ring (RealField E)) h t)) x)))) ;
+open inner_signs E ;
+let couple s t x y := (inner ((kk s) x) ((kk t) y)) ;
+Schema pairing_moved (h s t : Real) (h0 : 0_R <=_R h) (s0 : pos E s) (t0 : pos E t) (x y : X) : (Id Complex (couple (h +_R s) t x y) (couple s (h +_R t) x y)) :=
+  (eq_trans Complex (couple (h +_R s) t x y) (inner ((S h) ((kk s) x)) ((kk t) y)) (couple s (h +_R t) x y)
+    (eq_map Vec Complex (z. inner z ((kk t) y)) ((kk (h +_R s)) x) ((S h) ((kk s) x)) (eq_sym Vec ((S h) ((kk s) x)) ((kk (h +_R s)) x) (mv h s h0 s0 x)))
+    (eq_trans Complex (inner ((S h) ((kk s) x)) ((kk t) y)) (inner ((kk s) x) ((S h) ((kk t) y))) (couple s (h +_R t) x y) ((yS h h0) ((kk s) x) ((kk t) y))
+      (eq_map Vec Complex (z. inner ((kk s) x) z) ((S h) ((kk t) y)) ((kk (h +_R t)) y) (mv h t h0 t0 y)))) ;
+Schema pairing_later (s s' t t' : Real) (l : s <=_R s') (s0 : pos E s) (t0 : pos E t') (e : s +_R t =_R s' +_R t') (x y : X) : (Id Complex (couple s t x y) (couple s' t' x y)) :=
+  (eq_trans Complex (couple s t x y) (couple s ((s' -_R s) +_R t') x y) (couple s' t' x y) (eq_map Real Complex (z. (couple s z x y)) t ((s' -_R s) +_R t') (time_moved Reals s s' t t' e))
+    (eq_trans Complex (couple s ((s' -_R s) +_R t') x y) (couple ((s' -_R s) +_R s) t' x y) (couple s' t' x y)
+      (eq_sym Complex (couple ((s' -_R s) +_R s) t' x y) (couple s ((s' -_R s) +_R t') x y) (pairing_moved E rpart ipart join p X S yS kk mv (s' -_R s) s t' (fsub_nonneg Reals s s' l) s0 t0 x y))
+      (eq_map Real Complex (z. (couple z t' x y)) ((s' -_R s) +_R s) s' (time_filled Reals s s')))) ;
+Schema pairing_splits (s s' t t' : Real) (s0 : pos E s) (s1 : pos E s') (t0 : pos E t) (t1 : pos E t') (e : s +_R t =_R s' +_R t') (x y : X) : (Id Complex (couple s t x y) (couple s' t' x y)) :=
+  (or_elim (s <=_R s') (s' <=_R s) (Id Complex (couple s t x y) (couple s' t' x y)) (l. (pairing_later E rpart ipart join p X S yS kk mv s s' t t' l s0 t1 e x y))
+    (l. (eq_sym Complex (couple s' t' x y) (couple s t x y) (pairing_later E rpart ipart join p X S yS kk mv s' s t' t l s1 t0 (eq_sym Real (s +_R t) (s' +_R t') e) x y))) (fle_total Reals s s')) ;
+# ---- the kernel ----
+let half_of t := (fhalf Reals *_R t) ;
+Schema kernel_symmetric (t : Real) (x y : X) : rpart (couple (half_of t) (half_of t) x y) =_R rpart (couple (half_of t) (half_of t) y x) := (real_part_symmetric E rpart ipart join p ((kk (half_of t)) x) ((kk (half_of t)) y)) ;
+Schema kernel_from_rows (s t : Real) (s0 : pos E s) (t0 : pos E t) (x y : X) : (Id Complex (couple (half_of (s +_R t)) (half_of (s +_R t)) x y) (couple s t x y)) :=
+  (pairing_splits E rpart ipart join p X S yS kk mv (half_of (s +_R t)) s (half_of (s +_R t)) t (half_time_positive Reals (s +_R t) (fadd_pos_right Reals s t (fst s0) t0)) s0 (half_time_positive Reals (s +_R t) (fadd_pos_right Reals s t (fst s0) t0)) t0 (fhalf_sum Reals (s +_R t)) x y) ;
+End ;
+
+Section (Z : ComplexField) (X : (LargeType 0)) (G : AbelianGroup) (S : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (kk : (Pi (t : (rel (ring (cf_reals Z)))) (x : X) -> (el G))) ;
+# S(h) moves the row of the time t to the row of the time h + t
+# Example: S(t) = e^(tL) and kk(t, x) = its rows. Counterexample: the same S and kk(t, x) = one vector for all t.
+abbrevFm RowsMove := (Forall (h t : (rel (ring (cf_reals Z)))) (h0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) h)) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) (x : X) -> (Id (el G) ((S h) ((kk t) x)) ((kk (radd (ring (cf_reals Z)) h t)) x))) ;
+End ;
+Section (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (B : (Form G (additive (cf_ring Z)))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (S : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (kk : (Pi (t : (rel (ring (cf_reals Z)))) (x : X) -> (el G))) ;
+# S(t) v is the class of the function x -> <kk(t, x), v>
+# Example: S(t) = e^(tL) and its rows. Counterexample: S(t) = 1 on L^2 of the line, which has no such kk.
+abbrevFm RowsGive := (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) (v : (el G)) -> (Both ((IsL2 Z X L I rpart ipart) (fn (x : X) => (B ((kk t) x) v))) (R (fn (x : X) => (B ((kk t) x) v)) ((S t) v)))) ;
+End ;
+Section (Z : ComplexField) (X : (LargeType 0)) (G : AbelianGroup) (B : (Form G (additive (cf_ring Z)))) (kk : (Pi (t : (rel (ring (cf_reals Z)))) (x : X) -> (el G))) ;
+# the kernel p(t, x, y) = <kk(t/2, x), kk(t/2, y)>
+# Example: for the rows of e^(tL) on the line, p(t, x, y) is the Gaussian kernel at x - y.
+abbrevTerm kernelOf (t : (rel (ring (cf_reals Z)))) (x y : X) : (rel (cf_ring Z)) := (B ((kk (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) t)) x) ((kk (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) t)) y)) ;
+End ;
+Section (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (B : (Form G (additive (cf_ring Z)))) (kk : (Pi (t : (rel (ring (cf_reals Z)))) (x : X) -> (el G))) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+# p(s + t, x, y) is the integral of p(s, x, z) p(t, z, y) dz: the equation of Chapman and Kolmogorov
+# Example: the Gaussian kernels. Counterexample: kk(t, x) = one unit vector of L^2 for all t and x, where p(t, x, y) = 1 has no such integral.
+abbrevFm KernelComposes := (Forall (o t : Scalar) (o0 : 0 < o) (t0 : 0 < t) (x y : X) -> (Inner (fn (z : X) => (kernelOf Z X G B kk o z x)) (fn (z : X) => (kernelOf Z X G B kk t z y)) (kernelOf Z X G B kk (o + t) x y))) ;
+End ;
+Section (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (B : (Form G (additive (cf_ring Z)))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (S : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (kk : (Pi (t : (rel (ring (cf_reals Z)))) (x : X) -> (el G))) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+# S(t) v is the class of the function g with g(x) = the integral of p(t, x, y) f(y) dy, for each function f of the class v
+# Example: S(t) = e^(tL) with the Gaussian kernels. Counterexample: S(t) = 1 on L^2 of the line, which has no kernel.
+abbrevFm KernelGives := (Forall (t : Scalar) (t0 : 0 < t) (v : (el G)) (f : Fun) (a : (InL2 f)) (r : (R f v)) ->
+  (Both (Forall (x : X) -> (Inner (fn (y : X) => (kernelOf Z X G B kk t y x)) f (B ((kk t) x) v))) (Both (InL2 (fn (x : X) => (B ((kk t) x) v))) (R (fn (x : X) => (B ((kk t) x) v)) ((S t) v))))) ;
+End ;
+
+Section (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (S : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (yS : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (SymmetricOperator (mkInnerProductSpace Z G m B Q q) (S t))))
+  (kk : (Pi (t : (rel (ring (cf_reals Z)))) (x : X) -> (el G))) (mv : (RowsMove Z X G S kk))
+  (op : (RowsGive Z X L I rpart ipart G B R S kk)) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+let K := (cf_reals Z) ;
+let P := (fn (t : Scalar) (x y : X) => (kernelOf Z X G B kk t x y)) ;
+let turned := (fn (t : Scalar) (x y : X) => (P t y x)) ;
+Schema integral_of_classes (f g : Fun) (a : (InL2 f)) (b : (InL2 g)) (u v : (el G)) (r : (R f u)) (r' : (R g v)) : (Inner f g (B u v)) := ((fst (snd s)) f g a b u v r r') ;
+Schema halves_moved (t : Scalar) (t0 : 0 < t) (x : X) : (Id (el G) ((S (half * t)) ((kk (half * t)) x)) ((kk t) x)) :=
+  (eq_trans (el G) ((S (half * t)) ((kk (half * t)) x)) ((kk (half * t + half * t)) x) ((kk t) x) (mv (half * t) (half * t) (fst (half_time_positive K t t0)) (half_time_positive K t t0) x)
+    (eq_map Scalar (el G) (z. ((kk z) x)) (half * t + half * t) t (fhalf_sum K t))) ;
+Schema kernel_row_in (t : Scalar) (t0 : 0 < t) (y : X) : (InL2 (turned t y)) := (fst (op (half * t) (half_time_positive K t t0) ((kk (half * t)) y))) ;
+Schema kernel_row (t : Scalar) (t0 : 0 < t) (y : X) : (R (turned t y) ((kk t) y)) :=
+  (transport (el G) (z. (R (turned t y) z)) ((S (half * t)) ((kk (half * t)) y)) ((kk t) y) (halves_moved Z X L I rpart ipart join p G m B Q R s q S yS kk mv op t t0 y) (snd (op (half * t) (half_time_positive K t t0) ((kk (half * t)) y)))) ;
+Schema kernel_applied (t : Scalar) (t0 : 0 < t) (v : (el G)) (f : Fun) (a : (InL2 f)) (r : (R f v)) :
+  (Both (Forall (x : X) -> (Inner (turned t x) f (B ((kk t) x) v))) (Both (InL2 (fn (x : X) => (B ((kk t) x) v))) (R (fn (x : X) => (B ((kk t) x) v)) ((S t) v)))) :=
+  (both (Forall (x : X) -> (Inner (turned t x) f (B ((kk t) x) v))) (Both (InL2 (fn (x : X) => (B ((kk t) x) v))) (R (fn (x : X) => (B ((kk t) x) v)) ((S t) v)))
+    (fn (x : X) => (integral_of_classes Z X L I rpart ipart join p G m B Q R s q S yS kk mv op (turned t x) f (kernel_row_in Z X L I rpart ipart join p G m B Q R s q S yS kk mv op t t0 x) a ((kk t) x) v (kernel_row Z X L I rpart ipart join p G m B Q R s q S yS kk mv op t t0 x) r)) (op t t0 v)) ;
+Schema integral_renamed (f g : Fun) (c c' : Number) (e : (Id Number c' c)) (h : (Inner f g c)) : (Inner f g c') := (transport Number (z. (Inner f g z)) c c' (eq_sym Number c' c e) h) ;
+Schema kernel_times_add (o t : Scalar) (o0 : 0 < o) (t0 : 0 < t) (x y : X) : (Id Number (P (o + t) x y) (B ((kk o) x) ((kk t) y))) := (kernel_from_rows (mkInnerProductSpace Z G m B Q q) rpart ipart join p X S yS kk mv o t o0 t0 x y) ;
+Schema rows_integral (o t : Scalar) (o0 : 0 < o) (t0 : 0 < t) (x y : X) : (Inner (turned o x) (turned t y) (B ((kk o) x) ((kk t) y))) :=
+  (integral_of_classes Z X L I rpart ipart join p G m B Q R s q S yS kk mv op (turned o x) (turned t y) (kernel_row_in Z X L I rpart ipart join p G m B Q R s q S yS kk mv op o o0 x) (kernel_row_in Z X L I rpart ipart join p G m B Q R s q S yS kk mv op t t0 y) ((kk o) x) ((kk t) y) (kernel_row Z X L I rpart ipart join p G m B Q R s q S yS kk mv op o o0 x) (kernel_row Z X L I rpart ipart join p G m B Q R s q S yS kk mv op t t0 y)) ;
+Schema kernel_composes (o t : Scalar) (o0 : 0 < o) (t0 : 0 < t) (x y : X) : (Inner (turned o x) (turned t y) (P (o + t) x y)) :=
+  (integral_renamed Z X L I rpart ipart join p G m B Q R s q S yS kk mv op (turned o x) (turned t y) (B ((kk o) x) ((kk t) y)) (P (o + t) x y) (kernel_times_add Z X L I rpart ipart join p G m B Q R s q S yS kk mv op o t o0 t0 x y) (rows_integral Z X L I rpart ipart join p G m B Q R s q S yS kk mv op o t o0 t0 x y)) ;
+Schema kernel_gives : (KernelGives Z X L I rpart ipart G B R S kk) := (fn (t : Scalar) (t0 : 0 < t) (v : (el G)) (f : Fun) (a : (InL2 f)) (r : (R f v)) => (kernel_applied Z X L I rpart ipart join p G m B Q R s q S yS kk mv op t t0 v f a r)) ;
+Schema kernel_composes_always : (KernelComposes Z X L I rpart ipart G B kk) := (fn (o t : Scalar) (o0 : 0 < o) (t0 : 0 < t) (x y : X) => (kernel_composes Z X L I rpart ipart join p G m B Q R s q S yS kk mv op o t o0 t0 x y)) ;
+End ;

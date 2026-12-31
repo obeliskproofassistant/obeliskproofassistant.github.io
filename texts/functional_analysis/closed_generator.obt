@@ -1,0 +1,52 @@
+# texts/functional_analysis/closed_generator.obt
+# The generator of a contraction semigroup is closed: if x(n) -> x and A x(n) -> y, then A x = y.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Proposition 2.55 for contraction semigroups; for all semigroups see
+# general_semigroup_laws.obt.
+#
+# Proved:
+# - step_graph_closed: the graph of A is closed, if 1 + A has a bounded inverse;
+# - generated_closed: so the generator of a contraction semigroup is closed;
+# - generated_value_single: it has one value at each x.
+use "hille_yosida_converse.obt";
+use "open_mapping.obt";
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+# the graph of A is closed, if 1 + A has the bounded inverse L
+Schema step_graph_closed (G(x : Vec E)(y : Vec E) : prop) (L : Fun K E E) (l : IsLinear K E E L) (o : IsStep K E (x. y. G x y) 1 L) : KeepsLimits K E E
+  (x. y. G x y) :=
+  (fn (u v : NormSequence K E) (g : (Forall (n : Nat) -> G (u n) (v n))) (x y : Vec E) (h : HasLimit K E u x) (k : HasLimit K E v y) =>
+    proof
+      have to : HasLimit K E (fn (n : Nat) => u n +_E v n) (x +_E y) by limit_of_sum K E u v x y h k
+      have back : (Forall (n : Nat) -> L (u n +_E v n) =_E u n) by
+        (fn (n : Nat) => eq_trans (Vec E) (L (u n +_E v n)) (L (u n +_E 1 \Scaling_E v n)) (u n)
+          (eq_map (Vec E) (Vec E) (z. L (u n +_E z)) (v n) (1 \Scaling_E v n) (eq_sym (Vec E) (1 \Scaling_E v n) (v n) (one_scaled K E (v n))))
+          ((snd (fst o)) (u n) (v n) (g n)))
+      have value : L (x +_E y) =_E x by ((graph_keeps_limits K E E L l (bounded K E E L 1 (snd o))) (fn (n : Nat) => u n +_E v n) u back (x +_E y) x to h)
+      obtain (z : Vec E) where hz by (fst (fst o)) (x +_E y)
+      have same : z =_E y by eq_trans (Vec E) z (x +_E y -_E x) y
+        (eq_trans (Vec E) z (L (x +_E y) +_E 1 \Scaling_E z -_E L (x +_E y)) (x +_E y -_E x)
+          (eq_trans (Vec E) z (L (x +_E y) +_E z -_E L (x +_E y)) (L (x +_E y) +_E 1 \Scaling_E z -_E L (x +_E y))
+            (calc z =_E L (x +_E y) +_E z -_E L (x +_E y) by algebra)
+            (eq_map (Vec E) (Vec E) (w. L (x +_E y) +_E w -_E L (x +_E y)) z (1 \Scaling_E z) (eq_sym (Vec E) (1 \Scaling_E z) z (one_scaled K E z))))
+          (eq_map2 (Vec E) (Vec E) (Vec E) (a. c. a -_E c) (L (x +_E y) +_E 1 \Scaling_E z) (x +_E y) (L (x +_E y)) x (snd hz) value))
+        (calc x +_E y -_E x =_E y by algebra)
+      show G x y by transport (Vec E) (w. G x w) z y same (transport (Vec E) (w. G w z) (L (x +_E y)) x value (fst hz))
+    qed) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (ba : IsBanach K E) (cc : CountableChoice (Path K E))
+  (uc : UniqueChoice (Sigma (t : rel (ring K)) * el (vecs E)) (el (vecs E))) ;
+open normed_signs K ;
+Schema first_step_of (G(x : Vec E)(y : Vec E) : prop) (T : TimeFamily K E) (g : IsGeneratedBy K E (x. y. G x y) T) :
+  (Exists (L : Fun K E E) * Both (IsLinear K E E L) (IsStep K E (x. y. G x y) 1 L)) :=
+  (exists_elim (J. s. exists_intro (L. Both (IsLinear K E E L) (IsStep K E (x. y. G x y) 1 L)) (J 1)
+    (both (IsLinear K E E (J 1)) (IsStep K E (x. y. G x y) 1 (J 1))
+    (steps_linear K E (x. y. G x y) J s 1 (fst (fzero_lt_one K))) ((snd (snd s)) 1 (fzero_lt_one K))))
+      (generated_has_steps em K E complete ba cc uc (x. y. G x y) T g)) ;
+Schema generated_closed (G(x : Vec E)(y : Vec E) : prop) (T : TimeFamily K E) (g : IsGeneratedBy K E (x. y. G x y) T) : KeepsLimits K E E (x. y. G x y) :=
+  (exists_elim (L. s. step_graph_closed K E (x. y. G x y) L (fst s) (snd s)) (first_step_of em K E complete ba cc uc (x. y. G x y) T g)) ;
+Schema generated_value_single (G(x : Vec E)(y : Vec E) : prop) (T : TimeFamily K E) (g : IsGeneratedBy K E (x. y. G x y) T) (x y y' : Vec E) (h : G x y)
+  (h' : G x y') : y =_E y' :=
+  (one_slope K E T x y y' ((fst (snd (snd (snd (snd g))))) x y h) ((fst (snd (snd (snd (snd g))))) x y' h')) ;
+End ;

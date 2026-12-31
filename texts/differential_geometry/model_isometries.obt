@@ -1,0 +1,227 @@
+# Isometries of the model spaces: Bär, Differential Geometry, Examples 4.5.7 and 4.4.21.
+#
+#   kappaForm kap v w   <v, w> = v_0 w_0 + kap (v_1 w_1 + v_2 w_2) on R^3. The model space of curvature kap lies in the surface <x, x> = 1
+#   matrixMap           the linear map of R^3 with a given matrix
+#
+# Main statements, for numbers c and s with c^2 + kap s^2 = 1, such as the values of c_kap and s_kap (IsTurnPair in turn_functions.obt):
+#   turned_axis_keeps   a rotation about the e_0 axis keeps the form
+#   boost_keeps         so does the map with the rows (c, -kap s, 0), (s, c, 0), (0, 0, 1). For kap = 1 it is a rotation about the e_2 axis, for kap = -1 a Lorentz boost
+#   swap_keeps          so does the map L with the rows (c, 0, kap s), (0, 1, 0), (s, 0, -c)
+#   swap_there, swap_back   L interchanges e_0 = (1, 0, 0) and (c, 0, s)
+#   two_isometries      Example 4.4.21: on the two lines y = 1 and y = -1 of R^2 the maps (x, y) and (y x, y) keep the products of tangent vectors. They are the
+#                       same on the line y = 1, but not at (1, -1). So 4.4.17 needs that the points are joined
+#
+# Compared with the notes: for kap = 0 they also ask that the group keeps v_1 w_1 + v_2 w_2 for tangent vectors. This condition is in
+# model_group.obt (Lemma 4.5.3).
+use "sum_form.obt";
+use "isometry_linear.obt";
+use "metric_inverse.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema weighted_three_linear (E : NormedSpace K) (L M N : Fun K E (fieldNormed K)) (a b c : Scalar) (l : IsLinear K E (fieldNormed K) L)
+  (m : IsLinear K E (fieldNormed K) M) (n : IsLinear K E (fieldNormed K) N) : IsLinear K E (fieldNormed K) (fn (v : Vec E) => a * L v + b * M v + c * N v) :=
+  (weighted_linear K E (fn (v : Vec E) => a * L v + b * M v) N (weighted_linear K E (fn (v : Vec E) => a * L v) M
+    (linear_compose K E (fieldNormed K) (fieldNormed K) (fn (t : Scalar) => a * t) L (multiple_linear_at K a) l) m b) n c) ;
+Schema pair_map_value (E F G : NormedSpace K) (L : Fun K E F) (M : Fun K E G) (v : Vec E) : Id (Vec (normedProduct K F G)) ((pairMap K E F G L M) v)
+  (vpair K F G (L v) (M v)) := (refl (vpair K F G (L v) (M v))) ;
+# The coordinates v_0, v_1 and v_2 of a triple v.
+# Example: for v = (1, (2, 3)) the coordinate v_1 is 2.
+abbrevTerm coordinateA : Fun K (numberTriples K) (fieldNormed K) := firstMap K (fieldNormed K) (numberPlane K) ;
+abbrevTerm coordinateB : Fun K (numberTriples K) (fieldNormed K) := (fn (v : Vec (numberTriples K)) => (firstMap K (fieldNormed K) (fieldNormed K))
+  ((secondMap K (fieldNormed K) (numberPlane K)) v)) ;
+abbrevTerm coordinateC : Fun K (numberTriples K) (fieldNormed K) := (fn (v : Vec (numberTriples K)) => (secondMap K (fieldNormed K) (fieldNormed K))
+  ((secondMap K (fieldNormed K) (numberPlane K)) v)) ;
+Schema coordinate_a (a b c : Scalar) : (coordinateA K) (triple K a b c) = a :=
+  (first_of_pair K (fieldNormed K) (numberPlane K) a (vpair K (fieldNormed K) (fieldNormed K) b c)) ;
+Schema coordinate_b (a b c : Scalar) : (coordinateB K) (triple K a b c) = b :=
+  (eq_trans Scalar ((coordinateB K) (triple K a b c)) ((firstMap K (fieldNormed K) (fieldNormed K)) (vpair K (fieldNormed K) (fieldNormed K) b c)) b
+    (eq_map (Vec (numberPlane K)) Scalar (z. (firstMap K (fieldNormed K) (fieldNormed K)) z) ((secondMap K (fieldNormed K) (numberPlane K)) (triple K a b c))
+    (vpair K (fieldNormed K) (fieldNormed K) b c) (second_of_pair K (fieldNormed K) (numberPlane K) a (vpair K (fieldNormed K) (fieldNormed K) b c)))
+    (first_of_pair K (fieldNormed K) (fieldNormed K) b c)) ;
+Schema coordinate_c (a b c : Scalar) : (coordinateC K) (triple K a b c) = c :=
+  (eq_trans Scalar ((coordinateC K) (triple K a b c)) ((secondMap K (fieldNormed K) (fieldNormed K)) (vpair K (fieldNormed K) (fieldNormed K) b c)) c
+    (eq_map (Vec (numberPlane K)) Scalar (z. (secondMap K (fieldNormed K) (fieldNormed K)) z) ((secondMap K (fieldNormed K) (numberPlane K)) (triple K a b c))
+    (vpair K (fieldNormed K) (fieldNormed K) b c) (second_of_pair K (fieldNormed K) (numberPlane K) a (vpair K (fieldNormed K) (fieldNormed K) b c)))
+    (second_of_pair K (fieldNormed K) (fieldNormed K) b c)) ;
+# v to a v_0 + b v_1 + c v_2
+# Example: a = 1 and b = c = 0: the coordinate v_0.
+abbrevTerm rowMap (a b c : Scalar) : Fun K (numberTriples K) (fieldNormed K) :=
+  (fn (v : Vec (numberTriples K)) => a * ((coordinateA K) v) + b * ((coordinateB K) v) + c * ((coordinateC K) v)) ;
+Schema row_linear (a b c : Scalar) : IsLinear K (numberTriples K) (fieldNormed K) (rowMap K a b c) :=
+  (weighted_three_linear K (numberTriples K) (coordinateA K) (coordinateB K) (coordinateC K) a b c (first_linear K (fieldNormed K) (numberPlane K))
+    (linear_compose K (numberTriples K) (numberPlane K) (fieldNormed K) (firstMap K (fieldNormed K) (fieldNormed K))
+      (secondMap K (fieldNormed K) (numberPlane K)) (first_linear K (fieldNormed K) (fieldNormed K)) (second_linear K (fieldNormed K) (numberPlane K)))
+    (linear_compose K (numberTriples K) (numberPlane K) (fieldNormed K) (secondMap K (fieldNormed K) (fieldNormed K))
+      (secondMap K (fieldNormed K) (numberPlane K)) (second_linear K (fieldNormed K) (fieldNormed K)) (second_linear K (fieldNormed K) (numberPlane K)))) ;
+Schema row_value (a b c x0 x1 x2 : Scalar) : (rowMap K a b c) (triple K x0 x1 x2) = a * x0 + b * x1 + c * x2 :=
+  (eq_map2 Scalar Scalar Scalar (y. z. y + c * z) (a * ((coordinateA K) (triple K x0 x1 x2)) + b * ((coordinateB K) (triple K x0 x1 x2))) (a * x0 + b * x1)
+    ((coordinateC K) (triple K x0 x1 x2)) x2
+    (eq_map2 Scalar Scalar Scalar (y. z. a * y + b * z) ((coordinateA K) (triple K x0 x1 x2)) x0 ((coordinateB K) (triple K x0 x1 x2)) x1
+      (coordinate_a K x0 x1 x2) (coordinate_b K x0 x1 x2)) (coordinate_c K x0 x1 x2)) ;
+# The linear map of R^3 with the rows (a, b, c), (d, e, f) and (g, h, i).
+# Example: the rows (1, 0, 0), (0, 1, 0), (0, 0, 1) give the identity.
+abbrevTerm matrixMap (a b c d e f g h i : Scalar) : Fun K (numberTriples K) (numberTriples K) :=
+  (pairMap K (numberTriples K) (fieldNormed K) (numberPlane K) (rowMap K a b c)
+  (pairMap K (numberTriples K) (fieldNormed K) (fieldNormed K) (rowMap K d e f) (rowMap K g h i))) ;
+Schema matrix_linear (a b c d e f g h i : Scalar) : IsLinear K (numberTriples K) (numberTriples K) (matrixMap K a b c d e f g h i) :=
+  (pair_linear K (numberTriples K) (fieldNormed K) (numberPlane K) (rowMap K a b c)
+    (pairMap K (numberTriples K) (fieldNormed K) (fieldNormed K) (rowMap K d e f) (rowMap K g h i)) (row_linear K a b c)
+    (pair_linear K (numberTriples K) (fieldNormed K) (fieldNormed K) (rowMap K d e f) (rowMap K g h i) (row_linear K d e f) (row_linear K g h i))) ;
+Schema same_triples (a b c a' b' c' : Scalar) (p : a = a') (q : b = b') (r : c = c') : Id (Vec (numberTriples K)) (triple K a b c) (triple K a' b' c') :=
+  (sum_pair_eq (vecs (fieldNormed K)) (vecs (numberPlane K)) (triple K a b c) (triple K a' b' c') p
+    (sum_pair_eq (vecs (fieldNormed K)) (vecs (fieldNormed K)) (vpair K (fieldNormed K) (fieldNormed K) b c)
+    (vpair K (fieldNormed K) (fieldNormed K) b' c') q r)) ;
+Schema matrix_value (a b c d e f g h i x0 x1 x2 : Scalar) : Id (Vec (numberTriples K)) ((matrixMap K a b c d e f g h i) (triple K x0 x1 x2))
+  (triple K (a * x0 + b * x1 + c * x2) (d * x0 + e * x1 + f * x2) (g * x0 + h * x1 + i * x2)) :=
+  (eq_trans (Vec (numberTriples K)) ((matrixMap K a b c d e f g h i) (triple K x0 x1 x2))
+    (triple K ((rowMap K a b c) (triple K x0 x1 x2)) ((rowMap K d e f) (triple K x0 x1 x2)) ((rowMap K g h i) (triple K x0 x1 x2)))
+    (triple K (a * x0 + b * x1 + c * x2) (d * x0 + e * x1 + f * x2) (g * x0 + h * x1 + i * x2))
+    (eq_trans (Vec (numberTriples K)) ((matrixMap K a b c d e f g h i) (triple K x0 x1 x2))
+      (vpair K (fieldNormed K) (numberPlane K) ((rowMap K a b c) (triple K x0 x1 x2))
+      ((pairMap K (numberTriples K) (fieldNormed K) (fieldNormed K) (rowMap K d e f) (rowMap K g h i)) (triple K x0 x1 x2)))
+      (triple K ((rowMap K a b c) (triple K x0 x1 x2)) ((rowMap K d e f) (triple K x0 x1 x2)) ((rowMap K g h i) (triple K x0 x1 x2)))
+      (pair_map_value K (numberTriples K) (fieldNormed K) (numberPlane K) (rowMap K a b c)
+        (pairMap K (numberTriples K) (fieldNormed K) (fieldNormed K) (rowMap K d e f) (rowMap K g h i)) (triple K x0 x1 x2))
+      (eq_map (Vec (numberPlane K)) (Vec (numberTriples K)) (z. vpair K (fieldNormed K) (numberPlane K) ((rowMap K a b c) (triple K x0 x1 x2)) z)
+        ((pairMap K (numberTriples K) (fieldNormed K) (fieldNormed K) (rowMap K d e f) (rowMap K g h i)) (triple K x0 x1 x2))
+        (vpair K (fieldNormed K) (fieldNormed K) ((rowMap K d e f) (triple K x0 x1 x2)) ((rowMap K g h i) (triple K x0 x1 x2)))
+        (pair_map_value K (numberTriples K) (fieldNormed K) (fieldNormed K) (rowMap K d e f) (rowMap K g h i) (triple K x0 x1 x2))))
+    (same_triples K ((rowMap K a b c) (triple K x0 x1 x2)) ((rowMap K d e f) (triple K x0 x1 x2)) ((rowMap K g h i) (triple K x0 x1 x2))
+      (a * x0 + b * x1 + c * x2) (d * x0 + e * x1 + f * x2) (g * x0 + h * x1 + i * x2) (row_value K a b c x0 x1 x2) (row_value K d e f x0 x1 x2)
+      (row_value K g h i x0 x1 x2))) ;
+# v_0 w_0 + kap (v_1 w_1 + v_2 w_2)
+# Example: kap = 1: the scalar product of R^3.
+abbrevTerm kappaForm (kap : Scalar) (v w : Vec (numberTriples K)) : Scalar := ((coordinateA K) v) * ((coordinateA K) w) + kap *
+  (((coordinateB K) v) * ((coordinateB K) w) + ((coordinateC K) v) * ((coordinateC K) w)) ;
+
+Schema equal_kappa_forms (kap a b c a' b' c' p q r p' q' r' : Scalar) (e0 : a = p) (e1 : b = q) (e2 : c = r) (d0 : a' = p') (d1 : b' = q') (d2 : c' = r')
+  : a * a' + kap * (b * b' + c * c') = p * p' + kap * (q * q' + r * r') :=
+  (eq_map2 Scalar Scalar Scalar (y. z. y + kap * z) (a * a') (p * p') (b * b' + c * c') (q * q' + r * r')
+    (eq_map2 Scalar Scalar Scalar (y. z. y * z) a p a' p' e0 d0)
+    (eq_map2 Scalar Scalar Scalar (y. z. y + z) (b * b') (q * q') (c * c') (r * r') (eq_map2 Scalar Scalar Scalar (y. z. y * z) b q b' q' e1 d1)
+      (eq_map2 Scalar Scalar Scalar (y. z. y * z) c r c' r' e2 d2))) ;
+Schema turned_axis_first (kap : Scalar) (co si : Scalar) (x0 x1 x2 y0 y1 y2 : Scalar) : (x0) * (y0) + kap *
+  ((co * x1 + (-si) * x2) * (co * y1 + (-si) * y2) + (si * x1 + co * x2) * (si * y1 + co * y2)) = x0 * y0 + kap * ((co * co + si * si) * (x1 * y1 + x2 * y2))
+  := (calc (x0) * (y0) + kap * ((co * x1 + (-si) * x2) * (co * y1 + (-si) * y2) + (si * x1 + co * x2) * (si * y1 + co * y2)) = x0 * y0 + kap *
+  ((co * co + si * si) * (x1 * y1 + x2 * y2)) by algebra) ;
+Schema turned_axis_numbers (kap : Scalar) (co si : Scalar) (l : co * co + si * si = 1) (x0 x1 x2 y0 y1 y2 : Scalar) : (1 * x0 + 0 * x1 + 0 * x2) *
+  (1 * y0 + 0 * y1 + 0 * y2) + kap * ((0 * x0 + co * x1 + (-si) * x2) * (0 * y0 + co * y1 + (-si) * y2) + (0 * x0 + si * x1 + co * x2) *
+  (0 * y0 + si * y1 + co * y2)) = x0 * y0 + kap * (x1 * y1 + x2 * y2) :=
+  (eq_trans Scalar ((1 * x0 + 0 * x1 + 0 * x2) * (1 * y0 + 0 * y1 + 0 * y2) + kap *
+    ((0 * x0 + co * x1 + (-si) * x2) * (0 * y0 + co * y1 + (-si) * y2) + (0 * x0 + si * x1 + co * x2) * (0 * y0 + si * y1 + co * y2)))
+    (x0 * y0 + kap * ((co * co + si * si) * (x1 * y1 + x2 * y2))) (x0 * y0 + kap * (x1 * y1 + x2 * y2))
+    (eq_trans Scalar ((1 * x0 + 0 * x1 + 0 * x2) * (1 * y0 + 0 * y1 + 0 * y2) + kap *
+    ((0 * x0 + co * x1 + (-si) * x2) * (0 * y0 + co * y1 + (-si) * y2) + (0 * x0 + si * x1 + co * x2) * (0 * y0 + si * y1 + co * y2)))
+    ((x0) * (y0) + kap * ((co * x1 + (-si) * x2) * (co * y1 + (-si) * y2) + (si * x1 + co * x2) * (si * y1 + co * y2)))
+    (x0 * y0 + kap * ((co * co + si * si) * (x1 * y1 + x2 * y2)))
+      (equal_kappa_forms K kap (1 * x0 + 0 * x1 + 0 * x2) (0 * x0 + co * x1 + (-si) * x2) (0 * x0 + si * x1 + co * x2) (1 * y0 + 0 * y1 + 0 * y2)
+        (0 * y0 + co * y1 + (-si) * y2) (0 * y0 + si * y1 + co * y2) (x0) (co * x1 + (-si) * x2) (si * x1 + co * x2) (y0) (co * y1 + (-si) * y2)
+        (si * y1 + co * y2)
+        (calc 1 * x0 + 0 * x1 + 0 * x2 = x0 by algebra) (calc 0 * x0 + co * x1 + (-si) * x2 = co * x1 + (-si) * x2 by algebra)
+          (calc 0 * x0 + si * x1 + co * x2 = si * x1 + co * x2 by algebra) (calc 1 * y0 + 0 * y1 + 0 * y2 = y0 by algebra)
+          (calc 0 * y0 + co * y1 + (-si) * y2 = co * y1 + (-si) * y2 by algebra) (calc 0 * y0 + si * y1 + co * y2 = si * y1 + co * y2 by algebra))
+      (turned_axis_first K kap co si x0 x1 x2 y0 y1 y2))
+    (eq_trans Scalar (x0 * y0 + kap * ((co * co + si * si) * (x1 * y1 + x2 * y2))) (x0 * y0 + kap * (1 * (x1 * y1 + x2 * y2)))
+      (x0 * y0 + kap * (x1 * y1 + x2 * y2)) (eq_map Scalar Scalar (z. x0 * y0 + kap * (z * (x1 * y1 + x2 * y2))) (co * co + si * si) 1 l)
+      (calc x0 * y0 + kap * (1 * (x1 * y1 + x2 * y2)) = x0 * y0 + kap * (x1 * y1 + x2 * y2) by algebra))) ;
+Schema turned_axis_keeps (kap : Scalar) (co si : Scalar) (l : co * co + si * si = 1) : KeepsForm K (numberTriples K)
+  (fn (v w : Vec (numberTriples K)) => kappaForm K kap v w) (matrixMap K 1 0 0 0 co (-si) 0 si co) :=
+  (both (IsLinear K (numberTriples K) (numberTriples K) (matrixMap K 1 0 0 0 co (-si) 0 si co))
+    (Forall (v w : Vec (numberTriples K)) -> kappaForm K kap ((matrixMap K 1 0 0 0 co (-si) 0 si co) v)
+    ((matrixMap K 1 0 0 0 co (-si) 0 si co) w) = kappaForm K kap v w) (matrix_linear K 1 0 0 0 co (-si) 0 si co)
+    (fn (v w : Vec (numberTriples K)) => (turned_axis_numbers K kap co si l ((coordinateA K) v) ((coordinateB K) v) ((coordinateC K) v) ((coordinateA K) w)
+      ((coordinateB K) w) ((coordinateC K) w)))) ;
+Schema boost_first (kap : Scalar) (c s : Scalar) (x0 x1 x2 y0 y1 y2 : Scalar) : (c * x0 + (-(kap * s)) * x1) * (c * y0 + (-(kap * s)) * y1) + kap *
+  ((s * x0 + c * x1) * (s * y0 + c * y1) + (x2) * (y2)) = (c * c + kap * (s * s)) * (x0 * y0 + kap * (x1 * y1)) + kap * (x2 * y2) :=
+  (calc (c * x0 + (-(kap * s)) * x1) * (c * y0 + (-(kap * s)) * y1) + kap * ((s * x0 + c * x1) * (s * y0 + c * y1) + (x2) * (y2)) = (c * c + kap * (s * s)) *
+  (x0 * y0 + kap * (x1 * y1)) + kap * (x2 * y2) by algebra) ;
+Schema boost_numbers (kap : Scalar) (c s : Scalar) (l : c * c + kap * (s * s) = 1) (x0 x1 x2 y0 y1 y2 : Scalar) : (c * x0 + (-(kap * s)) * x1 + 0 * x2) *
+  (c * y0 + (-(kap * s)) * y1 + 0 * y2) + kap * ((s * x0 + c * x1 + 0 * x2) * (s * y0 + c * y1 + 0 * y2) + (0 * x0 + 0 * x1 + 1 * x2) *
+  (0 * y0 + 0 * y1 + 1 * y2)) = x0 * y0 + kap * (x1 * y1 + x2 * y2) :=
+  (eq_trans Scalar ((c * x0 + (-(kap * s)) * x1 + 0 * x2) * (c * y0 + (-(kap * s)) * y1 + 0 * y2) + kap *
+    ((s * x0 + c * x1 + 0 * x2) * (s * y0 + c * y1 + 0 * y2) + (0 * x0 + 0 * x1 + 1 * x2) * (0 * y0 + 0 * y1 + 1 * y2)))
+    ((c * c + kap * (s * s)) * (x0 * y0 + kap * (x1 * y1)) + kap * (x2 * y2)) (x0 * y0 + kap * (x1 * y1 + x2 * y2))
+    (eq_trans Scalar ((c * x0 + (-(kap * s)) * x1 + 0 * x2) * (c * y0 + (-(kap * s)) * y1 + 0 * y2) + kap *
+    ((s * x0 + c * x1 + 0 * x2) * (s * y0 + c * y1 + 0 * y2) + (0 * x0 + 0 * x1 + 1 * x2) * (0 * y0 + 0 * y1 + 1 * y2)))
+    ((c * x0 + (-(kap * s)) * x1) * (c * y0 + (-(kap * s)) * y1) + kap * ((s * x0 + c * x1) * (s * y0 + c * y1) + (x2) * (y2)))
+    ((c * c + kap * (s * s)) * (x0 * y0 + kap * (x1 * y1)) + kap * (x2 * y2))
+      (equal_kappa_forms K kap (c * x0 + (-(kap * s)) * x1 + 0 * x2) (s * x0 + c * x1 + 0 * x2) (0 * x0 + 0 * x1 + 1 * x2)
+        (c * y0 + (-(kap * s)) * y1 + 0 * y2) (s * y0 + c * y1 + 0 * y2) (0 * y0 + 0 * y1 + 1 * y2) (c * x0 + (-(kap * s)) * x1) (s * x0 + c * x1) (x2)
+        (c * y0 + (-(kap * s)) * y1) (s * y0 + c * y1) (y2)
+        (calc c * x0 + (-(kap * s)) * x1 + 0 * x2 = c * x0 + (-(kap * s)) * x1 by algebra) (calc s * x0 + c * x1 + 0 * x2 = s * x0 + c * x1 by algebra)
+          (calc 0 * x0 + 0 * x1 + 1 * x2 = x2 by algebra) (calc c * y0 + (-(kap * s)) * y1 + 0 * y2 = c * y0 + (-(kap * s)) * y1 by algebra)
+          (calc s * y0 + c * y1 + 0 * y2 = s * y0 + c * y1 by algebra) (calc 0 * y0 + 0 * y1 + 1 * y2 = y2 by algebra))
+      (boost_first K kap c s x0 x1 x2 y0 y1 y2))
+    (eq_trans Scalar ((c * c + kap * (s * s)) * (x0 * y0 + kap * (x1 * y1)) + kap * (x2 * y2)) (1 * (x0 * y0 + kap * (x1 * y1)) + kap * (x2 * y2))
+      (x0 * y0 + kap * (x1 * y1 + x2 * y2)) (eq_map Scalar Scalar (z. z * (x0 * y0 + kap * (x1 * y1)) + kap * (x2 * y2)) (c * c + kap * (s * s)) 1 l)
+      (calc 1 * (x0 * y0 + kap * (x1 * y1)) + kap * (x2 * y2) = x0 * y0 + kap * (x1 * y1 + x2 * y2) by algebra))) ;
+Schema boost_keeps (kap : Scalar) (c s : Scalar) (l : c * c + kap * (s * s) = 1) : KeepsForm K (numberTriples K)
+  (fn (v w : Vec (numberTriples K)) => kappaForm K kap v w) (matrixMap K c (-(kap * s)) 0 s c 0 0 0 1) :=
+  (both (IsLinear K (numberTriples K) (numberTriples K) (matrixMap K c (-(kap * s)) 0 s c 0 0 0 1))
+    (Forall (v w : Vec (numberTriples K)) -> kappaForm K kap ((matrixMap K c (-(kap * s)) 0 s c 0 0 0 1) v)
+    ((matrixMap K c (-(kap * s)) 0 s c 0 0 0 1) w) = kappaForm K kap v w) (matrix_linear K c (-(kap * s)) 0 s c 0 0 0 1)
+    (fn (v w : Vec (numberTriples K)) => (boost_numbers K kap c s l ((coordinateA K) v) ((coordinateB K) v) ((coordinateC K) v) ((coordinateA K) w)
+      ((coordinateB K) w) ((coordinateC K) w)))) ;
+Schema swap_first (kap : Scalar) (c s : Scalar) (x0 x1 x2 y0 y1 y2 : Scalar) : (c * x0 + (kap * s) * x2) * (c * y0 + (kap * s) * y2) + kap *
+  ((x1) * (y1) + (s * x0 + (-c) * x2) * (s * y0 + (-c) * y2)) = (c * c + kap * (s * s)) * (x0 * y0 + kap * (x2 * y2)) + kap * (x1 * y1) :=
+  (calc (c * x0 + (kap * s) * x2) * (c * y0 + (kap * s) * y2) + kap * ((x1) * (y1) + (s * x0 + (-c) * x2) * (s * y0 + (-c) * y2)) = (c * c + kap * (s * s)) *
+  (x0 * y0 + kap * (x2 * y2)) + kap * (x1 * y1) by algebra) ;
+Schema swap_numbers (kap : Scalar) (c s : Scalar) (l : c * c + kap * (s * s) = 1) (x0 x1 x2 y0 y1 y2 : Scalar) : (c * x0 + 0 * x1 + (kap * s) * x2) *
+  (c * y0 + 0 * y1 + (kap * s) * y2) + kap * ((0 * x0 + 1 * x1 + 0 * x2) * (0 * y0 + 1 * y1 + 0 * y2) + (s * x0 + 0 * x1 + (-c) * x2) *
+  (s * y0 + 0 * y1 + (-c) * y2)) = x0 * y0 + kap * (x1 * y1 + x2 * y2) :=
+  (eq_trans Scalar ((c * x0 + 0 * x1 + (kap * s) * x2) * (c * y0 + 0 * y1 + (kap * s) * y2) + kap *
+    ((0 * x0 + 1 * x1 + 0 * x2) * (0 * y0 + 1 * y1 + 0 * y2) + (s * x0 + 0 * x1 + (-c) * x2) * (s * y0 + 0 * y1 + (-c) * y2)))
+    ((c * c + kap * (s * s)) * (x0 * y0 + kap * (x2 * y2)) + kap * (x1 * y1)) (x0 * y0 + kap * (x1 * y1 + x2 * y2))
+    (eq_trans Scalar ((c * x0 + 0 * x1 + (kap * s) * x2) * (c * y0 + 0 * y1 + (kap * s) * y2) + kap *
+    ((0 * x0 + 1 * x1 + 0 * x2) * (0 * y0 + 1 * y1 + 0 * y2) + (s * x0 + 0 * x1 + (-c) * x2) * (s * y0 + 0 * y1 + (-c) * y2)))
+    ((c * x0 + (kap * s) * x2) * (c * y0 + (kap * s) * y2) + kap * ((x1) * (y1) + (s * x0 + (-c) * x2) * (s * y0 + (-c) * y2)))
+    ((c * c + kap * (s * s)) * (x0 * y0 + kap * (x2 * y2)) + kap * (x1 * y1))
+      (equal_kappa_forms K kap (c * x0 + 0 * x1 + (kap * s) * x2) (0 * x0 + 1 * x1 + 0 * x2) (s * x0 + 0 * x1 + (-c) * x2) (c * y0 + 0 * y1 + (kap * s) * y2)
+        (0 * y0 + 1 * y1 + 0 * y2) (s * y0 + 0 * y1 + (-c) * y2) (c * x0 + (kap * s) * x2) (x1) (s * x0 + (-c) * x2) (c * y0 + (kap * s) * y2) (y1)
+        (s * y0 + (-c) * y2)
+        (calc c * x0 + 0 * x1 + (kap * s) * x2 = c * x0 + (kap * s) * x2 by algebra) (calc 0 * x0 + 1 * x1 + 0 * x2 = x1 by algebra)
+          (calc s * x0 + 0 * x1 + (-c) * x2 = s * x0 + (-c) * x2 by algebra) (calc c * y0 + 0 * y1 + (kap * s) * y2 = c * y0 + (kap * s) * y2 by algebra)
+          (calc 0 * y0 + 1 * y1 + 0 * y2 = y1 by algebra) (calc s * y0 + 0 * y1 + (-c) * y2 = s * y0 + (-c) * y2 by algebra))
+      (swap_first K kap c s x0 x1 x2 y0 y1 y2))
+    (eq_trans Scalar ((c * c + kap * (s * s)) * (x0 * y0 + kap * (x2 * y2)) + kap * (x1 * y1)) (1 * (x0 * y0 + kap * (x2 * y2)) + kap * (x1 * y1))
+      (x0 * y0 + kap * (x1 * y1 + x2 * y2)) (eq_map Scalar Scalar (z. z * (x0 * y0 + kap * (x2 * y2)) + kap * (x1 * y1)) (c * c + kap * (s * s)) 1 l)
+      (calc 1 * (x0 * y0 + kap * (x2 * y2)) + kap * (x1 * y1) = x0 * y0 + kap * (x1 * y1 + x2 * y2) by algebra))) ;
+Schema swap_keeps (kap : Scalar) (c s : Scalar) (l : c * c + kap * (s * s) = 1) : KeepsForm K (numberTriples K)
+  (fn (v w : Vec (numberTriples K)) => kappaForm K kap v w) (matrixMap K c 0 (kap * s) 0 1 0 s 0 (-c)) :=
+  (both (IsLinear K (numberTriples K) (numberTriples K) (matrixMap K c 0 (kap * s) 0 1 0 s 0 (-c)))
+    (Forall (v w : Vec (numberTriples K)) -> kappaForm K kap ((matrixMap K c 0 (kap * s) 0 1 0 s 0 (-c)) v)
+    ((matrixMap K c 0 (kap * s) 0 1 0 s 0 (-c)) w) = kappaForm K kap v w) (matrix_linear K c 0 (kap * s) 0 1 0 s 0 (-c))
+    (fn (v w : Vec (numberTriples K)) => (swap_numbers K kap c s l ((coordinateA K) v) ((coordinateB K) v) ((coordinateC K) v) ((coordinateA K) w)
+      ((coordinateB K) w) ((coordinateC K) w)))) ;
+Schema swap_there (kap c s : Scalar) : Id (Vec (numberTriples K)) ((matrixMap K c 0 (kap * s) 0 1 0 s 0 (-c)) (triple K 1 0 0)) (triple K c 0 s) :=
+  (eq_trans (Vec (numberTriples K)) ((matrixMap K c 0 (kap * s) 0 1 0 s 0 (-c)) (triple K 1 0 0))
+    (triple K (c * 1 + 0 * 0 + (kap * s) * 0) (0 * 1 + 1 * 0 + 0 * 0) (s * 1 + 0 * 0 + (-c) * 0)) (triple K c 0 s)
+    (matrix_value K c 0 (kap * s) 0 1 0 s 0 (-c) 1 0 0)
+  (same_triples K (c * 1 + 0 * 0 + (kap * s) * 0) (0 * 1 + 1 * 0 + 0 * 0) (s * 1 + 0 * 0 + (-c) * 0) c 0 s
+    (calc c * 1 + 0 * 0 + (kap * s) * 0 = c by algebra) (calc 0 * 1 + 1 * 0 + 0 * 0 = 0 by algebra) (calc s * 1 + 0 * 0 + (-c) * 0 = s by algebra))) ;
+Schema swap_back (kap c s : Scalar) (l : c * c + kap * (s * s) = 1) : Id (Vec (numberTriples K)) ((matrixMap K c 0 (kap * s) 0 1 0 s 0 (-c)) (triple K c 0 s))
+  (triple K 1 0 0) :=
+  (eq_trans (Vec (numberTriples K)) ((matrixMap K c 0 (kap * s) 0 1 0 s 0 (-c)) (triple K c 0 s))
+    (triple K (c * c + 0 * 0 + (kap * s) * s) (0 * c + 1 * 0 + 0 * s) (s * c + 0 * 0 + (-c) * s)) (triple K 1 0 0)
+    (matrix_value K c 0 (kap * s) 0 1 0 s 0 (-c) c 0 s)
+  (same_triples K (c * c + 0 * 0 + (kap * s) * s) (0 * c + 1 * 0 + 0 * s) (s * c + 0 * 0 + (-c) * s) 1 0 0
+    (eq_trans Scalar (c * c + 0 * 0 + (kap * s) * s) (c * c + kap * (s * s)) 1 (calc c * c + 0 * 0 + (kap * s) * s = c * c + kap * (s * s) by algebra) l)
+      (calc 0 * c + 1 * 0 + 0 * s = 0 by algebra) (calc s * c + 0 * 0 + (-c) * s = 0 by algebra))) ;
+
+# ---- Example 4.4.21 ----
+# The map (x, y) to (y x, y). On the two lines y^2 = 1 it keeps the second coordinate, and the derivative along a line carries u to y u, so it keeps products u w.
+# At the points (x, 1) it is the identity with the derivative 1; at (1, -1) it is not.
+Schema two_isometries : Both (Forall (y u w : Scalar) (l : y * y = 1) -> (y * u) * (y * w) = u * w)
+  (Both (Forall (x : Scalar) -> 1 * x = x) (Both ((-1) * (-1) = 1) ((-1) * 1 ≠ 1))) :=
+  (both (Forall (y u w : Scalar) (l : y * y = 1) -> (y * u) * (y * w) = u * w) (Both (Forall (x : Scalar) -> 1 * x = x) (Both ((-1) * (-1) = 1) ((-1) * 1 ≠ 1)))
+    (fn (y u w : Scalar) (l : y * y = 1) => (eq_trans Scalar ((y * u) * (y * w)) (y * y * (u * w)) (u * w) (calc (y * u) * (y * w) = y * y * (u * w) by algebra)
+      (eq_trans Scalar (y * y * (u * w)) (1 * (u * w)) (u * w) (eq_map Scalar Scalar (z. z * (u * w)) (y * y) 1 l) (calc 1 * (u * w) = u * w by algebra))))
+    (both (Forall (x : Scalar) -> 1 * x = x) (Both ((-1) * (-1) = 1) ((-1) * 1 ≠ 1)) (fn (x : Scalar) => (calc 1 * x = x by algebra))
+      (both ((-1) * (-1) = 1) ((-1) * 1 ≠ 1) (calc (-1) * (-1) = 1 by algebra)
+        (fn (e : (-1) * 1 = 1) => (flt_not_le K (-1) 1 (flt_le_trans K (-1) 0 1
+          (flt_eq K (-1) (-1) (-0) 0 (refl (-1)) (calc -0 = 0 by algebra) (flt_neg K 0 1 (fzero_lt_one K))) (fst (fzero_lt_one K)))
+          (fle_of_eq K 1 (-1) (eq_trans Scalar 1 ((-1) * 1) (-1) (eq_sym Scalar ((-1) * 1) 1 e) (calc (-1) * 1 = -1 by algebra)))))))) ;
+
+End ;

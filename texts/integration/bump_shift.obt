@@ -1,0 +1,85 @@
+# texts/integration/bump_shift.obt
+# A bump f moves little in the square mean, if it is shifted little: for each e > 0 there is a d > 0 with
+#   the integral of (f(x) - f(x + c))^2 <= e        for all c with |c| < d.
+# For L^2 this gives that the translations are strongly continuous, since the bumps are dense (l2_simple_dense.obt).
+#
+#   shift_below        |f(x) - f(x + c)| <= N |c| g(x) for |c| <= 1, where N is a Lipschitz constant of f, and g = 1 where f or f(. + c) is not 0
+#   shift_square_near  the statement above
+use "measurable_products.obt";
+use "l2_complete.obt";
+use "line_translation.obt";
+use "../functional_analysis/real_form.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema point_shift (x c : Vec E) : x -_E (x +_E c) =_E -_E c := (calc x -_E (x +_E c) =_E -_E c by algebra) ;
+Schema shift_length (x c : Vec E) : |x -_E (x +_E c)|_E = |c|_E :=
+  (eq_trans Scalar (|x -_E (x +_E c)|_E) (| -_E c|_E) (|c|_E) (norm_eq K E (x -_E (x +_E c)) (-_E c) (point_shift K E x c)) (norm_neg K E c)) ;
+Schema short_step (a : Vec E) (d : Scalar) (d0 : 0 < d) (y : Scalar) (l : |y| < inv (|a|_E + 1) * (half * d)) : |y \Scaling_E a|_E < d :=
+  (flt_eq K (|y| * |a|_E) (|y \Scaling_E a|_E) d d (eq_sym Scalar (|y \Scaling_E a|_E) (|y| * |a|_E) (norm_scaled K E y a)) (refl d) (small_product_below K (|y|) (|a|_E) d (norm_nonneg K E a) (fabs_nonneg K y) (fst l) d0)) ;
+# |x| >= R + 1 and |c| <= 1 give |x + c| >= R
+Schema shifted_far (R : Scalar) (x c : Vec E) (h : R + 1 <= |x|_E) (l : |c|_E <= 1) : R <= |x +_E c|_E :=
+  (fle_eq K (R + 1 - 1) R (|x +_E c|_E + 1 - 1) (|x +_E c|_E) (calc R + 1 - 1 = R by algebra) (calc |x +_E c|_E + 1 - 1 = |x +_E c|_E by algebra)
+    (fle_add K (R + 1) (|x +_E c|_E + 1) (-(1)) (fle_trans K (R + 1) (|x|_E) (|x +_E c|_E + 1) h
+      (fle_trans K (|x|_E) (|x +_E c|_E + |c|_E) (|x +_E c|_E + 1)
+        (fle_eq K (|(x +_E c) -_E c|_E) (|x|_E) (|x +_E c|_E + | -_E c|_E) (|x +_E c|_E + |c|_E) (norm_eq K E ((x +_E c) -_E c) x (calc (x +_E c) -_E c =_E x by algebra)) (eq_map Scalar Scalar (z. |x +_E c|_E + z) (| -_E c|_E) (|c|_E) (norm_neg K E c))
+          (norm_triangle K E (x +_E c) (-_E c)))
+        (fle_add_both K (|x +_E c|_E) (|x +_E c|_E) (|c|_E) 1 (fle_refl K (|x +_E c|_E)) l))))) ;
+Section (f g : NumFun K (Vec E)) (N R : Scalar) (N0 : 0 <= N) (s : BumpSlope K E f N) (z : VanishesFrom K E f R) (g0 : (Forall (x : Vec E) -> 0 <= g x)) (g1 : (Forall (x : Vec E) (h : |x|_E <= R + 1) -> g x = 1)) (c : Vec E) (l : |c|_E <= 1) ;
+Schema shift_below (x : Vec E) : |f x - f (x +_E c)| <= (N * |c|_E) * g x :=
+  (or_elim (|x|_E <= R + 1) (R + 1 <= |x|_E) (|f x - f (x +_E c)| <= (N * |c|_E) * g x)
+    (h. (fle_eq K (|f x - f (x +_E c)|) (|f x - f (x +_E c)|) (N * |x -_E (x +_E c)|_E) ((N * |c|_E) * g x) (refl (|f x - f (x +_E c)|))
+      (eq_trans Scalar (N * |x -_E (x +_E c)|_E) (N * |c|_E) ((N * |c|_E) * g x) (eq_map Scalar Scalar (r. N * r) (|x -_E (x +_E c)|_E) (|c|_E) (shift_length K E x c))
+        (eq_trans Scalar (N * |c|_E) ((N * |c|_E) * 1) ((N * |c|_E) * g x) (calc N * |c|_E = (N * |c|_E) * 1 by algebra) (eq_map Scalar Scalar (r. (N * |c|_E) * r) 1 (g x) (eq_sym Scalar (g x) 1 (g1 x h)))))
+      (s x (x +_E c))))
+    (h. (fle_eq K 0 (|f x - f (x +_E c)|) ((N * |c|_E) * g x) ((N * |c|_E) * g x)
+      (eq_sym Scalar (|f x - f (x +_E c)|) 0 (eq_trans Scalar (|f x - f (x +_E c)|) (|0 - 0|) 0
+        (eq_map2 Scalar Scalar Scalar (a. b. |a - b|) (f x) 0 (f (x +_E c)) 0 (z x (fle_trans K R (R + 1) (|x|_E) (fle_add_nonneg K R 1 (fst (fzero_lt_one K))) h)) (z (x +_E c) (shifted_far K E R x c h l)))
+        (eq_trans Scalar (|0 - 0|) (|0|) 0 (eq_map Scalar Scalar (r. |r|) (0 - 0) 0 (calc 0 - 0 = 0 by algebra)) (fabs_zero K))))
+      (refl ((N * |c|_E) * g x)) (fmul_nonneg K (N * |c|_E) (g x) (fmul_nonneg K N (|c|_E) N0 (norm_nonneg K E c)) (g0 x))))
+    (fle_total K (|x|_E) (R + 1))) ;
+Schema shift_square_below (x : Vec E) : (f x - f (x +_E c)) * (f x - f (x +_E c)) <= ((N * |c|_E) * (N * |c|_E)) * (g x * g x) :=
+  (fle_eq K (|f x - f (x +_E c)| * |f x - f (x +_E c)|) ((f x - f (x +_E c)) * (f x - f (x +_E c))) (((N * |c|_E) * g x) * ((N * |c|_E) * g x)) (((N * |c|_E) * (N * |c|_E)) * (g x * g x))
+    (fabs_square K (f x - f (x +_E c))) (calc ((N * |c|_E) * g x) * ((N * |c|_E) * g x) = ((N * |c|_E) * (N * |c|_E)) * (g x * g x) by algebra)
+    (fsquare_le K (|f x - f (x +_E c)|) ((N * |c|_E) * g x) (fabs_nonneg K (f x - f (x +_E c))) (shift_below K E f g N R N0 s z g0 g1 c l x))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (w : BumpIntegral K E I) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+Section (f g : NumFun K (Vec E)) (bf : IsBump K E f) (bg : IsBump K E g) (N R : Scalar) (N0 : 0 <= N) (s : BumpSlope K E f N) (z : VanishesFrom K E f R) (g0 : (Forall (x : Vec E) -> 0 <= g x)) (g1 : (Forall (x : Vec E) (h : |x|_E <= R + 1) -> g x = 1)) ;
+let S := (I (fn (x : Vec E) => g x * g x)) ;
+let square_bump := ((bump_products K E) g bg g bg) ;
+Schema shift_change_bump (c : Vec E) : IsBump K E (fn (x : Vec E) => (f x - f (x +_E c)) * (f x - f (x +_E c))) :=
+  ((bump_products K E) (fn (x : Vec E) => f x - f (x +_E c)) (bump_difference K E f (fn (x : Vec E) => f (x +_E c)) bf (bump_translated K E f bf c)) (fn (x : Vec E) => f x - f (x +_E c)) (bump_difference K E f (fn (x : Vec E) => f (x +_E c)) bf (bump_translated K E f bf c))) ;
+Schema shift_integral_below (c : Vec E) (l : |c|_E <= 1) : I (fn (x : Vec E) => (f x - f (x +_E c)) * (f x - f (x +_E c))) <= ((N * |c|_E) * (N * |c|_E)) * S :=
+  (transport Scalar (r. I (fn (x : Vec E) => (f x - f (x +_E c)) * (f x - f (x +_E c))) <= r) (I (fn (x : Vec E) => ((N * |c|_E) * (N * |c|_E)) * (g x * g x))) (((N * |c|_E) * (N * |c|_E)) * S)
+    (snd (simple_multiple K (Vec E) Bump I w ((N * |c|_E) * (N * |c|_E)) (fn (x : Vec E) => g x * g x) square_bump))
+    (simple_below K (Vec E) Bump I w (fn (x : Vec E) => (f x - f (x +_E c)) * (f x - f (x +_E c))) (shift_change_bump em K complete E I w f g bf bg N R N0 s z g0 g1 c) (fn (x : Vec E) => ((N * |c|_E) * (N * |c|_E)) * (g x * g x))
+      (fst (simple_multiple K (Vec E) Bump I w ((N * |c|_E) * (N * |c|_E)) (fn (x : Vec E) => g x * g x) square_bump)) (fn (x : Vec E) => (shift_square_below K E f g N R N0 s z g0 g1 c l x)))) ;
+Schema square_total_nonneg : 0 <= S := (simple_nonneg K (Vec E) Bump I w (fn (x : Vec E) => g x * g x) square_bump (fn (x : Vec E) => fsquare_nonneg K (g x))) ;
+Schema small_shift_bound (t d e : Scalar) (t0 : 0 <= t) (l : t <= d) (i : SmallFactor K (N * N * S) e d) : ((N * t) * (N * t)) * S <= e :=
+  (fle_trans K (((N * t) * (N * t)) * S) (d * (N * N * S)) e
+    (fle_eq K (t * t * (N * N * S)) (((N * t) * (N * t)) * S) (d * 1 * (N * N * S)) (d * (N * N * S)) (calc t * t * (N * N * S) = ((N * t) * (N * t)) * S by algebra) (calc d * 1 * (N * N * S) = d * (N * N * S) by algebra)
+      (fmul_le_both K (t * t) (d * 1) (N * N * S) (N * N * S) (fsquare_nonneg K t) (fmul_le_both K t d t 1 t0 l t0 (fle_trans K t d 1 l (fst (snd i)))) (fmul_nonneg K (N * N) S (fsquare_nonneg K N) (square_total_nonneg em K complete E I w f g bf bg N R N0 s z g0 g1)) (fle_refl K (N * N * S))))
+    (snd (snd i))) ;
+Schema shift_square_step (e d : Scalar) (i : SmallFactor K (N * N * S) e d) (c : Vec E) (l : |c|_E < d) : SquareNear K (Vec E) Bump I f (fn (x : Vec E) => f (x +_E c)) e :=
+  (exists_intro (J. Both (IntegralIs K (Vec E) Bump I (fn (x : Vec E) => (f x - f (x +_E c)) * (f x - f (x +_E c))) J) (J <= e)) (I (fn (x : Vec E) => (f x - f (x +_E c)) * (f x - f (x +_E c))))
+    (both (IntegralIs K (Vec E) Bump I (fn (x : Vec E) => (f x - f (x +_E c)) * (f x - f (x +_E c))) (I (fn (x : Vec E) => (f x - f (x +_E c)) * (f x - f (x +_E c))))) (I (fn (x : Vec E) => (f x - f (x +_E c)) * (f x - f (x +_E c))) <= e)
+      (integral_is_simple em K complete (Vec E) Bump I w (fn (x : Vec E) => (f x - f (x +_E c)) * (f x - f (x +_E c))) (shift_change_bump em K complete E I w f g bf bg N R N0 s z g0 g1 c))
+      (fle_trans K (I (fn (x : Vec E) => (f x - f (x +_E c)) * (f x - f (x +_E c)))) (((N * |c|_E) * (N * |c|_E)) * S) e
+        (shift_integral_below em K complete E I w f g bf bg N R N0 s z g0 g1 c (fle_trans K (|c|_E) d 1 (fst l) (fst (snd i))))
+        (small_shift_bound em K complete E I w f g bf bg N R N0 s z g0 g1 (|c|_E) d e (norm_nonneg K E c) (fst l) i)))) ;
+Schema shift_square_exists (e : Scalar) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d) (Forall (c : Vec E) (l : |c|_E < d) -> SquareNear K (Vec E) Bump I f (fn (x : Vec E) => f (x +_E c)) e)) :=
+  (exists_elim (d. i. (exists_intro (d. Both (0 < d) (Forall (c : Vec E) (l : |c|_E < d) -> SquareNear K (Vec E) Bump I f (fn (x : Vec E) => f (x +_E c)) e)) d
+      (both (0 < d) (Forall (c : Vec E) (l : |c|_E < d) -> SquareNear K (Vec E) Bump I f (fn (x : Vec E) => f (x +_E c)) e) (fst i) (fn (c : Vec E) (l : |c|_E < d) => (shift_square_step em K complete E I w f g bf bg N R N0 s z g0 g1 e d i c l)))))
+    (small_factor K (N * N * S) e (fmul_nonneg K (N * N) S (fsquare_nonneg K N) (square_total_nonneg em K complete E I w f g bf bg N R N0 s z g0 g1)) e0)) ;
+End ;
+# For each bump f and each e > 0 there is a d > 0 such that f and x -> f(x + c) are near in the square mean for |c| < d.
+Schema shift_square_near (f : NumFun K (Vec E)) (bf : IsBump K E f) (e : Scalar) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d) (Forall (c : Vec E) (l : |c|_E < d) -> SquareNear K (Vec E) Bump I f (fn (x : Vec E) => f (x +_E c)) e)) :=
+  (exists_elim (N. a. (exists_elim (R. b. (exists_elim
+      (g. h. (shift_square_exists em K complete E I w f g bf (fst h) N R (fst (fst b)) (fst (snd b)) (snd (snd b)) (fn (x : Vec E) => fst (fst ((snd h) x))) (fn (x : Vec E) (l : |x|_E <= R + 1) => (snd ((snd h) x)) l) e e0))
+      (bump_plateau K E (R + 1))))
+    a)) bf) ;
+End ;

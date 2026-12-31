@@ -1,0 +1,108 @@
+# texts/integration/derivative_integral.obt
+# The integral of a derivative over the whole line is 0. From chapter 2 of the author's thesis on Schroedinger operators (#19), "Elementary Gaussian
+# identities".
+#
+#   derivative_integral_zero    if f and B are integrable on the line and |f(y + h) - f(y) - h g(y)| <= h^2 B(y) for 0 < h <= 1, then g is integrable
+#                               and its integral is 0
+#
+# Proof: the quotients (f(y + h) - f(y)) / h have the integral 0, because a shift does not change an integral. For h = 1, 1/2, 1/4, .. they tend to g, and
+# they are bounded by |f(y + 1)| + |f(y)| + 2 B(y). So the theorem on dominated convergence applies.
+# [WHY] With the premise on h^2 B no primitive on finite intervals and no limit at infinity is needed.
+use "bell_product.obt";
+use "../functional_analysis/real_form.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema quotient_error_split (q h a b g : Scalar) (e : q * h = 1) : q * (a - b - h * g) = q * (a - b) - g :=
+  (eq_trans Scalar (q * (a - b - h * g)) (q * (a - b) - (q * h) * g) (q * (a - b) - g) (calc q * (a - b - h * g) = q * (a - b) - (q * h) * g by algebra)
+    (eq_trans Scalar (q * (a - b) - (q * h) * g) (q * (a - b) - 1 * g) (q * (a - b) - g) (eq_map Scalar Scalar (z. q * (a - b) - z * g) (q * h) 1 e) (calc q * (a - b) - 1 * g = q * (a - b) - g by algebra))) ;
+Schema quotient_error (h a b g B : Scalar) (h0 : 0 < h) (l : |a - b - h * g| <= h * (h * B)) : |inv h * (a - b) - g| <= h * B :=
+  (fle_eq K (inv h * |a - b - h * g|) (|inv h * (a - b) - g|) (inv h * (h * (h * B))) (h * B)
+    (eq_trans Scalar (inv h * |a - b - h * g|) (|inv h * (a - b - h * g)|) (|inv h * (a - b) - g|)
+      (eq_trans Scalar (inv h * |a - b - h * g|) (|inv h| * |a - b - h * g|) (|inv h * (a - b - h * g)|)
+        (eq_map Scalar Scalar (z. z * |a - b - h * g|) (inv h) (|inv h|) (eq_sym Scalar (|inv h|) (inv h) (fabs_of_nonneg K (inv h) (fst (finv_pos K h h0)))))
+        (eq_sym Scalar (|inv h * (a - b - h * g)|) (|inv h| * |a - b - h * g|) (fabs_mul K (inv h) (a - b - h * g))))
+      (eq_map Scalar Scalar (z. |z|) (inv h * (a - b - h * g)) (inv h * (a - b) - g) (quotient_error_split K (inv h) h a b g (finv_left K h (fpos_ne_zero K h h0)))))
+    (undone_factor K h (h * B) (fpos_ne_zero K h h0))
+    (fmul_le K (|a - b - h * g|) (h * (h * B)) (inv h) (fst (finv_pos K h h0)) l)) ;
+Schema abs_through (x y c : Scalar) (l : |x - y| <= c) : |x| <= |y| + c :=
+  (fle_trans K (|x|) (|y| + |x - y|) (|y| + c)
+    (fle_eq K (|y + (x - y)|) (|x|) (|y| + |x - y|) (|y| + |x - y|) (eq_map Scalar Scalar (z. |z|) (y + (x - y)) x (calc y + (x - y) = x by algebra)) (refl (|y| + |x - y|)) (fabs_triangle K y (x - y)))
+    (fle_add_both K (|y|) (|y|) (|x - y|) c (fle_refl K (|y|)) l)) ;
+Schema abs_through_back (x y c : Scalar) (l : |x - y| <= c) : |y| <= |x| + c :=
+  (abs_through K y x c (fle_eq K (|x - y|) (|y - x|) c c (eq_trans Scalar (|x - y|) (| -(x - y)|) (|y - x|) (eq_sym Scalar (| -(x - y)|) (|x - y|) (fabs_neg K (x - y))) (eq_map Scalar Scalar (z. |z|) (-(x - y)) (y - x) (calc -(x - y) = y - x by algebra))) (refl c) l)) ;
+Schema abs_gap_below (a b : Scalar) : |a - b| <= |a| + |b| :=
+  (fle_eq K (|a + (-(b))|) (|a - b|) (|a| + | -b|) (|a| + |b|) (eq_map Scalar Scalar (z. |z|) (a + (-(b))) (a - b) (calc a + (-(b)) = a - b by algebra)) (eq_map Scalar Scalar (z. |a| + z) (| -b|) (|b|) (fabs_neg K b)) (fabs_triangle K a (-(b)))) ;
+Schema bounds_collected (a b c : Scalar) : (a + b + c) + c = a + b + (c + c) := (calc (a + b + c) + c = a + b + (c + c) by algebra) ;
+# the numbers 1, 1/2, 1/4, ..
+abbrevTerm halvings (n : Nat) : Scalar := powered K half 1 n ;
+Schema halving_positive (n : Nat) : 0 < halvings K n := (nat_rec (j. 0 < halvings K j) (fzero_lt_one K) (j. r. (fmul_pos K half (halvings K j) (fhalf_pos K) r)) n) ;
+Schema halving_below_one (n : Nat) : halvings K n <= 1 :=
+  (nat_rec (j. halvings K j <= 1) (fle_refl K 1) (j. r. (fle_trans K (halvings K (succ j)) (halvings K j) 1 (factor_smaller K half (half_factor K) (halvings K j) (fst (halving_positive K j))) r)) n) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+Schema halvings_tend_to_zero (C : Scalar) (C0 : 0 <= C) (e : Scalar) (e0 : 0 < e) : Eventually (n. halvings K n * C <= e) :=
+  (exists_elim (p. s. (exists_elim (N. l. (exists_intro (N. (Forall (k : Nat) -> halvings K (nadd N k) * C <= e)) N
+        (fn (k : Nat) => (fle_trans K (halvings K (nadd N k) * C) (p * C) e
+          (fle_eq K (C * halvings K (nadd N k)) (halvings K (nadd N k) * C) (C * p) (p * C) (rmul_comm (ring K) C (halvings K (nadd N k))) (rmul_comm (ring K) C p)
+            (fmul_le K (halvings K (nadd N k)) p C C0 (fle_trans K (halvings K (nadd N k)) (halvings K N) p (powered_decreases K half (half_factor K) 1 (fst (fzero_lt_one K)) N k) l)))
+          (snd (snd s))))))
+      (powered_small em K complete half (half_factor K) 1 (fst (fzero_lt_one K)) p (fst s))))
+    (small_factor K C e C0 e0)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K)
+    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let w := (line_integral_laws em K complete I v) ;
+Section (f g B : NumFun K (rel (ring K))) (J H : (rel (ring K))) (jf : IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I f J) (jB : IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I B H)
+    (r : (Forall (h : (rel (ring K))) (h0 : 0 < h) (h1 : h <= rone (ring K)) (y : (rel (ring K))) -> |f (y + h) - f y - h * g y| <= h * (h * B y))) ;
+let quot n := (fn (y : Scalar) => inv (halvings K n) * (f (y + halvings K n) - f y)) ;
+let top := (fn (y : Scalar) => (|f (y + 1)| + |f y| + B y) + B y) ;
+Schema quotient_near (n : Nat) (y : Scalar) : |(quot n) y - g y| <= halvings K n * B y :=
+  (quotient_error K (halvings K n) (f (y + halvings K n)) (f y) (g y) (B y) (halving_positive K n) (r (halvings K n) (halving_positive K n) (halving_below_one K n) y)) ;
+Schema error_bound_nonneg (y : Scalar) : 0 <= B y :=
+  (fle_trans K 0 (|(quot zero) y - g y|) (B y) (fabs_nonneg K ((quot zero) y - g y)) (fle_eq K (|(quot zero) y - g y|) (|(quot zero) y - g y|) (1 * B y) (B y) (refl (|(quot zero) y - g y|)) (rone_left (ring K) (B y)) (quotient_near em K complete I v cc un uc f g B J H jf jB r zero y))) ;
+Schema error_below_bound (n : Nat) (y : Scalar) : |(quot n) y - g y| <= B y :=
+  (fle_trans K (|(quot n) y - g y|) (halvings K n * B y) (B y) (quotient_near em K complete I v cc un uc f g B J H jf jB r n y)
+    (fle_eq K (B y * halvings K n) (halvings K n * B y) (B y * 1) (B y) (rmul_comm (ring K) (B y) (halvings K n)) (ring_one_right (ring K) (B y)) (fmul_le K (halvings K n) 1 (B y) (error_bound_nonneg em K complete I v cc un uc f g B J H jf jB r y) (halving_below_one K n)))) ;
+Schema first_quotient_below (y : Scalar) : |(quot zero) y| <= |f (y + 1)| + |f y| :=
+  (fle_eq K (|f (y + 1) - f y|) (|(quot zero) y|) (|f (y + 1)| + |f y|) (|f (y + 1)| + |f y|)
+    (eq_map Scalar Scalar (z. |z|) (f (y + 1) - f y) ((quot zero) y)
+      (eq_trans Scalar (f (y + 1) - f y) (inv 1 * (1 * (f (y + 1) - f y))) ((quot zero) y) (eq_sym Scalar (inv 1 * (1 * (f (y + 1) - f y))) (f (y + 1) - f y) (undone_factor K 1 (f (y + 1) - f y) (fpos_ne_zero K 1 (fzero_lt_one K))))
+        (eq_map Scalar Scalar (z. inv 1 * z) (1 * (f (y + 1) - f y)) (f (y + 1) - f y) (rone_left (ring K) (f (y + 1) - f y)))))
+    (refl (|f (y + 1)| + |f y|)) (abs_gap_below K (f (y + 1)) (f y))) ;
+Schema derivative_below (y : Scalar) : |g y| <= |f (y + 1)| + |f y| + B y :=
+  (fle_trans K (|g y|) (|(quot zero) y| + B y) (|f (y + 1)| + |f y| + B y) (abs_through_back K ((quot zero) y) (g y) (B y) (error_below_bound em K complete I v cc un uc f g B J H jf jB r zero y))
+    (fle_add K (|(quot zero) y|) (|f (y + 1)| + |f y|) (B y) (first_quotient_below em K complete I v cc un uc f g B J H jf jB r y))) ;
+Schema quotient_below (n : Nat) (y : Scalar) : |(quot n) y| <= top y :=
+  (fle_trans K (|(quot n) y|) (|g y| + B y) (top y) (abs_through K ((quot n) y) (g y) (B y) (error_below_bound em K complete I v cc un uc f g B J H jf jB r n y))
+    (fle_add K (|g y|) (|f (y + 1)| + |f y| + B y) (B y) (derivative_below em K complete I v cc un uc f g B J H jf jB r y))) ;
+Schema quotient_integral (n : Nat) : IntegralIs K Scalar Bump I (quot n) (inv (halvings K n) * (J - J)) :=
+  (integral_is_multiple em K complete Scalar Bump I w (inv (halvings K n)) (fn (y : Scalar) => f (y + halvings K n) - f y) (J - J)
+    (integral_is_difference em K complete Scalar Bump I w (fn (y : Scalar) => f (y + halvings K n)) J (line_moves em K complete I v f J (halvings K n) jf) f J jf)) ;
+Schema top_integral : (Exists (G : Scalar) * IntegralIs K Scalar Bump I top G) :=
+  (exists_elim (S. s. (exists_elim (T. t. (exists_intro (G. IntegralIs K Scalar Bump I top G) (S + T + H + H)
+        (integral_is_sum em K complete Scalar Bump I w (fn (y : Scalar) => |f (y + 1)| + |f y| + B y) (S + T + H)
+          (integral_is_sum em K complete Scalar Bump I w (fn (y : Scalar) => |f (y + 1)| + |f y|) (S + T)
+            (integral_is_sum em K complete Scalar Bump I w (fn (y : Scalar) => |f (y + 1)|) S (fst s) (fn (y : Scalar) => |f y|) T (fst t)) B H jB) B H jB)))
+      (integral_is_abs em K complete Scalar Bump I w f J jf)))
+    (integral_is_abs em K complete Scalar Bump I w (fn (y : Scalar) => f (y + 1)) J (line_moves em K complete I v f J 1 jf))) ;
+Schema quotients_tend (y : Scalar) : TendsTo K (fn (n : Nat) => (quot n) y) (g y) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (eventually_map (n. halvings K n * B y <= e) (n. |(quot n) y - g y| <= e)
+    (n. l. (fle_trans K (|(quot n) y - g y|) (halvings K n * B y) e (quotient_near em K complete I v cc un uc f g B J H jf jB r n y) l))
+    (halvings_tend_to_zero em K complete (B y) (error_bound_nonneg em K complete I v cc un uc f g B J H jf jB r y) e e0))) ;
+Schema quotient_integral_zero (n : Nat) : IntegralIs K Scalar Bump I (quot n) 0 :=
+  (transport Scalar (z. IntegralIs K Scalar Bump I (quot n) z) (inv (halvings K n) * (J - J)) 0 (calc inv (halvings K n) * (J - J) = 0 by algebra) (quotient_integral em K complete I v cc un uc f g B J H jf jB r n)) ;
+# the integral of a derivative over the line is 0
+Schema derivative_integral_zero : IntegralIs K Scalar Bump I g 0 :=
+  (exists_elim (S. s. (exists_elim (G. h. (transport Scalar (z. IntegralIs K Scalar Bump I g z) G 0 (tends_unique K (fn (n : Nat) => 0) G 0 (snd h) (tends_constant K 0)) (fst h)))
+      (dominated_convergence em K complete Scalar Bump I w cc un uc (fn (n : Nat) => (quot n)) (fn (n : Nat) => 0) (fn (n : Nat) => (quotient_integral_zero em K complete I v cc un uc f g B J H jf jB r n))
+        (fn (x : Scalar) => False) (null_empty K Scalar Bump I w) top S s (fn (x : Scalar) (t : (Not False)) (n : Nat) => (quotient_below em K complete I v cc un uc f g B J H jf jB r n x)) g
+        (fn (x : Scalar) (t : (Not False)) => (quotients_tend em K complete I v cc un uc f g B J H jf jB r x)))))
+    (top_integral em K complete I v cc un uc f g B J H jf jB r)) ;
+End ;
+End ;

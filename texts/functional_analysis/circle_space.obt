@@ -1,0 +1,338 @@
+# texts/functional_analysis/circle_space.obt
+# The space L^2 of the circle, described by its laws, and the multiplication by exp(i t) on it.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the space L^2([0, 1]) of Example 1.28 ii).
+#
+# How to read the names (IsCircleContinuous is in circle_continuous.obt, IsCircleMean J in circle_approximation.obt; i is the imaginary number):
+#   IsCircleSpace V        V f is the vector of the continuous function f; <V f, V g> is the mean of f g, and the vectors V f + i V g are dense
+#   partsVector f g        V f + i V g, the vector of the complex function f + i g
+#   turnedReal, turnedImaginary f g    the real and the imaginary part of exp(i t) (f(t) + i g(t))
+#   TurnPairs v u          v is the vector of some f + i g, and u that of exp(i t) (f + i g)
+# Proved:
+# - parts_vector_length: |V f + i V g|^2 is the mean of f^2 + g^2; parts_vector_difference, parts_vector_multiple: the vectors of differences and multiples;
+# - turn_isometric, turn_from, turn_into: TurnPairs is an isometric relation that reaches a dense set on both sides, so it extends to a unitary operator (circle_series.obt).
+#
+# [WHY] The laws hold for the L^2 of an interval of the length of a full turn, but nothing here needs an integral over an interval. The angle t is 2 pi times the variable of the notes.
+use "circle_approximation.obt" ;
+use "two_way_shift.obt" ;
+use "imaginary_number.obt" ;
+use "selfadjoint_extension.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema restored_value (x y : Scalar) : 1 * x + (-1) * y + y = x := (calc 1 * x + (-1) * y + y = x by algebra) ;
+Schema times_negative_one (b : Scalar) : b * (-1) = -b := (calc b * (-1) = -b by algebra) ;
+End ;
+
+Section (K : OrderedField) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Good f := (IsCircleContinuous K Co Si cs f) ;
+# See the head of the file.
+# Example: for f = 1 and g = 0 it is cos t.
+abbrevTerm turnedReal (f g : RealMap) : RealMap := (fn (t : Scalar) => Co t * f t + (-1) * (Si t * g t)) ;
+# See the head of the file.
+# Example: for f = 1 and g = 0 it is sin t.
+abbrevTerm turnedImaginary (f g : RealMap) : RealMap := (fn (t : Scalar) => Co t * g t + Si t * f t) ;
+let TC f g := (turnedReal K Co Si cs f g) ;
+let TS f g := (turnedImaginary K Co Si cs f g) ;
+# the functions a f + b g
+abbrevTerm combinedWaves (a b : Scalar) (f g : RealMap) : RealMap := (fn (t : Scalar) => a * f t + b * g t) ;
+let Comb a b f g := (combinedWaves K Co Si cs a b f g) ;
+Schema combined_good (a b : Scalar) (f g : RealMap) (h : Good f) (j : Good g) : Good (Comb a b f g) :=
+  (circle_sum K Co Si cs (fn (t : Scalar) => a * f t) (fn (t : Scalar) => b * g t) (circle_multiple K Co Si cs a f h) (circle_multiple K Co Si cs b g j)) ;
+Schema turned_real_good (f g : RealMap) (h : Good f) (j : Good g) : Good (TC f g) :=
+  (circle_sum K Co Si cs (fn (t : Scalar) => Co t * f t) (fn (t : Scalar) => (-1) * (Si t * g t)) (circle_product K Co Si cs Co f (circle_cosine K Co Si cs) h)
+    (circle_multiple K Co Si cs (-1) (fn (t : Scalar) => Si t * g t) (circle_product K Co Si cs Si g (circle_sine K Co Si cs) j))) ;
+Schema turned_imaginary_good (f g : RealMap) (h : Good f) (j : Good g) : Good (TS f g) :=
+  (circle_sum K Co Si cs (fn (t : Scalar) => Co t * g t) (fn (t : Scalar) => Si t * f t) (circle_product K Co Si cs Co g (circle_cosine K Co Si cs) j)
+    (circle_product K Co Si cs Si f (circle_sine K Co Si cs) h)) ;
+Schema turned_combined_real (a b : Scalar) (f g : RealMap) (t : Scalar) : (Comb a (-b) (TC f g) (TS f g)) t = (TC (Comb a (-b) f g) (Comb a b g f)) t :=
+  (calc a * (Co t * f t + (-1) * (Si t * g t)) + (-b) * (Co t * g t + Si t * f t) = Co t * (a * f t + (-b) * g t) + (-1) *
+    (Si t * (a * g t + b * f t)) by algebra) ;
+Schema turned_combined_imaginary (a b : Scalar) (f g : RealMap) (t : Scalar) : (Comb a b (TS f g) (TC f g)) t = (TS (Comb a (-b) f g) (Comb a b g f)) t :=
+  (calc a * (Co t * g t + Si t * f t) + b * (Co t * f t + (-1) * (Si t * g t)) = Co t * (a * g t + b * f t) + Si t * (a * f t + (-b) * g t) by algebra) ;
+Schema turned_difference_real (f g f' g' : RealMap) (t : Scalar) : (Comb 1 (-1) (TC f g) (TC f' g')) t = (TC (Comb 1 (-1) f f') (Comb 1 (-1) g g')) t :=
+  (calc 1 * (Co t * f t + (-1) * (Si t * g t)) + (-1) * (Co t * f' t + (-1) * (Si t * g' t)) = Co t * (1 * f t + (-1) * f' t) + (-1) *
+    (Si t * (1 * g t + (-1) * g' t)) by algebra) ;
+Schema turned_difference_imaginary (f g f' g' : RealMap) (t : Scalar) : (Comb 1 (-1) (TS f g) (TS f' g')) t = (TS (Comb 1 (-1) f f') (Comb 1 (-1) g g')) t :=
+  (calc 1 * (Co t * g t + Si t * f t) + (-1) * (Co t * g' t + Si t * f' t) = Co t * (1 * g t + (-1) * g' t) + Si t * (1 * f t + (-1) * f' t) by algebra) ;
+Schema turned_squares (c s x y : Scalar) (e : s * s + c * c = 1) : (c * x + (-1) * (s * y)) * (c * x + (-1) * (s * y)) + (c * y + s * x) *
+  (c * y + s * x) = x * x + y * y :=
+  (calc (c * x + (-1) * (s * y)) * (c * x + (-1) * (s * y)) + (c * y + s * x) * (c * y + s * x) = (s * s + c * c) * (x * x + y * y) by algebra = 1 *
+    (x * x + y * y) by e = x * x + y * y by algebra) ;
+Section (J : (Pi (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) -> (rel (ring K)))) (m : IsCircleMean K Co Si cs J) ;
+Schema turned_mean_squares (f g : RealMap) (h : Good f) (j : Good g)
+    : J (fn (t : Scalar) => (TC f g) t * (TC f g) t) + J (fn (t : Scalar) => (TS f g) t * (TS f g) t) = J (fn (t : Scalar) => f t * f t) + J
+      (fn (t : Scalar) => g t * g t) :=
+  proof
+    have a : Good (TC f g) by turned_real_good K Co Si cs f g h j
+    have b : Good (TS f g) by turned_imaginary_good K Co Si cs f g h j
+    have a' : Good (fn (t : Scalar) => (TC f g) t * (TC f g) t) by circle_product K Co Si cs (TC f g) (TC f g) a a
+    have b' : Good (fn (t : Scalar) => (TS f g) t * (TS f g) t) by circle_product K Co Si cs (TS f g) (TS f g) b b
+    have h' : Good (fn (t : Scalar) => f t * f t) by circle_product K Co Si cs f f h h
+    have j' : Good (fn (t : Scalar) => g t * g t) by circle_product K Co Si cs g g j j
+    show J (fn (t : Scalar) => (TC f g) t * (TC f g) t) + J (fn (t : Scalar) => (TS f g) t * (TS f g) t) = J (fn (t : Scalar) => f t * f t) + J
+      (fn (t : Scalar) => g t * g t) by
+      eq_trans Scalar (J (fn (t : Scalar) => (TC f g) t * (TC f g) t) + J (fn (t : Scalar) => (TS f g) t * (TS f g) t))
+        (J (fn (t : Scalar) => (TC f g) t * (TC f g) t + (TS f g) t * (TS f g) t)) (J (fn (t : Scalar) => f t * f t) + J (fn (t : Scalar) => g t * g t))
+        (eq_sym Scalar (J (fn (t : Scalar) => (TC f g) t * (TC f g) t + (TS f g) t * (TS f g) t))
+          (J (fn (t : Scalar) => (TC f g) t * (TC f g) t) + J (fn (t : Scalar) => (TS f g) t * (TS f g) t))
+          (mean_of_sum K Co Si cs J m (fn (t : Scalar) => (TC f g) t * (TC f g) t) (fn (t : Scalar) => (TS f g) t * (TS f g) t) a' b'))
+        (eq_trans Scalar (J (fn (t : Scalar) => (TC f g) t * (TC f g) t + (TS f g) t * (TS f g) t)) (J (fn (t : Scalar) => f t * f t + g t * g t))
+          (J (fn (t : Scalar) => f t * f t) + J (fn (t : Scalar) => g t * g t))
+          (mean_same K Co Si cs J m (fn (t : Scalar) => (TC f g) t * (TC f g) t + (TS f g) t * (TS f g) t) (fn (t : Scalar) => f t * f t + g t * g t)
+            (circle_sum K Co Si cs (fn (t : Scalar) => (TC f g) t * (TC f g) t) (fn (t : Scalar) => (TS f g) t * (TS f g) t) a' b')
+            (circle_sum K Co Si cs (fn (t : Scalar) => f t * f t) (fn (t : Scalar) => g t * g t) h' j')
+              (fn (t : Scalar) => turned_squares K Co Si cs (Co t) (Si t) (f t) (g t) (unit_circle K Co Si cs t)))
+          (mean_of_sum K Co Si cs J m (fn (t : Scalar) => f t * f t) (fn (t : Scalar) => g t * g t) h' j'))
+  qed ;
+Schema mean_of_equal_products (f g f' g' : RealMap) (h : Good f) (j : Good g) (h' : Good f') (j' : Good g') (e : (Forall (t : Scalar) -> f t = f' t))
+  (d : (Forall (t : Scalar) -> g t = g' t)) : J (fn (t : Scalar) => f t * g t) = J (fn (t : Scalar) => f' t * g' t) :=
+  (mean_same K Co Si cs J m (fn (t : Scalar) => f t * g t) (fn (t : Scalar) => f' t * g' t) (circle_product K Co Si cs f g h j)
+    (circle_product K Co Si cs f' g' h' j') (fn (t : Scalar) => eq_map2 Scalar Scalar Scalar (x. y. x * y) (f t) (f' t) (g t) (g' t) (e t) (d t))) ;
+End ;
+End ;
+
+Section (Q : CommutativeRing) ;
+open ring_signs Q ;
+let x - y := (rsub Q x y) ;
+Schema product_over_sum (a b c : F) : a * (b + c) = a * b + a * c := (calc a * (b + c) = a * b + a * c by algebra) ;
+Schema conjugate_products (a p q ib i o : F) (e : ib = -i) (d : ib * i = o) : a + i * p + (ib * p + ib * (i * q)) = a + o * q :=
+  (calc a + i * p + (ib * p + ib * (i * q)) = a + i * p + ib * p + ib * i * q by algebra = a + i * p + ib * p + o * q by d = a + i * p +
+    (-i) * p + o * q by e = a + o * q by algebra) ;
+End ;
+
+Section (H : AbelianGroup) ;
+open group_signs H ;
+Schema two_differences_apart (a b c d : E) : a + b - (c + d) = a - c + (b - d) := (calc a + b - (c + d) = a - c + (b - d) by algebra) ;
+Schema four_reordered (a b c d : E) : a + b + (c + d) = a + d + (c + b) := (calc a + b + (c + d) = a + d + (c + b) by algebra) ;
+Schema difference_from_sum (x y z : E) (e : x + y = z) : x = z - y := (calc x = x + y - y by algebra = z - y by e) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema same_products_equal (x x' : Vec) (a : inner x x' =_C inner x x) (b : inner x' x =_C inner x x) (c : inner x' x' =_C inner x x) : x = x' :=
+  (group_sub_zero (vectors E) x x' (ip_definite E (x - x') (calc inner (x - x') (x - x') =_C inner x x -_C inner x x' -_C
+    (inner x' x -_C inner x' x') by product_of_differences E x x' x x'
+    =_C inner x x -_C inner x x -_C (inner x' x -_C inner x' x') by a at inner x x' =_C inner x x -_C inner x x -_C
+      (inner x x -_C inner x' x') by b at inner x' x =_C inner x x -_C inner x x -_C (inner x x -_C inner x x) by c at inner x' x' =_C 0_C by algebra))) ;
+Section (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) ;
+Schema product_with_parts (x y z w : Vec) : inner (x + i \Scaling y) (z + i \Scaling w) =_C inner x z +_C i *_C inner x w +_C
+  (conj i *_C inner y z +_C conj i *_C (i *_C inner y w)) :=
+  (calc inner (x + i \Scaling y) (z + i \Scaling w) =_C inner x (z + i \Scaling w) +_C inner (i \Scaling y) (z + i \Scaling w) by ip_add_left E x
+    (i \Scaling y) (z + i \Scaling w)
+    =_C inner x z +_C inner x (i \Scaling w) +_C inner (i \Scaling y) (z + i \Scaling w) by ip_add_right E x z
+      (i \Scaling w) =_C inner x z +_C i *_C inner x w +_C inner (i \Scaling y) (z + i \Scaling w) by ip_scale_right E i x w
+    =_C inner x z +_C i *_C inner x w +_C conj i *_C inner y (z + i \Scaling w) by ip_scale_left E i y
+      (z + i \Scaling w) =_C inner x z +_C i *_C inner x w +_C conj i *_C (inner y z +_C inner y (i \Scaling w)) by ip_add_right E y z (i \Scaling w)
+    =_C inner x z +_C i *_C inner x w +_C conj i *_C (inner y z +_C i *_C inner y w) by ip_scale_right E i y w =_C inner x z +_C i *_C inner x w +_C
+      (conj i *_C inner y z +_C conj i *_C (i *_C inner y w)) by product_over_sum (cf_ring (field_of E)) (conj i) (inner y z) (i *_C inner y w)) ;
+Schema length_with_parts (x y : Vec) (h : inner x y =_C inner y x) : sqnorm (x + i \Scaling y) =_R sqnorm x +_R sqnorm y :=
+  (creal_injective E (sqnorm (x + i \Scaling y)) (sqnorm x +_R sqnorm y)
+    (calc complex (sqnorm (x + i \Scaling y)) =_C inner (x + i \Scaling y) (x + i \Scaling y) by square_real E (x + i \Scaling y)
+    =_C inner x x +_C i *_C inner x y +_C (conj i *_C inner y x +_C conj i *_C (i *_C inner y y)) by product_with_parts E i u x y x y
+    =_C inner x x +_C i *_C inner y x +_C (conj i *_C inner y x +_C conj i *_C (i *_C inner y y)) by h
+    =_C inner x x +_C complex 1_R *_C inner y y by conjugate_products (cf_ring (field_of E)) (inner x x) (inner y x) (inner y y) (conj i) i (complex 1_R)
+      (fst u) (snd u) =_C inner x x +_C inner y y by one_times_inner E y y
+    =_C complex (sqnorm x) +_C inner y y by sym square_real E x =_C complex (sqnorm x) +_C complex (sqnorm y) by sym square_real E y =_C complex
+      (sqnorm x +_R sqnorm y) by sym creal_add E (sqnorm x) (sqnorm y))) ;
+# (a + b i) (x + i y) = (a x - b y) + i (a y + b x)
+Schema multiple_of_parts (a b : Real) (x y : Vec) : (complex a +_C complex b *_C i) \Scaling (x + i \Scaling y) = complex a \Scaling x + complex
+  (-_R b) \Scaling y + i \Scaling (complex a \Scaling y + complex b \Scaling x) :=
+  proof
+    let A := (complex a)
+    let B := (complex b)
+    have p : B \Scaling (i \Scaling (i \Scaling y)) = complex (-_R b) \Scaling y by
+      (calc B \Scaling (i \Scaling (i \Scaling y)) = B \Scaling (complex (-_R 1_R) \Scaling y) by imaginary_twice E i u y =
+        (B *_C complex (-_R 1_R)) \Scaling y by scale_product E B (complex (-_R 1_R)) y
+        = complex (b *_R (-_R 1_R)) \Scaling y by sym creal_mul E b (-_R 1_R) in Complex = complex (-_R b) \Scaling y by times_negative_one Reals b in Real)
+    show (A +_C B *_C i) \Scaling (x + i \Scaling y) = A \Scaling x + complex (-_R b) \Scaling y + i \Scaling (A \Scaling y + B \Scaling x) by
+      (calc (A +_C B *_C i) \Scaling (x + i \Scaling y) = A \Scaling (x + i \Scaling y) + (B *_C i) \Scaling (x + i \Scaling y) by scale_sum_of_scalars E A
+        (B *_C i) (x + i \Scaling y)
+        = A \Scaling (x + i \Scaling y) + B \Scaling (i \Scaling (x + i \Scaling y)) by sym scale_product E B i (x + i \Scaling y)
+        = A \Scaling x + A \Scaling (i \Scaling y) + B \Scaling (i \Scaling (x + i \Scaling y)) by scale_sum_of_vectors E A x (i \Scaling y)
+        = A \Scaling x + A \Scaling (i \Scaling y) + B \Scaling (i \Scaling x + i \Scaling (i \Scaling y)) by scale_sum_of_vectors E i x (i \Scaling y)
+        = A \Scaling x + A \Scaling (i \Scaling y) + (B \Scaling (i \Scaling x) + B \Scaling (i \Scaling (i \Scaling y))) by scale_sum_of_vectors E B
+          (i \Scaling x) (i \Scaling (i \Scaling y))
+        = A \Scaling x + A \Scaling (i \Scaling y) + (B \Scaling (i \Scaling x) + complex (-_R b) \Scaling y) by p
+        = A \Scaling x + complex (-_R b) \Scaling y + (B \Scaling (i \Scaling x) + A \Scaling (i \Scaling y)) by four_reordered (vectors E) (A \Scaling x)
+          (A \Scaling (i \Scaling y)) (B \Scaling (i \Scaling x)) (complex (-_R b) \Scaling y)
+        = A \Scaling x + complex (-_R b) \Scaling y + (i \Scaling (B \Scaling x) + A \Scaling (i \Scaling y)) by multiples_swapped E B i x
+        = A \Scaling x + complex (-_R b) \Scaling y + (i \Scaling (B \Scaling x) + i \Scaling (A \Scaling y)) by multiples_swapped E A i y
+        = A \Scaling x + complex (-_R b) \Scaling y + (i \Scaling (A \Scaling y) + i \Scaling (B \Scaling x)) by gcomm (vectors E) (i \Scaling (B \Scaling x))
+          (i \Scaling (A \Scaling y))
+        = A \Scaling x + complex (-_R b) \Scaling y + i \Scaling (A \Scaling y + B \Scaling x) by sym scale_sum_of_vectors E i (A \Scaling y) (B \Scaling x))
+  qed ;
+Schema difference_of_parts (x y z w : Vec) : vsub E (x + i \Scaling y) (z + i \Scaling w) = vsub E x z + i \Scaling (vsub E y w) :=
+  (eq_trans Vec (vsub E (x + i \Scaling y) (z + i \Scaling w)) (vsub E x z + vsub E (i \Scaling y) (i \Scaling w)) (vsub E x z + i \Scaling (vsub E y w))
+    (two_differences_apart (vectors E) x (i \Scaling y) z (i \Scaling w))
+    (eq_map Vec Vec (t. vsub E x z + t) (vsub E (i \Scaling y) (i \Scaling w)) (i \Scaling (vsub E y w))
+      (eq_sym Vec (i \Scaling (vsub E y w)) (vsub E (i \Scaling y) (i \Scaling w)) (scale_difference_of_vectors E i y w)))) ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (Co Si : (Pi (x : (el (Rx E))) -> (el (Rx E)))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si)
+  (J : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E)))) (m : IsCircleMean (cf_reals (field_of E)) Co Si cs J)
+  (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) ;
+open inner_signs E ;
+let RealFun := (Pi (t : Real) -> Real) ;
+let Good f := (IsCircleContinuous Reals Co Si cs f) ;
+let Comb a b f g := (combinedWaves Reals Co Si cs a b f g) ;
+let TC f g := (turnedReal Reals Co Si cs f g) ;
+let TS f g := (turnedImaginary Reals Co Si cs f g) ;
+let prod f g := (fn (t : Real) => f t *_R g t) ;
+# See the head of the file.
+# Example: E = L^2 of the interval from 0 to a full turn, <f, g> the mean of conj(f) g, and V f the class of f.
+# Counterexample: the same E and V f = 0: the products are not those of the functions.
+abbrevFm IsCircleSpace (V : (Pi (f : RealFun) -> Vec)) := (Both
+  (Both (Forall (f g : RealFun) (h : Good f) (j : Good g) -> V (fn (t : Real) => f t +_R g t) = V f + V g)
+    (Forall (a : Real) (f : RealFun) (h : Good f) -> V (fn (t : Real) => a *_R f t) = complex a \Scaling V f))
+  (Both (Forall (f g : RealFun) (h : Good f) (j : Good g) -> inner (V f) (V g) =_C complex (J (prod f g)))
+    (Forall (x : Vec) (e : Real) (e0 : pos E e) -> (Exists (f g : RealFun) * Both (Both (Good f) (Good g)) (dsq E (V f + i \Scaling V g) x <=_R e))))) ;
+Section (V : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (vectors E)))) (v : IsCircleSpace E Co Si cs J m i u V) ;
+Schema circle_vector_same (f g : RealFun) (h : Good f) (j : Good g) (e : (Forall (t : Real) -> f t =_R g t)) : V f = V g :=
+  proof
+    have r : (Forall (t : Real) -> g t =_R f t) by (fn (t : Real) => eq_sym Real (f t) (g t) (e t))
+    have r' : (Forall (t : Real) -> f t =_R f t) by (fn (t : Real) => refl (f t))
+    let P := (fst (snd v))
+    let same := (fn (a b : RealFun) (ha : Good a) (hb : Good b) (ea : (Forall (t : Real) -> a t =_R f t))
+      (eb : (Forall (t : Real) -> b t =_R f t)) => eq_trans Complex (inner (V a) (V b)) (complex (J (prod a b))) (inner (V f) (V f)) (P a b ha hb)
+      (eq_trans Complex (complex (J (prod a b))) (complex (J (prod f f))) (inner (V f) (V f))
+        (eq_map Real Complex (z. complex z) (J (prod a b)) (J (prod f f)) (mean_of_equal_products Reals Co Si cs J m a b f f ha hb h h ea eb))
+        (eq_sym Complex (inner (V f) (V f)) (complex (J (prod f f))) (P f f h h))))
+    show V f = V g by same_products_equal E (V f) (V g) (same f g h j r' r) (same g f j h r r') (same g g j j r r)
+  qed ;
+# the vector of a f + b g
+Schema circle_vector_combined (a b : Real) (f g : RealFun) (h : Good f) (j : Good g) : V (Comb a b f g) = complex a \Scaling V f + complex b \Scaling V g :=
+  (calc V (Comb a b f g) = V (fn (t : Real) => a *_R f t) + V (fn (t : Real) => b *_R g t) by (fst (fst v)) (fn (t : Real) => a *_R f t)
+    (fn (t : Real) => b *_R g t) (circle_multiple Reals Co Si cs a f h) (circle_multiple Reals Co Si cs b g j)
+    = complex a \Scaling V f + V (fn (t : Real) => b *_R g t) by (snd (fst v)) a f h = complex a \Scaling V f + complex b \Scaling V g by (snd (fst v)) b g j) ;
+Schema circle_vector_difference (f g : RealFun) (h : Good f) (j : Good g) : vsub E (V f) (V g) = V (Comb 1_R (-_R 1_R) f g) :=
+  proof
+    let d := (Comb 1_R (-_R 1_R) f g)
+    have gd : Good d by combined_good Reals Co Si cs 1_R (-_R 1_R) f g h j
+    have s : V d + V g = V f by eq_trans Vec (V d + V g) (V (fn (t : Real) => d t +_R g t)) (V f)
+      (eq_sym Vec (V (fn (t : Real) => d t +_R g t)) (V d + V g) ((fst (fst v)) d g gd j))
+      (circle_vector_same E Co Si cs J m i u V v (fn (t : Real) => d t +_R g t) f (circle_sum Reals Co Si cs d g gd j) h
+        (fn (t : Real) => restored_value Reals (f t) (g t)))
+    show vsub E (V f) (V g) = V d by eq_sym Vec (V d) (vsub E (V f) (V g)) (difference_from_sum (vectors E) (V d) (V g) (V f) s)
+  qed ;
+# See the head of the file.
+# Example: partsVector 1 0 is the vector of the function 1.
+abbrevTerm partsVector (f g : RealFun) : Vec := V f + i \Scaling V g ;
+let cv f g := (partsVector E Co Si cs J m i u V v f g) ;
+Schema parts_vector_same (f g f' g' : RealFun) (h : Good f) (j : Good g) (h' : Good f') (j' : Good g') (e : (Forall (t : Real) -> f t =_R f' t))
+  (d : (Forall (t : Real) -> g t =_R g' t)) : cv f g = cv f' g' :=
+  (eq_map2 Vec Vec Vec (x. y. x + i \Scaling y) (V f) (V f') (V g) (V g') (circle_vector_same E Co Si cs J m i u V v f f' h h' e)
+    (circle_vector_same E Co Si cs J m i u V v g g' j j' d)) ;
+Schema parts_vector_length (f g : RealFun) (h : Good f) (j : Good g) : sqnorm (cv f g) =_R J (prod f f) +_R J (prod g g) :=
+  proof
+    have q : (Forall (a : RealFun) (ha : Good a) -> sqnorm (V a) =_R J (prod a a)) by
+      (fn (a : RealFun) (ha : Good a) => creal_injective E (sqnorm (V a)) (J (prod a a))
+      (eq_trans Complex (complex (sqnorm (V a))) (inner (V a) (V a)) (complex (J (prod a a))) (square_real E (V a)) ((fst (snd v)) a a ha ha)))
+    have c : inner (V f) (V g) =_C inner (V g) (V f) by eq_trans Complex (inner (V f) (V g)) (complex (J (prod f g))) (inner (V g) (V f))
+      ((fst (snd v)) f g h j)
+      (eq_trans Complex (complex (J (prod f g))) (complex (J (prod g f))) (inner (V g) (V f))
+        (eq_map Real Complex (z. complex z) (J (prod f g)) (J (prod g f))
+        (mean_same Reals Co Si cs J m (prod f g) (prod g f) (circle_product Reals Co Si cs f g h j) (circle_product Reals Co Si cs g f j h)
+        (fn (t : Real) => rmul_comm (ring Reals) (f t) (g t))))
+        (eq_sym Complex (inner (V g) (V f)) (complex (J (prod g f))) ((fst (snd v)) g f j h)))
+    show sqnorm (cv f g) =_R J (prod f f) +_R J (prod g g) by eq_trans Real (sqnorm (cv f g)) (sqnorm (V f) +_R sqnorm (V g)) (J (prod f f) +_R J (prod g g))
+      (length_with_parts E i u (V f) (V g) c) (eq_map2 Real Real Real (x. y. x +_R y) (sqnorm (V f)) (J (prod f f)) (sqnorm (V g)) (J (prod g g)) (q f h)
+      (q g j))
+  qed ;
+Schema parts_vector_difference (f g f' g' : RealFun) (h : Good f) (j : Good g) (h' : Good f') (j' : Good g') : vsub E (cv f g) (cv f' g') = cv
+  (Comb 1_R (-_R 1_R) f f') (Comb 1_R (-_R 1_R) g g') :=
+  (eq_trans Vec (vsub E (cv f g) (cv f' g')) (vsub E (V f) (V f') + i \Scaling (vsub E (V g) (V g'))) (cv (Comb 1_R (-_R 1_R) f f') (Comb 1_R (-_R 1_R) g g'))
+    (difference_of_parts E i u (V f) (V g) (V f') (V g'))
+    (eq_map2 Vec Vec Vec (x. y. x + i \Scaling y) (vsub E (V f) (V f')) (V (Comb 1_R (-_R 1_R) f f')) (vsub E (V g) (V g')) (V (Comb 1_R (-_R 1_R) g g'))
+      (circle_vector_difference E Co Si cs J m i u V v f f' h h') (circle_vector_difference E Co Si cs J m i u V v g g' j j'))) ;
+Schema parts_vector_multiple (a b : Real) (f g : RealFun) (h : Good f) (j : Good g) : (complex a +_C complex b *_C i) \Scaling (cv f g) = cv
+  (Comb a (-_R b) f g) (Comb a b g f) :=
+  (eq_trans Vec ((complex a +_C complex b *_C i) \Scaling (cv f g)) (complex a \Scaling V f + complex (-_R b) \Scaling V g + i \Scaling
+    (complex a \Scaling V g + complex b \Scaling V f)) (cv (Comb a (-_R b) f g) (Comb a b g f)) (multiple_of_parts E i u a b (V f) (V g))
+    (eq_sym Vec (cv (Comb a (-_R b) f g) (Comb a b g f)) (complex a \Scaling V f + complex (-_R b) \Scaling V g + i \Scaling
+      (complex a \Scaling V g + complex b \Scaling V f))
+      (eq_map2 Vec Vec Vec (x. y. x + i \Scaling y) (V (Comb a (-_R b) f g)) (complex a \Scaling V f + complex (-_R b) \Scaling V g) (V (Comb a b g f))
+        (complex a \Scaling V g + complex b \Scaling V f) (circle_vector_combined E Co Si cs J m i u V v a (-_R b) f g h j)
+        (circle_vector_combined E Co Si cs J m i u V v a b g f j h)))) ;
+Schema turned_parts_difference (f g f' g' : RealFun) (h : Good f) (j : Good g) (h' : Good f') (j' : Good g') (y y' : Vec) (a : y = cv (TC f g) (TS f g))
+  (b : y' = cv (TC f' g') (TS f' g'))
+    : vsub E y y' = cv (TC (Comb 1_R (-_R 1_R) f f') (Comb 1_R (-_R 1_R) g g')) (TS (Comb 1_R (-_R 1_R) f f') (Comb 1_R (-_R 1_R) g g')) :=
+  proof
+    let k := (turned_real_good Reals Co Si cs f g h j)
+    let l := (turned_imaginary_good Reals Co Si cs f g h j)
+    let k' := (turned_real_good Reals Co Si cs f' g' h' j')
+    let l' := (turned_imaginary_good Reals Co Si cs f' g' h' j')
+    let F := (Comb 1_R (-_R 1_R) f f')
+    let G := (Comb 1_R (-_R 1_R) g g')
+    have gF : Good F by combined_good Reals Co Si cs 1_R (-_R 1_R) f f' h h'
+    have gG : Good G by combined_good Reals Co Si cs 1_R (-_R 1_R) g g' j j'
+    show vsub E y y' = cv (TC F G) (TS F G) by eq_trans Vec (vsub E y y') (vsub E (cv (TC f g) (TS f g)) (cv (TC f' g') (TS f' g'))) (cv (TC F G) (TS F G))
+      (eq_map2 Vec Vec Vec (s. t. vsub E s t) y (cv (TC f g) (TS f g)) y' (cv (TC f' g') (TS f' g')) a b)
+      (eq_trans Vec (vsub E (cv (TC f g) (TS f g)) (cv (TC f' g') (TS f' g')))
+        (cv (Comb 1_R (-_R 1_R) (TC f g) (TC f' g')) (Comb 1_R (-_R 1_R) (TS f g) (TS f' g'))) (cv (TC F G) (TS F G))
+        (parts_vector_difference E Co Si cs J m i u V v (TC f g) (TS f g) (TC f' g') (TS f' g') k l k' l')
+        (parts_vector_same E Co Si cs J m i u V v (Comb 1_R (-_R 1_R) (TC f g) (TC f' g')) (Comb 1_R (-_R 1_R) (TS f g) (TS f' g')) (TC F G) (TS F G)
+          (combined_good Reals Co Si cs 1_R (-_R 1_R) (TC f g) (TC f' g') k k') (combined_good Reals Co Si cs 1_R (-_R 1_R) (TS f g) (TS f' g') l l')
+          (turned_real_good Reals Co Si cs F G gF gG) (turned_imaginary_good Reals Co Si cs F G gF gG)
+            (fn (t : Real) => turned_difference_real Reals Co Si cs f g f' g' t) (fn (t : Real) => turned_difference_imaginary Reals Co Si cs f g f' g' t)))
+  qed ;
+Schema turned_parts_multiple (a b : Real) (f g : RealFun) (h : Good f) (j : Good g) (c : Complex) (s : c =_C complex a +_C complex b *_C i) (y : Vec)
+  (e : y = cv (TC f g) (TS f g)) : c \Scaling y = cv (TC (Comb a (-_R b) f g) (Comb a b g f)) (TS (Comb a (-_R b) f g) (Comb a b g f)) :=
+  proof
+    let k := (turned_real_good Reals Co Si cs f g h j)
+    let l := (turned_imaginary_good Reals Co Si cs f g h j)
+    let F := (Comb a (-_R b) f g)
+    let G := (Comb a b g f)
+    have gF : Good F by combined_good Reals Co Si cs a (-_R b) f g h j
+    have gG : Good G by combined_good Reals Co Si cs a b g f j h
+    show c \Scaling y = cv (TC F G) (TS F G) by eq_trans Vec (c \Scaling y) ((complex a +_C complex b *_C i) \Scaling (cv (TC f g) (TS f g)))
+      (cv (TC F G) (TS F G)) (eq_map2 Complex Vec Vec (s. t. s \Scaling t) c (complex a +_C complex b *_C i) y (cv (TC f g) (TS f g)) s e)
+      (eq_trans Vec ((complex a +_C complex b *_C i) \Scaling (cv (TC f g) (TS f g))) (cv (Comb a (-_R b) (TC f g) (TS f g)) (Comb a b (TS f g) (TC f g)))
+        (cv (TC F G) (TS F G)) (parts_vector_multiple E Co Si cs J m i u V v a b (TC f g) (TS f g) k l)
+        (parts_vector_same E Co Si cs J m i u V v (Comb a (-_R b) (TC f g) (TS f g)) (Comb a b (TS f g) (TC f g)) (TC F G) (TS F G)
+          (combined_good Reals Co Si cs a (-_R b) (TC f g) (TS f g) k l) (combined_good Reals Co Si cs a b (TS f g) (TC f g) l k)
+          (turned_real_good Reals Co Si cs F G gF gG) (turned_imaginary_good Reals Co Si cs F G gF gG)
+            (fn (t : Real) => turned_combined_real Reals Co Si cs a b f g t) (fn (t : Real) => turned_combined_imaginary Reals Co Si cs a b f g t)))
+  qed ;
+Schema turned_parts_length (f g : RealFun) (h : Good f) (j : Good g) (x y : Vec) (a : x = cv f g) (b : y = cv (TC f g) (TS f g)) : sqnorm x =_R sqnorm y :=
+  (calc sqnorm x =_R sqnorm (cv f g) by a in Vec =_R J (prod f f) +_R J (prod g g) by parts_vector_length E Co Si cs J m i u V v f g h j
+    =_R J (prod (TC f g) (TC f g)) +_R J (prod (TS f g) (TS f g)) by sym turned_mean_squares Reals Co Si cs J m f g h j
+    =_R sqnorm (cv (TC f g) (TS f g)) by sym parts_vector_length E Co Si cs J m i u V v (TC f g) (TS f g) (turned_real_good Reals Co Si cs f g h j)
+      (turned_imaginary_good Reals Co Si cs f g h j) =_R sqnorm y by sym b in Vec) ;
+# See the head of the file.
+# Example: in L^2 the pairs (1, exp(i t)) and (exp(i t), exp(2 i t)).
+# Counterexample: (1, 1).
+abbrevTerm TurnPairs : (Pi (x y : Vec) -> prop) := (fn (x y : Vec) => (Exists (f g : RealFun) * Both (Both (Good f) (Good g))
+  (Both (x = cv f g) (y = cv (TC f g) (TS f g))))) ;
+let Tp := (TurnPairs E Co Si cs J m i u V v) ;
+Schema turn_pair (f g : RealFun) (h : Good f) (j : Good g) (x y : Vec) (a : x = cv f g) (b : y = cv (TC f g) (TS f g)) : Tp x y :=
+  (exists_intro (f. (Exists (g : RealFun) * Both (Both (Good f) (Good g)) (Both (x = cv f g) (y = cv (TC f g) (TS f g))))) f
+    (exists_intro (g. Both (Both (Good f) (Good g)) (Both (x = cv f g) (y = cv (TC f g) (TS f g)))) g
+    (both (Both (Good f) (Good g)) (Both (x = cv f g) (y = cv (TC f g) (TS f g))) (both (Good f) (Good g) h j)
+      (both (x = cv f g) (y = cv (TC f g) (TS f g)) a b)))) ;
+Schema turn_difference (x x' y y' : Vec) (a : Tp x y) (b : Tp x' y') : Tp (vsub E x x') (vsub E y y') :=
+  (exists_elim (f. a1. exists_elim (g. a2. exists_elim (f'. b1. exists_elim (g'. b2.
+    turn_pair E Co Si cs J m i u V v (Comb 1_R (-_R 1_R) f f') (Comb 1_R (-_R 1_R) g g')
+      (combined_good Reals Co Si cs 1_R (-_R 1_R) f f' (fst (fst a2)) (fst (fst b2)))
+      (combined_good Reals Co Si cs 1_R (-_R 1_R) g g' (snd (fst a2)) (snd (fst b2))) (vsub E x x') (vsub E y y')
+      (eq_trans Vec (vsub E x x') (vsub E (cv f g) (cv f' g')) (cv (Comb 1_R (-_R 1_R) f f') (Comb 1_R (-_R 1_R) g g'))
+        (eq_map2 Vec Vec Vec (s. t. vsub E s t) x (cv f g) x' (cv f' g') (fst (snd a2)) (fst (snd b2)))
+        (parts_vector_difference E Co Si cs J m i u V v f g f' g' (fst (fst a2)) (snd (fst a2)) (fst (fst b2)) (snd (fst b2))))
+      (turned_parts_difference E Co Si cs J m i u V v f g f' g' (fst (fst a2)) (snd (fst a2)) (fst (fst b2)) (snd (fst b2)) y y' (snd (snd a2))
+        (snd (snd b2)))) b1) b) a1) a) ;
+Schema turn_multiple (sp : (Forall (c : Complex) -> (Exists (a b : Real) * c =_C complex a +_C complex b *_C i))) (c : Complex) (x y : Vec) (p : Tp x y) : Tp
+  (c \Scaling x) (c \Scaling y) :=
+  (exists_elim (a. s1. exists_elim (b. s2. exists_elim (f. a1. exists_elim (g. a2.
+    turn_pair E Co Si cs J m i u V v (Comb a (-_R b) f g) (Comb a b g f) (combined_good Reals Co Si cs a (-_R b) f g (fst (fst a2)) (snd (fst a2)))
+      (combined_good Reals Co Si cs a b g f (snd (fst a2)) (fst (fst a2))) (c \Scaling x) (c \Scaling y)
+      (eq_trans Vec (c \Scaling x) ((complex a +_C complex b *_C i) \Scaling (cv f g)) (cv (Comb a (-_R b) f g) (Comb a b g f))
+        (eq_map2 Complex Vec Vec (s. t. s \Scaling t) c (complex a +_C complex b *_C i) x (cv f g) s2 (fst (snd a2)))
+        (parts_vector_multiple E Co Si cs J m i u V v a b f g (fst (fst a2)) (snd (fst a2))))
+      (turned_parts_multiple E Co Si cs J m i u V v a b f g (fst (fst a2)) (snd (fst a2)) c s2 y (snd (snd a2)))) a1) p) s1) (sp c)) ;
+Schema turn_length (x y : Vec) (p : Tp x y) : sqnorm x =_R sqnorm y :=
+  (exists_elim (f. a1. exists_elim (g. a2. turned_parts_length E Co Si cs J m i u V v f g (fst (fst a2)) (snd (fst a2)) x y (fst (snd a2))
+    (snd (snd a2))) a1) p) ;
+End ;
+End ;

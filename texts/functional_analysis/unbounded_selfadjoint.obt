@@ -1,0 +1,689 @@
+# texts/functional_analysis/unbounded_selfadjoint.obt
+# Symmetric and self-adjoint operators with a domain of their own, bounded or not, on an inner product space E over real or complex scalars. A step of the second
+# part of the lecture notes on functional analysis (E. Rosenberger, Functional Analysis 2, University of Potsdam, Summer Term 2020), which treats unbounded
+# self-adjoint operators: Definition 2.8, Theorem 2.11 (i), Proposition 2.14 (iii) and Theorem 2.21 (i) <=> (iii).
+#
+# How to read the names:
+#   G x z                  x is in the domain of the operator T, and T x = z; G is a Relation (linear_relation.obt), the graph of T
+#   AdjointGraph G w v     <w, T x> = <v, x> for all x in the domain of T: w is in the domain of the adjoint T*, and T* w = v
+#   SymmetricGraph G       T* extends T; SelfAdjointGraph G: T* is T, with the same domain
+#   DenseDomain G          the closure of the domain is all of E
+#   GraphIsClosed G        G contains each pair that has pairs of G as near as one likes
+#   ShiftedGraph G s       the graph of s - T; it relates x to s x - T x
+#   IsGraphSubspace G        G contains (0, 0) and keeps differences and multiples
+#   imaginarySquare E s    |s - conj(s)|^2, which is 4 (Im s)^2 (selfadjoint_spectrum.obt)
+# Proved:
+# - adjoint_graph_linear, adjoint_graph_closed: the adjoint is a closed linear relation, for every T; adjoint_one_value: it is an operator if the domain is dense;
+# - selfadjoint_graph_closed, selfadjoint_is_maximal: a self-adjoint operator is closed, and no symmetric operator extends it properly;
+# - symmetric_shift_bound: |Im s| |x| <= |(s - T) x| for a symmetric T;
+# - selfadjoint_shift_onto, selfadjoint_shift_inverse: if T is self-adjoint and Im s is not 0, then s - T takes each value of a Hilbert space exactly once,
+#   and its inverse is bounded; so s is in the resolvent set;
+# - selfadjoint_from_shifts: a symmetric T for which s - T and conj(s) - T take every value is self-adjoint. For s = i this is the usual criterion;
+# - selfadjoint_from_onto: a symmetric T that takes every value is self-adjoint.
+#
+# [WHY] An operator is its graph, as in closed_operator.obt, so T* needs no choice of a value and exists without a dense domain; it is then a relation with
+# several values. GraphIsClosed speaks of near pairs and not of sequences, so it needs no countable choice; closed_operator.obt uses sequences.
+# [WHY] As in selfadjoint_spectrum.obt all bounds are squared, and the condition on s is that |s - conj(s)|^2 is not 0, as a ComplexField has no imaginary part.
+# Premises, only for selfadjoint_shift_onto and selfadjoint_shift_inverse: em (excluded middle) and h (E is a HilbertSpace); uc (unique choice) for the
+# inverse as a function.
+use "selfadjoint_spectrum.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# ---- graphs and the adjoint ----
+
+# G contains the pair (0, 0), and keeps differences and multiples; no x has to have a value.
+# Example: on l^2, G x z = (z = (x1, 2 x2, 3 x3, ...)), whose domain is not all of l^2.
+# Counterexample: G x z = (z = x + a) with a ≠ 0.
+abbrevFm IsGraphSubspace (G : Relation E) := Both (G 0 0) (Both (KeepsDifferences E G) (GraphKeepsMultiples E G)) ;
+
+# Some x' is near x and has a value z' near z; near means that the squared distance is at most e.
+# Example: on R, G x z = (z = 2 x), x = 1, z = 2 + e, with x' = 1 and z' = 2, if e <= 1.
+# Counterexample: the same G and x with z = 5 and e = 1/100.
+abbrevFm PairNear (G : Relation E) (x z : Vec) (e : Real) :=
+  (Exists (x' z' : Vec) * Both (G x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e))) ;
+
+# If G has pairs as near to (x, z) as one likes, then G x z.
+# Example: the graph of a bounded operator; that of T(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on l^2.
+# Counterexample: the graph of the same T with only the sequences with finitely many terms other than 0 as its domain.
+abbrevFm GraphIsClosed (G : Relation E) :=
+  (Forall (x z : Vec) (h : (Forall (e : Real) (p : pos E e) -> PairNear E G x z e)) -> G x z) ;
+
+# The relation "v is the value of the adjoint of T at w": <w, T x> = <v, x> for all x in the domain of T; G is the graph of T.
+# Example: for T(x1, x2) = (x2, 0) on R^2 the value at w is (0, w1).
+abbrevTerm AdjointGraph (G : Relation E) : Relation E :=
+  (fn (w v : Vec) => (Forall (x z : Vec) (g : G x z) -> inner w z =_C inner v x)) ;
+
+# The set of all x that have a value.
+# Example: for the graph of T(x1, x2, ...) = (x1, 2 x2, ...) on l^2 the sequences with |x1|^2 + 4 |x2|^2 + 9 |x3|^2 + ... finite.
+abbrevTerm DomainOf (G : Relation E) : Subset (vectors E) := (fn (x : Vec) => (Exists (z : Vec) * G x z)) ;
+
+# Each vector has vectors of the domain as near as one likes.
+# Example: each operator that is defined on all of E; also the one of DomainOf.
+# Counterexample: on R^2 an operator that is defined on the first axis only.
+abbrevFm DenseDomain (G : Relation E) := (Forall (x : Vec) -> (Closure E (DomainOf E G)) x) ;
+
+# <x, T y> = <T x, y> for all x and y in the domain of T: the adjoint extends T.
+# Example: T(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on the sequences of l^2 with finitely many terms other than 0.
+# Counterexample: the quarter turn T(x1, x2) = (-x2, x1) on R^2.
+abbrevFm SymmetricGraph (G : Relation E) := (Forall (x z : Vec) (g : G x z) -> (AdjointGraph E G) x z) ;
+
+# T is symmetric, and each w in the domain of the adjoint is in the domain of T.
+# Example: T(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on all x of l^2 for which this is in l^2.
+# Counterexample: the same T on the sequences with finitely many terms other than 0: it is symmetric, but its adjoint has a larger domain.
+abbrevFm SelfAdjointGraph (G : Relation E) :=
+  Both (SymmetricGraph E G) (Forall (w v : Vec) (a : (AdjointGraph E G) w v) -> G w v) ;
+
+# The graph of s - T: x is related to w if x is in the domain and T x = s x - w, so w = s x - T x.
+# Example: for T x = 2 x on R and s = 5 the relation w = 3 x.
+abbrevTerm ShiftedGraph (G : Relation E) (s : Complex) : Relation E := (fn (x w : Vec) => G x (vsub E (s x) w)) ;
+
+# G x z depends on the value of z only
+Schema relation_same_value (G : Relation E) (x z z' : Vec) (e : z = z') (g : G x z) : G x z' :=
+  transport Vec (u. G x u) z z' e g ;
+
+# <x - y, z> = <x, z> - <y, z> and <x, y - z> = <x, y> - <x, z>
+Schema inner_sub_left (x y z : Vec) : inner (vsub E x y) z =_C inner x z -_C inner y z :=
+  group_hom_sub (vectors E) C (r. inner r z) (r. s. ip_add_left E r s z) x y ;
+Schema inner_sub_right (x y z : Vec) : inner x (vsub E y z) =_C inner x y -_C inner x z :=
+  group_hom_sub (vectors E) C (r. inner x r) (r. s. ip_add_right E x r s) y z ;
+Schema inner_zero_left (x : Vec) : inner 0 x =_C 0_C :=
+  group_hom_zero (vectors E) C (r. inner r x) (r. s. ip_add_left E r s x) ;
+
+# <conj(s) x, y> = <x, s y>
+Schema conj_scale_moves (s : Complex) (x y : Vec) : inner (conj s \Scaling x) y =_C inner x (s y) :=
+  calc inner (conj s \Scaling x) y
+    =_C conj (inner y (conj s \Scaling x))  by ip_hermitian E (conj s \Scaling x) y
+    =_C conj (inner (s y) x)
+        by (calc inner y (conj s \Scaling x)
+          =_C conj s *_C inner y x  by ip_scale_right E (conj s) y x
+          =_C inner (s y) x         by sym ip_scale_left E s y x)
+    =_C inner x (s y)                       by sym ip_hermitian E x (s y) ;
+
+# 1 <x, y> = <x, y>, where 1 is the real number 1
+Schema one_acts (x y : Vec) : complex 1_R *_C inner x y =_C inner x y :=
+  calc complex 1_R *_C inner x y
+    =_C inner x (complex 1_R \Scaling y)  by sym ip_scale_right E (complex 1_R) x y
+    =_C inner x y                         by scale_one E y in Vec ;
+
+# ---- the adjoint is linear and closed ----
+
+Schema adjoint_graph_linear (G : Relation E) : IsGraphSubspace E (AdjointGraph E G) :=
+  proof show (Both ((AdjointGraph E G) 0 0) (Both (KeepsDifferences E (AdjointGraph E G)) (GraphKeepsMultiples E (AdjointGraph E G))))
+ by (fn (x z : Vec) (g : G x z) =>
+      (calc inner 0 z
+        =_C 0_C        by inner_zero_left E z
+        =_C inner 0 x  by sym inner_zero_left E x))
+ and (fn (w w' v v' : Vec) (a : (AdjointGraph E G) w v) (b : (AdjointGraph E G) w' v') (x z : Vec) (g : G x z) =>
+        (calc inner (vsub E w w') z
+          =_C inner w z -_C inner w' z  by inner_sub_left E w w' z
+          =_C inner v x -_C inner w' z  by a x z g
+          =_C inner v x -_C inner v' x  by b x z g
+          =_C inner (vsub E v v') x     by sym inner_sub_left E v v' x))
+ and (fn (c : Complex) (w v : Vec) (a : (AdjointGraph E G) w v) (x z : Vec) (g : G x z) =>
+        (calc inner (c w) z
+          =_C conj c *_C inner w z  by ip_scale_left E c w z
+          =_C conj c *_C inner v x  by a x z g
+          =_C inner (c v) x         by sym ip_scale_left E c v x)) qed ;
+
+# <w, z> - <v, x> = <w - w', z> + <v' - v, x>, if <w', z> = <v', x>
+Schema adjoint_defect (w v w' v' x z : Vec) (e : inner w' z =_C inner v' x)
+    : inner w z -_C inner v x =_C inner (vsub E w w') z +_C inner (vsub E v' v) x :=
+  calc inner w z -_C inner v x
+    =_C inner w z -_C inner w' z +_C (inner w' z -_C inner v x)  by algebra
+    =_C inner w z -_C inner w' z +_C (inner v' x -_C inner v x)
+        by eq_map Complex Complex (u. inner w z -_C inner w' z +_C (u -_C inner v x)) (inner w' z) (inner v' x) e
+        at inner w z -_C inner w' z +_C (inner w' z -_C inner v x)
+    =_C inner (vsub E w w') z +_C (inner v' x -_C inner v x)     by sym inner_sub_left E w w' z
+    =_C inner (vsub E w w') z +_C inner (vsub E v' v) x          by sym inner_sub_left E v' v x ;
+
+# |<w, z> - <v, x>|^2 is as small as one likes, if (w, v) is near pairs of the adjoint
+Schema adjoint_defect_small (G : Relation E) (x z : Vec) (g : G x z) (w v : Vec)
+    (h : (Forall (e : Real) (p : pos E e) -> PairNear E (AdjointGraph E G) w v e)) (e : Real) (p : pos E e)
+    : sqabs (inner w z -_C inner v x) <=_R e :=
+  proof
+    obtain d where d0 : pos E d and d1 : d <=_R 1_R and k : d *_R (sqnorm z +_R sqnorm x) <=_R quarterReal E e
+      by (small_factor Reals (sqnorm z +_R sqnorm x) (quarterReal E e)
+        (fadd_nonneg Reals (sqnorm z) (sqnorm x) (square_nonneg E z) (square_nonneg E x))
+        (fquarter_pos Reals e p))
+    obtain w' where h' : (Exists (v' : Vec) * Both ((AdjointGraph E G) w' v') (Both (dsq E w' w <=_R d) (dsq E v' v <=_R d)))
+      by h d d0
+    obtain v' where a : (AdjointGraph E G) w' v' and m : dsq E w' w <=_R d and n : dsq E v' v <=_R d by h'
+    have kz : d *_R sqnorm z <=_R quarterReal E e
+      by (fle_trans Reals (d *_R sqnorm z) (d *_R (sqnorm z +_R sqnorm x)) (quarterReal E e)
+        (fmul_le Reals (sqnorm z) (sqnorm z +_R sqnorm x) d (fst d0)
+          (fle_add_nonneg Reals (sqnorm z) (sqnorm x) (square_nonneg E x)))
+        k)
+    have kx : d *_R sqnorm x <=_R quarterReal E e
+      by (fle_trans Reals (d *_R sqnorm x) (d *_R (sqnorm z +_R sqnorm x)) (quarterReal E e)
+        (fmul_le Reals (sqnorm x) (sqnorm z +_R sqnorm x) d (fst d0)
+          (fle_eq Reals (sqnorm x) (sqnorm x) (sqnorm x +_R sqnorm z) (sqnorm z +_R sqnorm x) (refl (sqnorm x))
+            (gcomm R (sqnorm x) (sqnorm z))
+            (fle_add_nonneg Reals (sqnorm x) (sqnorm z) (square_nonneg E z))))
+        k)
+    show sqabs (inner w z -_C inner v x) <=_R e
+      by (fquarter_sum Reals (sqabs (inner w z -_C inner v x))
+        (sqabs (inner (vsub E w w') z))
+        (sqabs (inner (vsub E v' v) x))
+        e
+        (transport Complex
+          (u.
+             sqabs u <=_R sqabs (inner (vsub E w w') z) +_R sqabs (inner (vsub E w w') z) +_R
+               (sqabs (inner (vsub E v' v) x) +_R sqabs (inner (vsub E v' v) x)))
+          (inner (vsub E w w') z +_C inner (vsub E v' v) x)
+          (inner w z -_C inner v x)
+          (eq_sym Complex (inner w z -_C inner v x) (inner (vsub E w w') z +_C inner (vsub E v' v) x)
+            (adjoint_defect E w v w' v' x z (a x z g)))
+          (modulus_of_sum_le E (inner (vsub E w w') z) (inner (vsub E v' v) x)))
+        (product_estimate E (vsub E w w') z d (sqnorm z) (quarterReal E e) (dsq_near_flip E w' w d m)
+          (fle_refl Reals (sqnorm z))
+          kz)
+        (product_estimate E (vsub E v' v) x d (sqnorm x) (quarterReal E e) n (fle_refl Reals (sqnorm x)) kx))
+  qed ;
+
+# |<w, z> - <v, x>|^2 = 0 gives <w, z> = <v, x>
+# [WHY] The laws of a ComplexField do not say that |c|^2 = 0 gives c = 0, so a vector other than 0 is needed; for x = 0 the left side alone is an inner product.
+Schema products_equal (w z v x : Vec) (h : sqabs (inner w z -_C inner v x) =_R 0_R) : inner w z =_C inner v x :=
+  (or_elim (sqnorm x =_R 0_R) (sqnorm x ≠_R 0_R) (inner w z =_C inner v x)
+    (e. ((fn (o : inner v x =_C 0_C) =>
+          (calc inner w z
+            =_C 0_C
+                by (product_zero E w z
+                  (calc sqabs (inner w z)
+                    =_R sqabs (inner w z -_C 0_C)
+                        by sym ring_sub_zero (cf_ring (field_of E)) (inner w z) in Complex
+                    =_R sqabs (inner w z -_C inner v x)  by sym o in Complex
+                    =_R 0_R                              by h))
+            =_C inner v x  by sym o))
+        (calc inner v x
+          =_C inner v 0  by square_definite E x e in Vec
+          =_C 0_C        by group_hom_zero (vectors E) C (r. inner v r) (r. s. ip_add_right E v r s))))
+    (d. (group_sub_zero C (inner w z) (inner v x)
+        (scalar_zero E (inner w z -_C inner v x) x h
+          (calc complex 1_R *_C (inner w z -_C inner v x)
+            =_C complex 1_R *_C inner w z -_C complex 1_R *_C inner v x
+                by ring_mul_sub (cf_ring (field_of E)) (complex 1_R) (inner w z) (inner v x)
+            =_C inner w z -_C inner v x
+                by (eq_map2 Complex Complex Complex (r. s. r -_C s) (complex 1_R *_C inner w z) (inner w z)
+                  (complex 1_R *_C inner v x)
+                  (inner v x)
+                  (one_acts E w z)
+                  (one_acts E v x)))
+          d)))
+    (feq_or_ne Reals (sqnorm x) 0_R)) ;
+
+Schema adjoint_graph_closed (G : Relation E) : GraphIsClosed E (AdjointGraph E G) :=
+  (fn (w v : Vec) (h : (Forall (e : Real) (p : pos E e) -> PairNear E (AdjointGraph E G) w v e)) (x z : Vec) (g : G x z) =>
+    (products_equal E w z v x
+      (fzero_of_small Reals (sqabs (inner w z -_C inner v x)) (modulus_nonneg E (inner w z -_C inner v x))
+        (e. p. adjoint_defect_small E G x z g w v h e p)))) ;
+
+# If the domain is dense, the adjoint has at most one value at each w.
+Schema adjoint_one_value (G : Relation E) (d : DenseDomain E G) (w v v' : Vec) (a : (AdjointGraph E G) w v)
+    (b : (AdjointGraph E G) w v') : v = v' :=
+  (group_sub_zero (vectors E) v v'
+    (dense_perp_zero E (DomainOf E G) d (vsub E v v')
+      (fn (x : Vec) (i : (DomainOf E G) x) =>
+        (exists_elim
+          (z. g. (calc inner (vsub E v v') x
+              =_C inner v x -_C inner v' x  by inner_sub_left E v v' x
+              =_C inner w z -_C inner v' x  by sym a x z g
+              =_C inner w z -_C inner w z   by sym b x z g
+              =_C 0_C                       by group_neg_right C (inner w z)))
+          i)))) ;
+
+# ---- self-adjoint operators ----
+
+Schema closed_of_same (G H : Relation E) (i : (Forall (x z : Vec) (g : G x z) -> H x z))
+    (j : (Forall (x z : Vec) (g : H x z) -> G x z)) (c : GraphIsClosed E H) : GraphIsClosed E G :=
+  (fn (x z : Vec) (h : (Forall (e : Real) (p : pos E e) -> PairNear E G x z e)) =>
+    (j x z
+      (c x z
+        (fn (e : Real) (p : pos E e) =>
+          (exists_elim
+            (x'. h'. (exists_elim
+                (z'. a. (exists_intro
+                    (x'. (Exists (z' : Vec) * Both (H x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e))))
+                    x'
+                    (exists_intro (z'. Both (H x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e))) z'
+                      (both (H x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e)) (i x' z' (fst a)) (snd a)))))
+                h'))
+            (h e p)))))) ;
+
+Schema selfadjoint_graph_linear (G : Relation E) (t : SelfAdjointGraph E G) : IsGraphSubspace E G :=
+  proof show (Both (G 0 0) (Both (KeepsDifferences E G) (GraphKeepsMultiples E G)))
+ by ((snd t) 0 0 (fst (adjoint_graph_linear E G)))
+ and (fn (x x' z z' : Vec) (a : G x z) (b : G x' z') =>
+        ((snd t) (vsub E x x') (vsub E z z')
+          ((fst (snd (adjoint_graph_linear E G))) x x' z z' ((fst t) x z a) ((fst t) x' z' b))))
+ and (fn (c : Complex) (x z : Vec) (a : G x z) =>
+        (snd t) (c x) (c z) ((snd (snd (adjoint_graph_linear E G))) c x z ((fst t) x z a))) qed ;
+
+Schema selfadjoint_graph_closed (G : Relation E) (t : SelfAdjointGraph E G) : GraphIsClosed E G :=
+  closed_of_same E G (AdjointGraph E G) (fst t) (snd t) (adjoint_graph_closed E G) ;
+
+# If H extends the self-adjoint G and is symmetric, then H is G.
+Schema selfadjoint_is_maximal (G H : Relation E) (t : SelfAdjointGraph E G)
+    (i : (Forall (x z : Vec) (g : G x z) -> H x z)) (y : SymmetricGraph E H) (x z : Vec) (h : H x z) : G x z :=
+  (snd t) x z (fn (x' z' : Vec) (g : G x' z') => y x z h x' z' (i x' z' g)) ;
+
+# <z, x> = <x, z> if z = T x and T is symmetric
+Schema symmetric_value_real (G : Relation E) (y : SymmetricGraph E G) (x z : Vec) (g : G x z)
+    : inner z x =_C inner x z := eq_sym Complex (inner x z) (inner z x) (y x z g x z g) ;
+
+# |Im s| |x| <= |(s - T) x|, squared
+Schema symmetric_shift_bound (G : Relation E) (y : SymmetricGraph E G) (s : Complex) (x z : Vec) (g : G x z)
+    : quarterReal E (imaginarySquare E s) *_R sqnorm x <=_R sqnorm (vsub E (s x) z) :=
+  vector_shift_bound E s x z (symmetric_value_real E G y x z g) ;
+
+End ;
+
+# ---- s - T for a self-adjoint T takes every value ----
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# G x z and G x' z' give G (x - x') (z - z'), so the graph of s - T keeps differences and multiples.
+Schema shifted_differences (G : Relation E) (l : IsGraphSubspace E G) (s : Complex) : KeepsDifferences E (ShiftedGraph E G s) :=
+  (fn (x x' w w' : Vec) (a : (ShiftedGraph E G s) x w) (b : (ShiftedGraph E G s) x' w') =>
+    (relation_same_value E G (vsub E x x') (vsub E (vsub E (s x) w) (vsub E (s x') w'))
+      (vsub E (s \Scaling vsub E x x') (vsub E w w'))
+      (calc vsub E (vsub E (s x) w) (vsub E (s x') w')
+        = vsub E (vsub E (s x) (s x')) (vsub E w w')
+            by (calc s x - w - (s x' - w') = s x - s x' - (w - w') by algebra)
+        = vsub E (s \Scaling vsub E x x') (vsub E w w')  by sym scale_difference_of_vectors E s x x')
+      ((fst (snd l)) x x' (vsub E (s x) w) (vsub E (s x') w') a b))) ;
+
+Schema shifted_multiples (G : Relation E) (l : IsGraphSubspace E G) (s : Complex) : GraphKeepsMultiples E (ShiftedGraph E G s) :=
+  (fn (c : Complex) (x w : Vec) (a : (ShiftedGraph E G s) x w) =>
+    (relation_same_value E G (c x) (c \Scaling vsub E (s x) w) (vsub E (s (c x)) (c w))
+      (calc c \Scaling vsub E (s x) w
+        = vsub E (c (s x)) (c w)  by scale_difference_of_vectors E c (s x) w
+        = vsub E (s (c x)) (c w)
+            by (calc c (s x)
+              = (c *_C s) x  by scale_product E c s x
+              = (s *_C c) x  by rmul_comm (cf_ring (field_of E)) c s in Complex
+              = s (c x)      by sym scale_product E s c x))
+      ((snd (snd l)) c x (vsub E (s x) w) a))) ;
+
+Schema shifted_zero (G : Relation E) (l : IsGraphSubspace E G) (s : Complex) : (ShiftedGraph E G s) 0 0 :=
+  (relation_same_value E G 0 0 (vsub E (s \Scaling 0) 0)
+    (eq_sym Vec (vsub E (s \Scaling 0) 0) 0
+      (calc vsub E (s \Scaling 0) 0
+        = vsub E 0 0
+            by group_hom_zero (vectors E) (vectors E) (r. s \Scaling r) (r. u. scale_sum_of_vectors E s r u)
+        = 0           by group_neg_right (vectors E) 0))
+    (fst l)) ;
+
+Schema shifted_values_subspace (G : Relation E) (l : IsGraphSubspace E G) (s : Complex)
+    : SubspaceOf E (ValuesOf E (ShiftedGraph E G s)) :=
+  (pair
+    (z. (And (d : ClosedSub (vectors E) (ValuesOf E (ShiftedGraph E G s))) *
+        (Forall (c : Complex) (x : Vec) (p : (ValuesOf E (ShiftedGraph E G s)) x) ->
+          (ValuesOf E (ShiftedGraph E G s)) (c x))))
+    (exists_intro (u. (ShiftedGraph E G s) u 0) 0 (shifted_zero E G l s))
+    (pair
+      (d. (Forall (c : Complex) (x : Vec) (p : (ValuesOf E (ShiftedGraph E G s)) x) ->
+          (ValuesOf E (ShiftedGraph E G s)) (c x)))
+      (fn (w w' : Vec) (a : (ValuesOf E (ShiftedGraph E G s)) w) (b : (ValuesOf E (ShiftedGraph E G s)) w') =>
+        (exists_elim
+          (x. u. (exists_elim
+              (x'. u'. (exists_intro (r. (ShiftedGraph E G s) r (vsub E w w')) (vsub E x x')
+                  ((shifted_differences E G l s) x x' w w' u u')))
+              b))
+          a))
+      (fn (c : Complex) (w : Vec) (a : (ValuesOf E (ShiftedGraph E G s)) w) =>
+        (exists_elim
+          (x. u. exists_intro (r. (ShiftedGraph E G s) r (c w)) (c \Scaling x) ((shifted_multiples E G l s) c x w u))
+          a)))) ;
+
+# m |x|^2 <= |s x - T x|^2 with m = |s - conj(s)|^2 / 4
+Schema shifted_values_large (G : Relation E) (y : SymmetricGraph E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
+    : ValuesLarge E (ShiftedGraph E G s) (quarterReal E (imaginarySquare E s)) :=
+  (both (pos E (quarterReal E (imaginarySquare E s)))
+    (Forall (x w : Vec) (a : (ShiftedGraph E G s) x w) ->
+      quarterReal E (imaginarySquare E s) *_R sqnorm x <=_R sqnorm w)
+    (fquarter_pos Reals (imaginarySquare E s)
+      (fpos_of_nonneg Reals (imaginarySquare E s) (modulus_nonneg E (s -_C conj s)) n))
+    (fn (x w : Vec) (a : (ShiftedGraph E G s) x w) =>
+      (transport Vec (u. quarterReal E (imaginarySquare E s) *_R sqnorm x <=_R sqnorm u)
+        (vsub E (s x) (vsub E (s x) w))
+        w
+        (calc s x - (s x - w) = w by algebra)
+        (symmetric_shift_bound E G y s x (vsub E (s x) w) a)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
+# d (q + 1) <= e/4 gives d q <= e/4 and d <= e, for d, q >= 0
+Schema small_product (d q t : Scalar) (d0 : 0 <= d) (k : d * (q + 1) <= t) : d * q <= t :=
+  (fle_trans K (d * q) (d * (q + 1)) t
+    (fmul_le K q (q + 1) d d0 (fle_add_nonneg K q 1 (fst (fzero_lt_one K))))
+    k) ;
+Schema small_number (d q e : Scalar) (d0 : 0 <= d) (q0 : 0 <= q) (k : d * (q + 1) <= fquarter K e) : d <= e :=
+  ((fn (h : d <= fquarter K e) =>
+      (fquarter_sum K d d d e
+        (fle_trans K d (d + d) (d + d + (d + d)) (fle_add_nonneg K d d d0)
+          (fle_add_nonneg K (d + d) (d + d) (fadd_nonneg K d d d0 d0)))
+        h
+        h))
+    (fle_trans K d (d * (q + 1)) (fquarter K e)
+      (fle_eq K (d * 1) d (d * (1 + q)) (d * (q + 1)) (calc d * 1 = d by algebra)
+        (calc d * (1 + q) = d * (q + 1) by algebra)
+        (fmul_le K 1 (1 + q) d d0 (fle_add_nonneg K 1 q q0)))
+      k)) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+Schema pair_near (G : Relation E) (x z : Vec) (e : Real) (x' z' : Vec) (g : G x' z') (m : dsq E x' x <=_R e)
+    (n : dsq E z' z <=_R e) : PairNear E G x z e :=
+  (exists_intro (x'. (Exists (z' : Vec) * Both (G x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e)))) x'
+    (exists_intro (z'. Both (G x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e))) z'
+      (both (G x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e)) g
+        (both (dsq E x' x <=_R e) (dsq E z' z <=_R e) m n)))) ;
+
+# if x' is near x and w' near y, then s x' - w' is near s x - y
+Schema shifted_pair_from (G : Relation E) (s : Complex) (x y : Vec) (e : Real) (d : Real) (d0 : 0_R <=_R d)
+    (k : d *_R (sqabs s +_R 1_R) <=_R quarterReal E e) (x' w' : Vec) (m : dsq E x' x <=_R d)
+    (g : (ShiftedGraph E G s) x' w') (n : dsq E w' y <=_R quarterReal E e) : PairNear E G x (vsub E (s x) y) e :=
+  (pair_near E G x (vsub E (s x) y) e x' (vsub E (s x') w') g
+    (fle_trans Reals (dsq E x' x) d e m (small_number Reals d (sqabs s) e d0 (modulus_nonneg E s) k))
+    (difference_near E (s x) y (s x') w' e
+      (multiple_near E s x x' d (quarterReal E e) m (small_product Reals d (sqabs s) (quarterReal E e) d0 k))
+      n)) ;
+
+Schema shifted_pair_near (G : Relation E) (s : Complex) (x y : Vec)
+    (c : CommonPoint E (ValueNear E (ShiftedGraph E G s) y) x) (e : Real) (p : pos E e)
+    : PairNear E G x (vsub E (s x) y) e :=
+  (exists_elim
+    (d. a. (exists_elim
+        (x'. b. (exists_elim
+            (w'. i. shifted_pair_from E G s x y e d (fst (fst a)) (snd (snd a)) x' w' (snd b) (fst i) (snd i))
+            (fst b)))
+        (c (quarterReal E e) (fquarter_pos Reals e p) d (fst a))))
+    (small_factor Reals (sqabs s +_R 1_R) (quarterReal E e)
+      (fadd_nonneg Reals (sqabs s) 1_R (modulus_nonneg E s) (fst (fzero_lt_one Reals)))
+      (fquarter_pos Reals e p))) ;
+
+# The values of s - T are a closed set, if T is closed and m |x|^2 <= |s x - T x|^2 with m > 0.
+Schema shifted_values_closed_from (c0 : NestedComplete E) (G : Relation E) (l : IsGraphSubspace E G) (c : GraphIsClosed E G)
+    (s : Complex) (m : Real) (b : ValuesLarge E (ShiftedGraph E G s) m) : ClosedSet E (ValuesOf E (ShiftedGraph E G s)) :=
+  (fn (v : Vec) (h : (Closure E (ValuesOf E (ShiftedGraph E G s))) v) =>
+    (exists_elim
+      (x. a. (exists_intro (x. (ShiftedGraph E G s) x v) x
+          (c x (vsub E (s \Scaling x) v) (fn (e : Real) (p : pos E e) => shifted_pair_near E G s x v a e p))))
+      (c0 (ValueNear E (ShiftedGraph E G s) v)
+        (proof
+           show
+             (Both (Inhabited E (ValueNear E (ShiftedGraph E G s) v))
+                (Both (Nested E (ValueNear E (ShiftedGraph E G s) v))
+                   (SmallMembers E (ValueNear E (ShiftedGraph E G s) v))))
+ by (value_near_inhabited E (ShiftedGraph E G s) v h)
+ and (value_near_nested E (ShiftedGraph E G s) v)
+ and (differences_near_small E (ShiftedGraph E G s) (shifted_differences E G l s) m b v) qed)))) ;
+
+# So they are for a symmetric T, if Im s is not 0.
+Schema shifted_values_closed (c0 : NestedComplete E) (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G)
+    (c : GraphIsClosed E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
+    : ClosedSet E (ValuesOf E (ShiftedGraph E G s)) :=
+  shifted_values_closed_from E c0 G l c s (quarterReal E (imaginarySquare E s)) (shifted_values_large E G y s n) ;
+
+# T x = z gives the value s x - z of s - T at x
+Schema value_of_shift (G : Relation E) (s : Complex) (x z : Vec) (g : G x z)
+    : (ValuesOf E (ShiftedGraph E G s)) (vsub E (s x) z) :=
+  (exists_intro (r. (ShiftedGraph E G s) r (vsub E (s x) z)) x
+    (relation_same_value E G x z (vsub E (s x) (vsub E (s x) z)) (calc z = s x - (s x - z) by algebra) g)) ;
+
+# w orthogonal to all values of s - T is in the domain of T* = T, with T w = conj(s) w
+Schema perp_adjoint_value (G : Relation E) (s : Complex) (w : Vec) (o : (PerpOf E (ValuesOf E (ShiftedGraph E G s))) w)
+    : (AdjointGraph E G) w (conj s \Scaling w) :=
+(fn (x z : Vec) (g : G x z) =>
+        (calc inner w z
+          =_C inner w (s x)
+              by (eq_sym Complex (inner w (s x)) (inner w z)
+                (group_sub_zero C (inner w (s x)) (inner w z)
+                  (calc inner w (s x) -_C inner w z
+                    =_C inner w (vsub E (s x) z)  by sym inner_sub_right E w (s x) z
+                    =_C 0_C                       by o (vsub E (s x) z) (value_of_shift E G s x z g)))) at inner w z
+          =_C inner (conj s \Scaling w) x  by sym conj_scale_moves E s w x)) ;
+Schema shifted_perp_value (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex) (w : Vec)
+    (o : (PerpOf E (ValuesOf E (ShiftedGraph E G s))) w) : G w (conj s \Scaling w) :=
+  (snd t) w (conj s \Scaling w) (perp_adjoint_value E G s w o) ;
+
+# only 0 is orthogonal to all values, if Im s is not 0
+Schema shifted_only_zero_perp (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex)
+    (n : imaginarySquare E s ≠_R 0_R) : OnlyZeroPerp E (ValuesOf E (ShiftedGraph E G s)) :=
+  proof
+    take (w : Vec)
+    assume o : (PerpOf E (ValuesOf E (ShiftedGraph E G s))) w
+    have g : G w (conj s \Scaling w) by shifted_perp_value E G t s w o
+    show w = 0
+      by (vector_shift_zero E s n w (conj s \Scaling w)
+        (symmetric_value_real E G (fst t) w (conj s \Scaling w) g)
+        (o (vsub E (s w) (conj s \Scaling w)) (value_of_shift E G s w (conj s \Scaling w) g)))
+  qed ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# Each v is s x - T x for some x in the domain, if m |x|^2 <= |s x - T x|^2 with m > 0 and only 0 is orthogonal to all values.
+Schema shift_onto_from (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex) (m : Real)
+    (b : ValuesLarge E (ShiftedGraph E G s) m) (o : OnlyZeroPerp E (ValuesOf E (ShiftedGraph E G s))) (v : Vec)
+    : (ValuesOf E (ShiftedGraph E G s)) v :=
+  ((fst
+      (closed_double_perp em E h (ValuesOf E (ShiftedGraph E G s))
+        (shifted_values_closed_from E (snd h) G (selfadjoint_graph_linear E G t) (selfadjoint_graph_closed E G t) s m b)
+        (shifted_values_subspace E G (selfadjoint_graph_linear E G t) s)))
+    v
+    (fn (w : Vec) (a : (PerpOf E (ValuesOf E (ShiftedGraph E G s))) w) =>
+      (calc inner v w
+        =_C inner v 0  by o w a in Vec
+        =_C 0_C        by group_hom_zero (vectors E) C (r. inner v r) (r. u. ip_add_right E v r u)))) ;
+
+# So it is for Im s not 0.
+Schema selfadjoint_shift_onto (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex)
+    (n : imaginarySquare E s ≠_R 0_R) (v : Vec) : (ValuesOf E (ShiftedGraph E G s)) v :=
+  (shift_onto_from em E h G t s (quarterReal E (imaginarySquare E s)) (shifted_values_large E G (fst t) s n)
+    (shifted_only_zero_perp E G t s n) v) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# S is the inverse of s - T, from E to the domain of T: s (S w) - T (S w) = w and S (s x - T x) = x. It is linear, and |S w|^2 <= d |w|^2.
+# G is the graph of T.
+# Example: T(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on l^2, s = 0, S(w1, w2, ...) = (-w1, -w2/2, -w3/3, ...) and d = 1.
+# Counterexample: the same T with s = 2, as s - T takes (0, 1, 0, ...) to 0.
+abbrevFm IsShiftInverse (G : Relation E) (s : Complex) (d : Real) (S : Operator E) :=
+  (Both
+    (Both
+      (Forall (w : Vec) -> G (S w) (vsub E (s \Scaling S w) w))
+      (Forall (x z : Vec) (g : G x z) -> S (vsub E (s x) z) = x))
+    (Both (IsLinearOperator E S) (OperatorBoundedBy E S d))) ;
+
+# two vectors with the same value of s - T are equal
+Schema shifted_one (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (s : Complex)
+    (n : imaginarySquare E s ≠_R 0_R) (x x' w : Vec)
+    (a : (ShiftedGraph E G s) x w) (b : (ShiftedGraph E G s) x' w) : x = x' :=
+  (differences_injective E (ShiftedGraph E G s) (shifted_differences E G l s) (quarterReal E (imaginarySquare E s))
+    (shifted_values_large E G y s n)
+    x
+    x'
+    w
+    a
+    b) ;
+
+Schema shift_inverse_left (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (s : Complex)
+    (n : imaginarySquare E s ≠_R 0_R) (S : Operator E) (r : (Forall (w : Vec) -> (ShiftedGraph E G s) (S w) w))
+    (x z : Vec) (g : G x z) : S (vsub E (s x) z) = x :=
+  (shifted_one E G l y s n (S (vsub E (s x) z)) x (vsub E (s x) z) (r (vsub E (s x) z))
+    (relation_same_value E G x z (vsub E (s x) (vsub E (s x) z)) (calc z = s x - (s x - z) by algebra) g)) ;
+
+Schema shift_inverse_adds (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (s : Complex)
+    (n : imaginarySquare E s ≠_R 0_R) (S : Operator E) (r : (Forall (w : Vec) -> (ShiftedGraph E G s) (S w) w))
+    (w w' : Vec) : S (w + w') = S w + S w' :=
+  calc S (w + w')
+    = S (w + w') - S w' + S w'  by algebra
+    = S w + S w'
+        by (shifted_one E G l y s n (vsub E (S (w + w')) (S w')) (S w) w
+          (transport Vec (u. (ShiftedGraph E G s) (vsub E (S (w + w')) (S w')) u) (vsub E (w + w') w') w
+            (calc w + w' - w' = w by algebra)
+            ((shifted_differences E G l s) (S (w + w')) (S w') (w + w') w' (r (w + w')) (r w')))
+          (r w)) ;
+
+Schema shift_inverse_scales (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (s : Complex)
+    (n : imaginarySquare E s ≠_R 0_R) (S : Operator E) (r : (Forall (w : Vec) -> (ShiftedGraph E G s) (S w) w))
+    (c : Complex) (w : Vec) : S (c w) = c \Scaling S w :=
+  (shifted_one E G l y s n (S (c w)) (c \Scaling S w) (c w) (r (c w))
+    ((shifted_multiples E G l s) c (S w) w (r w))) ;
+
+Schema shift_inverse_bounded (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (s : Complex)
+    (n : imaginarySquare E s ≠_R 0_R) (S : Operator E) (r : (Forall (w : Vec) -> (ShiftedGraph E G s) (S w) w))
+    : OperatorBoundedBy E S (finv Reals (quarterReal E (imaginarySquare E s))) :=
+  (both (0_R <=_R finv Reals (quarterReal E (imaginarySquare E s)))
+    (Forall (w : Vec) -> sqnorm (S w) <=_R finv Reals (quarterReal E (imaginarySquare E s)) *_R sqnorm w)
+    (fst (finv_pos Reals (quarterReal E (imaginarySquare E s)) (fst (shifted_values_large E G y s n))))
+    (fn (w : Vec) =>
+      (divide_bound Reals (quarterReal E (imaginarySquare E s)) (sqnorm (S w)) (sqnorm w)
+        (fst (shifted_values_large E G y s n))
+        ((snd (shifted_values_large E G y s n)) (S w) w (r w))))) ;
+
+Schema shift_inverse_from_values (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (s : Complex)
+    (n : imaginarySquare E s ≠_R 0_R) (S : Operator E) (r : (Forall (w : Vec) -> (ShiftedGraph E G s) (S w) w))
+    : IsShiftInverse E G s (finv Reals (quarterReal E (imaginarySquare E s))) S :=
+  proof show (Both (Both (Forall (w : Vec) -> G (S w) (vsub E (s \Scaling S w) w))
+      (Forall (x z : Vec) (g : G x z) -> S (vsub E (s x) z) = x)) (Both (IsLinearOperator E S) (OperatorBoundedBy E S (finv Reals (quarterReal E (imaginarySquare E s))))))
+ by (both (Forall (w : Vec) -> G (S w) (vsub E (s \Scaling S w) w))
+      (Forall (x z : Vec) (g : G x z) -> S (vsub E (s x) z) = x)
+      r
+      (fn (x z : Vec) (g : G x z) => shift_inverse_left E G l y s n S r x z g))
+ and (pair (a. Homogeneous (vectors E) C (scale_of E) S)
+        (fn (w w' : Vec) => shift_inverse_adds E G l y s n S r w w')
+        (fn (c : Complex) (w : Vec) => shift_inverse_scales E G l y s n S r c w))
+ and (shift_inverse_bounded E G l y s n S r) qed ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# So each s with Im s not 0 is in the resolvent set of a self-adjoint operator, and |(s - T)^(-1)| <= 1/|Im s|.
+Schema selfadjoint_shift_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (G : Relation E)
+    (t : SelfAdjointGraph E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
+    : (Exists (S : Operator E) * IsShiftInverse E G s (finv Reals (quarterReal E (imaginarySquare E s))) S) :=
+  (exists_elim
+    (S. r. (exists_intro
+        (S. IsShiftInverse E G s (finv Reals (quarterReal E (imaginarySquare E s))) S)
+        S
+        (shift_inverse_from_values E G (selfadjoint_graph_linear E G t) (fst t) s n S r)))
+    ((uc (fn (w x : Vec) => (ShiftedGraph E G s) x w))
+      (fn (w : Vec) =>
+        (exists_elim
+          (x. a. (exists_intro
+              (x. OnlyOne E (r. (ShiftedGraph E G s) r w) x)
+              x
+              (both ((ShiftedGraph E G s) x w)
+                (Forall (r : Vec) (b : (ShiftedGraph E G s) r w) -> r = x)
+                a
+                (fn (r : Vec) (b : (ShiftedGraph E G s) r w) =>
+                  (differences_injective E (ShiftedGraph E G s)
+                    (shifted_differences E G (selfadjoint_graph_linear E G t) s)
+                    (quarterReal E (imaginarySquare E s))
+                    (shifted_values_large E G (fst t) s n)
+                    r
+                    x
+                    w
+                    b
+                    a)))))
+          (selfadjoint_shift_onto em E h G t s n w))))) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# ---- criteria for self-adjointness ----
+
+# In the next proof: x solves s x - T x = s w - v with v = T* w, and q solves conj(s) q - T q = w - x. Then w - x = 0.
+Schema shift_rest_zero (G : Relation E) (y : SymmetricGraph E G) (s : Complex) (w v : Vec)
+    (a : (AdjointGraph E G) w v) (x : Vec) (g : (ShiftedGraph E G s) x (vsub E (s w) v)) (q : Vec)
+    (b : (ShiftedGraph E G (conj s)) q (vsub E w x)) : vsub E w x = 0 :=
+  proof
+    let u := (vsub E w x)
+    let k := (vsub E (conj s \Scaling q) u)
+    have e : inner u k =_C inner u (conj s \Scaling q)
+      by (calc inner u k
+        =_C inner w k -_C inner x k  by inner_sub_left E w x k
+        =_C inner v q -_C inner x k  by a q k b
+        =_C inner v q -_C inner (vsub E (s x) (vsub E (s w) v)) q
+            by y x (vsub E (s x) (vsub E (s w) v)) g q k b
+        =_C inner (vsub E v (vsub E (s x) (vsub E (s w) v))) q
+            by sym inner_sub_left E v (vsub E (s x) (vsub E (s w) v)) q
+        =_C inner (s \Scaling u) q
+            by (calc vsub E v (vsub E (s x) (vsub E (s w) v))
+              = vsub E (s w) (s x)  by (calc v - (s x - (s w - v)) = s w - s x by algebra)
+              = s \Scaling u        by sym scale_difference_of_vectors E s w x) in Vec
+        =_C conj s *_C inner u q     by ip_scale_left E s u q
+        =_C inner u (conj s \Scaling q)  by sym ip_scale_right E (conj s) u q)
+    show vsub E w x = 0
+      by (ip_definite E u
+        (calc inner u u
+          =_C inner u (conj s \Scaling q) -_C (inner u (conj s \Scaling q) -_C inner u u)  by algebra
+          =_C inner u (conj s \Scaling q) -_C inner u k
+              by sym inner_sub_right E u (conj s \Scaling q) u
+          =_C inner u (conj s \Scaling q) -_C inner u (conj s \Scaling q)  by e at inner u k
+          =_C 0_C  by group_neg_right C (inner u (conj s \Scaling q))))
+  qed ;
+
+# If T is symmetric and s - T and conj(s) - T take every value, then T is self-adjoint.
+# With s x - T x = s w - T* w, the vector u = w - x satisfies T* u = s u, so it is orthogonal to the values of conj(s) - T.
+Schema selfadjoint_from_shifts (G : Relation E) (y : SymmetricGraph E G) (s : Complex)
+    (o : (Forall (v : Vec) -> (ValuesOf E (ShiftedGraph E G s)) v))
+    (o' : (Forall (v : Vec) -> (ValuesOf E (ShiftedGraph E G (conj s))) v)) : SelfAdjointGraph E G :=
+  (both (SymmetricGraph E G) (Forall (w v : Vec) (a : (AdjointGraph E G) w v) -> G w v) y
+    (fn (w v : Vec) (a : (AdjointGraph E G) w v) =>
+      (exists_elim
+        (x. g. (exists_elim
+            (q. b. ((fn (e : x = w) =>
+                  (transport Vec (r. G r v) x w e
+                    (relation_same_value E G x (vsub E (s \Scaling x) (vsub E (s w) v)) v
+                      (calc vsub E (s \Scaling x) (vsub E (s w) v)
+                        = vsub E (s w) (vsub E (s w) v)  by eq_map Vec Vec (r. vsub E (s \Scaling r) (vsub E (s w) v)) x w e
+                            at vsub E (s \Scaling x) (vsub E (s w) v)
+                        = v                              by (calc s w - (s w - v) = v by algebra))
+                      g)))
+                (eq_sym Vec w x
+                  (group_sub_zero (vectors E) w x (shift_rest_zero E G y s w v a x g q b)))))
+            (o' (vsub E w x))))
+        (o (vsub E (s w) v))))) ;
+
+# If T is symmetric and takes every value, then T is self-adjoint.
+Schema selfadjoint_from_onto (G : Relation E) (y : SymmetricGraph E G) (o : (Forall (v : Vec) -> (ValuesOf E G) v))
+    : SelfAdjointGraph E G :=
+  (both (SymmetricGraph E G) (Forall (w v : Vec) (a : (AdjointGraph E G) w v) -> G w v) y
+    (fn (w v : Vec) (a : (AdjointGraph E G) w v) =>
+      (exists_elim
+        (x. g. (exists_elim
+            (q. b. (transport Vec (r. G r v) x w
+                (eq_sym Vec w x
+                  (group_sub_zero (vectors E) w x
+                    (ip_definite E (vsub E w x)
+                      (calc inner (vsub E w x) (vsub E w x)
+                        =_C inner w (vsub E w x) -_C inner x (vsub E w x)  by inner_sub_left E w x (vsub E w x)
+                        =_C inner v q -_C inner x (vsub E w x)             by a q (vsub E w x) b
+                        =_C inner v q -_C inner v q                        by y x v g q (vsub E w x) b
+                        =_C 0_C                                            by group_neg_right C (inner v q)))))
+                g))
+            (o (vsub E w x))))
+        (o v)))) ;
+
+End ;

@@ -1,0 +1,235 @@
+# texts/functional_analysis/product_span.obt
+# The span of the functions a(x) w(y) on the plane, with a and w from two given sets of functions on the line, and the derivatives at time 0 of three groups on it.
+#
+# U and W are the translations in x and in y, and M(t) is the multiplication by e^(itx) (wave_slopes.obt); Z(t) = M(t) W(t).
+#   productSpan Lt Rt v    v is a combination of vectors Phi (a(x) w(y)) with a in Lt and w in Rt
+#   HasSlopesIn Lt         each a in Lt has a slope a' in Lt
+#   HasFactorsIn Lt        m a is in Lt for each a in Lt and each factor m(x) = c, x, cos(s x) or sin(s x)
+#   HasShiftsIn Lt         x -> a(x + r) is in Lt for each a in Lt
+# Proved:
+# - product_twist: for x = Phi (a w) the slopes of U and Z have the commutator i: U Z x = r + i x and Z U x = r, written with slopes;
+# - span_twisted: the same on the span;
+# - span_moved_first, span_moved_waves: U and Z keep the span.
+use "wave_slopes.obt" ;
+use "canonical_pair.obt" ;
+
+Section (E : InnerProductSpace) (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E))) (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar)
+  (Lt Rt : (Pi (a : (Pi (t : el (Rx E)) -> el (Rx E))) -> prop)) ;
+open inner_signs E ;
+let LineMap := (Pi (t : Real) -> Real) ;
+let prod a w := (fn (x y : Real) => a x *_R w y) ;
+let Gens N := (Forall (a w : LineMap) (h : Lt a) (k : Rt w) -> N (Phi (prod a w))) ;
+# Example: Lt and Rt the smooth functions of compact support, in L^2(R^2): a(x) w(y) + w(x) a(y) is in it.
+# Counterexample: for Lt the functions that are 0 for x < 0, a function that is not 0 at a point with x < 0 is not in it.
+abbrevTerm productSpan : (Pi (v : Vec) -> prop) := (fn (v : Vec) => (Forall (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0)
+  (g : Gens N) -> N v)) ;
+let S := (productSpan E Phi Ar m Lt Rt) ;
+Schema product_in_span (a w : LineMap) (h : Lt a) (k : Rt w) : S (Phi (prod a w)) :=
+  (fn (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0) (g : Gens N) => g a w h k) ;
+Schema product_span_zero : S 0 := (fn (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0) (g : Gens N) => z) ;
+Schema product_span_sum (x y : Vec) (p : S x) (q : S y) : S (x + y) :=
+  (fn (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0) (g : Gens N) => (fst l) x y (p N l z g) (q N l z g)) ;
+Schema product_span_multiple (c : Complex) (x : Vec) (p : S x) : S (c \Scaling x) :=
+  (fn (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0) (g : Gens N) => (snd l) c x (p N l z g)) ;
+Schema product_span_linear : IsLinearDomain E (x. S x) :=
+  (both (Forall (x y : Vec) (a : S x) (b : S y) -> S (x + y)) (Forall (c : Complex) (x : Vec) (a : S x) -> S (c \Scaling x))
+    (fn (x y : Vec) (a : S x) (b : S y) => product_span_sum E Phi Ar m Lt Rt x y a b)
+      (fn (c : Complex) (x : Vec) (a : S x) => product_span_multiple E Phi Ar m Lt Rt c x a)) ;
+Schema product_span_opposite (x : Vec) (p : S x) : S (- x) :=
+  (transport Vec (v. S v) (complex (-_R 1_R) \Scaling x) (- x) (opposite_multiple_value E x) (product_span_multiple E Phi Ar m Lt Rt (complex (-_R 1_R)) x p)) ;
+Schema span_kept_by_operator (T : Operator E) (l : IsLinearOperator E T) (g : (Forall (a w : LineMap) (h : Lt a) (k : Rt w) -> S (T (Phi (prod a w)))))
+  (v : Vec) (p : S v) : S (T v) :=
+  (p (fn (v : Vec) => S (T v))
+    (both (Forall (x y : Vec) (a : S (T x)) (b : S (T y)) -> S (T (x + y))) (Forall (c : Complex) (x : Vec) (a : S (T x)) -> S (T (c \Scaling x)))
+      (fn (x y : Vec) (a : S (T x)) (b : S (T y)) => transport Vec (z. S z) (T x + T y) (T (x + y)) (eq_sym Vec (T (x + y)) (T x + T y) ((fst l) x y))
+        (product_span_sum E Phi Ar m Lt Rt (T x) (T y) a b))
+      (fn (c : Complex) (x : Vec) (a : S (T x)) => transport Vec (z. S z) (c \Scaling T x) (T (c \Scaling x))
+        (eq_sym Vec (T (c \Scaling x)) (c \Scaling T x) ((snd l) c x)) (product_span_multiple E Phi Ar m Lt Rt c (T x) a)))
+    (transport Vec (z. S z) 0 (T 0) (eq_sym Vec (T 0) 0 (group_hom_zero (vectors E) (vectors E) (v. T v) (v. w. (fst l) v w)))
+      (product_span_zero E Phi Ar m Lt Rt)) g) ;
+End ;
+
+Section (K : OrderedField) (Co Si : (Pi (x : rel (ring K)) -> rel (ring K))) (Lt : (Pi (a : (Pi (t : rel (ring K)) -> rel (ring K))) -> prop)) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# Example: Lt the smooth functions of compact support.
+# Counterexample: Lt the set with one element a(x) = max(0, 1 - x^2)^3.
+abbrevFm HasSlopesIn := (Forall (a : RealMap) (h : Lt a) -> (Exists (a' : RealMap) * Both (Lt a') (HasGoodSlope K a a'))) ;
+# Example: Lt the smooth functions of compact support.
+# Counterexample: Lt the functions with values from 0 to 1.
+abbrevFm HasFactorsIn := (Forall (m a : RealMap) (f : IsWaveFactor K Co Si m) (h : Lt a) -> Lt (fn (x : Scalar) => m x * a x)) ;
+# Example: Lt the smooth functions of compact support.
+# Counterexample: Lt the functions that are 0 for x < 0.
+abbrevFm HasShiftsIn := (Forall (r : Scalar) (a : RealMap) (h : Lt a) -> Lt (fn (x : Scalar) => a (x + r))) ;
+Schema place_times_split (x a b w : Scalar) : (x * b + 1 * a) * w = x * b * w + a * w := (calc (x * b + 1 * a) * w = x * b * w + a * w by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E)))
+  (Ar : el (Rx E))
+  (m : IsPlaneMap E Phi Ar) (i : rel (cf_ring (field_of E))) (u : IsImaginaryNumber E i)
+  (Co Si : (Pi (x : el (Rx E)) -> el (Rx E))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si) (M W U : (Pi (t : el (Rx E)) -> Operator E))
+  (gM : IsUnitaryFlow E n nq M) (gW : IsUnitaryFlow E n nq W) (gU : IsUnitaryFlow E n nq U)
+  (c : (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((M s) ((W t) x)) ((W t) ((M s) x))))
+  (mM : MultipliesByWaves E n nq Phi Ar m Co Si cs i M) (mW : MovesSecond E n nq Phi Ar m W) (mU : MovesFirst E n nq Phi Ar m U) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let LineMap := (Pi (t : Real) -> Real) ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let Tame f := (IsTame Reals f) ;
+let Good a := (Exists (M : Real) * IsLineGood Reals M a) ;
+let prod a w := (fn (x y : Real) => a x *_R w y) ;
+let Z := (timesFlow E n nq M W) ;
+let hZ := (combined_flow E n nq M W gM gW c) ;
+let Sl U := (slopesOf E n nq U) ;
+let xt a := (fn (x : Real) => x *_R a x) ;
+Schema combined_opposites (p q : Vec) : - p - q = - (p + q) := (calc - p - q = - (p + q) by algebra) ;
+Schema product_slope_waves (a w w' : LineMap) (g : Good a) (t : HasGoodSlope Reals w w') : (Sl Z) (Phi (prod a w))
+  (- (i \Scaling Phi (prod (xt a) w) + Phi (prod a w'))) :=
+  (transport Vec (v. (Sl Z) (Phi (prod a w)) v) (- (i \Scaling Phi (prod (xt a) w)) - Phi (prod a w')) (- (i \Scaling Phi (prod (xt a) w) + Phi (prod a w')))
+    (combined_opposites E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU (i \Scaling Phi (prod (xt a) w)) (Phi (prod a w')))
+    (combined_slope E n nq M W gM gW c (Phi (prod a w)) (- (i \Scaling Phi (prod (xt a) w))) (- Phi (prod a w'))
+      (multiplier_slope E n nq Phi Ar m Co Si cs i u M mM a w g (fst (fst t))) (second_product_slope E n nq Phi Ar m W gW mW w w' a t g))) ;
+Schema place_factor_slope (a a' : LineMap) (s : HasGoodSlope Reals a a') : HasGoodSlope Reals (xt a) (fn (x : Real) => x *_R a' x +_R 1_R *_R a x) :=
+  (factor_good_slope Reals 1_R (fn (x : Real) => x) (fn (x : Real) => 1_R) (identity_factor Reals) a a' s) ;
+Schema sum_vector (f p q : PlaneMap) (a : Tame f) (b : Tame p) (d : Tame q) (e : (Forall (x y : Real) -> f x y =_R p x y +_R q x y)) : Phi f = Phi p + Phi q :=
+  (eq_trans Vec (Phi f) (Phi (fn (x y : Real) => p x y +_R q x y)) (Phi p + Phi q)
+    (phi_same E Phi Ar m f (fn (x y : Real) => p x y +_R q x y) a (tame_sum Reals p q b d) e)
+    ((fst (fst (snd m))) p q b d)) ;
+Schema place_slope_vector (a a' w : LineMap) (s : HasGoodSlope Reals a a') (g : Good w)
+  : Phi (prod (fn (x : Real) => x *_R a' x +_R 1_R *_R a x) w) = Phi (prod (xt a') w) + Phi (prod a w) :=
+  (sum_vector E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU (prod (fn (x : Real) => x *_R a' x +_R 1_R *_R a x) w) (prod (xt a') w) (prod a w)
+    (good_product_tame Reals (fn (x : Real) => x *_R a' x +_R 1_R *_R a x) w
+      (snd (fst (place_factor_slope E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU a a' s))) g)
+    (good_product_tame Reals (xt a') w (place_good E n nq Phi Ar m Co Si cs a' (snd (fst s))) g) (good_product_tame Reals a w (fst (fst s)) g)
+    (fn (x y : Real) => place_times_split Reals Co Si (fn (a : LineMap) => 0_R =_R 0_R) x (a x) (a' x) (w y))) ;
+Schema place_first_slope (a a' w : LineMap) (s : HasGoodSlope Reals a a') (g : Good w)
+  : (Sl U) (i \Scaling Phi (prod (xt a) w)) (- (i \Scaling Phi (prod (xt a') w) + i \Scaling Phi (prod a w))) :=
+  (transport Vec (v. (Sl U) (i \Scaling Phi (prod (xt a) w)) v) (i \Scaling (- (Phi (prod (xt a') w) + Phi (prod a w))))
+    (- (i \Scaling Phi (prod (xt a') w) + i \Scaling Phi (prod a w)))
+    (eq_trans Vec (i \Scaling (- (Phi (prod (xt a') w) + Phi (prod a w)))) (- (i \Scaling (Phi (prod (xt a') w) + Phi (prod a w))))
+      (- (i \Scaling Phi (prod (xt a') w) + i \Scaling Phi (prod a w)))
+      (group_hom_neg (vectors E) (vectors E) (v. i \Scaling v) (v. z. scale_sum_of_vectors E i v z) (Phi (prod (xt a') w) + Phi (prod a w)))
+      (eq_map Vec Vec (v. - v) (i \Scaling (Phi (prod (xt a') w) + Phi (prod a w))) (i \Scaling Phi (prod (xt a') w) + i \Scaling Phi (prod a w))
+        (scale_sum_of_vectors E i (Phi (prod (xt a') w)) (Phi (prod a w)))))
+    (transport Vec (v. (Sl U) (i \Scaling Phi (prod (xt a) w)) (i \Scaling (- v))) (Phi (prod (fn (x : Real) => x *_R a' x +_R 1_R *_R a x) w))
+      (Phi (prod (xt a') w) + Phi (prod a w))
+      (place_slope_vector E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU a a' w s g)
+      (slope_times_complex E n nq U gU i (Phi (prod (xt a) w)) (- Phi (prod (fn (x : Real) => x *_R a' x +_R 1_R *_R a x) w))
+        (first_product_slope E n nq Phi Ar m U gU mU (xt a) (fn (x : Real) => x *_R a' x +_R 1_R *_R a x) w
+          (place_factor_slope E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU a a' s) g)))) ;
+Schema twist_order (p q x : Vec) : - (- (p + x) + (- q)) = p + q + x := (calc - (- (p + x) + (- q)) = p + q + x by algebra) ;
+Section (a a' w w' : (Pi (t : el (Rx E)) -> el (Rx E))) (s : HasGoodSlope (cf_reals (field_of E)) a a') (t : HasGoodSlope (cf_reals (field_of E)) w w') ;
+let ga := (fst (fst s)) ;
+let gw := (fst (fst t)) ;
+let zz := (i \Scaling Phi (prod (xt a) w) + Phi (prod a w')) ;
+let rr := (i \Scaling Phi (prod (xt a') w) + Phi (prod a' w')) ;
+Schema twist_first : (Sl U) (- zz) (rr + i \Scaling Phi (prod a w)) :=
+  (slope_of_opposite E n nq U gU zz (rr + i \Scaling Phi (prod a w))
+    (transport Vec (v. (Sl U) zz v) (- (i \Scaling Phi (prod (xt a') w) + i \Scaling Phi (prod a w)) + (- Phi (prod a' w')))
+      (- (rr + i \Scaling Phi (prod a w)))
+      (calc - (i \Scaling Phi (prod (xt a') w) + i \Scaling Phi (prod a w)) + (- Phi (prod a' w')) = - (rr + i \Scaling Phi (prod a w)) by algebra)
+      (slope_of_sum E n nq U gU (i \Scaling Phi (prod (xt a) w)) (- (i \Scaling Phi (prod (xt a') w) + i \Scaling Phi (prod a w))) (Phi (prod a w'))
+        (- Phi (prod a' w'))
+        (place_first_slope E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU a a' w s gw)
+          (first_product_slope E n nq Phi Ar m U gU mU a a' w' s (snd (fst t)))))) ;
+Schema twist_second : (Sl Z) (- Phi (prod a' w)) rr :=
+  (slope_of_opposite E n nq Z hZ (Phi (prod a' w)) rr (product_slope_waves E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU a' w w' (snd (fst s)) t)) ;
+let Five P x y z r := (Both (Both (P y) (P z)) (Both (Both ((Sl U) x y) ((Sl Z) x z)) (Both ((Sl U) z (r + i \Scaling x)) ((Sl Z) y r)))) ;
+# See the head of the file.
+Schema product_twist (P : (Pi (v : Vec) -> prop)) (p : P (- Phi (prod a' w))) (q : P (- zz)) : (Exists (y z r : Vec) * Five P (Phi (prod a w)) y z r) :=
+  (twisted_values_intro E i (Sl U) (Sl Z) (x. P x) (Phi (prod a w)) (- Phi (prod a' w)) (- zz) rr p q
+    (first_product_slope E n nq Phi Ar m U gU mU a a' w s gw) (product_slope_waves E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU a w w' ga t)
+      (twist_first E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU a a' w w' s t)
+      (twist_second E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU a a' w w' s t)) ;
+End ;
+let Five P x y z r := (Both (Both (P y) (P z)) (Both (Both ((Sl U) x y) ((Sl Z) x z)) (Both ((Sl U) z (r + i \Scaling x)) ((Sl Z) y r)))) ;
+let Twisted P x := (Exists (y z r : Vec) * Five P x y z r) ;
+Section (P : (Pi (v : el (vectors E)) -> prop)) (l : IsLinearDomain E (x. P x)) (z0 : P (gzero (vectors E))) ;
+Schema twist_added (x y z r x' y' z' r' : Vec) (k : Five P x y z r) (k' : Five P x' y' z' r') : Twisted P (x + x') :=
+  (twisted_values_intro E i (Sl U) (Sl Z) (x. P x) (x + x') (y + y') (z + z') (r + r') ((fst l) y y' (fst (fst k)) (fst (fst k')))
+    ((fst l) z z' (snd (fst k)) (snd (fst k')))
+    (slope_of_sum E n nq U gU x y x' y' (fst (fst (snd k))) (fst (fst (snd k')))) (slope_of_sum E n nq Z hZ x z x' z' (snd (fst (snd k))) (snd (fst (snd k'))))
+    (transport Vec (v. (Sl U) (z + z') v) (r + i \Scaling x + (r' + i \Scaling x')) (r + r' + i \Scaling (x + x'))
+      (twisted_sum_value E i (Sl U) (Sl Z) r x r' x')
+      (slope_of_sum E n nq U gU z (r + i \Scaling x) z' (r' + i \Scaling x') (fst (snd (snd k))) (fst (snd (snd k')))))
+    (slope_of_sum E n nq Z hZ y r y' r' (snd (snd (snd k))) (snd (snd (snd k'))))) ;
+Schema twist_scaled (d : Complex) (x y z r : Vec) (k : Five P x y z r) : Twisted P (d \Scaling x) :=
+  (twisted_values_intro E i (Sl U) (Sl Z) (x. P x) (d \Scaling x) (d \Scaling y) (d \Scaling z) (d \Scaling r) ((snd l) d y (fst (fst k)))
+    ((snd l) d z (snd (fst k)))
+    (slope_times_complex E n nq U gU d x y (fst (fst (snd k)))) (slope_times_complex E n nq Z hZ d x z (snd (fst (snd k))))
+    (transport Vec (v. (Sl U) (d \Scaling z) v) (d \Scaling (r + i \Scaling x)) (d \Scaling r + i \Scaling (d \Scaling x))
+      (eq_trans Vec (d \Scaling (r + i \Scaling x)) (d \Scaling r + d \Scaling (i \Scaling x)) (d \Scaling r + i \Scaling (d \Scaling x))
+        (scale_sum_of_vectors E d r (i \Scaling x))
+        (eq_map Vec Vec (v. d \Scaling r + v) (d \Scaling (i \Scaling x)) (i \Scaling (d \Scaling x)) (numbers_swap E d i x)))
+      (slope_times_complex E n nq U gU d z (r + i \Scaling x) (fst (snd (snd k))))) (slope_times_complex E n nq Z hZ d y r (snd (snd (snd k))))) ;
+Schema twisted_domain : IsLinearDomain E (x. Twisted P x) :=
+  (both (Forall (x y : Vec) (a : Twisted P x) (b : Twisted P y) -> Twisted P (x + y))
+    (Forall (c : Complex) (x : Vec) (a : Twisted P x) -> Twisted P (c \Scaling x))
+    (fn (x x' : Vec) (a : Twisted P x) (b : Twisted P x') => exists_elim (y. h1. exists_elim (z. h2. exists_elim (r. k. exists_elim
+      (y'. h3. exists_elim (z'. h4. exists_elim (r'. k'. twist_added E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU P l z0 x y z r x' y' z' r' k k') h4) h3) b) h2) h1) a)
+    (fn (d : Complex) (x : Vec) (a : Twisted P x) => exists_elim (y. h1. exists_elim
+      (z. h2. exists_elim (r. k. twist_scaled E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU P l z0 d x y z r k) h2) h1) a)) ;
+Schema twist_of_zero (x : Vec) (a : Twisted P x) : Twisted P 0 :=
+  (transport Vec (v. Twisted P v) (0_C \Scaling x) 0 (group_hom_zero C (vectors E) (r. r \Scaling x) (r. s. scale_sum_of_scalars E r s x))
+    ((snd (twisted_domain E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU P l z0)) 0_C x a)) ;
+End ;
+Section (Lt Rt : (Pi (a : (Pi (t : el (Rx E)) -> el (Rx E))) -> prop)) ;
+let S := (productSpan E Phi Ar m Lt Rt) ;
+Section (sL : HasSlopesIn (cf_reals (field_of E)) Co Si Lt) (sR : HasSlopesIn (cf_reals (field_of E)) Co Si Rt)
+  (fL : HasFactorsIn (cf_reals (field_of E)) Co Si Lt) ;
+Schema place_in (a : LineMap) (h : Lt a) : Lt (xt a) := (fL (fn (x : Real) => x) a (place_is_factor Reals Co Si) h) ;
+Schema product_twisted (a w : LineMap) (h : Lt a) (k : Rt w) : Twisted S (Phi (prod a w)) :=
+  (exists_elim (a'. p. exists_elim (w'. q. product_twist E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU a a' w w' (snd p) (snd q) S
+    (product_span_opposite E Phi Ar m Lt Rt (Phi (prod a' w)) (product_in_span E Phi Ar m Lt Rt a' w (fst p) k))
+    (product_span_opposite E Phi Ar m Lt Rt (i \Scaling Phi (prod (xt a) w) + Phi (prod a w'))
+      (product_span_sum E Phi Ar m Lt Rt (i \Scaling Phi (prod (xt a) w)) (Phi (prod a w'))
+      (product_span_multiple E Phi Ar m Lt Rt i (Phi (prod (xt a) w)) (product_in_span E Phi Ar m Lt Rt (xt a) w
+        (place_in E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU Lt Rt sL sR fL a h) k)) (product_in_span E Phi Ar m Lt Rt a w' h (fst q))))) (sR w k))
+        (sL a h)) ;
+Section (a0 w0 : (Pi (t : el (Rx E)) -> el (Rx E))) (h0 : Lt a0) (k0 : Rt w0) ;
+# See the head of the file.
+Schema span_twisted : HasTwistedValues E i (Sl U) (Sl Z) (x. S x) :=
+  (fn (x : Vec) (p : S x) => p (fn (x : Vec) => Twisted S x) (twisted_domain E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU S
+    (product_span_linear E Phi Ar m Lt Rt) (product_span_zero E Phi Ar m Lt Rt))
+    (twist_of_zero E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU S (product_span_linear E Phi Ar m Lt Rt) (product_span_zero E Phi Ar m Lt Rt)
+    (Phi (prod a0 w0)) (product_twisted E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU Lt Rt sL sR fL a0 w0 h0 k0))
+    (fn (a w : LineMap) (h : Lt a) (k : Rt w) => product_twisted E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU Lt Rt sL sR fL a w h k)) ;
+End ;
+End ;
+# See the head of the file.
+Schema span_moved_first (d : HasShiftsIn Reals Co Si Lt) (g : (Forall (a w : LineMap) (h : Lt a) (k : Rt w) -> Both (Good a) (Good w))) (t : Real) (x : Vec)
+  (p : S x) : S ((U t) x) :=
+  (span_kept_by_operator E Phi Ar m Lt Rt (U t) ((fst gU) t) (fn (a w : LineMap) (h : Lt a) (k : Rt w) =>
+    transport Vec (v. S v) (Phi (prod (fn (x : Real) => a (x +_R t)) w)) ((U t) (Phi (prod a w)))
+      (eq_sym Vec ((U t) (Phi (prod a w))) (Phi (prod (fn (x : Real) => a (x +_R t)) w))
+        (mU t (prod a w) (good_product_tame Reals a w (fst (g a w h k)) (snd (g a w h k)))))
+      (product_in_span E Phi Ar m Lt Rt (fn (x : Real) => a (x +_R t)) w (d t a h) k)) x p) ;
+Schema waves_on_product (t : Real) (a w : LineMap) (g : Good a) (g' : Good w) (g'' : Good (fn (y : Real) => w (y +_R t))) : (Z t) (Phi (prod a w)) =
+  Phi (prod (fn (x : Real) => Co (t *_R x) *_R a x) (fn (y : Real) => w (y +_R t))) + i \Scaling Phi
+    (prod (fn (x : Real) => Si (t *_R x) *_R a x) (fn (y : Real) => w (y +_R t))) :=
+  (eq_trans Vec ((M t) ((W t) (Phi (prod a w)))) ((M t) (Phi (prod a (fn (y : Real) => w (y +_R t)))))
+    (Phi (prod (fn (x : Real) => Co (t *_R x) *_R a x) (fn (y : Real) => w (y +_R t))) + i \Scaling Phi
+      (prod (fn (x : Real) => Si (t *_R x) *_R a x) (fn (y : Real) => w (y +_R t))))
+    (eq_map Vec Vec (v. (M t) v) ((W t) (Phi (prod a w))) (Phi (prod a (fn (y : Real) => w (y +_R t)))) (mW t (prod a w) (good_product_tame Reals a w g g')))
+    (mM t a (fn (y : Real) => w (y +_R t)) g g'')) ;
+# See the head of the file.
+Schema span_moved_waves (fL : HasFactorsIn Reals Co Si Lt) (d : HasShiftsIn Reals Co Si Rt)
+  (g : (Forall (a w : LineMap) (h : Lt a) (k : Rt w) -> Both (Good a) (Good w)))
+  (t : Real) (x : Vec) (p : S x) : S ((Z t) x) :=
+  (span_kept_by_operator E Phi Ar m Lt Rt (Z t) ((fst hZ) t) (fn (a w : LineMap) (h : Lt a) (k : Rt w) =>
+    transport Vec (v. S v) (Phi (prod (fn (x : Real) => Co (t *_R x) *_R a x) (fn (y : Real) => w (y +_R t))) + i \Scaling Phi
+      (prod (fn (x : Real) => Si (t *_R x) *_R a x) (fn (y : Real) => w (y +_R t))))
+      ((Z t) (Phi (prod a w)))
+      (eq_sym Vec ((Z t) (Phi (prod a w))) (Phi (prod (fn (x : Real) => Co (t *_R x) *_R a x) (fn (y : Real) => w (y +_R t))) + i \Scaling Phi
+        (prod (fn (x : Real) => Si (t *_R x) *_R a x) (fn (y : Real) => w (y +_R t))))
+        (waves_on_product E n nq Phi Ar m i u Co Si cs M W U gM gW gU c mM mW mU Lt Rt t a w (fst (g a w h k)) (snd (g a w h k))
+          (snd (g a (fn (y : Real) => w (y +_R t)) h (d t w k)))))
+      (product_span_sum E Phi Ar m Lt Rt (Phi (prod (fn (x : Real) => Co (t *_R x) *_R a x) (fn (y : Real) => w (y +_R t))))
+        (i \Scaling Phi (prod (fn (x : Real) => Si (t *_R x) *_R a x) (fn (y : Real) => w (y +_R t))))
+        (product_in_span E Phi Ar m Lt Rt (fn (x : Real) => Co (t *_R x) *_R a x) (fn (y : Real) => w (y +_R t))
+          (fL (fn (x : Real) => Co (t *_R x)) a (cosine_is_factor Reals Co Si t) h) (d t w k))
+        (product_span_multiple E Phi Ar m Lt Rt i (Phi (prod (fn (x : Real) => Si (t *_R x) *_R a x) (fn (y : Real) => w (y +_R t))))
+          (product_in_span E Phi Ar m Lt Rt (fn (x : Real) => Si (t *_R x) *_R a x) (fn (y : Real) => w (y +_R t))
+            (fL (fn (x : Real) => Si (t *_R x)) a (sine_is_factor Reals Co Si t) h) (d t w k))))) x p) ;
+End ;
+End ;

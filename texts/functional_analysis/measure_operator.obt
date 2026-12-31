@@ -1,0 +1,110 @@
+# texts/functional_analysis/measure_operator.obt
+# Self-adjoint operators and projection valued measures on the Borel sets of the line are the same thing.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 1.18 and Theorem 2.47, for operators that may be unbounded.
+#
+# How to read the names (Pr is a projection valued measure, IsLineMeasure of line_measure.obt):
+#   IsLineMeasureOf A Pr    A is self-adjoint with a dense domain, and Phi(1_W) is the projection of W for each functional calculus Phi of A, each Borel set W and its indicator 1_W
+# Proved:
+# - projections_belong: the projections given by the functional calculus of A are a measure of A;
+# - half_lines_are_spectral: if IsLineMeasureOf A Pr, then the projections of the half lines ]-oo, r] are the spectral family of A;
+# - operator_has_measure: each self-adjoint A with a dense domain has a projection valued measure Pr with IsLineMeasureOf A Pr;
+# - measure_has_operator: for each projection valued measure Pr there is exactly one A with IsLineMeasureOf A Pr.
+#
+# [WHY] The notes write A as the integral of r for the measure. IsLineMeasureOf says instead that the projections are the values of the functional calculus of A, of which there is exactly one
+# (functional_calculus_of_selfadjoint of calculus_exists.obt), so it needs no integral over a measure with operators as values.
+use "line_projections.obt";
+use "measure_family.obt";
+use "family_operator.obt";
+use "calculus_exists.obt";
+
+# ---- two families with the same values ----
+Section (E : InnerProductSpace) (A : Relation E) (P P' : (Pi (r : (el (Rx E))) -> Operator E)) (e : (Forall (r : (el (Rx E))) (x : (el (vectors E))) -> Id (el (vectors E)) ((P' r) x) ((P r) x))) (p : IsProjectionFamily E P) (rc : IsRightContinuous E P) (f : IsSpectralFamilyOf E A P') ;
+open inner_signs E ;
+Schema same_family_keeps (r : Real) : KeepsGraph E A (P r) := (fn (x z : Vec) (g : A x z) => transport Vec (v. A v ((P r) z)) ((P' r) x) ((P r) x) (e r x) (transport Vec (v. A ((P' r) x) v) ((P' r) z) ((P r) z) (e r z) ((fst (snd f)) r x z g))) ;
+Schema same_family_splits : SplitsGraph E A P :=
+  (both (Forall (r : Real) (x z : Vec) (g : A x z) (h : (P r) x = x) -> graphValue E x z <=_R r *_R sqnorm x) (Forall (r : Real) (x z : Vec) (g : A x z) (h : (P r) x = 0) -> r *_R sqnorm x <=_R graphValue E x z)
+    (fn (r : Real) (x z : Vec) (g : A x z) (h : (P r) x = x) => (fst (snd (snd f))) r x z g (eq_trans Vec ((P' r) x) ((P r) x) x (e r x) h))
+    (fn (r : Real) (x z : Vec) (g : A x z) (h : (P r) x = 0) => (snd (snd (snd f))) r x z g (eq_trans Vec ((P' r) x) ((P r) x) 0 (e r x) h))) ;
+Schema same_spectral_family : IsSpectralFamilyOf E A P :=
+  (both (Both (IsProjectionFamily E P) (IsRightContinuous E P)) (Both (Forall (r : Real) -> KeepsGraph E A (P r)) (SplitsGraph E A P)) (both (IsProjectionFamily E P) (IsRightContinuous E P) p rc)
+    (both (Forall (r : Real) -> KeepsGraph E A (P r)) (SplitsGraph E A P) (fn (r : Real) => same_family_keeps E A P P' e p rc f r) (same_family_splits E A P P' e p rc f))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i)
+  (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) 
+  (co : CountableChoice (Operator E)) (uf : UniqueChoice (Sigma (x : (el (vectors E))) * (Pi (r : (el (Rx E))) -> (el (Rx E)))) (el (Rx E))) (ug : UniqueChoice (Sigma (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) * (el (vectors E))) (el (vectors E))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let RealSet := (Pi (r : Real) -> prop) ;
+let Relates := (Pi (W : RealSet) (Q : Op) -> prop) ;
+let Ind W f := (IsIndicator em E (fst hs) cc un ur W f) ;
+let Borel W := (IsLineBorel em E (fst hs) cc un ur W) ;
+let half a := (halfLine em E (fst hs) cc un ur a) ;
+let Values A Pr := (Forall (Phi : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A Phi) (W : RealSet) (w : Borel W) (Q : Op) (q : (Pr W) Q) (h : RealFun) (j : Ind W h) (b : IsBorelFunction E h) (x : Vec) -> (Phi h) x = Q x) ;
+# See the head of the file.
+# Example: E = C, A x = 2 x, and Pr W Q says Q = 1 if W contains 2 and Q = 0 if not.
+# Counterexample: the same Pr and A x = 3 x.
+abbrevFm IsLineMeasureOf (A : Relation E) (Pr : Relates) := (Both (Both (SelfAdjointGraph E A) (DenseDomain E A)) (Values A Pr)) ;
+let calculusOf A sa o := (functional_calculus_of_selfadjoint em E hs i u uc un ur cc uf ug A sa o) ;
+Schema projections_belong (A : Relation E) (sa : SelfAdjointGraph E A) (o : DenseDomain E A) (F : (Pi (h : RealFun) -> Op)) (d : IsCalculusOf E A F) : IsLineMeasureOf em E hs i u uc un ur cc co uf ug A (lineProjection em E (fst hs) cc un ur A sa F d) :=
+  (both (Both (SelfAdjointGraph E A) (DenseDomain E A)) (Values A (lineProjection em E (fst hs) cc un ur A sa F d)) (both (SelfAdjointGraph E A) (DenseDomain E A) sa o)
+    (fn (Phi : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A Phi) (W : RealSet) (w : Borel W) (Q : Op) (q : (lineProjection em E (fst hs) cc un ur A sa F d) W Q) (h : RealFun) (j : Ind W h) (b : IsBorelFunction E h) (x : Vec) =>
+      eq_trans Vec ((Phi h) x) ((F h) x) (Q x)
+        (exists_elim (G. a. eq_trans Vec ((Phi h) x) ((G h) x) ((F h) x) ((snd a) Phi c h 1_R (indicator_bounded_borel em E (fst hs) cc un ur W h j b) x) (eq_sym Vec ((F h) x) ((G h) x) ((snd a) F d h 1_R (indicator_bounded_borel em E (fst hs) cc un ur W h j b) x))) (calculusOf A sa o))
+        (line_set_projection_same em E (fst hs) cc un ur A sa F d W W (fn (r : Real) (k : W r) => k) (fn (r : Real) (k : W r) => k) (F h) Q (line_set_projection_intro em E (fst hs) cc un ur A sa F d W (F h) h j b (fn (x : Vec) => refl ((F h) x))) q x))) ;
+# See the head of the file.
+Schema operator_has_measure (A : Relation E) (sa : SelfAdjointGraph E A) (o : DenseDomain E A) : (Exists (Pr : Relates) * Both (IsLineMeasure em E (fst hs) cc un ur Pr) (IsLineMeasureOf em E hs i u uc un ur cc co uf ug A Pr)) :=
+  (exists_elim (F. a. exists_intro (Pr. Both (IsLineMeasure em E (fst hs) cc un ur Pr) (IsLineMeasureOf em E hs i u uc un ur cc co uf ug A Pr)) (lineProjection em E (fst hs) cc un ur A sa F (fst a))
+    (both (IsLineMeasure em E (fst hs) cc un ur (lineProjection em E (fst hs) cc un ur A sa F (fst a))) (IsLineMeasureOf em E hs i u uc un ur cc co uf ug A (lineProjection em E (fst hs) cc un ur A sa F (fst a))) (calculus_is_line_measure em E (fst hs) cc un ur A sa F (fst a)) (projections_belong em E hs i u uc un ur cc co uf ug A sa o F (fst a)))) (calculusOf A sa o)) ;
+# the projection of ]-oo, a] is the member P(a) of the spectral family
+Section (A : Relation E) (sa : SelfAdjointGraph E A) (o : DenseDomain E A) (P : (Pi (r : Real) -> Op)) (f : IsSpectralFamilyOf E A P) (v : FadesAway E P) ;
+Schema calculus_at_half_line (Phi : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A Phi) (a : Real) (h : RealFun) (j : Ind (half a) h) (x : Vec) : (Phi h) x = (P a) x :=
+  (exists_elim (M. mi. calculus_of_half_line em E (fst hs) P uc A sa o f v (snd hs) cc un ur M mi Phi c a h j x) (vector_integrals_exist em E (fst hs) P (fst (fst f)) uc v (snd hs) uf)) ;
+End ;
+Section (Pr : Relates) (m : IsLineMeasure em E (fst hs) cc un ur Pr) (P : (Pi (r : Real) -> Op)) (hP : IsHalfLineFamily em E (fst hs) cc un ur Pr P) ;
+let p := (family_of_measure_projects em E (fst hs) cc un ur Pr m co P hP) ;
+let rc := (family_of_measure_continuous em E (fst hs) cc un ur Pr m co P hP) ;
+let v := (family_of_measure_fades em E (fst hs) cc un ur Pr m co P hP) ;
+let A := (operatorOf E P) ;
+let sa := (operator_of_selfadjoint em E (fst hs) P p uc v (snd hs)) ;
+let o := (operator_of_dense em E (fst hs) P p uc v (snd hs)) ;
+let f := (operator_of_family em E (fst hs) P p uc v (snd hs) rc) ;
+Schema measure_values : Values A Pr :=
+  (fn (Phi : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A Phi) (W : RealSet) (w : Borel W) (Q : Op) (q : (Pr W) Q) (h : RealFun) (j : Ind W h) (b : IsBorelFunction E h) (x : Vec) =>
+    line_measure_unique em E (fst hs) cc un ur (lineProjection em E (fst hs) cc un ur A sa Phi c) Pr (calculus_is_line_measure em E (fst hs) cc un ur A sa Phi c) m
+      (fn (a : Real) (Q S : Op) (q : (lineProjection em E (fst hs) cc un ur A sa Phi c) (half a) Q) (s : (Pr (half a)) S) (x : Vec) =>
+        exists_elim (g. k. eq_trans Vec (Q x) ((Phi g) x) (S x) (eq_sym Vec ((Phi g) x) (Q x) ((snd k) x))
+          (eq_trans Vec ((Phi g) x) ((P a) x) (S x) (calculus_at_half_line em E hs i u uc un ur cc co uf ug A sa o P f v Phi c a g (fst (fst k)) x) (hP a S s x))) q)
+      co W w (Phi h) Q (line_set_projection_intro em E (fst hs) cc un ur A sa Phi c W (Phi h) h j b (fn (x : Vec) => refl ((Phi h) x))) q x) ;
+Schema half_lines_are_spectral (A' : Relation E) (k : IsLineMeasureOf em E hs i u uc un ur cc co uf ug A' Pr) : IsSpectralFamilyOf E A' P :=
+  proof
+    let sa' := (fst (fst k))
+    let o' := (snd (fst k))
+    obtain (P' : (Pi (r : Real) -> Op)) where hP' by unbounded_spectral_theorem em E uc hs A' sa' o' i (imaginary_square_not_zero E i u)
+    obtain (F : (Pi (h : RealFun) -> Op)) where a by calculusOf A' sa' o'
+    have e : (Forall (r : Real) (x : Vec) -> (P' r) x = (P r) x) by (fn (r : Real) (x : Vec) => exists_elim (g. j. exists_elim (Q. q. eq_trans Vec ((P' r) x) ((F g) x) ((P r) x)
+        (eq_sym Vec ((F g) x) ((P' r) x) (calculus_at_half_line em E hs i u uc un ur cc co uf ug A' sa' o' P' (fst (fst hP')) (fst (snd hP')) F (fst a) r g j x))
+        (eq_trans Vec ((F g) x) (Q x) ((P r) x) ((snd k) F (fst a) (half r) (half_line_is_borel em E (fst hs) cc un ur r) Q q g j (half_line_borel em E (fst hs) cc un ur r g j) x) (eq_sym Vec ((P r) x) (Q x) (hP r Q q x))))
+      ((fst m) (half r) (half_line_is_borel em E (fst hs) cc un ur r))) (indicator_exists em E (fst hs) cc un ur (half r)))
+    show IsSpectralFamilyOf E A' P by same_spectral_family E A' P P' e p rc (fst (fst hP'))
+  qed ;
+Schema same_operator (A' : Relation E) (k : IsLineMeasureOf em E hs i u uc un ur cc co uf ug A' Pr) (x z : Vec) : Both (Forall (a : A' x z) -> A x z) (Forall (a : A x z) -> A' x z) :=
+  (operator_of_unique em E (fst hs) P uc v (snd hs) A' (fst (fst k)) (snd (fst k)) (half_lines_are_spectral em E hs i u uc un ur cc co uf ug Pr m P hP A' k) x z) ;
+End ;
+# See the head of the file.
+Schema measure_has_operator (Pr : Relates) (m : IsLineMeasure em E (fst hs) cc un ur Pr) : (Exists (A : Relation E) * Both (IsLineMeasureOf em E hs i u uc un ur cc co uf ug A Pr)
+    (Forall (A' : Relation E) (k : IsLineMeasureOf em E hs i u uc un ur cc co uf ug A' Pr) (x z : Vec) -> Both (Forall (a : A' x z) -> A x z) (Forall (a : A x z) -> A' x z))) :=
+  proof
+    obtain (P : (Pi (r : Real) -> Op)) where hP by half_line_family_exists em E (fst hs) cc un ur Pr m co uc
+    let p := (family_of_measure_projects em E (fst hs) cc un ur Pr m co P hP)
+    let v := (family_of_measure_fades em E (fst hs) cc un ur Pr m co P hP)
+    let B := (operatorOf E P)
+    have a : Both (SelfAdjointGraph E B) (DenseDomain E B) by both (SelfAdjointGraph E B) (DenseDomain E B) (operator_of_selfadjoint em E (fst hs) P p uc v (snd hs)) (operator_of_dense em E (fst hs) P p uc v (snd hs))
+    show (Exists (A : Relation E) * Both (IsLineMeasureOf em E hs i u uc un ur cc co uf ug A Pr) (Forall (A' : Relation E) (k : IsLineMeasureOf em E hs i u uc un ur cc co uf ug A' Pr) (x z : Vec) -> Both (Forall (a : A' x z) -> A x z) (Forall (a : A x z) -> A' x z))) by
+      exists_intro (A. Both (IsLineMeasureOf em E hs i u uc un ur cc co uf ug A Pr) (Forall (A' : Relation E) (k : IsLineMeasureOf em E hs i u uc un ur cc co uf ug A' Pr) (x z : Vec) -> Both (Forall (a : A' x z) -> A x z) (Forall (a : A x z) -> A' x z))) B
+        (both (IsLineMeasureOf em E hs i u uc un ur cc co uf ug B Pr) (Forall (A' : Relation E) (k : IsLineMeasureOf em E hs i u uc un ur cc co uf ug A' Pr) (x z : Vec) -> Both (Forall (a : A' x z) -> B x z) (Forall (a : B x z) -> A' x z))
+          (both (Both (SelfAdjointGraph E B) (DenseDomain E B)) (Values B Pr) a (measure_values em E hs i u uc un ur cc co uf ug Pr m P hP))
+          (fn (A' : Relation E) (k : IsLineMeasureOf em E hs i u uc un ur cc co uf ug A' Pr) (x z : Vec) => same_operator em E hs i u uc un ur cc co uf ug Pr m P hP A' k x z))
+  qed ;
+End ;

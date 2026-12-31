@@ -25,7 +25,7 @@ abbrevFm KeepsDifferences (G : Relation E) :=
 # If z is a value of x, then c z is one of c x.
 # Example: G x z = (z = 2 x).
 # Counterexample: G x z = (z = x + a) with a ≠ 0.
-abbrevFm KeepsMultiples (G : Relation E) :=
+abbrevFm GraphKeepsMultiples (G : Relation E) :=
   (Forall (c : Complex) (x z : Vec) (a : (G x) z) -> (G (c x)) (c z)) ;
 
 # Each x has a value.
@@ -37,7 +37,7 @@ abbrevFm HasValues (G : Relation E) := (Forall (x : Vec) -> (Exists (z : Vec) * 
 # Example: G x z = (z = T x) for a linear T.
 # Counterexample: G x z = (z = x + a) with a ≠ 0.
 abbrevFm IsLinearRelation (G : Relation E) :=
-  Both (KeepsDifferences E G) (Both (KeepsMultiples E G) (HasValues E G)) ;
+  Both (KeepsDifferences E G) (Both (GraphKeepsMultiples E G) (HasValues E G)) ;
 
 # |z|^2 <= c |x|^2 if G x z, with c >= 0.
 # Example: G x z = (z = 2 x) with c = 4.
@@ -70,19 +70,7 @@ Schema fcancel_le (m a b : Scalar) (p : Positive K m) (h : m * a <= m * b) : a <
   (fle_of_sub K a b
     (fnonneg_of_mul_pos K (b + (-a)) m p
       (fle_eq K 0 0 (m * b + (-(m * a))) ((b + (-a)) * m) (refl 0)
-        (calc m * b + (-(m * a))
-          = -(a * m) + b * m
-              by (calc m * b + (-(m * a))
-                = b * m + (-(a * m))
-                    by (eq_map2 Scalar Scalar Scalar (h'. k'. h' + k') (m * b) (b * m) (-(m * a)) (-(a * m))
-                      (rmul_comm Ring m b)
-                      (eq_map Scalar Scalar (h'. -h') (m * a) (a * m) (rmul_comm Ring m a)))
-                = -(a * m) + b * m    by gcomm Group (b * m) (-(a * m)))
-          = (b + (-a)) * m
-              by sym (calc (b + (-a)) * m
-                = (-a + b) * m      by gcomm Group b (-a)
-                = (-a) * m + b * m  by ring_distrib_right Ring (-a) b m
-                = -(a * m) + b * m  by ring_neg_mul Ring a m))
+        (calc m * b + (-(m * a)) = (b + (-a)) * m by algebra)
         (fsub_nonneg K (m * a) (m * b) h)))) ;
 
 End ;
@@ -140,26 +128,30 @@ Schema value_near_nested (G : Relation E) (y : Vec) : Nested E (ValueNear E G y)
       a)) ;
 
 # if two values are near y, they are near each other, and so are the x
-Schema value_near_small (G : Relation E) (l : IsLinearRelation E G) (m : Real) (m0 : ValuesLarge E G m) (y : Vec)
+Schema differences_near_small (G : Relation E) (k : KeepsDifferences E G) (m : Real) (m0 : ValuesLarge E G m) (y : Vec)
     : SmallMembers E (ValueNear E G y) :=
   (fn (e : Real) (p : pos E e) =>
     (exists_intro
       (d. Both (pos E d) (SmallSet E ((ValueNear E G y) d) e))
-      (quarter E (m *_R e))
-      (both (pos E (quarter E (m *_R e)))
-        (SmallSet E ((ValueNear E G y) (quarter E (m *_R e))) e)
+      (quarterReal E (m *_R e))
+      (both (pos E (quarterReal E (m *_R e)))
+        (SmallSet E ((ValueNear E G y) (quarterReal E (m *_R e))) e)
         (fquarter_pos Reals (m *_R e) (fmul_pos Reals m e (fst m0) p))
-        (fn (x x' : Vec) (a : ((ValueNear E G y) (quarter E (m *_R e))) x) (b : ((ValueNear E G y) (quarter E (m *_R e))) x') =>
+        (fn (x x' : Vec) (a : ((ValueNear E G y) (quarterReal E (m *_R e))) x) (b : ((ValueNear E G y) (quarterReal E (m *_R e))) x') =>
           (exists_elim
             (z. u. (exists_elim
                 (z'. v. (fcancel_le Reals m (dsq E x x') e (fst m0)
                     (fle_trans Reals (m *_R dsq E x x') (dsq E z z') (m *_R e)
                       ((((snd m0) (vsub E x x')) (vsub E z z'))
-                        (((((((fst l) x) x') z) z') (fst u)) (fst v)))
+                        (k x x' z z' (fst u) (fst v)))
                       (dsq_near_trans E z y z' (m *_R e) (snd u)
-                        (dsq_near_flip E z' y (quarter E (m *_R e)) (snd v))))))
+                        (dsq_near_flip E z' y (quarterReal E (m *_R e)) (snd v))))))
                 b))
             a))))) ;
+
+Schema value_near_small (G : Relation E) (l : IsLinearRelation E G) (m : Real) (m0 : ValuesLarge E G m) (y : Vec)
+    : SmallMembers E (ValueNear E G y) :=
+  differences_near_small E G (fst l) m m0 y ;
 
 # near x have near values
 Schema value_continuous (G : Relation E) (l : IsLinearRelation E G) (c : Real) (b : ValuesBounded E G c)
@@ -179,13 +171,13 @@ Schema value_at_common_point (G : Relation E) (l : IsLinearRelation E G) (c : Re
           (d. s. (exists_elim
               (x'. j. (exists_elim
                   (z'. v. (near_common E z z' y e
-                      (fle_trans Reals (dsq E z' z) (d *_R c) (quarter E e)
+                      (fle_trans Reals (dsq E z' z) (d *_R c) (quarterReal E e)
                         (value_continuous E G l c b x x' z z' u (fst v) d (snd j))
                         (snd (snd s)))
                       (snd v)))
                   (fst j)))
-              ((((a (quarter E e)) (fquarter_pos Reals e p)) d) (fst s))))
-          (small_factor Reals c (quarter E e) (fst b) (fquarter_pos Reals e p)))))) ;
+              ((((a (quarterReal E e)) (fquarter_pos Reals e p)) d) (fst s))))
+          (small_factor Reals c (quarterReal E e) (fst b) (fquarter_pos Reals e p)))))) ;
 
 # The set of the values is closed.
 Schema values_closed (n : NestedComplete E) (G : Relation E) (l : IsLinearRelation E G) (c m : Real)
@@ -197,11 +189,10 @@ Schema values_closed (n : NestedComplete E) (G : Relation E) (l : IsLinearRelati
               (transport Vec (h'. (G x) h') z y (value_at_common_point E G l c b x y z u a) u)))
           ((snd (snd l)) x)))
       ((n (ValueNear E G y))
-        (both (Inhabited E (ValueNear E G y))
-          (Both (Nested E (ValueNear E G y)) (SmallMembers E (ValueNear E G y)))
-          (value_near_inhabited E G y c0)
-          (both (Nested E (ValueNear E G y)) (SmallMembers E (ValueNear E G y)) (value_near_nested E G y)
-            (value_near_small E G l m m0 y)))))) ;
+        (proof show (Both (Inhabited E (ValueNear E G y)) (Both (Nested E (ValueNear E G y)) (SmallMembers E (ValueNear E G y))))
+ by (value_near_inhabited E G y c0)
+ and (value_near_nested E G y)
+ and (value_near_small E G l m m0 y) qed)))) ;
 
 End ;
 
@@ -228,7 +219,7 @@ Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # one value for one x only
-Schema value_injective (G : Relation E) (l : IsLinearRelation E G) (m : Real) (m0 : ValuesLarge E G m)
+Schema differences_injective (G : Relation E) (k : KeepsDifferences E G) (m : Real) (m0 : ValuesLarge E G m)
     (x x' y : Vec) (u : (G x) y) (v : (G x') y) : x = x' :=
   (dsq_definite E x x'
     (fle_antisym Reals (dsq E x x') 0_R
@@ -238,8 +229,12 @@ Schema value_injective (G : Relation E) (l : IsLinearRelation E G) (m : Real) (m
           (calc dsq E y y
             =_R 0_R        by dsq_self E y
             =_R m *_R 0_R  by sym ring_mul_zero (ring Reals) m)
-          ((((snd m0) (vsub E x x')) (vsub E y y)) (((((((fst l) x) x') y) y) u) v))))
+          ((((snd m0) (vsub E x x')) (vsub E y y)) (k x x' y y u v))))
       (square_nonneg E (vsub E x x')))) ;
+
+Schema value_injective (G : Relation E) (l : IsLinearRelation E G) (m : Real) (m0 : ValuesLarge E G m)
+    (x x' y : Vec) (u : (G x) y) (v : (G x') y) : x = x' :=
+  differences_injective E G (fst l) m m0 x x' y u v ;
 
 End ;
 

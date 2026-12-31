@@ -1,0 +1,70 @@
+# texts/schroedinger/cut_place.obt
+# The two functions of two_cuts.obt at the place u(x) = e (f(x) - a), for a real function f with |f(x) - f(y)| <= |x - y|, for example a coordinate of K^r.
+# A step to the theorem on the spectra of the subsystems in chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+#   low_cut_continuous, high_cut_continuous     both are continuous: |c(u) - c(v)| <= 2 |u - v|, as (c(u) - c(v))^2 + (s(u) - s(v))^2 = 2 (1 - c(u) c(v) - s(u) s(v))
+#   low_cut_vanishes      c(u(x)) = 0 for f(x) >= a + 1/e
+#   high_cut_vanishes     s(u(x)) = 0 for f(x) <= a
+use "heat_square.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema slope_gives_continuity (h : (NumFun K (Vec E))) (C : Scalar) (C0 : 0 < C) (l : (Forall (x y : Vec E) -> |h x - h y| <= C * |x -_E y|_E)) : IsContinuousMap K E (fieldNormed K) h :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => (exists_intro (d. Both (0 < d) (NormWithin K E (fieldNormed K) h x e d)) (inv C * e) (both (0 < inv C * e) (NormWithin K E (fieldNormed K) h x e (inv C * e)) (fmul_pos K (inv C) e (finv_pos K C C0) e0)
+    (fn (y : Vec E) (o : |y -_E x|_E < inv C * e) => (fle_lt_trans K (|h y - h x|) (C * |y -_E x|_E) e (l y x) (transport Scalar (z. C * |y -_E x|_E < z) (C * (inv C * e)) e
+      (eq_trans Scalar (C * (inv C * e)) ((C * inv C) * e) e (calc C * (inv C * e) = (C * inv C) * e by algebra) (eq_trans Scalar ((C * inv C) * e) (1 * e) e (eq_map Scalar Scalar (z. z * e) (C * inv C) 1 (finv_right K C (fpos_ne_zero K C C0))) (rone_left (ring K) e)))
+      (fmul_lt_left K (|y -_E x|_E) (inv C * e) C C0 o))))))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let c u := (lowCut K u) ;
+let s u := (highCut K u) ;
+Schema squares_below_sum (x y : Scalar) : Both (x * x <= x * x + y * y) (y * y <= x * x + y * y) :=
+  (both (x * x <= x * x + y * y) (y * y <= x * x + y * y) (fle_add_nonneg K (x * x) (y * y) (fsquare_nonneg K y))
+    (transport Scalar (z. y * y <= z) (y * y + x * x) (x * x + y * y) (calc y * y + x * x = x * x + y * y by algebra) (fle_add_nonneg K (y * y) (x * x) (fsquare_nonneg K x)))) ;
+Schema size_by_square (x y : Scalar) (y0 : 0 <= y) (l : x * x <= y * y) : |x| <= y :=
+  (fle_of_square_le K (|x|) y y0 (transport Scalar (z. z <= y * y) (x * x) (|x| * |x|) (eq_sym Scalar (|x| * |x|) (x * x) (fabs_square K x)) l)) ;
+Schema cuts_below_one (u : Scalar) : Both (|c u| <= 1) (|s u| <= 1) :=
+  ((fn (e : c u * c u + s u * s u = 1 * 1) => (both (|c u| <= 1) (|s u| <= 1)
+      (size_by_square K (c u) 1 (fst (fzero_lt_one K)) (transport Scalar (z. c u * c u <= z) (c u * c u + s u * s u) (1 * 1) e (fst (squares_below_sum K (c u) (s u)))))
+      (size_by_square K (s u) 1 (fst (fzero_lt_one K)) (transport Scalar (z. s u * s u <= z) (c u * c u + s u * s u) (1 * 1) e (snd (squares_below_sum K (c u) (s u)))))))
+    (eq_trans Scalar (c u * c u + s u * s u) 1 (1 * 1) (cuts_circle K u) (eq_sym Scalar (1 * 1) 1 (rone_left (ring K) 1)))) ;
+Schema chord_square (a b x y : Scalar) (h : a * a + b * b = 1) (k : x * x + y * y = 1) : (a - x) * (a - x) + (b - y) * (b - y) = (1 - (a * x + b * y)) + (1 - (a * x + b * y)) :=
+  (eq_trans Scalar ((a - x) * (a - x) + (b - y) * (b - y)) (((a * a + b * b) - (a * x + b * y)) + ((x * x + y * y) - (a * x + b * y))) ((1 - (a * x + b * y)) + (1 - (a * x + b * y))) (calc (a - x) * (a - x) + (b - y) * (b - y) = ((a * a + b * b) - (a * x + b * y)) + ((x * x + y * y) - (a * x + b * y)) by algebra)
+    (eq_map2 Scalar Scalar Scalar (p. q. (p - (a * x + b * y)) + (q - (a * x + b * y))) (a * a + b * b) 1 (x * x + y * y) 1 h k)) ;
+Schema chord_below (u v : Scalar) : (c u - c v) * (c u - c v) + (s u - s v) * (s u - s v) <= (|u - v| + |u - v|) * (|u - v| + |u - v|) :=
+  (fle_eq K ((1 - (c u * c v + s u * s v)) + (1 - (c u * c v + s u * s v))) ((c u - c v) * (c u - c v) + (s u - s v) * (s u - s v)) ((|u - v| * |u - v| + |u - v| * |u - v|) + (|u - v| * |u - v| + |u - v| * |u - v|)) ((|u - v| + |u - v|) * (|u - v| + |u - v|))
+    (eq_sym Scalar ((c u - c v) * (c u - c v) + (s u - s v) * (s u - s v)) ((1 - (c u * c v + s u * s v)) + (1 - (c u * c v + s u * s v))) (chord_square K (c u) (s u) (c v) (s v) (cuts_circle K u) (cuts_circle K v)))
+    (calc (|u - v| * |u - v| + |u - v| * |u - v|) + (|u - v| * |u - v| + |u - v| * |u - v|) = (|u - v| + |u - v|) * (|u - v| + |u - v|) by algebra)
+    ((fn (o : 1 - (c u * c v + s u * s v) <= |u - v| * |u - v| + |u - v| * |u - v|) => (fle_add_both K (1 - (c u * c v + s u * s v)) (|u - v| * |u - v| + |u - v| * |u - v|) (1 - (c u * c v + s u * s v)) (|u - v| * |u - v| + |u - v| * |u - v|) o o)) (cuts_defect K u v (|u - v|) (fle_refl K (|u - v|))))) ;
+Schema cuts_slope (u v : Scalar) : Both (|c u - c v| <= |u - v| + |u - v|) (|s u - s v| <= |u - v| + |u - v|) :=
+  ((fn (y0 : 0 <= |u - v| + |u - v|) => (both (|c u - c v| <= |u - v| + |u - v|) (|s u - s v| <= |u - v| + |u - v|)
+    (size_by_square K (c u - c v) (|u - v| + |u - v|) y0 (fle_trans K ((c u - c v) * (c u - c v)) ((c u - c v) * (c u - c v) + (s u - s v) * (s u - s v)) ((|u - v| + |u - v|) * (|u - v| + |u - v|)) (fst (squares_below_sum K (c u - c v) (s u - s v))) (chord_below K u v)))
+    (size_by_square K (s u - s v) (|u - v| + |u - v|) y0 (fle_trans K ((s u - s v) * (s u - s v)) ((c u - c v) * (c u - c v) + (s u - s v) * (s u - s v)) ((|u - v| + |u - v|) * (|u - v| + |u - v|)) (snd (squares_below_sum K (c u - c v) (s u - s v))) (chord_below K u v)))))
+    (fadd_nonneg K (|u - v|) (|u - v|) (fabs_nonneg K (u - v)) (fabs_nonneg K (u - v)))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (f : (NumFun K (el (vecs E)))) (slow : (Forall (x y : (el (vecs E))) -> (fle K (fabs K (rsub (ring K) (f x) (f y))) (norm E (gadd (vecs E) x (gneg (vecs E) y)))))) (e : (rel (ring K))) (e1 : (flt K (rzero (ring K)) e)) (a : (rel (ring K))) ;
+open normed_signs K ;
+let e0 := (fst e1) ;
+let place x := (e * (f x - a)) ;
+Schema place_slope (x y : Vec E) : |place x - place y| + |place x - place y| <= (e + e) * |x -_E y|_E :=
+  (fle_eq K (|place x - place y| + |place x - place y|) (|place x - place y| + |place x - place y|) (e * |x -_E y|_E + e * |x -_E y|_E) ((e + e) * |x -_E y|_E) (refl (|place x - place y| + |place x - place y|)) (calc e * |x -_E y|_E + e * |x -_E y|_E = (e + e) * |x -_E y|_E by algebra)
+    ((fn (o : |place x - place y| <= e * |x -_E y|_E) => (fle_add_both K (|place x - place y|) (e * |x -_E y|_E) (|place x - place y|) (e * |x -_E y|_E) o o))
+      (fle_eq K (e * |f x - f y|) (|place x - place y|) (e * |x -_E y|_E) (e * |x -_E y|_E)
+        (eq_trans Scalar (e * |f x - f y|) (|e| * |f x - f y|) (|place x - place y|) (eq_map Scalar Scalar (y1. y1 * |f x - f y|) e (|e|) (eq_sym Scalar (|e|) e (fabs_of_nonneg K e e0)))
+          (eq_trans Scalar (|e| * |f x - f y|) (|e * (f x - f y)|) (|place x - place y|) (eq_sym Scalar (|e * (f x - f y)|) (|e| * |f x - f y|) (fabs_mul K e (f x - f y))) (eq_map Scalar Scalar (y1. |y1|) (e * (f x - f y)) (place x - place y) (calc e * (f x - f y) = place x - place y by algebra))))
+        (refl (e * |x -_E y|_E)) (fmul_le K (|f x - f y|) (|x -_E y|_E) e e0 (slow x y))))) ;
+let twice0 := (fadd_pos_right K e e e0 e1) ;
+Schema low_cut_continuous : IsContinuousMap K E (fieldNormed K) (fn (x : Vec E) => lowCut K (place x)) :=
+  (slope_gives_continuity K E (fn (x : Vec E) => lowCut K (place x)) (e + e) twice0 (fn (x y : Vec E) => (fle_trans K (|lowCut K (place x) - lowCut K (place y)|) (|place x - place y| + |place x - place y|) ((e + e) * |x -_E y|_E) (fst (cuts_slope K (place x) (place y))) (place_slope K E f slow e e1 a x y)))) ;
+Schema high_cut_continuous : IsContinuousMap K E (fieldNormed K) (fn (x : Vec E) => highCut K (place x)) :=
+  (slope_gives_continuity K E (fn (x : Vec E) => highCut K (place x)) (e + e) twice0 (fn (x y : Vec E) => (fle_trans K (|highCut K (place x) - highCut K (place y)|) (|place x - place y| + |place x - place y|) ((e + e) * |x -_E y|_E) (snd (cuts_slope K (place x) (place y))) (place_slope K E f slow e e1 a x y)))) ;
+Schema low_cut_vanishes (x : Vec E) (l : a + inv e <= f x) : lowCut K (place x) = 0 :=
+  (low_cut_ends K (place x) (fle_eq K (e * inv e) 1 (e * (f x - a)) (place x) (finv_right K e (fpos_ne_zero K e e1)) (refl (place x)) (fmul_le K (inv e) (f x - a) e e0
+    (fle_eq K ((a + inv e) + (-(a))) (inv e) (f x + (-(a))) (f x - a) (calc (a + inv e) + (-(a)) = inv e by algebra) (refl (f x - a)) (fle_add K (a + inv e) (f x) (-(a)) l))))) ;
+Schema high_cut_vanishes (x : Vec E) (l : f x <= a) : highCut K (place x) = 0 :=
+  (high_cut_ends K (place x) (fle_eq K (e * (f x - a)) (place x) (e * 0) 0 (refl (place x)) (ring_mul_zero (ring K) e) (fmul_le K (f x - a) 0 e e0
+    (fle_eq K (f x + (-(a))) (f x - a) (a + (-(a))) 0 (refl (f x - a)) (calc a + (-(a)) = 0 by algebra) (fle_add K (f x) a (-(a)) l))))) ;
+End ;

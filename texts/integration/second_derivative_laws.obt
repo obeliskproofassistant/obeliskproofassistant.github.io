@@ -1,0 +1,64 @@
+# texts/integration/second_derivative_laws.obt
+# Sums, multiples and translates of bumps with a second derivative. For chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   BumpSecond a f g    f and g are bumps, and g is the second derivative of f in the direction a
+#   bump_second_same, bump_second_zero, bump_second_sum, bump_second_multiple, bump_second_moved
+#                       it holds for equal functions, for 0 and 0, for f + f' and g + g', for c f and c g, and for f(. + c) and g(. + c)
+use "tent_smoothing.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (a : (el (vecs E))) ;
+open normed_signs K ;
+# Example: E = R, a = 1, f(x) = (1 - x^2)^3 for |x| <= 1 and 0 elsewhere, and g its second derivative.
+# Counterexample: the same f with g = 0.
+abbrevFm BumpSecond (f g : NumFun K (Vec E)) := Both (Both (IsBump K E f) (IsBump K E g)) (IsSecondDerivativeAlong K E a f g) ;
+Schema bump_second_same (f g f' g' : NumFun K (Vec E)) (h : BumpSecond K E a f g) (e : (Forall (x : Vec E) -> f x = f' x)) (e' : (Forall (x : Vec E) -> g x = g' x)) : BumpSecond K E a f' g' :=
+  (both (Both (IsBump K E f') (IsBump K E g')) (IsSecondDerivativeAlong K E a f' g')
+    (both (IsBump K E f') (IsBump K E g') (bump_same K E f f' (fst (fst h)) e) (bump_same K E g g' (snd (fst h)) e'))
+    (fn (c : Scalar) (c0 : 0 < c) => (exists_elim (r. t. (exists_intro (r. Both (0 < r) (Forall (y : Scalar) (l : |y| < r) (x : Vec E) -> |(((f' (x +_E y \Scaling_E a) + f' (x +_E (-y) \Scaling_E a)) - (f' x + f' x)) - (y * y) * g' x)| <= c * (y * y))) r
+        (both (0 < r) (Forall (y : Scalar) (l : |y| < r) (x : Vec E) -> |(((f' (x +_E y \Scaling_E a) + f' (x +_E (-y) \Scaling_E a)) - (f' x + f' x)) - (y * y) * g' x)| <= c * (y * y)) (fst t)
+          (fn (y : Scalar) (l : |y| < r) (x : Vec E) =>
+            (transport Scalar (z. |z| <= c * (y * y)) (((f (x +_E y \Scaling_E a) + f (x +_E (-y) \Scaling_E a)) - (f x + f x)) - (y * y) * g x) (((f' (x +_E y \Scaling_E a) + f' (x +_E (-y) \Scaling_E a)) - (f' x + f' x)) - (y * y) * g' x)
+              (eq_trans Scalar (((f (x +_E y \Scaling_E a) + f (x +_E (-y) \Scaling_E a)) - (f x + f x)) - (y * y) * g x) (((f' (x +_E y \Scaling_E a) + f' (x +_E (-y) \Scaling_E a)) - (f x + f x)) - (y * y) * g x) (((f' (x +_E y \Scaling_E a) + f' (x +_E (-y) \Scaling_E a)) - (f' x + f' x)) - (y * y) * g' x)
+                (eq_map2 Scalar Scalar Scalar (u. v. ((u + v) - (f x + f x)) - (y * y) * g x) (f (x +_E y \Scaling_E a)) (f' (x +_E y \Scaling_E a)) (f (x +_E (-y) \Scaling_E a)) (f' (x +_E (-y) \Scaling_E a)) (e (x +_E y \Scaling_E a)) (e (x +_E (-y) \Scaling_E a)))
+                (eq_map2 Scalar Scalar Scalar (u. v. ((f' (x +_E y \Scaling_E a) + f' (x +_E (-y) \Scaling_E a)) - (u + u)) - (y * y) * v) (f x) (f' x) (g x) (g' x) (e x) (e' x)))
+              ((((snd t) y) l) x)))))) (((snd h) c) c0)))) ;
+Schema zero_gap (y c : Scalar) (c0 : 0 <= c) : |((0 + 0) - (0 + 0)) - (y * y) * 0| <= c * (y * y) :=
+  (fle_eq K 0 (|((0 + 0) - (0 + 0)) - (y * y) * 0|) (c * (y * y)) (c * (y * y)) (eq_sym Scalar (|((0 + 0) - (0 + 0)) - (y * y) * 0|) 0 (eq_trans Scalar (|((0 + 0) - (0 + 0)) - (y * y) * 0|) (|0|) 0 (eq_map Scalar Scalar (z. |z|) (((0 + 0) - (0 + 0)) - (y * y) * 0) 0 (calc ((0 + 0) - (0 + 0)) - (y * y) * 0 = 0 by algebra)) (fabs_zero K)))
+    (refl (c * (y * y))) (fmul_nonneg K c (y * y) c0 (fsquare_nonneg K y))) ;
+Schema bump_second_zero : BumpSecond K E a (fn (x : Vec E) => 0) (fn (x : Vec E) => 0) :=
+  (both (Both (IsBump K E (fn (x : Vec E) => 0)) (IsBump K E (fn (x : Vec E) => 0))) (IsSecondDerivativeAlong K E a (fn (x : Vec E) => 0) (fn (x : Vec E) => 0))
+    (both (IsBump K E (fn (x : Vec E) => 0)) (IsBump K E (fn (x : Vec E) => 0)) (bump_zero K E) (bump_zero K E))
+    (fn (c : Scalar) (c0 : 0 < c) => (exists_intro (r. Both (0 < r) (Forall (y : Scalar) (l : |y| < r) (x : Vec E) -> |((0 + 0) - (0 + 0)) - (y * y) * 0| <= c * (y * y))) 1
+        (both (0 < 1) (Forall (y : Scalar) (l : |y| < 1) (x : Vec E) -> |((0 + 0) - (0 + 0)) - (y * y) * 0| <= c * (y * y)) (fzero_lt_one K) (fn (y : Scalar) (l : |y| < 1) (x : Vec E) => (zero_gap K E a y c (fst c0))))))) ;
+Schema half_errors (u v c t : Scalar) (h : |u| <= (half * c) * t) (k : |v| <= (half * c) * t) : |u + v| <= c * t :=
+  (transport Scalar (z. |u + v| <= z) ((half * c) * t + (half * c) * t) (c * t) (eq_trans Scalar ((half * c) * t + (half * c) * t) ((half * c + half * c) * t) (c * t) (calc (half * c) * t + (half * c) * t = (half * c + half * c) * t by algebra) (eq_map Scalar Scalar (z. z * t) (half * c + half * c) c (fhalf_sum K c)))
+    (sum_abs_below K u v ((half * c) * t) ((half * c) * t) h k)) ;
+Schema gaps_added (p q s g p' q' s' g' t : Scalar) : (((p + q) - (s + s)) - t * g) + (((p' + q') - (s' + s')) - t * g') = (((p + p') + (q + q')) - ((s + s') + (s + s'))) - t * (g + g') :=
+  (calc (((p + q) - (s + s)) - t * g) + (((p' + q') - (s' + s')) - t * g') = (((p + p') + (q + q')) - ((s + s') + (s + s'))) - t * (g + g') by algebra) ;
+Schema bump_second_sum (f g f' g' : NumFun K (Vec E)) (h : BumpSecond K E a f g) (k : BumpSecond K E a f' g') : BumpSecond K E a (fn (x : Vec E) => f x + f' x) (fn (x : Vec E) => g x + g' x) :=
+  (both (Both (IsBump K E (fn (x : Vec E) => f x + f' x)) (IsBump K E (fn (x : Vec E) => g x + g' x))) (IsSecondDerivativeAlong K E a (fn (x : Vec E) => f x + f' x) (fn (x : Vec E) => g x + g' x))
+    (both (IsBump K E (fn (x : Vec E) => f x + f' x)) (IsBump K E (fn (x : Vec E) => g x + g' x)) (bump_sum K E f f' (fst (fst h)) (fst (fst k))) (bump_sum K E g g' (snd (fst h)) (snd (fst k))))
+    (fn (c : Scalar) (c0 : 0 < c) => (exists_elim (r1. t1. (exists_elim (r2. t2. (exists_elim (r. t.
+          (exists_intro (r. Both (0 < r) (Forall (y : Scalar) (l : |y| < r) (x : Vec E) -> |(((f (x +_E y \Scaling_E a) + f' (x +_E y \Scaling_E a)) + (f (x +_E (-y) \Scaling_E a) + f' (x +_E (-y) \Scaling_E a))) - ((f x + f' x) + (f x + f' x))) - (y * y) * (g x + g' x)| <= c * (y * y))) r
+            (both (0 < r) (Forall (y : Scalar) (l : |y| < r) (x : Vec E) -> |(((f (x +_E y \Scaling_E a) + f' (x +_E y \Scaling_E a)) + (f (x +_E (-y) \Scaling_E a) + f' (x +_E (-y) \Scaling_E a))) - ((f x + f' x) + (f x + f' x))) - (y * y) * (g x + g' x)| <= c * (y * y)) (fst t)
+              (fn (y : Scalar) (l : |y| < r) (x : Vec E) =>
+                (transport Scalar (z. |z| <= c * (y * y)) ((((f (x +_E y \Scaling_E a) + f (x +_E (-y) \Scaling_E a)) - (f x + f x)) - (y * y) * g x) + (((f' (x +_E y \Scaling_E a) + f' (x +_E (-y) \Scaling_E a)) - (f' x + f' x)) - (y * y) * g' x)) ((((f (x +_E y \Scaling_E a) + f' (x +_E y \Scaling_E a)) + (f (x +_E (-y) \Scaling_E a) + f' (x +_E (-y) \Scaling_E a))) - ((f x + f' x) + (f x + f' x))) - (y * y) * (g x + g' x))
+                  (gaps_added K E a (f (x +_E y \Scaling_E a)) (f (x +_E (-y) \Scaling_E a)) (f x) (g x) (f' (x +_E y \Scaling_E a)) (f' (x +_E (-y) \Scaling_E a)) (f' x) (g' x) (y * y))
+                  (half_errors K E a (((f (x +_E y \Scaling_E a) + f (x +_E (-y) \Scaling_E a)) - (f x + f x)) - (y * y) * g x) (((f' (x +_E y \Scaling_E a) + f' (x +_E (-y) \Scaling_E a)) - (f' x + f' x)) - (y * y) * g' x) c (y * y)
+                    ((((snd t1) y) (flt_le_trans K (|y|) r r1 l (fst (snd t)))) x) ((((snd t2) y) (flt_le_trans K (|y|) r r2 l (snd (snd t)))) x)))))))
+          (smaller_above K r1 r2 0 (fst t1) (fst t2)))) (((snd k) (half * c)) (fhalf_of_pos K c c0)))) (((snd h) (half * c)) (fhalf_of_pos K c c0))))) ;
+Schema bump_second_multiple (c : Scalar) (f g : NumFun K (Vec E)) (h : BumpSecond K E a f g) : BumpSecond K E a (fn (x : Vec E) => c * f x) (fn (x : Vec E) => c * g x) :=
+  (both (Both (IsBump K E (fn (x : Vec E) => c * f x)) (IsBump K E (fn (x : Vec E) => c * g x))) (IsSecondDerivativeAlong K E a (fn (x : Vec E) => c * f x) (fn (x : Vec E) => c * g x))
+    (both (IsBump K E (fn (x : Vec E) => c * f x)) (IsBump K E (fn (x : Vec E) => c * g x)) (bump_multiple K E c f (fst (fst h))) (bump_multiple K E c g (snd (fst h)))) (second_multiple K E a f g c (snd h))) ;
+Schema shift_past (x u c : Vec E) : (x +_E u) +_E c =_E (x +_E c) +_E u := (calc (x +_E u) +_E c =_E (x +_E c) +_E u by algebra) ;
+Schema bump_second_moved (c : Vec E) (f g : NumFun K (Vec E)) (h : BumpSecond K E a f g) : BumpSecond K E a (fn (x : Vec E) => f (x +_E c)) (fn (x : Vec E) => g (x +_E c)) :=
+  (both (Both (IsBump K E (fn (x : Vec E) => f (x +_E c))) (IsBump K E (fn (x : Vec E) => g (x +_E c)))) (IsSecondDerivativeAlong K E a (fn (x : Vec E) => f (x +_E c)) (fn (x : Vec E) => g (x +_E c)))
+    (both (IsBump K E (fn (x : Vec E) => f (x +_E c))) (IsBump K E (fn (x : Vec E) => g (x +_E c))) (bump_translated K E f (fst (fst h)) c) (bump_translated K E g (snd (fst h)) c))
+    (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. t. (exists_intro (r. Both (0 < r) (Forall (y : Scalar) (l : |y| < r) (x : Vec E) -> |(((f ((x +_E y \Scaling_E a) +_E c) + f ((x +_E (-y) \Scaling_E a) +_E c)) - (f (x +_E c) + f (x +_E c))) - (y * y) * g (x +_E c))| <= e * (y * y))) r
+        (both (0 < r) (Forall (y : Scalar) (l : |y| < r) (x : Vec E) -> |(((f ((x +_E y \Scaling_E a) +_E c) + f ((x +_E (-y) \Scaling_E a) +_E c)) - (f (x +_E c) + f (x +_E c))) - (y * y) * g (x +_E c))| <= e * (y * y)) (fst t)
+          (fn (y : Scalar) (l : |y| < r) (x : Vec E) =>
+            (transport Scalar (z. |z| <= e * (y * y)) (((f ((x +_E c) +_E y \Scaling_E a) + f ((x +_E c) +_E (-y) \Scaling_E a)) - (f (x +_E c) + f (x +_E c))) - (y * y) * g (x +_E c)) (((f ((x +_E y \Scaling_E a) +_E c) + f ((x +_E (-y) \Scaling_E a) +_E c)) - (f (x +_E c) + f (x +_E c))) - (y * y) * g (x +_E c))
+              (eq_map2 (Vec E) (Vec E) Scalar (u. v. ((f u + f v) - (f (x +_E c) + f (x +_E c))) - (y * y) * g (x +_E c)) ((x +_E c) +_E y \Scaling_E a) ((x +_E y \Scaling_E a) +_E c) ((x +_E c) +_E (-y) \Scaling_E a) ((x +_E (-y) \Scaling_E a) +_E c)
+                (shift_past K E a x c (y \Scaling_E a)) (shift_past K E a x c ((-y) \Scaling_E a)))
+              ((((snd t) y) l) (x +_E c))))))) (((snd h) e) e0)))) ;
+End ;

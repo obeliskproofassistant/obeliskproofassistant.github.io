@@ -1,0 +1,604 @@
+# texts/functional_analysis/wave_transform.obt
+# The transform (F x)(s) = the integral of a(s t) x(t) over all t, for a bounded wave a such as cos or sin and x in the Schwartz space.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the parts of Definition 2.91 and Theorem 2.92 that do not need the inversion,
+# for real functions of one variable.
+#
+# How to read the names (V the Schwartz space with ev and p as in smooth_function_space.obt; T x = t x(t); d x = x'):
+#   IsWave a D             a k is the derivative of order k of a wave a 0, with |a k| <= 1 and a (k + 2) = -(a k)
+#   HasFactor c x I        I is the integral of c(t) x(t) over the whole line
+#   IsWaveTransform a F    F x is the function s -> the integral of a 0 (s t) x(t)
+# Proved:
+# - factor_bound: if |c t| <= D (1 + |t|)^j, then this integral is at most 2 D p (j + 2) x;
+# - wave_slope: the derivative of the transform for a is the transform of t x(t) for the next wave a';
+# - wave_times: s times the transform for a is the transform of x' for the wave a';
+# - wave_transform_exists: F maps the Schwartz space into itself; wave_transform_steady, wave_transform_linear: F is steady and linear.
+#
+# [WHY] cos and sin are treated together. So each estimate is proved once.
+use "whole_line_integral.obt" ;
+use "smooth_multiplier.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# Example: cos, -sin, -cos, sin, ... with a number D for the errors.
+# Counterexample: e^t, e^t, ...: not bounded.
+abbrevFm IsWave (a : Derivatives K) (D : Scalar) := (Both (0 <= D) (Both (Forall (k : Nat) (u : Scalar) -> |(a k) u| <= 1)
+  (Both (Forall (k : Nat) (u v : Scalar) -> |(a k) v - (a k) u - (v - u) * (a (succ k)) u| <= D * ((v - u) * (v - u)))
+  (Both (Forall (k : Nat) (u v : Scalar) -> |(a k) v - (a k) u| <= D * |v - u|) (Forall (k : Nat) (u : Scalar) -> (a (succ (succ k))) u = -((a k) u)))))) ;
+Schema slope_error_parts (F u : RealMap) (D p q r d e : Scalar) (D0 : 0 <= D) (h1 : |F q - F p - (q - p) * u p| <= D * ((q - p) * (q - p)))
+  (h2 : |u p - u r| <= D * |p - r|) (pq : p <= q) (i : |p - r| < d) (j : |q - r| < d) (n : (D + D + D) * d <= e)
+  : |F q - F p - (q - p) * u r| <= (q - p) * e :=
+  ((fn (l : 0 <= q - p) => (calc |F q - F p - (q - p) * u r| = |F q - F p - (q - p) * u p + (q - p) * (u p - u r)| by algebra <= |F q - F p -
+    (q - p) * u p| + |(q - p) * (u p - u r)| by fabs_triangle K (F q - F p - (q - p) * u p) ((q - p) * (u p - u r))
+    <= D * ((q - p) * (q - p)) + (q - p) * (D * |p - r|) by fle_add_both K (|F q - F p - (q - p) * u p|) (D * ((q - p) * (q - p))) (|(q - p) * (u p - u r)|)
+      ((q - p) * (D * |p - r|)) h1
+      (calc |(q - p) * (u p - u r)| = |q - p| * |u p - u r| by fabs_mul K (q - p) (u p - u r) = (q - p) * |u p - u r| by fabs_of_nonneg K (q - p) l <=
+        (q - p) * (D * |p - r|) by fmul_le K (|u p - u r|) (D * |p - r|) (q - p) l h2)
+    = (q - p) * (D * (q - p + |p - r|)) by algebra
+    <= (q - p) * (D * (d + d + d)) by fmul_le K (D * (q - p + |p - r|)) (D * (d + d + d)) (q - p) l
+      (fmul_le K (q - p + |p - r|) (d + d + d) D D0 (fle_add_both K (q - p) (d + d) (|p - r|) d
+      (calc q - p = q - r + (-(p - r)) by algebra <= d + d by fle_add_both K (q - r) d (-(p - r)) d
+        (fle_trans K (q - r) (|q - r|) d (fle_abs K (q - r)) (fst j)) (fle_trans K (-(p - r)) (|p - r|) d (fneg_le_abs K (p - r)) (fst i))) (fst i)))
+    = (q - p) * ((D + D + D) * d) by algebra <= (q - p) * e by fmul_le K ((D + D + D) * d) e (q - p) l n)) (fsub_nonneg K p q pq)) ;
+# a function with an error D (q - p)^2 has the slope u
+Schema slope_from_squares (F u : RealMap) (D : Scalar) (D0 : 0 <= D) (h1 : (Forall (p q : Scalar) -> |F q - F p - (q - p) * u p| <= D * ((q - p) * (q - p))))
+  (h2 : (Forall (p q : Scalar) -> |u p - u q| <= D * |p - q|)) (a b : Scalar) : IsCurvePrimitive K Line u F a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim
+    (d. n. exists_intro (d. Both (0 < d) (SlopeNear K Line F a b (u r) e r d)) d (both (0 < d) (SlopeNear K Line F a b (u r) e r d) (fst n)
+    (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) => slope_error_parts K F u D p q r d e D0 (h1 p q)
+      (h2 p r) pq i j (snd n))))
+    (short_enough K (D + D + D) (fadd_nonneg K (D + D) D (fadd_nonneg K D D D0 D0) D0) e e0)) ;
+Schema products_stay_near (fs fr gs gr t e : Scalar) (t1 : t <= 1) (h : |fs - fr| <= t) (k : |gs - gr| <= t) (n : (|gr| + 1 + |fr|) * t <= e)
+  : |fs * gs - fr * gr| <= e :=
+  (calc |fs * gs - fr * gr| = |(fs - fr) * gs + fr * (gs - gr)| by algebra <= |(fs - fr) * gs| + |fr * (gs - gr)| by fabs_triangle K ((fs - fr) * gs)
+    (fr * (gs - gr))
+    <= t * (|gr| + 1) + |fr| * t by fle_add_both K (|(fs - fr) * gs|) (t * (|gr| + 1)) (|fr * (gs - gr)|) (|fr| * t)
+      (product_size_below K (fs - fr) gs t (|gr| + 1) h (size_near K gs gr t k t1)) (product_size_below K fr (gs - gr) (|fr|) t (fle_refl K (|fr|)) k)
+    = (|gr| + 1 + |fr|) * t by algebra <= e by n) ;
+Schema continuous_product_on (f g : RealMap) (a b : Scalar) (h : CurveContinuous K Line f a b) (k : CurveContinuous K Line g a b) : CurveContinuous K Line
+  (fn (t : Scalar) => f t * g t) a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim
+    (t. n. exists_elim (d. i. exists_elim (d'. i'. exists_elim (q. j. exists_intro
+    (d. Both (0 < d) (CurveNear K Line (fn (t : Scalar) => f t * g t) a b r e d)) q
+    (both (0 < q) (CurveNear K Line (fn (t : Scalar) => f t * g t) a b r e q) (fst j) (fn (s : Scalar) (as : a <= s) (sb : s <= b) (l : |s - r| < q) =>
+      products_stay_near K (f s) (f r) (g s) (g r) t e (fst (snd n)) ((snd i) s as sb (flt_le_trans K (|s - r|) q d l (fst (snd j))))
+        ((snd i') s as sb (flt_le_trans K (|s - r|) q d' l (snd (snd j)))) (snd (snd n)))))
+    (smaller_above K d d' 0 (fst i) (fst i'))) (k r ar rb t (fst n))) (h r ar rb t (fst n)))
+    (step_factor_small K (|g r| + 1 + |f r|) e (fadd_nonneg K (|g r| + 1) (|f r|) (fadd_nonneg K (|g r|) 1 (fabs_nonneg K (g r)) (fst (fzero_lt_one K)))
+      (fabs_nonneg K (f r))) e0)) ;
+Schema falls_parts (A B c x D : Scalar) (A0 : 0 <= A) (h : |c| <= D * B) : A * (A * |c * x|) <= D * (A * (A * B) * |x|) :=
+  (calc A * (A * |c * x|) = A * (A * (|c| * |x|)) by fabs_mul K c x = |c| * (A * (A * |x|)) by algebra <= D * B * (A * (A * |x|)) by fmul_le_right K (|c|)
+    (D * B) (A * (A * |x|)) (fmul_nonneg K A (A * |x|) A0 (fmul_nonneg K A (|x|) A0 (fabs_nonneg K x))) h
+    = D * (A * (A * B) * |x|) by algebra) ;
+Schema scaled_square_error (D s p q : Scalar) : D * ((s * q - s * p) * (s * q - s * p)) = D * (s * s) * ((q - p) * (q - p)) :=
+  (calc D * ((s * q - s * p) * (s * q - s * p)) = D * (s * s) * ((q - p) * (q - p)) by algebra) ;
+# t -> a k (s t) has the slope s a (k + 1) (s t)
+Schema wave_at_slope (a : Derivatives K) (D : Scalar) (wv : IsWave K a D) (k : Nat) (s u v : Scalar) : IsCurvePrimitive K Line
+  (fn (t : Scalar) => s * (a (succ k)) (s * t)) (fn (t : Scalar) => (a k) (s * t)) u v :=
+  (slope_from_squares K (fn (t : Scalar) => (a k) (s * t)) (fn (t : Scalar) => s * (a (succ k)) (s * t)) (D * (s * s))
+    (fmul_nonneg K D (s * s) (fst wv) (fsquare_nonneg K s))
+    (fn (p q : Scalar) => (calc |(a k) (s * q) - (a k) (s * p) - (q - p) * (s * (a (succ k)) (s * p))| = |(a k) (s * q) - (a k) (s * p) - (s * q - s * p) *
+      (a (succ k)) (s * p)| by algebra <= D * ((s * q - s * p) * (s * q - s * p)) by (fst (snd (snd wv))) k (s * p) (s * q)
+      = D * (s * s) * ((q - p) * (q - p)) by algebra))
+    (fn (p q : Scalar) => (calc |s * (a (succ k)) (s * p) - s * (a (succ k)) (s * q)| = |s *
+      ((a (succ k)) (s * p) - (a (succ k)) (s * q))| by algebra = |s| * |(a (succ k)) (s * p) - (a (succ k)) (s * q)| by fabs_mul K s
+      ((a (succ k)) (s * p) - (a (succ k)) (s * q))
+      <= |s| * (D * |s * p - s * q|) by fmul_le K (|(a (succ k)) (s * p) - (a (succ k)) (s * q)|) (D * |s * p - s * q|) (|s|) (fabs_nonneg K s)
+        ((fst (snd (snd (snd wv)))) (succ k) (s * q) (s * p))
+      = |s| * (D * |s * (p - q)|) by algebra = |s| * (D * (|s| * |p - q|)) by fabs_mul K s (p - q) = D * (|s| * |s|) * |p - q| by algebra = D *
+        (s * s) * |p - q| by fabs_square K s)) u v) ;
+Schema wave_continuous (a : Derivatives K) (D : Scalar) (wv : IsWave K a D) (k : Nat) (s u v : Scalar) : CurveContinuous K Line
+  (fn (t : Scalar) => (a k) (s * t)) u v :=
+  (primitive_continuous K (fn (t : Scalar) => s * (a (succ k)) (s * t)) (fn (t : Scalar) => (a k) (s * t)) u v (wave_at_slope K a D wv k s u v)) ;
+Schema waves_later (a : Derivatives K) (D : Scalar) (wv : IsWave K a D) : IsWave K (laterChain K a) D :=
+  (both (0 <= D) (Both (Forall (k : Nat) (u : Scalar) -> |(a (succ k)) u| <= 1)
+    (Both (Forall (k : Nat) (u v : Scalar) -> |(a (succ k)) v - (a (succ k)) u - (v - u) * (a (succ (succ k))) u| <= D * ((v - u) * (v - u)))
+    (Both (Forall (k : Nat) (u v : Scalar) -> |(a (succ k)) v - (a (succ k)) u| <= D * |v - u|)
+      (Forall (k : Nat) (u : Scalar) -> (a (succ (succ (succ k)))) u = -((a (succ k)) u))))) (fst wv)
+    (both (Forall (k : Nat) (u : Scalar) -> |(a (succ k)) u| <= 1) (Both
+      (Forall (k : Nat) (u v : Scalar) -> |(a (succ k)) v - (a (succ k)) u - (v - u) * (a (succ (succ k))) u| <= D * ((v - u) * (v - u)))
+      (Both (Forall (k : Nat) (u v : Scalar) -> |(a (succ k)) v - (a (succ k)) u| <= D * |v - u|)
+        (Forall (k : Nat) (u : Scalar) -> (a (succ (succ (succ k)))) u = -((a (succ k)) u)))) (fn (k : Nat) => (fst (snd wv)) (succ k))
+      (both (Forall (k : Nat) (u v : Scalar) -> |(a (succ k)) v - (a (succ k)) u - (v - u) * (a (succ (succ k))) u| <= D * ((v - u) * (v - u)))
+        (Both (Forall (k : Nat) (u v : Scalar) -> |(a (succ k)) v - (a (succ k)) u| <= D * |v - u|)
+        (Forall (k : Nat) (u : Scalar) -> (a (succ (succ (succ k)))) u = -((a (succ k)) u)))
+        (fn (k : Nat) => (fst (snd (snd wv))) (succ k)) (both (Forall (k : Nat) (u v : Scalar) -> |(a (succ k)) v - (a (succ k)) u| <= D * |v - u|)
+          (Forall (k : Nat) (u : Scalar) -> (a (succ (succ (succ k)))) u = -((a (succ k)) u))
+          (fn (k : Nat) => (fst (snd (snd (snd wv)))) (succ k)) (fn (k : Nat) => (snd (snd (snd (snd wv)))) (succ k)))))) ;
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> Derivatives K)) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# Example: c t = cos t, x t = e^(-t^2/2) and I = (2 pi)^(1/2) e^(-1/2).
+# Counterexample: c t = e^(t^2) with the same x: there is no such I.
+abbrevFm HasFactor (c : RealMap) (x : el V) (I : Scalar) := (IsLineIntegral K (fn (t : Scalar) => c t * ((ev x) zero) t) I) ;
+# Example: a = the chain of cos, and F x = the real part of the Fourier transform of x, without the factor (2 pi)^(-1/2).
+# Counterexample: F x = x.
+abbrevFm IsWaveTransform (a : Derivatives K) (F : (Pi (x : el V) -> el V)) :=
+  (Forall (x : el V) (s : Scalar) -> HasFactor K V m ev (fn (t : Scalar) => (a zero) (s * t)) x (((ev (F x)) zero) s)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (vl : VectorSpaceLaws K V (c. x. m c x))
+  (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m)) (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K))
+    (sz : IsWeightedSize K V m ev (growingWeight K) p) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let Wt := (growingWeight K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Everywhere := (fn (f : RealMap) => (Forall (a b : Scalar) -> CurveContinuous K Line f a b)) ;
+# ---- integrals of c(t) x(t) ----
+Schema element_slope (x : el V) (k : Nat) (a b : Scalar) : IsCurvePrimitive K Line ((ev x) (succ k)) ((ev x) k) a b :=
+  ((element_chain em K V m vl ev p sp sz x) k a b) ;
+Schema schwartz_value_continuous (x : el V) (a b : Scalar) : CurveContinuous K Line ((ev x) zero) a b :=
+  (primitive_continuous K ((ev x) (succ zero)) ((ev x) zero) a b (element_slope em K complete cc us V m vl ev p sp sz x zero a b)) ;
+Schema weight_times_continuous (c : RealMap) (h : (Forall (a b : Scalar) -> CurveContinuous K Line c a b)) (x : el V) (a b : Scalar) : CurveContinuous K Line
+  (fn (t : Scalar) => c t * ((ev x) zero) t) a b := (continuous_product_on K c ((ev x) zero) a b (h a b)
+  (schwartz_value_continuous em K complete cc us V m vl ev p sp sz x a b)) ;
+Schema weight_twice_bound (x : el V) (j : Nat) (t : Scalar) : (1 + |t|) * ((1 + |t|) * (Wt j) t) * |((ev x) zero) t| <= (p (succ (succ j))) x :=
+  (transport Scalar (z. z * |((ev x) zero) t| <= (p (succ (succ j))) x) (|(Wt (succ (succ j))) t|) ((1 + |t|) * ((1 + |t|) * (Wt j) t))
+    (weight_size K (succ (succ j)) t)
+    (((((size_is_bound K V m vl ev Wt p (fst sp) sz (succ (succ j)) x) zero) (succ (succ j)))
+      (eq_sym Nat (nadd zero (succ (succ j))) (succ (succ j)) (nadd_zero_left (succ (succ j))))) t)) ;
+Schema factor_falls (c : RealMap) (D : Scalar) (j : Nat) (D0 : 0 <= D) (h : (Forall (t : Scalar) -> |c t| <= D * (Wt j) t)) (x : el V) : FallsTwice K
+  (fn (t : Scalar) => c t * ((ev x) zero) t) (D * (p (succ (succ j))) x) :=
+  (fn (t : Scalar) => fle_trans K ((1 + |t|) * ((1 + |t|) * |c t * ((ev x) zero) t|)) (D * ((1 + |t|) * ((1 + |t|) * (Wt j) t) * |((ev x) zero) t|))
+    (D * (p (succ (succ j))) x) (falls_parts K (1 + |t|) ((Wt j) t) (c t) (((ev x) zero) t) D (fst (one_and_more_pos K (|t|) (fabs_nonneg K t))) (h t))
+    (fmul_le K ((1 + |t|) * ((1 + |t|) * (Wt j) t) * |((ev x) zero) t|) ((p (succ (succ j))) x) D D0
+      (weight_twice_bound em K complete cc us V m vl ev p sp sz x j t))) ;
+Section (c : (Pi (t : rel (ring K)) -> rel (ring K))) (h : (Forall (a b : rel (ring K)) -> CurveContinuous K (fieldNormed K) c a b)) (D : rel (ring K))
+  (j : Nat) (D0 : fle K (rzero (ring K)) D) (b : (Forall (t : rel (ring K)) -> fle K (fabs K (c t)) (rmul (ring K) D (((growingWeight K) j) t)))) (x : el V) ;
+Schema weighted_integral_exists : (Exists (I : Scalar) * HasFactor K V m ev c x I) :=
+  (whole_integral_exists em K complete (fn (t : Scalar) => c t * ((ev x) zero) t) (D * (p (succ (succ j))) x)
+  (factor_falls em K complete cc us V m vl ev p sp sz c D j D0 b x) (fn
+  (a b : Scalar) => weight_times_continuous em K complete cc us V m vl ev p sp sz c h x a b) cc us) ;
+Schema factor_bound (I : Scalar) (i : HasFactor K V m ev c x I) : |I| <= D * (p (succ (succ j))) x + D * (p (succ (succ j))) x :=
+  (line_integral_bound em K complete (fn (t : Scalar) => c t * ((ev x) zero) t) (D * (p (succ (succ j))) x)
+  (factor_falls em K complete cc us V m vl ev p sp sz c D j D0 b x) (fn
+  (a b : Scalar) => weight_times_continuous em K complete cc us V m vl ev p sp sz c h x a b) cc us I i) ;
+Schema weighted_integral_unique (I I' : Scalar) (i : HasFactor K V m ev c x I) (i' : HasFactor K V m ev c x I') : I = I' :=
+  (line_integral_unique em K complete cc us (fn (t : Scalar) => c t * ((ev x) zero) t)
+  (fn (a b : Scalar) => weight_times_continuous em K complete cc us V m vl ev p sp sz c h x a b) I I' i i') ;
+End ;
+
+# ---- combinations of such integrals ----
+Schema factor_same (c c' : RealMap) (e : (Forall (t : Scalar) -> c t = c' t)) (x : el V) (I : Scalar) (i : HasFactor K V m ev c x I)
+  : HasFactor K V m ev c' x I :=
+  (line_integral_same em K complete (fn (t : Scalar) => c t * ((ev x) zero) t) (fn (t : Scalar) => c' t * ((ev x) zero) t) I
+    (fn (t : Scalar) => eq_map Scalar Scalar (z. z * ((ev x) zero) t) (c t) (c' t) (e t)) i) ;
+Schema factor_sum (c c' : RealMap) (h : (Forall (a b : Scalar) -> CurveContinuous K Line c a b))
+  (h' : (Forall (a b : Scalar) -> CurveContinuous K Line c' a b)) (x : el V) (I I' : Scalar) (i : HasFactor K V m ev c x I) (i' : HasFactor K V m ev c' x I')
+  : HasFactor K V m ev (fn (t : Scalar) => c t + c' t) x (I + I') :=
+  (line_integral_same em K complete (fn (t : Scalar) => c t * ((ev x) zero) t + c' t * ((ev x) zero) t) (fn (t : Scalar) => (c t + c' t) * ((ev x) zero) t)
+    (I + I') (fn (t : Scalar) => calc c t * ((ev x) zero) t + c' t * ((ev x) zero) t = (c t + c' t) * ((ev x) zero) t by algebra)
+    (line_integral_sum em K complete cc us (fn (t : Scalar) => c t * ((ev x) zero) t) (fn (t : Scalar) => c' t * ((ev x) zero) t)
+      (fn (a b : Scalar) => weight_times_continuous em K complete cc us V m vl ev p sp sz c h x a b)
+      (fn (a b : Scalar) => weight_times_continuous em K complete cc us V m vl ev p sp sz c' h' x a b) I I' i i')) ;
+Schema factor_multiple (r : Scalar) (c : RealMap) (h : (Forall (a b : Scalar) -> CurveContinuous K Line c a b)) (x : el V) (I : Scalar)
+  (i : HasFactor K V m ev c x I) : HasFactor K V m ev (fn (t : Scalar) => r * c t) x (r * I) :=
+  (line_integral_same em K complete (fn (t : Scalar) => r * (c t * ((ev x) zero) t)) (fn (t : Scalar) => r * c t * ((ev x) zero) t) (r * I)
+    (fn (t : Scalar) => calc r * (c t * ((ev x) zero) t) = r * c t * ((ev x) zero) t by algebra)
+    (line_integral_multiple em K complete cc us r (fn (t : Scalar) => c t * ((ev x) zero) t)
+      (fn (a b : Scalar) => weight_times_continuous em K complete cc us V m vl ev p sp sz c h x a b) I i)) ;
+Schema multiple_continuous (r : Scalar) (c : RealMap) (h : (Forall (a b : Scalar) -> CurveContinuous K Line c a b)) (a b : Scalar) : CurveContinuous K Line
+  (fn (t : Scalar) => r * c t) a b := (continuous_product_on K (fn (t : Scalar) => r) c a b (constant_curve_continuous em K Line r a b) (h a b)) ;
+Schema sum_continuous (c c' : RealMap) (h : (Forall (a b : Scalar) -> CurveContinuous K Line c a b))
+  (h' : (Forall (a b : Scalar) -> CurveContinuous K Line c' a b)) (a b : Scalar) : CurveContinuous K Line (fn (t : Scalar) => c t + c' t) a b :=
+  (curves_add_continuous em K Line c c' a b (h a b) (h' a b)) ;
+Schema weighted_integral_difference (c c' : RealMap) (h : (Forall (a b : Scalar) -> CurveContinuous K Line c a b))
+  (h' : (Forall (a b : Scalar) -> CurveContinuous K Line c' a b)) (x : el V) (I I' : Scalar) (i : HasFactor K V m ev c x I) (i' : HasFactor K V m ev c' x I')
+  : HasFactor K V m ev (fn (t : Scalar) => c t + (-1) * c' t) x (I + (-1) * I') :=
+  (factor_sum em K complete cc us V m vl ev p sp sz c (fn (t : Scalar) => (-1) * c' t) h
+    (fn (a b : Scalar) => multiple_continuous em K complete cc us V m vl ev p sp sz (-1) c' h' a b) x I ((-1) * I') i
+    (factor_multiple em K complete cc us V m vl ev p sp sz (-1) c' h' x I' i')) ;
+
+Section (T d : (Pi (x : el V) -> el V)) (mt : IsMultiplication K V m ev p (timeChain K (rzero (ring K))) T) (dd : IsDifferentiation K V m ev d)
+  (a : Derivatives K) (D : rel (ring K)) (wv : IsWave K a D) ;
+Schema time_value (x : el V) (t : Scalar) : ((ev (T x)) zero) t = t * ((ev x) zero) t :=
+  (calc ((ev (T x)) zero) t = (t - 0) * ((ev x) zero) t by mt x t = t * ((ev x) zero) t by algebra) ;
+Schema time_in_weight (c : RealMap) (x : el V) (I : Scalar) (i : HasFactor K V m ev c (T x) I) : HasFactor K V m ev (fn (t : Scalar) => c t * t) x I :=
+  (line_integral_same em K complete (fn (t : Scalar) => c t * ((ev (T x)) zero) t) (fn (t : Scalar) => c t * t * ((ev x) zero) t) I
+    (fn (t : Scalar) => calc c t * ((ev (T x)) zero) t = c t * (t * ((ev x) zero) t) by time_value em K complete cc us V m vl ev p sp sz T d mt dd a D wv x t = c t * t * ((ev x) zero) t by algebra) i) ;
+Schema wave_at_continuous (k : Nat) (s u v : Scalar) : CurveContinuous K Line (fn (t : Scalar) => (a k) (s * t)) u v := (wave_continuous K a D wv k s u v) ;
+Schema time_continuous (c : RealMap) (h : (Forall (a b : Scalar) -> CurveContinuous K Line c a b)) (u v : Scalar) : CurveContinuous K Line
+  (fn (t : Scalar) => c t * t) u v :=
+  (continuous_product_on K c (fn (t : Scalar) => t) u v (h u v) (primitive_continuous K (fn (t : Scalar) => 1) (fn (t : Scalar) => t) u v
+    (exact_slope K (fn (t : Scalar) => 1) (fn (t : Scalar) => t) u v (fn (p q r : Scalar) => calc q - p = (q - p) * 1 by algebra)))) ;
+Schema time_below_weight (t : Scalar) : |t| <= (Wt (succ zero)) t := (calc |t| <= |t| + 1 by fle_add_nonneg K (|t|) 1 (fst (fzero_lt_one K)) =
+  (1 + |t|) * 1 by algebra) ;
+Schema square_below_weight (t : Scalar) : t * t <= (Wt (succ (succ zero))) t :=
+  (calc t * t = |t| * |t| by sym fabs_square K t <= |t| * |t| + (1 + |t| + |t|) by fle_add_nonneg K (|t| * |t|) (1 + |t| + |t|)
+  (fadd_nonneg K (1 + |t|) (|t|) (fst (one_and_more_pos K (|t|) (fabs_nonneg K t))) (fabs_nonneg K t)) = (1 + |t|) * ((1 + |t|) * 1) by algebra) ;
+Schema wave_exists (k : Nat) (s : Scalar) (x : el V) : (Exists (I : Scalar) * HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t)) x I) :=
+  (weighted_integral_exists em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => (a k) (s * t))
+    (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k s u v) 1 zero (fst (fzero_lt_one K))
+    (fn (t : Scalar) => fle_eq K (|(a k) (s * t)|) (|(a k) (s * t)|) 1 (1 * 1) (refl (|(a k) (s * t)|)) (calc 1 = 1 * 1 by algebra)
+    ((fst (snd wv)) k (s * t))) x) ;
+Schema wave_unique (k : Nat) (s : Scalar) (x : el V) (I I' : Scalar) (i : HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t)) x I)
+  (i' : HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t)) x I') : I = I' :=
+  (weighted_integral_unique em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => (a k) (s * t))
+    (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k s u v) 1 zero (fst (fzero_lt_one K))
+    (fn (t : Scalar) => fle_eq K (|(a k) (s * t)|) (|(a k) (s * t)|) 1 (1 * 1) (refl (|(a k) (s * t)|)) (calc 1 = 1 * 1 by algebra)
+    ((fst (snd wv)) k (s * t))) x I I' i i') ;
+Schema wave_bound (k : Nat) (s : Scalar) (x : el V) (I : Scalar) (i : HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t)) x I) : |I| <= (1 + 1) *
+  (p (succ (succ zero))) x :=
+  (calc |I| <= 1 * (p (succ (succ zero))) x + 1 * (p (succ (succ zero))) x by factor_bound em K complete cc us V m vl ev p sp sz
+    (fn (t : Scalar) => (a k) (s * t)) (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k s u v) 1 zero
+    (fst (fzero_lt_one K)) (fn (t : Scalar) => fle_eq K (|(a k) (s * t)|) (|(a k) (s * t)|) 1 (1 * 1) (refl (|(a k) (s * t)|)) (calc 1 = 1 * 1 by algebra)
+    ((fst (snd wv)) k (s * t))) x I i
+    = (1 + 1) * (p (succ (succ zero))) x by algebra) ;
+# ---- the slope of the transform ----
+Schema wave_moves (k : Nat) (x : el V) (q r Gq Gr : Scalar) (i : HasFactor K V m ev (fn (t : Scalar) => (a k) (q * t)) x Gq)
+  (j : HasFactor K V m ev (fn (t : Scalar) => (a k) (r * t)) x Gr) : |Gq - Gr| <= (D + D) * (p (succ (succ (succ zero)))) x * |q - r| :=
+  (calc |Gq - Gr| = |Gq + (-1) * Gr| by algebra <= D * |q - r| * (p (succ (succ (succ zero)))) x + D * |q - r| *
+    (p (succ (succ (succ zero)))) x by factor_bound em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => (a k) (q * t) + (-1) * (a k) (r * t))
+      (fn (u v : Scalar) => sum_continuous em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => (a k) (q * t)) (fn (t : Scalar) => (-1) * (a k) (r * t))
+        (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q u v)
+        (fn (u v : Scalar) => multiple_continuous em K complete cc us V m vl ev p sp sz (-1) (fn (t : Scalar) => (a k) (r * t))
+        (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k r u v) u v) u v)
+      (D * |q - r|) (succ zero) (fmul_nonneg K D (|q - r|) (fst wv) (fabs_nonneg K (q - r)))
+        (fn (t : Scalar) => (calc |(a k) (q * t) + (-1) * (a k) (r * t)| = |(a k) (q * t) - (a k) (r * t)| by algebra <= D * |q * t - r * t| by
+        (fst (snd (snd (snd wv)))) k (r * t) (q * t)
+        = D * |(q - r) * t| by algebra = D * (|q - r| * |t|) by fabs_mul K (q - r) t = D * |q - r| * |t| by algebra <= D * |q - r| *
+          (Wt (succ zero)) t by fmul_le K (|t|) ((Wt (succ zero)) t) (D * |q - r|) (fmul_nonneg K D (|q - r|) (fst wv) (fabs_nonneg K (q - r)))
+          (time_below_weight em K complete cc us V m vl ev p sp sz T d mt dd a D wv t))) x (Gq + (-1) * Gr)
+      (weighted_integral_difference em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => (a k) (q * t)) (fn (t : Scalar) => (a k) (r * t))
+        (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q u v)
+        (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k r u v) x Gq Gr i j)
+    = (D + D) * (p (succ (succ (succ zero)))) x * |q - r| by algebra) ;
+abbrevTerm slopeError (k : Nat) (q r : Scalar) : RealMap := (fn (t : Scalar) => (a k) (q * t) + (-1) * ((a k) (r * t) + (q - r) * ((a (succ k)) (r * t) * t))) ;
+Schema slope_error_small (k : Nat) (q r t : Scalar) : |(slopeError em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q r) t| <= D *
+  ((q - r) * (q - r)) * (Wt (succ (succ zero))) t :=
+  (calc |(a k) (q * t) + (-1) * ((a k) (r * t) + (q - r) * ((a (succ k)) (r * t) * t))| = |(a k) (q * t) - (a k) (r * t) - (q * t - r * t) * (a (succ k))
+    (r * t)| by algebra <= D * ((q * t - r * t) * (q * t - r * t)) by (fst (snd (snd wv))) k (r * t) (q * t)
+    = D * ((q - r) * (q - r)) * (t * t) by algebra <= D * ((q - r) * (q - r)) * (Wt (succ (succ zero))) t by fmul_le K (t * t) ((Wt (succ (succ zero))) t)
+      (D * ((q - r) * (q - r))) (fmul_nonneg K D ((q - r) * (q - r)) (fst wv) (fsquare_nonneg K (q - r)))
+      (square_below_weight em K complete cc us V m vl ev p sp sz T d mt dd a D wv t)) ;
+Schema next_wave_continuous (k : Nat) (q r u v : Scalar) : CurveContinuous K Line (fn (t : Scalar) => (q - r) * ((a (succ k)) (r * t) * t)) u v :=
+  (multiple_continuous em K complete cc us V m vl ev p sp sz (q - r) (fn (t : Scalar) => (a (succ k)) (r * t) * t)
+    (fn (u v : Scalar) => time_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv (fn (t : Scalar) => (a (succ k)) (r * t))
+    (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ k) r u v) u v) u v) ;
+Schema linear_part_continuous (k : Nat) (q r u v : Scalar) : CurveContinuous K Line
+  (fn (t : Scalar) => (a k) (r * t) + (q - r) * ((a (succ k)) (r * t) * t)) u v :=
+  (sum_continuous em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => (a k) (r * t)) (fn (t : Scalar) => (q - r) * ((a (succ k)) (r * t) * t))
+    (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k r u v)
+    (fn (u v : Scalar) => next_wave_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q r u v) u v) ;
+Schema slope_error_integral (k : Nat) (x : el V) (q r Gq Gr G' : Scalar) (i : HasFactor K V m ev (fn (t : Scalar) => (a k) (q * t)) x Gq)
+  (j : HasFactor K V m ev (fn (t : Scalar) => (a k) (r * t)) x Gr) (j' : HasFactor K V m ev (fn (t : Scalar) => (a (succ k)) (r * t)) (T x) G')
+  : HasFactor K V m ev (slopeError em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q r) x (Gq + (-1) * (Gr + (q - r) * G')) :=
+  (weighted_integral_difference em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => (a k) (q * t))
+    (fn (t : Scalar) => (a k) (r * t) + (q - r) * ((a (succ k)) (r * t) * t))
+    (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q u v)
+    (fn (u v : Scalar) => linear_part_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q r u v) x Gq (Gr + (q - r) * G') i
+    (factor_sum em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => (a k) (r * t)) (fn (t : Scalar) => (q - r) * ((a (succ k)) (r * t) * t))
+      (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k r u v)
+      (fn (u v : Scalar) => next_wave_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q r u v) x Gr ((q - r) * G') j
+      (factor_multiple em K complete cc us V m vl ev p sp sz (q - r) (fn (t : Scalar) => (a (succ k)) (r * t) * t)
+        (fn (u v : Scalar) => time_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv (fn (t : Scalar) => (a (succ k)) (r * t))
+        (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ k) r u v) u v) x G'
+        (time_in_weight em K complete cc us V m vl ev p sp sz T d mt dd a D wv (fn (t : Scalar) => (a (succ k)) (r * t)) x G' j')))) ;
+Schema slope_error_continuous (k : Nat) (q r u v : Scalar) : CurveContinuous K Line
+  (slopeError em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q r) u v :=
+  (sum_continuous em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => (a k) (q * t))
+    (fn (t : Scalar) => (-1) * ((a k) (r * t) + (q - r) * ((a (succ k)) (r * t) * t)))
+    (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q u v)
+        (fn (u v : Scalar) => multiple_continuous em K complete cc us V m vl ev p sp sz (-1)
+          (fn (t : Scalar) => (a k) (r * t) + (q - r) * ((a (succ k)) (r * t) * t))
+          (fn (u v : Scalar) => linear_part_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q r u v) u v) u v) ;
+Schema error_regrouped (B h P : Scalar) : B * h * P + B * h * P = (B + B) * P * h := (calc B * h * P + B * h * P = (B + B) * P * h by algebra) ;
+Schema error_factor_nonneg (q r : Scalar) : 0 <= D * ((q - r) * (q - r)) := (fmul_nonneg K D ((q - r) * (q - r)) (fst wv) (fsquare_nonneg K (q - r))) ;
+Schema slope_error_bound (k : Nat) (x : el V) (q r I : Scalar) (i : HasFactor K V m ev
+  (slopeError em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q r) x I) : |I| <= (D + D) * (p (succ (succ (succ (succ zero))))) x *
+  ((q - r) * (q - r)) :=
+  (transport Scalar (z. |I| <= z) (D * ((q - r) * (q - r)) * (p (succ (succ (succ (succ zero))))) x + D * ((q - r) * (q - r)) *
+    (p (succ (succ (succ (succ zero))))) x) ((D + D) * (p (succ (succ (succ (succ zero))))) x * ((q - r) * (q - r)))
+    (error_regrouped em K complete cc us V m vl ev p sp sz T d mt dd a D wv D ((q - r) * (q - r)) ((p (succ (succ (succ (succ zero))))) x))
+    (factor_bound em K complete cc us V m vl ev p sp sz (slopeError em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q r)
+      (fn (u v : Scalar) => slope_error_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q r u v) (D * ((q - r) * (q - r)))
+      (succ (succ zero)) (error_factor_nonneg em K complete cc us V m vl ev p sp sz T d mt dd a D wv q r)
+      (fn (t : Scalar) => slope_error_small em K complete cc us V m vl ev p sp sz T d mt dd a D wv k q r t) x I i)) ;
+Schema wave_difference (k : Nat) (x : el V) (q r Gq Gr G' : Scalar) (i : HasFactor K V m ev (fn (t : Scalar) => (a k) (q * t)) x Gq)
+  (j : HasFactor K V m ev (fn (t : Scalar) => (a k) (r * t)) x Gr) (j' : HasFactor K V m ev (fn (t : Scalar) => (a (succ k)) (r * t)) (T x) G')
+  : |Gq - Gr - (q - r) * G'| <= (D + D) * (p (succ (succ (succ (succ zero))))) x * ((q - r) * (q - r)) :=
+  (transport Scalar (z. |z| <= (D + D) * (p (succ (succ (succ (succ zero))))) x * ((q - r) * (q - r))) (Gq + (-1) * (Gr + (q - r) * G'))
+    (Gq - Gr - (q - r) * G') (calc Gq + (-1) * (Gr + (q - r) * G') = Gq - Gr - (q - r) * G' by algebra)
+    (slope_error_bound em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x q r (Gq + (-1) * (Gr + (q - r) * G'))
+      (slope_error_integral em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x q r Gq Gr G' i j j'))) ;
+Schema schwartz_size_nonneg (n : Nat) (x : el V) : 0 <= (p n) x := (weighted_nonneg K V m vl ev Wt p (fst sp) sz n x) ;
+Schema twice_error_nonneg (n : Nat) (x : el V) : 0 <= (D + D) * (p n) x :=
+  (fmul_nonneg K (D + D) ((p n) x) (fadd_nonneg K D D (fst wv) (fst wv)) (schwartz_size_nonneg em K complete cc us V m vl ev p sp sz T d mt dd a D wv n x)) ;
+Schema wave_slope (k : Nat) (x : el V) (g g' : RealMap) (i : (Forall (s : Scalar) -> HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t)) x (g s)))
+  (j : (Forall (s : Scalar) -> HasFactor K V m ev (fn (t : Scalar) => (a (succ k)) (s * t)) (T x) (g' s))) (u v : Scalar) : IsCurvePrimitive K Line g' g u v :=
+  (slope_from_squares K g g' ((D + D) * (p (succ (succ (succ (succ zero))))) x + (D + D) * (p (succ (succ (succ zero)))) (T x))
+    (fadd_nonneg K ((D + D) * (p (succ (succ (succ (succ zero))))) x) ((D + D) * (p (succ (succ (succ zero)))) (T x))
+    (twice_error_nonneg em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ (succ (succ (succ zero)))) x)
+    (twice_error_nonneg em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ (succ (succ zero))) (T x)))
+    (fn (r q : Scalar) => fle_trans K (|g q - g r - (q - r) * g' r|) ((D + D) * (p (succ (succ (succ (succ zero))))) x * ((q - r) * (q - r)))
+      (((D + D) * (p (succ (succ (succ (succ zero))))) x + (D + D) * (p (succ (succ (succ zero)))) (T x)) * ((q - r) * (q - r)))
+      (wave_difference em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x q r (g q) (g r) (g' r) (i q) (i r) (j r))
+      (fmul_le_right K ((D + D) * (p (succ (succ (succ (succ zero))))) x)
+        ((D + D) * (p (succ (succ (succ (succ zero))))) x + (D + D) * (p (succ (succ (succ zero)))) (T x)) ((q - r) * (q - r)) (fsquare_nonneg K (q - r))
+        (fle_add_nonneg K ((D + D) * (p (succ (succ (succ (succ zero))))) x) ((D + D) * (p (succ (succ (succ zero)))) (T x))
+        (twice_error_nonneg em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ (succ (succ zero))) (T x)))))
+    (fn (q r : Scalar) => fle_trans K (|g' q - g' r|) ((D + D) * (p (succ (succ (succ zero)))) (T x) * |q - r|)
+      (((D + D) * (p (succ (succ (succ (succ zero))))) x + (D + D) * (p (succ (succ (succ zero)))) (T x)) * |q - r|)
+      (wave_moves em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ k) (T x) q r (g' q) (g' r) (j q) (j r))
+      (fmul_le_right K ((D + D) * (p (succ (succ (succ zero)))) (T x)) ((D + D) * (p (succ (succ (succ (succ zero))))) x + (D + D) *
+        (p (succ (succ (succ zero)))) (T x)) (|q - r|) (fabs_nonneg K (q - r))
+        (calc (D + D) * (p (succ (succ (succ zero)))) (T x) <= (D + D) * (p (succ (succ (succ zero)))) (T x) + (D + D) *
+          (p (succ (succ (succ (succ zero))))) x by fle_add_nonneg K ((D + D) * (p (succ (succ (succ zero)))) (T x))
+          ((D + D) * (p (succ (succ (succ (succ zero))))) x) (twice_error_nonneg em K complete cc us V m vl ev p sp sz T d mt dd a D wv
+          (succ (succ (succ (succ zero)))) x)
+          = (D + D) * (p (succ (succ (succ (succ zero))))) x + (D + D) * (p (succ (succ (succ zero)))) (T x) by algebra))) u v) ;
+# ---- s times the transform ----
+Schema parts_slope (k : Nat) (s : Scalar) (x : el V) (t : Scalar) : s * (a (succ (succ k))) (s * t) * ((ev x) zero) t + (a (succ k)) (s * t) *
+  ((ev x) (succ zero)) t = (-s) * ((a k) (s * t) * ((ev x) zero) t) + (a (succ k)) (s * t) * ((ev (d x)) zero) t :=
+  (calc s * (a (succ (succ k))) (s * t) * ((ev x) zero) t + (a (succ k)) (s * t) * ((ev x) (succ zero)) t = s * (-((a k) (s * t))) * ((ev x) zero) t +
+    (a (succ k)) (s * t) * ((ev x) (succ zero)) t by (snd (snd (snd (snd wv)))) k (s * t)
+    = (-s) * ((a k) (s * t) * ((ev x) zero) t) + (a (succ k)) (s * t) * ((ev x) (succ zero)) t by algebra = (-s) * ((a k) (s * t) * ((ev x) zero) t) +
+      (a (succ k)) (s * t) * ((ev (d x)) zero) t by sym dd x zero t) ;
+Schema parts_fall (k : Nat) (s : Scalar) (x : el V) (t : Scalar) : (1 + |t|) * |(a (succ k)) (s * t) * ((ev x) zero) t| <= (p (succ zero)) x :=
+  (calc (1 + |t|) * |(a (succ k)) (s * t) * ((ev x) zero) t| = (1 + |t|) * (|(a (succ k)) (s * t)| * |((ev x) zero) t|) by fabs_mul K ((a (succ k)) (s * t))
+    (((ev x) zero) t) <= (1 + |t|) * (1 * |((ev x) zero) t|) by fmul_le K (|(a (succ k)) (s * t)| * |((ev x) zero) t|) (1 * |((ev x) zero) t|) (1 + |t|)
+    (fst (one_and_more_pos K (|t|) (fabs_nonneg K t)))
+      (fmul_le_right K (|(a (succ k)) (s * t)|) 1 (|((ev x) zero) t|) (fabs_nonneg K (((ev x) zero) t)) ((fst (snd wv)) (succ k) (s * t)))
+    = (1 + |t|) * 1 * |((ev x) zero) t| by algebra = |(Wt (succ zero)) t| * |((ev x) zero) t| by sym weight_size K (succ zero) t <= (p (succ zero)) x by
+      (((((size_is_bound K V m vl ev Wt p (fst sp) sz (succ zero) x) zero) (succ zero))
+      (eq_sym Nat (nadd zero (succ zero)) (succ zero) (nadd_zero_left (succ zero)))) t)) ;
+Schema parts_integral (k : Nat) (s : Scalar) (x : el V) : IsLineIntegral K
+  (fn (t : Scalar) => (-s) * ((a k) (s * t) * ((ev x) zero) t) + (a (succ k)) (s * t) * ((ev (d x)) zero) t) 0 :=
+  (line_integral_same em K complete (fn (t : Scalar) => s * (a (succ (succ k))) (s * t) * ((ev x) zero) t + (a (succ k)) (s * t) * ((ev x) (succ zero)) t)
+    (fn (t : Scalar) => (-s) * ((a k) (s * t) * ((ev x) zero) t) + (a (succ k)) (s * t) * ((ev (d x)) zero) t) 0
+    (fn (t : Scalar) => parts_slope em K complete cc us V m vl ev p sp sz T d mt dd a D wv k s x t)
+    (line_integral_of_slope em K complete (fn (t : Scalar) => s * (a (succ (succ k))) (s * t) * ((ev x) zero) t + (a (succ k)) (s * t) *
+      ((ev x) (succ zero)) t) (fn (t : Scalar) => (a (succ k)) (s * t) * ((ev x) zero) t) ((p (succ zero)) x)
+      (fn (u v : Scalar) => primitive_product K (fn (t : Scalar) => s * (a (succ (succ k))) (s * t)) (fn (t : Scalar) => (a (succ k)) (s * t))
+        ((ev x) (succ zero)) ((ev x) zero) u v (wave_at_slope K a D wv (succ k) s u v) (element_slope em K complete cc us V m vl ev p sp sz x zero u v)
+        (wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ k) s u v)
+        (schwartz_value_continuous em K complete cc us V m vl ev p sp sz x u v))
+        (fn (t : Scalar) => parts_fall em K complete cc us V m vl ev p sp sz T d mt dd a D wv k s x t))) ;
+Schema wave_integrand_continuous (k : Nat) (s : Scalar) (x : el V) (u v : Scalar) : CurveContinuous K Line
+  (fn (t : Scalar) => (a k) (s * t) * ((ev x) zero) t) u v := (weight_times_continuous em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => (a k) (s * t))
+  (fn (u v : Scalar) => wave_at_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k s u v) x u v) ;
+Schema wave_times (k : Nat) (s : Scalar) (x : el V) (I I' : Scalar) (i : HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t)) x I)
+  (i' : HasFactor K V m ev (fn (t : Scalar) => (a (succ k)) (s * t)) (d x) I') : s * I = I' :=
+  (calc s * I = s * I + 0 by algebra = s * I + ((-s) * I + I') by line_integral_unique em K complete cc us
+    (fn (t : Scalar) => (-s) * ((a k) (s * t) * ((ev x) zero) t) + (a (succ k)) (s * t) * ((ev (d x)) zero) t)
+      (fn (u v : Scalar) => curves_add_continuous em K Line (fn (t : Scalar) => (-s) * ((a k) (s * t) * ((ev x) zero) t))
+        (fn (t : Scalar) => (a (succ k)) (s * t) * ((ev (d x)) zero) t) u v
+        (multiple_continuous em K complete cc us V m vl ev p sp sz (-s) (fn (t : Scalar) => (a k) (s * t) * ((ev x) zero) t)
+        (fn (u v : Scalar) => wave_integrand_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k s x u v) u v)
+        (wave_integrand_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ k) s (d x) u v))
+      0 ((-s) * I + I') (parts_integral em K complete cc us V m vl ev p sp sz T d mt dd a D wv k s x)
+        (line_integral_sum em K complete cc us (fn (t : Scalar) => (-s) * ((a k) (s * t) * ((ev x) zero) t))
+        (fn (t : Scalar) => (a (succ k)) (s * t) * ((ev (d x)) zero) t)
+        (fn (u v : Scalar) => multiple_continuous em K complete cc us V m vl ev p sp sz (-s) (fn (t : Scalar) => (a k) (s * t) * ((ev x) zero) t)
+        (fn (u v : Scalar) => wave_integrand_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k s x u v) u v)
+        (fn (u v : Scalar) => wave_integrand_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ k) s (d x) u v) ((-s) * I) I'
+          (line_integral_multiple em K complete cc us (-s) (fn (t : Scalar) => (a k) (s * t) * ((ev x) zero) t)
+          (fn (u v : Scalar) => wave_integrand_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv k s x u v) I i) i') = I' by algebra) ;
+
+# ---- bounds of the transform ----
+Schema next_size (n : Nat) (x : el V) : (p n) x <= (p (succ n)) x := (size_is_smallest K V m vl ev Wt p (fst sp) sz n x ((p (succ n)) x)
+  (bound_earlier K (ev x) n (succ zero) ((p (succ n)) x) (size_is_bound K V m vl ev Wt p (fst sp) sz (succ n) x))) ;
+Schema schwartz_size_later (n i : Nat) (x : el V) : (p n) x <= (p (nadd n i)) x :=
+  (nat_rec (i. (p n) x <= (p (nadd n i)) x) (fle_refl K ((p n) x)) (i. h. fle_trans K ((p n) x) ((p (nadd n i)) x) ((p (succ (nadd n i))) x) h
+  (next_size em K complete cc us V m vl ev p sp sz T d mt dd a D wv (nadd n i) x)) i) ;
+Schema derived_size (n : Nat) (x : el V) : (p n) (d x) <= (p (succ n)) x :=
+  (derivative_size K V m vl ev Wt p (fst sp) sz (snd (snd (snd sp))) d dd
+    (fn (n : Nat) (t : Scalar) => fle_eq K ((Wt n) t) (|(Wt n) t|) ((Wt (succ n)) t) (|(Wt (succ n)) t|)
+    (eq_sym Scalar (|(Wt n) t|) ((Wt n) t) (weight_size K n t)) (eq_sym Scalar (|(Wt (succ n)) t|) ((Wt (succ n)) t) (weight_size K (succ n) t))
+    (weight_grows_later K n (succ zero) t)) n x) ;
+abbrevFm FallsLike (n N : Nat) (C : Scalar) := (Forall (k : Nat) (x : el V) (s I : Scalar) (i : HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t)) x I) ->
+  (Wt n) s * |I| <= C * (p N) x) ;
+Schema falls_like_step (n N : Nat) (C : Scalar) (C0 : 0 <= C) (h : FallsLike em K complete cc us V m vl ev p sp sz T d mt dd a D wv n N C)
+  : FallsLike em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ n) (succ N) (C + C) :=
+  (fn (k : Nat) (x : el V) (s I : Scalar) (i : HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t)) x I) => exists_elim
+    (I'. i'. (calc (1 + |s|) * (Wt n) s * |I| = (Wt n) s * |I| + (Wt n) s * (|s| * |I|) by algebra = (Wt n) s * |I| + (Wt n) s * |s * I| by sym fabs_mul K s I
+      = (Wt n) s * |I| + (Wt n) s * |I'| by wave_times em K complete cc us V m vl ev p sp sz T d mt dd a D wv k s x I I' i i' <= C * (p (succ N)) x + C *
+        (p (succ N)) x by fle_add_both K ((Wt n) s * |I|) (C * (p (succ N)) x) ((Wt n) s * |I'|) (C * (p (succ N)) x)
+        (fle_trans K ((Wt n) s * |I|) (C * (p N) x) (C * (p (succ N)) x) (h k x s I i)
+          (fmul_le K ((p N) x) ((p (succ N)) x) C C0 (next_size em K complete cc us V m vl ev p sp sz T d mt dd a D wv N x)))
+        (fle_trans K ((Wt n) s * |I'|) (C * (p N) (d x)) (C * (p (succ N)) x) (h (succ k) (d x) s I' i')
+          (fmul_le K ((p N) (d x)) ((p (succ N)) x) C C0 (derived_size em K complete cc us V m vl ev p sp sz T d mt dd a D wv N x)))
+      = (C + C) * (p (succ N)) x by algebra)) (wave_exists em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ k) s (d x))) ;
+Schema falls_like_start : FallsLike em K complete cc us V m vl ev p sp sz T d mt dd a D wv zero (succ (succ zero)) (1 + 1) :=
+  (fn (k : Nat) (x : el V) (s I : Scalar) (i : HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t)) x I) =>
+    (calc 1 * |I| = |I| by algebra <= (1 + 1) * (p (succ (succ zero))) x by wave_bound em K complete cc us V m vl ev p sp sz T d mt dd a D wv k s x I i)) ;
+Schema falls_like_exists (n : Nat) : (Exists (N : Nat) * (Exists (C : Scalar) * Both (0 <= C)
+  (FallsLike em K complete cc us V m vl ev p sp sz T d mt dd a D wv n N C))) :=
+  (nat_rec (n. (Exists (N : Nat) * (Exists (C : Scalar) * Both (0 <= C) (FallsLike em K complete cc us V m vl ev p sp sz T d mt dd a D wv n N C))))
+    (exists_intro (N. (Exists (C : Scalar) * Both (0 <= C) (FallsLike em K complete cc us V m vl ev p sp sz T d mt dd a D wv zero N C))) (succ (succ zero))
+    (exists_intro (C. Both (0 <= C) (FallsLike em K complete cc us V m vl ev p sp sz T d mt dd a D wv zero (succ (succ zero)) C)) (1 + 1)
+      (both (0 <= 1 + 1) (FallsLike em K complete cc us V m vl ev p sp sz T d mt dd a D wv zero (succ (succ zero)) (1 + 1))
+        (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) (falls_like_start em K complete cc us V m vl ev p sp sz T d mt dd a D wv))))
+    (n. h. (exists_elim (N. i. exists_elim (C. b. exists_intro (N. (Exists (C : Scalar) * Both (0 <= C)
+      (FallsLike em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ n) N C))) (succ N)
+      (exists_intro (C. Both (0 <= C) (FallsLike em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ n) (succ N) C)) (C + C)
+      (both (0 <= C + C) (FallsLike em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ n) (succ N) (C + C)) (fadd_nonneg K C C (fst b) (fst b))
+        (falls_like_step em K complete cc us V m vl ev p sp sz T d mt dd a D wv n N C (fst b) (snd b))))) i) h)) n) ;
+# ---- all orders ----
+# T applied k times
+# Example: t^3 x(t) for k = 3.
+abbrevTerm timesOften (k : Nat) (x : el V) : el V := (nat_rec (k. el V) x (k. y. T y) k) ;
+Schema times_steady (k : Nat) : IsSteady K V m ev p (fn (x : el V) => timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x) :=
+  (nat_rec (k. IsSteady K V m ev p (fn (x : el V) => timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x))
+    (fn (n : Nat) => exists_intro (N. (Exists (C : Scalar) * Both (0 <= C) (Forall (x : el V) -> (p n) x <= C * (p N) x))) n
+    (exists_intro (C. Both (0 <= C) (Forall (x : el V) -> (p n) x <= C * (p n) x)) 1
+      (both (0 <= 1) (Forall (x : el V) -> (p n) x <= 1 * (p n) x) (fst (fzero_lt_one K))
+        (fn (x : el V) => fle_of_eq K ((p n) x) (1 * (p n) x) (calc (p n) x = 1 * (p n) x by algebra)))))
+    (k. h. steady_after K V m ev p T (fn (x : el V) => timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x)
+      (multiplication_steady em K V m vl ev p sp sz (timeChain K 0) (time_chain K 0) (time_grows K 0) T mt) h) k) ;
+abbrevFm IsOrderBound (n k : Nat) (x : el V) (M : Scalar) := (Forall (s I : Scalar)
+  (i : HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t)) (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x) I) ->
+  (Wt n) s * |I| <= M) ;
+Schema order_bound (n k : Nat) : (Exists (N : Nat) * (Exists (C : Scalar) * Both (0 <= C)
+  (Forall (x : el V) -> IsOrderBound em K complete cc us V m vl ev p sp sz T d mt dd a D wv n k x (C * (p N) x)))) :=
+  (exists_elim (N. i. exists_elim (C. b. exists_elim (N'. i'. exists_elim
+    (C'. b'. exists_intro (N. (Exists (C : Scalar) * Both (0 <= C) (Forall
+    (x : el V) -> IsOrderBound em K complete cc us V m vl ev p sp sz T d mt dd a D wv n k x (C * (p N) x)))) N'
+    (exists_intro (C. Both (0 <= C) (Forall (x : el V) -> IsOrderBound em K complete cc us V m vl ev p sp sz T d mt dd a D wv n k x (C * (p N') x))) (C * C')
+    (both (0 <= C * C') (Forall (x : el V) -> IsOrderBound em K complete cc us V m vl ev p sp sz T d mt dd a D wv n k x (C * C' * (p N') x))
+      (fmul_nonneg K C C' (fst b) (fst b')) (fn (x : el V) (s I : Scalar)
+      (i : HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t)) (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x) I) =>
+      (calc (Wt n) s * |I| <= C * (p N) (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x) by (snd b) k
+        (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x) s I i <= C * (C' * (p N') x) by fmul_le K
+        ((p N) (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x)) (C' * (p N') x) C (fst b) ((snd b') x) = C * C' *
+        (p N') x by algebra))))) i') ((times_steady em K complete cc us V m vl ev p sp sz T d mt dd a D wv k) N)) i)
+        (falls_like_exists em K complete cc us V m vl ev p sp sz T d mt dd a D wv n)) ;
+Schema larger_multiple (n k N N' : Nat) (C C' : Scalar) (x : el V) (l : C <= C')
+  (h : IsOrderBound em K complete cc us V m vl ev p sp sz T d mt dd a D wv n k x (C * (p N) x)) (C0 : 0 <= C) (e : (p N) x <= (p N') x)
+  : IsOrderBound em K complete cc us V m vl ev p sp sz T d mt dd a D wv n k x (C' * (p N') x) :=
+  (fn (s I : Scalar) (i : HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t))
+    (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x) I) => fle_trans K ((Wt n) s * |I|) (C * (p N) x) (C' * (p N') x) (h s I i)
+    (fmul_le_both K C C' ((p N) x) ((p N') x) C0 l (schwartz_size_nonneg em K complete cc us V m vl ev p sp sz T d mt dd a D wv N x) e)) ;
+Schema size_later_left (n i : Nat) (x : el V) : (p n) x <= (p (nadd i n)) x :=
+  (transport Nat (z. (p n) x <= (p z) x) (nadd n i) (nadd i n) (nadd_comm n i) (schwartz_size_later em K complete cc us V m vl ev p sp sz T d mt dd a D wv n i x)) ;
+abbrevFm IsOrderBoundUpTo (n j N : Nat) (C : Scalar) := (Forall (k i : Nat) (l : Id Nat j (nadd k i))
+  (x : el V) -> IsOrderBound em K complete cc us V m vl ev p sp sz T d mt dd a D wv n k x (C * (p N) x)) ;
+Schema order_bound_up_to (n j : Nat) : (Exists (N : Nat) * (Exists (C : Scalar) * Both (0 <= C)
+  (IsOrderBoundUpTo em K complete cc us V m vl ev p sp sz T d mt dd a D wv n j N C))) :=
+  (nat_rec (j. (Exists (N : Nat) * (Exists (C : Scalar) * Both (0 <= C) (IsOrderBoundUpTo em K complete cc us V m vl ev p sp sz T d mt dd a D wv n j N C))))
+    (exists_elim (N. i. exists_elim (C. b. exists_intro (N. (Exists (C : Scalar) * Both (0 <= C)
+      (IsOrderBoundUpTo em K complete cc us V m vl ev p sp sz T d mt dd a D wv n zero N C))) N
+      (exists_intro (C. Both (0 <= C) (IsOrderBoundUpTo em K complete cc us V m vl ev p sp sz T d mt dd a D wv n zero N C)) C
+      (both (0 <= C) (IsOrderBoundUpTo em K complete cc us V m vl ev p sp sz T d mt dd a D wv n zero N C) (fst b)
+      (fn (k i : Nat) (l : Id Nat zero (nadd k i)) => transport Nat (z.
+        (Forall (x : el V) -> IsOrderBound em K complete cc us V m vl ev p sp sz T d mt dd a D wv n z x (C * (p N) x))) zero k
+        (eq_sym Nat k zero (left_part_zero K k i (eq_sym Nat zero (nadd k i) l))) (snd b))))) i)
+        (order_bound em K complete cc us V m vl ev p sp sz T d mt dd a D wv n zero))
+    (j. h. (exists_elim (N. i. exists_elim (C. b. exists_elim (N'. i'. exists_elim
+      (C'. b'. exists_intro (N. (Exists (C : Scalar) * Both (0 <= C) (IsOrderBoundUpTo em K complete cc us V m vl ev p sp sz T d mt dd a D wv n (succ j) N C)))
+      (nadd N N')
+      (exists_intro (C. Both (0 <= C) (IsOrderBoundUpTo em K complete cc us V m vl ev p sp sz T d mt dd a D wv n (succ j) (nadd N N') C)) (C + C')
+        (both (0 <= C + C') (IsOrderBoundUpTo em K complete cc us V m vl ev p sp sz T d mt dd a D wv n (succ j) (nadd N N') (C + C'))
+        (fadd_nonneg K C C' (fst b) (fst b'))
+        (fn (k i : Nat) (l : Id Nat (succ j) (nadd k i)) => last_or_earlier K
+          (fn (k : Nat) => (Forall (x : el V) -> IsOrderBound em K complete cc us V m vl ev p sp sz T d mt dd a D wv n k x ((C + C') * (p (nadd N N')) x))) j
+          (fn (x : el V) => larger_multiple em K complete cc us V m vl ev p sp sz T d mt dd a D wv n (succ j) N' (nadd N N') C' (C + C') x
+            (fle_eq K C' C' (C' + C) (C + C') (refl C') (calc C' + C = C + C' by algebra) (fle_add_nonneg K C' C (fst b))) ((snd b') x) (fst b')
+            (size_later_left em K complete cc us V m vl ev p sp sz T d mt dd a D wv N' N x))
+          (fn (k i : Nat) (l : Id Nat j (nadd k i)) (x : el V) => larger_multiple em K complete cc us V m vl ev p sp sz T d mt dd a D wv n k N (nadd N N') C
+            (C + C') x (fle_add_nonneg K C C' (fst b')) ((snd b) k i l x) (fst b)
+            (schwartz_size_later em K complete cc us V m vl ev p sp sz T d mt dd a D wv N N' x)) k i l)))) i')
+      (order_bound em K complete cc us V m vl ev p sp sz T d mt dd a D wv n (succ j))) i) h)) j) ;
+# ---- the transform as a map of the Schwartz space ----
+abbrevFm IsTransformChain (x : el V) (g : Derivatives K) := (Forall (k : Nat) (s : Scalar) -> HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t))
+  (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x) ((g k) s)) ;
+Schema transform_chain_slopes (x : el V) (g : Derivatives K) (h : IsTransformChain em K complete cc us V m vl ev p sp sz T d mt dd a D wv x g)
+  : IsDerivativeChain K g := (fn (k : Nat) (u v : Scalar) => wave_slope em K complete cc us V m vl ev p sp sz T d mt dd a D wv k
+  (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x) (g k) (g (succ k)) (h k) (h (succ k)) u v) ;
+Schema transform_chain_bound (n N : Nat) (C : Scalar) (b : IsOrderBoundUpTo em K complete cc us V m vl ev p sp sz T d mt dd a D wv n n N C) (x : el V)
+  (g : Derivatives K) (h : IsTransformChain em K complete cc us V m vl ev p sp sz T d mt dd a D wv x g) : IsWeightedBound K Wt g n (C * (p N) x) :=
+  (fn (k j : Nat) (l : Id Nat n (nadd k j)) (s : Scalar) => (calc |(Wt n) s| * |(g k) s| = (Wt n) s * |(g k) s| by weight_size K n s <= C *
+    (p N) x by b k j l x s ((g k) s) (h k s))) ;
+Schema transform_chain_admitted (x : el V) (g : Derivatives K) (h : IsTransformChain em K complete cc us V m vl ev p sp sz T d mt dd a D wv x g)
+  : IsAdmitted K Wt (noPoint K) g :=
+  (both (IsDerivativeChain K g) (Both (Forall (k : Nat) (t : Scalar) (o : (noPoint K) t) -> (g k) t = 0)
+    (Forall (n : Nat) -> (Exists (C : Scalar) * IsWeightedBound K Wt g n C)))
+    (transform_chain_slopes em K complete cc us V m vl ev p sp sz T d mt dd a D wv x g h)
+    (both (Forall (k : Nat) (t : Scalar) (o : (noPoint K) t) -> (g k) t = 0) (Forall (n : Nat) -> (Exists (C : Scalar) * IsWeightedBound K Wt g n C))
+      (fn (k : Nat) (t : Scalar) (o : (noPoint K) t) => false_elim ((g k) t = 0) o)
+      (fn (n : Nat) => exists_elim (N. i. exists_elim (C. b. exists_intro (C. IsWeightedBound K Wt g n C) (C * (p N) x)
+        (transform_chain_bound em K complete cc us V m vl ev p sp sz T d mt dd a D wv n N C (snd b) x g h)) i)
+        (order_bound_up_to em K complete cc us V m vl ev p sp sz T d mt dd a D wv n n)))) ;
+Section (uo : UniqueChoice (OrderAndTime K) (rel (ring K))) ;
+Schema transform_chain_exists (x : el V) : (Exists (g : Derivatives K) * IsTransformChain em K complete cc us V m vl ev p sp sz T d mt dd a D wv x g) :=
+  (exists_elim (f. l. exists_intro (g. IsTransformChain em K complete cc us V m vl ev p sp sz T d mt dd a D wv x g)
+    (fn (k : Nat) (s : Scalar) => f (pair (k. Scalar) k s)) (fn (k : Nat) (s : Scalar) => l (pair (k. Scalar) k s)))
+    ((uo (fn (q : OrderAndTime K) (I : Scalar) => HasFactor K V m ev (fn (t : Scalar) => (a (fst q)) (snd q * t))
+      (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv (fst q) x) I))
+      (fn (q : OrderAndTime K) => exists_elim (I. i. exists_intro (I. Both
+      (HasFactor K V m ev (fn (t : Scalar) => (a (fst q)) (snd q * t)) (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv (fst q) x) I)
+        (Forall (z : Scalar) (j : HasFactor K V m ev (fn (t : Scalar) => (a (fst q)) (snd q * t))
+          (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv (fst q) x) z) -> z = I)) I
+      (both (HasFactor K V m ev (fn (t : Scalar) => (a (fst q)) (snd q * t)) (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv (fst q) x) I)
+        (Forall (z : Scalar) (j : HasFactor K V m ev (fn (t : Scalar) => (a (fst q)) (snd q * t))
+        (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv (fst q) x) z) -> z = I) i
+        (fn (z : Scalar) (j : HasFactor K V m ev (fn (t : Scalar) => (a (fst q)) (snd q * t))
+          (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv
+          (fst q) x) z) => wave_unique em K complete cc us V m vl ev p sp sz T d mt dd a D wv (fst q) (snd q)
+          (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv (fst q) x) z I j i)))
+          (wave_exists em K complete cc us V m vl ev p sp sz T d mt dd a D wv (fst q) (snd q)
+          (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv (fst q) x))))) ;
+Schema transform_element (x : el V) : (Exists (y : el V) * IsTransformChain em K complete cc us V m vl ev p sp sz T d mt dd a D wv x (ev y)) :=
+  (exists_elim (g. h. exists_elim (y. e. exists_intro (y. IsTransformChain em K complete cc us V m vl ev p sp sz T d mt dd a D wv x (ev y)) y
+    (fn (k : Nat) (s : Scalar) => transport Scalar (z. HasFactor K V m ev (fn (t : Scalar) => (a k) (s * t))
+    (timesOften em K complete cc us V m vl ev p sp sz T d mt dd a D wv k x) z) ((g k) s) (((ev y) k) s) (eq_sym Scalar (((ev y) k) s) ((g k) s) (e k s))
+    (h k s)))
+    ((fst (snd (snd sp))) g (transform_chain_admitted em K complete cc us V m vl ev p sp sz T d mt dd a D wv x g h)))
+      (transform_chain_exists em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo x)) ;
+Schema same_transform (x y z : el V) (h : (Forall (s : Scalar) -> HasFactor K V m ev (fn (t : Scalar) => (a zero) (s * t)) x (((ev y) zero) s)))
+  (h' : (Forall (s : Scalar) -> HasFactor K V m ev (fn (t : Scalar) => (a zero) (s * t)) x (((ev z) zero) s))) : y =_V z :=
+  (same_function_same em K V m vl ev p sp sz y z (fn (s : Scalar) => wave_unique em K complete cc us V m vl ev p sp sz T d mt dd a D wv zero s x
+    (((ev y) zero) s) (((ev z) zero) s) (h s) (h' s))) ;
+Schema wave_transform_exists (uc : UniqueChoice (el V) (el V)) : (Exists (F : (Pi (x : el V) -> el V)) * IsWaveTransform K V m ev a F) :=
+  ((uc (fn (x y : el V) => (Forall (s : Scalar) -> HasFactor K V m ev (fn (t : Scalar) => (a zero) (s * t)) x (((ev y) zero) s))))
+    (fn (x : el V) => exists_elim (y. h. exists_intro (y. Both (Forall (s : Scalar) -> HasFactor K V m ev (fn (t : Scalar) => (a zero) (s * t)) x
+    (((ev y) zero) s))
+      (Forall (z : el V) (k : (Forall (s : Scalar) -> HasFactor K V m ev (fn (t : Scalar) => (a zero) (s * t)) x (((ev z) zero) s))) -> z =_V y)) y
+    (both (Forall (s : Scalar) -> HasFactor K V m ev (fn (t : Scalar) => (a zero) (s * t)) x (((ev y) zero) s))
+      (Forall (z : el V) (k : (Forall (s : Scalar) -> HasFactor K V m ev (fn (t : Scalar) => (a zero) (s * t)) x (((ev z) zero) s))) -> z =_V y) (h zero)
+      (fn (z : el V) (k : (Forall (s : Scalar) -> HasFactor K V m ev (fn (t : Scalar) => (a zero) (s * t)) x
+        (((ev z) zero) s))) => same_transform em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo x z y k (h zero))))
+        (transform_element em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo x))) ;
+Section (F : (Pi (x : el V) -> el V)) (wf : IsWaveTransform K V m ev a F) ;
+Schema transform_chain (x : el V) : IsTransformChain em K complete cc us V m vl ev p sp sz T d mt dd a D wv x (ev (F x)) :=
+  (exists_elim (y. h. transport (el V) (z. IsTransformChain em K complete cc us V m vl ev p sp sz T d mt dd a D wv x (ev z)) y (F x)
+    (same_transform em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo x y (F x) (h zero) (wf x)) h)
+    (transform_element em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo x)) ;
+Schema wave_transform_steady : IsSteady K V m ev p F :=
+  (fn (n : Nat) => exists_elim (N. i. exists_elim (C. b. exists_intro (N.
+    (Exists (C : Scalar) * Both (0 <= C) (Forall (x : el V) -> (p n) (F x) <= C * (p N) x))) N
+    (exists_intro (C. Both (0 <= C) (Forall (x : el V) -> (p n) (F x) <= C * (p N) x)) C
+    (both (0 <= C) (Forall (x : el V) -> (p n) (F x) <= C * (p N) x) (fst b)
+      (fn (x : el V) => size_is_smallest K V m vl ev Wt p (fst sp) sz n (F x) (C * (p N) x)
+      (transform_chain_bound em K complete cc us V m vl ev p sp sz T d mt dd a D wv n N C (snd b) x (ev (F x))
+      (transform_chain em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo F wf x)))))) i)
+      (order_bound_up_to em K complete cc us V m vl ev p sp sz T d mt dd a D wv n n)) ;
+Schema wave_transform_sum (x y : el V) : F (x +_V y) =_V F x +_V F y :=
+  (same_transform em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo (x +_V y) (F (x +_V y)) (F x +_V F y) (wf (x +_V y))
+    (fn (s : Scalar) => transport Scalar (z. HasFactor K V m ev (fn (t : Scalar) => (a zero) (s * t)) (x +_V y) z) (((ev (F x)) zero) s + ((ev (F y)) zero) s)
+    (((ev (F x +_V F y)) zero) s) (eq_sym Scalar (((ev (F x +_V F y)) zero) s) (((ev (F x)) zero) s + ((ev (F y)) zero) s)
+    (evaluated_sum K V m vl ev Wt p (fst sp) sz (F x) (F y) zero s))
+    (line_integral_same em K complete (fn (t : Scalar) => (a zero) (s * t) * ((ev x) zero) t + (a zero) (s * t) * ((ev y) zero) t)
+      (fn (t : Scalar) => (a zero) (s * t) * ((ev (x +_V y)) zero) t) (((ev (F x)) zero) s + ((ev (F y)) zero) s)
+      (fn (t : Scalar) => (calc (a zero) (s * t) * ((ev x) zero) t + (a zero) (s * t) * ((ev y) zero) t = (a zero) (s * t) *
+        (((ev x) zero) t + ((ev y) zero) t) by algebra = (a zero) (s * t) * ((ev (x +_V y)) zero) t by sym evaluated_sum K V m vl ev Wt p
+        (fst sp) sz x y zero t))
+      (line_integral_sum em K complete cc us (fn (t : Scalar) => (a zero) (s * t) * ((ev x) zero) t) (fn (t : Scalar) => (a zero) (s * t) * ((ev y) zero) t)
+        (fn (u v : Scalar) => wave_integrand_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv zero s x u v)
+        (fn (u v : Scalar) => wave_integrand_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv zero s y u v) (((ev (F x)) zero) s)
+        (((ev (F y)) zero) s) (wf x s) (wf y s))))) ;
+Schema wave_transform_multiple (c : Scalar) (x : el V) : F (m c x) =_V m c (F x) :=
+  (same_transform em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo (m c x) (F (m c x)) (m c (F x)) (wf (m c x))
+    (fn (s : Scalar) => transport Scalar (z. HasFactor K V m ev (fn (t : Scalar) => (a zero) (s * t)) (m c x) z) (c * ((ev (F x)) zero) s)
+    (((ev (m c (F x))) zero) s) (eq_sym Scalar (((ev (m c (F x))) zero) s) (c * ((ev (F x)) zero) s)
+    (evaluated_multiple K V m vl ev Wt p (fst sp) sz c (F x) zero s))
+    (line_integral_same em K complete (fn (t : Scalar) => c * ((a zero) (s * t) * ((ev x) zero) t))
+      (fn (t : Scalar) => (a zero) (s * t) * ((ev (m c x)) zero) t) (c * ((ev (F x)) zero) s)
+      (fn (t : Scalar) => (calc c * ((a zero) (s * t) * ((ev x) zero) t) = (a zero) (s * t) * (c * ((ev x) zero) t) by algebra = (a zero) (s * t) *
+        ((ev (m c x)) zero) t by sym evaluated_multiple K V m vl ev Wt p (fst sp) sz c x zero t))
+      (line_integral_multiple em K complete cc us c (fn (t : Scalar) => (a zero) (s * t) * ((ev x) zero) t)
+        (fn (u v : Scalar) => wave_integrand_continuous em K complete cc us V m vl ev p sp sz T d mt dd a D wv zero s x u v) (((ev (F x)) zero) s)
+        (wf x s))))) ;
+Section (F' : (Pi (x : el V) -> el V)) (wf' : IsWaveTransform K V m ev (laterChain K a) F') ;
+# (F x)' = F' (t x) and s F x = F' (x')
+Schema transform_derivative (x : el V) : d (F x) =_V F' (T x) :=
+  (same_function_same em K V m vl ev p sp sz (d (F x)) (F' (T x)) (fn (s : Scalar) => eq_trans Scalar (((ev (d (F x))) zero) s) (((ev (F x)) (succ zero)) s)
+    (((ev (F' (T x))) zero) s) (dd (F x) zero s) (wave_unique em K complete cc us V m vl ev p sp sz T d mt dd a D wv (succ zero) s (T x)
+    (((ev (F x)) (succ zero)) s) (((ev (F' (T x))) zero) s) ((transform_chain em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo F wf x) (succ zero) s)
+    (wf' (T x) s)))) ;
+Schema transform_times (x : el V) : T (F x) =_V F' (d x) :=
+  (same_function_same em K V m vl ev p sp sz (T (F x)) (F' (d x)) (fn (s : Scalar) => eq_trans Scalar (((ev (T (F x))) zero) s) (s * ((ev (F x)) zero) s)
+    (((ev (F' (d x))) zero) s) (time_value em K complete cc us V m vl ev p sp sz T d mt dd a D wv (F x) s)
+    (wave_times em K complete cc us V m vl ev p sp sz T d mt dd a D wv zero s x (((ev (F x)) zero) s) (((ev (F' (d x))) zero) s) (wf x s) (wf' (d x) s)))) ;
+End ;
+End ;
+End ;
+End ;
+End ;

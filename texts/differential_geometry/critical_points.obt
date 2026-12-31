@@ -1,0 +1,274 @@
+# Regular and critical points of functions with numbers as values: Bär, Differential Geometry, Definition 4.1.4, Examples 4.1.5 to 4.1.7, 4.1.10 and 4.1.13.
+#
+# How to read the names:
+#   IsRegularPoint E f x, IsCriticalPoint E f x     the derivative of f at x is not 0, is 0
+#   IsRegularValue E f q, IsCriticalValue E f q     each point x with f(x) = q is regular, some such point is critical
+#   squareOf b                                      the function b(x, x) (level_normal.obt); for the scalar product it is |x|^2
+#
+# Main statements:
+#   square_critical_only_zero      Example 4.1.5: t^2 has the one critical point 0
+#   cubic_critical, cubic_critical_only, cubic_value    Example 4.1.6: t^2 (t - 1) has the critical points 0 and 2/3, and the values 0 and -4/27 there
+#   constant_all_critical          Example 4.1.7: each point of a constant function is critical
+#   sphere_value_regular, sphere_centre_critical    Example 4.1.10 and Remark 4.1.11: for the function b(x, x) each value other than 0 is regular; 0 is critical
+#   squared_level, squared_level_only, squared_level_critical    Example 4.1.13: (b(x, x) - c)^2 is 0 exactly on the surface b(x, x) = c, and each point there is critical
+#
+# Compared with the notes: the values are numbers, so "maximal rank" says that the derivative is not 0. M is a normed space, or a chart of the manifold. In 4.1.10 the
+# scalar product may be each constant metric b, also an indefinite one. That the level set of a regular value is a submanifold (4.1.9) is in level_sets.obt.
+use "level_normal.obt";
+use "derivations.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the definitions ----
+
+# The derivative of f at x is not 0: x is a regular point of f (Definition 4.1.4).
+# Example: f(t) = t^2 on R at t = 1.
+# Counterexample: f(t) = t^2 at t = 0.
+abbrevFm IsRegularPoint (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (x : Vec E) :=
+  (Exists (L : Fun K E (fieldNormed K)) * Both (IsDerivative K E (fieldNormed K) f x L) (IsNonzeroFunctional K E L)) ;
+
+# The derivative of f at x is 0: x is a critical point of f.
+# Example: f(t) = t^2 on R at t = 0.
+# Counterexample: f(t) = t^2 at t = 1.
+abbrevFm IsCriticalPoint (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (x : Vec E) :=
+  (Exists (L : Fun K E (fieldNormed K)) * Both (IsDerivative K E (fieldNormed K) f x L) (Forall (v : Vec E) -> L v = 0)) ;
+
+# Each point x with f(x) = q is regular: q is a regular value of f. This holds also if no such point exists.
+# Example: f(t) = t^2 and q = 1, and also q = -1.
+# Counterexample: f(t) = t^2 and q = 0.
+abbrevFm IsRegularValue (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (q : Scalar) := (Forall (x : Vec E) (e : f x = q) -> IsRegularPoint K E f x) ;
+
+# Some point x with f(x) = q is critical: q is a critical value of f.
+# Example: f(t) = t^2 and q = 0.
+# Counterexample: f(t) = t^2 and q = 1.
+abbrevFm IsCriticalValue (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (q : Scalar) := (Exists (x : Vec E) * Both (f x = q) (IsCriticalPoint K E f x)) ;
+
+Schema regular_point (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (x : Vec E) (L : Fun K E (fieldNormed K)) (l : IsDerivative K E (fieldNormed K) f x L)
+  (v : Vec E) (n : L v ≠ 0) : IsRegularPoint K E f x :=
+  (exists_intro (L. Both (IsDerivative K E (fieldNormed K) f x L) (IsNonzeroFunctional K E L)) L
+    (both (IsDerivative K E (fieldNormed K) f x L) (IsNonzeroFunctional K E L) l (exists_intro (z. L z ≠ 0) v n))) ;
+Schema critical_point (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (x : Vec E) (L : Fun K E (fieldNormed K)) (l : IsDerivative K E (fieldNormed K) f x L)
+  (z : (Forall (v : Vec E) -> L v = 0)) : IsCriticalPoint K E f x :=
+  (exists_intro (L. Both (IsDerivative K E (fieldNormed K) f x L) (Forall (v : Vec E) -> L v = 0)) L
+    (both (IsDerivative K E (fieldNormed K) f x L) (Forall (v : Vec E) -> L v = 0) l z)) ;
+
+# a point is not regular and critical at once, because the derivative is unique
+Schema critical_not_regular (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (x : Vec E) (c : IsCriticalPoint K E f x) (r : IsRegularPoint K E f x) : False :=
+  (exists_elim (L. l. (exists_elim (M. m. (exists_elim (v. n.
+      (n (eq_trans Scalar (M v) (L v) 0 (map_derivative_unique K E (fieldNormed K) f x M L (fst m) (fst l) v) ((snd l) v)))) (snd m))) r)) c) ;
+
+# the derivative of a critical point is 0, whichever way it is found
+Schema critical_derivative (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (x : Vec E) (c : IsCriticalPoint K E f x) (M : Fun K E (fieldNormed K))
+  (m : IsDerivative K E (fieldNormed K) f x M) (v : Vec E) : M v = 0 :=
+  (exists_elim (L. l. (eq_trans Scalar (M v) (L v) 0 (map_derivative_unique K E (fieldNormed K) f x M L m (fst l) v) ((snd l) v))) c) ;
+
+# ---- Example 4.1.7 ----
+
+Schema constant_all_critical (E : NormedSpace K) (q : Scalar) (x : Vec E) : IsCriticalPoint K E (fn (y : Vec E) => q) x :=
+  (critical_point K E (fn (y : Vec E) => q) x (zeroMap K E (fieldNormed K)) (map_derivative_constant K E (fieldNormed K) q x) (fn (v : Vec E) => refl 0)) ;
+Schema constant_critical_value (E : NormedSpace K) (q p : Scalar) (c : IsCriticalValue K E (fn (y : Vec E) => q) p) : p = q :=
+  (exists_elim (x. i. (eq_sym Scalar q p (fst i))) c) ;
+
+# ---- Example 4.1.5: the function t^2 ----
+
+Schema derivative_bounded (f : Fun K (fieldNormed K) (fieldNormed K)) (t : Scalar) (L : Fun K (fieldNormed K) (fieldNormed K))
+  (l : IsDerivative K (fieldNormed K) (fieldNormed K) f t L) : Both (IsDerivative K (fieldNormed K) (fieldNormed K) f t L)
+  (Bounded K (fieldNormed K) (fieldNormed K) L) :=
+  (both (IsDerivative K (fieldNormed K) (fieldNormed K) f t L) (Bounded K (fieldNormed K) (fieldNormed K) L) l
+    ((((fst (snd (finite_like_field K))) (fieldNormed K)) L) (fst l))) ;
+Schema identity_rate (t : Scalar) : IsDerivative K (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => s) t (fn (s : Scalar) => s) :=
+  (map_derivative_linear K (fieldNormed K) (fieldNormed K) (identityMap K (fieldNormed K)) (identity_linear K (fieldNormed K)) t) ;
+# the derivative of f g on the line
+Schema line_product_rate (f g : Fun K (fieldNormed K) (fieldNormed K)) (t : Scalar) (L M : Fun K (fieldNormed K) (fieldNormed K))
+  (l : IsDerivative K (fieldNormed K) (fieldNormed K) f t L) (m : IsDerivative K (fieldNormed K) (fieldNormed K) g t M)
+    : IsDerivative K (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => f s * g s) t (timesDerivative K (fieldNormed K) (fieldNormed K) f g t L M) :=
+  (product_derivative_at K (fieldNormed K) t f L (derivative_bounded K f t L l) g M (derivative_bounded K g t M m)) ;
+
+Schema line_square_rate (t : Scalar) : IsDerivative K (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => s * s) t
+  (timesDerivative K (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => s) (fn (s : Scalar) => s) t (fn (s : Scalar) => s) (fn (s : Scalar) => s)) :=
+  (line_product_rate K (fn (s : Scalar) => s) (fn (s : Scalar) => s) t (fn (s : Scalar) => s) (fn (s : Scalar) => s) (identity_rate K t) (identity_rate K t)) ;
+Schema line_square_value (t v : Scalar) : (timesDerivative K (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => s) (fn (s : Scalar) => s) t
+  (fn (s : Scalar) => s) (fn (s : Scalar) => s)) v = v * t + t * v :=
+  (product_derivative_value K (fieldNormed K) t (fn (s : Scalar) => s) (fn (s : Scalar) => s) (fn (s : Scalar) => s) (fn (s : Scalar) => s) v) ;
+Schema square_critical_zero : IsCriticalPoint K (fieldNormed K) (fn (s : Scalar) => s * s) 0 :=
+  (critical_point K (fieldNormed K) (fn (s : Scalar) => s * s) 0 (timesDerivative K (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => s)
+    (fn (s : Scalar) => s) 0 (fn (s : Scalar) => s) (fn (s : Scalar) => s))
+    (line_square_rate K 0)
+    (fn (v : Scalar) => (eq_trans Scalar ((timesDerivative K (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => s) (fn (s : Scalar) => s) 0
+      (fn (s : Scalar) => s) (fn (s : Scalar) => s)) v) (v * 0 + 0 * v) 0
+      (line_square_value K 0 v) (calc v * 0 + 0 * v = 0 by algebra)))) ;
+Schema square_critical_only_zero (t : Scalar) (c : IsCriticalPoint K (fieldNormed K) (fn (s : Scalar) => s * s) t) : t = 0 :=
+  (half_of_zero K t
+    (calc t + t
+      = 1 * t + t * 1  by (calc t + t = 1 * t + t * 1 by algebra)
+      = (timesDerivative K (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => s) (fn (s : Scalar) => s) t (fn (s : Scalar) => s)
+        (fn (s : Scalar) => s)) 1  by sym line_square_value K t 1
+      = 0  by (critical_derivative K (fieldNormed K) (fn (s : Scalar) => s * s) t c
+        (timesDerivative K (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => s) (fn (s : Scalar) => s) t (fn (s : Scalar) => s) (fn (s : Scalar) => s))
+        (line_square_rate K t) 1))) ;
+
+End ;
+
+Section (K : OrderedField) (t : (rel (ring K))) ;
+open normed_signs K ;
+
+# ---- Example 4.1.6: the function t^2 (t - 1) ----
+
+let sq := (fn (s : Scalar) => s * s) ;
+let less := (fn (s : Scalar) => s + (-1)) ;
+let one' := (fn (s : Scalar) => s + 0) ;
+let sqRate := (timesDerivative K (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => s) (fn (s : Scalar) => s) t (fn (s : Scalar) => s)
+  (fn (s : Scalar) => s)) ;
+let cubic := (fn (s : Scalar) => s * s * (s + (-1))) ;
+let cubicRate := (timesDerivative K (fieldNormed K) (fieldNormed K) sq less t sqRate one') ;
+
+Schema less_one_rate : IsDerivative K (fieldNormed K) (fieldNormed K) less t one' :=
+  (map_derivative_sum K (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => s) (fn (s : Scalar) => -1) t (fn (s : Scalar) => s)
+    (zeroMap K (fieldNormed K) (fieldNormed K)) (identity_rate K t) (map_derivative_constant K (fieldNormed K) (fieldNormed K) (-1) t)) ;
+Schema cubic_rate : IsDerivative K (fieldNormed K) (fieldNormed K) cubic t cubicRate :=
+  (line_product_rate K sq less t sqRate one' (line_square_rate K t) (less_one_rate K t)) ;
+# f'(t) v = (t (3 t - 2)) v
+Schema cubic_rate_value (v : Scalar) : cubicRate v = t * (t + t + t + (-(1 + 1))) * v :=
+  (calc cubicRate v
+    = sqRate v * less t + sq t * one' v  by product_derivative_value K (fieldNormed K) t sq less sqRate one' v
+    = (v * t + t * v) * (t + (-1)) + t * t * (v + 0)  by (eq_map Scalar Scalar (z. z * (t + (-1)) + t * t * (v + 0)) (sqRate v) (v * t + t * v)
+      (line_square_value K t v))
+    = t * (t + t + t + (-(1 + 1))) * v  by (calc (v * t + t * v) * (t + (-1)) + t * t * (v + 0) = t * (t + t + t + (-(1 + 1))) * v by algebra)) ;
+# t is critical if t = 0 or 3 t = 2
+Schema cubic_critical (e : t * (t + t + t + (-(1 + 1))) = 0) : IsCriticalPoint K (fieldNormed K) cubic t :=
+  (critical_point K (fieldNormed K) cubic t cubicRate (cubic_rate K t)
+    (fn (v : Scalar) => (calc cubicRate v
+      = t * (t + t + t + (-(1 + 1))) * v  by cubic_rate_value K t v
+      = 0 * v  by e
+      = 0  by (calc 0 * v = 0 by algebra)))) ;
+Schema cubic_critical_product (c : IsCriticalPoint K (fieldNormed K) cubic t) : t * (t + t + t + (-(1 + 1))) = 0 :=
+  (calc t * (t + t + t + (-(1 + 1)))
+    = t * (t + t + t + (-(1 + 1))) * 1  by (calc t * (t + t + t + (-(1 + 1))) = t * (t + t + t + (-(1 + 1))) * 1 by algebra)
+    = cubicRate 1  by sym cubic_rate_value K t 1
+    = 0  by critical_derivative K (fieldNormed K) cubic t c cubicRate (cubic_rate K t) 1) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema zero_products (a : Scalar) : a * 0 + 0 * a = 0 := (calc a * 0 + 0 * a = 0 by algebra) ;
+Schema other_factor_zero (a b : Scalar) (n : a ≠ 0) (e : a * b = 0) : b = 0 :=
+  (calc b
+    = 1 * b  by (calc b = 1 * b by algebra)
+    = a * inv a * b  by sym finv_right K a n
+    = inv a * (a * b)  by (calc a * inv a * b = inv a * (a * b) by algebra)
+    = inv a * 0  by e
+    = 0  by (calc inv a * 0 = 0 by algebra)) ;
+# a critical point other than 0 has 3 t = 2
+Schema cubic_critical_only (t : Scalar) (c : IsCriticalPoint K (fieldNormed K) (fn (t : Scalar) => t * t * (t + (-1))) t) (n : t ≠ 0) : t + t + t = 1 + 1 :=
+  (calc t + t + t
+    = (t + t + t + (-(1 + 1))) + (1 + 1)  by (calc t + t + t = (t + t + t + (-(1 + 1))) + (1 + 1) by algebra)
+    = 0 + (1 + 1)  by other_factor_zero K t (t + t + t + (-(1 + 1))) n (cubic_critical_product K t c)
+    = 1 + 1  by (calc 0 + (1 + 1) = 1 + 1 by algebra)) ;
+Schema cubic_critical_at (t : Scalar) (e : t + t + t = 1 + 1) : IsCriticalPoint K (fieldNormed K) (fn (t : Scalar) => t * t * (t + (-1))) t :=
+  (cubic_critical K t
+    (calc t * (t + t + t + (-(1 + 1)))
+      = t * ((1 + 1) + (-(1 + 1)))  by e
+      = 0  by (calc t * ((1 + 1) + (-(1 + 1))) = 0 by algebra))) ;
+Schema cubic_critical_zero : IsCriticalPoint K (fieldNormed K) (fn (t : Scalar) => t * t * (t + (-1))) 0 :=
+  (cubic_critical K 0 (calc 0 * (0 + 0 + 0 + (-(1 + 1))) = 0 by algebra)) ;
+Schema cube_values : (1 + 1) * (1 + 1) * ((1 + 1) + (-(1 + 1 + 1))) = -((1 + 1) * (1 + 1)) :=
+  (calc (1 + 1) * (1 + 1) * ((1 + 1) + (-(1 + 1 + 1))) = -((1 + 1) * (1 + 1)) by algebra) ;
+Schema cube_of_value (s : Scalar) (e : s = 1 + 1) : s * s * (s + (-(1 + 1 + 1))) = -((1 + 1) * (1 + 1)) :=
+  (eq_trans Scalar (s * s * (s + (-(1 + 1 + 1)))) ((1 + 1) * (1 + 1) * ((1 + 1) + (-(1 + 1 + 1)))) (-((1 + 1) * (1 + 1)))
+    (eq_map Scalar Scalar (z. z * z * (z + (-(1 + 1 + 1)))) s (1 + 1) e) (cube_values K)) ;
+# the value at 2/3: with s = 3 t the number 27 f(t) is s^2 (s - 3), and this is -4
+Schema cubic_scaled (r t : Scalar) : r * r * r * (t * t * (t + (-1))) = r * t * (r * t) * (r * t + (-r)) :=
+  (calc r * r * r * (t * t * (t + (-1))) = r * t * (r * t) * (r * t + (-r)) by algebra) ;
+Schema three_times (t : Scalar) : (1 + 1 + 1) * t = t + t + t := (calc (1 + 1 + 1) * t = t + t + t by algebra) ;
+Schema cubic_value (t : Scalar) (e : t + t + t = 1 + 1) : (1 + 1 + 1) * (1 + 1 + 1) * (1 + 1 + 1) * (t * t * (t + (-1))) = -((1 + 1) * (1 + 1)) :=
+  (eq_trans Scalar ((1 + 1 + 1) * (1 + 1 + 1) * (1 + 1 + 1) * (t * t * (t + (-1)))) ((1 + 1 + 1) * t * ((1 + 1 + 1) * t) * ((1 + 1 + 1) * t + (-(1 + 1 + 1))))
+    (-((1 + 1) * (1 + 1)))
+    (cubic_scaled K (1 + 1 + 1) t)
+    (cube_of_value K ((1 + 1 + 1) * t) (eq_trans Scalar ((1 + 1 + 1) * t) (t + t + t) (1 + 1) (three_times K t) e))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W))
+  (b : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (m : (IsMetric K E W (fn (x : (el (vecs E))) => b))) (whole : (Forall (x : (el (vecs E))) -> (W x))) ;
+open normed_signs K ;
+
+# ---- Example 4.1.10: the function b(x, x) ----
+
+# a point with b(x, x) not 0 is regular: the derivative in the direction x is 2 b(x, x)
+Schema sphere_point_regular (x : Vec E) (n : (b x) x ≠ 0) : IsRegularPoint K E (squareOf K E b) x :=
+  (exists_intro (L. Both (IsDerivative K E (fieldNormed K) (squareOf K E b) x L) (IsNonzeroFunctional K E L)) ((squareRate K E b) x)
+    (both (IsDerivative K E (fieldNormed K) (squareOf K E b) x ((squareRate K E b) x)) (IsNonzeroFunctional K E ((squareRate K E b) x))
+      (square_derivative K E hE W b m o x (whole x)) (rate_not_zero K E W b m x (whole x) ((b x) x) (refl ((b x) x)) n))) ;
+Schema sphere_value_regular (q : Scalar) (n : q ≠ 0) : IsRegularValue K E (squareOf K E b) q :=
+  (fn (x : Vec E) (e : (squareOf K E b) x = q) =>
+    (sphere_point_regular K E hE W o b m whole x (fn (z : (b x) x = 0) => (n (eq_trans Scalar q ((b x) x) 0 (eq_sym Scalar ((b x) x) q e) z))))) ;
+Schema rate_at_centre (v : Vec E) : ((squareRate K E b) 0_E) v = 0 :=
+  (calc ((squareRate K E b) 0_E) v
+    = 0 + 0  by (eq_map2 Scalar Scalar Scalar (x. y. x + y) ((b v) 0_E) 0 ((b 0_E) v) 0
+        (linear_zero K E (fieldNormed K) (b v) (metric_linear_right K E W (fn (x : Vec E) => b) m v (whole v) v))
+        (linear_zero K E (fieldNormed K) (fn (y : Vec E) => (b y) v) (metric_linear_left K E W (fn (x : Vec E) => b) m v (whole v) v)))
+    = 0  by (calc 0 + 0 = 0 by algebra)) ;
+Schema sphere_centre_critical : IsCriticalPoint K E (squareOf K E b) 0_E :=
+  (critical_point K E (squareOf K E b) 0_E ((squareRate K E b) 0_E) (square_derivative K E hE W b m o 0_E (whole 0_E))
+    (fn (v : Vec E) => rate_at_centre K E hE W o b m whole v)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W))
+  (b : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (m : (IsMetric K E W (fn (x : (el (vecs E))) => b))) (whole : (Forall (x : (el (vecs E))) -> (W x)))
+    (c : (rel (ring K))) ;
+open normed_signs K ;
+
+# ---- Example 4.1.13: the square of b(x, x) - c ----
+
+# The function b(x, x) - c.
+# Example: The scalar product of R^2 and c = 1: x^2 + y^2 - 1.
+abbrevTerm levelGap : Fun K E (fieldNormed K) := (fn (x : Vec E) => (b x) x + (-c)) ;
+
+# The derivative of b(x, x) - c at x.
+# Example: The scalar product of R^2 at (1, 0): u to 2 u_1.
+abbrevTerm gapRate (x : Vec E) : Fun K E (fieldNormed K) := (fn (v : Vec E) => ((squareRate K E b) x) v + 0) ;
+Schema gap_derivative (x : Vec E) : Both (IsDerivative K E (fieldNormed K) (levelGap K E hE W o b m whole c) x (gapRate K E hE W o b m whole c x))
+  (Bounded K E (fieldNormed K) (gapRate K E hE W o b m whole c x)) :=
+  ((fn (d : IsDerivative K E (fieldNormed K) (levelGap K E hE W o b m whole c) x (gapRate K E hE W o b m whole c x)) =>
+      (both (IsDerivative K E (fieldNormed K) (levelGap K E hE W o b m whole c) x (gapRate K E hE W o b m whole c x))
+        (Bounded K E (fieldNormed K) (gapRate K E hE W o b m whole c x)) d ((((fst (snd hE)) (fieldNormed K)) (gapRate K E hE W o b m whole c x)) (fst d))))
+    (map_derivative_sum K E (fieldNormed K) (squareOf K E b) (fn (y : Vec E) => -c) x ((squareRate K E b) x) (zeroMap K E (fieldNormed K))
+      (square_derivative K E hE W b m o x (whole x)) (map_derivative_constant K E (fieldNormed K) (-c) x))) ;
+Schema gap_zero (x : Vec E) (e : (b x) x = c) : (levelGap K E hE W o b m whole c) x = 0 :=
+  (calc (b x) x + (-c)
+    = c + (-c)  by e
+    = 0  by (calc c + (-c) = 0 by algebra)) ;
+
+# each point with b(x, x) = c is critical for (b(x, x) - c)^2
+Schema squared_level_critical (x : Vec E) (e : (b x) x = c) : IsCriticalPoint K E
+  (multiplied K E (levelGap K E hE W o b m whole c) (levelGap K E hE W o b m whole c)) x :=
+  (critical_point K E (multiplied K E (levelGap K E hE W o b m whole c) (levelGap K E hE W o b m whole c)) x
+    (timesDerivative K E (fieldNormed K) (levelGap K E hE W o b m whole c) (levelGap K E hE W o b m whole c) x (gapRate K E hE W o b m whole c x)
+    (gapRate K E hE W o b m whole c x))
+    (product_derivative_at K E x (levelGap K E hE W o b m whole c) (gapRate K E hE W o b m whole c x) (gap_derivative K E hE W o b m whole c x)
+      (levelGap K E hE W o b m whole c) (gapRate K E hE W o b m whole c x) (gap_derivative K E hE W o b m whole c x))
+    (fn (v : Vec E) => (calc (timesDerivative K E (fieldNormed K) (levelGap K E hE W o b m whole c) (levelGap K E hE W o b m whole c) x
+      (gapRate K E hE W o b m whole c x) (gapRate K E hE W o b m whole c x)) v
+      = (gapRate K E hE W o b m whole c x) v * (levelGap K E hE W o b m whole c) x + (levelGap K E hE W o b m whole c) x *
+        (gapRate K E hE W o b m whole c x) v  by product_derivative_value K E x (levelGap K E hE W o b m whole c) (levelGap K E hE W o b m whole c)
+        (gapRate K E hE W o b m whole c x) (gapRate K E hE W o b m whole c x) v
+      = (gapRate K E hE W o b m whole c x) v * 0 + 0 * (gapRate K E hE W o b m whole c x) v
+          by (eq_map Scalar Scalar (z. (gapRate K E hE W o b m whole c x) v * z + z * (gapRate K E hE W o b m whole c x) v)
+            ((levelGap K E hE W o b m whole c) x) 0 (gap_zero K E hE W o b m whole c x e))
+      = 0  by (zero_products K ((gapRate K E hE W o b m whole c x) v))))) ;
+Schema squared_level (x : Vec E) (e : (b x) x = c) : (multiplied K E (levelGap K E hE W o b m whole c) (levelGap K E hE W o b m whole c)) x = 0 :=
+  (calc (levelGap K E hE W o b m whole c) x * (levelGap K E hE W o b m whole c) x
+    = 0 * 0  by (eq_map Scalar Scalar (z. z * z) ((levelGap K E hE W o b m whole c) x) 0 (gap_zero K E hE W o b m whole c x e))
+    = 0  by (calc 0 * 0 = 0 by algebra)) ;
+
+Schema squared_level_only (x : Vec E) (e : (multiplied K E (levelGap K E hE W o b m whole c) (levelGap K E hE W o b m whole c)) x = 0) : (b x) x = c :=
+  (calc (b x) x
+    = (b x) x + (-c) + c  by (calc (b x) x = (b x) x + (-c) + c by algebra)
+    = 0 + c  by fsquare_zero K ((b x) x + (-c)) e
+    = c  by (calc 0 + c = c by algebra)) ;
+
+End ;

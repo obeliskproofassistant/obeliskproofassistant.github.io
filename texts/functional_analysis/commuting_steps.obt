@@ -1,0 +1,40 @@
+# texts/functional_analysis/commuting_steps.obt
+# A bounded linear map B that keeps an operator commutes with the semigroup of the operator, and the other way round.
+# It is used for the multiplication by a number (stone_converse.obt) and for commuting operators (commuting_operators.obt).
+#
+# How to read the names (P x y is the graph of the operator, J(h) = (1 + h P)^(-1) its step family, T a semigroup):
+#   step_map_commutes        B (J(h) w) = J(h) (B w), if P x y gives P (B x) (B y)
+#   semigroup_commutes   B (T(r) x) = T(r) (B x) for the limit T of the steps
+#   slope_kept           if B commutes with T, then with -y also -(B y) is a slope: of T(t) (B x) at t = 0
+use "hille_yosida.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Section (B : Fun K E E) (m : IsLinear K E E B) (c : Scalar) (c0 : 0 <= c) (b : BoundedBy K E E B c) ;
+Section (P(x : Vec E)(y : Vec E) : prop) (J : TimeFamily K E) (k : IsStepFamily K E (x. y. P x y) J) (keep : (Forall (x y : Vec E) (r : P x y) -> P (B x) (B y))) ;
+Schema step_commutes_from (h : Scalar) (h0 : 0 <= h) (w x y : Vec E) (r : P x y) (e : x +_E h \Scaling_E y =_E w) : (J h) (B w) =_E B x :=
+  (eq_trans (Vec E) ((J h) (B w)) ((J h) (B x +_E h \Scaling_E (B y))) (B x) (eq_map (Vec E) (Vec E) (z. (J h) z) (B w) (B x +_E h \Scaling_E (B y)) (calc B w =_E B (x +_E h \Scaling_E y) by sym e =_E B x +_E B (h \Scaling_E y) by (fst m) x (h \Scaling_E y) =_E B x +_E h \Scaling_E (B y) by (snd m) h y))
+    (step_back K E (x. y. P x y) J k h h0 (B x) (B y) (keep x y r))) ;
+Schema step_map_commutes (h : Scalar) (h0 : 0 <= h) (w : Vec E) : B ((J h) w) =_E (J h) (B w) :=
+  (or_elim (h = 0) (0 < h) (B ((J h) w) =_E (J h) (B w)) (e. (eq_trans (Vec E) (B ((J h) w)) (B w) ((J h) (B w)) (eq_map (Vec E) (Vec E) (z. B z) ((J h) w) w (eq_trans (Vec E) ((J h) w) ((J 0) w) w (family_at K E J h 0 e w) ((fst (snd k)) w)))
+      (eq_sym (Vec E) ((J h) (B w)) (B w) (eq_trans (Vec E) ((J h) (B w)) ((J 0) (B w)) (B w) (family_at K E J h 0 e (B w)) ((fst (snd k)) (B w))))))
+    (p. (exists_elim (y. a. eq_sym (Vec E) ((J h) (B w)) (B ((J h) w)) (step_commutes_from K E B m c c0 b (x. y. P x y) J k keep h h0 w ((J h) w) y (fst a) (snd a))) (step_forward K E (x. y. P x y) J k h p w))) (fzero_or_pos K h h0)) ;
+Schema semigroup_commutes (T : TimeFamily K E) (l : IsStepLimit K E J T) (r : Scalar) (r0 : 0 <= r) (x : Vec E) : B ((T r) x) =_E (T r) (B x) :=
+  (limit_commutes K E J T l B m c c0 b (fn (h : Scalar) (h0 : 0 <= h) (w : Vec E) => step_map_commutes K E B m c c0 b (x. y. P x y) J k keep h h0 w) r r0 x) ;
+End ;
+Schema image_of_slope_step (h : Scalar) (u x y : Vec E) : B (u -_E (x -_E h \Scaling_E y)) =_E B u -_E (B x -_E h \Scaling_E (B y)) :=
+  (eq_trans (Vec E) (B (u -_E (x -_E h \Scaling_E y))) (B u -_E B (x -_E h \Scaling_E y)) (B u -_E (B x -_E h \Scaling_E (B y))) (linear_sub K E E B m u (x -_E h \Scaling_E y)) (eq_map (Vec E) (Vec E) (z. B u -_E z) (B (x -_E h \Scaling_E y)) (B x -_E h \Scaling_E (B y))
+    (eq_trans (Vec E) (B (x -_E h \Scaling_E y)) (B x -_E B (h \Scaling_E y)) (B x -_E h \Scaling_E (B y)) (linear_sub K E E B m x (h \Scaling_E y)) (eq_map (Vec E) (Vec E) (z. B x -_E z) (B (h \Scaling_E y)) (h \Scaling_E (B y)) ((snd m) h y))))) ;
+Schema image_stays_near (h a e : Scalar) (h0 : 0 <= h) (q : a * c <= e) (u x y : Vec E) (i : IsNear K E (h * a) u (x -_E h \Scaling_E y)) : IsNear K E (h * e) (B u) (B x -_E h \Scaling_E (B y)) :=
+  (calc |B u -_E (B x -_E h \Scaling_E (B y))|_E = |B (u -_E (x -_E h \Scaling_E y))|_E by sym image_of_slope_step K E B m c c0 b h u x y in Vec E
+    <= c * |u -_E (x -_E h \Scaling_E y)|_E by b (u -_E (x -_E h \Scaling_E y))
+    <= c * (h * a) by fmul_le K (|u -_E (x -_E h \Scaling_E y)|_E) (h * a) c c0 i
+    = h * (a * c) by algebra
+    <= h * e by fmul_le K (a * c) e h h0 q) ;
+Schema slope_kept (T : TimeFamily K E) (u : (Forall (h : Scalar) (h0 : 0 <= h) (x : Vec E) -> B ((T h) x) =_E (T h) (B x))) (x y : Vec E) (s : HasSlope0 K E T x y) : HasSlope0 K E T (B x) (B y) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (a. q. exists_elim (d. i. exists_intro (d. (Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((T h) (B x)) (B x -_E h \Scaling_E (B y))))) d
+    (both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((T h) (B x)) (B x -_E h \Scaling_E (B y))) (fst i) (fn (h : Scalar) (h0 : 0 <= h) (j : h <= d) => transport (Vec E) (z. IsNear K E (h * e) z (B x -_E h \Scaling_E (B y))) (B ((T h) x)) ((T h) (B x)) (u h h0 x)
+      (image_stays_near K E B m c c0 b h a e h0 (snd (snd q)) ((T h) x) x y ((snd i) h h0 j)))))
+    (s a (fst q))) (small_factor K c e c0 e0)) ;
+End ;
+End ;

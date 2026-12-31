@@ -1,0 +1,217 @@
+# texts/functional_analysis/plane_space.obt
+# A space of functions on the plane, given by laws: a map Phi from the tame functions f(x, y) to the vectors of an inner product space.
+#
+# How to read the names (IsTame: tame_functions.obt; copyOf: bump_copies.obt):
+#   IsPlaneMap Phi Ar      Phi is linear on tame functions, and |Phi f|^2 <= H^2 Ar r r', if |f| <= H, and f(x, y) = 0 for |x| >= r and for |y| >= r'
+#   copyProduct s b t c   the function F(s x - b) F(t y - c)
+#   inPlaneSpan Ok v      v is a combination of vectors Phi (copyProduct s b t c) with Ok b c
+# Proved:
+# - phi_near, phi_same: Phi f is near Phi g if f is near g on a bounded set, and depends only on the values of f;
+# - plane_sum_in_span: Phi of a grid sum of f is in the span, if f is 0 at the points of the grid that are not Ok.
+#
+# [WHY] The laws do not mention an integral. L^2 of the plane fulfils them, and the example of Nelson needs nothing else.
+use "tame_functions.obt" ;
+use "reflected_group.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema value_of_diff (a b : Scalar) : a + (-1) * b = a - b := (calc a + (-1) * b = a - b by algebra) ;
+Schema equal_values_gap (a b : Scalar) (e : a = b) : a - b = 0 := (calc a - b = b - b by e at a = 0 by algebra) ;
+Schema plane_sum_form (F : (Pi (x : Scalar) -> Scalar)) (f : (Pi (x y : Scalar) -> Scalar)) (s a : Scalar) (n : Nat) (x y : Scalar)
+    : psum K (fn (j : Nat) => (copyOf K F s (gridShift K s a j)) x * psum K
+      (fn (k : Nat) => (copyOf K F s (gridShift K s a k)) y * f (gridNode K s a j) (gridNode K s a k)) n) n = (planeSum K F f s a n) x y :=
+      (refl ((planeSum K F f s a n) x y)) ;
+Schema zero_square_bound (q : Scalar) : 0 * 0 * q = 0 := (calc 0 * 0 * q = 0 by algebra) ;
+Schema diff_of_zeros : 0 + (-1) * 0 = 0 := (calc 0 + (-1) * 0 = 0 by algebra) ;
+Schema term_added (w a u c : Scalar) : w * a + c * (w * u) = w * (a + u * c) := (calc w * a + c * (w * u) = w * (a + u * c) by algebra) ;
+Schema zero_multiple_value (c u : Scalar) (e : c = 0) : 0 = c * u := (calc 0 = 0 * u by algebra = c * u by sym e at 0) ;
+# a scale s that is at least 1 and at least m, for which B / s^2 is at most e
+Schema fine_scale (B e m : Scalar) (B0 : 0 <= B) (e0 : 0 < e) (m0 : 0 <= m) : (Exists (s : Scalar) * Both (Both (1 <= s) (m <= s)) (inv s * (inv s * B) <= e))
+  :=
+  proof
+    let r := (B * inv e)
+    have r0 : 0 <= r by fmul_nonneg K B (inv e) B0 (fst (finv_pos K e e0))
+    let s := (1 + (m + r))
+    have s1 : 1 <= s by fle_add_nonneg K 1 (m + r) (fadd_nonneg K m r m0 r0)
+    have sm : m <= s by fle_trans K m (m + r) s (fle_add_nonneg K m r r0) (second_bound_below_sum K 1 (m + r) (one_at_least_zero K))
+    have sr : r <= s by fle_trans K r (m + r) s (second_bound_below_sum K m r m0) (second_bound_below_sum K 1 (m + r) (one_at_least_zero K))
+    have s0 : 0 < s by flt_le_trans K 0 1 s (fzero_lt_one K) s1
+    have i0 : 0 <= inv s by fst (finv_pos K s s0)
+    have i1 : inv s <= 1 by (calc inv s = inv s * 1 by algebra <= inv s * s by fmul_le K 1 s (inv s) i0 s1 = 1 by finv_left K s (fpos_ne_zero K s s0))
+    have b : B <= e * s by (calc B = 1 * B by algebra = inv e * e * B by sym finv_left K e
+      (fpos_ne_zero K e e0) at 1 = e * r by algebra <= e * s by fmul_le K r s e (fst e0) sr)
+    have c : inv s * B <= e by (calc inv s * B <= inv s * (e * s) by fmul_le K B (e * s) (inv s) i0 b = inv s * s * e by algebra = 1 * e by finv_left K s
+      (fpos_ne_zero K s s0) at inv s * s = e by algebra)
+    have d : inv s * (inv s * B) <= e by (calc inv s * (inv s * B) <= 1 * (inv s * B) by fmul_le_right K (inv s) 1 (inv s * B)
+      (fmul_nonneg K (inv s) B i0 B0) i1 = inv s * B by algebra <= e by c)
+    show (Exists (s : Scalar) * Both (Both (1 <= s) (m <= s)) (inv s * (inv s * B) <= e)) by exists_intro
+      (s. Both (Both (1 <= s) (m <= s)) (inv s * (inv s * B) <= e)) s (both (Both (1 <= s) (m <= s)) (inv s * (inv s * B) <= e)
+      (both (1 <= s) (m <= s) s1 sm) d)
+  qed ;
+Schema times_one_value (x : Scalar) : x * 1 = x := (calc x * 1 = x by algebra) ;
+Schema strip_weight (N A w : Scalar) : N * N * (A * (N * w)) = N * N * (A * N) * w := (calc N * N * (A * (N * w)) = N * N * (A * N) * w by algebra) ;
+Schema error_product (N i A r : Scalar) : (N * i + N * i) * (N * i + N * i) * (A * (r * r)) = i * (i * ((N + N) * (N + N) * (A * (r * r)))) :=
+  (calc (N * i + N * i) * (N * i + N * i) * (A * (r * r)) = i * (i * ((N + N) * (N + N) * (A * (r * r)))) by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema opposite_multiple_value (x : Vec) : complex (-_R 1_R) \Scaling x = - x :=
+  (eq_trans Vec (complex (-_R 1_R) \Scaling x) (- (complex 1_R \Scaling x)) (- x)
+    (group_hom_neg R (vectors E) (r. complex r \Scaling x) (a. b. eq_trans Vec (complex (a +_R b) \Scaling x) ((complex a +_C complex b) \Scaling x)
+    (complex a \Scaling x + complex b \Scaling x)
+    (eq_map Complex Vec (z. z \Scaling x) (complex (a +_R b)) (complex a +_C complex b) (creal_add E a b))
+      (scale_sum_of_scalars E (complex a) (complex b) x)) 1_R) (eq_map Vec Vec (z. - z) (complex 1_R \Scaling x) x (scale_one E x))) ;
+Schema numbers_swap (a b : Complex) (x : Vec) : a \Scaling (b \Scaling x) = b \Scaling (a \Scaling x) :=
+  (eq_trans Vec (a \Scaling (b \Scaling x)) ((a *_C b) \Scaling x) (b \Scaling (a \Scaling x)) (scale_product E a b x)
+    (eq_trans Vec ((a *_C b) \Scaling x) ((b *_C a) \Scaling x) (b \Scaling (a \Scaling x))
+    (eq_map Complex Vec (z. z \Scaling x) (a *_C b) (b *_C a) (rmul_comm (cf_ring (field_of E)) a b))
+      (eq_sym Vec (b \Scaling (a \Scaling x)) ((b *_C a) \Scaling x) (scale_product E b a x)))) ;
+End ;
+
+Section (E : InnerProductSpace) (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E))) (Ar : el (Rx E)) ;
+open inner_signs E ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let Tame f := (IsTame Reals f) ;
+# Example: L^2(R^2), Phi f = the class of f, and Ar = 4.
+# Counterexample: Phi f = the class of |f|, which is not linear.
+abbrevFm IsPlaneMap := (Both (0_R <=_R Ar) (Both (Both (Forall (f g : PlaneMap) (t : Tame f) (t' : Tame g) -> Phi
+  (fn (x y : Real) => f x y +_R g x y) = Phi f + Phi g)
+    (Forall (c : Real) (f : PlaneMap) (t : Tame f) -> Phi (fn (x y : Real) => c *_R f x y) = complex c \Scaling Phi f))
+  (Forall (H r r' : Real) (r0 : 0_R <=_R r) (r1 : 0_R <=_R r') (f : PlaneMap) (t : Tame f) (b : (Forall (x y : Real) -> fabs Reals (f x y) <=_R H))
+    (z : (Forall (x y : Real) (k : r <=_R fabs Reals x) -> f x y =_R 0_R)) (z' : (Forall (x y : Real) (k : r' <=_R fabs Reals y) -> f x y =_R 0_R))
+    -> sqnorm (Phi f) <=_R H *_R H *_R (Ar *_R (r *_R r'))))) ;
+Section (m : IsPlaneMap E Phi Ar) ;
+Schema tame_opposite (f : PlaneMap) (t : Tame f) : Tame (fn (x y : Real) => (-_R 1_R) *_R f x y) := (tame_multiple Reals (-_R 1_R) f t) ;
+let Diff f g := (fn (x y : Real) => f x y +_R (-_R 1_R) *_R g x y) ;
+Schema tame_diff (f g : PlaneMap) (t : Tame f) (t' : Tame g) : Tame (Diff f g) :=
+  (tame_sum Reals f (fn (x y : Real) => (-_R 1_R) *_R g x y) t (tame_opposite E Phi Ar m g t')) ;
+Schema phi_diff (f g : PlaneMap) (t : Tame f) (t' : Tame g) : Phi (Diff f g) = Phi f - Phi g :=
+  (eq_trans Vec (Phi (Diff f g)) (Phi f + Phi (fn (x y : Real) => (-_R 1_R) *_R g x y)) (Phi f - Phi g)
+    ((fst (fst (snd m))) f (fn (x y : Real) => (-_R 1_R) *_R g x y) t (tame_opposite E Phi Ar m g t'))
+    (eq_map Vec Vec (z. Phi f + z) (Phi (fn (x y : Real) => (-_R 1_R) *_R g x y)) (- Phi g)
+      (eq_trans Vec (Phi (fn (x y : Real) => (-_R 1_R) *_R g x y)) (complex (-_R 1_R) \Scaling Phi g) (- Phi g) ((snd (fst (snd m))) (-_R 1_R) g t')
+      (opposite_multiple_value E (Phi g))))) ;
+# See the head of the file.
+Schema phi_near (f g : PlaneMap) (t : Tame f) (t' : Tame g) (H r r' : Real) (r0 : 0_R <=_R r) (r1 : 0_R <=_R r') (b : (Forall (x y : Real) -> fabs Reals (f x y -_R g x y) <=_R H))
+  (z : (Forall (x y : Real) (k : r <=_R fabs Reals x) -> f x y =_R g x y)) (z' : (Forall (x y : Real) (k : r' <=_R fabs Reals y) -> f x y =_R g x y)) : dsq E
+    (Phi f) (Phi g) <=_R H *_R H *_R (Ar *_R (r *_R r')) :=
+  (transport Vec (v. sqnorm v <=_R H *_R H *_R (Ar *_R (r *_R r'))) (Phi (Diff f g)) (Phi f - Phi g) (phi_diff E Phi Ar m f g t t')
+    ((snd (snd m)) H r r' r0 r1 (Diff f g) (tame_diff E Phi Ar m f g t t')
+      (fn (x y : Real) => transport Real (w. fabs Reals w <=_R H) (f x y -_R g x y) (f x y +_R (-_R 1_R) *_R g x y)
+        (eq_sym Real (f x y +_R (-_R 1_R) *_R g x y) (f x y -_R g x y) (value_of_diff Reals (f x y) (g x y))) (b x y))
+      (fn (x y : Real) (k : r <=_R fabs Reals x) => eq_trans Real (f x y +_R (-_R 1_R) *_R g x y) (f x y -_R g x y) 0_R (value_of_diff Reals (f x y) (g x y))
+        (equal_values_gap Reals (f x y) (g x y) (z x y k)))
+      (fn (x y : Real) (k : r' <=_R fabs Reals y) => eq_trans Real (f x y +_R (-_R 1_R) *_R g x y) (f x y -_R g x y) 0_R (value_of_diff Reals (f x y) (g x y))
+        (equal_values_gap Reals (f x y) (g x y) (z' x y k))))) ;
+Schema phi_same (f g : PlaneMap) (t : Tame f) (t' : Tame g) (e : (Forall (x y : Real) -> f x y =_R g x y)) : Phi f = Phi g :=
+  (dsq_definite E (Phi f) (Phi g) (fle_antisym Reals (dsq E (Phi f) (Phi g)) 0_R
+    (transport Real (w. dsq E (Phi f) (Phi g) <=_R w) (0_R *_R 0_R *_R (Ar *_R (0_R *_R 0_R))) 0_R (zero_square_bound Reals (Ar *_R (0_R *_R 0_R)))
+      (phi_near E Phi Ar m f g t t' 0_R 0_R 0_R (fle_refl Reals 0_R) (fle_refl Reals 0_R)
+      (fn (x y : Real) => transport Real (w. w <=_R 0_R) 0_R (fabs Reals (f x y -_R g x y))
+        (eq_sym Real (fabs Reals (f x y -_R g x y)) 0_R (eq_trans Real (fabs Reals (f x y -_R g x y)) (fabs Reals 0_R) 0_R
+        (eq_map Real Real (w. fabs Reals w) (f x y -_R g x y) 0_R (equal_values_gap Reals (f x y) (g x y) (e x y))) (fabs_zero Reals))) (fle_refl Reals 0_R))
+          (fn (x y : Real) (k : 0_R <=_R fabs Reals x) => e x y) (fn (x y : Real) (k : 0_R <=_R fabs Reals y) => e x y)))
+    (square_nonneg E (Phi f - Phi g)))) ;
+Schema phi_zero : Phi (fn (x y : Real) => 0_R) = 0 :=
+  proof
+    let o := (fn (x y : Real) => 0_R)
+    have t : Tame o by zero_is_tame Reals
+    have a : Phi (Diff o o) = Phi o - Phi o by phi_diff E Phi Ar m o o t t
+    have b : Phi (Diff o o) = Phi o by phi_same E Phi Ar m (Diff o o) o (tame_diff E Phi Ar m o o t t) t (fn (x y : Real) => diff_of_zeros Reals)
+    show Phi o = 0 by eq_trans Vec (Phi o) (Phi (Diff o o)) 0 (eq_sym Vec (Phi (Diff o o)) (Phi o) b)
+      (eq_trans Vec (Phi (Diff o o)) (Phi o - Phi o) 0 a (calc Phi o - Phi o = 0 by algebra))
+  qed ;
+Section (F : (Pi (x : el (Rx E)) -> el (Rx E))) (h : IsHump (cf_reals (field_of E)) F) (Ok : (Pi (b c : el (Rx E)) -> prop)) ;
+# Example: F a hump, s = t = 2 and b = c = 1: the product is 0 outside of the square ]0, 1[ x ]0, 1[.
+abbrevTerm copyProduct (s b t c : Real) : PlaneMap := (fn (x y : Real) => (copyOf Reals F s b) x *_R (copyOf Reals F t c) y) ;
+let Cp s b t c := (copyProduct E Phi Ar m F h Ok s b t c) ;
+# Example: Ok b c says 1 < |c|: the span of the products that are 0 for all y near 0.
+# Counterexample: for the same Ok the vector Phi (copyProduct 1 0 1 0) is not in the span.
+abbrevTerm inPlaneSpan : (Pi (v : Vec) -> prop) := (fn (v : Vec) => (Forall (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0)
+  (g : (Forall (s b t c : Real) (s0 : pos E s) (t0 : pos E t) (o : Ok b c) -> N (Phi (Cp s b t c)))) -> N v)) ;
+let S := (inPlaneSpan E Phi Ar m F h Ok) ;
+let Gens N := (Forall (s b t c : Real) (s0 : pos E s) (t0 : pos E t) (o : Ok b c) -> N (Phi (Cp s b t c))) ;
+Schema copy_product_tame (s b t c : Real) (s0 : pos E s) (t0 : pos E t) : Tame (Cp s b t c) :=
+  (products_are_tame Reals (copyBound Reals F h s s0 b) (copyBound Reals F h t t0 c) (copyOf Reals F s b) (copyOf Reals F t c)
+    (copies_are_line_tame Reals F h s s0 b) (copies_are_line_tame Reals F h t t0 c)) ;
+Schema span_zero_vector : S 0 := (fn (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0) (g : Gens N) => z) ;
+Schema span_of_product (s b t c : Real) (s0 : pos E s) (t0 : pos E t) (o : Ok b c) : S (Phi (Cp s b t c)) :=
+  (fn (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0) (g : Gens N) => g s b t c s0 t0 o) ;
+Schema plane_span_linear : IsLinearDomain E (x. S x) :=
+  (both (Forall (x y : Vec) (a : S x) (b : S y) -> S (x + y)) (Forall (c : Complex) (x : Vec) (a : S x) -> S (c \Scaling x))
+    (fn (x y : Vec) (a : S x) (b : S y) (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0) (g : Gens N) => (fst l) x y (a N l z g)
+      (b N l z g))
+    (fn (c : Complex) (x : Vec) (a : S x) (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0) (g : Gens N) => (snd l) c x (a N l z g))) ;
+# ---- functions with Phi f in the span ----
+let Good f := (Both (Tame f) (S (Phi f))) ;
+Schema good_sum_function (f g : PlaneMap) (a : Good f) (b : Good g) : Good (fn (x y : Real) => f x y +_R g x y) :=
+  (both (Tame (fn (x y : Real) => f x y +_R g x y)) (S (Phi (fn (x y : Real) => f x y +_R g x y))) (tame_sum Reals f g (fst a) (fst b))
+    (transport Vec (v. S v) (Phi f + Phi g) (Phi (fn (x y : Real) => f x y +_R g x y))
+      (eq_sym Vec (Phi (fn (x y : Real) => f x y +_R g x y)) (Phi f + Phi g) ((fst (fst (snd m))) f g (fst a) (fst b)))
+      ((fst (plane_span_linear E Phi Ar m F h Ok)) (Phi f) (Phi g) (snd a) (snd b)))) ;
+Schema good_same_function (f g : PlaneMap) (e : (Forall (x y : Real) -> f x y =_R g x y)) (a : Good f) : Good g :=
+  ((fn (t : Tame g) => both (Tame g) (S (Phi g)) t (transport Vec (v. S v) (Phi f) (Phi g) (phi_same E Phi Ar m f g (fst a) t e) (snd a)))
+    (same_values_tame Reals f g e (fst a))) ;
+Schema good_zero_function : Good (fn (x y : Real) => 0_R) :=
+  (both (Tame (fn (x y : Real) => 0_R)) (S (Phi (fn (x y : Real) => 0_R))) (zero_is_tame Reals)
+    (transport Vec (v. S v) 0 (Phi (fn (x y : Real) => 0_R)) (eq_sym Vec (Phi (fn (x y : Real) => 0_R)) 0 (phi_zero E Phi Ar m))
+    (span_zero_vector E Phi Ar m F h Ok))) ;
+Schema good_term (d s b t c : Real) (s0 : pos E s) (t0 : pos E t) (o : Or (d =_R 0_R) (Ok b c)) : Good (fn (x y : Real) => d *_R (Cp s b t c) x y) :=
+  (or_elim (d =_R 0_R) (Ok b c) (Good (fn (x y : Real) => d *_R (Cp s b t c) x y))
+    (e. good_same_function E Phi Ar m F h Ok (fn (x y : Real) => 0_R) (fn (x y : Real) => d *_R (Cp s b t c) x y)
+      (fn (x y : Real) => zero_multiple_value Reals d ((Cp s b t c) x y) e) (good_zero_function E Phi Ar m F h Ok))
+    (k. both (Tame (fn (x y : Real) => d *_R (Cp s b t c) x y)) (S (Phi (fn (x y : Real) => d *_R (Cp s b t c) x y)))
+      (tame_multiple Reals d (Cp s b t c) (copy_product_tame E Phi Ar m F h Ok s b t c s0 t0))
+      (transport Vec (v. S v) (complex d \Scaling Phi (Cp s b t c)) (Phi (fn (x y : Real) => d *_R (Cp s b t c) x y))
+        (eq_sym Vec (Phi (fn (x y : Real) => d *_R (Cp s b t c) x y)) (complex d \Scaling Phi (Cp s b t c))
+        ((snd (fst (snd m))) d (Cp s b t c) (copy_product_tame E Phi Ar m F h Ok s b t c s0 t0)))
+        ((snd (plane_span_linear E Phi Ar m F h Ok)) (complex d) (Phi (Cp s b t c)) (span_of_product E Phi Ar m F h Ok s b t c s0 t0 k)))) o) ;
+# ---- grid sums ----
+Schema good_extended (a p v : (Pi (x : Real) -> Real)) (c : Real) (i : Good (fn (x y : Real) => a x *_R p y))
+  (g : Good (fn (x y : Real) => c *_R (a x *_R v y))) : Good (fn (x y : Real) => a x *_R (p y +_R v y *_R c)) :=
+  (good_same_function E Phi Ar m F h Ok (fn (x y : Real) => a x *_R p y +_R c *_R (a x *_R v y)) (fn (x y : Real) => a x *_R (p y +_R v y *_R c))
+    (fn (x y : Real) => term_added Reals (a x) (p y) (v y) c)
+    (good_sum_function E Phi Ar m F h Ok (fn (x y : Real) => a x *_R p y) (fn (x y : Real) => c *_R (a x *_R v y)) i g)) ;
+Schema good_zero_row (a : (Pi (x : Real) -> Real)) : Good (fn (x y : Real) => a x *_R 0_R) :=
+  (good_same_function E Phi Ar m F h Ok (fn (x y : Real) => 0_R) (fn (x y : Real) => a x *_R 0_R)
+    (fn (x y : Real) => eq_sym Real (a x *_R 0_R) 0_R (multiple_of_zero_value Reals (a x) 0_R (refl 0_R))) (good_zero_function E Phi Ar m F h Ok)) ;
+Schema good_added (g : (Pi (j : Nat) -> PlaneMap)) (n : Nat) (i : Good (fn (x y : Real) => psum Reals (fn (j : Nat) => g j x y) n)) (k : Good (g n)) : Good
+  (fn (x y : Real) => psum Reals (fn (j : Nat) => g j x y) (succ n)) :=
+  (good_sum_function E Phi Ar m F h Ok (fn (x y : Real) => psum Reals (fn (j : Nat) => g j x y) n) (g n) i k) ;
+Schema good_total (g : (Pi (j : Nat) -> PlaneMap)) (k : (Forall (j : Nat) -> Good (g j))) (n : Nat) : Good
+  (fn (x y : Real) => psum Reals (fn (j : Nat) => g j x y) n) :=
+  (nat_rec (n. Good (fn (x y : Real) => psum Reals (fn (j : Nat) => g j x y) n)) (good_zero_function E Phi Ar m F h Ok)
+    (n. i. good_added E Phi Ar m F h Ok g n i (k n)) n) ;
+Schema good_row (a : (Pi (x : Real) -> Real)) (w : (Pi (k : Nat) (x : Real) -> Real)) (d : (Pi (k : Nat) -> Real))
+  (k : (Forall (n : Nat) -> Good (fn (x y : Real) => d n *_R (a x *_R w n y)))) (n : Nat)
+    : Good (fn (x y : Real) => a x *_R psum Reals (fn (k : Nat) => w k y *_R d k) n) :=
+  (nat_rec (n. Good (fn (x y : Real) => a x *_R psum Reals (fn (k : Nat) => w k y *_R d k) n)) (good_zero_row E Phi Ar m F h Ok a)
+    (n. i. good_extended E Phi Ar m F h Ok a (fn (y : Real) => psum Reals (fn (k : Nat) => w k y *_R d k) n) (w n) (d n) i (k n)) n) ;
+Schema good_rows (w : (Pi (k : Nat) (x : Real) -> Real)) (d : (Pi (j k : Nat) -> Real))
+  (k : (Forall (j n : Nat) -> Good (fn (x y : Real) => d j n *_R (w j x *_R w n y)))) (l n : Nat)
+    : Good (fn (x y : Real) => psum Reals (fn (j : Nat) => w j x *_R psum Reals (fn (k : Nat) => w k y *_R d j k) l) n) :=
+  (good_total E Phi Ar m F h Ok (fn (j : Nat) => (fn (x y : Real) => w j x *_R psum Reals (fn (k : Nat) => w k y *_R d j k) l))
+    (fn (j : Nat) => good_row E Phi Ar m F h Ok (w j) w (fn (k : Nat) => d j k) (fn (n : Nat) => k j n) l) n) ;
+Schema good_grid (s : Real) (s0 : pos E s) (B : (Pi (j : Nat) -> Real)) (d : (Pi (j k : Nat) -> Real))
+  (o : (Forall (j k : Nat) -> Or (d j k =_R 0_R) (Ok (B j) (B k)))) (n : Nat)
+    : Good (fn (x y : Real) => psum Reals (fn (j : Nat) => (copyOf Reals F s (B j)) x *_R psum Reals
+      (fn (k : Nat) => (copyOf Reals F s (B k)) y *_R d j k) n) n) :=
+  (good_rows E Phi Ar m F h Ok (fn (j : Nat) => copyOf Reals F s (B j)) d
+    (fn (j n : Nat) => good_term E Phi Ar m F h Ok (d j n) s (B j) s (B n) s0 s0 (o j n)) n n) ;
+Schema good_grid_same (s : Real) (s0 : pos E s) (B : (Pi (j : Nat) -> Real)) (d : (Pi (j k : Nat) -> Real))
+  (o : (Forall (j k : Nat) -> Or (d j k =_R 0_R) (Ok (B j) (B k)))) (n : Nat) (g : PlaneMap)
+  (e : (Forall (x y : Real) -> psum Reals (fn (j : Nat) => (copyOf Reals F s (B j)) x *_R psum Reals
+    (fn (k : Nat) => (copyOf Reals F s (B k)) y *_R d j k) n) n =_R g x y)) : Good g :=
+  (good_same_function E Phi Ar m F h Ok (fn (x y : Real) => psum Reals (fn (j : Nat) => (copyOf Reals F s (B j)) x *_R psum Reals
+    (fn (k : Nat) => (copyOf Reals F s (B k)) y *_R d j k) n) n) g e (good_grid E Phi Ar m F h Ok s s0 B d o n)) ;
+Schema good_plane_sum (f : PlaneMap) (s a : Real) (s0 : pos E s) (o : (Forall (j k : Nat) -> Or (f (gridNode Reals s a j) (gridNode Reals s a k) =_R 0_R)
+  (Ok (gridShift Reals s a j) (gridShift Reals s a k)))) (n : Nat) : Good (planeSum Reals F f s a n) :=
+  (good_grid_same E Phi Ar m F h Ok s s0 (fn (j : Nat) => gridShift Reals s a j) (fn (j k : Nat) => f (gridNode Reals s a j) (gridNode Reals s a k)) o n
+    (planeSum Reals F f s a n) (fn (x y : Real) => plane_sum_form Reals F f s a n x y)) ;
+Schema plane_sum_in_span (f : PlaneMap) (s a : Real) (s0 : pos E s) (o :
+  (Forall (b c : Real) -> Or (f (finv Reals s *_R b) (finv Reals s *_R c) =_R 0_R) (Ok b c))) (n : Nat) : Good (planeSum Reals F f s a n) :=
+  (good_plane_sum E Phi Ar m F h Ok f s a s0 (fn (j k : Nat) => o (gridShift Reals s a j) (gridShift Reals s a k)) n) ;
+End ;
+End ;
+End ;

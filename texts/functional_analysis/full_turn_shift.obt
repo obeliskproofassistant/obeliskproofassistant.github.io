@@ -1,0 +1,118 @@
+# texts/functional_analysis/full_turn_shift.obt
+# The operator (B f)(k) = f(k + 1) + f(k - 1) on the square summable families over the integers is the multiplication by 2 cos t on the space L^2 of a full turn.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Example 1.28 ii).
+#
+# How to read the names (T is a period, cos T = 1, such as 2 pi; J f is the integral of f from 0 to T divided by T, circle_mean.obt):
+#   IsFullTurnSpace F      F is the Hilbert space L^2 of J: the classes of the functions f with an integral of |f|^2 (IsL2Space, integration/l2_classes.obt)
+#   ShiftIsWave F L S e    there is a unitary operator U with U L^n e = exp(i n t), U S^n e = exp(-i n t), and U (L + S) U^-1 is the multiplication by 2 cos t (CarriesShift, circle_shift.obt)
+# Proved:
+# - full_turn_space_exists: there is such a space F; full_turn_vectors: it is a space over the circle;
+# - shift_on_full_turn_space: such an F exists with ShiftIsWave F L S e for each two-way shift L, S, e; shift_on_full_turn: the same for each such F.
+use "circle_integral_space.obt" ;
+
+Section (E : InnerProductSpace) (hE : HilbertSpace E) (em : ExcludedMiddle) (uq : (Forall (X Y : (LargeType 0)) -> UniqueChoice X Y))
+  (cq : (Forall (X : (LargeType 0)) -> CountableChoice X))
+  (Co Si : (Pi (x : (el (Rx E))) -> (el (Rx E)))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si)
+  (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E))))))
+    (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join))
+  (T : (el (Rx E))) (T0 : flt (cf_reals (field_of E)) (rzero (ring (cf_reals (field_of E)))) T)
+    (period : Id (el (Rx E)) (Co T) (rone (ring (cf_reals (field_of E)))))
+  (J : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E))))
+  (j : GivesMeans (cf_reals (field_of E)) Co Si cs em (fst hE) (cq (Path (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E)))))
+    (uq (el (Rx E)) (el (vecs (fieldNormed (cf_reals (field_of E)))))) T T0 period J) ;
+open inner_signs E ;
+let Z := (field_of E) ;
+let complete := (fst hE) ;
+let RealFun := (Pi (t : Real) -> Real) ;
+let L2F := (fn (f : RealFun) => IsCircleContinuous Reals Co Si cs f) ;
+let InL := (IsL2 Z Real L2F J rpart ipart) ;
+let Same := (SameOutside Z Real L2F J) ;
+Schema turn_mean : IsCircleMean Reals Co Si cs J := (integral_mean_laws Reals Co Si cs em complete (cq (Path Reals (fieldNormed Reals)))
+  (uq Real (el (vecs (fieldNormed Reals)))) T T0 period J j) ;
+Schema turn_mean_falls : SimpleFalls Reals Real L2F J := (mean_falls Reals Co Si cs em complete (cq (Path Reals (fieldNormed Reals)))
+  (uq Real (el (vecs (fieldNormed Reals)))) T T0 period J j) ;
+let m := (turn_mean E hE em uq cq Co Si cs rpart ipart join p T T0 period J j) ;
+let falls := (turn_mean_falls E hE em uq cq Co Si cs rpart ipart join p T T0 period J j) ;
+let w := (mean_is_simple_integral Reals Co Si cs J m falls) ;
+let pr := (circle_products_simple Reals Co Si cs J m falls) ;
+let cc := (cq (Pi (n : Nat) -> NumFun Reals Real)) ;
+let un := (uq Nat Real) ;
+let ur := (uq Real Real) ;
+Schema turn_laws : L2Laws Z Real L2F J rpart ipart := (l2_laws em Z complete Real L2F J w rpart ipart join p cc un ur pr) ;
+let l := (turn_laws E hE em uq cq Co Si cs rpart ipart join p T T0 period J j) ;
+# See the head of the file.
+# Example: the space of l2_hilbert.obt for the integral J.
+# Counterexample: the space with 0 as its only vector.
+abbrevFm IsFullTurnSpace (F : SpaceOver Z) := (Both (HilbertSpace (asSpace Z F))
+  (Exists (Cl : (Pi (f : (ComplexFun Z Real)) (v : (el (vectorsOver F))) -> prop)) * IsL2Space Z Real L2F J rpart ipart (vectorsOver F) (scaleOver F)
+  (formOver F) (squareOver F) Cl)) ;
+let IsTurnSpace F := (IsFullTurnSpace E hE em uq cq Co Si cs rpart ipart join p T T0 period J j F) ;
+Schema full_turn_space_intro (H : AbelianGroup) (n : (Scaling (additive (cf_ring Z)) H)) (B : (Form H (additive (cf_ring Z))))
+  (Q : (Map H (additive (ring (cf_reals Z))))) (Cl : (Pi (f : (ComplexFun Z Real)) (v : (el H)) -> prop))
+    (s : (IsL2Space Z Real L2F J rpart ipart H n B Q Cl)) (q : (SpaceLaws Z H n B Q)) (hF : HilbertSpace (mkInnerProductSpace Z H n B Q q)) : IsTurnSpace
+      (mkSpaceOver Z H n B Q q) :=
+  (both (HilbertSpace (mkInnerProductSpace Z H n B Q q)) (Exists (Cl : (Pi (f : (ComplexFun Z Real))
+    (v : (el H)) -> prop)) * IsL2Space Z Real L2F J rpart ipart H n B Q Cl) hF (exists_intro (Cl. IsL2Space Z Real L2F J rpart ipart H n B Q Cl) Cl s)) ;
+Schema full_turn_hilbert (P : prop) (hP : (EqualityPremises P)) : HasL2Hilbert Z Real L2F J rpart ipart :=
+  (hilbert_for_exists em P hP Z (ComplexFun Z Real) InL Same (fst l) (funSum Z Real) (funZero Z Real) (funNeg Z Real) (funScale Z Real)
+    (InnerIntegral Z Real L2F J rpart ipart) (fst (snd l)) (snd (snd l)) (cq (ComplexFun Z Real)) complete
+    (l2_complete_up_to em Z complete Real L2F J w rpart ipart join p cc un ur pr (cq Nat))
+    (uq (Sigma (p : (ClassesOf P (ComplexFun Z Real) InL Same)) * (ClassesOf P (ComplexFun Z Real) InL Same)) Complex)
+      (uq (ClassesOf P (ComplexFun Z Real) InL Same) Real)) ;
+# See the head of the file.
+Schema full_turn_space_exists (P : prop) (hP : (EqualityPremises P)) : (Exists (F : SpaceOver Z) * IsTurnSpace F) :=
+  (exists_elim (H. h1. exists_elim (n. h2. exists_elim (B. h3. exists_elim
+    (Q. h4. exists_elim (Cl. h5. exists_elim (q. hF. exists_intro (F. IsTurnSpace F) (mkSpaceOver Z H n B Q q)
+    (full_turn_space_intro E hE em uq cq Co Si cs rpart ipart join p T T0 period J j H n B Q Cl (fst h5) q hF)) (snd h5)) h4) h3) h2) h1)
+    (full_turn_hilbert E hE em uq cq Co Si cs rpart ipart join p T T0 period J j P hP)) ;
+Section (i : (el (additive (cf_ring (field_of E))))) (i0 : Id (el (Rx E)) (rpart i) (rzero (ring (cf_reals (field_of E)))))
+  (i1 : Id (el (Rx E)) (ipart i) (rone (ring (cf_reals (field_of E)))))
+  (F : SpaceOver Z) (tF : IsTurnSpace F) (u : IsImaginaryNumber (asSpace Z F) i)
+  (m' : IsCircleMean (cf_reals (field_of E)) Co Si cs J) (falls' : SimpleFalls (cf_reals (field_of E)) (rel (ring (cf_reals (field_of E)))) L2F J)
+    (l' : L2Laws Z (rel (ring (cf_reals (field_of E)))) L2F J rpart ipart) ;
+let Other := (asSpace Z F) ;
+let VecF := (el (vectorsOver F)) ;
+let Vectors V := (IsCircleSpace Other Co Si cs J m' i u V) ;
+# See the head of the file.
+Schema full_turn_vectors : (Exists (V : (Pi (f : RealFun) -> VecF)) * Vectors V) :=
+  (exists_elim (Cl. s. circle_space_from_classes Z Co Si cs J m' falls' em complete rpart ipart join p l' F Cl s cc un ur (uq RealFun VecF) i u i0 i1)
+    (snd tF)) ;
+# See the head of the file.
+# Example: L, S the two shifts of the square summable families over the integers, and e = 1 at 0 and 0 elsewhere.
+# Counterexample: L = S = the identity, for which U (L + S) U^-1 is the multiplication by 2.
+abbrevFm ShiftIsWave (L S : Operator E) (e : Vec) := (Exists (V : (Pi (f : RealFun) -> VecF)) *
+  (Exists (v : Vectors V) * (Exists (M N : Operator Other) * (Exists (t : IsTurnOperator Other Co Si cs J m' i u V v M N) *
+  (Exists (U : MapInto E F) * (Exists (Um : MapFrom E F) * Both (IsUnitaryBetween E F U Um) (CarriesShift E F Co Si cs J m' i u V v M N t L S e U))))))) ;
+# See the head of the file.
+Schema shift_on_full_turn (sp : (Forall (c : Complex) -> (Exists (a b : Real) * c =_C complex a +_C complex b *_C i)))
+  (ar : (Forall (x : Real) -> BelowNatural Reals x)) (L S : Operator E) (e : Vec) (s : IsTwoWayShift E L S e)
+  : ShiftIsWave E hE em uq cq Co Si cs rpart ipart join p T T0 period J j i i0 i1 F tF u m' falls' l' L S e :=
+  proof
+    let St V v M N t := (Exists (U : MapInto E F) * (Exists (Um : MapFrom E F) * Both (IsUnitaryBetween E F U Um)
+      (CarriesShift E F Co Si cs J m' i u V v M N t L S e U)))
+    let Sm V v M N := (Exists (t : IsTurnOperator Other Co Si cs J m' i u V v M N) * St V v M N t)
+    let Sv V := (Exists (v : Vectors V) * (Exists (M N : Operator Other) * Sm V v M N))
+    show ShiftIsWave E hE em uq cq Co Si cs rpart ipart join p T T0 period J j i i0 i1 F tF u m' falls' l' L S e by exists_elim
+      (V. v. exists_elim (M. h. exists_elim (N. t. exists_intro (V. Sv V) V
+      (exists_intro (v. (Exists (M N : Operator Other) * Sm V v M N)) v
+      (exists_intro (M. (Exists (N : Operator Other) * Sm V v M N)) M (exists_intro (N. Sm V v M N) N (exists_intro (t. St V v M N t) t
+      (shift_is_multiplication E F Co Si cs J m' i u V v M N t L S e em hE (fst tF) ar (uq Vec VecF) (uq VecF Vec) s)))))) h)
+      (turn_operators Other Co Si cs J m' i u V v sp em (fst tF) (uq VecF VecF)))
+        (full_turn_vectors E hE em uq cq Co Si cs rpart ipart join p T T0 period J j i i0 i1 F tF u m' falls' l')
+  qed ;
+End ;
+Schema imaginary_in_space (i : Complex) (u : IsImaginaryNumber E i) (F : SpaceOver Z) : IsImaginaryNumber (asSpace Z F) i := u ;
+# the premises m', falls' and l' hold; J exists by mean_function_exists (circle_mean.obt)
+Schema shift_on_full_turn_space (P : prop) (hP : (EqualityPremises P)) (i : Complex) (i0 : rpart i =_R 0_R) (i1 : ipart i =_R 1_R) (u : IsImaginaryNumber E i)
+  (sp : (Forall (c : Complex) -> (Exists (a b : Real) * c =_C complex a +_C complex b *_C i))) (ar : (Forall (x : Real) -> BelowNatural Reals x))
+  (L S : Operator E) (e : Vec) (s : IsTwoWayShift E L S e)
+    : (Exists (F : SpaceOver Z) * (Exists (tF : IsTurnSpace F) * ShiftIsWave E hE em uq cq Co Si cs rpart ipart join p T T0 period J j i i0 i1 F tF
+      (imaginary_in_space E hE em uq cq Co Si cs rpart ipart join p T T0 period J j i u F) m falls l L S e)) :=
+  (exists_elim (F. tF. exists_intro (F. (Exists (tF : IsTurnSpace F) * ShiftIsWave E hE em uq cq Co Si cs rpart ipart join p T T0 period J j i i0 i1 F tF
+    (imaginary_in_space E hE em uq cq Co Si cs rpart ipart join p T T0 period J j i u F) m falls l L S e)) F
+    (exists_intro (tF. ShiftIsWave E hE em uq cq Co Si cs rpart ipart join p T T0 period J j i i0 i1 F tF
+    (imaginary_in_space E hE em uq cq Co Si cs rpart ipart join p T T0 period J j i u F) m falls l L S e) tF
+    (shift_on_full_turn E hE em uq cq Co Si cs rpart ipart join p T T0 period J j i i0 i1 F tF
+    (imaginary_in_space E hE em uq cq Co Si cs rpart ipart join p T T0 period J j i u F) m falls l sp ar L S e s)))
+    (full_turn_space_exists E hE em uq cq Co Si cs rpart ipart join p T T0 period J j P hP)) ;
+End ;

@@ -1,0 +1,167 @@
+# texts/functional_analysis/common_domain.obt
+# Two unitary groups whose generators A and B commute on a domain D that both keep, and are essentially self-adjoint on D.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the general part of the example of Nelson, Example 2.93 i) to iii).
+#
+# How to read the names (n is the norm of E; HasSlope0 U x y says U(t) x = x - t y + o(t), time_family.obt; generatorGraph is explained in stone.obt):
+#   IsLinearDomain P    P is closed under sums and under multiples by complex numbers
+#   slopesOf U             the pairs (x, y) with this property
+#   HasCommonValues S T P  each x in P has pairs (x, y) in S and (x, z) in T with y and z in P, and (z, r) is in S and (y, r) in T for one r. For the slopes of U
+#                          and V: the derivatives can be exchanged
+#   sumOfSpaces P S              the vectors x + y with x in P and y in S
+#   CommuteOn A B D        A and B take D into D, and A B x = B A x for each x in D
+# Proved, for unitary groups U and V with the generators A and B:
+# - common_slopes_of_sum: sumOfSpaces P S has common slopes, if P and S have;
+# - generators_commute_on: A and B commute on such a subspace;
+# - larger_domain: A is essentially self-adjoint on D, if D is in the domain of A and contains a dense subspace that U keeps.
+#
+# [WHY] D itself is kept neither by U nor by V. It is enough that it contains one subspace that U keeps and one that V keeps.
+use "unitary_core.obt" ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema sum_rearranged (a b c d : Vec) : a + b + (c + d) = a + c + (b + d) := (calc a + b + (c + d) = a + c + (b + d) by algebra) ;
+# Example: the functions in L^2 with a continuous second derivative of compact support.
+# Counterexample: the vectors x with |x| <= 1.
+abbrevFm IsLinearDomain (P(x : Vec) : prop) := (Both (Forall (x y : Vec) (a : P x) (b : P y) -> P (x + y))
+  (Forall (c : Complex) (x : Vec) (a : P x) -> P (c \Scaling x))) ;
+# Example: P the first and S the second axis in C^2: all of C^2.
+# Counterexample: for the same P and S the union of the two axes is not sumOfSpaces P S, as (1, 1) is not in it.
+abbrevTerm sumOfSpaces (P(x : Vec) : prop) (S(x : Vec) : prop) : (Pi (x : Vec) -> prop) :=
+  (fn (x : Vec) => (Exists (y z : Vec) * Both (Both (P y) (S z)) (x = y + z))) ;
+Schema member_of_sum (P(x : Vec) : prop) (S(x : Vec) : prop) (y z : Vec) (a : P y) (b : S z) : (sumOfSpaces E (x. P x) (x. S x)) (y + z) :=
+  (exists_intro (y'. (Exists (z' : Vec) * Both (Both (P y') (S z')) (y + z = y' + z'))) y
+    (exists_intro (z'. Both (Both (P y) (S z')) (y + z = y + z')) z (both (Both (P y) (S z)) (y + z = y + z) (both (P y) (S z) a b) (refl (y + z))))) ;
+Schema sum_of_subspaces (P(x : Vec) : prop) (S(x : Vec) : prop) (p : IsLinearDomain E (x. P x)) (s : IsLinearDomain E (x. S x)) : IsLinearDomain E
+  (x. (sumOfSpaces E (x. P x) (x. S x)) x) :=
+  proof
+    let D := (sumOfSpaces E (x. P x) (x. S x))
+    have a : (Forall (x y : Vec) (a : D x) (b : D y) -> D (x + y)) by (fn (x y : Vec) (a : D x) (b : D y) => exists_elim
+      (x1. h1. exists_elim (x2. h. exists_elim (y1. k1. exists_elim (y2. k. transport Vec (z. D z) (x1 + y1 + (x2 + y2)) (x + y)
+      (eq_trans Vec (x1 + y1 + (x2 + y2)) (x1 + x2 + (y1 + y2)) (x + y) (sum_rearranged E x1 y1 x2 y2)
+        (eq_map2 Vec Vec Vec (u. v. u + v) (x1 + x2) x (y1 + y2) y (eq_sym Vec x (x1 + x2) (snd h)) (eq_sym Vec y (y1 + y2) (snd k))))
+      (member_of_sum E (x. P x) (x. S x) (x1 + y1) (x2 + y2) ((fst p) x1 y1 (fst (fst h)) (fst (fst k)))
+        ((fst s) x2 y2 (snd (fst h)) (snd (fst k))))) k1) b) h1) a)
+    have b : (Forall (c : Complex) (x : Vec) (a : D x) -> D (c \Scaling x)) by
+      (fn (c : Complex) (x : Vec) (a : D x) => exists_elim (x1. h1. exists_elim (x2. h. transport Vec (z. D z) (c \Scaling x1 + c \Scaling x2) (c \Scaling x)
+      (eq_trans Vec (c \Scaling x1 + c \Scaling x2) (c \Scaling (x1 + x2)) (c \Scaling x)
+        (eq_sym Vec (c \Scaling (x1 + x2)) (c \Scaling x1 + c \Scaling x2) (scale_sum_of_vectors E c x1 x2))
+        (eq_map Vec Vec (z. c \Scaling z) (x1 + x2) x (eq_sym Vec x (x1 + x2) (snd h))))
+      (member_of_sum E (x. P x) (x. S x) (c \Scaling x1) (c \Scaling x2) ((snd p) c x1 (fst (fst h))) ((snd s) c x2 (snd (fst h))))) h1) a)
+    show IsLinearDomain E (x. D x) by both (Forall (x y : Vec) (a : D x) (b : D y) -> D (x + y))
+      (Forall (c : Complex) (x : Vec) (a : D x) -> D (c \Scaling x)) a b
+  qed ;
+Schema first_in_sum (P(x : Vec) : prop) (S(x : Vec) : prop) (o : S 0) (x : Vec) (a : P x) : (sumOfSpaces E (x. P x) (x. S x)) x :=
+  (transport Vec (z. (sumOfSpaces E (x. P x) (x. S x)) z) (x + 0) x (calc x + 0 = x by algebra) (member_of_sum E (x. P x) (x. S x) x 0 a o)) ;
+Schema second_in_sum (P(x : Vec) : prop) (S(x : Vec) : prop) (o : P 0) (x : Vec) (a : S x) : (sumOfSpaces E (x. P x) (x. S x)) x :=
+  (transport Vec (z. (sumOfSpaces E (x. P x) (x. S x)) z) (0 + x) x (calc 0 + x = x by algebra) (member_of_sum E (x. P x) (x. S x) 0 x o a)) ;
+# See the head of the file.
+# Example: A f = -i f' and B f = -f'' on the smooth functions of compact support on R.
+# Counterexample: A f = -i f' and B f = x f there, as A B f - B A f = -i f.
+abbrevFm CommuteOn (A B : Relation E) (D(x : Vec) : prop) := (Forall (x : Vec) (a : D x) ->
+  (Exists (y z : Vec) * Both (Both (D y) (D z)) (Both (Both (A x y) (B x z)) (Exists (r : Vec) * Both (B y r) (A z r))))) ;
+Section (S T : Relation E) ;
+let Four P x y z r := (Both (Both (P y) (P z)) (Both (Both (S x y) (T x z)) (Both (S z r) (T y r)))) ;
+# See the head of the file.
+# Example: S x y for "y is the slope of the translations of L^2(R^2) in the first direction at x", T for the second direction, and P the smooth functions of compact support.
+# Counterexample: S f g for g = f', T f g for g(x) = x f(x), and the same P: the derivative of x f(x) is not x f'(x).
+abbrevFm HasCommonValues (P(x : Vec) : prop) := (Forall (x : Vec) (a : P x) ->
+  (Exists (y z r : Vec) * Both (Both (P y) (P z)) (Both (Both (S x y) (T x z)) (Both (S z r) (T y r))))) ;
+Schema common_values_intro (P(x : Vec) : prop) (x y z r : Vec) (py : P y) (pz : P z) (a : S x y) (b : T x z) (c : S z r) (d : T y r) :
+  (Exists (y z r : Vec) * Four P x y z r) :=
+  (exists_intro (y. (Exists (z r : Vec) * Four P x y z r)) y (exists_intro (z. (Exists (r : Vec) * Four P x y z r)) z
+    (exists_intro (r. Four P x y z r) r (both (Both (P y) (P z)) (Both (Both (S x y) (T x z)) (Both (S z r) (T y r))) (both (P y) (P z) py pz)
+    (both (Both (S x y) (T x z)) (Both (S z r) (T y r)) (both (S x y) (T x z) a b) (both (S z r) (T y r) c d)))))) ;
+let Sums S := (Forall (x y a b : Vec) (h : S x y) (k : S a b) -> S (x + a) (y + b)) ;
+let Ds P Q := (sumOfSpaces E (x. P x) (x. Q x)) ;
+Section (aS : Sums S) (aT : Sums T) ;
+Schema values_of_member (P(x : Vec) : prop) (Q(x : Vec) : prop) (x x' y z r y' z' r' : Vec) (a : Four P x y z r) (b : Four Q x' y' z' r') :
+  (Exists (y z r : Vec) * Four (Ds P Q) (x + x') y z r) :=
+  (common_values_intro E S T (x. (Ds P Q) x) (x + x') (y + y') (z + z') (r + r') (member_of_sum E (x. P x) (x. Q x) y y' (fst (fst a)) (fst (fst b)))
+    (member_of_sum E (x. P x) (x. Q x) z z' (snd (fst a)) (snd (fst b)))
+      (aS x y x' y' (fst (fst (snd a))) (fst (fst (snd b)))) (aT x z x' z' (snd (fst (snd a))) (snd (fst (snd b))))
+        (aS z r z' r' (fst (snd (snd a))) (fst (snd (snd b)))) (aT y r y' r' (snd (snd (snd a))) (snd (snd (snd b))))) ;
+Schema common_values_added (P(x : Vec) : prop) (Q(x : Vec) : prop) (p : HasCommonValues E S T (x. P x)) (s : HasCommonValues E S T (x. Q x)) (x x' : Vec)
+  (a : P x) (b : Q x') : (Exists (y z r : Vec) * Four (Ds P Q) (x + x') y z r) :=
+  (exists_elim (y. h1. exists_elim (z. h2. exists_elim (r. k. exists_elim
+    (y'. h3. exists_elim (z'. h4. exists_elim (r'. k'. values_of_member E S T aS aT (x. P x) (x. Q x) x x' y z r y' z' r' k k') h4) h3) (s x' b)) h2) h1)
+    (p x a)) ;
+# See the head of the file.
+Schema common_values_of_sum (P(x : Vec) : prop) (Q(x : Vec) : prop) (p : HasCommonValues E S T (x. P x)) (s : HasCommonValues E S T (x. Q x))
+  : HasCommonValues E S T (x. (Ds P Q) x) :=
+  (fn (x : Vec) (a : (Ds P Q) x) => exists_elim (x1. h1. exists_elim (x2. k. transport Vec (w. (Exists (y z r : Vec) * Four (Ds P Q) w y z r)) (x1 + x2) x
+    (eq_sym Vec x (x1 + x2) (snd k)) (common_values_added E S T aS aT (x. P x) (x. Q x) p s x1 x2 (fst (fst k)) (snd (fst k)))) h1) a) ;
+End ;
+# A and B are the operators with A x = i y for the pairs (x, y) of S and B x = i z for the pairs (x, z) of T
+Section (i : Complex) (mS : (Forall (x y : Vec) (a : S x y) -> S (i \Scaling x) (i \Scaling y)))
+  (mT : (Forall (x y : Vec) (a : T x y) -> T (i \Scaling x) (i \Scaling y)))
+  (A B : Relation E) (tA : (Forall (x y : Vec) (a : S x y) -> A x (i \Scaling y))) (tB : (Forall (x y : Vec) (a : T x y) -> B x (i \Scaling y))) ;
+Schema commuting_values (P(x : Vec) : prop) (x y z r : Vec) (py : P y) (pz : P z) (a : A x y) (b : B x z) (c : B y r) (d : A z r) :
+  (Exists (y z : Vec) * Both (Both (P y) (P z)) (Both (Both (A x y) (B x z)) (Exists (r : Vec) * Both (B y r) (A z r)))) :=
+  (exists_intro (y. (Exists (z : Vec) * Both (Both (P y) (P z)) (Both (Both (A x y) (B x z)) (Exists (r : Vec) * Both (B y r) (A z r))))) y
+    (exists_intro (z. Both (Both (P y) (P z)) (Both (Both (A x y) (B x z)) (Exists (r : Vec) * Both (B y r) (A z r)))) z
+    (both (Both (P y) (P z)) (Both (Both (A x y) (B x z)) (Exists (r : Vec) * Both (B y r) (A z r))) (both (P y) (P z) py pz)
+      (both (Both (A x y) (B x z)) (Exists (r : Vec) * Both (B y r) (A z r)) (both (A x y) (B x z) a b)
+      (exists_intro (r. Both (B y r) (A z r)) r (both (B y r) (A z r) c d)))))) ;
+Schema commute_from_common (P(x : Vec) : prop) (p : IsLinearDomain E (x. P x)) (c : HasCommonValues E S T (x. P x)) : CommuteOn E A B (x. P x) :=
+  (fn (x : Vec) (a : P x) => exists_elim (y. h1. exists_elim (z. h2. exists_elim
+    (r. k. commuting_values E S T i mS mT A B tA tB (x. P x) x (i \Scaling y) (i \Scaling z) (i \Scaling (i \Scaling r)) ((snd p) i y (fst (fst k)))
+    ((snd p) i z (snd (fst k)))
+    (tA x y (fst (fst (snd k)))) (tB x z (snd (fst (snd k)))) (tB (i \Scaling y) (i \Scaling r) (mT y r (snd (snd (snd k)))))
+      (tA (i \Scaling z) (i \Scaling r) (mS z r (fst (snd (snd k)))))) h2) h1) (c x a)) ;
+End ;
+End ;
+
+Section (n : Map (vectors E) R) (nq : NormOf E n) ;
+let N := (normedFrom E n nq) ;
+# Example: (U(t) f)(x) = f(x + t) on L^2(R): the pairs (f, -f').
+abbrevTerm slopesOf (U : (Pi (t : Real) -> Operator E)) : Relation E := (fn (x y : Vec) => HasSlope0 Reals N U x y) ;
+let Sl U := (slopesOf E n nq U) ;
+Schema slope_of_sum (U : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq U) (x y a b : Vec) (s : (Sl U) x y) (s' : (Sl U) a b) : (Sl U) (x + a)
+  (y + b) := (slope0_sum Reals N U (fst (snd g)) x y a b s s') ;
+Schema slope_times_imaginary (U : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq U) (i : Complex) (u : IsImaginaryNumber E i)
+  (one : complex 1_R =_C rone (cf_ring (field_of E))) (x y : Vec) (a : (Sl U) x y) : (Sl U) (i \Scaling x) (i \Scaling y) :=
+  (imaginary_slope E n nq U g i u one x y a) ;
+Schema pair_from_slope (U : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq U) (i : Complex) (u : IsImaginaryNumber E i)
+  (one : complex 1_R =_C rone (cf_ring (field_of E))) (x y : Vec) (a : (Sl U) x y) : (generatorGraph E n nq U g i u one) x (i \Scaling y) :=
+  (generator_pair E n nq U g i u one x y a) ;
+Section (U V : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq U) (h : IsUnitaryFlow E n nq V) ;
+let CS P := (HasCommonValues E (Sl U) (Sl V) (x. P x)) ;
+Schema common_slopes_of_sum (P(x : Vec) : prop) (Q(x : Vec) : prop) (p : CS P) (q : CS Q) : HasCommonValues E (Sl U) (Sl V)
+  (x. (sumOfSpaces E (x. P x) (x. Q x)) x) :=
+  (common_values_of_sum E (Sl U) (Sl V) (fn (x y a b : Vec) (s : (Sl U) x y) (s' : (Sl U) a b) => slope_of_sum E n nq U g x y a b s s')
+    (fn (x y a b : Vec) (s : (Sl V) x y) (s' : (Sl V) a b) => slope_of_sum E n nq V h x y a b s s') (x. P x) (x. Q x) p q) ;
+Section (i : Complex) (u : IsImaginaryNumber E i) (one : complex 1_R =_C rone (cf_ring (field_of E))) ;
+let A := (generatorGraph E n nq U g i u one) ;
+let B := (generatorGraph E n nq V h i u one) ;
+# See the head of the file.
+Schema generators_commute_on (P(x : Vec) : prop) (p : IsLinearDomain E (x. P x)) (c : CS P) : CommuteOn E A B (x. P x) :=
+  (commute_from_common E (Sl U) (Sl V) i (fn (x y : Vec) (a : (Sl U) x y) => slope_times_imaginary E n nq U g i u one x y a)
+    (fn (x y : Vec) (a : (Sl V) x y) => slope_times_imaginary E n nq V h i u one x y a) A B
+    (fn (x y : Vec) (a : (Sl U) x y) => pair_from_slope E n nq U g i u one x y a) (fn (x y : Vec) (a : (Sl V) x y) => pair_from_slope E n nq V h i u one x y a)
+      (x. P x) p c) ;
+End ;
+End ;
+Section (U : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq U) (i : Complex) (u : IsImaginaryNumber E i)
+  (one : complex 1_R =_C rone (cf_ring (field_of E))) (em : ExcludedMiddle) (hs : HilbertSpace E) (cc : CountableChoice (Path Reals N))
+  (us : UniqueChoice Real Vec) (uv : UniqueChoice Vec Vec) ;
+let A := (generatorGraph E n nq U g i u one) ;
+let ClosedOn D := (closureGraph E (restrictedGraph E A (x. D x))) ;
+Schema closure_of_larger (G H : Relation E) (to : (Forall (x z : Vec) (a : G x z) -> H x z)) (x z : Vec) (a : (closureGraph E G) x z) : (closureGraph E H) x z
+  :=
+  (closure_inside E G (closureGraph E H) (closure_is_closed E H) (fn (x z : Vec) (b : G x z) => graph_in_closure E H x z (to x z b)) x z a) ;
+# See the head of the file.
+Schema larger_domain (P(x : Vec) : prop) (D(x : Vec) : prop) (p : IsInvariantDomain Reals N U (x. P x)) (l : (Forall (x : Vec) (a : P x) -> D x))
+  : IsEssentiallySelfAdjoint E (restrictedGraph E A (x. D x)) :=
+  proof
+    let whole := (generator_is_selfadjoint E n nq i u one U g em hs cc us uv (x. P x) p)
+    let core x z := (closure_is_generator E n nq i u one U g em hs cc us uv (x. P x) p x z)
+    have to : (Forall (x z : Vec) (a : (ClosedOn D) x z) -> A x z) by (fn (x z : Vec) (a : (ClosedOn D) x z) => closure_inside E
+      (restrictedGraph E A (x. D x)) A (selfadjoint_graph_closed E A whole) (fn (x z : Vec) (b : (restrictedGraph E A (x. D x)) x z) => snd b) x z a)
+    have back : (Forall (x z : Vec) (a : A x z) -> (ClosedOn D) x z) by
+      (fn (x z : Vec) (a : A x z) => closure_of_larger E n nq U g i u one em hs cc us uv (restrictedGraph E A (x. P x)) (restrictedGraph E A (x. D x))
+      (fn (x z : Vec) (b : (restrictedGraph E A (x. P x)) x z) => both (D x) (A x z) (l x (fst b)) (snd b)) x z ((snd (core x z)) a))
+    show IsEssentiallySelfAdjoint E (restrictedGraph E A (x. D x)) by selfadjoint_same E (ClosedOn D) A to back whole
+  qed ;
+End ;
+End ;
+End ;

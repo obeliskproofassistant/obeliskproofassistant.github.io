@@ -1,0 +1,140 @@
+# texts/functional_analysis/unbounded_borel.obt
+# The operator g(A) for a real Borel function g that may be unbounded.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): (2.49) to (2.55), before Theorem 2.47.
+#
+# How to read the names (Phi is a functional calculus: it gives an operator Phi h for each bounded Borel function h):
+#   borelGraph Phi g    the pairs (x, z) with z = g(A) x, given by the bounded operators B = Phi (1/(1 + g^2)) and S = Phi (g/(1 + g^2)): B z = S x and S z = x - B x
+# Proved:
+# - bell_pair_of_function: B and S are a bell pair (pair_graph.obt);
+# - borel_graph_selfadjoint: borelGraph Phi g is self-adjoint;
+# - value_where_bounded: if h and g h are bounded, then Phi (g h) x is the value at Phi h x;
+# - values_reach_graph: if |h(n)| <= |g| and h(n) tends to g, then Phi h(n) x tends to z for each pair (x, z) of borelGraph Phi g. So <y, z> is the limit of <y, Phi h(n) x>, which is (2.55).
+use "pair_graph.obt";
+use "plane_calculus.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema bell_pair_square (r : Scalar) : bellSlope K r * bellSlope K r = bellCurve K r + (-1) * (bellCurve K r * bellCurve K r) :=
+  proof
+    let b := (bellCurve K r)
+    show r * b * (r * b) = b + (-1) * (b * b) by eq_trans Scalar (r * b * (r * b)) (r * b * r * b) (b + (-1) * (b * b)) (calc r * b * (r * b) = r * b * r * b by algebra)
+      (eq_trans Scalar (r * b * r * b) ((1 + (-1) * b) * b) (b + (-1) * (b * b)) (eq_map Scalar Scalar (t. t * b) (r * b * r) (1 + (-1) * b) (slope_times_number K r)) (calc (1 + (-1) * b) * b = b + (-1) * (b * b) by algebra))
+  qed ;
+Schema bell_of_multiple (r h k : Scalar) (e : k = r * h) : bellCurve K r * k = bellSlope K r * h :=
+  (eq_trans Scalar (bellCurve K r * k) (bellCurve K r * (r * h)) (bellSlope K r * h) (eq_map Scalar Scalar (t. bellCurve K r * t) k (r * h) e) (calc bellCurve K r * (r * h) = r * bellCurve K r * h by algebra)) ;
+Schema slope_of_multiple (r h k : Scalar) (e : k = r * h) : bellSlope K r * k = h + (-1) * (bellCurve K r * h) :=
+  (eq_trans Scalar (bellSlope K r * k) (bellSlope K r * r * h) (h + (-1) * (bellCurve K r * h)) (eq_trans Scalar (bellSlope K r * k) (bellSlope K r * (r * h)) (bellSlope K r * r * h) (eq_map Scalar Scalar (t. bellSlope K r * t) k (r * h) e) (calc bellSlope K r * (r * h) = bellSlope K r * r * h by algebra))
+    (eq_trans Scalar (bellSlope K r * r * h) ((1 + (-1) * bellCurve K r) * h) (h + (-1) * (bellCurve K r * h)) (eq_map Scalar Scalar (t. t * h) (bellSlope K r * r) (1 + (-1) * bellCurve K r) (slope_times_number K r)) (calc (1 + (-1) * bellCurve K r) * h = h + (-1) * (bellCurve K r * h) by algebra))) ;
+Schema one_as_factor (r : Scalar) : r = r * 1 := (calc r = r * 1 by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema near_sums (x y a b : Vec) (e : Real) (h : dsq E x a <=_R quarterReal E e) (k : dsq E y b <=_R quarterReal E e) : dsq E (x + y) (a + b) <=_R e :=
+  (fquarter_sum Reals (dsq E (x + y) (a + b)) (dsq E x a) (dsq E y b) e
+    (transport Vec (t. sqnorm t <=_R dsq E x a +_R dsq E x a +_R (dsq E y b +_R dsq E y b)) (vsub E x a + vsub E y b) (vsub E (x + y) (a + b)) (calc x - a + (y - b) = x + y - (a + b) by algebra) (square_of_sum_le E (vsub E x a) (vsub E y b))) h k) ;
+Schema sums_reach (u v w : (Pi (n : Nat) -> Vec)) (a b c : Vec) (h : (Forall (n : Nat) -> u n + v n = w n)) (i : a + b = c) (e : Real) (p : Eventually (n. dsq E (u n) a <=_R quarterReal E e)) (q : Eventually (n. dsq E (v n) b <=_R quarterReal E e)) : Eventually (n. dsq E (w n) c <=_R e) :=
+  (eventually_map (n. Both (dsq E (u n) a <=_R quarterReal E e) (dsq E (v n) b <=_R quarterReal E e)) (n. dsq E (w n) c <=_R e)
+    (n. k. transport Vec (y. dsq E (w n) y <=_R e) (a + b) c i (transport Vec (y. dsq E y (a + b) <=_R e) (u n + v n) (w n) (h n) (near_sums E (u n) (v n) a b e (fst k) (snd k))))
+    (eventually_both (n. dsq E (u n) a <=_R quarterReal E e) (n. dsq E (v n) b <=_R quarterReal E e) p q)) ;
+End ;
+
+# ---- g(A) from the functional calculus of A ----
+Section (E : InnerProductSpace) (Phi : (Pi (h : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (o : RespectsOperations E Phi) (l : KeepsPointLimits E Phi) (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (hg : IsBorelFunction E g) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let bell := (fn (r : Real) => bellCurve Reals (g r)) ;
+let slo := (fn (r : Real) => bellSlope Reals (g r)) ;
+let times := (fst (snd o)) ;
+let minus := (gneg R 1_R) ;
+# functions with the same values have the same operator
+Schema equal_functions_agree (f h : RealFun) (m : Real) (hf : IsBoundedBorel E f m) (e : (Forall (r : Real) -> f r =_R h r)) (x : Vec) : (Phi f) x = (Phi h) x :=
+  (dsq_definite E ((Phi f) x) ((Phi h) x) (fzero_of_small Reals (dsq E ((Phi f) x) ((Phi h) x)) (square_nonneg E (vsub E ((Phi f) x) ((Phi h) x))) (e'. e0.
+    eventually_true (dsq E ((Phi f) x) ((Phi h) x) <=_R e') (l (fn (n : Nat) => f) h m (fn (n : Nat) => hf) (fn (r : Real) => transport Real (z. TendsTo Reals (fn (n : Nat) => f r) z) (f r) (h r) (e r) (tends_constant Reals (f r))) x e' e0)))) ;
+Schema bell_after_borel : IsBoundedBorel E bell 1_R :=
+  (both (IsBorelFunction E bell) (Forall (r : Real) -> fabs Reals (bell r) <=_R 1_R) (continuous_of_borel E (fn (r : Real) => bellCurve Reals r) (bell_continuous E) g hg) (fn (r : Real) => bell_size Reals (g r))) ;
+Schema slope_after_borel : IsBoundedBorel E slo 1_R :=
+  (both (IsBorelFunction E slo) (Forall (r : Real) -> fabs Reals (slo r) <=_R 1_R) (continuous_of_borel E (fn (r : Real) => bellSlope Reals r) (bell_slope_continuous E) g hg) (fn (r : Real) => slope_height Reals (g r))) ;
+let hb := (bell_after_borel E Phi o l g hg) ;
+let hs := (slope_after_borel E Phi o l g hg) ;
+let neg := (fabs Reals minus) ;
+# Phi (f - h) x = Phi f x - Phi h x
+Schema difference_value (f h : RealFun) (m n : Real) (hf : IsBoundedBorel E f m) (hh : IsBoundedBorel E h n) (x : Vec) : (Phi (fn (r : Real) => f r +_R minus *_R h r)) x = vsub E ((Phi f) x) ((Phi h) x) :=
+  proof
+    let k := (fn (r : Real) => minus *_R h r)
+    have hk : IsBoundedBorel E k (neg *_R n) by bounded_borel_product E (fn (r : Real) => minus) h neg n (continuous_bounded_borel E (fn (r : Real) => minus) (bounded_continuous_constant E minus) neg (fn (r : Real) => fle_refl Reals neg)) hh
+    show (Phi (fn (r : Real) => f r +_R k r)) x = vsub E ((Phi f) x) ((Phi h) x) by eq_trans Vec ((Phi (fn (r : Real) => f r +_R k r)) x) ((Phi f) x + (Phi k) x) (vsub E ((Phi f) x) ((Phi h) x)) ((fst (fst o)) f k m (neg *_R n) hf hk x)
+      (eq_trans Vec ((Phi f) x + (Phi k) x) ((Phi f) x + complex minus \Scaling (Phi h) x) (vsub E ((Phi f) x) ((Phi h) x)) (eq_map Vec Vec (t. (Phi f) x + t) ((Phi k) x) (complex minus \Scaling (Phi h) x) ((snd (fst o)) h n minus hh x)) (added_opposite E ((Phi f) x) ((Phi h) x)))
+  qed ;
+Schema values_commute (f h : RealFun) (m n : Real) (hf : IsBoundedBorel E f m) (hh : IsBoundedBorel E h n) (x : Vec) : (Phi f) ((Phi h) x) = (Phi h) ((Phi f) x) :=
+  (eq_trans Vec ((Phi f) ((Phi h) x)) ((Phi (fn (r : Real) => f r *_R h r)) x) ((Phi h) ((Phi f) x)) (eq_sym Vec ((Phi (fn (r : Real) => f r *_R h r)) x) ((Phi f) ((Phi h) x)) (times f h m n hf hh x))
+    (eq_trans Vec ((Phi (fn (r : Real) => f r *_R h r)) x) ((Phi (fn (r : Real) => h r *_R f r)) x) ((Phi h) ((Phi f) x))
+      (equal_functions_agree E Phi o l g hg (fn (r : Real) => f r *_R h r) (fn (r : Real) => h r *_R f r) (m *_R n) (bounded_borel_product E f h m n hf hh) (fn (r : Real) => rmul_comm (ring Reals) (f r) (h r)) x) (times h f n m hh hf x))) ;
+Schema bell_pair_of_function : IsBellPair E (Phi bell) (Phi slo) :=
+  (both (Both (SymmetricOperator E (Phi bell)) (SymmetricOperator E (Phi slo))) (Both (Forall (x : Vec) -> (Phi bell) ((Phi slo) x) = (Phi slo) ((Phi bell) x)) (Forall (x : Vec) -> (Phi slo) ((Phi slo) x) = vsub E ((Phi bell) x) ((Phi bell) ((Phi bell) x))))
+    (both (SymmetricOperator E (Phi bell)) (SymmetricOperator E (Phi slo)) ((snd (snd (snd o))) bell 1_R hb) ((snd (snd (snd o))) slo 1_R hs))
+    (both (Forall (x : Vec) -> (Phi bell) ((Phi slo) x) = (Phi slo) ((Phi bell) x)) (Forall (x : Vec) -> (Phi slo) ((Phi slo) x) = vsub E ((Phi bell) x) ((Phi bell) ((Phi bell) x))) (fn (x : Vec) => values_commute E Phi o l g hg bell slo 1_R 1_R hb hs x)
+      (fn (x : Vec) =>
+        proof
+          let bb := (fn (r : Real) => bell r *_R bell r)
+          let ss := (fn (r : Real) => slo r *_R slo r)
+          have a : (Phi slo) ((Phi slo) x) = (Phi ss) x by eq_sym Vec ((Phi ss) x) ((Phi slo) ((Phi slo) x)) (times slo slo 1_R 1_R hs hs x)
+          have b : (Phi ss) x = (Phi (fn (r : Real) => bell r +_R minus *_R bb r)) x by equal_functions_agree E Phi o l g hg ss (fn (r : Real) => bell r +_R minus *_R bb r) (1_R *_R 1_R) (bounded_borel_product E slo slo 1_R 1_R hs hs) (fn (r : Real) => bell_pair_square Reals (g r)) x
+          have d : (Phi (fn (r : Real) => bell r +_R minus *_R bb r)) x = vsub E ((Phi bell) x) ((Phi bb) x) by difference_value E Phi o l g hg bell bb 1_R (1_R *_R 1_R) hb (bounded_borel_product E bell bell 1_R 1_R hb hb) x
+          have e : vsub E ((Phi bell) x) ((Phi bb) x) = vsub E ((Phi bell) x) ((Phi bell) ((Phi bell) x)) by eq_map Vec Vec (t. vsub E ((Phi bell) x) t) ((Phi bb) x) ((Phi bell) ((Phi bell) x)) (times bell bell 1_R 1_R hb hb x)
+          show (Phi slo) ((Phi slo) x) = vsub E ((Phi bell) x) ((Phi bell) ((Phi bell) x)) by eq_trans Vec ((Phi slo) ((Phi slo) x)) ((Phi ss) x) (vsub E ((Phi bell) x) ((Phi bell) ((Phi bell) x))) a
+            (eq_trans Vec ((Phi ss) x) ((Phi (fn (r : Real) => bell r +_R minus *_R bb r)) x) (vsub E ((Phi bell) x) ((Phi bell) ((Phi bell) x))) b (eq_trans Vec ((Phi (fn (r : Real) => bell r +_R minus *_R bb r)) x) (vsub E ((Phi bell) x) ((Phi bb) x)) (vsub E ((Phi bell) x) ((Phi bell) ((Phi bell) x))) d e))
+        qed))) ;
+# See the head of the file.
+# Example: E = C, (Phi h) x = h(2) x and g(r) = r^2: the relation z = 4 x.
+# Counterexample: the same with the relation z = 2 x.
+abbrevTerm borelGraph : Relation E := (pairGraph E (Phi bell) (Phi slo)) ;
+let G := (borelGraph E Phi o l g hg) ;
+# See the head of the file.
+Schema borel_graph_selfadjoint : SelfAdjointGraph E G := (pair_graph_selfadjoint E (Phi bell) (Phi slo) (bell_pair_of_function E Phi o l g hg)) ;
+# See the head of the file.
+Schema value_where_bounded (h k : RealFun) (m n : Real) (hh : IsBoundedBorel E h m) (hk : IsBoundedBorel E k n) (e : (Forall (r : Real) -> k r =_R g r *_R h r)) (x : Vec) : G ((Phi h) x) ((Phi k) x) :=
+  proof
+    let bh := (fn (r : Real) => bell r *_R h r)
+    have a : (Phi bell) ((Phi k) x) = (Phi slo) ((Phi h) x) by eq_trans Vec ((Phi bell) ((Phi k) x)) ((Phi (fn (r : Real) => bell r *_R k r)) x) ((Phi slo) ((Phi h) x)) (eq_sym Vec ((Phi (fn (r : Real) => bell r *_R k r)) x) ((Phi bell) ((Phi k) x)) (times bell k 1_R n hb hk x))
+      (eq_trans Vec ((Phi (fn (r : Real) => bell r *_R k r)) x) ((Phi (fn (r : Real) => slo r *_R h r)) x) ((Phi slo) ((Phi h) x))
+        (equal_functions_agree E Phi o l g hg (fn (r : Real) => bell r *_R k r) (fn (r : Real) => slo r *_R h r) (1_R *_R n) (bounded_borel_product E bell k 1_R n hb hk) (fn (r : Real) => bell_of_multiple Reals (g r) (h r) (k r) (e r)) x) (times slo h 1_R m hs hh x))
+    have b : (Phi slo) ((Phi k) x) = (Phi (fn (r : Real) => h r +_R minus *_R bh r)) x by eq_trans Vec ((Phi slo) ((Phi k) x)) ((Phi (fn (r : Real) => slo r *_R k r)) x) ((Phi (fn (r : Real) => h r +_R minus *_R bh r)) x)
+      (eq_sym Vec ((Phi (fn (r : Real) => slo r *_R k r)) x) ((Phi slo) ((Phi k) x)) (times slo k 1_R n hs hk x))
+      (equal_functions_agree E Phi o l g hg (fn (r : Real) => slo r *_R k r) (fn (r : Real) => h r +_R minus *_R bh r) (1_R *_R n) (bounded_borel_product E slo k 1_R n hs hk) (fn (r : Real) => slope_of_multiple Reals (g r) (h r) (k r) (e r)) x)
+    have d : (Phi (fn (r : Real) => h r +_R minus *_R bh r)) x = vsub E ((Phi h) x) ((Phi bell) ((Phi h) x)) by eq_trans Vec ((Phi (fn (r : Real) => h r +_R minus *_R bh r)) x) (vsub E ((Phi h) x) ((Phi bh) x)) (vsub E ((Phi h) x) ((Phi bell) ((Phi h) x)))
+      (difference_value E Phi o l g hg h bh m (1_R *_R m) hh (bounded_borel_product E bell h 1_R m hb hh) x) (eq_map Vec Vec (t. vsub E ((Phi h) x) t) ((Phi bh) x) ((Phi bell) ((Phi h) x)) (times bell h 1_R m hb hh x))
+    show G ((Phi h) x) ((Phi k) x) by pair_graph_intro E (Phi bell) (Phi slo) ((Phi h) x) ((Phi k) x) a (eq_trans Vec ((Phi slo) ((Phi k) x)) ((Phi (fn (r : Real) => h r +_R minus *_R bh r)) x) (vsub E ((Phi h) x) ((Phi bell) ((Phi h) x))) b d)
+  qed ;
+# See the head of the file.
+Section (h : (Pi (n : Nat) -> RealFun)) (m : (Pi (n : Nat) -> Real)) (hh : (Forall (n : Nat) -> IsBoundedBorel E (h n) (m n))) (b : (Forall (n : Nat) (r : Real) -> fabs Reals ((h n) r) <=_R fabs Reals (g r)))
+  (t : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (h n) r) (g r))) ;
+# if h(n) c is bounded by 1 and g c = q, then Phi h(n) (Phi c y) tends to Phi q y
+Schema part_tends (c q : RealFun) (hc : IsBoundedBorel E c 1_R) (s : (Forall (n : Nat) (r : Real) -> fabs Reals ((h n) r *_R c r) <=_R 1_R)) (e : (Forall (r : Real) -> g r *_R c r =_R q r)) (y : Vec) (d : Real) (d0 : pos E d) : Eventually (n. dsq E ((Phi (h n)) ((Phi c) y)) ((Phi q) y) <=_R d) :=
+  (eventually_map (n. dsq E ((Phi (fn (r : Real) => (h n) r *_R c r)) y) ((Phi q) y) <=_R d) (n. dsq E ((Phi (h n)) ((Phi c) y)) ((Phi q) y) <=_R d)
+    (n. a. transport Vec (z. dsq E z ((Phi q) y) <=_R d) ((Phi (fn (r : Real) => (h n) r *_R c r)) y) ((Phi (h n)) ((Phi c) y)) (times (h n) c (m n) 1_R (hh n) hc y) a)
+    (l (fn (n : Nat) => (fn (r : Real) => (h n) r *_R c r)) q 1_R (fn (n : Nat) => both (IsBorelFunction E (fn (r : Real) => (h n) r *_R c r)) (Forall (r : Real) -> fabs Reals ((h n) r *_R c r) <=_R 1_R) (borel_product E (h n) c (fst (hh n)) (fst hc)) (fn (r : Real) => s n r))
+      (fn (r : Real) => transport Real (z. TendsTo Reals (fn (n : Nat) => (h n) r *_R c r) z) (g r *_R c r) (q r) (e r) (tends_product Reals (fn (n : Nat) => (h n) r) (fn (n : Nat) => c r) (g r) (c r) (t r) (tends_constant Reals (c r)))) y d d0)) ;
+let rest := (fn (r : Real) => 1_R +_R minus *_R bell r) ;
+Schema rest_at_value (z : Vec) : (Phi rest) z = vsub E z ((Phi bell) z) :=
+  proof
+    have one : IsBoundedBorel E (fn (r : Real) => 1_R) (fabs Reals 1_R) by continuous_bounded_borel E (fn (r : Real) => 1_R) (bounded_continuous_constant E 1_R) (fabs Reals 1_R) (fn (r : Real) => fle_refl Reals (fabs Reals 1_R))
+    show (Phi rest) z = vsub E z ((Phi bell) z) by eq_trans Vec ((Phi rest) z) (vsub E ((Phi (fn (r : Real) => 1_R)) z) ((Phi bell) z)) (vsub E z ((Phi bell) z)) (difference_value E Phi o l g hg (fn (r : Real) => 1_R) bell (fabs Reals 1_R) 1_R one hb z) (eq_map Vec Vec (t. vsub E t ((Phi bell) z)) ((Phi (fn (r : Real) => 1_R)) z) z ((fst (snd (snd o))) z))
+  qed ;
+Section (x z : Vec) (a : G x z) ;
+Schema limits_add_up : (Phi slo) x + (Phi rest) z = z := (eq_trans Vec ((Phi slo) x + (Phi rest) z) ((Phi bell) z + vsub E z ((Phi bell) z)) z (eq_map2 Vec Vec Vec (s. t. s + t) ((Phi slo) x) ((Phi bell) z) ((Phi rest) z) (vsub E z ((Phi bell) z)) (eq_sym Vec ((Phi bell) z) ((Phi slo) x) (fst a)) (rest_at_value E Phi o l g hg h m hh b t z)) (rest_added_back E z ((Phi bell) z))) ;
+Schema values_add_up (n : Nat) : (Phi (h n)) ((Phi bell) x) + (Phi (h n)) ((Phi slo) z) = (Phi (h n)) x :=
+  (eq_sym Vec ((Phi (h n)) x) ((Phi (h n)) ((Phi bell) x) + (Phi (h n)) ((Phi slo) z)) (eq_trans Vec ((Phi (h n)) x) ((Phi (h n)) ((Phi bell) x + (Phi slo) z)) ((Phi (h n)) ((Phi bell) x) + (Phi (h n)) ((Phi slo) z))
+      (eq_map Vec Vec (t. (Phi (h n)) t) x ((Phi bell) x + (Phi slo) z) (domain_in_two_parts E (Phi bell) (Phi slo) x z a)) (symmetric_additive E (Phi (h n)) ((snd (snd (snd o))) (h n) (m n) (hh n)) ((Phi bell) x) ((Phi slo) z)))) ;
+Schema bell_part_near (d : Real) (d0 : pos E d) : Eventually (n. dsq E ((Phi (h n)) ((Phi bell) x)) ((Phi slo) x) <=_R d) :=
+  (part_tends E Phi o l g hg h m hh b t bell slo hb (fn (n : Nat) (r : Real) => smaller_times_bell Reals (g r) ((h n) r) (b n r)) (fn (r : Real) => refl (slo r)) x d d0) ;
+Schema slope_part_near (d : Real) (d0 : pos E d) : Eventually (n. dsq E ((Phi (h n)) ((Phi slo) z)) ((Phi rest) z) <=_R d) :=
+  (part_tends E Phi o l g hg h m hh b t slo rest hs (fn (n : Nat) (r : Real) => smaller_times_slope Reals (g r) ((h n) r) (b n r))
+      (fn (r : Real) => eq_trans Real (g r *_R slo r) (slo r *_R g r) (rest r) (rmul_comm (ring Reals) (g r) (slo r)) (slope_times_number Reals (g r))) z d d0) ;
+End ;
+Schema values_reach_graph (x z : Vec) (a : G x z) (e : Real) (e0 : pos E e) : Eventually (n. dsq E ((Phi (h n)) x) z <=_R e) :=
+  (sums_reach E (fn (n : Nat) => (Phi (h n)) ((Phi bell) x)) (fn (n : Nat) => (Phi (h n)) ((Phi slo) z)) (fn (n : Nat) => (Phi (h n)) x) ((Phi slo) x) ((Phi rest) z) z (fn (n : Nat) => values_add_up E Phi o l g hg h m hh b t x z a n) (limits_add_up E Phi o l g hg h m hh b t x z a) e
+    (bell_part_near E Phi o l g hg h m hh b t x z a (quarterReal E e) (fquarter_pos Reals e e0)) (slope_part_near E Phi o l g hg h m hh b t x z a (quarterReal E e) (fquarter_pos Reals e e0))) ;
+End ;
+End ;

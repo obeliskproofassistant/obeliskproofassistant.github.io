@@ -1,0 +1,138 @@
+# texts/functional_analysis/product_slopes.obt
+# Products a(x) w(y) of functions on the line, and the slope of the first factor.
+#
+# How to read the names (IsTame: tame_functions.obt):
+#   IsLineGood N a       a is Lipschitz with N, |a| <= N, and a(x) = 0 for |x| >= N
+#   HasGoodSlope a a'    a and a' are IsLineGood for some N, and |a(y) - a(x) - (y - x) a'(x)| <= C (y - x)^2 for some C
+# Proved:
+# - good_product_tame: a(x) w(y) is tame;
+# - product_first_slope: |a(x + h) w(y) - a(x) w(y) - h a'(x) w(y)| <= C h^2 for some C;
+# - copy_good_slope: this holds for the copies of a smooth self-similar F, and a' is a difference of two copies (slopeOfCopy).
+use "tame_functions.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Two := (1 + 1) ;
+# Example: a(x) = 5 max(0, 1 - |x|) and N = 5.
+# Counterexample: a(x) = x, for each N.
+abbrevFm IsLineGood (N : Scalar) (a : RealMap) := (Both (0 <= N) (Both (Forall (p q : Scalar) -> |a p - a q| <= N * |p - q|)
+  (Both (Forall (x : Scalar) -> |a x| <= N) (Forall (x : Scalar) (k : N <= |x|) -> a x = 0)))) ;
+Schema line_good_intro (N : Scalar) (a : RealMap) (N0 : 0 <= N) (l : (Forall (p q : Scalar) -> |a p - a q| <= N * |p - q|))
+  (b : (Forall (x : Scalar) -> |a x| <= N)) (z : (Forall (x : Scalar) (k : N <= |x|) -> a x = 0)) : IsLineGood K N a :=
+  (both (0 <= N) (Both (Forall (p q : Scalar) -> |a p - a q| <= N * |p - q|)
+    (Both (Forall (x : Scalar) -> |a x| <= N) (Forall (x : Scalar) (k : N <= |x|) -> a x = 0))) N0
+    (both (Forall (p q : Scalar) -> |a p - a q| <= N * |p - q|) (Both (Forall (x : Scalar) -> |a x| <= N) (Forall (x : Scalar) (k : N <= |x|) -> a x = 0)) l
+      (both (Forall (x : Scalar) -> |a x| <= N) (Forall (x : Scalar) (k : N <= |x|) -> a x = 0) b z))) ;
+Schema larger_line_factor (N M d : Scalar) (l : N <= M) (d0 : 0 <= d) : N * d <= M * d := (fmul_le_right K N M d d0 l) ;
+Schema line_tame_is_good (N : Scalar) (a : RealMap) (t : IsLineTame K N a) : IsLineGood K (N + 1) a :=
+  (line_good_intro K (N + 1) a (fadd_nonneg K N 1 (fst t) (one_at_least_zero K))
+    (fn (p q : Scalar) => fle_trans K (|a p - a q|) (N * |p - q|) ((N + 1) * |p - q|) ((fst (snd t)) p q)
+      (larger_line_factor K N (N + 1) (|p - q|) (fle_add_nonneg K N 1 (one_at_least_zero K)) (fabs_nonneg K (p - q))))
+    (fn (x : Scalar) => fle_trans K (|a x|) 1 (N + 1) ((fst (snd (snd t))) x) (second_bound_below_sum K N 1 (fst t)))
+    (fn (x : Scalar) (k : N + 1 <= |x|) => (snd (snd (snd t))) x (fle_trans K N (N + 1) (|x|) (fle_add_nonneg K N 1 (one_at_least_zero K)) k))) ;
+# ---- k (a - b) ----
+Schema scaled_gap_size (k a b A : Scalar) (h : |a| <= A) (h' : |b| <= A) : |k * (a - b)| <= |k| * (A + A) :=
+  (calc |k * (a - b)| = |k| * |a - b| by fabs_mul K k (a - b) <= |k| * (A + A) by fmul_le K (|a - b|) (A + A) (|k|) (fabs_nonneg K k)
+    (calc |a - b| = |a + (-b)| by algebra <= |a| + | -b| by fabs_triangle K a (-b) = |a| + |b| by fabs_neg K b at | -b| <= A + A by fle_add_both K (|a|) A
+      (|b|) A h h')) ;
+Schema room_for_bound (B N : Scalar) (B0 : 0 <= B) (N0 : 0 <= N) : Both (B <= B + N) (N <= B + N) :=
+  (both (B <= B + N) (N <= B + N) (fle_add_nonneg K B N N0) (second_bound_below_sum K B N B0)) ;
+Schema line_good_larger (N M : Scalar) (a : RealMap) (l : N <= M) (g : IsLineGood K N a) : IsLineGood K M a :=
+  (line_good_intro K M a (fle_trans K 0 N M (fst g) l) (fn (p q : Scalar) => fle_trans K (|a p - a q|) (N * |p - q|) (M * |p - q|) ((fst (snd g)) p q)
+    (larger_line_factor K N M (|p - q|) l (fabs_nonneg K (p - q))))
+    (fn (x : Scalar) => fle_trans K (|a x|) N M ((fst (snd (snd g))) x) l)
+      (fn (x : Scalar) (k : M <= |x|) => (snd (snd (snd g))) x (fle_trans K N M (|x|) l k))) ;
+Schema scaled_gap_change (k a a' b b' : Scalar) : k * (a - a' - (b - b')) = k * (a - b) - k * (a' - b') :=
+  (calc k * (a - a' - (b - b')) = k * (a - b) - k * (a' - b') by algebra) ;
+Schema scaled_bound_out (k N d : Scalar) : k * (N * d + N * d) = k * (N + N) * d := (calc k * (N * d + N * d) = k * (N + N) * d by algebra) ;
+Schema scaled_gap_zero (k a b : Scalar) (e : a = 0) (e' : b = 0) : k * (a - b) = 0 :=
+  (calc k * (a - b) = k * (0 - b) by e at a = k * (0 - 0) by e' at b = 0 by algebra) ;
+Schema good_scaled_gap (k N : Scalar) (a b : RealMap) (g : IsLineGood K N a) (g' : IsLineGood K N b) : IsLineGood K (|k| * (N + N) + N)
+  (fn (x : Scalar) => k * (a x - b x)) :=
+  ((fn (B0 : 0 <= |k| * (N + N)) => line_good_intro K (|k| * (N + N) + N) (fn (x : Scalar) => k * (a x - b x)) (fadd_nonneg K (|k| * (N + N)) N B0 (fst g))
+    (fn (p q : Scalar) => fle_trans K (|k * (a p - b p) - k * (a q - b q)|) (|k| * (N + N) * |p - q|) ((|k| * (N + N) + N) * |p - q|)
+      (transport Scalar (z. |k * (a p - b p) - k * (a q - b q)| <= z) (|k| * (N * |p - q| + N * |p - q|)) (|k| * (N + N) * |p - q|)
+        (scaled_bound_out K (|k|) N (|p - q|))
+        (transport Scalar (z. |z| <= |k| * (N * |p - q| + N * |p - q|)) (k * (a p - a q - (b p - b q))) (k * (a p - b p) - k * (a q - b q))
+          (scaled_gap_change K k (a p) (a q) (b p) (b q)) (scaled_gap_size K k (a p - a q) (b p - b q) (N * |p - q|) ((fst (snd g)) p q) ((fst (snd g')) p q))))
+      (larger_line_factor K (|k| * (N + N)) (|k| * (N + N) + N) (|p - q|) (fle_add_nonneg K (|k| * (N + N)) N (fst g)) (fabs_nonneg K (p - q))))
+    (fn (x : Scalar) => fle_trans K (|k * (a x - b x)|) (|k| * (N + N)) (|k| * (N + N) + N)
+      (scaled_gap_size K k (a x) (b x) N ((fst (snd (snd g))) x) ((fst (snd (snd g'))) x)) (fle_add_nonneg K (|k| * (N + N)) N (fst g)))
+    (fn (x : Scalar) (l : |k| * (N + N) + N <= |x|) => scaled_gap_zero K k (a x) (b x)
+      ((snd (snd (snd g))) x (fle_trans K N (|k| * (N + N) + N) (|x|) (second_bound_below_sum K (|k| * (N + N)) N B0) l))
+      ((snd (snd (snd g'))) x (fle_trans K N (|k| * (N + N) + N) (|x|) (second_bound_below_sum K (|k| * (N + N)) N B0) l))))
+    (fmul_nonneg K (|k|) (N + N) (fabs_nonneg K k) (fadd_nonneg K N N (fst g) (fst g)))) ;
+# ---- products ----
+Schema first_factor_change (a a' w N M d : Scalar) (h : |a - a'| <= N * d) (k : |w| <= M) : |a * w - a' * w| <= N * M * d :=
+  (calc |a * w - a' * w| = |(a - a') * w| by algebra <= N * d * M by product_size_below K (a - a') w (N * d) M h k = N * M * d by algebra) ;
+Schema second_factor_change (w w' a N M d : Scalar) (h : |w - w'| <= M * d) (k : |a| <= N) : |a * w - a * w'| <= N * M * d :=
+  (calc |a * w - a * w'| = |a * (w - w')| by algebra <= N * (M * d) by product_size_below K a (w - w') N (M * d) k h = N * M * d by algebra) ;
+Schema good_product_by (N M : Scalar) (a w : RealMap) (g : IsLineGood K N a) (g' : IsLineGood K M w) : IsTame K (fn (x y : Scalar) => a x * w y) :=
+  ((fn (B0 : 0 <= N * M) (S0 : 0 <= N + M) => tame_from K (N * M + (N + M)) (fn (x y : Scalar) => a x * w y) (fadd_nonneg K (N * M) (N + M) B0 S0)
+    (fn (y p q : Scalar) => fle_trans K (|a p * w y - a q * w y|) (N * M * |p - q|) ((N * M + (N + M)) * |p - q|)
+      (first_factor_change K (a p) (a q) (w y) N M (|p - q|) ((fst (snd g)) p q) ((fst (snd (snd g'))) y))
+      (larger_line_factor K (N * M) (N * M + (N + M)) (|p - q|) (fle_add_nonneg K (N * M) (N + M) S0) (fabs_nonneg K (p - q))))
+    (fn (x p q : Scalar) => fle_trans K (|a x * w p - a x * w q|) (N * M * |p - q|) ((N * M + (N + M)) * |p - q|)
+      (second_factor_change K (w p) (w q) (a x) N M (|p - q|) ((fst (snd g')) p q) ((fst (snd (snd g))) x))
+      (larger_line_factor K (N * M) (N * M + (N + M)) (|p - q|) (fle_add_nonneg K (N * M) (N + M) S0) (fabs_nonneg K (p - q))))
+    (fn (x y : Scalar) => fle_trans K (|a x * w y|) (N * M) (N * M + (N + M))
+      (product_size_below K (a x) (w y) N M ((fst (snd (snd g))) x) ((fst (snd (snd g'))) y)) (fle_add_nonneg K (N * M) (N + M) S0))
+    (fn (x y : Scalar) (k : N * M + (N + M) <= |x|) => first_zero_value K (a x) (w y)
+      ((snd (snd (snd g))) x (fle_trans K N (N + M) (|x|) (fle_add_nonneg K N M (fst g'))
+      (fle_trans K (N + M) (N * M + (N + M)) (|x|) (second_bound_below_sum K (N * M) (N + M) B0) k))))
+    (fn (x y : Scalar) (k : N * M + (N + M) <= |y|) => multiple_of_zero_value K (a x) (w y)
+      ((snd (snd (snd g'))) y (fle_trans K M (N + M) (|y|) (second_bound_below_sum K N M (fst g))
+      (fle_trans K (N + M) (N * M + (N + M)) (|y|) (second_bound_below_sum K (N * M) (N + M) B0) k)))))
+    (fmul_nonneg K N M (fst g) (fst g')) (fadd_nonneg K N M (fst g) (fst g'))) ;
+let Good a := (Exists (N : Scalar) * IsLineGood K N a) ;
+Schema good_product_tame (a w : RealMap) (g : Good a) (g' : Good w) : IsTame K (fn (x y : Scalar) => a x * w y) :=
+  (exists_elim (N. i. exists_elim (M. j. good_product_by K N M a w i j) g') g) ;
+# Example: a(x) = max(0, 1 - x^2)^3 and a' its derivative.
+# Counterexample: a(x) = max(0, 1 - |x|), for each a'.
+abbrevFm HasGoodSlope (a a' : RealMap) := (Both (Both (Good a) (Good a')) (Exists (D : Scalar) * HasQuadraticSlope K a a' D)) ;
+Schema product_slope_form (a a' b w h : Scalar) : (a - a' - h * b) * w = a * w - a' * w - h * (b * w) :=
+  (calc (a - a' - h * b) * w = a * w - a' * w - h * (b * w) by algebra) ;
+Schema gap_after_move (x h : Scalar) : x + h - x = h := (calc x + h - x = h by algebra) ;
+Schema slope_bound_order (D h M : Scalar) : D * (h * h) * M = D * M * (h * h) := (calc D * (h * h) * M = D * M * (h * h) by algebra) ;
+Schema product_first_slope (a a' w : RealMap) (s : HasGoodSlope K a a') (g : Good w) :
+  (Exists (D : Scalar) * (Forall (x y h : Scalar) -> |a (x + h) * w y - a x * w y - h * (a' x * w y)| <= D * (h * h))) :=
+  (exists_elim (M. j. exists_elim (D. q. exists_intro (D. (Forall (x y h : Scalar) -> |a (x + h) * w y - a x * w y - h * (a' x * w y)| <= D * (h * h))) (D * M)
+    (fn (x y h : Scalar) =>
+    transport Scalar (z. |a (x + h) * w y - a x * w y - h * (a' x * w y)| <= z) (D * (h * h) * M) (D * M * (h * h)) (slope_bound_order K D h M)
+      (transport Scalar (z. |z| <= D * (h * h) * M) ((a (x + h) - a x - h * a' x) * w y) (a (x + h) * w y - a x * w y - h * (a' x * w y))
+        (product_slope_form K (a (x + h)) (a x) (a' x) (w y) h)
+        (product_size_below K (a (x + h) - a x - h * a' x) (w y) (D * (h * h)) M
+          (transport Scalar (z. |a (x + h) - a x - z * a' x| <= D * (z * z)) (x + h - x) h (gap_after_move K x h) (q x (x + h))) ((fst (snd (snd j))) y)))))
+          (snd s)) g) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (a : Averages K F F)
+  (s b : rel (ring K)) (s0 : flt K (rzero (ring K)) s) ;
+open normed_signs K ;
+let Two := (1 + 1) ;
+Schema doubled_scale_positive (t : Scalar) (t0 : 0 < t) : 0 < t + t := (flt_le_trans K 0 t (t + t) t0 (fle_add_nonneg K t t (fst t0))) ;
+# the derivative of F(s x - b), if F' (x) = 2 (F(2 x + 1) - F(2 x - 1))
+# Example: s = 1 and b = 0: this F'.
+abbrevTerm slopeOfCopy : (Pi (x : Scalar) -> Scalar) := (fn (x : Scalar) => Two * s *
+  ((copyOf K F (s + s) (b + b + (-1))) x - (copyOf K F (s + s) (b + b + 1)) x)) ;
+Schema copy_is_good (t c : Scalar) (t0 : 0 < t) : (Exists (N : Scalar) * IsLineGood K N (copyOf K F t c)) :=
+  (exists_intro (N. IsLineGood K N (copyOf K F t c)) (copyBound K F h t t0 c + 1)
+  (line_tame_is_good K (copyBound K F h t t0 c) (copyOf K F t c) (copies_are_line_tame K F h t t0 c))) ;
+Schema good_gap (k : Scalar) (p q : (Pi (x : Scalar) -> Scalar)) (g : (Exists (N : Scalar) * IsLineGood K N p)) (g' : (Exists (N : Scalar) * IsLineGood K N q))
+  : (Exists (N : Scalar) * IsLineGood K N (fn (x : Scalar) => k * (p x - q x))) :=
+  (exists_elim (N. i. exists_elim (M. j. exists_intro (N. IsLineGood K N (fn (x : Scalar) => k * (p x - q x))) (|k| * (N + M + (N + M)) + (N + M))
+    (good_scaled_gap K k (N + M) p q
+    (line_good_larger K N (N + M) p (fle_add_nonneg K N M (fst j)) i) (line_good_larger K M (N + M) q (second_bound_below_sum K N M (fst i)) j))) g') g) ;
+# See the head of the file.
+Schema copy_good_slope : HasGoodSlope K (copyOf K F s b) (slopeOfCopy em K complete F h a s b s0) :=
+  (both (Both (Exists (N : Scalar) * IsLineGood K N (copyOf K F s b)) (Exists (N : Scalar) * IsLineGood K N (slopeOfCopy em K complete F h a s b s0)))
+    (Exists (D : Scalar) * HasQuadraticSlope K (copyOf K F s b) (slopeOfCopy em K complete F h a s b s0) D)
+    (both (Exists (N : Scalar) * IsLineGood K N (copyOf K F s b)) (Exists (N : Scalar) * IsLineGood K N (slopeOfCopy em K complete F h a s b s0))
+      (copy_is_good em K complete F h a s b s0 s b s0)
+      (good_gap em K complete F h a s b s0 (Two * s) (copyOf K F (s + s) (b + b + (-1))) (copyOf K F (s + s) (b + b + 1))
+        (copy_is_good em K complete F h a s b s0 (s + s) (b + b + (-1)) (doubled_scale_positive em K complete F h a s b s0 s s0))
+        (copy_is_good em K complete F h a s b s0 (s + s) (b + b + 1) (doubled_scale_positive em K complete F h a s b s0 s s0))))
+    (exists_intro (D. HasQuadraticSlope K (copyOf K F s b) (slopeOfCopy em K complete F h a s b s0) D)
+      (((1 + 1 + (1 + 1)) * (Two * Two) + (1 + 1 + (1 + 1)) * (Two * Two)) * (s * s)) (copy_slope em K complete F h a s b))) ;
+End ;

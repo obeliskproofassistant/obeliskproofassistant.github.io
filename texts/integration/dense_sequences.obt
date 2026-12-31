@@ -1,0 +1,36 @@
+# texts/integration/dense_sequences.obt
+# If each vector of an inner product space has a vector with the property Dn as near as one likes, then it is the limit of a sequence of such vectors. Standard; by countable
+# choice. For the kernel of e^(tL) in the author's thesis on Schroedinger operators (#19).
+#
+#   small_numbers    the numbers 1/(n + 1) are below each e > 0 from some n on
+#   dense_sequence   the theorem
+use "measurable.obt";
+use "continuous_measurable.obt";
+use "../functional_analysis/limits.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# Example: smallNumber 1 = 1/2.
+abbrevTerm smallNumber (n : Nat) : Scalar := inv (psum K (fn (i : Nat) => 1) n + 1) ;
+Schema small_number_positive (n : Nat) : 0 < smallNumber K n :=
+  (finv_pos K (psum K (fn (i : Nat) => 1) n + 1) (fadd_pos_right K (psum K (fn (i : Nat) => 1) n) 1 (ones_nonneg K (fieldNormed K) n) (fzero_lt_one K))) ;
+Schema inverse_below (c e : Scalar) (c0 : 0 <= c) (e0 : 0 < e) (l : inv e <= c) : inv (c + 1) <= e :=
+  ((fn (p : 0 < c + 1) => (fle_eq K (inv (c + 1) * (inv e * e)) (inv (c + 1)) (inv (c + 1) * ((c + 1) * e)) e
+      (eq_trans Scalar (inv (c + 1) * (inv e * e)) (inv (c + 1) * 1) (inv (c + 1)) (eq_map Scalar Scalar (z. inv (c + 1) * z) (inv e * e) 1 (finv_left K e (fpos_ne_zero K e e0))) (ring_one_right (ring K) (inv (c + 1))))
+      (eq_trans Scalar (inv (c + 1) * ((c + 1) * e)) ((inv (c + 1) * (c + 1)) * e) e (calc inv (c + 1) * ((c + 1) * e) = (inv (c + 1) * (c + 1)) * e by algebra)
+        (eq_trans Scalar ((inv (c + 1) * (c + 1)) * e) (1 * e) e (eq_map Scalar Scalar (z. z * e) (inv (c + 1) * (c + 1)) 1 (finv_left K (c + 1) (fpos_ne_zero K (c + 1) p))) (rone_left (ring K) e)))
+      (fmul_le K (inv e * e) ((c + 1) * e) (inv (c + 1)) (fst (finv_pos K (c + 1) p))
+        (fmul_le_right K (inv e) (c + 1) e (fst e0) (fle_trans K (inv e) c (c + 1) l (fle_eq K (c + 0) c (c + 1) (c + 1) (calc c + 0 = c by algebra) (refl (c + 1)) (fle_add_both K c c 0 1 (fle_refl K c) (fst (fzero_lt_one K)))))))))
+    (fadd_pos_right K c 1 c0 (fzero_lt_one K))) ;
+Schema small_numbers (em : ExcludedMiddle) (complete : SupremumLaw K) (e : Scalar) (e0 : 0 < e) : Eventually (n. smallNumber K n <= e) :=
+  (eventually_map (n. inv e <= psum K (fn (i : Nat) => 1) n) (n. smallNumber K n <= e) (n. l. (inverse_below K (psum K (fn (i : Nat) => 1) n) e (ones_nonneg K (fieldNormed K) n) e0 l)) (constant_sums_exceed em K complete 1 (fzero_lt_one K) (inv e))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (complete : SupremumLaw (RealField E)) (cv : CountableChoice (Vector E)) (Dn : (Pi (k : (Vector E)) -> prop)) ;
+open inner_signs E ;
+Schema dense_sequence (dense : (Forall (v : Vec) (e : Real) (e0 : pos E e) -> (Exists (k : Vec) * Both (Dn k) (dsq E v k <=_R e)))) (v : Vec) : (Exists (u : Sequence E) * Both (Forall (n : Nat) -> Dn (u n)) (Converges E u v)) :=
+  (exists_elim (u. h. (exists_intro (u. Both (Forall (n : Nat) -> Dn (u n)) (Converges E u v)) u (both (Forall (n : Nat) -> Dn (u n)) (Converges E u v) (fn (n : Nat) => fst (h n))
+      (fn (e : Real) (e0 : pos E e) => (exists_elim (N. i. (exists_intro (N. TailNear E u v e N) N (fn (k : Nat) => (dsq_near_flip E v (u (nadd N k)) e
+        (fle_trans Reals (dsq E v (u (nadd N k))) (smallNumber Reals (nadd N k)) e (snd (h (nadd N k))) (i k)))))) (small_numbers Reals em complete e e0))))))
+    ((cv (fn (n : Nat) (k : Vec) => Both (Dn k) (dsq E v k <=_R smallNumber Reals n))) (fn (n : Nat) => (dense v (smallNumber Reals n) (small_number_positive Reals n))))) ;
+End ;

@@ -1,0 +1,90 @@
+# texts/functional_analysis/plane_complex.obt
+# Bounded Borel functions of the plane with complex values, for a functional calculus on the plane: sums, products and conjugates.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): a step to the second statement of Proposition 2.42.
+#
+# How to read the names (Psi is a plane calculus, i a number with i i = -1 and conj i = -i):
+#   complexPlane Psi i h q   the operator Psi h + i Psi q of the function h + i q
+# Proved, for bounded Borel functions h, q, h', q' of the plane:
+# - complex_plane_sum: the operator of (h + i q) + (h' + i q') is the sum of the operators;
+# - complex_plane_product: the operator of (h + i q)(h' + i q') is their product;
+# - complex_plane_adjoint: the operator of h - i q is the adjoint of that of h + i q;
+# - complex_plane_bound: |h + i q| <= k gives |(Psi h + i Psi q) x| <= k |x|.
+#
+# [WHY] A complex function is given by its two real parts, as in complex_borel.obt.
+use "plane_calculus.obt";
+use "complex_borel.obt";
+
+Section (E : InnerProductSpace) (Psi : (Pi (h : (Pi (s t : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (i : (el (additive (cf_ring (field_of E))))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let PlaneFun := (Pi (s t : Real) -> Real) ;
+let Assign := (Pi (g : RealFun) -> Op) ;
+let PlaneAssign := (Pi (h : PlaneFun) -> Op) ;
+# See the head of the file.
+# Example: E = C, (Psi h) x = h(2, 3) x, h(s, t) = s and q(s, t) = t: x -> (2 + 3 i) x.
+abbrevTerm complexPlane (h q : PlaneFun) : Op := (sumWithImaginary E i (Psi h) (Psi q)) ;
+Section (o : PlaneOperations E Psi) (b : PlaneBounds E Psi) (l : PlaneLimits E Psi) (u : IsImaginaryNumber E i) (h q : PlaneFun) (m n : Real) (hh : IsBoundedPlane E h m) (hq : IsBoundedPlane E q n) ;
+let sh := ((snd (snd (snd o))) h m hh) ;
+let sq := ((snd (snd (snd o))) q n hq) ;
+# See the head of the file.
+Schema complex_plane_adjoint (x y : Vec) : inner ((complexPlane E Psi i h q) x) y =_C inner x ((complexPlane E Psi (conj i) h q) y) := (adjoint_with_conjugate E (Psi h) (Psi q) sh sq i u x y) ;
+Section (h' q' : PlaneFun) (m' n' : Real) (hh' : IsBoundedPlane E h' m') (hq' : IsBoundedPlane E q' n') (x : Vec) ;
+# See the head of the file.
+Schema complex_plane_sum : (complexPlane E Psi i (fn (s t : Real) => (h s) t +_R (h' s) t) (fn (s t : Real) => (q s) t +_R (q' s) t)) x = (complexPlane E Psi i h q) x + (complexPlane E Psi i h' q') x :=
+  (eq_trans Vec ((complexPlane E Psi i (fn (s t : Real) => (h s) t +_R (h' s) t) (fn (s t : Real) => (q s) t +_R (q' s) t)) x) (((Psi h) x + (Psi h') x) + i \Scaling ((Psi q) x + (Psi q') x)) ((complexPlane E Psi i h q) x + (complexPlane E Psi i h' q') x)
+    (eq_map2 Vec Vec Vec (v. w. v + i \Scaling w) ((Psi (fn (s t : Real) => (h s) t +_R (h' s) t)) x) ((Psi h) x + (Psi h') x) ((Psi (fn (s t : Real) => (q s) t +_R (q' s) t)) x) ((Psi q) x + (Psi q') x) ((fst (fst o)) h h' m m' hh hh' x) ((fst (fst o)) q q' n n' hq hq' x))
+    (eq_sym Vec ((complexPlane E Psi i h q) x + (complexPlane E Psi i h' q') x) (((Psi h) x + (Psi h') x) + i \Scaling ((Psi q) x + (Psi q') x))
+      (sum_of_two_parts E i u ((complexPlane E Psi i h q) x) ((complexPlane E Psi i h' q') x) ((Psi h) x) ((Psi q) x) ((Psi h') x) ((Psi q') x) (refl ((complexPlane E Psi i h q) x)) (refl ((complexPlane E Psi i h' q') x))))) ;
+let one' := (-_R 1_R) ;
+let minus := (fn (s t : Real) => one' *_R ((q s) t *_R (q' s) t)) ;
+Schema minus_product_bounded : IsBoundedPlane E minus (fabs Reals one' *_R (n *_R n')) :=
+  (bounded_plane_product E (fn (s t : Real) => one') (fn (s t : Real) => (q s) t *_R (q' s) t) (fabs Reals one') (n *_R n') (plane_constant E one') (bounded_plane_product E q q' n n' hq hq')) ;
+Schema real_part_of_product : (Psi (fn (s t : Real) => (h s) t *_R (h' s) t +_R one' *_R ((q s) t *_R (q' s) t))) x = (Psi h) ((Psi h') x) + complex one' \Scaling ((Psi q) ((Psi q') x)) :=
+  (eq_trans Vec ((Psi (fn (s t : Real) => (h s) t *_R (h' s) t +_R one' *_R ((q s) t *_R (q' s) t))) x) ((Psi (fn (s t : Real) => (h s) t *_R (h' s) t)) x + (Psi minus) x) ((Psi h) ((Psi h') x) + complex one' \Scaling ((Psi q) ((Psi q') x)))
+    ((fst (fst o)) (fn (s t : Real) => (h s) t *_R (h' s) t) minus (m *_R m') (fabs Reals one' *_R (n *_R n')) (bounded_plane_product E h h' m m' hh hh') (minus_product_bounded E Psi i o b l u h q m n hh hq h' q' m' n' hh' hq' x) x)
+    (eq_map2 Vec Vec Vec (v. w. v + w) ((Psi (fn (s t : Real) => (h s) t *_R (h' s) t)) x) ((Psi h) ((Psi h') x)) ((Psi minus) x) (complex one' \Scaling ((Psi q) ((Psi q') x))) ((fst (snd o)) h h' m m' hh hh' x)
+      (eq_trans Vec ((Psi minus) x) (complex one' \Scaling ((Psi (fn (s t : Real) => (q s) t *_R (q' s) t)) x)) (complex one' \Scaling ((Psi q) ((Psi q') x))) ((snd (fst o)) (fn (s t : Real) => (q s) t *_R (q' s) t) (n *_R n') one' (bounded_plane_product E q q' n n' hq hq') x)
+        (eq_map Vec Vec (v. complex one' \Scaling v) ((Psi (fn (s t : Real) => (q s) t *_R (q' s) t)) x) ((Psi q) ((Psi q') x)) ((fst (snd o)) q q' n n' hq hq' x))))) ;
+Schema second_part_of_product : (Psi (fn (s t : Real) => (h s) t *_R (q' s) t +_R (q s) t *_R (h' s) t)) x = (Psi h) ((Psi q') x) + (Psi q) ((Psi h') x) :=
+  (eq_trans Vec ((Psi (fn (s t : Real) => (h s) t *_R (q' s) t +_R (q s) t *_R (h' s) t)) x) ((Psi (fn (s t : Real) => (h s) t *_R (q' s) t)) x + (Psi (fn (s t : Real) => (q s) t *_R (h' s) t)) x) ((Psi h) ((Psi q') x) + (Psi q) ((Psi h') x))
+    ((fst (fst o)) (fn (s t : Real) => (h s) t *_R (q' s) t) (fn (s t : Real) => (q s) t *_R (h' s) t) (m *_R n') (n *_R m') (bounded_plane_product E h q' m n' hh hq') (bounded_plane_product E q h' n m' hq hh') x)
+    (eq_map2 Vec Vec Vec (v. w. v + w) ((Psi (fn (s t : Real) => (h s) t *_R (q' s) t)) x) ((Psi h) ((Psi q') x)) ((Psi (fn (s t : Real) => (q s) t *_R (h' s) t)) x) ((Psi q) ((Psi h') x)) ((fst (snd o)) h q' m n' hh hq' x) ((fst (snd o)) q h' n m' hq hh' x))) ;
+# See the head of the file: (h + i q)(h' + i q') = (h h' - q q') + i (h q' + q h').
+Schema complex_plane_product : (complexPlane E Psi i (fn (s t : Real) => (h s) t *_R (h' s) t +_R one' *_R ((q s) t *_R (q' s) t)) (fn (s t : Real) => (h s) t *_R (q' s) t +_R (q s) t *_R (h' s) t)) x = (complexPlane E Psi i h q) ((complexPlane E Psi i h' q') x) :=
+  (eq_trans Vec ((complexPlane E Psi i (fn (s t : Real) => (h s) t *_R (h' s) t +_R one' *_R ((q s) t *_R (q' s) t)) (fn (s t : Real) => (h s) t *_R (q' s) t +_R (q s) t *_R (h' s) t)) x)
+    (((Psi h) ((Psi h') x) + complex one' \Scaling ((Psi q) ((Psi q') x))) + i \Scaling ((Psi h) ((Psi q') x) + (Psi q) ((Psi h') x))) ((complexPlane E Psi i h q) ((complexPlane E Psi i h' q') x))
+    (eq_map2 Vec Vec Vec (v. w. v + i \Scaling w) ((Psi (fn (s t : Real) => (h s) t *_R (h' s) t +_R one' *_R ((q s) t *_R (q' s) t))) x) ((Psi h) ((Psi h') x) + complex one' \Scaling ((Psi q) ((Psi q') x)))
+      ((Psi (fn (s t : Real) => (h s) t *_R (q' s) t +_R (q s) t *_R (h' s) t)) x) ((Psi h) ((Psi q') x) + (Psi q) ((Psi h') x)) (real_part_of_product E Psi i o b l u h q m n hh hq h' q' m' n' hh' hq' x) (second_part_of_product E Psi i o b l u h q m n hh hq h' q' m' n' hh' hq' x))
+    (eq_sym Vec ((complexPlane E Psi i h q) ((complexPlane E Psi i h' q') x)) (((Psi h) ((Psi h') x) + complex one' \Scaling ((Psi q) ((Psi q') x))) + i \Scaling ((Psi h) ((Psi q') x) + (Psi q) ((Psi h') x)))
+      (product_with_imaginary E (Psi h) (Psi q) sh sq (Psi h') (Psi q') i u x))) ;
+End ;
+let sum2 := (fn (s t : Real) => (h s) t *_R (h s) t +_R (q s) t *_R (q s) t) ;
+let K := (fn (x : Vec) => (Psi h) ((Psi h) x) + (Psi q) ((Psi q) x)) ;
+Schema plane_operators_commute (x : Vec) : (Psi h) ((Psi q) x) = (Psi q) ((Psi h) x) :=
+  (eq_trans Vec ((Psi h) ((Psi q) x)) ((Psi (fn (s t : Real) => (h s) t *_R (q s) t)) x) ((Psi q) ((Psi h) x)) (eq_sym Vec ((Psi (fn (s t : Real) => (h s) t *_R (q s) t)) x) ((Psi h) ((Psi q) x)) ((fst (snd o)) h q m n hh hq x))
+    (eq_trans Vec ((Psi (fn (s t : Real) => (h s) t *_R (q s) t)) x) ((Psi (fn (s t : Real) => (q s) t *_R (h s) t)) x) ((Psi q) ((Psi h) x))
+      (plane_same E Psi l (fn (s t : Real) => (h s) t *_R (q s) t) (fn (s t : Real) => (q s) t *_R (h s) t) (m *_R n) (bounded_plane_product E h q m n hh hq) (fn (s t : Real) => rmul_comm (ring Reals) ((h s) t) ((q s) t)) x) ((fst (snd o)) q h n m hq hh x))) ;
+Schema plane_squares (x : Vec) : (Psi sum2) x = K x :=
+  (eq_trans Vec ((Psi sum2) x) ((Psi (fn (s t : Real) => (h s) t *_R (h s) t)) x + (Psi (fn (s t : Real) => (q s) t *_R (q s) t)) x) (K x) ((fst (fst o)) (fn (s t : Real) => (h s) t *_R (h s) t) (fn (s t : Real) => (q s) t *_R (q s) t) (m *_R m) (n *_R n) (bounded_plane_product E h h m m hh hh) (bounded_plane_product E q q n n hq hq) x)
+    (eq_map2 Vec Vec Vec (v. w. v + w) ((Psi (fn (s t : Real) => (h s) t *_R (h s) t)) x) ((Psi h) ((Psi h) x)) ((Psi (fn (s t : Real) => (q s) t *_R (q s) t)) x) ((Psi q) ((Psi q) x)) ((fst (snd o)) h h m m hh hh x) ((fst (snd o)) q q n n hq hq x))) ;
+Schema squares_plane : IsPlaneFunction E sum2 := (fst (bounded_plane_sum E (fn (s t : Real) => (h s) t *_R (h s) t) (fn (s t : Real) => (q s) t *_R (q s) t) (m *_R m) (n *_R n) (bounded_plane_product E h h m m hh hh) (bounded_plane_product E q q n n hq hq))) ;
+Schema squares_plane_bounded (k : Real) (w : (Forall (s t : Real) -> (sum2 s) t <=_R k)) : IsBoundedPlane E sum2 k :=
+  (both (IsPlaneFunction E sum2) (Forall (s t : Real) -> fabs Reals ((sum2 s) t) <=_R k) (squares_plane E Psi i o b l u h q m n hh hq)
+      (fn (s t : Real) => transport Real (z. z <=_R k) ((sum2 s) t) (fabs Reals ((sum2 s) t)) (eq_sym Real (fabs Reals ((sum2 s) t)) ((sum2 s) t) (fabs_of_nonneg Reals ((sum2 s) t) (fadd_nonneg Reals ((h s) t *_R (h s) t) ((q s) t *_R (q s) t) (fsquare_nonneg Reals ((h s) t)) (fsquare_nonneg Reals ((q s) t))))) (w s t))) ;
+Schema equal_to_symmetric (S K' : Op) (ss : SymmetricOperator E S) (e : (Forall (x : Vec) -> S x = K' x)) : SymmetricOperator E K' :=
+  (fn (x y : Vec) => eq_trans Complex (inner (K' x) y) (inner (S x) y) (inner x (K' y)) (eq_map Vec Complex (z. inner z y) (K' x) (S x) (eq_sym Vec (S x) (K' x) (e x)))
+      (eq_trans Complex (inner (S x) y) (inner x (S y)) (inner x (K' y)) (ss x y) (eq_map Vec Complex (z. inner x z) (S y) (K' y) (e y)))) ;
+Schema complex_plane_length (k : Real) (d : IsBoundedPlane E sum2 k) (x : Vec) : sqnorm ((complexPlane E Psi i h q) x) =_R formValue E K x :=
+  (eq_trans Real (sqnorm ((complexPlane E Psi i h q) x)) (sqnorm ((Psi h) x) +_R sqnorm ((Psi q) x)) (formValue E K x)
+      (length_of_parts E (Psi h) (Psi q) sh sq i u (fn (x : Vec) => plane_operators_commute E Psi i o b l u h q m n hh hq x) x)
+      (eq_sym Real (formValue E K x) (sqnorm ((Psi h) x) +_R sqnorm ((Psi q) x)) (squares_as_value E (Psi h) (Psi q) sh sq i u x (equal_to_symmetric E Psi i o b l u h q m n hh hq (Psi sum2) K ((snd (snd (snd o))) sum2 k d) (fn (x : Vec) => plane_squares E Psi i o b l u h q m n hh hq x))))) ;
+Schema squares_value_bound (k : Real) (k0 : 0_R <=_R k) (d : IsBoundedPlane E sum2 k) (x : Vec) : formValue E K x <=_R k *_R sqnorm x :=
+  (value_below_length E K k k0 x (transport Vec (z. sqnorm z <=_R k *_R k *_R sqnorm x) ((Psi sum2) x) (K x) (plane_squares E Psi i o b l u h q m n hh hq x) (b sum2 k d x))) ;
+Schema bound_by_squares (k : Real) (k0 : 0_R <=_R k) (d : IsBoundedPlane E sum2 k) (x : Vec) : sqnorm ((complexPlane E Psi i h q) x) <=_R k *_R sqnorm x :=
+  (transport Real (z. z <=_R k *_R sqnorm x) (formValue E K x) (sqnorm ((complexPlane E Psi i h q) x)) (eq_sym Real (sqnorm ((complexPlane E Psi i h q) x)) (formValue E K x) (complex_plane_length E Psi i o b l u h q m n hh hq k d x)) (squares_value_bound E Psi i o b l u h q m n hh hq k k0 d x)) ;
+# See the head of the file.
+Schema complex_plane_bound (k : Real) (k0 : 0_R <=_R k) (w : (Forall (s t : Real) -> (h s) t *_R (h s) t +_R (q s) t *_R (q s) t <=_R k *_R k)) (x : Vec) : sqnorm ((complexPlane E Psi i h q) x) <=_R k *_R k *_R sqnorm x :=
+  (bound_by_squares E Psi i o b l u h q m n hh hq (k *_R k) (fsquare_nonneg Reals k) (squares_plane_bounded E Psi i o b l u h q m n hh hq (k *_R k) w) x) ;
+End ;
+End ;

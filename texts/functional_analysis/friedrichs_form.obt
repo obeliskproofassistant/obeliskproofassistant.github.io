@@ -1,0 +1,299 @@
+# texts/functional_analysis/friedrichs_form.obt
+# The limits in the norm of the form <x, A x> of a symmetric operator A with <x, A x> >= |x|^2, and the restriction of the adjoint A* to these limits.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the proof of Theorem 2.29 (Friedrichs); the
+# theorem itself is in friedrichs_extension.obt.
+#
+# How to read the names (G is the graph of A; Cross x z is 2 Re <x, z>, so Cross u w is 2 <u, A u> for a pair (u, w) of G):
+#   FormAboveSquare G       2 |u|^2 <= Cross u w for all (u, w) in G
+#   IsFormNear G x u w e    x is a limit in E of vectors u' of the domain with Cross (u' - u) (w' - w) <= e
+#   IsFormLimit G x         for each e > 0 such a pair (u, w) of G exists, with Cross u w below one bound C for all e
+#   friedrichsGraph G x y   x is such a limit, and A* x = y
+# Proved:
+# - form_limit_slope: |Cross (x - u) q| is small for (p, q) in G, if u is near x in this sense;
+# - friedrichs_extends, friedrichs_multiples, friedrichs_symmetric, friedrichs_above: friedrichsGraph G extends G, keeps multiples, is symmetric and has the same bound.
+#
+# [WHY] The notes complete the domain for the norm of the form and map the completion into the space. Here the completion is the set of the form limits inside E, so
+# no new space is built, and no choice is needed.
+use "symmetric_norm.obt";
+use "unbounded_selfadjoint.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+# c <= d follows from a <= b, if both have the same difference; so an inequality can be brought into another form by an identity.
+Schema le_by_difference (a b c d : Scalar) (h : a <= b) (e : d - c = b - a) : c <= d := (fle_of_sub K c d (transport Scalar (z. 0 <= z) (b - a) (d - c) (eq_sym Scalar (d - c) (b - a) e) (fsub_nonneg K a b h))) ;
+Schema small_slope (a b c t s : Scalar) (t0 : 0 < t) (h : 0 <= a + (t * c + b) * t) (k : a <= t * s) (l : t * c <= s) : -b <= s + s :=
+  (fcancel_le K t (-b) (s + s) t0 (le_by_difference K (0 + (a + t * (t * c))) (a + (t * c + b) * t + (t * s + t * s)) (t * (-b)) (t * (s + s))
+    (fle_add_both K 0 (a + (t * c + b) * t) (a + t * (t * c)) (t * s + t * s) h (fle_add_both K a (t * s) (t * (t * c)) (t * s) k (fmul_le K (t * c) s t (fst t0) l)))
+    (calc t * (s + s) - t * (-b) = a + (t * c + b) * t + (t * s + t * s) - (0 + (a + t * (t * c))) by algebra))) ;
+Schema eighth_sum (e : Scalar) : half * (half * (half * e)) + half * (half * (half * e)) + (half * (half * (half * e)) + half * (half * (half * e))) + (half * (half * (half * e)) + half * (half * (half * e)) + (half * (half * (half * e)) + half * (half * (half * e)))) = e :=
+  (eq_trans Scalar (half * (half * (half * e)) + half * (half * (half * e)) + (half * (half * (half * e)) + half * (half * (half * e))) + (half * (half * (half * e)) + half * (half * (half * e)) + (half * (half * (half * e)) + half * (half * (half * e))))) (half * (half * e) + half * (half * e) + (half * (half * e) + half * (half * e))) e
+    (eq_map Scalar Scalar (z. z + z + (z + z)) (half * (half * (half * e)) + half * (half * (half * e))) (half * (half * e)) (fhalf_sum K (half * (half * e))))
+    (eq_trans Scalar (half * (half * e) + half * (half * e) + (half * (half * e) + half * (half * e))) (half * e + half * e) e (eq_map Scalar Scalar (z. z + z) (half * (half * e) + half * (half * e)) (half * e) (fhalf_sum K (half * e))) (fhalf_sum K e))) ;
+# From a <= 8 s for all s > 0 follows a <= 0.
+Schema below_all_eighths (a : Scalar) (h : (Forall (s : Scalar) (s0 : 0 < s) -> a <= s + s + (s + s) + (s + s + (s + s)))) : a <= 0 :=
+  (fle_of_all_above K a 0 (e. e0. fle_eq K a a (half * (half * (half * e)) + half * (half * (half * e)) + (half * (half * (half * e)) + half * (half * (half * e))) + (half * (half * (half * e)) + half * (half * (half * e)) + (half * (half * (half * e)) + half * (half * (half * e))))) (0 + e)
+    (refl a) (eq_trans Scalar (half * (half * (half * e)) + half * (half * (half * e)) + (half * (half * (half * e)) + half * (half * (half * e))) + (half * (half * (half * e)) + half * (half * (half * e)) + (half * (half * (half * e)) + half * (half * (half * e))))) e (0 + e) (eighth_sum K e) (calc e = 0 + e by algebra))
+    (h (half * (half * (half * e))) (fmul_pos K half (half * (half * e)) (fhalf_pos K) (fmul_pos K half (half * e) (fhalf_pos K) (fmul_pos K half e (fhalf_pos K) e0)))))) ;
+Schema move_to_right (a b c : Scalar) (h : a - b <= c) : a <= b + c := (le_by_difference K (a - b) c a (b + c) h (calc b + c - a = c - (a - b) by algebra)) ;
+Schema four_small (d a b c f s : Scalar) (e : d = a + b + (c + f)) (h : a <= s + s) (k : b <= s + s) (l : c <= s + s) (m : f <= s + s) : d <= s + s + (s + s) + (s + s + (s + s)) :=
+  (fle_eq K (a + b + (c + f)) d (s + s + (s + s) + (s + s + (s + s))) (s + s + (s + s) + (s + s + (s + s))) (eq_sym Scalar d (a + b + (c + f)) e) (refl (s + s + (s + s) + (s + s + (s + s))))
+    (fle_add_both K (a + b) (s + s + (s + s)) (c + f) (s + s + (s + s)) (fle_add_both K a (s + s) b (s + s) h k) (fle_add_both K c (s + s) f (s + s) l m))) ;
+Schema half_of_double (a s : Scalar) (h : a + a <= s + s) : a <= s := (fcancel_le K (1 + 1) a s (ftwo_pos K) (fle_eq K (a + a) ((1 + 1) * a) (s + s) ((1 + 1) * s) (calc a + a = (1 + 1) * a by algebra) (calc s + s = (1 + 1) * s by algebra) h)) ;
+Schema slope_form (a b c t : Scalar) : a + t * b + t * (b + t * c) = a + (t * c + (b + b)) * t := (calc a + t * b + t * (b + t * c) = a + (t * c + (b + b)) * t by algebra) ;
+Schema split_in_four (a b p q r : Scalar) : a - b = (a - p) + (p - q) + (-(r - q) + (-(b - r))) := (calc a - b = (a - p) + (p - q) + (-(r - q) + (-(b - r))) by algebra) ;
+Schema split_in_four_and_rest (a b p q r m : Scalar) : a - b - (q - r) = (a - p) + (p - q) + (-(m - r) + (-(b - m))) := (calc a - b - (q - r) = (a - p) + (p - q) + (-(m - r) + (-(b - m))) by algebra) ;
+Schema zero_if_double_zero (a : Scalar) (e : a + a = 0) : a = 0 := (calc a = half * a + half * a by sym fhalf_sum K a = half * (a + a) by algebra = half * 0 by e = 0 by algebra) ;
+Schema common_factor_out (c s a b : Scalar) : c * s - (c * a + c * b) = c * (s - (a + b)) := (calc c * s - (c * a + c * b) = c * (s - (a + b)) by algebra) ;
+Schema difference_replaced (a a' b b' c c' : Scalar) (e : a = a') (f : b = b') (g : c = c') : a - (b + c) = a' - (b' + c') := (calc a - (b + c) = a' - (b + c) by e = a' - (b' + c) by f = a' - (b' + c') by g) ;
+Schema below_from_difference (a b : Scalar) (h : a - b <= 0) : a <= b := (le_by_difference K (a - b) 0 a b h (calc b - a = 0 - (a - b) by algebra)) ;
+Schema below_one_of_four (r a b c d : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) (c0 : 0 <= c) (d0 : 0 <= d) (o : Or (Or (r <= a) (r <= b)) (Or (r <= c) (r <= d))) : r <= a + b + (c + d) :=
+  (or_elim (Or (r <= a) (r <= b)) (Or (r <= c) (r <= d)) (r <= a + b + (c + d))
+    (p. or_elim (r <= a) (r <= b) (r <= a + b + (c + d)) (h. fle_trans K r a (a + b + (c + d)) h (le_by_difference K 0 (b + (c + d)) a (a + b + (c + d)) (fadd_nonneg K b (c + d) b0 (fadd_nonneg K c d c0 d0)) (calc a + b + (c + d) - a = b + (c + d) - 0 by algebra)))
+      (h. fle_trans K r b (a + b + (c + d)) h (le_by_difference K 0 (a + (c + d)) b (a + b + (c + d)) (fadd_nonneg K a (c + d) a0 (fadd_nonneg K c d c0 d0)) (calc a + b + (c + d) - b = a + (c + d) - 0 by algebra))) p)
+    (p. or_elim (r <= c) (r <= d) (r <= a + b + (c + d)) (h. fle_trans K r c (a + b + (c + d)) h (le_by_difference K 0 (a + b + d) c (a + b + (c + d)) (fadd_nonneg K (a + b) d (fadd_nonneg K a b a0 b0) d0) (calc a + b + (c + d) - c = a + b + d - 0 by algebra)))
+      (h. fle_trans K r d (a + b + (c + d)) h (le_by_difference K 0 (a + b + c) d (a + b + (c + d)) (fadd_nonneg K (a + b) c (fadd_nonneg K a b a0 b0) c0) (calc a + b + (c + d) - d = a + b + c - 0 by algebra))) p) o) ;
+Schema less_taken (a q r : Scalar) (h : q <= r) : a <= a - (q - r) := (le_by_difference K q r a (a - (q - r)) h (calc a - (q - r) - a = r - q by algebra)) ;
+Schema below_double (s : Scalar) (s0 : 0 <= s) : s <= s + s := (le_by_difference K 0 s s (s + s) s0 (calc s + s - s = s - 0 by algebra)) ;
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+Schema doubled_product (a b c d : F) (e : (c - d) * a + (a - b) * c = (a - b) * d + (c - d) * b) : (c - d) * (a - b) + (c - d) * (a - b) = 0 :=
+  (calc (c - d) * (a - b) + (c - d) * (a - b) = ((c - d) * a + (a - b) * c) - ((a - b) * d + (c - d) * b) by algebra = ((a - b) * d + (c - d) * b) - ((a - b) * d + (c - d) * b) by e = 0 by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# ---- Cross in both places ----
+
+Schema cross_right_difference (x y z : Vec) : Cross E x (y - z) =_R Cross E x y -_R Cross E x z := (group_hom_sub (vectors E) R (r. Cross E x r) (r. s. cross_add_right E x r s) y z) ;
+Schema cross_left_sum (x y z : Vec) : Cross E (x + y) z =_R Cross E x z +_R Cross E y z :=
+  (eq_trans Real (Cross E (x + y) z) (Cross E z (x + y)) (Cross E x z +_R Cross E y z) (cross_flip E (x + y) z) (eq_trans Real (Cross E z (x + y)) (Cross E z x +_R Cross E z y) (Cross E x z +_R Cross E y z) (cross_add_right E z x y) (group_add_eq R (Cross E z x) (Cross E x z) (Cross E z y) (Cross E y z) (cross_flip E z x) (cross_flip E z y)))) ;
+Schema cross_left_difference (x y z : Vec) : Cross E (x - y) z =_R Cross E x z -_R Cross E y z := (group_hom_sub (vectors E) R (r. Cross E r z) (r. s. cross_left_sum E r s z) x y) ;
+Schema cross_right_opposite (x y : Vec) : Cross E x (- y) =_R gneg R (Cross E x y) := (group_hom_neg (vectors E) R (r. Cross E x r) (r. s. cross_add_right E x r s) y) ;
+Schema cross_left_scale (t : Real) (x y : Vec) : Cross E (complex t \Scaling x) y =_R t *_R Cross E x y :=
+  (eq_trans Real (Cross E (complex t \Scaling x) y) (Cross E y (complex t \Scaling x)) (t *_R Cross E x y) (cross_flip E (complex t \Scaling x) y) (eq_trans Real (Cross E y (complex t \Scaling x)) (t *_R Cross E y x) (t *_R Cross E x y) (cross_scale E y x t) (eq_map Real Real (z. t *_R z) (Cross E y x) (Cross E x y) (cross_flip E y x)))) ;
+Schema cross_from_equal (x w y u : Vec) (e : inner x w =_C inner y u) : Cross E x w =_R Cross E y u :=
+  (creal_injective E (Cross E x w) (Cross E y u) (calc complex (Cross E x w) =_C inner x w +_C inner w x by cross_real E x w =_C inner x w +_C conj (inner x w) by ip_hermitian E w x =_C inner y u +_C conj (inner x w) by e =_C inner y u +_C conj (inner y u) by e
+    =_C inner y u +_C inner u y by sym ip_hermitian E u y =_C complex (Cross E y u) by sym cross_real E y u)) ;
+# |p|^2 <= t s and t |v|^2 <= s give -2 Re <p, v> <= 2 s: a short p has a small product with v.
+Schema short_slope (p v : Vec) (t s : Real) (t0 : pos E t) (k : sqnorm p <=_R t *_R s) (l : t *_R sqnorm v <=_R s) : gneg R (Cross E p v) <=_R s +_R s :=
+  (small_slope Reals (sqnorm p) (Cross E p v) (sqnorm v) t s t0 (transport Real (z. 0_R <=_R z) (sqnorm (p + complex t \Scaling v)) (sqnorm p +_R (t *_R sqnorm v +_R Cross E p v) *_R t) (square_on_line E p v t) (square_nonneg E (p + complex t \Scaling v))) k l) ;
+Schema short_product (p v : Vec) (t s : Real) (t0 : pos E t) (k : sqnorm p <=_R t *_R s) (l : t *_R sqnorm v <=_R s) : Cross E p v <=_R s +_R s :=
+  (transport Real (z. z <=_R s +_R s) (gneg R (Cross E p (- v))) (Cross E p v) (eq_trans Real (gneg R (Cross E p (- v))) (gneg R (gneg R (Cross E p v))) (Cross E p v) (eq_map Real Real (z. gneg R z) (Cross E p (- v)) (gneg R (Cross E p v)) (cross_right_opposite E p v)) (group_neg_neg R (Cross E p v)))
+    (short_slope E p (- v) t s t0 k (transport Real (z. t *_R z <=_R s) (sqnorm v) (sqnorm (- v)) (eq_sym Real (sqnorm (- v)) (sqnorm v) (square_neg E v)) l))) ;
+Schema small_step (c s : Real) (c0 : 0_R <=_R c) (s0 : pos E s) : (Exists (t : Real) * Both (pos E t) (t *_R c <=_R s)) :=
+  (exists_elim (t. h. exists_intro (t. Both (pos E t) (t *_R c <=_R s)) t (both (pos E t) (t *_R c <=_R s) (fst h) (snd (snd h)))) (small_factor Reals c s c0 s0)) ;
+# If vectors v as near to x as one likes have Cross v q <= r, then Cross x q <= r.
+Schema cross_limit (x q : Vec) (r : Real) (h : (Forall (d : Real) (d0 : pos E d) -> (Exists (v : Vec) * Both (dsq E x v <=_R d) (Cross E v q <=_R r)))) : Cross E x q <=_R r :=
+  (fle_of_all_above Reals (Cross E x q) r (e. e0. exists_elim (t. a. exists_elim (v. b.
+      fle_trans Reals (Cross E x q) (Cross E v q +_R (fhalf Reals *_R e +_R fhalf Reals *_R e)) (r +_R e) (move_to_right Reals (Cross E x q) (Cross E v q) (fhalf Reals *_R e +_R fhalf Reals *_R e) (transport Real (z. z <=_R fhalf Reals *_R e +_R fhalf Reals *_R e) (Cross E (x - v) q) (Cross E x q -_R Cross E v q) (cross_left_difference E x v q)
+        (short_product E (x - v) q t (fhalf Reals *_R e) (fst a) (fst b) (snd a))))
+        (fle_add_both Reals (Cross E v q) r (fhalf Reals *_R e +_R fhalf Reals *_R e) e (snd b) (fle_of_eq Reals (fhalf Reals *_R e +_R fhalf Reals *_R e) e (fhalf_sum Reals e))))
+      (h (t *_R (fhalf Reals *_R e)) (fmul_pos Reals t (fhalf Reals *_R e) (fst a) (fmul_pos Reals (fhalf Reals) e (fhalf_pos Reals) e0))))
+    (small_step E (sqnorm q) (fhalf Reals *_R e) (square_nonneg E q) (fmul_pos Reals (fhalf Reals) e (fhalf_pos Reals) e0)))) ;
+
+Schema cross_left_opposite (x y : Vec) : Cross E (- x) y =_R gneg R (Cross E x y) := (group_hom_neg (vectors E) R (r. Cross E r y) (r. s. cross_left_sum E r s y) x) ;
+Schema cross_both_opposite (x y : Vec) : Cross E (- x) (- y) =_R Cross E x y :=
+  (eq_trans Real (Cross E (- x) (- y)) (gneg R (Cross E x (- y))) (Cross E x y) (cross_left_opposite E x (- y)) (eq_trans Real (gneg R (Cross E x (- y))) (gneg R (gneg R (Cross E x y))) (Cross E x y) (eq_map Real Real (z. gneg R z) (Cross E x (- y)) (gneg R (Cross E x y)) (cross_right_opposite E x y)) (group_neg_neg R (Cross E x y)))) ;
+Schema cross_multiples (c : Complex) (x z : Vec) : Cross E (c \Scaling x) (c \Scaling z) =_R sqabs c *_R Cross E x z :=
+  (eq_trans Real (Cross E (c \Scaling x) (c \Scaling z)) (sqabs c *_R sqnorm (x + z) -_R (sqabs c *_R sqnorm x +_R sqabs c *_R sqnorm z)) (sqabs c *_R Cross E x z)
+    (difference_replaced Reals (sqnorm (c \Scaling x + c \Scaling z)) (sqabs c *_R sqnorm (x + z)) (sqnorm (c \Scaling x)) (sqabs c *_R sqnorm x) (sqnorm (c \Scaling z)) (sqabs c *_R sqnorm z)
+      (eq_trans Real (sqnorm (c \Scaling x + c \Scaling z)) (sqnorm (c \Scaling (x + z))) (sqabs c *_R sqnorm (x + z)) (eq_map Vec Real (r. sqnorm r) (c \Scaling x + c \Scaling z) (c \Scaling (x + z)) (eq_sym Vec (c \Scaling (x + z)) (c \Scaling x + c \Scaling z) (scale_sum_of_vectors E c x z))) (square_scale E c (x + z)))
+      (square_scale E c x) (square_scale E c z)) (common_factor_out Reals (sqabs c) (sqnorm (x + z)) (sqnorm x) (sqnorm z))) ;
+Schema conj_difference (a b : Complex) : conj (a -_C b) =_C conj a -_C conj b := (group_hom_sub C C (z. conj z) (z. w. cbar_add E z w) a b) ;
+
+Schema conj_of_product_difference (x z v w : Vec) : conj (inner z x -_C inner w v) =_C inner x z -_C inner v w :=
+  (eq_trans Complex (conj (inner z x -_C inner w v)) (conj (inner z x) -_C conj (inner w v)) (inner x z -_C inner v w) (conj_difference E (inner z x) (inner w v))
+    (group_add_eq C (conj (inner z x)) (inner x z) (gneg C (conj (inner w v))) (gneg C (inner v w)) (eq_sym Complex (inner x z) (conj (inner z x)) (ip_hermitian E x z)) (eq_map Complex Complex (r. gneg C r) (conj (inner w v)) (inner v w) (eq_sym Complex (inner v w) (conj (inner w v)) (ip_hermitian E v w))))) ;
+Schema real_part_right (x z : Vec) (c : Complex) : complex (Cross E x (c \Scaling z)) =_C c *_C inner x z +_C conj c *_C inner z x :=
+  (eq_trans Complex (complex (Cross E x (c \Scaling z))) (inner x (c \Scaling z) +_C inner (c \Scaling z) x) (c *_C inner x z +_C conj c *_C inner z x) (cross_real E x (c \Scaling z)) (group_add_eq C (inner x (c \Scaling z)) (c *_C inner x z) (inner (c \Scaling z) x) (conj c *_C inner z x) (ip_scale_right E c x z) (ip_scale_left E c z x))) ;
+Schema real_part_left (w v : Vec) (c : Complex) : complex (Cross E (c \Scaling w) v) =_C conj c *_C inner w v +_C c *_C inner v w :=
+  (eq_trans Complex (complex (Cross E (c \Scaling w) v)) (inner (c \Scaling w) v +_C inner v (c \Scaling w)) (conj c *_C inner w v +_C c *_C inner v w) (cross_real E (c \Scaling w) v) (group_add_eq C (inner (c \Scaling w) v) (conj c *_C inner w v) (inner v (c \Scaling w)) (c *_C inner v w) (ip_scale_left E c w v) (ip_scale_right E c v w))) ;
+Schema doubled_modulus_zero (z c : Complex) (p : conj z =_C c) (e : c *_C z +_C c *_C z =_C 0_C) : sqabs z =_R 0_R :=
+  (zero_if_double_zero Reals (sqabs z) (creal_injective E (sqabs z +_R sqabs z) 0_R (calc complex (sqabs z +_R sqabs z) =_C complex (sqabs z) +_C complex (sqabs z) by creal_add E (sqabs z) (sqabs z) =_C conj z *_C z +_C conj z *_C z by (eq_map Complex Complex (r. r +_C r) (complex (sqabs z)) (conj z *_C z) (modulus_product E z))
+    =_C c *_C z +_C c *_C z by (eq_map Complex Complex (r. r *_C z +_C r *_C z) (conj z) c p) =_C 0_C by e =_C complex 0_R by sym creal_zero E))) ;
+Schema difference_is_zero (a b a' b' : Complex) (p : conj (a' -_C b') =_C a -_C b) (q : conj (a -_C b) =_C a' -_C b') (e : (a' -_C b') *_C a +_C conj (a' -_C b') *_C a' =_C conj (a' -_C b') *_C b' +_C (a' -_C b') *_C b) : sqabs (a -_C b) =_R 0_R :=
+  (doubled_modulus_zero E (a -_C b) (a' -_C b') q (doubled_product (cf_ring (field_of E)) a b a' b' (transport Complex (r. (a' -_C b') *_C a +_C r *_C a' =_C r *_C b' +_C (a' -_C b') *_C b) (conj (a' -_C b')) (a -_C b) p e))) ;
+# Equal real parts of <x, c z> and <v, c w> for all numbers c give equal products.
+Schema equal_from_real_parts (x z v w : Vec) (h : (Forall (c : Complex) -> Cross E x (c \Scaling z) =_R Cross E (c \Scaling w) v)) : inner x z =_C inner v w :=
+  proof
+    let c := (inner z x -_C inner w v)
+    have s : c *_C inner x z +_C conj c *_C inner z x =_C conj c *_C inner w v +_C c *_C inner v w by eq_trans Complex (c *_C inner x z +_C conj c *_C inner z x) (complex (Cross E x (c \Scaling z))) (conj c *_C inner w v +_C c *_C inner v w) (eq_sym Complex (complex (Cross E x (c \Scaling z))) (c *_C inner x z +_C conj c *_C inner z x) (real_part_right E x z c))
+      (eq_trans Complex (complex (Cross E x (c \Scaling z))) (complex (Cross E (c \Scaling w) v)) (conj c *_C inner w v +_C c *_C inner v w) (eq_map Real Complex (t. complex t) (Cross E x (c \Scaling z)) (Cross E (c \Scaling w) v) (h c)) (real_part_left E w v c))
+    show inner x z =_C inner v w by products_equal E x z v w (difference_is_zero E (inner x z) (inner v w) (inner z x) (inner w v) (conj_of_product_difference E x z v w) (conj_of_product_difference E z x w v) s)
+  qed ;
+
+# ---- limits in the norm of the form ----
+
+# <x, A x> >= |x|^2 for the operator A with the graph G.
+# Example: A x = 2 x on R.
+# Counterexample: A x = x / 2 on R.
+abbrevFm FormAboveSquare (G : Relation E) := (Forall (x z : Vec) (g : G x z) -> sqnorm x +_R sqnorm x <=_R Cross E x z) ;
+# Example: x = u, for each pair (u, w) of G and each e > 0.
+# Counterexample: A x = x on R, x = 1, u = w = 0 and e = 1, as Cross u' u' is 2 u'^2, near 2.
+abbrevFm IsFormNear (G : Relation E) (x u w : Vec) (e : Real) :=
+  (Forall (d : Real) (d0 : pos E d) -> (Exists (u' w' : Vec) * Both (G u' w') (Both (dsq E x u' <=_R d) (Cross E (u' - u) (w' - w) <=_R e)))) ;
+# Example: each x in the domain. For A f = f - f'' on the smooth functions with compact support in ]0, 1[: the f in L^2 with f' in L^2 and f(0) = f(1) = 0.
+# Counterexample: for the same A the function 1: it is a limit in L^2, but not in the norm of the form.
+abbrevFm IsFormLimit (G : Relation E) (x : Vec) :=
+  (Exists (c : Real) * Both (0_R <=_R c) (Forall (e : Real) (e0 : pos E e) -> (Exists (u w : Vec) * Both (G u w) (Both (Cross E u w <=_R c) (IsFormNear E G x u w e))))) ;
+# Example: for the A of the example above: f - f'' on the f with f'' in L^2 and f(0) = f(1) = 0.
+# Counterexample: A* itself has a larger domain, with any values at 0 and 1.
+abbrevTerm friedrichsGraph (G : Relation E) : Relation E := (fn (x y : Vec) => Both (IsFormLimit E G x) ((AdjointGraph E G) x y)) ;
+
+Section (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (b : FormAboveSquare E G) ;
+Schema graph_opposite (x z : Vec) (g : G x z) : G (- x) (- z) :=
+  (transport Vec (r. G r (- z)) (0 - x) (- x) (calc 0 - x = - x by algebra) (transport Vec (r. G (0 - x) r) (0 - z) (- z) (calc 0 - z = - z by algebra) ((fst (snd l)) 0 x 0 z (fst l) g))) ;
+Schema graph_sum (x x' z z' : Vec) (g : G x z) (g' : G x' z') : G (x + x') (z + z') :=
+  (transport Vec (r. G r (z + z')) (x - (- x')) (x + x') (calc x - (- x') = x + x' by algebra) (transport Vec (r. G (x - (- x')) r) (z - (- z')) (z + z') (calc z - (- z') = z + z' by algebra) ((fst (snd l)) x (- x') z (- z') g (graph_opposite E G l y b x' z' g')))) ;
+Schema form_nonneg (x z : Vec) (g : G x z) : 0_R <=_R Cross E x z := (fle_trans Reals 0_R (sqnorm x +_R sqnorm x) (Cross E x z) (fadd_nonneg Reals (sqnorm x) (sqnorm x) (square_nonneg E x) (square_nonneg E x)) (b x z g)) ;
+Schema form_flip (x z v w : Vec) (g : G x z) (h : G v w) : Cross E v z =_R Cross E x w := (eq_trans Real (Cross E v z) (Cross E w x) (Cross E x w) (cross_from_equal E v z w x (y v w h x z g)) (cross_flip E w x)) ;
+Schema graph_form_on_line (p q v w : Vec) (t : Real) (g : G p q) (h : G v w) : Cross E (p + complex t \Scaling v) (q + complex t \Scaling w) =_R Cross E p q +_R (t *_R Cross E v w +_R (Cross E p w +_R Cross E p w)) *_R t :=
+  proof
+    let v' := (complex t \Scaling v)
+    let w' := (complex t \Scaling w)
+    have a : Cross E p (q + w') =_R Cross E p q +_R t *_R Cross E p w by eq_trans Real (Cross E p (q + w')) (Cross E p q +_R Cross E p w') (Cross E p q +_R t *_R Cross E p w) (cross_add_right E p q w') (eq_map Real Real (z. Cross E p q +_R z) (Cross E p w') (t *_R Cross E p w) (cross_scale E p w t))
+    have c : Cross E v (q + w') =_R Cross E p w +_R t *_R Cross E v w by eq_trans Real (Cross E v (q + w')) (Cross E v q +_R Cross E v w') (Cross E p w +_R t *_R Cross E v w) (cross_add_right E v q w') (group_add_eq R (Cross E v q) (Cross E p w) (Cross E v w') (t *_R Cross E v w) (form_flip E G l y b p q v w g h) (cross_scale E v w t))
+    have d : Cross E v' (q + w') =_R t *_R (Cross E p w +_R t *_R Cross E v w) by eq_trans Real (Cross E v' (q + w')) (t *_R Cross E v (q + w')) (t *_R (Cross E p w +_R t *_R Cross E v w)) (cross_left_scale E t v (q + w')) (eq_map Real Real (z. t *_R z) (Cross E v (q + w')) (Cross E p w +_R t *_R Cross E v w) c)
+    show Cross E (p + v') (q + w') =_R Cross E p q +_R (t *_R Cross E v w +_R (Cross E p w +_R Cross E p w)) *_R t by eq_trans Real (Cross E (p + v') (q + w')) (Cross E p (q + w') +_R Cross E v' (q + w')) (Cross E p q +_R (t *_R Cross E v w +_R (Cross E p w +_R Cross E p w)) *_R t) (cross_left_sum E p v' (q + w'))
+      (eq_trans Real (Cross E p (q + w') +_R Cross E v' (q + w')) (Cross E p q +_R t *_R Cross E p w +_R t *_R (Cross E p w +_R t *_R Cross E v w)) (Cross E p q +_R (t *_R Cross E v w +_R (Cross E p w +_R Cross E p w)) *_R t) (group_add_eq R (Cross E p (q + w')) (Cross E p q +_R t *_R Cross E p w) (Cross E v' (q + w')) (t *_R (Cross E p w +_R t *_R Cross E v w)) a d) (slope_form Reals (Cross E p q) (Cross E p w) (Cross E v w) t))
+  qed ;
+# If the form is small at (p, q), then so is Cross p w for the other pairs (v, w) of G.
+Schema form_slope_below (p q v w : Vec) (t s : Real) (t0 : pos E t) (g : G p q) (h : G v w) (k : Cross E p q <=_R t *_R s) (m : t *_R Cross E v w <=_R s) : gneg R (Cross E p w +_R Cross E p w) <=_R s +_R s :=
+  (small_slope Reals (Cross E p q) (Cross E p w +_R Cross E p w) (Cross E v w) t s t0 (transport Real (z. 0_R <=_R z) (Cross E (p + complex t \Scaling v) (q + complex t \Scaling w)) (Cross E p q +_R (t *_R Cross E v w +_R (Cross E p w +_R Cross E p w)) *_R t) (graph_form_on_line E G l y b p q v w t g h)
+    (form_nonneg E G l y b (p + complex t \Scaling v) (q + complex t \Scaling w) (graph_sum E G l y b p (complex t \Scaling v) q (complex t \Scaling w) g ((snd (snd l)) (complex t) v w h)))) k m) ;
+Schema double_opposite (a c : Real) (e : c =_R gneg R a) : gneg R (c +_R c) =_R a +_R a := (eq_trans Real (gneg R (c +_R c)) (gneg R (gneg R a +_R gneg R a)) (a +_R a) (eq_map Real Real (z. gneg R (z +_R z)) c (gneg R a) e) (calc gneg R (gneg R a +_R gneg R a) =_R a +_R a by algebra)) ;
+Schema form_product_small (p q v w : Vec) (t s : Real) (t0 : pos E t) (g : G p q) (h : G v w) (k : Cross E p q <=_R t *_R s) (m : t *_R Cross E v w <=_R s) : Cross E p w <=_R s :=
+  (half_of_double Reals (Cross E p w) s (transport Real (z. z <=_R s +_R s) (gneg R (Cross E p (- w) +_R Cross E p (- w))) (Cross E p w +_R Cross E p w) (double_opposite E G l y b (Cross E p w) (Cross E p (- w)) (cross_right_opposite E p w))
+    (form_slope_below E G l y b p q (- v) (- w) t s t0 g (graph_opposite E G l y b v w h) k (transport Real (z. t *_R z <=_R s) (Cross E v w) (Cross E (- v) (- w)) (eq_sym Real (Cross E (- v) (- w)) (Cross E v w) (cross_both_opposite E v w)) m)))) ;
+Schema same_shifted_distance (x u v : Vec) : (x - u) - (v - u) = x - v := (calc (x - u) - (v - u) = x - v by algebra) ;
+Section (x u w : Vec) (gu : G u w) ;
+Schema form_limit_slope (t s : Real) (t0 : pos E t) (s0 : pos E s) (n : IsFormNear E G x u w (t *_R s)) (p q : Vec) (g : G p q) (m : t *_R Cross E p q <=_R s) : Cross E (x - u) q <=_R s :=
+  (cross_limit E (x - u) q s (fn (d : Real) (d0 : pos E d) => exists_elim (u'. h. exists_elim (w'. a. exists_intro (v. Both (dsq E (x - u) v <=_R d) (Cross E v q <=_R s)) (u' - u) (both (dsq E (x - u) (u' - u) <=_R d) (Cross E (u' - u) q <=_R s)
+    (transport Vec (r. sqnorm r <=_R d) (x - u') ((x - u) - (u' - u)) (eq_sym Vec ((x - u) - (u' - u)) (x - u') (same_shifted_distance E G l y b x u u')) (fst (snd a)))
+    (form_product_small E G l y b (u' - u) (w' - w) p q t s t0 ((fst (snd l)) u' u w' w (fst a) gu) g (snd (snd a)) m))) h) (n d d0))) ;
+Schema form_limit_slope_below (t s : Real) (t0 : pos E t) (s0 : pos E s) (n : IsFormNear E G x u w (t *_R s)) (p q : Vec) (g : G p q) (m : t *_R Cross E p q <=_R s) : gneg R (Cross E (x - u) q) <=_R s :=
+  (transport Real (z. z <=_R s) (Cross E (x - u) (- q)) (gneg R (Cross E (x - u) q)) (cross_right_opposite E (x - u) q) (form_limit_slope E G l y b x u w gu t s t0 s0 n (- p) (- q) (graph_opposite E G l y b p q g) (transport Real (z. t *_R z <=_R s) (Cross E p q) (Cross E (- p) (- q)) (eq_sym Real (Cross E (- p) (- q)) (Cross E p q) (cross_both_opposite E p q)) m))) ;
+Schema split_at (v : Vec) : (x - v) + (v - u) = x - u := (calc (x - v) + (v - u) = x - u by algebra) ;
+# In the norm of E, x is at least as near to u.
+Schema form_near_distance (e : Real) (n : IsFormNear E G x u w e) : dsq E x u <=_R e :=
+  (fle_of_all_above Reals (dsq E x u) e (d. d0. exists_elim (u'. h. exists_elim (w'. a. transport Vec (r. sqnorm r <=_R e +_R d) ((x - u') + (u' - u)) (x - u) (split_at E G l y b x u w gu u')
+      (fle_trans Reals (sqnorm ((x - u') + (u' - u))) (sqnorm (x - u') +_R sqnorm (x - u') +_R (sqnorm (u' - u) +_R sqnorm (u' - u))) (e +_R d) (square_of_sum_le E (x - u') (u' - u))
+        (fle_eq Reals (sqnorm (x - u') +_R sqnorm (x - u') +_R (sqnorm (u' - u) +_R sqnorm (u' - u))) (sqnorm (x - u') +_R sqnorm (x - u') +_R (sqnorm (u' - u) +_R sqnorm (u' - u))) (d +_R e) (e +_R d) (refl (sqnorm (x - u') +_R sqnorm (x - u') +_R (sqnorm (u' - u) +_R sqnorm (u' - u)))) (gcomm R d e)
+          (fle_add_both Reals (sqnorm (x - u') +_R sqnorm (x - u')) d (sqnorm (u' - u) +_R sqnorm (u' - u)) e
+            (fle_trans Reals (sqnorm (x - u') +_R sqnorm (x - u')) (fhalf Reals *_R d +_R fhalf Reals *_R d) d (fle_add_both Reals (sqnorm (x - u')) (fhalf Reals *_R d) (sqnorm (x - u')) (fhalf Reals *_R d) (fst (snd a)) (fst (snd a))) (fle_of_eq Reals (fhalf Reals *_R d +_R fhalf Reals *_R d) d (fhalf_sum Reals d)))
+            (fle_trans Reals (sqnorm (u' - u) +_R sqnorm (u' - u)) (Cross E (u' - u) (w' - w)) e (b (u' - u) (w' - w) ((fst (snd l)) u' u w' w (fst a) gu)) (snd (snd a))))))) h)
+    (n (fhalf Reals *_R d) (fmul_pos Reals (fhalf Reals) d (fhalf_pos Reals) d0)))) ;
+End ;
+
+# ---- the restriction of the adjoint is symmetric ----
+
+Schema adjoint_cross (x v u w : Vec) (a : (AdjointGraph E G) x v) (g : G u w) : Cross E x w =_R Cross E u v := (eq_trans Real (Cross E x w) (Cross E v u) (Cross E u v) (cross_from_equal E x w v u (a u w g)) (cross_flip E v u)) ;
+Schema difference_as (x u q : Vec) (p r c : Real) (e : Cross E x q =_R p) (f : Cross E u q =_R r) (h : Cross E (x - u) q <=_R c) : p -_R r <=_R c :=
+  (transport Real (z. z <=_R c) (Cross E (x - u) q) (p -_R r) (eq_trans Real (Cross E (x - u) q) (Cross E x q -_R Cross E u q) (p -_R r) (cross_left_difference E x u q) (group_add_eq R (Cross E x q) p (gneg R (Cross E u q)) (gneg R r) e (eq_map Real Real (z. gneg R z) (Cross E u q) r f))) h) ;
+Schema opposite_as (x u q : Vec) (p r c : Real) (e : Cross E x q =_R p) (f : Cross E u q =_R r) (h : gneg R (Cross E (x - u) q) <=_R c) : gneg R (p -_R r) <=_R c :=
+  (transport Real (z. z <=_R c) (gneg R (Cross E (x - u) q)) (gneg R (p -_R r)) (eq_map Real Real (z. gneg R z) (Cross E (x - u) q) (p -_R r) (eq_trans Real (Cross E (x - u) q) (Cross E x q -_R Cross E u q) (p -_R r) (cross_left_difference E x u q) (group_add_eq R (Cross E x q) p (gneg R (Cross E u q)) (gneg R r) e (eq_map Real Real (z. gneg R z) (Cross E u q) r f)))) h) ;
+Schema doubled_bound (a s : Real) (s0 : pos E s) (h : a <=_R s) : a <=_R s +_R s := (fle_trans Reals a s (s +_R s) h (below_double Reals s (fst s0))) ;
+Section (x v x' v' u w u' w' : Vec) (a : (AdjointGraph E G) x v) (a' : (AdjointGraph E G) x' v') (g : G u w) (g' : G u' w') (t s : Real) (t0 : pos E t) (s0 : pos E s) (n : IsFormNear E G x u w (t *_R s)) (n' : IsFormNear E G x' u' w' (t *_R s)) ;
+Schema pairing_bound (c : t *_R Cross E u w <=_R s) (c' : t *_R Cross E u' w' <=_R s) (d : t *_R sqnorm v <=_R s) (d' : t *_R sqnorm v' <=_R s) : Cross E x v' -_R Cross E x' v <=_R s +_R s +_R (s +_R s) +_R (s +_R s +_R (s +_R s)) :=
+  (four_small Reals (Cross E x v' -_R Cross E x' v) (Cross E x v' -_R Cross E u v') (Cross E u v' -_R Cross E u w') (gneg R (Cross E u' v -_R Cross E u w')) (gneg R (Cross E x' v -_R Cross E u' v)) s
+    (split_in_four Reals (Cross E x v') (Cross E x' v) (Cross E u v') (Cross E u w') (Cross E u' v))
+    (difference_as E G l y b x u v' (Cross E x v') (Cross E u v') (s +_R s) (refl (Cross E x v')) (refl (Cross E u v')) (short_product E (x - u) v' t s t0 (form_near_distance E G l y b x u w g (t *_R s) n) d'))
+    (doubled_bound E G l y b (Cross E u v' -_R Cross E u w') s s0 (difference_as E G l y b x' u' w (Cross E u v') (Cross E u w') s (adjoint_cross E G l y b x' v' u w a' g) (form_flip E G l y b u w u' w' g g') (form_limit_slope E G l y b x' u' w' g' t s t0 s0 n' u w g c)))
+    (doubled_bound E G l y b (gneg R (Cross E u' v -_R Cross E u w')) s s0 (opposite_as E G l y b x u w' (Cross E u' v) (Cross E u w') s (adjoint_cross E G l y b x v u' w' a g') (refl (Cross E u w')) (form_limit_slope_below E G l y b x u w g t s t0 s0 n u' w' g' c')))
+    (opposite_as E G l y b x' u' v (Cross E x' v) (Cross E u' v) (s +_R s) (refl (Cross E x' v)) (refl (Cross E u' v)) (short_slope E (x' - u') v t s t0 (form_near_distance E G l y b x' u' w' g' (t *_R s) n') d))) ;
+End ;
+Schema part_of_small (t c c' d d' s : Real) (t0 : pos E t) (c0 : 0_R <=_R c) (c1 : 0_R <=_R c') (d0 : 0_R <=_R d) (d1 : 0_R <=_R d') (h : t *_R (c +_R c' +_R (d +_R d')) <=_R s) (r : Real) (o : Or (Or (r <=_R c) (r <=_R c')) (Or (r <=_R d) (r <=_R d'))) : t *_R r <=_R s :=
+  (fle_trans Reals (t *_R r) (t *_R (c +_R c' +_R (d +_R d'))) s (fmul_le Reals r (c +_R c' +_R (d +_R d')) t (fst t0) (below_one_of_four Reals r c c' d d' c0 c1 d0 d1 o)) h) ;
+Schema adjoint_restricted_cross (x v x' v' : Vec) (a : (friedrichsGraph E G) x v) (a' : (friedrichsGraph E G) x' v') : Cross E x v' -_R Cross E x' v <=_R 0_R :=
+  (below_all_eighths Reals (Cross E x v' -_R Cross E x' v) (fn (s : Real) (s0 : pos E s) => proof
+    obtain c where hc by fst a
+    obtain c' where kc by fst a'
+    let k := (c +_R c' +_R (sqnorm v +_R sqnorm v'))
+    have k0 : 0_R <=_R k by fadd_nonneg Reals (c +_R c') (sqnorm v +_R sqnorm v') (fadd_nonneg Reals c c' (fst hc) (fst kc)) (fadd_nonneg Reals (sqnorm v) (sqnorm v') (square_nonneg E v) (square_nonneg E v'))
+    obtain t where ht by small_step E k s k0 s0
+    obtain u where hu by (snd hc) (t *_R s) (fmul_pos Reals t s (fst ht) s0)
+    obtain w where hw by hu
+    obtain u' where ku by (snd kc) (t *_R s) (fmul_pos Reals t s (fst ht) s0)
+    obtain w' where kw by ku
+    let part := (fn (r : Real) (o : Or (Or (r <=_R c) (r <=_R c')) (Or (r <=_R sqnorm v) (r <=_R sqnorm v'))) => part_of_small E G l y b t c c' (sqnorm v) (sqnorm v') s (fst ht) (fst hc) (fst kc) (square_nonneg E v) (square_nonneg E v') (snd ht) r o)
+    show Cross E x v' -_R Cross E x' v <=_R s +_R s +_R (s +_R s) +_R (s +_R s +_R (s +_R s)) by pairing_bound E G l y b x v x' v' u w u' w' (snd a) (snd a') (fst hw) (fst kw) t s (fst ht) s0 (snd (snd hw)) (snd (snd kw))
+      (part (Cross E u w) (or_left (Or (Cross E u w <=_R c) (Cross E u w <=_R c')) (Or (Cross E u w <=_R sqnorm v) (Cross E u w <=_R sqnorm v')) (or_left (Cross E u w <=_R c) (Cross E u w <=_R c') (fst (snd hw)))))
+      (part (Cross E u' w') (or_left (Or (Cross E u' w' <=_R c) (Cross E u' w' <=_R c')) (Or (Cross E u' w' <=_R sqnorm v) (Cross E u' w' <=_R sqnorm v')) (or_right (Cross E u' w' <=_R c) (Cross E u' w' <=_R c') (fst (snd kw)))))
+      (part (sqnorm v) (or_right (Or (sqnorm v <=_R c) (sqnorm v <=_R c')) (Or (sqnorm v <=_R sqnorm v) (sqnorm v <=_R sqnorm v')) (or_left (sqnorm v <=_R sqnorm v) (sqnorm v <=_R sqnorm v') (fle_refl Reals (sqnorm v)))))
+      (part (sqnorm v') (or_right (Or (sqnorm v' <=_R c) (sqnorm v' <=_R c')) (Or (sqnorm v' <=_R sqnorm v) (sqnorm v' <=_R sqnorm v')) (or_right (sqnorm v' <=_R sqnorm v) (sqnorm v' <=_R sqnorm v') (fle_refl Reals (sqnorm v')))))
+  qed)) ;
+Schema friedrichs_cross (x v x' v' : Vec) (a : (friedrichsGraph E G) x v) (a' : (friedrichsGraph E G) x' v') : Cross E x v' =_R Cross E x' v :=
+  (fle_antisym Reals (Cross E x v') (Cross E x' v) (below_from_difference Reals (Cross E x v') (Cross E x' v) (adjoint_restricted_cross E G l y b x v x' v' a a')) (below_from_difference Reals (Cross E x' v) (Cross E x v') (adjoint_restricted_cross E G l y b x' v' x v a' a))) ;
+Schema form_near_itself (u w : Vec) (g : G u w) (e : Real) (e0 : pos E e) : IsFormNear E G u u w e :=
+  (fn (d : Real) (d0 : pos E d) => exists_intro (u'. (Exists (w' : Vec) * Both (G u' w') (Both (dsq E u u' <=_R d) (Cross E (u' - u) (w' - w) <=_R e)))) u (exists_intro (w'. Both (G u w') (Both (dsq E u u <=_R d) (Cross E (u - u) (w' - w) <=_R e))) w
+    (both (G u w) (Both (dsq E u u <=_R d) (Cross E (u - u) (w - w) <=_R e)) g (both (dsq E u u <=_R d) (Cross E (u - u) (w - w) <=_R e) (dsq_near E u d d0)
+      (transport Real (z. z <=_R e) 0_R (Cross E (u - u) (w - w)) (eq_sym Real (Cross E (u - u) (w - w)) 0_R (eq_trans Real (Cross E (u - u) (w - w)) (Cross E u (w - w) -_R Cross E u (w - w)) 0_R (cross_left_difference E u u (w - w)) (group_neg_right R (Cross E u (w - w))))) (fst e0)))))) ;
+Schema friedrichs_extends (u w : Vec) (g : G u w) : (friedrichsGraph E G) u w :=
+  (both (IsFormLimit E G u) ((AdjointGraph E G) u w) (exists_intro (c. Both (0_R <=_R c) (Forall (e : Real) (e0 : pos E e) -> (Exists (u' w' : Vec) * Both (G u' w') (Both (Cross E u' w' <=_R c) (IsFormNear E G u u' w' e))))) (Cross E u w)
+    (both (0_R <=_R Cross E u w) (Forall (e : Real) (e0 : pos E e) -> (Exists (u' w' : Vec) * Both (G u' w') (Both (Cross E u' w' <=_R Cross E u w) (IsFormNear E G u u' w' e)))) (form_nonneg E G l y b u w g) (fn (e : Real) (e0 : pos E e) => exists_intro (u'. (Exists (w' : Vec) * Both (G u' w') (Both (Cross E u' w' <=_R Cross E u w) (IsFormNear E G u u' w' e)))) u
+      (exists_intro (w'. Both (G u w') (Both (Cross E u w' <=_R Cross E u w) (IsFormNear E G u u w' e))) w (both (G u w) (Both (Cross E u w <=_R Cross E u w) (IsFormNear E G u u w e)) g (both (Cross E u w <=_R Cross E u w) (IsFormNear E G u u w e) (fle_refl Reals (Cross E u w)) (form_near_itself E G l y b u w g e e0))))))) (y u w g)) ;
+Schema scaled_distance (c : Complex) (p q : Vec) : sqabs c *_R dsq E p q =_R dsq E (c \Scaling p) (c \Scaling q) :=
+  (eq_trans Real (sqabs c *_R sqnorm (p - q)) (sqnorm (c \Scaling (p - q))) (sqnorm (c \Scaling p - c \Scaling q)) (eq_sym Real (sqnorm (c \Scaling (p - q))) (sqabs c *_R sqnorm (p - q)) (square_scale E c (p - q))) (eq_map Vec Real (r. sqnorm r) (c \Scaling (p - q)) (c \Scaling p - c \Scaling q) (scale_difference_of_vectors E c p q))) ;
+Schema scaled_form_distance (c : Complex) (p p' q q' : Vec) : sqabs c *_R Cross E (p - p') (q - q') =_R Cross E (c \Scaling p - c \Scaling p') (c \Scaling q - c \Scaling q') :=
+  (eq_trans Real (sqabs c *_R Cross E (p - p') (q - q')) (Cross E (c \Scaling (p - p')) (c \Scaling (q - q'))) (Cross E (c \Scaling p - c \Scaling p') (c \Scaling q - c \Scaling q')) (eq_sym Real (Cross E (c \Scaling (p - p')) (c \Scaling (q - q'))) (sqabs c *_R Cross E (p - p') (q - q')) (cross_multiples E c (p - p') (q - q')))
+    (eq_trans Real (Cross E (c \Scaling (p - p')) (c \Scaling (q - q'))) (Cross E (c \Scaling p - c \Scaling p') (c \Scaling (q - q'))) (Cross E (c \Scaling p - c \Scaling p') (c \Scaling q - c \Scaling q')) (eq_map Vec Real (r. Cross E r (c \Scaling (q - q'))) (c \Scaling (p - p')) (c \Scaling p - c \Scaling p') (scale_difference_of_vectors E c p p'))
+      (eq_map Vec Real (r. Cross E (c \Scaling p - c \Scaling p') r) (c \Scaling (q - q')) (c \Scaling q - c \Scaling q') (scale_difference_of_vectors E c q q')))) ;
+Schema multiple_still_small (c : Complex) (r e a : Real) (h : r *_R sqabs c <=_R e) (k : a <=_R r) : sqabs c *_R a <=_R e :=
+  (fle_trans Reals (sqabs c *_R a) (sqabs c *_R r) e (fmul_le Reals a r (sqabs c) (modulus_nonneg E c) k) (transport Real (z. z <=_R e) (r *_R sqabs c) (sqabs c *_R r) (rmul_comm (ring Reals) r (sqabs c)) h)) ;
+Schema form_near_multiples (c : Complex) (x u w : Vec) (r e : Real) (h : r *_R sqabs c <=_R e) (n : IsFormNear E G x u w r) : IsFormNear E G (c \Scaling x) (c \Scaling u) (c \Scaling w) e :=
+  (fn (d : Real) (d0 : pos E d) => exists_elim (t. k. exists_elim (u'. i. exists_elim (w'. a. exists_intro (p. (Exists (q : Vec) * Both (G p q) (Both (dsq E (c \Scaling x) p <=_R d) (Cross E (p - c \Scaling u) (q - c \Scaling w) <=_R e)))) (c \Scaling u')
+      (exists_intro (q. Both (G (c \Scaling u') q) (Both (dsq E (c \Scaling x) (c \Scaling u') <=_R d) (Cross E (c \Scaling u' - c \Scaling u) (q - c \Scaling w) <=_R e))) (c \Scaling w')
+        (both (G (c \Scaling u') (c \Scaling w')) (Both (dsq E (c \Scaling x) (c \Scaling u') <=_R d) (Cross E (c \Scaling u' - c \Scaling u) (c \Scaling w' - c \Scaling w) <=_R e)) ((snd (snd l)) c u' w' (fst a))
+          (both (dsq E (c \Scaling x) (c \Scaling u') <=_R d) (Cross E (c \Scaling u' - c \Scaling u) (c \Scaling w' - c \Scaling w) <=_R e)
+            (transport Real (z. z <=_R d) (sqabs c *_R dsq E x u') (dsq E (c \Scaling x) (c \Scaling u')) (scaled_distance E G l y b c x u') (multiple_still_small E G l y b c t d (dsq E x u') (snd k) (fst (snd a))))
+            (transport Real (z. z <=_R e) (sqabs c *_R Cross E (u' - u) (w' - w)) (Cross E (c \Scaling u' - c \Scaling u) (c \Scaling w' - c \Scaling w)) (scaled_form_distance E G l y b c u' u w' w) (multiple_still_small E G l y b c r e (Cross E (u' - u) (w' - w)) h (snd (snd a)))))))) i) (n t (fst k)))
+    (small_step E (sqabs c) d (modulus_nonneg E c) d0)) ;
+Schema form_limit_multiples (c : Complex) (x : Vec) (a : IsFormLimit E G x) : IsFormLimit E G (c \Scaling x) :=
+  (exists_elim (k. h. exists_intro (k. Both (0_R <=_R k) (Forall (e : Real) (e0 : pos E e) -> (Exists (u w : Vec) * Both (G u w) (Both (Cross E u w <=_R k) (IsFormNear E G (c \Scaling x) u w e))))) (sqabs c *_R k)
+    (both (0_R <=_R sqabs c *_R k) (Forall (e : Real) (e0 : pos E e) -> (Exists (u w : Vec) * Both (G u w) (Both (Cross E u w <=_R sqabs c *_R k) (IsFormNear E G (c \Scaling x) u w e)))) (fmul_nonneg Reals (sqabs c) k (modulus_nonneg E c) (fst h))
+      (fn (e : Real) (e0 : pos E e) => exists_elim (r. j. exists_elim (u. i. exists_elim (w. g. exists_intro (u. (Exists (w : Vec) * Both (G u w) (Both (Cross E u w <=_R sqabs c *_R k) (IsFormNear E G (c \Scaling x) u w e)))) (c \Scaling u)
+        (exists_intro (w. Both (G (c \Scaling u) w) (Both (Cross E (c \Scaling u) w <=_R sqabs c *_R k) (IsFormNear E G (c \Scaling x) (c \Scaling u) w e))) (c \Scaling w)
+          (both (G (c \Scaling u) (c \Scaling w)) (Both (Cross E (c \Scaling u) (c \Scaling w) <=_R sqabs c *_R k) (IsFormNear E G (c \Scaling x) (c \Scaling u) (c \Scaling w) e)) ((snd (snd l)) c u w (fst g))
+            (both (Cross E (c \Scaling u) (c \Scaling w) <=_R sqabs c *_R k) (IsFormNear E G (c \Scaling x) (c \Scaling u) (c \Scaling w) e)
+              (transport Real (z. z <=_R sqabs c *_R k) (sqabs c *_R Cross E u w) (Cross E (c \Scaling u) (c \Scaling w)) (eq_sym Real (Cross E (c \Scaling u) (c \Scaling w)) (sqabs c *_R Cross E u w) (cross_multiples E c u w)) (fmul_le Reals (Cross E u w) k (sqabs c) (modulus_nonneg E c) (fst (snd g))))
+              (form_near_multiples E G l y b c x u w r e (snd j) (snd (snd g))))))) i) ((snd h) r (fst j))) (small_step E (sqabs c) e (modulus_nonneg E c) e0)))) a) ;
+Schema friedrichs_multiples : GraphKeepsMultiples E (friedrichsGraph E G) :=
+  (fn (c : Complex) (x v : Vec) (a : (friedrichsGraph E G) x v) => both (IsFormLimit E G (c \Scaling x)) ((AdjointGraph E G) (c \Scaling x) (c \Scaling v)) (form_limit_multiples E G l y b c x (fst a)) ((snd (snd (adjoint_graph_linear E G))) c x v (snd a))) ;
+# The restriction of A* to the form limits is symmetric.
+Schema friedrichs_symmetric : SymmetricGraph E (friedrichsGraph E G) :=
+  (fn (x v : Vec) (a : (friedrichsGraph E G) x v) (x' v' : Vec) (a' : (friedrichsGraph E G) x' v') => equal_from_real_parts E x v' v x' (fn (c : Complex) => friedrichs_cross E G l y b x v (c \Scaling x') (c \Scaling v') a ((friedrichs_multiples E G l y b) c x' v' a'))) ;
+Schema above_bound (x v u w : Vec) (a : (AdjointGraph E G) x v) (g : G u w) (t s : Real) (t0 : pos E t) (s0 : pos E s) (n : IsFormNear E G x u w (t *_R s)) (c : t *_R Cross E u w <=_R s) (d : t *_R sqnorm v <=_R s) (d' : t *_R sqnorm x <=_R s) : Cross E x x -_R Cross E x v <=_R s +_R s +_R (s +_R s) +_R (s +_R s +_R (s +_R s)) :=
+  proof
+    have k : sqnorm (x - u) <=_R t *_R s by form_near_distance E G l y b x u w g (t *_R s) n
+    have m : sqnorm u +_R sqnorm u <=_R Cross E u w by b u w g
+    have r : t *_R sqnorm u <=_R s by fle_trans Reals (t *_R sqnorm u) (t *_R Cross E u w) s (fmul_le Reals (sqnorm u) (Cross E u w) t (fst t0) (fle_trans Reals (sqnorm u) (sqnorm u +_R sqnorm u) (Cross E u w) (below_double Reals (sqnorm u) (square_nonneg E u)) m)) c
+    have q : Cross E x x -_R Cross E x v -_R (Cross E u u -_R Cross E u w) <=_R s +_R s +_R (s +_R s) +_R (s +_R s +_R (s +_R s)) by four_small Reals (Cross E x x -_R Cross E x v -_R (Cross E u u -_R Cross E u w)) (Cross E x x -_R Cross E u x) (Cross E u x -_R Cross E u u) (gneg R (Cross E u v -_R Cross E u w)) (gneg R (Cross E x v -_R Cross E u v)) s
+      (split_in_four_and_rest Reals (Cross E x x) (Cross E x v) (Cross E u x) (Cross E u u) (Cross E u w) (Cross E u v))
+      (difference_as E G l y b x u x (Cross E x x) (Cross E u x) (s +_R s) (refl (Cross E x x)) (refl (Cross E u x)) (short_product E (x - u) x t s t0 k d'))
+      (difference_as E G l y b x u u (Cross E u x) (Cross E u u) (s +_R s) (cross_flip E x u) (refl (Cross E u u)) (short_product E (x - u) u t s t0 k r))
+      (doubled_bound E G l y b (gneg R (Cross E u v -_R Cross E u w)) s s0 (opposite_as E G l y b x u w (Cross E u v) (Cross E u w) s (adjoint_cross E G l y b x v u w a g) (refl (Cross E u w)) (form_limit_slope_below E G l y b x u w g t s t0 s0 n u w g c)))
+      (opposite_as E G l y b x u v (Cross E x v) (Cross E u v) (s +_R s) (refl (Cross E x v)) (refl (Cross E u v)) (short_slope E (x - u) v t s t0 k d))
+    show Cross E x x -_R Cross E x v <=_R s +_R s +_R (s +_R s) +_R (s +_R s +_R (s +_R s)) by fle_trans Reals (Cross E x x -_R Cross E x v) (Cross E x x -_R Cross E x v -_R (Cross E u u -_R Cross E u w)) (s +_R s +_R (s +_R s) +_R (s +_R s +_R (s +_R s)))
+      (less_taken Reals (Cross E x x -_R Cross E x v) (Cross E u u) (Cross E u w) (transport Real (z. z <=_R Cross E u w) (sqnorm u +_R sqnorm u) (Cross E u u) (eq_sym Real (Cross E u u) (sqnorm u +_R sqnorm u) (cross_self E u)) m)) q
+  qed ;
+# <x, S x> >= |x|^2 for the restriction S too.
+Schema friedrichs_above : FormAboveSquare E (friedrichsGraph E G) :=
+  (fn (x v : Vec) (a : (friedrichsGraph E G) x v) => transport Real (z. z <=_R Cross E x v) (Cross E x x) (sqnorm x +_R sqnorm x) (cross_self E x) (below_from_difference Reals (Cross E x x) (Cross E x v) (below_all_eighths Reals (Cross E x x -_R Cross E x v) (fn (s : Real) (s0 : pos E s) => proof
+    obtain c where hc by fst a
+    let k := (c +_R c +_R (sqnorm v +_R sqnorm x))
+    obtain t where ht by small_step E k s (fadd_nonneg Reals (c +_R c) (sqnorm v +_R sqnorm x) (fadd_nonneg Reals c c (fst hc) (fst hc)) (fadd_nonneg Reals (sqnorm v) (sqnorm x) (square_nonneg E v) (square_nonneg E x))) s0
+    obtain u where hu by (snd hc) (t *_R s) (fmul_pos Reals t s (fst ht) s0)
+    obtain w where hw by hu
+    let part := (fn (r : Real) (o : Or (Or (r <=_R c) (r <=_R c)) (Or (r <=_R sqnorm v) (r <=_R sqnorm x))) => part_of_small E G l y b t c c (sqnorm v) (sqnorm x) s (fst ht) (fst hc) (fst hc) (square_nonneg E v) (square_nonneg E x) (snd ht) r o)
+    show Cross E x x -_R Cross E x v <=_R s +_R s +_R (s +_R s) +_R (s +_R s +_R (s +_R s)) by above_bound E G l y b x v u w (snd a) (fst hw) t s (fst ht) s0 (snd (snd hw))
+      (part (Cross E u w) (or_left (Or (Cross E u w <=_R c) (Cross E u w <=_R c)) (Or (Cross E u w <=_R sqnorm v) (Cross E u w <=_R sqnorm x)) (or_left (Cross E u w <=_R c) (Cross E u w <=_R c) (fst (snd hw)))))
+      (part (sqnorm v) (or_right (Or (sqnorm v <=_R c) (sqnorm v <=_R c)) (Or (sqnorm v <=_R sqnorm v) (sqnorm v <=_R sqnorm x)) (or_left (sqnorm v <=_R sqnorm v) (sqnorm v <=_R sqnorm x) (fle_refl Reals (sqnorm v)))))
+      (part (sqnorm x) (or_right (Or (sqnorm x <=_R c) (sqnorm x <=_R c)) (Or (sqnorm x <=_R sqnorm v) (sqnorm x <=_R sqnorm x)) (or_right (sqnorm x <=_R sqnorm v) (sqnorm x <=_R sqnorm x) (fle_refl Reals (sqnorm x)))))
+  qed)))) ;
+End ;
+End ;

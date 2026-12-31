@@ -1,0 +1,344 @@
+# texts/functional_analysis/transform_pair.obt
+# The inversion of the Fourier transform without the exchange of two integrals, first for any two maps C and S that have the laws of the cosine and the sine transform.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the algebra of Theorem 2.92 in one variable.
+#
+# How to read the names (V the Schwartz space, T x = t x(t), d x = x'):
+#   IsLinearMapOf F      F is linear
+#   IsTransformPair T d C S   C and S are linear, (C x)' = -S(t x), t C x = -S(x'), (S x)' = C(t x) and t S x = C(x')
+#   IsBell d G                G' = -t G, as for G(t) = e^(-t^2/2)
+#   squareSum C S x           C(C x) + S(S x)
+#   crossGap C S x            C(S x) - S(C x)
+# Proved:
+# - local_value: a linear map P with P(t x) = t P(x) keeps zeros: x(u) = 0 gives (P x)(u) = 0;
+# - local_multiple: if P G = j G for one G without zeros, then P x = j x for all x;
+# - bell_multiples: two solutions of G' = -t G are multiples of each other;
+# - transforms_square, transforms_commute: C(C x) + S(S x) = j^2 x and C(S x) = S(C x), where j = (C G)(0) / G(0), if (S G)(0) = 0.
+#
+# [WHY] The usual proof exchanges two integrals. Here x(u) = 0 gives x = (t - u) y (linear_factor.obt), and squareSum and crossGap commute with t. So they are
+# multiples of 1, and the function G says which.
+use "linear_factor.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> Derivatives K)) ;
+open normed_signs K ;
+open groups_signs ;
+# Example: F x = 3 x.
+# Counterexample: F x = x + v for one v ≠ 0.
+abbrevFm IsLinearMapOf (F : (Pi (x : el V) -> el V)) := (Both (Forall (x y : el V) -> F (x +_V y) =_V F x +_V F y)
+  (Forall (c : Scalar) (x : el V) -> F (m c x) =_V m c (F x))) ;
+# Example: C x and S x are the integrals of cos(s t) x(t) and sin(s t) x(t) over all t, as functions of s.
+# Counterexample: C x = x and S x = x: then x' = -t x for all x.
+abbrevFm IsTransformPair (T d C S : (Pi (x : el V) -> el V)) := (Both (Both (IsLinearMapOf K V m ev C) (IsLinearMapOf K V m ev S))
+  (Both (Both (Forall (x : el V) -> d (C x) =_V -_V S (T x)) (Forall (x : el V) -> T (C x) =_V -_V S (d x)))
+    (Both (Forall (x : el V) -> d (S x) =_V C (T x)) (Forall (x : el V) -> T (S x) =_V C (d x))))) ;
+# Example: G(t) = e^(-t^2/2).
+# Counterexample: G(t) = e^(-t^2).
+abbrevFm IsBell (d : (Pi (x : el V) -> el V)) (G : el V) := (Forall (t : Scalar) -> (((ev (d G)) zero) t) = -(t * (((ev G) zero) t))) ;
+# Example: for the cosine and the sine transform it is 2 pi x.
+abbrevTerm squareSum (C S : (Pi (x : el V) -> el V)) : (Pi (x : el V) -> el V) := (fn (x : el V) => C (C x) +_V S (S x)) ;
+# Example: for the cosine and the sine transform it is 0.
+abbrevTerm crossGap (C S : (Pi (x : el V) -> el V)) : (Pi (x : el V) -> el V) := (fn (x : el V) => C (S x) -_V S (C x)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# ---- the equation Y' = -t Y ----
+Section (Y : (Pi (t : rel (ring K)) -> rel (ring K))) (M : rel (ring K)) (bo : (Forall (t : rel (ring K)) -> fle K (fabs K (Y t)) M))
+  (h : (Forall (a b : rel (ring K)) -> IsCurvePrimitive K (fieldNormed K) (fn (t : rel (ring K)) => gneg (additive (ring K)) (rmul (ring K) t (Y t))) Y a b)) ;
+Schema square_of_solution (a b : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => -((t + t) * (Y t * Y t))) (fn (t : Scalar) => Y t * Y t) a b :=
+  (primitive_same_both K (fn (t : Scalar) => (-(t * Y t)) * Y t + Y t * (-(t * Y t))) (fn (t : Scalar) => -((t + t) * (Y t * Y t)))
+    (fn (t : Scalar) => Y t * Y t) (fn (t : Scalar) => Y t * Y t) a b
+    (fn (t : Scalar) => calc (-(t * Y t)) * Y t + Y t * (-(t * Y t)) = -((t + t) * (Y t * Y t)) by algebra) (fn (t : Scalar) => refl (Y t * Y t))
+    (primitive_product K (fn (t : Scalar) => -(t * Y t)) Y (fn (t : Scalar) => -(t * Y t)) Y a b (h a b) (h a b)
+      (primitive_continuous K (fn (t : Scalar) => -(t * Y t)) Y a b (h a b)) (primitive_continuous K (fn (t : Scalar) => -(t * Y t)) Y a b (h a b)))) ;
+Schema solution_square_below (t : Scalar) : Y t * Y t <= M * M :=
+  (calc Y t * Y t = |Y t| * |Y t| by sym fabs_square K (Y t) <= M * M by fmul_le_both K (|Y t|) M (|Y t|) M (fabs_nonneg K (Y t)) (bo t) (fabs_nonneg K (Y t))
+    (bo t)) ;
+Schema slope_between (r R t : Scalar) (r0 : 0 <= r) (l : r <= R) : Both (0 <= (r + r) * (Y t * Y t)) ((r + r) * (Y t * Y t) <= (R + R) * (M * M)) :=
+  (both (0 <= (r + r) * (Y t * Y t)) ((r + r) * (Y t * Y t) <= (R + R) * (M * M))
+    (fmul_nonneg K (r + r) (Y t * Y t) (fadd_nonneg K r r r0 r0) (fsquare_nonneg K (Y t)))
+    (fmul_le_both K (r + r) (R + R) (Y t * Y t) (M * M) (fadd_nonneg K r r r0 r0) (fle_add_both K r R r R l l) (fsquare_nonneg K (Y t))
+      (solution_square_below em K complete Y M bo h t))) ;
+Section (z : Id (rel (ring K)) (Y (rzero (ring K))) (rzero (ring K))) ;
+Schema square_nothing (t : Scalar) (l : Y t * Y t <= 0) : Y t = 0 := (fsquare_zero K (Y t) (fle_antisym K (Y t * Y t) 0 l (fsquare_nonneg K (Y t)))) ;
+Schema solution_after (t : Scalar) (t0 : 0 <= t) : Y t = 0 :=
+  (square_nothing em K complete Y M bo h z t (fle_of_sub K (Y t * Y t) 0
+    (calc 0 = (t - 0) * 0 by algebra <= -(Y t * Y t) - (-(Y 0 * Y 0)) by growth_at_least em K complete (fn (t : Scalar) => (t + t) * (Y t * Y t))
+    (fn (t : Scalar) => -(Y t * Y t)) 0 ((t + t) * (M * M)) 0 t t0
+    (primitive_same_both K (fn (t : Scalar) => -(-((t + t) * (Y t * Y t)))) (fn (t : Scalar) => (t + t) * (Y t * Y t)) (fn (t : Scalar) => -(Y t * Y t))
+      (fn (t : Scalar) => -(Y t * Y t)) 0 t (fn (t : Scalar) => calc -(-((t + t) * (Y t * Y t))) = (t + t) * (Y t * Y t) by algebra)
+      (fn (t : Scalar) => refl (-(Y t * Y t)))
+      (primitive_minus em K Line (fn (t : Scalar) => -((t + t) * (Y t * Y t))) (fn (t : Scalar) => Y t * Y t) 0 t
+        (square_of_solution em K complete Y M bo h 0 t)))
+    (fn (r : Scalar) (r0 : 0 <= r) (l : r <= t) => slope_between em K complete Y M bo h r t r r0 l) = -(Y t * Y t) -
+      (-(0 * Y 0)) by z = 0 - Y t * Y t by algebra))) ;
+Schema solution_before (t : Scalar) (t0 : t <= 0) : Y t = 0 :=
+  (square_nothing em K complete Y M bo h z t (fle_of_sub K (Y t * Y t) 0
+    (calc 0 = (0 - t) * 0 by algebra <= Y 0 * Y 0 - Y t * Y t by growth_at_least em K complete (fn (t : Scalar) => ((-t) + (-t)) * (Y t * Y t))
+    (fn (t : Scalar) => Y t * Y t) 0 (((-t) + (-t)) * (M * M)) t 0 t0
+    (primitive_same_both K (fn (t : Scalar) => -((t + t) * (Y t * Y t))) (fn (t : Scalar) => ((-t) + (-t)) * (Y t * Y t)) (fn (t : Scalar) => Y t * Y t)
+      (fn (t : Scalar) => Y t * Y t) t 0 (fn (t : Scalar) => calc -((t + t) * (Y t * Y t)) = ((-t) + (-t)) * (Y t * Y t) by algebra)
+      (fn (t : Scalar) => refl (Y t * Y t))
+      (square_of_solution em K complete Y M bo h t 0))
+    (fn (r : Scalar) (l : t <= r) (r0 : r <= 0) => slope_between em K complete Y M bo h (-r) (-t) r
+      (fle_eq K (-0) 0 (-r) (-r) (calc -0 = 0 by algebra) (refl (-r)) (fle_neg K r 0 r0))
+      (fle_neg K t r l)) = 0 * Y 0 - Y t * Y t by z = 0 - Y t * Y t by algebra))) ;
+Schema bell_equation_zero (t : Scalar) : Y t = 0 := (or_elim (0 <= t) (t <= 0) (Y t = 0) (l. solution_after em K complete Y M bo h z t l)
+  (l. solution_before em K complete Y M bo h z t l) (fle_total K 0 t)) ;
+End ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (uo : UniqueChoice (OrderAndTime K) (rel (ring K))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m))
+    (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K)) (sz : IsWeightedSize K V m ev (growingWeight K) p) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let Wt := (growingWeight K) ;
+Schema value_of_sum (x y : el V) (t : Scalar) : (((ev (x +_V y)) zero) t) = (((ev x) zero) t) + (((ev y) zero) t) :=
+  (evaluated_sum K V m vl ev Wt p (fst sp) sz x y zero t) ;
+Schema value_of_a_multiple (c : Scalar) (x : el V) (t : Scalar) : (((ev (m c x)) zero) t) = c * (((ev x) zero) t) :=
+  (evaluated_multiple K V m vl ev Wt p (fst sp) sz c x zero t) ;
+Schema value_of_minus (x : el V) (t : Scalar) : (((ev (-_V x)) zero) t) = -(((ev x) zero) t) :=
+  (group_hom_neg V (additive (ring K)) (r. (((ev (r)) zero) t)) (r. s. value_of_sum em K complete cc us uo V m vl ev p sp sz r s t) x) ;
+Schema equal_by_values (x y : el V) (h : (Forall (t : Scalar) -> (((ev x) zero) t) = (((ev y) zero) t))) : x =_V y :=
+  (same_function_same em K V m vl ev p sp sz x y h) ;
+# ---- maps that commute with t ----
+Section (T d : (Pi (x : el V) -> el V)) (mt : IsMultiplication K V m ev p (timeChain K (rzero (ring K))) T) (dd : IsDifferentiation K V m ev d) ;
+Schema time_times_value (x : el V) (t : Scalar) : (((ev (T x)) zero) t) = t * (((ev x) zero) t) :=
+  (calc (((ev (T x)) zero) t) = (t - 0) * (((ev x) zero) t) by mt x t = t * (((ev x) zero) t) by algebra) ;
+Section (P : (Pi (x : el V) -> el V)) (l : IsLinearMapOf K V m ev P) (c : (Forall (x : el V) -> Id (el V) (P (T x)) (T (P x)))) ;
+Schema factor_as_sum (x y : el V) (u : Scalar) (e : (Forall (t : Scalar) -> (((ev x) zero) t) = (t - u) * (((ev y) zero) t))) : x =_V T y +_V m (-u) y :=
+  (equal_by_values em K complete cc us uo V m vl ev p sp sz x (T y +_V m (-u) y)
+    (fn (t : Scalar) => (calc (((ev x) zero) t) = (t - u) * (((ev y) zero) t) by e t = t * (((ev y) zero) t) + (-u) * (((ev y) zero) t) by algebra =
+    (((ev (T y)) zero) t) + (-u) * (((ev y) zero) t) by sym time_times_value em K complete cc us uo V m vl ev p sp sz T d mt dd y t = (((ev (T y)) zero) t) +
+    (((ev (m (-u) y)) zero) t) by sym value_of_a_multiple em K complete cc us uo V m vl ev p sp sz (-u) y t =
+    (((ev (T y +_V m (-u) y)) zero) t) by sym value_of_sum em K complete cc us uo V m vl ev p sp sz (T y) (m (-u) y) t))) ;
+Schema image_of_factor (y : el V) (u : Scalar) : P (T y +_V m (-u) y) =_V T (P y) +_V m (-u) (P y) :=
+  (calc P (T y +_V m (-u) y) =_V P (T y) +_V P (m (-u) y) by (fst l) (T y) (m (-u) y) =_V T (P y) +_V P (m (-u) y) by c y =_V T (P y) +_V m (-u) (P y) by
+    (snd l) (-u) y) ;
+Schema local_value (x : el V) (u : Scalar) (z : (((ev x) zero) u) = 0) : (((ev (P x)) zero) u) = 0 :=
+  (exists_elim (y. e. (calc (((ev (P x)) zero) u) = (((ev (T (P y) +_V m (-u) (P y))) zero) u) by
+    (eq_map (el V) Scalar (r. (((ev (r)) zero) u)) (P x) (T (P y) +_V m (-u) (P y))
+    (eq_trans (el V) (P x) (P (T y +_V m (-u) y)) (T (P y) +_V m (-u) (P y))
+    (eq_map (el V) (el V) (r. P r) x (T y +_V m (-u) y) (factor_as_sum em K complete cc us uo V m vl ev p sp sz T d mt dd P l c x y u e))
+    (image_of_factor em K complete cc us uo V m vl ev p sp sz T d mt dd P l c y u))) at (((ev (P x)) zero) u)
+    = (((ev (T (P y))) zero) u) + (((ev (m (-u) (P y))) zero) u) by value_of_sum em K complete cc us uo V m vl ev p sp sz (T (P y)) (m (-u) (P y)) u = u *
+      (((ev (P y)) zero) u) + (((ev (m (-u) (P y))) zero) u) by time_times_value em K complete cc us uo V m vl ev p sp sz T d mt dd (P y) u = u *
+      (((ev (P y)) zero) u) + (-u) * (((ev (P y)) zero) u) by value_of_a_multiple em K complete cc us uo V m vl ev p sp sz (-u) (P y) u = 0 by algebra))
+      (linear_factor em K complete cc us uo V m vl ev p sp sz x u z)) ;
+Section (G : el V) (j : rel (ring K)) (g : (Forall (t : rel (ring K)) -> Id (rel (ring K)) (((ev (P G)) zero) t) (rmul (ring K) j (((ev G) zero) t))))
+  (n : (Forall (t : rel (ring K)) -> Not (Id (rel (ring K)) (((ev G) zero) t) (rzero (ring K))))) ;
+Schema quotient_times_multiple (a b w : Scalar) (b0 : b ≠ 0) : a * inv b * (w * b) = w * a :=
+  (calc a * inv b * (w * b) = w * a * (inv b * b) by algebra = w * a * 1 by finv_left K b b0 = w * a by algebra) ;
+Schema bell_removed (x : el V) (u : Scalar) : (((ev (x +_V m (-((((ev x) zero) u) * inv (((ev G) zero) u))) G)) zero) u) = 0 :=
+  (calc (((ev (x +_V m (-((((ev x) zero) u) * inv (((ev G) zero) u))) G)) zero) u) = (((ev x) zero) u) +
+    (((ev (m (-((((ev x) zero) u) * inv (((ev G) zero) u))) G)) zero) u) by value_of_sum em K complete cc us uo V m vl ev p sp sz x
+    (m (-((((ev x) zero) u) * inv (((ev G) zero) u))) G) u = (((ev x) zero) u) + (-((((ev x) zero) u) * inv (((ev G) zero) u))) *
+    (((ev G) zero) u) by value_of_a_multiple em K complete cc us uo V m vl ev p sp sz (-((((ev x) zero) u) * inv (((ev G) zero) u))) G u
+    = (((ev x) zero) u) - (((ev x) zero) u) * inv (((ev G) zero) u) * (1 * (((ev G) zero) u)) by algebra = (((ev x) zero) u) - 1 *
+      (((ev x) zero) u) by quotient_times_multiple em K complete cc us uo V m vl ev p sp sz T d mt dd P l c G j g n (((ev x) zero) u) (((ev G) zero) u) 1
+      (n u) = 0 by algebra) ;
+Schema image_of_removed (x : el V) (u r : Scalar) : (((ev (P (x +_V m r G))) zero) u) = (((ev (P x)) zero) u) + r * (j * (((ev G) zero) u)) :=
+  (calc (((ev (P (x +_V m r G))) zero) u) = (((ev (P x +_V m r (P G))) zero) u) by
+    (eq_map (el V) Scalar (r. (((ev (r)) zero) u)) (P (x +_V m r G)) (P x +_V m r (P G))
+    (calc P (x +_V m r G) =_V P x +_V P (m r G) by (fst l) x (m r G) =_V P x +_V m r (P G) by (snd l) r G)) at (((ev (P (x +_V m r G))) zero) u)
+    = (((ev (P x)) zero) u) + (((ev (m r (P G))) zero) u) by value_of_sum em K complete cc us uo V m vl ev p sp sz (P x) (m r (P G)) u =
+      (((ev (P x)) zero) u) + r * (((ev (P G)) zero) u) by value_of_a_multiple em K complete cc us uo V m vl ev p sp sz r (P G) u = (((ev (P x)) zero) u) + r *
+      (j * (((ev G) zero) u)) by g u) ;
+Schema local_multiple (x : el V) (u : Scalar) : (((ev (P x)) zero) u) = j * (((ev x) zero) u) :=
+  (calc (((ev (P x)) zero) u) = (((ev (P x)) zero) u) + (-((((ev x) zero) u) * inv (((ev G) zero) u))) * (j * (((ev G) zero) u)) + (((ev x) zero) u) * inv
+    (((ev G) zero) u) * (j * (((ev G) zero) u)) by algebra = (((ev (P (x +_V m (-((((ev x) zero) u) * inv (((ev G) zero) u))) G))) zero) u) +
+    (((ev x) zero) u) * inv (((ev G) zero) u) * (j * (((ev G) zero) u)) by sym image_of_removed em K complete cc us uo V m vl ev p sp sz T d mt dd P l c G j g n x u (-((((ev x) zero) u) * inv (((ev G) zero) u)))
+    = 0 + (((ev x) zero) u) * inv (((ev G) zero) u) * (j * (((ev G) zero) u)) by local_value em K complete cc us uo V m vl ev p sp sz T d mt dd P l c
+      (x +_V m (-((((ev x) zero) u) * inv (((ev G) zero) u))) G) u (bell_removed em K complete cc us uo V m vl ev p sp sz T d mt dd P l c G j g n x u) = 0 + j * (((ev x) zero) u) by quotient_times_multiple em K complete cc us uo V m vl ev p sp sz T d mt dd P l c G j g n (((ev x) zero) u) (((ev G) zero) u) j (n u) = j * (((ev x) zero) u) by algebra) ;
+End ;
+End ;
+
+# ---- solutions of G' = -t G in the space ----
+Schema bell_slope (y : el V) (h : IsBell K V m ev d y) (a b : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => -(t * (((ev y) zero) t))) ((ev y) zero) a b
+  :=
+  (primitive_same_both K ((ev y) (succ zero)) (fn (t : Scalar) => -(t * (((ev y) zero) t))) ((ev y) zero) ((ev y) zero) a b
+    (fn (t : Scalar) => eq_trans Scalar (((ev y) (succ zero)) t) (((ev (d y)) zero) t) (-(t * (((ev y) zero) t)))
+    (eq_sym Scalar (((ev (d y)) zero) t) (((ev y) (succ zero)) t) (dd y zero t)) (h t))
+    (fn (t : Scalar) => refl (((ev y) zero) t)) ((element_chain em K V m vl ev p sp sz y) zero a b)) ;
+Schema bell_vanishes (y : el V) (h : IsBell K V m ev d y) (z : (((ev y) zero) 0) = 0) (t : Scalar) : (((ev y) zero) t) = 0 :=
+  (bell_equation_zero em K complete ((ev y) zero) ((p zero) y) (fn (t : Scalar) => element_bound em K complete cc us uo V m vl ev p sp sz y zero t)
+    (fn (a b : Scalar) => bell_slope em K complete cc us uo V m vl ev p sp sz T d mt dd y h a b) z t) ;
+Schema slope_value_of_sum (x y : el V) (t : Scalar) : (((ev (d (x +_V y))) zero) t) = (((ev (d x)) zero) t) + (((ev (d y)) zero) t) :=
+  (calc (((ev (d (x +_V y))) zero) t) = ((ev (x +_V y)) (succ zero)) t by dd (x +_V y) zero t = ((ev x) (succ zero)) t +
+    ((ev y) (succ zero)) t by evaluated_sum K V m vl ev Wt p (fst sp) sz x y (succ zero) t = (((ev (d x)) zero) t) +
+    ((ev y) (succ zero)) t by sym dd x zero t = (((ev (d x)) zero) t) + (((ev (d y)) zero) t) by sym dd y zero t) ;
+Schema slope_value_of_a_multiple (r : Scalar) (x : el V) (t : Scalar) : (((ev (d (m r x))) zero) t) = r * (((ev (d x)) zero) t) :=
+  (calc (((ev (d (m r x))) zero) t) = ((ev (m r x)) (succ zero)) t by dd (m r x) zero t = r * ((ev x) (succ zero)) t by evaluated_multiple K V m vl ev Wt p
+    (fst sp) sz r x (succ zero) t = r * (((ev (d x)) zero) t) by sym dd x zero t) ;
+Schema bell_combination (x y : el V) (h : IsBell K V m ev d x) (k : IsBell K V m ev d y) (r : Scalar) : IsBell K V m ev d (x +_V m r y) :=
+  (fn (t : Scalar) => (calc (((ev (d (x +_V m r y))) zero) t) = (((ev (d x)) zero) t) +
+    (((ev (d (m r y))) zero) t) by slope_value_of_sum em K complete cc us uo V m vl ev p sp sz T d mt dd x (m r y) t = (((ev (d x)) zero) t) + r *
+    (((ev (d y)) zero) t) by slope_value_of_a_multiple em K complete cc us uo V m vl ev p sp sz T d mt dd r y t = -(t * (((ev x) zero) t)) + r *
+    (((ev (d y)) zero) t) by h t = -(t * (((ev x) zero) t)) + r * (-(t * (((ev y) zero) t))) by k t
+    = -(t * ((((ev x) zero) t) + r * (((ev y) zero) t))) by algebra = -(t *
+      ((((ev x) zero) t) + (((ev (m r y)) zero) t))) by sym value_of_a_multiple em K complete cc us uo V m vl ev p sp sz r y t = -(t *
+      (((ev (x +_V m r y)) zero) t)) by sym value_of_sum em K complete cc us uo V m vl ev p sp sz x (m r y) t)) ;
+Schema bell_multiples (G y : el V) (h : IsBell K V m ev d G) (k : IsBell K V m ev d y) (n : (((ev G) zero) 0) ≠ 0) (t : Scalar) : (((ev y) zero) t) =
+  (((ev y) zero) 0) * inv (((ev G) zero) 0) * (((ev G) zero) t) :=
+  (group_sub_zero (additive (ring K)) (((ev y) zero) t) ((((ev y) zero) 0) * inv (((ev G) zero) 0) * (((ev G) zero) t))
+    (calc (((ev y) zero) t) - (((ev y) zero) 0) * inv (((ev G) zero) 0) * (((ev G) zero) t) = (((ev y) zero) t) +
+    (-((((ev y) zero) 0) * inv (((ev G) zero) 0))) * (((ev G) zero) t) by algebra = (((ev y) zero) t) +
+    (((ev (m (-((((ev y) zero) 0) * inv (((ev G) zero) 0))) G)) zero) t) by sym value_of_a_multiple em K complete cc us uo V m vl ev p sp sz
+    (-((((ev y) zero) 0) * inv (((ev G) zero) 0))) G t
+    = (((ev (y +_V m (-((((ev y) zero) 0) * inv (((ev G) zero) 0))) G)) zero) t) by sym value_of_sum em K complete cc us uo V m vl ev p sp sz y
+      (m (-((((ev y) zero) 0) * inv (((ev G) zero) 0))) G) t = 0 by bell_vanishes em K complete cc us uo V m vl ev p sp sz T d mt dd
+      (y +_V m (-((((ev y) zero) 0) * inv (((ev G) zero) 0))) G) (bell_combination em K complete cc us uo V m vl ev p sp sz T d mt dd y G k h
+      (-((((ev y) zero) 0) * inv (((ev G) zero) 0))))
+      (calc (((ev (y +_V m (-((((ev y) zero) 0) * inv (((ev G) zero) 0))) G)) zero) 0) = (((ev y) zero) 0) +
+        (((ev (m (-((((ev y) zero) 0) * inv (((ev G) zero) 0))) G)) zero) 0) by value_of_sum em K complete cc us uo V m vl ev p sp sz y
+        (m (-((((ev y) zero) 0) * inv (((ev G) zero) 0))) G) 0 = (((ev y) zero) 0) + (-((((ev y) zero) 0) * inv (((ev G) zero) 0))) *
+        (((ev G) zero) 0) by value_of_a_multiple em K complete cc us uo V m vl ev p sp sz (-((((ev y) zero) 0) * inv (((ev G) zero) 0))) G 0
+        = (((ev y) zero) 0) - (((ev y) zero) 0) * (inv (((ev G) zero) 0) * (((ev G) zero) 0)) by algebra = (((ev y) zero) 0) -
+          (((ev y) zero) 0) * 1 by finv_left K (((ev G) zero) 0) n = 0 by algebra) t)) ;
+
+# ---- the pair ----
+Schema combination_minus (F : (Pi (x : el V) -> el V)) (l : IsLinearMapOf K V m ev F) (x : el V) : F (-_V x) =_V -_V F x :=
+  (group_hom_neg V V (r. F r) (r. s. (fst l) r s) x) ;
+Schema combinations_after (F H : (Pi (x : el V) -> el V)) (l : IsLinearMapOf K V m ev F) (k : IsLinearMapOf K V m ev H) : IsLinearMapOf K V m ev
+  (fn (x : el V) => F (H x)) :=
+  (both (Forall (x y : el V) -> F (H (x +_V y)) =_V F (H x) +_V F (H y)) (Forall (c : Scalar) (x : el V) -> F (H (m c x)) =_V m c (F (H x)))
+    (fn (x y : el V) => calc F (H (x +_V y)) =_V F (H x +_V H y) by (fst k) x y =_V F (H x) +_V F (H y) by (fst l) (H x) (H y))
+    (fn (c : Scalar) (x : el V) => calc F (H (m c x)) =_V F (m c (H x)) by (snd k) c x =_V m c (F (H x)) by (snd l) c (H x))) ;
+Schema multiple_over_sum (c : Scalar) (x y : el V) : m c (x +_V y) =_V m c x +_V m c y := (((fst (fst vl)) c) x y) ;
+Schema multiple_over_minus (c : Scalar) (x : el V) : m c (-_V x) =_V -_V m c x :=
+  (group_hom_neg V V (r. m c r) (r. s. multiple_over_sum em K complete cc us uo V m vl ev p sp sz T d mt dd c r s) x) ;
+Schema combinations_added (F H : (Pi (x : el V) -> el V)) (l : IsLinearMapOf K V m ev F) (k : IsLinearMapOf K V m ev H) : IsLinearMapOf K V m ev
+  (fn (x : el V) => F x +_V H x) :=
+  (both (Forall (x y : el V) -> F (x +_V y) +_V H (x +_V y) =_V F x +_V H x +_V (F y +_V H y))
+    (Forall (c : Scalar) (x : el V) -> F (m c x) +_V H (m c x) =_V m c (F x +_V H x))
+    (fn (x y : el V) => calc F (x +_V y) +_V H (x +_V y) =_V F x +_V F y +_V H (x +_V y) by (fst l) x y =_V F x +_V F y +_V (H x +_V H y) by
+      (fst k) x y =_V F x +_V H x +_V (F y +_V H y) by algebra)
+    (fn (c : Scalar) (x : el V) => calc F (m c x) +_V H (m c x) =_V m c (F x) +_V H (m c x) by (snd l) c x =_V m c (F x) +_V m c (H x) by (snd k) c x =_V m c
+      (F x +_V H x) by sym multiple_over_sum em K complete cc us uo V m vl ev p sp sz T d mt dd c (F x) (H x))) ;
+Schema combinations_opposite (F : (Pi (x : el V) -> el V)) (l : IsLinearMapOf K V m ev F) : IsLinearMapOf K V m ev (fn (x : el V) => -_V F x) :=
+  (both (Forall (x y : el V) -> -_V F (x +_V y) =_V (-_V F x) +_V (-_V F y)) (Forall (c : Scalar) (x : el V) -> -_V F (m c x) =_V m c (-_V F x))
+    (fn (x y : el V) => calc -_V F (x +_V y) =_V -_V (F x +_V F y) by (fst l) x y =_V (-_V F x) +_V (-_V F y) by algebra)
+    (fn (c : Scalar) (x : el V) => calc -_V F (m c x) =_V -_V m c (F x) by (snd l) c x =_V m c
+      (-_V F x) by sym multiple_over_minus em K complete cc us uo V m vl ev p sp sz T d mt dd c (F x))) ;
+Schema time_of_sum (x y : el V) : T (x +_V y) =_V T x +_V T y :=
+  (equal_by_values em K complete cc us uo V m vl ev p sp sz (T (x +_V y)) (T x +_V T y)
+    (fn (t : Scalar) => (calc (((ev (T (x +_V y))) zero) t) = t * (((ev
+    (x +_V y)) zero) t) by time_times_value em K complete cc us uo V m vl ev p sp sz T d mt dd (x +_V y) t = t *
+    ((((ev x) zero) t) + (((ev y) zero) t)) by value_of_sum em K complete cc us uo V m vl ev p sp sz x y t = t * (((ev x) zero) t) + t *
+    (((ev y) zero) t) by algebra = (((ev (T x)) zero) t) + t * (((ev y) zero) t) by sym time_times_value em K complete cc us uo V m vl ev p sp sz T d mt dd x t = (((ev (T x)) zero) t) + (((ev (T y)) zero) t) by sym time_times_value em K complete cc us uo V m vl ev p sp sz T d mt dd y t = (((ev (T x +_V T y)) zero) t) by sym value_of_sum em K complete cc us uo V m vl ev p sp sz (T x) (T y) t))) ;
+Schema time_of_minus (x : el V) : T (-_V x) =_V -_V T x := (group_hom_neg V V (r. T r)
+  (r. s. time_of_sum em K complete cc us uo V m vl ev p sp sz T d mt dd r s) x) ;
+Section (C S : (Pi (x : el V) -> el V)) (q : IsTransformPair K V m ev T d C S) ;
+let cl := (fst (fst q)) ;
+let sl := (snd (fst q)) ;
+let dC := (fst (fst (snd q))) ;
+let tC := (snd (fst (snd q))) ;
+let dS := (fst (snd (snd q))) ;
+let tS := (snd (snd (snd q))) ;
+Schema time_cos_cos (x : el V) : T (C (C x)) =_V S (S (T x)) :=
+  (calc T (C (C x)) =_V -_V S (d (C x)) by tC (C x) =_V -_V S (-_V S (T x)) by dC x =_V -_V
+    (-_V S (S (T x))) by combination_minus em K complete cc us uo V m vl ev p sp sz T d mt dd S sl (S (T x)) =_V S (S (T x)) by algebra) ;
+Schema time_sin_sin (x : el V) : T (S (S x)) =_V C (C (T x)) := (calc T (S (S x)) =_V C (d (S x)) by tS (S x) =_V C (C (T x)) by dS x) ;
+Schema time_cos_sin (x : el V) : T (C (S x)) =_V -_V S (C (T x)) := (calc T (C (S x)) =_V -_V S (d (S x)) by tC (S x) =_V -_V S (C (T x)) by dS x) ;
+Schema time_sin_cos (x : el V) : T (S (C x)) =_V -_V C (S (T x)) := (calc T (S (C x)) =_V C (d (C x)) by tS (C x) =_V C (-_V S (T x)) by dC x =_V -_V C
+  (S (T x)) by combination_minus em K complete cc us uo V m vl ev p sp sz T d mt dd C cl (S (T x))) ;
+Schema square_sum_time (x : el V) : (squareSum K V m ev C S) (T x) =_V T ((squareSum K V m ev C S) x) :=
+  (calc C (C (T x)) +_V S (S (T x)) =_V S (S (T x)) +_V C (C (T x)) by algebra =_V T (C (C x)) +_V C
+    (C (T x)) by sym time_cos_cos em K complete cc us uo V m vl ev p sp sz T d mt dd C S q x =_V T (C (C x)) +_V T
+    (S (S x)) by sym time_sin_sin em K complete cc us uo V m vl ev p sp sz T d mt dd C S q x =_V T
+    (C (C x) +_V S (S x)) by sym time_of_sum em K complete cc us uo V m vl ev p sp sz T d mt dd (C (C x)) (S (S x))) ;
+Schema cross_gap_time (x : el V) : (crossGap K V m ev C S) (T x) =_V T ((crossGap K V m ev C S) x) :=
+  (calc C (S (T x)) -_V S (C (T x)) =_V -_V S (C (T x)) -_V (-_V C (S (T x))) by algebra =_V T (C (S x)) -_V
+    (-_V C (S (T x))) by sym time_cos_sin em K complete cc us uo V m vl ev p sp sz T d mt dd C S q x =_V T (C (S x)) -_V T
+    (S (C x)) by sym time_sin_cos em K complete cc us uo V m vl ev p sp sz T d mt dd C S q x
+    =_V T (C (S x)) +_V T (-_V S (C x)) by sym time_of_minus em K complete cc us uo V m vl ev p sp sz T d mt dd (S (C x)) =_V T
+      (C (S x) -_V S (C x)) by sym time_of_sum em K complete cc us uo V m vl ev p sp sz T d mt dd (C (S x)) (-_V S (C x))) ;
+Schema square_sum_linear : IsLinearMapOf K V m ev (squareSum K V m ev C S) :=
+  (combinations_added em K complete cc us uo V m vl ev p sp sz T d mt dd (fn (x : el V) => C (C x)) (fn (x : el V) => S (S x))
+    (combinations_after em K complete cc us uo V m vl ev p sp sz T d mt dd C C cl cl)
+    (combinations_after em K complete cc us uo V m vl ev p sp sz T d mt dd S S sl sl)) ;
+Schema cross_gap_linear : IsLinearMapOf K V m ev (crossGap K V m ev C S) :=
+  (combinations_added em K complete cc us uo V m vl ev p sp sz T d mt dd (fn (x : el V) => C (S x)) (fn (x : el V) => -_V S (C x))
+    (combinations_after em K complete cc us uo V m vl ev p sp sz T d mt dd C S cl sl)
+    (combinations_opposite em K complete cc us uo V m vl ev p sp sz T d mt dd (fn (x : el V) => S (C x))
+    (combinations_after em K complete cc us uo V m vl ev p sp sz T d mt dd S C sl cl))) ;
+# ---- the bell ----
+Section (G : el V) (h : IsBell K V m ev d G) (n : (Forall (t : rel (ring K)) -> Not (Id (rel (ring K)) (((ev G) zero) t) (rzero (ring K)))))
+  (s0 : Id (rel (ring K)) (((ev (S G)) zero) (rzero (ring K))) (rzero (ring K))) ;
+Schema bell_derivative : d G =_V -_V T G := (equal_by_values em K complete cc us uo V m vl ev p sp sz (d G) (-_V T G)
+  (fn (t : Scalar) => (calc (((ev (d G)) zero) t) = -(t * (((ev G) zero) t)) by h t = -(((ev
+  (T G)) zero) t) by sym time_times_value em K complete cc us uo V m vl ev p sp sz T d mt dd G t =
+  (((ev (-_V T G)) zero) t) by sym value_of_minus em K complete cc us uo V m vl ev p sp sz (T G) t))) ;
+Schema bell_from_vectors (y : el V) (e : d y =_V -_V T y) : IsBell K V m ev d y :=
+  (fn (t : Scalar) => (calc (((ev (d y)) zero) t) = (((ev (-_V T y)) zero) t) by (eq_map (el V) Scalar (r. (((ev (r)) zero) t)) (d y) (-_V T y) e) at
+    (((ev (d y)) zero) t) = -(((ev (T y)) zero) t) by value_of_minus em K complete cc us uo V m vl ev p sp sz
+    (T y) t = -(t * (((ev y) zero) t)) by time_times_value em K complete cc us uo V m vl ev p sp sz T d mt dd y t)) ;
+Schema cos_of_bell : IsBell K V m ev d (C G) :=
+  (bell_from_vectors em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0 (C G)
+    (calc d (C G) =_V -_V S (T G) by dC G =_V S (-_V T G) by sym combination_minus em K complete cc us uo V m vl ev p sp sz T d mt dd S sl (T G) =_V S
+    (d G) by sym bell_derivative em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0 =_V -_V (-_V S (d G)) by algebra =_V -_V T
+    (C G) by sym tC G)) ;
+Schema sin_of_bell : IsBell K V m ev d (S G) :=
+  (bell_from_vectors em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0 (S G)
+    (calc d (S G) =_V C (T G) by dS G =_V -_V (-_V C (T G)) by algebra =_V -_V C
+    (-_V T G) by sym combination_minus em K complete cc us uo V m vl ev p sp sz T d mt dd C cl (T G) =_V -_V C
+    (d G) by sym bell_derivative em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0 =_V -_V T (S G) by sym tS G)) ;
+let j := ((((ev (C G)) zero) 0) * inv (((ev G) zero) 0)) ;
+Schema cos_bell_value : C G =_V m j G := (equal_by_values em K complete cc us uo V m vl ev p sp sz (C G) (m j G)
+  (fn (t : Scalar) => (calc (((ev (C G)) zero) t) = j * (((ev G) zero) t) by bell_multiples em K complete cc us uo V m vl ev p sp sz T d mt dd G (C G) h
+  (cos_of_bell em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0) (n 0) t =
+  (((ev (m j G)) zero) t) by sym value_of_a_multiple em K complete cc us uo V m vl ev p sp sz j G t))) ;
+Schema sin_bell_value : S G =_V m 0 G := (equal_by_values em K complete cc us uo V m vl ev p sp sz (S G) (m 0 G)
+  (fn (t : Scalar) => (calc (((ev (S G)) zero) t) = 0 by bell_vanishes em K complete cc us uo V m vl ev p sp sz T d mt dd (S G)
+  (sin_of_bell em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0) s0 t = 0 * (((ev G) zero) t) by algebra =
+  (((ev (m 0 G)) zero) t) by sym value_of_a_multiple em K complete cc us uo V m vl ev p sp sz 0 G t))) ;
+Schema bell_through (F : (Pi (x : el V) -> el V)) (l : IsLinearMapOf K V m ev F) (y : el V) (r w t : Scalar) (e : y =_V m r G) (e' : F G =_V m w G) :
+  (((ev (F y)) zero) t) = r * (w * (((ev G) zero) t)) :=
+  (calc (((ev (F y)) zero) t) = (((ev (m r (m w G))) zero) t) by (eq_map (el V) Scalar (r. (((ev (r)) zero) t)) (F y) (m r (m w G))
+    (calc F y =_V F (m r G) by e =_V m r (F G) by (snd l) r G =_V m r (m w G) by e')) at (((ev (F y)) zero) t) = r *
+    (((ev (m w G)) zero) t) by value_of_a_multiple em K complete cc us uo V m vl ev p sp sz r (m w G) t = r *
+    (w * (((ev G) zero) t)) by value_of_a_multiple em K complete cc us uo V m vl ev p sp sz w G t) ;
+Schema square_sum_bell (t : Scalar) : (((ev ((squareSum K V m ev C S) G)) zero) t) = j * j * (((ev G) zero) t) :=
+  (calc (((ev (C (C G) +_V S (S G))) zero) t) = (((ev (C (C G))) zero) t) + (((ev (S (S G))) zero) t) by value_of_sum em K complete cc us uo V m vl ev p sp sz
+    (C (C G)) (S (S G)) t = j * (j * (((ev G) zero) t)) + (((ev (S (S G))) zero) t) by bell_through em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0 C cl (C G) j j t (cos_bell_value em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0) (cos_bell_value em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0)
+    = j * (j * (((ev G) zero) t)) + 0 * (0 * (((ev G) zero) t)) by bell_through em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0 S sl
+      (S G) 0 0 t (sin_bell_value em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0)
+      (sin_bell_value em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0) = j * j * (((ev G) zero) t) by algebra) ;
+Schema cross_gap_bell (t : Scalar) : (((ev ((crossGap K V m ev C S) G)) zero) t) = 0 * (((ev G) zero) t) :=
+  (calc (((ev (C (S G) +_V (-_V S (C G)))) zero) t) = (((ev (C (S G))) zero) t) +
+    (((ev (-_V S (C G))) zero) t) by value_of_sum em K complete cc us uo V m vl ev p sp sz (C (S G)) (-_V S (C G)) t = (((ev (C (S G))) zero) t) +
+    (-(((ev (S (C G))) zero) t)) by value_of_minus em K complete cc us uo V m vl ev p sp sz (S (C G)) t = 0 * (j * (((ev G) zero) t)) +
+    (-(((ev (S (C G))) zero) t)) by bell_through em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0 C cl (S G) 0 j t
+    (sin_bell_value em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0)
+    (cos_bell_value em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0)
+    = 0 * (j * (((ev G) zero) t)) + (-(j * (0 * (((ev G) zero) t)))) by bell_through em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0 S sl
+      (C G) j 0 t (cos_bell_value em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0)
+      (sin_bell_value em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0) = 0 * (((ev G) zero) t) by algebra) ;
+Schema transforms_square (x : el V) : C (C x) +_V S (S x) =_V m (j * j) x :=
+  (equal_by_values em K complete cc us uo V m vl ev p sp sz (C (C x) +_V S (S x)) (m (j * j) x)
+    (fn (t : Scalar) => (calc (((ev (C (C x) +_V S (S x))) zero) t) = j * j *
+    (((ev x) zero) t) by local_multiple em K complete cc us uo V m vl ev p sp sz T d mt dd (squareSum K V m ev C S)
+    (square_sum_linear em K complete cc us uo V m vl ev p sp sz T d mt dd C S q)
+    (fn (x : el V) => square_sum_time em K complete cc us uo V m vl ev p sp sz T d mt dd C S q x) G (j * j)
+    (fn (t : Scalar) => square_sum_bell em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0 t) n x t =
+    (((ev (m (j * j) x)) zero) t) by sym value_of_a_multiple em K complete cc us uo V m vl ev p sp sz (j * j) x t))) ;
+Schema transforms_commute (x : el V) : C (S x) =_V S (C x) :=
+  (equal_by_values em K complete cc us uo V m vl ev p sp sz (C (S x)) (S (C x))
+    (fn (t : Scalar) => group_sub_zero (additive (ring K)) (((ev (C (S x))) zero) t) (((ev (S (C x))) zero) t)
+    (calc (((ev (C (S x))) zero) t) - (((ev (S (C x))) zero) t) = (((ev (C (S x))) zero) t) + (-(((ev (S (C x))) zero) t)) by algebra =
+    (((ev (C (S x))) zero) t) + (((ev (-_V S (C x))) zero) t) by sym value_of_minus em K complete cc us uo V m vl ev p sp sz (S (C x)) t =
+    (((ev (C (S x) +_V (-_V S (C x)))) zero) t) by sym value_of_sum em K complete cc us uo V m vl ev p sp sz (C (S x)) (-_V S (C x)) t
+    = 0 * (((ev x) zero) t) by local_multiple em K complete cc us uo V m vl ev p sp sz T d mt dd (crossGap K V m ev C S)
+      (cross_gap_linear em K complete cc us uo V m vl ev p sp sz T d mt dd C S q)
+      (fn (x : el V) => cross_gap_time em K complete cc us uo V m vl ev p sp sz T d mt dd C S q x) G 0
+      (fn (t : Scalar) => cross_gap_bell em K complete cc us uo V m vl ev p sp sz T d mt dd C S q G h n s0 t) n x t = 0 by algebra))) ;
+End ;
+End ;
+End ;
+End ;

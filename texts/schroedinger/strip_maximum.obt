@@ -1,0 +1,75 @@
+# texts/schroedinger/strip_maximum.obt
+# What the maximum principle (strip_principle.obt) needs of the cylinder |x| <= R, 0 <= t <= T and of differences of functions: from chapter 2 of the author's thesis
+# on Schroedinger operators (#19).
+#
+#   minus_upper        u - g is upper continuous if u is, and if g falls at most linearly below each point
+#   cylinder_closed    the cylinder is closed
+#   cylinder_bounded   |(x, t)| <= R + T on it
+use "heat_maximum.obt";
+use "strong_potentials.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema minus_step (p p' q q' h k e : Scalar) (l : p' <= p + h) (l' : q <= q' + k) (s : h + k = e) : p' - q' <= p - q + e :=
+  (fle_eq K (p' + (-(q'))) (p' - q') ((p + h) + (k + (-(q)))) (p - q + e) (calc p' + (-(q')) = p' - q' by algebra)
+    (eq_trans Scalar ((p + h) + (k + (-(q)))) (p - q + (h + k)) (p - q + e) (calc (p + h) + (k + (-(q))) = p - q + (h + k) by algebra) (eq_map Scalar Scalar (z. p - q + z) (h + k) e s))
+    (fle_add_both K p' (p + h) (-(q')) (k + (-(q))) l (fle_eq K (q + (-(q) - q')) (-(q')) ((q' + k) + (-(q) - q')) (k + (-(q))) (calc q + (-(q) - q') = -(q') by algebra) (calc (q' + k) + (-(q) - q') = k + (-(q)) by algebra) (fle_add K q (q' + k) (-(q) - q') l')))) ;
+Schema below_by_gap (x y e : Scalar) (l : |x - y| <= e) : x <= y + e :=
+  (fle_eq K (x - y + y) x (e + y) (y + e) (calc x - y + y = x by algebra) (calc e + y = y + e by algebra) (fle_add K (x - y) e y (fle_trans K (x - y) (|x - y|) e (fle_abs K (x - y)) l))) ;
+Schema minus_step_scaled (p p' q q' h L d r e : Scalar) (l : p' <= p + half * e) (L0 : 0 <= L) (l' : q <= q' + L * d) (dr : d <= r) (small : r * L <= half * e) : p' - q' <= p - q + e :=
+  (minus_step K p p' q q' (half * e) (half * e) e l (fle_trans K q (q' + L * d) (q' + half * e) l' (fle_add_both K q' q' (L * d) (half * e) (fle_refl K q')
+      (fle_trans K (L * d) (L * r) (half * e) (fmul_le K d r L L0 dr) (fle_eq K (r * L) (L * r) (half * e) (half * e) (calc r * L = L * r by algebra) (refl (half * e)) small)))) (fhalf_sum K e)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g : (Pi (x : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# Below each x the function g falls at most linearly: g(x) <= g(y) + L |y - x| for all y, with an L that depends on x.
+# Example: g(x) = x^2 on the line, with L = 2 |x|.
+# Counterexample: g(x) = -x^2 on the line.
+abbrevFm FallsLinearly := (Forall (x : Vec E) -> (Exists (L : Scalar) * Both (0 <= L) (Forall (y : Vec E) -> g x <= g y + L * |y -_E x|_E))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (D D' : (Pi (x : (el (vecs E))) -> prop)) (i : (Forall (x : (el (vecs E))) (d : D x) -> D' x)) (u g : (Pi (x : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+let v := (fn (x : Vec E) => u x - g x) ;
+Schema minus_upper_at (x : Vec E) (e : Scalar) (e0 : 0 < e) (L : Scalar) (L0 : 0 <= L) (f : (Forall (y : Vec E) -> g x <= g y + L * |y -_E x|_E)) (r : Scalar) (r0 : 0 < r) (o : (Forall (y : Vec E) (b : D' y) (l : |y -_E x|_E <= r) -> u y <= u x + half * e)) :
+    (Exists (r : Scalar) * Both (0 < r) (Forall (y : Vec E) (b : D y) (l : |y -_E x|_E <= r) -> v y <= v x + e)) :=
+  (exists_elim (d. s. (exists_elim (q. t. (exists_intro (r. Both (0 < r) (Forall (y : Vec E) (b : D y) (l : |y -_E x|_E <= r) -> v y <= v x + e)) q
+      (both (0 < q) (Forall (y : Vec E) (b : D y) (l : |y -_E x|_E <= q) -> v y <= v x + e) (fst t)
+        (fn (y : Vec E) (b : D y) (l : |y -_E x|_E <= q) => (minus_step_scaled K (u x) (u y) (g x) (g y) 0 L (|y -_E x|_E) d e (o y (i y b) (fle_trans K (|y -_E x|_E) q r l (fst (snd t)))) L0 (f y) (fle_trans K (|y -_E x|_E) q d l (snd (snd t))) (snd (snd s)))))))
+    (positive_below_both K r d r0 (fst s)))) (small_factor K L (half * e) L0 (fhalf_of_pos K e e0))) ;
+Schema minus_upper (o : IsUpperContinuous K E D' u) (f : FallsLinearly K E g) : IsUpperContinuous K E D v :=
+  (fn (x : Vec E) (a : D x) (e : Scalar) (e0 : 0 < e) => (exists_elim (L. l. (exists_elim (r. s. (minus_upper_at K E D D' i u g x e e0 L (fst l) (snd l) r (fst s) (snd s))) (o x (i x a) (half * e) (fhalf_of_pos K e e0)))) (f x))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) ;
+open normed_signs K ;
+let P := (normedProduct K E (fieldNormed K)) ;
+let F := (fieldNormed K) ;
+# The strip 0 <= t <= T, as a condition on x and t.
+# Example: x = 5, t = 1 for T = 1.
+# Counterexample: x = 5, t = 2 for this T.
+abbrevTerm timeStrip (T : Scalar) : (Pi (x : Vec E) (t : Scalar) -> prop) := (fn (x : Vec E) (t : Scalar) => Both (0 <= t) (t <= T)) ;
+# The cylinder |x| <= R, 0 <= t <= T, as a condition on x and t.
+# Example: x = t = 1 for R = T = 1.
+# Counterexample: x = 5, t = 1 for these.
+abbrevTerm ballCylinder (R T : Scalar) : (Pi (x : Vec E) (t : Scalar) -> prop) := (fn (x : Vec E) (t : Scalar) => Both (|x|_E <= R) (Both (0 <= t) (t <= T))) ;
+Schema limit_below (p : Vec E) (R : Scalar) (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec E) * Both (|y|_E <= R) (|y -_E p|_E <= e)))) : |p|_E <= R :=
+  (fle_with_room K (|p|_E) R (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (y. b. (fle_trans K (|p|_E) (|y|_E + e) (R + e) (norm_from_near K E e p y (near_flip K E e y p (snd b))) (fle_add K (|y|_E) R e (fst b)))) (h e e0)))) ;
+Schema limit_between (p T : Scalar) (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (y : Scalar) * Both (Both (0 <= y) (y <= T)) (|y -_F p|_F <= e)))) : Both (0 <= p) (p <= T) :=
+  (both (0 <= p) (p <= T) (fle_with_room K 0 p (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (y. b. (fle_trans K 0 y (p + e) (fst (fst b)) (below_by_gap K y p e (snd b)))) (h e e0))))
+    (fle_with_room K p T (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (y. b. (fle_trans K p (y + e) (T + e) (below_by_gap K p y e (near_flip K F e y p (snd b))) (fle_add K y T e (snd (fst b))))) (h e e0))))) ;
+Section (R T : Scalar) ;
+let D := (pairPart K E a r (ballCylinder K E a r R T)) ;
+Schema firsts_near (z : Vec P) (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec P) * Both (D y) (|y -_P z|_P <= e)))) : |fst z|_E <= R :=
+  (limit_below K E a r (fst z) R (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (y. b. (exists_intro (y. Both (|y|_E <= R) (|y -_E fst z|_E <= e)) (fst y) (both (|fst y|_E <= R) (|fst y -_E fst z|_E <= e) (fst (fst b)) (near_first K E F y z e (snd b))))) (h e e0)))) ;
+Schema seconds_near (z : Vec P) (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec P) * Both (D y) (|y -_P z|_P <= e)))) : Both (0 <= snd z) (snd z <= T) :=
+  (limit_between K E a r (snd z) T (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (y. b. (exists_intro (y. Both (Both (0 <= y) (y <= T)) (|y -_F snd z|_F <= e)) (snd y) (both (Both (0 <= snd y) (snd y <= T)) (|snd y -_F snd z|_F <= e) (snd (fst b)) (near_second K E F y z e (snd b))))) (h e e0)))) ;
+Schema cylinder_closed : IsClosedPart K P D :=
+  (fn (z : Vec P) (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec P) * Both (D y) (|y -_P z|_P <= e)))) => (both (|fst z|_E <= R) (Both (0 <= snd z) (snd z <= T)) (firsts_near K E a r R T z h) (seconds_near K E a r R T z h))) ;
+Schema size_below (t : Scalar) (t0 : 0 <= t) (l : t <= T) : |t| <= T := (fle_eq K t (|t|) T T (eq_sym Scalar (|t|) t (fabs_of_nonneg K t t0)) (refl T) l) ;
+Schema pair_size_below (x : Vec E) (t : Scalar) (b : |x|_E <= R) (d : Both (0 <= t) (t <= T)) : |x|_E + |t| <= R + T := (fle_add_both K (|x|_E) R (|t|) T b (size_below K E a r R T t (fst d) (snd d))) ;
+Schema cylinder_bounded (z : Vec P) (d : D z) : |z|_P <= R + T := (pair_size_below K E a r R T (fst z) (snd z) (fst d) (snd d)) ;
+Schema cylinder_in_strip (z : Vec P) (d : D z) : (pairPart K E a r (timeStrip K E a r T)) z := (snd d) ;
+End ;
+End ;

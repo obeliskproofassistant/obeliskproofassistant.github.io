@@ -28,9 +28,11 @@ Type NormedSpace (K : OrderedField)
   Computation
     (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm))
       |- (vecs (mkNormedSpace K V scale nrm laws)) =COMP= V : AbelianGroup ;
-    (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm)) (c : (rel (ring K))) (x : (el V))
+    (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K)))
+      (laws : (NormLaws K V scale nrm)) (c : (rel (ring K))) (x : (el V))
       |- (scaled (mkNormedSpace K V scale nrm laws) c x) =COMP= (scale c x) : (el V) ;
-    (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm)) (x : (el V))
+    (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K)))
+      (laws : (NormLaws K V scale nrm)) (x : (el V))
       |- (norm (mkNormedSpace K V scale nrm laws) x) =COMP= (nrm x) : (rel (ring K)) ;
     (V : AbelianGroup) (scale(c : (rel (ring K))) (x : (el V)) : (el V)) (nrm(x : (el V)) : (rel (ring K))) (laws : (NormLaws K V scale nrm))
       |- (norm_laws (mkNormedSpace K V scale nrm laws)) =COMP= laws : (NormLaws K V scale nrm) ;
@@ -130,6 +132,24 @@ Schema norm_nonneg (x : Vec E) : 0 <= |x|_E :=
             (norm_triangle K E x (-_E x))))))
     (fle_or_lt K 0 (|x|_E))) ;
 
+# |d v| <= d c for d >= 0 and |v| <= c
+Schema multiple_below (d : Scalar) (d0 : 0 <= d) (v : Vec E) (c : Scalar) (h : |v|_E <= c) : |d v|_E <= d * c :=
+  calc |d v|_E
+    = |d| * |v|_E  by norm_scaled K E d v
+    = d * |v|_E    by fabs_of_nonneg K d d0
+    <= d * c       by fmul_le K (|v|_E) c d d0 h ;
+
+# c x = c y gives x = y, for c > 0
+Schema scaled_apart (c : Scalar) (c0 : 0 < c) (x y : Vec E) (e : c x =_E c y) : x =_E y :=
+  calc x
+    =_E 1 x                        by sym one_scaled K E x
+    =_E (inv c * c) x              by sym finv_left K c (fpos_ne_zero K c c0) in Scalar
+    =_E inv c \Scaling_E (c x)     by mul_scaled K E (inv c) c x
+    =_E inv c \Scaling_E (c y)     by e at c x
+    =_E (inv c * c) y              by sym mul_scaled K E (inv c) c y
+    =_E 1 y                        by finv_left K c (fpos_ne_zero K c c0) in Scalar
+    =_E y                          by one_scaled K E y ;
+
 End ;
 
 Section (K : OrderedField) ;
@@ -138,28 +158,21 @@ open normed_signs K ;
 # ---- the space K ----
 
 Schema field_norm_laws : NormLaws K Group (c. x. c * x) (x. |x|) :=
-  (both (VectorSpaceLaws K Group (c. x. c * x))
-    (Both (NormOfSum K Group (x. |x|))
-      (Both (NormOfMultiple K Group (c. x. c * x) (x. |x|)) (NormDefinite K Group (x. |x|))))
-    (both
-      (Both (ScaleOfSum K Group (c. x. c * x)) (SumOfScalars K Group (c. x. c * x)))
-      (Both (ProductOfScalars K Group (c. x. c * x)) (ScaleOne K Group (c. x. c * x)))
-      (both (ScaleOfSum K Group (c. x. c * x)) (SumOfScalars K Group (c. x. c * x))
+  proof show (Both (VectorSpaceLaws K Group (c. x. c * x)) (Both (NormOfSum K Group (x. |x|))
+      (Both (NormOfMultiple K Group (c. x. c * x) (x. |x|)) (NormDefinite K Group (x. |x|)))))
+ by
+   (proof
+      show
+        (Both (Both (ScaleOfSum K Group (c. x. c * x)) (SumOfScalars K Group (c. x. c * x)))
+           (Both (ProductOfScalars K Group (c. x. c * x)) (ScaleOne K Group (c. x. c * x))))
+ by (both (ScaleOfSum K Group (c. x. c * x)) (SumOfScalars K Group (c. x. c * x))
         (fn (c x y : Scalar) => rdistrib Ring c x y)
         (fn (c d x : Scalar) => ring_distrib_right Ring c d x))
-      (both
-        (ProductOfScalars K Group (c. x. c * x))
-        (ScaleOne K Group (c. x. c * x))
-        (fn (c d x : Scalar) => rmul_assoc Ring c d x)
-        (fn (x : Scalar) => rone_left Ring x)))
-    (both (NormOfSum K Group (x. |x|))
-      (Both (NormOfMultiple K Group (c. x. c * x) (x. |x|)) (NormDefinite K Group (x. |x|)))
-      (fn (x y : Scalar) => fabs_triangle K x y)
-      (both
-        (NormOfMultiple K Group (c. x. c * x) (x. |x|))
-        (NormDefinite K Group (x. |x|))
-        (fn (c x : Scalar) => fabs_mul K c x)
-        (fn (x : Scalar) (e : |x| = 0) => fabs_definite K x e)))) ;
+ and (fn (c d x : Scalar) => rmul_assoc Ring c d x)
+ and (fn (x : Scalar) => rone_left Ring x) qed)
+ and (fn (x y : Scalar) => fabs_triangle K x y)
+ and (fn (c x : Scalar) => fabs_mul K c x)
+ and (fn (x : Scalar) (e : |x| = 0) => fabs_definite K x e) qed ;
 
 # The ordered field K as a normed space over itself: the vectors are the numbers, and the norm is the absolute value.
 # Example: K the real numbers: the space R with |-3| = 3.

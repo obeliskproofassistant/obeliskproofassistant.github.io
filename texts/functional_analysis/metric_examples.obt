@@ -1,0 +1,54 @@
+# texts/functional_analysis/metric_examples.obt
+# Checked examples for sequences and distances in baire.obt, for any type X and the distance that is 0 between any two points,
+# and for the numbers of an ordered field K.
+use "baire.obt";
+use "banach_steinhaus.obt";
+
+Section (K : OrderedField) (X : type) ;
+open scalar_signs K ;
+let Far := (fn (x y : X) => 0) ;
+let All := (fn (x : X) => Id X x x) ;
+let None := (fn (x : X) => False) ;
+
+Example distance_zero_is_a_metric of IsMetric : IsMetric K X Far :=
+  both (Forall (x : X) -> 0 = 0) (Both (Forall (x y : X) -> 0 = 0) (Forall (x y z : X) -> 0 <= 0 + 0))
+    (fn (x : X) => refl 0)
+    (both (Forall (x y : X) -> 0 = 0) (Forall (x y z : X) -> 0 <= 0 + 0)
+      (fn (x y : X) => refl 0)
+      (fn (x y z : X) => fadd_nonneg K 0 0 (fle_refl K 0) (fle_refl K 0))) ;
+
+# The distance that is always 1, also from x to x.
+Counterexample distance_one_is_no_metric of IsMetric (x : X) : Not (IsMetric K X (fn (x y : X) => 1)) :=
+  (fn (h : IsMetric K X (fn (x y : X) => 1)) => (fone_ne_zero K) ((fst h) x)) ;
+
+# With the distance 0 every sequence is a Cauchy sequence, and every point its limit.
+Example every_sequence_cauchy of MetricCauchy (u : (Pi (n : Nat) -> X)) : MetricCauchy K X Far u :=
+  (fn (e : Scalar) (p : 0 < e) => exists_intro (N. (Forall (k l : Nat) -> 0 <= e)) zero (fn (k l : Nat) => fst p)) ;
+
+Example every_point_a_limit of MetricLimit (u : (Pi (n : Nat) -> X)) (x : X) : MetricLimit K X Far u x :=
+  (fn (e : Scalar) (p : 0 < e) => exists_intro (N. (Forall (k : Nat) -> 0 <= e)) zero (fn (k : Nat) => fst p)) ;
+
+# With the distance 0 the set with the one element x is dense.
+Example one_point_is_dense of MetricDense (x : X) : MetricDense K X Far (fn (y : X) => Id X y x) :=
+  (fn (z : X) (e : Scalar) (p : 0 < e) => exists_intro (y. Both (Id X y x) (0 <= e)) x (both (Id X x x) (0 <= e) (refl x) (fst p))) ;
+
+# The set with no element is not dense, if X has a point x.
+Counterexample empty_set_is_not_dense of MetricDense (d : (Pi (x y : X) -> Scalar)) (x : X) : Not (MetricDense K X d None) :=
+  (fn (h : MetricDense K X d None) => exists_elim (y. m. fst m) (h x 1 (fzero_lt_one K))) ;
+
+# The set of all points is open for each distance.
+Example whole_space_is_open of MetricOpen (d : (Pi (x y : X) -> Scalar)) : MetricOpen K X d All :=
+  (fn (x : X) (h : Id X x x) => exists_intro (r. Both (0 < r) (Forall (z : X) (n : (d x) z <= r) -> Id X z z)) 1
+    (both (0 < 1) (Forall (z : X) (n : (d x) z <= 1) -> Id X z z) (fzero_lt_one K) (fn (z : X) (n : (d x) z <= 1) => refl z))) ;
+
+# With the distance 0 a set with one element x is not open, if there is another point y.
+Counterexample one_point_is_not_open of MetricOpen (x y : X) (n : Not (Id X y x)) : Not (MetricOpen K X Far (fn (z : X) => Id X z x)) :=
+  (fn (h : MetricOpen K X Far (fn (z : X) => Id X z x)) => exists_elim (r. m. n ((snd m) y (fst (fst m)))) (h x (refl x))) ;
+
+# The sequence with the value 0
+Example zeros_below_one of AllBelow : AllBelow K (n. 0) 1 := (fn (n : Nat) => fst (fzero_lt_one K)) ;
+
+Counterexample ones_not_below_zero of AllBelow : Not (AllBelow K (n. 1) 0) :=
+  (fn (h : AllBelow K (n. 1) 0) => flt_not_le K 0 1 (fzero_lt_one K) (h zero)) ;
+
+End ;

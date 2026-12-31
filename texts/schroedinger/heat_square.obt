@@ -1,0 +1,65 @@
+# texts/schroedinger/heat_square.obt
+# |z|^2 g_t(z) <= C g_(2t)(z) on K^n for the heat kernel g_t, and the size of the error at one point when a kernel below v g_t is cut by the two functions of two_cuts.obt.
+# A step to the theorem on the spectra of the subsystems in chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+#   heat_square_below    |z|^2 g_t(z) <= C(t) g_(2t)(z)
+#   heat_is_unit         g_t is a unit weight: >= 0, bounded, continuous, with the integral 1
+#   cut_kernel_small     with u(x) = e (f(x) - a), |f(x) - f(y)| <= |x - y| and |k| <= v g(z): |(c(u) c(u') + s(u) s(u')) - 1| |k| <= (2 v C e^2) w(z), if |z|^2 g(z) <= C w(z).
+#                        Here u = u(x) and u' = u(x + z).
+use "square_weight.obt";
+use "two_cuts.obt";
+use "gauss_kernel.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
+  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))
+  (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ja : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (heatRate K t)) (a t)))) (n : Nat) ;
+open normed_signs K ;
+let F := (normedPower K n) ;
+let gauss t := (powerWeight K (gaussWeight K d (a t) (heatRate K t)) n) ;
+Schema heat_is_unit (t : Scalar) (t0 : 0 < t) : IsUnitWeight K F (powerIntegral K I n) (gauss t) :=
+  ((fn (both1 : (Both (IsTameWeight K F (gauss t)) (HasMomentBelow K F (powerIntegral K I n) (gauss t) 1 ((half * 1 + half * (inv 1 * inv (heatRate K t + heatRate K t))) * fnat K n)))) => (tame_is_unit K F (powerIntegral K I n) (gauss t) (fst both1) (fst (snd both1))))
+    (gauss_power_moment em K complete d i I v cc un uc cn ux (heatRate K t) (a t) (heat_rate_positive K t t0) (ja t t0) 1 (fzero_lt_one K) n)) ;
+Section (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) ;
+let s := (t + t) ;
+let s0 := (fadd_pos_right K t t (fst t0) t0) ;
+let Js := ((1 + 1) * (1 + 1) * s) ;
+Schema rate_doubled : heatRate K s + heatRate K s = heatRate K t :=
+  (eq_trans Scalar (heatRate K s + heatRate K s) (half * (heatRate K t) + half * (heatRate K t)) (heatRate K t) (eq_map Scalar Scalar (z. z + z) (heatRate K s) (half * (heatRate K t))
+    (eq_trans Scalar (heatRate K s) (half * (heatRate K (half * s))) (half * (heatRate K t)) (eq_sym Scalar (half * (heatRate K (half * s))) (heatRate K s) (half_rate_of_half K s s0)) (eq_map Scalar Scalar (z. half * (heatRate K z)) (half * s) t (fhalf_double K t)))) (fhalf_sum K (heatRate K t))) ;
+let mass_above t t0 := (bell_total_positive em K complete d i I v cc un uc (heatRate K t) (a t) (heat_rate_positive K t t0) (ja t t0)) ;
+# the constant C(t) for the power n
+# Example: for n = 0 it is 1. Counterexample: it is not the second moment, which is smaller.
+abbrevTerm squareConstant : Scalar := powered K ((inv (a t) * inv (d (Js * ((half * (1 + 1)) * (half * (1 + 1)))))) * a s) (rone (ring K)) n ;
+Schema heat_square_below (z : Vec F) : (|z|_F * |z|_F) * (gauss t) z <= (squareConstant em K complete d i I v cc un uc cn ux a ja n t t0) * (gauss s) z :=
+  (transport Scalar (y. (|z|_F * |z|_F) * (powerWeight K (gaussWeight K d (a t) y) n) z <= (squareConstant em K complete d i I v cc un uc cn ux a ja n t t0) * (gauss s) z) (heatRate K s + heatRate K s) (heatRate K t) (rate_doubled em K complete d i I v cc un uc cn ux a ja n t t0)
+    (square_weight_below em K complete d i (heatRate K s) Js (a t) (a s) (inverse_rate_nonneg K s s0) (fst (heat_rate_positive K s s0)) (heat_rate_inverse K s s0) (mass_above t t0) (mass_above s s0) n z)) ;
+Schema square_constant_nonneg : 0 <= squareConstant em K complete d i I v cc un uc cn ux a ja n t t0 :=
+  (compared_power_nonneg em K complete d i (heatRate K s) Js (a t) (a s) (inverse_rate_nonneg K s s0) (fst (heat_rate_positive K s s0)) (heat_rate_inverse K s s0) (mass_above t t0) (mass_above s s0) n) ;
+End ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (f : (NumFun K (el (vecs E)))) (slow : (Forall (x y : (el (vecs E))) -> (fle K (fabs K (rsub (ring K) (f x) (f y))) (norm E (gadd (vecs E) x (gneg (vecs E) y)))))) (e : (rel (ring K))) (e0 : (fle K (rzero (ring K)) e)) (a : (rel (ring K))) ;
+open normed_signs K ;
+let place x := (e * (f x - a)) ;
+Schema place_moves (x z : Vec E) : |place x - place (x +_E z)| <= e * |z|_E :=
+  (fle_eq K (e * |f x - f (x +_E z)|) (|place x - place (x +_E z)|) (e * |x -_E (x +_E z)|_E) (e * |z|_E)
+    (eq_trans Scalar (e * |f x - f (x +_E z)|) (|e| * |f x - f (x +_E z)|) (|place x - place (x +_E z)|) (eq_map Scalar Scalar (y. y * |f x - f (x +_E z)|) e (|e|) (eq_sym Scalar (|e|) e (fabs_of_nonneg K e e0)))
+      (eq_trans Scalar (|e| * |f x - f (x +_E z)|) (|e * (f x - f (x +_E z))|) (|place x - place (x +_E z)|) (eq_sym Scalar (|e * (f x - f (x +_E z))|) (|e| * |f x - f (x +_E z)|) (fabs_mul K e (f x - f (x +_E z))))
+        (eq_map Scalar Scalar (y. |y|) (e * (f x - f (x +_E z))) (place x - place (x +_E z)) (calc e * (f x - f (x +_E z)) = place x - place (x +_E z) by algebra))))
+    (eq_map Scalar Scalar (y. e * y) (|x -_E (x +_E z)|_E) (|z|_E) (eq_trans Scalar (|x -_E (x +_E z)|_E) (| -_E z|_E) (|z|_E) (eq_map (Vec E) Scalar (y. |y|_E) (x -_E (x +_E z)) (-_E z) (calc x -_E (x +_E z) =_E -_E z by algebra)) (norm_neg K E z)))
+    (fmul_le K (|f x - f (x +_E z)|) (|x -_E (x +_E z)|_E) e e0 (slow x (x +_E z)))) ;
+let defect x z := (lowCut K (place x) * lowCut K (place (x +_E z)) + highCut K (place x) * highCut K (place (x +_E z))) ;
+Schema defect_size (x z : Vec E) : |defect x z - 1| <= (e * e + e * e) * (|z|_E * |z|_E) :=
+  (fle_eq K (1 - defect x z) (|defect x z - 1|) ((e * |z|_E) * (e * |z|_E) + (e * |z|_E) * (e * |z|_E)) ((e * e + e * e) * (|z|_E * |z|_E))
+    (eq_trans Scalar (1 - defect x z) (|1 - defect x z|) (|defect x z - 1|) (eq_sym Scalar (|1 - defect x z|) (1 - defect x z) (fabs_of_nonneg K (1 - defect x z) (cuts_defect_nonneg K (place x) (place (x +_E z)))))
+      (eq_trans Scalar (|1 - defect x z|) (| -(defect x z - 1)|) (|defect x z - 1|) (eq_map Scalar Scalar (y. |y|) (1 - defect x z) (-(defect x z - 1)) (calc 1 - defect x z = -(defect x z - 1) by algebra)) (fabs_neg K (defect x z - 1))))
+    (calc (e * |z|_E) * (e * |z|_E) + (e * |z|_E) * (e * |z|_E) = (e * e + e * e) * (|z|_E * |z|_E) by algebra)
+    (cuts_defect K (place x) (place (x +_E z)) (e * |z|_E) (place_moves K E f slow e e0 a x z))) ;
+Schema cut_kernel_small (x z : Vec E) (k v g C w : Scalar) (v0 : 0 <= v) (g0 : 0 <= g) (l : |k| <= v * g) (b : (|z|_E * |z|_E) * g <= C * w) : |defect x z - 1| * |k| <= ((e * e + e * e) * (v * C)) * w :=
+  (fle_trans K (|defect x z - 1| * |k|) (((e * e + e * e) * (|z|_E * |z|_E)) * (v * g)) (((e * e + e * e) * (v * C)) * w)
+    (fmul_le_both K (|defect x z - 1|) ((e * e + e * e) * (|z|_E * |z|_E)) (|k|) (v * g) (fabs_nonneg K (defect x z - 1)) (defect_size K E f slow e e0 a x z) (fabs_nonneg K k) l)
+    (fle_eq K (((e * e + e * e) * v) * ((|z|_E * |z|_E) * g)) (((e * e + e * e) * (|z|_E * |z|_E)) * (v * g)) (((e * e + e * e) * v) * (C * w)) (((e * e + e * e) * (v * C)) * w)
+      (calc ((e * e + e * e) * v) * ((|z|_E * |z|_E) * g) = ((e * e + e * e) * (|z|_E * |z|_E)) * (v * g) by algebra) (calc ((e * e + e * e) * v) * (C * w) = ((e * e + e * e) * (v * C)) * w by algebra)
+      (fmul_le K ((|z|_E * |z|_E) * g) (C * w) ((e * e + e * e) * v) (fmul_nonneg K (e * e + e * e) v (doubled_square_nonneg K e) v0) b))) ;
+End ;

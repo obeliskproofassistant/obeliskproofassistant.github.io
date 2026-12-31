@@ -1,0 +1,191 @@
+# texts/functional_analysis/family_operator.obt
+# Each family of projections that is continuous from the right and goes from 0 to 1 is the spectral family of exactly one self-adjoint operator with a dense domain.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorems 1.18 and 2.47, from the projections to the operator.
+#
+# How to read the names (P gives a projection P(r) for each real number r, see spectral_parts.obt; D(c) = P(c) - P(-c)):
+#   operatorOf P    the graph of the operator with the family P: x has the value z if D(c) z = S D(c) x for each c >= 0 and each S that is the identity function of P up to c
+# Proved:
+# - low_where_moving: if f <= e at all tags of small steps that move y, then <y, f(A) y> <= e |y|^2;
+# - operator_of_selfadjoint, operator_of_dense, operator_of_family: operatorOf P is self-adjoint, has a dense domain, and P is its spectral family;
+# - operator_of_unique: each self-adjoint A with a dense domain and the spectral family P has the graph operatorOf P.
+#
+# [WHY] The notes write the operator as the integral of r for the measure. Here it is functionGraph P f of function_graph.obt for f(r) = r, which needs only the family.
+use "calculus_unique.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema clip_at_most (c u b : Scalar) (h : u <= b) (k : -c <= b) : clip K c u <= b :=
+  (fmax_le K (-c) (u + c - max u c) b k (fle_trans K (u + c - max u c) u b
+    (fle_eq K (u + c - max u c) (u + c - max u c) (u + max u c - max u c) u (refl (u + c - max u c)) (calc u + max u c - max u c = u by algebra) (fle_add_both K (u + c) (u + max u c) (-(max u c)) (-(max u c)) (fle_add_both K u u c (max u c) (fle_refl K u) (fle_max_right K u c)) (fle_refl K (-(max u c))))) h)) ;
+Schema clip_at_least (c u b : Scalar) (h : b <= u) (k : b <= c) : b <= clip K c u :=
+  proof
+    let m := (max u c)
+    have a : m <= u + c - b by fmax_le K u c (u + c - b) (fle_eq K (u + 0) u (u + (c - b)) (u + c - b) (calc u + 0 = u by algebra) (calc u + (c - b) = u + c - b by algebra) (fle_add_both K u u 0 (c - b) (fle_refl K u) (fsub_nonneg K b c k)))
+      (fle_eq K (c + 0) c (c + (u - b)) (u + c - b) (calc c + 0 = c by algebra) (calc c + (u - b) = u + c - b by algebra) (fle_add_both K c c 0 (u - b) (fle_refl K c) (fsub_nonneg K b u h)))
+    have d : b <= u + c - m by fle_eq K (m + (b - m)) b (u + c - b + (b - m)) (u + c - m) (calc m + (b - m) = b by algebra) (calc u + c - b + (b - m) = u + c - m by algebra) (fle_add_both K m (u + c - b) (b - m) (b - m) a (fle_refl K (b - m)))
+    show b <= clip K c u by fle_trans K b (u + c - m) (clip K c u) d (fle_max_right K (-c) (u + c - m))
+  qed ;
+# e - |e - a| is the smaller one of a and e, if a <= e
+Schema cut_at_low (e a : Scalar) : e + (-1) * |e + (-1) * a| <= e :=
+  (fle_eq K (e + (-(|e + (-1) * a|))) (e + (-1) * |e + (-1) * a|) (e + 0) e (calc e + (-(|e + (-1) * a|)) = e + (-1) * |e + (-1) * a| by algebra) (calc e + 0 = e by algebra) (fle_add_both K e e (-(|e + (-1) * a|)) 0 (fle_refl K e)
+    (fle_eq K (-(|e + (-1) * a|)) (-(|e + (-1) * a|)) (-0) 0 (refl (-(|e + (-1) * a|))) (calc -0 = 0 by algebra) (fle_neg K 0 (|e + (-1) * a|) (fabs_nonneg K (e + (-1) * a)))))) ;
+Schema cut_at_same (e a : Scalar) (h : a <= e) : e + (-1) * |e + (-1) * a| = a :=
+  proof
+    have k : |e + (-1) * a| = e + (-1) * a by fabs_of_nonneg K (e + (-1) * a) (remainder_from_bound K e a h)
+    show e + (-1) * |e + (-1) * a| = a by calc e + (-1) * |e + (-1) * a| = e + (-1) * (e + (-1) * a) by k = a by algebra
+  qed ;
+Schema nothing_from_small (t s : Scalar) (s0 : 0 <= s) (h : (Forall (e : Scalar) (e0 : 0 < e) -> half * t <= e * s)) : t <= 0 :=
+  (fle_of_all_above K t 0 (e. e0. exists_elim (d. k. fle_eq K (half * t + half * t) t (half * e + half * e) (0 + e) (fhalf_sum K t) (eq_trans Scalar (half * e + half * e) e (0 + e) (fhalf_sum K e) (calc e = 0 + e by algebra))
+      (fle_add_both K (half * t) (half * e) (half * t) (half * e) (fle_trans K (half * t) (d * s) (half * e) (h d (fst k)) (snd (snd k))) (fle_trans K (half * t) (d * s) (half * e) (h d (fst k)) (snd (snd k)))))
+    (small_factor K s (half * e) s0 (fmul_pos K half e (fhalf_pos K) e0)))) ;
+Schema shift_leaves_error (u r e : Scalar) (h : u <= r + e) : u + (-r) <= e :=
+  (fle_eq K (u + (-r)) (u + (-r)) (r + e + (-r)) e (refl (u + (-r))) (calc r + e + (-r) = e by algebra) (fle_add_both K u (r + e) (-r) (-r) h (fle_refl K (-r)))) ;
+Schema above_after_shift (u r e : Scalar) (h : r - e <= u) : r + (-1) * u <= e :=
+  (fle_eq K (r - e + (e - u)) (r + (-1) * u) (u + (e - u)) e (calc r - e + (e - u) = r + (-1) * u by algebra) (calc u + (e - u) = e by algebra) (fle_add_both K (r - e) u (e - u) (e - u) h (fle_refl K (e - u)))) ;
+Schema one_side_moved (r u e : Scalar) (h : r <= u + e) : r - e <= u :=
+  (fle_eq K (r + (-e)) (r - e) (u + e + (-e)) u (calc r + (-e) = r - e by algebra) (calc u + e + (-e) = u by algebra) (fle_add_both K r (u + e) (-e) (-e) h (fle_refl K (-e)))) ;
+Schema less_small (r e : Scalar) (e0 : 0 < e) : r - e <= r :=
+  (fle_eq K (r + (-e)) (r - e) (r + 0) r (calc r + (-e) = r - e by algebra) (calc r + 0 = r by algebra) (fle_add_both K r r (-e) 0 (fle_refl K r) (fle_eq K (-e) (-e) (-0) 0 (refl (-e)) (calc -0 = 0 by algebra) (fle_neg K 0 e (fst e0))))) ;
+Schema number_below_cut (c r : Scalar) (c0 : 0 <= c) : r <= c + 1 + |r| :=
+  (fle_eq K (0 + r) r (c + 1 + |r|) (c + 1 + |r|) (calc 0 + r = r by algebra) (refl (c + 1 + |r|)) (fle_add_both K 0 (c + 1) r (|r|) (fadd_nonneg K c 1 c0 (fst (fzero_lt_one K))) (fle_abs K r))) ;
+Schema cut_below_shift (c r e : Scalar) (c0 : 0 <= c) (e0 : 0 < e) : -(c + 1 + |r|) <= r + e :=
+  (fle_trans K (-(c + 1 + |r|)) r (r + e) (fle_eq K (-(c + 1 + |r|)) (-(c + 1 + |r|)) (-(-r)) r (refl (-(c + 1 + |r|))) (calc -(-r) = r by algebra)
+    (fle_neg K (-r) (c + 1 + |r|) (fle_eq K (0 + (-r)) (-r) (c + 1 + |r|) (c + 1 + |r|) (calc 0 + (-r) = -r by algebra) (refl (c + 1 + |r|)) (fle_add_both K 0 (c + 1) (-r) (|r|) (fadd_nonneg K c 1 c0 (fst (fzero_lt_one K))) (fneg_le_abs K r)))))
+    (fle_add_nonneg K r e (fst e0))) ;
+Schema cut_reaches_high (c r t : Scalar) (h : t <= c + 1) : t <= c + 1 + |r| := (fle_trans K t (c + 1) (c + 1 + |r|) h (fle_add_nonneg K (c + 1) (|r|) (fabs_nonneg K r))) ;
+Schema cut_reaches_low (c r t : Scalar) (h : -(c + 1) <= t) : -(c + 1 + |r|) <= t := (fle_trans K (-(c + 1 + |r|)) (-(c + 1)) t (fle_neg K (c + 1) (c + 1 + |r|) (fle_add_nonneg K (c + 1) (|r|) (fabs_nonneg K r))) h) ;
+Schema lower_side (t s r : Scalar) (h : t + (-r) * (s + s) <= 0) : half * t <= r * s :=
+  (fle_eq K (half * (t + (-r) * (s + s) + r * (s + s))) (half * t) (half * (0 + r * (s + s))) (r * s) (calc half * (t + (-r) * (s + s) + r * (s + s)) = half * t by algebra)
+    (eq_trans Scalar (half * (0 + r * (s + s))) (half * (r * s + r * s)) (r * s) (calc half * (0 + r * (s + s)) = half * (r * s + r * s) by algebra) (fhalf_double K (r * s)))
+    (fmul_le K (t + (-r) * (s + s) + r * (s + s)) (0 + r * (s + s)) half (fst (fhalf_pos K)) (fle_add_both K (t + (-r) * (s + s)) 0 (r * (s + s)) (r * (s + s)) h (fle_refl K (r * (s + s)))))) ;
+Schema other_side (t s r : Scalar) (h : r * (s + s) + (-1) * t <= 0) : r * s <= half * t :=
+  (fle_eq K (half * (r * (s + s) + (-1) * t + t)) (r * s) (half * (0 + t)) (half * t)
+    (eq_trans Scalar (half * (r * (s + s) + (-1) * t + t)) (half * (r * s + r * s)) (r * s) (calc half * (r * (s + s) + (-1) * t + t) = half * (r * s + r * s) by algebra) (fhalf_double K (r * s))) (calc half * (0 + t) = half * t by algebra)
+    (fmul_le K (r * (s + s) + (-1) * t + t) (0 + t) half (fst (fhalf_pos K)) (fle_add_both K (r * (s + s) + (-1) * t) 0 t t h (fle_refl K t)))) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Fam := (Pi (r : Real) -> Operator E) ;
+# See the head of the file.
+# Example: P(r) = 0 for r < 2 and P(r) = 1 for 2 <= r: the graph of the operator 2.
+# Counterexample: P(r) = 0 for all r: x has each value z, so this is not the graph of an operator. P does not go to 1.
+abbrevTerm operatorOf (P : Fam) : Relation E := (functionGraph E P (fn (r : Real) => r)) ;
+Schema symmetric_with_multiple (D : Op) (s : SymmetricOperator E D) (a b : Vec) (r : Real) : D (a + complex r \Scaling b) = D a + complex r \Scaling (D b) :=
+  (eq_trans Vec (D (a + complex r \Scaling b)) (D a + D (complex r \Scaling b)) (D a + complex r \Scaling (D b)) (symmetric_additive E D s a (complex r \Scaling b)) (eq_map Vec Vec (t. D a + t) (D (complex r \Scaling b)) (complex r \Scaling (D b)) (symmetric_multiples E D s (complex r) b))) ;
+Schema cross_shifted (x z : Vec) (r : Real) : Cross E x (z + complex (-_R r) \Scaling x) =_R Cross E x z +_R (-_R r) *_R (sqnorm x +_R sqnorm x) :=
+  (eq_trans Real (Cross E x (z + complex (-_R r) \Scaling x)) (Cross E x z +_R Cross E x (complex (-_R r) \Scaling x)) (Cross E x z +_R (-_R r) *_R (sqnorm x +_R sqnorm x)) (cross_add_right E x z (complex (-_R r) \Scaling x))
+    (eq_map Real Real (t. Cross E x z +_R t) (Cross E x (complex (-_R r) \Scaling x)) ((-_R r) *_R (sqnorm x +_R sqnorm x)) (eq_trans Real (Cross E x (complex (-_R r) \Scaling x)) ((-_R r) *_R Cross E x x) ((-_R r) *_R (sqnorm x +_R sqnorm x)) (cross_scale E x x (-_R r)) (eq_map Real Real (t. (-_R r) *_R t) (Cross E x x) (sqnorm x +_R sqnorm x) (cross_self E x))))) ;
+Schema cross_shift_minus (x z : Vec) (r : Real) : Cross E x (complex r \Scaling x + complex (-_R 1_R) \Scaling z) =_R r *_R (sqnorm x +_R sqnorm x) +_R (-_R 1_R) *_R Cross E x z :=
+  (eq_trans Real (Cross E x (complex r \Scaling x + complex (-_R 1_R) \Scaling z)) (Cross E x (complex r \Scaling x) +_R Cross E x (complex (-_R 1_R) \Scaling z)) (r *_R (sqnorm x +_R sqnorm x) +_R (-_R 1_R) *_R Cross E x z) (cross_add_right E x (complex r \Scaling x) (complex (-_R 1_R) \Scaling z))
+    (eq_map2 Real Real Real (s. t. s +_R t) (Cross E x (complex r \Scaling x)) (r *_R (sqnorm x +_R sqnorm x)) (Cross E x (complex (-_R 1_R) \Scaling z)) ((-_R 1_R) *_R Cross E x z)
+      (eq_trans Real (Cross E x (complex r \Scaling x)) (r *_R Cross E x x) (r *_R (sqnorm x +_R sqnorm x)) (cross_scale E x x r) (eq_map Real Real (t. r *_R t) (Cross E x x) (sqnorm x +_R sqnorm x) (cross_self E x))) (cross_scale E x z (-_R 1_R)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (v : FadesAway E P) (nc : NestedComplete E) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let id := (fn (r : Real) => r) ;
+let A := (operatorOf E P) ;
+let ie := (fn (c : Real) => identity_evenly_continuous E c) ;
+Schema operator_of_selfadjoint : SelfAdjointGraph E A := (function_graph_selfadjoint em E sup P p id uc ie nc v) ;
+Schema operator_of_dense : DenseDomain E A := (function_graph_dense em E sup P p id uc ie nc v) ;
+Schema operator_of_keeps (r : Real) : KeepsGraph E A (P r) :=
+  (fn (x z : Vec) (g : A x z) (c : Real) (c0 : 0_R <=_R c) (S : Op) (i : IsFunctionOf E P id c S) =>
+    proof
+      let D := (windowOf E P c)
+      show D ((P r) z) = S (D ((P r) x)) by eq_trans Vec (D ((P r) z)) ((P r) (D z)) (S (D ((P r) x))) (window_commutes E P p c c0 r z) (eq_trans Vec ((P r) (D z)) ((P r) (S (D x))) (S (D ((P r) x))) (eq_map Vec Vec (w. (P r) w) (D z) (S (D x)) (g c c0 S i))
+        (eq_trans Vec ((P r) (S (D x))) (S ((P r) (D x))) (S (D ((P r) x))) (eq_sym Vec (S ((P r) (D x))) ((P r) (S (D x))) ((snd (fst i)) r (D x))) (eq_map Vec Vec (w. S w) ((P r) (D x)) (D ((P r) x)) (eq_sym Vec (D ((P r) x)) ((P r) (D x)) (window_commutes E P p c c0 r x)))))
+    qed) ;
+# See the head of the file.
+Schema low_where_moving (c : Real) (c0 : 0_R <=_R c) (y : Vec) (w : (windowOf E P c) y = y) (f : RealFun) (k : IsBoundedContinuous E f) (T : Op) (hT : IsWholeFunctionOf em E sup P p uc v f T) (e d : Real) (d0 : pos E d)
+    (h : (Forall (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R d) -> Or (f a <=_R e) ((stepOf E P r s) y = 0))) : formValue E T y <=_R e *_R sqnorm y :=
+  proof
+    let one' := (gneg R 1_R)
+    let q := (fn (r : Real) => fabs Reals (e +_R one' *_R f r))
+    let g := (fn (r : Real) => e +_R one' *_R q r)
+    have kq : IsBoundedContinuous E q by bounded_continuous_abs E (fn (r : Real) => e +_R one' *_R f r) (bounded_continuous_sum E (fn (r : Real) => e) (fn (r : Real) => one' *_R f r) (bounded_continuous_constant E e) (bounded_continuous_multiple E f k one'))
+    have kg : IsBoundedContinuous E g by bounded_continuous_sum E (fn (r : Real) => e) (fn (r : Real) => one' *_R q r) (bounded_continuous_constant E e) (bounded_continuous_multiple E q kq one')
+    obtain (G : Op) where hG by continuous_function_exists em E sup P p uc v nc g kg
+    have s : G y = T y by whole_functions_alike em E sup P p uc v g f y d d0 (fn (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R d) => or_elim (f a <=_R e) ((stepOf E P r s) y = 0) (Or (g a =_R f a) ((stepOf E P r s) y = 0))
+      (o. or_left (g a =_R f a) ((stepOf E P r s) y = 0) (cut_at_same Reals e (f a) o)) (o. or_right (g a =_R f a) ((stepOf E P r s) y = 0) o) (h r s a i j m)) G T hG hT
+    show formValue E T y <=_R e *_R sqnorm y by transport Vec (z. fhalf Reals *_R Cross E y z <=_R e *_R sqnorm y) (G y) (T y) s (value_low_on_window em E sup P p uc v nc c c0 y w g kg e (fn (r : Real) (i : IsWithinOne Reals c r) => cut_at_low Reals e (f r)) G hG)
+  qed ;
+Schema cross_nonpositive (x q : Vec) (h : (Forall (c : Real) (c0 : 0_R <=_R c) -> Cross E ((windowOf E P c) x) ((windowOf E P c) q) <=_R 0_R)) : Cross E x q <=_R 0_R :=
+  (cross_limit E x q 0_R (fn (d : Real) (d0 : pos E d) =>
+    proof
+      obtain (c : Real) where hc by window_near E P v x d d0
+      let D := (windowOf E P c)
+      have e : Cross E (D x) (D q) =_R Cross E (D x) q by cross_from_equal E (D x) (D q) (D x) q (eq_trans Complex (inner (D x) (D q)) (inner (D (D x)) q) (inner (D x) q) (eq_sym Complex (inner (D (D x)) q) (inner (D x) (D q)) ((window_symmetric E P p c (fst hc)) (D x) q)) (eq_map Vec Complex (z. inner z q) (D (D x)) (D x) (window_twice E P p c (fst hc) x)))
+      show (Exists (v : Vec) * Both (dsq E x v <=_R d) (Cross E v q <=_R 0_R)) by exists_intro (v. Both (dsq E x v <=_R d) (Cross E v q <=_R 0_R)) (D x)
+        (both (dsq E x (D x) <=_R d) (Cross E (D x) q <=_R 0_R) ((snd hc) c (fle_refl Reals c)) (transport Real (t. t <=_R 0_R) (Cross E (D x) (D q)) (Cross E (D x) q) e (h c (fst hc))))
+    qed)) ;
+Schema nonpositive_from_small (T : Op) (y : Vec) (h : (Forall (e : Real) (e0 : pos E e) -> formValue E T y <=_R e *_R sqnorm y)) : Cross E y (T y) <=_R 0_R := (nothing_from_small Reals (Cross E y (T y)) (sqnorm y) (square_nonneg E y) h) ;
+
+# ---- the values of the operator on a window ----
+Section (r c : Real) (c0 : 0_R <=_R c) (x z : Vec) (g : A x z) ;
+let D := (windowOf E P c) ;
+let y := (D x) ;
+let n := (c +_R 1_R +_R fabs Reals r) ;
+let cut := (fn (t : Real) => clip Reals n t) ;
+Schema cut_long : 0_R <=_R n := (fadd_nonneg Reals (c +_R 1_R) (fabs Reals r) (fadd_nonneg Reals c 1_R c0 (fst (fzero_lt_one Reals))) (fabs_nonneg Reals r)) ;
+Schema cut_acts (K : Op) (hK : IsWholeFunctionOf em E sup P p uc v cut K) : D z = K y :=
+  (g c c0 K (function_same_within em E sup P p uc v nc c cut id K (hK c) (fn (t : Real) (i : IsWithinOne Reals c t) => clip_between Reals n t (cut_reaches_low Reals c r t (fst i)) (cut_reaches_high Reals c r t (snd i))))) ;
+let kc := (cut_identity_continuous E n (cut_long em E sup P p uc v nc r c c0 x z g)) ;
+Section (K : Op) (hK : IsWholeFunctionOf em E sup P p uc v cut K) ;
+let T := (fn (x : Vec) => K x + complex (-_R r) \Scaling x) ;
+Schema shifted_cut_whole : IsWholeFunctionOf em E sup P p uc v (fn (t : Real) => cut t +_R (-_R r)) T :=
+  (whole_function_of_sum em E sup P p uc v nc cut (fn (t : Real) => -_R r) K (fn (x : Vec) => complex (-_R r) \Scaling x) hK (constant_whole em E sup P p uc v (-_R r))) ;
+Schema shifted_cut_small (w : (P r) y = y) (e : Real) (e0 : pos E e) : formValue E T y <=_R e *_R sqnorm y :=
+  (low_where_moving em E sup P p uc v nc c c0 y (window_twice E P p c c0 x) (fn (t : Real) => cut t +_R (-_R r)) (bounded_continuous_sum E cut (fn (t : Real) => -_R r) kc (bounded_continuous_constant E (-_R r))) T (shifted_cut_whole em E sup P p uc v nc r c c0 x z g K hK) e e e0
+    (fn (r' s u : Real) (i : r' <=_R u) (j : u <=_R s) (m : s -_R r' <=_R e) => or_elim (u <=_R r +_R e) ((stepOf E P r' s) y = 0) (Or (cut u +_R (-_R r) <=_R e) ((stepOf E P r' s) y = 0))
+        (o. or_left (cut u +_R (-_R r) <=_R e) ((stepOf E P r' s) y = 0) (shift_leaves_error Reals (cut u) r e (clip_at_most Reals n u (r +_R e) o (cut_below_shift Reals c r e c0 e0)))) (o. or_right (cut u +_R (-_R r) <=_R e) ((stepOf E P r' s) y = 0) o) (tag_low_or_still em E sup P p uc v r y e r' s u i j m w))) ;
+Schema shifted_cut_acts : T y = D (z + complex (-_R r) \Scaling x) :=
+  (eq_sym Vec (D (z + complex (-_R r) \Scaling x)) (T y) (eq_trans Vec (D (z + complex (-_R r) \Scaling x)) (D z + complex (-_R r) \Scaling y) (T y) (symmetric_with_multiple E D (window_symmetric E P p c c0) z x (-_R r)) (eq_map Vec Vec (t. t + complex (-_R r) \Scaling y) (D z) (K y) (cut_acts em E sup P p uc v nc r c c0 x z g K hK)))) ;
+End ;
+Schema window_value_low (w : (P r) x = x) : Cross E y (D (z + complex (-_R r) \Scaling x)) <=_R 0_R :=
+  proof
+    obtain (K : Op) where hK by continuous_function_exists em E sup P p uc v nc cut kc
+    let T := (fn (x : Vec) => K x + complex (-_R r) \Scaling x)
+    have wy : (P r) y = y by eq_trans Vec ((P r) (D x)) (D ((P r) x)) (D x) (eq_sym Vec (D ((P r) x)) ((P r) (D x)) (window_commutes E P p c c0 r x)) (eq_map Vec Vec (t. D t) ((P r) x) x w)
+    show Cross E y (D (z + complex (-_R r) \Scaling x)) <=_R 0_R by transport Vec (t. Cross E y t <=_R 0_R) (T y) (D (z + complex (-_R r) \Scaling x)) (shifted_cut_acts em E sup P p uc v nc r c c0 x z g K hK)
+      (nonpositive_from_small em E sup P p uc v nc T y (fn (e : Real) (e0 : pos E e) => shifted_cut_small em E sup P p uc v nc r c c0 x z g K hK wy e e0))
+  qed ;
+Schema window_value_high (w : (P r) x = 0) : Cross E y (D (complex r \Scaling x + complex (-_R 1_R) \Scaling z)) <=_R 0_R :=
+  proof
+    let one' := (-_R 1_R)
+    obtain (K : Op) where hK by continuous_function_exists em E sup P p uc v nc cut kc
+    let f := (fn (t : Real) => r +_R one' *_R cut t)
+    let T := (fn (x : Vec) => complex r \Scaling x + complex one' \Scaling K x)
+    have kf : IsBoundedContinuous E f by bounded_continuous_sum E (fn (t : Real) => r) (fn (t : Real) => one' *_R cut t) (bounded_continuous_constant E r) (bounded_continuous_multiple E cut kc one')
+    have hT : IsWholeFunctionOf em E sup P p uc v f T by (fn (b : Real) => function_of_sum E P b (fn (t : Real) => r) (fn (t : Real) => one' *_R cut t) (fn (x : Vec) => complex r \Scaling x) (fn (x : Vec) => complex one' \Scaling K x) (function_of_constant E P b p r) (function_of_multiple E P b one' cut K (hK b) p) p)
+    have wy : (P r) y = 0 by eq_trans Vec ((P r) (D x)) (D ((P r) x)) 0 (eq_sym Vec (D ((P r) x)) ((P r) (D x)) (window_commutes E P p c c0 r x)) (eq_trans Vec (D ((P r) x)) (D 0) 0 (eq_map Vec Vec (t. D t) ((P r) x) 0 w) (symmetric_at_zero E D (window_symmetric E P p c c0)))
+    have a : Cross E y (T y) <=_R 0_R by nonpositive_from_small em E sup P p uc v nc T y (fn (e : Real) (e0 : pos E e) =>
+      low_where_moving em E sup P p uc v nc c c0 y (window_twice E P p c c0 x) f kf T hT e e e0 (fn (r' s u : Real) (i : r' <=_R u) (j : u <=_R s) (m : s -_R r' <=_R e) => or_elim (r <=_R u +_R e) ((stepOf E P r' s) y = 0) (Or (f u <=_R e) ((stepOf E P r' s) y = 0))
+        (o. or_left (f u <=_R e) ((stepOf E P r' s) y = 0) (above_after_shift Reals (cut u) r e (clip_at_least Reals n u (r -_R e) (one_side_moved Reals r u e o) (fle_trans Reals (r -_R e) r n (less_small Reals r e e0) (number_below_cut Reals c r c0)))))
+        (o. or_right (f u <=_R e) ((stepOf E P r' s) y = 0) o) (tag_high_or_still em E sup P p uc v r y e r' s u i j m wy)))
+    have b : D (complex r \Scaling x + complex one' \Scaling z) = T y by eq_trans Vec (D (complex r \Scaling x + complex one' \Scaling z)) (D (complex r \Scaling x) + complex one' \Scaling (D z)) (T y) (symmetric_with_multiple E D (window_symmetric E P p c c0) (complex r \Scaling x) z one')
+      (eq_map2 Vec Vec Vec (s. t. s + complex one' \Scaling t) (D (complex r \Scaling x)) (complex r \Scaling y) (D z) (K y) (symmetric_multiples E D (window_symmetric E P p c c0) (complex r) x) (cut_acts em E sup P p uc v nc r c c0 x z g K hK))
+    show Cross E y (D (complex r \Scaling x + complex one' \Scaling z)) <=_R 0_R by transport Vec (t. Cross E y t <=_R 0_R) (T y) (D (complex r \Scaling x + complex one' \Scaling z)) (eq_sym Vec (D (complex r \Scaling x + complex one' \Scaling z)) (T y) b) a
+  qed ;
+End ;
+Schema operator_of_splits : SplitsGraph E A P :=
+  (both (Forall (r : Real) (x z : Vec) (g : A x z) (e : (P r) x = x) -> graphValue E x z <=_R r *_R sqnorm x) (Forall (r : Real) (x z : Vec) (g : A x z) (e : (P r) x = 0) -> r *_R sqnorm x <=_R graphValue E x z)
+    (fn (r : Real) (x z : Vec) (g : A x z) (w : (P r) x = x) => lower_side Reals (Cross E x z) (sqnorm x) r (transport Real (t. t <=_R 0_R) (Cross E x (z + complex (-_R r) \Scaling x)) (Cross E x z +_R (-_R r) *_R (sqnorm x +_R sqnorm x)) (cross_shifted E x z r)
+      (cross_nonpositive em E sup P p uc v nc x (z + complex (-_R r) \Scaling x) (fn (c : Real) (c0 : 0_R <=_R c) => window_value_low em E sup P p uc v nc r c c0 x z g w))))
+    (fn (r : Real) (x z : Vec) (g : A x z) (w : (P r) x = 0) => other_side Reals (Cross E x z) (sqnorm x) r (transport Real (t. t <=_R 0_R) (Cross E x (complex r \Scaling x + complex (-_R 1_R) \Scaling z)) (r *_R (sqnorm x +_R sqnorm x) +_R (-_R 1_R) *_R Cross E x z) (cross_shift_minus E x z r)
+      (cross_nonpositive em E sup P p uc v nc x (complex r \Scaling x + complex (-_R 1_R) \Scaling z) (fn (c : Real) (c0 : 0_R <=_R c) => window_value_high em E sup P p uc v nc r c c0 x z g w))))) ;
+# See the head of the file.
+Schema operator_of_family (rc : IsRightContinuous E P) : IsSpectralFamilyOf E A P :=
+  (both (Both (IsProjectionFamily E P) (IsRightContinuous E P)) (Both (Forall (r : Real) -> KeepsGraph E A (P r)) (SplitsGraph E A P)) (both (IsProjectionFamily E P) (IsRightContinuous E P) p rc)
+    (both (Forall (r : Real) -> KeepsGraph E A (P r)) (SplitsGraph E A P) (fn (r : Real) => operator_of_keeps em E sup P p uc v nc r) (operator_of_splits em E sup P p uc v nc))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (v : FadesAway E P) (nc : NestedComplete E) ;
+open inner_signs E ;
+# See the head of the file.
+Schema operator_of_unique (A : Relation E) (sa : SelfAdjointGraph E A) (o : DenseDomain E A) (f : IsSpectralFamilyOf E A P) (x z : Vec) : Both (Forall (a : A x z) -> (operatorOf E P) x z) (Forall (a : (operatorOf E P) x z) -> A x z) :=
+  (function_graph_of_identity em E sup P uc A sa o f nc v x z) ;
+End ;

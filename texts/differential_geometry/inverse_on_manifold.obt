@@ -1,0 +1,197 @@
+# The inverse function theorem on manifolds: Bär, Differential Geometry, Theorem 1.3.17, for smooth maps.
+#
+# Let phi : M -> N be smooth at the point p, read in a chart x : U -> V around p and a chart y : U' -> V' around phi(p) as the map h (HasLocalForm in
+# smooth_between.obt). If the derivative of h at x(p) has an inverse, then there are open sets P in V and Q in V' and a map g : Q -> P, such that
+#   P contains x(p), h is smooth on P, g is smooth on Q;
+#   phi sends the points over P into those over Q, and g(y(phi(t))) = x(t) for them;
+#   each point q over Q is phi(t) for a point t over P with x(t) = g(y(q)).
+# So phi is a bijection from the open set x^-1(P) to the open set y^-1(Q), and its inverse is smooth, read in the charts as g.
+#
+# Main statements:
+#   inverse_function_on_manifold       the theorem for a given local form h and its derivative
+#   inverse_function_of_smooth_map     the same without a chosen h: phi is smooth at p, and each of its local forms has an invertible derivative
+#
+# Compared with the notes: they treat C^k for each k >= 1. "d phi at p is an isomorphism" is stated for the derivative of h, which is d phi in the two charts.
+# Premises: excluded middle, the supremum law, unique choice, a complete E, and that two proofs of a proposition are equal (irr).
+use "smooth_atlas.obt";
+use "../analysis/inverse_class.obt";
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0)) (F : (NormedSpace K))
+  (d : (Chart N (normSpace K F))) (phi(m : M) : N) ;
+open normed_signs K ;
+
+# Each point t of the chart c with x(t) in P has its image phi(t) in the chart d, with y(phi(t)) in Q and g(y(phi(t))) = x(t).
+# Example: M = N = R with the identity as charts, phi(t) = t^2, P = Q = the positive numbers and g the square root.
+# Counterexample: the same with P = R, as g(phi(-1)) = 1.
+abbrevFm SentForward (P : Sets (Vec E)) (Q : Sets (Vec F)) (g : Fun K F E) :=
+  (Forall (t : (Part M (domainOf c))) (p : P (fst ((mapOf c) t))) -> (Exists (k : (domainOf d) (phi (fst t))) * Both
+    (Q (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k)))) (Id (Vec E) (g (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k)))) (fst ((mapOf c) t))))) ;
+# Each point r of the chart d with y(r) in Q is phi(t) for a point t of the chart c with x(t) = g(y(r)), which lies in P.
+# Example: the example at SentForward.
+# Counterexample: phi(t) = t^2 with P = Q = R: -1 is not a square.
+abbrevFm SentBack (P : Sets (Vec E)) (Q : Sets (Vec F)) (g : Fun K F E) :=
+  (Forall (r : (Part N (domainOf d))) (q : Q (fst ((mapOf d) r))) -> (Exists (t : (Part M (domainOf c))) * Both
+    (Both (P (fst ((mapOf c) t))) (Id (Vec E) (fst ((mapOf c) t)) (g (fst ((mapOf d) r))))) (Id N (phi (fst t)) (fst r)))) ;
+# phi has a smooth inverse near the point s, read in the charts: there are open sets P around x(s) and Q, and a smooth g from Q to P, that satisfy
+# SentForward and SentBack, and h is smooth on P.
+# Example: phi(t) = t^2 on R at s = 1, with h = phi.
+# Counterexample: phi(t) = t^3 on R at s = 0: the cube root is not smooth at 0.
+abbrevFm HasInverseNear (h : Fun K E F) (s : (Part M (domainOf c))) :=
+  (Exists (P : Sets (Vec E)) * Both (P (fst ((mapOf c) s))) (Exists (Q : Sets (Vec F)) *
+    (Exists (g : Fun K F E) * Both (Both (Both (IsNormOpen K E P) (IsNormOpen K F Q)) (Both (IsSmooth K E F P h) (IsSmooth K F E Q g)))
+    (Both (SentForward K M E c N F d phi P Q g) (SentBack K M E c N F d phi P Q g))))) ;
+# The points of W in the image of the chart c that h sends into the image of the chart d.
+# Example: h(r) = r^2 on W = R with the interval from -2 to 2 as image of c and the numbers below 1 as image of d: the interval from -1 to 1.
+abbrevTerm smallDomain (W : Sets (Vec E)) (h : Fun K E F) : Sets (Vec E) := meet (Vec E) (partSentInto K E F W h (codomainOf d)) (codomainOf c) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0))
+  (F : (NormedSpace K)) (d : (Chart N (normSpace K F))) (phi(m : M) : N) ;
+open normed_signs K ;
+
+Schema sent_forward (P W : Sets (Vec E)) (Q : Sets (Vec F)) (h : Fun K E F) (g : Fun K F E)
+  (r : (ReadsAs K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi W h)) (l : Within (Vec E) P W) (i : InverseOn K E F P Q h g) :
+  (SentForward K M E c N F d phi P Q g) :=
+  (fn (t : (Part M (domainOf c))) (p : P (fst ((mapOf c) t))) =>
+    (exists_elim (k. e. (exists_intro (k. Both (Q (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k))))
+      (Id (Vec E) (g (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k)))) (fst ((mapOf c) t)))) k
+        (both (Q (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k))))
+          (Id (Vec E) (g (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k)))) (fst ((mapOf c) t)))
+          (transport (Vec F) (z. Q z) (h (fst ((mapOf c) t))) (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k))) e (fst (((snd i) (fst ((mapOf c) t))) p)))
+          (eq_trans (Vec E) (g (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k)))) (g (h (fst ((mapOf c) t)))) (fst ((mapOf c) t))
+            (eq_map (Vec F) (Vec E) (z. g z) (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k))) (h (fst ((mapOf c) t)))
+            (eq_sym (Vec F) (h (fst ((mapOf c) t))) (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k))) e)) (snd (((snd i) (fst ((mapOf c) t))) p))))))
+      ((r t) ((l (fst ((mapOf c) t))) p)))) ;
+Schema chart_value (e : Vec E) (v : (codomainOf c) e) : Id (Vec E) (fst ((mapOf c) ((inverseOf c) (point (normSpace K E) (codomainOf c) e v)))) e :=
+  (eq_map (Points (normSpace K E) (codomainOf c)) (Vec E) (z. fst z) ((mapOf c) ((inverseOf c) (point (normSpace K E) (codomainOf c) e v)))
+    (point (normSpace K E) (codomainOf c) e v) ((snd (chart_bijection c)) (point (normSpace K E) (codomainOf c) e v))) ;
+Schema same_point_sent (h : Fun K E F) (g : Fun K F E) (r : (Part N (domainOf d))) (t : (Part M (domainOf c)))
+  (a : Id (Vec E) (fst ((mapOf c) t)) (g (fst ((mapOf d) r)))) (b : Id (Vec F) (h (g (fst ((mapOf d) r)))) (fst ((mapOf d) r)))
+  (k : (domainOf d) (phi (fst t))) (e : Id (Vec F) (h (fst ((mapOf c) t))) (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k)))) : Id N (phi (fst t))
+  (fst r) :=
+  (eq_map (Part N (domainOf d)) N (z. fst z) (part N (domainOf d) (phi (fst t)) k) r
+    (chart_injective irr N (normSpace K F) d (part N (domainOf d) (phi (fst t)) k) r
+      (eq_trans (Vec F) (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k))) (h (fst ((mapOf c) t))) (fst ((mapOf d) r))
+        (eq_sym (Vec F) (h (fst ((mapOf c) t))) (fst ((mapOf d) (part N (domainOf d) (phi (fst t)) k))) e)
+        (eq_trans (Vec F) (h (fst ((mapOf c) t))) (h (g (fst ((mapOf d) r)))) (fst ((mapOf d) r))
+        (eq_map (Vec E) (Vec F) (z. h z) (fst ((mapOf c) t)) (g (fst ((mapOf d) r))) a) b)))) ;
+Schema sent_back_at (P W : Sets (Vec E)) (h : Fun K E F) (g : Fun K F E)
+  (j : (ReadsAs K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi W h)) (l : Within (Vec E) P W) (r : (Part N (domainOf d)))
+  (t : (Part M (domainOf c))) (a : Id (Vec E) (fst ((mapOf c) t)) (g (fst ((mapOf d) r)))) (b : Id (Vec F) (h (g (fst ((mapOf d) r)))) (fst ((mapOf d) r)))
+  (p : P (g (fst ((mapOf d) r))))
+    : Both (Both (P (fst ((mapOf c) t))) (Id (Vec E) (fst ((mapOf c) t)) (g (fst ((mapOf d) r))))) (Id N (phi (fst t)) (fst r)) :=
+  (exists_elim (k. e. (both (Both (P (fst ((mapOf c) t))) (Id (Vec E) (fst ((mapOf c) t)) (g (fst ((mapOf d) r))))) (Id N (phi (fst t)) (fst r))
+      (both (P (fst ((mapOf c) t))) (Id (Vec E) (fst ((mapOf c) t)) (g (fst ((mapOf d) r))))
+        (transport (Vec E) (z. P z) (g (fst ((mapOf d) r))) (fst ((mapOf c) t)) (eq_sym (Vec E) (fst ((mapOf c) t)) (g (fst ((mapOf d) r))) a) p) a)
+      (same_point_sent irr K M E c N F d phi h g r t a b k e)))
+    ((j t) ((l (fst ((mapOf c) t))) (transport (Vec E) (z. P z) (g (fst ((mapOf d) r))) (fst ((mapOf c) t))
+      (eq_sym (Vec E) (fst ((mapOf c) t)) (g (fst ((mapOf d) r))) a) p)))) ;
+Schema sent_back_from (P W : Sets (Vec E)) (h : Fun K E F) (g : Fun K F E)
+  (j : (ReadsAs K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi W h)) (l : Within (Vec E) P W) (r : (Part N (domainOf d)))
+  (v : (codomainOf c) (g (fst ((mapOf d) r)))) (b : Id (Vec F) (h (g (fst ((mapOf d) r)))) (fst ((mapOf d) r))) (p : P (g (fst ((mapOf d) r))))
+    : (Exists (t : (Part M (domainOf c))) * Both (Both (P (fst ((mapOf c) t))) (Id (Vec E) (fst ((mapOf c) t)) (g (fst ((mapOf d) r)))))
+      (Id N (phi (fst t)) (fst r))) :=
+  (exists_intro (t. Both (Both (P (fst ((mapOf c) t))) (Id (Vec E) (fst ((mapOf c) t)) (g (fst ((mapOf d) r))))) (Id N (phi (fst t)) (fst r)))
+    ((inverseOf c) (point (normSpace K E) (codomainOf c) (g (fst ((mapOf d) r))) v))
+    (sent_back_at irr K M E c N F d phi P W h g j l r ((inverseOf c) (point (normSpace K E) (codomainOf c) (g (fst ((mapOf d) r))) v))
+    (chart_value irr K M E c N F d phi (g (fst ((mapOf d) r))) v) b p)) ;
+Schema sent_back (P W : Sets (Vec E)) (Q : Sets (Vec F)) (h : Fun K E F) (g : Fun K F E)
+  (j : (ReadsAs K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi W h)) (l : Within (Vec E) P W)
+  (m : Within (Vec E) P (codomainOf c)) (i : InverseOn K E F P Q h g) : (SentBack K M E c N F d phi P Q g) :=
+  (fn (r : (Part N (domainOf d))) (q : Q (fst ((mapOf d) r))) => (sent_back_from irr K M E c N F d phi P W h g j l r
+    ((m (g (fst ((mapOf d) r)))) (fst (((fst i) (fst ((mapOf d) r))) q))) (snd (((fst i) (fst ((mapOf d) r))) q)) (fst (((fst i) (fst ((mapOf d) r))) q)))) ;
+Schema small_domain_open (oV : IsNormOpen K E (codomainOf c)) (oV' : IsNormOpen K F (codomainOf d)) (W : Sets (Vec E)) (h : Fun K E F) (o : IsNormOpen K E W)
+  (j : IsSmooth K E F W h) : IsNormOpen K E (smallDomain K M E c N F d phi W h) :=
+  (open_meet (normSpace K E) (partSentInto K E F W h (codomainOf d)) (codomainOf c)
+    (part_sent_open K E F W o h (smooth_continuous_on K E F W h j) (codomainOf d) oV') oV) ;
+Schema in_small_domain (W : Sets (Vec E)) (h : Fun K E F) (j : (ReadsAs K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi W h))
+  (s : (Part M (domainOf c))) (w : W (fst ((mapOf c) s))) : (smallDomain K M E c N F d phi W h) (fst ((mapOf c) s)) :=
+  (both ((partSentInto K E F W h (codomainOf d)) (fst ((mapOf c) s))) ((codomainOf c) (fst ((mapOf c) s)))
+    (both (W (fst ((mapOf c) s))) ((codomainOf d) (h (fst ((mapOf c) s)))) w
+      (exists_elim (k. e. (transport (Vec F) (z. (codomainOf d) z) (fst ((mapOf d) (part N (domainOf d) (phi (fst s)) k))) (h (fst ((mapOf c) s)))
+        (eq_sym (Vec F) (h (fst ((mapOf c) s))) (fst ((mapOf d) (part N (domainOf d) (phi (fst s)) k))) e)
+        (snd ((mapOf d) (part N (domainOf d) (phi (fst s)) k))))) ((j s) w)))
+    (snd ((mapOf c) s))) ;
+
+End ;
+
+Section (K : OrderedField) (E F : NormedSpace K) ;
+open normed_signs K ;
+
+# the derivative is unique, so the field D of the derivatives has the same inverse at a
+Schema same_inverse (h : Fun K E F) (a : Vec E) (L M : Fun K E F) (J : Fun K F E) (l : IsDerivative K E F h a L) (m : IsDerivative K E F h a M)
+  (i : InverseMaps K E F L J) : InverseMaps K E F M J :=
+  (both (Forall (w : Vec F) -> M (J w) =_F w) (Forall (v : Vec E) -> J (M v) =_E v)
+    (fn (w : Vec F) => (eq_trans (Vec F) (M (J w)) (L (J w)) w (map_derivative_unique K E F h a M L m l (J w)) ((fst i) w)))
+    (fn (v : Vec E) => (eq_trans (Vec E) (J (M v)) (J (L v)) v (eq_map (Vec F) (Vec E) (z. J z) (M v) (L v) (map_derivative_unique K E F h a M L m l v))
+      ((snd i) v)))) ;
+Schema smooth_field_exists (W : Sets (Vec E)) (h : Fun K E F) (j : IsSmooth K E F W h) : (Exists (D : MapField K E E F) * IsDerivativeField K E F W h D) :=
+  (exists_elim (D. i. (exists_intro (D. IsDerivativeField K E F W h D) D (fst i))) (j one)) ;
+Schema smooth_inverse_near (em : ExcludedMiddle) (complete : SupremumLaw K) (B : IsBanach K E) (hE : FiniteLike K E) (hF : FiniteLike K F)
+  (uc : UniqueChoice (Vec F) (Vec E)) (uc' : UniqueChoice (PairOf K F F) (Vec E))
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (a : Vec E) (w : W a) (h : Fun K E F) (j : IsSmooth K E F W h) (L : Fun K E F) (J : Fun K F E)
+      (l : IsDerivative K E F h a L) (i : InverseMaps K E F L J)
+    : (Exists (D : MapField K E E F) * HasSmoothLocalInverse K E F W a h D) :=
+  (exists_elim (D. f. (exists_intro (D. HasSmoothLocalInverse K E F W a h D) D
+      (smooth_inverse_function em K E F complete B hE hF uc uc' W o a w h j D f J (same_inverse K E F h a L (D a) J l (fst ((f a) w)) i))))
+    (smooth_field_exists K E F W h j)) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (c : (Chart M (normSpace K E))) (N : (LargeType 0))
+  (F : (NormedSpace K)) (d : (Chart N (normSpace K F))) (phi(m : M) : N) ;
+open normed_signs K ;
+
+Schema inverse_near_from_sets (W : Sets (Vec E)) (h : Fun K E F) (s : (Part M (domainOf c)))
+  (j : (ReadsAs K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi W h)) (jh : IsSmooth K E F W h) (P : Sets (Vec E))
+  (p : P (fst ((mapOf c) s))) (l : Within (Vec E) P (smallDomain K M E c N F d phi W h)) (Q : Sets (Vec F)) (g : Fun K F E)
+  (o : (Both (IsNormOpen K E P) (IsNormOpen K F Q))) (i : InverseOn K E F P Q h g) (jg : IsSmooth K F E Q g) : HasInverseNear K M E c N F d phi h s :=
+  (exists_intro (P. Both (P (fst ((mapOf c) s))) (Exists (Q : Sets (Vec F)) *
+    (Exists (g : Fun K F E) * Both (Both (Both (IsNormOpen K E P) (IsNormOpen K F Q)) (Both (IsSmooth K E F P h) (IsSmooth K F E Q g)))
+    (Both (SentForward K M E c N F d phi P Q g) (SentBack K M E c N F d phi P Q g))))) P
+    (both (P (fst ((mapOf c) s))) (Exists (Q : Sets (Vec F)) * (Exists (g : Fun K F E) * Both
+    (Both (Both (IsNormOpen K E P) (IsNormOpen K F Q)) (Both (IsSmooth K E F P h) (IsSmooth K F E Q g)))
+    (Both (SentForward K M E c N F d phi P Q g) (SentBack K M E c N F d phi P Q g)))) p
+    (exists_intro (Q. (Exists (g : Fun K F E) * Both (Both (Both (IsNormOpen K E P) (IsNormOpen K F Q)) (Both (IsSmooth K E F P h) (IsSmooth K F E Q g)))
+      (Both (SentForward K M E c N F d phi P Q g) (SentBack K M E c N F d phi P Q g)))) Q
+      (exists_intro (g. Both (Both (Both (IsNormOpen K E P) (IsNormOpen K F Q)) (Both (IsSmooth K E F P h) (IsSmooth K F E Q g)))
+      (Both (SentForward K M E c N F d phi P Q g) (SentBack K M E c N F d phi P Q g))) g
+      (both (Both (Both (IsNormOpen K E P) (IsNormOpen K F Q)) (Both (IsSmooth K E F P h) (IsSmooth K F E Q g)))
+        (Both (SentForward K M E c N F d phi P Q g) (SentBack K M E c N F d phi P Q g))
+        (both (Both (IsNormOpen K E P) (IsNormOpen K F Q)) (Both (IsSmooth K E F P h) (IsSmooth K F E Q g)) o
+          (both (IsSmooth K E F P h) (IsSmooth K F E Q g) (smooth_restrict K E F P W (fn (z : Vec E) (v : P z) => (fst (fst ((l z) v)))) h jh) jg))
+        (both (SentForward K M E c N F d phi P Q g) (SentBack K M E c N F d phi P Q g)
+          (sent_forward irr K M E c N F d phi P W Q h g j (fn (z : Vec E) (v : P z) => (fst (fst ((l z) v)))) i)
+          (sent_back irr K M E c N F d phi P W Q h g j (fn (z : Vec E) (v : P z) => (fst (fst ((l z) v))))
+            (fn (z : Vec E) (v : P z) => (snd ((l z) v))) i))))))) ;
+Schema inverse_function_on_manifold (em : ExcludedMiddle) (complete : SupremumLaw K) (B : IsBanach K E) (hE : FiniteLike K E) (hF : FiniteLike K F)
+  (uc : UniqueChoice (Vec F) (Vec E)) (uc' : UniqueChoice (PairOf K F F) (Vec E))
+    (oV : IsNormOpen K E (codomainOf c)) (oV' : IsNormOpen K F (codomainOf d)) (s : (Part M (domainOf c))) (W : Sets (Vec E)) (h : Fun K E F)
+      (i : IsLocalForm K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi s W h)
+    (L : Fun K E F) (J : Fun K F E) (l : IsDerivative K E F h (fst ((mapOf c) s)) L) (inv' : InverseMaps K E F L J) : HasInverseNear K M E c N F d phi h s :=
+  (exists_elim (D. f. (exists_elim (P. u. (exists_elim (Q. v. (exists_elim (g. n. (exists_elim
+      (I. r. (inverse_near_from_sets irr K M E c N F d phi W h s (snd (snd i)) (fst (snd i)) P (fst (fst u)) (snd (fst u)) Q g (fst (fst (fst r)))
+        (snd (fst (fst r))) (snd r)))
+      n)) v)) (snd u))) f))
+    (smooth_inverse_near K E F em complete B hE hF uc uc' (smallDomain K M E c N F d phi W h)
+      (small_domain_open irr K M E c N F d phi oV oV' W h (fst (fst i)) (fst (snd i))) (fst ((mapOf c) s))
+      (in_small_domain irr K M E c N F d phi W h (snd (snd i)) s (snd (fst i)))
+      h (smooth_restrict K E F (smallDomain K M E c N F d phi W h) W (fn (z : Vec E) (v : (smallDomain K M E c N F d phi W h) z) => (fst (fst v))) h
+        (fst (snd i))) L J l inv')) ;
+# d phi at s is an isomorphism, read in the charts: each local form of phi at s has a derivative at x(s) with an inverse.
+# Example: phi(t) = t^2 on R at s = 1.
+# Counterexample: the same at s = 0.
+abbrevFm IsRegularAt (s : (Part M (domainOf c))) :=
+  (Forall (W : Sets (Vec E)) (h : Fun K E F) (i : IsLocalForm K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi s W h) ->
+    (Exists (L : Fun K E F) (J : Fun K F E) * Both (IsDerivative K E F h (fst ((mapOf c) s)) L) (InverseMaps K E F L J))) ;
+Schema inverse_function_of_smooth_map (em : ExcludedMiddle) (complete : SupremumLaw K) (B : IsBanach K E) (hE : FiniteLike K E) (hF : FiniteLike K F)
+  (uc : UniqueChoice (Vec F) (Vec E)) (uc' : UniqueChoice (PairOf K F F) (Vec E))
+    (oV : IsNormOpen K E (codomainOf c)) (oV' : IsNormOpen K F (codomainOf d)) (s : (Part M (domainOf c)))
+      (f : HasLocalForm K M E (domainOf c) (reading K M E c) N F (domainOf d) (reading K N F d) phi s) (r : IsRegularAt irr K M E c N F d phi s) :
+      (Exists (h : Fun K E F) * HasInverseNear K M E c N F d phi h s) :=
+  (exists_elim (W. n. (exists_elim (h. i. (exists_elim (L. a. (exists_elim
+      (J. b. (exists_intro (h. HasInverseNear K M E c N F d phi h s) h
+      (inverse_function_on_manifold irr K M E c N F d phi em complete B hE hF uc uc' oV oV' s W h i L J (fst b) (snd b)))) a)) (((r W) h) i))) n)) f) ;
+
+End ;

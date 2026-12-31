@@ -1,0 +1,138 @@
+# texts/functional_analysis/digit_sums.obt
+# Sums of projections with weights, as the binary digits of a number, and their limits.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): a step to Proposition 2.42, by a way that is not the one of the notes.
+#
+# How to read the names (G(0), G(1), ... are operators between 0 and 1, k is a number between 0 and 1):
+#   mixed k X Y          (X + k Y)/2
+#   laterOnes G          G(1), G(2), ...
+#   digitSum k N G       G(0)/2 + k G(1)/4 + k^2 G(2)/8 + ..., N terms; so digitSum k (N + 1) G = mixed k G(0) (digitSum k N (laterOnes G))
+# Proved:
+# - sum_between: the sums are between 0 and 1 too; sums_grow: they grow with N;
+# - digit_limit_exists: on a Hilbert space they have a limit C at each vector, and 0 <= C <= 1;
+# - limit_is_mixed: the limit C of G and the limit D of laterOnes G satisfy C = mixed k G(0) D.
+#
+# [WHY] k = 1 is used for the binary digits of one operator (digit_expansion.obt). With k = 1/2 the first digit can be read off the limit, as (1 + 0)/2 > (0 + 1/2)/2: digit_code.obt.
+use "binary_digits.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+Schema mix_nonneg (a b k : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) (k0 : 0 <= k) : 0 <= half * (a + k * b) :=
+  (fmul_nonneg K half (a + k * b) (fst (fhalf_pos K)) (fadd_nonneg K a (k * b) a0 (fmul_nonneg K k b k0 b0))) ;
+Schema mix_monotone (a b b' k : Scalar) (h : b <= b') (k0 : 0 <= k) : half * (a + k * b) <= half * (a + k * b') :=
+  (fmul_le K (a + k * b) (a + k * b') half (fst (fhalf_pos K)) (fle_add_both K a a (k * b) (k * b') (fle_refl K a) (fmul_le K b b' k k0 h))) ;
+Schema mix_below (a b k q : Scalar) (a0 : a <= q) (b0 : 0 <= b) (b1 : b <= q) (k1 : k <= 1) : half * (a + k * b) <= q :=
+  (fle_eq K (half * (a + k * b)) (half * (a + k * b)) (half * (q + q)) q (refl (half * (a + k * b))) (calc half * (q + q) = (half + half) * q by algebra = 1 * q by fhalf_and_half K = q by algebra)
+    (fmul_le K (a + k * b) (q + q) half (fst (fhalf_pos K)) (fle_add_both K a q (k * b) q a0 (fle_trans K (k * b) b q (fle_eq K (b * k) (k * b) (b * 1) b (calc b * k = k * b by algebra) (calc b * 1 = b by algebra) (fmul_le K k 1 b b0 k1)) b1)))) ;
+Schema nonneg_difference (a b : Scalar) (h : a <= b) : 0 <= b - a := (fle_eq K (a - a) 0 (b - a) (b - a) (calc a - a = 0 by algebra) (refl (b - a)) (fle_add_both K a b (-a) (-a) h (fle_refl K (-a)))) ;
+Schema half_not_above_one : half <= 1 := (fle_eq K half half (half + half) 1 (refl half) (fhalf_and_half K) (fle_add_nonneg K half half (fst (fhalf_pos K)))) ;
+Schema shrunk_square (r a e : Scalar) (r0 : 0 <= r) (r1 : r <= 1) (a0 : 0 <= a) (h : a <= e) : r * r * a <= e :=
+  (fle_trans K (r * r * a) (1 * 1 * a) e (factor_le K (r * r) (1 * 1) a a0 (fsquare_le K r 1 r0 r1)) (fle_eq K a (1 * 1 * a) e e (calc a = 1 * 1 * a by algebra) (refl e) h)) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let one := (fn (x : Vec) => x) ;
+let Seq := (Pi (n : Nat) -> Op) ;
+# See the head of the file.
+# Example: for numbers and k = 1, X = 1, Y = 1/2 it is 3/4.
+abbrevTerm mixed (k : Real) (X Y : Op) : Op := (fn (x : Vec) => complex (fhalf Reals) \Scaling (X x + complex k \Scaling Y x)) ;
+# See the head of the file.
+# Example: for the numbers G(n) = n it is n + 1.
+abbrevTerm laterOnes (G : Seq) : Seq := (fn (n : Nat) => G (succ n)) ;
+# See the head of the file.
+# Example: for the numbers G(n) = 1 and k = 1, N = 3 it is 7/8.
+abbrevTerm digitSum (k : Real) (N : Nat) (G : Seq) : Op := (nat_rec (n. (Pi (G : Seq) -> Op)) (fn (G : Seq) (x : Vec) => 0) (n. S. (fn (G : Seq) => mixed E k (G zero) (S (laterOnes E G)))) N) G ;
+
+# ---- between 0 and 1, by the values <x, T x> ----
+abbrevFm ValuesBetween (T : Op) := Both (SymmetricOperator E T) (Forall (x : Vec) -> Both (0_R <=_R formValue E T x) (formValue E T x <=_R sqnorm x)) ;
+Schema values_from_between (T : Op) (b : IsBetweenZeroAndOne E T) : ValuesBetween E T :=
+  (both (SymmetricOperator E T) (Forall (x : Vec) -> Both (0_R <=_R formValue E T x) (formValue E T x <=_R sqnorm x)) (fst (fst b))
+    (fn (x : Vec) => both (0_R <=_R formValue E T x) (formValue E T x <=_R sqnorm x) (form_value_nonneg E T (fst b) x) (fle_of_sub Reals (formValue E T x) (sqnorm x) (co_operator_value E T b x)))) ;
+Schema between_from_values (T : Op) (b : ValuesBetween E T) : IsBetweenZeroAndOne E T :=
+  (both (IsPositive E T) (IsPositive E (fn (x : Vec) => vsub E x (T x))) (positive_from_values E T (fst b) (fn (x : Vec) => fst ((snd b) x)))
+    (positive_from_values E (fn (x : Vec) => vsub E x (T x)) (symmetric_minus E one T (fst (positive_identity E)) (fst b))
+      (fn (x : Vec) => transport Real (r. 0_R <=_R r) (sqnorm x -_R formValue E T x) (formValue E (fn (x : Vec) => vsub E x (T x)) x)
+        (eq_sym Real (formValue E (fn (x : Vec) => vsub E x (T x)) x) (sqnorm x -_R formValue E T x) (calc formValue E (fn (x : Vec) => vsub E x (T x)) x =_R formValue E one x -_R formValue E T x by form_value_minus E one T (fst (positive_identity E)) (fst b) x =_R sqnorm x -_R formValue E T x by form_value_identity E x))
+        (nonneg_difference Reals (formValue E T x) (sqnorm x) (snd ((snd b) x)))))) ;
+Schema projection_positive (G : Op) (p : IsSymmetricProjection E G) : IsPositive E G :=
+  (positive_from_values E G (fst p) (fn (x : Vec) => transport Real (r. 0_R <=_R r) (sqnorm (G x)) (formValue E G x)
+    (eq_trans Real (sqnorm (G x)) (formValue E (fn (x : Vec) => G (G x)) x) (formValue E G x) (eq_sym Real (formValue E (fn (x : Vec) => G (G x)) x) (sqnorm (G x)) (square_value E G (fst p) x)) (same_form_value E (fn (x : Vec) => G (G x)) G x ((snd p) x))) (square_nonneg E (G x)))) ;
+Schema value_of_nothing (x : Vec) : formValue E (fn (x : Vec) => 0) x =_R 0_R :=
+  (form_value_unique E (fn (x : Vec) => 0) (symmetric_nothing E) x 0_R (eq_trans Complex (complex 0_R) 0_C (inner x 0) (creal_zero E) (eq_sym Complex (inner x 0) 0_C (group_hom_zero (vectors E) C (y. inner x y) (y. z. ip_add_right E x y z))))) ;
+# multiples by a number between 0 and 1
+Schema multiple_converges (r : Real) (r0 : 0_R <=_R r) (r1 : r <=_R 1_R) (u : (Pi (n : Nat) -> Vec)) (x : Vec) (h : Converges E u x) : Converges E (fn (n : Nat) => complex r \Scaling (u n)) (complex r \Scaling x) :=
+  (fn (e : Real) (p : pos E e) => exists_elim (N. i. exists_intro (N. TailNear E (fn (n : Nat) => complex r \Scaling (u n)) (complex r \Scaling x) e N) N
+      (fn (n : Nat) => transport Real (t. t <=_R e) (r *_R r *_R dsq E (u (nadd N n)) x) (dsq E (complex r \Scaling (u (nadd N n))) (complex r \Scaling x))
+        (eq_trans Real (r *_R r *_R dsq E (u (nadd N n)) x) (sqnorm (complex r \Scaling (vsub E (u (nadd N n)) x))) (dsq E (complex r \Scaling (u (nadd N n))) (complex r \Scaling x))
+          (eq_sym Real (sqnorm (complex r \Scaling (vsub E (u (nadd N n)) x))) (r *_R r *_R dsq E (u (nadd N n)) x) (square_real_multiple E r (vsub E (u (nadd N n)) x)))
+          (eq_map Vec Real (v. sqnorm v) (complex r \Scaling (vsub E (u (nadd N n)) x)) (vsub E (complex r \Scaling (u (nadd N n))) (complex r \Scaling x)) (scale_difference_of_vectors E (complex r) (u (nadd N n)) x)))
+        (shrunk_square Reals r (dsq E (u (nadd N n)) x) e r0 r1 (square_nonneg E (vsub E (u (nadd N n)) x)) (i n)))) (h e p)) ;
+Schema projection_between (G : Op) (p : IsSymmetricProjection E G) : IsBetweenZeroAndOne E G :=
+  (both (IsPositive E G) (IsPositive E (fn (x : Vec) => vsub E x (G x))) (projection_positive E G p) (projection_positive E (fn (x : Vec) => vsub E x (G x)) (difference_is_projection E G one p (identity_projection E) (fn (x : Vec) => refl (G x))))) ;
+
+Section (k : Real) (k0 : 0_R <=_R k) (k1 : k <=_R 1_R) ;
+Schema mixed_symmetric (X Y : Op) (sX : SymmetricOperator E X) (sY : SymmetricOperator E Y) : SymmetricOperator E (mixed E k X Y) :=
+  (symmetric_real_multiple E (fhalf Reals) (fn (x : Vec) => X x + complex k \Scaling Y x) (symmetric_plus E X (fn (x : Vec) => complex k \Scaling Y x) sX (symmetric_real_multiple E k Y sY))) ;
+Schema mixed_value (X Y : Op) (sX : SymmetricOperator E X) (sY : SymmetricOperator E Y) (x : Vec) : formValue E (mixed E k X Y) x =_R fhalf Reals *_R (formValue E X x +_R k *_R formValue E Y x) :=
+  (calc formValue E (mixed E k X Y) x =_R fhalf Reals *_R formValue E (fn (x : Vec) => X x + complex k \Scaling Y x) x by form_value_multiple E (fhalf Reals) (fn (x : Vec) => X x + complex k \Scaling Y x) (symmetric_plus E X (fn (x : Vec) => complex k \Scaling Y x) sX (symmetric_real_multiple E k Y sY)) x
+    =_R fhalf Reals *_R (formValue E X x +_R formValue E (fn (x : Vec) => complex k \Scaling Y x) x) by form_value_plus E X (fn (x : Vec) => complex k \Scaling Y x) sX (symmetric_real_multiple E k Y sY) x
+    =_R fhalf Reals *_R (formValue E X x +_R k *_R formValue E Y x) by form_value_multiple E k Y sY x) ;
+Schema mixed_between (X Y : Op) (bX : ValuesBetween E X) (bY : ValuesBetween E Y) : ValuesBetween E (mixed E k X Y) :=
+  (both (SymmetricOperator E (mixed E k X Y)) (Forall (x : Vec) -> Both (0_R <=_R formValue E (mixed E k X Y) x) (formValue E (mixed E k X Y) x <=_R sqnorm x)) (mixed_symmetric E k k0 k1 X Y (fst bX) (fst bY))
+    (fn (x : Vec) => transport Real (r. Both (0_R <=_R r) (r <=_R sqnorm x)) (fhalf Reals *_R (formValue E X x +_R k *_R formValue E Y x)) (formValue E (mixed E k X Y) x)
+      (eq_sym Real (formValue E (mixed E k X Y) x) (fhalf Reals *_R (formValue E X x +_R k *_R formValue E Y x)) (mixed_value E k k0 k1 X Y (fst bX) (fst bY) x))
+      (both (0_R <=_R fhalf Reals *_R (formValue E X x +_R k *_R formValue E Y x)) (fhalf Reals *_R (formValue E X x +_R k *_R formValue E Y x) <=_R sqnorm x)
+        (mix_nonneg Reals (formValue E X x) (formValue E Y x) k (fst ((snd bX) x)) (fst ((snd bY) x)) k0) (mix_below Reals (formValue E X x) (formValue E Y x) k (sqnorm x) (snd ((snd bX) x)) (fst ((snd bY) x)) (snd ((snd bY) x)) k1)))) ;
+Schema mixed_commutes (S X Y : Op) (s : SymmetricOperator E S) (cX : Commute (vectors E) S X) (cY : Commute (vectors E) S Y) : Commute (vectors E) S (mixed E k X Y) :=
+  (fn (x : Vec) => eq_trans Vec (S ((mixed E k X Y) x)) (complex (fhalf Reals) \Scaling S (X x + complex k \Scaling Y x)) ((mixed E k X Y) (S x)) (symmetric_multiples E S s (complex (fhalf Reals)) (X x + complex k \Scaling Y x))
+    (eq_map Vec Vec (v. complex (fhalf Reals) \Scaling v) (S (X x + complex k \Scaling Y x)) (X (S x) + complex k \Scaling Y (S x))
+      (eq_trans Vec (S (X x + complex k \Scaling Y x)) (S (X x) + S (complex k \Scaling Y x)) (X (S x) + complex k \Scaling Y (S x)) (symmetric_additive E S s (X x) (complex k \Scaling Y x))
+        (eq_map2 Vec Vec Vec (u. v. u + v) (S (X x)) (X (S x)) (S (complex k \Scaling Y x)) (complex k \Scaling Y (S x)) (cX x)
+          (eq_trans Vec (S (complex k \Scaling Y x)) (complex k \Scaling S (Y x)) (complex k \Scaling Y (S x)) (symmetric_multiples E S s (complex k) (Y x)) (eq_map Vec Vec (v. complex k \Scaling v) (S (Y x)) (Y (S x)) (cY x))))))) ;
+Schema nothing_between : ValuesBetween E (fn (x : Vec) => 0) :=
+  (both (SymmetricOperator E (fn (x : Vec) => 0)) (Forall (x : Vec) -> Both (0_R <=_R formValue E (fn (x : Vec) => 0) x) (formValue E (fn (x : Vec) => 0) x <=_R sqnorm x)) (symmetric_nothing E)
+    (fn (x : Vec) => transport Real (r. Both (0_R <=_R r) (r <=_R sqnorm x)) 0_R (formValue E (fn (x : Vec) => 0) x) (eq_sym Real (formValue E (fn (x : Vec) => 0) x) 0_R (value_of_nothing E x)) (both (0_R <=_R 0_R) (0_R <=_R sqnorm x) (fle_refl Reals 0_R) (square_nonneg E x)))) ;
+
+# ---- the sums ----
+let AllBetween G := (Forall (n : Nat) -> ValuesBetween E (G n)) ;
+Schema sum_between (N : Nat) (G : Seq) (g : AllBetween G) : ValuesBetween E (digitSum E k N G) :=
+  ((nat_rec (N. (Forall (G : Seq) (g : AllBetween G) -> ValuesBetween E (digitSum E k N G))) (fn (G : Seq) (g : AllBetween G) => nothing_between E k k0 k1)
+    (N. h. (fn (G : Seq) (g : AllBetween G) => mixed_between E k k0 k1 (G zero) (digitSum E k N (laterOnes E G)) (g zero) (h (laterOnes E G) (fn (n : Nat) => g (succ n))))) N) G g) ;
+Schema digit_sum_commutes (S : Op) (s : SymmetricOperator E S) (N : Nat) (G : Seq) (c : (Forall (n : Nat) -> Commute (vectors E) S (G n))) : Commute (vectors E) S (digitSum E k N G) :=
+  ((nat_rec (N. (Forall (G : Seq) (c : (Forall (n : Nat) -> Commute (vectors E) S (G n))) -> Commute (vectors E) S (digitSum E k N G))) (fn (G : Seq) (c : (Forall (n : Nat) -> Commute (vectors E) S (G n))) (x : Vec) => symmetric_at_zero E S s)
+    (N. h. (fn (G : Seq) (c : (Forall (n : Nat) -> Commute (vectors E) S (G n))) => mixed_commutes E k k0 k1 S (G zero) (digitSum E k N (laterOnes E G)) s (c zero) (h (laterOnes E G) (fn (n : Nat) => c (succ n))))) N) G c) ;
+Schema sum_values_grow (x : Vec) (N : Nat) (G : Seq) (g : AllBetween G) : formValue E (digitSum E k N G) x <=_R formValue E (digitSum E k (succ N) G) x :=
+  ((nat_rec (N. (Forall (G : Seq) (g : AllBetween G) -> formValue E (digitSum E k N G) x <=_R formValue E (digitSum E k (succ N) G) x))
+    (fn (G : Seq) (g : AllBetween G) => fle_eq Reals 0_R (formValue E (fn (x : Vec) => 0) x) (formValue E (digitSum E k (succ zero) G) x) (formValue E (digitSum E k (succ zero) G) x) (eq_sym Real (formValue E (fn (x : Vec) => 0) x) 0_R (value_of_nothing E x)) (refl (formValue E (digitSum E k (succ zero) G) x)) (fst ((snd (sum_between E k k0 k1 (succ zero) G g)) x)))
+    (N. h. (fn (G : Seq) (g : AllBetween G) =>
+      fle_eq Reals (fhalf Reals *_R (formValue E (G zero) x +_R k *_R formValue E (digitSum E k N (laterOnes E G)) x)) (formValue E (digitSum E k (succ N) G) x) (fhalf Reals *_R (formValue E (G zero) x +_R k *_R formValue E (digitSum E k (succ N) (laterOnes E G)) x)) (formValue E (digitSum E k (succ (succ N)) G) x)
+        (eq_sym Real (formValue E (digitSum E k (succ N) G) x) (fhalf Reals *_R (formValue E (G zero) x +_R k *_R formValue E (digitSum E k N (laterOnes E G)) x)) (mixed_value E k k0 k1 (G zero) (digitSum E k N (laterOnes E G)) (fst (g zero)) (fst (sum_between E k k0 k1 N (laterOnes E G) (fn (n : Nat) => g (succ n)))) x))
+        (eq_sym Real (formValue E (digitSum E k (succ (succ N)) G) x) (fhalf Reals *_R (formValue E (G zero) x +_R k *_R formValue E (digitSum E k (succ N) (laterOnes E G)) x)) (mixed_value E k k0 k1 (G zero) (digitSum E k (succ N) (laterOnes E G)) (fst (g zero)) (fst (sum_between E k k0 k1 (succ N) (laterOnes E G) (fn (n : Nat) => g (succ n)))) x))
+        (mix_monotone Reals (formValue E (G zero) x) (formValue E (digitSum E k N (laterOnes E G)) x) (formValue E (digitSum E k (succ N) (laterOnes E G)) x) k (h (laterOnes E G) (fn (n : Nat) => g (succ n))) k0))) N) G g) ;
+Section (G : Seq) (g : AllBetween G) ;
+let S := (fn (N : Nat) => digitSum E k N G) ;
+let sS := (fn (N : Nat) => fst (sum_between E k k0 k1 N G g)) ;
+Schema sums_grow : IsGrowingSequence E S :=
+  (fn (N : Nat) => positive_from_values E (fn (x : Vec) => vsub E ((S (succ N)) x) ((S N) x)) (symmetric_minus E (S (succ N)) (S N) (sS (succ N)) (sS N))
+    (fn (x : Vec) => transport Real (r. 0_R <=_R r) (formValue E (S (succ N)) x -_R formValue E (S N) x) (formValue E (fn (x : Vec) => vsub E ((S (succ N)) x) ((S N) x)) x)
+      (eq_sym Real (formValue E (fn (x : Vec) => vsub E ((S (succ N)) x) ((S N) x)) x) (formValue E (S (succ N)) x -_R formValue E (S N) x) (form_value_minus E (S (succ N)) (S N) (sS (succ N)) (sS N) x))
+      (nonneg_difference Reals (formValue E (S N) x) (formValue E (S (succ N)) x) (sum_values_grow E k k0 k1 x N G g)))) ;
+Schema digit_limit_between (C' : Op) (l : ConvergesAtEach E S C') : ValuesBetween E C' :=
+  (both (SymmetricOperator E C') (Forall (x : Vec) -> Both (0_R <=_R formValue E C' x) (formValue E C' x <=_R sqnorm x)) (symmetric_limit E S sS C' l)
+    (fn (x : Vec) => both (0_R <=_R formValue E C' x) (formValue E C' x <=_R sqnorm x)
+      (limit_value_above E S sS C' (symmetric_limit E S sS C' l) l x 0_R (fn (N : Nat) => fst ((snd (sum_between E k k0 k1 N G g)) x)))
+      (limit_value_below E S sS C' (symmetric_limit E S sS C' l) l x (sqnorm x) (fn (N : Nat) => snd ((snd (sum_between E k k0 k1 N G g)) x))))) ;
+Schema sums_within_one (N : Nat) : FormWithin E (S N) 1_R :=
+  (fn (x : Vec) => fle_eq Reals (formValue E (S N) x) (fabs Reals (formValue E (S N) x)) (sqnorm x) (1_R *_R sqnorm x) (eq_sym Real (fabs Reals (formValue E (S N) x)) (formValue E (S N) x) (fabs_of_nonneg Reals (formValue E (S N) x) (fst ((snd (sum_between E k k0 k1 N G g)) x))))
+    (eq_sym Real (1_R *_R sqnorm x) (sqnorm x) (rone_left (ring Reals) (sqnorm x))) (snd ((snd (sum_between E k k0 k1 N G g)) x))) ;
+Schema digit_limit_exists (em : ExcludedMiddle) (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) : (Exists (C' : Op) * ConvergesAtEach E S C') :=
+  (growing_operators_converge em E uc h S sS (sums_grow E k k0 k1 G g) 1_R (fst (fzero_lt_one Reals)) (fn (N : Nat) => sums_within_one E k k0 k1 G g N)) ;
+Schema limit_is_mixed (C' D : Op) (l : ConvergesAtEach E S C') (m : ConvergesAtEach E (fn (N : Nat) => digitSum E k N (laterOnes E G)) D) (x : Vec) : C' x = (mixed E k (G zero) D) x :=
+  (sequence_limit_unique E (fn (N : Nat) => (S (succ N)) x) (C' x) ((mixed E k (G zero) D) x) (next_converges E (fn (N : Nat) => (S N) x) (C' x) (l x))
+    (multiple_converges E (fhalf Reals) (fst (fhalf_pos Reals)) (half_not_above_one Reals) (fn (N : Nat) => (G zero) x + complex k \Scaling (digitSum E k N (laterOnes E G)) x) ((G zero) x + complex k \Scaling D x)
+      (sum_converges E (fn (N : Nat) => (G zero) x) (fn (N : Nat) => complex k \Scaling (digitSum E k N (laterOnes E G)) x) ((G zero) x) (complex k \Scaling D x) (same_vector_converges E ((G zero) x)) (multiple_converges E k k0 k1 (fn (N : Nat) => (digitSum E k N (laterOnes E G)) x) (D x) (m x))))) ;
+End ;
+End ;
+End ;

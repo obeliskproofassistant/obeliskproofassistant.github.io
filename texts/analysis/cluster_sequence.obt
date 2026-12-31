@@ -1,0 +1,160 @@
+# Each bounded sequence in K^n has a cluster point: the theorem of Bolzano and Weierstrass for sequences, from the form for families (cluster_points.obt).
+#
+#   ClustersAlong T x      for each e > 0 there are arbitrarily late n and points v with T(n)(v) that are nearer than e to x
+#
+# Main statement:
+#   sequence_clusters      if for each n some v with |v| <= r has the property T(n), then T has a point x with ClustersAlong
+#   pair_sequence_clusters  the same for pairs (t, v), with bounds r and R for the two parts
+#
+# [WHY] T(n) is a property and not a point: so no choice of a point for each n is needed.
+# Premises: excluded middle, the supremum law, and AlwaysClusters, which is proved for K^n (clusters_power).
+use "cluster_points.obt";
+use "../common/later_numbers.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# After each N some T(N + k) holds for a point v that is nearer than e to x, for each e > 0.
+# Example: E = R, T(n)(v) says v = (-1)^n, and x = 1.
+# Counterexample: the same T and x = 0.
+abbrevFm ClustersAlong (T : (Pi (n : Nat) (v : Vec E) -> prop)) (x : Vec E) :=
+  (Forall (e : Scalar) (e0 : 0 < e) (N : Nat) -> (Exists (k : Nat) (v : Vec E) * Both ((T (nadd N k)) v) (|v -_E x|_E < e))) ;
+# v has the property T(n) for some n >= 1/e.
+# Example: E = R, T(n)(v) says v = n: for e = 1/3 the numbers 3, 4, 5, ...
+# Counterexample: the same T, e = 1/3 and v = 2.
+abbrevFm LateIn (T : (Pi (n : Nat) (v : Vec E) -> prop)) (r e : Scalar) (v : Vec E) :=
+  (Exists (n : Nat) * Both (1 <= e * fnat K n) (Both ((T n) v) (|v|_E <= r))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+
+# ---- natural numbers ----
+Schema natural_above (x : Scalar) : BelowNatural K x :=
+  (by_contradiction em (BelowNatural K x) (no. (exists_elim (s. h. (naturals_no_supremum K s h))
+      (((complete (fn (y : Scalar) => (IsNatural K y)))
+        (exists_intro (y. (IsNatural K y)) 0 (exists_intro (n. (Id Scalar 0 (fnat K n))) zero (refl 0))))
+        (exists_intro (b. (UpperBound K (y. (IsNatural K y)) b)) x (naturals_bounded K x no)))))) ;
+Schema natural_nonneg (n : Nat) : 0 <= fnat K n :=
+  (nat_rec (n. 0 <= fnat K n) (fle_refl K 0) (n. h. (fle_trans K 0 (fnat K n) (fnat K n + 1) h
+    (fle_eq K (fnat K n + 0) (fnat K n) (fnat K n + 1) (fnat K n + 1) (calc fnat K n + 0 = fnat K n by algebra) (refl (fnat K n + 1))
+    (fle_add_both K (fnat K n) (fnat K n) 0 1 (fle_refl K (fnat K n)) (fst (fzero_lt_one K)))))) n) ;
+Schema natural_grows (n j : Nat) : fnat K n <= fnat K (nadd n j) :=
+  (nat_rec (j. fnat K n <= fnat K (nadd n j)) (fle_refl K (fnat K n)) (j. h.
+    (fle_trans K (fnat K n) (fnat K (nadd n j)) (fnat K (nadd n j) + 1) h
+    (fle_eq K (fnat K (nadd n j) + 0) (fnat K (nadd n j)) (fnat K (nadd n j) + 1) (fnat K (nadd n j) + 1)
+    (calc fnat K (nadd n j) + 0 = fnat K (nadd n j) by algebra) (refl (fnat K (nadd n j) + 1))
+    (fle_add_both K (fnat K (nadd n j)) (fnat K (nadd n j)) 0 1 (fle_refl K (fnat K (nadd n j))) (fst (fzero_lt_one K)))))) j) ;
+Schema late_is_after (N n : Nat) (h : fnat K N < fnat K n) : IsAfter N n :=
+  (or_elim (IsAfter N n) (IsAfter n N) (IsAfter N n) (l. l) (l. (exists_elim (j. e. (false_elim (IsAfter N n) (flt_not_le K (fnat K N) (fnat K n) h
+      (transport Nat (m. fnat K n <= fnat K m) (nadd n j) N (eq_sym Nat N (nadd n j) e) (natural_grows em K complete n j))))) l)) ((one_is_after N) n)) ;
+Schema time_for (e : Scalar) (e0 : 0 < e) : (Exists (n : Nat) * 1 <= e * fnat K n) :=
+  (exists_elim (n. h. (exists_intro (n. 1 <= e * fnat K n) n (fle_eq K (e * inv e) 1 (e * fnat K n) (e * fnat K n) (finv_right K e (fpos_ne_zero K e e0))
+    (refl (e * fnat K n)) (fmul_le K (inv e) (fnat K n) e (fst e0) (fst h))))) (natural_above em K complete (inv e))) ;
+Schema size_for (N : Nat) : (Exists (e : Scalar) * Both (0 < e) (Forall (n : Nat) (h : 1 <= e * fnat K n) -> IsAfter N n)) :=
+  proof
+    let s := fnat K N + 1
+    have s0 : 0 < s by fle_lt_trans K 0 (fnat K N) s (natural_nonneg em K complete N)
+      (flt_eq K (0 + fnat K N) (fnat K N) (1 + fnat K N) (fnat K N + 1) (calc 0 + fnat K N = fnat K N by algebra) (calc 1 + fnat K N = fnat K N + 1 by algebra)
+      (flt_add K 0 1 (fnat K N) (fzero_lt_one K)))
+    show (Exists (e : Scalar) * Both (0 < e) (Forall (n : Nat) (h : 1 <= e * fnat K n) -> IsAfter N n)) by
+      (exists_intro (e. Both (0 < e) (Forall (n : Nat) (h : 1 <= e * fnat K n) -> IsAfter N n)) (inv s)
+        (both (0 < inv s) (Forall (n : Nat) (h : 1 <= inv s * fnat K n) -> IsAfter N n) (finv_pos K s s0)
+        (fn (n : Nat) (h : 1 <= inv s * fnat K n) => (late_is_after em K complete N n
+          (flt_le_trans K (fnat K N) s (fnat K n) (flt_eq K (0 + fnat K N) (fnat K N) (1 + fnat K N) (fnat K N + 1) (calc 0 + fnat K N = fnat K N by algebra)
+          (calc 1 + fnat K N = fnat K N + 1 by algebra) (flt_add K 0 1 (fnat K N) (fzero_lt_one K)))
+          (fle_eq K (s * 1) s (s * (inv s * fnat K n)) (fnat K n) (calc s * 1 = s by algebra)
+            (eq_trans Scalar (s * (inv s * fnat K n)) (s * inv s * fnat K n) (fnat K n) (calc s * (inv s * fnat K n) = s * inv s * fnat K n by algebra)
+              (eq_trans Scalar (s * inv s * fnat K n) (1 * fnat K n) (fnat K n)
+                (eq_map Scalar Scalar (z. z * fnat K n) (s * inv s) 1 (finv_right K s (fpos_ne_zero K s s0))) (calc 1 * fnat K n = fnat K n by algebra)))
+            (fmul_le K 1 (inv s * fnat K n) s (fst s0) h)))))))
+  qed ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (cl : AlwaysClusters K E)
+  (T : (Pi (n : Nat) -> (Pi (v : (el (vecs E))) -> prop))) (r : (rel (ring K)))
+    (each : (Forall (n : Nat) -> (Exists (v : (el (vecs E))) * Both ((T n) v) (fle K (norm E v) r)))) ;
+open normed_signs K ;
+
+Schema late_family : IsBoundedFamily K E (fn (e : Scalar) (v : Vec E) => LateIn K E T r e v) r :=
+  (both (Forall (e d : Scalar) (l : e <= d) (x : Vec E) (h : LateIn K E T r e x) -> LateIn K E T r d x)
+    (Both (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (x : Vec E) * LateIn K E T r e x))
+      (Forall (e : Scalar) (e0 : 0 < e) (x : Vec E) (h : LateIn K E T r e x) -> |x|_E <= r))
+    (fn (e d : Scalar) (l : e <= d) (x : Vec E) (h : LateIn K E T r e x) =>
+      (exists_elim (n. a. (exists_intro (n. Both (1 <= d * fnat K n) (Both ((T n) x) (|x|_E <= r))) n (both (1 <= d * fnat K n) (Both ((T n) x) (|x|_E <= r))
+      (fle_trans K 1 (e * fnat K n) (d * fnat K n) (fst a) (fle_eq K (fnat K n * e) (e * fnat K n) (fnat K n * d) (d * fnat K n)
+        (calc fnat K n * e = e * fnat K n by algebra) (calc fnat K n * d = d * fnat K n by algebra)
+        (fmul_le K e d (fnat K n) (natural_nonneg em K complete n) l))) (snd a)))) h))
+    (both (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (x : Vec E) * LateIn K E T r e x))
+      (Forall (e : Scalar) (e0 : 0 < e) (x : Vec E) (h : LateIn K E T r e x) -> |x|_E <= r)
+      (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (n. a. (exists_elim
+        (v. b. (exists_intro (x. LateIn K E T r e x) v (exists_intro (n. Both (1 <= e * fnat K n) (Both ((T n) v) (|v|_E <= r))) n
+        (both (1 <= e * fnat K n) (Both ((T n) v) (|v|_E <= r)) a b)))) (each n))) (time_for em K complete e e0)))
+      (fn (e : Scalar) (e0 : 0 < e) (x : Vec E) (h : LateIn K E T r e x) => (exists_elim (n. a. (snd (snd a))) h)))) ;
+Schema sequence_clusters : (Exists (x : Vec E) * ClustersAlong K E T x) :=
+  (exists_elim (x. h. (exists_intro (x. ClustersAlong K E T x) x (fn (e : Scalar) (e0 : 0 < e) (N : Nat) =>
+    (exists_elim (d. a. (exists_elim (v. b. (exists_elim (n. q. (exists_elim (k. m.
+      (exists_intro (k. (Exists (v : Vec E) * Both ((T (nadd N k)) v) (|v -_E x|_E < e))) k (exists_intro (v. Both ((T (nadd N k)) v) (|v -_E x|_E < e)) v
+        (both ((T (nadd N k)) v) (|v -_E x|_E < e) (transport Nat (n. (T n) v) n (nadd N k) m (fst (snd q))) (snd b)))))
+      ((snd a) n (fst q)))) (fst b))) (h d (fst a) e e0))) (size_for em K complete N)))))
+    (cl (fn (e : Scalar) (v : Vec E) => LateIn K E T r e v) r (late_family em K complete E cl T r each))) ;
+
+End ;
+
+Section (K : OrderedField) (F E : NormedSpace K) ;
+open normed_signs K ;
+
+Schema first_places_near (p q : Vec (normedProduct K F E)) (e : Scalar) (h : norm (normedProduct K F E) (nsub K (normedProduct K F E) p q) < e)
+  : |fst p -_F fst q|_F < e := (fle_lt_trans K (|fst p -_F fst q|_F) (norm (normedProduct K F E) (nsub K (normedProduct K F E) p q)) e
+  (first_norm_le K F E (nsub K (normedProduct K F E) p q)) h) ;
+Schema second_places_near (p q : Vec (normedProduct K F E)) (e : Scalar) (h : norm (normedProduct K F E) (nsub K (normedProduct K F E) p q) < e)
+  : |snd p -_E snd q|_E < e := (fle_lt_trans K (|snd p -_E snd q|_E) (norm (normedProduct K F E) (nsub K (normedProduct K F E) p q)) e
+  (second_norm_le K F E (nsub K (normedProduct K F E) p q)) h) ;
+# The pair q has the property S of two arguments.
+# Example: S(t)(v) says |v| = t: then the pairs (1, v) with |v| = 1 have it.
+# Counterexample: the pair (2, 0) and the same S.
+abbrevFm OfPair (S : (Pi (t : Vec F) (v : Vec E) -> prop)) (q : Vec (normedProduct K F E)) := (S (fst q)) (snd q) ;
+Schema one_member (P : NormedSpace K) (Q : (Pi (v : Vec P) -> prop)) (q : Vec P) (r : Scalar) (h : Q q) (l : |q|_P <= r) :
+  (Exists (q : Vec P) * Both (Q q) (|q|_P <= r)) := (exists_intro (q. Both (Q q) (|q|_P <= r)) q (both (Q q) (|q|_P <= r) h l)) ;
+Schema pair_first_keeps (S : (Pi (t : Vec F) (v : Vec E) -> prop)) (t : Vec F) (v : Vec E) (s : (S t) v) : OfPair K F E S (vpair K F E t v) := s ;
+Schema pair_norm_small (t : Vec F) (v : Vec E) (r R : Scalar) (h : |t|_F <= r) (h' : |v|_E <= R) : norm (normedProduct K F E) (vpair K F E t v) <= r + R :=
+  (transport Scalar (z. z <= r + R) (pairNorm K F E (vpair K F E t v)) (norm (normedProduct K F E) (vpair K F E t v))
+    (eq_sym Scalar (norm (normedProduct K F E) (vpair K F E t v)) (pairNorm K F E (vpair K F E t v)) (product_norm_is K F E (vpair K F E t v)))
+    (fle_add_both K (|t|_F) r (|v|_E) R h h')) ;
+Schema sample_of_pair (S : (Pi (t : Vec F) (v : Vec E) -> prop)) (q q' : Vec (normedProduct K F E)) (e : Scalar) (h : OfPair K F E S q')
+  (l : norm (normedProduct K F E) (nsub K (normedProduct K F E) q' q) < e) :
+  (Exists (t' : Vec F) (v' : Vec E) * Both ((S t') v') (Both (|t' -_F fst q|_F < e) (|v' -_E snd q|_E < e))) :=
+  (exists_intro (t'. (Exists (v' : Vec E) * Both ((S t') v') (Both (|t' -_F fst q|_F < e) (|v' -_E snd q|_E < e)))) (fst q')
+    (exists_intro (v'. Both ((S (fst q')) v') (Both (|fst q' -_F fst q|_F < e) (|v' -_E snd q|_E < e))) (snd q')
+    (both ((S (fst q')) (snd q')) (Both (|fst q' -_F fst q|_F < e) (|snd q' -_E snd q|_E < e)) h
+      (both (|fst q' -_F fst q|_F < e) (|snd q' -_E snd q|_E < e) (first_places_near K F E q' q e l) (second_places_near K F E q' q e l))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F E : NormedSpace K) (cF : AlwaysClusters K F) (cE : AlwaysClusters K E)
+  (T : (Pi (n : Nat) -> (Pi (t : (el (vecs F))) -> (Pi (v : (el (vecs E))) -> prop)))) (r R : (rel (ring K)))
+    (each : (Forall (n : Nat) -> (Exists (t : (el (vecs F))) (v : (el (vecs E))) * Both (T n t v) (Both (fle K (norm F t) r) (fle K (norm E v) R))))) ;
+open normed_signs K ;
+
+# ---- pairs ----
+Schema pair_space_clusters : AlwaysClusters K (normedProduct K F E) := (clusters_product em K F E cF cE) ;
+Schema pairs_each (n : Nat) : (Exists (q : Vec (normedProduct K F E)) * Both (OfPair K F E (T n) q) (norm (normedProduct K F E) q <= r + R)) :=
+  (exists_elim (t. y1. (exists_elim (v. y. (one_member K F E (normedProduct K F E) (fn (q : Vec (normedProduct K F E)) => OfPair K F E (T n) q)
+    (vpair K F E t v) (r + R) (pair_first_keeps K F E (T n) t v (fst y)) (pair_norm_small K F E t v r R (fst (snd y)) (snd (snd y))))) y1)) (each n)) ;
+Schema pairs_cluster : (Exists (q : Vec (normedProduct K F E)) * ClustersAlong K (normedProduct K F E)
+  (fn (n : Nat) (q : Vec (normedProduct K F E)) => OfPair K F E (T n) q) q) :=
+  (sequence_clusters em K complete (normedProduct K F E) (pair_space_clusters em K complete F E cF cE T r R each)
+  (fn (n : Nat) (q : Vec (normedProduct K F E)) => OfPair K F E (T n) q) (r + R) (fn (n : Nat) => (pairs_each em K complete F E cF cE T r R each n))) ;
+Schema pair_sequence_clusters : (Exists (t : Vec F) (v : Vec E) * (Forall (e : Scalar) (e0 : 0 < e) (N : Nat) ->
+  (Exists (k : Nat) (t' : Vec F) (v' : Vec E) * Both (((T (nadd N k)) t') v') (Both (|t' -_F t|_F < e) (|v' -_E v|_E < e))))) :=
+  (exists_elim (q. h. (exists_intro (t. (Exists (v : Vec E) * (Forall (e : Scalar) (e0 : 0 < e) (N : Nat) ->
+    (Exists (k : Nat) (t' : Vec F) (v' : Vec E) * Both (((T (nadd N k)) t') v') (Both (|t' -_F t|_F < e) (|v' -_E v|_E < e)))))) (fst q)
+    (exists_intro (v. (Forall (e : Scalar) (e0 : 0 < e) (N : Nat) -> (Exists (k : Nat) (t' : Vec F) (v' : Vec E) * Both (((T (nadd N k)) t') v')
+    (Both (|t' -_F fst q|_F < e) (|v' -_E v|_E < e))))) (snd q)
+      (fn (e : Scalar) (e0 : 0 < e) (N : Nat) => (exists_elim (k. y1. (exists_elim
+        (q'. y. (exists_intro (k. (Exists (t' : Vec F) (v' : Vec E) * Both (((T (nadd N k)) t') v') (Both (|t' -_F fst q|_F < e) (|v' -_E snd q|_E < e)))) k
+          (sample_of_pair K F E (T (nadd N k)) q q' e (fst y) (snd y)))) y1)) (h e e0 N)))))) (pairs_cluster em K complete F E cF cE T r R each)) ;
+
+End ;

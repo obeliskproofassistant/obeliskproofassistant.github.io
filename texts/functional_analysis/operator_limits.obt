@@ -1,0 +1,418 @@
+# texts/functional_analysis/operator_limits.obt
+# Symmetric operators on an inner product space E over real or complex scalars: their order, and their limits at each vector.
+#
+# How to read the names:
+#   formValue T x            the real number <x, T x>, for a symmetric T
+#   IsPositive T             T is symmetric with <x, T x> >= 0 (symmetric_norm.obt); T - S positive is written S <= T in the books
+#   IsGrowingSequence S      S(n) <= S(n + 1) for all n
+#   FormWithin T c           |<x, T x>| <= c |x|^2 for all x
+# Proved:
+# - symmetric_limit: a limit of symmetric operators at each vector is symmetric;
+# - growing_operators_converge: a growing sequence of symmetric operators on a Hilbert space with one bound c for all of them converges at each vector, and the
+#   limit has the same bound (limit_within). This is the step of the positive square root (operator_root.obt) and of the spectral theorem.
+# [WHY] formValue is half of Cross E x (T x) = 2 Re <x, T x>: so it is defined for each T, and no choice of a real number is needed.
+# Premises: the limits need excluded middle, unique choice for vectors, and a Hilbert space.
+use "symmetric_norm.obt";
+use "unbounded_selfadjoint.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# ---- limits of inner products ----
+
+# |a - b|^2 <= e, if |a|^2 and |b|^2 are at most e/4
+Schema scalar_difference_small (a b : Complex) (e : Real) (h : sqabs a <=_R quarterReal E e) (k : sqabs b <=_R quarterReal E e)
+    : sqabs (a -_C b) <=_R e :=
+  (fquarter_sum Reals (sqabs (a -_C b)) (sqabs a) (sqabs (gneg C b)) e (modulus_of_sum_le E a (gneg C b)) h
+    (transport Real (r. r <=_R quarterReal E e) (sqabs b) (sqabs (gneg C b)) (eq_sym Real (sqabs (gneg C b)) (sqabs b) (square_abs_neg E b)) k)) ;
+
+# two inner products that are limits of the same numbers are equal
+Schema product_limits_equal (c : (Pi (k : Nat) -> Complex)) (w z v x : Vec) (h : ScalarsConverge E c (inner w z))
+    (g : ScalarsConverge E c (inner v x)) : inner w z =_C inner v x :=
+  (products_equal E w z v x
+    (fzero_of_small Reals (sqabs (inner w z -_C inner v x)) (modulus_nonneg E (inner w z -_C inner v x))
+      (e. p. (exists_elim
+          (N. i. (transport Complex (u. sqabs u <=_R e) (c (nadd N zero) -_C inner v x -_C (c (nadd N zero) -_C inner w z))
+              (inner w z -_C inner v x)
+              (calc c (nadd N zero) -_C inner v x -_C (c (nadd N zero) -_C inner w z) = inner w z -_C inner v x by algebra)
+              (scalar_difference_small E (c (nadd N zero) -_C inner v x) (c (nadd N zero) -_C inner w z) e (snd (i zero)) (fst (i zero)))))
+          (eventually_both (k. sqabs (c k -_C inner w z) <=_R quarterReal E e) (k. sqabs (c k -_C inner v x) <=_R quarterReal E e)
+            (h (quarterReal E e) (fquarter_pos Reals e p))
+            (g (quarterReal E e) (fquarter_pos Reals e p))))))) ;
+
+# numbers that are equal term by term have the same limits
+Schema scalars_converge_same (c c' : (Pi (k : Nat) -> Complex)) (e : (Forall (k : Nat) -> c k =_C c' k)) (z : Complex)
+    (h : ScalarsConverge E c z) : ScalarsConverge E c' z :=
+  (fn (d : Real) (p : pos E d) =>
+    (eventually_map (k. sqabs (c k -_C z) <=_R d) (k. sqabs (c' k -_C z) <=_R d)
+      (k. i. transport Complex (u. sqabs (u -_C z) <=_R d) (c k) (c' k) (e k) i)
+      (h d p))) ;
+
+Schema same_vector_converges (y : Vec) : Converges E (fn (k : Nat) => y) y :=
+  (fn (e : Real) (p : pos E e) =>
+    exists_intro (N. TailNear E (fn (k : Nat) => y) y e N) zero (fn (k : Nat) => dsq_near E y e p)) ;
+
+# a limit of symmetric operators at each vector is symmetric
+Schema symmetric_limit (S : (Pi (k : Nat) -> Operator E)) (s : (Forall (k : Nat) -> SymmetricOperator E (S k))) (T : Operator E)
+    (l : (Forall (x : Vec) -> Converges E (fn (k : Nat) => (S k) x) (T x))) : SymmetricOperator E T :=
+  (fn (x y : Vec) =>
+    (product_limits_equal E (fn (k : Nat) => inner ((S k) x) y) (T x) y x (T y)
+      (limit_of_products E (fn (k : Nat) => (S k) x) (fn (k : Nat) => y) (T x) y (l x) (same_vector_converges E y))
+      (scalars_converge_same E (fn (k : Nat) => inner x ((S k) y)) (fn (k : Nat) => inner ((S k) x) y)
+        (fn (k : Nat) => eq_sym Complex (inner ((S k) x) y) (inner x ((S k) y)) ((s k) x y))
+        (inner x (T y))
+        (limit_of_products E (fn (k : Nat) => x) (fn (k : Nat) => (S k) y) x (T y) (same_vector_converges E x) (l y))))) ;
+
+# ---- the values <x, T x> ----
+
+# Half of 2 Re <x, T x>. For a symmetric T it is <x, T x> (form_value_real).
+# Example: T(x1, x2) = (2 x1, 3 x2) on R^2 and x = (1, 1): 5.
+abbrevTerm formValue (T : Operator E) (x : Vec) : Real := fhalf Reals *_R Cross E x (T x) ;
+
+# half (<x, y> + <x, y>) = <x, y>
+Schema half_doubled (x y : Vec) : complex (fhalf Reals) *_C (inner x y +_C inner x y) =_C inner x y :=
+  calc complex (fhalf Reals) *_C (inner x y +_C inner x y)
+    =_C complex (fhalf Reals) *_C inner x y +_C complex (fhalf Reals) *_C inner x y
+        by rdistrib (cf_ring (field_of E)) (complex (fhalf Reals)) (inner x y) (inner x y)
+    =_C (complex (fhalf Reals) +_C complex (fhalf Reals)) *_C inner x y
+        by sym ring_distrib_right (cf_ring (field_of E)) (complex (fhalf Reals)) (complex (fhalf Reals)) (inner x y)
+    =_C complex (fhalf Reals +_R fhalf Reals) *_C inner x y  by sym creal_add E (fhalf Reals) (fhalf Reals)
+    =_C complex 1_R *_C inner x y                            by fhalf_and_half Reals in Real
+    =_C inner x y                                            by one_acts E x y ;
+
+# Half of 2 Re <x, z>. For z = A x with A symmetric it is <x, A x>.
+# Example: x = (1, 1) and z = (2, 3) in R^2: 5.
+abbrevTerm graphValue (x z : Vec) : Real := fhalf Reals *_R Cross E x z ;
+
+# <x, z> is real, so it is the graph value
+Schema graph_value_real (x z : Vec) (h : inner z x =_C inner x z) : complex (graphValue E x z) =_C inner x z :=
+  calc complex (fhalf Reals *_R Cross E x z)
+    =_C complex (fhalf Reals) *_C complex (Cross E x z)      by creal_mul E (fhalf Reals) (Cross E x z)
+    =_C complex (fhalf Reals) *_C (inner x z +_C inner z x)  by cross_real E x z
+    =_C complex (fhalf Reals) *_C (inner x z +_C inner x z)  by h
+    =_C inner x z                                            by half_doubled E x z ;
+
+Schema form_value_real (T : Operator E) (s : SymmetricOperator E T) (x : Vec) : complex (formValue E T x) =_C inner x (T x) := graph_value_real E x (T x) ((s x) x) ;
+
+Schema form_value_unique (T : Operator E) (s : SymmetricOperator E T) (x : Vec) (a : Real) (h : complex a =_C inner x (T x)) : formValue E T x =_R a :=
+  creal_injective E (formValue E T x) a (calc complex (formValue E T x) =_C inner x (T x) by form_value_real E T s x =_C complex a by sym h) ;
+
+Schema form_value_nonneg (T : Operator E) (p : IsPositive E T) (x : Vec) : 0_R <=_R formValue E T x :=
+  positive_value E T p x (formValue E T x) (form_value_real E T (fst p) x) ;
+
+Schema positive_from_values (T : Operator E) (s : SymmetricOperator E T) (h : (Forall (x : Vec) -> 0_R <=_R formValue E T x)) : IsPositive E T :=
+  (both (SymmetricOperator E T) (Forall (x : Vec) -> (Exists (a : Real) * NonnegativeValue E T x a)) s
+    (fn (x : Vec) => (exists_intro (a. NonnegativeValue E T x a) (formValue E T x)
+        (both (0_R <=_R formValue E T x) (complex (formValue E T x) =_C inner x (T x)) (h x) (form_value_real E T s x))))) ;
+
+# ---- sums and differences ----
+
+Schema symmetric_plus (S T : Operator E) (s : SymmetricOperator E S) (t : SymmetricOperator E T) : SymmetricOperator E (fn (x : Vec) => S x + T x) :=
+  (fn (x y : Vec) =>
+    (calc inner (S x + T x) y
+      =_C inner (S x) y +_C inner (T x) y  by ip_add_left E (S x) (T x) y
+      =_C inner x (S y) +_C inner (T x) y  by (s x) y
+      =_C inner x (S y) +_C inner x (T y)  by (t x) y
+      =_C inner x (S y + T y)              by sym ip_add_right E x (S y) (T y))) ;
+Schema symmetric_minus (S T : Operator E) (s : SymmetricOperator E S) (t : SymmetricOperator E T) : SymmetricOperator E (fn (x : Vec) => vsub E (S x) (T x)) :=
+  (fn (x y : Vec) =>
+    (calc inner (vsub E (S x) (T x)) y
+      =_C inner (S x) y -_C inner (T x) y  by inner_sub_left E (S x) (T x) y
+      =_C inner x (S y) -_C inner (T x) y  by (s x) y
+      =_C inner x (S y) -_C inner x (T y)  by (t x) y
+      =_C inner x (vsub E (S y) (T y))     by sym inner_sub_right E x (S y) (T y))) ;
+
+# <c x, y> = c <x, y> for a real number c
+Schema real_moves_left (c : Real) (x y : Vec) : inner (complex c \Scaling x) y =_C complex c *_C inner x y :=
+  calc inner (complex c \Scaling x) y
+    =_C conj (complex c) *_C inner x y  by ip_scale_left E (complex c) x y
+    =_C complex c *_C inner x y         by cbar_real E c ;
+
+# a real multiple of a symmetric operator is symmetric
+Schema symmetric_real_multiple (r : Real) (S : Operator E) (s : SymmetricOperator E S) : SymmetricOperator E (fn (x : Vec) => complex r \Scaling S x) :=
+  (fn (x y : Vec) =>
+    (calc inner (complex r \Scaling S x) y
+      =_C complex r *_C inner (S x) y       by real_moves_left E r (S x) y
+      =_C complex r *_C inner x (S y)       by (s x) y
+      =_C inner x (complex r \Scaling S y)  by sym ip_scale_right E (complex r) x (S y))) ;
+
+Schema form_value_plus (S T : Operator E) (s : SymmetricOperator E S) (t : SymmetricOperator E T) (x : Vec)
+    : formValue E (fn (x : Vec) => S x + T x) x =_R formValue E S x +_R formValue E T x :=
+  form_value_unique E (fn (x : Vec) => S x + T x) (symmetric_plus E S T s t) x (formValue E S x +_R formValue E T x)
+    (calc complex (formValue E S x +_R formValue E T x)
+      =_C complex (formValue E S x) +_C complex (formValue E T x)  by creal_add E (formValue E S x) (formValue E T x)
+      =_C inner x (S x) +_C complex (formValue E T x)              by form_value_real E S s x
+      =_C inner x (S x) +_C inner x (T x)                          by form_value_real E T t x
+      =_C inner x (S x + T x)                                      by sym ip_add_right E x (S x) (T x)) ;
+Schema form_value_minus (S T : Operator E) (s : SymmetricOperator E S) (t : SymmetricOperator E T) (x : Vec)
+    : formValue E (fn (x : Vec) => vsub E (S x) (T x)) x =_R formValue E S x -_R formValue E T x :=
+  form_value_unique E (fn (x : Vec) => vsub E (S x) (T x)) (symmetric_minus E S T s t) x (formValue E S x -_R formValue E T x)
+    (calc complex (formValue E S x -_R formValue E T x)
+      =_C complex (formValue E S x) -_C complex (formValue E T x)
+          by group_hom_sub R C (r. complex r) (r. u. creal_add E r u) (formValue E S x) (formValue E T x)
+      =_C inner x (S x) -_C complex (formValue E T x)              by form_value_real E S s x
+      =_C inner x (S x) -_C inner x (T x)                          by form_value_real E T t x
+      =_C inner x (vsub E (S x) (T x))                             by sym inner_sub_right E x (S x) (T x)) ;
+
+# ---- bounds ----
+
+# |<x, T x>| <= c |x|^2 for all x.
+# Example: T(x1, x2) = (2 x1, -3 x2) on R^2 and c = 3.
+# Counterexample: the same T with c = 2.
+abbrevFm FormWithin (T : Operator E) (c : Real) := (Forall (x : Vec) -> fabs Reals (formValue E T x) <=_R c *_R sqnorm x) ;
+
+Schema form_squares_from_within (T : Operator E) (s : SymmetricOperator E T) (c : Real) (h : FormWithin E T c) : FormSquaresBelow E T c :=
+  (fn (x : Vec) =>
+    (fle_eq Reals (fabs Reals (formValue E T x) *_R fabs Reals (formValue E T x)) (sqabs (inner x (T x)))
+      (c *_R sqnorm x *_R (c *_R sqnorm x)) (c *_R sqnorm x *_R (c *_R sqnorm x))
+      (calc fabs Reals (formValue E T x) *_R fabs Reals (formValue E T x)
+        =_R formValue E T x *_R formValue E T x  by fabs_square Reals (formValue E T x)
+        =_R sqabs (complex (formValue E T x))    by sym modulus_of_real E (formValue E T x)
+        =_R sqabs (inner x (T x))                by form_value_real E T s x in Complex)
+      (refl (c *_R sqnorm x *_R (c *_R sqnorm x)))
+      (fsquare_le Reals (fabs Reals (formValue E T x)) (c *_R sqnorm x) (fabs_nonneg Reals (formValue E T x)) (h x)))) ;
+
+# |T x|^2 <= c <x, T x>, for a positive T with the bound c
+Schema positive_square_small (T : Operator E) (p : IsPositive E T) (c : Real) (c0 : 0_R <=_R c)
+    (h : (Forall (x : Vec) -> formValue E T x <=_R c *_R sqnorm x)) (x : Vec) : sqnorm (T x) <=_R c *_R formValue E T x :=
+  (positive_square_bound E T p c c0
+    (form_squares_from_within E T (fst p) c
+      (fn (y : Vec) =>
+        (transport Real (r. r <=_R c *_R sqnorm y) (formValue E T y) (fabs Reals (formValue E T y))
+          (eq_sym Real (fabs Reals (formValue E T y)) (formValue E T y) (fabs_of_nonneg Reals (formValue E T y) (form_value_nonneg E T p y)))
+          (h y))))
+    x (formValue E T x) (form_value_real E T (fst p) x)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+# ---- limits of numbers, by squares ----
+
+# -c <= t gives -t <= c, and back
+Schema negated_bound (c t : Scalar) (h : - c <= t) : - t <= c :=
+  (fle_eq K (- t) (- t) (- (- c)) c (refl (- t)) (calc - (- c) = c by algebra) (fle_neg K (- c) t h)) ;
+Schema negated_bound_below (t c : Scalar) (h : - t <= c) : - c <= t :=
+  (fle_eq K (- c) (- c) (- (- t)) t (refl (- c)) (calc - (- t) = t by algebra) (fle_neg K (- t) c h)) ;
+
+# t is at most B, if some v(n) <= B are as near to t as one likes
+Schema near_values_below (v : (Pi (n : Nat) -> Scalar)) (t B : Scalar)
+    (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (n : Nat) * ((v n - t) * (v n - t) <= e)))) (b : (Forall (n : Nat) -> v n <= B)) : t <= B :=
+  (or_elim (t <= B) (B < t) (t <= B) (l. l)
+    (l. (false_elim (t <= B)
+        ((fpos_ne_zero K ((t - B) * (t - B)) (fmul_pos K (t - B) (t - B) (fsub_pos K B t l) (fsub_pos K B t l)))
+          (fzero_of_small K ((t - B) * (t - B)) (fsquare_nonneg K (t - B))
+            (e. e0. (exists_elim
+                (n. k. (calc (t - B) * (t - B)
+                    <= (t - v n) * (t - v n)
+                        by (fsquare_le K (t - B) (t - v n) (fst (fsub_pos K B t l))
+                          (fle_eq K (v n + (t - B - v n)) (t - B) (B + (t - B - v n)) (t - v n)
+                            (calc v n + (t - B - v n) = t - B by algebra) (calc B + (t - B - v n) = t - v n by algebra)
+                            (fle_add K (v n) B (t - B - v n) (b n))))
+                    = (v n - t) * (v n - t)  by algebra
+                    <= e                     by k))
+                ((h e) e0)))))))
+    (fle_or_lt K t B)) ;
+
+Schema near_values_above (v : (Pi (n : Nat) -> Scalar)) (t B : Scalar)
+    (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (n : Nat) * ((v n - t) * (v n - t) <= e)))) (b : (Forall (n : Nat) -> B <= v n)) : B <= t :=
+  (or_elim (B <= t) (t < B) (B <= t) (l. l)
+    (l. (false_elim (B <= t)
+        ((fpos_ne_zero K ((B - t) * (B - t)) (fmul_pos K (B - t) (B - t) (fsub_pos K t B l) (fsub_pos K t B l)))
+          (fzero_of_small K ((B - t) * (B - t)) (fsquare_nonneg K (B - t))
+            (e. e0. (exists_elim
+                (n. k. (calc (B - t) * (B - t)
+                    <= (v n - t) * (v n - t)
+                        by fsquare_le K (B - t) (v n - t) (fst (fsub_pos K t B l)) (fle_add K B (v n) (-t) (b n))
+                    <= e  by k))
+                ((h e) e0)))))))
+    (fle_or_lt K B t)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+# a bounded sequence of numbers has a term that no later one exceeds by more than e
+Schema sup_nearly_reached (complete : SupremumLaw K) (v : (Pi (n : Nat) -> Scalar)) (B : Scalar) (b : (Forall (n : Nat) -> v n <= B)) (e : Scalar)
+    (e0 : 0 < e) : (Exists (N : Nat) * (Forall (n : Nat) -> v n - v N <= e)) :=
+  (exists_elim
+    (s. i. (or_elim (Exists (N : Nat) * s - e <= v N) (Not (Exists (N : Nat) * s - e <= v N))
+        (Exists (N : Nat) * (Forall (n : Nat) -> v n - v N <= e))
+        (j. (exists_elim
+            (N. l. (exists_intro (N. (Forall (n : Nat) -> v n - v N <= e)) N
+                (fn (n : Nat) =>
+                  (fle_eq K (v n + (s - e) + (- (s - e) - v N)) (v n - v N) (s + v N + (- (s - e) - v N)) e
+                    (calc v n + (s - e) + (- (s - e) - v N) = v n - v N by algebra)
+                    (calc s + v N + (- (s - e) - v N) = e by algebra)
+                    (fle_add K (v n + (s - e)) (s + v N) (- (s - e) - v N)
+                      (fle_add_both K (v n) s (s - e) (v N) (((fst i) (v n)) (exists_intro (m. v n = v m) n (refl (v n)))) l))))))
+            j))
+        (no. (false_elim (Exists (N : Nat) * (Forall (n : Nat) -> v n - v N <= e))
+            (flt_not_le K (s - e) s (fbelow K s e e0)
+              (((snd i) (s - e))
+                (fn (x : Scalar) (m : (Exists (n : Nat) * x = v n)) =>
+                  (exists_elim
+                    (n. q. (transport Scalar (r. r <= s - e) (v n) x (eq_sym Scalar x (v n) q)
+                        (or_elim (v n <= s - e) (s - e < v n) (v n <= s - e) (y. y)
+                          (y. (false_elim (v n <= s - e) (no (exists_intro (N. s - e <= v N) n (fst y)))))
+                          (fle_or_lt K (v n) (s - e)))))
+                    m))))))
+        (em (Exists (N : Nat) * s - e <= v N))))
+    (((complete (fn (x : Scalar) => (Exists (n : Nat) * x = v n)))
+        (exists_intro (x. (Exists (n : Nat) * x = v n)) (v zero) (exists_intro (n. v zero = v n) zero (refl (v zero)))))
+      (exists_intro (c. (Forall (x : Scalar) (m : (Exists (n : Nat) * x = v n)) -> x <= c)) B
+        (fn (x : Scalar) (m : (Exists (n : Nat) * x = v n)) =>
+          exists_elim (n. q. transport Scalar (r. r <= B) (v n) x (eq_sym Scalar x (v n) q) (b n)) m)))) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# ---- growing sequences of symmetric operators ----
+
+# S(n + 1) - S(n) is positive for each n.
+# Example: S(n) x = x (1 - 1/(n + 1)) on R.
+# Counterexample: S(n) x = x / (n + 1) on R.
+abbrevFm IsGrowingSequence (S : (Pi (n : Nat) -> Operator E)) := (Forall (n : Nat) -> IsPositive E (fn (x : Vec) => vsub E ((S (succ n)) x) ((S n) x))) ;
+
+# S(n) x -> T x for each x.
+# Example: S(n) x = x (1 - 1/(n + 1)) on R and T x = x.
+abbrevFm ConvergesAtEach (S : (Pi (n : Nat) -> Operator E)) (T : Operator E) := (Forall (x : Vec) -> Converges E (fn (n : Nat) => (S n) x) (T x)) ;
+
+Schema growing_step (S T : Operator E) (s : SymmetricOperator E S) (t : SymmetricOperator E T) (p : IsPositive E (fn (x : Vec) => vsub E (T x) (S x)))
+    (x : Vec) : formValue E S x <=_R formValue E T x :=
+  (fle_of_sub Reals (formValue E S x) (formValue E T x)
+    (transport Real (r. 0_R <=_R r) (formValue E (fn (x : Vec) => vsub E (T x) (S x)) x) (formValue E T x -_R formValue E S x)
+      (form_value_minus E T S t s x)
+      (form_value_nonneg E (fn (x : Vec) => vsub E (T x) (S x)) p x))) ;
+
+Schema difference_positive (S T : Operator E) (s : SymmetricOperator E S) (t : SymmetricOperator E T)
+    (h : (Forall (x : Vec) -> formValue E S x <=_R formValue E T x)) : IsPositive E (fn (x : Vec) => vsub E (T x) (S x)) :=
+  (positive_from_values E (fn (x : Vec) => vsub E (T x) (S x)) (symmetric_minus E T S t s)
+    (fn (x : Vec) =>
+      (transport Real (r. 0_R <=_R r) (formValue E T x -_R formValue E S x) (formValue E (fn (x : Vec) => vsub E (T x) (S x)) x)
+        (eq_sym Real (formValue E (fn (x : Vec) => vsub E (T x) (S x)) x) (formValue E T x -_R formValue E S x) (form_value_minus E T S t s x))
+        (fsub_nonneg Reals (formValue E S x) (formValue E T x) (h x))))) ;
+
+Schema values_grow (S : (Pi (n : Nat) -> Operator E)) (s : (Forall (n : Nat) -> SymmetricOperator E (S n))) (g : IsGrowingSequence E S)
+    (n k : Nat) (x : Vec) : formValue E (S n) x <=_R formValue E (S (nadd n k)) x :=
+  (nat_rec (j. formValue E (S n) x <=_R formValue E (S (nadd n j)) x) (fle_refl Reals (formValue E (S n) x))
+    (j. h. (fle_trans Reals (formValue E (S n) x) (formValue E (S (nadd n j)) x) (formValue E (S (succ (nadd n j))) x) h
+        (growing_step E (S (nadd n j)) (S (succ (nadd n j))) (s (nadd n j)) (s (succ (nadd n j))) (g (nadd n j)) x)))
+    k) ;
+
+# <x, (T - S) x> <= 2 c |x|^2
+Schema difference_within (S T : Operator E) (s : SymmetricOperator E S) (t : SymmetricOperator E T) (c : Real) (hS : FormWithin E S c) (hT : FormWithin E T c)
+    (x : Vec) : formValue E (fn (x : Vec) => vsub E (T x) (S x)) x <=_R (c +_R c) *_R sqnorm x :=
+  (fle_eq Reals (formValue E T x +_R gneg R (formValue E S x)) (formValue E (fn (x : Vec) => vsub E (T x) (S x)) x)
+    (c *_R sqnorm x +_R c *_R sqnorm x) ((c +_R c) *_R sqnorm x)
+    (eq_sym Real (formValue E (fn (x : Vec) => vsub E (T x) (S x)) x) (formValue E T x +_R gneg R (formValue E S x)) (form_value_minus E T S t s x))
+    (eq_sym Real ((c +_R c) *_R sqnorm x) (c *_R sqnorm x +_R c *_R sqnorm x) (ring_distrib_right (ring Reals) c c (sqnorm x)))
+    (fle_add_both Reals (formValue E T x) (c *_R sqnorm x) (gneg R (formValue E S x)) (c *_R sqnorm x)
+      (fle_trans Reals (formValue E T x) (fabs Reals (formValue E T x)) (c *_R sqnorm x) (fle_abs Reals (formValue E T x)) (hT x))
+      (fle_trans Reals (gneg R (formValue E S x)) (fabs Reals (formValue E S x)) (c *_R sqnorm x) (fneg_le_abs Reals (formValue E S x)) (hS x)))) ;
+
+# |S(n + k) x - S(n) x|^2 <= 2 c (<x, S(n + k) x> - <x, S(n) x>)
+Schema growing_distance (S : (Pi (n : Nat) -> Operator E)) (s : (Forall (n : Nat) -> SymmetricOperator E (S n))) (g : IsGrowingSequence E S)
+    (c : Real) (c0 : 0_R <=_R c) (h : (Forall (n : Nat) -> FormWithin E (S n) c)) (n k : Nat) (x : Vec)
+    : dsq E ((S (nadd n k)) x) ((S n) x) <=_R (c +_R c) *_R (formValue E (S (nadd n k)) x -_R formValue E (S n) x) :=
+  (transport Real (r. dsq E ((S (nadd n k)) x) ((S n) x) <=_R (c +_R c) *_R r) (formValue E (fn (x : Vec) => vsub E ((S (nadd n k)) x) ((S n) x)) x)
+    (formValue E (S (nadd n k)) x -_R formValue E (S n) x)
+    (form_value_minus E (S (nadd n k)) (S n) (s (nadd n k)) (s n) x)
+    (positive_square_small E (fn (x : Vec) => vsub E ((S (nadd n k)) x) ((S n) x))
+      (difference_positive E (S n) (S (nadd n k)) (s n) (s (nadd n k)) (fn (x : Vec) => values_grow E S s g n k x))
+      (c +_R c) (fadd_nonneg Reals c c c0 c0)
+      (fn (x : Vec) => difference_within E (S n) (S (nadd n k)) (s n) (s (nadd n k)) c (h n) (h (nadd n k)) x)
+      x)) ;
+
+Schema value_distance (S T : Operator E) (s : SymmetricOperator E S) (t : SymmetricOperator E T) (x : Vec)
+    : (formValue E S x -_R formValue E T x) *_R (formValue E S x -_R formValue E T x) =_R sqabs (csub E (inner x (S x)) (inner x (T x))) :=
+  calc (formValue E S x -_R formValue E T x) *_R (formValue E S x -_R formValue E T x)
+    =_R sqabs (complex (formValue E S x -_R formValue E T x))  by sym modulus_of_real E (formValue E S x -_R formValue E T x)
+    =_R sqabs (complex (formValue E S x) -_C complex (formValue E T x))
+        by group_hom_sub R C (r. complex r) (r. u. creal_add E r u) (formValue E S x) (formValue E T x) in Complex
+    =_R sqabs (inner x (S x) -_C complex (formValue E T x))    by form_value_real E S s x in Complex
+    =_R sqabs (inner x (S x) -_C inner x (T x))                by form_value_real E T t x in Complex ;
+
+# the limit of the values <x, S(n) x> is <x, T x>
+Schema form_values_near (S : (Pi (n : Nat) -> Operator E)) (s : (Forall (n : Nat) -> SymmetricOperator E (S n))) (T : Operator E) (t : SymmetricOperator E T)
+    (l : ConvergesAtEach E S T) (x : Vec) (e : Real) (e0 : pos E e)
+    : (Exists (n : Nat) * (formValue E (S n) x -_R formValue E T x) *_R (formValue E (S n) x -_R formValue E T x) <=_R e) :=
+  (exists_elim
+    (N. i. (exists_intro (n. (formValue E (S n) x -_R formValue E T x) *_R (formValue E (S n) x -_R formValue E T x) <=_R e) N
+        (transport Real (r. r <=_R e) (sqabs (csub E (inner x ((S N) x)) (inner x (T x))))
+          ((formValue E (S N) x -_R formValue E T x) *_R (formValue E (S N) x -_R formValue E T x))
+          (eq_sym Real ((formValue E (S N) x -_R formValue E T x) *_R (formValue E (S N) x -_R formValue E T x)) (sqabs (csub E (inner x ((S N) x)) (inner x (T x))))
+            (value_distance E (S N) T (s N) t x))
+          (i zero))))
+    ((limit_of_products E (fn (n : Nat) => x) (fn (n : Nat) => (S n) x) x (T x) (same_vector_converges E x) (l x)) e e0)) ;
+
+Schema limit_value_below (S : (Pi (n : Nat) -> Operator E)) (s : (Forall (n : Nat) -> SymmetricOperator E (S n))) (T : Operator E) (t : SymmetricOperator E T)
+    (l : ConvergesAtEach E S T) (x : Vec) (B : Real) (b : (Forall (n : Nat) -> formValue E (S n) x <=_R B)) : formValue E T x <=_R B :=
+  (near_values_below Reals (fn (n : Nat) => formValue E (S n) x) (formValue E T x) B (fn (e : Real) (e0 : pos E e) => form_values_near E S s T t l x e e0) b) ;
+
+Schema limit_value_above (S : (Pi (n : Nat) -> Operator E)) (s : (Forall (n : Nat) -> SymmetricOperator E (S n))) (T : Operator E) (t : SymmetricOperator E T)
+    (l : ConvergesAtEach E S T) (x : Vec) (B : Real) (b : (Forall (n : Nat) -> B <=_R formValue E (S n) x)) : B <=_R formValue E T x :=
+  (near_values_above Reals (fn (n : Nat) => formValue E (S n) x) (formValue E T x) B (fn (e : Real) (e0 : pos E e) => form_values_near E S s T t l x e e0) b) ;
+
+Schema limit_within (S : (Pi (n : Nat) -> Operator E)) (s : (Forall (n : Nat) -> SymmetricOperator E (S n))) (T : Operator E) (t : SymmetricOperator E T)
+    (l : ConvergesAtEach E S T) (c : Real) (h : (Forall (n : Nat) -> FormWithin E (S n) c)) : FormWithin E T c :=
+  (fn (x : Vec) =>
+    fabs_le Reals (formValue E T x) (c *_R sqnorm x)
+      (limit_value_below E S s T t l x (c *_R sqnorm x)
+        (fn (n : Nat) =>
+          fle_trans Reals (formValue E (S n) x) (fabs Reals (formValue E (S n) x)) (c *_R sqnorm x) (fle_abs Reals (formValue E (S n) x)) (h n x)))
+      (negated_bound Reals (c *_R sqnorm x) (formValue E T x)
+        (limit_value_above E S s T t l x (gneg R (c *_R sqnorm x))
+          (fn (n : Nat) =>
+            negated_bound_below Reals (formValue E (S n) x) (c *_R sqnorm x)
+              (fle_trans Reals (gneg R (formValue E (S n) x)) (fabs Reals (formValue E (S n) x)) (c *_R sqnorm x) (fneg_le_abs Reals (formValue E (S n) x))
+                (h n x)))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+
+Schema growing_cauchy (sup : SupremumLaw Reals) (S : (Pi (n : Nat) -> Operator E)) (s : (Forall (n : Nat) -> SymmetricOperator E (S n)))
+    (g : IsGrowingSequence E S) (c : Real) (c0 : 0_R <=_R c) (h : (Forall (n : Nat) -> FormWithin E (S n) c)) (x : Vec)
+    : IsCauchy E (fn (n : Nat) => (S n) x) :=
+  (fn (e : Real) (e0 : pos E e) =>
+    (exists_elim
+      (d. i. (exists_elim
+          (N. j. (exists_intro (N. TailSmall E (fn (n : Nat) => (S n) x) e N) N
+              ((fn (near : (Forall (k : Nat) -> dsq E ((S (nadd N k)) x) ((S N) x) <=_R quarterReal E e)) =>
+                  (fn (k m : Nat) =>
+                    dsq_near_trans E ((S (nadd N k)) x) ((S N) x) ((S (nadd N m)) x) e (near k)
+                      (dsq_near_flip E ((S (nadd N m)) x) ((S N) x) (quarterReal E e) (near m))))
+                (fn (k : Nat) =>
+                  (fle_trans Reals (dsq E ((S (nadd N k)) x) ((S N) x)) ((c +_R c) *_R (formValue E (S (nadd N k)) x -_R formValue E (S N) x)) (quarterReal E e)
+                    (growing_distance E S s g c c0 h N k x)
+                    (fle_trans Reals ((c +_R c) *_R (formValue E (S (nadd N k)) x -_R formValue E (S N) x)) ((c +_R c) *_R d) (quarterReal E e)
+                      (fmul_le Reals (formValue E (S (nadd N k)) x -_R formValue E (S N) x) d (c +_R c) (fadd_nonneg Reals c c c0 c0) (j (nadd N k)))
+                      (snd i)))))))
+          (sup_nearly_reached em Reals sup (fn (n : Nat) => formValue E (S n) x) (c *_R sqnorm x)
+            (fn (n : Nat) => fle_trans Reals (formValue E (S n) x) (fabs Reals (formValue E (S n) x)) (c *_R sqnorm x) (fle_abs Reals (formValue E (S n) x)) (h n x))
+            d (fst i))))
+      (short_enough Reals (c +_R c) (fadd_nonneg Reals c c c0 c0) (quarterReal E e) (fquarter_pos Reals e e0)))) ;
+
+# A growing sequence of symmetric operators with a common bound has a limit T at each vector.
+Schema growing_operators_converge (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (S : (Pi (n : Nat) -> Operator E))
+    (s : (Forall (n : Nat) -> SymmetricOperator E (S n))) (g : IsGrowingSequence E S) (c : Real) (c0 : 0_R <=_R c)
+    (b : (Forall (n : Nat) -> FormWithin E (S n) c)) : (Exists (T : Operator E) * ConvergesAtEach E S T) :=
+  ((uc (fn (x y : Vec) => Converges E (fn (n : Nat) => (S n) x) y))
+    (fn (x : Vec) =>
+      (exists_elim
+        (y. l. (exists_intro
+            (y. Both (Converges E (fn (n : Nat) => (S n) x) y) (Forall (z : Vec) (k : Converges E (fn (n : Nat) => (S n) x) z) -> z = y))
+            y
+            (both (Converges E (fn (n : Nat) => (S n) x) y) (Forall (z : Vec) (k : Converges E (fn (n : Nat) => (S n) x) z) -> z = y) l
+              (fn (z : Vec) (k : Converges E (fn (n : Nat) => (S n) x) z) => sequence_limit_unique E (fn (n : Nat) => (S n) x) z y k l))))
+        (((complete_for_sequences E (snd h)) (fn (n : Nat) => (S n) x)) (growing_cauchy em E (fst h) S s g c c0 b x))))) ;
+
+End ;

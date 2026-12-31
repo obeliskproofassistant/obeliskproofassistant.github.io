@@ -1,0 +1,108 @@
+# texts/schroedinger/heat_uniqueness.obt
+# Bounded solutions of the heat equation are determined by their start: from chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   heat_uniqueness   u and v solve u_t = sum of the second derivatives on R^m for 0 < t <= T, are continuous and bounded for 0 <= t <= T, and agree for t = 0:
+#                     then u = v for 0 <= t <= T
+#
+# It is the maximum principle (strip_principle.obt) for u - v and for v - u.
+use "strip_principle.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (Pi (h : Scalar) -> Scalar) ;
+Schema same_rate (w N N' : Line) (c c' : Scalar) (s : (Forall (h : Scalar) -> N h = N' h)) (e : c = c') (r : HasRate K w N c) : HasRate K w N' c' :=
+  (fn (d : Scalar) (d0 : 0 < d) => (exists_elim (q. b. (exists_intro (q. Both (0 < q) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= q) -> |N' h - w h * c'| <= w h * d)) q
+    (both (0 < q) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= q) -> |N' h - w h * c'| <= w h * d) (fst b) (fn (h : Scalar) (h0 : 0 < h) (l : h <= q) =>
+      (fle_eq K (|N h - w h * c|) (|N' h - w h * c'|) (w h * d) (w h * d) (eq_map2 Scalar Scalar Scalar (y. z. |y - w h * z|) (N h) (N' h) c c' (s h) e) (refl (w h * d)) ((snd b) h h0 l)))))) (r d d0))) ;
+Schema two_gaps (p q p' q' : Scalar) : (p - q) - (p' - q') = (p - p') - (q - q') := (calc (p - q) - (p' - q') = (p - p') - (q - q') by algebra) ;
+Schema three_gaps (p q s p' q' s' : Scalar) : (p + q - (s + s)) - (p' + q' - (s' + s')) = (p - p') + (q - q') - ((s - s') + (s - s')) := (calc (p + q - (s + s)) - (p' + q' - (s' + s')) = (p - p') + (q - q') - ((s - s') + (s - s')) by algebra) ;
+Schema minus_speeds (c c' : Scalar) : -(c) - (-(c')) = -(c - c') := (calc -(c) - (-(c')) = -(c - c') by algebra) ;
+Schema gap_sum_step (p q s s' : Scalar) : (p - q) + (s - s') = (p + s) - (q + s') := (calc (p - q) + (s - s') = (p + s) - (q + s') by algebra) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : (Pi (j : Nat) -> (el (vecs E)))) (r : Nat) ;
+open normed_signs K ;
+let Motion := (Pi (x : Vec E) (t : Scalar) -> Scalar) ;
+let Slopes := (Pi (j : Nat) -> Scalar) ;
+# u_t(x, t) = sum of the second derivatives of u along the a(j), with the slope in t from the past and symmetric second slopes.
+# Example: u(x, t) = e^(-t) sin x on the line.
+# Counterexample: u(x, t) = t.
+abbrevFm IsHeatAt (u : Motion) (x : Vec E) (t : Scalar) := (Exists (c : Scalar) (b : Slopes) * Both (Both (HasPastSlope K E a r u x t c) (Forall (j : Nat) -> HasSecondSlope K E a r u j x t (b j))) (c = slopeSum K E a r b r)) ;
+Schema slope_sum_minus (b b' : Slopes) (k : Nat) : slopeSum K E a r b k - slopeSum K E a r b' k = slopeSum K E a r (fn (j : Nat) => b j - b' j) k :=
+  (nat_rec (k. slopeSum K E a r b k - slopeSum K E a r b' k = slopeSum K E a r (fn (j : Nat) => b j - b' j) k) (calc 0 - 0 = 0 by algebra)
+    (k. h. (eq_trans Scalar ((slopeSum K E a r b k + b k) - (slopeSum K E a r b' k + b' k)) ((slopeSum K E a r b k - slopeSum K E a r b' k) + (b k - b' k)) (slopeSum K E a r (fn (j : Nat) => b j - b' j) k + (b k - b' k))
+      (eq_sym Scalar ((slopeSum K E a r b k - slopeSum K E a r b' k) + (b k - b' k)) ((slopeSum K E a r b k + b k) - (slopeSum K E a r b' k + b' k)) (gap_sum_step K (slopeSum K E a r b k) (slopeSum K E a r b' k) (b k) (b' k)))
+      (eq_map Scalar Scalar (z. z + (b k - b' k)) (slopeSum K E a r b k - slopeSum K E a r b' k) (slopeSum K E a r (fn (j : Nat) => b j - b' j) k) h))) k) ;
+Section (u v : Motion) (x : Vec E) (t : Scalar) ;
+let w := (fn (x : Vec E) (t : Scalar) => (u x) t - (v x) t) ;
+Schema past_slope_minus (c c' : Scalar) (p : HasPastSlope K E a r u x t c) (p' : HasPastSlope K E a r v x t c') : HasPastSlope K E a r w x t (c - c') :=
+  (same_rate K (fn (h : Scalar) => h) (fn (h : Scalar) => pastGap K E a r u x t h - pastGap K E a r v x t h) (fn (h : Scalar) => pastGap K E a r w x t h) (-(c) - (-(c'))) (-(c - c'))
+    (fn (h : Scalar) => (two_gaps K ((u x) (t - h)) ((u x) t) ((v x) (t - h)) ((v x) t))) (minus_speeds K c c')
+    (rate_minus K (fn (h : Scalar) => h) (fn (h : Scalar) => pastGap K E a r u x t h) (fn (h : Scalar) => pastGap K E a r v x t h) (-(c)) (-(c')) p p')) ;
+Schema second_slope_minus (j : Nat) (c c' : Scalar) (p : HasSecondSlope K E a r u j x t c) (p' : HasSecondSlope K E a r v j x t c') : HasSecondSlope K E a r w j x t (c - c') :=
+  (same_rate K (fn (h : Scalar) => h * h) (fn (h : Scalar) => sideGap K E a r u j x t h - sideGap K E a r v j x t h) (fn (h : Scalar) => sideGap K E a r w j x t h) (c - c') (c - c')
+    (fn (h : Scalar) => (three_gaps K ((u (x +_E (scaled E h (a j)))) t) ((u (x -_E (scaled E h (a j)))) t) ((u x) t) ((v (x +_E (scaled E h (a j)))) t) ((v (x -_E (scaled E h (a j)))) t) ((v x) t))) (refl (c - c'))
+    (rate_minus K (fn (h : Scalar) => h * h) (fn (h : Scalar) => sideGap K E a r u j x t h) (fn (h : Scalar) => sideGap K E a r v j x t h) c c' p p')) ;
+Schema heat_minus (hu : IsHeatAt K E a r u x t) (hv : IsHeatAt K E a r v x t) : IsHeatBelow K E a r w x t :=
+  (exists_elim (c. m. (exists_elim (b. d. (exists_elim (c'. m'. (exists_elim (b'. d'.
+      (exists_intro (c. (Exists (b : Slopes) * Both (Both (HasPastSlope K E a r w x t c) (Forall (j : Nat) -> HasSecondSlope K E a r w j x t (b j))) (c <= slopeSum K E a r b r))) (c - c')
+        (exists_intro (b. Both (Both (HasPastSlope K E a r w x t (c - c')) (Forall (j : Nat) -> HasSecondSlope K E a r w j x t (b j))) (c - c' <= slopeSum K E a r b r)) (fn (j : Nat) => b j - b' j)
+          (both (Both (HasPastSlope K E a r w x t (c - c')) (Forall (j : Nat) -> HasSecondSlope K E a r w j x t (b j - b' j))) (c - c' <= slopeSum K E a r (fn (j : Nat) => b j - b' j) r)
+            (both (HasPastSlope K E a r w x t (c - c')) (Forall (j : Nat) -> HasSecondSlope K E a r w j x t (b j - b' j)) (past_slope_minus K E a r u v x t c c' (fst (fst d)) (fst (fst d'))) (fn (j : Nat) => (second_slope_minus K E a r u v x t j (b j) (b' j) ((snd (fst d)) j) ((snd (fst d')) j))))
+            (fle_of_eq K (c - c') (slopeSum K E a r (fn (j : Nat) => b j - b' j) r) (eq_trans Scalar (c - c') (slopeSum K E a r b r - slopeSum K E a r b' r) (slopeSum K E a r (fn (j : Nat) => b j - b' j) r)
+              (eq_map2 Scalar Scalar Scalar (y. z. y - z) c (slopeSum K E a r b r) c' (slopeSum K E a r b' r) (snd d) (snd d')) (slope_sum_minus K E a r b b' r)))))))
+    m')) hv)) m)) hu) ;
+End ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (D : (Pi (x : (el (vecs E))) -> prop)) ;
+open normed_signs K ;
+# For x in D and e > 0 there is an r > 0 with |u(y) - u(x)| <= e for all y in D with |y - x| <= r.
+# Example: u(x) = x^2 on the line.
+# Counterexample: u(x) = 0 for x <= 0, u(x) = 1 for x > 0 on the line.
+abbrevFm IsContinuousPart (u : (Pi (x : Vec E) -> Scalar)) := (Forall (x : Vec E) (a : D x) (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (y : Vec E) (b : D y) (l : |y -_E x|_E <= r) -> |u y - u x| <= e))) ;
+Schema gap_step (p p' q q' e : Scalar) (l : |p' - p| <= half * e) (l' : |q' - q| <= half * e) : p' - q' <= p - q + e :=
+  (minus_step K p p' q q' (half * e) (half * e) e (below_by_gap K p' p (half * e) l) (below_by_gap K q q' (half * e) (fle_eq K (|q' - q|) (|q - q'|) (half * e) (half * e) (eq_trans Scalar (|q' - q|) (| -(q - q')|) (|q - q'|) (eq_map Scalar Scalar (z. |z|) (q' - q) (-(q - q')) (calc q' - q = -(q - q') by algebra)) (fabs_neg K (q - q'))) (refl (half * e)) l')) (fhalf_sum K e)) ;
+Schema continuous_minus_upper (u v : (Pi (x : Vec E) -> Scalar)) (cu : IsContinuousPart K E D u) (cv : IsContinuousPart K E D v) : IsUpperContinuous K E D (fn (x : Vec E) => u x - v x) :=
+  (fn (x : Vec E) (a : D x) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. b. (exists_elim (s. c. (exists_elim (q. m. (exists_intro (r. Both (0 < r) (Forall (y : Vec E) (b : D y) (l : |y -_E x|_E <= r) -> u y - v y <= u x - v x + e)) q
+      (both (0 < q) (Forall (y : Vec E) (b : D y) (l : |y -_E x|_E <= q) -> u y - v y <= u x - v x + e) (fst m)
+        (fn (y : Vec E) (d : D y) (l : |y -_E x|_E <= q) => (gap_step K E D (u x) (u y) (v x) (v y) e ((snd b) y d (fle_trans K (|y -_E x|_E) q r l (fst (snd m)))) ((snd c) y d (fle_trans K (|y -_E x|_E) q s l (snd (snd m)))))))))
+    (positive_below_both K r s (fst b) (fst c)))) (cv x a (half * e) (fhalf_of_pos K e e0)))) (cu x a (half * e) (fhalf_of_pos K e e0)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (m : Nat) (dc : (DependentChoice (NumberedOf (Pi (x : (el (vecs (normedPower K (succ m))))) -> prop)))) (cc : CountableChoice (el (vecs (normedPower K (succ m))))) (T M : (rel (ring K))) ;
+open normed_signs K ;
+let E := (normedPower K m) ;
+let P := (normedProduct K E (fieldNormed K)) ;
+let a := (axes K m) ;
+let strip := (timeStrip K E a m T) ;
+let Motion := (Pi (x : Vec E) (t : Scalar) -> Scalar) ;
+# u solves the heat equation for 0 < t <= T, is continuous on 0 <= t <= T, and |u| <= M there.
+# Example: u(x, t) = e^(-t) sin x on the line, with M = 1.
+# Counterexample: u(x, t) = x^2 + 2 t on the line, for each M: it is not bounded.
+abbrevFm IsBoundedSolution (u : Motion) := Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T) -> IsHeatAt K E a m u x t)
+  (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) -> |(u x) t| <= M) (IsContinuousPart K P (pairPart K E a m strip) (onPairs K E a m strip u))) ;
+Section (u v : Motion) (hu : IsBoundedSolution em K complete m dc cc T M u) (hv : IsBoundedSolution em K complete m dc cc T M v) (start : (Forall (x : Vec E) -> (u x) 0 = (v x) 0)) ;
+let w := (fn (x : Vec E) (t : Scalar) => (u x) t - (v x) t) ;
+let DS := (pairPart K E a m strip) ;
+Schema solutions_upper : IsUpperContinuous K P DS (onPairs K E a m strip w) :=
+  (same_upper K P DS (fn (z : Vec P) => (onPairs K E a m strip u) z - (onPairs K E a m strip v) z) (onPairs K E a m strip w) (fn (z : Vec P) => (gap_on_pairs K E a m strip strip u v z))
+    (continuous_minus_upper K P DS (onPairs K E a m strip u) (onPairs K E a m strip v) (snd (snd hu)) (snd (snd hv)))) ;
+Schema solutions_bounded (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) : (u x) t - (v x) t <= M + M :=
+  (fle_trans K ((u x) t - (v x) t) (|(u x) t| + |(v x) t|) (M + M) (fle_trans K ((u x) t - (v x) t) (|(u x) t - (v x) t|) (|(u x) t| + |(v x) t|) (fle_abs K ((u x) t - (v x) t)) (abs_gap_below K ((u x) t) ((v x) t)))
+    (fle_add_both K (|(u x) t|) M (|(v x) t|) M ((fst (snd hu)) x t t0 l) ((fst (snd hv)) x t t0 l))) ;
+Schema solutions_start (x : Vec E) : (u x) 0 - (v x) 0 <= 0 := (fle_of_eq K ((u x) 0 - (v x) 0) 0 (eq_trans Scalar ((u x) 0 - (v x) 0) ((v x) 0 - (v x) 0) 0 (eq_map Scalar Scalar (z. z - (v x) 0) ((u x) 0) ((v x) 0) (start x)) (calc (v x) 0 - (v x) 0 = 0 by algebra))) ;
+Schema solution_below (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) : (u x) t - (v x) t <= 0 :=
+  (heat_maximum_principle em K complete m dc cc T w (M + M) 0
+    (both (Forall (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T) -> IsHeatBelow K E a m w x t) (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) -> (u x) t - (v x) t <= M + M) (Forall (x : Vec E) -> (u x) 0 - (v x) 0 <= 0))
+      (fn (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T) => (heat_minus K E a m u v x t ((fst hu) x t t0 l) ((fst hv) x t t0 l)))
+      (both (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) -> (u x) t - (v x) t <= M + M) (Forall (x : Vec E) -> (u x) 0 - (v x) 0 <= 0)
+        (fn (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) => (solutions_bounded em K complete m dc cc T M u v hu hv start x t t0 l)) (fn (x : Vec E) => (solutions_start em K complete m dc cc T M u v hu hv start x))))
+    (solutions_upper em K complete m dc cc T M u v hu hv start) x t t0 l) ;
+End ;
+Schema below_of_gap (p q : Scalar) (l : p - q <= 0) : p <= q := (fle_eq K (p - q + q) p (0 + q) q (calc p - q + q = p by algebra) (calc 0 + q = q by algebra) (fle_add K (p - q) 0 q l)) ;
+# Two bounded solutions with the same start are the same.
+Schema heat_uniqueness (u v : Motion) (hu : IsBoundedSolution em K complete m dc cc T M u) (hv : IsBoundedSolution em K complete m dc cc T M v) (start : (Forall (x : Vec E) -> (u x) 0 = (v x) 0)) (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) : (u x) t = (v x) t :=
+  (fle_antisym K ((u x) t) ((v x) t) (below_of_gap em K complete m dc cc T M ((u x) t) ((v x) t) (solution_below em K complete m dc cc T M u v hu hv start x t t0 l))
+    (below_of_gap em K complete m dc cc T M ((v x) t) ((u x) t) (solution_below em K complete m dc cc T M v u hv hu (fn (x : Vec E) => (eq_sym Scalar ((u x) 0) ((v x) 0) (start x))) x t t0 l))) ;
+End ;

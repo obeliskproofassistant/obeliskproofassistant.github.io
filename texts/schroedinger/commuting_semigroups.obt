@@ -1,0 +1,163 @@
+# texts/schroedinger/commuting_semigroups.obt
+# The product W(t) = S(t) T(t) of two commuting semigroups of symmetric contractions is one again, and its operator extends the sum of the two operators: if
+# S(t) x = x - t y + o(t) and T(t) x = x - t z + o(t), then W(t) x = x - t (y + z) + o(t). From chapter 2 of the author's thesis on Schroedinger operators (#19),
+# where the heat semigroup of R^d is the product of those of the directions.
+#
+#   IsHeatLike T          T(t) is linear, T(0) = 1, T(s + t) = T(s) T(t), |T(t) x| <= |x|, T(t) x -> x for t -> 0, and each T(t) with t >= 0 is symmetric
+#   product_heat_like     S(t) T(t) is such a family, if S and T are and commute
+#   heat_like_generated   such a family is e^(-tA) for a self-adjoint A >= 0 with a dense domain (IsHeatSemigroup)
+#   product_slope         the statement on the operators
+#   product_commutes      an operator C(t) that commutes with S(s) and T(s) commutes with S(s) T(s)
+use "semigroup_generator.obt";
+use "unitary_group.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (S T : TimeFamily K E) (lS : FamilyLinear K E S) (lT : FamilyLinear K E T) (gS : IsSemigroup K E S) (gT : IsSemigroup K E T)
+  (cS : IsContraction K E S) (cT : IsContraction K E T) (com : (Forall (s t : (rel (ring K))) (s0 : (fle K (rzero (ring K)) s)) (t0 : (fle K (rzero (ring K)) t)) (x : (el (vecs E))) -> (Id (el (vecs E)) ((S s) ((T t) x)) ((T t) ((S s) x))))) ;
+open normed_signs K ;
+let Prod := (fn (t : (rel (ring K))) => (fn (x : (el (vecs E))) => ((S t) ((T t) x)))) ;
+Schema product_linear : FamilyLinear K E Prod :=
+  (fn (t : Scalar) => (both (Forall (x y : Vec E) -> (S t) ((T t) (x +_E y)) =_E (S t) ((T t) x) +_E (S t) ((T t) y)) (Forall (c : Scalar) (x : Vec E) -> (S t) ((T t) (c \Scaling_E x)) =_E c \Scaling_E ((S t) ((T t) x)))
+    (fn (x y : Vec E) => (eq_trans (Vec E) ((S t) ((T t) (x +_E y))) ((S t) ((T t) x +_E (T t) y)) ((S t) ((T t) x) +_E (S t) ((T t) y)) (eq_map (Vec E) (Vec E) (z. (S t) z) ((T t) (x +_E y)) ((T t) x +_E (T t) y) ((fst (lT t)) x y)) ((fst (lS t)) ((T t) x) ((T t) y))))
+    (fn (c : Scalar) (x : Vec E) => (eq_trans (Vec E) ((S t) ((T t) (c \Scaling_E x))) ((S t) (c \Scaling_E ((T t) x))) (c \Scaling_E ((S t) ((T t) x))) (eq_map (Vec E) (Vec E) (z. (S t) z) ((T t) (c \Scaling_E x)) (c \Scaling_E ((T t) x)) ((snd (lT t)) c x)) ((snd (lS t)) c ((T t) x)))))) ;
+Schema product_starts (x : Vec E) : (S 0) ((T 0) x) =_E x :=
+  (eq_trans (Vec E) ((S 0) ((T 0) x)) ((T 0) x) x ((fst gS) ((T 0) x)) ((fst gT) x)) ;
+Schema product_law (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) : (S (s + t)) ((T (s + t)) x) =_E (S s) ((T s) ((S t) ((T t) x))) :=
+  (eq_trans (Vec E) ((S (s + t)) ((T (s + t)) x)) ((S s) ((S t) ((T s) ((T t) x)))) ((S s) ((T s) ((S t) ((T t) x))))
+    (eq_trans (Vec E) ((S (s + t)) ((T (s + t)) x)) ((S (s + t)) ((T s) ((T t) x))) ((S s) ((S t) ((T s) ((T t) x)))) (eq_map (Vec E) (Vec E) (z. (S (s + t)) z) ((T (s + t)) x) ((T s) ((T t) x)) ((snd gT) s t s0 t0 x)) ((snd gS) s t s0 t0 ((T s) ((T t) x))))
+    (eq_map (Vec E) (Vec E) (z. (S s) z) ((S t) ((T s) ((T t) x))) ((T s) ((S t) ((T t) x))) (com t s t0 s0 ((T t) x)))) ;
+Schema product_semigroup : IsSemigroup K E Prod :=
+  (both (Forall (x : Vec E) -> (S 0) ((T 0) x) =_E x) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (S (s + t)) ((T (s + t)) x) =_E (S s) ((T s) ((S t) ((T t) x))))
+    (fn (x : Vec E) => (product_starts K E S T lS lT gS gT cS cT com x)) (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) => (product_law K E S T lS lT gS gT cS cT com s t s0 t0 x))) ;
+Schema product_contraction : IsContraction K E Prod :=
+  (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => (fle_trans K (|(S t) ((T t) x)|_E) (1 * |(T t) x|_E) (1 * |x|_E) ((cS t t0) ((T t) x))
+    (fmul_le K (|(T t) x|_E) (|x|_E) 1 (fst (fzero_lt_one K)) (fle_eq K (|(T t) x|_E) (|(T t) x|_E) (1 * |x|_E) (|x|_E) (refl (|(T t) x|_E)) (rone_left (ring K) (|x|_E)) ((cT t t0) x))))) ;
+# S(t) takes near vectors to near vectors.
+Schema factor_near (e t : Scalar) (t0 : 0 <= t) (x y : Vec E) (n : IsNear K E e x y) : IsNear K E e ((S t) x) ((S t) y) :=
+  (fle_eq K (|(S t) (x -_E y)|_E) (|(S t) x -_E (S t) y|_E) e e (norm_eq K E ((S t) (x -_E y)) ((S t) x -_E (S t) y) (linear_sub K E E (S t) (lS t) x y)) (refl e)
+    (fle_trans K (|(S t) (x -_E y)|_E) (|x -_E y|_E) e (fle_eq K (|(S t) (x -_E y)|_E) (|(S t) (x -_E y)|_E) (1 * |x -_E y|_E) (|x -_E y|_E) (refl (|(S t) (x -_E y)|_E)) (rone_left (ring K) (|x -_E y|_E)) ((cS t t0) (x -_E y))) n)) ;
+Section (qS : StronglyContinuous K E S) (qT : StronglyContinuous K E T) ;
+Schema product_continuous : StronglyContinuous K E Prod :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => (exists_elim (d1. h1. (exists_elim (d2. h2. (exists_elim
+      (d. k. (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((S h) ((T h) x)) x)) d
+        (both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((S h) ((T h) x)) x) (fst k)
+          (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) => (transport Scalar (r. IsNear K E r ((S h) ((T h) x)) x) (half * e + half * e) e (fhalf_sum K e)
+            (near_trans K E (half * e) (half * e) ((S h) ((T h) x)) ((S h) x) x (factor_near K E S T lS lT gS gT cS cT com (half * e) h h0 ((T h) x) x ((snd h2) h h0 (fle_trans K h d d2 i (snd (snd k))))) ((snd h1) h h0 (fle_trans K h d d1 i (fst (snd k))))))))))
+      (smaller_above K d1 d2 0 (fst h1) (fst h2)))) (qT x (half * e) (fhalf_of_pos K e e0)))) (qS x (half * e) (fhalf_of_pos K e e0)))) ;
+# ---- the operator of the product ----
+Schema two_steps_joined (h : Scalar) (x y z : Vec E) : (x -_E h \Scaling_E y) -_E h \Scaling_E z =_E x -_E h \Scaling_E (y +_E z) :=
+  (eq_trans (Vec E) ((x -_E h \Scaling_E y) -_E h \Scaling_E z) (x -_E (h \Scaling_E y +_E h \Scaling_E z)) (x -_E h \Scaling_E (y +_E z)) (calc (x -_E h \Scaling_E y) -_E h \Scaling_E z =_E x -_E (h \Scaling_E y +_E h \Scaling_E z) by algebra)
+    (eq_map (Vec E) (Vec E) (r. x -_E r) (h \Scaling_E y +_E h \Scaling_E z) (h \Scaling_E (y +_E z)) (eq_sym (Vec E) (h \Scaling_E (y +_E z)) (h \Scaling_E y +_E h \Scaling_E z) (scaled_add K E h y z)))) ;
+Section (x y z : Vec E) (h r : Scalar) (h0 : 0 <= h) (nS : IsNear K E (h * r) ((S h) x) (x -_E h \Scaling_E y)) (nT : IsNear K E (h * r) ((T h) x) (x -_E h \Scaling_E z)) (nz : IsNear K E r ((S h) z) z) ;
+Schema step_through_factor : (S h) (x -_E h \Scaling_E z) =_E (S h) x -_E h \Scaling_E ((S h) z) :=
+  (eq_trans (Vec E) ((S h) (x -_E h \Scaling_E z)) ((S h) x -_E (S h) (h \Scaling_E z)) ((S h) x -_E h \Scaling_E ((S h) z)) (linear_sub K E E (S h) (lS h) x (h \Scaling_E z)) (eq_map (Vec E) (Vec E) (r. (S h) x -_E r) ((S h) (h \Scaling_E z)) (h \Scaling_E ((S h) z)) ((snd (lS h)) h z))) ;
+Schema scaled_near_step : IsNear K E (h * r) (h \Scaling_E ((S h) z)) (h \Scaling_E z) :=
+  (transport Scalar (c. IsNear K E (c * r) (h \Scaling_E ((S h) z)) (h \Scaling_E z)) (|h|) h (fabs_of_nonneg K h h0) (near_scaled K E h r ((S h) z) z nz)) ;
+Schema product_step_near : IsNear K E (h * r + (h * r + h * r)) ((S h) ((T h) x)) (x -_E h \Scaling_E (y +_E z)) :=
+  (near_trans K E (h * r) (h * r + h * r) ((S h) ((T h) x)) ((S h) (x -_E h \Scaling_E z)) (x -_E h \Scaling_E (y +_E z)) (factor_near K E S T lS lT gS gT cS cT com (h * r) h h0 ((T h) x) (x -_E h \Scaling_E z) nT)
+    (near_replaced K E (h * r + h * r) ((S h) x -_E h \Scaling_E ((S h) z)) ((S h) (x -_E h \Scaling_E z)) ((x -_E h \Scaling_E y) -_E h \Scaling_E z) (x -_E h \Scaling_E (y +_E z))
+      (eq_sym (Vec E) ((S h) (x -_E h \Scaling_E z)) ((S h) x -_E h \Scaling_E ((S h) z)) (step_through_factor K E S T lS lT gS gT cS cT com qS qT x y z h r h0 nS nT nz)) (two_steps_joined K E S T lS lT gS gT cS cT com qS qT h x y z)
+      (near_difference K E (h * r) (h * r) ((S h) x) (x -_E h \Scaling_E y) (h \Scaling_E ((S h) z)) (h \Scaling_E z) nS (scaled_near_step K E S T lS lT gS gT cS cT com qS qT x y z h r h0 nS nT nz)))) ;
+End ;
+Schema product_slope_within (x y z : Vec E) (a : HasSlope0 K E S x y) (b : HasSlope0 K E T x z) (e r : Scalar) (r0 : 0 < r) (l : r + r + r < e)
+    : (Exists (d : Scalar) * (Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((S h) ((T h) x)) (x -_E h \Scaling_E (y +_E z))))) :=
+  (exists_elim (d1. h1. (exists_elim (d2. h2. (exists_elim (d3. h3. (exists_elim (d4. h4. (exists_elim
+      (d. k. (exists_intro (d. (Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((S h) ((T h) x)) (x -_E h \Scaling_E (y +_E z))))) d
+        (both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((S h) ((T h) x)) (x -_E h \Scaling_E (y +_E z))) (fst k)
+          (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) => (near_less K E (h * r + (h * r + h * r)) (h * e)
+            (fle_eq K (h * (r + r + r)) (h * r + (h * r + h * r)) (h * e) (h * e) (calc h * (r + r + r) = h * r + (h * r + h * r) by algebra) (refl (h * e)) (fmul_le K (r + r + r) e h h0 (fst l)))
+            ((S h) ((T h) x)) (x -_E h \Scaling_E (y +_E z))
+            (product_step_near K E S T lS lT gS gT cS cT com qS qT x y z h r h0 ((snd h1) h h0 (fle_trans K h d4 d1 (fle_trans K h d d4 i (fst (snd k))) (fst (snd h4)))) ((snd h2) h h0 (fle_trans K h d4 d2 (fle_trans K h d d4 i (fst (snd k))) (snd (snd h4)))) ((snd h3) h h0 (fle_trans K h d d3 i (snd (snd k))))))))))
+      (smaller_above K d4 d3 0 (fst h4) (fst h3)))) (smaller_above K d1 d2 0 (fst h1) (fst h2)))) (qS z r r0)))
+    (b r r0))) (a r r0)) ;
+# The slopes add.
+Schema product_slope (x y z : Vec E) (a : HasSlope0 K E S x y) (b : HasSlope0 K E T x z) : HasSlope0 K E Prod x (y +_E z) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (product_slope_within K E S T lS lT gS gT cS cT com qS qT x y z a b e (half * (half * e)) (fhalf_of_pos K (half * e) (fhalf_of_pos K e e0)) (three_quarters_below K e e0))) ;
+End ;
+End ;
+
+# ---- semigroups of symmetric contractions, and products of several of them ----
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let H := (normedFrom E n nq) ;
+let Motion := (Pi (t : Real) -> Operator E) ;
+# Example: T(t) x = e^(-t) x.
+# Counterexample: the translations T(t) f = f(. + t) of L^2(R): they are not symmetric.
+abbrevFm IsHeatLike (T : (Pi (t : Real) -> Operator E)) :=
+  (Both (FamilyLinear Reals H T) (Both (IsSemigroup Reals H T) (Both (IsContraction Reals H T) (Both (StronglyContinuous Reals H T) (Forall (t : Real) (t0 : 0_R <=_R t) -> SymmetricOperator E (T t)))))) ;
+Schema heat_like_intro (T : Motion) (l : FamilyLinear Reals H T) (g : IsSemigroup Reals H T) (c : IsContraction Reals H T) (q : StronglyContinuous Reals H T) (y : (Forall (t : Real) (t0 : 0_R <=_R t) -> SymmetricOperator E (T t))) : IsHeatLike E n nq T :=
+  (both (FamilyLinear Reals H T) (Both (IsSemigroup Reals H T) (Both (IsContraction Reals H T) (Both (StronglyContinuous Reals H T) (Forall (t : Real) (t0 : 0_R <=_R t) -> SymmetricOperator E (T t))))) l
+    (both (IsSemigroup Reals H T) (Both (IsContraction Reals H T) (Both (StronglyContinuous Reals H T) (Forall (t : Real) (t0 : 0_R <=_R t) -> SymmetricOperator E (T t)))) g
+      (both (IsContraction Reals H T) (Both (StronglyContinuous Reals H T) (Forall (t : Real) (t0 : 0_R <=_R t) -> SymmetricOperator E (T t))) c
+        (both (StronglyContinuous Reals H T) (Forall (t : Real) (t0 : 0_R <=_R t) -> SymmetricOperator E (T t)) q y)))) ;
+Schema heat_like_from_semigroup (G : Relation E) (T : Motion) (g : IsSymmetricSemigroup E n nq G T) : IsHeatLike E n nq T :=
+  (heat_like_intro E n nq T (fst (fst g)) (fst (snd (fst g))) (fst (snd (snd (fst g)))) (fst (snd (snd (snd (fst g))))) (snd g)) ;
+# T(t) = e^(-tA) for a self-adjoint A >= 0 with a dense domain; A is slopeGraph T.
+# Example: T(t) x = e^(-t) x, with A = 1.
+# Counterexample: the translations of L^2(R).
+abbrevFm IsHeatSemigroup (T : (Pi (t : Real) -> Operator E)) :=
+  (Both (IsSymmetricSemigroup E n nq (slopeGraph E n nq T) T) (Both (SelfAdjointGraph E (slopeGraph E n nq T)) (Both (PositiveGraph E (slopeGraph E n nq T)) (DenseDomain E (slopeGraph E n nq T))))) ;
+Schema heat_like_generated (T : Motion) (em : ExcludedMiddle) (hs : HilbertSpace E) (cc : CountableChoice (Path Reals H)) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (h : IsHeatLike E n nq T) : IsHeatSemigroup E n nq T :=
+  (both (IsSymmetricSemigroup E n nq (slopeGraph E n nq T) T) (Both (SelfAdjointGraph E (slopeGraph E n nq T)) (Both (PositiveGraph E (slopeGraph E n nq T)) (DenseDomain E (slopeGraph E n nq T))))
+    (slope_generates E n nq T em hs (fst h) (fst (snd h)) (fst (snd (snd h))) (fst (snd (snd (snd h)))) (snd (snd (snd (snd h)))))
+    (both (SelfAdjointGraph E (slopeGraph E n nq T)) (Both (PositiveGraph E (slopeGraph E n nq T)) (DenseDomain E (slopeGraph E n nq T))) (slope_selfadjoint E n nq T em hs (fst h) (fst (snd h)) (fst (snd (snd h))) (fst (snd (snd (snd h)))) (snd (snd (snd (snd h)))) cc uc)
+      (both (PositiveGraph E (slopeGraph E n nq T)) (DenseDomain E (slopeGraph E n nq T)) (slope_positive E n nq T (fst (snd (snd h))) (snd (snd (snd (snd h))))) (slope_domain_dense E n nq T em hs (fst h) (fst (snd h)) (fst (snd (snd h))) (fst (snd (snd (snd h)))) (snd (snd (snd (snd h)))) cc uc)))) ;
+# S(s) T(t) = T(t) S(s) for all s, t >= 0
+# Example: S = T.
+# Counterexample: on R^2, S(t) = e^(-tA) and T(t) = e^(-tB) for symmetric matrices A and B with A B ≠ B A.
+abbrevFm FamiliesCommute (S T : (Pi (t : Real) -> Operator E)) := (Forall (s t : Real) (s0 : 0_R <=_R s) (t0 : 0_R <=_R t) (x : Vec) -> (S s) ((T t) x) = (T t) ((S s) x)) ;
+Schema identity_heat_like : IsHeatLike E n nq (fn (t : Real) (x : Vec) => x) :=
+  (heat_like_intro E n nq (fn (t : Real) (x : Vec) => x)
+    (fn (t : Real) => (both (Forall (x y : Vec) -> x + y = x + y) (Forall (c : Real) (x : Vec) -> complex c \Scaling x = complex c \Scaling x) (fn (x y : Vec) => (refl (x + y))) (fn (c : Real) (x : Vec) => (refl (complex c \Scaling x)))))
+    (both (Forall (x : Vec) -> x = x) (Forall (s t : Real) (s0 : 0_R <=_R s) (t0 : 0_R <=_R t) (x : Vec) -> x = x) (fn (x : Vec) => (refl x)) (fn (s t : Real) (s0 : 0_R <=_R s) (t0 : 0_R <=_R t) (x : Vec) => (refl x)))
+    (fn (t : Real) (t0 : 0_R <=_R t) (x : Vec) => (fle_of_eq Reals (n x) (1_R *_R n x) (eq_sym Real (1_R *_R n x) (n x) (rone_left (ring (RealField E)) (n x)))))
+    (fn (x : Vec) (e : Real) (e0 : pos E e) => (exists_intro (d. Both (pos E d) (Forall (h : Real) (h0 : 0_R <=_R h) (i : h <=_R d) -> IsNear Reals H e x x)) 1_R
+      (both (pos E 1_R) (Forall (h : Real) (h0 : 0_R <=_R h) (i : h <=_R 1_R) -> IsNear Reals H e x x) (fzero_lt_one Reals) (fn (h : Real) (h0 : 0_R <=_R h) (i : h <=_R 1_R) => (near_itself Reals H e (fst e0) x x (refl x))))))
+    (fn (t : Real) (t0 : 0_R <=_R t) (x y : Vec) => (refl (inner x y)))) ;
+Schema identity_slope (x : Vec) : HasSlope0 Reals H (fn (t : Real) (x : Vec) => x) x 0 :=
+  (fn (e : Real) (e0 : pos E e) => (exists_intro (d. Both (pos E d) (Forall (h : Real) (h0 : 0_R <=_R h) (i : h <=_R d) -> IsNear Reals H (h *_R e) x (vsub E x (complex h \Scaling 0)))) 1_R
+    (both (pos E 1_R) (Forall (h : Real) (h0 : 0_R <=_R h) (i : h <=_R 1_R) -> IsNear Reals H (h *_R e) x (vsub E x (complex h \Scaling 0))) (fzero_lt_one Reals)
+      (fn (h : Real) (h0 : 0_R <=_R h) (i : h <=_R 1_R) => (near_itself Reals H (h *_R e) (fmul_nonneg Reals h e h0 (fst e0)) x (vsub E x (complex h \Scaling 0))
+        (eq_trans Vec x (vsub E x 0) (vsub E x (complex h \Scaling 0)) (calc x = x - 0 by algebra) (eq_map Vec Vec (z. vsub E x z) 0 (complex h \Scaling 0) (eq_sym Vec (complex h \Scaling 0) 0 (scaled_zero Reals H h))))))))) ;
+Section (S T : (Pi (t : (el (Rx E))) -> Operator E)) (com : FamiliesCommute E n nq S T) ;
+Schema product_symmetric (yS : (Forall (t : Real) (t0 : 0_R <=_R t) -> SymmetricOperator E (S t))) (yT : (Forall (t : Real) (t0 : 0_R <=_R t) -> SymmetricOperator E (T t))) (t : Real) (t0 : 0_R <=_R t) : SymmetricOperator E (fn (x : Vec) => (S t) ((T t) x)) :=
+  (fn (x y : Vec) => (eq_trans Complex (inner ((S t) ((T t) x)) y) (inner ((T t) x) ((S t) y)) (inner x ((S t) ((T t) y))) ((yS t t0) ((T t) x) y)
+    (eq_trans Complex (inner ((T t) x) ((S t) y)) (inner x ((T t) ((S t) y))) (inner x ((S t) ((T t) y))) ((yT t t0) x ((S t) y)) (eq_map Vec Complex (z. inner x z) ((T t) ((S t) y)) ((S t) ((T t) y)) (eq_sym Vec ((S t) ((T t) y)) ((T t) ((S t) y)) (com t t t0 t0 y)))))) ;
+Section (lS : FamilyLinear (RealField E) (normedFrom E n nq) S) (lT : FamilyLinear (RealField E) (normedFrom E n nq) T) (gS : IsSemigroup (RealField E) (normedFrom E n nq) S) (gT : IsSemigroup (RealField E) (normedFrom E n nq) T) (cS : IsContraction (RealField E) (normedFrom E n nq) S) (cT : IsContraction (RealField E) (normedFrom E n nq) T)
+  (qS : StronglyContinuous (RealField E) (normedFrom E n nq) S) (qT : StronglyContinuous (RealField E) (normedFrom E n nq) T) ;
+Schema product_from_laws (yS : (Forall (t : Real) (t0 : 0_R <=_R t) -> SymmetricOperator E (S t))) (yT : (Forall (t : Real) (t0 : 0_R <=_R t) -> SymmetricOperator E (T t))) : IsHeatLike E n nq (fn (t : Real) (x : Vec) => (S t) ((T t) x)) :=
+  (heat_like_intro E n nq (fn (t : Real) (x : Vec) => (S t) ((T t) x)) (product_linear Reals H S T lS lT gS gT cS cT com) (product_semigroup Reals H S T lS lT gS gT cS cT com) (product_contraction Reals H S T lS lT gS gT cS cT com)
+    (product_continuous Reals H S T lS lT gS gT cS cT com qS qT) (fn (t : Real) (t0 : 0_R <=_R t) => (product_symmetric E n nq S T com yS yT t t0))) ;
+Schema product_slope_graph (x y z : Vec) (a : HasSlope0 Reals H S x y) (b : HasSlope0 Reals H T x z) : HasSlope0 Reals H (fn (t : Real) (x : Vec) => (S t) ((T t) x)) x (gadd (vecs (normedFrom E n nq)) y z) :=
+  (product_slope Reals H S T lS lT gS gT cS cT com qS qT x y z a b) ;
+End ;
+Section (hS : IsHeatLike E n nq S) (hT : IsHeatLike E n nq T) ;
+Schema product_heat_like : IsHeatLike E n nq (fn (t : Real) (x : Vec) => (S t) ((T t) x)) :=
+  (product_from_laws E n nq S T com (fst hS) (fst hT) (fst (snd hS)) (fst (snd hT)) (fst (snd (snd hS))) (fst (snd (snd hT))) (fst (snd (snd (snd hS)))) (fst (snd (snd (snd hT)))) (snd (snd (snd (snd hS)))) (snd (snd (snd (snd hT))))) ;
+Schema product_operator_extends (x y z : Vec) (a : HasSlope0 Reals H S x y) (b : HasSlope0 Reals H T x z) : HasSlope0 Reals H (fn (t : Real) (x : Vec) => (S t) ((T t) x)) x (gadd (vecs (normedFrom E n nq)) y z) :=
+  (product_slope_graph E n nq S T com (fst hS) (fst hT) (fst (snd hS)) (fst (snd hT)) (fst (snd (snd hS))) (fst (snd (snd hT))) (fst (snd (snd (snd hS)))) (fst (snd (snd (snd hT)))) x y z a b) ;
+End ;
+Schema product_commutes (F : Motion) (a : FamiliesCommute E n nq S F) (b : FamiliesCommute E n nq T F) : FamiliesCommute E n nq (fn (t : Real) (x : Vec) => (S t) ((T t) x)) F :=
+  (fn (s t : Real) (s0 : 0_R <=_R s) (t0 : 0_R <=_R t) (x : Vec) => (eq_trans Vec ((S s) ((T s) ((F t) x))) ((S s) ((F t) ((T s) x))) ((F t) ((S s) ((T s) x))) (eq_map Vec Vec (z. (S s) z) ((T s) ((F t) x)) ((F t) ((T s) x)) (b s t s0 t0 x)) (a s t s0 t0 ((T s) x)))) ;
+End ;
+# The product of the first k families: T(0)(t) T(1)(t) ... T(k - 1)(t).
+# Example: k = 0: the identity.
+# Counterexample: k = 2 and T(1) alone, if T(0) is not the identity.
+abbrevTerm familyProduct (D : (Pi (i : Nat) -> (Pi (t : Real) -> Operator E))) (k : Nat) : (Pi (t : Real) -> Operator E) :=
+  (nat_rec (i. (Pi (t : Real) -> Operator E)) (fn (t : Real) (x : Vec) => x) (i. Before. (fn (t : Real) (x : Vec) => (Before t) (((D i) t) x))) k) ;
+Section (D : (Pi (i : Nat) -> (Pi (t : (el (Rx E))) -> Operator E))) (hD : (Forall (i : Nat) -> IsHeatLike E n nq (D i))) (com : (Forall (i j : Nat) -> FamiliesCommute E n nq (D i) (D j))) ;
+Schema products_heat_like (k : Nat) : Both (IsHeatLike E n nq (familyProduct E n nq D k)) (Forall (j : Nat) -> FamiliesCommute E n nq (familyProduct E n nq D k) (D j)) :=
+  (nat_rec (k. Both (IsHeatLike E n nq (familyProduct E n nq D k)) (Forall (j : Nat) -> FamiliesCommute E n nq (familyProduct E n nq D k) (D j)))
+    (both (IsHeatLike E n nq (familyProduct E n nq D zero)) (Forall (j : Nat) -> FamiliesCommute E n nq (familyProduct E n nq D zero) (D j)) (identity_heat_like E n nq)
+      (fn (j : Nat) (s t : Real) (s0 : 0_R <=_R s) (t0 : 0_R <=_R t) (x : Vec) => (refl (((D j) t) x))))
+    (i. h. (both (IsHeatLike E n nq (familyProduct E n nq D (succ i))) (Forall (j : Nat) -> FamiliesCommute E n nq (familyProduct E n nq D (succ i)) (D j))
+      (product_heat_like E n nq (familyProduct E n nq D i) (D i) ((snd h) i) (fst h) (hD i))
+      (fn (j : Nat) => (product_commutes E n nq (familyProduct E n nq D i) (D i) ((snd h) i) (D j) ((snd h) j) (com i j)))))
+    k) ;
+# If A_i x = z(i) for each i, then the operator of the product takes x to the sum of the z(i) for i < k.
+Schema products_extend (x : Vec) (z : (Pi (i : Nat) -> Vec)) (a : (Forall (i : Nat) -> HasSlope0 Reals H (D i) x (z i))) (k : Nat)
+    : HasSlope0 Reals H (familyProduct E n nq D k) x (nat_rec (i. Vec) 0 (i. sum. gadd (vecs (normedFrom E n nq)) sum (z i)) k) :=
+  (nat_rec (k. HasSlope0 Reals H (familyProduct E n nq D k) x (nat_rec (i. Vec) 0 (i. sum. gadd (vecs (normedFrom E n nq)) sum (z i)) k)) (identity_slope E n nq x)
+    (i. h. (product_operator_extends E n nq (familyProduct E n nq D i) (D i) ((snd (products_heat_like E n nq D hD com i)) i) (fst (products_heat_like E n nq D hD com i)) (hD i) x (nat_rec (i. Vec) 0 (i. sum. gadd (vecs (normedFrom E n nq)) sum (z i)) i) (z i) h (a i)))
+    k) ;
+End ;
+End ;

@@ -1,0 +1,59 @@
+# texts/integration/integrable_growth.obt
+# A nonnegative Lipschitz function h on a normed space is integrable, if the integrals of its cut-off versions h g_n are bounded.
+#
+#   cutAt h n                 the bump h(x) g_n(x), where g_n is the plateau (bump_laws.obt) that is 1 for |x| <= n and 0 for |x| >= n + 1
+#   cuts_grow, cuts_reach     h g_n <= h g_(n+1), and h(x) g_n(x) = h(x) as soon as n >= |x|
+#   integrable_by_cuts        if the integrals of the h g_n are at most C, then h is integrable
+#
+# Example: h(x) = e^(-|x|) on the line, decay_on_line.obt. Counterexample: h(x) = 1 on the line, where the integral of h g_n is 2n + 1.
+# Proof: monotone convergence (monotone_convergence.obt). The number n is written as the sum of n ones, as in constant_sums_exceed.
+use "bounded_multiplier.obt";
+use "bump_product.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema max_grows (z x y : Scalar) (h : x <= y) : max z x <= max z y :=
+  (fmax_le K z x (max z y) (fle_max_left K z y) (fle_trans K x y (max z y) h (fle_max_right K z y))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+let Point := (Vec E) ;
+let count n := (psum K (fn (i : Nat) => 1) n) ;
+Schema plateau_grows (R S : Scalar) (h : R <= S) (x : Point) : plateau K E R x <= plateau K E S x :=
+  (max_grows K 0 (1 - max 0 (|x|_E - R)) (1 - max 0 (|x|_E - S))
+    (fle_add_both K 1 1 (- max 0 (|x|_E - R)) (- max 0 (|x|_E - S)) (fle_refl K 1)
+      (fle_neg K (max 0 (|x|_E - S)) (max 0 (|x|_E - R)) (max_grows K 0 (|x|_E - S) (|x|_E - R)
+        (fle_add_both K (|x|_E) (|x|_E) (-S) (-R) (fle_refl K (|x|_E)) (fle_neg K R S h)))))) ;
+Schema ones_grow (n : Nat) : count n <= count (succ n) := (fle_add_nonneg K (count n) 1 (fst (fzero_lt_one K))) ;
+# h g_n. Example: h(x) = 1 and n = 1 on the line: 1 at x = 1 and 0 at x = 2.
+abbrevTerm cutAt (h : NumFun K Point) (n : Nat) : NumFun K Point := (fn (x : Point) => h x * plateau K E (count n) x) ;
+Schema cuts_grow (h : NumFun K Point) (h0 : (Forall (x : Point) -> 0 <= h x)) (n : Nat) (x : Point) : (cutAt K E h n) x <= (cutAt K E h (succ n)) x :=
+  (fmul_le K (plateau K E (count n) x) (plateau K E (count (succ n)) x) (h x) (h0 x) (plateau_grows K E (count n) (count (succ n)) (ones_grow K E n) x)) ;
+Schema cuts_below (h : NumFun K Point) (h0 : (Forall (x : Point) -> 0 <= h x)) (n : Nat) (x : Point) : (cutAt K E h n) x <= h x :=
+  (fle_eq K (h x * plateau K E (count n) x) (h x * plateau K E (count n) x) (h x * 1) (h x) (refl (h x * plateau K E (count n) x)) (ring_one_right (ring K) (h x))
+    (fmul_le K (plateau K E (count n) x) 1 (h x) (h0 x) (plateau_le_one K E (count n) x))) ;
+Schema cuts_reach (h : NumFun K Point) (n : Nat) (x : Point) (l : |x|_E <= count n) : (cutAt K E h n) x = h x :=
+  (eq_trans Scalar (h x * plateau K E (count n) x) (h x * 1) (h x) (eq_map Scalar Scalar (z. h x * z) (plateau K E (count n) x) 1 (plateau_one K E (count n) x l)) (ring_one_right (ring K) (h x))) ;
+Schema ones_nonneg (n : Nat) : 0 <= count n := (psum_nonneg K (fn (i : Nat) => 1) (fn (i : Nat) => (fst (fzero_lt_one K))) n) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (w : BumpIntegral K E I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) ;
+open normed_signs K ;
+let Point := (Vec E) ;
+let Bump := (fn (f : NumFun K Point) => (IsBump K E f)) ;
+Section (h : NumFun K (el (vecs E))) (N : (rel (ring K))) (N0 : 0 <= N) (B : (rel (ring K))) (s : BumpSlope K E h N) (b : (Forall (x : (el (vecs E))) -> |h x| <= B)) ;
+Schema cut_is_bump (n : Nat) : IsBump K E (cutAt K E h n) :=
+  (lipschitz_times_bump K E h N N0 B s b (fn (x : Point) => plateau K E (psum K (fn (i : Nat) => 1) n) x) (plateau_is_bump K E (psum K (fn (i : Nat) => 1) n) (ones_nonneg K E n))) ;
+Schema integrable_by_cuts (h0 : (Forall (x : Point) -> 0 <= h x)) (C : Scalar) (c : (Forall (n : Nat) -> I (cutAt K E h n) <= C))
+    : (Exists (J : Scalar) * (IntegralIs K Point Bump I h J)) :=
+  (exists_elim (J. a. (exists_intro (J. (IntegralIs K Point Bump I h J)) J (snd a)))
+    (monotone_convergence em K complete Point Bump I w cc (fn (n : Nat) => cutAt K E h n) (fn (n : Nat) => I (cutAt K E h n))
+      (fn (n : Nat) => (integral_is_simple em K complete Point Bump I w (cutAt K E h n) (cut_is_bump em K complete E I w cc h N N0 B s b n)))
+      C c (fn (x : Point) => False) (null_empty K Point Bump I w)
+      (fn (x : Point) (t : (Not False)) (n : Nat) => (cuts_grow K E h h0 n x)) h
+      (fn (x : Point) (t : (Not False)) => (tends_eventually K (fn (n : Nat) => (cutAt K E h n) x) (h x)
+        (eventually_map (n. |x|_E <= (psum K (fn (i : Nat) => 1) n)) (n. (cutAt K E h n) x = h x) (n. l. (cuts_reach K E h n x l))
+          (constant_sums_exceed em K complete 1 (fzero_lt_one K) (|x|_E))))))) ;
+End ;
+End ;

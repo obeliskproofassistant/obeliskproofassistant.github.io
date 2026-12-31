@@ -1,0 +1,243 @@
+# A path that grows slowly stays in a ball: the step from one chart to a whole curve for the distance on a manifold, Bär, Differential Geometry, Theorem 5.1.8.
+#
+# How to read the names:
+#   T t z        z is the place of the curve at the time t in the coordinates of one chart; there is none if the curve is outside of this chart at the time t
+#   p, r         the ball |z - p| <= r of these coordinates
+#   w            a function of the time that does not fall, for example a constant times the length of the curve up to the time t
+#   MovesSlower  near each time at which the curve is in the ball, its place moves by at most the growth of w
+#   LeavesOpenly if the curve is not in the ball at the time s, it is not in it at the times near s. This is true if the ball is a closed set of the manifold
+#
+# Main statement:
+#   stays_in_chart_ball    if |z - p| + (w(b) - w(a)) < r for the place z at the time a, then at the time b the curve is still in the chart, and its place z' has
+#                    |z' - p| <= |z - p| + (w(b) - w(a))
+#   leaves_if_away   LeavesOpenly holds at a time s, if the places at the times near s stay away from each point of the ball, and bounded sets have cluster points
+#
+# [WHY] The curve may leave the chart, so its place is a relation and not a path. The induction along the interval (interval_chain) needs the relation near each time,
+# also at times at which the curve is outside; LeavesOpenly is what is needed there. Without it the statement is false: on the line with two origins a curve of length 0
+# in the chart around the first origin could end at the second one.
+use "../analysis/approximate_solution.obt";
+use "../analysis/mean_value.obt";
+use "../analysis/integral.obt";
+use "../analysis/cluster_points.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+Schema places_swapped (x y : Vec E) : |x -_E y|_E = |y -_E x|_E :=
+  calc |x -_E y|_E
+    = | -_E (y -_E x)|_E  by algebra
+    = |y -_E x|_E         by norm_neg K E (y -_E x) at | -_E (y -_E x)|_E ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (T : (Pi (t : (rel (ring K))) -> (Pi (z : (el (vecs E))) -> prop))) (p : (el (vecs E))) (r : (rel (ring K))) ;
+open normed_signs K ;
+
+# At the time t the curve is in the ball |z - p| <= r of the chart.
+# Example: E = R, T t z for z = 1/t and t not 0, p = 0 and r = 1: at t = 2, as 1/2 <= 1.
+# Counterexample: t = 0 with the same T: there is no z; and t = 1/3, where z = 3.
+abbrevFm InBallAt (t : Scalar) := (Exists (z : Vec E) * Both ((T t) z) (|z -_E p|_E <= r)) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (T : (Pi (t : (rel (ring K))) -> (Pi (z : (el (vecs E))) -> prop))) (p : (el (vecs E))) (r : (rel (ring K)))
+  (w : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (a b : (rel (ring K))) ;
+open normed_signs K ;
+
+# Near each time s at which the curve is in the ball it has a place, and this place is not farther from the place at the time s than w has grown.
+# Example: E = R, T t z for z = 2 t, and w(t) = 2 t.
+# Counterexample: the same T with w(t) = t.
+abbrevFm MovesSlower := (Forall (s : Scalar) (i : a <= s) (j : s <= b) (z : Vec E) (h : (T s) z) (l : |z -_E p|_E <= r) ->
+  (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (n : |t - s| < d) (i' : a <= t) (j' : t <= b) ->
+    (Exists (z' : Vec E) * Both ((T t) z') (|z' -_E z|_E <= |w t - w s|))))) ;
+# If the curve is not in the ball at the time s, it is not in it at the times near s.
+# Example: E = R, T t z for z = t: from |s| > r follows |t| > r for t near s.
+# Counterexample: T t z for z = 0 and t > 0: at the time 0 there is no place, but at all later times the place is 0.
+abbrevFm LeavesOpenly := (Forall (s : Scalar) (i : a <= s) (j : s <= b) (n : Not (InBallAt K E T p r s)) ->
+  (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (l : |t - s| < d) (i' : a <= t) (j' : t <= b) -> Not (InBallAt K E T p r t)))) ;
+# The relation of two times that is carried along the interval: from s <= t follows that the curve is still in the chart at the time t, if it is near enough to p at the
+# time s, and that its place is not farther from p than before by more than the growth of w.
+# Example: E = R, T t z for z = t, p = 0, r = 5 and w(t) = t, for s = 1 and t = 2: 2 <= 1 + 1.
+# Counterexample: the same with w = 0.
+abbrevFm RemainsInBall (s t : Scalar) := Both (s <= t) (Forall (i : a <= s) (j : t <= b) (z : Vec E) (h : (T s) z) (l : |z -_E p|_E + (w t - w s) < r) ->
+  (Exists (z' : Vec E) * Both ((T t) z') (|z' -_E p|_E <= |z -_E p|_E + (w t - w s)))) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (T : (Pi (t : (rel (ring K))) -> (Pi (z : (el (vecs E))) -> prop))) (p : (el (vecs E))) (r : (rel (ring K)))
+  (w : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (a b : (rel (ring K)))
+    (up : (Forall (s t : (rel (ring K))) (i : (fle K a s)) (j : (fle K s t)) (k : (fle K t b)) -> (fle K (w s) (w t)))) ;
+open normed_signs K ;
+
+Schema growth_not_negative (s t : Scalar) (i : a <= s) (j : s <= t) (k : t <= b) : 0 <= w t - w s := (fsub_nonneg K (w s) (w t) (up s t i j k)) ;
+Schema growths_join (x u v y : Scalar) : x + (v - u) + (y - v) = x + (y - u) := (calc x + (v - u) + (y - v) = x + (y - u) by algebra) ;
+Schema remains_first_step (q s t : Scalar) (i : a <= q) (j : q <= s) (k : s <= t) (m : t <= b) (x : Scalar) (l : x + (w t - w q) < r) : x + (w s - w q) < r :=
+  (fle_lt_trans K (x + (w s - w q)) (x + (w t - w q)) r
+    (fle_eq K (x + (w s - w q)) (x + (w s - w q)) (x + (w s - w q) + (w t - w s)) (x + (w t - w q)) (refl (x + (w s - w q)))
+      (growths_join K E T p r w a b up x (w q) (w s) (w t))
+      (fle_add_nonneg K (x + (w s - w q)) (w t - w s) (growth_not_negative K E T p r w a b up s t (fle_trans K a q s i j) k m))) l) ;
+Schema remains_bound (q s t x y : Scalar) (h : y <= x + (w s - w q)) : y + (w t - w s) <= x + (w t - w q) :=
+  (fle_eq K (y + (w t - w s)) (y + (w t - w s)) (x + (w s - w q) + (w t - w s)) (x + (w t - w q)) (refl (y + (w t - w s)))
+    (growths_join K E T p r w a b up x (w q) (w s) (w t))
+    (fle_add K y (x + (w s - w q)) (w t - w s) h)) ;
+Schema remains_transitive : TransitiveRelation K (s. t. (RemainsInBall K E T p r w a b s t)) :=
+  (fn (q s t : Scalar) (h : (RemainsInBall K E T p r w a b q s)) (k : (RemainsInBall K E T p r w a b s t)) =>
+    (both (q <= t) (Forall (i : a <= q) (j : t <= b) (z : Vec E) (h : (T q) z) (l : |z -_E p|_E + (w t - w q) < r) ->
+      (Exists (z' : Vec E) * Both ((T t) z') (|z' -_E p|_E <= |z -_E p|_E + (w t - w q)))) (fle_trans K q s t (fst h) (fst k))
+      (fn (i : a <= q) (j : t <= b) (z : Vec E) (m : (T q) z) (l : |z -_E p|_E + (w t - w q) < r) =>
+        (exists_elim (y. u. (exists_elim (x. v. (exists_intro (z'. Both ((T t) z') (|z' -_E p|_E <= |z -_E p|_E + (w t - w q))) x
+          (both ((T t) x) (|x -_E p|_E <= |z -_E p|_E + (w t - w q)) (fst v)
+              (fle_trans K (|x -_E p|_E) (|y -_E p|_E + (w t - w s)) (|z -_E p|_E + (w t - w q)) (snd v)
+                (remains_bound K E T p r w a b up q s t (|z -_E p|_E) (|y -_E p|_E) (snd u))))))
+            ((snd k) (fle_trans K a q s i (fst h)) j y (fst u) (fle_lt_trans K (|y -_E p|_E + (w t - w s)) (|z -_E p|_E + (w t - w q)) r
+              (remains_bound K E T p r w a b up q s t (|z -_E p|_E) (|y -_E p|_E) (snd u)) l))))
+          ((snd h) i (fle_trans K s t b (fst k) j) z m (remains_first_step K E T p r w a b up q s t i (fst h) (fst k) j (|z -_E p|_E) l)))))) ;
+Schema place_step (x y : Vec E) (s t : Scalar) (i : a <= s) (j : s <= t) (k : t <= b) (h : |y -_E x|_E <= |w t - w s|) : |y -_E p|_E <= |x -_E p|_E +
+  (w t - w s) :=
+  (norm_through K E y x p (w t - w s) (|x -_E p|_E) (|x -_E p|_E + (w t - w s))
+    (fle_eq K (|y -_E x|_E) (|y -_E x|_E) (|w t - w s|) (w t - w s) (refl (|y -_E x|_E))
+      (fabs_of_nonneg K (w t - w s) (growth_not_negative K E T p r w a b up s t i j k)) h)
+    (fle_refl K (|x -_E p|_E)) (fle_of_eq K (w t - w s + |x -_E p|_E) (|x -_E p|_E + (w t - w s))
+      (calc w t - w s + |x -_E p|_E = |x -_E p|_E + (w t - w s) by algebra))) ;
+
+# ---- near one time ----
+Schema remains_inside (one : (Forall (t : Scalar) (z z' : Vec E) (h : (T t) z) (k : (T t) z') -> Id (Vec E) z z')) (s : Scalar) (z : Vec E) (h : (T s) z)
+    (d : Scalar) (d0 : 0 < d) (m : (Forall (t : Scalar) (l : |t - s| < d) (i' : a <= t) (j' : t <= b) ->
+      (Exists (z' : Vec E) * Both ((T t) z') (|z' -_E z|_E <= |w t - w s|))))
+    : RelatedWithin K (s. t. (RemainsInBall K E T p r w a b s t)) s d :=
+  (fn (t : Scalar) (l : |t - s| < d) => (both (Forall (o : s <= t) -> (RemainsInBall K E T p r w a b s t))
+    (Forall (o : t <= s) -> (RemainsInBall K E T p r w a b t s))
+    (fn (o : s <= t) => (both (s <= t) (Forall (i : a <= s) (j : t <= b) (z : Vec E) (h : (T s) z) (l : |z -_E p|_E + (w t - w s) < r) ->
+      (Exists (z' : Vec E) * Both ((T t) z') (|z' -_E p|_E <= |z -_E p|_E + (w t - w s)))) o
+      (fn (i : a <= s) (j : t <= b) (y : Vec E) (k : (T s) y) (e : |y -_E p|_E + (w t - w s) < r) =>
+        (exists_elim (x. u. (exists_intro (z'. Both ((T t) z') (|z' -_E p|_E <= |y -_E p|_E + (w t - w s))) x
+          (both ((T t) x) (|x -_E p|_E <= |y -_E p|_E + (w t - w s)) (fst u)
+            (place_step K E T p r w a b up y x s t i o j (transport (Vec E) (c. |x -_E c|_E <= |w t - w s|) z y (one s z y h k) (snd u))))))
+          (m t l (fle_trans K a s t i o) j)))))
+    (fn (o : t <= s) => (both (t <= s) (Forall (i : a <= t) (j : s <= b) (z : Vec E) (h : (T t) z) (l : |z -_E p|_E + (w s - w t) < r) ->
+      (Exists (z' : Vec E) * Both ((T s) z') (|z' -_E p|_E <= |z -_E p|_E + (w s - w t)))) o
+      (fn (i : a <= t) (j : s <= b) (y : Vec E) (k : (T t) y) (e : |y -_E p|_E + (w s - w t) < r) =>
+        (exists_elim (x. u. (exists_intro (z'. Both ((T s) z') (|z' -_E p|_E <= |y -_E p|_E + (w s - w t))) z
+          (both ((T s) z) (|z -_E p|_E <= |y -_E p|_E + (w s - w t)) h
+            (place_step K E T p r w a b up y z t s i o j
+              (fle_eq K (|x -_E z|_E) (|z -_E y|_E) (|w t - w s|) (|w s - w t|)
+                (eq_trans Scalar (|x -_E z|_E) (|y -_E z|_E) (|z -_E y|_E) (eq_map (Vec E) Scalar (c. |c -_E z|_E) x y (one t x y (fst u) k))
+                  (places_swapped K E y z)) (abs_swap K (w t) (w s)) (snd u))))))
+          (m t l i (fle_trans K t s b o j)))))))) ;
+Schema below_ball (s t : Scalar) (i : a <= s) (j : s <= t) (k : t <= b) (y : Vec E) (e : |y -_E p|_E + (w t - w s) < r) : |y -_E p|_E <= r :=
+  (fle_trans K (|y -_E p|_E) (|y -_E p|_E + (w t - w s)) r (fle_add_nonneg K (|y -_E p|_E) (w t - w s) (growth_not_negative K E T p r w a b up s t i j k))
+    (fst e)) ;
+Schema remains_outside (s : Scalar) (n : Not (InBallAt K E T p r s)) (d : Scalar)
+  (m : (Forall (t : Scalar) (l : |t - s| < d) (i' : a <= t) (j' : t <= b) -> Not (InBallAt K E T p r t)))
+    : RelatedWithin K (s. t. (RemainsInBall K E T p r w a b s t)) s d :=
+  (fn (t : Scalar) (l : |t - s| < d) => (both (Forall (o : s <= t) -> (RemainsInBall K E T p r w a b s t))
+    (Forall (o : t <= s) -> (RemainsInBall K E T p r w a b t s))
+    (fn (o : s <= t) => (both (s <= t) (Forall (i : a <= s) (j : t <= b) (z : Vec E) (h : (T s) z) (l : |z -_E p|_E + (w t - w s) < r) ->
+      (Exists (z' : Vec E) * Both ((T t) z') (|z' -_E p|_E <= |z -_E p|_E + (w t - w s)))) o
+      (fn (i : a <= s) (j : t <= b) (y : Vec E) (k : (T s) y) (e : |y -_E p|_E + (w t - w s) < r) =>
+        (false_elim (Exists (z' : Vec E) * Both ((T t) z') (|z' -_E p|_E <= |y -_E p|_E + (w t - w s)))
+          (n (exists_intro (z. Both ((T s) z) (|z -_E p|_E <= r)) y (both ((T s) y) (|y -_E p|_E <= r) k (below_ball K E T p r w a b up s t i o j y e))))))))
+    (fn (o : t <= s) => (both (t <= s) (Forall (i : a <= t) (j : s <= b) (z : Vec E) (h : (T t) z) (l : |z -_E p|_E + (w s - w t) < r) ->
+      (Exists (z' : Vec E) * Both ((T s) z') (|z' -_E p|_E <= |z -_E p|_E + (w s - w t)))) o
+      (fn (i : a <= t) (j : s <= b) (y : Vec E) (k : (T t) y) (e : |y -_E p|_E + (w s - w t) < r) =>
+        (false_elim (Exists (z' : Vec E) * Both ((T s) z') (|z' -_E p|_E <= |y -_E p|_E + (w s - w t)))
+          (m t l i (fle_trans K t s b o j) (exists_intro (z. Both ((T t) z) (|z -_E p|_E <= r)) y
+          (both ((T t) y) (|y -_E p|_E <= r) k (below_ball K E T p r w a b up t s i o j y e)))))))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (T : (Pi (t : (rel (ring K))) -> (Pi (z : (el (vecs E))) -> prop))) (p : (el (vecs E)))
+  (r : (rel (ring K)))
+    (w : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (a b : (rel (ring K))) ;
+open normed_signs K ;
+
+Schema remains_near (up : (Forall (s t : Scalar) (i : a <= s) (j : s <= t) (k : t <= b) -> w s <= w t))
+  (one : (Forall (t : Scalar) (z z' : Vec E) (h : (T t) z) (k : (T t) z') -> Id (Vec E) z z'))
+    (m : MovesSlower K E T p r w a b) (o : LeavesOpenly K E T p r w a b) : AlongInterval K (s. t. (RemainsInBall K E T p r w a b s t)) a b :=
+  (fn (s : Scalar) (i : a <= s) (j : s <= b) => (or_elim (InBallAt K E T p r s) (Not (InBallAt K E T p r s))
+    (LocallyRelated K (s. t. (RemainsInBall K E T p r w a b s t)) s)
+    (h. (exists_elim (z. u. (exists_elim (d. v. (exists_intro (d. Both (0 < d) (RelatedWithin K (s. t. (RemainsInBall K E T p r w a b s t)) s d)) d
+        (both (0 < d) (RelatedWithin K (s. t. (RemainsInBall K E T p r w a b s t)) s d) (fst v)
+          (remains_inside K E T p r w a b up one s z (fst u) d (fst v) (snd v))))) (m s i j z (fst u) (snd u)))) h))
+    (n. (exists_elim (d. v. (exists_intro (d. Both (0 < d) (RelatedWithin K (s. t. (RemainsInBall K E T p r w a b s t)) s d)) d
+        (both (0 < d) (RelatedWithin K (s. t. (RemainsInBall K E T p r w a b s t)) s d) (fst v) (remains_outside K E T p r w a b up s n d (snd v)))))
+          (o s i j n)))
+    (em (InBallAt K E T p r s)))) ;
+Schema stays_in_chart_ball (complete : SupremumLaw K) (ab : a <= b) (up : (Forall (s t : Scalar) (i : a <= s) (j : s <= t) (k : t <= b) -> w s <= w t))
+    (one : (Forall (t : Scalar) (z z' : Vec E) (h : (T t) z) (k : (T t) z') -> Id (Vec E) z z')) (m : MovesSlower K E T p r w a b)
+      (o : LeavesOpenly K E T p r w a b)
+    (z : Vec E) (h : (T a) z) (l : |z -_E p|_E + (w b - w a) < r) : (Exists (z' : Vec E) * Both ((T b) z') (|z' -_E p|_E <= |z -_E p|_E + (w b - w a))) :=
+  ((snd (interval_chain em K complete (s. t. (RemainsInBall K E T p r w a b s t)) a b ab (remains_transitive K E T p r w a b up)
+    (remains_near em K E T p r w a b up one m o))) (fle_refl K a) (fle_refl K b) z h l) ;
+
+End ;
+
+# ---- when a curve leaves the ball openly ----
+
+Section (K : OrderedField) (E : NormedSpace K) (T : (Pi (t : (rel (ring K))) -> (Pi (z : (el (vecs E))) -> prop))) (p : (el (vecs E))) (r : (rel (ring K)))
+  (a b : (rel (ring K))) ;
+open normed_signs K ;
+
+# For each place z in the ball the places of the curve at the times near s stay away from z.
+# Example: E = R, p = 0, r = 1, T t z for z = t, and s = 2.
+# Counterexample: the same with s = 1 and z = 1. Another one: T t z for z = 0 and t > 0, with s = 0 and z = 0, as on the line with two origins.
+abbrevFm StaysAwayAt (s : Scalar) := (Forall (z : Vec E) (l : |z -_E p|_E <= r) ->
+  (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (k : |t - s| < d) (i : a <= t) (j : t <= b) (y : Vec E) (h : (T t) y) -> d <= |y -_E z|_E))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (T : (Pi (t : (rel (ring K))) -> (Pi (z : (el (vecs E))) -> prop))) (p : (el (vecs E)))
+  (r : (rel (ring K)))
+    (a b s : (rel (ring K))) ;
+open normed_signs K ;
+
+Schema ball_near_time (n : Not (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (l : |t - s| < d) (i' : a <= t) (j' : t <= b) -> Not
+  (InBallAt K E T p r t)))) (e : Scalar) (e0 : 0 < e) : (Exists (z : Vec E) *
+  (Exists (t : Scalar) * Both (Both (|t - s| < e) (Both (a <= t) (t <= b))) (Both ((T t) z) (|z -_E p|_E <= r)))) :=
+  (by_contradiction em (Exists (z : Vec E) * (Exists (t : Scalar) * Both (Both (|t - s| < e) (Both (a <= t) (t <= b))) (Both ((T t) z) (|z -_E p|_E <= r))))
+    (m. (n (exists_intro (d. Both (0 < d) (Forall (t : Scalar) (l : |t - s| < d) (i' : a <= t) (j' : t <= b) -> Not (InBallAt K E T p r t))) e
+    (both (0 < e) (Forall (t : Scalar) (l : |t - s| < e) (i' : a <= t) (j' : t <= b) -> Not (InBallAt K E T p r t)) e0
+    (fn (t : Scalar) (l : |t - s| < e) (i' : a <= t) (j' : t <= b) (h : (InBallAt K E T p r t)) =>
+      (exists_elim (z. u. (m (exists_intro (z. (Exists (t : Scalar) * Both (Both (|t - s| < e) (Both (a <= t) (t <= b)))
+      (Both ((T t) z) (|z -_E p|_E <= r)))) z (exists_intro (t. Both (Both (|t - s| < e) (Both (a <= t) (t <= b))) (Both ((T t) z) (|z -_E p|_E <= r))) t
+      (both (Both (|t - s| < e) (Both (a <= t) (t <= b))) (Both ((T t) z) (|z -_E p|_E <= r))
+        (both (|t - s| < e) (Both (a <= t) (t <= b)) l (both (a <= t) (t <= b) i' j')) u))))) h))))))) ;
+Schema place_bounded (z : Vec E) (h : |z -_E p|_E <= r) : |z|_E <= r + |p|_E :=
+  (fle_eq K (|z -_E p +_E p|_E) (|z|_E) (r + |p|_E) (r + |p|_E) (eq_map (Vec E) Scalar (y. |y|_E) (z -_E p +_E p) z (calc z -_E p +_E p =_E z by algebra))
+    (refl (r + |p|_E))
+    (fle_trans K (|z -_E p +_E p|_E) (|z -_E p|_E + |p|_E) (r + |p|_E) (norm_triangle K E (z -_E p) p) (fle_add K (|z -_E p|_E) r (|p|_E) h))) ;
+Schema near_times_bounded (n : Not (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (l : |t - s| < d) (i' : a <= t) (j' : t <= b) -> Not
+  (InBallAt K E T p r t)))) : IsBoundedFamily K E (fn (e : Scalar) (z : Vec E) =>
+  (Exists (t : Scalar) * Both (Both (|t - s| < e) (Both (a <= t) (t <= b))) (Both ((T t) z) (|z -_E p|_E <= r)))) (r + |p|_E) :=
+  (both (Forall (e d : Scalar) (l : e <= d) (x : Vec E) (h : (Exists (t : Scalar) * Both (Both (|t - s| < e) (Both (a <= t) (t <= b)))
+    (Both ((T t) x) (|x -_E p|_E <= r)))) -> (Exists (t : Scalar) * Both (Both (|t - s| < d) (Both (a <= t) (t <= b))) (Both ((T t) x) (|x -_E p|_E <= r))))
+    (Both (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (x : Vec E) * (Exists (t : Scalar) * Both (Both (|t - s| < e) (Both (a <= t) (t <= b)))
+      (Both ((T t) x) (|x -_E p|_E <= r))))) (Forall (e : Scalar) (e0 : 0 < e) (x : Vec E)
+      (h : (Exists (t : Scalar) * Both (Both (|t - s| < e) (Both (a <= t) (t <= b))) (Both ((T t) x) (|x -_E p|_E <= r)))) -> |x|_E <= r + |p|_E))
+    (fn (e d : Scalar) (l : e <= d) (x : Vec E) (h : (Exists (t : Scalar) * Both (Both (|t - s| < e) (Both (a <= t) (t <= b)))
+      (Both ((T t) x) (|x -_E p|_E <= r)))) => (exists_elim (t. u. (exists_intro
+      (t. Both (Both (|t - s| < d) (Both (a <= t) (t <= b))) (Both ((T t) x) (|x -_E p|_E <= r))) t
+      (both (Both (|t - s| < d) (Both (a <= t) (t <= b))) (Both ((T t) x) (|x -_E p|_E <= r))
+        (both (|t - s| < d) (Both (a <= t) (t <= b)) (flt_le_trans K (|t - s|) e d (fst (fst u)) l) (snd (fst u))) (snd u)))) h))
+    (both (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (x : Vec E) * (Exists (t : Scalar) * Both (Both (|t - s| < e) (Both (a <= t) (t <= b)))
+      (Both ((T t) x) (|x -_E p|_E <= r))))) (Forall (e : Scalar) (e0 : 0 < e) (x : Vec E)
+      (h : (Exists (t : Scalar) * Both (Both (|t - s| < e) (Both (a <= t) (t <= b))) (Both ((T t) x) (|x -_E p|_E <= r)))) -> |x|_E <= r + |p|_E)
+      (fn (e : Scalar) (e0 : 0 < e) => ball_near_time em K E T p r a b s n e e0)
+      (fn (e : Scalar) (e0 : 0 < e) (x : Vec E) (h : (Exists (t : Scalar) * Both (Both (|t - s| < e) (Both (a <= t) (t <= b)))
+        (Both ((T t) x) (|x -_E p|_E <= r)))) => (exists_elim (t. u. place_bounded em K E T p r a b s x (snd (snd u))) h)))) ;
+Schema cluster_in_ball (x : Vec E) (c : ClustersAt K E (fn (e : Scalar) (z : Vec E) =>
+  (Exists (t : Scalar) * Both (Both (|t - s| < e) (Both (a <= t) (t <= b))) (Both ((T t) z) (|z -_E p|_E <= r)))) x) : |x -_E p|_E <= r :=
+  (below_by_small K (|x -_E p|_E) r 1 (fst (fzero_lt_one K)) (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (y. u. (exists_elim (t. v.
+      (norm_through K E x y p e r (r + e * 1) (fle_eq K (|y -_E x|_E) (|x -_E y|_E) e e (places_swapped K E y x) (refl e) (fst (snd u))) (snd (snd v))
+        (fle_of_eq K (e + r) (r + e * 1) (calc e + r = r + e * 1 by algebra)))) (fst u)))
+    (c e e0 e e0)))) ;
+Schema leaves_if_away (cl : AlwaysClusters K E) (away : StaysAwayAt K E T p r a b s) :
+  (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (l : |t - s| < d) (i' : a <= t) (j' : t <= b) -> Not (InBallAt K E T p r t))) :=
+  (by_contradiction em (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (l : |t - s| < d) (i' : a <= t) (j' : t <= b) -> Not (InBallAt K E T p r t)))
+    (n. (exists_elim (x. c. (exists_elim (d. u. (exists_elim (y. v. (exists_elim (t. q.
+      flt_not_le K (|y -_E x|_E) d (snd v) ((snd u) t (fst (fst q)) (fst (snd (fst q))) (snd (snd (fst q))) y (fst (snd q))))
+    (fst v))) (c d (fst u) d (fst u)))) (away x (cluster_in_ball em K E T p r a b s x c))))
+      (cl (fn (e : Scalar) (z : Vec E) => (Exists (t : Scalar) * Both (Both (|t - s| < e) (Both (a <= t) (t <= b))) (Both ((T t) z) (|z -_E p|_E <= r))))
+      (r + |p|_E) (near_times_bounded em K E T p r a b s n))))) ;
+
+End ;

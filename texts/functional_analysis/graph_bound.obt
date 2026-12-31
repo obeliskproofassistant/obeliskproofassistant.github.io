@@ -1,0 +1,172 @@
+# texts/functional_analysis/graph_bound.obt
+# A symmetric operator T on a part of E whose values <x, T x> lie between -e |x|^2 and e |x|^2 satisfies |T y| <= e |y|, if vectors of its domain are as near to
+# T y / e as one likes. Here T need not be defined on all of E and need not be known to be bounded; for operators on all of E this is in symmetric_norm.obt.
+#
+# How to read the names (H is the graph of T, see unbounded_selfadjoint.obt):
+#   GraphKeepsSums H       H x z and H x' z' give H (x + x') (z + z')
+#   GraphValuesWithin H e  |<x, T x>| <= e |x|^2 on the domain
+#   DomainNear H w         vectors of the domain are as near to w as one likes
+# Proved: value_not_longer: |T y| <= e |y| for a value T y with DomainNear H (T y / e).
+# [WHY] For v in the domain 2 Re <v, T y> <= e (|y|^2 + |v|^2), and |v - w|^2 = |v|^2 + |w|^2 - 2 Re <v, w> for w = T y / e, so |w|^2 <= |y|^2 + |v - w|^2. No
+# extension of T to all of E is needed.
+use "spectral_parts.obt";
+use "unbounded_selfadjoint.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+# a = 2 Re <y, w>, b = 2 Re <y, u>, c = 2 Re <v, w>, d = 2 Re <v, u>, p = |y|^2, q = |v|^2, m = |y + v|^2, n = |y - v|^2
+Schema cross_from_polar (a b c d p q m n : Scalar) (e : b = c) (s : n + m = p + p + (q + q)) (h : a + b + (c + d) <= m + m) (k : - (a - b - (c - d)) <= n + n) : c <= p + q :=
+  (fdouble_le_cancel K c (p + q)
+    (fdouble_le_cancel K (c + c) (p + q + (p + q))
+      (fle_eq K (a + b + (c + d) + (- (a - b - (c - d)))) (c + c + (c + c)) (m + m + (n + n)) (p + q + (p + q) + (p + q + (p + q)))
+        (eq_trans Scalar (a + b + (c + d) + (- (a - b - (c - d)))) (b + b + (c + c)) (c + c + (c + c))
+          (calc a + b + (c + d) + (- (a - b - (c - d))) = b + b + (c + c) by algebra) (eq_map Scalar Scalar (r. r + r + (c + c)) b c e))
+        (eq_trans Scalar (m + m + (n + n)) (n + m + (n + m)) (p + q + (p + q) + (p + q + (p + q))) (calc m + m + (n + n) = n + m + (n + m) by algebra)
+          (eq_trans Scalar (n + m + (n + m)) (p + p + (q + q) + (p + p + (q + q))) (p + q + (p + q) + (p + q + (p + q)))
+            (eq_map Scalar Scalar (r. r + r) (n + m) (p + p + (q + q)) s) (calc p + p + (q + q) + (p + p + (q + q)) = p + q + (p + q) + (p + q + (p + q)) by algebra)))
+        (fle_add_both K (a + b + (c + d)) (m + m) (- (a - b - (c - d))) (n + n) h k)))) ;
+
+# g = <x, z> is half of c = 2 Re <x, z>
+Schema twice_value_bound (c m : Scalar) (h : |half * c| <= m) : c <= m + m :=
+  (fle_eq K (half * c + half * c) c (m + m) (m + m) (fhalf_sum K c) (refl (m + m))
+    (fle_add_both K (half * c) m (half * c) m (fle_trans K (half * c) (|half * c|) m (fle_abs K (half * c)) h) (fle_trans K (half * c) (|half * c|) m (fle_abs K (half * c)) h))) ;
+Schema twice_value_bound_below (c m : Scalar) (h : |half * c| <= m) : - c <= m + m :=
+  (fle_eq K (- (half * c) + (- (half * c))) (- c) (m + m) (m + m)
+    (eq_trans Scalar (- (half * c) + (- (half * c))) (- (half * c + half * c)) (- c) (calc - (half * c) + (- (half * c)) = - (half * c + half * c) by algebra)
+      (eq_map Scalar Scalar (r. - r) (half * c + half * c) c (fhalf_sum K c)))
+    (refl (m + m))
+    (fle_add_both K (- (half * c)) m (- (half * c)) m (fle_trans K (- (half * c)) (|half * c|) m (fneg_le_abs K (half * c)) h)
+      (fle_trans K (- (half * c)) (|half * c|) m (fneg_le_abs K (half * c)) h))) ;
+
+# e times the sum rule for squares
+Schema multiplied_squares (e n m p q : Scalar) (s : n + m = p + p + (q + q)) : e * n + e * m = e * p + e * p + (e * q + e * q) :=
+  (eq_trans Scalar (e * n + e * m) (e * (n + m)) (e * p + e * p + (e * q + e * q)) (calc e * n + e * m = e * (n + m) by algebra)
+    (eq_trans Scalar (e * (n + m)) (e * (p + p + (q + q))) (e * p + e * p + (e * q + e * q)) (eq_map Scalar Scalar (r. e * r) (n + m) (p + p + (q + q)) s)
+      (calc e * (p + p + (q + q)) = e * p + e * p + (e * q + e * q) by algebra))) ;
+
+# c <= e p + e q gives c/e <= p + q
+Schema divided_bound (e c p q : Scalar) (e0 : 0 < e) (h : c <= e * p + e * q) : inv e * c <= p + q :=
+  (fle_eq K (inv e * c) (inv e * c) (inv e * (e * p + e * q)) (p + q) (refl (inv e * c))
+    (calc inv e * (e * p + e * q) = inv e * e * (p + q) by algebra = 1 * (p + q) by finv_left K e (fpos_ne_zero K e e0) = p + q by algebra)
+    (fmul_le K c (e * p + e * q) (inv e) (fst (finv_pos K e e0)) h)) ;
+
+# (1/e)^2 w <= y gives w <= e^2 y
+Schema multiplied_back (e w y : Scalar) (e0 : 0 < e) (h : inv e * inv e * w <= y) : w <= e * e * y :=
+  (fle_eq K (e * e * (inv e * inv e * w)) w (e * e * y) (e * e * y)
+    (calc e * e * (inv e * inv e * w)
+      = e * inv e * (e * inv e * w)  by algebra
+      = 1 * (1 * w)                  by (eq_map Scalar Scalar (r. r * (r * w)) (e * inv e) 1 (finv_right K e (fpos_ne_zero K e e0))) at e * inv e * (e * inv e * w)
+      = w                            by algebra)
+    (refl (e * e * y))
+    (fmul_le K (inv e * inv e * w) y (e * e) (fsquare_nonneg K e) h)) ;
+
+# t = |v + w|^2, d = |v - w|^2, p = |v|^2, q = |w|^2, y = |y|^2
+Schema square_from_near (t d p q y e : Scalar) (s : d + t = p + p + (q + q)) (h : t - (p + q) <= y + p) (k : d <= e) : q <= y + e :=
+  (fle_eq K (t - (p + q) + (d + (- p))) q (y + p + (e + (- p))) (y + e)
+    (calc t - (p + q) + (d + (- p))
+      = d + t + (- (p + q) + (- p))              by algebra
+      = p + p + (q + q) + (- (p + q) + (- p))    by s
+      = q                                      by algebra)
+    (calc y + p + (e + (- p)) = y + e by algebra)
+    (fle_add_both K (t - (p + q)) (y + p) (d + (- p)) (e + (- p)) h (fle_add K d e (- p) k))) ;
+
+# a <= b + e for all e > 0 gives a <= b
+Schema below_all_small (a b : Scalar) (h : (Forall (e : Scalar) (e0 : 0 < e) -> a <= b + e)) : a <= b :=
+  (fle_eq K a a (b * 1) b (refl a) (calc b * 1 = b by algebra)
+    (below_from_above K a b 1 (fst (fzero_lt_one K))
+      (fn (s : Scalar) (l : b < s) =>
+        (fle_eq K a a (b + (s - b)) (s * 1) (refl a) (calc b + (s - b) = s * 1 by algebra) (h (s - b) (fsub_pos K b s l)))))) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# Example: H x z = (z = 2 x).
+# Counterexample: H x z = (z = x + a) with a ≠ 0.
+abbrevFm GraphKeepsSums (H : Relation E) := (Forall (x x' z z' : Vec) (a : H x z) (b : H x' z') -> H (x + x') (z + z')) ;
+
+# |<x, z>| <= e |x|^2 if H x z, where <x, z> is half of 2 Re <x, z>.
+# Example: H x z = (z = -3 x) and e = 3.
+# Counterexample: the same H with e = 2 on R.
+abbrevFm GraphValuesWithin (H : Relation E) (e : Real) := (Forall (x z : Vec) (g : H x z) -> fabs Reals (fhalf Reals *_R Cross E x z) <=_R e *_R sqnorm x) ;
+
+# For each e > 0 some v in the domain has |v - w|^2 <= e.
+# Example: each w, if the domain is dense.
+# Counterexample: a domain that contains only 0, and w ≠ 0.
+abbrevFm DomainNear (H : Relation E) (w : Vec) := (Forall (e : Real) (p : pos E e) -> (Exists (v : Vec) * (Exists (u : Vec) * Both (H v u) (dsq E v w <=_R e)))) ;
+
+Schema cross_sub_right (x y z : Vec) : Cross E x (y - z) =_R Cross E x y -_R Cross E x z :=
+  group_hom_sub (vectors E) R (r. Cross E x r) (r. t. cross_add_right E x r t) y z ;
+
+Schema cross_plus (y v w u : Vec) : Cross E (y + v) (w + u) =_R Cross E y w +_R Cross E y u +_R (Cross E v w +_R Cross E v u) :=
+  calc Cross E (y + v) (w + u)
+    =_R Cross E (w + u) (y + v)                                              by cross_flip E (y + v) (w + u)
+    =_R Cross E (w + u) y +_R Cross E (w + u) v                              by cross_add_right E (w + u) y v
+    =_R Cross E y (w + u) +_R Cross E (w + u) v                              by cross_flip E (w + u) y
+    =_R Cross E y (w + u) +_R Cross E v (w + u)                              by cross_flip E (w + u) v
+    =_R Cross E y w +_R Cross E y u +_R Cross E v (w + u)                    by cross_add_right E y w u
+    =_R Cross E y w +_R Cross E y u +_R (Cross E v w +_R Cross E v u)        by cross_add_right E v w u ;
+
+Schema cross_minus (y v w u : Vec) : Cross E (y - v) (w - u) =_R Cross E y w -_R Cross E y u -_R (Cross E v w -_R Cross E v u) :=
+  calc Cross E (y - v) (w - u)
+    =_R Cross E (w - u) (y - v)                                              by cross_flip E (y - v) (w - u)
+    =_R Cross E (w - u) y -_R Cross E (w - u) v                              by cross_sub_right E (w - u) y v
+    =_R Cross E y (w - u) -_R Cross E (w - u) v                              by cross_flip E (w - u) y
+    =_R Cross E y (w - u) -_R Cross E v (w - u)                              by cross_flip E (w - u) v
+    =_R Cross E y w -_R Cross E y u -_R Cross E v (w - u)                    by cross_sub_right E y w u
+    =_R Cross E y w -_R Cross E y u -_R (Cross E v w -_R Cross E v u)        by cross_sub_right E v w u ;
+
+# 2 Re <y, u> = 2 Re <v, w> for w = T y and u = T v
+Schema symmetric_cross (H : Relation E) (h : SymmetricGraph E H) (y w v u : Vec) (a : H y w) (b : H v u) : Cross E y u =_R Cross E v w :=
+  (creal_injective E (Cross E y u) (Cross E v w)
+    (calc complex (Cross E y u)
+      =_C inner y u +_C inner u y  by cross_real E y u
+      =_C inner w v +_C inner u y  by h y w a v u b
+      =_C inner w v +_C inner v w  by sym h v u b y w a
+      =_C inner v w +_C inner w v  by gcomm C (inner w v) (inner v w)
+      =_C complex (Cross E v w)    by sym cross_real E v w)) ;
+
+# 2 Re <v, T y> <= e (|y|^2 + |v|^2)
+Schema cross_between (H : Relation E) (h : SymmetricGraph E H) (m : GraphKeepsSums E H) (n : KeepsDifferences E H) (e : Real) (b : GraphValuesWithin E H e) (y w v u : Vec)
+    (g : H y w) (k : H v u) : Cross E v w <=_R e *_R sqnorm y +_R e *_R sqnorm v :=
+  (cross_from_polar Reals (Cross E y w) (Cross E y u) (Cross E v w) (Cross E v u) (e *_R sqnorm y) (e *_R sqnorm v) (e *_R sqnorm (y + v)) (e *_R sqnorm (y - v))
+    (symmetric_cross E H h y w v u g k)
+    (multiplied_squares Reals e (sqnorm (y - v)) (sqnorm (y + v)) (sqnorm y) (sqnorm v) (square_parallelogram E y v))
+    (transport Real (r. r <=_R e *_R sqnorm (y + v) +_R e *_R sqnorm (y + v)) (Cross E (y + v) (w + u)) (Cross E y w +_R Cross E y u +_R (Cross E v w +_R Cross E v u))
+      (cross_plus E y v w u)
+      (twice_value_bound Reals (Cross E (y + v) (w + u)) (e *_R sqnorm (y + v)) (b (y + v) (w + u) (m y v w u g k))))
+    (transport Real (r. -_R r <=_R e *_R sqnorm (y - v) +_R e *_R sqnorm (y - v)) (Cross E (y - v) (w - u)) (Cross E y w -_R Cross E y u -_R (Cross E v w -_R Cross E v u))
+      (cross_minus E y v w u)
+      (twice_value_bound_below Reals (Cross E (y - v) (w - u)) (e *_R sqnorm (y - v)) (b (y - v) (w - u) (n y v w u g k))))) ;
+
+# the vector w/e
+# Example: w = (2, 4) and e = 2: (1, 2).
+abbrevTerm dividedBy (e : Real) (w : Vec) : Vec := complex (finv Reals e) \Scaling w ;
+
+Schema cross_divided (e : Real) (e0 : 0_R <_Reals e) (v w y : Vec) (h : Cross E v w <=_R e *_R sqnorm y +_R e *_R sqnorm v)
+    : Cross E v (dividedBy E e w) <=_R sqnorm y +_R sqnorm v :=
+  (transport Real (r. r <=_R sqnorm y +_R sqnorm v) (finv Reals e *_R Cross E v w) (Cross E v (dividedBy E e w))
+    (eq_sym Real (Cross E v (dividedBy E e w)) (finv Reals e *_R Cross E v w) (cross_scale E v w (finv Reals e)))
+    (divided_bound Reals e (Cross E v w) (sqnorm y) (sqnorm v) e0 h)) ;
+
+# |q|^2 <= |y|^2, if 2 Re <v, q> <= |y|^2 + |v|^2 for all v in the domain, and some of them are near q
+Schema limit_not_longer (H : Relation E) (y q : Vec) (near : (Forall (v u : Vec) (k : H v u) -> Cross E v q <=_R sqnorm y +_R sqnorm v)) (d : DomainNear E H q)
+    : sqnorm q <=_R sqnorm y :=
+  (below_all_small Reals (sqnorm q) (sqnorm y)
+    (fn (t : Real) (t0 : 0_R <_Reals t) =>
+      (exists_elim
+        (v. i. (exists_elim
+            (u. k. (square_from_near Reals (sqnorm (v + q)) (dsq E v q) (sqnorm v) (sqnorm q) (sqnorm y) t (square_parallelogram E v q) (near v u (fst k)) (snd k)))
+            i))
+        (d t t0)))) ;
+
+Schema value_not_longer (H : Relation E) (h : SymmetricGraph E H) (m : GraphKeepsSums E H) (n : KeepsDifferences E H) (e : Real) (e0 : 0_R <_Reals e)
+    (b : GraphValuesWithin E H e) (y w : Vec) (g : H y w) (d : DomainNear E H (dividedBy E e w)) : sqnorm w <=_R e *_R e *_R sqnorm y :=
+  (multiplied_back Reals e (sqnorm w) (sqnorm y) e0
+    (transport Real (r. r <=_R sqnorm y) (sqnorm (dividedBy E e w)) (finv Reals e *_R finv Reals e *_R sqnorm w) (square_real_multiple E (finv Reals e) w)
+      (limit_not_longer E H y (dividedBy E e w) (fn (v u : Vec) (k : H v u) => cross_divided E e e0 v w y (cross_between E H h m n e b y w v u g k)) d))) ;
+
+End ;

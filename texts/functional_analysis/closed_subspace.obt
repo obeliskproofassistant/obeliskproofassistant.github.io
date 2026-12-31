@@ -78,21 +78,19 @@ Schema closure_least (U B : Subset (vectors E)) (cl : ClosedSet E B) (i : Includ
           ((c e) p))))) ;
 
 # if z is near x and z' near y, then z - z' is near x - y
-Schema difference_near (x y z z' : Vec) (e : Real) (a : dsq E z x <=_R quarter E e)
-    (b : dsq E z' y <=_R quarter E e) : dsq E (vsub E z z') (vsub E x y) <=_R e :=
+Schema difference_near (x y z z' : Vec) (e : Real) (a : dsq E z x <=_R quarterReal E e)
+    (b : dsq E z' y <=_R quarterReal E e) : dsq E (vsub E z z') (vsub E x y) <=_R e :=
   (fquarter_sum Reals (dsq E (vsub E z z') (vsub E x y)) (sqnorm (vsub E z x)) (sqnorm (vsub E y z')) e
     (fle_eq Reals (sqnorm (vsub E z x + vsub E y z')) (dsq E (vsub E z z') (vsub E x y))
       (sqnorm (vsub E z x) +_R sqnorm (vsub E z x) +_R (sqnorm (vsub E y z') +_R sqnorm (vsub E y z')))
       (sqnorm (vsub E z x) +_R sqnorm (vsub E z x) +_R (sqnorm (vsub E y z') +_R sqnorm (vsub E y z')))
       (eq_map Vec Real (u. sqnorm u) (vsub E z x + vsub E y z') (vsub E (vsub E z z') (vsub E x y))
-        (calc z - x + (y - z')
-          = z - x - (z' - y)  by sym group_neg_sub (vectors E) z' y
-          = z - z' - (x - y)  by group_sub_exchange (vectors E) z x z' y))
+        (calc z - x + (y - z') = z - z' - (x - y) by algebra))
       (refl
         (sqnorm (vsub E z x) +_R sqnorm (vsub E z x) +_R (sqnorm (vsub E y z') +_R sqnorm (vsub E y z'))))
       (square_of_sum_le E (vsub E z x) (vsub E y z')))
     a
-    (dsq_near_flip E z' y (quarter E e) b)) ;
+    (dsq_near_flip E z' y (quarterReal E e) b)) ;
 
 Schema closure_difference (U : Subset (vectors E)) (d : ClosedSub (vectors E) U)
     : ClosedSub (vectors E) (Closure E U) :=
@@ -104,8 +102,8 @@ Schema closure_difference (U : Subset (vectors E)) (d : ClosedSub (vectors E) U)
                 (dsq E (vsub E z z') (vsub E x y) <=_R e)
                 ((((d z) z') (fst m)) (fst n))
                 (difference_near E x y z z' e (snd m) (snd n)))))
-          ((b (quarter E e)) (fquarter_pos Reals e p))))
-      ((a (quarter E e)) (fquarter_pos Reals e p)))) ;
+          ((b (quarterReal E e)) (fquarter_pos Reals e p))))
+      ((a (quarterReal E e)) (fquarter_pos Reals e p)))) ;
 
 # |c y - c x|^2 = |c|^2 |y - x|^2
 Schema multiple_near (c : Complex) (x y : Vec) (d e : Real) (h : dsq E y x <=_R d) (k : d *_R sqabs c <=_R e)
@@ -138,6 +136,11 @@ Schema closure_subspace (U : Subset (vectors E)) (s : SubspaceOf E U) : Subspace
                     (multiple_near E c x y d e (snd b) (snd (snd r))))))
               ((a d) (fst r))))
           (small_factor Reals (sqabs c) e (modulus_nonneg E c) p))))) ;
+
+# Each vector of E has elements of A as near as one likes.
+# Example: the rational numbers in R; the finite sequences in l^2.
+# Counterexample: the first axis in R^2.
+abbrevFm IsDense (A : Subset (vectors E)) := (Forall (x : Vec) -> (Closure E A) x) ;
 
 # a vector orthogonal to U is orthogonal to the closure of U
 Schema perp_closure (U : Subset (vectors E)) : Included (vectors E) (PerpOf E U) (PerpOf E (Closure E U)) :=
@@ -202,21 +205,19 @@ abbrevFm GivesParts (M : Subset (vectors E)) (P : Operator E) := Splits (vectors
 # P(x + y) = P x + P y and P(c x) = c P x, for a map P of E into itself.
 # Example: each matrix with n rows and columns on R^n.
 # Counterexample: P x = x + a with a ≠ 0.
-abbrevFm IsLinear (P : Operator E) := LinearOperator (vectors E) C (scale_of E) P ;
+abbrevFm IsLinearOperator (P : Operator E) := LinearOperator (vectors E) C (scale_of E) P ;
 
 # P is linear, and the orthogonal projection (Definition 7.2.8) with range M and kernel M^perp.
 # Example: M = the first axis in R^2 and P(x1, x2) = (x1, 0).
 # Counterexample: the same M with P(x1, x2) = (x1 + x2, 0).
 abbrevFm ProjectionOnto (M : Subset (vectors E)) (P : Operator E) :=
-  Both (GivesParts E M P) (Both (IsLinear E P) (OrthogonalProjection E P)) ;
+  Both (GivesParts E M P) (Both (IsLinearOperator E P) (OrthogonalProjection E P)) ;
 
 Schema parts_give_projection (M : Subset (vectors E)) (s : SubspaceOf E M) (P : Operator E) (a : GivesParts E M P)
     : ProjectionOnto E M P :=
-  (both (GivesParts E M P)
-    (Both (IsLinear E P) (OrthogonalProjection E P))
-    a
-    (both (IsLinear E P) (OrthogonalProjection E P)
-      (pair
+  proof show (Both (GivesParts E M P) (Both (IsLinearOperator E P) (OrthogonalProjection E P)))
+ by a
+ and (pair
         (a. Homogeneous (vectors E) C (scale_of E) P)
         (split_additive (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E)))
           (form_of E)
@@ -234,7 +235,7 @@ Schema parts_give_projection (M : Subset (vectors E)) (s : SubspaceOf E M) (P : 
           s
           P
           a))
-      (pair
+ and (pair
         (a. (And (i : Idempotent (vectors E) P) * RangeOrthogonalToKernel E P))
         (split_additive (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E)))
           (form_of E)
@@ -264,7 +265,7 @@ Schema parts_give_projection (M : Subset (vectors E)) (s : SubspaceOf E M) (P : 
               a
               x
               w
-              e)))))) ;
+              e)))) qed ;
 
 End ;
 

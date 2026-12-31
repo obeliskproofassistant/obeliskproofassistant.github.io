@@ -1,0 +1,110 @@
+# texts/schroedinger/unitary_action.obt
+# Unitary operators V(x) on an inner product space, one for each vector x of a normed space F, with V(0) = 1 and V(x + y) = V(x) V(y), form an action in the
+# sense of power_average.obt, if V(x) v -> v for x -> 0 on a dense set of vectors v. The case F = R is unitary_group.obt. It is used for the translations of
+# L^2(K^n) by all vectors of K^n, for the kernel of e^(tL) in the author's thesis on Schroedinger operators (#19).
+#
+#   IsUnitaryAction          each V(x) is linear and unitary, V(0) = 1 and V(x + y) = V(x) V(y)
+#   StillNear V v            V(x) v -> v for x -> 0, with squared distances
+#   unitary_action           such a family is an IsAction for the real part of the inner product, if the vectors v with StillNear V v are dense
+use "unitary_group.obt";
+use "power_average.obt";
+use "../functional_analysis/real_form.obt";
+
+# ---- continuity from small steps ----
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) ;
+open normed_signs K ;
+Section (gap : (Forall (y a : Vec F) (f : Vec E) -> |(V y) f -_E (V a) f|_E = |(V (y -_F a)) f -_E f|_E))
+  (near : (Forall (f : Vec E) (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (y : Vec F) (l : |y|_F < r) -> |(V y) f -_E f|_E < e)))) ;
+let Line := (fieldNormed K) ;
+let bound h e := (inv (|h|_E + 1) * (half * e)) ;
+Schema small_steps_continuous (f h : Vec E) : IsContinuousMap K F (fieldNormed K) (fn (y : Vec F) => g ((V y) f) h) :=
+  (fn (a : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. q. (exists_intro (r. (Both (0 < r) (NormWithin K F (fieldNormed K) (fn (y : Vec F) => g ((V y) f) h) a e r))) r
+      (both (0 < r) (NormWithin K F (fieldNormed K) (fn (y : Vec F) => g ((V y) f) h) a e r) (fst q)
+        (fn (y : Vec F) (l : |y -_F a|_F < r) => (fle_lt_trans K (|g ((V y) f) h - g ((V a) f) h|) (|(V (y -_F a)) f -_E f|_E * |h|_E) e
+          (fle_eq K (|g ((V y) f -_E (V a) f) h|) (|g ((V y) f) h - g ((V a) f) h|) (|(V y) f -_E (V a) f|_E * |h|_E) (|(V (y -_F a)) f -_E f|_E * |h|_E)
+            (eq_map Scalar Scalar (z. |z|) (g ((V y) f -_E (V a) f) h) (g ((V y) f) h - g ((V a) f) h) (form_left_gap K E (x. y. g x y) ig ((V y) f) ((V a) f) h))
+            (eq_map Scalar Scalar (z. z * |h|_E) (|(V y) f -_E (V a) f|_E) (|(V (y -_F a)) f -_E f|_E) (gap y a f))
+            (form_abs_below K E (x. y. g x y) ig ((V y) f -_E (V a) f) h))
+          (small_product_below K (|(V (y -_F a)) f -_E f|_E) (|h|_E) e (norm_nonneg K E h) (norm_nonneg K E ((V (y -_F a)) f -_E f)) (fst ((snd q) (y -_F a) l)) e0))))))
+    (near f (inv (|h|_E + 1) * (half * e)) (fmul_pos K (inv (|h|_E + 1)) (half * e) (finv_pos K (|h|_E + 1) (fadd_pos_right K (|h|_E) 1 (norm_nonneg K E h) (fzero_lt_one K))) (fhalf_of_pos K e e0))))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) ;
+open normed_signs K ;
+Schema there_and_back (c y : Vec F) : y =_F c +_F (y -_F c) := (calc y =_F c +_F (y -_F c) by algebra) ;
+End ;
+
+# ---- one unitary operator ----
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (W : Operator E) (l : IsLinearOperator E W) (u : IsUnitaryOperator E W) ;
+open inner_signs E ;
+let H := (normedFrom E n nq) ;
+Schema one_moved_gap (v z : Vec) : n (vsub E (W v) (W z)) =_R n (vsub E v z) :=
+  (eq_trans Real (n (vsub E (W v) (W z))) (n (W (vsub E v z))) (n (vsub E v z)) (norm_eq Reals H (vsub E (W v) (W z)) (W (vsub E v z)) (eq_sym Vec (W (vsub E v z)) (vsub E (W v) (W z)) (linear_sub Reals H H W (real_linear_operator E n nq W l) v z)))
+    (unitary_operator_norm E n nq W l u (vsub E v z))) ;
+Schema one_moved_near (d : Real) (v z : Vec) (h : IsNear Reals H d v z) : IsNear Reals H d (W v) (W z) :=
+  (transport Real (r. r <=_R d) (n (vsub E v z)) (n (vsub E (W v) (W z))) (eq_sym Real (n (vsub E (W v) (W z))) (n (vsub E v z)) (one_moved_gap E n nq W l u v z)) h) ;
+Schema one_small_move (q : Real) (q0 : pos E q) (v z : Vec) (c : dsq E v z <=_R q *_R q) (m : dsq E z (W z) <=_R q *_R q) : IsNear Reals H (q +_R q +_R q) (W v) v :=
+  (near_trans Reals H (q +_R q) q (W v) z v
+    (near_trans Reals H q q (W v) (W z) z (one_moved_near E n nq W l u q v z (distance_near E n nq v z q (fst q0) c)) (near_flip Reals H q z (W z) (distance_near E n nq z (W z) q (fst q0) m)))
+    (near_flip Reals H q v z (distance_near E n nq v z q (fst q0) c))) ;
+End ;
+
+# ---- the action ----
+Section (E : InnerProductSpace) (F : NormedSpace (RealField E)) ;
+open inner_signs E ;
+# Example: on L^2(R^2), F = R^2 and (V(x) f)(z) = f(z + x).
+# Counterexample: V(x) = -1 for all x: then V(0) is not 1.
+abbrevFm IsUnitaryAction (V : (Pi (x : (el (vecs F))) -> Operator E)) :=
+  (Both (Forall (x : (el (vecs F))) -> Both (IsLinearOperator E (V x)) (IsUnitaryOperator E (V x)))
+    (Both (Forall (f : Vec) -> (V (gzero (vecs F))) f = f) (Forall (x y : (el (vecs F))) (f : Vec) -> (V (gadd (vecs F) x y)) f = (V x) ((V y) f)))) ;
+# For each e > 0 there is an r > 0 with |v - V(x) v|^2 <= e for |x| < r.
+# Example: the translations of L^2(R^2) and each v.
+# Counterexample: E = C, F = R, V(x) = 1 for rational x and V(x) = -1 for the others, and v = 1.
+abbrevFm StillNear (V : (Pi (x : (el (vecs F))) -> Operator E)) (v : Vec) :=
+  (Forall (e : Real) (e0 : pos E e) -> (Exists (r : Real) * Both (pos E r) (Forall (x : (el (vecs F))) (l : flt Reals (norm F x) r) -> dsq E v ((V x) v) <=_R e))) ;
+End ;
+
+Section (E : InnerProductSpace) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join))
+  (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (F : NormedSpace (RealField E)) (V : (Pi (x : (el (vecs F))) -> Operator E)) (a : IsUnitaryAction E F V) ;
+open inner_signs E ;
+let H := (normedFrom E n nq) ;
+let X := (el (vecs F)) ;
+let x +_F y := (gadd (vecs F) x y) ;
+let -_F x := (gneg (vecs F) x) ;
+let O := (gzero (vecs F)) ;
+let rpair x y := (rpart (inner x y)) ;
+Schema action_linear (x : X) : IsLinearOperator E (V x) := (fst ((fst a) x)) ;
+Schema action_unitary (x : X) : IsUnitaryOperator E (V x) := (snd ((fst a) x)) ;
+Schema action_back (x : X) (f : Vec) : (V x) ((V (-_F x)) f) = f :=
+  (eq_trans Vec ((V x) ((V (-_F x)) f)) ((V (x +_F (-_F x))) f) f (eq_sym Vec ((V (x +_F (-_F x))) f) ((V x) ((V (-_F x)) f)) ((snd (snd a)) x (-_F x) f))
+    (eq_trans Vec ((V (x +_F (-_F x))) f) ((V O) f) f (eq_map X Vec (z. (V z) f) (x +_F (-_F x)) O (group_neg_right (vecs F) x)) ((fst (snd a)) f))) ;
+Schema action_re_adjoint (x : X) (f h : Vec) : rpair ((V x) f) h =_R rpair f ((V (-_F x)) h) :=
+  (eq_map Complex Real (z. rpart z) (inner ((V x) f) h) (inner f ((V (-_F x)) h))
+    (eq_trans Complex (inner ((V x) f) h) (inner ((V x) f) ((V x) ((V (-_F x)) h))) (inner f ((V (-_F x)) h))
+      (eq_map Vec Complex (z. inner ((V x) f) z) h ((V x) ((V (-_F x)) h)) (eq_sym Vec ((V x) ((V (-_F x)) h)) h (action_back E rpart ipart join p n nq F V a x h)))
+      ((fst (action_unitary E rpart ipart join p n nq F V a x)) f ((V (-_F x)) h)))) ;
+Schema action_keeps_norm (x : X) (f : Vec) : n ((V x) f) <=_R n f :=
+  (transport Real (r. r <=_R n f) (n f) (n ((V x) f)) (eq_sym Real (n ((V x) f)) (n f) (unitary_operator_norm E n nq (V x) (action_linear E rpart ipart join p n nq F V a x) (action_unitary E rpart ipart join p n nq F V a x) f)) (fle_refl Reals (n f))) ;
+Schema action_step (y c : X) (f : Vec) : (V y) f = (V c) ((V (y +_F (-_F c))) f) :=
+  (eq_trans Vec ((V y) f) ((V (c +_F (y +_F (-_F c)))) f) ((V c) ((V (y +_F (-_F c))) f)) (eq_map X Vec (z. (V z) f) y (c +_F (y +_F (-_F c))) (there_and_back Reals F c y)) ((snd (snd a)) c (y +_F (-_F c)) f)) ;
+Schema action_gap (y c : X) (f : Vec) : n (vsub E ((V y) f) ((V c) f)) =_R n (vsub E ((V (y +_F (-_F c))) f) f) :=
+  (eq_trans Real (n (vsub E ((V y) f) ((V c) f))) (n (vsub E ((V c) ((V (y +_F (-_F c))) f)) ((V c) f))) (n (vsub E ((V (y +_F (-_F c))) f) f))
+    (eq_map Vec Real (z. n (vsub E z ((V c) f))) ((V y) f) ((V c) ((V (y +_F (-_F c))) f)) (action_step E rpart ipart join p n nq F V a y c f))
+    (one_moved_gap E n nq (V c) (action_linear E rpart ipart join p n nq F V a c) (action_unitary E rpart ipart join p n nq F V a c) ((V (y +_F (-_F c))) f) f)) ;
+Section (dense : (Forall (v : Vec) (e : Real) (e0 : pos E e) -> (Exists (u : Vec) * Both (dsq E v u <=_R e) (StillNear E F V u)))) ;
+Schema action_moves_within (v : Vec) (e q : Real) (q0 : pos E q) (b : flt Reals (q +_R q +_R q) e) : (Exists (r : Real) * Both (pos E r) (Forall (y : X) (l : flt Reals (norm F y) r) -> flt Reals (n (vsub E ((V y) v) v)) e)) :=
+  (exists_elim (u. c. (exists_elim
+      (r. m. (exists_intro (r. Both (pos E r) (Forall (y : X) (l : flt Reals (norm F y) r) -> flt Reals (n (vsub E ((V y) v) v)) e)) r
+        (both (pos E r) (Forall (y : X) (l : flt Reals (norm F y) r) -> flt Reals (n (vsub E ((V y) v) v)) e) (fst m)
+          (fn (y : X) (l : flt Reals (norm F y) r) => (fle_lt_trans Reals (n (vsub E ((V y) v) v)) (q +_R q +_R q) e
+            (one_small_move E n nq (V y) (action_linear E rpart ipart join p n nq F V a y) (action_unitary E rpart ipart join p n nq F V a y) q q0 v u (fst c) ((snd m) y l)) b)))))
+      ((snd c) (q *_R q) (fmul_pos Reals q q q0 q0))))
+    (dense v (q *_R q) (fmul_pos Reals q q q0 q0))) ;
+Schema action_moves_little (v : Vec) (e : Real) (e0 : pos E e) : (Exists (r : Real) * Both (pos E r) (Forall (y : X) (l : flt Reals (norm F y) r) -> flt Reals (n (vsub E ((V y) v) v)) e)) :=
+  (action_moves_within E rpart ipart join p n nq F V a dense v e (fhalf Reals *_R (fhalf Reals *_R e)) (fhalf_of_pos Reals (fhalf Reals *_R e) (fhalf_of_pos Reals e e0)) (three_quarters_below Reals e e0)) ;
+Schema unitary_action : IsAction Reals H (x. y. rpart (inner x y)) F V :=
+  (action_intro Reals H (x. y. rpart (inner x y)) F V (fst (snd a)) (snd (snd a)) (fn (x : X) (f h : Vec) => action_re_adjoint E rpart ipart join p n nq F V a x f h) (fn (x : X) (f : Vec) => action_keeps_norm E rpart ipart join p n nq F V a x f)
+    (fn (f h : Vec) => small_steps_continuous Reals H (x. y. rpart (inner x y)) (real_part_form E rpart ipart join p n nq) F V (fn (y c : X) (f : Vec) => action_gap E rpart ipart join p n nq F V a y c f) (fn (v : Vec) (e : Real) (e0 : pos E e) => action_moves_little E rpart ipart join p n nq F V a dense v e e0) f h)) ;
+End ;
+End ;

@@ -1,0 +1,2320 @@
+# Cosine and sine exist: the solution of C' = -S, S' = C with C(0) = 1 and S(0) = 0, for all times.
+#
+#   turning K          the maps A(t)(x, y) = (-y, x), the same for each time t
+#   turnedBy p q       the product of p and q as complex numbers: (p1 q1 - p2 q2, p2 q1 + p1 q2)
+#   IsTurnValue t q    q is the value at the time t of the solution that starts at (1, 0); for t < 0 it is the mirror image of the value at -t
+#
+# Main statements:
+#   turn_function_exists   a function T with IsTurnValue t (T t) for each t
+#   cosine_sine_exist      functions Co and Si with the laws of cosine and sine (IsCosineSine), and with the velocities -Si and Co
+#   pi_exists              such functions and the number pi: a number h with Co h = 0, Co > 0 before h, and h + h the first positive zero of Si
+#
+# [WHY] Two solutions with the same start are equal. Once the solution from T(u) is T(u) times the solution from (1, 0); it is also the solution that goes on
+# after the time u. So T(u + t) = T(u) T(t) for u, t >= 0, which is the addition formula. Negative times then need only algebra.
+# Premises: excluded middle, the supremum law, unique choice for functions of a number.
+use "cosine_laws.obt";
+use "product_velocity.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the maps ----
+Schema same_numbers (p q : PairOf K (fieldNormed K) (fieldNormed K)) (a : fst p = fst q) (b : snd p = snd q)
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) p q :=
+  sum_pair_eq (vecs (fieldNormed K)) (vecs (fieldNormed K)) p q a b ;
+Schema first_of_sum (E F : NormedSpace K) (p q : PairOf K E F)
+    : fst (gadd (vecs (normedProduct K E F)) p q) =_E fst p +_E fst q :=
+  refl (fst (gadd (vecs (normedProduct K E F)) p q)) ;
+Schema second_of_sum (E F : NormedSpace K) (p q : PairOf K E F)
+    : snd (gadd (vecs (normedProduct K E F)) p q) =_F snd p +_F snd q :=
+  refl (snd (gadd (vecs (normedProduct K E F)) p q)) ;
+Schema first_of_multiple (E F : NormedSpace K) (c : Scalar) (p : PairOf K E F)
+    : fst (scaled (normedProduct K E F) c p) =_E c \Scaling_E fst p :=
+  refl (fst (scaled (normedProduct K E F) c p)) ;
+Schema second_of_multiple (E F : NormedSpace K) (c : Scalar) (p : PairOf K E F)
+    : snd (scaled (normedProduct K E F) c p) =_F c \Scaling_F snd p :=
+  refl (snd (scaled (normedProduct K E F) c p)) ;
+Schema first_of_difference (E F : NormedSpace K) (p q : PairOf K E F)
+    : fst (nsub K (normedProduct K E F) p q) =_E fst p -_E fst q :=
+  refl (fst (nsub K (normedProduct K E F) p q)) ;
+Schema second_of_difference (E F : NormedSpace K) (p q : PairOf K E F)
+    : snd (nsub K (normedProduct K E F) p q) =_F snd p -_F snd q :=
+  refl (snd (nsub K (normedProduct K E F) p q)) ;
+# the same for pairs of numbers
+Schema plane_first_sum (p q : PairOf K (fieldNormed K) (fieldNormed K))
+    : fst (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) p q) = fst p + fst q :=
+  first_of_sum K (fieldNormed K) (fieldNormed K) p q ;
+Schema plane_second_sum (p q : PairOf K (fieldNormed K) (fieldNormed K))
+    : snd (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) p q) = snd p + snd q :=
+  second_of_sum K (fieldNormed K) (fieldNormed K) p q ;
+Schema plane_first_multiple (c : Scalar) (p : PairOf K (fieldNormed K) (fieldNormed K))
+    : fst (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c p) = c * fst p :=
+  first_of_multiple K (fieldNormed K) (fieldNormed K) c p ;
+Schema plane_second_multiple (c : Scalar) (p : PairOf K (fieldNormed K) (fieldNormed K))
+    : snd (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c p) = c * snd p :=
+  second_of_multiple K (fieldNormed K) (fieldNormed K) c p ;
+Schema plane_first_difference (p q : PairOf K (fieldNormed K) (fieldNormed K))
+    : fst (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) p q) = fst p - fst q :=
+  first_of_difference K (fieldNormed K) (fieldNormed K) p q ;
+Schema plane_second_difference (p q : PairOf K (fieldNormed K) (fieldNormed K))
+    : snd (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) p q) = snd p - snd q :=
+  second_of_difference K (fieldNormed K) (fieldNormed K) p q ;
+# The pair (-y, x) for (x, y).
+# Example: (1, 0) gives (0, 1), and (0, 1) gives (-1, 0).
+abbrevTerm quarterTurned
+    : Fun K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K)) :=
+  (fn (p : PairOf K (fieldNormed K) (fieldNormed K)) =>
+    vpair K (fieldNormed K) (fieldNormed K) (-snd p) (fst p)) ;
+# The map quarterTurned for each time.
+# Example: turning K 5 (1, 0) = (0, 1).
+abbrevTerm turning : TimeMaps K (normedProduct K (fieldNormed K) (fieldNormed K)) :=
+  (fn (t : Scalar) => quarterTurned K) ;
+# The pair (x, -y) for (x, y).
+# Example: (3, 4) gives (3, -4).
+abbrevTerm mirrored (p : PairOf K (fieldNormed K) (fieldNormed K)) : PairOf K (fieldNormed K) (fieldNormed K) :=
+  vpair K (fieldNormed K) (fieldNormed K) (fst p) (-snd p) ;
+# The product of two pairs as complex numbers.
+# Example: (0, 1) and (0, 1) give (-1, 0).
+abbrevTerm turnedBy (p q : PairOf K (fieldNormed K) (fieldNormed K)) : PairOf K (fieldNormed K) (fieldNormed K) :=
+  vpair K (fieldNormed K) (fieldNormed K) (fst p * fst q - snd p * snd q) (snd p * fst q + fst p * snd q) ;
+Schema quarter_is (p q : PairOf K (fieldNormed K) (fieldNormed K)) (a : -snd p = fst q) (b : fst p = snd q)
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) ((quarterTurned K) p) q :=
+  same_numbers K ((quarterTurned K) p) q a b ;
+Schema quarter_sum_first (x y : PairOf K (fieldNormed K) (fieldNormed K))
+    : -snd (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x y) = fst
+      (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) ((quarterTurned K) x) ((quarterTurned K) y)) :=
+  calc -snd (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x y)
+    = -(snd x + snd y)                                                by plane_second_sum K x y
+    = -snd x + (-snd y)                                               by group_neg_add Group (snd x) (snd y)
+    = fst (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) ((quarterTurned K) x) ((quarterTurned K) y))
+        by sym plane_first_sum K ((quarterTurned K) x) ((quarterTurned K) y) ;
+Schema quarter_sum_second (x y : PairOf K (fieldNormed K) (fieldNormed K))
+    : fst (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x y) = snd
+      (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) ((quarterTurned K) x) ((quarterTurned K) y)) :=
+  calc fst (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x y)
+    = fst x + fst y                                                   by plane_first_sum K x y
+    = snd (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) ((quarterTurned K) x) ((quarterTurned K) y))
+        by sym plane_second_sum K ((quarterTurned K) x) ((quarterTurned K) y) ;
+Schema quarter_sum (x y : PairOf K (fieldNormed K) (fieldNormed K))
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      ((quarterTurned K) (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x y))
+      (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) ((quarterTurned K) x) ((quarterTurned K) y)) :=
+  (quarter_is K
+    (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x y)
+    (gadd
+      (vecs (normedProduct K (fieldNormed K) (fieldNormed K)))
+      ((quarterTurned K) x)
+      ((quarterTurned K) y))
+    (quarter_sum_first K x y)
+    (quarter_sum_second K x y)) ;
+Schema quarter_multiple_first (c : Scalar) (x : PairOf K (fieldNormed K) (fieldNormed K))
+    : -snd (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c x) = fst
+      (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c ((quarterTurned K) x)) :=
+  calc -snd (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c x)
+    = -(c * snd x)                                                    by plane_second_multiple K c x
+    = c * (-snd x)  by algebra
+    = fst (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c ((quarterTurned K) x))
+        by sym plane_first_multiple K c ((quarterTurned K) x) ;
+Schema quarter_multiple_second (c : Scalar) (x : PairOf K (fieldNormed K) (fieldNormed K))
+    : fst (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c x) = snd
+      (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c ((quarterTurned K) x)) :=
+  calc fst (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c x)
+    = c * fst x                                                       by plane_first_multiple K c x
+    = snd (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c ((quarterTurned K) x))
+        by sym plane_second_multiple K c ((quarterTurned K) x) ;
+Schema quarter_multiple (c : Scalar) (x : PairOf K (fieldNormed K) (fieldNormed K))
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      ((quarterTurned K) (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c x))
+      (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c ((quarterTurned K) x)) :=
+  (quarter_is K
+    (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c x)
+    (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c ((quarterTurned K) x))
+    (quarter_multiple_first K c x)
+    (quarter_multiple_second K c x)) ;
+Schema quarter_linear
+    : IsLinear K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K)) (quarterTurned K) :=
+  (both
+    (Forall (x y : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) ->
+      (Id
+        (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+        ((quarterTurned K) (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x y))
+        (gadd
+          (vecs (normedProduct K (fieldNormed K) (fieldNormed K)))
+          ((quarterTurned K) x)
+          ((quarterTurned K) y))))
+    (Forall (c : Scalar) (x : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) ->
+      (Id
+        (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+        ((quarterTurned K) (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c x))
+        (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c ((quarterTurned K) x))))
+    (fn (x y : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => quarter_sum K x y)
+    (fn (c : Scalar) (x : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => quarter_multiple K c x)) ;
+Schema quarter_norm (p : PairOf K (fieldNormed K) (fieldNormed K))
+    : pairNorm K (fieldNormed K) (fieldNormed K) ((quarterTurned K) p) = pairNorm K (fieldNormed K) (fieldNormed K) p :=
+  calc pairNorm K (fieldNormed K) (fieldNormed K) ((quarterTurned K) p)
+    = |snd p| + |fst p|
+        by (eq_map Scalar Scalar (z. z + |fst p|)
+          (norm (fieldNormed K) (fst ((quarterTurned K) p)))
+          (|snd p|)
+          (fabs_neg K (snd p)))
+    = pairNorm K (fieldNormed K) (fieldNormed K) p  by gcomm Group (|snd p|) (|fst p|) ;
+Schema quarter_shortens
+    : Shortens K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K)) (quarterTurned K) :=
+  (fn (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+    (fle_of_eq K
+      (norm (normedProduct K (fieldNormed K) (fieldNormed K)) ((quarterTurned K) p))
+      (norm (normedProduct K (fieldNormed K) (fieldNormed K)) p)
+      (quarter_norm K p))) ;
+Schema turning_tame : TameFamily K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 1 0 :=
+  proof show (Both (Both (0 <= 1) (0 <= 0)) (Both
+      (Forall (t : Scalar) ->
+        (IsLinear K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          ((turning K) t)))
+      (Both
+        (Forall (t : Scalar) ->
+          (BoundedBy K
+            (normedProduct K (fieldNormed K) (fieldNormed K))
+            (normedProduct K (fieldNormed K) (fieldNormed K))
+            ((turning K) t)
+            1))
+        (Forall (s t : Scalar) (v : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) ->
+          norm (normedProduct K (fieldNormed K) (fieldNormed K))
+            (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) (((turning K) t) v) (((turning K) s) v)) <= 0 *
+            norm (normedProduct K (fieldNormed K) (fieldNormed K)) v * |t - s|))))
+ by (both (0 <= 1) (0 <= 0) (fst (fzero_lt_one K)) (fle_refl K 0))
+ and (fn (t : Scalar) => quarter_linear K)
+ and (fn (t : Scalar) (x : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+          (fle_eq K
+            (pairNorm K (fieldNormed K) (fieldNormed K) x)
+            (norm (normedProduct K (fieldNormed K) (fieldNormed K)) (((turning K) t) x))
+            (pairNorm K (fieldNormed K) (fieldNormed K) x)
+            (1 * norm (normedProduct K (fieldNormed K) (fieldNormed K)) x)
+            (eq_sym Scalar
+              (norm (normedProduct K (fieldNormed K) (fieldNormed K)) (((turning K) t) x))
+              (pairNorm K (fieldNormed K) (fieldNormed K) x)
+              (quarter_norm K x))
+            (eq_sym Scalar
+              (1 * pairNorm K (fieldNormed K) (fieldNormed K) x)
+              (pairNorm K (fieldNormed K) (fieldNormed K) x)
+              (rone_left Ring (pairNorm K (fieldNormed K) (fieldNormed K) x)))
+            (fle_refl K (pairNorm K (fieldNormed K) (fieldNormed K) x))))
+ and (fn (s t : Scalar) (v : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+          (fle_of_eq K
+            (norm
+              (normedProduct K (fieldNormed K) (fieldNormed K))
+              (nsub K
+                (normedProduct K (fieldNormed K) (fieldNormed K))
+                (((turning K) t) v)
+                (((turning K) s) v)))
+            (0 * norm (normedProduct K (fieldNormed K) (fieldNormed K)) v * |t - s|)
+            (calc norm (normedProduct K (fieldNormed K) (fieldNormed K))
+               (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) (((turning K) t) v) (((turning K) s) v))
+              = 0
+                  by norm_sub_itself K (normedProduct K (fieldNormed K) (fieldNormed K)) ((quarterTurned K) v)
+              = 0 * norm (normedProduct K (fieldNormed K) (fieldNormed K)) v * |t - s|  by algebra))) qed ;
+
+# ---- solutions with other start points and times ----
+Schema transport_shifted (u t : Scalar) (r q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t r q)
+    : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) u (u + t) r q :=
+  (exists_elim
+    (V. a. (exists_elim
+        (C. b. (exists_elim
+            (N. i. (transports_by K
+                (normedProduct K (fieldNormed K) (fieldNormed K))
+                (turning K)
+                u
+                (u + t)
+                r
+                q
+                (laterPath K (normedProduct K (fieldNormed K) (fieldNormed K)) V u)
+                C
+                N
+                (later_transport K
+                  (normedProduct K (fieldNormed K) (fieldNormed K))
+                  (turning K)
+                  u
+                  (u + t)
+                  r
+                  q
+                  V
+                  C
+                  N
+                  (transport Scalar
+                    (z. (IsTransport K
+                        (normedProduct K (fieldNormed K) (fieldNormed K))
+                        (turning K)
+                        0
+                        z
+                        r
+                        q
+                        V
+                        C
+                        N))
+                    t
+                    (u + t - u)
+                    (eq_sym Scalar (u + t + (-u)) t
+                      (calc u + t + (-u) = t by algebra))
+                    i))))
+            b))
+        a))
+    h) ;
+Schema speed_turned (Y : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (a b N : Scalar)
+    (h : SpeedBelow K (normedProduct K (fieldNormed K) (fieldNormed K)) Y a b N)
+    : SpeedBelow K (normedProduct K (fieldNormed K) (fieldNormed K))
+      (pathThrough K (normedProduct K (fieldNormed K) (fieldNormed K))
+         (normedProduct K (fieldNormed K) (fieldNormed K)) (quarterTurned K) Y) a b N :=
+  (fn (s t : Scalar) (i : a <= s) (j : s <= t) (l : t <= b) =>
+    (fle_eq K
+      (norm
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        ((quarterTurned K) (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) (Y t) (Y s))))
+      (norm
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (nsub K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          ((pathThrough K
+             (normedProduct K (fieldNormed K) (fieldNormed K))
+             (normedProduct K (fieldNormed K) (fieldNormed K))
+             (quarterTurned K)
+             Y)
+            t)
+          ((pathThrough K
+             (normedProduct K (fieldNormed K) (fieldNormed K))
+             (normedProduct K (fieldNormed K) (fieldNormed K))
+             (quarterTurned K)
+             Y)
+            s)))
+      (N * (t - s))
+      (N * (t - s))
+      (eq_map
+        (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+        Scalar
+        (z. norm (normedProduct K (fieldNormed K) (fieldNormed K)) z)
+        ((quarterTurned K) (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) (Y t) (Y s)))
+        (nsub K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          ((pathThrough K
+             (normedProduct K (fieldNormed K) (fieldNormed K))
+             (normedProduct K (fieldNormed K) (fieldNormed K))
+             (quarterTurned K)
+             Y)
+            t)
+          ((pathThrough K
+             (normedProduct K (fieldNormed K) (fieldNormed K))
+             (normedProduct K (fieldNormed K) (fieldNormed K))
+             (quarterTurned K)
+             Y)
+            s))
+        (linear_sub K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (quarterTurned K)
+          (quarter_linear K)
+          (Y t)
+          (Y s)))
+      (refl (N * (t - s)))
+      (fle_trans K
+        (norm
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          ((quarterTurned K) (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) (Y t) (Y s))))
+        (norm
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) (Y t) (Y s)))
+        (N * (t - s))
+        ((quarter_shortens K) (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) (Y t) (Y s)))
+        (((((h s) t) i) j) l)))) ;
+Schema velocity_turned (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (s t C : Scalar)
+    (h : HasVelocity K (normedProduct K (fieldNormed K) (fieldNormed K)) V
+       (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) s t C)
+    : HasVelocity K (normedProduct K (fieldNormed K) (fieldNormed K))
+      (pathThrough K (normedProduct K (fieldNormed K) (fieldNormed K))
+         (normedProduct K (fieldNormed K) (fieldNormed K)) (quarterTurned K) V)
+      (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K)
+         (pathThrough K (normedProduct K (fieldNormed K) (fieldNormed K))
+            (normedProduct K (fieldNormed K) (fieldNormed K)) (quarterTurned K) V)) s t C :=
+  (velocity_through K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (quarterTurned K)
+    (quarter_linear K)
+    (quarter_shortens K)
+    V
+    (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V)
+    s
+    t
+    C
+    h) ;
+Schema applied_speed_turned (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (s t N : Scalar)
+    (h : SpeedBelow K (normedProduct K (fieldNormed K) (fieldNormed K))
+       (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) s t N)
+    : SpeedBelow K (normedProduct K (fieldNormed K) (fieldNormed K))
+      (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K)
+         (pathThrough K (normedProduct K (fieldNormed K) (fieldNormed K))
+            (normedProduct K (fieldNormed K) (fieldNormed K)) (quarterTurned K) V)) s t N :=
+  speed_turned K (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) s t N h ;
+Schema is_transport_turned (t : Scalar) (r q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (C N : Scalar)
+    (i : IsTransport K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t r q V C N)
+    : IsTransport K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t ((quarterTurned K) r)
+      ((quarterTurned K) q)
+      (pathThrough K (normedProduct K (fieldNormed K) (fieldNormed K))
+         (normedProduct K (fieldNormed K) (fieldNormed K)) (quarterTurned K) V) C N :=
+  (is_transport K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (turning K)
+    0
+    t
+    ((quarterTurned K) r)
+    ((quarterTurned K) q)
+    (pathThrough K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (quarterTurned K)
+      V)
+    C
+    N
+    (eq_map
+      (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (z. (quarterTurned K) z)
+      (V 0)
+      r
+      (fst (fst i)))
+    (eq_map
+      (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (z. (quarterTurned K) z)
+      (V t)
+      q
+      (snd (fst i)))
+    (fst (fst (snd i)))
+    (snd (fst (snd i)))
+    (velocity_turned K V 0 t C (fst (snd (snd i))))
+    (applied_speed_turned K V 0 t N (snd (snd (snd i))))) ;
+Schema transport_turned (t : Scalar) (r q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t r q)
+    : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t ((quarterTurned K) r) ((quarterTurned K) q) :=
+  (exists_elim
+    (V. a. (exists_elim
+        (C. b. (exists_elim
+            (N. i. (transports_by K
+                (normedProduct K (fieldNormed K) (fieldNormed K))
+                (turning K)
+                0
+                t
+                ((quarterTurned K) r)
+                ((quarterTurned K) q)
+                (pathThrough K
+                  (normedProduct K (fieldNormed K) (fieldNormed K))
+                  (normedProduct K (fieldNormed K) (fieldNormed K))
+                  (quarterTurned K)
+                  V)
+                C
+                N
+                (is_transport_turned K t r q V C N i)))
+            b))
+        a))
+    h) ;
+Schema turned_is (p q r : PairOf K (fieldNormed K) (fieldNormed K)) (a : fst r = fst p * fst q - snd p * snd q)
+    (b : snd r = snd p * fst q + fst p * snd q)
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) r (turnedBy K p q) :=
+  same_numbers K r (turnedBy K p q) a b ;
+Schema combination_first (a b : Scalar) (q r : PairOf K (fieldNormed K) (fieldNormed K))
+    : fst
+      (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+         (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) a q)
+         (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) b r)) = a * fst q - b * fst r :=
+  calc fst
+    (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+       (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) a q)
+       (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) b r))
+    = fst (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) a q) - fst (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) b r)
+        by (plane_first_difference K
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) a q)
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) b r))
+    = a * fst q - fst (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) b r)  by plane_first_multiple K a q
+    = a * fst q - b * fst r                                           by plane_first_multiple K b r ;
+Schema combination_second (a b : Scalar) (q r : PairOf K (fieldNormed K) (fieldNormed K))
+    : snd
+      (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+         (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) a q)
+         (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) b r)) = a * snd q - b * snd r :=
+  calc snd
+    (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+       (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) a q)
+       (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) b r))
+    = snd (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) a q) - snd (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) b r)
+        by (plane_second_difference K
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) a q)
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) b r))
+    = a * snd q - snd (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) b r)  by plane_second_multiple K a q
+    = a * snd q - b * snd r                                           by plane_second_multiple K b r ;
+Schema turned_combination (p q : PairOf K (fieldNormed K) (fieldNormed K))
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+         (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (fst p) q)
+         (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (-snd p) ((quarterTurned K) q))) (turnedBy K p q)
+      :=
+  (turned_is K p q
+    (nsub K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (fst p) q)
+      (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (-snd p) ((quarterTurned K) q)))
+    (calc fst
+       (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (fst p) q)
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (-snd p) ((quarterTurned K) q)))
+      = fst p * fst q - (-snd p) * fst ((quarterTurned K) q)
+          by combination_first K (fst p) (-snd p) q ((quarterTurned K) q)
+      = fst p * fst q - snd p * snd q
+          by (eq_map Scalar Scalar (z. fst p * fst q + z) (-((-snd p) * (-snd q))) (-(snd p * snd q))
+            (eq_map Scalar Scalar (z. -z) ((-snd p) * (-snd q)) (snd p * snd q)
+              (ring_neg_mul_neg Ring (snd p) (snd q))))
+          at fst p * fst q - (-snd p) * fst ((quarterTurned K) q))
+    (calc snd
+       (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (fst p) q)
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (-snd p) ((quarterTurned K) q)))
+      = fst p * snd q - (-snd p) * snd ((quarterTurned K) q)
+          by combination_second K (fst p) (-snd p) q ((quarterTurned K) q)
+      = snd p * fst q + fst p * snd q
+          by (calc fst p * snd q + (-((-snd p) * fst q)) = snd p * fst q + fst p * snd q by algebra))) ;
+Schema times_start (p : PairOf K (fieldNormed K) (fieldNormed K))
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (turnedBy K p (vpair K (fieldNormed K) (fieldNormed K) 1 0)) p :=
+  (same_numbers K
+    (turnedBy K p (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+    p
+    (calc fst p * 1 + (-(snd p * 0)) = fst p by algebra)
+    (calc snd p * 1 + fst p * 0 = snd p by algebra)) ;
+Schema transport_from (t : Scalar) (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t (vpair K (fieldNormed K) (fieldNormed K) 1 0) q)
+    (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t p (turnedBy K p q) :=
+  (transport
+    (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (z. Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t z (turnedBy K p q))
+    (nsub K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (scaled
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (fst p)
+        (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+      (scaled
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (-snd p)
+        ((quarterTurned K) (vpair K (fieldNormed K) (fieldNormed K) 1 0))))
+    p
+    (eq_trans
+      (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (nsub K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (scaled
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (fst p)
+          (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+        (scaled
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (-snd p)
+          ((quarterTurned K) (vpair K (fieldNormed K) (fieldNormed K) 1 0))))
+      (turnedBy K p (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+      p
+      (turned_combination K p (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+      (times_start K p))
+    (transport
+      (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (z. (Transports K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (turning K)
+          0
+          t
+          (nsub K
+            (normedProduct K (fieldNormed K) (fieldNormed K))
+            (scaled
+              (normedProduct K (fieldNormed K) (fieldNormed K))
+              (fst p)
+              (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+            (scaled
+              (normedProduct K (fieldNormed K) (fieldNormed K))
+              (-snd p)
+              ((quarterTurned K) (vpair K (fieldNormed K) (fieldNormed K) 1 0))))
+          z))
+      (nsub K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (fst p) q)
+        (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (-snd p) ((quarterTurned K) q)))
+      (turnedBy K p q)
+      (turned_combination K p q)
+      (transports_difference K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (turning K)
+        1
+        0
+        (turning_tame K)
+        0
+        t
+        (scaled
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (fst p)
+          (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+        (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (fst p) q)
+        (scaled
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (-snd p)
+          ((quarterTurned K) (vpair K (fieldNormed K) (fieldNormed K) 1 0)))
+        (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (-snd p) ((quarterTurned K) q))
+        (transports_multiple K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (turning K)
+          1
+          0
+          (turning_tame K)
+          (fst p)
+          0
+          t
+          (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+          q
+          h)
+        (transports_multiple K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (turning K)
+          1
+          0
+          (turning_tame K)
+          (-snd p)
+          0
+          t
+          ((quarterTurned K) (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+          ((quarterTurned K) q)
+          (transport_turned K t (vpair K (fieldNormed K) (fieldNormed K) 1 0) q h))))) ;
+Schema transport_sum (u : Scalar) (u0 : 0 <= u) (t : Scalar) (t0 : 0 <= t)
+    (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 u (vpair K (fieldNormed K) (fieldNormed K) 1 0) p)
+    (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (j : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t (vpair K (fieldNormed K) (fieldNormed K) 1 0) q)
+    : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 (u + t)
+      (vpair K (fieldNormed K) (fieldNormed K) 1 0) (turnedBy K p q) :=
+  (transports_join K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (turning K)
+    0
+    u
+    (u + t)
+    u0
+    (fle_add_nonneg K u t t0)
+    (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+    p
+    (turnedBy K p q)
+    h
+    (transport_shifted K u t p (turnedBy K p q) (transport_from K t q j p))) ;
+
+# ---- the function of the time ----
+# q is the value of the solution at the time t: for t >= 0 the solution leads from (1, 0) at the time 0 to q at the time t, and for t <= 0 it leads to the
+# mirror image of q at the time -t.
+# Example: over the real numbers q = (cos t, sin t).
+# Counterexample: t = 0 and q = (0, 1).
+abbrevFm IsTurnValue (t : Scalar) (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) :=
+  (Both
+    (Forall (i : 0 <= t) ->
+      (Transports K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (turning K)
+        0
+        t
+        (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+        q))
+    (Forall (j : t <= 0) ->
+      (Transports K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (turning K)
+        0
+        (-t)
+        (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+        (mirrored K q)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema turn_end_unique (complete : SupremumLaw K) (t : Scalar) (t0 : 0 <= t)
+    (p q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t (vpair K (fieldNormed K) (fieldNormed K) 1 0) p)
+    (j : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t (vpair K (fieldNormed K) (fieldNormed K) 1 0) q)
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) p q :=
+  (transport_unique em K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    complete
+    (turning K)
+    1
+    0
+    (turning_tame K)
+    0
+    t
+    t0
+    (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+    p
+    q
+    h
+    j) ;
+Schema turn_end_exists (complete : SupremumLaw K)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (t : Scalar) (t0 : 0 <= t)
+    :
+      (Exists (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) * Transports K
+         (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t
+         (vpair K (fieldNormed K) (fieldNormed K) 1 0) q) :=
+  (transport_exists em K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    complete
+    (product_banach K (fieldNormed K) (fieldNormed K) (field_banach K complete) (field_banach K complete))
+    uc
+    (turning K)
+    1
+    0
+    (turning_tame K)
+    0
+    t
+    t0
+    (vpair K (fieldNormed K) (fieldNormed K) 1 0)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema at_time_zero (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 0 (vpair K (fieldNormed K) (fieldNormed K) 1 0) q)
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) q (vpair K (fieldNormed K) (fieldNormed K) 1 0) :=
+  (exists_elim
+    (V. a. (exists_elim
+        (C. b. (exists_elim
+            (N. i. (eq_trans
+                (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+                q
+                (V 0)
+                (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+                (eq_sym (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (V 0) q (snd (fst i)))
+                (fst (fst i))))
+            b))
+        a))
+    h) ;
+Schema mirrored_twice (q : PairOf K (fieldNormed K) (fieldNormed K))
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (mirrored K (mirrored K q)) q :=
+  (same_numbers K (mirrored K (mirrored K q)) q
+    (refl (fst (mirrored K (mirrored K q))))
+    (group_neg_neg Group (snd q))) ;
+Schema mirrored_start (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (e : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) q (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) q (mirrored K q) :=
+  (eq_trans
+    (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    q
+    (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+    (mirrored K q)
+    e
+    (eq_trans
+      (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+      (mirrored K (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+      (mirrored K q)
+      (same_numbers K
+        (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+        (mirrored K (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+        (refl (fst (vpair K (fieldNormed K) (fieldNormed K) 1 0)))
+        (eq_sym Scalar (-0) 0 (group_neg_zero Group)))
+      (eq_map
+        (PairOf K (fieldNormed K) (fieldNormed K))
+        (PairOf K (fieldNormed K) (fieldNormed K))
+        (z. mirrored K z)
+        (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+        q
+        (eq_sym
+          (PairOf K (fieldNormed K) (fieldNormed K))
+          q
+          (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+          e)))) ;
+Schema value_after (t : Scalar) (t0 : 0 <= t) (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t (vpair K (fieldNormed K) (fieldNormed K) 1 0) q)
+    : IsTurnValue K t q :=
+  (both
+    (Forall (i : 0 <= t) ->
+      (Transports K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (turning K)
+        0
+        t
+        (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+        q))
+    (Forall (j : t <= 0) ->
+      (Transports K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (turning K)
+        0
+        (-t)
+        (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+        (mirrored K q)))
+    (fn (i : 0 <= t) => h)
+    (fn (j : t <= 0) =>
+      ((fn (z : t = 0) =>
+          transport Scalar
+            (y.
+               Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 y
+                 (vpair K (fieldNormed K) (fieldNormed K) 1 0) (mirrored K q)) t (-t)
+            (calc t = 0 by z = -0 by sym group_neg_zero Group = -t by sym z)
+            (transport (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+               (y.
+                  Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t
+                    (vpair K (fieldNormed K) (fieldNormed K) 1 0) y) q (mirrored K q)
+               (mirrored_start K q
+                  (at_time_zero K q
+                     (transport Scalar
+                        (y.
+                           Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 y
+                             (vpair K (fieldNormed K) (fieldNormed K) 1 0) q) t 0 z h))) h))
+        (fle_antisym K t 0 j t0)))) ;
+Schema value_before (t : Scalar) (t0 : t < 0) (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 (-t) (vpair K (fieldNormed K) (fieldNormed K) 1 0) q)
+    : IsTurnValue K t (mirrored K q) :=
+  (both
+    (Forall (i : 0 <= t) ->
+      (Transports K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (turning K)
+        0
+        t
+        (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+        (mirrored K q)))
+    (Forall (j : t <= 0) ->
+      (Transports K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (turning K)
+        0
+        (-t)
+        (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+        (mirrored K (mirrored K q))))
+    (fn (i : 0 <= t) =>
+      (false_elim
+        (Transports K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (turning K)
+          0
+          t
+          (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+          (mirrored K q))
+        (flt_not_le K t 0 t0 i)))
+    (fn (j : t <= 0) =>
+      (transport
+        (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+        (y. (Transports K
+            (normedProduct K (fieldNormed K) (fieldNormed K))
+            (turning K)
+            0
+            (-t)
+            (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+            y))
+        q
+        (mirrored K (mirrored K q))
+        (eq_sym
+          (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+          (mirrored K (mirrored K q))
+          q
+          (mirrored_twice K q))
+        h))) ;
+Schema negative_time (t : Scalar) (t0 : t <= 0) : 0 <= -t :=
+  fle_eq K 0 0 (0 - t) (-t) (refl 0) (gzero_left Group (-t)) (fsub_nonneg K t 0 t0) ;
+Schema unmirrored (z q : PairOf K (fieldNormed K) (fieldNormed K))
+    (e : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (mirrored K z) (mirrored K q))
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) z q :=
+  (eq_trans
+    (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    z
+    (mirrored K (mirrored K z))
+    q
+    (eq_sym
+      (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (mirrored K (mirrored K z))
+      z
+      (mirrored_twice K z))
+    (eq_trans
+      (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (mirrored K (mirrored K z))
+      (mirrored K (mirrored K q))
+      q
+      (eq_map
+        (PairOf K (fieldNormed K) (fieldNormed K))
+        (PairOf K (fieldNormed K) (fieldNormed K))
+        (y. mirrored K y)
+        (mirrored K z)
+        (mirrored K q)
+        e)
+      (mirrored_twice K q))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema value_unique_before (complete : SupremumLaw K) (t : Scalar) (l : t <= 0)
+    (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (h : IsTurnValue K t q)
+    (z : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (j : IsTurnValue K t z)
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) z q :=
+  (unmirrored K z q
+    (turn_end_unique em K complete (-t) (negative_time K t l) (mirrored K z) (mirrored K q) ((snd j) l)
+      ((snd h) l))) ;
+Schema value_unique (complete : SupremumLaw K) (t : Scalar)
+    (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (h : IsTurnValue K t q)
+    (z : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (j : IsTurnValue K t z)
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) z q :=
+  (or_elim (0 <= t) (t < 0)
+    (Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) z q)
+    (i. turn_end_unique em K complete t i z q ((fst j) i) ((fst h) i))
+    (l. value_unique_before em K complete t (fst l) q h z j)
+    (fle_or_lt K 0 t)) ;
+Schema value_exists (complete : SupremumLaw K)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (t : Scalar) : (Exists (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) * IsTurnValue K t q) :=
+  (or_elim (0 <= t) (t < 0)
+    (Exists (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) * IsTurnValue K t q)
+    (i. (exists_elim
+        (q. h. exists_intro (q. IsTurnValue K t q) q (value_after K t i q h))
+        (turn_end_exists em K complete uc t i)))
+    (l. (exists_elim
+        (q. h. exists_intro (q. IsTurnValue K t q) (mirrored K q) (value_before K t l q h))
+        (turn_end_exists em K complete uc (-t) (negative_time K t (fst l)))))
+    (fle_or_lt K 0 t)) ;
+Schema turn_function_exists (complete : SupremumLaw K)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (uv : UniqueChoice Scalar (Vec (normedProduct K (fieldNormed K) (fieldNormed K))))
+    : (Exists (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) * (Forall (t : Scalar) -> IsTurnValue K t (T t))) :=
+  ((uv (fn (t : Scalar) (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => IsTurnValue K t q))
+    (fn (t : Scalar) =>
+      (exists_elim
+        (q. h. (exists_intro
+            (y. (Both
+                (((fn (t : Scalar) (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => IsTurnValue K t q)
+                   t)
+                  y)
+                (Forall (z : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+                   (k :
+                      ((fn (t : Scalar) (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+                          IsTurnValue K t q) t) z) ->
+                  Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) z y)))
+            q
+            (both
+              (((fn (t : Scalar) (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => IsTurnValue K t q)
+                 t)
+                q)
+              (Forall (z : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+                 (k :
+                    ((fn (t : Scalar) (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+                        IsTurnValue K t q) t) z) ->
+                Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) z q)
+              h
+              (fn (z : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+                 (j :
+                    ((fn (t : Scalar) (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+                        IsTurnValue K t q) t) z) =>
+                value_unique em K complete t q h z j))))
+        (value_exists em K complete uc t)))) ;
+
+# ---- the laws for times >= 0 and the parity ----
+Schema turn_even_nonneg (complete : SupremumLaw K) (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) (t : Scalar) (t0 : 0 <= t)
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T (-t)) (mirrored K (T t)) :=
+  ((fn (n : -t <= 0) =>
+      eq_trans (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T (-t)) (mirrored K (mirrored K (T (-t))))
+        (mirrored K (T t))
+        (eq_sym (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (mirrored K (mirrored K (T (-t)))) (T (-t))
+           (mirrored_twice K (T (-t))))
+        (eq_map (PairOf K (fieldNormed K) (fieldNormed K)) (PairOf K (fieldNormed K) (fieldNormed K))
+           (y. mirrored K y) (mirrored K (T (-t))) (T t)
+           (turn_end_unique em K complete t t0 (mirrored K (T (-t))) (T t)
+              (transport Scalar
+                 (y.
+                    Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 y
+                      (vpair K (fieldNormed K) (fieldNormed K) 1 0) (mirrored K (T (-t)))) (-(-t)) t
+                 (group_neg_neg Group t) ((snd (h (-t))) n)) ((fst (h t)) t0))))
+    (fle_eq K (-t) (-t) (-0) 0 (refl (-t)) (group_neg_zero Group) (fle_neg K 0 t t0))) ;
+Schema turn_even (complete : SupremumLaw K) (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) (t : Scalar)
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T (-t)) (mirrored K (T t)) :=
+  (or_elim (0 <= t) (t < 0)
+    (Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T (-t)) (mirrored K (T t)))
+    (i. turn_even_nonneg em K complete T h t i)
+    (l. (eq_trans
+        (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+        (T (-t))
+        (mirrored K (mirrored K (T (-t))))
+        (mirrored K (T t))
+        (eq_sym
+          (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+          (mirrored K (mirrored K (T (-t))))
+          (T (-t))
+          (mirrored_twice K (T (-t))))
+        (eq_map
+          (PairOf K (fieldNormed K) (fieldNormed K))
+          (PairOf K (fieldNormed K) (fieldNormed K))
+          (y. mirrored K y)
+          (mirrored K (T (-t)))
+          (T t)
+          (eq_trans
+            (PairOf K (fieldNormed K) (fieldNormed K))
+            (mirrored K (T (-t)))
+            (T (-(-t)))
+            (T t)
+            (eq_sym
+              (PairOf K (fieldNormed K) (fieldNormed K))
+              (T (-(-t)))
+              (mirrored K (T (-t)))
+              (turn_even_nonneg em K complete T h (-t) (negative_time K t (fst l))))
+            (eq_map Scalar
+              (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+              (y. T y)
+              (-(-t))
+              t
+              (group_neg_neg Group t))))))
+    (fle_or_lt K 0 t)) ;
+Schema turn_sum (complete : SupremumLaw K) (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) (u : Scalar) (u0 : 0 <= u) (t : Scalar) (t0 : 0 <= t)
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T (u + t)) (turnedBy K (T u) (T t)) :=
+  ((fn (s : 0 <= u + t) =>
+      turn_end_unique em K complete (u + t) s (T (u + t)) (turnedBy K (T u) (T t)) ((fst (h (u + t))) s)
+        (transport_sum K u u0 t t0 (T u) ((fst (h u)) u0) (T t) ((fst (h t)) t0)))
+    (fadd_nonneg K u t u0 t0)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- all times, by algebra ----
+# The addition formulas for Co and Si hold for u and t.
+# Example: the cosine and the sine, for each u and t.
+# Counterexample: Co x = Si x = 1 for all x.
+abbrevFm AddsUp (Co Si : (Pi (x : Scalar) -> Scalar)) (u t : Scalar) :=
+  Both (Co (u + t) = Co u * Co t - Si u * Si t) (Si (u + t) = Si u * Co t + Co u * Si t) ;
+# Co is even, Si is odd, and Si^2 + Co^2 = 1.
+# Example: the cosine and the sine.
+# Counterexample: Co x = x and Si x = 1.
+abbrevFm HasParity (Co Si : (Pi (x : Scalar) -> Scalar)) :=
+  (Both (Forall (x : Scalar) -> Co (-x) = Co x)
+    (Both (Forall (x : Scalar) -> Si (-x) = -Si x) (Forall (x : Scalar) -> Si x * Si x + Co x * Co x = 1))) ;
+Schema adds_swapped (Co Si : (Pi (x : Scalar) -> Scalar)) (u t : Scalar) (h : AddsUp K Co Si u t)
+    : AddsUp K Co Si t u :=
+  ((fn (e : t + u = u + t) =>
+      both (Co (t + u) = Co t * Co u - Si t * Si u) (Si (t + u) = Si t * Co u + Co t * Si u)
+        (calc Co (t + u)
+           = Co (u + t) by e
+           = Co u * Co t - Si u * Si t by fst h
+           = Co t * Co u - Si t * Si u by algebra)
+        (calc Si (t + u)
+           = Si (u + t) by e
+           = Si u * Co t + Co u * Si t by snd h
+           = Si t * Co u + Co t * Si u by algebra))
+    (eq_sym Scalar (u + t) (t + u) (gcomm Group u t))) ;
+Schema adds_negated (Co Si : (Pi (x : Scalar) -> Scalar)) (a : HasParity K Co Si) (u t : Scalar)
+    (h : AddsUp K Co Si u t) : AddsUp K Co Si (-u) (-t) :=
+  ((fn (e : -u + (-t) = -(u + t)) =>
+      both (Co (-u + (-t)) = Co (-u) * Co (-t) - Si (-u) * Si (-t))
+        (Si (-u + (-t)) = Si (-u) * Co (-t) + Co (-u) * Si (-t))
+        (calc Co (-u + (-t))
+           = Co (-(u + t)) by e
+           = Co (u + t) by (fst a) (u + t) at Co (-(u + t))
+           = Co u * Co t - Si u * Si t by fst h
+           = Co (-u) * Co (-t) - Si (-u) * Si (-t) by sym
+             (calc Co (-u) * Co (-t) - Si (-u) * Si (-t)
+                = Co u * Co (-t) - Si (-u) * Si (-t) by eq_map (el Group) Scalar (z. z * Co (-t) - Si (-u) * Si (-t))
+                  (Co (-u)) (Co u) ((fst a) u) at Co (-u) * Co (-t) - Si (-u) * Si (-t)
+                = Co u * Co t - Si (-u) * Si (-t) by eq_map (el Group) Scalar (z. Co u * z - Si (-u) * Si (-t))
+                  (Co (-t)) (Co t) ((fst a) t) at Co u * Co (-t) - Si (-u) * Si (-t)
+                = Co u * Co t - (-Si u) * Si (-t) by eq_map (el Group) Scalar (z. Co u * Co t - z * Si (-t)) (Si (-u))
+                  (-Si u) ((fst (snd a)) u) at Co u * Co t - Si (-u) * Si (-t)
+                = Co u * Co t - (-Si u) * (-Si t) by eq_map (el Group) Scalar (z. Co u * Co t - (-Si u) * z) (Si (-t))
+                  (-Si t) ((fst (snd a)) t) at Co u * Co t - (-Si u) * Si (-t)
+                = Co u * Co t - Si u * Si t by algebra))
+        (calc Si (-u + (-t))
+           = Si (-(u + t)) by e
+           = -Si (u + t) by (fst (snd a)) (u + t)
+           = -(Si u * Co t + Co u * Si t) by snd h
+           = Si (-u) * Co (-t) + Co (-u) * Si (-t) by sym
+             (calc Si (-u) * Co (-t) + Co (-u) * Si (-t)
+                = Si (-u) * Co (-t) + Co u * Si (-t) by eq_map (el Group) Scalar (z. Si (-u) * Co (-t) + z * Si (-t))
+                  (Co (-u)) (Co u) ((fst a) u) at Si (-u) * Co (-t) + Co (-u) * Si (-t)
+                = Si (-u) * Co t + Co u * Si (-t) by eq_map (el Group) Scalar (z. Si (-u) * z + Co u * Si (-t))
+                  (Co (-t)) (Co t) ((fst a) t) at Si (-u) * Co (-t) + Co u * Si (-t)
+                = (-Si u) * Co t + Co u * Si (-t) by eq_map (el Group) Scalar (z. z * Co t + Co u * Si (-t)) (Si (-u))
+                  (-Si u) ((fst (snd a)) u) at Si (-u) * Co t + Co u * Si (-t)
+                = (-Si u) * Co t + Co u * (-Si t) by eq_map (el Group) Scalar (z. (-Si u) * Co t + Co u * z) (Si (-t))
+                  (-Si t) ((fst (snd a)) t) at (-Si u) * Co t + Co u * Si (-t)
+                = -(Si u * Co t + Co u * Si t) by algebra)))
+    (calc -u + (-t) = -(u + t) by algebra)) ;
+# from u = w + d: the values at d are those at u, turned back by w
+Schema back_first (c s x y : Scalar) (n : s * s + c * c = 1) : x = (x * c - y * s) * c - (y * c + x * s) * (-s) :=
+  (by_one K x
+    ((x * c - y * s) * c - (y * c + x * s) * (-s))
+    (-x)
+    (s * s + c * c)
+    1
+    n
+    (calc x + (-x) * 1 = (x * c + (-(y * s))) * c + (-((y * c + x * s) * (-s))) + (-x) * (s * s + c * c) by algebra)) ;
+Schema back_second (c s x y : Scalar) (n : s * s + c * c = 1) : y = (y * c + x * s) * c + (x * c - y * s) * (-s) :=
+  (by_one K y
+    ((y * c + x * s) * c + (x * c - y * s) * (-s))
+    (-y)
+    (s * s + c * c)
+    1
+    n
+    (calc y + (-y) * 1 = (y * c + x * s) * c + (x * c + (-(y * s))) * (-s) + (-y) * (s * s + c * c) by algebra)) ;
+Schema adds_back (Co Si : (Pi (x : Scalar) -> Scalar)) (a : HasParity K Co Si) (u w : Scalar)
+    (h : AddsUp K Co Si (u - w) w) : AddsUp K Co Si u (-w) :=
+  ((fn (e : u - w + w = u) =>
+      (fn (c : Co u = Co (u - w) * Co w - Si (u - w) * Si w) =>
+         (fn (s : Si u = Si (u - w) * Co w + Co (u - w) * Si w) =>
+            both (Co (u + (-w)) = Co u * Co (-w) - Si u * Si (-w)) (Si (u + (-w)) = Si u * Co (-w) + Co u * Si (-w))
+              (calc Co (u + (-w))
+                 = (Co (u - w) * Co w - Si (u - w) * Si w) * Co w - (Si (u - w) * Co w + Co (u - w) * Si w) * (-Si w)
+                   by back_first K (Co w) (Si w) (Co (u - w)) (Si (u - w)) ((snd (snd a)) w)
+                 = Co u * Co (-w) - Si u * Si (-w) by sym
+                   (calc Co u * Co (-w) - Si u * Si (-w)
+                      = (Co (u - w) * Co w - Si (u - w) * Si w) * Co (-w) - Si u * Si (-w) by eq_map (el Group) Scalar
+                        (z. z * Co (-w) - Si u * Si (-w)) (Co u) (Co (u - w) * Co w - Si (u - w) * Si w) c at Co u *
+                        Co (-w) - Si u * Si (-w)
+                      = (Co (u - w) * Co w - Si (u - w) * Si w) * Co (-w) - (Si (u - w) * Co w + Co (u - w) * Si w) *
+                        Si (-w) by eq_map (el Group) Scalar
+                        (z. (Co (u - w) * Co w - Si (u - w) * Si w) * Co (-w) - z * Si (-w)) (Si u)
+                        (Si (u - w) * Co w + Co (u - w) * Si w) s at (Co (u - w) * Co w - Si (u - w) * Si w) * Co (-w)
+                        - Si u * Si (-w)
+                      = (Co (u - w) * Co w - Si (u - w) * Si w) * Co w - (Si (u - w) * Co w + Co (u - w) * Si w) * Si
+                        (-w) by eq_map (el Group) Scalar
+                        (z.
+                           (Co (u - w) * Co w - Si (u - w) * Si w) * z - (Si (u - w) * Co w + Co (u - w) * Si w) * Si
+                             (-w)) (Co (-w)) (Co w) ((fst a) w) at (Co (u - w) * Co w - Si (u - w) * Si w) * Co (-w) -
+                        (Si (u - w) * Co w + Co (u - w) * Si w) * Si (-w)
+                      = (Co (u - w) * Co w - Si (u - w) * Si w) * Co w - (Si (u - w) * Co w + Co (u - w) * Si w) *
+                        (-Si w) by eq_map (el Group) Scalar
+                        (z.
+                           (Co (u - w) * Co w - Si (u - w) * Si w) * Co w - (Si (u - w) * Co w + Co (u - w) * Si w) *
+                             z) (Si (-w)) (-Si w) ((fst (snd a)) w) at (Co (u - w) * Co w - Si (u - w) * Si w) * Co w
+                        - (Si (u - w) * Co w + Co (u - w) * Si w) * Si (-w)))
+              (calc Si (u + (-w))
+                 = (Si (u - w) * Co w + Co (u - w) * Si w) * Co w + (Co (u - w) * Co w - Si (u - w) * Si w) * (-Si w)
+                   by back_second K (Co w) (Si w) (Co (u - w)) (Si (u - w)) ((snd (snd a)) w)
+                 = Si u * Co (-w) + Co u * Si (-w) by sym
+                   (calc Si u * Co (-w) + Co u * Si (-w)
+                      = (Si (u - w) * Co w + Co (u - w) * Si w) * Co (-w) + Co u * Si (-w) by eq_map (el Group) Scalar
+                        (z. z * Co (-w) + Co u * Si (-w)) (Si u) (Si (u - w) * Co w + Co (u - w) * Si w) s at Si u *
+                        Co (-w) + Co u * Si (-w)
+                      = (Si (u - w) * Co w + Co (u - w) * Si w) * Co (-w) + (Co (u - w) * Co w - Si (u - w) * Si w) *
+                        Si (-w) by eq_map (el Group) Scalar
+                        (z. (Si (u - w) * Co w + Co (u - w) * Si w) * Co (-w) + z * Si (-w)) (Co u)
+                        (Co (u - w) * Co w - Si (u - w) * Si w) c at (Si (u - w) * Co w + Co (u - w) * Si w) * Co (-w)
+                        + Co u * Si (-w)
+                      = (Si (u - w) * Co w + Co (u - w) * Si w) * Co w + (Co (u - w) * Co w - Si (u - w) * Si w) * Si
+                        (-w) by eq_map (el Group) Scalar
+                        (z.
+                           (Si (u - w) * Co w + Co (u - w) * Si w) * z + (Co (u - w) * Co w - Si (u - w) * Si w) * Si
+                             (-w)) (Co (-w)) (Co w) ((fst a) w) at (Si (u - w) * Co w + Co (u - w) * Si w) * Co (-w) +
+                        (Co (u - w) * Co w - Si (u - w) * Si w) * Si (-w)
+                      = (Si (u - w) * Co w + Co (u - w) * Si w) * Co w + (Co (u - w) * Co w - Si (u - w) * Si w) *
+                        (-Si w) by eq_map (el Group) Scalar
+                        (z.
+                           (Si (u - w) * Co w + Co (u - w) * Si w) * Co w + (Co (u - w) * Co w - Si (u - w) * Si w) *
+                             z) (Si (-w)) (-Si w) ((fst (snd a)) w) at (Si (u - w) * Co w + Co (u - w) * Si w) * Co w
+                        + (Co (u - w) * Co w - Si (u - w) * Si w) * Si (-w))))
+           (calc Si u = Si (u - w + w) by sym e = Si (u - w) * Co w + Co (u - w) * Si w by snd h))
+        (calc Co u = Co (u - w + w) by sym e = Co (u - w) * Co w - Si (u - w) * Si w by fst h))
+    (calc u + (-w) + w = u by algebra)) ;
+Schema adds_from_nonneg (Co Si : (Pi (x : Scalar) -> Scalar)) (a : HasParity K Co Si)
+    (g : (Forall (u : Scalar) (u0 : 0 <= u) (t : Scalar) (t0 : 0 <= t) -> AddsUp K Co Si u t)) (u : Scalar)
+    (u0 : 0 <= u) (t : Scalar) : AddsUp K Co Si u t :=
+  (or_elim (0 <= t) (t < 0) (AddsUp K Co Si u t) (i. (((g u) u0) t) i)
+    (l.
+       ((fn (w : 0 <= -t) =>
+           or_elim (-t <= u) (u <= -t) (AddsUp K Co Si u t)
+             (i.
+                transport Scalar (z. AddsUp K Co Si u z) (-(-t)) t (group_neg_neg Group t)
+                  (adds_back K Co Si a u (-t) ((((g (u - (-t))) (fsub_nonneg K (-t) u i)) (-t)) w)))
+             (i.
+                transport Scalar (z. AddsUp K Co Si u z) (-(-t)) t (group_neg_neg Group t)
+                  (transport Scalar (z. AddsUp K Co Si z (-(-t))) (-(-u)) u (group_neg_neg Group u)
+                     (adds_swapped K Co Si (-(-t)) (-(-u))
+                        (adds_negated K Co Si a (-t) (-u)
+                           (adds_back K Co Si a (-t) u ((((g (-t - u)) (fsub_nonneg K u (-t) i)) u) u0))))))
+             (fle_total K (-t) u))
+        (negative_time K t (fst l))))
+    (fle_or_lt K 0 t)) ;
+Schema adds_always (Co Si : (Pi (x : Scalar) -> Scalar)) (a : HasParity K Co Si)
+    (g : (Forall (u : Scalar) (u0 : 0 <= u) (t : Scalar) (t0 : 0 <= t) -> AddsUp K Co Si u t)) (u t : Scalar)
+    : AddsUp K Co Si u t :=
+  (or_elim (0 <= u) (u < 0) (AddsUp K Co Si u t) (i. adds_from_nonneg K Co Si a g u i t)
+    (l. (transport Scalar (z. AddsUp K Co Si u z) (-(-t)) t (group_neg_neg Group t)
+        (transport Scalar (z. AddsUp K Co Si z (-(-t))) (-(-u)) u (group_neg_neg Group u)
+          (adds_negated K Co Si a (-u) (-t)
+            (adds_from_nonneg K Co Si a g (-u) (negative_time K u (fst l)) (-t))))))
+    (fle_or_lt K 0 u)) ;
+
+# ---- Si^2 + Co^2 = 1 ----
+# The number p1 q1 + p2 q2.
+# Example: (1, 2) and (3, 4) give 11.
+abbrevTerm planeDot (p q : PairOf K (fieldNormed K) (fieldNormed K)) : Scalar :=
+  fst p * fst q + snd p * snd q ;
+# The form planeDot for each time.
+# Example: t = 5, (1, 2) and (3, 4) give 11.
+abbrevTerm planeDotAt : (Pi (t : Scalar) (p q : PairOf K (fieldNormed K) (fieldNormed K)) -> Scalar) :=
+  (fn (t : Scalar) (p q : PairOf K (fieldNormed K) (fieldNormed K)) => planeDot K p q) ;
+# The number 0 for each time and each two pairs.
+# Example: t = 1, (1, 2) and (3, 4) give 0.
+abbrevTerm noPairing : (Pi (t : Scalar) (p q : PairOf K (fieldNormed K) (fieldNormed K)) -> Scalar) :=
+  (fn (t : Scalar) (p q : PairOf K (fieldNormed K) (fieldNormed K)) => 0) ;
+Schema dot_flipped (p q : PairOf K (fieldNormed K) (fieldNormed K)) : planeDot K p q = planeDot K q p :=
+  (eq_sym Scalar (fst q * fst p + snd q * snd p) (fst p * fst q + snd p * snd q)
+    (calc fst q * fst p + snd q * snd p = fst p * fst q + snd p * snd q by algebra)) ;
+Schema dot_from_sum (z x y w : PairOf K (fieldNormed K) (fieldNormed K)) (a : fst z = fst x + fst y)
+    (b : snd z = snd x + snd y)
+    : fst z * fst w + snd z * snd w = fst x * fst w + snd x * snd w + (fst y * fst w + snd y * snd w) :=
+  calc fst z * fst w + snd z * snd w
+    = (fst x + fst y) * fst w + snd z * snd w                         by a in el Group
+    = (fst x + fst y) * fst w + (snd x + snd y) * snd w               by b in el Group
+    = fst x * fst w + snd x * snd w + (fst y * fst w + snd y * snd w)  by algebra ;
+Schema dot_from_multiple (c : Scalar) (z x w : PairOf K (fieldNormed K) (fieldNormed K)) (a : fst z = c * fst x)
+    (b : snd z = c * snd x) : fst z * fst w + snd z * snd w = c * (fst x * fst w + snd x * snd w) :=
+  calc fst z * fst w + snd z * snd w
+    = c * fst x * fst w + snd z * snd w          by a in el Group
+    = c * fst x * fst w + c * snd x * snd w      by b in el Group
+    = c * (fst x * fst w + snd x * snd w)  by algebra ;
+Schema dot_sum (x y w : PairOf K (fieldNormed K) (fieldNormed K))
+    : planeDot K (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x y) w = planeDot K x w + planeDot K y w :=
+  (dot_from_sum K
+    (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x y)
+    x
+    y
+    w
+    (plane_first_sum K x y)
+    (plane_second_sum K x y)) ;
+Schema dot_multiple (c : Scalar) (x w : PairOf K (fieldNormed K) (fieldNormed K))
+    : planeDot K (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c x) w = c * planeDot K x w :=
+  (dot_from_multiple K c
+    (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c x)
+    x
+    w
+    (plane_first_multiple K c x)
+    (plane_second_multiple K c x)) ;
+Schema dot_sum_right (w x y : PairOf K (fieldNormed K) (fieldNormed K))
+    : planeDot K w (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x y) = planeDot K w x + planeDot K w y :=
+  calc planeDot K w (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x y)
+    = planeDot K (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x y) w
+        by dot_flipped K w (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x y)
+    = planeDot K x w + planeDot K y w                                 by dot_sum K x y w
+    = planeDot K w x + planeDot K y w                                 by dot_flipped K x w
+    = planeDot K w x + planeDot K w y                                 by dot_flipped K y w ;
+Schema dot_multiple_right (c : Scalar) (w x : PairOf K (fieldNormed K) (fieldNormed K))
+    : planeDot K w (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c x) = c * planeDot K w x :=
+  calc planeDot K w (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c x)
+    = planeDot K (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c x) w
+        by dot_flipped K w (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c x)
+    = c * planeDot K x w                                              by dot_multiple K c x w
+    = c * planeDot K w x
+        by eq_map (el Group) (el Group) (z. c * z) (planeDot K x w) (planeDot K w x) (dot_flipped K x w)
+        at c * planeDot K x w ;
+Schema linear_by (E : NormedSpace K) (f : (Pi (x : Vec E) -> Scalar))
+    (a : (Forall (x y : Vec E) -> f (x +_E y) = f x + f y))
+    (m : (Forall (c : Scalar) (x : Vec E) -> f (c \Scaling_E x) = c * f x)) : IsLinear K E (fieldNormed K) f :=
+  (both
+    (Forall (x y : Vec E) ->
+      Id (Vec (fieldNormed K)) (f (x +_E y)) (gadd (vecs (fieldNormed K)) (f x) (f y)))
+    (Forall (c : Scalar) (x : Vec E) ->
+      Id (Vec (fieldNormed K)) (f (c \Scaling_E x)) (scaled (fieldNormed K) c (f x)))
+    a
+    m) ;
+Schema dot_linear_left (w : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    : IsLinear K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)
+      (fn (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => planeDot K p w) :=
+  (linear_by K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (fn (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => planeDot K p w)
+    (fn (x y : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => dot_sum K x y w)
+    (fn (c : Scalar) (x : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => dot_multiple K c x w)) ;
+Schema dot_linear_right (w : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    : IsLinear K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)
+      (fn (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => planeDot K w p) :=
+  (linear_by K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (fn (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => planeDot K w p)
+    (fn (x y : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => dot_sum_right K w x y)
+    (fn (c : Scalar) (x : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+      dot_multiple_right K c w x)) ;
+Schema dot_pairing (t : Scalar)
+    : IsPairing K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K)) ((planeDotAt K) t) :=
+  (both
+    (Forall (w : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) ->
+      (IsLinear K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (fieldNormed K)
+        (fn (v : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => (((planeDotAt K) t) v) w)))
+    (Forall (v : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) ->
+      (IsLinear K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (fieldNormed K)
+        (fn (w : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => (((planeDotAt K) t) v) w)))
+    (fn (w : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => dot_linear_left K w)
+    (fn (w : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => dot_linear_right K w)) ;
+Schema four_products (a b c d : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) (c0 : 0 <= c) (d0 : 0 <= d)
+    : a * c + b * d <= 1 * (a + b) * (c + d) :=
+  (fle_eq K (a * c + b * d) (a * c + b * d) (a * c + b * d + (a * d + b * c)) (1 * (a + b) * (c + d))
+    (refl (a * c + b * d))
+    (calc a * c + b * d + (a * d + b * c) = 1 * (a + b) * (c + d) by algebra)
+    (fle_add_nonneg K (a * c + b * d) (a * d + b * c)
+      (fadd_nonneg K (a * d) (b * c) (fmul_nonneg K a d a0 d0) (fmul_nonneg K b c b0 c0)))) ;
+Schema dot_small (p q : PairOf K (fieldNormed K) (fieldNormed K))
+    : |planeDot K p q| <= 1 * pairNorm K (fieldNormed K) (fieldNormed K) p * pairNorm K (fieldNormed K) (fieldNormed K) q :=
+  (fle_trans K (|planeDot K p q|) (|fst p * fst q| + |snd p * snd q|)
+    (1 * pairNorm K (fieldNormed K) (fieldNormed K) p * pairNorm K (fieldNormed K) (fieldNormed K) q)
+    (fabs_triangle K (fst p * fst q) (snd p * snd q))
+    (fle_eq K (|fst p| * |fst q| + |snd p| * |snd q|) (|fst p * fst q| + |snd p * snd q|)
+      (1 * pairNorm K (fieldNormed K) (fieldNormed K) p * pairNorm K (fieldNormed K) (fieldNormed K) q)
+      (1 * pairNorm K (fieldNormed K) (fieldNormed K) p * pairNorm K (fieldNormed K) (fieldNormed K) q)
+      (eq_sym Scalar (|fst p * fst q| + |snd p * snd q|) (|fst p| * |fst q| + |snd p| * |snd q|)
+        (calc |fst p * fst q| + |snd p * snd q|
+          = |fst p| * |fst q| + |snd p * snd q|    by fabs_mul K (fst p) (fst q)
+          = |fst p| * |fst q| + |snd p| * |snd q|  by fabs_mul K (snd p) (snd q)))
+      (refl
+        (1 * pairNorm K (fieldNormed K) (fieldNormed K) p * pairNorm K (fieldNormed K) (fieldNormed K) q))
+      (four_products K (|fst p|) (|snd p|) (|fst q|) (|snd q|) (fabs_nonneg K (fst p))
+        (fabs_nonneg K (snd p))
+        (fabs_nonneg K (fst q))
+        (fabs_nonneg K (snd q))))) ;
+Schema dot_below (t : Scalar)
+    : PairingBelow K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K)) ((planeDotAt K) t) 1 :=
+  (fn (p q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => dot_small K p q) ;
+Schema zero_below (p q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    : |0| <= 1 * norm (normedProduct K (fieldNormed K) (fieldNormed K)) p * norm (normedProduct K (fieldNormed K) (fieldNormed K)) q :=
+  (fle_eq K 0 (|0|)
+    (1 * norm (normedProduct K (fieldNormed K) (fieldNormed K)) p * norm (normedProduct K (fieldNormed K) (fieldNormed K)) q)
+    (1 * norm (normedProduct K (fieldNormed K) (fieldNormed K)) p * norm (normedProduct K (fieldNormed K) (fieldNormed K)) q)
+    (eq_sym Scalar (|0|) 0 (fabs_zero K))
+    (refl
+      (1 * norm (normedProduct K (fieldNormed K) (fieldNormed K)) p * norm (normedProduct K (fieldNormed K) (fieldNormed K)) q))
+    (fmul_nonneg K
+      (1 * norm (normedProduct K (fieldNormed K) (fieldNormed K)) p)
+      (norm (normedProduct K (fieldNormed K) (fieldNormed K)) q)
+      (fmul_nonneg K 1
+        (norm (normedProduct K (fieldNormed K) (fieldNormed K)) p)
+        (fst (fzero_lt_one K))
+        (norm_nonneg K (normedProduct K (fieldNormed K) (fieldNormed K)) p))
+      (norm_nonneg K (normedProduct K (fieldNormed K) (fieldNormed K)) q))) ;
+Schema nothing_linear (E : NormedSpace K) : IsLinear K E (fieldNormed K) (fn (p : Vec E) => 0) :=
+  (linear_by K E (fn (p : Vec E) => 0)
+    (fn (x y : Vec E) => eq_sym Scalar (0 + 0) 0 (gzero_left Group 0))
+    (fn (c : Scalar) (x : Vec E) => eq_sym Scalar (c * 0) 0 (ring_mul_zero Ring c))) ;
+Schema no_pairing (t : Scalar)
+    : IsPairing K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K)) ((noPairing K) t) :=
+  (both
+    (Forall (w : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) ->
+      (IsLinear K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (fieldNormed K)
+        (fn (v : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => (((noPairing K) t) v) w)))
+    (Forall (v : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) ->
+      (IsLinear K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (fieldNormed K)
+        (fn (w : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => (((noPairing K) t) v) w)))
+    (fn (w : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+      nothing_linear K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (fn (w : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+      nothing_linear K (normedProduct K (fieldNormed K) (fieldNormed K)))) ;
+Schema constant_has_velocity (c a b C : Scalar) (C0 : 0 <= C)
+    : HasVelocity K (fieldNormed K) (fn (t : Scalar) => c) (fn (t : Scalar) => 0) a b C :=
+  (velocity_larger K (fieldNormed K) (fn (t : Scalar) => c) (fn (t : Scalar) => 0) a b 0 C C0
+    (constant_velocity K c a b)) ;
+Schema dot_velocity (a b : Scalar)
+    : PairingVelocity K (normedProduct K (fieldNormed K) (fieldNormed K))
+      (normedProduct K (fieldNormed K) (fieldNormed K)) (planeDotAt K) (noPairing K) a b 1 :=
+  (fn (p q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+    (constant_has_velocity K (planeDot K p q) a b
+      (1 * norm (normedProduct K (fieldNormed K) (fieldNormed K)) p * norm (normedProduct K (fieldNormed K) (fieldNormed K)) q)
+      (fmul_nonneg K
+        (1 * norm (normedProduct K (fieldNormed K) (fieldNormed K)) p)
+        (norm (normedProduct K (fieldNormed K) (fieldNormed K)) q)
+        (fmul_nonneg K 1
+          (norm (normedProduct K (fieldNormed K) (fieldNormed K)) p)
+          (fst (fzero_lt_one K))
+          (norm_nonneg K (normedProduct K (fieldNormed K) (fieldNormed K)) p))
+        (norm_nonneg K (normedProduct K (fieldNormed K) (fieldNormed K)) q)))) ;
+Schema cross_terms (x y : Scalar) : 0 + ((-y) * x + x * y) + (x * (-y) + y * x) = 0 :=
+  calc 0 + ((-y) * x + x * y) + (x * (-y) + y * x) = 0 by algebra ;
+Schema dot_turned (p : PairOf K (fieldNormed K) (fieldNormed K))
+    : 0 + planeDot K ((quarterTurned K) p) p + planeDot K p ((quarterTurned K) p) = 0 :=
+  cross_terms K (fst p) (snd p) ;
+Schema velocity_vanishes (F Z : Path K (fieldNormed K)) (e : (Forall (u : Scalar) -> Z u = 0)) (a b C : Scalar)
+    (h : HasVelocity K (fieldNormed K) F Z a b C) : HasVelocity K (fieldNormed K) F (fn (u : Scalar) => 0) a b C :=
+  (fn (s t : Scalar) (i : a <= s) (j : s <= t) (l : t <= b) =>
+    (transport Scalar
+      (z.
+         norm (fieldNormed K)
+           (nsub K (fieldNormed K) (nsub K (fieldNormed K) (F t) (F s)) (scaled (fieldNormed K) (t - s) z)) <= (t - s)
+           * (C * (t - s) + 0))
+      (Z s)
+      0
+      (e s)
+      (((((h s) t) i) j) l))) ;
+Schema product_rate_positive (S : Scalar) (S0 : 0 <= S) (C : Scalar) (C0 : 0 <= C) : 0 <= productRate K 1 S C :=
+  ((fn (m : 0 <= 1 * S) =>
+      (fn (a : 0 <= 1 * S * S) =>
+         (fn (b : 0 <= 1 * S * C) =>
+            fadd_nonneg K (1 * S * S + 1 * S * S + (1 * S * S + 1 * S * S)) (1 * S * C + 1 * S * C)
+              (fadd_nonneg K (1 * S * S + 1 * S * S) (1 * S * S + 1 * S * S)
+                 (fadd_nonneg K (1 * S * S) (1 * S * S) a a) (fadd_nonneg K (1 * S * S) (1 * S * S) a a))
+              (fadd_nonneg K (1 * S * C) (1 * S * C) b b)) (fmul_nonneg K (1 * S) C m C0))
+        (fmul_nonneg K (1 * S) S m S0))
+    (fmul_nonneg K 1 S (fst (fzero_lt_one K)) S0)) ;
+Schema turned_distance (p q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    : norm (normedProduct K (fieldNormed K) (fieldNormed K))
+      (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) ((quarterTurned K) p) ((quarterTurned K) q)) = norm
+      (normedProduct K (fieldNormed K) (fieldNormed K)) (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) p q)
+      :=
+  calc norm (normedProduct K (fieldNormed K) (fieldNormed K))
+    (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) ((quarterTurned K) p) ((quarterTurned K) q))
+    = norm (normedProduct K (fieldNormed K) (fieldNormed K)) ((quarterTurned K) (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) p q))
+        by sym (linear_sub K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (quarterTurned K)
+          (quarter_linear K)
+          p
+          q) in Vec (normedProduct K (fieldNormed K) (fieldNormed K))
+    = norm (normedProduct K (fieldNormed K) (fieldNormed K)) (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) p q)
+        by quarter_norm K (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) p q)
+        at norm (normedProduct K (fieldNormed K) (fieldNormed K)) ((quarterTurned K) (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) p q)) ;
+Schema distance_unturned (p q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (c : Scalar)
+    (h : norm (normedProduct K (fieldNormed K) (fieldNormed K))
+       (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) ((quarterTurned K) p) ((quarterTurned K) q)) <= c)
+    : norm (normedProduct K (fieldNormed K) (fieldNormed K)) (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) p q) <= c :=
+  (fle_eq K
+    (norm
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) ((quarterTurned K) p) ((quarterTurned K) q)))
+    (norm
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) p q))
+    c
+    c
+    (turned_distance K p q)
+    (refl c)
+    h) ;
+Schema speed_unturned (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (a b N : Scalar)
+    (h : SpeedBelow K (normedProduct K (fieldNormed K) (fieldNormed K))
+       (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) a b N)
+    : SpeedBelow K (normedProduct K (fieldNormed K) (fieldNormed K)) V a b N :=
+  (fn (s t : Scalar) (i : a <= s) (j : s <= t) (l : t <= b) =>
+    distance_unturned K (V t) (V s) (N * (t - s)) (((((h s) t) i) j) l)) ;
+Schema start_norm : pairNorm K (fieldNormed K) (fieldNormed K) (vpair K (fieldNormed K) (fieldNormed K) 1 0) = 1 :=
+  calc pairNorm K (fieldNormed K) (fieldNormed K) (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+    = 1 + |0|
+        by (eq_map Scalar Scalar (z. z + |0|)
+          (norm (fieldNormed K) (fst (vpair K (fieldNormed K) (fieldNormed K) 1 0)))
+          1
+          (fabs_of_nonneg K 1 (fst (fzero_lt_one K))))
+    = 1 + 0    by fabs_zero K
+    = 1        by group_zero_right Group 1 ;
+# The number N t + 1 + N. It bounds a solution from (1, 0) and its velocity until the time t.
+# Example: N = 1 and t = 2: 4.
+abbrevTerm turnBound (N t : Scalar) : Scalar := N * t + 1 + N ;
+Schema solution_below (t : Scalar) (t0 : 0 <= t) (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (C N : Scalar)
+    (i : IsTransport K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t (vpair K (fieldNormed K) (fieldNormed K) 1 0) q V C N)
+    : BelowUntil K (normedProduct K (fieldNormed K) (fieldNormed K)) V t (N * t + 1) :=
+  (below_from_speed K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    V
+    t
+    N
+    (snd (fst (snd i)))
+    (speed_unturned K V 0 t N (snd (snd (snd i))))
+    1
+    (fle_of_eq K
+      (norm (normedProduct K (fieldNormed K) (fieldNormed K)) (V 0))
+      1
+      (calc norm (normedProduct K (fieldNormed K) (fieldNormed K)) (V 0)
+        = norm (normedProduct K (fieldNormed K) (fieldNormed K)) (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+            by fst (fst i) in Vec (normedProduct K (fieldNormed K) (fieldNormed K))
+        = 1                                                               by start_norm K))) ;
+Schema solution_within (t : Scalar) (t0 : 0 <= t) (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (C N : Scalar)
+    (i : IsTransport K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t (vpair K (fieldNormed K) (fieldNormed K) 1 0) q V C N)
+    : PathWithin K (normedProduct K (fieldNormed K) (fieldNormed K)) V
+      (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) 0 t (turnBound K N t) C :=
+  ((fn (N0 : 0 <= N) =>
+      both
+        (Forall (u : Scalar) (i : 0 <= u) (j : u <= t) -> Both
+           (norm (normedProduct K (fieldNormed K) (fieldNormed K)) (V u) <= turnBound K N t)
+           (norm (normedProduct K (fieldNormed K) (fieldNormed K))
+              ((appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) u) <= turnBound K N t))
+        (Both (SpeedBelow K (normedProduct K (fieldNormed K) (fieldNormed K)) V 0 t (turnBound K N t))
+           (HasVelocity K (normedProduct K (fieldNormed K) (fieldNormed K)) V
+              (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) 0 t C))
+        (fn (u : Scalar) (a : 0 <= u) (b : u <= t) =>
+           (fn (l : norm (normedProduct K (fieldNormed K) (fieldNormed K)) (V u) <= turnBound K N t) =>
+              both (norm (normedProduct K (fieldNormed K) (fieldNormed K)) (V u) <= turnBound K N t)
+                (norm (normedProduct K (fieldNormed K) (fieldNormed K))
+                   ((appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) u) <= turnBound K N
+                   t) l
+                (fle_eq K (pairNorm K (fieldNormed K) (fieldNormed K) (V u))
+                   (norm (normedProduct K (fieldNormed K) (fieldNormed K))
+                      ((appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) u))
+                   (turnBound K N t) (turnBound K N t)
+                   (eq_sym Scalar
+                      (norm (normedProduct K (fieldNormed K) (fieldNormed K))
+                         ((appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) u))
+                      (pairNorm K (fieldNormed K) (fieldNormed K) (V u)) (quarter_norm K (V u)))
+                   (refl (turnBound K N t)) l))
+             (fle_trans K (norm (normedProduct K (fieldNormed K) (fieldNormed K)) (V u)) (N * t + 1) (turnBound K N t)
+                ((((solution_below K t t0 q V C N i) u) a) b) (fle_add_nonneg K (N * t + 1) N N0)))
+        (both (SpeedBelow K (normedProduct K (fieldNormed K) (fieldNormed K)) V 0 t (turnBound K N t))
+           (HasVelocity K (normedProduct K (fieldNormed K) (fieldNormed K)) V
+              (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) 0 t C)
+           (speed_larger K (normedProduct K (fieldNormed K) (fieldNormed K)) V 0 t N (turnBound K N t)
+              (fle_eq K (0 + N) N (turnBound K N t) (turnBound K N t) (gzero_left Group N) (refl (turnBound K N t))
+                 (fle_add K 0 (N * t + 1) N
+                    (fadd_nonneg K (N * t) 1 (fmul_nonneg K N t N0 t0) (fst (fzero_lt_one K)))))
+              (speed_unturned K V 0 t N (snd (snd (snd i))))) (fst (snd (snd i)))))
+    (snd (fst (snd i)))) ;
+Schema start_on_circle
+    : planeDot K (vpair K (fieldNormed K) (fieldNormed K) 1 0) (vpair K (fieldNormed K) (fieldNormed K) 1 0) = 1 :=
+  calc 1 * 1 + 0 * 0 = 1 by algebra ;
+Schema dot_tame (t : Scalar)
+    : TamePairings K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K)) (planeDotAt K) 0 t 1 :=
+  (fn (u : Scalar) (a : 0 <= u) (b : u <= t) =>
+    (both
+      (IsPairing K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        ((planeDotAt K) u))
+      (PairingBelow K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        ((planeDotAt K) u)
+        1)
+      (dot_pairing K u)
+      (dot_below K u))) ;
+Schema nothing_tame (t : Scalar)
+    : TamePairings K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K)) (noPairing K) 0 t 1 :=
+  (fn (u : Scalar) (a : 0 <= u) (b : u <= t) =>
+    (both
+      (IsPairing K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        ((noPairing K) u))
+      (PairingBelow K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        ((noPairing K) u)
+        1)
+      (no_pairing K u)
+      (fn (p q : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => zero_below K p q))) ;
+Schema square_velocity (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (t S : Scalar) (S0 : 0 <= S)
+    (C : Scalar)
+    (w : PathWithin K (normedProduct K (fieldNormed K) (fieldNormed K)) V
+       (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) 0 t S C)
+    : HasVelocity K (fieldNormed K)
+      (pairedPath K (normedProduct K (fieldNormed K) (fieldNormed K))
+         (normedProduct K (fieldNormed K) (fieldNormed K)) (planeDotAt K) V V)
+      (pairedVelocity K (normedProduct K (fieldNormed K) (fieldNormed K))
+         (normedProduct K (fieldNormed K) (fieldNormed K)) (planeDotAt K) (noPairing K) V
+         (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) V
+         (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V)) 0 t (productRate K 1 S C) :=
+  (product_velocity K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (planeDotAt K)
+    (noPairing K)
+    0
+    t
+    1
+    (fst (fzero_lt_one K))
+    (dot_tame K t)
+    (nothing_tame K t)
+    (dot_velocity K 0 t)
+    S
+    S0
+    C
+    V
+    (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V)
+    w
+    V
+    (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V)
+    w) ;
+# The path u -> V1(u)^2 + V2(u)^2.
+# Example: V(u) = (1, u): u -> 1 + u^2.
+abbrevTerm squaredPath (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) : Path K (fieldNormed K) :=
+  (pairedPath K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (planeDotAt K)
+    V
+    V) ;
+Schema paired_velocity_at (E : NormedSpace K) (m n : (Pi (t : Scalar) (p q : Vec E) -> Scalar)) (X A : Path K E)
+    (u : Scalar) (e : ((n u) (X u)) (X u) + ((m u) (A u)) (X u) + ((m u) (X u)) (A u) = 0)
+    : (pairedVelocity K E E m n X A X A) u = 0 := e ;
+Schema turned_change (u : Scalar) (p q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (e : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) q ((quarterTurned K) p))
+    : (((noPairing K) u) p) p + (((planeDotAt K) u) q) p + (((planeDotAt K) u) p) q = 0 :=
+  calc (((noPairing K) u) p) p + (((planeDotAt K) u) q) p + (((planeDotAt K) u) p) q
+    = 0 + planeDot K ((quarterTurned K) p) p + planeDot K p ((quarterTurned K) p)
+        by (eq_map
+          (PairOf K (fieldNormed K) (fieldNormed K))
+          Scalar
+          (z. 0 + planeDot K z p + planeDot K p z)
+          q
+          ((quarterTurned K) p)
+          e)
+    = 0                                                               by dot_turned K p ;
+Schema square_change (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (u : Scalar)
+    :
+      (pairedVelocity K (normedProduct K (fieldNormed K) (fieldNormed K))
+         (normedProduct K (fieldNormed K) (fieldNormed K)) (planeDotAt K) (noPairing K) V
+         (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) V
+         (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V)) u = 0 :=
+  (paired_velocity_at K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (planeDotAt K)
+    (noPairing K)
+    V
+    (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V)
+    u
+    (turned_change K u (V u)
+      ((appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) u)
+      (refl ((appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) u)))) ;
+Schema square_steady (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (t S : Scalar) (S0 : 0 <= S)
+    (C : Scalar)
+    (w : PathWithin K (normedProduct K (fieldNormed K) (fieldNormed K)) V
+       (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) 0 t S C)
+    : HasVelocity K (fieldNormed K) (squaredPath K V) (fn (u : Scalar) => 0) 0 t (productRate K 1 S C) :=
+  (velocity_vanishes K (squaredPath K V)
+    (pairedVelocity K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (planeDotAt K)
+      (noPairing K)
+      V
+      (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V)
+      V
+      (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V))
+    (fn (u : Scalar) => square_change K V u)
+    0
+    t
+    (productRate K 1 S C)
+    (square_velocity K V t S S0 C w)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema square_constant (complete : SupremumLaw K) (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (t S : Scalar) (S0 : 0 <= S) (C : Scalar)
+    (w : PathWithin K (normedProduct K (fieldNormed K) (fieldNormed K)) V
+       (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) 0 t S C)
+    (t0 : 0 <= t) (C0 : 0 <= C) : (squaredPath K V) t = (squaredPath K V) 0 :=
+  (zero_velocity_constant em K complete (squaredPath K V) 0 t t0 (productRate K 1 S C)
+    (product_rate_positive K S S0 C C0)
+    (square_steady K V t S S0 C w)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema square_at (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (u : Scalar)
+    (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (e : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (V u) q)
+    : (squaredPath K V) u = planeDot K q q :=
+  eq_map (PairOf K (fieldNormed K) (fieldNormed K)) Scalar (z. planeDot K z z) (V u) q e ;
+Schema bound_nonneg (N : Scalar) (N0 : 0 <= N) (t : Scalar) (t0 : 0 <= t) : 0 <= turnBound K N t :=
+  fadd_nonneg K (N * t + 1) N (fadd_nonneg K (N * t) 1 (fmul_nonneg K N t N0 t0) (fst (fzero_lt_one K))) N0 ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema solution_on_circle (complete : SupremumLaw K) (t : Scalar) (t0 : 0 <= t)
+    (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (C N : Scalar)
+    (i : IsTransport K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t (vpair K (fieldNormed K) (fieldNormed K) 1 0) q V C N)
+    : planeDot K q q = 1 :=
+  calc planeDot K q q
+    = (squaredPath K V) t                                             by sym square_at K V t q (snd (fst i))
+    = (squaredPath K V) 0
+        by (square_constant em K complete V t (turnBound K N t)
+          (bound_nonneg K N (snd (fst (snd i))) t t0)
+          C
+          (solution_within K t t0 q V C N i)
+          t0
+          (fst (fst (snd i)))) at (squaredPath K V) t
+    = planeDot K (vpair K (fieldNormed K) (fieldNormed K) 1 0) (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+        by square_at K V 0 (vpair K (fieldNormed K) (fieldNormed K) 1 0) (fst (fst i))
+    = 1                                                               by start_on_circle K ;
+Schema end_on_circle (complete : SupremumLaw K) (t : Scalar) (t0 : 0 <= t)
+    (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : Transports K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t (vpair K (fieldNormed K) (fieldNormed K) 1 0) q)
+    : planeDot K q q = 1 :=
+  (exists_elim
+    (V. a. exists_elim (C. b. exists_elim (N. i. solution_on_circle em K complete t t0 q V C N i) b) a)
+    h) ;
+
+# ---- the velocity ----
+Schema turn_along (complete : SupremumLaw K) (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) (t : Scalar)
+    (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (C N : Scalar)
+    (i : IsTransport K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t (vpair K (fieldNormed K) (fieldNormed K) 1 0) q V C N)
+    (u : Scalar) (u0 : 0 <= u) (l : u <= t)
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (V u) (T u) :=
+  (turn_end_unique em K complete u u0 (V u) (T u)
+    (transports_by K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (turning K)
+      0
+      u
+      (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+      (V u)
+      V
+      C
+      N
+      (is_transport K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (turning K)
+        0
+        u
+        (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+        (V u)
+        V
+        C
+        N
+        (fst (fst i))
+        (refl (V u))
+        (fst (fst (snd i)))
+        (snd (fst (snd i)))
+        (velocity_part K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          V
+          (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V)
+          0
+          t
+          C
+          (fst (snd (snd i)))
+          0
+          u
+          (fle_refl K 0)
+          l)
+        (fn (s y : Scalar) (a : 0 <= s) (b : s <= y) (c : y <= u) =>
+          (((((snd (snd (snd i))) s) y) a) b) (fle_trans K y u t c l))))
+    ((fst (h u)) u0)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema velocity_renamed (x x' y y' : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (e : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) x x')
+    (d : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) y y') (r B : Scalar)
+    (h : norm (normedProduct K (fieldNormed K) (fieldNormed K))
+       (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+          (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) y x)
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r ((quarterTurned K) x))) <= B)
+    : norm (normedProduct K (fieldNormed K) (fieldNormed K))
+      (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+         (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) y' x')
+         (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r ((quarterTurned K) x'))) <= B :=
+  (transport
+    (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (z.
+       norm (normedProduct K (fieldNormed K) (fieldNormed K))
+         (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+            (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) z x')
+            (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r ((quarterTurned K) x'))) <= B)
+    y
+    y'
+    d
+    (transport
+      (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+      (z.
+         norm (normedProduct K (fieldNormed K) (fieldNormed K))
+           (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+              (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) y z)
+              (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r ((quarterTurned K) z))) <= B)
+      x
+      x'
+      e
+      h)) ;
+Schema velocity_at_renamed (V T : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (C s y : Scalar)
+    (e : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (V s) (T s))
+    (d : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (V y) (T y))
+    (h : VelocityAt K (normedProduct K (fieldNormed K) (fieldNormed K)) V
+       (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) V) C s y)
+    : VelocityAt K (normedProduct K (fieldNormed K) (fieldNormed K)) T
+      (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) T) C s y :=
+  velocity_renamed K (V s) (T s) (V y) (T y) e d (y - s) ((y - s) * (C * (y - s) + 0)) h ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema turn_velocity_along (complete : SupremumLaw K) (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) (t : Scalar)
+    (q : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (C N : Scalar)
+    (i : IsTransport K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) 0 t (vpair K (fieldNormed K) (fieldNormed K) 1 0) q V C N)
+    : HasVelocity K (normedProduct K (fieldNormed K) (fieldNormed K)) T
+      (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) T) 0 t C :=
+  (fn (s y : Scalar) (a : 0 <= s) (b : s <= y) (c : y <= t) =>
+    (velocity_at_renamed K V T C s y
+      (turn_along em K complete T h t q V C N i s a (fle_trans K s y t b c))
+      (turn_along em K complete T h t q V C N i y (fle_trans K 0 s y a b) c)
+      ((((((fst (snd (snd i))) s) y) a) b) c))) ;
+Schema turn_velocity (complete : SupremumLaw K) (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) (t : Scalar) (t0 : 0 <= t)
+    :
+      (Exists (C : Scalar) * Both (0 <= C)
+         (HasVelocity K (normedProduct K (fieldNormed K) (fieldNormed K)) T
+            (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) T) 0 t C)) :=
+  (exists_elim
+    (V. a. (exists_elim
+        (C. b. (exists_elim
+            (N. i. (exists_intro
+                (C. (Both (0 <= C)
+                    (HasVelocity K
+                      (normedProduct K (fieldNormed K) (fieldNormed K))
+                      T
+                      (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) T)
+                      0
+                      t
+                      C)))
+                C
+                (both (0 <= C)
+                  (HasVelocity K
+                    (normedProduct K (fieldNormed K) (fieldNormed K))
+                    T
+                    (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) T)
+                    0
+                    t
+                    C)
+                  (fst (fst (snd i)))
+                  (turn_velocity_along em K complete T h t (T t) V C N i))))
+            b))
+        a))
+    ((fst (h t)) t0)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the functions ----
+# The first number of the value of T at the time t.
+# Example: T(t) = (1, t): 1 for each t.
+abbrevTerm cosineOf (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) : (Pi (x : Scalar) -> Scalar) :=
+  (fn (t : Scalar) => fst (T t)) ;
+# The second number of the value of T at the time t.
+# Example: T(t) = (1, t): t.
+abbrevTerm sineOf (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) : (Pi (x : Scalar) -> Scalar) :=
+  (fn (t : Scalar) => snd (T t)) ;
+Schema first_numbers_equal (p q : PairOf K (fieldNormed K) (fieldNormed K))
+    (e : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) p q) : fst p = fst q :=
+  eq_map (PairOf K (fieldNormed K) (fieldNormed K)) Scalar (z. fst z) p q e ;
+Schema second_numbers_equal (p q : PairOf K (fieldNormed K) (fieldNormed K))
+    (e : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) p q) : snd p = snd q :=
+  eq_map (PairOf K (fieldNormed K) (fieldNormed K)) Scalar (z. snd z) p q e ;
+Schema first_part_is (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (t : Scalar)
+    (q : PairOf K (fieldNormed K) (fieldNormed K))
+    (e : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T t) q) : (cosineOf K T) t = fst q :=
+  first_numbers_equal K (T t) q e ;
+Schema second_part_is (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (t : Scalar)
+    (q : PairOf K (fieldNormed K) (fieldNormed K))
+    (e : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T t) q) : (sineOf K T) t = snd q :=
+  second_numbers_equal K (T t) q e ;
+Schema mirrored_circle (p : PairOf K (fieldNormed K) (fieldNormed K))
+    : planeDot K p p = planeDot K (mirrored K p) (mirrored K p) :=
+  (eq_sym Scalar (fst p * fst p + (-snd p) * (-snd p)) (fst p * fst p + snd p * snd p)
+    (eq_map Scalar Scalar (z. fst p * fst p + z) ((-snd p) * (-snd p)) (snd p * snd p)
+      (ring_neg_mul_neg Ring (snd p) (snd p)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema turn_circle (complete : SupremumLaw K) (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) (t : Scalar) : planeDot K (T t) (T t) = 1 :=
+  (or_elim (0 <= t) (t < 0) (planeDot K (T t) (T t) = 1)
+    (i. end_on_circle em K complete t i (T t) ((fst (h t)) i))
+    (l. (calc planeDot K (T t) (T t)
+        = planeDot K (mirrored K (T t)) (mirrored K (T t))  by mirrored_circle K (T t)
+        = 1
+            by (end_on_circle em K complete (-t) (negative_time K t (fst l)) (mirrored K (T t))
+              ((snd (h t)) (fst l)))))
+    (fle_or_lt K 0 t)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema circle_parts (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (x : Scalar)
+    (e : planeDot K (T x) (T x) = 1) : (sineOf K T) x * (sineOf K T) x + (cosineOf K T) x * (cosineOf K T) x = 1 :=
+  calc (sineOf K T) x * (sineOf K T) x + (cosineOf K T) x * (cosineOf K T) x
+    = (cosineOf K T) x * (cosineOf K T) x + (sineOf K T) x * (sineOf K T) x
+        by gcomm Group ((sineOf K T) x * (sineOf K T) x) ((cosineOf K T) x * (cosineOf K T) x)
+    = 1                                                               by e ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema turn_parity (complete : SupremumLaw K) (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) : HasParity K (cosineOf K T) (sineOf K T) :=
+  proof show (Both (Forall (x : Scalar) -> (cosineOf K T) (-x) = (cosineOf K T) x) (Both
+      (Forall (x : Scalar) -> (sineOf K T) (-x) = -(sineOf K T) x)
+      (Forall (x : Scalar) -> (sineOf K T) x * (sineOf K T) x + (cosineOf K T) x * (cosineOf K T) x = 1)))
+ by (fn (x : Scalar) => first_part_is K T (-x) (mirrored K (T x)) (turn_even em K complete T h x))
+ and (fn (x : Scalar) => second_part_is K T (-x) (mirrored K (T x)) (turn_even em K complete T h x))
+ and (fn (x : Scalar) => circle_parts K T x (turn_circle em K complete T h x)) qed ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema product_first (p q : PairOf K (fieldNormed K) (fieldNormed K))
+    : fst (turnedBy K p q) = fst p * fst q - snd p * snd q := refl (fst (turnedBy K p q)) ;
+Schema product_second (p q : PairOf K (fieldNormed K) (fieldNormed K))
+    : snd (turnedBy K p q) = snd p * fst q + fst p * snd q := refl (snd (turnedBy K p q)) ;
+Schema equal_products (a a' b b' : Scalar) (ea : a = a') (eb : b = b') : a' * b' = a * b :=
+  calc a' * b'
+    = a * b'  by eq_map (el Group) (el Group) (z. z * b') a' a (eq_sym (el Group) a a' ea) at a' * b'
+    = a * b   by eq_map (el Group) (el Group) (z. a * z) b' b (eq_sym (el Group) b b' eb) at a * b' ;
+Schema cosine_of_product (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (u t s : Scalar)
+    (p q : PairOf K (fieldNormed K) (fieldNormed K))
+    (a : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T u) p)
+    (b : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T t) q)
+    (e : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T s) (turnedBy K p q))
+    : (cosineOf K T) s = (cosineOf K T) u * (cosineOf K T) t - (sineOf K T) u * (sineOf K T) t :=
+  calc (cosineOf K T) s
+    = fst (turnedBy K p q)                                            by first_part_is K T s (turnedBy K p q) e
+    = fst p * fst q - snd p * snd q                                   by product_first K p q
+    = (cosineOf K T) u * (cosineOf K T) t - snd p * snd q
+        by (equal_products K ((cosineOf K T) u) (fst p) ((cosineOf K T) t) (fst q) (first_part_is K T u p a)
+          (first_part_is K T t q b))
+    = (cosineOf K T) u * (cosineOf K T) t - (sineOf K T) u * (sineOf K T) t
+        by (eq_map Scalar Scalar
+          (z. (cosineOf K T) u * (cosineOf K T) t - z)
+          (snd p * snd q)
+          ((sineOf K T) u * (sineOf K T) t)
+          (equal_products K ((sineOf K T) u) (snd p) ((sineOf K T) t) (snd q) (second_part_is K T u p a)
+            (second_part_is K T t q b))) at (cosineOf K T) u * (cosineOf K T) t - snd p * snd q ;
+Schema sine_of_product (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (u t s : Scalar)
+    (p q : PairOf K (fieldNormed K) (fieldNormed K))
+    (a : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T u) p)
+    (b : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T t) q)
+    (e : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T s) (turnedBy K p q))
+    : (sineOf K T) s = (sineOf K T) u * (cosineOf K T) t + (cosineOf K T) u * (sineOf K T) t :=
+  calc (sineOf K T) s
+    = snd (turnedBy K p q)                                            by second_part_is K T s (turnedBy K p q) e
+    = snd p * fst q + fst p * snd q                                   by product_second K p q
+    = (sineOf K T) u * (cosineOf K T) t + fst p * snd q
+        by (equal_products K ((sineOf K T) u) (snd p) ((cosineOf K T) t) (fst q) (second_part_is K T u p a)
+          (first_part_is K T t q b))
+    = (sineOf K T) u * (cosineOf K T) t + (cosineOf K T) u * (sineOf K T) t
+        by (eq_map Scalar Scalar
+          (z. (sineOf K T) u * (cosineOf K T) t + z)
+          (fst p * snd q)
+          ((cosineOf K T) u * (sineOf K T) t)
+          (equal_products K ((cosineOf K T) u) (fst p) ((sineOf K T) t) (snd q) (first_part_is K T u p a)
+            (second_part_is K T t q b))) at (sineOf K T) u * (cosineOf K T) t + fst p * snd q ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema turn_adds_nonneg (complete : SupremumLaw K) (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) (u : Scalar) (u0 : 0 <= u) (t : Scalar) (t0 : 0 <= t)
+    : AddsUp K (cosineOf K T) (sineOf K T) u t :=
+  ((fn (e : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T (u + t)) (turnedBy K (T u) (T t))) =>
+      both ((cosineOf K T) (u + t) = (cosineOf K T) u * (cosineOf K T) t - (sineOf K T) u * (sineOf K T) t)
+        ((sineOf K T) (u + t) = (sineOf K T) u * (cosineOf K T) t + (cosineOf K T) u * (sineOf K T) t)
+        (cosine_of_product K T u t (u + t) (T u) (T t) (refl (T u)) (refl (T t)) e)
+        (sine_of_product K T u t (u + t) (T u) (T t) (refl (T u)) (refl (T t)) e))
+    (turn_sum em K complete T h u u0 t t0)) ;
+Schema turn_adds (complete : SupremumLaw K) (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) (u t : Scalar) : AddsUp K (cosineOf K T) (sineOf K T) u t :=
+  (adds_always K (cosineOf K T) (sineOf K T) (turn_parity em K complete T h)
+    (fn (x : Scalar) (x0 : 0 <= x) (y : Scalar) (y0 : 0 <= y) =>
+      turn_adds_nonneg em K complete T h x x0 y y0)
+    u
+    t) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema first_at_start (c t : Scalar) : c - 1 - (t - 0) * (-0) = c - 1 :=
+  calc c - 1 - (t - 0) * (-0) = c - 1 by algebra ;
+Schema second_at_start (s t : Scalar) : s - 0 - (t - 0) * 1 = s - t :=
+  calc s - 0 - (t - 0) * 1 = s - t by algebra ;
+Schema bound_at_start (C t : Scalar) : (t - 0) * (C * (t - 0) + 0) = C * (t * t) :=
+  calc (t - 0) * (C * (t - 0) + 0) = C * (t * t) by algebra ;
+# x, y, z: the value of T at t, the value at 0 and its quarter turn
+Schema first_of_error (x y z : PairOf K (fieldNormed K) (fieldNormed K)) (r : Scalar)
+    : fst
+      (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+         (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+         (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z)) = fst x - fst y - r * fst z :=
+  calc fst
+    (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+       (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+       (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z))
+    = fst (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y) - fst (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z)
+        by (plane_first_difference K
+          (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z))
+    = fst x - fst y - fst (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z)  by plane_first_difference K x y
+    = fst x - fst y - r * fst z                                       by plane_first_multiple K r z ;
+Schema second_of_error (x y z : PairOf K (fieldNormed K) (fieldNormed K)) (r : Scalar)
+    : snd
+      (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+         (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+         (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z)) = snd x - snd y - r * snd z :=
+  calc snd
+    (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+       (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+       (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z))
+    = snd (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y) - snd (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z)
+        by (plane_second_difference K
+          (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z))
+    = snd x - snd y - snd (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z)  by plane_second_difference K x y
+    = snd x - snd y - r * snd z                                       by plane_second_multiple K r z ;
+Schema first_size (p : PairOf K (fieldNormed K) (fieldNormed K)) (B : Scalar)
+    (h : pairNorm K (fieldNormed K) (fieldNormed K) p <= B) : |fst p| <= B :=
+  first_norm_below K (fieldNormed K) (fieldNormed K) p B h ;
+Schema second_size (p : PairOf K (fieldNormed K) (fieldNormed K)) (B : Scalar)
+    (h : pairNorm K (fieldNormed K) (fieldNormed K) p <= B) : |snd p| <= B :=
+  second_norm_below K (fieldNormed K) (fieldNormed K) p B h ;
+Schema first_error_small (x y z : PairOf K (fieldNormed K) (fieldNormed K)) (r B : Scalar)
+    (h : pairNorm K (fieldNormed K) (fieldNormed K)
+       (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+          (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z)) <= B)
+    : |fst x - fst y - r * fst z| <= B :=
+  (fle_eq K
+    (|fst
+       (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+          (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z))|)
+    (|fst x - fst y - r * fst z|)
+    B
+    B
+    (eq_map Scalar Scalar (w. |w|)
+      (fst
+        (nsub K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z)))
+      (fst x - fst y - r * fst z)
+      (first_of_error K x y z r))
+    (refl B)
+    (first_size K
+      (nsub K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+        (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z))
+      B
+      h)) ;
+Schema second_error_small (x y z : PairOf K (fieldNormed K) (fieldNormed K)) (r B : Scalar)
+    (h : pairNorm K (fieldNormed K) (fieldNormed K)
+       (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+          (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z)) <= B)
+    : |snd x - snd y - r * snd z| <= B :=
+  (fle_eq K
+    (|snd
+       (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+          (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z))|)
+    (|snd x - snd y - r * snd z|)
+    B
+    B
+    (eq_map Scalar Scalar (w. |w|)
+      (snd
+        (nsub K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z)))
+      (snd x - snd y - r * snd z)
+      (second_of_error K x y z r))
+    (refl B)
+    (second_size K
+      (nsub K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) x y)
+        (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) r z))
+      B
+      h)) ;
+Schema turn_at_zero (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t)))
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (T 0) (vpair K (fieldNormed K) (fieldNormed K) 1 0) :=
+  at_time_zero K (T 0) ((fst (h 0)) (fle_refl K 0)) ;
+Schema error_from_start (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) (b C : Scalar)
+    (w : HasVelocity K (normedProduct K (fieldNormed K) (fieldNormed K)) T
+       (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) T) 0 b C)
+    (t : Scalar) (t0 : 0 <= t) (l : t <= b)
+    : norm (normedProduct K (fieldNormed K) (fieldNormed K))
+      (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+         (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) (T t)
+            (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+         (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (t - 0)
+            ((quarterTurned K) (vpair K (fieldNormed K) (fieldNormed K) 1 0)))) <= (t - 0) * (C * (t - 0) + 0) :=
+  (velocity_renamed K (T 0)
+    (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+    (T t)
+    (T t)
+    (turn_at_zero K T h)
+    (refl (T t))
+    (t - 0)
+    ((t - 0) * (C * (t - 0) + 0))
+    (((((w 0) t) (fle_refl K 0)) t0) l)) ;
+Schema cosine_near (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (t C : Scalar)
+    (h : pairNorm K (fieldNormed K) (fieldNormed K)
+       (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+          (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) (T t)
+             (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (t - 0)
+             ((quarterTurned K) (vpair K (fieldNormed K) (fieldNormed K) 1 0)))) <= (t - 0) * (C * (t - 0) + 0))
+    : |(cosineOf K T) t - 1| <= C * (t * t) :=
+  (fle_eq K
+    (|(cosineOf K T) t - 1 - (t - 0) * (-0)|)
+    (|(cosineOf K T) t - 1|)
+    ((t - 0) * (C * (t - 0) + 0))
+    (C * (t * t))
+    (eq_map Scalar Scalar (z. |z|) ((cosineOf K T) t - 1 - (t - 0) * (-0)) ((cosineOf K T) t - 1)
+      (first_at_start K ((cosineOf K T) t) t))
+    (bound_at_start K C t)
+    (first_error_small K (T t)
+      (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+      ((quarterTurned K) (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+      (t - 0)
+      ((t - 0) * (C * (t - 0) + 0))
+      h)) ;
+Schema sine_near (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (t C : Scalar)
+    (h : pairNorm K (fieldNormed K) (fieldNormed K)
+       (nsub K (normedProduct K (fieldNormed K) (fieldNormed K))
+          (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) (T t)
+             (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+          (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) (t - 0)
+             ((quarterTurned K) (vpair K (fieldNormed K) (fieldNormed K) 1 0)))) <= (t - 0) * (C * (t - 0) + 0))
+    : |(sineOf K T) t - t| <= C * (t * t) :=
+  (fle_eq K (|(sineOf K T) t - 0 - (t - 0) * 1|) (|(sineOf K T) t - t|) ((t - 0) * (C * (t - 0) + 0))
+    (C * (t * t))
+    (eq_map Scalar Scalar (z. |z|) ((sineOf K T) t - 0 - (t - 0) * 1) ((sineOf K T) t - t)
+      (second_at_start K ((sineOf K T) t) t))
+    (bound_at_start K C t)
+    (second_error_small K (T t)
+      (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+      ((quarterTurned K) (vpair K (fieldNormed K) (fieldNormed K) 1 0))
+      (t - 0)
+      ((t - 0) * (C * (t - 0) + 0))
+      h)) ;
+Schema near_from_velocity (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) (b C : Scalar)
+    (w : HasVelocity K (normedProduct K (fieldNormed K) (fieldNormed K)) T
+       (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) T) 0 b C)
+    : NearStart K (cosineOf K T) (sineOf K T) C b :=
+  (fn (t : Scalar) (t0 : 0 <= t) (l : t <= b) =>
+    (both (|(sineOf K T) t - t| <= C * (t * t)) (|(cosineOf K T) t - 1| <= C * (t * t))
+      (sine_near K T t C (error_from_start K T h b C w t t0 l))
+      (cosine_near K T t C (error_from_start K T h b C w t t0 l)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema turn_near_start (complete : SupremumLaw K) (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t)))
+    : (Exists (M b : Scalar) * Both (0 <= M) (Both (0 < b) (NearStart K (cosineOf K T) (sineOf K T) M b))) :=
+  (exists_elim
+    (C. w. (exists_intro
+        (M. (Exists (b : Scalar) * Both (0 <= M) (Both (0 < b) (NearStart K (cosineOf K T) (sineOf K T) M b))))
+        C
+        (exists_intro
+          (b. Both (0 <= C) (Both (0 < b) (NearStart K (cosineOf K T) (sineOf K T) C b)))
+          1
+          (proof show (Both (0 <= C) (Both (0 < 1) (NearStart K (cosineOf K T) (sineOf K T) C 1)))
+ by (fst w)
+ and (fzero_lt_one K)
+ and (near_from_velocity K T h 1 C (snd w)) qed))))
+    (turn_velocity em K complete T h 1 (fst (fzero_lt_one K)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema laws_together (Co Si : (Pi (x : Scalar) -> Scalar)) (a : (Forall (x y : Scalar) -> AddsUp K Co Si x y))
+    (b : HasParity K Co Si) (c : (Exists (M b : Scalar) * Both (0 <= M) (Both (0 < b) (NearStart K Co Si M b))))
+    : IsCosineSine K Co Si :=
+  proof show (Both (Forall (x y : Scalar) -> Co (x + y) = Co x * Co y - Si x * Si y) (Both
+      (Forall (x y : Scalar) -> Si (x + y) = Si x * Co y + Co x * Si y)
+      (Both (Forall (x : Scalar) -> Co (-x) = Co x)
+        (Both
+          (Forall (x : Scalar) -> Si (-x) = -Si x)
+          (Both
+            (Forall (x : Scalar) -> Si x * Si x + Co x * Co x = 1)
+            (Exists (M b : Scalar) * Both (0 <= M) (Both (0 < b) (NearStart K Co Si M b))))))))
+ by (fn (x y : Scalar) => fst ((a x) y))
+ and (fn (x y : Scalar) => snd ((a x) y))
+ and (fst b)
+ and (fst (snd b))
+ and (snd (snd b))
+ and c qed ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema turn_is_cosine_sine (complete : SupremumLaw K) (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) : IsCosineSine K (cosineOf K T) (sineOf K T) :=
+  (laws_together K (cosineOf K T) (sineOf K T)
+    (fn (x y : Scalar) => turn_adds em K complete T h x y)
+    (turn_parity em K complete T h)
+    (turn_near_start em K complete T h)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# On each interval [0, b] the function Co has the velocity -Si, and Si has the velocity Co.
+# Example: the cosine and the sine.
+# Counterexample: Co x = cos (2 x) and Si x = sin (2 x).
+abbrevFm HasTurnVelocity (Co Si : (Pi (x : Scalar) -> Scalar)) :=
+  (Forall (b : Scalar) (b0 : 0 <= b) ->
+    (Exists (C : Scalar) *
+      (Both (0 <= C)
+        (Both
+          (HasVelocity K (fieldNormed K) Co (fn (t : Scalar) => -Si t) 0 b C)
+          (HasVelocity K (fieldNormed K) Si Co 0 b C))))) ;
+Schema cosine_velocity (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (b C : Scalar)
+    (w : HasVelocity K (normedProduct K (fieldNormed K) (fieldNormed K)) T
+       (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) T) 0 b C)
+    : HasVelocity K (fieldNormed K) (cosineOf K T) (fn (t : Scalar) => -(sineOf K T) t) 0 b C :=
+  (velocity_first K (fieldNormed K) (fieldNormed K) T
+    (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) T)
+    0
+    b
+    C
+    w) ;
+Schema sine_velocity (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (b C : Scalar)
+    (w : HasVelocity K (normedProduct K (fieldNormed K) (fieldNormed K)) T
+       (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) T) 0 b C)
+    : HasVelocity K (fieldNormed K) (sineOf K T) (cosineOf K T) 0 b C :=
+  (velocity_second K (fieldNormed K) (fieldNormed K) T
+    (appliedTo K (normedProduct K (fieldNormed K) (fieldNormed K)) (turning K) T)
+    0
+    b
+    C
+    w) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema turn_has_velocity (complete : SupremumLaw K) (T : Path K (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (h : (Forall (t : Scalar) -> IsTurnValue K t (T t))) : HasTurnVelocity K (cosineOf K T) (sineOf K T) :=
+  (fn (b : Scalar) (b0 : 0 <= b) =>
+    (exists_elim
+      (C. w. (exists_intro
+          (C. (Both (0 <= C)
+              (Both
+                (HasVelocity K (fieldNormed K) (cosineOf K T) (fn (t : Scalar) => -(sineOf K T) t) 0 b C)
+                (HasVelocity K (fieldNormed K) (sineOf K T) (cosineOf K T) 0 b C))))
+          C
+          (proof show (Both (0 <= C) (Both
+              (HasVelocity K (fieldNormed K) (cosineOf K T) (fn (t : Scalar) => -(sineOf K T) t) 0 b C)
+              (HasVelocity K (fieldNormed K) (sineOf K T) (cosineOf K T) 0 b C)))
+ by (fst w)
+ and (cosine_velocity K T b C (snd w))
+ and (sine_velocity K T b C (snd w)) qed)))
+      (turn_velocity em K complete T h b b0))) ;
+Schema cosine_sine_exist (complete : SupremumLaw K)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (uv : UniqueChoice Scalar (Vec (normedProduct K (fieldNormed K) (fieldNormed K))))
+    : (Exists (Co Si : (Pi (x : Scalar) -> Scalar)) * Both (IsCosineSine K Co Si) (HasTurnVelocity K Co Si)) :=
+  (exists_elim
+    (T. h. (exists_intro
+        (Co. (Exists (Si : (Pi (x : Scalar) -> Scalar)) *
+            Both (IsCosineSine K Co Si) (HasTurnVelocity K Co Si)))
+        (cosineOf K T)
+        (exists_intro
+          (Si. Both (IsCosineSine K (cosineOf K T) Si) (HasTurnVelocity K (cosineOf K T) Si))
+          (sineOf K T)
+          (both
+            (IsCosineSine K (cosineOf K T) (sineOf K T))
+            (HasTurnVelocity K (cosineOf K T) (sineOf K T))
+            (turn_is_cosine_sine em K complete T h)
+            (turn_has_velocity em K complete T h)))))
+    (turn_function_exists em K complete uc uv)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# Co and Si are cosine and sine, h is the first zero of Co, and h + h is the first positive zero of Si.
+# Example: the cosine, the sine and h = pi / 2 over the real numbers.
+# Counterexample: the same functions and h = pi.
+abbrevFm IsPiFor (Co Si : (Pi (x : Scalar) -> Scalar)) (h : Scalar) :=
+  (Both
+    (Both (IsCosineSine K Co Si) (HasTurnVelocity K Co Si))
+    (Both (IsQuarterTurn K Co h) (IsHalfTurn K Si (h + h)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema pi_exists (complete : SupremumLaw K)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (uv : UniqueChoice Scalar (Vec (normedProduct K (fieldNormed K) (fieldNormed K))))
+    : (Exists (Co Si : (Pi (x : Scalar) -> Scalar)) (h : Scalar) * IsPiFor K Co Si h) :=
+  (exists_elim
+    (Co. a. (exists_elim
+        (Si. b. (exists_elim
+            (h. q. (exists_intro
+                (Co. (Exists (Si : (Pi (x : Scalar) -> Scalar)) (h : Scalar) * IsPiFor K Co Si h))
+                Co
+                (exists_intro
+                  (Si. (Exists (h : Scalar) * IsPiFor K Co Si h))
+                  Si
+                  (exists_intro (h. IsPiFor K Co Si h) h
+                    (proof show (Both (Both (IsCosineSine K Co Si) (HasTurnVelocity K Co Si)) (Both (IsQuarterTurn K Co h) (IsHalfTurn K Si (h + h))))
+ by b
+ and q
+ and (half_turn_is_zero em K complete Co Si (fst b) h q) qed)))))
+            (quarter_turn_exists em K complete Co Si (fst b))))
+        a))
+    (cosine_sine_exist em K complete uc uv)) ;
+
+End ;

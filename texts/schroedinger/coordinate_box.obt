@@ -1,0 +1,57 @@
+# texts/schroedinger/coordinate_box.obt
+# The coordinates of K^r and the norm |x| = |x_0| + ... + |x_(r-1)|: a box lies in a ball. Three facts for the theorem on the spectra of the subsystems in chapter 5 of the author's thesis on Schroedinger operators (#19).
+# The coordinates are those of analysis/partial_derivative.obt, numbered from the last one.
+#
+#   coordinates_slow       |x_j - y_j| <= |x - y|
+#   point_with_coordinates  if for each j < r there is a number s with A(j, s), a point c of K^r has A(j, c_j) for all j < r
+#   box_in_ball            if |x_j| <= w for all j < r, then |x| <= r w
+#   far_coordinate         if r w < |x|, some coordinate has |x_j| >= w
+use "../analysis/partial_derivative.obt";
+use "slab_box.obt";
+
+Section ;
+Schema first_is_before (n : Nat) : IsNumberBefore 0 (succ n) := (exists_intro (k. Id Nat (succ n) (succ (nadd 0 k))) n (eq_map Nat Nat (i. succ i) n (nadd 0 n) (eq_sym Nat (nadd 0 n) n (nadd_zero_left n)))) ;
+Schema next_is_before (j n : Nat) (b : IsNumberBefore j n) : IsNumberBefore (succ j) (succ n) :=
+  (exists_elim (k. e. (exists_intro (k. Id Nat (succ n) (succ (nadd (succ j) k))) k (eq_map Nat Nat (i. succ i) n (nadd (succ j) k) (eq_trans Nat n (succ (nadd j k)) (nadd (succ j) k) e (eq_sym Nat (nadd (succ j) k) (succ (nadd j k)) (nadd_succ_left j k)))))) b) ;
+Schema none_before_zero (j : Nat) (b : IsNumberBefore j 0) : False := (exists_elim (k. e. ((succ_not_zero (nadd j k)) (eq_sym Nat 0 (succ (nadd j k)) e))) b) ;
+Schema before_step (j n : Nat) (b : IsNumberBefore (succ j) (succ n)) : IsNumberBefore j n :=
+  (exists_elim (k. e. (exists_intro (k. Id Nat n (succ (nadd j k))) k (eq_trans Nat n (nadd (succ j) k) (succ (nadd j k)) (succ_injective n (nadd (succ j) k) e) (nadd_succ_left j k)))) b) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema next_coordinate_below (E : NormedSpace K) (r : Reader K E) (h : (Forall (j : Nat) (y : Vec E) -> |r j y| <= |y|_E)) (j : Nat) : (Forall (x : PairOf K E (fieldNormed K)) -> |nextCoordinate K E r j x| <= |fst x|_E + |snd x|) :=
+  (nat_rec (j. (Forall (x : PairOf K E (fieldNormed K)) -> |nextCoordinate K E r j x| <= |fst x|_E + |snd x|))
+    (fn (x : PairOf K E (fieldNormed K)) => (fle_eq K (|snd x|) (|snd x|) (|snd x| + |fst x|_E) (|fst x|_E + |snd x|) (refl (|snd x|)) (calc |snd x| + |fst x|_E = |fst x|_E + |snd x| by algebra) (fle_add_nonneg K (|snd x|) (|fst x|_E) (norm_nonneg K E (fst x)))))
+    (j. g. (fn (x : PairOf K E (fieldNormed K)) => (fle_trans K (|r j (fst x)|) (|fst x|_E) (|fst x|_E + |snd x|) (h j (fst x)) (fle_add_nonneg K (|fst x|_E) (|snd x|) (fabs_nonneg K (snd x)))))) j) ;
+Schema no_coordinate_below (x : (Coordinates K zero)) : |0| <= norm (normedPower K zero) x := (fle_eq K 0 (|0|) (norm (normedPower K zero) x) (norm (normedPower K zero) x) (eq_sym Scalar (|0|) 0 (fabs_of_nonneg K 0 (fle_refl K 0))) (refl (norm (normedPower K zero) x)) (norm_nonneg K (normedPower K zero) x)) ;
+Schema coordinate_below_norm (n : Nat) : (Forall (j : Nat) (x : (Coordinates K n)) -> |coordinate K n j x| <= norm (normedPower K n) x) :=
+  (nat_rec (n. (Forall (j : Nat) (x : (Coordinates K n)) -> |coordinate K n j x| <= norm (normedPower K n) x))
+    (fn (j : Nat) (x : (Coordinates K zero)) => (no_coordinate_below K x))
+    (n. h. (fn (j : Nat) (x : (Coordinates K (succ n))) => ((next_coordinate_below K (normedPower K n) (coordinates K n) h j) x)))
+    n) ;
+Schema next_box (E : NormedSpace K) (r : Reader K E) (w c : Scalar) (n : Nat) (g : (Forall (y : Vec E) (h : (Forall (j : Nat) (b : IsNumberBefore j n) -> |r j y| <= w)) -> |y|_E <= c * w)) (x : PairOf K E (fieldNormed K)) (h : (Forall (j : Nat) (b : IsNumberBefore j (succ n)) -> |nextCoordinate K E r j x| <= w)) : |fst x|_E + |snd x| <= (c + 1) * w :=
+  (fle_eq K (|fst x|_E + |snd x|) (|fst x|_E + |snd x|) (c * w + w) ((c + 1) * w) (refl (|fst x|_E + |snd x|)) (calc c * w + w = (c + 1) * w by algebra)
+    (fle_add_both K (|fst x|_E) (c * w) (|snd x|) w (g (fst x) (fn (j : Nat) (b : IsNumberBefore j n) => (h (succ j) (next_is_before j n b)))) (h zero (first_is_before n)))) ;
+Schema coordinates_slow (n j : Nat) (x y : (Coordinates K n)) : |coordinate K n j x - coordinate K n j y| <= norm (normedPower K n) (gadd (vecs (normedPower K n)) x (gneg (vecs (normedPower K n)) y)) :=
+  (transport Scalar (z. |z| <= norm (normedPower K n) (gadd (vecs (normedPower K n)) x (gneg (vecs (normedPower K n)) y))) (coordinate K n j (gadd (vecs (normedPower K n)) x (gneg (vecs (normedPower K n)) y))) (coordinate K n j x - coordinate K n j y) (linear_sub K (normedPower K n) (fieldNormed K) (coordinateMap K n j) (coordinate_linear K n j) x y) ((coordinate_below_norm K n) j (gadd (vecs (normedPower K n)) x (gneg (vecs (normedPower K n)) y)))) ;
+Schema point_with_coordinates (n : Nat) : (Forall (A : (Pi (j : Nat) (s : Scalar) -> prop)) (h : (Forall (j : Nat) (b : IsNumberBefore j n) -> (Exists (s : Scalar) * A j s))) -> (Exists (c : (Coordinates K n)) * (Forall (j : Nat) (b : IsNumberBefore j n) -> A j (coordinate K n j c)))) :=
+  (nat_rec (n. (Forall (A : (Pi (j : Nat) (s : Scalar) -> prop)) (h : (Forall (j : Nat) (b : IsNumberBefore j n) -> (Exists (s : Scalar) * A j s))) -> (Exists (c : (Coordinates K n)) * (Forall (j : Nat) (b : IsNumberBefore j n) -> A j (coordinate K n j c)))))
+    (fn (A : (Pi (j : Nat) (s : Scalar) -> prop)) (h : (Forall (j : Nat) (b : IsNumberBefore j zero) -> (Exists (s : Scalar) * A j s))) => (exists_intro (c. (Forall (j : Nat) (b : IsNumberBefore j zero) -> A j (coordinate K zero j c))) (gzero (vecs (normedPower K zero))) (fn (j : Nat) (b : IsNumberBefore j zero) => (false_elim (A j (coordinate K zero j (gzero (vecs (normedPower K zero))))) (none_before_zero j b)))))
+    (n. g. (fn (A : (Pi (j : Nat) (s : Scalar) -> prop)) (h : (Forall (j : Nat) (b : IsNumberBefore j (succ n)) -> (Exists (s : Scalar) * A j s))) =>
+      (exists_elim (c. o. (exists_elim (s. a. (exists_intro (c. (Forall (j : Nat) (b : IsNumberBefore j (succ n)) -> A j (coordinate K (succ n) j c))) (vpair K (normedPower K n) (fieldNormed K) c s)
+          (fn (j : Nat) => (nat_rec (j. (Forall (b : IsNumberBefore j (succ n)) -> A j (coordinate K (succ n) j (vpair K (normedPower K n) (fieldNormed K) c s)))) (fn (b : IsNumberBefore zero (succ n)) => a) (j. l. (fn (b : IsNumberBefore (succ j) (succ n)) => (o j (before_step j n b)))) j))))
+        (h zero (first_is_before n))))
+        ((g (fn (j : Nat) (s : Scalar) => A (succ j) s)) (fn (j : Nat) (b : IsNumberBefore j n) => (h (succ j) (next_is_before j n b)))))))
+    n) ;
+Schema box_in_ball (w : Scalar) (n : Nat) : (Forall (x : (Coordinates K n)) (h : (Forall (j : Nat) (b : IsNumberBefore j n) -> |coordinate K n j x| <= w)) -> norm (normedPower K n) x <= fnat K n * w) :=
+  (nat_rec (n. (Forall (x : (Coordinates K n)) (h : (Forall (j : Nat) (b : IsNumberBefore j n) -> |coordinate K n j x| <= w)) -> norm (normedPower K n) x <= fnat K n * w))
+    (fn (x : (Coordinates K zero)) (h : (Forall (j : Nat) (b : IsNumberBefore j zero) -> |coordinate K zero j x| <= w)) => (fle_eq K 0 0 0 (0 * w) (refl 0) (calc 0 = 0 * w by algebra) (fle_refl K 0)))
+    (n. g. (fn (x : (Coordinates K (succ n))) (h : (Forall (j : Nat) (b : IsNumberBefore j (succ n)) -> |coordinate K (succ n) j x| <= w)) => (next_box K (normedPower K n) (coordinates K n) w (fnat K n) n g x h)))
+    n) ;
+Schema far_coordinate (em : ExcludedMiddle) (w : Scalar) (n : Nat) (x : (Coordinates K n)) (h : fnat K n * w < norm (normedPower K n) x) : (Exists (j : Nat) * Both (IsNumberBefore j n) (w <= |coordinate K n j x|)) :=
+  (or_elim (Exists (j : Nat) * Both (IsNumberBefore j n) (w <= |coordinate K n j x|)) (Not (Exists (j : Nat) * Both (IsNumberBefore j n) (w <= |coordinate K n j x|))) (Exists (j : Nat) * Both (IsNumberBefore j n) (w <= |coordinate K n j x|)) (g. g)
+    (g. (false_elim (Exists (j : Nat) * Both (IsNumberBefore j n) (w <= |coordinate K n j x|)) ((snd h) (fle_antisym K (fnat K n * w) (norm (normedPower K n) x) (fst h) (((box_in_ball K w n) x) (fn (j : Nat) (b : IsNumberBefore j n) =>
+      (or_elim (|coordinate K n j x| <= w) (w <= |coordinate K n j x|) (|coordinate K n j x| <= w) (l. l) (l. (false_elim (|coordinate K n j x| <= w) (g (exists_intro (j. Both (IsNumberBefore j n) (w <= |coordinate K n j x|)) j (both (IsNumberBefore j n) (w <= |coordinate K n j x|) b l))))) (fle_total K (|coordinate K n j x|) w))))))))
+    (em (Exists (j : Nat) * Both (IsNumberBefore j n) (w <= |coordinate K n j x|)))) ;
+End ;

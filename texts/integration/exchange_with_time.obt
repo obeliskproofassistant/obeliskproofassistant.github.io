@@ -1,0 +1,74 @@
+# texts/integration/exchange_with_time.obt
+# The integral of e^(-ct) q(t) over all t > 0 (integral_over_times.obt) and an integral over a normed space F may change places, for functions h(t, y) >= 0. Prepared for the kernel
+# of the resolvent in chapter 6 of the author's thesis on Schroedinger operators (#19).
+#
+#   laterPairs h         the function (s, y) -> e^(-c|s|) h(|s|, y) on K x F
+#   exchanged_with_time  if a(t) is the integral of h(t, y) over y, and g is the time integral of a, then for almost all y the function t -> h(t, y) has a time integral A(y),
+#                        and g is the integral of A over y
+#
+# Proof: the theorem of Tonelli on K x F (tonelli_line). Nothing is assumed at the time 0, because the number 0 is a null set.
+use "integral_over_times.obt";
+use "tonelli.obt";
+use "line_orders.obt";
+
+Section (K : OrderedField) (F : NormedSpace K) ;
+open normed_signs K ;
+# Example: F = R, h(t, y) = max(0, 1 - |y|), d(t) = e^(-t) and c = 1: the function e^(-|s|) max(0, 1 - |y|).
+abbrevTerm laterPairs (d : (Pi (t : Scalar) -> Scalar)) (c : Scalar) (h : (Pi (t : Scalar) -> NumFun K (Vec F))) : NumFun K (XYPairs Scalar (Vec F)) := (fn (p : XYPairs Scalar (Vec F)) => d (|c * fst p|) * (h (|fst p|)) (snd p)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) (uq : UniqueChoice (XYPairs (rel (ring K)) (el (vecs F))) (rel (ring K)))
+  (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (el (vecs F))))) (cl : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K)))
+  (ux : UniqueChoice (rel (ring K)) (rel (ring K))) (uf : UniqueChoice (el (vecs F)) (rel (ring K)))
+  (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (c : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Pt := (XYPairs Scalar (Vec F)) ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => (IsBump K F f)) ;
+let Bump2 := (fn (f : NumFun K Pt) => (IsBump K (normedProduct K (fieldNormed K) F) f)) ;
+let I2 := (fn (f : NumFun K Pt) => (iterated K Scalar (Vec F) I J f)) ;
+let laws := (line_integral_laws em K complete I v) ;
+let null0 := (origin_is_null em K complete I v) ;
+let Origin := (fn (x : Scalar) => x = 0) ;
+Section (h : (Pi (t : (rel (ring K))) -> NumFun K (el (vecs F)))) (h0 : (Forall (t : (rel (ring K))) (t0 : 0 < t) (y : (el (vecs F))) -> 0 <= (h t) y))
+  (mh : IsMeasurable K (XYPairs (rel (ring K)) (el (vecs F))) (fn (f : NumFun K (XYPairs (rel (ring K)) (el (vecs F)))) => (IsBump K (normedProduct K (fieldNormed K) F) f)) (fn (f : NumFun K (XYPairs (rel (ring K)) (el (vecs F)))) => (iterated K (rel (ring K)) (el (vecs F)) I J f)) (laterPairs K F d c h))
+  (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (j : (Forall (t : (rel (ring K))) (t0 : 0 < t) -> IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J (h t) (a t)))
+  (g : (rel (ring K))) (o : IsTimeIntegral K I d c a g) ;
+let w := (laterPairs K F d c h) ;
+let u := (overTimes K d c a) ;
+Schema time_rate_nonneg (s : Scalar) : 0 <= d (|c * s|) := (decay_nonneg i fabs_nonneg) ;
+Schema size_positive (s : Scalar) (n : Not (s = 0)) : 0 < |s| := (size_above_zero em complete v cl un ux i c0 n) ;
+Schema time_slice (s : Scalar) (n : Not (s = 0)) : IntegralIs K (Vec F) BumpF J (slice K Scalar (Vec F) w s) (u s) :=
+  (integral_is_multiple em complete T (d (|c * s|)) (j (|s|) (size_positive em complete v T up uq cp cl un ux uf i c0 h0 mh j o n))) ;
+Schema time_slice_size (s : Scalar) (n : Not (s = 0)) : IntegralIs K (Vec F) BumpF J (slice K Scalar (Vec F) (fn (p : Pt) => |w p|) s) (u s) :=
+  (integral_is_same em complete T (time_slice em complete v T up uq cp cl un ux uf i c0 h0 mh j o n)
+    (fn (y : Vec F) => (eq_sym (fabs_of_nonneg
+      (fmul_nonneg (time_rate_nonneg em complete v T up uq cp cl un ux uf i c0 h0 mh j o) (h0 (|s|) (size_positive em complete v T up uq cp cl un ux uf i c0 h0 mh j o n) y)))))) ;
+Schema time_finite : FiniteIteratedIntegral K Scalar (Vec F) Bump I BumpF J (fn (p : Pt) => |w p|) (g + g) :=
+  (exists_intro
+    u (both o
+      (exists_intro Origin
+        (both null0
+          (fn (x : Scalar) (n : (Not (x = 0))) => time_slice_size em complete v T up uq cp cl un ux uf i c0 h0 mh j o n))))) ;
+Schema time_total (R : Scalar) (f : HasIteratedIntegral K Scalar (Vec F) Bump I BumpF J w R) : R = g + g :=
+  (exists_elim (G. k. (integral_determined em complete laws
+      (integral_is_same_outside em complete laws null0 ((snd f) G (fst k)) (fn (s : Scalar) (n : Not (s = 0)) => ((fst k) s (u s) (time_slice em complete v T up uq cp cl un ux uf i c0 h0 mh j o n)))) o))
+    (slice_integral_function em complete T ux w)) ;
+Schema exchanged_with_time : (Exists (A : NumFun K (Vec F)) * Both (IntegralIs K (Vec F) BumpF J A g) (Exists (N : (Pi (y : Vec F) -> prop)) * Both (IsNull K (Vec F) BumpF J N) (Forall (y : Vec F) (n : Not (N y)) -> IsTimeIntegral K I d c (fn (t : Scalar) => (h t) y) (A y)))) :=
+  (exists_elim (R. q. (exists_elim (b. k. (exists_elim (N. m. (exists_intro
+        (fn (y : Vec F) => half * b y) (both
+          (transport (z. IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => half * b y) z)
+            (eq_trans (eq_map (z. half * z) (time_total em complete v T up uq cp cl un ux uf i c0 h0 mh j o (fst (snd q)))) (fhalf_double g))
+            (integral_is_multiple em complete T ((snd (snd (snd q))) b (fst k))))
+          (exists_intro N
+            (both (fst m)
+              (fn (y : Vec F) (n : Not (N y)) => (transport (z. IntegralIs K Scalar Bump I (overTimes K d c (fn (t : Scalar) => (h t) y)) z) (eq_sym (fhalf_sum (b y)))
+                ((snd k) y ((snd m) y n)))))))))
+        (fst (snd (snd q)))))
+      (slice_integral_function em complete laws uf (swapped K Scalar (Vec F) w))))
+    (tonelli_line em complete up uq laws (line_integrates v) T cp un ux mh (time_finite em complete v T up uq cp cl un ux uf i c0 h0 mh j o))) ;
+End ;
+End ;

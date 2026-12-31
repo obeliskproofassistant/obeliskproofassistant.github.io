@@ -7,38 +7,47 @@
 # to a function of type Pi, which would need a choice of numbers; nothing here needs it. Finite sets and the empty set are countable.
 use "topological_space.obt";
 
+Section (X : (LargeType 0)) (S : (Sets X)) ;
+
 # The relation e numbers the set S of elements of X: e(n, x) says that x has the number n. Each number belongs to at most one x, and each x in S has a
 # number. An x may have several.
 # Example: S the even natural numbers and e(n, x) for x = 2 n.
 # Counterexample: S the natural numbers and e(n, x) for x = 2 n, as 1 gets no number.
-abbrevFm Numbering (X : (LargeType 0)) (S : (Sets X)) (e : (Pi (n : Nat) -> (Sets X))) :=
-  (Both (Forall (n : Nat) -> (Forall (x : X) -> (Forall (y : X) -> (Forall (h : ((e n) x)) -> (Forall (k : ((e n) y)) -> (Id X x y))))))
-    (Forall (x : X) -> (Forall (s : (S x)) -> (Exists (n : Nat) * ((e n) x))))) ;
+abbrevFm Numbering (e : (Pi (n : Nat) -> Sets X)) :=
+  (Both
+    (Forall (n : Nat) (x y : X) (h : (e n) x) (k : (e n) y) -> Id X x y)
+    (Forall (x : X) (s : S x) -> (Exists (n : Nat) * (e n) x))) ;
 
 # The set S of elements of X is countable: its elements can be numbered by natural numbers. Finite sets and the empty set are countable too.
 # Example: the set of the rational numbers.
 # Counterexample: the set of all real numbers.
-abbrevFm Countable (X : (LargeType 0)) (S : (Sets X)) := (Exists (e : (Pi (n : Nat) -> (Sets X))) * (Numbering X S e)) ;
+abbrevFm Countable := (Exists (e : (Pi (n : Nat) -> Sets X)) * Numbering X S e) ;
+
+End ;
 
 # The set of all elements of X.
 # Example: X the real numbers: the set of all real numbers.
 abbrevTerm wholeSet (X : (LargeType 0)) : (Sets X) := (fn (x : X) => (Id X x x)) ;
 
-Schema countable (X : (LargeType 0)) (S : (Sets X)) (e : (Pi (n : Nat) -> (Sets X)))
-    (one(n : Nat) (x : X) (y : X) (h : ((e n) x)) (k : ((e n) y)) : (Id X x y))
-    (all(x : X) (s : (S x)) : (Exists (n : Nat) * ((e n) x))) : (Countable X S) :=
-  (exists_intro (e. (Numbering X S e)) e
-    (both (Forall (n : Nat) -> (Forall (x : X) -> (Forall (y : X) -> (Forall (h : ((e n) x)) -> (Forall (k : ((e n) y)) -> (Id X x y))))))
-      (Forall (x : X) -> (Forall (s : (S x)) -> (Exists (n : Nat) * ((e n) x))))
-      (fn (n : Nat) => (fn (x : X) => (fn (y : X) => (fn (h : ((e n) x)) => (fn (k : ((e n) y)) => (one n x y h k))))))
-      (fn (x : X) => (fn (s : (S x)) => (all x s))))) ;
+Section (X : (LargeType 0)) (S : (Sets X)) ;
+
+Schema countable (e : (Pi (n : Nat) -> Sets X)) (one(n : Nat)(x : X)(y : X)(h : (e n) x)(k : (e n) y) : Id X x y)
+    (all(x : X)(s : S x) : (Exists (n : Nat) * (e n) x)) : Countable X S :=
+  (exists_intro (e. Numbering X S e) e
+    (both
+      (Forall (n : Nat) (x y : X) (h : (e n) x) (k : (e n) y) -> Id X x y)
+      (Forall (x : X) (s : S x) -> (Exists (n : Nat) * (e n) x))
+      (fn (n : Nat) (x y : X) (h : (e n) x) (k : (e n) y) => one n x y h k)
+      (fn (x : X) (s : S x) => all x s))) ;
 
 # A set with an injective function to the natural numbers is countable.
-Schema countable_injection (X : (LargeType 0)) (S : (Sets X)) (f(x : X) : Nat)
-    (inj(x : X) (y : X) (e : (Id Nat (f x) (f y))) : (Id X x y)) : (Countable X S) :=
-  (countable X S (fn (n : Nat) => (fn (x : X) => (Id Nat (f x) n)))
-    (n. x. y. h. k. (inj x y (eq_trans Nat (f x) n (f y) h (eq_sym Nat (f y) n k))))
-    (x. s. (exists_intro (n. (Id Nat (f x) n)) (f x) (refl (f x))))) ;
+Schema countable_injection (f(x : X) : Nat) (inj(x : X)(y : X)(e : Id Nat (f x) (f y)) : Id X x y) : Countable X S :=
+  (countable X S
+    (fn (n : Nat) (x : X) => Id Nat (f x) n)
+    (n. x. y. h. k. inj x y (eq_trans Nat (f x) n (f y) h (eq_sym Nat (f y) n k)))
+    (x. s. exists_intro (n. Id Nat (f x) n) (f x) (refl (f x)))) ;
+
+End ;
 
 # B is a basis of the space T: the sets in B are open, and each point of an open set U lies in a set of B that is a subset of U. So each open set is a
 # union of sets of B.
@@ -88,7 +97,9 @@ Schema discrete_countable_basis (T : TopSpace) (d : (Discrete T)) (c : (Countabl
   (exists_intro (B. (Both (Countable (Sets (pt T)) B) (IsBasis T B))) (singletons (pt T))
     (both (Countable (Sets (pt T)) (singletons (pt T))) (IsBasis T (singletons (pt T))) (singletons_countable (pt T) c)
       (both (Within (Sets (pt T)) (singletons (pt T)) (opens T))
-        (Forall (U : (Sets (pt T))) -> (Forall (o : (Open T U)) -> (Forall (x : (pt T)) -> (Forall (h : (U x)) -> (Inside (pt T) (singletons (pt T)) U x)))))
+        (Forall (U : (Sets (pt T))) ->
+           (Forall (o : (Open T U)) ->
+              (Forall (x : (pt T)) -> (Forall (h : (U x)) -> (Inside (pt T) (singletons (pt T)) U x)))))
         (fn (V : (Sets (pt T))) => (fn (m : ((singletons (pt T)) V)) => (d V)))
         (fn (U : (Sets (pt T))) => (fn (o : (Open T U)) => (fn (x : (pt T)) => (fn (h : (U x)) =>
           (inside (pt T) (singletons (pt T)) U x (singleton (pt T) x)

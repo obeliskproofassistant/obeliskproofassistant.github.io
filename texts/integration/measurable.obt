@@ -1,0 +1,568 @@
+# texts/integration/measurable.obt
+# Measurable functions: those whose cut-off by any integrable function is integrable.
+#
+#   clip c y                    the number max(-c, min(y, c)): y, moved to the nearest number between -c and c
+#   IsMeasurable f              x -> clip (g(x)) (f(x)) is integrable for each integrable g >= 0
+#   integrable_is_measurable    integrable functions are measurable
+#   measurable_is_integrable    a measurable f with |f| <= g outside of a null set, for an integrable g, is integrable
+#   measurable_same_outside     a function equal to a measurable one outside of a null set is measurable
+#   measurable_limit            a limit of measurable functions, at each point outside of a null set, is measurable
+#   measurable_combination      let op be any operation on numbers for which op(u, v) is measurable for all integrable u and v. Then op(f, h) is measurable for
+#                               all measurable f and h
+#   measurable_sum, measurable_difference, measurable_multiple, measurable_abs, measurable_max, measurable_min
+#
+# Idea of measurable_combination: put n g for a bound. Where g(x) > 0, the clipped values of f(x) and h(x) are f(x) and h(x) themselves for large n. Where
+# g(x) = 0, all values clipped by g are 0. So the clipped functions converge everywhere, and dominated convergence applies.
+# [WHY] No sigma-algebra and no measure occurs. X need not be a union of countably many sets of finite measure.
+# Premises: as in dominated_convergence.obt.
+use "dominated_convergence.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- clipped numbers ----
+# clip c y is y where -c <= y <= c, it is c where y >= c, and -c where y <= -c. The minimum of y and c is written y + c - max y c.
+# Example: clip 2 5 is 2, clip 2 (-5) is -2, and clip 2 1 is 1.
+# Counterexample: for c < 0 the value is -c, whatever y is. All statements suppose c >= 0.
+abbrevTerm clip (c y : Scalar) : Scalar := max (-c) (y + c - max y c) ;
+Schema clip_high (c : Scalar) (c0 : 0 <= c) (y : Scalar) (h : c <= y) : clip K c y = c :=
+  calc clip K c y
+    = max (-c) (y + c - y)  by eq_map Scalar Scalar (z. max (-c) (y + c - z)) (max y c) y (fmax_left K y c h)
+    = max (-c) c  by algebra
+    = c
+        by (fmax_right K (-c) c
+          (le_from K (-c) c (0 + 0) (c + c) (fle_add_both K 0 c 0 c c0 c0)
+            (calc c + (-(-c)) = c + c + (-(0 + 0)) by algebra))) ;
+Schema clip_low (c : Scalar) (c0 : 0 <= c) (y : Scalar) (h : y <= -c) : clip K c y = -c :=
+  calc clip K c y
+    = max (-c) (y + c - c)
+        by (eq_map Scalar Scalar (z. max (-c) (y + c - z)) (max y c) c
+          (fmax_right K y c
+            (le_from K y c (y + (0 + 0)) (-c + (c + c))
+              (fle_add_both K y (-c) (0 + 0) (c + c) h (fle_add_both K 0 c 0 c c0 c0))
+              (eq_sym Scalar (-c + (c + c) + (-(y + (0 + 0)))) (c + (-y))
+                (calc -c + (c + c) + (-(y + (0 + 0))) = c + (-y) by algebra)))))
+    = max (-c) y  by algebra
+    = -c                    by fmax_left K (-c) y h ;
+Schema clip_between (c y : Scalar) (l : -c <= y) (h : y <= c) : clip K c y = y :=
+  calc clip K c y
+    = max (-c) (y + c - c)  by eq_map Scalar Scalar (z. max (-c) (y + c - z)) (max y c) c (fmax_right K y c h)
+    = max (-c) y  by algebra
+    = y                     by fmax_right K (-c) y l ;
+Schema clip_inside (c y : Scalar) (h : |y| <= c) : clip K c y = y :=
+  (clip_between K c y
+    (le_from K (-c) y (-y) c (abs_low K y c h)
+      (calc y + (-(-c)) = c + (-(-y)) by algebra))
+    (abs_high K y c h)) ;
+Schema clip_cases (c : Scalar) (c0 : 0 <= c) (y : Scalar) (P : (Pi (z : Scalar) -> prop))
+    (hi : (Forall (h : c <= y) -> P c)) (lo : (Forall (h : y <= -c) -> P (-c)))
+    (mid : (Forall (l : -c <= y) (h : y <= c) -> P y)) : P (clip K c y) :=
+  (or_elim (c <= y) (y <= c) (P (clip K c y))
+    (h. transport Scalar (z. P z) c (clip K c y) (eq_sym Scalar (clip K c y) c (clip_high K c c0 y h)) (hi h))
+    (h. (or_elim (y <= -c) (-c <= y) (P (clip K c y))
+        (l. (transport Scalar (z. P z) (-c) (clip K c y)
+            (eq_sym Scalar (clip K c y) (-c) (clip_low K c c0 y l))
+            (lo l)))
+        (l. (transport Scalar (z. P z) y (clip K c y)
+            (eq_sym Scalar (clip K c y) y (clip_between K c y l h))
+            ((mid l) h)))
+        (fle_total K y (-c))))
+    (fle_total K c y)) ;
+Schema clip_bounded (c : Scalar) (c0 : 0 <= c) (y : Scalar) : |clip K c y| <= c :=
+  (clip_cases K c c0 y (fn (z : Scalar) => |z| <= c)
+    (fn (h : c <= y) =>
+      (fabs_le K c c (fle_refl K c)
+        (le_from K (-c) c (0 + 0) (c + c) (fle_add_both K 0 c 0 c c0 c0)
+          (calc c + (-(-c)) = c + c + (-(0 + 0)) by algebra))))
+    (fn (h : y <= -c) =>
+      (fabs_le K (-c) c
+        (le_from K (-c) c (0 + 0) (c + c) (fle_add_both K 0 c 0 c c0 c0)
+          (calc c + (-(-c)) = c + c + (-(0 + 0)) by algebra))
+        (le_from K (-(-c)) c c c (fle_refl K c)
+          (calc c + (-(-(-c))) = c + (-c) by algebra))))
+    (fn (l : -c <= y) (h : y <= c) =>
+      (fabs_le K y c h
+        (le_from K (-y) c (-c) y l
+          (calc c + (-(-y)) = y + (-(-c)) by algebra))))) ;
+Schema clip_below_abs (c : Scalar) (c0 : 0 <= c) (y : Scalar) : |clip K c y| <= |y| :=
+  ((fn (p : y <= |y|) =>
+      (fn (q : -y <= |y|) =>
+         clip_cases K c c0 y (fn (z : Scalar) => |z| <= |y|)
+           (fn (h : c <= y) =>
+              fabs_le K c (|y|)
+                (le_from K c (|y|) (c + y) (y + |y|) (fle_add_both K c y y (|y|) h p)
+                   (eq_sym Scalar (y + |y| + (-(c + y))) (|y| + (-c))
+                      (calc y + |y| + (-(c + y)) = |y| + (-c)  by algebra)))
+                (le_from K (-c) (|y|) (c + (y + (0 + 0))) (y + (|y| + (c + c)))
+                   (fle_add_both K c y (y + (0 + 0)) (|y| + (c + c)) h
+                      (fle_add_both K y (|y|) (0 + 0) (c + c) p (fle_add_both K 0 c 0 c c0 c0)))
+                   (calc |y| + (-(-c)) = y + (|y| + (c + c)) + (-(c + (y + (0 + 0))))  by algebra)))
+           (fn (h : y <= -c) =>
+              fabs_le K (-c) (|y|)
+                (le_from K (-c) (|y|) (y + (-y + (0 + 0))) (-c + (|y| + (c + c)))
+                   (fle_add_both K y (-c) (-y + (0 + 0)) (|y| + (c + c)) h
+                      (fle_add_both K (-y) (|y|) (0 + 0) (c + c) q (fle_add_both K 0 c 0 c c0 c0)))
+                   (calc |y| + (-(-c)) = -c + (|y| + (c + c)) + (-(y + (-y + (0 + 0))))  by algebra))
+                (le_from K (-(-c)) (|y|) (y + (-y)) (-c + |y|) (fle_add_both K y (-c) (-y) (|y|) h q)
+                   (calc |y| + (-(-(-c))) = -c + |y| + (-(y + (-y)))  by algebra)))
+           (fn (l : -c <= y) (h : y <= c) => fle_refl K (|y|))) (fneg_le_abs K y))
+    (fle_abs K y)) ;
+Schema clip_zero_bound (c : Scalar) (z : c = 0) (y : Scalar) : clip K c y = 0 :=
+  (fabs_definite K (clip K c y)
+    (fle_antisym K (|clip K c y|) 0
+      (fle_trans K (|clip K c y|) c 0
+        (clip_bounded K c (fle_of_eq K 0 c (eq_sym Scalar c 0 z)) y)
+        (fle_of_eq K c 0 z))
+      (fabs_nonneg K (clip K c y)))) ;
+Schema clip_change (c : Scalar) (c0 : 0 <= c) (y z : Scalar) : clip K c y - clip K c z <= |y - z| :=
+  ((fn (d : y - z <= |y - z|) =>
+      (fn (d0 : 0 <= |y - z|) =>
+         clip_cases K c c0 y (fn (s : Scalar) => s - clip K c z <= |y - z|)
+           (fn (h : c <= y) =>
+              clip_cases K c c0 z (fn (t : Scalar) => c - t <= |y - z|)
+                (fn (k : c <= z) =>
+                   le_from K (c - c) (|y - z|) 0 (|y - z|) d0
+                     (calc |y - z| + (-(c + (-c))) = |y - z| + (-0)  by algebra))
+                (fn (k : z <= -c) =>
+                   le_from K (c - (-c)) (|y - z|) (c + (z + (y - z))) (y + (-c + |y - z|))
+                     (fle_add_both K c y (z + (y - z)) (-c + |y - z|) h (fle_add_both K z (-c) (y - z) (|y - z|) k d))
+                     (calc |y - z| + (-(c + (-(-c)))) = y + (-c + |y - z|) + (-(c + (z + (y + (-z)))))  by algebra))
+                (fn (l : -c <= z) (k : z <= c) =>
+                   le_from K (c - z) (|y - z|) (c + (y - z)) (y + |y - z|) (fle_add_both K c y (y - z) (|y - z|) h d)
+                     (calc |y - z| + (-(c + (-z))) = y + |y - z| + (-(c + (y + (-z))))  by algebra)))
+           (fn (h : y <= -c) =>
+              clip_cases K c c0 z (fn (t : Scalar) => -c - t <= |y - z|)
+                (fn (k : c <= z) =>
+                   le_from K (-c - c) (|y - z|) (0 + (0 + 0)) (c + (c + |y - z|))
+                     (fle_add_both K 0 c (0 + 0) (c + |y - z|) c0 (fle_add_both K 0 c 0 (|y - z|) c0 d0))
+                     (calc |y - z| + (-(-c + (-c))) = c + (c + |y - z|) + (-(0 + (0 + 0)))  by algebra))
+                (fn (k : z <= -c) =>
+                   le_from K (-c - (-c)) (|y - z|) 0 (|y - z|) d0
+                     (calc |y - z| + (-(-c + (-(-c)))) = |y - z| + (-0)  by algebra))
+                (fn (l : -c <= z) (k : z <= c) =>
+                   le_from K (-c - z) (|y - z|) (-c + 0) (z + |y - z|) (fle_add_both K (-c) z 0 (|y - z|) l d0)
+                     (calc |y - z| + (-(-c + (-z))) = z + |y - z| + (-(-c + 0))  by algebra)))
+           (fn (m : -c <= y) (h : y <= c) =>
+              clip_cases K c c0 z (fn (t : Scalar) => y - t <= |y - z|)
+                (fn (k : c <= z) =>
+                   le_from K (y - c) (|y - z|) (y + 0) (c + |y - z|) (fle_add_both K y c 0 (|y - z|) h d0)
+                     (calc |y - z| + (-(y + (-c))) = c + |y - z| + (-(y + 0))  by algebra))
+                (fn (k : z <= -c) =>
+                   le_from K (y - (-c)) (|y - z|) (z + (y - z)) (-c + |y - z|)
+                     (fle_add_both K z (-c) (y - z) (|y - z|) k d)
+                     (calc |y - z| + (-(y + (-(-c)))) = -c + |y - z| + (-(z + (y + (-z))))  by algebra))
+                (fn (l : -c <= z) (k : z <= c) => d))) (fabs_nonneg K (y - z)))
+    (fle_abs K (y - z))) ;
+Schema clip_moves_less (c : Scalar) (c0 : 0 <= c) (y z : Scalar) : |clip K c y - clip K c z| <= |y - z| :=
+  (fabs_le K (clip K c y - clip K c z) (|y - z|) (clip_change K c c0 y z)
+    (le_from K (-(clip K c y - clip K c z)) (|y - z|) (clip K c z - clip K c y + |z - y|)
+      (|z - y| + |y - z|)
+      (fle_add_both K (clip K c z - clip K c y) (|z - y|) (|z - y|) (|y - z|) (clip_change K c c0 z y)
+        (fle_of_eq K (|z - y|) (|y - z|)
+          (calc |z - y|
+            = | -(y - z)|  by algebra
+            = |y - z|      by fabs_neg K (y - z) at | -(y - z)|)))
+      (calc |y - z| + (-(-(clip K c y + (-clip K c z)))) = |z - y| + |y - z| + (-(clip K c z + (-clip K c y) + |z - y|)) by algebra))) ;
+Schema tends_clip (c : Scalar) (c0 : 0 <= c) (v : (Pi (n : Nat) -> Scalar)) (a : Scalar) (h : TendsTo K v a)
+    : TendsTo K (fn (n : Nat) => clip K c (v n)) (clip K c a) :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (eventually_map (n. |v n - a| <= e) (n. |clip K c (v n) - clip K c a| <= e)
+      (n. p. fle_trans K (|clip K c (v n) - clip K c a|) (|v n - a|) e (clip_moves_less K c c0 (v n) a) p)
+      ((h e) e0))) ;
+
+# ---- multiples of a positive number ----
+# a + a + ... + a exceeds each number
+Schema constant_sum_once (a : Scalar) : psum K (fn (i : Nat) => a) (succ zero) = a := gzero_left Group a ;
+Schema constant_tail_low (a e : Scalar) (t : PartialSumsBelow K (fn (i : Nat) => a) e) : a <= e :=
+  (fle_trans K a
+    (psum K (fn (i : Nat) => a) (succ zero))
+    e
+    (fle_of_eq K a
+      (psum K (fn (i : Nat) => a) (succ zero))
+      (eq_sym Scalar (psum K (fn (i : Nat) => a) (succ zero)) a (constant_sum_once K a)))
+    (t (succ zero))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema constant_sums_unbounded (complete : SupremumLaw K) (a : Scalar) (a0 : 0 < a)
+    : Not (SumsBounded K (fn (n : Nat) => a)) :=
+  (fn (b : SumsBounded K (fn (n : Nat) => a)) =>
+    (exists_elim
+      (N. t. (flt_not_le K 0 (half * a) (fhalf_of_pos K a a0)
+          (le_from K (half * a) 0 (a + (half * a + half * a)) (half * a + a)
+            (fle_add_both K a (half * a) (half * a + half * a) a
+              (constant_tail_low K a (half * a) (t zero))
+              (fle_of_eq K (half * a + half * a) a (fhalf_sum K a)))
+            (calc 0 + (-(half * a)) = half * a + a + (-(a + (half * a + half * a))) by algebra))))
+      (small_tail em K complete (fn (n : Nat) => a) (fn (n : Nat) => fst a0) b (half * a)
+        (fhalf_of_pos K a a0)))) ;
+Schema constant_sums_exceed (complete : SupremumLaw K) (a : Scalar) (a0 : 0 < a) (y : Scalar)
+    : Eventually (n. y <= psum K (fn (i : Nat) => a) n) :=
+  (by_contradiction em
+    (Eventually (n. y <= psum K (fn (i : Nat) => a) n))
+    (no. ((constant_sums_unbounded em K complete a a0)
+        (exists_intro
+          (C. PartialSumsBelow K (fn (n : Nat) => a) C)
+          y
+          (fn (n : Nat) =>
+            (or_elim (psum K (fn (i : Nat) => a) n <= y) (y < psum K (fn (i : Nat) => a) n)
+              (psum K (fn (i : Nat) => a) n <= y)
+              (l. l)
+              (l. (false_elim (psum K (fn (i : Nat) => a) n <= y)
+                  (no
+                    (exists_intro
+                      (N. (Forall (k : Nat) -> y <= psum K (fn (i : Nat) => a) (nadd N k)))
+                      n
+                      (fn (k : Nat) =>
+                        (fle_trans K y (psum K (fn (i : Nat) => a) n)
+                          (psum K (fn (i : Nat) => a) (nadd n k))
+                          (fst l)
+                          (psum_grows K (fn (i : Nat) => a) (fn (i : Nat) => fst a0) n k)))))))
+              (fle_or_lt K (psum K (fn (i : Nat) => a) n) y))))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- measurable functions ----
+# f, cut off at the values g(x) and -g(x), is integrable for each integrable g >= 0
+# Example: each integrable function (integrable_is_measurable). For the integral of bumps on the line also the constant 1, which is not integrable.
+# Counterexample: for the same integral, the function that is 1 on the set of Vitali and 0 elsewhere. That set needs the axiom of choice.
+# [WHY] The definition says nothing at points where all integrable functions are 0. If L has only the function 0, each f is measurable.
+abbrevFm IsMeasurable (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (f : NumFun K X) :=
+  (Forall (g : NumFun K X) (i : IsIntegrable K X L I g) (g0 : (Forall (x : X) -> 0 <= g x)) ->
+    IsIntegrable K X L I (fn (x : X) => clip K (g x) (f x))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema clip_integrable (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (f : NumFun K X)
+    (i : IsIntegrable K X L I f) (g : NumFun K X) (h : IsIntegrable K X L I g)
+    : IsIntegrable K X L I (fn (x : X) => clip K (g x) (f x)) :=
+  (exists_elim
+    (J. j. (exists_elim
+        (H. k. (exists_elim
+            (M. m. (exists_elim
+                (E. e. (exists_intro
+                    (J. IntegralIs K X L I (fn (x : X) => clip K (g x) (f x)) J)
+                    E
+                    (integral_is_same em K complete X L I w
+                      (fn (x : X) => max ((-1) * g x) (f x + g x - max (f x) (g x)))
+                      E
+                      e
+                      (fn (x : X) => clip K (g x) (f x))
+                      (fn (x : X) =>
+                        (eq_map Scalar Scalar
+                          (z. max z (f x + g x - max (f x) (g x)))
+                          ((-1) * g x)
+                          (-g x)
+                          (calc (-1) * g x = -g x by algebra))))))
+                (integral_is_max em K complete X L I w (fn (x : X) => (-1) * g x) ((-1) * H)
+                  (integral_is_multiple em K complete X L I w (-1) g H k)
+                  (fn (x : X) => f x + g x - max (f x) (g x))
+                  M
+                  m)))
+            (integral_is_min em K complete X L I w f J j g H k)))
+        h))
+    i) ;
+Schema integrable_is_measurable (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (f : NumFun K X)
+    (i : IsIntegrable K X L I f) : IsMeasurable K X L I f :=
+  (fn (g : NumFun K X) (h : IsIntegrable K X L I g) (g0 : (Forall (x : X) -> 0 <= g x)) =>
+    clip_integrable em K complete X L I w f i g h) ;
+Schema measurable_same_outside (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (T : (Pi (x : X) -> prop))
+    (null : IsNull K X L I T) (f : NumFun K X) (m : IsMeasurable K X L I f) (g : NumFun K X)
+    (e : (Forall (x : X) (t : Not (T x)) -> f x = g x)) : IsMeasurable K X L I g :=
+  (fn (h : NumFun K X) (i : IsIntegrable K X L I h) (h0 : (Forall (x : X) -> 0 <= h x)) =>
+    (exists_elim
+      (J. j. (exists_intro
+          (J. IntegralIs K X L I (fn (x : X) => clip K (h x) (g x)) J)
+          J
+          (integral_is_same_outside em K complete X L I w T null (fn (x : X) => clip K (h x) (f x)) J j
+            (fn (x : X) => clip K (h x) (g x))
+            (fn (x : X) (t : Not (T x)) => eq_map Scalar Scalar (z. clip K (h x) z) (f x) (g x) ((e x) t)))))
+      (((m h) i) h0))) ;
+Schema measurable_same (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (f : NumFun K X)
+    (m : IsMeasurable K X L I f) (g : NumFun K X) (e : (Forall (x : X) -> f x = g x)) : IsMeasurable K X L I g :=
+  (measurable_same_outside em K complete X L I w (fn (x : X) => False) (null_empty K X L I w) f m g
+    (fn (x : X) (t : Not ((fn (x : X) => False) x)) => e x)) ;
+Schema measurable_is_integrable (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (T : (Pi (x : X) -> prop))
+    (null : IsNull K X L I T) (f : NumFun K X) (m : IsMeasurable K X L I f) (g : NumFun K X)
+    (i : IsIntegrable K X L I g) (b : (Forall (x : X) (t : Not (T x)) -> |f x| <= g x)) : IsIntegrable K X L I f :=
+  (exists_elim
+    (G. h. (exists_elim
+        (J. j. (exists_intro (J. IntegralIs K X L I f J) J
+            (integral_is_same_outside em K complete X L I w T null
+              (fn (x : X) => clip K ((fn (x : X) => |g x|) x) (f x))
+              J
+              j
+              f
+              (fn (x : X) (t : Not (T x)) =>
+                (clip_inside K ((fn (x : X) => |g x|) x) (f x)
+                  (fle_trans K (|f x|) (g x) ((fn (x : X) => |g x|) x) ((b x) t) (fle_abs K (g x))))))))
+        (((m (fn (x : X) => |g x|)) (integral_has_abs em K complete X L I w g G h))
+          (fn (x : X) => fabs_nonneg K (g x)))))
+    i) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K))))
+  (w : (IsSimpleIntegral K X L I)) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X))))
+  (un : (UniqueChoice Nat (rel (ring K)))) (uc : (UniqueChoice X (rel (ring K)))) ;
+open normed_signs K ;
+
+# ---- limits ----
+Schema clipped_limit (F : (Pi (n : Nat) -> NumFun K X)) (m : (Forall (n : Nat) -> IsMeasurable K X L I (F n)))
+    (f g : NumFun K X) (i : IsIntegrable K X L I g) (g0 : (Forall (x : X) -> 0 <= g x)) (T : (Pi (x : X) -> prop))
+    (null : IsNull K X L I T)
+    (l : (Forall (x : X) (t : Not (T x)) -> TendsTo K (fn (n : Nat) => clip K (g x) ((F n) x)) (clip K (g x) (f x))))
+    : IsIntegrable K X L I (fn (x : X) => clip K (g x) (f x)) :=
+  (exists_elim
+    (H. h. (exists_elim
+        (J. j. (exists_elim
+            (G. a. exists_intro (J. IntegralIs K X L I (fn (x : X) => clip K (g x) (f x)) J) G (fst a))
+            (dominated_convergence em K complete X L I w cc un uc
+              (fn (n : Nat) (x : X) => clip K (g x) ((F n) x))
+              J
+              j
+              T
+              null
+              g
+              H
+              h
+              (fn (x : X) (t : Not (T x)) (n : Nat) => clip_bounded K (g x) (g0 x) ((F n) x))
+              (fn (x : X) => clip K (g x) (f x))
+              l)))
+        (integrals_exist em K complete X L I w un
+          (fn (n : Nat) (x : X) => clip K (g x) ((F n) x))
+          (fn (n : Nat) => (((m n) g) i) g0))))
+    i) ;
+Schema measurable_limit (F : (Pi (n : Nat) -> NumFun K X)) (m : (Forall (n : Nat) -> IsMeasurable K X L I (F n)))
+    (T : (Pi (x : X) -> prop)) (null : IsNull K X L I T) (f : NumFun K X)
+    (l : (Forall (x : X) (t : Not (T x)) -> TendsTo K (fn (n : Nat) => (F n) x) (f x))) : IsMeasurable K X L I f :=
+  (fn (g : NumFun K X) (i : IsIntegrable K X L I g) (g0 : (Forall (x : X) -> 0 <= g x)) =>
+    (clipped_limit em K complete X L I w cc un uc F m f g i g0 T null
+      (fn (x : X) (t : Not (T x)) => tends_clip K (g x) (g0 x) (fn (n : Nat) => (F n) x) (f x) ((l x) t)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- operations ----
+Schema many_times_integrable (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (g : NumFun K X)
+    (i : IsIntegrable K X L I g) (n : Nat) : IsIntegrable K X L I (fn (x : X) => psum K (fn (i : Nat) => g x) n) :=
+  (exists_elim
+    (H. h. (nat_rec
+        (n. IsIntegrable K X L I (fn (x : X) => psum K (fn (i : Nat) => g x) n))
+        (exists_intro
+          (J. IntegralIs K X L I (fn (x : X) => psum K (fn (i : Nat) => g x) zero) J)
+          (I (fn (x : X) => 0))
+          (integral_is_simple em K complete X L I w (fn (x : X) => 0) (simple_zero K X L I w)))
+        (n. r. (exists_elim
+            (J. j. (exists_intro
+                (J. IntegralIs K X L I (fn (x : X) => psum K (fn (i : Nat) => g x) (succ n)) J)
+                (J + H)
+                (integral_is_sum em K complete X L I w
+                  (fn (x : X) => psum K (fn (i : Nat) => g x) n)
+                  J
+                  j
+                  g
+                  H
+                  h)))
+            r))
+        n))
+    i) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema tends_eventually (v : (Pi (n : Nat) -> Scalar)) (a : Scalar) (h : Eventually (n. v n = a)) : TendsTo K v a :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (eventually_map (n. v n = a) (n. |v n - a| <= e)
+      (n. p. (transport Scalar (z. |z - a| <= e) a (v n) (eq_sym Scalar (v n) a p)
+          (fle_trans K (|a - a|) 0 e (fle_of_eq K (|a - a|) 0 (zero_distance K a)) (fst e0))))
+      h)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema clipped_values_tend (complete : SupremumLaw K) (op : (Pi (y z : Scalar) -> Scalar)) (c : Scalar)
+    (c0 : 0 <= c) (y z : Scalar)
+    : TendsTo K
+      (fn (n : Nat) =>
+         clip K c ((op (clip K (psum K (fn (i : Nat) => c) n) y)) (clip K (psum K (fn (i : Nat) => c) n) z)))
+      (clip K c ((op y) z)) :=
+  (or_elim (c <= 0) (0 < c)
+    (TendsTo K
+      (fn (n : Nat) =>
+        clip K c ((op (clip K (psum K (fn (i : Nat) => c) n) y)) (clip K (psum K (fn (i : Nat) => c) n) z)))
+      (clip K c ((op y) z)))
+    (h. (tends_near K (fn (n : Nat) => 0)
+        (fn (n : Nat) =>
+          (clip K c
+            ((op (clip K (psum K (fn (i : Nat) => c) n) y)) (clip K (psum K (fn (i : Nat) => c) n) z))))
+        (clip K c ((op y) z))
+        (transport Scalar (s. TendsTo K (fn (n : Nat) => 0) s) 0 (clip K c ((op y) z))
+          (eq_sym Scalar (clip K c ((op y) z)) 0 (clip_zero_bound K c (fle_antisym K c 0 h c0) ((op y) z)))
+          (tends_constant K 0))
+        (fn (n : Nat) =>
+          (eq_sym Scalar
+            ((fn (n : Nat) => clip K c ((op (clip K (psum K (fn (i : Nat) => c) n) y)) (clip K (psum K (fn (i : Nat) => c) n) z)))
+              n)
+            ((fn (n : Nat) => 0) n)
+            (clip_zero_bound K c (fle_antisym K c 0 h c0)
+              ((op (clip K (psum K (fn (i : Nat) => c) n) y)) (clip K (psum K (fn (i : Nat) => c) n) z)))))))
+    (h. (tends_eventually K
+        (fn (n : Nat) =>
+          (clip K c
+            ((op (clip K (psum K (fn (i : Nat) => c) n) y)) (clip K (psum K (fn (i : Nat) => c) n) z))))
+        (clip K c ((op y) z))
+        (eventually_map
+          (n. Both (|y| <= psum K (fn (i : Nat) => c) n) (|z| <= psum K (fn (i : Nat) => c) n))
+          (n. clip K c ((op (clip K (psum K (fn (i : Nat) => c) n) y)) (clip K (psum K (fn (i : Nat) => c) n) z)) = clip K c ((op y) z))
+          (n. p. (calc clip K c ((op (clip K (psum K (fn (i : Nat) => c) n) y)) (clip K (psum K (fn (i : Nat) => c) n) z))
+              = clip K c ((op y) (clip K (psum K (fn (i : Nat) => c) n) z))
+                  by (eq_map Scalar Scalar
+                    (s. clip K c ((op s) (clip K (psum K (fn (i : Nat) => c) n) z)))
+                    (clip K (psum K (fn (i : Nat) => c) n) y)
+                    y
+                    (clip_inside K (psum K (fn (i : Nat) => c) n) y (fst p)))
+                  at clip K c ((op (clip K (psum K (fn (i : Nat) => c) n) y)) (clip K (psum K (fn (i : Nat) => c) n) z))
+              = clip K c ((op y) z)
+                  by clip_inside K (psum K (fn (i : Nat) => c) n) z (snd p)))
+          (eventually_both
+            (n. |y| <= psum K (fn (i : Nat) => c) n)
+            (n. |z| <= psum K (fn (i : Nat) => c) n)
+            (constant_sums_exceed em K complete c h (|y|))
+            (constant_sums_exceed em K complete c h (|z|))))))
+    (fle_or_lt K c 0)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K))))
+  (w : (IsSimpleIntegral K X L I)) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X))))
+  (un : (UniqueChoice Nat (rel (ring K)))) (uc : (UniqueChoice X (rel (ring K)))) ;
+open normed_signs K ;
+
+Schema measurable_combination (op : (Pi (y z : Scalar) -> Scalar))
+    (h :
+       (Forall (u : NumFun K X) (iu : IsIntegrable K X L I u) (v : NumFun K X) (iv : IsIntegrable K X L I v) ->
+          IsMeasurable K X L I (fn (x : X) => (op (u x)) (v x))))
+    (f : NumFun K X) (mf : IsMeasurable K X L I f) (d : NumFun K X) (md : IsMeasurable K X L I d)
+    : IsMeasurable K X L I (fn (x : X) => (op (f x)) (d x)) :=
+  (fn (g : NumFun K X) (i : IsIntegrable K X L I g) (g0 : (Forall (x : X) -> 0 <= g x)) =>
+    ((fn (p : (Forall (n : Nat) (x : X) -> 0 <= psum K (fn (i : Nat) => g x) n)) =>
+        clipped_limit em K complete X L I w cc un uc
+          (fn (n : Nat) (x : X) =>
+             (op (clip K (psum K (fn (i : Nat) => g x) n) (f x))) (clip K (psum K (fn (i : Nat) => g x) n) (d x)))
+          (fn (n : Nat) =>
+             (((h (fn (x : X) => clip K (psum K (fn (i : Nat) => g x) n) (f x)))
+                 (((mf (fn (x : X) => psum K (fn (i : Nat) => g x) n))
+                     (many_times_integrable em K complete X L I w g i n)) (p n)))
+                (fn (x : X) => clip K (psum K (fn (i : Nat) => g x) n) (d x)))
+               (((md (fn (x : X) => psum K (fn (i : Nat) => g x) n))
+                   (many_times_integrable em K complete X L I w g i n)) (p n))) (fn (x : X) => (op (f x)) (d x)) g i
+          g0 (fn (x : X) => False) (null_empty K X L I w)
+          (fn (x : X) (t : Not ((fn (x : X) => False) x)) =>
+             clipped_values_tend em K complete op (g x) (g0 x) (f x) (d x)))
+      (fn (n : Nat) (x : X) => psum_nonneg K (fn (i : Nat) => g x) (fn (i : Nat) => g0 x) n))) ;
+Schema measurable_sum (f : NumFun K X) (mf : IsMeasurable K X L I f) (d : NumFun K X) (md : IsMeasurable K X L I d)
+    : IsMeasurable K X L I (fn (x : X) => f x + d x) :=
+  (measurable_combination em K complete X L I w cc un uc (fn (y z : Scalar) => y + z)
+    (fn (u : NumFun K X) (iu : IsIntegrable K X L I u) (v : NumFun K X) (iv : IsIntegrable K X L I v) =>
+      (integrable_is_measurable em K complete X L I w (fn (x : X) => u x + v x)
+        (exists_elim
+          (J. j. (exists_elim
+              (H. h. (exists_intro
+                  (J. IntegralIs K X L I (fn (x : X) => u x + v x) J)
+                  (J + H)
+                  (integral_is_sum em K complete X L I w u J j v H h)))
+              iv))
+          iu)))
+    f
+    mf
+    d
+    md) ;
+Schema measurable_difference (f : NumFun K X) (mf : IsMeasurable K X L I f) (d : NumFun K X)
+    (md : IsMeasurable K X L I d) : IsMeasurable K X L I (fn (x : X) => f x - d x) :=
+  (measurable_combination em K complete X L I w cc un uc (fn (y z : Scalar) => y - z)
+    (fn (u : NumFun K X) (iu : IsIntegrable K X L I u) (v : NumFun K X) (iv : IsIntegrable K X L I v) =>
+      (integrable_is_measurable em K complete X L I w (fn (x : X) => u x - v x)
+        (exists_elim
+          (J. j. (exists_elim
+              (H. h. (exists_intro
+                  (J. IntegralIs K X L I (fn (x : X) => u x - v x) J)
+                  (J - H)
+                  (integral_is_difference em K complete X L I w u J j v H h)))
+              iv))
+          iu)))
+    f
+    mf
+    d
+    md) ;
+Schema measurable_max (f : NumFun K X) (mf : IsMeasurable K X L I f) (d : NumFun K X) (md : IsMeasurable K X L I d)
+    : IsMeasurable K X L I (fn (x : X) => max (f x) (d x)) :=
+  (measurable_combination em K complete X L I w cc un uc (fn (y z : Scalar) => max y z)
+    (fn (u : NumFun K X) (iu : IsIntegrable K X L I u) (v : NumFun K X) (iv : IsIntegrable K X L I v) =>
+      (integrable_is_measurable em K complete X L I w (fn (x : X) => max (u x) (v x))
+        (exists_elim (J. j. exists_elim (H. h. integral_is_max em K complete X L I w u J j v H h) iv) iu)))
+    f
+    mf
+    d
+    md) ;
+Schema measurable_min (f : NumFun K X) (mf : IsMeasurable K X L I f) (d : NumFun K X) (md : IsMeasurable K X L I d)
+    : IsMeasurable K X L I (fn (x : X) => f x + d x - max (f x) (d x)) :=
+  (measurable_combination em K complete X L I w cc un uc (fn (y z : Scalar) => y + z - max y z)
+    (fn (u : NumFun K X) (iu : IsIntegrable K X L I u) (v : NumFun K X) (iv : IsIntegrable K X L I v) =>
+      (integrable_is_measurable em K complete X L I w
+        (fn (x : X) => u x + v x - max (u x) (v x))
+        (exists_elim (J. j. exists_elim (H. h. integral_is_min em K complete X L I w u J j v H h) iv) iu)))
+    f
+    mf
+    d
+    md) ;
+Schema measurable_multiple (c : Scalar) (f : NumFun K X) (m : IsMeasurable K X L I f)
+    : IsMeasurable K X L I (fn (x : X) => c * f x) :=
+  (measurable_combination em K complete X L I w cc un uc (fn (y z : Scalar) => c * y)
+    (fn (u : NumFun K X) (iu : IsIntegrable K X L I u) (v : NumFun K X) (iv : IsIntegrable K X L I v) =>
+      (integrable_is_measurable em K complete X L I w (fn (x : X) => c * u x)
+        (exists_elim
+          (J. j. (exists_intro
+              (J. IntegralIs K X L I (fn (x : X) => c * u x) J)
+              (c * J)
+              (integral_is_multiple em K complete X L I w c u J j)))
+          iu)))
+    f
+    m
+    f
+    m) ;
+Schema measurable_abs (f : NumFun K X) (m : IsMeasurable K X L I f) : IsMeasurable K X L I (fn (x : X) => |f x|) :=
+  (measurable_combination em K complete X L I w cc un uc (fn (y z : Scalar) => |y|)
+    (fn (u : NumFun K X) (iu : IsIntegrable K X L I u) (v : NumFun K X) (iv : IsIntegrable K X L I v) =>
+      (integrable_is_measurable em K complete X L I w (fn (x : X) => |u x|)
+        (exists_elim (J. j. integral_has_abs em K complete X L I w u J j) iu)))
+    f
+    m
+    f
+    m) ;
+
+End ;

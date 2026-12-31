@@ -1,0 +1,187 @@
+# texts/functional_analysis/stacked_integral.obt
+# Countably many integrals on X make one integral on the pairs (n, x): the integral of f is the sum of the integrals of the functions f(n, .).
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the measure space in the proof of Corollary 1.26, countably many copies of the line.
+#
+# How to read the names (L are the simple functions on X, and M n is an integral on them for each number n):
+#   levelOf f n              the function x -> f(n, x)
+#   VanishesAfter f N        f(n, x) = 0 for n >= N
+#   IsStackedSimple f        each f(n, .) is in L, and f vanishes from some N on
+#   IsStackedIntegral I      I f = M(0)(f(0, .)) + ... + M(N - 1)(f(N - 1, .)) for these f and N
+# Proved:
+# - stacked_integral_exists: there is such an I;
+# - stacked_is_simple_integral: it is an integral on the functions IsStackedSimple (IsSimpleIntegral of base.obt);
+# - stacked_products: products of these functions are such functions, if this holds for L.
+#
+# [WHY] The sums are finite, so no series of numbers has to converge. The function 1 need not be integrable: the measure of all pairs may be infinite.
+use "../integration/simple.obt";
+use "../integration/measurable_products.obt";
+use "../common/later_numbers.obt";
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (M : (Pi (n : Nat) -> (Pi (f : (NumFun K X)) -> (rel (ring K))))) ;
+open normed_signs K ;
+let Levels := (Sigma (n : Nat) * X) ;
+let LevelFun := (NumFun K Levels) ;
+# See the head of the file.
+# Example: for f(n, x) = x + n the function levelOf f 2 is x -> x + 2.
+abbrevTerm levelOf (f : LevelFun) (n : Nat) : NumFun K X := (fn (x : X) => f (pair (n. X) n x)) ;
+# See the head of the file.
+# Example: f(n, x) = x for n < 3 and 0 for n >= 3, with N = 3.
+# Counterexample: f(n, x) = 1, for each N.
+abbrevFm VanishesAfter (f : LevelFun) (N : Nat) := (Forall (n : Nat) (h : IsAfter N n) (x : X) -> f (pair (n. X) n x) = 0) ;
+# See the head of the file.
+# Example: for the continuous functions on [0, 1] as L: f(n, x) = x^n for n < 3 and 0 for n >= 3.
+# Counterexample: f(n, x) = 1 for all n and x.
+abbrevFm IsStackedSimple (f : LevelFun) := Both (Forall (n : Nat) -> L (levelOf K X L M f n)) (Exists (N : Nat) * VanishesAfter K X L M f N) ;
+let level f n := (levelOf K X L M f n) ;
+let total f := (fn (n : Nat) => (M n) (level f n)) ;
+# J is the sum of the integrals of the functions f(n, .)
+# Example: M n f = f(0) on the line, f(n, x) = 1 for n < 3 and 0 for n >= 3, J = 3.
+# Counterexample: the same f and J = 1.
+abbrevFm IsStackedValue (f : LevelFun) (J : Scalar) := (Exists (N : Nat) * Both (VanishesAfter K X L M f N) (J = psum K (total f) N)) ;
+# See the head of the file.
+# Example: M n f = f(0) on the line, I f = f(0, 0) + f(1, 0) + f(2, 0) + ...
+# Counterexample: for the same M: I f = f(0, 0).
+abbrevFm IsStackedIntegral (I : (Pi (f : LevelFun) -> Scalar)) := (Forall (f : LevelFun) (h : IsStackedSimple K X L M f) -> IsStackedValue K X L M f (I f)) ;
+Schema vanishes_later (f : LevelFun) (N T : Nat) (h : VanishesAfter K X L M f N) (a : IsAfter N T) : VanishesAfter K X L M f T :=
+  (fn (n : Nat) (b : IsAfter T n) (x : X) => h n (after_after N T n a b) x) ;
+Section (w : (Forall (n : Nat) -> IsSimpleIntegral K X L (M n))) ;
+Schema stacked_simple_level (f : LevelFun) (h : IsStackedSimple K X L M f) (n : Nat) : L (level f n) := ((fst h) n) ;
+Schema vanishing_level (f : LevelFun) (h : IsStackedSimple K X L M f) (N : Nat) (v : VanishesAfter K X L M f N) (n : Nat) (a : IsAfter N n) : (M n) (level f n) = 0 :=
+  (eq_trans Scalar ((M n) (level f n)) ((M n) (fn (x : X) => 0)) 0 (snd (simple_same K X L (M n) (w n) (level f n) ((fst h) n) (fn (x : X) => 0) (fn (x : X) => v n a x))) (simple_zero_value K X L (M n) (w n))) ;
+Schema longer_sum (f : LevelFun) (h : IsStackedSimple K X L M f) (N : Nat) (v : VanishesAfter K X L M f N) (k : Nat) : psum K (total f) (nadd N k) = psum K (total f) N :=
+  (nat_rec (k. psum K (total f) (nadd N k) = psum K (total f) N) (refl (psum K (total f) N))
+    (k. e. eq_trans Scalar (psum K (total f) (nadd N k) + (total f) (nadd N k)) (psum K (total f) N + 0) (psum K (total f) N) (eq_map2 Scalar Scalar Scalar (y. z. y + z) (psum K (total f) (nadd N k)) (psum K (total f) N) ((total f) (nadd N k)) 0 e
+      (vanishing_level K X L M w f h N v (nadd N k) (after_start N k))) (calc psum K (total f) N + 0 = psum K (total f) N by algebra)) k) ;
+Schema later_sum (f : LevelFun) (h : IsStackedSimple K X L M f) (N T : Nat) (v : VanishesAfter K X L M f N) (a : IsAfter N T) : psum K (total f) T = psum K (total f) N :=
+  (exists_elim (k. e. eq_trans Scalar (psum K (total f) T) (psum K (total f) (nadd N k)) (psum K (total f) N) (eq_map Nat Scalar (n. psum K (total f) n) T (nadd N k) e) (longer_sum K X L M w f h N v k)) a) ;
+Schema same_sums (f : LevelFun) (h : IsStackedSimple K X L M f) (N T : Nat) (v : VanishesAfter K X L M f N) (u : VanishesAfter K X L M f T) : psum K (total f) N = psum K (total f) T :=
+  (or_elim (IsAfter N T) (IsAfter T N) (psum K (total f) N = psum K (total f) T) (a. eq_sym Scalar (psum K (total f) T) (psum K (total f) N) (later_sum K X L M w f h N T v a)) (a. later_sum K X L M w f h T N u a) ((one_is_after N) T)) ;
+Schema stacked_value_unique (f : LevelFun) (h : IsStackedSimple K X L M f) (J J' : Scalar) (a : IsStackedValue K X L M f J) (b : IsStackedValue K X L M f J') : J' = J :=
+  (exists_elim (N. n. exists_elim (T. t. eq_trans Scalar J' (psum K (total f) T) J (snd t) (eq_trans Scalar (psum K (total f) T) (psum K (total f) N) J (same_sums K X L M w f h T N (fst t) (fst n)) (eq_sym Scalar J (psum K (total f) N) (snd n)))) b) a) ;
+# See the head of the file.
+Schema stacked_integral_exists (em : ExcludedMiddle) (uc : UniqueChoice LevelFun Scalar) : (Exists (I : (Pi (f : LevelFun) -> Scalar)) * IsStackedIntegral K X L M I) :=
+  proof
+    let R := (fn (f : LevelFun) (J : Scalar) => Or (Both (IsStackedSimple K X L M f) (IsStackedValue K X L M f J)) (Both (Not (IsStackedSimple K X L M f)) (J = 0)))
+    have q : (Forall (f : LevelFun) -> (Exists (J : Scalar) * Both ((R f) J) (Forall (z : Scalar) (k : (R f) z) -> z = J))) by (fn (f : LevelFun) =>
+      or_elim (IsStackedSimple K X L M f) (Not (IsStackedSimple K X L M f)) (Exists (J : Scalar) * Both ((R f) J) (Forall (z : Scalar) (k : (R f) z) -> z = J))
+        (h. exists_elim (N. v. exists_intro (J. Both ((R f) J) (Forall (z : Scalar) (k : (R f) z) -> z = J)) (psum K (total f) N)
+          (both ((R f) (psum K (total f) N)) (Forall (z : Scalar) (k : (R f) z) -> z = psum K (total f) N)
+            (or_left (Both (IsStackedSimple K X L M f) (IsStackedValue K X L M f (psum K (total f) N))) (Both (Not (IsStackedSimple K X L M f)) (psum K (total f) N = 0)) (both (IsStackedSimple K X L M f) (IsStackedValue K X L M f (psum K (total f) N)) h
+              (exists_intro (T. Both (VanishesAfter K X L M f T) (psum K (total f) N = psum K (total f) T)) N (both (VanishesAfter K X L M f N) (psum K (total f) N = psum K (total f) N) v (refl (psum K (total f) N))))))
+            (fn (z : Scalar) (k : (R f) z) => or_elim (Both (IsStackedSimple K X L M f) (IsStackedValue K X L M f z)) (Both (Not (IsStackedSimple K X L M f)) (z = 0)) (z = psum K (total f) N)
+              (a. stacked_value_unique K X L M w f h (psum K (total f) N) z (exists_intro (T. Both (VanishesAfter K X L M f T) (psum K (total f) N = psum K (total f) T)) N (both (VanishesAfter K X L M f N) (psum K (total f) N = psum K (total f) N) v (refl (psum K (total f) N)))) (snd a))
+              (a. false_elim (z = psum K (total f) N) ((fst a) h)) k))) (snd h))
+        (o. exists_intro (J. Both ((R f) J) (Forall (z : Scalar) (k : (R f) z) -> z = J)) 0
+          (both ((R f) 0) (Forall (z : Scalar) (k : (R f) z) -> z = 0) (or_right (Both (IsStackedSimple K X L M f) (IsStackedValue K X L M f 0)) (Both (Not (IsStackedSimple K X L M f)) (0 = 0)) (both (Not (IsStackedSimple K X L M f)) (0 = 0) o (refl 0)))
+            (fn (z : Scalar) (k : (R f) z) => or_elim (Both (IsStackedSimple K X L M f) (IsStackedValue K X L M f z)) (Both (Not (IsStackedSimple K X L M f)) (z = 0)) (z = 0) (a. false_elim (z = 0) (o (fst a))) (a. snd a) k)))
+        (em (IsStackedSimple K X L M f)))
+    show (Exists (I : (Pi (f : LevelFun) -> Scalar)) * IsStackedIntegral K X L M I) by exists_elim (I. i. exists_intro (I. IsStackedIntegral K X L M I) I (fn (f : LevelFun) (h : IsStackedSimple K X L M f) =>
+      or_elim (Both (IsStackedSimple K X L M f) (IsStackedValue K X L M f (I f))) (Both (Not (IsStackedSimple K X L M f)) (I f = 0)) (IsStackedValue K X L M f (I f)) (a. snd a) (a. false_elim (IsStackedValue K X L M f (I f)) ((fst a) h)) (i f))) ((uc R) q)
+  qed ;
+Schema common_bound (f g : LevelFun) (hf : IsStackedSimple K X L M f) (hg : IsStackedSimple K X L M g) : (Exists (N : Nat) * Both (VanishesAfter K X L M f N) (VanishesAfter K X L M g N)) :=
+  (exists_elim (N. n. exists_elim (T. t. exists_elim (S. s. exists_intro (N. Both (VanishesAfter K X L M f N) (VanishesAfter K X L M g N)) S (both (VanishesAfter K X L M f S) (VanishesAfter K X L M g S) (vanishes_later K X L M f N S n (fst s)) (vanishes_later K X L M g T S t (snd s))))
+    (after_both_numbers N T)) (snd hg)) (snd hf)) ;
+Schema stacked_simple_intro (f : LevelFun) (a : (Forall (n : Nat) -> L (level f n))) (N : Nat) (v : VanishesAfter K X L M f N) : IsStackedSimple K X L M f :=
+  (both (Forall (n : Nat) -> L (level f n)) (Exists (N : Nat) * VanishesAfter K X L M f N) a (exists_intro (N. VanishesAfter K X L M f N) N v)) ;
+# See the head of the file.
+Schema stacked_products (pr : SimpleProducts K X L) : SimpleProducts K Levels (fn (f : LevelFun) => IsStackedSimple K X L M f) :=
+  (fn (f : LevelFun) (h : IsStackedSimple K X L M f) (g : LevelFun) (k : IsStackedSimple K X L M g) => exists_elim (N. v. stacked_simple_intro K X L M w (fn (p : Levels) => f p * g p) (fn (n : Nat) => pr (level f n) ((fst h) n) (level g n) ((fst k) n)) N
+    (fn (n : Nat) (a : IsAfter N n) (x : X) => eq_trans Scalar (f (pair (n. X) n x) * g (pair (n. X) n x)) (0 * g (pair (n. X) n x)) 0 (eq_map Scalar Scalar (z. z * g (pair (n. X) n x)) (f (pair (n. X) n x)) 0 (v n a x)) (ring_zero_mul Ring (g (pair (n. X) n x))))) (snd h)) ;
+Section (I : (Pi (f : (NumFun K (Sigma (n : Nat) * X))) -> (rel (ring K)))) (i : IsStackedIntegral K X L M I) ;
+Schema stacked_value (f : LevelFun) (h : IsStackedSimple K X L M f) (N : Nat) (v : VanishesAfter K X L M f N) : I f = psum K (total f) N :=
+  (exists_elim (T. t. eq_trans Scalar (I f) (psum K (total f) T) (psum K (total f) N) (snd t) (same_sums K X L M w f h T N (fst t) v)) (i f h)) ;
+let Simple := (fn (f : LevelFun) => IsStackedSimple K X L M f) ;
+Schema stacked_zero : IsStackedSimple K X L M (fn (p : Levels) => 0) := (stacked_simple_intro K X L M w (fn (p : Levels) => 0) (fn (n : Nat) => simple_zero K X L (M n) (w n)) zero (fn (n : Nat) (a : IsAfter zero n) (x : X) => refl 0)) ;
+Schema stacked_same : SimpleSame K Levels Simple I :=
+  (fn (f g : LevelFun) (h : IsStackedSimple K X L M f) (e : (Forall (p : Levels) -> f p = g p)) =>
+    proof
+      obtain (N : Nat) where v by snd h
+      have s : (Forall (n : Nat) -> Both (L (level g n)) ((M n) (level f n) = (M n) (level g n))) by (fn (n : Nat) => simple_same K X L (M n) (w n) (level f n) ((fst h) n) (level g n) (fn (x : X) => e (pair (n. X) n x)))
+      have u : VanishesAfter K X L M g N by (fn (n : Nat) (a : IsAfter N n) (x : X) => eq_trans Scalar (g (pair (n. X) n x)) (f (pair (n. X) n x)) 0 (eq_sym Scalar (f (pair (n. X) n x)) (g (pair (n. X) n x)) (e (pair (n. X) n x))) (v n a x))
+      have k : IsStackedSimple K X L M g by stacked_simple_intro K X L M w g (fn (n : Nat) => fst (s n)) N u
+      show Both (IsStackedSimple K X L M g) (I f = I g) by both (IsStackedSimple K X L M g) (I f = I g) k (eq_trans Scalar (I f) (psum K (total f) N) (I g) (stacked_value K X L M w I i f h N v)
+        (eq_trans Scalar (psum K (total f) N) (psum K (total g) N) (I g) (psum_same K (total f) (total g) (fn (n : Nat) => snd (s n)) N) (eq_sym Scalar (I g) (psum K (total g) N) (stacked_value K X L M w I i g k N u))))
+    qed) ;
+Schema stacked_sum : SimpleSum K Levels Simple I :=
+  (fn (f g : LevelFun) (h : IsStackedSimple K X L M f) (k : IsStackedSimple K X L M g) =>
+    proof
+      obtain (N : Nat) where v by common_bound K X L M w f g h k
+      let F := (fn (p : Levels) => f p + g p)
+      have s : (Forall (n : Nat) -> Both (L (level F n)) ((M n) (level F n) = (M n) (level f n) + (M n) (level g n))) by (fn (n : Nat) => simple_sum K X L (M n) (w n) (level f n) ((fst h) n) (level g n) ((fst k) n))
+      have u : VanishesAfter K X L M F N by (fn (n : Nat) (a : IsAfter N n) (x : X) => eq_trans Scalar (f (pair (n. X) n x) + g (pair (n. X) n x)) (0 + 0) 0 (eq_map2 Scalar Scalar Scalar (y. z. y + z) (f (pair (n. X) n x)) 0 (g (pair (n. X) n x)) 0 ((fst v) n a x) ((snd v) n a x)) (gzero_left Group 0))
+      have j : IsStackedSimple K X L M F by stacked_simple_intro K X L M w F (fn (n : Nat) => fst (s n)) N u
+      show Both (IsStackedSimple K X L M F) (I F = I f + I g) by both (IsStackedSimple K X L M F) (I F = I f + I g) j (eq_trans Scalar (I F) (psum K (total F) N) (I f + I g) (stacked_value K X L M w I i F j N u)
+        (eq_trans Scalar (psum K (total F) N) (psum K (fn (n : Nat) => (M n) (level f n) + (M n) (level g n)) N) (I f + I g) (psum_same K (total F) (fn (n : Nat) => (M n) (level f n) + (M n) (level g n)) (fn (n : Nat) => snd (s n)) N)
+          (eq_trans Scalar (psum K (fn (n : Nat) => (M n) (level f n) + (M n) (level g n)) N) (psum K (total f) N + psum K (total g) N) (I f + I g) (psum_sum K (total f) (total g) N)
+            (eq_map2 Scalar Scalar Scalar (y. z. y + z) (psum K (total f) N) (I f) (psum K (total g) N) (I g) (eq_sym Scalar (I f) (psum K (total f) N) (stacked_value K X L M w I i f h N (fst v))) (eq_sym Scalar (I g) (psum K (total g) N) (stacked_value K X L M w I i g k N (snd v)))))))
+    qed) ;
+Schema stacked_multiple : SimpleMultiple K Levels Simple I :=
+  (fn (c : Scalar) (f : LevelFun) (h : IsStackedSimple K X L M f) =>
+    proof
+      obtain (N : Nat) where v by snd h
+      let F := (fn (p : Levels) => c * f p)
+      have s : (Forall (n : Nat) -> Both (L (level F n)) ((M n) (level F n) = c * (M n) (level f n))) by (fn (n : Nat) => simple_multiple K X L (M n) (w n) c (level f n) ((fst h) n))
+      have u : VanishesAfter K X L M F N by (fn (n : Nat) (a : IsAfter N n) (x : X) => eq_trans Scalar (c * f (pair (n. X) n x)) (c * 0) 0 (eq_map Scalar Scalar (z. c * z) (f (pair (n. X) n x)) 0 (v n a x)) (ring_mul_zero Ring c))
+      have j : IsStackedSimple K X L M F by stacked_simple_intro K X L M w F (fn (n : Nat) => fst (s n)) N u
+      show Both (IsStackedSimple K X L M F) (I F = c * I f) by both (IsStackedSimple K X L M F) (I F = c * I f) j (eq_trans Scalar (I F) (psum K (total F) N) (c * I f) (stacked_value K X L M w I i F j N u)
+        (eq_trans Scalar (psum K (total F) N) (psum K (fn (n : Nat) => c * (M n) (level f n)) N) (c * I f) (psum_same K (total F) (fn (n : Nat) => c * (M n) (level f n)) (fn (n : Nat) => snd (s n)) N)
+          (eq_trans Scalar (psum K (fn (n : Nat) => c * (M n) (level f n)) N) (c * psum K (total f) N) (c * I f) (psum_multiple K c (total f) N)
+            (eq_map Scalar Scalar (z. c * z) (psum K (total f) N) (I f) (eq_sym Scalar (I f) (psum K (total f) N) (stacked_value K X L M w I i f h N v))))))
+    qed) ;
+Schema stacked_abs : SimpleAbs K Levels Simple :=
+  (fn (f : LevelFun) (h : IsStackedSimple K X L M f) => exists_elim (N. v. stacked_simple_intro K X L M w (fn (p : Levels) => |f p|) (fn (n : Nat) => simple_abs K X L (M n) (w n) (level f n) ((fst h) n)) N
+    (fn (n : Nat) (a : IsAfter N n) (x : X) => eq_trans Scalar (|f (pair (n. X) n x)|) (|0|) 0 (eq_map Scalar Scalar (z. |z|) (f (pair (n. X) n x)) 0 (v n a x)) (fabs_zero K))) (snd h)) ;
+Schema stacked_positive : SimplePositive K Levels Simple I :=
+  (fn (f : LevelFun) (h : IsStackedSimple K X L M f) (p : (Forall (x : Levels) -> 0 <= f x)) => exists_elim (N. v. fle_eq K 0 0 (psum K (total f) N) (I f) (refl 0) (eq_sym Scalar (I f) (psum K (total f) N) (stacked_value K X L M w I i f h N v))
+    (psum_nonneg K (total f) (fn (n : Nat) => simple_nonneg K X L (M n) (w n) (level f n) ((fst h) n) (fn (x : X) => p (pair (n. X) n x))) N)) (snd h)) ;
+End ;
+End ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (s : (Pi (n : Nat) -> (NumFun K X))) (z : FallsToZero K X s) ;
+open normed_signs K ;
+Schema falls_below (k j : Nat) (x : X) : (s (nadd k j)) x <= (s k) x :=
+  (nat_rec (j. (s (nadd k j)) x <= (s k) x) (fle_refl K ((s k) x)) (j. h. fle_trans K ((s (succ (nadd k j))) x) ((s (nadd k j)) x) ((s k) x) (snd ((fst z) (nadd k j) x)) h) j) ;
+Schema falls_nonneg (k : Nat) (x : X) : 0 <= (s k) x := (fst ((fst z) k x)) ;
+Schema falls_below_first (k : Nat) (x : X) : (s k) x <= (s zero) x := (transport Nat (n. (s n) x <= (s zero) x) (nadd zero k) k (nadd_zero_left k) (falls_below K X s z zero k x)) ;
+# the integrals of functions that fall to 0 tend to 0
+Schema falling_integrals (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> Scalar)) (w : IsSimpleIntegral K X L I) (h : (Forall (n : Nat) -> L (s n))) : TendsTo K (fn (k : Nat) => I (s k)) 0 :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (k. a. exists_intro (N. (Forall (j : Nat) -> |I (s (nadd N j)) - 0| <= e)) k (fn (j : Nat) =>
+      fle_eq K (I (s (nadd k j))) (|I (s (nadd k j)) - 0|) e e (eq_sym Scalar (|I (s (nadd k j)) - 0|) (I (s (nadd k j))) (eq_trans Scalar (|I (s (nadd k j)) - 0|) (|I (s (nadd k j))|) (I (s (nadd k j))) (eq_map Scalar Scalar (z. |z|) (I (s (nadd k j)) - 0) (I (s (nadd k j))) (calc I (s (nadd k j)) - 0 = I (s (nadd k j)) by algebra))
+        (fabs_of_nonneg K (I (s (nadd k j))) (simple_nonneg K X L I w (s (nadd k j)) (h (nadd k j)) (fn (x : X) => falls_nonneg K X s z (nadd k j) x))))) (refl e)
+        (fle_trans K (I (s (nadd k j))) (I (s k)) e (simple_below K X L I w (s (nadd k j)) (h (nadd k j)) (s k) (h k) (fn (x : X) => falls_below K X s z k j x)) a)))
+    ((snd (snd (snd w))) s h z e e0)) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (M : (Pi (n : Nat) -> (Pi (f : (NumFun K X)) -> (rel (ring K))))) (w : (Forall (n : Nat) -> IsSimpleIntegral K X L (M n)))
+  (I : (Pi (f : (NumFun K (Sigma (n : Nat) * X))) -> (rel (ring K)))) (i : IsStackedIntegral K X L M I) ;
+open normed_signs K ;
+let Levels := (Sigma (n : Nat) * X) ;
+let LevelFun := (NumFun K Levels) ;
+let Simple := (fn (f : LevelFun) => IsStackedSimple K X L M f) ;
+let level f n := (levelOf K X L M f n) ;
+let total f := (fn (n : Nat) => (M n) (level f n)) ;
+Schema level_falls (s : (Pi (n : Nat) -> LevelFun)) (z : FallsToZero K Levels s) (n : Nat) : FallsToZero K X (fn (k : Nat) => level (s k) n) :=
+  (both (Forall (k : Nat) (x : X) -> Both (0 <= (s k) (pair (n. X) n x)) ((s (succ k)) (pair (n. X) n x) <= (s k) (pair (n. X) n x))) (Forall (x : X) (e : Scalar) (e0 : 0 < e) -> (Exists (k : Nat) * (s k) (pair (n. X) n x) <= e))
+    (fn (k : Nat) (x : X) => (fst z) k (pair (n. X) n x)) (fn (x : X) (e : Scalar) (e0 : 0 < e) => (snd z) (pair (n. X) n x) e e0)) ;
+Schema stacked_falls : SimpleFalls K Levels Simple I :=
+  (fn (s : (Pi (n : Nat) -> LevelFun)) (h : (Forall (n : Nat) -> IsStackedSimple K X L M (s n))) (z : FallsToZero K Levels s) (e : Scalar) (e0 : 0 < e) =>
+    proof
+      obtain (N : Nat) where v by snd (h zero)
+      have u : (Forall (k : Nat) -> VanishesAfter K X L M (s k) N) by (fn (k n : Nat) (a : IsAfter N n) (x : X) => fle_antisym K ((s k) (pair (n. X) n x)) 0
+        (fle_eq K ((s k) (pair (n. X) n x)) ((s k) (pair (n. X) n x)) ((s zero) (pair (n. X) n x)) 0 (refl ((s k) (pair (n. X) n x))) (v n a x) (falls_below_first K Levels s z k (pair (n. X) n x))) (falls_nonneg K Levels s z k (pair (n. X) n x)))
+      have t : TendsTo K (fn (k : Nat) => psum K (fn (n : Nat) => (M n) (level (s k) n)) N) (psum K (fn (n : Nat) => 0) N) by
+        tends_psum K (fn (n k : Nat) => (M n) (level (s k) n)) (fn (n : Nat) => 0) (fn (n : Nat) => falling_integrals K X (fn (k : Nat) => level (s k) n) (level_falls K X L M w I i s z n) L (M n) (w n) (fn (k : Nat) => (fst (h k)) n)) N
+      show (Exists (k : Nat) * I (s k) <= e) by exists_elim (k. a. exists_intro (k. I (s k) <= e) (nadd k zero)
+        (fle_eq K (I (s k) - 0) (I (s k)) e e (calc I (s k) - 0 = I (s k) by algebra) (refl e) (fle_trans K (I (s k) - 0) (|I (s k) - 0|) e (fle_abs K (I (s k) - 0))
+          (fle_eq K (|psum K (total (s k)) N - psum K (fn (n : Nat) => 0) N|) (|I (s k) - 0|) e e (eq_map2 Scalar Scalar Scalar (y. z. |y - z|) (psum K (total (s k)) N) (I (s k)) (psum K (fn (n : Nat) => 0) N) 0
+            (eq_sym Scalar (I (s k)) (psum K (total (s k)) N) (stacked_value K X L M w I i (s k) (h k) N (u k))) (psum_const_zero K N)) (refl e) (a zero))))) (t e e0)
+    qed) ;
+# See the head of the file.
+Schema stacked_is_simple_integral : IsSimpleIntegral K Levels Simple I :=
+  proof show (Both (Both (Both (IsStackedSimple K X L M (fn (p : Levels) => 0)) (SimpleSame K Levels Simple I)) (Both (SimpleSum K Levels Simple I) (SimpleMultiple K Levels Simple I))) (Both (SimpleAbs K Levels Simple) (Both (SimplePositive K Levels Simple I) (SimpleFalls K Levels Simple I))))
+    by (both (Both (IsStackedSimple K X L M (fn (p : Levels) => 0)) (SimpleSame K Levels Simple I)) (Both (SimpleSum K Levels Simple I) (SimpleMultiple K Levels Simple I))
+      (both (IsStackedSimple K X L M (fn (p : Levels) => 0)) (SimpleSame K Levels Simple I) (stacked_zero K X L M w I i) (stacked_same K X L M w I i)) (both (SimpleSum K Levels Simple I) (SimpleMultiple K Levels Simple I) (stacked_sum K X L M w I i) (stacked_multiple K X L M w I i)))
+    and (both (SimpleAbs K Levels Simple) (Both (SimplePositive K Levels Simple I) (SimpleFalls K Levels Simple I)) (stacked_abs K X L M w I i) (both (SimplePositive K Levels Simple I) (SimpleFalls K Levels Simple I) (stacked_positive K X L M w I i) (stacked_falls K X L M w I i)))
+  qed ;
+End ;

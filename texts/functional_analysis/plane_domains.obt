@@ -1,0 +1,116 @@
+# texts/functional_analysis/plane_domains.obt
+# The derivatives at time 0 of the two translations of the plane, on products a(x) w(y).
+#
+# See plane_slopes.obt for the translations U in x and W in y, product_slopes.obt for the slope of a product.
+#   hasValuesIn P x   U and W have slopes y and z at x that are in P, and these have a common slope r
+# Proved:
+# - products_have_values: for x = Phi (a(x) w(y)) the vectors - Phi (a' w), - Phi (a w') and Phi (a' w') are the slopes of U and W, taken once and twice;
+# - values_form_domain: hasValuesIn P is a linear domain, if P is one.
+use "plane_slopes.obt" ;
+use "product_slopes.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema square_bound_grows (q a : Scalar) (q0 : 0 <= q) : q * (a * a) <= (1 + q) * a * ((1 + q) * a) :=
+  (calc q * (a * a) <= q * (a * a) + (1 + q + q * q) * (a * a) by fle_add_nonneg K (q * (a * a)) ((1 + q + q * q) * (a * a))
+    (fmul_nonneg K (1 + q + q * q) (a * a)
+      (fadd_nonneg K (1 + q) (q * q) (fadd_nonneg K 1 q (one_at_least_zero K) q0) (fsquare_nonneg K q)) (fsquare_nonneg K a)) = (1 + q) * a *
+        ((1 + q) * a) by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let Fam := (Pi (t : Real) -> Operator E) ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let Tame f := (IsTame Reals f) ;
+Section (U : (Pi (t : el (Rx E)) -> Operator E)) (gU : IsUnitaryFlow E n nq U) ;
+let Sl U := (slopesOf E n nq U) ;
+Schema scale_bound_positive (c : Complex) : pos E (1_R +_R sqabs c) := (flt_le_trans Reals 0_R 1_R (1_R +_R sqabs c) (fzero_lt_one Reals)
+  (fle_add_nonneg Reals 1_R (sqabs c) (modulus_nonneg E c))) ;
+Schema scale_bound_holds (c : Complex) (x : Vec) : n (c \Scaling x) <=_R (1_R +_R sqabs c) *_R n x :=
+  (norm_below_root E n nq (c \Scaling x) ((1_R +_R sqabs c) *_R n x) (fmul_nonneg Reals (1_R +_R sqabs c) (n x) (fst (scale_bound_positive E n nq U gU c))
+    (snd (nq x)))
+    (fle_eq Reals (sqabs c *_R (n x *_R n x)) (sqnorm (c \Scaling x)) ((1_R +_R sqabs c) *_R n x *_R ((1_R +_R sqabs c) *_R n x))
+      ((1_R +_R sqabs c) *_R n x *_R ((1_R +_R sqabs c) *_R n x))
+      (eq_sym Real (sqnorm (c \Scaling x)) (sqabs c *_R (n x *_R n x)) (eq_trans Real (sqnorm (c \Scaling x)) (sqabs c *_R sqnorm x)
+        (sqabs c *_R (n x *_R n x)) (square_scale E c x) (eq_map Real Real (z. sqabs c *_R z) (sqnorm x) (n x *_R n x)
+        (eq_sym Real (n x *_R n x) (sqnorm x) (fst (nq x))))))
+      (refl ((1_R +_R sqabs c) *_R n x *_R ((1_R +_R sqabs c) *_R n x))) (square_bound_grows Reals (sqabs c) (n x) (modulus_nonneg E c)))) ;
+Schema multiplying_map_linear (c : Complex) : IsLinear Reals N N (fn (x : Vec) => c \Scaling x) :=
+  (operator_linear E n nq (fn (x : Vec) => c \Scaling x) (both (Forall (x y : Vec) -> c \Scaling (x + y) = c \Scaling x + c \Scaling y)
+    (Forall (d : Complex) (x : Vec) -> c \Scaling (d \Scaling x) = d \Scaling (c \Scaling x)) (fn (x y : Vec) => scale_sum_of_vectors E c x y)
+    (fn (d : Complex) (x : Vec) => numbers_swap E c d x))) ;
+# a slope times a complex number is a slope
+Schema slope_times_complex (c : Complex) (x y : Vec) (s : (Sl U) x y) : (Sl U) (c \Scaling x) (c \Scaling y) :=
+  (slope_after_bounded Reals N U U (fn (x : Vec) => c \Scaling x) (multiplying_map_linear E n nq U gU c) (1_R +_R sqabs c) (scale_bound_positive E n nq U gU c)
+    (fn (x : Vec) => scale_bound_holds E n nq U gU c x) x y
+    (fn (h : Real) (h0 : 0_R <=_R h) => (snd ((fst gU) h)) c x) s) ;
+Schema slope_of_opposite (x y : Vec) (s : (Sl U) x (- y)) : (Sl U) (- x) y :=
+  (transport Vec (z. (Sl U) z y) (complex (-_R 1_R) \Scaling x) (- x) (opposite_multiple_value E x)
+    (transport Vec (z. (Sl U) (complex (-_R 1_R) \Scaling x) z) (complex (-_R 1_R) \Scaling (- y)) y
+    (eq_trans Vec (complex (-_R 1_R) \Scaling (- y)) (- (- y)) y (opposite_multiple_value E (- y)) (calc - (- y) = y by algebra))
+      (slope_times_complex E n nq U gU (complex (-_R 1_R)) x (- y) s))) ;
+End ;
+Section (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E))) (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar) ;
+# Example: L^2(R^2) with (W(t) f)(x, y) = f(x, y + t).
+# Counterexample: the same with (W(t) f)(x, y) = f(x + t, y).
+abbrevFm MovesSecond (W : Fam) := (Forall (t : Real) (f : PlaneMap) (a : Tame f) -> (W t) (Phi f) = Phi (fn (x y : Real) => f x (y +_R t))) ;
+let LineMap := (Pi (t : Real) -> Real) ;
+let Good a := (Exists (M : Real) * IsLineGood Reals M a) ;
+let prod a w := (fn (x y : Real) => a x *_R w y) ;
+Section (U : (Pi (t : el (Rx E)) -> Operator E)) (gU : IsUnitaryFlow E n nq U) (mU : MovesFirst E n nq Phi Ar m U) ;
+let Sl U := (slopesOf E n nq U) ;
+Schema first_product_slope (a a' w : LineMap) (s : HasGoodSlope Reals a a') (g : Good w) : (Sl U) (Phi (prod a w)) (- Phi (prod a' w)) :=
+  (exists_elim (D. q. slope_of_plane_shift E n nq Phi Ar m U mU (prod a w) (prod a' w) (good_product_tame Reals a w (fst (fst s)) g)
+    (good_product_tame Reals a' w (snd (fst s)) g) D q) (product_first_slope Reals a a' w s g)) ;
+End ;
+Section (W : (Pi (t : el (Rx E)) -> Operator E)) (gW : IsUnitaryFlow E n nq W) (mW : MovesSecond E n nq Phi Ar m W) ;
+let Sl U := (slopesOf E n nq U) ;
+let Sw := (swappedMap E Phi Ar) ;
+Schema second_moves_swapped : MovesFirst E n nq Sw Ar (swapped_plane_map E Phi Ar m) W :=
+  (fn (t : Real) (f : PlaneMap) (a : Tame f) => mW t (fn (x y : Real) => f y x) (tame_swapped Reals f a)) ;
+Schema swapped_product_vector (a w : LineMap) (g : Good a) (g' : Good w) : Sw (prod w a) = Phi (prod a w) :=
+  (phi_same E Phi Ar m (fn (x y : Real) => w y *_R a x) (prod a w) (tame_swapped Reals (prod w a) (good_product_tame Reals w a g' g))
+    (good_product_tame Reals a w g g') (fn (x y : Real) => rmul_comm (ring Reals) (w y) (a x))) ;
+Schema second_product_slope (w w' a : LineMap) (s : HasGoodSlope Reals w w') (g : Good a) : (Sl W) (Phi (prod a w)) (- Phi (prod a w')) :=
+  (transport Vec (v. (Sl W) v (- Phi (prod a w'))) (Sw (prod w a)) (Phi (prod a w)) (swapped_product_vector E n nq Phi Ar m W gW mW a w g (fst (fst s)))
+    (transport Vec (v. (Sl W) (Sw (prod w a)) (- v)) (Sw (prod w' a)) (Phi (prod a w')) (swapped_product_vector E n nq Phi Ar m W gW mW a w' g (snd (fst s)))
+      (first_product_slope E n nq Sw Ar (swapped_plane_map E Phi Ar m) W gW (second_moves_swapped E n nq Phi Ar m W gW mW) w w' a s g))) ;
+Section (U : (Pi (t : el (Rx E)) -> Operator E)) (gU : IsUnitaryFlow E n nq U) (mU : MovesFirst E n nq Phi Ar m U) ;
+# See the head of the file.
+Schema products_have_values (P : (Pi (v : Vec) -> prop)) (a a' w w' : LineMap) (s : HasGoodSlope Reals a a') (t : HasGoodSlope Reals w w')
+  (p : P (- Phi (prod a' w))) (q : P (- Phi (prod a w'))) :
+  (Exists (y z r : Vec) * Both (Both (P y) (P z)) (Both (Both ((Sl U) (Phi (prod a w)) y) ((Sl W) (Phi (prod a w)) z)) (Both ((Sl U) z r) ((Sl W) y r)))) :=
+  (common_values_intro E (Sl U) (Sl W) (x. P x) (Phi (prod a w)) (- Phi (prod a' w)) (- Phi (prod a w')) (Phi (prod a' w')) p q
+    (first_product_slope E n nq Phi Ar m U gU mU a a' w s (fst (fst t))) (second_product_slope E n nq Phi Ar m W gW mW w w' a t (fst (fst s)))
+    (slope_of_opposite E n nq U gU (Phi (prod a w')) (Phi (prod a' w')) (first_product_slope E n nq Phi Ar m U gU mU a a' w' s (snd (fst t))))
+    (slope_of_opposite E n nq W gW (Phi (prod a' w)) (Phi (prod a' w')) (second_product_slope E n nq Phi Ar m W gW mW w w' a' t (snd (fst s))))) ;
+let Four P x y z r := (Both (Both (P y) (P z)) (Both (Both ((Sl U) x y) ((Sl W) x z)) (Both ((Sl U) z r) ((Sl W) y r)))) ;
+# Example: L^2(R^2), P the smooth functions of compact support, and x one of them.
+# Counterexample: P = {0} and x a smooth function of compact support that is not 0.
+abbrevTerm hasValuesIn (P : (Pi (v : Vec) -> prop)) : (Pi (v : Vec) -> prop) := (fn (x : Vec) => (Exists (y z r : Vec) * Four P x y z r)) ;
+let H P := (hasValuesIn E n nq Phi Ar m W gW mW U gU mU P) ;
+Schema values_scaled (P : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. P x)) (c : Complex) (x : Vec) (e : (H P) x) : (H P) (c \Scaling x) :=
+  (exists_elim (y. h1. exists_elim (z. h2. exists_elim (r. k. common_values_intro E (Sl U) (Sl W) (x. P x) (c \Scaling x) (c \Scaling y) (c \Scaling z)
+    (c \Scaling r) ((snd l) c y (fst (fst k))) ((snd l) c z (snd (fst k)))
+    (slope_times_complex E n nq U gU c x y (fst (fst (snd k)))) (slope_times_complex E n nq W gW c x z (snd (fst (snd k))))
+      (slope_times_complex E n nq U gU c z r (fst (snd (snd k)))) (slope_times_complex E n nq W gW c y r (snd (snd (snd k))))) h2) h1) e) ;
+Schema values_added_at (P : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. P x)) (x y z r x' y' z' r' : Vec) (k : Four P x y z r) (k' : Four P x' y' z' r')
+  : (H P) (x + x') :=
+  (common_values_intro E (Sl U) (Sl W) (x. P x) (x + x') (y + y') (z + z') (r + r') ((fst l) y y' (fst (fst k)) (fst (fst k')))
+    ((fst l) z z' (snd (fst k)) (snd (fst k')))
+    (slope_of_sum E n nq U gU x y x' y' (fst (fst (snd k))) (fst (fst (snd k')))) (slope_of_sum E n nq W gW x z x' z' (snd (fst (snd k))) (snd (fst (snd k'))))
+    (slope_of_sum E n nq U gU z r z' r' (fst (snd (snd k))) (fst (snd (snd k'))))
+      (slope_of_sum E n nq W gW y r y' r' (snd (snd (snd k))) (snd (snd (snd k'))))) ;
+Schema values_added (P : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. P x)) (x x' : Vec) (e : (H P) x) (e' : (H P) x') : (H P) (x + x') :=
+  (exists_elim (y. h1. exists_elim (z. h2. exists_elim (r. k. exists_elim
+    (y'. h3. exists_elim (z'. h4. exists_elim (r'. k'. values_added_at E n nq Phi Ar m W gW mW U gU mU P l x y z r x' y' z' r' k k') h4) h3) e') h2) h1) e) ;
+Schema values_form_domain (P : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. P x)) : IsLinearDomain E (x. (H P) x) :=
+  (both (Forall (x y : Vec) (a : (H P) x) (b : (H P) y) -> (H P) (x + y)) (Forall (c : Complex) (x : Vec) (a : (H P) x) -> (H P) (c \Scaling x))
+    (fn (x y : Vec) (a : (H P) x) (b : (H P) y) => values_added E n nq Phi Ar m W gW mW U gU mU P l x y a b)
+      (fn (c : Complex) (x : Vec) (a : (H P) x) => values_scaled E n nq Phi Ar m W gW mW U gU mU P l c x a)) ;
+End ;
+End ;
+End ;
+End ;

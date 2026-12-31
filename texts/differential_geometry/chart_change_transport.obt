@@ -17,19 +17,29 @@ use "parallel_across_charts.obt";
 Section (K : OrderedField) ;
 open normed_signs K ;
 
+# F is a linear map of E with the bound P: |F v| <= P |v|.
+# Example: E = R^2, F(x, y) = (2 x, y) and P = 2.
+# Counterexample: The same map with P = 1.
 abbrevFm BoundedAndLinear (E : NormedSpace K) (F : Fun K E E) (P : Scalar) :=
   Both (IsLinear K E E F) (BoundedBy K E E F P) ;
+
+# On the times from a to b, M u and M' u are linear maps with the bound P, and M' is the velocity of M: for each vector v the path u to M u v has the
+# velocity M' u v, with an error of second order.
+# Example: E = R, M u v = e^(-u) v, M' u v = -e^(-u) v, from 0 to 1 with P = 1.
+# Counterexample: M u v = |u| v from -1 to 1: there is no velocity at 0.
 abbrevFm MovesAlong (E : NormedSpace K) (M M' : TimeMaps K E) (a b P : Scalar) :=
   (Both
     (Forall (u : Scalar) (l : a <= u) (l' : u <= b) ->
       Both (BoundedAndLinear K E (M u) P) (BoundedAndLinear K E (M' u) P))
     (Forall (v : Vec E) ->
       HasVelocity K E (fn (u : Scalar) => (M u) v) (fn (u : Scalar) => (M' u) v) a b (P * |v|_E))) ;
+
+# M carries the equation V' = A V to the equation W' = A' W, on the times from a to b: M' u v + M u (A u v) = A' u (M u v) for each v.
+# Example: E = R, M u v = e^(-u) v, M' u v = -e^(-u) v, A = 0 and A' u w = -w.
+# Counterexample: The same M with A = A' = 0: constants would have to go to constants.
 abbrevFm MovedLaw (E : NormedSpace K) (M M' A A' : TimeMaps K E) (a b : Scalar) :=
   (Forall (u : Scalar) (l : a <= u) (l' : u <= b) (v : Vec E) ->
     (M' u) v +_E (M u) ((A u) v) =_E (A' u) ((M u) v)) ;
-abbrevTerm movedPath (E : NormedSpace K) (M : TimeMaps K E) (V : Path K E) : Path K E :=
-  (fn (u : Scalar) => (M u) (V u)) ;
 
 End ;
 
@@ -37,46 +47,7 @@ Section (G : AbelianGroup) ;
 open group_signs G ;
 
 Schema moved_parts (f a c p q r : E) : f - a - p + (p - q + (a - c - r)) = f - c - (q + r) :=
-  calc f - a - p + (p - q + (a - c - r))
-    = -c + (f + (-q - r))
-        by (calc f - a - p + (p - q + (a - c - r))
-          = -a + (f - p) + (a + (-c + (p + (-q - r))))
-              by (calc f - a - p + (p - q + (a - c - r))
-                = -a + (f - p) + (p - q + (a - c - r))
-                    by (calc f - a - p
-                      = -a + f - p    by gcomm G f (-a)
-                      = -a + (f - p)  by gassoc G (-a) f (-p))
-                = -a + (f - p) + (a + (-c + (p + (-q - r))))
-                    by (calc p - q + (a - c - r)
-                      = p - q + (a + (-c - r))     by gassoc G a (-c) (-r)
-                      = p + (-q + (a + (-c - r)))  by gassoc G p (-q) (a + (-c - r))
-                      = p + (a + (-c + (-q - r)))
-                          by (calc -q + (a + (-c - r))
-                            = a + (-q + (-c - r))  by group_left_comm G (-q) a (-c - r)
-                            = a + (-c + (-q - r))  by group_left_comm G (-q) (-c) (-r))
-                      = a + (p + (-c + (-q - r)))  by group_left_comm G p a (-c + (-q - r))
-                      = a + (-c + (p + (-q - r)))  by group_left_comm G p (-c) (-q - r)))
-          = -a + (f - p + (a + (-c + (p + (-q - r)))))  by gassoc G (-a) (f - p) (a + (-c + (p + (-q - r))))
-          = -a + (a + (-c + (f + (-q - r))))
-              by (calc f - p + (a + (-c + (p + (-q - r))))
-                = f + (-p + (a + (-c + (p + (-q - r)))))  by gassoc G f (-p) (a + (-c + (p + (-q - r))))
-                = f + (a + (-c + (-q - r)))
-                    by (calc -p + (a + (-c + (p + (-q - r))))
-                      = a + (-p + (-c + (p + (-q - r))))  by group_left_comm G (-p) a (-c + (p + (-q - r)))
-                      = a + (-c + (-q - r))
-                          by (calc -p + (-c + (p + (-q - r)))
-                            = -c + (-p + (p + (-q - r)))  by group_left_comm G (-p) (-c) (p + (-q - r))
-                            = -c + (-q - r)               by group_neg_add_cancel G p (-q - r)))
-                = a + (f + (-c + (-q - r)))               by group_left_comm G f a (-c + (-q - r))
-                = a + (-c + (f + (-q - r)))               by group_left_comm G f (-c) (-q - r))
-          = -c + (f + (-q - r))                         by group_neg_add_cancel G a (-c + (f + (-q - r))))
-    = f - c - (q + r)
-        by sym (calc f - c - (q + r)
-          = -c + f + (-q - r)
-              by (calc f - c - (q + r)
-                = -c + f - (q + r)   by gcomm G f (-c)
-                = -c + f + (-q - r)  by group_neg_add G q r)
-          = -c + (f + (-q - r))  by gassoc G (-c) f (-q - r)) ;
+  calc f - a - p + (p - q + (a - c - r)) = f - c - (q + r) by algebra ;
 
 End ;
 
@@ -85,82 +56,7 @@ open normed_signs K ;
 
 Schema moved_rate (P R C d : Scalar)
     : d * (P * R * d + 0) + (d * (P * (R * d)) + P * (d * (C * d + 0))) = d * ((P * R + (P * R + P * C)) * d + 0) :=
-  calc d * (P * R * d + 0) + (d * (P * (R * d)) + P * (d * (C * d + 0)))
-    = C * (P * (d * d)) + (P * (R * (d * d)) + P * (R * (d * d)))
-        by (calc d * (P * R * d + 0) + (d * (P * (R * d)) + P * (d * (C * d + 0)))
-          = P * (R * (d * d)) + (C * (P * (d * d)) + P * (R * (d * d)))
-              by (calc d * (P * R * d + 0) + (d * (P * (R * d)) + P * (d * (C * d + 0)))
-                = P * (R * (d * d)) + (d * (P * (R * d)) + P * (d * (C * d + 0)))
-                    by (calc d * (P * R * d + 0)
-                      = d * (P * (R * d))
-                          by (calc P * R * d + 0
-                            = P * (R * d) + 0  by rmul_assoc Ring P R d
-                            = P * (R * d)      by group_zero_right Group (P * (R * d)))
-                      = P * (d * (R * d))  by ring_mul_left_comm Ring d P (R * d)
-                      = P * (R * (d * d))  by ring_mul_left_comm Ring d R d)
-                = P * (R * (d * d)) + (C * (P * (d * d)) + P * (R * (d * d)))
-                    by (calc d * (P * (R * d)) + P * (d * (C * d + 0))
-                      = P * (R * (d * d)) + C * (P * (d * d))
-                          by (calc d * (P * (R * d)) + P * (d * (C * d + 0))
-                            = P * (R * (d * d)) + P * (d * (C * d + 0))
-                                by (calc d * (P * (R * d))
-                                  = P * (d * (R * d))  by ring_mul_left_comm Ring d P (R * d)
-                                  = P * (R * (d * d))  by ring_mul_left_comm Ring d R d)
-                            = P * (R * (d * d)) + C * (P * (d * d))
-                                by (calc P * (d * (C * d + 0))
-                                  = P * (C * (d * d))
-                                      by (calc d * (C * d + 0)
-                                        = d * (C * d)  by group_zero_right Group (C * d)
-                                        = C * (d * d)  by ring_mul_left_comm Ring d C d)
-                                  = C * (P * (d * d))  by ring_mul_left_comm Ring P C (d * d)))
-                      = C * (P * (d * d)) + P * (R * (d * d))
-                          by gcomm Group (P * (R * (d * d))) (C * (P * (d * d)))))
-          = C * (P * (d * d)) + (P * (R * (d * d)) + P * (R * (d * d)))
-              by group_left_comm Group (P * (R * (d * d))) (C * (P * (d * d))) (P * (R * (d * d))))
-    = d * ((P * R + (P * R + P * C)) * d + 0)
-        by sym (calc d * ((P * R + (P * R + P * C)) * d + 0)
-          = d * (C * (P * d) + (P * (R * d) + P * (R * d)))
-              by (calc (P * R + (P * R + P * C)) * d + 0
-                = C * (P * d) + (P * (R * d) + P * (R * d)) + 0
-                    by (calc (P * R + (P * R + P * C)) * d
-                      = (C * P + (P * R + P * R)) * d
-                          by (calc P * R + (P * R + P * C)
-                            = P * R + (C * P + P * R)
-                                by (calc P * R + P * C
-                                  = P * R + C * P  by rmul_comm Ring P C
-                                  = C * P + P * R  by gcomm Group (P * R) (C * P))
-                            = C * P + (P * R + P * R)  by group_left_comm Group (P * R) (C * P) (P * R))
-                      = C * P * d + (P * R + P * R) * d
-                          by ring_distrib_right Ring (C * P) (P * R + P * R) d
-                      = C * (P * d) + (P * R + P * R) * d          by rmul_assoc Ring C P d
-                      = C * (P * d) + (P * (R * d) + P * (R * d))
-                          by (calc (P * R + P * R) * d
-                            = P * R * d + P * R * d      by ring_distrib_right Ring (P * R) (P * R) d
-                            = P * (R * d) + P * R * d    by rmul_assoc Ring P R d
-                            = P * (R * d) + P * (R * d)  by rmul_assoc Ring P R d))
-                = C * (P * d) + (P * (R * d) + P * (R * d) + 0)
-                    by gassoc Group (C * (P * d)) (P * (R * d) + P * (R * d)) 0
-                = C * (P * d) + (P * (R * d) + P * (R * d))
-                    by (calc P * (R * d) + P * (R * d) + 0
-                      = P * (R * d) + (P * (R * d) + 0)  by gassoc Group (P * (R * d)) (P * (R * d)) 0
-                      = P * (R * d) + P * (R * d)        by group_zero_right Group (P * (R * d))))
-          = d * (C * (P * d)) + d * (P * (R * d) + P * (R * d))
-              by rdistrib Ring d (C * (P * d)) (P * (R * d) + P * (R * d))
-          = C * (P * (d * d)) + d * (P * (R * d) + P * (R * d))
-              by (calc d * (C * (P * d))
-                = C * (d * (P * d))  by ring_mul_left_comm Ring d C (P * d)
-                = C * (P * (d * d))  by ring_mul_left_comm Ring d P d)
-          = C * (P * (d * d)) + (P * (R * (d * d)) + P * (R * (d * d)))
-              by (calc d * (P * (R * d) + P * (R * d))
-                = d * (P * (R * d)) + d * (P * (R * d))  by rdistrib Ring d (P * (R * d)) (P * (R * d))
-                = P * (R * (d * d)) + d * (P * (R * d))
-                    by (calc d * (P * (R * d))
-                      = P * (d * (R * d))  by ring_mul_left_comm Ring d P (R * d)
-                      = P * (R * (d * d))  by ring_mul_left_comm Ring d R d)
-                = P * (R * (d * d)) + P * (R * (d * d))
-                    by (calc d * (P * (R * d))
-                      = P * (d * (R * d))  by ring_mul_left_comm Ring d P (R * d)
-                      = P * (R * (d * d))  by ring_mul_left_comm Ring d R d))) ;
+  calc d * (P * R * d + 0) + (d * (P * (R * d)) + P * (d * (C * d + 0))) = d * ((P * R + (P * R + P * C)) * d + 0) by algebra ;
 Schema three_norms (E : NormedSpace K) (x y z : Vec E) (p q r : Scalar) (h : |x|_E <= p) (i : |y|_E <= q)
     (j : |z|_E <= r) : |x +_E (y +_E z)|_E <= p + (q + r) :=
   (fle_trans K (|x +_E (y +_E z)|_E) (|x|_E + |y +_E z|_E) (p + (q + r)) (norm_triangle K E x (y +_E z))
@@ -170,30 +66,128 @@ Schema three_norms (E : NormedSpace K) (x y z : Vec E) (p q r : Scalar) (h : |x|
 
 End ;
 
-Schema moved_velocity (K : OrderedField) (E : (NormedSpace K)) (M : (TimeMaps K E)) (M' : (TimeMaps K E)) (A : (TimeMaps K E)) (A' : (TimeMaps K E)) (a : (rel (ring K))) (b : (rel (ring K))) (P : (rel (ring K))) (P0 : (fle K (rzero (ring K)) P)) (m : (MovesAlong K E M M' a b P)) (law : (MovedLaw K E M M' A A' a b)) (V : (Path K E)) (R : (rel (ring K))) (C : (rel (ring K))) (w : (PathWithin K E V (appliedTo K E A V) a b R C)) : (HasVelocity K E (movedPath K E M V) (appliedTo K E A' (movedPath K E M V)) a b (radd (ring K) (rmul (ring K) P R) (radd (ring K) (rmul (ring K) P R) (rmul (ring K) P C)))) :=
-  (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (i : (fle K a s)) => (fn (j : (fle K s t)) => (fn (l : (fle K t b)) => ((fn (d0 : (fle K (rzero (ring K)) (rsub (ring K) t s))) => ((fn (at : (fle K a t)) => ((fn (sb : (fle K s b)) => ((fn (ms : (Both (BoundedAndLinear K E (M s) P) (BoundedAndLinear K E (M' s) P))) => (fle_eq K (norm E (gadd (vecs E) (nsub K E (nsub K E ((M t) (V t)) ((M s) (V t))) (scaled E (rsub (ring K) t s) ((M' s) (V t)))) (gadd (vecs E) (scaled E (rsub (ring K) t s) (nsub K E ((M' s) (V t)) ((M' s) (V s)))) ((M s) (nsub K E (nsub K E (V t) (V s)) (scaled E (rsub (ring K) t s) ((A s) (V s)))))))) (norm E (nsub K E (nsub K E ((movedPath K E M V) t) ((movedPath K E M V) s)) (scaled E (rsub (ring K) t s) ((appliedTo K E A' (movedPath K E M V)) s)))) (radd (ring K) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) (rmul (ring K) P R) (rsub (ring K) t s)) (rzero (ring K)))) (radd (ring K) (rmul (ring K) (rsub (ring K) t s) (rmul (ring K) P (rmul (ring K) R (rsub (ring K) t s)))) (rmul (ring K) P (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) (rzero (ring K))))))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) (radd (ring K) (rmul (ring K) P R) (radd (ring K) (rmul (ring K) P R) (rmul (ring K) P C))) (rsub (ring K) t s)) (rzero (ring K)))) (eq_map (el (vecs E)) (rel (ring K)) (z. (norm E z)) (gadd (vecs E) (nsub K E (nsub K E ((M t) (V t)) ((M s) (V t))) (scaled E (rsub (ring K) t s) ((M' s) (V t)))) (gadd (vecs E) (scaled E (rsub (ring K) t s) (nsub K E ((M' s) (V t)) ((M' s) (V s)))) ((M s) (nsub K E (nsub K E (V t) (V s)) (scaled E (rsub (ring K) t s) ((A s) (V s))))))) (nsub K E (nsub K E ((movedPath K E M V) t) ((movedPath K E M V) s)) (scaled E (rsub (ring K) t s) ((appliedTo K E A' (movedPath K E M V)) s))) (eq_trans (el (vecs E)) (gadd (vecs E) (nsub K E (nsub K E ((M t) (V t)) ((M s) (V t))) (scaled E (rsub (ring K) t s) ((M' s) (V t)))) (gadd (vecs E) (scaled E (rsub (ring K) t s) (nsub K E ((M' s) (V t)) ((M' s) (V s)))) ((M s) (nsub K E (nsub K E (V t) (V s)) (scaled E (rsub (ring K) t s) ((A s) (V s))))))) (gadd (vecs E) (nsub K E (nsub K E ((M t) (V t)) ((M s) (V t))) (scaled E (rsub (ring K) t s) ((M' s) (V t)))) (gadd (vecs E) (nsub K E (scaled E (rsub (ring K) t s) ((M' s) (V t))) (scaled E (rsub (ring K) t s) ((M' s) (V s)))) (nsub K E (nsub K E ((M s) (V t)) ((M s) (V s))) (scaled E (rsub (ring K) t s) ((M s) ((A s) (V s))))))) (nsub K E (nsub K E ((movedPath K E M V) t) ((movedPath K E M V) s)) (scaled E (rsub (ring K) t s) ((appliedTo K E A' (movedPath K E M V)) s))) (eq_map2 (el (vecs E)) (el (vecs E)) (el (vecs E)) (y. z. (gadd (vecs E) (nsub K E (nsub K E ((M t) (V t)) ((M s) (V t))) (scaled E (rsub (ring K) t s) ((M' s) (V t)))) (gadd (vecs E) y z))) (scaled E (rsub (ring K) t s) (nsub K E ((M' s) (V t)) ((M' s) (V s)))) (nsub K E (scaled E (rsub (ring K) t s) ((M' s) (V t))) (scaled E (rsub (ring K) t s) ((M' s) (V s)))) ((M s) (nsub K E (nsub K E (V t) (V s)) (scaled E (rsub (ring K) t s) ((A s) (V s))))) (nsub K E (nsub K E ((M s) (V t)) ((M s) (V s))) (scaled E (rsub (ring K) t s) ((M s) ((A s) (V s))))) (scaled_sub K E (rsub (ring K) t s) ((M' s) (V t)) ((M' s) (V s))) (eq_trans (el (vecs E)) ((M s) (nsub K E (nsub K E (V t) (V s)) (scaled E (rsub (ring K) t s) ((A s) (V s))))) (nsub K E ((M s) (nsub K E (V t) (V s))) (scaled E (rsub (ring K) t s) ((M s) ((A s) (V s))))) (nsub K E (nsub K E ((M s) (V t)) ((M s) (V s))) (scaled E (rsub (ring K) t s) ((M s) ((A s) (V s))))) (linear_error K E E (M s) (fst (fst ms)) (nsub K E (V t) (V s)) (rsub (ring K) t s) ((A s) (V s))) (eq_map (el (vecs E)) (el (vecs E)) (z. (nsub K E z (scaled E (rsub (ring K) t s) ((M s) ((A s) (V s)))))) ((M s) (nsub K E (V t) (V s))) (nsub K E ((M s) (V t)) ((M s) (V s))) (linear_sub K E E (M s) (fst (fst ms)) (V t) (V s))))) (eq_trans (el (vecs E)) (gadd (vecs E) (nsub K E (nsub K E ((M t) (V t)) ((M s) (V t))) (scaled E (rsub (ring K) t s) ((M' s) (V t)))) (gadd (vecs E) (nsub K E (scaled E (rsub (ring K) t s) ((M' s) (V t))) (scaled E (rsub (ring K) t s) ((M' s) (V s)))) (nsub K E (nsub K E ((M s) (V t)) ((M s) (V s))) (scaled E (rsub (ring K) t s) ((M s) ((A s) (V s))))))) (gadd (vecs E) (gadd (vecs E) ((M t) (V t)) (gneg (vecs E) ((M s) (V s)))) (gneg (vecs E) (gadd (vecs E) (scaled E (rsub (ring K) t s) ((M' s) (V s))) (scaled E (rsub (ring K) t s) ((M s) ((A s) (V s))))))) (nsub K E (nsub K E ((movedPath K E M V) t) ((movedPath K E M V) s)) (scaled E (rsub (ring K) t s) ((appliedTo K E A' (movedPath K E M V)) s))) (moved_parts (vecs E) ((M t) (V t)) ((M s) (V t)) ((M s) (V s)) (scaled E (rsub (ring K) t s) ((M' s) (V t))) (scaled E (rsub (ring K) t s) ((M' s) (V s))) (scaled E (rsub (ring K) t s) ((M s) ((A s) (V s))))) (eq_map (el (vecs E)) (el (vecs E)) (z. (nsub K E (nsub K E ((M t) (V t)) ((M s) (V s))) z)) (gadd (vecs E) (scaled E (rsub (ring K) t s) ((M' s) (V s))) (scaled E (rsub (ring K) t s) ((M s) ((A s) (V s))))) (scaled E (rsub (ring K) t s) ((appliedTo K E A' (movedPath K E M V)) s)) (eq_trans (el (vecs E)) (gadd (vecs E) (scaled E (rsub (ring K) t s) ((M' s) (V s))) (scaled E (rsub (ring K) t s) ((M s) ((A s) (V s))))) (scaled E (rsub (ring K) t s) (gadd (vecs E) ((M' s) (V s)) ((M s) ((A s) (V s))))) (scaled E (rsub (ring K) t s) ((appliedTo K E A' (movedPath K E M V)) s)) (eq_sym (el (vecs E)) (scaled E (rsub (ring K) t s) (gadd (vecs E) ((M' s) (V s)) ((M s) ((A s) (V s))))) (gadd (vecs E) (scaled E (rsub (ring K) t s) ((M' s) (V s))) (scaled E (rsub (ring K) t s) ((M s) ((A s) (V s))))) (scaled_add K E (rsub (ring K) t s) ((M' s) (V s)) ((M s) ((A s) (V s))))) (eq_map (el (vecs E)) (el (vecs E)) (z. (scaled E (rsub (ring K) t s) z)) (gadd (vecs E) ((M' s) (V s)) ((M s) ((A s) (V s)))) ((appliedTo K E A' (movedPath K E M V)) s) ((((law s) i) sb) (V s)))))))) (moved_rate K P R C (rsub (ring K) t s)) (three_norms K E (nsub K E (nsub K E ((M t) (V t)) ((M s) (V t))) (scaled E (rsub (ring K) t s) ((M' s) (V t)))) (scaled E (rsub (ring K) t s) (nsub K E ((M' s) (V t)) ((M' s) (V s)))) ((M s) (nsub K E (nsub K E (V t) (V s)) (scaled E (rsub (ring K) t s) ((A s) (V s))))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) (rmul (ring K) P R) (rsub (ring K) t s)) (rzero (ring K)))) (rmul (ring K) (rsub (ring K) t s) (rmul (ring K) P (rmul (ring K) R (rsub (ring K) t s)))) (rmul (ring K) P (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) (rzero (ring K))))) (fle_trans K (norm E (nsub K E (nsub K E ((M t) (V t)) ((M s) (V t))) (scaled E (rsub (ring K) t s) ((M' s) (V t))))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) (rmul (ring K) P (norm E (V t))) (rsub (ring K) t s)) (rzero (ring K)))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) (rmul (ring K) P R) (rsub (ring K) t s)) (rzero (ring K)))) (((((((snd m) (V t)) s) t) i) j) l) (fmul_le K (radd (ring K) (rmul (ring K) (rmul (ring K) P (norm E (V t))) (rsub (ring K) t s)) (rzero (ring K))) (radd (ring K) (rmul (ring K) (rmul (ring K) P R) (rsub (ring K) t s)) (rzero (ring K))) (rsub (ring K) t s) d0 (fle_add K (rmul (ring K) (rmul (ring K) P (norm E (V t))) (rsub (ring K) t s)) (rmul (ring K) (rmul (ring K) P R) (rsub (ring K) t s)) (rzero (ring K)) (fmul_le_right K (rmul (ring K) P (norm E (V t))) (rmul (ring K) P R) (rsub (ring K) t s) d0 (fmul_le K (norm E (V t)) R P P0 (fst ((((fst w) t) at) l))))))) (norm_scaled_below K E (rsub (ring K) t s) (nsub K E ((M' s) (V t)) ((M' s) (V s))) (rmul (ring K) P (rmul (ring K) R (rsub (ring K) t s))) d0 (fle_eq K (norm E ((M' s) (nsub K E (V t) (V s)))) (norm E (nsub K E ((M' s) (V t)) ((M' s) (V s)))) (rmul (ring K) P (rmul (ring K) R (rsub (ring K) t s))) (rmul (ring K) P (rmul (ring K) R (rsub (ring K) t s))) (eq_map (el (vecs E)) (rel (ring K)) (z. (norm E z)) ((M' s) (nsub K E (V t) (V s))) (nsub K E ((M' s) (V t)) ((M' s) (V s))) (linear_sub K E E (M' s) (fst (snd ms)) (V t) (V s))) (refl (rmul (ring K) P (rmul (ring K) R (rsub (ring K) t s)))) (fle_trans K (norm E ((M' s) (nsub K E (V t) (V s)))) (rmul (ring K) P (norm E (nsub K E (V t) (V s)))) (rmul (ring K) P (rmul (ring K) R (rsub (ring K) t s))) ((snd (snd ms)) (nsub K E (V t) (V s))) (fmul_le K (norm E (nsub K E (V t) (V s))) (rmul (ring K) R (rsub (ring K) t s)) P P0 ((((((fst (snd w)) s) t) i) j) l))))) (fle_trans K (norm E ((M s) (nsub K E (nsub K E (V t) (V s)) (scaled E (rsub (ring K) t s) ((A s) (V s)))))) (rmul (ring K) P (norm E (nsub K E (nsub K E (V t) (V s)) (scaled E (rsub (ring K) t s) ((A s) (V s)))))) (rmul (ring K) P (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) (rzero (ring K))))) ((snd (fst ms)) (nsub K E (nsub K E (V t) (V s)) (scaled E (rsub (ring K) t s) ((A s) (V s))))) (fmul_le K (norm E (nsub K E (nsub K E (V t) (V s)) (scaled E (rsub (ring K) t s) ((A s) (V s))))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) (rzero (ring K)))) P P0 ((((((snd (snd w)) s) t) i) j) l)))))) ((((fst m) s) i) sb))) (fle_trans K s t b j l))) (fle_trans K a s t i j))) (fsub_nonneg K s t j))))))) ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# The error of the product rule for linear maps F and F', with y in the place of the value at the later time.
+Schema moved_error (E : NormedSpace K) (F F' : Fun K E E) (f : IsLinear K E E F) (f' : IsLinear K E E F')
+    (y v w u : Vec E) (d : Scalar)
+    : y -_E F w -_E d \Scaling_E F' w +_E (d \Scaling_E (F' w -_E F' v) +_E F (w -_E v -_E d \Scaling_E u)) =_E
+      y -_E F v -_E d \Scaling_E (F' v +_E F u) :=
+  calc y -_E F w -_E d \Scaling_E F' w +_E (d \Scaling_E (F' w -_E F' v) +_E F (w -_E v -_E d \Scaling_E u))
+    =_E y -_E F w -_E d \Scaling_E F' w +_E (d \Scaling_E F' w -_E d \Scaling_E F' v +_E F (w -_E v -_E d \Scaling_E u))
+        by scaled_sub K E d (F' w) (F' v)
+    =_E y -_E F w -_E d \Scaling_E F' w +_E (d \Scaling_E F' w -_E d \Scaling_E F' v +_E (F (w -_E v) -_E d \Scaling_E F u))
+        by linear_error K E E F f (w -_E v) d u
+    =_E y -_E F w -_E d \Scaling_E F' w +_E (d \Scaling_E F' w -_E d \Scaling_E F' v +_E (F w -_E F v -_E d \Scaling_E F u))
+        by linear_sub K E E F f w v
+    =_E y -_E F v -_E (d \Scaling_E F' v +_E d \Scaling_E F u)
+        by moved_parts (vecs E) y (F w) (F v) (d \Scaling_E F' w) (d \Scaling_E F' v) (d \Scaling_E F u)
+    =_E y -_E F v -_E d \Scaling_E (F' v +_E F u)  by sym scaled_add K E d (F' v) (F u) ;
+# The same error is small if w is near v, and w - v near d u.
+Schema moved_small (E : NormedSpace K) (F F' : Fun K E E) (P : Scalar) (P0 : 0 <= P) (f : BoundedAndLinear K E F P)
+    (f' : BoundedAndLinear K E F' P) (y v w u : Vec E) (d : Scalar) (d0 : 0 <= d) (R C : Scalar)
+    (h1 : |y -_E F w -_E d \Scaling_E F' w|_E <= d * (P * R * d + 0)) (h2 : |w -_E v|_E <= R * d)
+    (h3 : |w -_E v -_E d \Scaling_E u|_E <= d * (C * d + 0))
+    : |y -_E F v -_E d \Scaling_E (F' v +_E F u)|_E <= d * ((P * R + (P * R + P * C)) * d + 0) :=
+  proof
+    let small := (d * (C * d + 0))
+    have second : |F' w -_E F' v|_E <= P * (R * d)
+      by calc |F' w -_E F' v|_E
+        = |F' (w -_E v)|_E  by sym linear_sub K E E F' (fst f') w v in Vec E
+        <= P * |w -_E v|_E  by (snd f') (w -_E v)
+        <= P * (R * d)      by fmul_le K (|w -_E v|_E) (R * d) P P0 h2
+    have third : |F (w -_E v -_E d \Scaling_E u)|_E <= P * small
+      by calc |F (w -_E v -_E d \Scaling_E u)|_E
+        <= P * |w -_E v -_E d \Scaling_E u|_E  by (snd f) (w -_E v -_E d \Scaling_E u)
+        <= P * small                           by fmul_le K (|w -_E v -_E d \Scaling_E u|_E) small P P0 h3
+    show |y -_E F v -_E d \Scaling_E (F' v +_E F u)|_E <= d * ((P * R + (P * R + P * C)) * d + 0)
+      by calc |y -_E F v -_E d \Scaling_E (F' v +_E F u)|_E
+        = |y -_E F w -_E d \Scaling_E F' w +_E (d \Scaling_E (F' w -_E F' v) +_E F (w -_E v -_E d \Scaling_E u))|_E
+            by sym moved_error K E F F' (fst f) (fst f') y v w u d in Vec E
+        <= d * (P * R * d + 0) + (d * (P * (R * d)) + P * small)
+            by three_norms K E (y -_E F w -_E d \Scaling_E F' w) (d \Scaling_E (F' w -_E F' v)) (F (w -_E v -_E d \Scaling_E u))
+              (d * (P * R * d + 0)) (d * (P * (R * d))) (P * small)
+              h1 (norm_scaled_below K E d (F' w -_E F' v) (P * (R * d)) d0 second) third
+        = d * ((P * R + (P * R + P * C)) * d + 0)  by moved_rate K P R C d
+  qed ;
+Schema moved_velocity (E : NormedSpace K) (M M' A A' : TimeMaps K E) (a b P : Scalar) (P0 : 0 <= P)
+    (m : MovesAlong K E M M' a b P) (law : MovedLaw K E M M' A A' a b) (V : Path K E) (R C : Scalar)
+    (w : PathWithin K E V (appliedTo K E A V) a b R C)
+    : HasVelocity K E (appliedTo K E M V) (appliedTo K E A' (appliedTo K E M V)) a b (P * R + (P * R + P * C)) :=
+  proof
+    take (s t : Scalar) (i : a <= s) (j : s <= t) (l : t <= b)
+    let d := (t - s)
+    have d0 : 0 <= d by fsub_nonneg K s t j
+    have sb : s <= b by fle_trans K s t b j l
+    have ms : Both (BoundedAndLinear K E (M s) P) (BoundedAndLinear K E (M' s) P) by (((fst m) s) i) sb
+    have first : |(M t) (V t) -_E (M s) (V t) -_E d \Scaling_E (M' s) (V t)|_E <= d * (P * R * d + 0)
+      by calc |(M t) (V t) -_E (M s) (V t) -_E d \Scaling_E (M' s) (V t)|_E
+        <= d * (P * |V t|_E * d + 0)  by ((((((snd m) (V t)) s) t) i) j) l
+        <= d * (P * R * d + 0)
+            by fmul_le K (P * |V t|_E * d + 0) (P * R * d + 0) d d0
+              (fle_add K (P * |V t|_E * d) (P * R * d) 0
+                (fmul_le_right K (P * |V t|_E) (P * R) d d0
+                  (fmul_le K (|V t|_E) R P P0 (fst ((((fst w) t) (fle_trans K a s t i j)) l)))))
+    show |(M t) (V t) -_E (M s) (V s) -_E d \Scaling_E (A' s) ((M s) (V s))|_E <= d * ((P * R + (P * R + P * C)) * d + 0)
+      by calc |(M t) (V t) -_E (M s) (V s) -_E d \Scaling_E (A' s) ((M s) (V s))|_E
+        = |(M t) (V t) -_E (M s) (V s) -_E d \Scaling_E ((M' s) (V s) +_E (M s) ((A s) (V s)))|_E  by sym (((law s) i) sb) (V s) in Vec E
+        <= d * ((P * R + (P * R + P * C)) * d + 0)
+            by moved_small K E (M s) (M' s) P P0 (fst ms) (snd ms) ((M t) (V t)) (V s) (V t) ((A s) (V s)) d d0 R C first
+              ((((((fst (snd w)) s) t) i) j) l) ((((((snd (snd w)) s) t) i) j) l)
+  qed ;
+
+End ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 
 # a solution of an equation with bounds has a velocity that is Lipschitz
 Schema speed_rate (N L R d : Scalar) : N * R * d + L * (R * d) = (N * R + L * R) * d :=
-  calc N * R * d + L * (R * d)
-    = L * (R * d) + N * (R * d)
-        by (calc N * R * d + L * (R * d)
-          = N * (R * d) + L * (R * d)  by rmul_assoc Ring N R d
-          = L * (R * d) + N * (R * d)  by gcomm Group (N * (R * d)) (L * (R * d)))
-    = (N * R + L * R) * d
-        by sym (calc (N * R + L * R) * d
-          = (L * R + N * R) * d        by gcomm Group (N * R) (L * R)
-          = L * R * d + N * R * d      by ring_distrib_right Ring (L * R) (N * R) d
-          = L * (R * d) + N * R * d    by rmul_assoc Ring L R d
-          = L * (R * d) + N * (R * d)  by rmul_assoc Ring N R d) ;
+  calc N * R * d + L * (R * d) = (N * R + L * R) * d by algebra ;
 
 End ;
 
-Schema solution_speed (K : OrderedField) (E : (NormedSpace K)) (A : (TimeMaps K E)) (a : (rel (ring K))) (b : (rel (ring K))) (L : (rel (ring K))) (N : (rel (ring K))) (h : (TameBetween K E A a b L N)) (V : (Path K E)) (R : (rel (ring K))) (C : (rel (ring K))) (w : (PathWithin K E V (appliedTo K E A V) a b R C)) : (SpeedBelow K E (appliedTo K E A V) a b (radd (ring K) (rmul (ring K) N R) (rmul (ring K) L R))) :=
-  (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (i : (fle K a s)) => (fn (j : (fle K s t)) => (fn (l : (fle K t b)) => ((fn (d0 : (fle K (rzero (ring K)) (rsub (ring K) t s))) => ((fn (at : (fle K a t)) => ((fn (sb : (fle K s b)) => (fle_eq K (norm E (nsub K E ((appliedTo K E A V) t) ((appliedTo K E A V) s))) (norm E (nsub K E ((appliedTo K E A V) t) ((appliedTo K E A V) s))) (radd (ring K) (rmul (ring K) (rmul (ring K) N R) (rsub (ring K) t s)) (rmul (ring K) L (rmul (ring K) R (rsub (ring K) t s)))) (rmul (ring K) (radd (ring K) (rmul (ring K) N R) (rmul (ring K) L R)) (rsub (ring K) t s)) (refl (norm E (nsub K E ((appliedTo K E A V) t) ((appliedTo K E A V) s)))) (speed_rate K N L R (rsub (ring K) t s)) (fle_trans K (norm E (nsub K E ((appliedTo K E A V) t) ((appliedTo K E A V) s))) (radd (ring K) (norm E (nsub K E ((A t) (V t)) ((A s) (V t)))) (norm E (nsub K E ((A s) (V t)) ((A s) (V s))))) (radd (ring K) (rmul (ring K) (rmul (ring K) N R) (rsub (ring K) t s)) (rmul (ring K) L (rmul (ring K) R (rsub (ring K) t s)))) (two_steps K E ((A t) (V t)) ((A s) (V t)) ((A s) (V s))) (fle_add_both K (norm E (nsub K E ((A t) (V t)) ((A s) (V t)))) (rmul (ring K) (rmul (ring K) N R) (rsub (ring K) t s)) (norm E (nsub K E ((A s) (V t)) ((A s) (V s)))) (rmul (ring K) L (rmul (ring K) R (rsub (ring K) t s))) (fle_trans K (norm E (nsub K E ((A t) (V t)) ((A s) (V t)))) (rmul (ring K) (rmul (ring K) N (norm E (V t))) (fabs K (rsub (ring K) t s))) (rmul (ring K) (rmul (ring K) N R) (rsub (ring K) t s)) (((((snd (snd ((((snd h) t) at) l))) s) i) sb) (V t)) (fle_eq K (rmul (ring K) (rmul (ring K) N (norm E (V t))) (rsub (ring K) t s)) (rmul (ring K) (rmul (ring K) N (norm E (V t))) (fabs K (rsub (ring K) t s))) (rmul (ring K) (rmul (ring K) N R) (rsub (ring K) t s)) (rmul (ring K) (rmul (ring K) N R) (rsub (ring K) t s)) (eq_map (el (additive (ring K))) (el (additive (ring K))) (z. (rmul (ring K) (rmul (ring K) N (norm E (V t))) z)) (rsub (ring K) t s) (fabs K (rsub (ring K) t s)) (eq_sym (el (additive (ring K))) (fabs K (rsub (ring K) t s)) (rsub (ring K) t s) (fabs_of_nonneg K (rsub (ring K) t s) d0))) (refl (rmul (ring K) (rmul (ring K) N R) (rsub (ring K) t s))) (fmul_le_right K (rmul (ring K) N (norm E (V t))) (rmul (ring K) N R) (rsub (ring K) t s) d0 (fmul_le K (norm E (V t)) R N (snd (fst h)) (fst ((((fst w) t) at) l)))))) (fle_eq K (norm E ((A s) (nsub K E (V t) (V s)))) (norm E (nsub K E ((A s) (V t)) ((A s) (V s)))) (rmul (ring K) L (rmul (ring K) R (rsub (ring K) t s))) (rmul (ring K) L (rmul (ring K) R (rsub (ring K) t s))) (eq_map (el (vecs E)) (rel (ring K)) (z. (norm E z)) ((A s) (nsub K E (V t) (V s))) (nsub K E ((A s) (V t)) ((A s) (V s))) (linear_sub K E E (A s) (fst ((((snd h) s) i) sb)) (V t) (V s))) (refl (rmul (ring K) L (rmul (ring K) R (rsub (ring K) t s)))) (fle_trans K (norm E ((A s) (nsub K E (V t) (V s)))) (rmul (ring K) L (norm E (nsub K E (V t) (V s)))) (rmul (ring K) L (rmul (ring K) R (rsub (ring K) t s))) ((fst (snd ((((snd h) s) i) sb))) (nsub K E (V t) (V s))) (fmul_le K (norm E (nsub K E (V t) (V s))) (rmul (ring K) R (rsub (ring K) t s)) L (fst (fst h)) ((((((fst (snd w)) s) t) i) j) l)))))))) (fle_trans K s t b j l))) (fle_trans K a s t i j))) (fsub_nonneg K s t j))))))) ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema solution_speed (E : NormedSpace K) (A : TimeMaps K E) (a b L N : Scalar) (h : TameBetween K E A a b L N)
+    (V : Path K E) (R C : Scalar) (w : PathWithin K E V (appliedTo K E A V) a b R C)
+    : SpeedBelow K E (appliedTo K E A V) a b (N * R + L * R) :=
+  (fn (s t : Scalar) (i : a <= s) (j : s <= t) (l : t <= b) =>
+    ((fn (d0 : 0 <= t - s) =>
+        (fn (there : a <= t) =>
+           (fn (sb : s <= b) =>
+              fle_eq K (|(appliedTo K E A V) t -_E (appliedTo K E A V) s|_E)
+                (|(appliedTo K E A V) t -_E (appliedTo K E A V) s|_E) (N * R * (t - s) + L * (R * (t - s)))
+                ((N * R + L * R) * (t - s)) (refl (|(appliedTo K E A V) t -_E (appliedTo K E A V) s|_E))
+                (speed_rate K N L R (t - s))
+                (fle_trans K (|(appliedTo K E A V) t -_E (appliedTo K E A V) s|_E)
+                   (|(A t) (V t) -_E (A s) (V t)|_E + |(A s) (V t) -_E (A s) (V s)|_E)
+                   (N * R * (t - s) + L * (R * (t - s))) (two_steps K E ((A t) (V t)) ((A s) (V t)) ((A s) (V s)))
+                   (fle_add_both K (|(A t) (V t) -_E (A s) (V t)|_E) (N * R * (t - s))
+                      (|(A s) (V t) -_E (A s) (V s)|_E) (L * (R * (t - s)))
+                      (fle_trans K (|(A t) (V t) -_E (A s) (V t)|_E) (N * |V t|_E * |t - s|) (N * R * (t - s))
+                         (((((snd (snd ((((snd h) t) there) l))) s) i) sb) (V t))
+                         (fle_eq K (N * |V t|_E * (t - s)) (N * |V t|_E * |t - s|) (N * R * (t - s)) (N * R * (t - s))
+                            (eq_map (el Group) (el Group) (z. N * |V t|_E * z) (t - s) (|t - s|)
+                               (eq_sym (el Group) (|t - s|) (t - s) (fabs_of_nonneg K (t - s) d0)))
+                            (refl (N * R * (t - s)))
+                            (fmul_le_right K (N * |V t|_E) (N * R) (t - s) d0
+                               (fmul_le K (|V t|_E) R N (snd (fst h)) (fst ((((fst w) t) there) l))))))
+                      (fle_eq K (|(A s) (V t -_E V s)|_E) (|(A s) (V t) -_E (A s) (V s)|_E) (L * (R * (t - s)))
+                         (L * (R * (t - s)))
+                         (eq_map (Vec E) Scalar (z. |z|_E) ((A s) (V t -_E V s)) ((A s) (V t) -_E (A s) (V s))
+                            (linear_sub K E E (A s) (fst ((((snd h) s) i) sb)) (V t) (V s)))
+                         (refl (L * (R * (t - s))))
+                         (fle_trans K (|(A s) (V t -_E V s)|_E) (L * |V t -_E V s|_E) (L * (R * (t - s)))
+                            ((fst (snd ((((snd h) s) i) sb))) (V t -_E V s))
+                            (fmul_le K (|V t -_E V s|_E) (R * (t - s)) L (fst (fst h))
+                               ((((((fst (snd w)) s) t) i) j) l))))))) (fle_trans K s t b j l))
+          (fle_trans K a s t i j))
+      (fsub_nonneg K s t j))) ;
+
+End ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -202,18 +196,43 @@ Schema moved_transport (E : NormedSpace K) (M M' A A' : TimeMaps K E) (a b : Sca
     (P0 : 0 <= P) (m : MovesAlong K E M M' a b P) (law : MovedLaw K E M M' A A' a b) (L N : Scalar)
     (h : TameBetween K E A a b L N) (L' N' : Scalar) (h' : TameBetween K E A' a b L' N') (p q : Vec E)
     (t : Transports K E A a b p q) : Transports K E A' a b ((M a) p) ((M b) q) :=
-  (exists_elim
-    (V. t1. (exists_elim
-        (C. t2. (exists_elim
-            (N1. t3. ((fn (C0 : 0 <= C) => (fn (w : Both (0 <= sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) (PathWithin K E V (appliedTo K E A V) a b (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) C)) => (fn (r0 : 0 <= P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) => (fn (y : HasVelocity K E (movedPath K E M V) (appliedTo K E A' (movedPath K E M V)) a b (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C))) => (fn (w' : Both (0 <= sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))) (PathWithin K E (movedPath K E M V) (appliedTo K E A' (movedPath K E M V)) a b (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)))) => transports_by K E A' a b ((M a) p) ((M b) q) (movedPath K E M V) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (N' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))) + L' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E)))) (both (Both ((movedPath K E M V) a =_E (M a) p) ((movedPath K E M V) b =_E (M b) q)) (Both (Both (0 <= P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (0 <= N' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))) + L' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))))) (Both (HasVelocity K E (movedPath K E M V) (appliedTo K E A' (movedPath K E M V)) a b (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C))) (SpeedBelow K E (appliedTo K E A' (movedPath K E M V)) a b (N' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))) + L' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))))))) (both ((movedPath K E M V) a =_E (M a) p) ((movedPath K E M V) b =_E (M b) q) (eq_map (Vec E) (Vec E) (z. (M a) z) (V a) p (fst (fst t3))) (eq_map (Vec E) (Vec E) (z. (M b) z) (V b) q (snd (fst t3)))) (both (Both (0 <= P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (0 <= N' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))) + L' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))))) (Both (HasVelocity K E (movedPath K E M V) (appliedTo K E A' (movedPath K E M V)) a b (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C))) (SpeedBelow K E (appliedTo K E A' (movedPath K E M V)) a b (N' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))) + L' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E)))))) (both (0 <= P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (0 <= N' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))) + L' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E)))) r0 (fadd_nonneg K (N' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E)))) (L' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E)))) (fmul_nonneg K N' (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))) (snd (fst h')) (fst w')) (fmul_nonneg K L' (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))) (fst (fst h')) (fst w')))) (both (HasVelocity K E (movedPath K E M V) (appliedTo K E A' (movedPath K E M V)) a b (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C))) (SpeedBelow K E (appliedTo K E A' (movedPath K E M V)) a b (N' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))) + L' * (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))))) y (solution_speed K E A' a b L' N' h' (movedPath K E M V) (sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E) + stepRate K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (L' * sizeBound K (b - a) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) L' (|(movedPath K E M V) a|_E))) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) (snd w')))))) (transported_within K E A' a b ab L' N' h' (movedPath K E M V) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C)) r0 y)) (moved_velocity K E M M' A A' a b P P0 m law V (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) C (snd w))) (fadd_nonneg K (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E)))) (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) + P * C) (fmul_nonneg K P (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) P0 (fst w)) (fadd_nonneg K (P * (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E)))) (P * C) (fmul_nonneg K P (sizeBound K (b - a) C L (|V a|_E) + stepRate K (b - a) C (L * sizeBound K (b - a) C L (|V a|_E))) P0 (fst w)) (fmul_nonneg K P C P0 C0)))) (transported_within K E A a b ab L N h V C C0 (fst (snd (snd t3)))))
-                (fst (fst (snd t3)))))
-            t2))
-        t1))
-    t) ;
+  proof
+    obtain V where t1 by t
+    obtain C where t2 by t1
+    obtain N1 where t3 by t2
+    let l := (b - a)
+    # V stays in the ball of radius R, and moved = M V has a speed of at most C'; so moved stays in the ball of radius R'
+    let R := (sizeBound K l C L (|V a|_E) + stepRate K l C (L * sizeBound K l C L (|V a|_E)))
+    let C' := (P * R + (P * R + P * C))
+    let moved := (appliedTo K E M V)
+    let R' := (sizeBound K l C' L' (|moved a|_E) + stepRate K l C' (L' * sizeBound K l C' L' (|moved a|_E)))
+    have C0 : 0 <= C by fst (fst (snd t3))
+    have w : Both (0 <= R) (PathWithin K E V (appliedTo K E A V) a b R C)
+      by transported_within K E A a b ab L N h V C C0 (fst (snd (snd t3)))
+    have c0 : 0 <= C'
+      by fadd_nonneg K (P * R) (P * R + P * C) (fmul_nonneg K P R P0 (fst w))
+        (fadd_nonneg K (P * R) (P * C) (fmul_nonneg K P R P0 (fst w)) (fmul_nonneg K P C P0 C0))
+    have y : HasVelocity K E moved (appliedTo K E A' moved) a b C'
+      by moved_velocity K E M M' A A' a b P P0 m law V R C (snd w)
+    have w' : Both (0 <= R') (PathWithin K E moved (appliedTo K E A' moved) a b R' C')
+      by transported_within K E A' a b ab L' N' h' moved C' c0 y
+    have ends : Both (moved a =_E (M a) p) (moved b =_E (M b) q)
+      by eq_map (Vec E) (Vec E) (z. (M a) z) (V a) p (fst (fst t3)) and eq_map (Vec E) (Vec E) (z. (M b) z) (V b) q (snd (fst t3))
+    have bounds : Both (0 <= C') (0 <= N' * R' + L' * R')
+      by c0 and fadd_nonneg K (N' * R') (L' * R') (fmul_nonneg K N' R' (snd (fst h')) (fst w')) (fmul_nonneg K L' R' (fst (fst h')) (fst w'))
+    have laws : Both (Both (moved a =_E (M a) p) (moved b =_E (M b) q)) (Both (Both (0 <= C') (0 <= N' * R' + L' * R'))
+        (Both (HasVelocity K E moved (appliedTo K E A' moved) a b C') (SpeedBelow K E (appliedTo K E A' moved) a b (N' * R' + L' * R'))))
+      by ends and bounds and y and solution_speed K E A' a b L' N' h' moved R' C' (snd w')
+    show Transports K E A' a b ((M a) p) ((M b) q)
+      by transports_by K E A' a b ((M a) p) ((M b) q) moved C' (N' * R' + L' * R') laws
+  qed ;
 
 # ---- the law of the Christoffel symbols ----
 
-# D x = Dh(x), DD x u v = DDh(x)(u, v)
+# The law by which the Christoffel symbols G change to G' under the change of charts h, on W: Dh(x)(G x u v) = DDh(x)(u, v) + G'(h x)(Dh(x) u, Dh(x) v).
+# D x = Dh(x) and DD x u v = DDh(x)(u, v).
+# Example: The numbers above 0 with G x u v = u v / x and h(x) = x^2/2: Dh(x) u = x u, DDh(x)(u, v) = u v, and G' = 0.
+# Counterexample: G = G' = 0 with the same h: DDh is not 0.
 abbrevFm ChristoffelLaw (E : NormedSpace K) (W : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E)
     (DD G G' : ConnectionMap K E) :=
   (Forall (x : Vec E) (i : W x) (u v : Vec E) ->
@@ -225,9 +244,7 @@ Section (G : AbelianGroup) ;
 open group_signs G ;
 
 Schema law_in_group (p q : E) : p - (p + q) = -q :=
-  calc p - (p + q)
-    = p + (-p - q)  by group_neg_add G p q
-    = -q            by group_add_neg_cancel G p (-q) ;
+  calc p - (p + q) = -q by algebra ;
 
 End ;
 
@@ -237,7 +254,8 @@ open normed_signs K ;
 Schema christoffel_moves (E : NormedSpace K) (W : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E)
     (DD G G' : ConnectionMap K E) (g : ChristoffelLaw K E W h D DD G G') (c c' : Path K E) (a b : Scalar)
     (i : (Forall (u : Scalar) (l : a <= u) (l' : u <= b) -> Both (W (c u)) (IsLinear K E E (D (c u)))))
-    : MovedLaw K E (fn (u : Scalar) => D (c u)) (fn (u : Scalar) => (DD (c u)) (c' u)) (alongCurve K E G c c') (alongCurve K E G' (fn (u : Scalar) => h (c u)) (fn (u : Scalar) => (D (c u)) (c' u))) a b :=
+    : MovedLaw K E (fn (u : Scalar) => D (c u)) (fn (u : Scalar) => (DD (c u)) (c' u)) (alongCurve K E G c c')
+      (alongCurve K E G' (fn (u : Scalar) => h (c u)) (fn (u : Scalar) => (D (c u)) (c' u))) a b :=
   (fn (u : Scalar) (l : a <= u) (l' : u <= b) (v : Vec E) =>
     (calc ((fn (u : Scalar) => (DD (c u)) (c' u)) u) v +_E ((fn (u : Scalar) => D (c u)) u) (((alongCurve K E G c c') u) v)
       =_E ((DD (c u)) (c' u)) v +_E (-_E (((DD (c u)) (c' u)) v +_E ((G' (h (c u))) ((D (c u)) (c' u))) ((D (c u)) v)))
@@ -254,9 +272,16 @@ Schema christoffel_moves (E : NormedSpace K) (W : Sets (Vec E)) (h : Fun K E E) 
 
 # ---- for all charts of a curve ----
 
+# M carries the equation with A to that with A' from the time s to t: there are a velocity M' of M and a bound P for both that satisfy MovedLaw.
+# Example: E = R, M u v = e^(-u) v, A = 0 and A' u w = -w.
+# Counterexample: The same M with A = A' = 0.
 abbrevFm MovedBy (E : NormedSpace K) (M A A' : TimeMaps K E) (s t : Scalar) :=
   (Exists (M' : TimeMaps K E) (P : Scalar) *
     Both (0 <= P) (Both (MovesAlong K E M M' s t P) (MovedLaw K E M M' A A' s t))) ;
+
+# On each piece of time between a and b in the charts i and j, the change L i j carries the equation of i to that of j. This gives ChangesKeepTransport.
+# Example: The curve e^u in the positive numbers with the charts t and log t, and the equations V' = 0 and V' = -V.
+# Counterexample: The same changes with the equation V' = 0 in both charts.
 abbrevFm ChangesMove (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop))
     (A : (Pi (i : I) -> TimeMaps K E)) (L : (Pi (i j : I) -> TimeMaps K E)) (a b : Scalar) :=
   (Forall (i j : I) (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b) (c : CoversTimes K I D i s t) (c' : CoversTimes K I D j s t) ->
@@ -264,7 +289,8 @@ abbrevFm ChangesMove (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar
 Schema changes_keep_transport (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop))
     (A : (Pi (i : I) -> TimeMaps K E)) (L : (Pi (i j : I) -> TimeMaps K E)) (a b : Scalar)
     (f : TamePieces K E I D A a b) (h : ChangesMove K E I D A L a b) : ChangesKeepTransport K E I D A L a b :=
-  (fn (i j : I) (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b) (c : CoversTimes K I D i s t) (c' : CoversTimes K I D j s t) (x y : Vec E) (g : Transports K E (A i) s t x y) =>
+  (fn (i j : I) (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b) (c : CoversTimes K I D i s t)
+     (c' : CoversTimes K I D j s t) (x y : Vec E) (g : Transports K E (A i) s t x y) =>
     (exists_elim
       (M'. h1. (exists_elim
           (P. h2. (exists_elim

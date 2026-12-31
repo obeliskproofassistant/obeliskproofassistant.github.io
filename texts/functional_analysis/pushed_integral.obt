@@ -1,0 +1,105 @@
+# texts/functional_analysis/pushed_integral.obt
+# The integral carried over from X to Y by a map phi : X -> Y, and the transformation formula: h is integrable on Y exactly if x -> h(phi(x)) is integrable on X, with the same integral.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the pushforward of a measure and Proposition 2.46.
+#
+# How to read the names (I is an integral on the class L of functions on X as in texts/integration, M is a class of functions on Y, and J gives a number for each function on Y):
+#   IsPushedIntegral J     for each g in M the function x -> g(phi(x)) is integrable on X and has the integral J g
+# Proved:
+# - pushed_is_integral: such a J is an integral on M (IsSimpleIntegral), if M is a class as in IsFunctionClass of product_integral.obt;
+# - pushed_forward: if h has the integral H on Y, then x -> h(phi(x)) has the integral H on X;
+# - transformation_formula: for measurable h also the other way round, if Y has an exhaustion.
+#
+# [WHY] The integrals of texts/integration come from a class of simple functions and not from a measure. So the pushforward is given by its values on a class M, for example the bounded continuous functions.
+# For the integral over a subset W of Y take y -> 1_W(y) h(y) as h: then x -> h(phi(x)) is the function over the set of the x with phi(x) in W.
+# [WHY] An exhaustion (IsExhaustion, exhaustion.obt) is a growing sequence of integrable functions that exceeds each number at each point. For a finite measure the constants 0, 1, 2, ... are one.
+# It takes the place of the truncation to |h| <= n, because "measurable" here only speaks of functions that are cut off by integrable ones.
+use "../integration/exhaustion.obt";
+use "../integration/dominated_convergence.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema falls_below_start (v : (Pi (n : Nat) -> Scalar)) (d : (Forall (n : Nat) -> v (succ n) <= v n)) (n k : Nat) : v (nadd n k) <= v n :=
+  (nat_rec (k. v (nadd n k) <= v n) (fle_refl K (v n)) (k. h. fle_trans K (v (succ (nadd n k))) (v (nadd n k)) (v n) (d (nadd n k)) h) k) ;
+Schema never_above_first (v : (Pi (n : Nat) -> Scalar)) (d : (Forall (n : Nat) -> v (succ n) <= v n)) (n : Nat) : v n <= v zero := (nat_rec (n. v n <= v zero) (fle_refl K (v zero)) (n. h. fle_trans K (v (succ n)) (v n) (v zero) (d n) h) n) ;
+Schema size_of_nonneg (a e : Scalar) (a0 : 0 <= a) (h : a <= e) : |a| <= e := (fabs_le K a e h (fle_trans K (-a) 0 e (fle_eq K (-a) (-a) (-0) 0 (refl (-a)) (calc -0 = 0 by algebra) (fle_neg K 0 a a0)) (fle_trans K 0 a e a0 h))) ;
+Schema falling_tends (v : (Pi (n : Nat) -> Scalar)) (p : (Forall (n : Nat) -> 0 <= v n)) (d : (Forall (n : Nat) -> v (succ n) <= v n)) (l : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (n : Nat) * v n <= e))) : TendsTo K v 0 :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (N. h. exists_intro (N. (Forall (k : Nat) -> |v (nadd N k) - 0| <= e)) N (fn (k : Nat) => transport Scalar (z. |z| <= e) (v (nadd N k)) (v (nadd N k) - 0) (calc v (nadd N k) = v (nadd N k) - 0 by algebra)
+    (size_of_nonneg K (v (nadd N k)) e (p (nadd N k)) (fle_trans K (v (nadd N k)) (v N) e (falls_below_start K v d N k) h)))) (l e e0)) ;
+Schema small_from_limit (v : (Pi (n : Nat) -> Scalar)) (l : TendsTo K v 0) (e : Scalar) (e0 : 0 < e) : (Exists (n : Nat) * v n <= e) :=
+  (exists_elim (N. h. exists_intro (n. v n <= e) (nadd N zero) (fle_trans K (v (nadd N zero)) (|v (nadd N zero)|) e (fle_abs K (v (nadd N zero))) (transport Scalar (z. |z| <= e) (v (nadd N zero) - 0) (v (nadd N zero)) (calc v (nadd N zero) - 0 = v (nadd N zero) by algebra) (h zero)))) (l e e0)) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (Y : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (phi : (Pi (x : X) -> Y)) (M : (Pi (f : (NumFun K Y)) -> prop)) (J : (Pi (f : (NumFun K Y)) -> (rel (ring K)))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: X = [0, 1] with the usual integral, Y the line, phi(x) = x^2, M the bounded continuous functions, and J g the integral of g(y)/(2 sqrt(y)) over 0 < y <= 1.
+# Counterexample: the same with J g the integral of g over [0, 1]: for g(y) = y this is 1/2, and the integral of x^2 is 1/3.
+abbrevFm IsPushedIntegral := (Forall (g : NumFun K Y) (h : M g) -> IntegralIs K X L I (fn (x : X) => g (phi x)) (J g)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (Y : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (phi : (Pi (x : X) -> Y)) (M : (Pi (f : (NumFun K Y)) -> prop)) (J : (Pi (f : (NumFun K Y)) -> (rel (ring K)))) (p : IsPushedIntegral K X Y L I phi M J) (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) ;
+open normed_signs K ;
+let after g := (fn (x : X) => g (phi x)) ;
+let none := (fn (x : X) => False) ;
+Section (c : IsFunctionClass K Y M) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice X (rel (ring K))) ;
+Schema pushed_same : SimpleSame K Y M J :=
+  (fn (f g : NumFun K Y) (h : M f) (e : (Forall (y : Y) -> f y = g y)) =>
+    proof
+      have k : M g by (snd (fst c)) f g h e
+      show Both (M g) (J f = J g) by both (M g) (J f = J g) k (integral_determined em K complete X L I w (after g) (J f) (J g) (integral_is_same em K complete X L I w (after f) (J f) (p f h) (after g) (fn (x : X) => e (phi x))) (p g k))
+    qed) ;
+Schema pushed_sum : SimpleSum K Y M J :=
+  (fn (f g : NumFun K Y) (h : M f) (k : M g) =>
+    proof
+      have s : M (fn (y : Y) => f y + g y) by (fst (snd c)) f g h k
+      show Both (M (fn (y : Y) => f y + g y)) (J (fn (y : Y) => f y + g y) = J f + J g) by both (M (fn (y : Y) => f y + g y)) (J (fn (y : Y) => f y + g y) = J f + J g) s
+        (integral_determined em K complete X L I w (fn (x : X) => f (phi x) + g (phi x)) (J (fn (y : Y) => f y + g y)) (J f + J g) (p (fn (y : Y) => f y + g y) s) (integral_is_sum em K complete X L I w (after f) (J f) (p f h) (after g) (J g) (p g k)))
+    qed) ;
+Schema pushed_multiple : SimpleMultiple K Y M J :=
+  (fn (a : Scalar) (f : NumFun K Y) (h : M f) =>
+    proof
+      have s : M (fn (y : Y) => a * f y) by (fst (snd (snd c))) a f h
+      show Both (M (fn (y : Y) => a * f y)) (J (fn (y : Y) => a * f y) = a * J f) by both (M (fn (y : Y) => a * f y)) (J (fn (y : Y) => a * f y) = a * J f) s
+        (integral_determined em K complete X L I w (fn (x : X) => a * f (phi x)) (J (fn (y : Y) => a * f y)) (a * J f) (p (fn (y : Y) => a * f y) s) (integral_is_multiple em K complete X L I w a (after f) (J f) (p f h)))
+    qed) ;
+Schema pushed_positive : SimplePositive K Y M J := (fn (f : NumFun K Y) (h : M f) (q : (Forall (y : Y) -> 0 <= f y)) => integral_is_nonneg em K complete X L I w (after f) (J f) (p f h) (fn (x : X) => q (phi x))) ;
+Schema pushed_falls : SimpleFalls K Y M J :=
+  (fn (s : (Pi (n : Nat) -> NumFun K Y)) (h : (Forall (n : Nat) -> M (s n))) (z : FallsToZero K Y s) (e : Scalar) (e0 : 0 < e) =>
+    exists_elim (G. g. small_from_limit K (fn (n : Nat) => J (s n))
+        (transport Scalar (t. TendsTo K (fn (n : Nat) => J (s n)) t) G 0 (integral_determined em K complete X L I w (fn (x : X) => 0) G 0 (fst g)
+          (transport Scalar (t. IntegralIs K X L I (fn (x : X) => 0) t) (I (fn (x : X) => 0)) 0 (simple_zero_value K X L I w) (integral_is_simple em K complete X L I w (fn (x : X) => 0) (simple_zero K X L I w)))) (snd g)) e e0)
+      (dominated_convergence em K complete X L I w cc un ux (fn (n : Nat) => after (s n)) (fn (n : Nat) => J (s n)) (fn (n : Nat) => p (s n) (h n)) none (null_empty K X L I w) (after (s zero)) (J (s zero)) (p (s zero) (h zero))
+        (fn (x : X) (t : Not (none x)) (n : Nat) => size_of_nonneg K ((s n) (phi x)) ((s zero) (phi x)) (fst ((fst z) n (phi x))) (never_above_first K (fn (n : Nat) => (s n) (phi x)) (fn (n : Nat) => snd ((fst z) n (phi x))) n))
+        (fn (x : X) => 0) (fn (x : X) (t : Not (none x)) => falling_tends K (fn (n : Nat) => (s n) (phi x)) (fn (n : Nat) => fst ((fst z) n (phi x))) (fn (n : Nat) => snd ((fst z) n (phi x))) ((snd z) (phi x))))) ;
+# See the head of the file.
+Schema pushed_is_integral : IsSimpleIntegral K Y M J :=
+  (both (Both (Both (M (fn (y : Y) => 0)) (SimpleSame K Y M J)) (Both (SimpleSum K Y M J) (SimpleMultiple K Y M J))) (Both (SimpleAbs K Y M) (Both (SimplePositive K Y M J) (SimpleFalls K Y M J)))
+    (both (Both (M (fn (y : Y) => 0)) (SimpleSame K Y M J)) (Both (SimpleSum K Y M J) (SimpleMultiple K Y M J)) (both (M (fn (y : Y) => 0)) (SimpleSame K Y M J) (fst (fst c)) (pushed_same em K complete X Y L I w phi M J p cc c un ux))
+      (both (SimpleSum K Y M J) (SimpleMultiple K Y M J) (pushed_sum em K complete X Y L I w phi M J p cc c un ux) (pushed_multiple em K complete X Y L I w phi M J p cc c un ux)))
+    (both (SimpleAbs K Y M) (Both (SimplePositive K Y M J) (SimpleFalls K Y M J)) (snd (snd (snd c))) (both (SimplePositive K Y M J) (SimpleFalls K Y M J) (pushed_positive em K complete X Y L I w phi M J p cc c un ux) (pushed_falls em K complete X Y L I w phi M J p cc c un ux)))) ;
+End ;
+Section (v : IsSimpleIntegral K Y M J) ;
+# See the head of the file.
+Schema pushed_forward (h : NumFun K Y) (H : Scalar) (i : IntegralIs K Y M J h H) : IntegralIs K X L I (after h) H :=
+  (exists_elim (s. a. exists_elim (G. g. transport Scalar (t. IntegralIs K X L I (after h) t) G H (tends_unique K (fn (N : Nat) => psum K (fn (n : Nat) => J (s n)) N) G H (fst g) (snd a))
+        ((snd g) (after h) none (null_empty K X L I w) (fn (x : X) (t : Not (none x)) (k : SumsBounded K (fn (i : Nat) => |(s i) (phi x)|)) => (snd (fst a)) (phi x) k)))
+      (levi_sum em K complete X L I w cc (fn (n : Nat) => after (s n)) (fn (n : Nat) => J (s n)) (fn (n : Nat) => p (s n) ((fst (fst (fst a))) n)) (fn (n : Nat) => J (fn (y : Y) => |(s n) y|))
+        (fn (n : Nat) => p (fn (y : Y) => |(s n) y|) (simple_abs K Y M J v (s n) ((fst (fst (fst a))) n))) (snd (fst (fst a))))) i) ;
+Section (cy : CountableChoice (Pi (n : Nat) -> NumFun K Y)) (un : UniqueChoice Nat (rel (ring K))) (G : (Pi (n : Nat) -> NumFun K Y)) (gx : IsExhaustion K Y M J G) (h : NumFun K Y) (m : IsMeasurable K Y M J h) ;
+Schema cut_values_bounded (C : Scalar) (a : IntegralIs K X L I (fn (x : X) => |h (phi x)|) C) (n : Nat) (R' : Scalar) (r : IntegralIs K Y M J (fn (y : Y) => |clip K ((G n) y) (h y)|) R') : R' <= C :=
+  (integral_is_monotone em K complete X L I w (fn (x : X) => |clip K ((G n) (phi x)) (h (phi x))|) R' (pushed_forward em K complete X Y L I w phi M J p cc v (fn (y : Y) => |clip K ((G n) y) (h y)|) R' r) (fn (x : X) => |h (phi x)|) C a
+    (fn (x : X) => clip_below_abs K ((G n) (phi x)) ((snd (fst gx)) n (phi x)) (h (phi x)))) ;
+Schema pushed_back (i : IsIntegrable K X L I (after h)) : IsIntegrable K Y M J h :=
+  (exists_elim (H. j. exists_elim (C. a. integrable_by_exhaustion em K complete Y M J v cy un G gx h (fn (n : Nat) => m (G n) ((fst (fst gx)) n) ((snd (fst gx)) n)) C
+      (fn (n : Nat) (R' : Scalar) (r : IntegralIs K Y M J (fn (y : Y) => |clip K ((G n) y) (h y)|) R') => cut_values_bounded em K complete X Y L I w phi M J p cc v cy un G gx h m C a n R' r))
+    (integral_has_abs em K complete X L I w (after h) H j)) i) ;
+# See the head of the file.
+Schema transformation_formula (H : Scalar) : Both (Forall (i : IntegralIs K Y M J h H) -> IntegralIs K X L I (after h) H) (Forall (i : IntegralIs K X L I (after h) H) -> IntegralIs K Y M J h H) :=
+  (both (Forall (i : IntegralIs K Y M J h H) -> IntegralIs K X L I (after h) H) (Forall (i : IntegralIs K X L I (after h) H) -> IntegralIs K Y M J h H) (fn (i : IntegralIs K Y M J h H) => pushed_forward em K complete X Y L I w phi M J p cc v h H i)
+    (fn (i : IntegralIs K X L I (after h) H) => exists_elim (H'. j. transport Scalar (t. IntegralIs K Y M J h t) H' H
+        (integral_determined em K complete X L I w (after h) H' H (pushed_forward em K complete X Y L I w phi M J p cc v h H' j) i) j)
+      (pushed_back em K complete X Y L I w phi M J p cc v cy un G gx h m (exists_intro (H. IntegralIs K X L I (after h) H) H i)))) ;
+End ;
+End ;
+End ;

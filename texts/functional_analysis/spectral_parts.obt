@@ -1,0 +1,420 @@
+# texts/functional_analysis/spectral_parts.obt
+# A family of projections P(r) from two bounded symmetric operators V and B that commute, where B is positive and <x, B x> = 0 only for x = 0: P(r) is the projection
+# onto the vectors on which V - r B is at most 0 (operator_sign.obt). With B = 1 it is the spectral family of V (spectral_family.obt); with other B the family of an
+# operator that is not bounded (unbounded_spectral_family.obt).
+#
+# How to read the names:
+#   weightedLess V B r      x -> V x - r B x
+#   IsProjectionFamily P    each P(r) is symmetric, and P(s) P(r) = P(r) for r <= s
+#   IsWeightedPair V B      the premises on V and B above
+#   GivesWeightedParts      P(r) is the projection onto the part of V - r B
+#   SplitsWeighted V B P    <x, V x> <= r <x, B x> on the range of P(r), and >= on its kernel
+# Proved: weighted_family_exists, and for each family that GivesWeightedParts:
+# - weighted_projection_family, weighted_right_continuous: the ranges grow with r, and P is continuous from the right;
+# - weighted_splits;
+# - weighted_along: P(r) commutes with each symmetric operator that commutes with V and with B.
+# [WHY] A weight B does not change the proof: r < s and y in the range of P(r) and in the kernel of P(s) give s <y, B y> <= <y, V y> <= r <y, B y>, so y = 0.
+# Premises: the existence needs excluded middle, completeness and unique choice, as P(r) x is a function of r and x.
+use "operator_sign.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+# r < s, s u <= v <= r u and u >= 0 give u = 0
+Schema squeezed_square (r s u v : Scalar) (l : r < s) (u0 : 0 <= u) (h : s * u <= v) (k : v <= r * u) : u = 0 :=
+  (or_elim (u <= 0) (0 < u) (u = 0) (i. fle_antisym K u 0 i u0)
+    (i. (false_elim (u = 0)
+        (flt_not_le K 0 ((s - r) * u) (fmul_pos K (s - r) u (fsub_pos K r s l) i)
+          (fle_eq K (s * u + (- (r * u))) ((s - r) * u) (r * u + (- (r * u))) 0 (calc s * u + (- (r * u)) = (s - r) * u by algebra)
+            (calc r * u + (- (r * u)) = 0 by algebra) (fle_add K (s * u) (r * u) (- (r * u)) (fle_trans K (s * u) v (r * u) h k))))))
+    (fle_or_lt K u 0)) ;
+
+# a <= b gives a u <= b u for u >= 0
+Schema factor_le (a b u : Scalar) (u0 : 0 <= u) (h : a <= b) : a * u <= b * u :=
+  fle_eq K (u * a) (a * u) (u * b) (b * u) (calc u * a = a * u by algebra) (calc u * b = b * u by algebra) (fmul_le K a b u u0 h) ;
+
+Schema shifted_below (v r u : Scalar) (h : v - r * u <= 0) : v <= r * u :=
+  fle_eq K (v - r * u + r * u) v (0 + r * u) (r * u) (calc v - r * u + r * u = v by algebra) (calc 0 + r * u = r * u by algebra) (fle_add K (v - r * u) 0 (r * u) h) ;
+Schema shifted_above (v r u : Scalar) (h : 0 <= v - r * u) : r * u <= v :=
+  fle_eq K (0 + r * u) (r * u) (v - r * u + r * u) v (calc 0 + r * u = r * u by algebra) (calc v - r * u + r * u = v by algebra) (fle_add K 0 (v - r * u) (r * u) h) ;
+Schema shifted_below_back (v r u : Scalar) (h : v <= r * u) : v - r * u <= 0 :=
+  fle_eq K (v + (- (r * u))) (v - r * u) (r * u + (- (r * u))) 0 (calc v + (- (r * u)) = v - r * u by algebra) (calc r * u + (- (r * u)) = 0 by algebra)
+    (fle_add K v (r * u) (- (r * u)) h) ;
+
+# |v| <= c u gives v <= c u and -c u <= v
+Schema value_from_bound (v c u : Scalar) (h : |v| <= c * u) : v <= c * u := fle_trans K v (|v|) (c * u) (fle_abs K v) h ;
+Schema value_from_bound_below (v c u : Scalar) (h : |v| <= c * u) : (- c) * u <= v :=
+  fle_eq K (- (c * u)) ((- c) * u) v v (calc - (c * u) = (- c) * u by algebra) (refl v)
+    (negated_bound_below K v (c * u) (fle_trans K (- v) (|v|) (c * u) (fneg_le_abs K v) h)) ;
+
+# |v| <= c u and |w| <= d u give |v - r w| <= (c + |r| d) u
+Schema spectral_weighted_bound (v w c d r u : Scalar) (h : |v| <= c * u) (k : |w| <= d * u) : |v - r * w| <= (c + |r| * d) * u :=
+  (fle_eq K (|v + (- (r * w))|) (|v - r * w|) (c * u + |r| * (d * u)) ((c + |r| * d) * u) (refl (|v - r * w|))
+    (calc c * u + |r| * (d * u) = (c + |r| * d) * u by algebra)
+    (fle_trans K (|v + (- (r * w))|) (|v| + | - (r * w)|) (c * u + |r| * (d * u)) (fabs_triangle K v (- (r * w)))
+      (fle_add_both K (|v|) (c * u) (| - (r * w)|) (|r| * (d * u)) h
+        (transport Scalar (z. z <= |r| * (d * u)) (|r| * |w|) (| - (r * w)|)
+          (eq_trans Scalar (|r| * |w|) (|r * w|) (| - (r * w)|) (eq_sym Scalar (|r * w|) (|r| * |w|) (fabs_mul K r w)) (eq_sym Scalar (| - (r * w)|) (|r * w|) (fabs_neg K (r * w))))
+          (fmul_le K (|w|) (d * u) (|r|) (fabs_nonneg K r) k))))) ;
+
+# d = v - r u > 0 and s = r + e with u e <= d/2 give d <= d/2, so d/2 <= 0
+Schema half_step_too_small (v r u : Scalar) (u0 : 0 <= u) (i : r * u < v) (h : (Forall (s : Scalar) (l : r < s) -> v <= s * u)) : half * (v - r * u) <= 0 :=
+  (exists_elim
+    (e. k. (fle_eq K (v + (- (r * u + half * (v - r * u)))) (half * (v - r * u)) (r * u + half * (v - r * u) + (- (r * u + half * (v - r * u)))) 0
+        (calc v + (- (r * u + half * (v - r * u)))
+          = 1 * (v - r * u) - half * (v - r * u)              by algebra
+          = (half + half) * (v - r * u) - half * (v - r * u)  by sym fhalf_and_half K
+          = half * (v - r * u)                                by algebra)
+        (calc r * u + half * (v - r * u) + (- (r * u + half * (v - r * u))) = 0 by algebra)
+        (fle_add K v (r * u + half * (v - r * u)) (- (r * u + half * (v - r * u)))
+          (fle_trans K v (r * u + u * e) (r * u + half * (v - r * u))
+            (fle_eq K v v ((r + e) * u) (r * u + u * e) (refl v) (calc (r + e) * u = r * u + u * e by algebra)
+              (h (r + e) (flt_eq K (0 + r) r (e + r) (r + e) (calc 0 + r = r by algebra) (calc e + r = r + e by algebra) (flt_add K 0 e r (fst k)))))
+            (fle_eq K (u * e + r * u) (r * u + u * e) (half * (v - r * u) + r * u) (r * u + half * (v - r * u))
+              (calc u * e + r * u = r * u + u * e by algebra) (calc half * (v - r * u) + r * u = r * u + half * (v - r * u) by algebra)
+              (fle_add K (u * e) (half * (v - r * u)) (r * u) (snd k)))))))
+    (short_enough K u u0 (half * (v - r * u)) (fhalf_of_pos K (v - r * u) (fsub_pos K (r * u) v i)))) ;
+
+# v <= s u for all s > r gives v <= r u, for u >= 0
+Schema below_from_above (v r u : Scalar) (u0 : 0 <= u) (h : (Forall (s : Scalar) (l : r < s) -> v <= s * u)) : v <= r * u :=
+  (or_elim (v <= r * u) (r * u < v) (v <= r * u) (i. i)
+    (i. (false_elim (v <= r * u)
+        (flt_not_le K 0 (half * (v - r * u)) (fhalf_of_pos K (v - r * u) (fsub_pos K (r * u) v i))
+          (half_step_too_small K v r u u0 i h))))
+    (fle_or_lt K v (r * u))) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Family := (Pi (r : Real) -> Operator E) ;
+
+# <u, a - b> = 0 gives <u, a> = <u, b>
+Schema equal_right_products (u a b : Vec) (h : inner u (vsub E a b) =_C 0_C) : inner u a =_C inner u b :=
+  group_sub_zero C (inner u a) (inner u b) (calc inner u a -_C inner u b =_C inner u (vsub E a b) by sym inner_sub_right E u a b =_C 0_C by h) ;
+Schema equal_left_products (a b u : Vec) (h : inner (vsub E a b) u =_C 0_C) : inner a u =_C inner b u :=
+  group_sub_zero C (inner a u) (inner b u) (calc inner a u -_C inner b u =_C inner (vsub E a b) u by sym inner_sub_left E a b u =_C 0_C by h) ;
+
+Schema less_nothing (x : Vec) : vsub E x 0 = x := (calc x - 0 = x by algebra) ;
+
+# the projection onto a subset that has parts is symmetric
+Schema parts_operator_symmetric (M : Subset (vectors E)) (P : Op) (g : GivesParts E M P) : SymmetricOperator E P :=
+  (fn (x y : Vec) =>
+    (eq_trans Complex (inner (P x) y) (inner (P x) (P y)) (inner x (P y))
+      (equal_right_products E (P x) y (P y)
+        (orthogonal_flip (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E))
+          (vsub E y (P y)) (P x) ((snd (g y)) (P x) (fst (g x)))))
+      (eq_sym Complex (inner x (P y)) (inner (P x) (P y)) (equal_left_products E x (P x) (P y) ((snd (g x)) (P y) (fst (g y))))))) ;
+
+# <y, W y> <= 0 gives W y = 0, for the modulus W of X
+Schema modulus_zero_value (X : Op) (b : IsBoundedSymmetric E X) (W : Op) (i : IsOperatorModulus E X W) (y : Vec) (h : formValue E W y <=_R 0_R) : W y = 0 :=
+  (exists_elim
+    (c. k. (square_definite E (W y)
+        (squeezed_to_zero Reals (sqnorm (W y)) (c *_R c +_R 1_R) (formValue E W y) 0_R (square_nonneg E (W y))
+          (fst (next_pos Reals (c *_R c) (fmul_nonneg Reals c c (fst k) (fst k)))) (fle_refl Reals 0_R)
+          (positive_square_small E W (fst (fst i)) (c *_R c +_R 1_R) (fst (next_pos Reals (c *_R c) (fmul_nonneg Reals c c (fst k) (fst k))))
+            (fn (x : Vec) => root_bounded E (fn (x : Vec) => X (X x)) W (fst i) (c *_R c) (fn (x : Vec) => square_bounded E X (fst b) c (fst k) (snd k) x) x) y)
+          (calc formValue E W y +_R 0_R
+            =_R 0_R +_R 0_R  by fle_antisym Reals (formValue E W y) 0_R h (form_value_nonneg E W (fst (fst i)) y) in Real
+            =_R 0_R          by gzero_left R 0_R))))
+    (snd b)) ;
+
+Schema commutes_back (S U : Op) (c : Commute (vectors E) S U) : Commute (vectors E) U S := (fn (x : Vec) => eq_sym Vec (S (U x)) (U (S x)) (c x)) ;
+
+Schema twice_in_both (P Q : Op) (h : (Forall (x : Vec) -> P (P x) = P x)) (x : Vec) : vsub E (P (P x)) (Q (P (P x))) = vsub E (P x) (Q (P x)) :=
+  eq_map Vec Vec (v. vsub E v (Q v)) (P (P x)) (P x) (h x) ;
+
+# y orthogonal to the part of X with <y, X y> <= 0 is 0
+Schema perp_part_zero (X : Op) (b : IsBoundedSymmetric E X) (W : Op) (i : IsOperatorModulus E X W) (y : Vec) (q : (PerpOf E (NonpositivePart E X)) y)
+    (h : formValue E X y <=_R 0_R) : y = 0 :=
+  proof
+    have e : W y = X y by part_perp_same E X (fst b) W i y q
+    have z : formValue E W y <=_R 0_R by transport Vec (v. fhalf Reals *_R Cross E y v <=_R 0_R) (X y) (W y) (eq_sym Vec (W y) (X y) e) h
+    have o : W y = 0 by modulus_zero_value E X b W i y z
+    have d : W y + X y = 0 by (calc W y + X y = W y + W y by sym e at X y = 0 + W y by o = 0 + 0 by o = 0 by gzero_left (vectors E) 0)
+    show y = 0 by ip_definite E y ((q y) (part_member E X W i y d))
+  qed ;
+
+# ---- families of projections ----
+
+# Each P(r) is symmetric, and P(s)(P(r) x) = P(r) x for r <= s. With r = s this says that P(r) is a projection.
+# Example: on R^2, P(r) = 0 for r < 2, P(r)(x1, x2) = (x1, 0) for 2 <= r < 3 and P(r) = 1 for 3 <= r.
+# Counterexample: P(r) = 1 for r < 0 and P(r) = 0 for r >= 0, as the ranges do not grow.
+abbrevFm IsProjectionFamily (P : Family) :=
+  Both (Forall (r : Real) -> SymmetricOperator E (P r)) (Forall (r s : Real) (l : r <=_R s) (x : Vec) -> (P s) ((P r) x) = (P r) x) ;
+
+# If P(s) x = x for all s > r, then P(r) x = x: the family is continuous from the right.
+# Example: the family of IsProjectionFamily.
+# Counterexample: P(r) = 0 for r <= 0 and P(r) = 1 for r > 0.
+abbrevFm IsRightContinuous (P : Family) := (Forall (r : Real) (x : Vec) (h : (Forall (s : Real) (l : r <_Reals s) -> (P s) x = x)) -> (P r) x = x) ;
+
+# P(r)(P(s) x) = P(r) x for r <= s
+Schema family_absorbs (P : Family) (f : IsProjectionFamily E P) (r s : Real) (l : r <=_R s) (x : Vec) : (P r) ((P s) x) = (P r) x :=
+  (equal_from_products E ((P r) ((P s) x)) ((P r) x)
+    (fn (z : Vec) =>
+      (calc inner ((P r) ((P s) x)) z
+        =_C inner ((P s) x) ((P r) z)  by (((fst f) r) ((P s) x)) z
+        =_C inner x ((P s) ((P r) z))  by (((fst f) s) x) ((P r) z)
+        =_C inner x ((P r) z)          by (snd f) r s l z in Vec
+        =_C inner ((P r) x) z          by sym (((fst f) r) x) z))) ;
+
+# P(r) x - P(s)(P(r) x) and x - P(r) x are in the kernels
+Schema rest_in_kernel (P : Family) (f : IsProjectionFamily E P) (r : Real) (x : Vec) : (P r) (vsub E x ((P r) x)) = 0 :=
+  calc (P r) (vsub E x ((P r) x))
+    = vsub E ((P r) x) ((P r) ((P r) x))  by symmetric_sub E (P r) ((fst f) r) x ((P r) x)
+    = vsub E ((P r) x) ((P r) x)          by (snd f) r r (fle_refl Reals r) x at (P r) ((P r) x)
+    = 0                                   by group_neg_right (vectors E) ((P r) x) ;
+
+# P(r)(P(r) x) = P(r) x
+Schema family_twice (P : Family) (f : IsProjectionFamily E P) (r : Real) (x : Vec) : (P r) ((P r) x) = (P r) x := (snd f) r r (fle_refl Reals r) x ;
+
+# ---- V - r B ----
+
+# x -> V x - r B x
+# Example: V(x1, x2) = (2 x1, 3 x2) on R^2, B x = x and r = 2: (x1, x2) -> (0, x2).
+abbrevTerm weightedLess (V B : Op) (r : Real) : Op := (fn (x : Vec) => vsub E (V x) (complex r \Scaling B x)) ;
+
+# V and B are symmetric and bounded and commute, B is positive, and <y, B y> <= 0 only for y = 0.
+# Example: each bounded symmetric V, with B x = x.
+# Counterexample: V x = x and B(x1, x2) = (x1, 0) on R^2, for y = (0, 1).
+abbrevFm IsWeightedPair (V B : Op) :=
+  Both (Both (IsBoundedSymmetric E V) (IsBoundedSymmetric E B))
+    (Both (Commute (vectors E) V B) (Both (IsPositive E B) (Forall (y : Vec) (h : formValue E B y <=_R 0_R) -> y = 0))) ;
+
+Schema weighted_symmetric (V B : Op) (v : SymmetricOperator E V) (b : SymmetricOperator E B) (r : Real) : SymmetricOperator E (weightedLess E V B r) :=
+  symmetric_minus E V (fn (x : Vec) => complex r \Scaling B x) v (symmetric_real_multiple E r B b) ;
+
+# <x, V x - r B x> = <x, V x> - r <x, B x>
+Schema weighted_value (V B : Op) (v : SymmetricOperator E V) (b : SymmetricOperator E B) (r : Real) (x : Vec)
+    : formValue E (weightedLess E V B r) x =_R formValue E V x -_R r *_R formValue E B x :=
+  calc formValue E (weightedLess E V B r) x
+    =_R formValue E V x -_R formValue E (fn (x : Vec) => complex r \Scaling B x) x
+        by form_value_minus E V (fn (x : Vec) => complex r \Scaling B x) v (symmetric_real_multiple E r B b) x
+    =_R formValue E V x -_R r *_R formValue E B x  by form_value_multiple E r B b x ;
+
+Schema weighted_bounded (V B : Op) (v : IsBoundedSymmetric E V) (b : IsBoundedSymmetric E B) (r : Real) : IsBoundedSymmetric E (weightedLess E V B r) :=
+  (both (SymmetricOperator E (weightedLess E V B r)) (Exists (c : Real) * Both (0_R <=_R c) (FormWithin E (weightedLess E V B r) c))
+    (weighted_symmetric E V B (fst v) (fst b) r)
+    (exists_elim
+      (c. k. (exists_elim
+          (d. l. (exists_intro (c. Both (0_R <=_R c) (FormWithin E (weightedLess E V B r) c)) (c +_R fabs Reals r *_R d)
+              (both (0_R <=_R c +_R fabs Reals r *_R d) (FormWithin E (weightedLess E V B r) (c +_R fabs Reals r *_R d))
+                (fadd_nonneg Reals c (fabs Reals r *_R d) (fst k) (fmul_nonneg Reals (fabs Reals r) d (fabs_nonneg Reals r) (fst l)))
+                (fn (x : Vec) =>
+                  (transport Real (z. fabs Reals z <=_R (c +_R fabs Reals r *_R d) *_R sqnorm x) (formValue E V x -_R r *_R formValue E B x)
+                    (formValue E (weightedLess E V B r) x)
+                    (eq_sym Real (formValue E (weightedLess E V B r) x) (formValue E V x -_R r *_R formValue E B x) (weighted_value E V B (fst v) (fst b) r x))
+                    (spectral_weighted_bound Reals (formValue E V x) (formValue E B x) c d r (sqnorm x) ((snd k) x) ((snd l) x)))))))
+          (snd b)))
+      (snd v))) ;
+
+# an operator that commutes with V and B commutes with V - r B
+Schema weighted_commutes (V B S : Op) (s : SymmetricOperator E S) (c : Commute (vectors E) S V) (d : Commute (vectors E) S B) (r : Real)
+    : Commute (vectors E) S (weightedLess E V B r) :=
+  (fn (x : Vec) =>
+    (calc S (vsub E (V x) (complex r \Scaling B x))
+      = vsub E (S (V x)) (S (complex r \Scaling B x))  by symmetric_sub E S s (V x) (complex r \Scaling B x)
+      = vsub E (V (S x)) (S (complex r \Scaling B x))  by c x
+      = vsub E (V (S x)) (complex r \Scaling S (B x))  by symmetric_multiples E S s (complex r) (B x)
+      = vsub E (V (S x)) (complex r \Scaling B (S x))  by d x)) ;
+
+# <x, V x> <= r <x, B x> where P(r) x = x, and r <x, B x> <= <x, V x> where P(r) x = 0.
+# Example: V(x1, x2) = (2 x1, 3 x2) on R^2, B x = x and the family of IsProjectionFamily.
+# Counterexample: the same family and B with V(x1, x2) = (3 x1, 2 x2).
+abbrevFm SplitsWeighted (V B : Op) (P : Family) :=
+  Both (Forall (r : Real) (x : Vec) (e : (P r) x = x) -> formValue E V x <=_R r *_R formValue E B x)
+    (Forall (r : Real) (x : Vec) (e : (P r) x = 0) -> r *_R formValue E B x <=_R formValue E V x) ;
+
+# Each symmetric operator that commutes with V and with B commutes with W.
+# Example: W = V B.
+# Counterexample: V x = B x = x and W(x1, x2) = (x1, 0) on R^2: C(x1, x2) = (x2, x1) commutes with V and B and not with W.
+abbrevFm CommutesWithPair (V B W : Op) :=
+  (Forall (S : Op) (s : SymmetricOperator E S) (c : Commute (vectors E) S V) (d : Commute (vectors E) S B) -> Commute (vectors E) S W) ;
+
+# P(r) is the projection onto the part of V - r B.
+# Example: V(x1, x2) = (2 x1, 3 x2) on R^2, B x = x and the family of IsProjectionFamily.
+abbrevFm GivesWeightedParts (V B : Op) (P : Family) := (Forall (r : Real) -> GivesParts E (NonpositivePart E (weightedLess E V B r)) (P r)) ;
+
+# V - r B has a modulus for each r.
+# Example: each weighted pair on a Hilbert space (moduli_exist).
+abbrevFm HasModuli (V B : Op) := (Forall (r : Real) -> (Exists (W : Op) * IsOperatorModulus E (weightedLess E V B r) W)) ;
+
+End ;
+
+Section (E : InnerProductSpace) (V B : Operator E) (b : IsWeightedPair E V B) (m : HasModuli E V B) (P : (Pi (r : el (Rx E)) -> Operator E))
+    (g : GivesWeightedParts E V B P) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+
+# ---- the family: P(r) is the projection onto the part of V - r B ----
+
+Schema weighted_part_subspace (r : Real) : SubspaceOf E (NonpositivePart E (weightedLess E V B r)) :=
+  exists_elim (W. i. part_subspace E (weightedLess E V B r) (weighted_bounded E V B (fst (fst b)) (snd (fst b)) r) W i) (m r) ;
+
+# P(r) x = x says that x is in the part, and P(r) x = 0 that x is orthogonal to it
+Schema fixed_in_part (r : Real) (x : Vec) (e : (P r) x = x) : (NonpositivePart E (weightedLess E V B r)) x :=
+  transport Vec (v. (NonpositivePart E (weightedLess E V B r)) v) ((P r) x) x e (fst ((g r) x)) ;
+
+Schema part_is_fixed (r : Real) (x : Vec) (p : (NonpositivePart E (weightedLess E V B r)) x) : (P r) x = x :=
+  (part_unique E (NonpositivePart E (weightedLess E V B r)) (weighted_part_subspace E V B b m P g r) x x ((P r) x)
+    (part_of_member E (NonpositivePart E (weightedLess E V B r)) x p) (g r x)) ;
+
+Schema killed_is_perp (r : Real) (x : Vec) (e : (P r) x = 0) : (PerpOf E (NonpositivePart E (weightedLess E V B r))) x :=
+  (transport Vec (v. (PerpOf E (NonpositivePart E (weightedLess E V B r))) v) (vsub E x ((P r) x)) x
+    (calc vsub E x ((P r) x) = vsub E x 0 by e = x by less_nothing E x) (snd ((g r) x))) ;
+
+Schema weighted_splits : SplitsWeighted E V B P :=
+  (both (Forall (r : Real) (x : Vec) (e : (P r) x = x) -> formValue E V x <=_R r *_R formValue E B x)
+    (Forall (r : Real) (x : Vec) (e : (P r) x = 0) -> r *_R formValue E B x <=_R formValue E V x)
+    (fn (r : Real) (x : Vec) (e : (P r) x = x) =>
+      (shifted_below Reals (formValue E V x) r (formValue E B x)
+        (transport Real (v. v <=_R 0_R) (formValue E (weightedLess E V B r) x) (formValue E V x -_R r *_R formValue E B x)
+          (weighted_value E V B (fst (fst (fst b))) (fst (snd (fst b))) r x)
+          (part_value_below E (weightedLess E V B r) (weighted_symmetric E V B (fst (fst (fst b))) (fst (snd (fst b))) r) x (fixed_in_part E V B b m P g r x e)))))
+    (fn (r : Real) (x : Vec) (e : (P r) x = 0) =>
+      (exists_elim
+        (W. i. (shifted_above Reals (formValue E V x) r (formValue E B x)
+            (transport Real (v. 0_R <=_R v) (formValue E (weightedLess E V B r) x) (formValue E V x -_R r *_R formValue E B x)
+              (weighted_value E V B (fst (fst (fst b))) (fst (snd (fst b))) r x)
+              (part_perp_value_above E (weightedLess E V B r) (weighted_symmetric E V B (fst (fst (fst b))) (fst (snd (fst b))) r) W i x (killed_is_perp E V B b m P g r x e)))))
+        (m r)))) ;
+
+Schema weighted_along (r : Real) : CommutesWithPair E V B (P r) :=
+  (fn (S : Op) (s : SymmetricOperator E S) (c : Commute (vectors E) S V) (d : Commute (vectors E) S B) =>
+    (projection_commutes E (NonpositivePart E (weightedLess E V B r)) (weighted_part_subspace E V B b m P g r) (P r) (g r) S s
+      (fn (x : Vec) (p : (NonpositivePart E (weightedLess E V B r)) x) =>
+        part_invariant E (weightedLess E V B r) S s (weighted_commutes E V B S s c d r) x p))) ;
+
+Schema weighted_projection_symmetric (r : Real) : SymmetricOperator E (P r) :=
+  parts_operator_symmetric E (NonpositivePart E (weightedLess E V B r)) (P r) (g r) ;
+
+# P(r) maps into the part, so P(r)(P(r) x) = P(r) x
+Schema weighted_twice (r : Real) (x : Vec) : (P r) ((P r) x) = (P r) x := part_is_fixed E V B b m P g r ((P r) x) (fst ((g r) x)) ;
+
+Schema weighted_rest_killed (r : Real) (x : Vec) : (P r) (vsub E x ((P r) x)) = 0 :=
+  calc (P r) (vsub E x ((P r) x))
+    = vsub E ((P r) x) ((P r) ((P r) x))  by symmetric_sub E (P r) (weighted_projection_symmetric E V B b m P g r) x ((P r) x)
+    = vsub E ((P r) x) ((P r) x)          by weighted_twice E V B b m P g r x at (P r) ((P r) x)
+    = 0                                   by group_neg_right (vectors E) ((P r) x) ;
+
+# V and B commute with P(r), so P(r) and P(s) commute
+Schema first_commutes (r : Real) : Commute (vectors E) V (P r) :=
+  (weighted_along E V B b m P g r) V (fst (fst (fst b))) (fn (x : Vec) => refl (V (V x))) (fst (snd b)) ;
+Schema second_commutes (r : Real) : Commute (vectors E) B (P r) :=
+  (weighted_along E V B b m P g r) B (fst (snd (fst b))) (commutes_back E V B (fst (snd b))) (fn (x : Vec) => refl (B (B x))) ;
+Schema projections_commute (r s : Real) : Commute (vectors E) (P r) (P s) :=
+  ((weighted_along E V B b m P g s) (P r) (weighted_projection_symmetric E V B b m P g r) (commutes_back E V (P r) (first_commutes E V B b m P g r))
+    (commutes_back E B (P r) (second_commutes E V B b m P g r))) ;
+
+# y with P(r) y = y and P(s) y = 0 is 0 for r < s
+Schema weighted_between (r s : Real) (l : r <_Reals s) (y : Vec) (e : (P r) y = y) (e' : (P s) y = 0) : y = 0 :=
+  ((snd (snd (snd b))) y
+    (fle_of_eq Reals (formValue E B y) 0_R
+      (squeezed_square Reals r s (formValue E B y) (formValue E V y) l (form_value_nonneg E B (fst (snd (snd b))) y)
+        ((snd (weighted_splits E V B b m P g)) s y e') ((fst (weighted_splits E V B b m P g)) r y e)))) ;
+
+# for r < s the vector y = P(r) x - P(s)(P(r) x) has P(r) y = y and P(s) y = 0, so it is 0
+Schema weighted_grow_strictly (r s : Real) (l : r <_Reals s) (x : Vec) : (P s) ((P r) x) = (P r) x :=
+  (eq_sym Vec ((P r) x) ((P s) ((P r) x))
+    (group_sub_zero (vectors E) ((P r) x) ((P s) ((P r) x))
+      (weighted_between E V B b m P g r s l (vsub E ((P r) x) ((P s) ((P r) x)))
+        (calc (P r) (vsub E ((P r) x) ((P s) ((P r) x)))
+          = vsub E ((P r) ((P r) x)) ((P r) ((P s) ((P r) x)))
+              by symmetric_sub E (P r) (weighted_projection_symmetric E V B b m P g r) ((P r) x) ((P s) ((P r) x))
+          = vsub E ((P r) ((P r) x)) ((P s) ((P r) ((P r) x)))  by (projections_commute E V B b m P g r s) ((P r) x)
+          = vsub E ((P r) x) ((P s) ((P r) x))                  by twice_in_both E (P r) (P s) (fn (x : Vec) => weighted_twice E V B b m P g r x) x)
+        (weighted_rest_killed E V B b m P g s ((P r) x))))) ;
+
+Schema weighted_grow (r s : Real) (l : r <=_R s) (x : Vec) : (P s) ((P r) x) = (P r) x :=
+  (or_elim (r =_R s) (r ≠_R s) ((P s) ((P r) x) = (P r) x)
+    (e. transport Real (t. (P t) ((P r) x) = (P r) x) r s e (weighted_twice E V B b m P g r x))
+    (n. weighted_grow_strictly E V B b m P g r s (both (r <=_R s) (r ≠_R s) l n) x)
+    (feq_or_ne Reals r s)) ;
+
+Schema weighted_projection_family : IsProjectionFamily E P :=
+  (both (Forall (r : Real) -> SymmetricOperator E (P r)) (Forall (r s : Real) (l : r <=_R s) (x : Vec) -> (P s) ((P r) x) = (P r) x)
+    (fn (r : Real) => weighted_projection_symmetric E V B b m P g r) (fn (r s : Real) (l : r <=_R s) (x : Vec) => weighted_grow E V B b m P g r s l x)) ;
+
+# y = x - P(r) x is in the range of P(s) for all s > r, so <y, V y> <= r <y, B y>; and y is orthogonal to the part of V - r B
+Schema weighted_right_continuous : IsRightContinuous E P :=
+  (fn (r : Real) (x : Vec) (h : (Forall (s : Real) (l : r <_Reals s) -> (P s) x = x)) =>
+    (eq_sym Vec x ((P r) x)
+      (group_sub_zero (vectors E) x ((P r) x)
+        (exists_elim
+          (W. i. (perp_part_zero E (weightedLess E V B r) (weighted_bounded E V B (fst (fst b)) (snd (fst b)) r) W i (vsub E x ((P r) x)) (snd ((g r) x))
+              (transport Real (v. v <=_R 0_R) (formValue E V (vsub E x ((P r) x)) -_R r *_R formValue E B (vsub E x ((P r) x)))
+                (formValue E (weightedLess E V B r) (vsub E x ((P r) x)))
+                (eq_sym Real (formValue E (weightedLess E V B r) (vsub E x ((P r) x)))
+                  (formValue E V (vsub E x ((P r) x)) -_R r *_R formValue E B (vsub E x ((P r) x)))
+                  (weighted_value E V B (fst (fst (fst b))) (fst (snd (fst b))) r (vsub E x ((P r) x))))
+                (shifted_below_back Reals (formValue E V (vsub E x ((P r) x))) r (formValue E B (vsub E x ((P r) x)))
+                  (below_from_above Reals (formValue E V (vsub E x ((P r) x))) r (formValue E B (vsub E x ((P r) x)))
+                    (form_value_nonneg E B (fst (snd (snd b))) (vsub E x ((P r) x)))
+                    (fn (s : Real) (l : r <_Reals s) =>
+                      ((fst (weighted_splits E V B b m P g)) s (vsub E x ((P r) x))
+                        (calc (P s) (vsub E x ((P r) x))
+                          = vsub E ((P s) x) ((P s) ((P r) x))  by symmetric_sub E (P s) (weighted_projection_symmetric E V B b m P g s) x ((P r) x)
+                          = vsub E x ((P s) ((P r) x))          by h s l
+                          = vsub E x ((P r) x)                  by weighted_grow_strictly E V B b m P g r s l x))))))))
+          (m r))))) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Family := (Pi (r : Real) -> Operator E) ;
+
+# What is proved about the family of a weighted pair.
+# Example: V(x1, x2) = (2 x1, 3 x2) on R^2, B x = x and the family of IsProjectionFamily.
+abbrevFm IsWeightedFamily (V B : Op) (P : Family) :=
+  Both (Both (IsProjectionFamily E P) (IsRightContinuous E P)) (Both (SplitsWeighted E V B P) (Forall (r : Real) -> CommutesWithPair E V B (P r))) ;
+
+Schema parts_are_weighted_family (V B : Op) (b : IsWeightedPair E V B) (m : HasModuli E V B) (P : Family) (g : GivesWeightedParts E V B P) : IsWeightedFamily E V B P :=
+  (both (Both (IsProjectionFamily E P) (IsRightContinuous E P)) (Both (SplitsWeighted E V B P) (Forall (r : Real) -> CommutesWithPair E V B (P r)))
+    (both (IsProjectionFamily E P) (IsRightContinuous E P) (weighted_projection_family E V B b m P g) (weighted_right_continuous E V B b m P g))
+    (both (SplitsWeighted E V B P) (Forall (r : Real) -> CommutesWithPair E V B (P r)) (weighted_splits E V B b m P g)
+      (fn (r : Real) => weighted_along E V B b m P g r))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Family := (Pi (r : Real) -> Operator E) ;
+
+Schema unique_choice_for_vectors (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) : UniqueChoice Vec Vec :=
+  (fn (U : (Pi (x : Vec) -> (Pi (y : Vec) -> prop))) (h : (Forall (x : Vec) -> (Exists (y : Vec) * Both ((U x) y) (Forall (z : Vec) (k : (U x) z) -> z = y)))) =>
+    (exists_elim
+      (F. f. (exists_intro (g. (Forall (x : Vec) -> (U x) (g x))) (fn (x : Vec) => F (pair (r. Vec) 0_R x)) (fn (x : Vec) => f (pair (r. Vec) 0_R x))))
+      ((uc (fn (q : (Sigma (r : Real) * Vec)) (y : Vec) => (U (snd q)) y)) (fn (q : (Sigma (r : Real) * Vec)) => h (snd q))))) ;
+
+Schema moduli_exist (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (V B : Op) (b : IsWeightedPair E V B) : HasModuli E V B :=
+  (fn (r : Real) => operator_modulus_exists em E uc h (weightedLess E V B r) (weighted_bounded E V B (fst (fst b)) (snd (fst b)) r)) ;
+
+Schema weighted_part_exists (h : HilbertSpace E) (V B : Op) (b : IsWeightedPair E V B) (m : HasModuli E V B) (r : Real) (x : Vec)
+    : (Exists (u : Vec) * Both (PartIn E (NonpositivePart E (weightedLess E V B r)) x u)
+        (Forall (z : Vec) (k : PartIn E (NonpositivePart E (weightedLess E V B r)) x z) -> z = u)) :=
+  (exists_elim
+    (W. i. (orthogonal_decomposition em E h (NonpositivePart E (weightedLess E V B r))
+        (part_closed E (weightedLess E V B r) (weighted_bounded E V B (fst (fst b)) (snd (fst b)) r) W i)
+        (part_subspace E (weightedLess E V B r) (weighted_bounded E V B (fst (fst b)) (snd (fst b)) r) W i) x))
+    (m r)) ;
+
+Schema weighted_parts_exist (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (h : HilbertSpace E) (V B : Op) (b : IsWeightedPair E V B) (m : HasModuli E V B)
+    : (Exists (P : Family) * GivesWeightedParts E V B P) :=
+  (exists_elim
+    (F. f. (exists_intro (P. GivesWeightedParts E V B P) (fn (r : Real) (x : Vec) => F (pair (r. Vec) r x)) (fn (r : Real) (x : Vec) => f (pair (r. Vec) r x))))
+    ((uc (fn (q : (Sigma (r : Real) * Vec)) (u : Vec) => PartIn E (NonpositivePart E (weightedLess E V B (fst q))) (snd q) u))
+      (fn (q : (Sigma (r : Real) * Vec)) => weighted_part_exists em E h V B b m (fst q) (snd q)))) ;
+
+# Each weighted pair on a Hilbert space has a family.
+Schema weighted_family_exists (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (h : HilbertSpace E) (V B : Op) (b : IsWeightedPair E V B)
+    : (Exists (P : Family) * IsWeightedFamily E V B P) :=
+  ((fn (m : HasModuli E V B) =>
+     (exists_elim (P. g. (exists_intro (P. IsWeightedFamily E V B P) P (parts_are_weighted_family E V B b m P g))) (weighted_parts_exist em E uc h V B b m)))
+    (moduli_exist em E (unique_choice_for_vectors em E uc) h V B b)) ;
+
+End ;

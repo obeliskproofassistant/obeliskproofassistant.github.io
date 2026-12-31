@@ -26,15 +26,17 @@ open normed_signs K ;
 
 # ---- (x, v) |-> (x, cv) slows the geodesic field down ----
 
+# The map (x, v) to (x, c v): the same place with c times the velocity.
+# Example: E = R and c = 2: (1, 3) goes to (1, 6).
 abbrevTerm slowerVelocity (c : Scalar) : Fun K (normedProduct K E E) (normedProduct K E E) :=
   (pairMap K (normedProduct K E E) E E (firstMap K E E)
-    (mapAfter K (normedProduct K E E) E E (homothety K E c) (secondMap K E E))) ;
+    (mapAfter K (normedProduct K E E) E E (multiplyBy K E c) (secondMap K E E))) ;
 Schema slower_velocity_linear (c : Scalar)
     : IsLinear K (normedProduct K E E) (normedProduct K E E) (slowerVelocity K E c) :=
   (pair_linear K (normedProduct K E E) E E (firstMap K E E)
-    (mapAfter K (normedProduct K E E) E E (homothety K E c) (secondMap K E E))
+    (mapAfter K (normedProduct K E E) E E (multiplyBy K E c) (secondMap K E E))
     (first_linear K E E)
-    (linear_compose K (normedProduct K E E) E E (homothety K E c) (secondMap K E E) (homothety_linear K E c)
+    (linear_compose K (normedProduct K E E) E E (multiplyBy K E c) (secondMap K E E) (homothety_linear K E c)
       (second_linear K E E))) ;
 Schema slower_norm (c : Scalar) (c0 : 0 <= c) (c1 : c <= 1) (x v : Vec E) : |x|_E + |c v|_E <= |x|_E + |v|_E :=
   (transport Scalar (z. |x|_E + z <= |x|_E + |v|_E) (|c| * |v|_E) (|c v|_E)
@@ -44,35 +46,7 @@ Schema slower_norm (c : Scalar) (c0 : 0 <= c) (c1 : c <= 1) (x v : Vec E) : |x|_
       (fle_eq K (|x|_E + c * |v|_E) (|x|_E + c * |v|_E) (|x|_E + c * |v|_E + (1 - c) * |v|_E)
         (|x|_E + |v|_E)
         (refl (|x|_E + c * |v|_E))
-        (calc |x|_E + c * |v|_E + (1 - c) * |v|_E
-          = |v|_E + |x|_E
-              by (calc |x|_E + c * |v|_E + (1 - c) * |v|_E
-                = |v|_E * c + |x|_E + (1 - c) * |v|_E
-                    by (calc |x|_E + c * |v|_E
-                      = |x|_E + |v|_E * c  by rmul_comm Ring c (|v|_E)
-                      = |v|_E * c + |x|_E  by gcomm Group (|x|_E) (|v|_E * c))
-                = |v|_E * c + |x|_E + (|v|_E + (-(|v|_E * c)))
-                    by (calc (1 + (-c)) * |v|_E
-                      = 1 * |v|_E + (-c) * |v|_E  by ring_distrib_right Ring 1 (-c) (|v|_E)
-                      = |v|_E + (-c) * |v|_E      by rone_left Ring (|v|_E)
-                      = |v|_E + (-(|v|_E * c))
-                          by (calc (-c) * |v|_E
-                            = -(c * |v|_E)  by ring_neg_mul Ring c (|v|_E)
-                            = -(|v|_E * c)  by rmul_comm Ring c (|v|_E)))
-                = |v|_E * c + (|x|_E + (|v|_E + (-(|v|_E * c))))
-                    by gassoc Group (|v|_E * c) (|x|_E) (|v|_E + (-(|v|_E * c)))
-                = |v|_E * c + (|v|_E + (-(|v|_E * c) + |x|_E))
-                    by (calc |x|_E + (|v|_E + (-(|v|_E * c)))
-                      = |v|_E + (|x|_E + (-(|v|_E * c)))  by ring_add_left_comm Ring (|x|_E) (|v|_E) (-(|v|_E * c))
-                      = |v|_E + (-(|v|_E * c) + |x|_E)    by gcomm Group (|x|_E) (-(|v|_E * c)))
-                = |v|_E + (|v|_E * c + (-(|v|_E * c) + |x|_E))
-                    by ring_add_left_comm Ring (|v|_E * c) (|v|_E) (-(|v|_E * c) + |x|_E)
-                = |v|_E + |x|_E
-                    by (calc |v|_E * c + (-(|v|_E * c) + |x|_E)
-                      = |v|_E * c + (-(|v|_E * c)) + |x|_E  by sym gassoc Group (|v|_E * c) (-(|v|_E * c)) (|x|_E)
-                      = 0 + |x|_E                           by group_neg_right Group (|v|_E * c)
-                      = |x|_E                               by gzero_left Group (|x|_E)))
-          = |x|_E + |v|_E  by sym gcomm Group (|x|_E) (|v|_E))
+        (calc |x|_E + c * |v|_E + (1 - c) * |v|_E = |x|_E + |v|_E by algebra)
         (fle_add_nonneg K (|x|_E + c * |v|_E) ((1 - c) * |v|_E)
           (fmul_nonneg K (1 - c) (|v|_E) (fsub_nonneg K c 1 c1) (norm_nonneg K E v)))))) ;
 Schema slower_velocity_shortens (c : Scalar) (c0 : 0 <= c) (c1 : c <= 1)
@@ -150,13 +124,29 @@ Schema spray_slows (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : I
 
 # ---- the domain and the map ----
 
+# The geodesic with the start p and the velocity v lasts until the time 1, stays in W, and arrives with the state q, a pair of a place and a velocity.
+# Example: E = R, A(x, v) = -v^2/x on the numbers above 0, p = 1 and v = 3/2: q = (2, 3/4).
+# Counterexample: The same with v = -1: the geodesic sqrt(1 - 2 t) ends at the time 1/2.
 abbrevFm Lands (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p v : Vec E) (q : PairOf K E E) :=
   Runs K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 (vpair K E E p v) q ;
+
+# The pairs (p, v) whose geodesic lasts until the time 1 and stays in W.
+# Example: A(x, v) = -v^2/x on the numbers above 0: the pairs with v > -p/2.
+# Counterexample: (1, -1) for this A.
 abbrevTerm FlowSet (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) : Sets (PairOf K E E) :=
   (fn (z : PairOf K E E) =>
     (Exists (q : PairOf K E E) * Runs K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 z q)) ;
+
+# The velocities v at the point p whose geodesic lasts until the time 1: the domain of the exponential map at p.
+# Example: E = W and A = 0: all of E.
+# Counterexample: A(x, v) = -v^2/x on the numbers above 0 and p = 1: only the v > -1/2.
 abbrevTerm ExpSet (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p : Vec E) : Sets (Vec E) :=
   (fn (v : Vec E) => (Exists (q : PairOf K E E) * Lands K E W A p v q)) ;
+
+# e is the exponential map at the point p: for each velocity v whose geodesic lasts until the time 1, e(v) is the point that it reaches then. Nothing is
+# said about the other v.
+# Example: A = 0 on R^n: e(v) = p + v. For A(x, v) = -v^2/x on the numbers above 0 and p = 1: sqrt(1 + 2 v).
+# Counterexample: e(v) = 1 + v for the second A and p = 1.
 abbrevFm IsExpMap (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p : Vec E) (e : Fun K E E) :=
   (Forall (v : Vec E) (m : (ExpSet K E W A p) v) ->
     (Exists (u : Vec E) * Lands K E W A p v (vpair K E E (e v) u))) ;
@@ -242,6 +232,8 @@ End ;
 Section (K : OrderedField) (E : (NormedSpace K)) ;
 open normed_signs K ;
 
+# The map v to the first part of g(p, v), for a map g of pairs. If g sends each state to the one at the time 1, it is the exponential map at p.
+# Example: g(p, v) = (p + v, v) on R: v to p + v.
 abbrevTerm endPlace (g : Fun K (normedProduct K E E) (normedProduct K E E)) (p : Vec E) : Fun K E E :=
   (fn (v : Vec E) => fst (g (vpair K E E p v))) ;
 Schema start_pairs_apply (hE : FiniteLike K E) : AlwaysApplies K (normedProduct K E E) :=
@@ -276,6 +268,9 @@ Schema end_place_lands (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
     : IsExpMap K E W A p (endPlace K E g p) :=
   (fn (v : Vec E) (m : (ExpSet K E W A p) v) =>
     lands_somewhere K E W A p v (g (vpair K E E p v)) ((e (vpair K E E p v)) m)) ;
+
+# e is the exponential map at p, and it is smooth on its domain ExpSet.
+# Example: A(x, v) = -v^2/x on the numbers above 0 and p = 1: e(v) = sqrt(1 + 2 v) for v > -1/2.
 abbrevFm IsSmoothExpMap (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p : Vec E) (e : Fun K E E) :=
   Both (IsExpMap K E W A p e) (IsSmooth K E E (ExpSet K E W A p) e) ;
 
@@ -413,17 +408,9 @@ Schema drift_moved (x y a x' y' a' : Vec E) (e : x =_E x') (f : y =_E y') (g : a
                 (-_E (c a'))
                 (eq_map (Vec E) (Vec E) (hole. -_E hole) ((c - 0) a') (c a')
                   (eq_map Scalar (Vec E) (hole. hole \Scaling_E a') (c - 0) c
-                    (calc c + (-0)
-                      = c + 0  by ring_neg_zero Ring
-                      = c      by group_zero_right Group c))))
-          =_E x' +_E (-_E y' +_E (-_E (c a')))  by gassoc (vecs E) x' (-_E y') (-_E (c a'))
-          =_E x' +_E (-_E (c a') +_E (-_E y'))  by gcomm (vecs E) (-_E y') (-_E (c a'))
-          =_E -_E (c a') +_E (x' +_E (-_E y'))  by vector_left_comm K E x' (-_E (c a')) (-_E y'))
-    =_E x' -_E y' -_E c a'
-        by sym (calc x' +_E (-_E y') +_E (-_E (c a'))
-          =_E x' +_E (-_E y' +_E (-_E (c a')))  by gassoc (vecs E) x' (-_E y') (-_E (c a'))
-          =_E x' +_E (-_E (c a') +_E (-_E y'))  by gcomm (vecs E) (-_E y') (-_E (c a'))
-          =_E -_E (c a') +_E (x' +_E (-_E y'))  by vector_left_comm K E x' (-_E (c a')) (-_E y')) ;
+                    (calc c + (-0) = c by algebra))))
+          =_E -_E (c a') +_E (x' +_E (-_E y'))  by algebra)
+    =_E x' -_E y' -_E c a'  by algebra ;
 Schema run_starts (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p v : Vec E) (q : PairOf K E E)
     (Z : Path K (normedProduct K E E)) (C N : Scalar)
     (r : IsRun K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 (vpair K E E p v) q Z C N)
@@ -456,26 +443,7 @@ Schema exponential_straight (E : NormedSpace K) (complete : SupremumLaw K) (W : 
         c)
       (place_drift K E W A p v q Z C N r c c0 c1)
       (fle_of_eq K ((c - 0) * (C * (c - 0) + 0)) (c * (C * c + 0))
-        (calc (c - 0) * (C * (c - 0) + 0)
-          = C * (c * c)
-              by (calc (c - 0) * (C * (c - 0) + 0)
-                = c * (C * (c - 0) + 0)
-                    by (calc c + (-0)
-                      = c + 0  by ring_neg_zero Ring
-                      = c      by group_zero_right Group c)
-                = c * (C * c)
-                    by (calc C * (c - 0) + 0
-                      = C * c + 0
-                          by (eq_map Scalar Scalar (hole. C * hole) (c - 0) c
-                            (calc c + (-0)
-                              = c + 0  by ring_neg_zero Ring
-                              = c      by group_zero_right Group c)) at C * (c - 0)
-                      = C * c      by group_zero_right Group (C * c))
-                = C * (c * c)            by ring_mul_left_comm Ring c C c)
-          = c * (C * c + 0)
-              by sym (calc c * (C * c + 0)
-                = c * (C * c)  by group_zero_right Group (C * c)
-                = C * (c * c)  by ring_mul_left_comm Ring c C c))))) ;
+        (calc (c - 0) * (C * (c - 0) + 0) = c * (C * c + 0) by algebra)))) ;
 Schema derivative_on_set (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E))
     (A : Fun K (normedProduct K E E) E)
     (tame : LocallyTame K (normedProduct K E E) (cylinder K E E W) (sprayField K E A)) (s : IsSpray K E W A)
@@ -497,11 +465,6 @@ End ;
 Section (K : OrderedField) (E : (NormedSpace K)) ;
 open normed_signs K ;
 
-Schema scaled_apart (c : Scalar) (c0 : 0 < c) (x y : Vec E) (e : c x =_E c y) : x =_E y :=
-  calc x
-    =_E inv c \Scaling_E (c x)  by scaled_back K E x (inv c) c (finv_left K c (fpos_ne_zero K c c0))
-    =_E inv c \Scaling_E (c y)  by e at c x
-    =_E y                    by sym scaled_back K E y (inv c) c (finv_left K c (fpos_ne_zero K c c0)) ;
 Schema identity_near_zero (S : Sets (Vec E)) (o : IsNormOpen K E S) (z : S 0_E) (D : Fun K E E)
     (l : IsLinear K E E D) (h : (Forall (v : Vec E) (m : S v) -> D v =_E v)) (v : Vec E) : D v =_E v :=
   (exists_elim
@@ -544,6 +507,10 @@ open normed_signs K ;
 
 # ---- normal coordinates ----
 
+# The exponential map e at p has a smooth inverse near the vector 0. Its values are the normal coordinates at p, up to the choice of a basis of the
+# tangent space.
+# Example: A(x, v) = -v^2/x on the numbers above 0, p = 1 and e(v) = sqrt(1 + 2 v): the inverse is x to (x^2 - 1)/2.
+# Counterexample: A constant map e, which is no exponential map unless E = 0.
 abbrevFm HasNormalCoordinates (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p : Vec E) (e : Fun K E E) :=
   (Exists (D : MapField K E E E) * HasSmoothLocalInverse K E E (ExpSet K E W A p) 0_E e D) ;
 

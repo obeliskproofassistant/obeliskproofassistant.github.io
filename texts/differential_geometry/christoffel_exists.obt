@@ -19,8 +19,13 @@ open normed_signs K ;
 
 # ---- the derivative of the form ----
 
+# The map x to ((x, v), w), for fixed vectors v and w: the place at which the metric, seen as a map of three variables, has the value g x v w.
+# Example: E = R, v = 1 and w = 2: at x = 5 the triple (5, 1, 2).
 abbrevTerm formPlace (E : NormedSpace K) (v w : Vec E) : Fun K E (normedProduct K (normedProduct K E E) E) :=
   pairMap K E (normedProduct K E E) E (withSecondPoint K E E v) (constantMap K E E w) ;
+
+# The linear map u to ((u, 0), 0): how the place ((x, v), w) moves if only x moves, in the direction u.
+# Example: E = R: 3 goes to (3, 0, 0).
 abbrevTerm placeMoves (E : NormedSpace K) : Fun K E (normedProduct K (normedProduct K E E) E) :=
   pairMap K E (normedProduct K E E) E (onFirstSlot K E E) (zeroMap K E E) ;
 Schema place_field (E : NormedSpace K) (V : Sets (Vec E)) (v w : Vec E)
@@ -45,7 +50,11 @@ Schema place_derivative (E : NormedSpace K) (V : Sets (Vec E))
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
     (d : IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) N M)
     (v w : Vec E)
-    : IsDerivativeField K E (fieldNormed K) V (mapAfter K E (normedProduct K (normedProduct K E E) E) (fieldNormed K) N (formPlace K E v w)) (fn (x : Vec E) => mapAfter K E (normedProduct K (normedProduct K E E) E) (fieldNormed K) (M ((formPlace K E v w) x)) (placeMoves K E)) :=
+    : IsDerivativeField K E (fieldNormed K) V
+      (mapAfter K E (normedProduct K (normedProduct K E E) E) (fieldNormed K) N (formPlace K E v w))
+      (fn (x : Vec E) =>
+         mapAfter K E (normedProduct K (normedProduct K E E) E) (fieldNormed K) (M ((formPlace K E v w) x))
+           (placeMoves K E)) :=
   (chain_field K E
     (normedProduct K (normedProduct K E E) E)
     (fieldNormed K)
@@ -86,7 +95,10 @@ Schema field_value_smooth (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLik
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
     (d : IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) N M)
     (v w : Vec E) (c : Vec (normedProduct K (normedProduct K E E) E))
-    : IsSmooth K E (fieldNormed K) V (mapAfter K E (normedProduct K (normedProduct K E E) E) (fieldNormed K) (along K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K) M c) (formPlace K E v w)) :=
+    : IsSmooth K E (fieldNormed K) V
+      (mapAfter K E (normedProduct K (normedProduct K E E) E) (fieldNormed K)
+         (along K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K)
+            M c) (formPlace K E v w)) :=
   (fn (k : Nat) =>
     (place_value_class K E V hE o v w k
       (along K
@@ -107,10 +119,18 @@ Schema field_value_smooth (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLik
          k)
         c))) ;
 
+# The form g as a family of maps: for each pair (x, v) the map w to g x v w.
+# Example: g x v w = x^2 v w on R at the pair (2, 3): w to 12 w.
 abbrevTerm formAtPair (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar))
     : MapField K (normedProduct K E E) E (fieldNormed K) := (fn (p : PairOf K E E) => (g (fst p)) (snd p)) ;
+
+# For a fixed vector w, the family of the maps v to g x v w, one for each point x.
+# Example: g x v w = x^2 v w on R and w = 3: at x the map v to 3 x^2 v.
 abbrevTerm formInFirst (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar)) (w : Vec E)
     : MapField K E E (fieldNormed K) := (fn (x v : Vec E) => ((g x) v) w) ;
+
+# The form g as one map of three variables: ((x, v), w) to g x v w.
+# Example: g x v w = x^2 v w on R: (2, 3, 1) goes to 12.
 abbrevTerm totalForm (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar))
     : Fun K (normedProduct K (normedProduct K E E) E) (fieldNormed K) :=
   evaluated K (normedProduct K E E) E (fieldNormed K) (formAtPair K E g) ;
@@ -122,7 +142,8 @@ Schema first_form_class (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike 
     (fn (v : Vec E) => (((snd (fst m)) v) w) k)) ;
 Schema total_form_smooth (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
     (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g)
-    : IsSmooth K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) :=
+    : IsSmooth K (normedProduct K (normedProduct K E E) E) (fieldNormed K)
+      (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) :=
   (fn (k : Nat) =>
     (evaluated_class K (normedProduct K E E) E (fieldNormed K)
       (snd (snd (finite_like_product K E E hE hE)))
@@ -134,32 +155,68 @@ Schema total_form_smooth (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike
       (fn (p : Vec (normedProduct K E E)) (i : (cylinder K E E V) p) =>
         metric_linear_right K E V g m (fst p) i (snd p))
       (fn (w : Vec E) => first_form_class K E V hE o g m w k))) ;
+
+# The function x to D x u, for a family D of maps from E to the numbers and a fixed direction u.
+# Example: D x u = 2 x u on R and u = 3: x to 6 x.
 abbrevTerm atDirection (E : NormedSpace K) (D : MapField K E E (fieldNormed K)) (u : Vec E)
     : Fun K E (fieldNormed K) := (fn (x : Vec E) => (D x) u) ;
+
+# The family x, u to M (P x) (m u). If M is the derivative of a function on S and m the derivative of the map P from E to S, this is the derivative of
+# the function after P.
+# Example: M y s = 2 y s (the derivative of y^2), P x = x + 1 and m u = u on R: 2 (x + 1) u.
 abbrevTerm movedField (E S : NormedSpace K) (M : MapField K S S (fieldNormed K)) (P m : Fun K E S)
     : MapField K E E (fieldNormed K) := (fn (x u : Vec E) => (M (P x)) (m u)) ;
+
+# The numbers dg x u v w, taken from the derivative M of the form as a map of three variables: M at the place ((x, v), w), in the direction ((u, 0), 0).
+# Example: g x v w = x^2 v w on R: 2 x u v w.
 abbrevTerm changeOfForm (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
     : (Pi (x u v w : Vec E) -> Scalar) :=
   (fn (x u v w : Vec E) =>
     ((movedField K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E)) x) u) ;
+
+# The function x to g x v w, for fixed vectors v and w. In coordinates these are the g_ij.
+# Example: g x v w = x^2 v w on R with v = w = 1: x^2.
 abbrevTerm formValue (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar)) (v w : Vec E)
     : Fun K E (fieldNormed K) := (fn (x : Vec E) => ((g x) v) w) ;
+
+# The family x, u to dg x u v w, for fixed vectors v and w: the derivative of the function x to g x v w.
+# Example: dg x u v w = 2 x u v w on R with v = w = 1: at x the map u to 2 x u.
 abbrevTerm changeField (E : NormedSpace K) (dg : (Pi (x u v w : Vec E) -> Scalar)) (v w : Vec E)
     : MapField K E E (fieldNormed K) := (fn (x u : Vec E) => (((dg x) u) v) w) ;
+
+# The function x to dg x u v w, for fixed vectors u, v and w.
+# Example: dg x u v w = 2 x u v w on R with u = v = w = 1: 2 x.
 abbrevTerm changeValue (E : NormedSpace K) (dg : (Pi (x u v w : Vec E) -> Scalar)) (u v w : Vec E)
     : Fun K E (fieldNormed K) := atDirection K E (changeField K E dg v w) u ;
+
+# dg gives the derivatives of the form g on V: for all v and w, the function x to g x v w has at each x of V the derivative u to dg x u v w.
+# Example: g x v w = x^2 v w and dg x u v w = 2 x u v w on R.
+# Counterexample: The same g with dg = 0.
 abbrevFm FormFields (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
     (dg : (Pi (x u v w : Vec E) -> Scalar)) :=
   (Forall (v w : Vec E) ->
     IsDerivativeField K E (fieldNormed K) V (formValue K E g v w) (changeField K E dg v w)) ;
+
+# For all u, v and w, the number dg x u v w depends smoothly on x in V.
+# Example: dg x u v w = 2 x u v w on R.
+# Counterexample: dg x u v w = |x| u v w on V = R.
 abbrevFm FormFieldsSmooth (E : NormedSpace K) (V : Sets (Vec E)) (dg : (Pi (x u v w : Vec E) -> Scalar)) :=
   (Forall (u v w : Vec E) -> IsSmooth K E (fieldNormed K) V (changeValue K E dg u v w)) ;
+
+# dg is the derivative of the form g on V, and is smooth: dg x u v w is the derivative of x to g x v w in the direction u.
+# Example: g x v w = x^2 v w and dg x u v w = 2 x u v w on R.
+# Counterexample: g x v w = |x| v w on V = R has no such dg.
 abbrevFm IsFormDerivative (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
     (dg : (Pi (x u v w : Vec E) -> Scalar)) := Both (FormFields K E V g dg) (FormFieldsSmooth K E V dg) ;
 Schema total_at_place (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar)) (v w : Vec E)
-    : Id (Fun K E (fieldNormed K)) (mapAfter K E (normedProduct K (normedProduct K E E) E) (fieldNormed K) (totalForm K E g) (formPlace K E v w)) (formValue K E g v w) :=
+    : Id (Fun K E (fieldNormed K))
+      (mapAfter K E (normedProduct K (normedProduct K E E) E) (fieldNormed K) (totalForm K E g) (formPlace K E v w))
+      (formValue K E g v w) :=
   refl (formValue K E g v w) ;
+
+# The family of maps u to M ((x, v), w) ((u, 0), 0): changeOfForm for fixed v and w, written as a composition of maps.
+# Example: M the derivative of ((x, v), w) to x^2 v w on R, with v = w = 1: at x the map u to 2 x u.
 abbrevTerm fieldAtPlace (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
     (v w : Vec E) : MapField K E E (fieldNormed K) :=
@@ -172,6 +229,9 @@ abbrevTerm fieldAtPlace (E : NormedSpace K)
 Schema moved_field (E S : NormedSpace K) (M : MapField K S S (fieldNormed K)) (P m : Fun K E S)
     : Id (MapField K E E (fieldNormed K)) (fn (x : Vec E) => mapAfter K E S (fieldNormed K) (M (P x)) m) (movedField K E S M P m) :=
   refl (movedField K E S M P m) ;
+
+# The function x to M (P x) (m u), for a fixed direction u (see movedField).
+# Example: M y s = 2 y s, P x = x + 1, m u = u and u = 1 on R: 2 (x + 1).
 abbrevTerm movedValue (E S : NormedSpace K) (M : MapField K S S (fieldNormed K)) (P m : Fun K E S) (u : Vec E)
     : Fun K E (fieldNormed K) := atDirection K E (movedField K E S M P m) u ;
 Schema moved_value (E S : NormedSpace K) (M : MapField K S S (fieldNormed K)) (P m : Fun K E S) (u : Vec E)
@@ -180,12 +240,15 @@ Schema moved_value (E S : NormedSpace K) (M : MapField K S S (fieldNormed K)) (P
 Schema change_field_of (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
     (v w : Vec E)
-    : Id (MapField K E E (fieldNormed K)) (movedField K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E)) (changeField K E (changeOfForm K E M) v w) :=
+    : Id (MapField K E E (fieldNormed K))
+      (movedField K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E))
+      (changeField K E (changeOfForm K E M) v w) :=
   refl (movedField K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E)) ;
 Schema field_moved (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
     (v w : Vec E)
-    : Id (MapField K E E (fieldNormed K)) (fieldAtPlace K E M v w) (movedField K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E)) :=
+    : Id (MapField K E E (fieldNormed K)) (fieldAtPlace K E M v w)
+      (movedField K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E)) :=
   moved_field K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E) ;
 Schema field_at_place (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
@@ -196,6 +259,9 @@ Schema field_at_place (E : NormedSpace K)
     (changeField K E (changeOfForm K E M) v w)
     (field_moved K E M v w)
     (change_field_of K E M v w)) ;
+
+# The function x to M ((x, v), w) ((u, 0), 0), for fixed u, v and w, written as a composition of maps. So its smoothness follows from that of M.
+# Example: M the derivative of ((x, v), w) to x^2 v w on R, with u = v = w = 1: 2 x.
 abbrevTerm valueAtPlace (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
     (u v w : Vec E) : Fun K E (fieldNormed K) :=
@@ -212,12 +278,15 @@ abbrevTerm valueAtPlace (E : NormedSpace K)
 Schema value_moved (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
     (u v w : Vec E)
-    : Id (Fun K E (fieldNormed K)) (valueAtPlace K E M u v w) (movedValue K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E) u) :=
+    : Id (Fun K E (fieldNormed K)) (valueAtPlace K E M u v w)
+      (movedValue K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E) u) :=
   moved_value K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E) u ;
 Schema change_value_of (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
     (u v w : Vec E)
-    : Id (Fun K E (fieldNormed K)) (movedValue K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E) u) (changeValue K E (changeOfForm K E M) u v w) :=
+    : Id (Fun K E (fieldNormed K))
+      (movedValue K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E) u)
+      (changeValue K E (changeOfForm K E M) u v w) :=
   (eq_map (MapField K E E (fieldNormed K)) (Fun K E (fieldNormed K)) (D. atDirection K E D u)
     (movedField K E (normedProduct K (normedProduct K E E) E) M (formPlace K E v w) (placeMoves K E))
     (changeField K E (changeOfForm K E M) v w)
@@ -243,7 +312,8 @@ Schema same_field_of (E : NormedSpace K) (V : Sets (Vec E)) (f f' : Fun K E (fie
     (transport (Fun K E (fieldNormed K)) (z. IsDerivativeField K E (fieldNormed K) V z D) f f' e d)) ;
 Schema change_is_derivative (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
-    (d : IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) M)
+    (d : IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K)
+       (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) M)
     : FormFields K E V g (changeOfForm K E M) :=
   (fn (v w : Vec E) =>
     (same_field_of K E V
@@ -261,7 +331,8 @@ Schema change_is_derivative (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u
 Schema change_is_smooth (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
     (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
-    (d : IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) M)
+    (d : IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K)
+       (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) M)
     : FormFieldsSmooth K E V (changeOfForm K E M) :=
   (fn (u v w : Vec E) (k : Nat) =>
     (class_of_same_map K E (fieldNormed K) V k (valueAtPlace K E M u v w)
@@ -270,6 +341,10 @@ Schema change_is_smooth (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike 
       ((field_value_smooth K E V hE o (totalForm K E g) (total_form_smooth K E V hE o g m) M d v w
          ((placeMoves K E) u))
         k))) ;
+
+# The form g has a smooth derivative dg on V.
+# Example: g x v w = x^2 v w on R.
+# Counterexample: g x v w = |x| v w on V = R.
 abbrevFm FormHasDerivative (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar)) :=
   (Exists (dg : (Pi (x u v w : Vec E) -> Scalar)) * IsFormDerivative K E V g dg) ;
 Schema form_derivative_is (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
@@ -280,13 +355,18 @@ Schema form_derivative_is (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w
 Schema has_derivative_from (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
     (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K))
-    (d : IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) M)
+    (d : IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K)
+       (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) M)
     : FormHasDerivative K E V g :=
   (form_derivative_is K E V g (changeOfForm K E M) (change_is_derivative K E V g M d)
     (change_is_smooth K E V hE o g m M d)) ;
 Schema total_has_derivative (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
     (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g)
-    : (Exists (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (fieldNormed K)) * IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) M) :=
+    :
+      (Exists
+         (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E)
+            (fieldNormed K)) * IsDerivativeField K (normedProduct K (normedProduct K E E) E) (fieldNormed K)
+         (cylinder K (normedProduct K E E) E (cylinder K E E V)) (totalForm K E g) M) :=
   (exists_elim
     (M. d. (exists_intro
         (M. (IsDerivativeField K
@@ -328,7 +408,13 @@ Schema same_changes (E : NormedSpace K) (V : Sets (Vec E)) (o : IsNormOpen K E V
 
 End ;
 
-Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V)) (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E V g)) (dg : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (d : (IsFormDerivative K E V g dg)) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V))
+  (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))
+  (m : (IsMetric K E V g))
+  (dg :
+     (Pi (x : (el (vecs E))) ->
+        (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))))
+  (d : (IsFormDerivative K E V g dg)) ;
 open normed_signs K ;
 
 Schema change_symmetric (x : Vec E) (i : V x) (u v w : Vec E) : (((dg x) u) v) w = (((dg x) u) w) v :=
@@ -403,6 +489,8 @@ open normed_signs K ;
 
 # ---- the lowered symbols ----
 
+# The number (a + b - c)/2.
+# Example: a = 3, b = 2 and c = 1 give 2.
 abbrevTerm half3 (a b c : Scalar) : Scalar := half * (a + b + (0 - c)) ;
 Schema same_half3 (a b c a' b' c' : Scalar) (p : a = a') (q : b = b') (r : c = c')
     : half3 K a b c = half3 K a' b' c' :=
@@ -412,292 +500,47 @@ Schema same_half3 (a b c a' b' c' : Scalar) (p : a = a') (q : b = b') (r : c = c
     = half3 K a' b' c'  by r ;
 Schema halves_add (h a b c a' b' c' : Scalar)
     : h * (a + a' + (b + b') + (0 - (c + c'))) = h * (a + b + (0 - c)) + h * (a' + b' + (0 - c')) :=
-  calc h * (a + a' + (b + b') + (0 + (-(c + c'))))
-    = a * h + (a' * h + (b * h + (b' * h + (-(c * h) + (-(c' * h))))))
-        by (calc h * (a + a' + (b + b') + (0 + (-(c + c'))))
-          = h * (a + (a' + (b + (b' + (-c + (-c'))))))
-              by (calc a + a' + (b + b') + (0 + (-(c + c')))
-                = a + (a' + (b + b')) + (-c + (-c'))
-                    by (calc a + a' + (b + b') + (0 + (-(c + c')))
-                      = a + (a' + (b + b')) + (0 + (-(c + c')))  by gassoc Group a a' (b + b')
-                      = a + (a' + (b + b')) + (-c + (-c'))
-                          by (calc 0 + (-(c + c'))
-                            = 0 + (-c + (-c'))  by group_neg_add Group c c'
-                            = -c + (-c')        by gzero_left Group (-c + (-c'))))
-                = a + (a' + (b + b') + (-c + (-c')))    by gassoc Group a (a' + (b + b')) (-c + (-c'))
-                = a + (a' + (b + (b' + (-c + (-c')))))
-                    by (calc a' + (b + b') + (-c + (-c'))
-                      = a' + (b + b' + (-c + (-c')))    by gassoc Group a' (b + b') (-c + (-c'))
-                      = a' + (b + (b' + (-c + (-c'))))  by gassoc Group b b' (-c + (-c'))))
-          = h * a + h * (a' + (b + (b' + (-c + (-c')))))
-              by rdistrib Ring h a (a' + (b + (b' + (-c + (-c')))))
-          = a * h + h * (a' + (b + (b' + (-c + (-c')))))                    by rmul_comm Ring h a
-          = a * h + (a' * h + (b * h + (b' * h + (-(c * h) + (-(c' * h))))))
-              by (calc h * (a' + (b + (b' + (-c + (-c')))))
-                = h * a' + h * (b + (b' + (-c + (-c'))))
-                    by rdistrib Ring h a' (b + (b' + (-c + (-c'))))
-                = a' * h + h * (b + (b' + (-c + (-c'))))                  by rmul_comm Ring h a'
-                = a' * h + (b * h + (b' * h + (-(c * h) + (-(c' * h)))))
-                    by (calc h * (b + (b' + (-c + (-c'))))
-                      = h * b + h * (b' + (-c + (-c')))              by rdistrib Ring h b (b' + (-c + (-c')))
-                      = b * h + h * (b' + (-c + (-c')))              by rmul_comm Ring h b
-                      = b * h + (b' * h + (-(c * h) + (-(c' * h))))
-                          by (calc h * (b' + (-c + (-c')))
-                            = h * b' + h * (-c + (-c'))          by rdistrib Ring h b' (-c + (-c'))
-                            = b' * h + h * (-c + (-c'))          by rmul_comm Ring h b'
-                            = b' * h + (-(c * h) + (-(c' * h)))
-                                by (calc h * (-c + (-c'))
-                                  = h * (-c) + h * (-c')    by rdistrib Ring h (-c) (-c')
-                                  = -(c * h) + h * (-c')
-                                      by (calc h * (-c)
-                                        = -(h * c)  by ring_mul_neg Ring h c
-                                        = -(c * h)  by rmul_comm Ring h c)
-                                  = -(c * h) + (-(c' * h))
-                                      by (calc h * (-c')
-                                        = -(h * c')  by ring_mul_neg Ring h c'
-                                        = -(c' * h)  by rmul_comm Ring h c'))))))
-    = h * (a + b + (0 + (-c))) + h * (a' + b' + (0 + (-c')))
-        by sym (calc h * (a + b + (0 + (-c))) + h * (a' + b' + (0 + (-c')))
-          = a * h + (b * h + (-(c * h))) + (a' * h + (b' * h + (-(c' * h))))
-              by (calc h * (a + b + (0 + (-c))) + h * (a' + b' + (0 + (-c')))
-                = a * h + (b * h + (-(c * h))) + h * (a' + b' + (0 + (-c')))
-                    by (calc h * (a + b + (0 + (-c)))
-                      = h * (a + (b + (-c)))
-                          by (calc a + b + (0 + (-c))
-                            = a + b + (-c)    by gzero_left Group (-c)
-                            = a + (b + (-c))  by gassoc Group a b (-c))
-                      = h * a + h * (b + (-c))        by rdistrib Ring h a (b + (-c))
-                      = a * h + h * (b + (-c))        by rmul_comm Ring h a
-                      = a * h + (b * h + (-(c * h)))
-                          by (calc h * (b + (-c))
-                            = h * b + h * (-c)    by rdistrib Ring h b (-c)
-                            = b * h + h * (-c)    by rmul_comm Ring h b
-                            = b * h + (-(c * h))
-                                by (calc h * (-c)
-                                  = -(h * c)  by ring_mul_neg Ring h c
-                                  = -(c * h)  by rmul_comm Ring h c)))
-                = a * h + (b * h + (-(c * h))) + (a' * h + (b' * h + (-(c' * h))))
-                    by (calc h * (a' + b' + (0 + (-c')))
-                      = h * (a' + (b' + (-c')))
-                          by (calc a' + b' + (0 + (-c'))
-                            = a' + b' + (-c')    by gzero_left Group (-c')
-                            = a' + (b' + (-c'))  by gassoc Group a' b' (-c'))
-                      = h * a' + h * (b' + (-c'))        by rdistrib Ring h a' (b' + (-c'))
-                      = a' * h + h * (b' + (-c'))        by rmul_comm Ring h a'
-                      = a' * h + (b' * h + (-(c' * h)))
-                          by (calc h * (b' + (-c'))
-                            = h * b' + h * (-c')    by rdistrib Ring h b' (-c')
-                            = b' * h + h * (-c')    by rmul_comm Ring h b'
-                            = b' * h + (-(c' * h))
-                                by (calc h * (-c')
-                                  = -(h * c')  by ring_mul_neg Ring h c'
-                                  = -(c' * h)  by rmul_comm Ring h c'))))
-          = a * h + (b * h + (-(c * h)) + (a' * h + (b' * h + (-(c' * h)))))
-              by gassoc Group (a * h) (b * h + (-(c * h))) (a' * h + (b' * h + (-(c' * h))))
-          = a * h + (a' * h + (b * h + (b' * h + (-(c * h) + (-(c' * h))))))
-              by (calc b * h + (-(c * h)) + (a' * h + (b' * h + (-(c' * h))))
-                = b * h + (-(c * h) + (a' * h + (b' * h + (-(c' * h)))))
-                    by gassoc Group (b * h) (-(c * h)) (a' * h + (b' * h + (-(c' * h))))
-                = b * h + (a' * h + (b' * h + (-(c * h) + (-(c' * h)))))
-                    by (calc -(c * h) + (a' * h + (b' * h + (-(c' * h))))
-                      = a' * h + (-(c * h) + (b' * h + (-(c' * h))))
-                          by group_left_comm Group (-(c * h)) (a' * h) (b' * h + (-(c' * h)))
-                      = a' * h + (b' * h + (-(c * h) + (-(c' * h))))
-                          by group_left_comm Group (-(c * h)) (b' * h) (-(c' * h)))
-                = a' * h + (b * h + (b' * h + (-(c * h) + (-(c' * h)))))
-                    by group_left_comm Group (b * h) (a' * h) (b' * h + (-(c * h) + (-(c' * h)))))) ;
+  calc h * (a + a' + (b + b') + (0 - (c + c'))) = h * (a + b + (0 - c)) + h * (a' + b' + (0 - c')) by algebra ;
 Schema half3_adds (a b c a' b' c' : Scalar)
     : half3 K (a + a') (b + b') (c + c') = half3 K a b c + half3 K a' b' c' :=
   halves_add K half a b c a' b' c' ;
 Schema halves_scale (h t a b c : Scalar) : h * (t * a + t * b + (0 - t * c)) = t * (h * (a + b + (0 - c))) :=
-  calc h * (t * a + t * b + (0 + (-(t * c))))
-    = a * (h * t) + (b * (h * t) + (-(c * (h * t))))
-        by (calc h * (t * a + t * b + (0 + (-(t * c))))
-          = h * (a * t + (b * t + (-(c * t))))
-              by (calc t * a + t * b + (0 + (-(t * c)))
-                = a * t + b * t + (-(c * t))
-                    by (calc t * a + t * b + (0 + (-(t * c)))
-                      = a * t + b * t + (0 + (-(t * c)))
-                          by (calc t * a + t * b
-                            = a * t + t * b  by rmul_comm Ring t a
-                            = a * t + b * t  by rmul_comm Ring t b)
-                      = a * t + b * t + (-(c * t))
-                          by (calc 0 + (-(t * c))
-                            = 0 + (-(c * t))
-                                by eq_map Scalar Scalar (z. -z) (t * c) (c * t) (rmul_comm Ring t c) at -(t * c)
-                            = -(c * t)        by gzero_left Group (-(c * t))))
-                = a * t + (b * t + (-(c * t)))  by gassoc Group (a * t) (b * t) (-(c * t)))
-          = h * (a * t) + h * (b * t + (-(c * t)))          by rdistrib Ring h (a * t) (b * t + (-(c * t)))
-          = a * (h * t) + h * (b * t + (-(c * t)))          by ring_mul_left_comm Ring h a t
-          = a * (h * t) + (b * (h * t) + (-(c * (h * t))))
-              by (calc h * (b * t + (-(c * t)))
-                = h * (b * t) + h * (-(c * t))    by rdistrib Ring h (b * t) (-(c * t))
-                = b * (h * t) + h * (-(c * t))    by ring_mul_left_comm Ring h b t
-                = b * (h * t) + (-(c * (h * t)))
-                    by (calc h * (-(c * t))
-                      = -(h * (c * t))  by ring_mul_neg Ring h (c * t)
-                      = -(c * (h * t))  by ring_mul_left_comm Ring h c t)))
-    = t * (h * (a + b + (0 + (-c))))
-        by sym (calc t * (h * (a + b + (0 + (-c))))
-          = t * (a * h + (b * h + (-(c * h))))
-              by (calc h * (a + b + (0 + (-c)))
-                = h * (a + (b + (-c)))
-                    by (calc a + b + (0 + (-c))
-                      = a + b + (-c)    by gzero_left Group (-c)
-                      = a + (b + (-c))  by gassoc Group a b (-c))
-                = h * a + h * (b + (-c))        by rdistrib Ring h a (b + (-c))
-                = a * h + h * (b + (-c))        by rmul_comm Ring h a
-                = a * h + (b * h + (-(c * h)))
-                    by (calc h * (b + (-c))
-                      = h * b + h * (-c)    by rdistrib Ring h b (-c)
-                      = b * h + h * (-c)    by rmul_comm Ring h b
-                      = b * h + (-(c * h))
-                          by (calc h * (-c)
-                            = -(h * c)  by ring_mul_neg Ring h c
-                            = -(c * h)  by rmul_comm Ring h c)))
-          = t * (a * h) + t * (b * h + (-(c * h)))          by rdistrib Ring t (a * h) (b * h + (-(c * h)))
-          = a * (h * t) + t * (b * h + (-(c * h)))
-              by (calc t * (a * h)
-                = a * (t * h)  by ring_mul_left_comm Ring t a h
-                = a * (h * t)  by rmul_comm Ring t h)
-          = a * (h * t) + (b * (h * t) + (-(c * (h * t))))
-              by (calc t * (b * h + (-(c * h)))
-                = t * (b * h) + t * (-(c * h))    by rdistrib Ring t (b * h) (-(c * h))
-                = b * (h * t) + t * (-(c * h))
-                    by (calc t * (b * h)
-                      = b * (t * h)  by ring_mul_left_comm Ring t b h
-                      = b * (h * t)  by rmul_comm Ring t h)
-                = b * (h * t) + (-(c * (h * t)))
-                    by (calc t * (-(c * h))
-                      = -(t * (c * h))  by ring_mul_neg Ring t (c * h)
-                      = -(c * (h * t))
-                          by (calc t * (c * h)
-                            = c * (t * h)  by ring_mul_left_comm Ring t c h
-                            = c * (h * t)  by rmul_comm Ring t h)))) ;
+  calc h * (t * a + t * b + (0 - t * c)) = t * (h * (a + b + (0 - c))) by algebra ;
 Schema half3_scales (t a b c : Scalar) : half3 K (t * a) (t * b) (t * c) = t * half3 K a b c :=
   halves_scale K half t a b c ;
 Schema halves_swap (h a b c : Scalar) : h * (a + b + (0 - c)) = h * (b + a + (0 - c)) :=
-  calc h * (a + b + (0 + (-c)))
-    = a * h + (b * h + (-(c * h)))
-        by (calc h * (a + b + (0 + (-c)))
-          = h * (a + (b + (-c)))
-              by (calc a + b + (0 + (-c))
-                = a + b + (-c)    by gzero_left Group (-c)
-                = a + (b + (-c))  by gassoc Group a b (-c))
-          = h * a + h * (b + (-c))        by rdistrib Ring h a (b + (-c))
-          = a * h + h * (b + (-c))        by rmul_comm Ring h a
-          = a * h + (b * h + (-(c * h)))
-              by (calc h * (b + (-c))
-                = h * b + h * (-c)    by rdistrib Ring h b (-c)
-                = b * h + h * (-c)    by rmul_comm Ring h b
-                = b * h + (-(c * h))
-                    by (calc h * (-c)
-                      = -(h * c)  by ring_mul_neg Ring h c
-                      = -(c * h)  by rmul_comm Ring h c)))
-    = h * (b + a + (0 + (-c)))
-        by sym (calc h * (b + a + (0 + (-c)))
-          = h * (a + (b + (-c)))
-              by (calc b + a + (0 + (-c))
-                = a + b + (-c)
-                    by (calc b + a + (0 + (-c))
-                      = a + b + (0 + (-c))  by gcomm Group b a
-                      = a + b + (-c)        by gzero_left Group (-c))
-                = a + (b + (-c))  by gassoc Group a b (-c))
-          = h * a + h * (b + (-c))        by rdistrib Ring h a (b + (-c))
-          = a * h + h * (b + (-c))        by rmul_comm Ring h a
-          = a * h + (b * h + (-(c * h)))
-              by (calc h * (b + (-c))
-                = h * b + h * (-c)    by rdistrib Ring h b (-c)
-                = b * h + h * (-c)    by rmul_comm Ring h b
-                = b * h + (-(c * h))
-                    by (calc h * (-c)
-                      = -(h * c)  by ring_mul_neg Ring h c
-                      = -(c * h)  by rmul_comm Ring h c))) ;
+  calc h * (a + b + (0 - c)) = h * (b + a + (0 - c)) by algebra ;
 Schema half3_swaps (a b c : Scalar) : half3 K a b c = half3 K b a c := halves_swap K half a b c ;
 Schema halves_together (h a b c : Scalar) : h * (a + b + (0 - c)) + h * (a + c + (0 - b)) = h * (a + a) :=
-  calc h * (a + b + (0 + (-c))) + h * (a + c + (0 + (-b)))
-    = a * h + a * h
-        by (calc h * (a + b + (0 + (-c))) + h * (a + c + (0 + (-b)))
-          = a * h + (b * h + (-(c * h))) + (a * h + (-(b * h) + c * h))
-              by (calc h * (a + b + (0 + (-c))) + h * (a + c + (0 + (-b)))
-                = a * h + (b * h + (-(c * h))) + h * (a + c + (0 + (-b)))
-                    by (calc h * (a + b + (0 + (-c)))
-                      = h * (a + (b + (-c)))
-                          by (calc a + b + (0 + (-c))
-                            = a + b + (-c)    by gzero_left Group (-c)
-                            = a + (b + (-c))  by gassoc Group a b (-c))
-                      = h * a + h * (b + (-c))        by rdistrib Ring h a (b + (-c))
-                      = a * h + h * (b + (-c))        by rmul_comm Ring h a
-                      = a * h + (b * h + (-(c * h)))
-                          by (calc h * (b + (-c))
-                            = h * b + h * (-c)    by rdistrib Ring h b (-c)
-                            = b * h + h * (-c)    by rmul_comm Ring h b
-                            = b * h + (-(c * h))
-                                by (calc h * (-c)
-                                  = -(h * c)  by ring_mul_neg Ring h c
-                                  = -(c * h)  by rmul_comm Ring h c)))
-                = a * h + (b * h + (-(c * h))) + (a * h + (-(b * h) + c * h))
-                    by (calc h * (a + c + (0 + (-b)))
-                      = h * (a + (-b + c))
-                          by (calc a + c + (0 + (-b))
-                            = a + c + (-b)    by gzero_left Group (-b)
-                            = a + (c + (-b))  by gassoc Group a c (-b)
-                            = a + (-b + c)    by gcomm Group c (-b))
-                      = h * a + h * (-b + c)        by rdistrib Ring h a (-b + c)
-                      = a * h + h * (-b + c)        by rmul_comm Ring h a
-                      = a * h + (-(b * h) + c * h)
-                          by (calc h * (-b + c)
-                            = h * (-b) + h * c  by rdistrib Ring h (-b) c
-                            = -(b * h) + h * c
-                                by (calc h * (-b)
-                                  = -(h * b)  by ring_mul_neg Ring h b
-                                  = -(b * h)  by rmul_comm Ring h b)
-                            = -(b * h) + c * h  by rmul_comm Ring h c)))
-          = a * h + (b * h + (-(c * h)) + (a * h + (-(b * h) + c * h)))
-              by gassoc Group (a * h) (b * h + (-(c * h))) (a * h + (-(b * h) + c * h))
-          = a * h + a * h
-              by (calc b * h + (-(c * h)) + (a * h + (-(b * h) + c * h))
-                = b * h + (-(c * h) + (a * h + (-(b * h) + c * h)))
-                    by gassoc Group (b * h) (-(c * h)) (a * h + (-(b * h) + c * h))
-                = b * h + (a * h + (-(b * h)))
-                    by (calc -(c * h) + (a * h + (-(b * h) + c * h))
-                      = a * h + (-(c * h) + (-(b * h) + c * h))
-                          by group_left_comm Group (-(c * h)) (a * h) (-(b * h) + c * h)
-                      = a * h + (-(b * h))
-                          by (calc -(c * h) + (-(b * h) + c * h)
-                            = -(b * h) + 0
-                                by (calc -(c * h) + (-(b * h) + c * h)
-                                  = -(b * h) + (-(c * h) + c * h)
-                                      by group_left_comm Group (-(c * h)) (-(b * h)) (c * h)
-                                  = -(b * h) + 0                   by gneg_left Group (c * h))
-                            = -(b * h)      by group_zero_right Group (-(b * h))))
-                = a * h + 0
-                    by (calc b * h + (a * h + (-(b * h)))
-                      = a * h + (b * h + (-(b * h)))  by group_left_comm Group (b * h) (a * h) (-(b * h))
-                      = a * h + 0                     by group_neg_right Group (b * h))
-                = a * h                                              by group_zero_right Group (a * h)))
-    = h * (a + a)
-        by sym (calc h * (a + a)
-          = h * a + h * a  by rdistrib Ring h a a
-          = a * h + h * a  by rmul_comm Ring h a
-          = a * h + a * h  by rmul_comm Ring h a) ;
+  calc h * (a + b + (0 - c)) + h * (a + c + (0 - b)) = h * (a + a) by algebra ;
 Schema half3_together (a b c : Scalar) : half3 K a b c + half3 K a c b = a :=
   calc half3 K a b c + half3 K a c b
     = half * (a + a)  by halves_together K half a b c
     = a               by fhalf_double K a ;
+
+# The functional w to (dg x u v w + dg x v u w - dg x w u v)/2, the right side of formula (2.9): the Christoffel symbol at x with the lowered index.
+# Example: dg x u v w = 2 x u v w on R: w to x u v w.
 abbrevTerm lowered (E : NormedSpace K) (dg : (Pi (x u v w : Vec E) -> Scalar)) (x u v : Vec E)
     : Fun K E (fieldNormed K) :=
   (fn (w : Vec E) => half3 K ((((dg x) u) v) w) ((((dg x) v) u) w) ((((dg x) w) u) v)) ;
 
 End ;
 
-Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V)) (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E V g)) (dg : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (d : (IsFormDerivative K E V g dg)) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V))
+  (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))
+  (m : (IsMetric K E V g))
+  (dg :
+     (Pi (x : (el (vecs E))) ->
+        (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))))
+  (d : (IsFormDerivative K E V g dg)) ;
 open normed_signs K ;
 
 Schema lowered_adds (x : Vec E) (i : V x) (u v a b : Vec E)
     : (lowered K E dg x u v) (a +_E b) = (lowered K E dg x u v) a + (lowered K E dg x u v) b :=
   calc (lowered K E dg x u v) (a +_E b)
-    = half3 K ((((dg x) u) v) a + (((dg x) u) v) b) ((((dg x) v) u) a + (((dg x) v) u) b) (gadd (vecs (fieldNormed K)) ((fn (u' : Vec E) => (((dg x) u') u) v) a) ((fn (u' : Vec E) => (((dg x) u') u) v) b))
+    = half3 K ((((dg x) u) v) a + (((dg x) u) v) b) ((((dg x) v) u) a + (((dg x) v) u) b)
+      (gadd (vecs (fieldNormed K)) ((fn (u' : Vec E) => (((dg x) u') u) v) a)
+         ((fn (u' : Vec E) => (((dg x) u') u) v) b))
         by (same_half3 K ((((dg x) u) v) (a +_E b)) ((((dg x) v) u) (a +_E b)) ((((dg x) (a +_E b)) u) v)
           ((((dg x) u) v) a + (((dg x) u) v) b)
           ((((dg x) v) u) a + (((dg x) v) u) b)
@@ -748,7 +591,9 @@ Schema lowered_symmetric (x : Vec E) (i : V x) (u v w : Vec E)
 Schema lowered_adds_first (x : Vec E) (i : V x) (v w a b : Vec E)
     : (lowered K E dg x (a +_E b) v) w = (lowered K E dg x a v) w + (lowered K E dg x b v) w :=
   calc (lowered K E dg x (a +_E b) v) w
-    = half3 K (gadd (vecs (fieldNormed K)) ((fn (u : Vec E) => (((dg x) u) v) w) a) ((fn (u : Vec E) => (((dg x) u) v) w) b)) ((((dg x) v) a) w + (((dg x) v) b) w) ((((dg x) w) a) v + (((dg x) w) b) v)
+    = half3 K
+      (gadd (vecs (fieldNormed K)) ((fn (u : Vec E) => (((dg x) u) v) w) a) ((fn (u : Vec E) => (((dg x) u) v) w) b))
+      ((((dg x) v) a) w + (((dg x) v) b) w) ((((dg x) w) a) v + (((dg x) w) b) v)
         by (same_half3 K ((((dg x) (a +_E b)) v) w) ((((dg x) v) (a +_E b)) w) ((((dg x) w) (a +_E b)) v)
           (gadd (vecs (fieldNormed K))
             ((fn (u : Vec E) => (((dg x) u) v) w) a)
@@ -795,14 +640,22 @@ End ;
 Section (K : OrderedField) ;
 open normed_signs K ;
 
+# The map h (a + b - c) for maps a, b, c from E to F and a number h, built from sums and compositions of maps.
+# Example: a(x) = x, b(x) = x^2, c(x) = 1 and h = 1/2 on R: (x + x^2 - 1)/2.
 abbrevTerm combinedMap (E F : NormedSpace K) (h : Scalar) (a b c : Fun K E F) : Fun K E F :=
   (mapAfter K E F F (multiplyBy K F h)
     (mapSum K E F (mapSum K E F a b) (mapAfter K E F F (negativeMap K F) c))) ;
+
+# The map h (a + b - c) again, written by its values.
+# Example: a(x) = x, b(x) = x^2, c(x) = 1 and h = 1/2 on R: at x = 3 it is 11/2.
 abbrevTerm combinedValue (E F : NormedSpace K) (h : Scalar) (a b c : Fun K E F) : Fun K E F :=
   (fn (x : Vec E) => h \Scaling_F (a x +_F b x +_F (0_F -_F c x))) ;
 Schema combined_value (E F : NormedSpace K) (h : Scalar) (a b c : Fun K E F)
     : Id (Fun K E F) (combinedMap K E F h a b c) (combinedValue K E F h a b c) :=
   refl (combinedValue K E F h a b c) ;
+
+# The function x to (a(x) + b(x) - c(x))/2, for functions a, b, c on E.
+# Example: a = b = c = x^2 on R: x^2/2.
 abbrevTerm half3Map (E : NormedSpace K) (a b c : Fun K E (fieldNormed K)) : Fun K E (fieldNormed K) :=
   (fn (x : Vec E) => half3 K (a x) (b x) (c x)) ;
 Schema combined_is_half3 (E : NormedSpace K) (a b c : Fun K E (fieldNormed K))
@@ -846,13 +699,22 @@ Schema lowered_smooth (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : V
 
 # ---- the symbols ----
 
+# The Christoffel symbols of the metric with the derivative dg: G x u v is the vector that T x gives for the functional lowered dg x u v. T turns
+# functionals into vectors by the metric.
+# Example: g x v w = x^2 v w on the numbers above 0, so dg x u v w = 2 x u v w and T x f = f(1)/x^2: G x u v = u v / x.
 abbrevTerm symbols (E : NormedSpace K) (dg : (Pi (x u v w : Vec E) -> Scalar))
     (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) : ConnectionMap K E :=
   (fn (x u v : Vec E) => (T x) (lowered K E dg x u v)) ;
 
 End ;
 
-Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V)) (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E V g)) (dg : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (d : (IsFormDerivative K E V g dg)) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V))
+  (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))
+  (m : (IsMetric K E V g))
+  (dg :
+     (Pi (x : (el (vecs E))) ->
+        (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))))
+  (d : (IsFormDerivative K E V g dg)) ;
 open normed_signs K ;
 
 Schema symbol_value (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T) (x : Vec E)
@@ -873,7 +735,13 @@ Schema form_scales (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec 
 
 End ;
 
-Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V)) (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E V g)) (dg : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (d : (IsFormDerivative K E V g dg)) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V))
+  (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))
+  (m : (IsMetric K E V g))
+  (dg :
+     (Pi (x : (el (vecs E))) ->
+        (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))))
+  (d : (IsFormDerivative K E V g dg)) ;
 open normed_signs K ;
 
 Schema symbols_adds (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T) (x : Vec E)
@@ -931,7 +799,8 @@ Schema symbols_linear_first (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -
     (x : Vec E) (i : V x) (v : Vec E) : IsLinear K E E (fn (u : Vec E) => (((symbols K E dg T) x) u) v) :=
   (both
     (Forall (x' y : Vec E) ->
-      (fn (u : Vec E) => (((symbols K E dg T) x) u) v) (x' +_E y) =_E (fn (u : Vec E) => (((symbols K E dg T) x) u) v) x' +_E (fn (u : Vec E) => (((symbols K E dg T) x) u) v) y)
+      (fn (u : Vec E) => (((symbols K E dg T) x) u) v) (x' +_E y) =_E (fn (u : Vec E) => (((symbols K E dg T) x) u) v)
+        x' +_E (fn (u : Vec E) => (((symbols K E dg T) x) u) v) y)
     (Forall (c : Scalar) (x' : Vec E) ->
       (fn (u : Vec E) => (((symbols K E dg T) x) u) v) (c x') =_E c \Scaling_E (fn (u : Vec E) => (((symbols K E dg T) x) u) v) x')
     (fn (p q : Vec E) => symbols_adds K E V o g m dg d T t x i v p q)
@@ -1037,7 +906,13 @@ Schema derivative_other_map (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (x
 
 End ;
 
-Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V)) (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E V g)) (dg : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (d : (IsFormDerivative K E V g dg)) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V))
+  (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))
+  (m : (IsMetric K E V g))
+  (dg :
+     (Pi (x : (el (vecs E))) ->
+        (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))))
+  (d : (IsFormDerivative K E V g dg)) ;
 open normed_signs K ;
 
 Schema symbols_metric_value (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T)
@@ -1071,12 +946,21 @@ End ;
 Section (K : OrderedField) ;
 open normed_signs K ;
 
+# The metric g has Christoffel symbols on V: there is a smooth connection map G that is the connection of Levi-Civita of g.
+# Example: g x v w = x^2 v w on the numbers above 0: G x u v = u v / x.
+# Counterexample: g x v w = x^2 v w on V = R: at 0 the form is 0, so it is not a metric.
 abbrevFm HasSmoothSymbols (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar)) :=
   (Exists (G : ConnectionMap K E) * Both (IsConnectionMap K E V G) (LeviCivitaIn K E V g G)) ;
 
 End ;
 
-Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V)) (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E V g)) (dg : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (d : (IsFormDerivative K E V g dg)) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (o : (IsNormOpen K E V))
+  (g : (Pi (x : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))
+  (m : (IsMetric K E V g))
+  (dg :
+     (Pi (x : (el (vecs E))) ->
+        (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))))
+  (d : (IsFormDerivative K E V g dg)) ;
 open normed_signs K ;
 
 Schema symbols_exist (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E V g T)
@@ -1088,14 +972,10 @@ Schema symbols_exist (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E
       (IsConnectionMap K E V (symbols K E dg T))
       (LeviCivitaIn K E V g (symbols K E dg T))
       (symbols_connection K E V o g m dg d T t)
-      (both (IsMetric K E V g)
-        (Both (IsTorsionFree K E V (symbols K E dg T)) (IsMetricConnection K E V g (symbols K E dg T)))
-        m
-        (both
-          (IsTorsionFree K E V (symbols K E dg T))
-          (IsMetricConnection K E V g (symbols K E dg T))
-          (symbols_torsion_free K E V o g m dg d T t)
-          (symbols_metric K E V o g m dg d T t))))) ;
+      (proof show (Both (IsMetric K E V g) (Both (IsTorsionFree K E V (symbols K E dg T)) (IsMetricConnection K E V g (symbols K E dg T))))
+ by m
+ and (symbols_torsion_free K E V o g m dg d T t)
+ and (symbols_metric K E V o g m dg d T t) qed))) ;
 
 End ;
 

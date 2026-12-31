@@ -1,5 +1,5 @@
 # texts/schroedinger/bounded_perturbation.obt
-# From chapter 3 of the author's thesis on Schroedinger operators (#8468), Proposition "Self-adjointness and spectral semigroup for bounded real
+# From chapter 3 of the author's thesis on Schroedinger operators (#19), Proposition "Self-adjointness and spectral semigroup for bounded real
 # perturbations", first part: (A + B)* = A* + B* for an unbounded operator A and an operator B that is defined everywhere and has an adjoint B*
 # (adjoint_of_perturbed). So A + B is self-adjoint on the domain of A, if A is self-adjoint and B is symmetric (perturbed_self_adjoint). And lower bounds add
 # up: if <A u, u> >= a |u|^2 and <B u, u> >= m |u|^2, then <(A + B) u, u> >= (a + m) |u|^2 (perturbed_lower_bound).
@@ -14,12 +14,15 @@
 # the dense domain, and is not needed in the proof.
 # [WHY] As in the thesis: x -> <v, B x> = <B* v, x> is subtracted from the identity that defines the adjoint. No completeness and no bound of B is used.
 # In the thesis B is the multiplication by a bounded real function V, and <B u, u> >= -M |u|^2 with the bound M of |V|.
-# NOT formalised: that the Laplacian is self-adjoint and that V gives such a B, which need the Lebesgue integral, and the semigroup e^(-t H).
+# That V gives such a B is proved in l2_perturbation.obt. The semigroup e^(-t H) is in schroedinger_semigroup.obt, and for the Laplacian in laplace_schroedinger.obt.
 use "../functional_analysis/limits.obt";
 
 abbrevType PartialOperator (E : InnerProductSpace) := (Pi (x : (Vector E)) -> (Pi (z : (Vector E)) -> prop)) ;
 abbrevTerm adjointGraph (E : InnerProductSpace) (A : (PartialOperator E)) : (PartialOperator E) :=
-  (fn (v : (Vector E)) => (fn (w : (Vector E)) => (Forall (x : (Vector E)) -> (Forall (z : (Vector E)) -> (Forall (a : ((A x) z)) -> (Id (el (Cx E)) (ip E w x) (ip E v z))))))) ;
+  (fn (v : (Vector E)) =>
+     (fn (w : (Vector E)) =>
+        (Forall (x : (Vector E)) ->
+           (Forall (z : (Vector E)) -> (Forall (a : ((A x) z)) -> (Id (el (Cx E)) (ip E w x) (ip E v z))))))) ;
 abbrevTerm perturbedGraph (E : InnerProductSpace) (A : (PartialOperator E)) (B : (Operator E)) : (PartialOperator E) :=
   (fn (x : (Vector E)) => (fn (z : (Vector E)) => (Exists (y : (Vector E)) * (Both ((A x) y) (Id (Vector E) (gadd (vectors E) y (B x)) z))))) ;
 abbrevFm HasAdjoint (E : InnerProductSpace) (B : (Operator E)) (B' : (Operator E)) :=
@@ -31,20 +34,138 @@ abbrevTerm domainOf (E : InnerProductSpace) (A : (PartialOperator E)) : (Pi (x :
 abbrevFm IsSelfAdjoint (E : InnerProductSpace) (A : (PartialOperator E)) :=
   (Both (Forall (x : (Vector E)) -> ((Closure E (domainOf E A)) x)) (SameGraph E A (adjointGraph E A))) ;
 
-Schema adjoint_part_of_sum (E : InnerProductSpace) (A : (PartialOperator E)) (B : (Operator E)) (B' : (Operator E)) (b : (HasAdjoint E B B')) (v : (Vector E)) (w : (Vector E)) (h : (((adjointGraph E (perturbedGraph E A B)) v) w)) : (((adjointGraph E A) v) (vsub E w (B' v))) :=
-  (fn (x : (Vector E)) => (fn (z : (Vector E)) => (fn (a : ((A x) z)) => (group_cancel_right (Cx E) (ip E (vsub E w (B' v)) x) (ip E v z) (ip E (B' v) x) (eq_trans (el (Cx E)) (gadd (Cx E) (ip E (vsub E w (B' v)) x) (ip E (B' v) x)) (ip E (gadd (vectors E) (vsub E w (B' v)) (B' v)) x) (gadd (Cx E) (ip E v z) (ip E (B' v) x)) (eq_sym (el (Cx E)) (ip E (gadd (vectors E) (vsub E w (B' v)) (B' v)) x) (gadd (Cx E) (ip E (vsub E w (B' v)) x) (ip E (B' v) x)) (ip_add_left E (vsub E w (B' v)) (B' v) x)) (eq_trans (el (Cx E)) (ip E (gadd (vectors E) (vsub E w (B' v)) (B' v)) x) (ip E w x) (gadd (Cx E) (ip E v z) (ip E (B' v) x)) (eq_map (Vector E) (el (Cx E)) (y. (ip E y x)) (gadd (vectors E) (vsub E w (B' v)) (B' v)) w (eq_trans (Vector E) (gadd (vectors E) (vsub E w (B' v)) (B' v)) (gadd (vectors E) (B' v) (vsub E w (B' v))) w (gcomm (vectors E) (vsub E w (B' v)) (B' v)) (group_add_sub (vectors E) (B' v) w))) (eq_trans (el (Cx E)) (ip E w x) (ip E v (gadd (vectors E) z (B x))) (gadd (Cx E) (ip E v z) (ip E (B' v) x)) (((h x) (gadd (vectors E) z (B x))) (exists_intro (y. (Both ((A x) y) (Id (Vector E) (gadd (vectors E) y (B x)) (gadd (vectors E) z (B x))))) z (both ((A x) z) (Id (Vector E) (gadd (vectors E) z (B x)) (gadd (vectors E) z (B x))) a (refl (gadd (vectors E) z (B x)))))) (eq_trans (el (Cx E)) (ip E v (gadd (vectors E) z (B x))) (gadd (Cx E) (ip E v z) (ip E v (B x))) (gadd (Cx E) (ip E v z) (ip E (B' v) x)) (ip_add_right E v z (B x)) (eq_map (el (Cx E)) (el (Cx E)) (y. (gadd (Cx E) (ip E v z) y)) (ip E v (B x)) (ip E (B' v) x) (eq_sym (el (Cx E)) (ip E (B' v) x) (ip E v (B x)) ((b v) x))))))))))) ;
-Schema sum_part_of_adjoint (E : InnerProductSpace) (A : (PartialOperator E)) (B : (Operator E)) (B' : (Operator E)) (b : (HasAdjoint E B B')) (v : (Vector E)) (y : (Vector E)) (h : (((adjointGraph E A) v) y)) : (((adjointGraph E (perturbedGraph E A B)) v) (gadd (vectors E) y (B' v))) :=
-  (fn (x : (Vector E)) => (fn (z : (Vector E)) => (fn (a : (((perturbedGraph E A B) x) z)) => (exists_elim (z'. i. (eq_trans (el (Cx E)) (ip E (gadd (vectors E) y (B' v)) x) (gadd (Cx E) (ip E y x) (ip E (B' v) x)) (ip E v z) (ip_add_left E y (B' v) x) (eq_trans (el (Cx E)) (gadd (Cx E) (ip E y x) (ip E (B' v) x)) (gadd (Cx E) (ip E v z') (ip E v (B x))) (ip E v z) (eq_map2 (el (Cx E)) (el (Cx E)) (el (Cx E)) (r. s. (gadd (Cx E) r s)) (ip E y x) (ip E v z') (ip E (B' v) x) (ip E v (B x)) (((h x) z') (fst i)) ((b v) x)) (eq_trans (el (Cx E)) (gadd (Cx E) (ip E v z') (ip E v (B x))) (ip E v (gadd (vectors E) z' (B x))) (ip E v z) (eq_sym (el (Cx E)) (ip E v (gadd (vectors E) z' (B x))) (gadd (Cx E) (ip E v z') (ip E v (B x))) (ip_add_right E v z' (B x))) (eq_map (Vector E) (el (Cx E)) (s. (ip E v s)) (gadd (vectors E) z' (B x)) z (snd i)))))) a)))) ;
+Schema adjoint_part_of_sum (E : InnerProductSpace) (A : (PartialOperator E)) (B : (Operator E)) (B' : (Operator E))
+  (b : (HasAdjoint E B B')) (v : (Vector E)) (w : (Vector E)) (h : (((adjointGraph E (perturbedGraph E A B)) v) w)) :
+  (((adjointGraph E A) v) (vsub E w (B' v))) :=
+  (fn (x : (Vector E)) =>
+     (fn (z : (Vector E)) =>
+        (fn (a : ((A x) z)) =>
+           (group_cancel_right (Cx E) (ip E (vsub E w (B' v)) x) (ip E v z) (ip E (B' v) x)
+              (eq_trans (el (Cx E)) (gadd (Cx E) (ip E (vsub E w (B' v)) x) (ip E (B' v) x))
+                 (ip E (gadd (vectors E) (vsub E w (B' v)) (B' v)) x) (gadd (Cx E) (ip E v z) (ip E (B' v) x))
+                 (eq_sym (el (Cx E)) (ip E (gadd (vectors E) (vsub E w (B' v)) (B' v)) x)
+                    (gadd (Cx E) (ip E (vsub E w (B' v)) x) (ip E (B' v) x))
+                    (ip_add_left E (vsub E w (B' v)) (B' v) x))
+                 (eq_trans (el (Cx E)) (ip E (gadd (vectors E) (vsub E w (B' v)) (B' v)) x) (ip E w x)
+                    (gadd (Cx E) (ip E v z) (ip E (B' v) x))
+                    (eq_map (Vector E) (el (Cx E)) (y. (ip E y x)) (gadd (vectors E) (vsub E w (B' v)) (B' v)) w
+                       (eq_trans (Vector E) (gadd (vectors E) (vsub E w (B' v)) (B' v))
+                          (gadd (vectors E) (B' v) (vsub E w (B' v))) w (gcomm (vectors E) (vsub E w (B' v)) (B' v))
+                          (group_add_sub (vectors E) (B' v) w)))
+                    (eq_trans (el (Cx E)) (ip E w x) (ip E v (gadd (vectors E) z (B x)))
+                       (gadd (Cx E) (ip E v z) (ip E (B' v) x))
+                       (((h x) (gadd (vectors E) z (B x)))
+                          (exists_intro
+                             (y.
+                                (Both ((A x) y)
+                                   (Id (Vector E) (gadd (vectors E) y (B x)) (gadd (vectors E) z (B x))))) z
+                             (both ((A x) z) (Id (Vector E) (gadd (vectors E) z (B x)) (gadd (vectors E) z (B x))) a
+                                (refl (gadd (vectors E) z (B x))))))
+                       (eq_trans (el (Cx E)) (ip E v (gadd (vectors E) z (B x)))
+                          (gadd (Cx E) (ip E v z) (ip E v (B x))) (gadd (Cx E) (ip E v z) (ip E (B' v) x))
+                          (ip_add_right E v z (B x))
+                          (eq_map (el (Cx E)) (el (Cx E)) (y. (gadd (Cx E) (ip E v z) y)) (ip E v (B x))
+                             (ip E (B' v) x) (eq_sym (el (Cx E)) (ip E (B' v) x) (ip E v (B x)) ((b v) x))))))))))) ;
+Schema sum_part_of_adjoint (E : InnerProductSpace) (A : (PartialOperator E)) (B : (Operator E)) (B' : (Operator E))
+  (b : (HasAdjoint E B B')) (v : (Vector E)) (y : (Vector E)) (h : (((adjointGraph E A) v) y)) :
+  (((adjointGraph E (perturbedGraph E A B)) v) (gadd (vectors E) y (B' v))) :=
+  (fn (x : (Vector E)) =>
+     (fn (z : (Vector E)) =>
+        (fn (a : (((perturbedGraph E A B) x) z)) =>
+           (exists_elim
+              (z'. i.
+                 (eq_trans (el (Cx E)) (ip E (gadd (vectors E) y (B' v)) x) (gadd (Cx E) (ip E y x) (ip E (B' v) x))
+                    (ip E v z) (ip_add_left E y (B' v) x)
+                    (eq_trans (el (Cx E)) (gadd (Cx E) (ip E y x) (ip E (B' v) x))
+                       (gadd (Cx E) (ip E v z') (ip E v (B x))) (ip E v z)
+                       (eq_map2 (el (Cx E)) (el (Cx E)) (el (Cx E)) (r. s. (gadd (Cx E) r s)) (ip E y x) (ip E v z')
+                          (ip E (B' v) x) (ip E v (B x)) (((h x) z') (fst i)) ((b v) x))
+                       (eq_trans (el (Cx E)) (gadd (Cx E) (ip E v z') (ip E v (B x)))
+                          (ip E v (gadd (vectors E) z' (B x))) (ip E v z)
+                          (eq_sym (el (Cx E)) (ip E v (gadd (vectors E) z' (B x)))
+                             (gadd (Cx E) (ip E v z') (ip E v (B x))) (ip_add_right E v z' (B x)))
+                          (eq_map (Vector E) (el (Cx E)) (s. (ip E v s)) (gadd (vectors E) z' (B x)) z (snd i))))))
+              a)))) ;
 # (A + B)* = A* + B*
-Schema adjoint_of_perturbed (E : InnerProductSpace) (A : (PartialOperator E)) (B : (Operator E)) (B' : (Operator E)) (b : (HasAdjoint E B B')) : (SameGraph E (adjointGraph E (perturbedGraph E A B)) (perturbedGraph E (adjointGraph E A) B')) :=
-  (fn (v : (Vector E)) => (fn (w : (Vector E)) => (both (Forall (h : (((adjointGraph E (perturbedGraph E A B)) v) w)) -> (((perturbedGraph E (adjointGraph E A) B') v) w)) (Forall (h : (((perturbedGraph E (adjointGraph E A) B') v) w)) -> (((adjointGraph E (perturbedGraph E A B)) v) w)) (fn (h : (((adjointGraph E (perturbedGraph E A B)) v) w)) => (exists_intro (y. (Both (((adjointGraph E A) v) y) (Id (Vector E) (gadd (vectors E) y (B' v)) w))) (vsub E w (B' v)) (both (((adjointGraph E A) v) (vsub E w (B' v))) (Id (Vector E) (gadd (vectors E) (vsub E w (B' v)) (B' v)) w) (adjoint_part_of_sum E A B B' b v w h) (eq_trans (Vector E) (gadd (vectors E) (vsub E w (B' v)) (B' v)) (gadd (vectors E) (B' v) (vsub E w (B' v))) w (gcomm (vectors E) (vsub E w (B' v)) (B' v)) (group_add_sub (vectors E) (B' v) w))))) (fn (h : (((perturbedGraph E (adjointGraph E A) B') v) w)) => (exists_elim (y. i. (transport (Vector E) (z. (((adjointGraph E (perturbedGraph E A B)) v) z)) (gadd (vectors E) y (B' v)) w (snd i) (sum_part_of_adjoint E A B B' b v y (fst i)))) h))))) ;
-Schema perturbed_same (E : InnerProductSpace) (A : (PartialOperator E)) (C : (PartialOperator E)) (B : (Operator E)) (s : (SameGraph E A C)) : (SameGraph E (perturbedGraph E A B) (perturbedGraph E C B)) :=
-  (fn (x : (Vector E)) => (fn (z : (Vector E)) => (both (Forall (h : (((perturbedGraph E A B) x) z)) -> (((perturbedGraph E C B) x) z)) (Forall (h : (((perturbedGraph E C B) x) z)) -> (((perturbedGraph E A B) x) z)) (fn (h : (((perturbedGraph E A B) x) z)) => (exists_elim (y. i. (exists_intro (y. (Both ((C x) y) (Id (Vector E) (gadd (vectors E) y (B x)) z))) y (both ((C x) y) (Id (Vector E) (gadd (vectors E) y (B x)) z) ((fst ((s x) y)) (fst i)) (snd i)))) h)) (fn (h : (((perturbedGraph E C B) x) z)) => (exists_elim (y. i. (exists_intro (y. (Both ((A x) y) (Id (Vector E) (gadd (vectors E) y (B x)) z))) y (both ((A x) y) (Id (Vector E) (gadd (vectors E) y (B x)) z) ((snd ((s x) y)) (fst i)) (snd i)))) h))))) ;
-Schema closure_grows (E : InnerProductSpace) (A : (Pi (x : (Vector E)) -> prop)) (C : (Pi (x : (Vector E)) -> prop)) (s : (Forall (x : (Vector E)) -> (Forall (a : (A x)) -> (C x)))) (x : (Vector E)) (h : ((Closure E A) x)) : ((Closure E C) x) :=
-  (fn (e : (el (Rx E))) => (fn (p : (pos E e)) => (exists_elim (y. i. (exists_intro (y. (PointNear E C x e y)) y (both (C y) (le E (dsq E y x) e) ((s y) (fst i)) (snd i)))) ((h e) p)))) ;
+Schema adjoint_of_perturbed (E : InnerProductSpace) (A : (PartialOperator E)) (B : (Operator E)) (B' : (Operator E))
+  (b : (HasAdjoint E B B')) :
+  (SameGraph E (adjointGraph E (perturbedGraph E A B)) (perturbedGraph E (adjointGraph E A) B')) :=
+  (fn (v : (Vector E)) =>
+     (fn (w : (Vector E)) =>
+        (both
+           (Forall (h : (((adjointGraph E (perturbedGraph E A B)) v) w)) ->
+              (((perturbedGraph E (adjointGraph E A) B') v) w))
+           (Forall (h : (((perturbedGraph E (adjointGraph E A) B') v) w)) ->
+              (((adjointGraph E (perturbedGraph E A B)) v) w))
+           (fn (h : (((adjointGraph E (perturbedGraph E A B)) v) w)) =>
+              (exists_intro (y. (Both (((adjointGraph E A) v) y) (Id (Vector E) (gadd (vectors E) y (B' v)) w)))
+                 (vsub E w (B' v))
+                 (both (((adjointGraph E A) v) (vsub E w (B' v)))
+                    (Id (Vector E) (gadd (vectors E) (vsub E w (B' v)) (B' v)) w)
+                    (adjoint_part_of_sum E A B B' b v w h)
+                    (eq_trans (Vector E) (gadd (vectors E) (vsub E w (B' v)) (B' v))
+                       (gadd (vectors E) (B' v) (vsub E w (B' v))) w (gcomm (vectors E) (vsub E w (B' v)) (B' v))
+                       (group_add_sub (vectors E) (B' v) w)))))
+           (fn (h : (((perturbedGraph E (adjointGraph E A) B') v) w)) =>
+              (exists_elim
+                 (y. i.
+                    (transport (Vector E) (z. (((adjointGraph E (perturbedGraph E A B)) v) z))
+                       (gadd (vectors E) y (B' v)) w (snd i) (sum_part_of_adjoint E A B B' b v y (fst i)))) h))))) ;
+Schema perturbed_same (E : InnerProductSpace) (A : (PartialOperator E)) (C : (PartialOperator E)) (B : (Operator E))
+  (s : (SameGraph E A C)) : (SameGraph E (perturbedGraph E A B) (perturbedGraph E C B)) :=
+  (fn (x : (Vector E)) =>
+     (fn (z : (Vector E)) =>
+        (both (Forall (h : (((perturbedGraph E A B) x) z)) -> (((perturbedGraph E C B) x) z))
+           (Forall (h : (((perturbedGraph E C B) x) z)) -> (((perturbedGraph E A B) x) z))
+           (fn (h : (((perturbedGraph E A B) x) z)) =>
+              (exists_elim
+                 (y. i.
+                    (exists_intro (y. (Both ((C x) y) (Id (Vector E) (gadd (vectors E) y (B x)) z))) y
+                       (both ((C x) y) (Id (Vector E) (gadd (vectors E) y (B x)) z) ((fst ((s x) y)) (fst i))
+                          (snd i)))) h))
+           (fn (h : (((perturbedGraph E C B) x) z)) =>
+              (exists_elim
+                 (y. i.
+                    (exists_intro (y. (Both ((A x) y) (Id (Vector E) (gadd (vectors E) y (B x)) z))) y
+                       (both ((A x) y) (Id (Vector E) (gadd (vectors E) y (B x)) z) ((snd ((s x) y)) (fst i))
+                          (snd i)))) h))))) ;
+Schema closure_grows (E : InnerProductSpace) (A : (Pi (x : (Vector E)) -> prop)) (C : (Pi (x : (Vector E)) -> prop))
+  (s : (Forall (x : (Vector E)) -> (Forall (a : (A x)) -> (C x)))) (x : (Vector E)) (h : ((Closure E A) x)) :
+  ((Closure E C) x) :=
+  (fn (e : (el (Rx E))) =>
+     (fn (p : (pos E e)) =>
+        (exists_elim
+           (y. i.
+              (exists_intro (y. (PointNear E C x e y)) y (both (C y) (le E (dsq E y x) e) ((s y) (fst i)) (snd i))))
+           ((h e) p)))) ;
 # if A is self-adjoint and B symmetric, then A + B is self-adjoint
-Schema perturbed_self_adjoint (E : InnerProductSpace) (A : (PartialOperator E)) (a : (IsSelfAdjoint E A)) (B : (Operator E)) (b : (HasAdjoint E B B)) : (IsSelfAdjoint E (perturbedGraph E A B)) :=
-  (both (Forall (x : (Vector E)) -> ((Closure E (domainOf E (perturbedGraph E A B))) x)) (SameGraph E (perturbedGraph E A B) (adjointGraph E (perturbedGraph E A B))) (fn (x : (Vector E)) => (closure_grows E (domainOf E A) (domainOf E (perturbedGraph E A B)) (fn (y : (Vector E)) => (fn (h : ((domainOf E A) y)) => (exists_elim (z. i. (exists_intro (z. (((perturbedGraph E A B) y) z)) (gadd (vectors E) z (B y)) (exists_intro (y'. (Both ((A y) y') (Id (Vector E) (gadd (vectors E) y' (B y)) (gadd (vectors E) z (B y))))) z (both ((A y) z) (Id (Vector E) (gadd (vectors E) z (B y)) (gadd (vectors E) z (B y))) i (refl (gadd (vectors E) z (B y))))))) h))) x ((fst a) x))) (fn (x : (Vector E)) => (fn (z : (Vector E)) => (both (Forall (h : (((perturbedGraph E A B) x) z)) -> (((adjointGraph E (perturbedGraph E A B)) x) z)) (Forall (h : (((adjointGraph E (perturbedGraph E A B)) x) z)) -> (((perturbedGraph E A B) x) z)) (fn (h : (((perturbedGraph E A B) x) z)) => ((snd (((adjoint_of_perturbed E A B B b) x) z)) ((fst (((perturbed_same E A (adjointGraph E A) B (snd a)) x) z)) h))) (fn (h : (((adjointGraph E (perturbedGraph E A B)) x) z)) => ((snd (((perturbed_same E A (adjointGraph E A) B (snd a)) x) z)) ((fst (((adjoint_of_perturbed E A B B b) x) z)) h))))))) ;
+Schema perturbed_self_adjoint (E : InnerProductSpace) (A : (PartialOperator E)) (a : (IsSelfAdjoint E A))
+  (B : (Operator E)) (b : (HasAdjoint E B B)) : (IsSelfAdjoint E (perturbedGraph E A B)) :=
+  (both (Forall (x : (Vector E)) -> ((Closure E (domainOf E (perturbedGraph E A B))) x))
+     (SameGraph E (perturbedGraph E A B) (adjointGraph E (perturbedGraph E A B)))
+     (fn (x : (Vector E)) =>
+        (closure_grows E (domainOf E A) (domainOf E (perturbedGraph E A B))
+           (fn (y : (Vector E)) =>
+              (fn (h : ((domainOf E A) y)) =>
+                 (exists_elim
+                    (z. i.
+                       (exists_intro (z. (((perturbedGraph E A B) y) z)) (gadd (vectors E) z (B y))
+                          (exists_intro
+                             (y'.
+                                (Both ((A y) y')
+                                   (Id (Vector E) (gadd (vectors E) y' (B y)) (gadd (vectors E) z (B y))))) z
+                             (both ((A y) z) (Id (Vector E) (gadd (vectors E) z (B y)) (gadd (vectors E) z (B y))) i
+                                (refl (gadd (vectors E) z (B y))))))) h))) x ((fst a) x)))
+     (fn (x : (Vector E)) =>
+        (fn (z : (Vector E)) =>
+           (both (Forall (h : (((perturbedGraph E A B) x) z)) -> (((adjointGraph E (perturbedGraph E A B)) x) z))
+              (Forall (h : (((adjointGraph E (perturbedGraph E A B)) x) z)) -> (((perturbedGraph E A B) x) z))
+              (fn (h : (((perturbedGraph E A B) x) z)) =>
+                 ((snd (((adjoint_of_perturbed E A B B b) x) z))
+                    ((fst (((perturbed_same E A (adjointGraph E A) B (snd a)) x) z)) h)))
+              (fn (h : (((adjointGraph E (perturbedGraph E A B)) x) z)) =>
+                 ((snd (((perturbed_same E A (adjointGraph E A) B (snd a)) x) z))
+                    ((fst (((adjoint_of_perturbed E A B B b) x) z)) h))))))) ;
 
 # ---- lower bounds ----
 
@@ -53,7 +174,50 @@ abbrevFm ProductAbove (E : InnerProductSpace) (z : (Vector E)) (x : (Vector E)) 
   (Exists (r : (el (Rx E))) * (Both (Id (el (Cx E)) (creal E r) (ip E z x)) (le E (rtimes E m (nsq E x)) r))) ;
 abbrevFm IsBoundedBelow (E : InnerProductSpace) (A : (PartialOperator E)) (m : (el (Rx E))) :=
   (Forall (x : (Vector E)) -> (Forall (z : (Vector E)) -> (Forall (a : ((A x) z)) -> (ProductAbove E z x m)))) ;
-Schema bounds_add (K : OrderedField) (a : (rel (ring K))) (m : (rel (ring K))) (n : (rel (ring K))) : (Id (rel (ring K)) (radd (ring K) (rmul (ring K) a n) (rmul (ring K) m n)) (rmul (ring K) (radd (ring K) a m) n)) :=
-  (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) a m) n) (radd (ring K) (rmul (ring K) a n) (rmul (ring K) m n)) (ring_distrib_right (ring K) a m n)) ;
-Schema perturbed_lower_bound (E : InnerProductSpace) (A : (PartialOperator E)) (B : (Operator E)) (a : (el (Rx E))) (h : (IsBoundedBelow E A a)) (m : (el (Rx E))) (g : (Forall (x : (Vector E)) -> (ProductAbove E (B x) x m))) : (IsBoundedBelow E (perturbedGraph E A B) (gadd (Rx E) a m)) :=
-  (fn (x : (Vector E)) => (fn (z : (Vector E)) => (fn (i : (((perturbedGraph E A B) x) z)) => (exists_elim (y. j. (exists_elim (r. k. (exists_elim (s. l. (exists_intro (r. (Both (Id (el (Cx E)) (creal E r) (ip E z x)) (le E (rtimes E (gadd (Rx E) a m) (nsq E x)) r))) (gadd (Rx E) r s) (both (Id (el (Cx E)) (creal E (gadd (Rx E) r s)) (ip E z x)) (le E (rtimes E (gadd (Rx E) a m) (nsq E x)) (gadd (Rx E) r s)) (eq_trans (el (Cx E)) (creal E (gadd (Rx E) r s)) (gadd (Cx E) (creal E r) (creal E s)) (ip E z x) (creal_add E r s) (eq_trans (el (Cx E)) (gadd (Cx E) (creal E r) (creal E s)) (gadd (Cx E) (ip E y x) (ip E (B x) x)) (ip E z x) (eq_map2 (el (Cx E)) (el (Cx E)) (el (Cx E)) (p. q. (gadd (Cx E) p q)) (creal E r) (ip E y x) (creal E s) (ip E (B x) x) (fst k) (fst l)) (eq_trans (el (Cx E)) (gadd (Cx E) (ip E y x) (ip E (B x) x)) (ip E (gadd (vectors E) y (B x)) x) (ip E z x) (eq_sym (el (Cx E)) (ip E (gadd (vectors E) y (B x)) x) (gadd (Cx E) (ip E y x) (ip E (B x) x)) (ip_add_left E y (B x) x)) (eq_map (Vector E) (el (Cx E)) (p. (ip E p x)) (gadd (vectors E) y (B x)) z (snd j))))) (fle_eq (RealField E) (radd (ring (RealField E)) (rmul (ring (RealField E)) a (nsq E x)) (rmul (ring (RealField E)) m (nsq E x))) (rtimes E (gadd (Rx E) a m) (nsq E x)) (gadd (Rx E) r s) (gadd (Rx E) r s) (bounds_add (RealField E) a m (nsq E x)) (refl (gadd (Rx E) r s)) (fle_add_both (RealField E) (rmul (ring (RealField E)) a (nsq E x)) r (rmul (ring (RealField E)) m (nsq E x)) s (snd k) (snd l)))))) (g x))) (((h x) y) (fst j)))) i)))) ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
+Schema bounds_add (a m n : Scalar) : a * n + m * n = (a + m) * n :=
+  eq_sym Scalar ((a + m) * n) (a * n + m * n) (ring_distrib_right Ring a m n) ;
+
+End ;
+
+Schema perturbed_lower_bound (E : InnerProductSpace) (A : (PartialOperator E)) (B : (Operator E)) (a : (el (Rx E)))
+  (h : (IsBoundedBelow E A a)) (m : (el (Rx E))) (g : (Forall (x : (Vector E)) -> (ProductAbove E (B x) x m))) :
+  (IsBoundedBelow E (perturbedGraph E A B) (gadd (Rx E) a m)) :=
+  (fn (x : (Vector E)) =>
+     (fn (z : (Vector E)) =>
+        (fn (i : (((perturbedGraph E A B) x) z)) =>
+           (exists_elim
+              (y. j.
+                 (exists_elim
+                    (r. k.
+                       (exists_elim
+                          (s. l.
+                             (exists_intro
+                                (r.
+                                   (Both (Id (el (Cx E)) (creal E r) (ip E z x))
+                                      (le E (rtimes E (gadd (Rx E) a m) (nsq E x)) r))) (gadd (Rx E) r s)
+                                (both (Id (el (Cx E)) (creal E (gadd (Rx E) r s)) (ip E z x))
+                                   (le E (rtimes E (gadd (Rx E) a m) (nsq E x)) (gadd (Rx E) r s))
+                                   (eq_trans (el (Cx E)) (creal E (gadd (Rx E) r s))
+                                      (gadd (Cx E) (creal E r) (creal E s)) (ip E z x) (creal_add E r s)
+                                      (eq_trans (el (Cx E)) (gadd (Cx E) (creal E r) (creal E s))
+                                         (gadd (Cx E) (ip E y x) (ip E (B x) x)) (ip E z x)
+                                         (eq_map2 (el (Cx E)) (el (Cx E)) (el (Cx E)) (p. q. (gadd (Cx E) p q))
+                                            (creal E r) (ip E y x) (creal E s) (ip E (B x) x) (fst k) (fst l))
+                                         (eq_trans (el (Cx E)) (gadd (Cx E) (ip E y x) (ip E (B x) x))
+                                            (ip E (gadd (vectors E) y (B x)) x) (ip E z x)
+                                            (eq_sym (el (Cx E)) (ip E (gadd (vectors E) y (B x)) x)
+                                               (gadd (Cx E) (ip E y x) (ip E (B x) x)) (ip_add_left E y (B x) x))
+                                            (eq_map (Vector E) (el (Cx E)) (p. (ip E p x)) (gadd (vectors E) y (B x))
+                                               z (snd j)))))
+                                   (fle_eq (RealField E)
+                                      (radd (ring (RealField E)) (rmul (ring (RealField E)) a (nsq E x))
+                                         (rmul (ring (RealField E)) m (nsq E x)))
+                                      (rtimes E (gadd (Rx E) a m) (nsq E x)) (gadd (Rx E) r s) (gadd (Rx E) r s)
+                                      (bounds_add (RealField E) a m (nsq E x)) (refl (gadd (Rx E) r s))
+                                      (fle_add_both (RealField E) (rmul (ring (RealField E)) a (nsq E x)) r
+                                         (rmul (ring (RealField E)) m (nsq E x)) s (snd k) (snd l)))))) (g x)))
+                    (((h x) y) (fst j)))) i)))) ;

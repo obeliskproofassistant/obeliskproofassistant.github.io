@@ -1,0 +1,108 @@
+# texts/schroedinger/functional_of_resolvent.obt
+# Real values of the resolvent as Lebesgue integrals over all times: for the solution v of A v + M v + c v = x and a bounded linear map L to the real numbers,
+#   L v = the integral of e^(-ct) e^(-Mt) L(S(t) x) over all t > 0,     S(t) = e^(-tA) with |S(t) x| <= e^(Mt) |x|.
+# Prepared for the kernel of the resolvent in chapter 6 of the author's thesis on Schroedinger operators (#19); there L is the real part of the inner product with a vector.
+#
+#   long_integral_into      a bounded linear map between two spaces goes into the integral over all times
+#   functional_of_resolvent the statement above, with IsTimeIntegral (texts/integration/integral_over_times.obt)
+use "resolvent_between.obt";
+use "long_integral_on_line.obt";
+use "../integration/averaged_translates.obt";
+
+Section (K : OrderedField) (E F : NormedSpace K) (L : Fun K E F) (l : IsLinear K E F L) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) (b : BoundedBy K E F L C) ;
+open normed_signs K ;
+Schema near_into (e : Scalar) (x y : Vec E) (h : IsNear K E e x y) : IsNear K F (C * e) (L x) (L y) :=
+  (fle_trans
+    (transport (z. z <= C * |x -_E y|_E) (norm_eq (linear_sub l x y)) (b (x -_E y)))
+    (fmul_le C0 h)) ;
+Schema slope_into (f : Path K E) (p1 p2 : Scalar) (w : Vec E) (e e' r d : Scalar) (n : C * e <= e') (h : SlopeNear K E f p1 p2 w e r d) : SlopeNear K F (fn (t : Scalar) => L (f t)) p1 p2 (L w) e' r d :=
+  (fn (p q : Scalar) (ap : p1 <= p) (pq : p <= q) (qb : q <= p2) (i : |p - r| < d) (j : |q - r| < d) =>
+    (near_replaced (linear_sub l) ((snd l) (q - p) w)
+      (near_less
+        (fle_eq K ((q - p) * (C * e)) (C * ((q - p) * e)) ((q - p) * e') ((q - p) * e') (calc (q - p) * (C * e) = C * ((q - p) * e) by algebra) refl (fmul_le (fsub_nonneg pq) n)) (near_into l C0 b (h p q ap pq qb i j))))) ;
+Schema primitive_into (u f : Path K E) (p1 p2 : Scalar) (h : IsCurvePrimitive K E u f p1 p2) : IsCurvePrimitive K F (fn (t : Scalar) => L (u t)) (fn (t : Scalar) => L (f t)) p1 p2 :=
+  (fn (r : Scalar) (ar : p1 <= r) (rb : r <= p2) (e : Scalar) (e0 : 0 < e) => (exists_elim (e'. n. (exists_elim (d. i. (exists_intro d
+      (both (fst i) (slope_into K E F L l C C0 b f p1 p2 (u r) e' e r d (snd n) (snd i))))) (h r ar rb e' (fst n)))) (short_enough C0 e0))) ;
+Schema curve_integral_into (u : Path K E) (p1 p2 : Scalar) (w : Vec E) (h : IsCurveIntegral K E u p1 p2 w) : IsCurveIntegral K F (fn (t : Scalar) => L (u t)) p1 p2 (L w) :=
+  (exists_elim (f. j. (exists_intro (fn (t : Scalar) => L (f t))
+    (both (primitive_into l C0 b (fst j))
+      (eq_trans (eq_map (z. L z) (snd j)) (linear_sub l))))) h) ;
+Schema curve_into (u : Path K E) (p1 p2 : Scalar) (h : CurveContinuous K E u p1 p2) : CurveContinuous K F (fn (t : Scalar) => L (u t)) p1 p2 :=
+  (fn (r : Scalar) (ar : p1 <= r) (rb : r <= p2) (e : Scalar) (e0 : 0 < e) => (exists_elim (e'. n. (exists_elim (d. i. (exists_intro d
+      (both (fst i) (fn (s : Scalar) (sa : p1 <= s) (sb : s <= p2) (k : |s - r| < d) => (near_less (snd n) (near_into K E F L l C C0 b e' (u s) (u r) ((snd i) s sa sb k)))))))
+    (h r ar rb e' (fst n)))) (short_enough C0 e0))) ;
+Schema long_integral_into (u : Path K E) (v : Vec E) (h : IsLongIntegral K E u v) : IsLongIntegral K F (fn (t : Scalar) => L (u t)) (L v) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (e'. n. (exists_elim (a. o. (exists_intro a
+      (both (fst o)
+        (fn (t : Scalar) (k : a <= t) => (exists_elim (x. j. (exists_intro (L x)
+          (both (curve_integral_into l C0 b (fst j)) (near_less (snd n) (near_into l C0 b (snd j)))))) ((snd o) t k))))))
+      (h e' (fst n)))) (short_enough C0 e0))) ;
+End ;
+
+# a function may be changed at the times t < 0, where it does not count
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema long_integral_same (u u' : Path K E) (e : (Forall (t : Scalar) (t0 : 0 <= t) -> u t =_E u' t)) (v : Vec E) (h : IsLongIntegral K E u v) : IsLongIntegral K E u' v :=
+  (fn (r : Scalar) (r0 : 0 < r) => (exists_elim (a. o. (exists_intro a
+    (both (fst o)
+      (fn (t : Scalar) (k : a <= t) => (exists_elim (x. j. (exists_intro x (both
+        (exists_elim (f. p. (exists_intro f (both
+          (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => (transport (w. (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (SlopeNear K E f 0 t w e s d)))) (e s s0) ((fst p) s s0 st))) (snd p)))) (fst j)) (snd j)))) ((snd o) t k)))))) (h r r0))) ;
+# a curve that is continuous on each [0, b] gives a continuous function of |s|
+Schema curve_of_size (u : Path K E) (h : (Forall (b : Scalar) (b0 : 0 <= b) -> CurveContinuous K E u 0 b)) : IsContinuousMap K (fieldNormed K) E (fn (s : Scalar) => u (|s|)) :=
+  (fn (s : Scalar) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. k. (exists_elim (r. m. (norm_within_intro (fst m)
+      (fn (t : Scalar) (l : |t - s| < r) => ((fn (n : | |t| - |s| | <= |t - s|) => (fle_lt_trans
+        ((snd k) (|t|) fabs_nonneg
+          (fle_trans (fle_of_eq (calc |t| = (|t| - |s|) + |s| by algebra))
+            (fle_eq refl (calc 1 + |s| = |s| + 1 by algebra)
+              (fle_add (|s|) (fle_trans (fle_abs (|t| - |s|)) (fle_trans n (fle_trans (fst l) (snd (snd m))))))))
+          (flt_le_trans (fle_lt_trans n l) (fst (snd m))))
+        (fhalf_less e0))) (norm_moves_less K (fieldNormed K) t s)))))
+      (smaller_above (fst k) (fzero_lt_one K))))
+    (h (|s| + 1) (fadd_nonneg fabs_nonneg (fst (fzero_lt_one K))) (|s|) fabs_nonneg (fst (fabove (|s|) (fzero_lt_one K))) (half * e) (fhalf_of_pos e0)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (G(x : el (vecs E))(y : el (vecs E)) : prop) (M : (rel (ring K))) (M0 : fle K (rzero (ring K)) M) (dm : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (im : IsDecay K M dm)
+  (T : TimeFamily K E) (gT : IsGrowingSemigroup K E (x. y. G x y) dm T) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (c : (rel (ring K))) (c0 : flt K (rzero (ring K)) c)
+  (L : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) L) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) (b : BoundedBy K E (fieldNormed K) L C) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Damped := (timesNumbers K E dm T) ;
+let e := (fn (t : Scalar) => d (t * c)) ;
+let r0 := (fle_refl K 0) ;
+let gen := (growing_is_general em K complete E (x. y. G x y) M M0 dm im T gT d i 0 0 c r0 r0 c0) ;
+Schema damp_pos (t : Scalar) (t0 : 0 <= t) : 0 < dm t := (fst ((fst (snd im)) t t0)) ;
+Schema damped_not_larger (t : Scalar) (t0 : 0 <= t) (x : Vec E) : |(Damped t) x|_E <= |x|_E :=
+  (transport (z. |(Damped t) x|_E <= z)
+    (eq_trans (calc dm t * (inv (dm t) * |x|_E) = (dm t * inv (dm t)) * |x|_E by algebra)
+      (eq_trans (eq_map (z. z * |x|_E) (finv_right (fpos_ne_zero (damp_pos em complete M0 im gT i c0 l C0 b t0)))) (calc 1 * |x|_E = |x|_E by algebra)))
+    (multiple_below (fst (damp_pos em complete M0 im gT i c0 l C0 b t0)) ((fst (snd (snd gT))) t t0 x))) ;
+Schema damped_growth (t : Scalar) (t0 : 0 <= t) : BoundedBy K E E (Damped t) (1 * inv (dm t)) :=
+  (fn (x : Vec E) => (fle_trans (damped_not_larger em complete M0 im gT i c0 l C0 b t0)
+    (fle_eq (calc 1 * |x|_E = |x|_E by algebra) (calc inv (dm t) * |x|_E = (1 * inv (dm t)) * |x|_E by algebra)
+      (fmul_le_right norm_nonneg (at_most_inverse_of em complete (damp_pos em complete M0 im gT i c0 l C0 b t0) (fle_eq (calc dm t = 1 * dm t by algebra) refl (snd ((fst (snd im)) t t0)))))))) ;
+Schema damped_orbit_continuous (x : Vec E) (u : Scalar) (u0 : 0 <= u) : CurveContinuous K E (fn (t : Scalar) => (Damped t) x) 0 u :=
+  (orbit_is_continuous em complete (times_numbers_linear (fst gT)) (times_numbers_semigroup (fst (fst im)) (snd (fst im)) (fst gT) (fst (snd gT))) (continuous_multiplied M0 im (fst (snd (snd (snd gT))))) fzero_lt_one im (fn (t : Scalar) (t0 : 0 <= t) => damped_growth em complete M0 im gT i c0 l C0 b t0) u0) ;
+Schema damped_value_bounded (x : Vec E) (t : Scalar) (t0 : 0 <= t) : |L ((Damped t) x)| <= C * |x|_E :=
+  (fle_trans (b ((Damped t) x)) (fmul_le C0 (damped_not_larger em complete M0 im gT i c0 l C0 b t0))) ;
+Schema damped_value_continuous (x : Vec E) : IsContinuousMap K Line Line (fn (s : Scalar) => L ((Damped (|s|)) x)) :=
+  (curve_of_size (fn (u : Scalar) (u0 : 0 <= u) => (curve_into l C0 b (damped_orbit_continuous em complete M0 im gT i c0 l C0 b x u0)))) ;
+Schema functional_weighted_value (x : Vec E) (t : Scalar) : L (((weightedFamily K E e dm T) t) x) = d (c * t) * L ((Damped t) x) :=
+  (eq_trans ((snd l) (d (t * c)) ((Damped t) x)) (eq_map (z. d z * L ((Damped t) x)) (calc t * c = c * t by algebra))) ;
+Schema damped_value_split (x : Vec E) (s : Scalar) : L ((Damped (|s|)) x) = dm (| |s| |) * L ((T (|s|)) x) :=
+  (eq_trans ((snd l) (dm (|s|)) ((T (|s|)) x))
+    (eq_map (z. dm z * L ((T (|s|)) x)) (eq_sym (fabs_of_nonneg (fabs_nonneg s))))) ;
+Section (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K))) ;
+Schema damped_time_integral (y z : Vec E) (h : G y z) : IsTimeIntegral K I d c (fn (t : Scalar) => L ((Damped t) (z +_E M y +_E c y))) (L y) :=
+  ((fn (x : Vec E) (o : IsLongIntegral K E (fn (t : Scalar) => ((weightedFamily K E e dm T) t) x) y) => (long_is_time_integral em K complete I v cc un uc d i c c0 (fn (t : Scalar) => L ((Damped t) x)) (damped_value_continuous em complete M0 im gT i c0 l C0 b)
+      (C * |x|_E) (fmul_nonneg C0 norm_nonneg) (fn (t : Scalar) (t0 : 0 <= t) => damped_value_bounded em complete M0 im gT i c0 l C0 b t0) (L y)
+      (long_integral_same (fn (t : Scalar) (t0 : 0 <= t) => functional_weighted_value em complete M0 im gT i c0 l C0 b x t)
+        (long_integral_into l C0 b o))))
+    (z +_E M y +_E c y) (resolvent_integral em complete fzero_lt_one M0 im gen c0 (rescaled_decay i (fst c0)) h)) ;
+# L y is the integral of e^(-ct) e^(-Mt) L(T(t) x) over all times, for the solution y of A y + M y + c y = x; z = A y
+Schema functional_of_resolvent (x y z : Vec E) (h : G y z) (o : z +_E M y +_E c y =_E x) : IsTimeIntegral K I d c (fn (t : Scalar) => dm (|t|) * L ((T t) x)) (L y) :=
+  (transport (x. IsTimeIntegral K I d c (fn (t : Scalar) => dm (|t|) * L ((T t) x)) (L y)) o
+    (integral_is_same em complete (line_integral_laws em complete v) (damped_time_integral em complete M0 im gT i c0 l C0 b v cc un uc y z h)
+      (fn (s : Scalar) => (eq_map (w. d (|c * s|) * w) (damped_value_split em complete M0 im gT i c0 l C0 b (z +_E M y +_E c y) s))))) ;
+End ;
+End ;

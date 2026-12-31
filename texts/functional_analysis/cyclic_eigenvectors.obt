@@ -1,0 +1,126 @@
+# texts/functional_analysis/cyclic_eigenvectors.obt
+# A vector that has a part along each of the eigenvectors e(0), e(1), ... of a set of operators is cyclic, if the operators separate these eigenvectors.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Example 1.28 i), the first half.
+#
+# How to read the names (Alg is a set of operators as in cyclic_parts.obt, e a sequence of vectors, w one of real numbers):
+#   IsWholeSequence e       the e(n) are orthonormal, and only 0 is orthogonal to all of them
+#   SeparatesVectors Alg e  for n ≠ k there is a symmetric S in Alg with S e(n) = a e(n), S e(k) = b e(k) and real a ≠ b
+#   IsCyclicVector Alg psi  each vector lies in the part of psi, so the vectors S psi with S in Alg are dense in a Hilbert space
+# Proved:
+# - separated_vector_cyclic: psi with <psi, e(n)> = w(n) ≠ 0 for all n is cyclic.
+#
+# [WHY] No limit is taken: the projection Q onto the part of psi commutes with Alg, so Q e(k) is an eigenvector to the same numbers as e(k) and orthogonal to all other e(n).
+use "cyclic_parts.obt";
+use "compact_eigenspaces.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+# See the head of the file.
+# Example: the unit vectors of l^2.
+# Counterexample: the unit vectors of l^2 without the first one, as that one is orthogonal to the others.
+abbrevFm IsWholeSequence (e : Sequence E) := Both (IsOrthonormalSequence E e) (Forall (x : Vec) (o : (Forall (n : Nat) -> inner (e n) x =_C 0_C)) -> x = 0) ;
+# See the head of the file.
+# Example: all diagonal matrices and the unit vectors.
+# Counterexample: the multiples of 1, for which all a and b are equal.
+abbrevFm SeparatesVectors (Alg : (Pi (T : Op) -> prop)) (e : Sequence E) :=
+  (Forall (n k : Nat) (d : Not (Id Nat n k)) -> (Exists (S : Op) * Both (Both (Alg S) (SymmetricOperator E S))
+    (Exists (a : Real) * (Exists (b : Real) * Both (a ≠_R b) (Both (S (e n) = complex a \Scaling e n) (S (e k) = complex b \Scaling e k)))))) ;
+# See the head of the file.
+# Example: (1, 1) for the diagonal matrices with two rows.
+# Counterexample: (1, 0) for the same matrices.
+abbrevFm IsCyclicVector (Alg : (Pi (T : Op) -> prop)) (psi : Vec) := (Forall (x : Vec) -> (cyclicPart E Alg psi) x) ;
+Schema times_unit_square (u y x : Vec) (h : sqnorm x =_R 1_R) : inner u y *_C inner x x =_C inner u y :=
+  (calc inner u y *_C inner x x =_C inner x x *_C inner u y by rmul_comm (cf_ring (field_of E)) (inner u y) (inner x x) =_C complex
+    (sqnorm x) *_C inner u y by sym square_real E x =_C complex 1_R *_C inner u y by h in Real
+    =_C inner u y by one_times_inner E u y) ;
+# u and v are eigenvectors of S to different numbers, and T commutes with S: then T v is orthogonal to u
+Schema commuting_image_orthogonal (S T : Op) (g : SymmetricOperator E S) (h : SymmetricOperator E T) (c : (Forall (x : Vec) -> S (T x) = T (S x))) (a b : Real)
+  (d : a ≠_R b) (u v : Vec) (i : S u = complex a \Scaling u) (j : S v = complex b \Scaling v) : inner u (T v) =_C 0_C :=
+  (eigenvectors_orthogonal E S g a b d u (T v) i
+    (eq_trans Vec (S (T v)) (T (S v)) (complex b \Scaling T v) (c v) (eq_trans Vec (T (S v)) (T (complex b \Scaling v)) (complex b \Scaling T v)
+      (eq_map Vec Vec (z. T z) (S v) (complex b \Scaling v) j) (symmetric_multiples E T h (complex b) v)))) ;
+Section (e : Sequence E) (t : IsWholeSequence E e) ;
+Schema different_members (n k : Nat) (d : Not (Id Nat n k)) : inner (e n) (e k) =_C 0_C :=
+  (or_elim (IsAfter (succ k) n) (IsAfter (succ n) k) (inner (e n) (e k) =_C 0_C)
+    (a. exists_elim (j. h. transport Nat (m. inner (e m) (e k) =_C 0_C) (nadd (succ k) j) n (eq_sym Nat n (nadd (succ k) j) h)
+      (turned_orthogonal E (e k) (e (nadd (succ k) j)) ((snd (fst t)) k j))) a)
+    (a. exists_elim (j. h. transport Nat (m. inner (e n) (e m) =_C 0_C) (nadd (succ n) j) k (eq_sym Nat k (nadd (succ n) j) h) ((snd (fst t)) n j)) a)
+      (one_is_later n k d)) ;
+# y is orthogonal to all e(n) but e(k), so y is a multiple of e(k)
+Schema along_one_member (em : ExcludedMiddle) (k : Nat) (y : Vec) (h : (Forall (n : Nat) (d : Not (Id Nat n k)) -> inner (e n) y =_C 0_C)) : y = inner
+  (e k) y \Scaling e k :=
+  proof
+    let c := (inner (e k) y)
+    have o : (Forall (n : Nat) -> inner (e n) (vsub E y (c \Scaling e k)) =_C 0_C) by (fn (n : Nat) =>
+      proof
+        have s : inner (e n) (vsub E y (c \Scaling e k)) =_C inner (e n) y -_C c *_C inner (e n) (e k) by eq_trans Complex
+          (inner (e n) (vsub E y (c \Scaling e k))) (inner (e n) y -_C inner (e n) (c \Scaling e k)) (inner (e n) y -_C c *_C inner (e n) (e k))
+          (group_hom_sub (vectors E) C (z. inner (e n) z) (z. w. ip_add_right E (e n) z w) y (c \Scaling e k))
+            (eq_map Complex Complex (z. inner (e n) y -_C z) (inner (e n) (c \Scaling e k)) (c *_C inner (e n) (e k)) (ip_scale_right E c (e n) (e k)))
+        show inner (e n) (vsub E y (c \Scaling e k)) =_C 0_C by eq_trans Complex (inner (e n) (vsub E y (c \Scaling e k)))
+          (inner (e n) y -_C c *_C inner (e n) (e k)) 0_C s
+          (or_elim (Id Nat n k) (Not (Id Nat n k)) (inner (e n) y -_C c *_C inner (e n) (e k) =_C 0_C)
+            (i. transport Nat (m. inner (e m) y -_C c *_C inner (e m) (e k) =_C 0_C) k n (eq_sym Nat n k i)
+              (eq_trans Complex (c -_C c *_C inner (e k) (e k)) (c -_C c) 0_C
+              (eq_map Complex Complex (z. c -_C z) (c *_C inner (e k) (e k)) c (times_unit_square E (e k) y (e k) ((fst (fst t)) k))) (group_neg_right C c)))
+            (d. eq_trans Complex (inner (e n) y -_C c *_C inner (e n) (e k)) (0_C -_C c *_C 0_C) 0_C
+              (eq_map2 Complex Complex Complex (a. b. a -_C c *_C b) (inner (e n) y) 0_C (inner (e n) (e k)) 0_C ((h n) d) (different_members E e t n k d))
+              (eq_trans Complex (0_C -_C c *_C 0_C) (0_C -_C 0_C) 0_C (eq_map Complex Complex (z. 0_C -_C z) (c *_C 0_C) 0_C
+                (ring_mul_zero (cf_ring (field_of E)) c)) (group_neg_right C 0_C)))
+            (em (Id Nat n k)))
+      qed)
+    show y = c \Scaling e k by group_sub_zero (vectors E) y (c \Scaling e k) ((snd t) (vsub E y (c \Scaling e k)) o)
+  qed ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (Alg : (Pi (T : Operator E) -> prop)) (o : IsOperatorAlgebra E Alg)
+  (e : Sequence E) (t : IsWholeSequence E e) (s : SeparatesVectors E Alg e) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+Section (Q : (Pi (psi : (el (vectors E))) -> Operator E)) (q : IsCyclicProjection E Alg Q) (psi : (el (vectors E))) ;
+Schema projected_member_orthogonal (n k : Nat) (d : Not (Id Nat n k)) : inner (e n) ((Q psi) (e k)) =_C 0_C :=
+  (exists_elim (S. h. exists_elim (a. i. exists_elim (b. j. commuting_image_orthogonal E S (Q psi) (snd (fst h)) (cyclic_projection_symmetric E Alg o Q q psi)
+    (fn (x : Vec) => (cyclic_projection_commutes E Alg o Q q psi) S (fst (fst h)) x)
+    a b (fst j) (e n) (e k) (fst (snd j)) (snd (snd j))) i) (snd h)) ((s n k) d)) ;
+Section (w : (Pi (n : Nat) -> Real)) (n0 : (Forall (n : Nat) -> w n ≠_R 0_R)) (v : (Forall (n : Nat) -> inner psi (e n) =_C complex (w n))) ;
+Schema member_projected_to_itself (k : Nat) : (Q psi) (e k) = e k :=
+  proof
+    let y := (vsub E (e k) ((Q psi) (e k)))
+    let c := (inner (e k) y)
+    have h : (Forall (n : Nat) (d : Not (Id Nat n k)) -> inner (e n) y =_C 0_C) by (fn (n : Nat) (d : Not (Id Nat n k)) =>
+      eq_trans Complex (inner (e n) y) (inner (e n) (e k) -_C inner (e n) ((Q psi) (e k))) 0_C
+        (group_hom_sub (vectors E) C (z. inner (e n) z) (z. w. ip_add_right E (e n) z w) (e k) ((Q psi) (e k)))
+        (eq_trans Complex (inner (e n) (e k) -_C inner (e n) ((Q psi) (e k))) (0_C -_C 0_C) 0_C
+          (eq_map2 Complex Complex Complex (a. b. a -_C b) (inner (e n) (e k)) 0_C (inner (e n) ((Q psi) (e k))) 0_C (different_members E e t n k d)
+          (projected_member_orthogonal em E hs Alg o e t s Q q psi n k d)) (group_neg_right C 0_C)))
+    have a : y = c \Scaling e k by along_one_member E e t em k y h
+    have b : inner psi y =_C 0_C by turned_orthogonal E y psi (((snd (q psi (e k))) psi) (orbit_in_part E Alg psi psi (generator_in_orbit E Alg o psi)))
+    have m : complex (w k) *_C c =_C 0_C by eq_trans Complex (complex (w k) *_C c) (inner psi y) 0_C
+      (eq_trans Complex (complex (w k) *_C c) (c *_C complex (w k)) (inner psi y) (rmul_comm (cf_ring (field_of E)) (complex (w k)) c)
+        (eq_sym Complex (inner psi y) (c *_C complex (w k))
+        (eq_trans Complex (inner psi y) (inner psi (c \Scaling e k)) (c *_C complex (w k)) (eq_map Vec Complex (z. inner psi z) y (c \Scaling e k) a)
+          (eq_trans Complex (inner psi (c \Scaling e k)) (c *_C inner psi (e k)) (c *_C complex (w k)) (ip_scale_right E c psi (e k))
+          (eq_map Complex Complex (z. c *_C z) (inner psi (e k)) (complex (w k)) (v k)))))) b
+    have z : c =_C 0_C by inverse_times E (w k) (n0 k) c (one_times_inner E (e k) y) m
+    have r : y = 0 by eq_trans Vec y (c \Scaling e k) 0 a (eq_trans Vec (c \Scaling e k) (0_C \Scaling e k) 0 (eq_map Complex Vec (z. z \Scaling e k) c 0_C z)
+      (no_times_vector E (e k)))
+    show (Q psi) (e k) = e k by eq_sym Vec (e k) ((Q psi) (e k)) (group_sub_zero (vectors E) (e k) ((Q psi) (e k)) r)
+  qed ;
+Schema whole_part : IsCyclicVector E Alg psi :=
+  (fn (x : Vec) =>
+    proof
+      have h : (Forall (n : Nat) -> inner (e n) (vsub E x ((Q psi) x)) =_C 0_C) by (fn (n : Nat) => turned_orthogonal E (vsub E x ((Q psi) x)) (e n)
+        (((snd (q psi x)) (e n)) (transport Vec (z. (cyclicPart E Alg psi) z) ((Q psi) (e n)) (e n)
+          (member_projected_to_itself em E hs Alg o e t s Q q psi w n0 v n) (fst (q psi (e n))))))
+      show (cyclicPart E Alg psi) x by transport Vec (z. (cyclicPart E Alg psi) z) ((Q psi) x) x
+        (eq_sym Vec x ((Q psi) x) (group_sub_zero (vectors E) x ((Q psi) x) ((snd t) (vsub E x ((Q psi) x)) h))) (fst (q psi x))
+    qed) ;
+End ;
+End ;
+# See the head of the file.
+Schema separated_vector_cyclic (uc : UniqueChoice (Sigma (psi : Vec) * Vec) Vec) (psi : Vec) (w : (Pi (n : Nat) -> Real))
+  (n0 : (Forall (n : Nat) -> w n ≠_R 0_R)) (v : (Forall (n : Nat) -> inner psi (e n) =_C complex (w n))) : IsCyclicVector E Alg psi :=
+  (exists_elim (Q. q. whole_part em E hs Alg o e t s Q q psi w n0 v) (cyclic_projections_exist em E hs Alg uc)) ;
+End ;

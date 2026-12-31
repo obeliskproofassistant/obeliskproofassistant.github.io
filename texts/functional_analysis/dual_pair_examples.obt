@@ -1,0 +1,97 @@
+# texts/functional_analysis/dual_pair_examples.obt
+# Two examples of dual pairs: a locally convex space with its dual space, and the functions on a set with the sums of point evaluations.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Example 3.24 (a) and (c), for real scalars.
+#
+# How to read the names:
+#   IsDualSpaceBy V' B         the functionals x -> B x y with y in V' are the continuous linear functionals on V, each for one y
+#   IsFunctionSpaceBy V ev     the maps t -> ev x t with x in V are all functions on the set X, each for one x
+#   pointValues ev             the functionals x -> ev x t, one for each t in X
+# Proved:
+# - pair_from_zero_tests: B is a dual pair, if it is linear in each argument and only 0 is sent to 0 everywhere, on both sides;
+# - dual_space_pair: V and V' are a dual pair (Example 3.24 (a)); by swapped_pair V' and V are one too;
+# - point_values_pair: the functions on X and the span of the point evaluations are a dual pair (Example 3.24 (c)).
+#
+# [WHY] The spaces are given by their elements and values, not built as types, because functions with the same values are not the same term here.
+# Premises: excluded middle; for the first example also the supremum law, Zorn's lemma and unique choice, for the theorem of Hahn and Banach.
+use "dual_pairs.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (V' : AbelianGroup)
+  (m' : (Pi (c : rel (ring K)) (x : el V') -> el V')) (B : (Pi (x : el V) (y : el V') -> rel (ring K))) ;
+open scalar_signs K ;
+open groups_signs ;
+# B is linear in x and in y.
+# Example: B x y = x1 y1 on R^2, which is no dual pair.
+# Counterexample: B x y = x1 + y1.
+abbrevFm IsLinearInBoth := (Both (Forall (y : el V') -> IsLinearFunctional K V (c. x. m c x) ((valueFamily K V m V' m' B) y))
+  (Forall (x : el V) -> IsLinearFunctional K V' (c. x. m' c x) (B x))) ;
+Schema pair_from_zero_tests (em : ExcludedMiddle) (l : IsLinearInBoth K V m V' m' B)
+  (a : (Forall (x : el V) (z : (Forall (y : el V') -> (B x) y = 0)) -> x =_V 0_V))
+  (b : (Forall (y : el V') (z : (Forall (x : el V) -> (B x) y = 0)) -> y =_V' 0_V')) : IsDualPair K V m V' m' B :=
+  (both (Both (Forall (y : el V') -> IsLinearFunctional K V (c. x. m c x) ((valueFamily K V m V' m' B) y))
+    (Forall (x : el V) -> IsLinearFunctional K V' (c. x. m' c x) (B x)))
+    (Both (Forall (x : el V) (n : Not (x =_V 0_V)) -> (Exists (y : el V') * (B x) y ≠ 0))
+    (Forall (y : el V') (n : Not (y =_V' 0_V')) -> (Exists (x : el V) * (B x) y ≠ 0))) l
+    (both (Forall (x : el V) (n : Not (x =_V 0_V)) -> (Exists (y : el V') * (B x) y ≠ 0))
+      (Forall (y : el V') (n : Not (y =_V' 0_V')) -> (Exists (x : el V) * (B x) y ≠ 0))
+      (fn (x : el V) (n : Not (x =_V 0_V)) => by_contradiction em (Exists (y : el V') * (B x) y ≠ 0)
+        (no. n (a x (fn (y : el V') => by_contradiction em ((B x) y = 0) (k. no (exists_intro (y. (B x) y ≠ 0) y k))))))
+      (fn (y : el V') (n : Not (y =_V' 0_V')) => by_contradiction em (Exists (x : el V) * (B x) y ≠ 0)
+        (no. n (b y (fn (x : el V) => by_contradiction em ((B x) y = 0) (k. no (exists_intro (x. (B x) y ≠ 0) x k)))))))) ;
+# V' is the dual space of V for the seminorms p i: its elements y are the continuous linear functionals x -> B x y.
+# Example: V = V' = R^2 with |x1| + |x2| and B x y = x1 y1 + x2 y2.
+# Counterexample: V = R^2, V' = R and B x y = x1 y: the functional x -> x2 is missing.
+abbrevFm IsDualSpaceBy (I : Large) (p : (Pi (i : I) -> SizeOn K V m)) :=
+  (Both (Both (Forall (y : el V') -> IsContinuousFunctional K V m I p ((valueFamily K V m V' m' B) y))
+  (Forall (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (c : IsContinuousFunctional K V m I p L) ->
+  (Exists (y : el V') * (Forall (x : el V) -> L x = (B x) y))))
+  (Forall (y : el V') (z : (Forall (x : el V) -> (B x) y = 0)) -> y =_V' 0_V')) ;
+End ;
+
+# ---- (a) a space and its dual space ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (x : el V') -> el V'))
+  (B : (Pi (x : el V) (y : el V') -> rel (ring K)))
+  (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) ;
+open scalar_signs K ;
+open groups_signs ;
+Schema dual_space_pair (zorn : ZornLaw (GraphOn K V)) (uc : UniqueChoice (el V) Scalar) (t : IsSeparatingFamily K V m vl I p f)
+  (l : IsLinearInBoth K V m V' m' B) (d : IsDualSpaceBy K V m V' m' B I p) : IsDualPair K V m V' m' B :=
+  (pair_from_zero_tests K V m V' m' B em l
+    (fn (x : el V) (z : (Forall (y : el V') -> (B x) y = 0)) => by_contradiction em (x =_V 0_V)
+      (n. exists_elim (L. j. exists_elim (y. e. ((snd (snd j)) (eq_trans Scalar (L x) ((B x) y) 0 (e x) (z y)))) ((snd (fst d)) L (fst j) (fst (snd j))))
+      (functional_not_zero K V m vl I p f em complete zorn uc t x n)))
+    (snd d)) ;
+End ;
+
+# ---- (c) all functions on a set X ----
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (X : (LargeType 0))
+  (ev : (Pi (x : el V) (t : X) -> rel (ring K))) ;
+open scalar_signs K ;
+open groups_signs ;
+# The elements of V are the functions t -> ev x t on X, with the sums and multiples taken at each point.
+# Example: X = {1, 2}, V = R^2 and ev x j = xj.
+# Counterexample: the continuous functions on X = R, as they are not all functions.
+abbrevFm IsFunctionSpaceBy := (Both (Both (Forall (t : X) (x y : el V) -> (ev (x +_V y)) t = (ev x) t + (ev y) t)
+  (Forall (t : X) (c : Scalar) (x : el V) -> (ev (m c x)) t = c * (ev x) t))
+  (Both (Forall (u : (Pi (t : X) -> Scalar)) -> (Exists (x : el V) * (Forall (t : X) -> (ev x) t = u t)))
+  (Forall (x : el V) (z : (Forall (t : X) -> (ev x) t = 0)) -> x =_V 0_V))) ;
+# The functionals x -> x(t).
+# Example: X = {1, 2} and V = R^2: x -> x1 and x -> x2.
+abbrevTerm pointValues : (Pi (t : X) -> SizeOn K V m) := (fn (t : X) (x : el V) => (ev x) t) ;
+Schema point_values_linear (s : IsFunctionSpaceBy K V m X ev) (t : X) : IsLinearFunctional K V (c. x. m c x) ((pointValues K V m X ev) t) :=
+  (both (Forall (x y : el V) -> (ev (x +_V y)) t = (ev x) t + (ev y) t) (Forall (c : Scalar) (x : el V) -> (ev (m c x)) t = c * (ev x) t) ((fst (fst s)) t)
+    ((snd (fst s)) t)) ;
+Section (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (x : el V') -> el V')) (B : (Pi (x : el V) (y : el V') -> rel (ring K))) ;
+# V' is the span of the point evaluations: each y in V' is a finite sum of c(j) x(t(j)), each evaluation is a y, and y is determined by its values.
+# Example: X = {1, 2}, V = V' = R^2 and B x y = x1 y1 + x2 y2.
+# Counterexample: X = R and V' = {0}.
+abbrevFm IsPointSpan := (Both (Both (Forall (y : el V') -> InSpan K V m X (pointValues K V m X ev) ((valueFamily K V m V' m' B) y))
+  (Forall (t : X) -> (Exists (y : el V') * (Forall (x : el V) -> (ev x) t = (B x) y))))
+  (Forall (y : el V') (z : (Forall (x : el V) -> (B x) y = 0)) -> y =_V' 0_V')) ;
+Schema point_values_pair (em : ExcludedMiddle) (s : IsFunctionSpaceBy K V m X ev) (l : IsLinearInBoth K V m V' m' B) (d : IsPointSpan K V m X ev V' m' B)
+  : IsDualPair K V m V' m' B :=
+  (pair_from_zero_tests K V m V' m' B em l
+    (fn (x : el V) (z : (Forall (y : el V') -> (B x) y = 0)) => (snd (snd s)) x
+      (fn (t : X) => exists_elim (y. e. eq_trans Scalar ((ev x) t) ((B x) y) 0 (e x) (z y)) ((snd (fst d)) t))) (snd d)) ;
+End ;
+End ;

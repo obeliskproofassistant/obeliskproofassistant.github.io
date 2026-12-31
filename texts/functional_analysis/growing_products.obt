@@ -1,0 +1,245 @@
+# texts/functional_analysis/growing_products.obt
+# The product formula for semigroups that grow: (P(t/n) Q(t/n))^n x -> T(t) x, where P, Q and T are the semigroups of -A, -B and -(A + B) with |P(t)| <= e^(at),
+# |Q(t)| <= e^(bt) and |T(t)| <= e^((a + b)t). For bounded A and B, for example matrices, this is Lie's product formula.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 2.101, for bounded operators on a Banach space, for each vector.
+#
+# How to read the names:
+#   IsGrowingSemigroup G d T      T(t) = e^(-tA) for the operator A with the graph G, and |T(t)| <= 1/d(t); d(t) = e^(-at) (growing_semigroup.obt)
+#   productDecay d d'             d(t) d'(t)
+#   operatorGraph A               the pairs (x, A x)
+#   IsBoundedExponential A a T    T(t) = e^(-tA), and |T(t)| <= e^(at)
+# Proved:
+# - product_is_decay: e^(-at) e^(-bt) is the decay with the rate a + b;
+# - growing_product: the product formula for growing semigroups, uniformly for 0 <= t <= u;
+# - bounded_has_exponential: each bounded operator on a Banach space has e^(-tA);
+# - lie_product_formula: the formula for bounded A and B.
+#
+# [WHY] The semigroups times their decays are contraction semigroups, so product_of_semigroups.obt gives the formula for them, and the decays cancel: d(t/n)^n = d(t).
+# The notes estimate the difference of the n-th powers for matrices by C/n; the way here needs no power series of e^A. The sign is that of time_family.obt: take -A and -B for A and B.
+# Premises: excluded middle, the supremum law, E is a Banach space, countable, unique and dependent choice.
+use "product_of_semigroups.obt" ;
+use "lumer_phillips.obt" ;
+use "growing_semigroup.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# Example: d(t) = e^(-t) and d'(t) = e^(-2t): e^(-3t).
+abbrevTerm productDecay (d d' : (Pi (t : Scalar) -> Scalar)) : (Pi (t : Scalar) -> Scalar) := (fn (t : Scalar) => d t * d' t) ;
+End ;
+
+Section (K : OrderedField) (a b : rel (ring K)) (d d' : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsDecay K a d) (j : IsDecay K b d') ;
+open normed_signs K ;
+Schema product_decay_adds (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) : d (s + t) * d' (s + t) = d s * d' s * (d t * d' t) :=
+  (calc d (s + t) * d' (s + t) = d s * d t * d' (s + t) by (snd (fst i)) s t s0 t0 = d s * d t * (d' s * d' t) by (snd (fst j)) s t s0 t0 = d s * d' s * (d t * d' t) by algebra) ;
+Schema product_decay_below (t : Scalar) (t0 : 0 <= t) : d t * d' t <= 1 :=
+  (calc d t * d' t <= 1 * d' t by fmul_le_right K (d t) 1 (d' t) (fst (fst ((fst (snd j)) t t0))) (snd ((fst (snd i)) t t0)) = d' t by algebra <= 1 by snd ((fst (snd j)) t t0)) ;
+Schema small_loss (p q r s : Scalar) (h : |p - 1| <= r) (k : |q - 1| <= s) (q0 : 0 <= q) (q1 : q <= 1) : |p * q - 1| <= r + s :=
+  (calc |p * q - 1| = |(p - 1) * q + (q - 1)| by eq_map Scalar Scalar (z. |z|) (p * q - 1) ((p - 1) * q + (q - 1)) (calc p * q - 1 = (p - 1) * q + (q - 1) by algebra) at |p * q - 1|
+    <= |(p - 1) * q| + |q - 1| by fabs_triangle K ((p - 1) * q) (q - 1) = |p - 1| * |q| + |q - 1| by fabs_mul K (p - 1) q = |p - 1| * q + |q - 1| by fabs_of_nonneg K q q0 at |q|
+    <= |p - 1| * 1 + |q - 1| by fle_add K (|p - 1| * q) (|p - 1| * 1) (|q - 1|) (fmul_le K q 1 (|p - 1|) (fabs_nonneg K (p - 1)) q1) = |p - 1| + |q - 1| by algebra <= r + s by fle_add_both K (|p - 1|) r (|q - 1|) s h k) ;
+Schema second_loss (p q r s e f : Scalar) (h : |p - 1| <= r) (k : |q - 1| <= s) (h' : |p - (1 - r)| <= e) (k' : |q - (1 - s)| <= f) (r0 : 0 <= r) : |p * q - (1 - (r + s))| <= e + f + r * s :=
+  (calc |p * q - (1 - (r + s))| = |p - (1 - r) + (q - (1 - s)) + (p - 1) * (q - 1)| by eq_map Scalar Scalar (z. |z|) (p * q - (1 - (r + s))) (p - (1 - r) + (q - (1 - s)) + (p - 1) * (q - 1)) (calc p * q - (1 - (r + s)) = p - (1 - r) + (q - (1 - s)) + (p - 1) * (q - 1) by algebra) at |p * q - (1 - (r + s))|
+    <= |p - (1 - r) + (q - (1 - s))| + |(p - 1) * (q - 1)| by fabs_triangle K (p - (1 - r) + (q - (1 - s))) ((p - 1) * (q - 1))
+    <= e + f + r * s by fle_add_both K (|p - (1 - r) + (q - (1 - s))|) (e + f) (|(p - 1) * (q - 1)|) (r * s)
+      (fle_trans K (|p - (1 - r) + (q - (1 - s))|) (|p - (1 - r)| + |q - (1 - s)|) (e + f) (fabs_triangle K (p - (1 - r)) (q - (1 - s))) (fle_add_both K (|p - (1 - r)|) e (|q - (1 - s)|) f h' k'))
+      (calc |(p - 1) * (q - 1)| = |p - 1| * |q - 1| by fabs_mul K (p - 1) (q - 1) <= r * |q - 1| by fmul_le_right K (|p - 1|) r (|q - 1|) (fabs_nonneg K (q - 1)) h <= r * s by fmul_le K (|q - 1|) s r r0 k)) ;
+Schema squares_stay_below (t : Scalar) (t0 : 0 <= t) (a0 : 0 <= a) (b0 : 0 <= b) : t * (t * (a * a)) + t * (t * (b * b)) + t * a * (t * b) <= t * (t * ((a + b) * (a + b))) :=
+  (calc t * (t * (a * a)) + t * (t * (b * b)) + t * a * (t * b) <= t * (t * (a * a)) + t * (t * (b * b)) + t * a * (t * b) + t * a * (t * b) by fle_add_nonneg K (t * (t * (a * a)) + t * (t * (b * b)) + t * a * (t * b)) (t * a * (t * b)) (fmul_nonneg K (t * a) (t * b) (fmul_nonneg K t a t0 a0) (fmul_nonneg K t b t0 b0))
+    = t * (t * ((a + b) * (a + b))) by algebra) ;
+Schema product_decay_first (t : Scalar) (t0 : 0 <= t) : |d t * d' t - 1| <= t * (a + b) :=
+  (calc |d t * d' t - 1| <= t * a + t * b by small_loss K a b d d' i j (d t) (d' t) (t * a) (t * b) ((fst (snd (snd i))) t t0) ((fst (snd (snd j))) t t0) (fst (fst ((fst (snd j)) t t0))) (snd ((fst (snd j)) t t0)) = t * (a + b) by algebra) ;
+Schema product_decay_second (a0 : 0 <= a) (b0 : 0 <= b) (t : Scalar) (t0 : 0 <= t) : |d t * d' t - (1 - t * (a + b))| <= t * (t * ((a + b) * (a + b))) :=
+  (calc |d t * d' t - (1 - t * (a + b))| = |d t * d' t - (1 - (t * a + t * b))| by eq_map Scalar Scalar (z. |z|) (d t * d' t - (1 - t * (a + b))) (d t * d' t - (1 - (t * a + t * b))) (calc d t * d' t - (1 - t * (a + b)) = d t * d' t - (1 - (t * a + t * b)) by algebra) at |d t * d' t - (1 - t * (a + b))|
+    <= t * (t * (a * a)) + t * (t * (b * b)) + t * a * (t * b) by second_loss K a b d d' i j (d t) (d' t) (t * a) (t * b) (t * (t * (a * a))) (t * (t * (b * b))) ((fst (snd (snd i))) t t0) ((fst (snd (snd j))) t t0) ((snd (snd (snd i))) t t0) ((snd (snd (snd j))) t t0) (fmul_nonneg K t a t0 a0)
+    <= t * (t * ((a + b) * (a + b))) by squares_stay_below K a b d d' i j t t0 a0 b0) ;
+Schema product_is_decay (a0 : 0 <= a) (b0 : 0 <= b) : IsDecay K (a + b) (productDecay K d d') :=
+  proof show (Both (Both (d 0 * d' 0 = 1) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> d (s + t) * d' (s + t) = d s * d' s * (d t * d' t)))
+    (Both (Forall (t : Scalar) (t0 : 0 <= t) -> Both (0 < d t * d' t) (d t * d' t <= 1)) (Both (Forall (t : Scalar) (t0 : 0 <= t) -> |d t * d' t - 1| <= t * (a + b)) (Forall (t : Scalar) (t0 : 0 <= t) -> |d t * d' t - (1 - t * (a + b))| <= t * (t * ((a + b) * (a + b)))))))
+  by (both (d 0 * d' 0 = 1) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> d (s + t) * d' (s + t) = d s * d' s * (d t * d' t)) (calc d 0 * d' 0 = 1 * d' 0 by fst (fst i) = 1 * 1 by fst (fst j) = 1 by algebra) (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) => product_decay_adds K a b d d' i j s t s0 t0))
+  and (fn (t : Scalar) (t0 : 0 <= t) => both (0 < d t * d' t) (d t * d' t <= 1) (fmul_pos K (d t) (d' t) (fst ((fst (snd i)) t t0)) (fst ((fst (snd j)) t t0))) (product_decay_below K a b d d' i j t t0))
+  and (fn (t : Scalar) (t0 : 0 <= t) => product_decay_first K a b d d' i j t t0)
+  and (fn (t : Scalar) (t0 : 0 <= t) => product_decay_second K a b d d' i j a0 b0 t t0) qed ;
+End ;
+
+# ---- from the damped semigroups back ----
+Section (K : OrderedField) (E : (NormedSpace K)) (c : (Pi (t : rel (ring K)) -> rel (ring K))) (m : rel (ring K)) (i : IsDecay K m c) ;
+open normed_signs K ;
+Section (F F' : TimeFamily K E) (l : FamilyLinear K E F) (e' : (Forall (h : Scalar) (h0 : 0 <= h) (x : Vec E) -> (F' h) x =_E c h \Scaling_E (F h) x)) ;
+Schema damped_iterates (h : Scalar) (h0 : 0 <= h) (x : Vec E) (n : Nat) : (iterates K E (F' h) x) n =_E c (fnat K n * h) \Scaling_E (iterates K E (F h) x) n :=
+  (nat_rec (n. (iterates K E (F' h) x) n =_E c (fnat K n * h) \Scaling_E (iterates K E (F h) x) n)
+    (calc x =_E 1 x by sym one_scaled K E x =_E c (fnat K zero * h) \Scaling_E x by eq_map Scalar (Vec E) (r. r \Scaling_E x) 1 (c (fnat K zero * h)) (calc 1 = c 0 by sym fst (fst i) = c (fnat K zero * h) by eq_map Scalar Scalar (r. c r) 0 (fnat K zero * h) (eq_sym Scalar (0 * h) 0 (ring_zero_mul (ring K) h)) at c 0) at 1 x)
+    (n. o. (calc (F' h) ((iterates K E (F' h) x) n) =_E (F' h) (c (fnat K n * h) \Scaling_E (iterates K E (F h) x) n) by eq_map (Vec E) (Vec E) (z. (F' h) z) ((iterates K E (F' h) x) n) (c (fnat K n * h) \Scaling_E (iterates K E (F h) x) n) o at (F' h) ((iterates K E (F' h) x) n)
+      =_E c h \Scaling_E (F h) (c (fnat K n * h) \Scaling_E (iterates K E (F h) x) n) by e' h h0 (c (fnat K n * h) \Scaling_E (iterates K E (F h) x) n) at (F' h) (c (fnat K n * h) \Scaling_E (iterates K E (F h) x) n)
+      =_E c h \Scaling_E (c (fnat K n * h) \Scaling_E (F h) ((iterates K E (F h) x) n)) by (snd (l h)) (c (fnat K n * h)) ((iterates K E (F h) x) n) at (F h) (c (fnat K n * h) \Scaling_E (iterates K E (F h) x) n)
+      =_E (c h * c (fnat K n * h)) \Scaling_E (F h) ((iterates K E (F h) x) n) by sym mul_scaled K E (c h) (c (fnat K n * h)) ((F h) ((iterates K E (F h) x) n)) at c h \Scaling_E (c (fnat K n * h) \Scaling_E (F h) ((iterates K E (F h) x) n))
+      =_E c (fnat K (succ n) * h) \Scaling_E (F h) ((iterates K E (F h) x) n) by eq_map Scalar (Vec E) (r. r \Scaling_E (F h) ((iterates K E (F h) x) n)) (c h * c (fnat K n * h)) (c (fnat K (succ n) * h))
+          (calc c h * c (fnat K n * h) = c (h + fnat K n * h) by sym (snd (fst i)) h (fnat K n * h) h0 (count_nonneg K n h h0) = c (fnat K (succ n) * h) by eq_map Scalar Scalar (r. c r) (h + fnat K n * h) ((fnat K n + 1) * h) (calc h + fnat K n * h = (fnat K n + 1) * h by algebra) at c (h + fnat K n * h)) at (c h * c (fnat K n * h)) \Scaling_E (F h) ((iterates K E (F h) x) n))) n) ;
+Schema damped_split_power (t : Scalar) (t0 : 0 <= t) (x : Vec E) (n : Nat) : (iterates K E (F' (stepOf K t n)) x) (succ n) =_E c t \Scaling_E (iterates K E (F (stepOf K t n)) x) (succ n) :=
+  (transport Scalar (r. (iterates K E (F' (stepOf K t n)) x) (succ n) =_E c r \Scaling_E (iterates K E (F (stepOf K t n)) x) (succ n)) (fnat K (succ n) * stepOf K t n) t (all_steps K t n)
+    (damped_iterates K E c m i F F' l e' (stepOf K t n) (step_nonneg K t t0 n) x (succ n))) ;
+Schema damping_falls (t u : Scalar) (t0 : 0 <= t) (h : t <= u) : c u <= c t :=
+  (calc c u = c (t + (u - t)) by eq_map Scalar Scalar (r. c r) u (t + (u - t)) (calc u = t + (u - t) by algebra) at c u = c t * c (u - t) by (snd (fst i)) t (u - t) t0 (fsub_nonneg K t u h)
+    <= c t * 1 by fmul_le K (c (u - t)) 1 (c t) (fst (fst ((fst (snd i)) t t0))) (snd ((fst (snd i)) (u - t) (fsub_nonneg K t u h))) = c t by algebra) ;
+Schema undamped_near (t u e : Scalar) (t0 : 0 <= t) (h : t <= u) (e0 : 0 < e) (y z : Vec E) (n : IsNear K E (c u * e) (c t \Scaling_E y) (c t \Scaling_E z)) : IsNear K E e y z :=
+  (multiple_cancels K E (c t) (|y -_E z|_E) e (fst ((fst (snd i)) t t0))
+    (calc c t * |y -_E z|_E = |c t| * |y -_E z|_E by sym fabs_of_nonneg K (c t) (fst (fst ((fst (snd i)) t t0))) at c t = |c t \Scaling_E (y -_E z)|_E by sym norm_scaled K E (c t) (y -_E z)
+      = |c t \Scaling_E y -_E c t \Scaling_E z|_E by norm_eq K E (c t \Scaling_E (y -_E z)) (c t \Scaling_E y -_E c t \Scaling_E z) (scaled_sub K E (c t) y z) at |c t \Scaling_E (y -_E z)|_E
+      <= c u * e by n <= c t * e by fmul_le_right K (c u) (c t) e (fst e0) (damping_falls K E c m i F F' l e' t u t0 h))) ;
+Schema undamped_formula (T : TimeFamily K E) (u : Scalar) (u0 : 0 < u) (x : Vec E) (p : ProductFormula K E F' (timesNumbers K E c T) u x) : ProductFormula K E F T u x :=
+  (fn (r : Scalar) (r0 : 0 < r) => eventually_map (n. (Forall (t : Scalar) (t0 : 0 <= t) (h : t <= u) -> IsNear K E (c u * r) ((iterates K E (F' (stepOf K t n)) x) (succ n)) (c t \Scaling_E (T t) x))) (n. (Forall (t : Scalar) (t0 : 0 <= t) (h : t <= u) -> IsNear K E r ((iterates K E (F (stepOf K t n)) x) (succ n)) ((T t) x)))
+    (n. q. (fn (t : Scalar) (t0 : 0 <= t) (h : t <= u) => undamped_near K E c m i F F' l e' t u r t0 h r0 ((iterates K E (F (stepOf K t n)) x) (succ n)) ((T t) x)
+      (transport (Vec E) (z. IsNear K E (c u * r) z (c t \Scaling_E (T t) x)) ((iterates K E (F' (stepOf K t n)) x) (succ n)) (c t \Scaling_E (iterates K E (F (stepOf K t n)) x) (succ n)) (damped_split_power K E c m i F F' l e' t t0 x n) (q t t0 h))))
+    (p (c u * r) (fmul_pos K (c u) r (fst ((fst (snd i)) u (fst u0))) r0))) ;
+End ;
+End ;
+
+# ---- the formula for growing semigroups ----
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (ba : IsBanach K E) (cc : CountableChoice (Path K E))
+    (uc : UniqueChoice (Sigma (t : rel (ring K)) * el (vecs E)) (el (vecs E))) (dc : DependentChoice (NumberedOf (PointPair K E E)))
+    (a b : rel (ring K)) (a0 : fle K (rzero (ring K)) a) (b0 : fle K (rzero (ring K)) b) (d d' : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsDecay K a d) (j : IsDecay K b d') ;
+open normed_signs K ;
+Section (G(x : el (vecs E))(y : el (vecs E)) : prop) (H(x : el (vecs E))(y : el (vecs E)) : prop) ;
+let Raised1 := (raisedGraph K E (x. y. G x y) a) ;
+let Raised2 := (raisedGraph K E (x. y. H x y) b) ;
+let AddedOperators := (sumOfGraphs K E (x. y. G x y) (x. y. H x y)) ;
+let RaisedSum := (raisedGraph K E (x. y. AddedOperators x y) (a + b)) ;
+let SumOfRaised := (sumOfGraphs K E (x. y. Raised1 x y) (x. y. Raised2 x y)) ;
+Schema losses_join (x p q y : Vec E) (e : y =_E p +_E q) : y -_E (a + b) \Scaling_E x =_E p -_E a x +_E (q -_E b x) :=
+  (calc y -_E (a + b) \Scaling_E x =_E p +_E q -_E (a + b) \Scaling_E x by e =_E p +_E q -_E (a x +_E b x) by add_scaled K E a b x =_E p -_E a x +_E (q -_E b x) by algebra) ;
+Schema gains_join (x p q y : Vec E) (e : y -_E (a + b) \Scaling_E x =_E p +_E q) : y =_E p +_E a x +_E (q +_E b x) :=
+  (calc y =_E y -_E (a + b) \Scaling_E x +_E (a + b) \Scaling_E x by algebra =_E p +_E q +_E (a + b) \Scaling_E x by e at y -_E (a + b) \Scaling_E x =_E p +_E q +_E (a x +_E b x) by add_scaled K E a b x =_E p +_E a x +_E (q +_E b x) by algebra) ;
+Schema sum_of_raised (x y : Vec E) (h : RaisedSum x y) : SumOfRaised x y :=
+  (exists_elim (p. k. exists_elim (q. n. exists_intro (p. (Exists (q : Vec E) * Both (Both (Raised1 x p) (Raised2 x q)) (y =_E p +_E q))) (p +_E a x)
+      (exists_intro (q. Both (Both (Raised1 x (p +_E a x)) (Raised2 x q)) (y =_E p +_E a x +_E q)) (q +_E b x)
+        (both (Both (Raised1 x (p +_E a x)) (Raised2 x (q +_E b x))) (y =_E p +_E a x +_E (q +_E b x))
+          (both (Raised1 x (p +_E a x)) (Raised2 x (q +_E b x)) (raised_value K E (x. y. G x y) a x p (fst (fst n))) (raised_value K E (x. y. H x y) b x q (snd (fst n)))) (gains_join em K E complete ba cc uc dc a b a0 b0 d d' i j (x. y. G x y) (x. y. H x y) x p q y (snd n))))) k) h) ;
+Schema raised_of_sum (x y : Vec E) (h : SumOfRaised x y) : RaisedSum x y :=
+  (exists_elim (p. k. exists_elim (q. n. exists_intro (p. (Exists (q : Vec E) * Both (Both (G x p) (H x q)) (y -_E (a + b) \Scaling_E x =_E p +_E q))) (p -_E a x)
+      (exists_intro (q. Both (Both (G x (p -_E a x)) (H x q)) (y -_E (a + b) \Scaling_E x =_E p -_E a x +_E q)) (q -_E b x)
+        (both (Both (G x (p -_E a x)) (H x (q -_E b x))) (y -_E (a + b) \Scaling_E x =_E p -_E a x +_E (q -_E b x)) (fst n) (losses_join em K E complete ba cc uc dc a b a0 b0 d d' i j (x. y. G x y) (x. y. H x y) x p q y (snd n))))) k) h) ;
+Section (P Q T : TimeFamily K E) (gP : IsGrowingSemigroup K E (x. y. G x y) d P) (gQ : IsGrowingSemigroup K E (x. y. H x y) d' Q) (gT : IsGrowingSemigroup K E (x. y. (sumOfGraphs K E (x. y. G x y) (x. y. H x y)) x y) (productDecay K d d') T) ;
+let Damping := (productDecay K d d') ;
+Schema damped_sum_generated : IsGeneratedBy K E (x. y. SumOfRaised x y) (timesNumbers K E Damping T) :=
+  (same_graph_generated K E (x. y. RaisedSum x y) (x. y. SumOfRaised x y) (timesNumbers K E Damping T)
+    (raised_from_growing K E (a + b) (fadd_nonneg K a b a0 b0) Damping (product_is_decay K a b d d' i j a0 b0) (x. y. AddedOperators x y) T gT)
+    (fn (x y : Vec E) (h : SumOfRaised x y) => raised_of_sum em K E complete ba cc uc dc a b a0 b0 d d' i j (x. y. G x y) (x. y. H x y) x y h) (fn (x y : Vec E) (h : RaisedSum x y) => sum_of_raised em K E complete ba cc uc dc a b a0 b0 d d' i j (x. y. G x y) (x. y. H x y) x y h)) ;
+Schema damped_split (h : Scalar) (h0 : 0 <= h) (x : Vec E) : (splitStep K E (timesNumbers K E d P) (timesNumbers K E d' Q)) h x =_E Damping h \Scaling_E (splitStep K E P Q) h x :=
+  (calc d h \Scaling_E (P h) (d' h \Scaling_E (Q h) x) =_E d h \Scaling_E (d' h \Scaling_E (P h) ((Q h) x)) by (snd ((fst gP) h)) (d' h) ((Q h) x) at (P h) (d' h \Scaling_E (Q h) x)
+    =_E (d h * d' h) \Scaling_E (P h) ((Q h) x) by sym mul_scaled K E (d h) (d' h) ((P h) ((Q h) x)) at d h \Scaling_E (d' h \Scaling_E (P h) ((Q h) x))) ;
+Schema growing_product (u : Scalar) (u0 : 0 < u) (x : Vec E) : ProductFormula K E (splitStep K E P Q) T u x :=
+  (undamped_formula K E Damping (a + b) (product_is_decay K a b d d' i j a0 b0) (splitStep K E P Q) (splitStep K E (timesNumbers K E d P) (timesNumbers K E d' Q))
+    (fn (h : Scalar) => linear_compose K E E E (P h) (Q h) ((fst gP) h) ((fst gQ) h)) (fn (h : Scalar) (h0 : 0 <= h) (x : Vec E) => damped_split em K E complete ba cc uc dc a b a0 b0 d d' i j (x. y. G x y) (x. y. H x y) P Q T gP gQ gT h h0 x) T u u0 x
+    (product_of_semigroups em K E complete ba cc uc dc (x. y. Raised1 x y) (x. y. Raised2 x y) (timesNumbers K E d P) (timesNumbers K E d' Q) (timesNumbers K E Damping T)
+      (raised_from_growing K E a a0 d i (x. y. G x y) P gP) (raised_from_growing K E b b0 d' j (x. y. H x y) Q gQ) (damped_sum_generated em K E complete ba cc uc dc a b a0 b0 d d' i j (x. y. G x y) (x. y. H x y) P Q T gP gQ gT) u u0 x)) ;
+End ;
+End ;
+End ;
+
+# ---- bounded operators ----
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+# Example: A x = 2 x on R: 1 is related to 2.
+abbrevTerm operatorGraph (A : Fun K E E) : (Pi (x y : Vec E) -> prop) := (fn (x y : Vec E) => y =_E A x) ;
+# Example: on R^2, A(x, y) = (-y, 0), T(t)(x, y) = (x + t y, y) and a = 1 with the norm |x| + |y|.
+# Counterexample: the same A and T with a = 0.
+abbrevFm IsBoundedExponential (A : Fun K E E) (a : Scalar) (T : TimeFamily K E) := (Exists (d : (Pi (t : Scalar) -> Scalar)) * Both (IsDecay K a d) (IsGrowingSemigroup K E (x. y. (operatorGraph K E A) x y) d T)) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (A : Fun K E E) (l : IsLinear K E E A) (a : rel (ring K)) (a0 : fle K (rzero (ring K)) a) (o : BoundedBy K E E A a) ;
+open normed_signs K ;
+let Raised := (raisedGraph K E (x. y. (operatorGraph K E A) x y) a) ;
+Schema raised_operator_value (x y : Vec E) (h : Raised x y) : y =_E A x +_E a x := (calc y =_E y -_E a x +_E a x by algebra =_E A x +_E a x by h at y -_E a x) ;
+Schema value_is_raised (x : Vec E) : Raised x (A x +_E a x) := (calc A x +_E a x -_E a x =_E A x by algebra) ;
+Schema raised_operator_linear : KeepsCombinations K E (x. y. Raised x y) :=
+  (both (Forall (x x' y y' : Vec E) (g : Raised x y) (g' : Raised x' y') -> Raised (x +_E x') (y +_E y')) (Forall (c : Scalar) (x y : Vec E) (g : Raised x y) -> Raised (c x) (c y))
+    (fn (x x' y y' : Vec E) (g : Raised x y) (g' : Raised x' y') => calc y +_E y' -_E a \Scaling_E (x +_E x') =_E y +_E y' -_E (a x +_E a x') by scaled_add K E a x x' =_E y -_E a x +_E (y' -_E a x') by algebra
+      =_E A x +_E (y' -_E a x') by g at y -_E a x =_E A x +_E A x' by g' at y' -_E a x' =_E A (x +_E x') by sym (fst l) x x')
+    (fn (c : Scalar) (x y : Vec E) (g : Raised x y) => calc c y -_E a \Scaling_E (c x) =_E c y -_E c \Scaling_E (a x) by scaled_exchange K E a c x =_E c \Scaling_E (y -_E a x) by sym scaled_sub K E c y (a x) =_E c \Scaling_E A x by g at y -_E a x =_E A (c x) by sym (snd l) c x)) ;
+Schema step_of_raised (h : Scalar) (x : Vec E) : (1 + h * a) x =_E x +_E h \Scaling_E (A x +_E a x) -_E h \Scaling_E A x :=
+  (calc (1 + h * a) x =_E 1 x +_E (h * a) x by add_scaled K E 1 (h * a) x =_E x +_E (h * a) x by one_scaled K E x =_E x +_E h \Scaling_E (a x) by mul_scaled K E h a x at (h * a) x
+    =_E x +_E (h \Scaling_E A x +_E h \Scaling_E (a x)) -_E h \Scaling_E A x by algebra =_E x +_E h \Scaling_E (A x +_E a x) -_E h \Scaling_E A x by sym scaled_add K E h (A x) (a x)) ;
+Schema raised_grows : GrowsByAllSteps em K E (x. y. Raised x y) (raised_operator_linear em K E A l a a0 o) :=
+  (fn (h : Scalar) (h0 : 0 < h) (x y : Vec E) (g : Raised x y) =>
+    proof
+      have p : 0 <= 1 + h * a by fadd_nonneg K 1 (h * a) (fst (fzero_lt_one K)) (fmul_nonneg K h a (fst h0) a0)
+      have q : (1 + h * a) * |x|_E <= |x +_E h y|_E + h * (a * |x|_E) by
+        (calc (1 + h * a) * |x|_E = |1 + h * a| * |x|_E by sym fabs_of_nonneg K (1 + h * a) p at 1 + h * a = |(1 + h * a) x|_E by sym norm_scaled K E (1 + h * a) x
+          = |x +_E h \Scaling_E (A x +_E a x) -_E h \Scaling_E A x|_E by norm_eq K E ((1 + h * a) x) (x +_E h \Scaling_E (A x +_E a x) -_E h \Scaling_E A x) (step_of_raised em K E A l a a0 o h x) at |(1 + h * a) x|_E
+          = |x +_E h y -_E h \Scaling_E A x|_E by norm_eq K E (x +_E h \Scaling_E (A x +_E a x) -_E h \Scaling_E A x) (x +_E h y -_E h \Scaling_E A x) (calc x +_E h \Scaling_E (A x +_E a x) -_E h \Scaling_E A x =_E x +_E h y -_E h \Scaling_E A x by sym raised_operator_value em K E A l a a0 o x y g at A x +_E a x) at |x +_E h \Scaling_E (A x +_E a x) -_E h \Scaling_E A x|_E
+          <= |x +_E h y|_E + | -_E (h \Scaling_E A x)|_E by norm_triangle K E (x +_E h y) (-_E (h \Scaling_E A x)) = |x +_E h y|_E + |h \Scaling_E A x|_E by norm_neg K E (h \Scaling_E A x) at | -_E (h \Scaling_E A x)|_E
+          <= |x +_E h y|_E + h * (a * |x|_E) by fle_add_both K (|x +_E h y|_E) (|x +_E h y|_E) (|h \Scaling_E A x|_E) (h * (a * |x|_E)) (fle_refl K (|x +_E h y|_E)) (multiple_below K E h (fst h0) (A x) (a * |x|_E) (o x)))
+      show |x|_E <= |x +_E h y|_E by (calc |x|_E = (1 + h * a) * |x|_E + (-(h * (a * |x|_E))) by algebra <= |x +_E h y|_E + h * (a * |x|_E) + (-(h * (a * |x|_E))) by fle_add K ((1 + h * a) * |x|_E) (|x +_E h y|_E + h * (a * |x|_E)) (-(h * (a * |x|_E))) q = |x +_E h y|_E by algebra)
+    qed) ;
+let c := (inv (1 + a)) ;
+Schema one_and_bound_pos : 0 < 1 + a := (flt_le_trans K 0 1 (1 + a) (fzero_lt_one K) (fle_add_nonneg K 1 a a0)) ;
+Schema share_and_rest : 1 - c * a = c := (calc 1 - c * a = c * (1 + a) - c * a by sym finv_left K (1 + a) (fpos_ne_zero K (1 + a) (one_and_bound_pos em K E A l a a0 o)) at 1 = c by algebra) ;
+Schema share_factor : IsFactor K (c * a) :=
+  (both (0 <= c * a) (0 < 1 - c * a) (fmul_nonneg K c a (fst (finv_pos K (1 + a) (one_and_bound_pos em K E A l a a0 o))) a0) (transport Scalar (r. 0 < r) c (1 - c * a) (eq_sym Scalar (1 - c * a) c (share_and_rest em K E A l a a0 o)) (finv_pos K (1 + a) (one_and_bound_pos em K E A l a a0 o)))) ;
+Schema share_map_contracts (w : Vec E) : Contracts K E (fn (x : Vec E) => c \Scaling_E (w -_E A x)) (c * a) :=
+  (fn (x y : Vec E) => calc |c \Scaling_E (w -_E A x) -_E c \Scaling_E (w -_E A y)|_E = |c \Scaling_E (A y -_E A x)|_E by norm_eq K E (c \Scaling_E (w -_E A x) -_E c \Scaling_E (w -_E A y)) (c \Scaling_E (A y -_E A x))
+        (calc c \Scaling_E (w -_E A x) -_E c \Scaling_E (w -_E A y) =_E c \Scaling_E (w -_E A x -_E (w -_E A y)) by sym scaled_sub K E c (w -_E A x) (w -_E A y) =_E c \Scaling_E (A y -_E A x) by eq_map (Vec E) (Vec E) (z. c \Scaling_E z) (w -_E A x -_E (w -_E A y)) (A y -_E A x) (calc w -_E A x -_E (w -_E A y) =_E A y -_E A x by algebra) at c \Scaling_E (w -_E A x -_E (w -_E A y))) at |c \Scaling_E (w -_E A x) -_E c \Scaling_E (w -_E A y)|_E
+    <= c * (a * |x -_E y|_E) by multiple_below K E c (fst (finv_pos K (1 + a) (one_and_bound_pos em K E A l a a0 o))) (A y -_E A x) (a * |x -_E y|_E)
+        (near_flip K E (a * |x -_E y|_E) (A x) (A y) (calc |A x -_E A y|_E = |A (x -_E y)|_E by norm_eq K E (A x -_E A y) (A (x -_E y)) (eq_sym (Vec E) (A (x -_E y)) (A x -_E A y) (linear_sub K E E A l x y)) at |A x -_E A y|_E <= a * |x -_E y|_E by o (x -_E y)))
+    = c * a * |x -_E y|_E by algebra) ;
+Schema solved_by_share (w x : Vec E) (e : x =_E c \Scaling_E (w -_E A x)) : x +_E 1 \Scaling_E (A x +_E a x) =_E w :=
+  (calc x +_E 1 \Scaling_E (A x +_E a x) =_E x +_E (A x +_E a x) by one_scaled K E (A x +_E a x) =_E x +_E a x +_E A x by algebra =_E 1 x +_E a x +_E A x by eq_map (Vec E) (Vec E) (z. z +_E a x +_E A x) x (1 x) (eq_sym (Vec E) (1 x) x (one_scaled K E x)) at x +_E a x +_E A x
+    =_E (1 + a) x +_E A x by sym add_scaled K E 1 a x at 1 x +_E a x
+    =_E w -_E A x +_E A x by eq_map (Vec E) (Vec E) (z. z +_E A x) ((1 + a) x) (w -_E A x) (calc (1 + a) x =_E (1 + a) \Scaling_E (c \Scaling_E (w -_E A x)) by eq_map (Vec E) (Vec E) (z. (1 + a) \Scaling_E z) x (c \Scaling_E (w -_E A x)) e at (1 + a) x =_E w -_E A x by numbers_cancel K E (1 + a) (one_and_bound_pos em K E A l a a0 o) (w -_E A x)) at (1 + a) x +_E A x
+    =_E w by algebra) ;
+Schema bounded_has_exponential (complete : SupremumLaw K) (ba : IsBanach K E) (cc : CountableChoice (Path K E)) (uc : UniqueChoice (Sigma (t : Scalar) * Vec E) (Vec E)) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K a d)
+    : (Exists (T : TimeFamily K E) * IsGrowingSemigroup K E (x. y. (operatorGraph K E A) x y) d T) :=
+  proof
+    have s : SolvesStep em K E (x. y. Raised x y) (raised_operator_linear em K E A l a a0 o) 1 by (fn (w : Vec E) => exists_elim (x. e. exists_intro (x. (Exists (y : Vec E) * Both (Raised x y) (x +_E 1 \Scaling_E y =_E w))) x
+      (exists_intro (y. Both (Raised x y) (x +_E 1 \Scaling_E y =_E w)) (A x +_E a \Scaling_E x) (both (Raised x (A x +_E a \Scaling_E x)) (x +_E 1 \Scaling_E (A x +_E a \Scaling_E x) =_E w) (value_is_raised em K E A l a a0 o x) (solved_by_share em K E A l a a0 o w x e))))
+      (contraction_fixed_point em K complete E ba (c * a) (share_factor em K E A l a a0 o) (fn (x : Vec E) => c \Scaling_E (w -_E A x)) (share_map_contracts em K E A l a a0 o w)))
+    have q : MeetsEachBall K E (domainOf K E (x. y. Raised x y)) by (fn (w : Vec E) (e : Scalar) (p : 0 < e) => exists_intro (u. Both ((domainOf K E (x. y. Raised x y)) u) (IsNear K E e u w)) w (both ((domainOf K E (x. y. Raised x y)) w) (IsNear K E e w w) (exists_intro (y. Raised w y) (A w +_E a w) (value_is_raised em K E A l a a0 o w)) (near_itself K E e (fst p) w w (refl w))))
+    obtain (S : TimeFamily K E) where g : IsGeneratedBy K E (x. y. Raised x y) S by accretive_generates em K E complete ba cc uc (x. y. Raised x y) (raised_operator_linear em K E A l a a0 o)
+      (both (MeetsEachBall K E (domainOf K E (x. y. Raised x y))) (Both (GrowsByAllSteps em K E (x. y. Raised x y) (raised_operator_linear em K E A l a a0 o)) (Exists (h : Scalar) * Both (0 < h) (SolvesStep em K E (x. y. Raised x y) (raised_operator_linear em K E A l a a0 o) h))) q
+        (both (GrowsByAllSteps em K E (x. y. Raised x y) (raised_operator_linear em K E A l a a0 o)) (Exists (h : Scalar) * Both (0 < h) (SolvesStep em K E (x. y. Raised x y) (raised_operator_linear em K E A l a a0 o) h)) (raised_grows em K E A l a a0 o)
+          (exists_intro (h. Both (0 < h) (SolvesStep em K E (x. y. Raised x y) (raised_operator_linear em K E A l a a0 o) h)) 1 (both (0 < 1) (SolvesStep em K E (x. y. Raised x y) (raised_operator_linear em K E A l a a0 o) 1) (fzero_lt_one K) s))))
+    show (Exists (T : TimeFamily K E) * IsGrowingSemigroup K E (x. y. (operatorGraph K E A) x y) d T) with (timesNumbers K E (fn (t : Scalar) => inv (d t)) S) by growing_from_raised K E a a0 d i (x. y. (operatorGraph K E A) x y) S g
+  qed ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (ba : IsBanach K E) (cc : CountableChoice (Path K E))
+    (uc : UniqueChoice (Sigma (t : rel (ring K)) * el (vecs E)) (el (vecs E))) (dc : DependentChoice (NumberedOf (PointPair K E E))) (us : UniqueChoice (Sigma (t : rel (ring K)) * rel (ring K)) (rel (ring K)))
+    (A B : Fun K E E) (lA : IsLinear K E E A) (lB : IsLinear K E E B) (a b : rel (ring K)) (a0 : fle K (rzero (ring K)) a) (b0 : fle K (rzero (ring K)) b) (oA : BoundedBy K E E A a) (oB : BoundedBy K E E B b) ;
+open normed_signs K ;
+let S := (fn (x : Vec E) => A x +_E B x) ;
+let SumGraph := (sumOfGraphs K E (x. y. (operatorGraph K E A) x y) (x. y. (operatorGraph K E B) x y)) ;
+Schema values_add_linear : IsLinear K E E S :=
+  (both (Forall (x y : Vec E) -> S (x +_E y) =_E S x +_E S y) (Forall (c : Scalar) (x : Vec E) -> S (c x) =_E c \Scaling_E S x)
+    (fn (x y : Vec E) => calc A (x +_E y) +_E B (x +_E y) =_E A x +_E A y +_E B (x +_E y) by (fst lA) x y =_E A x +_E A y +_E (B x +_E B y) by (fst lB) x y =_E A x +_E B x +_E (A y +_E B y) by algebra)
+    (fn (c : Scalar) (x : Vec E) => calc A (c x) +_E B (c x) =_E c \Scaling_E A x +_E B (c x) by (snd lA) c x at A (c x) =_E c \Scaling_E A x +_E c \Scaling_E B x by (snd lB) c x at B (c x) =_E c \Scaling_E (A x +_E B x) by sym scaled_add K E c (A x) (B x))) ;
+Schema values_add_bounded : BoundedBy K E E S (a + b) :=
+  (fn (x : Vec E) => calc |A x +_E B x|_E <= |A x|_E + |B x|_E by norm_triangle K E (A x) (B x) <= a * |x|_E + b * |x|_E by fle_add_both K (|A x|_E) (a * |x|_E) (|B x|_E) (b * |x|_E) (oA x) (oB x) = (a + b) * |x|_E by algebra) ;
+Schema to_sum_graph (x y : Vec E) (h : (operatorGraph K E S) x y) : SumGraph x y :=
+  (exists_intro (p. (Exists (q : Vec E) * Both (Both (p =_E A x) (q =_E B x)) (y =_E p +_E q))) (A x) (exists_intro (q. Both (Both (A x =_E A x) (q =_E B x)) (y =_E A x +_E q)) (B x)
+    (both (Both (A x =_E A x) (B x =_E B x)) (y =_E A x +_E B x) (both (A x =_E A x) (B x =_E B x) (refl (A x)) (refl (B x))) h))) ;
+Schema from_sum_graph (x y : Vec E) (h : SumGraph x y) : (operatorGraph K E S) x y :=
+  (exists_elim (p. k. exists_elim (q. n. eq_trans (Vec E) y (p +_E q) (A x +_E B x) (snd n) (eq_map2 (Vec E) (Vec E) (Vec E) (u. v. u +_E v) p (A x) q (B x) (fst (fst n)) (snd (fst n)))) k) h) ;
+Schema same_graph_growing (d : (Pi (t : Scalar) -> Scalar)) (T : TimeFamily K E) (g : IsGrowingSemigroup K E (x. y. (operatorGraph K E S) x y) d T) : IsGrowingSemigroup K E (x. y. SumGraph x y) d T :=
+  (growing_parts K E (x. y. SumGraph x y) d T (fst g) (fst (snd g)) (fst (snd (snd g))) (fst (snd (snd (snd g))))
+    (fn (x y : Vec E) (h : SumGraph x y) => (fst (snd (snd (snd (snd g))))) x y (from_sum_graph em K E complete ba cc uc dc us A B lA lB a b a0 b0 oA oB x y h)) (fn (x y : Vec E) (h : HasSlope0 K E T x y) => to_sum_graph em K E complete ba cc uc dc us A B lA lB a b a0 b0 oA oB x y ((snd (snd (snd (snd (snd g))))) x y h))) ;
+# Theorem 2.101 of the notes, with T(t) = e^(-t(A + B)): (P(t/n) Q(t/n))^n x -> T(t) x.
+# Example: A(x, y) = (-y, 0) and B(x, y) = (0, x) on R^2: P(t)(x, y) = (x + t y, y), Q(t)(x, y) = (x, y - t x), and T(t) is the rotation by -t.
+abbrevFm HaveProductFormula (P Q T : TimeFamily K E) :=
+  (Both (Both (IsBoundedExponential K E A a P) (IsBoundedExponential K E B b Q)) (Both (IsBoundedExponential K E S (a + b) T) (Forall (u : Scalar) (u0 : 0 < u) (x : Vec E) -> ProductFormula K E (splitStep K E P Q) T u x))) ;
+Schema formula_from_exponentials (d d' : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K a d) (j : IsDecay K b d') (P Q T : TimeFamily K E) (gP : IsGrowingSemigroup K E (x. y. (operatorGraph K E A) x y) d P) (gQ : IsGrowingSemigroup K E (x. y. (operatorGraph K E B) x y) d' Q)
+    (gT : IsGrowingSemigroup K E (x. y. (operatorGraph K E S) x y) (productDecay K d d') T) : HaveProductFormula em K E complete ba cc uc dc us A B lA lB a b a0 b0 oA oB P Q T :=
+  proof show (Both (Both (IsBoundedExponential K E A a P) (IsBoundedExponential K E B b Q)) (Both (IsBoundedExponential K E S (a + b) T) (Forall (u : Scalar) (u0 : 0 < u) (x : Vec E) -> ProductFormula K E (splitStep K E P Q) T u x)))
+  by (both (IsBoundedExponential K E A a P) (IsBoundedExponential K E B b Q) (exists_intro (d. Both (IsDecay K a d) (IsGrowingSemigroup K E (x. y. (operatorGraph K E A) x y) d P)) d (both (IsDecay K a d) (IsGrowingSemigroup K E (x. y. (operatorGraph K E A) x y) d P) i gP))
+    (exists_intro (d. Both (IsDecay K b d) (IsGrowingSemigroup K E (x. y. (operatorGraph K E B) x y) d Q)) d' (both (IsDecay K b d') (IsGrowingSemigroup K E (x. y. (operatorGraph K E B) x y) d' Q) j gQ)))
+  and (exists_intro (d. Both (IsDecay K (a + b) d) (IsGrowingSemigroup K E (x. y. (operatorGraph K E S) x y) d T)) (productDecay K d d') (both (IsDecay K (a + b) (productDecay K d d')) (IsGrowingSemigroup K E (x. y. (operatorGraph K E S) x y) (productDecay K d d') T) (product_is_decay K a b d d' i j a0 b0) gT))
+  and (fn (u : Scalar) (u0 : 0 < u) (x : Vec E) => growing_product em K E complete ba cc uc dc a b a0 b0 d d' i j (x. y. (operatorGraph K E A) x y) (x. y. (operatorGraph K E B) x y) P Q T gP gQ (same_graph_growing em K E complete ba cc uc dc us A B lA lB a b a0 b0 oA oB (productDecay K d d') T gT) u u0 x) qed ;
+Schema lie_product_formula : (Exists (P Q T : TimeFamily K E) * HaveProductFormula em K E complete ba cc uc dc us A B lA lB a b a0 b0 oA oB P Q T) :=
+  proof
+    obtain (d : (Pi (t : Scalar) -> Scalar)) where i : IsDecay K a d by decay_exists em K complete us a a0
+    obtain (d' : (Pi (t : Scalar) -> Scalar)) where j : IsDecay K b d' by decay_exists em K complete us b b0
+    obtain (P : TimeFamily K E) where gP : IsGrowingSemigroup K E (x. y. (operatorGraph K E A) x y) d P by bounded_has_exponential em K E A lA a a0 oA complete ba cc uc d i
+    obtain (Q : TimeFamily K E) where gQ : IsGrowingSemigroup K E (x. y. (operatorGraph K E B) x y) d' Q by bounded_has_exponential em K E B lB b b0 oB complete ba cc uc d' j
+    obtain (T : TimeFamily K E) where gT : IsGrowingSemigroup K E (x. y. (operatorGraph K E S) x y) (productDecay K d d') T by
+      bounded_has_exponential em K E S (values_add_linear em K E complete ba cc uc dc us A B lA lB a b a0 b0 oA oB) (a + b) (fadd_nonneg K a b a0 b0) (values_add_bounded em K E complete ba cc uc dc us A B lA lB a b a0 b0 oA oB) complete ba cc uc (productDecay K d d') (product_is_decay K a b d d' i j a0 b0)
+    show (Exists (P Q T : TimeFamily K E) * HaveProductFormula em K E complete ba cc uc dc us A B lA lB a b a0 b0 oA oB P Q T) by
+      exists_intro (P. (Exists (Q T : TimeFamily K E) * HaveProductFormula em K E complete ba cc uc dc us A B lA lB a b a0 b0 oA oB P Q T)) P (exists_intro (Q. (Exists (T : TimeFamily K E) * HaveProductFormula em K E complete ba cc uc dc us A B lA lB a b a0 b0 oA oB P Q T)) Q (exists_intro (T. HaveProductFormula em K E complete ba cc uc dc us A B lA lB a b a0 b0 oA oB P Q T) T (formula_from_exponentials em K E complete ba cc uc dc us A B lA lB a b a0 b0 oA oB d d' i j P Q T gP gQ gT)))
+  qed ;
+End ;

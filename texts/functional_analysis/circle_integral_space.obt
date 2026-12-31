@@ -1,0 +1,362 @@
+# texts/functional_analysis/circle_integral_space.obt
+# The space L^2 of the functions on a full turn is a space over the circle (IsCircleSpace, circle_space.obt).
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the space L^2([0, 1]) of Example 1.28 ii).
+#
+# How to read the names (J is a mean on the circle that goes to 0 along falling sequences, as the integral of circle_mean.obt; E is the space L^2 of J, and Cl f v says that v is the class of f):
+#   IsVectorOf f v         v is the class of the complex function with the real part f and the imaginary part 0
+#   GivesVectors V         V f is the vector of f, for the continuous functions f on the circle
+# Proved:
+# - mean_is_simple_integral: J is a start for the Lebesgue integral, with the continuous functions on the circle as the simple functions;
+# - equal_functions_equal_vectors: functions with the same values have the same class;
+# - vector_map_of_functions, integral_space_laws: there is such a V, and it has the laws of IsCircleSpace;
+# - full_turn_space: the integral over a full turn gives a Hilbert space with such a V. So the premises of circle_shift.obt hold for it.
+use "circle_mean.obt" ;
+use "circle_shift.obt" ;
+use "line_space.obt" ;
+use "../integration/l2_hilbert.obt" ;
+
+Section (K : OrderedField) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si)
+  (J : (Pi (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) -> (rel (ring K)))) (m : IsCircleMean K Co Si cs J)
+  (falls : SimpleFalls K (rel (ring K)) (fn (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) => IsCircleContinuous K Co Si cs f) J) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Good f := (IsCircleContinuous K Co Si cs f) ;
+let L := (fn (f : RealMap) => Good f) ;
+# See the head of the file.
+Schema mean_is_simple_integral : IsSimpleIntegral K Scalar L J :=
+  proof
+    have a : L (fn (x : Scalar) => 0) by circle_constant K Co Si cs 0
+    have b : SimpleSame K Scalar L J by (fn (f g : RealMap) (h : L f) (e : (Forall (x : Scalar) -> f x = g x)) => both (L g) (J f = J g)
+      (circle_same K Co Si cs f g h e) (mean_same K Co Si cs J m f g h (circle_same K Co Si cs f g h e) e))
+    have c : SimpleSum K Scalar L J by (fn (f g : RealMap) (h : L f) (k : L g) => both (L (fn (x : Scalar) => f x + g x))
+      (J (fn (x : Scalar) => f x + g x) = J f + J g) (circle_sum K Co Si cs f g h k) (mean_of_sum K Co Si cs J m f g h k))
+    have d : SimpleMultiple K Scalar L J by (fn (c : Scalar) (f : RealMap) (h : L f) => both (L (fn (x : Scalar) => c * f x))
+      (J (fn (x : Scalar) => c * f x) = c * J f) (circle_multiple K Co Si cs c f h) (mean_of_multiple K Co Si cs J m c f h))
+    have e : SimpleAbs K Scalar L by (fn (f : RealMap) (h : L f) => circle_size K Co Si cs f h)
+    have g : SimplePositive K Scalar L J by (fn (f : RealMap) (h : L f) (p : (Forall (x : Scalar) -> 0 <= f x)) => mean_not_negative K Co Si cs J m f h p)
+    show IsSimpleIntegral K Scalar L J by both (Both (Both (L (fn (x : Scalar) => 0)) (SimpleSame K Scalar L J))
+      (Both (SimpleSum K Scalar L J) (SimpleMultiple K Scalar L J))) (Both (SimpleAbs K Scalar L)
+      (Both (SimplePositive K Scalar L J) (SimpleFalls K Scalar L J)))
+      (both (Both (L (fn (x : Scalar) => 0)) (SimpleSame K Scalar L J)) (Both (SimpleSum K Scalar L J) (SimpleMultiple K Scalar L J))
+        (both (L (fn (x : Scalar) => 0)) (SimpleSame K Scalar L J) a b) (both (SimpleSum K Scalar L J) (SimpleMultiple K Scalar L J) c d))
+      (both (SimpleAbs K Scalar L) (Both (SimplePositive K Scalar L J) (SimpleFalls K Scalar L J)) e
+        (both (SimplePositive K Scalar L J) (SimpleFalls K Scalar L J) g falls))
+  qed ;
+Schema circle_products_simple : SimpleProducts K Scalar L := (fn (f : RealMap) (h : L f) (g : RealMap) (k : L g) => circle_product K Co Si cs f g h k) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema parts_of_products (a b c d x y : Scalar) (ha : a = x) (hb : b = 0) (hc : c = y) (hd : d = 0) : Both (a * c + b * d = x * y) (a * d - b * c = 0) :=
+  proof
+    have p : a * c + b * d = x * y by (calc a * c + b * d = x * c + b * d by ha = x * c + 0 * d by hb = x * y + 0 * d by hc = x * y by algebra)
+    have q : a * d - b * c = 0 by (calc a * d - b * c = a * 0 - b * c by hd = a * 0 - 0 * c by hb = 0 by algebra)
+    show Both (a * c + b * d = x * y) (a * d - b * c = 0) by both (a * c + b * d = x * y) (a * d - b * c = 0) p q
+  qed ;
+Schema parts_of_multiple (r s x y a : Scalar) (hr : r = a) (hs : s = 0) (hy : y = 0) : Both (r * x - s * y = a * x) (r * y + s * x = 0) :=
+  proof
+    have p : r * x - s * y = a * x by (calc r * x - s * y = a * x - s * y by hr = a * x - 0 * y by hs = a * x by algebra)
+    have q : r * y + s * x = 0 by (calc r * y + s * x = r * 0 + s * x by hy = r * 0 + 0 * x by hs = 0 by algebra)
+    show Both (r * x - s * y = a * x) (r * y + s * x = 0) by both (r * x - s * y = a * x) (r * y + s * x = 0) p q
+  qed ;
+Schema parts_of_joined (r s x y a b f g : Scalar) (hr : r = 0) (hs : s = 1) (hx : x = g) (hy : y = 0) (ha : a = f) (hb : b = 0) : Both
+  (a + (r * x - s * y) = f) (b + (r * y + s * x) = g) :=
+  proof
+    have p : a + (r * x - s * y) = f by (calc a + (r * x - s * y) = f + (r * x - s * y) by ha = f + (0 * x - s * y) by hr = f +
+      (0 * x - s * 0) by hy = f by algebra)
+    have q : b + (r * y + s * x) = g by (calc b + (r * y + s * x) = 0 + (r * y + s * x) by hb = 0 + (0 * y + s * x) by hr = 0 + (0 * y + 1 * x) by hs = 0 +
+      (0 * y + 1 * g) by hx = g by algebra)
+    show Both (a + (r * x - s * y) = f) (b + (r * y + s * x) = g) by both (a + (r * x - s * y) = f) (b + (r * y + s * x) = g) p q
+  qed ;
+End ;
+
+# ---- functions with the same values have the same class, in each space L^2 ----
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (pr : (SimpleProducts (cf_reals Z) X L))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+    (p : (HasRealParts Z rpart ipart join))
+  (l : (L2Laws Z X L I rpart ipart)) (H : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) H)) (B : (Form H (additive (cf_ring Z))))
+    (Q : (Map H (additive (ring (cf_reals Z)))))
+  (Cl : (Pi (f : (ComplexFun Z X)) (v : (el H)) -> prop)) (s : (IsL2Space Z X L I rpart ipart H m B Q Cl))
+  (cc : (CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
+    (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) ;
+let ComplexValued := (ComplexFun Z X) ;
+let SP f := (HasSimpleParts Z X L rpart ipart f) ;
+let InL f := ((IsL2 Z X L I rpart ipart) f) ;
+let diff f g := (((funSum Z X) f) ((funNeg Z X) g)) ;
+Schema same_values_null (f g : ComplexValued) (e : (Forall (t : X) -> Id (rel (cf_ring Z)) (f t) (g t))) : ((SameOutside Z X L I) f) g :=
+  (null_subset (cf_reals Z) X L I (fn (t : X) => False) (null_empty (cf_reals Z) X L I w) (fn (t : X) => Not (Id (rel (cf_ring Z)) (f t) (g t)))
+    (fn (t : X) (n : Not (Id (rel (cf_ring Z)) (f t) (g t))) => n (e t))) ;
+Schema difference_in_l2 (f g : ComplexValued) (h : SP f) (k : SP g) : InL (diff f g) :=
+  (l2_sum em Z complete X L I w rpart ipart join p cc un uc pr f (simple_parts_in_l2 em Z complete X L I w rpart ipart join p pr f h) ((funNeg Z X) g)
+    (l2_neg em Z complete X L I w rpart ipart join p cc un uc pr g (simple_parts_in_l2 em Z complete X L I w rpart ipart join p pr g k))) ;
+Schema difference_of_same (f g : ComplexValued) (e : (Forall (t : X) -> Id (rel (cf_ring Z)) (f t) (g t))) (t : X) : Id (rel (cf_ring Z)) ((diff f g) t)
+  (((funZero Z X)) t) :=
+  (eq_trans (rel (cf_ring Z)) (radd (cf_ring Z) (f t) (rneg (cf_ring Z) (g t))) (radd (cf_ring Z) (g t) (rneg (cf_ring Z) (g t))) (rzero (cf_ring Z))
+    (eq_map (rel (cf_ring Z)) (rel (cf_ring Z)) (z. radd (cf_ring Z) z (rneg (cf_ring Z) (g t))) (f t) (g t) (e t))
+    (group_neg_right (additive (cf_ring Z)) (g t))) ;
+Schema null_class_zero (d : ComplexValued) (i : InL d) (v : (el H)) (c : (Cl d) v) (z : ((SameOutside Z X L I) d) (funZero Z X)) : Id (el H) v (gzero H) :=
+  ((fst (snd (snd (snd (fst s))))) d i v c z) ;
+Schema same_values_same_class (f g : ComplexValued) (h : SP f) (k : SP g) (e : (Forall (t : X) -> Id (rel (cf_ring Z)) (f t) (g t))) (v v' : (el H))
+  (a : (Cl f) v) (b : (Cl g) v') : Id (el H) v v' :=
+  (group_sub_zero H v v' (null_class_zero em Z complete X L I w pr rpart ipart join p l H m B Q Cl s cc un uc (diff f g)
+    (difference_in_l2 em Z complete X L I w pr rpart ipart join p l H m B Q Cl s cc un uc f g h k) (gadd H v (gneg H v'))
+    (simple_class_difference em Z complete X L I w pr rpart ipart join p l H m B Q Cl s cc un uc f g h k v v' a b)
+    (same_values_null em Z complete X L I w pr rpart ipart join p l H m B Q Cl s cc un uc (diff f g) (funZero Z X)
+      (fn (t : X) => difference_of_same em Z complete X L I w pr rpart ipart join p l H m B Q Cl s cc un uc f g e t)))) ;
+Schema class_of_sum_with_multiple (f g : ComplexValued) (h : SP f) (k : SP g) (c : (rel (cf_ring Z))) (v v' : (el H)) (a : (Cl f) v) (b : (Cl g) v') :
+  (Cl (fn (t : X) => radd (cf_ring Z) (f t) (rmul (cf_ring Z) c (g t)))) (gadd H v ((m c) v')) :=
+  ((fst (snd (snd (snd (snd (fst s)))))) f (((funScale Z X) c) g) (simple_parts_in_l2 em Z complete X L I w rpart ipart join p pr f h)
+    (l2_scale em Z complete X L I w rpart ipart join p cc un uc pr c g (simple_parts_in_l2 em Z complete X L I w rpart ipart join p pr g k)) v ((m c) v') a
+    (simple_class_multiple em Z complete X L I w pr rpart ipart join p l H m B Q Cl s g k c v' b)) ;
+End ;
+
+Section (E : InnerProductSpace) (Co Si : (Pi (x : (el (Rx E))) -> (el (Rx E)))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si)
+  (J : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E)))) (m : IsCircleMean (cf_reals (field_of E)) Co Si cs J)
+  (falls : SimpleFalls (cf_reals (field_of E)) (el (Rx E)) (fn (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) => IsCircleContinuous
+    (cf_reals (field_of E)) Co Si cs f) J)
+  (em : ExcludedMiddle) (complete : SupremumLaw (cf_reals (field_of E)))
+  (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E))))))
+    (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join)) ;
+open inner_signs E ;
+let Z := (field_of E) ;
+let RealFun := (Pi (t : Real) -> Real) ;
+let Good f := (IsCircleContinuous Reals Co Si cs f) ;
+let L := (fn (f : RealFun) => Good f) ;
+let ComplexValued := (ComplexFun Z Real) ;
+let prod f g := (fn (t : Real) => f t *_R g t) ;
+let w := (mean_is_simple_integral Reals Co Si cs J m falls) ;
+let pr := (circle_products_simple Reals Co Si cs J m falls) ;
+let SP f := (HasSimpleParts Z Real L rpart ipart f) ;
+Section (l : (L2Laws (field_of E) (el (Rx E)) (fn (f : RealFun) => Good f) J rpart ipart)) (Cl : (Pi (f : ComplexValued) (v : (el (vectors E))) -> prop))
+  (s : (IsL2Space (field_of E) (el (Rx E)) (fn (f : RealFun) => Good f) J rpart ipart (vectors E) (scale_of E) (form_of E) (square_of E) Cl))
+  (cc : (CountableChoice (Pi (n : Nat) -> NumFun Reals Real))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice Real Real)) ;
+let simpleIn f h := (simple_parts_in_l2 em Z complete Real L J w rpart ipart join p pr f h) ;
+Schema equal_functions_equal_vectors (f g : ComplexValued) (h : SP f) (k : SP g) (e : (Forall (t : Real) -> f t =_C g t)) (v v' : Vec) (a : (Cl f) v)
+  (b : (Cl g) v') : v = v' :=
+  (same_values_same_class em Z complete Real L J w pr rpart ipart join p l (vectors E) (scale_of E) (form_of E)
+    (square_of E) Cl s cc un uc f g h k e v v' a b) ;
+# See the head of the file.
+# Example: f = cos and the class of the function cos with complex values.
+# Counterexample: f = cos and the class of i cos.
+abbrevFm IsVectorOf (f : RealFun) (v : Vec) := (Exists (g : ComplexValued) * Both
+  (Both (Forall (t : Real) -> rpart (g t) =_R f t) (Forall (t : Real) -> ipart (g t) =_R 0_R)) ((Cl g) v)) ;
+let VecOf f v := (IsVectorOf E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc f v) ;
+let IsReal g f := (Both (Forall (t : Real) -> rpart (g t) =_R f t) (Forall (t : Real) -> ipart (g t) =_R 0_R)) ;
+Schema simple_real_function (f : RealFun) (h : Good f) (g : ComplexValued) (a : IsReal g f) : SP g :=
+  (both (L (fn (t : Real) => rpart (g t))) (L (fn (t : Real) => ipart (g t)))
+    (circle_same Reals Co Si cs f (fn (t : Real) => rpart (g t)) h (fn (t : Real) => eq_sym Real (rpart (g t)) (f t) ((fst a) t)))
+    (circle_same Reals Co Si cs (fn (t : Real) => 0_R) (fn (t : Real) => ipart (g t)) (circle_constant Reals Co Si cs 0_R)
+      (fn (t : Real) => eq_sym Real (ipart (g t)) 0_R ((snd a) t)))) ;
+let sr f h g a := (simple_real_function E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc f h g a) ;
+Schema vector_of_exists (f : RealFun) (h : Good f) : (Exists (v : Vec) * VecOf f v) :=
+  proof
+    let g := (fn (t : Real) => complex (f t))
+    have a : IsReal g f by both (Forall (t : Real) -> rpart (g t) =_R f t) (Forall (t : Real) -> ipart (g t) =_R 0_R)
+      (fn (t : Real) => real_real_part Z rpart ipart join p (f t)) (fn (t : Real) => real_imag_part Z rpart ipart join p (f t))
+    obtain (v : Vec) where c by (fst (snd (fst s))) g (simpleIn g (sr f h g a))
+    show (Exists (v : Vec) * VecOf f v) with v by exists_intro (g. Both (IsReal g f) ((Cl g) v)) g (both (IsReal g f) ((Cl g) v) a c)
+  qed ;
+Schema vector_of_unique (f : RealFun) (h : Good f) (v v' : Vec) (a : VecOf f v) (b : VecOf f v') : v = v' :=
+  proof
+    obtain (g : ComplexValued) where c by a
+    obtain (g' : ComplexValued) where d by b
+    show v = v' by equal_functions_equal_vectors E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc g g' (sr f h g (fst c))
+      (sr f h g' (fst d)) (fn (t : Real) => parts_equal Z rpart ipart join p (g t) (g' t)
+      (eq_trans Real (rpart (g t)) (f t) (rpart (g' t)) ((fst (fst c)) t) (eq_sym Real (rpart (g' t)) (f t) ((fst (fst d)) t)))
+        (eq_trans Real (ipart (g t)) 0_R (ipart (g' t)) ((snd (fst c)) t) (eq_sym Real (ipart (g' t)) 0_R ((snd (fst d)) t)))) v v' (snd c) (snd d)
+  qed ;
+Schema vector_of_sum (f f' : RealFun) (h : Good f) (h' : Good f') (v v' : Vec) (a : VecOf f v) (b : VecOf f' v') : VecOf (fn (t : Real) => f t +_R f' t)
+  (v + v') :=
+  proof
+    obtain (g : ComplexValued) where c by a
+    obtain (g' : ComplexValued) where d by b
+    let q := (fn (t : Real) => g t +_C g' t)
+    let F := (fn (t : Real) => f t +_R f' t)
+    have r : (Forall (t : Real) -> rpart (q t) =_R F t) by (fn (t : Real) =>
+      (calc rpart (g t +_C g' t) =_R rpart (g t) +_R rpart (g' t) by sum_real_part Z rpart ipart join p (g t) (g' t) =_R f t +_R rpart (g' t) by
+      (fst (fst c)) t =_R f t +_R f' t by (fst (fst d)) t))
+    have i : (Forall (t : Real) -> ipart (q t) =_R 0_R) by (fn (t : Real) =>
+      (calc ipart (g t +_C g' t) =_R ipart (g t) +_R ipart (g' t) by sum_imag_part Z rpart ipart join p (g t) (g' t) =_R 0_R +_R ipart (g' t) by
+      (snd (fst c)) t =_R 0_R +_R 0_R by (snd (fst d)) t =_R 0_R by algebra))
+    have j : (Cl q) (v + v') by (fst (snd (snd (snd (snd (fst s)))))) g g' (simpleIn g (sr f h g (fst c))) (simpleIn g' (sr f' h' g' (fst d))) v v' (snd c)
+      (snd d)
+    show VecOf F (v + v') by exists_intro (g. Both (IsReal g F) ((Cl g) (v + v'))) q
+      (both (IsReal q F) ((Cl q) (v + v')) (both (Forall (t : Real) -> rpart (q t) =_R F t) (Forall (t : Real) -> ipart (q t) =_R 0_R) r i) j)
+  qed ;
+Schema vector_of_multiple (a : Real) (f : RealFun) (h : Good f) (v : Vec) (b : VecOf f v) : VecOf (fn (t : Real) => a *_R f t) (complex a \Scaling v) :=
+  proof
+    obtain (g : ComplexValued) where c by b
+    let q := (fn (t : Real) => complex a *_C g t)
+    let F := (fn (t : Real) => a *_R f t)
+    let k := (fn (t : Real) => parts_of_multiple Reals (rpart (complex a)) (ipart (complex a)) (rpart (g t)) (ipart (g t)) a
+      (real_real_part Z rpart ipart join p a) (real_imag_part Z rpart ipart join p a) ((snd (fst c)) t))
+    have r : (Forall (t : Real) -> rpart (q t) =_R F t) by (fn (t : Real) => eq_trans Real (rpart (q t)) (a *_R rpart (g t)) (F t)
+      (eq_trans Real (rpart (q t)) (rpart (complex a) *_R rpart (g t) -_R ipart (complex a) *_R ipart (g t)) (a *_R rpart (g t))
+      (times_real_part Z rpart ipart join p (complex a) (g t)) (fst (k t)))
+      (eq_map Real Real (z. a *_R z) (rpart (g t)) (f t) ((fst (fst c)) t)))
+    have i : (Forall (t : Real) -> ipart (q t) =_R 0_R) by (fn (t : Real) => eq_trans Real (ipart (q t))
+      (rpart (complex a) *_R ipart (g t) +_R ipart (complex a) *_R rpart (g t)) 0_R (times_imag_part Z rpart ipart join p (complex a) (g t)) (snd (k t)))
+    have j : (Cl q) (complex a \Scaling v) by simple_class_multiple em Z complete Real L J w pr rpart ipart join p l (vectors E) (scale_of E) (form_of E)
+      (square_of E) Cl s g (sr f h g (fst c)) (complex a) v (snd c)
+    show VecOf F (complex a \Scaling v) by exists_intro (g. Both (IsReal g F) ((Cl g) (complex a \Scaling v))) q
+      (both (IsReal q F) ((Cl q) (complex a \Scaling v)) (both (Forall (t : Real) -> rpart (q t) =_R F t) (Forall (t : Real) -> ipart (q t) =_R 0_R) r i) j)
+  qed ;
+# the integral of a function with the values of h, h continuous on the circle, is J h
+Schema integral_of_equal (f h : RealFun) (k : Good h) (e : (Forall (t : Real) -> f t =_R h t)) (c : Real) (z : c =_R J h) : IntegralIs Reals Real L J f c :=
+  (transport Real (y. IntegralIs Reals Real L J f y) (J h) c (eq_sym Real c (J h) z)
+    (integral_is_same em Reals complete Real L J w h (J h) (integral_is_simple em Reals complete Real L J w h k) f
+    (fn (t : Real) => eq_sym Real (f t) (h t) (e t)))) ;
+Schema vector_of_product (f f' : RealFun) (h : Good f) (h' : Good f') (v v' : Vec) (a : VecOf f v) (b : VecOf f' v') : inner v v' =_C complex (J (prod f f')) :=
+  proof
+    obtain (g : ComplexValued) where c by a
+    obtain (g' : ComplexValued) where d by b
+    let N := (complex (J (prod f f')))
+    let q := (fn (t : Real) => conj (g t) *_C g' t)
+    let k := (fn (t : Real) => parts_of_products Reals (rpart (g t)) (ipart (g t)) (rpart (g' t)) (ipart (g' t)) (f t) (f' t) ((fst (fst c)) t)
+      ((snd (fst c)) t) ((fst (fst d)) t) ((snd (fst d)) t))
+    have r : IntegralIs Reals Real L J (fn (t : Real) => rpart (q t)) (rpart N) by integral_of_equal E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc (fn (t : Real) => rpart (q t)) (prod f f') (circle_product Reals Co Si cs f f' h h')
+      (fn (t : Real) => eq_trans Real (rpart (q t)) (rpart (g t) *_R rpart (g' t) +_R ipart (g t) *_R ipart (g' t)) (f t *_R f' t)
+        (product_real_part Z rpart ipart join p (g t) (g' t)) (fst (k t))) (rpart N) (real_real_part Z rpart ipart join p (J (prod f f')))
+    have i : IntegralIs Reals Real L J (fn (t : Real) => ipart (q t)) (ipart N) by integral_of_equal E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc (fn (t : Real) => ipart (q t)) (fn (t : Real) => 0_R) (circle_constant Reals Co Si cs 0_R)
+      (fn (t : Real) => eq_trans Real (ipart (q t)) (rpart (g t) *_R ipart (g' t) -_R ipart (g t) *_R rpart (g' t)) 0_R
+        (product_imag_part Z rpart ipart join p (g t) (g' t)) (snd (k t))) (ipart N)
+      (eq_trans Real (ipart N) 0_R (J (fn (t : Real) => 0_R)) (real_imag_part Z rpart ipart join p (J (prod f f')))
+        (eq_sym Real (J (fn (t : Real) => 0_R)) 0_R (mean_constant Reals Co Si cs J m 0_R)))
+    show inner v v' =_C N by l2_inner Z Real L J rpart ipart l (vectors E) (scale_of E) (form_of E) (square_of E) Cl s g (simpleIn g (sr f h g (fst c))) v
+      (snd c) g' (simpleIn g' (sr f' h' g' (fst d))) v' (snd d) N
+      (both (IntegralIs Reals Real L J (fn (t : Real) => rpart (q t)) (rpart N)) (IntegralIs Reals Real L J (fn (t : Real) => ipart (q t)) (ipart N)) r i)
+  qed ;
+# See the head of the file.
+# Example: V f = the class of f for continuous f on the circle, and V f = 0 for all other f.
+# Counterexample: V f = 0 for all f.
+abbrevFm GivesVectors (V : (Pi (f : RealFun) -> Vec)) := (Forall (f : RealFun) (h : Good f) -> VecOf f (V f)) ;
+let VecOrZero f v := (Or (Both (Good f) (VecOf f v)) (Both (Not (Good f)) (v = 0))) ;
+Schema vector_map_of_functions (uf : UniqueChoice RealFun Vec) : (Exists
+  (V : (Pi (f : RealFun) -> Vec)) * GivesVectors E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc V) :=
+  (exists_elim (V. h. exists_intro (V. GivesVectors E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc V) V
+      (fn (f : RealFun) (g : Good f) => or_elim (Both (Good f) (VecOf f (V f))) (Both (Not (Good f)) (V f = 0)) (VecOf f (V f)) (a. snd a)
+        (b. false_elim (VecOf f (V f)) ((fst b) g)) (h f)))
+    (uf (fn (f : RealFun) (v : Vec) => VecOrZero f v) (fn (f : RealFun) => or_elim (Good f) (Not (Good f))
+      (Exists (v : Vec) * Both (VecOrZero f v) (Forall (v' : Vec) (k : VecOrZero f v') -> v' = v))
+      (h. exists_elim (v. a. exists_intro (v. Both (VecOrZero f v) (Forall (v' : Vec) (k : VecOrZero f v') -> v' = v)) v
+        (both (VecOrZero f v) (Forall (v' : Vec) (k : VecOrZero f v') -> v' = v)
+          (or_left (Both (Good f) (VecOf f v)) (Both (Not (Good f)) (v = 0)) (both (Good f) (VecOf f v) h a))
+          (fn (v' : Vec) (k : VecOrZero f v') => or_elim (Both (Good f) (VecOf f v')) (Both (Not (Good f)) (v' = 0)) (v' = v)
+            (b. vector_of_unique E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc f h v' v (snd b) a)
+            (b. false_elim (v' = v) ((fst b) h)) k)))
+        (vector_of_exists E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc f h))
+      (n. exists_intro (v. Both (VecOrZero f v) (Forall (v' : Vec) (k : VecOrZero f v') -> v' = v)) 0
+        (both (VecOrZero f 0) (Forall (v' : Vec) (k : VecOrZero f v') -> v' = 0)
+        (or_right (Both (Good f) (VecOf f 0)) (Both (Not (Good f)) (0 = 0)) (both (Not (Good f)) (0 = 0) n (refl 0)))
+        (fn (v' : Vec) (k : VecOrZero f v') => or_elim (Both (Good f) (VecOf f v')) (Both (Not (Good f)) (v' = 0)) (v' = 0)
+          (b. false_elim (v' = 0) (n (fst b))) (b. snd b) k))) (em (Good f))))) ;
+Section (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) (i0 : Id (el (Rx E)) (rpart i) (rzero (ring (cf_reals (field_of E)))))
+  (i1 : Id (el (Rx E)) (ipart i) (rone (ring (cf_reals (field_of E)))))
+  (V : (Pi (f : RealFun) -> Vec)) (gv : GivesVectors E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc V) ;
+Schema joined_number_parts (z y : Complex) (a b : Real) (za : rpart z =_R a) (z0 : ipart z =_R 0_R) (yb : rpart y =_R b) (y0 : ipart y =_R 0_R) : Both
+  (rpart (z +_C i *_C y) =_R a) (ipart (z +_C i *_C y) =_R b) :=
+  proof
+    let k := (parts_of_joined Reals (rpart i) (ipart i) (rpart y) (ipart y) (rpart z) (ipart z) a b i0 i1 yb y0 za z0)
+    have r : rpart (z +_C i *_C y) =_R a by eq_trans Real (rpart (z +_C i *_C y)) (rpart z +_R (rpart i *_R rpart y -_R ipart i *_R ipart y)) a
+      (eq_trans Real (rpart (z +_C i *_C y)) (rpart z +_R rpart (i *_C y)) (rpart z +_R (rpart i *_R rpart y -_R ipart i *_R ipart y))
+        (sum_real_part Z rpart ipart join p z (i *_C y)) (eq_map Real Real (x. rpart z +_R x) (rpart (i *_C y)) (rpart i *_R rpart y -_R ipart i *_R ipart y)
+        (times_real_part Z rpart ipart join p i y))) (fst k)
+    have q : ipart (z +_C i *_C y) =_R b by eq_trans Real (ipart (z +_C i *_C y)) (ipart z +_R (rpart i *_R ipart y +_R ipart i *_R rpart y)) b
+      (eq_trans Real (ipart (z +_C i *_C y)) (ipart z +_R ipart (i *_C y)) (ipart z +_R (rpart i *_R ipart y +_R ipart i *_R rpart y))
+        (sum_imag_part Z rpart ipart join p z (i *_C y)) (eq_map Real Real (x. ipart z +_R x) (ipart (i *_C y)) (rpart i *_R ipart y +_R ipart i *_R rpart y)
+        (times_imag_part Z rpart ipart join p i y))) (snd k)
+    show Both (rpart (z +_C i *_C y) =_R a) (ipart (z +_C i *_C y) =_R b) by both (rpart (z +_C i *_C y) =_R a) (ipart (z +_C i *_C y) =_R b) r q
+  qed ;
+# a class of a function with continuous parts f and f' is V f + i V f'
+Schema vector_with_parts (f f' : RealFun) (h : Good f) (h' : Good f') (r : ComplexValued) (re : (Forall (t : Real) -> rpart (r t) =_R f t))
+  (ri : (Forall (t : Real) -> ipart (r t) =_R f' t)) (x : Vec) (a : (Cl r) x)
+    (g g' : ComplexValued) (c : IsReal g f) (c' : IsReal g' f') (v v' : Vec) (b : (Cl g) v) (b' : (Cl g') v') : x = v + i \Scaling v' :=
+  proof
+    let e := (fn (t : Real) => g t +_C i *_C g' t)
+    let k := (fn (t : Real) => joined_number_parts E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc i u i0 i1 V gv (g t) (g' t) (f t) (f' t)
+      ((fst c) t) ((snd c) t) ((fst c') t) ((snd c') t))
+    let simple q er ei := (both (L (fn (t : Real) => rpart (q t))) (L (fn (t : Real) => ipart (q t)))
+      (circle_same Reals Co Si cs f (fn (t : Real) => rpart (q t)) h (fn (t : Real) => eq_sym Real (rpart (q t)) (f t) (er t)))
+      (circle_same Reals Co Si cs f' (fn (t : Real) => ipart (q t)) h' (fn (t : Real) => eq_sym Real (ipart (q t)) (f' t) (ei t))))
+    have er : (Forall (t : Real) -> rpart (e t) =_R f t) by (fn (t : Real) => fst (k t))
+    have ei : (Forall (t : Real) -> ipart (e t) =_R f' t) by (fn (t : Real) => snd (k t))
+    have ce : (Cl e) (v + i \Scaling v') by class_of_sum_with_multiple em Z complete Real L J w pr rpart ipart join p l (vectors E) (scale_of E) (form_of E)
+      (square_of E) Cl s cc un uc g g' (sr f h g c) (sr f' h' g' c') i v v' b b'
+    show x = v + i \Scaling v' by equal_functions_equal_vectors E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc r e (simple r re ri)
+      (simple e er ei) (fn (t : Real) => parts_equal Z rpart ipart join p (r t) (e t)
+      (eq_trans Real (rpart (r t)) (f t) (rpart (e t)) (re t) (eq_sym Real (rpart (e t)) (f t) (er t)))
+      (eq_trans Real (ipart (r t)) (f' t) (ipart (e t)) (ri t) (eq_sym Real (ipart (e t)) (f' t) (ei t)))) x (v + i \Scaling v') a ce
+  qed ;
+Schema vector_of_parts (r : ComplexValued) (h : SP r) (x : Vec) (a : (Cl r) x) : x = V (fn (t : Real) => rpart (r t)) + i \Scaling V
+  (fn (t : Real) => ipart (r t)) :=
+  (exists_elim (g. c. exists_elim (g'. d. vector_with_parts E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc i u i0 i1 V gv
+    (fn (t : Real) => rpart (r t)) (fn (t : Real) => ipart (r t)) (fst h) (snd h) r (fn (t : Real) => refl (rpart (r t)))
+    (fn (t : Real) => refl (ipart (r t))) x a g g' (fst c) (fst d)
+    (V (fn (t : Real) => rpart (r t))) (V (fn (t : Real) => ipart (r t))) (snd c) (snd d)) (gv (fn (t : Real) => ipart (r t)) (snd h)))
+      (gv (fn (t : Real) => rpart (r t)) (fst h))) ;
+let Wp f f' x e := (Both (Both (Good f) (Good f')) (dsq E (V f + i \Scaling V f') x <=_R e)) ;
+Schema integral_vector_sum : (Forall (f g : RealFun) (h : Good f) (j : Good g) -> V (fn (t : Real) => f t +_R g t) = V f + V g) :=
+  (fn (f g : RealFun) (h : Good f) (j : Good g) => vector_of_unique E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc
+    (fn (t : Real) => f t +_R g t) (circle_sum Reals Co Si cs f g h j)
+      (V (fn (t : Real) => f t +_R g t)) (V f + V g) (gv (fn (t : Real) => f t +_R g t) (circle_sum Reals Co Si cs f g h j))
+        (vector_of_sum E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc f g h j (V f) (V g) (gv f h) (gv g j))) ;
+Schema integral_vector_multiple : (Forall (a : Real) (f : RealFun) (h : Good f) -> V (fn (t : Real) => a *_R f t) = complex a \Scaling V f) :=
+  (fn (a : Real) (f : RealFun) (h : Good f) => vector_of_unique E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc
+    (fn (t : Real) => a *_R f t) (circle_multiple Reals Co Si cs a f h)
+      (V (fn (t : Real) => a *_R f t)) (complex a \Scaling V f) (gv (fn (t : Real) => a *_R f t) (circle_multiple Reals Co Si cs a f h))
+        (vector_of_multiple E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc a f h (V f) (gv f h))) ;
+Schema integral_vector_product : (Forall (f g : RealFun) (h : Good f) (j : Good g) -> inner (V f) (V g) =_C complex (J (prod f g))) :=
+  (fn (f g : RealFun) (h : Good f) (j : Good g) => vector_of_product E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc f g h j (V f) (V g)
+    (gv f h) (gv g j)) ;
+Schema integral_vectors_dense : (Forall (x : Vec) (e : Real) (e0 : pos E e) -> (Exists (f f' : RealFun) * Wp f f' x e)) :=
+  (fn (x : Vec) (e : Real) (e0 : pos E e) =>
+      exists_elim (r. h'. exists_elim (y. h. exists_intro (f. (Exists (f' : RealFun) * Wp f f' x e)) (fn (t : Real) => rpart (r t))
+        (exists_intro (f'. Wp (fn (t : Real) => rpart (r t)) f' x e) (fn (t : Real) => ipart (r t))
+        (both (Both (Good (fn (t : Real) => rpart (r t))) (Good (fn (t : Real) => ipart (r t))))
+          (dsq E (V (fn (t : Real) => rpart (r t)) + i \Scaling V (fn (t : Real) => ipart (r t))) x <=_R e) (fst (fst h))
+          (transport Vec (z. dsq E z x <=_R e) y (V (fn (t : Real) => rpart (r t)) + i \Scaling V (fn (t : Real) => ipart (r t)))
+            (vector_of_parts E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc i u i0 i1 V gv r (fst (fst h)) y (snd (fst h)))
+            (dsq_near_flip E x y e (snd h)))))) h')
+      (l2_simple_vectors_dense em Z complete Real L J w rpart ipart join p cc un uc pr l (vectors E) (scale_of E) (form_of E) (square_of E) Cl s x e e0)) ;
+# See the head of the file.
+Schema integral_space_laws : IsCircleSpace E Co Si cs J m i u V :=
+  (both (Both (Forall (f g : RealFun) (h : Good f) (j : Good g) -> V (fn (t : Real) => f t +_R g t) = V f + V g)
+    (Forall (a : Real) (f : RealFun) (h : Good f) -> V (fn (t : Real) => a *_R f t) = complex a \Scaling V f))
+      (Both (Forall (f g : RealFun) (h : Good f) (j : Good g) -> inner (V f) (V g) =_C complex (J (prod f g)))
+        (Forall (x : Vec) (e : Real) (e0 : pos E e) -> (Exists (f f' : RealFun) * Wp f f' x e)))
+      (both (Forall (f g : RealFun) (h : Good f) (j : Good g) -> V (fn (t : Real) => f t +_R g t) = V f + V g)
+        (Forall (a : Real) (f : RealFun) (h : Good f) -> V (fn (t : Real) => a *_R f t) = complex a \Scaling V f)
+        (integral_vector_sum E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc i u i0 i1 V gv)
+        (integral_vector_multiple E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc i u i0 i1 V gv))
+      (both (Forall (f g : RealFun) (h : Good f) (j : Good g) -> inner (V f) (V g) =_C complex (J (prod f g)))
+        (Forall (x : Vec) (e : Real) (e0 : pos E e) -> (Exists (f f' : RealFun) * Wp f f' x e))
+        (integral_vector_product E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc i u i0 i1 V gv)
+        (integral_vectors_dense E Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc i u i0 i1 V gv))) ;
+End ;
+End ;
+End ;
+
+# ---- the same for a space over the complex numbers Z ----
+Section (Z : ComplexField) (Co Si : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (cs : IsCosineSine (cf_reals Z) Co Si)
+  (J : (Pi (f : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z))))) (m : IsCircleMean (cf_reals Z) Co Si cs J)
+  (falls : SimpleFalls (cf_reals Z) (rel (ring (cf_reals Z))) (fn (f : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) => IsCircleContinuous
+    (cf_reals Z) Co Si cs f) J)
+  (em : ExcludedMiddle) (complete : SupremumLaw (cf_reals Z))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+    (p : (HasRealParts Z rpart ipart join)) ;
+let Real := (rel (ring (cf_reals Z))) ;
+let RealFun := (Pi (t : Real) -> Real) ;
+let L := (fn (f : RealFun) => IsCircleContinuous (cf_reals Z) Co Si cs f) ;
+Section (l : (L2Laws Z (rel (ring (cf_reals Z))) L J rpart ipart)) (F : SpaceOver Z) (Cl : (Pi (f : (ComplexFun Z Real)) (v : (el (vectorsOver F))) -> prop))
+  (s : (IsL2Space Z (rel (ring (cf_reals Z))) L J rpart ipart (vectorsOver F) (scaleOver F) (formOver F) (squareOver F) Cl))
+  (cc : (CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) Real))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice Real Real))
+    (uf : UniqueChoice RealFun (el (vectorsOver F)))
+  (i : (rel (cf_ring Z))) (u : IsImaginaryNumber (asSpace Z F) i) (i0 : Id Real (rpart i) (rzero (ring (cf_reals Z))))
+    (i1 : Id Real (ipart i) (rone (ring (cf_reals Z)))) ;
+Schema circle_space_from_classes : (Exists (V : (Pi (f : RealFun) -> (el (vectorsOver F)))) * IsCircleSpace (asSpace Z F) Co Si cs J m i u V) :=
+  (exists_elim (V. gv. exists_intro (V. IsCircleSpace (asSpace Z F) Co Si cs J m i u V) V
+    (integral_space_laws (asSpace Z F) Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc i u i0 i1 V gv))
+    (vector_map_of_functions (asSpace Z F) Co Si cs J m falls em complete rpart ipart join p l Cl s cc un uc uf)) ;
+End ;
+End ;

@@ -1,0 +1,79 @@
+# texts/functional_analysis/weak_unitary_group.obt
+# A weakly continuous group of unitary operators is strongly continuous.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Remark 2.79.
+#
+# How to read the names (n is the norm of E, and IsUnitaryFlow is that of stone.obt):
+#   IsWeaklyContinuous U   <U(h) x - x, y> -> 0 for h -> 0, h >= 0, for all x and y
+#   IsUnitaryAction U      all laws of IsUnitaryFlow without the continuity
+# Proved:
+# - moved_distance: |w - x|^2 = -2 Re <x, w - x> if |w| = |x|;
+# - weakly_continuous_strongly: a weakly continuous U is strongly continuous;
+# - weak_unitary_flow: so it is a unitary flow, and the theorem of Stone holds for it.
+use "stone.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+Schema rest_of_equal (a b : Scalar) : a - (a + b) = -b := (calc a - (a + b) = -b by algebra) ;
+Schema back_from_opposite (b c : Scalar) (e : c = -b) : -c = b := (calc -c = -(-b) by e = b by algebra) ;
+Schema two_halves_of (e : Scalar) : half * e + half * e = e := (calc half * e + half * e = (half + half) * e by algebra = 1 * e by halves_make_one K = e by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# For all x, y and e > 0 there is a d > 0 with |<U(h) x - x, y>|^2 <= e for 0 <= h <= d.
+# Example: (U(t) f)(x) = f(x + t) on L^2(R).
+# Counterexample: on C, U(0) = 1 and U(t) = -1 for t > 0.
+abbrevFm IsWeaklyContinuous (U : (Pi (t : Real) -> Operator E)) :=
+  (Forall (x y : Vec) (e : Real) (e0 : pos E e) -> (Exists (d : Real) * Both (pos E d) (Forall (h : Real) (h0 : 0_R <=_R h) (k : h <=_R d) -> sqabs (inner ((U h) x - x) y) <=_R e))) ;
+
+Schema moved_distance (x w : Vec) (k : sqnorm w =_R sqnorm x) : gneg R (Cross E x (w - x)) =_R dsq E w x :=
+  proof
+    have a : x + (w - x) = w by (calc x + (w - x) = w by algebra)
+    have b : sqnorm (x + (w - x)) =_R sqnorm x by eq_trans Real (sqnorm (x + (w - x))) (sqnorm w) (sqnorm x) (eq_map Vec Real (z. sqnorm z) (x + (w - x)) w a) k
+    have c : Cross E x (w - x) =_R gneg R (dsq E w x) by eq_trans Real (Cross E x (w - x)) (sqnorm x -_R (sqnorm x +_R dsq E w x)) (gneg R (dsq E w x)) (eq_map Real Real (z. z -_R (sqnorm x +_R dsq E w x)) (sqnorm (x + (w - x))) (sqnorm x) b) (rest_of_equal Reals (sqnorm x) (dsq E w x))
+    show gneg R (Cross E x (w - x)) =_R dsq E w x by back_from_opposite Reals (dsq E w x) (Cross E x (w - x)) c
+  qed ;
+Schema near_from_product (x w : Vec) (s : Real) (s0 : 0_R <=_R s) (k : sqnorm w =_R sqnorm x) (h : sqabs (inner (w - x) x) <=_R s *_R s) : dsq E w x <=_R s +_R s :=
+  (transport Real (z. z <=_R s +_R s) (gneg R (Cross E x (w - x))) (dsq E w x) (moved_distance E x w k)
+    (fle_trans Reals (gneg R (Cross E x (w - x))) (fabs Reals (Cross E x (w - x))) (s +_R s) (fneg_le_abs Reals (Cross E x (w - x)))
+      (cross_bound E x (w - x) s s0 (transport Real (z. z <=_R s *_R s) (sqabs (inner (w - x) x)) (sqabs (inner x (w - x))) (modulus_flip E (w - x) x) h)))) ;
+
+Section (n : Map (vectors E) R) (nq : NormOf E n) ;
+let N := (normedFrom E n nq) ;
+# The parts are: each U(t) is linear; U(0) x = x; U(s + t) = U(s) U(t); |U(t) x| <= |x|. As in IsUnitaryFlow, each U(t) is then unitary.
+# Example: U(t) x = e^(it) x on C; and U(t) x = e^(i f(t)) x on C for each additive f : R -> R, continuous or not.
+# Counterexample: U(t) x = e^(-t) x on C, as U(-1) is no contraction.
+abbrevFm IsUnitaryAction (U : (Pi (t : Real) -> Operator E)) :=
+  Both (Forall (t : Real) -> IsLinearOperator E (U t)) (Both (FamilyLinear Reals N U) (Both (Forall (x : Vec) -> (U 0_R) x = x) (Both (Forall (s t : Real) (x : Vec) -> (U (s +_R t)) x = (U s) ((U t) x)) (Forall (t : Real) -> BoundedBy Reals N N (U t) 1_R)))) ;
+
+Section (U : (Pi (t : Real) -> Operator E)) (g : IsUnitaryAction E n nq U) ;
+Schema action_shrinks (t : Real) (x : Vec) : sqnorm ((U t) x) <=_R sqnorm x := (squares_from_norms E n nq ((U t) x) x (transport Real (z. n ((U t) x) <=_R z) (1_R *_R n x) (n x) (rone_left (ring Reals) (n x)) (((snd (snd (snd (snd g)))) t) x))) ;
+Schema action_back (t : Real) (x : Vec) : (U (gneg R t)) ((U t) x) = x :=
+  (eq_trans Vec ((U (gneg R t)) ((U t) x)) ((U (gneg R t +_R t)) x) x (eq_sym Vec ((U (gneg R t +_R t)) x) ((U (gneg R t)) ((U t) x)) ((fst (snd (snd (snd g)))) (gneg R t) t x))
+    (eq_trans Vec ((U (gneg R t +_R t)) x) ((U 0_R) x) x (family_at Reals N U (gneg R t +_R t) 0_R (gneg_left R t) x) ((fst (snd (snd g))) x))) ;
+Schema action_keeps_square (t : Real) (x : Vec) : sqnorm ((U t) x) =_R sqnorm x :=
+  (fle_antisym Reals (sqnorm ((U t) x)) (sqnorm x) (action_shrinks E n nq U g t x) (transport Vec (z. sqnorm z <=_R sqnorm ((U t) x)) ((U (gneg R t)) ((U t) x)) x (action_back E n nq U g t x) (action_shrinks E n nq U g (gneg R t) ((U t) x)))) ;
+Schema small_moves (c : IsWeaklyContinuous E U) (x : Vec) (e : Real) (e0 : pos E e) : (Exists (d : Real) * Both (pos E d) (Forall (h : Real) (h0 : 0_R <=_R h) (k : h <=_R d) -> IsNear Reals N e ((U h) x) x)) :=
+  proof
+    have q0 : pos E (e *_R e) by fmul_pos Reals e e e0 e0
+    have s0 : pos E (fhalf Reals *_R (e *_R e)) by fmul_pos Reals (fhalf Reals) (e *_R e) (fhalf_pos Reals) q0
+    obtain d where a and b by c x x ((fhalf Reals *_R (e *_R e)) *_R (fhalf Reals *_R (e *_R e))) (fmul_pos Reals (fhalf Reals *_R (e *_R e)) (fhalf Reals *_R (e *_R e)) s0 s0)
+    show (Exists (d : Real) * Both (pos E d) (Forall (h : Real) (h0 : 0_R <=_R h) (k : h <=_R d) -> IsNear Reals N e ((U h) x) x)) by exists_intro (d. Both (pos E d) (Forall (h : Real) (h0 : 0_R <=_R h) (k : h <=_R d) -> IsNear Reals N e ((U h) x) x)) d
+      (both (pos E d) (Forall (h : Real) (h0 : 0_R <=_R h) (k : h <=_R d) -> IsNear Reals N e ((U h) x) x) a (fn (h : Real) (h0 : 0_R <=_R h) (k : h <=_R d) => distance_near E n nq ((U h) x) x e (fst e0)
+        (transport Real (z. dsq E ((U h) x) x <=_R z) (fhalf Reals *_R (e *_R e) +_R fhalf Reals *_R (e *_R e)) (e *_R e) (two_halves_of Reals (e *_R e)) (near_from_product E x ((U h) x) (fhalf Reals *_R (e *_R e)) (fst s0) (action_keeps_square E n nq U g h x) (b h h0 k)))))
+  qed ;
+# Remark 2.79
+Schema weakly_continuous_strongly (c : IsWeaklyContinuous E U) : StronglyContinuous Reals N U :=
+  (fn (x : Vec) (e : Real) (e0 : pos E e) => (small_moves E n nq U g c x e e0)) ;
+Schema weak_unitary_flow (c : IsWeaklyContinuous E U) : IsUnitaryFlow E n nq U :=
+  proof
+    have p : Both (Forall (t : Real) -> BoundedBy Reals N N (U t) 1_R) (StronglyContinuous Reals N U) by both (Forall (t : Real) -> BoundedBy Reals N N (U t) 1_R) (StronglyContinuous Reals N U) (snd (snd (snd (snd g)))) (weakly_continuous_strongly E n nq U g c)
+    have q : Both (Forall (s t : Real) (x : Vec) -> (U (s +_R t)) x = (U s) ((U t) x)) (Both (Forall (t : Real) -> BoundedBy Reals N N (U t) 1_R) (StronglyContinuous Reals N U)) by both (Forall (s t : Real) (x : Vec) -> (U (s +_R t)) x = (U s) ((U t) x)) (Both (Forall (t : Real) -> BoundedBy Reals N N (U t) 1_R) (StronglyContinuous Reals N U)) (fst (snd (snd (snd g)))) p
+    have r : IsContractionGroup Reals N U by both (FamilyLinear Reals N U) (Both (Forall (x : Vec) -> (U 0_R) x = x) (Both (Forall (s t : Real) (x : Vec) -> (U (s +_R t)) x = (U s) ((U t) x)) (Both (Forall (t : Real) -> BoundedBy Reals N N (U t) 1_R) (StronglyContinuous Reals N U)))) (fst (snd g))
+      (both (Forall (x : Vec) -> (U 0_R) x = x) (Both (Forall (s t : Real) (x : Vec) -> (U (s +_R t)) x = (U s) ((U t) x)) (Both (Forall (t : Real) -> BoundedBy Reals N N (U t) 1_R) (StronglyContinuous Reals N U))) (fst (snd (snd g))) q)
+    show IsUnitaryFlow E n nq U by both (Forall (t : Real) -> IsLinearOperator E (U t)) (IsContractionGroup Reals N U) (fst g) r
+  qed ;
+End ;
+End ;
+End ;

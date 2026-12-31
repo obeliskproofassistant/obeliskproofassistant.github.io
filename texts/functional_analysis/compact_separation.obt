@@ -1,0 +1,116 @@
+# texts/functional_analysis/compact_separation.obt
+# Two disjoint convex sets of a locally convex space, one compact and the other closed, have disjoint convex open neighbourhoods, and so they are strictly separated by
+# a hyperplane.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 3.20 iv).
+#
+# How to read the names (p is a family of seminorms, a finite sum of members of p is IsFiniteSum in seminorm_family.obt):
+#   IsCompactSet O A         A is compact for the open sets O
+#   IsAwayFrom q e U B       q(x - b) >= e for all x in U and b in B
+#   swollenSet A q e         the x with q(x - a) < e for some a in A
+# Proved:
+# - away_from_compact: some finite sum q and some e > 0 have q(a - b) >= e for all a in A and b in B, if A is compact, B closed, and no point is in both;
+# - swollen_open, swollen_convex, swollen_apart: the swollen sets are open, convex, and disjoint for the radius e/2;
+# - compact_closed_separated: some continuous linear functional L and some number c have L a < c < L b for all a in A and b in B.
+use "separating_hyperplane.obt";
+
+Section (X : (LargeType 0)) (O : Sets (Sets X)) ;
+# Each upward directed family C of open sets that covers A has a member that contains A.
+# [WHY] The usual words are "each cover by open sets has a finite part that covers A". The finite unions of the members of a cover are an upward directed cover, and in a
+# directed cover the members of a finite part lie in one member. So both say the same, and here no finite families are needed.
+# Example: the numbers x with 0 <= x <= 1; each finite set.
+# Counterexample: the numbers x with 0 < x <= 1, with the members {x > 1/n} for n = 1, 2, 3, ...
+abbrevFm IsCompactSet (A : Sets X) :=
+  (Forall (C : Sets (Sets X)) (i : (Exists (U : Sets X) * C U)) (o : (Forall (U : Sets X) (c : C U) -> O U))
+    (d : (Forall (U W : Sets X) (c : C U) (c' : C W) -> (Exists (Z : Sets X) * Both (C Z) (Both (Within X U Z) (Within X W Z)))))
+    (k : (Forall (x : X) (a : A x) -> (Exists (U : Sets X) * Both (C U) (U x)))) -> (Exists (U : Sets X) * Both (C U) (Within X A U))) ;
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+# Example: q x = |x| on R, U the numbers below 0, B those above 2, and e = 2.
+# Counterexample: the same with B the numbers above 0, for each e > 0.
+abbrevFm IsAwayFrom (q : SizeOn K V m) (e : Scalar) (U B : Sets (el V)) := (Forall (x b : el V) (u : U x) (k : B b) -> e <= q (x -_V b)) ;
+# Example: A the numbers between 0 and 1, q x = |x| and e = 2: the numbers between -2 and 3.
+abbrevTerm swollenSet (A : Sets (el V)) (q : SizeOn K V m) (e : Scalar) : Sets (el V) := (fn (x : el V) => (Exists (a : el V) * Both (A a) (q (x -_V a) < e))) ;
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+# ---- a positive distance ----
+
+# The open sets with a positive distance from B, for some finite sum q
+abbrevTerm awayFamily (B : Sets (el V)) : Sets (Sets (el V)) := (fn (U : Sets (el V)) => Both ((familyOpens K V m I p) U) (Exists (q : SizeOn K V m) * Both (IsFiniteSum K V m I p q) (Exists (e : Scalar) * Both (0 < e) (IsAwayFrom K V m q e U B)))) ;
+Schema away_member (B U : Sets (el V)) (o : (familyOpens K V m I p) U) (q : SizeOn K V m) (g : IsFiniteSum K V m I p q) (e : Scalar) (e0 : 0 < e) (a : IsAwayFrom K V m q e U B) : (awayFamily K V m vl I p f B) U :=
+  (both ((familyOpens K V m I p) U) (Exists (q : SizeOn K V m) * Both (IsFiniteSum K V m I p q) (Exists (e : Scalar) * Both (0 < e) (IsAwayFrom K V m q e U B))) o
+    (exists_intro (q. Both (IsFiniteSum K V m I p q) (Exists (e : Scalar) * Both (0 < e) (IsAwayFrom K V m q e U B))) q (both (IsFiniteSum K V m I p q) (Exists (e : Scalar) * Both (0 < e) (IsAwayFrom K V m q e U B)) g
+      (exists_intro (e. Both (0 < e) (IsAwayFrom K V m q e U B)) e (both (0 < e) (IsAwayFrom K V m q e U B) e0 a))))) ;
+Schema away_empty (B : Sets (el V)) : (awayFamily K V m vl I p f B) (fn (x : el V) => False) :=
+  (away_member K V m vl I p f B (fn (x : el V) => False) (fn (c : el V) (w : False) => false_elim (HasSeminormBall K V m I p (fn (x : el V) => False) c) w) (zeroSize K V m) (finite_sum_zero K V m I p) 1 (fzero_lt_one K) (fn (x b : el V) (u : False) (k : B b) => false_elim (1 <= 0) u)) ;
+Schema two_open_sets (U W : Sets (el V)) (o : (familyOpens K V m I p) U) (o' : (familyOpens K V m I p) W) : (familyOpens K V m I p) (fn (x : el V) => Or (U x) (W x)) :=
+  (fn (c : el V) (h : Or (U c) (W c)) => or_elim (U c) (W c) (HasSeminormBall K V m I p (fn (x : el V) => Or (U x) (W x)) c) (u. ball_within K V m vl I p f U (fn (x : el V) => Or (U x) (W x)) c (fn (x : el V) (u : U x) => or_left (U x) (W x) u) (o c u))
+    (w. ball_within K V m vl I p f W (fn (x : el V) => Or (U x) (W x)) c (fn (x : el V) (w : W x) => or_right (U x) (W x) w) (o' c w)) h) ;
+Schema union_away (B U W : Sets (el V)) (q r : SizeOn K V m) (g : IsFiniteSum K V m I p q) (g' : IsFiniteSum K V m I p r) (d e e' : Scalar) (l : d <= e) (l' : d <= e') (a : IsAwayFrom K V m q e U B) (a' : IsAwayFrom K V m r e' W B) : IsAwayFrom K V m (sumSize K V m q r) d (fn (x : el V) => Or (U x) (W x)) B :=
+  (fn (x b : el V) (h : Or (U x) (W x)) (k : B b) => or_elim (U x) (W x) (d <= q (x -_V b) + r (x -_V b))
+    (u. fle_trans K d (q (x -_V b)) (q (x -_V b) + r (x -_V b)) (fle_trans K d e (q (x -_V b)) l (a x b u k)) (fle_add_nonneg K (q (x -_V b)) (r (x -_V b)) (seminorm_nonneg K V m vl r (finite_sum_seminorm K V m vl I p f r g') (x -_V b))))
+    (w. fle_trans K d (r (x -_V b)) (q (x -_V b) + r (x -_V b)) (fle_trans K d e' (r (x -_V b)) l' (a' x b w k)) (transport Scalar (z. r (x -_V b) <= z) (r (x -_V b) + q (x -_V b)) (q (x -_V b) + r (x -_V b)) (calc r (x -_V b) + q (x -_V b) = q (x -_V b) + r (x -_V b) by algebra)
+      (fle_add_nonneg K (r (x -_V b)) (q (x -_V b)) (seminorm_nonneg K V m vl q (finite_sum_seminorm K V m vl I p f q g) (x -_V b))))) h) ;
+Schema away_directed (B U W : Sets (el V)) (c : (awayFamily K V m vl I p f B) U) (c' : (awayFamily K V m vl I p f B) W) : (Exists (Z : Sets (el V)) * Both ((awayFamily K V m vl I p f B) Z) (Both (Within (el V) U Z) (Within (el V) W Z))) :=
+  (exists_intro (Z. Both ((awayFamily K V m vl I p f B) Z) (Both (Within (el V) U Z) (Within (el V) W Z))) (fn (x : el V) => Or (U x) (W x)) (both ((awayFamily K V m vl I p f B) (fn (x : el V) => Or (U x) (W x))) (Both (Within (el V) U (fn (x : el V) => Or (U x) (W x))) (Within (el V) W (fn (x : el V) => Or (U x) (W x))))
+    (exists_elim (q. h. (exists_elim (e. i. (exists_elim (r. h'. (exists_elim (e'. i'. (exists_elim (d. j. away_member K V m vl I p f B (fn (x : el V) => Or (U x) (W x)) (two_open_sets K V m vl I p f U W (fst c) (fst c')) (sumSize K V m q r) (finite_sum_add K V m I p q r (fst h) (fst h')) d (fst j)
+      (union_away K V m vl I p f B U W q r (fst h) (fst h') d e e' (fst (snd j)) (snd (snd j)) (snd i) (snd i'))) (smaller_above K e e' 0 (fst i) (fst i')))) (snd h'))) (snd c'))) (snd h))) (snd c))
+    (both (Within (el V) U (fn (x : el V) => Or (U x) (W x))) (Within (el V) W (fn (x : el V) => Or (U x) (W x))) (fn (x : el V) (u : U x) => or_left (U x) (W x) u) (fn (x : el V) (w : W x) => or_right (U x) (W x) w)))) ;
+# the ball around a with the radius e/2 stays away from B, if the ball with the radius e does not meet B
+Schema half_ball_away (B : Sets (el V)) (q : SizeOn K V m) (s : IsSeminorm K V m q) (a : el V) (e : Scalar) (w : Within (el V) (seminormBall K V m q a e) (fn (x : el V) => Not (B x))) : IsAwayFrom K V m q (half * e) (seminormBall K V m q a (half * e)) B :=
+  (fn (x b : el V) (u : q (x -_V a) < half * e) (k : B b) => fle_of_not_lt K (half * e) (q (x -_V b)) (fn (l : q (x -_V b) < half * e) => w b (fle_lt_trans K (q (b -_V a)) (q (b -_V x) + q (x -_V a)) e (seminorm_between K V m vl q s b x a)
+    (flt_eq K (q (x -_V b) + q (x -_V a)) (q (b -_V x) + q (x -_V a)) (half * e + half * e) e (eq_map Scalar Scalar (z. z + q (x -_V a)) (q (x -_V b)) (q (b -_V x)) (seminorm_swap K V m vl q s x b)) (fhalf_sum K e) (flt_add_both K (q (x -_V b)) (half * e) (q (x -_V a)) (half * e) l u))) k)) ;
+Schema away_covers (B : Sets (el V)) (cl : (familyOpens K V m I p) (fn (x : el V) => Not (B x))) (a : el V) (n : Not (B a)) : (Exists (U : Sets (el V)) * Both ((awayFamily K V m vl I p f B) U) (U a)) :=
+  (exists_elim (q. h. (exists_elim (e. i. (exists_intro (U. Both ((awayFamily K V m vl I p f B) U) (U a)) (seminormBall K V m q a (half * e)) (both ((awayFamily K V m vl I p f B) (seminormBall K V m q a (half * e))) ((seminormBall K V m q a (half * e)) a)
+    (away_member K V m vl I p f B (seminormBall K V m q a (half * e)) (seminorm_ball_open K V m vl I p f q (fst h) a (half * e)) q (fst h) (half * e) (fhalf_of_pos K e (fst i)) (half_ball_away K V m vl I p f B q (finite_sum_seminorm K V m vl I p f q (fst h)) a e (snd i)))
+    (seminorm_ball_center K V m vl q (finite_sum_seminorm K V m vl I p f q (fst h)) a (half * e) (fhalf_of_pos K e (fst i)))))) (snd h))) (cl a n)) ;
+Schema away_from_compact (A B : Sets (el V)) (k : IsCompactSet (el V) (familyOpens K V m I p) A) (cl : (familyOpens K V m I p) (fn (x : el V) => Not (B x))) (n : (Forall (x : el V) (h : A x) (k : B x) -> False)) : (Exists (q : SizeOn K V m) * Both (IsFiniteSum K V m I p q) (Exists (e : Scalar) * Both (0 < e) (IsAwayFrom K V m q e A B))) :=
+  (exists_elim (U. c. (exists_elim (q. h. (exists_elim (e. i. (exists_intro (q. Both (IsFiniteSum K V m I p q) (Exists (e : Scalar) * Both (0 < e) (IsAwayFrom K V m q e A B))) q (both (IsFiniteSum K V m I p q) (Exists (e : Scalar) * Both (0 < e) (IsAwayFrom K V m q e A B)) (fst h) (exists_intro (e. Both (0 < e) (IsAwayFrom K V m q e A B)) e
+    (both (0 < e) (IsAwayFrom K V m q e A B) (fst i) (fn (x b : el V) (a : A x) (j : B b) => (snd i) x b ((snd c) x a) j)))))) (snd h))) (snd (fst c))))
+    (k (awayFamily K V m vl I p f B) (exists_intro (U. (awayFamily K V m vl I p f B) U) (fn (x : el V) => False) (away_empty K V m vl I p f B)) (fn (U : Sets (el V)) (c : (awayFamily K V m vl I p f B) U) => fst c) (fn (U W : Sets (el V)) (c : (awayFamily K V m vl I p f B) U) (c' : (awayFamily K V m vl I p f B) W) => away_directed K V m vl I p f B U W c c')
+      (fn (x : el V) (a : A x) => away_covers K V m vl I p f B cl x (fn (b : B x) => n x a b)))) ;
+
+# ---- the swollen sets ----
+
+Schema swollen_contains (A : Sets (el V)) (q : SizeOn K V m) (s : IsSeminorm K V m q) (e : Scalar) (e0 : 0 < e) (a : el V) (h : A a) : (swollenSet K V m A q e) a := (exists_intro (b. Both (A b) (q (a -_V b) < e)) a (both (A a) (q (a -_V a) < e) h (seminorm_ball_center K V m vl q s a e e0))) ;
+Schema swollen_open (A : Sets (el V)) (q : SizeOn K V m) (g : IsFiniteSum K V m I p q) (e : Scalar) : (familyOpens K V m I p) (swollenSet K V m A q e) :=
+  (fn (c : el V) (w : (swollenSet K V m A q e) c) => (exists_elim (a. h. ball_within K V m vl I p f (seminormBall K V m q a e) (swollenSet K V m A q e) c (fn (x : el V) (u : q (x -_V a) < e) => exists_intro (b. Both (A b) (q (x -_V b) < e)) a (both (A a) (q (x -_V a) < e) (fst h) u)) ((seminorm_ball_open K V m vl I p f q g a e) c (snd h))) w)) ;
+Schema between_differences (q : SizeOn K V m) (sn : IsSeminorm K V m q) (x y a b : el V) (s t : Scalar) : m s (x -_V a) +_V m t (y -_V b) =_V m s x +_V m t y -_V (m s a +_V m t b) :=
+  (calc m s (x -_V a) +_V m t (y -_V b) =_V (m s x -_V m s a) +_V m t (y -_V b) by multiple_sub K V m vl q sn s x a =_V (m s x -_V m s a) +_V (m t y -_V m t b) by multiple_sub K V m vl q sn t y b =_V m s x +_V m t y -_V (m s a +_V m t b) by algebra) ;
+Schema swollen_convex (A : Sets (el V)) (cv : IsConvex K V m A) (q : SizeOn K V m) (sn : IsSeminorm K V m q) (e : Scalar) : IsConvex K V m (swollenSet K V m A q e) :=
+  (fn (x y : el V) (h : (swollenSet K V m A q e) x) (k : (swollenSet K V m A q e) y) (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (o : s + t = 1) => (exists_elim (a. i. (exists_elim (b. j. (exists_intro (c. Both (A c) (q (m s x +_V m t y -_V c) < e)) (m s a +_V m t b) (both (A (m s a +_V m t b)) (q (m s x +_V m t y -_V (m s a +_V m t b)) < e) (cv a b (fst i) (fst j) s t s0 t0 o)
+    (transport (el V) (z. q z < e) (m s (x -_V a) +_V m t (y -_V b)) (m s x +_V m t y -_V (m s a +_V m t b)) (between_differences K V m vl I p f q sn x y a b s t)
+      (exists_elim (d. l. fle_lt_trans K (q (m s (x -_V a) +_V m t (y -_V b))) d e (between_size K V m vl q sn (x -_V a) (y -_V b) s t s0 t0 o d (fst (snd l)) (snd (snd l))) (fst l)) (larger_below K (q (x -_V a)) (q (y -_V b)) e (snd i) (snd j))))))) k)) h)) ;
+Schema swollen_apart (A B : Sets (el V)) (q : SizeOn K V m) (s : IsSeminorm K V m q) (e : Scalar) (d : IsAwayFrom K V m q e A B) (x : el V) (h : (swollenSet K V m A q (half * e)) x) (k : (swollenSet K V m B q (half * e)) x) : False :=
+  (exists_elim (a. i. (exists_elim (b. j. flt_not_le K (q (a -_V b)) e (fle_lt_trans K (q (a -_V b)) (q (a -_V x) + q (x -_V b)) e (seminorm_between K V m vl q s a x b)
+    (flt_eq K (q (x -_V a) + q (x -_V b)) (q (a -_V x) + q (x -_V b)) (half * e + half * e) e (eq_map Scalar Scalar (z. z + q (x -_V b)) (q (x -_V a)) (q (a -_V x)) (seminorm_swap K V m vl q s x a)) (fhalf_sum K e) (flt_add_both K (q (x -_V a)) (half * e) (q (x -_V b)) (half * e) (snd i) (snd j)))) (d a b (fst i) (fst j))) k)) h) ;
+
+# Theorem 3.20 iv)
+Schema compact_closed_separated (em : ExcludedMiddle) (complete : SupremumLaw K) (zorn : ZornLaw (GraphOn K V)) (uc : UniqueChoice (el V) Scalar) (A B : Sets (el V)) (k : IsCompactSet (el V) (familyOpens K V m I p) A) (cl : (familyOpens K V m I p) (fn (x : el V) => Not (B x)))
+  (cv : IsConvex K V m A) (cb : IsConvex K V m B) (n : (Forall (x : el V) (h : A x) (k : B x) -> False)) (a0 b0 : el V) (ha : A a0) (hb : B b0)
+  : (Exists (L : SizeOn K V m) * Both (IsLinearFunctional K V (c. x. m c x) L) (Both (IsContinuousFunctional K V m I p L) (Exists (c : Scalar) * Both (Forall (a : el V) (h : A a) -> L a < c) (Forall (b : el V) (k : B b) -> c < L b)))) :=
+  proof
+    obtain (q : SizeOn K V m) where g : IsFiniteSum K V m I p q and far : (Exists (e : Scalar) * Both (0 < e) (IsAwayFrom K V m q e A B)) by away_from_compact K V m vl I p f A B k cl n
+    obtain (e : Scalar) where e0 : 0 < e and d : IsAwayFrom K V m q e A B by far
+    have s : IsSeminorm K V m q by finite_sum_seminorm K V m vl I p f q g
+    have h0 : 0 < half * e by fhalf_of_pos K e e0
+    have inA : (Forall (a : el V) (h : A a) -> (swollenSet K V m A q (half * e)) a) by (fn (a : el V) (h : A a) => swollen_contains K V m vl I p f A q s (half * e) h0 a h)
+    have inB : (Forall (b : el V) (h : B b) -> (swollenSet K V m B q (half * e)) b) by (fn (b : el V) (h : B b) => swollen_contains K V m vl I p f B q s (half * e) h0 b h)
+    obtain (L : SizeOn K V m) where l : IsLinearFunctional K V (c. x. m c x) L and r : Both (IsContinuousFunctional K V m I p L) (Exists (c : Scalar) * Both (Forall (a : el V) (h : (swollenSet K V m A q (half * e)) a) -> L a < c) (Forall (b : el V) (k : (swollenSet K V m B q (half * e)) b) -> c < L b))
+      by separated_strictly K V m vl I p f em complete zorn uc (swollenSet K V m A q (half * e)) (swollenSet K V m B q (half * e)) (swollen_open K V m vl I p f A q g (half * e)) (swollen_convex K V m vl I p f A cv q s (half * e)) (swollen_convex K V m vl I p f B cb q s (half * e))
+        (fn (x : el V) (h : (swollenSet K V m A q (half * e)) x) (k : (swollenSet K V m B q (half * e)) x) => swollen_apart K V m vl I p f A B q s e d x h k) (swollen_open K V m vl I p f B q g (half * e)) a0 b0 (inA a0 ha) (inB b0 hb)
+    obtain (c : Scalar) where u : (Forall (a : el V) (h : (swollenSet K V m A q (half * e)) a) -> L a < c) and v : (Forall (b : el V) (k : (swollenSet K V m B q (half * e)) b) -> c < L b) by snd r
+    have w : (Exists (c : Scalar) * Both (Forall (a : el V) (h : A a) -> L a < c) (Forall (b : el V) (k : B b) -> c < L b)) by exists_intro (c. Both (Forall (a : el V) (h : A a) -> L a < c) (Forall (b : el V) (k : B b) -> c < L b)) c
+      (both (Forall (a : el V) (h : A a) -> L a < c) (Forall (b : el V) (k : B b) -> c < L b) (fn (a : el V) (h : A a) => u a (inA a h)) (fn (b : el V) (k : B b) => v b (inB b k)))
+    show (Exists (L : SizeOn K V m) * Both (IsLinearFunctional K V (c. x. m c x) L) (Both (IsContinuousFunctional K V m I p L) (Exists (c : Scalar) * Both (Forall (a : el V) (h : A a) -> L a < c) (Forall (b : el V) (k : B b) -> c < L b)))) with L by l and
+      (both (IsContinuousFunctional K V m I p L) (Exists (c : Scalar) * Both (Forall (a : el V) (h : A a) -> L a < c) (Forall (b : el V) (k : B b) -> c < L b)) (fst r) w)
+  qed ;
+End ;

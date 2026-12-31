@@ -5,52 +5,236 @@ use "exponential_everywhere.obt";
 use "exponential_ray.obt";
 use "geodesic_variation.obt";
 
+Section (K : OrderedField) ;
+open normed_signs K ;
+
 # ---- the starting data (p + s j, t (v + s w)) ----
 
-abbrevTerm movedBy (K : OrderedField) (E : (NormedSpace K)) (p : (el (vecs E))) (j : (el (vecs E))) : (Fun K (normedProduct K (fieldNormed K) (fieldNormed K)) E) :=
-  (mapSum K (normedProduct K (fieldNormed K) (fieldNormed K)) E (constantMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E p) (timesMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E (firstMap K (fieldNormed K) (fieldNormed K)) (constantMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E j))) ;
-abbrevTerm startOf (K : OrderedField) (E : (NormedSpace K)) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) : (Fun K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K E E)) :=
-  (pairMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E E (movedBy K E p j) (timesMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E (secondMap K (fieldNormed K) (fieldNormed K)) (movedBy K E v w))) ;
-Schema moved_smooth (K : OrderedField) (E : (NormedSpace K)) (p : (el (vecs E))) (j : (el (vecs E))) (Q : (Sets (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K)))))) : (IsSmooth K (normedProduct K (fieldNormed K) (fieldNormed K)) E Q (movedBy K E p j)) :=
-  (smooth_sum K (normedProduct K (fieldNormed K) (fieldNormed K)) E Q (constantMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E p) (timesMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E (firstMap K (fieldNormed K) (fieldNormed K)) (constantMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E j)) (smooth_constant K (normedProduct K (fieldNormed K) (fieldNormed K)) E Q p) (smooth_times K (normedProduct K (fieldNormed K) (fieldNormed K)) E Q (firstMap K (fieldNormed K) (fieldNormed K)) (constantMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E j) (smooth_linear K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K) Q (firstMap K (fieldNormed K) (fieldNormed K)) (first_bounded_linear K (fieldNormed K) (fieldNormed K))) (smooth_constant K (normedProduct K (fieldNormed K) (fieldNormed K)) E Q j))) ;
-Schema start_smooth (K : OrderedField) (E : (NormedSpace K)) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) (Q : (Sets (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K)))))) : (IsSmooth K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K E E) Q (startOf K E p j v w)) :=
-  (smooth_pair K (normedProduct K (fieldNormed K) (fieldNormed K)) E E Q (movedBy K E p j) (timesMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E (secondMap K (fieldNormed K) (fieldNormed K)) (movedBy K E v w)) (moved_smooth K E p j Q) (smooth_times K (normedProduct K (fieldNormed K) (fieldNormed K)) E Q (secondMap K (fieldNormed K) (fieldNormed K)) (movedBy K E v w) (smooth_linear K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K) Q (secondMap K (fieldNormed K) (fieldNormed K)) (second_bounded_linear K (fieldNormed K) (fieldNormed K))) (moved_smooth K E v w Q))) ;
-abbrevTerm variationSet (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) : (Sets (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K))))) :=
-  (fn (z : (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K))))) => ((FlowSet K E W A) ((startOf K E p j v w) z))) ;
-abbrevTerm variationMap (K : OrderedField) (E : (NormedSpace K)) (ex : (Fun K (normedProduct K E E) E)) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) : (Fun K (normedProduct K (fieldNormed K) (fieldNormed K)) E) :=
-  (fn (z : (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K))))) => (ex ((startOf K E p j v w) z))) ;
+# The map (s, t) to p + s j, for a point p and a vector j. It does not depend on t.
+# Example: E = R, p = 1 and j = 2: (3, 5) goes to 7.
+abbrevTerm movedBy (E : NormedSpace K) (p j : Vec E) : Fun K (normedProduct K (fieldNormed K) (fieldNormed K)) E :=
+  (mapSum K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    E
+    (constantMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E p)
+    (timesMap K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      E
+      (firstMap K (fieldNormed K) (fieldNormed K))
+      (constantMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E j))) ;
+
+# The starting data of a family of geodesics: (s, t) to the pair (p + s j, t (v + s w)) of a point and a velocity.
+# Example: E = R, p = 0, j = 1, v = 1 and w = 0: (s, t) to (s, t).
+abbrevTerm startOf (E : NormedSpace K) (p j v w : Vec E)
+    : Fun K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K E E) :=
+  (pairMap K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    E
+    E
+    (movedBy K E p j)
+    (timesMap K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      E
+      (secondMap K (fieldNormed K) (fieldNormed K))
+      (movedBy K E v w))) ;
+Schema moved_smooth (E : NormedSpace K) (p j : Vec E)
+    (Q : Sets (Vec (normedProduct K (fieldNormed K) (fieldNormed K))))
+    : IsSmooth K (normedProduct K (fieldNormed K) (fieldNormed K)) E Q (movedBy K E p j) :=
+  (smooth_sum K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    E
+    Q
+    (constantMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E p)
+    (timesMap K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      E
+      (firstMap K (fieldNormed K) (fieldNormed K))
+      (constantMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E j))
+    (smooth_constant K (normedProduct K (fieldNormed K) (fieldNormed K)) E Q p)
+    (smooth_times K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      E
+      Q
+      (firstMap K (fieldNormed K) (fieldNormed K))
+      (constantMap K (normedProduct K (fieldNormed K) (fieldNormed K)) E j)
+      (smooth_linear K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (fieldNormed K)
+        Q
+        (firstMap K (fieldNormed K) (fieldNormed K))
+        (first_bounded_linear K (fieldNormed K) (fieldNormed K)))
+      (smooth_constant K (normedProduct K (fieldNormed K) (fieldNormed K)) E Q j))) ;
+Schema start_smooth (E : NormedSpace K) (p j v w : Vec E)
+    (Q : Sets (Vec (normedProduct K (fieldNormed K) (fieldNormed K))))
+    : IsSmooth K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K E E) Q (startOf K E p j v w) :=
+  (smooth_pair K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    E
+    E
+    Q
+    (movedBy K E p j)
+    (timesMap K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      E
+      (secondMap K (fieldNormed K) (fieldNormed K))
+      (movedBy K E v w))
+    (moved_smooth K E p j Q)
+    (smooth_times K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      E
+      Q
+      (secondMap K (fieldNormed K) (fieldNormed K))
+      (movedBy K E v w)
+      (smooth_linear K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (fieldNormed K)
+        Q
+        (secondMap K (fieldNormed K) (fieldNormed K))
+        (second_bounded_linear K (fieldNormed K) (fieldNormed K)))
+      (moved_smooth K E v w Q))) ;
+
+# The parameters (s, t) for which the geodesic with the starting data (p + s j, t (v + s w)) lasts until the time 1.
+# Example: W = E and A = 0: all pairs.
+# Counterexample: A(x, v) = -v^2/x on the numbers above 0, p = 1, j = w = 0 and v = -1: only the pairs with t < 1/2.
+abbrevTerm variationSet (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p j v w : Vec E)
+    : Sets (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) :=
+  (fn (z : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+    (FlowSet K E W A) ((startOf K E p j v w) z)) ;
+
+# The family of curves (s, t) to exp_x(t (v + s w)) with x = p + s j: for each s the geodesic with the start p + s j and the velocity v + s w.
+# Example: R^n with A = 0: p + s j + t (v + s w).
+abbrevTerm variationMap (E : NormedSpace K) (ex : Fun K (normedProduct K E E) E) (p j v w : Vec E)
+    : Fun K (normedProduct K (fieldNormed K) (fieldNormed K)) E :=
+  (fn (z : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => ex ((startOf K E p j v w) z)) ;
 # the values of these maps, with a variable z in place of a pair, which keeps the computations of the checker short
-Schema variation_set_to (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) (z : (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K))))) (m : ((variationSet K E W A p j v w) z)) : ((FlowSet K E W A) ((startOf K E p j v w) z)) :=
-  m ;
-Schema variation_set_from (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) (z : (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K))))) (m : ((FlowSet K E W A) ((startOf K E p j v w) z))) : ((variationSet K E W A p j v w) z) :=
-  m ;
-Schema variation_map_is (K : OrderedField) (E : (NormedSpace K)) (ex : (Fun K (normedProduct K E E) E)) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) (z : (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K))))) : (Id (el (vecs E)) ((variationMap K E ex p j v w) z) (ex ((startOf K E p j v w) z))) :=
-  (refl ((variationMap K E ex p j v w) z)) ;
-Schema moved_at (K : OrderedField) (E : (NormedSpace K)) (p : (el (vecs E))) (j : (el (vecs E))) (s : (rel (ring K))) (r : (rel (ring K))) : (Id (el (vecs E)) ((movedBy K E p j) ((timeLine K s) r)) (gadd (vecs E) p (scaled E s j))) :=
-  (refl ((movedBy K E p j) ((timeLine K s) r))) ;
-Schema start_at (K : OrderedField) (E : (NormedSpace K)) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) (s : (rel (ring K))) (r : (rel (ring K))) : (Id (PairOf K E E) ((startOf K E p j v w) ((timeLine K s) r)) (vpair K E E (gadd (vecs E) p (scaled E s j)) (scaled E r (gadd (vecs E) v (scaled E s w))))) :=
-  (refl ((startOf K E p j v w) ((timeLine K s) r))) ;
-Schema lines_meet (K : OrderedField) (s : (rel (ring K))) (u : (rel (ring K))) : (Id (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K)))) ((parameterLine K u) s) ((timeLine K s) u)) :=
-  (refl ((parameterLine K u) s)) ;
-Schema at_time_to (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) (s : (rel (ring K))) (r : (rel (ring K))) (m : ((variationSet K E W A p j v w) ((timeLine K s) r))) : ((ExpSet K E W A (gadd (vecs E) p (scaled E s j))) (scaled E r (gadd (vecs E) v (scaled E s w)))) :=
-  (flow_set_to K E W A (gadd (vecs E) p (scaled E s j)) (scaled E r (gadd (vecs E) v (scaled E s w))) (transport (PairOf K E E) (z. ((FlowSet K E W A) z)) ((startOf K E p j v w) ((timeLine K s) r)) (vpair K E E (gadd (vecs E) p (scaled E s j)) (scaled E r (gadd (vecs E) v (scaled E s w)))) (start_at K E p j v w s r) (variation_set_to K E W A p j v w ((timeLine K s) r) m))) ;
-Schema at_time_from (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) (s : (rel (ring K))) (r : (rel (ring K))) (m : ((ExpSet K E W A (gadd (vecs E) p (scaled E s j))) (scaled E r (gadd (vecs E) v (scaled E s w))))) : ((variationSet K E W A p j v w) ((timeLine K s) r)) :=
-  (variation_set_from K E W A p j v w ((timeLine K s) r) (transport (PairOf K E E) (z. ((FlowSet K E W A) z)) (vpair K E E (gadd (vecs E) p (scaled E s j)) (scaled E r (gadd (vecs E) v (scaled E s w)))) ((startOf K E p j v w) ((timeLine K s) r)) (eq_sym (PairOf K E E) ((startOf K E p j v w) ((timeLine K s) r)) (vpair K E E (gadd (vecs E) p (scaled E s j)) (scaled E r (gadd (vecs E) v (scaled E s w)))) (start_at K E p j v w s r)) (flow_set_from K E W A (gadd (vecs E) p (scaled E s j)) (scaled E r (gadd (vecs E) v (scaled E s w))) m))) ;
-Schema map_at_time (K : OrderedField) (E : (NormedSpace K)) (ex : (Fun K (normedProduct K E E) E)) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) (s : (rel (ring K))) (r : (rel (ring K))) : (Id (el (vecs E)) ((variationMap K E ex p j v w) ((timeLine K s) r)) (ex (vpair K E E (gadd (vecs E) p (scaled E s j)) (scaled E r (gadd (vecs E) v (scaled E s w)))))) :=
-  (eq_trans (el (vecs E)) ((variationMap K E ex p j v w) ((timeLine K s) r)) (ex ((startOf K E p j v w) ((timeLine K s) r))) (ex (vpair K E E (gadd (vecs E) p (scaled E s j)) (scaled E r (gadd (vecs E) v (scaled E s w))))) (variation_map_is K E ex p j v w ((timeLine K s) r)) (eq_map (el (vecs (normedProduct K E E))) (el (vecs E)) (z. (ex z)) ((startOf K E p j v w) ((timeLine K s) r)) (vpair K E E (gadd (vecs E) p (scaled E s j)) (scaled E r (gadd (vecs E) v (scaled E s w)))) (start_at K E p j v w s r))) ;
-Schema path_of_times (K : OrderedField) (E : (NormedSpace K)) (ex : (Fun K (normedProduct K E E) E)) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) (s : (rel (ring K))) : (Id (Path K E) (variedPoint K E (normedProduct K (fieldNormed K) (fieldNormed K)) (variationMap K E ex p j v w) (timeLine K s)) (rayPath K E (fromPoint K E ex (gadd (vecs E) p (scaled E s j))) (gadd (vecs E) v (scaled E s w)))) :=
-  (refl (variedPoint K E (normedProduct K (fieldNormed K) (fieldNormed K)) (variationMap K E ex p j v w) (timeLine K s))) ;
-Schema variation_set_open (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (O : (IsNormOpen K (normedProduct K E E) (FlowSet K E W A))) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) : (IsNormOpen K (normedProduct K (fieldNormed K) (fieldNormed K)) (variationSet K E W A p j v w)) :=
-  (preimage_is_open K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K E E) (startOf K E p j v w) (fn (z : (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K))))) => (((smooth_continuous_on K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K E E) (allPoints K (normedProduct K (fieldNormed K) (fieldNormed K))) (startOf K E p j v w) (start_smooth K E p j v w (allPoints K (normedProduct K (fieldNormed K) (fieldNormed K))))) z) (refl z))) (FlowSet K E W A) O) ;
-Schema composed_smooth (K : OrderedField) (H : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (S : (Sets (el (vecs H)))) (V : (Sets (el (vecs F)))) (a : (AppliesAll K H F G S)) (g : (Fun K F G)) (f : (Fun K H F)) (m : (MapsInto K H F S V f)) (sg : (IsSmooth K F G V g)) (sf : (IsSmooth K H F S f)) : (IsSmooth K H G S (fn (z : (el (vecs H))) => (g (f z)))) :=
-  (fn (k : Nat) => (class_compose K H F G S V a k g f m (sg k) (sf k))) ;
-Schema variation_map_smooth (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (O : (IsNormOpen K (normedProduct K E E) (FlowSet K E W A))) (ex : (Fun K (normedProduct K E E) E)) (sx : (IsSmooth K (normedProduct K E E) E (FlowSet K E W A) ex)) (p : (el (vecs E))) (j : (el (vecs E))) (v : (el (vecs E))) (w : (el (vecs E))) : (IsSmooth K (normedProduct K (fieldNormed K) (fieldNormed K)) E (variationSet K E W A p j v w) (variationMap K E ex p j v w)) :=
-  (composed_smooth K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K E E) E (variationSet K E W A p j v w) (FlowSet K E W A) (((((product_applies K E hE) (normedProduct K (fieldNormed K) (fieldNormed K))) E) (variationSet K E W A p j v w)) (variation_set_open K E W A O p j v w)) ex (startOf K E p j v w) (fn (z : (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K))))) => (fn (m : ((variationSet K E W A p j v w) z)) => (variation_set_to K E W A p j v w z m))) sx (start_smooth K E p j v w (variationSet K E W A p j v w))) ;
-Schema exponential_in_chart (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (ex : (Fun K (normedProduct K E E) E)) (i : (IsExponential K E W A ex)) (z : (PairOf K E E)) (m : ((FlowSet K E W A) z)) : (W (ex z)) :=
-  (transport (PairOf K E E) (z. (W (ex z))) (vpair K E E (fst z) (snd z)) z (eq_sym (PairOf K E E) z (vpair K E E (fst z) (snd z)) (pair_of_parts K E z)) (exponential_stays K E W A (fst z) (fromPoint K E ex (fst z)) (i (fst z)) (snd z) (flow_set_to K E W A (fst z) (snd z) (transport (PairOf K E E) (z. ((FlowSet K E W A) z)) z (vpair K E E (fst z) (snd z)) (pair_of_parts K E z) m)))) ;
-Schema slope_continuous (K : OrderedField) (E : (NormedSpace K)) (X : (Path K E)) (u : (rel (ring K))) (a : (el (vecs E))) (h : (HasSlopeAt K E X u a)) : (NormContinuousAt K (fieldNormed K) E X u) :=
-  (map_derivative_continuous K (fieldNormed K) E X u (multiples K E a) h (snd (multiples_bounded_map K E a))) ;
-Schema multiples_open (K : OrderedField) (E : (NormedSpace K)) (S : (Sets (el (vecs E)))) (O : (IsNormOpen K E S)) (y : (el (vecs E))) : (IsNormOpen K (fieldNormed K) (fn (r : (rel (ring K))) => (S (scaled E r y)))) :=
-  (preimage_is_open K (fieldNormed K) E (multiples K E y) (linear_continuous K (fieldNormed K) E (multiples K E y) (multiples_linear K E y) (snd (multiples_bounded_map K E y))) S O) ;
-Schema smooth_path_slope (K : OrderedField) (H : (NormedSpace K)) (F : (NormedSpace K)) (hH : (FiniteLike K H)) (Q : (Sets (el (vecs H)))) (o : (IsNormOpen K H Q)) (f : (Fun K H F)) (h : (IsSmooth K H F Q f)) (Z : (Path K H)) (u : (rel (ring K))) (i : (Q (Z u))) (z : (el (vecs H))) (hz : (HasSlopeAt K H Z u z)) : (Exists (b : (el (vecs F))) * (HasSlopeAt K F (fn (r : (rel (ring K))) => (f (Z r))) u b)) :=
-  (exists_elim (M. l. (exists_elim (MM. t. (exists_intro (b. (HasSlopeAt K F (fn (r : (rel (ring K))) => (f (Z r))) u b)) ((M (Z u)) z) (slope_through K H F f Z u (M (Z u)) (fst (((fst (fst (snd t))) (Z u)) i)) (snd (((fst (fst (snd t))) (Z u)) i)) z hz))) l)) (twice_exists K H F hH Q o f h)) ;
+Schema variation_set_to (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p j v w : Vec E)
+    (z : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (m : (variationSet K E W A p j v w) z)
+    : (FlowSet K E W A) ((startOf K E p j v w) z) := m ;
+Schema variation_set_from (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
+    (p j v w : Vec E) (z : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    (m : (FlowSet K E W A) ((startOf K E p j v w) z)) : (variationSet K E W A p j v w) z := m ;
+Schema variation_map_is (E : NormedSpace K) (ex : Fun K (normedProduct K E E) E) (p j v w : Vec E)
+    (z : Vec (normedProduct K (fieldNormed K) (fieldNormed K)))
+    : (variationMap K E ex p j v w) z =_E ex ((startOf K E p j v w) z) :=
+  refl ((variationMap K E ex p j v w) z) ;
+Schema moved_at (E : NormedSpace K) (p j : Vec E) (s r : Scalar)
+    : (movedBy K E p j) ((timeLine K s) r) =_E p +_E s \Scaling_E j :=
+  refl ((movedBy K E p j) ((timeLine K s) r)) ;
+Schema start_at (E : NormedSpace K) (p j v w : Vec E) (s r : Scalar)
+    : Id (PairOf K E E) ((startOf K E p j v w) ((timeLine K s) r)) (vpair K E E (p +_E s \Scaling_E j) (r \Scaling_E (v +_E s \Scaling_E w))) :=
+  refl ((startOf K E p j v w) ((timeLine K s) r)) ;
+Schema lines_meet (s u : Scalar)
+    : Id (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) ((parameterLine K u) s) ((timeLine K s) u) :=
+  refl ((parameterLine K u) s) ;
+Schema at_time_to (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p j v w : Vec E)
+    (s r : Scalar) (m : (variationSet K E W A p j v w) ((timeLine K s) r))
+    : (ExpSet K E W A (p +_E s \Scaling_E j)) (r \Scaling_E (v +_E s \Scaling_E w)) :=
+  (flow_set_to K E W A (p +_E s \Scaling_E j) (r \Scaling_E (v +_E s \Scaling_E w))
+    (transport (PairOf K E E) (z. (FlowSet K E W A) z)
+      ((startOf K E p j v w) ((timeLine K s) r))
+      (vpair K E E (p +_E s \Scaling_E j) (r \Scaling_E (v +_E s \Scaling_E w)))
+      (start_at K E p j v w s r)
+      (variation_set_to K E W A p j v w ((timeLine K s) r) m))) ;
+Schema at_time_from (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p j v w : Vec E)
+    (s r : Scalar) (m : (ExpSet K E W A (p +_E s \Scaling_E j)) (r \Scaling_E (v +_E s \Scaling_E w)))
+    : (variationSet K E W A p j v w) ((timeLine K s) r) :=
+  (variation_set_from K E W A p j v w ((timeLine K s) r)
+    (transport (PairOf K E E) (z. (FlowSet K E W A) z)
+      (vpair K E E (p +_E s \Scaling_E j) (r \Scaling_E (v +_E s \Scaling_E w)))
+      ((startOf K E p j v w) ((timeLine K s) r))
+      (eq_sym (PairOf K E E)
+        ((startOf K E p j v w) ((timeLine K s) r))
+        (vpair K E E (p +_E s \Scaling_E j) (r \Scaling_E (v +_E s \Scaling_E w)))
+        (start_at K E p j v w s r))
+      (flow_set_from K E W A (p +_E s \Scaling_E j) (r \Scaling_E (v +_E s \Scaling_E w)) m))) ;
+Schema map_at_time (E : NormedSpace K) (ex : Fun K (normedProduct K E E) E) (p j v w : Vec E) (s r : Scalar)
+    : (variationMap K E ex p j v w) ((timeLine K s) r) =_E ex (vpair K E E (p +_E s \Scaling_E j) (r \Scaling_E (v +_E s \Scaling_E w))) :=
+  calc (variationMap K E ex p j v w) ((timeLine K s) r)
+    =_E ex ((startOf K E p j v w) ((timeLine K s) r))
+        by variation_map_is K E ex p j v w ((timeLine K s) r)
+    =_E ex (vpair K E E (p +_E s \Scaling_E j) (r \Scaling_E (v +_E s \Scaling_E w)))
+        by start_at K E p j v w s r in Vec (normedProduct K E E) ;
+Schema path_of_times (E : NormedSpace K) (ex : Fun K (normedProduct K E E) E) (p j v w : Vec E) (s : Scalar)
+    : Id (Path K E) (variedPoint K E (normedProduct K (fieldNormed K) (fieldNormed K)) (variationMap K E ex p j v w) (timeLine K s)) (rayPath K E (fromPoint K E ex (p +_E s \Scaling_E j)) (v +_E s \Scaling_E w)) :=
+  (refl
+    (variedPoint K E
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (variationMap K E ex p j v w)
+      (timeLine K s))) ;
+Schema variation_set_open (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
+    (O : IsNormOpen K (normedProduct K E E) (FlowSet K E W A)) (p j v w : Vec E)
+    : IsNormOpen K (normedProduct K (fieldNormed K) (fieldNormed K)) (variationSet K E W A p j v w) :=
+  (preimage_is_open K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (normedProduct K E E)
+    (startOf K E p j v w)
+    (fn (z : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) =>
+      (((smooth_continuous_on K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (normedProduct K E E)
+          (allPoints K (normedProduct K (fieldNormed K) (fieldNormed K)))
+          (startOf K E p j v w)
+          (start_smooth K E p j v w (allPoints K (normedProduct K (fieldNormed K) (fieldNormed K)))))
+         z)
+        (refl z)))
+    (FlowSet K E W A)
+    O) ;
+Schema composed_smooth (H F G : NormedSpace K) (S : Sets (Vec H)) (V : Sets (Vec F)) (a : AppliesAll K H F G S)
+    (g : Fun K F G) (f : Fun K H F) (m : MapsInto K H F S V f) (sg : IsSmooth K F G V g) (sf : IsSmooth K H F S f)
+    : IsSmooth K H G S (fn (z : Vec H) => g (f z)) :=
+  (fn (k : Nat) => class_compose K H F G S V a k g f m (sg k) (sf k)) ;
+Schema variation_map_smooth (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E))
+    (A : Fun K (normedProduct K E E) E) (O : IsNormOpen K (normedProduct K E E) (FlowSet K E W A))
+    (ex : Fun K (normedProduct K E E) E) (sx : IsSmooth K (normedProduct K E E) E (FlowSet K E W A) ex)
+    (p j v w : Vec E)
+    : IsSmooth K (normedProduct K (fieldNormed K) (fieldNormed K)) E (variationSet K E W A p j v w) (variationMap K E ex p j v w) :=
+  (composed_smooth K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (normedProduct K E E)
+    E
+    (variationSet K E W A p j v w)
+    (FlowSet K E W A)
+    (((((product_applies K E hE) (normedProduct K (fieldNormed K) (fieldNormed K))) E)
+       (variationSet K E W A p j v w))
+      (variation_set_open K E W A O p j v w))
+    ex
+    (startOf K E p j v w)
+    (fn (z : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) (m : (variationSet K E W A p j v w) z) =>
+      variation_set_to K E W A p j v w z m)
+    sx
+    (start_smooth K E p j v w (variationSet K E W A p j v w))) ;
+Schema exponential_in_chart (E : NormedSpace K) (W : Sets (Vec E)) (A ex : Fun K (normedProduct K E E) E)
+    (i : IsExponential K E W A ex) (z : PairOf K E E) (m : (FlowSet K E W A) z) : W (ex z) :=
+  (transport (PairOf K E E) (z. W (ex z)) (vpair K E E (fst z) (snd z)) z
+    (eq_sym (PairOf K E E) z (vpair K E E (fst z) (snd z)) (pair_of_parts K E z))
+    (exponential_stays K E W A (fst z) (fromPoint K E ex (fst z)) (i (fst z)) (snd z)
+      (flow_set_to K E W A (fst z) (snd z)
+        (transport (PairOf K E E) (z. (FlowSet K E W A) z) z (vpair K E E (fst z) (snd z))
+          (pair_of_parts K E z)
+          m)))) ;
+Schema slope_continuous (E : NormedSpace K) (X : Path K E) (u : Scalar) (a : Vec E) (h : HasSlopeAt K E X u a)
+    : NormContinuousAt K (fieldNormed K) E X u :=
+  map_derivative_continuous K (fieldNormed K) E X u (multiples K E a) h (snd (multiples_bounded_map K E a)) ;
+Schema multiples_open (E : NormedSpace K) (S : Sets (Vec E)) (O : IsNormOpen K E S) (y : Vec E)
+    : IsNormOpen K (fieldNormed K) (fn (r : Scalar) => S (r \Scaling_E y)) :=
+  (preimage_is_open K (fieldNormed K) E (multiples K E y)
+    (linear_continuous K (fieldNormed K) E (multiples K E y) (multiples_linear K E y)
+      (snd (multiples_bounded_map K E y)))
+    S
+    O) ;
+Schema smooth_path_slope (H F : NormedSpace K) (hH : FiniteLike K H) (Q : Sets (Vec H)) (o : IsNormOpen K H Q)
+    (f : Fun K H F) (h : IsSmooth K H F Q f) (Z : Path K H) (u : Scalar) (i : Q (Z u)) (z : Vec H)
+    (hz : HasSlopeAt K H Z u z) : (Exists (b : Vec F) * HasSlopeAt K F (fn (r : Scalar) => f (Z r)) u b) :=
+  (exists_elim
+    (M. l. (exists_elim
+        (MM. t. (exists_intro
+            (b. HasSlopeAt K F (fn (r : Scalar) => f (Z r)) u b)
+            ((M (Z u)) z)
+            (slope_through K H F f Z u (M (Z u)) (fst (((fst (fst (snd t))) (Z u)) i))
+              (snd (((fst (fst (snd t))) (Z u)) i))
+              z
+              hz)))
+        l))
+    (twice_exists K H F hH Q o f h)) ;
+
+End ;

@@ -1,0 +1,96 @@
+# texts/integration/bell_product.obt
+# The product e^(-a y^2) e^(-b (w - y)^2) on the plane: it is measurable and integrable. From chapter 2 of the author's thesis on Schroedinger operators (#19),
+# the preparation of the Chapman-Kolmogorov law (heat_law.obt).
+#
+#   bell_along                     x -> e^(-k l(x)^2) is measurable on a normed space E, if l is a function with |l(x) - l(y)| <= |x - y|
+#   first_slope, second_slope, gap_slope     (y, w) -> y, (y, w) -> w and (y, w) -> w - y are such functions on K x K
+#   line_moves, line_mirrored      an integral on the line does not change, if f(x) becomes f(x + c) or f(-x)
+#
+# Letters: d with IsDecay K 1 d gives the numbers e^(-t) for t >= 0; bell d k is x -> d(k x^2) (gaussian_line.obt); I is the integral of the bumps on the line.
+use "gaussian_line.obt";
+use "tonelli.obt";
+use "power_translation.obt";
+
+# ---- e^(-k l(x)^2) on a normed space ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
+open normed_signs K ;
+let count n := (psum K (fn (i : Nat) => 1) n) ;
+Section (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (w : BumpIntegral K E I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K)))
+    (l : NumFun K (el (vecs E))) (s : BumpSlope K E l (rone (ring K))) ;
+let Point := (Vec E) ;
+let Bump := (fn (f : NumFun K Point) => (IsBump K E f)) ;
+Schema bell_along_slope (k c : Scalar) (k0 : 0 <= k) (c0 : 0 <= c) : (BumpSlope K E (fn (x : Point) => (bell K d k) (clip K c (l x))) (k * (c + c))) :=
+  (fn (x y : Point) => (fle_trans K (|(bell K d k) (clip K c (l x)) - (bell K d k) (clip K c (l y))|) ((k * (c + c)) * |l x - l y|) ((k * (c + c)) * |x -_E y|_E)
+    ((bell_clipped_slope K d i k c k0 c0) (l x) (l y))
+    (fmul_le K (|l x - l y|) (|x -_E y|_E) (k * (c + c)) (fmul_nonneg K k (c + c) k0 (fadd_nonneg K c c c0 c0))
+      (fle_eq K (|l x - l y|) (|l x - l y|) (1 * |x -_E y|_E) (|x -_E y|_E) (refl (|l x - l y|)) (rone_left (ring K) (|x -_E y|_E)) (s x y))))) ;
+Schema bell_along (k : Scalar) (k0 : 0 <= k) : (IsMeasurable K Point Bump I (fn (x : Point) => (bell K d k) (l x))) :=
+  (measurable_limit em K complete Point Bump I w cc un uc (fn (n : Nat) (x : Point) => (bell K d k) (clip K (count n) (l x)))
+    (fn (n : Nat) => (lipschitz_measurable em K complete E I w cc un uc (fn (x : Point) => (bell K d k) (clip K (count n) (l x))) (k * (count n + count n))
+      (fmul_nonneg K k (count n + count n) k0 (fadd_nonneg K (count n) (count n) (ones_nonneg K E n) (ones_nonneg K E n))) 1
+      (bell_along_slope em K complete d i E I w cc un uc l s k (count n) k0 (ones_nonneg K E n)) (fn (x : Point) => (bell_abs K d i k (clip K (count n) (l x)) k0))))
+    (fn (x : Point) => False) (null_empty K Point Bump I w) (fn (x : Point) => (bell K d k) (l x))
+    (fn (x : Point) (t : (Not False)) => (tends_eventually K (fn (n : Nat) => (bell K d k) (clip K (count n) (l x))) ((bell K d k) (l x))
+      (eventually_map (n. |l x| <= count n) (n. (bell K d k) (clip K (count n) (l x)) = (bell K d k) (l x))
+        (n. h. (eq_map Scalar Scalar (z. (bell K d k) z) (clip K (count n) (l x)) (l x) (clip_inside K (count n) (l x) h)))
+        (constant_sums_exceed em K complete 1 (fzero_lt_one K) (|l x|)))))) ;
+End ;
+End ;
+
+# ---- the plane ----
+Section (K : OrderedField) (E F : NormedSpace K) ;
+open normed_signs K ;
+let Both2 := (normedProduct K E F) ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+Schema first_moves_less (p q : Pt) : |fst p -_E fst q|_E <= |p -_Both2 q|_Both2 :=
+  (fle_eq K (|fst p -_E fst q|_E) (|fst p -_E fst q|_E) (|fst p -_E fst q|_E + |snd p -_F snd q|_F) (|p -_Both2 q|_Both2) (refl (|fst p -_E fst q|_E))
+    (eq_sym Scalar (|p -_Both2 q|_Both2) (|fst p -_E fst q|_E + |snd p -_F snd q|_F) (product_distance K E F q p))
+    (fle_add_nonneg K (|fst p -_E fst q|_E) (|snd p -_F snd q|_F) (norm_nonneg K F (snd p -_F snd q)))) ;
+Schema second_moves_less (p q : Pt) : |snd p -_F snd q|_F <= |p -_Both2 q|_Both2 :=
+  (fle_eq K (|snd p -_F snd q|_F) (|snd p -_F snd q|_F) (|snd p -_F snd q|_F + |fst p -_E fst q|_E) (|p -_Both2 q|_Both2) (refl (|snd p -_F snd q|_F))
+    (eq_trans Scalar (|snd p -_F snd q|_F + |fst p -_E fst q|_E) (|fst p -_E fst q|_E + |snd p -_F snd q|_F) (|p -_Both2 q|_Both2) (gcomm (additive (ring K)) (|snd p -_F snd q|_F) (|fst p -_E fst q|_E))
+      (eq_sym Scalar (|p -_Both2 q|_Both2) (|fst p -_E fst q|_E + |snd p -_F snd q|_F) (product_distance K E F q p)))
+    (fle_add_nonneg K (|snd p -_F snd q|_F) (|fst p -_E fst q|_E) (norm_nonneg K E (fst p -_E fst q)))) ;
+Schema second_slope (f : NumFun K (Vec F)) (N : Scalar) (N0 : 0 <= N) (s : BumpSlope K F f N) : (BumpSlope K Both2 (fn (p : Pt) => (f (snd p))) N) :=
+  (fn (p q : Pt) => (fle_trans K (|f (snd p) - f (snd q)|) (N * |snd p -_F snd q|_F) (N * |p -_Both2 q|_Both2) (s (snd p) (snd q))
+    (fmul_le K (|snd p -_F snd q|_F) (|p -_Both2 q|_Both2) N N0 (second_moves_less K E F p q)))) ;
+Schema first_slope (f : NumFun K (Vec E)) (N : Scalar) (N0 : 0 <= N) (s : BumpSlope K E f N) : (BumpSlope K Both2 (fn (p : Pt) => (f (fst p))) N) :=
+  (fn (p q : Pt) => (fle_trans K (|f (fst p) - f (fst q)|) (N * |fst p -_E fst q|_E) (N * |p -_Both2 q|_Both2) (s (fst p) (fst q))
+    (fmul_le K (|fst p -_E fst q|_E) (|p -_Both2 q|_Both2) N N0 (first_moves_less K E F p q)))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+Schema line_slope : (BumpSlope K Line (fn (x : Scalar) => x) 1) :=
+  (fn (x y : Scalar) => (fle_of_eq K (|x - y|) (1 * |x - y|) (eq_sym Scalar (1 * |x - y|) (|x - y|) (rone_left (ring K) (|x - y|))))) ;
+Schema gap_change (y y' w w' : Scalar) : (w - y) - (w' - y') = (-(y - y')) + (w - w') := (calc (w - y) - (w' - y') = (-(y - y')) + (w - w') by algebra) ;
+Schema gap_below (y y' w w' : Scalar) : |(w - y) - (w' - y')| <= |y - y'| + |w - w'| :=
+  (fle_eq K (|(-(y - y')) + (w - w')|) (|(w - y) - (w' - y')|) (|y - y'| + |w - w'|) (|y - y'| + |w - w'|)
+    (eq_map Scalar Scalar (z. |z|) ((-(y - y')) + (w - w')) ((w - y) - (w' - y')) (eq_sym Scalar ((w - y) - (w' - y')) ((-(y - y')) + (w - w')) (gap_change K y y' w w')))
+    (refl (|y - y'| + |w - w'|))
+    (fle_trans K (|(-(y - y')) + (w - w')|) (| -(y - y')| + |w - w'|) (|y - y'| + |w - w'|) (fabs_triangle K (-(y - y')) (w - w'))
+      (fle_add_both K (| -(y - y')|) (|y - y'|) (|w - w'|) (|w - w'|) (fle_of_eq K (| -(y - y')|) (|y - y'|) (fabs_neg K (y - y'))) (fle_refl K (|w - w'|))))) ;
+Schema gap_slope : (BumpSlope K (normedProduct K Line Line) (fn (p : (XYPairs Scalar Scalar)) => (snd p - fst p)) 1) :=
+  (fn (p q : (XYPairs Scalar Scalar)) =>
+    (fle_eq K (|(snd p - fst p) - (snd q - fst q)|) (|(snd p - fst p) - (snd q - fst q)|) (|fst p - fst q| + |snd p - snd q|) (1 * norm (normedProduct K Line Line) (nsub K (normedProduct K Line Line) p q))
+      (refl (|(snd p - fst p) - (snd q - fst q)|))
+      (eq_trans Scalar (|fst p - fst q| + |snd p - snd q|) (norm (normedProduct K Line Line) (nsub K (normedProduct K Line Line) p q)) (1 * norm (normedProduct K Line Line) (nsub K (normedProduct K Line Line) p q))
+        (eq_sym Scalar (norm (normedProduct K Line Line) (nsub K (normedProduct K Line Line) p q)) (|fst p - fst q| + |snd p - snd q|) (product_distance K Line Line q p))
+        (eq_sym Scalar (1 * norm (normedProduct K Line Line) (nsub K (normedProduct K Line Line) p q)) (norm (normedProduct K Line Line) (nsub K (normedProduct K Line Line) p q)) (rone_left (ring K) (norm (normedProduct K Line Line) (nsub K (normedProduct K Line Line) p q)))))
+      (gap_below K (fst p) (fst q) (snd p) (snd q)))) ;
+End ;
+
+# ---- moved integrals on the line ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+Schema line_moves (f : NumFun K Scalar) (J c : Scalar) (j : (IntegralIs K Scalar Bump I f J)) : (IntegralIs K Scalar Bump I (fn (x : Scalar) => f (x + c)) J) :=
+  (pulled_integral K Scalar Scalar Bump I Bump I (fn (x : Scalar) => x + c) (line_integral_laws em K complete I v)
+    (fn (g : NumFun K Scalar) (h : (IsBump K (fieldNormed K) g)) => (both (IsBump K (fieldNormed K) (fn (x : Scalar) => g (x + c))) (I (fn (x : Scalar) => g (x + c)) = I g)
+      (bump_translated K (fieldNormed K) g h c) (line_translated em K complete I v g h c))) f J j) ;
+Schema line_mirrored (f : NumFun K Scalar) (J : Scalar) (j : (IntegralIs K Scalar Bump I f J)) : (IntegralIs K Scalar Bump I (fn (x : Scalar) => f (-x)) J) :=
+  (pulled_integral K Scalar Scalar Bump I Bump I (fn (x : Scalar) => -x) (line_integral_laws em K complete I v)
+    (fn (g : NumFun K Scalar) (h : (IsBump K (fieldNormed K) g)) => (both (IsBump K (fieldNormed K) (fn (x : Scalar) => g (-x))) (I (fn (x : Scalar) => g (-x)) = I g)
+      (bump_reflected K (fieldNormed K) g h) (line_reflected em K complete I v g h))) f J j) ;
+End ;

@@ -1,0 +1,236 @@
+# texts/schroedinger/schroedinger_semigroup.obt
+# From chapter 3 of the author's thesis on Schroedinger operators (#19): the semigroups of a self-adjoint operator A >= 0 with a dense domain, of a bounded
+# symmetric operator V, and of A + V on a Hilbert space, and what connects them:
+#   T(t) x = P(t) x - (the integral of P(t - s) V T(s) x over 0 <= s <= t)          schroedinger_duhamel
+#   T(t) = A(0)(t) + A(1)(t) + ..., the Dyson series, with a bound of the rest      schroedinger_dyson_bound, schroedinger_dyson_series
+#   (P(t/n) W(t/n))^n x -> T(t) x, uniformly for 0 <= t <= b                        schroedinger_lie_trotter
+# with P(t) = e^(-tA), W(t) = e^(-tV) and T(t) = e^(-t(A + V)). In the thesis A is minus the Laplacian on L^2 and V the multiplication by a bounded real function.
+#
+# So the premises of lie_trotter.obt, duhamel.obt and dyson.obt about the domain and the semigroups are no longer premises: perturbed_semigroup_exists and
+# potential_semigroup_exists give T and W, selfadjoint_semigroup (../functional_analysis/selfadjoint_semigroup.obt) gives P, and all three are unique.
+#
+# How to read the names:
+#   d                            d(t) = e^(-Mt), if |V x| <= M |x|; there is such a d by decay_exists. So |T(t) x| and |W(t) x| are at most |x| / d(t) = e^(Mt) |x|
+#   IsSymmetricSemigroup, IsSymmetricGrowing     P, or T and W, is the semigroup of the operator with this graph
+#   SumWith G V, GraphOf V       the graphs of A + V and of V (../functional_analysis/bounded_sum.obt)
+#
+# Premises: em (excluded middle), h (E is a Hilbert space), uc (unique choice, for the resolvents as functions), and for the integrals cc and uv (choice of
+# countably many curves, and of one vector for each number). For the Laplacian on L^2 see laplace_schroedinger.obt.
+use "resolvent_domain.obt";
+use "dyson.obt";
+use "../functional_analysis/bounded_sum.obt";
+
+# ---- the terms of the Dyson series ----
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# A(0) = P, each t -> A(n)(t) x is continuous on [0, b], and -A(n + 1)(t) x is the integral of P(t - s) V A(n)(s) x over 0 <= s <= t. It is IsDysonFamily of
+# dyson.obt, written without the properties of P and V that are not needed to say it.
+# Example: on R with P(t) = 1 and V x = x: A(n)(t) x = (-t)^n/n! x.
+# Counterexample: the same P and V with A(1)(t) x = t x, which has the wrong sign.
+abbrevFm IsDysonSequence (P : TimeFamily K E) (V : Fun K E E) (b : Scalar) (A : (Pi (n : Nat) -> TimeFamily K E)) :=
+  (Both (Forall (t : Scalar) (x : Vec E) -> (((A zero) t) x) =_E (P t) x)
+    (Forall (n : Nat) -> (Both (Forall (x : Vec E) -> CurveContinuous K E (fn (s : Scalar) => ((A n) s) x) 0 b)
+      (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> IsCurveIntegral K E
+         (duhamelCurve K E P V (A n) t x) 0 t (-_E (((A (succ n)) t) x)))))) ;
+
+# A(0)(t) x + ... + A(n - 1)(t) x.
+# Example: n = 0: 0; on R with A(n)(t) x = (-t)^n/n! x and n = 2: x - t x.
+abbrevTerm sumOfTerms (A : (Pi (n : Nat) -> TimeFamily K E)) (n : Nat) (t : Scalar) (x : Vec E) : Vec E :=
+  (nat_rec (k. Vec E) 0_E (k. y. y +_E (((A k) t) x)) n) ;
+End ;
+
+# ---- on a normed space, with the resolvent ----
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) ;
+open normed_signs K ;
+
+# the terms of the Dyson series exist
+Schema dyson_family_exists (P : TimeFamily K E) (lP : FamilyLinear K E P) (sP : IsSemigroup K E P)
+  (cP : StronglyContinuous K E P) (c : IsContraction K E P)
+    (V : Fun K E E) (lV : IsLinear K E E V) (M : Scalar) (M0 : 0 <= M) (v : BoundedBy K E E V M) (b : Scalar) (b0 : 0 <= b) (ban : IsBanach K E)
+    (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E)) (uj : UniqueChoice (Path K E) (Vec E))
+    : (Exists (N : (Pi (n : Nat) -> TimeFamily K E)) * IsDysonSequence K E P V b N) :=
+  (exists_elim
+    (I. k. (exists_intro (N. IsDysonSequence K E P V b N) (fn (n : Nat) => dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 I k n)
+        (dyson_terms_exist em K E complete P lP sP cP c V lV M M0 v b b0 I k ban cc uv)))
+    (unit_integral_exists em K E complete uj)) ;
+Schema generated_dyson_terms (G(x : Vec E)(y : Vec E) : prop) (P : TimeFamily K E) (gP : IsGeneratedBy K E (x. y. G x y) P)
+    (V : Fun K E E) (lV : IsLinear K E E V) (M : Scalar) (M0 : 0 <= M) (v : BoundedBy K E E V M) (b : Scalar) (b0 : 0 <= b) (ban : IsBanach K E)
+    (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E)) (uj : UniqueChoice (Path K E) (Vec E))
+    : (Exists (N : (Pi (n : Nat) -> TimeFamily K E)) * IsDysonSequence K E P V b N) :=
+  (dyson_family_exists em K E complete P (fst gP) (fst (snd gP)) (fst (snd (snd (snd gP)))) (fst (snd (snd gP))) V lV M M0 v b b0 ban cc uv uj) ;
+
+Section (G(x : Vec E)(y : Vec E) : prop) (J : Fun K E E) (u : IsUnitResolvent K E (x. y. G x y) J)
+  (dense : MeetsEachBall K E (domainOf K E (x. y. G x y)))
+    (P : TimeFamily K E) (gP : IsGeneratedBy K E (x. y. G x y) P)
+    (V : Fun K E E) (lV : IsLinear K E E V) (M : Scalar) (M0 : 0 <= M) (v : BoundedBy K E E V M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d)
+    (T : TimeFamily K E) (gT : IsGrowingSemigroup K E (x. y. (sumGraph K E (x. y. G x y) V) x y) d T) (b : Scalar) (b0 : 0 < b) ;
+let D := (restOf K E J) ;
+let R := (keptValue K E J V T) ;
+let lJ := (unit_resolvent_linear K E (x. y. G x y) J u) ;
+let lD := (rest_linear K E (x. y. G x y) J u) ;
+let norms := (graph_norm_from_resolvent K E (x. y. G x y) J u) ;
+let image := (resolvent_image_dense K E (x. y. G x y) J u dense) ;
+let slopesP := (resolvent_generates K E (x. y. G x y) J u P (fst (snd (snd (snd (snd gP)))))) ;
+let slopesT := (resolvent_generates_sum K E (x. y. G x y) J u V T (fst (snd (snd (snd (snd gT)))))) ;
+let lP := (fst gP) ;
+let sP := (fst (snd gP)) ;
+let cP := (fst (snd (snd (snd gP)))) ;
+let c := (fst (snd (snd gP))) ;
+let lT := (fst gT) ;
+let sT := (fst (snd gT)) ;
+let cT := (fst (snd (snd (snd gT)))) ;
+
+Schema growth_bounds : (Forall (t : Scalar) (t0 : 0 <= t) -> Both (0 <= inv (d t)) (BoundedBy K E E (T t) (inv (d t)))) :=
+  (fn (t : Scalar) (t0 : 0 <= t) =>
+    both (0 <= inv (d t)) (BoundedBy K E E (T t) (inv (d t))) (fst (growth_positive K M d i t t0)) ((fst (snd (snd gT))) t t0)) ;
+let keeps :=
+  (resolvent_keeps_domain K E (x. y. G x y) J u V T lT sT (growthOf K M d i)
+     (growth_bounds em K E complete (x. y. G x y) J u dense P gP V lV M M0 v d i T gT b b0)
+    (fst (snd (snd (snd (snd gT))))) (snd (snd (snd (snd (snd gT)))))) ;
+Schema bounded_up_to : BoundedUpTo K E T b (inv (d b)) :=
+  (fn (s : Scalar) (s0 : 0 <= s) (sb : s <= b) =>
+     larger_bound K E E (T s) (inv (d s)) (inv (d b)) (growth_below K M d i b s s0 sb) ((fst (snd (snd gT))) s s0)) ;
+let below := (bounded_up_to em K E complete (x. y. G x y) J u dense P gP V lV M M0 v d i T gT b b0) ;
+let B0 := (fst (growth_positive K M d i b (fst b0))) ;
+
+Section (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E)) ;
+Schema resolvent_duhamel (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : IsCurveIntegral K E
+  (duhamelCurve K E P V T t x) 0 t ((P t) x -_E (T t) x) :=
+  (duhamel em K E complete P lP sP cP c V lV M M0 v T lT sT cT b (inv (d b)) b0 B0 below E J D lJ lD norms slopesP
+     slopesT R keeps ban cc uv image t t0 tb x) ;
+Section (N : (Pi (n : Nat) -> TimeFamily K E)) (a : IsDysonSequence K E P V b N) ;
+Schema resolvent_dyson_bound (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) (n : Nat)
+    : |(T t) x -_E sumOfTerms K E N n t x|_E <= inv (d b) * |x|_E * expTerm K (M * t) n :=
+  (dyson_series_bound em K E complete P lP sP cP c V lV M M0 v T lT sT cT b (inv (d b)) b0 B0 below E J D lJ lD norms
+     slopesP slopesT R keeps image ban cc uv N a t t0 tb x n) ;
+Schema resolvent_dyson_series (e : Scalar) (e0 : 0 < e)
+    : Eventually (n. (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> |(T t) x -_E sumOfTerms K E N n t x|_E <= e * |x|_E)) :=
+  (dyson_series em K E complete P lP sP cP c V lV M M0 v T lT sT cT b (inv (d b)) b0 B0 below E J D lJ lD norms
+     slopesP slopesT R keeps image ban cc uv N a e e0) ;
+End ;
+End ;
+
+Schema resolvent_lie_trotter (W : TimeFamily K E) (gW : IsGrowingSemigroup K E (x. y. V x =_E y) d W) (x : Vec E) :
+  ProductFormula K E (splitStep K E P W) T b x :=
+  (lie_trotter em K E complete E J D lJ lD norms image V lV M M0 v P lP sP cP c slopesP W (fst gW) (fst (snd gW))
+    (fn (y : Vec E) => (fst (snd (snd (snd (snd gW))))) y (V y) (refl (V y)))
+    T lT sT cT slopesT R keeps b b0 (inv (d b)) (growthOf K M d i) (growth_rate_below K M d i b) (fst (snd (snd gW))) (fst (snd (snd gT))) x) ;
+End ;
+End ;
+
+# ---- on a Hilbert space ----
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# |A x| <= |x + A x|, squared, if <x, A x> >= 0
+Schema positive_value_below (G : Relation E) (p : PositiveGraph E G) (x z : Vec) (g : G x z) : sqnorm z <=_R sqnorm (x + z) :=
+  (exists_elim
+    (a. i. (transport Vec (u. sqnorm z <=_R sqnorm u) (z + x) (x + z) (gcomm (vectors E) z x)
+        (square_grows E z x a (fst i) (calc complex a =_C inner x z by snd i =_C inner z x by (fst p) x z g x z g))))
+    ((snd p) x z g)) ;
+# |w - J w| <= |w| for J = (1 + A)^(-1)
+Schema rest_below (n : Map (vectors E) R) (nq : NormOf E n) (G : Relation E) (p : PositiveGraph E G) (J : Operator E)
+    (o : IsStep Reals (normedFrom E n nq) (x. y. G x y) 1_R J) (w : Vec) : n (vsub E w (J w)) <=_R 1_R *_R n w :=
+  proof
+    obtain (z : Vec) where g : G (J w) z and e : J w + complex 1_R \Scaling z = w by (fst (fst o)) w
+    have f : J w + z = w by (calc J w + z = J w + complex 1_R \Scaling z by sym scale_one E z = w by e)
+    have k : vsub E w (J w) = z by (calc vsub E w (J w) = vsub E (J w + z) (J w) by sym f = z by (calc J w + z - J w = z by algebra))
+    show n (vsub E w (J w)) <=_R 1_R *_R n w
+      by (norm_from_squares E n nq (vsub E w (J w)) w
+        (transport Vec (u. sqnorm u <=_R sqnorm w) z (vsub E w (J w)) (eq_sym Vec (vsub E w (J w)) z k)
+          (transport Vec (u. sqnorm z <=_R sqnorm u) (J w + z) w f (positive_value_below E G p (J w) z g))))
+  qed ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) ;
+open inner_signs E ;
+Section (n : Map (vectors E) R) (nq : NormOf E n) ;
+let N := (normedFrom E n nq) ;
+
+Schema unit_resolvent_from_steps (G : Relation E) (p : PositiveGraph E G) (S : (Pi (t : Real) -> Operator E))
+  (f : IsStepFamily Reals N (x. y. G x y) S)
+    : IsUnitResolvent Reals N (x. y. G x y) (S 1_R) :=
+  ((fn (o : IsStep Reals N (x. y. G x y) 1_R (S 1_R)) =>
+      (unit_resolvent_parts Reals N (x. y. G x y) (S 1_R) (fst f) o (fn (w : Vec) => rest_below E n nq G p (S 1_R) o w)))
+    ((snd (snd f)) 1_R (fzero_lt_one Reals))) ;
+
+Section (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (G : Relation E) (s : SelfAdjointGraph E G) (dense : DenseDomain E G) (p : PositiveGraph E G)
+    (V : Operator E) (sV : SymmetricOperator E V) (M : Real) (M0 : 0_R <=_R M) (v : BoundedBy Reals N N V M)
+      (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d) ;
+
+Schema potential_form_above : FormAbove E V M := form_above_from_bound em E (fst h) V sV M M0 (squares_of_norm_bound E n nq V M v) ;
+let above := (potential_form_above em E h n nq uc G s dense p V sV M M0 v d i) ;
+
+# e^(-t(A + V)) exists, and has the bound e^(Mt)
+Schema perturbed_semigroup_exists : (Exists (T : (Pi (t : Real) -> Operator E)) * IsSymmetricGrowing E n nq (SumWith E G V) d T) :=
+  bounded_below_semigroup em E h uc n nq (SumWith E G V) (sum_selfadjoint E G s V sV) (sum_dense E G dense V) M M0
+    (sum_bounded_below E G p V sV M above) d i ;
+# e^(-tV) too
+Schema potential_semigroup_exists : (Exists (W : (Pi (t : Real) -> Operator E)) * IsSymmetricGrowing E n nq (GraphOf E V) d W) :=
+  bounded_below_semigroup em E h uc n nq (GraphOf E V) (operator_selfadjoint E V sV) (operator_dense E V) M M0
+    (operator_bounded_below E V sV M above) d i ;
+
+# (1 + A)^(-1) exists
+Schema unit_resolvent_exists : (Exists (J : Fun Reals N N) * IsUnitResolvent Reals N (x. y. G x y) J) :=
+  (exists_elim
+    (S. j. (exists_intro (J. IsUnitResolvent Reals N (x. y. G x y) J) (S 1_R)
+        (unit_resolvent_from_steps em E h n nq G p S (time_steps_family E n nq G (selfadjoint_graph_linear E G s) p S j))))
+    (time_steps_exist em E h uc G s p)) ;
+
+# ---- the theorems ----
+Section (P T : (Pi (t : Real) -> Operator E)) (gP : IsSymmetricSemigroup E n nq G P)
+  (gT : IsSymmetricGrowing E n nq (SumWith E G V) d T) (b : Real) (b0 : pos E b) ;
+let lV := (symmetric_linear E n nq V sV) ;
+let near := (dense_domain_in_norm E n nq G dense) ;
+let exists := (unit_resolvent_exists em E h n nq uc G s dense p V sV M M0 v d i) ;
+let lP := (fst (fst gP)) ;
+let sP := (fst (snd (fst gP))) ;
+let c := (fst (snd (snd (fst gP)))) ;
+let cP := (fst (snd (snd (snd (fst gP))))) ;
+
+# (e^(-hA) e^(-hV))^n x -> e^(-t(A + V)) x for h = t/n, uniformly for 0 <= t <= b
+Schema schroedinger_lie_trotter (W : (Pi (t : Real) -> Operator E)) (gW : IsSymmetricGrowing E n nq (GraphOf E V) d W) (x : Vec)
+    : ProductFormula Reals N (splitStep Reals N P W) T b x :=
+  (exists_elim
+    (J. u. (resolvent_lie_trotter em Reals N (fst h) (x. y. G x y) J u near P (fst gP) V lV M M0 v d i T (fst gT) b b0 W (fst gW) x))
+    exists) ;
+
+Section (cc : CountableChoice (Path Reals N)) (uv : UniqueChoice Real Vec) ;
+let ban := (hilbert_is_banach E n nq h) ;
+# Duhamel's formula
+Schema schroedinger_duhamel (t : Real) (t0 : 0_R <=_R t) (tb : t <=_R b) (x : Vec)
+    : IsCurveIntegral Reals N (duhamelCurve Reals N P V T t x) 0_R t (vsub E ((P t) x) ((T t) x)) :=
+  (exists_elim
+    (J. u. (resolvent_duhamel em Reals N (fst h) (x. y. G x y) J u near P (fst gP) V lV M M0 v d i T (fst gT) b b0 ban cc uv t t0 tb x))
+    exists) ;
+
+# the terms A(0) = P, A(1), A(2), ... of the Dyson series exist
+Schema schroedinger_dyson_terms (uj : UniqueChoice (Path Reals N) Vec)
+    : (Exists (A : (Pi (k : Nat) -> TimeFamily Reals N)) * IsDysonSequence Reals N P V b A) :=
+  generated_dyson_terms em Reals N (fst h) (x. y. G x y) P (fst gP) V lV M M0 v b (fst b0) ban cc uv uj ;
+
+Section (A : (Pi (k : Nat) -> TimeFamily Reals N)) (a : IsDysonSequence Reals N P V b A) ;
+# |e^(-t(A + V)) x - (A(0) + ... + A(k - 1))(t) x| <= e^(Mb) |x| (M t)^k/k!
+Schema schroedinger_dyson_bound (t : Real) (t0 : 0_R <=_R t) (tb : t <=_R b) (x : Vec) (k : Nat)
+    : n (vsub E ((T t) x) (sumOfTerms Reals N A k t x)) <=_R (finv Reals (d b) *_R n x) *_R expTerm Reals (M *_R t) k :=
+  (exists_elim
+    (J. u. (resolvent_dyson_bound em Reals N (fst h) (x. y. G x y) J u near P (fst gP) V lV M M0 v d i T (fst gT) b b0 ban cc uv A a t t0 tb x k))
+    exists) ;
+# So the series converges to e^(-t(A + V)) in the operator norm, uniformly for 0 <= t <= b.
+Schema schroedinger_dyson_series (e : Real) (e0 : pos E e)
+    : Eventually
+      (k.
+         (Forall (t : Real) (t0 : 0_R <=_R t) (tb : t <=_R b) (x : Vec) -> n
+            (vsub E ((T t) x) (sumOfTerms Reals N A k t x)) <=_R e *_R n x)) :=
+  (exists_elim
+    (J. u. (resolvent_dyson_series em Reals N (fst h) (x. y. G x y) J u near P (fst gP) V lV M M0 v d i T (fst gT) b b0 ban cc uv A a e e0))
+    exists) ;
+End ;
+End ;
+End ;
+End ;
+End ;
+End ;

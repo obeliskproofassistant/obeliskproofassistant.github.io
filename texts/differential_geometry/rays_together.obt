@@ -1,0 +1,219 @@
+# Rays put together from rays on shorter intervals, on a manifold with several charts: for geodesics that last forever in Theorem 5.3.2 (Hopf-Rinow), Bär, Differential Geometry.
+#
+# Main statements:
+#   points_make_ray   a geodesic in a chart gives a unit ray on M on the same interval of times
+#   rays_joined       a unit ray on ]A, B[ and one on ]A', B'[ that agree near a common time are parts of one unit ray on ]A, B'[
+#   ray_turned        a unit ray f gives the unit ray u -> f(-u), so what is proved for late times holds for early times
+# Example: an arc of a great circle from 0 to 90 degrees and one from 60 to 150 degrees give the arc from 0 to 150 degrees.
+#
+# [WHY] The joined curve is a function from the numbers to M that is defined by cases. The rules give such a function only by unique choice, and AllUniqueChoice K gives
+# it for values in normed spaces only. So unique choice for values in M (ucM) is a premise of its own.
+# Premises: excluded middle, that two proofs of a proposition are equal, the supremum law and unique choice, an atlas that separates points and unique choice for values in M.
+use "rays_on_intervals.obt";
+use "../common/choice_on_set.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema since_time (T a v : Scalar) (h : T + a < v) : a < v - T :=
+  (flt_eq K (T + a - T) a (v - T) (v - T) (calc T + a - T = a by algebra) (refl (v - T)) (flt_add K (T + a) v (-T) h)) ;
+Schema until_time (T b v : Scalar) (h : v < T + b) : v - T < b :=
+  (flt_eq K (v - T) (v - T) (T + b - T) b (refl (v - T)) (calc T + b - T = b by algebra) (flt_add K v (T + b) (-T) h)) ;
+Schema above_far_end (a s q r : Scalar) (h : q <= s - a) (l : |r| < q) : a < s + r :=
+  (flt_eq K (a - s + s) a (r + s) (s + r) (calc a - s + s = a by algebra) (calc r + s = s + r by algebra)
+    (flt_add K (a - s) r s (fle_lt_trans K (a - s) (-q) r (below_moved K a s q h) (fst (zero_ball_time K q r l))))) ;
+Schema below_far_end (b s q r : Scalar) (h : q <= b - s) (l : |r| < q) : s + r < b :=
+  (flt_eq K (r + s) (s + r) (b - s + s) b (calc r + s = s + r by algebra) (calc b - s + s = b by algebra)
+    (flt_add K r (b - s) s (flt_le_trans K r q (b - s) (snd (zero_ball_time K q r l)) h))) ;
+Schema stays_below (v b w : Scalar) (l : |w - v| < b - v) : w < b :=
+  (flt_eq K (w - v + v) w (b - v + v) b (calc w - v + v = w by algebra) (calc b - v + v = b by algebra)
+    (flt_add K (w - v) (b - v) v (snd (zero_ball_time K (b - v) (w - v) l)))) ;
+Schema stays_above (v a w : Scalar) (l : |w - v| < v - a) : a < w :=
+  (flt_eq K (-(v - a) + v) a (w - v + v) w (calc -(v - a) + v = a by algebra) (calc w - v + v = w by algebra)
+    (flt_add K (-(v - a)) (w - v) v (fst (zero_ball_time K (v - a) (w - v) l)))) ;
+Schema turned_time (d u : Scalar) (i : -d < u) (j : u < d) : Both (-d < (-(1)) * u) ((-(1)) * u < d) :=
+  (both (-d < (-(1)) * u) ((-(1)) * u < d) (flt_eq K (-d) (-d) (-u) ((-(1)) * u) (refl (-d)) (calc -u = (-(1)) * u by algebra) (flt_neg K u d j))
+    (flt_eq K (-u) ((-(1)) * u) (-(-d)) d (calc -u = (-(1)) * u by algebra) (calc -(-d) = d by algebra) (flt_neg K (-d) u i))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type)
+  (c(i : I) : (Chart M (normSpace K E))) (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) ->
+  (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (atl : SmoothChartAtlas K M E I (i. c i)) (gm : IsManifoldMetric K M E I (i. c i) g)
+  (complete : SupremumLaw K) (cl : AlwaysClusters K E) (sep : (PointsSeparated K M E I (i. c i))) (hE : FiniteLike K E) (B : IsBanach K E)
+    (uc : AllUniqueChoice K)
+  (G : (Pi (i : I) -> ConnectionMap K E)) (k : (Forall (i : I) -> IsConnectionMap K E (codomainOf (c i)) (G i)))
+    (lc : (Forall (i : I) -> LeviCivitaIn K E (codomainOf (c i)) (g i) (G i)))
+  (cmp : (Forall (i : I) -> ComparedOn K E (codomainOf (c i)) (g i)))
+  (low : (Forall (i : I) (p : (el (vecs E))) (w : (codomainOf (c i)) p) -> BoundedBelowNear K E (codomainOf (c i)) (g i) p))
+    (rev : (ChangesReach K M E I (i. c i))) (cover : (Covers M I (i. domainOf (c i))))
+  (ucM : UniqueChoice (rel (ring K)) M) ;
+open normed_signs K ;
+
+# ---- a geodesic of a chart, seen on the manifold ----
+Schema points_of_geodesic (a : I) (Y U : Path K E) (al be : Scalar) (a0 : al < 0) (b0 : 0 < be)
+  (geo : (IsGeodesic K E (codomainOf (c a)) (acceleration K E (G a)) Y U al be)) (T : Scalar) :
+  (Exists (f : (Pi (t : Scalar) -> M)) * (Forall (v : Scalar) (i : T + al < v) (j : v < T + be) -> (AtPlace K M E I (i. c i) a (f v) (Y (v - T))))) :=
+  proof
+    obtain (m0 : M) where at0 by (point_with_place irr K M E I (i. c i) a (Y 0) (fst (geo 0 a0 b0)))
+    let D := (fn (v : Scalar) => Both (T + al < v) (v < T + be))
+    obtain (f : (Pi (t : Scalar) -> M)) where w : (Forall (v : Scalar) (d : D v) -> (AtPlace K M E I (i. c i) a (f v) (Y (v - T)))) by
+      (choice_on_set em Scalar M ucM (v. D v) (v. m. (AtPlace K M E I (i. c i) a m (Y (v - T)))) m0
+        (v. d. (exists_elim (m. q. (exists_intro
+          (m. Both (AtPlace K M E I (i. c i) a m (Y (v - T))) (Forall (z : M) (k : (AtPlace K M E I (i. c i) a z (Y (v - T)))) -> Id M z m)) m
+          (both (AtPlace K M E I (i. c i) a m (Y (v - T))) (Forall (z : M) (k : (AtPlace K M E I (i. c i) a z (Y (v - T)))) -> Id M z m) q
+            (fn (z : M) (k : (AtPlace K M E I (i. c i) a z (Y (v - T)))) => (one_point_at irr K M E I (i. c i) g a z m (Y (v - T)) k q)))))
+          (point_with_place irr K M E I (i. c i) a (Y (v - T)) (fst (geo (v - T) (since_time K T al v (fst d)) (until_time K T be v (snd d))))))))
+    show (Exists (f : (Pi (t : Scalar) -> M)) * (Forall (v : Scalar) (i : T + al < v) (j : v < T + be) ->
+      (AtPlace K M E I (i. c i) a (f v) (Y (v - T))))) with f by (fn (v : Scalar) (i : T + al < v) (j : v < T + be) =>
+      (w v (both (T + al < v) (v < T + be) i j)))
+  qed ;
+Schema points_near_time (a : I) (Y U : Path K E) (al be : Scalar) (a0 : al < 0) (b0 : 0 < be)
+  (geo : (IsGeodesic K E (codomainOf (c a)) (acceleration K E (G a)) Y U al be)) (T : Scalar)
+  (unit : ((g a (Y 0)) (U 0)) (U 0) = 1) (f : (Pi (t : Scalar) -> M)) (w :
+    (Forall (v : Scalar) (i : T + al < v) (j : v < T + be) -> (AtPlace K M E I (i. c i) a (f v) (Y (v - T))))) (v : Scalar) (i : T + al < v) (j : v < T + be) :
+  (Exists (q : Scalar) * (RayNear K M E I (i. c i) g G a f v (laterBy K E Y (v - T)) (laterBy K E U (v - T)) q)) :=
+  proof
+    let s := (v - T)
+    have sa : al < s by since_time K T al v i
+    have sb : s < be by until_time K T be v j
+    obtain (q : Scalar) where q0 : 0 < q and qa : q <= s - al and qb : q <= be - s by
+      (smaller_above K (s - al) (be - s) 0 (fsub_pos K al s sa) (fsub_pos K s be sb))
+    have part : (IsGeodesic K E (codomainOf (c a)) (acceleration K E (G a)) (laterBy K E Y s) (laterBy K E U s) (-q) q) by
+      (geodesic_in_part K E (codomainOf (c a)) (codomainOf (c a)) (fn (z : Vec E) (in' : (codomainOf (c a)) z) => in') (acceleration K E (G a))
+        (laterBy K E Y s) (laterBy K E U s) (al - s) (be - s) (-q) q
+        (geodesic_later K E (codomainOf (c a)) (G a) (k a) Y U al be geo s) (below_moved K al s q qa) qb
+        (fn (r : Scalar) (i' : -q < r) (j' : r < q) => ((fn (l : |r| < q) =>
+          (fst (geo (s + r) (above_far_end K al s q r qa l) (below_far_end K be s q r qb l))))
+          (fabs_lt K r q j' (flt_eq K (-r) (-r) (-(-q)) q (refl (-r)) (calc -(-q) = q by algebra) (flt_neg K (-q) r i'))))))
+    have one' : ((g a ((laterBy K E Y s) 0)) ((laterBy K E U s) 0)) ((laterBy K E U s) 0) = 1 by
+      (transport Scalar (z. ((g a (Y z)) (U z)) (U z) = 1) s (s + 0) (calc s = s + 0 by algebra)
+        (unit_speed_at em K E complete hE (codomainOf (c a)) (G a) (k a) Y U al be geo ((fst atl) a) (g a) (fst (lc a)) (snd (snd (lc a))) a0 b0 unit s sa sb))
+    have places : (Forall (r : Scalar) (l : |r| < q) -> (AtPlace K M E I (i. c i) a (f (v + r)) ((laterBy K E Y s) r))) by
+      (fn (r : Scalar) (l : |r| < q) => (transport Scalar (z. (AtPlace K M E I (i. c i) a (f (v + r)) (Y z))) (v + r - T) (s + r)
+        (calc v + r - T = s + r by algebra)
+        (w (v + r) (flt_eq K (al + T) (T + al) (s + r + T) (v + r) (calc al + T = T + al by algebra) (calc s + r + T = v + r by algebra)
+            (flt_add K al (s + r) T (above_far_end K al s q r qa l)))
+          (flt_eq K (s + r + T) (v + r) (be + T) (T + be) (calc s + r + T = v + r by algebra) (calc be + T = T + be by algebra)
+            (flt_add K (s + r) be T (below_far_end K be s q r qb l))))))
+    have near : (RayNear K M E I (i. c i) g G a f v (laterBy K E Y s) (laterBy K E U s) q) by
+      (both (Both (0 < q) (IsGeodesic K E (codomainOf (c a)) (acceleration K E (G a)) (laterBy K E Y s) (laterBy K E U s) (-q) q))
+        (Both (((g a ((laterBy K E Y s) 0)) ((laterBy K E U s) 0)) ((laterBy K E U s) 0) = 1)
+          (Forall (r : Scalar) (l : |r| < q) -> (AtPlace K M E I (i. c i) a (f (v + r)) ((laterBy K E Y s) r))))
+        (both (0 < q) (IsGeodesic K E (codomainOf (c a)) (acceleration K E (G a)) (laterBy K E Y s) (laterBy K E U s) (-q) q) q0 part)
+        (both (((g a ((laterBy K E Y s) 0)) ((laterBy K E U s) 0)) ((laterBy K E U s) 0) = 1)
+          (Forall (r : Scalar) (l : |r| < q) -> (AtPlace K M E I (i. c i) a (f (v + r)) ((laterBy K E Y s) r))) one' places))
+    show (Exists (q : Scalar) * (RayNear K M E I (i. c i) g G a f v (laterBy K E Y (v - T)) (laterBy K E U (v - T)) q)) with q by near
+  qed ;
+Schema points_make_ray (a : I) (Y U : Path K E) (al be : Scalar) (a0 : al < 0) (b0 : 0 < be)
+  (geo : (IsGeodesic K E (codomainOf (c a)) (acceleration K E (G a)) Y U al be)) (T : Scalar)
+  (unit : ((g a (Y 0)) (U 0)) (U 0) = 1) (f : (Pi (t : Scalar) -> M)) (w :
+    (Forall (v : Scalar) (i : T + al < v) (j : v < T + be) -> (AtPlace K M E I (i. c i) a (f v) (Y (v - T))))) :
+    (IsRayOn K M E I (i. c i) g G f (T + al) (T + be)) :=
+  (fn (v : Scalar) (i : T + al < v) (j : v < T + be) => (exists_elim (q. near.
+    (exists_intro (a. (Exists (X : Path K E) (V : Path K E) (d : Scalar) * (RayNear K M E I (i. c i) g G a f v X V d))) a
+   (exists_intro (X. (Exists (V : Path K E) (d : Scalar) * (RayNear K M E I (i. c i) g G a f v X V d))) (laterBy K E Y (v - T))
+   (exists_intro (V. (Exists (d : Scalar) * (RayNear K M E I (i. c i) g G a f v (laterBy K E Y (v - T)) V d))) (laterBy K E U (v - T))
+   (exists_intro (d. (RayNear K M E I (i. c i) g G a f v (laterBy K E Y (v - T)) (laterBy K E U (v - T)) d)) q near)))))
+    (points_near_time em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover ucM a Y U al be a0 b0 geo T unit f w v i j))) ;
+
+# ---- two rays put together ----
+Schema curve_by_cases (f g' : (Pi (t : Scalar) -> M)) (b : Scalar) : (Exists (h : (Pi (t : Scalar) -> M)) *
+  (Forall (v : Scalar) -> (Both (Forall (l : v < b) -> Id M (h v) (f v)) (Forall (n : Not (v < b)) -> Id M (h v) (g' v))))) :=
+  (ucM (fn (v : Scalar) (x : M) => (Both (Forall (l : v < b) -> Id M x (f v)) (Forall (n : Not (v < b)) -> Id M x (g' v))))
+    (fn (v : Scalar) => (or_elim (v < b) (Not (v < b))
+    (Exists (x : M) * Both (Both (Forall (l : v < b) -> Id M x (f v)) (Forall (n : Not (v < b)) -> Id M x (g' v)))
+      (Forall (z : M) (k : (Both (Forall (l : v < b) -> Id M z (f v)) (Forall (n : Not (v < b)) -> Id M z (g' v)))) -> Id M z x))
+    (l. (exists_intro (x. Both (Both (Forall (l : v < b) -> Id M x (f v)) (Forall (n : Not (v < b)) -> Id M x (g' v)))
+      (Forall (z : M) (k : (Both (Forall (l : v < b) -> Id M z (f v)) (Forall (n : Not (v < b)) -> Id M z (g' v)))) -> Id M z x)) (f v)
+      (both (Both (Forall (l : v < b) -> Id M (f v) (f v)) (Forall (n : Not (v < b)) -> Id M (f v) (g' v)))
+        (Forall (z : M) (k : (Both (Forall (l : v < b) -> Id M z (f v)) (Forall (n : Not (v < b)) -> Id M z (g' v)))) -> Id M z (f v))
+        (both (Forall (l : v < b) -> Id M (f v) (f v)) (Forall (n : Not (v < b)) -> Id M (f v) (g' v)) (fn (l : v < b) => refl (f v))
+          (fn (n : Not (v < b)) => false_elim (Id M (f v) (g' v)) (n l)))
+        (fn (z : M) (k : (Both (Forall (l : v < b) -> Id M z (f v)) (Forall (n : Not (v < b)) -> Id M z (g' v)))) => ((fst k) l)))))
+    (n. (exists_intro (x. Both (Both (Forall (l : v < b) -> Id M x (f v)) (Forall (n : Not (v < b)) -> Id M x (g' v)))
+      (Forall (z : M) (k : (Both (Forall (l : v < b) -> Id M z (f v)) (Forall (n : Not (v < b)) -> Id M z (g' v)))) -> Id M z x)) (g' v)
+      (both (Both (Forall (l : v < b) -> Id M (g' v) (f v)) (Forall (n : Not (v < b)) -> Id M (g' v) (g' v)))
+        (Forall (z : M) (k : (Both (Forall (l : v < b) -> Id M z (f v)) (Forall (n : Not (v < b)) -> Id M z (g' v)))) -> Id M z (g' v))
+        (both (Forall (l : v < b) -> Id M (g' v) (f v)) (Forall (n : Not (v < b)) -> Id M (g' v) (g' v))
+          (fn (l : v < b) => false_elim (Id M (g' v) (f v)) (n l)) (fn (n : Not (v < b)) => refl (g' v)))
+        (fn (z : M) (k : (Both (Forall (l : v < b) -> Id M z (f v)) (Forall (n : Not (v < b)) -> Id M z (g' v)))) => ((snd k) n)))))
+    (em (v < b))))) ;
+Schema rays_joined (f g' : (Pi (t : Scalar) -> M)) (a' b c' d' : Scalar) (hf : (IsRayOn K M E I (i. c i) g G f a' b))
+  (hg : (IsRayOn K M E I (i. c i) g G g' c' d')) (t : Scalar) (ta : a' < t) (tb : t < b) (tc : c' < t)
+  (bd : b < d') (n : (AgreeNear K M f g' t)) : (Exists (h : (Pi (t : Scalar) -> M)) * Both (IsRayOn K M E I (i. c i) g G h a' d')
+    (Forall (v : Scalar) (l : v < b) -> Id M (h v) (f v))) :=
+  proof
+    obtain (h : (Pi (t : Scalar) -> M)) where w : (Forall (v : Scalar) ->
+      (Both (Forall (l : v < b) -> Id M (h v) (f v)) (Forall (n : Not (v < b)) -> Id M (h v) (g' v)))) by curve_by_cases em irr K M E I
+      (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover ucM f g' b
+    obtain (l : Scalar) where lt : l < t and la : a' <= l and lc' : c' <= l by larger_below K a' c' t ta tc
+    have same : (Forall (v : Scalar) (i : l < v) -> Id M (g' v) (h v)) by
+      (fn (v : Scalar) (i : l < v) => (or_elim (v < b) (Not (v < b)) (Id M (g' v) (h v))
+        (j. (exists_elim (e. q. (eq_trans M (g' v) (f v) (h v) (eq_sym M (f v) (g' v) ((snd q) v (same_time_within K v e (fst q))))
+          (eq_sym M (h v) (f v) ((fst (w v)) j))))
+          (rays_agree em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover f g' l b
+            (fn (u : Scalar) (i : l < u) (j : u < b) => (hf u (fle_lt_trans K a' l u la i) j))
+            (fn (u : Scalar) (i : l < u) (j : u < b) => (hg u (fle_lt_trans K c' l u lc' i) (flt_le_trans K u b d' j (fst bd)))) t lt tb n v i j)))
+        (n. (eq_sym M (h v) (g' v) ((snd (w v)) n))) (em (v < b))))
+    show (Exists (h : (Pi (t : Scalar) -> M)) * Both (IsRayOn K M E I (i. c i) g G h a' d') (Forall (v : Scalar) (l : v < b) -> Id M (h v) (f v))) with h by
+      (fn (v : Scalar) (i : a' < v) (j : v < d') => (or_elim (b <= v) (v < b) (RayAt K M E I (i. c i) g G h v)
+        (o. ((fn (lv : l < v) => (ray_at_same K M E I (i. c i) g G g' h v (hg v (fle_lt_trans K c' l v lc' lv) j)
+          (exists_intro (e. Both (0 < e) (Forall (u : Scalar) (l : |u - v| < e) -> Id M (g' u) (h u))) (v - l)
+            (both (0 < v - l) (Forall (u : Scalar) (l' : |u - v| < v - l) -> Id M (g' u) (h u)) (fsub_pos K l v lv)
+              (fn (u : Scalar) (l' : |u - v| < v - l) => (same u (stays_above K v l u l')))))))
+          (flt_le_trans K l t v lt (fle_trans K t b v (fst tb) o))))
+        (o. (ray_at_same K M E I (i. c i) g G f h v (hf v i o)
+          (exists_intro (e. Both (0 < e) (Forall (u : Scalar) (l : |u - v| < e) -> Id M (f u) (h u))) (b - v)
+            (both (0 < b - v) (Forall (u : Scalar) (l' : |u - v| < b - v) -> Id M (f u) (h u)) (fsub_pos K v b o)
+              (fn (u : Scalar) (l' : |u - v| < b - v) => (eq_sym M (h u) (f u) ((fst (w u)) (stays_below K v b u l'))))))))
+        (fle_or_lt K b v)))
+      and (fn (v : Scalar) (l : v < b) => (fst (w v)) l)
+  qed ;
+
+# ---- a ray in the other direction ----
+Schema ray_turned (f : (Pi (t : Scalar) -> M)) (t : Scalar) (h : (RayAt K M E I (i. c i) g G f (-t))) :
+  (RayAt K M E I (i. c i) g G (fn (r : Scalar) => f (-r)) t) :=
+  proof
+    obtain (a : I) where r_0 by h
+    obtain (X : Path K E) where r_1 by r_0
+    obtain (V : Path K E) where r_2 by r_1
+    obtain (d : Scalar) where r by r_2
+    let X' := (rescaled K E X (-(1)))
+    let V' := (rescaledVelocity K E V (-(1)))
+    have d0 : 0 < d by fst (fst r)
+    have geo : (IsGeodesic K E (codomainOf (c a)) (acceleration K E (G a)) X' V' (-d) d) by
+      (geodesic_rescaled K E (codomainOf (c a)) (acceleration K E (G a)) (acceleration_spray K E (codomainOf (c a)) (G a) (k a)) X V (-d) d (snd (fst r))
+        (-(1)) (-d) d
+        (fn (u : Scalar) (i : -d < u) (j : u < d) => turned_time K d u i j))
+    have z : (-(1)) * 0 = 0 by algebra
+    have one' : ((g a (X' 0)) (V' 0)) (V' 0) = 1 by
+      (transport Scalar (z. ((g a (X z)) ((-(1)) \Scaling_E V z)) ((-(1)) \Scaling_E V z) = 1) 0 ((-(1)) * 0) (eq_sym Scalar ((-(1)) * 0) 0 z)
+        (eq_trans Scalar (((g a (X 0)) ((-(1)) \Scaling_E V 0)) ((-(1)) \Scaling_E V 0)) ((-(1)) * ((-(1)) * ((g a (X 0)) (V 0)) (V 0))) 1
+          (scaled_square K E (codomainOf (c a)) (g a) (fst ((fst gm) a)) (X 0) (fst ((snd (fst r)) 0 (below_zero K d d0) d0)) (-(1)) (V 0))
+          (eq_trans Scalar ((-(1)) * ((-(1)) * ((g a (X 0)) (V 0)) (V 0))) (((g a (X 0)) (V 0)) (V 0)) 1
+            (calc (-(1)) * ((-(1)) * ((g a (X 0)) (V 0)) (V 0)) = ((g a (X 0)) (V 0)) (V 0) by algebra) (fst (snd r)))))
+    have places : (Forall (s : Scalar) (l : |s| < d) -> (AtPlace K M E I (i. c i) a (f (-(t + s))) (X' s))) by
+      (fn (s : Scalar) (l : |s| < d) => (transport Scalar (z. (AtPlace K M E I (i. c i) a (f z) (X ((-(1)) * s)))) ((-t) + (-(1)) * s) (-(t + s))
+        (calc (-t) + (-(1)) * s = -(t + s) by algebra)
+        ((snd (snd r)) ((-(1)) * s) ((fn (q : Both (-d < (-(1)) * s) ((-(1)) * s < d)) => (fabs_lt K ((-(1)) * s) d (snd q)
+          (flt_eq K (-((-(1)) * s)) (-((-(1)) * s)) (-(-d)) d (refl (-((-(1)) * s))) (calc -(-d) = d by algebra) (flt_neg K (-d) ((-(1)) * s) (fst q)))))
+          (turned_time K d s (fst (zero_ball_time K d s l)) (snd (zero_ball_time K d s l)))))))
+    have near : (RayNear K M E I (i. c i) g G a (fn (r : Scalar) => f (-r)) t X' V' d) by
+      (both (Both (0 < d) (IsGeodesic K E (codomainOf (c a)) (acceleration K E (G a)) X' V' (-d) d))
+        (Both (((g a (X' 0)) (V' 0)) (V' 0) = 1) (Forall (s : Scalar) (l : |s| < d) -> (AtPlace K M E I (i. c i) a (f (-(t + s))) (X' s))))
+        (both (0 < d) (IsGeodesic K E (codomainOf (c a)) (acceleration K E (G a)) X' V' (-d) d) d0 geo)
+        (both (((g a (X' 0)) (V' 0)) (V' 0) = 1) (Forall (s : Scalar) (l : |s| < d) -> (AtPlace K M E I (i. c i) a (f (-(t + s))) (X' s))) one' places))
+    show (RayAt K M E I (i. c i) g G (fn (r : Scalar) => f (-r)) t) by (exists_intro
+      (a. (Exists (X : Path K E) (V : Path K E) (d : Scalar) * (RayNear K M E I (i. c i) g G a (fn (r : Scalar) => f (-r)) t X V d))) a
+   (exists_intro (X. (Exists (V : Path K E) (d : Scalar) * (RayNear K M E I (i. c i) g G a (fn (r : Scalar) => f (-r)) t X V d))) X'
+   (exists_intro (V. (Exists (d : Scalar) * (RayNear K M E I (i. c i) g G a (fn (r : Scalar) => f (-r)) t X' V d))) V'
+   (exists_intro (d. (RayNear K M E I (i. c i) g G a (fn (r : Scalar) => f (-r)) t X' V' d)) d near))))
+  qed ;
+Schema ray_on_turned (f : (Pi (t : Scalar) -> M)) (a' b : Scalar) (h : (IsRayOn K M E I (i. c i) g G f a' b)) :
+  (IsRayOn K M E I (i. c i) g G (fn (r : Scalar) => f (-r)) (-b) (-a')) :=
+  (fn (t : Scalar) (i : -b < t) (j : t < -a') => (ray_turned em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover ucM f t (h (-t)
+    (flt_eq K (-(-a')) a' (-t) (-t) (calc -(-a') = a' by algebra) (refl (-t)) (flt_neg K t (-a') j))
+    (flt_eq K (-t) (-t) (-(-b)) b (refl (-t)) (calc -(-b) = b by algebra) (flt_neg K (-b) t i))))) ;
+
+End ;

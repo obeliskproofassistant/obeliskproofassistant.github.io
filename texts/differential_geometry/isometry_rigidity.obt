@@ -6,7 +6,7 @@
 # Main statements:
 #   isometry_keeps_geodesics   a local isometry carries geodesics to geodesics
 #   isometries_agree           Proposition 4.4.16: two isometries with the same value and derivative at a point p agree at each point of a geodesic through p
-#   isometry_fixes_geodesic    a geodesic whose start and first direction are fixed by an isometry is fixed point by point (the fact quoted in the proof of 4.3.7)
+#   isometry_fixes_geodesic    a geodesic whose start and first direction are fixed by an isometry is fixed point by point (Proposition 2.6.20)
 #   flat_isometry_is_affine    Example 4.4.18: an isometry of the whole space with a constant metric, such as the Euclidean or the Minkowski metric, is x -> phi(0) + A x
 #                              with the linear map A = L 0, and A keeps the metric (affine_part_keeps)
 #   fixed_set_totally_geodesic Theorem 4.3.7: a submanifold of fixed points of an isometry is totally geodesic
@@ -16,61 +16,355 @@
 # Premises: excluded middle and the supremum law.
 use "submanifold_geodesics.obt";
 use "flat_metric.obt";
-abbrevFm IsLocalIsometry (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (phi : (Fun K E E)) (L : (MapField K E E E)) (LL : (ConnectionMap K E)) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (g2 : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) :=
-  (Both (IsPatch K E E W V phi L LL) (Both (ReachesAll K E W L) (KeepsMetric K E W phi L g g2))) ;
-Schema isometry_law (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (phi : (Fun K E E)) (L : (MapField K E E E)) (LL : (ConnectionMap K E)) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (g2 : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (r : (IsLocalIsometry K E W V phi L LL g g2)) (G : (ConnectionMap K E)) (lc : (LeviCivitaIn K E W g G)) (G2 : (ConnectionMap K E)) (lc2 : (LeviCivitaIn K E V g2 G2)) : (ChristoffelLaw K E W phi L LL G G2) :=
-  (christoffel_law K E hE W V phi L LL g G g2 G2 (patch_is_change em K complete E hE W V phi L LL (fst r) (fst (snd r))) lc lc2 (snd (snd r))) ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# phi is a smooth map from W to V with the derivative L and the second derivative LL. Each L(x) reaches all vectors, and g2(phi(x))(L(x) v, L(x) w) =
+# g(x)(v, w).
+# Example: The logarithm, from the numbers above 0 with g(x)(v, w) = v w / x^2 to R with g2(v, w) = v w.
+# Counterexample: x to 2 x on R with g(v, w) = g2(v, w) = v w: it doubles the lengths.
+abbrevFm IsLocalIsometry (E : NormedSpace K) (W V : Sets (Vec E)) (phi : Fun K E E) (L : MapField K E E E)
+    (LL : ConnectionMap K E) (g g2 : (Pi (x v w : Vec E) -> Scalar)) :=
+  Both (IsPatch K E E W V phi L LL) (Both (ReachesAll K E W L) (KeepsMetric K E W phi L g g2)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema isometry_law (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E))
+    (phi : Fun K E E) (L : MapField K E E E) (LL : ConnectionMap K E) (g g2 : (Pi (x v w : Vec E) -> Scalar))
+    (r : IsLocalIsometry K E W V phi L LL g g2) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G)
+    (G2 : ConnectionMap K E) (lc2 : LeviCivitaIn K E V g2 G2) : ChristoffelLaw K E W phi L LL G G2 :=
+  (christoffel_law K E hE W V phi L LL g G g2 G2
+    (patch_is_change em K complete E hE W V phi L LL (fst r) (fst (snd r)))
+    lc
+    lc2
+    (snd (snd r))) ;
+
+End ;
+
+Section (B : AbelianGroup) ;
+open group_signs B ;
 
 # ---- geodesics ----
 
-Schema law_cancels (B : AbelianGroup) (d : (el B)) (s : (el B)) : (Id (el B) (gadd B d (gneg B (gadd B d s))) (gneg B s)) :=
-  (eq_trans (el B) (gadd B d (gneg B (gadd B d s))) (gadd B d (gadd B (gneg B d) (gneg B s))) (gneg B s) (eq_map (el B) (el B) (z. (gadd B d z)) (gneg B (gadd B d s)) (gadd B (gneg B d) (gneg B s)) (group_neg_add B d s)) (group_add_neg_cancel B d (gneg B s))) ;
-Schema isometry_acceleration (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (phi : (Fun K E E)) (L : (MapField K E E E)) (LL : (ConnectionMap K E)) (q : (IsPatch K E E W V phi L LL)) (G : (ConnectionMap K E)) (G2 : (ConnectionMap K E)) (law : (ChristoffelLaw K E W phi L LL G G2)) (x : (el (vecs E))) (i : (W x)) (v : (el (vecs E))) : (Id (el (vecs E)) (gadd (vecs E) (((LL x) v) v) ((L x) ((acceleration K E G) (vpair K E E x v)))) ((acceleration K E G2) (vpair K E E (phi x) ((L x) v)))) :=
-  (eq_trans (el (vecs E)) (gadd (vecs E) (((LL x) v) v) ((L x) ((acceleration K E G) (vpair K E E x v)))) (gadd (vecs E) (((LL x) v) v) ((L x) (gneg (vecs E) (((G x) v) v)))) ((acceleration K E G2) (vpair K E E (phi x) ((L x) v))) (eq_map (el (vecs E)) (el (vecs E)) (z. (gadd (vecs E) (((LL x) v) v) ((L x) z))) ((acceleration K E G) (vpair K E E x v)) (gneg (vecs E) (((G x) v) v)) (acceleration_value K E G x v)) (eq_trans (el (vecs E)) (gadd (vecs E) (((LL x) v) v) ((L x) (gneg (vecs E) (((G x) v) v)))) (gadd (vecs E) (((LL x) v) v) (gneg (vecs E) (gadd (vecs E) (((LL x) v) v) (((G2 (phi x)) ((L x) v)) ((L x) v))))) ((acceleration K E G2) (vpair K E E (phi x) ((L x) v))) (eq_map (el (vecs E)) (el (vecs E)) (z. (gadd (vecs E) (((LL x) v) v) z)) ((L x) (gneg (vecs E) (((G x) v) v))) (gneg (vecs E) (gadd (vecs E) (((LL x) v) v) (((G2 (phi x)) ((L x) v)) ((L x) v)))) (eq_trans (el (vecs E)) ((L x) (gneg (vecs E) (((G x) v) v))) (gneg (vecs E) ((L x) (((G x) v) v))) (gneg (vecs E) (gadd (vecs E) (((LL x) v) v) (((G2 (phi x)) ((L x) v)) ((L x) v)))) (linear_negative K E E (L x) (patch_linear K E E W V phi L LL q x i) (((G x) v) v)) (eq_map (el (vecs E)) (el (vecs E)) (z. (gneg (vecs E) z)) ((L x) (((G x) v) v)) (gadd (vecs E) (((LL x) v) v) (((G2 (phi x)) ((L x) v)) ((L x) v))) ((((law x) i) v) v)))) (eq_trans (el (vecs E)) (gadd (vecs E) (((LL x) v) v) (gneg (vecs E) (gadd (vecs E) (((LL x) v) v) (((G2 (phi x)) ((L x) v)) ((L x) v))))) (gneg (vecs E) (((G2 (phi x)) ((L x) v)) ((L x) v))) ((acceleration K E G2) (vpair K E E (phi x) ((L x) v))) (law_cancels (vecs E) (((LL x) v) v) (((G2 (phi x)) ((L x) v)) ((L x) v))) (eq_sym (el (vecs E)) ((acceleration K E G2) (vpair K E E (phi x) ((L x) v))) (gneg (vecs E) (((G2 (phi x)) ((L x) v)) ((L x) v))) (acceleration_value K E G2 (phi x) ((L x) v)))))) ;
-Schema moved_velocity_slope (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (phi : (Fun K E E)) (L : (MapField K E E E)) (LL : (ConnectionMap K E)) (q : (IsPatch K E E W V phi L LL)) (G : (ConnectionMap K E)) (G2 : (ConnectionMap K E)) (law : (ChristoffelLaw K E W phi L LL G G2)) (c : (Path K E)) (c' : (Path K E)) (t : (rel (ring K))) (i : (W (c t))) (hc : (HasSlopeAt K E c t (c' t))) (hv : (HasSlopeAt K E c' t ((acceleration K E G) (vpair K E E (c t) (c' t))))) : (HasSlopeAt K E (movedAlong K E E L c c') t ((acceleration K E G2) (vpair K E E (phi (c t)) ((L (c t)) (c' t))))) :=
-  (slope_value K E (movedAlong K E E L c c') t (gadd (vecs E) (((LL (c t)) (c' t)) (c' t)) ((L (c t)) ((acceleration K E G) (vpair K E E (c t) (c' t))))) ((acceleration K E G2) (vpair K E E (phi (c t)) ((L (c t)) (c' t)))) (tangent_field_slope K E E hE W V phi L LL q c c' t i (c' t) ((acceleration K E G) (vpair K E E (c t) (c' t))) hc hv) (isometry_acceleration K E W V phi L LL q G G2 law (c t) i (c' t))) ;
-Schema geodesic_from_parts (K : OrderedField) (E : (NormedSpace K)) (V : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (X : (Path K E)) (Y : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h1 : (Forall (t : (rel (ring K))) -> (Forall (l : (flt K a t)) -> (Forall (l' : (flt K t b)) -> (V (X t)))))) (h2 : (Forall (t : (rel (ring K))) -> (Forall (l : (flt K a t)) -> (Forall (l' : (flt K t b)) -> (HasSlopeAt K E X t (Y t)))))) (h3 : (Forall (t : (rel (ring K))) -> (Forall (l : (flt K a t)) -> (Forall (l' : (flt K t b)) -> (HasSlopeAt K E Y t (A (vpair K E E (X t) (Y t)))))))) : (IsGeodesic K E V A X Y a b) :=
-  (fn (t : (rel (ring K))) => (fn (l : (flt K a t)) => (fn (l' : (flt K t b)) => (both (V (X t)) (Both (HasSlopeAt K E X t (Y t)) (HasSlopeAt K E Y t (A (vpair K E E (X t) (Y t))))) (((h1 t) l) l') (both (HasSlopeAt K E X t (Y t)) (HasSlopeAt K E Y t (A (vpair K E E (X t) (Y t)))) (((h2 t) l) l') (((h3 t) l) l')))))) ;
-Schema geodesic_second (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (A : (Fun K (normedProduct K E E) E)) (c : (Path K E)) (c' : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (geo : (IsGeodesic K E W A c c' a b)) (t : (rel (ring K))) (l : (flt K a t)) (l' : (flt K t b)) : (HasSlopeAt K E c' t (A (vpair K E E (c t) (c' t)))) :=
-  (snd (snd (((geo t) l) l'))) ;
-Schema geodesic_under_law_at (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (phi : (Fun K E E)) (L : (MapField K E E E)) (LL : (ConnectionMap K E)) (q : (IsPatch K E E W V phi L LL)) (G : (ConnectionMap K E)) (G2 : (ConnectionMap K E)) (law : (ChristoffelLaw K E W phi L LL G G2)) (c : (Path K E)) (c' : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (geo : (IsGeodesic K E W (acceleration K E G) c c' a b)) (t : (rel (ring K))) (l : (flt K a t)) (l' : (flt K t b)) : (HasSlopeAt K E (movedAlong K E E L c c') t ((acceleration K E G2) (vpair K E E (phi (c t)) ((L (c t)) (c' t))))) :=
-  (moved_velocity_slope K E hE W V phi L LL q G G2 law c c' t (fst (((geo t) l) l')) (fst (snd (((geo t) l) l'))) (geodesic_second K E W (acceleration K E G) c c' a b geo t l l')) ;
-Schema geodesic_under_law (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (phi : (Fun K E E)) (L : (MapField K E E E)) (LL : (ConnectionMap K E)) (q : (IsPatch K E E W V phi L LL)) (G : (ConnectionMap K E)) (G2 : (ConnectionMap K E)) (law : (ChristoffelLaw K E W phi L LL G G2)) (c : (Path K E)) (c' : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (geo : (IsGeodesic K E W (acceleration K E G) c c' a b)) : (IsGeodesic K E V (acceleration K E G2) (movedCurve K E E phi c) (movedAlong K E E L c c') a b) :=
-  (geodesic_from_parts K E V (acceleration K E G2) (movedCurve K E E phi c) (movedAlong K E E L c c') a b (fn (t : (rel (ring K))) => (fn (l : (flt K a t)) => (fn (l' : (flt K t b)) => (((fst (snd q)) (c t)) (fst (((geo t) l) l')))))) (fn (t : (rel (ring K))) => (fn (l : (flt K a t)) => (fn (l' : (flt K t b)) => (patch_slope K E E W V phi L LL q c t (fst (((geo t) l) l')) (c' t) (fst (snd (((geo t) l) l'))))))) (fn (t : (rel (ring K))) => (fn (l : (flt K a t)) => (fn (l' : (flt K t b)) => (geodesic_under_law_at K E hE W V phi L LL q G G2 law c c' a b geo t l l'))))) ;
-Schema isometry_keeps_geodesics (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (phi : (Fun K E E)) (L : (MapField K E E E)) (LL : (ConnectionMap K E)) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (g2 : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (r : (IsLocalIsometry K E W V phi L LL g g2)) (G : (ConnectionMap K E)) (lc : (LeviCivitaIn K E W g G)) (G2 : (ConnectionMap K E)) (lc2 : (LeviCivitaIn K E V g2 G2)) (c : (Path K E)) (c' : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (geo : (IsGeodesic K E W (acceleration K E G) c c' a b)) : (IsGeodesic K E V (acceleration K E G2) (movedCurve K E E phi c) (movedAlong K E E L c c') a b) :=
-  (geodesic_under_law K E hE W V phi L LL (fst r) G G2 (isometry_law em K complete E hE W V phi L LL g g2 r G lc G2 lc2) c c' a b geo) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema isometry_acceleration (E : NormedSpace K) (W V : Sets (Vec E)) (phi : Fun K E E) (L : MapField K E E E)
+    (LL : ConnectionMap K E) (q : IsPatch K E E W V phi L LL) (G G2 : ConnectionMap K E)
+    (law : ChristoffelLaw K E W phi L LL G G2) (x : Vec E) (i : W x) (v : Vec E)
+    : ((LL x) v) v +_E (L x) ((acceleration K E G) (vpair K E E x v)) =_E (acceleration K E G2) (vpair K E E (phi x) ((L x) v)) :=
+  calc ((LL x) v) v +_E (L x) ((acceleration K E G) (vpair K E E x v))
+    =_E ((LL x) v) v +_E (L x) (-_E ((G x) v) v)                      by acceleration_value K E G x v
+    =_E ((LL x) v) v +_E (-_E (((LL x) v) v +_E ((G2 (phi x)) ((L x) v)) ((L x) v)))
+        by (calc (L x) (-_E ((G x) v) v)
+          =_E -_E (L x) (((G x) v) v)
+              by linear_negative K E E (L x) (patch_linear K E E W V phi L LL q x i) (((G x) v) v)
+          =_E -_E (((LL x) v) v +_E ((G2 (phi x)) ((L x) v)) ((L x) v))  by (((law x) i) v) v)
+    =_E -_E ((G2 (phi x)) ((L x) v)) ((L x) v)
+        by law_in_group (vecs E) (((LL x) v) v) (((G2 (phi x)) ((L x) v)) ((L x) v))
+    =_E (acceleration K E G2) (vpair K E E (phi x) ((L x) v))
+        by sym acceleration_value K E G2 (phi x) ((L x) v) ;
+Schema moved_velocity_slope (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E)) (phi : Fun K E E)
+    (L : MapField K E E E) (LL : ConnectionMap K E) (q : IsPatch K E E W V phi L LL) (G G2 : ConnectionMap K E)
+    (law : ChristoffelLaw K E W phi L LL G G2) (c c' : Path K E) (t : Scalar) (i : W (c t))
+    (hc : HasSlopeAt K E c t (c' t)) (hv : HasSlopeAt K E c' t ((acceleration K E G) (vpair K E E (c t) (c' t))))
+    : HasSlopeAt K E (movedAlong K E E L c c') t ((acceleration K E G2) (vpair K E E (phi (c t)) ((L (c t)) (c' t)))) :=
+  (slope_value K E (movedAlong K E E L c c') t
+    (((LL (c t)) (c' t)) (c' t) +_E (L (c t)) ((acceleration K E G) (vpair K E E (c t) (c' t))))
+    ((acceleration K E G2) (vpair K E E (phi (c t)) ((L (c t)) (c' t))))
+    (tangent_field_slope K E E hE W V phi L LL q c c' t i (c' t)
+      ((acceleration K E G) (vpair K E E (c t) (c' t)))
+      hc
+      hv)
+    (isometry_acceleration K E W V phi L LL q G G2 law (c t) i (c' t))) ;
+Schema geodesic_from_parts (E : NormedSpace K) (V : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
+    (X Y : Path K E) (a b : Scalar) (h1 : (Forall (t : Scalar) (l : a < t) (l' : t < b) -> V (X t)))
+    (h2 : (Forall (t : Scalar) (l : a < t) (l' : t < b) -> HasSlopeAt K E X t (Y t)))
+    (h3 : (Forall (t : Scalar) (l : a < t) (l' : t < b) -> HasSlopeAt K E Y t (A (vpair K E E (X t) (Y t)))))
+    : IsGeodesic K E V A X Y a b :=
+  (fn (t : Scalar) (l : a < t) (l' : t < b) =>
+    (proof show (Both (V (X t)) (Both (HasSlopeAt K E X t (Y t)) (HasSlopeAt K E Y t (A (vpair K E E (X t) (Y t))))))
+ by (((h1 t) l) l')
+ and (((h2 t) l) l')
+ and (((h3 t) l) l') qed)) ;
+Schema geodesic_second (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (c c' : Path K E)
+    (a b : Scalar) (geo : IsGeodesic K E W A c c' a b) (t : Scalar) (l : a < t) (l' : t < b)
+    : HasSlopeAt K E c' t (A (vpair K E E (c t) (c' t))) := snd (snd (((geo t) l) l')) ;
+Schema geodesic_under_law_at (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E)) (phi : Fun K E E)
+    (L : MapField K E E E) (LL : ConnectionMap K E) (q : IsPatch K E E W V phi L LL) (G G2 : ConnectionMap K E)
+    (law : ChristoffelLaw K E W phi L LL G G2) (c c' : Path K E) (a b : Scalar)
+    (geo : IsGeodesic K E W (acceleration K E G) c c' a b) (t : Scalar) (l : a < t) (l' : t < b)
+    : HasSlopeAt K E (movedAlong K E E L c c') t ((acceleration K E G2) (vpair K E E (phi (c t)) ((L (c t)) (c' t)))) :=
+  (moved_velocity_slope K E hE W V phi L LL q G G2 law c c' t (fst (((geo t) l) l'))
+    (fst (snd (((geo t) l) l')))
+    (geodesic_second K E W (acceleration K E G) c c' a b geo t l l')) ;
+Schema geodesic_under_law (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E)) (phi : Fun K E E)
+    (L : MapField K E E E) (LL : ConnectionMap K E) (q : IsPatch K E E W V phi L LL) (G G2 : ConnectionMap K E)
+    (law : ChristoffelLaw K E W phi L LL G G2) (c c' : Path K E) (a b : Scalar)
+    (geo : IsGeodesic K E W (acceleration K E G) c c' a b)
+    : IsGeodesic K E V (acceleration K E G2) (pathThrough K E E phi c) (movedAlong K E E L c c') a b :=
+  (geodesic_from_parts K E V (acceleration K E G2) (pathThrough K E E phi c) (movedAlong K E E L c c') a b
+    (fn (t : Scalar) (l : a < t) (l' : t < b) => ((fst (snd q)) (c t)) (fst (((geo t) l) l')))
+    (fn (t : Scalar) (l : a < t) (l' : t < b) =>
+      patch_slope K E E W V phi L LL q c t (fst (((geo t) l) l')) (c' t) (fst (snd (((geo t) l) l'))))
+    (fn (t : Scalar) (l : a < t) (l' : t < b) =>
+      geodesic_under_law_at K E hE W V phi L LL q G G2 law c c' a b geo t l l')) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema isometry_keeps_geodesics (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+    (W V : Sets (Vec E)) (phi : Fun K E E) (L : MapField K E E E) (LL : ConnectionMap K E)
+    (g g2 : (Pi (x v w : Vec E) -> Scalar)) (r : IsLocalIsometry K E W V phi L LL g g2) (G : ConnectionMap K E)
+    (lc : LeviCivitaIn K E W g G) (G2 : ConnectionMap K E) (lc2 : LeviCivitaIn K E V g2 G2) (c c' : Path K E)
+    (a b : Scalar) (geo : IsGeodesic K E W (acceleration K E G) c c' a b)
+    : IsGeodesic K E V (acceleration K E G2) (pathThrough K E E phi c) (movedAlong K E E L c c') a b :=
+  (geodesic_under_law K E hE W V phi L LL (fst r) G G2
+    (isometry_law em K complete E hE W V phi L LL g g2 r G lc G2 lc2)
+    c
+    c'
+    a
+    b
+    geo) ;
 
 # ---- Proposition 4.4.16 ----
 
-Schema isometries_agree (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (phi : (Fun K E E)) (L : (MapField K E E E)) (LL : (ConnectionMap K E)) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (g2 : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (r : (IsLocalIsometry K E W V phi L LL g g2)) (psi : (Fun K E E)) (M : (MapField K E E E)) (MM : (ConnectionMap K E)) (r' : (IsLocalIsometry K E W V psi M MM g g2)) (G : (ConnectionMap K E)) (lc : (LeviCivitaIn K E W g G)) (G2 : (ConnectionMap K E)) (lc2 : (LeviCivitaIn K E V g2 G2)) (hG2 : (IsConnectionMap K E V G2)) (c : (Path K E)) (c' : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (geo : (IsGeodesic K E W (acceleration K E G) c c' a b)) (s : (rel (ring K))) (j : (flt K a s)) (j' : (flt K s b)) (e : (Id (el (vecs E)) (phi (c s)) (psi (c s)))) (e' : (Forall (v : (el (vecs E))) -> (Id (el (vecs E)) ((L (c s)) v) ((M (c s)) v)))) (t : (rel (ring K))) (l : (flt K a t)) (l' : (flt K t b)) : (Id (el (vecs E)) (phi (c t)) (psi (c t))) :=
-  (fst (geodesics_agree em K E complete hE V (snd (fst (fst r))) (acceleration K E G2) (acceleration_smooth K E (snd (snd hE)) V (snd (fst (fst r))) G2 hG2) (movedCurve K E E phi c) (movedAlong K E E L c c') (movedCurve K E E psi c) (movedAlong K E E M c c') a b (isometry_keeps_geodesics em K complete E hE W V phi L LL g g2 r G lc G2 lc2 c c' a b geo) (isometry_keeps_geodesics em K complete E hE W V psi M MM g g2 r' G lc G2 lc2 c c' a b geo) s j j' e (e' (c' s)) t l l')) ;
-Schema isometry_fixes_geodesic (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (phi : (Fun K E E)) (L : (MapField K E E E)) (LL : (ConnectionMap K E)) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (r : (IsLocalIsometry K E W W phi L LL g g)) (G : (ConnectionMap K E)) (lc : (LeviCivitaIn K E W g G)) (hG : (IsConnectionMap K E W G)) (c : (Path K E)) (c' : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (geo : (IsGeodesic K E W (acceleration K E G) c c' a b)) (s : (rel (ring K))) (j : (flt K a s)) (j' : (flt K s b)) (e : (Id (el (vecs E)) (phi (c s)) (c s))) (e' : (Id (el (vecs E)) ((L (c s)) (c' s)) (c' s))) (t : (rel (ring K))) (l : (flt K a t)) (l' : (flt K t b)) : (Id (el (vecs E)) (phi (c t)) (c t)) :=
-  (fst (geodesics_agree em K E complete hE W (fst (fst (fst r))) (acceleration K E G) (acceleration_smooth K E (snd (snd hE)) W (fst (fst (fst r))) G hG) (movedCurve K E E phi c) (movedAlong K E E L c c') c c' a b (isometry_keeps_geodesics em K complete E hE W W phi L LL g g r G lc G lc c c' a b geo) geo s j j' e e' t l l')) ;
+Schema isometries_agree (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E))
+    (phi : Fun K E E) (L : MapField K E E E) (LL : ConnectionMap K E) (g g2 : (Pi (x v w : Vec E) -> Scalar))
+    (r : IsLocalIsometry K E W V phi L LL g g2) (psi : Fun K E E) (M : MapField K E E E) (MM : ConnectionMap K E)
+    (r' : IsLocalIsometry K E W V psi M MM g g2) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G)
+    (G2 : ConnectionMap K E) (lc2 : LeviCivitaIn K E V g2 G2) (hG2 : IsConnectionMap K E V G2) (c c' : Path K E)
+    (a b : Scalar) (geo : IsGeodesic K E W (acceleration K E G) c c' a b) (s : Scalar) (j : a < s) (j' : s < b)
+    (e : phi (c s) =_E psi (c s)) (e' : (Forall (v : Vec E) -> (L (c s)) v =_E (M (c s)) v)) (t : Scalar)
+    (l : a < t) (l' : t < b) : phi (c t) =_E psi (c t) :=
+  (fst
+    (geodesics_agree em K E complete hE V (snd (fst (fst r))) (acceleration K E G2)
+      (acceleration_smooth K E (snd (snd hE)) V (snd (fst (fst r))) G2 hG2)
+      (pathThrough K E E phi c)
+      (movedAlong K E E L c c')
+      (pathThrough K E E psi c)
+      (movedAlong K E E M c c')
+      a
+      b
+      (isometry_keeps_geodesics em K complete E hE W V phi L LL g g2 r G lc G2 lc2 c c' a b geo)
+      (isometry_keeps_geodesics em K complete E hE W V psi M MM g g2 r' G lc G2 lc2 c c' a b geo)
+      s
+      j
+      j'
+      e
+      (e' (c' s))
+      t
+      l
+      l')) ;
+Schema isometry_fixes_geodesic (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+    (W : Sets (Vec E)) (phi : Fun K E E) (L : MapField K E E E) (LL : ConnectionMap K E)
+    (g : (Pi (x v w : Vec E) -> Scalar)) (r : IsLocalIsometry K E W W phi L LL g g) (G : ConnectionMap K E)
+    (lc : LeviCivitaIn K E W g G) (hG : IsConnectionMap K E W G) (c c' : Path K E) (a b : Scalar)
+    (geo : IsGeodesic K E W (acceleration K E G) c c' a b) (s : Scalar) (j : a < s) (j' : s < b)
+    (e : phi (c s) =_E c s) (e' : (L (c s)) (c' s) =_E c' s) (t : Scalar) (l : a < t) (l' : t < b)
+    : phi (c t) =_E c t :=
+  (fst
+    (geodesics_agree em K E complete hE W (fst (fst (fst r))) (acceleration K E G)
+      (acceleration_smooth K E (snd (snd hE)) W (fst (fst (fst r))) G hG)
+      (pathThrough K E E phi c)
+      (movedAlong K E E L c c')
+      c
+      c'
+      a
+      b
+      (isometry_keeps_geodesics em K complete E hE W W phi L LL g g r G lc G lc c c' a b geo)
+      geo
+      s
+      j
+      j'
+      e
+      e'
+      t
+      l
+      l')) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- Example 4.4.18 ----
 
-Schema minus_one_below (K : OrderedField) : (flt K (rneg (ring K) (rone (ring K))) (rzero (ring K))) :=
-  (transport (rel (ring K)) (z. (flt K (rneg (ring K) (rone (ring K))) z)) (rneg (ring K) (rzero (ring K))) (rzero (ring K)) (group_neg_zero (additive (ring K))) (flt_neg K (rzero (ring K)) (rone (ring K)) (fzero_lt_one K))) ;
-Schema flt_through_zero (K : OrderedField) : (flt K (rneg (ring K) (rone (ring K))) (rone (ring K))) :=
-  (flt_le_trans K (rneg (ring K) (rone (ring K))) (rzero (ring K)) (rone (ring K)) (minus_one_below K) (fst (fzero_lt_one K))) ;
-Schema one_below_two (K : OrderedField) : (flt K (rone (ring K)) (radd (ring K) (rone (ring K)) (rone (ring K)))) :=
-  (transport (rel (ring K)) (z. (flt K z (radd (ring K) (rone (ring K)) (rone (ring K))))) (radd (ring K) (rzero (ring K)) (rone (ring K))) (rone (ring K)) (gzero_left (additive (ring K)) (rone (ring K))) (flt_add K (rzero (ring K)) (rone (ring K)) (rone (ring K)) (fzero_lt_one K))) ;
-Schema line_no_acceleration (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (all : (Forall (x : (el (vecs E))) -> (W x))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (q : (IsConstantForm K E W g)) (G : (ConnectionMap K E)) (lc : (LeviCivitaIn K E W g G)) (x : (el (vecs E))) (v : (el (vecs E))) (a : (rel (ring K))) (b : (rel (ring K))) : (IsGeodesic K E W (acceleration K E G) (lineThrough K E x v) (fn (t : (rel (ring K))) => v) a b) :=
-  (fn (t : (rel (ring K))) => (fn (l : (flt K a t)) => (fn (l' : (flt K t b)) => (both (W ((lineThrough K E x v) t)) (Both (HasSlopeAt K E (lineThrough K E x v) t ((fn (t : (rel (ring K))) => v) t)) (HasSlopeAt K E (fn (t : (rel (ring K))) => v) t ((acceleration K E G) (vpair K E E ((lineThrough K E x v) t) ((fn (t : (rel (ring K))) => v) t))))) (all ((lineThrough K E x v) t)) (both (HasSlopeAt K E (lineThrough K E x v) t ((fn (t : (rel (ring K))) => v) t)) (HasSlopeAt K E (fn (t : (rel (ring K))) => v) t ((acceleration K E G) (vpair K E E ((lineThrough K E x v) t) ((fn (t : (rel (ring K))) => v) t)))) (line_derivative K E x v t) (slope_value K E (fn (r : (rel (ring K))) => v) t (gzero (vecs E)) ((acceleration K E G) (vpair K E E ((lineThrough K E x v) t) ((fn (t : (rel (ring K))) => v) t))) (constant_slope K E v t) (eq_sym (el (vecs E)) ((acceleration K E G) (vpair K E E ((lineThrough K E x v) t) ((fn (t : (rel (ring K))) => v) t))) (gzero (vecs E)) (eq_trans (el (vecs E)) ((acceleration K E G) (vpair K E E ((lineThrough K E x v) t) ((fn (t : (rel (ring K))) => v) t))) (gneg (vecs E) (((G ((lineThrough K E x v) t)) v) v)) (gzero (vecs E)) (acceleration_value K E G ((lineThrough K E x v) t) v) (eq_trans (el (vecs E)) (gneg (vecs E) (((G ((lineThrough K E x v) t)) v) v)) (gneg (vecs E) (gzero (vecs E))) (gzero (vecs E)) (eq_map (el (vecs E)) (el (vecs E)) (z. (gneg (vecs E) z)) (((G ((lineThrough K E x v) t)) v) v) (gzero (vecs E)) (constant_symbols K E W o g G lc q ((lineThrough K E x v) t) (all ((lineThrough K E x v) t)) v v)) (group_neg_zero (vecs E))))))))))) ;
-Schema line_at_one (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (v : (el (vecs E))) : (Id (el (vecs E)) ((lineThrough K E x v) (rone (ring K))) (gadd (vecs E) x v)) :=
-  (eq_map (el (vecs E)) (el (vecs E)) (z. (gadd (vecs E) x z)) (scaled E (rone (ring K)) v) v (one_scaled K E v)) ;
-Schema line_from_zero (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) : (Id (el (vecs E)) ((lineThrough K E (gzero (vecs E)) x) (rone (ring K))) x) :=
-  (eq_trans (el (vecs E)) ((lineThrough K E (gzero (vecs E)) x) (rone (ring K))) (gadd (vecs E) (gzero (vecs E)) x) x (line_at_one K E (gzero (vecs E)) x) (gzero_left (vecs E) x)) ;
-Schema flat_isometry_is_affine (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (all : (Forall (x : (el (vecs E))) -> (W x))) (all2 : (Forall (x : (el (vecs E))) -> (V x))) (phi : (Fun K E E)) (L : (MapField K E E E)) (LL : (ConnectionMap K E)) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (g2 : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (r : (IsLocalIsometry K E W V phi L LL g g2)) (q : (IsConstantForm K E W g)) (q2 : (IsConstantForm K E V g2)) (G : (ConnectionMap K E)) (lc : (LeviCivitaIn K E W g G)) (G2 : (ConnectionMap K E)) (lc2 : (LeviCivitaIn K E V g2 G2)) (hG2 : (IsConnectionMap K E V G2)) (x : (el (vecs E))) : (Id (el (vecs E)) (phi x) (gadd (vecs E) (phi (gzero (vecs E))) ((L (gzero (vecs E))) x))) :=
-  (eq_trans (el (vecs E)) (phi x) (phi ((lineThrough K E (gzero (vecs E)) x) (rone (ring K)))) (gadd (vecs E) (phi (gzero (vecs E))) ((L (gzero (vecs E))) x)) (eq_map (el (vecs E)) (el (vecs E)) (z. (phi z)) x ((lineThrough K E (gzero (vecs E)) x) (rone (ring K))) (eq_sym (el (vecs E)) ((lineThrough K E (gzero (vecs E)) x) (rone (ring K))) x (line_from_zero K E x))) (eq_trans (el (vecs E)) (phi ((lineThrough K E (gzero (vecs E)) x) (rone (ring K)))) ((lineThrough K E (phi (gzero (vecs E))) ((L (gzero (vecs E))) x)) (rone (ring K))) (gadd (vecs E) (phi (gzero (vecs E))) ((L (gzero (vecs E))) x)) (fst (geodesics_agree em K E complete hE V (snd (fst (fst r))) (acceleration K E G2) (acceleration_smooth K E (snd (snd hE)) V (snd (fst (fst r))) G2 hG2) (movedCurve K E E phi (lineThrough K E (gzero (vecs E)) x)) (movedAlong K E E L (lineThrough K E (gzero (vecs E)) x) (fn (t : (rel (ring K))) => x)) (lineThrough K E (phi (gzero (vecs E))) ((L (gzero (vecs E))) x)) (fn (t : (rel (ring K))) => ((L (gzero (vecs E))) x)) (rneg (ring K) (rone (ring K))) (radd (ring K) (rone (ring K)) (rone (ring K))) (isometry_keeps_geodesics em K complete E hE W V phi L LL g g2 r G lc G2 lc2 (lineThrough K E (gzero (vecs E)) x) (fn (t : (rel (ring K))) => x) (rneg (ring K) (rone (ring K))) (radd (ring K) (rone (ring K)) (rone (ring K))) (line_no_acceleration K E W (fst (fst (fst r))) all g q G lc (gzero (vecs E)) x (rneg (ring K) (rone (ring K))) (radd (ring K) (rone (ring K)) (rone (ring K))))) (line_no_acceleration K E V (snd (fst (fst r))) all2 g2 q2 G2 lc2 (phi (gzero (vecs E))) ((L (gzero (vecs E))) x) (rneg (ring K) (rone (ring K))) (radd (ring K) (rone (ring K)) (rone (ring K)))) (rzero (ring K)) (minus_one_below K) (ftwo_pos K) (eq_trans (el (vecs E)) ((movedCurve K E E phi (lineThrough K E (gzero (vecs E)) x)) (rzero (ring K))) (phi (gzero (vecs E))) ((lineThrough K E (phi (gzero (vecs E))) ((L (gzero (vecs E))) x)) (rzero (ring K))) (eq_map (el (vecs E)) (el (vecs E)) (z. (phi z)) ((lineThrough K E (gzero (vecs E)) x) (rzero (ring K))) (gzero (vecs E)) (line_start K E (gzero (vecs E)) x)) (eq_sym (el (vecs E)) ((lineThrough K E (phi (gzero (vecs E))) ((L (gzero (vecs E))) x)) (rzero (ring K))) (phi (gzero (vecs E))) (line_start K E (phi (gzero (vecs E))) ((L (gzero (vecs E))) x)))) (eq_map (el (vecs E)) (el (vecs E)) (z. ((L z) x)) ((lineThrough K E (gzero (vecs E)) x) (rzero (ring K))) (gzero (vecs E)) (line_start K E (gzero (vecs E)) x)) (rone (ring K)) (flt_through_zero K) (one_below_two K))) (line_at_one K E (phi (gzero (vecs E))) ((L (gzero (vecs E))) x)))) ;
-Schema affine_part_keeps (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (V : (Sets (el (vecs E)))) (phi : (Fun K E E)) (L : (MapField K E E E)) (LL : (ConnectionMap K E)) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (g2 : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (r : (IsLocalIsometry K E W V phi L LL g g2)) (i : (W (gzero (vecs E)))) (v : (el (vecs E))) (w : (el (vecs E))) : (Id (rel (ring K)) (((g2 (phi (gzero (vecs E)))) ((L (gzero (vecs E))) v)) ((L (gzero (vecs E))) w)) (((g (gzero (vecs E))) v) w)) :=
-  (((((snd (snd r)) (gzero (vecs E))) i) v) w) ;
+Schema minus_one_below : -1 < 0 :=
+  transport Scalar (z. -1 < z) (-0) 0 (group_neg_zero Group) (flt_neg K 0 1 (fzero_lt_one K)) ;
+Schema flt_through_zero : -1 < 1 := flt_le_trans K (-1) 0 1 (minus_one_below K) (fst (fzero_lt_one K)) ;
+Schema one_less_than_two : 1 < 1 + 1 :=
+  transport Scalar (z. z < 1 + 1) (0 + 1) 1 (gzero_left Group 1) (flt_add K 0 1 1 (fzero_lt_one K)) ;
+Schema line_no_acceleration (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (all : (Forall (x : Vec E) -> W x)) (g : (Pi (x v w : Vec E) -> Scalar)) (q : IsConstantForm K E W g)
+    (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G) (x v : Vec E) (a b : Scalar)
+    : IsGeodesic K E W (acceleration K E G) (lineThrough K E x v) (fn (t : Scalar) => v) a b :=
+  (fn (t : Scalar) (l : a < t) (l' : t < b) =>
+    (proof show (Both (W ((lineThrough K E x v) t)) (Both
+        (HasSlopeAt K E (lineThrough K E x v) t ((fn (t : Scalar) => v) t))
+        (HasSlopeAt K E (fn (t : Scalar) => v) t
+          ((acceleration K E G) (vpair K E E ((lineThrough K E x v) t) ((fn (t : Scalar) => v) t))))))
+ by (all ((lineThrough K E x v) t))
+ and (line_derivative K E x v t)
+ and (slope_value K E (fn (r : Scalar) => v) t 0_E
+          ((acceleration K E G) (vpair K E E ((lineThrough K E x v) t) ((fn (t : Scalar) => v) t)))
+          (constant_slope K E v t)
+          (eq_sym (Vec E)
+            ((acceleration K E G) (vpair K E E ((lineThrough K E x v) t) ((fn (t : Scalar) => v) t)))
+            0_E
+            (calc (acceleration K E G) (vpair K E E ((lineThrough K E x v) t) ((fn (t : Scalar) => v) t))
+              =_E -_E ((G ((lineThrough K E x v) t)) v) v  by acceleration_value K E G ((lineThrough K E x v) t) v
+              =_E -_E 0_E
+                  by (constant_symbols K E W o g G lc q ((lineThrough K E x v) t)
+                    (all ((lineThrough K E x v) t))
+                    v
+                    v)
+              =_E 0_E                                      by group_neg_zero (vecs E)))) qed)) ;
+Schema straight_at_one (E : NormedSpace K) (x v : Vec E) : (lineThrough K E x v) 1 =_E x +_E v :=
+  eq_map (Vec E) (Vec E) (z. x +_E z) (1 \Scaling_E v) v (one_scaled K E v) ;
+Schema line_from_zero (E : NormedSpace K) (x : Vec E) : (lineThrough K E 0_E x) 1 =_E x :=
+  calc (lineThrough K E 0_E x) 1
+    =_E 0_E +_E x  by straight_at_one K E 0_E x
+    =_E x          by gzero_left (vecs E) x ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema flat_isometry_is_affine (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+    (W V : Sets (Vec E)) (all : (Forall (x : Vec E) -> W x)) (all2 : (Forall (x : Vec E) -> V x)) (phi : Fun K E E)
+    (L : MapField K E E E) (LL : ConnectionMap K E) (g g2 : (Pi (x v w : Vec E) -> Scalar))
+    (r : IsLocalIsometry K E W V phi L LL g g2) (q : IsConstantForm K E W g) (q2 : IsConstantForm K E V g2)
+    (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G) (G2 : ConnectionMap K E) (lc2 : LeviCivitaIn K E V g2 G2)
+    (hG2 : IsConnectionMap K E V G2) (x : Vec E) : phi x =_E phi 0_E +_E (L 0_E) x :=
+  calc phi x
+    =_E phi ((lineThrough K E 0_E x) 1)            by sym line_from_zero K E x
+    =_E (lineThrough K E (phi 0_E) ((L 0_E) x)) 1
+        by (fst
+          (geodesics_agree em K E complete hE V (snd (fst (fst r))) (acceleration K E G2)
+            (acceleration_smooth K E (snd (snd hE)) V (snd (fst (fst r))) G2 hG2)
+            (pathThrough K E E phi (lineThrough K E 0_E x))
+            (movedAlong K E E L (lineThrough K E 0_E x) (fn (t : Scalar) => x))
+            (lineThrough K E (phi 0_E) ((L 0_E) x))
+            (fn (t : Scalar) => (L 0_E) x)
+            (-1)
+            (1 + 1)
+            (isometry_keeps_geodesics em K complete E hE W V phi L LL g g2 r G lc G2 lc2
+              (lineThrough K E 0_E x)
+              (fn (t : Scalar) => x)
+              (-1)
+              (1 + 1)
+              (line_no_acceleration K E W (fst (fst (fst r))) all g q G lc 0_E x (-1) (1 + 1)))
+            (line_no_acceleration K E V (snd (fst (fst r))) all2 g2 q2 G2 lc2 (phi 0_E) ((L 0_E) x) (-1)
+              (1 + 1))
+            0
+            (minus_one_below K)
+            (ftwo_pos K)
+            (calc (pathThrough K E E phi (lineThrough K E 0_E x)) 0
+              =_E phi 0_E
+                  by eq_map (Vec E) (Vec E) (z. phi z) ((lineThrough K E 0_E x) 0) 0_E (line_start K E 0_E x)
+              =_E (lineThrough K E (phi 0_E) ((L 0_E) x)) 0  by sym line_start K E (phi 0_E) ((L 0_E) x))
+            (eq_map (Vec E) (Vec E) (z. (L z) x) ((lineThrough K E 0_E x) 0) 0_E (line_start K E 0_E x))
+            1
+            (flt_through_zero K)
+            (one_less_than_two K)))
+    =_E phi 0_E +_E (L 0_E) x                      by straight_at_one K E (phi 0_E) ((L 0_E) x) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema affine_part_keeps (E : NormedSpace K) (W V : Sets (Vec E)) (phi : Fun K E E) (L : MapField K E E E)
+    (LL : ConnectionMap K E) (g g2 : (Pi (x v w : Vec E) -> Scalar)) (r : IsLocalIsometry K E W V phi L LL g g2)
+    (i : W 0_E) (v w : Vec E) : ((g2 (phi 0_E)) ((L 0_E) v)) ((L 0_E) w) = ((g 0_E) v) w :=
+  ((((snd (snd r)) 0_E) i) v) w ;
 
 # ---- Theorem 4.3.7 ----
 
-abbrevFm FixedAreTangent (K : OrderedField) (H : (NormedSpace K)) (E : (NormedSpace K)) (Q : (Sets (el (vecs H)))) (f : (Fun K H E)) (D : (MapField K H H E)) (L : (MapField K E E E)) :=
-  (Forall (x : (el (vecs H))) -> (Forall (i : (Q x)) -> (Forall (n : (el (vecs E))) -> (Forall (z : (Id (el (vecs E)) ((L (f x)) n) n)) -> (Exists (y : (el (vecs H))) * (Id (el (vecs E)) n ((D x) y))))))) ;
-Schema tangent_normal_zero (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (H : (NormedSpace K)) (E : (NormedSpace K)) (hH : (FiniteLike K H)) (hE : (FiniteLike K E)) (Q : (Sets (el (vecs H)))) (W : (Sets (el (vecs E)))) (f : (Fun K H E)) (D : (MapField K H H E)) (DD : (Pi (x : (el (vecs H))) -> (Pi (u : (el (vecs H))) -> (Fun K H E)))) (p : (IsPatch K H E Q W f D DD)) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (G : (ConnectionMap K E)) (lc : (LeviCivitaIn K E W g G)) (S : (ConnectionMap K H)) (ls : (LeviCivitaIn K H Q (inducedForm K H E f D g) S)) (x : (el (vecs H))) (i : (Q x)) (u : (el (vecs H))) (v : (el (vecs H))) (y : (el (vecs H))) (e : (Id (el (vecs E)) (secondForm K H E G f D DD S x u v) ((D x) y))) : (Id (el (vecs E)) (secondForm K H E G f D DD S x u v) (gzero (vecs E))) :=
-  ((fn (y0 : (Id (el (vecs H)) (gneg (vecs H) y) (gzero (vecs H)))) => (eq_trans (el (vecs E)) (secondForm K H E G f D DD S x u v) (gadd (vecs E) (gzero (vecs E)) (secondForm K H E G f D DD S x u v)) (gzero (vecs E)) (eq_sym (el (vecs E)) (gadd (vecs E) (gzero (vecs E)) (secondForm K H E G f D DD S x u v)) (secondForm K H E G f D DD S x u v) (gzero_left (vecs E) (secondForm K H E G f D DD S x u v))) (eq_trans (el (vecs E)) (gadd (vecs E) (gzero (vecs E)) (secondForm K H E G f D DD S x u v)) (gadd (vecs E) ((D x) (gneg (vecs H) y)) (secondForm K H E G f D DD S x u v)) (gzero (vecs E)) (eq_map (el (vecs E)) (el (vecs E)) (z. (gadd (vecs E) z (secondForm K H E G f D DD S x u v))) (gzero (vecs E)) ((D x) (gneg (vecs H) y)) (eq_sym (el (vecs E)) ((D x) (gneg (vecs H) y)) (gzero (vecs E)) (eq_trans (el (vecs E)) ((D x) (gneg (vecs H) y)) ((D x) (gzero (vecs H))) (gzero (vecs E)) (eq_map (el (vecs H)) (el (vecs E)) (z. ((D x) z)) (gneg (vecs H) y) (gzero (vecs H)) y0) (linear_zero K H E (D x) (patch_linear K H E Q W f D DD p x i))))) (eq_trans (el (vecs E)) (gadd (vecs E) ((D x) (gneg (vecs H) y)) (secondForm K H E G f D DD S x u v)) (gadd (vecs E) (gneg (vecs E) ((D x) y)) ((D x) y)) (gzero (vecs E)) (eq_map2 (el (vecs E)) (el (vecs E)) (el (vecs E)) (a. b. (gadd (vecs E) a b)) ((D x) (gneg (vecs H) y)) (gneg (vecs E) ((D x) y)) (secondForm K H E G f D DD S x u v) ((D x) y) (linear_negative K H E (D x) (patch_linear K H E Q W f D DD p x i) y) e) (minus_plus (vecs E) ((D x) y)))))) (fst (tangent_plus_zero em K complete H E hH hE Q W f D DD p g G lc S ls x i (gneg (vecs H) y) u v (eq_trans (el (vecs E)) (gadd (vecs E) ((D x) (gneg (vecs H) y)) (secondForm K H E G f D DD S x u v)) (gadd (vecs E) (gneg (vecs E) ((D x) y)) ((D x) y)) (gzero (vecs E)) (eq_map2 (el (vecs E)) (el (vecs E)) (el (vecs E)) (a. b. (gadd (vecs E) a b)) ((D x) (gneg (vecs H) y)) (gneg (vecs E) ((D x) y)) (secondForm K H E G f D DD S x u v) ((D x) y) (linear_negative K H E (D x) (patch_linear K H E Q W f D DD p x i) y) e) (minus_plus (vecs E) ((D x) y)))))) ;
-Schema fixed_set_totally_geodesic (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (H : (NormedSpace K)) (E : (NormedSpace K)) (hH : (FiniteLike K H)) (hE : (FiniteLike K E)) (Q : (Sets (el (vecs H)))) (W : (Sets (el (vecs E)))) (f : (Fun K H E)) (D : (MapField K H H E)) (DD : (Pi (x : (el (vecs H))) -> (Pi (u : (el (vecs H))) -> (Fun K H E)))) (p : (IsPatch K H E Q W f D DD)) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (G : (ConnectionMap K E)) (lc : (LeviCivitaIn K E W g G)) (S : (ConnectionMap K H)) (ls : (LeviCivitaIn K H Q (inducedForm K H E f D g) S)) (phi : (Fun K E E)) (L : (MapField K E E E)) (LL : (ConnectionMap K E)) (r : (IsLocalIsometry K E W W phi L LL g g)) (fix : (Forall (y : (el (vecs H))) -> (Forall (j : (Q y)) -> (Id (el (vecs E)) (f y) (phi (f y)))))) (t : (FixedAreTangent K H E Q f D L)) : (TotallyGeodesic K H E Q G f D DD S) :=
-  (fn (x : (el (vecs H))) => (fn (i : (Q x)) => (fn (u : (el (vecs H))) => (fn (v : (el (vecs H))) => (exists_elim (y. e. (tangent_normal_zero em K complete H E hH hE Q W f D DD p g G lc S ls x i u v y e)) ((((t x) i) (secondForm K H E G f D DD S x u v)) (eq_sym (el (vecs E)) (secondForm K H E G f D DD S x u v) ((L (f x)) (secondForm K H E G f D DD S x u v)) (isometry_second_form em K complete H E hH hE Q W f D DD p W phi L LL (fst r) (fst (snd r)) f D DD p fix g g (snd (snd r)) G G lc lc S ls S ls x i u v)))))))) ;
+# If the derivative L of a map does not move the vector n at the point f(x), then n is tangent to the submanifold with the patch f: n = D(x) y for some
+# y.
+# Example: The patch f(x) = (x, 0) in R^2 and the reflection (x, y) to (x, -y): the vectors that stay fixed are (n, 0).
+# Counterexample: The same patch and the identity of R^2: (0, 1) stays fixed and is not tangent.
+abbrevFm FixedAreTangent (H E : NormedSpace K) (Q : Sets (Vec H)) (f : Fun K H E) (D : MapField K H H E)
+    (L : MapField K E E E) :=
+  (Forall (x : Vec H) (i : Q x) (n : Vec E) (z : (L (f x)) n =_E n) -> (Exists (y : Vec H) * n =_E (D x) y)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema tangent_normal_zero (complete : SupremumLaw K) (H E : NormedSpace K) (hH : FiniteLike K H)
+    (hE : FiniteLike K E) (Q : Sets (Vec H)) (W : Sets (Vec E)) (f : Fun K H E) (D : MapField K H H E)
+    (DD : (Pi (x u : Vec H) -> Fun K H E)) (p : IsPatch K H E Q W f D DD) (g : (Pi (x v w : Vec E) -> Scalar))
+    (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G) (S : ConnectionMap K H)
+    (ls : LeviCivitaIn K H Q (inducedForm K H E f D g) S) (x : Vec H) (i : Q x) (u v y : Vec H)
+    (e : secondForm K H E G f D DD S x u v =_E (D x) y) : secondForm K H E G f D DD S x u v =_E 0_E :=
+  ((fn (y0 : -_H y =_H 0_H) =>
+      (calc secondForm K H E G f D DD S x u v
+         =_E 0_E +_E secondForm K H E G f D DD S x u v by sym gzero_left (vecs E) (secondForm K H E G f D DD S x u v)
+         =_E (D x) (-_H y) +_E secondForm K H E G f D DD S x u v by eq_map (Vec E) (Vec E)
+           (z. z +_E secondForm K H E G f D DD S x u v) 0_E ((D x) (-_H y))
+           (eq_sym (Vec E) ((D x) (-_H y)) 0_E
+              (calc (D x) (-_H y)
+                 =_E (D x) 0_H by y0 in Vec H
+                 =_E 0_E by linear_zero K H E (D x) (patch_linear K H E Q W f D DD p x i))) at 0_E +_E secondForm K H
+           E G f D DD S x u v
+         =_E -_E (D x) y +_E (D x) y by eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) ((D x) (-_H y)) (-_E (D x) y)
+           (secondForm K H E G f D DD S x u v) ((D x) y)
+           (linear_negative K H E (D x) (patch_linear K H E Q W f D DD p x i) y) e
+         =_E 0_E by gneg_left (vecs E) ((D x) y)))
+    (fst
+      (tangent_plus_zero em K complete H E hH hE Q W f D DD p g G lc S ls x i (-_H y) u v
+        (calc (D x) (-_H y) +_E secondForm K H E G f D DD S x u v
+          =_E -_E (D x) y +_E (D x) y
+              by (eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) ((D x) (-_H y)) (-_E (D x) y)
+                (secondForm K H E G f D DD S x u v)
+                ((D x) y)
+                (linear_negative K H E (D x) (patch_linear K H E Q W f D DD p x i) y)
+                e)
+          =_E 0_E                      by gneg_left (vecs E) ((D x) y))))) ;
+Schema fixed_set_totally_geodesic (complete : SupremumLaw K) (H E : NormedSpace K) (hH : FiniteLike K H)
+    (hE : FiniteLike K E) (Q : Sets (Vec H)) (W : Sets (Vec E)) (f : Fun K H E) (D : MapField K H H E)
+    (DD : (Pi (x u : Vec H) -> Fun K H E)) (p : IsPatch K H E Q W f D DD) (g : (Pi (x v w : Vec E) -> Scalar))
+    (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G) (S : ConnectionMap K H)
+    (ls : LeviCivitaIn K H Q (inducedForm K H E f D g) S) (phi : Fun K E E) (L : MapField K E E E)
+    (LL : ConnectionMap K E) (r : IsLocalIsometry K E W W phi L LL g g)
+    (fix : (Forall (y : Vec H) (j : Q y) -> f y =_E phi (f y))) (t : FixedAreTangent K H E Q f D L)
+    : TotallyGeodesic K H E Q G f D DD S :=
+  (fn (x : Vec H) (i : Q x) (u v : Vec H) =>
+    (exists_elim
+      (y. e. tangent_normal_zero em K complete H E hH hE Q W f D DD p g G lc S ls x i u v y e)
+      ((((t x) i) (secondForm K H E G f D DD S x u v))
+        (eq_sym (Vec E) (secondForm K H E G f D DD S x u v)
+          ((L (f x)) (secondForm K H E G f D DD S x u v))
+          (isometry_second_form em K complete H E hH hE Q W f D DD p W phi L LL (fst r) (fst (snd r)) f D DD
+            p
+            fix
+            g
+            g
+            (snd (snd r))
+            G
+            G
+            lc
+            lc
+            S
+            ls
+            S
+            ls
+            x
+            i
+            u
+            v))))) ;
+
+End ;

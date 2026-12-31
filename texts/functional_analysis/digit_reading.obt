@@ -1,0 +1,134 @@
+# texts/functional_analysis/digit_reading.obt
+# How a projection G is read off the operator 2 G + D, for 0 <= D <= 1.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): a step to Proposition 2.42, by a way that is not the one of the notes.
+#
+# How to read the names (G is a projection, D is between 0 and 1 and commutes with G, a is a number with 1 <= a <= 2):
+#   mirror G             2 G - 1
+#   codeLess G D a       2 G + D - a
+#   mirroredCode G D a   (2 G - 1)(2 G + D - a)
+# Proved:
+# - mirrored_is_modulus: mirroredCode G D a is the positive root of the square of codeLess G D a, so it is |2 G + D - a|;
+# - digit_is_read: G = (|2 G + D - 1| - |2 G + D - 2| + 1)/2.
+# Example: for the numbers G = 1, D = 1/2: (3/2 - 1/2 + 1)/2 = 1.
+#
+# [WHY] So G is a continuous function of 2 G + D. For numbers: t is at most 1 if G = 0 and at least 2 if G = 1, and (|t - 1| - |t - 2| + 1)/2 is 0 for t <= 1 and 1 for t >= 2.
+use "digit_sums.obt";
+use "operator_functions.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+Schema read_where_one (v q a : Scalar) (v0 : 0 <= v) (q0 : 0 <= q) (a2 : a <= 1 + 1) : 0 <= q + q + v - a * q :=
+  (fle_eq K 0 0 ((1 + 1 - a) * q + v) (q + q + v - a * q) (refl 0) (calc (1 + 1 - a) * q + v = q + q + v - a * q by algebra)
+    (fadd_nonneg K ((1 + 1 - a) * q) v (fmul_nonneg K (1 + 1 - a) q (nonneg_difference K a (1 + 1) a2) q0) v0)) ;
+Schema read_where_zero (v q a : Scalar) (v1 : v <= q) (q0 : 0 <= q) (a1 : 1 <= a) : 0 <= a * q - v :=
+  (fle_eq K 0 0 ((a - 1) * q + (q - v)) (a * q - v) (refl 0) (calc (a - 1) * q + (q - v) = a * q - v by algebra)
+    (fadd_nonneg K ((a - 1) * q) (q - v) (fmul_nonneg K (a - 1) q (nonneg_difference K 1 a a1) q0) (nonneg_difference K v q v1))) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let one := (fn (x : Vec) => x) ;
+# See the head of the file.
+# Example: for G(x1, x2) = (x1, 0) it is (x1, -x2).
+abbrevTerm mirror (G : Op) : Op := (fn (x : Vec) => vsub E (G x + G x) x) ;
+# See the head of the file.
+# Example: for the numbers G = 1, D = 1/2, a = 1 it is 3/2.
+abbrevTerm codeLess (G D : Op) (a : Real) : Op := (fn (x : Vec) => vsub E (G x + G x + D x) (complex a \Scaling x)) ;
+# See the head of the file.
+# Example: for the numbers G = 0, D = 1/2, a = 1 it is 1/2.
+abbrevTerm mirroredCode (G D : Op) (a : Real) : Op := (fn (x : Vec) => (mirror E G) ((codeLess E G D a) x)) ;
+Section (G D : Op) (pG : IsSymmetricProjection E G) (bD : ValuesBetween E D) (c : Commute (vectors E) G D) ;
+let U := (mirror E G) ;
+let sG := (fst pG) ;
+let sD := (fst bD) ;
+Schema mirror_symmetric : SymmetricOperator E U := (symmetric_minus E (fn (x : Vec) => G x + G x) one (symmetric_plus E G G sG sG) (fst (positive_identity E))) ;
+Schema doubled_commutes (S X : Op) (s : SymmetricOperator E S) (d : Commute (vectors E) S X) (x : Vec) : S (X x + X x) = X (S x) + X (S x) :=
+  (eq_trans Vec (S (X x + X x)) (S (X x) + S (X x)) (X (S x) + X (S x)) (symmetric_additive E S s (X x) (X x)) (eq_map Vec Vec (v. v + v) (S (X x)) (X (S x)) (d x))) ;
+Schema commutes_with_mirror (S : Op) (s : SymmetricOperator E S) (d : Commute (vectors E) S G) : Commute (vectors E) S U :=
+  (fn (x : Vec) => eq_trans Vec (S (vsub E (G x + G x) x)) (vsub E (S (G x + G x)) (S x)) (vsub E (G (S x) + G (S x)) (S x)) (symmetric_sub E S s (G x + G x) x)
+    (eq_map Vec Vec (v. vsub E v (S x)) (S (G x + G x)) (G (S x) + G (S x)) (doubled_commutes E G D pG bD c S G s d x))) ;
+Schema undone_mirror (g x : Vec) : (g + g - g) + (g + g - g) - (g + g - x) = x := (calc (g + g - g) + (g + g - g) - (g + g - x) = x by algebra) ;
+Schema digit_of_mirror (x : Vec) : G (U x) = G x + G x - G x :=
+  (eq_trans Vec (G (U x)) (vsub E (G (G x) + G (G x)) (G x)) (G x + G x - G x) ((commutes_with_mirror E G D pG bD c G sG (fn (x : Vec) => refl (G (G x)))) x) (eq_map Vec Vec (v. vsub E (v + v) (G x)) (G (G x)) (G x) ((snd pG) x))) ;
+Schema mirror_twice (x : Vec) : U (U x) = x :=
+  (eq_trans Vec (U (U x)) ((G x + G x - G x) + (G x + G x - G x) - (G x + G x - x)) x (eq_map Vec Vec (v. vsub E (v + v) (U x)) (G (U x)) (G x + G x - G x) (digit_of_mirror E G D pG bD c x)) (undone_mirror E G D pG bD c (G x) x)) ;
+Section (a : Real) (a1 : 1_R <=_R a) (a2 : a <=_R 1_R +_R 1_R) ;
+let Z := (codeLess E G D a) ;
+let V := (mirroredCode E G D a) ;
+let Mul := (fn (x : Vec) => complex a \Scaling (one x)) ;
+let CodeSum := (fn (x : Vec) => G x + G x + D x) ;
+Schema code_sum_symmetric : SymmetricOperator E CodeSum := (symmetric_plus E (fn (x : Vec) => G x + G x) D (symmetric_plus E G G sG sG) sD) ;
+Schema multiple_symmetric : SymmetricOperator E Mul := (symmetric_real_multiple E a one (fst (positive_identity E))) ;
+Schema code_symmetric : SymmetricOperator E Z := (symmetric_minus E CodeSum Mul (code_sum_symmetric E G D pG bD c a a1 a2) (multiple_symmetric E G D pG bD c a a1 a2)) ;
+Schema digit_with_code : Commute (vectors E) G Z :=
+  (fn (x : Vec) => eq_trans Vec (G (Z x)) (vsub E (G (G x + G x + D x)) (G (complex a \Scaling x))) (Z (G x)) (symmetric_sub E G sG (G x + G x + D x) (complex a \Scaling x))
+    (eq_map2 Vec Vec Vec (u. v. vsub E u v) (G (G x + G x + D x)) (G (G x) + G (G x) + D (G x)) (G (complex a \Scaling x)) (complex a \Scaling (G x))
+      (eq_trans Vec (G (G x + G x + D x)) (G (G x + G x) + G (D x)) (G (G x) + G (G x) + D (G x)) (symmetric_additive E G sG (G x + G x) (D x))
+        (eq_map2 Vec Vec Vec (u. v. u + v) (G (G x + G x)) (G (G x) + G (G x)) (G (D x)) (D (G x)) (symmetric_additive E G sG (G x) (G x)) (c x)))
+      (symmetric_multiples E G sG (complex a) x))) ;
+Schema mirror_with_code : Commute (vectors E) U Z := (commutes_back E Z U (commutes_with_mirror E G D pG bD c Z (code_symmetric E G D pG bD c a a1 a2) (commutes_back E G Z (digit_with_code E G D pG bD c a a1 a2)))) ;
+Schema mirrored_symmetric : SymmetricOperator E V := (symmetric_product E U Z (mirror_symmetric E G D pG bD c) (code_symmetric E G D pG bD c a a1 a2) (mirror_with_code E G D pG bD c a a1 a2)) ;
+Schema digit_with_mirrored : Commute (vectors E) G V :=
+  (fn (x : Vec) => eq_trans Vec (G (U (Z x))) (U (G (Z x))) (U (Z (G x))) ((commutes_with_mirror E G D pG bD c G sG (fn (x : Vec) => refl (G (G x)))) (Z x)) (eq_map Vec Vec (v. U v) (G (Z x)) (Z (G x)) ((digit_with_code E G D pG bD c a a1 a2) x))) ;
+Schema mirrored_square (x : Vec) : V (V x) = Z (Z x) :=
+  (eq_trans Vec (U (Z (U (Z x)))) (U (U (Z (Z x)))) (Z (Z x)) (eq_map Vec Vec (v. U v) (Z (U (Z x))) (U (Z (Z x))) (eq_sym Vec (U (Z (Z x))) (Z (U (Z x))) ((mirror_with_code E G D pG bD c a a1 a2) (Z x)))) (mirror_twice E G D pG bD c (Z (Z x)))) ;
+# the two parts
+let q y := (sqnorm y) ;
+let v y := (formValue E D y) ;
+Schema mirror_keeps (y : Vec) (e : G y = y) : U y = y := (eq_trans Vec (vsub E (G y + G y) y) (vsub E (y + y) y) y (eq_map Vec Vec (v. vsub E (v + v) y) (G y) y e) (calc (y + y) - y = y by algebra)) ;
+Schema mirrored_where_one (y : Vec) (e : G y = y) : V y = vsub E (y + y + D y) (complex a \Scaling y) :=
+  (eq_trans Vec (U (Z y)) (Z (U y)) (vsub E (y + y + D y) (complex a \Scaling y)) ((mirror_with_code E G D pG bD c a a1 a2) y)
+    (eq_trans Vec (Z (U y)) (Z y) (vsub E (y + y + D y) (complex a \Scaling y)) (eq_map Vec Vec (v. Z v) (U y) y (mirror_keeps E G D pG bD c a a1 a2 y e)) (eq_map Vec Vec (v. vsub E (v + v + D y) (complex a \Scaling y)) (G y) y e))) ;
+Schema digit_of_code_zero (y : Vec) (e : G y = 0) : G (Z y) = 0 := (eq_trans Vec (G (Z y)) (Z (G y)) 0 ((digit_with_code E G D pG bD c a a1 a2) y) (eq_trans Vec (Z (G y)) (Z 0) 0 (eq_map Vec Vec (v. Z v) (G y) 0 e) (symmetric_at_zero E Z (code_symmetric E G D pG bD c a a1 a2)))) ;
+Schema nothing_less (d w : Vec) : 0 + 0 - (0 + 0 + d - w) = w - d := (calc 0 + 0 - (0 + 0 + d - w) = w - d by algebra) ;
+Schema mirrored_where_zero (y : Vec) (e : G y = 0) : V y = vsub E (complex a \Scaling y) (D y) :=
+  (eq_trans Vec (vsub E (G (Z y) + G (Z y)) (Z y)) (vsub E (0 + 0) (vsub E (0 + 0 + D y) (complex a \Scaling y))) (vsub E (complex a \Scaling y) (D y))
+    (eq_map2 Vec Vec Vec (u. v. vsub E (u + u) (vsub E (v + v + D y) (complex a \Scaling y))) (G (Z y)) 0 (G y) 0 (digit_of_code_zero E G D pG bD c a a1 a2 y e) e)
+    (nothing_less E G D pG bD c a a1 a2 (D y) (complex a \Scaling y))) ;
+Schema multiple_value (y : Vec) : formValue E Mul y =_R a *_R q y := (eq_trans Real (formValue E Mul y) (a *_R formValue E one y) (a *_R q y) (form_value_multiple E a one (fst (positive_identity E)) y) (eq_map Real Real (r. a *_R r) (formValue E one y) (q y) (form_value_identity E y))) ;
+Schema value_where_kept (y : Vec) (e : G y = y) : 0_R <=_R formValue E V y :=
+  (transport Real (r. 0_R <=_R r) (q y +_R q y +_R v y -_R a *_R q y) (formValue E V y)
+    (eq_sym Real (formValue E V y) (q y +_R q y +_R v y -_R a *_R q y)
+      (eq_trans Real (formValue E V y) (formValue E (fn (y : Vec) => vsub E (one y + one y + D y) (Mul y)) y) (q y +_R q y +_R v y -_R a *_R q y) (same_form_value E V (fn (y : Vec) => vsub E (one y + one y + D y) (Mul y)) y (mirrored_where_one E G D pG bD c a a1 a2 y e)) (calc formValue E (fn (y : Vec) => vsub E (one y + one y + D y) (Mul y)) y
+        =_R formValue E (fn (y : Vec) => one y + one y + D y) y -_R formValue E Mul y by form_value_minus E (fn (y : Vec) => one y + one y + D y) Mul (symmetric_plus E (fn (y : Vec) => one y + one y) D (symmetric_plus E one one (fst (positive_identity E)) (fst (positive_identity E))) sD) (multiple_symmetric E G D pG bD c a a1 a2) y
+        =_R formValue E (fn (y : Vec) => one y + one y) y +_R v y -_R formValue E Mul y by form_value_plus E (fn (y : Vec) => one y + one y) D (symmetric_plus E one one (fst (positive_identity E)) (fst (positive_identity E))) sD y
+        =_R formValue E one y +_R formValue E one y +_R v y -_R formValue E Mul y by form_value_plus E one one (fst (positive_identity E)) (fst (positive_identity E)) y
+        =_R q y +_R q y +_R v y -_R formValue E Mul y by eq_map Real Real (r. r +_R r) (formValue E one y) (q y) (form_value_identity E y)
+        =_R q y +_R q y +_R v y -_R a *_R q y by multiple_value E G D pG bD c a a1 a2 y)))
+    (read_where_one Reals (v y) (q y) a (fst ((snd bD) y)) (square_nonneg E y) a2)) ;
+Schema value_where_removed (y : Vec) (e : G y = 0) : 0_R <=_R formValue E V y :=
+  (transport Real (r. 0_R <=_R r) (a *_R q y -_R v y) (formValue E V y)
+    (eq_sym Real (formValue E V y) (a *_R q y -_R v y)
+      (eq_trans Real (formValue E V y) (formValue E (fn (y : Vec) => vsub E (Mul y) (D y)) y) (a *_R q y -_R v y) (same_form_value E V (fn (y : Vec) => vsub E (Mul y) (D y)) y (mirrored_where_zero E G D pG bD c a a1 a2 y e)) (calc formValue E (fn (y : Vec) => vsub E (Mul y) (D y)) y
+        =_R formValue E Mul y -_R v y by form_value_minus E Mul D (multiple_symmetric E G D pG bD c a a1 a2) sD y
+        =_R a *_R q y -_R v y by multiple_value E G D pG bD c a a1 a2 y)))
+    (read_where_zero Reals (v y) (q y) a (snd ((snd bD) y)) (square_nonneg E y) a1)) ;
+Schema mirrored_positive : IsPositive E V :=
+  (positive_from_parts E G V pG (mirrored_symmetric E G D pG bD c a a1 a2) (digit_with_mirrored E G D pG bD c a a1 a2)
+    (fn (x : Vec) => value_where_removed E G D pG bD c a a1 a2 (vsub E x (G x)) (eq_trans Vec (G (vsub E x (G x))) (vsub E (G x) (G (G x))) 0 (symmetric_sub E G sG x (G x)) (nothing_remains E (G x) (G (G x)) (G x) (refl (G x)) ((snd pG) x))))
+    (fn (x : Vec) => value_where_kept E G D pG bD c a a1 a2 (G x) ((snd pG) x))) ;
+# See the head of the file.
+Schema mirrored_is_modulus : IsPositiveRoot E (fn (x : Vec) => Z (Z x)) V :=
+  (both (IsPositive E V) (Forall (x : Vec) -> V (V x) = Z (Z x)) (mirrored_positive E G D pG bD c a a1 a2) (fn (x : Vec) => mirrored_square E G D pG bD c a a1 a2 x)) ;
+End ;
+# See the head of the file.
+let two := (1_R +_R 1_R) ;
+Schema difference_of_codes (s x : Vec) : vsub E (vsub E s (complex 1_R \Scaling x)) (vsub E s (complex two \Scaling x)) = x :=
+  (eq_trans Vec (vsub E (vsub E s (complex 1_R \Scaling x)) (vsub E s (complex two \Scaling x))) (vsub E (vsub E s x) (vsub E s (x + x))) x
+    (eq_map2 Vec Vec Vec (u. v. vsub E (vsub E s u) (vsub E s v)) (complex 1_R \Scaling x) x (complex two \Scaling x) (x + x) (scale_one E x)
+      (eq_trans Vec (complex two \Scaling x) (complex 1_R \Scaling x + complex 1_R \Scaling x) (x + x) (sum_of_real_multiples E 1_R 1_R x) (eq_map Vec Vec (v. v + v) (complex 1_R \Scaling x) x (scale_one E x))))
+    (calc (s - x) - (s - (x + x)) = x by algebra)) ;
+Schema digit_is_read (x : Vec) : complex (fhalf Reals) \Scaling (vsub E ((mirroredCode E G D 1_R) x) ((mirroredCode E G D two) x) + x) = G x :=
+  (eq_trans Vec (complex (fhalf Reals) \Scaling (vsub E ((mirroredCode E G D 1_R) x) ((mirroredCode E G D two) x) + x)) (complex (fhalf Reals) \Scaling (G x + G x)) (G x)
+    (eq_map Vec Vec (v. complex (fhalf Reals) \Scaling v) (vsub E ((mirroredCode E G D 1_R) x) ((mirroredCode E G D two) x) + x) (G x + G x)
+      (eq_trans Vec (vsub E ((mirroredCode E G D 1_R) x) ((mirroredCode E G D two) x) + x) (U x + x) (G x + G x)
+        (eq_map Vec Vec (v. v + x) (vsub E ((mirroredCode E G D 1_R) x) ((mirroredCode E G D two) x)) (U x)
+          (eq_trans Vec (vsub E (U ((codeLess E G D 1_R) x)) (U ((codeLess E G D two) x))) (U (vsub E ((codeLess E G D 1_R) x) ((codeLess E G D two) x))) (U x)
+            (eq_sym Vec (U (vsub E ((codeLess E G D 1_R) x) ((codeLess E G D two) x))) (vsub E (U ((codeLess E G D 1_R) x)) (U ((codeLess E G D two) x))) (symmetric_sub E U (mirror_symmetric E G D pG bD c) ((codeLess E G D 1_R) x) ((codeLess E G D two) x)))
+            (eq_map Vec Vec (v. U v) (vsub E ((codeLess E G D 1_R) x) ((codeLess E G D two) x)) x (difference_of_codes E G D pG bD c (G x + G x + D x) x))))
+        (calc (G x + G x - x) + x = G x + G x by algebra)))
+    (halve_doubled E (G x))) ;
+End ;
+End ;

@@ -1,0 +1,154 @@
+# Geodesics for all times, and their parts: Bär, Differential Geometry, used in the proof of Theorem 5.3.2.
+#
+#   EndlessGeodesic W A X V      X is a geodesic with the velocity V for all times
+#   laterBy X t                  the path r -> X(t + r)
+#
+# Main statements:
+#   exponential_endless          if exp_p is defined on all vectors, t -> exp_p(t v) is an endless geodesic
+#   exponential_on_endless       exp_{X(t)}(h V(t)) = X(t + h)
+#   endless_piece                for the speed 1 the part of X from a to b has the length b - a
+#
+# Premises: excluded middle, the supremum law, unique choice, and that E is complete and like a space of finite dimension.
+use "ray_lands.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# Example: X(u) = p + u v and V(u) = v in R^n with A = 0.
+# Counterexample: X(u) = u v on the plane without the point 0: X(0) is not in W.
+abbrevFm EndlessGeodesic (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (X V : Path K E) :=
+  (Forall (u : Scalar) ->
+    Both (W (X u)) (Both (HasSlopeAt K E X u (V u)) (HasSlopeAt K E V u (A (vpair K E E (X u) (V u)))))) ;
+# Example: X(u) = u^2 and t = 1: r -> (1 + r)^2.
+abbrevTerm laterBy (X : Path K E) (t : Scalar) : Path K E := (fn (r : Scalar) => X (t + r)) ;
+Schema moved_time_slope (t r : Scalar) : HasSlopeAt K (fieldNormed K) (fn (r : Scalar) => t + r) r 1 :=
+  (both (IsLinear K (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) 1))
+    (SmallRemainder K (fieldNormed K) (fieldNormed K) (fn (r : Scalar) => t + r) r (multiples K (fieldNormed K) 1))
+    (multiples_linear K (fieldNormed K) 1)
+    (small_of_zero K (fieldNormed K) (fieldNormed K) (fn (r : Scalar) => t + r) r (multiples K (fieldNormed K) 1)
+      (y. (calc t + y - (t + r) - (y - r) * 1 = 0 by algebra)))) ;
+Schema later_slope (X : Path K E) (t r : Scalar) (v : Vec E) (h : HasSlopeAt K E X (t + r) v) : HasSlopeAt K E (laterBy K E X t) r v :=
+  (transport (Vec E) (z. HasSlopeAt K E (laterBy K E X t) r z) (1 \Scaling_E v) v (one_scaled K E v)
+    (slope_through K (fieldNormed K) E X (fn (r : Scalar) => t + r) r (multiples K E v) h (snd (multiples_bounded_map K E v)) 1
+      (moved_time_slope K E t r))) ;
+Schema endless_later (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (X V : Path K E) (h : EndlessGeodesic K E W A X V) (t : Scalar)
+    : EndlessGeodesic K E W A (laterBy K E X t) (laterBy K E V t) :=
+  (fn (u : Scalar) =>
+    (proof
+       show
+         (Both (W (X (t + u)))
+            (Both (HasSlopeAt K E (laterBy K E X t) u (V (t + u)))
+               (HasSlopeAt K E (laterBy K E V t) u (A (vpair K E E (X (t + u)) (V (t + u)))))))
+ by (fst (h (t + u)))
+ and (later_slope K E X t u (V (t + u)) (fst (snd (h (t + u)))))
+ and (later_slope K E V t u (A (vpair K E E (X (t + u)) (V (t + u)))) (snd (snd (h (t + u))))) qed)) ;
+Schema endless_rescaled (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (X V : Path K E)
+    (h : EndlessGeodesic K E W A X V) (c : Scalar) : EndlessGeodesic K E W A (rescaled K E X c) (rescaledVelocity K E V c) :=
+  (fn (u : Scalar) =>
+    (both (W (X (c * u)))
+      (Both (HasSlopeAt K E (rescaled K E X c) u (c \Scaling_E V (c * u)))
+        (HasSlopeAt K E (rescaledVelocity K E V c) u (A (vpair K E E (X (c * u)) (c \Scaling_E V (c * u))))))
+      (fst (h (c * u)))
+      (rescaled_at K E W A s X V c u (X (c * u)) (fst (h (c * u))) (V (c * u)) (fst (snd (h (c * u)))) (snd (snd (h (c * u))))))) ;
+Schema below_zero_one : 0 - 1 < 0 := fbelow K 0 1 (fzero_lt_one K) ;
+Schema one_below_two : 1 < 1 + 1 :=
+  (flt_eq K (1 + 0) 1 (1 + 1) (1 + 1) (calc 1 + 0 = 1 by algebra) (refl (1 + 1)) (flt_add_left K 0 1 1 (fzero_lt_one K))) ;
+Schema landing_on_endless (W : Sets (Vec E)) (G : ConnectionMap K E) (k : IsConnectionMap K E W G) (X V : Path K E)
+    (h : EndlessGeodesic K E W (acceleration K E G) X V) (t c : Scalar) : IsLandingAt K E W G (X t) (c \Scaling_E V t) (X (t + c)) :=
+  proof
+    let Y := (rescaled K E (laterBy K E X t) c)
+    let U := (rescaledVelocity K E (laterBy K E V t) c)
+    have geo : EndlessGeodesic K E W (acceleration K E G) (rescaled K E (laterBy K E X t) c) (rescaledVelocity K E (laterBy K E V t) c) by
+      endless_rescaled K E W (acceleration K E G) (acceleration_spray K E W G k) (laterBy K E X t) (laterBy K E V t)
+        (endless_later K E W (acceleration K E G) X V h t) c
+    have zero : t + c * 0 = t by algebra
+    have one' : t + c * 1 = t + c by algebra
+    have all : RayTo K E W (acceleration K E G) (X t) (c \Scaling_E V t) (X (t + c)) Y U (0 - 1) (1 + 1) by
+      (proof
+         show
+           (Both (Both (Both (0 - 1 < 0) (1 < 1 + 1)) (IsGeodesic K E W (acceleration K E G) Y U (0 - 1) (1 + 1)))
+              (Both (Both (Y 0 =_E X t) (U 0 =_E c \Scaling_E V t)) (Y 1 =_E X (t + c))))
+ by (both (Both (0 - 1 < 0) (1 < 1 + 1)) (IsGeodesic K E W (acceleration K E G) Y U (0 - 1) (1 + 1))
+          (both (0 - 1 < 0) (1 < 1 + 1) (below_zero_one K E) (one_below_two K E))
+          (fn (u : Scalar) (i : 0 - 1 < u) (j : u < 1 + 1) => geo u))
+ and (both (Y 0 =_E X t) (U 0 =_E c \Scaling_E V t) (eq_map Scalar (Vec E) (z. X z) (t + c * 0) t zero)
+            (eq_map Scalar (Vec E) (z. c \Scaling_E V z) (t + c * 0) t zero))
+ and (eq_map Scalar (Vec E) (z. X z) (t + c * 1) (t + c) one') qed)
+    show IsLandingAt K E W G (X t) (c \Scaling_E V t) (X (t + c)) by
+      (exists_intro (c'. (Exists (d : Path K E) (a b : Scalar) * RayTo K E W (acceleration K E G) (X t) (c \Scaling_E V t) (X (t + c)) c' d a b)) Y
+        (exists_intro (d. (Exists (a b : Scalar) * RayTo K E W (acceleration K E G) (X t) (c \Scaling_E V t) (X (t + c)) Y d a b)) U
+          (exists_intro (a. (Exists (b : Scalar) * RayTo K E W (acceleration K E G) (X t) (c \Scaling_E V t) (X (t + c)) Y U a b)) (0 - 1)
+            (exists_intro (b. RayTo K E W (acceleration K E G) (X t) (c \Scaling_E V t) (X (t + c)) Y U (0 - 1) b) (1 + 1) all))))
+  qed ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) ;
+open normed_signs K ;
+
+Schema exponential_endless (B : IsBanach K E) (uc : AllUniqueChoice K)
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (A : Fun K (normedProduct K E E) E)
+    (h : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A) (s : IsSpray K E W A) (p : Vec E) (ip : W p) (e : Fun K E E)
+    (x : IsExpMap K E W A p e) (sm : IsSmooth K E E (ExpSet K E W A p) e) (all : (Forall (v : Vec E) -> (ExpSet K E W A p) v)) (v : Vec E)
+    : (Exists (V : Path K E) * Both (EndlessGeodesic K E W A (rayPath K E e v) V) (V 0 =_E v)) :=
+  (exists_elim
+    (D. d. (exists_intro (V. Both (EndlessGeodesic K E W A (rayPath K E e v) V) (V 0 =_E v)) (rayPath K E (along K E E E D v) v)
+        (both (EndlessGeodesic K E W A (rayPath K E e v) (rayPath K E (along K E E E D v) v)) ((rayPath K E (along K E E E D v) v) 0 =_E v)
+          (fn (u : Scalar) => ray_moves em K E complete hE B uc W o A h s p e x sm D (fst d) v u (all (u \Scaling_E v)))
+          (starts_with_velocity em K E complete hE B uc W o A h s p ip e x D (fst d) v))))
+    (sm one)) ;
+Schema exponential_of_landing (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E) (k : IsConnectionMap K E W G) (p v q : Vec E)
+    (e : Fun K E E) (x : IsExpMap K E W (acceleration K E G) p e) (l : IsLandingAt K E W G p v q) : e v =_E q :=
+  (exists_elim
+    (c. l1. (exists_elim
+        (c'. l2. (exists_elim
+            (a. l3. (exists_elim
+                (b. y. (exists_elim
+                    (C. r1. (exists_elim
+                        (N. r. (eq_trans (Vec E) (e v) (c 1) q
+                            (transport (Vec E) (z. e z =_E c 1) (c' 0) v (snd (fst (snd y)))
+                              (landing_unique em K E complete W (acceleration K E G)
+                                (spray_tame em K E complete hE W o (acceleration K E G) (acceleration_smooth K E (snd (snd hE)) W o G k))
+                                p (c' 0) (vpair K E E (c 1) (c' 1)) e x
+                                (transport (Vec E)
+                                   (z. Lands K E W (acceleration K E G) z (c' 0) (vpair K E E (c 1) (c' 1))) (c 0) p
+                                   (fst (fst (snd y)))
+                                  (runs_by K (normedProduct K E E) (cylinder K E E W) (sprayField K E (acceleration K E G)) 0 1
+                                    (vpair K E E (c 0) (c' 0)) (vpair K E E (c 1) (c' 1)) (pathPair K E c c') C N r))))
+                            (snd (snd y))))
+                        r1))
+                    (geodesic_lands em K E complete hE W (acceleration K E G) (acceleration_smooth K E (snd (snd hE)) W o G k) c c' a b
+                      (snd (fst y)) (fst (fst (fst y))) (snd (fst (fst y))))))
+                l3))
+            l2))
+        l1))
+    l) ;
+Schema exponential_on_endless (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E) (k : IsConnectionMap K E W G) (X V : Path K E)
+    (h : EndlessGeodesic K E W (acceleration K E G) X V) (t : Scalar) (e : Fun K E E) (x : IsExpMap K E W (acceleration K E G) (X t) e) (c : Scalar)
+    : e (c \Scaling_E V t) =_E X (t + c) :=
+  (exponential_of_landing em K E complete hE W o G k (X t) (c \Scaling_E V t) (X (t + c)) e x (landing_on_endless K E W G k X V h t c)) ;
+
+Schema endless_speed (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E) (g : (Pi (x v w : Vec E) -> Scalar))
+    (m : IsMetric K E W g) (n : IsMetricConnection K E W g G) (X V : Path K E) (h : EndlessGeodesic K E W (acceleration K E G) X V) (t : Scalar)
+    (t0 : 0 <= t) : (speedSquare K E g X V) t = (speedSquare K E g X V) 0 :=
+  (geodesic_speed_same em K E complete hE W o G g m n X V (0 - 1) (t + 1) (fn (u : Scalar) (i : 0 - 1 < u) (j : u < t + 1) => h u) 0 t
+    (below_zero_one K E) (above_zero_next K E t t0) (flt_le_trans K (0 - 1) 0 t (below_zero_one K E) t0)
+    (flt_eq K (t + 0) t (t + 1) (t + 1) (calc t + 0 = t by algebra) (refl (t + 1)) (flt_add_left K 0 1 t (fzero_lt_one K)))) ;
+Schema endless_piece (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E) (k : IsConnectionMap K E W G)
+    (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g) (n : IsMetricConnection K E W g G) (X V : Path K E)
+    (h : EndlessGeodesic K E W (acceleration K E G) X V) (one' : (speedSquare K E g X V) 0 = 1) (a b : Scalar) (a0 : 0 <= a) (ab : a <= b)
+    : CurvePiece K E W g (X a) (X b) (b - a) :=
+  (transport Scalar (z. CurvePiece K E W g (X a) (X z) (b - a)) (a + (b - a)) b (calc a + (b - a) = b by algebra)
+    (radial_piece em K E complete hE W o G k g m n (X a) ((b - a) \Scaling_E V a) (X (a + (b - a)))
+      (landing_on_endless K E W G k X V h a (b - a)) (b - a) (fsub_nonneg K a b ab)
+      (eq_sym Scalar (((g (X a)) ((b - a) \Scaling_E V a)) ((b - a) \Scaling_E V a)) ((b - a) * (b - a))
+        (eq_trans Scalar (((g (X a)) ((b - a) \Scaling_E V a)) ((b - a) \Scaling_E V a)) ((b - a) * ((b - a) * (((g (X a)) (V a)) (V a))))
+          ((b - a) * (b - a))
+          (scaled_square K E W g m (X a) (fst (h a)) (b - a) (V a))
+          (eq_trans Scalar ((b - a) * ((b - a) * (((g (X a)) (V a)) (V a)))) ((b - a) * ((b - a) * 1)) ((b - a) * (b - a))
+            (eq_map Scalar Scalar (z. (b - a) * ((b - a) * z)) (((g (X a)) (V a)) (V a)) 1
+              (eq_trans Scalar (((g (X a)) (V a)) (V a)) ((speedSquare K E g X V) 0) 1
+                 (endless_speed em K E complete hE W o G g m n X V h a a0) one'))
+            (calc (b - a) * ((b - a) * 1) = (b - a) * (b - a) by algebra)))))) ;
+
+End ;

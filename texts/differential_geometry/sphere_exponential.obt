@@ -1,0 +1,495 @@
+# The exponential map of the unit sphere: Bär, Differential Geometry, Example 2.6.29.
+#
+# How to read the names:
+#   IsRootFunction      rt(t) is the root of |t|. Such a function exists by the supremum law and unique choice (root_function in distance_topology.obt)
+#   sphereExponential   exp_p(x) = cos|x| p + (sin|x| / |x|) x, where |x| is the root of B(x, x)
+#   oppositeRate        the linear map u -> -(B(x, u) / P^2) x, for P = pi
+#   h + h               pi, where h is the first zero of the cosine (IsQuarterTurn in cosine_laws.obt)
+#
+# Main statements, for a positive definite form B on a space like K^n and the sphere B(x, x) = 1:
+#   exponential_is_geodesic_end     exp_p(t v) is the point at the time t of the geodesic from p with the velocity v, for a tangent vector v of the length 1 and t >= 0
+#   exponential_at_half_turn        exp_p(x) = -p for each vector x of the length pi
+#   sphere_exponential_derivative   the derivative of exp_p at such an x is oppositeRate
+#   sphere_exponential_kernel       its kernel consists of the vectors orthogonal to x
+#   kernel_and_multiple             each vector is a multiple of x plus a vector of the kernel: the kernel has one dimension less than the tangent space
+#
+# The proof of the derivative: exp_p(x) = C(q) p + S(q) x with q = B(x, x), C(s) = cos(root s) and S(s) = sin(root s) / root s. At s = pi^2 the slope of C is 0, S is 0
+# and the slope of S is -1 / (2 pi^2).
+# Compared with the notes, which state the kernel without a proof: exp_p is defined by its formula on the whole space, and a tangent vector at p is one that is
+# orthogonal to p. The derivative here restricts to the tangent space.
+# Premises: excluded middle, the supremum law.
+use "level_normal.obt";
+use "polar_coordinates.obt";
+use "sphere_diameter.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# rt(t) is the root of |t|.
+# Example: rt(4) = 2 and rt(-4) = 2. Counterexample: rt(t) = t / 2, which is right for t = 4 and t = 0 only.
+abbrevFm IsRootFunction (rt : Path K (fieldNormed K)) := (Forall (t : Scalar) -> Both (0 <= rt t) (rt t * rt t = |t|)) ;
+# ---- the slopes of the root and of the inverse ----
+Schema root_rest (s P j : Scalar) (e : (P + P) * j = 1) : s - P - (s * s - P * P) * j = -(j * ((s - P) * (s - P))) :=
+  (by_one K (s - P - (s * s - P * P) * j) (-(j * ((s - P) * (s - P)))) (s - P) 1 ((P + P) * j) (eq_sym Scalar ((P + P) * j) 1 e)
+    (calc s - P - (s * s - P * P) * j + (s - P) * ((P + P) * j) = -(j * ((s - P) * (s - P))) + (s - P) * 1 by algebra)) ;
+Schema root_gap (s P : Scalar) (s0 : 0 <= s) (P0 : 0 < P) : |s - P| <= inv P * |s * s - P * P| :=
+  proof
+    have pp : P * |s - P| <= |s * s - P * P| by
+      (fle_eq K (P * |s - P|) (P * |s - P|) (|s + P| * |s - P|) (|s * s - P * P|) (refl (P * |s - P|))
+        (eq_trans Scalar (|s + P| * |s - P|) (|(s + P) * (s - P)|) (|s * s - P * P|)
+          (eq_sym Scalar (|(s + P) * (s - P)|) (|s + P| * |s - P|) (fabs_mul K (s + P) (s - P)))
+          (eq_map Scalar Scalar (z. |z|) ((s + P) * (s - P)) (s * s - P * P) (calc (s + P) * (s - P) = s * s - P * P by algebra)))
+        (fle_eq K (|s - P| * P) (P * |s - P|) (|s - P| * |s + P|) (|s + P| * |s - P|) (calc |s - P| * P = P * |s - P| by algebra)
+          (calc |s - P| * |s + P| = |s + P| * |s - P| by algebra) (fmul_le K P (|s + P|) (|s - P|) (fabs_nonneg K (s - P))
+          (fle_trans K P (s + P) (|s + P|) (fle_eq K (0 + P) P (s + P) (s + P) (calc 0 + P = P by algebra) (refl (s + P)) (fle_add K 0 s P s0))
+            (fle_abs K (s + P))))))
+    show (|s - P| <= inv P * |s * s - P * P|) by
+      (fle_eq K (inv P * (P * |s - P|)) (|s - P|) (inv P * |s * s - P * P|) (inv P * |s * s - P * P|)
+        (by_one K (inv P * (P * |s - P|)) (|s - P|) (|s - P|) (inv P * P) 1 (finv_left K P (fpos_ne_zero K P P0))
+          (calc inv P * (P * |s - P|) + |s - P| * 1 = |s - P| + |s - P| * (inv P * P) by algebra)) (refl (inv P * |s * s - P * P|))
+        (fmul_le K (P * |s - P|) (|s * s - P * P|) (inv P) (fst (finv_pos K P P0)) pp))
+  qed ;
+Schema root_error (rt : Path K (fieldNormed K)) (h : IsRootFunction K rt) (P : Scalar) (P0 : 0 < P) (e : rt (P * P) = P)
+  (y : Scalar) (l : |y - P * P| <= P * P) (jj : (P + P) * inv (P + P) = 1) (j0 : 0 <= inv (P + P)) (i0 : 0 <= inv P) :
+  |rt y - rt (P * P) - (y - P * P) * inv (P + P)| <= inv (P + P) * (inv P * inv P) * (|y - P * P| * |y - P * P|) :=
+  proof
+    have y0 : 0 <= y by fle_eq K (P * P - (P * P)) 0 (P * P - (P * P - y)) y (calc P * P - (P * P) = 0 by algebra) (calc P * P - (P * P - y) = y by algebra)
+      (fle_eq K (-(P * P) + P * P) (P * P - (P * P)) (-(P * P - y) + P * P) (P * P - (P * P - y)) (calc -(P * P) + P * P = P * P - (P * P) by algebra)
+        (calc -(P * P - y) + P * P = P * P - (P * P - y) by algebra) (fle_add K (-(P * P)) (-(P * P - y)) (P * P) (fle_neg K (P * P - y) (P * P)
+          (fle_trans K (P * P - y) (|y - P * P|) (P * P) (fle_eq K (P * P - y) (P * P - y) (| -(y - P * P)|) (|y - P * P|) (refl (P * P - y))
+            (fabs_neg K (y - P * P))
+            (fle_eq K (-(y - P * P)) (P * P - y) (| -(y - P * P)|) (| -(y - P * P)|) (calc -(y - P * P) = P * P - y by algebra) (refl (| -(y - P * P)|))
+              (fle_abs K (-(y - P * P))))) l))))
+    have sq : rt y * rt y = y by eq_trans Scalar (rt y * rt y) (|y|) y (snd (h y)) (fabs_of_nonneg K y y0)
+    let s := rt y
+    let d := (s * s - P * P)
+    have gap : |s - P| <= inv P * |d| by root_gap K s P (fst (h y)) P0
+    have two : |s - P| * |s - P| <= inv P * |d| * (inv P * |d|) by fmul_le_both K (|s - P|) (inv P * |d|) (|s - P|) (inv P * |d|) (fabs_nonneg K (s - P)) gap
+      (fabs_nonneg K (s - P)) gap
+    have same : |s - P - d * inv (P + P)| = inv (P + P) * (|s - P| * |s - P|) by
+      eq_trans Scalar (|s - P - d * inv (P + P)|) (|inv (P + P) * ((s - P) * (s - P))|) (inv (P + P) * (|s - P| * |s - P|))
+        (eq_trans Scalar (|s - P - d * inv (P + P)|) (| -(inv (P + P) * ((s - P) * (s - P)))|) (|inv (P + P) * ((s - P) * (s - P))|)
+          (eq_map Scalar Scalar (z. |z|) (s - P - d * inv (P + P)) (-(inv (P + P) * ((s - P) * (s - P)))) (root_rest K s P (inv (P + P)) jj))
+            (fabs_neg K (inv (P + P) * ((s - P) * (s - P)))))
+        (eq_trans Scalar (|inv (P + P) * ((s - P) * (s - P))|) (inv (P + P) * ((s - P) * (s - P))) (inv (P + P) * (|s - P| * |s - P|))
+          (fabs_of_nonneg K (inv (P + P) * ((s - P) * (s - P))) (fmul_nonneg K (inv (P + P)) ((s - P) * (s - P)) j0 (fsquare_nonneg K (s - P))))
+          (eq_map Scalar Scalar (z. inv (P + P) * z) ((s - P) * (s - P)) (|s - P| * |s - P|)
+            (eq_sym Scalar (|s - P| * |s - P|) ((s - P) * (s - P)) (fabs_square K (s - P)))))
+    have bound : |s - P - d * inv (P + P)| <= inv (P + P) * (inv P * inv P) * (|d| * |d|) by
+      (fle_eq K (inv (P + P) * (|s - P| * |s - P|)) (|s - P - d * inv (P + P)|) (inv (P + P) * (inv P * |d| * (inv P * |d|)))
+        (inv (P + P) * (inv P * inv P) * (|d| * |d|))
+        (eq_sym Scalar (|s - P - d * inv (P + P)|) (inv (P + P) * (|s - P| * |s - P|)) same)
+        (calc inv (P + P) * (inv P * |d| * (inv P * |d|)) = inv (P + P) * (inv P * inv P) * (|d| * |d|) by algebra)
+          (fmul_le K (|s - P| * |s - P|) (inv P * |d| * (inv P * |d|)) (inv (P + P)) j0 two))
+    show (|rt y - rt (P * P) - (y - P * P) * inv (P + P)| <= inv (P + P) * (inv P * inv P) * (|y - P * P| * |y - P * P|)) by
+      (fle_eq K (|s - P - d * inv (P + P)|) (|rt y - rt (P * P) - (y - P * P) * inv (P + P)|) (inv (P + P) * (inv P * inv P) * (|d| * |d|))
+        (inv (P + P) * (inv P * inv P) * (|y - P * P| * |y - P * P|))
+        (eq_map2 Scalar Scalar Scalar (u. v. |s - u - (v - P * P) * inv (P + P)|) P (rt (P * P)) (s * s) y (eq_sym Scalar (rt (P * P)) P e) sq)
+        (eq_map Scalar Scalar (v. inv (P + P) * (inv P * inv P) * (|v - P * P| * |v - P * P|)) (s * s) y sq) bound)
+  qed ;
+# If rt(t) is the root of |t|, the slope of rt at P^2 is 1 / (2 P), for P > 0.
+Schema root_slope (rt : Path K (fieldNormed K)) (h : IsRootFunction K rt) (P : Scalar) (P0 : 0 < P) (e : rt (P * P) = P) :
+  HasSlopeAt K (fieldNormed K) rt (P * P) (inv (P + P)) :=
+  proof
+    have pp : 0 < P * P by fmul_pos K P P P0 P0
+    have dd : 0 < P + P by flt_le_trans K 0 P (P + P) P0 (fle_eq K (0 + P) P (P + P) (P + P) (calc 0 + P = P by algebra) (refl (P + P))
+      (fle_add K 0 P P (fst P0)))
+    have i0 : 0 <= inv P by fst (finv_pos K P P0)
+    have j0 : 0 <= inv (P + P) by fst (finv_pos K (P + P) dd)
+    have jj : (P + P) * inv (P + P) = 1 by finv_right K (P + P) (fpos_ne_zero K (P + P) dd)
+    show (HasSlopeAt K (fieldNormed K) rt (P * P) (inv (P + P))) by
+      (slope_by_squares K rt (P * P) (inv (P + P)) (P * P) pp (inv (P + P) * (inv P * inv P))
+        (fmul_nonneg K (inv (P + P)) (inv P * inv P) j0 (fmul_nonneg K (inv P) (inv P) i0 i0))
+        (fn (y : Scalar) (l : |y - P * P| <= P * P) => (root_error K rt h P P0 e y l jj j0 i0)))
+  qed ;
+# The slope of 1 / t at P > 0 is -1 / P^2.
+Schema inverse_rest (t v P i : Scalar) (e : t * v = 1) (d : P * i = 1) : v - i - (t - P) * (-(i * i)) = v * (i * i) * ((t - P) * (t - P)) :=
+  (by_two K (v - i - (t - P) * (-(i * i))) (v * (i * i) * ((t - P) * (t - P))) (P * i * i + P * i * i - t * i * i) (t * v) 1 e (i - (v + v) - v * (P * i - 1))
+    (P * i) 1 d
+    (calc v - i - (t - P) * (-(i * i)) + (P * i * i + P * i * i - t * i * i) * 1 + (i - (v + v) - v * (P * i - 1)) * 1
+      = v * (i * i) * ((t - P) * (t - P)) + (P * i * i + P * i * i - t * i * i) * (t * v) + (i - (v + v) - v * (P * i - 1)) * (P * i) by algebra)) ;
+Schema above_half (t P : Scalar) (l : |t - P| <= half * P) : half * P <= t :=
+  (fle_eq K (-(half * P) + P) (half * P) (-(P - t) + P) t (eq_trans Scalar (-(half * P) + P) (-(half * P) + (half * P + half * P)) (half * P)
+      (eq_map Scalar Scalar (z. -(half * P) + z) P (half * P + half * P) (eq_sym Scalar (half * P + half * P) P (fhalf_sum K P)))
+      (calc -(half * P) + (half * P + half * P) = half * P by algebra))
+    (calc -(P - t) + P = t by algebra) (fle_add K (-(half * P)) (-(P - t)) P (fle_neg K (P - t) (half * P)
+      (fle_trans K (P - t) (|t - P|) (half * P) (fle_eq K (-(t - P)) (P - t) (| -(t - P)|) (|t - P|) (calc -(t - P) = P - t by algebra) (fabs_neg K (t - P))
+        (fle_abs K (-(t - P)))) l)))) ;
+Schema inverses_ordered (x y : Scalar) (x0 : 0 < x) (l : x <= y) : inv y <= inv x :=
+  proof
+    have y0 : 0 < y by flt_le_trans K 0 x y x0 l
+    have xx : inv x * x = 1 by finv_left K x (fpos_ne_zero K x x0)
+    have yy : inv y * y = 1 by finv_left K y (fpos_ne_zero K y y0)
+    show (inv y <= inv x) by
+      (fle_eq K (inv y * inv x * x) (inv y) (inv y * inv x * y) (inv x)
+        (by_one K (inv y * inv x * x) (inv y) (inv y) (inv x * x) 1 xx (calc inv y * inv x * x + inv y * 1 = inv y + inv y * (inv x * x) by algebra))
+        (by_one K (inv y * inv x * y) (inv x) (inv x) (inv y * y) 1 yy (calc inv y * inv x * y + inv x * 1 = inv x + inv x * (inv y * y) by algebra))
+        (fmul_le K x y (inv y * inv x) (fmul_nonneg K (inv y) (inv x) (fst (finv_pos K y y0)) (fst (finv_pos K x x0))) l))
+  qed ;
+Schema inverse_error (P t : Scalar) (l : |t - P| <= half * P) (hp : 0 < half * P) (ii : P * inv P = 1) (I0 : 0 <= inv P * inv P) :
+  |inv t - inv P - (t - P) * (-(inv P * inv P))| <= inv (half * P) * (inv P * inv P) * (|t - P| * |t - P|) :=
+  proof
+    have low : half * P <= t by above_half K t P l
+    have t0 : 0 < t by flt_le_trans K 0 (half * P) t hp low
+    have v0 : 0 <= inv t by fst (finv_pos K t t0)
+    have big : inv t <= inv (half * P) by inverses_ordered K (half * P) t hp low
+    let q := ((t - P) * (t - P))
+    let w := (|t - P| * |t - P|)
+    have q0 : 0 <= q by fsquare_nonneg K (t - P)
+    have qw : w = q by fabs_square K (t - P)
+    show (|inv t - inv P - (t - P) * (-(inv P * inv P))| <= inv (half * P) * (inv P * inv P) * w) by
+      (fle_eq K (inv P * inv P * q * inv t) (|inv t - inv P - (t - P) * (-(inv P * inv P))|) (inv P * inv P * q * inv (half * P))
+        (inv (half * P) * (inv P * inv P) * w)
+        (eq_trans Scalar (inv P * inv P * q * inv t) (|inv P * inv P * q * inv t|) (|inv t - inv P - (t - P) * (-(inv P * inv P))|)
+          (eq_sym Scalar (|inv P * inv P * q * inv t|) (inv P * inv P * q * inv t) (fabs_of_nonneg K (inv P * inv P * q * inv t)
+            (fmul_nonneg K (inv P * inv P * q) (inv t) (fmul_nonneg K (inv P * inv P) q I0 q0) v0)))
+          (eq_map Scalar Scalar (z. |z|) (inv P * inv P * q * inv t) (inv t - inv P - (t - P) * (-(inv P * inv P)))
+            (eq_trans Scalar (inv P * inv P * q * inv t) (inv t * (inv P * inv P) * q) (inv t - inv P - (t - P) * (-(inv P * inv P)))
+              (calc inv P * inv P * q * inv t = inv t * (inv P * inv P) * q by algebra)
+              (eq_sym Scalar (inv t - inv P - (t - P) * (-(inv P * inv P))) (inv t * (inv P * inv P) * q)
+                (inverse_rest K t (inv t) P (inv P) (finv_right K t (fpos_ne_zero K t t0)) ii)))))
+        (eq_trans Scalar (inv P * inv P * q * inv (half * P)) (inv (half * P) * (inv P * inv P) * q) (inv (half * P) * (inv P * inv P) * w)
+          (calc inv P * inv P * q * inv (half * P) = inv (half * P) * (inv P * inv P) * q by algebra)
+          (eq_map Scalar Scalar (z. inv (half * P) * (inv P * inv P) * z) q w (eq_sym Scalar w q qw)))
+        (fmul_le K (inv t) (inv (half * P)) (inv P * inv P * q) (fmul_nonneg K (inv P * inv P) q I0 q0) big))
+  qed ;
+Schema inverse_slope (P : Scalar) (P0 : 0 < P) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => inv t) P (-(inv P * inv P)) :=
+  proof
+    have hp : 0 < half * P by fmul_pos K half P (fhalf_pos K) P0
+    have i0 : 0 <= inv P by fst (finv_pos K P P0)
+    have ii : P * inv P = 1 by finv_right K P (fpos_ne_zero K P P0)
+    have I0 : 0 <= inv P * inv P by fmul_nonneg K (inv P) (inv P) i0 i0
+    show (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => inv t) P (-(inv P * inv P))) by
+      (slope_by_squares K (fn (t : Scalar) => inv t) P (-(inv P * inv P)) (half * P) hp (inv (half * P) * (inv P * inv P))
+        (fmul_nonneg K (inv (half * P)) (inv P * inv P) (fst (finv_pos K (half * P) hp)) I0)
+        (fn (t : Scalar) (l : |t - P| <= half * P) => (inverse_error K P t l hp ii I0)))
+  qed ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema root_of_square (rt : Path K (fieldNormed K)) (isr : IsRootFunction K rt) (t : Scalar) (t0 : 0 <= t) : rt (t * t) = t :=
+  (same_root K (rt (t * t)) t (fst (isr (t * t))) t0 (eq_trans Scalar (rt (t * t) * rt (t * t)) (|t * t|) (t * t) (snd (isr (t * t)))
+    (fabs_of_nonneg K (t * t) (fsquare_nonneg K t)))) ;
+# ---- the slopes at a time P with sine 0 and cosine -1 ----
+Schema quotient_slope (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (P : Scalar) (P0 : 0 < P) (k0 : Si P = 0) (k1 : Co P = -1) :
+  HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => inv t * Si t) P (-(inv P)) :=
+  (slope_value K (fieldNormed K) (fn (t : Scalar) => inv t * Si t) P ((-(inv P * inv P)) * Si P + inv P * Co P) (-(inv P))
+    (slope_stretched K (fieldNormed K) (finite_like_field K) (fn (t : Scalar) => inv t) Si P (-(inv P * inv P)) (Co P) (inverse_slope K P P0)
+      (sine_slope K Co Si cs P))
+    (eq_trans Scalar ((-(inv P * inv P)) * Si P + inv P * Co P) ((-(inv P * inv P)) * 0 + inv P * (-1)) (-(inv P))
+      (eq_map2 Scalar Scalar Scalar (u. v. (-(inv P * inv P)) * u + inv P * v) (Si P) 0 (Co P) (-1) k0 k1)
+        (calc (-(inv P * inv P)) * 0 + inv P * (-1) = -(inv P) by algebra))) ;
+Schema first_factor_slope (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (rt : Path K (fieldNormed K)) (isr : IsRootFunction K rt)
+  (P : Scalar) (P0 : 0 < P) (k0 : Si P = 0) (k1 : Co P = -1) :
+  HasSlopeAt K (fieldNormed K) (fn (s : Scalar) => Co (rt s)) (P * P) 0 :=
+  proof
+    have e : rt (P * P) = P by root_of_square K rt isr P (fst P0)
+    show (HasSlopeAt K (fieldNormed K) (fn (s : Scalar) => Co (rt s)) (P * P) 0) by
+      (slope_value K (fieldNormed K) (fn (s : Scalar) => Co (rt s)) (P * P) (inv (P + P) * (-(Si P))) 0
+        (through_slope K Co rt (P * P) (inv (P + P)) (-(Si P))
+          (transport Scalar (z. HasSlopeAt K (fieldNormed K) Co z (-(Si P))) P (rt (P * P)) (eq_sym Scalar (rt (P * P)) P e) (cosine_slope K Co Si cs P))
+            (root_slope K rt isr P P0 e))
+        (eq_trans Scalar (inv (P + P) * (-(Si P))) (inv (P + P) * (-0)) 0 (eq_map Scalar Scalar (z. inv (P + P) * (-z)) (Si P) 0 k0)
+          (calc inv (P + P) * (-0) = 0 by algebra)))
+  qed ;
+Schema second_factor_slope (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (rt : Path K (fieldNormed K)) (isr : IsRootFunction K rt)
+  (P : Scalar) (P0 : 0 < P) (k0 : Si P = 0) (k1 : Co P = -1) :
+  HasSlopeAt K (fieldNormed K) (fn (s : Scalar) => inv (rt s) * Si (rt s)) (P * P) (inv (P + P) * (-(inv P))) :=
+  proof
+    have e : rt (P * P) = P by root_of_square K rt isr P (fst P0)
+    show (HasSlopeAt K (fieldNormed K) (fn (s : Scalar) => inv (rt s) * Si (rt s)) (P * P) (inv (P + P) * (-(inv P)))) by
+      (through_slope K (fn (t : Scalar) => inv t * Si t) rt (P * P) (inv (P + P)) (-(inv P))
+        (transport Scalar (z. HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => inv t * Si t) z (-(inv P))) P (rt (P * P)) (eq_sym Scalar (rt (P * P)) P e)
+          (quotient_slope K Co Si cs P P0 k0 k1)) (root_slope K rt isr P P0 e))
+  qed ;
+Schema unscaled (b P i : Scalar) (e : i * P = 1) (d : (-(i * i * b)) * (P * P) = 0) : b = 0 :=
+  (by_two K b 0 (-(b * (i * P + 1))) (i * P) 1 e (-1) ((-(i * i * b)) * (P * P)) 0 d
+    (calc b + (-(b * (i * P + 1))) * 1 + (-1) * 0 = 0 + (-(b * (i * P + 1))) * (i * P) + (-1) * ((-(i * i * b)) * (P * P)) by algebra)) ;
+Schema rest_vanishes (b P i : Scalar) (e : i * P = 1) : b + (-(i * i * b)) * (P * P) = 0 :=
+  (by_one K (b + (-(i * i * b)) * (P * P)) 0 (b * (i * P + 1)) 1 (i * P) (eq_sym Scalar (i * P) 1 e)
+    (calc b + (-(i * i * b)) * (P * P) + b * (i * P + 1) * (i * P) = 0 + b * (i * P + 1) * 1 by algebra)) ;
+Schema halved_rate (b P : Scalar) (P0 : 0 < P) : (b + b) * (inv (P + P) * (-(inv P))) = -(inv P * inv P * b) :=
+  proof
+    have dd : 0 < P + P by flt_le_trans K 0 P (P + P) P0 (fle_eq K (0 + P) P (P + P) (P + P) (calc 0 + P = P by algebra) (refl (P + P))
+      (fle_add K 0 P P (fst P0)))
+    show ((b + b) * (inv (P + P) * (-(inv P))) = -(inv P * inv P * b)) by
+      (by_two K ((b + b) * (inv (P + P) * (-(inv P)))) (-(inv P * inv P * b)) (inv P * inv P * b) 1 (inv (P + P) * (P + P))
+        (eq_sym Scalar (inv (P + P) * (P + P)) 1 (finv_left K (P + P) (fpos_ne_zero K (P + P) dd)))
+        ((b + b) * (inv (P + P) * inv P)) (inv P * P) 1 (finv_left K P (fpos_ne_zero K P P0))
+        (calc (b + b) * (inv (P + P) * (-(inv P))) + inv P * inv P * b * (inv (P + P) * (P + P)) + (b + b) * (inv (P + P) * inv P) * 1
+          = -(inv P * inv P * b) + inv P * inv P * b * 1 + (b + b) * (inv (P + P) * inv P) * (inv P * P) by algebra))
+  qed ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (Co Si rt : (Pi (x : (rel (ring K))) -> (rel (ring K))))
+  (p : (el (vecs E))) ;
+open normed_signs K ;
+
+# The exponential map of the unit sphere at p: exp_p(x) = cos|x| p + (sin|x| / |x|) x, for a tangent vector x at p. |x| is the root of B(x, x).
+# Example: p = (0, 1) and x = (pi / 2, 0): the point (1, 0). For x = 0 it is p.
+abbrevTerm sphereExponential : Fun K E E := (fn (x : Vec E) => Co (rt ((B x) x)) \Scaling_E p +_E (inv (rt ((B x) x)) * Si (rt ((B x) x))) \Scaling_E x) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+
+# The derivative of the exponential map at a vector x of the length P = pi: u to - (B(x, u) / P^2) x.
+# Example: in the plane p = (0, 1) and x = (P, 0): (u, 0) goes to (-u, 0).
+abbrevTerm oppositeRate (P : Scalar) (x : Vec E) : Fun K E E := (fn (u : Vec E) => (-(inv P * inv P * ((B x) u))) \Scaling_E x) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+  (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (mt : IsMetric K E (allPoints K E) (fn (x : (el (vecs E))) => B))
+  (pos : IsPositive K E (allPoints K E) (fn (x : (el (vecs E))) => B)) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si)
+  (h : (rel (ring K))) (qt : IsQuarterTurn K Co h) (rt : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (isr : IsRootFunction K rt) (p : (el (vecs E))) ;
+open normed_signs K ;
+
+# ---- the rays ----
+# For a tangent vector v of the length 1 the ray t v goes to the great circle cos t p + sin t v.
+Schema ray_to_circle (v : Vec E) (vv : (B v) v = 1) (t : Scalar) (t0 : 0 <= t) : (sphereExponential K E B Co Si rt p) (t \Scaling_E v) =_E
+  (combinedPath K E Co Si p v) t :=
+  proof
+    have sq : (B (t \Scaling_E v)) (t \Scaling_E v) = t * t by
+      (eq_trans Scalar ((B (t \Scaling_E v)) (t \Scaling_E v)) (t * (t * ((B v) v))) (t * t)
+        (eq_trans Scalar ((B (t \Scaling_E v)) (t \Scaling_E v)) (t * ((B (t \Scaling_E v)) v)) (t * (t * ((B v) v)))
+          (form_multiple K E hE B mt (t \Scaling_E v) v t)
+          (eq_map Scalar Scalar (z. t * z) ((B (t \Scaling_E v)) v) (t * ((B v) v))
+            (eq_trans Scalar ((B (t \Scaling_E v)) v) ((B v) (t \Scaling_E v)) (t * ((B v) v))
+            (form_symmetric K E hE B mt (t \Scaling_E v) v) (form_multiple K E hE B mt v v t))))
+        (eq_trans Scalar (t * (t * ((B v) v))) (t * (t * 1)) (t * t) (eq_map Scalar Scalar (z. t * (t * z)) ((B v) v) 1 vv)
+          (calc t * (t * 1) = t * t by algebra)))
+    have rr : rt ((B (t \Scaling_E v)) (t \Scaling_E v)) = t by eq_trans Scalar (rt ((B (t \Scaling_E v)) (t \Scaling_E v))) (rt (t * t)) t
+      (eq_map Scalar Scalar (z. rt z) ((B (t \Scaling_E v)) (t \Scaling_E v)) (t * t) sq) (root_of_square K rt isr t t0)
+    have fac : inv t * Si t * t = Si t by
+      (or_elim (t <= 0) (0 < t) (inv t * Si t * t = Si t)
+        (l. (transport Scalar (z. inv z * Si z * z = Si z) 0 t (fle_antisym K 0 t t0 l)
+          (eq_trans Scalar (inv 0 * Si 0 * 0) 0 (Si 0) (calc inv 0 * Si 0 * 0 = 0 by algebra) (eq_sym Scalar (Si 0) 0 (sine_of_zero K Co Si cs)))))
+        (l. (by_one K (inv t * Si t * t) (Si t) (Si t) (inv t * t) 1 (finv_left K t (fpos_ne_zero K t l))
+          (calc inv t * Si t * t + Si t * 1 = Si t + Si t * (inv t * t) by algebra)))
+        (fle_or_lt K t 0))
+    show ((sphereExponential K E B Co Si rt p) (t \Scaling_E v) =_E (combinedPath K E Co Si p v) t) by
+      (eq_trans (Vec E) ((sphereExponential K E B Co Si rt p) (t \Scaling_E v)) (Co t \Scaling_E p +_E (inv t * Si t) \Scaling_E (t \Scaling_E v))
+        ((combinedPath K E Co Si p v) t)
+        (eq_map Scalar (Vec E) (z. Co z \Scaling_E p +_E (inv z * Si z) \Scaling_E (t \Scaling_E v)) (rt ((B (t \Scaling_E v)) (t \Scaling_E v))) t rr)
+        (eq_map (Vec E) (Vec E) (z. Co t \Scaling_E p +_E z) ((inv t * Si t) \Scaling_E (t \Scaling_E v)) (Si t \Scaling_E v)
+          (eq_trans (Vec E) ((inv t * Si t) \Scaling_E (t \Scaling_E v)) ((inv t * Si t * t) \Scaling_E v) (Si t \Scaling_E v)
+            (eq_sym (Vec E) ((inv t * Si t * t) \Scaling_E v) ((inv t * Si t) \Scaling_E (t \Scaling_E v)) (mul_scaled K E (inv t * Si t) t v))
+            (eq_map Scalar (Vec E) (z. z \Scaling_E v) (inv t * Si t * t) (Si t) fac))))
+  qed ;
+# So exp_p(t v) is the point at the time t of the geodesic of the sphere that starts at p with the velocity v: this is the exponential map of the notes.
+Schema exponential_is_geodesic_end (pp : (B p) p = 1) (v : Vec E) (pv : (B p) v = 0) (vv : (B v) v = 1) (b : Scalar) (b0 : 0 <= b) :
+  (Exists (c w : Path K E) * Both (IsQuadricGeodesic K E B 1 c w (fn (t : Scalar) => -1) (-1) (b + 1))
+    (Both (Both (c 0 =_E p) (w 0 =_E v)) ((sphereExponential K E B Co Si rt p) (b \Scaling_E v) =_E c b))) :=
+  proof
+    have one2 : (B v) v = 1 * 1 by eq_trans Scalar ((B v) v) 1 (1 * 1) vv (calc 1 = 1 * 1 by algebra)
+    have geo : IsQuadricGeodesic K E B 1 (combinedPath K E Co Si p v) (combinedPath K E (fn (t : Scalar) => (-1) * Si t) Co p v) (fn (t : Scalar) => -1) (-1)
+      (b + 1) by great_circle_moves em K complete E hE B mt pos Co Si cs h qt b b0 p v pp pv one2
+    have start : (combinedPath K E Co Si p v) 0 =_E p by circle_from em K complete E hE B mt pos Co Si cs h qt b b0 p v pp
+    have first : (combinedPath K E (fn (t : Scalar) => (-1) * Si t) Co p v) 0 =_E v by
+      (eq_trans (Vec E) ((combinedPath K E (fn (t : Scalar) => (-1) * Si t) Co p v) 0) ((1 * 0) \Scaling_E p +_E 1 \Scaling_E v) v
+        (eq_map2 Scalar Scalar (Vec E) (y. z. y \Scaling_E p +_E z \Scaling_E v) ((-1) * Si 0) (1 * 0) (Co 0) 1
+          (eq_trans Scalar ((-1) * Si 0) ((-1) * 0) (1 * 0) (eq_map Scalar Scalar (z. (-1) * z) (Si 0) 0 (sine_of_zero K Co Si cs))
+            (calc (-1) * 0 = 1 * 0 by algebra)) (cosine_of_zero K Co Si cs))
+        (eq_trans (Vec E) ((1 * 0) \Scaling_E p +_E 1 \Scaling_E v) (0_E +_E v) v
+          (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y +_E z) ((1 * 0) \Scaling_E p) 0_E (1 \Scaling_E v) v
+            (eq_trans (Vec E) ((1 * 0) \Scaling_E p) (0 \Scaling_E p) 0_E (eq_map Scalar (Vec E) (z. z \Scaling_E p) (1 * 0) 0 (calc 1 * 0 = 0 by algebra))
+              (zero_scaled K E p)) (one_scaled K E v))
+          (calc 0_E +_E v =_E v by algebra)))
+    show (Exists (c w : Path K E) * Both (IsQuadricGeodesic K E B 1 c w (fn (t : Scalar) => -1) (-1) (b + 1))
+      (Both (Both (c 0 =_E p) (w 0 =_E v)) ((sphereExponential K E B Co Si rt p) (b \Scaling_E v) =_E c b))) by
+      (exists_intro (c. (Exists (w : Path K E) * Both (IsQuadricGeodesic K E B 1 c w (fn (t : Scalar) => -1) (-1) (b + 1))
+        (Both (Both (c 0 =_E p) (w 0 =_E v)) ((sphereExponential K E B Co Si rt p) (b \Scaling_E v) =_E c b)))) (combinedPath K E Co Si p v)
+   (exists_intro (w. Both (IsQuadricGeodesic K E B 1 (combinedPath K E Co Si p v) w (fn (t : Scalar) => -1) (-1) (b + 1))
+     (Both (Both ((combinedPath K E Co Si p v) 0 =_E p) (w 0 =_E v)) ((sphereExponential K E B Co Si rt p) (b \Scaling_E v) =_E
+     (combinedPath K E Co Si p v) b))) (combinedPath K E (fn (t : Scalar) => (-1) * Si t) Co p v)
+     (both (IsQuadricGeodesic K E B 1 (combinedPath K E Co Si p v) (combinedPath K E (fn (t : Scalar) => (-1) * Si t) Co p v) (fn (t : Scalar) => -1) (-1)
+     (b + 1)) (Both (Both ((combinedPath K E Co Si p v) 0 =_E p) ((combinedPath K E (fn (t : Scalar) => (-1) * Si t) Co p v) 0 =_E v))
+     ((sphereExponential K E B Co Si rt p) (b \Scaling_E v) =_E (combinedPath K E Co Si p v) b)) geo
+        (both (Both ((combinedPath K E Co Si p v) 0 =_E p) ((combinedPath K E (fn (t : Scalar) => (-1) * Si t) Co p v) 0 =_E v))
+          ((sphereExponential K E B Co Si rt p) (b \Scaling_E v) =_E (combinedPath K E Co Si p v) b)
+          (both ((combinedPath K E Co Si p v) 0 =_E p) ((combinedPath K E (fn (t : Scalar) => (-1) * Si t) Co p v) 0 =_E v) start first)
+          (ray_to_circle em K complete E hE B mt pos Co Si cs h qt rt isr p v vv b b0)))))
+  qed ;
+
+# ---- the vectors of the length pi ----
+Schema half_turn_positive : 0 < (h + h) := (flt_le_trans K 0 h (h + h) (fst qt)
+  (fle_eq K (0 + h) h (h + h) (h + h) (calc 0 + h = h by algebra) (refl (h + h)) (fle_add K 0 h h (fst (fst qt))))) ;
+Schema length_is_half_turn (x : Vec E) (xx : (B x) x = ((h + h) * (h + h))) : rt ((B x) x) = (h + h) :=
+  (eq_trans Scalar (rt ((B x) x)) (rt ((h + h) * (h + h))) (h + h) (eq_map Scalar Scalar (z. rt z) ((B x) x) ((h + h) * (h + h)) xx)
+    (root_of_square K rt isr (h + h) (fst (half_turn_positive em K complete E hE B mt pos Co Si cs h qt rt isr p)))) ;
+Schema sine_part_zero (x : Vec E) (xx : (B x) x = ((h + h) * (h + h))) : inv (rt ((B x) x)) * Si (rt ((B x) x)) = 0 :=
+  (eq_trans Scalar (inv (rt ((B x) x)) * Si (rt ((B x) x))) (inv (rt ((B x) x)) * 0) 0
+    (eq_map Scalar Scalar (z. inv (rt ((B x) x)) * z) (Si (rt ((B x) x))) 0
+      (eq_trans Scalar (Si (rt ((B x) x))) (Si (h + h)) 0 (eq_map Scalar Scalar (z. Si z) (rt ((B x) x)) (h + h)
+      (length_is_half_turn em K complete E hE B mt pos Co Si cs h qt rt isr p x xx))
+      (half_sine em K complete E hE B mt pos Co Si cs h qt))) (calc inv (rt ((B x) x)) * 0 = 0 by algebra)) ;
+# All vectors of the length pi go to the opposite point -p.
+Schema exponential_at_half_turn (x : Vec E) (xx : (B x) x = ((h + h) * (h + h))) : (sphereExponential K E B Co Si rt p) x =_E (-1) \Scaling_E p :=
+  (first_alone em K complete E hE B mt 1 (fzero_lt_one K) p x (Co (rt ((B x) x))) (inv (rt ((B x) x)) * Si (rt ((B x) x))) (-1)
+    (eq_trans Scalar (Co (rt ((B x) x))) (Co (h + h)) (-1) (eq_map Scalar Scalar (z. Co z) (rt ((B x) x)) (h + h)
+      (length_is_half_turn em K complete E hE B mt pos Co Si cs h qt rt isr p x xx)) (half_cosine em K complete E hE B mt pos Co Si cs h qt))
+    (sine_part_zero em K complete E hE B mt pos Co Si cs h qt rt isr p x xx)) ;
+Schema rate_simplified (x : Vec E) (xx : (B x) x = ((h + h) * (h + h))) (u : Vec E) :
+  ((((squareRate K E B) x) u * 0) \Scaling_E p +_E Co (rt ((B x) x)) \Scaling_E 0_E +_E
+  ((((squareRate K E B) x) u * (inv ((h + h) + (h + h)) * (-(inv (h + h))))) \Scaling_E x +_E (inv (rt ((B x) x)) * Si (rt ((B x) x))) \Scaling_E u)) =_E
+  (oppositeRate K E B (h + h) x) u :=
+  proof
+    have one2 : (((squareRate K E B) x) u * 0) \Scaling_E p +_E Co (rt ((B x) x)) \Scaling_E 0_E =_E 0_E by
+      (eq_trans (Vec E) ((((squareRate K E B) x) u * 0) \Scaling_E p +_E Co (rt ((B x) x)) \Scaling_E 0_E) (0_E +_E 0_E) 0_E
+        (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y +_E z) ((((squareRate K E B) x) u * 0) \Scaling_E p) 0_E (Co (rt ((B x) x)) \Scaling_E 0_E) 0_E
+          (eq_trans (Vec E) ((((squareRate K E B) x) u * 0) \Scaling_E p) (0 \Scaling_E p) 0_E
+            (eq_map Scalar (Vec E) (z. z \Scaling_E p) (((squareRate K E B) x) u * 0) 0 (calc ((squareRate K E B) x) u * 0 = 0 by algebra)) (zero_scaled K E p))
+          (scaled_zero K E (Co (rt ((B x) x))))) (calc 0_E +_E 0_E =_E 0_E by algebra))
+    have two : (((squareRate K E B) x) u * (inv ((h + h) + (h + h)) * (-(inv (h + h))))) \Scaling_E x +_E
+      (inv (rt ((B x) x)) * Si (rt ((B x) x))) \Scaling_E u =_E (oppositeRate K E B (h + h) x) u by
+      (first_alone em K complete E hE B mt 1 (fzero_lt_one K) x u (((squareRate K E B) x) u * (inv ((h + h) + (h + h)) * (-(inv (h + h)))))
+        (inv (rt ((B x) x)) * Si (rt ((B x) x))) (-(inv (h + h) * inv (h + h) * ((B x) u)))
+        (eq_trans Scalar (((squareRate K E B) x) u * (inv ((h + h) + (h + h)) * (-(inv (h + h)))))
+          (((B x) u + (B x) u) * (inv ((h + h) + (h + h)) * (-(inv (h + h))))) (-(inv (h + h) * inv (h + h) * ((B x) u)))
+          (eq_map Scalar Scalar (z. (z + (B x) u) * (inv ((h + h) + (h + h)) * (-(inv (h + h))))) ((B u) x) ((B x) u) (form_symmetric K E hE B mt u x))
+            (halved_rate K ((B x) u) (h + h) (half_turn_positive em K complete E hE B mt pos Co Si cs h qt rt isr p)))
+        (sine_part_zero em K complete E hE B mt pos Co Si cs h qt rt isr p x xx))
+    show (((((squareRate K E B) x) u * 0) \Scaling_E p +_E Co (rt ((B x) x)) \Scaling_E 0_E +_E
+      ((((squareRate K E B) x) u * (inv ((h + h) + (h + h)) * (-(inv (h + h))))) \Scaling_E x +_E (inv (rt ((B x) x)) * Si (rt ((B x) x))) \Scaling_E u)) =_E
+      (oppositeRate K E B (h + h) x) u) by
+      (eq_trans (Vec E) ((((squareRate K E B) x) u * 0) \Scaling_E p +_E Co (rt ((B x) x)) \Scaling_E 0_E +_E
+        ((((squareRate K E B) x) u * (inv ((h + h) + (h + h)) * (-(inv (h + h))))) \Scaling_E x +_E (inv (rt ((B x) x)) * Si (rt ((B x) x))) \Scaling_E u))
+        (0_E +_E (oppositeRate K E B (h + h) x) u) ((oppositeRate K E B (h + h) x) u)
+        (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y +_E z) ((((squareRate K E B) x) u * 0) \Scaling_E p +_E Co (rt ((B x) x)) \Scaling_E 0_E) 0_E
+          ((((squareRate K E B) x) u * (inv ((h + h) + (h + h)) * (-(inv (h + h))))) \Scaling_E x +_E (inv (rt ((B x) x)) * Si (rt ((B x) x))) \Scaling_E u)
+          ((oppositeRate K E B (h + h) x) u) one2 two)
+        (calc 0_E +_E (oppositeRate K E B (h + h) x) u =_E (oppositeRate K E B (h + h) x) u by algebra))
+  qed ;
+# The derivative of exp_p at a vector x of the length pi. Along x the point moves on through -p; for u orthogonal to x it stands still.
+Schema sphere_exponential_derivative (x : Vec E) (xx : (B x) x = ((h + h) * (h + h))) : IsDerivative K E E (sphereExponential K E B Co Si rt p) x
+  (oppositeRate K E B (h + h) x) :=
+  proof
+    have P0 : 0 < (h + h) by half_turn_positive em K complete E hE B mt pos Co Si cs h qt rt isr p
+    have k0 : Si (h + h) = 0 by half_sine em K complete E hE B mt pos Co Si cs h qt
+    have k1 : Co (h + h) = -1 by half_cosine em K complete E hE B mt pos Co Si cs h qt
+    have dq : IsDerivative K E (fieldNormed K) (squareOf K E B) x ((squareRate K E B) x) by square_derivative K E hE (allPoints K E) B mt
+      (whole_space_is_open K E) x (refl x)
+    have bq : Bounded K E (fieldNormed K) ((squareRate K E B) x) by (((fst (snd hE)) (fieldNormed K)) ((squareRate K E B) x))
+      (square_rate_linear K E (allPoints K E) B mt x (refl x))
+    have d1 : IsDerivative K E (fieldNormed K) (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => Co (rt s)) (squareOf K E B)) x
+      (mapAfter K E (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) 0) ((squareRate K E B) x)) by
+      (map_derivative_chain K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => Co (rt s)) (squareOf K E B) x (multiples K (fieldNormed K) 0)
+      ((squareRate K E B) x)
+        (transport Scalar (z. HasSlopeAt K (fieldNormed K) (fn (s : Scalar) => Co (rt s)) z 0) ((h + h) * (h + h)) ((B x) x)
+          (eq_sym Scalar ((B x) x) ((h + h) * (h + h)) xx) (first_factor_slope K Co Si cs rt isr (h + h) P0 k0 k1)) dq
+          (snd (multiples_bounded_map K (fieldNormed K) 0)) bq)
+    have d2 : IsDerivative K E (fieldNormed K) (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => inv (rt s) * Si (rt s)) (squareOf K E B)) x
+      (mapAfter K E (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) (inv ((h + h) + (h + h)) * (-(inv (h + h))))) ((squareRate K E B) x)) by
+      (map_derivative_chain K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => inv (rt s) * Si (rt s)) (squareOf K E B) x
+      (multiples K (fieldNormed K) (inv ((h + h) + (h + h)) * (-(inv (h + h))))) ((squareRate K E B) x)
+        (transport Scalar (z. HasSlopeAt K (fieldNormed K) (fn (s : Scalar) => inv (rt s) * Si (rt s)) z (inv ((h + h) + (h + h)) * (-(inv (h + h)))))
+          ((h + h) * (h + h)) ((B x) x) (eq_sym Scalar ((B x) x) ((h + h) * (h + h)) xx) (second_factor_slope K Co Si cs rt isr (h + h) P0 k0 k1)) dq
+          (snd (multiples_bounded_map K (fieldNormed K) (inv ((h + h) + (h + h)) * (-(inv (h + h)))))) bq)
+    have b1 : Bounded K E (fieldNormed K) (mapAfter K E (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) 0)
+      ((squareRate K E B) x)) by bounded_after K E (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) 0) ((squareRate K E B) x)
+      (snd (multiples_bounded_map K (fieldNormed K) 0)) bq
+    have b3 : Bounded K E (fieldNormed K) (mapAfter K E (fieldNormed K) (fieldNormed K)
+      (multiples K (fieldNormed K) (inv ((h + h) + (h + h)) * (-(inv (h + h))))) ((squareRate K E B) x)) by bounded_after K E (fieldNormed K) (fieldNormed K)
+      (multiples K (fieldNormed K) (inv ((h + h) + (h + h)) * (-(inv (h + h))))) ((squareRate K E B) x)
+      (snd (multiples_bounded_map K (fieldNormed K) (inv ((h + h) + (h + h)) * (-(inv (h + h)))))) bq
+    have first : IsDerivative K E E (timesMap K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => Co (rt s)) (squareOf K E B))
+      (fn (y : Vec E) => p)) x (timesDerivative K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => Co (rt s)) (squareOf K E B))
+      (fn (y : Vec E) => p) x (mapAfter K E (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) 0) ((squareRate K E B) x)) (zeroMap K E E)) by
+      times_derivative K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => Co (rt s)) (squareOf K E B)) (fn (y : Vec E) => p) x
+        (mapAfter K E (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) 0) ((squareRate K E B) x)) (zeroMap K E E) d1
+        (map_derivative_constant K E E p x) b1 ((((fst (snd hE)) E) (zeroMap K E E)) (zero_linear K E E))
+    have second : IsDerivative K E E (timesMap K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => inv (rt s) * Si (rt s))
+      (squareOf K E B)) (identityMap K E)) x (timesDerivative K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => inv (rt s) * Si (rt s))
+      (squareOf K E B)) (identityMap K E) x (mapAfter K E (fieldNormed K) (fieldNormed K)
+      (multiples K (fieldNormed K) (inv ((h + h) + (h + h)) * (-(inv (h + h))))) ((squareRate K E B) x)) (identityMap K E)) by
+      times_derivative K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => inv (rt s) * Si (rt s)) (squareOf K E B)) (identityMap K E) x
+        (mapAfter K E (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) (inv ((h + h) + (h + h)) * (-(inv (h + h))))) ((squareRate K E B) x))
+        (identityMap K E) d2 (map_derivative_linear K E E (identityMap K E) (identity_linear K E) x) b3 (snd (identity_bounded_linear K E))
+    have sum : IsDerivative K E E (sphereExponential K E B Co Si rt p) x
+      (mapSum K E E (timesDerivative K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => Co (rt s)) (squareOf K E B))
+      (fn (y : Vec E) => p) x (mapAfter K E (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) 0) ((squareRate K E B) x)) (zeroMap K E E))
+      (timesDerivative K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => inv (rt s) * Si (rt s)) (squareOf K E B)) (identityMap K E) x
+      (mapAfter K E (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) (inv ((h + h) + (h + h)) * (-(inv (h + h))))) ((squareRate K E B) x))
+      (identityMap K E))) by
+      map_derivative_sum K E E (timesMap K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => Co (rt s)) (squareOf K E B))
+        (fn (y : Vec E) => p)) (timesMap K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => inv (rt s) * Si (rt s)) (squareOf K E B))
+        (identityMap K E)) x (timesDerivative K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => Co (rt s)) (squareOf K E B))
+        (fn (y : Vec E) => p) x (mapAfter K E (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) 0) ((squareRate K E B) x)) (zeroMap K E E))
+        (timesDerivative K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => inv (rt s) * Si (rt s)) (squareOf K E B)) (identityMap K E) x
+        (mapAfter K E (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) (inv ((h + h) + (h + h)) * (-(inv (h + h))))) ((squareRate K E B) x))
+        (identityMap K E)) first second
+    show (IsDerivative K E E (sphereExponential K E B Co Si rt p) x (oppositeRate K E B (h + h) x)) by
+      (derivative_equal_map K E E (sphereExponential K E B Co Si rt p) x
+        (mapSum K E E (timesDerivative K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => Co (rt s)) (squareOf K E B))
+        (fn (y : Vec E) => p) x (mapAfter K E (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) 0) ((squareRate K E B) x)) (zeroMap K E E))
+        (timesDerivative K E E (mapAfter K E (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => inv (rt s) * Si (rt s)) (squareOf K E B)) (identityMap K E) x
+        (mapAfter K E (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) (inv ((h + h) + (h + h)) * (-(inv (h + h))))) ((squareRate K E B) x))
+        (identityMap K E))) (oppositeRate K E B (h + h) x) (fn (u : Vec E) => (rate_simplified em K complete E hE B mt pos Co Si cs h qt rt isr p x xx u)) sum)
+  qed ;
+# ---- the kernel ----
+# The kernel of the derivative at x consists of the vectors u orthogonal to x.
+Schema sphere_exponential_kernel (x : Vec E) (xx : (B x) x = ((h + h) * (h + h))) (u : Vec E) : Iff ((oppositeRate K E B (h + h) x) u =_E 0_E) ((B x) u = 0) :=
+  proof
+    have P0 : 0 < (h + h) by half_turn_positive em K complete E hE B mt pos Co Si cs h qt rt isr p
+    have ii : inv (h + h) * (h + h) = 1 by finv_left K (h + h) (fpos_ne_zero K (h + h) P0)
+    have there : (Forall (e : (oppositeRate K E B (h + h) x) u =_E 0_E) -> (B x) u = 0) by
+      (fn (e : (oppositeRate K E B (h + h) x) u =_E 0_E) =>
+        (proof
+          have zero2 : (B x) ((oppositeRate K E B (h + h) x) u) = 0 by
+            (eq_trans Scalar ((B x) ((oppositeRate K E B (h + h) x) u)) ((B x) (0 \Scaling_E x)) 0
+              (eq_map (Vec E) Scalar (z. (B x) z) ((oppositeRate K E B (h + h) x) u) (0 \Scaling_E x)
+                (eq_trans (Vec E) ((oppositeRate K E B (h + h) x) u) 0_E (0 \Scaling_E x) e (eq_sym (Vec E) (0 \Scaling_E x) 0_E (zero_scaled K E x))))
+              (eq_trans Scalar ((B x) (0 \Scaling_E x)) (0 * ((B x) x)) 0 (form_multiple K E hE B mt x x 0) (calc 0 * ((B x) x) = 0 by algebra)))
+          have val : (-(inv (h + h) * inv (h + h) * ((B x) u))) * ((h + h) * (h + h)) = 0 by
+            (eq_trans Scalar ((-(inv (h + h) * inv (h + h) * ((B x) u))) * ((h + h) * (h + h))) ((B x) ((oppositeRate K E B (h + h) x) u)) 0
+              (eq_sym Scalar ((B x) ((oppositeRate K E B (h + h) x) u)) ((-(inv (h + h) * inv (h + h) * ((B x) u))) * ((h + h) * (h + h)))
+              (eq_trans Scalar ((B x) ((oppositeRate K E B (h + h) x) u)) ((-(inv (h + h) * inv (h + h) * ((B x) u))) * ((B x) x))
+                ((-(inv (h + h) * inv (h + h) * ((B x) u))) * ((h + h) * (h + h))) (form_multiple K E hE B mt x x (-(inv (h + h) * inv (h + h) * ((B x) u))))
+                (eq_map Scalar Scalar (z. (-(inv (h + h) * inv (h + h) * ((B x) u))) * z) ((B x) x) ((h + h) * (h + h)) xx))) zero2)
+          show ((B x) u = 0) by unscaled K ((B x) u) (h + h) (inv (h + h)) ii val
+        qed)
+        )
+    show (Iff ((oppositeRate K E B (h + h) x) u =_E 0_E) ((B x) u = 0)) by
+      (both (Forall (e : (oppositeRate K E B (h + h) x) u =_E 0_E) -> (B x) u = 0) (Forall (e : (B x) u = 0) -> (oppositeRate K E B (h + h) x) u =_E 0_E) there
+        (fn (e : (B x) u = 0) => (eq_trans (Vec E) ((oppositeRate K E B (h + h) x) u) (0 \Scaling_E x) 0_E
+          (eq_map Scalar (Vec E) (z. z \Scaling_E x) (-(inv (h + h) * inv (h + h) * ((B x) u))) 0
+            (eq_trans Scalar (-(inv (h + h) * inv (h + h) * ((B x) u))) (-(inv (h + h) * inv (h + h) * 0)) 0
+            (eq_map Scalar Scalar (z. -(inv (h + h) * inv (h + h) * z)) ((B x) u) 0 e)
+            (calc -(inv (h + h) * inv (h + h) * 0) = 0 by algebra))) (zero_scaled K E x))))
+  qed ;
+# Each vector u is a multiple of x and a vector of the kernel, so the kernel has one dimension less than the tangent space.
+Schema kernel_and_multiple (x : Vec E) (xx : (B x) x = ((h + h) * (h + h))) (u : Vec E) :
+  (Exists (r : Scalar) (w : Vec E) * Both ((B x) w = 0) (u =_E r \Scaling_E x +_E w)) :=
+  proof
+    have ii : inv (h + h) * (h + h) = 1 by finv_left K (h + h) (fpos_ne_zero K (h + h) (half_turn_positive em K complete E hE B mt pos Co Si cs h qt rt isr p))
+    let r := (inv (h + h) * inv (h + h) * ((B x) u))
+    let w := (u +_E (-r) \Scaling_E x)
+    have o2 : (B x) w = 0 by
+      (eq_trans Scalar ((B x) w) ((B x) u + (-r) * ((B x) x)) 0
+        (eq_trans Scalar ((B x) w) ((B x) u + (B x) ((-r) \Scaling_E x)) ((B x) u + (-r) * ((B x) x))
+          (((fst (fst (form_linear K E hE B mt x))) u) ((-r) \Scaling_E x))
+          (eq_map Scalar Scalar (z. (B x) u + z) ((B x) ((-r) \Scaling_E x)) ((-r) * ((B x) x)) (form_multiple K E hE B mt x x (-r))))
+        (eq_trans Scalar ((B x) u + (-r) * ((B x) x)) ((B x) u + (-r) * ((h + h) * (h + h))) 0
+          (eq_map Scalar Scalar (z. (B x) u + (-r) * z) ((B x) x) ((h + h) * (h + h)) xx) (rest_vanishes K ((B x) u) (h + h) (inv (h + h)) ii)))
+    have su : u =_E r \Scaling_E x +_E w by
+      (eq_sym (Vec E) (r \Scaling_E x +_E w) u (eq_trans (Vec E) (r \Scaling_E x +_E w) (u +_E 0 \Scaling_E x) u
+        (eq_trans (Vec E) (r \Scaling_E x +_E w) (u +_E (r \Scaling_E x +_E (-r) \Scaling_E x)) (u +_E 0 \Scaling_E x)
+          (calc r \Scaling_E x +_E w =_E u +_E (r \Scaling_E x +_E (-r) \Scaling_E x) by algebra)
+          (eq_map (Vec E) (Vec E) (z. u +_E z) (r \Scaling_E x +_E (-r) \Scaling_E x) (0 \Scaling_E x)
+            (eq_trans (Vec E) (r \Scaling_E x +_E (-r) \Scaling_E x) ((r + (-r)) \Scaling_E x) (0 \Scaling_E x)
+            (eq_sym (Vec E) ((r + (-r)) \Scaling_E x) (r \Scaling_E x +_E (-r) \Scaling_E x) (add_scaled K E r (-r) x))
+              (eq_map Scalar (Vec E) (z. z \Scaling_E x) (r + (-r)) 0 (calc r + (-r) = 0 by algebra)))))
+        (eq_trans (Vec E) (u +_E 0 \Scaling_E x) (u +_E 0_E) u (eq_map (Vec E) (Vec E) (z. u +_E z) (0 \Scaling_E x) 0_E (zero_scaled K E x))
+          (calc u +_E 0_E =_E u by algebra))))
+    show (Exists (r : Scalar) (w : Vec E) * Both ((B x) w = 0) (u =_E r \Scaling_E x +_E w)) by
+      (exists_intro (r. (Exists (w : Vec E) * Both ((B x) w = 0) (u =_E r \Scaling_E x +_E w))) r
+        (exists_intro (w. Both ((B x) w = 0) (u =_E r \Scaling_E x +_E w)) w (both ((B x) w = 0) (u =_E r \Scaling_E x +_E w) o2 su)))
+  qed ;
+
+End ;

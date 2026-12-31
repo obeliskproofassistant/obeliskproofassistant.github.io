@@ -1,0 +1,64 @@
+# texts/functional_analysis/one_seminorm.obt
+# Seminorms p 0 <= p 1 <= ...: each finite sum of them is below a multiple C p n of one of them. So for such a family the estimates need no sums.
+#
+# How to read the names:
+#   IsBelowOne s   s x <= C p n x for all x, for some n and C
+# Proved:
+# - finite_sum_below_one: this holds for each finite sum of the family;
+# - continuous_below_one, below_one_continuous: a linear functional L is continuous exactly if |L x| <= C p n x for some n and C.
+use "../common/nat_addition.obt" ;
+use "seminorm_functionals.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (p : (Pi (n : Nat) -> SizeOn K V m)) ;
+open normed_signs K ;
+open groups_signs ;
+# s x <= C p n x for some n and C.
+# Example: s x = p 0 x + p 1 x, with n = 1 and C = 2.
+abbrevFm IsBelowOne (s : SizeOn K V m) := (Exists (n : Nat) * (Exists (C : Scalar) * Both (0 <= C) (Forall (x : el V) -> s x <= C * (p n) x))) ;
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (p : (Pi (n : Nat) -> SizeOn K V m))
+  (grow : (Forall (n i : Nat) (x : el V) -> fle K ((p n) x) ((p (nadd n i)) x))) ;
+open normed_signs K ;
+open groups_signs ;
+Schema later_is_larger (n i : Nat) (x : el V) : (p n) x <= (p (nadd i n)) x :=
+  (transport Nat (z. (p n) x <= (p z) x) (nadd n i) (nadd i n) (nadd_comm n i) (((grow n) i) x)) ;
+Schema below_one_by (s : SizeOn K V m) (n : Nat) (C : Scalar) (C0 : 0 <= C) (b : (Forall (x : el V) -> s x <= C * (p n) x))
+  : IsBelowOne K V m p s :=
+  (exists_intro (n. (Exists (C : Scalar) * Both (0 <= C) (Forall (x : el V) -> s x <= C * (p n) x))) n
+    (exists_intro (C. Both (0 <= C) (Forall (x : el V) -> s x <= C * (p n) x)) C (both (0 <= C) (Forall (x : el V) -> s x <= C * (p n) x) C0 b))) ;
+Schema add_below_one (s s' : SizeOn K V m) (h : IsBelowOne K V m p s) (h' : IsBelowOne K V m p s')
+  : IsBelowOne K V m p (sumSize K V m s s') :=
+  (exists_elim (n. a. exists_elim (C. b. exists_elim (n'. a'. exists_elim
+    (C'. b'. below_one_by K V m p grow (sumSize K V m s s') (nadd n n') (C + C') (fadd_nonneg K C C' (fst b) (fst b')) (fn (x : el V) =>
+    (calc s x + s' x <= C * (p n) x + C' * (p n') x by fle_add_both K (s x) (C * (p n) x) (s' x) (C' * (p n') x) ((snd b) x) ((snd b') x)
+      <= C * (p (nadd n n')) x + C' * (p (nadd n n')) x by fle_add_both K (C * (p n) x) (C * (p (nadd n n')) x) (C' * (p n') x) (C' * (p (nadd n n')) x)
+        (fmul_le K ((p n) x) ((p (nadd n n')) x) C (fst b) (((grow n) n') x))
+        (fmul_le K ((p n') x) ((p (nadd n n')) x) C' (fst b') (later_is_larger K V m p grow n' n x))
+      = (C + C') * (p (nadd n n')) x by algebra))) a') h') a) h) ;
+Schema finite_sum_below_one (s : SizeOn K V m) (g : IsFiniteSum K V m Nat p s) : IsBelowOne K V m p s :=
+  (g (fn (r : SizeOn K V m) => IsBelowOne K V m p r) (below_one_by K V m p grow (zeroSize K V m) zero 0 (fle_refl K 0)
+    (fn (x : el V) => fle_of_eq K 0 (0 * (p zero) x) (calc 0 = 0 * (p zero) x by algebra)))
+    (fn (n : Nat) => below_one_by K V m p grow (p n) n 1 (fst (fzero_lt_one K))
+      (fn (x : el V) => fle_of_eq K ((p n) x) (1 * (p n) x) (calc (p n) x = 1 * (p n) x by algebra)))
+      (fn (r r' : SizeOn K V m) (h : IsBelowOne K V m p r)
+      (h' : IsBelowOne K V m p r') => add_below_one K V m p grow r r' h h')) ;
+End ;
+
+# ---- continuous functionals ----
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (p : (Pi (n : Nat) -> SizeOn K V m))
+  (grow : (Forall (n i : Nat) (x : el V) -> fle K ((p n) x) ((p (nadd n i)) x))) (vl : VectorSpaceLaws K V (c. x. m c x)) (f : IsSeminormFamily K V m Nat p)
+  (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) ;
+open normed_signs K ;
+open groups_signs ;
+Schema continuous_below_one (c : IsContinuousFunctional K V m Nat p L) : IsBelowOne K V m p (fn (x : el V) => |L x|) :=
+  (exists_elim (s. g. exists_elim (D. b. exists_elim (n. a. exists_elim
+    (C. h. below_one_by K V m p grow (fn (x : el V) => |L x|) n (D * C) (fmul_nonneg K D C (fst b) (fst h)) (fn (x : el V) =>
+    (calc |L x| <= D * s x by (snd b) x <= D * (C * (p n) x) by fmul_le K (s x) (C * (p n) x) D (fst b) ((snd h) x) = D * C * (p n) x by algebra))) a)
+      (finite_sum_below_one K V m p grow s (fst g))) (snd g)) (continuous_below_sum K V m vl Nat p f L l c)) ;
+Schema below_one_continuous (h : IsBelowOne K V m p (fn (x : el V) => |L x|)) : IsContinuousFunctional K V m Nat p L :=
+  (exists_elim (n. a. exists_elim (C. b. below_sum_continuous K V m vl Nat p f L l
+    (exists_intro (q. Both (IsFiniteSum K V m Nat p q) (Exists (C : Scalar) * Both (0 <= C) (IsBelowMultiple K V m Nat p L q C))) (p n)
+      (both (IsFiniteSum K V m Nat p (p n)) (Exists (C : Scalar) * Both (0 <= C) (IsBelowMultiple K V m Nat p L (p n) C)) (finite_sum_one K V m Nat p n)
+      (exists_intro (C. Both (0 <= C) (IsBelowMultiple K V m Nat p L (p n) C)) C b)))) a) h) ;
+End ;

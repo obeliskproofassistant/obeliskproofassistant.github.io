@@ -1,0 +1,409 @@
+# texts/functional_analysis/quotient_exists.obt
+# The quotient E/U exists for each normed space E and each closed subspace U: its vectors are the classes of E for "x - y is in U" (classes.obt), and the norm
+# of a class is the infimum of the norms of its elements.
+#
+# How to read the names (quotient_space.obt has IsQuotient):
+#   IsCosetMap V m p      the group V with the multiples m and the map p: E -> V stand for the classes: p is linear, onto, and p x = p y exactly if x - y is in U
+#   IsCosetNorm v r       r is the infimum of |x| for all x with p x = v
+# Proved:
+# - coset_norm_laws: the infimum is a norm;
+# - coset_sum_value, coset_multiple_value, class_reached, coset_same: the classes have the four properties of IsCosetMap;
+# - quotient_exists: some normed space Q with a map p is the quotient of E by U.
+#
+# [WHY] The laws of the norm are proved for any V, m and p with IsCosetMap, because the checker takes many steps each time it meets a class itself.
+# Premises: h (EqualityPremises, for the classes), un (unique choice, for the norm as a function), em and complete (for the infimum).
+use "quotient_space.obt";
+use "class_group.obt";
+use "functionals.obt";
+use "../analysis/approximate_solution.obt";
+
+Section (K : OrderedField) (E : (NormedSpace K)) (U : (Pi (x : el (vecs E)) -> prop)) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (v : el V) -> el V)) (p : (Pi (x : el (vecs E)) -> el V)) ;
+open normed_signs K ;
+
+
+# The vectors v of V stand for the classes of E for "x - y is in U", and p x is the class of x.
+# Example: E = R^2, U the first axis, V = R and p x = x2.
+# Counterexample: the same with p x = x1.
+abbrevFm IsCosetMap :=
+  (Both (Forall (x y : Vec E) -> Id (el V) (p (x +_E y)) (gadd V (p x) (p y)))
+    (Both (Forall (c : Scalar) (x : Vec E) -> Id (el V) (p (c \Scaling_E x)) ((m c) (p x)))
+      (Both (Forall (v : el V) -> (Exists (x : Vec E) * Id (el V) (p x) v))
+        (Forall (x y : Vec E) -> Both (Forall (u : U (x -_E y)) -> Id (el V) (p x) (p y)) (Forall (e : Id (el V) (p x) (p y)) -> U (x -_E y)))))) ;
+
+# r is the infimum of |x| for all x with p x = v.
+# Example: E = R^2 with |x| = |x1| + |x2|, p x = x2 and v = -3: r = 3.
+# Counterexample: the same with r = 4.
+abbrevFm IsCosetNorm (v : el V) (r : Scalar) :=
+  Both (Forall (x : Vec E) (e : Id (el V) (p x) v) -> r <= |x|_E) (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (x : Vec E) * Both (Id (el V) (p x) v) (|x|_E <= r + e))) ;
+
+# A vector near which there are vectors of U lies in U.
+# Example: the first axis in R^2.
+# Counterexample: the rational numbers in R.
+abbrevFm ClosedInNorm := (Forall (x : Vec E) (n : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (u : Vec E) * Both (U u) (IsNear K E e x u)))) -> U x) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (U : (Pi (x : el (vecs E)) -> prop)) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (v : el V) -> el V)) (p : (Pi (x : el (vecs E)) -> el V))
+    (k : IsCosetMap K E U V m p) ;
+open normed_signs K ;
+
+# ---- V is a vector space ----
+
+# p (c x) = c v if p x = v
+Schema coset_scaled_value (c : Scalar) (x : Vec E) (v : el V) (i : Id (el V) (p x) v) : Id (el V) (p (c \Scaling_E x)) ((m c) v) :=
+  (eq_trans (el V) (p (c \Scaling_E x)) ((m c) (p x)) ((m c) v) ((fst (snd k)) c x) (eq_map (el V) (el V) (z. (m c) z) (p x) v i)) ;
+
+Schema coset_scale_sum (c : Scalar) (v w : el V) : Id (el V) ((m c) (gadd V v w)) (gadd V ((m c) v) ((m c) w)) :=
+  (exists_elim
+    (x. i. (exists_elim
+      (y. j. (eq_trans (el V) ((m c) (gadd V v w)) (p (c \Scaling_E (x +_E y))) (gadd V ((m c) v) ((m c) w))
+        (eq_sym (el V) (p (c \Scaling_E (x +_E y))) ((m c) (gadd V v w)) (eq_trans (el V) (p (c \Scaling_E (x +_E y))) ((m c) (p (x +_E y))) ((m c) (gadd V v w)) ((fst (snd k)) c (x +_E y))
+          (eq_map (el V) (el V) (z. (m c) z) (p (x +_E y)) (gadd V v w) (eq_trans (el V) (p (x +_E y)) (gadd V (p x) (p y)) (gadd V v w) ((fst k) x y) (eq_map2 (el V) (el V) (el V) (a. b. gadd V a b) (p x) v (p y) w i j)))))
+        (eq_trans (el V) (p (c \Scaling_E (x +_E y))) (p (c \Scaling_E x +_E c \Scaling_E y)) (gadd V ((m c) v) ((m c) w)) (eq_map (Vec E) (el V) (z. p z) (c \Scaling_E (x +_E y)) (c \Scaling_E x +_E c \Scaling_E y) (scaled_add K E c x y))
+          (eq_trans (el V) (p (c \Scaling_E x +_E c \Scaling_E y)) (gadd V (p (c \Scaling_E x)) (p (c \Scaling_E y))) (gadd V ((m c) v) ((m c) w)) ((fst k) (c \Scaling_E x) (c \Scaling_E y))
+            (eq_map2 (el V) (el V) (el V) (a. b. gadd V a b) (p (c \Scaling_E x)) ((m c) v) (p (c \Scaling_E y)) ((m c) w) (coset_scaled_value K E U V m p k c x v i) (coset_scaled_value K E U V m p k c y w j))))))
+      ((fst (snd (snd k))) w)))
+    ((fst (snd (snd k))) v)) ;
+
+Schema coset_sum_scalars (c d : Scalar) (v : el V) : Id (el V) ((m (c + d)) v) (gadd V ((m c) v) ((m d) v)) :=
+  (exists_elim
+    (x. i. (eq_trans (el V) ((m (c + d)) v) (p ((c + d) \Scaling_E x)) (gadd V ((m c) v) ((m d) v)) (eq_sym (el V) (p ((c + d) \Scaling_E x)) ((m (c + d)) v) (coset_scaled_value K E U V m p k (c + d) x v i))
+      (eq_trans (el V) (p ((c + d) \Scaling_E x)) (p (c \Scaling_E x +_E d \Scaling_E x)) (gadd V ((m c) v) ((m d) v)) (eq_map (Vec E) (el V) (z. p z) ((c + d) \Scaling_E x) (c \Scaling_E x +_E d \Scaling_E x) (add_scaled K E c d x))
+        (eq_trans (el V) (p (c \Scaling_E x +_E d \Scaling_E x)) (gadd V (p (c \Scaling_E x)) (p (d \Scaling_E x))) (gadd V ((m c) v) ((m d) v)) ((fst k) (c \Scaling_E x) (d \Scaling_E x))
+          (eq_map2 (el V) (el V) (el V) (a. b. gadd V a b) (p (c \Scaling_E x)) ((m c) v) (p (d \Scaling_E x)) ((m d) v) (coset_scaled_value K E U V m p k c x v i) (coset_scaled_value K E U V m p k d x v i))))))
+    ((fst (snd (snd k))) v)) ;
+
+Schema coset_product_scalars (c d : Scalar) (v : el V) : Id (el V) ((m (c * d)) v) ((m c) ((m d) v)) :=
+  (exists_elim
+    (x. i. (eq_trans (el V) ((m (c * d)) v) (p ((c * d) \Scaling_E x)) ((m c) ((m d) v)) (eq_sym (el V) (p ((c * d) \Scaling_E x)) ((m (c * d)) v) (coset_scaled_value K E U V m p k (c * d) x v i))
+      (eq_trans (el V) (p ((c * d) \Scaling_E x)) (p (c \Scaling_E (d \Scaling_E x))) ((m c) ((m d) v)) (eq_map (Vec E) (el V) (z. p z) ((c * d) \Scaling_E x) (c \Scaling_E (d \Scaling_E x)) (mul_scaled K E c d x))
+        (coset_scaled_value K E U V m p k c (d \Scaling_E x) ((m d) v) (coset_scaled_value K E U V m p k d x v i)))))
+    ((fst (snd (snd k))) v)) ;
+
+Schema coset_scale_one (v : el V) : Id (el V) ((m 1) v) v :=
+  (exists_elim
+    (x. i. (eq_trans (el V) ((m 1) v) (p (1 \Scaling_E x)) v (eq_sym (el V) (p (1 \Scaling_E x)) ((m 1) v) (coset_scaled_value K E U V m p k 1 x v i))
+      (eq_trans (el V) (p (1 \Scaling_E x)) (p x) v (eq_map (Vec E) (el V) (z. p z) (1 \Scaling_E x) x (one_scaled K E x)) i)))
+    ((fst (snd (snd k))) v)) ;
+
+Schema coset_space_laws : VectorSpaceLaws K V (c. v. (m c) v) :=
+  (both (Both (ScaleOfSum K V (c. v. (m c) v)) (SumOfScalars K V (c. v. (m c) v))) (Both (ProductOfScalars K V (c. v. (m c) v)) (ScaleOne K V (c. v. (m c) v)))
+    (both (ScaleOfSum K V (c. v. (m c) v)) (SumOfScalars K V (c. v. (m c) v)) (fn (c : Scalar) (v w : el V) => coset_scale_sum K E U V m p k c v w) (fn (c d : Scalar) (v : el V) => coset_sum_scalars K E U V m p k c d v))
+    (both (ProductOfScalars K V (c. v. (m c) v)) (ScaleOne K V (c. v. (m c) v)) (fn (c d : Scalar) (v : el V) => coset_product_scalars K E U V m p k c d v) (fn (v : el V) => coset_scale_one K E U V m p k v))) ;
+
+Schema coset_zero : Id (el V) (p 0_E) (gzero V) := (group_hom_zero (vecs E) V (x. p x) (x. y. (fst k) x y)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (U : (Pi (x : el (vecs E)) -> prop)) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (v : el V) -> el V)) (p : (Pi (x : el (vecs E)) -> el V))
+    (k : IsCosetMap K E U V m p) (N : (Pi (v : el V) -> rel (ring K))) (n : (Forall (v : el V) -> IsCosetNorm K E U V m p v (N v))) ;
+open normed_signs K ;
+
+# ---- the infimum is a norm ----
+
+Schema coset_norm_nonneg (v : el V) : 0 <= N v :=
+  (fle_with_room K 0 (N v) (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (x. i. (fle_trans K 0 (|x|_E) (N v + e) (norm_nonneg K E x) (snd i))) ((snd (n v)) e e0)))) ;
+
+Schema shares_joined (a b d : Scalar) : a + half * d + (b + half * d) = a + b + d :=
+  (eq_trans Scalar (a + half * d + (b + half * d)) (a + b + (half * d + half * d)) (a + b + d) (calc a + half * d + (b + half * d) = a + b + (half * d + half * d) by algebra)
+    (eq_map Scalar Scalar (z. a + b + z) (half * d + half * d) d (fhalf_sum K d))) ;
+
+Schema coset_norm_pair (v w : el V) (x y : Vec E) (i : Id (el V) (p x) v) (j : Id (el V) (p y) w) : N (gadd V v w) <= |x +_E y|_E :=
+  ((fst (n (gadd V v w))) (x +_E y) (eq_trans (el V) (p (x +_E y)) (gadd V (p x) (p y)) (gadd V v w) ((fst k) x y) (eq_map2 (el V) (el V) (el V) (a. b. gadd V a b) (p x) v (p y) w i j))) ;
+
+Schema coset_norm_sum (v w : el V) : N (gadd V v w) <= N v + N w :=
+  (fle_with_room K (N (gadd V v w)) (N v + N w) (fn (d : Scalar) (d0 : 0 < d) => (exists_elim
+    (x. i. (exists_elim
+      (y. j. (fle_trans K (N (gadd V v w)) (|x +_E y|_E) (N v + N w + d) (coset_norm_pair K E U V m p k N n v w x y (fst i) (fst j))
+        (fle_eq K (|x +_E y|_E) (|x +_E y|_E) (N v + half * d + (N w + half * d)) (N v + N w + d) (refl (|x +_E y|_E)) (shares_joined K E U V m p k N n (N v) (N w) d)
+          (norm_sum_below K E x y (N v + half * d) (N w + half * d) (snd i) (snd j)))))
+      ((snd (n w)) (half * d) (fmul_pos K half d (fhalf_pos K) d0))))
+    ((snd (n v)) (half * d) (fmul_pos K half d (fhalf_pos K) d0))))) ;
+
+Schema coset_norm_multiple_below (c : Scalar) (v : el V) : N ((m c) v) <= |c| * N v :=
+  (fle_with_room K (N ((m c) v)) (|c| * N v) (fn (d : Scalar) (d0 : 0 < d) => (exists_elim
+    (e. s. (exists_elim
+      (x. i. (fle_trans K (N ((m c) v)) (|c \Scaling_E x|_E) (|c| * N v + d) ((fst (n ((m c) v))) (c \Scaling_E x) (coset_scaled_value K E U V m p k c x v (fst i)))
+        (fle_trans K (|c \Scaling_E x|_E) (|c| * N v + |c| * e) (|c| * N v + d) (fle_eq K (|c| * |x|_E) (|c \Scaling_E x|_E) (|c| * (N v + e)) (|c| * N v + |c| * e) (eq_sym Scalar (|c \Scaling_E x|_E) (|c| * |x|_E) (norm_scaled K E c x)) (calc |c| * (N v + e) = |c| * N v + |c| * e by algebra)
+          (fmul_le K (|x|_E) (N v + e) (|c|) (fabs_nonneg K c) (snd i)))
+          (fle_add_both K (|c| * N v) (|c| * N v) (|c| * e) d (fle_refl K (|c| * N v)) (snd s)))))
+      ((snd (n v)) e (fst s))))
+    (short_enough K (|c|) (fabs_nonneg K c) d d0)))) ;
+
+Schema inverse_size (c : Scalar) (c0 : c ≠ 0) : |c| * |inv c| = 1 :=
+  (eq_trans Scalar (|c| * |inv c|) (|c * inv c|) 1 (eq_sym Scalar (|c * inv c|) (|c| * |inv c|) (fabs_mul K c (inv c)))
+    (eq_trans Scalar (|c * inv c|) (|1|) 1 (eq_map Scalar Scalar (z. |z|) (c * inv c) 1 (finv_right K c c0)) (fabs_of_nonneg K 1 (fst (fzero_lt_one K))))) ;
+
+Schema coset_undone (c : Scalar) (c0 : c ≠ 0) (v : el V) : Id (el V) ((m (inv c)) ((m c) v)) v :=
+  (eq_trans (el V) ((m (inv c)) ((m c) v)) ((m (inv c * c)) v) v (eq_sym (el V) ((m (inv c * c)) v) ((m (inv c)) ((m c) v)) (coset_product_scalars K E U V m p k (inv c) c v))
+    (eq_trans (el V) ((m (inv c * c)) v) ((m 1) v) v (eq_map Scalar (el V) (z. (m z) v) (inv c * c) 1 (finv_left K c c0)) (coset_scale_one K E U V m p k v))) ;
+
+Schema size_not_zero (c : Scalar) (o : 0 < |c|) : c ≠ 0 :=
+  (fn (e : c = 0) => (snd o) (eq_sym Scalar (|c|) 0 (eq_trans Scalar (|c|) (|0|) 0 (eq_map Scalar Scalar (z. |z|) c 0 e) (fabs_zero K)))) ;
+
+Schema coset_norm_multiple_above (c : Scalar) (v : el V) : |c| * N v <= N ((m c) v) :=
+  (or_elim (|c| = 0) (0 < |c|) (|c| * N v <= N ((m c) v))
+    (e. (fle_eq K 0 (|c| * N v) (N ((m c) v)) (N ((m c) v))
+      (eq_sym Scalar (|c| * N v) 0 (eq_trans Scalar (|c| * N v) (0 * N v) 0 (eq_map Scalar Scalar (z. z * N v) (|c|) 0 e) (calc 0 * N v = 0 by algebra)))
+      (refl (N ((m c) v))) (coset_norm_nonneg K E U V m p k N n ((m c) v))))
+    (o. (fle_eq K (|c| * N ((m (inv c)) ((m c) v))) (|c| * N v) (|c| * (|inv c| * N ((m c) v))) (N ((m c) v))
+      (eq_map (el V) Scalar (z. |c| * N z) ((m (inv c)) ((m c) v)) v (coset_undone K E U V m p k N n c (size_not_zero K E U V m p k N n c o) v))
+      (eq_trans Scalar (|c| * (|inv c| * N ((m c) v))) (|c| * |inv c| * N ((m c) v)) (N ((m c) v)) (calc |c| * (|inv c| * N ((m c) v)) = |c| * |inv c| * N ((m c) v) by algebra)
+        (eq_trans Scalar (|c| * |inv c| * N ((m c) v)) (1 * N ((m c) v)) (N ((m c) v)) (eq_map Scalar Scalar (z. z * N ((m c) v)) (|c| * |inv c|) 1 (inverse_size K E U V m p k N n c (size_not_zero K E U V m p k N n c o))) (calc 1 * N ((m c) v) = N ((m c) v) by algebra)))
+      (fmul_le K (N ((m (inv c)) ((m c) v))) (|inv c| * N ((m c) v)) (|c|) (fabs_nonneg K c) (coset_norm_multiple_below K E U V m p k N n (inv c) ((m c) v)))))
+    (fzero_or_pos K (|c|) (fabs_nonneg K c))) ;
+
+# If the infimum is 0, there are vectors of U near x, so x is in U.
+Schema coset_norm_definite (closed : ClosedInNorm K E U V m p) (v : el V) (z : N v = 0) : Id (el V) v (gzero V) :=
+  (exists_elim
+    (x. i. (eq_trans (el V) v (p x) (gzero V) (eq_sym (el V) (p x) v i) (eq_trans (el V) (p x) (p 0_E) (gzero V)
+      ((fst ((snd (snd (snd k))) x 0_E)) (transport (Vec E) (y. U y) x (x -_E 0_E) (calc x =_E x -_E 0_E by algebra)
+        (closed x (fn (e : Scalar) (e0 : 0 < e) => (exists_elim
+          (y. j. (exists_intro (u. Both (U u) (IsNear K E e x u)) (x -_E y) (both (U (x -_E y)) (IsNear K E e x (x -_E y))
+            ((snd ((snd (snd (snd k))) x y)) (eq_trans (el V) (p x) v (p y) i (eq_sym (el V) (p y) v (fst j))))
+            (fle_eq K (|y|_E) (|x -_E (x -_E y)|_E) (N v + e) e (norm_eq K E y (x -_E (x -_E y)) (calc y =_E x -_E (x -_E y) by algebra))
+              (eq_trans Scalar (N v + e) (0 + e) e (eq_map Scalar Scalar (r. r + e) (N v) 0 z) (calc 0 + e = e by algebra)) (snd j)))))
+          ((snd (n v)) e e0))))))
+      (coset_zero K E U V m p k))))
+    ((fst (snd (snd k))) v)) ;
+
+Schema coset_norm_laws (closed : ClosedInNorm K E U V m p) : NormLaws K V (c. v. (m c) v) (v. N v) :=
+  (both (VectorSpaceLaws K V (c. v. (m c) v)) (Both (NormOfSum K V (v. N v)) (Both (NormOfMultiple K V (c. v. (m c) v) (v. N v)) (NormDefinite K V (v. N v)))) (coset_space_laws K E U V m p k)
+    (both (NormOfSum K V (v. N v)) (Both (NormOfMultiple K V (c. v. (m c) v) (v. N v)) (NormDefinite K V (v. N v))) (fn (v w : el V) => coset_norm_sum K E U V m p k N n v w)
+      (both (NormOfMultiple K V (c. v. (m c) v) (v. N v)) (NormDefinite K V (v. N v))
+        (fn (c : Scalar) (v : el V) => (fle_antisym K (N ((m c) v)) (|c| * N v) (coset_norm_multiple_below K E U V m p k N n c v) (coset_norm_multiple_above K E U V m p k N n c v)))
+        (fn (v : el V) (z : N v = 0) => coset_norm_definite K E U V m p k N n closed v z)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (U : (Pi (x : el (vecs E)) -> prop)) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (v : el V) -> el V))
+    (p : (Pi (x : el (vecs E)) -> el V)) (k : IsCosetMap K E U V m p) ;
+open normed_signs K ;
+
+# ---- the quotient of E, for given classes ----
+
+Schema coset_norm_exists (complete : SupremumLaw K) (v : el V) : (Exists (r : Scalar) * IsCosetNorm K E U V m p v r) :=
+  (exists_elim
+    (r. i. (exists_intro (r. IsCosetNorm K E U V m p v r) r
+      (both (Forall (x : Vec E) (e : Id (el V) (p x) v) -> r <= |x|_E) (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (x : Vec E) * Both (Id (el V) (p x) v) (|x|_E <= r + e)))
+        (fn (x : Vec E) (e : Id (el V) (p x) v) => (fst i) (|x|_E) (exists_intro (y. Both (Id (el V) (p y) v) (|x|_E = |y|_E)) x (both (Id (el V) (p x) v) (|x|_E = |x|_E) e (refl (|x|_E)))))
+        (fn (e : Scalar) (e0 : 0 < e) => (exists_elim
+          (t. j. (exists_elim
+            (x. l. (exists_intro (x. Both (Id (el V) (p x) v) (|x|_E <= r + e)) x (both (Id (el V) (p x) v) (|x|_E <= r + e) (fst l)
+              (fle_eq K t (|x|_E) (r + e) (r + e) (snd l) (refl (r + e)) (snd j)))))
+            (fst j)))
+          ((snd i) e e0))))))
+    (infimum_exists em K complete (t. (Exists (x : Vec E) * Both (Id (el V) (p x) v) (t = |x|_E)))
+      (exists_elim (x. i. (exists_intro (t. (Exists (x : Vec E) * Both (Id (el V) (p x) v) (t = |x|_E))) (|x|_E) (exists_intro (y. Both (Id (el V) (p y) v) (|x|_E = |y|_E)) x (both (Id (el V) (p x) v) (|x|_E = |x|_E) i (refl (|x|_E))))))
+        ((fst (snd (snd k))) v))
+      (exists_intro (b. LowerBound K (t. (Exists (x : Vec E) * Both (Id (el V) (p x) v) (t = |x|_E))) b) 0
+        (fn (t : Scalar) (h : (Exists (x : Vec E) * Both (Id (el V) (p x) v) (t = |x|_E))) => (exists_elim (x. l. (fle_eq K 0 0 (|x|_E) t (refl 0) (eq_sym Scalar t (|x|_E) (snd l)) (norm_nonneg K E x))) h))))) ;
+
+Schema coset_norm_below (v : el V) (r s : Scalar) (i : IsCosetNorm K E U V m p v r) (j : IsCosetNorm K E U V m p v s) : r <= s :=
+  (fle_with_room K r s (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (x. l. (fle_trans K r (|x|_E) (s + e) ((fst i) x (fst l)) (snd l))) ((snd j) e e0)))) ;
+
+Schema coset_norm_function (complete : SupremumLaw K) (un : UniqueChoice (el V) Scalar) : (Exists (N : (Pi (v : el V) -> Scalar)) * (Forall (v : el V) -> IsCosetNorm K E U V m p v (N v))) :=
+  ((un (fn (v : el V) (r : Scalar) => IsCosetNorm K E U V m p v r)) (fn (v : el V) => (exists_elim
+    (r. i. (exists_intro (r. Both (IsCosetNorm K E U V m p v r) (Forall (s : Scalar) (j : IsCosetNorm K E U V m p v s) -> s = r)) r
+      (both (IsCosetNorm K E U V m p v r) (Forall (s : Scalar) (j : IsCosetNorm K E U V m p v s) -> s = r) i
+        (fn (s : Scalar) (j : IsCosetNorm K E U V m p v s) => (fle_antisym K s r (coset_norm_below em K E U V m p k v s r j i) (coset_norm_below em K E U V m p k v r s i j))))))
+    (coset_norm_exists em K E U V m p k complete v)))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (U : (Pi (x : el (vecs E)) -> prop)) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (v : el V) -> el V)) (p : (Pi (x : el (vecs E)) -> el V))
+    (k : IsCosetMap K E U V m p) (N : (Pi (v : el V) -> rel (ring K))) (n : (Forall (v : el V) -> IsCosetNorm K E U V m p v (N v))) (closed : ClosedInNorm K E U V m p) ;
+open normed_signs K ;
+
+# V with the multiples m and the norm N.
+# Example: E = R^2 with |x| = |x1| + |x2|, U the first axis, V = R and N v = |v|: the space R.
+abbrevTerm quotientFrom : NormedSpace K := mkNormedSpace K V (c. v. (m c) v) (v. N v) (coset_norm_laws K E U V m p k N n closed) ;
+
+Schema quotient_from_is : IsQuotient K E (quotientFrom K E U V m p k N n closed) U p :=
+  proof
+    let Q := (quotientFrom K E U V m p k N n closed)
+    have lin : IsLinear K E Q p by
+      (both (Forall (x y : Vec E) -> Id (el V) (p (x +_E y)) (gadd V (p x) (p y))) (Forall (c : Scalar) (x : Vec E) -> Id (el V) (p (c \Scaling_E x)) ((m c) (p x))) (fst k) (fst (snd k)))
+    have kernel : (Forall (x : Vec E) -> Both (Forall (u : U x) -> Id (el V) (p x) (gzero V)) (Forall (e : Id (el V) (p x) (gzero V)) -> U x)) by
+      (fn (x : Vec E) => (both (Forall (u : U x) -> Id (el V) (p x) (gzero V)) (Forall (e : Id (el V) (p x) (gzero V)) -> U x)
+        (fn (u : U x) => (eq_trans (el V) (p x) (p 0_E) (gzero V) ((fst ((snd (snd (snd k))) x 0_E)) (transport (Vec E) (y. U y) x (x -_E 0_E) (calc x =_E x -_E 0_E by algebra) u)) (coset_zero K E U V m p k)))
+        (fn (e : Id (el V) (p x) (gzero V)) => (transport (Vec E) (y. U y) (x -_E 0_E) x (calc x -_E 0_E =_E x by algebra)
+          ((snd ((snd (snd (snd k))) x 0_E)) (eq_trans (el V) (p x) (gzero V) (p 0_E) e (eq_sym (el V) (p 0_E) (gzero V) (coset_zero K E U V m p k))))))))
+    have short : (Forall (x : Vec E) -> N (p x) <= |x|_E) by (fn (x : Vec E) => (fst (n (p x))) x (refl (p x)))
+    have near : (Forall (x : Vec E) (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec E) * Both (Id (el V) (p y) (p x)) (|y|_E <= N (p x) + e))) by (fn (x : Vec E) => snd (n (p x)))
+    show IsQuotient K E Q U p by
+      (both (IsLinear K E Q p) (Both (Forall (v : el V) -> (Exists (x : Vec E) * Id (el V) (p x) v)) (Both (Forall (x : Vec E) -> Both (Forall (u : U x) -> Id (el V) (p x) (gzero V)) (Forall (e : Id (el V) (p x) (gzero V)) -> U x))
+          (Both (Forall (x : Vec E) -> N (p x) <= |x|_E) (Forall (x : Vec E) (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec E) * Both (Id (el V) (p y) (p x)) (|y|_E <= N (p x) + e)))))) lin
+        (both (Forall (v : el V) -> (Exists (x : Vec E) * Id (el V) (p x) v)) (Both (Forall (x : Vec E) -> Both (Forall (u : U x) -> Id (el V) (p x) (gzero V)) (Forall (e : Id (el V) (p x) (gzero V)) -> U x))
+            (Both (Forall (x : Vec E) -> N (p x) <= |x|_E) (Forall (x : Vec E) (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec E) * Both (Id (el V) (p y) (p x)) (|y|_E <= N (p x) + e))))) (fst (snd (snd k)))
+          (both (Forall (x : Vec E) -> Both (Forall (u : U x) -> Id (el V) (p x) (gzero V)) (Forall (e : Id (el V) (p x) (gzero V)) -> U x))
+            (Both (Forall (x : Vec E) -> N (p x) <= |x|_E) (Forall (x : Vec E) (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec E) * Both (Id (el V) (p y) (p x)) (|y|_E <= N (p x) + e)))) kernel
+            (both (Forall (x : Vec E) -> N (p x) <= |x|_E) (Forall (x : Vec E) (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec E) * Both (Id (el V) (p y) (p x)) (|y|_E <= N (p x) + e))) short near))))
+  qed ;
+
+End ;
+
+Section (T : prop) (h : EqualityPremises T) (K : OrderedField) (E : (NormedSpace K)) (U : (Pi (x : el (vecs E)) -> prop)) (u : IsVectorSubspace K E U) ;
+open normed_signs K ;
+
+# ---- the classes for "x - y is in U" ----
+
+Schema subspace_negative (x : Vec E) (i : U x) : U (-_E x) := (transport (Vec E) (y. U y) ((-1) x) (-_E x) (scaled_minus_one K E x) ((snd (snd u)) (-1) x i)) ;
+Schema subspace_same (x y : Vec E) (e : x =_E y) : U (x -_E y) := (transport (Vec E) (z. U z) 0_E (x -_E y) (eq_sym (Vec E) (x -_E y) 0_E (calc x -_E y =_E y -_E y by e =_E 0_E by algebra)) (fst u)) ;
+
+# All vectors of E.
+# Example: E = R^2: every (x1, x2).
+abbrevTerm everyVector : (Predicate (Vec E)) := (fn (x : Vec E) => x =_E x) ;
+# x - y is in U.
+# Example: U the first axis in R^2, x = (1, 5) and y = (2, 5).
+abbrevTerm sameCoset : (Pi (x : Vec E) -> Predicate (Vec E)) := (fn (x : Vec E) => (fn (y : Vec E) => U (x -_E y))) ;
+
+Schema coset_symmetric (x y : Vec E) (e : U (x -_E y)) : U (y -_E x) :=
+  (transport (Vec E) (z. U z) (-_E (x -_E y)) (y -_E x) (calc -_E (x -_E y) =_E y -_E x by algebra) (subspace_negative T h K E U u (x -_E y) e)) ;
+Schema coset_transitive (x y z : Vec E) (e : U (x -_E y)) (f : U (y -_E z)) : U (x -_E z) :=
+  (transport (Vec E) (a. U a) (x -_E y +_E (y -_E z)) (x -_E z) (calc x -_E y +_E (y -_E z) =_E x -_E z by algebra) ((fst (snd u)) (x -_E y) (y -_E z) e f)) ;
+
+Schema coset_equivalence : IsEquivalenceOn (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) :=
+  (both (Forall (x : Vec E) (a : x =_E x) -> U (x -_E x))
+    (Both (Forall (x y : Vec E) (a : x =_E x) (b : y =_E y) (e : U (x -_E y)) -> U (y -_E x))
+      (Forall (x y z : Vec E) (a : x =_E x) (b : y =_E y) (c : z =_E z) (e : U (x -_E y)) (f : U (y -_E z)) -> U (x -_E z)))
+    (fn (x : Vec E) (a : x =_E x) => subspace_same T h K E U u x x a)
+    (both (Forall (x y : Vec E) (a : x =_E x) (b : y =_E y) (e : U (x -_E y)) -> U (y -_E x))
+      (Forall (x y z : Vec E) (a : x =_E x) (b : y =_E y) (c : z =_E z) (e : U (x -_E y)) (f : U (y -_E z)) -> U (x -_E z))
+      (fn (x y : Vec E) (a : x =_E x) (b : y =_E y) (e : U (x -_E y)) => coset_symmetric T h K E U u x y e)
+      (fn (x y z : Vec E) (a : x =_E x) (b : y =_E y) (c : z =_E z) (e : U (x -_E y)) (f : U (y -_E z)) => coset_transitive T h K E U u x y z e f))) ;
+
+Schema coset_sum_respects : IsBinaryOn (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (fn (x y : Vec E) => x +_E y) :=
+  (both (Forall (x y : Vec E) (a : x =_E x) (b : y =_E y) -> x +_E y =_E x +_E y)
+    (Forall (x x' y y' : Vec E) (a : x =_E x) (a' : x' =_E x') (b : y =_E y) (b' : y' =_E y') (e : U (x -_E x')) (f : U (y -_E y')) -> U (x +_E y -_E (x' +_E y')))
+    (fn (x y : Vec E) (a : x =_E x) (b : y =_E y) => refl (x +_E y))
+    (fn (x x' y y' : Vec E) (a : x =_E x) (a' : x' =_E x') (b : y =_E y) (b' : y' =_E y') (e : U (x -_E x')) (f : U (y -_E y')) =>
+      (transport (Vec E) (z. U z) (x -_E x' +_E (y -_E y')) (x +_E y -_E (x' +_E y')) (calc x -_E x' +_E (y -_E y') =_E x +_E y -_E (x' +_E y') by algebra) ((fst (snd u)) (x -_E x') (y -_E y') e f)))) ;
+
+Schema coset_neg_respects : IsUnaryOn (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (fn (x : Vec E) => -_E x) :=
+  (both (Forall (x : Vec E) (a : x =_E x) -> -_E x =_E -_E x) (Forall (x y : Vec E) (a : x =_E x) (b : y =_E y) (e : U (x -_E y)) -> U (-_E x -_E (-_E y)))
+    (fn (x : Vec E) (a : x =_E x) => refl (-_E x))
+    (fn (x y : Vec E) (a : x =_E x) (b : y =_E y) (e : U (x -_E y)) =>
+      (transport (Vec E) (z. U z) (-_E (x -_E y)) (-_E x -_E (-_E y)) (calc -_E (x -_E y) =_E -_E x -_E (-_E y) by algebra) (subspace_negative T h K E U u (x -_E y) e)))) ;
+
+Schema coset_multiple_respects (c : Scalar) : IsUnaryOn (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (fn (x : Vec E) => c \Scaling_E x) :=
+  (both (Forall (x : Vec E) (a : x =_E x) -> c \Scaling_E x =_E c \Scaling_E x) (Forall (x y : Vec E) (a : x =_E x) (b : y =_E y) (e : U (x -_E y)) -> U (c \Scaling_E x -_E c \Scaling_E y))
+    (fn (x : Vec E) (a : x =_E x) => refl (c \Scaling_E x))
+    (fn (x y : Vec E) (a : x =_E x) (b : y =_E y) (e : U (x -_E y)) => (transport (Vec E) (z. U z) (c \Scaling_E (x -_E y)) (c \Scaling_E x -_E c \Scaling_E y) (scaled_sub K E c x y) ((snd (snd u)) c (x -_E y) e)))) ;
+
+Schema coset_group_up_to : IsGroupUpTo (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (fn (x y : Vec E) => x +_E y) 0_E (fn (x : Vec E) => -_E x) :=
+  proof
+    let S := (everyVector T h K E U u)
+    let R := (sameCoset T h K E U u)
+    have comm : (Forall (x y : Vec E) (a : S x) (b : S y) -> (R (x +_E y)) (y +_E x)) by
+      (fn (x y : Vec E) (a : S x) (b : S y) => subspace_same T h K E U u (x +_E y) (y +_E x) (calc x +_E y =_E y +_E x by algebra))
+    have assoc : (Forall (x y z : Vec E) (a : S x) (b : S y) (c : S z) -> (R (x +_E y +_E z)) (x +_E (y +_E z))) by
+      (fn (x y z : Vec E) (a : S x) (b : S y) (c : S z) => subspace_same T h K E U u (x +_E y +_E z) (x +_E (y +_E z)) (calc x +_E y +_E z =_E x +_E (y +_E z) by algebra))
+    have left : (Forall (x : Vec E) (a : S x) -> (R (0_E +_E x)) x) by (fn (x : Vec E) (a : S x) => subspace_same T h K E U u (0_E +_E x) x (calc 0_E +_E x =_E x by algebra))
+    have inverse : (Forall (x : Vec E) (a : S x) -> (R (-_E x +_E x)) 0_E) by (fn (x : Vec E) (a : S x) => subspace_same T h K E U u (-_E x +_E x) 0_E (calc -_E x +_E x =_E 0_E by algebra))
+    let TheLast := (Both (Forall (x : Vec E) (a : S x) -> (R (0_E +_E x)) x) (Forall (x : Vec E) (a : S x) -> (R (-_E x +_E x)) 0_E))
+    let TheAssoc := (Forall (x y z : Vec E) (a : S x) (b : S y) (c : S z) -> (R (x +_E y +_E z)) (x +_E (y +_E z)))
+    let TheComm := (Forall (x y : Vec E) (a : S x) (b : S y) -> (R (x +_E y)) (y +_E x))
+    let TheSum := (IsBinaryOn (Vec E) S R (fn (x y : Vec E) => x +_E y))
+    let TheNeg := (IsUnaryOn (Vec E) S R (fn (x : Vec E) => -_E x))
+    show IsGroupUpTo (Vec E) S R (fn (x y : Vec E) => x +_E y) 0_E (fn (x : Vec E) => -_E x) by
+      (both (Both TheSum TheNeg) (Both (S 0_E) (Both TheComm (Both TheAssoc TheLast))) (both TheSum TheNeg (coset_sum_respects T h K E U u) (coset_neg_respects T h K E U u))
+        (both (S 0_E) (Both TheComm (Both TheAssoc TheLast)) (refl 0_E) (both TheComm (Both TheAssoc TheLast) comm (both TheAssoc TheLast assoc
+          (both (Forall (x : Vec E) (a : S x) -> (R (0_E +_E x)) x) (Forall (x : Vec E) (a : S x) -> (R (-_E x +_E x)) 0_E) left inverse)))))
+  qed ;
+
+End ;
+
+Section (T : prop) (h : EqualityPremises T) (K : OrderedField) (E : (NormedSpace K)) (U : (Pi (x : el (vecs E)) -> prop)) (u : IsVectorSubspace K E U) ;
+open normed_signs K ;
+
+# The type of the classes for "x - y is in U".
+# Example: E = R^2 and U the first axis: the lines parallel to it.
+abbrevTerm CosetType : Large := (ClassesOf T (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u)) ;
+# The class of x.
+# Example: x = (2, 5) in R^2 and U the first axis: the line of all (a, 5).
+abbrevTerm cosetOf (x : Vec E) : CosetType T h K E U u := classOf T (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) x (refl x) ;
+# The class of 0, which is U.
+# Example: U the first axis in R^2: U itself. The proof that 0 = 0 is the one that classGroup uses, so that both zeros are the same term.
+abbrevTerm cosetZero : CosetType T h K E U u := classOf T (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) 0_E (fst (snd (coset_group_up_to T h K E U u))) ;
+# The sum of two classes.
+# Example: the sum of the lines of all (a, 5) and all (a, 1) is the line of all (a, 6).
+abbrevTerm cosetSum (v w : CosetType T h K E U u) : CosetType T h K E U u :=
+  liftBinary T h (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (coset_equivalence T h K E U u) (fn (x y : Vec E) => x +_E y) (fst (fst (coset_group_up_to T h K E U u))) v w ;
+# The class of -x, for the class of x.
+# Example: the line of all (a, 5) gives the line of all (a, -5).
+abbrevTerm cosetNegative (v : CosetType T h K E U u) : CosetType T h K E U u :=
+  liftUnary T h (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (coset_equivalence T h K E U u) (fn (x : Vec E) => -_E x) (snd (fst (coset_group_up_to T h K E U u))) v ;
+# The class of c x, for the class of x.
+# Example: c = 2 and the line of all (a, 5): the line of all (a, 10).
+abbrevTerm cosetMultiple (c : Scalar) (v : CosetType T h K E U u) : CosetType T h K E U u :=
+  liftUnary T h (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (coset_equivalence T h K E U u) (fn (x : Vec E) => c \Scaling_E x) (coset_multiple_respects T h K E U u c) v ;
+
+Schema coset_sum_comm (v w : CosetType T h K E U u) : Id (CosetType T h K E U u) (cosetSum T h K E U u v w) (cosetSum T h K E U u w v) :=
+  (class_sum_comm T h (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (coset_equivalence T h K E U u) (fn (x y : Vec E) => x +_E y) 0_E (fn (x : Vec E) => -_E x) (coset_group_up_to T h K E U u) v w) ;
+Schema coset_sum_assoc (v w z : CosetType T h K E U u) : Id (CosetType T h K E U u) (cosetSum T h K E U u (cosetSum T h K E U u v w) z) (cosetSum T h K E U u v (cosetSum T h K E U u w z)) :=
+  (class_sum_assoc T h (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (coset_equivalence T h K E U u) (fn (x y : Vec E) => x +_E y) 0_E (fn (x : Vec E) => -_E x) (coset_group_up_to T h K E U u) v w z) ;
+Schema coset_zero_left (v : CosetType T h K E U u) : Id (CosetType T h K E U u) (cosetSum T h K E U u (cosetZero T h K E U u) v) v :=
+  (class_zero_left T h (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (coset_equivalence T h K E U u) (fn (x y : Vec E) => x +_E y) 0_E (fn (x : Vec E) => -_E x) (coset_group_up_to T h K E U u) v) ;
+Schema coset_negative_left (v : CosetType T h K E U u) : Id (CosetType T h K E U u) (cosetSum T h K E U u (cosetNegative T h K E U u v) v) (cosetZero T h K E U u) :=
+  (class_neg_left T h (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (coset_equivalence T h K E U u) (fn (x y : Vec E) => x +_E y) 0_E (fn (x : Vec E) => -_E x) (coset_group_up_to T h K E U u) v) ;
+Schema coset_laws : GroupLaws (CosetType T h K E U u) (v. w. cosetSum T h K E U u v w) (cosetZero T h K E U u) (v. cosetNegative T h K E U u v) :=
+  (group_laws_intro (CosetType T h K E U u) (v. w. cosetSum T h K E U u v w) (cosetZero T h K E U u) (v. cosetNegative T h K E U u v)
+    (fn (v w : CosetType T h K E U u) => coset_sum_comm T h K E U u v w) (fn (v w z : CosetType T h K E U u) => coset_sum_assoc T h K E U u v w z) (fn (v : CosetType T h K E U u) => coset_zero_left T h K E U u v)
+    (fn (v : CosetType T h K E U u) => coset_negative_left T h K E U u v)) ;
+Schema coset_sum_value (x y : Vec E) : Id (CosetType T h K E U u) (cosetSum T h K E U u (cosetOf T h K E U u x) (cosetOf T h K E U u y)) (cosetOf T h K E U u (x +_E y)) :=
+  (lift_binary T h (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (coset_equivalence T h K E U u) (fn (x y : Vec E) => x +_E y) (fst (fst (coset_group_up_to T h K E U u))) x (refl x) y (refl y) (refl (x +_E y))) ;
+Schema coset_multiple_value (c : Scalar) (x : Vec E) : Id (CosetType T h K E U u) (cosetMultiple T h K E U u c (cosetOf T h K E U u x)) (cosetOf T h K E U u (c \Scaling_E x)) :=
+  (lift_unary T h (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (coset_equivalence T h K E U u) (fn (x : Vec E) => c \Scaling_E x) (coset_multiple_respects T h K E U u c) x (refl x) (refl (c \Scaling_E x))) ;
+Schema class_reached (v : CosetType T h K E U u) : (Exists (x : Vec E) * Id (CosetType T h K E U u) (cosetOf T h K E U u x) v) :=
+  (class_ind T h (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (v. (Exists (x : Vec E) * Id (CosetType T h K E U u) (cosetOf T h K E U u x) v))
+    (x. a. (exists_intro (y. Id (CosetType T h K E U u) (cosetOf T h K E U u y) (classOf T (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) x a)) x
+      (class_equal T h (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (coset_equivalence T h K E U u) x (refl x) x a (subspace_same T h K E U u x x a)))) v) ;
+Schema coset_same (x y : Vec E) (i : U (x -_E y)) : Id (CosetType T h K E U u) (cosetOf T h K E U u x) (cosetOf T h K E U u y) :=
+  (class_equal T h (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (coset_equivalence T h K E U u) x (refl x) y (refl y) i) ;
+Schema coset_same_back (x y : Vec E) (e : Id (CosetType T h K E U u) (cosetOf T h K E U u x) (cosetOf T h K E U u y)) : U (x -_E y) :=
+  (class_exact T h (Vec E) (everyVector T h K E U u) (sameCoset T h K E U u) (coset_equivalence T h K E U u) x (refl x) y (refl y) e) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (U : (Pi (x : el (vecs E)) -> prop)) ;
+open normed_signs K ;
+
+# E has a quotient by U: a normed space Q and a map p from E onto Q as in quotient_space.obt.
+# Example: E = R^2 and U the first axis, with Q = R.
+# Counterexample: E = R and U the rational numbers: for a quotient p, all x would have |p x| = 0, so p x = 0, but only the rational x may have that.
+abbrevFm HasQuotient := (Exists (Q : NormedSpace K) * (Exists (p : Fun K E Q) * IsQuotient K E Q U p)) ;
+
+Schema quotient_for_classes (em : ExcludedMiddle) (complete : SupremumLaw K) (V : AbelianGroup) (m : (Pi (c : Scalar) (v : el V) -> el V)) (p : (Pi (x : Vec E) -> el V)) (k : IsCosetMap K E U V m p)
+    (closed : ClosedInNorm K E U V m p) (un : UniqueChoice (el V) Scalar) : HasQuotient K E U :=
+  (exists_elim
+    (N. n. (exists_intro (Q. (Exists (p : Fun K E Q) * IsQuotient K E Q U p)) (quotientFrom K E U V m p k N n closed)
+      (exists_intro (r. IsQuotient K E (quotientFrom K E U V m p k N n closed) U r) p (quotient_from_is K E U V m p k N n closed))))
+    (coset_norm_function em K E U V m p k complete un)) ;
+
+# The same for a group that is given by its parts. [WHY] The parts are variables here, so that the checker does not open the classes.
+Schema quotient_for_parts (em : ExcludedMiddle) (complete : SupremumLaw K) (A : Large) (add(v : A)(w : A) : A) (zero : A) (neg(v : A) : A) (laws : GroupLaws A (v. w. add v w) zero (v. neg v))
+    (m(c : Scalar)(v : A) : A) (p(x : Vec E) : A) (sums : (Forall (x y : Vec E) -> Id A (add (p x) (p y)) (p (x +_E y)))) (multiples : (Forall (c : Scalar) (x : Vec E) -> Id A (m c (p x)) (p (c \Scaling_E x))))
+    (reaches : (Forall (v : A) -> (Exists (x : Vec E) * Id A (p x) v))) (same : (Forall (x y : Vec E) (i : U (x -_E y)) -> Id A (p x) (p y))) (back : (Forall (x y : Vec E) (e : Id A (p x) (p y)) -> U (x -_E y)))
+    (closed : (Forall (x : Vec E) (n : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (u : Vec E) * Both (U u) (IsNear K E e x u)))) -> U x)) (un : UniqueChoice A Scalar) : HasQuotient K E U :=
+  (quotient_for_classes K E U em complete (mkAbelianGroup A (v. w. add v w) zero (v. neg v) laws) (fn (c : Scalar) (v : A) => m c v) (fn (x : Vec E) => p x)
+    (both (Forall (x y : Vec E) -> Id A (p (x +_E y)) (add (p x) (p y)))
+      (Both (Forall (c : Scalar) (x : Vec E) -> Id A (p (c \Scaling_E x)) (m c (p x))) (Both (Forall (v : A) -> (Exists (x : Vec E) * Id A (p x) v))
+        (Forall (x y : Vec E) -> Both (Forall (i : U (x -_E y)) -> Id A (p x) (p y)) (Forall (e : Id A (p x) (p y)) -> U (x -_E y)))))
+      (fn (x y : Vec E) => eq_sym A (add (p x) (p y)) (p (x +_E y)) (sums x y))
+      (both (Forall (c : Scalar) (x : Vec E) -> Id A (p (c \Scaling_E x)) (m c (p x))) (Both (Forall (v : A) -> (Exists (x : Vec E) * Id A (p x) v))
+          (Forall (x y : Vec E) -> Both (Forall (i : U (x -_E y)) -> Id A (p x) (p y)) (Forall (e : Id A (p x) (p y)) -> U (x -_E y))))
+        (fn (c : Scalar) (x : Vec E) => eq_sym A (m c (p x)) (p (c \Scaling_E x)) (multiples c x))
+        (both (Forall (v : A) -> (Exists (x : Vec E) * Id A (p x) v)) (Forall (x y : Vec E) -> Both (Forall (i : U (x -_E y)) -> Id A (p x) (p y)) (Forall (e : Id A (p x) (p y)) -> U (x -_E y))) reaches
+          (fn (x y : Vec E) => both (Forall (i : U (x -_E y)) -> Id A (p x) (p y)) (Forall (e : Id A (p x) (p y)) -> U (x -_E y)) (same x y) (back x y)))))
+    closed un) ;
+
+# Each closed subspace U of a normed space E has a quotient E/U.
+Schema quotient_exists (em : ExcludedMiddle) (complete : SupremumLaw K) (T : prop) (h : EqualityPremises T) (u : IsVectorSubspace K E U)
+    (closed : (Forall (x : Vec E) (n : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (u : Vec E) * Both (U u) (IsNear K E e x u)))) -> U x)) (un : UniqueChoice (CosetType T h K E U u) Scalar) : HasQuotient K E U :=
+  (quotient_for_parts K E U em complete (CosetType T h K E U u) (v. w. cosetSum T h K E U u v w) (cosetZero T h K E U u) (v. cosetNegative T h K E U u v) (coset_laws T h K E U u)
+    (c. v. cosetMultiple T h K E U u c v) (x. cosetOf T h K E U u x) (fn (x y : Vec E) => coset_sum_value T h K E U u x y) (fn (c : Scalar) (x : Vec E) => coset_multiple_value T h K E U u c x)
+    (fn (v : CosetType T h K E U u) => class_reached T h K E U u v) (fn (x y : Vec E) (i : U (x -_E y)) => coset_same T h K E U u x y i)
+    (fn (x y : Vec E) (e : Id (CosetType T h K E U u) (cosetOf T h K E U u x) (cosetOf T h K E U u y)) => coset_same_back T h K E U u x y e) closed un) ;
+
+End ;

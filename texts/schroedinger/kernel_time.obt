@@ -1,0 +1,109 @@
+# texts/schroedinger/kernel_time.obt
+# The kernel p(t, x, y) = <kk(t/2, x), kk(t/2, y)> is continuous in (t, x, y) together for t > 0. From chapter 3 of the author's thesis on Schroedinger operators (#19).
+#
+#   form_values_close_by            <a, b> is within n (|a'| + |b'| + 1) of <a', b'>, if a is within n <= 1 of a' and b of b'
+#   rows_jointly_near    kk(s, x) is close to kk(s', x') for s close to s' > 0 and x close to x'
+#   kernel_jointly_near  the same for <kk(t/2, x), kk(t/2, y)>
+#   ordered_rows_near, ordered_kernel_near  kernel_jointly_near from the premises HasOrderedRows of perturbed_order.obt
+#
+# How: kk(s, x) = T(s - a) kk(a, x) for s >= a = s'/2, and T(h) is bounded for bounded h, so the continuity of x -> kk(a, x) holds for all s near s' at once.
+use "weighted_rows.obt";
+use "../functional_analysis/real_estimates.obt";
+use "../analysis/map_pair.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) ;
+open normed_signs K ;
+Schema pair_gap_splits (a b a1 b1 : Vec E) : g a b - g a1 b1 = g (a -_E a1) b + g a1 (b -_E b1) :=
+  (eq_sym Scalar (g (a -_E a1) b + g a1 (b -_E b1)) (g a b - g a1 b1)
+    (calc g (a -_E a1) b + g a1 (b -_E b1) = (g a b - g a1 b) + g a1 (b -_E b1) by (form_left_gap K E (x. y. g x y) ig a a1 b)
+      = (g a b - g a1 b) + (g a1 b - g a1 b1) by (form_right_gap K E (x. y. g x y) ig a1 b b1)
+      = g a b - g a1 b1 by algebra)) ;
+Schema form_values_close_by (a b a1 b1 : Vec E) (n : Scalar) (n1 : n <= 1) (h : IsNear K E n a a1) (k : IsNear K E n b b1) : |g a b - g a1 b1| <= n * (|a1|_E + |b1|_E + 1) :=
+  (fle_eq K (|g (a -_E a1) b + g a1 (b -_E b1)|) (|g a b - g a1 b1|) (n * (|b1|_E + 1) + |a1|_E * n) (n * (|a1|_E + |b1|_E + 1))
+    (eq_map Scalar Scalar (z. |z|) (g (a -_E a1) b + g a1 (b -_E b1)) (g a b - g a1 b1) (eq_sym Scalar (g a b - g a1 b1) (g (a -_E a1) b + g a1 (b -_E b1)) (pair_gap_splits K E (x. y. g x y) ig a b a1 b1)))
+    (calc n * (|b1|_E + 1) + |a1|_E * n = n * (|a1|_E + |b1|_E + 1) by algebra)
+    (fle_trans K (|g (a -_E a1) b + g a1 (b -_E b1)|) (|g (a -_E a1) b| + |g a1 (b -_E b1)|) (n * (|b1|_E + 1) + |a1|_E * n) (fabs_triangle K (g (a -_E a1) b) (g a1 (b -_E b1)))
+      (fle_add_both K (|g (a -_E a1) b|) (n * (|b1|_E + 1)) (|g a1 (b -_E b1)|) (|a1|_E * n)
+        (fle_trans K (|g (a -_E a1) b|) (|a -_E a1|_E * |b|_E) (n * (|b1|_E + 1)) (form_abs_below K E (x. y. g x y) ig (a -_E a1) b)
+          (fmul_le_both K (|a -_E a1|_E) n (|b|_E) (|b1|_E + 1) (norm_nonneg K E (a -_E a1)) h (norm_nonneg K E b) (near_size K E (x. y. g x y) ig b b1 n k n1)))
+        (fle_trans K (|g a1 (b -_E b1)|) (|a1|_E * |b -_E b1|_E) (|a1|_E * n) (form_abs_below K E (x. y. g x y) ig a1 (b -_E b1)) (fmul_le K (|b -_E b1|_E) n (|a1|_E) (norm_nonneg K E a1) k))))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema half_time_below (r : Scalar) (r0 : 0 <= r) : half * r <= r := (fle_eq K (0 + half * r) (half * r) (half * r + half * r) r (calc 0 + half * r = half * r by algebra) (fhalf_sum K r) (fle_add K 0 (half * r) (half * r) (fmul_nonneg K half r (fst (fhalf_pos K)) r0))) ;
+Schema time_low (s r c : Scalar) (l : c <= half * r) (h : |s - r| < c) : half * r <= s :=
+  (fle_eq K (r - half * r) (half * r) (r - (r - s)) s (eq_trans Scalar (r - half * r) (half * r + half * r - half * r) (half * r) (eq_map Scalar Scalar (z. z - half * r) r (half * r + half * r) (eq_sym Scalar (half * r + half * r) r (fhalf_sum K r))) (calc half * r + half * r - half * r = half * r by algebra)) (calc r - (r - s) = s by algebra)
+    (fle_add_both K r r (-(half * r)) (-(r - s)) (fle_refl K r) (fle_neg K (r - s) (half * r) (fle_trans K (r - s) (|r - s|) (half * r) (fle_abs K (r - s)) (fle_trans K (|r - s|) c (half * r) (fst (transport Scalar (z. z < c) (|s - r|) (|r - s|) (abs_swap_change K r s) h)) l))))) ;
+Schema time_high (s r c : Scalar) (r0 : 0 < r) (l : c <= half * r) (h : |s - r| < c) : s <= r + r :=
+  (fle_eq K (r + (s - r)) s (r + r) (r + r) (calc r + (s - r) = s by algebra) (refl (r + r)) (fle_add_both K r r (s - r) r (fle_refl K r)
+    (fle_trans K (s - r) (|s - r|) r (fle_abs K (s - r)) (fle_trans K (|s - r|) c r (fst h) (fle_trans K c (half * r) r l (half_time_below K r (fst r0))))))) ;
+Schema halved_time_gap (t t1 c : Scalar) (h : |t - t1| < c) : |half * t - half * t1| < c :=
+  (fle_lt_trans K (|half * t - half * t1|) (|t - t1|) c
+    (fle_eq K (half * |t - t1|) (|half * t - half * t1|) (|t - t1|) (|t - t1|)
+      (eq_trans Scalar (half * |t - t1|) (|half * (t - t1)|) (|half * t - half * t1|)
+        (eq_sym Scalar (|half * (t - t1)|) (half * |t - t1|) (eq_trans Scalar (|half * (t - t1)|) (|half| * |t - t1|) (half * |t - t1|) (fabs_mul K half (t - t1)) (eq_map Scalar Scalar (z. z * |t - t1|) (|half|) half (fabs_of_nonneg K half (fst (fhalf_pos K))))))
+        (eq_map Scalar Scalar (z. |z|) (half * (t - t1)) (half * t - half * t1) (calc half * (t - t1) = half * t - half * t1 by algebra)))
+      (refl (|t - t1|)) (half_time_below K (|t - t1|) (fabs_nonneg K (t - t1)))) h) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (T : TimeFamily K E) (F : NormedSpace K) (kk : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E))))
+  (o : (Forall (x : (el (vecs F))) -> IsOrbit K E T (fn (s : (rel (ring K))) => (kk s) x))) (lT : FamilyLinear K E T) (sT : IsSemigroup K E T) (cT : StronglyContinuous K E T) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : (IsDecay K M d)) (M0 : (fle K (rzero (ring K)) M)) (bT : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (T r) (finv K (d r)))) (con : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> IsContinuousMap K F E (kk t))) ;
+open normed_signs K ;
+# kk(s, x) is within e of kk(s1, x1) for |s - s1| < c and |x - x1| < c
+# Example: kk(s, x) = s x on R at s1 = x1 = 0 with e = 1 and c = 1. Counterexample: the same with c = 2.
+abbrevFm RowsNear (s1 : Scalar) (x1 : Vec F) (e c : Scalar) := (Forall (s : Scalar) (x : Vec F) (h : |s - s1| < c) (k : |x -_F x1|_F < c) -> IsNear K E e ((kk s) x) ((kk s1) x1)) ;
+Schema carried_near (h b : Scalar) (h0 : 0 <= h) (l : h <= b) (u v : Vec E) (n : Scalar) (n0 : 0 <= n) (k : IsNear K E n u v) : IsNear K E (n * inv (d b)) ((T h) u) ((T h) v) :=
+  (fle_trans K (|(T h) u -_E (T h) v|_E) (inv (d h) * |u -_E v|_E) (n * inv (d b))
+    (fle_eq K (|(T h) (u -_E v)|_E) (|(T h) u -_E (T h) v|_E) (inv (d h) * |u -_E v|_E) (inv (d h) * |u -_E v|_E) (norm_eq K E ((T h) (u -_E v)) ((T h) u -_E (T h) v) (linear_sub K E E (T h) (lT h) u v)) (refl (inv (d h) * |u -_E v|_E)) (bT h h0 (u -_E v)))
+    (fle_eq K (inv (d h) * |u -_E v|_E) (inv (d h) * |u -_E v|_E) (inv (d b) * n) (n * inv (d b)) (refl (inv (d h) * |u -_E v|_E)) (calc inv (d b) * n = n * inv (d b) by algebra)
+      (fmul_le_both K (inv (d h)) (inv (d b)) (|u -_E v|_E) n (fst (finv_pos K (d h) (fst ((fst (snd i)) h h0)))) (growth_below K M d i b h h0 l) (norm_nonneg K E (u -_E v)) k))) ;
+Schema rows_near_in_space (a b s n : Scalar) (a0 : 0 < a) (as : a <= s) (sb : s <= b) (n0 : 0 <= n) (x x1 : Vec F) (k : IsNear K E n ((kk a) x) ((kk a) x1)) : IsNear K E (n * inv (d (b - a))) ((kk s) x) ((kk s) x1) :=
+  (near_replaced K E (n * inv (d (b - a))) ((T (s - a)) ((kk a) x)) ((kk s) x) ((T (s - a)) ((kk a) x1)) ((kk s) x1)
+    (eq_sym (Vec E) ((kk s) x) ((T (s - a)) ((kk a) x)) (row_orbit_later K E T (fn (s : Scalar) => (kk s) x) (o x) a s a0 as)) (eq_sym (Vec E) ((kk s) x1) ((T (s - a)) ((kk a) x1)) (row_orbit_later K E T (fn (s : Scalar) => (kk s) x1) (o x1) a s a0 as))
+    (carried_near em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con (s - a) (b - a) (fsub_nonneg K a s as) (minus_same_below K s b a sb) ((kk a) x) ((kk a) x1) n n0 k)) ;
+Schema rows_near_with (s1 : Scalar) (p0 : 0 < s1) (x1 : Vec F) (e n d1 d2 c : Scalar) (n0 : 0 <= n) (ne : n * inv (d (s1 + s1 - half * s1)) <= half * e) (k1 : NormWithin K F E (kk (half * s1)) x1 n d1) (k2 : CurveNear K E (fn (s : Scalar) => (kk s) x1) (half * s1) (s1 + s1) s1 (half * e) d2) (l1 : c <= d1) (l2 : c <= d2) (l3 : c <= half * s1) : RowsNear em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con s1 x1 e c :=
+  (fn (s : Scalar) (x : Vec F) (h : |s - s1| < c) (k : |x -_F x1|_F < c) =>
+    (transport Scalar (z. IsNear K E z ((kk s) x) ((kk s1) x1)) (half * e + half * e) e (fhalf_sum K e)
+      (near_trans K E (half * e) (half * e) ((kk s) x) ((kk s) x1) ((kk s1) x1)
+        (fle_trans K (|(kk s) x -_E (kk s) x1|_E) (n * inv (d (s1 + s1 - half * s1))) (half * e) (rows_near_in_space em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con (half * s1) (s1 + s1) s n (fmul_pos K half s1 (fhalf_pos K) p0) (time_low K s s1 c l3 h) (time_high K s s1 c p0 l3 h) n0 x x1 (fst (k1 x (flt_le_trans K (|x -_F x1|_F) c d1 k l1)))) ne)
+        (k2 s (time_low K s s1 c l3 h) (time_high K s s1 c p0 l3 h) (flt_le_trans K (|s - s1|) c d2 h l2))))) ;
+Schema twice_time_above (s1 : Scalar) (p0 : 0 <= s1) : s1 <= s1 + s1 := (fle_eq K (0 + s1) s1 (s1 + s1) (s1 + s1) (calc 0 + s1 = s1 by algebra) (refl (s1 + s1)) (fle_add K 0 s1 s1 p0)) ;
+Schema time_span_nonneg (s1 : Scalar) (p0 : 0 <= s1) : 0 <= s1 + s1 - half * s1 := (fsub_nonneg K (half * s1) (s1 + s1) (fle_trans K (half * s1) s1 (s1 + s1) (half_time_below K s1 p0) (twice_time_above em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con s1 p0))) ;
+Schema rows_jointly_near (s1 : Scalar) (p0 : 0 < s1) (x1 : Vec F) (e : Scalar) (e0 : 0 < e) : (Exists (c : Scalar) * Both (0 < c) (RowsNear em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con s1 x1 e c)) :=
+  (exists_elim (n. N. (exists_elim (d1. k1. (exists_elim (d2. k2. (exists_elim (c1. m1. (exists_elim (c. m. (exists_intro (c. Both (0 < c) (RowsNear em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con s1 x1 e c)) c (both (0 < c) (RowsNear em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con s1 x1 e c) (fst m)
+      (rows_near_with em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con s1 p0 x1 e n d1 d2 c (fst (fst N)) (snd (snd N)) (snd k1) (snd k2) (fle_trans K c c1 d1 (fst (snd m)) (fst (snd m1))) (fle_trans K c c1 d2 (fst (snd m)) (snd (snd m1))) (snd (snd m))))))
+      (smaller_above K c1 (half * s1) 0 (fst m1) (fmul_pos K half s1 (fhalf_pos K) p0))))
+      (smaller_above K d1 d2 0 (fst k1) (fst k2))))
+      ((row_orbit_continuous K E T (fn (s : Scalar) => (kk s) x1) (o x1) lT sT cT M d i M0 bT (half * s1) (s1 + s1) (fmul_pos K half s1 (fhalf_pos K) p0) (fle_trans K (half * s1) s1 (s1 + s1) (half_time_below K s1 (fst p0)) (twice_time_above em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con s1 (fst p0)))) s1 (half_time_below K s1 (fst p0)) (twice_time_above em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con s1 (fst p0)) (half * e) (fmul_pos K half e (fhalf_pos K) e0))))
+      (con (half * s1) (fmul_pos K half s1 (fhalf_pos K) p0) x1 n (fst N))))
+    (small_factor K (inv (d (s1 + s1 - half * s1))) (half * e) (fst (finv_pos K (d (s1 + s1 - half * s1)) (fst ((fst (snd i)) (s1 + s1 - half * s1) (time_span_nonneg em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con s1 (fst p0)))))) (fmul_pos K half e (fhalf_pos K) e0))) ;
+# <kk(t/2, x), kk(t/2, y)> is within e of its value at (t1, x1, y1) for |t - t1|, |x - x1|, |y - y1| < c
+# Example: kk(s, x) = x on R at x1 = y1 = 0 with e = 1 and c = 1. Counterexample: the same with c = 2.
+abbrevFm KernelNear (t1 : Scalar) (x1 y1 : Vec F) (e c : Scalar) := (Forall (t : Scalar) (x y : Vec F) (h : |t - t1| < c) (k : |x -_F x1|_F < c) (l : |y -_F y1|_F < c) -> |g ((kk (half * t)) x) ((kk (half * t)) y) - g ((kk (half * t1)) x1) ((kk (half * t1)) y1)| <= e) ;
+Schema kernel_near_with (t1 : Scalar) (x1 y1 : Vec F) (e n d1 d2 c : Scalar) (n1 : n <= 1) (ne : n * (|(kk (half * t1)) x1|_E + |(kk (half * t1)) y1|_E + 1) <= e) (k1 : RowsNear em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con (half * t1) x1 n d1) (k2 : RowsNear em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con (half * t1) y1 n d2) (l1 : c <= d1) (l2 : c <= d2) : KernelNear em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con t1 x1 y1 e c :=
+  (fn (t : Scalar) (x y : Vec F) (h : |t - t1| < c) (k : |x -_F x1|_F < c) (l : |y -_F y1|_F < c) =>
+    (fle_trans K (|g ((kk (half * t)) x) ((kk (half * t)) y) - g ((kk (half * t1)) x1) ((kk (half * t1)) y1)|) (n * (|(kk (half * t1)) x1|_E + |(kk (half * t1)) y1|_E + 1)) e
+      (form_values_close_by K E (x. y. g x y) ig ((kk (half * t)) x) ((kk (half * t)) y) ((kk (half * t1)) x1) ((kk (half * t1)) y1) n n1
+        (k1 (half * t) x (flt_le_trans K (|half * t - half * t1|) c d1 (halved_time_gap K t t1 c h) l1) (flt_le_trans K (|x -_F x1|_F) c d1 k l1)) (k2 (half * t) y (flt_le_trans K (|half * t - half * t1|) c d2 (halved_time_gap K t t1 c h) l2) (flt_le_trans K (|y -_F y1|_F) c d2 l l2))) ne)) ;
+Schema rows_size_nonneg (t1 : Scalar) (x1 y1 : Vec F) : 0 <= |(kk (half * t1)) x1|_E + |(kk (half * t1)) y1|_E + 1 := (fadd_nonneg K (|(kk (half * t1)) x1|_E + |(kk (half * t1)) y1|_E) 1 (fadd_nonneg K (|(kk (half * t1)) x1|_E) (|(kk (half * t1)) y1|_E) (norm_nonneg K E ((kk (half * t1)) x1)) (norm_nonneg K E ((kk (half * t1)) y1))) (fst (fzero_lt_one K))) ;
+Schema kernel_jointly_near (t1 : Scalar) (p0 : 0 < t1) (x1 y1 : Vec F) (e : Scalar) (e0 : 0 < e) : (Exists (c : Scalar) * Both (0 < c) (KernelNear em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con t1 x1 y1 e c)) :=
+  (exists_elim (n. N. (exists_elim (d1. k1. (exists_elim (d2. k2. (exists_elim (c. m. (exists_intro (c. Both (0 < c) (KernelNear em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con t1 x1 y1 e c)) c (both (0 < c) (KernelNear em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con t1 x1 y1 e c) (fst m)
+      (kernel_near_with em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con t1 x1 y1 e n d1 d2 c (fst (snd N)) (snd (snd N)) (snd k1) (snd k2) (fst (snd m)) (snd (snd m))))))
+      (smaller_above K d1 d2 0 (fst k1) (fst k2))))
+      (rows_jointly_near em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con (half * t1) (fmul_pos K half t1 (fhalf_pos K) p0) y1 n (fst N))))
+      (rows_jointly_near em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con (half * t1) (fmul_pos K half t1 (fhalf_pos K) p0) x1 n (fst N))))
+    (small_factor K (|(kk (half * t1)) x1|_E + |(kk (half * t1)) y1|_E + 1) e (rows_size_nonneg em K complete E (x. y. g x y) ig T F kk o lT sT cT M d i M0 bT con t1 x1 y1) e0)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (S : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
+  (hr : (HasOrderedRows K E (x. y. g x y) D M d P S F V rho)) (cS : StronglyContinuous K E S) (kk : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E)))) (fam : (IsRowFamily K E F M d S V rho kk)) ;
+open normed_signs K ;
+Schema family_continuous (t : Scalar) (t0 : 0 < t) : IsContinuousMap K F E (kk t) := (cone_rows_continuous em K complete E (x. y. g x y) D M d P S F V rho (fst hr) (fst (snd hr)) (fst (snd (snd hr))) (fst (snd (snd (snd hr)))) (snd (snd (snd (snd hr)))) t t0 (kk t) (fam t t0)) ;
+Schema ordered_rows_near (t1 : Scalar) (p0 : 0 < t1) (x1 : Vec F) (e : Scalar) (e0 : 0 < e) : (Exists (c : Scalar) * Both (0 < c) (Forall (t : Scalar) (x : Vec F) (h : |t - t1| < c) (k : |x -_F x1|_F < c) -> IsNear K E e ((kk t) x) ((kk t1) x1))) :=
+  (rows_jointly_near em K complete E (x. y. g x y) (fst (fst hr)) S F kk (fn (x : Vec F) => (family_is_orbit em K complete E (x. y. g x y) D M d P S F V rho (fst hr) (fst (snd hr)) (fst (snd (snd hr))) (fst (snd (snd (snd hr)))) (snd (snd (snd (snd hr)))) kk fam x))
+    (fst (snd (snd (fst (snd hr))))) (fst (snd (snd (snd (fst (snd hr)))))) cS M d (fst (snd (fst (snd hr)))) (fst (fst (snd hr))) (fst (snd (snd (snd (snd (fst (snd hr))))))) (fn (t : Scalar) (t0 : 0 < t) => (family_continuous em K complete E (x. y. g x y) D M d P S F V rho hr cS kk fam t t0)) t1 p0 x1 e e0) ;
+Schema ordered_kernel_near (t1 : Scalar) (p0 : 0 < t1) (x1 y1 : Vec F) (e : Scalar) (e0 : 0 < e) : (Exists (c : Scalar) * Both (0 < c) (Forall (t : Scalar) (x y : Vec F) (h : |t - t1| < c) (k : |x -_F x1|_F < c) (l : |y -_F y1|_F < c) -> |g ((kk (half * t)) x) ((kk (half * t)) y) - g ((kk (half * t1)) x1) ((kk (half * t1)) y1)| <= e)) :=
+  (kernel_jointly_near em K complete E (x. y. g x y) (fst (fst hr)) S F kk (fn (x : Vec F) => (family_is_orbit em K complete E (x. y. g x y) D M d P S F V rho (fst hr) (fst (snd hr)) (fst (snd (snd hr))) (fst (snd (snd (snd hr)))) (snd (snd (snd (snd hr)))) kk fam x))
+    (fst (snd (snd (fst (snd hr))))) (fst (snd (snd (snd (fst (snd hr)))))) cS M d (fst (snd (fst (snd hr)))) (fst (fst (snd hr))) (fst (snd (snd (snd (snd (fst (snd hr))))))) (fn (t : Scalar) (t0 : 0 < t) => (family_continuous em K complete E (x. y. g x y) D M d P S F V rho hr cS kk fam t t0)) t1 p0 x1 y1 e e0) ;
+End ;

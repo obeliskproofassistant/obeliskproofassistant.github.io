@@ -16,11 +16,6 @@ open scalar_signs K ;
 # Counterexample: 0.
 abbrevFm Positive (e : Scalar) := 0 < e ;
 
-# e/4
-# A quarter of the number e.
-# Example: fquarter(1) = 1/4. Two of them, used in the inequality |x - z|^2 <= 2 |x - y|^2 + 2 |y - z|^2, give e.
-abbrevTerm fquarter (e : Scalar) : Scalar := half * (half * e) ;
-
 # 1/2 + 1/2 = 1
 Schema fhalf_and_half : half + half = 1 :=
   calc half + half
@@ -69,9 +64,7 @@ Schema fle_of_all_above (a b : Scalar) (h(e : Scalar)(p : Positive K e) : a <= b
           (fle_eq K (a + (-b)) (half * (a + (-b)) + half * (a + (-b))) (b + half * (a + (-b)) + (-b))
             (0 + half * (a + (-b)))
             (eq_sym Scalar (half * (a + (-b)) + half * (a + (-b))) (a + (-b)) (fhalf_sum K (a + (-b))))
-            (calc b + half * (a + (-b)) + (-b)
-              = half * (a + (-b))      by group_sum_minus_first Group b (half * (a + (-b)))
-              = 0 + half * (a + (-b))  by sym gzero_left Group (half * (a + (-b))))
+            (calc b + half * (a + (-b)) + (-b) = 0 + half * (a + (-b)) by algebra)
             (fle_add K a (b + half * (a + (-b))) (-b)
               (h (half * (a + (-b))) (fmul_pos K half (a + (-b)) (fhalf_pos K) (fsub_pos K b a l))))))))) ;
 
@@ -97,16 +90,14 @@ Schema fsum_pos (p e : Scalar) (p0 : 0 <= p) (e0 : Positive K e) : Positive K (e
 # In the proof: (e v) p <= (e v) (e + p) = e
 Schema small_factor (p e : Scalar) (p0 : 0 <= p) (e0 : Positive K e) : (Exists (d : Scalar) * SmallFactor K p e d) :=
   (exists_intro (d. SmallFactor K p e d) (e * inv (e + p))
-    (both (Positive K (e * inv (e + p)))
-      (Both (e * inv (e + p) <= 1) (e * inv (e + p) * p <= e))
-      (fmul_pos K e (inv (e + p)) e0 (finv_pos K (e + p) (fsum_pos K p e p0 e0)))
-      (both (e * inv (e + p) <= 1) (e * inv (e + p) * p <= e)
-        (fle_eq K (e * inv (e + p)) (e * inv (e + p)) ((e + p) * inv (e + p)) 1 (refl (e * inv (e + p)))
+    (proof show (Both (Positive K (e * inv (e + p))) (Both (e * inv (e + p) <= 1) (e * inv (e + p) * p <= e)))
+ by (fmul_pos K e (inv (e + p)) e0 (finv_pos K (e + p) (fsum_pos K p e p0 e0)))
+ and (fle_eq K (e * inv (e + p)) (e * inv (e + p)) ((e + p) * inv (e + p)) 1 (refl (e * inv (e + p)))
           (finv_right K (e + p) (fpos_ne_zero K (e + p) (fsum_pos K p e p0 e0)))
           (fmul_le_both K e (e + p) (inv (e + p)) (inv (e + p)) (fst e0) (fle_add_nonneg K e p p0)
             (fst (finv_pos K (e + p) (fsum_pos K p e p0 e0)))
             (fle_refl K (inv (e + p)))))
-        (fle_eq K (e * inv (e + p) * p) (e * inv (e + p) * p) (e * inv (e + p) * (e + p)) e
+ and (fle_eq K (e * inv (e + p) * p) (e * inv (e + p) * p) (e * inv (e + p) * (e + p)) e
           (refl (e * inv (e + p) * p))
           (calc e * inv (e + p) * (e + p)
             = e * (inv (e + p) * (e + p))  by rmul_assoc Ring e (inv (e + p)) (e + p)
@@ -114,7 +105,7 @@ Schema small_factor (p e : Scalar) (p0 : 0 <= p) (e0 : Positive K e) : (Exists (
             = e                            by ring_one_right Ring e)
           (fmul_le K p (e + p) (e * inv (e + p))
             (fst (fmul_pos K e (inv (e + p)) e0 (finv_pos K (e + p) (fsum_pos K p e p0 e0))))
-            (fle_eq K p p (p + e) (e + p) (refl p) (gcomm Group p e) (fle_add_nonneg K p e (fst e0)))))))) ;
+            (fle_eq K p p (p + e) (e + p) (refl p) (gcomm Group p e) (fle_add_nonneg K p e (fst e0))))) qed)) ;
 
 # a <= t p for all t with 0 < t <= 1 gives a <= 0
 Schema fnonpos_of_multiples (a p : Scalar) (p0 : 0 <= p)
@@ -164,12 +155,7 @@ Schema infimum_approached (S(x : Scalar) : prop) (d : Scalar) (h : IsSupremum K 
     (n. (flt_not_le K 0 e p
         (fle_of_sub K e 0
           (fle_eq K 0 0 (d + (-(d + e))) (0 + (-e)) (refl 0)
-            (calc d + (-(d + e))
-              = -e
-                  by (calc d + (-(d + e))
-                    = d + (-d + (-e))  by group_neg_add Group d e
-                    = -e               by ring_add_neg_cancel Ring d (-e))
-              = 0 + (-e)  by sym gzero_left Group (-e))
+            (calc d + (-(d + e)) = 0 + (-e) by algebra)
             (fsub_nonneg K (d + e) d (((fst h) (d + e)) (no_element_below K S (d + e) n)))))))) ;
 
 # A set with an element and a lower bound has an infimum: the supremum of the lower bounds.
@@ -188,5 +174,26 @@ Schema infimum_exists (complete : SupremumLaw K) (S(x : Scalar) : prop) (inh : H
             x
             (fn (b : Scalar) (l : LowerBound K S b) => (l x) s)))
         inh))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
+# 0 <= a d gives 0 <= d, if a >= 0 is not 0.
+Schema nonneg_factor (a d : Scalar) (h : 0 <= a) (n : a ≠ 0) (k : 0 <= a * d) : 0 <= d :=
+  calc 0
+    <= inv a * (a * d)  by fmul_nonneg K (inv a) (a * d) (fst (finv_pos K a (fpos_of_nonneg K a h n))) k
+    = inv a * a * d     by algebra
+    = 1 * d             by finv_left K a n
+    = d                 by rone_left Ring d ;
+
+# c a <= c b gives a <= b, for c >= 0 that is not 0
+Schema fle_cancel_left_factor (c a b : Scalar) (p : 0 <= c) (n : c ≠ 0) (h : c * a <= c * b) : a <= b :=
+  (fle_of_sub K a b
+    (nonneg_factor K c (b + (-a)) p n
+      (fle_eq K 0 0 (c * b + (-(c * a))) (c * (b + (-a))) (refl 0)
+        (eq_sym Scalar (c * (b + (-a))) (c * b + (-(c * a))) (ring_mul_sub Ring c b a))
+        (fsub_nonneg K (c * a) (c * b) h)))) ;
 
 End ;

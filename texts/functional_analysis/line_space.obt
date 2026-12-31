@@ -1,0 +1,107 @@
+# texts/functional_analysis/line_space.obt
+# The unitary operator from a Hilbert space E to the space L^2 of functions f(n, r).
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Lemma 1.23 and the operator U of Corollary 1.26.
+#
+# How to read the names (I is the integral of stacked_integral.obt made of the M(psi(n)); H, m, B, Q is its space L^2, and Cl f u says that u is the class of f):
+#   ImageRelation v u        some function f has the image v in E (IsSumImage of level_vectors.obt) and the class u in L^2
+# Proved:
+# - sum_image_exists: each f with simple parts has an image;
+# - relation_isometric: ImageRelation is an isometric relation (unitary_extension.obt); relation_from, relation_into: it reaches all of E and all of L^2;
+# - line_unitary: there are a unitary U from E to L^2 and its inverse, and U v is the class of f if v is the image of f.
+use "line_model.obt";
+use "unitary_extension.obt";
+use "../integration/l2_simple_dense.obt";
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (pr : (SimpleProducts (cf_reals Z) X L))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (l : (L2Laws Z X L I rpart ipart)) (H : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) H)) (B : (Form H (additive (cf_ring Z)))) (Q : (Map H (additive (ring (cf_reals Z)))))
+  (Cl : (Pi (f : (ComplexFun Z X)) (v : (el H)) -> prop)) (s : (IsL2Space Z X L I rpart ipart H m B Q Cl)) ;
+open l2_signs Z X L I rpart ipart ;
+let x + y := (radd (ring (cf_reals Z)) x y) ;
+let x * y := (rmul (ring (cf_reals Z)) x y) ;
+let SP f := (HasSimpleParts Z X L rpart ipart f) ;
+let simpleIn f h := (simple_parts_in_l2 em Z complete X L I w rpart ipart join p pr f h) ;
+let re2 f := (fn (x : X) => rpart (f x) * rpart (f x)) ;
+let im2 f := (fn (x : X) => ipart (f x) * ipart (f x)) ;
+# the classes of functions with simple parts
+Schema simple_class_length (f : Fun) (h : SP f) (y : (el H)) (b : (Cl f) y) : Id Real (Q y) (I (re2 f) + I (im2 f)) :=
+  (l2_norm_square Z X L I rpart ipart l H m B Q Cl s f (simpleIn f h) y b (I (re2 f) + I (im2 f))
+    (inner_square_value em Z complete X L I w rpart ipart join p f (I (re2 f)) (integral_is_simple em (cf_reals Z) complete X L I w (re2 f) (pr (fn (x : X) => rpart (f x)) (fst h) (fn (x : X) => rpart (f x)) (fst h)))
+      (I (im2 f)) (integral_is_simple em (cf_reals Z) complete X L I w (im2 f) (pr (fn (x : X) => ipart (f x)) (snd h) (fn (x : X) => ipart (f x)) (snd h))))) ;
+Schema simple_class_difference (cc : (CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice X Real)) (f g : Fun) (h : SP f) (k : SP g) (y z : (el H)) (a : (Cl f) y) (b : (Cl g) z) : (Cl ((Sum f) (Neg g))) (gadd H y (gneg H z)) :=
+  ((fst (snd (snd (snd (snd (fst s)))))) f (Neg g) (simpleIn f h) (l2_neg em Z complete X L I w rpart ipart join p cc un uc pr g (simpleIn g k)) y (gneg H z) a ((fst (snd (snd (snd (snd (snd (fst s))))))) g (simpleIn g k) z b)) ;
+Schema simple_class_multiple (f : Fun) (h : SP f) (z : Number) (y : (el H)) (a : (Cl f) y) : (Cl ((Scale z) f)) ((m z) y) := ((snd (snd (snd (snd (snd (snd (fst s))))))) f (simpleIn f h) z y a) ;
+End ;
+
+Section (E : InnerProductSpace) (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E))))) (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (c : IsContinuousCalculus E M Phi)
+  (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join))
+  (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) (i0 : Id (el (Rx E)) (rpart i) (rzero (ring (cf_reals (field_of E))))) (i1 : Id (el (Rx E)) (ipart i) (rone (ring (cf_reals (field_of E))))) (psi : (Pi (n : Nat) -> (el (vectors E)))) ;
+open inner_signs E ;
+let Z := (field_of E) ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let L := (fn (f : RealFun) => IsBoundedContinuous E f) ;
+let Mp := (fn (n : Nat) => M (psi n)) ;
+let NR := (Sigma (n : Nat) * Real) ;
+let RealN := (Pi (x : NR) -> Real) ;
+let FnN := (Pi (x : NR) -> Complex) ;
+let Simple := (fn (f : RealN) => IsStackedSimple Reals Real L Mp f) ;
+let Vanishes f N := (VanishesAfter Reals Real L Mp f N) ;
+let reN f := (fn (x : NR) => rpart (f x)) ;
+let imN f := (fn (x : NR) => ipart (f x)) ;
+let sum f N := (sumOfLines E M Phi c rpart ipart join p i u i0 i1 psi f N) ;
+let Parts f := (HasSimpleParts Z NR Simple rpart ipart f) ;
+let Image f v := (IsSumImage E M Phi c rpart ipart join p i u i0 i1 psi f v) ;
+# See the head of the file.
+Schema sum_image_exists (f : FnN) (h : Parts f) : (Exists (v : Vec) * Image f v) :=
+  (exists_elim (N. n. exists_elim (K. k. exists_elim (S. s. exists_intro (v. Image f v) (sum f S) (image_intro E M Phi c rpart ipart join p i u i0 i1 psi f (fn (n : Nat) => line_good E M Phi c rpart ipart join p i u i0 i1 psi f h n) S
+    (both (Vanishes (reN f) S) (Vanishes (imN f) S) (vanishes_later Reals Real L Mp (reN f) N S n (fst s)) (vanishes_later Reals Real L Mp (imN f) K S k (snd s))) (sum f S) (refl (sum f S)))) (after_both_numbers N K)) (snd (snd h))) (snd (fst h))) ;
+Section (og : GeneratesOrthogonal E M Phi c rpart ipart join p i u i0 i1 psi) (em : ExcludedMiddle) (complete : (SupremumLaw (cf_reals (field_of E))))
+  (I : (Pi (f : (Pi (x : (Sigma (n : Nat) * (el (Rx E)))) -> (el (Rx E)))) -> (el (Rx E)))) (ii : IsStackedIntegral Reals Real L Mp I)
+  (l : (L2Laws Z NR Simple I rpart ipart)) (H : AbelianGroup)
+  (m : (Scaling (additive (cf_ring (field_of E))) H)) (B : (Form H (additive (cf_ring (field_of E))))) (Q : (Map H (additive (ring (cf_reals (field_of E))))))
+  (Cl : (Pi (f : (ComplexFun (field_of E) (Sigma (n : Nat) * (el (Rx E))))) (v : (el H)) -> prop)) (s : (IsL2Space Z NR Simple I rpart ipart H m B Q Cl)) (q : (SpaceLaws (field_of E) H m B Q)) ;
+let InL2 f := ((IsL2 Z NR Simple I rpart ipart) f) ;
+let F' := (mkSpaceOver Z H m B Q q) ;
+let Other := (asSpace Z F') ;
+Schema line_integral_simple : IsSimpleIntegral Reals NR Simple I := (stacked_is_simple_integral Reals Real L Mp (fn (n : Nat) => (fst (fst c)) (psi n)) I ii) ;
+Schema line_products_simple : SimpleProducts Reals NR Simple := (stacked_products Reals Real L Mp (fn (n : Nat) => (fst (fst c)) (psi n)) (simple_products_continuous E)) ;
+let w' := (line_integral_simple E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q) ;
+Schema image_in_l2 (f : FnN) (h : Parts f) : InL2 f := (simple_parts_in_l2 em Z complete NR Simple I w' rpart ipart join p (line_products_simple E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q) f h) ;
+let intRe f := (I (fn (x : NR) => reN f x *_R reN f x)) ;
+let intIm f := (I (fn (x : NR) => imN f x *_R imN f x)) ;
+Schema image_same_length (f : FnN) (v : Vec) (a : Image f v) (y : (el H)) (b : (Cl f) y) : sqnorm v =_R Q y :=
+  (eq_trans Real (sqnorm v) (intRe f +_R intIm f) (Q y) (image_length E M Phi c rpart ipart join p i u i0 i1 psi og f (fst a) I ii v a) (eq_sym Real (Q y) (intRe f +_R intIm f) (simple_class_length em Z complete NR Simple I w' (line_products_simple E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q) rpart ipart join p l H m B Q Cl s f (fst a) y b))) ;
+Section (cc : CountableChoice (Pi (n : Nat) -> NumFun Reals NR)) (un : UniqueChoice Nat Real) (ur : UniqueChoice NR Real) ;
+# See the head of the file.
+# Example: A(x1, x2) = (2 x1, 3 x2), psi(0) = (1, 1), v = (5, 7) and u the class of a function f with f(0, 2) = 5 and f(0, 3) = 7.
+# Counterexample: the same v and u = 0.
+abbrevTerm ImageRelation : (Pi (v : Vec) (y : (el H)) -> prop) := (fn (v : Vec) (y : (el H)) => (Exists (f : FnN) * Both (Image f v) ((Cl f) y))) ;
+let Rel := (ImageRelation E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur) ;
+Schema relation_difference (v v' : Vec) (y y' : (el H)) (a : (Rel v) y) (b : (Rel v') y') : (Rel (vsub E v v')) (gadd H y (gneg H y')) :=
+  (exists_elim (f. h. exists_elim (g. k. exists_intro (d. Both (Image d (vsub E v v')) ((Cl d) (gadd H y (gneg H y')))) (fn (x : NR) => f x +_C (-_C (g x)))
+    (both (Image (fn (x : NR) => f x +_C (-_C (g x))) (vsub E v v')) ((Cl (fn (x : NR) => f x +_C (-_C (g x)))) (gadd H y (gneg H y'))) (image_difference E M Phi c rpart ipart join p i u i0 i1 psi f g v v' (fst h) (fst k))
+      (simple_class_difference em Z complete NR Simple I w' (line_products_simple E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q) rpart ipart join p l H m B Q Cl s cc un ur f g (fst (fst h)) (fst (fst k)) y y' (snd h) (snd k)))) b) a) ;
+Schema relation_multiple (z : Complex) (v : Vec) (y : (el H)) (a : (Rel v) y) : (Rel (z \Scaling v)) ((m z) y) :=
+  (exists_elim (f. h. exists_intro (d. Both (Image d (z \Scaling v)) ((Cl d) ((m z) y))) (fn (x : NR) => z *_C f x) (both (Image (fn (x : NR) => z *_C f x) (z \Scaling v)) ((Cl (fn (x : NR) => z *_C f x)) ((m z) y)) (sum_image_multiple E M Phi c rpart ipart join p i u i0 i1 psi z f v (fst h))
+    (simple_class_multiple em Z complete NR Simple I w' (line_products_simple E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q) rpart ipart join p l H m B Q Cl s f (fst (fst h)) z y (snd h)))) a) ;
+Schema relation_length (v : Vec) (y : (el H)) (a : (Rel v) y) : sqnorm v =_R Q y := (exists_elim (f. h. image_same_length E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q f v (fst h) y (snd h)) a) ;
+# See the head of the file.
+Schema relation_isometric : IsIsometricRelation E F' Rel :=
+  (both (Both (Forall (v v' : Vec) (y y' : (el H)) (a : (Rel v) y) (b : (Rel v') y') -> (Rel (vsub E v v')) (vsub Other y y')) (Forall (z : Complex) (v : Vec) (y : (el H)) (a : (Rel v) y) -> (Rel (z \Scaling v)) ((m z) y))) (Forall (v : Vec) (y : (el H)) (a : (Rel v) y) -> sqnorm v =_R Q y)
+    (both (Forall (v v' : Vec) (y y' : (el H)) (a : (Rel v) y) (b : (Rel v') y') -> (Rel (vsub E v v')) (vsub Other y y')) (Forall (z : Complex) (v : Vec) (y : (el H)) (a : (Rel v) y) -> (Rel (z \Scaling v)) ((m z) y)) (fn (v v' : Vec) (y y' : (el H)) (a : (Rel v) y) (b : (Rel v') y') => relation_difference E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur v v' y y' a b) (fn (z : Complex) (v : Vec) (y : (el H)) (a : (Rel v) y) => relation_multiple E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur z v y a)) (fn (v : Vec) (y : (el H)) (a : (Rel v) y) => relation_length E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur v y a)) ;
+Schema relation_from (hE : HilbertSpace E) (ga : GeneratesAll E M Phi c rpart ipart join p i u i0 i1 psi) : IsReachedFrom E F' Rel :=
+  (fn (x : Vec) (e : Real) (e0 : pos E e) => exists_elim (v. h. exists_elim (f. k. exists_elim (y. r. exists_intro (v. (Exists (y : (el H)) * Both ((Rel v) y) (dsq E v x <=_R e))) v (exists_intro (y. Both ((Rel v) y) (dsq E v x <=_R e)) y (both ((Rel v) y) (dsq E v x <=_R e)
+    (exists_intro (f. Both (Image f v) ((Cl f) y)) f (both (Image f v) ((Cl f) y) k r)) (snd h)))) ((fst (snd (fst s))) f (image_in_l2 E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q f (fst k)))) (fst h)) (((images_dense E M Phi c rpart ipart join p i u i0 i1 psi em hE ga) x) e e0)) ;
+Schema relation_into : IsReachedInto E F' Rel :=
+  (fn (y : (el H)) (e : Real) (e0 : pos E e) => exists_elim (f. h'. exists_elim (y'. h. exists_elim (v. a. exists_intro (v. (Exists (y' : (el H)) * Both ((Rel v) y') (dsq Other y' y <=_R e))) v (exists_intro (y'. Both ((Rel v) y') (dsq Other y' y <=_R e)) y' (both ((Rel v) y') (dsq Other y' y <=_R e)
+    (exists_intro (f. Both (Image f v) ((Cl f) y')) f (both (Image f v) ((Cl f) y') a (snd (fst h)))) (dsq_near_flip Other y y' e (snd h))))) (sum_image_exists E M Phi c rpart ipart join p i u i0 i1 psi f (fst (fst h)))) h') (l2_simple_vectors_dense em Z complete NR Simple I w' rpart ipart join p cc un ur (line_products_simple E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q) l H m B Q Cl s y e e0)) ;
+# See the head of the file.
+Schema line_unitary (hE : HilbertSpace E) (ga : GeneratesAll E M Phi c rpart ipart join p i u i0 i1 psi) (hF : HilbertSpace Other)
+    (ui : UniqueChoice Vec (el H)) (ub : UniqueChoice (el H) Vec)
+    : (Exists (U : MapInto E F') (V : MapFrom E F') * Both (IsUnitaryBetween E F' U V) (Forall (v : Vec) (y : (el H)) (a : (Rel v) y) -> Id (el H) (U v) y)) :=
+  (unitary_extension E F' Rel (relation_isometric E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur) em hE hF ui ub (relation_from E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur hE ga) (relation_into E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur)) ;
+End ;
+End ;
+End ;

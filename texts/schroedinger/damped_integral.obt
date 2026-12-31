@@ -1,0 +1,89 @@
+# texts/schroedinger/damped_integral.obt
+# The integral of a curve u over all times t >= 0, if |u(t)| <= C e^(-kt) for t > 0: it is at most C/k. A step to the bound of Combes and Thomas for the resolvent, chapter 6 of the
+# author's thesis on Schroedinger operators (#19); the bound itself: combes_thomas.obt.
+#
+#   primitive_below_primitive   |F(b) - F(a)| <= H(b) - H(a), if F has the slope u, H the slope g and |u| <= g on [a, b]
+#   damped_curve_below          |F(t) - F(0)| <= C/k, if F has the slope u on [0, t] and |u(r)| <= C e^(-kr)
+#   start_value_below                 the bound |u(r)| <= C e^(-kr) for r > 0 gives |u(0)| <= C, if u is continuous at 0
+#   long_integral_through       |L v| <= C/k, if v is the integral of u over all times and |L u(r)| <= C e^(-kr) for r > 0, for a bounded linear map L
+use "still_semigroup.obt";
+use "../functional_analysis/semigroup_integrals.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+Schema above_from_near (a b e : Scalar) (o : |a - b| <= e) : b <= e + a :=
+  (fle_eq K (-(a - b) + a) b (e + a) (e + a) (calc -(a - b) + a = b by algebra) (refl (e + a)) (fle_add K (-(a - b)) e a (fle_trans K (-(a - b)) (|a - b|) e (fneg_le_abs K (a - b)) o))) ;
+Section (u F : Path K E) (g H : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (e p q r : (rel (ring K))) (pq : (fle K p q)) (m : (fle K (norm E (u r)) (g r))) ;
+Schema step_below_step (s : IsNear K E ((q - p) * e) (F q -_E F p) ((q - p) \Scaling_E (u r))) (o : |(H q - H p) - (q - p) * g r| <= (q - p) * e) : |F q -_E F p|_E <= (H q + q * (e + e)) - (H p + p * (e + e)) :=
+  (fle_trans K (|F q -_E F p|_E) ((q - p) * e + |(q - p) \Scaling_E (u r)|_E) ((H q + q * (e + e)) - (H p + p * (e + e))) (near_norm K E ((q - p) * e) (F q -_E F p) ((q - p) \Scaling_E (u r)) s)
+    (fle_trans K ((q - p) * e + |(q - p) \Scaling_E (u r)|_E) ((q - p) * e + ((q - p) * e + (H q - H p))) ((H q + q * (e + e)) - (H p + p * (e + e)))
+      (fle_add_both K ((q - p) * e) ((q - p) * e) (|(q - p) \Scaling_E (u r)|_E) ((q - p) * e + (H q - H p)) (fle_refl K ((q - p) * e))
+        (fle_trans K (|(q - p) \Scaling_E (u r)|_E) ((q - p) * g r) ((q - p) * e + (H q - H p)) (multiple_below K E (q - p) (fsub_nonneg K p q pq) (u r) (g r) m)
+          (above_from_near em K complete E (H q - H p) ((q - p) * g r) ((q - p) * e) o)))
+      (fle_of_eq K ((q - p) * e + ((q - p) * e + (H q - H p))) ((H q + q * (e + e)) - (H p + p * (e + e))) (calc (q - p) * e + ((q - p) * e + (H q - H p)) = (H q + q * (e + e)) - (H p + p * (e + e)) by algebra)))) ;
+End ;
+Schema primitive_below_primitive (u F : Path K E) (g H : (Pi (t : Scalar) -> Scalar)) (a b : Scalar) (ab : a <= b) (h : IsCurvePrimitive K E u F a b) (k : IsCurvePrimitive K Line g H a b)
+    (m : (Forall (r : Scalar) (ar : a <= r) (rb : r <= b) -> |u r|_E <= g r)) : |F b -_E F a|_E <= H b - H a :=
+  (fle_with_room K (|F b -_E F a|_E) (H b - H a) (fn (z : Scalar) (z0 : 0 < z) => (exists_elim
+    (e. n. (fle_trans K (|F b -_E F a|_E) ((H b + b * (e + e)) - (H a + a * (e + e))) ((H b - H a) + z)
+      (curve_growth em K E complete F (t. H t + t * (e + e)) a b ab (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => (exists_elim
+        (d1. i. (exists_elim
+          (d2. j. (exists_elim
+            (d. o. (exists_intro (d. Both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) -> GrowsBelow K E F (t. H t + t * (e + e)) p q)) d
+              (both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) -> GrowsBelow K E F (t. H t + t * (e + e)) p q) (fst o)
+                (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (l1 : |p - r| < d) (l2 : |q - r| < d) =>
+                  (step_below_step em K complete E u F g H e p q r pq (m r ar rb)
+                    ((snd i) p q ap pq qb (flt_le_trans K (|p - r|) d d1 l1 (fst (snd o))) (flt_le_trans K (|q - r|) d d1 l2 (fst (snd o))))
+                    ((snd j) p q ap pq qb (flt_le_trans K (|p - r|) d d2 l1 (snd (snd o))) (flt_le_trans K (|q - r|) d d2 l2 (snd (snd o)))))))))
+            (smaller_above K d1 d2 0 (fst i) (fst j))))
+          (k r ar rb e (fst n))))
+        (h r ar rb e (fst n)))))
+      (fle_eq K ((H b - H a) + ((b - a) * e + (b - a) * e)) ((H b + b * (e + e)) - (H a + a * (e + e))) ((H b - H a) + (half * z + half * z)) ((H b - H a) + z)
+        (calc (H b - H a) + ((b - a) * e + (b - a) * e) = (H b + b * (e + e)) - (H a + a * (e + e)) by algebra) (eq_map Scalar Scalar (y. (H b - H a) + y) (half * z + half * z) z (fhalf_sum K z))
+        (fle_add_both K (H b - H a) (H b - H a) ((b - a) * e + (b - a) * e) (half * z + half * z) (fle_refl K (H b - H a)) (fle_add_both K ((b - a) * e) (half * z) ((b - a) * e) (half * z) (snd n) (snd n))))))
+    (short_enough K (b - a) (fsub_nonneg K a b ab) (half * z) (fhalf_of_pos K z z0))))) ;
+Section (k : (rel (ring K))) (k0 : (flt K (rzero (ring K)) k)) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K k d) ;
+let LineStill := (fn (t : Scalar) (x : Vec Line) => x) ;
+let Damp := (timesNumbers K Line d LineStill) ;
+let still1 := (still_grows K Line k d i) ;
+Schema damp_bounded (t : Scalar) (t0 : 0 <= t) : BoundedBy K Line Line (Damp t) (1 * inv (d t)) :=
+  (fn (x : Scalar) => (fle_eq K (|d t| * |x|) (|d t * x|) ((1 * inv (d t)) * |x|) ((1 * inv (d t)) * |x|) (eq_sym Scalar (|d t * x|) (|d t| * |x|) (fabs_mul K (d t) x)) (refl ((1 * inv (d t)) * |x|))
+    (fmul_le_right K (|d t|) (1 * inv (d t)) (|x|) (fabs_nonneg K x) (fle_eq K (d t) (|d t|) (inv (d t)) (1 * inv (d t)) (eq_sym Scalar (|d t|) (d t) (fabs_of_nonneg K (d t) (fst (fst ((fst (snd i)) t t0))))) (calc inv (d t) = 1 * inv (d t) by algebra)
+      (fle_trans K (d t) 1 (inv (d t)) (snd ((fst (snd i)) t t0)) (growth_at_least_one K k d i t t0)))))) ;
+Schema damp_slope (x : Scalar) : HasSlope0 K Line Damp x (0 + k * x) := (slope_multiplied K Line k (fst k0) d i LineStill x 0 (still_has_slope K Line x 0 (refl 0))) ;
+Schema damp_primitive (x t : Scalar) (t0 : 0 <= t) : IsCurvePrimitive K Line (fn (r : Scalar) => (Damp r) (0 + k * x)) (fn (r : Scalar) => x - (Damp r) x) 0 t :=
+  (value_primitive em K complete Line Damp (times_numbers_linear K Line d LineStill (fst still1)) (times_numbers_semigroup K Line d (fst (fst i)) (snd (fst i)) LineStill (fst still1) (fst (snd still1))) (continuous_multiplied K Line k (fst k0) d i LineStill (fst (snd (snd (snd still1)))))
+    1 k (fzero_lt_one K) d i (fn (t : Scalar) (t0 : 0 <= t) => (damp_bounded em K complete E k k0 d i t t0)) x (0 + k * x) (damp_slope em K complete E k k0 d i x) t t0) ;
+Schema damp_value (C r : Scalar) : (Damp r) (0 + k * (C * inv k)) = C * d r :=
+  (eq_trans Scalar (d r * (0 + k * (C * inv k))) ((d r * C) * (k * inv k)) (C * d r) (calc d r * (0 + k * (C * inv k)) = (d r * C) * (k * inv k) by algebra)
+    (eq_trans Scalar ((d r * C) * (k * inv k)) ((d r * C) * 1) (C * d r) (eq_map Scalar Scalar (z. (d r * C) * z) (k * inv k) 1 (finv_right K k (fpos_ne_zero K k k0))) (calc (d r * C) * 1 = C * d r by algebra))) ;
+Schema damp_total (x t : Scalar) (x0 : 0 <= x) (t0 : 0 <= t) : (x - (Damp t) x) - (x - (Damp 0) x) <= x :=
+  (fle_eq K (x + (-(d t * x))) ((x - d t * x) - (x - d 0 * x)) (x + 0) x
+    (eq_trans Scalar (x + (-(d t * x))) ((x - d t * x) - (x - 1 * x)) ((x - d t * x) - (x - d 0 * x)) (calc x + (-(d t * x)) = (x - d t * x) - (x - 1 * x) by algebra) (eq_map Scalar Scalar (z. (x - d t * x) - (x - z * x)) 1 (d 0) (eq_sym Scalar (d 0) 1 (fst (fst i)))))
+    (calc x + 0 = x by algebra)
+    (fle_add_both K x x (-(d t * x)) 0 (fle_refl K x) (fle_eq K (-(d t * x)) (-(d t * x)) (-(0)) 0 (refl (-(d t * x))) (calc -(0) = 0 by algebra) (fle_neg K 0 (d t * x) (fmul_nonneg K (d t) x (fst (fst ((fst (snd i)) t t0))) x0))))) ;
+Schema damped_curve_below (u F : Path K E) (C t : Scalar) (C0 : 0 <= C) (t0 : 0 <= t) (h : IsCurvePrimitive K E u F 0 t) (m : (Forall (r : Scalar) (r0 : 0 <= r) (rt : r <= t) -> |u r|_E <= C * d r)) : |F t -_E F 0|_E <= C * inv k :=
+  (fle_trans K (|F t -_E F 0|_E) (((C * inv k) - (Damp t) (C * inv k)) - ((C * inv k) - (Damp 0) (C * inv k))) (C * inv k)
+    (primitive_below_primitive em K complete E u F (fn (r : Scalar) => (Damp r) (0 + k * (C * inv k))) (fn (r : Scalar) => (C * inv k) - (Damp r) (C * inv k)) 0 t t0 h (damp_primitive em K complete E k k0 d i (C * inv k) t t0)
+      (fn (r : Scalar) (r0 : 0 <= r) (rt : r <= t) => (transport Scalar (z. |u r|_E <= z) (C * d r) ((Damp r) (0 + k * (C * inv k))) (eq_sym Scalar ((Damp r) (0 + k * (C * inv k))) (C * d r) (damp_value em K complete E k k0 d i C r)) (m r r0 rt))))
+    (damp_total em K complete E k k0 d i (C * inv k) t (fmul_nonneg K C (inv k) C0 (fst (finv_pos K k k0))) t0)) ;
+Schema start_value_below (u : Path K E) (C : Scalar) (C0 : 0 <= C) (c : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (a : Scalar) * Both (0 < a) (IsNear K E e (u 0) (u a))))) (m : (Forall (r : Scalar) (r0 : 0 < r) -> |u r|_E <= C * d r)) : |u 0|_E <= C :=
+  (fle_with_room K (|u 0|_E) C (fn (e : Scalar) (e0 : 0 < e) => (exists_elim
+    (a. n. (fle_trans K (|u 0|_E) (e + |u a|_E) (C + e) (near_norm K E e (u 0) (u a) (snd n))
+      (fle_eq K (e + |u a|_E) (e + |u a|_E) (e + C) (C + e) (refl (e + |u a|_E)) (calc e + C = C + e by algebra) (fle_add_both K e e (|u a|_E) C (fle_refl K e) (fle_trans K (|u a|_E) (C * d a) C (m a (fst n))
+        (fle_eq K (C * d a) (C * d a) (C * 1) C (refl (C * d a)) (calc C * 1 = C by algebra) (fmul_le K (d a) 1 C C0 (snd ((fst (snd i)) a (fst (fst n)))))))))))
+    (c e e0)))) ;
+Schema long_integral_through (L : Fun K E E) (l : IsLinear K E E L) (N : Scalar) (N0 : 0 <= N) (b : BoundedBy K E E L N) (u : Path K E) (v : Vec E) (g : IsLongIntegral K E u v) (C : Scalar) (C0 : 0 <= C)
+    (m : (Forall (r : Scalar) (r0 : 0 <= r) -> |L (u r)|_E <= C * d r)) : |L v|_E <= C * inv k :=
+  (fle_with_room K (|L v|_E) (C * inv k) (fn (z : Scalar) (z0 : 0 < z) => (exists_elim
+    (e. n. (exists_elim (a. o. (exists_elim (x. y. (exists_elim
+        (F. f. (fle_trans K (|L v|_E) (N * e + |L x|_E) (C * inv k + z) (near_norm K E (N * e) (L v) (L x) (near_through K E L l N N0 b e v x (near_flip K E e x v (snd y))))
+          (fle_eq K (|L x|_E + N * e) (N * e + |L x|_E) (C * inv k + z) (C * inv k + z) (calc |L x|_E + N * e = N * e + |L x|_E by algebra) (refl (C * inv k + z))
+            (fle_add_both K (|L x|_E) (C * inv k) (N * e) z
+              (transport Scalar (y. y <= C * inv k) (|L (F a) -_E L (F 0)|_E) (|L x|_E) (norm_eq K E (L (F a) -_E L (F 0)) (L x) (eq_trans (Vec E) (L (F a) -_E L (F 0)) (L (F a -_E F 0)) (L x) (eq_sym (Vec E) (L (F a -_E F 0)) (L (F a) -_E L (F 0)) (linear_sub K E E L l (F a) (F 0))) (eq_map (Vec E) (Vec E) (y. L y) (F a -_E F 0) x (eq_sym (Vec E) x (F a -_E F 0) (snd f)))))
+                (damped_curve_below em K complete E k k0 d i (fn (r : Scalar) => L (u r)) (fn (r : Scalar) => L (F r)) C a C0 (fst o) (primitive_through K E L l N N0 b u F 0 a (fst f)) (fn (r : Scalar) (r0 : 0 <= r) (ra : r <= a) => (m r r0))))
+              (snd n))))) (fst y))) ((snd o) a (fle_refl K a)))) (g e (fst n))))
+    (short_enough K N N0 z z0)))) ;
+End ;
+End ;

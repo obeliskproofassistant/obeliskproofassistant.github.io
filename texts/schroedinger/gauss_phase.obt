@@ -1,0 +1,142 @@
+# texts/schroedinger/gauss_phase.obt
+# The weight e^(-p) with p(x, t) = (m + k t) Q(x) + C t, where Q(x) = |x|^2, and the maximum of u e^(-p): from chapter 2 of the author's thesis on Schroedinger
+# operators (#19).
+#
+#   HasSquareSteps   Q(x + h a(j)) = Q(x) + h b(j) + h^2 q(j), and the same with -h: b(j) and 2 q(j) are the first and second derivative of Q along a(j)
+#   gaussPhase       p(x, t)
+#   gauss_past       at a maximum with a value U >= 0 of u: U (k Q(x) + C) <= the derivative of u in t
+#   gauss_side       the second derivative of u along a(j) is <= U (2 A q(j) + 8 (A b(j))^2) there, with A = m + k t
+#   gauss_no_top     so U > 0 and u_t <= the sum of the second derivatives cannot both hold if k and C are large
+#
+# [WHY] For small t the factor m + k t of |x|^2 in the exponent grows so quickly that e^p has a larger derivative in t than the sum of its second derivatives.
+# The exponent of the thesis, |x|^2 / (4 (T - t)), does it with the best constant, but needs a division by T - t.
+use "gauss_top.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (a : (Pi (j : Nat) -> (el (vecs E)))) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# Example: Q(x) = x^2 on the line, a(j) = 1, b(j) = 2 x and q(j) = 1.
+# Counterexample: the same with b(j) = x.
+abbrevFm HasSquareSteps (x : Vec E) (b q : (Pi (j : Nat) -> Scalar)) := (Forall (j : Nat) (h : Scalar) -> Both (Q (x +_E (scaled E h (a j))) = Q x + (h * b j + h * h * q j)) (Q (x -_E (scaled E h (a j))) = Q x + (-(h * b j) + h * h * q j))) ;
+# (m + k t) Q(x) + C t
+# Example: 2 x^2 for Q(x) = x^2, m = 2 and k = C = 0.
+abbrevTerm gaussPhase (m k C : Scalar) : (Pi (x : Vec E) (t : Scalar) -> Scalar) := (fn (x : Vec E) (t : Scalar) => (m + k * t) * Q x + C * t) ;
+End ;
+
+Section (K : OrderedField) (m k C t : (rel (ring K))) ;
+open normed_signs K ;
+Schema phase_past (q h : Scalar) : (m + k * (t - h)) * q + C * (t - h) = ((m + k * t) * q + C * t) + (-(h * (k * q + C))) := (calc (m + k * (t - h)) * q + C * (t - h) = ((m + k * t) * q + C * t) + (-(h * (k * q + C))) by algebra) ;
+Schema phase_letters (A q s c : Scalar) : A * (q + s) + c = (A * q + c) + A * s := (calc A * (q + s) + c = (A * q + c) + A * s by algebra) ;
+Schema phase_plus (A h b n : Scalar) : A * (h * b + h * h * n) = h * (A * b) + h * h * (A * n) := (calc A * (h * b + h * h * n) = h * (A * b) + h * h * (A * n) by algebra) ;
+Schema phase_minus (A h b n : Scalar) : A * (-(h * b) + h * h * n) = -(h * (A * b)) + h * h * (A * n) := (calc A * (-(h * b) + h * h * n) = -(h * (A * b)) + h * h * (A * n) by algebra) ;
+Schema phase_moved (A q q' s y : Scalar) (e : q' = q + s) (e' : A * s = y) : A * q' + C * t = (A * q + C * t) + y :=
+  (eq_trans Scalar (A * q' + C * t) (A * (q + s) + C * t) ((A * q + C * t) + y) (eq_map Scalar Scalar (z. A * z + C * t) q' (q + s) e) (eq_trans Scalar (A * (q + s) + C * t) ((A * q + C * t) + A * s) ((A * q + C * t) + y) (phase_letters K m k C t A q s (C * t)) (eq_map Scalar Scalar (z. (A * q + C * t) + z) (A * s) y e'))) ;
+End ;
+
+Section (K : OrderedField) (y : (rel (ring K))) ;
+open normed_signs K ;
+# 8 y
+# Example: 16 for y = 2.
+# [WHY] An abbreviation keeps the terms small; as a local `let` the sum of eight copies of y would be written out.
+abbrevTerm eightTimes : Scalar := ((y + y + (y + y)) + (y + y + (y + y))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let four b := (b + b + (b + b)) ;
+let eight b := (eightTimes K b) ;
+Schema side_sum_letters (U A S n y z : Scalar) : U * ((A * S + A * S) + y) + U * ((A * n + A * n) + z) = U * ((A * (S + n) + A * (S + n)) + (y + z)) := (calc U * ((A * S + A * S) + y) + U * ((A * n + A * n) + z) = U * ((A * (S + n) + A * (S + n)) + (y + z)) by algebra) ;
+Schema eights_joined (y z : Scalar) : eight y + eight z = eight (y + z) := (calc ((y + y + (y + y)) + (y + y + (y + y))) + ((z + z + (z + z)) + (z + z + (z + z))) = ((y + z + (y + z) + (y + z + (y + z))) + (y + z + (y + z) + (y + z + (y + z)))) by algebra) ;
+Schema square_joined (A T b : Scalar) : (A * A) * T + (A * b) * (A * b) = (A * A) * (T + b * b) := (calc (A * A) * T + (A * b) * (A * b) = (A * A) * (T + b * b) by algebra) ;
+Schema side_sum_step (U A S T n b : Scalar) : U * ((A * S + A * S) + eight ((A * A) * T)) + U * ((A * n + A * n) + eight ((A * b) * (A * b))) = U * ((A * (S + n) + A * (S + n)) + eight ((A * A) * (T + b * b))) :=
+  (eq_trans Scalar (U * ((A * S + A * S) + eight ((A * A) * T)) + U * ((A * n + A * n) + eight ((A * b) * (A * b)))) (U * ((A * (S + n) + A * (S + n)) + (eight ((A * A) * T) + eight ((A * b) * (A * b))))) (U * ((A * (S + n) + A * (S + n)) + eight ((A * A) * (T + b * b))))
+    (side_sum_letters K U A S n (eight ((A * A) * T)) (eight ((A * b) * (A * b)))) (eq_map Scalar Scalar (z. U * ((A * (S + n) + A * (S + n)) + z)) (eight ((A * A) * T) + eight ((A * b) * (A * b))) (eight ((A * A) * (T + b * b)))
+      (eq_trans Scalar (eight ((A * A) * T) + eight ((A * b) * (A * b))) (eight ((A * A) * T + (A * b) * (A * b))) (eight ((A * A) * (T + b * b))) (eights_joined K ((A * A) * T) ((A * b) * (A * b))) (eq_map Scalar Scalar (z. eight z) ((A * A) * T + (A * b) * (A * b)) ((A * A) * (T + b * b)) (square_joined K A T b))))) ;
+Schema zero_sides_sum (U A : Scalar) : 0 = U * ((A * 0 + A * 0) + eight ((A * A) * 0)) := (calc 0 = U * ((A * 0 + A * 0) + (((A * A) * 0 + (A * A) * 0 + ((A * A) * 0 + (A * A) * 0)) + ((A * A) * 0 + (A * A) * 0 + ((A * A) * 0 + (A * A) * 0)))) by algebra) ;
+Schema not_below_itself (x : Scalar) (l : x < x) : False := ((snd l) (refl x)) ;
+Schema eight_below (y z : Scalar) (l : y <= z) : eight y <= eight z := (fle_add_both K (four y) (four z) (four y) (four z) (four_times_below K y z l) (four_times_below K y z l)) ;
+Schema eight_multiple (w q : Scalar) : eight (w * q) = eight w * q := (calc ((w * q + w * q + (w * q + w * q)) + (w * q + w * q + (w * q + w * q))) = ((w + w + (w + w)) + (w + w + (w + w))) * q by algebra) ;
+Schema four_across (w q : Scalar) : w * four q = four w * q := (calc w * four q = four w * q by algebra) ;
+Schema eight_out (w q : Scalar) : eight (w * four q) = eight (four w) * q := (eq_trans Scalar (eight (w * four q)) (eight (four w * q)) (eight (four w) * q) (eq_map Scalar Scalar (z. eight z) (w * four q) (four w * q) (four_across K w q)) (eight_multiple K (four w) q)) ;
+# 2 A S + 8 A^2 T < k q + C if T <= 4 q
+Schema speed_large (A S T k q C : Scalar) (q0 : 0 <= q) (l : T <= four q) (fast : A * S + A * S < C) (steep : eight (four (A * A)) <= k) : (A * S + A * S) + eight ((A * A) * T) < k * q + C :=
+  (flt_eq K ((A * S + A * S) + eight ((A * A) * T)) ((A * S + A * S) + eight ((A * A) * T)) (C + k * q) (k * q + C) (refl ((A * S + A * S) + eight ((A * A) * T))) (gcomm (additive (ring K)) C (k * q))
+    (flt_le_trans K ((A * S + A * S) + eight ((A * A) * T)) (C + eight ((A * A) * T)) (C + k * q) (flt_add K (A * S + A * S) C (eight ((A * A) * T)) fast)
+      (fle_add_both K C C (eight ((A * A) * T)) (k * q) (fle_refl K C) (fle_trans K (eight ((A * A) * T)) (eight ((A * A) * four q)) (k * q) (eight_below K ((A * A) * T) ((A * A) * four q) (fmul_le K T (four q) (A * A) (fsquare_nonneg K A) l))
+        (fle_eq K (eight (four (A * A)) * q) (eight ((A * A) * four q)) (k * q) (k * q) (eq_sym Scalar (eight ((A * A) * four q)) (eight (four (A * A)) * q) (eight_out K (A * A) q)) (refl (k * q)) (multiple_kept_below K (eight (four (A * A))) k q q0 steep)))))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (U A : (rel (ring K))) (b q : (Pi (j : Nat) -> (rel (ring K)))) ;
+open normed_signs K ;
+let eight b := (eightTimes K b) ;
+Schema side_sum (n : Nat) : slopeSum K E a r (fn (j : Nat) => U * ((A * q j + A * q j) + eight ((A * b j) * (A * b j)))) n = U * ((A * slopeSum K E a r q n + A * slopeSum K E a r q n) + eight ((A * A) * slopeSum K E a r (fn (j : Nat) => b j * b j) n)) :=
+  (nat_rec (n. slopeSum K E a r (fn (j : Nat) => U * ((A * q j + A * q j) + eight ((A * b j) * (A * b j)))) n = U * ((A * slopeSum K E a r q n + A * slopeSum K E a r q n) + eight ((A * A) * slopeSum K E a r (fn (j : Nat) => b j * b j) n)))
+    (zero_sides_sum K U A)
+    (n. h. (eq_trans Scalar (slopeSum K E a r (fn (j : Nat) => U * ((A * q j + A * q j) + eight ((A * b j) * (A * b j)))) n + U * ((A * q n + A * q n) + eight ((A * b n) * (A * b n))))
+      (U * ((A * slopeSum K E a r q n + A * slopeSum K E a r q n) + eight ((A * A) * slopeSum K E a r (fn (j : Nat) => b j * b j) n)) + U * ((A * q n + A * q n) + eight ((A * b n) * (A * b n))))
+      (U * ((A * (slopeSum K E a r q n + q n) + A * (slopeSum K E a r q n + q n)) + eight ((A * A) * (slopeSum K E a r (fn (j : Nat) => b j * b j) n + b n * b n))))
+      (eq_map Scalar Scalar (z. z + U * ((A * q n + A * q n) + eight ((A * b n) * (A * b n)))) (slopeSum K E a r (fn (j : Nat) => U * ((A * q j + A * q j) + eight ((A * b j) * (A * b j)))) n) (U * ((A * slopeSum K E a r q n + A * slopeSum K E a r q n) + eight ((A * A) * slopeSum K E a r (fn (j : Nat) => b j * b j) n))) h)
+      (side_sum_step K U A (slopeSum K E a r q n) (slopeSum K E a r (fn (j : Nat) => b j * b j) n) (q n) (b n)))) n) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) (Q0 : (Forall (x : (el (vecs E))) -> fle K (rzero (ring K)) (Q x))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+  (m k C : (rel (ring K))) (m0 : fle K (rzero (ring K)) m) (k0 : fle K (rzero (ring K)) k) (C0 : fle K (rzero (ring K)) C) ;
+open normed_signs K ;
+let four b := (b + b + (b + b)) ;
+let eight b := (eightTimes K b) ;
+let p := (gaussPhase K E a Q m k C) ;
+Schema phase_nonneg (x : Vec E) (t : Scalar) (t0 : 0 <= t) : 0 <= (p x) t := (fadd_nonneg K ((m + k * t) * Q x) (C * t) (fmul_nonneg K (m + k * t) (Q x) (fadd_nonneg K m (k * t) m0 (fmul_nonneg K k t k0 t0)) (Q0 x)) (fmul_nonneg K C t C0 t0)) ;
+Section (u : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> (rel (ring K)))) (x : (el (vecs E))) (t : (rel (ring K))) (t0 : Positive K t) (u0 : fle K (rzero (ring K)) ((u x) t)) ;
+let U := ((u x) t) ;
+let A := (m + k * t) ;
+let speed := (k * Q x + C) ;
+let below y s := ((u y) s * d ((p y) s) <= U * d ((p x) t)) ;
+# u e^(-p) is at most its value at (x, t), at (x, t - h) and (x + h a(j), t), (x - h a(j), t) for small h > 0.
+# Example: u(x, t) = 1 - x^2 with p = 0 at x = 0.
+# Counterexample: u(x, t) = x^2 with p = 0 at x = 0.
+abbrevFm IsWeightedTop := (Exists (z : Scalar) * Both (0 < z) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= z) -> Both (below x (t - h)) (Forall (j : Nat) -> Both (below (x +_E (scaled E h (a j))) t) (below (x -_E (scaled E h (a j))) t)))) ;
+Section (top : IsWeightedTop K E a r Q Q0 d i m k C m0 k0 C0 u x t t0 u0) ;
+Schema weighted_past (h : Scalar) (h0 : 0 < h) (l : h <= t) (b : below x (t - h)) : pastGap K E a r u x t h <= h * (-(U * speed) + h * (U * four (speed * speed))) :=
+  (past_near_top K d i U ((p x) t) u0 (phase_nonneg K E a r Q Q0 d i m k C m0 k0 C0 x t (fst t0)) ((u x) (t - h)) h speed (fst h0) (fadd_nonneg K (k * Q x) C (fmul_nonneg K k (Q x) k0 (Q0 x)) C0)
+    (fle_eq K 0 0 ((p x) (t - h)) ((p x) t + (-(h * speed))) (refl 0) (phase_past K m k C t (Q x) h) (phase_nonneg K E a r Q Q0 d i m k C m0 k0 C0 x (t - h) (fsub_nonneg K h t l)))
+    (transport Scalar (z. (u x) (t - h) * d z <= U * d ((p x) t)) ((p x) (t - h)) ((p x) t + (-(h * speed))) (phase_past K m k C t (Q x) h) b)) ;
+Schema gauss_past (c : Scalar) (s : HasPastSlope K E a r u x t c) : U * speed <= c :=
+  (exists_elim (z. b. (exists_elim (g. f. (fle_eq K (-(-(U * speed))) (U * speed) (-(-(c))) c (calc -(-(U * speed)) = U * speed by algebra) (calc -(-(c)) = c by algebra)
+      (fle_neg K (-(c)) (-(U * speed)) (rate_upper K (fn (h : Scalar) => h) (fn (h : Scalar) => pastGap K E a r u x t h) (-(c)) (-(U * speed)) (U * four (speed * speed)) (fmul_nonneg K U (four (speed * speed)) u0 (top_four_nonneg K (speed * speed) (fsquare_nonneg K speed)))
+        (fn (h : Scalar) (h0 : 0 < h) => h0) s g (fst f) (fn (h : Scalar) (h0 : 0 < h) (l : h <= g) => (weighted_past K E a r Q Q0 d i m k C m0 k0 C0 u x t t0 u0 top h h0 (fle_trans K h g t l (snd (snd f))) (fst ((snd b) h h0 (fle_trans K h g z l (fst (snd f)))))))))))
+    (positive_below_both K z t (fst b) t0))) top) ;
+Section (b q : (Pi (j : Nat) -> (rel (ring K)))) (steps : HasSquareSteps K E a Q x b q) (q0 : (Forall (j : Nat) -> fle K (rzero (ring K)) (q j))) ;
+Schema factor_nonneg : 0 <= A := (fadd_nonneg K m (k * t) m0 (fmul_nonneg K k t k0 (fst t0))) ;
+Section (j : Nat) ;
+let B := (A * b j) ;
+let N := (A * q j) ;
+Schema phase_to_right (h : Scalar) : (p (x +_E (scaled E h (a j)))) t = (p x) t + (h * B + h * h * N) :=
+  (phase_moved K m k C t A (Q x) (Q (x +_E (scaled E h (a j)))) (h * b j + h * h * q j) (h * B + h * h * N) (fst ((steps j) h)) (phase_plus K m k C t A h (b j) (q j))) ;
+Schema phase_to_left (h : Scalar) : (p (x -_E (scaled E h (a j)))) t = (p x) t + (-(h * B) + h * h * N) :=
+  (phase_moved K m k C t A (Q x) (Q (x -_E (scaled E h (a j)))) (-(h * b j) + h * h * q j) (-(h * B) + h * h * N) (snd ((steps j) h)) (phase_minus K m k C t A h (b j) (q j))) ;
+Schema weighted_sides (h : Scalar) (h0 : 0 < h) (h1 : h <= 1) (s : h * four (|B| + N) <= 1) (l : below (x +_E (scaled E h (a j))) t) (l' : below (x -_E (scaled E h (a j))) t) : sideGap K E a r u j x t h <= h * h * (U * ((N + N) + eight (B * B)) + h * (U * eight (N * N))) :=
+  (sides_near_top K d i U ((p x) t) u0 (phase_nonneg K E a r Q Q0 d i m k C m0 k0 C0 x t (fst t0)) ((u (x +_E (scaled E h (a j)))) t) ((u (x -_E (scaled E h (a j)))) t) h B N (fst h0) h1 (fmul_nonneg K A (q j) (factor_nonneg K E a r Q Q0 d i m k C m0 k0 C0 u x t t0 u0 top b q steps q0) (q0 j)) s
+    (fle_eq K 0 0 ((p (x +_E (scaled E h (a j)))) t) ((p x) t + (h * B + h * h * N)) (refl 0) (phase_to_right K E a r Q Q0 d i m k C m0 k0 C0 u x t t0 u0 top b q steps q0 j h) (phase_nonneg K E a r Q Q0 d i m k C m0 k0 C0 (x +_E (scaled E h (a j))) t (fst t0)))
+    (fle_eq K 0 0 ((p (x -_E (scaled E h (a j)))) t) ((p x) t + (-(h * B) + h * h * N)) (refl 0) (phase_to_left K E a r Q Q0 d i m k C m0 k0 C0 u x t t0 u0 top b q steps q0 j h) (phase_nonneg K E a r Q Q0 d i m k C m0 k0 C0 (x -_E (scaled E h (a j))) t (fst t0)))
+    (transport Scalar (z. (u (x +_E (scaled E h (a j)))) t * d z <= U * d ((p x) t)) ((p (x +_E (scaled E h (a j)))) t) ((p x) t + (h * B + h * h * N)) (phase_to_right K E a r Q Q0 d i m k C m0 k0 C0 u x t t0 u0 top b q steps q0 j h) l)
+    (transport Scalar (z. (u (x -_E (scaled E h (a j)))) t * d z <= U * d ((p x) t)) ((p (x -_E (scaled E h (a j)))) t) ((p x) t + (-(h * B) + h * h * N)) (phase_to_left K E a r Q Q0 d i m k C m0 k0 C0 u x t t0 u0 top b q steps q0 j h) l')) ;
+Schema gauss_side (c : Scalar) (s : HasSecondSlope K E a r u j x t c) : c <= U * ((N + N) + eight (B * B)) :=
+  (exists_elim (z. y. (exists_elim (g. f. (exists_elim (o. e. (rate_upper K (fn (h : Scalar) => h * h) (fn (h : Scalar) => sideGap K E a r u j x t h) c (U * ((N + N) + eight (B * B))) (U * eight (N * N))
+        (fmul_nonneg K U (eight (N * N)) u0 (fadd_nonneg K (four (N * N)) (four (N * N)) (top_four_nonneg K (N * N) (fsquare_nonneg K N)) (top_four_nonneg K (N * N) (fsquare_nonneg K N))))
+        (fn (h : Scalar) (h0 : 0 < h) => (square_of_step K h h0)) s o (fst e)
+        (fn (h : Scalar) (h0 : 0 < h) (l : h <= o) => (weighted_sides K E a r Q Q0 d i m k C m0 k0 C0 u x t t0 u0 top b q steps q0 j h h0 (fle_trans K h g 1 (fle_trans K h o g l (snd (snd e))) (fst (snd f)))
+          (fle_trans K (h * four (|B| + N)) (g * four (|B| + N)) 1 (multiple_kept_below K h g (four (|B| + N)) (top_four_nonneg K (|B| + N) (fadd_nonneg K (|B|) N (fabs_nonneg K B) (fmul_nonneg K A (q j) (factor_nonneg K E a r Q Q0 d i m k C m0 k0 C0 u x t t0 u0 top b q steps q0) (q0 j)))) (fle_trans K h o g l (snd (snd e)))) (snd (snd f)))
+          (fst ((snd ((snd y) h h0 (fle_trans K h o z l (fst (snd e))))) j)) (snd ((snd ((snd y) h h0 (fle_trans K h o z l (fst (snd e))))) j))))))
+      (positive_below_both K z g (fst y) (fst f))))
+    (small_factor K (four (|B| + N)) 1 (top_four_nonneg K (|B| + N) (fadd_nonneg K (|B|) N (fabs_nonneg K B) (fmul_nonneg K A (q j) (factor_nonneg K E a r Q Q0 d i m k C m0 k0 C0 u x t t0 u0 top b q steps q0) (q0 j)))) (fzero_lt_one K)))) top) ;
+End ;
+Schema gauss_no_top (up : 0 < U) (l : slopeSum K E a r (fn (j : Nat) => b j * b j) r <= four (Q x)) (fast : A * slopeSum K E a r q r + A * slopeSum K E a r q r < C) (steep : eight (four (A * A)) <= k) (hu : IsHeatBelow K E a r u x t) : False :=
+  (exists_elim (c. y. (exists_elim (g. z. (not_below_itself K (U * speed) (fle_lt_trans K (U * speed) (U * ((A * slopeSum K E a r q r + A * slopeSum K E a r q r) + eight ((A * A) * slopeSum K E a r (fn (j : Nat) => b j * b j) r))) (U * speed)
+      (fle_trans K (U * speed) c (U * ((A * slopeSum K E a r q r + A * slopeSum K E a r q r) + eight ((A * A) * slopeSum K E a r (fn (j : Nat) => b j * b j) r))) (gauss_past K E a r Q Q0 d i m k C m0 k0 C0 u x t t0 u0 top c (fst (fst z)))
+        (fle_trans K c (slopeSum K E a r g r) (U * ((A * slopeSum K E a r q r + A * slopeSum K E a r q r) + eight ((A * A) * slopeSum K E a r (fn (j : Nat) => b j * b j) r))) (snd z)
+          (fle_eq K (slopeSum K E a r g r) (slopeSum K E a r g r) (slopeSum K E a r (fn (j : Nat) => U * ((A * q j + A * q j) + eight ((A * b j) * (A * b j)))) r) (U * ((A * slopeSum K E a r q r + A * slopeSum K E a r q r) + eight ((A * A) * slopeSum K E a r (fn (j : Nat) => b j * b j) r))) (refl (slopeSum K E a r g r)) (side_sum K E a r U A b q r)
+            (sum_below K E a r u u x t g (fn (j : Nat) => U * ((A * q j + A * q j) + eight ((A * b j) * (A * b j)))) (fn (j : Nat) => (gauss_side K E a r Q Q0 d i m k C m0 k0 C0 u x t t0 u0 top b q steps q0 j (g j) ((snd (fst z)) j))) r))))
+      (fmul_lt_left K ((A * slopeSum K E a r q r + A * slopeSum K E a r q r) + eight ((A * A) * slopeSum K E a r (fn (j : Nat) => b j * b j) r)) speed U up (speed_large K A (slopeSum K E a r q r) (slopeSum K E a r (fn (j : Nat) => b j * b j) r) k (Q x) C (Q0 x) l fast steep))))) y)) hu) ;
+End ;
+End ;
+End ;
+End ;

@@ -1,0 +1,515 @@
+# texts/functional_analysis/nelson_l2.obt
+# Example 2.93 of the lecture notes (Nelson): two self-adjoint operators that commute on a common domain, on which both are essentially self-adjoint, while
+# their unitary groups do not commute. Here on L^2 of the plane K x K, with U(t) f(x, y) = f(x + t, y) and V(t) = G W(t) G, where W(t) f(x, y) = f(x, y + t)
+# and G f = -f for x < 0 and y < 0, G f = f elsewhere.
+#
+#   HasNelsonExample     there are such operators on the inner product space E
+#   example_from_laws    they exist in each space of functions on the plane that has the laws of plane_example.obt
+#   nelson_in_plane_space     L^2 of the plane has them, for each translation invariant integral on the plane with an area law (IsPlaneArea, plane_l2.obt)
+#   nelson_in_l2         the same for the integral over x and y, with an integral J on the line.
+# Premises of nelson_in_l2: excluded middle, the supremum law, the choice principles that the parts need, and a number i with i^2 = -1 that is not real
+#
+# [WHY] The notes take a surface with two sheets over the plane. Only the functions that change their sign between the sheets matter, and these are the
+# functions on the plane, with a sign that changes on a half line; G puts this sign into V.
+use "quadrant_l2.obt" ;
+use "self_similar_exists.obt" ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (i : rel (cf_ring (field_of E))) (u : IsImaginaryNumber E i)
+  (one : Id (rel (cf_ring (field_of E))) ((cf_real (field_of E)) (rone (ring (cf_reals (field_of E))))) (rone (cf_ring (field_of E)))) ;
+open inner_signs E ;
+let Fam := (Pi (t : Real) -> Operator E) ;
+let On U g D := (restrictedGraph E (generatorGraph E n nq U g i u one) (x. D x)) ;
+let Good U V g h D := (Both (Both (IsEssentiallySelfAdjoint E (On U g D)) (IsEssentiallySelfAdjoint E (On V h D)))
+  (CommuteOn E (generatorGraph E n nq U g i u one) (generatorGraph E n nq V h i u one) (x. D x))) ;
+let NotCommuting U V := (Exists (t : Real) * (Exists (x : Vec) * (U t) ((V t) x) ≠ (V t) ((U t) x))) ;
+# Example: L^2 of the plane (nelson_in_l2).
+# Counterexample: C^n, as the exponentials of commuting matrices commute.
+abbrevFm HasNelsonExample := (Exists (U V : Fam) * (Exists (g : IsUnitaryFlow E n nq U) *
+  (Exists (h : IsUnitaryFlow E n nq V) * (Exists (D : (Pi (x : Vec) -> prop)) * Both (Good U V g h D) (NotCommuting U V))))) ;
+Schema nelson_example_intro (U V : Fam) (g : IsUnitaryFlow E n nq U) (h : IsUnitaryFlow E n nq V) (D : (Pi (x : Vec) -> prop)) (a : Good U V g h D)
+  (b : NotCommuting U V) : HasNelsonExample E n nq i u one :=
+  (exists_intro (U. (Exists (V : Fam) * (Exists (g : IsUnitaryFlow E n nq U) *
+    (Exists (h : IsUnitaryFlow E n nq V) * (Exists (D : (Pi (x : Vec) -> prop)) * Both (Good U V g h D) (NotCommuting U V)))))) U
+    (exists_intro (V. (Exists (g : IsUnitaryFlow E n nq U) * (Exists (h : IsUnitaryFlow E n nq V) *
+      (Exists (D : (Pi (x : Vec) -> prop)) * Both (Good U V g h D) (NotCommuting U V))))) V
+      (exists_intro (g. (Exists (h : IsUnitaryFlow E n nq V) * (Exists (D : (Pi (x : Vec) -> prop)) * Both (Good U V g h D) (NotCommuting U V)))) g
+        (exists_intro (h. (Exists (D : (Pi (x : Vec) -> prop)) * Both (Good U V g h D) (NotCommuting U V))) h
+          (exists_intro (D. Both (Good U V g h D) (NotCommuting U V)) D (both (Good U V g h D) (NotCommuting U V) a b)))))) ;
+Schema nelson_example_from (U V : Fam) (g : IsUnitaryFlow E n nq U) (h : IsUnitaryFlow E n nq V) (D : (Pi (x : Vec) -> prop)) (a : Good U V g h D) (t : Real)
+  (b : (Exists (x : Vec) * (U t) ((V t) x) ≠ (V t) ((U t) x))) : HasNelsonExample E n nq i u one :=
+  (nelson_example_intro E n nq i u one U V g h D a (exists_intro (t. (Exists (x : Vec) * (U t) ((V t) x) ≠ (V t) ((U t) x))) t b)) ;
+Section (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E))) (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar)
+  (F : (Pi (x : el (Rx E)) -> el (Rx E))) (h : IsHump (cf_reals (field_of E)) F) (em : ExcludedMiddle) (complete : SupremumLaw (cf_reals (field_of E)))
+    (a : Averages (cf_reals (field_of E)) F F)
+  (total : IsTotalMap E n nq Phi Ar m F h em complete a i) (U : (Pi (t : el (Rx E)) -> Operator E)) (gU : IsUnitaryFlow E n nq U)
+    (mU : MovesFirst E n nq Phi Ar m U)
+  (W : (Pi (t : el (Rx E)) -> Operator E)) (gW : IsUnitaryFlow E n nq W) (mW : MovesSecond E n nq Phi Ar m W) (G H H' : Operator E) (r : IsReflection E n nq G)
+  (q : IsQuadrantSign E n nq W gW G r Phi Ar m H) (q' : IsQuadrantSign E n nq U gU G r (swappedMap E Phi Ar) Ar (swapped_plane_map E Phi Ar m) H') ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let Tame f := (IsTame Reals f) ;
+let N := (normedFrom E n nq) ;
+Schema example_from_laws (qm : (Forall (f : PlaneMap) (t : Tame f) (z : (Forall (x y : Real) (l : 0_R <=_R x) -> f x y =_R 0_R)) -> H (Phi f) = - Phi f))
+  (nz : (Forall (f : PlaneMap) (t : Tame f) (e : Phi f = 0) (x y : Real) -> f x y =_R 0_R))
+    (hs : HilbertSpace E) (cc : CountableChoice (Path Reals N)) (us : UniqueChoice Real Vec) (uv : UniqueChoice Vec Vec) : HasNelsonExample E n nq i u one :=
+  (nelson_example_from E n nq i u one U (reflectedGroup E n nq W G) gU (reflected_flow E n nq W gW G r)
+    (sumOfSpaces E (x. (inPlaneSpan E Phi Ar m F h (fn (b c : Real) => flt Reals 1_R (fabs Reals c))) x)
+    (x. (inPlaneSpan E Phi Ar m F h (fn (b c : Real) => flt Reals 1_R (fabs Reals b))) (G x)))
+    (example_domain E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' u one hs cc us uv) (1_R +_R 1_R)
+      (example_not_commuting E n nq Phi Ar m F h em complete a i total U gU mU W gW mW G H H' r q q' qm nz)) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (A A' : (Pi (x : el (vecs (normedProduct K (fieldNormed K) (fieldNormed K)))) -> prop))
+  (V V' : NumFun K (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K)))))
+  (v : IsSignOf K (normedProduct K (fieldNormed K) (fieldNormed K)) A V) (v' : IsSignOf K (normedProduct K (fieldNormed K) (fieldNormed K)) A' V') ;
+open normed_signs K ;
+let Points := (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K)))) ;
+Schema both_zero (a b c : Scalar) (e : c = 0) : a * c = b * c := (eq_trans Scalar (a * c) (b * 0) (b * c) (calc a * c = a * 0 by e at c = b * 0 by algebra)
+  (eq_map Scalar Scalar (z. b * z) 0 c (eq_sym Scalar c 0 e))) ;
+Schema sign_factor_same (x : Points) (c : Scalar) (h : (Forall (a : A x) -> Or (A' x) (c = 0))) (k : (Forall (a : A' x) -> Or (A x) (c = 0)))
+  : V x * c = V' x * c :=
+  (or_elim (A x) (Not (A x)) (V x * c = V' x * c)
+    (a. or_elim (A' x) (c = 0) (V x * c = V' x * c) (b. eq_map Scalar Scalar (z. z * c) (V x) (V' x)
+      (eq_trans Scalar (V x) (-1) (V' x) ((fst (v x)) a) (eq_sym Scalar (V' x) (-1) ((fst (v' x)) b)))) (e. both_zero em K A A' V V' v v' (V x) (V' x) c e)
+      (h a))
+    (n. or_elim (A' x) (Not (A' x)) (V x * c = V' x * c) (b. or_elim (A x) (c = 0) (V x * c = V' x * c) (a. false_elim (V x * c = V' x * c) (n a))
+      (e. both_zero em K A A' V V' v v' (V x) (V' x) c e) (k b))
+      (n'. eq_map Scalar Scalar (z. z * c) (V x) (V' x) (eq_trans Scalar (V x) 1 (V' x) ((snd (v x)) n) (eq_sym Scalar (V' x) 1 ((snd (v' x)) n'))))
+        (em (A' x))) (em (A x))) ;
+Schema sign_factor_none (x : Points) (c : Scalar) (h : (Forall (a : A x) -> c = 0)) : V x * c = c :=
+  (or_elim (A x) (Not (A x)) (V x * c = c) (a. eq_trans Scalar (V x * c) (1 * c) c (both_zero em K A A' V V' v v' (V x) 1 c (h a)) (calc 1 * c = c by algebra))
+    (n. calc V x * c = 1 * c by (snd (v x)) n = c by algebra) (em (A x))) ;
+Schema sign_factor_opposite (x : Points) (c : Scalar) (h : (Forall (n : Not (A x)) -> c = 0)) : V x * c = (-1) * c :=
+  (or_elim (A x) (Not (A x)) (V x * c = (-1) * c) (a. eq_map Scalar Scalar (z. z * c) (V x) (-1) ((fst (v x)) a))
+    (n. both_zero em K A A' V V' v v' (V x) (-1) c (h n)) (em (A x))) ;
+Schema zero_or_left (a c : Scalar) (h : (Forall (l : 0 <= a) -> c = 0)) : Or (a < 0) (c = 0) :=
+  (or_elim (0 <= a) (a < 0) (Or (a < 0) (c = 0)) (l. or_right (a < 0) (c = 0) (h l)) (l. or_left (a < 0) (c = 0) l) (fle_or_lt K 0 a)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Plane := (normedProduct K (fieldNormed K) (fieldNormed K)) ;
+let Points := (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K)))) ;
+let first := (xyPair Scalar Scalar 1 0) ;
+let second := (xyPair Scalar Scalar 0 1) ;
+let stepped a c x := (gadd (vecs Plane) x (scaled Plane c a)) ;
+Schema left_after_second (c : Scalar) (x : Points) (h : LeftOfAxis K x) : LeftOfAxis K (stepped second c x) :=
+  (transport Scalar (z. z < 0) (fst x) (fst (stepped second c x)) (eq_sym Scalar (fst (stepped second c x)) (fst x) (second_step_value_other K x c)) h) ;
+Schema left_before_second (c : Scalar) (x : Points) (h : LeftOfAxis K (stepped second c x)) : LeftOfAxis K x :=
+  (transport Scalar (z. z < 0) (fst (stepped second c x)) (fst x) (second_step_value_other K x c) h) ;
+Schema below_after_first (c : Scalar) (x : Points) (h : BelowAxis K x) : BelowAxis K (stepped first c x) :=
+  (transport Scalar (z. z < 0) (snd x) (snd (stepped first c x)) (eq_sym Scalar (snd (stepped first c x)) (snd x) (first_step_value_other K x c)) h) ;
+Schema below_before_first (c : Scalar) (x : Points) (h : BelowAxis K (stepped first c x)) : BelowAxis K x :=
+  (transport Scalar (z. z < 0) (snd (stepped first c x)) (snd x) (first_step_value_other K x c) h) ;
+Section (em : ExcludedMiddle) (V1 V2 V3 : NumFun K (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K)))))
+  (v1 : IsSignOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fn
+  (x : (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K))))) => LeftOfAxis K x) V1)
+  (v2 : IsSignOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fn
+    (x : (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K))))) => BelowAxis K x) V2)
+  (v3 : IsSignOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fn
+    (x : (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K))))) => InCorner K x) V3)
+    (g : NumFun K (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K))))) ;
+let Left := (fn (x : Points) => LeftOfAxis K x) ;
+let Below := (fn (x : Points) => BelowAxis K x) ;
+let Corner := (fn (x : Points) => InCorner K x) ;
+Schema corner_factor_none (z : (Forall (x : Points) (h : InCorner K x) -> g x = 0)) (x : Points) : V3 x * g x = g x :=
+  (sign_factor_none em K Corner Corner V3 V3 v3 v3 x (g x) (z x)) ;
+Schema corner_factor_left (z : (Forall (x : Points) (h : 0 <= snd x) -> g x = 0)) (x : Points) : V3 x * g x = V1 x * g x :=
+  (sign_factor_same em K Corner Left V3 V1 v3 v1 x (g x) (fn (h : InCorner K x) => or_left (LeftOfAxis K x) (g x = 0) (fst h))
+    (fn (h : LeftOfAxis K x) => or_elim (snd x < 0) (g x = 0) (Or (InCorner K x) (g x = 0))
+      (b. or_left (InCorner K x) (g x = 0) (both (LeftOfAxis K x) (BelowAxis K x) h b)) (e. or_right (InCorner K x) (g x = 0) e)
+      (zero_or_left em K Corner Left V3 V1 v3 v1 (snd x) (g x) (z x)))) ;
+Schema corner_factor_below (z : (Forall (x : Points) (h : 0 <= fst x) -> g x = 0)) (x : Points) : V3 x * g x = V2 x * g x :=
+  (sign_factor_same em K Corner Below V3 V2 v3 v2 x (g x) (fn (h : InCorner K x) => or_left (BelowAxis K x) (g x = 0) (snd h))
+    (fn (h : BelowAxis K x) => or_elim (fst x < 0) (g x = 0) (Or (InCorner K x) (g x = 0))
+      (b. or_left (InCorner K x) (g x = 0) (both (LeftOfAxis K x) (BelowAxis K x) b h)) (e. or_right (InCorner K x) (g x = 0) e)
+      (zero_or_left em K Corner Below V3 V2 v3 v2 (fst x) (g x) (z x)))) ;
+Schema left_factor_opposite (z : (Forall (x : Points) (h : 0 <= fst x) -> g x = 0)) (x : Points) : V1 x * g x = (-1) * g x :=
+  (sign_factor_opposite em K Left Left V1 V1 v1 v1 x (g x) (fn (n : Not (LeftOfAxis K x)) => or_elim (0 <= fst x) (fst x < 0) (g x = 0) (l. z x l)
+    (l. false_elim (g x = 0) (n l)) (fle_or_lt K 0 (fst x)))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (f : (Pi (x y : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+let Points := (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K)))) ;
+Schema zero_in_corner (z : (Forall (x y : Scalar) (h : y <= 0) -> f x y = 0)) (x : Points) (h : InCorner K x) : (onPlane K f) x = 0 :=
+  (z (fst x) (snd x) (fst (snd h))) ;
+Schema zero_over_axis (z : (Forall (x y : Scalar) (h : 0 <= y) -> f x y = 0)) (x : Points) (h : 0 <= snd x) : (onPlane K f) x = 0 := (z (fst x) (snd x) h) ;
+Schema zero_right_of_axis (z : (Forall (x y : Scalar) (h : 0 <= x) -> f x y = 0)) (x : Points) (h : 0 <= fst x) : (onPlane K f) x = 0 := (z (fst x) (snd x) h) ;
+Schema turned_zero_in_corner (z : (Forall (x y : Scalar) (h : y <= 0) -> f x y = 0)) (x : Points) (h : InCorner K x) :
+  (onPlane K (fn (x y : Scalar) => f y x)) x = 0 := (z (snd x) (fst x) (fst (fst h))) ;
+Schema turned_zero_right (z : (Forall (x y : Scalar) (h : 0 <= y) -> f x y = 0)) (x : Points) (h : 0 <= fst x) : (onPlane K (fn (x y : Scalar) => f y x)) x = 0
+  := (z (snd x) (fst x) h) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (U : (Pi (t : el (Rx E)) -> Operator E)) (gU : IsUnitaryFlow E n nq U)
+  (G : Operator E) (r : IsReflection E n nq G)
+  (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E))) (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar) (H : Operator E) ;
+open inner_signs E ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let turned f := (fn (x y : Real) => f y x) ;
+let A1 := (Forall (f : PlaneMap) (t : IsTame Reals f) (z : (Forall (x y : Real) (l : y <=_R 0_R) -> f x y =_R 0_R)) -> G (Phi (turned f)) = Phi (turned f)) ;
+let A2 := (Forall (f : PlaneMap) (t : IsTame Reals f) (z : (Forall (x y : Real) (l : 0_R <=_R y) -> f x y =_R 0_R)) -> G (Phi (turned f)) = H
+  (Phi (turned f))) ;
+let A3 := (Forall (t : Real) (v : Vec) -> H ((U t) v) = (U t) (H v)) ;
+Schema turned_quadrant_intro (a : A1) (b : A2) (c : A3) : IsQuadrantSign E n nq U gU G r (swappedMap E Phi Ar) Ar (swapped_plane_map E Phi Ar m) H :=
+  (both A1 (Both A2 A3) a (both A2 A3 b c)) ;
+End ;
+
+Section (Z : ComplexField) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z))))) (q : (SpaceLaws Z G m B Q))
+  (n : (Map (vectors (mkInnerProductSpace Z G m B Q q)) (Rx (mkInnerProductSpace Z G m B Q q)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (U : (Pi (t : (rel (ring (cf_reals Z)))) -> Map G G)) (gU : IsUnitaryFlow (mkInnerProductSpace Z G m B Q q) n nq U) (P : Map G G)
+    (r : IsReflection (mkInnerProductSpace Z G m B Q q) n nq P) (Phi : (Pi (f : (Pi (x y : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) -> el G))
+    (Ar : (rel (ring (cf_reals Z)))) (pm : IsPlaneMap (mkInnerProductSpace Z G m B Q q) Phi Ar) (H : Map G G) ;
+open normed_signs (cf_reals Z) ;
+let K := (cf_reals Z) ;
+let PlaneMap := (Pi (x y : Scalar) -> Scalar) ;
+let turned f := (fn (x y : Scalar) => f y x) ;
+Schema turned_quadrant_in_space (a : (Forall (f : PlaneMap) (t : IsTame K f) (z : (Forall (x y : Scalar) (h : y <= 0) -> f x y = 0)) -> Id (el G)
+  (P (Phi (turned f))) (Phi (turned f))))
+    (b : (Forall (f : PlaneMap) (t : IsTame K f) (z : (Forall (x y : Scalar) (h : 0 <= y) -> f x y = 0)) -> Id (el G) (P (Phi (turned f)))
+      (H (Phi (turned f)))))
+    (c : (Forall (c : Scalar) (z : el G) -> Id (el G) (H ((U c) z)) ((U c) (H z)))) : IsQuadrantSign (mkInnerProductSpace Z G m B Q q) n nq U gU P r
+      (swappedMap (mkInnerProductSpace Z G m B Q q) Phi Ar) Ar (swapped_plane_map (mkInnerProductSpace Z G m B Q q) Phi Ar pm) H :=
+  (turned_quadrant_intro (mkInnerProductSpace Z G m B Q q) n nq U gU P r Phi Ar pm H a b c) ;
+End ;
+
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+Schema square_beside_zero (r j : Scalar) (e : r = 0) : j * j = r * r + j * j :=
+  (eq_trans Scalar (j * j) (0 * 0 + j * j) (r * r + j * j) (calc j * j = 0 * 0 + j * j by algebra)
+  (eq_map Scalar Scalar (z. z * z + j * j) 0 r (eq_sym Scalar r 0 e))) ;
+Schema imaginary_is_unit_part (i : Complex) (a : Id Complex (conj i) (-_Z i)) (b : Id Complex (conj i *_Z i) (complex 1)) : IsUnitPart Z rpart ipart join p i :=
+  proof
+    have r : rpart i = 0 by double_zero_cancelled Z rpart ipart join p (rpart i)
+      (calc rpart i = rpart (conj i) by sym conj_real_part Z rpart ipart join p i at rpart i = rpart (-_Z i) by
+      (eq_map Complex Scalar (z. rpart z) (conj i) (-_Z i) a) at rpart (conj i) = -(rpart i) by neg_real_part Z rpart ipart join p i at rpart (-_Z i))
+    have c : ipart i * ipart i = 1 by (calc ipart i * ipart i = rpart i * rpart i + ipart i * ipart i by square_beside_zero Z rpart ipart join p (rpart i)
+      (ipart i) r
+      = rpart (conj i *_Z i) by sym product_real_part Z rpart ipart join p i i = rpart (complex 1) by
+        (eq_map Complex Scalar (z. rpart z) (conj i *_Z i) (complex 1) b) at rpart (conj i *_Z i) = 1 by real_real_part Z rpart ipart join p 1 at rpart
+        (complex 1))
+    show IsUnitPart Z rpart ipart join p i by both (rpart i = 0) (ipart i * ipart i = 1) r c
+  qed ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+    (p : (HasRealParts Z rpart ipart join))
+  (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) ->
+    (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) I)
+    (mv : TranslationInvariant (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) I)
+    (Ar : (rel (ring (cf_reals Z)))) (area : IsPlaneArea (cf_reals Z) I Ar)
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs
+    (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
+    (uc : (UniqueChoice (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) (rel (ring (cf_reals Z)))))
+  (l : (L2Laws Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart)) (G : AbelianGroup)
+    (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) (v : (el G)) -> prop))
+    (s : (IsL2Space Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart G m B Q R))
+    (q : (SpaceLaws Z G m B Q))
+  (T : (Pi (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) -> el G))
+    (t : IsRealClassMap em Z complete (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I w rpart ipart join p
+    (bump_products (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))) l G m B Q R s T)
+  (n : (Map (vectors (mkInnerProductSpace Z G m B Q q)) (Rx (mkInnerProductSpace Z G m B Q q)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Plane := (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) ;
+let Points := (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+  (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let PlaneMap := (Pi (x y : Scalar) -> Scalar) ;
+let Phi := (planeClass Z G T) ;
+
+let Along a U := (IsTranslationFamily Z Plane I rpart ipart G R a U) ;
+let Fam := (Pi (c : Scalar) -> Map G G) ;
+let first := (xyPair Scalar Scalar 1 0) ;
+let second := (xyPair Scalar Scalar 0 1) ;
+let N := (normedFrom Space n nq) ;
+let PM := (plane_class_map em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t) ;
+let Left := (fn (x : Points) => LeftOfAxis K x) ;
+let Below := (fn (x : Points) => BelowAxis K x) ;
+let Corner := (fn (x : Points) => InCorner K x) ;
+let Sign A V := (IsSignOf K Plane A V) ;
+open l2_signs Z Points Bump I rpart ipart ;
+let Acts V H := (MapsVectors Fun InL2 G R (mulReal Z Points V) H) ;
+Schema translation_flow (a : Points) (U : Fam) (j : Along a U) : IsUnitaryFlow Space n nq U :=
+  (both (Forall (c : Scalar) -> IsLinearOperator Space (U c)) (IsContractionGroup K N U)
+    (fn (c : Scalar) => fst (translations_unitary em Z complete rpart ipart join p Plane I w mv cc un uc G m B Q R s q l a U j c))
+    (isometric_group_contracts K N U (translations_isometric em Z complete rpart ipart join p Plane I w mv cc un uc G m B Q R s q l a U j n nq))) ;
+Schema near_from_square (e : Scalar) (e0 : 0 < e) (y z : el G) (k : Q (gadd G y (gneg G z)) <= e * e) : IsNear K N e z y :=
+  (near_flip K N e y z (norm_below_root Space n nq (gadd G y (gneg G z)) e (fst e0) k)) ;
+Schema plane_class_total (F : (Pi (x : Scalar) -> Scalar)) (h : IsHump K F) (a : Averages K F F) (i : Complex) (u : IsUnitPart Z rpart ipart join p i)
+  : IsTotalMap Space n nq Phi Ar PM F h em complete a i :=
+  (fn (y : el G) (e : Scalar) (e0 : 0 < e) => exists_elim (f. k. exists_elim
+    (g. k'. exists_intro (f. (Exists (g : PlaneMap) * Both (Both (IsTame K f) (IsTame K g)) (IsNear K N e (gadd G (Phi f) ((m i) (Phi g))) y))) f
+      (exists_intro (g. Both (Both (IsTame K f) (IsTame K g)) (IsNear K N e (gadd G (Phi f) ((m i) (Phi g))) y)) g
+        (both (Both (IsTame K f) (IsTame K g)) (IsNear K N e (gadd G (Phi f) ((m i) (Phi g))) y) (fst k')
+        (near_from_square em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq e e0 y (gadd G (Phi f) ((m i) (Phi g)))
+          (snd k'))))) k)
+    (plane_vectors_near em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t i u y (e * e) (fmul_pos K e e e0 e0))) ;
+Section (V1 V2 V3 : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))))
+  (v1 : IsSignOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))
+  (fn (x : (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))) => LeftOfAxis (cf_reals Z) x) V1)
+  (v2 : IsSignOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))
+  (fn (x : (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))) => BelowAxis (cf_reals Z) x) V2)
+  (v3 : IsSignOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))
+  (fn (x : (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))) => InCorner (cf_reals Z) x) V3)
+  (H1 H2 H3 : Map G G) (j1 : MapsVectors (ComplexFun Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))
+    (IsL2 Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart) G R
+    (mulReal Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) V1) H1)
+    (j2 : MapsVectors (ComplexFun Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))
+    (IsL2 Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart) G R
+    (mulReal Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) V2) H2)
+  (j3 : MapsVectors (ComplexFun Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))
+    (IsL2 Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart) G R
+    (mulReal Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) V3) H3) ;
+Schema corner_reflects : IsReflection Space n nq H3 := (sign_reflects em Z complete Plane I w rpart ipart join p cc un uc l G m B Q R s Corner
+  (corner_has_room K) V3 v3 q n nq H3 j3) ;
+let stepped a c x := (gadd (vecs Plane) x (scaled Plane c a)) ;
+Schema left_meets_second (W : Fam) (jW : Along second W) (c : Scalar) (z : el G) : Id (el G) (H1 ((W c) z)) ((W c) (H1 z)) :=
+  (sign_meets_translation em Z complete rpart ipart join p Plane I w mv cc un uc l G m B Q R s q T t Left (left_has_room K) V1 v1 H1 j1 second W jW
+    (fn (c : Scalar) (x : Points) (h : Left x) => left_after_second K c x h)
+    (fn (c : Scalar) (x : Points) (h : Left (stepped second c x)) => left_before_second K c x h) c z) ;
+Schema below_meets_first (U : Fam) (jU : Along first U) (c : Scalar) (z : el G) : Id (el G) (H2 ((U c) z)) ((U c) (H2 z)) :=
+  (sign_meets_translation em Z complete rpart ipart join p Plane I w mv cc un uc l G m B Q R s q T t Below (below_has_room K) V2 v2 H2 j2 first U jU
+    (fn (c : Scalar) (x : Points) (h : Below x) => below_after_first K c x h)
+    (fn (c : Scalar) (x : Points) (h : Below (stepped first c x)) => below_before_first K c x h) c z) ;
+let PFun := (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))) ;
+Schema corner_none_class (g : PFun) (b : Bump g) (z : (Forall (x : Points) (h : InCorner K x) -> g x = 0)) : Id (el G) (H3 (T g)) (T g) :=
+  (sign_times_class em Z complete rpart ipart join p Plane I w mv cc un uc l G m B Q R s q T t Corner (corner_has_room K) V3 v3 H3 j3 g g b b
+    (fn (x : Points) => corner_factor_none K em V1 V2 V3 v1 v2 v3 g z x)) ;
+Schema corner_left_class (g : PFun) (b : Bump g) (z : (Forall (x : Points) (h : 0 <= snd x) -> g x = 0)) : Id (el G) (H3 (T g)) (H1 (T g)) :=
+  (signs_agree_on em Z complete rpart ipart join p Plane I w mv cc un uc l G m B Q R s q T t Corner (corner_has_room K) V3 v3 H3 j3 Left
+    (left_has_room K) V1 v1 H1 j1 g b (fn (x : Points) => corner_factor_left K em V1 V2 V3 v1 v2 v3 g z x)) ;
+Schema corner_below_class (g : PFun) (b : Bump g) (z : (Forall (x : Points) (h : 0 <= fst x) -> g x = 0)) : Id (el G) (H3 (T g)) (H2 (T g)) :=
+  (signs_agree_on em Z complete rpart ipart join p Plane I w mv cc un uc l G m B Q R s q T t Corner (corner_has_room K) V3 v3 H3 j3 Below
+    (below_has_room K) V2 v2 H2 j2 g b (fn (x : Points) => corner_factor_below K em V1 V2 V3 v1 v2 v3 g z x)) ;
+Schema left_opposite_class (g h : PFun) (b : Bump g) (b' : Bump h) (e : (Forall (x : Points) -> h x = (-1) * g x))
+  (z : (Forall (x : Points) (h : 0 <= fst x) -> g x = 0)) : Id (el G) (H1 (T g)) (T h) :=
+  (sign_times_class em Z complete rpart ipart join p Plane I w mv cc un uc l G m B Q R s q T t Left (left_has_room K) V1 v1 H1 j1 g h b b'
+    (fn (x : Points) => eq_trans Scalar (V1 x * g x) ((-1) * g x) (h x) (left_factor_opposite K em V1 V2 V3 v1 v2 v3 g z x)
+    (eq_sym Scalar (h x) ((-1) * g x) (e x)))) ;
+let Tp f := (T (onPlane K f)) ;
+let turned f := (fn (x y : Scalar) => f y x) ;
+Schema corner_none_map_values (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : y <= 0) -> f x y = 0)) : Id (el G) (H3 (Tp f)) (Tp f) :=
+  (corner_none_class em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 (onPlane K f)
+    (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f a)
+    (fn (x : Points) (h : InCorner K x) => zero_in_corner K f z x h)) ;
+Schema corner_none_map (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : y <= 0) -> f x y = 0)) : Id (el G) (H3 (Phi f)) (Phi f) :=
+  (corner_none_map_values em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 f a z) ;
+Schema corner_left_map_values (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : 0 <= y) -> f x y = 0)) : Id (el G) (H3 (Tp f)) (H1 (Tp f)) :=
+  (corner_left_class em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 (onPlane K f)
+    (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f a)
+    (fn (x : Points) (h : 0 <= snd x) => zero_over_axis K f z x h)) ;
+Schema corner_left_map (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : 0 <= y) -> f x y = 0)) : Id (el G) (H3 (Phi f)) (H1 (Phi f)) :=
+  (corner_left_map_values em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 f a z) ;
+Schema corner_none_turned_values (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : y <= 0) -> f x y = 0)) : Id (el G) (H3 (Tp (turned f)))
+  (Tp (turned f)) :=
+  (corner_none_class em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3
+    (onPlane K (turned f)) (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t (turned f) (tame_swapped K f a))
+    (fn (x : Points) (h : InCorner K x) => turned_zero_in_corner K f z x h)) ;
+Schema corner_none_turned (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : y <= 0) -> f x y = 0)) : Id (el G) (H3 (Phi (turned f)))
+  (Phi (turned f)) := (corner_none_turned_values em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 f a z) ;
+Schema corner_below_turned_values (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : 0 <= y) -> f x y = 0)) : Id (el G) (H3 (Tp (turned f)))
+  (H2 (Tp (turned f))) :=
+  (corner_below_class em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3
+    (onPlane K (turned f)) (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t (turned f) (tame_swapped K f a))
+    (fn (x : Points) (h : 0 <= fst x) => turned_zero_right K f z x h)) ;
+Schema corner_below_turned (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : 0 <= y) -> f x y = 0)) : Id (el G) (H3 (Phi (turned f)))
+  (H2 (Phi (turned f))) := (corner_below_turned_values em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 f a z) ;
+let opposite f := (fn (x y : Scalar) => (-1) * f x y) ;
+Schema left_opposite_values (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : 0 <= x) -> f x y = 0)) : Id (el G) (H1 (Tp f)) (Tp (opposite f)) :=
+  (left_opposite_class em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 (onPlane K f)
+    (onPlane K (opposite f)) (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f a)
+    (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t (opposite f) (tame_multiple K (-1) f a))
+    (fn (x : Points) => plane_multiple_value K (-1) f x) (fn (x : Points) (h : 0 <= fst x) => zero_right_of_axis K f z x h)) ;
+Schema opposite_class (f : PlaneMap) (a : IsTame K f) : Id (el G) (Tp (opposite f)) (gneg G (Tp f)) :=
+  (eq_trans (el G) (Tp (opposite f)) ((m (complex (-1))) (Tp f)) (gneg G (Tp f))
+    (plane_class_scales em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t (-1) f a) (opposite_multiple_value Space (Tp f))) ;
+Schema left_opposite_map (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : 0 <= x) -> f x y = 0)) : Id (el G) (H1 (Phi f)) (gneg G (Phi f)) :=
+  (eq_trans (el G) (H1 (Tp f)) (Tp (opposite f)) (gneg G (Tp f)) (left_opposite_values em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 f a z) (opposite_class em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 f a)) ;
+Section (U W : (Pi (c : (rel (ring (cf_reals Z)))) -> Map G G)) (jU : IsTranslationFamily Z
+  (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) I rpart ipart G R
+  (xyPair (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))) (rone (ring (cf_reals Z))) (rzero (ring (cf_reals Z)))) U)
+  (jW : IsTranslationFamily Z (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) I rpart ipart G R
+  (xyPair (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))) (rzero (ring (cf_reals Z))) (rone (ring (cf_reals Z)))) W) ;
+Schema second_quadrant_sign : (IsQuadrantSign Space n nq W (translation_flow em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq second W jW) H3 (corner_reflects em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3) Phi Ar PM H1) :=
+  (both (Forall (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : y <= 0) -> f x y = 0)) -> Id (el G) (H3 (Phi f)) (Phi f))
+    (Both (Forall (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : 0 <= y) -> f x y = 0)) -> Id (el G) (H3 (Phi f)) (H1 (Phi f)))
+      (Forall (c : Scalar) (z : el G) -> Id (el G) (H1 ((W c) z)) ((W c) (H1 z))))
+    (fn (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : y <= 0) -> f x y = 0)) => corner_none_map em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 f a z)
+    (both (Forall (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : 0 <= y) -> f x y = 0)) -> Id (el G) (H3 (Phi f)) (H1 (Phi f)))
+      (Forall (c : Scalar) (z : el G) -> Id (el G) (H1 ((W c) z)) ((W c) (H1 z)))
+      (fn (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h
+        : 0 <= y) -> f x y = 0)) => corner_left_map em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 f a z) (fn (c : Scalar) (z : el G) => left_meets_second em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 W jW c z))) ;
+Schema first_quadrant_sign : (IsQuadrantSign Space n nq U (translation_flow em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq first U jU) H3 (corner_reflects em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3) (swappedMap Space Phi Ar) Ar (swapped_plane_map Space Phi Ar PM) H2) :=
+  (turned_quadrant_in_space Z G m B Q q n nq U (translation_flow em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq first U jU) H3 (corner_reflects em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3) Phi Ar PM H2
+    (fn (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : y <= 0) -> f x y = 0)) => corner_none_turned em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 f a z)
+    (fn (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : 0 <= y) -> f x y = 0)) => corner_below_turned em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 f a z) (fn (c : Scalar) (z : el G) => below_meets_first em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 U jU c z)) ;
+Schema class_moves_first_all : MovesFirst Space n nq Phi Ar PM U := (fn (c : Scalar) (f : PlaneMap)
+  (a : IsTame K f) => class_moves_first em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t U jU c f a) ;
+Schema class_moves_second_all : MovesSecond Space n nq Phi Ar PM W := (fn (c : Scalar) (f : PlaneMap)
+  (a : IsTame K f) => class_moves_second em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t W jW c f a) ;
+Schema nelson_with_operators (F : (Pi (x : Scalar) -> Scalar)) (h : IsHump K F) (a : Averages K F F) (i : Complex) (u : IsImaginaryNumber Space i)
+  (one : Id Complex (complex 1) (rone (cf_ring Z)))
+    (hs : HilbertSpace Space) (cp : CountableChoice (Path K N)) (us : UniqueChoice Scalar (el G)) (uv : UniqueChoice (el G) (el G))
+      : HasNelsonExample Space n nq i u one :=
+  (example_from_laws Space n nq i u one Phi Ar PM F h em complete a (plane_class_total em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq F h a i (imaginary_is_unit_part Z rpart ipart join p i (fst u) (snd u))) U (translation_flow em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq first U jU) (class_moves_first_all em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 U W jU jW)
+    W (translation_flow em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq second W jW)
+      (class_moves_second_all em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 U W jU jW) H3 H1 H2 (corner_reflects em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3) (second_quadrant_sign em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 U W jU jW) (first_quadrant_sign em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 U W jU jW)
+    (fn (f : PlaneMap) (a : IsTame K f) (z : (Forall (x y : Scalar) (h : 0 <= x) -> f x y = 0)) => left_opposite_map em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 v1 v2 v3 H1 H2 H3 j1 j2 j3 f a z) (fn (f : PlaneMap) (a : IsTame K f) (e : Id (el G) (Phi f) (gzero G)) (x y : Scalar) => plane_class_zero em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f a e x y) hs cp us uv) ;
+End ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+    (p : (HasRealParts Z rpart ipart join))
+  (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) ->
+    (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) I)
+    (mv : TranslationInvariant (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) I)
+    (Ar : (rel (ring (cf_reals Z)))) (area : IsPlaneArea (cf_reals Z) I Ar)
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs
+    (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
+    (uc : (UniqueChoice (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) (rel (ring (cf_reals Z)))))
+  (l : (L2Laws Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart)) (G : AbelianGroup)
+    (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) (v : (el G)) -> prop))
+    (s : (IsL2Space Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart G m B Q R))
+    (q : (SpaceLaws Z G m B Q))
+  (n : (Map (vectors (mkInnerProductSpace Z G m B Q q)) (Rx (mkInnerProductSpace Z G m B Q q)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Plane := (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) ;
+let Points := (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+  (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let PlaneMap := (Pi (x y : Scalar) -> Scalar) ;
+
+let Left := (fn (x : Points) => LeftOfAxis K x) ;
+let Below := (fn (x : Points) => BelowAxis K x) ;
+let Corner := (fn (x : Points) => InCorner K x) ;
+open l2_signs Z Points Bump I rpart ipart ;
+let Acting A V H := (Both (IsSignOf K Plane A V) (MapsVectors Fun InL2 G R (mulReal Z Points V) H)) ;
+Schema acting_sign_exists (A : (Pi (x : Points) -> prop)) (o : HasRoomInside K Plane A) (uv : UniqueChoice (el G) (el G)) :
+  (Exists (V : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))))
+  (H : Map G G) * Acting A V H) :=
+  (exists_elim (V. v. exists_elim (H. j. exists_intro (V. (Exists (H : Map G G) * Acting A V H)) V
+    (exists_intro (H. Acting A V H) H (both (IsSignOf K Plane A V) (MapsVectors Fun InL2 G R (mulReal Z Points V) H) v j)))
+    (sign_operator_exists em Z complete Plane I w rpart ipart join p cc un uc l G m B Q R s A o V v uv)) (sign_exists K Plane A em uc)) ;
+Schema nelson_in_plane_space (ur : UniqueChoice (NumFun (cf_reals Z) (el
+  (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))) (el G)) (uv : UniqueChoice (el G) (el G))
+  (ut : UniqueChoice (Sigma (y : Scalar) * (el G)) (el G)) (us : UniqueChoice Scalar (el G))
+    (cs : CountableChoice (Path K (fieldNormed K))) (ul : UniqueChoice Scalar (el (vecs (fieldNormed K))))
+      (cp : CountableChoice (Path K (normedFrom Space n nq)))
+    (hs : HilbertSpace Space) (i : Complex) (u : IsImaginaryNumber Space i) (one : Id Complex (complex 1) (rone (cf_ring Z)))
+      : HasNelsonExample Space n nq i u one :=
+  (exists_elim (F. h. exists_elim (T. t. exists_elim (V1. e1. exists_elim
+    (H1. k1. exists_elim (V2. e2. exists_elim (H2. k2. exists_elim (V3. e3. exists_elim (H3. k3. exists_elim (U. jU. exists_elim (W. jW.
+      nelson_with_operators em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq V1 V2 V3 (fst k1) (fst k2) (fst k3) H1 H2 H3
+        (snd k1) (snd k2) (snd k3) U W jU jW F (fst h) (snd h) i u one hs cp us uv)
+    (translation_family_exists em Z complete rpart ipart join p Plane I w mv cc un uc G m B Q R s q l (xyPair Scalar Scalar 0 1) uv ut))
+      (translation_family_exists em Z complete rpart ipart join p Plane I w mv cc un uc G m B Q R s q l (xyPair Scalar Scalar 1 0) uv ut))
+    e3) (acting_sign_exists em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q n nq Corner (corner_has_room K) uv)) e2)
+      (acting_sign_exists em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q n nq Below (below_has_room K) uv)) e1)
+      (acting_sign_exists em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q n nq Left (left_has_room K) uv))
+    (real_class_map_exists em Z complete Points Bump I w rpart ipart join p (bump_products K Plane) l G m B Q R s ur))
+      (self_similar_exists em K complete cs ul)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (J : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K))))
+  (v : GivesLineValues K J) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let LineBump := (fn (f : NumFun K (Vec (fieldNormed K))) => IsBump K (fieldNormed K) f) ;
+let I := (planeIntegral em K complete J v) ;
+let Four := (1 + 1 + (1 + 1)) ;
+Schema line_moves_freely : TranslationInvariant K Line J :=
+  (fn (c : Vec Line) (f : NumFun K (Vec Line)) (h : IsBump K Line f) => both (LineBump (fn (x : Vec Line) => f (gadd (vecs Line) x c)))
+    (J (fn (x : Vec Line) => f (gadd (vecs Line) x c)) = J f) (bump_translated K Line f h c) (line_translated em K complete J v f h c)) ;
+Schema plane_moves_freely : TranslationInvariant K (normedProduct K Line Line) I :=
+  (product_translated K Line Line J (line_bump_laws em K complete J v) J (line_bump_laws em K complete J v) (line_moves_freely em K complete J v)
+    (line_moves_freely em K complete J v)) ;
+let PlaneMap := (Pi (x y : Scalar) -> Scalar) ;
+let Points := (XYPairs Scalar Scalar) ;
+let Sq f := (fn (p : Points) => (onPlane K f) p * (onPlane K f) p) ;
+Schema plane_has_area : IsPlaneArea K I (Four * Four) :=
+  (both (0 <= Four * Four) (Both (Forall (H r r' : Scalar) (r0 : 0 <= r) (r1 : 0 <= r') (f : PlaneMap) (t : IsTame K f)
+    (b : (Forall (x y : Scalar) -> |f x y| <= H))
+    (z : (Forall (x y : Scalar) (k : r <= |x|) -> f x y = 0)) (z' : (Forall (x y : Scalar) (k : r' <= |y|) -> f x y = 0)) -> I (Sq f) <= H * H *
+      (Four * Four * (r * r')))
+    (Forall (f : PlaneMap) (t : IsTame K f) (z : I (Sq f) = 0) (x y : Scalar) -> f x y = 0)) (fsquare_nonneg K Four)
+    (both (Forall (H r r' : Scalar) (r0 : 0 <= r) (r1 : 0 <= r') (f : PlaneMap) (t : IsTame K f) (b : (Forall (x y : Scalar) -> |f x y| <= H))
+    (z : (Forall (x y : Scalar) (k : r <= |x|) -> f x y = 0)) (z' : (Forall (x y : Scalar) (k : r' <= |y|) -> f x y = 0)) -> I (Sq f) <= H * H *
+      (Four * Four * (r * r')))
+    (Forall (f : PlaneMap) (t : IsTame K f) (z : I (Sq f) = 0) (x y : Scalar) -> f x y = 0)
+      (fn (H r r' : Scalar) (r0 : 0 <= r) (r1 : 0 <= r') (f : PlaneMap) (t : IsTame K f) (b : (Forall (x y : Scalar) -> |f x y| <= H))
+        (z : (Forall (x y : Scalar) (k : r <= |x|) -> f x y = 0)) (z' :
+          (Forall (x y : Scalar) (k : r' <= |y|) -> f x y = 0)) => area_bound em K complete J v f t H r r' r0 r1 b z z')
+      (fn (f : PlaneMap) (t : IsTame K f) (z : I (Sq f) = 0) (x y : Scalar) => tame_zero_from_square em K complete J v f t z x y))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+    (p : (HasRealParts Z rpart ipart join))
+  (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J)
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs
+    (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
+    (uc : (UniqueChoice (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) (rel (ring (cf_reals Z)))))
+  (l : (L2Laws Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f))
+    (planeIntegral em (cf_reals Z) complete J v) rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+    (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) (v : (el G)) -> prop))
+    (s : (IsL2Space Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f))
+    (planeIntegral em (cf_reals Z) complete J v) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (n : (Map (vectors (mkInnerProductSpace Z G m B Q q)) (Rx (mkInnerProductSpace Z G m B Q q)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Plane := (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) ;
+let Points := (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+  (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let PlaneMap := (Pi (x y : Scalar) -> Scalar) ;
+
+let Four := (1 + 1 + (1 + 1)) ;
+Schema nelson_in_l2 (ur : UniqueChoice (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))
+  (el G)) (uv : UniqueChoice (el G) (el G)) (ut : UniqueChoice (Sigma (y : Scalar) * (el G)) (el G)) (us : UniqueChoice Scalar (el G))
+    (cs : CountableChoice (Path K (fieldNormed K))) (ul : UniqueChoice Scalar (el (vecs (fieldNormed K))))
+      (cp : CountableChoice (Path K (normedFrom Space n nq)))
+    (hs : HilbertSpace Space) (i : Complex) (u : IsImaginaryNumber Space i) : HasNelsonExample Space n nq i u
+      (real_one_is_one em Z complete rpart ipart join p) :=
+  (nelson_in_plane_space em Z complete rpart ipart join p (planeIntegral em (cf_reals Z) complete J v) (plane_integral_laws em K complete J v)
+    (plane_moves_freely em K complete J v) (Four * Four) (plane_has_area em K complete J v) cc un uc l G m B Q R s q n nq ur uv ut us cs ul cp hs i u
+    (real_one_is_one em Z complete rpart ipart join p)) ;
+End ;

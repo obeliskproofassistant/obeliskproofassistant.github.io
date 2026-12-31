@@ -1,0 +1,201 @@
+# texts/functional_analysis/growth_bound.obt
+# Each strongly continuous semigroup T of bounded operators on a Banach space has a bound |T(t)| <= M e^(wt), and (t, x) -> T(t) x is continuous.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Lemma 2.51, for real scalars and with w >= 0.
+#
+# How to read the names (d(t) = e^(-wt), see scalar_decay.obt):
+#   EachBounded T            each T(t), t >= 0, is a bounded operator (time_family.obt)
+#   BoundedUntil T r C       |T(t) x| <= C |x| for 0 <= t <= r
+# Proved:
+# - bounded_until: some r > 0 and C have BoundedUntil, by uniform boundedness;
+# - strong_decay: for C > 0 and r > 0 some w has C e^(-wr) <= 1;
+# - growth_bound: the bound M / d(t), which is that of general_semigroups.obt;
+# - jointly_continuous: T(t) x and T(s) y are near for near x, y and near s, t up to t0.
+#
+# [WHY] The notes write t = n r + s with a natural number n. Here the bound C / d(t) is carried from [0, n r] to [0, (n + 1) r] by one more factor T(r),
+# as C <= 1 / d(r), so no rest s is formed.
+# Premises: excluded middle, the supremum law, countable choice (for times and for vectors), and unique choice for the numbers e^(-wt).
+use "general_semigroups.obt" ;
+use "banach_steinhaus.obt" ;
+use "../analysis/cluster_sequence.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+# ---- numbers ----
+Schema at_most_inverse (p c : Scalar) (p0 : 0 < p) (c0 : 0 < c) (h : p <= inv c) : c <= inv p :=
+  (calc c = c * 1 by algebra = c * (p * inv p) by sym finv_right K p (fpos_ne_zero K p p0) = c * p * inv p by algebra
+    <= c * inv c * inv p by fmul_le_right K (c * p) (c * inv c) (inv p) (fst (finv_pos K p p0)) (fmul_le K p (inv c) c (fst c0) h)
+    = 1 * inv p by finv_right K c (fpos_ne_zero K c c0) = inv p by algebra) ;
+Schema at_most_inverse_of (p c : Scalar) (p0 : 0 < p) (h : c * p <= 1) : c <= inv p :=
+  (calc c = c * 1 by algebra = c * (p * inv p) by sym finv_right K p (fpos_ne_zero K p p0) = c * p * inv p by algebra <= 1 * inv p by fmul_le_right K (c * p) 1 (inv p) (fst (finv_pos K p p0)) h = inv p by algebra) ;
+Schema count_positive (n : Nat) : 0 < fnat K (succ n) := (flt_le_trans K 0 1 (fnat K n + 1) (fzero_lt_one K)
+  (calc 1 = 0 + 1 by algebra <= fnat K n + 1 by fle_add K 0 (fnat K n) 1 (natural_nonneg em K complete n))) ;
+# 1 - 1/2 + 1/4
+let q := (1 - half + half * half) ;
+Schema decay_ratio_small : 0 < 1 - q := (transport Scalar (r. 0 < r) (half * (1 - half)) (1 - q) (calc half * (1 - half) = 1 - q by algebra) (fmul_pos K half (1 - half) (fhalf_pos K) (fsub_pos K half 1 (half_is_small K)))) ;
+Schema decay_ratio_nonneg : 0 <= q := (fadd_nonneg K (1 - half) (half * half) (fst (fsub_pos K half 1 (half_is_small K))) (fmul_nonneg K half half (fst (fhalf_pos K)) (fst (fhalf_pos K)))) ;
+Schema decay_ratio_factor : IsFactor K q := (both (0 <= q) (0 < 1 - q) (decay_ratio_nonneg em K complete) (decay_ratio_small em K complete)) ;
+Schema decay_at_half (w : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K w d) (h : Scalar) (h0 : 0 <= h) (e : h * w = half) : d h <= q :=
+  (calc d h = d h - (1 - h * w) + (1 - h * w) by algebra <= |d h - (1 - h * w)| + (1 - h * w) by fle_add K (d h - (1 - h * w)) (|d h - (1 - h * w)|) (1 - h * w) (fle_abs K (d h - (1 - h * w)))
+    <= h * (h * (w * w)) + (1 - h * w) by fle_add K (|d h - (1 - h * w)|) (h * (h * (w * w))) (1 - h * w) ((snd (snd (snd i))) h h0)
+    = 1 - h * w + h * w * (h * w) by algebra = 1 - half + half * half by eq_map Scalar Scalar (r. 1 - r + r * r) (h * w) half e at 1 - h * w + h * w * (h * w)) ;
+Schema decay_power (w : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K w d) (h : Scalar) (h0 : 0 <= h) (b : d h <= q) (n : Nat) : d (fnat K n * h) <= powered K q 1 n :=
+  (nat_rec (n. d (fnat K n * h) <= powered K q 1 n)
+    (fle_of_eq K (d (0 * h)) 1 (eq_trans Scalar (d (0 * h)) (d 0) 1 (eq_map Scalar Scalar (r. d r) (0 * h) 0 (calc 0 * h = 0 by algebra)) (fst (fst i))))
+    (n. r. (calc d ((fnat K n + 1) * h) = d (h + fnat K n * h) by eq_map Scalar Scalar (r. d r) ((fnat K n + 1) * h) (h + fnat K n * h) (calc (fnat K n + 1) * h = h + fnat K n * h by algebra) at d ((fnat K n + 1) * h)
+      = d h * d (fnat K n * h) by (snd (fst i)) h (fnat K n * h) h0 (fmul_nonneg K (fnat K n) h (natural_nonneg em K complete n) h0)
+      <= q * d (fnat K n * h) by fmul_le_right K (d h) q (d (fnat K n * h)) (fst (fst ((fst (snd i)) (fnat K n * h) (fmul_nonneg K (fnat K n) h (natural_nonneg em K complete n) h0)))) b
+      <= q * powered K q 1 n by fmul_le K (d (fnat K n * h)) (powered K q 1 n) q (decay_ratio_nonneg em K complete) r)) n) ;
+# w makes C e^(-wr) at most 1.
+# Example: C = 1 and w = 0.
+# Counterexample: C = 2 and w = 0.
+abbrevFm MakesSmall (C r w : Scalar) (d : (Pi (t : Scalar) -> Scalar)) := (Both (0 <= w) (Both (IsDecay K w d) (C * d r <= 1))) ;
+Schema decay_after_parts (C r : Scalar) (C0 : 0 < C) (m : Nat) (s : powered K q 1 m <= inv C) (h w : Scalar) (h0 : 0 <= h) (e : fnat K m * h = r) (f : h * w = half) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K w d) : C * d r <= 1 :=
+  (calc C * d r = C * d (fnat K m * h) by sym e <= C * powered K q 1 m by fmul_le K (d (fnat K m * h)) (powered K q 1 m) C (fst C0) (decay_power em K complete w d i h h0 (decay_at_half em K complete w d i h h0 f) m)
+    <= C * inv C by fmul_le K (powered K q 1 m) (inv C) C (fst C0) s = 1 by finv_right K C (fpos_ne_zero K C C0)) ;
+Schema decay_from_parts (us : UniqueChoice (Sigma (t : Scalar) * Scalar) Scalar) (C r : Scalar) (C0 : 0 < C) (m : Nat) (s : powered K q 1 m <= inv C) (h w : Scalar) (h0 : 0 <= h) (w0 : 0 <= w) (e : fnat K m * h = r) (f : h * w = half) : (Exists (w : Scalar) * (Exists (d : (Pi (t : Scalar) -> Scalar)) * MakesSmall em K complete C r w d)) :=
+  (exists_elim (d. i. (exists_intro (w. (Exists (d : (Pi (t : Scalar) -> Scalar)) * MakesSmall em K complete C r w d)) w (exists_intro (d. MakesSmall em K complete C r w d) d
+        (both (0 <= w) (Both (IsDecay K w d) (C * d r <= 1)) w0 (both (IsDecay K w d) (C * d r <= 1) i (decay_after_parts em K complete C r C0 m s h w h0 e f d i)))))) (decay_exists em K complete us w w0)) ;
+Schema share_back (N r : Scalar) (N0 : 0 < N) : N * (r * inv N) = r := (calc N * (r * inv N) = N * inv N * r by algebra = 1 * r by finv_right K N (fpos_ne_zero K N N0) = r by algebra) ;
+Schema strong_decay_at (us : UniqueChoice (Sigma (t : Scalar) * Scalar) Scalar) (C r : Scalar) (C0 : 0 < C) (r0 : 0 < r) (m : Nat) (N0 : 0 < fnat K m) (s : powered K q 1 m <= inv C) (h : Scalar) (h0 : 0 < h) (e : fnat K m * h = r) : (Exists (w : Scalar) * (Exists (d : (Pi (t : Scalar) -> Scalar)) * MakesSmall em K complete C r w d)) :=
+  (decay_from_parts em K complete us C r C0 m s h (inv h * half) (fst h0) (fst (fmul_pos K (inv h) half (finv_pos K h h0) (fhalf_pos K))) e
+    (calc h * (inv h * half) = h * inv h * half by algebra = 1 * half by finv_right K h (fpos_ne_zero K h h0) = half by algebra)) ;
+Schema strong_decay (us : UniqueChoice (Sigma (t : Scalar) * Scalar) Scalar) (C r : Scalar) (C0 : 0 < C) (r0 : 0 < r) : (Exists (w : Scalar) * (Exists (d : (Pi (t : Scalar) -> Scalar)) * MakesSmall em K complete C r w d)) :=
+  (exists_elim (m. s. (strong_decay_at em K complete us C r C0 r0 (succ m) (count_positive em K complete m)
+      (fle_trans K (powered K q 1 (succ m)) (powered K q 1 m) (inv C) (powered_decreases K q (decay_ratio_factor em K complete) 1 (fst (fzero_lt_one K)) m (succ zero)) s)
+      (r * inv (fnat K (succ m))) (fmul_pos K r (inv (fnat K (succ m))) r0 (finv_pos K (fnat K (succ m)) (count_positive em K complete m))) (share_back em K complete (fnat K (succ m)) r (count_positive em K complete m))))
+    (powered_small em K complete q (decay_ratio_factor em K complete) 1 (fst (fzero_lt_one K)) (inv C) (finv_pos K C C0))) ;
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (T : TimeFamily K E) ;
+open normed_signs K ;
+# One bound C for all times from 0 to r.
+# Example: T(t) x = e^t x on R, r = 1 and C = 3.
+# Counterexample: the same with C = 2.
+abbrevFm BoundedUntil (r C : Scalar) := (Forall (t : Scalar) (t0 : 0 <= t) (l : t <= r) -> BoundedBy K E E (T t) C) ;
+# t is a time from 0 to 2^(-n) for which T(t) does not have the bound 2^n.
+# Example: n = 0 and T(t) x = 2 x on R for t = 1/2.
+# Counterexample: n = 1 with the same T.
+abbrevFm BreaksBound (n : Nat) (t : Scalar) := (Both (0 <= t) (Both (t <= powered K half 1 n) (Not (BoundedBy K E E (T t) (inv (powered K half 1 n)))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (B : IsBanach K E) (ct : CountableChoice (rel (ring K))) (ci : CountableChoice (IndexedVector K E Nat))
+    (T : TimeFamily K E) (l : FamilyLinear K E T) (s : IsSemigroup K E T) (c : StronglyContinuous K E T) (b : EachBounded K E T) ;
+open normed_signs K ;
+Schema half_ratio : IsFactor K half := (both (0 <= half) (0 < 1 - half) (fst (fhalf_pos K)) (fsub_pos K half 1 (half_is_small K))) ;
+Schema breaking_time (no : (Forall (r C : Scalar) (r0 : 0 < r) (k : BoundedUntil K E T r C) -> False)) (n : Nat) : (Exists (t : Scalar) * BreaksBound K E T n t) :=
+  (by_contradiction em (Exists (t : Scalar) * BreaksBound K E T n t) (nn. (no (powered K half 1 n) (inv (powered K half 1 n)) (power_pos K half (fhalf_pos K) n)
+    (fn (t : Scalar) (t0 : 0 <= t) (k : t <= powered K half 1 n) => by_contradiction em (BoundedBy K E E (T t) (inv (powered K half 1 n))) (nb.
+      nn (exists_intro (t. BreaksBound K E T n t) t (both (0 <= t) (Both (t <= powered K half 1 n) (Not (BoundedBy K E E (T t) (inv (powered K half 1 n))))) t0
+        (both (t <= powered K half 1 n) (Not (BoundedBy K E E (T t) (inv (powered K half 1 n)))) k nb)))))))) ;
+Schema times_go_back (u : (Pi (n : Nat) -> Scalar)) (h : (Forall (n : Nat) -> BreaksBound K E T n (u n))) : IsPointwiseLimit K E E (fn (n : Nat) => T (u n)) (fn (x : Vec E) => x) :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => exists_elim (r. p. (exists_elim (N. m. (exists_intro (N. (Forall (k : Nat) -> IsNear K E e ((T (u (nadd N k))) x) x)) N
+      (fn (k : Nat) => (snd p) (u (nadd N k)) (fst (h (nadd N k))) (fle_trans K (u (nadd N k)) (powered K half 1 (nadd N k)) r (fst (snd (h (nadd N k))))
+        (fle_trans K (powered K half 1 (nadd N k)) (powered K half 1 N) r (powered_decreases K half (half_ratio em K complete E B ct ci T l s c b) 1 (fst (fzero_lt_one K)) N k) m)))))
+    (powered_small em K complete half (half_ratio em K complete E B ct ci T l s c b) 1 (fst (fzero_lt_one K)) r (fst p)))) (c x e e0)) ;
+Schema larger_operator_bound (L : Fun K E E) (C D : Scalar) (o : C <= D) (h : BoundedBy K E E L C) : BoundedBy K E E L D := (fn (x : Vec E) => fle_trans K (|L x|_E) (C * |x|_E) (D * |x|_E) (h x) (fmul_le_right K C D (|x|_E) (norm_nonneg K E x) o)) ;
+Schema no_breaking_times (u : (Pi (n : Nat) -> Scalar)) (h : (Forall (n : Nat) -> BreaksBound K E T n (u n))) (C : Scalar) (C0 : 0 <= C) (k : (Forall (n : Nat) -> BoundedBy K E E (T (u n)) C)) : False :=
+  (exists_elim (n. m. ((snd (snd (h n))) (larger_operator_bound em K complete E B ct ci T l s c b (T (u n)) C (inv (powered K half 1 n))
+      (fle_trans K C (C + 1) (inv (powered K half 1 n)) (fle_add_nonneg K C 1 (fst (fzero_lt_one K))) (at_most_inverse em K complete (powered K half 1 n) (C + 1) (power_pos K half (fhalf_pos K) n) (fsuccessor_pos K C C0) m)) (k n))))
+    (powered_small em K complete half (half_ratio em K complete E B ct ci T l s c b) 1 (fst (fzero_lt_one K)) (inv (C + 1)) (finv_pos K (C + 1) (fsuccessor_pos K C C0)))) ;
+Schema bounds_do_not_break (no : (Forall (r C : Scalar) (r0 : 0 < r) (k : BoundedUntil K E T r C) -> False)) : False :=
+  (exists_elim (u. h. (exists_elim (C. p. no_breaking_times em K complete E B ct ci T l s c b u h C (fst p) (fst (snd p)))
+      (snd (banach_steinhaus em K complete E B E ci (fn (n : Nat) => T (u n)) (fn (n : Nat) => l (u n)) (fn (n : Nat) => b (u n) (fst (h n))) (fn (x : Vec E) => x) (times_go_back em K complete E B ct ci T l s c b u h)))))
+    ((ct (fn (n : Nat) (t : Scalar) => BreaksBound K E T n t)) (fn (n : Nat) => breaking_time em K complete E B ct ci T l s c b no n))) ;
+# Some r > 0 and C have |T(t) x| <= C |x| for all t from 0 to r.
+Schema bounded_until : (Exists (r : Scalar) * (Exists (C : Scalar) * Both (0 < r) (BoundedUntil K E T r C))) :=
+  (by_contradiction em (Exists (r : Scalar) * (Exists (C : Scalar) * Both (0 < r) (BoundedUntil K E T r C))) (nn. bounds_do_not_break em K complete E B ct ci T l s c b
+    (fn (r C : Scalar) (r0 : 0 < r) (k : BoundedUntil K E T r C) => nn (exists_intro (r. (Exists (C : Scalar) * Both (0 < r) (BoundedUntil K E T r C))) r (exists_intro (C. Both (0 < r) (BoundedUntil K E T r C)) C (both (0 < r) (BoundedUntil K E T r C) r0 k)))))) ;
+End ;
+
+# ---- from [0, r] to all times ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (T : TimeFamily K E) (s : IsSemigroup K E T) (r C w : rel (ring K)) (r0 : flt K (rzero (ring K)) r) (C0 : flt K (rzero (ring K)) C)
+    (b : BoundedUntil K E T r C) (d : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsDecay K w d) (m : fle K (rmul (ring K) C (d r)) (rone (ring K))) ;
+open normed_signs K ;
+Schema decay_is_pos (t : Scalar) (t0 : 0 <= t) : 0 < d t := (fst ((fst (snd i)) t t0)) ;
+Schema first_times (t : Scalar) (t0 : 0 <= t) (h : t <= r) : BoundedBy K E E (T t) (C * inv (d t)) :=
+  (fn (x : Vec E) => fle_trans K (|(T t) x|_E) (C * |x|_E) (C * inv (d t) * |x|_E) (b t t0 h x)
+    (fmul_le_right K C (C * inv (d t)) (|x|_E) (norm_nonneg K E x) (calc C = C * 1 by algebra <= C * inv (d t)
+      by fmul_le K 1 (inv (d t)) C (fst C0) (at_most_inverse_of em K complete (d t) 1 (decay_is_pos em K complete E T s r C w r0 C0 b d i m t t0) (calc 1 * d t = d t by algebra <= 1 by snd ((fst (snd i)) t t0)))))) ;
+Schema one_more_factor (u : Scalar) (u0 : 0 <= u) (h : BoundedBy K E E (T u) (C * inv (d u))) : BoundedBy K E E (T (r + u)) (C * inv (d (r + u))) :=
+  (fn (x : Vec E) => calc |(T (r + u)) x|_E = |(T r) ((T u) x)|_E by norm_eq K E ((T (r + u)) x) ((T r) ((T u) x)) ((snd s) r u (fst r0) u0 x) at |(T (r + u)) x|_E
+    <= C * |(T u) x|_E by b r (fst r0) (fle_refl K r) ((T u) x)
+    <= C * (C * inv (d u) * |x|_E) by fmul_le K (|(T u) x|_E) (C * inv (d u) * |x|_E) C (fst C0) (h x)
+    = C * (C * (inv (d u) * |x|_E)) by algebra
+    <= C * (inv (d r) * (inv (d u) * |x|_E)) by fmul_le K (C * (inv (d u) * |x|_E)) (inv (d r) * (inv (d u) * |x|_E)) C (fst C0)
+      (fmul_le_right K C (inv (d r)) (inv (d u) * |x|_E) (fmul_nonneg K (inv (d u)) (|x|_E) (fst (finv_pos K (d u) (decay_is_pos em K complete E T s r C w r0 C0 b d i m u u0))) (norm_nonneg K E x)) (at_most_inverse_of em K complete (d r) C (decay_is_pos em K complete E T s r C w r0 C0 b d i m r (fst r0)) m))
+    = C * (inv (d r) * inv (d u)) * |x|_E by algebra
+    = C * inv (d (r + u)) * |x|_E by sym (inverse_decay_products K E w d i) r u (fst r0) u0) ;
+Schema bound_until_multiple (n : Nat) (t : Scalar) (t0 : 0 <= t) (h : t <= fnat K n * r) : BoundedBy K E E (T t) (C * inv (d t)) :=
+  ((nat_rec (n. (Forall (t : Scalar) (t0 : 0 <= t) (h : t <= fnat K n * r) -> BoundedBy K E E (T t) (C * inv (d t))))
+    (fn (t : Scalar) (t0 : 0 <= t) (h : t <= 0 * r) => first_times em K complete E T s r C w r0 C0 b d i m t t0 (calc t <= 0 * r by h = 0 by algebra <= r by fst r0))
+    (n. k. (fn (t : Scalar) (t0 : 0 <= t) (h : t <= (fnat K n + 1) * r) => or_elim (t <= r) (r <= t) (BoundedBy K E E (T t) (C * inv (d t)))
+      (o. first_times em K complete E T s r C w r0 C0 b d i m t t0 o)
+      (o. transport Scalar (v. BoundedBy K E E (T v) (C * inv (d v))) (r + (t - r)) t (calc r + (t - r) = t by algebra)
+        (one_more_factor em K complete E T s r C w r0 C0 b d i m (t - r) (fsub_nonneg K r t o) (k (t - r) (fsub_nonneg K r t o) (fsub_le_of_le_add K t r (fnat K n * r) (calc t <= (fnat K n + 1) * r by h = r + fnat K n * r by algebra)))))
+      (fle_total K t r))) n) t t0 h) ;
+Schema bound_at_all_times (t : Scalar) (t0 : 0 <= t) : BoundedBy K E E (T t) (C * inv (d t)) :=
+  (exists_elim (n. h. (bound_until_multiple em K complete E T s r C w r0 C0 b d i m n t t0
+      (calc t = t * 1 by algebra = t * (inv r * r) by sym finv_left K r (fpos_ne_zero K r r0) = t * inv r * r by algebra <= fnat K n * r by fmul_le_right K (t * inv r) (fnat K n) r (fst r0) (fst h))))
+    (natural_above em K complete (t * inv r))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (B : IsBanach K E) (ct : CountableChoice (rel (ring K))) (ci : CountableChoice (IndexedVector K E Nat))
+    (us : UniqueChoice (Sigma (t : rel (ring K)) * rel (ring K)) (rel (ring K))) (T : TimeFamily K E) (l : FamilyLinear K E T) (s : IsSemigroup K E T) (c : StronglyContinuous K E T) (b : EachBounded K E T) ;
+open normed_signs K ;
+# T(t) has the bound M e^(wt), where d(t) = e^(-wt).
+# Example: T(t) x = e^t x on R, M = 1, w = 1.
+# Counterexample: the same T with w = 0, for each M.
+abbrevFm GrowsAtMost (M w : Scalar) (d : (Pi (t : Scalar) -> Scalar)) := (Both (0 < M) (Both (0 <= w) (Both (IsDecay K w d) (Forall (t : Scalar) (t0 : 0 <= t) -> BoundedBy K E E (T t) (M * inv (d t)))))) ;
+# Lemma 2.51 i) of the notes.
+Schema growth_bound : (Exists (M : Scalar) * (Exists (w : Scalar) * (Exists (d : (Pi (t : Scalar) -> Scalar)) * GrowsAtMost em K complete E B ct ci us T l s c b M w d))) :=
+  (exists_elim (r. i. (exists_elim (C. p. (exists_elim (w. j. (exists_elim (d. q.
+    (exists_intro (M. (Exists (w : Scalar) * (Exists (d : (Pi (t : Scalar) -> Scalar)) * GrowsAtMost em K complete E B ct ci us T l s c b M w d))) (|C| + 1)
+      (exists_intro (w. (Exists (d : (Pi (t : Scalar) -> Scalar)) * GrowsAtMost em K complete E B ct ci us T l s c b (|C| + 1) w d)) w
+        (exists_intro (d. GrowsAtMost em K complete E B ct ci us T l s c b (|C| + 1) w d) d
+          (both (0 < |C| + 1) (Both (0 <= w) (Both (IsDecay K w d) (Forall (t : Scalar) (t0 : 0 <= t) -> BoundedBy K E E (T t) ((|C| + 1) * inv (d t))))) (fsuccessor_pos K (|C|) (fabs_nonneg K C))
+            (both (0 <= w) (Both (IsDecay K w d) (Forall (t : Scalar) (t0 : 0 <= t) -> BoundedBy K E E (T t) ((|C| + 1) * inv (d t)))) (fst q)
+              (both (IsDecay K w d) (Forall (t : Scalar) (t0 : 0 <= t) -> BoundedBy K E E (T t) ((|C| + 1) * inv (d t))) (fst (snd q))
+                (fn (t : Scalar) (t0 : 0 <= t) => bound_at_all_times em K complete E T s r (|C| + 1) w (fst p) (fsuccessor_pos K (|C|) (fabs_nonneg K C))
+                  (fn (t : Scalar) (t0 : 0 <= t) (h : t <= r) => larger_operator_bound em K complete E B ct ci T l s c b (T t) C (|C| + 1) (fle_trans K C (|C|) (|C| + 1) (fle_abs K C) (fle_add_nonneg K (|C|) 1 (fst (fzero_lt_one K)))) ((snd p) t t0 h))
+                  d (fst (snd q)) (snd (snd q)) t t0)))))))) j))
+    (strong_decay em K complete us (|C| + 1) r (fsuccessor_pos K (|C|) (fabs_nonneg K C)) (fst p)))) i))
+    (bounded_until em K complete E B ct ci T l s c b)) ;
+End ;
+
+# ---- continuity in both variables ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (T : TimeFamily K E) (l : FamilyLinear K E T) (s : IsSemigroup K E T) (c : StronglyContinuous K E T)
+    (M w : rel (ring K)) (M0 : flt K (rzero (ring K)) M) (d : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsDecay K w d) (b : (Forall (t : rel (ring K)) (t0 : fle K (rzero (ring K)) t) -> BoundedBy K E E (T t) (rmul (ring K) M (finv K (d t))))) ;
+open normed_signs K ;
+Schema decay_inverse_grows (r t : Scalar) (r0 : 0 <= r) (h : r <= t) : inv (d r) <= inv (d t) :=
+  (at_most_inverse_of em K complete (d t) (inv (d r)) (fst ((fst (snd i)) t (fle_trans K 0 r t r0 h)))
+    (calc inv (d r) * d t = inv (d r) * d (r + (t - r)) by eq_map Scalar Scalar (v. d v) t (r + (t - r)) (calc t = r + (t - r) by algebra) at d t
+      = inv (d r) * (d r * d (t - r)) by (snd (fst i)) r (t - r) r0 (fsub_nonneg K r t h) = inv (d r) * d r * d (t - r) by algebra
+      = 1 * d (t - r) by finv_left K (d r) (fpos_ne_zero K (d r) (fst ((fst (snd i)) r r0))) = d (t - r) by algebra <= 1 by snd ((fst (snd i)) (t - r) (fsub_nonneg K r t h)))) ;
+Schema one_bound (r t : Scalar) (r0 : 0 <= r) (h : r <= t) : BoundedBy K E E (T r) (M * inv (d t)) :=
+  (fn (x : Vec E) => fle_trans K (|(T r) x|_E) (M * inv (d r) * |x|_E) (M * inv (d t) * |x|_E) (b r r0 x)
+    (fmul_le_right K (M * inv (d r)) (M * inv (d t)) (|x|_E) (norm_nonneg K E x) (fmul_le K (inv (d r)) (inv (d t)) M (fst M0) (decay_inverse_grows em K complete E T l s c M w M0 d i b r t r0 h)))) ;
+Schema values_split (r h : Scalar) (r0 : 0 <= r) (h0 : 0 <= h) (x y : Vec E) : (T (r + h)) x -_E (T r) y =_E (T r) ((T h) x -_E x) +_E (T r) (x -_E y) :=
+  (calc (T (r + h)) x -_E (T r) y =_E (T r) ((T h) x) -_E (T r) y by (snd s) r h r0 h0 x =_E (T r) ((T h) x) -_E (T r) x +_E ((T r) x -_E (T r) y) by algebra
+    =_E (T r) ((T h) x -_E x) +_E ((T r) x -_E (T r) y) by sym linear_sub K E E (T r) (l r) ((T h) x) x =_E (T r) ((T h) x -_E x) +_E (T r) (x -_E y) by sym linear_sub K E E (T r) (l r) x y) ;
+Schema short_after_bound (Q e : Scalar) (Q0 : 0 < Q) (L : Fun K E E) (k : BoundedBy K E E L Q) (v : Vec E) (m : |v|_E <= inv Q * e) : |L v|_E <= e :=
+  (calc |L v|_E <= Q * |v|_E by k v <= Q * (inv Q * e) by fmul_le K (|v|_E) (inv Q * e) Q (fst Q0) m = Q * inv Q * e by algebra = 1 * e by finv_right K Q (fpos_ne_zero K Q Q0) = e by algebra) ;
+Schema values_near_times (Q e r h : Scalar) (Q0 : 0 < Q) (r0 : 0 <= r) (h0 : 0 <= h) (k : BoundedBy K E E (T r) Q) (x y : Vec E) (m : |(T h) x -_E x|_E <= inv Q * (half * e)) (o : |x -_E y|_E <= inv Q * (half * e)) : |(T (r + h)) x -_E (T r) y|_E <= e :=
+  (calc |(T (r + h)) x -_E (T r) y|_E = |(T r) ((T h) x -_E x) +_E (T r) (x -_E y)|_E by norm_eq K E ((T (r + h)) x -_E (T r) y) ((T r) ((T h) x -_E x) +_E (T r) (x -_E y)) (values_split em K complete E T l s c M w M0 d i b r h r0 h0 x y) at |(T (r + h)) x -_E (T r) y|_E
+    <= |(T r) ((T h) x -_E x)|_E + |(T r) (x -_E y)|_E by norm_triangle K E ((T r) ((T h) x -_E x)) ((T r) (x -_E y))
+    <= half * e + half * e by fle_add_both K (|(T r) ((T h) x -_E x)|_E) (half * e) (|(T r) (x -_E y)|_E) (half * e) (short_after_bound em K complete E T l s c M w M0 d i b Q (half * e) Q0 (T r) k ((T h) x -_E x) m) (short_after_bound em K complete E T l s c M w M0 d i b Q (half * e) Q0 (T r) k (x -_E y) o)
+    = e by fhalf_sum K e) ;
+# T(t) x and T(r) y differ by at most e, if |x - y| <= p, 0 <= r <= t <= u and t - r <= p. This is Lemma 2.51 ii) of the notes.
+Schema jointly_continuous (x : Vec E) (u : Scalar) (u0 : 0 <= u) (e : Scalar) (e0 : 0 < e) : (Exists (p : Scalar) * Both (0 < p) (Forall (y : Vec E) (r t : Scalar) (r0 : 0 <= r) (o : r <= t) (k : t <= u) (m : t - r <= p) (n : |x -_E y|_E <= p) -> |(T t) x -_E (T r) y|_E <= e)) :=
+  proof
+    have Q0 : 0 < M * inv (d u) by fmul_pos K M (inv (d u)) M0 (finv_pos K (d u) (fst ((fst (snd i)) u u0)))
+    have g0 : 0 < inv (M * inv (d u)) * (half * e) by fmul_pos K (inv (M * inv (d u))) (half * e) (finv_pos K (M * inv (d u)) Q0) (fhalf_of_pos K e e0)
+    obtain (a : Scalar) where a0 : 0 < a and f : (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= a) -> IsNear K E (inv (M * inv (d u)) * (half * e)) ((T h) x) x) by c x (inv (M * inv (d u)) * (half * e)) g0
+    obtain (p : Scalar) where p0 : 0 < p and pp : Both (p <= a) (p <= inv (M * inv (d u)) * (half * e)) by smaller_above K a (inv (M * inv (d u)) * (half * e)) 0 a0 g0
+    show (Exists (p : Scalar) * Both (0 < p) (Forall (y : Vec E) (r t : Scalar) (r0 : 0 <= r) (o : r <= t) (k : t <= u) (m : t - r <= p) (n : |x -_E y|_E <= p) -> |(T t) x -_E (T r) y|_E <= e)) with p by
+      (both (0 < p) (Forall (y : Vec E) (r t : Scalar) (r0 : 0 <= r) (o : r <= t) (k : t <= u) (m : t - r <= p) (n : |x -_E y|_E <= p) -> |(T t) x -_E (T r) y|_E <= e) p0
+        (fn (y : Vec E) (r t : Scalar) (r0 : 0 <= r) (o : r <= t) (k : t <= u) (m : t - r <= p) (n : |x -_E y|_E <= p) =>
+          transport Scalar (v. |(T v) x -_E (T r) y|_E <= e) (r + (t - r)) t (calc r + (t - r) = t by algebra)
+            (values_near_times em K complete E T l s c M w M0 d i b (M * inv (d u)) e r (t - r) Q0 r0 (fsub_nonneg K r t o) (one_bound em K complete E T l s c M w M0 d i b r u r0 (fle_trans K r t u o k)) x y
+              (f (t - r) (fsub_nonneg K r t o) (fle_trans K (t - r) p a m (fst pp))) (fle_trans K (|x -_E y|_E) p (inv (M * inv (d u)) * (half * e)) n (snd pp)))))
+  qed ;
+End ;

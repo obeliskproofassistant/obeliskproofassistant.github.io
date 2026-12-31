@@ -1,0 +1,147 @@
+# texts/functional_analysis/axis_cut.obt
+# A factor that removes the values of a function near an axis: axisCut d y is 0 for |y| <= d, 1 for |y| >= 2 d, and between 0 and 1 elsewhere.
+#
+# axisCut d y = 1 - (F(y/d + 1) + F(y/d) + F(y/d - 1)) for a hump F (self_similar_bump.obt).
+# Proved: these values, and that axisCut d is Lipschitz (cut_lipschitz).
+use "tame_functions.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# a width d for which the strip |y| <= 2 d has a small weight
+Schema strip_width (B e : Scalar) (B0 : 0 <= B) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d) (B * (d + d) <= e)) :=
+  proof
+    let q := (B + B + 1)
+    have q0 : 0 < q by flt_le_trans K 0 1 q (fzero_lt_one K) (second_bound_below_sum K (B + B) 1 (fadd_nonneg K B B B0 B0))
+    let d := (e * inv q)
+    have d0 : 0 < d by fmul_pos K e (inv q) e0 (finv_pos K q q0)
+    have a : B * (d + d) <= e by (calc B * (d + d) = (B + B) * d by algebra <= (B + B) * d + d by fle_add_nonneg K ((B + B) * d) d
+      (fst d0) = inv q * q * e by algebra = 1 * e by finv_left K q (fpos_ne_zero K q q0) at inv q * q = e by algebra)
+    show (Exists (d : Scalar) * Both (0 < d) (B * (d + d) <= e)) by exists_intro (d. Both (0 < d) (B * (d + d) <= e)) d (both (0 < d) (B * (d + d) <= e) d0 a)
+  qed ;
+End ;
+
+Section (K : OrderedField) (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) ;
+open normed_signs K ;
+let Four := (1 + 1 + (1 + 1)) ;
+Schema shifted_difference (u v c : Scalar) : u + c - (v + c) = u - v := (calc u + c - (v + c) = u - v by algebra) ;
+Schema two_changes (a a' b b' A D : Scalar) (k : |a - a'| <= A) (l : |b - b'| <= D) : |a + b - (a' + b')| <= A + D :=
+  (calc |a + b - (a' + b')| = |a - a' + (b - b')| by algebra <= |a - a'| + |b - b'| by fabs_triangle K (a - a') (b - b') <= A + D by fle_add_both K
+    (|a - a'|) A (|b - b'|) D k l) ;
+Schema hump_shifted_change (u v c : Scalar) : |F (u + c) - F (v + c)| <= Four * |u - v| :=
+  (transport Scalar (z. |F (u + c) - F (v + c)| <= Four * |z|) (u + c - (v + c)) (u - v) (shifted_difference K F h u v c)
+    ((snd (snd (snd h))) (u + c) (v + c))) ;
+Schema one_more_change (n : Nat) (d : Scalar) : fnat K n * d + d = fnat K (succ n) * d := (calc fnat K n * d + d = (fnat K n + 1) * d by algebra) ;
+Schema shifted_sum_change (u v : Scalar) (n : Nat) : |psum K (fn (j : Nat) => F (u + (-fnat K j))) n - psum K
+  (fn (j : Nat) => F (v + (-fnat K j))) n| <= fnat K n * (Four * |u - v|) :=
+  (nat_rec (n. |psum K (fn (j : Nat) => F (u + (-fnat K j))) n - psum K (fn (j : Nat) => F (v + (-fnat K j))) n| <= fnat K n * (Four * |u - v|))
+    (no_change_at_zero K (Four * |u - v|))
+    (n. i. transport Scalar (z. |psum K (fn (j : Nat) => F (u + (-fnat K j))) (succ n) - psum K (fn (j : Nat) => F (v + (-fnat K j))) (succ n)| <= z)
+      (fnat K n * (Four * |u - v|) + Four * |u - v|) (fnat K (succ n) * (Four * |u - v|))
+      (one_more_change K F h n (Four * |u - v|))
+      (two_changes K F h (psum K (fn (j : Nat) => F (u + (-fnat K j))) n) (psum K (fn (j : Nat) => F (v + (-fnat K j))) n) (F (u + (-fnat K n)))
+        (F (v + (-fnat K n))) (fnat K n * (Four * |u - v|)) (Four * |u - v|) i (hump_shifted_change K F h u v (-fnat K n)))) n) ;
+let Two := (succ (succ zero)) ;
+Schema shifted_sum_nonneg (n : Nat) (u : Scalar) : 0 <= shiftedSum K F h n u :=
+  (psum_nonneg K (fn (j : Nat) => F (u + (-fnat K j))) (fn (j : Nat) => fst ((fst h) (u + (-fnat K j)))) (succ n)) ;
+Schema rest_of_unit (x : Scalar) (a : 0 <= x) (b : x <= 1) : |1 - x| <= 1 :=
+  (fabs_le K (1 - x) 1 (order_from_gap K 0 x (1 - x) 1 a (calc x - 0 = 1 - (1 - x) by algebra))
+    (fle_trans K (-(1 - x)) 0 1 (order_from_gap K x 1 (-(1 - x)) 0 b (calc 1 - x = 0 - (-(1 - x)) by algebra)) (one_at_least_zero K))) ;
+Schema full_part_zero (x : Scalar) (e : x = 1) : 1 - x = 0 := (calc 1 - x = 1 - 1 by e at x = 0 by algebra) ;
+Schema no_part_one (x : Scalar) (e : x = 0) : 1 - x = 1 := (calc 1 - x = 1 - 0 by e at x = 1 by algebra) ;
+Schema fabs_swapped (a b : Scalar) : |a - b| = |b - a| := (calc |a - b| = | -(b - a)| by algebra = |b - a| by fabs_neg K (b - a) at | -(b - a)|) ;
+Section (d : rel (ring K)) (d0 : flt K (rzero (ring K)) d) ;
+# Example: d = 1 and F(x) = max(0, 1 - |x|): the values at 0, 3/2 and 2 are 0, 1/2 and 1.
+abbrevTerm axisCut : (Pi (y : Scalar) -> Scalar) := (fn (y : Scalar) => 1 - shiftedSum K F h Two (inv d * y + 1)) ;
+let Cut := (axisCut K F h d d0) ;
+Schema cut_scale_nonneg : 0 <= inv d := (fst (finv_pos K d d0)) ;
+Schema cut_radius_scaled : inv d * d = 1 := (finv_left K d (fpos_ne_zero K d d0)) ;
+Schema cut_size (y : Scalar) : |Cut y| <= 1 := (rest_of_unit K F h (shiftedSum K F h Two (inv d * y + 1)) (shifted_sum_nonneg K F h Two (inv d * y + 1))
+  (shifted_sum_unit K F h Two (inv d * y + 1))) ;
+Schema scaled_inside (y : Scalar) (k : |y| <= d) : |inv d * y| <= 1 :=
+  (calc |inv d * y| = |inv d| * |y| by fabs_mul K (inv d) y = inv d * |y| by fabs_of_nonneg K (inv d)
+    (cut_scale_nonneg K F h d d0) at |inv d| <= inv d * d by fmul_le K (|y|) d (inv d) (cut_scale_nonneg K F h d d0) k = 1 by cut_radius_scaled K F h d d0) ;
+Schema axis_cut_zero (y : Scalar) (k : |y| <= d) : Cut y = 0 :=
+  proof
+    let z := (inv d * y)
+    have a : |z| <= 1 by scaled_inside K F h d d0 y k
+    have b : 0 <= z + 1 by order_from_gap K (-z) 1 0 (z + 1) (fle_trans K (-z) (|z|) 1 (fneg_le_abs K z) a) (calc 1 - (-z) = z + 1 - 0 by algebra)
+    have c : z + 1 <= fnat K Two by order_from_gap K z 1 (z + 1) (fnat K Two) (fle_trans K z (|z|) 1 (fle_abs K z) a)
+      (calc 1 - z = 0 + 1 + 1 - (z + 1) by algebra)
+    show Cut y = 0 by full_part_zero K F h (shiftedSum K F h Two (z + 1)) (shifted_sum_one K F h Two (z + 1) b c)
+  qed ;
+Schema scaled_past_left (y : Scalar) (k : y <= -(d + d)) : inv d * y <= -(1 + 1) :=
+  (calc inv d * y <= inv d * (-(d + d)) by fmul_le K y (-(d + d)) (inv d)
+    (cut_scale_nonneg K F h d d0) k = -(inv d * d + inv d * d) by algebra = -(1 + 1) by eq_map Scalar Scalar (z. z + z) (inv d * d) 1
+    (cut_radius_scaled K F h d d0)) ;
+Schema scaled_past_right (y : Scalar) (k : d + d <= y) : 1 + 1 <= inv d * y :=
+  (calc 1 + 1 = inv d * d + inv d * d by eq_map Scalar Scalar (z. z + z) 1 (inv d * d) (eq_sym Scalar (inv d * d) 1 (cut_radius_scaled K F h d d0)) = inv d *
+    (d + d) by algebra <= inv d * y by fmul_le K (d + d) y (inv d) (cut_scale_nonneg K F h d d0) k) ;
+Schema axis_cut_one_below (y : Scalar) (k : y <= -(d + d)) : Cut y = 1 :=
+  proof
+    let z := (inv d * y)
+    have a : z + 1 <= -1 by order_from_gap K z (-(1 + 1)) (z + 1) (-1) (scaled_past_left K F h d d0 y k) (calc -(1 + 1) - z = -1 - (z + 1) by algebra)
+    have b : z + 1 <= 0 by fle_trans K (z + 1) (-1) 0 a (order_from_gap K 0 1 (-1) 0 (one_at_least_zero K) (calc 1 - 0 = 0 - (-1) by algebra))
+    show Cut y = 1 by no_part_one K F h (shiftedSum K F h Two (z + 1)) (eq_trans Scalar (shiftedSum K F h Two (z + 1)) (F (z + 1)) 0
+      ((snd (snd (sum_form K F h Two (z + 1)))) b) (hump_zero_left K F h (z + 1) a))
+  qed ;
+Schema axis_cut_one_above (y : Scalar) (k : d + d <= y) : Cut y = 1 :=
+  proof
+    let z := (inv d * y)
+    have a : 1 <= z + 1 + (-fnat K Two) by order_from_gap K (1 + 1) z 1 (z + 1 + (-fnat K Two)) (scaled_past_right K F h d d0 y k)
+      (calc z - (1 + 1) = z + 1 + (-(0 + 1 + 1)) - 1 by algebra)
+    have b : fnat K Two <= z + 1 by order_from_gap K 0 (z + 1 + (-fnat K Two)) (fnat K Two) (z + 1)
+      (fle_trans K 0 1 (z + 1 + (-fnat K Two)) (one_at_least_zero K) a) (calc z + 1 + (-(0 + 1 + 1)) - 0 = z + 1 - (0 + 1 + 1) by algebra)
+    show Cut y = 1 by no_part_one K F h (shiftedSum K F h Two (z + 1)) (eq_trans Scalar (shiftedSum K F h Two (z + 1)) (F (z + 1 + (-fnat K Two))) 0
+      ((fst (snd (sum_form K F h Two (z + 1)))) b) ((fst (fst (snd h))) (z + 1 + (-fnat K Two)) a))
+  qed ;
+Schema axis_cut_one (y : Scalar) (k : d + d <= |y|) : Cut y = 1 := (or_elim (y <= -(d + d)) (d + d <= y) (Cut y = 1) (a. axis_cut_one_below K F h d d0 y a)
+  (a. axis_cut_one_above K F h d d0 y a) (inside_ends K F h (d + d) y k)) ;
+Schema opposite_change (a b : Scalar) : |1 - a - (1 - b)| = |b - a| := (calc |1 - a - (1 - b)| = |b - a| by algebra) ;
+Schema scaled_change (p q : Scalar) : |inv d * p + 1 - (inv d * q + 1)| = inv d * |p - q| :=
+  (calc |inv d * p + 1 - (inv d * q + 1)| = |inv d * (p - q)| by algebra = |inv d| * |p - q| by fabs_mul K (inv d)
+    (p - q) = inv d * |p - q| by fabs_of_nonneg K (inv d) (cut_scale_nonneg K F h d d0) at |inv d|) ;
+Schema cut_slope_nonneg : 0 <= fnat K (succ Two) * (Four * inv d) := (fmul_nonneg K (fnat K (succ Two)) (Four * inv d) (fnat_nonneg K (succ Two))
+  (fmul_nonneg K Four (inv d) (four_at_least_zero K) (cut_scale_nonneg K F h d d0))) ;
+Schema cut_lipschitz (p q : Scalar) : |Cut p - Cut q| <= fnat K (succ Two) * (Four * inv d) * |p - q| :=
+  proof
+    let u := (inv d * p + 1)
+    let v := (inv d * q + 1)
+    have a : |shiftedSum K F h Two v - shiftedSum K F h Two u| <= fnat K (succ Two) * (Four * |v - u|) by shifted_sum_change K F h v u (succ Two)
+    have b : |Cut p - Cut q| = |shiftedSum K F h Two v - shiftedSum K F h Two u| by opposite_change K F h d d0 (shiftedSum K F h Two u) (shiftedSum K F h Two v)
+    have c : fnat K (succ Two) * (Four * |v - u|) = fnat K (succ Two) * (Four * inv d) * |p - q| by
+      (calc fnat K (succ Two) * (Four * |v - u|) = fnat K (succ Two) * (Four * (inv d * |q - p|)) by scaled_change K F h d d0 q p at |v - u| = fnat K
+      (succ Two) * (Four * (inv d * |p - q|)) by fabs_swapped K F h q p at |q - p| = fnat K (succ Two) * (Four * inv d) * |p - q| by algebra)
+    show |Cut p - Cut q| <= fnat K (succ Two) * (Four * inv d) * |p - q| by fle_eq K (|shiftedSum K F h Two v - shiftedSum K F h Two u|) (|Cut p - Cut q|)
+      (fnat K (succ Two) * (Four * |v - u|)) (fnat K (succ Two) * (Four * inv d) * |p - q|)
+      (eq_sym Scalar (|Cut p - Cut q|) (|shiftedSum K F h Two v - shiftedSum K F h Two u|) b) c a
+  qed ;
+Schema cut_tame (f : (Pi (x y : Scalar) -> Scalar)) (t : IsTame K f) : IsTame K (fn (x y : Scalar) => f x y * Cut y) :=
+  (tame_with_factor K f Cut (fnat K (succ Two) * (Four * inv d)) (cut_slope_nonneg K F h d d0) (fn (p q : Scalar) => cut_lipschitz K F h d d0 p q)
+    (fn (y : Scalar) => cut_size K F h d d0 y) t) ;
+Schema cut_gap_size (y : Scalar) : |Cut y - 1| <= 1 :=
+  proof
+    let S := (shiftedSum K F h Two (inv d * y + 1))
+    have a : |S| <= 1 by (calc |S| = S by fabs_of_nonneg K S (shifted_sum_nonneg K F h Two (inv d * y + 1)) <= 1 by shifted_sum_unit K F h Two (inv d * y + 1))
+    show |Cut y - 1| <= 1 by (calc |1 - S - 1| = | -S| by algebra = |S| by fabs_neg K S at | -S| <= 1 by a)
+  qed ;
+# f times the cut is near f
+Schema cut_change (a N y : Scalar) (k : |a| <= N) : |a * Cut y - a| <= N :=
+  (calc |a * Cut y - a| = |a * (Cut y - 1)| by algebra <= N by size_in_product K a (Cut y - 1) N k (cut_gap_size K F h d d0 y)) ;
+Schema cut_keeps_far (a y : Scalar) (k : d + d <= |y|) : a * Cut y = a := (calc a * Cut y = a * 1 by axis_cut_one K F h d d0 y k = a by algebra) ;
+Schema cut_keeps_zero (a b : Scalar) (e : a = 0) : a * b = a := (calc a * b = 0 * b by e at a = 0 by algebra = a by sym e) ;
+Schema node_far (s c : Scalar) (s0 : 0 < s) (m : inv d <= s) (k : d < |inv s * c|) : 1 < |c| :=
+  proof
+    let q := (|inv s * c|)
+    have a : 1 <= s * d by (calc 1 = inv d * d by sym cut_radius_scaled K F h d d0 <= s * d by fmul_le_right K (inv d) s d (fst d0) m)
+    have b : s * d < s * q by fmul_lt_left K d q s s0 k
+    have g : s * q = |c| by (calc s * |inv s * c| = |s| * |inv s * c| by sym fabs_of_nonneg K s (fst s0) at s = |s * (inv s * c)| by sym fabs_mul K s
+      (inv s * c) = |inv s * s * c| by algebra = |1 * c| by finv_left K s (fpos_ne_zero K s s0) at inv s * s = |c| by algebra)
+    show 1 < |c| by transport Scalar (z. 1 < z) (s * q) (|c|) g (fle_lt_trans K 1 (s * d) (s * q) a b)
+  qed ;
+# a point y = c/s is within d of the axis, or |c| > 1, if s d >= 1
+Schema node_past_unit (s c : Scalar) (s0 : 0 < s) (m : inv d <= s) : Or (Cut (inv s * c) = 0) (1 < |c|) :=
+  (or_elim (|inv s * c| <= d) (d < |inv s * c|) (Or (Cut (inv s * c) = 0) (1 < |c|))
+    (k. or_left (Cut (inv s * c) = 0) (1 < |c|) (axis_cut_zero K F h d d0 (inv s * c) k))
+    (k. or_right (Cut (inv s * c) = 0) (1 < |c|) (node_far K F h d d0 s c s0 m k)) (fle_or_lt K (|inv s * c|) d)) ;
+End ;
+End ;

@@ -1,0 +1,172 @@
+# The first step of a shortest geodesic: Bär, Differential Geometry, Theorem 5.3.2, the point on a small sphere around p that is nearest to q.
+#
+#   ReachedBy W g x y t        for each e > 0 a chain of curves of a length at most t + e leads from x to y; so the distance is at most t
+#   StepsTowards W g p q f d m u   u is a step of the length m from p towards q: |u| = m, and exp_p(u) is nearer to q by m
+#
+# Main statements:
+#   nearly_step_exists         if q has the distance d from p, then for each e > 0 there is a u with |u| <= m whose end reaches q by d - m + e
+#   nearly_steps_bounded       these u are a bounded family of sets
+#   cluster_reaches            the end of a cluster point u of the family reaches q by d - m
+# The step itself is first_step in shortest_geodesic.obt.
+#
+# [WHY] The notes take the minimum of the distance to q on the sphere of radius m. Here the vectors u with |u| <= m whose end reaches q by d - m + e are a family of
+# sets, and a cluster point of it is the step. It has the length m, because d <= |u| + (d - m).
+# Premises: excluded middle, the supremum law, and that bounded sets in E have cluster points.
+use "short_geodesics.obt";
+use "divided_curves.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# Example: R^2 with the scalar product: t is at least the distance of x and y.
+# Counterexample: R without the point 0, x = -1 and y = 1: no curve leads from x to y, so this holds for no t.
+abbrevFm ReachedBy (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (x y : Vec E) (t : Scalar) :=
+  (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (L : Scalar) * Both (JoinedByCurve K E W g x y L) (L <= t + e))) ;
+# Example: R^2 with the scalar product, f(v) = p + v: u is the vector from p to q, cut to the length m.
+abbrevFm StepsTowards (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (p q : Vec E) (f : Fun K E E) (d m : Scalar) (u : Vec E) :=
+  (Both (((g p) u) u = m * m) (ReachedBy K E W g (f u) q (d - m))) ;
+Schema reached_by_chain (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (x y : Vec E) (t : Scalar) (h : JoinedByCurve K E W g x y t)
+    : ReachedBy K E W g x y t :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_intro (L. Both (JoinedByCurve K E W g x y L) (L <= t + e)) t
+      (both (JoinedByCurve K E W g x y t) (t <= t + e) h (fle_add_nonneg K t e (fst e0))))) ;
+Schema reached_through (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (x y z : Vec E) (s t : Scalar) (h : ReachedBy K E W g x y s)
+    (k : ReachedBy K E W g y z t) : ReachedBy K E W g x z (s + t) :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (L. a. (exists_elim
+          (M. b. (exists_intro (L. Both (JoinedByCurve K E W g x z L) (L <= s + t + e)) (L + M)
+              (both (JoinedByCurve K E W g x z (L + M)) (L + M <= s + t + e)
+                (chain_joined K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l) x y z L M (fst a) (fst b))
+                (fle_eq K (L + M) (L + M) (s + half * e + (t + half * e)) (s + t + e) (refl (L + M))
+                  (eq_trans Scalar (s + half * e + (t + half * e)) (s + t + (half * e + half * e)) (s + t + e)
+                    (calc s + half * e + (t + half * e) = s + t + (half * e + half * e) by algebra)
+                    (eq_map Scalar Scalar (z. s + t + z) (half * e + half * e) e (fhalf_sum K e)))
+                  (fle_add_both K L (s + half * e) M (t + half * e) (snd a) (snd b))))))
+          ((k (half * e)) (fhalf_of_pos K e e0))))
+      ((h (half * e)) (fhalf_of_pos K e e0)))) ;
+# small steps on the way add up to nothing
+Schema reached_closely (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (x y : Vec E) (t : Scalar)
+    (h : (Forall (e : Scalar) (e0 : 0 < e) -> ReachedBy K E W g x y (t + e))) : ReachedBy K E W g x y t :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (L. a. (exists_intro (L. Both (JoinedByCurve K E W g x y L) (L <= t + e)) L
+          (both (JoinedByCurve K E W g x y L) (L <= t + e) (fst a)
+            (fle_eq K L L (t + half * e + half * e) (t + e) (refl L)
+              (eq_trans Scalar (t + half * e + half * e) (t + (half * e + half * e)) (t + e)
+                 (calc t + half * e + half * e = t + (half * e + half * e) by algebra)
+                (eq_map Scalar Scalar (z. t + z) (half * e + half * e) e (fhalf_sum K e)))
+              (snd a)))))
+      (((h (half * e)) (fhalf_of_pos K e e0)) (half * e) (fhalf_of_pos K e e0)))) ;
+Schema bound_of_reach (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (x y : Vec E) (s t : Scalar) (h : ReachedBy K E W g x y t)
+    (n : (Forall (L : Scalar) (j : JoinedByCurve K E W g x y L) -> s <= L)) : s <= t :=
+  (below_by_small K s t 1 (fst (fzero_lt_one K))
+    (fn (e : Scalar) (e0 : 0 < e) =>
+      (exists_elim
+        (L. a. (fle_trans K s L (t + e * 1) ((n L) (fst a)) (fle_eq K L L (t + e) (t + e * 1) (refl L) (calc t + e = t + e * 1 by algebra) (snd a))))
+        ((h e) e0)))) ;
+Schema distance_reached (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (x y : Vec E) (d : Scalar) (h : RiemannianDistance K E W g x y d)
+    : ReachedBy K E W g x y d :=
+  (fn (e : Scalar) (e0 : 0 < e) => ((snd h) e) e0) ;
+
+# the ends of the vectors u that are not longer than m, from which q is reached by t + e
+# Example: R^2 with the scalar product, p = (0, 0), q = (3, 0), f(u) = u, m = 1 and t = 2: for small e the vectors u near (1, 0) with |u| <= 1.
+abbrevFm NearlyStep (W U : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (p q : Vec E) (f : Fun K E E) (t m e : Scalar) (u : Vec E) :=
+  (Both (Both (U u) (((g p) u) u <= m * m)) (Exists (L : Scalar) * Both (JoinedByCurve K E W g (f u) q L) (L <= t + e))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+Schema nearly_step_exists (complete : SupremumLaw K) (W U : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (p q : Vec E) (f : Fun K E E)
+    (R : Scalar) (h : HasShortGeodesics K E W g p f U R) (d m : Scalar) (m0 : 0 <= m) (mR : m < R) (md : m <= d)
+    (di : RiemannianDistance K E W g p q d) (e : Scalar) (e0 : 0 < e)
+    : (Exists (u : Vec E) * NearlyStep K E W U g p q f (d - m) m e u) :=
+  (exists_elim
+    (L. a. (exists_elim
+        (x. b. (exists_elim
+            (v. c1. (exists_elim
+                (s. c. (exists_intro (u. NearlyStep K E W U g p q f (d - m) m e u) v
+                    (both (Both (U v) (((g p) v) v <= m * m)) (Exists (L : Scalar) * Both (JoinedByCurve K E W g (f v) q L) (L <= d - m + e))
+                      (both (U v) (((g p) v) v <= m * m)
+                        (fst (((((fst h) v) s) (fst (fst c))) (fle_lt_trans K s m R (fst (snd c)) mR) (snd (fst c))))
+                        (fle_eq K (s * s) (((g p) v) v) (m * m) (m * m) (snd (fst c)) (refl (m * m))
+                          (fmul_le_both K s m s m (fst (fst c)) (fst (snd c)) (fst (fst c)) (fst (snd c)))))
+                      (exists_intro (L. Both (JoinedByCurve K E W g (f v) q L) (L <= d - m + e)) (L - m)
+                        (both (JoinedByCurve K E W g (f v) q (L - m)) (L - m <= d - m + e)
+                          (transport (Vec E) (z. JoinedByCurve K E W g z q (L - m)) x (f v) (eq_sym (Vec E) (f v) x (snd (snd c))) (snd b))
+                          (fle_eq K (L - m) (L - m) (d + e - m) (d - m + e) (refl (L - m)) (calc d + e + (-m) = d + (-m) + e by algebra)
+                            (fle_add K L (d + e) (-m) (snd a))))))))
+                c1))
+            (((((fst (snd h)) x) m) mR) (fst b))))
+        (((((((joined_divisible em K E complete W g) p) q) L) (fst a)) m) m0 (fle_trans K m d L md (((fst di) L) (fst a))))))
+    (((snd di) e) e0)) ;
+Schema nearly_steps_bounded (complete : SupremumLaw K) (W U : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (p q : Vec E) (f : Fun K E E)
+    (R : Scalar) (h : HasShortGeodesics K E W g p f U R) (d m : Scalar) (m0 : 0 <= m) (mR : m < R) (md : m <= d)
+    (di : RiemannianDistance K E W g p q d) (C : Scalar) (C0 : 0 <= C) (low : (Forall (v : Vec E) -> |v|_E * |v|_E <= C * ((g p) v) v))
+    : IsBoundedFamily K E (fn (e : Scalar) (u : Vec E) => NearlyStep K E W U g p q f (d - m) m e u) ((C + 1) * m) :=
+  proof
+    show
+      (Both
+         (Forall (e d' : Scalar) (l : e <= d') (u : Vec E) (k : NearlyStep K E W U g p q f (d - m) m e u) ->
+            NearlyStep K E W U g p q f (d - m) m d' u)
+         (Both (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (u : Vec E) * NearlyStep K E W U g p q f (d - m) m e u))
+      (Forall (e : Scalar) (e0 : 0 < e) (u : Vec E) (k : NearlyStep K E W U g p q f (d - m) m e u) -> |u|_E <= (C + 1) * m)))
+ by (fn (e d' : Scalar) (l : e <= d') (u : Vec E) (k : NearlyStep K E W U g p q f (d - m) m e u) =>
+      (both (Both (U u) (((g p) u) u <= m * m)) (Exists (L : Scalar) * Both (JoinedByCurve K E W g (f u) q L) (L <= d - m + d')) (fst k)
+        (exists_elim
+          (L. a. (exists_intro (L. Both (JoinedByCurve K E W g (f u) q L) (L <= d - m + d')) L
+              (both (JoinedByCurve K E W g (f u) q L) (L <= d - m + d') (fst a)
+                (fle_trans K L (d - m + e) (d - m + d') (snd a) (fle_add_both K (d - m) (d - m) e d' (fle_refl K (d - m)) l)))))
+          (snd k))))
+ and (fn (e : Scalar) (e0 : 0 < e) => nearly_step_exists em K E complete W U g p q f R h d m m0 mR md di e e0)
+ and (fn (e : Scalar) (e0 : 0 < e) (u : Vec E) (k : NearlyStep K E W U g p q f (d - m) m e u) =>
+        bounded_vector em K E C m (|u|_E) (((g p) u) u) C0 m0 (low u) (snd (fst k))) qed ;
+
+# ---- the cluster point ----
+
+# a continuous function is at most c at a cluster point, if it is at most c on the sets
+Schema cluster_value (S : (Pi (e : Scalar) (x : Vec E) -> prop)) (x : Vec E) (c : ClustersAt K E S x) (q : Fun K E (fieldNormed K))
+    (n : NormContinuousAt K E (fieldNormed K) q x) (m : Scalar) (h : (Forall (e : Scalar) (y : Vec E) (k : (S e) y) -> q y <= m)) : q x <= m :=
+  (below_by_small K (q x) m 1 (fst (fzero_lt_one K))
+    (fn (e : Scalar) (e0 : 0 < e) =>
+      (exists_elim
+        (d. i. (exists_elim
+            (y. k. (fle_trans K (q x) (q y + e) (m + e * 1)
+                (fle_eq K (q x - q y + q y) (q x) (e + q y) (q y + e) (calc q x + (-q y) + q y = q x by algebra) (gcomm Group e (q y))
+                  (fle_add K (q x - q y) e (q y)
+                    (fle_trans K (q x - q y) (|q x - q y|) e (fle_abs K (q x - q y))
+                      (fst (flt_eq K (|q y - q x|) (|q x - q y|) e e (abs_swap K (q y) (q x)) (refl e) (((snd i) y) (snd k)))))))
+                (fle_eq K (q y + e) (q y + e) (m + e) (m + e * 1) (refl (q y + e)) (calc m + e = m + e * 1 by algebra)
+                   (fle_add K (q y) m e (((h 1) y) (fst k))))))
+            ((((c 1) (fzero_lt_one K)) d) (fst i))))
+        ((n e) e0)))) ;
+Schema cluster_reaches (W U : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (p q : Vec E) (f : Fun K E E) (t m : Scalar) (u : Vec E)
+    (c : ClustersAt K E (fn (e : Scalar) (u : Vec E) => NearlyStep K E W U g p q f t m e u) u) (n : NormContinuousAt K E E f u)
+    (D r : Scalar) (D0 : 0 < D) (r0 : 0 < r) (nj : NearlyJoined K E W g (f u) D r) : ReachedBy K E W g (f u) q t :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (a. x. (exists_elim
+          (b. y. (exists_elim
+              (v. z. (exists_elim
+                  (L. l. (exists_elim
+                      (M. k. (exists_intro (L. Both (JoinedByCurve K E W g (f u) q L) (L <= t + e)) (L + M)
+                          (both (JoinedByCurve K E W g (f u) q (L + M)) (L + M <= t + e)
+                            (chain_joined K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l) (f u) (f v) q L M (fst l) (fst k))
+                            (fle_eq K (L + M) (L + M) (half * e + (t + half * e)) (t + e) (refl (L + M))
+                              (eq_trans Scalar (half * e + (t + half * e)) (t + (half * e + half * e)) (t + e)
+                                (calc half * e + (t + half * e) = t + (half * e + half * e) by algebra)
+                                (eq_map Scalar Scalar (z. t + z) (half * e + half * e) e (fhalf_sum K e)))
+                              (fle_add_both K L (half * e) M (t + half * e)
+                                (fle_trans K L (D * |f v -_E f u|_E) (half * e) (snd l)
+                                  (fst (bounded_strictly em K E D (|f v -_E f u|_E) (half * e) D0
+                                      (flt_le_trans K (|f v -_E f u|_E) a (inv D * (half * e)) (((snd y) v) (snd z)) (snd (snd x))))))
+                                (snd k))))))
+                      (snd (fst z))))
+                  ((((nj (f u)) (f v)) (center_near K E (f u) r r0)) (flt_le_trans K (|f v -_E f u|_E) a r (((snd y) v) (snd z)) (fst (snd x))))))
+              ((((c (half * e)) (fhalf_of_pos K e e0)) b) (fst y))))
+          ((n a) (fst x))))
+      (smaller_above K r (inv D * (half * e)) 0 r0 (fmul_pos K (inv D) (half * e) (finv_pos K D D0) (fhalf_of_pos K e e0))))) ;
+
+End ;

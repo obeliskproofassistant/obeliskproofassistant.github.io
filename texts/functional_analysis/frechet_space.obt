@@ -1,0 +1,123 @@
+# texts/functional_analysis/frechet_space.obt
+# Fréchet spaces: vector spaces that are complete for a topology given by countably many seminorms p 0, p 1, ..., for real scalars.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 3.30, the remark after it on
+# Baire's theorem, and Theorem 3.31 (uniform boundedness). That the seminorms separate points is not used, so it is not asked for.
+#
+# How to read the names (V, m, p, w, g as in countable_seminorms.obt):
+#   IsAfter n k           k = n + j for some j: the order of the indices of a sequence, read as a net (nets.obt)
+#   IsCompleteFamily      each Cauchy net has a limit (nets.obt)
+#   MetricComplete        each Cauchy sequence for the distance g (x - y) has a limit (baire.obt)
+#   IsBelowSum q          the seminorm q is below a multiple of a finite sum of the p n, which means that q is continuous (continuous_seminorms.obt)
+# Proved:
+# - numbers_directed: the order of the natural numbers is directed;
+# - frechet_metric_complete: a Fréchet space is complete for the distance, so that Baire's theorem holds in it;
+# - uniform_seminorm_bound: seminorms R j that are continuous and bounded in each point (R j x <= b for all j, where b depends on x) are all below one
+#   multiple C s of a finite sum s of the family;
+# - uniform_map_bound: the same for continuous linear maps T j into a space with a seminorm q, with q (T j x) for R j x (Theorem 3.31).
+# Premises of the last two: excluded middle, the supremum law and dependent choice.
+use "../common/later_numbers.obt";
+use "countable_seminorms.obt";
+use "continuous_seminorms.obt";
+
+Section ;
+# The same as a relation on the type Nat.
+# Example: 5 is after 3.
+abbrevTerm afterOrder : (Pi (n : Nat) (k : Nat) -> prop) := (fn (n k : Nat) => IsAfter n k) ;
+Thm numbers_directed : IsDirected Nat afterOrder :=
+  (both (Exists (a : Nat) * IsAfter a a) (Both (Forall (a : Nat) -> IsAfter a a) (Both (Forall (a b c : Nat) (h : IsAfter a b) (k : IsAfter b c) -> IsAfter a c) (Forall (a b : Nat) -> (Exists (c : Nat) * Both (IsAfter a c) (IsAfter b c)))))
+    (exists_intro (a. IsAfter a a) 0 (after_start 0 0))
+    (both (Forall (a : Nat) -> IsAfter a a) (Both (Forall (a b c : Nat) (h : IsAfter a b) (k : IsAfter b c) -> IsAfter a c) (Forall (a b : Nat) -> (Exists (c : Nat) * Both (IsAfter a c) (IsAfter b c)))) (fn (a : Nat) => after_start a 0)
+      (both (Forall (a b c : Nat) (h : IsAfter a b) (k : IsAfter b c) -> IsAfter a c) (Forall (a b : Nat) -> (Exists (c : Nat) * Both (IsAfter a c) (IsAfter b c)))
+        (fn (a b c : Nat) (h : IsAfter a b) (k : IsAfter b c) => after_after a b c h k) (fn (a b : Nat) => after_both_numbers a b)))) ;
+
+End ;
+
+# ---- a Fréchet space is a complete metric space ----
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (p : (Pi (n : Nat) -> SizeOn K V m)) (f : IsSeminormFamily K V m Nat p) (w : (Pi (n : Nat) -> rel (ring K))) (wt : IsNullWeights K w) (g : SizeOn K V m) (cs : IsCutSize K V m vl p f w wt g) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+Schema later_terms (u : (Pi (n : Nat) -> el V)) (e : Scalar) (e0 : 0 < e) (N : Nat) (i : (Forall (k l : Nat) -> g (u (nadd N k) -_V u (nadd N l)) <= half * e)) (b c : Nat) (h : IsAfter N b) (k : IsAfter N c) : g (u b -_V u c) < e :=
+  (exists_elim (n. s. (exists_elim (l. t. (transport Nat (z. g (u z -_V u c) < e) (nadd N n) b (eq_sym Nat b (nadd N n) s)
+    (transport Nat (z. g (u (nadd N n) -_V u z) < e) (nadd N l) c (eq_sym Nat c (nadd N l) t) (fle_lt_trans K (g (u (nadd N n) -_V u (nadd N l))) (half * e) e ((i n) l) (fhalf_less K e e0))))) k)) h) ;
+Schema sequence_as_net (u : (Pi (n : Nat) -> el V)) (h : MetricCauchy K (el V) (cutDistance K V m vl p f w wt g) u) : IsCauchyNet K V m vl Nat p f Nat afterOrder u :=
+  (cauchy_from_cut K V m vl p f w wt g cs Nat afterOrder numbers_directed u (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (N. i. (exists_intro (a. (Forall (b c : Nat) (h : IsAfter a b) (k : IsAfter a c) -> g (u b -_V u c) < e)) N
+    (fn (b c : Nat) (h : IsAfter N b) (k : IsAfter N c) => later_terms K V m vl p f w wt g cs u e e0 N i b c h k))) ((h (half * e)) (fhalf_of_pos K e e0))))) ;
+Schema net_limit_as_limit (u : (Pi (n : Nat) -> el V)) (c : el V) (h : NetTendsTo Nat afterOrder (el V) (familyOpens K V m Nat p) u c) : MetricLimit K (el V) (cutDistance K V m vl p f w wt g) u c :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (q. i. (exists_elim (N. j. (exists_intro (N. (Forall (k : Nat) -> g (u (nadd N k) -_V c) <= e)) N
+      (fn (k : Nat) => ((snd i) (u (nadd N k) -_V c)) (fst ((j (nadd N k)) (after_start N k))))))
+    (((tends_by_finite_sum K V m vl Nat p f Nat afterOrder numbers_directed u c (fn (n : Nat) => seminorms_from_net K V m vl Nat p f Nat afterOrder numbers_directed u c h n) q (fst i)) e) e0))) (cut_below_sum K V m vl p f w wt g cs e e0))) ;
+Schema frechet_metric_complete (B : IsCompleteFamily K V m vl Nat p f) : MetricComplete K (el V) (cutDistance K V m vl p f w wt g) :=
+  (fn (u : (Pi (n : Nat) -> el V)) (h : MetricCauchy K (el V) (cutDistance K V m vl p f w wt g) u) => (exists_elim (c. i. (exists_intro (c. MetricLimit K (el V) (cutDistance K V m vl p f w wt g) u c) c (net_limit_as_limit K V m vl p f w wt g cs u c i)))
+    ((((((B Nat) afterOrder) numbers_directed) u) (sequence_as_net K V m vl p f w wt g cs u h))))) ;
+
+# a seminorm below a multiple of a finite sum is small where g is small
+Schema small_continuous (q : SizeOn K V m) (b : IsBelowSum K V m Nat p q) : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (Forall (x : el V) (h : g x <= d) -> q x < e))) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (s. i. (exists_elim (t. j. (exists_elim (d. k. (exists_intro (d. Both (0 < d) (Forall (x : el V) (h : g x <= d) -> q x < e)) d
+      (both (0 < d) (Forall (x : el V) (h : g x <= d) -> q x < e) (fst k) (fn (x : el V) (h : g x <= d) => transport Scalar (z. z < e) (q (x -_V 0_V)) (q x) (eq_sym Scalar (q x) (q (x -_V 0_V)) (at_zero K V m vl Nat p f q x))
+        (((snd j) x) (transport Scalar (z. z < t) (s x) (s (x -_V 0_V)) (at_zero K V m vl Nat p f s x) (((snd k) x) h)))))))
+    (((small_finite_sum K V m vl p f w wt g cs s (fst i)) t) (fst j)))) (snd i))) (below_sum_ball K V m vl Nat p f q b 0_V e e0))) ;
+Schema from_two_values (q : SizeOn K V m) (i : IsSeminorm K V m q) (c z : el V) (M : Scalar) (h : q c <= M) (k : q (c -_V z) <= M) : q z <= M + M :=
+  (transport Scalar (t. t <= M + M) (q (c +_V (-_V (c -_V z)))) (q z) (seminorm_same K V m vl q i (c +_V (-_V (c -_V z))) z (calc c +_V (-_V (c -_V z)) =_V z by algebra))
+    (fle_trans K (q (c +_V (-_V (c -_V z)))) (q c + q (-_V (c -_V z))) (M + M) (((fst i) c) (-_V (c -_V z)))
+      (fle_add_both K (q c) M (q (-_V (c -_V z))) M h (transport Scalar (t. t <= M) (q (c -_V z)) (q (-_V (c -_V z))) (eq_sym Scalar (q (-_V (c -_V z))) (q (c -_V z)) (seminorm_minus K V m vl q i (c -_V z))) k)))) ;
+Schema scaled_bound (q s : SizeOn K V m) (i : IsSeminorm K V m q) (j : IsSeminorm K V m s) (r M : Scalar) (M0 : 0 < M) (b : (Forall (x : el V) (h : s x <= r) -> q x <= M)) (x : el V) (h : s x <= r * inv M) : q x <= 1 :=
+  (transport (el V) (z. q z <= 1) (m (inv M) (m M x)) x (eq_trans (el V) (m (inv M) (m M x)) (m 1 x) x (eq_trans (el V) (m (inv M) (m M x)) (m (inv M * M) x) (m 1 x) (eq_sym (el V) (m (inv M * M) x) (m (inv M) (m M x)) ((((fst (snd vl)) (inv M)) M) x)) (eq_map Scalar (el V) (z. m z x) (inv M * M) 1 (finv_left K M (fpos_ne_zero K M M0)))) ((snd (snd vl)) x))
+    (transport Scalar (z. q (m (inv M) (m M x)) <= z) (inv M * M) 1 (finv_left K M (fpos_ne_zero K M M0)) (seminorm_multiple_below K V m vl q i (inv M) (fst (finv_pos K M M0)) (m M x) M
+      ((b (m M x)) (transport Scalar (z. s (m M x) <= z) (M * (r * inv M)) r (calc M * (r * inv M) = r * (inv M * M) by algebra = r * 1 by finv_left K M (fpos_ne_zero K M M0) = r by algebra)
+        (seminorm_multiple_below K V m vl s j M (fst M0) x (r * inv M) h)))))) ;
+
+End ;
+
+# ---- uniform boundedness ----
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (p : (Pi (n : Nat) -> SizeOn K V m)) (f : IsSeminormFamily K V m Nat p) (w : (Pi (n : Nat) -> rel (ring K))) (wt : IsNullWeights K w) (g : SizeOn K V m) (cs : IsCutSize K V m vl p f w wt g) (J : (LargeType 0)) (R : (Pi (j : J) -> SizeOn K V m)) (hr : IsSeminormFamily K V m J R) (bs : (Forall (j : J) -> IsBelowSum K V m Nat p (R j))) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+Schema natural_nonneg (n : Nat) : 0 <= fnat K n := nat_rec (k. 0 <= fnat K k) (fle_refl K 0) (k. h. fadd_nonneg K (fnat K k) 1 h (fst (fzero_lt_one K))) n ;
+Schema naturals_twice (n : Nat) : 0 <= fnat K n + fnat K n := (fadd_nonneg K (fnat K n) (fnat K n) (natural_nonneg K V m vl p f w wt g cs J R hr bs n) (natural_nonneg K V m vl p f w wt g cs J R hr bs n)) ;
+# the sets of the x with R j x <= n for all j are closed
+Schema bounded_sets_closed (n : Nat) (y : el V) (h : MetricClosure K (el V) (cutDistance K V m vl p f w wt g) ((fn (n : Nat) (x : el V) => (Forall (j : J) -> (R j) x <= fnat K n)) n) y) (j : J) : (R j) y <= fnat K n :=
+  (fle_with_room K ((R j) y) (fnat K n) (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. i. (exists_elim (z. k.
+      (transport Scalar (t. t <= fnat K n + e) ((R j) (y -_V z +_V z)) ((R j) y) (seminorm_same K V m vl (R j) (hr j) (y -_V z +_V z) y (calc y -_V z +_V z =_V y by algebra))
+        (fle_trans K ((R j) (y -_V z +_V z)) ((R j) (y -_V z) + (R j) z) (fnat K n + e) (((fst (hr j)) (y -_V z)) z)
+          (transport Scalar (t. (R j) (y -_V z) + (R j) z <= t) (e + fnat K n) (fnat K n + e) (calc e + fnat K n = fnat K n + e by algebra)
+            (fle_add_both K ((R j) (y -_V z)) e ((R j) z) (fnat K n) (fst (((snd i) (y -_V z)) (snd k))) ((fst k) j))))))
+    ((h d) (fst i)))) (((small_continuous K V m vl p f w wt g cs (R j) (bs j)) e) e0)))) ;
+Schema bound_near_zero (n : Nat) (c : el V) (r : Scalar) (r0 : 0 < r) (h : (Forall (y : el V) (i : g (c -_V y) <= r) -> MetricClosure K (el V) (cutDistance K V m vl p f w wt g) ((fn (n : Nat) (x : el V) => (Forall (j : J) -> (R j) x <= fnat K n)) n) y)) (j : J) (z : el V) (k : g z <= r) : (R j) z <= fnat K n + fnat K n :=
+  (from_two_values K V m vl p f w wt g cs (R j) (hr j) c z (fnat K n)
+    (bounded_sets_closed K V m vl p f w wt g cs J R hr bs n c ((h c) (transport Scalar (t. t <= r) 0 (g (c -_V c)) (eq_sym Scalar (g (c -_V c)) 0 ((fst (cut_is_metric K V m vl p f w wt g cs)) c)) (fst r0))) j)
+    (bounded_sets_closed K V m vl p f w wt g cs J R hr bs n (c -_V z) ((h (c -_V z)) (transport (el V) (t. g t <= r) z (c -_V (c -_V z)) (calc z =_V c -_V (c -_V z) by algebra) k)) j)) ;
+Schema bound_from_ball (r M : Scalar) (r0 : 0 < r) (M0 : 0 < M) (h : (Forall (j : J) (z : el V) (k : g z <= r) -> (R j) z <= M)) : (Exists (s : SizeOn K V m) (C : Scalar) * Both (Both (IsFiniteSum K V m Nat p s) (0 <= C)) (Forall (j : J) (x : el V) -> (R j) x <= C * s x)) :=
+  (exists_elim (s. i. (exists_intro (s. (Exists (C : Scalar) * Both (Both (IsFiniteSum K V m Nat p s) (0 <= C)) (Forall (j : J) (x : el V) -> (R j) x <= C * s x))) s
+    (exists_intro (C. Both (Both (IsFiniteSum K V m Nat p s) (0 <= C)) (Forall (j : J) (x : el V) -> (R j) x <= C * s x)) (inv (r * inv M))
+      (both (Both (IsFiniteSum K V m Nat p s) (0 <= inv (r * inv M))) (Forall (j : J) (x : el V) -> (R j) x <= inv (r * inv M) * s x)
+        (both (IsFiniteSum K V m Nat p s) (0 <= inv (r * inv M)) (fst i) (fst (finv_pos K (r * inv M) (fmul_pos K r (inv M) r0 (finv_pos K M M0)))))
+        (fn (j : J) (x : el V) => seminorm_from_small K V m vl Nat p f (R j) s (hr j) (finite_sum_seminorm K V m vl Nat p f s (fst i)) (r * inv M) (fmul_pos K r (inv M) r0 (finv_pos K M M0))
+          (fn (x : el V) (k : s x <= r * inv M) => scaled_bound K V m vl p f w wt g cs (R j) s (hr j) (finite_sum_seminorm K V m vl Nat p f s (fst i)) r M M0 (fn (x : el V) (l : s x <= r) => ((h j) x) (((snd i) x) l)) x k) x))))) (cut_below_sum K V m vl p f w wt g cs r r0)) ;
+Schema uniform_seminorm_bound (em : ExcludedMiddle) (complete : SupremumLaw K) (dc : DependentChoice (NumberedOf (PointRadius K (el V)))) (B : IsCompleteFamily K V m vl Nat p f)
+    (b : (Forall (x : el V) -> (Exists (b : Scalar) * (Forall (j : J) -> (R j) x <= b)))) : (Exists (s : SizeOn K V m) (C : Scalar) * Both (Both (IsFiniteSum K V m Nat p s) (0 <= C)) (Forall (j : J) (x : el V) -> (R j) x <= C * s x)) :=
+  (exists_elim (n. h. (exists_elim (c. h'. (exists_elim (r. i. bound_from_ball K V m vl p f w wt g cs J R hr bs r (fnat K n + fnat K n + 1) (fst i)
+      (fle_lt_trans K 0 (fnat K n + fnat K n) (fnat K n + fnat K n + 1) (naturals_twice K V m vl p f w wt g cs J R hr bs n) (fabove K (fnat K n + fnat K n) 1 (fzero_lt_one K)))
+      (fn (j : J) (z : el V) (k : g z <= r) => fle_trans K ((R j) z) (fnat K n + fnat K n) (fnat K n + fnat K n + 1) (bound_near_zero K V m vl p f w wt g cs J R hr bs n c r (fst i) (snd i) j z k) (fst (fabove K (fnat K n + fnat K n) 1 (fzero_lt_one K))))) h')) h))
+    (second_category em K (el V) (cutDistance K V m vl p f w wt g) complete dc (cut_is_metric K V m vl p f w wt g cs) (frechet_metric_complete K V m vl p f w wt g cs B) 0_V (fn (n : Nat) (x : el V) => (Forall (j : J) -> (R j) x <= fnat K n))
+      (fn (x : el V) => (exists_elim (t. i. (exists_elim (n. l. (exists_intro (n. (Forall (j : J) -> (R j) x <= fnat K n)) n (fn (j : J) => fle_trans K ((R j) x) t (fnat K n) (i j) (fst l)))) (archimedean em (mkCompleteOrderedField K complete) t))) (b x))))) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (p : (Pi (n : Nat) -> SizeOn K V m)) (f : IsSeminormFamily K V m Nat p) (w : (Pi (n : Nat) -> rel (ring K))) (wt : IsNullWeights K w) (g : SizeOn K V m) (cs : IsCutSize K V m vl p f w wt g) (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (x : el V') -> el V')) (vl' : VectorSpaceLaws K V' (c. x. m' c x)) (I : (LargeType 0)) (r : (Pi (i : I) -> SizeOn K V' m')) (hr : IsSeminormFamily K V' m' I r) (J : (LargeType 0)) (T : (Pi (j : J) (x : el V) -> el V')) (l : (Forall (j : J) -> (Both (Forall (x y : el V) -> Id (el V') ((T j) (gadd V x y)) (gadd V' ((T j) x) ((T j) y))) (Forall (c : rel (ring K)) (x : el V) -> Id (el V') ((T j) (m c x)) (m' c ((T j) x)))))) (c : (Forall (j : J) -> IsFamilyContinuousMap K V m vl Nat p f V' m' vl' I r hr (T j) (l j))) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+# Theorem 3.31 of the notes: the seminorm is q = r i on the second space
+Schema uniform_map_bound (em : ExcludedMiddle) (complete : SupremumLaw K) (dc : DependentChoice (NumberedOf (PointRadius K (el V)))) (B : IsCompleteFamily K V m vl Nat p f) (i : I)
+    (b : (Forall (x : el V) -> (Exists (b : Scalar) * (Forall (j : J) -> (r i) ((T j) x) <= b))))
+    : (Exists (s : SizeOn K V m) (C : Scalar) * Both (Both (IsFiniteSum K V m Nat p s) (0 <= C)) (Forall (j : J) (x : el V) -> (r i) ((T j) x) <= C * s x)) :=
+  (uniform_seminorm_bound K V m vl p f w wt g cs J (fn (j : J) => (pulledFamily K V m vl Nat p f V' m' vl' I r hr (T j) (l j)) i) (fn (j : J) => (pulled_family K V m vl Nat p f V' m' vl' I r hr (T j) (l j)) i) (fn (j : J) => map_below K V m vl Nat p f V' m' vl' I r hr (T j) (l j) (c j) i) em complete dc B b) ;
+
+End ;

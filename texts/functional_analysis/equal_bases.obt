@@ -1,0 +1,205 @@
+# texts/functional_analysis/equal_bases.obt
+# Two closed subspaces of a Hilbert space are isometric exactly if they have orthonormal bases of the same cardinality; so a symmetric operator has a self-adjoint
+# extension exactly if its deficiency indices are equal.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 2.23 and Theorem 2.24. selfadjoint_extension.obt has the
+# theorem with an isometry of the deficiency spaces.
+#
+# How to read the names (A, B, M, N are sets of vectors, Q and W relations between vectors):
+#   IsMatching A B Q        Q relates each vector of A to exactly one of B, and each of B to exactly one of A: A and B have the same cardinality
+#   HaveEqualBases M N     some orthonormal basis of M and some of N have a matching
+#   IsIsometryOnto M N W   W relates M onto N and keeps inner products
+#   turnedGraph Q          the pairs of Q with the two vectors exchanged
+#   fromBases Q            the pairs (x, z) with <x, v> = <z, u> for all pairs (v, u) that have this property for all pairs of Q
+# Proved:
+# - bases_from_isometry: an isometry takes a basis of M to one of N;
+# - isometry_from_bases: a matching Q of two bases is part of the isometry fromBases Q;
+# - equal_indices: Theorem 2.24 with bases.
+#
+# [WHY] fromBases Q is a double adjoint: the relation "<x, x'> = <z, z'> for all pairs (x', z') of Q" is the adjoint of the turned graph of Q. So it is closed and
+# linear by the theorems about adjoints, and no series over an uncountable basis is formed.
+# Not proved: that any two orthonormal bases of one space have the same cardinality. For infinite sets this is a theorem of cardinal arithmetic. So "the deficiency
+# indices are equal" is stated here as: the two spaces have some bases with a matching.
+# Premises: excluded middle, a HilbertSpace, and Zorn's lemma for the direction from the isometry.
+use "selfadjoint_extension.obt" ;
+use "selfadjoint_inverse.obt" ;
+use "hilbert_basis.obt" ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Set := (Subset (vectors E)) ;
+# Example: A = the set of 1 and 2, B = the set of 3 and 4, and Q x z = (z = x + 2) for x in A.
+# Counterexample: the same with B = the set of 3, 4 and 5.
+abbrevFm IsMatching (A B : Set) (Q : Relation E) :=
+  (Both (Forall (x z : Vec) (r : Q x z) -> Both (A x) (B z)) (Both (RelatesOnto E Q A B)
+    (Both (Forall (x z z' : Vec) (r : Q x z) (r' : Q x z') -> z = z') (Forall (x x' z : Vec) (r : Q x z) (r' : Q x' z) -> x = x')))) ;
+# Example: two lines through 0 in R^2.
+# Counterexample: a line and the whole plane.
+abbrevFm HaveEqualBases (M N : Set) := (Exists (A : Set) * (Exists (B : Set) * Both (Both (IsBasisIn E M A) (IsBasisIn E N B)) (Exists (Q : Relation E) * IsMatching E A B Q))) ;
+# Example: M = the first and N = the second axis in R^2, and W (x, 0) (0, x).
+# Counterexample: the same M and N with W (x, 0) (0, 2 x).
+abbrevFm IsIsometryOnto (M N : Set) (W : Relation E) := (Both (Forall (x z : Vec) (g : W x z) -> Both (M x) (N z)) (Both (RelatesOnto E W M N) (RelationKeepsProducts E W))) ;
+# Example: for Q x z = (z = 2 x) on R it is z = x / 2.
+abbrevTerm turnedGraph (Q : Relation E) : Relation E := (fn (x z : Vec) => Q z x) ;
+# The pairs (x, z) with <x, x'> = <z, z'> for each pair (x', z') of Q.
+# Example: Q = the pair (e1, e2) of unit vectors in R^2: x1 = z2.
+abbrevTerm sameProducts (Q : Relation E) : Relation E := (AdjointGraph E (turnedGraph E Q)) ;
+# Example: for Q = the pair (e1, e2) in R^2: the pairs (t e1, t e2).
+abbrevTerm fromBases (Q : Relation E) : Relation E := (sameProducts E (sameProducts E Q)) ;
+# The vectors of M paired with those of A.
+# Example: W (x, 0) (0, x) in R^2 and A = the set of (1, 0): the set of (0, 1).
+abbrevTerm basisImage (W : Relation E) (A : Set) : Set := (fn (z : Vec) => (Exists (x : Vec) * Both (A x) (W x z))) ;
+
+# ---- an isometry takes a basis to a basis ----
+Section (M N : Set) (W : Relation E) (i : IsIsometryOnto E M N W) ;
+Schema lengths_kept (x z : Vec) (g : W x z) : sqnorm z =_R sqnorm x :=
+  (creal_injective E (sqnorm z) (sqnorm x) (eq_trans Complex (complex (sqnorm z)) (inner z z) (complex (sqnorm x)) (square_real E z)
+    (eq_trans Complex (inner z z) (inner x x) (complex (sqnorm x)) ((snd (snd i)) x z x z g g) (eq_sym Complex (complex (sqnorm x)) (inner x x) (square_real E x))))) ;
+Schema vectors_equal_by_products (x x' : Vec) (a : inner x x' =_C inner x x) (b : inner x' x =_C inner x x) (c : inner x' x' =_C inner x x) : x = x' :=
+  (group_sub_zero (vectors E) x x' (ip_definite E (x - x') (calc inner (x - x') (x - x') =_C inner x x -_C inner x x' -_C (inner x' x -_C inner x' x') by product_of_differences E x x' x x'
+    =_C inner x x -_C inner x x -_C (inner x' x -_C inner x' x') by a at inner x x' =_C inner x x -_C inner x x -_C (inner x x -_C inner x' x') by b at inner x' x =_C inner x x -_C inner x x -_C (inner x x -_C inner x x) by c at inner x' x' =_C 0_C by algebra))) ;
+Schema second_single (x z z' : Vec) (g : W x z) (g' : W x z') : z = z' :=
+  (vectors_equal_by_products E M N W i z z' (eq_trans Complex (inner z z') (inner x x) (inner z z) ((snd (snd i)) x z x z' g g') (eq_sym Complex (inner z z) (inner x x) ((snd (snd i)) x z x z g g)))
+    (eq_trans Complex (inner z' z) (inner x x) (inner z z) ((snd (snd i)) x z' x z g' g) (eq_sym Complex (inner z z) (inner x x) ((snd (snd i)) x z x z g g)))
+    (eq_trans Complex (inner z' z') (inner x x) (inner z z) ((snd (snd i)) x z' x z' g' g') (eq_sym Complex (inner z z) (inner x x) ((snd (snd i)) x z x z g g)))) ;
+Schema first_single (x x' z : Vec) (g : W x z) (g' : W x' z) : x = x' :=
+  (vectors_equal_by_products E M N W i x x' (eq_trans Complex (inner x x') (inner z z) (inner x x) (eq_sym Complex (inner z z) (inner x x') ((snd (snd i)) x z x' z g g')) ((snd (snd i)) x z x z g g))
+    (eq_trans Complex (inner x' x) (inner z z) (inner x x) (eq_sym Complex (inner z z) (inner x' x) ((snd (snd i)) x' z x z g' g)) ((snd (snd i)) x z x z g g))
+    (eq_trans Complex (inner x' x') (inner z z) (inner x x) (eq_sym Complex (inner z z) (inner x' x') ((snd (snd i)) x' z x' z g' g')) ((snd (snd i)) x z x z g g))) ;
+Section (A : Set) (b : IsBasisIn E M A) ;
+let Images := (basisImage E W A) ;
+Schema image_in (x z : Vec) (a : A x) (g : W x z) : Images z := (exists_intro (x. Both (A x) (W x z)) x (both (A x) (W x z) a g)) ;
+Schema image_orthonormal : IsOrthonormalSet E Images :=
+  (both (Forall (z : Vec) (a : Images z) -> sqnorm z =_R 1_R) (Forall (z z' : Vec) (a : Images z) (a' : Images z') (n : Not (z = z')) -> inner z z' =_C 0_C)
+    (fn (z : Vec) (a : Images z) => exists_elim (x. p. eq_trans Real (sqnorm z) (sqnorm x) 1_R (lengths_kept E M N W i x z (snd p)) ((fst (fst b)) x (fst p))) a)
+    (fn (z z' : Vec) (a : Images z) (a' : Images z') (n : Not (z = z')) => exists_elim (x. p. exists_elim (x'. p'. eq_trans Complex (inner z z') (inner x x') 0_C ((snd (snd i)) x z x' z' (snd p) (snd p'))
+      ((snd (fst b)) x x' (fst p) (fst p') (fn (e : x = x') => n (second_single E M N W i x' z z' (transport Vec (r. W r z) x x' e (snd p)) (snd p'))))) a') a)) ;
+Schema image_rest (z : Vec) (a : N z) (o : (Forall (c : Vec) (d : Images c) -> inner c z =_C 0_C)) : z = 0 :=
+  (exists_elim (x. g. square_definite E z (eq_trans Real (sqnorm z) (sqnorm x) 0_R (lengths_kept E M N W i x z g)
+      (eq_trans Real (sqnorm x) (sqnorm 0) 0_R (eq_map Vec Real (r. sqnorm r) x 0 ((snd (snd b)) x (fst ((fst i) x z g)) (fn (y : Vec) (c : A y) =>
+        exists_elim (u. h. eq_trans Complex (inner y x) (inner u z) 0_C (eq_sym Complex (inner u z) (inner y x) ((snd (snd i)) y u x z h g)) (o u (image_in E M N W i A b y u c h))) ((fst (fst (snd i))) y ((fst (snd b)) y c))))) (square_zero E))))
+    ((snd (fst (snd i))) z a)) ;
+Schema image_basis : IsBasisIn E N Images :=
+  (both (IsOrthonormalSet E Images) (Both (Forall (z : Vec) (a : Images z) -> N z) (Forall (z : Vec) (a : N z) (o : (Forall (c : Vec) (d : Images c) -> inner c z =_C 0_C)) -> z = 0)) (image_orthonormal E M N W i A b)
+    (both (Forall (z : Vec) (a : Images z) -> N z) (Forall (z : Vec) (a : N z) (o : (Forall (c : Vec) (d : Images c) -> inner c z =_C 0_C)) -> z = 0)
+      (fn (z : Vec) (a : Images z) => exists_elim (x. p. snd ((fst i) x z (snd p))) a) (fn (z : Vec) (a : N z) (o : (Forall (c : Vec) (d : Images c) -> inner c z =_C 0_C)) => image_rest E M N W i A b z a o))) ;
+let Matched := (fn (x z : Vec) => Both (A x) (W x z)) ;
+Schema image_pairing : IsMatching E A Images Matched :=
+  proof show (Both (Forall (x z : Vec) (r : Matched x z) -> Both (A x) (Images z)) (Both (RelatesOnto E Matched A Images)
+    (Both (Forall (x z z' : Vec) (r : Matched x z) (r' : Matched x z') -> z = z') (Forall (x x' z : Vec) (r : Matched x z) (r' : Matched x' z) -> x = x'))))
+ by (fn (x z : Vec) (r : Matched x z) => both (A x) (Images z) (fst r) (image_in E M N W i A b x z (fst r) (snd r)))
+ and (both (Forall (x : Vec) (a : A x) -> (Exists (z : Vec) * Matched x z)) (Forall (z : Vec) (a : Images z) -> (Exists (x : Vec) * Matched x z))
+      (fn (x : Vec) (a : A x) => exists_elim (z. g. exists_intro (z. Matched x z) z (both (A x) (W x z) a g)) ((fst (fst (snd i))) x ((fst (snd b)) x a))) (fn (z : Vec) (a : Images z) => a))
+ and (fn (x z z' : Vec) (r : Matched x z) (r' : Matched x z') => second_single E M N W i x z z' (snd r) (snd r'))
+ and (fn (x x' z : Vec) (r : Matched x z) (r' : Matched x' z) => first_single E M N W i x x' z (snd r) (snd r')) qed ;
+Schema bases_from_isometry : HaveEqualBases E M N :=
+  (exists_intro (A. (Exists (B : Set) * Both (Both (IsBasisIn E M A) (IsBasisIn E N B)) (Exists (Q : Relation E) * IsMatching E A B Q))) A
+    (exists_intro (B. Both (Both (IsBasisIn E M A) (IsBasisIn E N B)) (Exists (Q : Relation E) * IsMatching E A B Q)) Images
+      (both (Both (IsBasisIn E M A) (IsBasisIn E N Images)) (Exists (Q : Relation E) * IsMatching E A Images Q) (both (IsBasisIn E M A) (IsBasisIn E N Images) b (image_basis E M N W i A b))
+        (exists_intro (Q. IsMatching E A Images Q) Matched (image_pairing E M N W i A b))))) ;
+End ;
+End ;
+
+# ---- from a matching of bases to an isometry ----
+Schema same_products_inside (Q S : Relation E) (h : (Forall (x z : Vec) (g : Q x z) -> S x z)) (x z : Vec) (g : (sameProducts E S) x z) : (sameProducts E Q) x z := (fn (p q : Vec) (r : Q q p) => g p q (h q p r)) ;
+Schema product_equality_turned (x x' z z' : Vec) (h : inner x x' =_C inner z z') : inner x' x =_C inner z' z :=
+  (calc inner x' x =_C conj (inner x x') by ip_hermitian E x' x =_C conj (inner z z') by h =_C inner z' z by sym ip_hermitian E z' z) ;
+Schema in_double (Q : Relation E) (x z : Vec) (g : Q x z) : (fromBases E Q) x z := (fn (p q : Vec) (r : (sameProducts E Q) q p) => product_equality_turned E q x p z (r z x g)) ;
+Section (Q : Relation E) (k : RelationKeepsProducts E Q) ;
+let Ext := (fromBases E Q) ;
+Schema pairs_have_products (x z : Vec) (g : Q x z) : (sameProducts E Q) x z := (fn (p q : Vec) (r : Q q p) => eq_sym Complex (inner z p) (inner x q) (k x z q p g r)) ;
+Schema extension_has_products (x z : Vec) (g : Ext x z) : (sameProducts E Q) x z := (same_products_inside E Q (sameProducts E Q) (fn (x z : Vec) (g : Q x z) => pairs_have_products E Q k x z g) x z g) ;
+Schema extension_keeps : RelationKeepsProducts E Ext := (fn (x z x' z' : Vec) (g : Ext x z) (g' : Ext x' z') => eq_sym Complex (inner x x') (inner z z') (g z' x' (extension_has_products E Q k x' z' g'))) ;
+End ;
+
+Schema linear_when_turned (G : Relation E) (l : IsGraphSubspace E G) : IsGraphSubspace E (turnedGraph E G) :=
+  (both (G 0 0) (Both (KeepsDifferences E (turnedGraph E G)) (GraphKeepsMultiples E (turnedGraph E G))) (fst l) (both (KeepsDifferences E (turnedGraph E G)) (GraphKeepsMultiples E (turnedGraph E G))
+    (fn (x x' z z' : Vec) (g : G z x) (g' : G z' x') => (fst (snd l)) z z' x x' g g') (fn (c : Complex) (x z : Vec) (g : G z x) => (snd (snd l)) c z x g))) ;
+Schema near_when_turned (G : Relation E) (x z : Vec) (e : Real) (n : PairNear E (turnedGraph E G) x z e) : PairNear E G z x e :=
+  (exists_elim (x'. i. exists_elim (z'. j. pair_near E G z x e z' x' (fst j) (snd (snd j)) (fst (snd j))) i) n) ;
+Schema closed_when_turned (G : Relation E) (c : GraphIsClosed E G) : GraphIsClosed E (turnedGraph E G) :=
+  (fn (x z : Vec) (h : (Forall (e : Real) (p : pos E e) -> PairNear E (turnedGraph E G) x z e)) => c z x (fn (e : Real) (p : pos E e) => near_when_turned E G x z e (h e p))) ;
+Schema same_products_turned (Q : Relation E) (x z : Vec) (g : (sameProducts E Q) x z) : (sameProducts E (turnedGraph E Q)) z x := (fn (p q : Vec) (r : Q p q) => eq_sym Complex (inner x p) (inner z q) (g q p r)) ;
+Schema bases_turned (Q : Relation E) (x z : Vec) (g : (fromBases E (turnedGraph E Q)) z x) : (fromBases E Q) x z :=
+  (fn (p q : Vec) (r : (sameProducts E Q) q p) => eq_sym Complex (inner z p) (inner x q) (g q p (same_products_turned E Q q p r))) ;
+Schema matching_turned (A B : Set) (Q : Relation E) (r : IsMatching E A B Q) : IsMatching E B A (turnedGraph E Q) :=
+  proof show (Both (Forall (x z : Vec) (r : Q z x) -> Both (B x) (A z)) (Both (RelatesOnto E (turnedGraph E Q) B A)
+    (Both (Forall (x z z' : Vec) (r : Q z x) (r' : Q z' x) -> z = z') (Forall (x x' z : Vec) (r : Q z x) (r' : Q z x') -> x = x'))))
+ by (fn (x z : Vec) (g : Q z x) => both (B x) (A z) (snd ((fst r) z x g)) (fst ((fst r) z x g)))
+ and (both (Forall (x : Vec) (b : B x) -> (Exists (z : Vec) * Q z x)) (Forall (z : Vec) (a : A z) -> (Exists (x : Vec) * Q z x)) (snd (fst (snd r))) (fst (fst (snd r))))
+ and (fn (x z z' : Vec) (g : Q z x) (g' : Q z' x) => (snd (snd (snd r))) z z' x g g')
+ and (fn (x x' z : Vec) (g : Q z x) (g' : Q z x') => (fst (snd (snd r))) z x x' g g') qed ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) ;
+open inner_signs E ;
+let Set := (Subset (vectors E)) ;
+Schema twice_perp_subspace (M : Set) : SubspaceOf E (PerpOf E (PerpOf E M)) := (perp_subspace (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) (PerpOf E M)) ;
+Schema in_twice_perp (M : Set) (x : Vec) (i : M x) : (PerpOf E (PerpOf E M)) x := (fn (v : Vec) (o : (PerpOf E M) v) => product_turned E v x (o x i)) ;
+Section (M N : Set) (cM : Included (vectors E) (PerpOf E (PerpOf E M)) M) (cN : Included (vectors E) (PerpOf E (PerpOf E N)) N) (A B : Set) (a : IsBasisIn E M A) (b : IsBasisIn E N B) (Q : Relation E) (r : IsMatching E A B Q) ;
+let Ext := (fromBases E Q) ;
+Schema unit_with_itself (x : Vec) (n : sqnorm x =_R 1_R) : inner x x =_C complex 1_R := (eq_trans Complex (inner x x) (complex (sqnorm x)) (complex 1_R) (eq_sym Complex (complex (sqnorm x)) (inner x x) (square_real E x)) (eq_map Real Complex (t. complex t) (sqnorm x) 1_R n)) ;
+Schema matching_keeps : RelationKeepsProducts E Q :=
+  (fn (x z x' z' : Vec) (g : Q x z) (g' : Q x' z') => or_elim (x = x') (Not (x = x')) (inner z z' =_C inner x x')
+    (e. (eq_trans Complex (inner z z') (complex 1_R) (inner x x')
+      (eq_trans Complex (inner z z') (inner z z) (complex 1_R) (eq_map Vec Complex (t. inner z t) z' z ((fst (snd (snd r))) x' z' z g' (transport Vec (t. Q t z) x x' e g))) (unit_with_itself em E h M N cM cN A B a b Q r z ((fst (fst b)) z (snd ((fst r) x z g)))))
+      (eq_sym Complex (inner x x') (complex 1_R) (eq_trans Complex (inner x x') (inner x x) (complex 1_R) (eq_map Vec Complex (t. inner x t) x' x (eq_sym Vec x x' e)) (unit_with_itself em E h M N cM cN A B a b Q r x ((fst (fst a)) x (fst ((fst r) x z g))))))))
+    (n. (eq_trans Complex (inner z z') 0_C (inner x x') ((snd (fst b)) z z' (snd ((fst r) x z g)) (snd ((fst r) x' z' g')) (fn (e : z = z') => n ((snd (snd (snd r))) x x' z' (transport Vec (t. Q x t) z z' e g) g')))
+      (eq_sym Complex (inner x x') 0_C ((snd (fst a)) x x' (fst ((fst r) x z g)) (fst ((fst r) x' z' g')) n))))
+    (em (x = x'))) ;
+Schema product_with_zero (x : Vec) : inner x 0 =_C 0_C := (group_hom_zero (vectors E) C (t. inner x t) (t. u. ip_add_right E x t u)) ;
+Schema extension_first (x z : Vec) (g : Ext x z) : M x :=
+  (cM x (fn (v : Vec) (o : (PerpOf E M) v) => eq_trans Complex (inner x v) (inner z 0) 0_C
+    (g 0 v (fn (p q : Vec) (i : Q q p) => eq_trans Complex (inner v q) 0_C (inner 0 p) (o q ((fst (snd a)) q (fst ((fst r) q p i)))) (eq_sym Complex (inner 0 p) 0_C (inner_zero_left E p)))) (product_with_zero em E h M N cM cN A B a b Q r z))) ;
+Schema extension_second (x z : Vec) (g : Ext x z) : N z :=
+  (cN z (fn (v : Vec) (o : (PerpOf E N) v) => eq_trans Complex (inner z v) (inner x 0) 0_C
+    (eq_sym Complex (inner x 0) (inner z v) (g v 0 (fn (p q : Vec) (i : Q q p) => eq_trans Complex (inner 0 q) 0_C (inner v p) (inner_zero_left E q) (eq_sym Complex (inner v p) 0_C (o p ((fst (snd b)) p (snd ((fst r) q p i)))))))) (product_with_zero em E h M N cM cN A B a b Q r x))) ;
+Schema extension_lengths (x z : Vec) (g : Ext x z) : sqnorm z =_R sqnorm x :=
+  (creal_injective E (sqnorm z) (sqnorm x) (eq_trans Complex (complex (sqnorm z)) (inner z z) (complex (sqnorm x)) (square_real E z)
+    (eq_trans Complex (inner z z) (inner x x) (complex (sqnorm x)) ((extension_keeps E Q (matching_keeps em E h M N cM cN A B a b Q r)) x z x z g g) (eq_sym Complex (complex (sqnorm x)) (inner x x) (square_real E x))))) ;
+let Reach := (ValuesOf E (turnedGraph E Ext)) ;
+Schema reach_subspace : SubspaceOf E Reach := (graph_values_subspace E (turnedGraph E Ext) (linear_when_turned E Ext (adjoint_graph_linear E (turnedGraph E (sameProducts E Q))))) ;
+Schema reach_closed : ClosedSet E Reach :=
+  (large_values_closed E (snd h) (turnedGraph E Ext) (linear_when_turned E Ext (adjoint_graph_linear E (turnedGraph E (sameProducts E Q)))) (closed_when_turned E Ext (adjoint_graph_closed E (turnedGraph E (sameProducts E Q)))) 1_R
+    (both (pos E 1_R) (Forall (z x : Vec) (g : Ext x z) -> 1_R *_R sqnorm z <=_R sqnorm x) (fzero_lt_one Reals)
+      (fn (z x : Vec) (g : Ext x z) => fle_of_eq Reals (1_R *_R sqnorm z) (sqnorm x) (eq_trans Real (1_R *_R sqnorm z) (sqnorm z) (sqnorm x) (rone_left (ring Reals) (sqnorm z)) (extension_lengths em E h M N cM cN A B a b Q r x z g))))) ;
+Schema reach_has_basis (x : Vec) (i : A x) : Reach x := (exists_elim (z. g. exists_intro (z. Ext x z) z (in_double E Q x z g)) ((fst (fst (snd r))) x i)) ;
+Schema rest_in_first (x u : Vec) (i : M x) (j : Reach u) : M (x - u) :=
+  (cM (x - u) ((fst (snd (twice_perp_subspace em E h M))) x u (in_twice_perp em E h M x i) (in_twice_perp em E h M u (exists_elim (z. g. extension_first em E h M N cM cN A B a b Q r u z g) j)))) ;
+Schema extension_total (x : Vec) (i : M x) : (Exists (z : Vec) * Ext x z) :=
+  (exists_elim (u. p. (transport Vec (t. Reach t) u x (eq_sym Vec x u (group_sub_zero (vectors E) x u ((snd (snd a)) (x - u) (rest_in_first em E h M N cM cN A B a b Q r x u i (fst p)) (fn (c : Vec) (d : A c) => product_turned E (x - u) c ((snd p) c (reach_has_basis em E h M N cM cN A B a b Q r c d)))))) (fst p)))
+    (part_exists em E h Reach (reach_closed em E h M N cM cN A B a b Q r) (reach_subspace em E h M N cM cN A B a b Q r) x)) ;
+End ;
+
+Schema double_perp_subspace (M : Set) (cM : Included (vectors E) (PerpOf E (PerpOf E M)) M) : SubspaceOf E M :=
+  (pair (z. (And (d : ClosedSub (vectors E) M) * (Forall (c : Complex) (x : Vec) (p : M x) -> M (c x))))
+    (cM 0 (fst (twice_perp_subspace em E h M)))
+    (pair (d. (Forall (c : Complex) (x : Vec) (p : M x) -> M (c x)))
+      (fn (x u : Vec) (i : M x) (j : M u) => cM (x - u) ((fst (snd (twice_perp_subspace em E h M))) x u (in_twice_perp em E h M x i) (in_twice_perp em E h M u j)))
+      (fn (c : Complex) (x : Vec) (i : M x) => cM (c x) ((snd (snd (twice_perp_subspace em E h M))) c x (in_twice_perp em E h M x i))))) ;
+Schema empty_orthonormal : IsOrthonormalSet E (fn (x : Vec) => False) :=
+  (both (Forall (x : Vec) (a : False) -> sqnorm x =_R 1_R) (Forall (x y : Vec) (a : False) (b : False) (n : Not (x = y)) -> inner x y =_C 0_C) (fn (x : Vec) (a : False) => false_elim (sqnorm x =_R 1_R) a) (fn (x y : Vec) (a : False) (b : False) (n : Not (x = y)) => false_elim (inner x y =_C 0_C) a)) ;
+Schema upper_defect_perp_values (G : Relation E) (s : Complex) (u : Vec) (j : (upperDefect E G s) u) (v : Vec) (i : (ValuesOf E (ShiftedGraph E G (conj s))) v) : inner u v =_C 0_C :=
+  (exists_elim (x. g. transport Vec (t. inner u t =_C 0_C) (conj s \Scaling x - (conj s \Scaling x - v)) v (calc conj s \Scaling x - (conj s \Scaling x - v) = v by algebra) (upper_defect_is_perp E G s u j x (conj s \Scaling x - v) g)) i) ;
+Schema isometry_from_bases (M N : Set) (cM : Included (vectors E) (PerpOf E (PerpOf E M)) M) (cN : Included (vectors E) (PerpOf E (PerpOf E N)) N) (A B : Set) (a : IsBasisIn E M A) (b : IsBasisIn E N B) (Q : Relation E) (r : IsMatching E A B Q) : IsIsometryOnto E M N (fromBases E Q) :=
+  proof show (Both (Forall (x z : Vec) (g : (fromBases E Q) x z) -> Both (M x) (N z)) (Both (RelatesOnto E (fromBases E Q) M N) (RelationKeepsProducts E (fromBases E Q))))
+ by (fn (x z : Vec) (g : (fromBases E Q) x z) => both (M x) (N z) (extension_first em E h M N cM cN A B a b Q r x z g) (extension_second em E h M N cM cN A B a b Q r x z g))
+ and (both (Forall (x : Vec) (i : M x) -> (Exists (z : Vec) * (fromBases E Q) x z)) (Forall (z : Vec) (i : N z) -> (Exists (x : Vec) * (fromBases E Q) x z)) (fn (x : Vec) (i : M x) => extension_total em E h M N cM cN A B a b Q r x i)
+      (fn (z : Vec) (i : N z) => exists_elim (x. g. exists_intro (x. (fromBases E Q) x z) x (bases_turned E Q x z g)) (extension_total em E h N M cN cM B A b a (turnedGraph E Q) (matching_turned E A B Q r) z i)))
+ and (extension_keeps E Q (matching_keeps em E h M N cM cN A B a b Q r)) qed ;
+Schema isometric_iff_equal_bases (zorn : ZornLaw (Subset (vectors E))) (M N : Set) (cM : Included (vectors E) (PerpOf E (PerpOf E M)) M) (cN : Included (vectors E) (PerpOf E (PerpOf E N)) N)
+    : Both (Forall (i : (Exists (W : Relation E) * IsIsometryOnto E M N W)) -> HaveEqualBases E M N) (Forall (i : HaveEqualBases E M N) -> (Exists (W : Relation E) * IsIsometryOnto E M N W)) :=
+  (both (Forall (i : (Exists (W : Relation E) * IsIsometryOnto E M N W)) -> HaveEqualBases E M N) (Forall (i : HaveEqualBases E M N) -> (Exists (W : Relation E) * IsIsometryOnto E M N W))
+    (fn (i : (Exists (W : Relation E) * IsIsometryOnto E M N W)) => exists_elim (W. w. (exists_elim (A. a. bases_from_isometry E M N W w A (fst a)) (basis_extends em E zorn (fst h) (fn (x : Vec) => False) M (double_perp_subspace em E h M cM) (empty_orthonormal em E h) (fn (x : Vec) (f : False) => false_elim (M x) f)))) i)
+    (fn (i : HaveEqualBases E M N) => exists_elim (A. j. exists_elim (B. k. exists_elim (Q. r. exists_intro (W. IsIsometryOnto E M N W) (fromBases E Q) (isometry_from_bases em E h M N cM cN A B (fst (fst k)) (snd (fst k)) Q r)) (snd k)) j) i)) ;
+
+# ---- the deficiency spaces ----
+Schema upper_space_closed (G : Relation E) (s : Complex) : Included (vectors E) (PerpOf E (PerpOf E (upperDefect E G s))) (upperDefect E G s) :=
+  (fn (w : Vec) (p : (PerpOf E (PerpOf E (upperDefect E G s))) w) => upper_defect_from_perp E G s w (fn (v : Vec) (i : (ValuesOf E (ShiftedGraph E G (conj s))) v) =>
+    p v (fn (u : Vec) (j : (upperDefect E G s) u) => product_turned E u v (upper_defect_perp_values em E h G s u j v i)))) ;
+# Theorem 2.24 of the notes: the deficiency spaces have bases of the same cardinality exactly if there is a self-adjoint extension.
+Schema equal_indices (zorn : ZornLaw (Subset (vectors E))) (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R) (n' : imaginarySquare E (conj s) ≠_R 0_R)
+    : Both (Forall (i : (Exists (S : Relation E) * IsSelfAdjointExtension E G S)) -> HaveEqualBases E (lowerDefect E G s) (upperDefect E G s)) (Forall (i : HaveEqualBases E (lowerDefect E G s) (upperDefect E G s)) -> (Exists (S : Relation E) * IsSelfAdjointExtension E G S)) :=
+  (both (Forall (i : (Exists (S : Relation E) * IsSelfAdjointExtension E G S)) -> HaveEqualBases E (lowerDefect E G s) (upperDefect E G s)) (Forall (i : HaveEqualBases E (lowerDefect E G s) (upperDefect E G s)) -> (Exists (S : Relation E) * IsSelfAdjointExtension E G S))
+    (fn (i : (Exists (S : Relation E) * IsSelfAdjointExtension E G S)) => (fst (isometric_iff_equal_bases em E h zorn (lowerDefect E G s) (upperDefect E G s) (upper_space_closed em E h G (conj s)) (upper_space_closed em E h G s))) ((fst (selfadjoint_extension_exists_iff E em h G l y s n n')) i))
+    (fn (i : HaveEqualBases E (lowerDefect E G s) (upperDefect E G s)) => (snd (selfadjoint_extension_exists_iff E em h G l y s n n')) ((snd (isometric_iff_equal_bases em E h zorn (lowerDefect E G s) (upperDefect E G s) (upper_space_closed em E h G (conj s)) (upper_space_closed em E h G s))) i))) ;
+End ;

@@ -1,0 +1,121 @@
+# texts/integration/l2_point_limits.obt
+# If the classes of the functions u(n) tend to the vector v of L^2 and the numbers u(n)(y) tend to F(y) for each point y, then v is the class of F. Standard.
+# For the kernel of e^(tL) in the author's thesis on Schroedinger operators (#19): there F(y) is the inner product of v with a vector that depends on y.
+#
+#   tends_along               a subsequence of a sequence of numbers has the same limit
+#   point_limit_is_class      the theorem
+#
+# Proof: the u(n) are near to each other in the square mean, so they have a limit H there, and a subsequence tends to H outside of a null set
+# (square_mean_complete). So H = F outside of a null set, and the class of H is v, because a sequence has only one limit.
+# Letters and premises: as in l2_hilbert.obt.
+use "l2_limits.obt";
+use "l2_simple_dense.obt";
+use "../functional_analysis/limits.obt";
+
+# ---- subsequences ----
+Schema subsequence_beyond (p : (Pi (n : Nat) -> Nat)) (h : (IsSubsequence p)) (n : Nat) : (Exists (a : Nat) * (Id Nat (p n) (nadd n a))) :=
+  (nat_rec (n. (Exists (a : Nat) * (Id Nat (p n) (nadd n a)))) (exists_intro (a. (Id Nat (p 0) (nadd 0 a))) (p 0) (eq_sym Nat (nadd 0 (p 0)) (p 0) (nadd_zero_left (p 0))))
+    (n. r. (exists_elim (a. e. (exists_elim (b. f. (exists_intro (a. (Id Nat (p (succ n)) (nadd (succ n) a))) (nadd a b)
+        (eq_trans Nat (p (succ n)) (nadd (p n) (succ b)) (nadd (succ n) (nadd a b)) f
+          (eq_trans Nat (succ (nadd (p n) b)) (succ (nadd n (nadd a b))) (nadd (succ n) (nadd a b))
+            (eq_map Nat Nat (z. (succ z)) (nadd (p n) b) (nadd n (nadd a b)) (eq_trans Nat (nadd (p n) b) (nadd (nadd n a) b) (nadd n (nadd a b)) (eq_map Nat Nat (z. (nadd z b)) (p n) (nadd n a) e) (nadd_assoc n a b)))
+            (eq_sym Nat (nadd (succ n) (nadd a b)) (succ (nadd n (nadd a b))) (nadd_succ_left n (nadd a b))))))) (h n))) r)) n) ;
+Schema eventually_along (P(n : Nat) : prop) (p : (Pi (n : Nat) -> Nat)) (h : (IsSubsequence p)) (e : (Eventually (n. (P n)))) : (Eventually (n. (P (p n)))) :=
+  (exists_elim (N. i. (exists_intro (N. (Forall (k : Nat) -> (P (p (nadd N k))))) N (fn (k : Nat) => (exists_elim (a. f. (transport Nat (z. (P z)) (nadd N (nadd k a)) (p (nadd N k))
+      (eq_sym Nat (p (nadd N k)) (nadd N (nadd k a)) (eq_trans Nat (p (nadd N k)) (nadd (nadd N k) a) (nadd N (nadd k a)) f (nadd_assoc N k a))) (i (nadd k a))))
+    (subsequence_beyond p h (nadd N k)))))) e) ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema tends_along (v : (Pi (n : Nat) -> Scalar)) (a : Scalar) (t : TendsTo K v a) (p : (Pi (n : Nat) -> Nat)) (h : (IsSubsequence p)) : TendsTo K (fn (n : Nat) => v (p n)) a :=
+  (fn (e : Scalar) (e0 : 0 < e) => (eventually_along (n. |v n - a| <= e) p h (t e e0))) ;
+End ;
+
+# ---- a complex number and its parts ----
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+let Real := (rel (ring (cf_reals Z))) ;
+let Number := (rel (cf_ring Z)) ;
+Schema joined_from_parts (a b : Real) (z : Number) (i : (Id Real (rpart z) a)) (j : (Id Real (ipart z) b)) : (Id Number (join a b) z) :=
+  ((fst p) (join a b) z (eq_trans Real (rpart (join a b)) a (rpart z) (join_real_part Z rpart ipart join p a b) (eq_sym Real (rpart z) a i))
+    (or_elim (Forall (s t : Real) -> (Id Real (ipart (join s t)) t)) (Forall (z : Number) -> (Id Real (ipart z) (rzero (ring (cf_reals Z))))) (Id Real (ipart (join a b)) (ipart z))
+      (h. (eq_trans Real (ipart (join a b)) b (ipart z) (h a b) (eq_sym Real (ipart z) b j)))
+      (h. (eq_trans Real (ipart (join a b)) (rzero (ring (cf_reals Z))) (ipart z) (h (join a b)) (eq_sym Real (ipart z) (rzero (ring (cf_reals Z))) (h z))))
+      (join_imag_part Z rpart ipart join p))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) (pr : (SimpleProducts (cf_reals Z) X L))
+  (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) ;
+open l2_signs Z X L I rpart ipart ;
+let K := (cf_reals Z) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let NearParts f g e := (PartsNear Z X L I rpart ipart f g e) ;
+let part f := (fn (y : X) => (rpart (f y))) ;
+let Tends F f := (SquareTends K X L I F f) ;
+Schema difference_class (f g : Fun) (a : (InL2 f)) (b : (InL2 g)) (x y : (el G)) (i : (R f x)) (j : (R g y)) : (R (Sum f (Neg g)) (gadd G x (gneg G y))) :=
+  ((fst (snd (snd (snd (snd (fst s)))))) f (Neg g) a (l2_neg em Z complete X L I w rpart ipart join p cc un uc pr g b) x (gneg G y) i ((fst (snd (snd (snd (snd (snd (fst s))))))) g b y j)) ;
+Schema difference_in (f g : Fun) (a : (InL2 f)) (b : (InL2 g)) : (InL2 (Sum f (Neg g))) := (l2_sum em Z complete X L I w rpart ipart join p cc un uc pr f a (Neg g) (l2_neg em Z complete X L I w rpart ipart join p cc un uc pr g b)) ;
+Schema difference_square (f g : Fun) (a : (InL2 f)) (b : (InL2 g)) (x y : (el G)) (i : (R f x)) (j : (R g y)) : (Inner (Sum f (Neg g)) (Sum f (Neg g)) (B (gadd G x (gneg G y)) (gadd G x (gneg G y)))) :=
+  ((fst (snd s)) (Sum f (Neg g)) (Sum f (Neg g)) (difference_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q f g a b) (difference_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q f g a b) (gadd G x (gneg G y)) (gadd G x (gneg G y)) (difference_class em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q f g a b x y i j) (difference_class em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q f g a b x y i j)) ;
+Schema vectors_near_parts (f g : Fun) (a : (InL2 f)) (b : (InL2 g)) (x y : (el G)) (i : (R f x)) (j : (R g y)) (e : Real) (h : (fle K (dsq Space x y) e)) : (NearParts f g e) :=
+  (near_is_parts_near em Z complete X L I w rpart ipart join p cc un uc pr f a g b e (exists_intro (r. (Both (Inner (Sum f (Neg g)) (Sum f (Neg g)) ((cf_real Z) r)) (fle K r e))) (dsq Space x y)
+    (both (Inner (Sum f (Neg g)) (Sum f (Neg g)) ((cf_real Z) (dsq Space x y))) (fle K (dsq Space x y) e)
+      (transport Number (z. (Inner (Sum f (Neg g)) (Sum f (Neg g)) z)) (B (gadd G x (gneg G y)) (gadd G x (gneg G y))) ((cf_real Z) (dsq Space x y)) (eq_sym Number ((cf_real Z) (dsq Space x y)) (B (gadd G x (gneg G y)) (gadd G x (gneg G y))) (square_real Space (gadd G x (gneg G y))))
+        (difference_square em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q f g a b x y i j)) h))) ;
+Section (u : (Pi (n : Nat) -> (ComplexFun Z X))) (a : (Forall (n : Nat) -> ((IsL2 Z X L I rpart ipart) (u n)))) (x : (Pi (n : Nat) -> (el G))) (cl : (Forall (n : Nat) -> (R (u n) (x n)))) (v : (el G)) (c : (Converges (mkInnerProductSpace Z G m B Q q) x v)) ;
+let ru n y := (rpart ((u n) y)) ;
+let iu n y := (ipart ((u n) y)) ;
+Schema class_parts_cauchy (e : Real) (e0 : (flt K (rzero (ring K)) e)) : (Exists (N : Nat) * (Forall (k j : Nat) -> (NearParts (u (nadd N k)) (u (nadd N j)) e))) :=
+  (exists_elim (N. t. (exists_intro (N. (Forall (k j : Nat) -> (NearParts (u (nadd N k)) (u (nadd N j)) e))) N
+      (fn (k j : Nat) => (vectors_near_parts em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q (u (nadd N k)) (u (nadd N j)) (a (nadd N k)) (a (nadd N j)) (x (nadd N k)) (x (nadd N j)) (cl (nadd N k)) (cl (nadd N j)) e (t k j)))))
+    ((convergent_cauchy Space x v c) e e0)) ;
+Schema real_parts_cauchy : (SquareCauchy K X L I (fn (n : Nat) (y : X) => (ru n y))) :=
+  (fn (e : Real) (e0 : (flt K (rzero (ring K)) e)) => (exists_elim (N. t. (exists_intro (N. (Forall (k j : Nat) -> (SquareNear K X L I (fn (y : X) => (ru (nadd N k) y)) (fn (y : X) => (ru (nadd N j) y)) e))) N
+      (fn (k j : Nat) => (parts_near_real em Z complete X L I w rpart ipart join p (u (nadd N k)) (u (nadd N j)) e (t k j)))))
+    (class_parts_cauchy em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q u a x cl v c e e0))) ;
+Schema imag_parts_cauchy : (SquareCauchy K X L I (fn (n : Nat) (y : X) => (iu n y))) :=
+  (fn (e : Real) (e0 : (flt K (rzero (ring K)) e)) => (exists_elim (N. t. (exists_intro (N. (Forall (k j : Nat) -> (SquareNear K X L I (fn (y : X) => (iu (nadd N k) y)) (fn (y : X) => (iu (nadd N j) y)) e))) N
+      (fn (k j : Nat) => (parts_near_imag em Z complete X L I w rpart ipart join p (u (nadd N k)) (u (nadd N j)) e (t k j)))))
+    (class_parts_cauchy em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q u a x cl v c e e0))) ;
+# a limit in the square mean has the class v
+Schema square_limit_class (h : Fun) (b : (InL2 h)) (t : (Forall (e : Real) (e0 : (flt K (rzero (ring K)) e)) -> (Exists (N : Nat) * (Forall (k : Nat) -> (NearParts (u (nadd N k)) h e))))) : (R h v) :=
+  (exists_elim (y. i. (transport (el G) (z. (R h z)) y v (sequence_limit_unique Space x y v
+      (fn (e : Real) (e0 : (pos Space e)) => (exists_elim (N. n. (exists_intro (N. (TailNear Space x y e N)) N
+          (fn (k : Nat) => (l2_vectors_near em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s (u (nadd N k)) (a (nadd N k)) (x (nadd N k)) (cl (nadd N k)) h b y i e (n k))))) (t e e0))) c) i))
+    ((fst (snd (fst s))) h b)) ;
+Section (r o : (NumFun (cf_reals Z) X)) (sr : (IsSquareIntegrable (cf_reals Z) X L I r)) (so : (IsSquareIntegrable (cf_reals Z) X L I o))
+  (tr : (SquareTends (cf_reals Z) X L I (fn (n : Nat) (y : X) => (rpart ((u n) y))) r)) (to : (SquareTends (cf_reals Z) X L I (fn (n : Nat) (y : X) => (ipart ((u n) y))) o)) ;
+let H := (fn (y : X) => (join (r y) (o y))) ;
+let facts := (joined_limit em Z complete X L I w rpart ipart join p u r sr tr o so to) ;
+Schema joined_limit_class : (Both (InL2 H) (R H v)) :=
+  (both (InL2 H) (R H v) (fst facts) (square_limit_class em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q u a x cl v c H (fst facts) (fn (e : Real) (e0 : (flt K (rzero (ring K)) e)) => (parts_tend Z X L I rpart ipart u H (fst (snd facts)) (snd (snd facts)) e e0)))) ;
+End ;
+Section (F : (ComplexFun Z X)) (tr : (Forall (y : X) -> (TendsTo (cf_reals Z) (fn (n : Nat) => (rpart ((u n) y))) (rpart (F y))))) (to : (Forall (y : X) -> (TendsTo (cf_reals Z) (fn (n : Nat) => (ipart ((u n) y))) (ipart (F y))))) ;
+Schema part_limits_agree (g : (Pi (n : Nat) -> (NumFun K X))) (f : (NumFun K X)) (t : (Forall (y : X) -> (TendsTo K (fn (n : Nat) => ((g n) y)) (f y)))) (r : (NumFun K X))
+    (h : (Exists (p : (Pi (n : Nat) -> Nat)) * (Both (IsSubsequence p) (Exists (T : (Pi (y : X) -> prop)) * (Both (IsNull K X L I T) (Forall (y : X) (t : (Not (T y))) -> (TendsTo K (fn (n : Nat) => ((g (p n)) y)) (r y)))))))) :
+    (IsNull K X L I (fn (y : X) => (Not (Id Real (f y) (r y))))) :=
+  (exists_elim (p'. b. (exists_elim (T. n. (null_subset K X L I T (fst n) (fn (y : X) => (Not (Id Real (f y) (r y))))
+      (fn (y : X) (z : (Not (Id Real (f y) (r y)))) => (or_elim (T y) (Not (T y)) (T y) (h. h)
+        (h. (false_elim (T y) (z (tends_unique K (fn (n : Nat) => ((g (p' n)) y)) (f y) (r y) (tends_along K (fn (n : Nat) => ((g n) y)) (f y) (t y) p' (fst b)) ((snd n) y h))))) (em (T y))))))
+    (snd b))) h) ;
+Schema limit_same_outside (r o : (NumFun K X)) (nr : (IsNull K X L I (fn (y : X) => (Not (Id Real (rpart (F y)) (r y)))))) (no : (IsNull K X L I (fn (y : X) => (Not (Id Real (ipart (F y)) (o y)))))) : (Same (fn (y : X) => (join (r y) (o y))) F) :=
+  (null_subset K X L I (fn (y : X) => (Or (Not (Id Real (rpart (F y)) (r y))) (Not (Id Real (ipart (F y)) (o y)))))
+    (null_or K X L I w (fn (y : X) => (Not (Id Real (rpart (F y)) (r y)))) nr (fn (y : X) => (Not (Id Real (ipart (F y)) (o y)))) no) (fn (y : X) => (Not (Id Number (join (r y) (o y)) (F y))))
+    (fn (y : X) (z : (Not (Id Number (join (r y) (o y)) (F y)))) => (or_elim (Id Real (rpart (F y)) (r y)) (Not (Id Real (rpart (F y)) (r y))) (Or (Not (Id Real (rpart (F y)) (r y))) (Not (Id Real (ipart (F y)) (o y))))
+      (i. (or_right (Not (Id Real (rpart (F y)) (r y))) (Not (Id Real (ipart (F y)) (o y))) (fn (j : (Id Real (ipart (F y)) (o y))) => (z (joined_from_parts Z rpart ipart join p (r y) (o y) (F y) i j)))))
+      (i. (or_left (Not (Id Real (rpart (F y)) (r y))) (Not (Id Real (ipart (F y)) (o y))) i)) (em (Id Real (rpart (F y)) (r y)))))) ;
+Schema class_kept_outside (h : Fun) (b : (InL2 h)) (i : (R h v)) (e : ((Same h) F)) : (Both (InL2 F) (R F v)) :=
+  ((fn (d : (InL2 F)) => (both (InL2 F) (R F v) d
+      (exists_elim (y. j. (transport (el G) (z. (R F z)) y v (l2_vectors_equal Z X L I rpart ipart l G m B Q R s F d y j h b v i ((fst (snd (fst l))) h F b d e)) j)) ((fst (snd (fst s))) F d))))
+    (l2_same_outside em Z complete X L I w rpart ipart join p h b F e)) ;
+Schema point_limit_is_class (cn : (CountableChoice Nat)) : (Both (InL2 F) (R F v)) :=
+  (exists_elim (r. f. (exists_elim (o. g. ((fn (h : (Both (InL2 (fn (y : X) => (join (r y) (o y)))) (R (fn (y : X) => (join (r y) (o y))) v))) => (class_kept_outside em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q u a x cl v c F tr to (fn (y : X) => (join (r y) (o y))) (fst h) (snd h)
+        (limit_same_outside em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q u a x cl v c F tr to r o (part_limits_agree em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q u a x cl v c F tr to (fn (n : Nat) (y : X) => (ru n y)) (fn (y : X) => (rpart (F y))) tr r (snd f)) (part_limits_agree em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q u a x cl v c F tr to (fn (n : Nat) (y : X) => (iu n y)) (fn (y : X) => (ipart (F y))) to o (snd g)))))
+        (joined_limit_class em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q u a x cl v c r o (fst (fst f)) (fst (fst g)) (snd (fst f)) (snd (fst g)))))
+      (square_mean_complete em K complete X L I w cc cn un uc (fn (n : Nat) (y : X) => (iu n y)) (fn (n : Nat) => (snd (a n))) (imag_parts_cauchy em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q u a x cl v c))))
+    (square_mean_complete em K complete X L I w cc cn un uc (fn (n : Nat) (y : X) => (ru n y)) (fn (n : Nat) => (fst (a n))) (real_parts_cauchy em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s q u a x cl v c))) ;
+End ;
+End ;
+End ;

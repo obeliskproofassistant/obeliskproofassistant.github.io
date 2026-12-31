@@ -1,0 +1,222 @@
+# texts/integration/tent_integral.obt
+# The integral of a tent, and the exchange of the two steps in the second difference of an average with tents. For chapter 2 of the author's thesis on
+# Schroedinger operators (#19): smooth functions are dense.
+#
+#   tent_integral     the integral of s -> |s + d| + |s - d| - 2 |s| is 2 d^2, for d >= 0
+# Premises: excluded middle and the supremum law.
+# [WHY] The primitive of |s| is (s |s|)/2, so neither a substitution s = d u in the integral nor cases for the pieces of the tent are needed.
+use "line_translation.obt";
+use "measurable_products.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the primitive of |s| ----
+Schema abs_from_sides (x c : Scalar) (h : 0 <= c - x) (k : 0 <= x + c) : |x| <= c :=
+  (fabs_le K x c (fle_of_sub K x c h)
+    (fle_of_sub K (-x) c (fle_eq K 0 0 (x + c) (c + (-(-x))) (refl 0) (calc x + c = c + (-(-x)) by algebra) k))) ;
+Schema square_gap_right (s t : Scalar) : (t * t + (-(s * s))) + (-((t + (-s)) * (s + s))) = (t + (-s)) * (t + (-s)) :=
+  (calc (t * t + (-(s * s))) + (-((t + (-s)) * (s + s))) = (t + (-s)) * (t + (-s)) by algebra) ;
+Schema square_gap_left (s t : Scalar) : (t * (-t) + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s)))) = -((t + (-s)) * (t + (-s))) :=
+  (calc (t * (-t) + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s)))) = -((t + (-s)) * (t + (-s))) by algebra) ;
+Schema square_gap_upper (s t : Scalar)
+    : (t + (-s)) * (t + (-s)) + (-((t * t + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s)))))) = (s * s + s * s) + ((t * (-s) + t * (-s)) + (t * (-s) + t * (-s))) :=
+  (calc (t + (-s)) * (t + (-s)) + (-((t * t + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s)))))) = (s * s + s * s) + ((t * (-s) + t * (-s)) + (t * (-s) + t * (-s))) by algebra) ;
+Schema square_gap_lower (s t : Scalar)
+    : ((t * t + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s))))) + (t + (-s)) * (t + (-s)) = t * t + t * t :=
+  (calc ((t * t + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s))))) + (t + (-s)) * (t + (-s)) = t * t + t * t by algebra) ;
+Schema gap_when_right (s t : Scalar) : |(t * t + (-(s * s))) + (-((t + (-s)) * (s + s)))| <= (t + (-s)) * (t + (-s)) :=
+  (fle_of_eq K (|(t * t + (-(s * s))) + (-((t + (-s)) * (s + s)))|) ((t + (-s)) * (t + (-s)))
+    (eq_trans Scalar (|(t * t + (-(s * s))) + (-((t + (-s)) * (s + s)))|) (|(t + (-s)) * (t + (-s))|) ((t + (-s)) * (t + (-s)))
+      (eq_map Scalar Scalar (z. |z|) ((t * t + (-(s * s))) + (-((t + (-s)) * (s + s)))) ((t + (-s)) * (t + (-s))) (square_gap_right K s t))
+      (fabs_of_nonneg K ((t + (-s)) * (t + (-s))) (fsquare_nonneg K (t + (-s)))))) ;
+Schema gap_when_left (s t : Scalar) : |(t * (-t) + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s))))| <= (t + (-s)) * (t + (-s)) :=
+  (fle_of_eq K (|(t * (-t) + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s))))|) ((t + (-s)) * (t + (-s)))
+    (eq_trans Scalar (|(t * (-t) + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s))))|) (| -((t + (-s)) * (t + (-s)))|) ((t + (-s)) * (t + (-s)))
+      (eq_map Scalar Scalar (z. |z|) ((t * (-t) + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s))))) (-((t + (-s)) * (t + (-s)))) (square_gap_left K s t))
+      (eq_trans Scalar (| -((t + (-s)) * (t + (-s)))|) (|(t + (-s)) * (t + (-s))|) ((t + (-s)) * (t + (-s)))
+        (fabs_neg K ((t + (-s)) * (t + (-s))))
+        (fabs_of_nonneg K ((t + (-s)) * (t + (-s))) (fsquare_nonneg K (t + (-s))))))) ;
+Schema both_nonneg (a b : Scalar) (h : 0 <= a) (k : 0 <= b) : 0 <= (a + a) + ((b + b) + (b + b)) :=
+  (fadd_nonneg K (a + a) ((b + b) + (b + b)) (fadd_nonneg K a a h h) (fadd_nonneg K (b + b) (b + b) (fadd_nonneg K b b k k) (fadd_nonneg K b b k k))) ;
+Schema gap_when_across (s t : Scalar) (i : s <= 0) (j : 0 <= t) : |(t * t + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s))))| <= (t + (-s)) * (t + (-s)) :=
+  (abs_from_sides K ((t * t + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s))))) ((t + (-s)) * (t + (-s)))
+    (transport Scalar (z. 0 <= z) ((s * s + s * s) + ((t * (-s) + t * (-s)) + (t * (-s) + t * (-s))))
+      ((t + (-s)) * (t + (-s)) + (-((t * t + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s)))))))
+      (eq_sym Scalar ((t + (-s)) * (t + (-s)) + (-((t * t + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s))))))) ((s * s + s * s) + ((t * (-s) + t * (-s)) + (t * (-s) + t * (-s)))) (square_gap_upper K s t))
+      (both_nonneg K (s * s) (t * (-s)) (fsquare_nonneg K s) (fmul_nonneg K t (-s) j (fneg_nonneg K s i))))
+    (transport Scalar (z. 0 <= z) (t * t + t * t)
+      (((t * t + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s))))) + (t + (-s)) * (t + (-s)))
+      (eq_sym Scalar (((t * t + (-(s * (-s)))) + (-((t + (-s)) * ((-s) + (-s))))) + (t + (-s)) * (t + (-s))) (t * t + t * t) (square_gap_lower K s t))
+      (fadd_nonneg K (t * t) (t * t) (fsquare_nonneg K t) (fsquare_nonneg K t)))) ;
+Schema gap_transport (s t a b : Scalar) (e : |s| = a) (e2 : |t| = b) (h : |(t * b + (-(s * a))) + (-((t + (-s)) * (a + a)))| <= (t + (-s)) * (t + (-s)))
+    : |(t * |t| + (-(s * |s|))) + (-((t + (-s)) * (|s| + |s|)))| <= (t + (-s)) * (t + (-s)) :=
+  (transport Scalar (u. |(t * |t| + (-(s * u))) + (-((t + (-s)) * (u + u)))| <= (t + (-s)) * (t + (-s))) a (|s|) (eq_sym Scalar (|s|) a e)
+    (transport Scalar (y. |(t * y + (-(s * a))) + (-((t + (-s)) * (a + a)))| <= (t + (-s)) * (t + (-s))) b (|t|) (eq_sym Scalar (|t|) b e2) h)) ;
+# |t |t| - s |s| - (t - s) 2 |s|| <= (t - s)^2 for s <= t.
+Schema tent_square_gap (s t : Scalar) (l : s <= t) : |(t * |t| + (-(s * |s|))) + (-((t + (-s)) * (|s| + |s|)))| <= (t + (-s)) * (t + (-s)) :=
+  (or_elim (0 <= s) (s <= 0) (|(t * |t| + (-(s * |s|))) + (-((t + (-s)) * (|s| + |s|)))| <= (t + (-s)) * (t + (-s)))
+    (i. (gap_transport K s t s t (fabs_of_nonneg K s i) (fabs_of_nonneg K t (fle_trans K 0 s t i l)) (gap_when_right K s t)))
+    (i. (or_elim (0 <= t) (t <= 0) (|(t * |t| + (-(s * |s|))) + (-((t + (-s)) * (|s| + |s|)))| <= (t + (-s)) * (t + (-s)))
+      (j. (gap_transport K s t (-s) t (fabs_of_nonpos K s i) (fabs_of_nonneg K t j) (gap_when_across K s t i j)))
+      (j. (gap_transport K s t (-s) (-t) (fabs_of_nonpos K s i) (fabs_of_nonpos K t j) (gap_when_left K s t)))
+      (fle_total K 0 t)))
+    (fle_total K 0 s)) ;
+Schema one_square (q : Scalar) : q * q = q * (1 * q + 0) := (calc q * q = q * (1 * q + 0) by algebra) ;
+Schema doubled_abs_primitive (a b : Scalar) : IsPrimitive K (fn (u : Scalar) => |u| + |u|) (fn (u : Scalar) => u * |u|) a b :=
+  (exists_intro (C. Both (0 <= C) (HasVelocity K (fieldNormed K) (fn (u : Scalar) => u * |u|) (fn (u : Scalar) => |u| + |u|) a b C)) 1
+    (both (0 <= 1) (HasVelocity K (fieldNormed K) (fn (u : Scalar) => u * |u|) (fn (u : Scalar) => |u| + |u|) a b 1) (fst (fzero_lt_one K))
+      (fn (s t : Scalar) (i : a <= s) (j : s <= t) (k : t <= b) =>
+        (transport Scalar (z. |(t * |t| + (-(s * |s|))) + (-((t + (-s)) * (|s| + |s|)))| <= z) ((t + (-s)) * (t + (-s))) ((t + (-s)) * (1 * (t + (-s)) + 0))
+          (one_square K (t + (-s))) (tent_square_gap K s t j))))) ;
+Schema doubled_abs_integral (a b : Scalar) : IsIntegral K (fn (u : Scalar) => |u| + |u|) a b (b * |b| - a * |a|) :=
+  (exists_intro (F. Both (IsPrimitive K (fn (u : Scalar) => |u| + |u|) F a b) (b * |b| - a * |a| = F b - F a)) (fn (u : Scalar) => u * |u|)
+    (both (IsPrimitive K (fn (u : Scalar) => |u| + |u|) (fn (u : Scalar) => u * |u|) a b) (b * |b| - a * |a| = b * |b| - a * |a|)
+      (doubled_abs_primitive K a b) (refl (b * |b| - a * |a|)))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the tent ----
+
+# |s + d| + |s - d| - 2 |s|: it is 0 for |s| >= |d|, and 2 |d| at s = 0.
+# Example: d = 1: the values at s = 0, 1/2 and 1 are 2, 1 and 0.
+abbrevTerm wideTent (d s : Scalar) : Scalar := (|s + d| + |s + (-d)|) + (-(|s| + |s|)) ;
+Schema tent_even (d s : Scalar) : (wideTent K (-d) s) = (wideTent K d s) :=
+  (eq_trans Scalar ((|s + (-d)| + |s + (-(-d))|) + (-(|s| + |s|))) ((|s + (-d)| + |s + d|) + (-(|s| + |s|))) ((|s + d| + |s + (-d)|) + (-(|s| + |s|)))
+    (eq_map Scalar Scalar (z. (|s + (-d)| + |s + z|) + (-(|s| + |s|))) (-(-d)) d (group_neg_neg Group d))
+    (calc (|s + (-d)| + |s + d|) + (-(|s| + |s|)) = (|s + d| + |s + (-d)|) + (-(|s| + |s|)) by algebra)) ;
+Schema double_middle (s d : Scalar) : s + s = (s + d) + (s + (-d)) := (calc s + s = (s + d) + (s + (-d)) by algebra) ;
+Schema double_abs_same (s : Scalar) : |s + s| = |s| + |s| :=
+  (or_elim (0 <= s) (s <= 0) (|s + s| = |s| + |s|)
+    (i. (eq_trans Scalar (|s + s|) (s + s) (|s| + |s|) (fabs_of_nonneg K (s + s) (fadd_nonneg K s s i i))
+      (eq_map Scalar Scalar (z. z + z) s (|s|) (eq_sym Scalar (|s|) s (fabs_of_nonneg K s i)))))
+    (i. (eq_trans Scalar (|s + s|) (|(-s) + (-s)|) (|s| + |s|)
+      (eq_trans Scalar (|s + s|) (| -(s + s)|) (|(-s) + (-s)|) (eq_sym Scalar (| -(s + s)|) (|s + s|) (fabs_neg K (s + s)))
+        (eq_map Scalar Scalar (z. |z|) (-(s + s)) ((-s) + (-s)) (calc -(s + s) = (-s) + (-s) by algebra)))
+      (eq_trans Scalar (|(-s) + (-s)|) ((-s) + (-s)) (|s| + |s|) (fabs_of_nonneg K ((-s) + (-s)) (fadd_nonneg K (-s) (-s) (fneg_nonneg K s i) (fneg_nonneg K s i)))
+        (eq_map Scalar Scalar (z. z + z) (-s) (|s|) (eq_sym Scalar (|s|) (-s) (fabs_of_nonpos K s i))))))
+    (fle_total K 0 s)) ;
+Schema tent_nonneg (d s : Scalar) : 0 <= (wideTent K d s) :=
+  (fsub_nonneg K (|s| + |s|) (|s + d| + |s + (-d)|)
+    (fle_eq K (|(s + d) + (s + (-d))|) (|s| + |s|) (|s + d| + |s + (-d)|) (|s + d| + |s + (-d)|)
+      (eq_trans Scalar (|(s + d) + (s + (-d))|) (|s + s|) (|s| + |s|) (eq_map Scalar Scalar (z. |z|) ((s + d) + (s + (-d))) (s + s) (eq_sym Scalar (s + s) ((s + d) + (s + (-d))) (double_middle K s d))) (double_abs_same K s))
+      (refl (|s + d| + |s + (-d)|))
+      (fabs_triangle K (s + d) (s + (-d))))) ;
+Schema tent_far_right (d s : Scalar) (h : |d| <= s) : (wideTent K d s) = 0 :=
+  (calc (|s + d| + |s + (-d)|) + (-(|s| + |s|))
+    = ((s + d) + |s + (-d)|) + (-(|s| + |s|))
+        by fabs_of_nonneg K (s + d)
+          (fle_eq K 0 0 (s + (-(-d))) (s + d) (refl 0) (eq_map Scalar Scalar (z. s + z) (-(-d)) d (group_neg_neg Group d)) (fsub_nonneg K (-d) s (fle_trans K (-d) (|d|) s (fneg_le_abs K d) h)))
+    = ((s + d) + (s + (-d))) + (-(|s| + |s|))
+        by fabs_of_nonneg K (s + (-d)) (fsub_nonneg K d s (fle_trans K d (|d|) s (fle_abs K d) h))
+    = ((s + d) + (s + (-d))) + (-(s + s))
+        by eq_map Scalar Scalar (z. z + z) (|s|) s (fabs_of_nonneg K s (fle_trans K 0 (|d|) s (fabs_nonneg K d) h))
+    = 0  by algebra) ;
+Schema abs_mirror (s d : Scalar) : |(-s) + d| = |s + (-d)| :=
+  (eq_trans Scalar (|(-s) + d|) (| -(s + (-d))|) (|s + (-d)|) (eq_map Scalar Scalar (z. |z|) ((-s) + d) (-(s + (-d))) (calc (-s) + d = -(s + (-d)) by algebra)) (fabs_neg K (s + (-d)))) ;
+Schema abs_mirror_back (s d : Scalar) : |(-s) + (-d)| = |s + d| :=
+  (eq_trans Scalar (|(-s) + (-d)|) (| -(s + d)|) (|s + d|) (eq_map Scalar Scalar (z. |z|) ((-s) + (-d)) (-(s + d)) (calc (-s) + (-d) = -(s + d) by algebra)) (fabs_neg K (s + d))) ;
+Schema tent_mirror (d s : Scalar) : (wideTent K d (-s)) = (wideTent K d s) :=
+  (eq_map2 Scalar Scalar Scalar (x. y. x + (-(y + y))) (|(-s) + d| + |(-s) + (-d)|) (|s + d| + |s + (-d)|) (| -s|) (|s|)
+    (eq_trans Scalar (|(-s) + d| + |(-s) + (-d)|) (|s + (-d)| + |s + d|) (|s + d| + |s + (-d)|)
+      (eq_map2 Scalar Scalar Scalar (x. y. x + y) (|(-s) + d|) (|s + (-d)|) (|(-s) + (-d)|) (|s + d|) (abs_mirror K s d) (abs_mirror_back K s d))
+      (calc |s + (-d)| + |s + d| = |s + d| + |s + (-d)| by algebra))
+    (fabs_neg K s)) ;
+Schema tent_far (d s : Scalar) (h : |d| <= |s|) : (wideTent K d s) = 0 :=
+  (or_elim (0 <= s) (s <= 0) ((wideTent K d s) = 0)
+    (i. (tent_far_right K d s (fle_eq K (|d|) (|d|) (|s|) s (refl (|d|)) (fabs_of_nonneg K s i) h)))
+    (i. (eq_trans Scalar (wideTent K d s) (wideTent K d (-s)) 0 (eq_sym Scalar (wideTent K d (-s)) (wideTent K d s) (tent_mirror K d s))
+      (tent_far_right K d (-s) (fle_eq K (|d|) (|d|) (|s|) (-s) (refl (|d|)) (fabs_of_nonpos K s i) h))))
+    (fle_total K 0 s)) ;
+
+# ---- the tent is a bump ----
+Schema abs_moved_less (s t c : Scalar) : |(|s + c|) + (-(|t + c|))| <= |s + (-t)| :=
+  (fle_eq K (|(|s + c|) + (-(|t + c|))|) (|(|s + c|) + (-(|t + c|))|) (|(s + c) + (-(t + c))|) (|s + (-t)|) (refl (|(|s + c|) + (-(|t + c|))|))
+    (eq_map Scalar Scalar (z. |z|) ((s + c) + (-(t + c))) (s + (-t)) (calc (s + c) + (-(t + c)) = s + (-t) by algebra))
+    (abs_moves_less K (s + c) (t + c))) ;
+Schema tent_parts (a b c x y z : Scalar) : ((a + b) + (-(c + c))) + (-((x + y) + (-(z + z)))) = ((a + (-x)) + (b + (-y))) + (-((c + (-z)) + (c + (-z)))) :=
+  (calc ((a + b) + (-(c + c))) + (-((x + y) + (-(z + z)))) = ((a + (-x)) + (b + (-y))) + (-((c + (-z)) + (c + (-z)))) by algebra) ;
+Schema sum_abs_below (a b p q : Scalar) (h : |a| <= p) (k : |b| <= q) : |a + b| <= p + q :=
+  (fle_trans K (|a + b|) (|a| + |b|) (p + q) (fabs_triangle K a b) (fle_add_both K (|a|) p (|b|) q h k)) ;
+Schema tent_change (a b c x y z q : Scalar) (h : |a + (-x)| <= q) (k : |b + (-y)| <= q) (l : |c + (-z)| <= q)
+    : |((a + b) + (-(c + c))) + (-((x + y) + (-(z + z))))| <= ((1 + 1) + (1 + 1)) * q :=
+  (fle_eq K (|((a + (-x)) + (b + (-y))) + (-((c + (-z)) + (c + (-z))))|) (|((a + b) + (-(c + c))) + (-((x + y) + (-(z + z))))|) ((q + q) + (q + q)) (((1 + 1) + (1 + 1)) * q)
+    (eq_map Scalar Scalar (z. |z|) (((a + (-x)) + (b + (-y))) + (-((c + (-z)) + (c + (-z))))) (((a + b) + (-(c + c))) + (-((x + y) + (-(z + z)))))
+      (eq_sym Scalar (((a + b) + (-(c + c))) + (-((x + y) + (-(z + z))))) (((a + (-x)) + (b + (-y))) + (-((c + (-z)) + (c + (-z))))) (tent_parts K a b c x y z)))
+    (calc (q + q) + (q + q) = ((1 + 1) + (1 + 1)) * q by algebra)
+    (sum_abs_below K ((a + (-x)) + (b + (-y))) (-((c + (-z)) + (c + (-z)))) (q + q) (q + q) (sum_abs_below K (a + (-x)) (b + (-y)) q q h k)
+      (fle_eq K (|(c + (-z)) + (c + (-z))|) (| -((c + (-z)) + (c + (-z)))|) (q + q) (q + q)
+        (eq_sym Scalar (| -((c + (-z)) + (c + (-z)))|) (|(c + (-z)) + (c + (-z))|) (fabs_neg K ((c + (-z)) + (c + (-z))))) (refl (q + q))
+        (sum_abs_below K (c + (-z)) (c + (-z)) q q l l)))) ;
+Schema tent_slope (d s t : Scalar) : |(wideTent K d s) + (-(wideTent K d t))| <= ((1 + 1) + (1 + 1)) * |s + (-t)| :=
+  (tent_change K (|s + d|) (|s + (-d)|) (|s|) (|t + d|) (|t + (-d)|) (|t|) (|s + (-t)|) (abs_moved_less K s t d) (abs_moved_less K s t (-d)) (abs_moves_less K s t)) ;
+Schema tent_bump (d : Scalar) : (IsBump K (fieldNormed K) (fn (s : Scalar) => (wideTent K d s))) :=
+  (make_bump K (fieldNormed K) (fn (s : Scalar) => (wideTent K d s)) ((1 + 1) + (1 + 1)) (|d|)
+    (fadd_nonneg K (1 + 1) (1 + 1) (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K))))
+    (fabs_nonneg K d) (fn (s t : Scalar) => (tent_slope K d s t)) (fn (s : Scalar) (h : |d| <= |s|) => (tent_far K d s h))) ;
+
+# ---- the integral ----
+Schema tent_value_algebra (d a x y : Scalar)
+    : (((d + d) * (a + a) - ((-d) + d) * x) + ((d + (-d)) * y - ((-d) + (-d)) * (a + a))) - ((d * a - (-d) * a) + (d * a - (-d) * a)) = (d * a + d * a) + (d * a + d * a) :=
+  (calc (((d + d) * (a + a) - ((-d) + d) * x) + ((d + (-d)) * y - ((-d) + (-d)) * (a + a))) - ((d * a - (-d) * a) + (d * a - (-d) * a)) = (d * a + d * a) + (d * a + d * a) by algebra) ;
+Schema tent_integral_value (d a x y u v w : Scalar) (e : u = a + a) (e2 : v = a + a) (e3 : w = a)
+    : (((d + d) * u - ((-d) + d) * x) + ((d + (-d)) * y - ((-d) + (-d)) * v)) - ((d * a - (-d) * w) + (d * a - (-d) * w)) = (d * a + d * a) + (d * a + d * a) :=
+  (eq_trans Scalar ((((d + d) * u - ((-d) + d) * x) + ((d + (-d)) * y - ((-d) + (-d)) * v)) - ((d * a - (-d) * w) + (d * a - (-d) * w)))
+    ((((d + d) * (a + a) - ((-d) + d) * x) + ((d + (-d)) * y - ((-d) + (-d)) * (a + a))) - ((d * a - (-d) * a) + (d * a - (-d) * a))) ((d * a + d * a) + (d * a + d * a))
+    (eq_map2 Scalar Scalar Scalar (p. q. p + (-q)) (((d + d) * u - ((-d) + d) * x) + ((d + (-d)) * y - ((-d) + (-d)) * v)) (((d + d) * (a + a) - ((-d) + d) * x) + ((d + (-d)) * y - ((-d) + (-d)) * (a + a))) ((d * a - (-d) * w) + (d * a - (-d) * w)) ((d * a - (-d) * a) + (d * a - (-d) * a))
+      (eq_map2 Scalar Scalar Scalar (p. q. ((d + d) * p - ((-d) + d) * x) + ((d + (-d)) * y - ((-d) + (-d)) * q)) u (a + a) v (a + a) e e2)
+      (eq_map Scalar Scalar (q. (d * a - (-d) * q) + (d * a - (-d) * q)) w a e3))
+    (tent_value_algebra K d a x y)) ;
+Schema shifted_abs_integral (a b c : Scalar) : IsIntegral K (fn (u : Scalar) => |u + c| + |u + c|) a b ((b + c) * |b + c| - (a + c) * |a + c|) :=
+  (integral_moved K (fn (u : Scalar) => |u| + |u|) a b c ((b + c) * |b + c| - (a + c) * |a + c|) (doubled_abs_integral K (a + c) (b + c))) ;
+Schema tent_twice (a b c : Scalar) : ((a + a) + (b + b)) - ((c + c) + (c + c)) = ((a + b) + (-(c + c))) + ((a + b) + (-(c + c))) :=
+  (calc ((a + a) + (b + b)) - ((c + c) + (c + c)) = ((a + b) + (-(c + c))) + ((a + b) + (-(c + c))) by algebra) ;
+Schema double_abs_back (d : Scalar) : |(-d) + (-d)| = |d| + |d| :=
+  (eq_trans Scalar (|(-d) + (-d)|) (|d + d|) (|d| + |d|) (abs_mirror_back K d d) (double_abs_same K d)) ;
+Schema tent_primitive_value (d : Scalar) : IsIntegral K (fn (u : Scalar) => (wideTent K d u) + (wideTent K d u)) (-d) d ((d * |d| + d * |d|) + (d * |d| + d * |d|)) :=
+  (transport Scalar (z. IsIntegral K (fn (u : Scalar) => (wideTent K d u) + (wideTent K d u)) (-d) d z)
+    ((((d + d) * |d + d| - ((-d) + d) * |(-d) + d|) + ((d + (-d)) * |d + (-d)| - ((-d) + (-d)) * |(-d) + (-d)|)) - ((d * |d| - (-d) * | -d|) + (d * |d| - (-d) * | -d|)))
+    ((d * |d| + d * |d|) + (d * |d| + d * |d|))
+    (tent_integral_value K d (|d|) (|(-d) + d|) (|d + (-d)|) (|d + d|) (|(-d) + (-d)|) (| -d|) (double_abs_same K d) (double_abs_back K d) (fabs_neg K d))
+    (integral_same K (fn (u : Scalar) => ((|u + d| + |u + d|) + (|u + (-d)| + |u + (-d)|)) - ((|u| + |u|) + (|u| + |u|))) (fn (u : Scalar) => (wideTent K d u) + (wideTent K d u)) (-d) d
+      (fn (u : Scalar) (i : -d <= u) (j : u <= d) => (tent_twice K (|u + d|) (|u + (-d)|) (|u|)))
+      ((((d + d) * |d + d| - ((-d) + d) * |(-d) + d|) + ((d + (-d)) * |d + (-d)| - ((-d) + (-d)) * |(-d) + (-d)|)) - ((d * |d| - (-d) * | -d|) + (d * |d| - (-d) * | -d|)))
+      (integral_difference K (fn (u : Scalar) => (|u| + |u|) + (|u| + |u|)) (fn (u : Scalar) => (|u + d| + |u + d|) + (|u + (-d)| + |u + (-d)|)) (-d) d
+        ((d * |d| - (-d) * | -d|) + (d * |d| - (-d) * | -d|)) (((d + d) * |d + d| - ((-d) + d) * |(-d) + d|) + ((d + (-d)) * |d + (-d)| - ((-d) + (-d)) * |(-d) + (-d)|))
+        (integral_sum K (fn (u : Scalar) => |u| + |u|) (fn (u : Scalar) => |u| + |u|) (-d) d (d * |d| - (-d) * | -d|) (d * |d| - (-d) * | -d|) (doubled_abs_integral K (-d) d) (doubled_abs_integral K (-d) d))
+        (integral_sum K (fn (u : Scalar) => |u + d| + |u + d|) (fn (u : Scalar) => |u + (-d)| + |u + (-d)|) (-d) d ((d + d) * |d + d| - ((-d) + d) * |(-d) + d|) ((d + (-d)) * |d + (-d)| - ((-d) + (-d)) * |(-d) + (-d)|)
+          (shifted_abs_integral K (-d) d d) (shifted_abs_integral K (-d) d (-d)))))) ;
+Schema outside_far (d u : Scalar) (d0 : 0 <= d) (h : Or (u < -d) (d < u)) : |d| <= |u| :=
+  (fle_eq K d (|d|) (|u|) (|u|) (eq_sym Scalar (|d|) d (fabs_of_nonneg K d d0)) (refl (|u|))
+    (or_elim (u < -d) (d < u) (d <= |u|)
+      (k. (fle_trans K d (-u) (|u|) (fle_eq K (-(-d)) d (-u) (-u) (group_neg_neg Group d) (refl (-u)) (fle_neg K u (-d) (fst k))) (fneg_le_abs K u)))
+      (k. (fle_trans K d u (|u|) (fst k) (fle_abs K u))) h)) ;
+Schema zero_twice (z : Scalar) (e : z = 0) : z + z = 0 := (eq_trans Scalar (z + z) (0 + 0) 0 (eq_map Scalar Scalar (x. x + x) z 0 e) (calc 0 + 0 = 0 by algebra)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (J : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K J) ;
+open normed_signs K ;
+Schema tent_integral_right (d : Scalar) (d0 : 0 <= d) : J (fn (s : Scalar) => (wideTent K d s)) = d * d + d * d :=
+  (fdouble_cancel K (J (fn (s : Scalar) => (wideTent K d s))) (d * d + d * d)
+    (eq_trans Scalar (J (fn (s : Scalar) => (wideTent K d s)) + J (fn (s : Scalar) => (wideTent K d s))) (J (fn (s : Scalar) => (wideTent K d s) + (wideTent K d s))) ((d * d + d * d) + (d * d + d * d))
+      (eq_sym Scalar (J (fn (s : Scalar) => (wideTent K d s) + (wideTent K d s))) (J (fn (s : Scalar) => (wideTent K d s)) + J (fn (s : Scalar) => (wideTent K d s)))
+        (snd (simple_sum K (Vec (fieldNormed K)) (fn (f : NumFun K (Vec (fieldNormed K))) => IsBump K (fieldNormed K) f) J (line_integral_laws em K complete J v) (fn (s : Scalar) => (wideTent K d s)) (tent_bump K d) (fn (s : Scalar) => (wideTent K d s)) (tent_bump K d))))
+      (transport Scalar (z. J (fn (s : Scalar) => (wideTent K d s) + (wideTent K d s)) = (d * z + d * z) + (d * z + d * z)) (|d|) d (fabs_of_nonneg K d d0)
+        (line_value_is em K complete (fn (s : Scalar) => (wideTent K d s) + (wideTent K d s)) (-d) d (around_zero K d d0)
+          (fn (u : Scalar) (h : Or (u < -d) (d < u)) => (zero_twice K (wideTent K d u) (tent_far K d u (outside_far K d u d0 h))))
+          (J (fn (s : Scalar) => (wideTent K d s) + (wideTent K d s)))
+          ((v (fn (s : Scalar) => (wideTent K d s) + (wideTent K d s))) (bump_sum K (fieldNormed K) (fn (s : Scalar) => (wideTent K d s)) (fn (s : Scalar) => (wideTent K d s)) (tent_bump K d) (tent_bump K d)))
+          ((d * |d| + d * |d|) + (d * |d| + d * |d|)) (tent_primitive_value K d))))) ;
+# The integral of s -> |s + d| + |s - d| - 2 |s| is 2 d^2.
+Schema tent_integral (d : Scalar) : J (fn (s : Scalar) => (wideTent K d s)) = d * d + d * d :=
+  (or_elim (0 <= d) (d <= 0) (J (fn (s : Scalar) => (wideTent K d s)) = d * d + d * d)
+    (i. (tent_integral_right em K complete J v d i))
+    (i. (eq_trans Scalar (J (fn (s : Scalar) => (wideTent K d s))) (J (fn (s : Scalar) => (wideTent K (-d) s))) (d * d + d * d)
+      (snd (simple_same K (Vec (fieldNormed K)) (fn (f : NumFun K (Vec (fieldNormed K))) => IsBump K (fieldNormed K) f) J (line_integral_laws em K complete J v) (fn (s : Scalar) => (wideTent K d s)) (tent_bump K d) (fn (s : Scalar) => (wideTent K (-d) s))
+        (fn (s : Scalar) => (eq_sym Scalar (wideTent K (-d) s) (wideTent K d s) (tent_even K d s)))))
+      (eq_trans Scalar (J (fn (s : Scalar) => (wideTent K (-d) s))) ((-d) * (-d) + (-d) * (-d)) (d * d + d * d) (tent_integral_right em K complete J v (-d) (fneg_nonneg K d i))
+        (calc (-d) * (-d) + (-d) * (-d) = d * d + d * d by algebra))))
+    (fle_total K 0 d)) ;
+End ;

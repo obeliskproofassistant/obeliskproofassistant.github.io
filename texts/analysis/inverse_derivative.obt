@@ -23,9 +23,7 @@ Schema fabsorb (b e s s' t : Scalar) (b0 : 0 <= b) (t0 : 0 <= t) (h : b * e <= h
         (fle_trans K t (b * s') (b * (s + e * t)) i (fmul_le K s' (s + e * t) b b0 j))
         (fle_eq K (b * s + b * e * t) (b * (s + e * t)) (b * s + half * t) (b * s + half * t)
           (eq_sym Scalar (b * (s + e * t)) (b * s + b * e * t)
-            (calc b * (s + e * t)
-              = b * s + b * (e * t)  by rdistrib Ring b s (e * t)
-              = b * s + b * e * t    by sym rmul_assoc Ring b e t))
+            (calc b * (s + e * t) = b * s + b * e * t by algebra))
           (refl (b * s + half * t))
           (fle_add_both K (b * s) (b * s) (b * e * t) (half * t) (fle_refl K (b * s))
             (fmul_le_right K (b * e) half t t0 h)))))) ;
@@ -87,10 +85,7 @@ open normed_signs K ;
 Schema norm_from_difference (F : NormedSpace K) (u l : Vec F) : |l|_F <= |u|_F + |u -_F l|_F :=
   (fle_eq K (|u -_F (u -_F l)|_F) (|l|_F) (|u|_F + |u -_F l|_F) (|u|_F + |u -_F l|_F)
     (norm_eq K F (u -_F (u -_F l)) l
-      (calc u -_F (u -_F l)
-        =_F u +_F (l -_F u)
-            by eq_map (Vec F) (Vec F) (z. u +_F z) (-_F (u -_F l)) (l -_F u) (group_neg_sub (vecs F) u l)
-        =_F l                by group_add_sub (vecs F) u l))
+      (calc u -_F (u -_F l) =_F l by algebra))
     (refl (|u|_F + |u -_F l|_F))
     (norm_sub_le K F u (u -_F l))) ;
 Schema norm_sub_flip (F : NormedSpace K) (u l : Vec F) : |u -_F l|_F = |l -_F u|_F :=
@@ -130,10 +125,7 @@ Schema inverse_remainder (L : Fun K E F) (J : Fun K F E) (i : InverseMaps K E F 
       (fle_eq K (b * |u -_F L h|_F) (b * |L h -_F u|_F) (b * (e * ((b + b) * |u|_F)))
         (b * (b + b) * e * |u|_F)
         (eq_map Scalar Scalar (z. b * z) (|u -_F L h|_F) (|L h -_F u|_F) (norm_sub_flip K F u (L h)))
-        (calc b * (e * ((b + b) * |u|_F))
-          = b * ((b + b) * (e * |u|_F))  by ring_mul_left_comm Ring e (b + b) (|u|_F)
-          = b * (b + b) * (e * |u|_F)    by sym rmul_assoc Ring b (b + b) (e * |u|_F)
-          = b * (b + b) * e * |u|_F      by sym rmul_assoc Ring (b * (b + b)) e (|u|_F))
+        (calc b * (e * ((b + b) * |u|_F)) = b * (b + b) * e * |u|_F by algebra)
         (fmul_le K (|u -_F L h|_F) (e * ((b + b) * |u|_F)) b (fst p)
           (fle_trans K (|u -_F L h|_F) (e * |h|_E) (e * ((b + b) * |u|_F)) r
             (fmul_le K (|h|_E) ((b + b) * |u|_F) e e0 (inverse_growth K E F L J i b p j e q u h r)))))
@@ -217,18 +209,18 @@ Schema regular_inverse (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g 
     (I : MapField K F F E) (o : IsNormOpen K E W) (o' : IsNormOpen K F V) (i : InverseOn K E F W V f g)
     (c : ContinuousOn K F E V g) (d : IsDerivativeField K E F W f D) (j : InverseFields K E F V g D I)
     : RegularInverse K E F W V f g D I :=
-  (both
-    (Both (Both (IsNormOpen K E W) (IsNormOpen K F V)) (InverseOn K E F W V f g))
-    (Both (ContinuousOn K F E V g) (Both (IsDerivativeField K E F W f D) (InverseFields K E F V g D I)))
-    (both
+  proof
+    show
+      (Both (Both (Both (IsNormOpen K E W) (IsNormOpen K F V)) (InverseOn K E F W V f g))
+         (Both (ContinuousOn K F E V g) (Both (IsDerivativeField K E F W f D) (InverseFields K E F V g D I))))
+ by (both
       (Both (IsNormOpen K E W) (IsNormOpen K F V))
       (InverseOn K E F W V f g)
       (both (IsNormOpen K E W) (IsNormOpen K F V) o o')
       i)
-    (both (ContinuousOn K F E V g)
-      (Both (IsDerivativeField K E F W f D) (InverseFields K E F V g D I))
-      c
-      (both (IsDerivativeField K E F W f D) (InverseFields K E F V g D I) d j))) ;
+ and c
+ and d
+ and j qed ;
 Schema regular_domain (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E) (D : MapField K E E F)
     (I : MapField K F F E) (r : RegularInverse K E F W V f g D I) : IsNormOpen K E W := fst (fst (fst r)) ;
 Schema regular_image (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K E F) (g : Fun K F E) (D : MapField K E E F)
@@ -398,7 +390,10 @@ Schema inverse_along_continuous (W : Sets (Vec E)) (V : Sets (Vec F)) (f : Fun K
                           (smaller_above K m d'' 0 (fst m') (fst t))))
                       (smaller_above K d d' 0 (fst s) (fst s'))))
                   (((regular_image K E F W V f g D I r) a) v)))
-              ((((fn (x : Vec E) => continuous_after K F E F (along K E E F D x) g a (((c x) (g a)) (fst (((fst (regular_maps K E F W V f g D I r)) a) v))) (((regular_continuous K E F W V f g D I r) a) v))
+              ((((fn (x : Vec E) =>
+                    continuous_after K F E F (along K E E F D x) g a
+                      (((c x) (g a)) (fst (((fst (regular_maps K E F W V f g D I r)) a) v)))
+                      (((regular_continuous K E F W V f g D I r) a) v))
                   ((I a) w))
                  (partOf K (b + b) e))
                 (fquotient_pos K (b + b) e (fdouble_pos K b (fst j)) p))))

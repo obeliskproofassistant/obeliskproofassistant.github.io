@@ -1,0 +1,235 @@
+# texts/functional_analysis/circle_series.obt
+# The functions exp(i n t) are a complete system in L^2 of the circle.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): used in Example 1.28 ii).
+#
+# How to read the names (partsVector f g and IsCircleSpace V are in circle_space.obt):
+#   waveVector n, backWave n         the vectors of exp(i n t) and of exp(-i n t)
+#   backReal, backImaginary f g      the real and the imaginary part of exp(-i t) (f(t) + i g(t))
+#   PartsVectors z                   z is the vector of some complex function f + i g
+# Proved:
+# - parts_dense: the vectors of the complex functions are dense;
+# - orthogonal_to_functions: a vector that is orthogonal to the vectors of all cos(n t) and sin(n t) is orthogonal to V f for each continuous f;
+# - only_zero_beside_waves: only 0 is orthogonal to all exp(i n t) and exp(-i n t), so each vector is the sum of its Fourier series.
+use "circle_space.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema small_square_bound (a d e : Scalar) (h : |a| <= d) (d0 : 0 <= d) (d1 : d <= 1) (l : d * 1 <= e) : a * a <= e :=
+  (calc a * a = |a| * |a| by sym fabs_square K a <= |a| * d by fmul_le K (|a|) d (|a|) (fabs_nonneg K a) h = d * |a| by algebra <= d * d by fmul_le K
+    (|a|) d d d0 h <= d * 1 by fmul_le K d 1 d d0 d1 <= e by l) ;
+Schema difference_as_combined (x y b : Scalar) (h : |x - y| <= b) : |1 * x + (-1) * y| <= b := (calc |1 * x + (-1) * y| = |x - y| by algebra <= b by h) ;
+End ;
+
+Section (Q : CommutativeRing) ;
+open ring_signs Q ;
+let x - y := (rsub Q x y) ;
+# from a + (conj i) b = 0 and a - (conj i) b = 0: a = b = 0
+Schema two_parts_vanish (a b i ib m o hh : F) (oa : o * a = a) (ob : o * b = b) (mo : m + o = 0) (h : hh + hh = o) (d : ib * i = o) (A : a + ib * b = 0)
+  (B : a + ib * (m * b) = 0) : Both (a = 0) (b = 0) :=
+  proof
+    have p : a = 0 by (calc a = o * a by sym oa = (hh + hh) * a by sym h = hh * (a + ib * (o * b) + (a + ib * (m * b))) - hh * (ib * ((m + o) * b)) by algebra
+      = hh * (a + ib * b + (a + ib * (m * b))) - hh * (ib * ((m + o) * b)) by ob = hh * (0 + (a + ib * (m * b))) - hh * (ib * ((m + o) * b)) by A = hh *
+        (0 + 0) - hh * (ib * ((m + o) * b)) by B
+      = hh * (0 + 0) - hh * (ib * (0 * b)) by mo = 0 by algebra)
+    have q : b = 0 by (calc b = o * b by sym ob = ib * i * b by sym d = i *
+      (a + ib * b) - i * a by algebra = i * 0 - i * a by A = i * 0 - i * 0 by p = 0 by algebra)
+    show Both (a = 0) (b = 0) by both (a = 0) (b = 0) p q
+  qed ;
+End ;
+
+Section (K : OrderedField) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Good f := (IsCircleContinuous K Co Si cs f) ;
+let c n t := (cosineWave K Co Si cs n t) ;
+let s n t := (sineWave K Co Si cs n t) ;
+# the parts of exp(-i t) (f + i g)
+abbrevTerm backReal (f g : RealMap) : RealMap := (fn (t : Scalar) => Co t * f t + Si t * g t) ;
+abbrevTerm backImaginary (f g : RealMap) : RealMap := (fn (t : Scalar) => Co t * g t + (-1) * (Si t * f t)) ;
+let BC f g := (backReal K Co Si cs f g) ;
+let BS f g := (backImaginary K Co Si cs f g) ;
+Schema back_real_good (f g : RealMap) (h : Good f) (j : Good g) : Good (BC f g) :=
+  (circle_sum K Co Si cs (fn (t : Scalar) => Co t * f t) (fn (t : Scalar) => Si t * g t) (circle_product K Co Si cs Co f (circle_cosine K Co Si cs) h)
+    (circle_product K Co Si cs Si g (circle_sine K Co Si cs) j)) ;
+Schema back_imaginary_good (f g : RealMap) (h : Good f) (j : Good g) : Good (BS f g) :=
+  (circle_sum K Co Si cs (fn (t : Scalar) => Co t * g t) (fn (t : Scalar) => (-1) * (Si t * f t)) (circle_product K Co Si cs Co g (circle_cosine K Co Si cs) j)
+    (circle_multiple K Co Si cs (-1) (fn (t : Scalar) => Si t * f t) (circle_product K Co Si cs Si f (circle_sine K Co Si cs) h))) ;
+Schema turned_there_and_back (x y a b : Scalar) (e : b * b + a * a = 1) : Both (x = a * (a * x + b * y) + (-1) * (b * (a * y + (-1) * (b * x))))
+  (y = a * (a * y + (-1) * (b * x)) + b * (a * x + b * y)) :=
+  (both (x = a * (a * x + b * y) + (-1) * (b * (a * y + (-1) * (b * x)))) (y = a * (a * y + (-1) * (b * x)) + b * (a * x + b * y))
+    (calc x = 1 * x by algebra = (b * b + a * a) * x by sym e = a * (a * x + b * y) + (-1) * (b * (a * y + (-1) * (b * x))) by algebra)
+      (calc y = 1 * y by algebra = (b * b + a * a) * y by sym e = a * (a * y + (-1) * (b * x)) + b * (a * x + b * y) by algebra)) ;
+Schema turned_back_parts (f g : RealMap) (t : Scalar) : Both (f t = (turnedReal K Co Si cs (BC f g) (BS f g)) t)
+  (g t = (turnedImaginary K Co Si cs (BC f g) (BS f g)) t) := (turned_there_and_back K Co Si cs (f t) (g t) (Co t) (Si t) (unit_circle K Co Si cs t)) ;
+let minus f := (fn (t : Scalar) => (-1) * f t) ;
+Schema wave_turned (n : Nat) (t : Scalar) : Both ((turnedReal K Co Si cs (fn (t : Scalar) => c n t) (fn (t : Scalar) => s n t)) t = c (succ n) t)
+  ((turnedImaginary K Co Si cs (fn (t : Scalar) => c n t) (fn (t : Scalar) => s n t)) t = s (succ n) t) :=
+  (both (Co t * c n t + (-1) * (Si t * s n t) = c (succ n) t) (Co t * s n t + Si t * c n t = s (succ n) t)
+    (calc Co t * c n t + (-1) * (Si t * s n t) = c n t * Co t - s n t * Si t by algebra = c (succ n) t by sym cosine_wave_step K Co Si cs n t)
+      (calc Co t * s n t + Si t * c n t = s n t * Co t + c n t * Si t by algebra = s (succ n) t by sym sine_wave_step K Co Si cs n t)) ;
+Schema wave_turned_back (n : Nat) (t : Scalar) : Both ((BC (fn (t : Scalar) => c n t) (fn (t : Scalar) => (-1) * s n t)) t = c (succ n) t)
+  ((BS (fn (t : Scalar) => c n t) (fn (t : Scalar) => (-1) * s n t)) t = (-1) * s (succ n) t) :=
+  (both (Co t * c n t + Si t * ((-1) * s n t) = c (succ n) t) (Co t * ((-1) * s n t) + (-1) * (Si t * c n t) = (-1) * s (succ n) t)
+    (calc Co t * c n t + Si t * ((-1) * s n t) = c n t * Co t - s n t * Si t by algebra = c (succ n) t by sym cosine_wave_step K Co Si cs n t)
+      (calc Co t * ((-1) * s n t) + (-1) * (Si t * c n t) = (-1) * (s n t * Co t + c n t * Si t) by algebra = (-1) * s
+      (succ n) t by sym sine_wave_step K Co Si cs n t)) ;
+Schema wave_zero_back (t : Scalar) : s zero t = (-1) * s zero t := (calc s zero t = 0 by snd (wave_zero K Co Si cs t) = (-1) * 0 by algebra =
+  (-1) * s zero t by sym snd (wave_zero K Co Si cs t)) ;
+Section (J : (Pi (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) -> (rel (ring K)))) (m : IsCircleMean K Co Si cs J) ;
+# the mean of f times the wave of n = 0
+Schema mean_with_first_waves (f : RealMap) (h : Good f) : Both (J (fn (t : Scalar) => f t * c zero t) = J f) (J (fn (t : Scalar) => f t * s zero t) = 0) :=
+  (both (J (fn (t : Scalar) => f t * c zero t) = J f) (J (fn (t : Scalar) => f t * s zero t) = 0)
+    (mean_same K Co Si cs J m (fn (t : Scalar) => f t * c zero t) f (circle_product K Co Si cs f (fn (t : Scalar) => c zero t) h
+      (fst (circle_waves_continuous K Co Si cs zero))) h (fn (t : Scalar) => (calc f t * c zero t = f t * 1 by fst (wave_zero K Co Si cs t) = f t by algebra)))
+    (eq_trans Scalar (J (fn (t : Scalar) => f t * s zero t)) (J (fn (t : Scalar) => 0)) 0
+      (mean_same K Co Si cs J m (fn (t : Scalar) => f t * s zero t) (fn (t : Scalar) => 0)
+      (circle_product K Co Si cs f (fn (t : Scalar) => s zero t) h (snd (circle_waves_continuous K Co Si cs zero))) (circle_constant K Co Si cs 0)
+      (fn (t : Scalar) => (calc f t * s zero t = f t * 0 by snd (wave_zero K Co Si cs t) = 0 by algebra))) (mean_constant K Co Si cs J m 0))) ;
+Schema first_wave_mean : J (fn (t : Scalar) => c zero t) = 1 := (eq_trans Scalar (J (fn (t : Scalar) => c zero t)) (J (fn (t : Scalar) => 1)) 1
+  (mean_same K Co Si cs J m (fn (t : Scalar) => c zero t) (fn (t : Scalar) => 1) (fst (circle_waves_continuous K Co Si cs zero)) (circle_constant K Co Si cs 1)
+  (fn (t : Scalar) => fst (wave_zero K Co Si cs t))) (mean_constant K Co Si cs J m 1)) ;
+Schema mean_square_bound (f : RealMap) (h : Good f) (d e : Scalar) (l : (Forall (t : Scalar) -> |f t| <= d)) (d0 : 0 <= d) (d1 : d <= 1) (g : d * 1 <= e) : J
+  (fn (t : Scalar) => f t * f t) <= e :=
+  (calc J (fn (t : Scalar) => f t * f t) <= J (fn (t : Scalar) => e) by mean_monotone K Co Si cs J m (fn (t : Scalar) => f t * f t) (fn (t : Scalar) => e)
+    (circle_product K Co Si cs f f h h) (circle_constant K Co Si cs e) (fn (t : Scalar) => small_square_bound K (f t) d e
+    (l t) d0 d1 g) = e by mean_constant K Co Si cs J m e) ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (Co Si : (Pi (x : (el (Rx E))) -> (el (Rx E)))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si)
+  (J : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E)))) (m : IsCircleMean (cf_reals (field_of E)) Co Si cs J)
+  (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) (V : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (vectors E))))
+    (v : IsCircleSpace E Co Si cs J m i u V) ;
+open inner_signs E ;
+let RealFun := (Pi (t : Real) -> Real) ;
+let Op := (Operator E) ;
+let Good f := (IsCircleContinuous Reals Co Si cs f) ;
+let Comb a b f g := (combinedWaves Reals Co Si cs a b f g) ;
+let TC f g := (turnedReal Reals Co Si cs f g) ;
+let TS f g := (turnedImaginary Reals Co Si cs f g) ;
+let BC f g := (backReal Reals Co Si cs f g) ;
+let BS f g := (backImaginary Reals Co Si cs f g) ;
+let prod f g := (fn (t : Real) => f t *_R g t) ;
+let cv f g := (partsVector E Co Si cs J m i u V v f g) ;
+let c n := (fn (t : Real) => cosineWave Reals Co Si cs n t) ;
+let s n := (fn (t : Real) => sineWave Reals Co Si cs n t) ;
+let c_good n := (fst (circle_waves_continuous Reals Co Si cs n)) ;
+let s_good n := (snd (circle_waves_continuous Reals Co Si cs n)) ;
+let minus f := (fn (t : Real) => (-_R 1_R) *_R f t) ;
+let Tp := (TurnPairs E Co Si cs J m i u V v) ;
+# See the head of the file.
+# Example: waveVector 0 is the vector of the function 1.
+abbrevTerm waveVector (n : Nat) : Vec := cv (c n) (s n) ;
+# See the head of the file.
+# Example: backWave 1 is the vector of cos t - i sin t.
+abbrevTerm backWave (n : Nat) : Vec := cv (c n) (minus (s n)) ;
+let w n := (waveVector E Co Si cs J m i u V v n) ;
+let w' n := (backWave E Co Si cs J m i u V v n) ;
+Schema first_waves_equal : w zero = w' zero :=
+  (parts_vector_same E Co Si cs J m i u V v (c zero) (s zero) (c zero) (minus (s zero)) (c_good zero) (s_good zero) (c_good zero)
+    (circle_multiple Reals Co Si cs (-_R 1_R) (s zero) (s_good zero)) (fn (t : Real) => refl ((c zero) t)) (fn (t : Real) => wave_zero_back Reals Co Si cs t)) ;
+
+# ---- completeness ----
+
+Schema near_function_near_vector (f p : RealFun) (h : Good f) (g : Good p) (d e : Real)
+  (l : (Forall (t : Real) -> fle Reals (fabs Reals (rsub (ring Reals) (p t) (f t))) d)) (d0 : 0_R <=_R d) (d1 : d <=_R 1_R) (k : d *_R 1_R <=_R e) : dsq E
+  (V p) (V f) <=_R e :=
+  proof
+    let q := (Comb 1_R (-_R 1_R) p f)
+    have gq : Good q by combined_good Reals Co Si cs 1_R (-_R 1_R) p f g h
+    have n : sqnorm (V q) =_R J (prod q q) by creal_injective E (sqnorm (V q)) (J (prod q q))
+      (eq_trans Complex (complex (sqnorm (V q))) (inner (V q) (V q)) (complex (J (prod q q))) (square_real E (V q)) ((fst (snd v)) q q gq gq))
+    show dsq E (V p) (V f) <=_R e by fle_eq Reals (J (prod q q)) (dsq E (V p) (V f)) e e
+      (eq_sym Real (dsq E (V p) (V f)) (J (prod q q)) (eq_trans Real (dsq E (V p) (V f)) (sqnorm (V q)) (J (prod q q))
+        (eq_map Vec Real (z. sqnorm z) (vsub E (V p) (V f)) (V q) (circle_vector_difference E Co Si cs J m i u V v p f g h)) n)) (refl e)
+      (mean_square_bound Reals Co Si cs J m q gq d e (fn (t : Real) => difference_as_combined Reals (p t) (f t) d (l t)) d0 d1 k)
+  qed ;
+# the functions f with <V f, x> = 0
+Schema orthogonal_wave_class (x : Vec) (o : (Forall (n : Nat) -> Both (inner (V (c n)) x =_C 0_C) (inner (V (s n)) x =_C 0_C))) : IsWaveClass Reals Co Si cs
+  (fn (f : RealFun) => Both (Good f) (inner (V f) x =_C 0_C)) :=
+  proof
+    let P := (fn (f : RealFun) => Both (Good f) (inner (V f) x =_C 0_C))
+    show IsWaveClass Reals Co Si cs P by both (Both (Forall (f g : RealFun) (h : P f) (e : (Forall (t : Real) -> f t =_R g t)) -> P g)
+      (Forall (f g : RealFun) (h : P f) (j : P g) -> P (fn (t : Real) => f t +_R g t)))
+      (Both (Forall (a : Real) (f : RealFun) (h : P f) -> P (fn (t : Real) => a *_R f t)) (Forall (n : Nat) -> Both (P (c n)) (P (s n))))
+      (both (Forall (f g : RealFun) (h : P f) (e : (Forall (t : Real) -> f t =_R g t)) -> P g)
+        (Forall (f g : RealFun) (h : P f) (j : P g) -> P (fn (t : Real) => f t +_R g t))
+        (fn (f g : RealFun) (h : P f) (e : (Forall (t : Real) -> f t =_R g t)) => both (Good g) (inner (V g) x =_C 0_C)
+          (circle_same Reals Co Si cs f g (fst h) e)
+          (transport Vec (z. inner z x =_C 0_C) (V f) (V g) (circle_vector_same E Co Si cs J m i u V v f g (fst h)
+            (circle_same Reals Co Si cs f g (fst h) e) e) (snd h)))
+        (fn (f g : RealFun) (h : P f) (j : P g) => both (Good (fn (t : Real) => f t +_R g t)) (inner (V (fn (t : Real) => f t +_R g t)) x =_C 0_C)
+          (circle_sum Reals Co Si cs f g (fst h) (fst j))
+          (calc inner (V (fn (t : Real) => f t +_R g t)) x =_C inner (V f + V g) x by (fst (fst v)) f g (fst h) (fst j) in Vec =_C inner (V f) x +_C inner
+            (V g) x by ip_add_left E (V f) (V g) x =_C 0_C +_C inner (V g) x by snd h =_C 0_C +_C 0_C by snd j =_C 0_C by algebra)))
+      (both (Forall (a : Real) (f : RealFun) (h : P f) -> P (fn (t : Real) => a *_R f t)) (Forall (n : Nat) -> Both (P (c n)) (P (s n)))
+        (fn (a : Real) (f : RealFun) (h : P f) => both (Good (fn (t : Real) => a *_R f t)) (inner (V (fn (t : Real) => a *_R f t)) x =_C 0_C)
+          (circle_multiple Reals Co Si cs a f (fst h))
+          (calc inner (V (fn (t : Real) => a *_R f t)) x =_C inner (complex a \Scaling V f) x by (snd (fst v)) a f (fst h) in Vec =_C conj
+            (complex a) *_C inner (V f) x by ip_scale_left E (complex a) (V f) x =_C conj (complex a) *_C 0_C by snd h =_C 0_C by ring_mul_zero
+            (cf_ring (field_of E)) (conj (complex a))))
+        (fn (n : Nat) => both (P (c n)) (P (s n)) (both (Good (c n)) (inner (V (c n)) x =_C 0_C) (c_good n) (fst (o n)))
+          (both (Good (s n)) (inner (V (s n)) x =_C 0_C) (s_good n) (snd (o n)))))
+  qed ;
+Schema orthogonal_to_functions (ar : (Forall (x : Real) -> BelowNatural Reals x)) (x : Vec)
+  (o : (Forall (n : Nat) -> Both (inner (V (c n)) x =_C 0_C) (inner (V (s n)) x =_C 0_C))) (f : RealFun) (h : Good f) : inner (V f) x =_C 0_C :=
+  ((perp_closed E (fn (z : Vec) => z = x)) (V f)
+    (fn (e : Real) (e0 : pos E e) => exists_elim (d. k. exists_elim (p. q. exists_intro (y. PointNear E (PerpOf E (fn (z : Vec) => z = x)) (V f) e y) (V p)
+        (both ((PerpOf E (fn (z : Vec) => z = x)) (V p)) (dsq E (V p) (V f) <=_R e)
+          (fn (z : Vec) (r : z = x) => transport Vec (y. inner (V p) y =_C 0_C) x z (eq_sym Vec z x r) (snd (fst q)))
+          (near_function_near_vector E Co Si cs J m i u V v f p h (fst (snd q)) d e (snd (snd q)) (fst (fst k)) (fst (snd k)) (snd (snd k)))))
+      (circle_approximation Reals Co Si cs J m ar (fn (f : RealFun) => Both (Good f) (inner (V f) x =_C 0_C))
+        (orthogonal_wave_class E Co Si cs J m i u V v x o) f h d (fst k)))
+      (small_factor Reals 1_R e (fst (fzero_lt_one Reals)) e0)) x (refl x)) ;
+Schema parts_product_left (f g : RealFun) (x : Vec) : inner (cv f g) x =_C inner (V f) x +_C conj i *_C inner (V g) x :=
+  (calc inner (V f + i \Scaling V g) x =_C inner (V f) x +_C inner (i \Scaling V g) x by ip_add_left E (V f) (i \Scaling V g) x =_C inner
+  (V f) x +_C conj i *_C inner (V g) x by ip_scale_left E i (V g) x) ;
+Schema minus_one_and_one : complex (-_R 1_R) +_C complex 1_R =_C 0_C :=
+  (eq_trans Complex (complex (-_R 1_R) +_C complex 1_R) (complex (-_R 1_R +_R 1_R)) 0_C
+  (eq_sym Complex (complex (-_R 1_R +_R 1_R)) (complex (-_R 1_R) +_C complex 1_R) (creal_add E (-_R 1_R) 1_R))
+  (eq_trans Complex (complex (-_R 1_R +_R 1_R)) (complex 0_R) 0_C (eq_map Real Complex (z. complex z) (-_R 1_R +_R 1_R) 0_R (gneg_left R 1_R))
+    (creal_zero E))) ;
+let hf := (fhalf Reals *_R 1_R) ;
+Schema two_halves_complex : complex (hf) +_C complex (hf) =_C complex 1_R :=
+  (eq_trans Complex (complex (hf) +_C complex (hf)) (complex (hf +_R hf)) (complex 1_R)
+  (eq_sym Complex (complex (hf +_R hf)) (complex (hf) +_C complex (hf)) (creal_add E (hf) (hf)))
+  (eq_map Real Complex (z. complex z) (hf +_R hf) 1_R (fhalf_sum Reals 1_R))) ;
+Schema parts_beside_waves (x : Vec) (n : Nat) (a : inner (w n) x =_C 0_C) (b : inner (w' n) x =_C 0_C) : Both (inner (V (c n)) x =_C 0_C)
+  (inner (V (s n)) x =_C 0_C) :=
+  (two_parts_vanish (cf_ring (field_of E)) (inner (V (c n)) x) (inner (V (s n)) x) i (conj i) (complex (-_R 1_R)) (complex 1_R) (complex hf)
+    (one_times_inner E (V (c n)) x) (one_times_inner E (V (s n)) x) (minus_one_and_one E Co Si cs J m i u V v) (two_halves_complex E Co Si cs J m i u V v)
+    (snd u)
+    (eq_trans Complex (inner (V (c n)) x +_C conj i *_C inner (V (s n)) x) (inner (w n) x) 0_C
+      (eq_sym Complex (inner (w n) x) (inner (V (c n)) x +_C conj i *_C inner (V (s n)) x) (parts_product_left E Co Si cs J m i u V v (c n) (s n) x)) a)
+    (eq_trans Complex (inner (V (c n)) x +_C conj i *_C (complex (-_R 1_R) *_C inner (V (s n)) x)) (inner (w' n) x) 0_C
+      (eq_sym Complex (inner (w' n) x) (inner (V (c n)) x +_C conj i *_C (complex (-_R 1_R) *_C inner (V (s n)) x))
+      (eq_trans Complex (inner (w' n) x) (inner (V (c n)) x +_C conj i *_C inner (V (minus (s n))) x)
+        (inner (V (c n)) x +_C conj i *_C (complex (-_R 1_R) *_C inner (V (s n)) x)) (parts_product_left E Co Si cs J m i u V v (c n) (minus (s n)) x)
+        (eq_map Complex Complex (z. inner (V (c n)) x +_C conj i *_C z) (inner (V (minus (s n))) x) (complex (-_R 1_R) *_C inner (V (s n)) x)
+          (calc inner (V (minus (s n))) x =_C inner (complex (-_R 1_R) \Scaling V (s n)) x by (snd (fst v)) (-_R 1_R) (s n) (s_good n) in Vec =_C conj
+            (complex (-_R 1_R)) *_C inner (V (s n)) x by ip_scale_left E (complex (-_R 1_R)) (V (s n)) x =_C complex (-_R 1_R) *_C inner
+            (V (s n)) x by cbar_real E (-_R 1_R))))) b)) ;
+# the vectors of the complex functions f + i g
+abbrevTerm PartsVectors : Subset (vectors E) := (fn (z : Vec) => (Exists (f g : RealFun) * Both (Both (Good f) (Good g)) (z = cv f g))) ;
+let D := (PartsVectors E Co Si cs J m i u V v) ;
+Schema is_parts_vector (f g : RealFun) (h : Good f) (j : Good g) (z : Vec) (e : z = cv f g) : D z :=
+  (exists_intro (f. (Exists (g : RealFun) * Both (Both (Good f) (Good g)) (z = cv f g))) f
+    (exists_intro (g. Both (Both (Good f) (Good g)) (z = cv f g)) g (both (Both (Good f) (Good g)) (z = cv f g) (both (Good f) (Good g) h j) e))) ;
+Schema parts_dense : IsDense E D :=
+  (fn (y : Vec) (e : Real) (e0 : pos E e) => exists_elim (f. h1. exists_elim
+    (g. h. exists_intro (z. PointNear E D y e z) (cv f g) (both (D (cv f g)) (dsq E (cv f g) y <=_R e)
+    (is_parts_vector E Co Si cs J m i u V v f g (fst (fst h)) (snd (fst h)) (cv f g) (refl (cv f g))) (snd h))) h1) ((snd (snd v)) y e e0)) ;
+Schema zero_parts (a b q : Complex) (h : a =_C 0_C) (k : b =_C 0_C) : a +_C q *_C b =_C 0_C :=
+  (calc a +_C q *_C b =_C 0_C +_C q *_C b by h =_C 0_C +_C q *_C 0_C by k =_C 0_C +_C 0_C by ring_mul_zero (cf_ring (field_of E)) q =_C 0_C by algebra) ;
+Schema beside_parts (x : Vec) (o : (Forall (f : RealFun) (h : Good f) -> inner (V f) x =_C 0_C)) (z : Vec) (d : D z) : inner x z =_C 0_C :=
+  (exists_elim (f. h1. exists_elim (g. h. product_turned E z x (eq_trans Complex (inner z x) (inner (cv f g) x) 0_C
+    (eq_map Vec Complex (t. inner t x) z (cv f g) (snd h))
+    (eq_trans Complex (inner (cv f g) x) (inner (V f) x +_C conj i *_C inner (V g) x) 0_C (parts_product_left E Co Si cs J m i u V v f g x)
+      (zero_parts E Co Si cs J m i u V v (inner (V f) x) (inner (V g) x) (conj i) (o f (fst (fst h))) (o g (snd (fst h))))))) h1) d) ;
+# See the head of the file.
+Schema only_zero_beside_waves (ar : (Forall (x : Real) -> BelowNatural Reals x)) (x : Vec) (a : (Forall (n : Nat) -> inner (w n) x =_C 0_C))
+  (b : (Forall (n : Nat) -> inner (w' n) x =_C 0_C)) : x = 0 :=
+  (dense_perp_zero E D (parts_dense E Co Si cs J m i u V v) x (fn (z : Vec) (d : D z) => beside_parts E Co Si cs J m i u V v x
+    (fn (f : RealFun) (h : Good f) => orthogonal_to_functions E Co Si cs J m i u V v ar x
+      (fn (n : Nat) => parts_beside_waves E Co Si cs J m i u V v x n (a n) (b n)) f h) z d)) ;
+End ;

@@ -1,0 +1,107 @@
+# texts/schroedinger/potential_order.obt
+# How the semigroup T_V(t) = e^(-t(A + V)) of a bounded potential V depends on the order of the potentials, from chapter 3 of the author's thesis on Schroedinger
+# operators (#19). The vectors x >= 0 are those of a closed cone C, for example the functions in L^2 that are at least 0 almost everywhere.
+# Let e^(-tA) map C into C.
+#
+#   positive_semigroup      M x - V x >= 0 for x >= 0: then T_V(t) x >= 0 for x >= 0
+#   larger_potential        if also V <= V' (V' x - V x >= 0 for x >= 0), then T_V'(t) x <= T_V(t) x for x >= 0
+#
+# How: by first_step_formula.obt, T_V(t) x is the limit of (P(h) (1 - h V))^n x, and 1 - h V = (1 - h M) + h (M - V) maps C into C if h M <= 1.
+# [WHY] The thesis gets the bounds of the kernel from the Dyson series of V - M, whose terms are all positive. The product formula needs no integrals, and it
+# compares two potentials directly. The bounds with e^(tM) and e^(-tM) are the case of constant V or V' (semigroup_bounds.obt).
+use "first_step_formula.obt";
+
+Schema holds_somewhere (P(n : Nat) : prop) (h : (Eventually (n. (P n)))) : (Exists (n : Nat) * (P n)) := (exists_elim (N. i. (exists_intro (n. (P n)) (nadd N 0) (i 0))) h) ;
+
+Section (K : OrderedField) (E : NormedSpace K) (C : (Pi (x : (el (vecs E))) -> prop)) ;
+open normed_signs K ;
+# C contains x + y and c x for x, y in C and c >= 0, and each vector to which vectors of C come as near as wanted.
+# Example: the functions f >= 0 almost everywhere in L^2; the numbers x >= 0.
+# Counterexample: the numbers x > 0, as 0 is missing.
+abbrevFm IsClosedCone := Both (Forall (x y : Vec E) (p : C x) (q : C y) -> C (x +_E y)) (Both (Forall (c : Scalar) (c0 : 0 <= c) (x : Vec E) (p : C x) -> C (c \Scaling_E x))
+  (Forall (x : Vec E) (n : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec E) * Both (C y) (IsNear K E e y x)))) -> C x)) ;
+# L x is in C for x in C.
+# Example: L x = 2 x.
+# Counterexample: L x = -x on the line, with the numbers x >= 0.
+abbrevFm KeepsCone (L : Fun K E E) := (Forall (x : Vec E) (p : C x) -> C (L x)) ;
+# L x <= L' x for x in C, that is, L' x - L x is in C.
+# Example: L x = x and L' x = 2 x.
+# Counterexample: L x = 2 x and L' x = x on the line.
+abbrevFm IsBelowOn (L L' : Fun K E E) := (Forall (x : Vec E) (p : C x) -> C (L' x -_E L x)) ;
+Section (k : IsClosedCone K E C) ;
+Schema cone_sum (x y : Vec E) (p : C x) (q : C y) : C (x +_E y) := ((fst k) x y p q) ;
+Schema cone_multiple (c : Scalar) (c0 : 0 <= c) (x : Vec E) (p : C x) : C (c \Scaling_E x) := ((fst (snd k)) c c0 x p) ;
+Schema cone_limit (x : Vec E) (n : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec E) * Both (C y) (IsNear K E e y x)))) : C x := ((snd (snd k)) x n) ;
+Section (V : Fun K E E) (M h : Scalar) (h0 : 0 <= h) (l : h * M <= 1) (m : (Forall (x : Vec E) (p : C x) -> C (M \Scaling_E x -_E V x))) ;
+Schema split_first_step (x y : Vec E) : (1 - h * M) \Scaling_E x +_E h \Scaling_E (M \Scaling_E x -_E y) =_E x -_E h \Scaling_E y :=
+  calc (1 - h * M) \Scaling_E x +_E h \Scaling_E (M \Scaling_E x -_E y)
+    =_E 1 \Scaling_E x -_E (h * M) \Scaling_E x +_E h \Scaling_E (M \Scaling_E x -_E y)     by sub_scaled K E 1 (h * M) x
+    =_E x -_E (h * M) \Scaling_E x +_E h \Scaling_E (M \Scaling_E x -_E y)                 by one_scaled K E x
+    =_E x -_E (h * M) \Scaling_E x +_E (h \Scaling_E (M \Scaling_E x) -_E h \Scaling_E y)   by scaled_sub K E h (M \Scaling_E x) y
+    =_E x -_E (h * M) \Scaling_E x +_E ((h * M) \Scaling_E x -_E h \Scaling_E y)            by sym mul_scaled K E h M x
+    =_E x -_E h \Scaling_E y                                                            by algebra ;
+Schema first_step_positive : KeepsCone K E C ((firstStep K E V) h) :=
+  (fn (x : Vec E) (p : C x) => (transport (Vec E) (z. C z) ((1 - h * M) \Scaling_E x +_E h \Scaling_E (M \Scaling_E x -_E V x)) (x -_E h \Scaling_E (V x)) (split_first_step K E C k V M h h0 l m x (V x))
+    (cone_sum K E C k ((1 - h * M) \Scaling_E x) (h \Scaling_E (M \Scaling_E x -_E V x)) (cone_multiple K E C k (1 - h * M) (fsub_nonneg K (h * M) 1 l) x p) (cone_multiple K E C k h h0 (M \Scaling_E x -_E V x) (m x p))))) ;
+End ;
+Schema steps_positive_on (F : Fun K E E) (f : KeepsCone K E C F) (x : Vec E) (p : C x) (n : Nat) : C ((iterates K E F x) n) := (nat_rec (n. C ((iterates K E F x) n)) p (n. r. (f ((iterates K E F x) n) r)) n) ;
+Schema split_gap (F F' : Fun K E E) (lF : IsLinear K E E F) (y y' : Vec E) : F (y -_E y') +_E (F y' -_E F' y') =_E F y -_E F' y' :=
+  (eq_trans (Vec E) (F (y -_E y') +_E (F y' -_E F' y')) ((F y -_E F y') +_E (F y' -_E F' y')) (F y -_E F' y') (eq_map (Vec E) (Vec E) (z. z +_E (F y' -_E F' y')) (F (y -_E y')) (F y -_E F y') (linear_sub K E E F lF y y'))
+    (calc (F y -_E F y') +_E (F y' -_E F' y') =_E F y -_E F' y' by algebra)) ;
+# F' <= F on C gives F'^n x <= F^n x
+Schema steps_ordered (F F' : Fun K E E) (lF : IsLinear K E E F) (f : KeepsCone K E C F) (f' : KeepsCone K E C F') (o : IsBelowOn K E C F' F) (x : Vec E) (p : C x) (n : Nat) : C ((iterates K E F x) n -_E (iterates K E F' x) n) :=
+  (nat_rec (n. C ((iterates K E F x) n -_E (iterates K E F' x) n))
+    (transport (Vec E) (z. C z) (0 \Scaling_E x) (x -_E x) (eq_trans (Vec E) (0 \Scaling_E x) 0_E (x -_E x) (zero_scaled K E x) (calc 0_E =_E x -_E x by algebra)) (cone_multiple K E C k 0 (fle_refl K 0) x p))
+    (n. r. (transport (Vec E) (z. C z) (F ((iterates K E F x) n -_E (iterates K E F' x) n) +_E (F ((iterates K E F' x) n) -_E F' ((iterates K E F' x) n))) (F ((iterates K E F x) n) -_E F' ((iterates K E F' x) n))
+      (split_gap K E C k F F' lF ((iterates K E F x) n) ((iterates K E F' x) n))
+      (cone_sum K E C k (F ((iterates K E F x) n -_E (iterates K E F' x) n)) (F ((iterates K E F' x) n) -_E F' ((iterates K E F' x) n)) (f ((iterates K E F x) n -_E (iterates K E F' x) n) r)
+        (o ((iterates K E F' x) n) (steps_positive_on K E C k F' f' x p n))))) n) ;
+Section (P : TimeFamily K E) (lP : FamilyLinear K E P) (kP : (Forall (t : Scalar) (t0 : 0 <= t) -> KeepsCone K E C (P t))) (V V' : Fun K E E) (h : Scalar) (h0 : 0 <= h) (o : IsBelowOn K E C V V') ;
+Schema step_gap (x y y' : Vec E) : h \Scaling_E (y' -_E y) =_E (x -_E h \Scaling_E y) -_E (x -_E h \Scaling_E y') :=
+  (eq_trans (Vec E) (h \Scaling_E (y' -_E y)) (h \Scaling_E y' -_E h \Scaling_E y) ((x -_E h \Scaling_E y) -_E (x -_E h \Scaling_E y')) (scaled_sub K E h y' y) (calc h \Scaling_E y' -_E h \Scaling_E y =_E (x -_E h \Scaling_E y) -_E (x -_E h \Scaling_E y') by algebra)) ;
+# V <= V' gives P(h) (1 - h V') <= P(h) (1 - h V)
+Schema split_steps_ordered : IsBelowOn K E C ((splitStep K E P (firstStep K E V')) h) ((splitStep K E P (firstStep K E V)) h) :=
+  (fn (x : Vec E) (p : C x) => (transport (Vec E) (z. C z) ((P h) (h \Scaling_E (V' x -_E V x))) ((P h) (x -_E h \Scaling_E (V x)) -_E (P h) (x -_E h \Scaling_E (V' x)))
+    (eq_trans (Vec E) ((P h) (h \Scaling_E (V' x -_E V x))) ((P h) ((x -_E h \Scaling_E (V x)) -_E (x -_E h \Scaling_E (V' x)))) ((P h) (x -_E h \Scaling_E (V x)) -_E (P h) (x -_E h \Scaling_E (V' x)))
+      (eq_map (Vec E) (Vec E) (z. (P h) z) (h \Scaling_E (V' x -_E V x)) ((x -_E h \Scaling_E (V x)) -_E (x -_E h \Scaling_E (V' x))) (step_gap K E C k P lP kP V V' h h0 o x (V x) (V' x)))
+      (linear_sub K E E (P h) (lP h) (x -_E h \Scaling_E (V x)) (x -_E h \Scaling_E (V' x))))
+    (kP h h0 (h \Scaling_E (V' x -_E V x)) (cone_multiple K E C k h h0 (V' x -_E V x) (o x p))))) ;
+End ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) ;
+open normed_signs K ;
+Section (C : (Pi (x : (el (vecs E))) -> prop)) (k : IsClosedCone K E C) (P : TimeFamily K E) (lP : FamilyLinear K E P) (kP : (Forall (t : Scalar) (t0 : 0 <= t) -> KeepsCone K E C (P t))) (M : Scalar) (M0 : 0 <= M) (b : Scalar) ;
+let F V := (splitStep K E P (firstStep K E V)) ;
+let below V := (Forall (x : Vec E) (p : C x) -> C (M \Scaling_E x -_E V x)) ;
+Schema split_step_positive (V : Fun K E E) (m : below V) (h : Scalar) (h0 : 0 <= h) (l : h * M <= 1) : KeepsCone K E C ((F V) h) :=
+  (fn (x : Vec E) (p : C x) => (kP h h0 (((firstStep K E V) h) x) ((first_step_positive K E C k V M h h0 l m) x p))) ;
+# the steps t/(n + 1) with t <= b are short for all large n
+Schema steps_short : Eventually (n. (Forall (t : Scalar) (i : t <= b) -> stepOf K t n * M <= 1)) :=
+  (exists_elim (z. s. (eventually_map (n. (Forall (t : Scalar) (i : t <= b) -> stepOf K t n <= z)) (n. (Forall (t : Scalar) (i : t <= b) -> stepOf K t n * M <= 1))
+    (n. r. (fn (t : Scalar) (i : t <= b) => (fle_trans K (stepOf K t n * M) (z * M) 1 (fmul_le_right K (stepOf K t n) z M M0 (r t i)) (snd (snd s))))) (steps_get_small em K complete b z (fst s)))) (small_factor K M 1 M0 (fzero_lt_one K))) ;
+Section (V : Fun K E E) (m : below V) (T : TimeFamily K E) (x : Vec E) (p : C x) (f : ProductFormula K E (F V) T b x) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) ;
+let u n := ((iterates K E ((F V) (stepOf K t n)) x) (succ n)) ;
+Schema positive_from_formula : C ((T t) x) :=
+  (cone_limit K E C k ((T t) x) (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (n. r. (exists_intro (y. Both (C y) (IsNear K E e y ((T t) x))) (u n)
+    (both (C (u n)) (IsNear K E e (u n) ((T t) x)) (steps_positive_on K E C k ((F V) (stepOf K t n)) (split_step_positive em K E complete C k P lP kP M M0 b V m (stepOf K t n) (step_nonneg K t t0 n) ((fst r) t tb)) x p (succ n)) ((snd r) t t0 tb))))
+    (holds_somewhere (n. Both (Forall (t : Scalar) (i : t <= b) -> stepOf K t n * M <= 1) (Forall (t : Scalar) (t0 : 0 <= t) (i : t <= b) -> IsNear K E e ((iterates K E ((F V) (stepOf K t n)) x) (succ n)) ((T t) x)))
+      (eventually_both (n. (Forall (t : Scalar) (i : t <= b) -> stepOf K t n * M <= 1)) (n. (Forall (t : Scalar) (t0 : 0 <= t) (i : t <= b) -> IsNear K E e ((iterates K E ((F V) (stepOf K t n)) x) (succ n)) ((T t) x))) (steps_short em K E complete C k P lP kP M M0 b) (f e e0)))))) ;
+Section (lV : FamilyLinear K E (firstStep K E V)) (V' : Fun K E E) (m' : below V') (o : IsBelowOn K E C V V') (T' : TimeFamily K E) (f' : ProductFormula K E (F V') T' b x) ;
+let u' n := ((iterates K E ((F V') (stepOf K t n)) x) (succ n)) ;
+Schema first_steps_ordered (n : Nat) (l : stepOf K t n * M <= 1) : C (u n -_E u' n) :=
+  (steps_ordered K E C k ((F V) (stepOf K t n)) ((F V') (stepOf K t n)) (linear_compose K E E E (P (stepOf K t n)) ((firstStep K E V) (stepOf K t n)) (lP (stepOf K t n)) (lV (stepOf K t n)))
+    (split_step_positive em K E complete C k P lP kP M M0 b V m (stepOf K t n) (step_nonneg K t t0 n) l) (split_step_positive em K E complete C k P lP kP M M0 b V' m' (stepOf K t n) (step_nonneg K t t0 n) l)
+    (split_steps_ordered K E C k P lP kP V V' (stepOf K t n) (step_nonneg K t t0 n) o) x p (succ n)) ;
+Schema ordered_from_formula : C ((T t) x -_E (T' t) x) :=
+  (cone_limit K E C k ((T t) x -_E (T' t) x) (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (n. r. (exists_intro (y. Both (C y) (IsNear K E e y ((T t) x -_E (T' t) x))) (u n -_E u' n)
+    (both (C (u n -_E u' n)) (IsNear K E e (u n -_E u' n) ((T t) x -_E (T' t) x)) (first_steps_ordered em K E complete C k P lP kP M M0 b V m T x p f t t0 tb lV V' m' o T' f' n ((fst r) t tb))
+      (near_less K E (half * e + half * e) e (fle_of_eq K (half * e + half * e) e (fhalf_sum K e)) (u n -_E u' n) ((T t) x -_E (T' t) x) (near_difference K E (half * e) (half * e) (u n) ((T t) x) (u' n) ((T' t) x) ((fst (snd r)) t t0 tb) ((snd (snd r)) t t0 tb))))))
+    (holds_somewhere (n. Both (Forall (t : Scalar) (i : t <= b) -> stepOf K t n * M <= 1) (Both (Forall (t : Scalar) (t0 : 0 <= t) (i : t <= b) -> IsNear K E (half * e) ((iterates K E ((F V) (stepOf K t n)) x) (succ n)) ((T t) x)) (Forall (t : Scalar) (t0 : 0 <= t) (i : t <= b) -> IsNear K E (half * e) ((iterates K E ((F V') (stepOf K t n)) x) (succ n)) ((T' t) x))))
+      (eventually_both (n. (Forall (t : Scalar) (i : t <= b) -> stepOf K t n * M <= 1)) (n. Both (Forall (t : Scalar) (t0 : 0 <= t) (i : t <= b) -> IsNear K E (half * e) ((iterates K E ((F V) (stepOf K t n)) x) (succ n)) ((T t) x)) (Forall (t : Scalar) (t0 : 0 <= t) (i : t <= b) -> IsNear K E (half * e) ((iterates K E ((F V') (stepOf K t n)) x) (succ n)) ((T' t) x))) (steps_short em K E complete C k P lP kP M M0 b)
+        (eventually_both (n. (Forall (t : Scalar) (t0 : 0 <= t) (i : t <= b) -> IsNear K E (half * e) ((iterates K E ((F V) (stepOf K t n)) x) (succ n)) ((T t) x))) (n. (Forall (t : Scalar) (t0 : 0 <= t) (i : t <= b) -> IsNear K E (half * e) ((iterates K E ((F V') (stepOf K t n)) x) (succ n)) ((T' t) x))) (f (half * e) (fhalf_of_pos K e e0)) (f' (half * e) (fhalf_of_pos K e e0)))))))) ;
+End ;
+End ;
+End ;
+End ;

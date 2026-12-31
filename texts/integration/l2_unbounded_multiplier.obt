@@ -1,0 +1,319 @@
+# texts/integration/l2_unbounded_multiplier.obt
+# The multiplication A : f -> V f by a measurable real function V on the space L^2, where V need not be bounded. Its domain is the set of all f in L^2 for which
+# V f is in L^2. From chapter 1 of the author's thesis on Schroedinger operators (#19), theorem "Spectrum of a multiplication operator", step 1, for real V.
+#
+#   MultiplierGraph V            the graph of A: x is the class of some f and z that of V f, where both are in L^2
+#   multiplier_graph_symmetric   <A x, y> = <x, A y>
+#   multiplier_graph_adjoint     if <w, A x> = <v, x> for all x in the domain, then w is in the domain and A w = v
+#   multiplier_graph_selfadjoint so A is self-adjoint
+# That its domain is dense is multiplier_domain_dense in l2_multiplier_spectrum.obt.
+#
+# The proof of the adjoint is that of the thesis: test with functions that are 0 where |V| is large. The thesis takes the functions 1_E g, where E is the set
+# with |V| <= n. Here the factor is cut n V = max(0, n - |V|), which is measurable at once and not 0 where |V| < n. Then cut n V and (cut n V) V are bounded, so
+# (cut n V) V f = (cut n V) h outside of a null set, where f and h have the classes w and v. This holds for each n, so V f = h outside of a null set.
+# [WHY] No imaginary number is used, so this holds for real scalars too.
+# Letters and premises: as in l2_multiplier.obt; in addition co : every constant function is measurable. For X = K^n this is bump_constant_measurable.
+use "l2_multiplier.obt";
+use "../functional_analysis/imaginary_unit.obt";
+use "../functional_analysis/unbounded_selfadjoint.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+# The number max(0, n - |v|).
+# Example: n = 5 and v = -2 give 3.
+abbrevTerm cut (n v : Scalar) : Scalar := fmax K 0 (n - |v|) ;
+Schema cut_nonneg (n v : Scalar) : 0 <= cut K n v := (fle_max_left K 0 (n - |v|)) ;
+Schema cut_below (n v : Scalar) (n0 : 0 <= n) : cut K n v <= n :=
+  (fmax_le K 0 (n - |v|) n n0
+    (fsub_le_of_le_add K n (|v|) n (fle_eq K (n + 0) n (n + |v|) (|v| + n) (calc n + 0 = n by algebra) (calc n + |v| = |v| + n by algebra)
+      (fle_add_both K n n 0 (|v|) (fle_refl K n) (fabs_nonneg K v))))) ;
+Schema cut_bounded (n v : Scalar) (n0 : 0 <= n) : |cut K n v| <= n :=
+  (fle_eq K (cut K n v) (|cut K n v|) n n (eq_sym Scalar (|cut K n v|) (cut K n v) (fabs_of_nonneg K (cut K n v) (cut_nonneg K n v))) (refl n)
+    (cut_below K n v n0)) ;
+Schema cut_zero (n v : Scalar) (h : n <= |v|) : cut K n v = 0 :=
+  (fle_antisym K (cut K n v) 0
+    (fmax_le K 0 (n - |v|) 0 (fle_refl K 0)
+      (fsub_le_of_le_add K n (|v|) 0 (fle_eq K n n (|v|) (|v| + 0) (refl n) (calc |v| = |v| + 0 by algebra) h)))
+    (cut_nonneg K n v)) ;
+# |(cut n v) v| <= n n
+Schema cut_product_bounded (n v : Scalar) (n0 : 0 <= n) : |cut K n v * v| <= n * n :=
+  (or_elim (n <= |v|) (|v| <= n) (|cut K n v * v| <= n * n)
+    (h. (fle_eq K 0 (|cut K n v * v|) (n * n) (n * n)
+        (calc 0 = |0|              by sym fabs_zero K
+          = |0 * v|  by algebra
+          = |cut K n v * v|        by sym cut_zero K n v h)
+        (refl (n * n)) (fsquare_nonneg K n)))
+    (h. (product_abs_below K (cut K n v) v n n (cut_bounded K n v n0) h))
+    (fle_total K n (|v|))) ;
+Schema cut_not_zero (n v : Scalar) (h : |v| < n) : cut K n v ≠ 0 :=
+  (fpos_ne_zero K (cut K n v) (flt_le_trans K 0 (n - |v|) (cut K n v) (fsub_pos K (|v|) n h) (fle_max_right K 0 (n - |v|)))) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# a vector is given by its products with all vectors
+Schema products_determine (a b : Vec) (h : (Forall (u : Vec) -> inner a u =_C inner b u)) : a = b :=
+  (group_sub_zero (vectors E) a b
+    (ip_definite E (vsub E a b)
+      (calc inner (vsub E a b) (vsub E a b)
+        =_C inner a (vsub E a b) -_C inner b (vsub E a b)  by inner_sub_left E a b (vsub E a b)
+        =_C inner b (vsub E a b) -_C inner b (vsub E a b)  by h (vsub E a b) at inner a (vsub E a b)
+        =_C 0_C                                            by group_neg_right C (inner b (vsub E a b))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open l2_signs Z X L I rpart ipart ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+
+# c u = c v gives u = v for a real c other than 0
+Schema real_factor_cancels (c : Scalar) (n : c ≠ 0) (u v : Complex) (e : complex c *_Z u =_Z complex c *_Z v) : u =_Z v :=
+  (parts_equal Z rpart ipart join p u v
+    (fmul_cancel K c (rpart u) (rpart v) n
+      (eq_trans Scalar (c * (rpart u)) (rpart (complex c *_Z u)) (c * (rpart v))
+        (eq_sym Scalar (rpart (complex c *_Z u)) (c * (rpart u)) (real_times_real_part Z rpart ipart join p c u))
+        (eq_trans Scalar (rpart (complex c *_Z u)) (rpart (complex c *_Z v)) (c * (rpart v))
+          (eq_map Complex Scalar (z. (rpart z)) (complex c *_Z u) (complex c *_Z v) e)
+          (real_times_real_part Z rpart ipart join p c v))))
+    (fmul_cancel K c (ipart u) (ipart v) n
+      (eq_trans Scalar (c * (ipart u)) (ipart (complex c *_Z u)) (c * (ipart v))
+        (eq_sym Scalar (ipart (complex c *_Z u)) (c * (ipart u)) (real_times_imag_part Z rpart ipart join p c u))
+        (eq_trans Scalar (ipart (complex c *_Z u)) (ipart (complex c *_Z v)) (c * (ipart v))
+          (eq_map Complex Scalar (z. (ipart z)) (complex c *_Z u) (complex c *_Z v) e)
+          (real_times_imag_part Z rpart ipart join p c v))))) ;
+
+# (c v) u = c (v u) for real c and v
+Schema real_factors_split (c v : Scalar) (u : Complex) : complex (c * v) *_Z u =_Z complex c *_Z (complex v *_Z u) :=
+  (calc complex (c * v) *_Z u
+    =_Z complex c *_Z complex v *_Z u    by real_product_law Z c v
+    =_Z complex c *_Z (complex v *_Z u)  by rmul_assoc (cf_ring Z) (complex c) (complex v) u) ;
+
+
+# f = g outside of a null set gives g = f outside of one
+Schema functions_same_flip (f g : Fun) (e : ((Same f) g)) : ((Same g) f) :=
+  (null_subset K X L I (fn (x : X) => (Not (Id Number (f x) (g x)))) e (fn (x : X) => (Not (Id Number (g x) (f x))))
+    (fn (x : X) (n : (Not (Id Number (g x) (f x)))) (i : (Id Number (f x) (g x))) => (n (eq_sym Number (f x) (g x) i)))) ;
+
+# ---- the graph on the space L^2 ----
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))))
+  (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z)))))
+  (pr : (SimpleProducts (cf_reals Z) X L)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup)
+  (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z X L I rpart ipart G m B Q R)) ;
+let Vec := (el G) ;
+let Mul W := (mulReal Z X W) ;
+
+# each vector is the class of some f, and each f in L^2 has a class
+Schema class_has_function (v : Vec) : (Exists (f : Fun) * (Both (InL2 f) ((R f) v))) := ((fst (fst s)) v) ;
+Schema function_has_class (f : Fun) (a : (InL2 f)) : (Exists (v : Vec) * ((R f) v)) := ((fst (snd (fst s))) f a) ;
+
+# <V f, g> = <f, V g> for the classes
+Schema multiplied_products (V : (NumFun K X)) (f g : Fun) (a : (InL2 f)) (b : (InL2 g)) (a' : (InL2 ((Mul V) f))) (b' : (InL2 ((Mul V) g)))
+    (x x' y y' : Vec) (i : ((R f) x)) (i' : ((R ((Mul V) f)) x')) (j : ((R g) y)) (j' : ((R ((Mul V) g)) y')) : (Id Number ((B x') y) ((B x) y')) :=
+  (eq_sym Number ((B x) y') ((B x') y)
+    (l2_inner Z X L I rpart ipart l G m B Q R s f a x i ((Mul V) g) b' y' j' ((B x') y)
+      (l2_multiplied_symmetric em Z complete X L I w rpart ipart join p V f g ((B x') y) ((fst (snd s)) ((Mul V) f) g a' b x' y i' j)))) ;
+
+Section (V : (NumFun (cf_reals Z) X)) ;
+
+# x is the class of some f and z that of V f, where f and V f are in L^2.
+# Example: on L^2(K) with V(t) = t: f(t) = 1/(1 + t^2) and t/(1 + t^2).
+# Counterexample: for the same V the class of f(t) = 1/(1 + |t|) has no z, as t/(1 + |t|) is not in L^2.
+abbrevTerm MultiplierGraph : (Pi (x z : (el G)) -> prop) :=
+  (fn (x z : (el G)) => (Exists (f : (ComplexFun Z X)) * (Both (Both (InL2 f) (InL2 ((Mul V) f))) (Both ((R f) x) ((R ((Mul V) f)) z))))) ;
+
+let Graph := (MultiplierGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V) ;
+
+# the class of a function h that is equal to V f outside of a null set is the value at that of f
+Schema multiplier_pair (f h : Fun) (a : (InL2 f)) (b : (InL2 h)) (e : ((Same h) ((Mul V) f))) (x z : Vec)
+  (u : ((R f) x)) (v : ((R h) z)) : ((Graph x) z) :=
+  proof
+    have c : (InL2 ((Mul V) f)) by (l2_same_outside em Z complete X L I w rpart ipart join p h b ((Mul V) f) e)
+    obtain (z' : Vec) where v' by (function_has_class em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s ((Mul V) f) c)
+    have i : (Id Vec z' z) by
+      (l2_vectors_equal Z X L I rpart ipart l G m B Q R s ((Mul V) f) c z' v' h b z v
+         (functions_same_flip em Z complete X L I w rpart ipart join p h ((Mul V) f) e))
+    have v2 : ((R ((Mul V) f)) z) by (transport Vec (y. ((R ((Mul V) f)) y)) z' z i v')
+    show (Exists (f : Fun) * (Both (Both (InL2 f) (InL2 ((Mul V) f))) (Both ((R f) x) ((R ((Mul V) f)) z)))) with f by
+      (both (Both (InL2 f) (InL2 ((Mul V) f))) (Both ((R f) x) ((R ((Mul V) f)) z))
+         (both (InL2 f) (InL2 ((Mul V) f)) a c) (both ((R f) x) ((R ((Mul V) f)) z) u v2))
+  qed ;
+
+Section (q : (SpaceLaws Z G m B Q)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+
+Schema multiplier_graph_symmetric : (SymmetricGraph Space Graph) :=
+  (fn (w' v : Vec) (a : ((Graph w') v)) (x z : Vec) (b : ((Graph x) z)) =>
+    (exists_elim (f. i. (exists_elim (g. j.
+        (eq_sym Number ((B v) x) ((B w') z)
+          (multiplied_products em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V f g (fst (fst i))
+             (fst (fst j)) (snd (fst i)) (snd (fst j)) w' v x z
+            (fst (snd i)) (snd (snd i)) (fst (snd j)) (snd (snd j)))))
+      b)) a)) ;
+End ;
+
+# ---- the functions max(0, N - |V|) and max(0, N - |V|) V ----
+Section (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c))))
+  (mV : (IsMeasurable (cf_reals Z) X L I V)) (N : (rel (ring (cf_reals Z))))
+  (N0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) N)) ;
+let Cut := (fn (x : X) => (cut K N (V x))) ;
+let P := (fn (x : X) => ((cut K N (V x)) * (V x))) ;
+let Never := (fn (x : X) => False) ;
+
+Schema cut_measurable : (IsMeasurable K X L I Cut) :=
+  (measurable_max em K complete X L I w cc un uc (fn (x : X) => 0) (co 0) (fn (x : X) => (rsub (ring K) N (fabs K (V x))))
+    (measurable_difference em K complete X L I w cc un uc (fn (x : X) => N) (co N) (fn (x : X) => (fabs K (V x)))
+       (measurable_abs em K complete X L I w cc un uc V mV))) ;
+Schema cut_in (f : Fun) (a : (InL2 f)) : (InL2 ((Mul Cut) f)) :=
+  (l2_multiplied_in em Z complete X L I w rpart ipart join p Cut Never (null_empty K X L I w) cc un uc pr
+     (cut_measurable em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0) N
+    (fn (x : X) (n : (Not False)) => (cut_bounded K N (V x) N0)) f a) ;
+Schema cut_product_in (f : Fun) (a : (InL2 f)) : (InL2 ((Mul P) f)) :=
+  (l2_multiplied_in em Z complete X L I w rpart ipart join p P Never (null_empty K X L I w) cc un uc pr
+    (measurable_product em K complete X L I w cc un uc pr Cut
+       (cut_measurable em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0) V mV) (N * N)
+    (fn (x : X) (n : (Not False)) => (cut_product_bounded K N (V x) N0)) f a) ;
+
+# the class of Cut g is in the domain, and its value is that of P g
+Schema cut_pair (g : Fun) (a : (InL2 g)) (y z : Vec) (i : ((R ((Mul Cut) g)) y)) (j : ((R ((Mul P) g)) z)) : ((Graph y) z) :=
+  (multiplier_pair em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V ((Mul Cut) g) ((Mul P) g)
+     (cut_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 g a)
+     (cut_product_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 g a)
+    (same_everywhere Z X L I w ((Mul P) g) ((Mul V) ((Mul Cut) g))
+      (fn (x : X) => (eq_trans Number (((Mul P) g) x) (complex (Cut x) *_Z (complex (V x) *_Z (g x))) (((Mul V) ((Mul Cut) g)) x)
+        (real_factors_split em Z complete X L I w rpart ipart join p (Cut x) (V x) (g x))
+        (ring_mul_left_comm (cf_ring Z) (complex (Cut x)) (complex (V x)) (g x)))))
+    y z i j) ;
+
+# In the next three lemmas w' is the class of f and v that of h, and v is the value of the adjoint at w'; c is the class of P f and d that of Cut h.
+Section (w' v : (el G))
+  (a : (Forall (x z : (el G)) (g : ((Graph x) z)) -> (Id (rel (cf_ring Z)) ((B w') z) ((B v) x))))
+  (f h : (ComplexFun Z X)) (f2 : ((IsL2 Z X L I rpart ipart) f)) (h2 : ((IsL2 Z X L I rpart ipart) h))
+  (i : ((R f) w')) (j : ((R h) v)) ;
+
+Section (c d : (el G)) (c1 : ((R ((mulReal Z X (fn (x : X) => ((cut K N (V x)) * (V x)))) f)) c))
+  (d1 : ((R ((mulReal Z X (fn (x : X) => (cut K N (V x)))) h)) d)) ;
+Schema cut_products_at (u : Vec) (g : Fun) (g2 : (InL2 g)) (r : ((R g) u)) (y z : Vec) (y1 : ((R ((Mul Cut) g)) y)) (z1 : ((R ((Mul P) g)) z))
+    : (Id Number ((B c) u) ((B d) u)) :=
+  (eq_trans Number ((B c) u) ((B w') z) ((B d) u)
+    (multiplied_products em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s P f g f2 g2
+       (cut_product_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 f f2)
+       (cut_product_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 g g2) w' c u z
+       i c1 r z1)
+    (eq_trans Number ((B w') z) ((B v) y) ((B d) u)
+      (a y z (cut_pair em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 g g2 y z y1 z1))
+      (eq_sym Number ((B d) u) ((B v) y)
+        (multiplied_products em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s Cut h g h2 g2
+           (cut_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 h h2)
+           (cut_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 g g2) v d u y j d1
+           r y1)))) ;
+Schema cut_products (u : Vec) : (Id Number ((B c) u) ((B d) u)) :=
+  (exists_elim (g. g1. (exists_elim (y. y1. (exists_elim (z. z1.
+        (cut_products_at em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 w' v a f h f2
+           h2 i j c d c1 d1 u g (fst g1) (snd g1) y z y1 z1))
+      (function_has_class em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s ((Mul P) g)
+         (cut_product_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 g
+            (fst g1)))))
+    (function_has_class em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s ((Mul Cut) g)
+       (cut_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 g (fst g1)))))
+    (class_has_function em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s u)) ;
+Schema cut_functions_same (q : (SpaceLaws Z G m B Q)) : ((Same ((Mul P) f)) ((Mul Cut) h)) :=
+  (l2_functions_same Z X L I rpart ipart l G m B Q R s ((Mul P) f)
+     (cut_product_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 f f2) d
+    (transport Vec (y. ((R ((Mul P) f)) y)) c d
+      (products_determine (mkInnerProductSpace Z G m B Q q) c d
+         (fn (u : Vec) =>
+            (cut_products em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 w' v a f h
+               f2 h2 i j c d c1 d1 u))) c1)
+    ((Mul Cut) h) (cut_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 h h2) d1) ;
+End ;
+
+# P f = Cut h outside of a null set
+Schema cut_adjoint (q : (SpaceLaws Z G m B Q)) : ((Same ((Mul P) f)) ((Mul Cut) h)) :=
+  (exists_elim
+     (c. c1.
+        (exists_elim
+           (d. d1.
+              (cut_functions_same em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 w' v
+                 a f h f2 h2 i j c d c1 d1 q))
+      (function_has_class em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s ((Mul Cut) h)
+         (cut_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 h h2))))
+    (function_has_class em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s ((Mul P) f)
+       (cut_product_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 f f2))) ;
+End ;
+
+End ;
+
+# ---- A is self-adjoint ----
+Section (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c))))
+  (mV : (IsMeasurable (cf_reals Z) X L I V)) (q : (SpaceLaws Z G m B Q)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+
+# where |V x| < n, the equality of P f and W h at x gives V f = h at x
+Schema cut_cancels (n : Nat) (x : X) (k : |V x| < (fnat K n)) (f h : Fun)
+    (e :
+       (Id Number (((mulReal Z X (fn (x : X) => ((cut K (fnat K n) (V x)) * (V x)))) f) x)
+          (((mulReal Z X (fn (x : X) => (cut K (fnat K n) (V x)))) h) x)))
+    : (Id Number (h x) (((Mul V) f) x)) :=
+  (eq_sym Number (((Mul V) f) x) (h x)
+    (real_factor_cancels em Z complete X L I w rpart ipart join p (cut K (fnat K n) (V x)) (cut_not_zero K (fnat K n) (V x) k) (((Mul V) f) x) (h x)
+      (eq_trans Number (complex (cut K (fnat K n) (V x)) *_Z (complex (V x) *_Z (f x)))
+         (complex ((cut K (fnat K n) (V x)) * (V x)) *_Z (f x)) (complex (cut K (fnat K n) (V x)) *_Z (h x))
+        (eq_sym Number (complex ((cut K (fnat K n) (V x)) * (V x)) *_Z (f x)) (complex (cut K (fnat K n) (V x)) *_Z (complex (V x) *_Z (f x)))
+          (real_factors_split em Z complete X L I w rpart ipart join p (cut K (fnat K n) (V x)) (V x) (f x)))
+        e))) ;
+
+Schema multiplier_graph_adjoint (w' v : Vec) (a : ((AdjointGraph Space Graph) w' v)) : ((Graph w') v) :=
+  (exists_elim (f. i. (exists_elim (h. j.
+      (multiplier_pair em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V f h (fst i) (fst j)
+        (null_subset K X L I
+          (fn (x : X) =>
+             (Exists (n : Nat) *
+                (Not
+                   (Id Number (((mulReal Z X (fn (x : X) => ((cut K (fnat K n) (V x)) * (V x)))) f) x)
+                      (((mulReal Z X (fn (x : X) => (cut K (fnat K n) (V x)))) h) x)))))
+          (null_union em K complete X L I w cc
+            (fn (n : Nat) (x : X) =>
+               (Not
+                  (Id Number (((mulReal Z X (fn (x : X) => ((cut K (fnat K n) (V x)) * (V x)))) f) x)
+                     (((mulReal Z X (fn (x : X) => (cut K (fnat K n) (V x)))) h) x))))
+            (fn (n : Nat) =>
+               (cut_adjoint em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV (fnat K n)
+                  (fnat_nonneg K n) w' v a f h (fst i) (fst j) (snd i) (snd j) q)))
+          (fn (x : X) => (Not (Id Number (h x) (((Mul V) f) x))))
+          (fn (x : X) (no : (Not (Id Number (h x) (((Mul V) f) x)))) =>
+            (exists_elim
+               (n. k.
+                  (exists_intro
+                     (n.
+                        (Not
+                           (Id Number (((mulReal Z X (fn (x : X) => ((cut K (fnat K n) (V x)) * (V x)))) f) x)
+                              (((mulReal Z X (fn (x : X) => (cut K (fnat K n) (V x)))) h) x)))) n
+                (fn
+                   (e :
+                      (Id Number (((mulReal Z X (fn (x : X) => ((cut K (fnat K n) (V x)) * (V x)))) f) x)
+                         (((mulReal Z X (fn (x : X) => (cut K (fnat K n) (V x)))) h) x))) =>
+                  (no (cut_cancels em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV q n x k f h e)))))
+              (archimedean em (mkCompleteOrderedField K complete) (|V x|)))))
+        w' v (snd i) (snd j)))
+    (class_has_function em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s v))) (class_has_function em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s w')) ;
+
+# The multiplication by V is self-adjoint on the domain of all f with V f in L^2.
+Schema multiplier_graph_selfadjoint : (SelfAdjointGraph Space Graph) :=
+  (both (SymmetricGraph Space Graph) (Forall (w' v : Vec) (a : ((AdjointGraph Space Graph) w' v)) -> ((Graph w') v))
+    (multiplier_graph_symmetric em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V q)
+    (fn (w' v : Vec) (a : ((AdjointGraph Space Graph) w' v)) =>
+       (multiplier_graph_adjoint em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV q w' v
+          a))) ;
+End ;
+End ;
+End ;
+End ;

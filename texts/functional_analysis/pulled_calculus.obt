@@ -1,0 +1,98 @@
+# texts/functional_analysis/pulled_calculus.obt
+# Functions of a function: if Phi is the functional calculus of an operator C, and A = Phi f for a bounded continuous real f, then g -> Phi (g after f) is the functional calculus of A.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): used for Proposition 2.42; not stated there.
+#
+# How to read the names (Phi gives an operator Phi g for each real function g):
+#   afterFunction f g      the function r -> g(f(r))
+#   pulledCalculus Phi f   g -> Phi (afterFunction f g)
+# Proved:
+# - borel_after_function: if g is a Borel function, so is afterFunction f g;
+# - pulled_is_calculus: pulledCalculus Phi f has all properties of the functional calculus of A = Phi f (IsCalculusOf of calculus_unique.obt).
+use "calculus_unique.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema inside_one_more (x m : Scalar) (h : |x| <= m) : IsWithinOne K m x :=
+  proof
+    have m1 : m <= m + 1 by one_more K m
+    have a : -(m + 1) <= x by fle_eq K (-(m + 1)) (-(m + 1)) (-(-x)) x (refl (-(m + 1))) (calc -(-x) = x by algebra) (fle_neg K (-x) (m + 1) (fle_trans K (-x) (|x|) (m + 1) (fneg_le_abs K x) (fle_trans K (|x|) m (m + 1) h m1)))
+    show IsWithinOne K m x by both (-(m + 1) <= x) (x <= m + 1) a (fle_trans K x (|x|) (m + 1) (fle_abs K x) (fle_trans K (|x|) m (m + 1) h m1))
+  qed ;
+Schema flipped_difference (a b : Scalar) : -(a - b) = b - a := (calc -(a - b) = b - a by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+# See the head of the file.
+# Example: f(r) = 1/(1 + r^2) and g(r) = 2 r: the function 2/(1 + r^2).
+abbrevTerm afterFunction (g : RealFun) : RealFun := (fn (r : Real) => g (f r)) ;
+# See the head of the file.
+# Example: E = C, (Phi g) x = g(5) x and f(r) = 2 for all r: then it is g -> (x -> g(2) x).
+abbrevTerm pulledCalculus (Phi : (Pi (g : RealFun) -> Op)) : (Pi (g : RealFun) -> Op) := (fn (g : RealFun) => Phi (afterFunction E f g)) ;
+Section (kf : IsBoundedContinuous E f) ;
+Schema continuous_after_function (g : RealFun) (kg : IsBoundedContinuous E g) : IsBoundedContinuous E (afterFunction E f g) :=
+  proof
+    obtain (m : Real) where hm by snd kf
+    obtain (n : Real) where hn by snd kg
+    let q := (fn (r : Real) => g (f r))
+    let In := (fn (r : Real) => inside_one_more Reals (f r) m ((snd hm) r))
+    have h : (Forall (c : Real) -> IsEvenlyContinuous E q c) by (fn (c e : Real) (e0 : pos E e) =>
+      proof
+        obtain (d : Real) where hd by (fst kg) m e e0
+        obtain (d' : Real) where hd' by (fst kf) c d (fst hd)
+        let Close0 := (fn (t : Real) => (Forall (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R t) (l : b -_R a <=_R t) -> fabs Reals (q a -_R q b) <=_R e))
+        have w : Close0 d' by (fn (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R d') (l : b -_R a <=_R d') =>
+          proof
+            have s : fabs Reals (f a -_R f b) <=_R d by (snd hd') a b i j k l
+            have s1 : f a -_R f b <=_R d by fle_trans Reals (f a -_R f b) (fabs Reals (f a -_R f b)) d (fle_abs Reals (f a -_R f b)) s
+            have s2 : f b -_R f a <=_R d by fle_eq Reals (-_R (f a -_R f b)) (f b -_R f a) d d (flipped_difference Reals (f a) (f b)) (refl d) (fle_trans Reals (-_R (f a -_R f b)) (fabs Reals (f a -_R f b)) d (fneg_le_abs Reals (f a -_R f b)) s)
+            show fabs Reals (q a -_R q b) <=_R e by (snd hd) (f a) (f b) (In a) (In b) s1 s2
+          qed)
+        show (Exists (d : Real) * Both (pos E d) (Close0 d)) by exists_intro (d. Both (pos E d) (Close0 d)) d' (both (pos E d') (Close0 d') (fst hd') w)
+      qed)
+    show IsBoundedContinuous E (afterFunction E f g) by bounded_continuous_intro E q h n (fst hn) (fn (r : Real) => (snd hn) (f r))
+  qed ;
+# See the head of the file.
+Schema borel_after_function (g : RealFun) (hg : IsBorelFunction E g) : IsBorelFunction E (afterFunction E f g) :=
+  (borel_induction E (fn (g : RealFun) => IsBorelFunction E (afterFunction E f g)) g hg (fn (h : RealFun) (k : IsBoundedContinuous E h) => continuous_is_borel E (afterFunction E f h) (continuous_after_function E f kf h k))
+    (fn (F : (Pi (n : Nat) -> RealFun)) (h : RealFun) (b : (Forall (n : Nat) -> IsBorelFunction E (afterFunction E f (F n)))) (l : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (F n) r) (h r))) =>
+      limit_is_borel E (fn (n : Nat) => afterFunction E f (F n)) (afterFunction E f h) b (fn (r : Real) => l (f r)))) ;
+Schema bounded_borel_after (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) : IsBoundedBorel E (afterFunction E f g) m :=
+  (both (IsBorelFunction E (afterFunction E f g)) (Forall (r : Real) -> fabs Reals ((afterFunction E f g) r) <=_R m) (borel_after_function E f kf g (fst hg)) (fn (r : Real) => (snd hg) (f r))) ;
+
+Section (Phi : (Pi (g : RealFun) -> Op)) (o : RespectsOperations E Phi) (b : KeepsBounds E Phi) (l : KeepsPointLimits E Phi) (A : Op) (a : (Forall (x : Vec) -> (Phi f) x = A x)) ;
+let Psi := (pulledCalculus E f Phi) ;
+let up := (fn (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) => bounded_borel_after E f kf g m hg) ;
+Schema pulled_operations : RespectsOperations E Psi :=
+  (both (Both (Forall (w g : RealFun) (m n : Real) (hf : IsBoundedBorel E w m) (hg : IsBoundedBorel E g n) (x : Vec) -> (Psi (fn (r : Real) => w r +_R g r)) x = (Psi w) x + (Psi g) x) (Forall (w : RealFun) (m b : Real) (hf : IsBoundedBorel E w m) (x : Vec) -> (Psi (fn (r : Real) => b *_R w r)) x = complex b \Scaling (Psi w) x))
+    (Both (Forall (w g : RealFun) (m n : Real) (hf : IsBoundedBorel E w m) (hg : IsBoundedBorel E g n) (x : Vec) -> (Psi (fn (r : Real) => w r *_R g r)) x = (Psi w) ((Psi g) x)) (Both (Forall (x : Vec) -> (Psi (fn (r : Real) => 1_R)) x = x) (Forall (w : RealFun) (m : Real) (hf : IsBoundedBorel E w m) -> SymmetricOperator E (Psi w))))
+    (both (Forall (w g : RealFun) (m n : Real) (hf : IsBoundedBorel E w m) (hg : IsBoundedBorel E g n) (x : Vec) -> (Psi (fn (r : Real) => w r +_R g r)) x = (Psi w) x + (Psi g) x) (Forall (w : RealFun) (m b : Real) (hf : IsBoundedBorel E w m) (x : Vec) -> (Psi (fn (r : Real) => b *_R w r)) x = complex b \Scaling (Psi w) x)
+      (fn (g h : RealFun) (m n : Real) (hg : IsBoundedBorel E g m) (hh : IsBoundedBorel E h n) (x : Vec) => (fst (fst o)) (afterFunction E f g) (afterFunction E f h) m n (up g m hg) (up h n hh) x)
+      (fn (g : RealFun) (m b : Real) (hg : IsBoundedBorel E g m) (x : Vec) => (snd (fst o)) (afterFunction E f g) m b (up g m hg) x))
+    (both (Forall (w g : RealFun) (m n : Real) (hf : IsBoundedBorel E w m) (hg : IsBoundedBorel E g n) (x : Vec) -> (Psi (fn (r : Real) => w r *_R g r)) x = (Psi w) ((Psi g) x)) (Both (Forall (x : Vec) -> (Psi (fn (r : Real) => 1_R)) x = x) (Forall (w : RealFun) (m : Real) (hf : IsBoundedBorel E w m) -> SymmetricOperator E (Psi w)))
+      (fn (g h : RealFun) (m n : Real) (hg : IsBoundedBorel E g m) (hh : IsBoundedBorel E h n) (x : Vec) => (fst (snd o)) (afterFunction E f g) (afterFunction E f h) m n (up g m hg) (up h n hh) x)
+      (both (Forall (x : Vec) -> (Psi (fn (r : Real) => 1_R)) x = x) (Forall (w : RealFun) (m : Real) (hf : IsBoundedBorel E w m) -> SymmetricOperator E (Psi w)) (fst (snd (snd o))) (fn (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) => (snd (snd (snd o))) (afterFunction E f g) m (up g m hg))))) ;
+Schema pulled_bounds : KeepsBounds E Psi := (fn (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) => b (afterFunction E f g) m (up g m hg) x) ;
+Schema pulled_limits : KeepsPointLimits E Psi :=
+  (fn (F : (Pi (n : Nat) -> RealFun)) (g : RealFun) (m : Real) (h : (Forall (n : Nat) -> IsBoundedBorel E (F n) m)) (t : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (F n) r) (g r))) (x : Vec) (e : Real) (e0 : pos E e) =>
+    l (fn (n : Nat) => afterFunction E f (F n)) (afterFunction E f g) m (fn (n : Nat) => up (F n) m (h n)) (fn (r : Real) => t (f r)) x e e0) ;
+Schema pulled_tends_to_operator : TendsToOperator E (GraphOf E A) Psi :=
+  (fn (h : (Pi (n : Nat) -> RealFun)) (m : (Pi (n : Nat) -> Real)) (hh : (Forall (n : Nat) -> IsBoundedBorel E (h n) (m n))) (s : (Forall (n : Nat) (r : Real) -> fabs Reals ((h n) r) <=_R fabs Reals r))
+    (t : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (h n) r) r)) (x z : Vec) (k : A x = z) (e : Real) (e0 : pos E e) =>
+    proof
+      obtain (c : Real) where hc by snd kf
+      let F := (fn (n : Nat) => afterFunction E f (h n))
+      have w : (Forall (n : Nat) -> IsBoundedBorel E (F n) c) by (fn (n : Nat) => both (IsBorelFunction E (F n)) (Forall (r : Real) -> fabs Reals ((F n) r) <=_R c) (borel_after_function E f kf (h n) (fst (hh n)))
+        (fn (r : Real) => fle_trans Reals (fabs Reals ((h n) (f r))) (fabs Reals (f r)) c (s n (f r)) ((snd hc) r)))
+      have q : Eventually (n. dsq E ((Phi (F n)) x) ((Phi f) x) <=_R e) by l F f c w (fn (r : Real) => t (f r)) x e e0
+      show Eventually (n. dsq E ((Phi (F n)) x) z <=_R e) by transport Vec (v. Eventually (n. dsq E ((Phi (F n)) x) v <=_R e)) ((Phi f) x) z (eq_trans Vec ((Phi f) x) (A x) z (a x) k) q
+    qed) ;
+# See the head of the file.
+Schema pulled_is_calculus : IsCalculusOf E (GraphOf E A) (pulledCalculus E f Phi) :=
+  (both (Both (RespectsOperations E Psi) (KeepsBounds E Psi)) (Both (TendsToOperator E (GraphOf E A) Psi) (KeepsPointLimits E Psi)) (both (RespectsOperations E Psi) (KeepsBounds E Psi) (pulled_operations E f kf Phi o b l A a) (pulled_bounds E f kf Phi o b l A a))
+    (both (TendsToOperator E (GraphOf E A) Psi) (KeepsPointLimits E Psi) (pulled_tends_to_operator E f kf Phi o b l A a) (pulled_limits E f kf Phi o b l A a))) ;
+End ;
+End ;
+End ;

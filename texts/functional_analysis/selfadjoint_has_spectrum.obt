@@ -1,0 +1,105 @@
+# texts/functional_analysis/selfadjoint_has_spectrum.obt
+# The spectrum of a self-adjoint operator A on a Hilbert space with a vector different from 0 is not empty, also if A is not bounded.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the second half of Lemma 2.41. The first half, that the spectrum
+# is real, is selfadjoint_resolvent_not_real (selfadjoint_inverse.obt).
+#
+# - gaps_give_constant: if the spectral family P has a gap at each real number, P(r) = P(s) for all r and s.
+# - constant_family_trivial: P(r) x tends to x for large r and to 0 for small r, so then x = 0.
+# - selfadjoint_has_spectrum: some real number is in the spectrum of A.
+#
+# [WHY] The notes assume that the spectrum is empty, show that the spectrum of the inverse of A is {0}, and use that the norm of a bounded self-adjoint operator is
+# the largest number of its spectrum. Here the spectral family gives it at once, because a number of the resolvent set is a gap (resolvent_gives_gap).
+# Premises: excluded middle, the supremum law, unique choice, a dense domain, and a scalar s with Im s not 0, as for the spectral family itself.
+use "resolvent_and_projections.obt";
+use "../analysis/mean_value.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema near_from_above (s t d : Scalar) (h : |t - s| < d) : t <= s + d :=
+  (fle_eq K (t - s + s) t (d + s) (s + d) (calc t - s + s = t by algebra) (calc d + s = s + d by algebra)
+    (fle_add K (t - s) d s (fle_trans K (t - s) (|t - s|) d (fle_abs K (t - s)) (fst h)))) ;
+Schema near_from_below (s t d : Scalar) (h : |t - s| < d) : s - d <= t :=
+  (fle_eq K (-(t - s) + (t - d)) (s - d) (d + (t - d)) t (calc -(t - s) + (t - d) = s - d by algebra) (calc d + (t - d) = t by algebra)
+    (fle_add K (-(t - s)) d (t - d) (fle_trans K (-(t - s)) (|t - s|) d (fneg_le_abs K (t - s)) (fst h)))) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Fam := (Pi (r : Real) -> Operator E) ;
+
+# P(r) = P(s)
+# Example: P the family of A(x1, x2) = (2 x1, 3 x2), r = 2 and s = 5/2.
+# Counterexample: the same P with r = 1 and s = 2.
+abbrevFm SameProjection (P : Fam) (r s : Real) := (Forall (x : Vec) -> (P r) x = (P s) x) ;
+
+Section (P : Fam) (f : IsProjectionFamily E P) ;
+# P(t) = P(r) for r <= t <= u, if P(u) = P(r)
+Schema same_projection_between (r t u : Real) (l : r <=_R t) (m : t <=_R u) (h : SameProjection E P u r) : SameProjection E P t r :=
+  (fn (x : Vec) =>
+    (eq_trans Vec ((P t) x) ((P r) ((P t) x)) ((P r) x)
+      (eq_trans Vec ((P t) x) ((P u) ((P t) x)) ((P r) ((P t) x)) (eq_sym Vec ((P u) ((P t) x)) ((P t) x) ((snd f) t u m x)) (h ((P t) x)))
+      (family_absorbs E P f r t l x))) ;
+
+Schema gap_is_local (a : Real) (h : HasGapAt E P a) : LocallyRelated Reals (s. t. SameProjection E P s t) a :=
+  proof
+    obtain e where he by h
+    let r := (a -_R e)
+    have near : (Forall (t : Real) (n : fabs Reals (t -_R a) <_Reals e) -> SameProjection E P t r) by
+      (fn (t : Real) (n : fabs Reals (t -_R a) <_Reals e) =>
+        (same_projection_between E P f r t (a +_R e) (near_from_below Reals a t e n) (near_from_above Reals a t e n) (snd he)))
+    have here : SameProjection E P a r by
+      same_projection_between E P f r a (a +_R e) (fst (fbelow Reals a e (fst he))) (fst (fabove Reals a e (fst he))) (snd he)
+    show LocallyRelated Reals (s. t. SameProjection E P s t) a by
+      (exists_intro (d. Both (pos E d) (RelatedWithin Reals (s. t. SameProjection E P s t) a d)) e
+        (both (pos E e) (RelatedWithin Reals (s. t. SameProjection E P s t) a e) (fst he)
+          (fn (t : Real) (n : fabs Reals (t -_R a) <_Reals e) =>
+            (both (Forall (l : a <=_R t) -> SameProjection E P a t) (Forall (l : t <=_R a) -> SameProjection E P t a)
+              (fn (l : a <=_R t) (x : Vec) => eq_trans Vec ((P a) x) ((P r) x) ((P t) x) (here x) (eq_sym Vec ((P t) x) ((P r) x) ((near t n) x)))
+              (fn (l : t <=_R a) (x : Vec) => eq_trans Vec ((P t) x) ((P r) x) ((P a) x) ((near t n) x) (eq_sym Vec ((P a) x) ((P r) x) (here x)))))))
+  qed ;
+
+Schema gaps_give_constant (em : ExcludedMiddle) (sup : SupremumLaw Reals) (h : (Forall (a : Real) -> HasGapAt E P a)) (r s : Real) (l : r <=_R s) : SameProjection E P r s :=
+  (interval_chain em Reals sup (s. t. SameProjection E P s t) r s l
+    (fn (a b c : Real) (i : SameProjection E P a b) (j : SameProjection E P b c) (x : Vec) => eq_trans Vec ((P a) x) ((P b) x) ((P c) x) (i x) (j x))
+    (fn (a : Real) (u : r <=_R a) (v : a <=_R s) => gap_is_local E P f a (h a))) ;
+
+Schema constant_family_trivial (u : FadesAtEach E (familyRest E P)) (v : FadesAtEach E (familyMirror E P)) (h : (Forall (r s : Real) (l : r <=_R s) -> SameProjection E P r s)) (x : Vec) : x = 0 :=
+  (square_definite E x (fzero_of_small Reals (sqnorm x) (square_nonneg E x) (e. e0.
+    proof
+      let q := (quarterReal E e)
+      obtain (r : Real) where hr by u x q (fquarter_pos Reals e e0)
+      obtain (r' : Real) where hr' by v x q (fquarter_pos Reals e e0)
+      let a := (-_R r')
+      let s := (fmax Reals r a)
+      have big : sqnorm (vsub E x ((P s) x)) <=_R q by hr s (fle_max_left Reals r a)
+      have small : sqnorm ((P a) x) <=_R q by hr' r' (fle_refl Reals r')
+      have zero_step : (stepOf E P a s) x = 0 by
+        eq_trans Vec (vsub E ((P s) x) ((P a) x)) (vsub E ((P s) x) ((P s) x)) 0 (eq_map Vec Vec (w. vsub E ((P s) x) w) ((P a) x) ((P s) x) ((h a s (fle_max_right Reals r a)) x)) (group_neg_right (vectors E) ((P s) x))
+      have done : dsq E x ((stepOf E P a s) x) <=_R e by near_its_step E P a s x e big small
+      show sqnorm x <=_R e by
+        transport Vec (w. sqnorm w <=_R e) (vsub E x 0) x (less_nothing E x) (transport Vec (w. dsq E x w <=_R e) ((stepOf E P a s) x) 0 zero_step done)
+    qed))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
+open inner_signs E ;
+let Fam := (Pi (r : Real) -> Operator E) ;
+
+Schema family_has_spectrum (hs : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (o : DenseDomain E G) (P : Fam) (p : IsGraphResolution E G P) (x : Vec) (n : Not (x = 0))
+    : (Exists (a : Real) * InGraphSpectrum E G (complex a)) :=
+  (by_contradiction em (Exists (a : Real) * InGraphSpectrum E G (complex a))
+    (none.
+      proof
+        have f : IsProjectionFamily E P by fst (fst (fst (fst p)))
+        have gaps : (Forall (a : Real) -> HasGapAt E P a) by
+          (fn (a : Real) => resolvent_gives_gap em E hs G t P (fst (fst p)) a o
+            (by_contradiction em (InGraphResolvent E G (complex a)) (i. none (exists_intro (a. InGraphSpectrum E G (complex a)) a i))))
+        show False by n (constant_family_trivial E P f (fst (fst (snd p))) (snd (fst (snd p))) (fn (r s : Real) (l : r <=_R s) => gaps_give_constant E P f em sup gaps r s l) x)
+      qed)) ;
+
+# Lemma 2.41: the spectrum is not empty
+Schema selfadjoint_has_spectrum (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (hs : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (o : DenseDomain E G)
+    (s : Complex) (m : imaginarySquare E s ≠_R 0_R) (x : Vec) (n : Not (x = 0)) : (Exists (a : Real) * InGraphSpectrum E G (complex a)) :=
+  (exists_elim (P. p. family_has_spectrum em E sup hs G t o P p x n) (unbounded_spectral_theorem em E uc hs G t o s m)) ;
+End ;

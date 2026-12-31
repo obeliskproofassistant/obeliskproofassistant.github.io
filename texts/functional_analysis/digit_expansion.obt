@@ -1,0 +1,100 @@
+# texts/functional_analysis/digit_expansion.obt
+# The binary expansion of a symmetric operator A with 0 <= A <= 1: A x is the limit of R(0) x/2 + R(1) x/4 + ... + R(N - 1) x/2^N, for projections R(n).
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): a step to Proposition 2.42, by a way that is not the one of the notes.
+#
+# How to read the names (Q gives a digit for each operator between 0 and 1: GivesDigits of binary_digits.obt):
+#   digitRest Q A n      A(n), with A(0) = A and A(n + 1) = 2 A(n) - R(n)
+#   digitOf Q A n        R(n) = Q(A(n))
+# Proved:
+# - rest_between, digit_projection: 0 <= A(n) <= 1, and R(n) is a projection;
+# - digit_commutes_with: a symmetric operator that commutes with A commutes with each R(n);
+# - digits_of_commuting: if A and B commute, then each digit of A commutes with each digit of B;
+# - digits_converge: the sums of the digits converge to A at each vector.
+use "digit_sums.obt";
+use "spectral_radius_theorem.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+Schema quarter_below_half (d p : Scalar) (d0 : 0 <= d) (h : d <= p) : half * half * d <= half * p :=
+  (fle_eq K (half * (half * d)) (half * half * d) (half * p) (half * p) (calc half * (half * d) = half * half * d by algebra) (refl (half * p))
+    (fmul_le K (half * d) p half (fst (fhalf_pos K)) (fle_trans K (half * d) d p (fle_eq K (d * half) (half * d) (d * 1) d (calc d * half = half * d by algebra) (calc d * 1 = d by algebra) (fmul_le K half 1 d d0 (half_not_above_one K))) h))) ;
+End ;
+
+Section (E : InnerProductSpace) (Q : (Pi (X : Operator E) -> Operator E)) (g : GivesDigits E Q) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Seq := (Pi (n : Nat) -> Op) ;
+# See the head of the file.
+# Example: for the number A = 3/8 with the digits 0, 1, 1: 3/8, 3/4, 1/2 ...
+abbrevTerm digitRest (A : Op) (n : Nat) : Op := nat_rec (n. Op) A (n. X. twiceLess E X (Q X)) n ;
+# See the head of the file.
+# Example: for the number A = 3/4 the digit 0 is 1.
+abbrevTerm digitOf (A : Op) (n : Nat) : Op := Q (digitRest E Q g A n) ;
+let D A n := (digitOf E Q g A n) ;
+let RestAt A n := (digitRest E Q g A n) ;
+Schema rest_between (A : Op) (a : IsBetweenZeroAndOne E A) (n : Nat) : IsBetweenZeroAndOne E (RestAt A n) :=
+  (nat_rec (n. IsBetweenZeroAndOne E (RestAt A n)) a (n. h. snd (g (RestAt A n) h)) n) ;
+Schema digit_projection (A : Op) (a : IsBetweenZeroAndOne E A) (n : Nat) : IsSymmetricProjection E (D A n) := (fst (fst (g (RestAt A n) (rest_between E Q g A a n)))) ;
+Schema digit_of_rest_commutes (A : Op) (a : IsBetweenZeroAndOne E A) (S : Op) (s : SymmetricOperator E S) (n : Nat) (c : Commute (vectors E) S (RestAt A n)) : Commute (vectors E) S (D A n) :=
+  ((snd (fst (g (RestAt A n) (rest_between E Q g A a n)))) S s c) ;
+Schema twice_less_commutes (S X Y : Op) (s : SymmetricOperator E S) (c : Commute (vectors E) S X) (d : Commute (vectors E) S Y) : Commute (vectors E) S (twiceLess E X Y) :=
+  (fn (x : Vec) => eq_trans Vec (S (vsub E (X x + X x) (Y x))) (vsub E (S (X x + X x)) (S (Y x))) (vsub E (X (S x) + X (S x)) (Y (S x))) (symmetric_sub E S s (X x + X x) (Y x))
+    (eq_map2 Vec Vec Vec (u. v. vsub E u v) (S (X x + X x)) (X (S x) + X (S x)) (S (Y x)) (Y (S x))
+      (eq_trans Vec (S (X x + X x)) (S (X x) + S (X x)) (X (S x) + X (S x)) (symmetric_additive E S s (X x) (X x)) (eq_map Vec Vec (v. v + v) (S (X x)) (X (S x)) (c x))) (d x))) ;
+Schema rest_commutes (A : Op) (a : IsBetweenZeroAndOne E A) (S : Op) (s : SymmetricOperator E S) (c : Commute (vectors E) S A) (n : Nat) : Commute (vectors E) S (RestAt A n) :=
+  (nat_rec (n. Commute (vectors E) S (RestAt A n)) c (n. h. twice_less_commutes E Q g S (RestAt A n) (D A n) s h (digit_of_rest_commutes E Q g A a S s n h)) n) ;
+# See the head of the file.
+Schema digit_commutes_with (A : Op) (a : IsBetweenZeroAndOne E A) (S : Op) (s : SymmetricOperator E S) (c : Commute (vectors E) S A) (n : Nat) : Commute (vectors E) S (D A n) :=
+  (digit_of_rest_commutes E Q g A a S s n (rest_commutes E Q g A a S s c n)) ;
+Schema digits_of_commuting (A B : Op) (a : IsBetweenZeroAndOne E A) (b : IsBetweenZeroAndOne E B) (c : Commute (vectors E) A B) (m n : Nat) : Commute (vectors E) (D A m) (D B n) :=
+  (digit_commutes_with E Q g B b (D A m) (fst (digit_projection E Q g A a m)) (commutes_back E B (D A m) (digit_commutes_with E Q g A a B (fst (fst b)) (commutes_back E A B c) m)) n) ;
+
+# ---- the first digit and the others ----
+Schema later_rests (A : Op) (n : Nat) : Id Op (RestAt A (succ n)) (RestAt (RestAt A (succ zero)) n) :=
+  (nat_rec (n. Id Op (RestAt A (succ n)) (RestAt (RestAt A (succ zero)) n)) (refl (RestAt A (succ zero))) (n. h. eq_map Op Op (X. twiceLess E X (Q X)) (RestAt A (succ n)) (RestAt (RestAt A (succ zero)) n) h) n) ;
+Schema later_digits (A : Op) (n : Nat) : Id Op (D A (succ n)) (D (RestAt A (succ zero)) n) := (eq_map Op Op (X. Q X) (RestAt A (succ n)) (RestAt (RestAt A (succ zero)) n) (later_rests E Q g A n)) ;
+let half := (complex (fhalf Reals)) ;
+let mix X Y x := ((mixed E 1_R X Y) x) ;
+# A = (R(0) + A(1))/2
+Schema halved_digit_and_rest (a r : Vec) : half \Scaling (r + (a + a - r)) = a :=
+  (eq_trans Vec (half \Scaling (r + (a + a - r))) (half \Scaling (a + a)) a (eq_map Vec Vec (v. half \Scaling v) (r + (a + a - r)) (a + a) (calc r + (a + a - r) = a + a by algebra)) (halve_doubled E a)) ;
+Schema first_digit_and_rest (A R' : Op) (e : Id Op R' (D A zero)) (x : Vec) : mix R' (RestAt A (succ zero)) x = A x :=
+  (eq_trans Vec (mix R' (RestAt A (succ zero)) x) (half \Scaling (R' x + (RestAt A (succ zero)) x)) (A x) (eq_map Vec Vec (v. half \Scaling (R' x + v)) (complex 1_R \Scaling ((RestAt A (succ zero)) x)) ((RestAt A (succ zero)) x) (scale_one E ((RestAt A (succ zero)) x)))
+    (eq_trans Vec (half \Scaling (R' x + (RestAt A (succ zero)) x)) (half \Scaling ((D A zero) x + (RestAt A (succ zero)) x)) (A x) (eq_map Op Vec (X. half \Scaling (X x + (RestAt A (succ zero)) x)) R' (D A zero) e) (halved_digit_and_rest E Q g (A x) ((D A zero) x)))) ;
+Schema halves_distance (r a s : Vec) : dsq E (half \Scaling (r + complex 1_R \Scaling a)) (half \Scaling (r + complex 1_R \Scaling s)) =_R fhalf Reals *_R fhalf Reals *_R dsq E a s :=
+  (eq_trans Real (dsq E (half \Scaling (r + complex 1_R \Scaling a)) (half \Scaling (r + complex 1_R \Scaling s))) (sqnorm (half \Scaling (vsub E a s))) (fhalf Reals *_R fhalf Reals *_R dsq E a s)
+    (eq_map Vec Real (v. sqnorm v) (vsub E (half \Scaling (r + complex 1_R \Scaling a)) (half \Scaling (r + complex 1_R \Scaling s))) (half \Scaling (vsub E a s))
+      (eq_trans Vec (vsub E (half \Scaling (r + complex 1_R \Scaling a)) (half \Scaling (r + complex 1_R \Scaling s))) (half \Scaling (vsub E (r + complex 1_R \Scaling a) (r + complex 1_R \Scaling s))) (half \Scaling (vsub E a s))
+        (eq_sym Vec (half \Scaling (vsub E (r + complex 1_R \Scaling a) (r + complex 1_R \Scaling s))) (vsub E (half \Scaling (r + complex 1_R \Scaling a)) (half \Scaling (r + complex 1_R \Scaling s))) (scale_difference_of_vectors E half (r + complex 1_R \Scaling a) (r + complex 1_R \Scaling s)))
+        (eq_map Vec Vec (v. half \Scaling v) (vsub E (r + complex 1_R \Scaling a) (r + complex 1_R \Scaling s)) (vsub E a s)
+          (eq_trans Vec (vsub E (r + complex 1_R \Scaling a) (r + complex 1_R \Scaling s)) (vsub E (r + a) (r + s)) (vsub E a s) (eq_map2 Vec Vec Vec (u. v. vsub E (r + u) (r + v)) (complex 1_R \Scaling a) a (complex 1_R \Scaling s) s (scale_one E a) (scale_one E s))
+            (calc (r + a) - (r + s) = a - s by algebra)))))
+    (square_real_multiple E (fhalf Reals) (vsub E a s))) ;
+
+# ---- the error of the sums ----
+let Err x N := (powered Reals (fhalf Reals) (sqnorm x) N) ;
+Schema between_shortens (A : Op) (a : IsBetweenZeroAndOne E A) (x : Vec) : sqnorm (A x) <=_R sqnorm x :=
+  (fle_trans Reals (sqnorm (A x)) (1_R *_R formValue E A x) (sqnorm x)
+    (positive_square_small E A (fst a) 1_R (fst (fzero_lt_one Reals)) (fn (y : Vec) => fle_eq Reals (formValue E A y) (formValue E A y) (sqnorm y) (1_R *_R sqnorm y) (refl (formValue E A y)) (eq_sym Real (1_R *_R sqnorm y) (sqnorm y) (rone_left (ring Reals) (sqnorm y))) (snd ((snd (values_from_between E A a)) y))) x)
+    (fle_eq Reals (formValue E A x) (1_R *_R formValue E A x) (sqnorm x) (sqnorm x) (eq_sym Real (1_R *_R formValue E A x) (formValue E A x) (rone_left (ring Reals) (formValue E A x))) (refl (sqnorm x)) (snd ((snd (values_from_between E A a)) x)))) ;
+let AreDigits G A := (Forall (n : Nat) -> Id Op (G n) (D A n)) ;
+Schema sum_error_step (A : Op) (a : IsBetweenZeroAndOne E A) (G : Seq) (e : AreDigits G A) (N : Nat) (x : Vec) (h : dsq E ((RestAt A (succ zero)) x) ((digitSum E 1_R N (laterOnes E G)) x) <=_R Err x N) : dsq E (A x) ((digitSum E 1_R (succ N) G) x) <=_R Err x (succ N) :=
+  (fle_eq Reals (fhalf Reals *_R fhalf Reals *_R dsq E ((RestAt A (succ zero)) x) ((digitSum E 1_R N (laterOnes E G)) x)) (dsq E (A x) ((digitSum E 1_R (succ N) G) x)) (Err x (succ N)) (Err x (succ N))
+    (eq_trans Real (fhalf Reals *_R fhalf Reals *_R dsq E ((RestAt A (succ zero)) x) ((digitSum E 1_R N (laterOnes E G)) x)) (dsq E (mix (G zero) (RestAt A (succ zero)) x) ((digitSum E 1_R (succ N) G) x)) (dsq E (A x) ((digitSum E 1_R (succ N) G) x))
+      (eq_sym Real (dsq E (mix (G zero) (RestAt A (succ zero)) x) ((digitSum E 1_R (succ N) G) x)) (fhalf Reals *_R fhalf Reals *_R dsq E ((RestAt A (succ zero)) x) ((digitSum E 1_R N (laterOnes E G)) x)) (halves_distance E Q g ((G zero) x) ((RestAt A (succ zero)) x) ((digitSum E 1_R N (laterOnes E G)) x)))
+      (eq_map Vec Real (v. dsq E v ((digitSum E 1_R (succ N) G) x)) (mix (G zero) (RestAt A (succ zero)) x) (A x) (first_digit_and_rest E Q g A (G zero) (e zero) x)))
+    (refl (Err x (succ N)))
+    (quarter_below_half Reals (dsq E ((RestAt A (succ zero)) x) ((digitSum E 1_R N (laterOnes E G)) x)) (Err x N) (square_nonneg E (vsub E ((RestAt A (succ zero)) x) ((digitSum E 1_R N (laterOnes E G)) x))) h)) ;
+Schema sum_error (x : Vec) (N : Nat) (A : Op) (a : IsBetweenZeroAndOne E A) (G : Seq) (e : AreDigits G A) : dsq E (A x) ((digitSum E 1_R N G) x) <=_R Err x N :=
+  ((nat_rec (N. (Forall (A : Op) (a : IsBetweenZeroAndOne E A) (G : Seq) (e : AreDigits G A) -> dsq E (A x) ((digitSum E 1_R N G) x) <=_R Err x N))
+    (fn (A : Op) (a : IsBetweenZeroAndOne E A) (G : Seq) (e : AreDigits G A) => transport Vec (v. sqnorm v <=_R sqnorm x) (A x) (A x - 0) (calc A x = A x - 0 by algebra) (between_shortens E Q g A a x))
+    (N. h. (fn (A : Op) (a : IsBetweenZeroAndOne E A) (G : Seq) (e : AreDigits G A) => sum_error_step E Q g A a G e N x
+      (h (RestAt A (succ zero)) (rest_between E Q g A a (succ zero)) (laterOnes E G) (fn (n : Nat) => eq_trans Op (G (succ n)) (D A (succ n)) (D (RestAt A (succ zero)) n) (e (succ n)) (later_digits E Q g A n))))) N) A a G e) ;
+# See the head of the file.
+Schema digits_converge (em : ExcludedMiddle) (sup : SupremumLaw Reals) (A : Op) (a : IsBetweenZeroAndOne E A) : ConvergesAtEach E (fn (N : Nat) => digitSum E 1_R N (fn (n : Nat) => digitOf E Q g A n)) A :=
+  (fn (x : Vec) (e : Real) (p : pos E e) => exists_elim (N. l. exists_intro (N. TailNear E (fn (N : Nat) => (digitSum E 1_R N (fn (n : Nat) => digitOf E Q g A n)) x) (A x) e N) N
+      (fn (j : Nat) => dsq_near_flip E (A x) ((digitSum E 1_R (nadd N j) (fn (n : Nat) => digitOf E Q g A n)) x) e
+        (fle_trans Reals (dsq E (A x) ((digitSum E 1_R (nadd N j) (fn (n : Nat) => digitOf E Q g A n)) x)) (Err x (nadd N j)) e (sum_error E Q g x (nadd N j) A a (fn (n : Nat) => digitOf E Q g A n) (fn (n : Nat) => refl (D A n)))
+          (fle_trans Reals (Err x (nadd N j)) (Err x N) e (powered_decreases Reals (fhalf Reals) (half_factor Reals) (sqnorm x) (square_nonneg E x) N j) l))))
+    (powered_small em Reals sup (fhalf Reals) (half_factor Reals) (sqnorm x) (square_nonneg E x) e p)) ;
+End ;

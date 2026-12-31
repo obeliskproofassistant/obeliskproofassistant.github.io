@@ -21,18 +21,28 @@ open groups_signs ;
 
 # ---- linear and skew forms ----
 
+# f is a linear function on V with values in the ring K: f(u + v) = f(u) + f(v) and f(c u) = c f(u).
+# Example: On R^2: f(u) = 2 u_1 + u_2.
+# Counterexample: On R^2: f(u) = u_1 u_2.
 abbrevFm Linear (scale(c : F)(u : el V) : el V) (f(u : el V) : F) :=
   (Both
     (Forall (u v : el V) -> f (u +_V v) = f u + f v)
     (Forall (c : F) (u : el V) -> f (scale c u) = c * f u)) ;
-# linear in the first argument, and B(u, v) = -B(v, u); so linear in the second as well
+
+# B is a bilinear form with B(u, v) = -B(v, u). Linearity is asked for the first argument; it follows for the second.
+# Example: On R^2: B(u, v) = u_1 v_2 - u_2 v_1.
+# Counterexample: The scalar product of R^2: it is symmetric.
 abbrevFm SkewForm (scale(c : F)(u : el V) : el V) (B(u : el V)(v : el V) : F) :=
   Both (Forall (v : el V) -> Linear K V scale (u. B u v)) (Forall (u v : el V) -> B u v = -B v u) ;
+
+# The linear combination a x + b y of two vectors.
+# Example: In R^2 with a = 2, b = 3, x = (1, 0) and y = (0, 1): (2, 3).
 abbrevTerm comb (scale(c : F)(u : el V) : el V) (a b : F) (x y : el V) : el V := scale a x +_V scale b y ;
 
 End ;
 
-# a d - b c
+# The determinant a d - b c of the matrix with the rows (a, b) and (c, d).
+# Example: a = 1, b = 2, c = 3, d = 4: it is -2.
 abbrevTerm det (K : CommutativeRing) (a : (rel K)) (b : (rel K)) (c : (rel K)) (d : (rel K)) : (rel K) := (gsub (additive K) (rmul K a d) (rmul K b c)) ;
 
 Section (K : CommutativeRing) (V : AbelianGroup) ;
@@ -82,8 +92,7 @@ Schema skew_diagonal (scale(c : F)(u : el V) : el V) (B(u : el V)(v : el V) : F)
   (((halve (B x x)) 0)
     (calc B x x + B x x
       = B x x - B x x  by ((snd h) x) x
-      = 0              by group_neg_right G (B x x)
-      = 0 + 0          by sym gzero_left G 0)) ;
+      = 0 + 0  by algebra)) ;
 
 # B(x, c x + d y) = d B(x, y) and B(y, c x + d y) = -(c B(x, y))
 Schema skew_first_basis (scale(c : F)(u : el V) : el V) (B(u : el V)(v : el V) : F) (halve : Halving K)
@@ -127,21 +136,18 @@ Schema skew_change_of_basis (scale(c : F)(u : el V) : el V) (B(u : el V)(v : el 
           (-(B x y * (b * c)))
           (calc a * B x (comb K V scale c d x y)
             = a * (d * B x y)  by skew_first_basis K V scale (u. v. B u v) halve h c d x y
-            = a * d * B x y    by sym rmul_assoc K a d (B x y)
-            = B x y * (a * d)  by rmul_comm K (a * d) (B x y))
+            = B x y * (a * d)  by algebra)
           (calc b * B y (comb K V scale c d x y)
             = b * (-(c * B x y))  by skew_second_basis K V scale (u. v. B u v) halve h c d x y
-            = -(b * (c * B x y))  by ring_mul_neg K b (c * B x y)
-            = -(B x y * (b * c))
-                by (group_neg_eq G (b * (c * B x y)) (B x y * (b * c))
-                  (calc b * (c * B x y)
-                    = b * c * B x y    by sym rmul_assoc K b c (B x y)
-                    = B x y * (b * c)  by rmul_comm K (b * c) (B x y))) at -(b * (c * B x y))))
+            = -(B x y * (b * c))  by algebra))
     = B x y * det K a b c d                                           by sym ring_mul_sub K (B x y) (a * d) (b * c)
     = det K a b c d * B x y                                           by rmul_comm K (B x y) (det K a b c d) ;
 
 # ---- forms with the symmetries of the curvature ----
 
+# T has four arguments x, y, z, w; it is linear in each, and skew in x, y and in z, w.
+# Example: T(x, y, z, w) = <x, w><y, z> - <x, z><y, w>, the curvature of the unit sphere.
+# Counterexample: T(x, y, z, w) = <x, y><z, w>: it is symmetric in x and y.
 abbrevFm CurvatureForm (scale(c : F)(u : el V) : el V) (T(x : el V)(y : el V)(z : el V)(w : el V) : F) :=
   (Both
     (Forall (z w : el V) -> SkewForm K V scale (x. y. T x y z w))
@@ -173,11 +179,18 @@ Schema curvature_form_basis (scale(c : F)(u : el V) : el V) (T(x : el V)(y : el 
           x
           y) ;
 
-# <x, w><y, z> - <x, z><y, w>, a form with the same symmetries. Its value at (x, y, y, x) is Q(x, y).
+# The number <x, w><y, z> - <x, z><y, w>. As a function of x, y, z, w it has the symmetries of a curvature, and its value at (x, y, y, x) is Q(x, y).
+# Example: The scalar product of R^2, x = w = (1, 0) and y = z = (0, 1): it is 1.
 abbrevTerm formPlane (form(u : el V)(v : el V) : F) (x y z w : el V) : F :=
   gsub G (form x w * form y z) (form x z * form y w) ;
+
+# The number Q(x, y) = <x, x><y, y> - <x, y>^2. For a scalar product it is the square of the area of the parallelogram of x and y.
+# Example: In R^2 with x = (2, 0) and y = (0, 3): 36. For y = x it is 0.
 abbrevTerm areaForm (form(u : el V)(v : el V) : F) (x y : el V) : F := formPlane K V form x y y x ;
-# bilinear and symmetric
+
+# The form is bilinear and symmetric.
+# Example: The scalar product of R^2, and also v_1 w_1 - v_2 w_2.
+# Counterexample: On R^2: v_1 w_2.
 abbrevFm SymmetricForm (scale(c : F)(u : el V) : el V) (form(u : el V)(v : el V) : F) :=
   Both (Forall (v : el V) -> Linear K V scale (u. form u v)) (Forall (u v : el V) -> form u v = form v u) ;
 
@@ -286,9 +299,15 @@ Schema form_plane_curvature (scale(c : F)(u : el V) : el V) (form(u : el V)(v : 
 
 # ---- Lemma 3.2.5 ----
 
-# u = a x + b y for some a and b
+# The vector u is a linear combination of x and y: u = a x + b y for some a and b.
+# Example: In R^3 with x = (1, 0, 0) and y = (0, 1, 0): u = (2, 3, 0).
+# Counterexample: The same x and y with u = (0, 0, 1).
 abbrevFm InPlane (scale(c : F)(u : el V) : el V) (x y u : el V) :=
   (Exists (a b : F) * comb K V scale a b x y =_V u) ;
+
+# x, y and u, v are linear combinations of each other. For two bases of planes it says that the planes are the same.
+# Example: In R^2: x = (1, 0), y = (0, 1), u = (1, 1) and v = (1, -1).
+# Counterexample: x = (1, 0), y = (0, 1) and u = v = (1, 1): x is not a combination of u and v.
 abbrevFm SamePlane (scale(c : F)(u : el V) : el V) (x y u v : el V) :=
   (Both
     (Both (InPlane K V scale x y u) (InPlane K V scale x y v))
@@ -296,7 +315,9 @@ abbrevFm SamePlane (scale(c : F)(u : el V) : el V) (x y u v : el V) :=
 
 End ;
 
-# r' = m r and q' = m q for one m: the numerator and the denominator change by the same factor
+# r' = m r and q' = m q for one m: the numerator and the denominator change by the same factor.
+# Example: r = 1, q = 2, r' = 3 and q' = 6 with m = 3.
+# Counterexample: In the integers r = 1, q = 2, r' = 3 and q' = 5.
 abbrevFm SameFactor (K : CommutativeRing) (r : (rel K)) (q : (rel K)) (r' : (rel K)) (q' : (rel K)) :=
   (Exists (m : (rel K)) * (Both (Id (rel K) r' (rmul K m r)) (Id (rel K) q' (rmul K m q)))) ;
 
@@ -403,8 +424,7 @@ Schema quotient_same_factor (r q r' q' m i i' : F) (er : r' = m * r) (eq : q' = 
         by (calc r'
           = m * r  by er
           = r * m  by rmul_comm K m r)
-    = r * (m * i')            by rmul_assoc K r m i'
-    = r * (m * i') * 1        by sym ring_one_right K (r * (m * i'))
+    = r * (m * i') * 1  by algebra
     = r * (m * i') * (i * q)
         by sym (calc i * q
           = q * i  by rmul_comm K i q
@@ -412,9 +432,7 @@ Schema quotient_same_factor (r q r' q' m i i' : F) (er : r' = m * r) (eq : q' = 
     = r * i * (m * i' * q)    by ring_mul_medial K r (m * i') i q
     = r * i * 1
         by (calc m * i' * q
-          = q * (m * i')  by rmul_comm K (m * i') q
-          = m * (q * i')  by ring_mul_left_comm K q m i'
-          = m * q * i'    by sym rmul_assoc K m q i'
+          = m * q * i'  by algebra
           = q' * i'       by sym eq
           = 1             by e')
     = r * i                   by ring_one_right K (r * i) ;

@@ -1,0 +1,354 @@
+# texts/differential_geometry/submanifold_charts.obt
+# A submanifold is a manifold, and smooth maps from it and into it: C. Baer, Differential Geometry (lecture notes, version of July 6, 2023), Definition 4.1.1
+# and Theorem 4.1.15.
+#
+# How to read the names:
+#   M, c(a)          a manifold with the charts c(a), which have values in H x Y. For R^n in R^m: H = R^n and Y = R^(m - n)
+#   S, Part M S      a set of points of M, and the type of its points; (fst z) is the point z of S as a point of M, so fst is the inclusion of S in M
+#   IsSubmanifoldOf  Definition 4.1.1: around each point of S there is a chart in which S is the part with the second coordinate 0
+#   FlatChart        the charts of this kind, the submanifold charts
+#   D(b)             the chart of S that belongs to the submanifold chart b: the first coordinate
+#
+# Main statements:
+#   part_charts_exist      there are such charts D(b)
+#   submanifold_atlas      they are a smooth atlas of S
+#   inclusion_smooth       Theorem 4.1.15 (i): the inclusion is smooth. inclusion_derivative: its derivative is u -> (u, 0), which is injective (slot_injective)
+#   restriction_smooth     Theorem 4.1.15 (ii): a smooth map on M is smooth on S
+#   smooth_into_part       Theorem 4.1.15 (iii): a smooth map to M with values in S is a smooth map to S
+#
+# Compared with the notes: the submanifold charts are taken from the given atlas c. For the notion of the notes let c be the maximal atlas
+# (maximal_atlas.obt). The derivative of the inclusion is computed in a submanifold chart and the chart of S that belongs to it.
+# Premises: two proofs of a proposition are equal (texts/common/classical.obt), and that the space H x Y is like a space of finite dimension. No choice.
+use "charts_from_values.obt";
+use "../analysis/tangent_map.obt";
+use "tangent_vectors.obt";
+
+Section (K : OrderedField) (H Y : NormedSpace K) ;
+open normed_signs K ;
+Schema slot_smooth (W : Sets (Vec H)) : IsSmooth K H (normedProduct K H Y) W (onFirstSlot K H Y) :=
+  (smooth_pair K H H Y W (identityMap K H) (zeroMap K H Y) (smooth_linear K H H W (identityMap K H) (identity_bounded_linear K H))
+    (smooth_linear K H Y W (zeroMap K H Y) (both (IsLinear K H Y (zeroMap K H Y)) (Bounded K H Y (zeroMap K H Y)) (zero_linear K H Y) (zero_bounded K H Y)))) ;
+Schema slot_linear : BoundedLinear K H (normedProduct K H Y) (onFirstSlot K H Y) :=
+  (both (IsLinear K H (normedProduct K H Y) (onFirstSlot K H Y)) (Bounded K H (normedProduct K H Y) (onFirstSlot K H Y))
+    (pair_linear K H H Y (identityMap K H) (zeroMap K H Y) (fst (identity_bounded_linear K H)) (zero_linear K H Y))
+    (pair_bounded K H H Y (identityMap K H) (zeroMap K H Y) (snd (identity_bounded_linear K H)) (zero_bounded K H Y))) ;
+Schema slot_open (W : Sets (Vec (normedProduct K H Y))) (o : IsNormOpen K (normedProduct K H Y) W) : IsNormOpen K H
+  (partSentInto K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y) W) :=
+  (part_sent_open K H (normedProduct K H Y) (allPoints K H) (all_points_open K H) (onFirstSlot K H Y) ((slot_smooth K H Y (allPoints K H)) zero) W o) ;
+Schema slot_inside (W : Sets (Vec (normedProduct K H Y))) (e : Vec H) (w : W (vpair K H Y e 0_Y)) :
+  (partSentInto K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y) W) e := (both ((allPoints K H) e) (W (vpair K H Y e 0_Y)) (refl e) w) ;
+Schema after_slot (hE : AlwaysApplies K (normedProduct K H Y)) (F : NormedSpace K) (W : Sets (Vec (normedProduct K H Y)))
+  (o : IsNormOpen K (normedProduct K H Y) W) (hh : Fun K (normedProduct K H Y) F) (sm : IsSmooth K (normedProduct K H Y) F W hh) : IsSmooth K H F
+  (partSentInto K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y) W) (mapAfter K H (normedProduct K H Y) F hh (onFirstSlot K H Y)) :=
+  (fn (k : Nat) => (class_compose K H (normedProduct K H Y) F (partSentInto K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y) W) W
+    ((((hE H) F) (partSentInto K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y) W)) (slot_open K H Y W o)) k hh (onFirstSlot K H Y)
+    (fn (e : Vec H) (w : (partSentInto K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y) W) e) => snd w) (sm k)
+    ((slot_smooth K H Y (partSentInto K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y) W)) k))) ;
+Schema first_of_pair_smooth (hE : AlwaysApplies K (normedProduct K H Y)) (F : NormedSpace K) (W : Sets (Vec F)) (o : IsNormOpen K F W)
+  (hh : Fun K F (normedProduct K H Y)) (sm : IsSmooth K F (normedProduct K H Y) W hh) : IsSmooth K F H W
+  (mapAfter K F (normedProduct K H Y) H (firstMap K H Y) hh) :=
+  (fn (k : Nat) => (class_compose K F (normedProduct K H Y) H W (allPoints K (normedProduct K H Y)) ((((hE F) H) W) o) k (firstMap K H Y) hh
+    (fn (e : Vec F) (w : W e) => refl (hh e)) ((smooth_linear K (normedProduct K H Y) H (allPoints K (normedProduct K H Y)) (firstMap K H Y)
+    (first_bounded_linear K H Y)) k) (sm k))) ;
+Schema first_is (p q : Vec (normedProduct K H Y)) (x : Vec H) (e : Id (Vec (normedProduct K H Y)) p q) (d : x =_H fst q) : fst p =_H x :=
+  (eq_trans (Vec H) (fst p) (fst q) x (eq_map (Vec (normedProduct K H Y)) (Vec H) (z. fst z) p q e) (eq_sym (Vec H) x (fst q) d)) ;
+Schema slot_of_first (p : PairOf K H Y) (e : snd p =_Y 0_Y) : Id (Vec (normedProduct K H Y)) (vpair K H Y (fst p) 0_Y) p :=
+  (eq_map (Vec Y) (PairOf K H Y) (y. vpair K H Y (fst p) y) 0_Y (snd p) (eq_sym (Vec Y) (snd p) 0_Y e)) ;
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (H Y : NormedSpace K) (A : (LargeType 0)) (c(a : A) : (Chart M (normSpace K (normedProduct K H Y))))
+  (S : (Sets M)) ;
+open normed_signs K ;
+# In the chart c(a) the set S is the part where the second coordinate is 0. Such a chart is a submanifold chart of S.
+# Example: M = R^2, S the axis of the points (x, 0), and the identity as chart.
+# Counterexample: The same chart and S the points (x, 0) with x > 0: the point (-1, 0) of the chart is not in S.
+abbrevFm IsFlatIn (a : A) := (Forall (m : M) (j : (domainOf (c a)) m) -> Both
+  (Forall (s : S m) -> snd (fst ((mapOf (c a)) (part M (domainOf (c a)) m j))) =_Y 0_Y)
+  (Forall (e : snd (fst ((mapOf (c a)) (part M (domainOf (c a)) m j))) =_Y 0_Y) -> S m)) ;
+
+# The set S of points of M is a submanifold: around each of its points there is a submanifold chart.
+# Example: The circle in R^2 with the charts (angle, |p| - 1).
+# Counterexample: The union of the two axes in R^2: around (0, 0) it is not a line in any chart.
+abbrevFm IsSubmanifoldOf := (Forall (m : M) (s : S m) -> (Exists (a : A) * Both ((domainOf (c a)) m) (IsFlatIn K M H Y A (a. c a) S a))) ;
+
+# The submanifold charts of S.
+# Example: For the axis of the points (x, 0) in R^2 the identity is one. The polar coordinates (r, angle) near (1, 0) are not, as the coordinate that is 0 on the
+# axis has to be the second one; there it is.
+abbrevTerm FlatChart : Large := (Sigma (a : A) * IsFlatIn K M H Y A (a. c a) S a) ;
+
+# The points of S in the domain of the chart c(a).
+# Example: The circle and a chart of R^2 with the domain x > 0: its right half.
+abbrevTerm partDomain (a : A) : Sets (Part M S) := (fn (z : (Part M S)) => (domainOf (c a)) (fst z)) ;
+
+# The vectors e for which (e, 0) lies in the image of the chart c(a).
+# Example: The image {(r, s) : r^2 + s^2 < 1} gives the interval from -1 to 1.
+abbrevTerm partImage (a : A) : Sets (Vec H) := (fn (e : Vec H) => (codomainOf (c a)) (vpair K H Y e 0_Y)) ;
+
+# The first coordinate of the point z of S in the chart c(a).
+# Example: The angle, for a point of the circle and the chart (angle, |p| - 1).
+abbrevTerm partValue (a : A) (z : (Part M S)) (j : (domainOf (c a)) (fst z)) : Vec H := fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j))) ;
+
+# D is the chart of S that belongs to the submanifold chart c(a): it takes the first coordinate of c(a).
+# Example: On the circle in R^2 with the chart (angle, |p| - 1): the angle.
+# Counterexample: On the same circle twice the angle.
+abbrevFm IsChartOfPart (a : A) (D : (Chart (Part M S) (normSpace K H))) :=
+  (ChartHasValues (Part M S) (normSpace K H) (partDomain K M H Y A (a. c a) S a) (partImage K M H Y A (a. c a) S a)
+  (z. j. (partValue K M H Y A (a. c a) S a z j)) D) ;
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (H Y : NormedSpace K) (A : (LargeType 0))
+  (c(a : A) : (Chart M (normSpace K (normedProduct K H Y)))) (S : (Sets M)) (a : A) (fl : IsFlatIn K M H Y A (a. c a) S a)
+  (D : (Chart (Part M S) (normSpace K H))) (iD : IsChartOfPart K M H Y A (a. c a) S a D) ;
+open normed_signs K ;
+Schema part_above (s : Part (Part M S) (domainOf D)) : (domainOf (c a)) (fst (fst s)) := ((fst ((fst (fst iD)) (fst s))) (snd s)) ;
+Schema part_first_value (s : Part (Part M S) (domainOf D)) (j : (domainOf (c a)) (fst (fst s))) : fst ((mapOf D) s) =_H fst
+  (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst (fst s)) j))) := ((((snd iD) (fst s)) (snd s)) j) ;
+Schema value_at_part (z : (Part M S)) (k : (domainOf D) z) (j : (domainOf (c a)) (fst z)) : fst ((mapOf D) (part (Part M S) (domainOf D) z k)) =_H fst
+  (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j))) := ((((snd iD) z) k) j) ;
+Schema part_slot (s : Part (Part M S) (domainOf D)) (j : (domainOf (c a)) (fst (fst s))) : Id (Vec (normedProduct K H Y)) (vpair K H Y (fst ((mapOf D) s)) 0_Y)
+  (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst (fst s)) j))) :=
+  (eq_trans (Vec (normedProduct K H Y)) (vpair K H Y (fst ((mapOf D) s)) 0_Y)
+    (vpair K H Y (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst (fst s)) j)))) 0_Y) (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst (fst s)) j)))
+    (eq_map (Vec H) (Vec (normedProduct K H Y)) (e. vpair K H Y e 0_Y) (fst ((mapOf D) s))
+      (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst (fst s)) j)))) (part_first_value irr K M H Y A (a. c a) S a fl D iD s j))
+    (slot_of_first K H Y (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst (fst s)) j))) ((fst ((fl (fst (fst s))) j)) (snd (fst s))))) ;
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (H Y : NormedSpace K) (A : (LargeType 0))
+  (c(a : A) : (Chart M (normSpace K (normedProduct K H Y)))) (S : (Sets M)) (a : A) (fl : IsFlatIn K M H Y A (a. c a) S a)
+  (D : (Chart (Part M S) (normSpace K H))) (iD : IsChartOfPart K M H Y A (a. c a) S a D) (hE : AlwaysApplies K (normedProduct K H Y))
+  (P : (LargeType 0)) (F : (NormedSpace K)) (C : (Chart P (normSpace K F))) ;
+open normed_signs K ;
+# ---- a map from M, on S ----
+Schema part_reads_at (f(m : M) : P) (W : Sets (Vec (normedProduct K H Y))) (hh : Fun K (normedProduct K H Y) F)
+  (r : ReadsAs K M (normedProduct K H Y) (domainOf (c a)) (reading K M (normedProduct K H Y) (c a)) P F (domainOf C) (reading K P F C) (m. f m) W hh)
+  (s : Part (Part M S) (domainOf D)) (j : (domainOf (c a)) (fst (fst s))) (w : W (vpair K H Y (fst ((mapOf D) s)) 0_Y)) :
+  (Exists (k : (domainOf C) (f (fst (fst s)))) * hh (vpair K H Y (fst ((mapOf D) s)) 0_Y) =_F fst ((mapOf C) (part P (domainOf C) (f (fst (fst s))) k))) :=
+  (exists_elim (k. e. (exists_intro (k. hh (vpair K H Y (fst ((mapOf D) s)) 0_Y) =_F fst ((mapOf C) (part P (domainOf C) (f (fst (fst s))) k))) k
+      (eq_trans (Vec F) (hh (vpair K H Y (fst ((mapOf D) s)) 0_Y)) (hh (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst (fst s)) j))))
+        (fst ((mapOf C) (part P (domainOf C) (f (fst (fst s))) k)))
+        (eq_map (Vec (normedProduct K H Y)) (Vec F) (z. hh z) (vpair K H Y (fst ((mapOf D) s)) 0_Y)
+          (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst (fst s)) j))) (part_slot irr K M H Y A (a. c a) S a fl D iD s j)) e)))
+    ((r (part M (domainOf (c a)) (fst (fst s)) j)) (transport (Vec (normedProduct K H Y)) (z. W z) (vpair K H Y (fst ((mapOf D) s)) 0_Y)
+      (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst (fst s)) j))) (part_slot irr K M H Y A (a. c a) S a fl D iD s j) w))) ;
+Schema part_reads (f(m : M) : P) (W : Sets (Vec (normedProduct K H Y))) (hh : Fun K (normedProduct K H Y) F)
+  (r : ReadsAs K M (normedProduct K H Y) (domainOf (c a)) (reading K M (normedProduct K H Y) (c a)) P F (domainOf C) (reading K P F C) (m. f m) W hh)
+  : ReadsAs K (Part M S) H (domainOf D) (reading K (Part M S) H D) P F (domainOf C) (reading K P F C) (z. f (fst z))
+  (partSentInto K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y) W) (mapAfter K H (normedProduct K H Y) F hh (onFirstSlot K H Y)) :=
+  (fn (s : Part (Part M S) (domainOf D)) (w : (partSentInto K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y) W) (fst ((mapOf D) s))) =>
+    (part_reads_at irr K M H Y A (a. c a) S a fl D iD hE P F C (m. f m) W hh r s (part_above irr K M H Y A (a. c a) S a fl D iD s) (snd w))) ;
+Schema part_form (f(m : M) : P) (s : Part (Part M S) (domainOf D)) (j : (domainOf (c a)) (fst (fst s)))
+  (l : HasLocalForm K M (normedProduct K H Y) (domainOf (c a)) (reading K M (normedProduct K H Y) (c a)) P F (domainOf C) (reading K P F C) (m. f m)
+  (part M (domainOf (c a)) (fst (fst s)) j)) : HasLocalForm K (Part M S) H (domainOf D) (reading K (Part M S) H D) P F (domainOf C) (reading K P F C)
+  (z. f (fst z)) s :=
+  (exists_elim (W. i. (exists_elim (hh. i. (local_form K (Part M S) H (domainOf D) (reading K (Part M S) H D) P F (domainOf C) (reading K P F C)
+    (z. f (fst z)) s (partSentInto K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y) W)
+    (mapAfter K H (normedProduct K H Y) F hh (onFirstSlot K H Y)) (slot_open K H Y W (fst (fst i)))
+      (slot_inside K H Y W (fst ((mapOf D) s)) (transport (Vec (normedProduct K H Y)) (z. W z) (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst (fst s)) j)))
+        (vpair K H Y (fst ((mapOf D) s)) 0_Y) (eq_sym (Vec (normedProduct K H Y)) (vpair K H Y (fst ((mapOf D) s)) 0_Y)
+        (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst (fst s)) j))) (part_slot irr K M H Y A (a. c a) S a fl D iD s j)) (snd (fst i))))
+      (after_slot K H Y hE F W (fst (fst i)) hh (fst (snd i))) (part_reads irr K M H Y A (a. c a) S a fl D iD hE P F C (m. f m) W hh (snd (snd i))))) i)) l) ;
+# ---- a map with values in S ----
+Schema into_value_at (z : (Part M S)) (k : (domainOf D) z) (j : (domainOf (c a)) (fst z)) (p : Vec (normedProduct K H Y))
+  (e : Id (Vec (normedProduct K H Y)) p (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j)))) : fst p =_H fst
+  ((mapOf D) (part (Part M S) (domainOf D) z k)) :=
+  (first_is K H Y p (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j))) (fst ((mapOf D) (part (Part M S) (domainOf D) z k))) e
+    (value_at_part irr K M H Y A (a. c a) S a fl D iD z k j)) ;
+Schema into_value (z : (Part M S)) (j : (domainOf (c a)) (fst z)) (p : Vec (normedProduct K H Y))
+  (e : Id (Vec (normedProduct K H Y)) p (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j)))) :
+  (Exists (k : (domainOf D) z) * fst p =_H fst ((mapOf D) (part (Part M S) (domainOf D) z k))) :=
+  (exists_intro (k. fst p =_H fst ((mapOf D) (part (Part M S) (domainOf D) z k))) ((snd ((fst (fst iD)) z)) j)
+    (into_value_at irr K M H Y A (a. c a) S a fl D iD hE P F C z ((snd ((fst (fst iD)) z)) j) j p e)) ;
+Schema into_reads (g(q : P) : (Part M S)) (W : Sets (Vec F)) (hh : Fun K F (normedProduct K H Y))
+  (r : ReadsAs K P F (domainOf C) (reading K P F C) M (normedProduct K H Y) (domainOf (c a)) (reading K M (normedProduct K H Y) (c a)) (q. fst (g q)) W hh)
+  : ReadsAs K P F (domainOf C) (reading K P F C) (Part M S) H (domainOf D) (reading K (Part M S) H D) (q. g q) W
+  (mapAfter K F (normedProduct K H Y) H (firstMap K H Y) hh) :=
+  (fn (s : Part P (domainOf C)) (w : W (fst ((mapOf C) s))) => (exists_elim
+    (j. e. (into_value irr K M H Y A (a. c a) S a fl D iD hE P F C (g (fst s)) j (hh (fst ((mapOf C) s))) e)) ((r s) w))) ;
+Schema into_form (g(q : P) : (Part M S)) (s : Part P (domainOf C)) (l : HasLocalForm K P F (domainOf C) (reading K P F C) M (normedProduct K H Y)
+  (domainOf (c a)) (reading K M (normedProduct K H Y) (c a)) (q. fst (g q)) s) : HasLocalForm K P F (domainOf C) (reading K P F C) (Part M S) H (domainOf D)
+  (reading K (Part M S) H D) (q. g q) s :=
+  (exists_elim (W. i. (exists_elim (hh. i. (local_form K P F (domainOf C) (reading K P F C) (Part M S) H (domainOf D) (reading K (Part M S) H D) (q. g q) s W
+    (mapAfter K F (normedProduct K H Y) H (firstMap K H Y) hh) (fst (fst i)) (snd (fst i)) (first_of_pair_smooth K H Y hE F W (fst (fst i)) hh (fst (snd i)))
+    (into_reads irr K M H Y A (a. c a) S a fl D iD hE P F C (q. g q) W hh (snd (snd i))))) i)) l) ;
+End ;
+
+# ---- the derivative of the inclusion ----
+Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (H Y : NormedSpace K) (A : (LargeType 0))
+  (c(a : A) : (Chart M (normSpace K (normedProduct K H Y)))) (S : (Sets M)) (a : A) (fl : IsFlatIn K M H Y A (a. c a) S a)
+  (D : (Chart (Part M S) (normSpace K H))) (iD : IsChartOfPart K M H Y A (a. c a) S a D) ;
+open normed_signs K ;
+Schema inclusion_reads : ReadsAs K (Part M S) H (domainOf D) (reading K (Part M S) H D) M (normedProduct K H Y) (domainOf (c a))
+  (reading K M (normedProduct K H Y) (c a)) (z. fst z) (allPoints K H) (onFirstSlot K H Y) :=
+  (fn (s : Part (Part M S) (domainOf D)) (w : (allPoints K H) (fst ((mapOf D) s))) =>
+    (exists_intro (j. Id (Vec (normedProduct K H Y)) (vpair K H Y (fst ((mapOf D) s)) 0_Y) (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst (fst s)) j))))
+    (part_above irr K M H Y A (a. c a) S a fl D iD s) (part_slot irr K M H Y A (a. c a) S a fl D iD s (part_above irr K M H Y A (a. c a) S a fl D iD s)))) ;
+# u to (u, 0) is injective, so the derivative of the inclusion is injective
+Schema slot_injective (u v : Vec H) (e : Id (Vec (normedProduct K H Y)) ((onFirstSlot K H Y) u) ((onFirstSlot K H Y) v)) : u =_H v :=
+  (eq_map (Vec (normedProduct K H Y)) (Vec H) (p. fst p) ((onFirstSlot K H Y) u) ((onFirstSlot K H Y) v) e) ;
+# In a submanifold chart the derivative of the inclusion of S in M sends u to (u, 0).
+Schema inclusion_derivative (s : Part (Part M S) (domainOf D)) : HasDerivativeAt K (Part M S) H D M (normedProduct K H Y) (c a) (z. fst z) s
+  (onFirstSlot K H Y) :=
+  (has_derivative_at K (Part M S) H D M (normedProduct K H Y) (c a) (z. fst z) s (allPoints K H) (onFirstSlot K H Y) (onFirstSlot K H Y)
+    (both (Both (IsNormOpen K H (allPoints K H)) ((allPoints K H) (fst ((mapOf D) s))))
+      (Both (IsSmooth K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y))
+      (ReadsAs K (Part M S) H (domainOf D) (reading K (Part M S) H D) M (normedProduct K H Y) (domainOf (c a)) (reading K M (normedProduct K H Y) (c a))
+      (z. fst z) (allPoints K H) (onFirstSlot K H Y)))
+      (both (IsNormOpen K H (allPoints K H)) ((allPoints K H) (fst ((mapOf D) s))) (all_points_open K H) (refl (fst ((mapOf D) s))))
+      (both (IsSmooth K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y))
+        (ReadsAs K (Part M S) H (domainOf D) (reading K (Part M S) H D) M (normedProduct K H Y) (domainOf (c a)) (reading K M (normedProduct K H Y) (c a))
+        (z. fst z) (allPoints K H) (onFirstSlot K H Y)) (slot_smooth K H Y (allPoints K H)) (inclusion_reads irr K M H Y A (a. c a) S a fl D iD)))
+    (both (IsDerivative K H (normedProduct K H Y) (onFirstSlot K H Y) (fst ((mapOf D) s)) (onFirstSlot K H Y))
+      (Bounded K H (normedProduct K H Y) (onFirstSlot K H Y)) (map_derivative_linear K H (normedProduct K H Y) (onFirstSlot K H Y) (fst (slot_linear K H Y))
+      (fst ((mapOf D) s))) (snd (slot_linear K H Y)))) ;
+End ;
+
+# ---- the charts of S exist ----
+Schema part_point (M : (LargeType 0)) (S : (Sets M)) (m : M) (h : (S m)) : (Id M m (fst (part M S m h))) := (refl m) ;
+Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (H Y : NormedSpace K) (A : (LargeType 0))
+  (c(a : A) : (Chart M (normSpace K (normedProduct K H Y)))) (S : (Sets M)) (a : A) (fl : IsFlatIn K M H Y A (a. c a) S a) ;
+open normed_signs K ;
+Schema flat_slot (z : (Part M S)) (j : (domainOf (c a)) (fst z)) : Id (Vec (normedProduct K H Y))
+  (vpair K H Y (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j)))) 0_Y) (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j))) :=
+  (slot_of_first K H Y (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j))) ((fst ((fl (fst z)) j)) (snd z))) ;
+Schema flat_inside (z : (Part M S)) (j : (domainOf (c a)) (fst z)) : (codomainOf (c a))
+  (vpair K H Y (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j)))) 0_Y) :=
+  (transport (Vec (normedProduct K H Y)) (z. (codomainOf (c a)) z) (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j)))
+    (vpair K H Y (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j)))) 0_Y)
+    (eq_sym (Vec (normedProduct K H Y)) (vpair K H Y (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j)))) 0_Y)
+    (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j))) (flat_slot irr K M H Y A (a. c a) S a fl z j))
+    (snd ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j)))) ;
+Schema flat_values_equal (z y : (Part M S)) (i : (domainOf (c a)) (fst z)) (j : (domainOf (c a)) (fst y))
+  (e : (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) i)))) =_H (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst y) j))))) : Id
+  (Vec (normedProduct K H Y)) (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) i))) (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst y) j))) :=
+  (eq_trans (Vec (normedProduct K H Y)) (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) i)))
+    (vpair K H Y (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) i)))) 0_Y) (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst y) j)))
+    (eq_sym (Vec (normedProduct K H Y)) (vpair K H Y (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) i)))) 0_Y)
+    (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) i))) (flat_slot irr K M H Y A (a. c a) S a fl z i))
+    (eq_trans (Vec (normedProduct K H Y)) (vpair K H Y (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) i)))) 0_Y)
+      (vpair K H Y (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst y) j)))) 0_Y) (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst y) j)))
+      (eq_map (Vec H) (Vec (normedProduct K H Y)) (e. (vpair K H Y e 0_Y)) (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) i))))
+      (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst y) j)))) e) (flat_slot irr K M H Y A (a. c a) S a fl y j))) ;
+Schema flat_once (z y : (Part M S)) (i : (domainOf (c a)) (fst z)) (j : (domainOf (c a)) (fst y))
+  (e : (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) i)))) =_H (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst y) j))))) : Id (Part M S) z y
+  :=
+  (same_part_point irr M S z y (eq_map (Part M (domainOf (c a))) M (z. fst z) (part M (domainOf (c a)) (fst z) i) (part M (domainOf (c a)) (fst y) j)
+    (chart_injective irr M (normSpace K (normedProduct K H Y)) (c a) (part M (domainOf (c a)) (fst z) i) (part M (domainOf (c a)) (fst y) j)
+      (flat_values_equal irr K M H Y A (a. c a) S a fl z y i j e)))) ;
+Schema flat_chart_inverse (x : Vec (normedProduct K H Y)) (w : (codomainOf (c a)) x) : Id (Vec (normedProduct K H Y))
+  (fst ((mapOf (c a)) ((inverseOf (c a)) (point (normSpace K (normedProduct K H Y)) (codomainOf (c a)) x w)))) x :=
+  (chart_inverse_value M (normSpace K (normedProduct K H Y)) (c a) (point (normSpace K (normedProduct K H Y)) (codomainOf (c a)) x w)) ;
+Schema flat_in_set (s : Part M (domainOf (c a))) (e : Vec H) (d : Id (Vec (normedProduct K H Y)) (fst ((mapOf (c a)) s)) (vpair K H Y e 0_Y)) : S (fst s) :=
+  ((snd ((fl (fst s)) (snd s))) (eq_map (Vec (normedProduct K H Y)) (Vec Y) (z. snd z) (fst ((mapOf (c a)) s)) (vpair K H Y e 0_Y) d)) ;
+Schema in_flat_image (e : Vec H) (w : (partImage K M H Y A (a. c a) S a) e) : (codomainOf (c a)) (vpair K H Y e 0_Y) := w ;
+# The point of S with the coordinate e in H: the point of M with the coordinates (e, 0).
+# Example: On the axis of the points (x, 0) of R^2 with the identity as chart: the point (e, 0).
+abbrevTerm flatPoint (e : Vec H) (w : (partImage K M H Y A (a. c a) S a) e) : (Part M S) :=
+  part M S (fst ((inverseOf (c a)) (point (normSpace K (normedProduct K H Y)) (codomainOf (c a)) (vpair K H Y e 0_Y)
+    (in_flat_image irr K M H Y A (a. c a) S a fl e w)))) (flat_in_set irr K M H Y A (a. c a) S a fl
+    ((inverseOf (c a)) (point (normSpace K (normedProduct K H Y)) (codomainOf (c a)) (vpair K H Y e 0_Y) (in_flat_image irr K M H Y A (a. c a) S a fl e w))) e
+    (flat_chart_inverse irr K M H Y A (a. c a) S a fl (vpair K H Y e 0_Y) (in_flat_image irr K M H Y A (a. c a) S a fl e w))) ;
+Schema flat_value_of (s : Part M (domainOf (c a))) (e : Vec H) (d : Id (Vec (normedProduct K H Y)) (fst ((mapOf (c a)) s)) (vpair K H Y e 0_Y)) :
+  (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst s) (snd s))))) =_H e :=
+  (eq_map (Vec (normedProduct K H Y)) (Vec H) (z. fst z) (fst ((mapOf (c a)) s)) (vpair K H Y e 0_Y) d) ;
+Schema flat_point_of (s : Part M (domainOf (c a))) (e : Vec H) (d : Id (Vec (normedProduct K H Y)) (fst ((mapOf (c a)) s)) (vpair K H Y e 0_Y)) :
+  (Exists (j : (domainOf (c a)) (fst s)) * (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst s) j)))) =_H e) :=
+  (exists_intro (j. (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst s) j)))) =_H e) (snd s) (flat_value_of irr K M H Y A (a. c a) S a fl s e d)) ;
+Schema flat_point_value (e : Vec H) (w : (partImage K M H Y A (a. c a) S a) e) :
+  (Exists (j : (domainOf (c a)) (fst (flatPoint irr K M H Y A (a. c a) S a fl e w))) *
+  (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst (flatPoint irr K M H Y A (a. c a) S a fl e w)) j)))) =_H e) :=
+  (transport M (m. (Exists (j : (domainOf (c a)) m) * (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) m j)))) =_H e))
+    (fst ((inverseOf (c a)) (point (normSpace K (normedProduct K H Y)) (codomainOf (c a)) (vpair K H Y e 0_Y)
+    (in_flat_image irr K M H Y A (a. c a) S a fl e w)))) (fst (flatPoint irr K M H Y A (a. c a) S a fl e w))
+    (part_point M S (fst ((inverseOf (c a)) (point (normSpace K (normedProduct K H Y)) (codomainOf (c a)) (vpair K H Y e 0_Y)
+      (in_flat_image irr K M H Y A (a. c a) S a fl e w)))) (flat_in_set irr K M H Y A (a. c a) S a fl
+      ((inverseOf (c a)) (point (normSpace K (normedProduct K H Y)) (codomainOf (c a)) (vpair K H Y e 0_Y)
+      (in_flat_image irr K M H Y A (a. c a) S a fl e w))) e (flat_chart_inverse irr K M H Y A (a. c a) S a fl (vpair K H Y e 0_Y)
+      (in_flat_image irr K M H Y A (a. c a) S a fl e w)))) (flat_point_of irr K M H Y A (a. c a) S a fl
+      ((inverseOf (c a)) (point (normSpace K (normedProduct K H Y)) (codomainOf (c a)) (vpair K H Y e 0_Y)
+      (in_flat_image irr K M H Y A (a. c a) S a fl e w))) e (flat_chart_inverse irr K M H Y A (a. c a) S a fl (vpair K H Y e 0_Y)
+      (in_flat_image irr K M H Y A (a. c a) S a fl e w)))) ;
+Schema flat_point_named (z : (Part M S)) (e : Vec H) (l : (Exists (j : (domainOf (c a)) (fst z)) *
+  (fst (fst ((mapOf (c a)) (part M (domainOf (c a)) (fst z) j)))) =_H e)) :
+  (Exists (j : (partDomain K M H Y A (a. c a) S a) z) * Id (pt (normSpace K H)) (partValue K M H Y A (a. c a) S a z j) e) := l ;
+Schema flat_point_has_value (e : Vec H) (w : (partImage K M H Y A (a. c a) S a) e) :
+  (Exists (j : (partDomain K M H Y A (a. c a) S a) (flatPoint irr K M H Y A (a. c a) S a fl e w)) * Id (pt (normSpace K H))
+  (partValue K M H Y A (a. c a) S a (flatPoint irr K M H Y A (a. c a) S a fl e w) j) e) :=
+  (flat_point_named irr K M H Y A (a. c a) S a fl (flatPoint irr K M H Y A (a. c a) S a fl e w) e (flat_point_value irr K M H Y A (a. c a) S a fl e w)) ;
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (H Y : NormedSpace K) (A : (LargeType 0))
+  (c(a : A) : (Chart M (normSpace K (normedProduct K H Y)))) (S : (Sets M)) ;
+open normed_signs K ;
+Schema flat_family_inside : (Forall (b : (FlatChart K M H Y A (a. c a) S)) (z : (Part M S)) (j : (partDomain K M H Y A (a. c a) S (fst b)) z) ->
+  (partImage K M H Y A (a. c a) S (fst b)) (partValue K M H Y A (a. c a) S (fst b) z j)) :=
+  (fn (b : (FlatChart K M H Y A (a. c a) S)) (z : (Part M S)) (j : (domainOf (c (fst b))) (fst z)) =>
+    (flat_inside irr K M H Y A (a. c a) S (fst b) (snd b) z j)) ;
+Schema flat_family_once : (Forall (b : (FlatChart K M H Y A (a. c a) S)) (z y : (Part M S)) (i : (partDomain K M H Y A (a. c a) S (fst b)) z)
+  (j : (partDomain K M H Y A (a. c a) S (fst b)) y) (e : Id (pt (normSpace K H)) (partValue K M H Y A (a. c a) S (fst b) z i)
+  (partValue K M H Y A (a. c a) S (fst b) y j)) -> Id (Part M S) z y) :=
+  (fn (b : (FlatChart K M H Y A (a. c a) S)) (z y : (Part M S)) (i : (domainOf (c (fst b))) (fst z)) (j : (domainOf (c (fst b))) (fst y))
+    (e : (fst (fst ((mapOf (c (fst b))) (part M (domainOf (c (fst b))) (fst z) i)))) =_H
+    (fst (fst ((mapOf (c (fst b))) (part M (domainOf (c (fst b))) (fst y) j))))) => (flat_once irr K M H Y A (a. c a) S (fst b) (snd b) z y i j e)) ;
+Schema flat_family_values : (Forall (b : (FlatChart K M H Y A (a. c a) S)) (e : pt (normSpace K H)) (w : (partImage K M H Y A (a. c a) S (fst b)) e) ->
+  (Exists (j : (partDomain K M H Y A (a. c a) S (fst b)) (flatPoint irr K M H Y A (a. c a) S (fst b) (snd b) e w)) * Id (pt (normSpace K H))
+  (partValue K M H Y A (a. c a) S (fst b) (flatPoint irr K M H Y A (a. c a) S (fst b) (snd b) e w) j) e)) :=
+  (fn (b : (FlatChart K M H Y A (a. c a) S)) (e : Vec H) (w : (partImage K M H Y A (a. c a) S (fst b)) e) =>
+    (flat_point_has_value irr K M H Y A (a. c a) S (fst b) (snd b) e w)) ;
+Schema flat_family_onto : (Forall (b : (FlatChart K M H Y A (a. c a) S)) (e : pt (normSpace K H)) (w : (partImage K M H Y A (a. c a) S (fst b)) e) ->
+  (Exists (z : (Part M S)) (j : (partDomain K M H Y A (a. c a) S (fst b)) z) * Id (pt (normSpace K H)) (partValue K M H Y A (a. c a) S (fst b) z j) e)) :=
+  (fn (b : (FlatChart K M H Y A (a. c a) S)) (e : Vec H) (w : (partImage K M H Y A (a. c a) S (fst b)) e) =>
+    (exists_intro (z. (Exists (j : (partDomain K M H Y A (a. c a) S (fst b)) z) * Id (pt (normSpace K H)) (partValue K M H Y A (a. c a) S (fst b) z j) e))
+    (flatPoint irr K M H Y A (a. c a) S (fst b) (snd b) e w) ((((flat_family_values irr K M H Y A (a. c a) S) b) e) w))) ;
+# Each submanifold chart of M gives a chart of S; no choice principle is used.
+Schema part_charts_exist : (Exists (D : (Pi (b : (FlatChart K M H Y A (a. c a) S)) -> (Chart (Part M S) (normSpace K H)))) *
+  (Forall (b : (FlatChart K M H Y A (a. c a) S)) -> IsChartOfPart K M H Y A (a. c a) S (fst b) (D b))) :=
+  (charts_from_points irr (Part M S) (normSpace K H) (FlatChart K M H Y A (a. c a) S) (b. (partDomain K M H Y A (a. c a) S (fst b)))
+    (b. (partImage K M H Y A (a. c a) S (fst b))) (b. z. j. (partValue K M H Y A (a. c a) S (fst b) z j)) (flat_family_inside irr K M H Y A (a. c a) S)
+    (flat_family_once irr K M H Y A (a. c a) S) (flat_family_onto irr K M H Y A (a. c a) S) (b. e. w. flatPoint irr K M H Y A (a. c a) S (fst b) (snd b) e w)
+    (flat_family_values irr K M H Y A (a. c a) S)) ;
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (H Y : NormedSpace K) (A : (LargeType 0))
+  (c(a : A) : (Chart M (normSpace K (normedProduct K H Y)))) (S : (Sets M)) (h : SmoothChartAtlas K M (normedProduct K H Y) A (a. (c a)))
+  (sub : IsSubmanifoldOf K M H Y A (a. c a) S) (hE : AlwaysApplies K (normedProduct K H Y))
+  (D : (Pi (b : (FlatChart K M H Y A (a. c a) S)) -> (Chart (Part M S) (normSpace K H))))
+  (iD : (Forall (b : (FlatChart K M H Y A (a. c a) S)) -> IsChartOfPart K M H Y A (a. c a) S (fst b) (D b))) ;
+open normed_signs K ;
+# Theorem 4.1.15 (ii): the restriction of a smooth map to a submanifold is smooth.
+Schema restriction_smooth (P : Large) (F : NormedSpace K) (I : type) (C(k : I) : Chart P (normSpace K F)) (f(m : M) : P)
+  (l : SmoothInCharts K M (normedProduct K H Y) A (a. (c a)) P F I (k. (C k)) (m. f m)) : SmoothInCharts K (Part M S) H (FlatChart K M H Y A (a. c a) S)
+  (b. (D b)) P F I (k. (C k)) (z. f (fst z)) :=
+  (fn (b : (FlatChart K M H Y A (a. c a) S)) (k : I) (s : Part (Part M S) (domainOf (D b))) (i : (domainOf (C k)) (f (fst (fst s)))) =>
+    (part_form irr K M H Y A (a. c a) S (fst b) (snd b) (D b) (iD b) hE P F (C k) (m. f m) s
+    (part_above irr K M H Y A (a. c a) S (fst b) (snd b) (D b) (iD b) s)
+    ((((l (fst b)) k) (part M (domainOf (c (fst b))) (fst (fst s)) (part_above irr K M H Y A (a. c a) S (fst b) (snd b) (D b) (iD b) s))) i))) ;
+# Theorem 4.1.15 (iii): a map with values in a submanifold that is smooth as a map to M is smooth as a map to the submanifold.
+Schema smooth_into_part (P : Large) (F : NormedSpace K) (I : type) (C(k : I) : Chart P (normSpace K F)) (g(q : P) : (Part M S))
+  (l : SmoothInCharts K P F I (k. (C k)) M (normedProduct K H Y) A (a. (c a)) (q. fst (g q))) : SmoothInCharts K P F I (k. (C k)) (Part M S) H
+  (FlatChart K M H Y A (a. c a) S) (b. (D b)) (q. g q) :=
+  (fn (k : I) (b : (FlatChart K M H Y A (a. c a) S)) (s : Part P (domainOf (C k))) (i : (domainOf (D b)) (g (fst s))) =>
+    (into_form irr K M H Y A (a. c a) S (fst b) (snd b) (D b) (iD b) hE P F (C k) (q. g q) s
+    ((((l k) (fst b)) s) ((fst ((fst (fst (iD b))) (g (fst s)))) i)))) ;
+# Theorem 4.1.15 (i): the inclusion of a submanifold is smooth. Its derivative is in inclusion_derivative.
+Schema inclusion_smooth : SmoothInCharts K (Part M S) H (FlatChart K M H Y A (a. c a) S) (b. (D b)) M (normedProduct K H Y) A (a. (c a)) (z. fst z) :=
+  (restriction_smooth irr K M H Y A (a. c a) S h sub hE D iD M (normedProduct K H Y) A (a. (c a)) (m. m) (snd (snd h))) ;
+Schema submanifold_open : OpenCodomains K (Part M S) H (FlatChart K M H Y A (a. c a) S) (b. (D b)) :=
+    (fn (b : (FlatChart K M H Y A (a. c a) S)) => (norm_open_same K H (partSentInto K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y)
+      (codomainOf (c (fst b)))) (codomainOf (D b))
+      (fn (e : Vec H) (w : (partSentInto K H (normedProduct K H Y) (allPoints K H) (onFirstSlot K H Y) (codomainOf (c (fst b)))) e) =>
+        ((snd ((snd (fst (iD b))) e)) (snd w)))
+      (fn (e : Vec H) (w : (codomainOf (D b)) e) => (slot_inside K H Y (codomainOf (c (fst b))) e ((fst ((snd (fst (iD b))) e)) w)))
+      (slot_open K H Y (codomainOf (c (fst b))) ((fst h) (fst b))))) ;
+# The charts of a submanifold are a smooth atlas.
+Schema submanifold_atlas : SmoothChartAtlas K (Part M S) H (FlatChart K M H Y A (a. c a) S) (b. (D b)) :=
+  (both (OpenCodomains K (Part M S) H (FlatChart K M H Y A (a. c a) S) (b. (D b)))
+    (SmoothAtlas K (Part M S) H (FlatChart K M H Y A (a. c a) S) (b. domainOf (D b)) (b. reading K (Part M S) H (D b)))
+    (submanifold_open irr K M H Y A (a. c a) S h sub hE D iD)
+    (both (Covers (Part M S) (FlatChart K M H Y A (a. c a) S) (b. domainOf (D b)))
+      (SmoothInCharts K (Part M S) H (FlatChart K M H Y A (a. c a) S) (b. (D b)) (Part M S) H (FlatChart K M H Y A (a. c a) S) (b. (D b)) (z. z))
+      (fn (z : (Part M S)) => (exists_elim (a. i. (exists_intro (b. (domainOf (D b)) z) (pair (a. IsFlatIn K M H Y A (a. c a) S a) a (snd i))
+        ((snd ((fst (fst (iD (pair (a. IsFlatIn K M H Y A (a. c a) S a) a (snd i))))) z)) (fst i)))) ((sub (fst z)) (snd z))))
+      (smooth_into_part irr K M H Y A (a. c a) S h sub hE D iD (Part M S) H (FlatChart K M H Y A (a. c a) S) (b. (D b)) (z. z)
+        (inclusion_smooth irr K M H Y A (a. c a) S h sub hE D iD)))) ;
+End ;

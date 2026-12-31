@@ -34,19 +34,6 @@ open normed_signs K ;
 
 # ---- numbers ----
 
-# c a <= c b gives a <= b, for c >= 0 that is not 0
-Schema fle_cancel_left_factor (c a b : Scalar) (p : 0 <= c) (n : c ≠ 0) (h : c * a <= c * b) : a <= b :=
-  (fle_of_sub K a b
-    (nonneg_factor K c (b + (-a)) p n
-      (fle_eq K 0 0 (c * b + (-(c * a))) (c * (b + (-a))) (refl 0)
-        (eq_sym Scalar (c * (b + (-a))) (c * b + (-(c * a))) (ring_mul_sub Ring c b a))
-        (fsub_nonneg K (c * a) (c * b) h)))) ;
-
-# a + a <= b + b gives a <= b
-Schema fdouble_le_cancel (a b : Scalar) (h : a + a <= b + b) : a <= b :=
-  (fle_eq K (half * (a + a)) a (half * (b + b)) b (fhalf_double K a) (fhalf_double K b)
-    (fmul_le K (a + a) (b + b) half (fst (fhalf_pos K)) h)) ;
-
 # c P + c M = 2 c (a + b), if M + P = 2 a + 2 b; and so 2 c P + 2 c M = 4 c (a + b)
 Schema two_multiples (c P M a b : Scalar) (e : M + P = a + a + (b + b))
     : c * P + c * M = c * (a + b) + c * (a + b) :=
@@ -76,9 +63,7 @@ Schema bound_from_estimate (c u b : Scalar) (p : 0 <= c) (n : c ≠ 0) (h : c * 
     (fle_add_cancel K (c * u) (c * (c * c * b)) (c * u)
       (fle_eq K (c * (u + u)) (c * u + c * u) (c * (u + c * c * b)) (c * (c * c * b) + c * u)
         (rdistrib Ring c u u)
-        (calc c * (u + c * c * b)
-          = c * u + c * (c * c * b)  by rdistrib Ring c u (c * c * b)
-          = c * (c * c * b) + c * u  by gcomm Group (c * u) (c * (c * c * b)))
+        (calc c * (u + c * c * b) = c * (c * c * b) + c * u by algebra)
         h))) ;
 
 # and for c = 0: 2 u <= c d gives u <= (c c) b, for u >= 0
@@ -234,22 +219,17 @@ Schema cross_form_sesquilinear (T : Operator E) (s : SymmetricOperator E T)
           (TurnsLeft (vectors E) R (fn (x : Vec) => 0) (fn (a : Real) => 0_R) (crossForm E T))
           (TurnsRight (vectors E) R (fn (x : Vec) => 0) (fn (a : Real) => 0_R) (crossForm E T)))))
     (cross_form_left E T)
-    (both
-      (AdditiveRight (vectors E) R (crossForm E T))
-      (Both
+    (proof show (Both (AdditiveRight (vectors E) R (crossForm E T)) (Both
         (TurnsLeft (vectors E) R (fn (x : Vec) => 0) (fn (a : Real) => 0_R) (crossForm E T))
-        (TurnsRight (vectors E) R (fn (x : Vec) => 0) (fn (a : Real) => 0_R) (crossForm E T)))
-      (cross_form_right E T s)
-      (both
-        (TurnsLeft (vectors E) R (fn (x : Vec) => 0) (fn (a : Real) => 0_R) (crossForm E T))
-        (TurnsRight (vectors E) R (fn (x : Vec) => 0) (fn (a : Real) => 0_R) (crossForm E T))
-        (fn (x y : Vec) =>
+        (TurnsRight (vectors E) R (fn (x : Vec) => 0) (fn (a : Real) => 0_R) (crossForm E T))))
+ by (cross_form_right E T s)
+ and (fn (x y : Vec) =>
           (calc Cross E 0 (T y)
             =_R 0_R
                 by group_hom_zero (vectors E) R (r. Cross E r (T y)) (r. s'. (((cross_form_left E T) r) s') y)
             =_R -_R 0_R  by sym group_neg_zero R))
-        (fn (x y : Vec) =>
-          group_hom_zero (vectors E) R (r. Cross E x (T r)) (r. s'. (((cross_form_right E T s) x) r) s'))))) ;
+ and (fn (x y : Vec) =>
+          group_hom_zero (vectors E) R (r. Cross E x (T r)) (r. s'. (((cross_form_right E T s) x) r) s')) qed)) ;
 
 # with B(x) = 2 <x, T x>: B(x + y) - B(x - y) = 4 (2 Re <x, T y>)
 Schema symmetric_polarisation (T : Operator E) (s : SymmetricOperator E T) (x y : Vec)
@@ -456,18 +436,16 @@ abbrevFm IsLeastFormBound (T : Operator E) (m : Real) :=
 # The operator norm of a symmetric operator is the least bound of its form, and the least bound of the form is the operator norm.
 Schema operator_norm_from_form (n : Map (vectors E) R) (nq : NormOf E n) (T : Operator E)
     (s : SymmetricOperator E T) (m : Real) (h : IsNormOfOperator E n nq T m) : IsLeastFormBound E T m :=
-  (both (0_R <=_R m)
-    (Both (FormSquaresBelow E T m) (IsBelowFormBounds E T m))
-    (operator_norm_nonneg Reals (normedFrom E n nq) (normedFrom E n nq) T m h)
-    (both (FormSquaresBelow E T m) (IsBelowFormBounds E T m)
-      (form_below_operator E T m
+  proof show (Both (0_R <=_R m) (Both (FormSquaresBelow E T m) (IsBelowFormBounds E T m)))
+ by (operator_norm_nonneg Reals (normedFrom E n nq) (normedFrom E n nq) T m h)
+ and (form_below_operator E T m
         (squares_of_norm_bound E n nq T m
           (operator_norm_bound Reals (normedFrom E n nq) (normedFrom E n nq) T (symmetric_linear E n nq T s)
             m
             h)))
-      (fn (c : Real) (p : 0_R <=_R c) (b : FormSquaresBelow E T c) =>
+ and (fn (c : Real) (p : 0_R <=_R c) (b : FormSquaresBelow E T c) =>
         (operator_norm_least Reals (normedFrom E n nq) (normedFrom E n nq) T m h c p
-          (norm_bound_of_squares E n nq T c p (operator_below_form E T s c p b)))))) ;
+          (norm_bound_of_squares E n nq T c p (operator_below_form E T s c p b)))) qed ;
 
 Schema least_form_bound_is_norm (n : Map (vectors E) R) (nq : NormOf E n) (T : Operator E)
     (s : SymmetricOperator E T) (m : Real) (h : IsLeastFormBound E T m) : IsNormOfOperator E n nq T m :=
@@ -626,7 +604,10 @@ Schema value_of_difference (T : Operator E) (s : SymmetricOperator E T) (x y : V
     (i : QuadraticValue E T x p) (j : QuadraticValue E T y r)
     : QuadraticValue E T (complex t \Scaling y - inner x (T y) \Scaling x) (fsquareValue Reals p r (sqabs (inner x (T y))) t) :=
   calc complex (fsquareValue Reals p r (sqabs (inner x (T y))) t)
-    =_C inner (complex t \Scaling y) (T (complex t \Scaling y)) -_C inner (complex t \Scaling y) (T (inner x (T y) \Scaling x)) +_C (-_C inner (inner x (T y) \Scaling x) (T (complex t \Scaling y)) +_C inner (inner x (T y) \Scaling x) (T (inner x (T y) \Scaling x)))
+    =_C inner (complex t \Scaling y) (T (complex t \Scaling y)) -_C inner (complex t \Scaling y)
+      (T (inner x (T y) \Scaling x)) +_C
+      (-_C inner (inner x (T y) \Scaling x) (T (complex t \Scaling y)) +_C inner (inner x (T y) \Scaling x)
+         (T (inner x (T y) \Scaling x)))
         by (real_sum E
           (t *_R (t *_R r) -_R t *_R sqabs (inner x (T y)))
           (-_R (t *_R sqabs (inner x (T y))) +_R sqabs (inner x (T y)) *_R p)
@@ -671,13 +652,7 @@ Schema product_from_value (p r m : Scalar) (h : 0 <= p) (n : p ≠ 0) (k : 0 <= 
         (p * (p * r) + (-(p * m)) + (-(p * m) + m * p))
         (p * (p * r + (-m)))
         (refl 0)
-        (calc p * (p * r) + (-(p * m)) + (-(p * m) + m * p)
-          = p * (p * r) + (-(p * m)) + 0
-              by (calc -(p * m) + m * p
-                = -(p * m) + p * m  by rmul_comm Ring m p
-                = 0                 by gneg_left Group (p * m))
-          = p * (p * r) + (-(p * m))      by group_zero_right Group (p * (p * r) + (-(p * m)))
-          = p * (p * r + (-m))            by sym ring_mul_sub Ring p (p * r) m)
+        (calc p * (p * r) + (-(p * m)) + (-(p * m) + m * p) = p * (p * r + (-m)) by algebra)
         k))) ;
 
 # t = 1 and p = r = 0: the number is -(m + m)
@@ -698,8 +673,7 @@ Schema zero_from_value (p r m : Scalar) (h : 0 <= m) (i : p = 0) (j : r = 0) (k 
                     = 0 + (-m)
                         by (group_add_eq Group (1 * (1 * r)) 0 (-(1 * m)) (-m)
                           (calc 1 * (1 * r)
-                            = 1 * r  by rone_left Ring (1 * r) at 1 * (1 * r)
-                            = r      by rone_left Ring r
+                            = r  by algebra
                             = 0      by j)
                           (eq_map Scalar Scalar (u'. -u') (1 * m) m (rone_left Ring m)))
                     = -m        by gzero_left Group (-m))
@@ -711,8 +685,7 @@ Schema zero_from_value (p r m : Scalar) (h : 0 <= m) (i : p = 0) (j : r = 0) (k 
                             = m * 0  by i
                             = 0      by ring_mul_zero Ring m))
                     = -m      by group_zero_right Group (-m)))
-            = -(m + m)        by sym group_neg_add Group m m
-            = 0 + (-(m + m))  by sym gzero_left Group (-(m + m)))
+            = 0 + (-(m + m))  by algebra)
           k)))) ;
 
 End ;
@@ -794,10 +767,7 @@ Schema bound_from_products (u a b c : Scalar) (n : 0 <= u) (p : 0 <= c) (q : 0 <
     (e. fle_eq K 0 u (c * a) (c * a) (eq_sym Scalar u 0 e) (refl (c * a)) (fmul_nonneg K c a p q))
     (d. (fle_cancel_left_factor K u u (c * a) n d
         (fle_eq K (u * u) (u * u) (a * (c * u)) (u * (c * a)) (refl (u * u))
-          (calc a * (c * u)
-            = c * (a * u)  by ring_mul_left_comm Ring a c u
-            = c * (u * a)  by rmul_comm Ring a u
-            = u * (c * a)  by ring_mul_left_comm Ring c u a)
+          (calc a * (c * u) = u * (c * a) by algebra)
           (fle_trans K (u * u) (a * b) (a * (c * u)) k (fmul_le K b (c * u) a q l)))))
     (feq_or_ne K u 0)) ;
 

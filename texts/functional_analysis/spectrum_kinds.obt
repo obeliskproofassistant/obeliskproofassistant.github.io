@@ -1,0 +1,98 @@
+# texts/functional_analysis/spectrum_kinds.obt
+# The spectrum of a bounded linear operator T has three parts: the point, the continuous and the residual spectrum.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 1.1 iv) to vi).
+#
+# How to read the names (s is a complex number, and s - T is `shifted` of resolvent_set.obt):
+#   HasAllValues T s             each y is (s - T) x for some x
+#   HasDenseValues T s           each y has values (s - T) x as near as one likes
+#   InPointSpectrum T s          T x = s x for some x other than 0
+#   InContinuousSpectrum T s     s is not in the point spectrum, and s - T has dense values, but not all
+#   InResidualSpectrum T s       s is not in the point spectrum, and the values of s - T are not dense
+# Proved:
+# - spectrum_divided: s is in the spectrum if and only if it is in one of the three parts;
+# - kinds_differ: no s is in two of them.
+# That a self-adjoint operator has no residual spectrum is in selfadjoint_kinds.obt.
+#
+# [WHY] By the definition of the spectrum in resolvent_set.obt, s - T has no bounded inverse. The notes ask for a bijection only; that its inverse is bounded is the theorem of the bounded inverse,
+# which needs a complete space and dependent choice.
+use "resolvent_set.obt";
+use "open_mapping.obt";
+
+Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (s : (rel (cf_ring Z))) ;
+open normed_signs (cf_reals Z) ;
+let D := (shifted Z E m T s) ;
+# See the head of the file.
+# Example: T(x1, x2) = (2 x1, 3 x2) on C^2 and s = 5.
+# Counterexample: the same T and s = 2: the values are the (0, y2).
+abbrevFm HasAllValues := (Forall (y : Vec E) -> (Exists (x : Vec E) * D x =_E y)) ;
+# See the head of the file.
+# Example: T(x1, x2, ...) = (x1, x2/2, x3/3, ...) on l^2 and s = 0; (1, 1/2, 1/3, ...) is no value.
+# Counterexample: the shift (x1, x2, ...) -> (0, x1, ...) on l^2 and s = 0, as the values have the first coordinate 0.
+abbrevFm HasDenseValues := (Forall (y : Vec E) (e : Scalar) (e0 : 0 < e) -> (Exists (x : Vec E) * |D x -_E y|_E <= e)) ;
+# See the head of the file.
+# Example: T(x1, x2) = (2 x1, 3 x2) on C^2 and s = 2, with x = (1, 0).
+# Counterexample: the shift (x1, x2, ...) -> (0, x1, ...) on l^2 and s = 0.
+abbrevFm InPointSpectrum := (Exists (x : Vec E) * Both (Not (x =_E 0_E)) (T x =_E (m s) x)) ;
+let Point := (InPointSpectrum Z E m T s) ;
+let All := (HasAllValues Z E m T s) ;
+let Dense := (HasDenseValues Z E m T s) ;
+# See the head of the file.
+# Example: T(x1, x2, ...) = (x1, x2/2, x3/3, ...) on l^2 and s = 0.
+# Counterexample: the same T and s = 1, an eigenvalue.
+abbrevFm InContinuousSpectrum := Both (Not Point) (Both Dense (Not All)) ;
+# See the head of the file.
+# Example: the shift (x1, x2, ...) -> (0, x1, ...) on l^2 and s = 0.
+# Counterexample: T(x1, x2, ...) = (x1, x2/2, x3/3, ...) on l^2 and s = 0.
+abbrevFm InResidualSpectrum := Both (Not Point) (Not Dense) ;
+let Cont := (InContinuousSpectrum Z E m T s) ;
+let Resid := (InResidualSpectrum Z E m T s) ;
+Schema all_values_dense (a : All) : Dense :=
+  (fn (y : Vec E) (e : Scalar) (e0 : 0 < e) => exists_elim (x. h. exists_intro (x. |D x -_E y|_E <= e) x (fle_eq (cf_reals Z) 0 (|D x -_E y|_E) e e
+    (eq_sym Scalar (|D x -_E y|_E) 0 (eq_trans Scalar (|D x -_E y|_E) (|0_E|_E) 0 (norm_eq (cf_reals Z) E (D x -_E y) 0_E (eq_trans (Vec E) (D x -_E y) (y -_E y) 0_E (eq_map (Vec E) (Vec E) (z. z -_E y) (D x) y h) (group_neg_right (vecs E) y))) (norm_zero (cf_reals Z) E)))
+    (refl e) (fst e0))) (a y)) ;
+# See the head of the file.
+Schema kinds_differ : Both (Not (Both Point Cont)) (Both (Not (Both Point Resid)) (Not (Both Cont Resid))) :=
+  (both (Not (Both Point Cont)) (Both (Not (Both Point Resid)) (Not (Both Cont Resid))) (fn (h : Both Point Cont) => (fst (snd h)) (fst h))
+    (both (Not (Both Point Resid)) (Not (Both Cont Resid)) (fn (h : Both Point Resid) => (fst (snd h)) (fst h)) (fn (h : Both Cont Resid) => (snd (snd h)) (fst (snd (fst h)))))) ;
+Schema shifted_at_eigenvector (x : Vec E) (h : T x =_E (m s) x) : D x =_E 0_E :=
+  (eq_trans (Vec E) ((m s) x -_E T x) ((m s) x -_E (m s) x) 0_E (eq_map (Vec E) (Vec E) (z. (m s) x -_E z) (T x) ((m s) x) h) (group_neg_right (vecs E) ((m s) x))) ;
+Schema eigenvector_of_shifted (x : Vec E) (h : D x =_E 0_E) : T x =_E (m s) x := (eq_sym (Vec E) ((m s) x) (T x) (group_sub_zero (vecs E) ((m s) x) (T x) h)) ;
+Section (l : ComplexScaling Z E m) (k : IsComplexLinear Z E m E m T) ;
+let lin := (shifted_linear Z E m l T k s) ;
+# with a bounded inverse, s is in none of the parts
+Schema resolvent_not_point (J : Fun (cf_reals Z) E E) (C : Scalar) (i : IsResolventAt Z E m T s J C) : Not Point :=
+  (fn (h : Point) => exists_elim (x. a. (fst a) (eq_trans (Vec E) x (J (D x)) 0_E (eq_sym (Vec E) (J (D x)) x ((snd (fst i)) x)) (eq_trans (Vec E) (J (D x)) (J (D 0_E)) 0_E
+    (eq_map (Vec E) (Vec E) (z. J z) (D x) (D 0_E) (eq_trans (Vec E) (D x) 0_E (D 0_E) (shifted_at_eigenvector Z E m T s x (snd a)) (eq_sym (Vec E) (D 0_E) 0_E (linear_zero (cf_reals Z) E E D lin)))) ((snd (fst i)) 0_E)))) h) ;
+Schema resolvent_all_values (J : Fun (cf_reals Z) E E) (C : Scalar) (i : IsResolventAt Z E m T s J C) : All := (fn (y : Vec E) => exists_intro (x. D x =_E y) (J y) ((fst (fst i)) y)) ;
+Schema part_in_spectrum (h : Or Point (Or Cont Resid)) : InSpectrum Z E m T s :=
+  (fn (r : InResolventSet Z E m T s) => exists_elim (J. r'. exists_elim (C. i. or_elim Point (Or Cont Resid) False (a. (resolvent_not_point Z E m T s l k J C i) a)
+    (a. or_elim Cont Resid False (b. (snd (snd b)) (resolvent_all_values Z E m T s l k J C i)) (b. (snd b) (all_values_dense Z E m T s (resolvent_all_values Z E m T s l k J C i))) a) h) r') r) ;
+Schema shifted_injective (n : Not Point) (em : ExcludedMiddle) (x y : Vec E) (h : D x =_E D y) : x =_E y :=
+  (group_sub_zero (vecs E) x y (by_contradiction em (x -_E y =_E 0_E) (d. n (exists_intro (x. Both (Not (x =_E 0_E)) (T x =_E (m s) x)) (x -_E y) (both (Not (x -_E y =_E 0_E)) (T (x -_E y) =_E (m s) (x -_E y)) d
+    (eigenvector_of_shifted Z E m T s (x -_E y) (eq_trans (Vec E) (D (x -_E y)) (D x -_E D y) 0_E (linear_sub (cf_reals Z) E E D lin x y) (eq_trans (Vec E) (D x -_E D y) (D y -_E D y) 0_E (eq_map (Vec E) (Vec E) (z. z -_E D y) (D x) (D y) h) (group_neg_right (vecs E) (D y)))))))))) ;
+Schema shifted_bounded (b : Bounded (cf_reals Z) E E T) (a : Scalar) (i : IsModulus Z s a) : Bounded (cf_reals Z) E E D :=
+  (exists_elim (C. hC. bounded (cf_reals Z) E E D (a + C) (fn (x : Vec E) => fle_eq (cf_reals Z) (|D x|_E) (|D x|_E) (a * |x|_E + C * |x|_E) ((a + C) * |x|_E) (refl (|D x|_E)) (calc a * |x|_E + C * |x|_E = (a + C) * |x|_E by algebra)
+    (fle_trans (cf_reals Z) (|D x|_E) (|(m s) x|_E + |T x|_E) (a * |x|_E + C * |x|_E) (norm_sub_le (cf_reals Z) E ((m s) x) (T x)) (fle_add_both (cf_reals Z) (|(m s) x|_E) (a * |x|_E) (|T x|_E) (C * |x|_E)
+      (fle_eq (cf_reals Z) (a * |x|_E) (|(m s) x|_E) (a * |x|_E) (a * |x|_E) (eq_sym Scalar (|(m s) x|_E) (a * |x|_E) (complex_scaled_norm Z E m l s a i x)) (refl (a * |x|_E)) (fle_refl (cf_reals Z) (a * |x|_E))) ((snd hC) x))))) b) ;
+Section (em : ExcludedMiddle) (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E) (dc : DependentChoice (NumberedOf (PointPair (cf_reals Z) E E))) (uc : UniqueChoice (Vec E) (Vec E))
+  (b : Bounded (cf_reals Z) E E T) (a : Scalar) (i : IsModulus Z s a) ;
+Schema bijective_in_resolvent (n : Not Point) (v : All) : InResolventSet Z E m T s :=
+  proof
+    let P := (fn (y x : Vec E) => D x =_E y)
+    obtain (J : Fun (cf_reals Z) E E) where j by (uc P) (fn (y : Vec E) => exists_elim (x. h. exists_intro (x. Both (P y x) (Forall (z : Vec E) (k : P y z) -> z =_E x)) x
+      (both (P y x) (Forall (z : Vec E) (k : P y z) -> z =_E x) h (fn (z : Vec E) (q : P y z) => shifted_injective Z E m T s l k n em z x (eq_trans (Vec E) (D z) y (D x) q (eq_sym (Vec E) (D x) y h))))) (v y))
+    have inv' : InverseMaps (cf_reals Z) E E D J by both (Forall (w : Vec E) -> D (J w) =_E w) (Forall (x : Vec E) -> J (D x) =_E x) j (fn (x : Vec E) => shifted_injective Z E m T s l k n em (J (D x)) x (j (D x)))
+    obtain (C : Scalar) where hC by bounded_inverse em (cf_reals Z) complete E B E B dc D lin (shifted_bounded Z E m T s l k b a i) J inv'
+    show InResolventSet Z E m T s by in_resolvent_set Z E m T s C (exists_intro (J. IsResolventAt Z E m T s J C) J (both (InverseMaps (cf_reals Z) E E D J) (Both (0 <= C) (BoundedBy (cf_reals Z) E E J C)) inv' (both (0 <= C) (BoundedBy (cf_reals Z) E E J C) (fst (fst hC)) (snd hC))))
+  qed ;
+# See the head of the file.
+Schema spectrum_divided : Both (Forall (h : InSpectrum Z E m T s) -> Or Point (Or Cont Resid)) (Forall (h : Or Point (Or Cont Resid)) -> InSpectrum Z E m T s) :=
+  (both (Forall (h : InSpectrum Z E m T s) -> Or Point (Or Cont Resid)) (Forall (h : Or Point (Or Cont Resid)) -> InSpectrum Z E m T s)
+    (fn (h : InSpectrum Z E m T s) => or_elim Point (Not Point) (Or Point (Or Cont Resid)) (p. or_left Point (Or Cont Resid) p)
+      (n. or_right Point (Or Cont Resid) (or_elim Dense (Not Dense) (Or Cont Resid)
+        (d. or_left Cont Resid (both (Not Point) (Both Dense (Not All)) n (both Dense (Not All) d (fn (v : All) => h (bijective_in_resolvent Z E m T s l k em complete B dc uc b a i n v)))))
+        (d. or_right Cont Resid (both (Not Point) (Not Dense) n d)) (em Dense))) (em Point))
+    (fn (h : Or Point (Or Cont Resid)) => part_in_spectrum Z E m T s l k h)) ;
+End ;
+End ;
+End ;

@@ -1,0 +1,62 @@
+# texts/schroedinger/ray_slopes.obt
+# Derivatives at t = 0 of families of operators on a normed space: of t -> T(c t), and of t -> Q(t) P(t). For the semigroup t -> e^(-t z A) on the ray through a complex
+# number z, which is a product of two families (chapter 3 of the author's thesis on Schroedinger operators, #19).
+#
+#   HasSlope0 T x y     T(h) x = x - h y + o(h) for h >= 0 (time_family.obt)
+# Proved:
+# - slope_rescaled: if T has the slope y at x, then t -> T(t c) has the slope c y for c >= 0;
+# - slope_of_family_product: if Q and P have the slopes z and y at x, then t -> Q(t) P(t) has the slope y + z.
+use "../functional_analysis/isometric_flow.obt";
+use "../functional_analysis/continuous_curve.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema time_past_number (h c e : Scalar) : (h * c) * e = h * (c * e) := (calc (h * c) * e = h * (c * e) by algebra) ;
+Schema three_errors (C h f e : Scalar) : C * (h * f) + (h * (half * (half * e)) + h * (half * (half * e))) = h * (C * f + (half * (half * e) + half * (half * e))) := (calc C * (h * f) + (h * (half * (half * e)) + h * (half * (half * e))) = h * (C * f + (half * (half * e) + half * (half * e))) by algebra) ;
+Schema errors_within (h m e : Scalar) (h0 : 0 <= h) (l : m <= half * e) : h * (m + (half * (half * e) + half * (half * e))) <= h * e :=
+  (fmul_le K (m + (half * (half * e) + half * (half * e))) e h h0 (transport Scalar (z. m + (half * (half * e) + half * (half * e)) <= z) (half * e + half * e) e (fhalf_sum K e)
+    (fle_add_both K m (half * e) (half * (half * e) + half * (half * e)) (half * e) l (fle_of_eq K (half * (half * e) + half * (half * e)) (half * e) (fhalf_sum K (half * e)))))) ;
+Section (E : NormedSpace K) ;
+Section (T : TimeFamily K E) (x y : Vec E) (s : HasSlope0 K E T x y) (c : Scalar) (c0 : 0 <= c) ;
+Schema rescaled_near (h e f d : Scalar) (h0 : 0 <= h) (l : c * f <= e) (k : h * c <= d) (g : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * f) ((T h) x) (x -_E h y))) : IsNear K E (h * e) ((T (h * c)) x) (x -_E h \Scaling_E (c y)) :=
+  (transport (Vec E) (z. IsNear K E (h * e) ((T (h * c)) x) (x -_E z)) ((h * c) y) (h \Scaling_E (c y)) (mul_scaled K E h c y)
+    (near_less K E ((h * c) * f) (h * e) (transport Scalar (z. z <= h * e) (h * (c * f)) ((h * c) * f) (eq_sym Scalar ((h * c) * f) (h * (c * f)) (time_past_number K h c f)) (fmul_le K (c * f) e h h0 l)) ((T (h * c)) x) (x -_E (h * c) y) (g (h * c) (fmul_nonneg K h c h0 c0) k))) ;
+Schema slope_rescaled : HasSlope0 K E (fn (t : Scalar) => T (t * c)) x (c y) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (f. k. (exists_elim (d. g. (exists_elim (r. l. (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((T (h * c)) x) (x -_E h \Scaling_E (c y)))) r
+      (both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r) -> IsNear K E (h * e) ((T (h * c)) x) (x -_E h \Scaling_E (c y))) (fst l) (fn (h : Scalar) (h0 : 0 <= h) (i : h <= r) =>
+        rescaled_near K E T x y s c c0 h e f d h0 (snd k) (fle_trans K (h * c) (c * r) d (transport Scalar (z. z <= c * r) (c * h) (h * c) (calc c * h = h * c by algebra) (fmul_le K h r c c0 i)) (snd l)) (snd g)))))
+      (short_enough K c c0 d (fst g)))) (s f (fst k)))) (short_enough K c c0 e e0))) ;
+End ;
+
+# ---- a product of two families ----
+
+Section (Q P : TimeFamily K E) (lQ : FamilyLinear K E Q) (C : Scalar) (C0 : 0 <= C) (bQ : (Forall (h : Scalar) (h0 : 0 <= h) (h1 : h <= 1) -> BoundedBy K E E (Q h) C)) (cQ : StronglyContinuous K E Q) (x y z : Vec E) (sP : HasSlope0 K E P x y) (sQ : HasSlope0 K E Q x z) ;
+Schema gathered_slopes (h : Scalar) : x -_E h z -_E h y =_E x -_E h \Scaling_E (y +_E z) :=
+  (eq_trans (Vec E) (x -_E h z -_E h y) (x -_E (h y +_E h z)) (x -_E h \Scaling_E (y +_E z)) (calc x -_E h z -_E h y =_E x -_E (h y +_E h z) by algebra) (eq_map (Vec E) (Vec E) (v. x -_E v) (h y +_E h z) (h \Scaling_E (y +_E z)) (eq_sym (Vec E) (h \Scaling_E (y +_E z)) (h y +_E h z) (scaled_add K E h y z)))) ;
+Schema outer_on_line (h : Scalar) : (Q h) (x -_E h y) =_E (Q h) x -_E h \Scaling_E (Q h) y :=
+  (eq_trans (Vec E) ((Q h) (x -_E h y)) ((Q h) x -_E (Q h) (h y)) ((Q h) x -_E h \Scaling_E (Q h) y) (linear_sub K E E (Q h) (lQ h) x (h y)) (eq_map (Vec E) (Vec E) (v. (Q h) x -_E v) ((Q h) (h y)) (h \Scaling_E (Q h) y) ((snd (lQ h)) h y))) ;
+Section (h e f : Scalar) (h0 : 0 <= h) (h1 : h <= 1) (l : C * f <= half * e) (a : IsNear K E (h * f) ((P h) x) (x -_E h y)) (b : IsNear K E (h * (half * (half * e))) ((Q h) x) (x -_E h z)) (c : IsNear K E (half * (half * e)) ((Q h) y) y) ;
+let q := (half * (half * e)) ;
+Schema scaled_value_near : IsNear K E (h * q) (h \Scaling_E (Q h) y) (h y) := (transport Scalar (v. IsNear K E (v * q) (h \Scaling_E (Q h) y) (h y)) (|h|) h (fabs_of_nonneg K h h0) (near_scaled K E h q ((Q h) y) y c)) ;
+Schema product_slope_at : IsNear K E (h * e) ((Q h) ((P h) x)) (x -_E h \Scaling_E (y +_E z)) :=
+  (transport (Vec E) (v. IsNear K E (h * e) ((Q h) ((P h) x)) v) (x -_E h z -_E h y) (x -_E h \Scaling_E (y +_E z)) (gathered_slopes K E Q P lQ C C0 bQ cQ x y z sP sQ h)
+    (near_less K E (h * (C * f + (q + q))) (h * e) (errors_within K h (C * f) e h0 l) ((Q h) ((P h) x)) (x -_E h z -_E h y)
+      (transport Scalar (v. IsNear K E v ((Q h) ((P h) x)) (x -_E h z -_E h y)) (C * (h * f) + (h * q + h * q)) (h * (C * f + (q + q))) (three_errors K C h f e)
+        (near_trans K E (C * (h * f)) (h * q + h * q) ((Q h) ((P h) x)) ((Q h) x -_E h \Scaling_E (Q h) y) (x -_E h z -_E h y)
+          (transport (Vec E) (v. IsNear K E (C * (h * f)) ((Q h) ((P h) x)) v) ((Q h) (x -_E h y)) ((Q h) x -_E h \Scaling_E (Q h) y) (outer_on_line K E Q P lQ C C0 bQ cQ x y z sP sQ h) (near_through K E (Q h) (lQ h) C C0 (bQ h h0 h1) (h * f) ((P h) x) (x -_E h y) a))
+          (near_difference K E (h * q) (h * q) ((Q h) x) (x -_E h z) (h \Scaling_E (Q h) y) (h y) b (scaled_value_near K E Q P lQ C C0 bQ cQ x y z sP sQ h e f h0 h1 l a b c)))))) ;
+End ;
+Schema product_slope_chosen (e f d1 d2 d3 : Scalar) (l : C * f <= half * e) (p1 : 0 < d1) (p2 : 0 < d2) (p3 : 0 < d3) (a : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d1) -> IsNear K E (h * f) ((P h) x) (x -_E h y)))
+  (b : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d2) -> IsNear K E (h * (half * (half * e))) ((Q h) x) (x -_E h z))) (c : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d3) -> IsNear K E (half * (half * e)) ((Q h) y) y))
+  : (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((Q h) ((P h) x)) (x -_E h \Scaling_E (y +_E z)))) :=
+  (exists_elim (r1. k1. (exists_elim (r2. k2. (exists_elim (r. k. (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((Q h) ((P h) x)) (x -_E h \Scaling_E (y +_E z)))) r
+      (both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r) -> IsNear K E (h * e) ((Q h) ((P h) x)) (x -_E h \Scaling_E (y +_E z))) (fst k) (fn (h : Scalar) (h0 : 0 <= h) (i : h <= r) =>
+        product_slope_at K E Q P lQ C C0 bQ cQ x y z sP sQ h e f h0 (fle_trans K h r2 1 (fle_trans K h r r2 i (snd (snd k))) (snd (snd k2))) l (a h h0 (fle_trans K h r1 d1 (fle_trans K h r r1 i (fst (snd k))) (fst (snd k1))))
+          (b h h0 (fle_trans K h r1 d2 (fle_trans K h r r1 i (fst (snd k))) (snd (snd k1)))) (c h h0 (fle_trans K h r2 d3 (fle_trans K h r r2 i (snd (snd k))) (fst (snd k2)))))))) (smaller_above K r1 r2 0 (fst k1) (fst k2)))) (smaller_above K d3 1 0 p3 (fzero_lt_one K)))) (smaller_above K d1 d2 0 p1 p2)) ;
+Schema quarter_of (e : Scalar) (e0 : 0 < e) : 0 < half * (half * e) := (fmul_pos K half (half * e) (fhalf_pos K) (fmul_pos K half e (fhalf_pos K) e0)) ;
+Schema slope_of_family_product : HasSlope0 K E (fn (t : Scalar) (v : Vec E) => (Q t) ((P t) v)) x (y +_E z) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (f. k. (exists_elim (d1. a. (exists_elim (d2. b. (exists_elim (d3. c. (product_slope_chosen K E Q P lQ C C0 bQ cQ x y z sP sQ e f d1 d2 d3 (snd k) (fst a) (fst b) (fst c) (snd a) (snd b) (snd c)))
+    (cQ y (half * (half * e)) (quarter_of K E Q P lQ C C0 bQ cQ x y z sP sQ e e0)))) (sQ (half * (half * e)) (quarter_of K E Q P lQ C C0 bQ cQ x y z sP sQ e e0)))) (sP f (fst k)))) (short_enough K C C0 (half * e) (fmul_pos K half e (fhalf_pos K) e0)))) ;
+End ;
+End ;
+End ;

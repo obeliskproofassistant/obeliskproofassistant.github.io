@@ -1,0 +1,101 @@
+# texts/functional_analysis/curve_products.obt
+# The product rule and integration by parts, for functions on an interval [a, b] with values in an ordered field.
+#
+# How to read the names: IsCurvePrimitive u F a b says that F has the slope u on [a, b], and IsCurveIntegral u a b w that w is the integral of u over [a, b]
+# (curve_integral.obt).
+# Proved:
+# - primitive_product: if u is the slope of F and v that of G, and F and G are continuous, then u G + F v is the slope of F G;
+# - integral_by_parts: if F G is 0 at a and at b, then the integral of u G is minus the integral of F v.
+#
+# [WHY] The continuity of F and G follows from their slopes, but in the uses it is known, so it is a premise.
+use "curve_integral.obt" ;
+use "real_estimates.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+Schema curve_product_growth (Fp Fq Gp Gq u v Fr Gr h : Scalar) : Fq * Gq - Fp * Gp - h * (u * Gr + Fr * v) = Gq * (Fq - Fp - h * u) + h * (u * (Gq - Gr)) +
+  (Fp * (Gq - Gp - h * v) + h * (v * (Fp - Fr))) :=
+  (calc Fq * Gq - Fp * Gp - h * (u * Gr + Fr * v) = Gq * (Fq - Fp - h * u) + h * (u * (Gq - Gr)) + (Fp * (Gq - Gp - h * v) + h * (v * (Fp - Fr))) by algebra) ;
+Schema size_near (x y t : Scalar) (h : |x - y| <= t) (t1 : t <= 1) : |x| <= |y| + 1 :=
+  (calc |x| = |y + (x - y)| by algebra <= |y| + |x - y| by fabs_triangle K y (x - y) <= |y| + 1 by fle_add_both K (|y|) (|y|) (|x - y|) 1 (fle_refl K (|y|))
+    (fle_trans K (|x - y|) t 1 h t1)) ;
+Schema product_size_below (x y X Y : Scalar) (h : |x| <= X) (k : |y| <= Y) : |x * y| <= X * Y :=
+  (calc |x * y| = |x| * |y| by fabs_mul K x y <= X * Y by fmul_le_both K (|x|) X (|y|) Y (fabs_nonneg K x) h (fabs_nonneg K y) k) ;
+Schema four_term_sum (a b c d A B C D : Scalar) (h1 : |a| <= A) (h2 : |b| <= B) (h3 : |c| <= C) (h4 : |d| <= D) : |a + b + (c + d)| <= A + B + (C + D) :=
+  (fle_trans K (|a + b + (c + d)|) (|a + b| + |c + d|) (A + B + (C + D)) (fabs_triangle K (a + b) (c + d)) (fle_add_both K (|a + b|) (A + B) (|c + d|) (C + D)
+    (fle_trans K (|a + b|) (|a| + |b|) (A + B) (fabs_triangle K a b) (fle_add_both K (|a|) A (|b|) B h1 h2))
+      (fle_trans K (|c + d|) (|c| + |d|) (C + D) (fabs_triangle K c d) (fle_add_both K (|c|) C (|d|) D h3 h4)))) ;
+Schema product_slope_step (Fp Fq Gp Gq u v Fr Gr h t e : Scalar) (h0 : 0 <= h) (t1 : t <= 1) (s : |Fq - Fp - h * u| <= h * t) (s' : |Gq - Gp - h * v| <= h * t)
+  (n : |Fp - Fr| <= t) (n' : |Gq - Gr| <= t)
+    (l : (|Gr| + 1 + |u| + (|Fr| + 1 + |v|)) * t <= e) : |Fq * Gq - Fp * Gp - h * (u * Gr + Fr * v)| <= h * e :=
+  (calc |Fq * Gq - Fp * Gp - h * (u * Gr + Fr * v)| = |Gq * (Fq - Fp - h * u) + h * (u * (Gq - Gr)) +
+    (Fp * (Gq - Gp - h * v) + h * (v * (Fp - Fr)))| by curve_product_growth K Fp Fq Gp Gq u v Fr Gr h
+    <= (|Gr| + 1) * (h * t) + h * (|u| * t) + ((|Fr| + 1) * (h * t) + h * (|v| * t)) by four_term_sum K (Gq * (Fq - Fp - h * u)) (h * (u * (Gq - Gr)))
+      (Fp * (Gq - Gp - h * v)) (h * (v * (Fp - Fr))) ((|Gr| + 1) * (h * t)) (h * (|u| * t)) ((|Fr| + 1) * (h * t)) (h * (|v| * t))
+      (product_size_below K Gq (Fq - Fp - h * u) (|Gr| + 1) (h * t) (size_near K Gq Gr t n' t1) s)
+        (product_size_below K h (u * (Gq - Gr)) h (|u| * t) (fle_of_eq K (|h|) h (fabs_of_nonneg K h h0))
+        (product_size_below K u (Gq - Gr) (|u|) t (fle_refl K (|u|)) n'))
+      (product_size_below K Fp (Gq - Gp - h * v) (|Fr| + 1) (h * t) (size_near K Fp Fr t n t1) s')
+        (product_size_below K h (v * (Fp - Fr)) h (|v| * t) (fle_of_eq K (|h|) h (fabs_of_nonneg K h h0))
+          (product_size_below K v (Fp - Fr) (|v|) t (fle_refl K (|v|)) n))
+    = h * ((|Gr| + 1 + |u| + (|Fr| + 1 + |v|)) * t) by algebra <= h * e by fmul_le K ((|Gr| + 1 + |u| + (|Fr| + 1 + |v|)) * t) e h h0 l) ;
+Schema weights_nonneg (x y u v : Scalar) : 0 <= |x| + 1 + |u| + (|y| + 1 + |v|) :=
+  (fadd_nonneg K (|x| + 1 + |u|) (|y| + 1 + |v|) (fadd_nonneg K (|x| + 1) (|u|) (fadd_nonneg K (|x|) 1 (fabs_nonneg K x) (fst (fzero_lt_one K)))
+    (fabs_nonneg K u)) (fadd_nonneg K (|y| + 1) (|v|) (fadd_nonneg K (|y|) 1 (fabs_nonneg K y) (fst (fzero_lt_one K))) (fabs_nonneg K v))) ;
+
+Schema ends_give_minus (x y p p' q q' : Scalar) (h : x = p - p') (k : y = q - q') (z : p + q - (p' + q') = 0) : x = -y :=
+  (calc x = p - p' by h = p + q - (p' + q') - (q - q') by algebra = 0 - (q - q') by z at p + q - (p' + q') = 0 - y by sym k at q - q' = -y by algebra) ;
+Schema step_factor_small (N e : Scalar) (N0 : 0 <= N) (e0 : 0 < e) : (Exists (t : Scalar) * Both (0 < t) (Both (t <= 1) (N * t <= e))) :=
+  (exists_elim (t'. i. exists_elim (t. j. exists_intro (t. Both (0 < t) (Both (t <= 1) (N * t <= e))) t
+    (both (0 < t) (Both (t <= 1) (N * t <= e)) (fst j) (both (t <= 1) (N * t <= e) (snd (snd j))
+    (fle_trans K (N * t) (N * t') e (fmul_le K t t' N N0 (fst (snd j))) (snd i)))))
+    (smaller_above K t' 1 0 (fst i) (fzero_lt_one K))) (short_enough K N N0 e e0)) ;
+Schema below_four_radii (d1 d2 d3 d4 : Scalar) (p1 : 0 < d1) (p2 : 0 < d2) (p3 : 0 < d3) (p4 : 0 < d4) :
+  (Exists (d : Scalar) * Both (0 < d) (Both (Both (d <= d1) (d <= d2)) (Both (d <= d3) (d <= d4)))) :=
+  (exists_elim (e. i. exists_elim (f. j. exists_elim (d. k. exists_intro (d. Both (0 < d) (Both (Both (d <= d1) (d <= d2)) (Both (d <= d3) (d <= d4)))) d
+    (both (0 < d) (Both (Both (d <= d1) (d <= d2)) (Both (d <= d3) (d <= d4))) (fst k)
+    (both (Both (d <= d1) (d <= d2)) (Both (d <= d3) (d <= d4)) (both (d <= d1) (d <= d2) (fle_trans K d e d1 (fst (snd k)) (fst (snd i)))
+      (fle_trans K d e d2 (fst (snd k)) (snd (snd i)))) (both (d <= d3) (d <= d4) (fle_trans K d f d3 (snd (snd k)) (fst (snd j)))
+      (fle_trans K d f d4 (snd (snd k)) (snd (snd j)))))))
+    (smaller_above K e f 0 (fst i) (fst j))) (smaller_above K d3 d4 0 p3 p4)) (smaller_above K d1 d2 0 p1 p2)) ;
+Schema curve_closer (F : Path K Line) (a b r e d d' : Scalar) (l : d' <= d) (h : CurveNear K Line F a b r e d) : CurveNear K Line F a b r e d' :=
+  (fn (s : Scalar) (as : a <= s) (sb : s <= b) (i : |s - r| < d') => h s as sb (flt_le_trans K (|s - r|) d' d i l)) ;
+Schema product_slope_near (F G : Path K Line) (a b r u v t e d : Scalar) (t1 : t <= 1) (l : (|G r| + 1 + |u| + (|F r| + 1 + |v|)) * t <= e)
+  (s1 : SlopeNear K Line F a b u t r d) (s2 : SlopeNear K Line G a b v t r d) (s3 : CurveNear K Line F a b r t d) (s4 : CurveNear K Line G a b r t d)
+    : SlopeNear K Line (fn (t : Scalar) => F t * G t) a b (u * G r + F r * v) e r d :=
+  (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) =>
+    product_slope_step K (F p) (F q) (G p) (G q) u v (F r) (G r) (q - p) t e (fsub_nonneg K p q pq) t1 (s1 p q ap pq qb i j) (s2 p q ap pq qb i j)
+      (s3 p ap (fle_trans K p q b pq qb) i) (s4 q (fle_trans K a p q ap pq) qb j) l) ;
+
+Section (u F v G : (Pi (t : Scalar) -> Scalar)) (a b : Scalar) (h : IsCurvePrimitive K Line u F a b) (k : IsCurvePrimitive K Line v G a b)
+  (c : CurveContinuous K Line F a b) (c' : CurveContinuous K Line G a b) ;
+Schema primitive_product : IsCurvePrimitive K Line (fn (t : Scalar) => u t * G t + F t * v t) (fn (t : Scalar) => F t * G t) a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim
+    (t. n. exists_elim (d1. s1. exists_elim (d2. s2. exists_elim (d3. s3. exists_elim (d4. s4. exists_elim (d. l.
+      exists_intro (d. Both (0 < d) (SlopeNear K Line (fn (t : Scalar) => F t * G t) a b (u r * G r + F r * v r) e r d)) d
+        (both (0 < d) (SlopeNear K Line (fn (t : Scalar) => F t * G t) a b (u r * G r + F r * v r) e r d) (fst l)
+        (product_slope_near K F G a b r (u r) (v r) t e d (fst (snd n)) (snd (snd n)) (slope_closer K Line F a b (u r) t r d1 d (fst (fst (snd l))) (snd s1))
+          (slope_closer K Line G a b (v r) t r d2 d (snd (fst (snd l))) (snd s2))
+          (curve_closer K F a b r t d3 d (fst (snd (snd l))) (snd s3)) (curve_closer K G a b r t d4 d (snd (snd (snd l))) (snd s4)))))
+      (below_four_radii K d1 d2 d3 d4 (fst s1) (fst s2) (fst s3) (fst s4))) (c' r ar rb t (fst n))) (c r ar rb t (fst n))) (k r ar rb t (fst n)))
+        (h r ar rb t (fst n)))
+    (step_factor_small K (|G r| + 1 + |u r| + (|F r| + 1 + |v r|)) e (weights_nonneg K (G r) (F r) (u r) (v r)) e0)) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+Schema integral_by_parts (u F v G : Path K Line) (a b : Scalar) (ab : a <= b) (h : IsCurvePrimitive K Line u F a b) (k : IsCurvePrimitive K Line v G a b)
+  (c : CurveContinuous K Line F a b) (c' : CurveContinuous K Line G a b)
+    (za : F a * G a = 0) (zb : F b * G b = 0) (x y : Scalar) (i : IsCurveIntegral K Line (fn (t : Scalar) => u t * G t) a b x)
+      (j : IsCurveIntegral K Line (fn (t : Scalar) => F t * v t) a b y) : x = -y :=
+  (exists_elim (P. p. exists_elim (Q. q. ends_give_minus K x y (P b) (P a) (Q b) (Q a) (snd p) (snd q)
+      (eq_trans Scalar (P b + Q b - (P a + Q a)) (F b * G b - F a * G a) 0
+        (primitives_agree em K Line complete (fn (t : Scalar) => u t * G t + F t * v t) (fn (t : Scalar) => u t * G t + F t * v t)
+        (fn (t : Scalar) => P t + Q t) (fn (t : Scalar) => F t * G t) a b ab
+          (primitive_sum K Line (fn (t : Scalar) => u t * G t) (fn (t : Scalar) => F t * v t) P Q a b (fst p) (fst q))
+            (primitive_product K u F v G a b h k c c') (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => refl (u r * G r + F r * v r)))
+        (calc F b * G b - F a * G a = 0 - F a * G a by zb at F b * G b = 0 - 0 by za at F a * G a = 0 by algebra))) j) i) ;
+End ;

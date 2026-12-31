@@ -1,0 +1,77 @@
+# texts/functional_analysis/real_multiples.obt
+# Products of a real number s with a number z of a ComplexField Z, by parts (complex_parts.obt).
+#
+#   real_times_real_part, real_times_imag_part    the parts of s z are s rpart(z) and s ipart(z)
+#   real_times_square                             |s z|^2 = (s s) |z|^2
+#   conj_of_real                                  conj(s) = s
+#   real_moved                                    conj(s z) u = conj(z) (s u): under conj(z) u a real factor may stand on either side
+#   square_nonneg_parts                           |z|^2 >= 0
+#   square_real_part, square_imag_part            the parts of conj(z) z are |z|^2 and 0
+#   real_form_real_part, real_form_imag_part      those of conj(s z) z are s |z|^2 and 0
+#
+# They are the pointwise part of the theorems on the multiplication by a real function (../integration/l2_multiplier.obt).
+use "complex_parts.obt";
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+Schema moved_factor (s z u : F) : (s * z) * u = z * (s * u) := (calc (s * z) * u = z * (s * u) by algebra) ;
+End ;
+
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema real_times_real_part (s : Scalar) (z : Complex) : (rpart (complex s *_Z z)) = s * (rpart z) :=
+  (calc (rpart (complex s *_Z z))
+      = (rpart (complex s)) * (rpart z) + (- ((ipart (complex s)) * (ipart z))) by (times_real_part Z rpart ipart join p (complex s) z)
+      = s * (rpart z) + (- ((ipart (complex s)) * (ipart z))) by (real_real_part Z rpart ipart join p s)
+      = s * (rpart z) + (- (0 * (ipart z))) by (real_imag_part Z rpart ipart join p s)
+      = s * (rpart z) by algebra) ;
+Schema real_times_imag_part (s : Scalar) (z : Complex) : (ipart (complex s *_Z z)) = s * (ipart z) :=
+  (calc (ipart (complex s *_Z z))
+      = (rpart (complex s)) * (ipart z) + (ipart (complex s)) * (rpart z) by (times_imag_part Z rpart ipart join p (complex s) z)
+      = s * (ipart z) + (ipart (complex s)) * (rpart z) by (real_real_part Z rpart ipart join p s)
+      = s * (ipart z) + 0 * (rpart z) by (real_imag_part Z rpart ipart join p s)
+      = s * (ipart z) by algebra) ;
+Schema real_times_square (s : Scalar) (z : Complex) : (sqabs (complex s *_Z z)) = s * s * (sqabs z) :=
+  (calc (sqabs (complex s *_Z z))
+      = (rpart (complex s *_Z z)) * (rpart (complex s *_Z z)) + (ipart (complex s *_Z z)) * (ipart (complex s *_Z z)) by (square_by_parts Z rpart ipart join p (complex s *_Z z))
+      = (s * (rpart z)) * (s * (rpart z)) + (ipart (complex s *_Z z)) * (ipart (complex s *_Z z)) by
+          (eq_map Scalar Scalar (r. (r * r)) (rpart (complex s *_Z z)) (s * (rpart z)) (real_times_real_part Z rpart ipart join p s z))
+      = (s * (rpart z)) * (s * (rpart z)) + (s * (ipart z)) * (s * (ipart z)) by
+          (eq_map Scalar Scalar (r. (r * r)) (ipart (complex s *_Z z)) (s * (ipart z)) (real_times_imag_part Z rpart ipart join p s z))
+      = s * s * ((rpart z) * (rpart z) + (ipart z) * (ipart z)) by algebra
+      = s * s * (sqabs z) by sym (square_by_parts Z rpart ipart join p z)) ;
+Schema conj_of_real (s : Scalar) : (conj (complex s)) =_Z (complex s) :=
+  (parts_equal Z rpart ipart join p (conj (complex s)) (complex s) (conj_real_part Z rpart ipart join p (complex s))
+    (calc (ipart (conj (complex s))) = - (ipart (complex s)) by (conj_imag_part Z rpart ipart join p (complex s))
+        = - 0 by (real_imag_part Z rpart ipart join p s)
+        = 0 by algebra
+        = (ipart (complex s)) by sym (real_imag_part Z rpart ipart join p s))) ;
+Schema real_moved (s : Scalar) (z u : Complex) : (conj (complex s *_Z z)) *_Z u =_Z (conj z) *_Z (complex s *_Z u) :=
+  (calc (conj (complex s *_Z z)) *_Z u
+      =_Z (conj (complex s) *_Z conj z) *_Z u by (conj_of_product Z rpart ipart join p (complex s) z)
+      =_Z (complex s *_Z conj z) *_Z u by (conj_of_real Z rpart ipart join p s)
+      =_Z (conj z) *_Z (complex s *_Z u) by (moved_factor (cf_ring Z) (complex s) (conj z) u)) ;
+Schema square_nonneg_parts (z : Complex) : 0 <= (sqabs z) :=
+  (calc 0 = 0 + 0 by algebra
+      <= (rpart z) * (rpart z) + (ipart z) * (ipart z) by (fle_add_both (cf_reals Z) 0 ((rpart z) * (rpart z)) 0 ((ipart z) * (ipart z)) (fsquare_nonneg (cf_reals Z) (rpart z)) (fsquare_nonneg (cf_reals Z) (ipart z)))
+      = (sqabs z) by sym (square_by_parts Z rpart ipart join p z)) ;
+Schema square_real_part (z : Complex) : (rpart ((conj z) *_Z z)) = (sqabs z) :=
+  (calc (rpart ((conj z) *_Z z)) = (rpart z) * (rpart z) + (ipart z) * (ipart z) by (product_real_part Z rpart ipart join p z z)
+      = (sqabs z) by sym (square_by_parts Z rpart ipart join p z)) ;
+Schema square_imag_part (z : Complex) : (ipart ((conj z) *_Z z)) = 0 :=
+  (calc (ipart ((conj z) *_Z z)) = (rpart z) * (ipart z) + (- ((ipart z) * (rpart z))) by (product_imag_part Z rpart ipart join p z z)
+      = 0 by algebra) ;
+Schema real_form_real_part (s : Scalar) (z : Complex) : (rpart ((conj (complex s *_Z z)) *_Z z)) = s * (sqabs z) :=
+  (calc (rpart ((conj (complex s *_Z z)) *_Z z)) = (rpart (complex s *_Z z)) * (rpart z) + (ipart (complex s *_Z z)) * (ipart z) by (product_real_part Z rpart ipart join p (complex s *_Z z) z)
+      = (s * (rpart z)) * (rpart z) + (ipart (complex s *_Z z)) * (ipart z) by (real_times_real_part Z rpart ipart join p s z)
+      = (s * (rpart z)) * (rpart z) + (s * (ipart z)) * (ipart z) by (real_times_imag_part Z rpart ipart join p s z)
+      = s * ((rpart z) * (rpart z) + (ipart z) * (ipart z)) by algebra
+      = s * (sqabs z) by sym (square_by_parts Z rpart ipart join p z)) ;
+Schema real_form_imag_part (s : Scalar) (z : Complex) : (ipart ((conj (complex s *_Z z)) *_Z z)) = 0 :=
+  (calc (ipart ((conj (complex s *_Z z)) *_Z z)) = (rpart (complex s *_Z z)) * (ipart z) + (- ((ipart (complex s *_Z z)) * (rpart z))) by (product_imag_part Z rpart ipart join p (complex s *_Z z) z)
+      = (s * (rpart z)) * (ipart z) + (- ((ipart (complex s *_Z z)) * (rpart z))) by (real_times_real_part Z rpart ipart join p s z)
+      = (s * (rpart z)) * (ipart z) + (- ((s * (ipart z)) * (rpart z))) by (real_times_imag_part Z rpart ipart join p s z)
+      = 0 by algebra) ;
+End ;

@@ -5,214 +5,332 @@
 # The instances are in cut_arithmetic.obt.
 use "cuts.obt";
 
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
 # ---- the facts about the operation ----
 
 # The operation op on the ordered field K grows with its first argument at a, for the second argument b: a is positive, and a < a' gives op(a, b) <
 # op(a', b).
 # Example: the product with a = 2 and b = 3.
 # Counterexample: the product with a = 2 and b = 0, as 0 is not less than 0.
-abbrevFm GrowsLeft (K : OrderedField) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) :=
-  (Both (flt K (rzero (ring K)) a) (Forall (a' : (rel (ring K))) -> (Forall (h : (flt K a a')) -> (flt K (op a b) (op a' b))))) ;
+abbrevFm GrowsLeft (op(a : Scalar)(b : Scalar) : Scalar) (a b : Scalar) :=
+  Both (0 < a) (Forall (a' : Scalar) (h : a < a') -> op a b < op a' b) ;
 
 # 0 <= c <= a in the ordered field K.
 # Example: a = 2 and c = 1.
 # Counterexample: a = 2 and c = 3.
-abbrevFm Between (K : OrderedField) (a : (rel (ring K))) (c : (rel (ring K))) := (Both (fle K (rzero (ring K)) c) (fle K c a)) ;
+abbrevFm Between (a c : Scalar) := Both (0 <= c) (c <= a) ;
 
 # The element p of K is a value op(a', b') with 0 <= a' <= a and 0 <= b' <= b.
 # Example: the sum with a = 2, b = 3 and p = 4 = 2 + 2.
 # Counterexample: the sum with a = 2, b = 3 and p = 6.
-abbrevFm SplitBelow (K : OrderedField) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (p : (rel (ring K))) :=
-  (Exists (a' : (rel (ring K))) * (Exists (b' : (rel (ring K))) * (Both (Id (rel (ring K)) p (op a' b')) (Both (Between K a a') (Between K b b'))))) ;
+abbrevFm SplitBelow (op(a : Scalar)(b : Scalar) : Scalar) (a b p : Scalar) :=
+  (Exists (a' b' : Scalar) * Both (p = op a' b') (Both (Between K a a') (Between K b b'))) ;
 
 
 # op(a, b) = op(b, a) for all a and b in the ordered field K.
 # Example: the sum and the product.
 # Counterexample: the difference.
-abbrevFm OpCommutative (K : OrderedField) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) := (Forall (a : (rel (ring K))) -> (Forall (b : (rel (ring K))) -> (Id (rel (ring K)) (op a b) (op b a)))) ;
+abbrevFm OpCommutative (op(a : Scalar)(b : Scalar) : Scalar) := (Forall (a b : Scalar) -> op a b = op b a) ;
 
 # op(op(a, b), c) = op(a, op(b, c)) for all a, b and c in the ordered field K.
 # Example: the sum and the product.
 # Counterexample: the difference.
-abbrevFm OpAssociative (K : OrderedField) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) := (Forall (a : (rel (ring K))) -> (Forall (b : (rel (ring K))) -> (Forall (c : (rel (ring K))) -> (Id (rel (ring K)) (op (op a b) c) (op a (op b c)))))) ;
+abbrevFm OpAssociative (op(a : Scalar)(b : Scalar) : Scalar) :=
+  (Forall (a b c : Scalar) -> op (op a b) c = op a (op b c)) ;
 
 # op(0, 0) = 0 in the ordered field K.
 # Example: the sum and the product.
 # Counterexample: op(a, b) = a + b + 1.
-abbrevFm OpZero (K : OrderedField) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) := (Id (rel (ring K)) (op (rzero (ring K)) (rzero (ring K))) (rzero (ring K))) ;
+abbrevFm OpZero (op(a : Scalar)(b : Scalar) : Scalar) := op 0 0 = 0 ;
 
 # If 0 <= a <= c and 0 <= b <= d, then op(a, b) <= op(c, d), in the ordered field K.
 # Example: the sum and the product.
 # Counterexample: the difference: 1 - 0 is larger than 1 - 1.
-abbrevFm OpMonotone (K : OrderedField) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) := (Forall (a : (rel (ring K))) -> (Forall (b : (rel (ring K))) -> (Forall (c : (rel (ring K))) -> (Forall (d : (rel (ring K))) -> (Forall (h : (fle K (rzero (ring K)) a)) -> (Forall (k : (fle K a c)) -> (Forall (i : (fle K (rzero (ring K)) b)) -> (Forall (j : (fle K b d)) -> (fle K (op a b) (op c d)))))))))) ;
+abbrevFm OpMonotone (op(a : Scalar)(b : Scalar) : Scalar) :=
+  (Forall (a b c d : Scalar) (h : 0 <= a) (k : a <= c) (i : 0 <= b) (j : b <= d) -> op a b <= op c d) ;
 
 # If a and b are not negative and op(a, b) is positive, then op grows with one of its arguments at a, b, and this argument is positive.
 # Example: the product: if a b > 0, both are positive, and it grows with both.
 # Counterexample: op(a, b) = min(a, 1) min(b, 1) at a = b = 1: it is 1 for all larger arguments too.
-abbrevFm OpStrict (K : OrderedField) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) := (Forall (a : (rel (ring K))) -> (Forall (b : (rel (ring K))) -> (Forall (h : (fle K (rzero (ring K)) a)) -> (Forall (k : (fle K (rzero (ring K)) b)) -> (Forall (l : (flt K (rzero (ring K)) (op a b))) -> (Or (GrowsLeft K op a b) (GrowsLeft K op b a))))))) ;
+abbrevFm OpStrict (op(a : Scalar)(b : Scalar) : Scalar) :=
+  (Forall (a b : Scalar) (h : 0 <= a) (k : 0 <= b) (l : 0 < op a b) ->
+    Or (GrowsLeft K op a b) (GrowsLeft K op b a)) ;
 
 # If a, b and p are not negative and p <= op(a, b), then p = op(a', b') for some a' from 0 to a and b' from 0 to b.
 # Example: the product with a = 2, b = 3 and p = 4 = 2 * 2.
 # Counterexample: op(a, b) = a + b + 1, as p = 1/2 is no value of it for numbers >= 0.
-abbrevFm OpSplits (K : OrderedField) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) := (Forall (a : (rel (ring K))) -> (Forall (b : (rel (ring K))) -> (Forall (p : (rel (ring K))) -> (Forall (h : (fle K (rzero (ring K)) a)) -> (Forall (k : (fle K (rzero (ring K)) b)) -> (Forall (i : (fle K (rzero (ring K)) p)) -> (Forall (j : (fle K p (op a b))) -> (SplitBelow K op a b p)))))))) ;
+abbrevFm OpSplits (op(a : Scalar)(b : Scalar) : Scalar) :=
+  (Forall (a b p : Scalar) (h : 0 <= a) (k : 0 <= b) (i : 0 <= p) (j : p <= op a b) ->
+    SplitBelow K op a b p) ;
 
 # What an operation op on the ordered field K needs so that it gives an operation on cuts: it is commutative, associative, op(0, 0) = 0, it grows with
 # its arguments, and each p from 0 to op(a, b) is a value for smaller arguments.
 # Example: the sum and the product.
 # Counterexample: the difference, which is not commutative.
-abbrevFm CutOperation (K : OrderedField) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) :=
-  (Both (OpCommutative K op) (Both (OpAssociative K op) (Both (OpZero K op) (Both (OpMonotone K op) (Both (OpStrict K op) (OpSplits K op)))))) ;
+abbrevFm CutOperation (op(a : Scalar)(b : Scalar) : Scalar) :=
+  (Both (OpCommutative K op)
+    (Both (OpAssociative K op)
+      (Both (OpZero K op) (Both (OpMonotone K op) (Both (OpStrict K op) (OpSplits K op)))))) ;
 
-Schema cut_operation (K : OrderedField) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (comm : (OpCommutative K op)) (assoc : (OpAssociative K op)) (zero : (OpZero K op)) (mono : (OpMonotone K op)) (strict : (OpStrict K op)) (splits : (OpSplits K op))
+End ;
+
+Schema cut_operation (K : OrderedField) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K)))
+  (comm : (OpCommutative K op)) (assoc : (OpAssociative K op)) (zero : (OpZero K op)) (mono : (OpMonotone K op))
+  (strict : (OpStrict K op)) (splits : (OpSplits K op))
     : (CutOperation K op) :=
-  (both (OpCommutative K op) (Both (OpAssociative K op) (Both (OpZero K op) (Both (OpMonotone K op) (Both (OpStrict K op) (OpSplits K op))))) comm (both (OpAssociative K op) (Both (OpZero K op) (Both (OpMonotone K op) (Both (OpStrict K op) (OpSplits K op)))) assoc (both (OpZero K op) (Both (OpMonotone K op) (Both (OpStrict K op) (OpSplits K op))) zero (both (OpMonotone K op) (Both (OpStrict K op) (OpSplits K op)) mono (both (OpStrict K op) (OpSplits K op) strict splits))))) ;
+  proof
+    show
+      (Both (OpCommutative K op)
+         (Both (OpAssociative K op)
+            (Both (OpZero K op) (Both (OpMonotone K op) (Both (OpStrict K op) (OpSplits K op))))))
+ by comm
+ and assoc
+ and zero
+ and mono
+ and strict
+ and splits qed ;
+
+Section (K : OrderedField) (T : prop) (op(a : (rel (ring K)))(b : (rel (ring K))) : (rel (ring K))) ;
+open scalar_signs K ;
 
 # ---- the elements a op b ----
 
 # q = op(a, b), with a in the cut x and b in the cut y.
 # Example: the sum, x the cut of 2, y the cut of 3: q = 4 with a = 1.5 and b = 2.5.
-abbrevFm IsValue (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) := (Both (Id (rel (ring K)) q (op a b)) (Both (Mem K T x a) (Mem K T y b))) ;
+abbrevFm IsValue (x y : Cut K T) (q a b : Scalar) := Both (q = op a b) (Both (Mem K T x a) (Mem K T y b)) ;
 
 # q is a value op(a, b) for some a in the cut x and some b in the cut y.
 # Example: the sum, x the cut of 2, y the cut of 3 and q = 4.9.
 # Counterexample: the same with q = 5.
-abbrevFm OpMember (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) := (Exists (a : (rel (ring K))) * (Exists (b : (rel (ring K))) * (IsValue K T op x y q a b))) ;
+abbrevFm OpMember (x y : Cut K T) (q : Scalar) := (Exists (a b : Scalar) * IsValue K T op x y q a b) ;
 
 # The set of the values op(a, b) for a in the cut x and b in the cut y.
 # Example: the sum, x the cut of 2 and y the cut of 3: the q with 0 <= q < 5.
-abbrevTerm OpValues (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (x : (Cut K T)) (y : (Cut K T)) : (Predicate (rel (ring K))) := (fn (q : (rel (ring K))) => (OpMember K T op x y q)) ;
+abbrevTerm OpValues (x y : Cut K T) : Predicate Scalar := (fn (q : Scalar) => OpMember K T op x y q) ;
 
-Schema op_member (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (e : (Id (rel (ring K)) q (op a b))) (s : (Mem K T x a)) (t : (Mem K T y b))
-    : (OpMember K T op x y q) :=
-  (exists_intro (a. (Exists (b : (rel (ring K))) * (IsValue K T op x y q a b))) a (exists_intro (b. (IsValue K T op x y q a b)) b
-    (both (Id (rel (ring K)) q (op a b)) (Both (Mem K T x a) (Mem K T y b)) e (both (Mem K T x a) (Mem K T y b) s t)))) ;
+Schema op_member (x y : Cut K T) (q a b : Scalar) (e : q = op a b) (s : Mem K T x a) (t : Mem K T y b)
+    : OpMember K T op x y q :=
+  (exists_intro
+    (a. (Exists (b : Scalar) * IsValue K T op x y q a b))
+    a
+    (exists_intro (b. IsValue K T op x y q a b) b
+      (both (q = op a b) (Both (Mem K T x a) (Mem K T y b)) e (both (Mem K T x a) (Mem K T y b) s t)))) ;
 
-Schema op_member_elim (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (C : prop) (f(a : (rel (ring K))) (b : (rel (ring K))) (v : (IsValue K T op x y q a b)) : C) (m : (OpMember K T op x y q))
-    : C :=
-  (exists_elim (a. m. (exists_elim (b. v. (f a b v)) m)) m) ;
+Schema op_member_elim (x y : Cut K T) (q : Scalar) (C : prop)
+    (f(a : Scalar)(b : Scalar)(v : IsValue K T op x y q a b) : C) (m : OpMember K T op x y q) : C :=
+  exists_elim (a. m. exists_elim (b. v. f a b v) m) m ;
 
 # ---- they are a cut ----
 
-Schema op_nonneg (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (m : (OpMember K T op x y q))
-    : (fle K (rzero (ring K)) q) :=
-  (op_member_elim K T op x y q (fle K (rzero (ring K)) q)
-    (a. b. i. (fle_eq K (rzero (ring K)) (rzero (ring K)) (op a b) q (refl (rzero (ring K))) (eq_sym (rel (ring K)) q (op a b) (fst i)) (fle_eq K (op (rzero (ring K)) (rzero (ring K))) (rzero (ring K)) (op a b) (op a b) (fst (snd (snd w))) (refl (op a b)) (((((((((fst (snd (snd (snd w)))) (rzero (ring K))) (rzero (ring K))) a) b) (fle_refl K (rzero (ring K)))) (mem_nonneg K T x a (fst (snd i)))) (fle_refl K (rzero (ring K)))) (mem_nonneg K T y b (snd (snd i)))))))
+Schema op_nonneg (w : CutOperation K op) (x y : Cut K T) (q : Scalar) (m : OpMember K T op x y q) : 0 <= q :=
+  (op_member_elim K T op x y q (0 <= q)
+    (a. b. i. (fle_eq K 0 0 (op a b) q (refl 0) (eq_sym Scalar q (op a b) (fst i))
+        (fle_eq K (op 0 0) 0 (op a b) (op a b) (fst (snd (snd w))) (refl (op a b))
+          (((((((((fst (snd (snd (snd w)))) 0) 0) a) b) (fle_refl K 0)) (mem_nonneg K T x a (fst (snd i))))
+             (fle_refl K 0))
+            (mem_nonneg K T y b (snd (snd i)))))))
     m) ;
 
-Schema op_down (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (p : (rel (ring K))) (m : (OpMember K T op x y q)) (h : (fle K (rzero (ring K)) p)) (k : (fle K p q))
-    : (OpMember K T op x y p) :=
+Schema op_down (w : CutOperation K op) (x y : Cut K T) (q p : Scalar) (m : OpMember K T op x y q) (h : 0 <= p)
+    (k : p <= q) : OpMember K T op x y p :=
   (op_member_elim K T op x y q (OpMember K T op x y p)
-    (a. b. i. (exists_elim (c. z. (exists_elim (d. v. (op_member K T op x y p c d (fst v)
-        (mem_down K T x a c (fst (snd i)) (fst (fst (snd v))) (snd (fst (snd v)))) (mem_down K T y b d (snd (snd i)) (fst (snd (snd v))) (snd (snd (snd v)))))) z))
-      ((((((((snd (snd (snd (snd (snd w))))) a) b) p) (mem_nonneg K T x a (fst (snd i)))) (mem_nonneg K T y b (snd (snd i)))) h) (fle_eq K p p q (op a b) (refl p) (fst i) k))))
+    (a. b. i. (exists_elim
+        (c. z. (exists_elim
+            (d. v. (op_member K T op x y p c d (fst v)
+                (mem_down K T x a c (fst (snd i)) (fst (fst (snd v))) (snd (fst (snd v))))
+                (mem_down K T y b d (snd (snd i)) (fst (snd (snd v))) (snd (snd (snd v))))))
+            z))
+        ((((((((snd (snd (snd (snd (snd w))))) a) b) p) (mem_nonneg K T x a (fst (snd i))))
+            (mem_nonneg K T y b (snd (snd i))))
+           h)
+          (fle_eq K p p q (op a b) (refl p) (fst i) k))))
     m) ;
 
 # a larger a in x gives a larger value
-Schema op_above_left (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (x : (Cut K T)) (y : (Cut K T)) (a : (rel (ring K))) (b : (rel (ring K))) (s : (Mem K T x a)) (t : (Mem K T y b)) (g : (GrowsLeft K op a b))
-    : (Above K (OpValues K T op x y) (op a b)) :=
-  (exists_elim (c. m. (above K (OpValues K T op x y) (op a b) (op c b)
-    (op_member K T op x y (op c b) c b (refl (op c b)) (fst m) t) (((snd g) c) (snd m))))
+Schema op_above_left (x y : Cut K T) (a b : Scalar) (s : Mem K T x a) (t : Mem K T y b) (g : GrowsLeft K op a b)
+    : Above K (OpValues K T op x y) (op a b) :=
+  (exists_elim
+    (c. m. (above K (OpValues K T op x y) (op a b) (op c b)
+        (op_member K T op x y (op c b) c b (refl (op c b)) (fst m) t)
+        (((snd g) c) (snd m))))
     (mem_open K T x a s (fst g))) ;
 
-Schema op_member_swap (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (m : (OpMember K T op x y q))
-    : (OpMember K T op y x q) :=
+Schema op_member_swap (w : CutOperation K op) (x y : Cut K T) (q : Scalar) (m : OpMember K T op x y q)
+    : OpMember K T op y x q :=
   (op_member_elim K T op x y q (OpMember K T op y x q)
-    (a. b. i. (op_member K T op y x q b a (eq_trans (rel (ring K)) q (op a b) (op b a) (fst i) (((fst w) a) b)) (snd (snd i)) (fst (snd i))))
+    (a. b. i. (op_member K T op y x q b a
+        (calc q
+          = op a b  by fst i
+          = op b a  by ((fst w) a) b)
+        (snd (snd i))
+        (fst (snd i))))
     m) ;
 
-Schema op_above (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T)) (a : (rel (ring K))) (b : (rel (ring K))) (s : (Mem K T x a)) (t : (Mem K T y b)) (h : (flt K (rzero (ring K)) (op a b)))
-    : (Above K (OpValues K T op x y) (op a b)) :=
-  (or_elim (GrowsLeft K op a b) (GrowsLeft K op b a) (Above K (OpValues K T op x y) (op a b))
-    (g. (op_above_left K T op x y a b s t g))
-    (g. (exists_elim (r. m. (above K (OpValues K T op x y) (op a b) r (op_member_swap K T op w y x r (fst m))
-        (flt_eq K (op b a) (op a b) r r (((fst w) b) a) (refl r) (snd m))))
-      (op_above_left K T op y x b a t s g)))
+Schema op_above (w : CutOperation K op) (x y : Cut K T) (a b : Scalar) (s : Mem K T x a) (t : Mem K T y b)
+    (h : 0 < op a b) : Above K (OpValues K T op x y) (op a b) :=
+  (or_elim (GrowsLeft K op a b) (GrowsLeft K op b a)
+    (Above K (OpValues K T op x y) (op a b))
+    (g. op_above_left K T op x y a b s t g)
+    (g. (exists_elim
+        (r. m. (above K (OpValues K T op x y) (op a b) r (op_member_swap K T op w y x r (fst m))
+            (flt_eq K (op b a) (op a b) r r (((fst w) b) a) (refl r) (snd m))))
+        (op_above_left K T op y x b a t s g)))
     ((((((fst (snd (snd (snd (snd w))))) a) b) (mem_nonneg K T x a s)) (mem_nonneg K T y b t)) h)) ;
 
-Schema op_open (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (m : (OpMember K T op x y q)) (h : (flt K (rzero (ring K)) q))
-    : (Above K (OpValues K T op x y) q) :=
+Schema op_open (w : CutOperation K op) (x y : Cut K T) (q : Scalar) (m : OpMember K T op x y q) (h : 0 < q)
+    : Above K (OpValues K T op x y) q :=
   (op_member_elim K T op x y q (Above K (OpValues K T op x y) q)
-    (a. b. i. (exists_elim (r. v. (above K (OpValues K T op x y) q r (fst v) (flt_eq K (op a b) q r r (eq_sym (rel (ring K)) q (op a b) (fst i)) (refl r) (snd v))))
-      (op_above K T op w x y a b (fst (snd i)) (snd (snd i)) (flt_eq K (rzero (ring K)) (rzero (ring K)) q (op a b) (refl (rzero (ring K))) (fst i) h))))
+    (a. b. i. (exists_elim
+        (r. v. (above K (OpValues K T op x y) q r (fst v)
+            (flt_eq K (op a b) q r r (eq_sym Scalar q (op a b) (fst i)) (refl r) (snd v))))
+        (op_above K T op w x y a b (fst (snd i)) (snd (snd i)) (flt_eq K 0 0 q (op a b) (refl 0) (fst i) h))))
     m) ;
 
-Schema op_bounded (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T))
-    : (CutBounded K (OpValues K T op x y)) :=
-  (exists_elim (c. l. (exists_elim (d. r. (exists_intro (z. (UpperBound K (q. (OpMember K T op x y q)) z)) (op c d)
-    (fn (q : (rel (ring K))) => (fn (m : (OpMember K T op x y q)) => (op_member_elim K T op x y q (fle K q (op c d))
-    (a. b. i. (fle_eq K (op a b) q (op c d) (op c d) (eq_sym (rel (ring K)) q (op a b) (fst i)) (refl (op c d))
-      (((((((((fst (snd (snd (snd w)))) a) b) c) d) (mem_nonneg K T x a (fst (snd i)))) ((l a) (fst (snd i)))) (mem_nonneg K T y b (snd (snd i)))) ((r b) (snd (snd i))))))
-    m)))))
-    (mem_bounded K T y)))
+Schema op_bounded (w : CutOperation K op) (x y : Cut K T) : CutBounded K (OpValues K T op x y) :=
+  (exists_elim
+    (c. l. (exists_elim
+        (d. r. (exists_intro
+            (z. UpperBound K (q. OpMember K T op x y q) z)
+            (op c d)
+            (fn (q : Scalar) (m : OpMember K T op x y q) =>
+              (op_member_elim K T op x y q (q <= op c d)
+                (a. b. i. (fle_eq K (op a b) q (op c d) (op c d) (eq_sym Scalar q (op a b) (fst i)) (refl (op c d))
+                    (((((((((fst (snd (snd (snd w)))) a) b) c) d) (mem_nonneg K T x a (fst (snd i))))
+                        ((l a) (fst (snd i))))
+                       (mem_nonneg K T y b (snd (snd i))))
+                      ((r b) (snd (snd i))))))
+                m))))
+        (mem_bounded K T y)))
     (mem_bounded K T x)) ;
 
-Schema op_laws (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T))
-    : (CutLaws K (OpValues K T op x y)) :=
+Schema op_laws (w : CutOperation K op) (x y : Cut K T) : CutLaws K (OpValues K T op x y) :=
   (cut_laws K (OpValues K T op x y)
-    (fn (q : (rel (ring K))) => (fn (m : (OpMember K T op x y q)) => (op_nonneg K T op w x y q m)))
-    (op_member K T op x y (rzero (ring K)) (rzero (ring K)) (rzero (ring K)) (eq_sym (rel (ring K)) (op (rzero (ring K)) (rzero (ring K))) (rzero (ring K)) (fst (snd (snd w)))) (mem_zero K T x) (mem_zero K T y))
-    (fn (q : (rel (ring K))) => (fn (p : (rel (ring K))) => (fn (m : (OpMember K T op x y q)) => (fn (h : (fle K (rzero (ring K)) p)) => (fn (k : (fle K p q)) => (op_down K T op w x y q p m h k))))))
-    (fn (q : (rel (ring K))) => (fn (m : (OpMember K T op x y q)) => (fn (h : (flt K (rzero (ring K)) q)) => (op_open K T op w x y q m h))))
+    (fn (q : Scalar) (m : OpMember K T op x y q) => op_nonneg K T op w x y q m)
+    (op_member K T op x y 0 0 0
+      (eq_sym Scalar (op 0 0) 0 (fst (snd (snd w))))
+      (mem_zero K T x)
+      (mem_zero K T y))
+    (fn (q p : Scalar) (m : OpMember K T op x y q) (h : 0 <= p) (k : p <= q) =>
+      op_down K T op w x y q p m h k)
+    (fn (q : Scalar) (m : OpMember K T op x y q) (h : 0 < q) => op_open K T op w x y q m h)
     (op_bounded K T op w x y)) ;
+
+End ;
+
+Section (K : OrderedField) (T : prop) (h : (EqualityPremises T))
+  (op(a : (rel (ring K)))(b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T))
+  (y : (Cut K T)) ;
+open scalar_signs K ;
 
 # ---- the operation on cuts ----
 
 # The operation on cuts that belongs to op: the cut of the values op(a, b) for a in x and b in y. w is the proof that op is such an operation.
 # Example: the sum of the cuts of 2 and 3 is the cut of 5.
-abbrevTerm cutOp (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T)) : (Cut K T) := (cutOf K T h (OpValues K T op x y) (op_laws K T op w x y)) ;
+abbrevTerm cutOp : Cut K T := cutOf K T h (OpValues K T op x y) (op_laws K T op w x y) ;
 
-Schema cut_op_in (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T)) (a : (rel (ring K))) (b : (rel (ring K))) (s : (Mem K T x a)) (t : (Mem K T y b))
-    : (Mem K T (cutOp K T h op w x y) (op a b)) :=
-  (cut_in K T h (OpValues K T op x y) (op_laws K T op w x y) (op a b) (op_member K T op x y (op a b) a b (refl (op a b)) s t)) ;
+Schema cut_op_in (a b : Scalar) (s : Mem K T x a) (t : Mem K T y b) : Mem K T (cutOp K T h op w x y) (op a b) :=
+  (cut_in K T h (OpValues K T op x y) (op_laws K T op w x y) (op a b)
+    (op_member K T op x y (op a b) a b (refl (op a b)) s t)) ;
 
-Schema cut_op_out (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T)) (q : (rel (ring K))) (m : (Mem K T (cutOp K T h op w x y) q))
-    : (OpMember K T op x y q) :=
-  (cut_out K T h (OpValues K T op x y) (op_laws K T op w x y) q m) ;
+Schema cut_op_out (q : Scalar) (m : Mem K T (cutOp K T h op w x y) q) : OpMember K T op x y q :=
+  cut_out K T h (OpValues K T op x y) (op_laws K T op w x y) q m ;
+
+End ;
+
+Section (K : OrderedField) (T : prop) (op(a : (rel (ring K)))(b : (rel (ring K))) : (rel (ring K))) ;
+open scalar_signs K ;
 
 # Each value op(a, b) with a in the cut x and b in the cut y lies in the cut z. It says that the cut op(x, y) is at most z.
 # Example: the sum, x, y and z the cuts of 2, 3 and 6.
 # Counterexample: the sum, x, y and z the cuts of 2, 3 and 4.
-abbrevFm ValuesIn (K : OrderedField) (T : prop) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (x : (Cut K T)) (y : (Cut K T)) (z : (Cut K T)) :=
-  (Forall (a : (rel (ring K))) -> (Forall (b : (rel (ring K))) -> (Forall (s : (Mem K T x a)) -> (Forall (t : (Mem K T y b)) -> (Mem K T z (op a b)))))) ;
+abbrevFm ValuesIn (x y z : Cut K T) :=
+  (Forall (a b : Scalar) (s : Mem K T x a) (t : Mem K T y b) -> Mem K T z (op a b)) ;
+
+End ;
+
+Section (K : OrderedField) (T : prop) (h : (EqualityPremises T))
+  (op(a : (rel (ring K)))(b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T))
+  (y : (Cut K T)) ;
+open scalar_signs K ;
 
 # x op y is below z if every a op b is in z
-Schema cut_op_le (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T)) (z : (Cut K T))
-    (f : (ValuesIn K T op x y z))
-    : (CutLe K T (cutOp K T h op w x y) z) :=
-  (fn (q : (rel (ring K))) => (fn (m : (Mem K T (cutOp K T h op w x y) q)) => (op_member_elim K T op x y q (Mem K T z q)
-    (a. b. i. (mem_eq K T z (op a b) q (eq_sym (rel (ring K)) q (op a b) (fst i)) ((((f a) b) (fst (snd i))) (snd (snd i)))))
-    (cut_op_out K T h op w x y q m)))) ;
+Schema cut_op_le (z : Cut K T) (f : ValuesIn K T op x y z) : CutLe K T (cutOp K T h op w x y) z :=
+  (fn (q : Scalar) (m : Mem K T (cutOp K T h op w x y) q) =>
+    (op_member_elim K T op x y q (Mem K T z q)
+      (a. b. i. mem_eq K T z (op a b) q (eq_sym Scalar q (op a b) (fst i)) ((((f a) b) (fst (snd i))) (snd (snd i))))
+      (cut_op_out K T h op w x y q m))) ;
 
-Schema cut_op_mono (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T)) (x' : (Cut K T)) (y' : (Cut K T)) (i : (CutLe K T x x')) (j : (CutLe K T y y'))
-    : (CutLe K T (cutOp K T h op w x y) (cutOp K T h op w x' y')) :=
-  (cut_op_le K T h op w x y (cutOp K T h op w x' y') (fn (a : (rel (ring K))) => (fn (b : (rel (ring K))) => (fn (s : (Mem K T x a)) => (fn (t : (Mem K T y b)) => (cut_op_in K T h op w x' y' a b ((i a) s) ((j b) t))))))) ;
+Schema cut_op_mono (x' y' : Cut K T) (i : CutLe K T x x') (j : CutLe K T y y')
+    : CutLe K T (cutOp K T h op w x y) (cutOp K T h op w x' y') :=
+  (cut_op_le K T h op w x y (cutOp K T h op w x' y')
+    (fn (a b : Scalar) (s : Mem K T x a) (t : Mem K T y b) =>
+      cut_op_in K T h op w x' y' a b ((i a) s) ((j b) t))) ;
 
-Schema cut_op_comm_le (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T))
-    : (CutLe K T (cutOp K T h op w x y) (cutOp K T h op w y x)) :=
-  (cut_op_le K T h op w x y (cutOp K T h op w y x) (fn (a : (rel (ring K))) => (fn (b : (rel (ring K))) => (fn (s : (Mem K T x a)) => (fn (t : (Mem K T y b)) => (mem_eq K T (cutOp K T h op w y x) (op b a) (op a b) (((fst w) b) a) (cut_op_in K T h op w y x b a t s))))))) ;
+Schema cut_op_comm_le : CutLe K T (cutOp K T h op w x y) (cutOp K T h op w y x) :=
+  (cut_op_le K T h op w x y (cutOp K T h op w y x)
+    (fn (a b : Scalar) (s : Mem K T x a) (t : Mem K T y b) =>
+      mem_eq K T (cutOp K T h op w y x) (op b a) (op a b) (((fst w) b) a) (cut_op_in K T h op w y x b a t s))) ;
 
-Schema cut_op_comm (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T))
-    : (Id (Cut K T) (cutOp K T h op w x y) (cutOp K T h op w y x)) :=
-  (cut_antisym K T h (cutOp K T h op w x y) (cutOp K T h op w y x) (cut_op_comm_le K T h op w x y) (cut_op_comm_le K T h op w y x)) ;
+Schema cut_op_comm : Id (Cut K T) (cutOp K T h op w x y) (cutOp K T h op w y x) :=
+  (cut_antisym K T h (cutOp K T h op w x y) (cutOp K T h op w y x) (cut_op_comm_le K T h op w x y)
+    (cut_op_comm_le K T h op w y x)) ;
 
 # (x op y) op z is below x op (y op z)
-Schema cut_op_assoc_le (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T)) (z : (Cut K T))
-    : (CutLe K T (cutOp K T h op w (cutOp K T h op w x y) z) (cutOp K T h op w x (cutOp K T h op w y z))) :=
-  (cut_op_le K T h op w (cutOp K T h op w x y) z (cutOp K T h op w x (cutOp K T h op w y z)) (fn (d : (rel (ring K))) => (fn (c : (rel (ring K))) => (fn (m : (Mem K T (cutOp K T h op w x y) d)) => (fn (r : (Mem K T z c)) => (op_member_elim K T op x y d (Mem K T (cutOp K T h op w x (cutOp K T h op w y z)) (op d c))
-      (a. b. i. (mem_eq K T (cutOp K T h op w x (cutOp K T h op w y z)) (op a (op b c)) (op d c)
-        (eq_trans (rel (ring K)) (op a (op b c)) (op (op a b) c) (op d c) (eq_sym (rel (ring K)) (op (op a b) c) (op a (op b c)) ((((fst (snd w)) a) b) c)) (eq_map (rel (ring K)) (rel (ring K)) (u. (op u c)) (op a b) d (eq_sym (rel (ring K)) d (op a b) (fst i))))
-        (cut_op_in K T h op w x (cutOp K T h op w y z) a (op b c) (fst (snd i)) (cut_op_in K T h op w y z b c (snd (snd i)) r))))
-      (cut_op_out K T h op w x y d m))))))) ;
+Schema cut_op_assoc_le (z : Cut K T)
+    : CutLe K T (cutOp K T h op w (cutOp K T h op w x y) z) (cutOp K T h op w x (cutOp K T h op w y z)) :=
+  (cut_op_le K T h op w (cutOp K T h op w x y) z
+    (cutOp K T h op w x (cutOp K T h op w y z))
+    (fn (d c : Scalar) (m : Mem K T (cutOp K T h op w x y) d) (r : Mem K T z c) =>
+      (op_member_elim K T op x y d
+        (Mem K T (cutOp K T h op w x (cutOp K T h op w y z)) (op d c))
+        (a. b. i. (mem_eq K T
+            (cutOp K T h op w x (cutOp K T h op w y z))
+            (op a (op b c))
+            (op d c)
+            (calc op a (op b c)
+              = op (op a b) c  by sym (((fst (snd w)) a) b) c
+              = op d c         by sym fst i)
+            (cut_op_in K T h op w x (cutOp K T h op w y z) a (op b c) (fst (snd i))
+              (cut_op_in K T h op w y z b c (snd (snd i)) r))))
+        (cut_op_out K T h op w x y d m)))) ;
 
 # and the converse, from the same and commutativity
-Schema cut_op_assoc_ge (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T)) (z : (Cut K T))
-    : (CutLe K T (cutOp K T h op w x (cutOp K T h op w y z)) (cutOp K T h op w (cutOp K T h op w x y) z)) :=
-  (cut_le_trans K T (cutOp K T h op w x (cutOp K T h op w y z)) (cutOp K T h op w (cutOp K T h op w z y) x) (cutOp K T h op w (cutOp K T h op w x y) z)
-    (cut_le_trans K T (cutOp K T h op w x (cutOp K T h op w y z)) (cutOp K T h op w (cutOp K T h op w y z) x) (cutOp K T h op w (cutOp K T h op w z y) x) (cut_op_comm_le K T h op w x (cutOp K T h op w y z)) (cut_op_mono K T h op w (cutOp K T h op w y z) x (cutOp K T h op w z y) x (cut_op_comm_le K T h op w y z) (cut_le_refl K T x)))
-    (cut_le_trans K T (cutOp K T h op w (cutOp K T h op w z y) x) (cutOp K T h op w z (cutOp K T h op w y x)) (cutOp K T h op w (cutOp K T h op w x y) z)
-    (cut_op_assoc_le K T h op w z y x)
-    (cut_le_trans K T (cutOp K T h op w z (cutOp K T h op w y x)) (cutOp K T h op w (cutOp K T h op w y x) z) (cutOp K T h op w (cutOp K T h op w x y) z) (cut_op_comm_le K T h op w z (cutOp K T h op w y x)) (cut_op_mono K T h op w (cutOp K T h op w y x) z (cutOp K T h op w x y) z (cut_op_comm_le K T h op w y x) (cut_le_refl K T z))))) ;
+Schema cut_op_assoc_ge (z : Cut K T)
+    : CutLe K T (cutOp K T h op w x (cutOp K T h op w y z)) (cutOp K T h op w (cutOp K T h op w x y) z) :=
+  (cut_le_trans K T
+    (cutOp K T h op w x (cutOp K T h op w y z))
+    (cutOp K T h op w (cutOp K T h op w z y) x)
+    (cutOp K T h op w (cutOp K T h op w x y) z)
+    (cut_le_trans K T
+      (cutOp K T h op w x (cutOp K T h op w y z))
+      (cutOp K T h op w (cutOp K T h op w y z) x)
+      (cutOp K T h op w (cutOp K T h op w z y) x)
+      (cut_op_comm_le K T h op w x (cutOp K T h op w y z))
+      (cut_op_mono K T h op w (cutOp K T h op w y z) x (cutOp K T h op w z y) x
+        (cut_op_comm_le K T h op w y z)
+        (cut_le_refl K T x)))
+    (cut_le_trans K T
+      (cutOp K T h op w (cutOp K T h op w z y) x)
+      (cutOp K T h op w z (cutOp K T h op w y x))
+      (cutOp K T h op w (cutOp K T h op w x y) z)
+      (cut_op_assoc_le K T h op w z y x)
+      (cut_le_trans K T
+        (cutOp K T h op w z (cutOp K T h op w y x))
+        (cutOp K T h op w (cutOp K T h op w y x) z)
+        (cutOp K T h op w (cutOp K T h op w x y) z)
+        (cut_op_comm_le K T h op w z (cutOp K T h op w y x))
+        (cut_op_mono K T h op w (cutOp K T h op w y x) z (cutOp K T h op w x y) z
+          (cut_op_comm_le K T h op w y x)
+          (cut_le_refl K T z))))) ;
 
-Schema cut_op_assoc (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (op(a : (rel (ring K))) (b : (rel (ring K))) : (rel (ring K))) (w : (CutOperation K op)) (x : (Cut K T)) (y : (Cut K T)) (z : (Cut K T))
-    : (Id (Cut K T) (cutOp K T h op w (cutOp K T h op w x y) z) (cutOp K T h op w x (cutOp K T h op w y z))) :=
-  (cut_antisym K T h (cutOp K T h op w (cutOp K T h op w x y) z) (cutOp K T h op w x (cutOp K T h op w y z)) (cut_op_assoc_le K T h op w x y z) (cut_op_assoc_ge K T h op w x y z)) ;
+Schema cut_op_assoc (z : Cut K T)
+    : Id (Cut K T) (cutOp K T h op w (cutOp K T h op w x y) z) (cutOp K T h op w x (cutOp K T h op w y z)) :=
+  (cut_antisym K T h
+    (cutOp K T h op w (cutOp K T h op w x y) z)
+    (cutOp K T h op w x (cutOp K T h op w y z))
+    (cut_op_assoc_le K T h op w x y z)
+    (cut_op_assoc_ge K T h op w x y z)) ;
+
+End ;

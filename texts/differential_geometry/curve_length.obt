@@ -18,69 +18,436 @@
 use "metric_inverse.obt";
 use "../analysis/integral_schwarz.obt";
 use "../analysis/chain_distance.obt";
-abbrevFm CurveMoves (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (c : (Path K E)) (c' : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) :=
-  (Both (Forall (u : (rel (ring K))) -> (Forall (i : (fle K a u)) -> (Forall (j : (fle K u b)) -> (W (c u))))) (Exists (C : (rel (ring K))) * (Exists (N : (rel (ring K))) * (Both (Both (fle K (rzero (ring K)) C) (fle K (rzero (ring K)) N)) (Both (HasVelocity K E c c' a b C) (SpeedBelow K E c' a b N)))))) ;
-abbrevFm IsSpeed (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (c : (Path K E)) (c' : (Path K E)) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) :=
-  (Forall (u : (rel (ring K))) -> (Forall (i : (fle K a u)) -> (Forall (j : (fle K u b)) -> (Both (fle K (rzero (ring K)) (s u)) (Id (rel (ring K)) (rmul (ring K) (s u) (s u)) (((g (c u)) (c' u)) (c' u))))))) ;
-abbrevFm IsCurve (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (c : (Path K E)) (c' : (Path K E)) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) :=
-  (Both (CurveMoves K E W c c' a b) (Both (IsTameFunction K s a b) (IsSpeed K E W g c c' s a b))) ;
-abbrevFm IsLength (K : OrderedField) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) (L : (rel (ring K))) :=
-  (IsIntegral K s a b L) ;
-abbrevFm IsEnergy (K : OrderedField) (E : (NormedSpace K)) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (c : (Path K E)) (c' : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (En : (rel (ring K))) :=
-  (IsIntegral K (fn (u : (rel (ring K))) => (((g (c u)) (c' u)) (c' u))) a b (radd (ring K) En En)) ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# On [a, b] the curve c stays in W and has the velocity c'. One constant bounds the error of the velocity, and one constant bounds the size of c'.
+# Example: c(t) = (t, t^2) in R^2 with c'(t) = (1, 2 t) on [0, 1].
+# Counterexample: c(t) = |t| in R on [-1, 1]: at 0 there is no velocity.
+abbrevFm CurveMoves (E : NormedSpace K) (W : Sets (Vec E)) (c c' : Path K E) (a b : Scalar) :=
+  (Both
+    (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> W (c u))
+    (Exists (C N : Scalar) *
+      Both (Both (0 <= C) (0 <= N)) (Both (HasVelocity K E c c' a b C) (SpeedBelow K E c' a b N)))) ;
+
+# s(u) is the length of the velocity c'(u) in the metric g: s(u) >= 0 and s(u)^2 = g(c(u))(c'(u), c'(u)) on [a, b].
+# Example: R^2 with the scalar product and c(t) = (3 t, 4 t): s = 5.
+# Counterexample: The same curve with s = -5: the square is right, but the sign is not.
+abbrevFm IsSpeed (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E)
+    (s : Path K (fieldNormed K)) (a b : Scalar) :=
+  (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> Both (0 <= s u) (s u * s u = ((g (c u)) (c' u)) (c' u))) ;
+
+# c is a curve in W with the velocity c' and the speed s on [a, b], and s is a Lipschitz function.
+# Example: R^2 with the scalar product: c(t) = (t, t^2), c'(t) = (1, 2 t) and s(t) = sqrt(1 + 4 t^2) on [0, 1].
+abbrevFm IsCurve (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E)
+    (s : Path K (fieldNormed K)) (a b : Scalar) :=
+  Both (CurveMoves K E W c c' a b) (Both (IsTameFunction K s a b) (IsSpeed K E W g c c' s a b)) ;
+
+# L is the length of a curve with the speed s on [a, b]: the integral of s.
+# Example: The speed 5 on [0, 2]: L = 10.
+abbrevFm IsLength (s : Path K (fieldNormed K)) (a b L : Scalar) := IsIntegral K s a b L ;
+
+# En is the energy of the curve c with the velocity c' on [a, b]: 2 En is the integral of g(c', c').
+# Example: R^2 with the scalar product and c(t) = (3 t, 4 t) on [0, 2]: the integral is 50, so En = 25.
+abbrevFm IsEnergy (E : NormedSpace K) (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E) (a b En : Scalar) :=
+  IsIntegral K (fn (u : Scalar) => ((g (c u)) (c' u)) (c' u)) a b (En + En) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- length and energy ----
-Schema length_exists (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (uc : (UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))) (c : (Path K E)) (c' : (Path K E)) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) (ab : (fle K a b)) (h : (IsCurve K E W g c c' s a b)) : (Exists (L : (rel (ring K))) * (IsLength K s a b L)) :=
-  (integral_exists em K complete uc s a b ab (fst (snd h))) ;
-Schema length_nonneg (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (c : (Path K E)) (c' : (Path K E)) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) (ab : (fle K a b)) (h : (IsCurve K E W g c c' s a b)) (L : (rel (ring K))) (l : (IsLength K s a b L)) : (fle K (rzero (ring K)) L) :=
-  (integral_nonneg em K complete s a b ab (fn (u : (rel (ring K))) => (fn (i : (fle K a u)) => (fn (j : (fle K u b)) => (fst ((((snd (snd h)) u) i) j))))) L l) ;
-Schema two_halves (K : OrderedField) (x : (rel (ring K))) : (Id (rel (ring K)) x (radd (ring K) (rmul (ring K) (fhalf K) x) (rmul (ring K) (fhalf K) x))) :=
-  (eq_sym (rel (ring K)) (radd (ring K) (rmul (ring K) (fhalf K) x) (rmul (ring K) (fhalf K) x)) x (fhalf_sum K x)) ;
-Schema energy_exists (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (uc : (UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))) (c : (Path K E)) (c' : (Path K E)) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) (ab : (fle K a b)) (h : (IsCurve K E W g c c' s a b)) : (Exists (En : (rel (ring K))) * (IsEnergy K E g c c' a b En)) :=
-  (exists_elim (S. x. (exists_intro (En. (IsEnergy K E g c c' a b En)) (rmul (ring K) (fhalf K) S) (transport (rel (ring K)) (z. (IsIntegral K (fn (u : (rel (ring K))) => (((g (c u)) (c' u)) (c' u))) a b z)) S (radd (ring K) (rmul (ring K) (fhalf K) S) (rmul (ring K) (fhalf K) S)) (two_halves K S) (integral_same K (fn (u : (rel (ring K))) => (rmul (ring K) (s u) (s u))) (fn (u : (rel (ring K))) => (((g (c u)) (c' u)) (c' u))) a b (fn (u : (rel (ring K))) => (fn (i : (fle K a u)) => (fn (j : (fle K u b)) => (snd ((((snd (snd h)) u) i) j))))) S x)))) (integral_exists em K complete uc (fn (u : (rel (ring K))) => (rmul (ring K) (s u) (s u))) a b ab (tame_product K s s a b (fst (snd h)) (fst (snd h))))) ;
-Schema square_integral (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (c : (Path K E)) (c' : (Path K E)) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsCurve K E W g c c' s a b)) (En : (rel (ring K))) (e : (IsEnergy K E g c c' a b En)) : (IsIntegral K (fn (u : (rel (ring K))) => (rmul (ring K) (s u) (s u))) a b (radd (ring K) En En)) :=
-  (integral_same K (fn (u : (rel (ring K))) => (((g (c u)) (c' u)) (c' u))) (fn (u : (rel (ring K))) => (rmul (ring K) (s u) (s u))) a b (fn (u : (rel (ring K))) => (fn (i : (fle K a u)) => (fn (j : (fle K u b)) => (eq_sym (rel (ring K)) ((fn (u : (rel (ring K))) => (rmul (ring K) (s u) (s u))) u) ((fn (u : (rel (ring K))) => (((g (c u)) (c' u)) (c' u))) u) (snd ((((snd (snd h)) u) i) j)))))) (radd (ring K) En En) e) ;
-Schema length_and_energy (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (c : (Path K E)) (c' : (Path K E)) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) (ab : (flt K a b)) (h : (IsCurve K E W g c c' s a b)) (L : (rel (ring K))) (l : (IsLength K s a b L)) (En : (rel (ring K))) (e : (IsEnergy K E g c c' a b En)) : (fle K (rmul (ring K) L L) (rmul (ring K) (rsub (ring K) b a) (radd (ring K) En En))) :=
-  (integral_schwarz em K complete s a b ab L (radd (ring K) En En) l (square_integral K E W g c c' s a b h En e)) ;
-Schema energy_equality (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (c : (Path K E)) (c' : (Path K E)) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) (ab : (flt K a b)) (h : (IsCurve K E W g c c' s a b)) (L : (rel (ring K))) (l : (IsLength K s a b L)) (En : (rel (ring K))) (e : (IsEnergy K E g c c' a b En)) (q : (Id (rel (ring K)) (rmul (ring K) L L) (rmul (ring K) (rsub (ring K) b a) (radd (ring K) En En)))) : (Forall (u : (rel (ring K))) -> (Forall (i : (fle K a u)) -> (Forall (j : (fle K u b)) -> (Id (rel (ring K)) (s u) (meanValue K L (rsub (ring K) b a)))))) :=
-  (schwarz_equality em K complete s a b ab (fst (snd h)) L (radd (ring K) En En) l (square_integral K E W g c c' s a b h En e) q) ;
-Schema energy_constant (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (c : (Path K E)) (c' : (Path K E)) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) (ab : (fle K a b)) (h : (IsCurve K E W g c c' s a b)) (L : (rel (ring K))) (l : (IsLength K s a b L)) (En : (rel (ring K))) (e : (IsEnergy K E g c c' a b En)) (r : (rel (ring K))) (q : (Forall (u : (rel (ring K))) -> (Forall (i : (fle K a u)) -> (Forall (j : (fle K u b)) -> (Id (rel (ring K)) (s u) r))))) : (Id (rel (ring K)) (rmul (ring K) L L) (rmul (ring K) (rsub (ring K) b a) (radd (ring K) En En))) :=
-  (schwarz_constant em K complete s a b ab L (radd (ring K) En En) l (square_integral K E W g c c' s a b h En e) r q) ;
-Schema halves_ordered (K : OrderedField) (d : (rel (ring K))) (d0 : (flt K (rzero (ring K)) d)) (x : (rel (ring K))) (y : (rel (ring K))) (h : (fle K (rmul (ring K) d (radd (ring K) x x)) (rmul (ring K) d (radd (ring K) y y)))) : (fle K x y) :=
-  (fle_of_not_lt K x y (fn (l : (flt K y x)) => (flt_not_le K (rmul (ring K) d (radd (ring K) y y)) (rmul (ring K) d (radd (ring K) x x)) (fmul_lt_left K (radd (ring K) y y) (radd (ring K) x x) d d0 (fle_lt_trans K (radd (ring K) y y) (radd (ring K) x y) (radd (ring K) x x) (fle_add K y x y (fst l)) (flt_eq K (radd (ring K) y x) (radd (ring K) x y) (radd (ring K) x x) (radd (ring K) x x) (gcomm (additive (ring K)) y x) (refl (radd (ring K) x x)) (flt_add K y x x l)))) h))) ;
-Schema shortest_has_least_energy (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (c : (Path K E)) (c' : (Path K E)) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) (ab : (flt K a b)) (h : (IsCurve K E W g c c' s a b)) (L : (rel (ring K))) (l : (IsLength K s a b L)) (En : (rel (ring K))) (e : (IsEnergy K E g c c' a b En)) (r : (rel (ring K))) (q : (Forall (u : (rel (ring K))) -> (Forall (i : (fle K a u)) -> (Forall (j : (fle K u b)) -> (Id (rel (ring K)) (s u) r))))) (c2 : (Path K E)) (c2' : (Path K E)) (s2 : (Path K (fieldNormed K))) (h2 : (IsCurve K E W g c2 c2' s2 a b)) (L2 : (rel (ring K))) (l2 : (IsLength K s2 a b L2)) (E2 : (rel (ring K))) (e2 : (IsEnergy K E g c2 c2' a b E2)) (short : (fle K L L2)) : (fle K En E2) :=
-  (halves_ordered K (rsub (ring K) b a) (fsub_pos K a b ab) En E2 (fle_trans K (rmul (ring K) (rsub (ring K) b a) (radd (ring K) En En)) (rmul (ring K) L2 L2) (rmul (ring K) (rsub (ring K) b a) (radd (ring K) E2 E2)) (fle_eq K (rmul (ring K) L L) (rmul (ring K) (rsub (ring K) b a) (radd (ring K) En En)) (rmul (ring K) L2 L2) (rmul (ring K) L2 L2) (energy_constant em K complete E W g c c' s a b (fst ab) h L l En e r q) (refl (rmul (ring K) L2 L2)) (fsquare_le K L L2 (length_nonneg em K complete E W g c c' s a b (fst ab) h L l) short)) (length_and_energy em K complete E W g c2 c2' s2 a b ab h2 L2 l2 E2 e2))) ;
+Schema length_exists (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
+    (g : (Pi (x v w : Vec E) -> Scalar))
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b) (h : IsCurve K E W g c c' s a b)
+    : (Exists (L : Scalar) * IsLength K s a b L) := integral_exists em K complete uc s a b ab (fst (snd h)) ;
+Schema length_nonneg (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
+    (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b)
+    (h : IsCurve K E W g c c' s a b) (L : Scalar) (l : IsLength K s a b L) : 0 <= L :=
+  (integral_nonneg em K complete s a b ab
+    (fn (u : Scalar) (i : a <= u) (j : u <= b) => fst ((((snd (snd h)) u) i) j))
+    L
+    l) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema two_halves (x : Scalar) : x = half * x + half * x :=
+  eq_sym Scalar (half * x + half * x) x (fhalf_sum K x) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema energy_exists (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
+    (g : (Pi (x v w : Vec E) -> Scalar))
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b) (h : IsCurve K E W g c c' s a b)
+    : (Exists (En : Scalar) * IsEnergy K E g c c' a b En) :=
+  (exists_elim
+    (S. x. (exists_intro (En. IsEnergy K E g c c' a b En) (half * S)
+        (transport Scalar
+          (z. IsIntegral K (fn (u : Scalar) => ((g (c u)) (c' u)) (c' u)) a b z)
+          S
+          (half * S + half * S)
+          (two_halves K S)
+          (integral_same K (fn (u : Scalar) => s u * s u)
+            (fn (u : Scalar) => ((g (c u)) (c' u)) (c' u))
+            a
+            b
+            (fn (u : Scalar) (i : a <= u) (j : u <= b) => snd ((((snd (snd h)) u) i) j))
+            S
+            x))))
+    (integral_exists em K complete uc (fn (u : Scalar) => s u * s u) a b ab
+      (tame_product K s s a b (fst (snd h)) (fst (snd h))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema square_integral (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E)
+    (s : Path K (fieldNormed K)) (a b : Scalar) (h : IsCurve K E W g c c' s a b) (En : Scalar)
+    (e : IsEnergy K E g c c' a b En) : IsIntegral K (fn (u : Scalar) => s u * s u) a b (En + En) :=
+  (integral_same K
+    (fn (u : Scalar) => ((g (c u)) (c' u)) (c' u))
+    (fn (u : Scalar) => s u * s u)
+    a
+    b
+    (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+      (eq_sym Scalar ((fn (u : Scalar) => s u * s u) u)
+        ((fn (u : Scalar) => ((g (c u)) (c' u)) (c' u)) u)
+        (snd ((((snd (snd h)) u) i) j))))
+    (En + En)
+    e) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema length_and_energy (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
+    (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a < b)
+    (h : IsCurve K E W g c c' s a b) (L : Scalar) (l : IsLength K s a b L) (En : Scalar)
+    (e : IsEnergy K E g c c' a b En) : L * L <= (b - a) * (En + En) :=
+  integral_schwarz em K complete s a b ab L (En + En) l (square_integral K E W g c c' s a b h En e) ;
+Schema energy_equality (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
+    (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a < b)
+    (h : IsCurve K E W g c c' s a b) (L : Scalar) (l : IsLength K s a b L) (En : Scalar)
+    (e : IsEnergy K E g c c' a b En) (q : L * L = (b - a) * (En + En))
+    : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> s u = meanValue K L (b - a)) :=
+  (schwarz_equality em K complete s a b ab (fst (snd h)) L (En + En) l
+    (square_integral K E W g c c' s a b h En e)
+    q) ;
+Schema energy_constant (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
+    (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b)
+    (h : IsCurve K E W g c c' s a b) (L : Scalar) (l : IsLength K s a b L) (En : Scalar)
+    (e : IsEnergy K E g c c' a b En) (r : Scalar) (q : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> s u = r))
+    : L * L = (b - a) * (En + En) :=
+  schwarz_constant em K complete s a b ab L (En + En) l (square_integral K E W g c c' s a b h En e) r q ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema halves_ordered (d : Scalar) (d0 : 0 < d) (x y : Scalar) (h : d * (x + x) <= d * (y + y)) : x <= y :=
+  (fle_of_not_lt K x y
+    (fn (l : y < x) =>
+      (flt_not_le K (d * (y + y)) (d * (x + x))
+        (fmul_lt_left K (y + y) (x + x) d d0
+          (fle_lt_trans K (y + y) (x + y) (x + x) (fle_add K y x y (fst l))
+            (flt_eq K (y + x) (x + y) (x + x) (x + x) (gcomm Group y x) (refl (x + x)) (flt_add K y x x l))))
+        h))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema shortest_has_least_energy (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
+    (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a < b)
+    (h : IsCurve K E W g c c' s a b) (L : Scalar) (l : IsLength K s a b L) (En : Scalar)
+    (e : IsEnergy K E g c c' a b En) (r : Scalar) (q : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> s u = r))
+    (c2 c2' : Path K E) (s2 : Path K (fieldNormed K)) (h2 : IsCurve K E W g c2 c2' s2 a b) (L2 : Scalar)
+    (l2 : IsLength K s2 a b L2) (E2 : Scalar) (e2 : IsEnergy K E g c2 c2' a b E2) (short : L <= L2) : En <= E2 :=
+  (halves_ordered K (b - a) (fsub_pos K a b ab) En E2
+    (fle_trans K ((b - a) * (En + En)) (L2 * L2) ((b - a) * (E2 + E2))
+      (fle_eq K (L * L) ((b - a) * (En + En)) (L2 * L2) (L2 * L2)
+        (energy_constant em K complete E W g c c' s a b (fst ab) h L l En e r q)
+        (refl (L2 * L2))
+        (fsquare_le K L L2 (length_nonneg em K complete E W g c c' s a b (fst ab) h L l) short))
+      (length_and_energy em K complete E W g c2 c2' s2 a b ab h2 L2 l2 E2 e2))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- a curve run backwards ----
-Schema functional_negative (K : OrderedField) (E : (NormedSpace K)) (f : (Fun K E (fieldNormed K))) (l : (IsLinear K E (fieldNormed K) f)) (x : (el (vecs E))) : (Id (rel (ring K)) (f (gneg (vecs E) x)) (rneg (ring K) (f x))) :=
-  (eq_trans (rel (ring K)) (f (gneg (vecs E) x)) (f (scaled E (rneg (ring K) (rone (ring K))) x)) (rneg (ring K) (f x)) (eq_map (el (vecs E)) (rel (ring K)) (z. (f z)) (gneg (vecs E) x) (scaled E (rneg (ring K) (rone (ring K))) x) (eq_sym (el (vecs E)) (scaled E (rneg (ring K) (rone (ring K))) x) (gneg (vecs E) x) (scaled_minus_one K E x))) (eq_trans (rel (ring K)) (f (scaled E (rneg (ring K) (rone (ring K))) x)) (rmul (ring K) (rneg (ring K) (rone (ring K))) (f x)) (rneg (ring K) (f x)) (((snd l) (rneg (ring K) (rone (ring K)))) x) (eq_trans (rel (ring K)) (rmul (ring K) (rneg (ring K) (rone (ring K))) (f x)) (rneg (ring K) (rmul (ring K) (rone (ring K)) (f x))) (rneg (ring K) (f x)) (ring_neg_mul (ring K) (rone (ring K)) (f x)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rneg (ring K) z)) (rmul (ring K) (rone (ring K)) (f x)) (f x) (rone_left (ring K) (f x)))))) ;
-Schema metric_of_negative (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E W g)) (x : (el (vecs E))) (i : (W x)) (v : (el (vecs E))) : (Id (rel (ring K)) (((g x) v) v) (((g x) (gneg (vecs E) v)) (gneg (vecs E) v))) :=
-  (eq_sym (rel (ring K)) (((g x) (gneg (vecs E) v)) (gneg (vecs E) v)) (((g x) v) v) (eq_trans (rel (ring K)) (((g x) (gneg (vecs E) v)) (gneg (vecs E) v)) (rneg (ring K) (((g x) v) (gneg (vecs E) v))) (((g x) v) v) (functional_negative K E (fn (z : (el (vecs E))) => (((g x) z) (gneg (vecs E) v))) (metric_linear_left K E W g m x i (gneg (vecs E) v)) v) (eq_trans (rel (ring K)) (rneg (ring K) (((g x) v) (gneg (vecs E) v))) (rneg (ring K) (rneg (ring K) (((g x) v) v))) (((g x) v) v) (eq_map (rel (ring K)) (rel (ring K)) (z. (rneg (ring K) z)) (((g x) v) (gneg (vecs E) v)) (rneg (ring K) (((g x) v) v)) (functional_negative K E ((g x) v) (metric_linear_right K E W g m x i v) v)) (neg_neg_is K (((g x) v) v))))) ;
-Schema moves_backwards (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (c : (Path K E)) (c' : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (CurveMoves K E W c c' a b)) : (CurveMoves K E W (reversed K E c) (backwards K E c') (rneg (ring K) b) (rneg (ring K) a)) :=
-  (both (Forall (u : (rel (ring K))) -> (Forall (i : (fle K (rneg (ring K) b) u)) -> (Forall (j : (fle K u (rneg (ring K) a))) -> (W ((reversed K E c) u))))) (Exists (C : (rel (ring K))) * (Exists (N : (rel (ring K))) * (Both (Both (fle K (rzero (ring K)) C) (fle K (rzero (ring K)) N)) (Both (HasVelocity K E (reversed K E c) (backwards K E c') (rneg (ring K) b) (rneg (ring K) a) C) (SpeedBelow K E (backwards K E c') (rneg (ring K) b) (rneg (ring K) a) N))))) (fn (u : (rel (ring K))) => (fn (i : (fle K (rneg (ring K) b) u)) => (fn (j : (fle K u (rneg (ring K) a))) => ((((fst h) (rneg (ring K) u)) (flip_first K a (rneg (ring K) a) (neg_neg_is K a) u j)) (flip_last K b (rneg (ring K) b) (neg_neg_is K b) u i))))) (exists_elim (C. x1. (exists_elim (N. x. (exists_intro (C. (Exists (N : (rel (ring K))) * (Both (Both (fle K (rzero (ring K)) C) (fle K (rzero (ring K)) N)) (Both (HasVelocity K E (reversed K E c) (backwards K E c') (rneg (ring K) b) (rneg (ring K) a) C) (SpeedBelow K E (backwards K E c') (rneg (ring K) b) (rneg (ring K) a) N))))) (radd (ring K) C N) (exists_intro (N'. (Both (Both (fle K (rzero (ring K)) (radd (ring K) C N)) (fle K (rzero (ring K)) N')) (Both (HasVelocity K E (reversed K E c) (backwards K E c') (rneg (ring K) b) (rneg (ring K) a) (radd (ring K) C N)) (SpeedBelow K E (backwards K E c') (rneg (ring K) b) (rneg (ring K) a) N')))) N (both (Both (fle K (rzero (ring K)) (radd (ring K) C N)) (fle K (rzero (ring K)) N)) (Both (HasVelocity K E (reversed K E c) (backwards K E c') (rneg (ring K) b) (rneg (ring K) a) (radd (ring K) C N)) (SpeedBelow K E (backwards K E c') (rneg (ring K) b) (rneg (ring K) a) N)) (both (fle K (rzero (ring K)) (radd (ring K) C N)) (fle K (rzero (ring K)) N) (fadd_nonneg K C N (fst (fst x)) (snd (fst x))) (snd (fst x))) (both (HasVelocity K E (reversed K E c) (backwards K E c') (rneg (ring K) b) (rneg (ring K) a) (radd (ring K) C N)) (SpeedBelow K E (backwards K E c') (rneg (ring K) b) (rneg (ring K) a) N) (backwards_velocity K E c c' a b C N (fst (snd x)) (snd (snd x)) (rneg (ring K) b) (rneg (ring K) a) (neg_neg_is K a) (neg_neg_is K b)) (backwards_speed K E c' a b N (snd (snd x)) (rneg (ring K) b) (rneg (ring K) a) (neg_neg_is K a) (neg_neg_is K b))))))) x1)) (snd h))) ;
-Schema curve_backwards (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E W g)) (c : (Path K E)) (c' : (Path K E)) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsCurve K E W g c c' s a b)) : (IsCurve K E W g (reversed K E c) (backwards K E c') (fn (u : (rel (ring K))) => (s (rneg (ring K) u))) (rneg (ring K) b) (rneg (ring K) a)) :=
-  (both (CurveMoves K E W (reversed K E c) (backwards K E c') (rneg (ring K) b) (rneg (ring K) a)) (Both (IsTameFunction K (fn (u : (rel (ring K))) => (s (rneg (ring K) u))) (rneg (ring K) b) (rneg (ring K) a)) (IsSpeed K E W g (reversed K E c) (backwards K E c') (fn (u : (rel (ring K))) => (s (rneg (ring K) u))) (rneg (ring K) b) (rneg (ring K) a))) (moves_backwards K E W c c' a b (fst h)) (both (IsTameFunction K (fn (u : (rel (ring K))) => (s (rneg (ring K) u))) (rneg (ring K) b) (rneg (ring K) a)) (IsSpeed K E W g (reversed K E c) (backwards K E c') (fn (u : (rel (ring K))) => (s (rneg (ring K) u))) (rneg (ring K) b) (rneg (ring K) a)) (tame_backwards K s a b (fst (snd h))) (fn (u : (rel (ring K))) => (fn (i : (fle K (rneg (ring K) b) u)) => (fn (j : (fle K u (rneg (ring K) a))) => (both (fle K (rzero (ring K)) ((fn (u : (rel (ring K))) => (s (rneg (ring K) u))) u)) (Id (rel (ring K)) (rmul (ring K) ((fn (u : (rel (ring K))) => (s (rneg (ring K) u))) u) ((fn (u : (rel (ring K))) => (s (rneg (ring K) u))) u)) (((g ((reversed K E c) u)) ((backwards K E c') u)) ((backwards K E c') u))) (fst ((((snd (snd h)) (rneg (ring K) u)) (flip_first K a (rneg (ring K) a) (neg_neg_is K a) u j)) (flip_last K b (rneg (ring K) b) (neg_neg_is K b) u i))) (eq_trans (rel (ring K)) (rmul (ring K) ((fn (u : (rel (ring K))) => (s (rneg (ring K) u))) u) ((fn (u : (rel (ring K))) => (s (rneg (ring K) u))) u)) (((g (c (rneg (ring K) u))) (c' (rneg (ring K) u))) (c' (rneg (ring K) u))) (((g ((reversed K E c) u)) ((backwards K E c') u)) ((backwards K E c') u)) (snd ((((snd (snd h)) (rneg (ring K) u)) (flip_first K a (rneg (ring K) a) (neg_neg_is K a) u j)) (flip_last K b (rneg (ring K) b) (neg_neg_is K b) u i))) (metric_of_negative K E W g m (c (rneg (ring K) u)) ((((fst (fst h)) (rneg (ring K) u)) (flip_first K a (rneg (ring K) a) (neg_neg_is K a) u j)) (flip_last K b (rneg (ring K) b) (neg_neg_is K b) u i)) (c' (rneg (ring K) u)))))))))) ;
+Schema functional_negative (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) f)
+    (x : Vec E) : f (-_E x) = -f x :=
+  calc f (-_E x)
+    = f ((-1) \Scaling_E x)  by sym scaled_minus_one K E x in Vec E
+    = (-1) * f x             by ((snd l) (-1)) x
+    = -f x  by algebra ;
+Schema metric_of_negative (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
+    (m : IsMetric K E W g) (x : Vec E) (i : W x) (v : Vec E) : ((g x) v) v = ((g x) (-_E v)) (-_E v) :=
+  (eq_sym Scalar (((g x) (-_E v)) (-_E v)) (((g x) v) v)
+    (calc ((g x) (-_E v)) (-_E v)
+      = -((g x) v) (-_E v)
+          by (functional_negative K E (fn (z : Vec E) => ((g x) z) (-_E v))
+            (metric_linear_left K E W g m x i (-_E v))
+            v)
+      = -(-((g x) v) v)     by functional_negative K E ((g x) v) (metric_linear_right K E W g m x i v) v
+      = ((g x) v) v         by double_negative K (((g x) v) v))) ;
+Schema moves_backwards (E : NormedSpace K) (W : Sets (Vec E)) (c c' : Path K E) (a b : Scalar)
+    (h : CurveMoves K E W c c' a b) : CurveMoves K E W (reversed K E c) (backwards K E c') (-b) (-a) :=
+  (both
+    (Forall (u : Scalar) (i : -b <= u) (j : u <= -a) -> W ((reversed K E c) u))
+    (Exists (C N : Scalar) *
+      (Both (Both (0 <= C) (0 <= N))
+        (Both
+          (HasVelocity K E (reversed K E c) (backwards K E c') (-b) (-a) C)
+          (SpeedBelow K E (backwards K E c') (-b) (-a) N))))
+    (fn (u : Scalar) (i : -b <= u) (j : u <= -a) =>
+      (((fst h) (-u)) (flip_first K a (-a) (double_negative K a) u j)) (flip_last K b (-b) (double_negative K b) u i))
+    (exists_elim
+      (C. x1. (exists_elim
+          (N. x. (exists_intro
+              (C. (Exists (N : Scalar) *
+                  (Both (Both (0 <= C) (0 <= N))
+                    (Both
+                      (HasVelocity K E (reversed K E c) (backwards K E c') (-b) (-a) C)
+                      (SpeedBelow K E (backwards K E c') (-b) (-a) N)))))
+              (C + N)
+              (exists_intro
+                (N'. (Both (Both (0 <= C + N) (0 <= N'))
+                    (Both
+                      (HasVelocity K E (reversed K E c) (backwards K E c') (-b) (-a) (C + N))
+                      (SpeedBelow K E (backwards K E c') (-b) (-a) N'))))
+                N
+                (proof show (Both (Both (0 <= C + N) (0 <= N)) (Both
+                    (HasVelocity K E (reversed K E c) (backwards K E c') (-b) (-a) (C + N))
+                    (SpeedBelow K E (backwards K E c') (-b) (-a) N)))
+ by (both (0 <= C + N) (0 <= N) (fadd_nonneg K C N (fst (fst x)) (snd (fst x))) (snd (fst x)))
+ and (backwards_velocity K E c c' a b C N (fst (snd x)) (snd (snd x)) (-b) (-a)
+                      (double_negative K a)
+                      (double_negative K b))
+ and (backwards_speed K E c' a b N (snd (snd x)) (-b) (-a) (double_negative K a) (double_negative K b)) qed))))
+          x1))
+      (snd h))) ;
+Schema curve_backwards (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
+    (m : IsMetric K E W g) (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar)
+    (h : IsCurve K E W g c c' s a b)
+    : IsCurve K E W g (reversed K E c) (backwards K E c') (fn (u : Scalar) => s (-u)) (-b) (-a) :=
+  proof show (Both (CurveMoves K E W (reversed K E c) (backwards K E c') (-b) (-a)) (Both
+      (IsTameFunction K (fn (u : Scalar) => s (-u)) (-b) (-a))
+      (IsSpeed K E W g (reversed K E c) (backwards K E c') (fn (u : Scalar) => s (-u)) (-b) (-a))))
+ by (moves_backwards K E W c c' a b (fst h))
+ and (tame_backwards K s a b (fst (snd h)))
+ and (fn (u : Scalar) (i : -b <= u) (j : u <= -a) =>
+        (both (0 <= (fn (u : Scalar) => s (-u)) u)
+          ((fn (u : Scalar) => s (-u)) u * (fn (u : Scalar) => s (-u)) u = ((g ((reversed K E c) u)) ((backwards K E c') u)) ((backwards K E c') u))
+          (fst
+            ((((snd (snd h)) (-u)) (flip_first K a (-a) (double_negative K a) u j))
+              (flip_last K b (-b) (double_negative K b) u i)))
+          (calc (fn (u : Scalar) => s (-u)) u * (fn (u : Scalar) => s (-u)) u
+            = ((g (c (-u))) (c' (-u))) (c' (-u))
+                by (snd
+                  ((((snd (snd h)) (-u)) (flip_first K a (-a) (double_negative K a) u j))
+                    (flip_last K b (-b) (double_negative K b) u i)))
+            = ((g ((reversed K E c) u)) ((backwards K E c') u)) ((backwards K E c') u)
+                by (metric_of_negative K E W g m (c (-u))
+                  ((((fst (fst h)) (-u)) (flip_first K a (-a) (double_negative K a) u j))
+                    (flip_last K b (-b) (double_negative K b) u i))
+                  (c' (-u)))))) qed ;
 
 # ---- the distance ----
-abbrevFm CurvePiece (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (x : (el (vecs E))) (y : (el (vecs E))) (l : (rel (ring K))) :=
-  (Exists (c : (Path K E)) * (Exists (c' : (Path K E)) * (Exists (s : (Path K (fieldNormed K))) * (Exists (a : (rel (ring K))) * (Exists (b : (rel (ring K))) * (Both (Both (fle K a b) (IsCurve K E W g c c' s a b)) (Both (Both (Id (el (vecs E)) (c a) x) (Id (el (vecs E)) (c b) y)) (IsLength K s a b l)))))))) ;
-Schema piece_of (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (c : (Path K E)) (c' : (Path K E)) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) (x : (el (vecs E))) (y : (el (vecs E))) (l : (rel (ring K))) (h : (Both (Both (fle K a b) (IsCurve K E W g c c' s a b)) (Both (Both (Id (el (vecs E)) (c a) x) (Id (el (vecs E)) (c b) y)) (IsLength K s a b l)))) : (CurvePiece K E W g x y l) :=
-  (exists_intro (c. (Exists (c' : (Path K E)) * (Exists (s : (Path K (fieldNormed K))) * (Exists (a : (rel (ring K))) * (Exists (b : (rel (ring K))) * (Both (Both (fle K a b) (IsCurve K E W g c c' s a b)) (Both (Both (Id (el (vecs E)) (c a) x) (Id (el (vecs E)) (c b) y)) (IsLength K s a b l)))))))) c (exists_intro (c'. (Exists (s : (Path K (fieldNormed K))) * (Exists (a : (rel (ring K))) * (Exists (b : (rel (ring K))) * (Both (Both (fle K a b) (IsCurve K E W g c c' s a b)) (Both (Both (Id (el (vecs E)) (c a) x) (Id (el (vecs E)) (c b) y)) (IsLength K s a b l))))))) c' (exists_intro (s. (Exists (a : (rel (ring K))) * (Exists (b : (rel (ring K))) * (Both (Both (fle K a b) (IsCurve K E W g c c' s a b)) (Both (Both (Id (el (vecs E)) (c a) x) (Id (el (vecs E)) (c b) y)) (IsLength K s a b l)))))) s (exists_intro (a. (Exists (b : (rel (ring K))) * (Both (Both (fle K a b) (IsCurve K E W g c c' s a b)) (Both (Both (Id (el (vecs E)) (c a) x) (Id (el (vecs E)) (c b) y)) (IsLength K s a b l))))) a (exists_intro (b. (Both (Both (fle K a b) (IsCurve K E W g c c' s a b)) (Both (Both (Id (el (vecs E)) (c a) x) (Id (el (vecs E)) (c b) y)) (IsLength K s a b l)))) b h))))) ;
-Schema piece_reversed (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E W g)) (c : (Path K E)) (c' : (Path K E)) (s : (Path K (fieldNormed K))) (a : (rel (ring K))) (b : (rel (ring K))) (x : (el (vecs E))) (y : (el (vecs E))) (l : (rel (ring K))) (h : (Both (Both (fle K a b) (IsCurve K E W g c c' s a b)) (Both (Both (Id (el (vecs E)) (c a) x) (Id (el (vecs E)) (c b) y)) (IsLength K s a b l)))) : (CurvePiece K E W g y x l) :=
-  (piece_of K E W g (reversed K E c) (backwards K E c') (fn (u : (rel (ring K))) => (s (rneg (ring K) u))) (rneg (ring K) b) (rneg (ring K) a) y x l (both (Both (fle K (rneg (ring K) b) (rneg (ring K) a)) (IsCurve K E W g (reversed K E c) (backwards K E c') (fn (u : (rel (ring K))) => (s (rneg (ring K) u))) (rneg (ring K) b) (rneg (ring K) a))) (Both (Both (Id (el (vecs E)) ((reversed K E c) (rneg (ring K) b)) y) (Id (el (vecs E)) ((reversed K E c) (rneg (ring K) a)) x)) (IsLength K (fn (u : (rel (ring K))) => (s (rneg (ring K) u))) (rneg (ring K) b) (rneg (ring K) a) l)) (both (fle K (rneg (ring K) b) (rneg (ring K) a)) (IsCurve K E W g (reversed K E c) (backwards K E c') (fn (u : (rel (ring K))) => (s (rneg (ring K) u))) (rneg (ring K) b) (rneg (ring K) a)) (fle_neg K a b (fst (fst h))) (curve_backwards K E W g m c c' s a b (snd (fst h)))) (both (Both (Id (el (vecs E)) ((reversed K E c) (rneg (ring K) b)) y) (Id (el (vecs E)) ((reversed K E c) (rneg (ring K) a)) x)) (IsLength K (fn (u : (rel (ring K))) => (s (rneg (ring K) u))) (rneg (ring K) b) (rneg (ring K) a) l) (both (Id (el (vecs E)) ((reversed K E c) (rneg (ring K) b)) y) (Id (el (vecs E)) ((reversed K E c) (rneg (ring K) a)) x) (eq_trans (el (vecs E)) ((reversed K E c) (rneg (ring K) b)) (c b) y (eq_map (rel (ring K)) (el (vecs E)) (z. (c z)) (rneg (ring K) (rneg (ring K) b)) b (neg_neg_is K b)) (snd (fst (snd h)))) (eq_trans (el (vecs E)) ((reversed K E c) (rneg (ring K) a)) (c a) x (eq_map (rel (ring K)) (el (vecs E)) (z. (c z)) (rneg (ring K) (rneg (ring K) a)) a (neg_neg_is K a)) (fst (fst (snd h))))) (exists_elim (M. x1. (exists_elim (N. x. (integral_backwards K s a b N (snd (fst x)) (snd (snd x)) l (snd (snd h)))) x1)) (fst (snd (snd (fst h)))))))) ;
-Schema pieces_are_fair (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E W g)) : (PiecesAreFair K (el (vecs E)) (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (fn (l : (rel (ring K))) => (CurvePiece K E W g x y l))))) :=
-  (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (fn (l : (rel (ring K))) => (fn (h : ((((fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (fn (l : (rel (ring K))) => (CurvePiece K E W g x y l)))) x) y) l)) => (exists_elim (c. h1. (exists_elim (c'. h2. (exists_elim (s. h3. (exists_elim (a. h4. (exists_elim (b. q. (both ((((fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (fn (l : (rel (ring K))) => (CurvePiece K E W g x y l)))) y) x) l) (fle K (rzero (ring K)) l) (piece_reversed K E W g m c c' s a b x y l q) (length_nonneg em K complete E W g c c' s a b (fst (fst q)) (snd (fst q)) l (snd (snd q))))) h4)) h3)) h2)) h1)) h))))) ;
-abbrevFm RiemannianDistance (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (p : (el (vecs E))) (q : (el (vecs E))) (d : (rel (ring K))) :=
-  (IsDistance K (el (vecs E)) (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (fn (l : (rel (ring K))) => (CurvePiece K E W g x y l)))) p q d) ;
-abbrevFm JoinedByCurve (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (p : (el (vecs E))) (q : (el (vecs E))) (l : (rel (ring K))) :=
-  (ChainLength K (el (vecs E)) (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (fn (l : (rel (ring K))) => (CurvePiece K E W g x y l)))) p q l) ;
-Schema riemannian_distance_exists (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E W g)) (p : (el (vecs E))) (q : (el (vecs E))) (l : (rel (ring K))) (h : (JoinedByCurve K E W g p q l)) : (Exists (d : (rel (ring K))) * (RiemannianDistance K E W g p q d)) :=
-  (distance_exists em K (el (vecs E)) (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (fn (l : (rel (ring K))) => (CurvePiece K E W g x y l)))) complete (pieces_are_fair em K complete E W g m) p q l h) ;
-Schema riemannian_distance_nonneg (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E W g)) (p : (el (vecs E))) (q : (el (vecs E))) (d : (rel (ring K))) (h : (RiemannianDistance K E W g p q d)) : (fle K (rzero (ring K)) d) :=
-  (distance_nonneg K (el (vecs E)) (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (fn (l : (rel (ring K))) => (CurvePiece K E W g x y l)))) (pieces_are_fair em K complete E W g m) p q d h) ;
-Schema riemannian_distance_self (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E W g)) (p : (el (vecs E))) (d : (rel (ring K))) (h : (RiemannianDistance K E W g p p d)) : (Id (rel (ring K)) d (rzero (ring K))) :=
-  (distance_self K (el (vecs E)) (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (fn (l : (rel (ring K))) => (CurvePiece K E W g x y l)))) (pieces_are_fair em K complete E W g m) p d h) ;
-Schema riemannian_distance_symmetric (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (m : (IsMetric K E W g)) (p : (el (vecs E))) (q : (el (vecs E))) (d : (rel (ring K))) (h : (RiemannianDistance K E W g p q d)) (d' : (rel (ring K))) (h' : (RiemannianDistance K E W g q p d')) : (Id (rel (ring K)) d d') :=
-  (distance_symmetric K (el (vecs E)) (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (fn (l : (rel (ring K))) => (CurvePiece K E W g x y l)))) (pieces_are_fair em K complete E W g m) p q d h d' h') ;
-Schema riemannian_distance_triangle (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (g : (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))) (p : (el (vecs E))) (q : (el (vecs E))) (d : (rel (ring K))) (h : (RiemannianDistance K E W g p q d)) (r : (el (vecs E))) (d2 : (rel (ring K))) (h2 : (RiemannianDistance K E W g q r d2)) (d3 : (rel (ring K))) (h3 : (RiemannianDistance K E W g p r d3)) : (fle K d3 (radd (ring K) d d2)) :=
-  (distance_triangle K (el (vecs E)) (fn (x : (el (vecs E))) => (fn (y : (el (vecs E))) => (fn (l : (rel (ring K))) => (CurvePiece K E W g x y l)))) p q r d h d2 h2 d3 h3) ;
+# Some curve in W leads from x to y and has the length l.
+# Example: R^2 with the scalar product, x = (0, 0) and y = (3, 4): l = 5 with the segment. A longer way gives a larger l.
+# Counterexample: The same points with l = 4: no curve is shorter than the segment.
+abbrevFm CurvePiece (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (x y : Vec E)
+    (l : Scalar) :=
+  (Exists (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) *
+    (Both
+      (Both (a <= b) (IsCurve K E W g c c' s a b))
+      (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l)))) ;
+Schema piece_of (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E)
+    (s : Path K (fieldNormed K)) (a b : Scalar) (x y : Vec E) (l : Scalar)
+    (h : Both (Both (a <= b) (IsCurve K E W g c c' s a b)) (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l)))
+    : CurvePiece K E W g x y l :=
+  (exists_intro
+    (c. (Exists (c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) *
+        (Both
+          (Both (a <= b) (IsCurve K E W g c c' s a b))
+          (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l)))))
+    c
+    (exists_intro
+      (c'. (Exists (s : Path K (fieldNormed K)) (a b : Scalar) *
+          (Both
+            (Both (a <= b) (IsCurve K E W g c c' s a b))
+            (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l)))))
+      c'
+      (exists_intro
+        (s. (Exists (a b : Scalar) *
+            (Both
+              (Both (a <= b) (IsCurve K E W g c c' s a b))
+              (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l)))))
+        s
+        (exists_intro
+          (a. (Exists (b : Scalar) *
+              (Both
+                (Both (a <= b) (IsCurve K E W g c c' s a b))
+                (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l)))))
+          a
+          (exists_intro
+            (b. (Both
+                (Both (a <= b) (IsCurve K E W g c c' s a b))
+                (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l))))
+            b
+            h))))) ;
+Schema piece_reversed (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
+    (m : IsMetric K E W g) (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (x y : Vec E) (l : Scalar)
+    (h : Both (Both (a <= b) (IsCurve K E W g c c' s a b)) (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l)))
+    : CurvePiece K E W g y x l :=
+  (piece_of K E W g (reversed K E c) (backwards K E c') (fn (u : Scalar) => s (-u)) (-b) (-a) y x l
+    (proof show (Both (Both (-b <= -a)
+        (IsCurve K E W g (reversed K E c) (backwards K E c') (fn (u : Scalar) => s (-u)) (-b) (-a))) (Both
+        (Both ((reversed K E c) (-b) =_E y) ((reversed K E c) (-a) =_E x))
+        (IsLength K (fn (u : Scalar) => s (-u)) (-b) (-a) l)))
+ by (both (-b <= -a)
+        (IsCurve K E W g (reversed K E c) (backwards K E c') (fn (u : Scalar) => s (-u)) (-b) (-a))
+        (fle_neg K a b (fst (fst h)))
+        (curve_backwards K E W g m c c' s a b (snd (fst h))))
+ and (both ((reversed K E c) (-b) =_E y) ((reversed K E c) (-a) =_E x)
+          (calc (reversed K E c) (-b)
+            =_E c b  by eq_map Scalar (Vec E) (z. c z) (-(-b)) b (double_negative K b)
+            =_E y    by snd (fst (snd h)))
+          (calc (reversed K E c) (-a)
+            =_E c a  by eq_map Scalar (Vec E) (z. c z) (-(-a)) a (double_negative K a)
+            =_E x    by fst (fst (snd h))))
+ and (exists_elim
+          (M. x1. exists_elim (N. x. integral_backwards K s a b N (snd (fst x)) (snd (snd x)) l (snd (snd h))) x1)
+          (fst (snd (snd (fst h))))) qed)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema pieces_are_fair (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
+    (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g)
+    : PiecesAreFair K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l) :=
+  (fn (x y : Vec E) (l : Scalar) (h : (((fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l) x) y) l) =>
+    (exists_elim
+      (c. h1. (exists_elim
+          (c'. h2. (exists_elim
+              (s. h3. (exists_elim
+                  (a. h4. (exists_elim
+                      (b. q. (both
+                          ((((fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l) y) x) l)
+                          (0 <= l)
+                          (piece_reversed K E W g m c c' s a b x y l q)
+                          (length_nonneg em K complete E W g c c' s a b (fst (fst q)) (snd (fst q)) l
+                            (snd (snd q)))))
+                      h4))
+                  h3))
+              h2))
+          h1))
+      h)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# d is the distance of p and q: the greatest lower bound of the lengths of all chains of curves in W from p to q.
+# Example: The numbers above 0 with g(x)(v, w) = v w / x^2: d = |log(q / p)|.
+# Counterexample: R^2 without the point 0, p = (-1, 0) and q = (1, 0): d = 2, but no chain of curves has the length 2. So the distance need not be the
+# length of a curve.
+abbrevFm RiemannianDistance (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
+    (p q : Vec E) (d : Scalar) :=
+  IsDistance K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l) p q d ;
+
+# A chain of curves in W leads from p to q, and its pieces have together the length l.
+# Example: R^2 with the scalar product: from (0, 0) along the axis to (3, 0), then up to (3, 4): l = 7.
+# Counterexample: R without the point 0: no chain leads from -1 to 1.
+abbrevFm JoinedByCurve (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (p q : Vec E)
+    (l : Scalar) := ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l) p q l ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema riemannian_distance_exists (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
+    (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g) (p q : Vec E) (l : Scalar)
+    (h : JoinedByCurve K E W g p q l) : (Exists (d : Scalar) * RiemannianDistance K E W g p q d) :=
+  (distance_exists em K (Vec E)
+    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l)
+    complete
+    (pieces_are_fair em K complete E W g m)
+    p
+    q
+    l
+    h) ;
+Schema riemannian_distance_nonneg (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
+    (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g) (p q : Vec E) (d : Scalar)
+    (h : RiemannianDistance K E W g p q d) : 0 <= d :=
+  (distance_nonneg K (Vec E)
+    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l)
+    (pieces_are_fair em K complete E W g m)
+    p
+    q
+    d
+    h) ;
+Schema riemannian_distance_self (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
+    (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g) (p : Vec E) (d : Scalar)
+    (h : RiemannianDistance K E W g p p d) : d = 0 :=
+  (distance_self K (Vec E)
+    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l)
+    (pieces_are_fair em K complete E W g m)
+    p
+    d
+    h) ;
+Schema riemannian_distance_symmetric (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
+    (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g) (p q : Vec E) (d : Scalar)
+    (h : RiemannianDistance K E W g p q d) (d' : Scalar) (h' : RiemannianDistance K E W g q p d') : d = d' :=
+  (distance_symmetric K (Vec E)
+    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l)
+    (pieces_are_fair em K complete E W g m)
+    p
+    q
+    d
+    h
+    d'
+    h') ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema riemannian_distance_triangle (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
+    (p q : Vec E) (d : Scalar) (h : RiemannianDistance K E W g p q d) (r : Vec E) (d2 : Scalar)
+    (h2 : RiemannianDistance K E W g q r d2) (d3 : Scalar) (h3 : RiemannianDistance K E W g p r d3) : d3 <= d + d2 :=
+  (distance_triangle K (Vec E)
+    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l)
+    p
+    q
+    r
+    d
+    h
+    d2
+    h2
+    d3
+    h3) ;
+
+End ;

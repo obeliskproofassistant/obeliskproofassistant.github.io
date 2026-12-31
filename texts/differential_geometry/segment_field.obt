@@ -6,186 +6,1361 @@
 use "coordinate_tuple.obt";
 use "transport_back_derivative.obt";
 
+Section (K : OrderedField) ;
+open normed_signs K ;
+
 # ---- the field that integrates the derivative along segments ----
 
-abbrevTerm gradientOf (K : OrderedField) (n : Nat) (D : (MapField K (normedPower K n) (normedPower K n) (fieldNormed K))) : (Fun K (normedPower K n) (normedPower K n)) :=
-  (tupleMap K (normedPower K n) n (fn (i : Nat) => (fn (x : (el (vecs (normedPower K n)))) => ((D x) (axis K n i))))) ;
-Schema gradient_dot (K : OrderedField) (n : Nat) (D : (MapField K (normedPower K n) (normedPower K n) (fieldNormed K))) (x : (el (vecs (normedPower K n)))) (l : (IsLinear K (normedPower K n) (fieldNormed K) (D x))) (z : (el (vecs (normedPower K n)))) : (Id (rel (ring K)) (dotOf K n z (coordinateList K n ((gradientOf K n D) x))) ((D x) z)) :=
-  (eq_trans (rel (ring K)) (dotOf K n z (coordinateList K n ((gradientOf K n D) x))) (dotOf K n z (fn (i : Nat) => ((D x) (axis K n i)))) ((D x) z) (((tuple_dots K n) z) (fn (i : Nat) => ((D x) (axis K n i)))) (eq_sym (rel (ring K)) ((D x) z) (dotOf K n z (fn (i : Nat) => ((D x) (axis K n i)))) (linear_expansion K n (fieldNormed K) (D x) l z))) ;
-Schema gradient_smooth (K : OrderedField) (n : Nat) (W : (Sets (el (vecs (normedPower K n))))) (D : (MapField K (normedPower K n) (normedPower K n) (fieldNormed K))) (sD : (Forall (u : (el (vecs (normedPower K n)))) -> (IsSmooth K (normedPower K n) (fieldNormed K) W (atVector K (normedPower K n) (fieldNormed K) D u)))) : (IsSmooth K (normedPower K n) (normedPower K n) W (gradientOf K n D)) :=
-  (fn (k : Nat) => (((tuple_class K (normedPower K n) W k n) (fn (i : Nat) => (fn (x : (el (vecs (normedPower K n)))) => ((D x) (axis K n i))))) (fn (i : Nat) => ((sD (axis K n i)) k)))) ;
-abbrevTerm segmentPart (K : OrderedField) (E : (NormedSpace K)) : (Fun K (normedProduct K (normedProduct K E E) E) (normedProduct K E E)) :=
-  (pairMap K (normedProduct K (normedProduct K E E) E) E E (constantMap K (normedProduct K (normedProduct K E E) E) E (gzero (vecs E))) (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E))) ;
-abbrevTerm statePlace (K : OrderedField) (E : (NormedSpace K)) : (Fun K (normedProduct K (normedProduct K E E) E) E) :=
-  (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (secondMap K E E) (firstMap K (normedProduct K E E) E)) ;
-abbrevTerm segmentField (K : OrderedField) (E : (NormedSpace K)) (G : (Fun K E E)) : (Fun K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E)) :=
-  (pairMap K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (segmentPart K E) (mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E))) ;
-abbrevTerm segmentDomain (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) : (Sets (el (vecs (normedProduct K (normedProduct K E E) E)))) :=
-  (fn (p : (el (vecs (normedProduct K (normedProduct K E E) E)))) => (W ((statePlace K E) p))) ;
-Schema preimage_is_open (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K E F)) (c : (IsContinuousMap K E F f)) (V : (Sets (el (vecs F)))) (o : (IsNormOpen K F V)) : (IsNormOpen K E (fn (x : (el (vecs E))) => (V (f x)))) :=
-  (fn (x : (el (vecs E))) => (fn (m : ((fn (x : (el (vecs E))) => (V (f x))) x)) => (exists_elim (e. i. (exists_elim (d. j. (exists_intro (e. (Both (flt K (rzero (ring K)) e) (Within (el (vecs E)) (normBall K E x e) (fn (x : (el (vecs E))) => (V (f x)))))) d (both (flt K (rzero (ring K)) d) (Within (el (vecs E)) (normBall K E x d) (fn (x : (el (vecs E))) => (V (f x)))) (fst j) (fn (y : (el (vecs E))) => (fn (n : ((normBall K E x d) y)) => (((snd i) (f y)) (((snd j) y) n))))))) (((c x) e) (fst i)))) ((o (f x)) m)))) ;
-Schema linear_after_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (G : (NormedSpace K)) (g : (Fun K F G)) (f : (Fun K E F)) (a : (BoundedLinear K F G g)) (b : (BoundedLinear K E F f)) : (BoundedLinear K E G (mapAfter K E F G g f)) :=
-  (both (IsLinear K E G (mapAfter K E F G g f)) (Bounded K E G (mapAfter K E F G g f)) (linear_compose K E F G g f (fst a) (fst b)) (bounded_after K E F G g f (snd a) (snd b))) ;
-Schema place_linear (K : OrderedField) (E : (NormedSpace K)) : (BoundedLinear K (normedProduct K (normedProduct K E E) E) E (statePlace K E)) :=
-  (linear_after_linear K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (secondMap K E E) (firstMap K (normedProduct K E E) E) (second_bounded_linear K E E) (first_bounded_linear K (normedProduct K E E) E)) ;
-Schema segment_domain_open (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) : (IsNormOpen K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W)) :=
-  (preimage_is_open K (normedProduct K (normedProduct K E E) E) E (statePlace K E) (linear_continuous K (normedProduct K (normedProduct K E E) E) E (statePlace K E) (fst (place_linear K E)) (snd (place_linear K E))) W o) ;
-Schema state_finite (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) : (FiniteLike K (normedProduct K (normedProduct K E E) E)) :=
-  (finite_like_product K (normedProduct K E E) E (finite_like_product K E E hE hE) hE) ;
-Schema state_banach (K : OrderedField) (E : (NormedSpace K)) (B : (IsBanach K E)) : (IsBanach K (normedProduct K (normedProduct K E E) E)) :=
-  (product_banach K (normedProduct K E E) E (product_banach K E E B B) B) ;
-Schema segment_field_smooth (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (G : (Fun K E E)) (sG : (IsSmooth K E E W G)) : (IsSmooth K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G)) :=
-  (fn (k : Nat) => (class_pair K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (segmentDomain K E W) k (segmentPart K E) (mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) (class_pair K (normedProduct K (normedProduct K E E) E) E E (segmentDomain K E W) k (constantMap K (normedProduct K (normedProduct K E E) E) E (gzero (vecs E))) (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (class_constant K (normedProduct K (normedProduct K E E) E) E (segmentDomain K E W) k (gzero (vecs E))) (class_linear K (normedProduct K (normedProduct K E E) E) E (segmentDomain K E W) k (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (linear_after_linear K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E) (first_bounded_linear K E E) (first_bounded_linear K (normedProduct K E E) E)))) (class_compose K (normedProduct K (normedProduct K E E) E) E E (segmentDomain K E W) W (((((snd (snd hE)) (normedProduct K (normedProduct K E E) E)) E) (segmentDomain K E W)) (segment_domain_open K E W o)) k G (statePlace K E) (fn (p : (el (vecs (normedProduct K (normedProduct K E E) E)))) => (fn (i : ((segmentDomain K E W) p)) => i)) (sG k) (class_linear K (normedProduct K (normedProduct K E E) E) E (segmentDomain K E W) k (statePlace K E) (place_linear K E))))) ;
+# The gradient of a function on K^n with the derivative D: x to the point with the coordinates D x e_i, the partial derivatives.
+# Example: f(x, y) = x^2 + 3 y on R^2: (x, y) to (2 x, 3).
+abbrevTerm gradientOf (n : Nat) (D : MapField K (normedPower K n) (normedPower K n) (fieldNormed K))
+    : Fun K (normedPower K n) (normedPower K n) :=
+  tupleMap K (normedPower K n) n (fn (i : Nat) (x : Vec (normedPower K n)) => (D x) (axis K n i)) ;
+Schema gradient_dot (n : Nat) (D : MapField K (normedPower K n) (normedPower K n) (fieldNormed K))
+    (x : Vec (normedPower K n)) (l : IsLinear K (normedPower K n) (fieldNormed K) (D x)) (z : Vec (normedPower K n))
+    : dotOf K n z (coordinateList K n ((gradientOf K n D) x)) = (D x) z :=
+  calc dotOf K n z (coordinateList K n ((gradientOf K n D) x))
+    = dotOf K n z (fn (i : Nat) => (D x) (axis K n i))
+        by ((tuple_dots K n) z) (fn (i : Nat) => (D x) (axis K n i))
+        at dotOf K n z (coordinateList K n ((gradientOf K n D) x))
+    = (D x) z                                           by sym linear_expansion K n (fieldNormed K) (D x) l z ;
+Schema gradient_smooth (n : Nat) (W : Sets (Vec (normedPower K n)))
+    (D : MapField K (normedPower K n) (normedPower K n) (fieldNormed K))
+    (sD : (Forall (u : Vec (normedPower K n)) -> IsSmooth K (normedPower K n) (fieldNormed K) W (atVector K (normedPower K n) (fieldNormed K) D u)))
+    : IsSmooth K (normedPower K n) (normedPower K n) W (gradientOf K n D) :=
+  (fn (k : Nat) =>
+    (((tuple_class K (normedPower K n) W k n)
+       (fn (i : Nat) (x : Vec (normedPower K n)) => (D x) (axis K n i)))
+      (fn (i : Nat) => (sD (axis K n i)) k))) ;
+
+# The map ((z, w), y) to (0, z): how the direction z and the place w move in segmentField.
+# Example: E = R: ((2, 1), 7) goes to (0, 2).
+abbrevTerm segmentPart (E : NormedSpace K) : Fun K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) :=
+  (pairMap K
+    (normedProduct K (normedProduct K E E) E)
+    E
+    E
+    (constantMap K (normedProduct K (normedProduct K E E) E) E 0_E)
+    (mapAfter K
+      (normedProduct K (normedProduct K E E) E)
+      (normedProduct K E E)
+      E
+      (firstMap K E E)
+      (firstMap K (normedProduct K E E) E))) ;
+
+# The map ((z, w), y) to w, which reads the place from a state. A state has a direction z, a place w and a sum y.
+# Example: E = R: ((2, 1), 7) goes to 1.
+abbrevTerm statePlace (E : NormedSpace K) : Fun K (normedProduct K (normedProduct K E E) E) E :=
+  (mapAfter K
+    (normedProduct K (normedProduct K E E) E)
+    (normedProduct K E E)
+    E
+    (secondMap K E E)
+    (firstMap K (normedProduct K E E) E)) ;
+
+# The vector field ((z, w), y) to ((0, z), G(w)). Its integral curve from ((z, q), 0) runs with w along the segment from q to q + z, and collects in y
+# the integral of G along it.
+# Example: E = R and G(w) = 2 w: from ((z, q), 0) it reaches ((z, q + z), 2 q + z) at the time 1.
+abbrevTerm segmentField (E : NormedSpace K) (G : Fun K E E)
+    : Fun K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) :=
+  (pairMap K
+    (normedProduct K (normedProduct K E E) E)
+    (normedProduct K E E)
+    E
+    (segmentPart K E)
+    (mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E))) ;
+
+# The states ((z, w), y) whose place w lies in W.
+# Example: E = R and W the numbers above 0: ((2, 1), 7).
+# Counterexample: ((2, -1), 7) for the same W.
+abbrevTerm segmentDomain (E : NormedSpace K) (W : Sets (Vec E))
+    : Sets (Vec (normedProduct K (normedProduct K E E) E)) :=
+  (fn (p : Vec (normedProduct K (normedProduct K E E) E)) => W ((statePlace K E) p)) ;
+Schema preimage_is_open (E F : NormedSpace K) (f : Fun K E F) (c : IsContinuousMap K E F f) (V : Sets (Vec F))
+    (o : IsNormOpen K F V) : IsNormOpen K E (fn (x : Vec E) => V (f x)) :=
+  (fn (x : Vec E) (m : (fn (x : Vec E) => V (f x)) x) =>
+    (exists_elim
+      (e. i. (exists_elim
+          (d. j. (exists_intro
+              (e. Both (0 < e) (Within (Vec E) (normBall K E x e) (fn (x : Vec E) => V (f x))))
+              d
+              (both (0 < d)
+                (Within (Vec E) (normBall K E x d) (fn (x : Vec E) => V (f x)))
+                (fst j)
+                (fn (y : Vec E) (n : (normBall K E x d) y) => ((snd i) (f y)) (((snd j) y) n)))))
+          (((c x) e) (fst i))))
+      ((o (f x)) m))) ;
+Schema linear_after_linear (E F G : NormedSpace K) (g : Fun K F G) (f : Fun K E F) (a : BoundedLinear K F G g)
+    (b : BoundedLinear K E F f) : BoundedLinear K E G (mapAfter K E F G g f) :=
+  (both (IsLinear K E G (mapAfter K E F G g f)) (Bounded K E G (mapAfter K E F G g f))
+    (linear_compose K E F G g f (fst a) (fst b))
+    (bounded_after K E F G g f (snd a) (snd b))) ;
+Schema place_linear (E : NormedSpace K)
+    : BoundedLinear K (normedProduct K (normedProduct K E E) E) E (statePlace K E) :=
+  (linear_after_linear K
+    (normedProduct K (normedProduct K E E) E)
+    (normedProduct K E E)
+    E
+    (secondMap K E E)
+    (firstMap K (normedProduct K E E) E)
+    (second_bounded_linear K E E)
+    (first_bounded_linear K (normedProduct K E E) E)) ;
+Schema segment_domain_open (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    : IsNormOpen K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) :=
+  (preimage_is_open K
+    (normedProduct K (normedProduct K E E) E)
+    E
+    (statePlace K E)
+    (linear_continuous K
+      (normedProduct K (normedProduct K E E) E)
+      E
+      (statePlace K E)
+      (fst (place_linear K E))
+      (snd (place_linear K E)))
+    W
+    o) ;
+Schema state_finite (E : NormedSpace K) (hE : FiniteLike K E)
+    : FiniteLike K (normedProduct K (normedProduct K E E) E) :=
+  finite_like_product K (normedProduct K E E) E (finite_like_product K E E hE hE) hE ;
+Schema state_banach (E : NormedSpace K) (B : IsBanach K E) : IsBanach K (normedProduct K (normedProduct K E E) E) :=
+  product_banach K (normedProduct K E E) E (product_banach K E E B B) B ;
+Schema segment_field_smooth (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (G : Fun K E E) (sG : IsSmooth K E E W G)
+    : IsSmooth K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) :=
+  (fn (k : Nat) =>
+    (class_pair K
+      (normedProduct K (normedProduct K E E) E)
+      (normedProduct K E E)
+      E
+      (segmentDomain K E W)
+      k
+      (segmentPart K E)
+      (mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E))
+      (class_pair K
+        (normedProduct K (normedProduct K E E) E)
+        E
+        E
+        (segmentDomain K E W)
+        k
+        (constantMap K (normedProduct K (normedProduct K E E) E) E 0_E)
+        (mapAfter K
+          (normedProduct K (normedProduct K E E) E)
+          (normedProduct K E E)
+          E
+          (firstMap K E E)
+          (firstMap K (normedProduct K E E) E))
+        (class_constant K (normedProduct K (normedProduct K E E) E) E (segmentDomain K E W) k 0_E)
+        (class_linear K
+          (normedProduct K (normedProduct K E E) E)
+          E
+          (segmentDomain K E W)
+          k
+          (mapAfter K
+            (normedProduct K (normedProduct K E E) E)
+            (normedProduct K E E)
+            E
+            (firstMap K E E)
+            (firstMap K (normedProduct K E E) E))
+          (linear_after_linear K
+            (normedProduct K (normedProduct K E E) E)
+            (normedProduct K E E)
+            E
+            (firstMap K E E)
+            (firstMap K (normedProduct K E E) E)
+            (first_bounded_linear K E E)
+            (first_bounded_linear K (normedProduct K E E) E))))
+      (class_compose K
+        (normedProduct K (normedProduct K E E) E)
+        E
+        E
+        (segmentDomain K E W)
+        W
+        (((((snd (snd hE)) (normedProduct K (normedProduct K E E) E)) E) (segmentDomain K E W))
+          (segment_domain_open K E W o))
+        k
+        G
+        (statePlace K E)
+        (fn (p : Vec (normedProduct K (normedProduct K E E) E)) (i : (segmentDomain K E W) p) => i)
+        (sG k)
+        (class_linear K
+          (normedProduct K (normedProduct K E E) E)
+          E
+          (segmentDomain K E W)
+          k
+          (statePlace K E)
+          (place_linear K E))))) ;
 
 # ---- velocities through linear maps, and paths that stand still ----
 
-Schema linear_error_same (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (l : (IsLinear K E F L)) (x : (el (vecs E))) (y : (el (vecs E))) (d : (rel (ring K))) (u : (el (vecs E))) : (Id (el (vecs F)) (L (nsub K E (nsub K E x y) (scaled E d u))) (nsub K F (nsub K F (L x) (L y)) (scaled F d (L u)))) :=
-  (eq_trans (el (vecs F)) (L (nsub K E (nsub K E x y) (scaled E d u))) (nsub K F (L (nsub K E x y)) (L (scaled E d u))) (nsub K F (nsub K F (L x) (L y)) (scaled F d (L u))) (linear_sub K E F L l (nsub K E x y) (scaled E d u)) (eq_map2 (el (vecs F)) (el (vecs F)) (el (vecs F)) (p. q. (nsub K F p q)) (L (nsub K E x y)) (nsub K F (L x) (L y)) (L (scaled E d u)) (scaled F d (L u)) (linear_sub K E F L l x y) (((snd l) d) u))) ;
-Schema bound_times (K : OrderedField) (B : (rel (ring K))) (d : (rel (ring K))) (C : (rel (ring K))) : (Id (rel (ring K)) (rmul (ring K) B (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) (rzero (ring K))))) (rmul (ring K) d (radd (ring K) (rmul (ring K) (rmul (ring K) B C) d) (rzero (ring K))))) :=
-  (eq_trans (rel (ring K)) (rmul (ring K) B (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) (rzero (ring K))))) (rmul (ring K) B (rmul (ring K) C (rmul (ring K) d d))) (rmul (ring K) d (radd (ring K) (rmul (ring K) (rmul (ring K) B C) d) (rzero (ring K)))) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) B z)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) (rzero (ring K)))) (rmul (ring K) C (rmul (ring K) d d)) (eq_trans (rel (ring K)) (rmul (ring K) d (radd (ring K) (rmul (ring K) C d) (rzero (ring K)))) (rmul (ring K) d (rmul (ring K) C d)) (rmul (ring K) C (rmul (ring K) d d)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) d z)) (radd (ring K) (rmul (ring K) C d) (rzero (ring K))) (rmul (ring K) C d) (group_zero_right (additive (ring K)) (rmul (ring K) C d))) (ring_mul_left_comm (ring K) d C d))) (eq_sym (rel (ring K)) (rmul (ring K) d (radd (ring K) (rmul (ring K) (rmul (ring K) B C) d) (rzero (ring K)))) (rmul (ring K) B (rmul (ring K) C (rmul (ring K) d d))) (eq_trans (rel (ring K)) (rmul (ring K) d (radd (ring K) (rmul (ring K) (rmul (ring K) B C) d) (rzero (ring K)))) (rmul (ring K) d (rmul (ring K) B (rmul (ring K) C d))) (rmul (ring K) B (rmul (ring K) C (rmul (ring K) d d))) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) d z)) (radd (ring K) (rmul (ring K) (rmul (ring K) B C) d) (rzero (ring K))) (rmul (ring K) B (rmul (ring K) C d)) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rmul (ring K) B C) d) (rzero (ring K))) (radd (ring K) (rmul (ring K) B (rmul (ring K) C d)) (rzero (ring K))) (rmul (ring K) B (rmul (ring K) C d)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rzero (ring K)))) (rmul (ring K) (rmul (ring K) B C) d) (rmul (ring K) B (rmul (ring K) C d)) (rmul_assoc (ring K) B C d)) (group_zero_right (additive (ring K)) (rmul (ring K) B (rmul (ring K) C d))))) (eq_trans (rel (ring K)) (rmul (ring K) d (rmul (ring K) B (rmul (ring K) C d))) (rmul (ring K) B (rmul (ring K) d (rmul (ring K) C d))) (rmul (ring K) B (rmul (ring K) C (rmul (ring K) d d))) (ring_mul_left_comm (ring K) d B (rmul (ring K) C d)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) B z)) (rmul (ring K) d (rmul (ring K) C d)) (rmul (ring K) C (rmul (ring K) d d)) (ring_mul_left_comm (ring K) d C d)))))) ;
-Schema velocity_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (l : (IsLinear K E F L)) (B : (rel (ring K))) (B0 : (fle K (rzero (ring K)) B)) (b : (BoundedBy K E F L B)) (Z : (Path K E)) (A : (Path K E)) (a : (rel (ring K))) (b' : (rel (ring K))) (C : (rel (ring K))) (h : (HasVelocity K E Z A a b' C)) : (HasVelocity K F (pathThrough K E F L Z) (pathThrough K E F L A) a b' (rmul (ring K) B C)) :=
-  (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (i : (fle K a s)) => (fn (j : (fle K s t)) => (fn (m : (fle K t b')) => (fle_eq K (norm F (L (nsub K E (nsub K E (Z t) (Z s)) (scaled E (rsub (ring K) t s) (A s))))) (norm F (nsub K F (nsub K F ((pathThrough K E F L Z) t) ((pathThrough K E F L Z) s)) (scaled F (rsub (ring K) t s) ((pathThrough K E F L A) s)))) (rmul (ring K) B (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) (rzero (ring K))))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) (rmul (ring K) B C) (rsub (ring K) t s)) (rzero (ring K)))) (eq_map (el (vecs F)) (rel (ring K)) (z. (norm F z)) (L (nsub K E (nsub K E (Z t) (Z s)) (scaled E (rsub (ring K) t s) (A s)))) (nsub K F (nsub K F ((pathThrough K E F L Z) t) ((pathThrough K E F L Z) s)) (scaled F (rsub (ring K) t s) ((pathThrough K E F L A) s))) (linear_error_same K E F L l (Z t) (Z s) (rsub (ring K) t s) (A s))) (bound_times K B (rsub (ring K) t s) C) (fle_trans K (norm F (L (nsub K E (nsub K E (Z t) (Z s)) (scaled E (rsub (ring K) t s) (A s))))) (rmul (ring K) B (norm E (nsub K E (nsub K E (Z t) (Z s)) (scaled E (rsub (ring K) t s) (A s))))) (rmul (ring K) B (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) (rzero (ring K))))) (b (nsub K E (nsub K E (Z t) (Z s)) (scaled E (rsub (ring K) t s) (A s)))) (fmul_le K (norm E (nsub K E (nsub K E (Z t) (Z s)) (scaled E (rsub (ring K) t s) (A s)))) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) C (rsub (ring K) t s)) (rzero (ring K)))) B B0 (((((h s) t) i) j) m))))))))) ;
-Schema speed_linear (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (L : (Fun K E F)) (l : (IsLinear K E F L)) (B : (rel (ring K))) (B0 : (fle K (rzero (ring K)) B)) (b : (BoundedBy K E F L B)) (A : (Path K E)) (a : (rel (ring K))) (b' : (rel (ring K))) (N : (rel (ring K))) (h : (SpeedBelow K E A a b' N)) : (SpeedBelow K F (pathThrough K E F L A) a b' (rmul (ring K) B N)) :=
-  (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (i : (fle K a s)) => (fn (j : (fle K s t)) => (fn (m : (fle K t b')) => (fle_eq K (norm F (L (nsub K E (A t) (A s)))) (norm F (nsub K F ((pathThrough K E F L A) t) ((pathThrough K E F L A) s))) (rmul (ring K) B (rmul (ring K) N (rsub (ring K) t s))) (rmul (ring K) (rmul (ring K) B N) (rsub (ring K) t s)) (eq_map (el (vecs F)) (rel (ring K)) (z. (norm F z)) (L (nsub K E (A t) (A s))) (nsub K F ((pathThrough K E F L A) t) ((pathThrough K E F L A) s)) (linear_sub K E F L l (A t) (A s))) (eq_trans (rel (ring K)) (rmul (ring K) B (rmul (ring K) N (radd (ring K) t (rneg (ring K) s)))) (radd (ring K) (rneg (ring K) (rmul (ring K) B (rmul (ring K) N s))) (rmul (ring K) B (rmul (ring K) N t))) (rmul (ring K) (rmul (ring K) B N) (radd (ring K) t (rneg (ring K) s))) (eq_trans (rel (ring K)) (rmul (ring K) B (rmul (ring K) N (radd (ring K) t (rneg (ring K) s)))) (rmul (ring K) B (radd (ring K) (rneg (ring K) (rmul (ring K) N s)) (rmul (ring K) N t))) (radd (ring K) (rneg (ring K) (rmul (ring K) B (rmul (ring K) N s))) (rmul (ring K) B (rmul (ring K) N t))) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) B z)) (rmul (ring K) N (radd (ring K) t (rneg (ring K) s))) (radd (ring K) (rneg (ring K) (rmul (ring K) N s)) (rmul (ring K) N t)) (eq_trans (rel (ring K)) (rmul (ring K) N (radd (ring K) t (rneg (ring K) s))) (rmul (ring K) N (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) N s)) (rmul (ring K) N t)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) N z)) (radd (ring K) t (rneg (ring K) s)) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s))) (eq_trans (rel (ring K)) (rmul (ring K) N (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rmul (ring K) N (rneg (ring K) s)) (rmul (ring K) N t)) (radd (ring K) (rneg (ring K) (rmul (ring K) N s)) (rmul (ring K) N t)) (rdistrib (ring K) N (rneg (ring K) s) t) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rmul (ring K) N t))) (rmul (ring K) N (rneg (ring K) s)) (rneg (ring K) (rmul (ring K) N s)) (ring_mul_neg (ring K) N s))))) (eq_trans (rel (ring K)) (rmul (ring K) B (radd (ring K) (rneg (ring K) (rmul (ring K) N s)) (rmul (ring K) N t))) (radd (ring K) (rmul (ring K) B (rneg (ring K) (rmul (ring K) N s))) (rmul (ring K) B (rmul (ring K) N t))) (radd (ring K) (rneg (ring K) (rmul (ring K) B (rmul (ring K) N s))) (rmul (ring K) B (rmul (ring K) N t))) (rdistrib (ring K) B (rneg (ring K) (rmul (ring K) N s)) (rmul (ring K) N t)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rmul (ring K) B (rmul (ring K) N t)))) (rmul (ring K) B (rneg (ring K) (rmul (ring K) N s))) (rneg (ring K) (rmul (ring K) B (rmul (ring K) N s))) (ring_mul_neg (ring K) B (rmul (ring K) N s))))) (eq_sym (rel (ring K)) (rmul (ring K) (rmul (ring K) B N) (radd (ring K) t (rneg (ring K) s))) (radd (ring K) (rneg (ring K) (rmul (ring K) B (rmul (ring K) N s))) (rmul (ring K) B (rmul (ring K) N t))) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) B N) (radd (ring K) t (rneg (ring K) s))) (rmul (ring K) (rmul (ring K) B N) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) B (rmul (ring K) N s))) (rmul (ring K) B (rmul (ring K) N t))) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (rmul (ring K) B N) z)) (radd (ring K) t (rneg (ring K) s)) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s))) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) B N) (radd (ring K) (rneg (ring K) s) t)) (radd (ring K) (rmul (ring K) (rmul (ring K) B N) (rneg (ring K) s)) (rmul (ring K) (rmul (ring K) B N) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) B (rmul (ring K) N s))) (rmul (ring K) B (rmul (ring K) N t))) (rdistrib (ring K) (rmul (ring K) B N) (rneg (ring K) s) t) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rmul (ring K) B N) (rneg (ring K) s)) (rmul (ring K) (rmul (ring K) B N) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) B (rmul (ring K) N s))) (rmul (ring K) (rmul (ring K) B N) t)) (radd (ring K) (rneg (ring K) (rmul (ring K) B (rmul (ring K) N s))) (rmul (ring K) B (rmul (ring K) N t))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rmul (ring K) (rmul (ring K) B N) t))) (rmul (ring K) (rmul (ring K) B N) (rneg (ring K) s)) (rneg (ring K) (rmul (ring K) B (rmul (ring K) N s))) (eq_trans (rel (ring K)) (rmul (ring K) (rmul (ring K) B N) (rneg (ring K) s)) (rneg (ring K) (rmul (ring K) (rmul (ring K) B N) s)) (rneg (ring K) (rmul (ring K) B (rmul (ring K) N s))) (ring_mul_neg (ring K) (rmul (ring K) B N) s) (eq_map (rel (ring K)) (rel (ring K)) (z. (rneg (ring K) z)) (rmul (ring K) (rmul (ring K) B N) s) (rmul (ring K) B (rmul (ring K) N s)) (rmul_assoc (ring K) B N s)))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rneg (ring K) (rmul (ring K) B (rmul (ring K) N s))) z)) (rmul (ring K) (rmul (ring K) B N) t) (rmul (ring K) B (rmul (ring K) N t)) (rmul_assoc (ring K) B N t))))))) (fle_trans K (norm F (L (nsub K E (A t) (A s)))) (rmul (ring K) B (norm E (nsub K E (A t) (A s)))) (rmul (ring K) B (rmul (ring K) N (rsub (ring K) t s))) (b (nsub K E (A t) (A s))) (fmul_le K (norm E (nsub K E (A t) (A s))) (rmul (ring K) N (rsub (ring K) t s)) B B0 (((((h s) t) i) j) m))))))))) ;
-Schema norm_not_positive (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (h : (fle K (norm E x) (rzero (ring K)))) : (Id (el (vecs E)) x (gzero (vecs E))) :=
-  (norm_definite K E x (fle_antisym K (norm E x) (rzero (ring K)) h (norm_nonneg K E x))) ;
-Schema still_path (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (Z : (Path K E)) (A : (Path K E)) (b : (rel (ring K))) (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (h : (HasVelocity K E Z A (rzero (ring K)) b C)) (z : (Forall (u : (rel (ring K))) -> (Forall (i : (fle K (rzero (ring K)) u)) -> (Forall (j : (fle K u b)) -> (Id (el (vecs E)) (A u) (gzero (vecs E))))))) (u : (rel (ring K))) (i : (fle K (rzero (ring K)) u)) (j : (fle K u b)) : (Id (el (vecs E)) (Z u) (Z (rzero (ring K)))) :=
-  (group_sub_zero (vecs E) (Z u) (Z (rzero (ring K))) (norm_not_positive K E (gadd (vecs E) (Z u) (gneg (vecs E) (Z (rzero (ring K))))) (fle_eq K (norm E (gadd (vecs E) (Z u) (gneg (vecs E) (Z (rzero (ring K)))))) (norm E (gadd (vecs E) (Z u) (gneg (vecs E) (Z (rzero (ring K)))))) (rmul (ring K) (rzero (ring K)) (rsub (ring K) u (rzero (ring K)))) (rzero (ring K)) (refl (norm E (gadd (vecs E) (Z u) (gneg (vecs E) (Z (rzero (ring K))))))) (eq_trans (rel (ring K)) (rmul (ring K) (rzero (ring K)) (radd (ring K) u (rneg (ring K) (rzero (ring K))))) (rmul (ring K) (rzero (ring K)) u) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (rzero (ring K)) z)) (radd (ring K) u (rneg (ring K) (rzero (ring K)))) u (eq_trans (rel (ring K)) (radd (ring K) u (rneg (ring K) (rzero (ring K)))) (radd (ring K) u (rzero (ring K))) u (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) u z)) (rneg (ring K) (rzero (ring K))) (rzero (ring K)) (group_neg_zero (additive (ring K)))) (group_zero_right (additive (ring K)) u))) (ring_zero_mul (ring K) u)) ((((((bounded_velocity_speed em K E complete Z A (rzero (ring K)) b (fle_trans K (rzero (ring K)) u b i j) C C0 h (rzero (ring K)) (fn (r : (rel (ring K))) => (fn (i' : (fle K (rzero (ring K)) r)) => (fn (j' : (fle K r b)) => (fle_of_eq K (norm E (A r)) (rzero (ring K)) (eq_trans (rel (ring K)) (norm E (A r)) (norm E (gzero (vecs E))) (rzero (ring K)) (eq_map (el (vecs E)) (rel (ring K)) (y. (norm E y)) (A r) (gzero (vecs E)) (((z r) i') j')) (norm_zero K E))))))) (rzero (ring K))) u) (fle_refl K (rzero (ring K)))) i) j)))) ;
-Schema from_steady_difference (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs E))) (c : (el (vecs E))) (e : (Id (el (vecs E)) (nsub K E x y) (nsub K E c (scaled E (rzero (ring K)) y)))) : (Id (el (vecs E)) x (gadd (vecs E) c y)) :=
-  (eq_trans (el (vecs E)) x (gadd (vecs E) (nsub K E x y) y) (gadd (vecs E) c y) (eq_sym (el (vecs E)) (gadd (vecs E) (gadd (vecs E) x (gneg (vecs E) y)) y) x (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) x (gneg (vecs E) y)) y) (gadd (vecs E) x (gadd (vecs E) (gneg (vecs E) y) y)) x (gassoc (vecs E) x (gneg (vecs E) y) y) (eq_trans (el (vecs E)) (gadd (vecs E) x (gadd (vecs E) (gneg (vecs E) y) y)) (gadd (vecs E) x (gzero (vecs E))) x (eq_map (el (vecs E)) (el (vecs E)) (z. (gadd (vecs E) x z)) (gadd (vecs E) (gneg (vecs E) y) y) (gzero (vecs E)) (gneg_left (vecs E) y)) (group_zero_right (vecs E) x)))) (eq_map (el (vecs E)) (el (vecs E)) (z. (gadd (vecs E) z y)) (nsub K E x y) c (eq_trans (el (vecs E)) (nsub K E x y) (nsub K E c (scaled E (rzero (ring K)) y)) c e (eq_trans (el (vecs E)) (nsub K E c (scaled E (rzero (ring K)) y)) (nsub K E c (gzero (vecs E))) c (eq_map (el (vecs E)) (el (vecs E)) (z. (nsub K E c z)) (scaled E (rzero (ring K)) y) (gzero (vecs E)) (zero_scaled K E y)) (eq_trans (el (vecs E)) (gadd (vecs E) c (gneg (vecs E) (gzero (vecs E)))) (gadd (vecs E) c (gzero (vecs E))) c (eq_map (el (vecs E)) (el (vecs E)) (z. (gadd (vecs E) c z)) (gneg (vecs E) (gzero (vecs E))) (gzero (vecs E)) (group_neg_zero (vecs E))) (group_zero_right (vecs E) c)))))) ;
+Schema linear_error_same (E F : NormedSpace K) (L : Fun K E F) (l : IsLinear K E F L) (x y : Vec E) (d : Scalar)
+    (u : Vec E) : L (x -_E y -_E d \Scaling_E u) =_F L x -_F L y -_F d \Scaling_F L u :=
+  calc L (x -_E y -_E d \Scaling_E u)
+    =_F L (x -_E y) -_F L (d \Scaling_E u)  by linear_sub K E F L l (x -_E y) (d \Scaling_E u)
+    =_F L x -_F L y -_F d \Scaling_F L u
+        by (eq_map2 (Vec F) (Vec F) (Vec F) (p. q. p -_F q) (L (x -_E y)) (L x -_F L y) (L (d \Scaling_E u))
+          (d \Scaling_F L u)
+          (linear_sub K E F L l x y)
+          (((snd l) d) u)) ;
+Schema bound_times (B d C : Scalar) : B * (d * (C * d + 0)) = d * (B * C * d + 0) :=
+  calc B * (d * (C * d + 0)) = d * (B * C * d + 0) by algebra ;
+Schema velocity_linear (E F : NormedSpace K) (L : Fun K E F) (l : IsLinear K E F L) (B : Scalar) (B0 : 0 <= B)
+    (b : BoundedBy K E F L B) (Z A : Path K E) (a b' C : Scalar) (h : HasVelocity K E Z A a b' C)
+    : HasVelocity K F (pathThrough K E F L Z) (pathThrough K E F L A) a b' (B * C) :=
+  (fn (s t : Scalar) (i : a <= s) (j : s <= t) (m : t <= b') =>
+    (fle_eq K
+      (|L (Z t -_E Z s -_E (t - s) \Scaling_E A s)|_F)
+      (|(pathThrough K E F L Z) t -_F (pathThrough K E F L Z) s -_F (t - s) \Scaling_F (pathThrough K E F L A) s|_F)
+      (B * ((t - s) * (C * (t - s) + 0)))
+      ((t - s) * (B * C * (t - s) + 0))
+      (eq_map (Vec F) Scalar (z. |z|_F)
+        (L (Z t -_E Z s -_E (t - s) \Scaling_E A s))
+        ((pathThrough K E F L Z) t -_F (pathThrough K E F L Z) s -_F (t - s) \Scaling_F (pathThrough K E F L A) s)
+        (linear_error_same K E F L l (Z t) (Z s) (t - s) (A s)))
+      (bound_times K B (t - s) C)
+      (fle_trans K
+        (|L (Z t -_E Z s -_E (t - s) \Scaling_E A s)|_F)
+        (B * |Z t -_E Z s -_E (t - s) \Scaling_E A s|_E)
+        (B * ((t - s) * (C * (t - s) + 0)))
+        (b (Z t -_E Z s -_E (t - s) \Scaling_E A s))
+        (fmul_le K
+          (|Z t -_E Z s -_E (t - s) \Scaling_E A s|_E)
+          ((t - s) * (C * (t - s) + 0))
+          B
+          B0
+          (((((h s) t) i) j) m))))) ;
+Schema speed_linear (E F : NormedSpace K) (L : Fun K E F) (l : IsLinear K E F L) (B : Scalar) (B0 : 0 <= B)
+    (b : BoundedBy K E F L B) (A : Path K E) (a b' N : Scalar) (h : SpeedBelow K E A a b' N)
+    : SpeedBelow K F (pathThrough K E F L A) a b' (B * N) :=
+  (fn (s t : Scalar) (i : a <= s) (j : s <= t) (m : t <= b') =>
+    (fle_eq K (|L (A t -_E A s)|_F)
+      (|(pathThrough K E F L A) t -_F (pathThrough K E F L A) s|_F)
+      (B * (N * (t - s)))
+      (B * N * (t - s))
+      (eq_map (Vec F) Scalar (z. |z|_F) (L (A t -_E A s))
+        ((pathThrough K E F L A) t -_F (pathThrough K E F L A) s)
+        (linear_sub K E F L l (A t) (A s)))
+      (calc B * (N * (t + (-s))) = B * N * (t + (-s)) by algebra)
+      (fle_trans K (|L (A t -_E A s)|_F) (B * |A t -_E A s|_E) (B * (N * (t - s))) (b (A t -_E A s))
+        (fmul_le K (|A t -_E A s|_E) (N * (t - s)) B B0 (((((h s) t) i) j) m))))) ;
+Schema norm_not_positive (E : NormedSpace K) (x : Vec E) (h : |x|_E <= 0) : x =_E 0_E :=
+  norm_definite K E x (fle_antisym K (|x|_E) 0 h (norm_nonneg K E x)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema still_path (E : NormedSpace K) (complete : SupremumLaw K) (Z A : Path K E) (b C : Scalar) (C0 : 0 <= C)
+    (h : HasVelocity K E Z A 0 b C) (z : (Forall (u : Scalar) (i : 0 <= u) (j : u <= b) -> A u =_E 0_E))
+    (u : Scalar) (i : 0 <= u) (j : u <= b) : Z u =_E Z 0 :=
+  (group_sub_zero (vecs E) (Z u) (Z 0)
+    (norm_not_positive K E (Z u +_E (-_E Z 0))
+      (fle_eq K (|Z u +_E (-_E Z 0)|_E) (|Z u +_E (-_E Z 0)|_E) (0 * (u - 0)) 0
+        (refl (|Z u +_E (-_E Z 0)|_E))
+        (calc 0 * (u + (-0)) = 0 by algebra)
+        ((((((bounded_velocity_speed em K E complete Z A 0 b (fle_trans K 0 u b i j) C C0 h 0
+               (fn (r : Scalar) (i' : 0 <= r) (j' : r <= b) =>
+                 (fle_of_eq K (|A r|_E) 0
+                   (calc |A r|_E
+                     = |0_E|_E  by ((z r) i') j' in Vec E
+                     = 0        by norm_zero K E))))
+              0)
+             u)
+            (fle_refl K 0))
+           i)
+          j)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema from_steady_difference (E : NormedSpace K) (x y c : Vec E) (e : x -_E y =_E c -_E 0 \Scaling_E y)
+    : x =_E c +_E y :=
+  calc x
+    =_E x -_E y +_E y  by algebra
+    =_E c +_E y
+        by (calc x -_E y
+          =_E c -_E 0 \Scaling_E y  by e
+          =_E c -_E 0_E             by zero_scaled K E y
+          =_E c  by algebra) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
 # a path with the constant velocity z
-Schema steady_line (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (Z : (Path K E)) (A : (Path K E)) (b : (rel (ring K))) (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (h : (HasVelocity K E Z A (rzero (ring K)) b C)) (z : (el (vecs E))) (e : (Forall (u : (rel (ring K))) -> (Forall (i : (fle K (rzero (ring K)) u)) -> (Forall (j : (fle K u b)) -> (Id (el (vecs E)) (A u) z))))) (u : (rel (ring K))) (i : (fle K (rzero (ring K)) u)) (j : (fle K u b)) : (Id (el (vecs E)) (Z u) ((lineThrough K E (Z (rzero (ring K))) z) u)) :=
-  ((fn (g : (Id (el (vecs E)) (nsub K E (Z u) (scaled E u z)) (nsub K E (Z (rzero (ring K))) (scaled E (rzero (ring K)) z)))) => (eq_trans (el (vecs E)) (Z u) (gadd (vecs E) (nsub K E (Z u) (scaled E u z)) (scaled E u z)) ((lineThrough K E (Z (rzero (ring K))) z) u) (eq_sym (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (Z u) (gneg (vecs E) (scaled E u z))) (scaled E u z)) (Z u) (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) (Z u) (gneg (vecs E) (scaled E u z))) (scaled E u z)) (gadd (vecs E) (Z u) (gadd (vecs E) (gneg (vecs E) (scaled E u z)) (scaled E u z))) (Z u) (gassoc (vecs E) (Z u) (gneg (vecs E) (scaled E u z)) (scaled E u z)) (eq_trans (el (vecs E)) (gadd (vecs E) (Z u) (gadd (vecs E) (gneg (vecs E) (scaled E u z)) (scaled E u z))) (gadd (vecs E) (Z u) (gzero (vecs E))) (Z u) (eq_map (el (vecs E)) (el (vecs E)) (z. (gadd (vecs E) (Z u) z)) (gadd (vecs E) (gneg (vecs E) (scaled E u z)) (scaled E u z)) (gzero (vecs E)) (gneg_left (vecs E) (scaled E u z))) (group_zero_right (vecs E) (Z u))))) (eq_trans (el (vecs E)) (gadd (vecs E) (nsub K E (Z u) (scaled E u z)) (scaled E u z)) (gadd (vecs E) (Z (rzero (ring K))) (scaled E u z)) ((lineThrough K E (Z (rzero (ring K))) z) u) (eq_map (el (vecs E)) (el (vecs E)) (y. (gadd (vecs E) y (scaled E u z))) (nsub K E (Z u) (scaled E u z)) (Z (rzero (ring K))) (eq_trans (el (vecs E)) (nsub K E (Z u) (scaled E u z)) (nsub K E (Z (rzero (ring K))) (scaled E (rzero (ring K)) z)) (Z (rzero (ring K))) g (eq_trans (el (vecs E)) (nsub K E (Z (rzero (ring K))) (scaled E (rzero (ring K)) z)) (nsub K E (Z (rzero (ring K))) (gzero (vecs E))) (Z (rzero (ring K))) (eq_map (el (vecs E)) (el (vecs E)) (y. (nsub K E (Z (rzero (ring K))) y)) (scaled E (rzero (ring K)) z) (gzero (vecs E)) (zero_scaled K E z)) (eq_trans (el (vecs E)) (gadd (vecs E) (Z (rzero (ring K))) (gneg (vecs E) (gzero (vecs E)))) (gadd (vecs E) (Z (rzero (ring K))) (gzero (vecs E))) (Z (rzero (ring K))) (eq_map (el (vecs E)) (el (vecs E)) (z. (gadd (vecs E) (Z (rzero (ring K))) z)) (gneg (vecs E) (gzero (vecs E))) (gzero (vecs E)) (group_neg_zero (vecs E))) (group_zero_right (vecs E) (Z (rzero (ring K)))))))) (refl (gadd (vecs E) (Z (rzero (ring K))) (scaled E u z)))))) (still_path em K E complete (pathDifference K E Z (steadyPath K E z)) (pathDifference K E A (fn (u : (rel (ring K))) => z)) b (radd (ring K) C (rzero (ring K))) (fadd_nonneg K C (rzero (ring K)) C0 (fle_refl K (rzero (ring K)))) (velocity_difference K E Z A (steadyPath K E z) (fn (u : (rel (ring K))) => z) (rzero (ring K)) b C (rzero (ring K)) h (steady_velocity K E z (rzero (ring K)) b)) (fn (r : (rel (ring K))) => (fn (i' : (fle K (rzero (ring K)) r)) => (fn (j' : (fle K r b)) => (eq_trans (el (vecs E)) ((pathDifference K E A (fn (u : (rel (ring K))) => z)) r) (nsub K E z z) (gzero (vecs E)) (eq_map (el (vecs E)) (el (vecs E)) (y. (nsub K E y z)) (A r) z (((e r) i') j')) (group_neg_right (vecs E) z))))) u i j)) ;
+Schema steady_line (E : NormedSpace K) (complete : SupremumLaw K) (Z A : Path K E) (b C : Scalar) (C0 : 0 <= C)
+    (h : HasVelocity K E Z A 0 b C) (z : Vec E) (e : (Forall (u : Scalar) (i : 0 <= u) (j : u <= b) -> A u =_E z))
+    (u : Scalar) (i : 0 <= u) (j : u <= b) : Z u =_E (lineThrough K E (Z 0) z) u :=
+  ((fn (g : Z u -_E u \Scaling_E z =_E Z 0 -_E 0 \Scaling_E z) => (calc Z u =_E Z u -_E u \Scaling_E z +_E u \Scaling_E z  by algebra =_E Z 0 +_E u \Scaling_E z by eq_map (Vec E) (Vec E) (y. y +_E u \Scaling_E z) (Z u -_E u \Scaling_E z) (Z 0) (calc Z u -_E u \Scaling_E z =_E Z 0 -_E 0 \Scaling_E z by g =_E Z 0 -_E 0_E by zero_scaled K E z =_E Z 0  by algebra) at Z u -_E u \Scaling_E z +_E u \Scaling_E z =_E (lineThrough K E (Z 0) z) u by refl (Z 0 +_E u \Scaling_E z)))
+    (still_path em K E complete
+      (pathDifference K E Z (steadyPath K E z))
+      (pathDifference K E A (fn (u : Scalar) => z))
+      b
+      (C + 0)
+      (fadd_nonneg K C 0 C0 (fle_refl K 0))
+      (velocity_difference K E Z A (steadyPath K E z) (fn (u : Scalar) => z) 0 b C 0 h
+        (steady_velocity K E z 0 b))
+      (fn (r : Scalar) (i' : 0 <= r) (j' : r <= b) =>
+        (calc (pathDifference K E A (fn (u : Scalar) => z)) r
+          =_E z -_E z  by eq_map (Vec E) (Vec E) (y. y -_E z) (A r) z (((e r) i') j')
+          =_E 0_E      by group_neg_right (vecs E) z))
+      u
+      i
+      j)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- the scalar product with a fixed vector ----
 
-abbrevTerm dotWith (K : OrderedField) (n : Nat) (z : (el (vecs (normedPower K n)))) : (Fun K (normedPower K n) (fieldNormed K)) :=
-  (fn (y : (el (vecs (normedPower K n)))) => (dotOf K n z (coordinateList K n y))) ;
-abbrevFm SumsAdd (K : OrderedField) (m : Nat) :=
-  (Forall (a : (Pi (i : Nat) -> (rel (ring K)))) -> (Forall (b : (Pi (i : Nat) -> (rel (ring K)))) -> (Id (rel (ring K)) (sumOver (additive (ring K)) m (fn (i : Nat) => (radd (ring K) (a i) (b i)))) (radd (ring K) (sumOver (additive (ring K)) m a) (sumOver (additive (ring K)) m b))))) ;
-abbrevFm SumsScale (K : OrderedField) (m : Nat) :=
-  (Forall (r : (rel (ring K))) -> (Forall (a : (Pi (i : Nat) -> (rel (ring K)))) -> (Id (rel (ring K)) (sumOver (additive (ring K)) m (fn (i : Nat) => (rmul (ring K) r (a i)))) (rmul (ring K) r (sumOver (additive (ring K)) m a))))) ;
-Schema sums_add_zero (K : OrderedField) : (SumsAdd K 0) :=
-  (fn (a : (Pi (i : Nat) -> (rel (ring K)))) => (fn (b : (Pi (i : Nat) -> (rel (ring K)))) => (eq_sym (rel (ring K)) (radd (ring K) (rzero (ring K)) (rzero (ring K))) (rzero (ring K)) (gzero_left (additive (ring K)) (rzero (ring K)))))) ;
-Schema sums_scale_zero (K : OrderedField) : (SumsScale K 0) :=
-  (fn (r : (rel (ring K))) => (fn (a : (Pi (i : Nat) -> (rel (ring K)))) => (eq_sym (rel (ring K)) (rmul (ring K) r (rzero (ring K))) (rzero (ring K)) (ring_mul_zero (ring K) r)))) ;
-Schema sums_add_next (K : OrderedField) (m : Nat) (r : (SumsAdd K m)) : (SumsAdd K (succ m)) :=
-  (fn (a : (Pi (i : Nat) -> (rel (ring K)))) => (fn (b : (Pi (i : Nat) -> (rel (ring K)))) => (eq_trans (rel (ring K)) (sumOver (additive (ring K)) (succ m) (fn (i : Nat) => (radd (ring K) (a i) (b i)))) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => ((fn (i : Nat) => (radd (ring K) (a i) (b i))) (succ i)))) ((fn (i : Nat) => (radd (ring K) (a i) (b i))) 0)) (radd (ring K) (sumOver (additive (ring K)) (succ m) a) (sumOver (additive (ring K)) (succ m) b)) (sum_next K m (fn (i : Nat) => (radd (ring K) (a i) (b i)))) (eq_trans (rel (ring K)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => ((fn (i : Nat) => (radd (ring K) (a i) (b i))) (succ i)))) ((fn (i : Nat) => (radd (ring K) (a i) (b i))) 0)) (radd (ring K) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))) (radd (ring K) (a 0) (b 0))) (radd (ring K) (sumOver (additive (ring K)) (succ m) a) (sumOver (additive (ring K)) (succ m) b)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (radd (ring K) (a 0) (b 0)))) (sumOver (additive (ring K)) m (fn (i : Nat) => ((fn (i : Nat) => (radd (ring K) (a i) (b i))) (succ i)))) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))) ((r (fn (i : Nat) => (a (succ i)))) (fn (i : Nat) => (b (succ i))))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))) (radd (ring K) (a 0) (b 0))) (radd (ring K) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0))) (radd (ring K) (sumOver (additive (ring K)) (succ m) a) (sumOver (additive (ring K)) (succ m) b)) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))) (radd (ring K) (a 0) (b 0))) (radd (ring K) (a 0) (radd (ring K) (b 0) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))))) (radd (ring K) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))) (radd (ring K) (a 0) (b 0))) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (radd (ring K) (a 0) (b 0)))) (radd (ring K) (a 0) (radd (ring K) (b 0) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))))) (gassoc (additive (ring K)) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (radd (ring K) (a 0) (b 0))) (eq_trans (rel (ring K)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (radd (ring K) (a 0) (b 0)))) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (radd (ring K) (a 0) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))))) (radd (ring K) (a 0) (radd (ring K) (b 0) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) z)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (radd (ring K) (a 0) (b 0))) (radd (ring K) (a 0) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))))) (eq_trans (rel (ring K)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (radd (ring K) (a 0) (b 0))) (radd (ring K) (a 0) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0))) (radd (ring K) (a 0) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))))) (group_left_comm (additive (ring K)) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (a 0) (b 0)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (a 0) z)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0)) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))) (gcomm (additive (ring K)) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0))))) (eq_trans (rel (ring K)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (radd (ring K) (a 0) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))))) (radd (ring K) (a 0) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))))) (radd (ring K) (a 0) (radd (ring K) (b 0) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))))) (group_left_comm (additive (ring K)) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (a 0) z)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))))) (radd (ring K) (b 0) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))))) (group_left_comm (additive (ring K)) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))))))) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0))) (radd (ring K) (a 0) (radd (ring K) (b 0) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0))) (radd (ring K) (radd (ring K) (a 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))))) (radd (ring K) (a 0) (radd (ring K) (b 0) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0))) (radd (ring K) (radd (ring K) (a 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0))) (radd (ring K) (radd (ring K) (a 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0)))) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0)) (radd (ring K) (a 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (gcomm (additive (ring K)) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (radd (ring K) (a 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) z)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0)) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))) (gcomm (additive (ring K)) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0)))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (a 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))))) (radd (ring K) (a 0) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))))) (radd (ring K) (a 0) (radd (ring K) (b 0) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i))))))) (gassoc (additive (ring K)) (a 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (a 0) z)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (radd (ring K) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))))) (radd (ring K) (b 0) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))))) (group_left_comm (additive (ring K)) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (b 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))))))))) (eq_sym (rel (ring K)) (radd (ring K) (sumOver (additive (ring K)) (succ m) a) (sumOver (additive (ring K)) (succ m) b)) (radd (ring K) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0))) (eq_map2 (rel (ring K)) (rel (ring K)) (rel (ring K)) (p. q. (radd (ring K) p q)) (sumOver (additive (ring K)) (succ m) a) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0)) (sumOver (additive (ring K)) (succ m) b) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (b (succ i)))) (b 0)) (sum_next K m a) (sum_next K m b)))))))) ;
-Schema sums_scale_next (K : OrderedField) (m : Nat) (h : (SumsScale K m)) : (SumsScale K (succ m)) :=
-  (fn (r : (rel (ring K))) => (fn (a : (Pi (i : Nat) -> (rel (ring K)))) => (eq_trans (rel (ring K)) (sumOver (additive (ring K)) (succ m) (fn (i : Nat) => (rmul (ring K) r (a i)))) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => ((fn (i : Nat) => (rmul (ring K) r (a i))) (succ i)))) ((fn (i : Nat) => (rmul (ring K) r (a i))) 0)) (rmul (ring K) r (sumOver (additive (ring K)) (succ m) a)) (sum_next K m (fn (i : Nat) => (rmul (ring K) r (a i)))) (eq_trans (rel (ring K)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => ((fn (i : Nat) => (rmul (ring K) r (a i))) (succ i)))) ((fn (i : Nat) => (rmul (ring K) r (a i))) 0)) (radd (ring K) (rmul (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (rmul (ring K) r (a 0))) (rmul (ring K) r (sumOver (additive (ring K)) (succ m) a)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rmul (ring K) r (a 0)))) (sumOver (additive (ring K)) m (fn (i : Nat) => ((fn (i : Nat) => (rmul (ring K) r (a i))) (succ i)))) (rmul (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) ((h r) (fn (i : Nat) => (a (succ i))))) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (rmul (ring K) r (a 0))) (rmul (ring K) r (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0))) (rmul (ring K) r (sumOver (additive (ring K)) (succ m) a)) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (rmul (ring K) r (a 0))) (radd (ring K) (rmul (ring K) (a 0) r) (rmul (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) r)) (rmul (ring K) r (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0))) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (rmul (ring K) r (a 0))) (radd (ring K) (rmul (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) r) (rmul (ring K) (a 0) r)) (radd (ring K) (rmul (ring K) (a 0) r) (rmul (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) r)) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (rmul (ring K) r (a 0))) (radd (ring K) (rmul (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) r) (rmul (ring K) r (a 0))) (radd (ring K) (rmul (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) r) (rmul (ring K) (a 0) r)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rmul (ring K) r (a 0)))) (rmul (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (rmul (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) r) (rmul_comm (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rmul (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) r) z)) (rmul (ring K) r (a 0)) (rmul (ring K) (a 0) r) (rmul_comm (ring K) r (a 0)))) (gcomm (additive (ring K)) (rmul (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) r) (rmul (ring K) (a 0) r))) (eq_sym (rel (ring K)) (rmul (ring K) r (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0))) (radd (ring K) (rmul (ring K) (a 0) r) (rmul (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) r)) (eq_trans (rel (ring K)) (rmul (ring K) r (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0))) (rmul (ring K) r (radd (ring K) (a 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))))) (radd (ring K) (rmul (ring K) (a 0) r) (rmul (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) r)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) r z)) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0)) (radd (ring K) (a 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (gcomm (additive (ring K)) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0))) (eq_trans (rel (ring K)) (rmul (ring K) r (radd (ring K) (a 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))))) (radd (ring K) (rmul (ring K) r (a 0)) (rmul (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))))) (radd (ring K) (rmul (ring K) (a 0) r) (rmul (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) r)) (rdistrib (ring K) r (a 0) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) r (a 0)) (rmul (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))))) (radd (ring K) (rmul (ring K) (a 0) r) (rmul (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))))) (radd (ring K) (rmul (ring K) (a 0) r) (rmul (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) r)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rmul (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))))) (rmul (ring K) r (a 0)) (rmul (ring K) (a 0) r) (rmul_comm (ring K) r (a 0))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rmul (ring K) (a 0) r) z)) (rmul (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))) (rmul (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) r) (rmul_comm (ring K) r (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i))))))))))) (eq_sym (rel (ring K)) (rmul (ring K) r (sumOver (additive (ring K)) (succ m) a)) (rmul (ring K) r (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0))) (eq_map (el (additive (ring K))) (el (additive (ring K))) (z. (rmul (ring K) r z)) (sumOver (additive (ring K)) (succ m) a) (radd (ring K) (sumOver (additive (ring K)) m (fn (i : Nat) => (a (succ i)))) (a 0)) (sum_next K m a)))))))) ;
-Schema sums_add (K : OrderedField) (m : Nat) : (SumsAdd K m) := (nat_rec (m. (SumsAdd K m)) (sums_add_zero K) (m. r. (sums_add_next K m r)) m) ;
-Schema sums_scale (K : OrderedField) (m : Nat) : (SumsScale K m) := (nat_rec (m. (SumsScale K m)) (sums_scale_zero K) (m. r. (sums_scale_next K m r)) m) ;
-Schema product_adds (K : OrderedField) (n : Nat) (a : (Pi (i : Nat) -> (rel (ring K)))) (b : (Pi (i : Nat) -> (rel (ring K)))) (c : (Pi (i : Nat) -> (rel (ring K)))) (e : (Forall (i : Nat) -> (Id (rel (ring K)) (c i) (radd (ring K) (a i) (b i))))) (x : (Pi (i : Nat) -> (rel (ring K)))) : (Id (rel (ring K)) (productSum K n x c) (radd (ring K) (productSum K n x a) (productSum K n x b))) :=
-  (eq_trans (rel (ring K)) (productSum K n x c) (sumOver (additive (ring K)) n (fn (i : Nat) => (radd (ring K) (rmul (ring K) (x i) (a i)) (rmul (ring K) (x i) (b i))))) (radd (ring K) (productSum K n x a) (productSum K n x b)) ((((sums_same K n) (fn (i : Nat) => (rmul (ring K) (x i) (c i)))) (fn (i : Nat) => (radd (ring K) (rmul (ring K) (x i) (a i)) (rmul (ring K) (x i) (b i))))) (fn (i : Nat) => (eq_trans (rel (ring K)) ((fn (i : Nat) => (rmul (ring K) (x i) (c i))) i) (rmul (ring K) (x i) (radd (ring K) (a i) (b i))) ((fn (i : Nat) => (radd (ring K) (rmul (ring K) (x i) (a i)) (rmul (ring K) (x i) (b i)))) i) (eq_map (el (additive (ring K))) (el (additive (ring K))) (z. (rmul (ring K) (x i) z)) (c i) (radd (ring K) (a i) (b i)) (e i)) (eq_trans (rel (ring K)) (rmul (ring K) (x i) (radd (ring K) (a i) (b i))) (radd (ring K) (rmul (ring K) (a i) (x i)) (rmul (ring K) (b i) (x i))) (radd (ring K) (rmul (ring K) (x i) (a i)) (rmul (ring K) (x i) (b i))) (eq_trans (rel (ring K)) (rmul (ring K) (x i) (radd (ring K) (a i) (b i))) (radd (ring K) (rmul (ring K) (x i) (a i)) (rmul (ring K) (x i) (b i))) (radd (ring K) (rmul (ring K) (a i) (x i)) (rmul (ring K) (b i) (x i))) (rdistrib (ring K) (x i) (a i) (b i)) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (x i) (a i)) (rmul (ring K) (x i) (b i))) (radd (ring K) (rmul (ring K) (a i) (x i)) (rmul (ring K) (x i) (b i))) (radd (ring K) (rmul (ring K) (a i) (x i)) (rmul (ring K) (b i) (x i))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rmul (ring K) (x i) (b i)))) (rmul (ring K) (x i) (a i)) (rmul (ring K) (a i) (x i)) (rmul_comm (ring K) (x i) (a i))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rmul (ring K) (a i) (x i)) z)) (rmul (ring K) (x i) (b i)) (rmul (ring K) (b i) (x i)) (rmul_comm (ring K) (x i) (b i))))) (eq_sym (rel (ring K)) (radd (ring K) (rmul (ring K) (x i) (a i)) (rmul (ring K) (x i) (b i))) (radd (ring K) (rmul (ring K) (a i) (x i)) (rmul (ring K) (b i) (x i))) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (x i) (a i)) (rmul (ring K) (x i) (b i))) (radd (ring K) (rmul (ring K) (a i) (x i)) (rmul (ring K) (x i) (b i))) (radd (ring K) (rmul (ring K) (a i) (x i)) (rmul (ring K) (b i) (x i))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rmul (ring K) (x i) (b i)))) (rmul (ring K) (x i) (a i)) (rmul (ring K) (a i) (x i)) (rmul_comm (ring K) (x i) (a i))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rmul (ring K) (a i) (x i)) z)) (rmul (ring K) (x i) (b i)) (rmul (ring K) (b i) (x i)) (rmul_comm (ring K) (x i) (b i))))))))) (((sums_add K n) (fn (i : Nat) => (rmul (ring K) (x i) (a i)))) (fn (i : Nat) => (rmul (ring K) (x i) (b i))))) ;
-Schema product_scales (K : OrderedField) (n : Nat) (r : (rel (ring K))) (a : (Pi (i : Nat) -> (rel (ring K)))) (c : (Pi (i : Nat) -> (rel (ring K)))) (e : (Forall (i : Nat) -> (Id (rel (ring K)) (c i) (rmul (ring K) r (a i))))) (x : (Pi (i : Nat) -> (rel (ring K)))) : (Id (rel (ring K)) (productSum K n x c) (rmul (ring K) r (productSum K n x a))) :=
-  (eq_trans (rel (ring K)) (productSum K n x c) (sumOver (additive (ring K)) n (fn (i : Nat) => (rmul (ring K) r (rmul (ring K) (x i) (a i))))) (rmul (ring K) r (productSum K n x a)) ((((sums_same K n) (fn (i : Nat) => (rmul (ring K) (x i) (c i)))) (fn (i : Nat) => (rmul (ring K) r (rmul (ring K) (x i) (a i))))) (fn (i : Nat) => (eq_trans (rel (ring K)) ((fn (i : Nat) => (rmul (ring K) (x i) (c i))) i) (rmul (ring K) (x i) (rmul (ring K) r (a i))) ((fn (i : Nat) => (rmul (ring K) r (rmul (ring K) (x i) (a i)))) i) (eq_map (el (additive (ring K))) (el (additive (ring K))) (z. (rmul (ring K) (x i) z)) (c i) (rmul (ring K) r (a i)) (e i)) (eq_trans (rel (ring K)) (rmul (ring K) (x i) (rmul (ring K) r (a i))) (rmul (ring K) (a i) (rmul (ring K) (x i) r)) (rmul (ring K) r (rmul (ring K) (x i) (a i))) (eq_trans (rel (ring K)) (rmul (ring K) (x i) (rmul (ring K) r (a i))) (rmul (ring K) (x i) (rmul (ring K) (a i) r)) (rmul (ring K) (a i) (rmul (ring K) (x i) r)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (x i) z)) (rmul (ring K) r (a i)) (rmul (ring K) (a i) r) (rmul_comm (ring K) r (a i))) (ring_mul_left_comm (ring K) (x i) (a i) r)) (eq_sym (rel (ring K)) (rmul (ring K) r (rmul (ring K) (x i) (a i))) (rmul (ring K) (a i) (rmul (ring K) (x i) r)) (eq_trans (rel (ring K)) (rmul (ring K) r (rmul (ring K) (x i) (a i))) (rmul (ring K) r (rmul (ring K) (a i) (x i))) (rmul (ring K) (a i) (rmul (ring K) (x i) r)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) r z)) (rmul (ring K) (x i) (a i)) (rmul (ring K) (a i) (x i)) (rmul_comm (ring K) (x i) (a i))) (eq_trans (rel (ring K)) (rmul (ring K) r (rmul (ring K) (a i) (x i))) (rmul (ring K) (a i) (rmul (ring K) r (x i))) (rmul (ring K) (a i) (rmul (ring K) (x i) r)) (ring_mul_left_comm (ring K) r (a i) (x i)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (a i) z)) (rmul (ring K) r (x i)) (rmul (ring K) (x i) r) (rmul_comm (ring K) r (x i)))))))))) (((sums_scale K n) r) (fn (i : Nat) => (rmul (ring K) (x i) (a i))))) ;
-Schema dot_linear (K : OrderedField) (n : Nat) (z : (el (vecs (normedPower K n)))) : (IsLinear K (normedPower K n) (fieldNormed K) (dotWith K n z)) :=
-  (both (Forall (x : (el (vecs (normedPower K n)))) -> (Forall (y : (el (vecs (normedPower K n)))) -> (Id (el (vecs (fieldNormed K))) ((dotWith K n z) (gadd (vecs (normedPower K n)) x y)) (gadd (vecs (fieldNormed K)) ((dotWith K n z) x) ((dotWith K n z) y))))) (Forall (c : (rel (ring K))) -> (Forall (x : (el (vecs (normedPower K n)))) -> (Id (el (vecs (fieldNormed K))) ((dotWith K n z) (scaled (normedPower K n) c x)) (scaled (fieldNormed K) c ((dotWith K n z) x))))) (fn (x : (el (vecs (normedPower K n)))) => (fn (y : (el (vecs (normedPower K n)))) => (product_adds K n (coordinateList K n x) (coordinateList K n y) (coordinateList K n (gadd (vecs (normedPower K n)) x y)) (fn (i : Nat) => (((fst (coordinate_linear K n i)) x) y)) (coordinateList K n z)))) (fn (r : (rel (ring K))) => (fn (x : (el (vecs (normedPower K n)))) => (product_scales K n r (coordinateList K n x) (coordinateList K n (scaled (normedPower K n) r x)) (fn (i : Nat) => (((snd (coordinate_linear K n i)) r) x)) (coordinateList K n z))))) ;
+# The linear function y to the scalar product of z and y on K^n.
+# Example: z = (1, 2) in R^2: (3, 4) goes to 11.
+abbrevTerm dotWith (n : Nat) (z : Vec (normedPower K n)) : Fun K (normedPower K n) (fieldNormed K) :=
+  (fn (y : Vec (normedPower K n)) => dotOf K n z (coordinateList K n y)) ;
+
+Schema product_adds (n : Nat) (a b c : (Pi (i : Nat) -> Scalar)) (e : (Forall (i : Nat) -> c i = a i + b i))
+    (x : (Pi (i : Nat) -> Scalar)) : productSum K n x c = productSum K n x a + productSum K n x b :=
+  calc productSum K n x c
+    = sumOver Group n (fn (i : Nat) => x i * a i + x i * b i)
+        by ((((equal_sums K n) (fn (i : Nat) => x i * c i)) (fn (i : Nat) => x i * a i + x i * b i))
+          (fn (i : Nat) =>
+            (calc (fn (i : Nat) => x i * c i) i
+              = x i * (a i + b i)
+                  by eq_map (el Group) (el Group) (z. x i * z) (c i) (a i + b i) (e i)
+              = (fn (i : Nat) => x i * a i + x i * b i) i
+                  by (calc x i * (a i + b i) = x i * a i + x i * b i by algebra))))
+    = productSum K n x a + productSum K n x b
+        by ((added_sums K n) (fn (i : Nat) => x i * a i)) (fn (i : Nat) => x i * b i) ;
+Schema product_scales (n : Nat) (r : Scalar) (a c : (Pi (i : Nat) -> Scalar))
+    (e : (Forall (i : Nat) -> c i = r * a i)) (x : (Pi (i : Nat) -> Scalar))
+    : productSum K n x c = r * productSum K n x a :=
+  calc productSum K n x c
+    = sumOver Group n (fn (i : Nat) => r * (x i * a i))
+        by ((((equal_sums K n) (fn (i : Nat) => x i * c i)) (fn (i : Nat) => r * (x i * a i)))
+          (fn (i : Nat) =>
+            (calc (fn (i : Nat) => x i * c i) i
+              = x i * (r * a i)
+                  by eq_map (el Group) (el Group) (z. x i * z) (c i) (r * a i) (e i)
+              = (fn (i : Nat) => r * (x i * a i)) i
+                  by (calc x i * (r * a i) = r * (x i * a i) by algebra))))
+    = r * productSum K n x a                             by ((scaled_sums K n) r) (fn (i : Nat) => x i * a i) ;
+Schema dot_linear (n : Nat) (z : Vec (normedPower K n))
+    : IsLinear K (normedPower K n) (fieldNormed K) (dotWith K n z) :=
+  (both
+    (Forall (x y : Vec (normedPower K n)) ->
+      (Id (Vec (fieldNormed K))
+        ((dotWith K n z) (gadd (vecs (normedPower K n)) x y))
+        (gadd (vecs (fieldNormed K)) ((dotWith K n z) x) ((dotWith K n z) y))))
+    (Forall (c : Scalar) (x : Vec (normedPower K n)) ->
+      (Id (Vec (fieldNormed K))
+        ((dotWith K n z) (scaled (normedPower K n) c x))
+        (scaled (fieldNormed K) c ((dotWith K n z) x))))
+    (fn (x y : Vec (normedPower K n)) =>
+      (product_adds K n (coordinateList K n x) (coordinateList K n y)
+        (coordinateList K n (gadd (vecs (normedPower K n)) x y))
+        (fn (i : Nat) => ((fst (coordinate_linear K n i)) x) y)
+        (coordinateList K n z)))
+    (fn (r : Scalar) (x : Vec (normedPower K n)) =>
+      (product_scales K n r (coordinateList K n x)
+        (coordinateList K n (scaled (normedPower K n) r x))
+        (fn (i : Nat) => ((snd (coordinate_linear K n i)) r) x)
+        (coordinateList K n z)))) ;
 
 # ---- the solutions ----
 
-abbrevTerm startState (K : OrderedField) (E : (NormedSpace K)) (z : (el (vecs E))) (q : (el (vecs E))) : (el (vecs (normedProduct K (normedProduct K E E) E))) :=
-  (vpair K (normedProduct K E E) E (vpair K E E z q) (gzero (vecs E))) ;
-abbrevTerm centerPath (K : OrderedField) (E : (NormedSpace K)) (G : (Fun K E E)) (q : (el (vecs E))) : (Path K (normedProduct K (normedProduct K E E) E)) :=
-  (fn (s : (rel (ring K))) => (vpair K (normedProduct K E E) E (vpair K E E (gzero (vecs E)) q) (scaled E s (G q)))) ;
-abbrevTerm centerSpeed (K : OrderedField) (E : (NormedSpace K)) (G : (Fun K E E)) (q : (el (vecs E))) : (el (vecs (normedProduct K (normedProduct K E E) E))) :=
-  (vpair K (normedProduct K E E) E (vpair K E E (gzero (vecs E)) (gzero (vecs E))) (G q)) ;
-Schema pair_value (K : OrderedField) (H : (NormedSpace K)) (E : (NormedSpace K)) (F : (NormedSpace K)) (f : (Fun K H E)) (g : (Fun K H F)) (p : (el (vecs H))) : (Id (el (vecs (normedProduct K E F))) ((pairMap K H E F f g) p) (vpair K E F (f p) (g p))) :=
-  (refl (vpair K E F (f p) (g p))) ;
-Schema first_of_pair (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs F))) : (Id (el (vecs E)) ((firstMap K E F) (vpair K E F x y)) x) :=
-  (refl x) ;
-Schema second_of_pair (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (x : (el (vecs E))) (y : (el (vecs F))) : (Id (el (vecs F)) ((secondMap K E F) (vpair K E F x y)) y) :=
-  (refl y) ;
-Schema first_of_state (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (b : (el (vecs E))) (y : (el (vecs E))) : (Id (el (vecs E)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) a) :=
-  (eq_trans (el (vecs E)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) ((firstMap K E E) (vpair K E E a b)) a (eq_map (el (vecs (normedProduct K E E))) (el (vecs E)) (z. ((firstMap K E E) z)) ((firstMap K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) (vpair K E E a b) (first_of_pair K (normedProduct K E E) E (vpair K E E a b) y)) (first_of_pair K E E a b)) ;
-Schema place_of_state (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (b : (el (vecs E))) (y : (el (vecs E))) : (Id (el (vecs E)) ((statePlace K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) b) :=
-  (eq_trans (el (vecs E)) ((statePlace K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) ((secondMap K E E) (vpair K E E a b)) b (eq_map (el (vecs (normedProduct K E E))) (el (vecs E)) (z. ((secondMap K E E) z)) ((firstMap K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) (vpair K E E a b) (first_of_pair K (normedProduct K E E) E (vpair K E E a b) y)) (second_of_pair K E E a b)) ;
-Schema segment_of_state (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (b : (el (vecs E))) (y : (el (vecs E))) : (Id (el (vecs (normedProduct K E E))) ((segmentPart K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) (vpair K E E (gzero (vecs E)) a)) :=
-  (eq_trans (el (vecs (normedProduct K E E))) ((segmentPart K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) (vpair K E E ((constantMap K (normedProduct K (normedProduct K E E) E) E (gzero (vecs E))) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (vpair K (normedProduct K E E) E (vpair K E E a b) y))) (vpair K E E (gzero (vecs E)) a) (pair_value K (normedProduct K (normedProduct K E E) E) E E (constantMap K (normedProduct K (normedProduct K E E) E) E (gzero (vecs E))) (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) (eq_map (el (vecs E)) (PairOf K E E) (z. (vpair K E E (gzero (vecs E)) z)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) a (first_of_state K E a b y))) ;
-Schema field_value (K : OrderedField) (E : (NormedSpace K)) (G : (Fun K E E)) (a : (el (vecs E))) (b : (el (vecs E))) (y : (el (vecs E))) : (Id (el (vecs (normedProduct K (normedProduct K E E) E))) ((segmentField K E G) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) (vpair K (normedProduct K E E) E (vpair K E E (gzero (vecs E)) a) (G b))) :=
-  (eq_trans (el (vecs (normedProduct K (normedProduct K E E) E))) ((segmentField K E G) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) (vpair K (normedProduct K E E) E ((segmentPart K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) (vpair K (normedProduct K E E) E (vpair K E E a b) y))) (vpair K (normedProduct K E E) E (vpair K E E (gzero (vecs E)) a) (G b)) (pair_value K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (segmentPart K E) (mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) (eq_map2 (el (vecs (normedProduct K E E))) (el (vecs E)) (PairOf K (normedProduct K E E) E) (p. q. (vpair K (normedProduct K E E) E p q)) ((segmentPart K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) (vpair K E E (gzero (vecs E)) a) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) (G b) (segment_of_state K E a b y) (eq_map (el (vecs E)) (el (vecs E)) (z. (G z)) ((statePlace K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) b (place_of_state K E a b y)))) ;
-Schema center_applied (K : OrderedField) (E : (NormedSpace K)) (G : (Fun K E E)) (q : (el (vecs E))) (s : (rel (ring K))) : (Id (el (vecs (normedProduct K (normedProduct K E E) E))) ((segmentField K E G) ((centerPath K E G q) s)) (centerSpeed K E G q)) :=
-  (field_value K E G (gzero (vecs E)) q (scaled E s (G q))) ;
-Schema no_step (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (r : (rel (ring K))) : (Id (el (vecs E)) (nsub K E (nsub K E x x) (scaled E r (gzero (vecs E)))) (gzero (vecs E))) :=
-  (eq_trans (el (vecs E)) (nsub K E (nsub K E x x) (scaled E r (gzero (vecs E)))) (nsub K E (nsub K E x x) (gzero (vecs E))) (gzero (vecs E)) (eq_map (el (vecs E)) (el (vecs E)) (z. (nsub K E (nsub K E x x) z)) (scaled E r (gzero (vecs E))) (gzero (vecs E)) (scaled_zero K E r)) (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) x (gneg (vecs E) x)) (gneg (vecs E) (gzero (vecs E)))) (gadd (vecs E) (gzero (vecs E)) (gzero (vecs E))) (gzero (vecs E)) (eq_trans (el (vecs E)) (gadd (vecs E) (gadd (vecs E) x (gneg (vecs E) x)) (gneg (vecs E) (gzero (vecs E)))) (gadd (vecs E) (gzero (vecs E)) (gneg (vecs E) (gzero (vecs E)))) (gadd (vecs E) (gzero (vecs E)) (gzero (vecs E))) (eq_map (el (vecs E)) (el (vecs E)) (z. (gadd (vecs E) z (gneg (vecs E) (gzero (vecs E))))) (gadd (vecs E) x (gneg (vecs E) x)) (gzero (vecs E)) (group_neg_right (vecs E) x)) (eq_map (el (vecs E)) (el (vecs E)) (z. (gadd (vecs E) (gzero (vecs E)) z)) (gneg (vecs E) (gzero (vecs E))) (gzero (vecs E)) (group_neg_zero (vecs E)))) (gzero_left (vecs E) (gzero (vecs E))))) ;
-abbrevTerm stateError (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (b : (el (vecs E))) (c : (el (vecs E))) : (el (vecs (normedProduct K (normedProduct K E E) E))) :=
-  (vpair K (normedProduct K E E) E (vpair K E E a b) c) ;
-Schema state_zero (K : OrderedField) (E : (NormedSpace K)) (a : (el (vecs E))) (b : (el (vecs E))) (c : (el (vecs E))) (ea : (Id (el (vecs E)) a (gzero (vecs E)))) (eb : (Id (el (vecs E)) b (gzero (vecs E)))) (ec : (Id (el (vecs E)) c (gzero (vecs E)))) : (Id (el (vecs (normedProduct K (normedProduct K E E) E))) (stateError K E a b c) (gzero (vecs (normedProduct K (normedProduct K E E) E)))) :=
-  (eq_trans (el (vecs (normedProduct K (normedProduct K E E) E))) (stateError K E a b c) (stateError K E (gzero (vecs E)) b c) (gzero (vecs (normedProduct K (normedProduct K E E) E))) (eq_map (el (vecs E)) (el (vecs (normedProduct K (normedProduct K E E) E))) (x. (stateError K E x b c)) a (gzero (vecs E)) ea) (eq_trans (el (vecs (normedProduct K (normedProduct K E E) E))) (stateError K E (gzero (vecs E)) b c) (stateError K E (gzero (vecs E)) (gzero (vecs E)) c) (gzero (vecs (normedProduct K (normedProduct K E E) E))) (eq_map (el (vecs E)) (el (vecs (normedProduct K (normedProduct K E E) E))) (x. (stateError K E (gzero (vecs E)) x c)) b (gzero (vecs E)) eb) (eq_trans (el (vecs (normedProduct K (normedProduct K E E) E))) (stateError K E (gzero (vecs E)) (gzero (vecs E)) c) (stateError K E (gzero (vecs E)) (gzero (vecs E)) (gzero (vecs E))) (gzero (vecs (normedProduct K (normedProduct K E E) E))) (eq_map (el (vecs E)) (el (vecs (normedProduct K (normedProduct K E E) E))) (x. (stateError K E (gzero (vecs E)) (gzero (vecs E)) x)) c (gzero (vecs E)) ec) (refl (gzero (vecs (normedProduct K (normedProduct K E E) E))))))) ;
-abbrevTerm oneError (K : OrderedField) (E : (NormedSpace K)) (d : (rel (ring K))) (x : (el (vecs E))) (x' : (el (vecs E))) (x'' : (el (vecs E))) : (el (vecs E)) :=
-  (nsub K E (nsub K E x x') (scaled E d x'')) ;
-Schema pair_minus (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (x : (el (vecs E))) (x' : (el (vecs E))) (y : (el (vecs F))) (y' : (el (vecs F))) : (Id (el (vecs (normedProduct K E F))) (nsub K (normedProduct K E F) (vpair K E F x y) (vpair K E F x' y')) (vpair K E F (nsub K E x x') (nsub K F y y'))) :=
-  (product_difference_is K E F (vpair K E F x' y') (vpair K E F x y)) ;
-Schema pair_scaled (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (d : (rel (ring K))) (x : (el (vecs E))) (y : (el (vecs F))) : (Id (el (vecs (normedProduct K E F))) (scaled (normedProduct K E F) d (vpair K E F x y)) (vpair K E F (scaled E d x) (scaled F d y))) :=
-  (refl (vpair K E F (scaled E d x) (scaled F d y))) ;
-Schema pair_error (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (d : (rel (ring K))) (x : (el (vecs E))) (x' : (el (vecs E))) (x'' : (el (vecs E))) (y : (el (vecs F))) (y' : (el (vecs F))) (y'' : (el (vecs F))) : (Id (el (vecs (normedProduct K E F))) (oneError K (normedProduct K E F) d (vpair K E F x y) (vpair K E F x' y') (vpair K E F x'' y'')) (vpair K E F (oneError K E d x x' x'') (oneError K F d y y' y''))) :=
-  (eq_trans (el (vecs (normedProduct K E F))) (oneError K (normedProduct K E F) d (vpair K E F x y) (vpair K E F x' y') (vpair K E F x'' y'')) (nsub K (normedProduct K E F) (vpair K E F (nsub K E x x') (nsub K F y y')) (vpair K E F (scaled E d x'') (scaled F d y''))) (vpair K E F (oneError K E d x x' x'') (oneError K F d y y' y'')) (eq_map2 (el (vecs (normedProduct K E F))) (el (vecs (normedProduct K E F))) (el (vecs (normedProduct K E F))) (p. q. (nsub K (normedProduct K E F) p q)) (nsub K (normedProduct K E F) (vpair K E F x y) (vpair K E F x' y')) (vpair K E F (nsub K E x x') (nsub K F y y')) (scaled (normedProduct K E F) d (vpair K E F x'' y'')) (vpair K E F (scaled E d x'') (scaled F d y'')) (pair_minus K E F x x' y y') (pair_scaled K E F d x'' y'')) (pair_minus K E F (nsub K E x x') (scaled E d x'') (nsub K F y y') (scaled F d y''))) ;
-Schema state_difference (K : OrderedField) (E : (NormedSpace K)) (d : (rel (ring K))) (a : (el (vecs E))) (b : (el (vecs E))) (c : (el (vecs E))) (a' : (el (vecs E))) (b' : (el (vecs E))) (c' : (el (vecs E))) (a'' : (el (vecs E))) (b'' : (el (vecs E))) (c'' : (el (vecs E))) : (Id (el (vecs (normedProduct K (normedProduct K E E) E))) (oneError K (normedProduct K (normedProduct K E E) E) d (stateError K E a b c) (stateError K E a' b' c') (stateError K E a'' b'' c'')) (stateError K E (oneError K E d a a' a'') (oneError K E d b b' b'') (oneError K E d c c' c''))) :=
-  (eq_trans (el (vecs (normedProduct K (normedProduct K E E) E))) (oneError K (normedProduct K (normedProduct K E E) E) d (stateError K E a b c) (stateError K E a' b' c') (stateError K E a'' b'' c'')) (vpair K (normedProduct K E E) E (oneError K (normedProduct K E E) d (vpair K E E a b) (vpair K E E a' b') (vpair K E E a'' b'')) (oneError K E d c c' c'')) (stateError K E (oneError K E d a a' a'') (oneError K E d b b' b'') (oneError K E d c c' c'')) (pair_error K (normedProduct K E E) E d (vpair K E E a b) (vpair K E E a' b') (vpair K E E a'' b'') c c' c'') (eq_map (el (vecs (normedProduct K E E))) (PairOf K (normedProduct K E E) E) (z. (vpair K (normedProduct K E E) E z (oneError K E d c c' c''))) (oneError K (normedProduct K E E) d (vpair K E E a b) (vpair K E E a' b') (vpair K E E a'' b'')) (vpair K E E (oneError K E d a a' a'') (oneError K E d b b' b'')) (pair_error K E E d a a' a'' b b' b''))) ;
-Schema center_error (K : OrderedField) (E : (NormedSpace K)) (G : (Fun K E E)) (q : (el (vecs E))) (s : (rel (ring K))) (t : (rel (ring K))) : (Id (el (vecs (normedProduct K (normedProduct K E E) E))) (nsub K (normedProduct K (normedProduct K E E) E) (nsub K (normedProduct K (normedProduct K E E) E) ((centerPath K E G q) t) ((centerPath K E G q) s)) (scaled (normedProduct K (normedProduct K E E) E) (rsub (ring K) t s) (centerSpeed K E G q))) (gzero (vecs (normedProduct K (normedProduct K E E) E)))) :=
-  (eq_trans (el (vecs (normedProduct K (normedProduct K E E) E))) (nsub K (normedProduct K (normedProduct K E E) E) (nsub K (normedProduct K (normedProduct K E E) E) ((centerPath K E G q) t) ((centerPath K E G q) s)) (scaled (normedProduct K (normedProduct K E E) E) (rsub (ring K) t s) (centerSpeed K E G q))) (stateError K E (oneError K E (rsub (ring K) t s) (gzero (vecs E)) (gzero (vecs E)) (gzero (vecs E))) (oneError K E (rsub (ring K) t s) q q (gzero (vecs E))) (oneError K E (rsub (ring K) t s) (scaled E t (G q)) (scaled E s (G q)) (G q))) (gzero (vecs (normedProduct K (normedProduct K E E) E))) (state_difference K E (rsub (ring K) t s) (gzero (vecs E)) q (scaled E t (G q)) (gzero (vecs E)) q (scaled E s (G q)) (gzero (vecs E)) (gzero (vecs E)) (G q)) (state_zero K E (oneError K E (rsub (ring K) t s) (gzero (vecs E)) (gzero (vecs E)) (gzero (vecs E))) (oneError K E (rsub (ring K) t s) q q (gzero (vecs E))) (oneError K E (rsub (ring K) t s) (scaled E t (G q)) (scaled E s (G q)) (G q)) (no_step K E (gzero (vecs E)) (rsub (ring K) t s)) (no_step K E q (rsub (ring K) t s)) (eq_sym (el (vecs E)) (gzero (vecs E)) (oneError K E (rsub (ring K) t s) (scaled E t (G q)) (scaled E s (G q)) (G q)) (steady_step K E (G q) s t)))) ;
-Schema zero_bound (K : OrderedField) (E : (NormedSpace K)) (x : (el (vecs E))) (e : (Id (el (vecs E)) x (gzero (vecs E)))) (c : (rel (ring K))) (z : (Id (rel (ring K)) (rzero (ring K)) c)) : (fle K (norm E x) c) :=
-  (fle_of_eq K (norm E x) c (eq_trans (rel (ring K)) (norm E x) (norm E (gzero (vecs E))) c (eq_map (el (vecs E)) (rel (ring K)) (y. (norm E y)) x (gzero (vecs E)) e) (eq_trans (rel (ring K)) (norm E (gzero (vecs E))) (rzero (ring K)) c (norm_zero K E) z))) ;
-Schema center_velocity (K : OrderedField) (E : (NormedSpace K)) (G : (Fun K E E)) (q : (el (vecs E))) : (HasVelocity K (normedProduct K (normedProduct K E E) E) (centerPath K E G q) (fn (s : (rel (ring K))) => (centerSpeed K E G q)) (rzero (ring K)) (rone (ring K)) (rzero (ring K))) :=
-  (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (i : (fle K (rzero (ring K)) s)) => (fn (j : (fle K s t)) => (fn (m : (fle K t (rone (ring K)))) => (zero_bound K (normedProduct K (normedProduct K E E) E) (nsub K (normedProduct K (normedProduct K E E) E) (nsub K (normedProduct K (normedProduct K E E) E) ((centerPath K E G q) t) ((centerPath K E G q) s)) (scaled (normedProduct K (normedProduct K E E) E) (rsub (ring K) t s) ((fn (s : (rel (ring K))) => (centerSpeed K E G q)) s))) (center_error K E G q s t) (rmul (ring K) (rsub (ring K) t s) (radd (ring K) (rmul (ring K) (rzero (ring K)) (rsub (ring K) t s)) (rzero (ring K)))) (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) t (rneg (ring K) s)) (radd (ring K) (rmul (ring K) (rzero (ring K)) (radd (ring K) t (rneg (ring K) s))) (rzero (ring K)))) (rzero (ring K)) (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) t (rneg (ring K) s)) (radd (ring K) (rmul (ring K) (rzero (ring K)) (radd (ring K) t (rneg (ring K) s))) (rzero (ring K)))) (rmul (ring K) (radd (ring K) (rneg (ring K) s) t) (rzero (ring K))) (rzero (ring K)) (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) t (rneg (ring K) s)) (radd (ring K) (rmul (ring K) (rzero (ring K)) (radd (ring K) t (rneg (ring K) s))) (rzero (ring K)))) (rmul (ring K) (radd (ring K) (rneg (ring K) s) t) (radd (ring K) (rmul (ring K) (rzero (ring K)) (radd (ring K) t (rneg (ring K) s))) (rzero (ring K)))) (rmul (ring K) (radd (ring K) (rneg (ring K) s) t) (rzero (ring K))) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) z (radd (ring K) (rmul (ring K) (rzero (ring K)) (radd (ring K) t (rneg (ring K) s))) (rzero (ring K))))) (radd (ring K) t (rneg (ring K) s)) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s))) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (radd (ring K) (rneg (ring K) s) t) z)) (radd (ring K) (rmul (ring K) (rzero (ring K)) (radd (ring K) t (rneg (ring K) s))) (rzero (ring K))) (rzero (ring K)) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rzero (ring K)) (radd (ring K) t (rneg (ring K) s))) (rzero (ring K))) (radd (ring K) (rzero (ring K)) (rzero (ring K))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rzero (ring K)))) (rmul (ring K) (rzero (ring K)) (radd (ring K) t (rneg (ring K) s))) (rzero (ring K)) (eq_trans (rel (ring K)) (rmul (ring K) (rzero (ring K)) (radd (ring K) t (rneg (ring K) s))) (rmul (ring K) (rzero (ring K)) (radd (ring K) (rneg (ring K) s) t)) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (rzero (ring K)) z)) (radd (ring K) t (rneg (ring K) s)) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s))) (ring_zero_mul (ring K) (radd (ring K) (rneg (ring K) s) t)))) (gzero_left (additive (ring K)) (rzero (ring K)))))) (eq_trans (rel (ring K)) (rmul (ring K) (radd (ring K) (rneg (ring K) s) t) (rzero (ring K))) (radd (ring K) (rmul (ring K) (rneg (ring K) s) (rzero (ring K))) (rmul (ring K) t (rzero (ring K)))) (rzero (ring K)) (ring_distrib_right (ring K) (rneg (ring K) s) t (rzero (ring K))) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rneg (ring K) s) (rzero (ring K))) (rmul (ring K) t (rzero (ring K)))) (radd (ring K) (rzero (ring K)) (rzero (ring K))) (rzero (ring K)) (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) (rneg (ring K) s) (rzero (ring K))) (rmul (ring K) t (rzero (ring K)))) (radd (ring K) (rzero (ring K)) (rmul (ring K) t (rzero (ring K)))) (radd (ring K) (rzero (ring K)) (rzero (ring K))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rmul (ring K) t (rzero (ring K))))) (rmul (ring K) (rneg (ring K) s) (rzero (ring K))) (rzero (ring K)) (ring_mul_zero (ring K) (rneg (ring K) s))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rzero (ring K)) z)) (rmul (ring K) t (rzero (ring K))) (rzero (ring K)) (ring_mul_zero (ring K) t))) (gzero_left (additive (ring K)) (rzero (ring K))))))))))))) ;
-Schema constant_speed (K : OrderedField) (E : (NormedSpace K)) (c : (el (vecs E))) (a : (rel (ring K))) (b : (rel (ring K))) : (SpeedBelow K E (fn (s : (rel (ring K))) => c) a b (rzero (ring K))) :=
-  (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (i : (fle K a s)) => (fn (j : (fle K s t)) => (fn (m : (fle K t b)) => (zero_bound K E (nsub K E c c) (group_neg_right (vecs E) c) (rmul (ring K) (rzero (ring K)) (rsub (ring K) t s)) (eq_sym (rel (ring K)) (rmul (ring K) (rzero (ring K)) (radd (ring K) t (rneg (ring K) s))) (rzero (ring K)) (eq_trans (rel (ring K)) (rmul (ring K) (rzero (ring K)) (radd (ring K) t (rneg (ring K) s))) (rmul (ring K) (rzero (ring K)) (radd (ring K) (rneg (ring K) s) t)) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rmul (ring K) (rzero (ring K)) z)) (radd (ring K) t (rneg (ring K) s)) (radd (ring K) (rneg (ring K) s) t) (gcomm (additive (ring K)) t (rneg (ring K) s))) (ring_zero_mul (ring K) (radd (ring K) (rneg (ring K) s) t)))))))))) ;
-Schema center_start (K : OrderedField) (E : (NormedSpace K)) (G : (Fun K E E)) (q : (el (vecs E))) : (Id (el (vecs (normedProduct K (normedProduct K E E) E))) ((centerPath K E G q) (rzero (ring K))) (startState K E (gzero (vecs E)) q)) :=
-  (eq_map (el (vecs E)) (PairOf K (normedProduct K E E) E) (x. (vpair K (normedProduct K E E) E (vpair K E E (gzero (vecs E)) q) x)) (scaled E (rzero (ring K)) (G q)) (gzero (vecs E)) (zero_scaled K E (G q))) ;
-abbrevFm SegmentRun (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (p : (el (vecs (normedProduct K (normedProduct K E E) E)))) (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) :=
-  (Runs K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) p r) ;
-Schema center_same (K : OrderedField) (E : (NormedSpace K)) (G : (Fun K E E)) (q : (el (vecs E))) : (SamePath K (normedProduct K (normedProduct K E E) E) (fn (s : (rel (ring K))) => (centerSpeed K E G q)) (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) (centerPath K E G q)) (rzero (ring K)) (rone (ring K))) :=
-  (fn (u : (rel (ring K))) => (fn (i : (fle K (rzero (ring K)) u)) => (fn (j : (fle K u (rone (ring K)))) => (eq_sym (el (vecs (normedProduct K (normedProduct K E E) E))) ((appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) (centerPath K E G q)) u) ((fn (s : (rel (ring K))) => (centerSpeed K E G q)) u) (center_applied K E G q u))))) ;
-Schema center_transport (K : OrderedField) (E : (NormedSpace K)) (G : (Fun K E E)) (q : (el (vecs E))) : (IsTransport K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) (rzero (ring K)) (rone (ring K)) (startState K E (gzero (vecs E)) q) ((centerPath K E G q) (rone (ring K))) (centerPath K E G q) (rzero (ring K)) (rzero (ring K))) :=
-  (is_transport K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) (rzero (ring K)) (rone (ring K)) (startState K E (gzero (vecs E)) q) ((centerPath K E G q) (rone (ring K))) (centerPath K E G q) (rzero (ring K)) (rzero (ring K)) (center_start K E G q) (refl ((centerPath K E G q) (rone (ring K)))) (fle_refl K (rzero (ring K))) (fle_refl K (rzero (ring K))) (velocity_same K (normedProduct K (normedProduct K E E) E) (centerPath K E G q) (fn (s : (rel (ring K))) => (centerSpeed K E G q)) (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) (centerPath K E G q)) (rzero (ring K)) (rone (ring K)) (rzero (ring K)) (center_same K E G q) (center_velocity K E G q)) (speed_same K (normedProduct K (normedProduct K E E) E) (fn (s : (rel (ring K))) => (centerSpeed K E G q)) (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) (centerPath K E G q)) (rzero (ring K)) (rone (ring K)) (center_same K E G q) (rzero (ring K)) (constant_speed K (normedProduct K (normedProduct K E E) E) (centerSpeed K E G q) (rzero (ring K)) (rone (ring K))))) ;
-Schema center_runs (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (q : (el (vecs E))) (m : (W q)) : (SegmentRun K E W G (startState K E (gzero (vecs E)) q) ((centerPath K E G q) (rone (ring K)))) :=
-  (exists_intro (V. (Exists (C : (rel (ring K))) * (Exists (N : (rel (ring K))) * (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E (gzero (vecs E)) q) ((centerPath K E G q) (rone (ring K))) V C N)))) (centerPath K E G q) (exists_intro (C. (Exists (N : (rel (ring K))) * (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E (gzero (vecs E)) q) ((centerPath K E G q) (rone (ring K))) (centerPath K E G q) C N))) (rzero (ring K)) (exists_intro (N. (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E (gzero (vecs E)) q) ((centerPath K E G q) (rone (ring K))) (centerPath K E G q) (rzero (ring K)) N)) (rzero (ring K)) (both (IsTransport K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) (rzero (ring K)) (rone (ring K)) (startState K E (gzero (vecs E)) q) ((centerPath K E G q) (rone (ring K))) (centerPath K E G q) (rzero (ring K)) (rzero (ring K))) (StaysBetween K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (centerPath K E G q) (rzero (ring K)) (rone (ring K))) (center_transport K E G q) (fn (u : (rel (ring K))) => (fn (i : (fle K (rzero (ring K)) u)) => (fn (j : (fle K u (rone (ring K)))) => m))))))) ;
-abbrevTerm EndStates (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) : (Sets (el (vecs (normedProduct K (normedProduct K E E) E)))) :=
-  (fn (p : (el (vecs (normedProduct K (normedProduct K E E) E)))) => (Exists (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) * (SegmentRun K E W G p r))) ;
-Schema end_states_open (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (B : (IsBanach K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (G : (Fun K E E)) (sG : (IsSmooth K E E W G)) (uc : (AllUniqueChoice K)) : (IsNormOpen K (normedProduct K (normedProduct K E E) E) (EndStates K E W G)) :=
-  (ends_open em K (normedProduct K (normedProduct K E E) E) complete (state_finite K E hE) (state_banach K E B) uc (segmentDomain K E W) (segment_domain_open K E W o) (segmentField K E G) (segment_field_smooth K E hE W o G sG) (rone (ring K)) (fst (fzero_lt_one K))) ;
-Schema segment_end_map (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (hE : (FiniteLike K E)) (B : (IsBanach K E)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (G : (Fun K E E)) (sG : (IsSmooth K E E W G)) (uc : (AllUniqueChoice K)) : (Exists (g : (Fun K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E))) * (Both (EndMap K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (EndStates K E W G) (rone (ring K)) g) (IsSmooth K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (EndStates K E W G) g))) :=
-  (flow_exists_smooth em K (normedProduct K (normedProduct K E E) E) complete (state_finite K E hE) (state_banach K E B) uc (segmentDomain K E W) (segment_domain_open K E W o) (segmentField K E G) (segment_field_smooth K E hE W o G sG) (rone (ring K)) (fst (fzero_lt_one K))) ;
+# The state ((z, q), 0): the segment from q in the direction z, with the sum 0.
+# Example: E = R, z = 2 and q = 1: ((2, 1), 0).
+abbrevTerm startState (E : NormedSpace K) (z q : Vec E) : Vec (normedProduct K (normedProduct K E E) E) :=
+  vpair K (normedProduct K E E) E (vpair K E E z q) 0_E ;
+
+# The integral curve of segmentField with the direction 0: s to ((0, q), s G(q)).
+# Example: E = R, G(w) = 2 w and q = 3: at s = 1 the state ((0, 3), 6).
+abbrevTerm centerPath (E : NormedSpace K) (G : Fun K E E) (q : Vec E)
+    : Path K (normedProduct K (normedProduct K E E) E) :=
+  (fn (s : Scalar) => vpair K (normedProduct K E E) E (vpair K E E 0_E q) (s \Scaling_E G q)) ;
+
+# The velocity ((0, 0), G(q)) of centerPath.
+# Example: E = R, G(w) = 2 w and q = 3: ((0, 0), 6).
+abbrevTerm centerSpeed (E : NormedSpace K) (G : Fun K E E) (q : Vec E)
+    : Vec (normedProduct K (normedProduct K E E) E) :=
+  vpair K (normedProduct K E E) E (vpair K E E 0_E 0_E) (G q) ;
+Schema pair_value (H E F : NormedSpace K) (f : Fun K H E) (g : Fun K H F) (p : Vec H)
+    : Id (Vec (normedProduct K E F)) ((pairMap K H E F f g) p) (vpair K E F (f p) (g p)) :=
+  refl (vpair K E F (f p) (g p)) ;
+Schema first_of_pair (E F : NormedSpace K) (x : Vec E) (y : Vec F) : (firstMap K E F) (vpair K E F x y) =_E x :=
+  refl x ;
+Schema second_of_pair (E F : NormedSpace K) (x : Vec E) (y : Vec F) : (secondMap K E F) (vpair K E F x y) =_F y :=
+  refl y ;
+Schema first_of_state (E : NormedSpace K) (a b y : Vec E)
+    : (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (vpair K (normedProduct K E E) E (vpair K E E a b) y) =_E a :=
+  calc (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (vpair K (normedProduct K E E) E (vpair K E E a b) y)
+    =_E (firstMap K E E) (vpair K E E a b)
+        by (eq_map (Vec (normedProduct K E E)) (Vec E) (z. (firstMap K E E) z)
+          ((firstMap K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E a b) y))
+          (vpair K E E a b)
+          (first_of_pair K (normedProduct K E E) E (vpair K E E a b) y))
+    =_E a                                   by first_of_pair K E E a b ;
+Schema place_of_state (E : NormedSpace K) (a b y : Vec E)
+    : (statePlace K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y) =_E b :=
+  calc (statePlace K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y)
+    =_E (secondMap K E E) (vpair K E E a b)
+        by (eq_map (Vec (normedProduct K E E)) (Vec E) (z. (secondMap K E E) z)
+          ((firstMap K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E a b) y))
+          (vpair K E E a b)
+          (first_of_pair K (normedProduct K E E) E (vpair K E E a b) y))
+    =_E b                                    by second_of_pair K E E a b ;
+Schema segment_of_state (E : NormedSpace K) (a b y : Vec E)
+    : Id (Vec (normedProduct K E E)) ((segmentPart K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) (vpair K E E 0_E a) :=
+  (eq_trans (Vec (normedProduct K E E))
+    ((segmentPart K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y))
+    (vpair K E E
+      ((constantMap K (normedProduct K (normedProduct K E E) E) E 0_E)
+        (vpair K (normedProduct K E E) E (vpair K E E a b) y))
+      ((mapAfter K
+         (normedProduct K (normedProduct K E E) E)
+         (normedProduct K E E)
+         E
+         (firstMap K E E)
+         (firstMap K (normedProduct K E E) E))
+        (vpair K (normedProduct K E E) E (vpair K E E a b) y)))
+    (vpair K E E 0_E a)
+    (pair_value K
+      (normedProduct K (normedProduct K E E) E)
+      E
+      E
+      (constantMap K (normedProduct K (normedProduct K E E) E) E 0_E)
+      (mapAfter K
+        (normedProduct K (normedProduct K E E) E)
+        (normedProduct K E E)
+        E
+        (firstMap K E E)
+        (firstMap K (normedProduct K E E) E))
+      (vpair K (normedProduct K E E) E (vpair K E E a b) y))
+    (eq_map (Vec E) (PairOf K E E) (z. vpair K E E 0_E z)
+      ((mapAfter K
+         (normedProduct K (normedProduct K E E) E)
+         (normedProduct K E E)
+         E
+         (firstMap K E E)
+         (firstMap K (normedProduct K E E) E))
+        (vpair K (normedProduct K E E) E (vpair K E E a b) y))
+      a
+      (first_of_state K E a b y))) ;
+Schema field_value (E : NormedSpace K) (G : Fun K E E) (a b y : Vec E)
+    : Id (Vec (normedProduct K (normedProduct K E E) E)) ((segmentField K E G) (vpair K (normedProduct K E E) E (vpair K E E a b) y)) (vpair K (normedProduct K E E) E (vpair K E E 0_E a) (G b)) :=
+  (eq_trans
+    (Vec (normedProduct K (normedProduct K E E) E))
+    ((segmentField K E G) (vpair K (normedProduct K E E) E (vpair K E E a b) y))
+    (vpair K (normedProduct K E E) E
+      ((segmentPart K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y))
+      ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E))
+        (vpair K (normedProduct K E E) E (vpair K E E a b) y)))
+    (vpair K (normedProduct K E E) E (vpair K E E 0_E a) (G b))
+    (pair_value K
+      (normedProduct K (normedProduct K E E) E)
+      (normedProduct K E E)
+      E
+      (segmentPart K E)
+      (mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E))
+      (vpair K (normedProduct K E E) E (vpair K E E a b) y))
+    (eq_map2 (Vec (normedProduct K E E)) (Vec E) (PairOf K (normedProduct K E E) E)
+      (p. q. vpair K (normedProduct K E E) E p q)
+      ((segmentPart K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y))
+      (vpair K E E 0_E a)
+      ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E))
+        (vpair K (normedProduct K E E) E (vpair K E E a b) y))
+      (G b)
+      (segment_of_state K E a b y)
+      (eq_map (Vec E) (Vec E) (z. G z)
+        ((statePlace K E) (vpair K (normedProduct K E E) E (vpair K E E a b) y))
+        b
+        (place_of_state K E a b y)))) ;
+Schema center_applied (E : NormedSpace K) (G : Fun K E E) (q : Vec E) (s : Scalar)
+    : Id (Vec (normedProduct K (normedProduct K E E) E)) ((segmentField K E G) ((centerPath K E G q) s)) (centerSpeed K E G q) :=
+  field_value K E G 0_E q (s \Scaling_E G q) ;
+Schema no_step (E : NormedSpace K) (x : Vec E) (r : Scalar) : x -_E x -_E r \Scaling_E 0_E =_E 0_E :=
+  calc x -_E x -_E r \Scaling_E 0_E
+    =_E x -_E x -_E 0_E  by scaled_zero K E r
+    =_E 0_E  by algebra ;
+
+# The state ((a, b), c), put together from its three parts. It is used for the three parts of an error.
+# Example: E = R: 1, 2 and 3 give ((1, 2), 3).
+abbrevTerm stateError (E : NormedSpace K) (a b c : Vec E) : Vec (normedProduct K (normedProduct K E E) E) :=
+  vpair K (normedProduct K E E) E (vpair K E E a b) c ;
+Schema state_zero (E : NormedSpace K) (a b c : Vec E) (ea : a =_E 0_E) (eb : b =_E 0_E) (ec : c =_E 0_E)
+    : Id (Vec (normedProduct K (normedProduct K E E) E)) (stateError K E a b c) (gzero (vecs (normedProduct K (normedProduct K E E) E))) :=
+  (eq_trans
+    (Vec (normedProduct K (normedProduct K E E) E))
+    (stateError K E a b c)
+    (stateError K E 0_E b c)
+    (gzero (vecs (normedProduct K (normedProduct K E E) E)))
+    (eq_map (Vec E) (Vec (normedProduct K (normedProduct K E E) E)) (x. stateError K E x b c) a 0_E ea)
+    (eq_trans
+      (Vec (normedProduct K (normedProduct K E E) E))
+      (stateError K E 0_E b c)
+      (stateError K E 0_E 0_E c)
+      (gzero (vecs (normedProduct K (normedProduct K E E) E)))
+      (eq_map (Vec E) (Vec (normedProduct K (normedProduct K E E) E)) (x. stateError K E 0_E x c) b 0_E eb)
+      (eq_trans
+        (Vec (normedProduct K (normedProduct K E E) E))
+        (stateError K E 0_E 0_E c)
+        (stateError K E 0_E 0_E 0_E)
+        (gzero (vecs (normedProduct K (normedProduct K E E) E)))
+        (eq_map (Vec E)
+          (Vec (normedProduct K (normedProduct K E E) E))
+          (x. stateError K E 0_E 0_E x)
+          c
+          0_E
+          ec)
+        (refl (gzero (vecs (normedProduct K (normedProduct K E E) E))))))) ;
+
+# The vector (x - x') - d x'': the error, if x is computed from x' with the velocity x'' over the time d.
+# Example: E = R, x = 9, x' = 4, x'' = 4 and d = 1: 1, as for t^2 from 2 to 3.
+abbrevTerm oneError (E : NormedSpace K) (d : Scalar) (x x' x'' : Vec E) : Vec E :=
+  x -_E x' -_E d \Scaling_E x'' ;
+Schema pair_minus (E F : NormedSpace K) (x x' : Vec E) (y y' : Vec F)
+    : Id (Vec (normedProduct K E F)) (nsub K (normedProduct K E F) (vpair K E F x y) (vpair K E F x' y')) (vpair K E F (x -_E x') (y -_F y')) :=
+  product_difference_is K E F (vpair K E F x' y') (vpair K E F x y) ;
+Schema pair_scaled (E F : NormedSpace K) (d : Scalar) (x : Vec E) (y : Vec F)
+    : Id (Vec (normedProduct K E F)) (scaled (normedProduct K E F) d (vpair K E F x y)) (vpair K E F (d \Scaling_E x) (d \Scaling_F y)) :=
+  refl (vpair K E F (d \Scaling_E x) (d \Scaling_F y)) ;
+Schema pair_error (E F : NormedSpace K) (d : Scalar) (x x' x'' : Vec E) (y y' y'' : Vec F)
+    : Id (Vec (normedProduct K E F)) (oneError K (normedProduct K E F) d (vpair K E F x y) (vpair K E F x' y') (vpair K E F x'' y'')) (vpair K E F (oneError K E d x x' x'') (oneError K F d y y' y'')) :=
+  (eq_trans (Vec (normedProduct K E F))
+    (oneError K (normedProduct K E F) d (vpair K E F x y) (vpair K E F x' y') (vpair K E F x'' y''))
+    (nsub K (normedProduct K E F) (vpair K E F (x -_E x') (y -_F y'))
+      (vpair K E F (d \Scaling_E x'') (d \Scaling_F y'')))
+    (vpair K E F (oneError K E d x x' x'') (oneError K F d y y' y''))
+    (eq_map2 (Vec (normedProduct K E F)) (Vec (normedProduct K E F)) (Vec (normedProduct K E F))
+      (p. q. nsub K (normedProduct K E F) p q)
+      (nsub K (normedProduct K E F) (vpair K E F x y) (vpair K E F x' y'))
+      (vpair K E F (x -_E x') (y -_F y'))
+      (scaled (normedProduct K E F) d (vpair K E F x'' y''))
+      (vpair K E F (d \Scaling_E x'') (d \Scaling_F y''))
+      (pair_minus K E F x x' y y')
+      (pair_scaled K E F d x'' y''))
+    (pair_minus K E F (x -_E x') (d \Scaling_E x'') (y -_F y') (d \Scaling_F y''))) ;
+Schema state_difference (E : NormedSpace K) (d : Scalar) (a b c a' b' c' a'' b'' c'' : Vec E)
+    : Id (Vec (normedProduct K (normedProduct K E E) E)) (oneError K (normedProduct K (normedProduct K E E) E) d (stateError K E a b c) (stateError K E a' b' c') (stateError K E a'' b'' c'')) (stateError K E (oneError K E d a a' a'') (oneError K E d b b' b'') (oneError K E d c c' c'')) :=
+  (eq_trans
+    (Vec (normedProduct K (normedProduct K E E) E))
+    (oneError K
+      (normedProduct K (normedProduct K E E) E)
+      d
+      (stateError K E a b c)
+      (stateError K E a' b' c')
+      (stateError K E a'' b'' c''))
+    (vpair K (normedProduct K E E) E
+      (oneError K (normedProduct K E E) d (vpair K E E a b) (vpair K E E a' b') (vpair K E E a'' b''))
+      (oneError K E d c c' c''))
+    (stateError K E (oneError K E d a a' a'') (oneError K E d b b' b'') (oneError K E d c c' c''))
+    (pair_error K (normedProduct K E E) E d (vpair K E E a b) (vpair K E E a' b') (vpair K E E a'' b'') c c'
+      c'')
+    (eq_map (Vec (normedProduct K E E)) (PairOf K (normedProduct K E E) E)
+      (z. vpair K (normedProduct K E E) E z (oneError K E d c c' c''))
+      (oneError K (normedProduct K E E) d (vpair K E E a b) (vpair K E E a' b') (vpair K E E a'' b''))
+      (vpair K E E (oneError K E d a a' a'') (oneError K E d b b' b''))
+      (pair_error K E E d a a' a'' b b' b''))) ;
+Schema center_error (E : NormedSpace K) (G : Fun K E E) (q : Vec E) (s t : Scalar)
+    : Id (Vec (normedProduct K (normedProduct K E E) E)) (nsub K (normedProduct K (normedProduct K E E) E) (nsub K (normedProduct K (normedProduct K E E) E) ((centerPath K E G q) t) ((centerPath K E G q) s)) (scaled (normedProduct K (normedProduct K E E) E) (t - s) (centerSpeed K E G q))) (gzero (vecs (normedProduct K (normedProduct K E E) E))) :=
+  (eq_trans
+    (Vec (normedProduct K (normedProduct K E E) E))
+    (nsub K
+      (normedProduct K (normedProduct K E E) E)
+      (nsub K (normedProduct K (normedProduct K E E) E) ((centerPath K E G q) t) ((centerPath K E G q) s))
+      (scaled (normedProduct K (normedProduct K E E) E) (t - s) (centerSpeed K E G q)))
+    (stateError K E (oneError K E (t - s) 0_E 0_E 0_E) (oneError K E (t - s) q q 0_E)
+      (oneError K E (t - s) (t \Scaling_E G q) (s \Scaling_E G q) (G q)))
+    (gzero (vecs (normedProduct K (normedProduct K E E) E)))
+    (state_difference K E (t - s) 0_E q (t \Scaling_E G q) 0_E q (s \Scaling_E G q) 0_E 0_E (G q))
+    (state_zero K E (oneError K E (t - s) 0_E 0_E 0_E) (oneError K E (t - s) q q 0_E)
+      (oneError K E (t - s) (t \Scaling_E G q) (s \Scaling_E G q) (G q))
+      (no_step K E 0_E (t - s))
+      (no_step K E q (t - s))
+      (eq_sym (Vec E) 0_E
+        (oneError K E (t - s) (t \Scaling_E G q) (s \Scaling_E G q) (G q))
+        (steady_step K E (G q) s t)))) ;
+Schema zero_bound (E : NormedSpace K) (x : Vec E) (e : x =_E 0_E) (c : Scalar) (z : 0 = c) : |x|_E <= c :=
+  (fle_of_eq K (|x|_E) c
+    (calc |x|_E
+      = |0_E|_E  by e in Vec E
+      = 0        by norm_zero K E
+      = c        by z)) ;
+Schema center_velocity (E : NormedSpace K) (G : Fun K E E) (q : Vec E)
+    : HasVelocity K (normedProduct K (normedProduct K E E) E) (centerPath K E G q) (fn (s : Scalar) => centerSpeed K E G q) 0 1 0 :=
+  (fn (s t : Scalar) (i : 0 <= s) (j : s <= t) (m : t <= 1) =>
+    (zero_bound K
+      (normedProduct K (normedProduct K E E) E)
+      (nsub K
+        (normedProduct K (normedProduct K E E) E)
+        (nsub K (normedProduct K (normedProduct K E E) E) ((centerPath K E G q) t) ((centerPath K E G q) s))
+        (scaled
+          (normedProduct K (normedProduct K E E) E)
+          (t - s)
+          ((fn (s : Scalar) => centerSpeed K E G q) s)))
+      (center_error K E G q s t)
+      ((t - s) * (0 * (t - s) + 0))
+      (eq_sym Scalar ((t + (-s)) * (0 * (t + (-s)) + 0)) 0
+        (calc (t + (-s)) * (0 * (t + (-s)) + 0) = 0 by algebra)))) ;
+Schema constant_speed (E : NormedSpace K) (c : Vec E) (a b : Scalar) : SpeedBelow K E (fn (s : Scalar) => c) a b 0 :=
+  (fn (s t : Scalar) (i : a <= s) (j : s <= t) (m : t <= b) =>
+    (zero_bound K E (c -_E c) (group_neg_right (vecs E) c) (0 * (t - s))
+      (eq_sym Scalar (0 * (t + (-s))) 0
+        (calc 0 * (t + (-s)) = 0 by algebra)))) ;
+Schema center_start (E : NormedSpace K) (G : Fun K E E) (q : Vec E)
+    : Id (Vec (normedProduct K (normedProduct K E E) E)) ((centerPath K E G q) 0) (startState K E 0_E q) :=
+  (eq_map (Vec E) (PairOf K (normedProduct K E E) E)
+    (x. vpair K (normedProduct K E E) E (vpair K E E 0_E q) x)
+    (0 \Scaling_E G q)
+    0_E
+    (zero_scaled K E (G q))) ;
+
+# The field segmentField leads from the state p at the time 0 to the state r at the time 1, with all places in W.
+# Example: E = R = W, G(w) = 2 w: from ((2, 1), 0) to ((2, 3), 4), because the mean of 2 w on the segment from 1 to 3 is 4.
+# Counterexample: W the numbers below 2 with the same p.
+abbrevFm SegmentRun (E : NormedSpace K) (W : Sets (Vec E)) (G : Fun K E E)
+    (p r : Vec (normedProduct K (normedProduct K E E) E)) :=
+  Runs K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) 0 1 p r ;
+Schema center_same (E : NormedSpace K) (G : Fun K E E) (q : Vec E)
+    : SamePath K (normedProduct K (normedProduct K E E) E) (fn (s : Scalar) => centerSpeed K E G q) (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) (centerPath K E G q)) 0 1 :=
+  (fn (u : Scalar) (i : 0 <= u) (j : u <= 1) =>
+    (eq_sym
+      (Vec (normedProduct K (normedProduct K E E) E))
+      ((appliedTo K
+         (normedProduct K (normedProduct K E E) E)
+         (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+         (centerPath K E G q))
+        u)
+      ((fn (s : Scalar) => centerSpeed K E G q) u)
+      (center_applied K E G q u))) ;
+Schema center_transport (E : NormedSpace K) (G : Fun K E E) (q : Vec E)
+    : IsTransport K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) 0 1 (startState K E 0_E q) ((centerPath K E G q) 1) (centerPath K E G q) 0 0 :=
+  (is_transport K
+    (normedProduct K (normedProduct K E E) E)
+    (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+    0
+    1
+    (startState K E 0_E q)
+    ((centerPath K E G q) 1)
+    (centerPath K E G q)
+    0
+    0
+    (center_start K E G q)
+    (refl ((centerPath K E G q) 1))
+    (fle_refl K 0)
+    (fle_refl K 0)
+    (velocity_same K
+      (normedProduct K (normedProduct K E E) E)
+      (centerPath K E G q)
+      (fn (s : Scalar) => centerSpeed K E G q)
+      (appliedTo K
+        (normedProduct K (normedProduct K E E) E)
+        (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+        (centerPath K E G q))
+      0
+      1
+      0
+      (center_same K E G q)
+      (center_velocity K E G q))
+    (speed_same K
+      (normedProduct K (normedProduct K E E) E)
+      (fn (s : Scalar) => centerSpeed K E G q)
+      (appliedTo K
+        (normedProduct K (normedProduct K E E) E)
+        (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+        (centerPath K E G q))
+      0
+      1
+      (center_same K E G q)
+      0
+      (constant_speed K (normedProduct K (normedProduct K E E) E) (centerSpeed K E G q) 0 1))) ;
+Schema center_runs (E : NormedSpace K) (W : Sets (Vec E)) (G : Fun K E E) (q : Vec E) (m : W q)
+    : SegmentRun K E W G (startState K E 0_E q) ((centerPath K E G q) 1) :=
+  (exists_intro
+    (V. (Exists (C N : Scalar) *
+        (IsRun K
+          (normedProduct K (normedProduct K E E) E)
+          (segmentDomain K E W)
+          (segmentField K E G)
+          0
+          1
+          (startState K E 0_E q)
+          ((centerPath K E G q) 1)
+          V
+          C
+          N)))
+    (centerPath K E G q)
+    (exists_intro
+      (C. (Exists (N : Scalar) *
+          (IsRun K
+            (normedProduct K (normedProduct K E E) E)
+            (segmentDomain K E W)
+            (segmentField K E G)
+            0
+            1
+            (startState K E 0_E q)
+            ((centerPath K E G q) 1)
+            (centerPath K E G q)
+            C
+            N)))
+      0
+      (exists_intro
+        (N. (IsRun K
+            (normedProduct K (normedProduct K E E) E)
+            (segmentDomain K E W)
+            (segmentField K E G)
+            0
+            1
+            (startState K E 0_E q)
+            ((centerPath K E G q) 1)
+            (centerPath K E G q)
+            0
+            N))
+        0
+        (both
+          (IsTransport K
+            (normedProduct K (normedProduct K E E) E)
+            (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+            0
+            1
+            (startState K E 0_E q)
+            ((centerPath K E G q) 1)
+            (centerPath K E G q)
+            0
+            0)
+          (StaysBetween K
+            (normedProduct K (normedProduct K E E) E)
+            (segmentDomain K E W)
+            (centerPath K E G q)
+            0
+            1)
+          (center_transport K E G q)
+          (fn (u : Scalar) (i : 0 <= u) (j : u <= 1) => m))))) ;
+
+# The states p from which segmentField runs until the time 1 with all places in W. So the segment from w in the direction z lies in W.
+# Example: E = R and W the numbers above 0: ((2, 1), 0).
+# Counterexample: ((-2, 1), 0) for the same W: the segment ends at -1.
+abbrevTerm EndStates (E : NormedSpace K) (W : Sets (Vec E)) (G : Fun K E E)
+    : Sets (Vec (normedProduct K (normedProduct K E E) E)) :=
+  (fn (p : Vec (normedProduct K (normedProduct K E E) E)) =>
+    (Exists (r : Vec (normedProduct K (normedProduct K E E) E)) * SegmentRun K E W G p r)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema end_states_open (E : NormedSpace K) (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E)
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : Fun K E E) (sG : IsSmooth K E E W G) (uc : AllUniqueChoice K)
+    : IsNormOpen K (normedProduct K (normedProduct K E E) E) (EndStates K E W G) :=
+  (ends_open em K
+    (normedProduct K (normedProduct K E E) E)
+    complete
+    (state_finite K E hE)
+    (state_banach K E B)
+    uc
+    (segmentDomain K E W)
+    (segment_domain_open K E W o)
+    (segmentField K E G)
+    (segment_field_smooth K E hE W o G sG)
+    1
+    (fst (fzero_lt_one K))) ;
+Schema segment_end_map (E : NormedSpace K) (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E)
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : Fun K E E) (sG : IsSmooth K E E W G) (uc : AllUniqueChoice K)
+    : (Exists (g : Fun K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E)) * Both (EndMap K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (EndStates K E W G) 1 g) (IsSmooth K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (EndStates K E W G) g)) :=
+  (flow_exists_smooth em K
+    (normedProduct K (normedProduct K E E) E)
+    complete
+    (state_finite K E hE)
+    (state_banach K E B)
+    uc
+    (segmentDomain K E W)
+    (segment_domain_open K E W o)
+    (segmentField K E G)
+    (segment_field_smooth K E hE W o G sG)
+    1
+    (fst (fzero_lt_one K))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- what a solution looks like ----
 
-Schema field_first (K : OrderedField) (E : (NormedSpace K)) (G : (Fun K E E)) (p : (el (vecs (normedProduct K (normedProduct K E E) E)))) : (Id (el (vecs E)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) ((segmentField K E G) p)) (gzero (vecs E))) :=
-  (eq_trans (el (vecs E)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) ((segmentField K E G) p)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (vpair K (normedProduct K E E) E ((segmentPart K E) p) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p))) (gzero (vecs E)) (eq_map (el (vecs (normedProduct K (normedProduct K E E) E))) (el (vecs E)) (z. ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) z)) ((segmentField K E G) p) (vpair K (normedProduct K E E) E ((segmentPart K E) p) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p)) (pair_value K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (segmentPart K E) (mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p)) (eq_trans (el (vecs E)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (vpair K (normedProduct K E E) E ((segmentPart K E) p) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p))) ((firstMap K E E) ((segmentPart K E) p)) (gzero (vecs E)) (eq_map (el (vecs (normedProduct K E E))) (el (vecs E)) (z. ((firstMap K E E) z)) ((firstMap K (normedProduct K E E) E) (vpair K (normedProduct K E E) E ((segmentPart K E) p) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p))) ((segmentPart K E) p) (first_of_pair K (normedProduct K E E) E ((segmentPart K E) p) (G ((statePlace K E) p)))) (first_of_pair K E E (gzero (vecs E)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) p)))) ;
-Schema field_place (K : OrderedField) (E : (NormedSpace K)) (G : (Fun K E E)) (p : (el (vecs (normedProduct K (normedProduct K E E) E)))) : (Id (el (vecs E)) ((statePlace K E) ((segmentField K E G) p)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) p)) :=
-  (eq_trans (el (vecs E)) ((statePlace K E) ((segmentField K E G) p)) ((statePlace K E) (vpair K (normedProduct K E E) E ((segmentPart K E) p) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p))) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) p) (eq_map (el (vecs (normedProduct K (normedProduct K E E) E))) (el (vecs E)) (z. ((statePlace K E) z)) ((segmentField K E G) p) (vpair K (normedProduct K E E) E ((segmentPart K E) p) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p)) (pair_value K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (segmentPart K E) (mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p)) (eq_trans (el (vecs E)) ((statePlace K E) (vpair K (normedProduct K E E) E ((segmentPart K E) p) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p))) ((secondMap K E E) ((segmentPart K E) p)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) p) (eq_map (el (vecs (normedProduct K E E))) (el (vecs E)) (z. ((secondMap K E E) z)) ((firstMap K (normedProduct K E E) E) (vpair K (normedProduct K E E) E ((segmentPart K E) p) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p))) ((segmentPart K E) p) (first_of_pair K (normedProduct K E E) E ((segmentPart K E) p) (G ((statePlace K E) p)))) (second_of_pair K E E (gzero (vecs E)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) p)))) ;
-Schema field_last (K : OrderedField) (E : (NormedSpace K)) (G : (Fun K E E)) (p : (el (vecs (normedProduct K (normedProduct K E E) E)))) : (Id (el (vecs E)) ((secondMap K (normedProduct K E E) E) ((segmentField K E G) p)) (G ((statePlace K E) p))) :=
-  (eq_trans (el (vecs E)) ((secondMap K (normedProduct K E E) E) ((segmentField K E G) p)) ((secondMap K (normedProduct K E E) E) (vpair K (normedProduct K E E) E ((segmentPart K E) p) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p))) (G ((statePlace K E) p)) (eq_map (el (vecs (normedProduct K (normedProduct K E E) E))) (el (vecs E)) (z. ((secondMap K (normedProduct K E E) E) z)) ((segmentField K E G) p) (vpair K (normedProduct K E E) E ((segmentPart K E) p) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p)) (pair_value K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (segmentPart K E) (mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p)) (second_of_pair K (normedProduct K E E) E ((segmentPart K E) p) (G ((statePlace K E) p)))) ;
-Schema still_through (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (complete : (SupremumLaw K)) (L : (Fun K E F)) (l : (BoundedLinear K E F L)) (X : (Path K E)) (Y : (Path K E)) (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (ve : (HasVelocity K E X Y (rzero (ring K)) (rone (ring K)) C)) (e : (Forall (u : (rel (ring K))) -> (Forall (i : (fle K (rzero (ring K)) u)) -> (Forall (j : (fle K u (rone (ring K)))) -> (Id (el (vecs F)) (L (Y u)) (gzero (vecs F))))))) (u : (rel (ring K))) (l' : (fle K (rzero (ring K)) u)) (m : (fle K u (rone (ring K)))) : (Id (el (vecs F)) (L (X u)) (L (X (rzero (ring K))))) :=
-  (exists_elim (B. b. (still_path em K F complete (pathThrough K E F L X) (pathThrough K E F L Y) (rone (ring K)) (rmul (ring K) B C) (fmul_nonneg K B C (fst (fst b)) C0) (velocity_linear K E F L (fst l) B (fst (fst b)) (snd b) X Y (rzero (ring K)) (rone (ring K)) C ve) e u l' m)) (snd l)) ;
-Schema steady_through (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) (complete : (SupremumLaw K)) (L : (Fun K E F)) (l : (BoundedLinear K E F L)) (X : (Path K E)) (Y : (Path K E)) (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (ve : (HasVelocity K E X Y (rzero (ring K)) (rone (ring K)) C)) (z : (el (vecs F))) (e : (Forall (u : (rel (ring K))) -> (Forall (i : (fle K (rzero (ring K)) u)) -> (Forall (j : (fle K u (rone (ring K)))) -> (Id (el (vecs F)) (L (Y u)) z))))) (u : (rel (ring K))) (l' : (fle K (rzero (ring K)) u)) (m : (fle K u (rone (ring K)))) : (Id (el (vecs F)) (L (X u)) ((lineThrough K F (L (X (rzero (ring K)))) z) u)) :=
-  (exists_elim (B. b. (steady_line em K F complete (pathThrough K E F L X) (pathThrough K E F L Y) (rone (ring K)) (rmul (ring K) B C) (fmul_nonneg K B C (fst (fst b)) C0) (velocity_linear K E F L (fst l) B (fst (fst b)) (snd b) X Y (rzero (ring K)) (rone (ring K)) C ve) z e u l' m)) (snd l)) ;
-Schema first_part_linear (K : OrderedField) (E : (NormedSpace K)) : (BoundedLinear K (normedProduct K (normedProduct K E E) E) E (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E))) :=
-  (linear_after_linear K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E) (first_bounded_linear K E E) (first_bounded_linear K (normedProduct K E E) E)) ;
-Schema run_first (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (z : (el (vecs E))) (q : (el (vecs E))) (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) (X : (Path K (normedProduct K (normedProduct K E E) E))) (C : (rel (ring K))) (N : (rel (ring K))) (i : (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E z q) r X C N)) (u : (rel (ring K))) (l' : (fle K (rzero (ring K)) u)) (m : (fle K u (rone (ring K)))) : (Id (el (vecs E)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (X u)) z) :=
-  (eq_trans (el (vecs E)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (X u)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (X (rzero (ring K)))) z (still_through em K (normedProduct K (normedProduct K E E) E) E complete (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (first_part_linear K E) X (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X) C (fst (fst (snd (fst i)))) (fst (snd (snd (fst i)))) (fn (u : (rel (ring K))) => (fn (l : (fle K (rzero (ring K)) u)) => (fn (m : (fle K u (rone (ring K)))) => (field_first K E G (X u))))) u l' m) (eq_trans (el (vecs E)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (X (rzero (ring K)))) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (startState K E z q)) z (eq_map (el (vecs (normedProduct K (normedProduct K E E) E))) (el (vecs E)) (p. ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) p)) (X (rzero (ring K))) (startState K E z q) (fst (fst (fst i)))) (first_of_state K E z q (gzero (vecs E))))) ;
-Schema run_place (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (z : (el (vecs E))) (q : (el (vecs E))) (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) (X : (Path K (normedProduct K (normedProduct K E E) E))) (C : (rel (ring K))) (N : (rel (ring K))) (i : (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E z q) r X C N)) (u : (rel (ring K))) (l' : (fle K (rzero (ring K)) u)) (m : (fle K u (rone (ring K)))) : (Id (el (vecs E)) ((statePlace K E) (X u)) ((lineThrough K E q z) u)) :=
-  (eq_trans (el (vecs E)) ((statePlace K E) (X u)) ((lineThrough K E ((statePlace K E) (X (rzero (ring K)))) z) u) ((lineThrough K E q z) u) (steady_through em K (normedProduct K (normedProduct K E E) E) E complete (statePlace K E) (place_linear K E) X (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X) C (fst (fst (snd (fst i)))) (fst (snd (snd (fst i)))) z (fn (u : (rel (ring K))) => (fn (l : (fle K (rzero (ring K)) u)) => (fn (m : (fle K u (rone (ring K)))) => (eq_trans (el (vecs E)) ((statePlace K E) ((appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X) u)) ((mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (X u)) z (field_place K E G (X u)) (run_first em K E complete W G z q r X C N i u l m))))) u l' m) (eq_map (el (vecs E)) (el (vecs E)) (p. ((lineThrough K E p z) u)) ((statePlace K E) (X (rzero (ring K)))) q (eq_trans (el (vecs E)) ((statePlace K E) (X (rzero (ring K)))) ((statePlace K E) (startState K E z q)) q (eq_map (el (vecs (normedProduct K (normedProduct K E E) E))) (el (vecs E)) (p. ((statePlace K E) p)) (X (rzero (ring K))) (startState K E z q) (fst (fst (fst i)))) (place_of_state K E z q (gzero (vecs E)))))) ;
-Schema run_inside (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (z : (el (vecs E))) (q : (el (vecs E))) (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) (X : (Path K (normedProduct K (normedProduct K E E) E))) (C : (rel (ring K))) (N : (rel (ring K))) (i : (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E z q) r X C N)) (u : (rel (ring K))) (l' : (fle K (rzero (ring K)) u)) (m : (fle K u (rone (ring K)))) : (W ((lineThrough K E q z) u)) :=
-  (transport (el (vecs E)) (p. (W p)) ((statePlace K E) (X u)) ((lineThrough K E q z) u) (run_place em K E complete W G z q r X C N i u l' m) ((((snd i) u) l') m)) ;
-Schema run_start_last (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (z : (el (vecs E))) (q : (el (vecs E))) (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) (X : (Path K (normedProduct K (normedProduct K E E) E))) (C : (rel (ring K))) (N : (rel (ring K))) (i : (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E z q) r X C N)) : (Id (el (vecs E)) ((secondMap K (normedProduct K E E) E) (X (rzero (ring K)))) (gzero (vecs E))) :=
-  (eq_trans (el (vecs E)) ((secondMap K (normedProduct K E E) E) (X (rzero (ring K)))) ((secondMap K (normedProduct K E E) E) (startState K E z q)) (gzero (vecs E)) (eq_map (el (vecs (normedProduct K (normedProduct K E E) E))) (el (vecs E)) (p. ((secondMap K (normedProduct K E E) E) p)) (X (rzero (ring K))) (startState K E z q) (fst (fst (fst i)))) (second_of_pair K (normedProduct K E E) E (vpair K E E z q) (gzero (vecs E)))) ;
-Schema line_at_its_start (K : OrderedField) (E : (NormedSpace K)) (q : (el (vecs E))) (z : (el (vecs E))) : (Id (el (vecs E)) ((lineThrough K E q z) (rzero (ring K))) q) :=
-  (eq_trans (el (vecs E)) ((lineThrough K E q z) (rzero (ring K))) (gadd (vecs E) q (gzero (vecs E))) q (eq_map (el (vecs E)) (el (vecs E)) (y. (gadd (vecs E) q y)) (scaled E (rzero (ring K)) z) (gzero (vecs E)) (zero_scaled K E z)) (group_zero_right (vecs E) q)) ;
-Schema line_at_one (K : OrderedField) (E : (NormedSpace K)) (q : (el (vecs E))) (z : (el (vecs E))) : (Id (el (vecs E)) ((lineThrough K E q z) (rone (ring K))) (gadd (vecs E) q z)) :=
-  (eq_map (el (vecs E)) (el (vecs E)) (y. (gadd (vecs E) q y)) (scaled E (rone (ring K)) z) z (one_scaled K E z)) ;
-Schema last_bounded (K : OrderedField) (E : (NormedSpace K)) (S : (Fun K E (fieldNormed K))) (l : (IsLinear K E (fieldNormed K) S)) (B : (rel (ring K))) (B0 : (fle K (rzero (ring K)) B)) (b : (BoundedBy K E (fieldNormed K) S B)) : (BoundedBy K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) B) :=
-  (fn (p : (el (vecs (normedProduct K (normedProduct K E E) E)))) => (fle_trans K (norm (fieldNormed K) ((mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) p)) (rmul (ring K) B (norm E ((secondMap K (normedProduct K E E) E) p))) (rmul (ring K) B (norm (normedProduct K (normedProduct K E E) E) p)) (b ((secondMap K (normedProduct K E E) E) p)) (fmul_le K (norm E ((secondMap K (normedProduct K E E) E) p)) (norm (normedProduct K (normedProduct K E E) E) p) B B0 (second_norm_le K (normedProduct K E E) E p)))) ;
-Schema last_linear (K : OrderedField) (E : (NormedSpace K)) (S : (Fun K E (fieldNormed K))) (l : (IsLinear K E (fieldNormed K) S)) (B : (rel (ring K))) (B0 : (fle K (rzero (ring K)) B)) (b : (BoundedBy K E (fieldNormed K) S B)) : (IsLinear K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E))) :=
-  (linear_compose K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E) l (second_linear K (normedProduct K E E) E)) ;
-Schema run_rate (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (z : (el (vecs E))) (q : (el (vecs E))) (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) (X : (Path K (normedProduct K (normedProduct K E E) E))) (C : (rel (ring K))) (N : (rel (ring K))) (i : (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E z q) r X C N)) (S : (Fun K E (fieldNormed K))) (l : (IsLinear K E (fieldNormed K) S)) (B : (rel (ring K))) (B0 : (fle K (rzero (ring K)) B)) (b : (BoundedBy K E (fieldNormed K) S B)) (f : (Fun K E (fieldNormed K))) (D : (MapField K E E (fieldNormed K))) (d : (IsDerivativeField K E (fieldNormed K) W f D)) (g : (Forall (x : (el (vecs E))) -> (Forall (m : (W x)) -> (Id (rel (ring K)) (S (G x)) ((D x) z))))) : (SamePath K (fieldNormed K) (pathThrough K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X)) (fn (u : (rel (ring K))) => ((D ((lineThrough K E q z) u)) z)) (rzero (ring K)) (rone (ring K))) :=
-  (fn (u : (rel (ring K))) => (fn (l' : (fle K (rzero (ring K)) u)) => (fn (m : (fle K u (rone (ring K)))) => (eq_trans (el (vecs (fieldNormed K))) ((pathThrough K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X)) u) (S (G ((lineThrough K E q z) u))) ((fn (u : (rel (ring K))) => ((D ((lineThrough K E q z) u)) z)) u) (eq_map (el (vecs E)) (el (vecs (fieldNormed K))) (p. (S p)) ((secondMap K (normedProduct K E E) E) ((appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X) u)) (G ((lineThrough K E q z) u)) (eq_trans (el (vecs E)) ((secondMap K (normedProduct K E E) E) ((appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X) u)) (G ((statePlace K E) (X u))) (G ((lineThrough K E q z) u)) (field_last K E G (X u)) (eq_map (el (vecs E)) (el (vecs E)) (p. (G p)) ((statePlace K E) (X u)) ((lineThrough K E q z) u) (run_place em K E complete W G z q r X C N i u l' m)))) ((g ((lineThrough K E q z) u)) (run_inside em K E complete W G z q r X C N i u l' m)))))) ;
-Schema values_slope (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (z : (el (vecs E))) (q : (el (vecs E))) (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) (X : (Path K (normedProduct K (normedProduct K E E) E))) (C : (rel (ring K))) (N : (rel (ring K))) (i : (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E z q) r X C N)) (f : (Fun K E (fieldNormed K))) (D : (MapField K E E (fieldNormed K))) (d : (IsDerivativeField K E (fieldNormed K) W f D)) : (HasSlope K (fieldNormed K) (pathThrough K E (fieldNormed K) f (lineThrough K E q z)) (fn (u : (rel (ring K))) => ((D ((lineThrough K E q z) u)) z)) (rzero (ring K)) (rone (ring K))) :=
-  (fn (u : (rel (ring K))) => (fn (l : (fle K (rzero (ring K)) u)) => (fn (m : (fle K u (rone (ring K)))) => (slope_through K E (fieldNormed K) f (lineThrough K E q z) u (D ((lineThrough K E q z) u)) (fst ((d ((lineThrough K E q z) u)) (run_inside em K E complete W G z q r X C N i u l m))) (snd ((d ((lineThrough K E q z) u)) (run_inside em K E complete W G z q r X C N i u l m))) z (line_derivative K E q z u))))) ;
-Schema segment_difference (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (z : (el (vecs E))) (q : (el (vecs E))) (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) (X : (Path K (normedProduct K (normedProduct K E E) E))) (C : (rel (ring K))) (N : (rel (ring K))) (i : (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E z q) r X C N)) (S : (Fun K E (fieldNormed K))) (l : (IsLinear K E (fieldNormed K) S)) (B : (rel (ring K))) (B0 : (fle K (rzero (ring K)) B)) (b : (BoundedBy K E (fieldNormed K) S B)) (f : (Fun K E (fieldNormed K))) (D : (MapField K E E (fieldNormed K))) (d : (IsDerivativeField K E (fieldNormed K) W f D)) (g : (Forall (x : (el (vecs E))) -> (Forall (m : (W x)) -> (Id (rel (ring K)) (S (G x)) ((D x) z))))) : (Id (rel (ring K)) (rsub (ring K) (f ((lineThrough K E q z) (rone (ring K)))) (S ((secondMap K (normedProduct K E E) E) (X (rone (ring K)))))) (rsub (ring K) (f ((lineThrough K E q z) (rzero (ring K)))) (S ((secondMap K (normedProduct K E E) E) (X (rzero (ring K))))))) :=
-  (still_path em K (fieldNormed K) complete (pathDifference K (fieldNormed K) (pathThrough K E (fieldNormed K) f (lineThrough K E q z)) (pathThrough K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) X)) (pathDifference K (fieldNormed K) (fn (u : (rel (ring K))) => ((D ((lineThrough K E q z) u)) z)) (pathThrough K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X))) (rone (ring K)) (radd (ring K) (aboveTwice K (rmul (ring K) B N)) (rmul (ring K) B C)) (fadd_nonneg K (aboveTwice K (rmul (ring K) B N)) (rmul (ring K) B C) (fst (above_twice_pos K (rmul (ring K) B N) (fmul_nonneg K B N B0 (snd (fst (snd (fst i))))))) (fmul_nonneg K B C B0 (fst (fst (snd (fst i)))))) (velocity_difference K (fieldNormed K) (pathThrough K E (fieldNormed K) f (lineThrough K E q z)) (fn (u : (rel (ring K))) => ((D ((lineThrough K E q z) u)) z)) (pathThrough K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) X) (pathThrough K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X)) (rzero (ring K)) (rone (ring K)) (aboveTwice K (rmul (ring K) B N)) (rmul (ring K) B C) (velocity_from_slope em K (fieldNormed K) complete (pathThrough K E (fieldNormed K) f (lineThrough K E q z)) (fn (u : (rel (ring K))) => ((D ((lineThrough K E q z) u)) z)) (rzero (ring K)) (rone (ring K)) (values_slope em K E complete W G z q r X C N i f D d) (rmul (ring K) B N) (fmul_nonneg K B N B0 (snd (fst (snd (fst i))))) (speed_same K (fieldNormed K) (pathThrough K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X)) (fn (u : (rel (ring K))) => ((D ((lineThrough K E q z) u)) z)) (rzero (ring K)) (rone (ring K)) (run_rate em K E complete W G z q r X C N i S l B B0 b f D d g) (rmul (ring K) B N) (speed_linear K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) (last_linear K E S l B B0 b) B B0 (last_bounded K E S l B B0 b) (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X) (rzero (ring K)) (rone (ring K)) N (snd (snd (snd (fst i))))))) (velocity_linear K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) (last_linear K E S l B B0 b) B B0 (last_bounded K E S l B B0 b) X (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X) (rzero (ring K)) (rone (ring K)) C (fst (snd (snd (fst i)))))) (fn (u : (rel (ring K))) => (fn (l' : (fle K (rzero (ring K)) u)) => (fn (m : (fle K u (rone (ring K)))) => (eq_trans (el (vecs (fieldNormed K))) ((pathDifference K (fieldNormed K) (fn (u : (rel (ring K))) => ((D ((lineThrough K E q z) u)) z)) (pathThrough K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X))) u) (rsub (ring K) ((fn (u : (rel (ring K))) => ((D ((lineThrough K E q z) u)) z)) u) ((fn (u : (rel (ring K))) => ((D ((lineThrough K E q z) u)) z)) u)) (gzero (vecs (fieldNormed K))) (eq_map (rel (ring K)) (rel (ring K)) (y. (rsub (ring K) ((fn (u : (rel (ring K))) => ((D ((lineThrough K E q z) u)) z)) u) y)) ((pathThrough K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X)) u) ((fn (u : (rel (ring K))) => ((D ((lineThrough K E q z) u)) z)) u) ((((run_rate em K E complete W G z q r X C N i S l B B0 b f D d g) u) l') m)) (group_neg_right (additive (ring K)) ((fn (u : (rel (ring K))) => ((D ((lineThrough K E q z) u)) z)) u)))))) (rone (ring K)) (fst (fzero_lt_one K)) (fle_refl K (rone (ring K)))) ;
-Schema numbers_apart (K : OrderedField) (x : (rel (ring K))) (s : (rel (ring K))) (y : (rel (ring K))) (e : (Id (rel (ring K)) (rsub (ring K) x s) (rsub (ring K) y (rzero (ring K))))) : (Id (rel (ring K)) x (radd (ring K) y s)) :=
-  (eq_trans (rel (ring K)) x (radd (ring K) (rsub (ring K) x s) s) (radd (ring K) y s) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) x (rneg (ring K) s)) s) x (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) x (rneg (ring K) s)) s) (radd (ring K) (radd (ring K) (rneg (ring K) s) x) s) x (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z s)) (radd (ring K) x (rneg (ring K) s)) (radd (ring K) (rneg (ring K) s) x) (gcomm (additive (ring K)) x (rneg (ring K) s))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) s) x) s) (radd (ring K) (rneg (ring K) s) (radd (ring K) x s)) x (gassoc (additive (ring K)) (rneg (ring K) s) x s) (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) s) (radd (ring K) x s)) (radd (ring K) (rneg (ring K) s) (radd (ring K) s x)) x (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rneg (ring K) s) z)) (radd (ring K) x s) (radd (ring K) s x) (gcomm (additive (ring K)) x s)) (group_neg_add_cancel (additive (ring K)) s x))))) (eq_trans (rel (ring K)) (radd (ring K) (rsub (ring K) x s) s) (radd (ring K) (rsub (ring K) y (rzero (ring K))) s) (radd (ring K) y s) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z s)) (rsub (ring K) x s) (rsub (ring K) y (rzero (ring K))) e) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) y (rneg (ring K) (rzero (ring K)))) s) (radd (ring K) s y) (radd (ring K) y s) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) y (rneg (ring K) (rzero (ring K)))) s) (radd (ring K) y s) (radd (ring K) s y) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z s)) (radd (ring K) y (rneg (ring K) (rzero (ring K)))) y (eq_trans (rel (ring K)) (radd (ring K) y (rneg (ring K) (rzero (ring K)))) (radd (ring K) y (rzero (ring K))) y (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) y z)) (rneg (ring K) (rzero (ring K))) (rzero (ring K)) (group_neg_zero (additive (ring K)))) (group_zero_right (additive (ring K)) y))) (gcomm (additive (ring K)) y s)) (eq_sym (rel (ring K)) (radd (ring K) y s) (radd (ring K) s y) (gcomm (additive (ring K)) y s))))) ;
-Schema segment_value (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (z : (el (vecs E))) (q : (el (vecs E))) (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) (X : (Path K (normedProduct K (normedProduct K E E) E))) (C : (rel (ring K))) (N : (rel (ring K))) (i : (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E z q) r X C N)) (S : (Fun K E (fieldNormed K))) (l : (IsLinear K E (fieldNormed K) S)) (B : (rel (ring K))) (B0 : (fle K (rzero (ring K)) B)) (b : (BoundedBy K E (fieldNormed K) S B)) (f : (Fun K E (fieldNormed K))) (D : (MapField K E E (fieldNormed K))) (d : (IsDerivativeField K E (fieldNormed K) W f D)) (g : (Forall (x : (el (vecs E))) -> (Forall (m : (W x)) -> (Id (rel (ring K)) (S (G x)) ((D x) z))))) : (Id (rel (ring K)) (f (gadd (vecs E) q z)) (radd (ring K) (f q) (S ((secondMap K (normedProduct K E E) E) r)))) :=
-  (numbers_apart K (f (gadd (vecs E) q z)) (S ((secondMap K (normedProduct K E E) E) r)) (f q) (eq_trans (rel (ring K)) (rsub (ring K) (f (gadd (vecs E) q z)) (S ((secondMap K (normedProduct K E E) E) r))) (rsub (ring K) (f ((lineThrough K E q z) (rone (ring K)))) (S ((secondMap K (normedProduct K E E) E) (X (rone (ring K)))))) (rsub (ring K) (f q) (rzero (ring K))) (eq_sym (rel (ring K)) (rsub (ring K) (f ((lineThrough K E q z) (rone (ring K)))) (S ((secondMap K (normedProduct K E E) E) (X (rone (ring K)))))) (rsub (ring K) (f (gadd (vecs E) q z)) (S ((secondMap K (normedProduct K E E) E) r))) (eq_map2 (el (vecs E)) (el (vecs (normedProduct K (normedProduct K E E) E))) (rel (ring K)) (x. y. (rsub (ring K) (f x) (S ((secondMap K (normedProduct K E E) E) y)))) ((lineThrough K E q z) (rone (ring K))) (gadd (vecs E) q z) (X (rone (ring K))) r (line_at_one K E q z) (snd (fst (fst i))))) (eq_trans (rel (ring K)) (rsub (ring K) (f ((lineThrough K E q z) (rone (ring K)))) (S ((secondMap K (normedProduct K E E) E) (X (rone (ring K)))))) (rsub (ring K) (f ((lineThrough K E q z) (rzero (ring K)))) (S ((secondMap K (normedProduct K E E) E) (X (rzero (ring K)))))) (rsub (ring K) (f q) (rzero (ring K))) (segment_difference em K E complete W G z q r X C N i S l B B0 b f D d g) (eq_map2 (el (vecs E)) (rel (ring K)) (rel (ring K)) (x. y. (rsub (ring K) (f x) y)) ((lineThrough K E q z) (rzero (ring K))) q (S ((secondMap K (normedProduct K E E) E) (X (rzero (ring K))))) (rzero (ring K)) (line_at_its_start K E q z) (eq_trans (rel (ring K)) (S ((secondMap K (normedProduct K E E) E) (X (rzero (ring K))))) (S (gzero (vecs E))) (rzero (ring K)) (eq_map (el (vecs E)) (el (vecs (fieldNormed K))) (y. (S y)) ((secondMap K (normedProduct K E E) E) (X (rzero (ring K)))) (gzero (vecs E)) (run_start_last em K E complete W G z q r X C N i)) (linear_zero K E (fieldNormed K) S l)))))) ;
-Schema segment_center_end (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (q : (el (vecs E))) (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) (X : (Path K (normedProduct K (normedProduct K E E) E))) (C : (rel (ring K))) (N : (rel (ring K))) (i : (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E (gzero (vecs E)) q) r X C N)) : (Id (el (vecs E)) ((secondMap K (normedProduct K E E) E) r) (G q)) :=
-  (eq_trans (el (vecs E)) ((secondMap K (normedProduct K E E) E) r) ((secondMap K (normedProduct K E E) E) (X (rone (ring K)))) (G q) (eq_sym (el (vecs E)) ((secondMap K (normedProduct K E E) E) (X (rone (ring K)))) ((secondMap K (normedProduct K E E) E) r) (eq_map (el (vecs (normedProduct K (normedProduct K E E) E))) (el (vecs E)) (y. ((secondMap K (normedProduct K E E) E) y)) (X (rone (ring K))) r (snd (fst (fst i))))) (eq_trans (el (vecs E)) ((secondMap K (normedProduct K E E) E) (X (rone (ring K)))) ((lineThrough K E ((secondMap K (normedProduct K E E) E) (X (rzero (ring K)))) (G q)) (rone (ring K))) (G q) (steady_through em K (normedProduct K (normedProduct K E E) E) E complete (secondMap K (normedProduct K E E) E) (second_bounded_linear K (normedProduct K E E) E) X (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X) C (fst (fst (snd (fst i)))) (fst (snd (snd (fst i)))) (G q) (fn (u : (rel (ring K))) => (fn (l : (fle K (rzero (ring K)) u)) => (fn (m : (fle K u (rone (ring K)))) => (eq_trans (el (vecs E)) ((secondMap K (normedProduct K E E) E) ((appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X) u)) (G ((statePlace K E) (X u))) (G q) (field_last K E G (X u)) (eq_map (el (vecs E)) (el (vecs E)) (y. (G y)) ((statePlace K E) (X u)) q (eq_trans (el (vecs E)) ((statePlace K E) (X u)) ((lineThrough K E q (gzero (vecs E))) u) q (run_place em K E complete W G (gzero (vecs E)) q r X C N i u l m) (eq_trans (el (vecs E)) ((lineThrough K E q (gzero (vecs E))) u) (gadd (vecs E) q (gzero (vecs E))) q (eq_map (el (vecs E)) (el (vecs E)) (y. (gadd (vecs E) q y)) (scaled E u (gzero (vecs E))) (gzero (vecs E)) (scaled_zero K E u)) (group_zero_right (vecs E) q)))))))) (rone (ring K)) (fst (fzero_lt_one K)) (fle_refl K (rone (ring K)))) (eq_trans (el (vecs E)) ((lineThrough K E ((secondMap K (normedProduct K E E) E) (X (rzero (ring K)))) (G q)) (rone (ring K))) (gadd (vecs E) ((secondMap K (normedProduct K E E) E) (X (rzero (ring K)))) (G q)) (G q) (line_at_one K E ((secondMap K (normedProduct K E E) E) (X (rzero (ring K)))) (G q)) (eq_trans (el (vecs E)) (gadd (vecs E) ((secondMap K (normedProduct K E E) E) (X (rzero (ring K)))) (G q)) (gadd (vecs E) (gzero (vecs E)) (G q)) (G q) (eq_map (el (vecs E)) (el (vecs E)) (y. (gadd (vecs E) y (G q))) ((secondMap K (normedProduct K E E) E) (X (rzero (ring K)))) (gzero (vecs E)) (run_start_last em K E complete W G (gzero (vecs E)) q r X C N i)) (gzero_left (vecs E) (G q)))))) ;
+Schema field_first (E : NormedSpace K) (G : Fun K E E) (p : Vec (normedProduct K (normedProduct K E E) E))
+    : (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) ((segmentField K E G) p) =_E 0_E :=
+  calc (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) ((segmentField K E G) p)
+    =_E (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (vpair K (normedProduct K E E) E ((segmentPart K E) p) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p))
+        by (pair_value K
+          (normedProduct K (normedProduct K E E) E)
+          (normedProduct K E E)
+          E
+          (segmentPart K E)
+          (mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E))
+          p) in Vec (normedProduct K (normedProduct K E E) E)
+    =_E (firstMap K E E) ((segmentPart K E) p)
+        by (eq_map (Vec (normedProduct K E E)) (Vec E) (z. (firstMap K E E) z)
+          ((firstMap K (normedProduct K E E) E)
+            (vpair K (normedProduct K E E) E ((segmentPart K E) p)
+              ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p)))
+          ((segmentPart K E) p)
+          (first_of_pair K (normedProduct K E E) E ((segmentPart K E) p) (G ((statePlace K E) p))))
+    =_E 0_E
+        by (first_of_pair K E E 0_E
+          ((mapAfter K
+             (normedProduct K (normedProduct K E E) E)
+             (normedProduct K E E)
+             E
+             (firstMap K E E)
+             (firstMap K (normedProduct K E E) E))
+            p)) ;
+Schema field_place (E : NormedSpace K) (G : Fun K E E) (p : Vec (normedProduct K (normedProduct K E E) E))
+    : (statePlace K E) ((segmentField K E G) p) =_E (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) p :=
+  calc (statePlace K E) ((segmentField K E G) p)
+    =_E (statePlace K E) (vpair K (normedProduct K E E) E ((segmentPart K E) p) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p))
+        by (pair_value K
+          (normedProduct K (normedProduct K E E) E)
+          (normedProduct K E E)
+          E
+          (segmentPart K E)
+          (mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E))
+          p) in Vec (normedProduct K (normedProduct K E E) E)
+    =_E (secondMap K E E) ((segmentPart K E) p)
+        by (eq_map (Vec (normedProduct K E E)) (Vec E) (z. (secondMap K E E) z)
+          ((firstMap K (normedProduct K E E) E)
+            (vpair K (normedProduct K E E) E ((segmentPart K E) p)
+              ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p)))
+          ((segmentPart K E) p)
+          (first_of_pair K (normedProduct K E E) E ((segmentPart K E) p) (G ((statePlace K E) p))))
+    =_E (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) p
+        by (second_of_pair K E E 0_E
+          ((mapAfter K
+             (normedProduct K (normedProduct K E E) E)
+             (normedProduct K E E)
+             E
+             (firstMap K E E)
+             (firstMap K (normedProduct K E E) E))
+            p)) ;
+Schema field_last (E : NormedSpace K) (G : Fun K E E) (p : Vec (normedProduct K (normedProduct K E E) E))
+    : (secondMap K (normedProduct K E E) E) ((segmentField K E G) p) =_E G ((statePlace K E) p) :=
+  calc (secondMap K (normedProduct K E E) E) ((segmentField K E G) p)
+    =_E (secondMap K (normedProduct K E E) E) (vpair K (normedProduct K E E) E ((segmentPart K E) p) ((mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E)) p))
+        by (pair_value K
+          (normedProduct K (normedProduct K E E) E)
+          (normedProduct K E E)
+          E
+          (segmentPart K E)
+          (mapAfter K (normedProduct K (normedProduct K E E) E) E E G (statePlace K E))
+          p) in Vec (normedProduct K (normedProduct K E E) E)
+    =_E G ((statePlace K E) p)
+        by second_of_pair K (normedProduct K E E) E ((segmentPart K E) p) (G ((statePlace K E) p)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema still_through (E F : NormedSpace K) (complete : SupremumLaw K) (L : Fun K E F) (l : BoundedLinear K E F L)
+    (X Y : Path K E) (C : Scalar) (C0 : 0 <= C) (ve : HasVelocity K E X Y 0 1 C)
+    (e : (Forall (u : Scalar) (i : 0 <= u) (j : u <= 1) -> L (Y u) =_F 0_F)) (u : Scalar) (l' : 0 <= u) (m : u <= 1)
+    : L (X u) =_F L (X 0) :=
+  (exists_elim
+    (B. b. (still_path em K F complete (pathThrough K E F L X) (pathThrough K E F L Y) 1 (B * C)
+        (fmul_nonneg K B C (fst (fst b)) C0)
+        (velocity_linear K E F L (fst l) B (fst (fst b)) (snd b) X Y 0 1 C ve)
+        e
+        u
+        l'
+        m))
+    (snd l)) ;
+Schema steady_through (E F : NormedSpace K) (complete : SupremumLaw K) (L : Fun K E F) (l : BoundedLinear K E F L)
+    (X Y : Path K E) (C : Scalar) (C0 : 0 <= C) (ve : HasVelocity K E X Y 0 1 C) (z : Vec F)
+    (e : (Forall (u : Scalar) (i : 0 <= u) (j : u <= 1) -> L (Y u) =_F z)) (u : Scalar) (l' : 0 <= u) (m : u <= 1)
+    : L (X u) =_F (lineThrough K F (L (X 0)) z) u :=
+  (exists_elim
+    (B. b. (steady_line em K F complete (pathThrough K E F L X) (pathThrough K E F L Y) 1 (B * C)
+        (fmul_nonneg K B C (fst (fst b)) C0)
+        (velocity_linear K E F L (fst l) B (fst (fst b)) (snd b) X Y 0 1 C ve)
+        z
+        e
+        u
+        l'
+        m))
+    (snd l)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema first_part_linear (E : NormedSpace K)
+    : BoundedLinear K (normedProduct K (normedProduct K E E) E) E (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) :=
+  (linear_after_linear K
+    (normedProduct K (normedProduct K E E) E)
+    (normedProduct K E E)
+    E
+    (firstMap K E E)
+    (firstMap K (normedProduct K E E) E)
+    (first_bounded_linear K E E)
+    (first_bounded_linear K (normedProduct K E E) E)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (z : (el (vecs E))) (q : (el (vecs E))) (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) (X : (Path K (normedProduct K (normedProduct K E E) E))) (C : (rel (ring K))) (N : (rel (ring K))) (i : (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E z q) r X C N)) ;
+open normed_signs K ;
+
+Schema run_first (u : Scalar) (l' : 0 <= u) (m : u <= 1)
+    : (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (X u) =_E z :=
+  calc (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (X u)
+    =_E (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (X 0)
+        by (still_through em K
+          (normedProduct K (normedProduct K E E) E)
+          E
+          complete
+          (mapAfter K
+            (normedProduct K (normedProduct K E E) E)
+            (normedProduct K E E)
+            E
+            (firstMap K E E)
+            (firstMap K (normedProduct K E E) E))
+          (first_part_linear K E)
+          X
+          (appliedTo K
+            (normedProduct K (normedProduct K E E) E)
+            (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+            X)
+          C
+          (fst (fst (snd (fst i))))
+          (fst (snd (snd (fst i))))
+          (fn (u : Scalar) (l : 0 <= u) (m : u <= 1) => field_first K E G (X u))
+          u
+          l'
+          m)
+        at (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (X u)
+    =_E (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (startState K E z q)
+        by fst (fst (fst i)) in Vec (normedProduct K (normedProduct K E E) E)
+    =_E z                                                             by first_of_state K E z q 0_E ;
+Schema run_place (u : Scalar) (l' : 0 <= u) (m : u <= 1) : (statePlace K E) (X u) =_E (lineThrough K E q z) u :=
+  calc (statePlace K E) (X u)
+    =_E (lineThrough K E ((statePlace K E) (X 0)) z) u
+        by (steady_through em K
+          (normedProduct K (normedProduct K E E) E)
+          E
+          complete
+          (statePlace K E)
+          (place_linear K E)
+          X
+          (appliedTo K
+            (normedProduct K (normedProduct K E E) E)
+            (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+            X)
+          C
+          (fst (fst (snd (fst i))))
+          (fst (snd (snd (fst i))))
+          z
+          (fn (u : Scalar) (l : 0 <= u) (m : u <= 1) =>
+            (calc (statePlace K E) ((appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X) u)
+              =_E (mapAfter K (normedProduct K (normedProduct K E E) E) (normedProduct K E E) E (firstMap K E E) (firstMap K (normedProduct K E E) E)) (X u)  by field_place K E G (X u)
+              =_E z
+                  by run_first em K E complete W G z q r X C N i u l m))
+          u
+          l'
+          m)
+    =_E (lineThrough K E q z) u
+        by (eq_map (Vec E) (Vec E) (p. (lineThrough K E p z) u) ((statePlace K E) (X 0)) q
+          (calc (statePlace K E) (X 0)
+            =_E (statePlace K E) (startState K E z q)
+                by fst (fst (fst i)) in Vec (normedProduct K (normedProduct K E E) E)
+            =_E q                                      by place_of_state K E z q 0_E)) ;
+Schema run_inside (u : Scalar) (l' : 0 <= u) (m : u <= 1) : W ((lineThrough K E q z) u) :=
+  (transport (Vec E) (p. W p) ((statePlace K E) (X u)) ((lineThrough K E q z) u)
+    (run_place em K E complete W G z q r X C N i u l' m)
+    ((((snd i) u) l') m)) ;
+Schema run_start_last : (secondMap K (normedProduct K E E) E) (X 0) =_E 0_E :=
+  calc (secondMap K (normedProduct K E E) E) (X 0)
+    =_E (secondMap K (normedProduct K E E) E) (startState K E z q)
+        by fst (fst (fst i)) in Vec (normedProduct K (normedProduct K E E) E)
+    =_E 0_E
+        by second_of_pair K (normedProduct K E E) E (vpair K E E z q) 0_E ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema line_at_one (E : NormedSpace K) (q z : Vec E) : (lineThrough K E q z) 1 =_E q +_E z :=
+  eq_map (Vec E) (Vec E) (y. q +_E y) (1 \Scaling_E z) z (one_scaled K E z) ;
+Schema last_bounded (E : NormedSpace K) (S : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) S)
+    (B : Scalar) (B0 : 0 <= B) (b : BoundedBy K E (fieldNormed K) S B)
+    : BoundedBy K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) B :=
+  (fn (p : Vec (normedProduct K (normedProduct K E E) E)) =>
+    (fle_trans K
+      (norm (fieldNormed K)
+        ((mapAfter K
+           (normedProduct K (normedProduct K E E) E)
+           E
+           (fieldNormed K)
+           S
+           (secondMap K (normedProduct K E E) E))
+          p))
+      (B * |(secondMap K (normedProduct K E E) E) p|_E)
+      (B * norm (normedProduct K (normedProduct K E E) E) p)
+      (b ((secondMap K (normedProduct K E E) E) p))
+      (fmul_le K
+        (|(secondMap K (normedProduct K E E) E) p|_E)
+        (norm (normedProduct K (normedProduct K E E) E) p)
+        B
+        B0
+        (second_norm_le K (normedProduct K E E) E p)))) ;
+Schema last_linear (E : NormedSpace K) (S : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) S)
+    (B : Scalar) (B0 : 0 <= B) (b : BoundedBy K E (fieldNormed K) S B)
+    : IsLinear K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) :=
+  (linear_compose K
+    (normedProduct K (normedProduct K E E) E)
+    E
+    (fieldNormed K)
+    S
+    (secondMap K (normedProduct K E E) E)
+    l
+    (second_linear K (normedProduct K E E) E)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (z : (el (vecs E))) (q : (el (vecs E))) (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) (X : (Path K (normedProduct K (normedProduct K E E) E))) (C : (rel (ring K))) (N : (rel (ring K))) (i : (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E z q) r X C N)) ;
+open normed_signs K ;
+
+Schema run_rate (S : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) S) (B : Scalar) (B0 : 0 <= B)
+    (b : BoundedBy K E (fieldNormed K) S B) (f : Fun K E (fieldNormed K)) (D : MapField K E E (fieldNormed K))
+    (d : IsDerivativeField K E (fieldNormed K) W f D) (g : (Forall (x : Vec E) (m : W x) -> S (G x) = (D x) z))
+    : SamePath K (fieldNormed K) (pathThrough K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (mapAfter K (normedProduct K (normedProduct K E E) E) E (fieldNormed K) S (secondMap K (normedProduct K E E) E)) (appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X)) (fn (u : Scalar) => (D ((lineThrough K E q z) u)) z) 0 1 :=
+  (fn (u : Scalar) (l' : 0 <= u) (m : u <= 1) =>
+    (eq_trans (Vec (fieldNormed K))
+      ((pathThrough K
+         (normedProduct K (normedProduct K E E) E)
+         (fieldNormed K)
+         (mapAfter K
+           (normedProduct K (normedProduct K E E) E)
+           E
+           (fieldNormed K)
+           S
+           (secondMap K (normedProduct K E E) E))
+         (appliedTo K
+           (normedProduct K (normedProduct K E E) E)
+           (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+           X))
+        u)
+      (S (G ((lineThrough K E q z) u)))
+      ((fn (u : Scalar) => (D ((lineThrough K E q z) u)) z) u)
+      (eq_map (Vec E) (Vec (fieldNormed K)) (p. S p)
+        ((secondMap K (normedProduct K E E) E)
+          ((appliedTo K
+             (normedProduct K (normedProduct K E E) E)
+             (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+             X)
+            u))
+        (G ((lineThrough K E q z) u))
+        (calc (secondMap K (normedProduct K E E) E) ((appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X) u)
+          =_E G ((statePlace K E) (X u))   by field_last K E G (X u)
+          =_E G ((lineThrough K E q z) u)  by run_place em K E complete W G z q r X C N i u l' m))
+      ((g ((lineThrough K E q z) u)) (run_inside em K E complete W G z q r X C N i u l' m)))) ;
+Schema values_slope (f : Fun K E (fieldNormed K)) (D : MapField K E E (fieldNormed K))
+    (d : IsDerivativeField K E (fieldNormed K) W f D)
+    : HasSlope K (fieldNormed K) (pathThrough K E (fieldNormed K) f (lineThrough K E q z)) (fn (u : Scalar) => (D ((lineThrough K E q z) u)) z) 0 1 :=
+  (fn (u : Scalar) (l : 0 <= u) (m : u <= 1) =>
+    (slope_through K E (fieldNormed K) f (lineThrough K E q z) u (D ((lineThrough K E q z) u))
+      (fst ((d ((lineThrough K E q z) u)) (run_inside em K E complete W G z q r X C N i u l m)))
+      (snd ((d ((lineThrough K E q z) u)) (run_inside em K E complete W G z q r X C N i u l m)))
+      z
+      (line_derivative K E q z u))) ;
+Schema segment_difference (S : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) S) (B : Scalar)
+    (B0 : 0 <= B) (b : BoundedBy K E (fieldNormed K) S B) (f : Fun K E (fieldNormed K))
+    (D : MapField K E E (fieldNormed K)) (d : IsDerivativeField K E (fieldNormed K) W f D)
+    (g : (Forall (x : Vec E) (m : W x) -> S (G x) = (D x) z))
+    : f ((lineThrough K E q z) 1) - S ((secondMap K (normedProduct K E E) E) (X 1)) = f ((lineThrough K E q z) 0) - S ((secondMap K (normedProduct K E E) E) (X 0)) :=
+  (still_path em K (fieldNormed K) complete
+    (pathDifference K (fieldNormed K)
+      (pathThrough K E (fieldNormed K) f (lineThrough K E q z))
+      (pathThrough K
+        (normedProduct K (normedProduct K E E) E)
+        (fieldNormed K)
+        (mapAfter K
+          (normedProduct K (normedProduct K E E) E)
+          E
+          (fieldNormed K)
+          S
+          (secondMap K (normedProduct K E E) E))
+        X))
+    (pathDifference K (fieldNormed K)
+      (fn (u : Scalar) => (D ((lineThrough K E q z) u)) z)
+      (pathThrough K
+        (normedProduct K (normedProduct K E E) E)
+        (fieldNormed K)
+        (mapAfter K
+          (normedProduct K (normedProduct K E E) E)
+          E
+          (fieldNormed K)
+          S
+          (secondMap K (normedProduct K E E) E))
+        (appliedTo K
+          (normedProduct K (normedProduct K E E) E)
+          (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+          X)))
+    1
+    (aboveTwice K (B * N) + B * C)
+    (fadd_nonneg K (aboveTwice K (B * N)) (B * C)
+      (fst (above_twice_pos K (B * N) (fmul_nonneg K B N B0 (snd (fst (snd (fst i)))))))
+      (fmul_nonneg K B C B0 (fst (fst (snd (fst i))))))
+    (velocity_difference K (fieldNormed K)
+      (pathThrough K E (fieldNormed K) f (lineThrough K E q z))
+      (fn (u : Scalar) => (D ((lineThrough K E q z) u)) z)
+      (pathThrough K
+        (normedProduct K (normedProduct K E E) E)
+        (fieldNormed K)
+        (mapAfter K
+          (normedProduct K (normedProduct K E E) E)
+          E
+          (fieldNormed K)
+          S
+          (secondMap K (normedProduct K E E) E))
+        X)
+      (pathThrough K
+        (normedProduct K (normedProduct K E E) E)
+        (fieldNormed K)
+        (mapAfter K
+          (normedProduct K (normedProduct K E E) E)
+          E
+          (fieldNormed K)
+          S
+          (secondMap K (normedProduct K E E) E))
+        (appliedTo K
+          (normedProduct K (normedProduct K E E) E)
+          (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+          X))
+      0
+      1
+      (aboveTwice K (B * N))
+      (B * C)
+      (velocity_from_slope em K (fieldNormed K) complete
+        (pathThrough K E (fieldNormed K) f (lineThrough K E q z))
+        (fn (u : Scalar) => (D ((lineThrough K E q z) u)) z)
+        0
+        1
+        (values_slope em K E complete W G z q r X C N i f D d)
+        (B * N)
+        (fmul_nonneg K B N B0 (snd (fst (snd (fst i)))))
+        (speed_same K (fieldNormed K)
+          (pathThrough K
+            (normedProduct K (normedProduct K E E) E)
+            (fieldNormed K)
+            (mapAfter K
+              (normedProduct K (normedProduct K E E) E)
+              E
+              (fieldNormed K)
+              S
+              (secondMap K (normedProduct K E E) E))
+            (appliedTo K
+              (normedProduct K (normedProduct K E E) E)
+              (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+              X))
+          (fn (u : Scalar) => (D ((lineThrough K E q z) u)) z)
+          0
+          1
+          (run_rate em K E complete W G z q r X C N i S l B B0 b f D d g)
+          (B * N)
+          (speed_linear K
+            (normedProduct K (normedProduct K E E) E)
+            (fieldNormed K)
+            (mapAfter K
+              (normedProduct K (normedProduct K E E) E)
+              E
+              (fieldNormed K)
+              S
+              (secondMap K (normedProduct K E E) E))
+            (last_linear K E S l B B0 b)
+            B
+            B0
+            (last_bounded K E S l B B0 b)
+            (appliedTo K
+              (normedProduct K (normedProduct K E E) E)
+              (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+              X)
+            0
+            1
+            N
+            (snd (snd (snd (fst i)))))))
+      (velocity_linear K
+        (normedProduct K (normedProduct K E E) E)
+        (fieldNormed K)
+        (mapAfter K
+          (normedProduct K (normedProduct K E E) E)
+          E
+          (fieldNormed K)
+          S
+          (secondMap K (normedProduct K E E) E))
+        (last_linear K E S l B B0 b)
+        B
+        B0
+        (last_bounded K E S l B B0 b)
+        X
+        (appliedTo K
+          (normedProduct K (normedProduct K E E) E)
+          (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+          X)
+        0
+        1
+        C
+        (fst (snd (snd (fst i))))))
+    (fn (u : Scalar) (l' : 0 <= u) (m : u <= 1) =>
+      (eq_trans (Vec (fieldNormed K))
+        ((pathDifference K (fieldNormed K)
+           (fn (u : Scalar) => (D ((lineThrough K E q z) u)) z)
+           (pathThrough K
+             (normedProduct K (normedProduct K E E) E)
+             (fieldNormed K)
+             (mapAfter K
+               (normedProduct K (normedProduct K E E) E)
+               E
+               (fieldNormed K)
+               S
+               (secondMap K (normedProduct K E E) E))
+             (appliedTo K
+               (normedProduct K (normedProduct K E E) E)
+               (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+               X)))
+          u)
+        ((fn (u : Scalar) => (D ((lineThrough K E q z) u)) z) u - (fn (u : Scalar) => (D ((lineThrough K E q z) u)) z) u)
+        (gzero (vecs (fieldNormed K)))
+        (eq_map Scalar Scalar
+          (y. (fn (u : Scalar) => (D ((lineThrough K E q z) u)) z) u - y)
+          ((pathThrough K
+             (normedProduct K (normedProduct K E E) E)
+             (fieldNormed K)
+             (mapAfter K
+               (normedProduct K (normedProduct K E E) E)
+               E
+               (fieldNormed K)
+               S
+               (secondMap K (normedProduct K E E) E))
+             (appliedTo K
+               (normedProduct K (normedProduct K E E) E)
+               (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+               X))
+            u)
+          ((fn (u : Scalar) => (D ((lineThrough K E q z) u)) z) u)
+          ((((run_rate em K E complete W G z q r X C N i S l B B0 b f D d g) u) l') m))
+        (group_neg_right Group ((fn (u : Scalar) => (D ((lineThrough K E q z) u)) z) u))))
+    1
+    (fst (fzero_lt_one K))
+    (fle_refl K 1)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema numbers_apart (x s y : Scalar) (e : x - s = y - 0) : x = y + s :=
+  calc x
+    = x - s + s  by algebra
+    = y - 0 + s  by e
+    = y + s  by algebra ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (G : (Fun K E E)) (z : (el (vecs E))) (q : (el (vecs E))) (r : (el (vecs (normedProduct K (normedProduct K E E) E)))) (X : (Path K (normedProduct K (normedProduct K E E) E))) (C : (rel (ring K))) (N : (rel (ring K))) (i : (IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (rzero (ring K)) (rone (ring K)) (startState K E z q) r X C N)) ;
+open normed_signs K ;
+
+Schema segment_value (S : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) S) (B : Scalar) (B0 : 0 <= B)
+    (b : BoundedBy K E (fieldNormed K) S B) (f : Fun K E (fieldNormed K)) (D : MapField K E E (fieldNormed K))
+    (d : IsDerivativeField K E (fieldNormed K) W f D) (g : (Forall (x : Vec E) (m : W x) -> S (G x) = (D x) z))
+    : f (q +_E z) = f q + S ((secondMap K (normedProduct K E E) E) r) :=
+  (numbers_apart K (f (q +_E z))
+    (S ((secondMap K (normedProduct K E E) E) r))
+    (f q)
+    (calc f (q +_E z) - S ((secondMap K (normedProduct K E E) E) r)
+      = f ((lineThrough K E q z) 1) - S ((secondMap K (normedProduct K E E) E) (X 1))
+          by sym (eq_map2 (Vec E)
+            (Vec (normedProduct K (normedProduct K E E) E))
+            Scalar
+            (x. y. f x - S ((secondMap K (normedProduct K E E) E) y))
+            ((lineThrough K E q z) 1)
+            (q +_E z)
+            (X 1)
+            r
+            (line_at_one K E q z)
+            (snd (fst (fst i))))
+      = f ((lineThrough K E q z) 0) - S ((secondMap K (normedProduct K E E) E) (X 0))
+          by segment_difference em K E complete W G z q r X C N i S l B B0 b f D d g
+      = f q - 0
+          by (eq_map2 (Vec E) Scalar Scalar (x. y. f x - y) ((lineThrough K E q z) 0) q
+            (S ((secondMap K (normedProduct K E E) E) (X 0)))
+            0
+            (line_start K E q z)
+            (calc S ((secondMap K (normedProduct K E E) E) (X 0))
+              = S 0_E
+                  by (eq_map (Vec E) (Vec (fieldNormed K)) (y. S y)
+                    ((secondMap K (normedProduct K E E) E) (X 0))
+                    0_E
+                    (run_start_last em K E complete W G z q r X C N i))
+                  at S ((secondMap K (normedProduct K E E) E) (X 0))
+              = 0      by linear_zero K E (fieldNormed K) S l)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema segment_center_end (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E)) (G : Fun K E E)
+    (q : Vec E) (r : Vec (normedProduct K (normedProduct K E E) E))
+    (X : Path K (normedProduct K (normedProduct K E E) E)) (C N : Scalar)
+    (i : IsRun K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) 0 1 (startState K E 0_E q) r X C N)
+    : (secondMap K (normedProduct K E E) E) r =_E G q :=
+  calc (secondMap K (normedProduct K E E) E) r
+    =_E (secondMap K (normedProduct K E E) E) (X 1)
+        by sym (eq_map
+          (Vec (normedProduct K (normedProduct K E E) E))
+          (Vec E)
+          (y. (secondMap K (normedProduct K E E) E) y)
+          (X 1)
+          r
+          (snd (fst (fst i)))) at (secondMap K (normedProduct K E E) E) r
+    =_E (lineThrough K E ((secondMap K (normedProduct K E E) E) (X 0)) (G q)) 1
+        by (steady_through em K
+          (normedProduct K (normedProduct K E E) E)
+          E
+          complete
+          (secondMap K (normedProduct K E E) E)
+          (second_bounded_linear K (normedProduct K E E) E)
+          X
+          (appliedTo K
+            (normedProduct K (normedProduct K E E) E)
+            (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G))
+            X)
+          C
+          (fst (fst (snd (fst i))))
+          (fst (snd (snd (fst i))))
+          (G q)
+          (fn (u : Scalar) (l : 0 <= u) (m : u <= 1) =>
+            (calc (secondMap K (normedProduct K E E) E) ((appliedTo K (normedProduct K (normedProduct K E E) E) (fixedMaps K (normedProduct K (normedProduct K E E) E) (segmentField K E G)) X) u)
+              =_E G ((statePlace K E) (X u))  by field_last K E G (X u)
+              =_E G q
+                  by (calc (statePlace K E) (X u)
+                    =_E (lineThrough K E q 0_E) u  by run_place em K E complete W G 0_E q r X C N i u l m
+                    =_E q +_E 0_E
+                        by eq_map (Vec E) (Vec E) (y. q +_E y) (u \Scaling_E 0_E) 0_E (scaled_zero K E u)
+                    =_E q                          by group_zero_right (vecs E) q)))
+          1
+          (fst (fzero_lt_one K))
+          (fle_refl K 1))
+    =_E (secondMap K (normedProduct K E E) E) (X 0) +_E G q
+        by line_at_one K E ((secondMap K (normedProduct K E E) E) (X 0)) (G q)
+    =_E 0_E +_E G q
+        by run_start_last em K E complete W G 0_E q r X C N i
+    =_E G q                                                           by gzero_left (vecs E) (G q) ;
+
+End ;

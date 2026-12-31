@@ -1,0 +1,85 @@
+# texts/integration/kernel_over_times.obt
+# The integral over all times of a family of kernels P(t, y, u) >= 0, tested with functions. Prepared for the kernel of the resolvent in chapter 6 of the author's thesis on
+# Schroedinger operators (#19); there P(t, y, u) is the kernel of e^(-t(H + M)).
+#
+# f >= 0 is a bounded continuous function, k(t, y) is the integral of P(t, y, u) f(u) over u, and A(y) is the integral of e^(-ct) k(t, y) over all times t > 0.
+#   averages_bounded     0 <= k(t, y) <= D, if f <= D and P(t, y, .) lies below a function with the integral 1
+#   averages_over_time   there is such a function A
+#   kernel_of_averages   A(y) is the integral of G(y, u) f(u) over u, where G(y, u) is the integral of e^(-ct) P(t, y, u) over all times
+#   averages_tested      the integral of w A is the integral of e^(-ct) a(t) over all times, where a(t) is the integral of w(y) k(t, y) over y
+use "later_measurable.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) (uq : UniqueChoice (XYPairs (rel (ring K)) (el (vecs F))) (rel (ring K)))
+  (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (el (vecs F))))) (cl : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K)))
+  (ux : UniqueChoice (rel (ring K)) (rel (ring K))) (uf : UniqueChoice (el (vecs F)) (rel (ring K)))
+  (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (c : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Pt := (XYPairs Scalar (Vec F)) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => (IsBump K F f)) ;
+let Bump2 := (fn (f : NumFun K Pt) => (IsBump K (normedProduct K (fieldNormed K) F) f)) ;
+let I2 := (fn (f : NumFun K Pt) => (iterated K Scalar (Vec F) I J f)) ;
+let laws := (line_integral_laws em K complete I v) ;
+let w2 := (bump_product K (fieldNormed K) F I (line_integral_laws em K complete I v) J T) ;
+Schema time_integral_scaled_right (q : (Pi (t : Scalar) -> Scalar)) (m g : Scalar) (o : IsTimeIntegral K I d c q g) : IsTimeIntegral K I d c (fn (t : Scalar) => q t * m) (g * m) :=
+  (transport (z. IsTimeIntegral K I d c (fn (t : Scalar) => q t * m) z) (rmul_comm m g)
+    (integral_is_same em complete laws (time_integral_multiple em complete v cl un ux i c0 m o) (fn (s : Scalar) => (calc d (|c * s|) * (m * q (|s|)) = d (|c * s|) * (q (|s|) * m) by algebra)))) ;
+# ---- a family h times a fixed function w >= 0 ----
+Section (h : (Pi (t : (rel (ring K))) -> NumFun K (el (vecs F)))) (hc : ContinuousAfterStart K F h) (hb : BoundedAfter K F h) (h0 : (Forall (t : (rel (ring K))) (t0 : 0 < t) (y : (el (vecs F))) -> 0 <= (h t) y))
+  (w : NumFun K (el (vecs F))) (w0 : (Forall (y : (el (vecs F))) -> 0 <= w y)) (wc : IsContinuousMap K F (fieldNormed K) w) (D : (rel (ring K))) (wb : (Forall (y : (el (vecs F))) -> |w y| <= D)) ;
+Schema weighted_family_measurable : IsMeasurable K Pt Bump2 I2 (laterPairs K F d c (fn (t : Scalar) (y : Vec F) => (h t) y * w y)) :=
+  (measurable_same em complete w2
+    (measurable_product em K complete Pt Bump2 I2 w2 cp un uq (bump_products (normedProduct K Line F)) (laterPairs K F d c h) (later_pairs_measurable em complete v T uq cp un ux i c0 hc hb)
+      (fn (p : Pt) => w (snd p)) (continuous_second_measurable em complete laws T cp un ux uq wc wb))
+    (fn (p : Pt) => (calc (d (|c * fst p|) * (h (|fst p|)) (snd p)) * w (snd p) = d (|c * fst p|) * ((h (|fst p|)) (snd p) * w (snd p)) by algebra))) ;
+Schema weighted_family_exchanged (a : (Pi (t : Scalar) -> Scalar)) (j : (Forall (t : Scalar) (t0 : 0 < t) -> IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => (h t) y * w y) (a t))) (g : Scalar) (o : IsTimeIntegral K I d c a g)
+  (N : (Pi (y : Vec F) -> prop)) (null : IsNull K (Vec F) BumpF J N) (B : NumFun K (Vec F)) (b : (Forall (y : Vec F) (n : Not (N y)) -> IsTimeIntegral K I d c (fn (t : Scalar) => (h t) y) (B y))) : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => B y * w y) g :=
+  (exists_elim (A. q. (exists_elim (N'. m. (integral_is_same_outside em complete T (null_or T null (fst m)) (fst q)
+      (fn (y : Vec F) (n : Not (Or (N y) (N' y))) => (time_integral_unique em complete v cl un ux i c0 ((snd m) y (fn (k : N' y) => n (or_right k)))
+        (time_integral_scaled_right em complete v T up uq cp cl un ux uf i c0 (w y) (b y (fn (k : N y) => n (or_left k)))))))) (snd q)))
+    (exchanged_with_time em complete v T up uq cp cl un ux uf i c0 (fn (t : Scalar) (t0 : 0 < t) (y : Vec F) => fmul_nonneg (h0 t t0 y) (w0 y))
+      (weighted_family_measurable em complete v T up uq cp cl un ux uf i c0 hc hb h0 w0 wc wb) j o)) ;
+End ;
+# ---- the integrals A(y) of k(t, y) over all times ----
+Section (P Q : (Pi (t : (rel (ring K))) (y : (el (vecs F))) -> NumFun K (el (vecs F)))) (f : NumFun K (el (vecs F))) (D : (rel (ring K))) (k : (Pi (t : (rel (ring K))) -> NumFun K (el (vecs F))))
+  (P0 : (Forall (t : (rel (ring K))) (t0 : 0 < t) (y u : (el (vecs F))) -> 0 <= (P t y) u)) (PQ : (Forall (t : (rel (ring K))) (t0 : 0 < t) (y u : (el (vecs F))) -> (P t y) u <= (Q t y) u))
+  (Q1 : (Forall (t : (rel (ring K))) (t0 : 0 < t) (y : (el (vecs F))) -> IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J (Q t y) 1))
+  (f0 : (Forall (u : (el (vecs F))) -> 0 <= f u)) (fD : (Forall (u : (el (vecs F))) -> f u <= D))
+  (jk : (Forall (t : (rel (ring K))) (t0 : 0 < t) (y : (el (vecs F))) -> IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J (fn (u : (el (vecs F))) => (P t y) u * f u) ((k t) y))) ;
+Schema averages_nonneg (t : Scalar) (t0 : 0 < t) (y : Vec F) : 0 <= (k t) y :=
+  (integral_is_nonneg em complete T (jk t t0 y) (fn (u : Vec F) => fmul_nonneg (P0 t t0 y u) (f0 u))) ;
+Schema averages_below (t : Scalar) (t0 : 0 < t) (y : Vec F) : (k t) y <= D :=
+  (fle_eq refl (calc D * 1 = D by algebra) (integral_is_monotone em complete T (jk t t0 y)
+    (integral_is_multiple em complete T D (Q1 t t0 y))
+    (fn (u : Vec F) => (calc (P t y) u * f u <= (P t y) u * D by fmul_le (P0 t t0 y u) (fD u) = D * (P t y) u by algebra
+      <= D * (Q t y) u by fmul_le (fle_trans (f0 u) (fD u)) (PQ t t0 y u))))) ;
+Schema averages_bounded (t : Scalar) (t0 : 0 < t) (y : Vec F) : |(k t) y| <= D :=
+  (fle_eq (eq_sym (fabs_of_nonneg (averages_nonneg em complete v T up uq cp cl un ux uf i c0 P0 PQ Q1 f0 fD jk t0))) refl
+    (averages_below em complete v T up uq cp cl un ux uf i c0 P0 PQ Q1 f0 fD jk t0 y)) ;
+Schema averages_bounded_after : BoundedAfter K F k :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_intro D (fn (t : Scalar) (l : e <= t) (y : Vec F) => averages_bounded em complete v T up uq cp cl un ux uf i c0 P0 PQ Q1 f0 fD jk (flt_le_trans e0 l)))) ;
+Schema average_continuous_later (kc : ContinuousAfterStart K F k) (y : Vec F) : ContinuousLater K (fn (t : Scalar) => (k t) y) :=
+  (fn (t : Scalar) (t0 : 0 < t) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. o. (norm_within_intro (fst o) (fn (s : Scalar) (l : |s - t| < r) =>
+      (fle_lt_trans ((snd o) s y l (fle_lt_trans (fle_of_eq self_distance) (fst o))) (fhalf_less e0)))))
+    (kc t t0 y (half * e) (fhalf_of_pos e0)))) ;
+Schema averages_over_time (kc : ContinuousAfterStart K F k) : (Exists (A : NumFun K (Vec F)) * (Forall (y : Vec F) -> IsTimeIntegral K I d c (fn (t : Scalar) => (k t) y) (A y))) :=
+  (uf (fn (y : Vec F) (z : Scalar) => IsTimeIntegral K I d c (fn (t : Scalar) => (k t) y) z) (fn (y : Vec F) => (exists_elim (g. o. (exists_intro g
+      (both o
+        (fn (z : Scalar) (m : IsTimeIntegral K I d c (fn (t : Scalar) => (k t) y) z) => time_integral_unique em complete v cl un ux i c0 m o))))
+    (time_integral_exists em K complete I v cl un ux d i c c0 (fn (t : Scalar) => (k t) y) (average_continuous_later em complete v T up uq cp cl un ux uf i c0 P0 PQ Q1 f0 fD jk kc) D
+      (fn (t : Scalar) (t0 : 0 < t) => averages_bounded em complete v T up uq cp cl un ux uf i c0 P0 PQ Q1 f0 fD jk t0))))) ;
+Schema nonneg_size (x B : Scalar) (x0 : 0 <= x) (l : x <= B) : |x| <= B := (fle_eq (eq_sym (fabs_of_nonneg x0)) refl l) ;
+# A(y) is the integral of G(y, u) f(u) over u, for the integrals G(y, u) of the kernels over all times. They need to exist for almost all u only.
+Schema kernel_of_averages (fc : IsContinuousMap K F (fieldNormed K) f) (y : Vec F) (Pc : ContinuousAfterStart K F (fn (t : Scalar) => P t y)) (Pb : BoundedAfter K F (fn (t : Scalar) => P t y)) (g : Scalar) (o : IsTimeIntegral K I d c (fn (t : Scalar) => (k t) y) g)
+  (N : (Pi (u : Vec F) -> prop)) (null : IsNull K (Vec F) BumpF J N) (G : NumFun K (Vec F)) (b : (Forall (u : Vec F) (n : Not (N u)) -> IsTimeIntegral K I d c (fn (t : Scalar) => (P t y) u) (G u))) : IntegralIs K (Vec F) BumpF J (fn (u : Vec F) => G u * f u) g :=
+  (weighted_family_exchanged em complete v T up uq cp cl un ux uf i c0 Pc Pb (fn (t : Scalar) (t0 : 0 < t) (u : Vec F) => P0 t t0 y u) f0 fc
+    (fn (u : Vec F) => nonneg_size em complete v T up uq cp cl un ux uf i c0 P0 PQ Q1 f0 fD jk (f0 u) (fD u)) (fn (t : Scalar) (t0 : 0 < t) => jk t t0 y) o null b) ;
+Schema averages_tested (kc : ContinuousAfterStart K F k) (w : NumFun K (Vec F)) (w0 : (Forall (y : Vec F) -> 0 <= w y)) (wc : IsContinuousMap K F (fieldNormed K) w) (B : Scalar) (wb : (Forall (y : Vec F) -> |w y| <= B))
+  (a : (Pi (t : Scalar) -> Scalar)) (j : (Forall (t : Scalar) (t0 : 0 < t) -> IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => (k t) y * w y) (a t))) (g : Scalar) (o : IsTimeIntegral K I d c a g)
+  (A : NumFun K (Vec F)) (b : (Forall (y : Vec F) -> IsTimeIntegral K I d c (fn (t : Scalar) => (k t) y) (A y))) : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => A y * w y) g :=
+  (weighted_family_exchanged em complete v T up uq cp cl un ux uf i c0 kc (averages_bounded_after em complete v T up uq cp cl un ux uf i c0 P0 PQ Q1 f0 fD jk)
+    (fn (t : Scalar) (t0 : 0 < t) (y : Vec F) => averages_nonneg em complete v T up uq cp cl un ux uf i c0 P0 PQ Q1 f0 fD jk t0) w0 wc wb j o (null_empty T) (fn (y : Vec F) (n : Not False) => b y)) ;
+End ;
+End ;

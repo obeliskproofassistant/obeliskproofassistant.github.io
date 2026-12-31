@@ -1,0 +1,218 @@
+# texts/functional_analysis/normal_parts.obt
+# A bounded normal operator is A + i B with commuting symmetric A and B, and such operators are carried to operators between 0 and 1.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): a step to Proposition 2.42.
+#
+# How to read the names (T' is the adjoint of T, i a number with i i = -1, and conj i = -i):
+#   mainPart T T'        (T + T')/2
+#   otherPart i T T'     -i (T - T')/2
+#   intoUnit w X          (w X + 1)/2
+# Proved, for an adjoint pair T, T' with T T' = T' T:
+# - parts_give_back: T = mainPart + i otherPart;
+# - parts_bounded: they are symmetric, and bounded if T is; parts_of_normal_commute: they commute;
+# - unit_exists: for each bounded symmetric X there are w and m with w m = 1 and 0 <= intoUnit w X <= 1; back_from_unit: X = m (2 intoUnit w X - 1).
+use "binary_digits.obt";
+use "digit_sums.obt";
+use "domain_limit.obt";
+use "adjoint_operator.obt";
+use "cyclic_parts.obt";
+use "resolvent_pair.obt";
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+Schema times_opposite (z a b : F) : z * (a - b) = (-z) * (b - a) := (calc z * (a - b) = (-z) * (b - a) by algebra) ;
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let half := (fhalf K) ;
+Schema four_shares (c q : Scalar) : c * q + c * q + (c * q + c * q) = (c + c + (c + c)) * q := (calc c * q + c * q + (c * q + c * q) = (c + c + (c + c)) * q by algebra) ;
+Schema unit_low (w m a q : Scalar) (w0 : 0 <= w) (e : w * m = 1) (h : fabs K a <= m * q) : 0 <= half * (w * a + q) :=
+  proof
+    have l : -(m * q) <= a by fle_eq K (-(m * q)) (-(m * q)) (-(-a)) a (refl (-(m * q))) (calc -(-a) = a by algebra) (fle_neg K (-a) (m * q) (fle_trans K (-a) (fabs K a) (m * q) (fneg_le_abs K a) h))
+    have k : w * (-(m * q)) <= w * a by fmul_le K (-(m * q)) a w w0 l
+    have j : w * (-(m * q)) + q = 0 by calc w * (-(m * q)) + q = -((w * m) * q) + q by algebra = -(1 * q) + q by e = 0 by algebra
+    show 0 <= half * (w * a + q) by fmul_nonneg K half (w * a + q) (fst (fhalf_pos K)) (fle_eq K (w * (-(m * q)) + q) 0 (w * a + q) (w * a + q) j (refl (w * a + q)) (fle_add_both K (w * (-(m * q))) (w * a) q q k (fle_refl K q)))
+  qed ;
+Schema unit_high (w m a q : Scalar) (w0 : 0 <= w) (e : w * m = 1) (h : fabs K a <= m * q) : half * (w * a + q) <= q :=
+  proof
+    have k : w * a <= w * (m * q) by fmul_le K a (m * q) w w0 (fle_trans K a (fabs K a) (m * q) (fle_abs K a) h)
+    have j : w * (m * q) + q = q + q by calc w * (m * q) + q = (w * m) * q + q by algebra = 1 * q + q by e = q + q by algebra
+    show half * (w * a + q) <= q by fle_eq K (half * (w * a + q)) (half * (w * a + q)) (half * (q + q)) q (refl (half * (w * a + q))) (fhalf_double K q)
+      (fmul_le K (w * a + q) (q + q) half (fst (fhalf_pos K)) (fle_eq K (w * a + q) (w * a + q) (w * (m * q) + q) (q + q) (refl (w * a + q)) j (fle_add_both K (w * a) (w * (m * q)) q q k (fle_refl K q))))
+  qed ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let k := (fhalf Reals) ;
+Schema real_multiples_twice (r s : Real) (v : Vec) : complex r \Scaling (complex s \Scaling v) = complex (r *_R s) \Scaling v :=
+  (eq_trans Vec (complex r \Scaling (complex s \Scaling v)) ((complex r *_C complex s) \Scaling v) (complex (r *_R s) \Scaling v) (scale_product E (complex r) (complex s) v)
+    (eq_map Complex Vec (z. z \Scaling v) (complex r *_C complex s) (complex (r *_R s)) (eq_sym Complex (complex (r *_R s)) (complex r *_C complex s) (creal_mul E r s)))) ;
+Schema multiple_undone (r s : Real) (e : r *_R s =_R 1_R) (v : Vec) : complex r \Scaling (complex s \Scaling v) = v :=
+  (eq_trans Vec (complex r \Scaling (complex s \Scaling v)) (complex (r *_R s) \Scaling v) v (real_multiples_twice E r s v) (eq_trans Vec (complex (r *_R s) \Scaling v) (complex 1_R \Scaling v) v (eq_map Real Vec (t. complex t \Scaling v) (r *_R s) 1_R e) (scale_one E v))) ;
+
+# ---- into the operators between 0 and 1 and back ----
+Section (X : Op) (s : SymmetricOperator E X) (w : Real) ;
+# See the head of the file.
+# Example: for numbers: w = 1/3 and X = -3 give 0, X = 3 gives 1.
+abbrevTerm intoUnit : Op := (fn (x : Vec) => complex k \Scaling (complex w \Scaling X x + x)) ;
+Schema unit_symmetric : SymmetricOperator E (intoUnit E X s w) :=
+  (symmetric_real_multiple E k (fn (x : Vec) => complex w \Scaling X x + x) (symmetric_plus E (fn (x : Vec) => complex w \Scaling X x) (fn (x : Vec) => x) (symmetric_real_multiple E w X s) (fst (positive_identity E)))) ;
+Schema value_into_unit (x : Vec) : formValue E (intoUnit E X s w) x =_R k *_R (w *_R formValue E X x +_R sqnorm x) :=
+  proof
+    let wX := (fn (x : Vec) => complex w \Scaling X x)
+    let id := (fn (x : Vec) => x)
+    let ws := (symmetric_real_multiple E w X s)
+    let is := (fst (positive_identity E))
+    have a : formValue E (fn (x : Vec) => wX x + x) x =_R w *_R formValue E X x +_R sqnorm x by eq_trans Real (formValue E (fn (x : Vec) => wX x + x) x) (formValue E wX x +_R formValue E id x) (w *_R formValue E X x +_R sqnorm x) (form_value_plus E wX id ws is x)
+      (eq_map2 Real Real Real (r. t. r +_R t) (formValue E wX x) (w *_R formValue E X x) (formValue E id x) (sqnorm x) (form_value_multiple E w X s x) (form_value_identity E x))
+    show formValue E (intoUnit E X s w) x =_R k *_R (w *_R formValue E X x +_R sqnorm x) by eq_trans Real (formValue E (intoUnit E X s w) x) (k *_R formValue E (fn (x : Vec) => wX x + x) x) (k *_R (w *_R formValue E X x +_R sqnorm x)) (form_value_multiple E k (fn (x : Vec) => wX x + x) (symmetric_plus E wX id ws is) x)
+      (eq_map Real Real (r. k *_R r) (formValue E (fn (x : Vec) => wX x + x) x) (w *_R formValue E X x +_R sqnorm x) a)
+  qed ;
+Section (m : Real) (e : w *_R m =_R 1_R) ;
+Schema unit_between (w0 : 0_R <=_R w) (h : FormWithin E X m) : ValuesBetween E (intoUnit E X s w) :=
+  (both (SymmetricOperator E (intoUnit E X s w)) (Forall (x : Vec) -> Both (0_R <=_R formValue E (intoUnit E X s w) x) (formValue E (intoUnit E X s w) x <=_R sqnorm x)) (unit_symmetric E X s w)
+    (fn (x : Vec) => both (0_R <=_R formValue E (intoUnit E X s w) x) (formValue E (intoUnit E X s w) x <=_R sqnorm x)
+      (fle_eq Reals 0_R 0_R (k *_R (w *_R formValue E X x +_R sqnorm x)) (formValue E (intoUnit E X s w) x) (refl 0_R) (eq_sym Real (formValue E (intoUnit E X s w) x) (k *_R (w *_R formValue E X x +_R sqnorm x)) (value_into_unit E X s w x)) (unit_low Reals w m (formValue E X x) (sqnorm x) w0 e (h x)))
+      (fle_eq Reals (k *_R (w *_R formValue E X x +_R sqnorm x)) (formValue E (intoUnit E X s w) x) (sqnorm x) (sqnorm x) (eq_sym Real (formValue E (intoUnit E X s w) x) (k *_R (w *_R formValue E X x +_R sqnorm x)) (value_into_unit E X s w x)) (refl (sqnorm x)) (unit_high Reals w m (formValue E X x) (sqnorm x) w0 e (h x))))) ;
+Schema back_from_unit (x : Vec) : complex m \Scaling (vsub E ((intoUnit E X s w) x + (intoUnit E X s w) x) x) = X x :=
+  proof
+    let v := (complex w \Scaling X x)
+    have a : vsub E ((intoUnit E X s w) x + (intoUnit E X s w) x) x = v by eq_trans Vec (vsub E ((intoUnit E X s w) x + (intoUnit E X s w) x) x) (vsub E (v + x) x) v (eq_map Vec Vec (t. vsub E t x) ((intoUnit E X s w) x + (intoUnit E X s w) x) (v + x) (half_and_half E (v + x))) (calc (v + x) - x = v by algebra)
+    have q : m *_R w =_R 1_R by eq_trans Real (m *_R w) (w *_R m) 1_R (rmul_comm (ring Reals) m w) e
+    show complex m \Scaling (vsub E ((intoUnit E X s w) x + (intoUnit E X s w) x) x) = X x by eq_trans Vec (complex m \Scaling (vsub E ((intoUnit E X s w) x + (intoUnit E X s w) x) x)) (complex m \Scaling v) (X x) (eq_map Vec Vec (t. complex m \Scaling t) (vsub E ((intoUnit E X s w) x + (intoUnit E X s w) x) x) v a) (multiple_undone E m w q (X x))
+  qed ;
+End ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let k := (fhalf Reals) ;
+Schema middle_cancels (a b c : Vec) : (a - b) + (b - c) = (a + b) - (b + c) := (calc (a - b) + (b - c) = (a + b) - (b + c) by algebra) ;
+Schema both_twice (a b : Vec) : (a + b) + (a - b) = a + a := (calc (a + b) + (a - b) = a + a by algebra) ;
+Schema bounded_form_multiple (r : Real) (X : Op) (b : IsBoundedSymmetric E X) : IsBoundedSymmetric E (fn (x : Vec) => complex r \Scaling X x) :=
+  (both (SymmetricOperator E (fn (x : Vec) => complex r \Scaling X x)) (Exists (c : Real) * Both (0_R <=_R c) (FormWithin E (fn (x : Vec) => complex r \Scaling X x) c)) (symmetric_real_multiple E r X (fst b))
+    (exists_elim (c. h. exists_intro (c. Both (0_R <=_R c) (FormWithin E (fn (x : Vec) => complex r \Scaling X x) c)) (fabs Reals r *_R c)
+        (both (0_R <=_R fabs Reals r *_R c) (FormWithin E (fn (x : Vec) => complex r \Scaling X x) (fabs Reals r *_R c)) (fmul_nonneg Reals (fabs Reals r) c (fabs_nonneg Reals r) (fst h))
+          (fn (x : Vec) => fle_eq Reals (fabs Reals r *_R fabs Reals (formValue E X x)) (fabs Reals (formValue E (fn (x : Vec) => complex r \Scaling X x) x)) (fabs Reals r *_R (c *_R sqnorm x)) (fabs Reals r *_R c *_R sqnorm x)
+            (eq_sym Real (fabs Reals (formValue E (fn (x : Vec) => complex r \Scaling X x) x)) (fabs Reals r *_R fabs Reals (formValue E X x)) (eq_trans Real (fabs Reals (formValue E (fn (x : Vec) => complex r \Scaling X x) x)) (fabs Reals (r *_R formValue E X x)) (fabs Reals r *_R fabs Reals (formValue E X x))
+              (eq_map Real Real (t. fabs Reals t) (formValue E (fn (x : Vec) => complex r \Scaling X x) x) (r *_R formValue E X x) (form_value_multiple E r X (fst b) x)) (fabs_mul Reals r (formValue E X x))))
+            (eq_sym Real (fabs Reals r *_R c *_R sqnorm x) (fabs Reals r *_R (c *_R sqnorm x)) (rmul_assoc (ring Reals) (fabs Reals r) c (sqnorm x)))
+            (fmul_le Reals (fabs Reals (formValue E X x)) (c *_R sqnorm x) (fabs Reals r) (fabs_nonneg Reals r) ((snd h) x)))))
+      (snd b))) ;
+Schema multiples_commute (r t : Real) (X Y : Op) (sx : SymmetricOperator E X) (sy : SymmetricOperator E Y) (c : Commute (vectors E) X Y) : Commute (vectors E) (fn (x : Vec) => complex r \Scaling X x) (fn (x : Vec) => complex t \Scaling Y x) :=
+  (fn (x : Vec) =>
+    proof
+      let v := (X (Y x))
+      have a : complex r \Scaling X (complex t \Scaling Y x) = complex (r *_R t) \Scaling v by eq_trans Vec (complex r \Scaling X (complex t \Scaling Y x)) (complex r \Scaling (complex t \Scaling v)) (complex (r *_R t) \Scaling v)
+        (eq_map Vec Vec (z. complex r \Scaling z) (X (complex t \Scaling Y x)) (complex t \Scaling v) (symmetric_multiples E X sx (complex t) (Y x))) (real_multiples_twice E r t v)
+      have b : complex t \Scaling Y (complex r \Scaling X x) = complex (t *_R r) \Scaling (Y (X x)) by eq_trans Vec (complex t \Scaling Y (complex r \Scaling X x)) (complex t \Scaling (complex r \Scaling (Y (X x)))) (complex (t *_R r) \Scaling (Y (X x)))
+        (eq_map Vec Vec (z. complex t \Scaling z) (Y (complex r \Scaling X x)) (complex r \Scaling (Y (X x))) (symmetric_multiples E Y sy (complex r) (X x))) (real_multiples_twice E t r (Y (X x)))
+      have d : complex (r *_R t) \Scaling v = complex (t *_R r) \Scaling (Y (X x)) by eq_map2 Real Vec Vec (s. z. complex s \Scaling z) (r *_R t) (t *_R r) v (Y (X x)) (rmul_comm (ring Reals) r t) (c x)
+      show complex r \Scaling X (complex t \Scaling Y x) = complex t \Scaling Y (complex r \Scaling X x) by eq_trans Vec (complex r \Scaling X (complex t \Scaling Y x)) (complex (r *_R t) \Scaling v) (complex t \Scaling Y (complex r \Scaling X x)) a
+        (eq_trans Vec (complex (r *_R t) \Scaling v) (complex (t *_R r) \Scaling (Y (X x))) (complex t \Scaling Y (complex r \Scaling X x)) d (eq_sym Vec (complex t \Scaling Y (complex r \Scaling X x)) (complex (t *_R r) \Scaling (Y (X x))) b))
+    qed) ;
+
+# ---- the parts of an operator with an adjoint ----
+Section (i : Complex) (u : IsImaginaryNumber E i) (T T' : Op) (h : IsAdjointPair E T T') ;
+let S := (fn (x : Vec) => T x + T' x) ;
+let D := (fn (x : Vec) => conj i \Scaling (vsub E (T x) (T' x))) ;
+# See the head of the file.
+# Example: T x = (2 + 3 i) x on C: 2 x.
+abbrevTerm mainPart : Op := (fn (x : Vec) => complex k \Scaling (S x)) ;
+# See the head of the file.
+# Example: T x = (2 + 3 i) x on C: 3 x.
+abbrevTerm otherPart : Op := (fn (x : Vec) => complex k \Scaling (D x)) ;
+Schema sum_with_adjoint_symmetric : SymmetricOperator E S :=
+  (fn (x y : Vec) => eq_trans Complex (inner (T x + T' x) y) (inner x (T' y) +_C inner x (T y)) (inner x (T y + T' y))
+    (eq_trans Complex (inner (T x + T' x) y) (inner (T x) y +_C inner (T' x) y) (inner x (T' y) +_C inner x (T y)) (ip_add_left E (T x) (T' x) y) (eq_map2 Complex Complex Complex (s. t. s +_C t) (inner (T x) y) (inner x (T' y)) (inner (T' x) y) (inner x (T y)) ((h x) y) (((adjoint_pair_turned E T T' h) x) y)))
+    (eq_trans Complex (inner x (T' y) +_C inner x (T y)) (inner x (T y) +_C inner x (T' y)) (inner x (T y + T' y)) (gcomm C (inner x (T' y)) (inner x (T y))) (eq_sym Complex (inner x (T y + T' y)) (inner x (T y) +_C inner x (T' y)) (ip_add_right E x (T y) (T' y))))) ;
+Schema other_symmetric : SymmetricOperator E D :=
+  (fn (x y : Vec) =>
+    proof
+      let v := (vsub E (T x) (T' x))
+      let v' := (vsub E (T y) (T' y))
+      let a := (inner x (T y))
+      let b := (inner x (T' y))
+      have p : inner v y =_C b -_C a by eq_trans Complex (inner v y) (inner (T x) y -_C inner (T' x) y) (b -_C a) (minus_left E (T x) (T' x) y) (eq_map2 Complex Complex Complex (s. t. s -_C t) (inner (T x) y) b (inner (T' x) y) a ((h x) y) (((adjoint_pair_turned E T T' h) x) y))
+      have q : inner x v' =_C a -_C b by group_hom_sub (vectors E) C (t. inner x t) (t. w. ip_add_right E x t w) (T y) (T' y)
+      have l : inner (conj i \Scaling v) y =_C i *_C (b -_C a) by eq_trans Complex (inner (conj i \Scaling v) y) (conj (conj i) *_C inner v y) (i *_C (b -_C a)) (ip_scale_left E (conj i) v y) (eq_map2 Complex Complex Complex (s. t. s *_C t) (conj (conj i)) i (inner v y) (b -_C a) (conj_imaginary E i u) p)
+      have r : inner x (conj i \Scaling v') =_C (-_C i) *_C (a -_C b) by eq_trans Complex (inner x (conj i \Scaling v')) (conj i *_C inner x v') ((-_C i) *_C (a -_C b)) (ip_scale_right E (conj i) x v') (eq_map2 Complex Complex Complex (s. t. s *_C t) (conj i) (-_C i) (inner x v') (a -_C b) (fst u) q)
+      show inner (conj i \Scaling v) y =_C inner x (conj i \Scaling v') by eq_trans Complex (inner (conj i \Scaling v) y) (i *_C (b -_C a)) (inner x (conj i \Scaling v')) l (eq_trans Complex (i *_C (b -_C a)) ((-_C i) *_C (a -_C b)) (inner x (conj i \Scaling v')) (times_opposite (cf_ring (field_of E)) i b a) (eq_sym Complex (inner x (conj i \Scaling v')) ((-_C i) *_C (a -_C b)) r))
+    qed) ;
+Schema parts_give_back (x : Vec) : T x = (sumWithImaginary E i (mainPart E i u T T' h) (otherPart E i u T T' h)) x :=
+  proof
+    let a := (T x)
+    let b := (T' x)
+    let j := (conj i)
+    have e : i \Scaling (complex k \Scaling (j \Scaling (vsub E a b))) = complex k \Scaling (vsub E a b) by eq_trans Vec (i \Scaling (complex k \Scaling (j \Scaling (vsub E a b)))) (complex k \Scaling (i \Scaling (j \Scaling (vsub E a b)))) (complex k \Scaling (vsub E a b))
+      (eq_trans Vec (i \Scaling (complex k \Scaling (j \Scaling (vsub E a b)))) ((i *_C complex k) \Scaling (j \Scaling (vsub E a b))) (complex k \Scaling (i \Scaling (j \Scaling (vsub E a b)))) (scale_product E i (complex k) (j \Scaling (vsub E a b)))
+        (eq_trans Vec ((i *_C complex k) \Scaling (j \Scaling (vsub E a b))) ((complex k *_C i) \Scaling (j \Scaling (vsub E a b))) (complex k \Scaling (i \Scaling (j \Scaling (vsub E a b)))) (eq_map Complex Vec (z. z \Scaling (j \Scaling (vsub E a b))) (i *_C complex k) (complex k *_C i) (rmul_comm (cf_ring (field_of E)) i (complex k)))
+          (eq_sym Vec (complex k \Scaling (i \Scaling (j \Scaling (vsub E a b)))) ((complex k *_C i) \Scaling (j \Scaling (vsub E a b))) (scale_product E (complex k) i (j \Scaling (vsub E a b))))))
+      (eq_map Vec Vec (z. complex k \Scaling z) (i \Scaling (j \Scaling (vsub E a b))) (vsub E a b) (imaginary_back E i u (vsub E a b)))
+    have f : complex k \Scaling (a + b) + complex k \Scaling (vsub E a b) = a by eq_trans Vec (complex k \Scaling (a + b) + complex k \Scaling (vsub E a b)) (complex k \Scaling (a + a)) a
+      (eq_trans Vec (complex k \Scaling (a + b) + complex k \Scaling (vsub E a b)) (complex k \Scaling ((a + b) + (vsub E a b))) (complex k \Scaling (a + a)) (eq_sym Vec (complex k \Scaling ((a + b) + (vsub E a b))) (complex k \Scaling (a + b) + complex k \Scaling (vsub E a b)) (scale_sum_of_vectors E (complex k) (a + b) (vsub E a b)))
+        (eq_map Vec Vec (z. complex k \Scaling z) ((a + b) + (vsub E a b)) (a + a) (both_twice E a b)))
+      (eq_trans Vec (complex k \Scaling (a + a)) (complex k \Scaling a + complex k \Scaling a) a (scale_sum_of_vectors E (complex k) a a) (half_and_half E a))
+    show T x = (sumWithImaginary E i (mainPart E i u T T' h) (otherPart E i u T T' h)) x by eq_sym Vec (complex k \Scaling (a + b) + i \Scaling (complex k \Scaling (j \Scaling (vsub E a b)))) a (eq_trans Vec (complex k \Scaling (a + b) + i \Scaling (complex k \Scaling (j \Scaling (vsub E a b)))) (complex k \Scaling (a + b) + complex k \Scaling (vsub E a b)) a
+      (eq_map Vec Vec (z. complex k \Scaling (a + b) + z) (i \Scaling (complex k \Scaling (j \Scaling (vsub E a b)))) (complex k \Scaling (vsub E a b)) e) f)
+  qed ;
+Section (l : IsLinearOperator E T) (l' : IsLinearOperator E T') (n : Commute (vectors E) T T') ;
+Schema sum_and_difference_commute : Commute (vectors E) S D :=
+  (fn (x : Vec) =>
+    proof
+      let j := (conj i)
+      let a := (T (T x))
+      let b := (T (T' x))
+      let c := (T' (T' x))
+      let v := (vsub E (T x) (T' x))
+      have p : T (D x) = j \Scaling (vsub E a b) by eq_trans Vec (T (D x)) (j \Scaling T v) (j \Scaling (vsub E a b)) ((snd l) j v) (eq_map Vec Vec (z. j \Scaling z) (T v) (vsub E a b) (group_hom_sub (vectors E) (vectors E) (v. T v) (v. w. (fst l) v w) (T x) (T' x)))
+      have q : T' (D x) = j \Scaling (vsub E b c) by eq_trans Vec (T' (D x)) (j \Scaling T' v) (j \Scaling (vsub E b c)) ((snd l') j v) (eq_map Vec Vec (z. j \Scaling z) (T' v) (vsub E b c)
+        (eq_trans Vec (T' v) (vsub E (T' (T x)) c) (vsub E b c) (group_hom_sub (vectors E) (vectors E) (v. T' v) (v. w. (fst l') v w) (T x) (T' x)) (eq_map Vec Vec (z. vsub E z c) (T' (T x)) b (eq_sym Vec b (T' (T x)) (n x)))))
+      have r : S (D x) = j \Scaling ((vsub E a b) + (vsub E b c)) by eq_trans Vec (S (D x)) (j \Scaling (vsub E a b) + j \Scaling (vsub E b c)) (j \Scaling ((vsub E a b) + (vsub E b c))) (eq_map2 Vec Vec Vec (y. z. y + z) (T (D x)) (j \Scaling (vsub E a b)) (T' (D x)) (j \Scaling (vsub E b c)) p q)
+        (eq_sym Vec (j \Scaling ((vsub E a b) + (vsub E b c))) (j \Scaling (vsub E a b) + j \Scaling (vsub E b c)) (scale_sum_of_vectors E j (vsub E a b) (vsub E b c)))
+      have t : T' (S x) = b + c by eq_trans Vec (T' (S x)) (T' (T x) + c) (b + c) ((fst l') (T x) (T' x)) (eq_map Vec Vec (z. z + c) (T' (T x)) b (eq_sym Vec b (T' (T x)) (n x)))
+      have w : D (S x) = j \Scaling (vsub E (a + b) (b + c)) by eq_map2 Vec Vec Vec (y. z. j \Scaling (vsub E y z)) (T (S x)) (a + b) (T' (S x)) (b + c) ((fst l) (T x) (T' x)) t
+      show S (D x) = D (S x) by eq_trans Vec (S (D x)) (j \Scaling (vsub E (a + b) (b + c))) (D (S x)) (eq_trans Vec (S (D x)) (j \Scaling ((vsub E a b) + (vsub E b c))) (j \Scaling (vsub E (a + b) (b + c))) r (eq_map Vec Vec (z. j \Scaling z) ((vsub E a b) + (vsub E b c)) (vsub E (a + b) (b + c)) (middle_cancels E a b c)))
+        (eq_sym Vec (D (S x)) (j \Scaling (vsub E (a + b) (b + c))) w)
+    qed) ;
+Schema parts_of_normal_commute : Commute (vectors E) (mainPart E i u T T' h) (otherPart E i u T T' h) :=
+  (multiples_commute E k k S D (sum_with_adjoint_symmetric E i u T T' h) (other_symmetric E i u T T' h) (sum_and_difference_commute E i u T T' h l l' n)) ;
+End ;
+Section (c : Real) (b : OperatorBoundedBy E T c) (b' : OperatorBoundedBy E T' c) ;
+let four := (c +_R c +_R (c +_R c)) ;
+Schema four_not_below_zero : 0_R <=_R four := (fadd_nonneg Reals (c +_R c) (c +_R c) (fadd_nonneg Reals c c (fst b) (fst b)) (fadd_nonneg Reals c c (fst b) (fst b))) ;
+Schema four_bounds (q : Real) : c *_R q +_R c *_R q +_R (c *_R q +_R c *_R q) =_R four *_R q := (four_shares Reals c q) ;
+Schema two_squares_bound (y z : Vec) (q : Real) (hy : sqnorm y <=_R c *_R q) (hz : sqnorm z <=_R c *_R q) : sqnorm (y + z) <=_R four *_R q :=
+  (fle_trans Reals (sqnorm (y + z)) (sqnorm y +_R sqnorm y +_R (sqnorm z +_R sqnorm z)) (four *_R q) (square_of_sum_le E y z)
+    (fle_eq Reals (sqnorm y +_R sqnorm y +_R (sqnorm z +_R sqnorm z)) (sqnorm y +_R sqnorm y +_R (sqnorm z +_R sqnorm z)) (c *_R q +_R c *_R q +_R (c *_R q +_R c *_R q)) (four *_R q) (refl (sqnorm y +_R sqnorm y +_R (sqnorm z +_R sqnorm z))) (four_bounds E i u T T' h c b b' q)
+      (fle_add_both Reals (sqnorm y +_R sqnorm y) (c *_R q +_R c *_R q) (sqnorm z +_R sqnorm z) (c *_R q +_R c *_R q) (fle_add_both Reals (sqnorm y) (c *_R q) (sqnorm y) (c *_R q) hy hy) (fle_add_both Reals (sqnorm z) (c *_R q) (sqnorm z) (c *_R q) hz hz)))) ;
+Schema main_part_bounded : IsBoundedSymmetric E (mainPart E i u T T' h) :=
+  (bounded_form_multiple E k S (bounded_from_squares E S (sum_with_adjoint_symmetric E i u T T' h) four (four_not_below_zero E i u T T' h c b b') (fn (x : Vec) => two_squares_bound E i u T T' h c b b' (T x) (T' x) (sqnorm x) ((snd b) x) ((snd b') x)))) ;
+Schema turned_difference_square (x : Vec) : sqnorm (D x) =_R sqnorm (T x + (- (T' x))) :=
+  (eq_trans Real (sqnorm (D x)) (sqabs (conj i) *_R sqnorm (vsub E (T x) (T' x))) (sqnorm (T x + (- (T' x)))) (square_scale E (conj i) (vsub E (T x) (T' x)))
+    (eq_trans Real (sqabs (conj i) *_R sqnorm (vsub E (T x) (T' x))) (1_R *_R sqnorm (vsub E (T x) (T' x))) (sqnorm (T x + (- (T' x)))) (eq_map Real Real (t. t *_R sqnorm (vsub E (T x) (T' x))) (sqabs (conj i)) 1_R (square_of_imaginary E (conj i) (conjugate_is_imaginary E i u)))
+      (rone_left (ring Reals) (sqnorm (vsub E (T x) (T' x)))))) ;
+Schema other_part_bounded : IsBoundedSymmetric E (otherPart E i u T T' h) :=
+  (bounded_form_multiple E k D (bounded_from_squares E D (other_symmetric E i u T T' h) four (four_not_below_zero E i u T T' h c b b')
+    (fn (x : Vec) => fle_eq Reals (sqnorm (T x + (- (T' x)))) (sqnorm (D x)) (four *_R sqnorm x) (four *_R sqnorm x) (eq_sym Real (sqnorm (D x)) (sqnorm (T x + (- (T' x)))) (turned_difference_square E i u T T' h c b b' x)) (refl (four *_R sqnorm x))
+      (two_squares_bound E i u T T' h c b b' (T x) (- (T' x)) (sqnorm x) ((snd b) x) (fle_eq Reals (sqnorm (T' x)) (sqnorm (- (T' x))) (c *_R sqnorm x) (c *_R sqnorm x) (eq_sym Real (sqnorm (- (T' x))) (sqnorm (T' x)) (square_neg E (T' x))) (refl (c *_R sqnorm x)) ((snd b') x)))))) ;
+End ;
+End ;
+Schema unit_intro (X : Op) (sx : SymmetricOperator E X) (w m : Real) (e : w *_R m =_R 1_R) (v : ValuesBetween E (intoUnit E X sx w)) : (Exists (w : Real) * (Exists (m : Real) * Both (w *_R m =_R 1_R) (ValuesBetween E (intoUnit E X sx w)))) :=
+  (exists_intro (w. (Exists (m : Real) * Both (w *_R m =_R 1_R) (ValuesBetween E (intoUnit E X sx w)))) w (exists_intro (m. Both (w *_R m =_R 1_R) (ValuesBetween E (intoUnit E X sx w))) m (both (w *_R m =_R 1_R) (ValuesBetween E (intoUnit E X sx w)) e v))) ;
+Section (X : Op) (sx : SymmetricOperator E X) (c : Real) (c0 : 0_R <=_R c) (h : FormWithin E X c) ;
+let m := (c +_R 1_R) ;
+Schema form_within_more : FormWithin E X m := (fn (x : Vec) => fle_trans Reals (fabs Reals (formValue E X x)) (c *_R sqnorm x) (m *_R sqnorm x) (h x) (fmul_le_both Reals c m (sqnorm x) (sqnorm x) c0 (one_more Reals c) (square_nonneg E x) (fle_refl Reals (sqnorm x)))) ;
+# w = 1/(c + 1) and m = c + 1
+Schema unit_from_bound : (Exists (w : Real) * (Exists (m : Real) * Both (w *_R m =_R 1_R) (ValuesBetween E (intoUnit E X sx w)))) :=
+  (unit_intro E X sx (finv Reals m) m (finv_left Reals m (fpos_ne_zero Reals m (next_pos Reals c c0)))
+    (unit_between E X sx (finv Reals m) m (finv_left Reals m (fpos_ne_zero Reals m (next_pos Reals c c0))) (fst (finv_pos Reals m (next_pos Reals c c0))) (form_within_more E X sx c c0 h))) ;
+End ;
+Schema unit_exists (X : Op) (b : IsBoundedSymmetric E X) : (Exists (w : Real) * (Exists (m : Real) * Both (w *_R m =_R 1_R) (ValuesBetween E (intoUnit E X (fst b) w)))) :=
+  (exists_elim (c. h. unit_from_bound E X (fst b) c (fst h) (snd h)) (snd b)) ;
+End ;

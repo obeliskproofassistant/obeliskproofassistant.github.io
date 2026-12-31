@@ -1,0 +1,429 @@
+# texts/integration/power_translation.obt
+# The integral on K^n does not change under translations x -> x + c and under the reflection x -> -x: for bumps and for all integrable functions.
+#
+# How to read the names:
+#   PullsBack phi          for each simple g on Y the function x -> g(phi(x)) is simple on X, and has the same integral
+#   bothMaps phi psi        the map (x, y) -> (phi(x), psi(y))
+#
+# Main statements:
+#   pulled_integral        if phi : X -> Y pulls back simple functions, and f has the integral R on Y, then x -> f(phi(x)) has the integral R on X
+#   pulled_null            and the points x with phi(x) in a null set are a null set
+#   pulled_product         if phi on X and psi on Y pull back, then so does bothMaps phi psi for the iterated integral
+#   power_translated, power_reflected                       translations and the reflection of K^n pull back bumps
+#   power_integral_translated, power_integral_reflected     so f(x + c) and f(-x) have the integral of f, for each integrable f on K^n
+#   power_null_translated, power_null_reflected             and a null set stays one
+#
+# Premises: pulled_integral and pulled_null need no axioms. The statements on K^n need excluded middle and the supremum law, by line_translation.obt.
+use "power_space.obt";
+use "line_translation.obt";
+
+Section (K : OrderedField) (X : (LargeType 0)) (Y : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop))
+  (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (M : (Pi (f : (NumFun K Y)) -> prop))
+  (J : (Pi (f : (NumFun K Y)) -> (rel (ring K)))) ;
+open normed_signs K ;
+
+# ---- maps that carry simple functions back to simple functions ----
+
+# For each g in M, a class of functions on Y with the integral J, the function x -> g(phi(x)) is in L, and its integral I is J(g).
+# Example: X = Y the line, L = M the bumps with their integral, phi(x) = x + 1.
+# Counterexample: the same with phi(x) = 2 x, as the integral is halved; and phi(x) = 0, as a constant function is no bump.
+abbrevFm PullsBack (phi : (Pi (x : X) -> Y)) :=
+  (Forall (g : NumFun K Y) (h : M g) ->
+    Both (L (fn (x : X) => g (phi x))) (I (fn (x : X) => g (phi x)) = J g)) ;
+Schema pulled_abs (phi : (Pi (x : X) -> Y)) (w : IsSimpleIntegral K Y M J) (b : PullsBack K X Y L I M J phi)
+    (f : NumFun K Y) (h : M f) : I (fn (x : X) => |f (phi x)|) = J (fn (y : Y) => |f y|) :=
+  snd ((b (fn (y : Y) => |f y|)) (simple_abs K Y M J w f h)) ;
+Schema pulled_small (phi : (Pi (x : X) -> Y)) (w : IsSimpleIntegral K Y M J) (b : PullsBack K X Y L I M J phi)
+    (s : (Pi (n : Nat) -> NumFun K Y)) (a : IsSmallSeries K Y M J s)
+    : IsSmallSeries K X L I (fn (n : Nat) (x : X) => (s n) (phi x)) :=
+  (both
+    (Forall (n : Nat) -> L ((fn (n : Nat) (x : X) => (s n) (phi x)) n))
+    (SumsBounded K (fn (n : Nat) => I (fn (x : X) => |((fn (n : Nat) (x : X) => (s n) (phi x)) n) x|)))
+    (fn (n : Nat) => fst ((b (s n)) ((fst a) n)))
+    (bounded_below K
+      (fn (n : Nat) => I (fn (x : X) => |(s n) (phi x)|))
+      (fn (n : Nat) => J (fn (y : Y) => |(s n) y|))
+      (fn (n : Nat) =>
+        (fle_of_eq K
+          ((fn (n : Nat) => I (fn (x : X) => |(s n) (phi x)|)) n)
+          ((fn (n : Nat) => J (fn (y : Y) => |(s n) y|)) n)
+          (pulled_abs K X Y L I M J phi w b (s n) ((fst a) n))))
+      (snd a))) ;
+Schema pulled_integral (phi : (Pi (x : X) -> Y)) (w : IsSimpleIntegral K Y M J) (b : PullsBack K X Y L I M J phi)
+    (f : NumFun K Y) (R : Scalar) (q : IntegralIs K Y M J f R) : IntegralIs K X L I (fn (x : X) => f (phi x)) R :=
+  (exists_elim
+    (s. a. (exists_intro
+        (s. Both (IsSeriesFor K X L I (fn (x : X) => f (phi x)) s) (SumsTo K (fn (n : Nat) => I (s n)) R))
+        (fn (n : Nat) (x : X) => (s n) (phi x))
+        (both
+          (IsSeriesFor K X L I (fn (x : X) => f (phi x)) (fn (n : Nat) (x : X) => (s n) (phi x)))
+          (SumsTo K (fn (n : Nat) => I ((fn (n : Nat) (x : X) => (s n) (phi x)) n)) R)
+          (both
+            (IsSmallSeries K X L I (fn (n : Nat) (x : X) => (s n) (phi x)))
+            (Forall (x : X) (h : ConvergesAt K X (fn (n : Nat) (x : X) => (s n) (phi x)) x) ->
+              (SumsTo K
+                (fn (n : Nat) => ((fn (n : Nat) (x : X) => (s n) (phi x)) n) x)
+                ((fn (x : X) => f (phi x)) x)))
+            (pulled_small K X Y L I M J phi w b s (fst (fst a)))
+            (fn (x : X) (c : ConvergesAt K X (fn (n : Nat) (x : X) => (s n) (phi x)) x) =>
+              ((snd (fst a)) (phi x)) c))
+          (series_same K (fn (n : Nat) => J (s n))
+            (fn (n : Nat) => I (fn (x : X) => (s n) (phi x)))
+            (fn (n : Nat) =>
+              (eq_sym Scalar
+                ((fn (n : Nat) => I (fn (x : X) => (s n) (phi x))) n)
+                ((fn (n : Nat) => J (s n)) n)
+                (snd ((b (s n)) ((fst (fst (fst a))) n)))))
+            R
+            (snd a)))))
+    q) ;
+Schema pulled_null (phi : (Pi (x : X) -> Y)) (w : IsSimpleIntegral K Y M J) (b : PullsBack K X Y L I M J phi)
+    (T : (Pi (y : Y) -> prop)) (null : IsNull K Y M J T) : IsNull K X L I (fn (x : X) => T (phi x)) :=
+  (exists_elim
+    (s. a. (exists_intro
+        (s. (Both (IsSmallSeries K X L I s)
+            (Forall (x : X) (h : (fn (x : X) => T (phi x)) x) -> Not (ConvergesAt K X s x))))
+        (fn (n : Nat) (x : X) => (s n) (phi x))
+        (both
+          (IsSmallSeries K X L I (fn (n : Nat) (x : X) => (s n) (phi x)))
+          (Forall (x : X) (h : (fn (x : X) => T (phi x)) x) ->
+            Not (ConvergesAt K X (fn (n : Nat) (x : X) => (s n) (phi x)) x))
+          (pulled_small K X Y L I M J phi w b s (fst a))
+          (fn (x : X) (t : (fn (x : X) => T (phi x)) x) (c : ConvergesAt K X (fn (n : Nat) (x : X) => (s n) (phi x)) x) =>
+            (((snd a) (phi x)) t) c))))
+    null) ;
+
+# a map with the same values pulls back too
+Schema pulled_same (phi : (Pi (x : X) -> Y)) (S : IsSimpleIntegral K X L I) (b : PullsBack K X Y L I M J phi)
+    (psi : (Pi (x : X) -> Y)) (e : (Forall (x : X) -> Id Y (phi x) (psi x))) : PullsBack K X Y L I M J psi :=
+  (fn (g : NumFun K Y) (h : M g) =>
+    ((fn (s : Both (L (fn (x : X) => g (psi x))) (I (fn (x : X) => g (phi x)) = I (fn (x : X) => g (psi x)))) =>
+        both (L (fn (x : X) => g (psi x))) (I (fn (x : X) => g (psi x)) = J g) (fst s)
+          (calc I (fn (x : X) => g (psi x))
+             = I (fn (x : X) => g (phi x)) by sym snd s at I (fn (x : X) => g (psi x))
+             = J g by snd ((b g) h)))
+      (simple_same K X L I S (fn (x : X) => g (phi x)) (fst ((b g) h)) (fn (x : X) => g (psi x))
+        (fn (x : X) => eq_map Y Scalar (y. g y) (phi x) (psi x) (e x))))) ;
+
+End ;
+
+# ---- products ----
+
+# The map (x, y) -> (phi(x), psi(y)) of the pairs, for a map phi of X and a map psi of Y.
+# Example: phi(x) = x + 1 and psi(y) = -y carry (2, 5) to (3, -5).
+abbrevTerm bothMaps (X : (LargeType 0)) (Y : (LargeType 0)) (phi : (Pi (x : X) -> X)) (psi : (Pi (y : Y) -> Y)) :
+  (Pi (p : (XYPairs X Y)) -> (XYPairs X Y)) :=
+  (fn (p : (XYPairs X Y)) => (xyPair X Y (phi (fst p)) (psi (snd p)))) ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (Y : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop))
+  (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (M : (Pi (f : (NumFun K Y)) -> prop))
+  (J : (Pi (f : (NumFun K Y)) -> (rel (ring K)))) ;
+open normed_signs K ;
+
+Schema pulled_iterated (P : (Pi (f : NumFun K (XYPairs X Y)) -> prop)) (S : IsSimpleIntegral K X L I)
+    (sl : HasSlices K X Y P L M J) (phi : (Pi (x : X) -> X)) (psi : (Pi (y : Y) -> Y))
+    (a : PullsBack K X X L I L I phi) (b : PullsBack K Y Y M J M J psi) (f : NumFun K (XYPairs X Y)) (h : P f)
+    : I (partialIntegral K X Y J (fn (p : XYPairs X Y) => f ((bothMaps X Y phi psi) p))) = I (partialIntegral K X Y J f) :=
+  ((fn
+      (e : I (fn (x : X) => (partialIntegral K X Y J f) (phi x)) = I
+         (partialIntegral K X Y J (fn (p : XYPairs X Y) => f ((bothMaps X Y phi psi) p)))) =>
+      (calc I (partialIntegral K X Y J (fn (p : XYPairs X Y) => f ((bothMaps X Y phi psi) p)))
+         = I (fn (x : X) => (partialIntegral K X Y J f) (phi x)) by sym e at I
+           (partialIntegral K X Y J (fn (p : XYPairs X Y) => f ((bothMaps X Y phi psi) p)))
+         = I (partialIntegral K X Y J f) by snd ((a (partialIntegral K X Y J f)) (snd ((sl f) h))) at I
+           (fn (x : X) => (partialIntegral K X Y J f) (phi x))))
+    (snd
+      (simple_same K X L I S
+        (fn (x : X) => (partialIntegral K X Y J f) (phi x))
+        (fst ((a (partialIntegral K X Y J f)) (snd ((sl f) h))))
+        (partialIntegral K X Y J (fn (p : XYPairs X Y) => f ((bothMaps X Y phi psi) p)))
+        (fn (x : X) =>
+          (eq_sym Scalar
+            ((partialIntegral K X Y J (fn (p : XYPairs X Y) => f ((bothMaps X Y phi psi) p))) x)
+            ((fn (x : X) => (partialIntegral K X Y J f) (phi x)) x)
+            (snd ((b (slice K X Y f (phi x))) ((fst ((sl f) h)) (phi x))))))))) ;
+Schema pulled_product (P : (Pi (f : NumFun K (XYPairs X Y)) -> prop)) (S : IsSimpleIntegral K X L I)
+    (sl : HasSlices K X Y P L M J) (phi : (Pi (x : X) -> X)) (psi : (Pi (y : Y) -> Y))
+    (a : PullsBack K X X L I L I phi) (b : PullsBack K Y Y M J M J psi)
+    (c : (Forall (f : NumFun K (XYPairs X Y)) (h : P f) -> P (fn (p : XYPairs X Y) => f ((bothMaps X Y phi psi) p))))
+    : PullsBack K (XYPairs X Y) (XYPairs X Y) P (fn (f : NumFun K (XYPairs X Y)) => iterated K X Y I J f) P
+      (fn (f : NumFun K (XYPairs X Y)) => iterated K X Y I J f) (bothMaps X Y phi psi) :=
+  (fn (f : NumFun K (XYPairs X Y)) (h : P f) =>
+    (both
+      (P (fn (x : XYPairs X Y) => f ((bothMaps X Y phi psi) x)))
+      ((fn (f : NumFun K (XYPairs X Y)) => iterated K X Y I J f)
+         (fn (x : XYPairs X Y) => f ((bothMaps X Y phi psi) x)) =
+         (fn (f : NumFun K (XYPairs X Y)) => iterated K X Y I J f) f)
+      ((c f) h)
+      (pulled_iterated K X Y L I M J P S sl phi psi a b f h))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- translations and the reflection of a normed space ----
+
+# The integral I of the bumps f on E does not change under translations: x -> f(x + c) has the integral of f for each vector c.
+# Example: the integral on the line, and that on K^n.
+# Counterexample: I(f) = f(0).
+abbrevFm TranslationInvariant (E : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) :=
+  (Forall (c : Vec E) ->
+    (PullsBack K (Vec E) (Vec E)
+      (fn (f : NumFun K (Vec E)) => IsBump K E f)
+      I
+      (fn (f : NumFun K (Vec E)) => IsBump K E f)
+      I
+      (fn (x : Vec E) => x +_E c))) ;
+
+# The integral I of the bumps f on E does not change under the reflection: x -> f(-x) has the integral of f.
+# Example: the integral on the line, and I(f) = f(0).
+# Counterexample: I(f) = f(1) on the line.
+abbrevFm ReflectionInvariant (E : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) :=
+  (PullsBack K (Vec E) (Vec E)
+    (fn (f : NumFun K (Vec E)) => IsBump K E f)
+    I
+    (fn (f : NumFun K (Vec E)) => IsBump K E f)
+    I
+    (fn (x : Vec E) => -_E x)) ;
+Schema pair_moved (E F : NormedSpace K) (c p : XYPairs (Vec E) (Vec F))
+    : Id (XYPairs (Vec E) (Vec F))
+      ((bothMaps (Vec E) (Vec F) (fn (x : Vec E) => x +_E fst c) (fn (y : Vec F) => y +_F snd c)) p)
+      (gadd (vecs (normedProduct K E F)) p c) :=
+  refl ((bothMaps (Vec E) (Vec F) (fn (x : Vec E) => x +_E fst c) (fn (y : Vec F) => y +_F snd c)) p) ;
+Schema pair_turned (E F : NormedSpace K) (p : XYPairs (Vec E) (Vec F))
+    : Id (XYPairs (Vec E) (Vec F)) ((bothMaps (Vec E) (Vec F) (fn (x : Vec E) => -_E x) (fn (y : Vec F) => -_F y)) p)
+      (gneg (vecs (normedProduct K E F)) p) :=
+  refl ((bothMaps (Vec E) (Vec F) (fn (x : Vec E) => -_E x) (fn (y : Vec F) => -_F y)) p) ;
+Schema bump_other_map (E : NormedSpace K) (f : NumFun K (Vec E)) (s t : (Pi (x : Vec E) -> Vec E))
+    (e : (Forall (x : Vec E) -> t x =_E s x)) (h : IsBump K E (fn (x : Vec E) => f (s x)))
+    : IsBump K E (fn (x : Vec E) => f (t x)) :=
+  (bump_same K E (fn (x : Vec E) => f (s x)) (fn (x : Vec E) => f (t x)) h
+    (fn (x : Vec E) =>
+      (eq_sym Scalar ((fn (x : Vec E) => f (t x)) x) ((fn (x : Vec E) => f (s x)) x)
+        (eq_map (Vec E) Scalar (y. f y) (t x) (s x) (e x))))) ;
+Schema bump_moved (E F : NormedSpace K) (c : XYPairs (Vec E) (Vec F)) (f : NumFun K (XYPairs (Vec E) (Vec F)))
+    (h : IsBump K (normedProduct K E F) f)
+    : IsBump K (normedProduct K E F)
+      (fn (p : XYPairs (Vec E) (Vec F)) =>
+         f ((bothMaps (Vec E) (Vec F) (fn (x : Vec E) => x +_E fst c) (fn (y : Vec F) => y +_F snd c)) p)) :=
+  (bump_other_map K (normedProduct K E F) f
+    (fn (p : XYPairs (Vec E) (Vec F)) => gadd (vecs (normedProduct K E F)) p c)
+    (bothMaps (Vec E) (Vec F) (fn (x : Vec E) => x +_E fst c) (fn (y : Vec F) => y +_F snd c))
+    (fn (p : Vec (normedProduct K E F)) => pair_moved K E F c p)
+    (bump_translated K (normedProduct K E F) f h c)) ;
+Schema bump_turned (E F : NormedSpace K) (f : NumFun K (XYPairs (Vec E) (Vec F)))
+    (h : IsBump K (normedProduct K E F) f)
+    : IsBump K (normedProduct K E F)
+      (fn (p : XYPairs (Vec E) (Vec F)) =>
+         f ((bothMaps (Vec E) (Vec F) (fn (x : Vec E) => -_E x) (fn (y : Vec F) => -_F y)) p)) :=
+  (bump_other_map K (normedProduct K E F) f
+    (fn (p : XYPairs (Vec E) (Vec F)) => gneg (vecs (normedProduct K E F)) p)
+    (bothMaps (Vec E) (Vec F) (fn (x : Vec E) => -_E x) (fn (y : Vec F) => -_F y))
+    (fn (p : Vec (normedProduct K E F)) => pair_turned K E F p)
+    (bump_reflected K (normedProduct K E F) f h)) ;
+Schema product_moved (E F : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (S : BumpIntegral K E I)
+    (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J) (a : TranslationInvariant K E I)
+    (b : TranslationInvariant K F J) (c : XYPairs (Vec E) (Vec F))
+    : PullsBack K (XYPairs (Vec E) (Vec F)) (XYPairs (Vec E) (Vec F))
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f)
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f)
+      (bothMaps (Vec E) (Vec F) (fn (x : Vec E) => x +_E fst c) (fn (y : Vec F) => y +_F snd c)) :=
+  (pulled_product K (Vec E) (Vec F)
+    (fn (f : NumFun K (Vec E)) => IsBump K E f)
+    I
+    (fn (f : NumFun K (Vec F)) => IsBump K F f)
+    J
+    (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+    S
+    (bump_slices K E F J T)
+    (fn (x : Vec E) => x +_E fst c)
+    (fn (y : Vec F) => y +_F snd c)
+    (a (fst c))
+    (b (snd c))
+    (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) (h : (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f) f) =>
+      bump_moved K E F c f h)) ;
+Schema product_translated (E F : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (S : BumpIntegral K E I)
+    (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J) (a : TranslationInvariant K E I)
+    (b : TranslationInvariant K F J)
+    : TranslationInvariant K (normedProduct K E F) (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f) :=
+  (fn (c : Vec (normedProduct K E F)) =>
+    (pulled_same K (XYPairs (Vec E) (Vec F)) (XYPairs (Vec E) (Vec F))
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f)
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f)
+      (bothMaps (Vec E) (Vec F) (fn (x : Vec E) => x +_E fst c) (fn (y : Vec F) => y +_F snd c))
+      (bump_product K E F I S J T)
+      (product_moved K E F I S J T a b c)
+      (fn (p : XYPairs (Vec E) (Vec F)) => gadd (vecs (normedProduct K E F)) p c)
+      (fn (p : XYPairs (Vec E) (Vec F)) => pair_moved K E F c p))) ;
+Schema product_reflected (E F : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (S : BumpIntegral K E I)
+    (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J) (a : ReflectionInvariant K E I)
+    (b : ReflectionInvariant K F J)
+    : ReflectionInvariant K (normedProduct K E F) (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f) :=
+  (pulled_same K (XYPairs (Vec E) (Vec F)) (XYPairs (Vec E) (Vec F))
+    (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+    (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f)
+    (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+    (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f)
+    (bothMaps (Vec E) (Vec F) (fn (x : Vec E) => -_E x) (fn (y : Vec F) => -_F y))
+    (bump_product K E F I S J T)
+    (pulled_product K (Vec E) (Vec F)
+      (fn (f : NumFun K (Vec E)) => IsBump K E f)
+      I
+      (fn (f : NumFun K (Vec F)) => IsBump K F f)
+      J
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+      S
+      (bump_slices K E F J T)
+      (fn (x : Vec E) => -_E x)
+      (fn (y : Vec F) => -_F y)
+      a
+      b
+      (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) (h : (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f) f) =>
+        bump_turned K E F f h))
+    (fn (p : XYPairs (Vec E) (Vec F)) => gneg (vecs (normedProduct K E F)) p)
+    (fn (p : XYPairs (Vec E) (Vec F)) => pair_turned K E F p)) ;
+
+# ---- the space K^n ----
+Schema point_translated : TranslationInvariant K (zeroNormed K) (fn (f : NumFun K OnePoint) => f (nil False)) :=
+  (fn (c : Vec (zeroNormed K)) (f : NumFun K (Vec (zeroNormed K))) (h : (fn (f : NumFun K (Vec (zeroNormed K))) => IsBump K (zeroNormed K) f) f) =>
+    (both
+      ((fn (f : NumFun K (Vec (zeroNormed K))) => IsBump K (zeroNormed K) f)
+        (fn (x : Vec (zeroNormed K)) =>
+          f ((fn (x : Vec (zeroNormed K)) => gadd (vecs (zeroNormed K)) x c) x)))
+      ((fn (f : NumFun K OnePoint) => f (nil False))
+         (fn (x : Vec (zeroNormed K)) => f ((fn (x : Vec (zeroNormed K)) => gadd (vecs (zeroNormed K)) x c) x)) =
+         (fn (f : NumFun K OnePoint) => f (nil False)) f)
+      (bump_translated K (zeroNormed K) f h c)
+      (refl
+        ((fn (f : NumFun K OnePoint) => f (nil False))
+          (fn (x : Vec (zeroNormed K)) =>
+            f ((fn (x : Vec (zeroNormed K)) => gadd (vecs (zeroNormed K)) x c) x)))))) ;
+Schema point_reflected : ReflectionInvariant K (zeroNormed K) (fn (f : NumFun K OnePoint) => f (nil False)) :=
+  (fn (f : NumFun K (Vec (zeroNormed K))) (h : (fn (f : NumFun K (Vec (zeroNormed K))) => IsBump K (zeroNormed K) f) f) =>
+    (both
+      ((fn (f : NumFun K (Vec (zeroNormed K))) => IsBump K (zeroNormed K) f)
+        (fn (x : Vec (zeroNormed K)) => f ((fn (x : Vec (zeroNormed K)) => gneg (vecs (zeroNormed K)) x) x)))
+      ((fn (f : NumFun K OnePoint) => f (nil False))
+         (fn (x : Vec (zeroNormed K)) => f ((fn (x : Vec (zeroNormed K)) => gneg (vecs (zeroNormed K)) x) x)) =
+         (fn (f : NumFun K OnePoint) => f (nil False)) f)
+      (bump_reflected K (zeroNormed K) f h)
+      (refl
+        ((fn (f : NumFun K OnePoint) => f (nil False))
+          (fn (x : Vec (zeroNormed K)) =>
+            f ((fn (x : Vec (zeroNormed K)) => gneg (vecs (zeroNormed K)) x) x)))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema power_translated (complete : SupremumLaw K) (I : (Pi (f : NumFun K Scalar) -> Scalar))
+    (v : GivesLineValues K I) (n : Nat) : TranslationInvariant K (normedPower K n) (powerIntegral K I n) :=
+  (nat_rec
+    (n. TranslationInvariant K (normedPower K n) (powerIntegral K I n))
+    (point_translated K)
+    (n. h. (product_translated K (normedPower K n) (fieldNormed K) (powerIntegral K I n)
+        (power_integral K I (line_integral_laws em K complete I v) n)
+        I
+        (line_integral_laws em K complete I v)
+        h
+        (fn (c : Vec (fieldNormed K)) (f : NumFun K (Vec (fieldNormed K)))
+           (p : (fn (f : NumFun K (Vec (fieldNormed K))) => IsBump K (fieldNormed K) f) f) =>
+          (both
+            ((fn (f : NumFun K (Vec (fieldNormed K))) => IsBump K (fieldNormed K) f)
+              (fn (x : Vec (fieldNormed K)) =>
+                f ((fn (x : Vec (fieldNormed K)) => gadd (vecs (fieldNormed K)) x c) x)))
+            (I (fn (x : Vec (fieldNormed K)) => f ((fn (x : Vec (fieldNormed K)) => gadd (vecs (fieldNormed K)) x c) x)) = I f)
+            (bump_translated K (fieldNormed K) f p c)
+            (line_translated em K complete I v f p c)))))
+    n) ;
+Schema power_reflected (complete : SupremumLaw K) (I : (Pi (f : NumFun K Scalar) -> Scalar))
+    (v : GivesLineValues K I) (n : Nat) : ReflectionInvariant K (normedPower K n) (powerIntegral K I n) :=
+  (nat_rec
+    (n. ReflectionInvariant K (normedPower K n) (powerIntegral K I n))
+    (point_reflected K)
+    (n. h. (product_reflected K (normedPower K n) (fieldNormed K) (powerIntegral K I n)
+        (power_integral K I (line_integral_laws em K complete I v) n)
+        I
+        (line_integral_laws em K complete I v)
+        h
+        (fn (f : NumFun K (Vec (fieldNormed K))) (p : (fn (f : NumFun K (Vec (fieldNormed K))) => IsBump K (fieldNormed K) f) f) =>
+          (both
+            ((fn (f : NumFun K (Vec (fieldNormed K))) => IsBump K (fieldNormed K) f)
+              (fn (x : Vec (fieldNormed K)) =>
+                f ((fn (x : Vec (fieldNormed K)) => gneg (vecs (fieldNormed K)) x) x)))
+            (I (fn (x : Vec (fieldNormed K)) => f ((fn (x : Vec (fieldNormed K)) => gneg (vecs (fieldNormed K)) x) x)) = I f)
+            (bump_reflected K (fieldNormed K) f p)
+            (line_reflected em K complete I v f p)))))
+    n) ;
+Schema power_integral_translated (complete : SupremumLaw K) (I : (Pi (f : NumFun K Scalar) -> Scalar))
+    (v : GivesLineValues K I) (n : Nat) (f : NumFun K (Vec (normedPower K n))) (R : Scalar)
+    (q : IntegralIs K (Vec (normedPower K n)) (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f) (powerIntegral K I n) f R)
+    (c : Vec (normedPower K n))
+    : IntegralIs K (Vec (normedPower K n)) (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f)
+      (powerIntegral K I n) (fn (x : Vec (normedPower K n)) => f (gadd (vecs (normedPower K n)) x c)) R :=
+  (pulled_integral K (Vec (normedPower K n)) (Vec (normedPower K n))
+    (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f)
+    (powerIntegral K I n)
+    (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f)
+    (powerIntegral K I n)
+    (fn (x : Vec (normedPower K n)) => gadd (vecs (normedPower K n)) x c)
+    (power_integral K I (line_integral_laws em K complete I v) n)
+    ((power_translated em K complete I v n) c)
+    f
+    R
+    q) ;
+Schema power_integral_reflected (complete : SupremumLaw K) (I : (Pi (f : NumFun K Scalar) -> Scalar))
+    (v : GivesLineValues K I) (n : Nat) (f : NumFun K (Vec (normedPower K n))) (R : Scalar)
+    (q : IntegralIs K (Vec (normedPower K n)) (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f) (powerIntegral K I n) f R)
+    : IntegralIs K (Vec (normedPower K n)) (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f)
+      (powerIntegral K I n) (fn (x : Vec (normedPower K n)) => f (gneg (vecs (normedPower K n)) x)) R :=
+  (pulled_integral K (Vec (normedPower K n)) (Vec (normedPower K n))
+    (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f)
+    (powerIntegral K I n)
+    (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f)
+    (powerIntegral K I n)
+    (fn (x : Vec (normedPower K n)) => gneg (vecs (normedPower K n)) x)
+    (power_integral K I (line_integral_laws em K complete I v) n)
+    (power_reflected em K complete I v n)
+    f
+    R
+    q) ;
+Schema power_null_translated (complete : SupremumLaw K) (I : (Pi (f : NumFun K Scalar) -> Scalar))
+    (v : GivesLineValues K I) (n : Nat) (T : (Pi (x : Vec (normedPower K n)) -> prop))
+    (null : IsNull K (Vec (normedPower K n)) (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f) (powerIntegral K I n) T)
+    (c : Vec (normedPower K n))
+    : IsNull K (Vec (normedPower K n)) (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f)
+      (powerIntegral K I n) (fn (x : Vec (normedPower K n)) => T (gadd (vecs (normedPower K n)) x c)) :=
+  (pulled_null K (Vec (normedPower K n)) (Vec (normedPower K n))
+    (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f)
+    (powerIntegral K I n)
+    (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f)
+    (powerIntegral K I n)
+    (fn (x : Vec (normedPower K n)) => gadd (vecs (normedPower K n)) x c)
+    (power_integral K I (line_integral_laws em K complete I v) n)
+    ((power_translated em K complete I v n) c)
+    T
+    null) ;
+Schema power_null_reflected (complete : SupremumLaw K) (I : (Pi (f : NumFun K Scalar) -> Scalar))
+    (v : GivesLineValues K I) (n : Nat) (T : (Pi (x : Vec (normedPower K n)) -> prop))
+    (null : IsNull K (Vec (normedPower K n)) (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f) (powerIntegral K I n) T)
+    : IsNull K (Vec (normedPower K n)) (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f)
+      (powerIntegral K I n) (fn (x : Vec (normedPower K n)) => T (gneg (vecs (normedPower K n)) x)) :=
+  (pulled_null K (Vec (normedPower K n)) (Vec (normedPower K n))
+    (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f)
+    (powerIntegral K I n)
+    (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f)
+    (powerIntegral K I n)
+    (fn (x : Vec (normedPower K n)) => gneg (vecs (normedPower K n)) x)
+    (power_integral K I (line_integral_laws em K complete I v) n)
+    (power_reflected em K complete I v n)
+    T
+    null) ;
+
+End ;

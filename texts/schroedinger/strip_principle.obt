@@ -1,0 +1,126 @@
+# texts/schroedinger/strip_principle.obt
+# The maximum principle of the heat equation: from chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   strip_maximum_principle   u_t <= sum of the second derivatives of u for 0 < t <= T, u bounded above, u <= B for t = 0: then u <= B for 0 <= t <= T
+#   heat_maximum_principle    the same on K^m with its unit vectors, for each complete ordered field K
+#
+# u needs no more than what is said: it is upper continuous on the strip, and at each point with t > 0 it has a slope in t from the past and a second symmetric
+# slope along each axis. [WHY] u - e (|x|^2 + C t) has a maximum on a large cylinder |x| <= R, which is not inside, as |x|^2 + C t violates the inequality there.
+# At the edge |x| = R it is at most B if R is large, as u is bounded above. Then e tends to 0. Without a bound on u the theorem is false (Tychonoff).
+use "heat_strip.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema radius_regroup (n N k d : Scalar) : d + (n + (k - N)) = (n + (k + d)) - N := (calc d + (n + (k - N)) = (n + (k + d)) - N by algebra) ;
+Schema radius_product (e d : Scalar) (e0 : 0 < e) : e * (|d| * inv e) = |d| :=
+  (eq_trans Scalar (e * (|d| * inv e)) ((e * inv e) * |d|) (|d|) (calc e * (|d| * inv e) = (e * inv e) * |d| by algebra) (eq_trans Scalar ((e * inv e) * |d|) (1 * |d|) (|d|) (eq_map Scalar Scalar (z. z * |d|) (e * inv e) 1 (finv_right K e (fpos_ne_zero K e e0))) (calc 1 * |d| = |d| by algebra))) ;
+Schema radius_enough (n N d e : Scalar) (n0 : 0 <= n) (e0 : 0 < e) : d <= e * ((n + (|N| + |d| * inv e)) - N) :=
+  (fle_trans K d (|d|) (e * ((n + (|N| + |d| * inv e)) - N)) (fle_abs K d) (fle_eq K (e * (|d| * inv e)) (|d|) (e * ((n + (|N| + |d| * inv e)) - N)) (e * ((n + (|N| + |d| * inv e)) - N)) (radius_product K e d e0) (refl (e * ((n + (|N| + |d| * inv e)) - N)))
+    (fmul_le K (|d| * inv e) ((n + (|N| + |d| * inv e)) - N) e (fst e0) (fle_eq K (|d| * inv e) (|d| * inv e) (|d| * inv e + (n + (|N| - N))) ((n + (|N| + |d| * inv e)) - N) (refl (|d| * inv e)) (radius_regroup K n N (|N|) (|d| * inv e))
+      (fle_add_nonneg K (|d| * inv e) (n + (|N| - N)) (fadd_nonneg K n (|N| - N) n0 (fsub_nonneg K N (|N|) (fle_abs K N)))))))) ;
+Schema radius_exists (n N M B e : Scalar) (n0 : 0 <= n) (e0 : 0 < e) : (Exists (R : Scalar) * Both (n <= R) (M <= B + e * (R - N))) :=
+  (exists_intro (R. Both (n <= R) (M <= B + e * (R - N))) (n + (|N| + |M - B| * inv e)) (both (n <= n + (|N| + |M - B| * inv e)) (M <= B + e * ((n + (|N| + |M - B| * inv e)) - N))
+    (fle_add_nonneg K n (|N| + |M - B| * inv e) (fadd_nonneg K (|N|) (|M - B| * inv e) (fabs_nonneg K N) (fmul_nonneg K (|M - B|) (inv e) (fabs_nonneg K (M - B)) (fst (finv_pos K e e0)))))
+    (fle_eq K (B + (M - B)) M (B + e * ((n + (|N| + |M - B| * inv e)) - N)) (B + e * ((n + (|N| + |M - B| * inv e)) - N)) (calc B + (M - B) = M by algebra) (refl (B + e * ((n + (|N| + |M - B| * inv e)) - N)))
+      (fle_add_both K B B (M - B) (e * ((n + (|N| + |M - B| * inv e)) - N)) (fle_refl K B) (radius_enough K n N (M - B) e n0 e0))))) ;
+# p - e q <= B for all e > 0 gives p <= B
+Schema small_multiples_vanish (p q B : Scalar) (q0 : 0 <= q) (h : (Forall (e : Scalar) (e0 : 0 < e) -> p - e * q <= B)) : p <= B :=
+  (fle_with_room K p B (fn (d : Scalar) (d0 : 0 < d) => (exists_elim (e. s. (fle_eq K ((p - e * q) + e * q) p (B + d) (B + d) (calc (p - e * q) + e * q = p by algebra) (refl (B + d)) (fle_add_both K (p - e * q) B (e * q) d (h e (fst s)) (snd (snd s))))) (small_factor K q d q0 d0)))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+let Part := (Pi (x : Vec E) -> prop) ;
+# Each upper continuous function on a closed bounded part of E, not empty, has a maximum there.
+# Example: E = R^n.
+# Counterexample: the sequences with a finite sum of squares: on |x| <= 1 the function that is 1 - 1/n on small balls around the n-th unit vector and 0 far from them.
+abbrevFm HasMaxima := (Forall (D : Part) (u : (Pi (x : Vec E) -> Scalar)) (R : Scalar) (R0 : 0 <= R) (b : (Forall (x : Vec E) (d : D x) -> |x|_E <= R)) (z : IsClosedPart K E D) (o : IsUpperContinuous K E D u) (y : Vec E) (d : D y) -> (Exists (x : Vec E) * IsMaximumAt K E D u x)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (D : (Pi (x : (el (vecs E))) -> prop)) (u v : (Pi (x : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+Schema same_upper (s : (Forall (x : Vec E) -> u x = v x)) (o : IsUpperContinuous K E D u) : IsUpperContinuous K E D v :=
+  (fn (x : Vec E) (a : D x) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. b. (exists_intro (r. Both (0 < r) (Forall (y : Vec E) (b : D y) (l : |y -_E x|_E <= r) -> v y <= v x + e)) r
+    (both (0 < r) (Forall (y : Vec E) (b : D y) (l : |y -_E x|_E <= r) -> v y <= v x + e) (fst b) (fn (y : Vec E) (c : D y) (l : |y -_E x|_E <= r) =>
+      (fle_eq K (u y) (v y) (u x + e) (v x + e) (s y) (eq_map Scalar Scalar (z. z + e) (u x) (v x) (s x)) ((snd b) y c l)))))) (o x a e e0))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (D D' : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> prop)) (u g : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+let P := (normedProduct K E (fieldNormed K)) ;
+Schema value_on_pairs (z : Vec P) : (onPairs K E a r D u) z = (u (fst z)) (snd z) := (refl ((onPairs K E a r D u) z)) ;
+Schema gap_at (x : Vec E) (t : Scalar) (p q : Scalar) (e : p = (u x) t) (e' : q = (g x) t) : p - q = ((fn (x : Vec E) (t : Scalar) => (u x) t - (g x) t) x) t := (eq_map2 Scalar Scalar Scalar (v. w. v - w) p ((u x) t) q ((g x) t) e e') ;
+Schema gap_on_pairs (z : Vec P) : (onPairs K E a r D u) z - (onPairs K E a r D' g) z = (onPairs K E a r D' (fn (x : Vec E) (t : Scalar) => (u x) t - (g x) t)) z :=
+  (eq_trans Scalar ((onPairs K E a r D u) z - (onPairs K E a r D' g) z) (((fn (x : Vec E) (t : Scalar) => (u x) t - (g x) t) (fst z)) (snd z)) ((onPairs K E a r D' (fn (x : Vec E) (t : Scalar) => (u x) t - (g x) t)) z)
+    (gap_at K E a r D D' u g (fst z) (snd z) ((onPairs K E a r D u) z) ((onPairs K E a r D' g) z) (value_on_pairs K E a r D D' u g z) (value_on_pairs K E a r D' D g u z))
+    (eq_sym Scalar ((onPairs K E a r D' (fn (x : Vec E) (t : Scalar) => (u x) t - (g x) t)) z) (((fn (x : Vec E) (t : Scalar) => (u x) t - (g x) t) (fst z)) (snd z)) (value_on_pairs K E a r D' D (fn (x : Vec E) (t : Scalar) => (u x) t - (g x) t) g z))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) (N : (rel (ring K))) (b : IsBarrier K E a Q N) (T : (rel (ring K))) (u : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> (rel (ring K)))) (M B : (rel (ring K))) ;
+open normed_signs K ;
+let P := (normedProduct K E (fieldNormed K)) ;
+let S := (slopeSum K E a r (fn (j : Nat) => Q (a j) + Q (a j)) r) ;
+let strip := (timeStrip K E a r T) ;
+# u_t <= sum of the second derivatives of u for 0 < t <= T, u <= M for 0 <= t <= T, and u <= B for t = 0.
+# Example: u(x, t) = e^(-t) sin x on the line, with M = B = 1.
+# Counterexample: u(x, t) = t and any B < T: here u_t = 1 and the second derivative is 0.
+abbrevFm IsBoundedHeat := Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T) -> IsHeatBelow K E a r u x t)
+  (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) -> (u x) t <= M) (Forall (x : Vec E) -> (u x) 0 <= B)) ;
+Section (h : IsBoundedHeat K E a r Q N b T u M B) (e : Scalar) (e0 : 0 < e) (R : Scalar) (far : M <= B + e * (R - N)) ;
+let D := (ballCylinder K E a r R T) ;
+let g := (barrierMotion K E a r Q (S + 1) e) ;
+let w := (fn (x : Vec E) (t : Scalar) => (u x) t - (g x) t) ;
+Schema at_start (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= 0) : (u x) t <= B := (transport Scalar (t. (u x) t <= B) 0 t (fle_antisym K 0 t t0 l) ((snd (snd h)) x)) ;
+Schema below_at_start (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= 0) : (u x) t - (g x) t <= B :=
+  (minus_nonneg_below K ((u x) t) ((g x) t) B (at_start K E a r Q N b T u M B h e e0 R far x t t0 l) (barrier_motion_nonneg K E a r Q N b e e0 x t t0)) ;
+Schema below_far_away (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) (f : R <= |x|_E) : (u x) t - (g x) t <= B :=
+  (far_below K ((u x) t) M B e (|x|_E) (Q x) R N ((S + 1) * t) (fst e0) ((fst (snd h)) x t t0 l) ((barrier_grows K E a Q N b) x) f (fmul_nonneg K (S + 1) t (speed_nonneg K E a r Q N b e e0) t0) far) ;
+Schema inside_case (x : Vec E) (t : Scalar) (n : |x|_E < R) (t0 : 0 < t) (l : t <= T) : IsInsideCase K E a r D u g x t :=
+  (both (IsInnerPoint K E a r D x t) (Both (IsHeatBelow K E a r u x t) (IsHeatAbove K E a r g x t)) (cylinder_inner K E a r (barrier_axis_short K E a Q N b) R T x t n t0 l)
+    (both (IsHeatBelow K E a r u x t) (IsHeatAbove K E a r g x t) ((fst h) x t t0 l) (barrier_heat_above K E a r Q N b e e0 x t))) ;
+let Goal x t := (Or ((u x) t - (g x) t <= B) (IsInsideCase K E a r D u g x t)) ;
+Schema edge_below : IsEdgeBelow K E a r D u g B :=
+  (fn (x : Vec E) (t : Scalar) (d : (D x) t) => (or_elim (t <= 0) (0 < t) (Goal x t)
+    (l. (or_left ((u x) t - (g x) t <= B) (IsInsideCase K E a r D u g x t) (below_at_start K E a r Q N b T u M B h e e0 R far x t (fst (snd d)) l)))
+    (t0. (or_elim (R <= |x|_E) (|x|_E < R) (Goal x t)
+      (f. (or_left ((u x) t - (g x) t <= B) (IsInsideCase K E a r D u g x t) (below_far_away K E a r Q N b T u M B h e e0 R far x t (fst (snd d)) (snd (snd d)) f)))
+      (n. (or_right ((u x) t - (g x) t <= B) (IsInsideCase K E a r D u g x t) (inside_case K E a r Q N b T u M B h e e0 R far x t n t0 (snd (snd d)))))
+      (fle_or_lt K R (|x|_E))))
+    (fle_or_lt K t 0))) ;
+let DP := (pairPart K E a r D) ;
+let DS := (pairPart K E a r strip) ;
+Schema barrier_falls_here : FallsLinearly K P (onPairs K E a r D g) := (pair_falls_linearly K E a r D g (fn (x : Vec E) (t : Scalar) => (motion_falls K E a r Q N b e e0 x t))) ;
+Schema gap_upper_parts (o : IsUpperContinuous K P DS (onPairs K E a r strip u)) : IsUpperContinuous K P DP (fn (z : Vec P) => (onPairs K E a r strip u) z - (onPairs K E a r D g) z) :=
+  (minus_upper K P DP DS (fn (z : Vec P) (d : DP z) => (cylinder_in_strip K E a r R T z d)) (onPairs K E a r strip u) (onPairs K E a r D g) o (barrier_falls_here K E a r Q N b T u M B h e e0 R far)) ;
+Schema gap_upper (o : IsUpperContinuous K P DS (onPairs K E a r strip u)) : IsUpperContinuous K P DP (onPairs K E a r D w) :=
+  (same_upper K P DP (fn (z : Vec P) => (onPairs K E a r strip u) z - (onPairs K E a r D g) z) (onPairs K E a r D w) (fn (z : Vec P) => (gap_on_pairs K E a r strip D u g z)) (gap_upper_parts K E a r Q N b T u M B h e e0 R far o)) ;
+Schema cylinder_below (mx : HasMaxima K P) (o : IsUpperContinuous K P DS (onPairs K E a r strip u)) (R0 : 0 <= R + T) (x : Vec E) (t : Scalar) (d : (D x) t) : (u x) t - (g x) t <= B :=
+  (exists_elim (z. m. (heat_comparison K E a r D u g B (edge_below K E a r Q N b T u M B h e e0 R far) z m x t d))
+    (mx DP (onPairs K E a r D w) (R + T) R0 (fn (z : Vec P) (d : DP z) => (cylinder_bounded K E a r R T z d)) (cylinder_closed K E a r R T) (gap_upper K E a r Q N b T u M B h e e0 R far o) (vpair K E (fieldNormed K) x t) d)) ;
+End ;
+let DS := (pairPart K E a r strip) ;
+Section (h : IsBoundedHeat K E a r Q N b T u M B) (mx : HasMaxima K P) (o : IsUpperContinuous K P DS (onPairs K E a r strip u)) (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) ;
+Schema below_with_barrier (e : Scalar) (e0 : 0 < e) : (u x) t - e * (Q x + (S + 1) * t) <= B :=
+  (exists_elim (R. f. (cylinder_below K E a r Q N b T u M B h e e0 R (snd f) mx o (fadd_nonneg K R T (fle_trans K 0 (|x|_E) R (norm_nonneg K E x) (fst f)) (fle_trans K 0 t T t0 l)) x t
+      (both (|x|_E <= R) (Both (0 <= t) (t <= T)) (fst f) (both (0 <= t) (t <= T) t0 l))))
+    (radius_exists K (|x|_E) N M B e (norm_nonneg K E x) e0)) ;
+Schema strip_maximum_principle : (u x) t <= B :=
+  (small_multiples_vanish K ((u x) t) (Q x + (S + 1) * t) B (fadd_nonneg K (Q x) ((S + 1) * t) ((barrier_nonneg K E a Q N b) x) (fmul_nonneg K (S + 1) t (speed_nonneg K E a r Q N b 1 (fzero_lt_one K)) t0))
+    (fn (e : Scalar) (e0 : 0 < e) => (below_with_barrier K E a r Q N b T u M B h mx o x t t0 l e e0))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (m : Nat) (dc : (DependentChoice (NumberedOf (Pi (x : (el (vecs (normedPower K (succ m))))) -> prop)))) (cc : CountableChoice (el (vecs (normedPower K (succ m))))) ;
+open normed_signs K ;
+let E := (normedPower K m) ;
+let P := (normedProduct K E (fieldNormed K)) ;
+let a := (axes K m) ;
+Schema power_has_maxima : HasMaxima K P :=
+  (fn (D : (Pi (x : Vec P) -> prop)) (u : (Pi (x : Vec P) -> Scalar)) (R : Scalar) (R0 : 0 <= R) (b : (Forall (x : Vec P) (d : D x) -> |x|_P <= R)) (z : IsClosedPart K P D) (o : IsUpperContinuous K P D u) (y : Vec P) (d : D y) =>
+    (power_maximum_exists em K complete (succ m) D u R R0 b dc cc z o y d)) ;
+# u is upper continuous on 0 <= t <= T, u_t <= sum of the second derivatives of u for t > 0, u <= M, and u(x, 0) <= B for all x: then u <= B.
+Schema heat_maximum_principle (T : Scalar) (u : (Pi (x : Vec E) (t : Scalar) -> Scalar)) (M B : Scalar)
+    (h : (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T) -> IsHeatBelow K E a m u x t) (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) -> (u x) t <= M) (Forall (x : Vec E) -> (u x) 0 <= B))))
+    (o : IsUpperContinuous K P (pairPart K E a m (timeStrip K E a m T)) (onPairs K E a m (timeStrip K E a m T) u)) (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) : (u x) t <= B :=
+  (exists_elim (Q. q. (exists_elim (N. b. (strip_maximum_principle K E a m Q N b T u M B h (power_has_maxima em K complete m dc cc) o x t t0 l)) q)) (power_barrier_exists K m)) ;
+End ;

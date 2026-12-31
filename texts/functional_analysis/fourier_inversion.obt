@@ -1,0 +1,262 @@
+# texts/functional_analysis/fourier_inversion.obt
+# The Fourier transform of the Schwartz space is one to one and onto, and its inverse is again such a transform.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 2.92 and Theorem 3.46 for functions of one real variable.
+#
+# A complex function x + i y is a pair of real functions of the Schwartz space V. Its transform, without a factor, is
+#   the integral of e^(-i s t) (x(t) + i y(t)) = (C x + S y)(s) + i (C y - S x)(s),
+# where C x and S x are the integrals of cos(s t) x(t) and sin(s t) x(t). With i instead of -i it is (C x - S y) + i (C y + S x).
+#
+# How to read the names:
+#   IsTransformWith f F     (F x)(s) is the integral of f(s t) x(t) over all t
+# Proved:
+# - circle_pair: C and S have the laws of transform_pair.obt;
+# - bell_total: (C G)(0), the integral of G(t) = e^(-t^2/2), is > 0;
+# - cosine_sine_inversion: there is j > 0 with C(C x) + S(S x) = j^2 x and C(S x) = S(C x) for all x;
+# - fourier_there_and_back, fourier_back_and_there: the two transforms after each other multiply by j^2, in both orders;
+# - fourier_onto, fourier_one_to_one: each pair u, v of the space is the transform of exactly one pair x, y.
+#
+# The premise is one element G of the space with G' = -t G and G > 0. That there is one is proved in bell_in_space.obt.
+# [WHY] j is the integral of G divided by G(0). That it is (2 pi)^(1/2) is not needed for the inversion and not proved here.
+use "transform_pair.obt" ;
+use "circle_waves.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> Derivatives K)) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# Example: f = cos, and F x = the real part of the Fourier transform of x.
+# Counterexample: f = cos and F x = x.
+abbrevFm IsTransformWith (f : RealMap) (F : (Pi (x : el V) -> el V)) :=
+  (Forall (x : el V) (s : Scalar) -> HasFactor K V m ev (fn (t : Scalar) => f (s * t)) x (((ev (F x)) zero) s)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (uo : UniqueChoice (OrderAndTime K) (rel (ring K))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m))
+    (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K)) (sz : IsWeightedSize K V m ev (growingWeight K) p)
+  (T d : (Pi (x : el V) -> el V)) (mt : IsMultiplication K V m ev p (timeChain K (rzero (ring K))) T) (dd : IsDifferentiation K V m ev d)
+  (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let Wt := (growingWeight K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let a := (pairChain K Co Si) ;
+let b := (laterChain K (laterChain K (laterChain K (pairChain K Co Si)))) ;
+Schema minus_minus_back (x : Scalar) : x = -(-x) := (calc x = -(-x) by algebra) ;
+Schema sine_as_wave (S : (Pi (x : el V) -> el V)) (wS : IsTransformWith K V m ev Si S) : IsWaveTransform K V m ev b S :=
+  (fn (x : el V) (s : Scalar) => factor_same em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => Si (s * t)) (fn (t : Scalar) => (b zero) (s * t))
+    (fn (t : Scalar) => minus_minus_back em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs (Si (s * t))) x (((ev (S x)) zero) s) (wS x s)) ;
+Schema cosine_as_fourth_wave (C : (Pi (x : el V) -> el V)) (wC : IsTransformWith K V m ev Co C) : IsWaveTransform K V m ev (laterChain K b) C :=
+  (fn (x : el V) (s : Scalar) => factor_same em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => Co (s * t))
+    (fn (t : Scalar) => ((laterChain K b) zero) (s * t)) (fn (t : Scalar) => minus_minus_back em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs
+    (Co (s * t))) x (((ev (C x)) zero) s) (wC x s)) ;
+Section (D : rel (ring K)) (wv : IsWave K (pairChain K Co Si) D) ;
+let wb := (waves_later K (laterChain K (laterChain K (pairChain K Co Si))) D
+  (waves_later K (laterChain K (pairChain K Co Si)) D (waves_later K (pairChain K Co Si) D wv))) ;
+Schema minus_as_multiple (x : Scalar) : (-1) * x = -x := (calc (-1) * x = -x by algebra) ;
+Schema sine_continuous_at (s u v : Scalar) : CurveContinuous K Line (fn (t : Scalar) => Si (s * t)) u v :=
+  (scaled_time_continuous K Si (sine_moves_little K Co Si cs) s u v) ;
+Schema minus_sine_multiple (x : el V) (s I : Scalar) (i : HasFactor K V m ev (fn (t : Scalar) => Si (s * t)) x I) : HasFactor K V m ev
+  (fn (t : Scalar) => (-1) * Si (s * t)) x ((-1) * I) :=
+  (factor_multiple em K complete cc us V m vl ev p sp sz (-1) (fn (t : Scalar) => Si (s * t))
+    (fn (u v : Scalar) => sine_continuous_at em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv s u v) x I i) ;
+Schema minus_sine_factor (x : el V) (s I : Scalar) (i : HasFactor K V m ev (fn (t : Scalar) => Si (s * t)) x I) : HasFactor K V m ev
+  (fn (t : Scalar) => ((laterChain K a) zero) (s * t)) x ((-1) * I) :=
+  (factor_same em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => (-1) * Si (s * t)) (fn (t : Scalar) => ((laterChain K a) zero) (s * t))
+    (fn (t : Scalar) => minus_as_multiple em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv (Si (s * t))) x ((-1) * I)
+    (minus_sine_multiple em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv x s I i)) ;
+Schema minus_sine_value (S : (Pi (x : el V) -> el V)) (x : el V) (s : Scalar) : (-1) * (((ev (S x)) zero) s) = (((ev (-_V S x)) zero) s) :=
+  (calc (-1) * (((ev (S x)) zero) s) = -(((ev (S x)) zero) s) by algebra =
+  (((ev (-_V S x)) zero) s) by sym value_of_minus em K complete cc us uo V m vl ev p sp sz (S x) s) ;
+Schema minus_sine_as_wave (S : (Pi (x : el V) -> el V)) (wS : IsTransformWith K V m ev Si S) : IsWaveTransform K V m ev (laterChain K a)
+  (fn (x : el V) => -_V S x) :=
+  (fn (x : el V) (s : Scalar) => transport Scalar (z. HasFactor K V m ev (fn (t : Scalar) => ((laterChain K a) zero) (s * t)) x z)
+    ((-1) * (((ev (S x)) zero) s)) (((ev (-_V S x)) zero) s) (minus_sine_value em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv S x s)
+    (minus_sine_factor em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv x s (((ev (S x)) zero) s) (wS x s))) ;
+Schema circle_transform_exists (uc : UniqueChoice (el V) (el V)) : (Exists (C S : (Pi (x : el V) -> el V)) * Both (IsTransformWith K V m ev Co C)
+  (IsTransformWith K V m ev Si S)) :=
+  (exists_elim (C. c. exists_elim (S. s. exists_intro (C. (Exists (S : (Pi (x : el V) -> el V)) * Both (IsTransformWith K V m ev Co C)
+    (IsTransformWith K V m ev Si S))) C (exists_intro (S. Both (IsTransformWith K V m ev Co C) (IsTransformWith K V m ev Si S)) S
+    (both (IsTransformWith K V m ev Co C) (IsTransformWith K V m ev Si S) c
+      (fn (x : el V) (r : Scalar) => factor_same em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => (b zero) (r * t)) (fn (t : Scalar) => Si (r * t))
+      (fn (t : Scalar) => eq_sym Scalar (Si (r * t)) (-(-(Si (r * t))))
+      (minus_minus_back em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs (Si (r * t)))) x (((ev (S x)) zero) r) (s x r)))))
+    (wave_transform_exists em K complete cc us V m vl ev p sp sz T d mt dd b D wb uo uc))
+      (wave_transform_exists em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo uc)) ;
+Section (C S : (Pi (x : el V) -> el V)) (wC : IsTransformWith K V m ev Co C) (wS : IsTransformWith K V m ev Si S) ;
+Schema circle_pair : IsTransformPair K V m ev T d C S :=
+  (both (Both (IsLinearMapOf K V m ev C) (IsLinearMapOf K V m ev S))
+    (Both (Both (Forall (x : el V) -> d (C x) =_V -_V S (T x)) (Forall (x : el V) -> T (C x) =_V -_V S (d x)))
+      (Both (Forall (x : el V) -> d (S x) =_V C (T x)) (Forall (x : el V) -> T (S x) =_V C (d x))))
+    (both (IsLinearMapOf K V m ev C) (IsLinearMapOf K V m ev S)
+      (both (Forall (x y : el V) -> C (x +_V y) =_V C x +_V C y) (Forall (c : Scalar) (x : el V) -> C (m c x) =_V m c (C x))
+        (fn (x y : el V) => wave_transform_sum em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo C wC x y)
+        (fn (c : Scalar) (x : el V) => wave_transform_multiple em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo C wC c x))
+      (both (Forall (x y : el V) -> S (x +_V y) =_V S x +_V S y) (Forall (c : Scalar) (x : el V) -> S (m c x) =_V m c (S x))
+        (fn (x y : el V) => wave_transform_sum em K complete cc us V m vl ev p sp sz T d mt dd b D wb uo S
+        (sine_as_wave em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs S wS) x y)
+        (fn (c : Scalar) (x : el V) => wave_transform_multiple em K complete cc us V m vl ev p sp sz T d mt dd b D wb uo S
+        (sine_as_wave em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs S wS) c x)))
+    (both (Both (Forall (x : el V) -> d (C x) =_V -_V S (T x)) (Forall (x : el V) -> T (C x) =_V -_V S (d x)))
+      (Both (Forall (x : el V) -> d (S x) =_V C (T x)) (Forall (x : el V) -> T (S x) =_V C (d x)))
+      (both (Forall (x : el V) -> d (C x) =_V -_V S (T x)) (Forall (x : el V) -> T (C x) =_V -_V S (d x))
+        (fn (x : el V) => transform_derivative em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo C wC (fn (x : el V) => -_V S x)
+          (minus_sine_as_wave em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv S wS) x)
+          (fn (x : el V) => transform_times em K complete cc us V m vl ev p sp sz T d mt dd a D wv uo C wC (fn (x : el V) => -_V S x)
+          (minus_sine_as_wave em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv S wS) x))
+      (both (Forall (x : el V) -> d (S x) =_V C (T x)) (Forall (x : el V) -> T (S x) =_V C (d x))
+        (fn (x : el V) => transform_derivative em K complete cc us V m vl ev p sp sz T d mt dd b D wb uo S
+          (sine_as_wave em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs S wS) C
+          (cosine_as_fourth_wave em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs C wC) x)
+          (fn (x : el V) => transform_times em K complete cc us V m vl ev p sp sz T d mt dd b D wb uo S
+          (sine_as_wave em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs S wS) C
+          (cosine_as_fourth_wave em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs C wC) x)))) ;
+Section (G : el V) (h : IsBell K V m ev d G) (g : (Forall (t : rel (ring K)) -> flt K (rzero (ring K)) (((ev G) zero) t))) ;
+Schema angle_nothing (t : Scalar) : 0 * t = 0 := (calc 0 * t = 0 by algebra) ;
+Schema sine_part_nothing (t : Scalar) : Si (0 * t) = 0 := (eq_trans Scalar (Si (0 * t)) (Si 0) 0
+  (eq_map Scalar Scalar (z. Si z) (0 * t) 0 (angle_nothing em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G h g t))
+  (sine_of_zero K Co Si cs)) ;
+Schema cosine_part_one (t : Scalar) : Co (0 * t) = 1 := (eq_trans Scalar (Co (0 * t)) (Co 0) 1
+  (eq_map Scalar Scalar (z. Co z) (0 * t) 0 (angle_nothing em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G h g t))
+  (cosine_of_zero K Co Si cs)) ;
+Schema nothing_bounded (t : Scalar) : |Si (0 * t)| <= 0 * (Wt zero) t :=
+  (calc |Si (0 * t)| = |0| by sine_part_nothing em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G h g t = 0 by fabs_zero K = 0 *
+    (Wt zero) t by algebra <= 0 * (Wt zero) t by fle_refl K (0 * (Wt zero) t)) ;
+Schema bell_sine_bound : |(((ev (S G)) zero) 0)| <= 0 * (p (succ (succ zero))) G + 0 * (p (succ (succ zero))) G :=
+  (factor_bound em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => Si (0 * t))
+    (fn (u v : Scalar) => sine_continuous_at em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv 0 u v) 0 zero (fle_refl K 0)
+    (fn (t : Scalar) => nothing_bounded em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G h g t) G (((ev (S G)) zero) 0) (wS G 0)) ;
+Schema bell_sine_nothing : (((ev (S G)) zero) 0) = 0 :=
+  (fabs_definite K (((ev (S G)) zero) 0) (fle_antisym K (|(((ev (S G)) zero) 0)|) 0
+    (calc |(((ev (S G)) zero) 0)| <= 0 * (p (succ (succ zero))) G + 0 *
+    (p (succ (succ zero))) G by bell_sine_bound em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G h g = 0 by algebra)
+    (fabs_nonneg K (((ev (S G)) zero) 0)))) ;
+Schema bell_growth (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) : Both (0 <= r * (((ev G) zero) r)) (r * (((ev G) zero) r) <= (p zero) G) :=
+  (both (0 <= r * (((ev G) zero) r)) (r * (((ev G) zero) r) <= (p zero) G) (fmul_nonneg K r (((ev G) zero) r) r0 (fst (g r)))
+    (calc r * (((ev G) zero) r) <= 1 * (((ev G) zero) r) by fmul_le_right K r 1 (((ev G) zero) r) (fst (g r)) r1 =
+      (((ev G) zero) r) by algebra <= |(((ev G) zero) r)| by fle_abs K (((ev G) zero) r) <=
+      (p zero) G by element_bound em K complete cc us uo V m vl ev p sp sz G zero r)) ;
+Schema bell_least_at_one (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) : (((ev G) zero) (1)) <= (((ev G) zero) t) :=
+  (fle_of_sub K (((ev G) zero) (1)) (((ev G) zero) t) (calc 0 = (1 - t) * 0 by algebra <= -(((ev G) zero) (1)) -
+    (-(((ev G) zero) t)) by growth_at_least em K complete (fn (r : Scalar) => r * (((ev G) zero) r)) (fn (r : Scalar) => -(((ev G) zero) r)) 0
+    ((p zero) G) t 1 t1
+    (primitive_same_both K (fn (r : Scalar) => -(-(r * (((ev G) zero) r)))) (fn (r : Scalar) => r * (((ev G) zero) r)) (fn (r : Scalar) => -(((ev G) zero) r))
+      (fn (r : Scalar) => -(((ev G) zero) r)) t 1 (fn (r : Scalar) => calc -(-(r * (((ev G) zero) r))) = r * (((ev G) zero) r) by algebra)
+      (fn (r : Scalar) => refl (-(((ev G) zero) r)))
+      (primitive_minus em K Line (fn (r : Scalar) => -(r * (((ev G) zero) r))) ((ev G) zero) t 1
+        (bell_slope em K complete cc us uo V m vl ev p sp sz T d mt dd G h t 1)))
+    (fn (r : Scalar) (l : t <= r) (r1 : r <= 1) => bell_growth em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G h g r
+      (fle_trans K 0 t r t0 l) r1) = (((ev G) zero) t) - (((ev G) zero) (1)) by algebra)) ;
+Schema bell_total : 0 < (((ev (C G)) zero) 0) :=
+  (flt_le_trans K 0 (((ev G) zero) (1)) (((ev (C G)) zero) 0) (g 1) (line_integral_above em K complete cc us ((ev G) zero)
+    (fn (u v : Scalar) => schwartz_value_continuous em K complete cc us V m vl ev p sp sz G u v) (((ev G) zero) (1)) ((p zero) G) (((ev (C G)) zero) 0)
+    (fn (t : Scalar) => both (0 <= (((ev G) zero) t)) ((((ev G) zero) t) <= (p zero) G) (fst (g t))
+      (fle_trans K (((ev G) zero) t) (|(((ev G) zero) t)|) ((p zero) G) (fle_abs K (((ev G) zero) t))
+      (element_bound em K complete cc us uo V m vl ev p sp sz G zero t)))
+      (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => bell_least_at_one em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G h g t t0 t1)
+    (line_integral_same em K complete (fn (t : Scalar) => Co (0 * t) * (((ev G) zero) t)) ((ev G) zero) (((ev (C G)) zero) 0)
+      (fn (t : Scalar) => calc Co (0 * t) * (((ev G) zero) t) = 1 * (((ev G) zero) t) by cosine_part_one em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G h g t = (((ev G) zero) t) by algebra) (wC G 0)))) ;
+let j := ((((ev (C G)) zero) 0) * inv (((ev G) zero) 0)) ;
+Schema bell_nowhere_zero (t : Scalar) : (((ev G) zero) t) ≠ 0 := (fpos_ne_zero K (((ev G) zero) t) (g t)) ;
+Schema inversion_factor_pos : 0 < j := (fmul_pos K (((ev (C G)) zero) 0) (inv (((ev G) zero) 0))
+  (bell_total em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G h g) (finv_pos K (((ev G) zero) 0) (g 0))) ;
+Schema circle_square (x : el V) : C (C x) +_V S (S x) =_V m (j * j) x :=
+  (transforms_square em K complete cc us uo V m vl ev p sp sz T d mt dd C S
+    (circle_pair em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS) G h
+    (fn (t : Scalar) => bell_nowhere_zero em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G h g t)
+    (bell_sine_nothing em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G h g) x) ;
+Schema circle_commutes (x : el V) : C (S x) =_V S (C x) :=
+  (transforms_commute em K complete cc us uo V m vl ev p sp sz T d mt dd C S
+    (circle_pair em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS) G h
+    (fn (t : Scalar) => bell_nowhere_zero em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G h g t)
+    (bell_sine_nothing em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G h g) x) ;
+End ;
+Schema cosine_sine_inversion (e : (Exists (G : el V) * Both (IsBell K V m ev d G) (Forall (t : Scalar) -> 0 < (((ev G) zero) t)))) :
+  (Exists (j : Scalar) * Both (0 < j) (Both (Forall (x : el V) -> C (C x) +_V S (S x) =_V m (j * j) x) (Forall (x : el V) -> C (S x) =_V S (C x)))) :=
+  (exists_elim (G. q. exists_intro (j. Both (0 < j) (Both (Forall (x : el V) -> C (C x) +_V S (S x) =_V m (j * j) x)
+    (Forall (x : el V) -> C (S x) =_V S (C x)))) ((((ev (C G)) zero) 0) * inv (((ev G) zero) 0))
+    (both (0 < (((ev (C G)) zero) 0) * inv (((ev G) zero) 0)) (Both (Forall (x : el V) -> C (C x) +_V S (S x) =_V m
+      ((((ev (C G)) zero) 0) * inv (((ev G) zero) 0) * ((((ev (C G)) zero) 0) * inv (((ev G) zero) 0))) x) (Forall (x : el V) -> C (S x) =_V S (C x)))
+      (inversion_factor_pos em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G (fst q) (snd q))
+      (both (Forall (x : el V) -> C (C x) +_V S (S x) =_V m ((((ev (C G)) zero) 0) * inv (((ev G) zero) 0) *
+        ((((ev (C G)) zero) 0) * inv (((ev G) zero) 0))) x) (Forall (x : el V) -> C (S x) =_V S (C x))
+        (fn (x : el V) => circle_square em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G (fst q) (snd q) x)
+        (fn (x : el V) => circle_commutes em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS G (fst q) (snd q) x)))) e) ;
+# ---- the transform of pairs ----
+Section (j : rel (ring K)) (j0 : flt K (rzero (ring K)) j) (sq : (Forall (x : el V) -> Id (el V) (gadd V (C (C x)) (S (S x))) (m (rmul (ring K) j j) x)))
+  (co : (Forall (x : el V) -> Id (el V) (C (S x)) (S (C x)))) ;
+let cl := (fst (fst (circle_pair em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS))) ;
+let sl := (snd (fst (circle_pair em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS))) ;
+Schema map_minus (F : (Pi (x : el V) -> el V)) (l : IsLinearMapOf K V m ev F) (x y : el V) : F (x -_V y) =_V F x -_V F y :=
+  (group_hom_sub V V (r. F r) (r. s. (fst l) r s) x y) ;
+# the parts of the transform with i after the transform with -i
+Schema fourier_there_and_back (x y : el V) : Both (C (C x +_V S y) -_V S (C y -_V S x) =_V m (j * j) x) (C (C y -_V S x) +_V S (C x +_V S y) =_V m (j * j) y) :=
+  (both (C (C x +_V S y) -_V S (C y -_V S x) =_V m (j * j) x) (C (C y -_V S x) +_V S (C x +_V S y) =_V m (j * j) y)
+    (calc C (C x +_V S y) -_V S (C y -_V S x) =_V C (C x) +_V C (S y) -_V S (C y -_V S x) by (fst cl) (C x) (S y) =_V C (C x) +_V C (S y) -_V
+      (S (C y) -_V S (S x)) by map_minus em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co S sl (C y) (S x) =_V C
+      (C x) +_V S (C y) -_V (S (C y) -_V S (S x)) by co y
+      =_V C (C x) +_V S (S x) by algebra =_V m (j * j) x by sq x)
+    (calc C (C y -_V S x) +_V S (C x +_V S y) =_V C (C y) -_V C (S x) +_V S
+      (C x +_V S y) by map_minus em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co C cl (C y) (S x) =_V C (C y) -_V C
+      (S x) +_V (S (C x) +_V S (S y)) by (fst sl) (C x) (S y) =_V C (C y) -_V S (C x) +_V (S (C x) +_V S (S y)) by co x
+      =_V C (C y) +_V S (S y) by algebra =_V m (j * j) y by sq y)) ;
+Schema fourier_back_and_there (x y : el V) : Both (C (C x -_V S y) +_V S (C y +_V S x) =_V m (j * j) x) (C (C y +_V S x) -_V S (C x -_V S y) =_V m (j * j) y) :=
+  (both (C (C x -_V S y) +_V S (C y +_V S x) =_V m (j * j) x) (C (C y +_V S x) -_V S (C x -_V S y) =_V m (j * j) y)
+    (calc C (C x -_V S y) +_V S (C y +_V S x) =_V C (C x) -_V C (S y) +_V S
+      (C y +_V S x) by map_minus em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co C cl (C x) (S y) =_V C (C x) -_V C
+      (S y) +_V (S (C y) +_V S (S x)) by (fst sl) (C y) (S x) =_V C (C x) -_V S (C y) +_V (S (C y) +_V S (S x)) by co y
+      =_V C (C x) +_V S (S x) by algebra =_V m (j * j) x by sq x)
+    (calc C (C y +_V S x) -_V S (C x -_V S y) =_V C (C y) +_V C (S x) -_V S (C x -_V S y) by (fst cl) (C y) (S x) =_V C (C y) +_V C (S x) -_V
+      (S (C x) -_V S (S y)) by map_minus em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co S sl (C x) (S y) =_V C
+      (C y) +_V S (C x) -_V (S (C x) -_V S (S y)) by co x
+      =_V C (C y) +_V S (S y) by algebra =_V m (j * j) y by sq y)) ;
+let r := (inv (j * j)) ;
+Schema multiple_twice (c c' : Scalar) (x : el V) : m (c * c') x =_V m c (m c' x) := ((((fst (snd vl)) c) c') x) ;
+Schema multiple_by_one (x : el V) : m 1 x =_V x := ((snd (snd vl)) x) ;
+Schema factor_cancels (x : el V) : m r (m (j * j) x) =_V x :=
+  (eq_trans (el V) (m r (m (j * j) x)) (m (r * (j * j)) x) x (eq_sym (el V) (m (r * (j * j)) x) (m r (m (j * j) x))
+    (multiple_twice em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co r (j * j) x))
+    (eq_trans (el V) (m (r * (j * j)) x) (m 1 x) x (eq_map Scalar (el V) (z. m z x) (r * (j * j)) 1
+      (finv_left K (j * j) (fpos_ne_zero K (j * j) (fmul_pos K j j j0 j0))))
+      (multiple_by_one em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co x))) ;
+Schema inverse_factor_out (F H : (Pi (x : el V) -> el V)) (l : IsLinearMapOf K V m ev F) (k : IsLinearMapOf K V m ev H) (x y : el V) : F (m r x) +_V H
+  (m r y) =_V m r (F x +_V H y) :=
+  (calc F (m r x) +_V H (m r y) =_V m r (F x) +_V H (m r y) by (snd l) r x =_V m r (F x) +_V m r (H y) by (snd k) r y =_V m r
+    (F x +_V H y) by sym multiple_over_sum em K complete cc us uo V m vl ev p sp sz T d mt dd r (F x) (H y)) ;
+Schema inverse_factor_out_minus (F H : (Pi (x : el V) -> el V)) (l : IsLinearMapOf K V m ev F) (k : IsLinearMapOf K V m ev H) (x y : el V) : F (m r x) -_V H
+  (m r y) =_V m r (F x -_V H y) :=
+  (inverse_factor_out em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co F (fn (x : el V) => -_V H x) l
+    (combinations_opposite em K complete cc us uo V m vl ev p sp sz T d mt dd H k) x y) ;
+Schema fourier_onto (u v : el V) : (Exists (x y : el V) * Both (C x +_V S y =_V u) (C y -_V S x =_V v)) :=
+  (exists_intro (x. (Exists (y : el V) * Both (C x +_V S y =_V u) (C y -_V S x =_V v))) (m r (C u -_V S v))
+    (exists_intro (y. Both (C (m r (C u -_V S v)) +_V S y =_V u) (C y -_V S (m r (C u -_V S v)) =_V v)) (m r (C v +_V S u))
+    (both (C (m r (C u -_V S v)) +_V S (m r (C v +_V S u)) =_V u) (C (m r (C v +_V S u)) -_V S (m r (C u -_V S v)) =_V v)
+      (calc C (m r (C u -_V S v)) +_V S (m r (C v +_V S u)) =_V m r (C (C u -_V S v) +_V S
+        (C v +_V S u)) by inverse_factor_out em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co C S cl sl (C u -_V S v)
+        (C v +_V S u) =_V m r (m (j * j) u) by fst (fourier_back_and_there em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co u v) =_V u by factor_cancels em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co u)
+      (calc C (m r (C v +_V S u)) -_V S (m r (C u -_V S v)) =_V m r (C (C v +_V S u) -_V S
+        (C u -_V S v)) by inverse_factor_out_minus em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co C S cl sl
+        (C v +_V S u) (C u -_V S v) =_V m r (m (j * j) v) by snd (fourier_back_and_there em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co u v) =_V v by factor_cancels em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co v)))) ;
+Schema first_part_back (x y u v : el V) (e : C x +_V S y =_V u) (e' : C y -_V S x =_V v) : x =_V m r (C u -_V S v) :=
+  (calc x =_V m r (m (j * j) x) by sym factor_cancels em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co x =_V m r
+    (C (C x +_V S y) -_V S (C y -_V S x)) by sym fst (fourier_there_and_back em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co x y) =_V m r (C u -_V S (C y -_V S x)) by e =_V m r (C u -_V S v) by e') ;
+Schema second_part_back (x y u v : el V) (e : C x +_V S y =_V u) (e' : C y -_V S x =_V v) : y =_V m r (C v +_V S u) :=
+  (calc y =_V m r (m (j * j) y) by sym factor_cancels em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co y =_V m r
+    (C (C y -_V S x) +_V S (C x +_V S y)) by sym snd (fourier_there_and_back em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co x y) =_V m r (C v +_V S (C x +_V S y)) by e' =_V m r (C v +_V S u) by e) ;
+Schema fourier_one_to_one (x y x' y' : el V) (e : C x +_V S y =_V C x' +_V S y') (e' : C y -_V S x =_V C y' -_V S x') : Both (x =_V x') (y =_V y') :=
+  (both (x =_V x') (y =_V y')
+    (eq_trans (el V) x (m r (C (C x' +_V S y') -_V S (C y' -_V S x'))) x'
+      (first_part_back em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co x y (C x' +_V S y') (C y' -_V S x') e e')
+      (eq_sym (el V) x' (m r (C (C x' +_V S y') -_V S (C y' -_V S x')))
+        (first_part_back em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co x' y' (C x' +_V S y') (C y' -_V S x')
+        (refl (C x' +_V S y')) (refl (C y' -_V S x')))))
+    (eq_trans (el V) y (m r (C (C y' -_V S x') +_V S (C x' +_V S y'))) y'
+      (second_part_back em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co x y (C x' +_V S y') (C y' -_V S x') e e')
+      (eq_sym (el V) y' (m r (C (C y' -_V S x') +_V S (C x' +_V S y')))
+        (second_part_back em K complete cc us uo V m vl ev p sp sz T d mt dd Co Si cs D wv C S wC wS j j0 sq co x' y' (C x' +_V S y') (C y' -_V S x')
+        (refl (C x' +_V S y')) (refl (C y' -_V S x')))))) ;
+End ;
+End ;
+End ;
+End ;

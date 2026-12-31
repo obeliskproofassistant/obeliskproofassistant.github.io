@@ -1,0 +1,107 @@
+# texts/functional_analysis/line_projections.obt
+# The projections of the Borel sets of the line for a self-adjoint operator A, bounded or not.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the projections 1_W(A) of Proposition 1.15 and Theorem 2.47.
+#
+# How to read the names (Phi is the functional calculus of A, IsCalculusOf of calculus_unique.obt):
+#   HasBorelIndicator W    there is a Borel function that is 1 on W and 0 elsewhere
+#   lineProjection W Q     Q is Phi h for such a function h
+# Proved:
+# - line_set_indicator_exists: HasBorelIndicator W for each Borel set W of the line (IsLineBorel of line_measure.obt);
+# - calculus_is_line_measure: lineProjection is a projection valued measure (IsLineMeasure).
+# The proofs go as in plane_projections.obt, for one variable.
+use "line_measure.obt";
+use "plane_projections.obt";
+use "half_line_projections.obt";
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let RealSet := (Pi (r : Real) -> prop) ;
+let Ind W f := (IsIndicator em E sup cc un ur W f) ;
+let Borel W := (IsLineBorel em E sup cc un ur W) ;
+Section (A0 : Relation E) (sa : SelfAdjointGraph E A0) (Phi : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A0 Phi) ;
+
+let ops := (fst (fst c)) ;
+# See the head of the file.
+# Example: each Borel set of the line (line_set_indicator_exists).
+# Counterexample: a set that is not measurable in the sense of Lebesgue.
+abbrevFm HasBorelIndicator (W : RealSet) := (Exists (h : RealFun) * Both (Ind W h) (IsBorelFunction E h)) ;
+let Has W := (HasBorelIndicator em E sup cc un ur A0 sa Phi c W) ;
+Schema line_set_intro (W : RealSet) (h : RealFun) (i : Ind W h) (b : IsBorelFunction E h) : Has W := (exists_intro (h. Both (Ind W h) (IsBorelFunction E h)) h (both (Ind W h) (IsBorelFunction E h) i b)) ;
+Schema line_set_union (Wn : (Pi (n : Nat) -> RealSet)) (w : AreGrowingSets em E sup cc un ur Wn) (F : (Pi (n : Nat) -> RealFun)) (i : (Forall (n : Nat) -> Both (Ind (Wn n) (F n)) (IsBorelFunction E (F n)))) : Has (fn (r : Real) => (Exists (n : Nat) * (Wn n) r)) :=
+  (exists_elim (h. j. line_set_intro em E sup cc un ur A0 sa Phi c (fn (r : Real) => (Exists (n : Nat) * (Wn n) r)) h j (limit_is_borel E F h (fn (n : Nat) => snd (i n)) (fn (r : Real) => growing_indicators_tend em E sup cc un ur (fn (n : Nat) => Wn n) (fn (n : Nat) (r : Real) (a : (Wn n) r) => w n r a) F (fn (n : Nat) => fst (i n)) h j r)))
+    (indicator_exists em E sup cc un ur ((fn (r : Real) => (Exists (n : Nat) * (Wn n) r))))) ;
+# See the head of the file.
+Schema line_set_indicator_exists (W : RealSet) (w : Borel W) : Has W :=
+  (w (fn (W : RealSet) => Has W)
+    (fn (a : Real) => exists_elim (h. i. line_set_intro em E sup cc un ur A0 sa Phi c (fn (r : Real) => r <=_R a) h i (half_line_borel em E sup cc un ur a h i)) (indicator_exists em E sup cc un ur (fn (r : Real) => r <=_R a)))
+    (fn (W : RealSet) (q : Has W) => exists_elim (h. i. line_set_intro em E sup cc un ur A0 sa Phi c (fn (r : Real) => Not (W r)) (fn (r : Real) => 1_R +_R (-_R 1_R) *_R h r) (indicator_of_complement em E sup cc un ur W h (fst i)) (complement_borel em E sup cc un ur h (snd i))) q)
+    (fn (W V : RealSet) (q : Has W) (q' : Has V) => exists_elim (h. i. exists_elim (h'. i'. line_set_intro em E sup cc un ur A0 sa Phi c (fn (r : Real) => Both (W r) (V r)) (fn (r : Real) => h r *_R h' r) (indicator_of_both em E sup cc un ur W h (fst i) V h' (fst i')) (borel_product E h h' (snd i) (snd i'))) q') q)
+    (fn (Wn : (Pi (n : Nat) -> RealSet)) (q : (Forall (n : Nat) -> Has (Wn n))) (w : AreGrowingSets em E sup cc un ur Wn) => exists_elim (F. i. line_set_union em E sup cc un ur A0 sa Phi c Wn w F i) (function_choice Reals Real cc (fn (n : Nat) (h : RealFun) => Both (Ind (Wn n) h) (IsBorelFunction E h)) q))) ;
+
+# ---- the projections ----
+# See the head of the file.
+# Example: E = C, (Phi h) x = h(5) x and W the numbers r > 0: Q = 1.
+# Counterexample: the same with Q = 0.
+abbrevTerm lineProjection : (Pi (W : RealSet) (Q : Op) -> prop) := (fn (W : RealSet) (Q : Op) => (Exists (h : RealFun) * Both (Both (Ind W h) (IsBorelFunction E h)) (Forall (x : Vec) -> (Phi h) x = Q x))) ;
+let Pr := (lineProjection em E sup cc un ur A0 sa Phi c) ;
+let bd := (fn (W : RealSet) (h : RealFun) (i : Both (Ind W h) (IsBorelFunction E h)) => indicator_bounded_borel em E sup cc un ur W h (fst i) (snd i)) ;
+Schema line_set_projection_intro (W : RealSet) (Q : Op) (h : RealFun) (i : Ind W h) (b : IsBorelFunction E h) (e : (Forall (x : Vec) -> (Phi h) x = Q x)) : (Pr W) Q :=
+  (exists_intro (h. Both (Both (Ind W h) (IsBorelFunction E h)) (Forall (x : Vec) -> (Phi h) x = Q x)) h (both (Both (Ind W h) (IsBorelFunction E h)) (Forall (x : Vec) -> (Phi h) x = Q x) (both (Ind W h) (IsBorelFunction E h) i b) e)) ;
+Schema line_set_has_projection (W : RealSet) (w : Borel W) : (Exists (Q : Op) * (Pr W) Q) :=
+  (exists_elim (h. i. exists_intro (Q. (Pr W) Q) (Phi h) (line_set_projection_intro em E sup cc un ur A0 sa Phi c W (Phi h) h (fst i) (snd i) (fn (x : Vec) => refl ((Phi h) x)))) (line_set_indicator_exists em E sup cc un ur A0 sa Phi c W w)) ;
+Schema line_set_projection_projects (W : RealSet) (Q : Op) (q : (Pr W) Q) : IsSymmetricProjection E Q :=
+  (exists_elim (h. i.
+    proof
+      let b := (bd W h (fst i))
+      let e := (snd i)
+      have s : SymmetricOperator E Q by (fn (x y : Vec) => eq_trans Complex (inner (Q x) y) (inner ((Phi h) x) y) (inner x (Q y)) (eq_map Vec Complex (z. inner z y) (Q x) ((Phi h) x) (eq_sym Vec ((Phi h) x) (Q x) (e x)))
+        (eq_trans Complex (inner ((Phi h) x) y) (inner x ((Phi h) y)) (inner x (Q y)) (((calculus_symmetric em E sup A0 sa Phi c h 1_R b) x) y) (eq_map Vec Complex (z. inner x z) ((Phi h) y) (Q y) (e y))))
+      have t : (Forall (x : Vec) -> Q (Q x) = Q x) by (fn (x : Vec) => eq_trans Vec (Q (Q x)) ((Phi h) ((Phi h) x)) (Q x) (eq_trans Vec (Q (Q x)) ((Phi h) (Q x)) ((Phi h) ((Phi h) x)) (eq_sym Vec ((Phi h) (Q x)) (Q (Q x)) (e (Q x))) (eq_map Vec Vec (z. (Phi h) z) (Q x) ((Phi h) x) (eq_sym Vec ((Phi h) x) (Q x) (e x))))
+        (eq_trans Vec ((Phi h) ((Phi h) x)) ((Phi (fn (r : Real) => h r *_R h r)) x) (Q x) (eq_sym Vec ((Phi (fn (r : Real) => h r *_R h r)) x) ((Phi h) ((Phi h) x)) ((fst (snd ops)) h h 1_R 1_R b b x))
+          (eq_trans Vec ((Phi (fn (r : Real) => h r *_R h r)) x) ((Phi h) x) (Q x) (calculus_same em E sup A0 sa Phi c (fn (r : Real) => h r *_R h r) h (1_R *_R 1_R) (bounded_borel_product E h h 1_R 1_R b b) (fn (r : Real) => indicator_square em E sup cc un ur W h (fst (fst i)) r) x) (e x))))
+      show IsSymmetricProjection E Q by both (SymmetricOperator E Q) (Forall (x : Vec) -> Q (Q x) = Q x) s t
+    qed) q) ;
+Schema line_set_projection_of_common (W V : RealSet) (Q S : Op) (q : (Pr W) Q) (q' : (Pr V) S) : (Pr (fn (r : Real) => Both (W r) (V r))) (fn (x : Vec) => Q (S x)) :=
+  (exists_elim (h. i. exists_elim (h'. i'. line_set_projection_intro em E sup cc un ur A0 sa Phi c (fn (r : Real) => Both (W r) (V r)) (fn (x : Vec) => Q (S x)) (fn (r : Real) => h r *_R h' r) (indicator_of_both em E sup cc un ur W h (fst (fst i)) V h' (fst (fst i'))) (borel_product E h h' (snd (fst i)) (snd (fst i')))
+    (fn (x : Vec) => eq_trans Vec ((Phi (fn (r : Real) => h r *_R h' r)) x) ((Phi h) ((Phi h') x)) (Q (S x)) ((fst (snd ops)) h h' 1_R 1_R (bd W h (fst i)) (bd V h' (fst i')) x) (eq_trans Vec ((Phi h) ((Phi h') x)) ((Phi h) (S x)) (Q (S x)) (eq_map Vec Vec (z. (Phi h) z) ((Phi h') x) (S x) ((snd i') x)) ((snd i) (S x))))) q') q) ;
+Schema line_set_projection_of_complement (W : RealSet) (Q : Op) (q : (Pr W) Q) : (Pr (fn (r : Real) => Not (W r))) (fn (x : Vec) => vsub E x (Q x)) :=
+  (exists_elim (h. i. line_set_projection_intro em E sup cc un ur A0 sa Phi c (fn (r : Real) => Not (W r)) (fn (x : Vec) => vsub E x (Q x)) (fn (r : Real) => 1_R +_R (-_R 1_R) *_R h r) (indicator_of_complement em E sup cc un ur W h (fst (fst i))) (complement_borel em E sup cc un ur h (snd (fst i)))
+    (fn (x : Vec) =>
+      proof
+        let b := (bd W h (fst i))
+        let u := (fn (r : Real) => 1_R)
+        let v := (fn (r : Real) => (-_R 1_R) *_R h r)
+        have hu : IsBoundedBorel E u 1_R by both (IsBorelFunction E u) (Forall (r : Real) -> fabs Reals (u r) <=_R 1_R) (continuous_is_borel E u (bounded_continuous_constant E 1_R)) (fn (r : Real) => size_of_one_or_nothing em Reals (fn (n : Nat) => 0_R) 1_R (or_right (1_R =_R 0_R) (1_R =_R 1_R) (refl 1_R)))
+        have hv : IsBoundedBorel E v (fabs Reals (-_R 1_R) *_R 1_R) by bounded_borel_product E (fn (r : Real) => -_R 1_R) h (fabs Reals (-_R 1_R)) 1_R (both (IsBorelFunction E (fn (r : Real) => -_R 1_R)) (Forall (r : Real) -> fabs Reals (-_R 1_R) <=_R fabs Reals (-_R 1_R)) (continuous_is_borel E (fn (r : Real) => -_R 1_R) (bounded_continuous_constant E (-_R 1_R))) (fn (r : Real) => fle_refl Reals (fabs Reals (-_R 1_R)))) b
+        have p : (Phi v) x = - (Q x) by eq_trans Vec ((Phi v) x) (complex (-_R 1_R) \Scaling (Phi h) x) (- (Q x)) ((snd (fst ops)) h 1_R (-_R 1_R) b x) (eq_trans Vec (complex (-_R 1_R) \Scaling (Phi h) x) (complex (-_R 1_R) \Scaling Q x) (- (Q x)) (eq_map Vec Vec (z. complex (-_R 1_R) \Scaling z) ((Phi h) x) (Q x) ((snd i) x)) (opposite_by_one E (Q x)))
+        show (Phi (fn (r : Real) => 1_R +_R (-_R 1_R) *_R h r)) x = vsub E x (Q x) by eq_trans Vec ((Phi (fn (r : Real) => u r +_R v r)) x) ((Phi u) x + (Phi v) x) (vsub E x (Q x)) ((fst (fst ops)) u v 1_R (fabs Reals (-_R 1_R) *_R 1_R) hu hv x) (eq_map2 Vec Vec Vec (y. z. y + z) ((Phi u) x) x ((Phi v) x) (- (Q x)) ((fst (snd (snd ops))) x) p)
+      qed)) q) ;
+Schema line_set_projection_same (W V : RealSet) (a : (Forall (r : Real) (a : W r) -> V r)) (b : (Forall (r : Real) (a : V r) -> W r)) (Q S : Op) (q : (Pr W) Q) (q' : (Pr V) S) (x : Vec) : Q x = S x :=
+  (exists_elim (h. i. exists_elim (h'. i'. eq_trans Vec (Q x) ((Phi h) x) (S x) (eq_sym Vec ((Phi h) x) (Q x) ((snd i) x)) (eq_trans Vec ((Phi h) x) ((Phi h') x) (S x)
+    (calculus_same em E sup A0 sa Phi c h h' 1_R (bd W h (fst i)) (fn (r : Real) => indicators_equal em E sup cc un ur W h (fst (fst i)) V h' (fst (fst i')) (fn (r : Real) (k : W r) => a r k) (fn (r : Real) (k : V r) => b r k) r) x) ((snd i') x))) q') q) ;
+Section (Wn : (Pi (n : Nat) -> RealSet)) (w : AreGrowingSets em E sup cc un ur Wn) (Qn : (Pi (n : Nat) -> Op)) (S : Op) ;
+let Un := (fn (r : Real) => (Exists (n : Nat) * (Wn n) r)) ;
+Schema line_set_limits (F : (Pi (n : Nat) -> RealFun)) (i : (Forall (n : Nat) -> Both (Both (Ind (Wn n) (F n)) (IsBorelFunction E (F n))) (Forall (x : Vec) -> (Phi (F n)) x = (Qn n) x))) (h : RealFun) (j : Both (Both (Ind Un h) (IsBorelFunction E h)) (Forall (x : Vec) -> (Phi h) x = S x))
+    (x : Vec) (e : Real) (e0 : pos E e) : Eventually (n. dsq E ((Qn n) x) (S x) <=_R e) :=
+  (eventually_map (n. dsq E ((Phi (F n)) x) ((Phi h) x) <=_R e) (n. dsq E ((Qn n) x) (S x) <=_R e) (n. a. transport Vec (z. dsq E z (S x) <=_R e) ((Phi (F n)) x) ((Qn n) x) ((snd (i n)) x) (transport Vec (z. dsq E ((Phi (F n)) x) z <=_R e) ((Phi h) x) (S x) ((snd j) x) a))
+    ((snd (snd c)) F h 1_R (fn (n : Nat) => bd (Wn n) (F n) (fst (i n))) (fn (r : Real) => growing_indicators_tend em E sup cc un ur (fn (n : Nat) => Wn n) (fn (n : Nat) (r : Real) (a : (Wn n) r) => w n r a) F (fn (n : Nat) => fst (fst (i n))) h (fst (fst j)) r) x e e0)) ;
+Schema line_set_projection_of_union (q : (Forall (n : Nat) -> (Pr (Wn n)) (Qn n))) (q' : (Pr Un) S) (x : Vec) (e : Real) (e0 : pos E e) : Eventually (n. dsq E ((Qn n) x) (S x) <=_R e) :=
+  (exists_elim (F. i. exists_elim (h. j. line_set_limits em E sup cc un ur A0 sa Phi c Wn w Qn S F i h j x e e0) q') (function_choice Reals Real cc (fn (n : Nat) (h : RealFun) => Both (Both (Ind (Wn n) h) (IsBorelFunction E h)) (Forall (x : Vec) -> (Phi h) x = (Qn n) x)) q)) ;
+End ;
+# See the head of the file.
+Schema calculus_is_line_measure : IsLineMeasure em E sup cc un ur Pr :=
+  (both (Forall (W : RealSet) (b : (IsLineBorel em E sup cc un ur W)) -> (Exists (Q : Op) * (Pr W) Q)) (Both (Forall (W : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (Q : Op) (h : (Pr W) Q) -> IsSymmetricProjection E Q) (Both (Forall (W V : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (b' : (IsLineBorel em E sup cc un ur V)) (Q S : Op) (h : (Pr W) Q) (k : (Pr V) S) -> (Pr (fn (r : Real) => Both (W r) (V r))) (fn (x : Vec) => Q (S x))) (Both (Forall (W : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (Q : Op) (h : (Pr W) Q) -> (Pr (fn (r : Real) => Not (W r))) (fn (x : Vec) => vsub E x (Q x))) (Both (Forall (Wn : (Pi (n : Nat) -> RealSet)) (b : (Forall (n : Nat) -> (IsLineBorel em E sup cc un ur (Wn n)))) (g : (AreGrowingSets em E sup cc un ur Wn)) (Qn : (Pi (n : Nat) -> Op)) (h : (Forall (n : Nat) -> (Pr (Wn n)) (Qn n))) (S : Op) (k : (Pr (fn (r : Real) => (Exists (n : Nat) * (Wn n) r))) S) -> (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E ((Qn n) x) (S x) <=_R e))) (Forall (W V : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (b' : (IsLineBorel em E sup cc un ur V)) (h : (Forall (r : Real) (a : W r) -> V r)) (k : (Forall (r : Real) (a : V r) -> W r)) (Q S : Op) (p : (Pr W) Q) (q : (Pr V) S) (x : Vec) -> Q x = S x)))))
+    (fn (W : RealSet) (b : Borel W) => line_set_has_projection em E sup cc un ur A0 sa Phi c W b)
+    (both (Forall (W : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (Q : Op) (h : (Pr W) Q) -> IsSymmetricProjection E Q) (Both (Forall (W V : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (b' : (IsLineBorel em E sup cc un ur V)) (Q S : Op) (h : (Pr W) Q) (k : (Pr V) S) -> (Pr (fn (r : Real) => Both (W r) (V r))) (fn (x : Vec) => Q (S x))) (Both (Forall (W : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (Q : Op) (h : (Pr W) Q) -> (Pr (fn (r : Real) => Not (W r))) (fn (x : Vec) => vsub E x (Q x))) (Both (Forall (Wn : (Pi (n : Nat) -> RealSet)) (b : (Forall (n : Nat) -> (IsLineBorel em E sup cc un ur (Wn n)))) (g : (AreGrowingSets em E sup cc un ur Wn)) (Qn : (Pi (n : Nat) -> Op)) (h : (Forall (n : Nat) -> (Pr (Wn n)) (Qn n))) (S : Op) (k : (Pr (fn (r : Real) => (Exists (n : Nat) * (Wn n) r))) S) -> (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E ((Qn n) x) (S x) <=_R e))) (Forall (W V : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (b' : (IsLineBorel em E sup cc un ur V)) (h : (Forall (r : Real) (a : W r) -> V r)) (k : (Forall (r : Real) (a : V r) -> W r)) (Q S : Op) (p : (Pr W) Q) (q : (Pr V) S) (x : Vec) -> Q x = S x))))
+    (fn (W : RealSet) (b : Borel W) (Q : Op) (h : (Pr W) Q) => line_set_projection_projects em E sup cc un ur A0 sa Phi c W Q h)
+    (both (Forall (W V : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (b' : (IsLineBorel em E sup cc un ur V)) (Q S : Op) (h : (Pr W) Q) (k : (Pr V) S) -> (Pr (fn (r : Real) => Both (W r) (V r))) (fn (x : Vec) => Q (S x))) (Both (Forall (W : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (Q : Op) (h : (Pr W) Q) -> (Pr (fn (r : Real) => Not (W r))) (fn (x : Vec) => vsub E x (Q x))) (Both (Forall (Wn : (Pi (n : Nat) -> RealSet)) (b : (Forall (n : Nat) -> (IsLineBorel em E sup cc un ur (Wn n)))) (g : (AreGrowingSets em E sup cc un ur Wn)) (Qn : (Pi (n : Nat) -> Op)) (h : (Forall (n : Nat) -> (Pr (Wn n)) (Qn n))) (S : Op) (k : (Pr (fn (r : Real) => (Exists (n : Nat) * (Wn n) r))) S) -> (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E ((Qn n) x) (S x) <=_R e))) (Forall (W V : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (b' : (IsLineBorel em E sup cc un ur V)) (h : (Forall (r : Real) (a : W r) -> V r)) (k : (Forall (r : Real) (a : V r) -> W r)) (Q S : Op) (p : (Pr W) Q) (q : (Pr V) S) (x : Vec) -> Q x = S x)))
+    (fn (W V : RealSet) (b : Borel W) (b' : Borel V) (Q S : Op) (h : (Pr W) Q) (k : (Pr V) S) => line_set_projection_of_common em E sup cc un ur A0 sa Phi c W V Q S h k)
+    (both (Forall (W : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (Q : Op) (h : (Pr W) Q) -> (Pr (fn (r : Real) => Not (W r))) (fn (x : Vec) => vsub E x (Q x))) (Both (Forall (Wn : (Pi (n : Nat) -> RealSet)) (b : (Forall (n : Nat) -> (IsLineBorel em E sup cc un ur (Wn n)))) (g : (AreGrowingSets em E sup cc un ur Wn)) (Qn : (Pi (n : Nat) -> Op)) (h : (Forall (n : Nat) -> (Pr (Wn n)) (Qn n))) (S : Op) (k : (Pr (fn (r : Real) => (Exists (n : Nat) * (Wn n) r))) S) -> (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E ((Qn n) x) (S x) <=_R e))) (Forall (W V : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (b' : (IsLineBorel em E sup cc un ur V)) (h : (Forall (r : Real) (a : W r) -> V r)) (k : (Forall (r : Real) (a : V r) -> W r)) (Q S : Op) (p : (Pr W) Q) (q : (Pr V) S) (x : Vec) -> Q x = S x))
+    (fn (W : RealSet) (b : Borel W) (Q : Op) (h : (Pr W) Q) => line_set_projection_of_complement em E sup cc un ur A0 sa Phi c W Q h)
+    (both (Forall (Wn : (Pi (n : Nat) -> RealSet)) (b : (Forall (n : Nat) -> (IsLineBorel em E sup cc un ur (Wn n)))) (g : (AreGrowingSets em E sup cc un ur Wn)) (Qn : (Pi (n : Nat) -> Op)) (h : (Forall (n : Nat) -> (Pr (Wn n)) (Qn n))) (S : Op) (k : (Pr (fn (r : Real) => (Exists (n : Nat) * (Wn n) r))) S) -> (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E ((Qn n) x) (S x) <=_R e))) (Forall (W V : RealSet) (b : (IsLineBorel em E sup cc un ur W)) (b' : (IsLineBorel em E sup cc un ur V)) (h : (Forall (r : Real) (a : W r) -> V r)) (k : (Forall (r : Real) (a : V r) -> W r)) (Q S : Op) (p : (Pr W) Q) (q : (Pr V) S) (x : Vec) -> Q x = S x)
+    (fn (Wn : (Pi (n : Nat) -> RealSet)) (b : (Forall (n : Nat) -> Borel (Wn n))) (w : AreGrowingSets em E sup cc un ur Wn) (Qn : (Pi (n : Nat) -> Op)) (h : (Forall (n : Nat) -> (Pr (Wn n)) (Qn n))) (S : Op) (k : (Pr (fn (r : Real) => (Exists (n : Nat) * (Wn n) r))) S) (x : Vec) (e : Real) (e0 : pos E e) => line_set_projection_of_union em E sup cc un ur A0 sa Phi c Wn w Qn S h k x e e0)
+    (fn (W V : RealSet) (b : Borel W) (b' : Borel V) (h : (Forall (r : Real) (a : W r) -> V r)) (k : (Forall (r : Real) (a : V r) -> W r)) (Q S : Op) (p : (Pr W) Q) (q : (Pr V) S) (x : Vec) => line_set_projection_same em E sup cc un ur A0 sa Phi c W V h k Q S p q x)))))) ;
+End ;
+End ;

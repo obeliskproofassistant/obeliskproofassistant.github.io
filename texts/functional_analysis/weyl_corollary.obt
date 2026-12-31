@@ -1,0 +1,132 @@
+# texts/functional_analysis/weyl_corollary.obt
+# Two unitary groups with the Weyl relation have generators P and Q with P Q - Q P = -i on a dense domain that both keep, and both are essentially self-adjoint on it.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Corollary 2.96.
+#
+# How to read the names (n is the norm of E; generatorGraph: stone.obt; IsCanonicalOn: canonical_pair.obt):
+#   IsCanonicalOn i P Q D        P and Q take D into D, and P Q x = Q P x - i x for each x in D
+#   IsCanonicalDomain D          D is a dense subspace, the closures of P and Q on D are self-adjoint, and IsCanonicalOn i P Q D
+# Proved, in each Hilbert space:
+# - canonical_domain_for: weylDomain (weyl_domain.obt) is such a domain;
+# - canonical_domain_exists: there is such a domain, for all unitary groups U and V with the Weyl relation.
+#
+# [WHY] The notes derive this from the theorem of von Neumann, which they do not prove, and which needs a separable space.
+# Averages of the vectors U(t) V(s) x with smooth weights give the domain directly, in each Hilbert space.
+# Premises: excluded middle, countable choice and unique choice.
+use "weyl_relation.obt" ;
+use "weyl_domain.obt" ;
+use "hump_weights.obt" ;
+use "self_similar_exists.obt" ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (i : rel (cf_ring (field_of E))) ;
+open inner_signs E ;
+# Example: P f = -i f' and Q f = x f on L^2(R), with D the smooth functions of compact support.
+# Counterexample: the same P and Q with D = {0}, which is not dense.
+abbrevFm IsCanonicalDomain (P Q : Relation E) (D : (Pi (x : Vec) -> prop)) :=
+  (Both (Both (IsLinearDomain E (x. D x)) (MeetsEachBall Reals (normedFrom E n nq) D))
+  (Both (Both (IsEssentiallySelfAdjoint E (restrictedGraph E P (x. D x))) (IsEssentiallySelfAdjoint E (restrictedGraph E Q (x. D x))))
+    (IsCanonicalOn E i P Q (x. D x)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n)
+  (i : rel (cf_ring (field_of E))) (u : IsImaginaryNumber E i) ;
+open inner_signs E ;
+Section (one : complex 1_R =_C rone (cf_ring (field_of E))) (cc : CountableChoice (Path Reals (normedFrom E n nq))) (us : UniqueChoice Real Vec)
+  (uc : UniqueChoice (Sigma (t : Real) * el (vectors E)) (el (vectors E))) (Co Si : (Pi (r : Real) -> Real)) (cs : IsCosineSine Reals Co Si)
+  (U V : (Pi (t : Real) -> Operator E)) (gU : IsUnitaryFlow E n nq U) (gV : IsUnitaryFlow E n nq V)
+  (w : HasWeylRelation Reals (normedFrom E n nq) (fn (x : Vec) => i \Scaling x) Co Si U V) ;
+let N := (normedFrom E n nq) ;
+let P := (generatorGraph E n nq U gU i u one) ;
+let Q := (generatorGraph E n nq V gV i u one) ;
+let LineMap := (Pi (t : Real) -> Real) ;
+Schema turn_past_flow (T : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq T) (c : Complex) (t : Real) (x : Vec) : c \Scaling ((T t) x) = (T t)
+  (c \Scaling x) :=
+  (eq_sym Vec ((T t) (c \Scaling x)) (c \Scaling ((T t) x)) ((snd ((fst g) t)) c x)) ;
+
+Section (Lt : (Pi (a : (Pi (t : el (Rx E)) -> el (Rx E))) -> prop)) (fc : HasFactorsIn (cf_reals (field_of E)) Co Si Lt)
+  (sl : HasSlopesIn (cf_reals (field_of E)) Co Si Lt)
+  (sh : HasShiftsIn (cf_reals (field_of E)) Co Si Lt) ;
+let jU := (fn (t : Real) (x : Vec) => turn_past_flow em E h n nq i u one cc us uc Co Si cs U V gU gV w U gU i t x) ;
+let jV := (fn (t : Real) (x : Vec) => turn_past_flow em E h n nq i u one cc us uc Co Si cs U V gU gV w V gV i t x) ;
+# Example: weylDomain for the translations and the multiplications by e^(isx) on L^2(R).
+abbrevTerm smoothDomain : (Pi (x : Vec) -> prop) := (weylDomain em Reals (fst h) N (hilbert_is_banach E n nq h) cc us (fn (x : Vec) => i \Scaling x)
+  (turning_linear em E h n nq i u one cc us uc Co Si cs U V gU gV w) (turning_shrinks em E h n nq i u one cc us uc Co Si cs U V gU gV w) Co Si cs U (snd gU) V
+  (snd gV) w Lt fc sl sh jU jV) ;
+let D := (smoothDomain em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh) ;
+Schema smooth_domain_multiple (c : Complex) (x : Vec) (a : D x) : D (c \Scaling x) :=
+  (domain_kept_by_map em Reals (fst h) N (hilbert_is_banach E n nq h) cc us (fn (x : Vec) => i \Scaling x)
+    (turning_linear em E h n nq i u one cc us uc Co Si cs U V gU gV w) (turning_shrinks em E h n nq i u one cc us uc Co Si cs U V gU gV w) Co Si cs U
+    (snd gU) V (snd gV) w Lt fc sl sh jU jV (fn (x : Vec) => c \Scaling x) (multiplying_map_linear E n nq U gU c) (1_R +_R sqabs c)
+    (fadd_nonneg Reals 1_R (sqabs c) (fst (fzero_lt_one Reals)) (modulus_nonneg E c)) (fn (x : Vec) => scale_bound_holds E n nq U gU c x)
+    (fn (t : Real) (x : Vec) => turn_past_flow em E h n nq i u one cc us uc Co Si cs U V gU gV w U gU c t x)
+      (fn (t : Real) (x : Vec) => turn_past_flow em E h n nq i u one cc us uc Co Si cs U V gU gV w V gV c t x) x a) ;
+Schema smooth_domain_sum (x y : Vec) (a : D x) (b : D y) : D (x + y) :=
+  (transport Vec (v. D v) (gadd (vecs N) x y) (x + y) (refl (x + y)) (domain_sum em Reals (fst h) N (hilbert_is_banach E n nq h) cc us
+    (fn (x : Vec) => i \Scaling x) (turning_linear em E h n nq i u one cc us uc Co Si cs U V gU gV w)
+    (turning_shrinks em E h n nq i u one cc us uc Co Si cs U V gU gV w) Co Si cs U (snd gU) V (snd gV) w Lt fc sl sh jU jV x y a b)) ;
+let SU := (slopesOf E n nq U) ;
+let SV := (slopesOf E n nq V) ;
+Schema smooth_first_slope (x : Vec) (a : D x) : (Exists (y : Vec) * Both (D y) (SU x y)) :=
+  (domain_first_slope em Reals (fst h) N (hilbert_is_banach E n nq h) cc us (fn (x : Vec) => i \Scaling x)
+  (turning_linear em E h n nq i u one cc us uc Co Si cs U V gU gV w) (turning_shrinks em E h n nq i u one cc us uc Co Si cs U V gU gV w) Co Si cs U (snd gU) V
+  (snd gV) w Lt fc sl sh jU jV x a) ;
+Schema smooth_second_slope (x : Vec) (a : D x) : (Exists (y : Vec) * Both (D y) (SV x y)) :=
+  (domain_second_slope em Reals (fst h) N (hilbert_is_banach E n nq h) cc us (fn (x : Vec) => i \Scaling x)
+  (turning_linear em E h n nq i u one cc us uc Co Si cs U V gU gV w) (turning_shrinks em E h n nq i u one cc us uc Co Si cs U V gU gV w) Co Si cs U (snd gU) V
+  (snd gV) w Lt fc sl sh jU jV x a) ;
+Schema smooth_domain_linear : IsLinearDomain E (x. D x) :=
+  (both (Forall (x y : Vec) (a : D x) (b : D y) -> D (x + y)) (Forall (c : Complex) (x : Vec) (a : D x) -> D (c \Scaling x))
+    (fn (x y : Vec) (a : D x) (b : D y) => smooth_domain_sum em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh x y a b)
+      (fn (c : Complex) (x : Vec) (a : D x) => smooth_domain_multiple em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh c x a)) ;
+Schema smooth_domain_twisted : HasTwistedValues E i SU SV (x. D x) :=
+  (fn (x : Vec) (a : D x) => exists_elim (y. b. exists_elim (z. c. exists_elim
+    (r. d. twisted_values_intro E i SU SV (x. D x) x y z r (fst b) (fst c) (snd b) (snd c)
+    (canonical_slope em E h n nq i u one cc us uc Co Si cs U V gU gV w x y z r (snd b) (snd c) (snd d)) (snd d))
+      (smooth_second_slope em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh y (fst b)))
+    (smooth_second_slope em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh x a))
+      (smooth_first_slope em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh x a)) ;
+Schema smooth_domain_canonical : IsCanonicalOn E i P Q (x. D x) :=
+  (canonical_from_twisted E i SU SV u (fn (x y : Vec) (a : SU x y) => slope_times_imaginary E n nq U gU i u one x y a)
+    (fn (x y : Vec) (a : SV x y) => slope_times_imaginary E n nq V gV i u one x y a)
+    P Q (fn (x y : Vec) (a : SU x y) => pair_from_slope E n nq U gU i u one x y a) (fn (x y : Vec) (a : SV x y) => pair_from_slope E n nq V gV i u one x y a)
+    (x. D x) (smooth_domain_linear em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh)
+      (smooth_domain_twisted em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh)) ;
+Section (uv : UniqueChoice (el (vectors E)) (el (vectors E))) (p : HasShortWeights (cf_reals (field_of E)) (normedFrom E n nq) Lt) ;
+let First := (IsEssentiallySelfAdjoint E (restrictedGraph E P (x. D x))) ;
+let Second := (IsEssentiallySelfAdjoint E (restrictedGraph E Q (x. D x))) ;
+Schema weyl_first_essential : First := (essentially_selfadjoint E n nq i u one U gU em h cc us uv (x. D x)
+  (domain_first_invariant em Reals (fst h) N (hilbert_is_banach E n nq h) cc us (fn (x : Vec) => i \Scaling x)
+  (turning_linear em E h n nq i u one cc us uc Co Si cs U V gU gV w) (turning_shrinks em E h n nq i u one cc us uc Co Si cs U V gU gV w) Co Si cs U (snd gU) V
+  (snd gV) w Lt fc sl sh jU jV p)) ;
+Schema weyl_second_essential : Second := (essentially_selfadjoint E n nq i u one V gV em h cc us uv (x. D x)
+  (domain_second_invariant em Reals (fst h) N (hilbert_is_banach E n nq h) cc us (fn (x : Vec) => i \Scaling x)
+  (turning_linear em E h n nq i u one cc us uc Co Si cs U V gU gV w) (turning_shrinks em E h n nq i u one cc us uc Co Si cs U V gU gV w) Co Si cs U (snd gU) V
+  (snd gV) w Lt fc sl sh jU jV p)) ;
+# See the head of the file.
+Schema canonical_domain_for : IsCanonicalDomain E n nq i P Q D :=
+  (both (Both (IsLinearDomain E (x. D x)) (MeetsEachBall Reals N D)) (Both (Both First Second) (IsCanonicalOn E i P Q (x. D x)))
+    (both (IsLinearDomain E (x. D x)) (MeetsEachBall Reals N D) (smooth_domain_linear em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh)
+      (domain_is_dense em Reals (fst h) N (hilbert_is_banach E n nq h) cc us (fn (x : Vec) => i \Scaling x)
+      (turning_linear em E h n nq i u one cc us uc Co Si cs U V gU gV w) (turning_shrinks em E h n nq i u one cc us uc Co Si cs U V gU gV w) Co Si cs U
+      (snd gU) V (snd gV) w Lt fc sl sh jU jV p))
+    (both (Both First Second) (IsCanonicalOn E i P Q (x. D x)) (both First Second
+      (weyl_first_essential em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh uv p)
+      (weyl_second_essential em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh uv p))
+      (smooth_domain_canonical em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh))) ;
+Schema smooth_domain_exists : (Exists (D : (Pi (x : Vec) -> prop)) * IsCanonicalDomain E n nq i P Q D) :=
+  (exists_intro (D. IsCanonicalDomain E n nq i P Q D) (smoothDomain em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh)
+    (canonical_domain_for em E h n nq i u one cc us uc Co Si cs U V gU gV w Lt fc sl sh uv p)) ;
+End ;
+End ;
+
+# Corollary 2.96
+Schema canonical_domain_exists (uv : UniqueChoice Vec Vec) (cl : CountableChoice (Path Reals (fieldNormed Reals)))
+  (ul : UniqueChoice Real (el (vecs (fieldNormed Reals)))) :
+  (Exists (D : (Pi (x : Vec) -> prop)) * IsCanonicalDomain E n nq i P Q D) :=
+  (exists_elim (F. f. smooth_domain_exists em E h n nq i u one cc us uc Co Si cs U V gU gV w
+    (copyClass em Reals (fst h) F (fst f) (snd f) Co Si cs (AnyCopy em Reals (fst h) F (fst f) (snd f) Co Si cs))
+    (copy_class_factors em Reals (fst h) F (fst f) (snd f) Co Si cs (AnyCopy em Reals (fst h) F (fst f) (snd f) Co Si cs))
+    (any_class_slopes em Reals (fst h) F (fst f) (snd f) Co Si cs) (copy_class_shifts em Reals (fst h) F (fst f) (snd f) Co Si cs) uv
+    (class_has_short_weights em Reals (fst h) F (fst f) (snd f) Co Si cs N))
+    (self_similar_exists em Reals (fst h) cl ul)) ;
+End ;
+End ;

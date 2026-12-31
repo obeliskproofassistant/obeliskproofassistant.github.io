@@ -1,0 +1,74 @@
+# texts/schroedinger/two_cuts.obt
+# Two functions c and s on the line with c^2 + s^2 = 1, where c is 0 on the right of 1 and s is 0 on the left of 0: for p = max(0, min(1, u)) take
+#   c(u) = (1 - p^2)/(1 + p^2),   s(u) = 2p/(1 + p^2).
+# They cut a function of L^2 into two parts. A step to the theorem on the spectra of the subsystems in chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+#   cuts_circle    c(u)^2 + s(u)^2 = 1
+#   cuts_defect    0 <= 1 - (c(u) c(v) + s(u) s(v)) <= 2 (u - v)^2
+#   low_cut_ends, high_cut_ends    where they vanish
+# [WHY] The thesis takes the translates of one function and an integral over the centre. With two functions there is no integral, and the angle of cosine and sine is not needed: the map
+# p -> ((1 - p^2)/(1 + p^2), 2p/(1 + p^2)) runs through a quarter of the circle.
+use "../analysis/linear_transport.obt";
+use "../functional_analysis/real_form.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema factors_apart (j k a b f g u v : Scalar) : (j * a) * (k * b) - ((j * f) * (k * g) + (j * u) * (k * v)) = (j * k) * (a * b - (f * g + u * v)) := (calc (j * a) * (k * b) - ((j * f) * (k * g) + (j * u) * (k * v)) = (j * k) * (a * b - (f * g + u * v)) by algebra) ;
+Schema square_differences (a b w : Scalar) : (1 + a) * (1 + b) - ((1 - a) * (1 - b) + w) = (a + a) + (b + b) - w := (calc (1 + a) * (1 + b) - ((1 - a) * (1 - b) + w) = (a + a) + (b + b) - w by algebra) ;
+Schema doubled_difference (x y : Scalar) : ((x * x + x * x) + (y * y + y * y)) - (x + x) * (y + y) = (x - y) * (x - y) + (x - y) * (x - y) := (calc ((x * x + x * x) + (y * y + y * y)) - (x + x) * (y + y) = (x - y) * (x - y) + (x - y) * (x - y) by algebra) ;
+Schema one_above_square (x : Scalar) : 1 <= 1 + x * x := (fle_add_nonneg K 1 (x * x) (fsquare_nonneg K x)) ;
+Schema square_above_zero (x : Scalar) : 0 < 1 + x * x := (flt_le_trans K 0 1 (1 + x * x) (fzero_lt_one K) (one_above_square K x)) ;
+Section (x j : (rel (ring K))) (e : (rmul (ring K) j (radd (ring K) (rone (ring K)) (rmul (ring K) x x))) = (rone (ring K))) ;
+Schema circle_point : (j * (1 - x * x)) * (j * (1 - x * x)) + (j * (x + x)) * (j * (x + x)) = 1 :=
+  (eq_trans Scalar ((j * (1 - x * x)) * (j * (1 - x * x)) + (j * (x + x)) * (j * (x + x))) ((j * (1 + x * x)) * (j * (1 + x * x))) 1
+    (calc (j * (1 - x * x)) * (j * (1 - x * x)) + (j * (x + x)) * (j * (x + x)) = (j * (1 + x * x)) * (j * (1 + x * x)) by algebra)
+    (eq_trans Scalar ((j * (1 + x * x)) * (j * (1 + x * x))) (1 * 1) 1 (eq_map Scalar Scalar (z. z * z) (j * (1 + x * x)) 1 e) (rone_left (ring K) 1))) ;
+Section (y k : (rel (ring K))) (f : (rmul (ring K) k (radd (ring K) (rone (ring K)) (rmul (ring K) y y))) = (rone (ring K))) ;
+Schema circle_defect : 1 - ((j * (1 - x * x)) * (k * (1 - y * y)) + (j * (x + x)) * (k * (y + y))) = (j * k) * ((x - y) * (x - y) + (x - y) * (x - y)) :=
+  (eq_trans Scalar (1 - ((j * (1 - x * x)) * (k * (1 - y * y)) + (j * (x + x)) * (k * (y + y)))) ((j * (1 + x * x)) * (k * (1 + y * y)) - ((j * (1 - x * x)) * (k * (1 - y * y)) + (j * (x + x)) * (k * (y + y)))) ((j * k) * ((x - y) * (x - y) + (x - y) * (x - y)))
+    (eq_map Scalar Scalar (z. z - ((j * (1 - x * x)) * (k * (1 - y * y)) + (j * (x + x)) * (k * (y + y)))) 1 ((j * (1 + x * x)) * (k * (1 + y * y)))
+      (eq_sym Scalar ((j * (1 + x * x)) * (k * (1 + y * y))) 1 (eq_trans Scalar ((j * (1 + x * x)) * (k * (1 + y * y))) (1 * 1) 1 (eq_map2 Scalar Scalar Scalar (z. w. z * w) (j * (1 + x * x)) 1 (k * (1 + y * y)) 1 e f) (rone_left (ring K) 1))))
+    (eq_trans Scalar ((j * (1 + x * x)) * (k * (1 + y * y)) - ((j * (1 - x * x)) * (k * (1 - y * y)) + (j * (x + x)) * (k * (y + y)))) ((j * k) * ((1 + x * x) * (1 + y * y) - ((1 - x * x) * (1 - y * y) + (x + x) * (y + y)))) ((j * k) * ((x - y) * (x - y) + (x - y) * (x - y))) (factors_apart K j k (1 + x * x) (1 + y * y) (1 - x * x) (1 - y * y) (x + x) (y + y))
+      (eq_map Scalar Scalar (z. (j * k) * z) ((1 + x * x) * (1 + y * y) - ((1 - x * x) * (1 - y * y) + (x + x) * (y + y))) ((x - y) * (x - y) + (x - y) * (x - y)) (eq_trans Scalar ((1 + x * x) * (1 + y * y) - ((1 - x * x) * (1 - y * y) + (x + x) * (y + y))) (((x * x + x * x) + (y * y + y * y)) - (x + x) * (y + y)) ((x - y) * (x - y) + (x - y) * (x - y)) (square_differences K (x * x) (y * y) ((x + x) * (y + y))) (doubled_difference K x y))))) ;
+End ;
+End ;
+let part u := (clampTime K 0 1 u) ;
+let share u := (inv (1 + part u * part u)) ;
+# Example: lowCut(0) = 1, lowCut(1/2) = 3/5 and lowCut(1) = 0.
+abbrevTerm lowCut (u : Scalar) : Scalar := (share u) * (1 - part u * part u) ;
+# Example: highCut(0) = 0, highCut(1/2) = 4/5 and highCut(1) = 1.
+abbrevTerm highCut (u : Scalar) : Scalar := (share u) * (part u + part u) ;
+let c u := (lowCut K u) ;
+let s u := (highCut K u) ;
+Schema share_fits (u : Scalar) : (share u) * (1 + part u * part u) = 1 := (finv_left K (1 + part u * part u) (fpos_ne_zero K (1 + part u * part u) (square_above_zero K (part u)))) ;
+Schema cuts_circle (u : Scalar) : c u * c u + s u * s u = 1 := (circle_point K (part u) (share u) (share_fits K u)) ;
+Schema share_nonneg (u : Scalar) : 0 <= share u := (fst (finv_pos K (1 + part u * part u) (square_above_zero K (part u)))) ;
+Schema cut_share_below_one (u : Scalar) : share u <= 1 :=
+  (fle_eq K (share u * 1) (share u) (share u * (1 + part u * part u)) 1 (ring_one_right (ring K) (share u)) (share_fits K u) (fmul_le K 1 (1 + part u * part u) (share u) (share_nonneg K u) (one_above_square K (part u)))) ;
+Schema shares_below_one (u v : Scalar) : share u * share v <= 1 :=
+  (fle_eq K (share u * share v) (share u * share v) (1 * 1) 1 (refl (share u * share v)) (rone_left (ring K) 1) (fmul_le_both K (share u) 1 (share v) 1 (share_nonneg K u) (cut_share_below_one K u) (share_nonneg K v) (cut_share_below_one K v))) ;
+Schema doubled_square_nonneg (z : Scalar) : 0 <= z * z + z * z := (fadd_nonneg K (z * z) (z * z) (fsquare_nonneg K z) (fsquare_nonneg K z)) ;
+Schema square_of_size (z : Scalar) : |z| * |z| = z * z := (eq_trans Scalar (|z| * |z|) (|z * z|) (z * z) (eq_sym Scalar (|z * z|) (|z| * |z|) (fabs_mul K z z)) (fabs_of_nonneg K (z * z) (fsquare_nonneg K z))) ;
+Schema square_below_size (z y : Scalar) (l : |z| <= y) : z * z <= y * y :=
+  (fle_eq K (|z| * |z|) (z * z) (y * y) (y * y) (square_of_size K z) (refl (y * y)) (fmul_le_both K (|z|) y (|z|) y (fabs_nonneg K z) l (fabs_nonneg K z) l)) ;
+Schema defect_value (u v : Scalar) : 1 - (c u * c v + s u * s v) = (share u * share v) * ((part u - part v) * (part u - part v) + (part u - part v) * (part u - part v)) :=
+  (circle_defect K (part u) (share u) (share_fits K u) (part v) (share v) (share_fits K v)) ;
+Schema cuts_defect_nonneg (u v : Scalar) : 0 <= 1 - (c u * c v + s u * s v) :=
+  (transport Scalar (z. 0 <= z) ((share u * share v) * ((part u - part v) * (part u - part v) + (part u - part v) * (part u - part v))) (1 - (c u * c v + s u * s v)) (eq_sym Scalar (1 - (c u * c v + s u * s v)) ((share u * share v) * ((part u - part v) * (part u - part v) + (part u - part v) * (part u - part v))) (defect_value K u v))
+    (fmul_nonneg K (share u * share v) ((part u - part v) * (part u - part v) + (part u - part v) * (part u - part v)) (fmul_nonneg K (share u) (share v) (share_nonneg K u) (share_nonneg K v)) (doubled_square_nonneg K (part u - part v)))) ;
+Schema cuts_defect (u v y : Scalar) (l : |u - v| <= y) : 1 - (c u * c v + s u * s v) <= y * y + y * y :=
+  (fle_eq K ((share u * share v) * ((part u - part v) * (part u - part v) + (part u - part v) * (part u - part v))) (1 - (c u * c v + s u * s v)) (1 * (y * y + y * y)) (y * y + y * y) (eq_sym Scalar (1 - (c u * c v + s u * s v)) ((share u * share v) * ((part u - part v) * (part u - part v) + (part u - part v) * (part u - part v))) (defect_value K u v)) (rone_left (ring K) (y * y + y * y))
+    (fmul_le_both K (share u * share v) 1 ((part u - part v) * (part u - part v) + (part u - part v) * (part u - part v)) (y * y + y * y) (fmul_nonneg K (share u) (share v) (share_nonneg K u) (share_nonneg K v)) (shares_below_one K u v) (doubled_square_nonneg K (part u - part v))
+      (fle_add_both K ((part u - part v) * (part u - part v)) (y * y) ((part u - part v) * (part u - part v)) (y * y) (square_below_size K (part u - part v) y (fle_trans K (|part u - part v|) (|u - v|) y (clamp_shortens K 0 1 v u) l)) (square_below_size K (part u - part v) y (fle_trans K (|part u - part v|) (|u - v|) y (clamp_shortens K 0 1 v u) l))))) ;
+# c(u) = 0 for u >= 1
+Schema clamp_at_top (u : Scalar) (l : 1 <= u) : part u = 1 := (fle_antisym K (part u) 1 (clamp_below K 0 1 (fst (fzero_lt_one K)) u) (fle_trans K 1 (part 1) (part u) (fle_of_eq K 1 (part 1) (eq_sym Scalar (part 1) 1 (clamp_inside K 0 1 1 (fst (fzero_lt_one K)) (fle_refl K 1))))
+  (fle_eq K (part 1) (part 1) (part u + 0) (part u) (refl (part 1)) (group_zero_right (additive (ring K)) (part u)) (clamp_near K 0 1 u 1 0 (fle_eq K 1 1 u (u + 0) (refl 1) (eq_sym Scalar (u + 0) u (group_zero_right (additive (ring K)) u)) l) (fle_refl K 0))))) ;
+Schema clamp_at_bottom (u : Scalar) (l : u <= 0) : part u = 0 := (fle_antisym K (part u) 0 (fle_trans K (part u) (part 0) 0
+  (fle_eq K (part u) (part u) (part 0 + 0) (part 0) (refl (part u)) (group_zero_right (additive (ring K)) (part 0)) (clamp_near K 0 1 0 u 0 (fle_eq K u u 0 (0 + 0) (refl u) (eq_sym Scalar (0 + 0) 0 (group_zero_right (additive (ring K)) 0)) l) (fle_refl K 0)))
+  (fle_of_eq K (part 0) 0 (clamp_inside K 0 1 0 (fle_refl K 0) (fst (fzero_lt_one K))))) (clamp_above K 0 1 u)) ;
+Schema low_cut_ends (u : Scalar) (l : 1 <= u) : c u = 0 :=
+  (eq_trans Scalar (c u) ((share u) * (1 - 1 * 1)) 0 (eq_map Scalar Scalar (z. (share u) * (1 - z * z)) (part u) 1 (clamp_at_top K u l)) (calc (share u) * (1 - 1 * 1) = 0 by algebra)) ;
+# s(u) = 0 for u <= 0
+Schema high_cut_ends (u : Scalar) (l : u <= 0) : s u = 0 :=
+  (eq_trans Scalar (s u) ((share u) * (0 + 0)) 0 (eq_map Scalar Scalar (z. (share u) * (z + z)) (part u) 0 (clamp_at_bottom K u l)) (calc (share u) * (0 + 0) = 0 by algebra)) ;
+End ;

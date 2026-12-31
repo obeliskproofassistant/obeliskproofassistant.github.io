@@ -1,0 +1,91 @@
+# texts/schroedinger/gauss_separated.obt
+# The Gaussian weight g(z) = c^n e^(-k |z|^2) on K^n away from 0, with |z|^2 = z_1^2 + ... + z_n^2. For chapter 6 of the author's thesis on Schroedinger operators (#19), the bounds of
+# Davies and Gaffney.
+#
+#   gauss_closed_form    g(z) = c^n d(k |z|^2), where d(t) = e^(-t)
+#   gauss_beyond_slab    g(z) <= e^(-k |b|^2) g(z - b), if |z - b|^2 + |b|^2 <= |z|^2: z is on the far side of the plane through b that is orthogonal to b
+#   gauss_beyond_ball    g(z) <= (c/c')^n e^(-k1 D) g'(z), if D <= |z|^2, where g' has the rate k2 and the factor c' and k = k1 + k2
+#   shifted_unit_weight  if g is a unit weight, so is z -> g(z - b)
+#
+# [WHY] The thesis multiplies by e^(phi) with a bounded Lipschitz function phi and differentiates. With the kernel, no derivative is needed: the two bounds above say at each point how much of the
+# Gaussian is lost. |z - b|^2 + |b|^2 <= |z|^2 says that the inner product of z and b is at least |b|^2; so no inner product on K^n is needed.
+use "weight_moment.obt";
+use "gauss_convolution.obt";
+use "heat_moment.obt";
+use "../functional_analysis/spectral_radius.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# z_1^2 + ... + z_n^2
+# Example: 25 for n = 2 and z = (3, 4).
+# [WHY] power_square.obt has the same numbers as powerSquare, but its files declare some names of gauss_convolution.obt a second time.
+abbrevTerm squaredLength (n : Nat) : (Pi (x : Vec (normedPower K n)) -> Scalar) :=
+  (nat_rec (n. (Pi (x : Vec (normedPower K n)) -> Scalar)) (fn (x : Vec (normedPower K zero)) => 0) (n. S. (fn (x : (XYPairs (Vec (normedPower K n)) Scalar)) => S (fst x) + snd x * snd x)) n) ;
+End ;
+Section (K : OrderedField) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
+open normed_signs K ;
+Schema squared_length_nonneg (n : Nat) : (Forall (x : Vec (normedPower K n)) -> 0 <= (squaredLength K n) x) :=
+  (nat_rec (n. (Forall (x : Vec (normedPower K n)) -> 0 <= (squaredLength K n) x)) (fn (x : Vec (normedPower K zero)) => (fle_refl K 0))
+    (n. h. (fn (x : (XYPairs (Vec (normedPower K n)) Scalar)) => (fadd_nonneg K ((squaredLength K n) (fst x)) (snd x * snd x) (h (fst x)) (fsquare_nonneg K (snd x))))) n) ;
+Schema decay_sum (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) : d (s + t) = d s * d t := ((snd (fst i)) s t s0 t0) ;
+let g c k n := (powerWeight K (fn (y : Scalar) => c * (bell K d k) y) n) ;
+Section (k : (rel (ring K))) (k0 : (fle K (rzero (ring K)) k)) ;
+Schema closed_form_step (c C S y : Scalar) (S0 : 0 <= S) : (C * d (k * S)) * (c * d (k * (y * y))) = (c * C) * d (k * (S + y * y)) :=
+  (eq_trans Scalar ((C * d (k * S)) * (c * d (k * (y * y)))) ((c * C) * (d (k * S) * d (k * (y * y)))) ((c * C) * d (k * (S + y * y))) (calc (C * d (k * S)) * (c * d (k * (y * y))) = (c * C) * (d (k * S) * d (k * (y * y))) by algebra)
+    (eq_map Scalar Scalar (z. (c * C) * z) (d (k * S) * d (k * (y * y))) (d (k * (S + y * y)))
+      (eq_trans Scalar (d (k * S) * d (k * (y * y))) (d (k * S + k * (y * y))) (d (k * (S + y * y))) (eq_sym Scalar (d (k * S + k * (y * y))) (d (k * S) * d (k * (y * y))) (decay_sum K d i (k * S) (k * (y * y)) (fmul_nonneg K k S k0 S0) (fmul_nonneg K k (y * y) k0 (fsquare_nonneg K y))))
+        (eq_map Scalar Scalar (z. d z) (k * S + k * (y * y)) (k * (S + y * y)) (calc k * S + k * (y * y) = k * (S + y * y) by algebra))))) ;
+Schema gauss_closed_form (c : Scalar) (n : Nat) : (Forall (x : Vec (normedPower K n)) -> (g c k n) x = powered K c 1 n * d (k * (squaredLength K n) x)) :=
+  (nat_rec (n. (Forall (x : Vec (normedPower K n)) -> (g c k n) x = powered K c 1 n * d (k * (squaredLength K n) x)))
+    (fn (x : Vec (normedPower K zero)) => (eq_trans Scalar 1 (1 * 1) (1 * d (k * 0)) (calc 1 = 1 * 1 by algebra) (eq_map Scalar Scalar (z. 1 * z) 1 (d (k * 0)) (eq_trans Scalar 1 (d 0) (d (k * 0)) (eq_sym Scalar (d 0) 1 (fst (fst i))) (eq_map Scalar Scalar (z. d z) 0 (k * 0) (calc 0 = k * 0 by algebra))))))
+    (n. h. (fn (x : (XYPairs (Vec (normedPower K n)) Scalar)) =>
+      (eq_trans Scalar ((g c k n) (fst x) * (c * d (k * (snd x * snd x)))) ((powered K c 1 n * d (k * (squaredLength K n) (fst x))) * (c * d (k * (snd x * snd x)))) ((c * powered K c 1 n) * d (k * ((squaredLength K n) (fst x) + snd x * snd x)))
+        (eq_map Scalar Scalar (z. z * (c * d (k * (snd x * snd x)))) ((g c k n) (fst x)) (powered K c 1 n * d (k * (squaredLength K n) (fst x))) (h (fst x)))
+        (closed_form_step K d i k k0 c (powered K c 1 n) ((squaredLength K n) (fst x)) (snd x) ((squared_length_nonneg K d i n) (fst x)))))) n) ;
+End ;
+# d(t) <= d(s) d(r) for r + s <= t
+Schema decay_of_parts (s r t : Scalar) (s0 : 0 <= s) (r0 : 0 <= r) (l : s + r <= t) : d t <= d s * d r :=
+  (fle_eq K (d t) (d t) (d (s + r)) (d s * d r) (refl (d t)) (decay_sum K d i s r s0 r0) (decay_falls K d i (s + r) t (fadd_nonneg K s r s0 r0) l)) ;
+Section (c k : (rel (ring K))) (c0 : (fle K (rzero (ring K)) c)) (k0 : (fle K (rzero (ring K)) k)) (n : Nat) ;
+let F := (normedPower K n) ;
+let S := (squaredLength K n) ;
+let sizeSquare0 := (fn (x : Vec (normedPower K n)) => ((squared_length_nonneg K d i n) x)) ;
+Schema gauss_beyond_slab (z b : Vec F) (l : S (z -_F b) + S b <= S z) : (g c k n) z <= d (k * S b) * (g c k n) (z -_F b) :=
+  (fle_eq K (powered K c 1 n * d (k * S z)) ((g c k n) z) (powered K c 1 n * (d (k * S b) * d (k * S (z -_F b)))) (d (k * S b) * (g c k n) (z -_F b))
+    (eq_sym Scalar ((g c k n) z) (powered K c 1 n * d (k * S z)) ((gauss_closed_form K d i k k0 c n) z))
+    (eq_trans Scalar (powered K c 1 n * (d (k * S b) * d (k * S (z -_F b)))) (d (k * S b) * (powered K c 1 n * d (k * S (z -_F b)))) (d (k * S b) * (g c k n) (z -_F b)) (calc powered K c 1 n * (d (k * S b) * d (k * S (z -_F b))) = d (k * S b) * (powered K c 1 n * d (k * S (z -_F b))) by algebra)
+      (eq_map Scalar Scalar (y. d (k * S b) * y) (powered K c 1 n * d (k * S (z -_F b))) ((g c k n) (z -_F b)) (eq_sym Scalar ((g c k n) (z -_F b)) (powered K c 1 n * d (k * S (z -_F b))) ((gauss_closed_form K d i k k0 c n) (z -_F b)))))
+    (fmul_le K (d (k * S z)) (d (k * S b) * d (k * S (z -_F b))) (powered K c 1 n) (power_nonneg K c c0 n)
+      (decay_of_parts K d i (k * S b) (k * S (z -_F b)) (k * S z) (fmul_nonneg K k (S b) k0 (sizeSquare0 b)) (fmul_nonneg K k (S (z -_F b)) k0 (sizeSquare0 (z -_F b)))
+        (fle_eq K (k * (S (z -_F b) + S b)) (k * S b + k * S (z -_F b)) (k * S z) (k * S z) (calc k * (S (z -_F b) + S b) = k * S b + k * S (z -_F b) by algebra) (refl (k * S z)) (fmul_le K (S (z -_F b) + S b) (S z) k k0 l))))) ;
+End ;
+Section (c c' k1 k2 : (rel (ring K))) (c0 : (fle K (rzero (ring K)) c)) (c1 : (flt K (rzero (ring K)) c')) (l1 : (fle K (rzero (ring K)) k1)) (l2 : (fle K (rzero (ring K)) k2)) (n : Nat) ;
+let F := (normedPower K n) ;
+let S := (squaredLength K n) ;
+let ratio := (powered K (c * inv c') 1 n) ;
+Schema powered_ratio : powered K c 1 n = ratio * powered K c' 1 n :=
+  (nat_rec (n. powered K c 1 n = powered K (c * inv c') 1 n * powered K c' 1 n) (calc 1 = 1 * 1 by algebra)
+    (n. h. (eq_trans Scalar (c * powered K c 1 n) ((c * (inv c' * c')) * (powered K (c * inv c') 1 n * powered K c' 1 n)) (((c * inv c') * powered K (c * inv c') 1 n) * (c' * powered K c' 1 n))
+      (eq_map2 Scalar Scalar Scalar (x. y. x * y) c (c * (inv c' * c')) (powered K c 1 n) (powered K (c * inv c') 1 n * powered K c' 1 n) (eq_trans Scalar c (c * 1) (c * (inv c' * c')) (calc c = c * 1 by algebra) (eq_map Scalar Scalar (z. c * z) 1 (inv c' * c') (eq_sym Scalar (inv c' * c') 1 (finv_left K c' (fpos_ne_zero K c' c1))))) h)
+      (calc (c * (inv c' * c')) * (powered K (c * inv c') 1 n * powered K c' 1 n) = ((c * inv c') * powered K (c * inv c') 1 n) * (c' * powered K c' 1 n) by algebra))) n) ;
+Schema mass_ratio_nonneg : 0 <= ratio := (power_nonneg K (c * inv c') (fmul_nonneg K c (inv c') c0 (fst (finv_pos K c' c1))) n) ;
+Schema gauss_beyond_ball (z : Vec F) (D : Scalar) (D0 : 0 <= D) (l : D <= S z) : (g c (k1 + k2) n) z <= (ratio * d (k1 * D)) * (g c' k2 n) z :=
+  (fle_eq K (powered K c 1 n * d ((k1 + k2) * S z)) ((g c (k1 + k2) n) z) (powered K c 1 n * (d (k1 * D) * d (k2 * S z))) ((ratio * d (k1 * D)) * (g c' k2 n) z)
+    (eq_sym Scalar ((g c (k1 + k2) n) z) (powered K c 1 n * d ((k1 + k2) * S z)) ((gauss_closed_form K d i (k1 + k2) (fadd_nonneg K k1 k2 l1 l2) c n) z))
+    (eq_trans Scalar (powered K c 1 n * (d (k1 * D) * d (k2 * S z))) ((ratio * powered K c' 1 n) * (d (k1 * D) * d (k2 * S z))) ((ratio * d (k1 * D)) * (g c' k2 n) z)
+      (eq_map Scalar Scalar (y. y * (d (k1 * D) * d (k2 * S z))) (powered K c 1 n) (ratio * powered K c' 1 n) (powered_ratio K d i c c' k1 k2 c0 c1 l1 l2 n))
+      (eq_trans Scalar ((ratio * powered K c' 1 n) * (d (k1 * D) * d (k2 * S z))) ((ratio * d (k1 * D)) * (powered K c' 1 n * d (k2 * S z))) ((ratio * d (k1 * D)) * (g c' k2 n) z) (calc (ratio * powered K c' 1 n) * (d (k1 * D) * d (k2 * S z)) = (ratio * d (k1 * D)) * (powered K c' 1 n * d (k2 * S z)) by algebra)
+        (eq_map Scalar Scalar (y. (ratio * d (k1 * D)) * y) (powered K c' 1 n * d (k2 * S z)) ((g c' k2 n) z) (eq_sym Scalar ((g c' k2 n) z) (powered K c' 1 n * d (k2 * S z)) ((gauss_closed_form K d i k2 l2 c' n) z)))))
+    (fmul_le K (d ((k1 + k2) * S z)) (d (k1 * D) * d (k2 * S z)) (powered K c 1 n) (power_nonneg K c c0 n)
+      (decay_of_parts K d i (k1 * D) (k2 * S z) ((k1 + k2) * S z) (fmul_nonneg K k1 D l1 D0) (fmul_nonneg K k2 (S z) l2 ((squared_length_nonneg K d i n) z))
+        (fle_eq K (k1 * D + k2 * S z) (k1 * D + k2 * S z) (k1 * S z + k2 * S z) ((k1 + k2) * S z) (refl (k1 * D + k2 * S z)) (calc k1 * S z + k2 * S z = (k1 + k2) * S z by algebra) (fle_add K (k1 * D) (k1 * S z) (k2 * S z) (fmul_le K D (S z) k1 l1 l)))))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (w : BumpIntegral K F J) (iv : TranslationInvariant K F J) ;
+open normed_signs K ;
+Schema shifted_unit_weight (f : NumFun K (Vec F)) (u : IsUnitWeight K F J f) (b : Vec F) : IsUnitWeight K F J (fn (z : Vec F) => f (z -_F b)) :=
+  proof show (Both (Forall (z : Vec F) -> 0 <= f (z -_F b)) (Both (Exists (C : Scalar) * (Forall (z : Vec F) -> |f (z -_F b)| <= C)) (Both (IsContinuousMap K F (fieldNormed K) (fn (z : Vec F) => f (z -_F b))) (IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => (IsBump K F f)) J (fn (z : Vec F) => f (z -_F b)) 1))))
+  by (fn (z : Vec F) => (fst u) (z -_F b)) and (exists_elim (C. o. (exists_intro (C. (Forall (z : Vec F) -> |f (z -_F b)| <= C)) C (fn (z : Vec F) => (o (z -_F b))))) (fst (snd u))) and (translate_continuous K F f (fst (snd (snd u))) (gneg (vecs F) b))
+    and (pulled_integral K (Vec F) (Vec F) (fn (f : NumFun K (Vec F)) => (IsBump K F f)) J (fn (f : NumFun K (Vec F)) => (IsBump K F f)) J (fn (z : Vec F) => (z -_F b)) w (iv (gneg (vecs F) b)) f 1 (snd (snd (snd u)))) qed ;
+End ;

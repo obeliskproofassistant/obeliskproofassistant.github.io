@@ -1,0 +1,182 @@
+# texts/integration/curve_is_line_integral.obt
+# The integral of calculus (IsCurveIntegral, by a primitive) and the Lebesgue integral on the line have the same value for a continuous function V that is 0 far out.
+#
+#   rising_primitive     a primitive of a function u with 0 <= u <= k does not fall
+#   bump_primitive       a bump has a primitive in the sense of IsCurvePrimitive, with the line value as its growth
+#   curve_below_bump     if V <= f and f is a bump, then the curve integral of V is at most I f
+#   raised_cuts          V <= (V raised by n) * plateau, and these bumps tend to V
+#   curve_is_line_integral   the statement
+#
+# [WHY] Dominated convergence for bumps above V gives "curve integral <= Lebesgue integral", and the same for -V gives "=". So no continuous function has to be approximated uniformly.
+use "integral_over_times.obt";
+use "continuous_measurable.obt";
+use "../functional_analysis/hille_yosida_converse.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+Schema after_half (k : Scalar) : k - half * k = half * k := (eq_trans
+  (eq_map (z. z - half * k) (eq_sym (fhalf_sum k))) (calc half * k + half * k - half * k = half * k by algebra)) ;
+Schema middle_distance (x k : Scalar) (x0 : 0 <= x) (l : x <= k) : |x - half * k| <= half * k :=
+  (fabs_le
+    (calc x - half * k <= k - half * k by fle_add l = half * k by after_half em complete)
+    (calc -(x - half * k) = half * k - x by algebra <= half * k by less_nonneg x0)) ;
+Schema rising_from_flat (x y m d : Scalar) (h : |y - d * m| <= d * m) : 0 <= y :=
+  (calc 0 = d * m - d * m by algebra <= d * m - (-(y - d * m)) by fle_add_both fle_refl
+     (fle_neg (fle_trans fneg_le_abs h)) = y by algebra) ;
+Schema rising_primitive (u F : RealMap) (k a b : Scalar) (ab : a <= b) (p : IsCurvePrimitive K Line u F a b) (h : (Forall (t : Scalar) (l : a <= t) (l' : t <= b) -> Both (0 <= u t) (u t <= k)))
+  : 0 <= F b - F a :=
+  (rising_from_flat em complete 0 (fle_eq K (|F b - b * (half * k) - (F a - a * (half * k))|) (|F b - F a - (b - a) * (half * k)|) ((b - a) * (half * k)) ((b - a) * (half * k))
+    (eq_map (z. |z|) (calc F b - b * (half * k) - (F a - a * (half * k)) = F b - F a - (b - a) * (half * k) by algebra))
+    refl
+    (flat_bound em K Line complete (fn (t : Scalar) => u t - half * k) (fn (t : Scalar) => F t - t * (half * k)) (half * k) a b ab
+      (curve_primitive_difference em p (primitive_constant K Line (half * k) a b))
+      (fn (t : Scalar) (l : a <= t) (l' : t <= b) => middle_distance em complete (fst (h t l l')) (snd (h t l l')))))) ;
+Schema growths_swapped (p q r t : Scalar) : p - q - (r - t) = p - r - (q - t) := (calc p - q - (r - t) = p - r - (q - t) by algebra) ;
+Schema difference_rises (V f F G : RealMap) (B a b : Scalar) (ab : a <= b) (p : IsCurvePrimitive K Line V F a b) (q : IsCurvePrimitive K Line f G a b)
+  (h : (Forall (t : Scalar) (l : a <= t) (l' : t <= b) -> Both (0 <= f t - V t) (f t - V t <= B))) : 0 <= (G b - F b) - (G a - F a) :=
+  (rising_primitive em K complete (fn (t : Scalar) => f t - V t) (fn (t : Scalar) => G t - F t) B a b ab (curve_primitive_difference em q p) h) ;
+# V <= f on [a, b] gives the same order for the growths of the primitives
+Schema growths_ordered (V f F G : RealMap) (B a b : Scalar) (ab : a <= b) (p : IsCurvePrimitive K Line V F a b) (q : IsCurvePrimitive K Line f G a b)
+  (h : (Forall (t : Scalar) (l : a <= t) (l' : t <= b) -> Both (0 <= f t - V t) (f t - V t <= B))) : F b - F a <= G b - G a :=
+  (fle_of_sub (transport (z. 0 <= z) (growths_swapped em complete (G b) (F b) (G a) (F a))
+    (difference_rises em complete ab p q h))) ;
+Schema curve_integrals_ordered (V f : RealMap) (B a b x y : Scalar) (ab : a <= b) (i : IsCurveIntegral K Line V a b x) (j : IsCurveIntegral K Line f a b y)
+  (h : (Forall (t : Scalar) (l : a <= t) (l' : t <= b) -> Both (0 <= f t - V t) (f t - V t <= B))) : x <= y :=
+  (exists_elim (F. p. (exists_elim (G. q. (fle_eq (eq_sym (snd p)) (eq_sym (snd q))
+    (growths_ordered em complete ab (fst p) (fst q) h))) j)) i) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# ---- a primitive with quadratic errors is a primitive of a curve ----
+Schema error_parts (g u v d : Scalar) : g - d * v = g - d * u + d * (u - v) := (calc g - d * v = g - d * u + d * (u - v) by algebra) ;
+Schema slope_from_velocity (f F : RealMap) (C N p q r d e : Scalar) (C0 : 0 <= C) (N0 : 0 <= N) (pq : p <= q) (s : |F q - F p - (q - p) * f p| <= (q - p) * (C * (q - p) + 0))
+  (n : |f p - f r| <= N * |p - r|) (i : |p - r| < d) (j : |q - r| < d) (l : (C + C + N) * d <= e) : |F q - F p - (q - p) * f r| <= (q - p) * e :=
+  ((fn (z : 0 <= q - p) => (calc |F q - F p - (q - p) * f r| = |F q - F p - (q - p) * f p + (q - p) * (f p - f r)| by error_parts
+    <= |F q - F p - (q - p) * f p| + |(q - p) * (f p - f r)| by fabs_triangle
+    <= (q - p) * (C * (q - p) + 0) + (q - p) * (N * |p - r|) by fle_add_both s
+      (multiple_below K Line (q - p) z (f p - f r) (N * |p - r|) n)
+    = (q - p) * (C * (q - p) + N * |p - r|) by algebra
+    <= (q - p) * ((C + C + N) * d) by fmul_le z (calc C * (q - p) + N * |p - r| <= C * (d + d) + N * d by fle_add_both
+      (fmul_le C0 (calc q - p = q - r + (r - p) by algebra <= d + d by fle_add_both (fle_trans fle_abs (fst j))
+        (fle_trans fle_abs (fle_eq (norm_sub_flip K Line p r) (refl d) (fst i)))))
+      (fmul_le N0 (fst i)) = (C + C + N) * d by algebra)
+    <= (q - p) * e by fmul_le z l)) (fsub_nonneg pq)) ;
+Schema velocity_primitive (f F : RealMap) (C N a b : Scalar) (C0 : 0 <= C) (N0 : 0 <= N) (h : HasVelocity K Line F f a b C) (s : SpeedBelow K Line f a b N) : IsCurvePrimitive K Line f F a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. n. (exists_intro d
+      (both (fst n) (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) =>
+        (slope_from_velocity K f F C N p q r d e C0 N0 pq (h p q ap pq qb) (speed_any_order s ar rb ap (fle_trans pq qb)) i j (snd n))))))
+    (short_enough (fadd_nonneg (fadd_nonneg C0 C0) N0) e0))) ;
+Schema tame_curve_integral (f : RealMap) (a b J : Scalar) (t : IsTameFunction K f a b) (i : IsIntegral K f a b J) : IsCurveIntegral K Line f a b J :=
+  (exists_elim (M. x. (exists_elim (N. y. (exists_elim (F. p. (exists_elim (C. c. (exists_intro F
+    (both (velocity_primitive (fst c) (snd (fst y)) (snd c) (snd (snd y))) (snd p)))) (fst p))) i)) x)) t) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+Schema bump_primitive (f : RealMap) (p : IsBump K Line f) (a b : Scalar) (ab : a <= b) (z : ZeroOutside K f a b) : IsCurveIntegral K Line f a b (I f) :=
+  (tame_curve_integral (bump_tame p) ((v f p) a b ab z)) ;
+Schema curve_below_bump (V f : RealMap) (B a b x : Scalar) (ab : a <= b) (p : IsBump K Line f) (z : ZeroOutside K f a b) (i : IsCurveIntegral K Line V a b x)
+  (h : (Forall (t : Scalar) (l : a <= t) (l' : t <= b) -> Both (0 <= f t - V t) (f t - V t <= B))) : x <= I f :=
+  (curve_integrals_ordered em complete ab i (bump_primitive em complete v p ab z) h) ;
+End ;
+
+Section (K : OrderedField) (V : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (R : (rel (ring K))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let P t := (plateau K (fieldNormed K) R t) ;
+Schema cut_covers (z : VanishesFrom K Line V R) (g : RealMap) (h : (Forall (t : Scalar) -> V t <= g t)) (t : Scalar) : V t <= g t * P t :=
+  (or_elim
+    (l. (fle_eq refl (eq_trans (calc g t = g t * 1 by algebra) (eq_map (z. g t * z) (eq_sym (plateau_one K Line R t l)))) (h t)))
+    (l. (fle_eq (eq_sym (z t l)) refl (fmul_nonneg (fle_eq (z t l) (refl (g t)) (h t)) (plateau_nonneg K Line R t))))
+    (fle_total (|t|) R)) ;
+Schema cut_keeps (z : VanishesFrom K Line V R) (t : Scalar) : V t * P t = V t :=
+  (or_elim
+    (l. (eq_trans (eq_map (z. V t * z) (plateau_one K Line R t l)) (calc V t * 1 = V t by algebra)))
+    (l. (eq_trans (eq_map (z. z * P t) (z t l)) (eq_trans (calc 0 * P t = 0 by algebra) (eq_sym (z t l)))))
+    (fle_total (|t|) R)) ;
+Schema cut_size (B : Scalar) (g : RealMap) (h : (Forall (t : Scalar) -> |g t| <= B)) (t : Scalar) : |g t * P t| <= B * P t :=
+  (fle_eq
+    (eq_trans (eq_map (z. |g t| * z) (eq_sym (fabs_of_nonneg (plateau_nonneg K Line R t)))) (eq_sym fabs_mul))
+    refl (fmul_le_right (plateau_nonneg K Line R t) (h t))) ;
+Schema cut_zero_outside (g : RealMap) (R0 : 0 <= R) : ZeroOutside K (fn (t : Scalar) => g t * P t) (-(R + 1)) (R + 1) :=
+  (fn (u : Scalar) (h : Or (u < -(R + 1)) (R + 1 < u)) => (eq_trans (eq_map (z. g u * z) ((plateau_vanishes Line R) u (beyond_abs h))) (calc g u * 0 = 0 by algebra))) ;
+Schema opposite_growth (p q : Scalar) : -(p - q) = -(p) - (-(q)) := (calc -(p - q) = -(p) - (-(q)) by algebra) ;
+Schema below_from_opposites (x y : Scalar) (h : -(y) <= -(x)) : x <= y :=
+  (fle_eq (calc -(-(x)) = x by algebra) (calc -(-(y)) = y by algebra) (fle_neg h)) ;
+Schema gap_at_most (B x y : Scalar) (B0 : 0 <= B) (h : |x| <= B) (k : |y| <= B) (l : y <= x) : Both (0 <= x - y) (x - y <= B + B) :=
+  (both (fsub_nonneg l) (fle_add_both (fle_trans fle_abs h) (fle_trans fneg_le_abs k))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
+  (R : (rel (ring K))) (R0 : fle K (rzero (ring K)) R) (B : (rel (ring K))) (B0 : fle K (rzero (ring K)) B) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let laws := (line_integral_laws em K complete I v) ;
+let P t := (plateau K (fieldNormed K) R t) ;
+let count n := (psum K (fn (i : Nat) => 1) n) ;
+Schema wide_enough : -(R + 1) <= R + 1 := (around_zero (fadd_nonneg R0 (fst (fzero_lt_one K)))) ;
+Schema plateau_multiple_integral : IntegralIs K Scalar Bump I (fn (t : Scalar) => B * P t) (B * I (fn (t : Scalar) => P t)) :=
+  (integral_is_multiple em complete laws B (integral_is_simple em K complete Scalar Bump I laws (fn (t : Scalar) => P t) (plateau_is_bump Line R0))) ;
+Section (V : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (b : (Forall (t : (rel (ring K))) -> |V t| <= B)) (z : VanishesFrom K (fieldNormed K) V R) (c : IsContinuousMap K (fieldNormed K) (fieldNormed K) V) ;
+Section (G : (Pi (n : Nat) -> NumFun K (rel (ring K)))) (s : (Forall (n : Nat) (x : (rel (ring K))) -> IsSupremum K (t. (IsRaise K (fieldNormed K) V (psum K (fn (i : Nat) => (rone (ring K))) n) x t)) ((G n) x))) ;
+let cut n := (fn (t : Scalar) => (G n) t * plateau K (fieldNormed K) R t) ;
+Schema raised_bounded (n : Nat) (t : Scalar) : |(G n) t| <= B := (raise_bounded K Line V B b (count n) (ones_nonneg Line) (G n) (s n) t) ;
+Schema raised_above (n : Nat) (t : Scalar) : V t <= (G n) t := (raise_above K Line V B b (count n) (ones_nonneg Line) (G n) (s n) t) ;
+Schema raised_cut_bump (n : Nat) : IsBump K Line (cut n) :=
+  (lipschitz_times_bump K Line (G n) (count n) (ones_nonneg Line) B (raise_slope K Line V B b (count n) (ones_nonneg Line) (G n) (s n)) (fn (t : Scalar) => raised_bounded em complete v cc un uc R0 B0 b z c s)
+    (fn (t : Scalar) => P t) (plateau_is_bump Line R0)) ;
+Schema raised_cut_size (n : Nat) (t : Scalar) : |(cut n) t| <= B * P t := (cut_size V (fn (t : Scalar) => raised_bounded em complete v cc un uc R0 B0 b z c s)) ;
+Schema raised_cut_small (n : Nat) (t : Scalar) : |(cut n) t| <= B :=
+  (fle_trans (raised_cut_size em complete v cc un uc R0 B0 b z c s)
+    (fle_eq K (B * P t) (B * P t) (B * 1) B refl (calc B * 1 = B by algebra) (fmul_le B0 plateau_le_one))) ;
+Schema raised_cuts_tend (t : Scalar) : TendsTo K (fn (n : Nat) => (cut n) t) (V t) :=
+  (transport (y. TendsTo K (fn (n : Nat) => (cut n) t) y) (cut_keeps z t)
+    (tends_product (raises_tend em K complete Line V B b G s t (continuous_is_upper em K complete Line V B b c t)) (tends_constant (P t)))) ;
+Schema curve_below_cut (x : Scalar) (i : IsCurveIntegral K Line V (-(R + 1)) (R + 1) x) (n : Nat) : x <= I (cut n) :=
+  (curve_below_bump em complete v (wide_enough em complete v cc un uc R0 B0) (raised_cut_bump em complete v cc un uc R0 B0 b z c s)
+    (cut_zero_outside V R0) i (fn (t : Scalar) (l : -(R + 1) <= t) (l' : t <= R + 1) => gap_at_most V R B0 (raised_cut_small em complete v cc un uc R0 B0 b z c s n t) (b t)
+      (cut_covers z (fn (t : Scalar) => raised_above em complete v cc un uc R0 B0 b z c s)))) ;
+Schema raised_cuts_value (x : Scalar) (i : IsCurveIntegral K Line V (-(R + 1)) (R + 1) x) : (Exists (J : Scalar) * Both (IntegralIs K Scalar Bump I V J) (x <= J)) :=
+  (exists_elim (J. j. (exists_intro J (both (fst j)
+      (tends_le (tends_constant x) (snd j) (fn (n : Nat) => curve_below_cut em complete v cc un uc R0 B0 b z c s i)))))
+    (dominated_convergence em K complete Scalar Bump I laws cc un uc (fn (n : Nat) => cut n) (fn (n : Nat) => I (cut n))
+      (fn (n : Nat) => integral_is_simple em complete laws (raised_cut_bump em complete v cc un uc R0 B0 b z c s)) (fn (t : Scalar) => False) (null_empty laws)
+      (fn (t : Scalar) => B * P t) (B * I (fn (t : Scalar) => P t)) (plateau_multiple_integral em complete v cc un uc R0 B0)
+      (fn (t : Scalar) (o : Not False) (n : Nat) => raised_cut_size em complete v cc un uc R0 B0 b z c s) V (fn (t : Scalar) (o : Not False) => raised_cuts_tend em complete v cc un uc R0 B0 b z c s))) ;
+End ;
+Schema curve_below_line (x : Scalar) (i : IsCurveIntegral K Line V (-(R + 1)) (R + 1) x) : (Exists (J : Scalar) * Both (IntegralIs K Scalar Bump I V J) (x <= J)) :=
+  (exists_elim (G. s. (raised_cuts_value em complete v cc un uc R0 B0 b z c s i))
+    (function_choice K Scalar cc (fn (n : Nat) (g : NumFun K Scalar) => (Forall (x : Scalar) -> IsSupremum K (t. (IsRaise K Line V (count n) x t)) (g x)))
+      (fn (n : Nat) => (raise_function K Line V B b complete uc (count n) (ones_nonneg Line))))) ;
+End ;
+Section (V : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (b : (Forall (t : (rel (ring K))) -> |V t| <= B)) (z : VanishesFrom K (fieldNormed K) V R) (c : IsContinuousMap K (fieldNormed K) (fieldNormed K) V) ;
+Schema opposite_continuous : IsContinuousMap K Line Line (fn (t : Scalar) => -(V t)) :=
+  (fn (x e : Scalar) (e0 : 0 < e) => (exists_elim (r. h. (exists_intro r
+    (both (fst h) (fn (y : Scalar) (l : |y - x| < r) =>
+      (transport (w. w < e) (eq_map (w. |w|) (calc V x - V y = -(V y) - (-(V x)) by algebra))
+        (transport (w. w < e) (norm_sub_flip K Line (V y) (V x)) ((snd h) y l))))))) (((c x) e) e0))) ;
+Schema both_integrals_equal (x : Scalar) (i : IsCurveIntegral K Line V (-(R + 1)) (R + 1) x) : IntegralIs K Scalar Bump I V x :=
+  (exists_elim (J. j. (exists_elim (H. h. (transport (w. IntegralIs K Scalar Bump I V w) (fle_antisym
+      (below_from_opposites V R (fle_trans (snd h) (integral_is_monotone em complete laws (fst h)
+        (transport (w. IntegralIs K Scalar Bump I (fn (t : Scalar) => (-(1)) * V t) w) (calc (-(1)) * J = -(J) by algebra) (integral_is_multiple em complete laws (fst j)))
+        (fn (t : Scalar) => fle_of_eq (calc -(V t) = (-(1)) * V t by algebra))))) (snd j)) (fst j)))
+    (curve_below_line em K complete I v cc un uc R R0 B B0 (fn (t : Scalar) => -(V t)) (fn (t : Scalar) => fle_eq (eq_sym fabs_neg) refl (b t))
+      (fn (t : Scalar) (l : R <= |t|) => eq_trans (eq_map (w. -(w)) (z t l)) (calc -(0) = 0 by algebra)) (opposite_continuous em complete v cc un uc R0 B0 b z c) (-(x))
+      (exists_elim (F. p. (exists_intro (fn (t : Scalar) => -(F t))
+        (both (primitive_minus em (fst p))
+          (eq_trans (eq_map (w. -(w)) (snd p)) (opposite_growth V R (F (R + 1)) (F (-(R + 1)))))))) i))))
+    (curve_below_line em complete v cc un uc R0 B0 b z c i)) ;
+End ;
+End ;

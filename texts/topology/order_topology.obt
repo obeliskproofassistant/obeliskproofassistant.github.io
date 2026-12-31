@@ -8,159 +8,227 @@
 use "topological_space.obt";
 use "../common/ordered_field_estimates.obt";
 
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
 # ---- the order topology ----
 
 # The open interval of the ordered field K from a to b: the x with a < x < b.
 # Example: a = 0 and b = 1: 1/2 is in it, 0 and 1 are not. For a = b it is empty.
-abbrevTerm interval (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) : (Sets (rel (ring K))) := (fn (x : (rel (ring K))) => (Both (flt K a x) (flt K x b))) ;
+abbrevTerm interval (a b : Scalar) : Sets Scalar := (fn (x : Scalar) => Both (a < x) (x < b)) ;
 
 # The number x lies in an open interval that is a subset of the set W of numbers of K.
 # Example: W the x with 0 <= x <= 1 and x = 1/2.
 # Counterexample: the same W and x = 0.
-abbrevFm InInterval (K : OrderedField) (W : (Sets (rel (ring K)))) (x : (rel (ring K))) :=
-  (Exists (a : (rel (ring K))) * (Exists (b : (rel (ring K))) * (Both ((interval K a b) x) (Within (rel (ring K)) (interval K a b) W)))) ;
+abbrevFm InInterval (W : Sets Scalar) (x : Scalar) :=
+  (Exists (a b : Scalar) * Both ((interval K a b) x) (Within Scalar (interval K a b) W)) ;
 
 # The open sets of the ordered field K: the sets W with an open interval around each of their points that is a subset of W.
 # Example: the x with 0 < x < 1, and the x ≠ 0.
 # Counterexample: the x with 0 <= x < 1.
-abbrevTerm orderOpens (K : OrderedField) : (Sets (Sets (rel (ring K)))) :=
-  (fn (W : (Sets (rel (ring K)))) => (Forall (x : (rel (ring K))) -> (Forall (h : (W x)) -> (InInterval K W x)))) ;
+abbrevTerm orderOpens : Sets (Sets Scalar) :=
+  (fn (W : Sets Scalar) => (Forall (x : Scalar) (h : W x) -> InInterval K W x)) ;
 
-Schema in_interval (K : OrderedField) (W : (Sets (rel (ring K)))) (x : (rel (ring K))) (a : (rel (ring K))) (b : (rel (ring K))) (h : (flt K a x)) (k : (flt K x b))
-    (w : (Within (rel (ring K)) (interval K a b) W)) : (InInterval K W x) :=
-  (exists_intro (a. (Exists (b : (rel (ring K))) * (Both ((interval K a b) x) (Within (rel (ring K)) (interval K a b) W)))) a
-    (exists_intro (b. (Both ((interval K a b) x) (Within (rel (ring K)) (interval K a b) W))) b
-      (both ((interval K a b) x) (Within (rel (ring K)) (interval K a b) W) (both (flt K a x) (flt K x b) h k) w))) ;
+Schema in_interval (W : Sets Scalar) (x a b : Scalar) (h : a < x) (k : x < b) (w : Within Scalar (interval K a b) W)
+    : InInterval K W x :=
+  (exists_intro
+    (a. (Exists (b : Scalar) * Both ((interval K a b) x) (Within Scalar (interval K a b) W)))
+    a
+    (exists_intro
+      (b. Both ((interval K a b) x) (Within Scalar (interval K a b) W))
+      b
+      (both ((interval K a b) x) (Within Scalar (interval K a b) W) (both (a < x) (x < b) h k) w))) ;
 
-Schema order_whole (K : OrderedField) : (WholeLaw (rel (ring K)) (orderOpens K)) :=
-  (fn (W : (Sets (rel (ring K)))) => (fn (h : (Forall (x : (rel (ring K))) -> (W x))) => (fn (x : (rel (ring K))) => (fn (w : (W x)) =>
-    (in_interval K W x (rsub (ring K) x (rone (ring K))) (radd (ring K) x (rone (ring K))) (fbelow K x (rone (ring K)) (fzero_lt_one K)) (fabove K x (rone (ring K)) (fzero_lt_one K))
-      (fn (y : (rel (ring K))) => (fn (i : ((interval K (rsub (ring K) x (rone (ring K))) (radd (ring K) x (rone (ring K)))) y)) => (h y)))))))) ;
+Schema order_whole : WholeLaw Scalar (orderOpens K) :=
+  (fn (W : Sets Scalar) (h : (Forall (x : Scalar) -> W x)) (x : Scalar) (w : W x) =>
+    (in_interval K W x (x - 1) (x + 1) (fbelow K x 1 (fzero_lt_one K)) (fabove K x 1 (fzero_lt_one K))
+      (fn (y : Scalar) (i : (interval K (x - 1) (x + 1)) y) => h y))) ;
 
-Schema order_meet (K : OrderedField) : (MeetLaw (rel (ring K)) (orderOpens K)) :=
-  (fn (W : (Sets (rel (ring K)))) => (fn (W' : (Sets (rel (ring K)))) => (fn (h : ((orderOpens K) W)) => (fn (h' : ((orderOpens K) W')) => (fn (x : (rel (ring K))) => (fn (w : ((meet (rel (ring K)) W W') x)) =>
-    (exists_elim (a. i. (exists_elim (b. k. (exists_elim (a'. i'. (exists_elim (b'. k'.
-      (exists_elim (c. m. (exists_elim (d. n.
-        (in_interval K (meet (rel (ring K)) W W') x c d (fst m) (fst n)
-          (fn (y : (rel (ring K))) => (fn (j : ((interval K c d) y)) =>
-            (both (W y) (W' y)
-              (((snd k) y) (both (flt K a y) (flt K y b) (fle_lt_trans K a c y (fst (snd m)) (fst j)) (flt_le_trans K y d b (snd j) (fst (snd n)))))
-              (((snd k') y) (both (flt K a' y) (flt K y b') (fle_lt_trans K a' c y (snd (snd m)) (fst j)) (flt_le_trans K y d b' (snd j) (snd (snd n))))))))))
-        (smaller_above K b b' x (snd (fst k)) (snd (fst k')))))
-      (larger_below K a a' x (fst (fst k)) (fst (fst k')))))
-    i')) ((h' x) (snd w)))) i)) ((h x) (fst w))))))))) ;
+Schema order_meet : MeetLaw Scalar (orderOpens K) :=
+  (fn (W W' : Sets Scalar) (h : (orderOpens K) W) (h' : (orderOpens K) W') (x : Scalar) (w : (meet Scalar W W') x) =>
+    (exists_elim
+      (a. i. (exists_elim
+          (b. k. (exists_elim
+              (a'. i'. (exists_elim
+                  (b'. k'. (exists_elim
+                      (c. m. (exists_elim
+                          (d. n. (in_interval K (meet Scalar W W') x c d (fst m) (fst n)
+                              (fn (y : Scalar) (j : (interval K c d) y) =>
+                                (both (W y) (W' y)
+                                  (((snd k) y)
+                                    (both (a < y) (y < b)
+                                      (fle_lt_trans K a c y (fst (snd m)) (fst j))
+                                      (flt_le_trans K y d b (snd j) (fst (snd n)))))
+                                  (((snd k') y)
+                                    (both (a' < y) (y < b')
+                                      (fle_lt_trans K a' c y (snd (snd m)) (fst j))
+                                      (flt_le_trans K y d b' (snd j) (snd (snd n)))))))))
+                          (smaller_above K b b' x (snd (fst k)) (snd (fst k')))))
+                      (larger_below K a a' x (fst (fst k)) (fst (fst k')))))
+                  i'))
+              ((h' x) (snd w))))
+          i))
+      ((h x) (fst w)))) ;
 
-Schema order_local (K : OrderedField) : (LocalLaw (rel (ring K)) (orderOpens K)) :=
-  (fn (W : (Sets (rel (ring K)))) => (fn (h : (Forall (x : (rel (ring K))) -> (Forall (w : (W x)) -> (Inside (rel (ring K)) (orderOpens K) W x)))) => (fn (x : (rel (ring K))) => (fn (w : (W x)) =>
-    (exists_elim (V. m. (exists_elim (a. i. (exists_elim (b. k.
-      (in_interval K W x a b (fst (fst k)) (snd (fst k))
-        (fn (y : (rel (ring K))) => (fn (j : ((interval K a b) y)) => (((snd (snd m)) y) (((snd k) y) j)))))) i))
-      (((fst m) x) (fst (snd m))))) ((h x) w)))))) ;
+Schema order_local : LocalLaw Scalar (orderOpens K) :=
+  (fn (W : Sets Scalar) (h : (Forall (x : Scalar) (w : W x) -> Inside Scalar (orderOpens K) W x)) (x : Scalar) (w : W x) =>
+    (exists_elim
+      (V. m. (exists_elim
+          (a. i. (exists_elim
+              (b. k. (in_interval K W x a b (fst (fst k)) (snd (fst k))
+                  (fn (y : Scalar) (j : (interval K a b) y) => ((snd (snd m)) y) (((snd k) y) j))))
+              i))
+          (((fst m) x) (fst (snd m)))))
+      ((h x) w))) ;
 
-Schema order_topology (K : OrderedField) : (IsTopology (rel (ring K)) (orderOpens K)) :=
-  (both (WholeLaw (rel (ring K)) (orderOpens K)) (Both (MeetLaw (rel (ring K)) (orderOpens K)) (LocalLaw (rel (ring K)) (orderOpens K))) (order_whole K)
-    (both (MeetLaw (rel (ring K)) (orderOpens K)) (LocalLaw (rel (ring K)) (orderOpens K)) (order_meet K) (order_local K))) ;
+Schema order_topology : IsTopology Scalar (orderOpens K) :=
+  proof show (Both (WholeLaw Scalar (orderOpens K)) (Both (MeetLaw Scalar (orderOpens K)) (LocalLaw Scalar (orderOpens K))))
+ by (order_whole K)
+ and (order_meet K)
+ and (order_local K) qed ;
 
 # The ordered field K as a topological space, with the open sets of its order.
 # Example: for the real numbers it is the real line.
-abbrevTerm orderSpace (K : OrderedField) : TopSpace := (mkTopSpace (rel (ring K)) (orderOpens K) (order_topology K)) ;
+abbrevTerm orderSpace : TopSpace := mkTopSpace Scalar (orderOpens K) (order_topology K) ;
 
 # ---- open intervals and half-lines ----
 
-Schema interval_open (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) : (Open (orderSpace K) (interval K a b)) :=
-  (fn (x : (rel (ring K))) => (fn (h : ((interval K a b) x)) =>
-    (in_interval K (interval K a b) x a b (fst h) (snd h) (fn (y : (rel (ring K))) => (fn (k : ((interval K a b) y)) => k))))) ;
+Schema interval_open (a b : Scalar) : Open (orderSpace K) (interval K a b) :=
+  (fn (x : Scalar) (h : (interval K a b) x) =>
+    in_interval K (interval K a b) x a b (fst h) (snd h) (fn (y : Scalar) (k : (interval K a b) y) => k)) ;
 
 # The set of the x with x < b in the ordered field K.
 # Example: b = 0: the negative numbers.
-abbrevTerm pointsBelow (K : OrderedField) (b : (rel (ring K))) : (Sets (rel (ring K))) := (fn (x : (rel (ring K))) => (flt K x b)) ;
+abbrevTerm pointsBelow (b : Scalar) : Sets Scalar := (fn (x : Scalar) => x < b) ;
 
 # The set of the x with a < x in the ordered field K.
 # Example: a = 0: the positive numbers.
-abbrevTerm pointsAbove (K : OrderedField) (a : (rel (ring K))) : (Sets (rel (ring K))) := (fn (x : (rel (ring K))) => (flt K a x)) ;
+abbrevTerm pointsAbove (a : Scalar) : Sets Scalar := (fn (x : Scalar) => a < x) ;
 
-Schema points_below_open (K : OrderedField) (b : (rel (ring K))) : (Open (orderSpace K) (pointsBelow K b)) :=
-  (fn (x : (rel (ring K))) => (fn (h : (flt K x b)) => (in_interval K (pointsBelow K b) x (rsub (ring K) x (rone (ring K))) b (fbelow K x (rone (ring K)) (fzero_lt_one K)) h
-    (fn (y : (rel (ring K))) => (fn (k : ((interval K (rsub (ring K) x (rone (ring K))) b) y)) => (snd k)))))) ;
+Schema points_below_open (b : Scalar) : Open (orderSpace K) (pointsBelow K b) :=
+  (fn (x : Scalar) (h : x < b) =>
+    (in_interval K (pointsBelow K b) x (x - 1) b (fbelow K x 1 (fzero_lt_one K)) h
+      (fn (y : Scalar) (k : (interval K (x - 1) b) y) => snd k))) ;
 
-Schema points_above_open (K : OrderedField) (a : (rel (ring K))) : (Open (orderSpace K) (pointsAbove K a)) :=
-  (fn (x : (rel (ring K))) => (fn (h : (flt K a x)) => (in_interval K (pointsAbove K a) x a (radd (ring K) x (rone (ring K))) h (fabove K x (rone (ring K)) (fzero_lt_one K))
-    (fn (y : (rel (ring K))) => (fn (k : ((interval K a (radd (ring K) x (rone (ring K)))) y)) => (fst k)))))) ;
+Schema points_above_open (a : Scalar) : Open (orderSpace K) (pointsAbove K a) :=
+  (fn (x : Scalar) (h : a < x) =>
+    (in_interval K (pointsAbove K a) x a (x + 1) h (fabove K x 1 (fzero_lt_one K))
+      (fn (y : Scalar) (k : (interval K a (x + 1)) y) => fst k))) ;
 
 # ---- K is a Hausdorff space ----
 
 # x < y: the points below m = (x + y)/2 and those above m separate x and y
-Schema order_separated (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) (h : (flt K x y)) : (Separated (orderSpace K) x y) :=
+Schema order_separated (x y : Scalar) (h : x < y) : Separated (orderSpace K) x y :=
   (separated (orderSpace K) x y (pointsBelow K (fmid K x y)) (pointsAbove K (fmid K x y))
-    (points_below_open K (fmid K x y)) (points_above_open K (fmid K x y)) (fmid_above K x y h) (fmid_below K x y h)
-    (fn (z : (rel (ring K))) => (fn (i : (flt K z (fmid K x y))) => (fn (j : (flt K (fmid K x y) z)) => (flt_not_le K z (fmid K x y) i (fst j)))))) ;
+    (points_below_open K (fmid K x y))
+    (points_above_open K (fmid K x y))
+    (fmid_above K x y h)
+    (fmid_below K x y h)
+    (fn (z : Scalar) (i : z < fmid K x y) (j : fmid K x y < z) => flt_not_le K z (fmid K x y) i (fst j))) ;
 
-Schema hausdorff_order (K : OrderedField) : (Hausdorff (orderSpace K)) :=
-  (fn (x : (rel (ring K))) => (fn (y : (rel (ring K))) => (fn (n : (Not (Id (rel (ring K)) x y))) =>
-    (or_elim (fle K x y) (flt K y x) (Separated (orderSpace K) x y)
-      (h. (order_separated K x y (both (fle K x y) (Not (Id (rel (ring K)) x y)) h n)))
-      (h. (separated_sym (orderSpace K) y x (order_separated K y x h)))
-      (fle_or_lt K x y))))) ;
+Schema hausdorff_order : Hausdorff (orderSpace K) :=
+  (fn (x y : Scalar) (n : x ≠ y) =>
+    (or_elim (x <= y) (y < x) (Separated (orderSpace K) x y)
+      (h. order_separated K x y (both (x <= y) (x ≠ y) h n))
+      (h. separated_sym (orderSpace K) y x (order_separated K y x h))
+      (fle_or_lt K x y))) ;
 
 # ---- distances ----
 
 # distance(K, x, y) = |y - x|, the distance of x and y in the ordered field K.
 # Example: the distance of 2 and 5 is 3, that of 5 and 2 too.
-abbrevTerm distance (K : OrderedField) (x : (rel (ring K))) (y : (rel (ring K))) : (rel (ring K)) := (fabs K (rsub (ring K) y x)) ;
+abbrevTerm distance (x y : Scalar) : Scalar := |y - x| ;
 
 # The set of the y with |y - x| < e: the numbers of K whose distance from x is less than e.
 # Example: x = 1 and e = 2: the numbers between -1 and 3. For e <= 0 it is empty.
-abbrevTerm ball (K : OrderedField) (x : (rel (ring K))) (e : (rel (ring K))) : (Sets (rel (ring K))) := (fn (y : (rel (ring K))) => (flt K (distance K x y) e)) ;
+abbrevTerm ball (x e : Scalar) : Sets Scalar := (fn (y : Scalar) => distance K x y < e) ;
 
-Schema ball_interval (K : OrderedField) (x : (rel (ring K))) (e : (rel (ring K))) : (Within (rel (ring K)) (ball K x e) (interval K (rsub (ring K) x e) (radd (ring K) x e))) :=
-  (fn (y : (rel (ring K))) => (fn (h : (flt K (distance K x y) e)) =>
-    (both (flt K (rsub (ring K) x e) y) (flt K y (radd (ring K) x e))
-      (flt_sub_swap K x y e (flt_eq K (rneg (ring K) (rsub (ring K) y x)) (rsub (ring K) x y) e e (group_neg_sub (additive (ring K)) y x) (refl e)
-        (fle_lt_trans K (rneg (ring K) (rsub (ring K) y x)) (distance K x y) e (fneg_le_abs K (rsub (ring K) y x)) h)))
-      (flt_add_of_sub K x y e (fle_lt_trans K (rsub (ring K) y x) (distance K x y) e (fle_abs K (rsub (ring K) y x)) h))))) ;
+Schema ball_interval (x e : Scalar) : Within Scalar (ball K x e) (interval K (x - e) (x + e)) :=
+  (fn (y : Scalar) (h : distance K x y < e) =>
+    (both (x - e < y) (y < x + e)
+      (flt_sub_swap K x y e
+        (flt_eq K (-(y - x)) (x - y) e e (group_neg_sub Group y x) (refl e)
+          (fle_lt_trans K (-(y - x)) (distance K x y) e (fneg_le_abs K (y - x)) h)))
+      (flt_add_of_sub K x y e (fle_lt_trans K (y - x) (distance K x y) e (fle_abs K (y - x)) h)))) ;
 
-Schema interval_ball (K : OrderedField) (x : (rel (ring K))) (e : (rel (ring K))) : (Within (rel (ring K)) (interval K (rsub (ring K) x e) (radd (ring K) x e)) (ball K x e)) :=
-  (fn (y : (rel (ring K))) => (fn (h : ((interval K (rsub (ring K) x e) (radd (ring K) x e)) y)) =>
-    (fabs_lt K (rsub (ring K) y x) e (flt_sub_of_add K x y e (snd h))
-      (flt_eq K (rsub (ring K) x y) (rneg (ring K) (rsub (ring K) y x)) e e (eq_sym (rel (ring K)) (rneg (ring K) (rsub (ring K) y x)) (rsub (ring K) x y) (group_neg_sub (additive (ring K)) y x)) (refl e)
+Schema interval_ball (x e : Scalar) : Within Scalar (interval K (x - e) (x + e)) (ball K x e) :=
+  (fn (y : Scalar) (h : (interval K (x - e) (x + e)) y) =>
+    (fabs_lt K (y - x) e (flt_sub_of_add K x y e (snd h))
+      (flt_eq K (x - y) (-(y - x)) e e
+        (eq_sym Scalar (-(y - x)) (x - y) (group_neg_sub Group y x))
+        (refl e)
         (flt_sub_of_add K y x e
-          (flt_eq K (radd (ring K) (rsub (ring K) x e) e) x (radd (ring K) y e) (radd (ring K) y e) (ring_sub_add (ring K) x e) (refl (radd (ring K) y e)) (flt_add K (rsub (ring K) x e) y e (fst h)))))))) ;
+          (flt_eq K (x - e + e) x (y + e) (y + e) (ring_sub_add Ring x e) (refl (y + e))
+            (flt_add K (x - e) y e (fst h))))))) ;
 
-Schema ball_open (K : OrderedField) (x : (rel (ring K))) (e : (rel (ring K))) : (Open (orderSpace K) (ball K x e)) :=
-  (open_same (orderSpace K) (interval K (rsub (ring K) x e) (radd (ring K) x e)) (ball K x e) (interval_open K (rsub (ring K) x e) (radd (ring K) x e)) (interval_ball K x e) (ball_interval K x e)) ;
+Schema ball_open (x e : Scalar) : Open (orderSpace K) (ball K x e) :=
+  (open_same (orderSpace K) (interval K (x - e) (x + e)) (ball K x e) (interval_open K (x - e) (x + e))
+    (interval_ball K x e)
+    (ball_interval K x e)) ;
 
-Schema ball_center (K : OrderedField) (x : (rel (ring K))) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) e)) : ((ball K x e) x) :=
-  (flt_eq K (rzero (ring K)) (distance K x x) e e
-    (eq_sym (rel (ring K)) (distance K x x) (rzero (ring K)) (eq_trans (rel (ring K)) (distance K x x) (fabs K (rzero (ring K))) (rzero (ring K)) (eq_map (rel (ring K)) (rel (ring K)) (u. (fabs K u)) (rsub (ring K) x x) (rzero (ring K)) (group_neg_right (additive (ring K)) x)) (fabs_zero K)))
-    (refl e) h) ;
+Schema ball_center (x e : Scalar) (h : 0 < e) : (ball K x e) x :=
+  (flt_eq K 0 (distance K x x) e e
+    (eq_sym Scalar (distance K x x) 0
+      (calc distance K x x
+        = |0|  by eq_map Scalar Scalar (u. |u|) (x - x) 0 (group_neg_right Group x)
+        = 0    by fabs_zero K))
+    (refl e)
+    h) ;
 
 # For some e > 0 all numbers of K whose distance from x is less than e are in W.
 # Example: W the x with 0 < x < 1 and x = 1/3, with e = 1/3.
 # Counterexample: W the x with 0 <= x < 1 and x = 0.
-abbrevFm HasBall (K : OrderedField) (W : (Sets (rel (ring K)))) (x : (rel (ring K))) := (Exists (e : (rel (ring K))) * (Both (flt K (rzero (ring K)) e) (Within (rel (ring K)) (ball K x e) W))) ;
+abbrevFm HasBall (W : Sets Scalar) (x : Scalar) :=
+  (Exists (e : Scalar) * Both (0 < e) (Within Scalar (ball K x e) W)) ;
 
-Schema open_has_ball (K : OrderedField) (W : (Sets (rel (ring K)))) (o : (Open (orderSpace K) W)) (x : (rel (ring K))) (w : (W x)) : (HasBall K W x) :=
-  (exists_elim (a. i. (exists_elim (b. k. (exists_elim (e. m.
-    (exists_intro (e. (Both (flt K (rzero (ring K)) e) (Within (rel (ring K)) (ball K x e) W))) e
-      (both (flt K (rzero (ring K)) e) (Within (rel (ring K)) (ball K x e) W) (fst m)
-        (fn (y : (rel (ring K))) => (fn (h : ((ball K x e) y)) => (((snd k) y)
-          (both (flt K a y) (flt K y b)
-            (fle_lt_trans K a (rsub (ring K) x e) y (fle_sub_swap K x a e (fst (snd m))) (fst (((ball_interval K x e) y) h)))
-            (flt_le_trans K y (radd (ring K) x e) b (snd (((ball_interval K x e) y) h)) (fle_add_of_sub K x b e (snd (snd m)))))))))))
-    (smaller_above K (rsub (ring K) x a) (rsub (ring K) b x) (rzero (ring K)) (fsub_pos K a x (fst (fst k))) (fsub_pos K x b (snd (fst k)))))) i)) ((o x) w)) ;
+Schema open_has_ball (W : Sets Scalar) (o : Open (orderSpace K) W) (x : Scalar) (w : W x) : HasBall K W x :=
+  (exists_elim
+    (a. i. (exists_elim
+        (b. k. (exists_elim
+            (e. m. (exists_intro
+                (e. Both (0 < e) (Within Scalar (ball K x e) W))
+                e
+                (both (0 < e) (Within Scalar (ball K x e) W) (fst m)
+                  (fn (y : Scalar) (h : (ball K x e) y) =>
+                    (((snd k) y)
+                      (both (a < y) (y < b)
+                        (fle_lt_trans K a (x - e) y (fle_sub_swap K x a e (fst (snd m)))
+                          (fst (((ball_interval K x e) y) h)))
+                        (flt_le_trans K y (x + e) b (snd (((ball_interval K x e) y) h))
+                          (fle_add_of_sub K x b e (snd (snd m))))))))))
+            (smaller_above K (x - a) (b - x) 0 (fsub_pos K a x (fst (fst k))) (fsub_pos K x b (snd (fst k))))))
+        i))
+    ((o x) w)) ;
+
+End ;
+
+Section (T : TopSpace) (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
 
 # A map f into K is continuous if for each x and each e > 0 the points whose image is nearer to f(x) than e hold an open set around x.
-Schema continuous_into_order (T : TopSpace) (K : OrderedField) (f : (SpaceMap T (orderSpace K)))
-    (near(x : (pt T)) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) e)) : (Inside (pt T) (opens T) (preimage T (orderSpace K) f (ball K (f x) e)) x)) : (Continuous T (orderSpace K) f) :=
-  (fn (W : (Sets (rel (ring K)))) => (fn (o : (Open (orderSpace K) W)) =>
-    (open_local T (preimage T (orderSpace K) f W) (x. w. (exists_elim (e. i. (exists_elim (V. k.
-      (inside (pt T) (opens T) (preimage T (orderSpace K) f W) x V (fst k) (fst (snd k))
-        (fn (y : (pt T)) => (fn (v : (V y)) => (((snd i) (f y)) (((snd (snd k)) y) v)))))) (near x e (fst i))))
-      (open_has_ball K W o (f x) w)))))) ;
+Schema continuous_into_order (f : SpaceMap T (orderSpace K))
+    (near(x : pt T)(e : Scalar)(h : 0 < e) : Inside (pt T) (opens T) (preimage T (orderSpace K) f (ball K (f x) e)) x)
+    : Continuous T (orderSpace K) f :=
+  (fn (W : Sets Scalar) (o : Open (orderSpace K) W) =>
+    (open_local T (preimage T (orderSpace K) f W)
+      (x. w. (exists_elim
+          (e. i. (exists_elim
+              (V. k. (inside (pt T) (opens T) (preimage T (orderSpace K) f W) x V (fst k) (fst (snd k))
+                  (fn (y : pt T) (v : V y) => ((snd i) (f y)) (((snd (snd k)) y) v))))
+              (near x e (fst i))))
+          (open_has_ball K W o (f x) w))))) ;
 
 # and conversely
-Schema continuous_near (T : TopSpace) (K : OrderedField) (f : (SpaceMap T (orderSpace K))) (c : (Continuous T (orderSpace K) f)) (x : (pt T)) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) e))
-    : (Inside (pt T) (opens T) (preimage T (orderSpace K) f (ball K (f x) e)) x) :=
-  (inside (pt T) (opens T) (preimage T (orderSpace K) f (ball K (f x) e)) x (preimage T (orderSpace K) f (ball K (f x) e))
-    ((c (ball K (f x) e)) (ball_open K (f x) e)) (ball_center K (f x) e h)
-    (fn (y : (pt T)) => (fn (k : ((preimage T (orderSpace K) f (ball K (f x) e)) y)) => k))) ;
+Schema continuous_near (f : SpaceMap T (orderSpace K)) (c : Continuous T (orderSpace K) f) (x : pt T) (e : Scalar)
+    (h : 0 < e) : Inside (pt T) (opens T) (preimage T (orderSpace K) f (ball K (f x) e)) x :=
+  (inside (pt T) (opens T)
+    (preimage T (orderSpace K) f (ball K (f x) e))
+    x
+    (preimage T (orderSpace K) f (ball K (f x) e))
+    ((c (ball K (f x) e)) (ball_open K (f x) e))
+    (ball_center K (f x) e h)
+    (fn (y : pt T) (k : (preimage T (orderSpace K) f (ball K (f x) e)) y) => k)) ;
+
+End ;

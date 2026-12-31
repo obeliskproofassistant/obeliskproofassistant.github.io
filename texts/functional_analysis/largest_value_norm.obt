@@ -1,0 +1,141 @@
+# texts/functional_analysis/largest_value_norm.obt
+# A second norm on a normed space E: |x|' = the supremum of |S x| over a family of operators S that have a common bound and include the operator 1.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the norms of the proofs of 2.62 and 2.63.
+#
+# How to read the names (P is the family, a property of operators):
+#   IsNormingFamily P M      each S with P S is linear with |S x| <= M |x|, and some S with P S is the operator 1
+#   IsLargestValue P n       n x is the supremum of the numbers |S x| with P S
+#   secondNorm n l           the space E with the norm n, where l are the laws of a norm
+# Proved:
+# - largest_value_exists: there is such an n;
+# - largest_value_laws: n is a norm; largest_above, largest_below: |x| <= n x <= M |x|;
+# - second_banach, dense_in_second, slope_in_second, slope_in_first, start_in_second, start_in_first: E and the space with the norm n have the same Cauchy
+#   sequences, dense sets, derivatives at t = 0 and families that are continuous in t = 0.
+# Used in general_semigroups.obt: a semigroup with |T(t) x| <= M |x| is a contraction semigroup for a second norm.
+use "hille_yosida_converse.obt" ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (P : (Pi (S : (Pi (x : el (vecs E)) -> el (vecs E))) -> prop)) ;
+open normed_signs K ;
+# Each operator of the family is linear and has the bound M, and the operator 1 is one of them.
+# Example: the powers 1, S, S^2, ... of the rotation S of the plane by one degree, and M = 1.
+# Counterexample: the powers of S x = 2 x on R, for each M.
+abbrevFm IsNormingFamily (M : Scalar) :=
+  (Both (Forall (S : Fun K E E) (s : P S) -> Both (IsLinear K E E S) (BoundedBy K E E S M)) (Exists (S : Fun K E E) * Both (P S) (Forall (x : Vec E) -> S x =_E x))) ;
+# r = |S x| for some S of the family.
+# Example: P has the operators 1 and S x = 3 x on R, x = 2: r = 2 and r = 6.
+# Counterexample: the same with r = 4.
+abbrevFm IsSizeAt (x : Vec E) (r : Scalar) := (Exists (S : Fun K E E) * Both (P S) (r = |S x|_E)) ;
+# n x is the least number above all |S x|.
+# Example: P has the operators 1 and S x = 3 x on R: n x = 3 |x|.
+# Counterexample: the same with n x = |x|.
+abbrevFm IsLargestValue (n : (Pi (x : Vec E) -> Scalar)) := (Forall (x : Vec E) -> IsSupremum K (r. IsSizeAt K E P x r) (n x)) ;
+Schema value_taken (S : Fun K E E) (s : P S) (x : Vec E) : IsSizeAt K E P x (|S x|_E) :=
+  (exists_intro (S'. Both (P S') (|S x|_E = |S' x|_E)) S (both (P S) (|S x|_E = |S x|_E) s (refl (|S x|_E)))) ;
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (P : (Pi (S : (Pi (x : el (vecs E)) -> el (vecs E))) -> prop)) (M : rel (ring K)) (b : IsNormingFamily K E P M)
+    (n : (Pi (x : el (vecs E)) -> rel (ring K))) (l : IsLargestValue K E P n) ;
+open normed_signs K ;
+Schema below_largest (S : Fun K E E) (s : P S) (x : Vec E) : |S x|_E <= n x := (((fst (l x)) (|S x|_E)) (value_taken K E P S s x)) ;
+Schema largest_least (x : Vec E) (c : Scalar) (h : (Forall (S : Fun K E E) (s : P S) -> |S x|_E <= c)) : n x <= c :=
+  (((snd (l x)) c) (fn (r : Scalar) (i : IsSizeAt K E P x r) => (exists_elim (S. p. (transport Scalar (q. q <= c) (|S x|_E) r (eq_sym Scalar r (|S x|_E) (snd p)) ((h S) (fst p)))) i))) ;
+Schema largest_above (x : Vec E) : |x|_E <= n x :=
+  (exists_elim (S. p. (transport (Vec E) (u. |u|_E <= n x) (S x) x ((snd p) x) (below_largest K E P M b n l S (fst p) x))) (snd b)) ;
+Schema largest_below (x : Vec E) : n x <= M * |x|_E :=
+  (largest_least K E P M b n l x (M * |x|_E) (fn (S : Fun K E E) (s : P S) => (snd ((fst b) S s)) x)) ;
+Schema largest_sum (x y : Vec E) : n (x +_E y) <= n x + n y :=
+  (largest_least K E P M b n l (x +_E y) (n x + n y) (fn (S : Fun K E E) (s : P S) =>
+    calc |S (x +_E y)|_E = |S x +_E S y|_E by norm_eq K E (S (x +_E y)) (S x +_E S y) ((fst (fst ((fst b) S s))) x y) at |S (x +_E y)|_E
+      <= |S x|_E + |S y|_E by norm_triangle K E (S x) (S y)
+      <= n x + n y by fle_add_both K (|S x|_E) (n x) (|S y|_E) (n y) (below_largest K E P M b n l S s x) (below_largest K E P M b n l S s y))) ;
+Schema operator_on_multiple (S : Fun K E E) (s : P S) (c : Scalar) (x : Vec E) : |S (c x)|_E = |c| * |S x|_E :=
+  (calc |S (c x)|_E = |c \Scaling_E S x|_E by norm_eq K E (S (c x)) (c \Scaling_E S x) ((snd (fst ((fst b) S s))) c x) at |S (c x)|_E = |c| * |S x|_E by norm_scaled K E c (S x)) ;
+Schema largest_multiple_below (c : Scalar) (x : Vec E) : n (c x) <= |c| * n x :=
+  (largest_least K E P M b n l (c x) (|c| * n x) (fn (S : Fun K E E) (s : P S) =>
+    calc |S (c x)|_E = |c| * |S x|_E by operator_on_multiple K E P M b n l S s c x
+      <= |c| * n x by fmul_le K (|S x|_E) (n x) (|c|) (fabs_nonneg K c) (below_largest K E P M b n l S s x))) ;
+Schema largest_multiple_above (c : Scalar) (c0 : 0 < |c|) (x : Vec E) : |c| * n x <= n (c x) :=
+  (calc |c| * n x <= |c| * (inv (|c|) * n (c x))
+      by (fmul_le K (n x) (inv (|c|) * n (c x)) (|c|) (fst c0) (largest_least K E P M b n l x (inv (|c|) * n (c x)) (fn (S : Fun K E E) (s : P S) =>
+        calc |S x|_E = 1 * |S x|_E by algebra = inv (|c|) * |c| * |S x|_E by sym finv_left K (|c|) (fpos_ne_zero K (|c|) c0) = inv (|c|) * (|c| * |S x|_E) by algebra
+          = inv (|c|) * |S (c x)|_E by sym operator_on_multiple K E P M b n l S s c x
+          <= inv (|c|) * n (c x) by fmul_le K (|S (c x)|_E) (n (c x)) (inv (|c|)) (fst (finv_pos K (|c|) c0)) (below_largest K E P M b n l S s (c x)))))
+    = |c| * inv (|c|) * n (c x) by algebra = 1 * n (c x) by finv_right K (|c|) (fpos_ne_zero K (|c|) c0) = n (c x) by algebra) ;
+Schema largest_nonneg (x : Vec E) : 0 <= n x := (fle_trans K 0 (|x|_E) (n x) (norm_nonneg K E x) (largest_above K E P M b n l x)) ;
+Schema largest_multiple_zero (c : Scalar) (z : |c| <= 0) (x : Vec E) : |c| * n x <= n (c x) :=
+  (calc |c| * n x <= 0 * n x by fmul_le_right K (|c|) 0 (n x) (largest_nonneg K E P M b n l x) z = 0 by algebra <= n (c x) by largest_nonneg K E P M b n l (c x)) ;
+Schema largest_multiple (c : Scalar) (x : Vec E) : n (c x) = |c| * n x :=
+  (fle_antisym K (n (c x)) (|c| * n x) (largest_multiple_below K E P M b n l c x)
+    (or_elim (|c| <= 0) (0 < |c|) (|c| * n x <= n (c x)) (z. largest_multiple_zero K E P M b n l c z x) (c0. largest_multiple_above K E P M b n l c c0 x) (fle_or_lt K (|c|) 0))) ;
+Schema largest_definite (x : Vec E) (e : n x = 0) : x =_E 0_E :=
+  (norm_definite K E x (fle_antisym K (|x|_E) 0 (transport Scalar (r. |x|_E <= r) (n x) 0 e (largest_above K E P M b n l x)) (norm_nonneg K E x))) ;
+Schema largest_value_laws : NormLaws K (vecs E) (c. x. c \Scaling_E x) (x. n x) :=
+  (both (VectorSpaceLaws K (vecs E) (c. x. c \Scaling_E x)) (Both (NormOfSum K (vecs E) (x. n x)) (Both (NormOfMultiple K (vecs E) (c. x. c \Scaling_E x) (x. n x)) (NormDefinite K (vecs E) (x. n x)))) (fst (norm_laws E))
+    (both (NormOfSum K (vecs E) (x. n x)) (Both (NormOfMultiple K (vecs E) (c. x. c \Scaling_E x) (x. n x)) (NormDefinite K (vecs E) (x. n x))) (fn (x y : Vec E) => largest_sum K E P M b n l x y)
+      (both (NormOfMultiple K (vecs E) (c. x. c \Scaling_E x) (x. n x)) (NormDefinite K (vecs E) (x. n x)) (fn (c : Scalar) (x : Vec E) => largest_multiple K E P M b n l c x) (fn (x : Vec E) (e : n x = 0) => largest_definite K E P M b n l x e)))) ;
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (uf : UniqueChoice (el (vecs E)) (rel (ring K))) (P : (Pi (S : (Pi (x : el (vecs E)) -> el (vecs E))) -> prop)) (M : rel (ring K)) (b : IsNormingFamily K E P M) ;
+open normed_signs K ;
+Schema largest_at (x : Vec E) : (Exists (r : Scalar) * IsSupremum K (r. IsSizeAt K E P x r) r) :=
+  (complete (fn (r : Scalar) => IsSizeAt K E P x r)
+    (exists_elim (S. p. (exists_intro (r. IsSizeAt K E P x r) (|S x|_E) (value_taken K E P S (fst p) x))) (snd b))
+    (exists_intro (c. UpperBound K (r. IsSizeAt K E P x r) c) (M * |x|_E)
+      (fn (r : Scalar) (i : IsSizeAt K E P x r) => (exists_elim (S. p. (transport Scalar (q. q <= M * |x|_E) (|S x|_E) r (eq_sym Scalar r (|S x|_E) (snd p)) ((snd ((fst b) S (fst p))) x))) i)))) ;
+Schema largest_value_exists : (Exists (n : (Pi (x : Vec E) -> Scalar)) * IsLargestValue K E P n) :=
+  ((uf (fn (x : Vec E) (r : Scalar) => IsSupremum K (r. IsSizeAt K E P x r) r)) (fn (x : Vec E) => (exists_elim (r. s.
+    (exists_intro (r. Both (IsSupremum K (r. IsSizeAt K E P x r) r) (Forall (q : Scalar) (k : IsSupremum K (r. IsSizeAt K E P x r) q) -> q = r)) r
+      (both (IsSupremum K (r. IsSizeAt K E P x r) r) (Forall (q : Scalar) (k : IsSupremum K (r. IsSizeAt K E P x r) q) -> q = r) s
+        (fn (q : Scalar) (k : IsSupremum K (r. IsSizeAt K E P x r) q) => supremum_unique K (r. IsSizeAt K E P x r) q r k s)))) (largest_at K E complete uf P M b x)))) ;
+End ;
+
+# ---- two norms on the same vectors ----
+Section (K : OrderedField) (E : (NormedSpace K)) (n : (Pi (x : el (vecs E)) -> rel (ring K))) (l : NormLaws K (vecs E) (c. x. scaled E c x) (x. n x)) ;
+# The space with the vectors and the multiples of E and the norm n.
+# Example: E = R with |x| and n x = 3 |x|.
+abbrevTerm secondNorm : (NormedSpace K) := (mkNormedSpace K (vecs E) (c. x. scaled E c x) (x. n x) l) ;
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (n : (Pi (x : el (vecs E)) -> rel (ring K))) (l : NormLaws K (vecs E) (c. x. scaled E c x) (x. n x)) (M : rel (ring K)) (M0 : flt K (rzero (ring K)) M)
+    (above : (Forall (x : el (vecs E)) -> fle K (norm E x) (n x))) (below : (Forall (x : el (vecs E)) -> fle K (n x) (rmul (ring K) M (norm E x)))) ;
+open normed_signs K ;
+let E' := (secondNorm K E n l) ;
+Schema near_in_first (e : Scalar) (x y : Vec E) (h : IsNear K E' e x y) : IsNear K E e x y := (fle_trans K (|x -_E y|_E) (n (x -_E y)) e (above (x -_E y)) h) ;
+Schema near_in_second (e : Scalar) (x y : Vec E) (h : IsNear K E (inv M * e) x y) : IsNear K E' e x y :=
+  (calc n (x -_E y) <= M * |x -_E y|_E by below (x -_E y) <= M * (inv M * e) by fmul_le K (|x -_E y|_E) (inv M * e) M (fst M0) h
+    = M * inv M * e by algebra = 1 * e by finv_right K M (fpos_ne_zero K M M0) = e by algebra) ;
+Schema near_times_in_second (h e : Scalar) (x y : Vec E) (i : IsNear K E (h * (inv M * e)) x y) : IsNear K E' (h * e) x y :=
+  (near_in_second K E n l M M0 above below (h * e) x y (transport Scalar (r. IsNear K E r x y) (h * (inv M * e)) (inv M * (h * e)) (calc h * (inv M * e) = inv M * (h * e) by algebra) i)) ;
+Schema share_of_bound (e : Scalar) (e0 : 0 < e) : 0 < inv M * e := (fmul_pos K (inv M) e (finv_pos K M M0) e0) ;
+Schema second_banach (B : IsBanach K E) : IsBanach K E' :=
+  (fn (u : NormSequence K E) (c : IsNormCauchy K E' u) => (exists_elim (x. h. (exists_intro (x. HasLimit K E' u x) x
+      (fn (e : Scalar) (e0 : 0 < e) => eventually_map (k. IsNear K E (inv M * e) (u k) x) (k. IsNear K E' e (u k) x) (j. i. near_in_second K E n l M M0 above below e (u j) x i) (h (inv M * e) (share_of_bound K E n l M M0 above below e e0)))))
+    (B u (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (N. i. (exists_intro (N. (Forall (k l : Nat) -> IsNear K E e (u (nadd N k)) (u (nadd N l)))) N
+      (fn (j m : Nat) => near_in_first K E n l M M0 above below e (u (nadd N j)) (u (nadd N m)) (i j m)))) (c e e0)))))) ;
+Schema dense_in_second (U : (Pi (x : Vec E) -> prop)) (d : MeetsEachBall K E U) : MeetsEachBall K E' U :=
+  (fn (w : Vec E) (e : Scalar) (e0 : 0 < e) => (exists_elim (u. p. (exists_intro (u. Both (U u) (IsNear K E' e u w)) u (both (U u) (IsNear K E' e u w) (fst p) (near_in_second K E n l M M0 above below e u w (snd p)))))
+    (d w (inv M * e) (share_of_bound K E n l M M0 above below e e0)))) ;
+Schema dense_in_first (U : (Pi (x : Vec E) -> prop)) (d : MeetsEachBall K E' U) : MeetsEachBall K E U :=
+  (fn (w : Vec E) (e : Scalar) (e0 : 0 < e) => (exists_elim (u. p. (exists_intro (u. Both (U u) (IsNear K E e u w)) u (both (U u) (IsNear K E e u w) (fst p) (near_in_first K E n l M M0 above below e u w (snd p)))))
+    (d w e e0))) ;
+Schema slope_in_second (T : TimeFamily K E) (x y : Vec E) (s : HasSlope0 K E T x y) : HasSlope0 K E' T x y :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. p. (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E' (h * e) ((T h) x) (x -_E h y))) d
+      (both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E' (h * e) ((T h) x) (x -_E h y)) (fst p)
+        (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) => near_times_in_second K E n l M M0 above below h e ((T h) x) (x -_E h y) ((snd p) h h0 i)))))
+    (s (inv M * e) (share_of_bound K E n l M M0 above below e e0)))) ;
+Schema slope_in_first (T : TimeFamily K E) (x y : Vec E) (s : HasSlope0 K E' T x y) : HasSlope0 K E T x y :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. p. (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((T h) x) (x -_E h y))) d
+      (both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((T h) x) (x -_E h y)) (fst p)
+        (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) => near_in_first K E n l M M0 above below (h * e) ((T h) x) (x -_E h y) ((snd p) h h0 i)))))
+    (s e e0))) ;
+Schema start_in_second (T : TimeFamily K E) (s : StronglyContinuous K E T) : StronglyContinuous K E' T :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. p. (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E' e ((T h) x) x)) d
+      (both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E' e ((T h) x) x) (fst p)
+        (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) => near_in_second K E n l M M0 above below e ((T h) x) x ((snd p) h h0 i)))))
+    (s x (inv M * e) (share_of_bound K E n l M M0 above below e e0)))) ;
+Schema start_in_first (T : TimeFamily K E) (s : StronglyContinuous K E' T) : StronglyContinuous K E T :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. p. (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((T h) x) x)) d
+      (both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((T h) x) x) (fst p)
+        (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) => near_in_first K E n l M M0 above below e ((T h) x) x ((snd p) h h0 i)))))
+    (s x e e0))) ;
+End ;

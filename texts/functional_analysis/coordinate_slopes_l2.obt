@@ -1,0 +1,224 @@
+# texts/functional_analysis/coordinate_slopes_l2.obt
+# The group M(t) = C(t) + i S(t) on L^2 of a normed space E, where C(t) and S(t) multiply by cos(t lam(x)) and sin(t lam(x)):
+# at the class of a bump f it has the slope - i times the class of lam f, so its generator is the multiplication by lam.
+#
+# How to read the names (IsRealClassMap T: real_classes.obt; HasWaveErrors: wave_generator.obt; coordinateWave: coordinate_waves_l2.obt):
+#   T f                the class in L^2 of the bump f
+# Proved:
+# - unbounded_times_bump: V f is a bump, if f is one and V has a Lipschitz constant; V need not be bounded, as in bounded_multiplier.obt;
+# - classes_near: |T f - T g|^2 <= c^2 I(k^2), if |f - g| <= c |k|;
+# - coordinate_wave_errors: C(h) T f is near T f, and S(h) T f near h T(lam f), with errors of size h^2;
+# - coordinate_slopes_dense: the vectors at which M has a slope are dense;
+# - bump_translation_flow: the translations along a vector are a unitary flow on L^2 of E.
+use "coordinate_waves_l2.obt" ;
+use "wave_generator.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (V f : NumFun K (el (vecs E))) (L N r M : rel (ring K)) (L0 : fle K (rzero (ring K)) L)
+  (N0 : fle K (rzero (ring K)) N) (r0 : fle K (rzero (ring K)) r) (M0 : fle K (rzero (ring K)) M)
+  (sV : BumpSlope K E V L) (sf : BumpSlope K E f N) (z : VanishesFrom K E f r) (b : (Forall (x : el (vecs E)) -> fle K (fabs K (f x)) M)) ;
+open normed_signs K ;
+let Vb := (L * r + |V 0_E|) ;
+Schema lipschitz_bound_inside (x : Vec E) (h : |x|_E <= r) : |V x| <= Vb :=
+  (calc |V x| = |V x - V 0_E + V 0_E| by algebra <= |V x - V 0_E| + |V 0_E| by fabs_triangle
+    <= L * r + |V 0_E| by fle_add_both
+      (fle_trans (sV x 0_E)
+        (fmul_le L0 (transport (v. |v|_E <= r) (calc x =_E x -_E 0_E by algebra) h))) fle_refl) ;
+Schema lipschitz_product_inside (x y : Vec E) (h : |x|_E <= r) : |V x * f x - V y * f y| <= (Vb * N + M * L) * |x -_E y|_E :=
+  (calc |V x * f x - V y * f y| = |V x * (f x - f y) + f y * (V x - V y)| by algebra
+    <= |V x * (f x - f y)| + |f y * (V x - V y)| by fabs_triangle
+    <= Vb * (N * |x -_E y|_E) + M * (L * |x -_E y|_E) by fle_add_both
+      (product_abs_below (lipschitz_bound_inside L0 N0 r0 M0 sV sf z b h) (sf x y))
+      (product_abs_below (b y) (sV x y))
+    = (Vb * N + M * L) * |x -_E y|_E by algebra) ;
+Schema lipschitz_product_constant : 0 <= Vb * N + M * L :=
+  (fadd_nonneg (fmul_nonneg (fadd_nonneg (fmul_nonneg L0 r0) fabs_nonneg) N0) (fmul_nonneg M0 L0)) ;
+Schema lipschitz_product_outside (x : Vec E) (h : r <= |x|_E) : V x * f x = 0 := (calc V x * f x = V x * 0 by z x h = 0 by algebra) ;
+Schema lipschitz_product_both (x y : Vec E) (h : r <= |x|_E) (k : r <= |y|_E) : |V x * f x - V y * f y| <= (Vb * N + M * L) * |x -_E y|_E :=
+  (transport (v. v <= (Vb * N + M * L) * |x -_E y|_E)
+    (eq_sym (calc |V x * f x - V y * f y| = |0 - V y * f y| by lipschitz_product_outside L0 N0 r0 M0 sV sf z b h
+      = |0 - 0| by lipschitz_product_outside L0 N0 r0 M0 sV sf z b k = |0| by algebra = 0 by fabs_zero))
+    (fmul_nonneg (lipschitz_product_constant L0 N0 r0 M0 sV sf z b) norm_nonneg)) ;
+Schema lipschitz_product_swapped (x y : Vec E) (h : |y|_E <= r) : |V x * f x - V y * f y| <= (Vb * N + M * L) * |x -_E y|_E :=
+  (calc |V x * f x - V y * f y| = |V y * f y - V x * f x| by abs_swap_change at |V x * f x - V y * f y|
+    <= (Vb * N + M * L) * |y -_E x|_E by lipschitz_product_inside L0 N0 r0 M0 sV sf z b h = (Vb * N + M * L) * |x -_E y|_E by norm_swap_change at |y -_E x|_E) ;
+Schema lipschitz_product_slope (x y : Vec E) : |V x * f x - V y * f y| <= (Vb * N + M * L) * |x -_E y|_E :=
+  (or_elim (h. lipschitz_product_inside L0 N0 r0 M0 sV sf z b h)
+    (h. or_elim (k. lipschitz_product_swapped L0 N0 r0 M0 sV sf z b k)
+      (k. lipschitz_product_both L0 N0 r0 M0 sV sf z b h k) (fle_total (|y|_E) r)) (fle_total (|x|_E) r)) ;
+Schema lipschitz_product_bump : IsBump K E (fn (x : Vec E) => V x * f x) :=
+  (make_bump (lipschitz_product_constant L0 N0 r0 M0 sV sf z b) r0 (fn (x y : Vec E) => lipschitz_product_slope L0 N0 r0 M0 sV sf z b)
+    (fn (x : Vec E) (h : r <= |x|_E) => lipschitz_product_outside L0 N0 r0 M0 sV sf z b h)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# See the head of the file.
+Schema unbounded_times_bump (V f : NumFun K (Vec E)) (L : Scalar) (L0 : 0 <= L) (sV : BumpSlope K E V L) (a : IsBump K E f) : IsBump K E
+  (fn (x : Vec E) => V x * f x) :=
+  (exists_elim (N. e. exists_elim (r. k. exists_elim (M. h. lipschitz_product_bump L0 (fst (fst k)) (snd (fst k)) (fst h) sV (fst (snd k)) (snd (snd k))
+    (snd h))
+    (bump_bounded a)) e) a) ;
+Schema square_factor_size (l a : Scalar) : |l * (l * a)| = l * l * |a| :=
+  (calc |l * (l * a)| = |l| * |l * a| by fabs_mul = |l| * (|l| * |a|) by fabs_mul = |l| * |l| * |a| by algebra
+    = l * l * |a| by fabs_square) ;
+Schema step_product_error (n0 v h l a : Scalar) (e : |v| <= n0 * (h * l * (h * l))) : |v * a| <= n0 * (h * h) * |l * (l * a)| :=
+  (calc |v * a| = |v| * |a| by fabs_mul <= n0 * (h * l * (h * l)) * |a| by fmul_le_right fabs_nonneg e
+    = n0 * (h * h) * (l * l * |a|) by algebra = n0 * (h * h) * |l * (l * a)| by sym square_factor_size E) ;
+Schema squared_bound (d c k : Scalar) (c1 : 0 <= c) (e : |d| <= c * |k|) : d * d <= c * c * (k * k) :=
+  (calc d * d = |d| * |d| by sym fabs_square <= c * |k| * (c * |k|) by fsquare_le fabs_nonneg e
+    = c * c * (|k| * |k|) by algebra = c * c * (k * k) by fabs_square at |k| * |k|) ;
+Schema difference_with_multiple (a b : Scalar) : a - b = a + (-1) * b := (calc a - b = a + (-1) * b by algebra) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+    (p : (HasRealParts Z rpart ipart join))
+  (E : NormedSpace (cf_reals Z)) (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E I)
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
+    (uc : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+  (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart)) (G : AbelianGroup)
+    (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop)) (s :
+    (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (T : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> el G)) (t : IsRealClassMap em Z complete (el (vecs E))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I w rpart ipart join p (bump_products (cf_reals Z) E) l G m B Q R s T) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Points := (el (vecs E)) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let Fam := (Pi (c : Scalar) -> Map G G) ;
+open l2_signs Z Points Bump I rpart ipart ;
+let Acts V H := (MapsVectors Fun InL2 G R (mulReal Z Points V) H) ;
+
+Schema class_difference (f g : (NumFun (cf_reals Z) (el (vecs E)))) (a : Bump f) (b : Bump g) : Id (el G) (T (fn (x : Points) => f x + (-1) * g x))
+  (gadd G (T f) (gneg G (T g))) :=
+  (eq_trans
+    (class_of_sum em Z complete Points Bump I w rpart ipart join p bump_products l G m B Q R s T t f (fn (x : Points) => (-1) * g x) a (bump_multiple b))
+    (eq_map (v. gadd G (T f) v)
+      (eq_trans (class_of_real_multiple t (-1) b)
+        (opposite_multiple_value Space (T g))))) ;
+# See the head of the file.
+Schema classes_near (f g k : (NumFun (cf_reals Z) (el (vecs E)))) (a : Bump f) (b : Bump g) (d : Bump k) (c : Scalar) (c2 : 0 <= c)
+  (e : (Forall (x : Points) -> |f x - g x| <= c * |k x|))
+  : Q (gadd G (T f) (gneg G (T g))) <= c * c * I (fn (x : Points) => k x * k x) :=
+  proof
+    let h := (fn (x : Points) => f x + (-1) * g x)
+    let S := (fn (x : Points) => k x * k x)
+    have bh : Bump h by bump_sum a (bump_multiple (-1) b)
+    have bk : Bump S by bump_product_is_bump d d
+    have le : I (fn (x : Points) => h x * h x) <= I (fn (x : Points) => c * c * S x) by
+      simple_below w (bump_product_is_bump bh bh) (bump_multiple bk)
+        (fn (x : Points) => squared_bound E c2 (transport (z. |z| <= c * |k x|) (difference_with_multiple E (f x) (g x)) (e x)))
+    have eq : Q (gadd G (T f) (gneg G (T g))) = I (fn (x : Points) => h x * h x) by
+      eq_trans
+        (eq_map (v. Q v) (eq_sym (class_difference cc un uc q t a b)))
+        (real_class_square t bh)
+    show Q (gadd G (T f) (gneg G (T g))) <= c * c * I S by
+      fle_eq
+        (eq_sym eq) (snd (simple_multiple w (c * c) bk)) le
+  qed ;
+Section  (Co Si : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (cs : IsCosineSine (cf_reals Z) Co Si)
+  (lam : (NumFun (cf_reals Z) (el (vecs E)))) (c0 : (rel (ring (cf_reals Z)))) (c1 : fle (cf_reals Z) (rzero (ring (cf_reals Z))) c0)
+  (sl : BumpSlope (cf_reals Z) E lam c0) 
+  (Cq Sq : (Pi (d : (rel (ring (cf_reals Z)))) -> Map G G))
+  (jC : (Forall (d : (rel (ring (cf_reals Z)))) -> MapsVectors (ComplexFun Z (el (vecs E)))
+    (IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart) G R
+    (mulReal Z (el (vecs E)) ((coordinateWave (cf_reals Z) E lam Co) d)) (Cq d)))
+  (jS : (Forall (d : (rel (ring (cf_reals Z)))) -> MapsVectors (ComplexFun Z (el (vecs E)))
+    (IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart) G R
+    (mulReal Z (el (vecs E)) ((coordinateWave (cf_reals Z) E lam Si) d)) (Sq d))) ;
+let CV := (coordinateWave K E lam Co) ;
+let SV := (coordinateWave K E lam Si) ;
+let times V f := (fn (x : Points) => V x * f x) ;
+Schema cosine_times_bump (d : Scalar) (f : (NumFun (cf_reals Z) (el (vecs E)))) (a : Bump f) : Bump (times (CV d) f) :=
+  (exists_elim (L. k. unbounded_times_bump (fst k) (snd k) a) (coordinate_cosine_has_slope em complete p w cc un uc l s q cs c1 sl d)) ;
+Schema sine_times_bump (d : Scalar) (f : (NumFun (cf_reals Z) (el (vecs E)))) (a : Bump f) : Bump (times (SV d) f) :=
+  (exists_elim (L. k. unbounded_times_bump (fst k) (snd k) a) (coordinate_sine_has_slope em complete p w cc un uc l s q cs c1 sl d)) ;
+Schema coordinate_times_bump (f : (NumFun (cf_reals Z) (el (vecs E)))) (a : Bump f) : Bump (times lam f) := (unbounded_times_bump c1 sl a) ;
+Schema cosine_of_class (d : Scalar) (f : (NumFun (cf_reals Z) (el (vecs E)))) (a : Bump f) : Id (el G) ((Cq d) (T f)) (T (times (CV d) f)) :=
+  (multiplied_class t (jC d) a (cosine_times_bump cc un uc q t cs c1 sl jC jS a) (fn (x : Points) => refl)
+    (coordinate_cosine_keeps em complete p w cc un uc l s q cs c1 sl (real_function_in em complete w p bump_products l s a))) ;
+Schema sine_of_class (d : Scalar) (f : (NumFun (cf_reals Z) (el (vecs E)))) (a : Bump f) : Id (el G) ((Sq d) (T f)) (T (times (SV d) f)) :=
+  (multiplied_class t (jS d) a (sine_times_bump cc un uc q t cs c1 sl jC jS a) (fn (x : Points) => refl)
+    (coordinate_sine_keeps em complete p w cc un uc l s q cs c1 sl (real_function_in em complete w p bump_products l s a))) ;
+Schema cosine_error_value (c f0 : Scalar) : (c - 1) * f0 = c * f0 - f0 := (calc (c - 1) * f0 = c * f0 - f0 by algebra) ;
+Schema sine_error_value (a h y f0 : Scalar) : (a - h * y) * f0 = a * f0 - h * (y * f0) := (calc (a - h * y) * f0 = a * f0 - h * (y * f0) by algebra) ;
+Section (n0 : (rel (ring (cf_reals Z)))) (n1 : fle (cf_reals Z) (rzero (ring (cf_reals Z))) n0) (er : HasStepErrors (cf_reals Z) Co Si cs n0)
+  (f : (NumFun (cf_reals Z) (el (vecs E)))) (a : IsBump (cf_reals Z) E f) ;
+let g := (times lam f) ;
+let k := (times lam g) ;
+let Total := (I (fn (x : Points) => k x * k x)) ;
+let Err h := (n0 * (h * h)) ;
+let ag := (coordinate_times_bump em Z complete rpart ipart join p E I w cc un uc l G m B Q R s q T t Co Si cs lam c0 c1 sl Cq Sq jC jS f a) ;
+let ak := (coordinate_times_bump em Z complete rpart ipart join p E I w cc un uc l G m B Q R s q T t Co Si cs lam c0 c1 sl Cq Sq jC jS g ag) ;
+Schema cosine_class_error (h : Scalar) : Q (gadd G ((Cq h) (T f)) (gneg G (T f))) <= Err h * Err h * Total :=
+  (transport (v. Q (gadd G v (gneg G (T f))) <= Err h * Err h * Total)
+    (eq_sym (cosine_of_class em Z complete rpart ipart join p E I w cc un uc l G m B Q R s q T t Co Si cs lam c0 c1 sl Cq Sq jC jS h f a))
+    (classes_near cc un uc q t (cosine_times_bump cc un uc q t cs c1 sl jC jS a) a ak (fmul_nonneg n1 fsquare_nonneg)
+      (fn (x : Points) => transport (z. |z| <= Err h * |k x|) (cosine_error_value cc un uc q t cs c1 sl jC jS (CV h x) (f x))
+        (step_product_error E (snd (er (h * lam x))))))) ;
+Schema sine_class_error (h : Scalar) : Q (gadd G ((Sq h) (T f)) (gneg G ((m (complex h)) (T g)))) <= Err h * Err h * Total :=
+  (transport (v. Q (gadd G v (gneg G ((m (complex h)) (T g)))) <= Err h * Err h * Total)
+    (eq_sym (sine_of_class em Z complete rpart ipart join p E I w cc un uc l G m B Q R s q T t Co Si cs lam c0 c1 sl Cq Sq jC jS h f a))
+    (transport (v. Q (gadd G (T (times (SV h) f)) (gneg G v)) <= Err h * Err h * Total)
+      (class_of_real_multiple t h ag)
+      (classes_near cc un uc q t (sine_times_bump cc un uc q t cs c1 sl jC jS a) (bump_multiple ag) ak (fmul_nonneg n1 fsquare_nonneg)
+        (fn (x : Points) => transport (z. |z| <= Err h * |k x|) (sine_error_value cc un uc q t cs c1 sl jC jS (SV h x) h (lam x) (f x))
+          (step_product_error E (fst (er (h * lam x)))))))) ;
+Schema wave_total_nonneg : 0 <= n0 * n0 * Total :=
+  (fmul_nonneg fsquare_nonneg (simple_nonneg w (bump_product_is_bump ak ak) (fn (x : Points) => fsquare_nonneg))) ;
+Schema wave_errors_by : HasWaveErrors Space Cq Sq (T f) (T g) :=
+  (wave_errors_intro Space Cq Sq (T f) (T g) n0 Total (wave_total_nonneg cc un uc q t c1 sl jC jS n1 er a)
+    (fn (h : Scalar) (h0 : 0 <= h) => both
+      (cosine_class_error cc un uc q t c1 sl jC jS n1 er a) (sine_class_error cc un uc q t c1 sl jC jS n1 er a))) ;
+End ;
+# See the head of the file.
+Schema coordinate_wave_errors (f : (NumFun (cf_reals Z) (el (vecs E)))) (a : Bump f) : HasWaveErrors Space Cq Sq (T f) (T (times lam f)) :=
+  (exists_elim (n0. k. wave_errors_by cc un uc t c1 sl jC jS (fst k) (snd k) a) (step_errors cs)) ;
+Section (n : (Map (vectors (mkInnerProductSpace Z G m B Q q)) (Rx (mkInnerProductSpace Z G m B Q q)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (i : rel (cf_ring Z)) (u : IsImaginaryNumber (mkInnerProductSpace Z G m B Q q) i) (U : (Pi (d : (rel (ring (cf_reals Z)))) -> Map G G))
+  (gU : IsUnitaryFlow (mkInnerProductSpace Z G m B Q q) n nq U) ;
+let N := (normedFrom Space n nq) ;
+let o := (coordinate_circle_laws em Z complete rpart ipart join p E I w cc un uc l G m B Q R s q Co Si cs lam c0 c1 sl Cq Sq jC jS) ;
+let M := (wavesOf Space i u Cq Sq) ;
+let HasSlopeAt v := (Exists (y : el G) * HasSlope0 K N M v y) ;
+Schema imaginary_unit_part : IsUnitPart Z rpart ipart join p i := (imaginary_is_unit_part (fst u) (snd u)) ;
+Schema bumps_have_slopes (f g : (NumFun (cf_reals Z) (el (vecs E)))) (a : Bump f) (b : Bump g) : HasSlopeAt (gadd G (T f) ((m i) (T g))) :=
+  (exists_intro
+    (gadd G (gneg G ((m i) (T (times lam f)))) ((m i) (gneg G ((m i) (T (times lam g))))))
+    (wave_group_slope_of_parts u o gU
+      (coordinate_wave_errors cc un uc q t cs c1 sl jC jS a) (coordinate_wave_errors cc un uc q t cs c1 sl jC jS b))) ;
+let Ball2 v e := (Exists (f g : (NumFun (cf_reals Z) (el (vecs E)))) * Both (Both (Bump f) (Bump g))
+  (Q (gadd G v (gneg G (gadd G (T f) ((m i) (T g))))) <= e)) ;
+Schema bump_pairs_dense (v : el G) (e : Scalar) (e0 : 0 < e) : Ball2 v e := (classes_dense t cc un uc (imaginary_unit_part cc un uc t cs c1 sl jC jS u gU) e0) ;
+Schema bumps_meet_ball (v : el G) (e : Scalar) (e0 : 0 < e) (f g : (NumFun (cf_reals Z) (el (vecs E))))
+  (k : Both (Both (Bump f) (Bump g)) (Q (gadd G v (gneg G (gadd G (T f) ((m i) (T g))))) <= e * e))
+  : (Exists (x : el G) * Both (HasSlopeAt x) (IsNear K N e x v)) :=
+  (exists_intro (gadd G (T f) ((m i) (T g)))
+    (both
+      (bumps_have_slopes cc un uc t cs c1 sl jC jS gU (fst (fst k)) (snd (fst k)))
+      (near_flip (norm_below_root Space n nq (gadd G v (gneg G (gadd G (T f) ((m i) (T g))))) e (fst e0) (snd k))))) ;
+Schema slopes_meet_ball (v : el G) (e : Scalar) (e0 : 0 < e) : (Exists (x : el G) * Both (HasSlopeAt x) (IsNear K N e x v)) :=
+  (exists_elim (f. h. exists_elim (g. k. bumps_meet_ball cc un uc t cs c1 sl jC jS gU e0 k) h)
+    (bump_pairs_dense cc un uc t cs c1 sl jC jS u gU v (fmul_pos e0 e0))) ;
+# See the head of the file.
+Schema coordinate_slopes_dense : MeetsEachBall K N (fn (v : el G) => HasSlopeAt v) :=
+  (fn (v : el G) (e : Scalar) (e0 : 0 < e) => slopes_meet_ball em Z complete rpart ipart join p E I w cc un uc l G m B Q R s q T t Co Si cs lam c0 c1 sl Cq Sq jC jS n nq i u U gU v e e0) ;
+# See the head of the file.
+Schema coordinate_flow : IsUnitaryFlow Space n nq M := (wave_group_flow o gU (coordinate_slopes_dense cc un uc t cs c1 sl jC jS gU)) ;
+Schema coordinate_slope_at (f : (NumFun (cf_reals Z) (el (vecs E)))) (a : Bump f) : HasSlope0 K N M (T f) (gneg G ((m i) (T (times lam f)))) :=
+  (wave_group_slope u o gU (coordinate_wave_errors cc un uc q t cs c1 sl jC jS a)) ;
+End ;
+End ;
+Section (mv : TranslationInvariant (cf_reals Z) E I) (a : (el (vecs E))) (U : (Pi (d : (rel (ring (cf_reals Z)))) -> Map G G))
+  (jU : IsTranslationFamily Z E I rpart ipart G R a U)
+  (n : (Map (vectors (mkInnerProductSpace Z G m B Q q)) (Rx (mkInnerProductSpace Z G m B Q q)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+# See the head of the file.
+Schema bump_translation_flow : IsUnitaryFlow Space n nq U :=
+  (both
+    (fn (c : Scalar) => fst (translations_unitary em complete p w mv cc un uc s q l jU c))
+    (isometric_group_contracts (translations_isometric em complete p w mv cc un uc s l jU))) ;
+End ;
+End ;

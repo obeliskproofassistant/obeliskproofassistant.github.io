@@ -11,7 +11,6 @@ use "division.obt";
 
 # One step of the value of a list: if d = (p, r) stands for x = p/(p + r + 1), the result is the pair for 1/(a + 2 - x). a is the number in front of the
 # list.
-# Example: a = 0 and d = (1, 0), which is x = 1/2: the result (2, 0) is 2/3 = 1/(2 - 1/2).
 abbrevTerm codeStep (a : Nat) (d : NaturalPair) : NaturalPair :=
   (naturalPair (succ (plus (snd d) (fst d))) (plus (snd d) (times a (succ (plus (snd d) (fst d)))))) ;
 
@@ -21,12 +20,9 @@ abbrevTerm codeStep (a : Nat) (d : NaturalPair) : NaturalPair :=
 abbrevTerm codeValue (t : (List Nat)) : NaturalPair := (list_rec (w. NaturalPair) (naturalPair 0 0) (a. t. d. (codeStep a d)) t) ;
 
 # The pairs (p, r) and (q, s) stand for the same number: p/(p + r + 1) = q/(q + s + 1), written p (s + 1) = q (r + 1).
-# Example: (1, 0) and (2, 1), which are 1/2 and 2/4.
-# Counterexample: (1, 0) and (1, 1), which are 1/2 and 1/3.
 abbrevFm SameRatio (p : Nat) (r : Nat) (q : Nat) (s : Nat) := (Id Nat (times p (succ s)) (times q (succ r))) ;
 
 # The list t is the code of the number p/(p + r + 1): its value is this number.
-# Example: p = 2 and r = 1, which is 2/4: the list [0].
 # Counterexample: the same p and r with the list [1], which stands for 1/3.
 abbrevFm IsCode (p : Nat) (r : Nat) (t : (List Nat)) := (SameRatio p r (fst (codeValue t)) (snd (codeValue t))) ;
 
@@ -39,34 +35,62 @@ abbrevType Coded (p : Nat) (r : Nat) := (Sigma (t : (List Nat)) * (IsCode p r t)
 # if p/(p + s) = q/(q + t), then the next values are equal too
 Schema ratio_step (a : Nat) (p : Nat) (s : Nat) (q : Nat) (t : Nat) (h : (Id Nat (times p t) (times q s)))
     : (Id Nat (times (plus s p) (plus t (times a (plus t q)))) (times (plus t q) (plus s (times a (plus s p))))) :=
-  (eq_trans Nat (times (plus s p) (plus t (times a (plus t q)))) (plus (times (plus s p) t) (times (plus s p) (times a (plus t q)))) (times (plus t q) (plus s (times a (plus s p))))
+  (eq_trans Nat (times (plus s p) (plus t (times a (plus t q))))
+     (plus (times (plus s p) t) (times (plus s p) (times a (plus t q))))
+     (times (plus t q) (plus s (times a (plus s p))))
     (times_plus (plus s p) t (times a (plus t q)))
-    (eq_trans Nat (plus (times (plus s p) t) (times (plus s p) (times a (plus t q)))) (plus (plus (times s t) (times p t)) (times (plus s p) (times a (plus t q)))) (times (plus t q) (plus s (times a (plus s p))))
+    (eq_trans Nat (plus (times (plus s p) t) (times (plus s p) (times a (plus t q))))
+       (plus (plus (times s t) (times p t)) (times (plus s p) (times a (plus t q))))
+       (times (plus t q) (plus s (times a (plus s p))))
       (eq_map Nat Nat (u. (plus u (times (plus s p) (times a (plus t q))))) (times (plus s p) t) (plus (times s t) (times p t)) (plus_times s p t))
-      (eq_trans Nat (plus (plus (times s t) (times p t)) (times (plus s p) (times a (plus t q)))) (plus (plus (times s t) (times q s)) (times (plus s p) (times a (plus t q)))) (times (plus t q) (plus s (times a (plus s p))))
+      (eq_trans Nat (plus (plus (times s t) (times p t)) (times (plus s p) (times a (plus t q))))
+         (plus (plus (times s t) (times q s)) (times (plus s p) (times a (plus t q))))
+         (times (plus t q) (plus s (times a (plus s p))))
         (eq_map Nat Nat (u. (plus (plus (times s t) u) (times (plus s p) (times a (plus t q))))) (times p t) (times q s) h)
-        (eq_trans Nat (plus (plus (times s t) (times q s)) (times (plus s p) (times a (plus t q)))) (plus (plus (times t s) (times q s)) (times (plus s p) (times a (plus t q)))) (times (plus t q) (plus s (times a (plus s p))))
+        (eq_trans Nat (plus (plus (times s t) (times q s)) (times (plus s p) (times a (plus t q))))
+           (plus (plus (times t s) (times q s)) (times (plus s p) (times a (plus t q))))
+           (times (plus t q) (plus s (times a (plus s p))))
           (eq_map Nat Nat (u. (plus (plus u (times q s)) (times (plus s p) (times a (plus t q))))) (times s t) (times t s) (times_comm s t))
-          (eq_trans Nat (plus (plus (times t s) (times q s)) (times (plus s p) (times a (plus t q)))) (plus (times (plus t q) s) (times (plus s p) (times a (plus t q)))) (times (plus t q) (plus s (times a (plus s p))))
-            (eq_map Nat Nat (u. (plus u (times (plus s p) (times a (plus t q))))) (plus (times t s) (times q s)) (times (plus t q) s) (eq_sym Nat (times (plus t q) s) (plus (times t s) (times q s)) (plus_times t q s)))
-            (eq_trans Nat (plus (times (plus t q) s) (times (plus s p) (times a (plus t q)))) (plus (times (plus t q) s) (times a (times (plus s p) (plus t q)))) (times (plus t q) (plus s (times a (plus s p))))
-              (eq_map Nat Nat (u. (plus (times (plus t q) s) u)) (times (plus s p) (times a (plus t q))) (times a (times (plus s p) (plus t q))) (times_left_comm (plus s p) a (plus t q)))
-              (eq_trans Nat (plus (times (plus t q) s) (times a (times (plus s p) (plus t q)))) (plus (times (plus t q) s) (times a (times (plus t q) (plus s p)))) (times (plus t q) (plus s (times a (plus s p))))
-                (eq_map Nat Nat (u. (plus (times (plus t q) s) (times a u))) (times (plus s p) (plus t q)) (times (plus t q) (plus s p)) (times_comm (plus s p) (plus t q)))
-                (eq_trans Nat (plus (times (plus t q) s) (times a (times (plus t q) (plus s p)))) (plus (times (plus t q) s) (times (plus t q) (times a (plus s p)))) (times (plus t q) (plus s (times a (plus s p))))
-                  (eq_map Nat Nat (u. (plus (times (plus t q) s) u)) (times a (times (plus t q) (plus s p))) (times (plus t q) (times a (plus s p))) (times_left_comm a (plus t q) (plus s p)))
-                  (eq_sym Nat (times (plus t q) (plus s (times a (plus s p)))) (plus (times (plus t q) s) (times (plus t q) (times a (plus s p)))) (times_plus (plus t q) s (times a (plus s p)))))))))))) ;
+          (eq_trans Nat (plus (plus (times t s) (times q s)) (times (plus s p) (times a (plus t q))))
+             (plus (times (plus t q) s) (times (plus s p) (times a (plus t q))))
+             (times (plus t q) (plus s (times a (plus s p))))
+            (eq_map Nat Nat (u. (plus u (times (plus s p) (times a (plus t q))))) (plus (times t s) (times q s))
+               (times (plus t q) s)
+               (eq_sym Nat (times (plus t q) s) (plus (times t s) (times q s)) (plus_times t q s)))
+            (eq_trans Nat (plus (times (plus t q) s) (times (plus s p) (times a (plus t q))))
+               (plus (times (plus t q) s) (times a (times (plus s p) (plus t q))))
+               (times (plus t q) (plus s (times a (plus s p))))
+              (eq_map Nat Nat (u. (plus (times (plus t q) s) u)) (times (plus s p) (times a (plus t q)))
+                 (times a (times (plus s p) (plus t q))) (times_left_comm (plus s p) a (plus t q)))
+              (eq_trans Nat (plus (times (plus t q) s) (times a (times (plus s p) (plus t q))))
+                 (plus (times (plus t q) s) (times a (times (plus t q) (plus s p))))
+                 (times (plus t q) (plus s (times a (plus s p))))
+                (eq_map Nat Nat (u. (plus (times (plus t q) s) (times a u))) (times (plus s p) (plus t q))
+                   (times (plus t q) (plus s p)) (times_comm (plus s p) (plus t q)))
+                (eq_trans Nat (plus (times (plus t q) s) (times a (times (plus t q) (plus s p))))
+                   (plus (times (plus t q) s) (times (plus t q) (times a (plus s p))))
+                   (times (plus t q) (plus s (times a (plus s p))))
+                  (eq_map Nat Nat (u. (plus (times (plus t q) s) u)) (times a (times (plus t q) (plus s p)))
+                     (times (plus t q) (times a (plus s p))) (times_left_comm a (plus t q) (plus s p)))
+                  (eq_sym Nat (times (plus t q) (plus s (times a (plus s p))))
+                     (plus (times (plus t q) s) (times (plus t q) (times a (plus s p))))
+                     (times_plus (plus t q) s (times a (plus s p)))))))))))) ;
 
 # if t is the list for the remainder, a followed by t is the list for the quotient a
 Schema code_step (r : Nat) (k : Nat) (a : Nat) (u : Nat) (j : Nat) (d : (Division r k a u j)) (t : (List Nat)) (h : (IsCode j u t))
     : (IsCode (succ k) r (cons Nat a t)) :=
-  (transport Nat (x. (SameRatio (succ k) x (fst (codeValue (cons Nat a t))) (snd (codeValue (cons Nat a t))))) (plus u (times a (succ k))) r (eq_sym Nat r (plus u (times a (succ k))) (fst d))
-    (transport Nat (y. (SameRatio (succ y) (plus u (times a (succ y))) (fst (codeValue (cons Nat a t))) (snd (codeValue (cons Nat a t))))) (plus u j) k (snd d)
+  (transport Nat (x. (SameRatio (succ k) x (fst (codeValue (cons Nat a t))) (snd (codeValue (cons Nat a t)))))
+     (plus u (times a (succ k))) r (eq_sym Nat r (plus u (times a (succ k))) (fst d))
+    (transport Nat
+       (y.
+          (SameRatio (succ y) (plus u (times a (succ y))) (fst (codeValue (cons Nat a t)))
+             (snd (codeValue (cons Nat a t))))) (plus u j) k (snd d)
       (ratio_step a j (succ u) (fst (codeValue t)) (succ (snd (codeValue t))) h))) ;
 
 Schema code_of_division (r : Nat) (k : Nat) (d : (Divided r k)) (c : (Coded (fst (snd (snd d))) (fst (snd d))))
     : (Coded (succ k) r) :=
-  (pair (t. (IsCode (succ k) r t)) (cons Nat (fst d) (fst c)) (code_step r k (fst d) (fst (snd d)) (fst (snd (snd d))) (snd (snd (snd d))) (fst c) (snd c))) ;
+  (pair (t. (IsCode (succ k) r t)) (cons Nat (fst d) (fst c))
+     (code_step r k (fst d) (fst (snd d)) (fst (snd (snd d))) (snd (snd (snd d))) (fst c) (snd c))) ;
 
 # the numerator j of the remainder is below n + 1
 Schema smaller_numerator (k : Nat) (n : Nat) (i : Nat) (j : Nat) (u : Nat) (e : (Id Nat (plus (succ n) i) (succ k))) (f : (Id Nat (plus u j) n))
@@ -101,26 +125,48 @@ Schema code_exists (p : Nat) (r : Nat)
 # ---- each has only one ----
 
 # equal next values, as divisions by the same number
-Schema next_ratio_quotients (a : Nat) (b : Nat) (p : Nat) (s : Nat) (q : Nat) (t : Nat) (h : (Id Nat (times (plus s p) (plus t (times b (plus t q)))) (times (plus t q) (plus s (times a (plus s p))))))
-    : (Id Nat (plus (times b (times (plus s p) (plus t q))) (times (plus s p) t)) (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))) :=
-  (eq_trans Nat (plus (times b (times (plus s p) (plus t q))) (times (plus s p) t)) (plus (times (plus s p) (times b (plus t q))) (times (plus s p) t)) (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
-    (eq_map Nat Nat (u. (plus u (times (plus s p) t))) (times b (times (plus s p) (plus t q))) (times (plus s p) (times b (plus t q))) (times_left_comm b (plus s p) (plus t q)))
-    (eq_trans Nat (plus (times (plus s p) (times b (plus t q))) (times (plus s p) t)) (times (plus s p) (plus (times b (plus t q)) t)) (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
-      (eq_sym Nat (times (plus s p) (plus (times b (plus t q)) t)) (plus (times (plus s p) (times b (plus t q))) (times (plus s p) t)) (times_plus (plus s p) (times b (plus t q)) t))
-      (eq_trans Nat (times (plus s p) (plus (times b (plus t q)) t)) (times (plus s p) (plus t (times b (plus t q)))) (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
+Schema next_ratio_quotients (a : Nat) (b : Nat) (p : Nat) (s : Nat) (q : Nat) (t : Nat)
+  (h : (Id Nat (times (plus s p) (plus t (times b (plus t q)))) (times (plus t q) (plus s (times a (plus s p))))))
+    :
+      (Id Nat (plus (times b (times (plus s p) (plus t q))) (times (plus s p) t))
+         (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))) :=
+  (eq_trans Nat (plus (times b (times (plus s p) (plus t q))) (times (plus s p) t))
+     (plus (times (plus s p) (times b (plus t q))) (times (plus s p) t))
+     (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
+    (eq_map Nat Nat (u. (plus u (times (plus s p) t))) (times b (times (plus s p) (plus t q)))
+       (times (plus s p) (times b (plus t q))) (times_left_comm b (plus s p) (plus t q)))
+    (eq_trans Nat (plus (times (plus s p) (times b (plus t q))) (times (plus s p) t))
+       (times (plus s p) (plus (times b (plus t q)) t))
+       (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
+      (eq_sym Nat (times (plus s p) (plus (times b (plus t q)) t))
+         (plus (times (plus s p) (times b (plus t q))) (times (plus s p) t))
+         (times_plus (plus s p) (times b (plus t q)) t))
+      (eq_trans Nat (times (plus s p) (plus (times b (plus t q)) t)) (times (plus s p) (plus t (times b (plus t q))))
+         (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
         (eq_map Nat Nat (u. (times (plus s p) u)) (plus (times b (plus t q)) t) (plus t (times b (plus t q))) (plus_comm (times b (plus t q)) t))
-        (eq_trans Nat (times (plus s p) (plus t (times b (plus t q)))) (times (plus t q) (plus s (times a (plus s p)))) (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
+        (eq_trans Nat (times (plus s p) (plus t (times b (plus t q))))
+           (times (plus t q) (plus s (times a (plus s p))))
+           (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
           h
-          (eq_trans Nat (times (plus t q) (plus s (times a (plus s p)))) (times (plus t q) (plus (times a (plus s p)) s)) (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
+          (eq_trans Nat (times (plus t q) (plus s (times a (plus s p))))
+             (times (plus t q) (plus (times a (plus s p)) s))
+             (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
             (eq_map Nat Nat (u. (times (plus t q) u)) (plus s (times a (plus s p))) (plus (times a (plus s p)) s) (plus_comm s (times a (plus s p))))
-            (eq_trans Nat (times (plus t q) (plus (times a (plus s p)) s)) (plus (times (plus t q) (times a (plus s p))) (times (plus t q) s)) (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
+            (eq_trans Nat (times (plus t q) (plus (times a (plus s p)) s))
+               (plus (times (plus t q) (times a (plus s p))) (times (plus t q) s))
+               (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
               (times_plus (plus t q) (times a (plus s p)) s)
-              (eq_trans Nat (plus (times (plus t q) (times a (plus s p))) (times (plus t q) s)) (plus (times a (times (plus t q) (plus s p))) (times (plus t q) s)) (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
-                (eq_map Nat Nat (u. (plus u (times (plus t q) s))) (times (plus t q) (times a (plus s p))) (times a (times (plus t q) (plus s p))) (times_left_comm (plus t q) a (plus s p)))
-                (eq_map Nat Nat (u. (plus (times a u) (times (plus t q) s))) (times (plus t q) (plus s p)) (times (plus s p) (plus t q)) (times_comm (plus t q) (plus s p)))))))))) ;
+              (eq_trans Nat (plus (times (plus t q) (times a (plus s p))) (times (plus t q) s))
+                 (plus (times a (times (plus t q) (plus s p))) (times (plus t q) s))
+                 (plus (times a (times (plus s p) (plus t q))) (times (plus t q) s))
+                (eq_map Nat Nat (u. (plus u (times (plus t q) s))) (times (plus t q) (times a (plus s p)))
+                   (times a (times (plus t q) (plus s p))) (times_left_comm (plus t q) a (plus s p)))
+                (eq_map Nat Nat (u. (plus (times a u) (times (plus t q) s))) (times (plus t q) (plus s p))
+                   (times (plus s p) (plus t q)) (times_comm (plus t q) (plus s p)))))))))) ;
 
 # g + x = e + y with x + x' = y + y' gives g + y' = e + x'
-Schema complements (K : Nat) (x : Nat) (x' : Nat) (y : Nat) (y' : Nat) (g : Nat) (e : Nat) (h : (Id Nat (plus x x') K)) (k : (Id Nat (plus y y') K)) (f : (Id Nat (plus g x) (plus e y)))
+Schema complements (K : Nat) (x : Nat) (x' : Nat) (y : Nat) (y' : Nat) (g : Nat) (e : Nat)
+  (h : (Id Nat (plus x x') K)) (k : (Id Nat (plus y y') K)) (f : (Id Nat (plus g x) (plus e y)))
     : (Id Nat (plus g y') (plus e x')) :=
   (plus_cancel K (plus g y') (plus e x')
     (eq_trans Nat (plus K (plus g y')) (plus (plus x x') (plus g y')) (plus K (plus e x'))
@@ -136,7 +182,8 @@ Schema complements (K : Nat) (x : Nat) (x' : Nat) (y : Nat) (y' : Nat) (g : Nat)
             (eq_trans Nat (plus e (plus y (plus y' x'))) (plus (plus y (plus y' x')) e) (plus K (plus e x'))
               (plus_comm e (plus y (plus y' x')))
               (eq_trans Nat (plus (plus y (plus y' x')) e) (plus (plus (plus y y') x') e) (plus K (plus e x'))
-                (eq_map Nat Nat (u. (plus u e)) (plus y (plus y' x')) (plus (plus y y') x') (eq_sym Nat (plus (plus y y') x') (plus y (plus y' x')) (plus_assoc y y' x')))
+                (eq_map Nat Nat (u. (plus u e)) (plus y (plus y' x')) (plus (plus y y') x')
+                   (eq_sym Nat (plus (plus y y') x') (plus y (plus y' x')) (plus_assoc y y' x')))
                 (eq_trans Nat (plus (plus (plus y y') x') e) (plus (plus K x') e) (plus K (plus e x'))
                   (eq_map Nat Nat (u. (plus (plus u x') e)) (plus y y') K k)
                   (eq_trans Nat (plus (plus K x') e) (plus K (plus x' e)) (plus K (plus e x'))
@@ -144,9 +191,13 @@ Schema complements (K : Nat) (x : Nat) (x' : Nat) (y : Nat) (y' : Nat) (g : Nat)
                     (eq_map Nat Nat (u. (plus K u)) (plus x' e) (plus e x') (plus_comm x' e)))))))))))) ;
 
 # the same with the complements of the remainders
-Schema next_ratio_complements (a : Nat) (b : Nat) (p : Nat) (s : Nat) (q : Nat) (t : Nat) (h : (Id Nat (times (plus s p) (plus t (times b (plus t q)))) (times (plus t q) (plus s (times a (plus s p))))))
-    : (Id Nat (plus (times b (times (plus s p) (plus t q))) (times (plus t q) p)) (plus (times a (times (plus s p) (plus t q))) (times (plus s p) q))) :=
-  (complements (times (plus s p) (plus t q)) (times (plus s p) t) (times (plus s p) q) (times (plus t q) s) (times (plus t q) p) (times b (times (plus s p) (plus t q))) (times a (times (plus s p) (plus t q)))
+Schema next_ratio_complements (a : Nat) (b : Nat) (p : Nat) (s : Nat) (q : Nat) (t : Nat)
+  (h : (Id Nat (times (plus s p) (plus t (times b (plus t q)))) (times (plus t q) (plus s (times a (plus s p))))))
+    :
+      (Id Nat (plus (times b (times (plus s p) (plus t q))) (times (plus t q) p))
+         (plus (times a (times (plus s p) (plus t q))) (times (plus s p) q))) :=
+  (complements (times (plus s p) (plus t q)) (times (plus s p) t) (times (plus s p) q) (times (plus t q) s)
+     (times (plus t q) p) (times b (times (plus s p) (plus t q))) (times a (times (plus s p) (plus t q)))
     (eq_sym Nat (times (plus s p) (plus t q)) (plus (times (plus s p) t) (times (plus s p) q)) (times_plus (plus s p) t q))
     (eq_trans Nat (plus (times (plus t q) s) (times (plus t q) p)) (times (plus t q) (plus s p)) (times (plus s p) (plus t q))
       (eq_sym Nat (times (plus t q) (plus s p)) (plus (times (plus t q) s) (times (plus t q) p)) (times_plus (plus t q) s p))
@@ -154,16 +205,27 @@ Schema next_ratio_complements (a : Nat) (b : Nat) (p : Nat) (s : Nat) (q : Nat) 
     (next_ratio_quotients a b p s q t h)) ;
 
 # equal next values have the same quotients and remainders in the same ratio
-Schema next_ratio_unique (a : Nat) (b : Nat) (p : Nat) (r : Nat) (q : Nat) (s : Nat) (h : (Id Nat (times (plus (succ r) p) (plus (succ s) (times b (plus (succ s) q)))) (times (plus (succ s) q) (plus (succ r) (times a (plus (succ r) p))))))
+Schema next_ratio_unique (a : Nat) (b : Nat) (p : Nat) (r : Nat) (q : Nat) (s : Nat)
+  (h :
+     (Id Nat (times (plus (succ r) p) (plus (succ s) (times b (plus (succ s) q))))
+        (times (plus (succ s) q) (plus (succ r) (times a (plus (succ r) p))))))
     : (Both (Id Nat b a) (Id Nat (times (plus (succ s) q) p) (times (plus (succ r) p) q))) :=
-  (((division_unique (times (plus (succ r) p) (plus (succ s) q)) (times (plus (succ s) q) p) (times (plus (succ r) p) q) (plus r (times (plus s q) (succ r))) (plus s (times (plus r p) (succ s)))
-    (eq_trans Nat (plus (times (plus (succ s) q) p) (times (plus (succ s) q) (succ r))) (times (plus (succ s) q) (plus p (succ r))) (times (plus (succ r) p) (plus (succ s) q))
-      (eq_sym Nat (times (plus (succ s) q) (plus p (succ r))) (plus (times (plus (succ s) q) p) (times (plus (succ s) q) (succ r))) (times_plus (plus (succ s) q) p (succ r)))
-      (eq_trans Nat (times (plus (succ s) q) (plus p (succ r))) (times (plus (succ s) q) (plus (succ r) p)) (times (plus (succ r) p) (plus (succ s) q))
+  (((division_unique (times (plus (succ r) p) (plus (succ s) q)) (times (plus (succ s) q) p)
+       (times (plus (succ r) p) q) (plus r (times (plus s q) (succ r))) (plus s (times (plus r p) (succ s)))
+    (eq_trans Nat (plus (times (plus (succ s) q) p) (times (plus (succ s) q) (succ r)))
+       (times (plus (succ s) q) (plus p (succ r))) (times (plus (succ r) p) (plus (succ s) q))
+      (eq_sym Nat (times (plus (succ s) q) (plus p (succ r)))
+         (plus (times (plus (succ s) q) p) (times (plus (succ s) q) (succ r)))
+         (times_plus (plus (succ s) q) p (succ r)))
+      (eq_trans Nat (times (plus (succ s) q) (plus p (succ r))) (times (plus (succ s) q) (plus (succ r) p))
+         (times (plus (succ r) p) (plus (succ s) q))
         (eq_map Nat Nat (u. (times (plus (succ s) q) u)) (plus p (succ r)) (plus (succ r) p) (plus_comm p (succ r)))
         (times_comm (plus (succ s) q) (plus (succ r) p))))
-    (eq_trans Nat (plus (times (plus (succ r) p) q) (times (plus (succ r) p) (succ s))) (times (plus (succ r) p) (plus q (succ s))) (times (plus (succ r) p) (plus (succ s) q))
-      (eq_sym Nat (times (plus (succ r) p) (plus q (succ s))) (plus (times (plus (succ r) p) q) (times (plus (succ r) p) (succ s))) (times_plus (plus (succ r) p) q (succ s)))
+    (eq_trans Nat (plus (times (plus (succ r) p) q) (times (plus (succ r) p) (succ s)))
+       (times (plus (succ r) p) (plus q (succ s))) (times (plus (succ r) p) (plus (succ s) q))
+      (eq_sym Nat (times (plus (succ r) p) (plus q (succ s)))
+         (plus (times (plus (succ r) p) q) (times (plus (succ r) p) (succ s)))
+         (times_plus (plus (succ r) p) q (succ s)))
       (eq_map Nat Nat (u. (times (plus (succ r) p) u)) (plus q (succ s)) (plus (succ s) q) (plus_comm q (succ s)))) b) a)
     (next_ratio_complements a b p (succ r) q (succ s) h)) ;
 
@@ -186,7 +248,13 @@ Schema ratio_of_remainders (p : Nat) (s : Nat) (q : Nat) (t : Nat) (h : (Id Nat 
                 (times_plus q p s)
                 (eq_map Nat Nat (u. (plus u (times q s))) (times q p) (times p q) (times_comm q p)))))))))) ;
 
-Schema code_heads_and_tails (a : Nat) (b : Nat) (t : (List Nat)) (w : (List Nat)) (h : (SameRatio (fst (codeValue (cons Nat a t))) (snd (codeValue (cons Nat a t))) (fst (codeValue (cons Nat b w))) (snd (codeValue (cons Nat b w))))) (i : (Forall (h : (SameRatio (fst (codeValue t)) (snd (codeValue t)) (fst (codeValue w)) (snd (codeValue w)))) -> (Id (List Nat) t w)))
+Schema code_heads_and_tails (a : Nat) (b : Nat) (t : (List Nat)) (w : (List Nat))
+  (h :
+     (SameRatio (fst (codeValue (cons Nat a t))) (snd (codeValue (cons Nat a t))) (fst (codeValue (cons Nat b w)))
+        (snd (codeValue (cons Nat b w)))))
+  (i :
+     (Forall (h : (SameRatio (fst (codeValue t)) (snd (codeValue t)) (fst (codeValue w)) (snd (codeValue w)))) ->
+        (Id (List Nat) t w)))
     : (Id (List Nat) (cons Nat a t) (cons Nat b w)) :=
   (eq_map2 Nat (List Nat) (List Nat) (a. t. (cons Nat a t)) a b t w
     (eq_sym Nat b a (fst (next_ratio_unique a b (fst (codeValue t)) (snd (codeValue t)) (fst (codeValue w)) (snd (codeValue w)) h)))
@@ -195,16 +263,55 @@ Schema code_heads_and_tails (a : Nat) (b : Nat) (t : (List Nat)) (w : (List Nat)
 
 # lists with equal values are equal
 Schema code_unique (t : (List Nat))
-    : (Forall (w : (List Nat)) -> (Forall (h : (SameRatio (fst (codeValue t)) (snd (codeValue t)) (fst (codeValue w)) (snd (codeValue w)))) -> (Id (List Nat) t w))) :=
-  (list_rec (t. (Forall (w : (List Nat)) -> (Forall (h : (SameRatio (fst (codeValue t)) (snd (codeValue t)) (fst (codeValue w)) (snd (codeValue w)))) -> (Id (List Nat) t w))))
-    (fn (w : (List Nat)) => (list_rec (w. (Forall (h : (SameRatio (fst (codeValue (nil Nat))) (snd (codeValue (nil Nat))) (fst (codeValue w)) (snd (codeValue w)))) -> (Id (List Nat) (nil Nat) w)))
-      (fn (h : (SameRatio (fst (codeValue (nil Nat))) (snd (codeValue (nil Nat))) (fst (codeValue (nil Nat))) (snd (codeValue (nil Nat))))) => (refl (nil Nat)))
-      (b. w. i. (fn (h : (SameRatio (fst (codeValue (nil Nat))) (snd (codeValue (nil Nat))) (fst (codeValue (cons Nat b w))) (snd (codeValue (cons Nat b w))))) => (false_elim (Id (List Nat) (nil Nat) (cons Nat b w))
-        ((succ_not_zero (times (plus (snd (codeValue w)) (fst (codeValue w))) 1)) (eq_sym Nat 0 (succ (times (plus (snd (codeValue w)) (fst (codeValue w))) 1)) h)))))
+    :
+      (Forall (w : (List Nat)) ->
+         (Forall (h : (SameRatio (fst (codeValue t)) (snd (codeValue t)) (fst (codeValue w)) (snd (codeValue w)))) ->
+            (Id (List Nat) t w))) :=
+  (list_rec
+     (t.
+        (Forall (w : (List Nat)) ->
+           (Forall (h : (SameRatio (fst (codeValue t)) (snd (codeValue t)) (fst (codeValue w)) (snd (codeValue w))))
+              -> (Id (List Nat) t w))))
+    (fn (w : (List Nat)) =>
+       (list_rec
+          (w.
+             (Forall
+                (h :
+                   (SameRatio (fst (codeValue (nil Nat))) (snd (codeValue (nil Nat))) (fst (codeValue w))
+                      (snd (codeValue w)))) -> (Id (List Nat) (nil Nat) w)))
+      (fn
+         (h :
+            (SameRatio (fst (codeValue (nil Nat))) (snd (codeValue (nil Nat))) (fst (codeValue (nil Nat)))
+               (snd (codeValue (nil Nat))))) =>
+         (refl (nil Nat)))
+      (b. w. i.
+         (fn
+            (h :
+               (SameRatio (fst (codeValue (nil Nat))) (snd (codeValue (nil Nat))) (fst (codeValue (cons Nat b w)))
+                  (snd (codeValue (cons Nat b w))))) =>
+            (false_elim (Id (List Nat) (nil Nat) (cons Nat b w))
+        ((succ_not_zero (times (plus (snd (codeValue w)) (fst (codeValue w))) 1))
+           (eq_sym Nat 0 (succ (times (plus (snd (codeValue w)) (fst (codeValue w))) 1)) h)))))
       w))
-    (a. t. i. (fn (w : (List Nat)) => (list_rec (w. (Forall (h : (SameRatio (fst (codeValue (cons Nat a t))) (snd (codeValue (cons Nat a t))) (fst (codeValue w)) (snd (codeValue w)))) -> (Id (List Nat) (cons Nat a t) w)))
-      (fn (h : (SameRatio (fst (codeValue (cons Nat a t))) (snd (codeValue (cons Nat a t))) (fst (codeValue (nil Nat))) (snd (codeValue (nil Nat))))) => (false_elim (Id (List Nat) (cons Nat a t) (nil Nat))
+    (a. t. i.
+       (fn (w : (List Nat)) =>
+          (list_rec
+             (w.
+                (Forall
+                   (h :
+                      (SameRatio (fst (codeValue (cons Nat a t))) (snd (codeValue (cons Nat a t))) (fst (codeValue w))
+                         (snd (codeValue w)))) -> (Id (List Nat) (cons Nat a t) w)))
+      (fn
+         (h :
+            (SameRatio (fst (codeValue (cons Nat a t))) (snd (codeValue (cons Nat a t))) (fst (codeValue (nil Nat)))
+               (snd (codeValue (nil Nat))))) =>
+         (false_elim (Id (List Nat) (cons Nat a t) (nil Nat))
         ((succ_not_zero (times (plus (snd (codeValue t)) (fst (codeValue t))) 1)) h)))
-      (b. w. j. (fn (h : (SameRatio (fst (codeValue (cons Nat a t))) (snd (codeValue (cons Nat a t))) (fst (codeValue (cons Nat b w))) (snd (codeValue (cons Nat b w))))) => (code_heads_and_tails a b t w h (i w))))
+      (b. w. j.
+         (fn
+            (h :
+               (SameRatio (fst (codeValue (cons Nat a t))) (snd (codeValue (cons Nat a t)))
+                  (fst (codeValue (cons Nat b w))) (snd (codeValue (cons Nat b w))))) =>
+            (code_heads_and_tails a b t w h (i w))))
       w)))
     t) ;

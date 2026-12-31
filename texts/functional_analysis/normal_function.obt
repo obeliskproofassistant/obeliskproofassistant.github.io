@@ -1,0 +1,122 @@
+# texts/functional_analysis/normal_function.obt
+# Each bounded normal operator T on a Hilbert space is a continuous complex function of one symmetric operator C with 0 <= C <= 1.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the main step to Proposition 2.42, by a way that is not the one of the notes.
+#
+# How to read the names:
+#   IsRealFunctionIn Phi X   X = Phi f for a bounded continuous real function f
+#   IsComplexPair C M Phi T  C is between 0 and 1, M and Phi are its functional calculus, and T = Phi f + i Phi g for two such functions f and g
+# Proved:
+# - normal_is_function: for a linear bounded T with an adjoint T' and T T' = T' T there are C, M and Phi with IsComplexPair C M Phi T.
+#
+# [WHY] The notes take the projections P(M x N) = P_A(M) P_B(N) for T = A + i B and extend them to the sets of the plane. Here A and B are functions of C, so all that is proved
+# for functions of one operator holds for T: the functions h(T) are the functions r -> h(f(r) + i g(r)) of C, also for bounded Borel functions h. There is no measure on the plane then.
+use "one_operator.obt";
+use "normal_parts.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let k := (fhalf Reals) ;
+Schema commutes_with_unit (S Y : Op) (s : SymmetricOperator E S) (sy : SymmetricOperator E Y) (w : Real) (c : Commute (vectors E) S Y) : Commute (vectors E) S (intoUnit E Y sy w) :=
+  (fn (x : Vec) =>
+    proof
+      let v := (complex w \Scaling Y x)
+      have a : S v = complex w \Scaling Y (S x) by eq_trans Vec (S v) (complex w \Scaling S (Y x)) (complex w \Scaling Y (S x)) (symmetric_multiples E S s (complex w) (Y x)) (eq_map Vec Vec (z. complex w \Scaling z) (S (Y x)) (Y (S x)) (c x))
+      have b : S (v + x) = complex w \Scaling Y (S x) + S x by eq_trans Vec (S (v + x)) (S v + S x) (complex w \Scaling Y (S x) + S x) (symmetric_additive E S s v x) (eq_map Vec Vec (z. z + S x) (S v) (complex w \Scaling Y (S x)) a)
+      show S (complex k \Scaling (v + x)) = complex k \Scaling (complex w \Scaling Y (S x) + S x) by eq_trans Vec (S (complex k \Scaling (v + x))) (complex k \Scaling S (v + x)) (complex k \Scaling (complex w \Scaling Y (S x) + S x)) (symmetric_multiples E S s (complex k) (v + x))
+        (eq_map Vec Vec (z. complex k \Scaling z) (S (v + x)) (complex w \Scaling Y (S x) + S x) b)
+    qed) ;
+Schema units_commute (X Y : Op) (sx : SymmetricOperator E X) (sy : SymmetricOperator E Y) (w w' : Real) (c : Commute (vectors E) X Y) : Commute (vectors E) (intoUnit E X sx w) (intoUnit E Y sy w') :=
+  (commutes_back E (intoUnit E Y sy w') (intoUnit E X sx w) (commutes_with_unit E (intoUnit E Y sy w') X (unit_symmetric E Y sy w') sx w (commutes_back E X (intoUnit E Y sy w') (commutes_with_unit E X Y sx sy w' c)))) ;
+
+# See the head of the file.
+# Example: E = C, (Phi f) x = f(1/2) x and X x = 5 x, with f(r) = 5 for all r.
+# Counterexample: E = C, the same Phi and X x = i x.
+abbrevFm IsRealFunctionIn (Phi : (Pi (g : RealFun) -> Op)) (X : Op) := (Exists (f : RealFun) * Both (IsBoundedContinuous E f) (Forall (x : Vec) -> (Phi f) x = X x)) ;
+# See the head of the file.
+# Example: E = C, C x = x/2, (Phi f) x = f(1/2) x, M x f = f(1/2) |x|^2 and T x = (2 + 3 i) x, with f = 2 and g = 3.
+abbrevFm IsComplexPair (i : Complex) (C' : Op) (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) (Phi : (Pi (g : RealFun) -> Op)) (T : Op) :=
+  Both (Both (ValuesBetween E C') (Both (IsCalculusOf E (GraphOf E C') Phi) (IsContinuousCalculus E M Phi)))
+    (Exists (f : RealFun) * (Exists (g : RealFun) * Both (Both (IsBoundedContinuous E f) (IsBoundedContinuous E g)) (Forall (x : Vec) -> T x = (sumWithImaginary E i (Phi f) (Phi g)) x))) ;
+
+Section (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) (Phi : (Pi (g : RealFun) -> Op)) (c : IsContinuousCalculus E M Phi) ;
+Section (X : Op) (sx : SymmetricOperator E X) (w m : Real) (e : w *_R m =_R 1_R) (f : RealFun) (hf : IsBoundedContinuous E f) (a : (Forall (x : Vec) -> (Phi f) x = (intoUnit E X sx w) x)) ;
+let two := (fn (r : Real) => f r +_R f r) ;
+let less := (fn (r : Real) => (-_R 1_R) *_R 1_R) ;
+let inner' := (fn (r : Real) => two r +_R less r) ;
+let hOne := (bounded_continuous_constant E 1_R) ;
+let hTwo := (bounded_continuous_sum E f f hf hf) ;
+let hLess := (bounded_continuous_multiple E (fn (r : Real) => 1_R) hOne (-_R 1_R)) ;
+Schema unscaled_function (x : Vec) : (Phi (fn (r : Real) => m *_R inner' r)) x = X x :=
+  proof
+    let U := ((intoUnit E X sx w) x)
+    have p : (Phi two) x = U + U by eq_trans Vec ((Phi two) x) ((Phi f) x + (Phi f) x) (U + U) (cc_sum E M Phi c f f hf hf x) (eq_map Vec Vec (z. z + z) ((Phi f) x) U (a x))
+    have q : (Phi less) x = - x by eq_trans Vec ((Phi less) x) (complex (-_R 1_R) \Scaling x) (- x) (eq_trans Vec ((Phi less) x) (complex (-_R 1_R) \Scaling (Phi (fn (r : Real) => 1_R)) x) (complex (-_R 1_R) \Scaling x) (cc_multiple E M Phi c (fn (r : Real) => 1_R) (-_R 1_R) hOne x)
+      (eq_map Vec Vec (z. complex (-_R 1_R) \Scaling z) ((Phi (fn (r : Real) => 1_R)) x) x (cc_one E M Phi c x))) (opposite_by_one E x)
+    have r : (Phi inner') x = vsub E (U + U) x by eq_trans Vec ((Phi inner') x) ((Phi two) x + (Phi less) x) (vsub E (U + U) x) (cc_sum E M Phi c two less hTwo hLess x) (eq_map2 Vec Vec Vec (y. z. y + z) ((Phi two) x) (U + U) ((Phi less) x) (- x) p q)
+    show (Phi (fn (r : Real) => m *_R inner' r)) x = X x by eq_trans Vec ((Phi (fn (r : Real) => m *_R inner' r)) x) (complex m \Scaling (Phi inner') x) (X x) (cc_multiple E M Phi c inner' m (bounded_continuous_sum E two less hTwo hLess) x)
+      (eq_trans Vec (complex m \Scaling (Phi inner') x) (complex m \Scaling (vsub E (U + U) x)) (X x) (eq_map Vec Vec (z. complex m \Scaling z) ((Phi inner') x) (vsub E (U + U) x) r) (back_from_unit E X sx w m e x))
+  qed ;
+Schema unscaled_exists : IsRealFunctionIn E Phi X :=
+  (exists_intro (f. Both (IsBoundedContinuous E f) (Forall (x : Vec) -> (Phi f) x = X x)) (fn (r : Real) => m *_R inner' r) (both (IsBoundedContinuous E (fn (r : Real) => m *_R inner' r)) (Forall (x : Vec) -> (Phi (fn (r : Real) => m *_R inner' r)) x = X x)
+    (bounded_continuous_multiple E inner' (bounded_continuous_sum E two less hTwo hLess) m) (fn (x : Vec) => unscaled_function E M Phi c X sx w m e f hf a x))) ;
+End ;
+Schema function_from_unit (X : Op) (sx : SymmetricOperator E X) (w m : Real) (e : w *_R m =_R 1_R) (h : IsFunctionIn E Phi (intoUnit E X sx w)) : IsRealFunctionIn E Phi X :=
+  (exists_elim (f. p. unscaled_exists E M Phi c X sx w m e f (fst (fst p)) (snd p)) h) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i)
+  (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+Section (uf : UniqueChoice (Sigma (x : Vec) * RealFun) Real) (ug : UniqueChoice (Sigma (g : RealFun) * Vec) Vec) (uv : UniqueChoice Vec Vec) (uo : UniqueChoice (Sigma (X : Op) * Vec) Vec) (ud : UniqueChoice (Sigma (n : Nat) * Vec) Vec) ;
+Section (T T' : Op) (l : IsLinearOperator E T) (c : Real) (b : OperatorBoundedBy E T c) (h : IsAdjointPair E T T') (n : Commute (vectors E) T T') ;
+let l' := (adjoint_linear E T T' (adjoint_pair_turned E T T' h)) ;
+let b' := (adjoint_bound E T c b T' (adjoint_pair_turned E T T' h)) ;
+let A := (mainPart E i u T T' h) ;
+let B := (otherPart E i u T T' h) ;
+let bA := (main_part_bounded E i u T T' h c b b') ;
+let bB := (other_part_bounded E i u T T' h c b b') ;
+let Goal := (Exists (C' : Op) * (Exists (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) * (Exists (Phi : (Pi (g : RealFun) -> Op)) * IsComplexPair E i C' M Phi T))) ;
+Section (C' : Op) (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) (Phi : (Pi (g : RealFun) -> Op)) (p : Both (ValuesBetween E C') (Both (IsCalculusOf E (GraphOf E C') Phi) (IsContinuousCalculus E M Phi))) ;
+Schema pair_from_functions (hA : IsRealFunctionIn E Phi A) (hB : IsRealFunctionIn E Phi B) : IsComplexPair E i C' M Phi T :=
+  proof
+    obtain (f : RealFun) where a by hA
+    obtain (g : RealFun) where d by hB
+    have t : (Forall (x : Vec) -> T x = (sumWithImaginary E i (Phi f) (Phi g)) x) by (fn (x : Vec) => eq_trans Vec (T x) ((sumWithImaginary E i A B) x) ((sumWithImaginary E i (Phi f) (Phi g)) x) (parts_give_back E i u T T' h x)
+      (eq_map2 Vec Vec Vec (y. z. y + i \Scaling z) (A x) ((Phi f) x) (B x) ((Phi g) x) (eq_sym Vec ((Phi f) x) (A x) ((snd a) x)) (eq_sym Vec ((Phi g) x) (B x) ((snd d) x))))
+    show IsComplexPair E i C' M Phi T by both (Both (ValuesBetween E C') (Both (IsCalculusOf E (GraphOf E C') Phi) (IsContinuousCalculus E M Phi)))
+      (Exists (f : RealFun) * (Exists (g : RealFun) * Both (Both (IsBoundedContinuous E f) (IsBoundedContinuous E g)) (Forall (x : Vec) -> T x = (sumWithImaginary E i (Phi f) (Phi g)) x))) p
+      (exists_intro (f. (Exists (g : RealFun) * Both (Both (IsBoundedContinuous E f) (IsBoundedContinuous E g)) (Forall (x : Vec) -> T x = (sumWithImaginary E i (Phi f) (Phi g)) x))) f
+        (exists_intro (g. Both (Both (IsBoundedContinuous E f) (IsBoundedContinuous E g)) (Forall (x : Vec) -> T x = (sumWithImaginary E i (Phi f) (Phi g)) x)) g
+          (both (Both (IsBoundedContinuous E f) (IsBoundedContinuous E g)) (Forall (x : Vec) -> T x = (sumWithImaginary E i (Phi f) (Phi g)) x) (both (IsBoundedContinuous E f) (IsBoundedContinuous E g) (fst a) (fst d)) t)))
+  qed ;
+Schema normal_function_intro (q : IsComplexPair E i C' M Phi T) : Goal :=
+  (exists_intro (C'. (Exists (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) * (Exists (Phi : (Pi (g : RealFun) -> Op)) * IsComplexPair E i C' M Phi T))) C'
+    (exists_intro (M. (Exists (Phi : (Pi (g : RealFun) -> Op)) * IsComplexPair E i C' M Phi T)) M (exists_intro (Phi. IsComplexPair E i C' M Phi T) Phi q))) ;
+End ;
+# See the head of the file.
+Schema normal_is_function : Goal :=
+  proof
+    obtain (w : Real) where w1 by unit_exists E A bA
+    obtain (m : Real) where hm by w1
+    obtain (w' : Real) where w2 by unit_exists E B bB
+    obtain (m' : Real) where hm' by w2
+    let sA := (fst bA)
+    let sB := (fst bB)
+    let U := (intoUnit E A sA w)
+    let V := (intoUnit E B sB w')
+    have k : Commute (vectors E) U V by units_commute E A B sA sB w w' (parts_of_normal_commute E i u T T' h l l' n)
+    obtain (C' : Op) where h1 by one_operator_exists em E hs i u uc un ur cc uf ug uv uo ud U V (between_from_values E U (snd hm)) (between_from_values E V (snd hm')) k
+    obtain (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) where h2 by h1
+    obtain (Phi : (Pi (g : RealFun) -> Op)) where h3 by h2
+    let cM := (snd (snd (fst h3)))
+    have q : IsComplexPair E i C' M Phi T by pair_from_functions em E hs i u uc un ur cc uf ug uv uo ud T T' l c b h n C' M Phi (fst h3) (function_from_unit E M Phi cM A sA w m (fst hm) (fst (snd h3))) (function_from_unit E M Phi cM B sB w' m' (fst hm') (snd (snd h3)))
+    show Goal by normal_function_intro em E hs i u uc un ur cc uf ug uv uo ud T T' l c b h n C' M Phi (fst h3) q
+  qed ;
+End ;
+End ;
+End ;

@@ -1,0 +1,95 @@
+# texts/functional_analysis/line_model.obt
+# If vectors psi(0), psi(1), ... generate orthogonal parts for an operator A, and only 0 is orthogonal to all of them, the images of the functions f(n, r) are dense.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): used for Corollary 1.26.
+#
+# How to read the names (S is a function of A: IsOperatorOfFunction of continuous_calculus.obt):
+#   unitLevel n k            1 for k = n and 0 elsewhere
+#   GeneratesAll psi         only the vector 0 is orthogonal to all S psi(n), with S a function of A
+# Proved:
+# - one_line_image, function_vectors_reached: S psi(n) is the image (IsSumImage of level_vectors.obt) of a function that is 0 on all lines but the n-th;
+# - reached_subspace, images_dense: the images are a subspace, and it is dense.
+# The unitary operator to L^2 is in line_space.obt.
+use "level_vectors.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+# See the head of the file.
+# Example: unitLevel 2 is 0, 0, 1, 0, 0, ...
+abbrevTerm unitLevel (n : Nat) : (Pi (k : Nat) -> Scalar) :=
+  nat_rec (n. (Pi (k : Nat) -> Scalar)) (fn (k : Nat) => nat_rec (k. Scalar) 1 (j. s. 0) k) (n. g. (fn (k : Nat) => nat_rec (k. Scalar) 0 (j. s. g j) k)) n ;
+Schema only_at_itself (n : Nat) : (unitLevel K n) n = 1 := (nat_rec (n. (unitLevel K n) n = 1) (refl 1) (n. h. h) n) ;
+Schema only_at_before (k : Nat) : (Forall (j : Nat) -> (unitLevel K (nadd (succ k) j)) k = 0) :=
+  (nat_rec (k. (Forall (j : Nat) -> (unitLevel K (nadd (succ k) j)) k = 0)) (fn (j : Nat) => transport Nat (n. (unitLevel K n) zero = 0) (succ (nadd zero j)) (nadd (succ zero) j) (eq_sym Nat (nadd (succ zero) j) (succ (nadd zero j)) (nadd_succ_left zero j)) (refl 0))
+    (k. h. (fn (j : Nat) => transport Nat (n. (unitLevel K n) (succ k) = 0) (succ (nadd (succ k) j)) (nadd (succ (succ k)) j) (eq_sym Nat (nadd (succ (succ k)) j) (succ (nadd (succ k) j)) (nadd_succ_left (succ k) j)) (h j))) k) ;
+Schema only_at_after (n : Nat) : (Forall (j : Nat) -> (unitLevel K n) (nadd (succ n) j) = 0) :=
+  (nat_rec (n. (Forall (j : Nat) -> (unitLevel K n) (nadd (succ n) j) = 0)) (fn (j : Nat) => transport Nat (k. (unitLevel K zero) k = 0) (succ (nadd zero j)) (nadd (succ zero) j) (eq_sym Nat (nadd (succ zero) j) (succ (nadd zero j)) (nadd_succ_left zero j)) (refl 0))
+    (n. h. (fn (j : Nat) => transport Nat (k. (unitLevel K (succ n)) k = 0) (succ (nadd (succ n) j)) (nadd (succ (succ n)) j) (eq_sym Nat (nadd (succ (succ n)) j) (succ (nadd (succ n) j)) (nadd_succ_left (succ n) j)) (h j))) n) ;
+End ;
+
+Section (E : InnerProductSpace) (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E))))) (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (c : IsContinuousCalculus E M Phi)
+  (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join))
+  (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) (i0 : Id (el (Rx E)) (rpart i) (rzero (ring (cf_reals (field_of E))))) (i1 : Id (el (Rx E)) (ipart i) (rone (ring (cf_reals (field_of E))))) (psi : (Pi (n : Nat) -> (el (vectors E)))) ;
+open inner_signs E ;
+let Z := (field_of E) ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let Fn' := (Pi (r : Real) -> Complex) ;
+let L := (fn (f : RealFun) => IsBoundedContinuous E f) ;
+let Mp := (fn (n : Nat) => M (psi n)) ;
+let NR := (Sigma (n : Nat) * Real) ;
+let RealN := (Pi (x : NR) -> Real) ;
+let FnN := (Pi (x : NR) -> Complex) ;
+let Good f := (HasContinuousParts E M Phi c rpart ipart join p i u f) ;
+let T f := (operatorFor E M Phi c rpart ipart join p i u f) ;
+let IsFun S := (IsOperatorOfFunction E M Phi c rpart ipart join p i u i0 i1 S) ;
+let Simple := (fn (f : RealN) => IsStackedSimple Reals Real L Mp f) ;
+let at' f n := (lineAt E M Phi c rpart ipart join p i u i0 i1 psi f n) ;
+let sum f N := (sumOfLines E M Phi c rpart ipart join p i u i0 i1 psi f N) ;
+let Image f v := (IsSumImage E M Phi c rpart ipart join p i u i0 i1 psi f v) ;
+let IsReached := (fn (v : Vec) => (Exists (f : FnN) * Image f v)) ;
+# See the head of the file.
+# Example: A(x1, x2) = (2 x1, 3 x2) on C^2, psi(0) = (1, 1) and psi(n) = 0 for n > 0.
+# Counterexample: the same A with psi(0) = (1, 0).
+abbrevFm GeneratesAll := (Forall (y : Vec) (h : (Forall (n : Nat) (S : Op) (a : IsFun S) -> inner y (S (psi n)) =_C 0_C)) -> y = 0) ;
+# ---- one line only ----
+Section (g : Fn') (hg : Good g) (n : Nat) ;
+let one := (fn (x : NR) => complex ((unitLevel Reals n) (fst x)) *_C g (snd x)) ;
+Schema one_line_good (k : Nat) : Good (at' one k) := (good_multiple E M Phi c rpart ipart join p i u i0 i1 g hg (complex ((unitLevel Reals n) k))) ;
+Schema one_line_value (k : Nat) (x : Vec) : (T (at' one k)) x = complex ((unitLevel Reals n) k) \Scaling (T g) x := (operator_of_multiple E M Phi c rpart ipart join p i u i0 i1 g hg (complex ((unitLevel Reals n) k)) x) ;
+Schema one_line_missing (k : Nat) (e : (unitLevel Reals n) k =_R 0_R) (x : Vec) : (T (at' one k)) x = 0 :=
+  (eq_trans Vec ((T (at' one k)) x) (complex ((unitLevel Reals n) k) \Scaling (T g) x) 0 (one_line_value E M Phi c rpart ipart join p i u i0 i1 psi g hg n k x) (eq_trans Vec (complex ((unitLevel Reals n) k) \Scaling (T g) x) (complex 0_R \Scaling (T g) x) 0 (eq_map Real Vec (z. complex z \Scaling (T g) x) ((unitLevel Reals n) k) 0_R e)
+    (eq_trans Vec (complex 0_R \Scaling (T g) x) (0_C \Scaling (T g) x) 0 (eq_map Complex Vec (z. z \Scaling (T g) x) (complex 0_R) 0_C (creal_zero E)) (no_times_vector E ((T g) x))))) ;
+Schema one_line_sum_before (N : Nat) : (Forall (j : Nat) (e : Id Nat n (nadd N j)) -> sum one N = 0) :=
+  (nat_rec (N. (Forall (j : Nat) (e : Id Nat n (nadd N j)) -> sum one N = 0)) (fn (j : Nat) (e : Id Nat n (nadd zero j)) => refl 0)
+    (N. h. (fn (j : Nat) (e : Id Nat n (nadd (succ N) j)) => eq_trans Vec (sum one N + (T (at' one N)) (psi N)) (0 + 0) 0 (eq_map2 Vec Vec Vec (y. z. y + z) (sum one N) 0 ((T (at' one N)) (psi N)) 0 (h (succ j) (eq_trans Nat n (nadd (succ N) j) (succ (nadd N j)) e (nadd_succ_left N j)))
+      (one_line_missing E M Phi c rpart ipart join p i u i0 i1 psi g hg n N (transport Nat (m. (unitLevel Reals m) N =_R 0_R) (nadd (succ N) j) n (eq_sym Nat n (nadd (succ N) j) e) ((only_at_before Reals N) j)) (psi N))) (gzero_left (vectors E) 0))) N) ;
+Schema one_line_sum : sum one (succ n) = (T g) (psi n) :=
+  (eq_trans Vec (sum one n + (T (at' one n)) (psi n)) (0 + (T g) (psi n)) ((T g) (psi n)) (eq_map2 Vec Vec Vec (y. z. y + z) (sum one n) 0 ((T (at' one n)) (psi n)) ((T g) (psi n)) ((one_line_sum_before E M Phi c rpart ipart join p i u i0 i1 psi g hg n n) zero (refl n))
+      (eq_trans Vec ((T (at' one n)) (psi n)) (complex ((unitLevel Reals n) n) \Scaling (T g) (psi n)) ((T g) (psi n)) (one_line_value E M Phi c rpart ipart join p i u i0 i1 psi g hg n n (psi n)) (eq_trans Vec (complex ((unitLevel Reals n) n) \Scaling (T g) (psi n)) (complex 1_R \Scaling (T g) (psi n)) ((T g) (psi n)) (eq_map Real Vec (z. complex z \Scaling (T g) (psi n)) ((unitLevel Reals n) n) 1_R (only_at_itself Reals n)) (scale_one E ((T g) (psi n))))))
+    (gzero_left (vectors E) ((T g) (psi n)))) ;
+Schema one_line_image : Image one ((T g) (psi n)) :=
+  (image_intro E M Phi c rpart ipart join p i u i0 i1 psi one (fn (k : Nat) => one_line_good E M Phi c rpart ipart join p i u i0 i1 psi g hg n k) (succ n)
+    (nothing_intro E M Phi c rpart ipart join p i u i0 i1 psi one (succ n) (fn (k : Nat) (a : IsAfter (succ n) k) (r : Real) => exists_elim (j. e. eq_trans Complex (complex ((unitLevel Reals n) k) *_C g r) (0_C *_C g r) 0_C (eq_map Complex Complex (z. z *_C g r) (complex ((unitLevel Reals n) k)) 0_C
+      (eq_trans Complex (complex ((unitLevel Reals n) k)) (complex 0_R) 0_C (eq_map Real Complex (z. complex z) ((unitLevel Reals n) k) 0_R (transport Nat (m. (unitLevel Reals n) m =_R 0_R) (nadd (succ n) j) k (eq_sym Nat k (nadd (succ n) j) e) ((only_at_after Reals n) j))) (creal_zero E))) (ring_zero_mul (cf_ring (field_of E)) (g r))) a))
+    ((T g) (psi n)) (eq_sym Vec (sum one (succ n)) ((T g) (psi n)) (one_line_sum E M Phi c rpart ipart join p i u i0 i1 psi g hg n))) ;
+End ;
+Schema function_vectors_reached (n : Nat) (S : Op) (a : IsFun S) : IsReached (S (psi n)) :=
+  (exists_elim (g. h. transport Vec (v. IsReached v) ((T g) (psi n)) (S (psi n)) (eq_sym Vec (S (psi n)) ((T g) (psi n)) ((snd h) (psi n))) (exists_intro (f. Image f ((T g) (psi n))) (fn (x : NR) => complex ((unitLevel Reals n) (fst x)) *_C g (snd x)) (one_line_image E M Phi c rpart ipart join p i u i0 i1 psi g (fst h) n))) a) ;
+Schema reached_difference (v w : Vec) (a : IsReached v) (b : IsReached w) : IsReached (vsub E v w) :=
+  (exists_elim (f. h. exists_elim (g. k. exists_intro (d. Image d (vsub E v w)) (fn (x : NR) => f x +_C (-_C (g x))) (image_difference E M Phi c rpart ipart join p i u i0 i1 psi f g v w h k)) b) a) ;
+Schema reached_multiple (z : Complex) (v : Vec) (a : IsReached v) : IsReached (z \Scaling v) := (exists_elim (f. h. exists_intro (d. Image d (z \Scaling v)) (fn (x : NR) => z *_C f x) (sum_image_multiple E M Phi c rpart ipart join p i u i0 i1 psi z f v h)) a) ;
+Schema reached_nothing : IsReached 0 :=
+  proof
+    let v := (psi zero)
+    have a : IsReached v by function_vectors_reached E M Phi c rpart ipart join p i u i0 i1 psi zero (fn (x : Vec) => x) (function_operators_one E M Phi c rpart ipart join p i u i0 i1)
+    show IsReached 0 by transport Vec (z. IsReached z) (vsub E v v) 0 (group_neg_right (vectors E) v) (reached_difference E M Phi c rpart ipart join p i u i0 i1 psi v v a a)
+  qed ;
+Schema reached_subspace : SubspaceOf E IsReached :=
+  (pair (z. (And (d : ClosedSub (vectors E) IsReached) * (Forall (z : Complex) (x : Vec) (q : IsReached x) -> IsReached (z \Scaling x)))) (reached_nothing E M Phi c rpart ipart join p i u i0 i1 psi)
+    (pair (d. (Forall (z : Complex) (x : Vec) (q : IsReached x) -> IsReached (z \Scaling x))) (fn (x y : Vec) (q : IsReached x) (q' : IsReached y) => reached_difference E M Phi c rpart ipart join p i u i0 i1 psi x y q q')
+      (fn (z : Complex) (x : Vec) (q : IsReached x) => reached_multiple E M Phi c rpart ipart join p i u i0 i1 psi z x q))) ;
+# See the head of the file.
+Schema images_dense (em : ExcludedMiddle) (h : HilbertSpace E) (ra : GeneratesAll E M Phi c rpart ipart join p i u i0 i1 psi) : IsDense E IsReached :=
+  (fn (x : Vec) => (snd (closure_double_perp em E h IsReached (reached_subspace E M Phi c rpart ipart join p i u i0 i1 psi))) x (fn (w : Vec) (k : (PerpOf E IsReached) w) =>
+    eq_trans Complex (inner x w) (inner x 0) 0_C (eq_map Vec Complex (z. inner x z) w 0 (ra w (fn (n : Nat) (S : Op) (a : IsFun S) => (k (S (psi n))) (function_vectors_reached E M Phi c rpart ipart join p i u i0 i1 psi n S a)))) (right_nothing E x))) ;
+End ;

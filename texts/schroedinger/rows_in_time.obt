@@ -1,0 +1,50 @@
+# texts/schroedinger/rows_in_time.obt
+# Functions of the time t > 0 and the place y that are continuous in both together (ContinuousAfterStart, texts/integration/later_measurable.obt), for a family of vectors kk(t, y):
+#   damped_after_start   if h(t, y) is such a function, then so is e^(-Mt) h(t, y)
+#   rows_value_after_start   y -> <kk(t, y), x> is one, if kk is continuous in t and y together
+#   kernel_after_start   u -> p(t, u, y) is one for each y, if p is continuous in t, u and y together
+# They are the premises of texts/integration/kernel_over_times.obt for the kernel of the resolvent in chapter 6 of the author's thesis on Schroedinger operators (#19).
+use "resolvent_kernel.obt";
+use "../integration/later_measurable.obt";
+
+Section (K : OrderedField) (M : (rel (ring K))) (dm : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (im : IsDecay K M dm) (F : NormedSpace K) ;
+open normed_signs K ;
+Schema damped_product_step (a a1 b b1 r e : Scalar) (a0 : 0 <= a) (a2 : a <= 1) (h : |b - b1| <= half * e) (k : |a - a1| <= r) (l : |b1| * r <= half * e) : |a * b - a1 * b1| <= e :=
+  (calc |a * b - a1 * b1| = |a * (b - b1) + (a - a1) * b1| by algebra <= |a * (b - b1)| + |(a - a1) * b1| by fabs_triangle
+    <= half * e + half * e by fle_add_both
+      (fle_trans
+        (transport (z. z <= 1 * |b - b1|)
+          (eq_trans (eq_map (z. z * |b - b1|) (eq_sym (fabs_of_nonneg a0))) (eq_sym (fabs_mul a (b - b1))))
+          (fmul_le_right fabs_nonneg a2))
+        (transport (z. z <= half * e) (calc |b - b1| = 1 * |b - b1| by algebra) h))
+      (fle_trans
+        (fle_eq (eq_trans (calc |b1| * |a - a1| = |a - a1| * |b1| by algebra) (eq_sym fabs_mul)) refl
+          (fmul_le (fabs_nonneg b1) k)) l)
+    = e by fhalf_sum) ;
+Schema damped_after_start (h : (Pi (t : Scalar) -> NumFun K (Vec F))) (c : ContinuousAfterStart K F h) : ContinuousAfterStart K F (fn (t : Scalar) (y : Vec F) => dm (|t|) * (h t) y) :=
+  (fn (t1 : Scalar) (p0 : 0 < t1) (y1 : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (r1. o1. (exists_elim (r2. o2. (exists_elim (r3. o3. (exists_elim (r. m.
+      (exists_intro r
+        (both (fst m)
+          (fn (t : Scalar) (y : Vec F) (l : |t - t1| < r) (l' : |y -_F y1|_F < r) => (damped_product_step im F (fst (fst ((fst (snd im)) (|t|) fabs_nonneg))) (snd ((fst (snd im)) (|t|) fabs_nonneg))
+            ((snd o1) t y (flt_le_trans l (fst (snd m))) (flt_le_trans l' (fst (snd m))))
+            (fle_trans ((damp_size_slope im) t t1) (fle_trans (fmul_le (damp_rate_nonneg im) (fle_trans (fst l) (snd (snd m)))) (snd o3)))
+            (snd o2)))))) (smaller_above (fst o1) (fst o3)))) (short_enough (damp_rate_nonneg im) (fst o2))))
+      (short_enough (fabs_nonneg ((h t1) y1)) (fhalf_of_pos e0)))) (c t1 p0 y1 (half * e) (fhalf_of_pos e0)))) ;
+Schema kernel_after_start (P : (Pi (t : Scalar) (u y : Vec F) -> Scalar)) (c : (Forall (t1 : Scalar) (p0 : 0 < t1) (x1 y1 : Vec F) (e : Scalar) (e0 : 0 < e) -> (Exists (c : Scalar) * Both (0 < c) (Forall (t : Scalar) (x y : Vec F) (h1 : |t - t1| < c) (h2 : |x -_F x1|_F < c) (h3 : |y -_F y1|_F < c) -> |((P t) x) y - ((P t1) x1) y1| <= e))))
+    (y : Vec F) : ContinuousAfterStart K F (fn (t : Scalar) (u : Vec F) => ((P t) u) y) :=
+  (fn (t1 : Scalar) (p0 : 0 < t1) (x1 : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. o. (exists_intro r
+    (both (fst o)
+      (fn (t : Scalar) (u : Vec F) (l : |t - t1| < r) (l' : |u -_F x1|_F < r) => ((snd o) t u y l l' (fle_lt_trans (fle_of_eq self_distance) (fst o))))))) (c t1 p0 x1 y e e0))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : (InnerProductOfNorm K E (x. y. g x y))) (F : NormedSpace K) (kk : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E)))) ;
+open normed_signs K ;
+Schema rows_value_after_start (c : (Forall (t1 : Scalar) (p0 : 0 < t1) (x1 : Vec F) (e : Scalar) (e0 : 0 < e) -> (Exists (c : Scalar) * Both (0 < c) (Forall (t : Scalar) (x : Vec F) (h : |t - t1| < c) (k : |x -_F x1|_F < c) -> IsNear K E e ((kk t) x) ((kk t1) x1))))) (x : Vec E)
+    : ContinuousAfterStart K F (fn (t : Scalar) (y : Vec F) => g ((kk t) y) x) :=
+  (fn (t1 : Scalar) (p0 : 0 < t1) (y1 : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (q. n. (exists_elim (r. o. (exists_intro r
+      (both (fst o)
+        (fn (t : Scalar) (y : Vec F) (l : |t - t1| < r) (l' : |y -_F y1|_F < r) => (fle_trans
+          (transport (z. |z| <= |(kk t) y -_E (kk t1) y1|_E * |x|_E) (form_left_gap ig ((kk t) y) ((kk t1) y1) x) (form_abs_below ig))
+          (fle_trans (fmul_le_right norm_nonneg ((snd o) t y l l'))
+            (transport (z. z <= e) (calc |x|_E * q = q * |x|_E by algebra) (snd n)))))))) (c t1 p0 y1 q (fst n)))) (short_enough (norm_nonneg x) e0))) ;
+End ;

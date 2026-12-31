@@ -6,66 +6,146 @@ use "real_numbers.obt";
 use "cuts_of_elements.obt";
 use "field_embedding.obt";
 
+Section (K : OrderedField) (T : prop) (h : (EqualityPremises T)) ;
+open scalar_signs K ;
+
 # ---- the cuts of the elements c >= 0 of K ----
 
-Schema below_sums (K : OrderedField) (T : prop) (h : (EqualityPremises T))
-    : (SumsKept K (Cut K T) (x. y. (cutAdd K T h x y)) (q. (cutBelow K T h q))) :=
-  (fn (c : (rel (ring K))) => (fn (d : (rel (ring K))) => (fn (n : (fle K (rzero (ring K)) c)) => (fn (m : (fle K (rzero (ring K)) d)) => (cut_of_add K T h c d n m))))) ;
+Schema below_sums : SumsKept K (Cut K T) (x. y. cutAdd K T h x y) (q. cutBelow K T h q) :=
+  (fn (c d : Scalar) (n : 0 <= c) (m : 0 <= d) => cut_of_add K T h c d n m) ;
 
-Schema below_products (K : OrderedField) (T : prop) (h : (EqualityPremises T))
-    : (ProductsKept K (Cut K T) (x. y. (cutMul K T h x y)) (q. (cutBelow K T h q))) :=
-  (fn (c : (rel (ring K))) => (fn (d : (rel (ring K))) => (fn (n : (fle K (rzero (ring K)) c)) => (fn (m : (fle K (rzero (ring K)) d)) => (cut_of_mul K T h c d n m))))) ;
+Schema below_products : ProductsKept K (Cut K T) (x. y. cutMul K T h x y) (q. cutBelow K T h q) :=
+  (fn (c d : Scalar) (n : 0 <= c) (m : 0 <= d) => cut_of_mul K T h c d n m) ;
 
-Schema below_positive (K : OrderedField) (T : prop) (h : (EqualityPremises T))
-    : (PositiveKept K (Cut K T) (cutZero K T h) (q. (cutBelow K T h q))) :=
-  (fn (c : (rel (ring K))) => (fn (p : (flt K (rzero (ring K)) c)) => (cut_of_positive K T h c p))) ;
+Schema below_positive : PositiveKept K (Cut K T) (cutZero K T h) (q. cutBelow K T h q) :=
+  (fn (c : Scalar) (p : 0 < c) => cut_of_positive K T h c p) ;
 
-Schema below_operations (K : OrderedField) (T : prop) (h : (EqualityPremises T))
-    : (OperationsKept K (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutMul K T h x y)) (cutZero K T h) (cutOne K T h) (q. (cutBelow K T h q))) :=
-  (both (Both (SumsKept K (Cut K T) (x. y. (cutAdd K T h x y)) (q. (cutBelow K T h q))) (ProductsKept K (Cut K T) (x. y. (cutMul K T h x y)) (q. (cutBelow K T h q)))) (Both (Both (Id (Cut K T) (cutBelow K T h (rzero (ring K))) (cutZero K T h)) (Id (Cut K T) (cutBelow K T h (rone (ring K))) (cutOne K T h))) (PositiveKept K (Cut K T) (cutZero K T h) (q. (cutBelow K T h q))))
-    (both (SumsKept K (Cut K T) (x. y. (cutAdd K T h x y)) (q. (cutBelow K T h q))) (ProductsKept K (Cut K T) (x. y. (cutMul K T h x y)) (q. (cutBelow K T h q))) (below_sums K T h) (below_products K T h))
-    (both (Both (Id (Cut K T) (cutBelow K T h (rzero (ring K))) (cutZero K T h)) (Id (Cut K T) (cutBelow K T h (rone (ring K))) (cutOne K T h))) (PositiveKept K (Cut K T) (cutZero K T h) (q. (cutBelow K T h q))) (both (Id (Cut K T) (cutBelow K T h (rzero (ring K))) (cutZero K T h)) (Id (Cut K T) (cutBelow K T h (rone (ring K))) (cutOne K T h)) (refl (cutZero K T h)) (refl (cutOne K T h))) (below_positive K T h))) ;
+Schema below_operations
+    : OperationsKept K (Cut K T) (x. y. cutAdd K T h x y) (x. y. cutMul K T h x y) (cutZero K T h) (cutOne K T h) (q. cutBelow K T h q) :=
+  proof show (Both (Both
+      (SumsKept K (Cut K T) (x. y. cutAdd K T h x y) (q. cutBelow K T h q))
+      (ProductsKept K (Cut K T) (x. y. cutMul K T h x y) (q. cutBelow K T h q))) (Both
+      (Both
+        (Id (Cut K T) (cutBelow K T h 0) (cutZero K T h))
+        (Id (Cut K T) (cutBelow K T h 1) (cutOne K T h)))
+      (PositiveKept K (Cut K T) (cutZero K T h) (q. cutBelow K T h q))))
+ by (both
+      (SumsKept K (Cut K T) (x. y. cutAdd K T h x y) (q. cutBelow K T h q))
+      (ProductsKept K (Cut K T) (x. y. cutMul K T h x y) (q. cutBelow K T h q))
+      (below_sums K T h)
+      (below_products K T h))
+ and (both
+        (Id (Cut K T) (cutBelow K T h 0) (cutZero K T h))
+        (Id (Cut K T) (cutBelow K T h 1) (cutOne K T h))
+        (refl (cutZero K T h))
+        (refl (cutOne K T h)))
+ and (below_positive K T h) qed ;
 
-Schema below_facts (em : ExcludedMiddle) (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (ar : (Archimedean K))
-    : (EmbeddingFacts K (cutNumbers em K T h ar) (q. (cutBelow K T h q))) :=
-  (facts_of_operations K (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutMul K T h x y)) (x. y. (cutSub K T h x y)) (x. (cutInv em K T h x)) (cutZero K T h) (cutOne K T h) (q. (cutBelow K T h q)) (cut_add_laws em K T h ar) (cut_mul_laws K T h) (cut_inv_laws em K T h ar) (below_operations K T h)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (ar : (Archimedean K)) ;
+open scalar_signs K ;
+
+Schema below_facts : EmbeddingFacts K (cutNumbers em K T h ar) (q. cutBelow K T h q) :=
+  (facts_of_operations K (Cut K T) (x. y. cutAdd K T h x y) (x. y. cutMul K T h x y)
+    (x. y. cutSub K T h x y)
+    (x. cutInv em K T h x)
+    (cutZero K T h)
+    (cutOne K T h)
+    (q. cutBelow K T h q)
+    (cut_add_laws em K T h ar)
+    (cut_mul_laws K T h)
+    (cut_inv_laws em K T h ar)
+    (below_operations K T h)) ;
 
 # ---- between two cuts ----
 
 # if y is not below x, there are elements of K between x and y
-Schema below_interpolates (em : ExcludedMiddle) (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (ar : (Archimedean K))
-    : (Interpolates K (Cut K T) (x. y. (CutBelow K T h x y)) (q. (cutBelow K T h q))) :=
-  (fn (x : (Cut K T)) => (fn (y : (Cut K T)) => (fn (n : (Not (CutBelow K T h y x))) =>
-    (exists_elim (q. e. (exists_elim (r. k. (exists_intro (q. (Exists (r : (rel (ring K))) * (Both (Both (fle K (rzero (ring K)) q) (flt K q r)) (Both (CutBelow K T h x (cutBelow K T h q)) (CutBelow K T h (cutBelow K T h r) y))))) q (exists_intro (r. (Both (Both (fle K (rzero (ring K)) q) (flt K q r)) (Both (CutBelow K T h x (cutBelow K T h q)) (CutBelow K T h (cutBelow K T h r) y)))) r
-      (both (Both (fle K (rzero (ring K)) q) (flt K q r)) (Both (CutBelow K T h x (cutBelow K T h q)) (CutBelow K T h (cutBelow K T h r) y)) (fst k)
-        (both (CutBelow K T h x (cutBelow K T h q)) (CutBelow K T h (cutBelow K T h r) y)
-          (cut_below_of_le em K T h ar x (cutBelow K T h q) (fst (snd k))) (cut_below_of_le em K T h ar (cutBelow K T h r) y (snd (snd k)))))))) e))
-      (cut_elements_between em K T h x y (fn (l : (CutLe K T y x)) => (n (cut_below_of_le em K T h ar y x l)))))))) ;
+Schema below_interpolates : Interpolates K (Cut K T) (x. y. CutBelow K T h x y) (q. cutBelow K T h q) :=
+  (fn (x y : Cut K T) (n : Not (CutBelow K T h y x)) =>
+    (exists_elim
+      (q. e. (exists_elim
+          (r. k. (exists_intro
+              (q. (Exists (r : Scalar) *
+                  (Both (Both (0 <= q) (q < r))
+                    (Both (CutBelow K T h x (cutBelow K T h q)) (CutBelow K T h (cutBelow K T h r) y)))))
+              q
+              (exists_intro
+                (r. (Both (Both (0 <= q) (q < r))
+                    (Both (CutBelow K T h x (cutBelow K T h q)) (CutBelow K T h (cutBelow K T h r) y))))
+                r
+                (proof show (Both (Both (0 <= q) (q < r)) (Both (CutBelow K T h x (cutBelow K T h q)) (CutBelow K T h (cutBelow K T h r) y)))
+ by (fst k)
+ and (cut_below_of_le em K T h ar x (cutBelow K T h q) (fst (snd k)))
+ and (cut_below_of_le em K T h ar (cutBelow K T h r) y (snd (snd k))) qed))))
+          e))
+      (cut_elements_between em K T h x y (fn (l : CutLe K T y x) => n (cut_below_of_le em K T h ar y x l))))) ;
 
-Schema below_dense (em : ExcludedMiddle) (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (ar : (Archimedean K))
-    : (Interpolates K (numCarrier (cutNumbers em K T h ar)) (x. y. (numLe (cutNumbers em K T h ar) x y)) (q. (cutBelow K T h q))) :=
-  (interpolation_of_operations K (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutMul K T h x y)) (x. y. (cutSub K T h x y)) (x. (cutInv em K T h x)) (cutZero K T h) (cutOne K T h) (q. (cutBelow K T h q)) (cut_add_laws em K T h ar) (cut_mul_laws K T h) (cut_inv_laws em K T h ar) (below_interpolates em K T h ar)) ;
+Schema below_dense
+    : Interpolates K (numCarrier (cutNumbers em K T h ar)) (x. y. numLe (cutNumbers em K T h ar) x y) (q. cutBelow K T h q) :=
+  (interpolation_of_operations K (Cut K T) (x. y. cutAdd K T h x y) (x. y. cutMul K T h x y)
+    (x. y. cutSub K T h x y)
+    (x. cutInv em K T h x)
+    (cutZero K T h)
+    (cutOne K T h)
+    (q. cutBelow K T h q)
+    (cut_add_laws em K T h ar)
+    (cut_mul_laws K T h)
+    (cut_inv_laws em K T h ar)
+    (below_interpolates em K T h ar)) ;
 
 # ---- K among the differences of its cuts ----
 
 # The element q of the Archimedean ordered field K as an element of the complete field of the differences of its cuts.
 # Example: K the rational numbers and q = -3: the difference of the cuts of 0 and 3.
-abbrevTerm cutImage (em : ExcludedMiddle) (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (ar : (Archimedean K)) (q : (rel (ring K))) : (rel (ring (field (cutField em K T h ar)))) :=
-  (embedComplete (snd (snd h)) K (cutNumbers em K T h ar) (q. (cutBelow K T h q)) (suprema_of_operations (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutMul K T h x y)) (x. y. (cutSub K T h x y)) (x. (cutInv em K T h x)) (cutZero K T h) (cutOne K T h) (cut_add_laws em K T h ar) (cut_mul_laws K T h) (cut_inv_laws em K T h ar) (cut_family_suprema em K T h ar)) q) ;
+abbrevTerm cutImage (q : Scalar) : rel (ring (field (cutField em K T h ar))) :=
+  (embedComplete (snd (snd h)) K (cutNumbers em K T h ar) (q. cutBelow K T h q)
+    (suprema_of_operations (Cut K T) (x. y. cutAdd K T h x y) (x. y. cutMul K T h x y)
+      (x. y. cutSub K T h x y)
+      (x. cutInv em K T h x)
+      (cutZero K T h)
+      (cutOne K T h)
+      (cut_add_laws em K T h ar)
+      (cut_mul_laws K T h)
+      (cut_inv_laws em K T h ar)
+      (cut_family_suprema em K T h ar))
+    q) ;
 
-Schema cut_image_embedding (em : ExcludedMiddle) (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (ar : (Archimedean K))
-    : (FieldEmbedding K (field (cutField em K T h ar)) (q. (cutImage em K T h ar q))) :=
-  (embed_complete_embedding (snd (snd h)) K (cutNumbers em K T h ar) (q. (cutBelow K T h q)) (suprema_of_operations (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutMul K T h x y)) (x. y. (cutSub K T h x y)) (x. (cutInv em K T h x)) (cutZero K T h) (cutOne K T h) (cut_add_laws em K T h ar) (cut_mul_laws K T h) (cut_inv_laws em K T h ar) (cut_family_suprema em K T h ar)) (below_facts em K T h ar)) ;
+Schema cut_image_embedding : FieldEmbedding K (field (cutField em K T h ar)) (q. cutImage em K T h ar q) :=
+  (embed_complete_embedding (snd (snd h)) K (cutNumbers em K T h ar) (q. cutBelow K T h q)
+    (suprema_of_operations (Cut K T) (x. y. cutAdd K T h x y) (x. y. cutMul K T h x y)
+      (x. y. cutSub K T h x y)
+      (x. cutInv em K T h x)
+      (cutZero K T h)
+      (cutOne K T h)
+      (cut_add_laws em K T h ar)
+      (cut_mul_laws K T h)
+      (cut_inv_laws em K T h ar)
+      (cut_family_suprema em K T h ar))
+    (below_facts em K T h ar)) ;
 
-Schema cut_image_dense (em : ExcludedMiddle) (K : OrderedField) (T : prop) (h : (EqualityPremises T)) (ar : (Archimedean K))
-    : (DenseImage K (field (cutField em K T h ar)) (q. (cutImage em K T h ar q))) :=
-  (embed_complete_dense (snd (snd h)) K (cutNumbers em K T h ar) (q. (cutBelow K T h q)) (suprema_of_operations (Cut K T) (x. y. (cutAdd K T h x y)) (x. y. (cutMul K T h x y)) (x. y. (cutSub K T h x y)) (x. (cutInv em K T h x)) (cutZero K T h) (cutOne K T h) (cut_add_laws em K T h ar) (cut_mul_laws K T h) (cut_inv_laws em K T h ar) (cut_family_suprema em K T h ar)) (below_facts em K T h ar) (below_dense em K T h ar)) ;
+Schema cut_image_dense : DenseImage K (field (cutField em K T h ar)) (q. cutImage em K T h ar q) :=
+  (embed_complete_dense (snd (snd h)) K (cutNumbers em K T h ar) (q. cutBelow K T h q)
+    (suprema_of_operations (Cut K T) (x. y. cutAdd K T h x y) (x. y. cutMul K T h x y)
+      (x. y. cutSub K T h x y)
+      (x. cutInv em K T h x)
+      (cutZero K T h)
+      (cutOne K T h)
+      (cut_add_laws em K T h ar)
+      (cut_mul_laws K T h)
+      (cut_inv_laws em K T h ar)
+      (cut_family_suprema em K T h ar))
+    (below_facts em K T h ar)
+    (below_dense em K T h ar)) ;
+
+End ;
 
 # ---- the rational numbers among the real numbers ----
 
 # The rational number q as a real number.
 # Example: q = 1/2: the real number 1/2. The map keeps sums, products and the order.
-abbrevTerm ratReal (T : prop) (h : (RealPremises T)) (q : (rel (ring ratField))) : (rel (ring (realField T h))) := (cutImage (snd h) ratField T (fst h) rat_archimedean q) ;
+abbrevTerm ratReal (T : prop) (h : (RealPremises T)) (q : (rel (ring ratField))) : (rel (ring (realField T h))) :=
+  (cutImage (snd h) ratField T (fst h) rat_archimedean q) ;
 
 # ratReal keeps 1, sums, products and the order
 Schema rat_real_embedding (T : prop) (h : (RealPremises T))

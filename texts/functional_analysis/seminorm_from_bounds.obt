@@ -1,0 +1,25 @@
+# texts/functional_analysis/seminorm_from_bounds.obt
+# A function q >= 0 on a vector space is a seminorm, if q (x + y) <= q x + q y and q (c x) <= |c| q x: the other inequality follows with 1/c.
+use "seminorm_family.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) ;
+open normed_signs K ;
+open groups_signs ;
+Schema multiple_taken_back (c : Scalar) (c0 : c ≠ 0) (x : el V) : m (inv c) (m c x) =_V x :=
+  (eq_trans (el V) (m (inv c) (m c x)) (m (inv c * c) x) x (eq_sym (el V) (m (inv c * c) x) (m (inv c) (m c x)) ((((fst (snd vl)) (inv c)) c) x))
+    (eq_trans (el V) (m (inv c * c) x) (m 1 x) x (eq_map Scalar (el V) (z. m z x) (inv c * c) 1 (finv_left K c c0)) ((snd (snd vl)) x))) ;
+Section (q : SizeOn K V m) (q0 : (Forall (x : el V) -> 0 <= q x)) (b : (Forall (c : Scalar) (x : el V) -> q (m c x) <= |c| * q x)) ;
+Schema scaled_size_above (c : Scalar) (x : el V) : |c| * q x <= q (m c x) :=
+  (or_elim (c = 0) (c ≠ 0) (|c| * q x <= q (m c x))
+    (e. calc |c| * q x = |0| * q x by e at c = 0 * q x by fabs_zero K = 0 by algebra <= q (m c x) by q0 (m c x))
+    (c0. calc |c| * q x = |c| * q (m (inv c) (m c x)) by eq_map (el V) Scalar (z. q z) x (m (inv c) (m c x))
+      (eq_sym (el V) (m (inv c) (m c x)) x (multiple_taken_back K V m vl c c0 x)) at q x
+      <= |c| * (|inv c| * q (m c x)) by fmul_le K (q (m (inv c) (m c x))) (|inv c| * q (m c x)) (|c|) (fabs_nonneg K c) ((b (inv c)) (m c x))
+      = |c| * |inv c| * q (m c x) by algebra = |c * inv c| * q (m c x) by sym fabs_mul K c (inv c) = |1| * q (m c x) by finv_right K c c0 at c * inv c
+      = 1 * q (m c x) by fabs_of_nonneg K 1 (fst (fzero_lt_one K)) at |1| = q (m c x) by algebra)
+    (feq_or_ne K c 0)) ;
+Schema seminorm_from_bounds (a : (Forall (x y : el V) -> q (x +_V y) <= q x + q y)) : IsSeminorm K V m q :=
+  (both (NormOfSum K V (x. q x)) (NormOfMultiple K V (c. x. m c x) (x. q x)) a
+    (fn (c : Scalar) (x : el V) => fle_antisym K (q (m c x)) (|c| * q x) ((b c) x) (scaled_size_above K V m vl q q0 b c x))) ;
+End ;
+End ;

@@ -1,0 +1,42 @@
+# texts/integration/point_null.obt
+# One point is a null set in F x K, and so in K^(n + 1). In K^0 it is not: there the integral of f is its value at the only point.
+#   line_point_null    the number c is a null set of the line
+#   point_null         the point x is a null set of F x K: it lies in the hyperplane of the (y, t) with t = the last coordinate of x
+#   power_point_null   the same in K^(n + 1)
+use "null_slices.obt";
+use "integral_over_times.obt";
+use "power_translation.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let LineBump := (fn (f : NumFun K Scalar) => IsBump K (fieldNormed K) f) ;
+Schema shift_keeps_line (c : Scalar) : PullsBack K Scalar Scalar LineBump I LineBump I (fn (t : Scalar) => t + c) :=
+  (fn (f : NumFun K Scalar) (b : LineBump f) => (both (bump_translated b c) (line_translated em complete v b))) ;
+Schema line_point_null (c : Scalar) : IsNull K Scalar LineBump I (fn (t : Scalar) => t = c) :=
+  (null_subset (pulled_null (line_integral_laws em complete v) (shift_keeps_line em complete v (-(c))) (origin_is_null em complete v)) (fn (t : Scalar) (e : t = c) => (transport (z. z + (-(c)) = 0) (eq_sym e) (calc c + (-(c)) = 0 by algebra)))) ;
+Section (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J) (uc : AllUniqueChoice K)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (el (vecs F))))) (un : UniqueChoice Nat (rel (ring K))) (cc' : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs F)) (rel (ring K))))) ;
+let Pair := (normedProduct K F (fieldNormed K)) ;
+let Pt := (XYPairs (Vec F) Scalar) ;
+let Bump2 := (fn (f : NumFun K Pt) => IsBump K (normedProduct K F (fieldNormed K)) f) ;
+let I2 := (fn (f : NumFun K Pt) => iterated K (Vec F) Scalar J I f) ;
+Schema last_part_less (p q : Pt) : |snd p - snd q| <= |p -_Pair q|_Pair := (second_norm_le K F Line (p -_Pair q)) ;
+Schema hyperplane_closed (c : Scalar) : HasRoomOutside K Pair (fn (p : Pt) => snd p = c) :=
+  (fn (p : Pt) (n : Not (snd p = c)) => (exists_intro (|snd p - c|)
+    (both
+      (both fabs_nonneg (fn (e : 0 = |snd p - c|) => n (group_sub_zero (norm_definite K Line (snd p - c) (eq_sym e)))))
+      (fn (q : Pt) (l : |q -_Pair p|_Pair < |snd p - c|) (e : snd q = c) => ((fn (z : |snd p - c| < |snd p - c|) => (snd z) refl) (fle_lt_trans
+        (transport (z. z <= |q -_Pair p|_Pair) (eq_trans (eq_map (z. |z - snd p|) e) (norm_sub_flip K Line c (snd p)))
+          (last_part_less em complete v T uc cc un cc')) l)))))) ;
+Schema hyperplane_null (c : Scalar) : IsNull K Pt Bump2 I2 (fn (p : Pt) => snd p = c) :=
+  (null_by_slices em complete uc v T cc un cc' (hyperplane_closed em complete v T uc cc un cc') (line_point_null em complete v c)
+    (fn (t : Scalar) (n : Not (t = c)) => (null_subset (null_empty T) (fn (y : Vec F) (e : t = c) => n e)))) ;
+Schema point_null (x : Pt) : IsNull K Pt Bump2 I2 (fn (p : Pt) => (Id Pt p x)) :=
+  (null_subset (hyperplane_null em complete v T uc cc un cc' (snd x)) (fn (p : Pt) (e : (Id Pt p x)) => (eq_map (p. snd p) e))) ;
+End ;
+Schema power_point_null (n : Nat) (uc : AllUniqueChoice K) (cc : CountableChoice (Pi (i : Nat) -> NumFun K (XYPairs (rel (ring K)) (el (vecs (normedPower K n)))))) (un : UniqueChoice Nat (rel (ring K)))
+    (cc' : CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K (succ n)))))) (x : (el (vecs (normedPower K (succ n)))))
+    : IsNull K (el (vecs (normedPower K (succ n)))) (fn (f : NumFun K (el (vecs (normedPower K (succ n))))) => IsBump K (normedPower K (succ n)) f) (powerIntegral K I (succ n)) (fn (y : (el (vecs (normedPower K (succ n))))) => (Id (el (vecs (normedPower K (succ n)))) y x)) :=
+  (point_null em complete v (power_integral (line_integral_laws em complete v) n) uc cc un cc' x) ;
+End ;

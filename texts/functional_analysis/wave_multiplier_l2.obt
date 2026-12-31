@@ -1,0 +1,375 @@
+# texts/functional_analysis/wave_multiplier_l2.obt
+# The multiplications by cos(tx) and sin(tx) on L^2 of the plane, and their laws.
+#
+#   lipschitz_operator_exists     the multiplication by a bounded Lipschitz function is an operator on L^2
+#   waveAt g t        the function g(t x) of the point (x, y), for g = cos and g = sin
+#   wave_operators_exist          operators C(t) and S(t) for them, for all t at once
+# Proved for C(t) and S(t): the laws that wave_example.obt asks for, that is
+# - cosine_added, sine_added, waves_square_sum, waves_swap, cosine_none, sine_none: the laws of cosine and sine;
+# - cosine_moves_class, sine_moves_class: they multiply the classes of the functions on the plane;
+# - cosine_meets_second, sine_meets_second, cosine_meets_sign, sine_meets_sign: they commute with the translations in y and with other multiplications;
+# - cosine_turned, sine_turned: the translations in x turn them.
+use "multiplier_rules.obt" ;
+use "nelson_l2.obt" ;
+use "wave_example.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Plane := (normedProduct K (fieldNormed K) (fieldNormed K)) ;
+let Points := (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K)))) ;
+Schema first_part_shorter (x y : Points) : |fst x - fst y| <= norm Plane (nsub K Plane x y) :=
+  (transport Scalar (z. |fst x - fst y| <= z) (|fst x - fst y| + |snd x - snd y|) (norm Plane (nsub K Plane x y))
+    (eq_sym Scalar (norm Plane (nsub K Plane x y)) (|fst x - fst y| + |snd x - snd y|) (product_distance K (fieldNormed K) (fieldNormed K) y x))
+    (fle_add_nonneg K (|fst x - fst y|) (|snd x - snd y|) (fabs_nonneg K (snd x - snd y)))) ;
+Schema first_part_lipschitz (g : (Pi (x : Scalar) -> Scalar)) (L : Scalar) (L0 : 0 <= L) (a : (Forall (x y : Scalar) -> |g x - g y| <= L * |x - y|))
+  : BumpSlope K Plane (fn (x : Points) => g (fst x)) L :=
+  (fn (x y : Points) => fle_trans K (|g (fst x) - g (fst y)|) (L * |fst x - fst y|) (L * norm Plane (nsub K Plane x y)) (a (fst x) (fst y))
+    (fmul_le K (|fst x - fst y|) (norm Plane (nsub K Plane x y)) L L0 (first_part_shorter K x y))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+  (p : (HasRealParts Z rpart ipart join)) (E : NormedSpace (cf_reals Z))
+  (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E I)
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
+  (uc : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+  (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart)) (G : AbelianGroup)
+  (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart G m B Q R))
+  (V : NumFun (cf_reals Z) (el (vecs E))) (L : (rel (ring (cf_reals Z)))) (L0 : fle (cf_reals Z) (rzero (ring (cf_reals Z))) L)
+  (sl : BumpSlope (cf_reals Z) E V L) (b : (Forall (x : (el (vecs E))) -> fle (cf_reals Z) (fabs (cf_reals Z) (V x)) (rone (ring (cf_reals Z))))) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let X := (el (vecs E)) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
+open l2_signs Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart ;
+let Nowhere := (fn (x : X) => False) ;
+let null := (null_empty K X Bump I w) ;
+let mV := (lipschitz_measurable em K complete E I w cc un uc V L L0 1 sl b) ;
+let out := (fn (x : X) (t : Not (Nowhere x)) => b x) ;
+Schema lipschitz_keeps (f : Fun) (a : InL2 f) : InL2 ((mulReal Z X V) f) :=
+  (l2_multiplied_in em Z complete X Bump I w rpart ipart join p V Nowhere null cc un uc (bump_products K E) mV 1 out f a) ;
+Schema lipschitz_operator_exists (uv : (UniqueChoice (el G) (el G))) : (Exists (H : (Map G G)) * (MapsVectors Fun InL2 G R (mulReal Z X V) H)) :=
+  (multiplier_operator_exists em Z complete X Bump I w rpart ipart join p V Nowhere null cc un uc (bump_products K E) mV 1 out l G m B Q R s uv) ;
+Section (q : (SpaceLaws Z G m B Q)) (H : Map G G)
+  (j : MapsVectors (ComplexFun Z (el (vecs E))) (IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) =>
+    (IsBump (cf_reals Z) E f)) I rpart ipart) G R (mulReal Z (el (vecs E)) V) H) ;
+Schema lipschitz_operator_linear : (IsLinearOperator (mkInnerProductSpace Z G m B Q q) H) :=
+  (multiplier_operator_linear em Z complete X Bump I w rpart ipart join p V Nowhere null cc un uc (bump_products K E) mV 1 out l G m B Q R s q H j) ;
+Schema lipschitz_operator_symmetric : (Symmetric G (additive (cf_ring Z)) B H) :=
+  (multiplier_operator_symmetric em Z complete X Bump I w rpart ipart join p V Nowhere null cc un uc (bump_products K E) mV 1 out l G m B Q R s q H j) ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema unit_combination (x y : Vec) : complex 1_R \Scaling x + complex 1_R \Scaling y = x + y :=
+  (calc complex 1_R \Scaling x + complex 1_R \Scaling y = x + complex 1_R \Scaling y by scale_one E x = x + y by scale_one E y) ;
+Schema unit_difference (x y : Vec) : complex 1_R \Scaling x + complex (-_R 1_R) \Scaling y = x - y :=
+  (calc complex 1_R \Scaling x + complex (-_R 1_R) \Scaling y = x + complex (-_R 1_R) \Scaling y by scale_one E x = x + (- y) by opposite_multiple_value E y) ;
+Schema self_difference_none (x : Vec) : x - x = 0 := (calc x - x = 0 by algebra) ;
+End ;
+
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema one_from_squares (c d : Scalar) (e : d * d + c * c = 1) : 1 = 1 * (c * c) + 1 * (d * d) :=
+  (eq_sym Scalar (1 * (c * c) + 1 * (d * d)) 1 (calc 1 * (c * c) + 1 * (d * d) = d * d + c * c by algebra = 1 by e)) ;
+Schema wave_factor_grouped (c a w : Scalar) : c * (a * w) = c * a * w := (calc c * (a * w) = c * a * w by algebra) ;
+let Points := (el (vecs (normedProduct K (fieldNormed K) (fieldNormed K)))) ;
+let first := (xyPair Scalar Scalar 1 0) ;
+let second := (xyPair Scalar Scalar 0 1) ;
+let stepped a c x := (gadd (vecs (normedProduct K (fieldNormed K) (fieldNormed K))) x (scaled (normedProduct K (fieldNormed K) (fieldNormed K)) c a)) ;
+# Example: g = Co and t = 0: the function 1.
+abbrevTerm waveAt (g : (Pi (x : Scalar) -> Scalar)) : (Pi (t : Scalar) (x : Points) -> Scalar) := (fn (t : Scalar) (x : Points) => g (t * fst x)) ;
+Schema wave_after_second (g : (Pi (x : Scalar) -> Scalar)) (r t : Scalar) (x : Points) : ((waveAt K g) r) (stepped second t x) = ((waveAt K g) r) x :=
+  (eq_map Scalar Scalar (z. g (r * z)) (fst (stepped second t x)) (fst x) (second_step_value_other K x t)) ;
+Section (Co Si : (Pi (x : rel (ring K)) -> rel (ring K))) (cs : IsCosineSine K Co Si) ;
+let CV := (waveAt K Co) ;
+let SV := (waveAt K Si) ;
+Schema cosine_at_sum (a b x : Scalar) : Co ((a + b) * x) = 1 * (Co (a * x) * Co (b * x)) + (-1) * (Si (a * x) * Si (b * x)) :=
+  (calc Co ((a + b) * x) = Co (a * x + b * x) by algebra
+    = Co (a * x) * Co (b * x) - Si (a * x) * Si (b * x) by cosine_sum K Co Si cs (a * x) (b * x)
+    = 1 * (Co (a * x) * Co (b * x)) + (-1) * (Si (a * x) * Si (b * x)) by algebra) ;
+Schema sine_at_sum (a b x : Scalar) : Si ((a + b) * x) = 1 * (Si (a * x) * Co (b * x)) + 1 * (Co (a * x) * Si (b * x)) :=
+  (calc Si ((a + b) * x) = Si (a * x + b * x) by algebra
+    = Si (a * x) * Co (b * x) + Co (a * x) * Si (b * x) by sine_sum K Co Si cs (a * x) (b * x)
+    = 1 * (Si (a * x) * Co (b * x)) + 1 * (Co (a * x) * Si (b * x)) by algebra) ;
+Schema cosine_at_none (x : Scalar) : Co (0 * x) = 1 :=
+  (eq_trans Scalar (Co (0 * x)) (Co 0) 1 (eq_map Scalar Scalar (z. Co z) (0 * x) 0 (calc 0 * x = 0 by algebra)) (cosine_of_zero K Co Si cs)) ;
+Schema sine_at_none (x : Scalar) : Si (0 * x) = 1 * 1 + (-1) * 1 :=
+  (eq_trans Scalar (Si (0 * x)) 0 (1 * 1 + (-1) * 1) (eq_trans Scalar (Si (0 * x)) (Si 0) 0
+    (eq_map Scalar Scalar (z. Si z) (0 * x) 0 (calc 0 * x = 0 by algebra))
+    (sine_of_zero K Co Si cs)) (calc 0 = 1 * 1 + (-1) * 1 by algebra)) ;
+Schema cosine_on_plane (t : Scalar) (a w : (Pi (x : Scalar) -> Scalar)) (x : Points)
+  : CV t x * (onPlane K (fn (x y : Scalar) => a x * w y)) x = (onPlane K (fn (x y : Scalar) => Co (t * x) * a x * w y)) x :=
+  (wave_factor_grouped K (Co (t * fst x)) (a (fst x)) (w (snd x))) ;
+Schema sine_on_plane (t : Scalar) (a w : (Pi (x : Scalar) -> Scalar)) (x : Points)
+  : SV t x * (onPlane K (fn (x y : Scalar) => a x * w y)) x = (onPlane K (fn (x y : Scalar) => Si (t * x) * a x * w y)) x :=
+  (wave_factor_grouped K (Si (t * fst x)) (a (fst x)) (w (snd x))) ;
+Schema step_argument (r t x y : Scalar) (e : y = x + t) : r * y = t * r + r * x := (calc r * y = r * (x + t) by e = t * r + r * x by algebra) ;
+Schema cosine_at_step (r t x y : Scalar) (e : y = x + t) : Co (r * y) = Co (t * r) * Co (r * x) + (-(Si (t * r))) * Si (r * x) :=
+  (calc Co (r * y) = Co (t * r + r * x) by step_argument K Co Si cs r t x y e
+    = Co (t * r) * Co (r * x) - Si (t * r) * Si (r * x) by cosine_sum K Co Si cs (t * r) (r * x)
+    = Co (t * r) * Co (r * x) + (-(Si (t * r))) * Si (r * x) by algebra) ;
+Schema sine_at_step (r t x y : Scalar) (e : y = x + t) : Si (r * y) = Si (t * r) * Co (r * x) + Co (t * r) * Si (r * x) :=
+  (eq_trans Scalar (Si (r * y)) (Si (t * r + r * x)) (Si (t * r) * Co (r * x) + Co (t * r) * Si (r * x))
+    (eq_map Scalar Scalar (z. Si z) (r * y) (t * r + r * x) (step_argument K Co Si cs r t x y e)) (sine_sum K Co Si cs (t * r) (r * x))) ;
+Schema squares_give_one (z c d : Scalar) (h : c = Co z) (k : d = Si z) : 1 = 1 * (c * c) + 1 * (d * d) :=
+  (one_from_squares K c d (eq_trans Scalar (d * d + c * c) (Si z * Si z + c * c) 1 (eq_map Scalar Scalar (y. y * y + c * c) d (Si z) k)
+    (eq_trans Scalar (Si z * Si z + c * c) (Si z * Si z + Co z * Co z) 1 (eq_map Scalar Scalar (y. Si z * Si z + y * y) c (Co z) h)
+      (unit_circle K Co Si cs z)))) ;
+Schema wave_one_values (t : Scalar) (x : Points) : 1 = 1 * (CV t x * CV t x) + 1 * (SV t x * SV t x) :=
+  (squares_give_one K Co Si cs (t * fst x) (CV t x) (SV t x) (refl (CV t x)) (refl (SV t x))) ;
+Schema cosine_sum_values (a b : Scalar) (x : Points) : CV (a + b) x = 1 * (CV a x * CV b x) + (-1) * (SV a x * SV b x) :=
+  (cosine_at_sum K Co Si cs a b (fst x)) ;
+Schema sine_sum_values (a b : Scalar) (x : Points) : SV (a + b) x = 1 * (SV a x * CV b x) + 1 * (CV a x * SV b x) := (sine_at_sum K Co Si cs a b (fst x)) ;
+Schema cosine_step_values (r t : Scalar) (x : Points) : CV r (stepped first t x) = Co (t * r) * CV r x + (-(Si (t * r))) * SV r x :=
+  (cosine_at_step K Co Si cs r t (fst x) (fst (stepped first t x)) (first_step_value K x t)) ;
+Schema sine_step_values (r t : Scalar) (x : Points) : SV r (stepped first t x) = Si (t * r) * CV r x + Co (t * r) * SV r x :=
+  (sine_at_step K Co Si cs r t (fst x) (fst (stepped first t x)) (first_step_value K x t)) ;
+Schema cosine_product_tame (t : Scalar) (a w : (Pi (x : Scalar) -> Scalar)) (g : (Exists (M : Scalar) * IsLineGood K M a))
+  (g' : (Exists (M : Scalar) * IsLineGood K M w))
+  : IsTame K (fn (x y : Scalar) => Co (t * x) * a x * w y) :=
+  (exists_elim (L. f. good_product_tame K (fn (x : Scalar) => Co (t * x) * a x) w
+    (good_factor K L (fn (x : Scalar) => Co (t * x)) (fn (x : Scalar) => t * (-(Si (t * x)))) f a g) g')
+    (fst (wave_factors K Co Si cs t))) ;
+Schema sine_product_tame (t : Scalar) (a w : (Pi (x : Scalar) -> Scalar)) (g : (Exists (M : Scalar) * IsLineGood K M a))
+  (g' : (Exists (M : Scalar) * IsLineGood K M w))
+  : IsTame K (fn (x y : Scalar) => Si (t * x) * a x * w y) :=
+  (exists_elim (L. f. good_product_tame K (fn (x : Scalar) => Si (t * x) * a x) w
+    (good_factor K L (fn (x : Scalar) => Si (t * x)) (fn (x : Scalar) => t * Co (t * x)) f a g) g')
+    (snd (wave_factors K Co Si cs t))) ;
+End ;
+End ;
+
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+    (p : (HasRealParts Z rpart ipart join))
+  (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) ->
+    (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) I)
+    (mv : TranslationInvariant (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) I)
+    (Ar : (rel (ring (cf_reals Z)))) (area : IsPlaneArea (cf_reals Z) I Ar)
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs
+    (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
+    (uc : (UniqueChoice (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) (rel (ring (cf_reals Z)))))
+  (l : (L2Laws Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart)) (G : AbelianGroup)
+    (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) (v : (el G)) -> prop))
+    (s : (IsL2Space Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart G m B Q R))
+    (q : (SpaceLaws Z G m B Q))
+  (T : (Pi (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) -> el G))
+    (t : IsRealClassMap em Z complete (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I w rpart ipart join p
+    (bump_products (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))) l G m B Q R s T)
+  (n : (Map (vectors (mkInnerProductSpace Z G m B Q q)) (Rx (mkInnerProductSpace Z G m B Q q)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (Co Si : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (cs : IsCosineSine (cf_reals Z) Co Si) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Plane := (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) ;
+let Points := (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+  (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let PlaneMap := (Pi (x y : Scalar) -> Scalar) ;
+let Phi := (planeClass Z G T) ;
+
+let first := (xyPair Scalar Scalar 1 0) ;
+let second := (xyPair Scalar Scalar 0 1) ;
+let stepped a c x := (gadd (vecs Plane) x (scaled Plane c a)) ;
+let PM := (plane_class_map em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t) ;
+let Nm := (normedFrom Space n nq) ;
+let Fam := (Pi (c : Scalar) -> Map G G) ;
+let Along a U := (IsTranslationFamily Z Plane I rpart ipart G R a U) ;
+open l2_signs Z Points Bump I rpart ipart ;
+let Acts V H := (MapsVectors Fun InL2 G R (mulReal Z Points V) H) ;
+let pi_i z := (complex z) ;
+let CV := (waveAt K Co) ;
+let SV := (waveAt K Si) ;
+Schema cosine_factor_below_one (d : Scalar) (x : Points) : |CV d x| <= 1 :=
+  (unit_above K (Co (d * fst x)) (Si (d * fst x)) (swapped_circle K Co Si cs (d * fst x))) ;
+Schema sine_factor_below_one (d : Scalar) (x : Points) : |SV d x| <= 1 :=
+  (unit_above K (Si (d * fst x)) (Co (d * fst x)) (unit_circle K Co Si cs (d * fst x))) ;
+Schema cosine_has_slope (d : Scalar) : (Exists (L : Scalar) * Both (0 <= L) (BumpSlope K Plane (CV d) L)) :=
+  (exists_elim (L. f. exists_intro (L. Both (0 <= L) (BumpSlope K Plane (CV d) L)) L (both (0 <= L) (BumpSlope K Plane (CV d) L) (fst f)
+    (first_part_lipschitz K (fn (x : Scalar) => Co (d * x)) L (fst f) (fst (fst (snd f)))))) (fst (wave_factors K Co Si cs d))) ;
+Schema sine_has_slope (d : Scalar) : (Exists (L : Scalar) * Both (0 <= L) (BumpSlope K Plane (SV d) L)) :=
+  (exists_elim (L. f. exists_intro (L. Both (0 <= L) (BumpSlope K Plane (SV d) L)) L (both (0 <= L) (BumpSlope K Plane (SV d) L) (fst f)
+    (first_part_lipschitz K (fn (x : Scalar) => Si (d * x)) L (fst f) (fst (fst (snd f)))))) (snd (wave_factors K Co Si cs d))) ;
+Schema cosine_keeps (d : Scalar) (f : Fun) (a : InL2 f) : InL2 ((mulReal Z Points (CV d)) f) :=
+  (exists_elim (L. k. lipschitz_keeps em Z complete rpart ipart join p Plane I w cc un uc l G m B Q R s (CV d) L (fst k) (snd k)
+    (fn (x : Points) => cosine_factor_below_one em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d x) f a)
+    (cosine_has_slope em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d)) ;
+Schema sine_keeps (d : Scalar) (f : Fun) (a : InL2 f) : InL2 ((mulReal Z Points (SV d)) f) :=
+  (exists_elim (L. k. lipschitz_keeps em Z complete rpart ipart join p Plane I w cc un uc l G m B Q R s (SV d) L (fst k) (snd k)
+    (fn (x : Points) => sine_factor_below_one em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d x) f a)
+    (sine_has_slope em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d)) ;
+Schema cosine_operators_exist (uv : UniqueChoice (el G) (el G)) (ut : UniqueChoice (Sigma (y : Scalar) * (el G)) (el G))
+  : (Exists (Cq : Fam) * (Forall (d : Scalar) -> Acts (CV d) (Cq d))) :=
+  (family_operators_exist em Z complete Points Bump I w rpart ipart join p l G m B Q R s (fn (d : Scalar) => mulReal Z Points (CV d))
+    (fn (d : Scalar) (f : Fun) (a : InL2 f) => cosine_keeps em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d f a)
+    (fn (d : Scalar) => exists_elim (L. k. lipschitz_operator_exists em Z complete rpart ipart join p Plane I w cc un uc l G m B Q R s (CV d) L (fst k) (snd k)
+      (fn (x : Points) => cosine_factor_below_one em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d x) uv)
+      (cosine_has_slope em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d)) ut) ;
+Schema sine_operators_exist (uv : UniqueChoice (el G) (el G)) (ut : UniqueChoice (Sigma (y : Scalar) * (el G)) (el G))
+  : (Exists (Sq : Fam) * (Forall (d : Scalar) -> Acts (SV d) (Sq d))) :=
+  (family_operators_exist em Z complete Points Bump I w rpart ipart join p l G m B Q R s (fn (d : Scalar) => mulReal Z Points (SV d))
+    (fn (d : Scalar) (f : Fun) (a : InL2 f) => sine_keeps em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d f a)
+    (fn (d : Scalar) => exists_elim (L. k. lipschitz_operator_exists em Z complete rpart ipart join p Plane I w cc un uc l G m B Q R s (SV d) L (fst k) (snd k)
+      (fn (x : Points) => sine_factor_below_one em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d x) uv)
+      (sine_has_slope em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d)) ut) ;
+
+Schema factor_times_class (V : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))))
+  (kV : (Forall (f : Fun) (a : InL2 f) -> InL2 ((mulReal Z Points V) f))) (H : Map G G) (j : Acts V H)
+  (f g : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) (b : Bump f) (b' : Bump g)
+  (e : (Forall (x : Points) -> V x * f x = g x)) : Id (el G) (H (T f)) (T g) :=
+  (multiplied_class em Z complete Points Bump I w rpart ipart join p (bump_products K Plane) l G m B Q R s T t V H j f g b b' e
+    (kV (numbersOf Z Points f) (real_function_in em Z complete Points Bump I w rpart ipart join p (bump_products K Plane) l G m B Q R s f b))) ;
+Section (Cq Sq : (Pi (d : (rel (ring (cf_reals Z)))) -> Map G G))
+  (jC : (Forall (d : (rel (ring (cf_reals Z)))) -> MapsVectors (ComplexFun Z
+    (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))
+    (IsL2 Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart) G R
+    (mulReal Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) ((waveAt (cf_reals Z) Co) d)) (Cq d)))
+  (jS : (Forall (d : (rel (ring (cf_reals Z)))) -> MapsVectors (ComplexFun Z
+    (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))
+    (IsL2 Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart) G R
+    (mulReal Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) ((waveAt (cf_reals Z) Si) d)) (Sq d))) ;
+let mC' d := (mulReal Z Points (CV d)) ;
+let mS' d := (mulReal Z Points (SV d)) ;
+let kC d := (fn (f : Fun) (a : InL2 f) => cosine_keeps em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d f a) ;
+let kS d := (fn (f : Fun) (a : InL2 f) => sine_keeps em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d f a) ;
+let One := (complex 1) ;
+let MinusOne := (complex (-1)) ;
+let Same' := (fn (f : Fun) => f) ;
+Schema cosine_linear (d : Scalar) : IsLinearOperator Space (Cq d) :=
+  (exists_elim (L. k. lipschitz_operator_linear em Z complete rpart ipart join p Plane I w cc un uc l G m B Q R s (CV d) L (fst k) (snd k)
+    (fn (x : Points) => cosine_factor_below_one em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d x) q (Cq d)
+    (jC d)) (cosine_has_slope em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d)) ;
+Schema sine_linear (d : Scalar) : IsLinearOperator Space (Sq d) :=
+  (exists_elim (L. k. lipschitz_operator_linear em Z complete rpart ipart join p Plane I w cc un uc l G m B Q R s (SV d) L (fst k) (snd k)
+    (fn (x : Points) => sine_factor_below_one em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d x) q (Sq d) (jS d))
+    (sine_has_slope em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d)) ;
+Schema cosine_symmetric (d : Scalar) : Symmetric G (additive (cf_ring Z)) B (Cq d) :=
+  (exists_elim (L. k. lipschitz_operator_symmetric em Z complete rpart ipart join p Plane I w cc un uc l G m B Q R s (CV d) L (fst k) (snd k)
+    (fn (x : Points) => cosine_factor_below_one em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d x) q (Cq d)
+    (jC d)) (cosine_has_slope em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d)) ;
+Schema sine_symmetric (d : Scalar) : Symmetric G (additive (cf_ring Z)) B (Sq d) :=
+  (exists_elim (L. k. lipschitz_operator_symmetric em Z complete rpart ipart join p Plane I w cc un uc l G m B Q R s (SV d) L (fst k) (snd k)
+    (fn (x : Points) => sine_factor_below_one em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d x) q (Sq d) (jS d))
+    (sine_has_slope em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs d)) ;
+Schema waves_swap (d : Scalar) (v : el G) : Id (el G) ((Cq d) ((Sq d) v)) ((Sq d) ((Cq d) v)) :=
+  (orders_agree em Z complete Points Bump I w rpart ipart join p l G m B Q R s (mC' d) (mS' d) (kC d) (kS d) (Cq d) (Sq d) (jC d) (jS d)
+    (fn (f : Fun) (x : Points) => numbers_pass Z (CV d x) (SV d x) (f x)) v) ;
+Schema waves_square_sum (d : Scalar) (v : el G) : Id (el G) (gadd G ((Cq d) ((Cq d) v)) ((Sq d) ((Sq d) v))) v :=
+  (eq_trans (el G) (gadd G ((Cq d) ((Cq d) v)) ((Sq d) ((Sq d) v))) (gadd G ((m One) ((Cq d) ((Cq d) v))) ((m One) ((Sq d) ((Sq d) v)))) v
+    (eq_sym (el G) (gadd G ((m One) ((Cq d) ((Cq d) v))) ((m One) ((Sq d) ((Sq d) v)))) (gadd G ((Cq d) ((Cq d) v)) ((Sq d) ((Sq d) v)))
+      (unit_combination Space ((Cq d) ((Cq d) v)) ((Sq d) ((Sq d) v))))
+    (eq_sym (el G) v (gadd G ((m One) ((Cq d) ((Cq d) v))) ((m One) ((Sq d) ((Sq d) v))))
+      (multipliers_make_one em Z complete Points Bump I w rpart ipart join p l G m B Q R s (CV d) (CV d) (CV d) (kC d) (kC d) (kC d) (Cq d) (Cq d) (Cq d)
+        (jC d) (jC d) (jC d) (SV d) (SV d) (kS d) (kS d) (Sq d) (Sq d) (jS d) (jS d) 1 1 (fn (x : Points) => wave_one_values K Co Si cs d x) v))) ;
+Schema cosine_added (a b : Scalar) (v : el G)
+  : Id (el G) ((Cq (a + b)) v) (gadd G ((Cq a) ((Cq b) v)) (gneg G ((Sq a) ((Sq b) v)))) :=
+  (eq_trans (el G) ((Cq (a + b)) v) (gadd G ((m One) ((Cq a) ((Cq b) v))) ((m MinusOne) ((Sq a) ((Sq b) v))))
+    (gadd G ((Cq a) ((Cq b) v)) (gneg G ((Sq a) ((Sq b) v))))
+    (multipliers_combine em Z complete Points Bump I w rpart ipart join p l G m B Q R s (CV (a + b)) (CV a) (CV b) (kC (a + b)) (kC a) (kC b) (Cq (a + b))
+      (Cq a) (Cq b) (jC (a + b)) (jC a) (jC b) (SV a) (SV b) (kS a) (kS b) (Sq a) (Sq b) (jS a) (jS b) 1 (-1)
+      (fn (x : Points) => cosine_sum_values K Co Si cs a b x) v)
+    (unit_difference Space ((Cq a) ((Cq b) v)) ((Sq a) ((Sq b) v)))) ;
+Schema sine_added (a b : Scalar) (v : el G) : Id (el G) ((Sq (a + b)) v) (gadd G ((Sq a) ((Cq b) v)) ((Cq a) ((Sq b) v))) :=
+  (eq_trans (el G) ((Sq (a + b)) v) (gadd G ((m One) ((Sq a) ((Cq b) v))) ((m One) ((Cq a) ((Sq b) v)))) (gadd G ((Sq a) ((Cq b) v)) ((Cq a) ((Sq b) v)))
+    (multipliers_combine em Z complete Points Bump I w rpart ipart join p l G m B Q R s (SV (a + b)) (SV a) (CV b) (kS (a + b)) (kS a) (kC b) (Sq (a + b))
+      (Sq a) (Cq b) (jS (a + b)) (jS a) (jC b) (CV a) (SV b) (kC a) (kS b) (Cq a) (Sq b) (jC a) (jS b) 1 1
+      (fn (x : Points) => sine_sum_values K Co Si cs a b x) v)
+    (unit_combination Space ((Sq a) ((Cq b) v)) ((Cq a) ((Sq b) v)))) ;
+Schema cosine_none (v : el G) : Id (el G) ((Cq 0) v) v :=
+  (exists_elim (f. i. equal_values_equal_class em Z complete Points Bump I w rpart ipart join p l G m B Q R s (mC' 0 f) f (kC 0 f (fst i)) (fst i) ((Cq 0) v) v
+    (jC 0 f (fst i) v (snd i)) (snd i)
+    (fn (x : Points) => eq_trans Complex (complex (CV 0 x) *_Z f x) (One *_Z f x) (f x)
+      (eq_map Scalar Complex (r. complex r *_Z f x) (CV 0 x) 1 (cosine_at_none K Co Si cs (fst x))) (real_one_times em Z complete rpart ipart join p (f x))))
+    ((fst (fst s)) v)) ;
+Schema sine_none (v : el G) : Id (el G) ((Sq 0) v) (gzero G) :=
+  (exists_elim (f. i. eq_trans (el G) ((Sq 0) v) (gadd G ((m One) v) ((m MinusOne) v)) (gzero G)
+      (combined_classes em Z complete Points Bump I w rpart ipart join p l G m B Q R s One MinusOne (mS' 0 f) f f (kS 0 f (fst i)) (fst i) (fst i)
+        ((Sq 0) v) v v (jS 0 f (fst i) v (snd i)) (snd i) (snd i)
+        (fn (x : Points) => multiplied_once Z (SV 0 x) 1 1 (-1) 1 (sine_at_none K Co Si cs (fst x)) (f x)
+          (real_one_times em Z complete rpart ipart join p (f x))))
+      (eq_trans (el G) (gadd G ((m One) v) ((m MinusOne) v)) (gadd G v (gneg G v)) (gzero G) (unit_difference Space v v) (self_difference_none Space v)))
+    ((fst (fst s)) v)) ;
+let LineMap := (Pi (x : Scalar) -> Scalar) ;
+let Good a := (Exists (M : Scalar) * IsLineGood K M a) ;
+Schema cosine_moves_values (d : Scalar) (a b : LineMap) (g : Good a) (g' : Good b)
+  : Id (el G) ((Cq d) (T (onPlane K (fn (x y : Scalar) => a x * b y)))) (T (onPlane K (fn (x y : Scalar) => Co (d * x) * a x * b y))) :=
+  (factor_times_class em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs (CV d) (kC d) (Cq d) (jC d)
+    (onPlane K (fn (x y : Scalar) => a x * b y)) (onPlane K (fn (x y : Scalar) => Co (d * x) * a x * b y))
+    (tame_is_bump K (fn (x y : Scalar) => a x * b y) (good_product_tame K a b g g'))
+      (tame_is_bump K (fn (x y : Scalar) => Co (d * x) * a x * b y) (cosine_product_tame K Co Si cs d a b g g'))
+    (fn (x : Points) => cosine_on_plane K Co Si cs d a b x)) ;
+Schema cosine_moves_class (d : Scalar) (a b : LineMap) (g : Good a) (g' : Good b)
+  : Id (el G) ((Cq d) (Phi (fn (x y : Scalar) => a x * b y))) (Phi (fn (x y : Scalar) => Co (d * x) * a x * b y)) :=
+  (cosine_moves_values em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs Cq Sq jC jS d a b g g') ;
+Schema sine_moves_values (d : Scalar) (a b : LineMap) (g : Good a) (g' : Good b)
+  : Id (el G) ((Sq d) (T (onPlane K (fn (x y : Scalar) => a x * b y)))) (T (onPlane K (fn (x y : Scalar) => Si (d * x) * a x * b y))) :=
+  (factor_times_class em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs (SV d) (kS d) (Sq d) (jS d)
+    (onPlane K (fn (x y : Scalar) => a x * b y)) (onPlane K (fn (x y : Scalar) => Si (d * x) * a x * b y))
+    (tame_is_bump K (fn (x y : Scalar) => a x * b y) (good_product_tame K a b g g'))
+      (tame_is_bump K (fn (x y : Scalar) => Si (d * x) * a x * b y) (sine_product_tame K Co Si cs d a b g g'))
+    (fn (x : Points) => sine_on_plane K Co Si cs d a b x)) ;
+Schema sine_moves_class (d : Scalar) (a b : LineMap) (g : Good a) (g' : Good b)
+  : Id (el G) ((Sq d) (Phi (fn (x y : Scalar) => a x * b y))) (Phi (fn (x y : Scalar) => Si (d * x) * a x * b y)) :=
+  (sine_moves_values em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t n nq Co Si cs Cq Sq jC jS d a b g g') ;
+Section (V : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))))
+  (kV : (Forall (f : (ComplexFun Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))))
+  (a : (IsL2 Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+  (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+  (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart) f) ->
+  (IsL2 Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+  (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+  (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart)
+  ((mulReal Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) V) f)))
+  (H : Map G G) (j : MapsVectors (ComplexFun Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))
+    (IsL2 Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
+    (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart) G R
+    (mulReal Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) V) H) ;
+Schema cosine_meets_factor (d : Scalar) (v : el G) : Id (el G) (H ((Cq d) v)) ((Cq d) (H v)) :=
+  (orders_agree em Z complete Points Bump I w rpart ipart join p l G m B Q R s (mulReal Z Points V) (mC' d) kV (kC d) H (Cq d) j (jC d)
+    (fn (f : Fun) (x : Points) => numbers_pass Z (V x) (CV d x) (f x)) v) ;
+Schema sine_meets_factor (d : Scalar) (v : el G) : Id (el G) (H ((Sq d) v)) ((Sq d) (H v)) :=
+  (orders_agree em Z complete Points Bump I w rpart ipart join p l G m B Q R s (mulReal Z Points V) (mS' d) kV (kS d) H (Sq d) j (jS d)
+    (fn (f : Fun) (x : Points) => numbers_pass Z (V x) (SV d x) (f x)) v) ;
+End ;
+let pull a c := (pullBy Z Points (fn (x : Points) => stepped a c x)) ;
+let kP a c := (fn (f : Fun) (b : InL2 f) => shifted_in em Z complete rpart ipart join p Plane I w mv cc un uc G m B Q R s q l a c f b) ;
+Schema cosine_meets_second (W : Fam) (jW : Along second W) (r d : Scalar) (v : el G) : Id (el G) ((W d) ((Cq r) v)) ((Cq r) ((W d) v)) :=
+  (multiplier_meets_pull em Z complete Points Bump I w rpart ipart join p l G m B Q R s (CV r) (CV r) (CV r) (kC r) (kC r) (kC r) (Cq r) (Cq r) (Cq r) (jC r)
+    (jC r) (jC r) (fn (x : Points) => stepped second d x) (kP second d) (W d) (jW d)
+    (fn (x : Points) => wave_after_second K Co r d x) v) ;
+Schema sine_meets_second (W : Fam) (jW : Along second W) (r d : Scalar) (v : el G) : Id (el G) ((W d) ((Sq r) v)) ((Sq r) ((W d) v)) :=
+  (multiplier_meets_pull em Z complete Points Bump I w rpart ipart join p l G m B Q R s (SV r) (SV r) (SV r) (kS r) (kS r) (kS r) (Sq r) (Sq r) (Sq r) (jS r)
+    (jS r) (jS r) (fn (x : Points) => stepped second d x) (kP second d) (W d) (jW d)
+    (fn (x : Points) => wave_after_second K Si r d x) v) ;
+Schema cosine_turned (U : Fam) (jU : Along first U) (r d : Scalar) (v : el G) : Id (el G) ((U d) ((Cq r) v))
+  (gadd G ((m (complex (Co (d * r)))) ((Cq r) ((U d) v))) ((m (complex (-(Si (d * r))))) ((Sq r) ((U d) v)))) :=
+  (multiplier_turned em Z complete Points Bump I w rpart ipart join p l G m B Q R s (CV r) (CV r) (SV r) (kC r) (kC r) (kS r) (Cq r) (Cq r) (Sq r) (jC r)
+    (jC r) (jS r) (fn (x : Points) => stepped first d x) (kP first d) (U d) (jU d) (Co (d * r)) (-(Si (d * r)))
+    (fn (x : Points) => cosine_step_values K Co Si cs r d x) v) ;
+Schema sine_turned (U : Fam) (jU : Along first U) (r d : Scalar) (v : el G) : Id (el G) ((U d) ((Sq r) v))
+  (gadd G ((m (complex (Si (d * r)))) ((Cq r) ((U d) v))) ((m (complex (Co (d * r)))) ((Sq r) ((U d) v)))) :=
+  (multiplier_turned em Z complete Points Bump I w rpart ipart join p l G m B Q R s (SV r) (CV r) (SV r) (kS r) (kC r) (kS r) (Sq r) (Cq r) (Sq r) (jS r)
+    (jC r) (jS r) (fn (x : Points) => stepped first d x) (kP first d) (U d) (jU d) (Si (d * r)) (Co (d * r))
+    (fn (x : Points) => sine_step_values K Co Si cs r d x) v) ;
+End ;
+End ;

@@ -1,0 +1,153 @@
+# texts/schroedinger/gauss_in_time.obt
+# The Gaussian weight g_t(z) = a(t)^(-n) e^(-|z|^2/(4t)) on K^n, away from 0, is bounded for all t > 0 at once. Here a(t) is the integral of e^(-x^2/(4t)) and |z|^2 = z_1^2 + ... + z_n^2.
+# For the kernel of the resolvent, the integral of the heat kernel over all times, in chapter 6 of the author's thesis on Schroedinger operators (#19).
+#
+#   power_absorbed    (1 + s)^n e^(-e s) <= C for all s >= 0, where C depends on n and e > 0 only
+#   mass_from_below   a(t) >= t a(1) for t <= 1, and a(t) >= a(1) for t >= 1
+#   mass_inverse_below   so 1/a(t) <= (1 + 1/t) / a(1)
+#   gauss_bounded_in_time   g_t(z) <= C for all t > 0 and all z with |z|^2 >= D, for D > 0
+#   front_bounded_in_time   the same for a(t)^(-n) e^(-S/(4t)) and all numbers S >= D
+#
+# Proof of the first: (1 + s) e^(-e s/2) <= 1 + 2/e, and induction on n with e/2. Of the second: x = t y turns the integral of e^(-x^2/(4t)) into t times that of e^(-t y^2/4).
+# [WHY] a(t) = (4 pi t)^(1/2) is not used: the bound needs only that 1/a(t) does not grow faster than a power of 1/t.
+use "exponential_gauss.obt";
+use "gauss_separated.obt";
+use "../integration/line_scaling.obt";
+
+Section (K : OrderedField) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# (1 + s)^n e^(-e s) <= C for all s >= 0
+# Example: n = 1, e = 1 and C = 1. Counterexample: n = 1, e = 1 and C = 1/2, as the value at s = 0 is 1.
+abbrevFm AbsorbsPower (n : Nat) (e C : Scalar) := (Forall (s : Scalar) (s0 : 0 <= s) -> powered K (1 + s) 1 n * d (e * s) <= C) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema inverse_at_most (x y s : Scalar) (x0 : 0 < x) (y0 : 0 < y) (l : y <= s * x) : inv x <= s * inv y :=
+  (fle_eq K (inv y * (inv x * y)) (inv x) (inv y * s) (s * inv y)
+    (eq_trans Scalar (inv y * (inv x * y)) (inv x * (inv y * y)) (inv x) (calc inv y * (inv x * y) = inv x * (inv y * y) by algebra)
+      (eq_trans Scalar (inv x * (inv y * y)) (inv x * 1) (inv x) (eq_map Scalar Scalar (z. inv x * z) (inv y * y) 1 (finv_left K y (fpos_ne_zero K y y0))) (calc inv x * 1 = inv x by algebra)))
+    (calc inv y * s = s * inv y by algebra)
+    (fmul_le K (inv x * y) s (inv y) (fst (finv_pos K y y0))
+      (transport Scalar (z. inv x * y <= z) (inv x * (s * x)) s
+        (eq_trans Scalar (inv x * (s * x)) (s * (inv x * x)) s (calc inv x * (s * x) = s * (inv x * x) by algebra)
+          (eq_trans Scalar (s * (inv x * x)) (s * 1) s (eq_map Scalar Scalar (z. s * z) (inv x * x) 1 (finv_left K x (fpos_ne_zero K x x0))) (calc s * 1 = s by algebra)))
+        (fmul_le K y (s * x) (inv x) (fst (finv_pos K x x0)) l)))) ;
+Schema powers_multiply (x y : Scalar) (n : Nat) : powered K (x * y) 1 n = powered K x 1 n * powered K y 1 n :=
+  (nat_rec (n. powered K (x * y) 1 n = powered K x 1 n * powered K y 1 n) (calc 1 = 1 * 1 by algebra)
+    (n. h. (eq_trans Scalar ((x * y) * powered K (x * y) 1 n) ((x * y) * (powered K x 1 n * powered K y 1 n)) ((x * powered K x 1 n) * (y * powered K y 1 n)) (eq_map Scalar Scalar (z. (x * y) * z) (powered K (x * y) 1 n) (powered K x 1 n * powered K y 1 n) h)
+      (calc (x * y) * (powered K x 1 n * powered K y 1 n) = (x * powered K x 1 n) * (y * powered K y 1 n) by algebra))) n) ;
+# p q <= C f, if p <= u f, u q' <= C and q <= q'
+Schema factors_replaced (p q u f r C : Scalar) (q0 : 0 <= q) (u0 : 0 <= u) (f0 : 0 <= f) (l : p <= u * f) (k : q <= r) (h : u * r <= C) : p * q <= C * f :=
+  (fle_trans K (p * q) ((u * f) * q) (C * f) (fmul_le_right K p (u * f) q q0 l)
+    (fle_trans K ((u * f) * q) ((u * f) * r) (C * f) (fmul_le K q r (u * f) (fmul_nonneg K u f u0 f0) k)
+      (transport Scalar (y. y <= C * f) ((u * r) * f) ((u * f) * r) (calc (u * r) * f = (u * f) * r by algebra) (fmul_le_right K (u * r) C f f0 h)))) ;
+End ;
+
+Section (K : OrderedField) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
+open normed_signs K ;
+Schema bell_above_wider (k h x : Scalar) (k0 : 0 <= k) (l : k <= h) : (bell K d h) x <= (bell K d k) x :=
+  (decay_falls K d i (k * (x * x)) (h * (x * x)) (fmul_nonneg K k (x * x) k0 (fsquare_nonneg K x)) (fmul_le_right K k h (x * x) (fsquare_nonneg K x) l)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
+open normed_signs K ;
+let stepBound e := (1 + inv (half * e)) ;
+Schema step_bound_nonneg (e : Scalar) (e0 : 0 < e) : 0 <= stepBound e := (fadd_nonneg K 1 (inv (half * e)) (fst (fzero_lt_one K)) (fst (finv_pos K (half * e) (fhalf_of_pos K e e0)))) ;
+Schema one_factor_absorbed (e : Scalar) (e0 : 0 < e) (s : Scalar) (s0 : 0 <= s) : (1 + s) * d ((half * e) * s) <= stepBound e :=
+  ((fn (h0 : 0 < half * e) => ((fn (u0 : 0 <= (half * e) * s) =>
+    (fle_eq K (d ((half * e) * s) + inv (half * e) * (((half * e) * s) * d ((half * e) * s))) ((1 + s) * d ((half * e) * s)) (1 + inv (half * e) * 1) (stepBound e)
+      (eq_trans Scalar (d ((half * e) * s) + inv (half * e) * (((half * e) * s) * d ((half * e) * s))) (d ((half * e) * s) + (inv (half * e) * (half * e)) * (s * d ((half * e) * s))) ((1 + s) * d ((half * e) * s))
+        (calc d ((half * e) * s) + inv (half * e) * (((half * e) * s) * d ((half * e) * s)) = d ((half * e) * s) + (inv (half * e) * (half * e)) * (s * d ((half * e) * s)) by algebra)
+        (eq_trans Scalar (d ((half * e) * s) + (inv (half * e) * (half * e)) * (s * d ((half * e) * s))) (d ((half * e) * s) + 1 * (s * d ((half * e) * s))) ((1 + s) * d ((half * e) * s))
+          (eq_map Scalar Scalar (z. d ((half * e) * s) + z * (s * d ((half * e) * s))) (inv (half * e) * (half * e)) 1 (finv_left K (half * e) (fpos_ne_zero K (half * e) h0)))
+          (calc d ((half * e) * s) + 1 * (s * d ((half * e) * s)) = (1 + s) * d ((half * e) * s) by algebra)))
+      (calc 1 + inv (half * e) * 1 = 1 + inv (half * e) by algebra)
+      (fle_add_both K (d ((half * e) * s)) 1 (inv (half * e) * (((half * e) * s) * d ((half * e) * s))) (inv (half * e) * 1) (snd ((fst (snd i)) ((half * e) * s) u0))
+        (fmul_le K (((half * e) * s) * d ((half * e) * s)) 1 (inv (half * e)) (fst (finv_pos K (half * e) h0)) (decay_times em K complete d i ((half * e) * s) u0)))))
+    (fmul_nonneg K (half * e) s (fst h0) s0))) (fhalf_of_pos K e e0)) ;
+Schema decay_halved (e : Scalar) (e0 : 0 < e) (s : Scalar) (s0 : 0 <= s) : d (e * s) = d ((half * e) * s) * d ((half * e) * s) :=
+  ((fn (u0 : 0 <= (half * e) * s) => (eq_trans Scalar (d (e * s)) (d ((half * e) * s + (half * e) * s)) (d ((half * e) * s) * d ((half * e) * s))
+      (eq_map Scalar Scalar (z. d z) (e * s) ((half * e) * s + (half * e) * s) (eq_trans Scalar (e * s) ((half * e + half * e) * s) ((half * e) * s + (half * e) * s) (eq_map Scalar Scalar (z. z * s) e (half * e + half * e) (eq_sym Scalar (half * e + half * e) e (fhalf_sum K e))) (calc (half * e + half * e) * s = (half * e) * s + (half * e) * s by algebra)))
+      ((snd (fst i)) ((half * e) * s) ((half * e) * s) u0 u0)))
+    (fmul_nonneg K (half * e) s (fst (fhalf_of_pos K e e0)) s0)) ;
+Schema power_absorbed_step (n : Nat) (e C : Scalar) (e0 : 0 < e) (h : AbsorbsPower K d n (half * e) C) : AbsorbsPower K d (succ n) e (stepBound e * C) :=
+  (fn (s : Scalar) (s0 : 0 <= s) => (fle_eq K (((1 + s) * d ((half * e) * s)) * (powered K (1 + s) 1 n * d ((half * e) * s))) (powered K (1 + s) 1 (succ n) * d (e * s)) (stepBound e * C) (stepBound e * C)
+    (eq_trans Scalar (((1 + s) * d ((half * e) * s)) * (powered K (1 + s) 1 n * d ((half * e) * s))) (((1 + s) * powered K (1 + s) 1 n) * (d ((half * e) * s) * d ((half * e) * s))) (powered K (1 + s) 1 (succ n) * d (e * s))
+      (calc ((1 + s) * d ((half * e) * s)) * (powered K (1 + s) 1 n * d ((half * e) * s)) = ((1 + s) * powered K (1 + s) 1 n) * (d ((half * e) * s) * d ((half * e) * s)) by algebra)
+      (eq_map Scalar Scalar (z. ((1 + s) * powered K (1 + s) 1 n) * z) (d ((half * e) * s) * d ((half * e) * s)) (d (e * s)) (eq_sym Scalar (d (e * s)) (d ((half * e) * s) * d ((half * e) * s)) (decay_halved em K complete d i e e0 s s0))))
+    (refl (stepBound e * C))
+    (fle_trans K (((1 + s) * d ((half * e) * s)) * (powered K (1 + s) 1 n * d ((half * e) * s))) (stepBound e * (powered K (1 + s) 1 n * d ((half * e) * s))) (stepBound e * C)
+      (fmul_le_right K ((1 + s) * d ((half * e) * s)) (stepBound e) (powered K (1 + s) 1 n * d ((half * e) * s))
+        (fmul_nonneg K (powered K (1 + s) 1 n) (d ((half * e) * s)) (power_nonneg K (1 + s) (fadd_nonneg K 1 s (fst (fzero_lt_one K)) s0) n) (decay_nonneg K d i ((half * e) * s) (fmul_nonneg K (half * e) s (fst (fhalf_of_pos K e e0)) s0)))
+        (one_factor_absorbed em K complete d i e e0 s s0))
+      (fmul_le K (powered K (1 + s) 1 n * d ((half * e) * s)) C (stepBound e) (step_bound_nonneg em K complete d i e e0) (h s s0))))) ;
+Schema power_absorbed (n : Nat) : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (C : Scalar) * AbsorbsPower K d n e C)) :=
+  (nat_rec (n. (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (C : Scalar) * AbsorbsPower K d n e C)))
+    (fn (e : Scalar) (e0 : 0 < e) => (exists_intro (C. AbsorbsPower K d zero e C) 1 (fn (s : Scalar) (s0 : 0 <= s) => (transport Scalar (z. z <= 1) (d (e * s)) (1 * d (e * s)) (calc d (e * s) = 1 * d (e * s) by algebra) (snd ((fst (snd i)) (e * s) (fmul_nonneg K e s (fst e0) s0)))))))
+    (n. h. (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (C. o. (exists_intro (C. AbsorbsPower K d (succ n) e C) (stepBound e * C) (power_absorbed_step em K complete d i n e C e0 o))) (h (half * e) (fhalf_of_pos K e e0))))) n) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
+  (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ja : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (heatRate K t)) (a t)))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let quart := (inv (1 + 1) * inv (1 + 1)) ;
+Schema quart_positive : 0 < quart := (fmul_pos K (inv (1 + 1)) (inv (1 + 1)) (fhalf_pos K) (fhalf_pos K)) ;
+Schema rate_at_one : heatRate K 1 = quart := (eq_trans Scalar (inv 1 * quart) ((inv 1 * 1) * quart) quart (calc inv 1 * quart = (inv 1 * 1) * quart by algebra)
+  (eq_trans Scalar ((inv 1 * 1) * quart) (1 * quart) quart (eq_map Scalar Scalar (z. z * quart) (inv 1 * 1) 1 (finv_left K 1 (fpos_ne_zero K 1 (fzero_lt_one K)))) (calc 1 * quart = quart by algebra))) ;
+Schema bell_at_scaled (t : Scalar) (t0 : 0 < t) (x : Scalar) : (bell K d (heatRate K t)) (t * x) = (bell K d (t * quart)) x :=
+  (eq_map Scalar Scalar (z. d z) ((inv t * quart) * ((t * x) * (t * x))) ((t * quart) * (x * x))
+    (eq_trans Scalar ((inv t * quart) * ((t * x) * (t * x))) ((inv t * t) * ((t * quart) * (x * x))) ((t * quart) * (x * x)) (calc (inv t * quart) * ((t * x) * (t * x)) = (inv t * t) * ((t * quart) * (x * x)) by algebra)
+      (eq_trans Scalar ((inv t * t) * ((t * quart) * (x * x))) (1 * ((t * quart) * (x * x))) ((t * quart) * (x * x)) (eq_map Scalar Scalar (z. z * ((t * quart) * (x * x))) (inv t * t) 1 (finv_left K t (fpos_ne_zero K t t0))) (calc 1 * ((t * quart) * (x * x)) = (t * quart) * (x * x) by algebra)))) ;
+Schema mass_from_below_early (t : Scalar) (t0 : 0 < t) (l : t <= 1) : a 1 <= inv t * a t :=
+  (integral_is_monotone em K complete Scalar Bump I (line_integral_laws em K complete I v) (bell K d (heatRate K 1)) (a 1) (ja 1 (fzero_lt_one K)) (fn (x : Scalar) => (bell K d (heatRate K t)) (t * x)) (inv t * a t) (line_integral_scaled em K complete I v t t0 (bell K d (heatRate K t)) (a t) (ja t t0))
+    (fn (x : Scalar) => (transport Scalar (z. (bell K d (heatRate K 1)) x <= z) ((bell K d (t * quart)) x) ((bell K d (heatRate K t)) (t * x)) (eq_sym Scalar ((bell K d (heatRate K t)) (t * x)) ((bell K d (t * quart)) x) (bell_at_scaled em K complete d i I v cc un uc a ja t t0 x))
+      (bell_above_wider K d i (t * quart) (heatRate K 1) x (fmul_nonneg K t quart (fst t0) (fst (quart_positive em K complete d i I v cc un uc a ja)))
+        (transport Scalar (z. t * quart <= z) (1 * quart) (heatRate K 1) (eq_trans Scalar (1 * quart) quart (heatRate K 1) (calc 1 * quart = quart by algebra) (eq_sym Scalar (heatRate K 1) quart (rate_at_one em K complete d i I v cc un uc a ja)))
+          (fmul_le_right K t 1 quart (fst (quart_positive em K complete d i I v cc un uc a ja)) l)))))) ;
+Schema mass_from_below_late (t : Scalar) (l : 1 <= t) : a 1 <= a t :=
+  ((fn (t0 : 0 < t) => (integral_is_monotone em K complete Scalar Bump I (line_integral_laws em K complete I v) (bell K d (heatRate K 1)) (a 1) (ja 1 (fzero_lt_one K)) (bell K d (heatRate K t)) (a t) (ja t t0)
+    (fn (x : Scalar) => (bell_above_wider K d i (heatRate K t) (heatRate K 1) x (fst (heat_rate_positive K t t0)) (fmul_le_right K (inv t) (inv 1) quart (fst (quart_positive em K complete d i I v cc un uc a ja)) (inverse_falls K 1 t (fzero_lt_one K) l))))))
+    (flt_le_trans K 0 1 t (fzero_lt_one K) l)) ;
+Schema mass_at_positive (t : Scalar) (t0 : 0 < t) : 0 < a t := (bell_total_positive em K complete d i I v cc un uc (heatRate K t) (a t) (heat_rate_positive K t t0) (ja t t0)) ;
+Schema mass_from_below (t : Scalar) (t0 : 0 < t) : a 1 <= (1 + inv t) * a t :=
+  ((fn (m0 : 0 <= a t) (s0 : 0 <= inv t) => (or_elim (t <= 1) (1 <= t) (a 1 <= (1 + inv t) * a t)
+    (l. (fle_trans K (a 1) (inv t * a t) ((1 + inv t) * a t) (mass_from_below_early em K complete d i I v cc un uc a ja t t0 l)
+      (fmul_le_right K (inv t) (1 + inv t) (a t) m0 (transport Scalar (z. inv t <= z) (inv t + 1) (1 + inv t) (calc inv t + 1 = 1 + inv t by algebra) (fle_add_nonneg K (inv t) 1 (fst (fzero_lt_one K)))))))
+    (l. (fle_trans K (a 1) (a t) ((1 + inv t) * a t) (mass_from_below_late em K complete d i I v cc un uc a ja t l)
+      (transport Scalar (z. z <= (1 + inv t) * a t) (1 * a t) (a t) (calc 1 * a t = a t by algebra) (fmul_le_right K 1 (1 + inv t) (a t) m0 (fle_add_nonneg K 1 (inv t) s0)))))
+    (fle_total K t 1)))
+    (fst (mass_at_positive em K complete d i I v cc un uc a ja t t0)) (fst (finv_pos K t t0))) ;
+Schema mass_inverse_below (t : Scalar) (t0 : 0 < t) : inv (a t) <= (1 + inv t) * inv (a 1) :=
+  (inverse_at_most K (a t) (a 1) (1 + inv t) (mass_at_positive em K complete d i I v cc un uc a ja t t0) (mass_at_positive em K complete d i I v cc un uc a ja 1 (fzero_lt_one K)) (mass_from_below em K complete d i I v cc un uc a ja t t0)) ;
+Section (n : Nat) (D C : (rel (ring K))) (D0 : 0 < D) (o : AbsorbsPower K d n (quart * D) C) ;
+let S := (squaredLength K n) ;
+let gauss t := (powerWeight K (gaussWeight K d (a t) (heatRate K t)) n) ;
+let front := (powered K (inv (a 1)) 1 n) ;
+Schema mass_front_nonneg : 0 <= front := (power_nonneg K (inv (a 1)) (fst (finv_pos K (a 1) (mass_at_positive em K complete d i I v cc un uc a ja 1 (fzero_lt_one K)))) n) ;
+Schema factor_below (t : Scalar) (t0 : 0 < t) : powered K (inv (a t)) 1 n <= powered K (1 + inv t) 1 n * front :=
+  (transport Scalar (y. powered K (inv (a t)) 1 n <= y) (powered K ((1 + inv t) * inv (a 1)) 1 n) (powered K (1 + inv t) 1 n * front) (powers_multiply K (1 + inv t) (inv (a 1)) n)
+    (powers_ordered K (inv (a t)) ((1 + inv t) * inv (a 1)) (fst (finv_pos K (a t) (mass_at_positive em K complete d i I v cc un uc a ja t t0))) (mass_inverse_below em K complete d i I v cc un uc a ja t t0) n)) ;
+Schema decay_beyond (t : Scalar) (t0 : 0 < t) (S1 : Scalar) (l : D <= S1) : d (heatRate K t * S1) <= d ((quart * D) * inv t) :=
+  (decay_falls K d i ((quart * D) * inv t) (heatRate K t * S1) (fmul_nonneg K (quart * D) (inv t) (fst (fmul_pos K quart D (quart_positive em K complete d i I v cc un uc a ja) D0)) (fst (finv_pos K t t0)))
+    (transport Scalar (y. y <= heatRate K t * S1) (heatRate K t * D) ((quart * D) * inv t) (calc (inv t * quart) * D = (quart * D) * inv t by algebra) (fmul_le K D S1 (heatRate K t) (fst (heat_rate_positive K t t0)) l))) ;
+Schema front_below_constant (t : Scalar) (t0 : 0 < t) (S1 : Scalar) (l : D <= S1) : powered K (inv (a t)) 1 n * d (heatRate K t * S1) <= C * front :=
+  (factors_replaced K (powered K (inv (a t)) 1 n) (d (heatRate K t * S1)) (powered K (1 + inv t) 1 n) front (d ((quart * D) * inv t)) C
+      (decay_nonneg K d i (heatRate K t * S1) (fmul_nonneg K (heatRate K t) S1 (fst (heat_rate_positive K t t0)) (fle_trans K 0 D S1 (fst D0) l)))
+      (power_nonneg K (1 + inv t) (fadd_nonneg K 1 (inv t) (fst (fzero_lt_one K)) (fst (finv_pos K t t0))) n) (mass_front_nonneg em K complete d i I v cc un uc a ja n D C D0 o)
+      (factor_below em K complete d i I v cc un uc a ja n D C D0 o t t0) (decay_beyond em K complete d i I v cc un uc a ja n D C D0 o t t0 S1 l) (o (inv t) (fst (finv_pos K t t0)))) ;
+Schema gauss_below_constant (t : Scalar) (t0 : 0 < t) (z : (el (vecs (normedPower K n)))) (l : D <= S z) : (gauss t) z <= C * front :=
+  (transport Scalar (y. y <= C * front) (powered K (inv (a t)) 1 n * d (heatRate K t * S z)) ((gauss t) z) (eq_sym Scalar ((gauss t) z) (powered K (inv (a t)) 1 n * d (heatRate K t * S z)) ((gauss_closed_form K d i (heatRate K t) (fst (heat_rate_positive K t t0)) (inv (a t)) n) z))
+    (front_below_constant em K complete d i I v cc un uc a ja n D C D0 o t t0 (S z) l)) ;
+End ;
+Schema gauss_bounded_in_time (n : Nat) (D : Scalar) (D0 : 0 < D) : (Exists (C : Scalar) * (Forall (t : Scalar) (t0 : 0 < t) (z : (el (vecs (normedPower K n)))) (l : D <= (squaredLength K n) z) -> (powerWeight K (gaussWeight K d (a t) (heatRate K t)) n) z <= C)) :=
+  (exists_elim (C. o. (exists_intro (C. (Forall (t : Scalar) (t0 : 0 < t) (z : (el (vecs (normedPower K n)))) (l : D <= (squaredLength K n) z) -> (powerWeight K (gaussWeight K d (a t) (heatRate K t)) n) z <= C)) (C * powered K (inv (a 1)) 1 n)
+      (fn (t : Scalar) (t0 : 0 < t) (z : (el (vecs (normedPower K n)))) (l : D <= (squaredLength K n) z) => gauss_below_constant em K complete d i I v cc un uc a ja n D C D0 o t t0 z l)))
+    ((power_absorbed em K complete d i n) (quart * D) (fmul_pos K quart D (quart_positive em K complete d i I v cc un uc a ja) D0))) ;
+Schema front_bounded_in_time (n : Nat) (D : Scalar) (D0 : 0 < D) : (Exists (C : Scalar) * (Forall (t : Scalar) (t0 : 0 < t) (S1 : Scalar) (l : D <= S1) -> powered K (inv (a t)) 1 n * d (heatRate K t * S1) <= C)) :=
+  (exists_elim (C. o. (exists_intro (C. (Forall (t : Scalar) (t0 : 0 < t) (S1 : Scalar) (l : D <= S1) -> powered K (inv (a t)) 1 n * d (heatRate K t * S1) <= C)) (C * powered K (inv (a 1)) 1 n)
+      (fn (t : Scalar) (t0 : 0 < t) (S1 : Scalar) (l : D <= S1) => front_below_constant em K complete d i I v cc un uc a ja n D C D0 o t t0 S1 l)))
+    ((power_absorbed em K complete d i n) (quart * D) (fmul_pos K quart D (quart_positive em K complete d i I v cc un uc a ja) D0))) ;
+End ;

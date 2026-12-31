@@ -1,0 +1,185 @@
+# texts/functional_analysis/level_vectors.obt
+# From a complex function f(n, r) of a number n and a point r of the line to the vector f(0, A) psi(0) + f(1, A) psi(1) + ..., where the psi(n) generate orthogonal parts.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the unitary operators in the proofs of Lemma 1.23 and Corollary 1.26, on the simple functions.
+#
+# How to read the names (Phi and M are as in continuous_calculus.obt, psi(0), psi(1), ... are vectors):
+#   lineAt f n               the function r -> f(n, r)
+#   sumOfLines f N            f(0, A) psi(0) + ... + f(N - 1, A) psi(N - 1)
+#   IsSumImage f v            each f(n, .) is bounded and continuous, f(n, r) = 0 from some n on, and v is the sum of all f(n, A) psi(n)
+#   GeneratesOrthogonal psi  S psi(m) is orthogonal to S' psi(n) for m ≠ n and all functions S, S' of A
+# Proved:
+# - image_difference, sum_image_multiple: the images of f - g and z f;
+# - image_multiplied: the image of the function k(r) f(n, r) is k(A) v;
+# - image_length: |v|^2 is the integral of |f|^2, that is of (Re f)^2 + (Im f)^2, for the integral of stacked_integral.obt made of the M(psi(n)).
+use "continuous_calculus.obt";
+use "stacked_integral.obt";
+use "compact_deflation.obt";
+
+Section (H : AbelianGroup) ;
+open group_signs H ;
+Schema differences_added (a b x y : E) : (a - b) + (x - y) = (a + x) - (b + y) := (calc (a - b) + (x - y) = (a + x) - (b + y) by algebra) ;
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+Schema zero_square (a : Scalar) (h : a = 0) : a * a = 0 := (eq_trans Scalar (a * a) (0 * a) 0 (eq_map Scalar Scalar (z. z * a) a 0 h) (ring_zero_mul Ring a)) ;
+Schema real_times_real (a b s t : Scalar) (h : a = -1) (k : b = 0) : a * s - b * t = -s := (calc a * s - b * t = (-1) * s - b * t by h = (-1) * s - 0 * t by k = -s by algebra) ;
+Schema real_times_imag (a b s t : Scalar) (h : a = -1) (k : b = 0) : a * t + b * s = -t := (calc a * t + b * s = (-1) * t + b * s by h = (-1) * t + 0 * s by k = -t by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E))))) (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (c : IsContinuousCalculus E M Phi)
+  (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join))
+  (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) (i0 : Id (el (Rx E)) (rpart i) (rzero (ring (cf_reals (field_of E))))) (i1 : Id (el (Rx E)) (ipart i) (rone (ring (cf_reals (field_of E))))) (psi : (Pi (n : Nat) -> (el (vectors E)))) ;
+open inner_signs E ;
+let Z := (field_of E) ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let Fn' := (Pi (r : Real) -> Complex) ;
+let L := (fn (f : RealFun) => IsBoundedContinuous E f) ;
+let Mp := (fn (n : Nat) => M (psi n)) ;
+let NR := (Sigma (n : Nat) * Real) ;
+let RealN := (Pi (x : NR) -> Real) ;
+let FnN := (Pi (x : NR) -> Complex) ;
+let Good f := (HasContinuousParts E M Phi c rpart ipart join p i u f) ;
+let T f := (operatorFor E M Phi c rpart ipart join p i u f) ;
+let IsFun S := (IsOperatorOfFunction E M Phi c rpart ipart join p i u i0 i1 S) ;
+let reN f := (fn (x : NR) => rpart (f x)) ;
+let imN f := (fn (x : NR) => ipart (f x)) ;
+let Simple := (fn (f : RealN) => IsStackedSimple Reals Real L Mp f) ;
+let Vanishes f N := (VanishesAfter Reals Real L Mp f N) ;
+# See the head of the file.
+# Example: for f(n, r) = r + i n the function lineAt f 2 is r -> r + 2 i.
+abbrevTerm lineAt (f : FnN) (n : Nat) : Fn' := (fn (r : Real) => f (pair (n. Real) n r)) ;
+let at' f n := (lineAt E M Phi c rpart ipart join p i u i0 i1 psi f n) ;
+# See the head of the file.
+# Example: for N = 1 it is f(0, A) psi(0).
+abbrevTerm sumOfLines (f : FnN) (N : Nat) : Vec := nat_rec (k. Vec) 0 (k. s. s + (T (at' f k)) (psi k)) N ;
+let sum f N := (sumOfLines E M Phi c rpart ipart join p i u i0 i1 psi f N) ;
+let Parts f := (HasSimpleParts Z NR Simple rpart ipart f) ;
+let Both0 f N := (Both (Vanishes (reN f) N) (Vanishes (imN f) N)) ;
+# See the head of the file.
+# Example: f(n, r) = e^(-r^2) for n = 0 and 0 for n > 0, and v = e^(-A^2) psi(0).
+# Counterexample: the same f and v = psi(0), if A = 1.
+abbrevFm IsSumImage (f : FnN) (v : Vec) := Both (Parts f) (Exists (N : Nat) * Both (Both0 f N) (v = sum f N)) ;
+let Image f v := (IsSumImage E M Phi c rpart ipart join p i u i0 i1 psi f v) ;
+# See the head of the file.
+# Example: A(x1, x2) = (2 x1, 3 x2), psi(0) = (1, 0), psi(1) = (0, 1) and psi(n) = 0 for n > 1.
+# Counterexample: the same A with psi(0) = (1, 1) and psi(1) = (1, -1), which are orthogonal: for f(2) = 1 and f(3) = 0, f(A) psi(0) = (1, 0).
+abbrevFm GeneratesOrthogonal := (Forall (n k : Nat) (S S' : Op) (a : IsFun S) (b : IsFun S') -> inner (S (psi n)) (S' (psi (nadd (succ n) k))) =_C 0_C) ;
+Schema line_good (f : FnN) (h : Parts f) (n : Nat) : Good (at' f n) := (both (IsBoundedContinuous E (fn (r : Real) => rpart (f (pair (n. Real) n r)))) (IsBoundedContinuous E (fn (r : Real) => ipart (f (pair (n. Real) n r)))) ((fst (fst h)) n) ((fst (snd h)) n)) ;
+Schema zero_function_acts (g : RealFun) (hg : IsBoundedContinuous E g) (e : (Forall (r : Real) -> g r =_R 0_R)) (x : Vec) : (Phi g) x = 0 :=
+  (eq_trans Vec ((Phi g) x) ((Phi (fn (r : Real) => 0_R)) x) 0 (cc_same E M Phi c g (fn (r : Real) => 0_R) hg e x) (eq_trans Vec ((Phi (fn (r : Real) => 0_R)) x) (complex 0_R \Scaling x) 0 (constant_acts E M Phi c rpart ipart join p i u i0 i1 0_R x)
+    (eq_trans Vec (complex 0_R \Scaling x) (0_C \Scaling x) 0 (eq_map Complex Vec (z. z \Scaling x) (complex 0_R) 0_C (creal_zero E)) (no_times_vector E x)))) ;
+Schema nothing_on_line (f : FnN) (h : Parts f) (N : Nat) (v : Both0 f N) (n : Nat) (a : IsAfter N n) (x : Vec) : (T (at' f n)) x = 0 :=
+  (eq_trans Vec ((T (at' f n)) x) (0 + i \Scaling 0) 0 (eq_map2 Vec Vec Vec (y. z. y + i \Scaling z) ((Phi (fn (r : Real) => rpart (f (pair (n. Real) n r)))) x) 0 ((Phi (fn (r : Real) => ipart (f (pair (n. Real) n r)))) x) 0
+      (zero_function_acts E M Phi c rpart ipart join p i u i0 i1 psi (fn (r : Real) => rpart (f (pair (n. Real) n r))) ((fst (fst h)) n) (fn (r : Real) => (fst v) n a r) x) (zero_function_acts E M Phi c rpart ipart join p i u i0 i1 psi (fn (r : Real) => ipart (f (pair (n. Real) n r))) ((fst (snd h)) n) (fn (r : Real) => (snd v) n a r) x))
+    (eq_trans Vec (0 + i \Scaling 0) (0 + 0) 0 (eq_map Vec Vec (z. 0 + z) (i \Scaling 0) 0 (multiple_of_nothing E i)) (gzero_left (vectors E) 0))) ;
+Schema longer_vector_sum (f : FnN) (h : Parts f) (N : Nat) (v : Both0 f N) (k : Nat) : sum f (nadd N k) = sum f N :=
+  (nat_rec (k. sum f (nadd N k) = sum f N) (refl (sum f N)) (k. e. eq_trans Vec (sum f (nadd N k) + (T (at' f (nadd N k))) (psi (nadd N k))) (sum f N + 0) (sum f N)
+    (eq_map2 Vec Vec Vec (y. z. y + z) (sum f (nadd N k)) (sum f N) ((T (at' f (nadd N k))) (psi (nadd N k))) 0 e (nothing_on_line E M Phi c rpart ipart join p i u i0 i1 psi f h N v (nadd N k) (after_start N k) (psi (nadd N k)))) (group_zero_right (vectors E) (sum f N))) k) ;
+Schema later_vector_sum (f : FnN) (h : Parts f) (N K : Nat) (v : Both0 f N) (a : IsAfter N K) : sum f K = sum f N :=
+  (exists_elim (k. e. eq_trans Vec (sum f K) (sum f (nadd N k)) (sum f N) (eq_map Nat Vec (n. sum f n) K (nadd N k) e) (longer_vector_sum E M Phi c rpart ipart join p i u i0 i1 psi f h N v k)) a) ;
+Schema both_later (f : FnN) (N K : Nat) (v : Both0 f N) (a : IsAfter N K) : Both0 f K :=
+  (both (Vanishes (reN f) K) (Vanishes (imN f) K) (vanishes_later Reals Real L Mp (reN f) N K (fst v) a) (vanishes_later Reals Real L Mp (imN f) N K (snd v) a)) ;
+# a common number for two images
+Schema common_sums (f g : FnN) (v w : Vec) (a : Image f v) (b : Image g w) : (Exists (N : Nat) * Both (Both (Both0 f N) (v = sum f N)) (Both (Both0 g N) (w = sum g N))) :=
+  (exists_elim (N. n. exists_elim (K. k. exists_elim (S. s. exists_intro (N. Both (Both (Both0 f N) (v = sum f N)) (Both (Both0 g N) (w = sum g N))) S
+    (both (Both (Both0 f S) (v = sum f S)) (Both (Both0 g S) (w = sum g S))
+      (both (Both0 f S) (v = sum f S) (both_later E M Phi c rpart ipart join p i u i0 i1 psi f N S (fst n) (fst s)) (eq_trans Vec v (sum f N) (sum f S) (snd n) (eq_sym Vec (sum f S) (sum f N) (later_vector_sum E M Phi c rpart ipart join p i u i0 i1 psi f (fst a) N S (fst n) (fst s)))))
+      (both (Both0 g S) (w = sum g S) (both_later E M Phi c rpart ipart join p i u i0 i1 psi g K S (fst k) (snd s)) (eq_trans Vec w (sum g K) (sum g S) (snd k) (eq_sym Vec (sum g S) (sum g K) (later_vector_sum E M Phi c rpart ipart join p i u i0 i1 psi g (fst b) K S (fst k) (snd s)))))))
+    (after_both_numbers N K)) (snd b)) (snd a)) ;
+Schema parts_intro (f : FnN) (h : (Forall (n : Nat) -> Good (at' f n))) (N : Nat) (v : Both0 f N) : Parts f :=
+  (both (Simple (reN f)) (Simple (imN f)) (both (Forall (n : Nat) -> IsBoundedContinuous E (fn (r : Real) => rpart (f (pair (n. Real) n r)))) (Exists (N : Nat) * Vanishes (reN f) N) (fn (n : Nat) => fst (h n)) (exists_intro (N. Vanishes (reN f) N) N (fst v)))
+    (both (Forall (n : Nat) -> IsBoundedContinuous E (fn (r : Real) => ipart (f (pair (n. Real) n r)))) (Exists (N : Nat) * Vanishes (imN f) N) (fn (n : Nat) => snd (h n)) (exists_intro (N. Vanishes (imN f) N) N (snd v)))) ;
+Schema image_intro (f : FnN) (h : (Forall (n : Nat) -> Good (at' f n))) (N : Nat) (v : Both0 f N) (w : Vec) (e : w = sum f N) : Image f w :=
+  (both (Parts f) (Exists (N : Nat) * Both (Both0 f N) (w = sum f N)) (parts_intro E M Phi c rpart ipart join p i u i0 i1 psi f h N v) (exists_intro (N. Both (Both0 f N) (w = sum f N)) N (both (Both0 f N) (w = sum f N) v e))) ;
+Schema zero_from_parts (z : Complex) (a : rpart z =_R 0_R) (b : ipart z =_R 0_R) : z =_C 0_C :=
+  (parts_equal Z rpart ipart join p z 0_C (eq_trans Real (rpart z) 0_R (rpart 0_C) a (eq_sym Real (rpart 0_C) 0_R (zero_real_part Z rpart ipart join p))) (eq_trans Real (ipart z) 0_R (ipart 0_C) b (eq_sym Real (ipart 0_C) 0_R (zero_imag_part Z rpart ipart join p)))) ;
+Schema value_nothing (f : FnN) (N : Nat) (v : Both0 f N) (n : Nat) (a : IsAfter N n) (r : Real) : f (pair (n. Real) n r) =_C 0_C := (zero_from_parts E M Phi c rpart ipart join p i u i0 i1 psi (f (pair (n. Real) n r)) ((fst v) n a r) ((snd v) n a r)) ;
+Schema nothing_intro (f : FnN) (N : Nat) (v : (Forall (n : Nat) (a : IsAfter N n) (r : Real) -> f (pair (n. Real) n r) =_C 0_C)) : Both0 f N :=
+  (both (Vanishes (reN f) N) (Vanishes (imN f) N) (fn (n : Nat) (a : IsAfter N n) (r : Real) => eq_trans Real (rpart (f (pair (n. Real) n r))) (rpart 0_C) 0_R (eq_map Complex Real (z. rpart z) (f (pair (n. Real) n r)) 0_C (v n a r)) (zero_real_part Z rpart ipart join p))
+    (fn (n : Nat) (a : IsAfter N n) (r : Real) => eq_trans Real (ipart (f (pair (n. Real) n r))) (ipart 0_C) 0_R (eq_map Complex Real (z. ipart z) (f (pair (n. Real) n r)) 0_C (v n a r)) (zero_imag_part Z rpart ipart join p))) ;
+let m := (-_R 1_R) ;
+Schema minus_one_times_number (z : Complex) : complex m *_C z =_C -_C z :=
+  (parts_equal Z rpart ipart join p (complex m *_C z) (-_C z)
+    (eq_trans Real (rpart (complex m *_C z)) (-_R (rpart z)) (rpart (-_C z)) (eq_trans Real (rpart (complex m *_C z)) (rpart (complex m) *_R rpart z -_R ipart (complex m) *_R ipart z) (-_R (rpart z)) (times_real_part Z rpart ipart join p (complex m) z)
+      (real_times_real Reals (rpart (complex m)) (ipart (complex m)) (rpart z) (ipart z) (real_real_part Z rpart ipart join p m) (real_imag_part Z rpart ipart join p m))) (eq_sym Real (rpart (-_C z)) (-_R (rpart z)) (neg_real_part Z rpart ipart join p z)))
+    (eq_trans Real (ipart (complex m *_C z)) (-_R (ipart z)) (ipart (-_C z)) (eq_trans Real (ipart (complex m *_C z)) (rpart (complex m) *_R ipart z +_R ipart (complex m) *_R rpart z) (-_R (ipart z)) (times_imag_part Z rpart ipart join p (complex m) z)
+      (real_times_imag Reals (rpart (complex m)) (ipart (complex m)) (rpart z) (ipart z) (real_real_part Z rpart ipart join p m) (real_imag_part Z rpart ipart join p m))) (eq_sym Real (ipart (-_C z)) (-_R (ipart z)) (neg_imag_part Z rpart ipart join p z)))) ;
+# ---- differences ----
+Section (f g : FnN) ;
+let d := (fn (x : NR) => f x +_C (-_C (g x))) ;
+let d' := (fn (n : Nat) => (fn (r : Real) => f (pair (n. Real) n r) +_C complex m *_C g (pair (n. Real) n r))) ;
+Schema difference_values (n : Nat) (r : Real) : (d' n) r =_C (at' d n) r := (eq_map Complex Complex (z. f (pair (n. Real) n r) +_C z) (complex m *_C g (pair (n. Real) n r)) (-_C (g (pair (n. Real) n r))) (minus_one_times_number E M Phi c rpart ipart join p i u i0 i1 psi (g (pair (n. Real) n r)))) ;
+Section (h : Parts f) (k : Parts g) ;
+Schema difference_line_good (n : Nat) : Good (at' d n) :=
+  (good_same E M Phi c rpart ipart join p i u (d' n) (at' d n) (good_difference E M Phi c rpart ipart join p i u i0 i1 (at' f n) (at' g n) (line_good E M Phi c rpart ipart join p i u i0 i1 psi f h n) (line_good E M Phi c rpart ipart join p i u i0 i1 psi g k n)) (fn (r : Real) => difference_values E M Phi c rpart ipart join p i u i0 i1 psi f g n r)) ;
+Schema difference_line (n : Nat) (x : Vec) : (T (at' d n)) x = vsub E ((T (at' f n)) x) ((T (at' g n)) x) :=
+  (eq_trans Vec ((T (at' d n)) x) ((T (d' n)) x) (vsub E ((T (at' f n)) x) ((T (at' g n)) x)) (eq_sym Vec ((T (d' n)) x) ((T (at' d n)) x) (operator_of_same E M Phi c rpart ipart join p i u (d' n) (at' d n) (good_difference E M Phi c rpart ipart join p i u i0 i1 (at' f n) (at' g n) (line_good E M Phi c rpart ipart join p i u i0 i1 psi f h n) (line_good E M Phi c rpart ipart join p i u i0 i1 psi g k n)) (fn (r : Real) => difference_values E M Phi c rpart ipart join p i u i0 i1 psi f g n r) x))
+    (operator_of_difference E M Phi c rpart ipart join p i u i0 i1 (at' f n) (at' g n) (line_good E M Phi c rpart ipart join p i u i0 i1 psi f h n) (line_good E M Phi c rpart ipart join p i u i0 i1 psi g k n) x)) ;
+Schema lines_difference_sum (N : Nat) : sum d N = vsub E (sum f N) (sum g N) :=
+  (nat_rec (N. sum d N = vsub E (sum f N) (sum g N)) (eq_sym Vec (vsub E 0 0) 0 (group_neg_right (vectors E) 0)) (N. e. eq_trans Vec (sum d N + (T (at' d N)) (psi N)) (vsub E (sum f N) (sum g N) + vsub E ((T (at' f N)) (psi N)) ((T (at' g N)) (psi N))) (vsub E (sum f (succ N)) (sum g (succ N)))
+    (eq_map2 Vec Vec Vec (y. z. y + z) (sum d N) (vsub E (sum f N) (sum g N)) ((T (at' d N)) (psi N)) (vsub E ((T (at' f N)) (psi N)) ((T (at' g N)) (psi N))) e (difference_line E M Phi c rpart ipart join p i u i0 i1 psi f g h k N (psi N)))
+    (differences_added (vectors E) (sum f N) (sum g N) ((T (at' f N)) (psi N)) ((T (at' g N)) (psi N)))) N) ;
+End ;
+# See the head of the file.
+Schema image_difference (v w : Vec) (a : Image f v) (b : Image g w) : Image d (vsub E v w) :=
+  (exists_elim (N. n. image_intro E M Phi c rpart ipart join p i u i0 i1 psi d (fn (n : Nat) => difference_line_good E M Phi c rpart ipart join p i u i0 i1 psi f g (fst a) (fst b) n) N
+    (nothing_intro E M Phi c rpart ipart join p i u i0 i1 psi d N (fn (n' : Nat) (l : IsAfter N n') (r : Real) => eq_trans Complex (f (pair (n. Real) n' r) +_C (-_C (g (pair (n. Real) n' r)))) (0_C +_C (-_C 0_C)) 0_C (eq_map2 Complex Complex Complex (y. z. y +_C (-_C z)) (f (pair (n. Real) n' r)) 0_C (g (pair (n. Real) n' r)) 0_C (value_nothing E M Phi c rpart ipart join p i u i0 i1 psi f N (fst (fst n)) n' l r) (value_nothing E M Phi c rpart ipart join p i u i0 i1 psi g N (fst (snd n)) n' l r)) (group_neg_right C 0_C)))
+    (vsub E v w) (eq_trans Vec (vsub E v w) (vsub E (sum f N) (sum g N)) (sum d N) (eq_map2 Vec Vec Vec (y. z. vsub E y z) v (sum f N) w (sum g N) (snd (fst n)) (snd (snd n))) (eq_sym Vec (sum d N) (vsub E (sum f N) (sum g N)) (lines_difference_sum E M Phi c rpart ipart join p i u i0 i1 psi f g (fst a) (fst b) N)))) (common_sums E M Phi c rpart ipart join p i u i0 i1 psi f g v w a b)) ;
+End ;
+# ---- operators applied to the sum ----
+Schema mapped_sum (f g : FnN) (S : Op) (add : (Forall (x y : Vec) -> S (x + y) = S x + S y)) (e : (Forall (n : Nat) -> (T (at' g n)) (psi n) = S ((T (at' f n)) (psi n)))) (N : Nat) : sum g N = S (sum f N) :=
+  (nat_rec (N. sum g N = S (sum f N)) (eq_sym Vec (S 0) 0 (group_hom_zero (vectors E) (vectors E) (x. S x) (x. y. add x y))) (N. h. eq_trans Vec (sum g N + (T (at' g N)) (psi N)) (S (sum f N) + S ((T (at' f N)) (psi N))) (S (sum f (succ N)))
+    (eq_map2 Vec Vec Vec (y. z. y + z) (sum g N) (S (sum f N)) ((T (at' g N)) (psi N)) (S ((T (at' f N)) (psi N))) h (e N)) (eq_sym Vec (S (sum f (succ N))) (S (sum f N) + S ((T (at' f N)) (psi N))) (add (sum f N) ((T (at' f N)) (psi N))))) N) ;
+Schema mapped_image (f g : FnN) (S : Op) (add : (Forall (x y : Vec) -> S (x + y) = S x + S y)) (v : Vec) (a : Image f v) (hg : (Forall (n : Nat) -> Good (at' g n))) (e : (Forall (n : Nat) -> (T (at' g n)) (psi n) = S ((T (at' f n)) (psi n))))
+    (z : (Forall (x : NR) (o : f x =_C 0_C) -> g x =_C 0_C)) : Image g (S v) :=
+  (exists_elim (N. n. image_intro E M Phi c rpart ipart join p i u i0 i1 psi g hg N (nothing_intro E M Phi c rpart ipart join p i u i0 i1 psi g N (fn (n' : Nat) (l : IsAfter N n') (r : Real) => z (pair (n. Real) n' r) (value_nothing E M Phi c rpart ipart join p i u i0 i1 psi f N (fst n) n' l r))) (S v)
+    (eq_trans Vec (S v) (S (sum f N)) (sum g N) (eq_map Vec Vec (y. S y) v (sum f N) (snd n)) (eq_sym Vec (sum g N) (S (sum f N)) (mapped_sum E M Phi c rpart ipart join p i u i0 i1 psi f g S add e N)))) (snd a)) ;
+# See the head of the file.
+Schema sum_image_multiple (z : Complex) (f : FnN) (v : Vec) (a : Image f v) : Image (fn (x : NR) => z *_C f x) (z \Scaling v) :=
+  (mapped_image E M Phi c rpart ipart join p i u i0 i1 psi f (fn (x : NR) => z *_C f x) (fn (x : Vec) => z \Scaling x) (fn (x y : Vec) => scale_sum_of_vectors E z x y) v a (fn (n : Nat) => good_multiple E M Phi c rpart ipart join p i u i0 i1 (at' f n) (line_good E M Phi c rpart ipart join p i u i0 i1 psi f (fst a) n) z) (fn (n : Nat) => operator_of_multiple E M Phi c rpart ipart join p i u i0 i1 (at' f n) (line_good E M Phi c rpart ipart join p i u i0 i1 psi f (fst a) n) z (psi n))
+    (fn (x : NR) (o : f x =_C 0_C) => eq_trans Complex (z *_C f x) (z *_C 0_C) 0_C (eq_map Complex Complex (w. z *_C w) (f x) 0_C o) (ring_mul_zero (cf_ring (field_of E)) z))) ;
+Schema real_function_good (k : RealFun) (hk : IsBoundedContinuous E k) : Good (fn (r : Real) => complex (k r)) :=
+  (both (IsBoundedContinuous E (fn (r : Real) => rpart (complex (k r)))) (IsBoundedContinuous E (fn (r : Real) => ipart (complex (k r)))) (bounded_continuous_same E k hk (fn (r : Real) => rpart (complex (k r))) (fn (r : Real) => eq_sym Real (rpart (complex (k r))) (k r) (real_real_part Z rpart ipart join p (k r))))
+    (bounded_continuous_same E (fn (r : Real) => 0_R) (bounded_continuous_constant E 0_R) (fn (r : Real) => ipart (complex (k r))) (fn (r : Real) => eq_sym Real (ipart (complex (k r))) 0_R (real_imag_part Z rpart ipart join p (k r))))) ;
+Schema real_function_operator (k : RealFun) (hk : IsBoundedContinuous E k) (x : Vec) : (T (fn (r : Real) => complex (k r))) x = (Phi k) x :=
+  (eq_trans Vec ((T (fn (r : Real) => complex (k r))) x) ((Phi k) x + i \Scaling 0) ((Phi k) x) (eq_map2 Vec Vec Vec (y. z. y + i \Scaling z) ((Phi (fn (r : Real) => rpart (complex (k r)))) x) ((Phi k) x) ((Phi (fn (r : Real) => ipart (complex (k r)))) x) 0
+      (cc_same E M Phi c (fn (r : Real) => rpart (complex (k r))) k (fst (real_function_good E M Phi c rpart ipart join p i u i0 i1 psi k hk)) (fn (r : Real) => real_real_part Z rpart ipart join p (k r)) x)
+      (zero_function_acts E M Phi c rpart ipart join p i u i0 i1 psi (fn (r : Real) => ipart (complex (k r))) (snd (real_function_good E M Phi c rpart ipart join p i u i0 i1 psi k hk)) (fn (r : Real) => real_imag_part Z rpart ipart join p (k r)) x))
+    (eq_trans Vec ((Phi k) x + i \Scaling 0) ((Phi k) x + 0) ((Phi k) x) (eq_map Vec Vec (z. (Phi k) x + z) (i \Scaling 0) 0 (multiple_of_nothing E i)) (group_zero_right (vectors E) ((Phi k) x)))) ;
+# See the head of the file.
+Schema image_multiplied (k : RealFun) (hk : IsBoundedContinuous E k) (f : FnN) (v : Vec) (a : Image f v) : Image (fn (x : NR) => complex (k (snd x)) *_C f x) ((Phi k) v) :=
+  (mapped_image E M Phi c rpart ipart join p i u i0 i1 psi f (fn (x : NR) => complex (k (snd x)) *_C f x) (Phi k) (fn (x y : Vec) => symmetric_additive E (Phi k) (cc_symmetric E M Phi c k hk) x y) v a (fn (n : Nat) => good_product E M Phi c rpart ipart join p i u (fn (r : Real) => complex (k r)) (at' f n) (real_function_good E M Phi c rpart ipart join p i u i0 i1 psi k hk) (line_good E M Phi c rpart ipart join p i u i0 i1 psi f (fst a) n))
+    (fn (n : Nat) => eq_trans Vec ((T (fn (r : Real) => complex (k r) *_C (at' f n) r)) (psi n)) ((T (fn (r : Real) => complex (k r))) ((T (at' f n)) (psi n))) ((Phi k) ((T (at' f n)) (psi n)))
+      (operator_of_product E M Phi c rpart ipart join p i u (fn (r : Real) => complex (k r)) (at' f n) (real_function_good E M Phi c rpart ipart join p i u i0 i1 psi k hk) (line_good E M Phi c rpart ipart join p i u i0 i1 psi f (fst a) n) (psi n)) (real_function_operator E M Phi c rpart ipart join p i u i0 i1 psi k hk ((T (at' f n)) (psi n))))
+    (fn (x : NR) (o : f x =_C 0_C) => eq_trans Complex (complex (k (snd x)) *_C f x) (complex (k (snd x)) *_C 0_C) 0_C (eq_map Complex Complex (w. complex (k (snd x)) *_C w) (f x) 0_C o) (ring_mul_zero (cf_ring (field_of E)) (complex (k (snd x)))))) ;
+# ---- lengths ----
+Section (og : GeneratesOrthogonal E M Phi c rpart ipart join p i u i0 i1 psi) (f : FnN) (h : Parts f) ;
+let lineOp := (fn (n : Nat) => T (at' f n)) ;
+Schema line_is_function (n : Nat) : IsFun (lineOp n) := (function_operator_intro E M Phi c rpart ipart join p i u i0 i1 (at' f n) (line_good E M Phi c rpart ipart join p i u i0 i1 psi f h n) (lineOp n) (fn (x : Vec) => refl ((lineOp n) x))) ;
+Schema sum_orthogonal_later (S : Op) (s : IsFun S) (N : Nat) : (Forall (k : Nat) -> inner (sum f N) (S (psi (nadd N k))) =_C 0_C) :=
+  (nat_rec (N. (Forall (k : Nat) -> inner (sum f N) (S (psi (nadd N k))) =_C 0_C)) (fn (k : Nat) => group_hom_zero (vectors E) C (t. inner t (S (psi (nadd zero k)))) (t. w. ip_add_left E t w (S (psi (nadd zero k)))))
+    (N. e. (fn (k : Nat) => eq_trans Complex (inner (sum f N + (lineOp N) (psi N)) (S (psi (nadd (succ N) k)))) (inner (sum f N) (S (psi (nadd (succ N) k))) +_C inner ((lineOp N) (psi N)) (S (psi (nadd (succ N) k)))) 0_C (ip_add_left E (sum f N) ((lineOp N) (psi N)) (S (psi (nadd (succ N) k))))
+      (eq_trans Complex (inner (sum f N) (S (psi (nadd (succ N) k))) +_C inner ((lineOp N) (psi N)) (S (psi (nadd (succ N) k)))) (0_C +_C 0_C) 0_C (eq_map2 Complex Complex Complex (y. z. y +_C z) (inner (sum f N) (S (psi (nadd (succ N) k)))) 0_C (inner ((lineOp N) (psi N)) (S (psi (nadd (succ N) k)))) 0_C
+          (transport Nat (n. inner (sum f N) (S (psi n)) =_C 0_C) (nadd N (succ k)) (nadd (succ N) k) (eq_sym Nat (nadd (succ N) k) (succ (nadd N k)) (nadd_succ_left N k)) (e (succ k)))
+          (og N k (lineOp N) S (line_is_function E M Phi c rpart ipart join p i u i0 i1 psi og f h N) s)) (gzero_left C 0_C)))) N) ;
+let squares := (fn (n : Nat) => (M (psi n)) (fn (r : Real) => rpart (f (pair (n. Real) n r)) *_R rpart (f (pair (n. Real) n r))) +_R (M (psi n)) (fn (r : Real) => ipart (f (pair (n. Real) n r)) *_R ipart (f (pair (n. Real) n r)))) ;
+Schema length_of_sum (N : Nat) : sqnorm (sum f N) =_R psum Reals squares N :=
+  (nat_rec (N. sqnorm (sum f N) =_R psum Reals squares N) (square_zero E) (N. e. eq_trans Real (sqnorm (sum f N + (lineOp N) (psi N))) (sqnorm (sum f N) +_R sqnorm ((lineOp N) (psi N))) (psum Reals squares N +_R squares N)
+    (square_pythagoras E (sum f N) ((lineOp N) (psi N)) ((sum_orthogonal_later E M Phi c rpart ipart join p i u i0 i1 psi og f h (lineOp N) (line_is_function E M Phi c rpart ipart join p i u i0 i1 psi og f h N) N) zero))
+    (eq_map2 Real Real Real (y. z. y +_R z) (sqnorm (sum f N)) (psum Reals squares N) (sqnorm ((lineOp N) (psi N))) (squares N) e (length_by_integral E M Phi c rpart ipart join p i u (at' f N) (at' f N) (line_good E M Phi c rpart ipart join p i u i0 i1 psi f h N) (line_good E M Phi c rpart ipart join p i u i0 i1 psi f h N) (psi N)))) N) ;
+let Ie I := (IsStackedIntegral Reals Real L Mp I) ;
+let lineSquare := (fn (a : RealN) (n : Nat) => (M (psi n)) (fn (r : Real) => a (pair (n. Real) n r) *_R a (pair (n. Real) n r))) ;
+Schema stacked_square_integral (I : (Pi (f : RealN) -> Real)) (ii : Ie I) (a : RealN) (s : Simple a) (N : Nat) (n : Vanishes a N) : I (fn (x : NR) => a x *_R a x) =_R psum Reals (lineSquare a) N :=
+  (stacked_value Reals Real L Mp (fn (n : Nat) => (fst (fst c)) (psi n)) I ii (fn (x : NR) => a x *_R a x) ((stacked_products Reals Real L Mp (fn (n : Nat) => (fst (fst c)) (psi n)) (simple_products_continuous E)) a s a s) N
+    (fn (n' : Nat) (l : IsAfter N n') (r : Real) => zero_square Reals (a (pair (n. Real) n' r)) (n n' l r))) ;
+# See the head of the file.
+Schema image_length (I : (Pi (f : RealN) -> Real)) (ii : Ie I) (v : Vec) (e : Image f v) : sqnorm v =_R I (fn (x : NR) => rpart (f x) *_R rpart (f x)) +_R I (fn (x : NR) => ipart (f x) *_R ipart (f x)) :=
+  (exists_elim (N. n. eq_trans Real (sqnorm v) (psum Reals squares N) (I (fn (x : NR) => rpart (f x) *_R rpart (f x)) +_R I (fn (x : NR) => ipart (f x) *_R ipart (f x))) (eq_trans Real (sqnorm v) (sqnorm (sum f N)) (psum Reals squares N) (eq_map Vec Real (z. sqnorm z) v (sum f N) (snd n)) (length_of_sum E M Phi c rpart ipart join p i u i0 i1 psi og f h N))
+    (eq_trans Real (psum Reals squares N) (psum Reals (lineSquare (reN f)) N +_R psum Reals (lineSquare (imN f)) N) (I (fn (x : NR) => rpart (f x) *_R rpart (f x)) +_R I (fn (x : NR) => ipart (f x) *_R ipart (f x))) (psum_sum Reals (lineSquare (reN f)) (lineSquare (imN f)) N)
+      (eq_map2 Real Real Real (y. z. y +_R z) (psum Reals (lineSquare (reN f)) N) (I (fn (x : NR) => rpart (f x) *_R rpart (f x))) (psum Reals (lineSquare (imN f)) N) (I (fn (x : NR) => ipart (f x) *_R ipart (f x)))
+        (eq_sym Real (I (fn (x : NR) => rpart (f x) *_R rpart (f x))) (psum Reals (lineSquare (reN f)) N) (stacked_square_integral E M Phi c rpart ipart join p i u i0 i1 psi og f h I ii (reN f) (fst h) N (fst (fst n)))) (eq_sym Real (I (fn (x : NR) => ipart (f x) *_R ipart (f x))) (psum Reals (lineSquare (imN f)) N) (stacked_square_integral E M Phi c rpart ipart join p i u i0 i1 psi og f h I ii (imN f) (snd h) N (snd (fst n))))))) (snd e)) ;
+End ;
+End ;

@@ -1,0 +1,81 @@
+# texts/schroedinger/gauss_spread.obt
+# How the weight q(y) = e^(-k y^2) / A spreads, where A is the integral of e^(-k y^2): the integrals of q(y) y^2 and of q(y) y^2 (c + C (1 - e^(-y^2))).
+# A step to the generator of the heat semigroup (gauss_generator.obt), from chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   spread_total    the integral of q(y) y^2 is 1/(2k)
+#   spread_error    the integral of q(y) y^2 (c + C (1 - e^(-y^2))) is at most 1/(2k) (c + C s N) with s = 1/(k + 1), where N does not depend on k
+#
+# Letters and premises: as in gaussian_mass.obt; B, D and Q are the integrals of e^(-y^2), e^(-(k + 1) y^2) and e^(-y^2/4).
+use "../integration/bell_moment.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema weight_square (a e y : Scalar) : a * (y * (y * e)) = (a * e) * (y * y) := (calc a * (y * (y * e)) = (a * e) * (y * y) by algebra) ;
+Schema weight_square_split (c C w q b : Scalar) : (c + C) * (w * q) + (-(C)) * ((w * q) * b) = w * (q * (c + C * (1 - b))) := (calc (c + C) * (w * q) + (-(C)) * ((w * q) * b) = w * (q * (c + C * (1 - b))) by algebra) ;
+Schema weight_square_total (c C u r a D : Scalar) : (c + C) * u + (-(C)) * (a * ((u * r) * D)) = u * (c + C * (1 - r * (a * D))) := (calc (c + C) * u + (-(C)) * (a * ((u * r) * D)) = u * (c + C * (1 - r * (a * D))) by algebra) ;
+Schema missing_share (s r x : Scalar) (e : s + r = 1) : 1 - r * x = 1 - x + s * x :=
+  (eq_trans Scalar (1 - r * x) (1 - (s + r) * x + s * x) (1 - x + s * x) (calc 1 - r * x = 1 - (s + r) * x + s * x by algebra)
+    (eq_trans Scalar (1 - (s + r) * x + s * x) (1 - 1 * x + s * x) (1 - x + s * x) (eq_map Scalar Scalar (z. 1 - z * x + s * x) (s + r) 1 e) (calc 1 - 1 * x + s * x = 1 - x + s * x by algebra))) ;
+Schema share_collected (b s q : Scalar) : b * (s * q) + s = s * (b * q + 1) := (calc b * (s * q) + s = s * (b * q + 1) by algebra) ;
+# 1/(2(k + 1)) = 1/(2k) (s k) with s = 1/(k + 1)
+Schema later_inverse (k s : Scalar) (k0 : 0 < k) (e : s * (k + 1) = 1) : inv ((k + 1) + (k + 1)) = inv (k + k) * (s * k) :=
+  (eq_trans Scalar (inv ((k + 1) + (k + 1))) (inv ((k + 1) + (k + 1)) * (((k + 1) + (k + 1)) * (inv (k + k) * (s * k)))) (inv (k + k) * (s * k))
+    (eq_trans Scalar (inv ((k + 1) + (k + 1))) (inv ((k + 1) + (k + 1)) * 1) (inv ((k + 1) + (k + 1)) * (((k + 1) + (k + 1)) * (inv (k + k) * (s * k))))
+      (eq_sym Scalar (inv ((k + 1) + (k + 1)) * 1) (inv ((k + 1) + (k + 1))) (ring_one_right (ring K) (inv ((k + 1) + (k + 1)))))
+      (eq_map Scalar Scalar (z. inv ((k + 1) + (k + 1)) * z) 1 (((k + 1) + (k + 1)) * (inv (k + k) * (s * k)))
+        (eq_sym Scalar (((k + 1) + (k + 1)) * (inv (k + k) * (s * k))) 1
+          (eq_trans Scalar (((k + 1) + (k + 1)) * (inv (k + k) * (s * k))) ((inv (k + k) * (k + k)) * (s * (k + 1))) 1 (calc ((k + 1) + (k + 1)) * (inv (k + k) * (s * k)) = (inv (k + k) * (k + k)) * (s * (k + 1)) by algebra)
+            (eq_trans Scalar ((inv (k + k) * (k + k)) * (s * (k + 1))) (1 * 1) 1 (eq_map2 Scalar Scalar Scalar (a. b. a * b) (inv (k + k) * (k + k)) 1 (s * (k + 1)) 1 (finv_left K (k + k) (fpos_ne_zero K (k + k) (fadd_pos_right K k k (fst k0) k0))) e) (rone_left (ring K) 1))))))
+    (undone_factor K ((k + 1) + (k + 1)) (inv (k + k) * (s * k)) (fpos_ne_zero K ((k + 1) + (k + 1)) (fadd_pos_right K (k + 1) (k + 1) (fst (fadd_pos_right K k 1 (fst k0) (fzero_lt_one K))) (fadd_pos_right K k 1 (fst k0) (fzero_lt_one K)))))) ;
+Schema share_error (r s b q x : Scalar) (e : s + r = 1) (s0 : 0 <= s) (x1 : x <= 1) (h : 1 - x <= b * (s * q)) : 1 - r * x <= s * (b * q + 1) :=
+  (fle_eq K (1 - x + s * x) (1 - r * x) (b * (s * q) + s * 1) (s * (b * q + 1)) (eq_sym Scalar (1 - r * x) (1 - x + s * x) (missing_share K s r x e)) (eq_trans Scalar (b * (s * q) + s * 1) (b * (s * q) + s) (s * (b * q + 1)) (eq_map Scalar Scalar (z. b * (s * q) + z) (s * 1) s (ring_one_right (ring K) s)) (share_collected K b s q))
+    (fle_add_both K (1 - x) (b * (s * q)) (s * x) (s * 1) h (fmul_le K x 1 s s0 x1))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (rel (ring K)))))
+    (cl : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (rel (ring K)) (rel (ring K))) (uq : UniqueChoice (XYPairs (rel (ring K)) (rel (ring K))) (rel (ring K)))
+    (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ;
+open normed_signs K ;
+let four := (1 + 1) * (1 + 1) ;
+let quarter := half * half ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let w1 := (line_integral_laws em K complete I v) ;
+Schema spread_with_factor (a k A : Scalar) (k0 : 0 < k) (jA : IntegralIs K Scalar Bump I (bell K d k) A) : IntegralIs K Scalar Bump I (fn (y : Scalar) => (a * (bell K d k) y) * (y * y)) (a * (inv (k + k) * A)) :=
+  (integral_is_same em K complete Scalar Bump I w1 (fn (y : Scalar) => a * (y * (y * (bell K d k) y))) (a * (inv (k + k) * A)) (integral_is_multiple em K complete Scalar Bump I w1 a (fn (y : Scalar) => y * (y * (bell K d k) y)) (inv (k + k) * A) (bell_second_moment em K complete d i I v cl un ux k k0 A jA))
+    (fn (y : Scalar) => (a * (bell K d k) y) * (y * y)) (fn (y : Scalar) => (weight_square K a ((bell K d k) y) y))) ;
+# the integral of y^2 with the weight e^(-k y^2) / A is 1/(2k)
+Schema spread_total (k A : Scalar) (k0 : 0 < k) (jA : IntegralIs K Scalar Bump I (bell K d k) A) : IntegralIs K Scalar Bump I (fn (y : Scalar) => (inv A * (bell K d k) y) * (y * y)) (inv (k + k)) :=
+  (transport Scalar (z. IntegralIs K Scalar Bump I (fn (y : Scalar) => (inv A * (bell K d k) y) * (y * y)) z) (inv A * (inv (k + k) * A)) (inv (k + k))
+    (eq_trans Scalar (inv A * (inv (k + k) * A)) (inv A * (A * inv (k + k))) (inv (k + k)) (calc inv A * (inv (k + k) * A) = inv A * (A * inv (k + k)) by algebra) (undone_factor K A (inv (k + k)) (fpos_ne_zero K A (bell_total_positive em K complete d i I v cl un ux k A k0 jA))))
+    (spread_with_factor em K complete d i I v cc cl un ux uq up (inv A) k A k0 jA)) ;
+Schema bell_next (k y : Scalar) (k0 : 0 < k) : (bell K d (k + 1)) y = (bell K d k) y * (bell K d 1) y :=
+  (eq_trans Scalar (d ((k + 1) * (y * y))) (d (k * (y * y) + 1 * (y * y))) (d (k * (y * y)) * d (1 * (y * y))) (eq_map Scalar Scalar (z. d z) ((k + 1) * (y * y)) (k * (y * y) + 1 * (y * y)) (calc (k + 1) * (y * y) = k * (y * y) + 1 * (y * y) by algebra))
+    ((snd (fst i)) (k * (y * y)) (1 * (y * y)) (bell_argument_nonneg K d i k y (fst k0)) (bell_argument_nonneg K d i 1 y (fst (fzero_lt_one K))))) ;
+Schema spread_later (k A D : Scalar) (k0 : 0 < k) (jD : IntegralIs K Scalar Bump I (bell K d (k + 1)) D) : IntegralIs K Scalar Bump I (fn (y : Scalar) => ((inv A * (bell K d k) y) * (y * y)) * (bell K d 1) y) (inv A * (inv ((k + 1) + (k + 1)) * D)) :=
+  (integral_is_same em K complete Scalar Bump I w1 (fn (y : Scalar) => (inv A * (bell K d (k + 1)) y) * (y * y)) (inv A * (inv ((k + 1) + (k + 1)) * D)) (spread_with_factor em K complete d i I v cc cl un ux uq up (inv A) (k + 1) D (fadd_pos_right K k 1 (fst k0) (fzero_lt_one K)) jD)
+    (fn (y : Scalar) => ((inv A * (bell K d k) y) * (y * y)) * (bell K d 1) y)
+    (fn (y : Scalar) => (eq_trans Scalar ((inv A * (bell K d (k + 1)) y) * (y * y)) ((inv A * ((bell K d k) y * (bell K d 1) y)) * (y * y)) (((inv A * (bell K d k) y) * (y * y)) * (bell K d 1) y)
+      (eq_map Scalar Scalar (z. (inv A * z) * (y * y)) ((bell K d (k + 1)) y) ((bell K d k) y * (bell K d 1) y) (bell_next em K complete d i I v cc cl un ux uq up k y k0))
+      (calc (inv A * ((bell K d k) y * (bell K d 1) y)) * (y * y) = ((inv A * (bell K d k) y) * (y * y)) * (bell K d 1) y by algebra)))) ;
+Section (k s A B D M Q : (rel (ring K))) (k0 : 0 < k) (s0 : 0 <= s) (e : s * (k + 1) = 1) (hm : half <= s * k)
+    (jA : IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d k) A) (jB : IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (rone (ring K))) B)
+    (jD : IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (radd (ring K) k (rone (ring K)))) D) (jM : IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (rmul (ring K) s k)) M)
+    (jQ : IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (rmul (ring K) (fhalf K) (fhalf K))) Q) ;
+Schema spread_error_value (c C : Scalar) : IntegralIs K Scalar Bump I (fn (y : Scalar) => (inv A * (bell K d k) y) * ((y * y) * (c + C * (1 - (bell K d 1) y)))) (inv (k + k) * (c + C * (1 - (s * k) * (inv A * D)))) :=
+  (transport Scalar (z. IntegralIs K Scalar Bump I (fn (y : Scalar) => (inv A * (bell K d k) y) * ((y * y) * (c + C * (1 - (bell K d 1) y)))) z) ((c + C) * inv (k + k) + (-(C)) * (inv A * (inv ((k + 1) + (k + 1)) * D))) (inv (k + k) * (c + C * (1 - (s * k) * (inv A * D))))
+    (eq_trans Scalar ((c + C) * inv (k + k) + (-(C)) * (inv A * (inv ((k + 1) + (k + 1)) * D))) ((c + C) * inv (k + k) + (-(C)) * (inv A * ((inv (k + k) * (s * k)) * D))) (inv (k + k) * (c + C * (1 - (s * k) * (inv A * D))))
+      (eq_map Scalar Scalar (z. (c + C) * inv (k + k) + (-(C)) * (inv A * (z * D))) (inv ((k + 1) + (k + 1))) (inv (k + k) * (s * k)) (later_inverse K k s k0 e)) (weight_square_total K c C (inv (k + k)) (s * k) (inv A) D))
+    (integral_is_same em K complete Scalar Bump I w1 (fn (y : Scalar) => (c + C) * ((inv A * (bell K d k) y) * (y * y)) + (-(C)) * (((inv A * (bell K d k) y) * (y * y)) * (bell K d 1) y)) ((c + C) * inv (k + k) + (-(C)) * (inv A * (inv ((k + 1) + (k + 1)) * D)))
+      (integral_is_sum em K complete Scalar Bump I w1 (fn (y : Scalar) => (c + C) * ((inv A * (bell K d k) y) * (y * y))) ((c + C) * inv (k + k)) (integral_is_multiple em K complete Scalar Bump I w1 (c + C) (fn (y : Scalar) => (inv A * (bell K d k) y) * (y * y)) (inv (k + k)) (spread_total em K complete d i I v cc cl un ux uq up k A k0 jA))
+        (fn (y : Scalar) => (-(C)) * (((inv A * (bell K d k) y) * (y * y)) * (bell K d 1) y)) ((-(C)) * (inv A * (inv ((k + 1) + (k + 1)) * D))) (integral_is_multiple em K complete Scalar Bump I w1 (-(C)) (fn (y : Scalar) => ((inv A * (bell K d k) y) * (y * y)) * (bell K d 1) y) (inv A * (inv ((k + 1) + (k + 1)) * D)) (spread_later em K complete d i I v cc cl un ux uq up k A D k0 jD)))
+      (fn (y : Scalar) => (inv A * (bell K d k) y) * ((y * y) * (c + C * (1 - (bell K d 1) y))))
+      (fn (y : Scalar) => (weight_square_split K c C (inv A * (bell K d k) y) (y * y) ((bell K d 1) y))))) ;
+Schema spread_error (c C : Scalar) (C0 : 0 <= C) : inv (k + k) * (c + C * (1 - (s * k) * (inv A * D))) <= inv (k + k) * (c + C * (s * (inv B * (four * Q) + 1))) :=
+  (fmul_le K (c + C * (1 - (s * k) * (inv A * D))) (c + C * (s * (inv B * (four * Q) + 1))) (inv (k + k)) (fst (finv_pos K (k + k) (fadd_pos_right K k k (fst k0) k0)))
+    (fle_add_both K c c (C * (1 - (s * k) * (inv A * D))) (C * (s * (inv B * (four * Q) + 1))) (fle_refl K c)
+      (fmul_le K (1 - (s * k) * (inv A * D)) (s * (inv B * (four * Q) + 1)) C C0
+        (share_error K (s * k) s (inv B) (four * Q) (inv A * D) (shares_of_one em K complete d i I v cc cl un ux uq up k s A B D M Q k0 s0 e hm jA jB jD jM jQ) s0 (ratio_below_one em K complete d i I v cc cl un ux uq up k s A B D M Q k0 s0 e hm jA jB jD jM jQ)
+          (mass_ratio em K complete d i I v cc cl un ux uq up k s A B D M Q k0 s0 e hm jA jB jD jM jQ))))) ;
+End ;
+End ;

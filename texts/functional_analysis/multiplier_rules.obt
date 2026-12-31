@@ -1,0 +1,154 @@
+# texts/functional_analysis/multiplier_rules.obt
+# Pointwise laws of operators on L^2: from laws of the functions to laws of the operators.
+#
+# How to read the names: Keeps a says that a takes functions in L^2 to such functions, and Belongs a H that H takes the class of f to the class of a f.
+#   combined_classes     if g = c g1 + d g2 pointwise, then the classes have this law
+#   products_combine     the same for g1 = a1 (b1 f) and g2 = a2 (b2 f), with the operators of a1, b1, a2, b2
+#   family_operators_exist     operators H(t) for a family a(t) of maps, by one unique choice
+#   multipliers_combine, multipliers_make_one     from V = c A A' + d B1 B2 pointwise, or 1 = c A A' + d B1 B2, the same for the multiplications
+#   multiplier_meets_pull, multiplier_turned       V(chi(x)) = V(x), or = c A(x) + d A'(x): the operator of f -> f(chi) commutes with that of V, or turns it
+#   twofold_multiples     complex numbers: a real identity P = c A A' + d B B' gives P z = c (A (A' z)) + d (B (B' z))
+# They are used for the multiplications by cos(tx) and sin(tx): wave_multiplier_l2.obt.
+use "sign_operator.obt" ;
+use "../schroedinger/l2_translation_group.obt" ;
+
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+Schema real_of_product (a b : Scalar) : complex (a * b) =_Z complex a *_Z complex b := ((fst (snd (complex_laws Z))) a b) ;
+Schema twofold_multiples (v c a a' d b b' : Scalar) (e : v = c * (a * a') + d * (b * b')) (z : Complex)
+  : complex v *_Z z =_Z complex c *_Z (complex a *_Z (complex a' *_Z z)) +_Z complex d *_Z (complex b *_Z (complex b' *_Z z)) :=
+  (eq_trans Complex (complex v *_Z z) ((complex c *_Z (complex a *_Z complex a') +_Z complex d *_Z (complex b *_Z complex b')) *_Z z)
+    (complex c *_Z (complex a *_Z (complex a' *_Z z)) +_Z complex d *_Z (complex b *_Z (complex b' *_Z z)))
+    (eq_map Complex Complex (r. r *_Z z) (complex v) (complex c *_Z (complex a *_Z complex a') +_Z complex d *_Z (complex b *_Z complex b'))
+      (eq_trans Complex (complex v) (complex (c * (a * a') + d * (b * b')))
+        (complex c *_Z (complex a *_Z complex a') +_Z complex d *_Z (complex b *_Z complex b'))
+        (eq_map Scalar Complex (r. complex r) v (c * (a * a') + d * (b * b')) e)
+        (calc complex (c * (a * a') + d * (b * b')) =_Z complex (c * (a * a')) +_Z complex (d * (b * b')) by (fst (complex_laws Z)) (c * (a * a'))
+          (d * (b * b'))
+          =_Z complex c *_Z complex (a * a') +_Z complex (d * (b * b')) by real_of_product Z c (a * a')
+          =_Z complex c *_Z (complex a *_Z complex a') +_Z complex (d * (b * b')) by real_of_product Z a a'
+          =_Z complex c *_Z (complex a *_Z complex a') +_Z complex d *_Z complex (b * b') by real_of_product Z d (b * b')
+          =_Z complex c *_Z (complex a *_Z complex a') +_Z complex d *_Z (complex b *_Z complex b') by real_of_product Z b b')))
+    (calc (complex c *_Z (complex a *_Z complex a') +_Z complex d *_Z (complex b *_Z complex b')) *_Z z
+      =_Z complex c *_Z (complex a *_Z (complex a' *_Z z)) +_Z complex d *_Z (complex b *_Z (complex b' *_Z z)) by algebra)) ;
+Schema numbers_pass (a b : Scalar) (z : Complex) : complex a *_Z (complex b *_Z z) =_Z complex b *_Z (complex a *_Z z) :=
+  (ring_mul_left_comm (cf_ring Z) (complex a) (complex b) z) ;
+Schema multiplied_split (v c a d b : Scalar) (e : v = c * a + d * b) (z : Complex)
+  : complex v *_Z z =_Z complex c *_Z (complex a *_Z z) +_Z complex d *_Z (complex b *_Z z) :=
+  (eq_trans Complex (complex v *_Z z) ((complex c *_Z complex a +_Z complex d *_Z complex b) *_Z z)
+    (complex c *_Z (complex a *_Z z) +_Z complex d *_Z (complex b *_Z z))
+    (eq_map Complex Complex (r. r *_Z z) (complex v) (complex c *_Z complex a +_Z complex d *_Z complex b)
+      (eq_trans Complex (complex v) (complex (c * a + d * b)) (complex c *_Z complex a +_Z complex d *_Z complex b)
+        (eq_map Scalar Complex (r. complex r) v (c * a + d * b) e)
+        (calc complex (c * a + d * b) =_Z complex (c * a) +_Z complex (d * b) by (fst (complex_laws Z)) (c * a) (d * b)
+          =_Z complex c *_Z complex a +_Z complex (d * b) by real_of_product Z c a =_Z complex c *_Z complex a +_Z complex d *_Z complex b by real_of_product Z d b)))
+    (calc (complex c *_Z complex a +_Z complex d *_Z complex b) *_Z z =_Z complex c *_Z (complex a *_Z z) +_Z complex d *_Z (complex b *_Z z) by algebra)) ;
+Schema multiplied_once (v c a d b : Scalar) (e : v = c * 1 + d * 1) (z : Complex) (o : complex 1 *_Z z =_Z z)
+  : complex v *_Z z =_Z complex c *_Z z +_Z complex d *_Z z :=
+  (eq_trans Complex (complex v *_Z z) (complex c *_Z (complex 1 *_Z z) +_Z complex d *_Z (complex 1 *_Z z)) (complex c *_Z z +_Z complex d *_Z z)
+    (multiplied_split Z v c 1 d 1 e z) (eq_map Complex Complex (r. complex c *_Z r +_Z complex d *_Z r) (complex 1 *_Z z) z o)) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+    (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+    (p : (HasRealParts Z rpart ipart join))
+  (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+open l2_signs Z X L I rpart ipart ;
+let Keeps a := (Forall (f : Fun) (i : InL2 f) -> InL2 (a f)) ;
+let Belongs a H := (MapsVectors Fun InL2 G R a H) ;
+let FunMap := (Pi (f : Fun) -> Fun) ;
+let Vct := (el G) ;
+Schema combined_classes (c d : Complex) (g g1 g2 : Fun) (a : InL2 g) (a1 : InL2 g1) (a2 : InL2 g2) (v v1 v2 : Vct) (k : (R g) v) (k1 : (R g1) v1)
+  (k2 : (R g2) v2)
+  (e : (Forall (x : X) -> Id Complex (g x) (c *_Z g1 x +_Z d *_Z g2 x))) : Id Vct v (gadd G ((m c) v1) ((m d) v2)) :=
+  (equal_values_equal_class em Z complete X L I w rpart ipart join p l G m B Q R s g ((Sum ((Scale c) g1)) ((Scale d) g2)) a
+    ((fst (fst (fst (fst (snd l))))) ((Scale c) g1) ((Scale d) g2) ((fst ((fst (snd (snd l))) c)) g1 a1) ((fst ((fst (snd (snd l))) d)) g2 a2))
+    v (gadd G ((m c) v1) ((m d) v2)) k
+    ((fst (snd (snd (snd (snd (fst s)))))) ((Scale c) g1) ((Scale d) g2) ((fst ((fst (snd (snd l))) c)) g1 a1) ((fst ((fst (snd (snd l))) d)) g2 a2)
+      ((m c) v1) ((m d) v2) ((snd (snd (snd (snd (snd (snd (fst s))))))) g1 a1 c v1 k1) ((snd (snd (snd (snd (snd (snd (fst s))))))) g2 a2 d v2 k2)) e) ;
+Schema products_combine (c d : Complex) (a1 b1 a2 b2 : FunMap) (ka : Keeps a1) (kb : Keeps b1) (ka' : Keeps a2) (kb' : Keeps b2) (A1 B1 A2 B2 : Map G G)
+  (ja : Belongs a1 A1) (jb : Belongs b1 B1) (ja' : Belongs a2 A2) (jb' : Belongs b2 B2) (f g : Fun) (a : InL2 f) (b : InL2 g) (v z : Vct) (k : (R f) v)
+    (j : (R g) z)
+  (e : (Forall (x : X) -> Id Complex (g x) (c *_Z (a1 (b1 f)) x +_Z d *_Z (a2 (b2 f)) x)))
+  : Id Vct z (gadd G ((m c) (A1 (B1 v))) ((m d) (A2 (B2 v)))) :=
+  (combined_classes em Z complete X L I w rpart ipart join p l G m B Q R s c d g (a1 (b1 f)) (a2 (b2 f)) b (ka (b1 f) (kb f a)) (ka' (b2 f) (kb' f a)) z
+    (A1 (B1 v)) (A2 (B2 v)) j
+    (ja (b1 f) (kb f a) (B1 v) (jb f a v k)) (ja' (b2 f) (kb' f a) (B2 v) (jb' f a v k)) e) ;
+Schema same_map_operators (a : FunMap) (k : Keeps a) (H H' : Map G G) (j : Belongs a H) (j' : Belongs a H') (v : Vct) : Id Vct (H v) (H' v) :=
+  (exists_elim (f. b. equal_values_equal_class em Z complete X L I w rpart ipart join p l G m B Q R s (a f) (a f) (k f (fst b)) (k f (fst b)) (H v) (H' v)
+    (j f (fst b) v (snd b)) (j' f (fst b) v (snd b))
+    (fn (x : X) => refl ((a f) x))) ((fst (fst s)) v)) ;
+Section (a : (Pi (t : Scalar) -> (Pi (f : (ComplexFun Z X)) -> (ComplexFun Z X)))) (k : (Forall (t : Scalar) -> Keeps (a t)))
+  (h : (Forall (t : Scalar) -> (Exists (H : Map G G) * Belongs (a t) H))) ;
+let Pairs' := (Sigma (y : Scalar) * (el G)) ;
+let Value := (fn (t : Pairs') (z : Vct) => (Forall (H : Map G G) (j : Belongs (a (fst t)) H) -> Id Vct z (H (snd t)))) ;
+Schema family_value_only (t : Pairs') : (Exists (z : Vct) * Both ((Value t) z) (Forall (z' : Vct) (j : (Value t) z') -> Id Vct z' z)) :=
+  (exists_elim (H. j. exists_intro (z. Both ((Value t) z) (Forall (z' : Vct) (j : (Value t) z') -> Id Vct z' z)) (H (snd t))
+    (both ((Value t) (H (snd t))) (Forall (z' : Vct) (j : (Value t) z') -> Id Vct z' (H (snd t)))
+      (fn (H' : Map G G) (j' : Belongs (a (fst t)) H') => same_map_operators em Z complete X L I w rpart ipart join p l G m B Q R s (a (fst t))
+        (k (fst t)) H H' j j' (snd t))
+      (fn (z' : Vct) (i : (Value t) z') => i H j))) (h (fst t))) ;
+Schema family_operators_exist (ut : UniqueChoice (Sigma (y : Scalar) * (el G)) (el G))
+  : (Exists (U : (Pi (t : Scalar) -> Map G G)) * (Forall (t : Scalar) -> Belongs (a t) (U t))) :=
+  (exists_elim (F. i. exists_intro (U. (Forall (t : Scalar) -> Belongs (a t) (U t))) (fn (t : Scalar) (v : Vct) => F (pair (y. (el G)) t v))
+    (fn (t : Scalar) (f : Fun) (b : InL2 f) (v : Vct) (r : (R f) v) => exists_elim (H. j. transport Vct (z. (R ((a t) f)) z) (H v) (F (pair (y. (el G)) t v))
+      (eq_sym Vct (F (pair (y. (el G)) t v)) (H v) (i (pair (y. (el G)) t v) H j)) (j f b v r)) (h t)))
+    (ut Value (fn (t : Pairs') => family_value_only em Z complete X L I w rpart ipart join p l G m B Q R s a k h t))) ;
+End ;
+let RFun := (NumFun (cf_reals Z) X) ;
+let Mul V := (mulReal Z X V) ;
+Section (V A A' : (NumFun (cf_reals Z) X)) (kV : (Forall (f : (ComplexFun Z X)) (a : (IsL2 Z X L I rpart ipart) f) -> (IsL2 Z X L I rpart ipart)
+  ((mulReal Z X V) f))) (kA : (Forall (f : (ComplexFun Z X)) (a : (IsL2 Z X L I rpart ipart) f) -> (IsL2 Z X L I rpart ipart) ((mulReal Z X A) f)))
+  (kA' : (Forall (f : (ComplexFun Z X)) (a : (IsL2 Z X L I rpart ipart) f) -> (IsL2 Z X L I rpart ipart) ((mulReal Z X A') f))) (HV HA HA' : Map G G)
+    (jV : (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (mulReal Z X V) HV))
+  (jA : (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (mulReal Z X A) HA))
+    (jA' : (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (mulReal Z X A') HA')) ;
+Schema multipliers_swap (v : Vct) : Id Vct (HV (HA v)) (HA (HV v)) :=
+  (orders_agree em Z complete X L I w rpart ipart join p l G m B Q R s (Mul V) (Mul A) kV kA HV HA jV jA
+    (fn (f : Fun) (x : X) => numbers_pass Z (V x) (A x) (f x)) v) ;
+Section (B1 B2 : (NumFun (cf_reals Z) X)) (kB : (Forall (f : (ComplexFun Z X)) (a : (IsL2 Z X L I rpart ipart) f) -> (IsL2 Z X L I rpart ipart)
+  ((mulReal Z X B1) f)))
+  (kB' : (Forall (f : (ComplexFun Z X)) (a : (IsL2 Z X L I rpart ipart) f) -> (IsL2 Z X L I rpart ipart) ((mulReal Z X B2) f))) (HB HB' : Map G G)
+  (jB : (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (mulReal Z X B1) HB))
+    (jB' : (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (mulReal Z X B2) HB')) (c d : (rel (ring (cf_reals Z)))) ;
+Schema multipliers_combine (e : (Forall (x : X) -> V x = c * (A x * A' x) + d * (B1 x * B2 x))) (v : Vct)
+  : Id Vct (HV v) (gadd G ((m (complex c)) (HA (HA' v))) ((m (complex d)) (HB (HB' v)))) :=
+  (exists_elim (f. i. products_combine em Z complete X L I w rpart ipart join p l G m B Q R s (complex c) (complex d) (Mul A) (Mul A') (Mul B1)
+    (Mul B2) kA kA' kB kB' HA HA' HB HB' jA jA' jB jB'
+      f ((Mul V) f) (fst i) (kV f (fst i)) v (HV v) (snd i) (jV f (fst i) v (snd i))
+      (fn (x : X) => twofold_multiples Z (V x) c (A x) (A' x) d (B1 x) (B2 x) (e x) (f x)))
+    ((fst (fst s)) v)) ;
+Schema multipliers_make_one (e : (Forall (x : X) -> 1 = c * (A x * A' x) + d * (B1 x * B2 x))) (v : Vct)
+  : Id Vct v (gadd G ((m (complex c)) (HA (HA' v))) ((m (complex d)) (HB (HB' v)))) :=
+  (exists_elim (f. i. products_combine em Z complete X L I w rpart ipart join p l G m B Q R s (complex c) (complex d) (Mul A) (Mul A') (Mul B1)
+    (Mul B2) kA kA' kB kB' HA HA' HB HB' jA jA' jB jB'
+      f f (fst i) (fst i) v v (snd i) (snd i)
+      (fn (x : X) => eq_trans Complex (f x) (complex 1 *_Z f x) (complex c *_Z ((Mul A) ((Mul A') f)) x +_Z complex d *_Z ((Mul B1) ((Mul B2) f)) x)
+        (eq_sym Complex (complex 1 *_Z f x) (f x) (real_one_times em Z complete rpart ipart join p (f x)))
+        (twofold_multiples Z 1 c (A x) (A' x) d (B1 x) (B2 x) (e x) (f x))))
+    ((fst (fst s)) v)) ;
+End ;
+Section (chi : (Pi (x : X) -> X)) (kP : (Forall (f : (ComplexFun Z X)) (a : (IsL2 Z X L I rpart ipart) f) -> (IsL2 Z X L I rpart ipart) ((pullBy Z X chi) f)))
+  (U : Map G G)
+  (jU : (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (pullBy Z X chi) U)) ;
+Schema multiplier_meets_pull (e : (Forall (x : X) -> V (chi x) = V x)) (v : Vct) : Id Vct (U (HV v)) (HV (U v)) :=
+  (orders_agree em Z complete X L I w rpart ipart join p l G m B Q R s (pullBy Z X chi) (Mul V) kP kV U HV jU jV
+    (fn (f : Fun) (x : X) => eq_map Scalar Complex (r. complex r *_Z f (chi x)) (V (chi x)) (V x) (e x)) v) ;
+Schema multiplier_turned (c d : Scalar) (e : (Forall (x : X) -> V (chi x) = c * A x + d * A' x)) (v : Vct)
+  : Id Vct (U (HV v)) (gadd G ((m (complex c)) (HA (U v))) ((m (complex d)) (HA' (U v)))) :=
+  (exists_elim (f. i. products_combine em Z complete X L I w rpart ipart join p l G m B Q R s (complex c) (complex d) (Mul A) (pullBy Z X chi) (Mul A')
+    (pullBy Z X chi) kA kP kA' kP HA U HA' U jA jU jA' jU
+      f ((pullBy Z X chi) ((Mul V) f)) (fst i) (kP ((Mul V) f) (kV f (fst i))) v (U (HV v)) (snd i)
+      (jU ((Mul V) f) (kV f (fst i)) (HV v) (jV f (fst i) v (snd i)))
+      (fn (x : X) => multiplied_split Z (V (chi x)) c (A x) d (A' x) (e x) (f (chi x))))
+    ((fst (fst s)) v)) ;
+End ;
+End ;
+End ;

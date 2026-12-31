@@ -1,0 +1,55 @@
+# texts/schroedinger/gauss_scaling.obt
+# The average of the U(y) with a Gaussian weight, if y is replaced by c y. From chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   gauss_average_scaled   if U(y) = U'(c y) and P is the average of the U(y) with the weight e^(-k y^2), then P is that of the U'(y) with e^(-(k/c^2) y^2)
+#
+# [WHY] The Laplacian of smooth_laplacian.obt is built from the translations by 2 y e(j) with the weight e^(-y^2/t). The kernel of its semigroup needs those by
+# y e(j), and so has the usual weight e^(-y^2/(4t)): this is the case c = 2.
+use "gauss_average.obt";
+use "../integration/line_scaling.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema scaled_bell_argument (k c x : Scalar) : k * ((inv c * x) * (inv c * x)) = (k * (inv c * inv c)) * (x * x) := (calc k * ((inv c * x) * (inv c * x)) = (k * (inv c * inv c)) * (x * x) by algebra) ;
+Schema factors_out (a b u v : Scalar) : a * ((b * u) * v) = ((a * b) * u) * v := (calc a * ((b * u) * v) = ((a * b) * u) * v by algebra) ;
+# inv(A') = a inv(A) for A' = inv(a) A
+Schema inverse_of_scaled (a A : Scalar) (n : a ≠ 0) (m : A ≠ 0) : inv (inv a * A) = a * inv A :=
+  ((fn (z : inv a * A ≠ 0) => (fmul_cancel K (inv a * A) (inv (inv a * A)) (a * inv A) z (eq_trans Scalar ((inv a * A) * inv (inv a * A)) 1 ((inv a * A) * (a * inv A)) (finv_right K (inv a * A) z)
+    (eq_sym Scalar ((inv a * A) * (a * inv A)) 1 (eq_trans Scalar ((inv a * A) * (a * inv A)) ((a * inv a) * (A * inv A)) 1 (calc (inv a * A) * (a * inv A) = (a * inv a) * (A * inv A) by algebra)
+      (eq_trans Scalar ((a * inv a) * (A * inv A)) (1 * (A * inv A)) 1 (eq_map Scalar Scalar (z. z * (A * inv A)) (a * inv a) 1 (finv_right K a n)) (eq_trans Scalar (1 * (A * inv A)) (A * inv A) 1 (rone_left (ring K) (A * inv A)) (finv_right K A m)))))))) (fmul_ne_zero K (inv a) A (finv_ne_zero K a n) m)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cl : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (rel (ring K)) (rel (ring K)))
+    (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (U U' : TimeFamily K E) (c : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) (k : (rel (ring K))) (k0 : flt K (rzero (ring K)) k) (P : Fun K E E) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let w1 := (line_integral_laws em K complete I v) ;
+let r := (inv c) ;
+let r0 := (finv_pos K c c0) ;
+let k' := (k * (inv c * inv c)) ;
+Schema bell_scaled (x : Scalar) : (bell K d k) (r * x) = (bell K d k') x := (eq_map Scalar Scalar (z. d z) (k * ((r * x) * (r * x))) (k' * (x * x)) (scaled_bell_argument K k c x)) ;
+Schema bell_total_scaled (A : Scalar) (j : (IntegralIs K Scalar Bump I (bell K d k) A)) : (IntegralIs K Scalar Bump I (bell K d k') (inv r * A)) :=
+  (integral_is_same em K complete Scalar Bump I w1 (fn (x : Scalar) => (bell K d k) (r * x)) (inv r * A) (line_integral_scaled em K complete I v r r0 (bell K d k) A j) (bell K d k') (fn (x : Scalar) => (bell_scaled em K complete d i I v cl un ux E (x. y. g x y) U U' c c0 k k0 P x))) ;
+Section (same : (Forall (y : (rel (ring K))) (f : (el (vecs E))) -> (U y) f =_E (U' (c * y)) f)) (a : IsGaussAverage K E (x. y. g x y) d I U k P) ;
+Schema same_scaled (x : Scalar) (f h : Vec E) : g ((U (r * x)) f) h = g ((U' x) f) h :=
+  (eq_trans Scalar (g ((U (r * x)) f) h) (g ((U' (c * (r * x))) f) h) (g ((U' x) f) h) (eq_map (Vec E) Scalar (z. g z h) ((U (r * x)) f) ((U' (c * (r * x))) f) (same (r * x) f)) (eq_map Scalar Scalar (z. g ((U' z) f) h) (c * (r * x)) x (stretch_back K c c0 x))) ;
+Schema scaled_integrand (A x : Scalar) (n : A ≠ 0) (f h : Vec E) : r * ((inv A * (bell K d k) (r * x)) * g ((U (r * x)) f) h) = (inv (inv r * A) * (bell K d k') x) * g ((U' x) f) h :=
+  (eq_trans Scalar (r * ((inv A * (bell K d k) (r * x)) * g ((U (r * x)) f) h)) (((r * inv A) * (bell K d k) (r * x)) * g ((U (r * x)) f) h) ((inv (inv r * A) * (bell K d k') x) * g ((U' x) f) h)
+    (factors_out K r (inv A) ((bell K d k) (r * x)) (g ((U (r * x)) f) h))
+    (ring_mul_eq (ring K) ((r * inv A) * (bell K d k) (r * x)) (inv (inv r * A) * (bell K d k') x) (g ((U (r * x)) f) h) (g ((U' x) f) h)
+      (ring_mul_eq (ring K) (r * inv A) (inv (inv r * A)) ((bell K d k) (r * x)) ((bell K d k') x) (eq_sym Scalar (inv (inv r * A)) (r * inv A) (inverse_of_scaled K r A (fpos_ne_zero K r r0) n)) (bell_scaled em K complete d i I v cl un ux E (x. y. g x y) U U' c c0 k k0 P x))
+      (same_scaled em K complete d i I v cl un ux E (x. y. g x y) U U' c c0 k k0 P same a x f h))) ;
+Schema scaled_average_value (A : Scalar) (n : A ≠ 0) (j : (IntegralIs K Scalar Bump I (bell K d k) A)) (f h : Vec E) : (IntegralIs K Scalar Bump I (fn (x : Scalar) => (inv (inv r * A) * (bell K d k') x) * g ((U' x) f) h) (g (P f) h)) :=
+  (transport Scalar (z. (IntegralIs K Scalar Bump I (fn (x : Scalar) => (inv (inv r * A) * (bell K d k') x) * g ((U' x) f) h) z)) (r * (inv r * g (P f) h)) (g (P f) h) (stretch_back K r r0 (g (P f) h))
+    (integral_is_same em K complete Scalar Bump I w1 (fn (x : Scalar) => r * ((inv A * (bell K d k) (r * x)) * g ((U (r * x)) f) h)) (r * (inv r * g (P f) h))
+      (integral_is_multiple em K complete Scalar Bump I w1 r (fn (x : Scalar) => (inv A * (bell K d k) (r * x)) * g ((U (r * x)) f) h) (inv r * g (P f) h)
+        (line_integral_scaled em K complete I v r r0 (fn (y : Scalar) => (inv A * (bell K d k) y) * g ((U y) f) h) (g (P f) h) (a A j f h)))
+      (fn (x : Scalar) => (inv (inv r * A) * (bell K d k') x) * g ((U' x) f) h) (fn (x : Scalar) => (scaled_integrand em K complete d i I v cl un ux E (x. y. g x y) U U' c c0 k k0 P same a A x n f h)))) ;
+Schema gauss_average_scaled : IsGaussAverage K E (x. y. g x y) d I U' k' P :=
+  (fn (A' : Scalar) (j' : (IntegralIs K Scalar Bump I (bell K d k') A')) (f h : Vec E) => (exists_elim (A. j. (transport Scalar (z. (IntegralIs K Scalar Bump I (fn (x : Scalar) => (inv z * (bell K d k') x) * g ((U' x) f) h) (g (P f) h))) (inv r * A) A'
+      (integral_determined em K complete Scalar Bump I w1 (bell K d k') (inv r * A) A' (bell_total_scaled em K complete d i I v cl un ux E (x. y. g x y) U U' c c0 k k0 P A j) j')
+      (scaled_average_value em K complete d i I v cl un ux E (x. y. g x y) U U' c c0 k k0 P same a A (fpos_ne_zero K A (bell_total_positive em K complete d i I v cl un ux k A k0 j)) j f h)))
+    (bell_integrable em K complete d i I v cl un ux k k0))) ;
+End ;
+End ;

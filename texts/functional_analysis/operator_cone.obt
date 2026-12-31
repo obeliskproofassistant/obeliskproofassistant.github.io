@@ -1,0 +1,272 @@
+# texts/functional_analysis/operator_cone.obt
+# The operators that one gets from a positive operator B by sums, halves and products with B. They are positive and commute with each other, so their products
+# are positive too. This is what the positive square root needs (operator_root.obt).
+#
+# How to read the names:
+#   InCone B Y      Y is one of these operators: every property Q that holds for 0 and for the identity, and is kept by sums, halves and products with B, holds for Y
+#   Commute         S(T x) = T(S x) for all x (forms.obt)
+# Proved:
+# - cone_same, cone_zero, cone_one, cone_sum, cone_half, cone_factor: these are members;
+# - cone_product: products of members are members;
+# - cone_positive: members are positive, if B is positive;
+# - cone_commutes, members_commute: a symmetric operator that commutes with B commutes with the members, and so do the members with each other.
+# [WHY] That a product of two positive operators S and T with S T = T S is positive needs a square root of S. For members it needs none: <x, B(B(Y x))> = <B x, Y(B x)>.
+# Premises: none. Classical logic and completeness are not used.
+use "operator_limits.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let halve x := (complex (fhalf Reals) \Scaling x) ;
+
+# ---- halves ----
+
+Schema halve_doubled (x : Vec) : halve (x + x) = x :=
+  calc halve (x + x)
+    = halve x + halve x                                    by scale_sum_of_vectors E (complex (fhalf Reals)) x x
+    = (complex (fhalf Reals) +_C complex (fhalf Reals)) \Scaling x
+        by sym scale_sum_of_scalars E (complex (fhalf Reals)) (complex (fhalf Reals)) x
+    = complex (fhalf Reals +_R fhalf Reals) \Scaling x            by sym creal_add E (fhalf Reals) (fhalf Reals) in Complex
+    = complex 1_R \Scaling x                                      by fhalf_and_half Reals in Real
+    = x                                                    by scale_one E x ;
+
+Schema two_halves (x : Vec) : halve x + halve x = x :=
+  calc halve x + halve x = halve (x + x) by sym scale_sum_of_vectors E (complex (fhalf Reals)) x x = x by halve_doubled E x ;
+
+# ---- positive operators ----
+
+# T 0 = 0
+Schema symmetric_at_zero (T : Op) (s : SymmetricOperator E T) : T 0 = 0 :=
+  group_hom_zero (vectors E) (vectors E) (x. T x) (x. y. symmetric_additive E T s x y) ;
+
+Schema symmetric_nothing : SymmetricOperator E (fn (x : Vec) => 0) :=
+  (fn (x y : Vec) =>
+    (calc inner 0 y
+      =_C 0_C        by inner_zero_left E y
+      =_C inner x 0  by sym group_hom_zero (vectors E) C (y. inner x y) (y. z. ip_add_right E x y z))) ;
+
+Schema positive_same (S T : Op) (e : (Forall (x : Vec) -> S x = T x)) (p : IsPositive E S) : IsPositive E T :=
+  (positive_from_values E T
+    (fn (x y : Vec) => (calc inner (T x) y =_C inner (S x) y by sym e x in Vec =_C inner x (S y) by ((fst p) x) y =_C inner x (T y) by e y in Vec))
+    (fn (x : Vec) => transport Vec (v. 0_R <=_R fhalf Reals *_R Cross E x v) (S x) (T x) (e x) (form_value_nonneg E S p x))) ;
+
+Schema positive_zero : IsPositive E (fn (x : Vec) => 0) :=
+  (positive_from_values E (fn (x : Vec) => 0)
+    (symmetric_nothing E)
+    (fn (x : Vec) =>
+      (fle_of_eq Reals 0_R (formValue E (fn (x : Vec) => 0) x)
+        (eq_sym Real (formValue E (fn (x : Vec) => 0) x) 0_R
+          (form_value_unique E (fn (x : Vec) => 0)
+            (symmetric_nothing E) x 0_R
+            (calc complex 0_R =_C 0_C by creal_zero E =_C inner x 0 by sym group_hom_zero (vectors E) C (y. inner x y) (y. z. ip_add_right E x y z))))))) ;
+
+Schema form_value_identity (x : Vec) : formValue E (fn (x : Vec) => x) x =_R sqnorm x :=
+  form_value_unique E (fn (x : Vec) => x) (fn (x y : Vec) => refl (inner x y)) x (sqnorm x) (square_real E x) ;
+
+Schema positive_identity : IsPositive E (fn (x : Vec) => x) :=
+  (positive_from_values E (fn (x : Vec) => x) (fn (x y : Vec) => refl (inner x y))
+    (fn (x : Vec) => transport Real (r. 0_R <=_R r) (sqnorm x) (formValue E (fn (x : Vec) => x) x)
+      (eq_sym Real (formValue E (fn (x : Vec) => x) x) (sqnorm x) (form_value_identity E x)) (square_nonneg E x))) ;
+
+Schema positive_plus (S T : Op) (p : IsPositive E S) (q : IsPositive E T) : IsPositive E (fn (x : Vec) => S x + T x) :=
+  (positive_from_values E (fn (x : Vec) => S x + T x) (symmetric_plus E S T (fst p) (fst q))
+    (fn (x : Vec) =>
+      (transport Real (r. 0_R <=_R r) (formValue E S x +_R formValue E T x) (formValue E (fn (x : Vec) => S x + T x) x)
+        (eq_sym Real (formValue E (fn (x : Vec) => S x + T x) x) (formValue E S x +_R formValue E T x) (form_value_plus E S T (fst p) (fst q) x))
+        (fadd_nonneg Reals (formValue E S x) (formValue E T x) (form_value_nonneg E S p x) (form_value_nonneg E T q x))))) ;
+
+# <x, r T x> = r <x, T x>, for a real number r
+Schema form_value_multiple (r : Real) (T : Op) (s : SymmetricOperator E T) (x : Vec)
+    : formValue E (fn (x : Vec) => complex r \Scaling T x) x =_R r *_R formValue E T x :=
+  form_value_unique E (fn (x : Vec) => complex r \Scaling T x) (symmetric_real_multiple E r T s) x (r *_R formValue E T x)
+    (calc complex (r *_R formValue E T x)
+      =_C complex r *_C complex (formValue E T x)  by creal_mul E r (formValue E T x)
+      =_C complex r *_C inner x (T x)              by form_value_real E T s x
+      =_C inner x (complex r \Scaling T x)                by sym ip_scale_right E (complex r) x (T x)) ;
+
+Schema positive_multiple (r : Real) (r0 : 0_R <=_R r) (T : Op) (p : IsPositive E T) : IsPositive E (fn (x : Vec) => complex r \Scaling T x) :=
+  (positive_from_values E (fn (x : Vec) => complex r \Scaling T x) (symmetric_real_multiple E r T (fst p))
+    (fn (x : Vec) =>
+      (transport Real (a. 0_R <=_R a) (r *_R formValue E T x) (formValue E (fn (x : Vec) => complex r \Scaling T x) x)
+        (eq_sym Real (formValue E (fn (x : Vec) => complex r \Scaling T x) x) (r *_R formValue E T x) (form_value_multiple E r T (fst p) x))
+        (fmul_nonneg Reals r (formValue E T x) r0 (form_value_nonneg E T p x))))) ;
+
+Schema symmetric_product (S T : Op) (s : SymmetricOperator E S) (t : SymmetricOperator E T) (c : Commute (vectors E) S T)
+    : SymmetricOperator E (fn (x : Vec) => S (T x)) :=
+  (fn (x y : Vec) =>
+    (calc inner (S (T x)) y
+      =_C inner (T x) (S y)  by (s (T x)) y
+      =_C inner x (T (S y))  by (t x) (S y)
+      =_C inner x (S (T y))  by sym c y in Vec)) ;
+
+# <x, B(B(Y x))> = <B x, Y(B x)>
+Schema positive_between (B Y : Op) (b : SymmetricOperator E B) (p : IsPositive E Y) (c : Commute (vectors E) B Y)
+    : IsPositive E (fn (x : Vec) => B (B (Y x))) :=
+  (positive_from_values E (fn (x : Vec) => B (B (Y x)))
+    (fn (x y : Vec) =>
+      (calc inner (B (B (Y x))) y
+        =_C inner (B (Y x)) (B y)  by (b (B (Y x))) y
+        =_C inner (Y x) (B (B y))  by (b (Y x)) (B y)
+        =_C inner x (Y (B (B y)))  by ((fst p) x) (B (B y))
+        =_C inner x (B (Y (B y)))  by sym c (B y) in Vec
+        =_C inner x (B (B (Y y)))  by sym c y in Vec))
+    (fn (x : Vec) =>
+      (transport Real (r. 0_R <=_R r) (formValue E Y (B x)) (formValue E (fn (x : Vec) => B (B (Y x))) x)
+        (creal_injective E (formValue E Y (B x)) (formValue E (fn (x : Vec) => B (B (Y x))) x)
+          (calc complex (formValue E Y (B x))
+            =_C inner (B x) (Y (B x))  by form_value_real E Y (fst p) (B x)
+            =_C inner (B x) (B (Y x))  by sym c x in Vec
+            =_C inner x (B (B (Y x)))  by (b x) (B (Y x))
+            =_C complex (formValue E (fn (x : Vec) => B (B (Y x))) x)
+                by sym form_value_real E (fn (x : Vec) => B (B (Y x)))
+                  (fn (x y : Vec) =>
+                    (calc inner (B (B (Y x))) y
+                      =_C inner (B (Y x)) (B y)  by (b (B (Y x))) y
+                      =_C inner (Y x) (B (B y))  by (b (Y x)) (B y)
+                      =_C inner x (Y (B (B y)))  by ((fst p) x) (B (B y))
+                      =_C inner x (B (Y (B y)))  by sym c (B y) in Vec
+                      =_C inner x (B (B (Y y)))  by sym c y in Vec))
+                  x))
+        (form_value_nonneg E Y p (B x))))) ;
+
+# ---- the cone ----
+
+# Q holds for T whenever it holds for an operator with the same values.
+# Example: Q(S) says that S is symmetric.
+abbrevFm KeptBySame (Q : (Pi (Y : Op) -> prop)) := (Forall (S T : Op) (e : (Forall (x : Vec) -> S x = T x)) (q : Q S) -> Q T) ;
+# Example: Q(S) says that S is positive.
+# Counterexample: Q(S) says that |S x| <= |x| for all x.
+abbrevFm KeptBySums (Q : (Pi (Y : Op) -> prop)) := (Forall (S T : Op) (q : Q S) (r : Q T) -> Q (fn (x : Vec) => S x + T x)) ;
+# Example: Q(S) says that |S x| <= |x| for all x.
+abbrevFm KeptByHalves (Q : (Pi (Y : Op) -> prop)) := (Forall (S : Op) (q : Q S) -> Q (fn (x : Vec) => halve (S x))) ;
+# Example: B = 0 and Q(S) says that S is positive.
+abbrevFm KeptByFactor (B : Op) (Q : (Pi (Y : Op) -> prop)) := (Forall (S : Op) (q : Q S) -> Q (fn (x : Vec) => B (S x))) ;
+
+# Y is a sum of operators 2^(-k) B^n, with B^0 the identity.
+# Example: Y x = (B x + B(B x))/2.
+# Counterexample: Y x = -x for a positive B, if E has a vector that is not 0.
+abbrevFm InCone (B Y : Op) :=
+  (Forall (Q : (Pi (Y : Op) -> prop)) (s : KeptBySame E Q) (z : Q (fn (x : Vec) => 0)) (o : Q (fn (x : Vec) => x)) (a : KeptBySums E Q)
+      (h : KeptByHalves E Q) (f : KeptByFactor E B Q) -> Q Y) ;
+
+let OpSet := (Pi (Y : Op) -> prop) ;
+
+Schema cone_same (B S T : Op) (e : (Forall (x : Vec) -> S x = T x)) (m : InCone E B S) : InCone E B T :=
+  (fn (Q : OpSet) (s : KeptBySame E Q) (z : Q (fn (x : Vec) => 0)) (o : Q (fn (x : Vec) => x)) (a : KeptBySums E Q) (h : KeptByHalves E Q)
+      (f : KeptByFactor E B Q) => s S T e (m Q s z o a h f)) ;
+Schema cone_zero (B : Op) : InCone E B (fn (x : Vec) => 0) :=
+  (fn (Q : OpSet) (s : KeptBySame E Q) (z : Q (fn (x : Vec) => 0)) (o : Q (fn (x : Vec) => x)) (a : KeptBySums E Q) (h : KeptByHalves E Q)
+      (f : KeptByFactor E B Q) => z) ;
+Schema cone_one (B : Op) : InCone E B (fn (x : Vec) => x) :=
+  (fn (Q : OpSet) (s : KeptBySame E Q) (z : Q (fn (x : Vec) => 0)) (o : Q (fn (x : Vec) => x)) (a : KeptBySums E Q) (h : KeptByHalves E Q)
+      (f : KeptByFactor E B Q) => o) ;
+Schema cone_sum (B S T : Op) (m : InCone E B S) (n : InCone E B T) : InCone E B (fn (x : Vec) => S x + T x) :=
+  (fn (Q : OpSet) (s : KeptBySame E Q) (z : Q (fn (x : Vec) => 0)) (o : Q (fn (x : Vec) => x)) (a : KeptBySums E Q) (h : KeptByHalves E Q)
+      (f : KeptByFactor E B Q) => a S T (m Q s z o a h f) (n Q s z o a h f)) ;
+Schema cone_half (B S : Op) (m : InCone E B S) : InCone E B (fn (x : Vec) => halve (S x)) :=
+  (fn (Q : OpSet) (s : KeptBySame E Q) (z : Q (fn (x : Vec) => 0)) (o : Q (fn (x : Vec) => x)) (a : KeptBySums E Q) (h : KeptByHalves E Q)
+      (f : KeptByFactor E B Q) => h S (m Q s z o a h f)) ;
+Schema cone_factor (B S : Op) (m : InCone E B S) : InCone E B (fn (x : Vec) => B (S x)) :=
+  (fn (Q : OpSet) (s : KeptBySame E Q) (z : Q (fn (x : Vec) => 0)) (o : Q (fn (x : Vec) => x)) (a : KeptBySums E Q) (h : KeptByHalves E Q)
+      (f : KeptByFactor E B Q) => f S (m Q s z o a h f)) ;
+
+# B itself is a member
+Schema cone_itself (B : Op) : InCone E B B :=
+  cone_same E B (fn (x : Vec) => B x) B (fn (x : Vec) => refl (B x)) (cone_factor E B (fn (x : Vec) => x) (cone_one E B)) ;
+
+# (Y Z) x = Y(Z x)
+Schema cone_product (B Y Z : Op) (m : InCone E B Y) (n : InCone E B Z) : InCone E B (fn (x : Vec) => Y (Z x)) :=
+  (m (fn (Y : Op) => InCone E B (fn (x : Vec) => Y (Z x)))
+    (fn (S T : Op) (e : (Forall (x : Vec) -> S x = T x)) (q : InCone E B (fn (x : Vec) => S (Z x))) =>
+      cone_same E B (fn (x : Vec) => S (Z x)) (fn (x : Vec) => T (Z x)) (fn (x : Vec) => e (Z x)) q)
+    (cone_zero E B)
+    n
+    (fn (S T : Op) (q : InCone E B (fn (x : Vec) => S (Z x))) (r : InCone E B (fn (x : Vec) => T (Z x))) =>
+      cone_sum E B (fn (x : Vec) => S (Z x)) (fn (x : Vec) => T (Z x)) q r)
+    (fn (S : Op) (q : InCone E B (fn (x : Vec) => S (Z x))) => cone_half E B (fn (x : Vec) => S (Z x)) q)
+    (fn (S : Op) (q : InCone E B (fn (x : Vec) => S (Z x))) => cone_factor E B (fn (x : Vec) => S (Z x)) q)) ;
+
+# a symmetric operator that commutes with B commutes with the members
+Schema cone_commutes (B C' : Op) (s : SymmetricOperator E C') (c : Commute (vectors E) C' B) (Y : Op) (m : InCone E B Y) : Commute (vectors E) C' Y :=
+  (m (fn (Y : Op) => Commute (vectors E) C' Y)
+    (fn (S T : Op) (e : (Forall (x : Vec) -> S x = T x)) (q : Commute (vectors E) C' S) =>
+      (fn (x : Vec) => (calc C' (T x) = C' (S x) by sym e x = S (C' x) by q x = T (C' x) by e (C' x))))
+    (fn (x : Vec) => symmetric_at_zero E C' s)
+    (fn (x : Vec) => refl (C' x))
+    (fn (S T : Op) (q : Commute (vectors E) C' S) (r : Commute (vectors E) C' T) =>
+      (fn (x : Vec) =>
+        (calc C' (S x + T x) = C' (S x) + C' (T x) by symmetric_additive E C' s (S x) (T x) = S (C' x) + C' (T x) by q x = S (C' x) + T (C' x) by r x)))
+    (fn (S : Op) (q : Commute (vectors E) C' S) =>
+      (fn (x : Vec) => (calc C' (halve (S x)) = halve (C' (S x)) by symmetric_multiples E C' s (complex (fhalf Reals)) (S x) = halve (S (C' x)) by q x)))
+    (fn (S : Op) (q : Commute (vectors E) C' S) =>
+      (fn (x : Vec) => (calc C' (B (S x)) = B (C' (S x)) by c (S x) = B (S (C' x)) by q x)))) ;
+
+# Y is positive and commutes with B, and B Y is positive: what the induction over the cone keeps.
+# Example: Y = B for a positive B.
+# Counterexample: Y x = -x on R.
+abbrevFm GoodMember (B Y : Op) := Both (IsPositive E Y) (IsPositive E (fn (x : Vec) => B (Y x))) ;
+let good B Y p q := (both (IsPositive E Y) (IsPositive E (fn (x : Vec) => B (Y x))) p q) ;
+
+# if B is positive, the members are positive
+Schema cone_good (B : Op) (b : IsPositive E B) (Y : Op) (m : InCone E B Y) : Both (InCone E B Y) (GoodMember E B Y) :=
+  (m (fn (Y : Op) => Both (InCone E B Y) (GoodMember E B Y))
+    (fn (S T : Op) (e : (Forall (x : Vec) -> S x = T x)) (q : Both (InCone E B S) (GoodMember E B S)) =>
+      (both (InCone E B T) (GoodMember E B T) (cone_same E B S T e (fst q))
+        (good B T (positive_same E S T e (fst (snd q)))
+          (positive_same E (fn (x : Vec) => B (S x)) (fn (x : Vec) => B (T x)) (fn (x : Vec) => eq_map Vec Vec (v. B v) (S x) (T x) (e x)) (snd (snd q))))))
+    (both (InCone E B (fn (x : Vec) => 0)) (GoodMember E B (fn (x : Vec) => 0)) (cone_zero E B)
+      (good B (fn (x : Vec) => 0) (positive_zero E)
+        (positive_same E (fn (x : Vec) => 0) (fn (x : Vec) => B 0) (fn (x : Vec) => eq_sym Vec (B 0) 0 (symmetric_at_zero E B (fst b))) (positive_zero E))))
+    (both (InCone E B (fn (x : Vec) => x)) (GoodMember E B (fn (x : Vec) => x)) (cone_one E B)
+      (good B (fn (x : Vec) => x) (positive_identity E) (positive_same E B (fn (x : Vec) => B x) (fn (x : Vec) => refl (B x)) b)))
+    (fn (S T : Op) (q : Both (InCone E B S) (GoodMember E B S)) (r : Both (InCone E B T) (GoodMember E B T)) =>
+      (both (InCone E B (fn (x : Vec) => S x + T x)) (GoodMember E B (fn (x : Vec) => S x + T x)) (cone_sum E B S T (fst q) (fst r))
+        (good B (fn (x : Vec) => S x + T x) (positive_plus E S T (fst (snd q)) (fst (snd r)))
+          (positive_same E (fn (x : Vec) => B (S x) + B (T x)) (fn (x : Vec) => B (S x + T x))
+            (fn (x : Vec) => eq_sym Vec (B (S x + T x)) (B (S x) + B (T x)) (symmetric_additive E B (fst b) (S x) (T x)))
+            (positive_plus E (fn (x : Vec) => B (S x)) (fn (x : Vec) => B (T x)) (snd (snd q)) (snd (snd r)))))))
+    (fn (S : Op) (q : Both (InCone E B S) (GoodMember E B S)) =>
+      (both (InCone E B (fn (x : Vec) => halve (S x))) (GoodMember E B (fn (x : Vec) => halve (S x))) (cone_half E B S (fst q))
+        (good B (fn (x : Vec) => halve (S x)) (positive_multiple E (fhalf Reals) (fst (fhalf_pos Reals)) S (fst (snd q)))
+          (positive_same E (fn (x : Vec) => halve (B (S x))) (fn (x : Vec) => B (halve (S x)))
+            (fn (x : Vec) => eq_sym Vec (B (halve (S x))) (halve (B (S x))) (symmetric_multiples E B (fst b) (complex (fhalf Reals)) (S x)))
+            (positive_multiple E (fhalf Reals) (fst (fhalf_pos Reals)) (fn (x : Vec) => B (S x)) (snd (snd q)))))))
+    (fn (S : Op) (q : Both (InCone E B S) (GoodMember E B S)) =>
+      (both (InCone E B (fn (x : Vec) => B (S x))) (GoodMember E B (fn (x : Vec) => B (S x))) (cone_factor E B S (fst q))
+        (good B (fn (x : Vec) => B (S x)) (snd (snd q))
+          (positive_between E B S (fst b) (fst (snd q)) (cone_commutes E B B (fst b) (fn (x : Vec) => refl (B (B x))) S (fst q))))))) ;
+
+Schema cone_positive (B : Op) (b : IsPositive E B) (Y : Op) (m : InCone E B Y) : IsPositive E Y := fst (snd (cone_good E B b Y m)) ;
+
+Schema members_commute (B : Op) (b : IsPositive E B) (Y Z : Op) (m : InCone E B Y) (n : InCone E B Z) : Commute (vectors E) Y Z :=
+  (cone_commutes E B Y (fst (cone_positive E B b Y m))
+    (fn (x : Vec) => eq_sym Vec (B (Y x)) (Y (B x)) ((cone_commutes E B B (fst b) (fn (x : Vec) => refl (B (B x))) Y m) x)) Z n) ;
+
+End ;
+
+# ---- positive contractions ----
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema below_one_multiple (a s : Scalar) (h : a <= s) : a <= 1 * s := fle_eq K a a s (1 * s) (refl a) (calc s = 1 * s by algebra) h ;
+# u <= 1 a and a <= s give u <= s
+Schema through_one (u a s : Scalar) (h : u <= 1 * a) (k : a <= s) : u <= s :=
+  fle_trans K u a s (fle_eq K u u (1 * a) a (refl u) (calc 1 * a = a by algebra) h) k ;
+End ;
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := Operator E ;
+Schema symmetric_sub (T : Op) (s : SymmetricOperator E T) (x y : Vec) : T (vsub E x y) = vsub E (T x) (T y) :=
+  group_hom_sub (vectors E) (vectors E) (x. T x) (x. y. symmetric_additive E T s x y) x y ;
+
+# <x, Y(Y x)> = |Y x|^2
+Schema square_value (Y : Op) (y : SymmetricOperator E Y) (x : Vec) : formValue E (fn (x : Vec) => Y (Y x)) x =_R sqnorm (Y x) :=
+  (form_value_unique E (fn (x : Vec) => Y (Y x)) (symmetric_product E Y Y y y (fn (x : Vec) => refl (Y (Y x)))) x (sqnorm (Y x))
+    (calc complex (sqnorm (Y x)) =_C inner (Y x) (Y x) by square_real E (Y x) =_C inner x (Y (Y x)) by (y x) (Y x))) ;
+
+# <x, Y x> <= |x|^2 gives |Y x|^2 <= |x|^2, for a positive Y
+Schema positive_contracts (Y : Op) (y : IsPositive E Y) (h : (Forall (x : Vec) -> formValue E Y x <=_R sqnorm x)) (x : Vec) : sqnorm (Y x) <=_R sqnorm x :=
+  (through_one Reals (sqnorm (Y x)) (formValue E Y x) (sqnorm x)
+    (positive_square_small E Y y 1_R (fst (fzero_lt_one Reals)) (fn (x : Vec) => below_one_multiple Reals (formValue E Y x) (sqnorm x) (h x)) x)
+    (h x)) ;
+End ;

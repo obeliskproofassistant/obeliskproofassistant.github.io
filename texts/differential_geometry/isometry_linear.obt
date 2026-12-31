@@ -1,0 +1,371 @@
+# The isometries of a surface B(x, x) = r are the restrictions of linear maps: Bär, Differential Geometry, Theorem 4.4.23.
+#
+#   IsGeodesicMap B r M phi   phi carries M into M, and each geodesic of the surface that runs in M to a geodesic with the same speed. A Riemannian isometry
+#                             does this (isometry_keeps_geodesics in isometry_rigidity.obt, in charts)
+#   Spans E M                 a subspace that contains M is the whole space
+#
+# Main statements:
+#   geodesics_same_product    B(c(0), c(T)) depends only on r, the speed and T
+#   products_kept             if any two points of M are joined, then B(phi(x), phi(y)) = B(x, y)
+#   isometry_is_linear        if moreover M spans E and phi maps M onto M, then phi is on M a linear map that keeps B
+#   linear_keeps_geodesics    each linear map that keeps B and carries M into M keeps the geodesics
+#
+# The spheres and the hyperbolic spaces are in sphere_isometries.obt.
+# Compared with the notes: they compose phi with maps of the group until it fixes a point and the derivative there. Here the linear map is defined by
+# B(A v, phi(y)) = B(v, y) for y in M, so no transitivity of the group is needed.
+# Premises: excluded middle, the supremum law, unique choice.
+use "joined_spaces.obt";
+use "linear_pair.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# The family of maps x -> w x, the same at each time.
+# Example: w = 0: the zero map at each time.
+abbrevTerm constantMultiple (w : Scalar) : TimeMaps K (fieldNormed K) := (fn (t : Scalar) => multiplyBy K (fieldNormed K) w) ;
+Schema constant_multiple_smooth (w : Scalar) (T : Sets Scalar) : SmoothFamily K (fieldNormed K) T (constantMultiple K w) :=
+  (both (AllLinear K (fieldNormed K) (fieldNormed K) (fieldNormed K) T (constantMultiple K w))
+    (Forall (v : Vec (fieldNormed K)) -> (IsSmooth K (fieldNormed K) (fieldNormed K) T
+    (along K (fieldNormed K) (fieldNormed K) (fieldNormed K) (constantMultiple K w) v)))
+    (fn (t : Vec (fieldNormed K)) (i : T t) => homothety_linear K (fieldNormed K) w)
+    (fn (p : Vec (fieldNormed K)) => (smooth_constant K (fieldNormed K) (fieldNormed K) T ((multiplyBy K (fieldNormed K) w) p)))) ;
+Schema twice_negated_multiple (E : NormedSpace K) (c : Scalar) (v : Vec E) : -_E ((-c) \Scaling_E v) =_E c \Scaling_E v :=
+  (eq_trans (Vec E) (-_E ((-c) \Scaling_E v)) (-_E (-_E (c \Scaling_E v))) (c \Scaling_E v)
+    (eq_map (Vec E) (Vec E) (z. -_E z) ((-c) \Scaling_E v) (-_E (c \Scaling_E v)) (neg_scaled K E c v))
+    (calc -_E (-_E (c \Scaling_E v)) =_E c \Scaling_E v by algebra)) ;
+Schema sum_as_part (E : NormedSpace K) (x y : Vec E) : x +_E y =_E x -_E (-1) \Scaling_E y :=
+  (eq_map (Vec E) (Vec E) (z. x +_E z) y (-_E ((-1) \Scaling_E y)) (eq_sym (Vec E) (-_E ((-1) \Scaling_E y)) y
+    (eq_trans (Vec E) (-_E ((-1) \Scaling_E y)) (1 \Scaling_E y) y (twice_negated_multiple K E 1 y) (one_scaled K E y)))) ;
+Schema multiple_as_part (E : NormedSpace K) (c : Scalar) (v : Vec E) : c \Scaling_E v =_E 0_E -_E (-c) \Scaling_E v :=
+  (eq_trans (Vec E) (c \Scaling_E v) (0_E +_E c \Scaling_E v) (0_E -_E (-c) \Scaling_E v) (calc c \Scaling_E v =_E 0_E +_E c \Scaling_E v by algebra)
+    (eq_map (Vec E) (Vec E) (z. 0_E +_E z) (c \Scaling_E v) (-_E ((-c) \Scaling_E v))
+    (eq_sym (Vec E) (-_E ((-c) \Scaling_E v)) (c \Scaling_E v) (twice_negated_multiple K E c v)))) ;
+Schema own_part_zero (E : NormedSpace K) (v : Vec E) (e : v =_E 0_E) : 0_E =_E v -_E 1 \Scaling_E v :=
+  (eq_sym (Vec E) (v -_E 1 \Scaling_E v) 0_E (eq_trans (Vec E) (v -_E 1 \Scaling_E v) (v -_E v) 0_E
+    (eq_map (Vec E) (Vec E) (z. v -_E z) (1 \Scaling_E v) v (one_scaled K E v)) (calc v -_E v =_E 0_E by algebra))) ;
+Schema linear_if_parts (E : NormedSpace K) (A : Fun K E E) (h : (Forall (c : Scalar) (u v : Vec E) -> A (u -_E c \Scaling_E v) =_E A u -_E c \Scaling_E A v))
+  : IsLinear K E E A :=
+  ((fn (z : A 0_E =_E 0_E) => ((fn (mu : (Forall (c : Scalar) (v : Vec E) -> A (c \Scaling_E v) =_E c \Scaling_E A v)) =>
+        (both (Forall (x y : Vec E) -> A (x +_E y) =_E A x +_E A y) (Forall (c : Scalar) (x : Vec E) -> A (c \Scaling_E x) =_E c \Scaling_E A x)
+          (fn (x y : Vec E) =>
+            (eq_trans (Vec E) (A (x +_E y)) (A (x -_E (-1) \Scaling_E y)) (A x +_E A y)
+              (eq_map (Vec E) (Vec E) (z. A z) (x +_E y) (x -_E (-1) \Scaling_E y) (sum_as_part K E x y))
+              (eq_trans (Vec E) (A (x -_E (-1) \Scaling_E y)) (A x -_E (-1) \Scaling_E A y) (A x +_E A y) (((h (-1)) x) y)
+                (eq_sym (Vec E) (A x +_E A y) (A x -_E (-1) \Scaling_E A y) (sum_as_part K E (A x) (A y))))))
+          mu))
+      (fn (c : Scalar) (v : Vec E) =>
+        (eq_trans (Vec E) (A (c \Scaling_E v)) (A (0_E -_E (-c) \Scaling_E v)) (c \Scaling_E A v)
+          (eq_map (Vec E) (Vec E) (z. A z) (c \Scaling_E v) (0_E -_E (-c) \Scaling_E v) (multiple_as_part K E c v))
+          (eq_trans (Vec E) (A (0_E -_E (-c) \Scaling_E v)) (A 0_E -_E (-c) \Scaling_E A v) (c \Scaling_E A v) (((h (-c)) 0_E) v)
+            (eq_trans (Vec E) (A 0_E -_E (-c) \Scaling_E A v) (0_E -_E (-c) \Scaling_E A v) (c \Scaling_E A v)
+              (eq_map (Vec E) (Vec E) (z. z -_E (-c) \Scaling_E A v) (A 0_E) 0_E z)
+              (eq_sym (Vec E) (c \Scaling_E A v) (0_E -_E (-c) \Scaling_E A v) (multiple_as_part K E c (A v)))))))))
+    (eq_trans (Vec E) (A 0_E) (A (0_E -_E 1 \Scaling_E 0_E)) 0_E (eq_map (Vec E) (Vec E) (z. A z) 0_E (0_E -_E 1 \Scaling_E 0_E)
+      (own_part_zero K E 0_E (refl 0_E)))
+      (eq_trans (Vec E) (A (0_E -_E 1 \Scaling_E 0_E)) (A 0_E -_E 1 \Scaling_E A 0_E) 0_E (((h 1) 0_E) 0_E)
+        (eq_trans (Vec E) (A 0_E -_E 1 \Scaling_E A 0_E) (A 0_E -_E A 0_E) 0_E
+          (eq_map (Vec E) (Vec E) (z. A 0_E -_E z) (1 \Scaling_E A 0_E) (A 0_E) (one_scaled K E (A 0_E))) (calc A 0_E -_E A 0_E =_E 0_E by algebra))))) ;
+Schema equal_factors (r m m' e e' : Scalar) (r0 : 0 < r) (h : e + m * r = 0) (h' : e' + m' * r = 0) (q : e = e') : m = m' :=
+  (eq_trans Scalar m (inv r * (r * m)) m' (eq_sym Scalar (inv r * (r * m)) m (cancel_left K (inv r) r m (finv_left K r (fpos_ne_zero K r r0))))
+    (eq_trans Scalar (inv r * (r * m)) (inv r * (r * m')) m'
+      (eq_map Scalar Scalar (z. inv r * z) (r * m) (r * m')
+        (eq_trans Scalar (r * m) (e + m * r - e) (r * m') (calc r * m = e + m * r - e by algebra)
+          (eq_trans Scalar (e + m * r - e) (e' + m' * r - e') (r * m') (eq_map2 Scalar Scalar Scalar (y. z. y - z) (e + m * r) (e' + m' * r) e e'
+            (eq_trans Scalar (e + m * r) 0 (e' + m' * r) h (eq_sym Scalar (e' + m' * r) 0 h')) q)
+            (calc e' + m' * r - e' = r * m' by algebra))))
+      (cancel_left K (inv r) r m' (finv_left K r (fpos_ne_zero K r r0))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+
+Schema second_order_same (w T : Scalar) (T0 : 0 <= T) (h k h' k' : Path K (fieldNormed K))
+  (l : IsPairSolution K (fieldNormed K) (constantMultiple K 0) (constantMultiple K w) h k 0 T)
+  (l' : IsPairSolution K (fieldNormed K) (constantMultiple K 0) (constantMultiple K w) h' k' 0 T)
+    (e : h 0 = h' 0) (d : k 0 = k' 0) : h T = h' T :=
+  (eq_map (PairOf K (fieldNormed K) (fieldNormed K)) Scalar (p. fst p) ((pathPair K (fieldNormed K) h k) T) ((pathPair K (fieldNormed K) h' k') T)
+    (pair_solution_unique em K (fieldNormed K) (finite_like_field K) complete (allPoints K (fieldNormed K)) (whole_space_is_open K (fieldNormed K))
+      (constantMultiple K 0) (constantMultiple K w)
+      (constant_multiple_smooth K 0 (allPoints K (fieldNormed K))) (constant_multiple_smooth K w (allPoints K (fieldNormed K))) h k h' k' 0 T
+      (fn (u : Scalar) (i : 0 <= u) (j : u <= T) => (refl u)) 0 (fle_refl K 0) T0 l l'
+      (sum_pair_eq (vecs (fieldNormed K)) (vecs (fieldNormed K)) ((pathPair K (fieldNormed K) h k) 0) ((pathPair K (fieldNormed K) h' k') 0) e d) T T0
+        (fle_refl K T))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+  (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (mt : IsMetric K E (allPoints K E) (fn (x : (el (vecs E))) => B)) (r : (rel (ring K)))
+  (r0 : (flt K (rzero (ring K)) r)) (a b : (rel (ring K))) (z : (interval K a b) (rzero (ring K)))
+    (c v : Path K E) (m : Path K (fieldNormed K)) (geo : IsQuadricGeodesic K E B r c v m a b) ;
+open normed_signs K ;
+
+# for each vector q the products h = B(q, c) and k = B(q, v) solve h' = k, k' = w h, where w = m(0)
+Schema factor_fixed (t : Scalar) (i : (interval K a b) t) : m t = m 0 :=
+  (equal_factors K r (m t) (m 0) ((B (v t)) (v t)) ((B (v 0)) (v 0)) r0 (speed_and_factor em K complete E hE B mt r c v m a b geo t i)
+    (speed_and_factor em K complete E hE B mt r c v m a b geo 0 z) (speed_fixed em K complete E hE B mt r c v m a b geo t 0 i z)) ;
+Schema products_solve (q : Vec E) (w T : Scalar) (e : m 0 = w) (Tb : T < b) : IsPairSolution K (fieldNormed K) (constantMultiple K 0) (constantMultiple K w)
+  (fn (t : Scalar) => (B q) (c t)) (fn (t : Scalar) => (B q) (v t)) 0 T :=
+  (fn (t : Scalar) (i : 0 <= t) (j : t <= T) =>
+    (both (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => (B q) (c t)) t ((B q) (v t) + 0 * ((B q) (c t))))
+      (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => (B q) (v t)) t (w * ((B q) (c t)) + 0 * ((B q) (v t))))
+      (slope_value K (fieldNormed K) (fn (t : Scalar) => (B q) (c t)) t ((B q) (v t)) ((B q) (v t) + 0 * ((B q) (c t)))
+        (product_with_point em K complete E hE B mt r c v m a b geo q t (inside_until em K complete a b z T Tb t i j))
+        (calc (B q) (v t) = (B q) (v t) + 0 * ((B q) (c t)) by algebra))
+      (slope_value K (fieldNormed K) (fn (t : Scalar) => (B q) (v t)) t (m t * ((B q) (c t))) (w * ((B q) (c t)) + 0 * ((B q) (v t)))
+        (product_with_velocity em K complete E hE B mt r c v m a b geo q t (inside_until em K complete a b z T Tb t i j))
+        (eq_trans Scalar (m t * ((B q) (c t))) (w * ((B q) (c t))) (w * ((B q) (c t)) + 0 * ((B q) (v t)))
+          (eq_map Scalar Scalar (z. z * ((B q) (c t))) (m t) w (eq_trans Scalar (m t) (m 0) w
+            (factor_fixed em K complete E hE B mt r r0 a b z c v m geo t (inside_until em K complete a b z T Tb t i j)) e))
+          (calc w * ((B q) (c t)) = w * ((B q) (c t)) + 0 * ((B q) (v t)) by algebra))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+  (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (mt : IsMetric K E (allPoints K E) (fn (x : (el (vecs E))) => B)) (r : (rel (ring K)))
+  (r0 : (flt K (rzero (ring K)) r)) (a b : (rel (ring K))) (z : (interval K a b) (rzero (ring K))) ;
+open normed_signs K ;
+
+Schema geodesics_same_product (c v : Path K E) (m : Path K (fieldNormed K)) (geo : IsQuadricGeodesic K E B r c v m a b) (c2 v2 : Path K E)
+  (m2 : Path K (fieldNormed K)) (geo2 : IsQuadricGeodesic K E B r c2 v2 m2 a b)
+    (sp : (B (v2 0)) (v2 0) = (B (v 0)) (v 0)) (T : Scalar) (T0 : 0 <= T) (Tb : T < b) : (B (c 0)) (c T) = (B (c2 0)) (c2 T) :=
+  (second_order_same em K complete (m 0) T T0 (fn (t : Scalar) => (B (c 0)) (c t)) (fn (t : Scalar) => (B (c 0)) (v t)) (fn (t : Scalar) => (B (c2 0)) (c2 t))
+    (fn (t : Scalar) => (B (c2 0)) (v2 t))
+    (products_solve em K complete E hE B mt r r0 a b z c v m geo (c 0) (m 0) T (refl (m 0)) Tb)
+    (products_solve em K complete E hE B mt r r0 a b z c2 v2 m2 geo2 (c2 0) (m 0) T
+      (equal_factors K r (m2 0) (m 0) ((B (v2 0)) (v2 0)) ((B (v 0)) (v 0)) r0 (speed_and_factor em K complete E hE B mt r c2 v2 m2 a b geo2 0 z)
+        (speed_and_factor em K complete E hE B mt r c v m a b geo 0 z) sp) Tb)
+    (eq_trans Scalar ((B (c 0)) (c 0)) r ((B (c2 0)) (c2 0)) (fst ((geo 0) z)) (eq_sym Scalar ((B (c2 0)) (c2 0)) r (fst ((geo2 0) z))))
+    (eq_trans Scalar ((B (c 0)) (v 0)) 0 ((B (c2 0)) (v2 0)) (position_orthogonal em K complete E hE B mt r c v m a b geo 0 z)
+      (eq_sym Scalar ((B (c2 0)) (v2 0)) 0 (position_orthogonal em K complete E hE B mt r c2 v2 m2 a b geo2 0 z)))) ;
+
+End ;
+
+# ---- maps that keep the geodesics ----
+Section (K : OrderedField) (E : NormedSpace K) (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (r : (rel (ring K))) (M : Sets (el (vecs E)))
+  (phi : Fun K E E) ;
+open normed_signs K ;
+
+# phi carries M into M. If a geodesic c of the surface B(x, x) = r starts at the time 0 in M, then phi(c) is a geodesic too, with the same speed.
+# Example: M the unit sphere of R^n and phi = -1. Another one is each linear map that keeps B and M (linear_keeps_geodesics).
+# Counterexample: M the unit circle and phi(cos t, sin t) = (cos 2t, sin 2t): the speed is doubled.
+abbrevFm IsGeodesicMap :=
+  Both (Forall (x : Vec E) (i : M x) -> M (phi x))
+    (Forall (c v : Path K E) (m : Path K (fieldNormed K)) (a b : Scalar) (z : (interval K a b) 0) (geo : IsQuadricGeodesic K E B r c v m a b) (i : M (c 0)) ->
+      (Exists (v2 : Path K E) * (Exists (m2 : Path K (fieldNormed K)) * Both (IsQuadricGeodesic K E B r (fn (t : Scalar) => phi (c t)) v2 m2 a b)
+        ((B (v2 0)) (v2 0) = (B (v 0)) (v 0))))) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (r : (rel (ring K))) (M : Sets (el (vecs E))) ;
+open normed_signs K ;
+
+# Any two points of M are joined by a geodesic of the surface.
+# Example: a sphere (sphere_joined).
+# Counterexample: the pseudosphere x_0^2 + x_1^2 - x_2^2 = 1 (pseudosphere_not_joined in sum_form.obt).
+abbrevFm AllJoined := (Forall (x y : Vec E) (i : M x) (j : M y) -> IsQuadricJoined K E B r x y) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (M : Sets (el (vecs E))) (phi : Fun K E E) ;
+open normed_signs K ;
+
+# phi keeps the products of the points of M.
+# Example: a rotation, for the scalar product.
+# Counterexample: phi(x) = 2 x.
+abbrevFm KeepsProducts := (Forall (x y : Vec E) (i : M x) (j : M y) -> (B (phi x)) (phi y) = (B x) y) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (M : Sets (el (vecs E))) (phi : Fun K E E) ;
+open normed_signs K ;
+
+# Each point of M is a value phi(x) at a point x of M.
+# Example: phi = -1 on a sphere.
+# Counterexample: phi constant, if M has two points.
+abbrevFm MapsOnto := (Forall (y : Vec E) (j : M y) -> (Exists (x : Vec E) * Both (M x) (phi x =_E y))) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (M : Sets (el (vecs E))) ;
+open normed_signs K ;
+
+# A set S that contains M, and with u and v each vector u - c v, is the whole space.
+# Example: M the unit circle of R^2.
+# Counterexample: M the points (x, 0) of R^2.
+abbrevFm IsSpanning := (Forall (S : Sets (Vec E)) (s : IsSub K E S) (i : (Forall (x : Vec E) (i : M x) -> S x)) (v : Vec E) -> S v) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (M : Sets (el (vecs E))) (phi : Fun K E E) ;
+open normed_signs K ;
+
+# w is the image of v: B(w, phi(y)) = B(v, y) for each point y of M.
+# Example: phi = -1 on a sphere, and w = -v.
+# Counterexample: phi = -1 and w = v, for v not 0.
+abbrevFm IsImageOf (v w : Vec E) := (Forall (y : Vec E) (j : M y) -> (B w) (phi y) = (B v) y) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+  (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (mt : IsMetric K E (allPoints K E) (fn (x : (el (vecs E))) => B)) (r : (rel (ring K)))
+  (r0 : (flt K (rzero (ring K)) r)) (M : Sets (el (vecs E))) (phi : Fun K E E) ;
+open normed_signs K ;
+
+Schema joined_products_kept (g : IsGeodesicMap K E B r M phi) (x y : Vec E) (i : M x) (j : IsQuadricJoined K E B r x y) : (B (phi x)) (phi y) = (B x) y :=
+  (exists_elim (c. j1. (exists_elim (v. j2. (exists_elim (m. j3. (exists_elim (a. j4. (exists_elim (b. j5. (exists_elim (T. h.
+      (transport (Vec E) (q. (B (phi x)) (phi q) = (B x) q) (c T) y (snd (snd (snd h)))
+        (transport (Vec E) (p. (B (phi p)) (phi (c T)) = (B p) (c T)) (c 0) x (fst (snd (snd h)))
+        (exists_elim (v2. k1. (exists_elim (m2. k.
+            (eq_sym Scalar ((B (c 0)) (c T)) ((B (phi (c 0))) (phi (c T)))
+              (geodesics_same_product em K complete E hE B mt r r0 a b (fst (fst h)) c v m (fst (snd h)) (fn (t : Scalar) => phi (c t)) v2 m2 (fst k) (snd k) T
+                (fst (snd (fst h))) (snd (snd (fst h)))))) k1))
+          (((((((snd g) c) v) m) a) b) (fst (fst h)) (fst (snd h)) (transport (Vec E) (p. M p) x (c 0)
+            (eq_sym (Vec E) (c 0) x (fst (snd (snd h)))) i)))))) j5)) j4)) j3)) j2)) j1)) j) ;
+Schema products_kept (g : IsGeodesicMap K E B r M phi) (al : AllJoined K E B r M) : KeepsProducts K E B M phi :=
+  (fn (x y : Vec E) (i : M x) (j : M y) => (joined_products_kept em K complete E hE B mt r r0 M phi g x y i ((((al x) y) i) j))) ;
+
+End ;
+
+# ---- the linear map ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+  (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (mt : IsMetric K E (allPoints K E) (fn (x : (el (vecs E))) => B)) (M : Sets (el (vecs E)))
+  (phi : Fun K E E) (keep : KeepsProducts K E B M phi) (onto : MapsOnto K E M phi) (span : IsSpanning K E M) ;
+open normed_signs K ;
+
+Schema form_right_part (w u v : Vec E) (c : Scalar) : (B w) (u -_E c \Scaling_E v) = (B w) u - c * ((B w) v) :=
+  (eq_trans Scalar ((B w) (u -_E c \Scaling_E v)) ((B w) u + (B w) (-_E (c \Scaling_E v))) ((B w) u - c * ((B w) v))
+    (((fst (fst (form_linear K E hE B mt w))) u) (-_E (c \Scaling_E v)))
+    (eq_map Scalar Scalar (z. (B w) u + z) ((B w) (-_E (c \Scaling_E v))) (-(c * ((B w) v)))
+      (eq_trans Scalar ((B w) (-_E (c \Scaling_E v))) (-((B w) (c \Scaling_E v))) (-(c * ((B w) v)))
+        (linear_negative K E (fieldNormed K) (B w) (fst (form_linear K E hE B mt w)) (c \Scaling_E v))
+        (eq_map Scalar Scalar (z. -z) ((B w) (c \Scaling_E v)) (c * ((B w) v)) (form_multiple K E hE B mt w v c))))) ;
+Schema form_left_part (w u v : Vec E) (c : Scalar) : (B (u -_E c \Scaling_E v)) w = (B u) w - c * ((B v) w) :=
+  (eq_trans Scalar ((B (u -_E c \Scaling_E v)) w) ((B w) (u -_E c \Scaling_E v)) ((B u) w - c * ((B v) w)) (form_symmetric K E hE B mt (u -_E c \Scaling_E v) w)
+    (eq_trans Scalar ((B w) (u -_E c \Scaling_E v)) ((B w) u - c * ((B w) v)) ((B u) w - c * ((B v) w))
+      (form_right_part em K complete E hE B mt M phi keep onto span w u v c)
+      (eq_map2 Scalar Scalar Scalar (y. z. y - c * z) ((B w) u) ((B u) w) ((B w) v) ((B v) w) (form_symmetric K E hE B mt w u)
+        (form_symmetric K E hE B mt w v)))) ;
+Schema image_of_part (u v u' v' : Vec E) (c : Scalar) (h : IsImageOf K E B M phi u u') (h' : IsImageOf K E B M phi v v') : IsImageOf K E B M phi
+  (u -_E c \Scaling_E v) (u' -_E c \Scaling_E v') :=
+  (fn (y : Vec E) (j : M y) =>
+    (eq_trans Scalar ((B (u' -_E c \Scaling_E v')) (phi y)) ((B u') (phi y) - c * ((B v') (phi y))) ((B (u -_E c \Scaling_E v)) y)
+      (form_left_part em K complete E hE B mt M phi keep onto span (phi y) u' v' c)
+      (eq_trans Scalar ((B u') (phi y) - c * ((B v') (phi y))) ((B u) y - c * ((B v) y)) ((B (u -_E c \Scaling_E v)) y)
+        (eq_map2 Scalar Scalar Scalar (y. z. y - c * z) ((B u') (phi y)) ((B u) y) ((B v') (phi y)) ((B v) y) ((h y) j) ((h' y) j))
+          (eq_sym Scalar ((B (u -_E c \Scaling_E v)) y) ((B u) y - c * ((B v) y)) (form_left_part em K complete E hE B mt M phi keep onto span y u v c))))) ;
+Schema product_image_exists (v : Vec E) : (Exists (w : Vec E) * IsImageOf K E B M phi v w) :=
+  ((((span (fn (v : Vec E) => (Exists (w : Vec E) * IsImageOf K E B M phi v w)))
+      (fn (c : Scalar) (u v : Vec E) (p : (Exists (w : Vec E) * IsImageOf K E B M phi u w)) (q : (Exists (w : Vec E) * IsImageOf K E B M phi v w)) =>
+        (exists_elim (u'. h. (exists_elim (v'. h'. (exists_intro (w. IsImageOf K E B M phi (u -_E c \Scaling_E v) w) (u' -_E c \Scaling_E v')
+          (image_of_part em K complete E hE B mt M phi keep onto span u v u' v' c h h'))) q)) p)))
+      (fn (x : Vec E) (i : M x) => (exists_intro (w. IsImageOf K E B M phi x w) (phi x) (fn (y : Vec E) (j : M y) => ((((keep x) y) i) j))))) v) ;
+Schema product_image_unique (v w w' : Vec E) (h : IsImageOf K E B M phi v w) (h' : IsImageOf K E B M phi v w') : w =_E w' :=
+  (((((snd (snd mt)) w) (refl w) w) w')
+    ((span (fn (u : Vec E) => (B w) u = (B w') u))
+      (fn (c : Scalar) (u v : Vec E) (p : (B w) u = (B w') u) (q : (B w) v = (B w') v) =>
+        (eq_trans Scalar ((B w) (u -_E c \Scaling_E v)) ((B w) u - c * ((B w) v)) ((B w') (u -_E c \Scaling_E v))
+          (form_right_part em K complete E hE B mt M phi keep onto span w u v c)
+          (eq_trans Scalar ((B w) u - c * ((B w) v)) ((B w') u - c * ((B w') v)) ((B w') (u -_E c \Scaling_E v))
+            (eq_map2 Scalar Scalar Scalar (y. z. y - c * z) ((B w) u) ((B w') u) ((B w) v) ((B w') v) p q)
+            (eq_sym Scalar ((B w') (u -_E c \Scaling_E v)) ((B w') u - c * ((B w') v))
+              (form_right_part em K complete E hE B mt M phi keep onto span w' u v c)))))
+      (fn (u : Vec E) (i : M u) =>
+        (exists_elim (y. k. (transport (Vec E) (z. (B w) z = (B w') z) (phi y) u (snd k)
+              (eq_trans Scalar ((B w) (phi y)) ((B v) y) ((B w') (phi y)) ((h y) (fst k)) (eq_sym Scalar ((B w') (phi y)) ((B v) y) ((h' y) (fst k))))))
+                ((onto u) i))))) ;
+Schema image_map_exists (uc : AllUniqueChoice K) : (Exists (A : Fun K E E) * (Forall (v : Vec E) -> IsImageOf K E B M phi v (A v))) :=
+  ((((uc E) E) (fn (v w : Vec E) => IsImageOf K E B M phi v w))
+    (fn (v : Vec E) =>
+      (exists_elim (w. h. (exists_intro (w. Both (IsImageOf K E B M phi v w) (Forall (w' : Vec E) -> (Forall (k : IsImageOf K E B M phi v w') -> w' =_E w))) w
+            (both (IsImageOf K E B M phi v w) (Forall (w' : Vec E) -> (Forall (k : IsImageOf K E B M phi v w') -> w' =_E w)) h
+              (fn (w' : Vec E) => (fn (k : IsImageOf K E B M phi v w') => (product_image_unique em K complete E hE B mt M phi keep onto span v w' w k h))))))
+        (product_image_exists em K complete E hE B mt M phi keep onto span v)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+  (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (mt : IsMetric K E (allPoints K E) (fn (x : (el (vecs E))) => B)) (M : Sets (el (vecs E)))
+  (phi : Fun K E E) (keep : KeepsProducts K E B M phi) (onto : MapsOnto K E M phi) (span : IsSpanning K E M) (A : Fun K E E)
+  (im : (Forall (v : (el (vecs E))) -> IsImageOf K E B M phi v (A v))) ;
+open normed_signs K ;
+
+Schema image_map_part (c : Scalar) (u v : Vec E) : A (u -_E c \Scaling_E v) =_E A u -_E c \Scaling_E A v :=
+  (product_image_unique em K complete E hE B mt M phi keep onto span (u -_E c \Scaling_E v) (A (u -_E c \Scaling_E v)) (A u -_E c \Scaling_E A v)
+    (im (u -_E c \Scaling_E v)) (image_of_part em K complete E hE B mt M phi keep onto span u v (A u) (A v) c (im u) (im v))) ;
+Schema image_map_linear : IsLinear K E E A := (linear_if_parts K E A (fn (c : Scalar) (u v : Vec E) =>
+  (image_map_part em K complete E hE B mt M phi keep onto span A im c u v))) ;
+Schema image_map_on_points (x : Vec E) (i : M x) : A x =_E phi x := (product_image_unique em K complete E hE B mt M phi keep onto span x (A x) (phi x) (im x)
+  (fn (y : Vec E) (j : M y) => ((((keep x) y) i) j))) ;
+Schema image_map_keeps (v w : Vec E) : (B (A v)) (A w) = (B v) w :=
+  ((((span (fn (w : Vec E) => (B (A v)) (A w) = (B v) w))
+      (fn (c : Scalar) (u w : Vec E) (p : (B (A v)) (A u) = (B v) u) (q : (B (A v)) (A w) = (B v) w) =>
+        (eq_trans Scalar ((B (A v)) (A (u -_E c \Scaling_E w))) ((B (A v)) (A u -_E c \Scaling_E A w)) ((B v) (u -_E c \Scaling_E w))
+          (eq_map (Vec E) Scalar (z. (B (A v)) z) (A (u -_E c \Scaling_E w)) (A u -_E c \Scaling_E A w)
+          (image_map_part em K complete E hE B mt M phi keep onto span A im c u w))
+          (eq_trans Scalar ((B (A v)) (A u -_E c \Scaling_E A w)) ((B (A v)) (A u) - c * ((B (A v)) (A w))) ((B v) (u -_E c \Scaling_E w))
+            (form_right_part em K complete E hE B mt M phi keep onto span (A v) (A u) (A w) c)
+            (eq_trans Scalar ((B (A v)) (A u) - c * ((B (A v)) (A w))) ((B v) u - c * ((B v) w)) ((B v) (u -_E c \Scaling_E w))
+              (eq_map2 Scalar Scalar Scalar (y. z. y - c * z) ((B (A v)) (A u)) ((B v) u) ((B (A v)) (A w)) ((B v) w) p q)
+              (eq_sym Scalar ((B v) (u -_E c \Scaling_E w)) ((B v) u - c * ((B v) w))
+                (form_right_part em K complete E hE B mt M phi keep onto span v u w c)))))))
+      (fn (x : Vec E) (i : M x) => (eq_trans Scalar ((B (A v)) (A x)) ((B (A v)) (phi x)) ((B v) x)
+        (eq_map (Vec E) Scalar (z. (B (A v)) z) (A x) (phi x) (image_map_on_points em K complete E hE B mt M phi keep onto span A im x i))
+        (((im v) x) i)))) w) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+
+# A is linear and keeps the form B.
+# Example: a rotation, for the scalar product. For B = v_0 w_0 + v_1 w_1 - v_2 w_2 these maps are the group O(2, 1).
+# Counterexample: v -> 2 v.
+abbrevFm KeepsForm (A : Fun K E E) := Both (IsLinear K E E A) (Forall (v w : Vec E) -> (B (A v)) (A w) = (B v) w) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+  (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (mt : IsMetric K E (allPoints K E) (fn (x : (el (vecs E))) => B)) (r : (rel (ring K)))
+  (r0 : (flt K (rzero (ring K)) r)) (M : Sets (el (vecs E))) ;
+open normed_signs K ;
+
+# ---- Theorem 4.4.23 ----
+Schema kept_products_linear (uc : AllUniqueChoice K) (phi : Fun K E E) (keep : KeepsProducts K E B M phi) (onto : MapsOnto K E M phi) (span : IsSpanning K E M)
+    : (Exists (A : Fun K E E) * Both (KeepsForm K E B A) (Forall (x : Vec E) (i : M x) -> phi x =_E A x)) :=
+  (exists_elim (A. im. (exists_intro (A. Both (KeepsForm K E B A) (Forall (x : Vec E) (i : M x) -> phi x =_E A x)) A
+      (both (KeepsForm K E B A) (Forall (x : Vec E) (i : M x) -> phi x =_E A x)
+        (both (IsLinear K E E A) (Forall (v w : Vec E) -> (B (A v)) (A w) = (B v) w) (image_map_linear em K complete E hE B mt M phi keep onto span A im)
+          (fn (v w : Vec E) => (image_map_keeps em K complete E hE B mt M phi keep onto span A im v w)))
+        (fn (x : Vec E) (i : M x) => (eq_sym (Vec E) (A x) (phi x) (image_map_on_points em K complete E hE B mt M phi keep onto span A im x i))))))
+    (image_map_exists em K complete E hE B mt M phi keep onto span uc)) ;
+Schema isometry_is_linear (uc : AllUniqueChoice K) (phi : Fun K E E) (g : IsGeodesicMap K E B r M phi) (onto : MapsOnto K E M phi) (al : AllJoined K E B r M)
+  (span : IsSpanning K E M)
+    : (Exists (A : Fun K E E) * Both (KeepsForm K E B A) (Forall (x : Vec E) (i : M x) -> phi x =_E A x)) :=
+  (kept_products_linear em K complete E hE B mt r r0 M uc phi (products_kept em K complete E hE B mt r r0 M phi g al) onto span) ;
+# and each such map is an isometry, if it carries M into M
+Schema linear_keeps_geodesics (A : Fun K E E) (k : KeepsForm K E B A) (into : (Forall (x : Vec E) (i : M x) -> M (A x))) : IsGeodesicMap K E B r M A :=
+  ((fn (bl : BoundedLinear K E E A) =>
+    (both (Forall (x : Vec E) (i : M x) -> M (A x))
+      (Forall (c v : Path K E) (m : Path K (fieldNormed K)) (a b : Scalar) (z : (interval K a b) 0) (geo : IsQuadricGeodesic K E B r c v m a b) (i : M (c 0)) ->
+        (Exists (v2 : Path K E) * (Exists (m2 : Path K (fieldNormed K)) * Both (IsQuadricGeodesic K E B r (fn (t : Scalar) => A (c t)) v2 m2 a b)
+          ((B (v2 0)) (v2 0) = (B (v 0)) (v 0)))))
+      into
+      (fn (c v : Path K E) (m : Path K (fieldNormed K)) (a b : Scalar) (z : (interval K a b) 0) (geo : IsQuadricGeodesic K E B r c v m a b) (i : M (c 0)) =>
+        (exists_intro (v2. (Exists (m2 : Path K (fieldNormed K)) * Both (IsQuadricGeodesic K E B r (fn (t : Scalar) => A (c t)) v2 m2 a b)
+          ((B (v2 0)) (v2 0) = (B (v 0)) (v 0)))) (fn (t : Scalar) => A (v t))
+          (exists_intro (m2. Both (IsQuadricGeodesic K E B r (fn (t : Scalar) => A (c t)) (fn (t : Scalar) => A (v t)) m2 a b)
+            ((B (A (v 0))) (A (v 0)) = (B (v 0)) (v 0))) m
+            (both (IsQuadricGeodesic K E B r (fn (t : Scalar) => A (c t)) (fn (t : Scalar) => A (v t)) m a b) ((B (A (v 0))) (A (v 0)) = (B (v 0)) (v 0))
+              (fn (t : Scalar) (i : (interval K a b) t) =>
+                (both ((B (A (c t))) (A (c t)) = r) (Both (HasSlopeAt K E (fn (t : Scalar) => A (c t)) t (A (v t)))
+                  (HasSlopeAt K E (fn (t : Scalar) => A (v t)) t (m t \Scaling_E A (c t))))
+                  (eq_trans Scalar ((B (A (c t))) (A (c t))) ((B (c t)) (c t)) r (((snd k) (c t)) (c t)) (fst ((geo t) i)))
+                  (both (HasSlopeAt K E (fn (t : Scalar) => A (c t)) t (A (v t))) (HasSlopeAt K E (fn (t : Scalar) => A (v t)) t (m t \Scaling_E A (c t)))
+                    (linear_slope K E E A bl c t (v t) (fst (snd ((geo t) i))))
+                    (slope_value K E (fn (t : Scalar) => A (v t)) t (A (m t \Scaling_E c t)) (m t \Scaling_E A (c t))
+                      (linear_slope K E E A bl v t (m t \Scaling_E c t) (snd (snd ((geo t) i)))) (((snd (fst k)) (m t)) (c t))))))
+              (((snd k) (v 0)) (v 0))))))))
+    (both (IsLinear K E E A) (Bounded K E E A) (fst k) ((((fst (snd hE)) E) A) (fst k)))) ;
+
+End ;

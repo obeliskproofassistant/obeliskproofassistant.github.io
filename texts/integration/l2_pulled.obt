@@ -1,0 +1,118 @@
+# texts/integration/l2_pulled.obt
+# The map f -> f o chi on functions with values in a ComplexField Z, and on the space L^2 of their classes, for a map chi : X -> X that has an inverse psi, where
+# both pull back simple functions and keep their integrals (PullsBack, power_translation.obt): for example a translation or the reflection of K^n.
+#
+#   pullBy chi f                 the function x -> f(chi(x))
+#   l2_pulled_unary              f o chi is in L^2 for f in L^2, and f o chi = g o chi outside of a null set, if f = g outside of one
+#   l2_pulled_inner              <f o chi, g o chi> = <f, g>
+#   l2_pulled_back               f o psi o chi = f, for each x
+#   l2_pulled_multiple           (V f) o chi = (V o chi)(f o chi), for a real function V
+#   pulled_operator_exists       so there is an operator U on each space L^2 (IsL2Space, l2_classes.obt) that takes the class of f to that of f o chi
+#   pulled_operator_linear       it is linear
+#   pulled_operator_unitary      and unitary: <U v, U u> = <v, u>, and each vector is some U v
+#   pulled_operator_inverse      its adjoint is the operator of psi
+#   pulled_operator_multiplier   U W = W' U, if W is the multiplication by V and W' that by V o chi: the covariance of the potential
+#
+# In the thesis chi is the translation x -> x + c of R^d. Translations of K^n: l2_power_space.obt.
+# Letters and premises: as in l2_space.obt. No choice, except in pulled_operator_exists.
+use "l2_multiplier.obt";
+use "pulled_functions.obt";
+
+# The function x -> f(chi(x)).
+# Example: X = R, chi(x) = x + 1 and f(x) = x^2: the function (x + 1)^2.
+abbrevTerm pullBy (Z : ComplexField) (X : (LargeType 0)) (chi : (Pi (x : X) -> X)) : (Pi (f : (ComplexFun Z X)) -> (ComplexFun Z X)) :=
+  (fn (f : (ComplexFun Z X)) => (fn (x : X) => (f (chi x)))) ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open l2_signs Z X L I rpart ipart ;
+let K := (cf_reals Z) ;
+let Pulls chi := (PullsBack K X X L I L I chi) ;
+
+Section (chi psi : (Pi (x : X) -> X)) (b : (PullsBack (cf_reals Z) X X L I L I chi))
+  (d : (PullsBack (cf_reals Z) X X L I L I psi)) (e : (Forall (x : X) -> (Id X (psi (chi x)) x))) ;
+let P := (pullBy Z X chi) ;
+let P' := (pullBy Z X psi) ;
+Schema l2_pulled_in (f : Fun) (a : (InL2 f)) : (InL2 (P f)) :=
+  (both (IsSquareIntegrable K X L I (fn (x : X) => (rpart (f (chi x))))) (IsSquareIntegrable K X L I (fn (x : X) => (ipart (f (chi x)))))
+    (pulled_square_integrable em K complete X X L I L I w w chi b psi d e (fn (x : X) => (rpart (f x))) (fst a))
+    (pulled_square_integrable em K complete X X L I L I w w chi b psi d e (fn (x : X) => (ipart (f x))) (snd a))) ;
+Schema l2_pulled_same (f g : Fun) (h : ((Same f) g)) : ((Same (P f)) (P g)) :=
+  (pulled_null K X X L I L I chi w b (fn (x : X) => (Not (Id Number (f x) (g x)))) h) ;
+Schema l2_pulled_unary : (IsUnaryOn Fun InL2 Same P) :=
+  proof
+    show
+      (Both (Forall (f : Fun) (a : (InL2 f)) -> (InL2 (P f)))
+         (Forall (f g : Fun) (a : (InL2 f)) (a' : (InL2 g)) (h : ((Same f) g)) -> ((Same (P f)) (P g)))) by
+      (fn (f : Fun) (a : (InL2 f)) => (l2_pulled_in em Z complete X L I w rpart ipart join p chi psi b d e f a)) and
+      (fn (f g : Fun) (a : (InL2 f)) (a' : (InL2 g)) (h : ((Same f) g)) =>
+         (l2_pulled_same em Z complete X L I w rpart ipart join p chi psi b d e f g h))
+  qed ;
+Schema l2_pulled_inner (f g : Fun) (c : Number) (u : (((Inner f) g) c)) : (((Inner (P f)) (P g)) c) :=
+  (both
+     (IntegralIs K X L I (fn (x : X) => (rpart (rmul (cf_ring Z) ((cf_conj Z) (f (chi x))) (g (chi x))))) (rpart c))
+     (IntegralIs K X L I (fn (x : X) => (ipart (rmul (cf_ring Z) ((cf_conj Z) (f (chi x))) (g (chi x))))) (ipart c))
+    (pulled_integral K X X L I L I chi w b (fn (x : X) => (rpart (rmul (cf_ring Z) ((cf_conj Z) (f x)) (g x)))) (rpart c) (fst u))
+    (pulled_integral K X X L I L I chi w b (fn (x : X) => (ipart (rmul (cf_ring Z) ((cf_conj Z) (f x)) (g x)))) (ipart c) (snd u))) ;
+Schema l2_pulled_back (f : Fun) : ((Same (P (P' f))) f) :=
+  (same_everywhere Z X L I w (P (P' f)) f (fn (x : X) => (eq_map X Number (x. (f x)) (psi (chi x)) x (e x)))) ;
+Schema l2_pulled_sum (f g : Fun) : ((Same (P ((Sum f) g))) ((Sum (P f)) (P g))) :=
+  (same_everywhere Z X L I w (P ((Sum f) g)) ((Sum (P f)) (P g)) (fn (x : X) => (refl (radd (cf_ring Z) (f (chi x)) (g (chi x)))))) ;
+Schema l2_pulled_scale (c : Number) (f : Fun) : ((Same (P ((Scale c) f))) ((Scale c) (P f))) :=
+  (same_everywhere Z X L I w (P ((Scale c) f)) ((Scale c) (P f)) (fn (x : X) => (refl (rmul (cf_ring Z) c (f (chi x)))))) ;
+Schema l2_pulled_multiple (V : (NumFun (cf_reals Z) X)) (f : Fun) :
+  ((Same (P ((mulReal Z X V) f))) ((mulReal Z X (fn (x : X) => (V (chi x)))) (P f))) :=
+  (same_everywhere Z X L I w (P ((mulReal Z X V) f)) ((mulReal Z X (fn (x : X) => (V (chi x)))) (P f))
+     (fn (x : X) => (refl (rmul (cf_ring Z) ((cf_real Z) (V (chi x))) (f (chi x)))))) ;
+
+# ---- the operator on the space L^2 ----
+# G with m, B, Q is the space L^2, and R f v says that v is the class of f. U is the operator of chi, and U' that of psi.
+Section (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) ;
+let Unary := (l2_pulled_unary em Z complete X L I w rpart ipart join p chi psi b d e) ;
+let Gr := (fst (snd l)) ;
+let Se := (snd (snd l)) ;
+let Belongs phi U := (MapsVectors Fun InL2 G R phi U) ;
+Schema pulled_operator_exists (uv : (UniqueChoice (el G) (el G))) : (Exists (U : (Map G G)) * (Belongs P U)) :=
+  (vector_map_exists Z Fun InL2 Same (fst l) Sum Zero Neg Scale Gr G m R (fst s) P Unary uv) ;
+
+Section (q : (SpaceLaws Z G m B Q)) (U : (Map G G)) (j : (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (pullBy Z X chi) U)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+Schema pulled_operator_linear : (IsLinearOperator Space U) :=
+  (vector_map_linear Z Fun InL2 Same Sum Zero Neg Scale Inner Gr Se G m R (fst s) B Q (snd s) (fst l) q P Unary U j
+    (fn (f g : Fun) (a : (InL2 f)) (a' : (InL2 g)) => (l2_pulled_sum em Z complete X L I w rpart ipart join p chi psi b d e f g))
+    (fn (c : Number) (f : Fun) (a : (InL2 f)) => (l2_pulled_scale em Z complete X L I w rpart ipart join p chi psi b d e c f))) ;
+Schema pulled_operator_unitary (e' : (Forall (x : X) -> (Id X (chi (psi x)) x))) : (IsUnitaryOperator Space U) :=
+  (vector_map_unitary Z Fun InL2 Same Sum Zero Neg Scale Inner Gr Se G m R (fst s) B Q (snd s) (fst l) q P Unary U j
+    (fn (f g : Fun) (a : (InL2 f)) (a' : (InL2 g)) (c : Number) (u : (((Inner f) g) c)) =>
+       (l2_pulled_inner em Z complete X L I w rpart ipart join p chi psi b d e f g c u))
+    (fn (g : Fun) (a : (InL2 g)) => (exists_intro (f. (Both (InL2 f) ((Same (P f)) g))) (P' g)
+      (both (InL2 (P' g)) ((Same (P (P' g))) g) (l2_pulled_in em Z complete X L I w rpart ipart join p psi chi d b e' g a)
+        (l2_pulled_back em Z complete X L I w rpart ipart join p chi psi b d e g))))) ;
+Schema pulled_operator_inverse (e' : (Forall (x : X) -> (Id X (chi (psi x)) x))) (U' : (Map G G))
+  (j' : (Belongs P' U')) : (Adjoint G (additive (cf_ring Z)) B U' U) :=
+  (vector_map_inverse Z Fun InL2 Same Sum Zero Neg Scale Inner Gr Se G m R (fst s) B Q (snd s) q P Unary U j
+    P' (l2_pulled_unary em Z complete X L I w rpart ipart join p psi chi d b e') U' j'
+    (fn (f g : Fun) (a : (InL2 f)) (a' : (InL2 g)) (c : Number) (u : (((Inner f) g) c)) =>
+       (l2_pulled_inner em Z complete X L I w rpart ipart join p chi psi b d e f g c u))
+    (fn (f : Fun) (a : (InL2 f)) => (l2_pulled_back em Z complete X L I w rpart ipart join p chi psi b d e f))) ;
+Schema pulled_operator_multiplier (V : (NumFun (cf_reals Z) X)) (o : (IsUnaryOn Fun InL2 Same (mulReal Z X V)))
+  (o' : (IsUnaryOn Fun InL2 Same (mulReal Z X (fn (x : X) => (V (chi x)))))) (W W' : (Map G G))
+  (k : (Belongs (mulReal Z X V) W)) (k' : (Belongs (mulReal Z X (fn (x : X) => (V (chi x)))) W')) (v : (el G)) :
+  (Id (el G) (U (W v)) (W' (U v))) :=
+  (exists_elim
+     (f. a.
+        (related_same_vector Z Fun InL2 Same (fst l) Sum Zero Neg Scale Gr G m R (fst s) (P ((mulReal Z X V) f))
+           ((mulReal Z X (fn (x : X) => (V (chi x)))) (P f))
+      (((fst Unary) ((mulReal Z X V) f)) (((fst o) f) (fst a))) (((fst o') (P f)) (((fst Unary) f) (fst a))) (U (W v)) (W' (U v))
+      ((((j ((mulReal Z X V) f)) (((fst o) f) (fst a))) (W v)) ((((k f) (fst a)) v) (snd a)))
+      ((((k' (P f)) (((fst Unary) f) (fst a))) (U v)) ((((j f) (fst a)) v) (snd a)))
+      (l2_pulled_multiple em Z complete X L I w rpart ipart join p chi psi b d e V f))) ((fst (fst s)) v)) ;
+End ;
+End ;
+End ;
+End ;

@@ -1,0 +1,238 @@
+# texts/functional_analysis/circle_waves.obt
+# The cosine and the sine as waves in the sense of wave_transform.obt.
+#
+# How to read the names (Co and Si are functions with the laws of cosine and sine, see cosine_laws.obt):
+#   IsTurningPair f g D    f' = -g and g' = f, with errors of at most D times the square of the step, and |f|, |g| <= 1
+#   turnedChain k f g      the derivative of order k of f: f, -g, -f, g, ...
+# Proved:
+# - step_errors: |Co h - 1| and |Si h - h| are at most N h^2 for all h, not only for small h;
+# - turning_pair: Co and Si are a turning pair; circle_wave: the chain Co, -Si, -Co, Si, ... is a wave.
+use "wave_transform.obt" ;
+use "unitary_exponential.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# Example: f = cos and g = sin with D = 1.
+# Counterexample: f = g = cos: then f' = -sin, not -cos.
+abbrevFm IsTurningPair (f g : RealMap) (D : Scalar) := (Both (Both (Forall (u : Scalar) -> |f u| <= 1) (Forall (u : Scalar) -> |g u| <= 1))
+  (Both (Both (Forall (u v : Scalar) -> |f v - f u - (v - u) * (-(g u))| <= D * ((v - u) * (v - u)))
+    (Forall (u v : Scalar) -> |g v - g u - (v - u) * f u| <= D * ((v - u) * (v - u))))
+    (Both (Forall (u v : Scalar) -> |f v - f u| <= D * |v - u|) (Forall (u v : Scalar) -> |g v - g u| <= D * |v - u|)))) ;
+# Example: for f = cos and g = sin and k = 2 it is -cos.
+abbrevTerm turnedChain (k : Nat) : (Pi (f g : RealMap) -> RealMap) := (nat_rec (k. (Pi (f g : RealMap) -> RealMap)) (fn (f g : RealMap) => f)
+  (k. h. (fn (f g : RealMap) => h (fn (u : Scalar) => -(g u)) f)) k) ;
+Schema opposite_within (x y e : Scalar) (q : y = -x) (h : |x| <= e) : |y| <= e := (calc |y| = | -x| by q = |x| by fabs_neg K x at | -x| <= e by h) ;
+Schema turning_pair_turned (f g : RealMap) (D : Scalar) (h : IsTurningPair K f g D) : IsTurningPair K (fn (u : Scalar) => -(g u)) f D :=
+  (both (Both (Forall (u : Scalar) -> | -(g u)| <= 1) (Forall (u : Scalar) -> |f u| <= 1))
+    (Both (Both (Forall (u v : Scalar) -> | -(g v) - (-(g u)) - (v - u) * (-(f u))| <= D * ((v - u) * (v - u)))
+      (Forall (u v : Scalar) -> |f v - f u - (v - u) * (-(g u))| <= D * ((v - u) * (v - u))))
+      (Both (Forall (u v : Scalar) -> | -(g v) - (-(g u))| <= D * |v - u|) (Forall (u v : Scalar) -> |f v - f u| <= D * |v - u|)))
+    (both (Forall (u : Scalar) -> | -(g u)| <= 1) (Forall (u : Scalar) -> |f u| <= 1)
+      (fn (u : Scalar) => opposite_within K (g u) (-(g u)) 1 (refl (-(g u))) ((snd (fst h)) u)) (fst (fst h)))
+    (both (Both (Forall (u v : Scalar) -> | -(g v) - (-(g u)) - (v - u) * (-(f u))| <= D * ((v - u) * (v - u)))
+      (Forall (u v : Scalar) -> |f v - f u - (v - u) * (-(g u))| <= D * ((v - u) * (v - u))))
+      (Both (Forall (u v : Scalar) -> | -(g v) - (-(g u))| <= D * |v - u|) (Forall (u v : Scalar) -> |f v - f u| <= D * |v - u|))
+      (both (Forall (u v : Scalar) -> | -(g v) - (-(g u)) - (v - u) * (-(f u))| <= D * ((v - u) * (v - u)))
+        (Forall (u v : Scalar) -> |f v - f u - (v - u) * (-(g u))| <= D * ((v - u) * (v - u)))
+        (fn (u v : Scalar) => opposite_within K (g v - g u - (v - u) * f u) (-(g v) - (-(g u)) - (v - u) * (-(f u))) (D * ((v - u) * (v - u)))
+          (calc -(g v) - (-(g u)) - (v - u) * (-(f u)) = -(g v - g u - (v - u) * f u) by algebra) ((snd (fst (snd h))) u v)) (fst (fst (snd h))))
+      (both (Forall (u v : Scalar) -> | -(g v) - (-(g u))| <= D * |v - u|) (Forall (u v : Scalar) -> |f v - f u| <= D * |v - u|)
+        (fn (u v : Scalar) => opposite_within K (g v - g u) (-(g v) - (-(g u))) (D * |v - u|) (calc -(g v) - (-(g u)) = -(g v - g u) by algebra)
+          ((snd (snd (snd h))) u v)) (fst (snd (snd h)))))) ;
+# the laws of a wave for the order k
+# Example: a = cos, a' = -sin and a'' = -cos with D = 1.
+# Counterexample: a = a' = a'' = e^t: it is not bounded by 1.
+abbrevFm IsWaveAt (a a' a'' : RealMap) (D : Scalar) := (Both (Forall (u : Scalar) -> |a u| <= 1)
+  (Both (Forall (u v : Scalar) -> |a v - a u - (v - u) * a' u| <= D * ((v - u) * (v - u)))
+  (Both (Forall (u v : Scalar) -> |a v - a u| <= D * |v - u|) (Forall (u : Scalar) -> a'' u = -(a u))))) ;
+# Example: it holds for each k, by waves_from_pairs.
+abbrevFm WavesFromPairs (D : Scalar) (k : Nat) := (Forall (f g : RealMap) (h : IsTurningPair K f g D) -> IsWaveAt K ((turnedChain K k) f g)
+  ((turnedChain K (succ k)) f g) ((turnedChain K (succ (succ k))) f g) D) ;
+Schema turned_next (k : Nat) (f g : RealMap) : Id RealMap ((turnedChain K k) (fn (u : Scalar) => -(g u)) f) ((turnedChain K (succ k)) f g) :=
+  (refl ((turnedChain K (succ k)) f g)) ;
+Schema wave_at_same (a a' a'' b b' b'' : RealMap) (D : Scalar) (e : Id RealMap a b) (e' : Id RealMap a' b') (e'' : Id RealMap a'' b'')
+  (h : IsWaveAt K a a' a'' D) : IsWaveAt K b b' b'' D :=
+  (transport RealMap (z. IsWaveAt K b b' z D) a'' b'' e'' (transport RealMap (z. IsWaveAt K b z a'' D) a' b' e'
+    (transport RealMap (z. IsWaveAt K z a' a'' D) a b e h))) ;
+Schema first_wave (D : Scalar) (f g : RealMap) (h : IsTurningPair K f g D) : IsWaveAt K f (fn (u : Scalar) => -(g u)) (fn (u : Scalar) => -(f u)) D :=
+  (both (Forall (u : Scalar) -> |f u| <= 1) (Both (Forall (u v : Scalar) -> |f v - f u - (v - u) * (-(g u))| <= D * ((v - u) * (v - u)))
+    (Both (Forall (u v : Scalar) -> |f v - f u| <= D * |v - u|) (Forall (u : Scalar) -> -(f u) = -(f u)))) (fst (fst h))
+      (both (Forall (u v : Scalar) -> |f v - f u - (v - u) * (-(g u))| <= D * ((v - u) * (v - u)))
+    (Both (Forall (u v : Scalar) -> |f v - f u| <= D * |v - u|) (Forall (u : Scalar) -> -(f u) = -(f u))) (fst (fst (snd h)))
+      (both (Forall (u v : Scalar) -> |f v - f u| <= D * |v - u|) (Forall (u : Scalar) -> -(f u) = -(f u)) (fst (snd (snd h)))
+      (fn (u : Scalar) => refl (-(f u)))))) ;
+Schema waves_from_pairs (D : Scalar) (k : Nat) : WavesFromPairs K D k :=
+  (nat_rec (k. WavesFromPairs K D k) (fn (f g : RealMap) (h : IsTurningPair K f g D) => first_wave K D f g h)
+    (k. i. (fn (f g : RealMap) (h : IsTurningPair K f g D) => wave_at_same K ((turnedChain K k) (fn (u : Scalar) => -(g u)) f)
+      ((turnedChain K (succ k)) (fn (u : Scalar) => -(g u)) f) ((turnedChain K (succ (succ k))) (fn (u : Scalar) => -(g u)) f)
+      ((turnedChain K (succ k)) f g) ((turnedChain K (succ (succ k))) f g) ((turnedChain K (succ (succ (succ k)))) f g) D (turned_next K k f g)
+        (turned_next K (succ k) f g) (turned_next K (succ (succ k)) f g) (i (fn (u : Scalar) => -(g u)) f (turning_pair_turned K f g D h)))) k) ;
+# Example: for f = cos and g = sin: cos, -sin, -cos, sin, ...
+abbrevTerm pairChain (f g : RealMap) : Derivatives K := (fn (k : Nat) => (turnedChain K k) f g) ;
+Schema wave_from_orders (a : Derivatives K) (D : Scalar) (D0 : 0 <= D) (w : (Forall (k : Nat) -> IsWaveAt K (a k) (a (succ k)) (a (succ (succ k))) D))
+  : IsWave K a D :=
+  (both (0 <= D) (Both (Forall (k : Nat) (u : Scalar) -> |(a k) u| <= 1)
+    (Both (Forall (k : Nat) (u v : Scalar) -> |(a k) v - (a k) u - (v - u) * (a (succ k)) u| <= D * ((v - u) * (v - u)))
+    (Both (Forall (k : Nat) (u v : Scalar) -> |(a k) v - (a k) u| <= D * |v - u|) (Forall (k : Nat) (u : Scalar) -> (a (succ (succ k))) u = -((a k) u))))) D0
+    (both (Forall (k : Nat) (u : Scalar) -> |(a k) u| <= 1) (Both (Forall (k : Nat) (u v : Scalar) -> |(a k) v - (a k) u - (v - u) * (a (succ k)) u| <= D *
+    ((v - u) * (v - u))) (Both (Forall (k : Nat) (u v : Scalar) -> |(a k) v - (a k) u| <= D * |v - u|)
+    (Forall (k : Nat) (u : Scalar) -> (a (succ (succ k))) u = -((a k) u)))) (fn (k : Nat) => fst (w k))
+    (both (Forall (k : Nat) (u v : Scalar) -> |(a k) v - (a k) u - (v - u) * (a (succ k)) u| <= D * ((v - u) * (v - u)))
+      (Both (Forall (k : Nat) (u v : Scalar) -> |(a k) v - (a k) u| <= D * |v - u|) (Forall (k : Nat) (u : Scalar) -> (a (succ (succ k))) u = -((a k) u)))
+      (fn (k : Nat) => fst (snd (w k))) (both (Forall (k : Nat) (u v : Scalar) -> |(a k) v - (a k) u| <= D * |v - u|)
+      (Forall (k : Nat) (u : Scalar) -> (a (succ (succ k))) u = -((a k) u)) (fn (k : Nat) => fst (snd (snd (w k))))
+      (fn (k : Nat) => snd (snd (snd (w k)))))))) ;
+Schema pair_order (k : Nat) (f g : RealMap) : Id RealMap ((turnedChain K k) f g) ((pairChain K f g) k) := (refl ((pairChain K f g) k)) ;
+Schema wave_of_pair (f g : RealMap) (D : Scalar) (D0 : 0 <= D) (h : IsTurningPair K f g D) : IsWave K (pairChain K f g) D :=
+  (wave_from_orders K (pairChain K f g) D D0 (fn (k : Nat) => wave_at_same K ((turnedChain K k) f g) ((turnedChain K (succ k)) f g)
+    ((turnedChain K (succ (succ k))) f g) ((pairChain K f g) k) ((pairChain K f g) (succ k)) ((pairChain K f g) (succ (succ k))) D
+    (pair_order K k f g) (pair_order K (succ k) f g) (pair_order K (succ (succ k)) f g) ((waves_from_pairs K D k) f g h))) ;
+Schema mixed_size (a b x y e : Scalar) (a1 : |a| <= 1) (b1 : |b| <= 1) (h : |x| <= e) (k : |y| <= e) : |a * x + b * y| <= e + e :=
+  (calc |a * x + b * y| <= |a * x| + |b * y| by fabs_triangle K (a * x) (b * y) <= e + e by fle_add_both K (|a * x|) e (|b * y|) e (unit_times K a a1 x e h)
+    (unit_times K b b1 y e k)) ;
+Schema many_steps (b q h : Scalar) (b0 : 0 < b) (e : q = inv b) (l : b <= |h|) : 1 <= q * |h| :=
+  (calc 1 = inv b * b by sym finv_left K b (fpos_ne_zero K b b0) <= inv b * |h| by fmul_le K b (|h|) (inv b) (fst (finv_pos K b b0)) l = q * |h| by sym e) ;
+Schema size_twice (h : Scalar) : |h| * |h| = h * h := (fabs_square K h) ;
+End ;
+
+Section (K : OrderedField) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) ;
+open normed_signs K ;
+Schema cosine_at_most_one (x : Scalar) : |Co x| <= 1 := (unit_above K (Co x) (Si x) (swapped_circle K Co Si cs x)) ;
+Schema sine_at_most_one (x : Scalar) : |Si x| <= 1 := (unit_above K (Si x) (Co x) (unit_circle K Co Si cs x)) ;
+Schema cosine_minus_one (x : Scalar) : |Co x - 1| <= 1 + 1 :=
+  (calc |Co x - 1| <= |Co x| + | -1| by fabs_triangle K (Co x) (-1) <= 1 + 1 by fle_add_both K (|Co x|) 1 (| -1|) 1 (cosine_at_most_one K Co Si cs x)
+    (calc | -1| = |1| by fabs_neg K 1 at | -1| = 1 by fabs_of_nonneg K 1 (fst (fzero_lt_one K)) <= 1 by fle_refl K 1)) ;
+Schema sine_minus_step (x : Scalar) : |Si x - x| <= 1 + |x| :=
+  (calc |Si x - x| <= |Si x| + | -x| by fabs_triangle K (Si x) (-x) = |Si x| + |x| by fabs_neg K x at | -x| <= 1 + |x| by fle_add_both K (|Si x|) 1 (|x|) (|x|)
+    (sine_at_most_one K Co Si cs x) (fle_refl K (|x|))) ;
+# Example: the cosine and the sine with N = 1.
+# Counterexample: the same with N = 0.
+abbrevFm HasStepErrors (N : Scalar) := (Forall (h : Scalar) -> Both (|Si h - h| <= N * (h * h)) (|Co h - 1| <= N * (h * h))) ;
+Schema larger_errors (N N' h : Scalar) (l : N <= N') (k : Both (|Si h - h| <= N * (h * h)) (|Co h - 1| <= N * (h * h))) : Both (|Si h - h| <= N' * (h * h))
+  (|Co h - 1| <= N' * (h * h)) :=
+  ((fn (g : N * (h * h) <= N' * (h * h)) => both (|Si h - h| <= N' * (h * h)) (|Co h - 1| <= N' * (h * h))
+    (fle_trans K (|Si h - h|) (N * (h * h)) (N' * (h * h)) (fst k) g) (fle_trans K (|Co h - 1|) (N * (h * h)) (N' * (h * h)) (snd k) g))
+    (fmul_le_right K N N' (h * h) (fsquare_nonneg K h) l)) ;
+Schema far_errors (q h : Scalar) (q0 : 0 <= q) (l : 1 <= q * |h|) : Both (|Si h - h| <= (q * q + q * q + q) * (h * h))
+  (|Co h - 1| <= (q * q + q * q + q) * (h * h)) :=
+  ((fn (s : 1 <= q * q * (h * h)) => both (|Si h - h| <= (q * q + q * q + q) * (h * h)) (|Co h - 1| <= (q * q + q * q + q) * (h * h))
+    (calc |Si h - h| <= 1 + |h| by sine_minus_step K Co Si cs h <= q * q * (h * h) + q * (h * h) by fle_add_both K 1 (q * q * (h * h)) (|h|) (q * (h * h)) s
+      (calc |h| = |h| * 1 by algebra <= |h| * (q * |h|) by fmul_le K 1 (q * |h|) (|h|) (fabs_nonneg K h) l = q * (|h| * |h|) by algebra = q *
+      (h * h) by size_twice K h)
+      <= q * q * (h * h) + q * (h * h) + q * q * (h * h) by fle_add_nonneg K (q * q * (h * h) + q * (h * h)) (q * q * (h * h))
+        (fmul_nonneg K (q * q) (h * h) (fsquare_nonneg K q) (fsquare_nonneg K h)) = (q * q + q * q + q) * (h * h) by algebra)
+    (calc |Co h - 1| <= 1 + 1 by cosine_minus_one K Co Si cs h <= q * q * (h * h) + q * q * (h * h) by fle_add_both K 1 (q * q * (h * h)) 1
+      (q * q * (h * h)) s s <= q * q * (h * h) + q * q * (h * h) + q * (h * h) by fle_add_nonneg K (q * q * (h * h) + q * q * (h * h)) (q * (h * h))
+      (fmul_nonneg K q (h * h) q0 (fsquare_nonneg K h)) = (q * q + q * q + q) * (h * h) by algebra))
+    (calc 1 = 1 * 1 by algebra <= q * |h| * (q * |h|) by fmul_le_both K 1 (q * |h|) 1 (q * |h|) (fst (fzero_lt_one K)) l (fst (fzero_lt_one K)) l = q * q *
+      (|h| * |h|) by algebra = q * q * (h * h) by size_twice K h)) ;
+Schema all_step_errors (M b q R : Scalar) (M0 : 0 <= M) (b0 : 0 < b) (e : q = inv b) (r : R = q * q + q * q + q) (n : NearStart K Co Si M b) : Both
+  (0 <= M + R) (HasStepErrors K Co Si cs (M + R)) :=
+  ((fn (q0 : 0 <= q) => (fn (R0 : 0 <= R) => both (0 <= M + R) (HasStepErrors K Co Si cs (M + R)) (fadd_nonneg K M R M0 R0)
+      (fn (h : Scalar) => or_elim (|h| <= b) (b <= |h|) (Both (|Si h - h| <= (M + R) * (h * h)) (|Co h - 1| <= (M + R) * (h * h)))
+        (l. larger_errors K Co Si cs M (M + R) h (fle_add_nonneg K M R R0) (start_close K Co Si cs M b n h l))
+        (l. larger_errors K Co Si cs R (M + R) h (calc R <= R + M by fle_add_nonneg K R M M0 = M + R by algebra)
+          (transport Scalar (z. Both (|Si h - h| <= z * (h * h)) (|Co h - 1| <= z * (h * h))) (q * q + q * q + q) R (eq_sym Scalar R (q * q + q * q + q) r)
+            (far_errors K Co Si cs q h q0 (many_steps K b q h b0 e l)))) (fle_total K (|h|) b)))
+    (transport Scalar (z. 0 <= z) (q * q + q * q + q) R (eq_sym Scalar R (q * q + q * q + q) r)
+      (fadd_nonneg K (q * q + q * q) q (fadd_nonneg K (q * q) (q * q) (fsquare_nonneg K q) (fsquare_nonneg K q)) q0)))
+    (transport Scalar (z. 0 <= z) (inv b) q (eq_sym Scalar q (inv b) e) (fst (finv_pos K b b0)))) ;
+Schema step_errors : (Exists (N : Scalar) * Both (0 <= N) (HasStepErrors K Co Si cs N)) :=
+  (exists_elim (M. w. exists_elim (b. g. exists_intro (N. Both (0 <= N) (HasStepErrors K Co Si cs N)) (M + (inv b * inv b + inv b * inv b + inv b))
+    (all_step_errors K Co Si cs M b (inv b) (inv b * inv b + inv b * inv b + inv b) (fst g) (fst (snd g)) (refl (inv b))
+      (refl (inv b * inv b + inv b * inv b + inv b)) (snd (snd g)))) w) (near_start K Co Si cs)) ;
+Section (N : rel (ring K)) (N0 : fle K (rzero (ring K)) N) (er : HasStepErrors K Co Si cs N) ;
+Schema square_of_small_step (h : Scalar) (l : |h| <= 1) : N * (h * h) <= N * |h| :=
+  (calc N * (h * h) = N * (|h| * |h|) by sym size_twice K h <= N * (|h| * 1) by fmul_le K (|h| * |h|) (|h| * 1) N N0
+    (fmul_le K (|h|) 1 (|h|) (fabs_nonneg K h) l) = N * |h| by algebra) ;
+Schema cosine_step_size (h : Scalar) : |Co h - 1| <= (N + (1 + 1)) * |h| :=
+  (or_elim (|h| <= 1) (1 <= |h|) (|Co h - 1| <= (N + (1 + 1)) * |h|)
+    (l. (calc |Co h - 1| <= N * (h * h) by snd (er h) <= N * |h| by square_of_small_step K Co Si cs N N0 er h l <= N * |h| + (|h| + |h|) by fle_add_nonneg K
+      (N * |h|) (|h| + |h|) (fadd_nonneg K (|h|) (|h|) (fabs_nonneg K h) (fabs_nonneg K h)) = (N + (1 + 1)) * |h| by algebra))
+    (l. (calc |Co h - 1| <= 1 + 1 by cosine_minus_one K Co Si cs h <= |h| + |h| by fle_add_both K 1 (|h|) 1
+      (|h|) l l <= |h| + |h| + N * |h| by fle_add_nonneg K (|h| + |h|) (N * |h|) (fmul_nonneg K N (|h|) N0 (fabs_nonneg K h)) =
+      (N + (1 + 1)) * |h| by algebra)) (fle_total K (|h|) 1)) ;
+Schema sine_step_size (h : Scalar) : |Si h| <= (N + (1 + 1)) * |h| :=
+  (or_elim (|h| <= 1) (1 <= |h|) (|Si h| <= (N + (1 + 1)) * |h|)
+    (l. (calc |Si h| = |Si h - h + h| by algebra <= |Si h - h| + |h| by fabs_triangle K (Si h - h) h <= N * |h| + |h| by fle_add_both K (|Si h - h|) (N * |h|)
+      (|h|) (|h|) (fle_trans K (|Si h - h|) (N * (h * h)) (N * |h|) (fst (er h)) (square_of_small_step K Co Si cs N N0 er h l)) (fle_refl K (|h|))
+      <= N * |h| + |h| + |h| by fle_add_nonneg K (N * |h| + |h|) (|h|) (fabs_nonneg K h) = (N + (1 + 1)) * |h| by algebra))
+    (l. (calc |Si h| <= 1 by sine_at_most_one K Co Si cs h <= |h| by l <= |h| + (|h| + N * |h|) by fle_add_nonneg K (|h|) (|h| + N * |h|)
+      (fadd_nonneg K (|h|) (N * |h|) (fabs_nonneg K h) (fmul_nonneg K N (|h|) N0 (fabs_nonneg K h))) = (N + (1 + 1)) * |h| by algebra)) (fle_total K (|h|) 1)) ;
+let D := (N + (1 + 1) + (N + (1 + 1))) ;
+Schema step_to (u v : Scalar) : v = u + (v - u) := (calc v = u + (v - u) by algebra) ;
+Schema cosine_to (u v : Scalar) : Co v = Co u * Co (v - u) - Si u * Si (v - u) :=
+  (eq_trans Scalar (Co v) (Co (u + (v - u))) (Co u * Co (v - u) - Si u * Si (v - u))
+  (eq_map Scalar Scalar (z. Co z) v (u + (v - u)) (step_to K Co Si cs N N0 er u v)) (cosine_sum K Co Si cs u (v - u))) ;
+Schema sine_to (u v : Scalar) : Si v = Si u * Co (v - u) + Co u * Si (v - u) :=
+  (eq_trans Scalar (Si v) (Si (u + (v - u))) (Si u * Co (v - u) + Co u * Si (v - u))
+  (eq_map Scalar Scalar (z. Si z) v (u + (v - u)) (step_to K Co Si cs N N0 er u v)) (sine_sum K Co Si cs u (v - u))) ;
+Schema opposite_sine_size (u : Scalar) : | -(Si u)| <= 1 := (opposite_within K (Si u) (-(Si u)) 1 (refl (-(Si u))) (sine_at_most_one K Co Si cs u)) ;
+Schema errors_fit (h : Scalar) : N * (h * h) + N * (h * h) <= D * (h * h) :=
+  (calc N * (h * h) + N * (h * h) = (N + N) * (h * h) by algebra <= (N + N + (1 + 1 + (1 + 1))) * (h * h) by fmul_le_right K (N + N)
+    (N + N + (1 + 1 + (1 + 1))) (h * h) (fsquare_nonneg K h) (fle_add_nonneg K (N + N) (1 + 1 + (1 + 1))
+    (fadd_nonneg K (1 + 1) (1 + 1) (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))
+    (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))))
+    = D * (h * h) by algebra) ;
+Schema cosine_rest (cu su ch sh cv h : Scalar) (e : cv = cu * ch - su * sh) : cv - cu - h * (-su) = cu * (ch - 1) + (-su) * (sh - h) :=
+  (calc cv - cu - h * (-su) = cu * ch - su * sh - cu - h * (-su) by e = cu * (ch - 1) + (-su) * (sh - h) by algebra) ;
+Schema sine_rest (cu su ch sh sv h : Scalar) (e : sv = su * ch + cu * sh) : sv - su - h * cu = su * (ch - 1) + cu * (sh - h) :=
+  (calc sv - su - h * cu = su * ch + cu * sh - su - h * cu by e = su * (ch - 1) + cu * (sh - h) by algebra) ;
+Schema cosine_change (cu su ch sh cv : Scalar) (e : cv = cu * ch - su * sh) : cv - cu = cu * (ch - 1) + (-su) * sh :=
+  (calc cv - cu = cu * ch - su * sh - cu by e = cu * (ch - 1) + (-su) * sh by algebra) ;
+Schema sine_change (cu su ch sh sv : Scalar) (e : sv = su * ch + cu * sh) : sv - su = su * (ch - 1) + cu * sh :=
+  (calc sv - su = su * ch + cu * sh - su by e = su * (ch - 1) + cu * sh by algebra) ;
+Schema cosine_slope_error (u v : Scalar) : |Co v - Co u - (v - u) * (-(Si u))| <= D * ((v - u) * (v - u)) :=
+  (transport Scalar (z. |z| <= D * ((v - u) * (v - u))) (Co u * (Co (v - u) - 1) + (-(Si u)) * (Si (v - u) - (v - u))) (Co v - Co u - (v - u) * (-(Si u)))
+    (eq_sym Scalar (Co v - Co u - (v - u) * (-(Si u))) (Co u * (Co (v - u) - 1) + (-(Si u)) * (Si (v - u) - (v - u)))
+    (cosine_rest K Co Si cs N N0 er (Co u) (Si u) (Co (v - u)) (Si (v - u)) (Co v) (v - u) (cosine_to K Co Si cs N N0 er u v)))
+    (fle_trans K (|Co u * (Co (v - u) - 1) + (-(Si u)) * (Si (v - u) - (v - u))|) (N * ((v - u) * (v - u)) + N * ((v - u) * (v - u))) (D * ((v - u) * (v - u)))
+      (mixed_size K (Co u) (-(Si u)) (Co (v - u) - 1) (Si (v - u) - (v - u)) (N * ((v - u) * (v - u))) (cosine_at_most_one K Co Si cs u)
+        (opposite_sine_size K Co Si cs N N0 er u) (snd (er (v - u))) (fst (er (v - u)))) (errors_fit K Co Si cs N N0 er (v - u)))) ;
+Schema sine_slope_error (u v : Scalar) : |Si v - Si u - (v - u) * Co u| <= D * ((v - u) * (v - u)) :=
+  (transport Scalar (z. |z| <= D * ((v - u) * (v - u))) (Si u * (Co (v - u) - 1) + Co u * (Si (v - u) - (v - u))) (Si v - Si u - (v - u) * Co u)
+    (eq_sym Scalar (Si v - Si u - (v - u) * Co u) (Si u * (Co (v - u) - 1) + Co u * (Si (v - u) - (v - u)))
+    (sine_rest K Co Si cs N N0 er (Co u) (Si u) (Co (v - u)) (Si (v - u)) (Si v) (v - u) (sine_to K Co Si cs N N0 er u v)))
+    (fle_trans K (|Si u * (Co (v - u) - 1) + Co u * (Si (v - u) - (v - u))|) (N * ((v - u) * (v - u)) + N * ((v - u) * (v - u))) (D * ((v - u) * (v - u)))
+      (mixed_size K (Si u) (Co u) (Co (v - u) - 1) (Si (v - u) - (v - u)) (N * ((v - u) * (v - u))) (sine_at_most_one K Co Si cs u)
+        (cosine_at_most_one K Co Si cs u) (snd (er (v - u))) (fst (er (v - u)))) (errors_fit K Co Si cs N N0 er (v - u)))) ;
+Schema both_changes_fit (E t : Scalar) : E * t + E * t = (E + E) * t := (calc E * t + E * t = (E + E) * t by algebra) ;
+Schema cosine_distance (u v : Scalar) : |Co v - Co u| <= D * |v - u| :=
+  (fle_eq K (|Co u * (Co (v - u) - 1) + (-(Si u)) * Si (v - u)|) (|Co v - Co u|) ((N + (1 + 1)) * |v - u| + (N + (1 + 1)) * |v - u|) (D * |v - u|)
+    (eq_map Scalar Scalar (z. |z|) (Co u * (Co (v - u) - 1) + (-(Si u)) * Si (v - u)) (Co v - Co u)
+      (eq_sym Scalar (Co v - Co u) (Co u * (Co (v - u) - 1) + (-(Si u)) * Si (v - u))
+      (cosine_change K Co Si cs N N0 er (Co u) (Si u) (Co (v - u)) (Si (v - u)) (Co v) (cosine_to K Co Si cs N N0 er u v))))
+    (both_changes_fit K Co Si cs N N0 er (N + (1 + 1)) (|v - u|))
+    (mixed_size K (Co u) (-(Si u)) (Co (v - u) - 1) (Si (v - u)) ((N + (1 + 1)) * |v - u|) (cosine_at_most_one K Co Si cs u)
+      (opposite_sine_size K Co Si cs N N0 er u) (cosine_step_size K Co Si cs N N0 er (v - u)) (sine_step_size K Co Si cs N N0 er (v - u)))) ;
+Schema sine_distance (u v : Scalar) : |Si v - Si u| <= D * |v - u| :=
+  (fle_eq K (|Si u * (Co (v - u) - 1) + Co u * Si (v - u)|) (|Si v - Si u|) ((N + (1 + 1)) * |v - u| + (N + (1 + 1)) * |v - u|) (D * |v - u|)
+    (eq_map Scalar Scalar (z. |z|) (Si u * (Co (v - u) - 1) + Co u * Si (v - u)) (Si v - Si u)
+      (eq_sym Scalar (Si v - Si u) (Si u * (Co (v - u) - 1) + Co u * Si (v - u))
+      (sine_change K Co Si cs N N0 er (Co u) (Si u) (Co (v - u)) (Si (v - u)) (Si v) (sine_to K Co Si cs N N0 er u v))))
+    (both_changes_fit K Co Si cs N N0 er (N + (1 + 1)) (|v - u|))
+    (mixed_size K (Si u) (Co u) (Co (v - u) - 1) (Si (v - u)) ((N + (1 + 1)) * |v - u|) (sine_at_most_one K Co Si cs u) (cosine_at_most_one K Co Si cs u)
+      (cosine_step_size K Co Si cs N N0 er (v - u)) (sine_step_size K Co Si cs N N0 er (v - u)))) ;
+Schema turning_pair : IsTurningPair K Co Si D :=
+  (both (Both (Forall (u : Scalar) -> |Co u| <= 1) (Forall (u : Scalar) -> |Si u| <= 1))
+    (Both (Both (Forall (u v : Scalar) -> |Co v - Co u - (v - u) * (-(Si u))| <= D * ((v - u) * (v - u)))
+      (Forall (u v : Scalar) -> |Si v - Si u - (v - u) * Co u| <= D * ((v - u) * (v - u))))
+      (Both (Forall (u v : Scalar) -> |Co v - Co u| <= D * |v - u|) (Forall (u v : Scalar) -> |Si v - Si u| <= D * |v - u|)))
+    (both (Forall (u : Scalar) -> |Co u| <= 1) (Forall (u : Scalar) -> |Si u| <= 1) (fn (u : Scalar) => cosine_at_most_one K Co Si cs u)
+      (fn (u : Scalar) => sine_at_most_one K Co Si cs u))
+    (both (Both (Forall (u v : Scalar) -> |Co v - Co u - (v - u) * (-(Si u))| <= D * ((v - u) * (v - u)))
+      (Forall (u v : Scalar) -> |Si v - Si u - (v - u) * Co u| <= D * ((v - u) * (v - u))))
+      (Both (Forall (u v : Scalar) -> |Co v - Co u| <= D * |v - u|) (Forall (u v : Scalar) -> |Si v - Si u| <= D * |v - u|))
+      (both (Forall (u v : Scalar) -> |Co v - Co u - (v - u) * (-(Si u))| <= D * ((v - u) * (v - u)))
+        (Forall (u v : Scalar) -> |Si v - Si u - (v - u) * Co u| <= D * ((v - u) * (v - u))) (fn (u v : Scalar) => cosine_slope_error K Co Si cs N N0 er u v)
+        (fn (u v : Scalar) => sine_slope_error K Co Si cs N N0 er u v))
+      (both (Forall (u v : Scalar) -> |Co v - Co u| <= D * |v - u|) (Forall (u v : Scalar) -> |Si v - Si u| <= D * |v - u|)
+        (fn (u v : Scalar) => cosine_distance K Co Si cs N N0 er u v) (fn (u v : Scalar) => sine_distance K Co Si cs N N0 er u v)))) ;
+End ;
+Schema circle_wave : (Exists (D : Scalar) * IsWave K (pairChain K Co Si) D) :=
+  (exists_elim (N. n. exists_intro (D. IsWave K (pairChain K Co Si) D) (N + (1 + 1) + (N + (1 + 1)))
+    ((fn (e : 0 <= N + (1 + 1)) => wave_of_pair K Co Si (N + (1 + 1) + (N + (1 + 1))) (fadd_nonneg K (N + (1 + 1)) (N + (1 + 1)) e e)
+    (turning_pair K Co Si cs N (fst n) (snd n)))
+    (fadd_nonneg K N (1 + 1) (fst n) (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))))) (step_errors K Co Si cs)) ;
+End ;

@@ -1,0 +1,121 @@
+# The topology of the norm on a product E x F is the product topology, and the norm topology is Hausdorff.
+# So E x F has a countable basis if E and F have one.
+#
+# Main statements:
+#   norm_space_hausdorff    two vectors have disjoint neighbourhoods in the norm topology
+#   norm_product_topology   the pairs with the norm of E x F and the pairs with the product topology are homeomorphic, by the maps toProduct and fromProduct
+use "norm_topology.obt";
+use "inverse_derivative.obt";
+use "differentiable_map.obt";
+use "map_pair.obt";
+use "../topology/countable_basis.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+Schema unequal_apart (x y : Vec E) (n : Not (x =_E y)) : 0 < |y -_E x|_E :=
+  (or_elim (|y -_E x|_E <= 0) (0 < |y -_E x|_E) (0 < |y -_E x|_E)
+    (e. false_elim (0 < |y -_E x|_E) (n (eq_sym (Vec E) y x (group_sub_zero (vecs E) y x
+      (norm_definite K E (y -_E x) (fle_antisym K (|y -_E x|_E) 0 e (norm_nonneg K E (y -_E x)))))))) (p. p)
+    (fle_or_lt K (|y -_E x|_E) 0)) ;
+Schema half_balls_apart (x y z : Vec E) (h : (normBall K E x (half * |y -_E x|_E)) z) (k : (normBall K E y (half * |y -_E x|_E)) z) : False :=
+  proof
+    let d := |y -_E x|_E
+    have a : |y -_E z|_E < half * d by (transport Scalar (t. t < half * d) (|z -_E y|_E) (|y -_E z|_E) (norm_sub_flip K E z y) k)
+    have b : |y -_E z|_E + |z -_E x|_E < d by (transport Scalar (t. |y -_E z|_E + |z -_E x|_E < t) (half * d + half * d) d (fhalf_sum K d)
+      (flt_add_both K (|y -_E z|_E) (half * d) (|z -_E x|_E) (half * d) a h))
+    have c : d <= |y -_E z|_E + |z -_E x|_E by (transport Scalar (t. t <= |y -_E z|_E + |z -_E x|_E) (|(y -_E z) +_E (z -_E x)|_E) d
+      (norm_eq K E ((y -_E z) +_E (z -_E x)) (y -_E x) (group_sub_split (vecs E) y z x)) (norm_triangle K E (y -_E z) (z -_E x)))
+    show False by ((snd (fle_lt_trans K d (|y -_E z|_E + |z -_E x|_E) d c b)) (refl d))
+  qed ;
+# Two different points x and y have the balls with the radius |y - x| / 2 around them.
+Schema norm_space_hausdorff : Hausdorff (normSpace K E) :=
+  (fn (x y : Vec E) (n : Not (x =_E y)) => (separated (normSpace K E) x y (normBall K E x (half * |y -_E x|_E)) (normBall K E y (half * |y -_E x|_E))
+    (norm_ball_open K E x (half * |y -_E x|_E)) (norm_ball_open K E y (half * |y -_E x|_E))
+    (norm_ball_center K E x (half * |y -_E x|_E) (fhalf_of_pos K (|y -_E x|_E) (unequal_apart K E x y n)))
+    (norm_ball_center K E y (half * |y -_E x|_E) (fhalf_of_pos K (|y -_E x|_E) (unequal_apart K E x y n)))
+    (fn (z : Vec E) (h : (normBall K E x (half * |y -_E x|_E)) z) (k : (normBall K E y (half * |y -_E x|_E)) z) => half_balls_apart K E x y z h k))) ;
+
+End ;
+
+Section (K : OrderedField) (E F : NormedSpace K) ;
+open normed_signs K ;
+
+Schema first_closer (p q : (PairOf K E F)) (e : Scalar) (h : (normBall K (normedProduct K E F) p e) q) : (normBall K E (fst p) e) (fst q) :=
+  (fle_lt_trans K (|fst q -_E fst p|_E) (|fst q -_E fst p|_E + |snd q -_F snd p|_F) e
+    (fle_add_nonneg K (|fst q -_E fst p|_E) (|snd q -_F snd p|_F) (norm_nonneg K F (snd q -_F snd p)))
+    (transport Scalar (t. t < e) (norm (normedProduct K E F) (gadd (vecs (normedProduct K E F)) q (gneg (vecs (normedProduct K E F)) p)))
+      (|fst q -_E fst p|_E + |snd q -_F snd p|_F) (product_distance K E F p q) h)) ;
+Schema second_closer (p q : (PairOf K E F)) (e : Scalar) (h : (normBall K (normedProduct K E F) p e) q) : (normBall K F (snd p) e) (snd q) :=
+  (fle_lt_trans K (|snd q -_F snd p|_F) (|fst q -_E fst p|_E + |snd q -_F snd p|_F) e
+    (transport Scalar (t. |snd q -_F snd p|_F <= t) (|snd q -_F snd p|_F + |fst q -_E fst p|_E) (|fst q -_E fst p|_E + |snd q -_F snd p|_F)
+      (gcomm Group (|snd q -_F snd p|_F) (|fst q -_E fst p|_E))
+      (fle_add_nonneg K (|snd q -_F snd p|_F) (|fst q -_E fst p|_E) (norm_nonneg K E (fst q -_E fst p))))
+    (transport Scalar (t. t < e) (norm (normedProduct K E F) (gadd (vecs (normedProduct K E F)) q (gneg (vecs (normedProduct K E F)) p)))
+      (|fst q -_E fst p|_E + |snd q -_F snd p|_F) (product_distance K E F p q) h)) ;
+Schema both_close (p q : (PairOf K E F)) (e : Scalar) (h : (normBall K E (fst p) (half * e)) (fst q)) (k : (normBall K F (snd p) (half * e)) (snd q)) :
+  (normBall K (normedProduct K E F) p e) q :=
+  (transport Scalar (t. t < e) (|fst q -_E fst p|_E + |snd q -_F snd p|_F)
+    (norm (normedProduct K E F) (gadd (vecs (normedProduct K E F)) q (gneg (vecs (normedProduct K E F)) p)))
+    (eq_sym Scalar (norm (normedProduct K E F) (gadd (vecs (normedProduct K E F)) q (gneg (vecs (normedProduct K E F)) p)))
+      (|fst q -_E fst p|_E + |snd q -_F snd p|_F) (product_distance K E F p q))
+    (transport Scalar (t. |fst q -_E fst p|_E + |snd q -_F snd p|_F < t) (half * e + half * e) e (fhalf_sum K e)
+      (flt_add_both K (|fst q -_E fst p|_E) (half * e) (|snd q -_F snd p|_F) (half * e) h k))) ;
+Schema first_part_continuous : Continuous (normSpace K (normedProduct K E F)) (normSpace K E) (firstMap K E F) :=
+  (fn (W : Sets (Vec E)) (o : Open (normSpace K E) W) (p : (PairOf K E F)) (w : W (fst p)) =>
+    (exists_elim (e. i. (has_norm_ball K (normedProduct K E F) (fn (q : (PairOf K E F)) => W (fst q)) p e (fst i)
+    (fn (q : (PairOf K E F)) (b : (normBall K (normedProduct K E F) p e) q) => (((snd i) (fst q)) (first_closer K E F p q e b))))) ((o (fst p)) w))) ;
+Schema second_part_continuous : Continuous (normSpace K (normedProduct K E F)) (normSpace K F) (secondMap K E F) :=
+  (fn (W : Sets (Vec F)) (o : Open (normSpace K F) W) (p : (PairOf K E F)) (w : W (snd p)) =>
+    (exists_elim (e. i. (has_norm_ball K (normedProduct K E F) (fn (q : (PairOf K E F)) => W (snd q)) p e (fst i)
+    (fn (q : (PairOf K E F)) (b : (normBall K (normedProduct K E F) p e) q) => (((snd i) (snd q)) (second_closer K E F p q e b))))) ((o (snd p)) w))) ;
+
+# The product of the two balls with the radius e / 2 around the parts of p. It lies in the ball around p with the radius e.
+# Example: E = F = R, p = (0, 0) and e = 2: the (x, y) with |x| < 1 and |y| < 1.
+abbrevTerm ballBox (p : (PairOf K E F)) (e : Scalar) : Sets (PairOf K E F) :=
+  (box (normSpace K E) (normSpace K F) (normBall K E (fst p) (half * e)) (normBall K F (snd p) (half * e))) ;
+Schema ball_box_open (p : (PairOf K E F)) (e : Scalar) : Open (product (normSpace K E) (normSpace K F)) (ballBox K E F p e) :=
+  (box_open (normSpace K E) (normSpace K F) (normBall K E (fst p) (half * e)) (normBall K F (snd p) (half * e)) (norm_ball_open K E (fst p) (half * e))
+    (norm_ball_open K F (snd p) (half * e))) ;
+Schema ball_box_center (p : (PairOf K E F)) (e : Scalar) (i : 0 < e) : (ballBox K E F p e) p :=
+  (both ((normBall K E (fst p) (half * e)) (fst p)) ((normBall K F (snd p) (half * e)) (snd p)) (norm_ball_center K E (fst p) (half * e) (fhalf_of_pos K e i))
+    (norm_ball_center K F (snd p) (half * e) (fhalf_of_pos K e i))) ;
+Schema box_goes_open (W : Sets (PairOf K E F)) (o : Open (normSpace K (normedProduct K E F)) W) : Open (product (normSpace K E) (normSpace K F)) W :=
+  (open_local (product (normSpace K E) (normSpace K F)) W (p. w. (exists_elim
+    (e. i. (inside (PairOf K E F) (productOpens (normSpace K E) (normSpace K F)) W p (ballBox K E F p e) (ball_box_open K E F p e)
+    (ball_box_center K E F p e (fst i))
+    (fn (q : (PairOf K E F)) (b : (ballBox K E F p e) q) => (((snd i) q) (both_close K E F p q e (fst b) (snd b)))))) ((o p) w)))) ;
+Schema pair_again (p : (PairOf K E F)) : Id (PairOf K E F) (vpair K E F (fst p) (snd p)) p :=
+  (sum_pair_eq (vecs E) (vecs F) (vpair K E F (fst p) (snd p)) p (refl (fst p)) (refl (snd p))) ;
+# The map p to (first part of p, second part of p), from the space of the norm to the product. As a map it changes nothing.
+# Example: E = F = R: the plane with the norm |x| + |y| to the plane as a product of two lines.
+abbrevTerm toProduct : SpaceMap (normSpace K (normedProduct K E F)) (product (normSpace K E) (normSpace K F)) :=
+  (pairing (normSpace K (normedProduct K E F)) (normSpace K E) (normSpace K F) (firstMap K E F) (secondMap K E F)) ;
+# The map back.
+# Example: E = F = R: the plane as a product of two lines to the plane with the norm |x| + |y|.
+abbrevTerm fromProduct : SpaceMap (product (normSpace K E) (normSpace K F)) (normSpace K (normedProduct K E F)) :=
+  (fn (p : Pairs (normSpace K E) (normSpace K F)) => p) ;
+Schema to_product_continuous : Continuous (normSpace K (normedProduct K E F)) (product (normSpace K E) (normSpace K F)) (toProduct K E F) :=
+  (continuous_pairing (normSpace K (normedProduct K E F)) (normSpace K E) (normSpace K F) (firstMap K E F) (secondMap K E F) (first_part_continuous K E F)
+    (second_part_continuous K E F)) ;
+Schema from_product_continuous : Continuous (product (normSpace K E) (normSpace K F)) (normSpace K (normedProduct K E F)) (fromProduct K E F) :=
+  (fn (W : Sets (pt (normSpace K (normedProduct K E F)))) (o : Open (normSpace K (normedProduct K E F)) W) => box_goes_open K E F W o) ;
+Schema to_from_product : Undoes (normSpace K (normedProduct K E F)) (product (normSpace K E) (normSpace K F)) (toProduct K E F) (fromProduct K E F) :=
+  (fn (p : pt (normSpace K (normedProduct K E F))) => pair_again K E F p) ;
+Schema from_to_product : Undoes (product (normSpace K E) (normSpace K F)) (normSpace K (normedProduct K E F)) (fromProduct K E F) (toProduct K E F) :=
+  (fn (p : pt (product (normSpace K E) (normSpace K F))) => pair_again K E F p) ;
+# The space of the norm |x| + |y| on E x F is the product of the spaces of E and F.
+Schema norm_product_topology : Homeomorphism (normSpace K (normedProduct K E F)) (product (normSpace K E) (normSpace K F)) (toProduct K E F)
+  (fromProduct K E F) :=
+  (both (Both (Continuous (normSpace K (normedProduct K E F)) (product (normSpace K E) (normSpace K F)) (toProduct K E F))
+    (Continuous (product (normSpace K E) (normSpace K F)) (normSpace K (normedProduct K E F)) (fromProduct K E F)))
+    (Both (Undoes (normSpace K (normedProduct K E F)) (product (normSpace K E) (normSpace K F)) (toProduct K E F) (fromProduct K E F))
+    (Undoes (product (normSpace K E) (normSpace K F)) (normSpace K (normedProduct K E F)) (fromProduct K E F) (toProduct K E F)))
+    (both (Continuous (normSpace K (normedProduct K E F)) (product (normSpace K E) (normSpace K F)) (toProduct K E F))
+      (Continuous (product (normSpace K E) (normSpace K F)) (normSpace K (normedProduct K E F)) (fromProduct K E F)) (to_product_continuous K E F)
+      (from_product_continuous K E F))
+    (both (Undoes (normSpace K (normedProduct K E F)) (product (normSpace K E) (normSpace K F)) (toProduct K E F) (fromProduct K E F))
+      (Undoes (product (normSpace K E) (normSpace K F)) (normSpace K (normedProduct K E F)) (fromProduct K E F) (toProduct K E F)) (to_from_product K E F)
+      (from_to_product K E F))) ;
+
+End ;

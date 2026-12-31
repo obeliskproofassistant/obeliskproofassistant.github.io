@@ -1,0 +1,171 @@
+# texts/differential_geometry/arc_extension.obt
+# Two arcs f and g are joined to one arc h: if f runs at its end b along g to the point g(b), then h goes on along g.
+#
+#   joined_continuous   h is continuous, also at b
+#   joined_arc          h is an arc if g does not come back to f
+#
+# [WHY] h is given with its values, because its definition by cases needs a choice (arc_absorbs.obt).
+use "arc_changes.obt";
+
+Section (K : OrderedField) (M : TopSpace) ;
+open normed_signs K ;
+Schema continuous_if_equal (h1 f : (Pi (x : Scalar) -> pt M)) (x l r : Scalar) (lx : l < x) (xr : x < r)
+  (e(y : Scalar) (i : l < y) (j : y < r) : Id (pt M) (h1 y) (f y))
+  (k : IsContinuousAt K M f x) : IsContinuousAt K M h1 x :=
+  (fn (V : Sets (pt M)) (o : Open M V) (v : V (h1 x)) => (exists_elim (l'. i. (exists_elim (r'. i. (exists_elim (m. p. (exists_elim (n. q.
+    (exists_intro (l. (Exists (r : Scalar) * Both (Both (l < x) (x < r)) (Forall (y : Scalar) (h : l < y) (k : y < r) -> V (h1 y)))) m
+   (exists_intro (r. Both (Both (m < x) (x < r)) (Forall (y : Scalar) (h : m < y) (k : y < r) -> V (h1 y))) n
+     (both (Both (m < x) (x < n)) (Forall (y : Scalar) (h : m < y) (k : y < n) -> V (h1 y)) (both (m < x) (x < n) (fst p) (fst q))
+      (fn (y : Scalar) (h : m < y) (k : y < n) => (transport (pt M) (z. V z) (f y) (h1 y)
+        (eq_sym (pt M) (h1 y) (f y) (e y (fle_lt_trans K l m y (fst (both (l <= m) (l <= m) (fst (snd p)) (fst (snd p)))) h)
+        (flt_le_trans K y n r k (fst (snd q)))))
+        ((((snd i) y) (fle_lt_trans K l' m y (snd (snd p)) h)) (flt_le_trans K y n r' k (snd (snd q))))))))))
+    (smaller_above K r r' x xr (snd (fst i))))) (larger_below K l l' x lx (fst (fst i))))) i))
+      (((k V) o) (transport (pt M) (z. V z) (h1 x) (f x) (e x lx xr) v)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (hM : Hausdorff M) (f : (Pi (x : (rel (ring K))) -> pt M))
+  (a b : (rel (ring K))) (F : (IsArc K M f a b))
+  (g : (Pi (x : (rel (ring K))) -> pt M)) (c d : (rel (ring K))) (G : (IsArc K M g c d)) (cb : (flt K c b)) (bd : (flt K b d))
+    (h1 : (Pi (x : (rel (ring K))) -> pt M))
+  (hf : (Forall (x : (rel (ring K))) (l : (flt K a x)) (r : (flt K x b)) -> Id (pt M) (h1 x) (f x)))
+    (hg : (Forall (x : (rel (ring K))) (l : fle K b x) -> Id (pt M) (h1 x) (g x)))
+  (run : RunsToEnd K M f a b g b) (off : Not ((pointsOn K M f a b) (g b))) ;
+open normed_signs K ;
+Schema along_near_joint : (Exists (u : Scalar) * Both (Both (c < u) (u < b)) (Forall (t : Scalar) (i : u < t) (j : t < b) -> ((pointsOn K M f a b) (g t)))) :=
+  (exists_elim (u. i. (exists_elim (w. j. (exists_intro (w. Both (Both (c < w) (w < b))
+    (Forall (t : Scalar) (i : w < t) (j : t < b) -> ((pointsOn K M f a b) (g t)))) (fmid K w b)
+      (both (Both (c < (fmid K w b)) ((fmid K w b) < b)) (Forall (t : Scalar) (i : fmid K w b < t) (j : t < b) -> ((pointsOn K M f a b) (g t)))
+        (both (c < fmid K w b) (fmid K w b < b) (fle_lt_trans K c w (fmid K w b) (fst (snd j)) (fmid_above K w b (fst j))) (fmid_below K w b (fst j)))
+        (fn (t : Scalar) (k : fmid K w b < t) (l : t < b) => (points_grow K M f (fmid K a b) b a b (fst (fmid_above K a b (fst (fst F)))) (fle_refl K b) (g t)
+          ((((snd i) t) (fle_lt_trans K u w t (snd (snd j)) (fle_lt_trans K w (fmid K w b) t (fst (fmid_above K w b (fst j))) k))) l))))))
+    (larger_below K c u b cb (fst i)))) (((run (fmid K a b)) (fmid_above K a b (fst (fst F)))) (fmid_below K a b (fst (fst F))))) ;
+
+Schema continuous_before (t : Scalar) (i : c < t) (j : t < b) : IsContinuousAt K M g t :=
+  (((fst (snd G)) t) (both (c < t) (t < d) i (fle_lt_trans K t b d (fst j) bd))) ;
+Schema continuous_joint : IsContinuousAt K M g b := (((fst (snd G)) b) (both (c < b) (b < d) cb bd)) ;
+
+# just before b, h runs along g, on any interval l < t < b
+Schema joint_caught (l : Scalar) (lb : l < b) : (Exists (s : Scalar) * Both (Both (a < s) (s < b))
+  (Forall (x : Scalar) (h : s < x) (k : x < b) -> ((pointsOn K M g l b) (f x)))) :=
+  (exists_elim (u. i. (exists_elim (w. j. (exists_elim (s. k. (exists_intro
+    (s. Both (Both (a < s) (s < b)) (Forall (x : Scalar) (h : s < x) (k : x < b) -> ((pointsOn K M g l b) (f x)))) s
+      (both (Both (a < s) (s < b)) (Forall (x : Scalar) (h : s < x) (k : x < b) -> ((pointsOn K M g l b) (f x))) (fst k)
+        (fn (x : Scalar) (m : s < x) (n : x < b) => (points_grow K M g w b l b (fst (snd j)) (fle_refl K b) (f x) ((((snd k) x) m) n))))))
+    (end_is_caught em K complete M hM f a b F g b (continuous_joint em K complete M hM f a b F g c d G cb bd h1 hf hg run off) off w (fst j)
+      (t. m. n. ((((snd i) t) (fle_lt_trans K u w t (snd (snd j)) m)) n))
+        (t. m. n. (continuous_before em K complete M hM f a b F g c d G cb bd h1 hf hg run off t
+        (fle_lt_trans K c w t (fle_trans K c u w (fst (fst (fst i))) (snd (snd j))) m) n)) run)))
+    (larger_below K l u b lb (snd (fst i))))) (along_near_joint em K complete M hM f a b F g c d G cb bd h1 hf hg run off)) ;
+
+Schema joined_at_joint : IsContinuousAt K M h1 b :=
+  (fn (V : Sets (pt M)) (o : Open M V) (v : V (h1 b)) => (exists_elim (l. i. (exists_elim (r. i. (exists_elim (s. j.
+    (exists_intro (l. (Exists (r : Scalar) * Both (Both (l < b) (b < r)) (Forall (y : Scalar) (h : l < y) (k : y < r) -> V (h1 y)))) s
+   (exists_intro (r. Both (Both (s < b) (b < r)) (Forall (y : Scalar) (h : s < y) (k : y < r) -> V (h1 y))) r
+     (both (Both (s < b) (b < r)) (Forall (y : Scalar) (h : s < y) (k : y < r) -> V (h1 y)) (both (s < b) (b < r) (snd (fst j)) (snd (fst i)))
+      (fn (y : Scalar) (m : s < y) (n : y < r) => (or_elim (b <= y) (y < b) (V (h1 y))
+        (e. (transport (pt M) (z. V z) (g y) (h1 y) (eq_sym (pt M) (h1 y) (g y) ((hg y) e)) ((((snd i) y) (flt_le_trans K l b y (fst (fst i)) e)) n)))
+        (e. (exists_elim (t. k. (transport (pt M) (z. V z) (g t) (h1 y)
+          (eq_trans (pt M) (g t) (f y) (h1 y) (snd k) (eq_sym (pt M) (h1 y) (f y) (((hf y) (fle_lt_trans K a s y (fst (fst (fst j))) m)) e)))
+            ((((snd i) t) (fst (fst k))) (fle_lt_trans K t b r (fst (snd (fst k))) (snd (fst i)))))) ((((snd j) y) m) e)))
+        (fle_or_lt K b y)))))))
+    (joint_caught em K complete M hM f a b F g c d G cb bd h1 hf hg run off l (fst (fst i))))) i))
+      ((((continuous_joint em K complete M hM f a b F g c d G cb bd h1 hf hg run off) V) o)
+      (transport (pt M) (z. V z) (h1 b) (g b) ((hg b) (fle_refl K b)) v)))) ;
+
+Schema at_equal_number (x : Scalar) (l : x <= b) (r : b <= x) (P : (Pi (x : Scalar) -> prop)) (p : P b) : P x :=
+  (transport Scalar (z. P z) b x (fle_antisym K b x r l) p) ;
+Schema joined_continuous (x : Scalar) (i : Both (a < x) (x < d)) : IsContinuousAt K M h1 x :=
+  (or_elim (b <= x) (x < b) (IsContinuousAt K M h1 x)
+    (e. (or_elim (x <= b) (b < x) (IsContinuousAt K M h1 x) (k. (at_equal_number em K complete M hM f a b F g c d G cb bd h1 hf hg run off x k e
+      (fn (z : Scalar) => IsContinuousAt K M h1 z) (joined_at_joint em K complete M hM f a b F g c d G cb bd h1 hf hg run off)))
+      (k. (continuous_if_equal K M h1 g x b d k (snd i) (y. m. n. ((hg y) (fst m)))
+        (((fst (snd G)) x) (both (c < x) (x < d) (fle_lt_trans K c b x (fst cb) k) (snd i))))) (fle_or_lt K x b)))
+    (e. (continuous_if_equal K M h1 f x a b (fst i) e (y. m. n. (((hf y) m) n)) (((fst (snd F)) x) (both (a < x) (x < b) (fst i) e))))
+    (fle_or_lt K b x)) ;
+
+Schema joined_point (l r x : Scalar) (p : pt M) (lx : l < x) (xr : x < r) (e : Id (pt M) p (h1 x)) : ((pointsOn K M h1 l r) p) :=
+  (transport (pt M) (z. ((pointsOn K M h1 l r) z)) (h1 x) p (eq_sym (pt M) p (h1 x) e) (point_on K M h1 l r x lx xr)) ;
+Schema joined_open_before (l r x : Scalar) (al : a <= l) (lx : l < x) (xr : x < r) (xb : x < b) : Inside (pt M) (opens M) (pointsOn K M h1 l r) (h1 x) :=
+  (exists_elim (m. i. (inside (pt M) (opens M) (pointsOn K M h1 l r) (h1 x) (pointsOn K M f l m) (((snd (snd F)) l m al) (snd (snd i)))
+    (transport (pt M) (z. ((pointsOn K M f l m) z)) (f x) (h1 x) (eq_sym (pt M) (h1 x) (f x) (((hf x) (fle_lt_trans K a l x al lx)) xb))
+      (point_on K M f l m x lx (fst i)))
+    (fn (p : pt M) (j : ((pointsOn K M f l m) p)) => (exists_elim (y. k.
+      (joined_point em K complete M hM f a b F g c d G cb bd h1 hf hg run off l r y p (fst (fst k)) (flt_le_trans K y m r (snd (fst k)) (fst (snd i)))
+      (eq_trans (pt M) p (f y) (h1 y) (eq_sym (pt M) (f y) p (snd k)) (eq_sym (pt M) (h1 y) (f y)
+        (((hf y) (fle_lt_trans K a l y al (fst (fst k)))) (flt_le_trans K y m b (snd (fst k)) (snd (snd i)))))))) j))))
+    (smaller_above K r b x xr xb)) ;
+Schema joined_open_after (l r x : Scalar) (rd : r <= d) (lx : l < x) (xr : x < r) (bx : b < x) : Inside (pt M) (opens M) (pointsOn K M h1 l r) (h1 x) :=
+  (exists_elim (m. i. (inside (pt M) (opens M) (pointsOn K M h1 l r) (h1 x) (pointsOn K M g m r)
+    (((snd (snd G)) m r (fle_trans K c b m (fst cb) (snd (snd i)))) rd)
+    (transport (pt M) (z. ((pointsOn K M g m r) z)) (g x) (h1 x) (eq_sym (pt M) (h1 x) (g x) ((hg x) (fst bx))) (point_on K M g m r x (fst i) xr))
+    (fn (p : pt M) (j : ((pointsOn K M g m r) p)) => (exists_elim (y. k.
+      (joined_point em K complete M hM f a b F g c d G cb bd h1 hf hg run off l r y p (fle_lt_trans K l m y (fst (snd i)) (fst (fst k))) (snd (fst k))
+      (eq_trans (pt M) p (g y) (h1 y) (eq_sym (pt M) (g y) p (snd k)) (eq_sym (pt M) (h1 y) (g y)
+        ((hg y) (fst (fle_lt_trans K b m y (snd (snd i)) (fst (fst k))))))))) j))))
+    (larger_below K l b x lx bx)) ;
+Schema joined_near_joint (l r s u : Scalar) (br : b < r) (lb : l < b) (ls : l <= s) (as : a <= s)
+  (i(t : Scalar) (m : u < t) (n : t < b) : ((pointsOn K M f s b) (g t))) (p : pt M) (j : ((pointsOn K M g u r) p)) : ((pointsOn K M h1 l r) p) :=
+  (exists_elim (t. k. (or_elim (b <= t) (t < b) ((pointsOn K M h1 l r) p)
+      (e. (joined_point em K complete M hM f a b F g c d G cb bd h1 hf hg run off l r t p (flt_le_trans K l b t lb e) (snd (fst k))
+        (eq_trans (pt M) p (g t) (h1 t) (eq_sym (pt M) (g t) p (snd k)) (eq_sym (pt M) (h1 t) (g t) ((hg t) e)))))
+      (e. (exists_elim (y. n. (joined_point em K complete M hM f a b F g c d G cb bd h1 hf hg run off l r y p (fle_lt_trans K l s y ls (fst (fst n)))
+        (fle_lt_trans K y b r (fst (snd (fst n))) br)
+        (eq_trans (pt M) p (g t) (h1 y) (eq_sym (pt M) (g t) p (snd k))
+          (eq_trans (pt M) (g t) (f y) (h1 y) (eq_sym (pt M) (f y) (g t) (snd n))
+          (eq_sym (pt M) (h1 y) (f y) (((hf y) (fle_lt_trans K a s y as (fst (fst n)))) (snd (fst n)))))))) (i t (fst (fst k)) e)))
+      (fle_or_lt K b t))) j) ;
+Schema joined_open_at (l r : Scalar) (al : a <= l) (rd : r <= d) (lb : l < b) (br : b < r) : Inside (pt M) (opens M) (pointsOn K M h1 l r) (h1 b) :=
+  (exists_elim (u. i. (exists_elim (w. j. (inside (pt M) (opens M) (pointsOn K M h1 l r) (h1 b) (pointsOn K M g w r) (((snd (snd G)) w r (snd (snd j))) rd)
+      (transport (pt M) (z. ((pointsOn K M g w r) z)) (g b) (h1 b) (eq_sym (pt M) (h1 b) (g b) ((hg b) (fle_refl K b))) (point_on K M g w r b (fst j) br))
+      (fn (p : pt M) (k : ((pointsOn K M g w r) p)) => (joined_near_joint em K complete M hM f a b F g c d G cb bd h1 hf hg run off l r (fmid K l b) w br lb
+        (fst (fmid_above K l b lb)) (fle_trans K a l (fmid K l b) al (fst (fmid_above K l b lb)))
+        (t. m. n. ((((snd i) t) (fle_lt_trans K u w t (fst (snd j)) m)) n)) p k))))
+    (larger_below K u c b (fst i) cb))) (((run (fmid K l b)) (fle_lt_trans K a l (fmid K l b) al (fmid_above K l b lb))) (fmid_below K l b lb))) ;
+Schema joined_open (l r : Scalar) (al : a <= l) (rd : r <= d) : Open M (pointsOn K M h1 l r) :=
+  (open_local M (pointsOn K M h1 l r) (p. j. (exists_elim (x. k. (transport (pt M) (z. Inside (pt M) (opens M) (pointsOn K M h1 l r) z) (h1 x) p (snd k)
+    (or_elim (b <= x) (x < b) (Inside (pt M) (opens M) (pointsOn K M h1 l r) (h1 x))
+      (e. (or_elim (x <= b) (b < x) (Inside (pt M) (opens M) (pointsOn K M h1 l r) (h1 x))
+        (m. (at_equal_number em K complete M hM f a b F g c d G cb bd h1 hf hg run off x m e
+          (fn (z : Scalar) => Inside (pt M) (opens M) (pointsOn K M h1 l r) (h1 z))
+          (joined_open_at em K complete M hM f a b F g c d G cb bd h1 hf hg run off l r al rd (flt_le_trans K l x b (fst (fst k)) m)
+            (fle_lt_trans K b x r e (snd (fst k))))))
+        (m. (joined_open_after em K complete M hM f a b F g c d G cb bd h1 hf hg run off l r x rd (fst (fst k)) (snd (fst k)) m)) (fle_or_lt K x b)))
+      (e. (joined_open_before em K complete M hM f a b F g c d G cb bd h1 hf hg run off l r x al (fst (fst k)) (snd (fst k)) e)) (fle_or_lt K b x)))) j))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (hM : Hausdorff M) (f : (Pi (x : (rel (ring K))) -> pt M))
+  (a b : (rel (ring K))) (F : (IsArc K M f a b))
+  (g : (Pi (x : (rel (ring K))) -> pt M)) (c d : (rel (ring K))) (G : (IsArc K M g c d)) (cb : (flt K c b)) (bd : (flt K b d))
+    (h1 : (Pi (x : (rel (ring K))) -> pt M))
+  (hf : (Forall (x : (rel (ring K))) (l : (flt K a x)) (r : (flt K x b)) -> Id (pt M) (h1 x) (f x)))
+    (hg : (Forall (x : (rel (ring K))) (l : fle K b x) -> Id (pt M) (h1 x) (g x)))
+  (run : RunsToEnd K M f a b g b) (off : Not ((pointsOn K M f a b) (g b)))
+    (new : (Forall (t : (rel (ring K))) (l : fle K b t) (r : (flt K t d)) -> Not ((pointsOn K M f a b) (g t)))) ;
+open normed_signs K ;
+Schema joined_apart (x y : Scalar) (ax : a < x) (xb : x < b) (e : b <= y) (yd : y < d) (q : Id (pt M) (h1 x) (h1 y)) : False :=
+  ((((new y) e) yd) (transport (pt M) (z. ((pointsOn K M f a b) z)) (f x) (g y)
+    (eq_trans (pt M) (f x) (h1 x) (g y) (eq_sym (pt M) (h1 x) (f x) (((hf x) ax) xb)) (eq_trans (pt M) (h1 x) (h1 y) (g y) q ((hg y) e)))
+    (point_on K M f a b x ax xb))) ;
+Schema joined_injective : InjectiveBetween K M h1 a d :=
+  (fn (x y : Scalar) (i : Both (a < x) (x < d)) (j : Both (a < y) (y < d)) (q : Id (pt M) (h1 x) (h1 y)) => (or_elim (b <= x) (x < b) (x = y)
+    (k. (or_elim (b <= y) (y < b) (x = y)
+      (m. (((((snd (fst G)) x y) (both (c < x) (x < d) (flt_le_trans K c b x cb k) (snd i))) (both (c < y) (y < d) (flt_le_trans K c b y cb m) (snd j)))
+        (eq_trans (pt M) (g x) (h1 x) (g y) (eq_sym (pt M) (h1 x) (g x) ((hg x) k)) (eq_trans (pt M) (h1 x) (h1 y) (g y) q ((hg y) m)))))
+      (m. (false_elim (x = y) (joined_apart em K complete M hM f a b F g c d G cb bd h1 hf hg run off new y x (fst j) m k (snd i)
+        (eq_sym (pt M) (h1 x) (h1 y) q)))) (fle_or_lt K b y)))
+    (k. (or_elim (b <= y) (y < b) (x = y)
+      (m. (false_elim (x = y) (joined_apart em K complete M hM f a b F g c d G cb bd h1 hf hg run off new x y (fst i) k m (snd j) q)))
+      (m. (((((snd (fst F)) x y) (both (a < x) (x < b) (fst i) k)) (both (a < y) (y < b) (fst j) m))
+        (eq_trans (pt M) (f x) (h1 x) (f y) (eq_sym (pt M) (h1 x) (f x) (((hf x) (fst i)) k)) (eq_trans (pt M) (h1 x) (h1 y) (f y) q (((hf y) (fst j)) m)))))
+          (fle_or_lt K b y)))
+    (fle_or_lt K b x))) ;
+# f runs at its end b along g to g(b), and g does not come back to f after that. Then f and the rest of g are one arc.
+Schema joined_arc : (IsArc K M h1 a d) :=
+  (both (Both (a < d) (InjectiveBetween K M h1 a d)) (Both (Forall (x : Scalar) (i : Both (a < x) (x < d)) -> IsContinuousAt K M h1 x) (OpenBetween K M h1 a d))
+    (both (a < d) (InjectiveBetween K M h1 a d) (fle_lt_trans K a b d (fst (fst (fst F))) bd)
+      (joined_injective em K complete M hM f a b F g c d G cb bd h1 hf hg run off new))
+    (both (Forall (x : Scalar) (i : Both (a < x) (x < d)) -> IsContinuousAt K M h1 x) (OpenBetween K M h1 a d)
+      (fn (x : Scalar) (i : Both (a < x) (x < d)) => (joined_continuous em K complete M hM f a b F g c d G cb bd h1 hf hg run off x i))
+      (fn (l r : Scalar) (i : a <= l) (j : r <= d) => (joined_open em K complete M hM f a b F g c d G cb bd h1 hf hg run off l r i j)))) ;
+End ;

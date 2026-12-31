@@ -21,6 +21,8 @@ use "curvature_symmetry.obt";
 Section (G : AbelianGroup) ;
 open group_signs G ;
 
+# The difference a - b in an abelian group.
+# Example: In the integers 5 - 7 = -2.
 abbrevTerm gsub (a b : E) : E := a - b ;
 
 # ---- sums and differences ----
@@ -34,9 +36,7 @@ Schema group_sub_common (a b t : E) : gsub G (a + t) (b + t) = gsub G a b :=
 
 # (a + p) + (q + b) = (a + b) + (p + q)
 Schema group_cross (a p q b : E) : a + p + (q + b) = a + b + (p + q) :=
-  calc a + p + (q + b)
-    = a + p + (b + q)  by gcomm G q b
-    = a + b + (p + q)  by group_medial G a p b q ;
+  calc a + p + (q + b) = a + b + (p + q) by algebra ;
 
 # ((a + p) + (q + b)) - ((c + q) + (p + e)) = (a - c) + (b - e): the mixed terms p and q of two second derivatives cancel
 Schema group_cross_sub (a p q b c e : E) : gsub G (a + p + (q + b)) (c + q + (p + e)) = gsub G a c + gsub G b e :=
@@ -44,9 +44,7 @@ Schema group_cross_sub (a p q b c e : E) : gsub G (a + p + (q + b)) (c + q + (p 
     = gsub G (a + b + (p + q)) (c + e + (p + q))
         by (group_sub_eq G (a + p + (q + b)) (a + b + (p + q)) (c + q + (p + e)) (c + e + (p + q))
           (group_cross G a p q b)
-          (calc c + q + (p + e)
-            = c + e + (q + p)  by group_cross G c q p e
-            = c + e + (p + q)  by gcomm G q p))
+          (calc c + q + (p + e) = c + e + (p + q) by algebra))
     = gsub G (a + b) (c + e)                      by group_sub_common G (a + b) (c + e) (p + q)
     = gsub G a c + gsub G b e                     by group_sum_sub G a b c e ;
 
@@ -57,6 +55,8 @@ Schema group_sum_zero (a b : E) (e : a + b = 0) : a = -b :=
       = 0       by e
       = -b + b  by sym gneg_left G b)) ;
 
+# The sum a + b + c in an abelian group.
+# Example: In the integers 1 + 2 + 3 = 6.
 abbrevTerm sum3 (a b c : E) : E := a + b + c ;
 
 Schema sum3_eq (a1 a2 a3 b1 b2 b3 : E) (e1 : a1 = b1) (e2 : a2 = b2) (e3 : a3 = b3)
@@ -113,30 +113,57 @@ open group_signs F ;
 
 # ---- the premises ----
 
-# an operation is additive in its first or in its second argument
+# The operation op is additive in its first argument: op(x + x', y) = op(x, y) + op(x', y).
+# Example: On the integers op(x, y) = x y^2.
+# Counterexample: op(x, y) = x^2 y.
 abbrevFm AddLeft (R : AbelianGroup) (op(x : E)(y : el R) : el R) :=
   (Forall (x x' : E) (y : el R) -> Id (el R) (op (x + x') y) (gadd R (op x y) (op x' y))) ;
+
+# The operation op is additive in its second argument: op(x, y + y') = op(x, y) + op(x, y').
+# Example: On the integers op(x, y) = x^2 y.
+# Counterexample: op(x, y) = x y^2.
 abbrevFm AddRight (R : AbelianGroup) (op(x : E)(y : el R) : el R) :=
   (Forall (x : E) (y y' : el R) -> Id (el R) (op x (gadd R y y')) (gadd R (op x y) (op x y'))) ;
-# nabla_x y - nabla_y x = [x, y]
+
+# The connection has no torsion: nabla_x y - nabla_y x = [x, y].
+# Example: The fields on the line, as functions of t: nabla_a b = a b' and [a, b] = a b' - b a'.
+# Counterexample: The same nabla with [a, b] = 0: for a = 1 and b = t the left side is 1.
 abbrevFm TorsionFree (nabla(x : E)(y : E) : E) (bracket(x : E)(y : E) : E) :=
   (Forall (x y : E) -> gsub F (nabla x y) (nabla y x) = bracket x y) ;
-# the Jacobi identity: [x, [y, z]] + [y, [z, x]] + [z, [x, y]] = 0
+
+# The Jacobi identity: [x, [y, z]] + [y, [z, x]] + [z, [x, y]] = 0.
+# Example: The cross product in R^3.
+# Counterexample: The product of numbers: the sum is 3 x y z.
 abbrevFm Jacobi (bracket(x : E)(y : E) : E) :=
   (Forall (x y z : E) ->
     sum3 F (bracket x (bracket y z)) (bracket y (bracket z x)) (bracket z (bracket x y)) = 0) ;
-# [x, y] r = x (y r) - y (x r): how the bracket acts on functions
+
+# How the bracket acts on functions: [x, y] r = x (y r) - y (x r). d x r is the derivative of the function r in the direction x.
+# Example: The fields on the line, as functions of t: d a r = a r' and [a, b] = a b' - b a'.
+# Counterexample: The same d with [a, b] = 0: for a = 1, b = t and r = t the right side is 1.
 abbrevFm BracketActs (R : AbelianGroup) (bracket(x : E)(y : E) : E) (d(x : E)(r : el R) : el R) :=
   (Forall (x y : E) (r : el R) -> Id (el R) (d (bracket x y) r) (gsub R (d x (d y r)) (d y (d x r)))) ;
+
+# The form g is symmetric: g(u, v) = g(v, u).
+# Example: g(u, v) = u v for functions u and v on the line.
+# Counterexample: g(u, v) = u v'.
 abbrevFm FormSym (R : AbelianGroup) (g(u : E)(v : E) : el R) :=
   (Forall (u v : E) -> Id (el R) (g u v) (g v u)) ;
+
+# The form g is additive in its first argument: g(u + v, w) = g(u, w) + g(v, w).
+# Example: g(u, v) = u v for functions u and v on the line.
+# Counterexample: g(u, v) = u^2 v.
 abbrevFm FormAdd (R : AbelianGroup) (g(u : E)(v : E) : el R) :=
   (Forall (u v w : E) -> Id (el R) (g (u + v) w) (gadd R (g u w) (g v w))) ;
-# x g(u, v) = g(nabla_x u, v) + g(u, nabla_x v)
+
+# The connection keeps the metric g: x g(u, v) = g(nabla_x u, v) + g(u, nabla_x v).
+# Example: The fields on the line, as functions of t: nabla_a b = a b', d a r = a r' and g(u, v) = u v.
+# Counterexample: The same nabla and d with g(u, v) = t u v: the left side has the term a u v more.
 abbrevFm Metric (R : AbelianGroup) (nabla(x : E)(y : E) : E) (g(u : E)(v : E) : el R) (d(x : E)(r : el R) : el R) :=
   (Forall (x u v : E) -> Id (el R) (d x (g u v)) (gadd R (g (nabla x u) v) (g u (nabla x v)))) ;
 
-# all of them together, for a connection and for a connection with a metric
+# The rules of a connection without torsion: nabla is additive in both arguments, it has no torsion, and the bracket has the Jacobi identity.
+# Example: The fields on the line, as functions of t: nabla_a b = a b' and [a, b] = a b' - b a'.
 abbrevFm ConnectionRules (nabla(x : E)(y : E) : E) (bracket(x : E)(y : E) : E) :=
   (And (h : AddLeft F F nabla) (h : AddRight F F nabla) (h : TorsionFree F nabla bracket) *
     Jacobi F bracket) ;
@@ -146,6 +173,9 @@ End ;
 Section (F : AbelianGroup) (nabla(x : (el F))(y : (el F)) : (el F)) (bracket(x : (el F))(y : (el F)) : (el F)) (R : AbelianGroup) (g(u : (el F))(v : (el F)) : (el R)) ;
 open groups_signs ;
 
+# The rules of a metric g and of the derivative d of functions: g is symmetric and additive, the connection keeps it, d is additive in the function, and
+# the bracket acts on functions by BracketActs.
+# Example: The fields on the line, as functions of t: nabla_a b = a b', [a, b] = a b' - b a', g(u, v) = u v and d a r = a r'.
 abbrevFm MetricRules (d(x : el F)(r : el R) : el R) :=
   (And (h : FormSym F R g) (h : FormAdd F R g) (h : Metric F R nabla g d) (h : AddRight F R d) *
     BracketActs F R bracket d) ;
@@ -157,7 +187,8 @@ open group_signs F ;
 
 # ---- the curvature ----
 
-# Definition 3.1.1: the second covariant derivative
+# The second covariant derivative (Definition 3.1.1): nabla_x (nabla_y z) - nabla_(nabla_x y) z.
+# Example: The fields on the line, as functions of t, with nabla_a b = a b': it is a (b c')' - a b' c' = a b c'' for the fields a, b, c.
 abbrevTerm second (nabla(x : E)(y : E) : E) (x y z : E) : E :=
   gsub F (nabla x (nabla y z)) (nabla (nabla x y) z) ;
 

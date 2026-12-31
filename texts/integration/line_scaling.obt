@@ -1,0 +1,102 @@
+# texts/integration/line_scaling.obt
+# The substitution y = c x with c > 0 on the line: the integral of f(c x) dx is (1/c) times the integral of f. Standard; prepared for the kernel of the heat
+# semigroup in chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   pulled_with_factor     if the integral of x -> g(phi(x)) is r times that of g for simple functions g, r >= 0, then for all integrable g
+#   bump_scaled            x -> f(c x) is a bump if f is one
+#   line_scaled            I(x -> f(c x)) = (1/c) I f for bumps f, with I as in line_integral.obt
+#   line_integral_scaled   the same for integrable f
+# Premises of the last two: excluded middle and the supremum law.
+use "power_translation.obt";
+
+Section (K : OrderedField) (X : (LargeType 0)) (Y : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K))))
+  (M : (Pi (f : (NumFun K Y)) -> prop)) (J : (Pi (f : (NumFun K Y)) -> (rel (ring K)))) (r : (rel (ring K))) (phi : (Pi (x : X) -> Y)) ;
+open normed_signs K ;
+# For each g in M the function x -> g(phi(x)) is in L, and its integral I is r J(g).
+# Example: X = Y the line, L = M the bumps with their integral, phi(x) = 2 x and r = 1/2.
+# Counterexample: the same with r = 1.
+abbrevFm PullsBackTimes := (Forall (g : NumFun K Y) (h : M g) -> Both (L (fn (x : X) => g (phi x))) (I (fn (x : X) => g (phi x)) = r * J g)) ;
+Section (r0 : 0 <= r) (w : IsSimpleIntegral K Y M J) (b : PullsBackTimes K X Y L I M J r phi) ;
+Schema factor_small (s : (Pi (n : Nat) -> NumFun K Y)) (a : IsSmallSeries K Y M J s) : IsSmallSeries K X L I (fn (n : Nat) (x : X) => (s n) (phi x)) :=
+  (both (Forall (n : Nat) -> L (fn (x : X) => (s n) (phi x))) (SumsBounded K (fn (n : Nat) => I (fn (x : X) => |(s n) (phi x)|))) (fn (n : Nat) => fst ((b (s n)) ((fst a) n)))
+    (bounded_below K (fn (n : Nat) => I (fn (x : X) => |(s n) (phi x)|)) (fn (n : Nat) => r * J (fn (y : Y) => |(s n) y|))
+      (fn (n : Nat) => (fle_of_eq K (I (fn (x : X) => |(s n) (phi x)|)) (r * J (fn (y : Y) => |(s n) y|)) (snd ((b (fn (y : Y) => |(s n) y|)) (simple_abs K Y M J w (s n) ((fst a) n))))))
+      (bounded_multiple K r r0 (fn (n : Nat) => J (fn (y : Y) => |(s n) y|)) (snd a)))) ;
+Schema pulled_with_factor (f : NumFun K Y) (R : Scalar) (q : IntegralIs K Y M J f R) : IntegralIs K X L I (fn (x : X) => f (phi x)) (r * R) :=
+  (exists_elim
+    (s. a. (exists_intro (s. Both (IsSeriesFor K X L I (fn (x : X) => f (phi x)) s) (SumsTo K (fn (n : Nat) => I (s n)) (r * R))) (fn (n : Nat) (x : X) => (s n) (phi x))
+        (both (IsSeriesFor K X L I (fn (x : X) => f (phi x)) (fn (n : Nat) (x : X) => (s n) (phi x))) (SumsTo K (fn (n : Nat) => I (fn (x : X) => (s n) (phi x))) (r * R))
+          (both (IsSmallSeries K X L I (fn (n : Nat) (x : X) => (s n) (phi x)))
+            (Forall (x : X) (h : ConvergesAt K X (fn (n : Nat) (x : X) => (s n) (phi x)) x) -> SumsTo K (fn (n : Nat) => (s n) (phi x)) (f (phi x)))
+            (factor_small K X Y L I M J r phi r0 w b s (fst (fst a)))
+            (fn (x : X) (c : ConvergesAt K X (fn (n : Nat) (x : X) => (s n) (phi x)) x) => ((snd (fst a)) (phi x)) c))
+          (series_same K (fn (n : Nat) => r * J (s n)) (fn (n : Nat) => I (fn (x : X) => (s n) (phi x)))
+            (fn (n : Nat) => (eq_sym Scalar (I (fn (x : X) => (s n) (phi x))) (r * J (s n)) (snd ((b (s n)) ((fst (fst (fst a))) n))))) (r * R)
+            (sums_of_multiple K r (fn (n : Nat) => J (s n)) R (snd a))))))
+    q) ;
+End ;
+End ;
+
+# ---- the line ----
+Section (K : OrderedField) (c : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) ;
+open normed_signs K ;
+let cn := (fpos_ne_zero K c c0) ;
+let up := (fst c0) ;
+Schema stretch_back (u : Scalar) : c * (inv c * u) = u :=
+  (eq_trans Scalar (c * (inv c * u)) ((c * inv c) * u) u (calc c * (inv c * u) = (c * inv c) * u by algebra) (eq_trans Scalar ((c * inv c) * u) (1 * u) u (eq_map Scalar Scalar (z. z * u) (c * inv c) 1 (finv_right K c cn)) (rone_left (ring K) u))) ;
+Schema stretch_forth (u : Scalar) : inv c * (c * u) = u := (eq_trans Scalar (inv c * (c * u)) (c * (inv c * u)) u (calc inv c * (c * u) = c * (inv c * u) by algebra) (stretch_back K c c0 u)) ;
+Schema scaled_distance (N x y : Scalar) : N * |c * x - c * y| = (N * c) * |x - y| :=
+  (eq_trans Scalar (N * |c * x - c * y|) (N * (c * |x - y|)) ((N * c) * |x - y|)
+    (eq_map Scalar Scalar (z. N * z) (|c * x - c * y|) (c * |x - y|) (eq_trans Scalar (|c * x - c * y|) (|c * (x - y)|) (c * |x - y|) (eq_map Scalar Scalar (z. |z|) (c * x - c * y) (c * (x - y)) (calc c * x - c * y = c * (x - y) by algebra))
+      (eq_trans Scalar (|c * (x - y)|) (|c| * |x - y|) (c * |x - y|) (fabs_mul K c (x - y)) (eq_map Scalar Scalar (z. z * |x - y|) (|c|) c (fabs_of_nonneg K c up))))) (calc N * (c * |x - y|) = (N * c) * |x - y| by algebra)) ;
+Schema scaled_far (R x : Scalar) (h : inv c * R <= |x|) : R <= |c * x| :=
+  (fle_eq K (c * (inv c * R)) R (c * |x|) (|c * x|) (stretch_back K c c0 R)
+    (eq_sym Scalar (|c * x|) (c * |x|) (eq_trans Scalar (|c * x|) (|c| * |x|) (c * |x|) (fabs_mul K c x) (eq_map Scalar Scalar (z. z * |x|) (|c|) c (fabs_of_nonneg K c up)))) (fmul_le K (inv c * R) (|x|) c up h)) ;
+Schema bump_scaled (f : NumFun K Scalar) (p : IsBump K (fieldNormed K) f) : IsBump K (fieldNormed K) (fn (x : Scalar) => f (c * x)) :=
+  (exists_elim (N. a. (exists_elim (R. b. (make_bump K (fieldNormed K) (fn (x : Scalar) => f (c * x)) (N * c) (inv c * R) (fmul_nonneg K N c (fst (fst b)) up) (fmul_nonneg K (inv c) R (fst (finv_pos K c c0)) (snd (fst b)))
+      (fn (x y : Scalar) => (fle_eq K (|f (c * x) - f (c * y)|) (|f (c * x) - f (c * y)|) (N * |c * x - c * y|) ((N * c) * |x - y|) (refl (|f (c * x) - f (c * y)|)) (scaled_distance K c c0 N x y) (((fst (snd b)) (c * x)) (c * y))))
+      (fn (x : Scalar) (h : inv c * R <= |x|) => (((snd (snd b)) (c * x)) (scaled_far K c c0 R x h))))) a)) p) ;
+Schema scaled_velocity_left (P Q s t v : Scalar) : inv c * |P - Q - (c * t - c * s) * v| = |inv c * P - inv c * Q - (t - s) * v| :=
+  (eq_sym Scalar (|inv c * P - inv c * Q - (t - s) * v|) (inv c * |P - Q - (c * t - c * s) * v|)
+    (eq_trans Scalar (|inv c * P - inv c * Q - (t - s) * v|) (|inv c * (P - Q - (c * t - c * s) * v)|) (inv c * |P - Q - (c * t - c * s) * v|)
+      (eq_map Scalar Scalar (z. |z|) (inv c * P - inv c * Q - (t - s) * v) (inv c * (P - Q - (c * t - c * s) * v))
+        (eq_trans Scalar (inv c * P - inv c * Q - (t - s) * v) (inv c * P - inv c * Q - (inv c * (c * (t - s))) * v) (inv c * (P - Q - (c * t - c * s) * v))
+          (eq_map Scalar Scalar (z. inv c * P - inv c * Q - z * v) (t - s) (inv c * (c * (t - s))) (eq_sym Scalar (inv c * (c * (t - s))) (t - s) (stretch_forth K c c0 (t - s))))
+          (calc inv c * P - inv c * Q - (inv c * (c * (t - s))) * v = inv c * (P - Q - (c * t - c * s) * v) by algebra)))
+      (eq_trans Scalar (|inv c * (P - Q - (c * t - c * s) * v)|) (|inv c| * |P - Q - (c * t - c * s) * v|) (inv c * |P - Q - (c * t - c * s) * v|) (fabs_mul K (inv c) (P - Q - (c * t - c * s) * v))
+        (eq_map Scalar Scalar (z. z * |P - Q - (c * t - c * s) * v|) (|inv c|) (inv c) (fabs_of_nonneg K (inv c) (fst (finv_pos K c c0))))))) ;
+Schema scaled_velocity_right (C s t : Scalar) : inv c * ((c * t - c * s) * (C * (c * t - c * s) + 0)) = (t - s) * ((C * c) * (t - s) + 0) :=
+  (eq_trans Scalar (inv c * ((c * t - c * s) * (C * (c * t - c * s) + 0))) (inv c * (c * ((t - s) * ((C * c) * (t - s) + 0)))) ((t - s) * ((C * c) * (t - s) + 0))
+    (calc inv c * ((c * t - c * s) * (C * (c * t - c * s) + 0)) = inv c * (c * ((t - s) * ((C * c) * (t - s) + 0))) by algebra) (stretch_forth K c c0 ((t - s) * ((C * c) * (t - s) + 0)))) ;
+Schema velocity_stretched (f F : NumFun K Scalar) (a b C : Scalar) (h : HasVelocity K (fieldNormed K) F f (c * a) (c * b) C)
+    : HasVelocity K (fieldNormed K) (fn (u : Scalar) => inv c * F (c * u)) (fn (u : Scalar) => f (c * u)) a b (C * c) :=
+  (fn (s t : Scalar) (i : a <= s) (j : s <= t) (k : t <= b) =>
+    (fle_eq K (inv c * |F (c * t) - F (c * s) - (c * t - c * s) * f (c * s)|) (|inv c * F (c * t) - inv c * F (c * s) - (t - s) * f (c * s)|) (inv c * ((c * t - c * s) * (C * (c * t - c * s) + 0))) ((t - s) * ((C * c) * (t - s) + 0))
+      (scaled_velocity_left K c c0 (F (c * t)) (F (c * s)) s t (f (c * s))) (scaled_velocity_right K c c0 C s t)
+      (fmul_le K (|F (c * t) - F (c * s) - (c * t - c * s) * f (c * s)|) ((c * t - c * s) * (C * (c * t - c * s) + 0)) (inv c) (fst (finv_pos K c c0))
+        (((((h (c * s)) (c * t)) (fmul_le K a s c up i)) (fmul_le K s t c up j)) (fmul_le K t b c up k))))) ;
+Schema integral_substituted (f : NumFun K Scalar) (a b J : Scalar) (q : IsIntegral K f (c * a) (c * b) J) : IsIntegral K (fn (u : Scalar) => f (c * u)) a b (inv c * J) :=
+  (exists_elim (F. x. (exists_intro (F. Both (IsPrimitive K (fn (u : Scalar) => f (c * u)) F a b) (inv c * J = F b - F a)) (fn (u : Scalar) => inv c * F (c * u))
+    (both (IsPrimitive K (fn (u : Scalar) => f (c * u)) (fn (u : Scalar) => inv c * F (c * u)) a b) (inv c * J = inv c * F (c * b) - inv c * F (c * a))
+      (exists_elim (C. y. (exists_intro (C. (Both (0 <= C) (HasVelocity K (fieldNormed K) (fn (u : Scalar) => inv c * F (c * u)) (fn (u : Scalar) => f (c * u)) a b C))) (C * c)
+        (both (0 <= C * c) (HasVelocity K (fieldNormed K) (fn (u : Scalar) => inv c * F (c * u)) (fn (u : Scalar) => f (c * u)) a b (C * c)) (fmul_nonneg K C c (fst y) up) (velocity_stretched K c c0 f F a b C (snd y))))) (fst x))
+      (eq_trans Scalar (inv c * J) (inv c * (F (c * b) - F (c * a))) (inv c * F (c * b) - inv c * F (c * a)) (eq_map Scalar Scalar (z. inv c * z) J (F (c * b) - F (c * a)) (snd x))
+        (calc inv c * (F (c * b) - F (c * a)) = inv c * F (c * b) - inv c * F (c * a) by algebra))))) q) ;
+Schema scaled_order_left (u a : Scalar) (h : u < c * a) : inv c * u < a := (flt_eq K (inv c * u) (inv c * u) (inv c * (c * a)) a (refl (inv c * u)) (stretch_forth K c c0 a) (fmul_lt_left K u (c * a) (inv c) (finv_pos K c c0) h)) ;
+Schema scaled_order_right (u b : Scalar) (h : c * b < u) : b < inv c * u := (flt_eq K (inv c * (c * b)) b (inv c * u) (inv c * u) (stretch_forth K c c0 b) (refl (inv c * u)) (fmul_lt_left K (c * b) u (inv c) (finv_pos K c c0) h)) ;
+Schema stretched_zero (f : NumFun K Scalar) (a b : Scalar) (z : ZeroOutside K (fn (u : Scalar) => f (c * u)) a b) : ZeroOutside K f (c * a) (c * b) :=
+  (fn (u : Scalar) (h : Or (u < c * a) (c * b < u)) => (eq_trans Scalar (f u) (f (c * (inv c * u))) 0 (eq_map Scalar Scalar (z. f z) u (c * (inv c * u)) (eq_sym Scalar (c * (inv c * u)) u (stretch_back K c c0 u)))
+    ((z (inv c * u)) (or_elim (u < c * a) (c * b < u) (Or (inv c * u < a) (b < inv c * u)) (k. or_left (inv c * u < a) (b < inv c * u) (scaled_order_left K c c0 u a k)) (k. or_right (inv c * u < a) (b < inv c * u) (scaled_order_right K c c0 u b k)) h)))) ;
+Schema line_value_scaled (f : NumFun K Scalar) (J : Scalar) (v : LineValue K f J) : LineValue K (fn (u : Scalar) => f (c * u)) (inv c * J) :=
+  (fn (a b : Scalar) (ab : a <= b) (z : ZeroOutside K (fn (u : Scalar) => f (c * u)) a b) => (integral_substituted K c c0 f a b J ((((v (c * a)) (c * b)) (fmul_le K a b c up ab)) (stretched_zero K c c0 f a b z)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (c : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+Schema line_scaled (f : NumFun K Scalar) (p : Bump f) : I (fn (u : Scalar) => f (c * u)) = inv c * I f :=
+  (line_value_unique em K complete (fn (u : Scalar) => f (c * u)) (bump_scaled K c c0 f p) (I (fn (u : Scalar) => f (c * u))) (inv c * I f) ((v (fn (u : Scalar) => f (c * u))) (bump_scaled K c c0 f p)) (line_value_scaled K c c0 f (I f) ((v f) p))) ;
+Schema line_integral_scaled (f : NumFun K Scalar) (R : Scalar) (q : IntegralIs K Scalar Bump I f R) : IntegralIs K Scalar Bump I (fn (u : Scalar) => f (c * u)) (inv c * R) :=
+  (pulled_with_factor K Scalar Scalar Bump I Bump I (inv c) (fn (u : Scalar) => c * u) (fst (finv_pos K c c0)) (line_integral_laws em K complete I v)
+    (fn (g : NumFun K Scalar) (h : Bump g) => (both (Bump (fn (u : Scalar) => g (c * u))) (I (fn (u : Scalar) => g (c * u)) = inv c * I g) (bump_scaled K c c0 g h) (line_scaled em K complete I v c c0 g h))) f R q) ;
+End ;

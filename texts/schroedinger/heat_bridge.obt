@@ -1,0 +1,104 @@
+# texts/schroedinger/heat_bridge.obt
+# The Gaussians g_p(z - x) and g_r(z - y) on K^n, multiplied: the integral of |z| g_p(z - x) g_r(z - y) over z is at most
+# ((1 - s) |x| + s |y| + c n) g_(p + r)(x - y) with s = p/(p + r) and c = (h + (p + r)/(2h))/2 for any h > 0, for example c = h if h^2 = (p + r)/2. Here |z| = |z_1| + ... + |z_n|.
+# From chapter 5 of the author's thesis on Schroedinger operators (#19). Here g_t is the heat kernel in closed form of gauss_kernel.obt.
+#
+#   heat_bridge    the statement above
+#
+# Proof: bridge_moments (bridge_moment.obt) on the line with the rates 1/(4p) and 1/(4r), and power_moment (shifted_moment.obt) for K^n.
+use "bridge_moment.obt";
+use "gauss_kernel.obt";
+
+Section (K : OrderedField) (q u v : (rel (ring K))) ;
+open normed_signs K ;
+Schema four_ones : q * (1 * u - 1 * 1 - 1 * 1 + 1 * v) = q * (u - 1 - 1 + v) := (calc q * (1 * u - 1 * 1 - 1 * 1 + 1 * v) = q * (u - 1 - 1 + v) by algebra) ;
+Schema four_removed : q * ((1 + 1) + (u + v)) = (1 + 1) * (1 + 1) * q + q * (u - 1 - 1 + v) := (calc q * ((1 + 1) + (u + v)) = (1 + 1) * (1 + 1) * q + q * (u - 1 - 1 + v) by algebra) ;
+End ;
+Section (K : OrderedField) (p r P R q : (rel (ring K))) (e : (Id (rel (ring K)) (rmul (ring K) p P) (rone (ring K)))) (f : (Id (rel (ring K)) (rmul (ring K) r R) (rone (ring K)))) (g : (Id (rel (ring K)) (rmul (ring K) (rmul (ring K) (radd (ring K) (rone (ring K)) (rone (ring K))) (radd (ring K) (rone (ring K)) (rone (ring K)))) q) (rone (ring K)))) ;
+open normed_signs K ;
+let u := (p * R) ;
+let v := (r * P) ;
+Schema cross_terms : (P * q + R * q) * (p + r) = q * ((1 + 1) + (u + v)) :=
+  (eq_trans Scalar ((P * q + R * q) * (p + r)) (q * ((p * P + r * R) + (u + v))) (q * ((1 + 1) + (u + v))) (calc (P * q + R * q) * (p + r) = q * ((p * P + r * R) + (p * R + r * P)) by algebra)
+    (eq_map2 Scalar Scalar Scalar (a. b. q * ((a + b) + (u + v))) (p * P) 1 (r * R) 1 e f)) ;
+Schema square_terms : q * ((P * R) * ((p - r) * (p - r))) = q * (u - 1 - 1 + v) :=
+  (eq_trans Scalar (q * ((P * R) * ((p - r) * (p - r)))) (q * ((p * P) * u - (p * P) * (r * R) - (p * P) * (r * R) + (r * R) * v)) (q * (u - 1 - 1 + v)) (calc q * ((P * R) * ((p - r) * (p - r))) = q * ((p * P) * (p * R) - (p * P) * (r * R) - (p * P) * (r * R) + (r * R) * (r * P)) by algebra)
+    (eq_trans Scalar (q * ((p * P) * u - (p * P) * (r * R) - (p * P) * (r * R) + (r * R) * v)) (q * (1 * u - 1 * 1 - 1 * 1 + 1 * v)) (q * (u - 1 - 1 + v)) (eq_map2 Scalar Scalar Scalar (a. b. q * (a * u - a * b - a * b + b * v)) (p * P) 1 (r * R) 1 e f)
+      (four_ones K q u v))) ;
+Schema rates_expanded : (P * q + R * q) * (p + r) = 1 + q * ((P * R) * ((p - r) * (p - r))) :=
+  (eq_trans Scalar ((P * q + R * q) * (p + r)) (q * ((1 + 1) + (u + v))) (1 + q * ((P * R) * ((p - r) * (p - r)))) (cross_terms K p r P R q e f g)
+    (eq_trans Scalar (q * ((1 + 1) + (u + v))) ((1 + 1) * (1 + 1) * q + q * (u - 1 - 1 + v)) (1 + q * ((P * R) * ((p - r) * (p - r)))) (four_removed K q u v)
+      (eq_map2 Scalar Scalar Scalar (a. b. a + b) ((1 + 1) * (1 + 1) * q) 1 (q * (u - 1 - 1 + v)) (q * ((P * R) * ((p - r) * (p - r)))) g (eq_sym Scalar (q * ((P * R) * ((p - r) * (p - r)))) (q * (u - 1 - 1 + v)) (square_terms K p r P R q e f g))))) ;
+End ;
+
+Section (K : OrderedField) (p r : (rel (ring K))) (p0 : (flt K (rzero (ring K)) p)) (r0 : (flt K (rzero (ring K)) r)) ;
+open normed_signs K ;
+let q4 := (inv (1 + 1) * inv (1 + 1)) ;
+let P := (inv p) ;
+let R := (inv r) ;
+let T := (p + r) ;
+let X := (inv (p + r)) ;
+let s := (p * inv (p + r)) ;
+let total := (heatRate K p + heatRate K r) ;
+Schema times_positive : 0 < T := (fadd_pos_right K p r (fst p0) r0) ;
+Schema first_undone : p * P = 1 := (finv_right K p (fpos_ne_zero K p p0)) ;
+Schema second_undone : r * R = 1 := (finv_right K r (fpos_ne_zero K r r0)) ;
+Schema both_undone : T * X = 1 := (finv_right K T (fpos_ne_zero K T (times_positive K p r p0 r0))) ;
+Schema quarter_undone : (1 + 1) * (1 + 1) * q4 = 1 :=
+  (eq_trans Scalar ((1 + 1) * (1 + 1) * q4) (((1 + 1) * inv (1 + 1)) * ((1 + 1) * inv (1 + 1))) 1 (calc (1 + 1) * (1 + 1) * (inv (1 + 1) * inv (1 + 1)) = ((1 + 1) * inv (1 + 1)) * ((1 + 1) * inv (1 + 1)) by algebra)
+    ((fn (e : (1 + 1) * inv (1 + 1) = 1) => (eq_trans Scalar (((1 + 1) * inv (1 + 1)) * ((1 + 1) * inv (1 + 1))) (1 * 1) 1 (eq_map2 Scalar Scalar Scalar (a. b. a * b) ((1 + 1) * inv (1 + 1)) 1 ((1 + 1) * inv (1 + 1)) 1 e e) (rone_left (ring K) 1))) (finv_right K (1 + 1) (fpos_ne_zero K (1 + 1) (fadd_pos_right K 1 1 (fst (fzero_lt_one K)) (fzero_lt_one K)))))) ;
+Schema share_of_rates : s * total = heatRate K r :=
+  (eq_trans Scalar (s * total) ((p * P) * (X * q4) + p * X * R * q4) (heatRate K r) (calc (p * X) * (P * q4 + R * q4) = (p * P) * (X * q4) + p * X * R * q4 by algebra)
+    (eq_trans Scalar ((p * P) * (X * q4) + p * X * R * q4) ((r * R) * (X * q4) + p * X * R * q4) (heatRate K r) (eq_map Scalar Scalar (z. z * (X * q4) + p * X * R * q4) (p * P) (r * R) (eq_trans Scalar (p * P) 1 (r * R) (first_undone K p r p0 r0) (eq_sym Scalar (r * R) 1 (second_undone K p r p0 r0))))
+      (eq_trans Scalar ((r * R) * (X * q4) + p * X * R * q4) ((T * X) * (R * q4)) (heatRate K r) (calc (r * R) * (X * q4) + p * X * R * q4 = ((p + r) * X) * (R * q4) by algebra) (eq_trans Scalar ((T * X) * (R * q4)) (1 * (R * q4)) (heatRate K r) (eq_map Scalar Scalar (z. z * (R * q4)) (T * X) 1 (both_undone K p r p0 r0)) (rone_left (ring K) (R * q4)))))) ;
+Schema share_of_first : s * heatRate K p = heatRate K T :=
+  (eq_trans Scalar (s * heatRate K p) ((p * P) * (X * q4)) (heatRate K T) (calc (p * X) * (P * q4) = (p * P) * (X * q4) by algebra) (eq_trans Scalar ((p * P) * (X * q4)) (1 * (X * q4)) (heatRate K T) (eq_map Scalar Scalar (z. z * (X * q4)) (p * P) 1 (first_undone K p r p0 r0)) (rone_left (ring K) (X * q4)))) ;
+Schema time_share_positive : 0 < s := (fmul_pos K p X p0 (finv_pos K T (times_positive K p r p0 r0))) ;
+Schema share_below_one : s <= 1 :=
+  (fle_eq K (p * X) s (T * X) 1 (refl s) (both_undone K p r p0 r0) (fmul_le_right K p T X (fst (finv_pos K T (times_positive K p r p0 r0))) (fle_eq K (p + 0) p (p + r) T (calc p + 0 = p by algebra) (refl T) (fle_add_both K p p 0 r (fle_refl K p) (fst r0))))) ;
+let spare := (q4 * ((P * R) * ((p - r) * (p - r)))) ;
+Schema rates_times_total : total * T = 1 + spare :=
+  (rates_expanded K p r P R q4 (first_undone K p r p0 r0) (second_undone K p r p0 r0) (quarter_undone K p r p0 r0)) ;
+Schema spare_nonneg : 0 <= spare :=
+  ((fn (h : 0 <= inv (1 + 1)) => (fmul_nonneg K q4 ((P * R) * ((p - r) * (p - r))) (fmul_nonneg K (inv (1 + 1)) (inv (1 + 1)) h h) (fmul_nonneg K (P * R) ((p - r) * (p - r)) (fmul_nonneg K P R (fst (finv_pos K p p0)) (fst (finv_pos K r r0))) (fsquare_nonneg K (p - r)))))
+    (fst (finv_pos K (1 + 1) (fadd_pos_right K 1 1 (fst (fzero_lt_one K)) (fzero_lt_one K))))) ;
+Schema total_positive : 0 < total := (fadd_pos_right K (heatRate K p) (heatRate K r) (fst (heat_rate_positive K p p0)) (heat_rate_positive K r r0)) ;
+Schema inverse_total_below : inv (total + total) <= half * T :=
+  ((fn (h : 0 < total + total) => (fle_eq K (inv (total + total) * 1) (inv (total + total)) (inv (total + total) * ((total + total) * (half * T))) (half * T) (ring_one_right (ring K) (inv (total + total))) (undone_factor K (total + total) (half * T) (fpos_ne_zero K (total + total) h))
+      (fmul_le K 1 ((total + total) * (half * T)) (inv (total + total)) (fst (finv_pos K (total + total) h))
+        (fle_eq K (1 + 0) 1 (1 + spare) ((total + total) * (half * T)) (calc 1 + 0 = 1 by algebra)
+          (eq_trans Scalar (1 + spare) (total * T) ((total + total) * (half * T)) (eq_sym Scalar (total * T) (1 + spare) (rates_times_total K p r p0 r0))
+            (eq_trans Scalar (total * T) (half * (total * T) + half * (total * T)) ((total + total) * (half * T)) (eq_sym Scalar (half * (total * T) + half * (total * T)) (total * T) (fhalf_sum K (total * T))) (calc half * (total * T) + half * (total * T) = (total + total) * (half * T) by algebra)))
+          (fle_add_both K 1 1 0 spare (fle_refl K 1) (spare_nonneg K p r p0 r0))))))
+    (fadd_pos_right K total total (fst (total_positive K p r p0 r0)) (total_positive K p r p0 r0))) ;
+Schema spread_below (h : Scalar) (h0 : 0 < h) : half * h + half * (inv h * inv (total + total)) <= half * h + half * (inv h * (half * T)) :=
+  (fle_add_both K (half * h) (half * h) (half * (inv h * inv (total + total))) (half * (inv h * (half * T))) (fle_refl K (half * h)) (fmul_le K (inv h * inv (total + total)) (inv h * (half * T)) half (fst (fhalf_pos K)) (fmul_le K (inv (total + total)) (half * T) (inv h) (fst (finv_pos K h h0)) (inverse_total_below K p r p0 r0)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (SJ : BumpIntegral K F J) (W W' W2 : NumFun K (el (vecs F))) (W20 : (Forall (x : (el (vecs F))) -> (fle K (rzero (ring K)) (W2 x)))) ;
+open normed_signs K ;
+Schema shifted_moments_weaker (a b c c' : Scalar) (l : c <= c') (h : HasShiftedMoments K F J W W' W2 a b c) : HasShiftedMoments K F J W W' W2 a b c' :=
+  (fn (x y : (Vec F)) => (both (IsTameWeight K F (fn (z : (Vec F)) => W (z -_F x) * W' (z -_F y))) (HasMomentBelow K F J (fn (z : (Vec F)) => W (z -_F x) * W' (z -_F y)) (W2 (x -_F y)) (a * |x|_F + b * |y|_F + c')) (fst (h x y))
+    (moment_weaker em K complete F J SJ (fn (z : (Vec F)) => W (z -_F x) * W' (z -_F y)) (W2 (x -_F y)) (a * |x|_F + b * |y|_F + c) (a * |x|_F + b * |y|_F + c') (W20 (x -_F y)) (fle_add_both K (a * |x|_F + b * |y|_F) (a * |x|_F + b * |y|_F) c c' (fle_refl K (a * |x|_F + b * |y|_F)) l) (snd (h x y))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K))) (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (rel (ring K))))) (uq : UniqueChoice (XYPairs (rel (ring K)) (rel (ring K))) (rel (ring K))) (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))
+  (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ja : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (heatRate K t)) (a t)))) (p r : (rel (ring K))) (p0 : (flt K (rzero (ring K)) p)) (r0 : (flt K (rzero (ring K)) r)) (h : (rel (ring K))) (h0 : (flt K (rzero (ring K)) h)) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let gauss t := (gaussWeight K d (a t) (heatRate K t)) ;
+let s := (p * inv (p + r)) ;
+let spread := (half * h + half * (inv h * (half * (p + r)))) ;
+Schema first_share_total : (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d ((p * inv (p + r)) * heatRate K p)) (a (p + r))) :=
+  (transport Scalar (z. (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d z) (a (p + r)))) (heatRate K (p + r)) (s * heatRate K p) (eq_sym Scalar (s * heatRate K p) (heatRate K (p + r)) (share_of_first K p r p0 r0)) (ja (p + r) (times_positive K p r p0 r0))) ;
+Schema later_gauss_nonneg (y : Scalar) : 0 <= (gauss (p + r)) y := (gauss_weight_nonneg em K complete d i I v cc un uc (heatRate K (p + r)) (a (p + r)) (heat_rate_positive K (p + r) (times_positive K p r p0 r0)) (ja (p + r) (times_positive K p r p0 r0)) y) ;
+Schema line_bridge : HasShiftedMoments K Line I (gauss p) (gauss r) (gauss (p + r)) (1 - s) s (half * h + half * (inv h * inv ((heatRate K p + heatRate K r) + (heatRate K p + heatRate K r)))) :=
+  (transport Scalar (z. HasShiftedMoments K Line I (gauss p) (gauss r) (gaussWeight K d (a (p + r)) z) (1 - s) s (half * h + half * (inv h * inv ((heatRate K p + heatRate K r) + (heatRate K p + heatRate K r))))) (s * heatRate K p) (heatRate K (p + r)) (share_of_first K p r p0 r0)
+    (exists_elim (D. jD. (bridge_moments em K complete d i I v cc un uc cp uq up (heatRate K p) (heatRate K r) s (a p) (a r) D (a (p + r)) (heat_rate_positive K p p0) (heat_rate_positive K r r0) (time_share_positive K p r p0 r0) (share_below_one K p r p0 r0) (share_of_rates K p r p0 r0) (ja p p0) (ja r r0) jD (first_share_total em K complete d i I v cc un uc cp uq up cn ux a ja p r p0 r0 h h0) h h0))
+      (bell_integrable em K complete d i I v cc un uc (heatRate K p + heatRate K r) (total_positive K p r p0 r0)))) ;
+Schema heat_bridge (n : Nat) : HasShiftedMoments K (normedPower K n) (powerIntegral K I n) (powerWeight K (gauss p) n) (powerWeight K (gauss r) n) (powerWeight K (gauss (p + r)) n) (1 - s) s (spread * fnat K n) :=
+  (power_moment em K complete I (line_integral_laws em K complete I v) un (gauss p) (gauss r) (gauss (p + r)) (1 - s) s spread
+    (shifted_moments_weaker em K complete Line I (line_integral_laws em K complete I v) (gauss p) (gauss r) (gauss (p + r)) (fn (y : Scalar) => (later_gauss_nonneg em K complete d i I v cc un uc cp uq up cn ux a ja p r p0 r0 h h0 y)) (1 - s) s (half * h + half * (inv h * inv ((heatRate K p + heatRate K r) + (heatRate K p + heatRate K r)))) spread (spread_below K p r p0 r0 h h0) (line_bridge em K complete d i I v cc un uc cp uq up cn ux a ja p r p0 r0 h h0))
+    (fn (y : Scalar) => (later_gauss_nonneg em K complete d i I v cc un uc cp uq up cn ux a ja p r p0 r0 h h0 y)) cn ux n) ;
+End ;

@@ -1,0 +1,262 @@
+# How long geodesics last, for the theorem of Hopf and Rinow in complete_geodesics.obt: Bär, Differential Geometry, section 5.3.
+#
+#   E is the space of the chart, W an open set in E, A the acceleration of a connection, as in geodesic.obt
+#
+# Main statements:
+#   geodesics_last_near   near a point q of W all geodesics with a velocity of at most R last for one time ε > 0, the same for all
+#   geodesic_speed_same   g(c', c') is constant along a geodesic c, on an open interval of times
+#
+# [WHY] The set of the pairs (x, v) whose geodesic lasts until the time 1 is open and contains (q, 0). So the geodesics with a start near q and a small
+# velocity last until 1, and those with a larger velocity for a shorter time (run_rescaled). No compactness is needed.
+# Premises: excluded middle, the supremum law, unique choice, and that E is complete and like a space of finite dimension.
+use "exponential_map.obt";
+use "jacobi_fields.obt";
+use "../analysis/endless_run.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# The geodesic with the start x and the velocity v stays in W until the time t.
+# Example: E = R, A(x, v) = -v^2/x on the numbers above 0, x = 1, v = -1 and t = 1/4: sqrt(1 - 2 t).
+# Counterexample: the same with t = 1/2, where it would arrive at 0.
+abbrevFm GeodesicLasts (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (x v : Vec E) (t : Scalar) :=
+  LastsUntil K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (vpair K E E x v) t ;
+
+# ---- a geodesic run at the speed c ----
+
+Schema faster_norm (c : Scalar) (c0 : 0 <= c) (x v : Vec E) : |x|_E + |c v|_E <= (1 + c) * (|x|_E + |v|_E) :=
+  calc |x|_E + |c v|_E
+    = |x|_E + |c| * |v|_E                              by norm_scaled K E c v
+    = |x|_E + c * |v|_E                                by fabs_of_nonneg K c c0
+    <= |x|_E + c * |v|_E + (|v|_E + c * |x|_E)
+        by (fle_add_nonneg K (|x|_E + c * |v|_E) (|v|_E + c * |x|_E)
+          (fadd_nonneg K (|v|_E) (c * |x|_E) (norm_nonneg K E v) (fmul_nonneg K c (|x|_E) c0 (norm_nonneg K E x))))
+    = (1 + c) * (|x|_E + |v|_E)                        by algebra ;
+Schema faster_bound (c : Scalar) (c0 : 0 <= c)
+    : (Forall (z : PairOf K E E) -> norm (normedProduct K E E) ((slowerVelocity K E c) z) <= (1 + c) * norm (normedProduct K E E) z) :=
+  (fn (z : PairOf K E E) => faster_norm K E c c0 (fst z) (snd z)) ;
+Schema spray_changes_speed (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (c : Scalar)
+    (c0 : 0 <= c)
+    : ChangesSpeed K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (slowerVelocity K E c) c (1 + c) :=
+  (changes_speed K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (slowerVelocity K E c) c (1 + c)
+    (slower_velocity_linear K E c)
+    (fadd_nonneg K 1 c (fst (fzero_lt_one K)) c0)
+    (faster_bound K E c c0)
+    (fn (z : PairOf K E E) (w : (cylinder K E E W) z) => slower_inside K E W c z w)
+    (fn (z : PairOf K E E) (w : (cylinder K E E W) z) => slower_field K E W A s c z w)) ;
+Schema velocity_back (c e : Scalar) (ce : c * e = 1) (v : Vec E) : c (e v) =_E v :=
+  calc c (e v)
+    =_E (c * e) v  by sym mul_scaled K E c e v
+    =_E 1 v        by ce in Scalar
+    =_E v          by one_scaled K E v ;
+Schema pair_back (c e : Scalar) (ce : c * e = 1) (x v : Vec E)
+    : Id (PairOf K E E) ((slowerVelocity K E c) (vpair K E E x (e v))) (vpair K E E x v) :=
+  (eq_trans (PairOf K E E) ((slowerVelocity K E c) (vpair K E E x (e v))) (vpair K E E x (c (e v))) (vpair K E E x v)
+    (eq_sym (PairOf K E E) (vpair K E E x (c (e v))) ((slowerVelocity K E c) (vpair K E E x (e v)))
+      (slower_of_pair K E c x (e v)))
+    (same_pair K E x x (c (e v)) v (refl x) (velocity_back K E c e ce v))) ;
+
+# if the geodesic with the velocity e v lasts until 1, the one with the velocity v lasts until e
+Schema flow_set_lasts (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (z : PairOf K E E)
+    (h : (FlowSet K E W A) z) : LastsUntil K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) z 1 := h ;
+Schema shorter_time (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (e : Scalar)
+    (e0 : 0 < e) (x v : Vec E) (h : (FlowSet K E W A) (vpair K E E x (e v))) : GeodesicLasts K E W A x v e :=
+  (lasts_rescaled K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (slowerVelocity K E (inv e)) (inv e)
+    (1 + inv e)
+    (fst (finv_pos K e e0))
+    (spray_changes_speed K E W A s (inv e) (fst (finv_pos K e e0)))
+    e
+    (finv_left K e (fpos_ne_zero K e e0))
+    (vpair K E E x (e v))
+    (flow_set_lasts K E W A (vpair K E E x (e v)) h)
+    (vpair K E E x v)
+    (pair_back K E (inv e) e (finv_left K e (fpos_ne_zero K e e0)) x v)) ;
+
+# ---- near a point all geodesics of bounded speed last equally long ----
+
+# The norm of (x, w) - (q, 0) in E x E is |x - q| + |w|.
+Schema pair_distance_from (q x w : Vec E)
+    : norm (normedProduct K E E) (nsub K (normedProduct K E E) (vpair K E E x w) (vpair K E E q 0_E)) = |x -_E q|_E + |w -_E 0_E|_E :=
+  product_distance K E E (vpair K E E q 0_E) (vpair K E E x w) ;
+Schema sum_of_halves (a b d : Scalar) (h : a < half * d) (k : b < half * d) : a + b < d :=
+  calc a + b < half * d + half * d by flt_add_both K a (half * d) b (half * d) h k = d by fhalf_sum K d ;
+Schema pair_near (q x w : Vec E) (d : Scalar) (h : |x -_E q|_E < half * d) (k : |w|_E < half * d)
+    : norm (normedProduct K E E) (nsub K (normedProduct K E E) (vpair K E E x w) (vpair K E E q 0_E)) < d :=
+  (transport Scalar (z. z < d)
+    (|x -_E q|_E + |w|_E)
+    (norm (normedProduct K E E) (nsub K (normedProduct K E E) (vpair K E E x w) (vpair K E E q 0_E)))
+    (eq_sym Scalar
+      (norm (normedProduct K E E) (nsub K (normedProduct K E E) (vpair K E E x w) (vpair K E E q 0_E)))
+      (|x -_E q|_E + |w|_E)
+      (eq_trans Scalar
+        (norm (normedProduct K E E) (nsub K (normedProduct K E E) (vpair K E E x w) (vpair K E E q 0_E)))
+        (|x -_E q|_E + |w -_E 0_E|_E)
+        (|x -_E q|_E + |w|_E)
+        (pair_distance_from K E q x w)
+        (eq_map Scalar Scalar (z. |x -_E q|_E + z) (|w -_E 0_E|_E) (|w|_E) (sub_zero_norm K E w))))
+    (sum_of_halves K E (|x -_E q|_E) (|w|_E) d h k)) ;
+Schema above_zero_next (R : Scalar) (R0 : 0 <= R) : 0 < R + 1 :=
+  calc 0 < 1 by fzero_lt_one K <= 1 + R by fle_add_nonneg K 1 R R0 = R + 1 by algebra ;
+Schema shortened_by (R d e : Scalar) (e0 : 0 <= e) (w : Vec E) (h : |w|_E <= R) (l : (R + 1) * e < d) : |e w|_E < d :=
+  (fle_lt_trans K (|e w|_E) (e * R) d (norm_scaled_below K E e w R e0 h)
+    (calc e * R <= e * R + e by fle_add_nonneg K (e * R) e e0 = (R + 1) * e by algebra < d by l)) ;
+Schema shortened_velocity (R : Scalar) (R0 : 0 <= R) (d : Scalar) (d0 : 0 < d) (w : Vec E) (h : |w|_E <= R)
+    : |(half * (inv (R + 1) * d)) w|_E < d :=
+  (shortened_by K E R d (half * (inv (R + 1) * d))
+    (fst (fhalf_of_pos K (inv (R + 1) * d) (fquotient_pos K (R + 1) d (above_zero_next K E R R0) d0)))
+    w
+    h
+    (fmul_lt_of_quotient K (R + 1) (half * (inv (R + 1) * d)) d (above_zero_next K E R R0)
+      (fhalf_less K (inv (R + 1) * d) (fquotient_pos K (R + 1) d (above_zero_next K E R R0) d0)))) ;
+
+Schema open_holds_ball (H : NormedSpace K) (U : Sets (Vec H)) (o : IsNormOpen K H U) (z0 : Vec H) (u : U z0)
+    : (Exists (d : Scalar) * Both (0 < d) (Forall (z : Vec H) (l : |z -_H z0|_H < d) -> U z)) := (o z0) u ;
+
+Schema zero_in_flow (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (q : Vec E) (w : W q)
+    : (FlowSet K E W A) (vpair K E E q 0_E) :=
+  (exists_intro
+    (r. Runs K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 (vpair K E E q 0_E) r)
+    (vpair K E E q 0_E)
+    (zero_lands K E W A s q w)) ;
+
+# The time e and the radius d serve for all geodesics with a start x with |x - q| < d and a velocity w with |w| <= R.
+# Example: E = R, W the numbers above 0 with the straight lines, q = 1, R = 2, d = 1/2 and e = 1/8.
+# Counterexample: the same with e = 1: from 1 with the velocity -2 the line leaves W at the time 1/2.
+abbrevFm LongNear (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (q : Vec E) (R d e : Scalar) :=
+  (Forall (x w : Vec E) (n : |x -_E q|_E < d) (l : |w|_E <= R) -> GeodesicLasts K E W A x w e) ;
+Schema last_near_ball (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (q : Vec E)
+    (R : Scalar) (R0 : 0 <= R) (d : Scalar) (d0 : 0 < d)
+    (b : (Forall (z : Vec (normedProduct K E E)) (l : norm (normedProduct K E E) (nsub K (normedProduct K E E) z (vpair K E E q 0_E)) < d) -> (FlowSet K E W A) z))
+    (e0 : 0 < half * (inv (R + 1) * (half * d))) : LongNear K E W A q R (half * d) (half * (inv (R + 1) * (half * d))) :=
+  (fn (x w : Vec E) (n : |x -_E q|_E < half * d) (l : |w|_E <= R) =>
+    (shorter_time K E W A s (half * (inv (R + 1) * (half * d))) e0 x w
+      ((b (vpair K E E x ((half * (inv (R + 1) * (half * d))) w)))
+        (pair_near K E q x ((half * (inv (R + 1) * (half * d))) w) d n
+          (shortened_velocity K E R R0 (half * d) (fhalf_of_pos K d d0) w l))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+Schema flow_set_ball (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E) (uc : AllUniqueChoice K)
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (A : Fun K (normedProduct K E E) E)
+    (h : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A) (s : IsSpray K E W A) (q : Vec E) (iq : W q)
+    : (Exists (d : Scalar) * Both (0 < d) (Forall (z : Vec (normedProduct K E E)) (l : norm (normedProduct K E E) (nsub K (normedProduct K E E) z (vpair K E E q 0_E)) < d) -> (FlowSet K E W A) z)) :=
+  (open_holds_ball K E (normedProduct K E E) (FlowSet K E W A) (flow_set_open em K E complete hE B uc W o A h)
+    (vpair K E E q 0_E)
+    (zero_in_flow K E W A s q iq)) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+Schema long_near (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (q : Vec E)
+    (R : Scalar) (R0 : 0 <= R) (d : Scalar) (d0 : 0 < d)
+    (b : (Forall (z : Vec (normedProduct K E E)) (l : norm (normedProduct K E E) (nsub K (normedProduct K E E) z (vpair K E E q 0_E)) < d) -> (FlowSet K E W A) z))
+    (e : Scalar) (ee : half * (inv (R + 1) * (half * d)) = e) (e0 : 0 < e)
+    : (Exists (d e : Scalar) * Both (Both (0 < d) (0 < e)) (LongNear K E W A q R d e)) :=
+  (exists_intro
+    (d. (Exists (e : Scalar) * Both (Both (0 < d) (0 < e)) (LongNear K E W A q R d e)))
+    (half * d)
+    (exists_intro
+      (e. Both (Both (0 < half * d) (0 < e)) (LongNear K E W A q R (half * d) e))
+      e
+      (both (Both (0 < half * d) (0 < e)) (LongNear K E W A q R (half * d) e)
+        (both (0 < half * d) (0 < e) (fhalf_of_pos K d d0) e0)
+        (transport Scalar (z. LongNear K E W A q R (half * d) z) (half * (inv (R + 1) * (half * d))) e ee
+          (last_near_ball K E W A s q R R0 d d0 b
+            (transport Scalar (z. 0 < z) e (half * (inv (R + 1) * (half * d)))
+              (eq_sym Scalar (half * (inv (R + 1) * (half * d))) e ee)
+              e0)))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+Schema geodesics_last_near (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E)
+    (uc : AllUniqueChoice K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (A : Fun K (normedProduct K E E) E)
+    (h : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A) (s : IsSpray K E W A) (q : Vec E) (iq : W q)
+    (R : Scalar) (R0 : 0 <= R) : (Exists (d e : Scalar) * Both (Both (0 < d) (0 < e)) (LongNear K E W A q R d e)) :=
+  (exists_elim
+    (d. b. (long_near K E W A s q R R0 d (fst b) (snd b) (half * (inv (R + 1) * (half * d)))
+        (refl (half * (inv (R + 1) * (half * d))))
+        (fhalf_of_pos K (inv (R + 1) * (half * d))
+          (fquotient_pos K (R + 1) (half * d) (above_zero_next K E R R0) (fhalf_of_pos K d (fst b))))))
+    (flow_set_ball em K E complete hE B uc W o A h s q iq)) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# ---- Lemma 2.6.13 on an open interval: the speed is constant ----
+
+# The square g(c'(u), c'(u)) of the speed of the curve c at the time u.
+# Example: R^2 with the scalar product and c'(u) = (1, 2 u): 1 + 4 u^2.
+abbrevTerm speedSquare (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E) : Path K (fieldNormed K) :=
+  (fn (t : Scalar) => ((g (c t)) (c' t)) (c' t)) ;
+Schema speed_slope (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
+    (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g) (n : IsMetricConnection K E W g G) (c c' : Path K E)
+    (a b : Scalar) (h : IsGeodesic K E W (acceleration K E G) c c' a b) (u : Scalar) (i : a < u) (j : u < b)
+    : HasSlopeAt K (fieldNormed K) (speedSquare K E g c c') u 0 :=
+  proof
+    have w : W (c u) by fst (((h u) i) j)
+    let r := (((alongCurve K E G c c') u) (c' u))
+    have k : HasSlopeAt K E c' u (0_E +_E r) by
+      (transport (Vec E) (z. HasSlopeAt K E c' u z) r (0_E +_E r)
+        (eq_sym (Vec E) (0_E +_E r) r (gzero_left (vecs E) r))
+        (snd (snd (((h u) i) j))))
+    have z1 : ((g (c u)) 0_E) (c' u) = 0 by
+      linear_zero K E (fieldNormed K) (fn (v : Vec E) => ((g (c u)) v) (c' u)) ((fst (((fst (fst m)) (c u)) w)) (c' u))
+    have z2 : ((g (c u)) (c' u)) 0_E = 0 by
+      linear_zero K E (fieldNormed K) (fn (v : Vec E) => ((g (c u)) (c' u)) v) ((snd (((fst (fst m)) (c u)) w)) (c' u))
+    show HasSlopeAt K (fieldNormed K) (speedSquare K E g c c') u 0 by
+      (transport Scalar (z. HasSlopeAt K (fieldNormed K) (speedSquare K E g c c') u z)
+        (((g (c u)) 0_E) (c' u) + ((g (c u)) (c' u)) 0_E)
+        0
+        (calc ((g (c u)) 0_E) (c' u) + ((g (c u)) (c' u)) 0_E
+          = 0 + ((g (c u)) (c' u)) 0_E  by z1
+          = 0 + 0                        by z2
+          = 0                            by algebra)
+        (covariant_metric_slope K E hE W o G g m n c c' u w (fst (snd (((h u) i) j))) c' c' 0_E 0_E k k))
+  qed ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+Schema same_between (complete : SupremumLaw K) (F : Path K (fieldNormed K)) (a b : Scalar)
+    (h : (Forall (u : Scalar) (i : a < u) (j : u < b) -> HasSlopeAt K (fieldNormed K) F u 0)) (s t : Scalar)
+    (s0 : a < s) (s1 : s < b) (t0 : a < t) (t1 : t < b) : F t = F s :=
+  proof
+    obtain (l : Scalar) where l0 : a < l and l1 : Both (l <= s) (l <= t) by smaller_above K s t a s0 t0
+    obtain (r : Scalar) where r0 : r < b and r1 : Both (s <= r) (t <= r) by larger_below K s t b s1 t1
+    show F t = F s by
+      (standing_between em K complete F l r
+        (fn (u : Scalar) (i : l <= u) (j : u <= r) => ((h u) (flt_le_trans K a l u l0 i)) (fle_lt_trans K u r b j r0))
+        s
+        (fst l1)
+        (fst r1)
+        t
+        (snd l1)
+        (snd r1))
+  qed ;
+Schema geodesic_speed_same (complete : SupremumLaw K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
+    (G : ConnectionMap K E) (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g)
+    (n : IsMetricConnection K E W g G) (c c' : Path K E) (a b : Scalar)
+    (h : IsGeodesic K E W (acceleration K E G) c c' a b) (s t : Scalar) (s0 : a < s) (s1 : s < b) (t0 : a < t)
+    (t1 : t < b) : (speedSquare K E g c c') t = (speedSquare K E g c c') s :=
+  (same_between em K E complete (speedSquare K E g c c') a b
+    (fn (u : Scalar) (i : a < u) (j : u < b) => speed_slope K E hE W o G g m n c c' a b h u i j)
+    s
+    t
+    s0
+    s1
+    t0
+    t1) ;
+
+End ;

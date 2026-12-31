@@ -1,0 +1,220 @@
+# texts/functional_analysis/wave_slopes.obt
+# The multiplications M(t) by e^(itx) on functions on the plane, and their derivatives at time 0.
+#
+# How to read the names (IsPlaneMap: plane_space.obt; IsLineGood: product_slopes.obt; HasSlope0: time_family.obt; Co and Si have the laws of cosine and sine):
+#   MultipliesByWaves M    M(t) takes Phi (a(x) w(y)) to Phi (cos(t x) a(x) w(y)) + i Phi (sin(t x) a(x) w(y)), for a and w that are IsLineGood
+# Proved:
+# - slope_of_two_families: the slope of S(t) x + T(t) a from those of S(t) x and T(t) a;
+# - slope_from_square: a family of vectors that is near p - t q with an error of at most C t^2 has the slope q;
+# - multiplier_slope: the slope of M at Phi (a w) is - i Phi (x a(x) w(y)).
+use "plane_domains.obt" ;
+use "wave_class.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema cosine_gap (c a w : Scalar) : (c - 1) * a * w = c * a * w - a * w := (calc (c - 1) * a * w = c * a * w - a * w by algebra) ;
+Schema sine_gap (s h x a w : Scalar) : (s - h * x) * a * w = s * a * w - h * (x * a * w) :=
+  (calc (s - h * x) * a * w = s * a * w - h * (x * a * w) by algebra) ;
+Schema zero_by_first (u w : Scalar) (e : u = 0) : u * w = 0 := (calc u * w = 0 * w by e = 0 by algebra) ;
+Schema zero_by_second (u w : Scalar) (e : w = 0) : u * w = 0 := (calc u * w = u * 0 by e = 0 by algebra) ;
+Schema both_sides_zero (u v w z : Scalar) (e : u = 0) (e' : v = 0) : u * w = v * z :=
+  (eq_trans Scalar (u * w) 0 (v * z) (zero_by_first K E u w e) (eq_sym Scalar (v * z) 0 (zero_by_first K E v z e'))) ;
+Schema both_sides_zero_scaled (u v w h : Scalar) (e : u = 0) (e' : v = 0) : u * w = h * (v * w) :=
+  (eq_trans Scalar (u * w) 0 (h * (v * w)) (zero_by_first K E u w e) (eq_sym Scalar (h * (v * w)) 0
+    (zero_by_second K E h (v * w) (zero_by_first K E v w e')))) ;
+Schema both_sides_zero_right (u v w h : Scalar) (e : w = 0) : u * w = h * (v * w) :=
+  (eq_trans Scalar (u * w) 0 (h * (v * w)) (zero_by_second K E u w e) (eq_sym Scalar (h * (v * w)) 0
+    (zero_by_second K E h (v * w) (zero_by_second K E v w e)))) ;
+Schema step_from_opposite (a b : Vec E) (e : b =_E -_E a) : a =_E 0_E -_E b := (calc a =_E 0_E -_E (-_E a) by algebra =_E 0_E -_E b by sym e at -_E a) ;
+Schema two_families_at (s t x y a b : Vec E) (q e : Scalar) (n : IsNear K E (q * (half * e)) s (x -_E q \Scaling_E y))
+  (n' : IsNear K E (q * (half * e)) t (a -_E q \Scaling_E b))
+  : IsNear K E (q * e) (s +_E t) (x +_E a -_E q \Scaling_E (y +_E b)) :=
+  (near_replaced K E (q * e) (s +_E t) (s +_E t) (x -_E q \Scaling_E y +_E (a -_E q \Scaling_E b)) (x +_E a -_E q \Scaling_E (y +_E b)) (refl (s +_E t))
+    (calc x -_E q \Scaling_E y +_E (a -_E q \Scaling_E b) =_E x +_E a -_E (q \Scaling_E y +_E q \Scaling_E b) by algebra
+      =_E x +_E a -_E q \Scaling_E (y +_E b) by sym scaled_add K E q y b)
+    (transport Scalar (z. IsNear K E z (s +_E t) (x -_E q \Scaling_E y +_E (a -_E q \Scaling_E b))) (q * (half * e) + q * (half * e)) (q * e)
+      (eq_trans Scalar (q * (half * e) + q * (half * e)) (q * (half * e + half * e)) (q * e)
+        (calc q * (half * e) + q * (half * e) = q * (half * e + half * e) by algebra)
+        (eq_map Scalar Scalar (z. q * z) (half * e + half * e) e (fhalf_sum K e)))
+      (near_sum K E (q * (half * e)) (q * (half * e)) s (x -_E q \Scaling_E y) t (a -_E q \Scaling_E b) n n'))) ;
+# See the head of the file.
+Schema slope_of_two_families (S T : TimeFamily K E) (x y a b : Vec E) (h : HasSlope0 K E S x y) (k : HasSlope0 K E T a b)
+  : HasSlope0 K E (fn (t : Scalar) (v : Vec E) => (S t) x +_E (T t) a) (x +_E a) (y +_E b) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d1. i. exists_elim (d2. j. exists_elim (d. m.
+    exists_intro (d. Both (0 < d) (Forall (q : Scalar) (q0 : 0 <= q) (i : q <= d) -> IsNear K E (q * e) ((S q) x +_E (T q) a)
+      (x +_E a -_E q \Scaling_E (y +_E b)))) d
+      (both (0 < d) (Forall (q : Scalar) (q0 : 0 <= q) (i : q <= d) -> IsNear K E (q * e) ((S q) x +_E (T q) a) (x +_E a -_E q \Scaling_E (y +_E b))) (fst m)
+        (fn (q : Scalar) (q0 : 0 <= q) (n : q <= d) => two_families_at K E ((S q) x) ((T q) a) x y a b q e
+          ((snd i) q q0 (fle_trans K q d d1 n (fst (snd m)))) ((snd j) q q0 (fle_trans K q d d2 n (snd (snd m)))))))
+    (smaller_above K d1 d2 0 (fst i) (fst j))) (k (half * e) (fhalf_of_pos K e e0))) (h (half * e) (fhalf_of_pos K e e0))) ;
+Schema slope_of_same_values (S T : TimeFamily K E) (x y : Vec E) (e : (Forall (t : Scalar) -> (S t) x =_E (T t) x)) (h : HasSlope0 K E S x y)
+  : HasSlope0 K E T x y :=
+  (fn (c : Scalar) (c0 : 0 < c) => exists_elim (d. i. exists_intro (d. Both (0 < d)
+    (Forall (q : Scalar) (q0 : 0 <= q) (i : q <= d) -> IsNear K E (q * c) ((T q) x) (x -_E q \Scaling_E y))) d
+    (both (0 < d) (Forall (q : Scalar) (q0 : 0 <= q) (i : q <= d) -> IsNear K E (q * c) ((T q) x) (x -_E q \Scaling_E y)) (fst i)
+      (fn (q : Scalar) (q0 : 0 <= q) (n : q <= d) => transport (Vec E) (v. IsNear K E (q * c) v (x -_E q \Scaling_E y)) ((S q) x) ((T q) x) (e q)
+        ((snd i) q q0 n)))) (h c c0)) ;
+End ;
+
+Section (K : OrderedField) (Co Si : (Pi (x : rel (ring K)) -> rel (ring K))) (N A : rel (ring K)) (N0 : fle K (rzero (ring K)) N)
+  (a : (Pi (x : rel (ring K)) -> rel (ring K)))
+  (g : IsLineGood K A a) ;
+open normed_signs K ;
+let Cw := (N * (A * A) * A) ;
+Schema place_square_below (x : Scalar) (l : |x| <= A) : x * x <= A * A := (transport Scalar (z. z <= A * A) (|x| * |x|) (x * x) (fabs_square K x)
+  (fsquare_le K (|x|) A (fabs_nonneg K x) l)) ;
+Schema small_factor_error (x h v : Scalar) (l : |x| <= A) (e : |v| <= N * (h * x * (h * x))) : |v * a x| <= Cw * (h * h) :=
+  (calc |v * a x| <= N * (h * x * (h * x)) * A by product_size_below K v (a x) (N * (h * x * (h * x))) A e ((fst (snd (snd g))) x)
+    = N * (h * h) * A * (x * x) by algebra <= N * (h * h) * A * (A * A) by fmul_le K (x * x) (A * A) (N * (h * h) * A)
+      (fmul_nonneg K (N * (h * h)) A (fmul_nonneg K N (h * h) N0 (fsquare_nonneg K h)) (fst g)) (place_square_below K Co Si N A N0 a g x l)
+    = Cw * (h * h) by algebra) ;
+Schema wave_constant_nonneg : 0 <= Cw := (fmul_nonneg K (N * (A * A)) A (fmul_nonneg K N (A * A) N0 (fsquare_nonneg K A)) (fst g)) ;
+Schema factor_error (x h v : Scalar) (e : |v| <= N * (h * x * (h * x))) : |v * a x| <= Cw * (h * h) :=
+  (or_elim (|x| <= A) (A <= |x|) (|v * a x| <= Cw * (h * h)) (l. small_factor_error K Co Si N A N0 a g x h v l e)
+    (l. transport Scalar (z. |z| <= Cw * (h * h)) 0 (v * a x) (eq_sym Scalar (v * a x) 0 (multiple_of_zero_value K v (a x) ((snd (snd (snd g))) x l)))
+      (transport Scalar (z. z <= Cw * (h * h)) 0 (|0|) (eq_sym Scalar (|0|) 0 (fabs_zero K))
+        (fmul_nonneg K Cw (h * h) (wave_constant_nonneg K Co Si N A N0 a g) (fsquare_nonneg K h)))) (fle_total K (|x|) A)) ;
+Section (B : rel (ring K)) (w : (Pi (x : rel (ring K)) -> rel (ring K))) (gw : IsLineGood K B w) ;
+Schema plane_factor_error (x y h v d : Scalar) (e : |v| <= N * (h * x * (h * x))) (q : v * a x * w y = d) : |d| <= Cw * B * (h * h) :=
+  (transport Scalar (z. |z| <= Cw * B * (h * h)) (v * a x * w y) d q
+    (calc |v * a x * w y| <= Cw * (h * h) * B by product_size_below K (v * a x) (w y) (Cw * (h * h)) B (factor_error K Co Si N A N0 a g x h v e)
+      ((fst (snd (snd gw))) y)
+      = Cw * B * (h * h) by algebra)) ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema imaginary_keeps_distance (i : Complex) (u : IsImaginaryNumber E i) (x y : Vec) : dsq E (i \Scaling x) (i \Scaling y) =_R dsq E x y :=
+  (calc dsq E (i \Scaling x) (i \Scaling y) =_R sqnorm (i \Scaling (x - y)) by eq_map Vec Real (v. sqnorm v) (i \Scaling x - i \Scaling y) (i \Scaling (x - y))
+      (eq_sym Vec (i \Scaling (x - y)) (i \Scaling x - i \Scaling y) (group_hom_sub (vectors E) (vectors E) (v. i \Scaling v)
+        (v. z. scale_sum_of_vectors E i v z) x y))
+    =_R sqabs i *_R sqnorm (x - y) by square_scale E i (x - y) =_R 1_R *_R sqnorm (x - y) by square_of_imaginary E i u =_R sqnorm (x - y) by rone_left
+      (ring Reals) (sqnorm (x - y))) ;
+Schema multiple_of_none (c : Complex) : c \Scaling 0 = 0 := (group_hom_zero (vectors E) (vectors E) (v. c \Scaling v) (v. z. scale_sum_of_vectors E c v z)) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let Fam := (Pi (t : Real) -> Operator E) ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let LineMap := (Pi (t : Real) -> Real) ;
+let Tame f := (IsTame Reals f) ;
+Schema slope_from_square (v : (Pi (t : Real) -> Vec)) (p q : Vec) (c B : Real) (B0 : 0_R <=_R c *_R c *_R B)
+  (k : (Forall (h : Real) (h0 : 0_R <=_R h) -> dsq E (v h) (p - complex h \Scaling q) <=_R c *_R (h *_R h) *_R (c *_R (h *_R h)) *_R B))
+  : HasSlope0 Reals N (fn (t : Real) (x : Vec) => v t) p q :=
+  (fn (e : Real) (e0 : pos E e) => exists_elim (s. a. exists_intro (d. Both (pos E d)
+    (Forall (h : Real) (h0 : 0_R <=_R h) (i : h <=_R d) -> IsNear Reals N (h *_R e) (v h) (p - complex h \Scaling q))) (finv Reals s)
+    (both (pos E (finv Reals s)) (Forall (h : Real) (h0 : 0_R <=_R h) (i : h <=_R finv Reals s) -> IsNear Reals N (h *_R e) (v h) (p - complex h \Scaling q))
+      (finv_pos Reals s (flt_le_trans Reals 0_R 1_R s (fzero_lt_one Reals) (fst (fst a))))
+      (fn (h : Real) (h0 : 0_R <=_R h) (i : h <=_R finv Reals s) => norm_below_root E n nq (v h - (p - complex h \Scaling q)) (h *_R e)
+        (fmul_nonneg Reals h e h0 (fst e0))
+        (fle_trans Reals (dsq E (v h) (p - complex h \Scaling q)) (c *_R (h *_R h) *_R (c *_R (h *_R h)) *_R B) (h *_R e *_R (h *_R e)) (k h h0)
+          (quadratic_step Reals c B e h s B0 h0 i (snd a))))))
+    (fine_scale Reals (c *_R c *_R B) (e *_R e) 0_R B0 (fmul_pos Reals e e e0 e0) (fle_refl Reals 0_R))) ;
+Section (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E))) (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar)
+  (Co Si : (Pi (x : el (Rx E)) -> el (Rx E))) (cs : IsCosineSine (cf_reals (field_of E)) Co Si) ;
+let Good a := (Exists (M : Real) * IsLineGood Reals M a) ;
+let prod a w := (fn (x y : Real) => a x *_R w y) ;
+let cosBy t a := (fn (x : Real) => Co (t *_R x) *_R a x) ;
+let sinBy t a := (fn (x : Real) => Si (t *_R x) *_R a x) ;
+let timesPlace a := (fn (x : Real) => x *_R a x) ;
+# Example: L^2(R^2) with (M(t) f)(x, y) = e^(itx) f(x, y).
+# Counterexample: M(t) f = f for all t.
+abbrevFm MultipliesByWaves (i : Complex) (M : Fam) := (Forall (t : Real) (a w : LineMap) (g : Good a) (g' : Good w)
+  -> (M t) (Phi (prod a w)) = Phi (prod (cosBy t a) w) + i \Scaling Phi (prod (sinBy t a) w)) ;
+Schema cosine_good (t : Real) (a : LineMap) (g : Good a) : Good (cosBy t a) :=
+  (exists_elim (L. f. good_factor Reals L (fn (x : Real) => Co (t *_R x)) (fn (x : Real) => t *_R (-_R (Si (t *_R x)))) f a g)
+    (fst (wave_factors Reals Co Si cs t))) ;
+Schema sine_good (t : Real) (a : LineMap) (g : Good a) : Good (sinBy t a) :=
+  (exists_elim (L. f. good_factor Reals L (fn (x : Real) => Si (t *_R x)) (fn (x : Real) => t *_R Co (t *_R x)) f a g) (snd (wave_factors Reals Co Si cs t))) ;
+Schema place_good (a : LineMap) (g : Good a) : Good (timesPlace a) :=
+  (good_factor Reals 1_R (fn (x : Real) => x) (fn (x : Real) => 1_R) (identity_factor Reals) a g) ;
+Section (N1 A B : el (Rx E)) (n1 : fle (cf_reals (field_of E)) (rzero (ring (cf_reals (field_of E)))) N1)
+  (er : HasStepErrors (cf_reals (field_of E)) Co Si cs N1)
+  (a w : (Pi (t : el (Rx E)) -> el (Rx E))) (g : IsLineGood (cf_reals (field_of E)) A a) (g' : IsLineGood (cf_reals (field_of E)) B w) ;
+let Cc := (N1 *_R (A *_R A) *_R A *_R B) ;
+let ga := (exists_intro (M. IsLineGood Reals M a) A g) ;
+let gw := (exists_intro (M. IsLineGood Reals M w) B g') ;
+let Bound h := (Cc *_R (h *_R h) *_R (Cc *_R (h *_R h)) *_R (Ar *_R (A *_R B))) ;
+let H h := (Cc *_R (h *_R h)) ;
+Schema wave_bound_nonneg (h : Real) : 0_R <=_R Bound h :=
+  (fmul_nonneg Reals (H h *_R H h) (Ar *_R (A *_R B)) (fsquare_nonneg Reals (H h))
+    (fmul_nonneg Reals Ar (A *_R B) (fst m) (fmul_nonneg Reals A B (fst g) (fst g')))) ;
+Schema wave_square_nonneg : 0_R <=_R Cc *_R Cc *_R (Ar *_R (A *_R B)) :=
+  (fmul_nonneg Reals (Cc *_R Cc) (Ar *_R (A *_R B)) (fsquare_nonneg Reals Cc)
+    (fmul_nonneg Reals Ar (A *_R B) (fst m) (fmul_nonneg Reals A B (fst g) (fst g')))) ;
+let zeroA := (snd (snd (snd g))) ;
+let zeroB := (snd (snd (snd g'))) ;
+Schema cosine_part_near (h : Real) : dsq E (Phi (prod (cosBy h a) w)) (Phi (prod a w)) <=_R Bound h :=
+  (phi_near E Phi Ar m (prod (cosBy h a) w) (prod a w) (good_product_tame Reals (cosBy h a) w (cosine_good E n nq Phi Ar m Co Si cs h a ga) gw)
+    (good_product_tame Reals a w ga gw) (H h) A B (fst g) (fst g')
+    (fn (x y : Real) => plane_factor_error Reals Co Si N1 A n1 a g B w g' x y h (Co (h *_R x) -_R 1_R) (Co (h *_R x) *_R a x *_R w y -_R a x *_R w y)
+      (snd (er (h *_R x))) (cosine_gap Reals N (Co (h *_R x)) (a x) (w y)))
+    (fn (x y : Real) (k : A <=_R fabs Reals x) => both_sides_zero Reals N (Co (h *_R x) *_R a x) (a x) (w y) (w y)
+      (zero_by_second Reals N (Co (h *_R x)) (a x) (zeroA x k)) (zeroA x k))
+    (fn (x y : Real) (k : B <=_R fabs Reals y) => eq_trans Real (Co (h *_R x) *_R a x *_R w y) 0_R (a x *_R w y)
+      (zero_by_second Reals N (Co (h *_R x) *_R a x) (w y) (zeroB y k))
+      (eq_sym Real (a x *_R w y) 0_R (zero_by_second Reals N (a x) (w y) (zeroB y k))))) ;
+let X := (Phi (prod (timesPlace a) w)) ;
+Schema sine_part_near (h : Real) : dsq E (Phi (prod (sinBy h a) w)) (complex h \Scaling X) <=_R Bound h :=
+  (transport Vec (v. dsq E (Phi (prod (sinBy h a) w)) v <=_R Bound h) (Phi (fn (x y : Real) => h *_R (x *_R a x *_R w y))) (complex h \Scaling X)
+    ((snd (fst (snd m))) h (prod (timesPlace a) w) (good_product_tame Reals (timesPlace a) w (place_good E n nq Phi Ar m Co Si cs a ga) gw))
+    (phi_near E Phi Ar m (prod (sinBy h a) w) (fn (x y : Real) => h *_R (x *_R a x *_R w y))
+      (good_product_tame Reals (sinBy h a) w (sine_good E n nq Phi Ar m Co Si cs h a ga) gw)
+      (tame_multiple Reals h (prod (timesPlace a) w) (good_product_tame Reals (timesPlace a) w (place_good E n nq Phi Ar m Co Si cs a ga) gw)) (H h) A B
+        (fst g) (fst g')
+      (fn (x y : Real) => plane_factor_error Reals Co Si N1 A n1 a g B w g' x y h (Si (h *_R x) -_R h *_R x)
+        (Si (h *_R x) *_R a x *_R w y -_R h *_R (x *_R a x *_R w y))
+        (fst (er (h *_R x))) (sine_gap Reals N (Si (h *_R x)) h x (a x) (w y)))
+      (fn (x y : Real) (k : A <=_R fabs Reals x) => both_sides_zero_scaled Reals N (Si (h *_R x) *_R a x) (x *_R a x) (w y) h
+        (zero_by_second Reals N (Si (h *_R x)) (a x) (zeroA x k)) (zero_by_second Reals N x (a x) (zeroA x k)))
+      (fn (x y : Real) (k : B <=_R fabs Reals y) => both_sides_zero_right Reals N (Si (h *_R x) *_R a x) (x *_R a x) (w y) h (zeroB y k)))) ;
+Schema cosine_part_slope : HasSlope0 Reals N (fn (h : Real) (v : Vec) => Phi (prod (cosBy h a) w)) (Phi (prod a w)) 0 :=
+  (slope_from_square E n nq (fn (h : Real) => Phi (prod (cosBy h a) w)) (Phi (prod a w)) 0 Cc (Ar *_R (A *_R B))
+    (wave_square_nonneg E n nq Phi Ar m Co Si cs N1 A B n1 er a w g g')
+    (fn (h : Real) (h0 : 0_R <=_R h) => transport Vec (v. dsq E (Phi (prod (cosBy h a) w)) v <=_R Bound h) (Phi (prod a w))
+      (Phi (prod a w) - complex h \Scaling 0)
+      (eq_sym Vec (Phi (prod a w) - complex h \Scaling 0) (Phi (prod a w))
+        (calc Phi (prod a w) - complex h \Scaling 0 = Phi (prod a w) - 0 by multiple_of_none E (complex h) = Phi (prod a w) by algebra))
+      (cosine_part_near E n nq Phi Ar m Co Si cs N1 A B n1 er a w g g' h))) ;
+Section (i : rel (cf_ring (field_of E))) (u : IsImaginaryNumber E i) ;
+Schema sine_part_target (h : Real) : i \Scaling (complex h \Scaling X) = 0 - complex h \Scaling (- (i \Scaling X)) :=
+  (eq_trans Vec (i \Scaling (complex h \Scaling X)) (complex h \Scaling (i \Scaling X)) (0 - complex h \Scaling (- (i \Scaling X)))
+    (numbers_swap E i (complex h) X)
+    (step_from_opposite Reals N (complex h \Scaling (i \Scaling X)) (complex h \Scaling (- (i \Scaling X)))
+      (group_hom_neg (vectors E) (vectors E) (v. complex h \Scaling v) (v. z. scale_sum_of_vectors E (complex h) v z) (i \Scaling X)))) ;
+Schema sine_part_slope : HasSlope0 Reals N (fn (h : Real) (v : Vec) => i \Scaling Phi (prod (sinBy h a) w)) 0 (- (i \Scaling X)) :=
+  (slope_from_square E n nq (fn (h : Real) => i \Scaling Phi (prod (sinBy h a) w)) 0 (- (i \Scaling X)) Cc (Ar *_R (A *_R B))
+    (wave_square_nonneg E n nq Phi Ar m Co Si cs N1 A B n1 er a w g g')
+    (fn (h : Real) (h0 : 0_R <=_R h) => transport Vec (v. dsq E (i \Scaling Phi (prod (sinBy h a) w)) v <=_R Bound h) (i \Scaling (complex h \Scaling X))
+      (0 - complex h \Scaling (- (i \Scaling X))) (sine_part_target E n nq Phi Ar m Co Si cs N1 A B n1 er a w g g' i u h)
+      (transport Real (r. r <=_R Bound h) (dsq E (Phi (prod (sinBy h a) w)) (complex h \Scaling X))
+        (dsq E (i \Scaling Phi (prod (sinBy h a) w)) (i \Scaling (complex h \Scaling X)))
+        (eq_sym Real (dsq E (i \Scaling Phi (prod (sinBy h a) w)) (i \Scaling (complex h \Scaling X))) (dsq E (Phi (prod (sinBy h a) w)) (complex h \Scaling X))
+          (imaginary_keeps_distance E i u (Phi (prod (sinBy h a) w)) (complex h \Scaling X)))
+        (sine_part_near E n nq Phi Ar m Co Si cs N1 A B n1 er a w g g' h)))) ;
+Schema multiplier_slope_by (M : Fam) (mM : MultipliesByWaves E n nq Phi Ar m Co Si cs i M) : HasSlope0 Reals N M (Phi (prod a w)) (- (i \Scaling X)) :=
+  (transport Vec (v. HasSlope0 Reals N M (Phi (prod a w)) v) (0 + (- (i \Scaling X))) (- (i \Scaling X))
+    (calc 0 + (- (i \Scaling X)) = - (i \Scaling X) by algebra)
+    (slope_of_same_values Reals N (fn (h : Real) (z : Vec) => Phi (prod (cosBy h a) w) + i \Scaling Phi (prod (sinBy h a) w)) M (Phi (prod a w))
+      (0 + (- (i \Scaling X)))
+      (fn (h : Real) => eq_sym Vec ((M h) (Phi (prod a w))) (Phi (prod (cosBy h a) w) + i \Scaling Phi (prod (sinBy h a) w)) (mM h a w ga gw))
+      (transport Vec (v. HasSlope0 Reals N (fn (h : Real) (z : Vec) => Phi (prod (cosBy h a) w) + i \Scaling Phi (prod (sinBy h a) w)) v
+        (0 + (- (i \Scaling X))))
+        (Phi (prod a w) + 0) (Phi (prod a w)) (calc Phi (prod a w) + 0 = Phi (prod a w) by algebra)
+      (slope_of_two_families Reals N (fn (h : Real) (v : Vec) => Phi (prod (cosBy h a) w)) (fn (h : Real) (v : Vec) => i \Scaling Phi (prod (sinBy h a) w))
+        (Phi (prod a w)) 0 0 (- (i \Scaling X)) (cosine_part_slope E n nq Phi Ar m Co Si cs N1 A B n1 er a w g g')
+          (sine_part_slope E n nq Phi Ar m Co Si cs N1 A B n1 er a w g g' i u))))) ;
+End ;
+End ;
+Section (i : rel (cf_ring (field_of E))) (u : IsImaginaryNumber E i) (M : (Pi (t : el (Rx E)) -> Operator E))
+  (mM : MultipliesByWaves E n nq Phi Ar m Co Si cs i M) ;
+# See the head of the file.
+Schema multiplier_slope (a w : LineMap) (g : Good a) (g' : Good w) : HasSlope0 Reals N M (Phi (prod a w)) (- (i \Scaling Phi (prod (timesPlace a) w))) :=
+  (exists_elim (N1. e. exists_elim (A. k. exists_elim (B. l. multiplier_slope_by E n nq Phi Ar m Co Si cs N1 A B (fst e) (snd e) a w k l i u M mM) g') g)
+    (step_errors Reals Co Si cs)) ;
+End ;
+End ;
+End ;

@@ -23,7 +23,8 @@ open inner_signs E ;
 # Example: B(x, y) = <x, y>; B(x, y) = <T x, y> for a linear T.
 # Counterexample: B(x, y) = <y, x> in a complex space, which is linear in x.
 abbrevFm IsSesquilinear (B : Form (vectors E) C) :=
-  (And (l : AdditiveLeft (vectors E) C B) (r : AdditiveRight (vectors E) C B) (sl : ScalesLeft (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) B) *
+  (And (l : AdditiveLeft (vectors E) C B) (r : AdditiveRight (vectors E) C B)
+     (sl : ScalesLeft (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) B) *
     ScalesRight (vectors E) C (scale_of E) (RingMul (cf_ring (field_of E))) B) ;
 
 # |B(x, y)|^2 <= c |x|^2 |y|^2 with c >= 0; c is the square of a bound in the usual sense.
@@ -55,7 +56,7 @@ Schema form_functional (B : Form (vectors E) C) (s : IsSesquilinear E B) (x : Ve
     (fn (c : Complex) (y : Vec) => (((snd (snd (snd s))) c) x) y)) ;
 
 Schema form_functional_bound (B : Form (vectors E) C) (c : Real) (b : FormBoundedBy E B c) (x : Vec)
-    : BoundedBy E (B x) (c *_R sqnorm x) :=
+    : FunctionalBoundedBy E (B x) (c *_R sqnorm x) :=
   (both (0_R <=_R c *_R sqnorm x)
     (Forall (y : Vec) -> sqabs ((B x) y) <=_R c *_R sqnorm x *_R sqnorm y)
     (fmul_nonneg Reals c (sqnorm x) (fst b) (square_nonneg E x))
@@ -92,7 +93,7 @@ Schema form_operator_unique (B : Form (vectors E) C) (T : Operator E) (r : FormO
 
 # and it is linear
 Schema form_operator_linear (B : Form (vectors E) C) (s : IsSesquilinear E B) (T : Operator E) (r : FormOf E T B)
-    : IsLinear E T :=
+    : IsLinearOperator E T :=
   (pair
     (a. Homogeneous (vectors E) C (scale_of E) T)
     (represented_additive (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E)))
@@ -145,7 +146,7 @@ Schema operator_bound (B : Form (vectors E) C) (T : Operator E) (r : FormOf E T 
 # Example: T(x1, x2) = (2 x1, 3 x2) on R^2, B(x, y) = 2 x1 y1 + 3 x2 y2, c = 9.
 # Counterexample: the same with c = 4, as |T(0, 1)|^2 = 9.
 abbrevFm OperatorOf (B : Form (vectors E) C) (c : Real) (T : Operator E) :=
-  Both (FormOf E T B) (Both (IsLinear E T) (OperatorBoundedBy E T c)) ;
+  Both (FormOf E T B) (Both (IsLinearOperator E T) (OperatorBoundedBy E T c)) ;
 
 End ;
 
@@ -156,7 +157,13 @@ open inner_signs E ;
 Schema form_operator (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (B : Form (vectors E) C)
     (s : IsSesquilinear E B) (c : Real) (b : FormBoundedBy E B c) : (Exists (T : Operator E) * OperatorOf E B c T) :=
   (exists_elim
-    (T. a. ((fn (r : FormOf E T B) => exists_intro (T. OperatorOf E B c T) T (both (FormOf E T B) (Both (IsLinear E T) (OperatorBoundedBy E T c)) r (both (IsLinear E T) (OperatorBoundedBy E T c) (form_operator_linear E B s T r) (operator_bound E B T r c b))))
+    (T. a.
+       ((fn (r : FormOf E T B) =>
+           exists_intro (T. OperatorOf E B c T) T
+             (proof show (Both (FormOf E T B) (Both (IsLinearOperator E T) (OperatorBoundedBy E T c)))
+ by r
+ and (form_operator_linear E B s T r)
+ and (operator_bound E B T r c b) qed))
         (fn (x y : Vec) => eq_sym Complex ((B x) y) (inner (T x) y) ((a x) y))))
     ((uc (fn (x z : Vec) => RepresentedBy E (B x) z)) (fn (x : Vec) => form_vector em E h B s c b x))) ;
 

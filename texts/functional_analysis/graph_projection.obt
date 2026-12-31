@@ -1,0 +1,155 @@
+# texts/functional_analysis/graph_projection.obt
+# The orthogonal projection onto the closed graph of an operator in E x E, and what follows for the adjoint: T** is the closure of T, and T* T is self-adjoint.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 2.11 ii) and Corollary 2.32.
+#
+# How to read the names (G is the graph of T):
+#   graphPairs G        G as a set of vectors of E x E;    adjointTimes G   the graph of T* T
+#   IsClosableGraph G   the closure of G is the graph of an operator: only 0 is a value at 0
+# Proved:
+# - graph_part: every pair (a, b) is a sum (x, z) + (r, s) with (x, z) in the closed graph and T* s = -r;
+# - double_adjoint_is_closure: T** is the closure of T;
+# - closable_from_dense, dense_from_closable: T is closable exactly if the domain of T* is dense;
+# - adjoint_times_selfadjoint: T* T is self-adjoint for a closed T; adjoint_times_dense: its domain is dense, if that of T is.
+#
+# [WHY] The notes get T* T from Lemma 2.30 on J J*, for the inclusion J of the domain with the norm of the graph. The projection of (f, 0) onto the graph gives the
+# solution x of x + T* T x = f at once. The first two statements need no dense domain, because T* is a relation here.
+# Premises: a HilbertSpace; excluded middle, for the projection.
+use "pair_space.obt";
+use "essential_selfadjoint.obt";
+use "bounded_below_semigroup.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+Schema part_below_sum (a b : Scalar) (b0 : 0 <= b) : a <= a + b := (calc a = a + 0 by algebra <= a + b by fle_add_both K a a 0 b (fle_refl K a) b0) ;
+Schema other_below_sum (a b : Scalar) (a0 : 0 <= a) : b <= a + b := (calc b = 0 + b by algebra <= a + b by fle_add_both K 0 a b b a0 (fle_refl K b)) ;
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+Schema second_is_opposite (a b : E) (e : a + b = 0) : b = - a := (calc b = - a + (a + b) by algebra = - a + 0 by e = - a by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let both_vectors a b := (mkPair (vectors E) (vectors E) a b) ;
+# The pairs (x, z) of the graph G, as a set of vectors of E x E.
+# Example: for G x z = (z = 2 x) on R it is the line through (0, 0) and (1, 2) in R^2.
+abbrevTerm graphPairs (G : Relation E) : Subset (vectors (PairSpace E)) := (fn (p : el (vectors (PairSpace E))) => G (fst p) (snd p)) ;
+# Only 0 is a value of the closure of G at 0.
+# Example: x -> x' on the smooth functions with compact support in L^2(R).
+# Counterexample: x -> x(0) h with a fixed h ≠ 0, on the continuous functions with compact support in L^2(R): there are x(n) -> 0 with x(n)(0) = 1.
+abbrevFm IsClosableGraph (G : Relation E) := (Forall (z : Vec) (a : (closureGraph E G) 0 z) -> z = 0) ;
+# T* T: y is a value at x if some value z of T at x has the value y under T*.
+# Example: for T(x1, x2) = (x2, 0) on R^2 it is (x1, x2) -> (0, x2).
+abbrevTerm adjointTimes (G : Relation E) : Relation E := (fn (x y : Vec) => (Exists (z : Vec) * Both (G x z) ((AdjointGraph E G) z y))) ;
+
+# ---- the projection ----
+
+let PV := (el (vectors (PairSpace E))) ;
+Schema pair_distance_by_parts (p q : PV) : dsq (PairSpace E) q p =_R dsq E (fst q) (fst p) +_R dsq E (snd q) (snd p) := (refl (dsq E (fst q) (fst p) +_R dsq E (snd q) (snd p))) ;
+Schema near_pairs (G : Relation E) (p q : PV) (e : Real) (a : G (fst q) (snd q)) (h : dsq E (fst q) (fst p) +_R dsq E (snd q) (snd p) <=_R e) : PairNear E G (fst p) (snd p) e :=
+  (pair_near_by E G (fst p) (snd p) (fst q) (snd q) e a
+    (fle_trans Reals (dsq E (fst q) (fst p)) (dsq E (fst q) (fst p) +_R dsq E (snd q) (snd p)) e (part_below_sum Reals (dsq E (fst q) (fst p)) (dsq E (snd q) (snd p)) (square_nonneg E (snd q - snd p))) h)
+    (fle_trans Reals (dsq E (snd q) (snd p)) (dsq E (fst q) (fst p) +_R dsq E (snd q) (snd p)) e (other_below_sum Reals (dsq E (fst q) (fst p)) (dsq E (snd q) (snd p)) (square_nonneg E (fst q - fst p))) h)) ;
+Schema near_pair_from_point (G : Relation E) (p : PV) (e : Real) (h : (Exists (q : PV) * PointNear (PairSpace E) (graphPairs E G) p e q)) : PairNear E G (fst p) (snd p) e :=
+  (exists_elim (q. a. near_pairs E G p q e (fst a) (transport Real (r. r <=_R e) (dsq (PairSpace E) q p) (dsq E (fst q) (fst p) +_R dsq E (snd q) (snd p)) (pair_distance_by_parts E p q) (snd a))) h) ;
+Schema graph_pairs_closed (G : Relation E) (c : GraphIsClosed E G) : ClosedSet (PairSpace E) (graphPairs E G) :=
+  (fn (p : PV) (h : (Closure (PairSpace E) (graphPairs E G)) p) => c (fst p) (snd p) (fn (e : Real) (e0 : pos E e) => near_pair_from_point E G p e (h e e0))) ;
+Schema graph_pairs_differences (G : Relation E) (l : KeepsDifferences E G) : ClosedSub (vectors (PairSpace E)) (graphPairs E G) := (fn (p q : PV) (a : G (fst p) (snd p)) (b : G (fst q) (snd q)) => l (fst p) (fst q) (snd p) (snd q) a b) ;
+abbrevFm pairMultiples (G : Relation E) := (Forall (c : Complex) (p : PV) (a : (graphPairs E G) p) -> (graphPairs E G) (((scale_of (PairSpace E)) c) p)) ;
+Schema graph_pairs_multiples (G : Relation E) (l : GraphKeepsMultiples E G) : pairMultiples E G := (fn (c : Complex) (p : PV) (a : G (fst p) (snd p)) => l c (fst p) (snd p) a) ;
+Schema graph_pairs_subspace (G : Relation E) (l : IsGraphSubspace E G) : SubspaceOf (PairSpace E) (graphPairs E G) :=
+  (pair (z. (And (d : ClosedSub (vectors (PairSpace E)) (graphPairs E G)) * pairMultiples E G)) (fst l) (pair (d. pairMultiples E G) (graph_pairs_differences E G (fst (snd l))) (graph_pairs_multiples E G (snd (snd l))))) ;
+Schema opposite_product (r p s q : Vec) (e : inner r p +_C inner s q =_C 0_C) : inner s q =_C inner (- r) p :=
+  (eq_trans Complex (inner s q) (gneg C (inner r p)) (inner (- r) p) (second_is_opposite C (inner r p) (inner s q) e) (eq_sym Complex (inner (- r) p) (gneg C (inner r p)) (group_hom_neg (vectors E) C (v. inner v p) (v. w. ip_add_left E v w p) r))) ;
+Schema graph_part (em : ExcludedMiddle) (h : HilbertSpace E) (G : Relation E) (l : IsGraphSubspace E G) (c : GraphIsClosed E G) (a b : Vec) : (Exists (x z : Vec) * Both (G x z) ((AdjointGraph E G) (b - z) (- (a - x)))) :=
+  (exists_elim (u. i. exists_intro (x. (Exists (z : Vec) * Both (G x z) ((AdjointGraph E G) (b - z) (- (a - x))))) (fst u) (exists_intro (z. Both (G (fst u) z) ((AdjointGraph E G) (b - z) (- (a - fst u)))) (snd u) (both (G (fst u) (snd u)) ((AdjointGraph E G) (b - snd u) (- (a - fst u))) (fst i)
+    (fn (p q : Vec) (g : G p q) => opposite_product E (a - fst u) p (b - snd u) q ((snd i) (both_vectors p q) g)))))
+    (part_exists em (PairSpace E) (pair_hilbert E h) (graphPairs E G) (graph_pairs_closed E G c) (graph_pairs_subspace E G l) (both_vectors a b))) ;
+
+# ---- T** is the closure of T ----
+
+Schema opposites_cancel (r s : Vec) (e : inner r (- r) =_C inner s s) : inner r r +_C inner s s =_C 0_C :=
+  (eq_trans Complex (inner r r +_C inner s s) (inner r r +_C inner r (- r)) 0_C (eq_map Complex Complex (c. inner r r +_C c) (inner s s) (inner r (- r)) (eq_sym Complex (inner r (- r)) (inner s s) e))
+    (eq_trans Complex (inner r r +_C inner r (- r)) (inner r (r + (- r))) 0_C (eq_sym Complex (inner r (r + (- r))) (inner r r +_C inner r (- r)) (ip_add_right E r r (- r)))
+      (eq_trans Complex (inner r (r + (- r))) (inner r 0) 0_C (eq_map Vec Complex (v. inner r v) (r + (- r)) 0 (calc r + (- r) = 0 by algebra)) (group_hom_zero (vectors E) C (v. inner r v) (v. w. ip_add_right E r v w))))) ;
+Schema both_vectors_zero (r s : Vec) (e : inner r (- r) =_C inner s s) : Both (r = 0) (s = 0) :=
+  (both (r = 0) (s = 0) (square_definite E r (fst (pair_squares_zero E (both_vectors r s) (opposites_cancel E r s e)))) (square_definite E s (snd (pair_squares_zero E (both_vectors r s) (opposites_cancel E r s e))))) ;
+Schema closed_is_double_adjoint (em : ExcludedMiddle) (h : HilbertSpace E) (G : Relation E) (l : IsGraphSubspace E G) (c : GraphIsClosed E G) (a b : Vec) (d : (AdjointGraph E (AdjointGraph E G)) a b) : G a b :=
+  proof
+    obtain x where hx by graph_part E em h G l c a b
+    obtain z where hz by hx
+    let r := (a - x)
+    let s := (b - z)
+    have k : (AdjointGraph E (AdjointGraph E G)) r s by (fst (snd (adjoint_graph_linear E (AdjointGraph E G)))) a x b z d (in_double_adjoint E G x z (fst hz))
+    have o : Both (r = 0) (s = 0) by both_vectors_zero E r s (k s (- r) (snd hz))
+    show G a b by transport Vec (v. G v b) x a (eq_sym Vec a x (group_sub_zero (vectors E) a x (fst o))) (transport Vec (v. G x v) z b (eq_sym Vec b z (group_sub_zero (vectors E) b z (snd o))) (fst hz))
+  qed ;
+# Theorem 2.11 ii), second part
+Schema double_adjoint_is_closure (em : ExcludedMiddle) (h : HilbertSpace E) (G : Relation E) (l : IsGraphSubspace E G) (a b : Vec) (d : (AdjointGraph E (AdjointGraph E G)) a b) : (closureGraph E G) a b :=
+  (closed_is_double_adjoint E em h (closureGraph E G) (closure_linear E G l) (closure_is_closed E G) a b
+    (fn (w v : Vec) (i : (AdjointGraph E (closureGraph E G)) w v) => d w v (adjoint_reverses E G (closureGraph E G) (fn (x z : Vec) (g : G x z) => graph_in_closure E G x z g) w v i))) ;
+# Theorem 2.11 ii), first part, one direction
+Schema closable_from_dense (G : Relation E) (d : DenseDomain E (AdjointGraph E G)) : IsClosableGraph E G :=
+  (fn (z : Vec) (a : (closureGraph E G) 0 z) => adjoint_one_value E (AdjointGraph E G) d 0 z 0 (closure_in_double_adjoint E G 0 z a) (fst (adjoint_graph_linear E (AdjointGraph E G)))) ;
+
+# ---- T* T ----
+
+Schema products_through (x y x' y' z z' : Vec) (e : inner z' z =_C inner y' x) (d : inner z z' =_C inner y x') : inner x y' =_C inner y x' := (eq_trans Complex (inner x y') (inner z z') (inner y x') (products_flipped E x z z' y' e) d) ;
+Schema adjoint_times_symmetric (G : Relation E) : SymmetricGraph E (adjointTimes E G) :=
+  (fn (x y : Vec) (g : (adjointTimes E G) x y) (x' y' : Vec) (g' : (adjointTimes E G) x' y') => exists_elim (z. a. exists_elim (z'. a'.
+    products_through E x y x' y' z z' ((snd a') x z (fst a)) ((snd a) x' z' (fst a'))) g') g) ;
+Schema adjoint_times_solution (em : ExcludedMiddle) (h : HilbertSpace E) (G : Relation E) (l : IsGraphSubspace E G) (c : GraphIsClosed E G) (f : Vec) : (Exists (x : Vec) * (adjointTimes E G) x (f - x)) :=
+  proof
+    obtain x where hx by graph_part E em h G l c f 0
+    obtain z where hz by hx
+    have k : (AdjointGraph E G) (0 - (0 - z)) (0 - (- (f - x))) by (fst (snd (adjoint_graph_linear E G))) 0 (0 - z) 0 (- (f - x)) (fst (adjoint_graph_linear E G)) (snd hz)
+    have m : (AdjointGraph E G) z (f - x) by transport Vec (v. (AdjointGraph E G) v (f - x)) (0 - (0 - z)) z (calc 0 - (0 - z) = z by algebra) (transport Vec (v. (AdjointGraph E G) (0 - (0 - z)) v) (0 - (- (f - x))) (f - x) (calc 0 - (- (f - x)) = f - x by algebra) k)
+    show (Exists (x : Vec) * (adjointTimes E G) x (f - x)) by exists_intro (x. (adjointTimes E G) x (f - x)) x (exists_intro (z. Both (G x z) ((AdjointGraph E G) z (f - x))) z (both (G x z) ((AdjointGraph E G) z (f - x)) (fst hz) m))
+  qed ;
+Schema selfadjoint_from_raised (H : Relation E) (y : SymmetricGraph E H) (M : Real) (t : SelfAdjointGraph E (RaisedBy E H M)) : SelfAdjointGraph E H :=
+  (both (SymmetricGraph E H) (Forall (w v : Vec) (a : (AdjointGraph E H) w v) -> H w v) y
+    (fn (w v : Vec) (a : (AdjointGraph E H) w v) => relation_same_value E H w (v + complex M \Scaling w - complex M \Scaling w) v (calc v + complex M \Scaling w - complex M \Scaling w = v by algebra)
+      ((snd t) w (v + complex M \Scaling w) (fn (x z : Vec) (g : (RaisedBy E H M) x z) => raised_products E M w (v + complex M \Scaling w) x z
+        (eq_trans Complex (inner w (z - complex M \Scaling x)) (inner v x) (inner (v + complex M \Scaling w - complex M \Scaling w) x) (a x (z - complex M \Scaling x) g) (eq_map Vec Complex (u. inner u x) v (v + complex M \Scaling w - complex M \Scaling w) (calc v = v + complex M \Scaling w - complex M \Scaling w by algebra))))))) ;
+# Corollary 2.32
+Schema adjoint_times_selfadjoint (em : ExcludedMiddle) (h : HilbertSpace E) (G : Relation E) (l : IsGraphSubspace E G) (c : GraphIsClosed E G) : SelfAdjointGraph E (adjointTimes E G) :=
+  (selfadjoint_from_raised E (adjointTimes E G) (adjoint_times_symmetric E G) 1_R (selfadjoint_from_onto E (RaisedBy E (adjointTimes E G) 1_R) (raised_symmetric E (adjointTimes E G) (adjoint_times_symmetric E G) 1_R)
+    (fn (f : Vec) => exists_elim (x. a. exists_intro (x. (RaisedBy E (adjointTimes E G) 1_R) x f) x (relation_same_value E (adjointTimes E G) x (f - x) (f - complex 1_R \Scaling x) (eq_map Vec Vec (v. f - v) x (complex 1_R \Scaling x) (eq_sym Vec (complex 1_R \Scaling x) x (scale_one E x))) a)) (adjoint_times_solution E em h G l c f)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (G : Relation E) (l : IsGraphSubspace E G) ;
+open inner_signs E ;
+
+# ---- dense domains ----
+
+Schema domain_subspace : SubspaceOf E (DomainOf E G) :=
+  (pair (z. (And (d : ClosedSub (vectors E) (DomainOf E G)) * (Forall (c : Complex) (x : Vec) (p : (DomainOf E G) x) -> (DomainOf E G) (c \Scaling x)))) (exists_intro (z. G 0 z) 0 (fst l))
+    (pair (d. (Forall (c : Complex) (x : Vec) (p : (DomainOf E G) x) -> (DomainOf E G) (c \Scaling x)))
+      (fn (x x' : Vec) (p : (DomainOf E G) x) (q : (DomainOf E G) x') => exists_elim (z. a. exists_elim (z'. b. exists_intro (r. G (x - x') r) (z - z') ((fst (snd l)) x x' z z' a b)) q) p)
+      (fn (c : Complex) (x : Vec) (p : (DomainOf E G) x) => exists_elim (z. a. exists_intro (r. G (c \Scaling x) r) (c \Scaling z) ((snd (snd l)) c x z a)) p))) ;
+Schema domain_dense_from_perp (o : (Forall (w : Vec) (a : (PerpOf E (DomainOf E G)) w) -> w = 0)) : DenseDomain E G :=
+  (fn (v : Vec) => (snd (closure_double_perp em E h (DomainOf E G) (domain_subspace em E h G l))) v
+    (fn (w : Vec) (a : (PerpOf E (DomainOf E G)) w) => (eq_trans Complex (inner v w) (inner v 0) 0_C (eq_map Vec Complex (r. inner v r) w 0 (o w a)) (group_hom_zero (vectors E) C (r. inner v r) (r. u. ip_add_right E v r u))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (G : Relation E) (l : IsGraphSubspace E G) ;
+open inner_signs E ;
+# Theorem 2.11 ii), first part, the other direction
+Schema dense_from_closable (n : IsClosableGraph E G) : DenseDomain E (AdjointGraph E G) :=
+  (domain_dense_from_perp em E h (AdjointGraph E G) (adjoint_graph_linear E G) (fn (w : Vec) (a : (PerpOf E (DomainOf E (AdjointGraph E G))) w) => n w (double_adjoint_is_closure E em h G l 0 w
+    (fn (x z : Vec) (g : (AdjointGraph E G) x z) => eq_trans Complex (inner 0 z) 0_C (inner w x) (inner_zero_left E z) (eq_sym Complex (inner w x) 0_C (a x (exists_intro (z. (AdjointGraph E G) x z) z g))))))) ;
+# Corollary 2.32, the domain
+Schema square_of_value (x y z : Vec) (e : inner z z =_C inner y x) (k : inner (x + y) x =_C 0_C) : Both (x = 0) (z = 0) :=
+  (both (x = 0) (z = 0) (square_definite E x (fst (pair_squares_zero E (mkPair (vectors E) (vectors E) x z) (eq_trans Complex (inner x x +_C inner z z) (inner x x +_C inner y x) 0_C (eq_map Complex Complex (r. inner x x +_C r) (inner z z) (inner y x) e) (eq_trans Complex (inner x x +_C inner y x) (inner (x + y) x) 0_C (eq_sym Complex (inner (x + y) x) (inner x x +_C inner y x) (ip_add_left E x y x)) k))))) (square_definite E z (snd (pair_squares_zero E (mkPair (vectors E) (vectors E) x z) (eq_trans Complex (inner x x +_C inner z z) (inner x x +_C inner y x) 0_C (eq_map Complex Complex (r. inner x x +_C r) (inner z z) (inner y x) e) (eq_trans Complex (inner x x +_C inner y x) (inner (x + y) x) 0_C (eq_sym Complex (inner (x + y) x) (inner x x +_C inner y x) (ip_add_left E x y x)) k)))))) ;
+Schema adjoint_times_perp (d : DenseDomain E G) (w x z : Vec) (g : G x z) (i : (AdjointGraph E G) z (w - x)) (k : inner w x =_C 0_C) : w = 0 :=
+  proof
+    have p : inner (x + (w - x)) x =_C 0_C by eq_trans Complex (inner (x + (w - x)) x) (inner w x) 0_C (eq_map Vec Complex (v. inner v x) (x + (w - x)) w (calc x + (w - x) = w by algebra)) k
+    have o : Both (x = 0) (z = 0) by square_of_value em E h G l x (w - x) z (i x z g) p
+    have m : (AdjointGraph E G) 0 (w - x) by transport Vec (v. (AdjointGraph E G) v (w - x)) z 0 (snd o) i
+    have n : w - x = 0 by adjoint_one_value E G d 0 (w - x) 0 m (fst (adjoint_graph_linear E G))
+    show w = 0 by eq_trans Vec w x 0 (group_sub_zero (vectors E) w x n) (fst o)
+  qed ;
+Schema adjoint_times_dense (c : GraphIsClosed E G) (d : DenseDomain E G) : DenseDomain E (adjointTimes E G) :=
+  (domain_dense_from_perp em E h (adjointTimes E G) (selfadjoint_graph_linear E (adjointTimes E G) (adjoint_times_selfadjoint E em h G l c)) (fn (w : Vec) (a : (PerpOf E (DomainOf E (adjointTimes E G))) w) => exists_elim (x. b. exists_elim (z. i. adjoint_times_perp em E h G l d w x z (fst i) (snd i) (a x (exists_intro (y. (adjointTimes E G) x y) (w - x) b))) b) (adjoint_times_solution E em h G l c w))) ;
+End ;

@@ -1,0 +1,362 @@
+# texts/integration/complex_integral.obt
+# The integral of functions with values in a ComplexField Z, part by part: for complex and, with the same proofs, for real functions.
+#
+#   ComplexFun Z X                  the functions from X to the numbers of Z
+#   ComplexIntegralIs f c           the integral of f is the number c
+#   complex_integral_exists         f has an integral if its real part and its imaginary part are integrable
+#   complex_integral_determined     f has at most one integral
+#   complex_integral_sum, complex_integral_multiple, complex_integral_conj     the integrals of f + g, c f and conj(f)
+#   complex_integral_same_outside   functions that are equal outside of a null set have the same integral
+#
+# Letters in all definitions and theorems: I is an integral for the simple functions L on X, with real values (base.obt); rpart and ipart give the real and the
+# imaginary part, and join a number with given parts (HasRealParts, functional_analysis/complex_parts.obt).
+# Premises: excluded middle and the supremum law, as in integral_laws.obt.
+use "square_integrable.obt";
+use "../functional_analysis/complex_parts.obt";
+
+# the functions from X to the numbers of Z
+# Example: X = the real line, Z = the complex numbers and f(x) = x + i.
+abbrevType ComplexFun (Z : ComplexField) (X : (LargeType 0)) := (Pi (x : X) -> (rel (cf_ring Z))) ;
+
+# the integral of f is the number c: the real part of f has the integral rpart(c), and the imaginary part of f the integral ipart(c)
+# Example: if h is a real function with the integral 2, then (3 + i) h has the integral 6 + 2 i.
+# Counterexample: for the integral of bumps on the line, the constant function i has no integral c.
+abbrevFm ComplexIntegralIs (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (f : (ComplexFun Z X)) (c : (rel (cf_ring Z)))
+  :=
+  (Both (IntegralIs (cf_reals Z) X L I (fn (x : X) => (rpart (f x))) (rpart c))
+     (IntegralIs (cf_reals Z) X L I (fn (x : X) => (ipart (f x))) (ipart c))) ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) ;
+
+Schema complex_integral_exists (f : ComplexFun Z X)
+    (a : IsIntegrable (cf_reals Z) X L I (fn (x : X) => rpart (f x)))
+    (b : IsIntegrable (cf_reals Z) X L I (fn (x : X) => ipart (f x)))
+    : (Exists (c : rel (cf_ring Z)) * ComplexIntegralIs Z X L I rpart ipart f c) :=
+  (exists_elim
+    (A. a. (exists_elim
+        (B. b. (or_elim
+            (Forall (s t : rel (ring (cf_reals Z))) -> Id (rel (ring (cf_reals Z))) (ipart ((join s) t)) t)
+            (Forall (z : rel (cf_ring Z)) ->
+              Id (rel (ring (cf_reals Z))) (ipart z) (rzero (ring (cf_reals Z))))
+            (Exists (c : rel (cf_ring Z)) * ComplexIntegralIs Z X L I rpart ipart f c)
+            (h. (exists_intro
+                (c. ComplexIntegralIs Z X L I rpart ipart f c)
+                ((join A) B)
+                (both
+                  (IntegralIs (cf_reals Z) X L I (fn (x : X) => rpart (f x)) (rpart ((join A) B)))
+                  (IntegralIs (cf_reals Z) X L I (fn (x : X) => ipart (f x)) (ipart ((join A) B)))
+                  (transport (rel (ring (cf_reals Z)))
+                    (s. IntegralIs (cf_reals Z) X L I (fn (x : X) => rpart (f x)) s)
+                    A
+                    (rpart ((join A) B))
+                    (eq_sym (rel (ring (cf_reals Z))) (rpart ((join A) B)) A
+                      (join_real_part Z rpart ipart join p A B))
+                    a)
+                  (transport (rel (ring (cf_reals Z)))
+                    (s. IntegralIs (cf_reals Z) X L I (fn (x : X) => ipart (f x)) s)
+                    B
+                    (ipart ((join A) B))
+                    (eq_sym (rel (ring (cf_reals Z))) (ipart ((join A) B)) B ((h A) B))
+                    b))))
+            (h. (exists_intro
+                (c. ComplexIntegralIs Z X L I rpart ipart f c)
+                ((join A) B)
+                (both
+                  (IntegralIs (cf_reals Z) X L I (fn (x : X) => rpart (f x)) (rpart ((join A) B)))
+                  (IntegralIs (cf_reals Z) X L I (fn (x : X) => ipart (f x)) (ipart ((join A) B)))
+                  (transport (rel (ring (cf_reals Z)))
+                    (s. IntegralIs (cf_reals Z) X L I (fn (x : X) => rpart (f x)) s)
+                    A
+                    (rpart ((join A) B))
+                    (eq_sym (rel (ring (cf_reals Z))) (rpart ((join A) B)) A
+                      (join_real_part Z rpart ipart join p A B))
+                    a)
+                  (transport (rel (ring (cf_reals Z)))
+                    (s. IntegralIs (cf_reals Z) X L I (fn (x : X) => ipart (f x)) s)
+                    (rzero (ring (cf_reals Z)))
+                    (ipart ((join A) B))
+                    (eq_sym (rel (ring (cf_reals Z))) (ipart ((join A) B)) (rzero (ring (cf_reals Z)))
+                      (h ((join A) B)))
+                    (integral_is_same em (cf_reals Z) complete X L I w
+                      (fn (x : X) => rzero (ring (cf_reals Z)))
+                      (rzero (ring (cf_reals Z)))
+                      (integral_of_zero_function em (cf_reals Z) complete X L I w)
+                      (fn (x : X) => ipart (f x))
+                      (fn (x : X) =>
+                        (eq_sym (rel (ring (cf_reals Z))) ((fn (x : X) => ipart (f x)) x)
+                          ((fn (x : X) => rzero (ring (cf_reals Z))) x)
+                          (h (f x)))))))))
+            (join_imag_part Z rpart ipart join p)))
+        b))
+    a) ;
+Schema complex_integral_determined (f : ComplexFun Z X) (c : rel (cf_ring Z))
+    (a : ComplexIntegralIs Z X L I rpart ipart f c) (d : rel (cf_ring Z))
+    (b : ComplexIntegralIs Z X L I rpart ipart f d) : Id (rel (cf_ring Z)) c d :=
+  (parts_equal Z rpart ipart join p c d
+    (integral_determined em (cf_reals Z) complete X L I w (fn (x : X) => rpart (f x)) (rpart c) (rpart d)
+      (fst a)
+      (fst b))
+    (integral_determined em (cf_reals Z) complete X L I w (fn (x : X) => ipart (f x)) (ipart c) (ipart d)
+      (snd a)
+      (snd b))) ;
+Schema complex_integral_same_outside (T : (Pi (x : X) -> prop)) (null : IsNull (cf_reals Z) X L I T)
+    (f : ComplexFun Z X) (c : rel (cf_ring Z)) (a : ComplexIntegralIs Z X L I rpart ipart f c) (g : ComplexFun Z X)
+    (e : (Forall (x : X) (t : Not (T x)) -> Id (rel (cf_ring Z)) (f x) (g x)))
+    : ComplexIntegralIs Z X L I rpart ipart g c :=
+  (both
+    (IntegralIs (cf_reals Z) X L I (fn (x : X) => rpart (g x)) (rpart c))
+    (IntegralIs (cf_reals Z) X L I (fn (x : X) => ipart (g x)) (ipart c))
+    (integral_is_same_outside em (cf_reals Z) complete X L I w T null (fn (x : X) => rpart (f x)) (rpart c)
+      (fst a)
+      (fn (x : X) => rpart (g x))
+      (fn (x : X) (t : Not (T x)) =>
+        eq_map (rel (cf_ring Z)) (rel (ring (cf_reals Z))) (z. rpart z) (f x) (g x) ((e x) t)))
+    (integral_is_same_outside em (cf_reals Z) complete X L I w T null (fn (x : X) => ipart (f x)) (ipart c)
+      (snd a)
+      (fn (x : X) => ipart (g x))
+      (fn (x : X) (t : Not (T x)) =>
+        eq_map (rel (cf_ring Z)) (rel (ring (cf_reals Z))) (z. ipart z) (f x) (g x) ((e x) t)))) ;
+Schema complex_integral_same (f : ComplexFun Z X) (c : rel (cf_ring Z))
+    (a : ComplexIntegralIs Z X L I rpart ipart f c) (g : ComplexFun Z X)
+    (e : (Forall (x : X) -> Id (rel (cf_ring Z)) (f x) (g x))) : ComplexIntegralIs Z X L I rpart ipart g c :=
+  (both
+    (IntegralIs (cf_reals Z) X L I (fn (x : X) => rpart (g x)) (rpart c))
+    (IntegralIs (cf_reals Z) X L I (fn (x : X) => ipart (g x)) (ipart c))
+    (integral_is_same em (cf_reals Z) complete X L I w (fn (x : X) => rpart (f x)) (rpart c) (fst a)
+      (fn (x : X) => rpart (g x))
+      (fn (x : X) => eq_map (rel (cf_ring Z)) (rel (ring (cf_reals Z))) (z. rpart z) (f x) (g x) (e x)))
+    (integral_is_same em (cf_reals Z) complete X L I w (fn (x : X) => ipart (f x)) (ipart c) (snd a)
+      (fn (x : X) => ipart (g x))
+      (fn (x : X) => eq_map (rel (cf_ring Z)) (rel (ring (cf_reals Z))) (z. ipart z) (f x) (g x) (e x)))) ;
+Schema complex_integral_sum (f : ComplexFun Z X) (c : rel (cf_ring Z))
+    (a : ComplexIntegralIs Z X L I rpart ipart f c) (g : ComplexFun Z X) (d : rel (cf_ring Z))
+    (b : ComplexIntegralIs Z X L I rpart ipart g d)
+    : ComplexIntegralIs Z X L I rpart ipart (fn (x : X) => radd (cf_ring Z) (f x) (g x)) (radd (cf_ring Z) c d) :=
+  (both
+    (IntegralIs (cf_reals Z) X L I
+      (fn (x : X) => rpart ((fn (x : X) => radd (cf_ring Z) (f x) (g x)) x))
+      (rpart (radd (cf_ring Z) c d)))
+    (IntegralIs (cf_reals Z) X L I
+      (fn (x : X) => ipart ((fn (x : X) => radd (cf_ring Z) (f x) (g x)) x))
+      (ipart (radd (cf_ring Z) c d)))
+    (transport (rel (ring (cf_reals Z)))
+      (s. IntegralIs (cf_reals Z) X L I (fn (x : X) => rpart (radd (cf_ring Z) (f x) (g x))) s)
+      (radd (ring (cf_reals Z)) (rpart c) (rpart d))
+      (rpart (radd (cf_ring Z) c d))
+      (eq_sym (rel (ring (cf_reals Z))) (rpart (radd (cf_ring Z) c d))
+        (radd (ring (cf_reals Z)) (rpart c) (rpart d))
+        (sum_real_part Z rpart ipart join p c d))
+      (integral_is_same em (cf_reals Z) complete X L I w
+        (fn (x : X) =>
+          radd (ring (cf_reals Z)) ((fn (x : X) => rpart (f x)) x) ((fn (x : X) => rpart (g x)) x))
+        (radd (ring (cf_reals Z)) (rpart c) (rpart d))
+        (integral_is_sum em (cf_reals Z) complete X L I w (fn (x : X) => rpart (f x)) (rpart c) (fst a)
+          (fn (x : X) => rpart (g x))
+          (rpart d)
+          (fst b))
+        (fn (x : X) => rpart (radd (cf_ring Z) (f x) (g x)))
+        (fn (x : X) =>
+          (eq_sym (rel (ring (cf_reals Z)))
+            ((fn (x : X) => rpart (radd (cf_ring Z) (f x) (g x))) x)
+            ((fn (x : X) => radd (ring (cf_reals Z)) ((fn (x : X) => rpart (f x)) x) ((fn (x : X) => rpart (g x)) x))
+              x)
+            (sum_real_part Z rpart ipart join p (f x) (g x))))))
+    (transport (rel (ring (cf_reals Z)))
+      (s. IntegralIs (cf_reals Z) X L I (fn (x : X) => ipart (radd (cf_ring Z) (f x) (g x))) s)
+      (radd (ring (cf_reals Z)) (ipart c) (ipart d))
+      (ipart (radd (cf_ring Z) c d))
+      (eq_sym (rel (ring (cf_reals Z))) (ipart (radd (cf_ring Z) c d))
+        (radd (ring (cf_reals Z)) (ipart c) (ipart d))
+        (sum_imag_part Z rpart ipart join p c d))
+      (integral_is_same em (cf_reals Z) complete X L I w
+        (fn (x : X) =>
+          radd (ring (cf_reals Z)) ((fn (x : X) => ipart (f x)) x) ((fn (x : X) => ipart (g x)) x))
+        (radd (ring (cf_reals Z)) (ipart c) (ipart d))
+        (integral_is_sum em (cf_reals Z) complete X L I w (fn (x : X) => ipart (f x)) (ipart c) (snd a)
+          (fn (x : X) => ipart (g x))
+          (ipart d)
+          (snd b))
+        (fn (x : X) => ipart (radd (cf_ring Z) (f x) (g x)))
+        (fn (x : X) =>
+          (eq_sym (rel (ring (cf_reals Z)))
+            ((fn (x : X) => ipart (radd (cf_ring Z) (f x) (g x))) x)
+            ((fn (x : X) => radd (ring (cf_reals Z)) ((fn (x : X) => ipart (f x)) x) ((fn (x : X) => ipart (g x)) x))
+              x)
+            (sum_imag_part Z rpart ipart join p (f x) (g x))))))) ;
+Schema complex_integral_multiple (r : rel (cf_ring Z)) (f : ComplexFun Z X) (c : rel (cf_ring Z))
+    (a : ComplexIntegralIs Z X L I rpart ipart f c)
+    : ComplexIntegralIs Z X L I rpart ipart (fn (x : X) => rmul (cf_ring Z) r (f x)) (rmul (cf_ring Z) r c) :=
+  (both
+    (IntegralIs (cf_reals Z) X L I
+      (fn (x : X) => rpart ((fn (x : X) => rmul (cf_ring Z) r (f x)) x))
+      (rpart (rmul (cf_ring Z) r c)))
+    (IntegralIs (cf_reals Z) X L I
+      (fn (x : X) => ipart ((fn (x : X) => rmul (cf_ring Z) r (f x)) x))
+      (ipart (rmul (cf_ring Z) r c)))
+    (transport (rel (ring (cf_reals Z)))
+      (s. IntegralIs (cf_reals Z) X L I (fn (x : X) => rpart (rmul (cf_ring Z) r (f x))) s)
+      (rsub (ring (cf_reals Z))
+        (rmul (ring (cf_reals Z)) (rpart r) (rpart c))
+        (rmul (ring (cf_reals Z)) (ipart r) (ipart c)))
+      (rpart (rmul (cf_ring Z) r c))
+      (eq_sym (rel (ring (cf_reals Z))) (rpart (rmul (cf_ring Z) r c))
+        (rsub (ring (cf_reals Z))
+          (rmul (ring (cf_reals Z)) (rpart r) (rpart c))
+          (rmul (ring (cf_reals Z)) (ipart r) (ipart c)))
+        (times_real_part Z rpart ipart join p r c))
+      (integral_is_same em (cf_reals Z) complete X L I w
+        (fn (x : X) =>
+          (rsub (ring (cf_reals Z))
+            ((fn (x : X) => rmul (ring (cf_reals Z)) (rpart r) ((fn (x : X) => rpart (f x)) x)) x)
+            ((fn (x : X) => rmul (ring (cf_reals Z)) (ipart r) ((fn (x : X) => ipart (f x)) x)) x)))
+        (rsub (ring (cf_reals Z))
+          (rmul (ring (cf_reals Z)) (rpart r) (rpart c))
+          (rmul (ring (cf_reals Z)) (ipart r) (ipart c)))
+        (integral_is_difference em (cf_reals Z) complete X L I w
+          (fn (x : X) => rmul (ring (cf_reals Z)) (rpart r) ((fn (x : X) => rpart (f x)) x))
+          (rmul (ring (cf_reals Z)) (rpart r) (rpart c))
+          (integral_is_multiple em (cf_reals Z) complete X L I w (rpart r) (fn (x : X) => rpart (f x))
+            (rpart c)
+            (fst a))
+          (fn (x : X) => rmul (ring (cf_reals Z)) (ipart r) ((fn (x : X) => ipart (f x)) x))
+          (rmul (ring (cf_reals Z)) (ipart r) (ipart c))
+          (integral_is_multiple em (cf_reals Z) complete X L I w (ipart r) (fn (x : X) => ipart (f x))
+            (ipart c)
+            (snd a)))
+        (fn (x : X) => rpart (rmul (cf_ring Z) r (f x)))
+        (fn (x : X) =>
+          (eq_sym (rel (ring (cf_reals Z)))
+            ((fn (x : X) => rpart (rmul (cf_ring Z) r (f x))) x)
+            ((fn (x : X) =>
+                rsub (ring (cf_reals Z))
+                  ((fn (x : X) => rmul (ring (cf_reals Z)) (rpart r) ((fn (x : X) => rpart (f x)) x)) x)
+                  ((fn (x : X) => rmul (ring (cf_reals Z)) (ipart r) ((fn (x : X) => ipart (f x)) x)) x))
+              x)
+            (times_real_part Z rpart ipart join p r (f x))))))
+    (transport (rel (ring (cf_reals Z)))
+      (s. IntegralIs (cf_reals Z) X L I (fn (x : X) => ipart (rmul (cf_ring Z) r (f x))) s)
+      (radd (ring (cf_reals Z))
+        (rmul (ring (cf_reals Z)) (rpart r) (ipart c))
+        (rmul (ring (cf_reals Z)) (ipart r) (rpart c)))
+      (ipart (rmul (cf_ring Z) r c))
+      (eq_sym (rel (ring (cf_reals Z))) (ipart (rmul (cf_ring Z) r c))
+        (radd (ring (cf_reals Z))
+          (rmul (ring (cf_reals Z)) (rpart r) (ipart c))
+          (rmul (ring (cf_reals Z)) (ipart r) (rpart c)))
+        (times_imag_part Z rpart ipart join p r c))
+      (integral_is_same em (cf_reals Z) complete X L I w
+        (fn (x : X) =>
+          (radd (ring (cf_reals Z))
+            ((fn (x : X) => rmul (ring (cf_reals Z)) (rpart r) ((fn (x : X) => ipart (f x)) x)) x)
+            ((fn (x : X) => rmul (ring (cf_reals Z)) (ipart r) ((fn (x : X) => rpart (f x)) x)) x)))
+        (radd (ring (cf_reals Z))
+          (rmul (ring (cf_reals Z)) (rpart r) (ipart c))
+          (rmul (ring (cf_reals Z)) (ipart r) (rpart c)))
+        (integral_is_sum em (cf_reals Z) complete X L I w
+          (fn (x : X) => rmul (ring (cf_reals Z)) (rpart r) ((fn (x : X) => ipart (f x)) x))
+          (rmul (ring (cf_reals Z)) (rpart r) (ipart c))
+          (integral_is_multiple em (cf_reals Z) complete X L I w (rpart r) (fn (x : X) => ipart (f x))
+            (ipart c)
+            (snd a))
+          (fn (x : X) => rmul (ring (cf_reals Z)) (ipart r) ((fn (x : X) => rpart (f x)) x))
+          (rmul (ring (cf_reals Z)) (ipart r) (rpart c))
+          (integral_is_multiple em (cf_reals Z) complete X L I w (ipart r) (fn (x : X) => rpart (f x))
+            (rpart c)
+            (fst a)))
+        (fn (x : X) => ipart (rmul (cf_ring Z) r (f x)))
+        (fn (x : X) =>
+          (eq_sym (rel (ring (cf_reals Z)))
+            ((fn (x : X) => ipart (rmul (cf_ring Z) r (f x))) x)
+            ((fn (x : X) =>
+                radd (ring (cf_reals Z))
+                  ((fn (x : X) => rmul (ring (cf_reals Z)) (rpart r) ((fn (x : X) => ipart (f x)) x)) x)
+                  ((fn (x : X) => rmul (ring (cf_reals Z)) (ipart r) ((fn (x : X) => rpart (f x)) x)) x))
+              x)
+            (times_imag_part Z rpart ipart join p r (f x))))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema opposite_as_multiple (x : Scalar) : (-1) * x = -x :=
+  calc (-1) * x = -x by algebra ;
+
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) ;
+
+Schema complex_integral_conj (f : ComplexFun Z X) (c : rel (cf_ring Z))
+    (a : ComplexIntegralIs Z X L I rpart ipart f c)
+    : ComplexIntegralIs Z X L I rpart ipart (fn (x : X) => (cf_conj Z) (f x)) ((cf_conj Z) c) :=
+  (both
+    (IntegralIs (cf_reals Z) X L I
+      (fn (x : X) => rpart ((fn (x : X) => (cf_conj Z) (f x)) x))
+      (rpart ((cf_conj Z) c)))
+    (IntegralIs (cf_reals Z) X L I
+      (fn (x : X) => ipart ((fn (x : X) => (cf_conj Z) (f x)) x))
+      (ipart ((cf_conj Z) c)))
+    (transport (rel (ring (cf_reals Z)))
+      (s. IntegralIs (cf_reals Z) X L I (fn (x : X) => rpart ((cf_conj Z) (f x))) s)
+      (rpart c)
+      (rpart ((cf_conj Z) c))
+      (eq_sym (rel (ring (cf_reals Z))) (rpart ((cf_conj Z) c)) (rpart c)
+        (conj_real_part Z rpart ipart join p c))
+      (integral_is_same em (cf_reals Z) complete X L I w (fn (x : X) => rpart (f x)) (rpart c) (fst a)
+        (fn (x : X) => rpart ((cf_conj Z) (f x)))
+        (fn (x : X) =>
+          (eq_sym (rel (ring (cf_reals Z)))
+            ((fn (x : X) => rpart ((cf_conj Z) (f x))) x)
+            ((fn (x : X) => rpart (f x)) x)
+            (conj_real_part Z rpart ipart join p (f x))))))
+    (transport (rel (ring (cf_reals Z)))
+      (s. IntegralIs (cf_reals Z) X L I (fn (x : X) => ipart ((cf_conj Z) (f x))) s)
+      (rmul (ring (cf_reals Z)) (rneg (ring (cf_reals Z)) (rone (ring (cf_reals Z)))) (ipart c))
+      (ipart ((cf_conj Z) c))
+      (eq_trans (rel (ring (cf_reals Z)))
+        (rmul (ring (cf_reals Z)) (rneg (ring (cf_reals Z)) (rone (ring (cf_reals Z)))) (ipart c))
+        (rneg (ring (cf_reals Z)) (ipart c))
+        (ipart ((cf_conj Z) c))
+        (opposite_as_multiple (cf_reals Z) (ipart c))
+        (eq_sym (rel (ring (cf_reals Z))) (ipart ((cf_conj Z) c)) (rneg (ring (cf_reals Z)) (ipart c))
+          (conj_imag_part Z rpart ipart join p c)))
+      (integral_is_same em (cf_reals Z) complete X L I w
+        (fn (x : X) =>
+          (rmul (ring (cf_reals Z))
+            (rneg (ring (cf_reals Z)) (rone (ring (cf_reals Z))))
+            ((fn (x : X) => ipart (f x)) x)))
+        (rmul (ring (cf_reals Z)) (rneg (ring (cf_reals Z)) (rone (ring (cf_reals Z)))) (ipart c))
+        (integral_is_multiple em (cf_reals Z) complete X L I w
+          (rneg (ring (cf_reals Z)) (rone (ring (cf_reals Z))))
+          (fn (x : X) => ipart (f x))
+          (ipart c)
+          (snd a))
+        (fn (x : X) => ipart ((cf_conj Z) (f x)))
+        (fn (x : X) =>
+          (eq_trans (rel (ring (cf_reals Z)))
+            ((fn (x : X) => rmul (ring (cf_reals Z)) (rneg (ring (cf_reals Z)) (rone (ring (cf_reals Z)))) ((fn (x : X) => ipart (f x)) x))
+              x)
+            (rneg (ring (cf_reals Z)) (ipart (f x)))
+            ((fn (x : X) => ipart ((cf_conj Z) (f x))) x)
+            (opposite_as_multiple (cf_reals Z) (ipart (f x)))
+            (eq_sym (rel (ring (cf_reals Z)))
+              ((fn (x : X) => ipart ((cf_conj Z) (f x))) x)
+              (rneg (ring (cf_reals Z)) (ipart (f x)))
+              (conj_imag_part Z rpart ipart join p (f x)))))))) ;
+
+End ;

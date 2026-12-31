@@ -1,0 +1,126 @@
+# texts/functional_analysis/hilbert_basis.obt
+# Each orthonormal set of vectors is part of an orthonormal basis, by the lemma of Zorn.
+#
+# The basis may be uncountable, so it is a set of vectors and not a sequence. How to read the names (A, B, M are sets of vectors of E):
+#   IsOrthonormalSet B   the vectors of B have length 1, and two different ones are orthogonal
+#   IsBasisIn M B        B is an orthonormal set in M, and only 0 is a vector of M that is orthogonal to all of B
+# Proved:
+# - basis_extends: an orthonormal set A in a subspace M is part of some basis B in M;
+# - basis_spans: in a Hilbert space the finite combinations of a basis of the whole space are dense.
+#
+# [WHY] A maximal orthonormal set is a basis: a vector x of M orthogonal to all of it, divided by its length, could be added.
+use "compact_sum.obt";
+use "../common/zorn.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Set := (Subset (vectors E)) ;
+# Example: the set of (1, 0) and (0, 1) in R^2; also the empty set.
+# Counterexample: the set of (1, 0) and (1, 1) in R^2.
+abbrevFm IsOrthonormalSet (B : Set) := Both (Forall (x : Vec) (a : B x) -> sqnorm x =_R 1_R) (Forall (x y : Vec) (a : B x) (b : B y) (n : Not (x = y)) -> inner x y =_C 0_C) ;
+# Example: the unit vectors e(n) in l^2.
+# Counterexample: the e(n) without e(0) for M = l^2, as e(0) is orthogonal to all of them.
+abbrevFm IsBasisIn (M B : Set) := Both (IsOrthonormalSet E B) (Both (Forall (x : Vec) (a : B x) -> M x) (Forall (x : Vec) (a : M x) (o : (Forall (b : Vec) (c : B b) -> inner b x =_C 0_C)) -> x = 0)) ;
+# B is an orthonormal set between A and M.
+# Example: A the set of (1, 0) and B the set of (1, 0) and (0, 1) in M = R^2.
+# Counterexample: the same A and B the set of (0, 1).
+abbrevFm IsBetween (A M B : Set) := Both (IsOrthonormalSet E B) (Both (Forall (x : Vec) (a : A x) -> B x) (Forall (x : Vec) (a : B x) -> M x)) ;
+# Example: the set of (1, 0) lies in the set of (1, 0) and (0, 1).
+# Counterexample: the other way round.
+abbrevFm LiesIn (B D : Set) := (Forall (x : Vec) (a : B x) -> D x) ;
+# The union of A and of the sets in the family F.
+# Example: for A = the set of 1 and F the one set of 1 and 2: the set of 1 and 2.
+abbrevTerm unionWith (A : Set) (F : (Pi (B : Set) -> prop)) : Set := (fn (x : Vec) => Or (A x) (Exists (B : Set) * Both (F B) (B x))) ;
+
+Schema product_turned (x y : Vec) (h : inner x y =_C 0_C) : inner y x =_C 0_C := (calc inner y x =_C conj (inner x y) by ip_hermitian E y x =_C conj 0_C by h =_C 0_C by conj_nothing E) ;
+
+Schema multiple_orthogonal (c : Complex) (y x : Vec) (h : inner y x =_C 0_C) : inner y (c \Scaling x) =_C 0_C :=
+  (eq_trans Complex (inner y (c \Scaling x)) (c *_C inner y x) 0_C (ip_scale_right E c y x) (eq_trans Complex (c *_C inner y x) (c *_C 0_C) 0_C (eq_map Complex Complex (z. c *_C z) (inner y x) 0_C h) (ring_mul_zero (cf_ring (field_of E)) c))) ;
+
+Section (A M : Set) (F : (Pi (B : Set) -> prop)) (g : IsOrthonormalSet E A) (i : LiesIn E A M) (al : (Forall (B : Set) (f : F B) -> IsBetween E A M B))
+  (ch : (Forall (B D : Set) (f : F B) (f' : F D) -> Or (LiesIn E B D) (LiesIn E D B))) ;
+let Common := (fn (x y : Vec) => (Exists (D : Set) * Both (IsBetween E A M D) (Both (D x) (D y)))) ;
+Schema common_intro (x y : Vec) (D : Set) (b : IsBetween E A M D) (p : D x) (q : D y) : Common x y :=
+  (exists_intro (D. Both (IsBetween E A M D) (Both (D x) (D y))) D (both (IsBetween E A M D) (Both (D x) (D y)) b (both (D x) (D y) p q))) ;
+Schema first_between : IsBetween E A M A :=
+  (both (IsOrthonormalSet E A) (Both (LiesIn E A A) (LiesIn E A M)) g (both (LiesIn E A A) (LiesIn E A M) (fn (x : Vec) (a : A x) => a) i)) ;
+Schema common_of_members (x y : Vec) (B D : Set) (f : F B) (f' : F D) (p : B x) (q : D y) : Common x y :=
+  (or_elim (LiesIn E B D) (LiesIn E D B) (Common x y) (l. common_intro E A M F g i al ch x y D (al D f') (l x p) q) (l. common_intro E A M F g i al ch x y B (al B f) p (l y q)) (ch B D f f')) ;
+let U := (unionWith E A F) ;
+let Some := (fn (x : Vec) => (Exists (B : Set) * Both (F B) (B x))) ;
+Schema common_set (x y : Vec) (p : U x) (q : U y) : Common x y :=
+  (or_elim (A x) (Some x) (Common x y)
+    (a. or_elim (A y) (Some y) (Common x y) (b. common_intro E A M F g i al ch x y A (first_between E A M F g i al ch) a b)
+      (b. exists_elim (D. c. common_intro E A M F g i al ch x y D (al D (fst c)) ((fst (snd (al D (fst c)))) x a) (snd c)) b) q)
+    (a. exists_elim (B. c. or_elim (A y) (Some y) (Common x y) (b. common_intro E A M F g i al ch x y B (al B (fst c)) (snd c) ((fst (snd (al B (fst c)))) y b))
+      (b. exists_elim (D. d. common_of_members E A M F g i al ch x y B D (fst c) (fst d) (snd c) (snd d)) b) q) a) p) ;
+Schema union_orthonormal : IsOrthonormalSet E U :=
+  (both (Forall (x : Vec) (a : U x) -> sqnorm x =_R 1_R) (Forall (x y : Vec) (a : U x) (b : U y) (n : Not (x = y)) -> inner x y =_C 0_C)
+    (fn (x : Vec) (a : U x) => exists_elim (D. c. (fst (fst (fst c))) x (fst (snd c))) (common_set E A M F g i al ch x x a a))
+    (fn (x y : Vec) (a : U x) (b : U y) (n : Not (x = y)) => exists_elim (D. c. (snd (fst (fst c))) x y (fst (snd c)) (snd (snd c)) n) (common_set E A M F g i al ch x y a b))) ;
+Schema union_between : IsBetween E A M U :=
+  (both (IsOrthonormalSet E U) (Both (LiesIn E A U) (LiesIn E U M)) (union_orthonormal E A M F g i al ch)
+    (both (LiesIn E A U) (LiesIn E U M) (fn (x : Vec) (a : A x) => or_left (A x) (Some x) a)
+      (fn (x : Vec) (a : U x) => exists_elim (D. c. (snd (snd (fst c))) x (fst (snd c))) (common_set E A M F g i al ch x x a a)))) ;
+Schema member_in_union (B : Set) (f : F B) : LiesIn E B U := (fn (x : Vec) (a : B x) => or_right (A x) (Some x) (exists_intro (B. Both (F B) (B x)) B (both (F B) (B x) f a))) ;
+End ;
+
+# ---- one more vector ----
+Section (A M B : Set) (b : IsBetween E A M B) (u : Vec) (m : M u) (n : sqnorm u =_R 1_R) (o : (Forall (y : Vec) (c : B y) -> inner y u =_C 0_C)) ;
+let More := (fn (y : Vec) => Or (B y) (y = u)) ;
+Schema more_orthogonal (x y : Vec) (p : More x) (q : More y) (d : Not (x = y)) : inner x y =_C 0_C :=
+  (or_elim (B x) (x = u) (inner x y =_C 0_C)
+    (p. or_elim (B y) (y = u) (inner x y =_C 0_C) (q. (snd (fst b)) x y p q d) (q. eq_trans Complex (inner x y) (inner x u) 0_C (eq_map Vec Complex (z. inner x z) y u q) (o x p)) q)
+    (p. or_elim (B y) (y = u) (inner x y =_C 0_C) (q. product_turned E y x (eq_trans Complex (inner y x) (inner y u) 0_C (eq_map Vec Complex (z. inner y z) x u p) (o y q)))
+      (q. false_elim (inner x y =_C 0_C) (d (eq_trans Vec x u y p (eq_sym Vec y u q)))) q) p) ;
+Schema more_between : IsBetween E A M More :=
+  (both (IsOrthonormalSet E More) (Both (LiesIn E A More) (LiesIn E More M))
+    (both (Forall (x : Vec) (a : More x) -> sqnorm x =_R 1_R) (Forall (x y : Vec) (a : More x) (b : More y) (n : Not (x = y)) -> inner x y =_C 0_C)
+      (fn (x : Vec) (a : More x) => or_elim (B x) (x = u) (sqnorm x =_R 1_R) (c. (fst (fst b)) x c) (c. eq_trans Real (sqnorm x) (sqnorm u) 1_R (eq_map Vec Real (z. sqnorm z) x u c) n) a)
+      (fn (x y : Vec) (p : More x) (q : More y) (d : Not (x = y)) => more_orthogonal E A M B b u m n o x y p q d))
+    (both (LiesIn E A More) (LiesIn E More M) (fn (x : Vec) (a : A x) => or_left (B x) (x = u) ((fst (snd b)) x a))
+      (fn (x : Vec) (a : More x) => or_elim (B x) (x = u) (M x) (c. (snd (snd b)) x c) (c. transport Vec (z. M z) u x (eq_sym Vec x u c) m) a))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (zorn : ZornLaw (Subset (vectors E))) ;
+open inner_signs E ;
+let Set := (Subset (vectors E)) ;
+Section (sup : SupremumLaw Reals) (A M : Set) (s : SubspaceOf E M) (g : IsOrthonormalSet E A) (i : LiesIn E A M) ;
+let Good := (fn (B : Set) => IsBetween E A M B) ;
+let Below := (fn (B D : Set) => LiesIn E B D) ;
+Schema between_chains : ChainsBounded Set Good Below :=
+  (fn (F : (Pi (a : Set) -> prop)) (al : (Forall (a : Set) (c : F a) -> Good a)) (k : IsChain Set Below F) =>
+    exists_intro (b. Both (Good b) (Forall (a : Set) (h : F a) -> (Below a) b)) (unionWith E A F) (both (Good (unionWith E A F)) (Forall (a : Set) (h : F a) -> (Below a) (unionWith E A F))
+      (union_between E A M F g i al k) (fn (B : Set) (f : F B) => member_in_union E A M F g i al k B f))) ;
+Schema unit_not_orthogonal (u : Vec) (n : sqnorm u =_R 1_R) (o : inner u u =_C 0_C) : False :=
+  ((fone_ne_zero Reals) (eq_trans Real 1_R (sqnorm u) 0_R (eq_sym Real (sqnorm u) 1_R n) (eq_trans Real (sqnorm u) (sqnorm 0) 0_R (eq_map Vec Real (z. sqnorm z) u 0 (ip_definite E u o)) (square_zero E)))) ;
+Schema maximal_is_basis (B : Set) (m : IsMaximal Set Good Below B) : IsBasisIn E M B :=
+  proof
+    have rest : (Forall (x : Vec) (a : M x) (o : (Forall (b : Vec) (c : B b) -> inner b x =_C 0_C)) -> x = 0) by
+      (fn (x : Vec) (a : M x) (o : (Forall (b : Vec) (c : B b) -> inner b x =_C 0_C)) => by_contradiction em (x = 0) (d.
+        exists_elim (r. h. unit_not_orthogonal em E zorn sup A M s g i (complex r \Scaling x) (snd h)
+          (multiple_orthogonal E (complex r) (complex r \Scaling x) x (o (complex r \Scaling x) ((snd m) (fn (y : Vec) => Or (B y) (y = complex r \Scaling x))
+            (more_between E A M B (fst m) (complex r \Scaling x) (((snd (snd s)) (complex r)) x a) (snd h) (fn (y : Vec) (c : B y) => multiple_orthogonal E (complex r) y x (o y c)))
+            (fn (y : Vec) (c : B y) => or_left (B y) (y = complex r \Scaling x) c) (complex r \Scaling x) (or_right (B (complex r \Scaling x)) (complex r \Scaling x = complex r \Scaling x) (refl (complex r \Scaling x)))))))
+          (unit_multiple E sup x (fpos_of_nonneg Reals (sqnorm x) (square_nonneg E x) (fn (z : sqnorm x =_R 0_R) => d (square_definite E x z))))))
+    show IsBasisIn E M B by both (IsOrthonormalSet E B) (Both (LiesIn E B M) (Forall (x : Vec) (a : M x) (o : (Forall (b : Vec) (c : B b) -> inner b x =_C 0_C)) -> x = 0)) (fst (fst m))
+      (both (LiesIn E B M) (Forall (x : Vec) (a : M x) (o : (Forall (b : Vec) (c : B b) -> inner b x =_C 0_C)) -> x = 0) (snd (snd (fst m))) rest)
+  qed ;
+# See the head of the file.
+Schema basis_extends : (Exists (B : Set) * Both (IsBasisIn E M B) (LiesIn E A B)) :=
+  (exists_elim (B. m. exists_intro (B. Both (IsBasisIn E M B) (LiesIn E A B)) B (both (IsBasisIn E M B) (LiesIn E A B) (maximal_is_basis em E zorn sup A M s g i B m) (fst (snd (fst m)))))
+    (zorn Good Below (both (Forall (a : Set) -> (Below a) a) (Forall (a b c : Set) (h : (Below a) b) (k : (Below b) c) -> (Below a) c) (fn (B : Set) (x : Vec) (a : B x) => a) (fn (a b c : Set) (h : (Below a) b) (k : (Below b) c) (x : Vec) (p : a x) => k x (h x p)))
+      (between_chains em E zorn sup A M s g i))) ;
+End ;
+
+Section (h : HilbertSpace E) (B : Set) (b : IsBasisIn E (fn (x : Vec) => Id Vec x x) B) ;
+let Combinations := (Span (vectors E) C (scale_of E) B) ;
+Schema nothing_beside_basis (w : Vec) (o : (PerpOf E Combinations) w) : w = 0 :=
+  ((snd (snd b)) w (refl w) (fn (y : Vec) (c : B y) => product_turned E w y (o y (fn (N : Set) (s : SubspaceOf E N) (i : Included (vectors E) B N) => i y c)))) ;
+# See the head of the file.
+Schema basis_spans : IsDense E Combinations :=
+  (fn (v : Vec) => (snd (closure_double_perp em E h Combinations (span_subspace (vectors E) C (scale_of E) B))) v
+    (fn (w : Vec) (a : (PerpOf E Combinations) w) => eq_trans Complex (inner v w) (inner v 0) 0_C (eq_map Vec Complex (z. inner v z) w 0 (nothing_beside_basis em E zorn h B b w a)) (group_hom_zero (vectors E) C (r. inner v r) (r. u. ip_add_right E v r u)))) ;
+End ;
+End ;

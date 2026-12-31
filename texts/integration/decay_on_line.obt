@@ -1,0 +1,131 @@
+# texts/integration/decay_on_line.obt
+# The function e^(-|x|) is integrable on the line. Here d is a function with IsDecay K 1 d (scalar_decay.obt), so d(t) = e^(-t) for t >= 0; no exponential
+# function is needed.
+#
+#   decay_near                 |d(s) - d(t)| <= |s - t| for s, t >= 0
+#   decay_primitive            the integral of d from 0 to b is 1 - d(b)
+#   decay_half_below           a function below d(|u|) has on [0, r] and on [-r, 0] an integral of at most 1
+#   decay_abs_integrable       x -> d(|x|) is integrable on the line
+#
+# Proof: d(t) - d(s) + (t - s) d(s) = d(s) (d(t - s) - 1 + (t - s)), and IsDecay bounds this by (t - s)^2; so -d is a primitive of d on [0, b].
+# The cut-off versions of d(|x|) have integrals of at most 2 (integrable_growth.obt).
+# Premises: those of integrable_growth.obt, and the integral I of line_integral.obt.
+use "integrable_growth.obt";
+use "line_integral.obt";
+use "../functional_analysis/scalar_decay.obt";
+
+Section (K : OrderedField) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
+open normed_signs K ;
+let e0 := (fst (fst i)) ;
+let add := (snd (fst i)) ;
+let range := (fst (snd i)) ;
+let near1 := (fst (snd (snd i))) ;
+let near2 := (snd (snd (snd i))) ;
+Schema decay_nonneg (t : Scalar) (t0 : 0 <= t) : 0 <= d t := (fst (fst (range t t0))) ;
+Schema decay_le_one (t : Scalar) (t0 : 0 <= t) : d t <= 1 := (snd (range t t0)) ;
+Schema decay_step (s t : Scalar) (s0 : 0 <= s) (l : s <= t) : d t = d s * d (t - s) :=
+  (eq_trans Scalar (d t) (d (s + (t - s))) (d s * d (t - s)) (eq_map Scalar Scalar (z. d z) t (s + (t - s)) (calc t = s + (t - s) by algebra)) (add s (t - s) s0 (fsub_nonneg K s t l))) ;
+Schema decay_falls (s t : Scalar) (s0 : 0 <= s) (l : s <= t) : d t <= d s :=
+  (fle_eq K (d s * d (t - s)) (d t) (d s * 1) (d s) (eq_sym Scalar (d t) (d s * d (t - s)) (decay_step K d i s t s0 l)) (ring_one_right (ring K) (d s))
+    (fmul_le K (d (t - s)) 1 (d s) (decay_nonneg K d i s s0) (decay_le_one K d i (t - s) (fsub_nonneg K s t l)))) ;
+Schema product_at_most (a b c : Scalar) (a0 : 0 <= a) (a1 : a <= 1) (h : |b| <= c) : |a * b| <= c :=
+  (fle_trans K (|a * b|) (1 * |b|) c
+    (fle_eq K (a * |b|) (|a * b|) (1 * |b|) (1 * |b|)
+      (eq_sym Scalar (|a * b|) (a * |b|) (eq_trans Scalar (|a * b|) (|a| * |b|) (a * |b|) (fabs_mul K a b) (eq_map Scalar Scalar (z. z * |b|) (|a|) a (fabs_of_nonneg K a a0)))) (refl (1 * |b|))
+      (fmul_le_right K a 1 (|b|) (fabs_nonneg K b) a1))
+    (fle_eq K (|b|) (1 * |b|) c c (eq_sym Scalar (1 * |b|) (|b|) (rone_left (ring K) (|b|))) (refl c) h)) ;
+Schema decay_change (s t : Scalar) (s0 : 0 <= s) (l : s <= t) : |d t - d s| <= t - s :=
+  (fle_eq K (|d s * (d (t - s) - 1)|) (|d t - d s|) (t - s) (t - s)
+    (eq_map Scalar Scalar (z. |z|) (d s * (d (t - s) - 1)) (d t - d s)
+      (eq_trans Scalar (d s * (d (t - s) - 1)) (d s * d (t - s) - d s) (d t - d s) (calc d s * (d (t - s) - 1) = d s * d (t - s) - d s by algebra)
+        (eq_map Scalar Scalar (z. z - d s) (d s * d (t - s)) (d t) (eq_sym Scalar (d t) (d s * d (t - s)) (decay_step K d i s t s0 l)))))
+    (refl (t - s))
+    (product_at_most K d i (d s) (d (t - s) - 1) (t - s) (decay_nonneg K d i s s0) (decay_le_one K d i s s0)
+      (fle_eq K (|d (t - s) - 1|) (|d (t - s) - 1|) ((t - s) * 1) (t - s) (refl (|d (t - s) - 1|)) (ring_one_right (ring K) (t - s)) (near1 (t - s) (fsub_nonneg K s t l))))) ;
+Schema decay_near (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) : |d s - d t| <= |s - t| :=
+  (or_elim (s <= t) (t <= s) (|d s - d t| <= |s - t|)
+    (l. (fle_eq K (|d t - d s|) (|d s - d t|) (|t - s|) (|s - t|) (abs_swap K (d t) (d s)) (abs_swap K t s) (fle_trans K (|d t - d s|) (t - s) (|t - s|) (decay_change K d i s t s0 l) (fle_abs K (t - s)))))
+    (l. (fle_trans K (|d s - d t|) (s - t) (|s - t|) (decay_change K d i t s t0 l) (fle_abs K (s - t))))
+    (fle_total K s t)) ;
+
+# ---- the primitive -d ----
+Schema decay_velocity_at (s t : Scalar) (s0 : 0 <= s) (l : s <= t) : |(- d t) - (- d s) - (t - s) * d s| <= (t - s) * (1 * (t - s) + 0) :=
+  (fle_eq K (|d s * (- (d (t - s) - (1 - (t - s) * 1)))|) (|(- d t) - (- d s) - (t - s) * d s|) ((t - s) * ((t - s) * (1 * 1))) ((t - s) * (1 * (t - s) + 0))
+    (eq_map Scalar Scalar (z. |z|) (d s * (- (d (t - s) - (1 - (t - s) * 1)))) ((- d t) - (- d s) - (t - s) * d s)
+      (eq_trans Scalar (d s * (- (d (t - s) - (1 - (t - s) * 1)))) ((- (d s * d (t - s))) - (- d s) - (t - s) * d s) ((- d t) - (- d s) - (t - s) * d s)
+        (calc d s * (- (d (t - s) - (1 - (t - s) * 1))) = (- (d s * d (t - s))) - (- d s) - (t - s) * d s by algebra)
+        (eq_map Scalar Scalar (z. (- z) - (- d s) - (t - s) * d s) (d s * d (t - s)) (d t) (eq_sym Scalar (d t) (d s * d (t - s)) (decay_step K d i s t s0 l)))))
+    (calc (t - s) * ((t - s) * (1 * 1)) = (t - s) * (1 * (t - s) + 0) by algebra)
+    (product_at_most K d i (d s) (- (d (t - s) - (1 - (t - s) * 1))) ((t - s) * ((t - s) * (1 * 1))) (decay_nonneg K d i s s0) (decay_le_one K d i s s0)
+      (fle_eq K (|d (t - s) - (1 - (t - s) * 1)|) (| -(d (t - s) - (1 - (t - s) * 1))|) ((t - s) * ((t - s) * (1 * 1))) ((t - s) * ((t - s) * (1 * 1)))
+        (eq_sym Scalar (| -(d (t - s) - (1 - (t - s) * 1))|) (|d (t - s) - (1 - (t - s) * 1)|) (fabs_neg K (d (t - s) - (1 - (t - s) * 1)))) (refl ((t - s) * ((t - s) * (1 * 1))))
+        (near2 (t - s) (fsub_nonneg K s t l))))) ;
+Schema decay_primitive (b : Scalar) : (IsIntegral K d 0 b (1 - d b)) :=
+  (exists_intro (F. Both (IsPrimitive K d F 0 b) (1 - d b = F b - F 0)) (fn (t : Scalar) => - d t)
+    (both (IsPrimitive K d (fn (t : Scalar) => - d t) 0 b) (1 - d b = (- d b) - (- d 0))
+      (exists_intro (C. Both (0 <= C) (HasVelocity K (fieldNormed K) (fn (t : Scalar) => - d t) d 0 b C)) 1
+        (both (0 <= 1) (HasVelocity K (fieldNormed K) (fn (t : Scalar) => - d t) d 0 b 1) (fst (fzero_lt_one K))
+          (fn (s t : Scalar) (s0 : 0 <= s) (l : s <= t) (k : t <= b) => (decay_velocity_at K d i s t s0 l))))
+      (eq_trans Scalar (1 - d b) (d 0 - d b) ((- d b) - (- d 0)) (eq_map Scalar Scalar (z. z - d b) 1 (d 0) (eq_sym Scalar (d 0) 1 e0)) (calc d 0 - d b = (- d b) - (- d 0) by algebra)))) ;
+End ;
+
+# ---- the integral of a function below d(|u|) ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
+open normed_signs K ;
+Schema decay_total_le_one (b : Scalar) (b0 : 0 <= b) : 1 - d b <= 1 :=
+  (fle_eq K (1 + (- d b)) (1 - d b) (1 + 0) 1 (refl (1 - d b)) (calc 1 + 0 = 1 by algebra)
+    (fle_add_both K 1 1 (- d b) 0 (fle_refl K 1) (fle_eq K (- d b) (- d b) (- 0) 0 (refl (- d b)) (calc - 0 = 0 by algebra) (fle_neg K 0 (d b) (decay_nonneg K d i b b0))))) ;
+Schema decay_half_right (f : Path K (fieldNormed K)) (r J : Scalar) (r0 : 0 <= r) (h : (Forall (u : Scalar) (a : 0 <= u) (b : u <= r) -> f u <= d u)) (q : IsIntegral K f 0 r J) : J <= 1 :=
+  (fle_trans K J (1 - d r) 1 (integral_compare em K complete f d 0 r r0 h J (1 - d r) q (decay_primitive K d i r)) (decay_total_le_one em K complete d i r r0)) ;
+Schema decay_backwards (r : Scalar) : (IsIntegral K (fn (u : Scalar) => d (-u)) (-r) 0 (1 - d r)) :=
+  (transport Scalar (z. (IsIntegral K (fn (u : Scalar) => d (-u)) (-r) z (1 - d r))) (- 0) 0 (calc - 0 = 0 by algebra)
+    (integral_backwards K d 0 r 1 (fst (fzero_lt_one K))
+      (fn (s t : Scalar) (s0 : 0 <= s) (l : s <= t) (k : t <= r) => (fle_eq K (|d t - d s|) (|d t - d s|) (t - s) (1 * (t - s)) (refl (|d t - d s|)) (eq_sym Scalar (1 * (t - s)) (t - s) (rone_left (ring K) (t - s))) (decay_change K d i s t s0 l)))
+      (1 - d r) (decay_primitive K d i r))) ;
+Schema decay_half_left (f : Path K (fieldNormed K)) (r J : Scalar) (r0 : 0 <= r) (h : (Forall (u : Scalar) (a : -r <= u) (b : u <= 0) -> f u <= d (-u))) (q : IsIntegral K f (-r) 0 J) : J <= 1 :=
+  (fle_trans K J (1 - d r) 1
+    (integral_compare em K complete f (fn (u : Scalar) => d (-u)) (-r) 0 (fle_eq K (-r) (-r) (- 0) 0 (refl (-r)) (calc - 0 = 0 by algebra) (fle_neg K 0 r r0)) h J (1 - d r) q (decay_backwards em K complete d i r))
+    (decay_total_le_one em K complete d i r r0)) ;
+Schema decay_both_halves (f : Path K (fieldNormed K)) (r J : Scalar) (r0 : 0 <= r) (h : (Forall (u : Scalar) -> f u <= d (|u|))) (q : IsIntegral K f (-r) r J) : J <= 1 + 1 :=
+  (exists_elim (A. a. (exists_elim (B. b.
+      (fle_eq K (A + B) J (1 + 1) (1 + 1) (eq_sym Scalar J (A + B) (snd b)) (refl (1 + 1))
+        (fle_add_both K A 1 B 1
+          (decay_half_left em K complete d i f r A r0
+            (fn (u : Scalar) (l : -r <= u) (k : u <= 0) => (fle_eq K (f u) (f u) (d (|u|)) (d (-u)) (refl (f u)) (eq_map Scalar Scalar (z. d z) (|u|) (-u) (fabs_of_nonpos K u k)) (h u))) (fst (fst b)))
+          (decay_half_right em K complete d i f r B r0
+            (fn (u : Scalar) (l : 0 <= u) (k : u <= r) => (fle_eq K (f u) (f u) (d (|u|)) (d u) (refl (f u)) (eq_map Scalar Scalar (z. d z) (|u|) u (fabs_of_nonneg K u l)) (h u))) (snd (fst b)))))) a))
+    (integral_splits K f (-r) 0 r (fle_eq K (-r) (-r) (- 0) 0 (refl (-r)) (calc - 0 = 0 by algebra) (fle_neg K 0 r r0)) r0 J q)) ;
+
+# ---- x -> d(|x|) ----
+Schema decay_abs_slope : (BumpSlope K (fieldNormed K) (fn (x : Scalar) => d (|x|)) 1) :=
+  (fn (x y : Scalar) => (fle_trans K (|d (|x|) - d (|y|)|) (| |x| - |y| |) (1 * |x - y|) (decay_near K d i (|x|) (|y|) (fabs_nonneg K x) (fabs_nonneg K y))
+    (fle_eq K (| |x| - |y| |) (| |x| - |y| |) (|x - y|) (1 * |x - y|) (refl (| |x| - |y| |)) (eq_sym Scalar (1 * |x - y|) (|x - y|) (rone_left (ring K) (|x - y|))) (norm_moves_less K (fieldNormed K) x y)))) ;
+# e^(-c|s|) changes by at most c |s - t|
+Schema rate_size_slope (c : Scalar) (c0 : 0 <= c) : BumpSlope K (fieldNormed K) (fn (s : Scalar) => d (|c * s|)) c :=
+  (fn (s t : Scalar) => (fle_trans K (|d (|c * s|) - d (|c * t|)|) (1 * |c * s - c * t|) (c * |s - t|) ((decay_abs_slope em K complete d i) (c * s) (c * t))
+    (fle_of_eq K (1 * |c * s - c * t|) (c * |s - t|) (eq_trans Scalar (1 * |c * s - c * t|) (|c * s - c * t|) (c * |s - t|) (calc 1 * |c * s - c * t| = |c * s - c * t| by algebra)
+      (eq_trans Scalar (|c * s - c * t|) (|c * (s - t)|) (c * |s - t|) (eq_map Scalar Scalar (z. |z|) (c * s - c * t) (c * (s - t)) (calc c * s - c * t = c * (s - t) by algebra))
+        (eq_trans Scalar (|c * (s - t)|) (|c| * |s - t|) (c * |s - t|) (fabs_mul K c (s - t)) (eq_map Scalar Scalar (z. z * |s - t|) (|c|) c (fabs_of_nonneg K c c0)))))))) ;
+Schema decay_abs_bounded (x : Scalar) : |d (|x|)| <= 1 :=
+  (fle_eq K (d (|x|)) (|d (|x|)|) 1 1 (eq_sym Scalar (|d (|x|)|) (d (|x|)) (fabs_of_nonneg K (d (|x|)) (decay_nonneg K d i (|x|) (fabs_nonneg K x)))) (refl 1) (decay_le_one K d i (|x|) (fabs_nonneg K x))) ;
+Section (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let w := (line_integral_laws em K complete I v) ;
+let g := (fn (x : Scalar) => d (|x|)) ;
+Schema decay_cut_integral (n : Nat) : I (cutAt K (fieldNormed K) g n) <= 1 + 1 :=
+  ((fn (r0 : 0 <= (psum K (fn (i : Nat) => 1) n) + 1) =>
+    (decay_both_halves em K complete d i (cutAt K (fieldNormed K) g n) ((psum K (fn (i : Nat) => 1) n) + 1) (I (cutAt K (fieldNormed K) g n)) r0
+      (fn (u : Scalar) => (cuts_below K (fieldNormed K) g (fn (x : Scalar) => (decay_nonneg K d i (|x|) (fabs_nonneg K x))) n u))
+      ((v (cutAt K (fieldNormed K) g n) (cut_is_bump em K complete (fieldNormed K) I w cc g 1 (fst (fzero_lt_one K)) 1 (decay_abs_slope em K complete d i) (fn (x : Scalar) => (decay_abs_bounded em K complete d i x)) n))
+        (-((psum K (fn (i : Nat) => 1) n) + 1)) ((psum K (fn (i : Nat) => 1) n) + 1) (around_zero K ((psum K (fn (i : Nat) => 1) n) + 1) r0)
+        (fn (u : Scalar) (h : (Or (u < -((psum K (fn (i : Nat) => 1) n) + 1)) ((psum K (fn (i : Nat) => 1) n) + 1 < u))) =>
+          (eq_trans Scalar (d (|u|) * plateau K (fieldNormed K) (psum K (fn (i : Nat) => 1) n) u) (d (|u|) * 0) 0
+            (eq_map Scalar Scalar (z. d (|u|) * z) (plateau K (fieldNormed K) (psum K (fn (i : Nat) => 1) n) u) 0
+              ((plateau_vanishes K (fieldNormed K) (psum K (fn (i : Nat) => 1) n)) u (beyond_abs K ((psum K (fn (i : Nat) => 1) n) + 1) u h)))
+            (ring_mul_zero (ring K) (d (|u|))))))))
+    (fadd_nonneg K (psum K (fn (i : Nat) => 1) n) 1 (ones_nonneg K (fieldNormed K) n) (fst (fzero_lt_one K)))) ;
+Schema decay_abs_integrable : (Exists (J : Scalar) * (IntegralIs K Scalar Bump I (fn (x : Scalar) => d (|x|)) J)) :=
+  (integrable_by_cuts em K complete (fieldNormed K) I w cc g 1 (fst (fzero_lt_one K)) 1 (decay_abs_slope em K complete d i) (fn (x : Scalar) => (decay_abs_bounded em K complete d i x))
+    (fn (x : Scalar) => (decay_nonneg K d i (|x|) (fabs_nonneg K x))) (1 + 1) (fn (n : Nat) => (decay_cut_integral em K complete d i I v cc n))) ;
+End ;
+End ;

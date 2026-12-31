@@ -1,0 +1,241 @@
+# texts/schroedinger/orbit_closure.obt
+# Orbit closures and ergodic sets for an action T of the vectors of a normed space E on a type X with a distance d. This is the part without operators of
+# Proposition "Spectra of minimal and ergodic systems", chapter 6 of the author's thesis on Schroedinger operators (#19). The spectra: orbit_closure_spectrum.obt.
+#
+#   InOrbitClosure x y        each ball around y contains a point T(g, x)
+#   orbit_sequence            then d(y, T(g_k, x)) <= 1/(k + 1) for a sequence g_k
+#   potentials_tend           and v(T(u + g_k, x)) -> v(T(u, y)) for all u, if z -> v(T(u, z)) is continuous at y
+#   full_good_points          if the action is ergodic, the good points form a set of full measure
+#   good_in_support           a good point is in the support of the measure
+#   good_reaches_support      the orbit of a good point comes near to each point of the support
+#   ergodic_constant          so sets Sp x with Sp y contained in Sp x for y in the orbit closure of x are the same for all good points x: the union of Sp y over the support
+#
+# [WHY] No measure is needed, only the predicate "A has full measure" (IsFullness): it holds for the whole space, passes to larger sets and to countable intersections. For a probability
+# measure mu, mu(A) = 1 is such a predicate for the A that contain a measurable set of measure 1.
+# Compared with the thesis: X need not be compact, only separable (a sequence comes near to each point), and the union over the support needs no closure.
+# Premises: excluded middle, the law of the supremum (for 1/n -> 0), countable choice for orbit_sequence only.
+use "normalized_metric.obt";
+use "../functional_analysis/hilbert_space.obt";
+use "../integration/series.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Section (X : Large) (d : (Pi (x y : X) -> Scalar)) (T : (Pi (g : Vec E) (x : X) -> X)) ;
+
+# y is in the closure of the orbit of x.
+# Example: X = R, T(g, x) = x + g: this holds for all x and y.
+# Counterexample: X = R, T(g, x) = x: only for y with d(y, x) = 0.
+abbrevFm InOrbitClosure (x y : X) := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (g : Vec E) * (d y) ((T g) x) <= e)) ;
+
+# Each orbit is dense.
+# Example: X = the circle and T(g, x) = x turned by the angle g.
+# Counterexample: X = R, T(g, x) = e^g x: the orbit of 0 is 0 alone.
+abbrevFm HasDenseOrbits := (Forall (x y : X) -> InOrbitClosure K E X d T x y) ;
+
+# For each g the map T(g, .) is continuous.
+# Example: T(g, x) = x + g on R.
+# Counterexample: X = R, T(1, .) the map that exchanges 0 and 1 and keeps all other points.
+abbrevFm MovesContinuously := (Forall (g : Vec E) (x : X) (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (z : X) (n : (d x) z <= r) -> (d ((T g) x)) ((T g) z) <= e))) ;
+
+# For each u the function z -> v(T(u, z)) is continuous at y.
+# Example: v and T continuous.
+# Counterexample: X = R, T(u, z) = z + u, v(z) = 0 for z <= 0 and 1 for z > 0: at u = 0 it is not continuous at y = 0.
+abbrevFm SeenContinuouslyAt (v : (Pi (z : X) -> Scalar)) (y : X) := (Forall (u : Vec E) (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (z : X) (n : (d y) z <= r) -> |v ((T u) z) - v ((T u) y)| <= e))) ;
+
+# The set U contains with x its whole orbit.
+# Example: the numbers x > 0 for T(g, x) = e^g x on R.
+# Counterexample: the numbers x > 0 for T(g, x) = x + g.
+abbrevFm KeepsOrbits (U : (Pi (x : X) -> prop)) := (Forall (g : Vec E) (x : X) (h : U x) -> U ((T g) x)) ;
+
+Schema own_orbit (m : IsMetric K X d) (a : IsActionOf K E X T) (x : X) : InOrbitClosure K E X d T x x :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_intro (g. (d x) ((T g) x) <= e) 0_E
+    (fle_eq K 0 ((d x) ((T 0_E) x)) e e
+      (eq_sym Scalar ((d x) ((T 0_E) x)) 0 (eq_trans Scalar ((d x) ((T 0_E) x)) ((d x) x) 0 (eq_map X Scalar (z. (d x) z) ((T 0_E) x) x ((fst a) x)) ((fst m) x))) (refl e) (fst e0)))) ;
+# equal orbit closures: each point is in the orbit closure of the other
+Schema equal_closures (m : IsMetric K X d) (a : IsActionOf K E X T) (x y : X) (h : (Forall (z : X) (i : InOrbitClosure K E X d T y z) -> InOrbitClosure K E X d T x z)) : InOrbitClosure K E X d T x y :=
+  (h y (own_orbit K E X d T m a y)) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : NormedSpace K) (X : (LargeType 0)) (d : (Pi (x y : X) -> (rel (ring K)))) (T : (Pi (g : (el (vecs E))) (x : X) -> X)) (m : IsMetric K X d) (a : IsActionOf K E X T) ;
+open normed_signs K ;
+# d(y, T(g_k, x)) <= 1/(k + 1)
+Schema orbit_sequence (cv : CountableChoice (Vec E)) (x y : X) (h : InOrbitClosure K E X d T x y) : (Exists (g : (Pi (k : Nat) -> Vec E)) * (Forall (k : Nat) -> (d y) ((T (g k)) x) <= freciprocal K k)) :=
+  (cv (fn (k : Nat) (g : Vec E) => (d y) ((T g) x) <= freciprocal K k) (fn (k : Nat) => (h (freciprocal K k) (freciprocal_pos K k)))) ;
+Schema potentials_tend (v : (Pi (z : X) -> Scalar)) (x y : X) (c : SeenContinuouslyAt K E X d T v y) (g : (Pi (k : Nat) -> Vec E)) (l : (Forall (k : Nat) -> (d y) ((T (g k)) x) <= freciprocal K k)) (u : Vec E) :
+    TendsTo K (fn (k : Nat) => (v ((T (u +_E (g k))) x))) (v ((T u) y)) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim
+    (r. q. (exists_elim
+      (N. s. (exists_intro (N. (Forall (k : Nat) -> |v ((T (u +_E (g (nadd N k)))) x) - v ((T u) y)| <= e)) N
+        (fn (k : Nat) => (transport X (z. |v z - v ((T u) y)| <= e) ((T u) ((T (g (nadd N k))) x)) ((T (u +_E (g (nadd N k)))) x)
+          ((snd a) u (g (nadd N k)) x)
+          ((snd q) ((T (g (nadd N k))) x) (fle_trans K ((d y) ((T (g (nadd N k))) x)) (freciprocal K (nadd N k)) r (l (nadd N k)) (s k)))))))
+      (freciprocals_vanish em K complete r (fst q))))
+    (c u e e0))) ;
+End ;
+
+# ---- ergodic sets ----
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema half_of_less (q : Scalar) (q0 : 0 < q) : half * q < q :=
+  (flt_eq K (0 + half * q) (half * q) (half * q + half * q) q (calc 0 + half * q = half * q by algebra) (fhalf_sum K q) (flt_add K 0 (half * q) (half * q) (fhalf_of_pos K q q0))) ;
+Section (X : Large) (Full : (Pi (A : (Pi (x : X) -> prop)) -> prop)) ;
+# "Full A" behaves as "A has measure 1" does.
+# Example: A contains all but countably many points of X; or A contains a given point x0.
+# Counterexample: A is not empty: two such sets can have an empty intersection.
+abbrevFm IsFullness := (Both (Forall (A : (Pi (x : X) -> prop)) (h : (Forall (x : X) -> A x)) -> Full A)
+  (Both (Forall (A : (Pi (x : X) -> prop)) (B : (Pi (x : X) -> prop)) (i : (Forall (x : X) (h : A x) -> B x)) (h : Full A) -> Full B)
+    (Forall (A : (Pi (n : Nat) (x : X) -> prop)) (h : (Forall (n : Nat) -> Full (A n))) -> Full (fn (x : X) => (Forall (n : Nat) -> ((A n) x)))))) ;
+
+Section (d : (Pi (x y : X) -> Scalar)) (T : (Pi (g : Vec E) (x : X) -> X)) ;
+# An open set that contains the orbits of its points has full measure, or its complement has.
+# Example: Full A says that A contains the point x0.
+# Counterexample: X = R, T(g, x) = x, Full A says that A contains 0 and 1: the numbers x < 1/2.
+abbrevFm IsErgodic := (Forall (U : (Pi (x : X) -> prop)) (o : MetricOpen K X d U) (i : KeepsOrbits K E X d T U) -> (Or (Full U) (Full (fn (x : X) => (Not (U x)))))) ;
+End ;
+# y is in the support: no ball around y has measure 0.
+# Example: Full A says that A contains x0, and y = x0.
+# Counterexample: the same with d(y, x0) > 0.
+abbrevFm InSupport (d : (Pi (x y : X) -> Scalar)) (y : X) := (Forall (e : Scalar) (e0 : 0 < e) -> (Not (Full (fn (x : X) => (Not ((d y) x <= e)))))) ;
+# For almost all x: x is in the support, and the set Sp x is the union of the sets Sp y with y in the support.
+# Example: all Sp x are equal, and almost all x are in the support.
+# Counterexample: X has two points of measure 1/2 each, and Sp of these points are two different sets.
+abbrevFm IsUnionOverSupport (d : (Pi (x y : X) -> Scalar)) (P : Large) (Sp : (Pi (x : X) (z : P) -> prop)) :=
+  (Exists (A : (Pi (x : X) -> prop)) * Both (Full A) (Forall (x : X) (h : A x) -> Both (InSupport K E X Full d x)
+      (Forall (z : P) -> Both (Forall (j : Sp x z) -> (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) (Forall (j : (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) -> Sp x z)))) ;
+End ;
+Section (X : Large) (d : (Pi (x y : X) -> Scalar)) ;
+# The points a(k) come near to each point.
+# Example: a list of all rational numbers, in R.
+# Counterexample: a(k) = k in R.
+abbrevFm IsDenseList (b : (Pi (k : Nat) -> X)) := (Forall (x : X) (e : Scalar) (e0 : 0 < e) -> (Exists (k : Nat) * (d x) (b k) <= e)) ;
+# The balls d(a(k), x) < 1/(n + 1).
+# Example: a(0) = 0 in R, k = 0, n = 0: the numbers x with |x| < 1.
+# Counterexample: x = 1 in this example.
+abbrevFm InListedBall (b : (Pi (k : Nat) -> X)) (k n : Nat) (x : X) := (d (b k)) x < freciprocal K n ;
+# The orbit of x meets this ball.
+# Example: X = R and T(g, x) = x + g: this holds for all x.
+# Counterexample: X = R and T(g, x) = x: only for x in the ball.
+abbrevFm MeetsListedBall (T : (Pi (g : Vec E) (x : X) -> X)) (b : (Pi (k : Nat) -> X)) (k n : Nat) (x : X) := (Exists (g : Vec E) * InListedBall K E X d b k n ((T g) x)) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : NormedSpace K) (X : (LargeType 0)) (d : (Pi (x y : X) -> (rel (ring K)))) (T : (Pi (g : (el (vecs E))) (x : X) -> X)) (m : IsMetric K X d) (a : IsActionOf K E X T)
+  (b : (Pi (k : Nat) -> X)) (db : IsDenseList K E X d b) ;
+open normed_signs K ;
+# each ball around z contains a listed ball around z
+Schema listed_ball_inside (z : X) (e : Scalar) (e0 : 0 < e) : (Exists (k : Nat) * (Exists (n : Nat) * Both (InListedBall K E X d b k n z) (Forall (w : X) (h : InListedBall K E X d b k n w) -> (d z) w <= e))) :=
+  (exists_elim
+    (N. s. (exists_elim
+      (k. l. (exists_intro (k. (Exists (n : Nat) * Both (InListedBall K E X d b k n z) (Forall (w : X) (h : InListedBall K E X d b k n w) -> (d z) w <= e))) k
+        (exists_intro (n. Both (InListedBall K E X d b k n z) (Forall (w : X) (h : InListedBall K E X d b k n w) -> (d z) w <= e)) (nadd N zero)
+          (both (InListedBall K E X d b k (nadd N zero) z) (Forall (w : X) (h : InListedBall K E X d b k (nadd N zero) w) -> (d z) w <= e)
+            (fle_lt_trans K ((d (b k)) z) (half * freciprocal K (nadd N zero)) (freciprocal K (nadd N zero))
+              (fle_eq K ((d z) (b k)) ((d (b k)) z) (half * freciprocal K (nadd N zero)) (half * freciprocal K (nadd N zero)) ((fst (snd m)) z (b k)) (refl (half * freciprocal K (nadd N zero))) l)
+              (half_of_less K E (freciprocal K (nadd N zero)) (freciprocal_pos K (nadd N zero))))
+            (fn (w : X) (h : InListedBall K E X d b k (nadd N zero) w) =>
+              (fle_trans K ((d z) w) ((d z) (b k) + (d (b k)) w) e ((snd (snd m)) z (b k) w)
+                (fle_eq K ((d z) (b k) + (d (b k)) w) ((d z) (b k) + (d (b k)) w) (half * e + half * e) e (refl ((d z) (b k) + (d (b k)) w)) (fhalf_sum K e)
+                  (fle_add_both K ((d z) (b k)) (half * e) ((d (b k)) w) (half * e)
+                    (fle_trans K ((d z) (b k)) (half * freciprocal K (nadd N zero)) (half * e) l
+                      (fle_trans K (half * freciprocal K (nadd N zero)) (freciprocal K (nadd N zero)) (half * e) (fst (half_of_less K E (freciprocal K (nadd N zero)) (freciprocal_pos K (nadd N zero)))) (s zero)))
+                    (fle_trans K ((d (b k)) w) (freciprocal K (nadd N zero)) (half * e) (fst h) (s zero))))))))))
+      (db z (half * freciprocal K (nadd N zero)) (fhalf_of_pos K (freciprocal K (nadd N zero)) (freciprocal_pos K (nadd N zero))))))
+    (freciprocals_vanish em K complete (half * e) (fhalf_of_pos K e e0))) ;
+# a listed ball is open
+Schema listed_ball_open (k n : Nat) (y : X) (i : InListedBall K E X d b k n y) : (Exists (r : Scalar) * Both (0 < r) (Forall (z : X) (o : (d y) z <= r) -> InListedBall K E X d b k n z)) :=
+  (exists_intro (r. Both (0 < r) (Forall (z : X) (o : (d y) z <= r) -> InListedBall K E X d b k n z)) (half * (freciprocal K n - (d (b k)) y))
+    (both (0 < half * (freciprocal K n - (d (b k)) y)) (Forall (z : X) (o : (d y) z <= half * (freciprocal K n - (d (b k)) y)) -> InListedBall K E X d b k n z)
+      (fhalf_of_pos K (freciprocal K n - (d (b k)) y) (fsub_pos K ((d (b k)) y) (freciprocal K n) i))
+      (fn (z : X) (o : (d y) z <= half * (freciprocal K n - (d (b k)) y)) =>
+        (fle_lt_trans K ((d (b k)) z) ((d (b k)) y + (d y) z) (freciprocal K n) ((snd (snd m)) (b k) y z)
+          (fle_lt_trans K ((d (b k)) y + (d y) z) ((d (b k)) y + half * (freciprocal K n - (d (b k)) y)) (freciprocal K n)
+            (fle_add_both K ((d (b k)) y) ((d (b k)) y) ((d y) z) (half * (freciprocal K n - (d (b k)) y)) (fle_refl K ((d (b k)) y)) o)
+            (flt_eq K ((d (b k)) y + half * (freciprocal K n - (d (b k)) y)) ((d (b k)) y + half * (freciprocal K n - (d (b k)) y)) ((d (b k)) y + (freciprocal K n - (d (b k)) y)) (freciprocal K n)
+              (refl ((d (b k)) y + half * (freciprocal K n - (d (b k)) y))) (calc (d (b k)) y + (freciprocal K n + (-((d (b k)) y))) = freciprocal K n by algebra)
+              (flt_add_left K (half * (freciprocal K n - (d (b k)) y)) (freciprocal K n - (d (b k)) y) ((d (b k)) y)
+                (half_of_less K E (freciprocal K n - (d (b k)) y) (fsub_pos K ((d (b k)) y) (freciprocal K n) i))))))))) ;
+# the points whose orbit meets a listed ball form an open set that contains the orbits of its points
+Schema meeting_open (c : MovesContinuously K E X d T) (k n : Nat) : MetricOpen K X d (fn (x : X) => (MeetsListedBall K E X d T b k n x)) :=
+  (fn (x : X) (h : MeetsListedBall K E X d T b k n x) => (exists_elim
+    (g. i. (exists_elim
+      (e. s. (exists_elim
+        (r. q. (exists_intro (r. Both (0 < r) (Forall (z : X) (o : (d x) z <= r) -> MeetsListedBall K E X d T b k n z)) r
+          (both (0 < r) (Forall (z : X) (o : (d x) z <= r) -> MeetsListedBall K E X d T b k n z) (fst q)
+            (fn (z : X) (o : (d x) z <= r) => (exists_intro (g. InListedBall K E X d b k n ((T g) z)) g ((snd s) ((T g) z) ((snd q) z o)))))))
+        (c g x e (fst s))))
+      (listed_ball_open em K complete E X d T m a b db k n ((T g) x) i)))
+    h)) ;
+# a point of a listed ball: its orbit meets the ball
+Schema ball_meets (k n : Nat) (w : X) (i : InListedBall K E X d b k n w) : MeetsListedBall K E X d T b k n w :=
+  (exists_intro (g. InListedBall K E X d b k n ((T g) w)) 0_E (transport X (z. InListedBall K E X d b k n z) w ((T 0_E) w) (eq_sym X ((T 0_E) w) w ((fst a) w)) i)) ;
+Schema meeting_kept (k n : Nat) : KeepsOrbits K E X d T (fn (x : X) => (MeetsListedBall K E X d T b k n x)) :=
+  (fn (g : Vec E) (x : X) (h : MeetsListedBall K E X d T b k n x) => (exists_elim
+    (c. i. (exists_intro (c. InListedBall K E X d b k n ((T c) ((T g) x))) (c -_E g)
+      (transport X (z. InListedBall K E X d b k n z) ((T c) x) ((T (c -_E g)) ((T g) x))
+        (eq_sym X ((T (c -_E g)) ((T g) x)) ((T c) x) (eq_trans X ((T (c -_E g)) ((T g) x)) ((T ((c -_E g) +_E g)) x) ((T c) x) ((snd a) (c -_E g) g x) (eq_map (Vec E) X (c. (T c) x) ((c -_E g) +_E g) c (calc (c +_E (gneg (vecs E) g)) +_E g = c by algebra)))) i)))
+    h)) ;
+Section (Full : (Pi (A : (Pi (x : X) -> prop)) -> prop)) (f : IsFullness K E X Full) ;
+let Good x := (Both (Forall (k n : Nat) (h : Full (fn (x : X) => (MeetsListedBall K E X d T b k n x))) -> MeetsListedBall K E X d T b k n x) (Forall (k n : Nat) (h : Full (fn (x : X) => (Not (InListedBall K E X d b k n x)))) -> (Not (InListedBall K E X d b k n x)))) ;
+# almost each point is in all sets A(k, n) of full measure
+Schema almost_in_full (A : (Pi (k n : Nat) (x : X) -> prop)) : Full (fn (x : X) => (Forall (k n : Nat) (h : Full (A k n)) -> (A k n x))) :=
+  ((snd (snd f)) (fn (k : Nat) (x : X) => (Forall (n : Nat) (h : Full (A k n)) -> (A k n x)))
+    (fn (k : Nat) => ((snd (snd f)) (fn (n : Nat) (x : X) => (Forall (h : Full (A k n)) -> (A k n x)))
+      (fn (n : Nat) => (or_elim (Full (A k n)) (Not (Full (A k n))) (Full (fn (x : X) => (Forall (h : Full (A k n)) -> (A k n x))))
+        (l. ((fst (snd f)) (A k n) (fn (x : X) => (Forall (h : Full (A k n)) -> (A k n x))) (fn (x : X) (i : A k n x) (h : Full (A k n)) => i) l))
+        (l. ((fst f) (fn (x : X) => (Forall (h : Full (A k n)) -> (A k n x))) (fn (x : X) (h : Full (A k n)) => (false_elim (A k n x) (l h)))))
+        (em (Full (A k n)))))))) ;
+let Meets := (fn (k n : Nat) (x : X) => (MeetsListedBall K E X d T b k n x)) ;
+let Misses := (fn (k n : Nat) (x : X) => (Not (InListedBall K E X d b k n x))) ;
+# the good points: in all sets of full measure of these two kinds
+let Good x := (Both (Forall (k n : Nat) (h : Full (Meets k n)) -> (Meets k n x)) (Forall (k n : Nat) (h : Full (Misses k n)) -> (Misses k n x))) ;
+Schema full_both (A : (Pi (x : X) -> prop)) (B : (Pi (x : X) -> prop)) (h : Full A) (k : Full B) : Full (fn (x : X) => (Both (A x) (B x))) :=
+  ((fst (snd f)) (fn (x : X) => (Forall (n : Nat) -> (nat_rec (n. prop) (A x) (n. p. (B x)) n))) (fn (x : X) => (Both (A x) (B x)))
+    (fn (x : X) (i : (Forall (n : Nat) -> (nat_rec (n. prop) (A x) (n. p. (B x)) n))) => (both (A x) (B x) (i zero) (i (succ zero))))
+    ((snd (snd f)) (fn (n : Nat) (x : X) => (nat_rec (n. prop) (A x) (n. p. (B x)) n))
+      (fn (n : Nat) => (nat_rec (n. Full (fn (x : X) => (nat_rec (n. prop) (A x) (n. p. (B x)) n))) h (n. p. k) n)))) ;
+Schema full_good_points : Full (fn (x : X) => Good x) :=
+  (full_both em K complete E X d T m a b db Full f (fn (x : X) => (Forall (k n : Nat) (h : Full (Meets k n)) -> (Meets k n x))) (fn (x : X) => (Forall (k n : Nat) (h : Full (Misses k n)) -> (Misses k n x)))
+    (almost_in_full em K complete E X d T m a b db Full f Meets) (almost_in_full em K complete E X d T m a b db Full f Misses)) ;
+# a ball of measure 0 contains no good point
+Schema good_in_support (x : X) (h : Good x) : InSupport K E X Full d x :=
+  (fn (e : Scalar) (e0 : 0 < e) (l : Full (fn (w : X) => (Not ((d x) w <= e)))) => (exists_elim
+    (k. i. (exists_elim
+      (n. j. ((snd h) k n ((fst (snd f)) (fn (w : X) => (Not ((d x) w <= e))) (Misses k n) (fn (w : X) (o : (Not ((d x) w <= e))) (t : InListedBall K E X d b k n w) => (o ((snd j) w t))) l) (fst j)))
+      i))
+    (listed_ball_inside em K complete E X d T m a b db x e e0))) ;
+Section (c : MovesContinuously K E X d T) (g : IsErgodic K E X Full d T) ;
+# a listed ball around a point of the support is met by almost all orbits, because the action is ergodic
+Schema support_ball_met (y : X) (s : InSupport K E X Full d y) (k n : Nat) (i : InListedBall K E X d b k n y) : Full (fn (x : X) => (Meets k n x)) :=
+  (or_elim (Full (fn (x : X) => (Meets k n x))) (Full (fn (w : X) => (Not (Meets k n w)))) (Full (fn (x : X) => (Meets k n x)))
+    (l. l)
+    (l. (false_elim (Full (fn (x : X) => (Meets k n x))) (exists_elim
+      (r. q. (s r (fst q) ((fst (snd f)) (fn (w : X) => (Not (Meets k n w))) (fn (w : X) => (Not ((d y) w <= r)))
+        (fn (w : X) (o : (Not (Meets k n w))) (t : (d y) w <= r) => (o (ball_meets em K complete E X d T m a b db k n w ((snd q) w t)))) l)))
+      (listed_ball_open em K complete E X d T m a b db k n y i))))
+    (g (fn (x : X) => (Meets k n x)) (meeting_open em K complete E X d T m a b db c k n) (meeting_kept em K complete E X d T m a b db k n))) ;
+# the orbit of a good point comes near to each point of the support
+Schema good_reaches_support (x : X) (h : Good x) (y : X) (s : InSupport K E X Full d y) : InOrbitClosure K E X d T x y :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim
+    (k. i. (exists_elim
+      (n. j. (exists_elim (u. t. (exists_intro (u. (d y) ((T u) x) <= e) u ((snd j) ((T u) x) t)))
+        ((fst h) k n (support_ball_met em K complete E X d T m a b db Full f c g y s k n (fst j)))))
+      i))
+    (listed_ball_inside em K complete E X d T m a b db y e e0))) ;
+# Sets Sp x of points of a type P that grow along orbit closures: for almost all x the set Sp x is the union of all Sp y with y in the support.
+Schema ergodic_constant (P : Large) (Sp : (Pi (x : X) (z : P) -> prop)) (l : (Forall (x y : X) (i : InOrbitClosure K E X d T x y) (z : P) (j : Sp y z) -> Sp x z)) :
+    IsUnionOverSupport K E X Full d P Sp :=
+  (exists_intro (A. Both (Full A) (Forall (x : X) (h : A x) -> Both (InSupport K E X Full d x)
+      (Forall (z : P) -> Both (Forall (j : Sp x z) -> (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) (Forall (j : (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) -> Sp x z)))) (fn (x : X) => Good x)
+    (both (Full (fn (x : X) => Good x)) (Forall (x : X) (h : Good x) -> Both (InSupport K E X Full d x)
+      (Forall (z : P) -> Both (Forall (j : Sp x z) -> (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) (Forall (j : (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) -> Sp x z)))
+      (full_good_points em K complete E X d T m a b db Full f)
+      (fn (x : X) (h : Good x) => (both (InSupport K E X Full d x)
+        (Forall (z : P) -> Both (Forall (j : Sp x z) -> (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) (Forall (j : (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) -> Sp x z))
+        (good_in_support em K complete E X d T m a b db Full f x h)
+        (fn (z : P) => (both (Forall (j : Sp x z) -> (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) (Forall (j : (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) -> Sp x z)
+          (fn (j : Sp x z) => (exists_intro (y. Both (InSupport K E X Full d y) (Sp y z)) x (both (InSupport K E X Full d x) (Sp x z) (good_in_support em K complete E X d T m a b db Full f x h) j)))
+          (fn (j : (Exists (y : X) * Both (InSupport K E X Full d y) (Sp y z))) => (exists_elim (y. w. (l x y (good_reaches_support em K complete E X d T m a b db Full f c g x h y (fst w)) z (snd w))) j)))))))) ;
+End ;
+End ;
+End ;

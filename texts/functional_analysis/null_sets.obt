@@ -1,0 +1,78 @@
+# texts/functional_analysis/null_sets.obt
+# Sets whose projection is 0, for a projection valued measure on the Borel sets of the line: the union of countably many of them is one of them.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): a step to the support of the measure in Definition 1.16 and Corollary 1.20.
+#
+# How to read the names (Pr is a projection valued measure, Z(0), Z(1), ... are sets):
+#   IsNullSet Pr W     each projection of W is 0
+#   noneOf Z n         the numbers that are in none of Z(0), ..., Z(n)
+#   unionOfSets Z      the numbers r that are not in noneOf Z n for some n
+# Proved:
+# - outside_null_set, inside_whole_set: the complement of a set with the projection 0 has the projection 1, and the other way round;
+# - union_is_borel, union_is_null, union_contains, union_contained: unionOfSets Z is the union of the sets Z(n), and it is a Borel set with the projection 0 if each Z(n) is.
+#
+# [WHY] The union is taken in this form because the axioms of a measure speak of complements, common parts and growing unions.
+use "measure_family.obt";
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let RealSet := (Pi (r : Real) -> prop) ;
+let Ind W f := (IsIndicator em E sup cc un ur W f) ;
+let Relates := (Pi (W : RealSet) (Q : Op) -> prop) ;
+let Borel W := (IsLineBorel em E sup cc un ur W) ;
+Section (Z : (Pi (n : Nat) -> RealSet)) ;
+# See the head of the file.
+# Example: for Z(n) = {n}, noneOf Z 1 contains 2 and 1/2, and not 0 or 1.
+abbrevTerm noneOf (n : Nat) : RealSet := nat_rec (n. RealSet) (fn (r : Real) => Not ((Z zero) r)) (n. W. (fn (r : Real) => Both (W r) (Not ((Z (succ n)) r)))) n ;
+# See the head of the file.
+# Example: for Z(n) = {n} it is the set of the natural numbers.
+abbrevTerm unionOfSets : RealSet := (fn (r : Real) => (Exists (n : Nat) * Not ((noneOf em E sup cc un ur Z n) r))) ;
+let None n := (noneOf em E sup cc un ur Z n) ;
+Schema none_avoids (n : Nat) (r : Real) (k : (None n) r) : Not ((Z n) r) :=
+  (nat_rec (n. (Forall (k : (None n) r) -> Not ((Z n) r))) (fn (k : Not ((Z zero) r)) => k) (n. h. (fn (k : Both ((None n) r) (Not ((Z (succ n)) r))) => snd k)) n) k ;
+Schema none_from_all (r : Real) (h : (Forall (n : Nat) -> Not ((Z n) r))) (n : Nat) : (None n) r := (nat_rec (n. (None n) r) (h zero) (n. k. both ((None n) r) (Not ((Z (succ n)) r)) k (h (succ n))) n) ;
+Schema union_contains (n : Nat) (r : Real) (k : (Z n) r) : (unionOfSets em E sup cc un ur Z) r := (exists_intro (n. Not ((None n) r)) n (fn (l : (None n) r) => (none_avoids em E sup cc un ur Z n r l) k)) ;
+Schema union_contained (r : Real) (k : (unionOfSets em E sup cc un ur Z) r) : (Exists (n : Nat) * (Z n) r) :=
+  (by_contradiction em (Exists (n : Nat) * (Z n) r) (o. exists_elim (n. l. l (none_from_all em E sup cc un ur Z r (fn (n : Nat) => (fn (z : (Z n) r) => o (exists_intro (n. (Z n) r) n z))) n)) k)) ;
+Schema union_grows : AreGrowingSets em E sup cc un ur (fn (n : Nat) => (fn (r : Real) => Not ((None n) r))) := (fn (n : Nat) (r : Real) (k : Not ((None n) r)) => (fn (l : Both ((None n) r) (Not ((Z (succ n)) r))) => k (fst l))) ;
+Section (b : (Forall (n : Nat) -> Borel (Z n))) ;
+Schema none_is_borel (n : Nat) : Borel (None n) := (nat_rec (n. Borel (None n)) (line_complement em E sup cc un ur (Z zero) (b zero)) (n. h. line_common em E sup cc un ur (None n) (fn (r : Real) => Not ((Z (succ n)) r)) h (line_complement em E sup cc un ur (Z (succ n)) (b (succ n)))) n) ;
+Schema union_is_borel : Borel (unionOfSets em E sup cc un ur Z) := (line_union em E sup cc un ur (fn (n : Nat) => (fn (r : Real) => Not ((None n) r))) (fn (n : Nat) => line_complement em E sup cc un ur (None n) (none_is_borel em E sup cc un ur Z b n)) (union_grows em E sup cc un ur Z)) ;
+End ;
+End ;
+Section (Pr : Relates) ;
+# See the head of the file.
+# Example: E = C, Pr W Q says Q = 1 if W contains 2 and Q = 0 if not, and W = ]0, 1].
+# Counterexample: the same with W = ]0, 2].
+abbrevFm IsNullSet (W : RealSet) := (Forall (Q : Op) (q : (Pr W) Q) (x : Vec) -> Q x = 0) ;
+End ;
+Section (Pr : Relates) (m : IsLineMeasure em E sup cc un ur Pr) (co : CountableChoice Op) ;
+let exist := (fst m) ;
+let common := (fst (snd (snd m))) ;
+let outside := (fst (snd (snd (snd m)))) ;
+let same := (snd (snd (snd (snd (snd m))))) ;
+Schema same_projection (W : RealSet) (b : Borel W) (Q S : Op) (q : (Pr W) Q) (s : (Pr W) S) (x : Vec) : Q x = S x := (same W W b b (fn (r : Real) (k : W r) => k) (fn (r : Real) (k : W r) => k) Q S q s x) ;
+Schema outside_null_set (W : RealSet) (b : Borel W) (n : IsNullSet em E sup cc un ur Pr W) (Q : Op) (q : (Pr (fn (r : Real) => Not (W r))) Q) (x : Vec) : Q x = x :=
+  (exists_elim (S. s. eq_trans Vec (Q x) (vsub E x (S x)) x (same_projection em E sup cc un ur Pr m co (fn (r : Real) => Not (W r)) (line_complement em E sup cc un ur W b) Q (fn (x : Vec) => vsub E x (S x)) q (outside W b S s) x)
+    (eq_trans Vec (vsub E x (S x)) (vsub E x 0) x (eq_map Vec Vec (z. vsub E x z) (S x) 0 (n S s x)) (less_nothing E x))) (exist W b)) ;
+Schema inside_whole_set (W : RealSet) (b : Borel W) (n : (Forall (Q : Op) (q : (Pr W) Q) (x : Vec) -> Q x = x)) (Q : Op) (q : (Pr (fn (r : Real) => Not (W r))) Q) (x : Vec) : Q x = 0 :=
+  (exists_elim (S. s. eq_trans Vec (Q x) (vsub E x (S x)) 0 (same_projection em E sup cc un ur Pr m co (fn (r : Real) => Not (W r)) (line_complement em E sup cc un ur W b) Q (fn (x : Vec) => vsub E x (S x)) q (outside W b S s) x)
+    (eq_trans Vec (vsub E x (S x)) (vsub E x x) 0 (eq_map Vec Vec (z. vsub E x z) (S x) x (n S s x)) (nothing_left E x))) (exist W b)) ;
+Section (Z : (Pi (n : Nat) -> RealSet)) (b : (Forall (n : Nat) -> Borel (Z n))) (z : (Forall (n : Nat) -> IsNullSet em E sup cc un ur Pr (Z n))) ;
+let None n := (noneOf em E sup cc un ur Z n) ;
+let nb n := (none_is_borel em E sup cc un ur Z b n) ;
+let zc n := (line_complement em E sup cc un ur (Z n) (b n)) ;
+Schema none_has_everything (n : Nat) : (Forall (Q : Op) (q : (Pr (None n)) Q) (x : Vec) -> Q x = x) :=
+  (nat_rec (n. (Forall (Q : Op) (q : (Pr (None n)) Q) (x : Vec) -> Q x = x)) (fn (Q : Op) (q : (Pr (None zero)) Q) (x : Vec) => outside_null_set em E sup cc un ur Pr m co (Z zero) (b zero) (z zero) Q q x)
+    (n. h. (fn (Q : Op) (q : (Pr (None (succ n))) Q) (x : Vec) => exists_elim (S. s. exists_elim (J. j.
+      eq_trans Vec (Q x) (S (J x)) x (same_projection em E sup cc un ur Pr m co (None (succ n)) (nb (succ n)) Q (fn (x : Vec) => S (J x)) q (common (None n) (fn (r : Real) => Not ((Z (succ n)) r)) (nb n) (zc (succ n)) S J s j) x)
+        (eq_trans Vec (S (J x)) (J x) x (h S s (J x)) (outside_null_set em E sup cc un ur Pr m co (Z (succ n)) (b (succ n)) (z (succ n)) J j x)))
+      (exist (fn (r : Real) => Not ((Z (succ n)) r)) (zc (succ n)))) (exist (None n) (nb n)))) n) ;
+# See the head of the file.
+Schema union_is_null : IsNullSet em E sup cc un ur Pr (unionOfSets em E sup cc un ur Z) :=
+  (fn (S : Op) (s : (Pr (unionOfSets em E sup cc un ur Z)) S) (x : Vec) => union_drops em E sup cc un ur Pr m co (fn (n : Nat) => (fn (r : Real) => Not ((None n) r))) (fn (n : Nat) => line_complement em E sup cc un ur (None n) (nb n)) (union_grows em E sup cc un ur Z) S s x
+    (fn (n : Nat) (Q : Op) (q : (Pr (fn (r : Real) => Not ((None n) r))) Q) => inside_whole_set em E sup cc un ur Pr m co (None n) (nb n) (none_has_everything em E sup cc un ur Pr m co Z b z n) Q q x)) ;
+End ;
+End ;
+End ;

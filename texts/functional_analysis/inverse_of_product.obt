@@ -1,0 +1,38 @@
+# texts/functional_analysis/inverse_of_product.obt
+# The inverse of J J* is self-adjoint, for an injective bounded J with a dense range.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Lemma 2.30.
+#
+# How to read the names (J maps F to E, J' is its adjoint, from E to F):
+#   inverseOfProduct J J'   the pairs (x, y) with J (J' y) = x: the graph of the inverse of J J*
+# Proved: inverse_selfadjoint (the relation is self-adjoint), inverse_one_value (it is an operator) and inverse_dense (its domain is dense).
+#
+# [WHY] Every y is a value of the inverse, and a symmetric relation that takes every value is self-adjoint. So the notes' way through S + i is not needed, and neither
+# completeness nor a bound for the first statement.
+use "graph_projection.obt";
+use "adjoint_between_range.obt";
+
+Section (E : InnerProductSpace) (F : SpaceOver (field_of E)) (J' : MapInto E F) (J : MapFrom E F) (t : AdjointMap E F J' J) ;
+open inner_signs E ;
+# The pairs (x, y) with J (J* y) = x.
+# Example: for E = F = R and J x = 2 x it is x -> x/4.
+abbrevTerm inverseOfProduct : Relation E := (fn (x y : Vec) => J (J' y) = x) ;
+Schema product_moves (y y' : Vec) : inner (J (J' y)) y' =_C inner y (J (J' y')) :=
+  (eq_trans Complex (inner (J (J' y)) y') (ipOver E F (J' y) (J' y')) (inner y (J (J' y'))) (t (J' y) y') (adjoint_map_back E F J' J t (J' y') y)) ;
+Schema inverse_symmetric : SymmetricGraph E (inverseOfProduct E F J' J t) :=
+  (fn (x y : Vec) (g : J (J' y) = x) (x' y' : Vec) (g' : J (J' y') = x') => transport Vec (v. inner v y' =_C inner y x') (J (J' y)) x g (transport Vec (v. inner (J (J' y)) y' =_C inner y v) (J (J' y')) x' g' (product_moves E F J' J t y y'))) ;
+Schema inverse_selfadjoint : SelfAdjointGraph E (inverseOfProduct E F J' J t) :=
+  (selfadjoint_from_onto E (inverseOfProduct E F J' J t) (inverse_symmetric E F J' J t) (fn (y : Vec) => exists_intro (x. J (J' y) = x) (J (J' y)) (refl (J (J' y))))) ;
+Section (i : (Forall (a b : VectorOver E F) (e : J a = J b) -> Id (VectorOver E F) a b)) (l : LinearInto E F J') (d : IsDense E (MapRange E F J)) ;
+Schema product_injective (y y' : Vec) (e : J (J' y) = J (J' y')) : y = y' := (((dense_range_injective E F J' J t l d) y) y' (i (J' y) (J' y') e)) ;
+Schema inverse_one_value (x y y' : Vec) (g : (inverseOfProduct E F J' J t) x y) (g' : (inverseOfProduct E F J' J t) x y') : y = y' :=
+  (product_injective E F J' J t i l d y y' (eq_trans Vec (J (J' y)) x (J (J' y')) g (eq_sym Vec (J (J' y')) x g'))) ;
+Schema inverse_only_zero_perp (w : Vec) (a : (PerpOf E (DomainOf E (inverseOfProduct E F J' J t))) w) : w = 0 :=
+  proof
+    have g : (inverseOfProduct E F J' J t) 0 0 by fst (selfadjoint_graph_linear E (inverseOfProduct E F J' J t) (inverse_selfadjoint E F J' J t))
+    have k : (AdjointGraph E (inverseOfProduct E F J' J t)) 0 w by (fn (x y : Vec) (g : J (J' y) = x) => eq_trans Complex (inner 0 y) 0_C (inner w x) (inner_zero_left E y) (eq_sym Complex (inner w x) 0_C (a x (exists_intro (z. J (J' z) = x) y g))))
+    show w = 0 by inverse_one_value E F J' J t i l d 0 w 0 ((snd (inverse_selfadjoint E F J' J t)) 0 w k) g
+  qed ;
+Schema inverse_dense (em : ExcludedMiddle) (h : HilbertSpace E) : DenseDomain E (inverseOfProduct E F J' J t) :=
+  (domain_dense_from_perp em E h (inverseOfProduct E F J' J t) (selfadjoint_graph_linear E (inverseOfProduct E F J' J t) (inverse_selfadjoint E F J' J t)) (fn (w : Vec) (a : (PerpOf E (DomainOf E (inverseOfProduct E F J' J t))) w) => inverse_only_zero_perp E F J' J t i l d w a)) ;
+End ;
+End ;

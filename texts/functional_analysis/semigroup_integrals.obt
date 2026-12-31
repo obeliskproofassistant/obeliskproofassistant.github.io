@@ -1,0 +1,181 @@
+# texts/functional_analysis/semigroup_integrals.obt
+# The integrals of a strongly continuous semigroup T = e^(-tA) with |T(t)| <= M / d(t), d(t) = e^(-wt): they undo A, and the resolvents of A are integrals over all times.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Lemma 2.54 i), iv) and Proposition 2.62 ii), for real
+# numbers. The operator A here is minus the generator of the notes.
+#
+# How to read the names (G is the graph of A):
+#   IsCurveIntegral u 0 t v    v is the integral of u over [0, t] (curve_integral.obt)
+#   weightedFamily e d T       e(t) d(t) T(t); with d(t) = e^(-wt) and e(t) = e^(-mt) this is e^(-(w + m) t) T(t)
+#   IsLongIntegral u v         v is the integral of u over all times t >= 0: the integrals over [0, t] tend to v
+# Proved:
+# - integral_in_domain: the integral v of T(s) x over [0, t] is in the domain, and A v = x - T(t) x;
+# - integral_of_value: if y = A x, then x - T(t) x is the integral of T(s) y over [0, t];
+# - resolvent_integral: if A v + (w + m) v = x with m > 0, then v is the integral of e^(-(w + m) s) T(s) x over all s >= 0;
+# - resolvent_by_integral: for each x there is such a v.
+#
+# [WHY] The formula for the resolvent is integral_of_value for the semigroup e^(-(w + m) t) T(t): its generator is A + w + m, so the integral of its values at x over [0, t] is
+# v minus its value at v, and that value tends to 0. No integral over an infinite interval has to be shown to exist.
+# Premises: excluded middle and the supremum law; for the existence of integrals also completeness of E, countable choice and unique choice.
+use "growth_bound.obt" ;
+use "general_semigroup_laws.obt" ;
+use "hille_yosida_converse.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (T : TimeFamily K E) (l : FamilyLinear K E T) (s : IsSemigroup K E T) (c : StronglyContinuous K E T)
+    (M w : rel (ring K)) (M0 : flt K (rzero (ring K)) M) (d : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsDecay K w d) (b : (Forall (t : rel (ring K)) (t0 : fle K (rzero (ring K)) t) -> BoundedBy K E E (T t) (rmul (ring K) M (finv K (d t))))) ;
+open normed_signs K ;
+Schema time_bound_pos (t : Scalar) (t0 : 0 <= t) : 0 < M * inv (d t) := (fmul_pos K M (inv (d t)) M0 (finv_pos K (d t) (fst ((fst (snd i)) t t0)))) ;
+Schema times_bounded : EachBounded K E T := (fn (t : Scalar) (t0 : 0 <= t) => exists_intro (C. Both (0 < C) (BoundedBy K E E (T t) C)) (M * inv (d t)) (both (0 < M * inv (d t)) (BoundedBy K E E (T t) (M * inv (d t))) (time_bound_pos em K complete E T l s c M w M0 d i b t t0) (b t t0))) ;
+Schema orbit_is_continuous (x : Vec E) (u : Scalar) (u0 : 0 <= u) : CurveContinuous K E (fn (t : Scalar) => (T t) x) 0 u :=
+  (fn (r : Scalar) (r0 : 0 <= r) (ru : r <= u) (e : Scalar) (e0 : 0 < e) => exists_elim (p. k. exists_intro (p. Both (0 < p) (CurveNear K E (fn (t : Scalar) => (T t) x) 0 u r e p)) p
+      (both (0 < p) (CurveNear K E (fn (t : Scalar) => (T t) x) 0 u r e p) (fst k) (fn (v : Scalar) (v0 : 0 <= v) (vu : v <= u) (n : |v - r| < p) =>
+        or_elim (r <= v) (v <= r) (IsNear K E e ((T v) x) ((T r) x))
+          (o. (snd k) x r v r0 o vu (fle_trans K (v - r) (|v - r|) p (fle_abs K (v - r)) (fst n)) (near_itself K E p (fst (fst k)) x x (refl x)))
+          (o. near_flip K E e ((T r) x) ((T v) x) ((snd k) x v r v0 o ru
+            (calc r - v = - (v - r) by algebra <= |v - r| by fneg_le_abs K (v - r) <= p by fst n) (near_itself K E p (fst (fst k)) x x (refl x))))
+          (fle_total K r v)))) (jointly_continuous em K complete E T l s c M w M0 d i b x u u0 e e0)) ;
+# ---- A of an integral ----
+Schema integral_in_domain (B : IsBanach K E) (cc : CountableChoice (Path K E)) (us : UniqueChoice Scalar (Vec E)) (x v : Vec E) (t : Scalar) (t0 : 0 <= t) (h : IsCurveIntegral K E (fn (r : Scalar) => (T r) x) 0 t v)
+    : HasSlope0 K E T v (x -_E (T t) x) :=
+  proof
+    have t1 : t < t + 1 by fabove K t 1 (fzero_lt_one K)
+    obtain (F : Path K E) where f : IsOrbitPrimitive K E T x (t + 1) F by normal_primitive_exists em K E complete B cc us (fn (r : Scalar) => (T r) x) (t + 1) (fle_trans K 0 t (t + 1) t0 (fst t1)) (orbit_is_continuous em K complete E T l s c M w M0 d i b x (t + 1) (fle_trans K 0 t (t + 1) t0 (fst t1)))
+    have a : IsCurveIntegral K E (fn (r : Scalar) => (T r) x) 0 t (F t) by
+      (exists_intro (F'. Both (IsCurvePrimitive K E (fn (r : Scalar) => (T r) x) F' 0 t) (F t =_E F' t -_E F' 0)) F
+        (both (IsCurvePrimitive K E (fn (r : Scalar) => (T r) x) F 0 t) (F t =_E F t -_E F 0) (primitive_within K E (fn (r : Scalar) => (T r) x) F 0 (t + 1) 0 t (fle_refl K 0) (fst t1) (fst f))
+          (calc F t =_E F t -_E 0_E by algebra =_E F t -_E F 0 by sym snd f)))
+    have q : F t =_E v by curve_integral_unique em K E complete (fn (r : Scalar) => (T r) x) (fn (r : Scalar) => (T r) x) 0 t t0 (F t) v a h (fn (r : Scalar) (r0 : 0 <= r) (rt : r <= t) => refl ((T r) x))
+    show HasSlope0 K E T v (x -_E (T t) x) by transport (Vec E) (z. HasSlope0 K E T z (x -_E (T t) x)) (F t) v q (orbit_primitive_slope em K E complete T l s (times_bounded em K complete E T l s c M w M0 d i b) x (t + 1) F f t t0 t1)
+  qed ;
+# ---- the integral of T(s) A x ----
+Schema loss_through (p h : Scalar) (x y : Vec E) : (T p) x -_E (T p) (x -_E h y) =_E h \Scaling_E (T p) y :=
+  (calc (T p) x -_E (T p) (x -_E h y) =_E (T p) x -_E ((T p) x -_E (T p) (h y)) by linear_sub K E E (T p) (l p) x (h y) =_E (T p) (h y) by algebra =_E h \Scaling_E (T p) y by (snd (l p)) h y) ;
+Schema shares_undone (Q h e : Scalar) (Q0 : 0 < Q) : Q * (h * (inv Q * e)) = h * e := (calc Q * (h * (inv Q * e)) = Q * inv Q * (h * e) by algebra = 1 * (h * e) by finv_right K Q (fpos_ne_zero K Q Q0) = h * e by algebra) ;
+Schema moved_step_near (x y : Vec E) (p h Q e : Scalar) (Q0 : 0 < Q) (k : BoundedBy K E E (T p) Q) (n : IsNear K E (h * (inv Q * e)) ((T h) x) (x -_E h y)) : IsNear K E (h * e) ((T p) ((T h) x)) ((T p) (x -_E h y)) :=
+  (near_less K E (Q * (h * (inv Q * e))) (h * e) (fle_of_eq K (Q * (h * (inv Q * e))) (h * e) (shares_undone em K complete E T l s c M w M0 d i b Q h e Q0)) ((T p) ((T h) x)) ((T p) (x -_E h y))
+    (near_through K E (T p) (l p) Q (fst Q0) k (h * (inv Q * e)) ((T h) x) (x -_E h y) n)) ;
+Schema value_at_later_time (x : Vec E) (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) : (T p) ((T (q - p)) x) =_E (T q) x :=
+  (eq_trans (Vec E) ((T p) ((T (q - p)) x)) ((T (p + (q - p))) x) ((T q) x) (eq_sym (Vec E) ((T (p + (q - p))) x) ((T p) ((T (q - p)) x)) ((snd s) p (q - p) p0 (fsub_nonneg K p q pq) x)) (family_at K E T (p + (q - p)) q (calc p + (q - p) = q by algebra) x)) ;
+Schema loss_of_values (x a a' b' : Vec E) (e : a' =_E b') : a -_E a' =_E x -_E b' -_E (x -_E a) := (calc a -_E a' =_E a -_E b' by e =_E x -_E b' -_E (x -_E a) by algebra) ;
+Schema orbit_step_value (x y : Vec E) (r p q Q e : Scalar) (p0 : 0 <= p) (pq : p <= q) (Q0 : 0 < Q) (k : BoundedBy K E E (T p) Q) (n : IsNear K E ((q - p) * (inv Q * (half * e))) ((T (q - p)) x) (x -_E (q - p) \Scaling_E y))
+    (m : IsNear K E (half * e) ((T p) y) ((T r) y)) : IsNear K E ((q - p) * e) (x -_E (T q) x -_E (x -_E (T p) x)) ((q - p) \Scaling_E (T r) y) :=
+  (near_less K E (0 + (q - p) * (half * e) + (q - p) * (half * e)) ((q - p) * e)
+    (fle_of_eq K (0 + (q - p) * (half * e) + (q - p) * (half * e)) ((q - p) * e) (calc 0 + (q - p) * (half * e) + (q - p) * (half * e) = (q - p) * (half * e) + (q - p) * (half * e) by algebra = (q - p) * e by two_shares K E e (q - p)))
+    (x -_E (T q) x -_E (x -_E (T p) x)) ((q - p) \Scaling_E (T r) y)
+    (near_trans K E (0 + (q - p) * (half * e)) ((q - p) * (half * e)) (x -_E (T q) x -_E (x -_E (T p) x)) ((q - p) \Scaling_E (T p) y) ((q - p) \Scaling_E (T r) y)
+      (near_replaced K E (0 + (q - p) * (half * e)) ((T p) x -_E (T p) ((T (q - p)) x)) (x -_E (T q) x -_E (x -_E (T p) x)) ((T p) x -_E (T p) (x -_E (q - p) \Scaling_E y)) ((q - p) \Scaling_E (T p) y)
+        (loss_of_values em K complete E T l s c M w M0 d i b x ((T p) x) ((T p) ((T (q - p)) x)) ((T q) x) (value_at_later_time em K complete E T l s c M w M0 d i b x p q p0 pq)) (loss_through em K complete E T l s c M w M0 d i b p (q - p) x y)
+        (near_difference K E 0 ((q - p) * (half * e)) ((T p) x) ((T p) x) ((T p) ((T (q - p)) x)) ((T p) (x -_E (q - p) \Scaling_E y)) (near_itself K E 0 (fle_refl K 0) ((T p) x) ((T p) x) (refl ((T p) x)))
+          (moved_step_near em K complete E T l s c M w M0 d i b x y p (q - p) Q (half * e) Q0 k n)))
+      (near_scaled_number K E (q - p) (fsub_nonneg K p q pq) (half * e) ((T p) y) ((T r) y) m))) ;
+Schema both_near_step (p q r a : Scalar) (m : |p - r| < half * a) (n : |q - r| < half * a) : q - p <= a :=
+  (calc q - p = q - r + (- (p - r)) by algebra <= |q - r| + |p - r| by fle_add_both K (q - r) (|q - r|) (- (p - r)) (|p - r|) (fle_abs K (q - r)) (fneg_le_abs K (p - r))
+    <= half * a + half * a by fle_add_both K (|q - r|) (half * a) (|p - r|) (half * a) (fst n) (fst m) = a by fhalf_sum K a) ;
+Section (x y : Vec E) (Q u r e a a' p : Scalar) (Q0 : 0 < Q) (kq : (Forall (v : Scalar) (v0 : 0 <= v) (vu : v <= u) -> BoundedBy K E E (T v) Q)) (e0 : 0 < e)
+  (f : (Forall (h : Scalar) (h0 : 0 <= h) (k : h <= a) -> IsNear K E (h * (inv Q * (half * e))) ((T h) x) (x -_E h y))) (f' : CurveNear K E (fn (t : Scalar) => (T t) y) 0 u r (half * e) a') (p1 : p <= half * a) (p2 : p <= a') ;
+Schema value_slope_near : SlopeNear K E (fn (t : Scalar) => x -_E (T t) x) 0 u ((T r) y) e r p :=
+  (fn (v q : Scalar) (v0 : 0 <= v) (vq : v <= q) (qu : q <= u) (m : |v - r| < p) (n : |q - r| < p) =>
+    orbit_step_value em K complete E T l s c M w M0 d i b x y r v q Q e v0 vq Q0 (kq v v0 (fle_trans K v q u vq qu))
+      (f (q - v) (fsub_nonneg K v q vq) (both_near_step em K complete E T l s c M w M0 d i b v q r a (flt_le_trans K (|v - r|) p (half * a) m p1) (flt_le_trans K (|q - r|) p (half * a) n p1)))
+      (f' v v0 (fle_trans K v q u vq qu) (flt_le_trans K (|v - r|) p a' m p2))) ;
+End ;
+Schema value_primitive_by (x y : Vec E) (g : HasSlope0 K E T x y) (u : Scalar) (u0 : 0 <= u) (Q : Scalar) (Q0 : 0 < Q) (kq : (Forall (v : Scalar) (v0 : 0 <= v) (vu : v <= u) -> BoundedBy K E E (T v) Q)) : IsCurvePrimitive K E (fn (t : Scalar) => (T t) y) (fn (t : Scalar) => x -_E (T t) x) 0 u :=
+  (fn (r : Scalar) (r0 : 0 <= r) (ru : r <= u) (e : Scalar) (e0 : 0 < e) => exists_elim (a. f. exists_elim (a'. f'. exists_elim (p. k. exists_intro (p. Both (0 < p) (SlopeNear K E (fn (t : Scalar) => x -_E (T t) x) 0 u ((T r) y) e r p)) p
+        (both (0 < p) (SlopeNear K E (fn (t : Scalar) => x -_E (T t) x) 0 u ((T r) y) e r p) (fst k) (value_slope_near em K complete E T l s c M w M0 d i b x y Q u r e a a' p Q0 kq e0 (snd f) (snd f') (fst (snd k)) (snd (snd k)))))
+      (smaller_above K (half * a) a' 0 (fhalf_of_pos K a (fst f)) (fst f'))) ((orbit_is_continuous em K complete E T l s c M w M0 d i b y u u0) r r0 ru (half * e) (fhalf_of_pos K e e0)))
+    (g (inv Q * (half * e)) (fmul_pos K (inv Q) (half * e) (finv_pos K Q Q0) (fhalf_of_pos K e e0)))) ;
+Schema value_primitive (x y : Vec E) (g : HasSlope0 K E T x y) (u : Scalar) (u0 : 0 <= u) : IsCurvePrimitive K E (fn (t : Scalar) => (T t) y) (fn (t : Scalar) => x -_E (T t) x) 0 u :=
+  (value_primitive_by em K complete E T l s c M w M0 d i b x y g u u0 (M * inv (d u)) (time_bound_pos em K complete E T l s c M w M0 d i b u u0) (fn (v : Scalar) (v0 : 0 <= v) (vu : v <= u) => one_bound em K complete E T l s c M w M0 d i b v u v0 vu)) ;
+Schema integral_of_value (x y : Vec E) (g : HasSlope0 K E T x y) (t : Scalar) (t0 : 0 <= t) : IsCurveIntegral K E (fn (r : Scalar) => (T r) y) 0 t (x -_E (T t) x) :=
+  (exists_intro (F. Both (IsCurvePrimitive K E (fn (r : Scalar) => (T r) y) F 0 t) (x -_E (T t) x =_E F t -_E F 0)) (fn (r : Scalar) => x -_E (T r) x)
+    (both (IsCurvePrimitive K E (fn (r : Scalar) => (T r) y) (fn (r : Scalar) => x -_E (T r) x) 0 t) (x -_E (T t) x =_E x -_E (T t) x -_E (x -_E (T 0) x)) (value_primitive em K complete E T l s c M w M0 d i b x y g t t0)
+      (calc x -_E (T t) x =_E x -_E (T t) x -_E (x -_E x) by algebra =_E x -_E (T t) x -_E (x -_E (T 0) x) by eq_map (Vec E) (Vec E) (z. x -_E (T t) x -_E (x -_E z)) x ((T 0) x) (eq_sym (Vec E) ((T 0) x) x ((fst s) x)) at x -_E (T t) x -_E (x -_E x)))) ;
+End ;
+
+# ---- e^(-mt) tends to 0 ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (m : rel (ring K)) (m0 : flt K (rzero (ring K)) m) (e : (Pi (t : rel (ring K)) -> rel (ring K))) (j : IsDecay K m e) ;
+open normed_signs K ;
+let q := (1 - half + half * half) ;
+Schema later_is_smaller (a t : Scalar) (a0 : 0 <= a) (h : a <= t) : e t <= e a :=
+  (calc e t = e (a + (t - a)) by eq_map Scalar Scalar (r. e r) t (a + (t - a)) (calc t = a + (t - a) by algebra) at e t = e a * e (t - a) by (snd (fst j)) a (t - a) a0 (fsub_nonneg K a t h)
+    <= e a * 1 by fmul_le K (e (t - a)) 1 (e a) (fst (fst ((fst (snd j)) a a0))) (snd ((fst (snd j)) (t - a) (fsub_nonneg K a t h))) = e a by algebra) ;
+Schema half_step_product : inv m * half * m = half := (calc inv m * half * m = inv m * m * half by algebra = 1 * half by finv_left K m (fpos_ne_zero K m m0) = half by algebra) ;
+Schema small_from (a p : Scalar) (a0 : 0 <= a) (h : e a <= p) : (Exists (a : Scalar) * Both (0 <= a) (Forall (t : Scalar) (h : a <= t) -> e t <= p)) :=
+  (exists_intro (a. Both (0 <= a) (Forall (t : Scalar) (h : a <= t) -> e t <= p)) a (both (0 <= a) (Forall (t : Scalar) (h : a <= t) -> e t <= p) a0 (fn (t : Scalar) (k : a <= t) => fle_trans K (e t) (e a) p (later_is_smaller em K complete m m0 e j a t a0 k) h))) ;
+Schema half_step_nonneg : 0 <= inv m * half := (fst (fmul_pos K (inv m) half (finv_pos K m m0) (fhalf_pos K))) ;
+Schema decay_vanishes (p : Scalar) (p0 : 0 < p) : (Exists (a : Scalar) * Both (0 <= a) (Forall (t : Scalar) (h : a <= t) -> e t <= p)) :=
+  (exists_elim (n. k. small_from em K complete m m0 e j (fnat K n * (inv m * half)) p (fmul_nonneg K (fnat K n) (inv m * half) (natural_nonneg em K complete n) (half_step_nonneg em K complete m m0 e j))
+      (fle_trans K (e (fnat K n * (inv m * half))) (powered K q 1 n) p (decay_power em K complete m e j (inv m * half) (half_step_nonneg em K complete m m0 e j) (decay_at_half em K complete m e j (inv m * half) (half_step_nonneg em K complete m m0 e j) (half_step_product em K complete m m0 e j)) n) k))
+    (powered_small em K complete q (decay_ratio_factor em K complete) 1 (fst (fzero_lt_one K)) p p0)) ;
+End ;
+
+# ---- the resolvent as an integral over all times ----
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+# The integrals of u over [0, t] tend to v for t to infinity.
+# Example: u(s) = e^(-s) on R and v = 1.
+# Counterexample: u(s) = 1, for each v.
+abbrevFm IsLongIntegral (u : Path K E) (v : Vec E) :=
+  (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (a : Scalar) * Both (0 <= a) (Forall (t : Scalar) (h : a <= t) -> (Exists (x : Vec E) * Both (IsCurveIntegral K E u 0 t x) (IsNear K E e x v))))) ;
+# Example: T(t) x = e^t x on R, d(t) = e^(-t) and e(t) = e^(-2t): e^(-2t) x.
+abbrevTerm weightedFamily (e d : (Pi (t : Scalar) -> Scalar)) (T : TimeFamily K E) : TimeFamily K E := (timesNumbers K E e (timesNumbers K E d T)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (G(x : el (vecs E))(y : el (vecs E)) : prop) (M : rel (ring K)) (M0 : flt K (rzero (ring K)) M) (w : rel (ring K)) (w0 : fle K (rzero (ring K)) w) (d : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsDecay K w d)
+    (T : TimeFamily K E) (g : IsGeneralSemigroup K E (x. y. G x y) M d T) (m : rel (ring K)) (m0 : flt K (rzero (ring K)) m) (e : (Pi (t : rel (ring K)) -> rel (ring K))) (j : IsDecay K m e) ;
+open normed_signs K ;
+let Weighted := (weightedFamily K E e d T) ;
+Schema damped_twice_linear : FamilyLinear K E Weighted := (times_numbers_linear K E e (timesNumbers K E d T) (times_numbers_linear K E d T (fst g))) ;
+Schema weighted_semigroup : IsSemigroup K E Weighted :=
+  (times_numbers_semigroup K E e (fst (fst j)) (snd (fst j)) (timesNumbers K E d T) (times_numbers_linear K E d T (fst g)) (times_numbers_semigroup K E d (fst (fst i)) (snd (fst i)) T (fst g) (fst (snd g)))) ;
+Schema weighted_continuous : StronglyContinuous K E Weighted :=
+  (continuous_multiplied K E m (fst m0) e j (timesNumbers K E d T) (continuous_multiplied K E w w0 d i T (fst (snd (snd (snd g)))))) ;
+Schema weighted_slope (v z : Vec E) (h : G v z) : HasSlope0 K E Weighted v (z +_E w v +_E m v) :=
+  (slope_multiplied K E m (fst m0) e j (timesNumbers K E d T) v (z +_E w v) (slope_multiplied K E w w0 d i T v z ((fst (snd (snd (snd (snd g))))) v z h))) ;
+Schema weighted_small (t : Scalar) (t0 : 0 <= t) (x : Vec E) : |Weighted t x|_E <= e t * (M * |x|_E) :=
+  (multiple_below K E (e t) (fst (fst ((fst (snd j)) t t0))) (d t \Scaling_E (T t) x) (M * |x|_E)
+    (calc |d t \Scaling_E (T t) x|_E <= d t * (M * inv (d t) * |x|_E) by multiple_below K E (d t) (fst (fst ((fst (snd i)) t t0))) ((T t) x) (M * inv (d t) * |x|_E) ((fst (snd (snd g))) t t0 x)
+      = d t * inv (d t) * (M * |x|_E) by algebra = 1 * (M * |x|_E) by finv_right K (d t) (fpos_ne_zero K (d t) (fst ((fst (snd i)) t t0))) = M * |x|_E by algebra)) ;
+Schema decay_below_inverse (t : Scalar) (t0 : 0 <= t) : e t <= inv (e t) :=
+  (at_most_inverse_of em K complete (e t) (e t) (fst ((fst (snd j)) t t0)) (calc e t * e t <= e t * 1 by fmul_le K (e t) 1 (e t) (fst (fst ((fst (snd j)) t t0))) (snd ((fst (snd j)) t t0)) = e t by algebra <= 1 by snd ((fst (snd j)) t t0))) ;
+Schema damped_twice_bounded (t : Scalar) (t0 : 0 <= t) : BoundedBy K E E (Weighted t) (M * inv (e t)) :=
+  (fn (x : Vec E) => calc |Weighted t x|_E <= e t * (M * |x|_E) by weighted_small em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j t t0 x
+    <= inv (e t) * (M * |x|_E) by fmul_le_right K (e t) (inv (e t)) (M * |x|_E) (fmul_nonneg K M (|x|_E) (fst M0) (norm_nonneg K E x)) (decay_below_inverse em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j t t0) = M * inv (e t) * |x|_E by algebra) ;
+Schema damped_twice_integral (v z : Vec E) (h : G v z) (t : Scalar) (t0 : 0 <= t) : IsCurveIntegral K E (fn (r : Scalar) => Weighted r (z +_E w v +_E m v)) 0 t (v -_E Weighted t v) :=
+  (integral_of_value em K complete E Weighted (damped_twice_linear em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j) (weighted_semigroup em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j) (weighted_continuous em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j) M m M0 e j (fn (r : Scalar) (r0 : 0 <= r) => damped_twice_bounded em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j r r0) v (z +_E w v +_E m v) (weighted_slope em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j v z h) t t0) ;
+Schema weighted_vanishes (v : Vec E) (p : Scalar) (p0 : 0 < p) : (Exists (a : Scalar) * Both (0 <= a) (Forall (t : Scalar) (h : a <= t) -> |Weighted t v|_E <= p)) :=
+  proof
+    obtain (r : Scalar) where r0 : 0 < r and k : M * |v|_E * r <= p by short_enough K (M * |v|_E) (fmul_nonneg K M (|v|_E) (fst M0) (norm_nonneg K E v)) p p0
+    obtain (a : Scalar) where a0 : 0 <= a and f : (Forall (t : Scalar) (h : a <= t) -> e t <= r) by decay_vanishes em K complete m m0 e j r r0
+    show (Exists (a : Scalar) * Both (0 <= a) (Forall (t : Scalar) (h : a <= t) -> |Weighted t v|_E <= p)) with a by
+      (both (0 <= a) (Forall (t : Scalar) (h : a <= t) -> |Weighted t v|_E <= p) a0 (fn (t : Scalar) (h : a <= t) =>
+        calc |Weighted t v|_E <= e t * (M * |v|_E) by weighted_small em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j t (fle_trans K 0 a t a0 h) v <= r * (M * |v|_E) by fmul_le_right K (e t) r (M * |v|_E) (fmul_nonneg K M (|v|_E) (fst M0) (norm_nonneg K E v)) (f t h)
+          = M * |v|_E * r by algebra <= p by k))
+  qed ;
+Schema near_after_loss (v u : Vec E) (p : Scalar) (h : |u|_E <= p) : IsNear K E p (v -_E u) v :=
+  (calc |v -_E u -_E v|_E = | -_E u|_E by norm_eq K E (v -_E u -_E v) (-_E u) (calc v -_E u -_E v =_E -_E u by algebra) at |v -_E u -_E v|_E = |u|_E by norm_neg K E u at | -_E u|_E <= p by h) ;
+Schema resolvent_integral (v z : Vec E) (h : G v z) : IsLongIntegral K E (fn (r : Scalar) => Weighted r (z +_E w v +_E m v)) v :=
+  (fn (p : Scalar) (p0 : 0 < p) => exists_elim (a. f. exists_intro (a. Both (0 <= a) (Forall (t : Scalar) (h : a <= t) -> (Exists (x : Vec E) * Both (IsCurveIntegral K E (fn (r : Scalar) => Weighted r (z +_E w v +_E m v)) 0 t x) (IsNear K E p x v)))) a
+      (both (0 <= a) (Forall (t : Scalar) (h : a <= t) -> (Exists (x : Vec E) * Both (IsCurveIntegral K E (fn (r : Scalar) => Weighted r (z +_E w v +_E m v)) 0 t x) (IsNear K E p x v))) (fst f)
+        (fn (t : Scalar) (k : a <= t) => exists_intro (x. Both (IsCurveIntegral K E (fn (r : Scalar) => Weighted r (z +_E w v +_E m v)) 0 t x) (IsNear K E p x v)) (v -_E Weighted t v)
+          (both (IsCurveIntegral K E (fn (r : Scalar) => Weighted r (z +_E w v +_E m v)) 0 t (v -_E Weighted t v)) (IsNear K E p (v -_E Weighted t v) v) (damped_twice_integral em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j v z h t (fle_trans K 0 a t (fst f) k)) (near_after_loss em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j v (Weighted t v) p ((snd f) t k))))))
+    (weighted_vanishes em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j v p p0)) ;
+# ---- the integral over all times solves A v + (w + m) v = x ----
+Schema share_of_step (v y : Vec E) (x : Vec E) (h : v +_E inv m \Scaling_E y =_E inv m \Scaling_E x) : y +_E m v =_E x :=
+  (calc y +_E m v =_E m v +_E y by algebra =_E m v +_E m \Scaling_E (inv m \Scaling_E y) by sym numbers_cancel K E m m0 y at y =_E m \Scaling_E (v +_E inv m \Scaling_E y) by sym scaled_add K E m v (inv m \Scaling_E y)
+    =_E m \Scaling_E (inv m \Scaling_E x) by h =_E x by numbers_cancel K E m m0 x) ;
+# v = v(x) solves A v + (w + m) v = x, and it is the integral of e^(-(w + m) t) T(t) x over all times.
+# Example: A x = -x on R, T(t) x = e^t x, w = 1 and m = 1: v = x, as the integral of e^(-t) x is x.
+# Counterexample: the same with v = 2 x.
+abbrevFm IsResolventIntegral (x v : Vec E) := (Both (Exists (z : Vec E) * Both (G v z) (z +_E w v +_E m v =_E x)) (IsLongIntegral K E (fn (t : Scalar) => Weighted t x) v)) ;
+Schema resolvent_from_step (x v y : Vec E) (h : (raisedGraph K E (x. y. G x y) w) v y) (k : v +_E inv m \Scaling_E y =_E inv m \Scaling_E x) : IsResolventIntegral em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j x v :=
+  proof
+    have o : y -_E w v +_E w v +_E m v =_E x by (calc y -_E w v +_E w v +_E m v =_E y +_E m v by algebra =_E x by share_of_step em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j v y x k)
+    show Both (Exists (z : Vec E) * Both (G v z) (z +_E w v +_E m v =_E x)) (IsLongIntegral K E (fn (t : Scalar) => Weighted t x) v)
+      by (exists_intro (z. Both (G v z) (z +_E w v +_E m v =_E x)) (y -_E w v) (both (G v (y -_E w v)) (y -_E w v +_E w v +_E m v =_E x) h o))
+      and (transport (Vec E) (r. IsLongIntegral K E (fn (t : Scalar) => Weighted t r) v) (y -_E w v +_E w v +_E m v) x o (resolvent_integral em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j v (y -_E w v) h))
+  qed ;
+Schema resolvent_by_integral (B : IsBanach K E) (cc : CountableChoice (Path K E)) (uc : UniqueChoice (Sigma (t : Scalar) * Vec E) (Vec E)) (uf : UniqueChoice (Vec E) Scalar) (x : Vec E) : (Exists (v : Vec E) * IsResolventIntegral em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j x v) :=
+  (exists_elim (J. p. exists_elim (y. q. exists_intro (v. IsResolventIntegral em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j x v) ((J (inv m)) (inv m \Scaling_E x)) (resolvent_from_step em K complete E (x. y. G x y) M M0 w w0 d i T g m m0 e j x ((J (inv m)) (inv m \Scaling_E x)) y (fst q) (snd q)))
+      ((fst ((fst (snd (snd p))) (inv m) (finv_pos K m m0))) (inv m \Scaling_E x)))
+    (snd (steps_from_semigroup em K E complete B cc uc uf (x. y. G x y) M M0 w w0 d i (exists_intro (T. IsGeneralSemigroup K E (x. y. G x y) M d T) T g)))) ;
+End ;

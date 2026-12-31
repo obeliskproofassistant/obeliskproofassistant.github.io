@@ -1,0 +1,230 @@
+# Bounded sets of K^n have cluster points: the theorem of Bolzano and Weierstrass, for families of sets instead of sequences.
+#
+#   IsBoundedFamily S r     the sets S(e), for e > 0, are not empty, lie in the ball |x| <= r, and get smaller with e
+#   ClustersAt S x          each set S(e) has points as near to x as one likes
+#   AlwaysClusters E        each such family in E has a point x with ClustersAt
+#
+# Main statement:
+#   clusters_power          AlwaysClusters holds for K^n
+#
+# [WHY] Families and not sequences: the sets of points that come within e of an infimum are such a family, and no sequence has to be chosen from them.
+# Premises: excluded middle, the supremum law.
+use "map_pair.obt";
+use "integral.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# Example: S(e) = the x on R with 0 < x < e, and r = 1 for the sets with e <= 1.
+# Counterexample: S(e) = the x with 1/x < e, x > 0: these sets are not bounded.
+abbrevFm IsBoundedFamily (S : (Pi (e : Scalar) (x : Vec E) -> prop)) (r : Scalar) :=
+  (Both (Forall (e d : Scalar) (l : e <= d) (x : Vec E) (h : (S e) x) -> (S d) x)
+    (Both (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (x : Vec E) * (S e) x))
+      (Forall (e : Scalar) (e0 : 0 < e) (x : Vec E) (h : (S e) x) -> |x|_E <= r))) ;
+# Example: S(e) = the x on R with 0 < x < e, at x = 0.
+# Counterexample: The same family at x = 1.
+abbrevFm ClustersAt (S : (Pi (e : Scalar) (x : Vec E) -> prop)) (x : Vec E) :=
+  (Forall (e : Scalar) (e0 : 0 < e) (d : Scalar) (d0 : 0 < d) -> (Exists (y : Vec E) * Both ((S e) y) (|y -_E x|_E < d))) ;
+# Example: E = R^n.
+# Counterexample: the space l^2, with S(e) the unit vectors of the standard basis whose number is greater than 1/e.
+abbrevFm AlwaysClusters :=
+  (Forall (S : (Pi (e : Scalar) (x : Vec E) -> prop)) (r : Scalar) (h : IsBoundedFamily K E S r) -> (Exists (x : Vec E) * ClustersAt K E S x)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- numbers ----
+
+# t is a lower bound of one of the sets S(e).
+# Example: S(e) = the x with 0 < x < e: the numbers t <= 0.
+abbrevFm BelowSome (S : (Pi (e : Scalar) (x : Scalar) -> prop)) (t : Scalar) :=
+  (Exists (e : Scalar) * Both (0 < e) (Forall (y : Scalar) (h : (S e) y) -> t <= y)) ;
+Schema lower_end (y r : Scalar) (h : |y| <= r) : Both (-r <= y) (y <= r) :=
+  (both (-r <= y) (y <= r)
+    (fle_eq K (-r) (-r) (-(-y)) y (refl (-r)) (double_negative K y) (fle_neg K (-y) r (fle_trans K (-y) (|y|) r (fneg_le_abs K y) h)))
+    (fle_trans K y (|y|) r (fle_abs K y) h)) ;
+Schema above_near_supremum (T : (Pi (t : Scalar) -> prop)) (x : Scalar) (h : IsSupremum K (t. T t) x) (d : Scalar) (d0 : 0 < d)
+    : (Exists (t : Scalar) * Both (T t) (x - d < t)) :=
+  (or_elim (Exists (t : Scalar) * Both (T t) (x - d < t)) (Not (Exists (t : Scalar) * Both (T t) (x - d < t)))
+    (Exists (t : Scalar) * Both (T t) (x - d < t))
+    (y. y)
+    (n. (false_elim (Exists (t : Scalar) * Both (T t) (x - d < t))
+        (flt_not_le K (x - d) x (fbelow K x d d0)
+          (((snd h) (x - d))
+            (fn (t : Scalar) (k : T t) =>
+              (fle_of_not_lt K t (x - d) (fn (l : x - d < t) => (n (exists_intro (t. Both (T t) (x - d < t)) t (both (T t) (x - d < t) k l))))))))))
+    (em (Exists (t : Scalar) * Both (T t) (x - d < t)))) ;
+Schema member_below (S : (Pi (e : Scalar) (x : Scalar) -> prop)) (x : Scalar) (h : IsSupremum K (t. BelowSome em K S t) x) (d : Scalar)
+    (d0 : 0 < d) (e : Scalar) (e0 : 0 < e) : (Exists (y : Scalar) * Both ((S e) y) (y < x + d)) :=
+  (or_elim (Exists (y : Scalar) * Both ((S e) y) (y < x + d)) (Not (Exists (y : Scalar) * Both ((S e) y) (y < x + d)))
+    (Exists (y : Scalar) * Both ((S e) y) (y < x + d))
+    (y. y)
+    (n. (false_elim (Exists (y : Scalar) * Both ((S e) y) (y < x + d))
+        (flt_not_le K x (x + d) (flt_eq K (x + 0) x (x + d) (x + d) (group_zero_right Group x) (refl (x + d)) (flt_add_left K 0 d x d0))
+          (((fst h) (x + d))
+            (exists_intro (e. Both (0 < e) (Forall (y : Scalar) (h : (S e) y) -> x + d <= y)) e
+              (both (0 < e) (Forall (y : Scalar) (h : (S e) y) -> x + d <= y) e0
+                (fn (y : Scalar) (k : (S e) y) =>
+                  (fle_of_not_lt K (x + d) y
+                     (fn (l : y < x + d) =>
+                        (n (exists_intro (y. Both ((S e) y) (y < x + d)) y (both ((S e) y) (y < x + d) k l))))))))))))
+    (em (Exists (y : Scalar) * Both ((S e) y) (y < x + d)))) ;
+Schema between_ends (x y t d : Scalar) (l : x - d < t) (m : t <= y) (n : y < x + d) : |y - x| < d :=
+  (fabs_lt K (y - x) d
+    (flt_sub_of_add K x y d n)
+    (flt_eq K (x - y) (-(y - x)) (y + d - y) d (calc x - y = -(y - x) by algebra) (calc y + d + (-y) = d by algebra)
+      (flt_eq K (x - d + (d - y)) (x - y) (y + (d - y)) (y + d - y) (calc x + (-d) + (d + (-y)) = x + (-y) by algebra)
+        (calc y + (d + (-y)) = y + d + (-y) by algebra)
+        (flt_add K (x - d) y (d - y) (flt_le_trans K (x - d) t y l m))))) ;
+Schema supremum_clusters (S : (Pi (e : Scalar) (x : Scalar) -> prop)) (r : Scalar) (b : IsBoundedFamily K (fieldNormed K) S r) (x : Scalar)
+    (h : IsSupremum K (t. BelowSome em K S t) x) : ClustersAt K (fieldNormed K) S x :=
+  (fn (e : Scalar) (e0 : 0 < e) (d : Scalar) (d0 : 0 < d) =>
+    (exists_elim
+      (t. u. (exists_elim
+          (e1. v. (exists_elim
+              (m. w. (exists_elim
+                  (y. z. (exists_intro (y. Both ((S e) y) (|y - x| < d)) y
+                      (both ((S e) y) (|y - x| < d) (((((fst b) m) e) (fst (snd w))) y (fst z))
+                        (between_ends em K x y t d (snd u) (((snd v) y) (((((fst b) m) e1) (snd (snd w))) y (fst z))) (snd z)))))
+                  (member_below em K S x h d d0 m (fst w))))
+              (smaller_above K e e1 0 e0 (fst v))))
+          (fst u)))
+      (above_near_supremum em K (fn (t : Scalar) => BelowSome em K S t) x h d d0))) ;
+Schema clusters_field (complete : SupremumLaw K) : AlwaysClusters K (fieldNormed K) :=
+  (fn (S : (Pi (e : Scalar) (x : Scalar) -> prop)) (r : Scalar) (b : IsBoundedFamily K (fieldNormed K) S r) =>
+    (exists_elim (x. h. (exists_intro (x. ClustersAt K (fieldNormed K) S x) x (supremum_clusters em K S r b x h)))
+      (((complete (fn (t : Scalar) => BelowSome em K S t))
+         (exists_intro (t. BelowSome em K S t) (-r)
+           (exists_intro (e. Both (0 < e) (Forall (y : Scalar) (h : (S e) y) -> -r <= y)) 1
+             (both (0 < 1) (Forall (y : Scalar) (h : (S 1) y) -> -r <= y) (fzero_lt_one K)
+               (fn (y : Scalar) (h : (S 1) y) => fst (lower_end em K y r ((((snd (snd b)) 1) (fzero_lt_one K)) y h)))))))
+        (exists_intro (c. UpperBound K (t. BelowSome em K S t) c) r
+          (fn (t : Scalar) (k : BelowSome em K S t) =>
+            (exists_elim
+              (e. v. (exists_elim
+                  (y. z. (fle_trans K t y r (((snd v) y) z) (snd (lower_end em K y r ((((snd (snd b)) e) (fst v)) y z)))))
+                  (((fst (snd b)) e) (fst v))))
+              k)))))) ;
+
+# ---- the product ----
+
+# The sets of first coordinates.
+# Example: S(e) = the points (x, y) with x^2 + y^2 < e: the x with x^2 < e.
+abbrevTerm firstPlaces (E F : NormedSpace K) (S : (Pi (e : Scalar) (z : PairOf K E F) -> prop)) : (Pi (e : Scalar) (x : Vec E) -> prop) :=
+  (fn (e : Scalar) (x : Vec E) => (Exists (z : PairOf K E F) * Both ((S e) z) (fst z =_E x))) ;
+# The sets of second coordinates of the points whose first coordinate is nearer than e to x.
+# Example: The same family and x = 0: the y such that some (t, y) has t^2 + y^2 < e and |t| < e.
+abbrevTerm secondPlaces (E F : NormedSpace K) (S : (Pi (e : Scalar) (z : PairOf K E F) -> prop)) (x : Vec E)
+    : (Pi (e : Scalar) (y : Vec F) -> prop) :=
+  (fn (e : Scalar) (y : Vec F) => (Exists (z : PairOf K E F) * Both (Both ((S e) z) (|fst z -_E x|_E < e)) (snd z =_F y))) ;
+Schema first_places_bounded (E F : NormedSpace K) (S : (Pi (e : Scalar) (z : PairOf K E F) -> prop)) (r : Scalar)
+    (b : IsBoundedFamily K (normedProduct K E F) S r) : IsBoundedFamily K E (firstPlaces em K E F S) r :=
+  proof
+    show
+      (Both
+         (Forall (e d : Scalar) (l : e <= d) (x : Vec E) (h : ((firstPlaces em K E F S) e) x) ->
+            ((firstPlaces em K E F S) d) x)
+         (Both (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (x : Vec E) * ((firstPlaces em K E F S) e) x))
+      (Forall (e : Scalar) (e0 : 0 < e) (x : Vec E) (h : ((firstPlaces em K E F S) e) x) -> |x|_E <= r)))
+ by (fn (e d : Scalar) (l : e <= d) (x : Vec E) (h : ((firstPlaces em K E F S) e) x) =>
+      (exists_elim
+        (z. k. (exists_intro (z. Both ((S d) z) (fst z =_E x)) z
+            (both ((S d) z) (fst z =_E x) (((((fst b) e) d) l) z (fst k)) (snd k))))
+        h))
+ and (fn (e : Scalar) (e0 : 0 < e) =>
+        (exists_elim
+          (z. k. (exists_intro (x. ((firstPlaces em K E F S) e) x) (fst z)
+              (exists_intro (w. Both ((S e) w) (fst w =_E fst z)) z (both ((S e) z) (fst z =_E fst z) k (refl (fst z))))))
+          (((fst (snd b)) e) e0)))
+ and (fn (e : Scalar) (e0 : 0 < e) (x : Vec E) (h : ((firstPlaces em K E F S) e) x) =>
+        (exists_elim
+          (z. k. (transport (Vec E) (x. |x|_E <= r) (fst z) x (snd k)
+              (fle_trans K (|fst z|_E) (|fst z|_E + |snd z|_F) r (fle_add_nonneg K (|fst z|_E) (|snd z|_F) (norm_nonneg K F (snd z)))
+                ((((snd (snd b)) e) e0) z (fst k)))))
+          h)) qed ;
+Schema second_places_bounded (E F : NormedSpace K) (S : (Pi (e : Scalar) (z : PairOf K E F) -> prop)) (r : Scalar)
+    (b : IsBoundedFamily K (normedProduct K E F) S r) (x : Vec E) (c : ClustersAt K E (firstPlaces em K E F S) x)
+    : IsBoundedFamily K F (secondPlaces em K E F S x) r :=
+  proof
+    show
+      (Both
+         (Forall (e d : Scalar) (l : e <= d) (y : Vec F) (h : ((secondPlaces em K E F S x) e) y) ->
+            ((secondPlaces em K E F S x) d) y)
+         (Both (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec F) * ((secondPlaces em K E F S x) e) y))
+      (Forall (e : Scalar) (e0 : 0 < e) (y : Vec F) (h : ((secondPlaces em K E F S x) e) y) -> |y|_F <= r)))
+ by (fn (e d : Scalar) (l : e <= d) (y : Vec F) (h : ((secondPlaces em K E F S x) e) y) =>
+      (exists_elim
+        (z. k. (exists_intro (z. Both (Both ((S d) z) (|fst z -_E x|_E < d)) (snd z =_F y)) z
+            (both (Both ((S d) z) (|fst z -_E x|_E < d)) (snd z =_F y)
+              (both ((S d) z) (|fst z -_E x|_E < d) (((((fst b) e) d) l) z (fst (fst k)))
+                (flt_le_trans K (|fst z -_E x|_E) e d (snd (fst k)) l))
+              (snd k))))
+        h))
+ and (fn (e : Scalar) (e0 : 0 < e) =>
+        (exists_elim
+          (t. u. (exists_elim
+              (z. k. (exists_intro (y. ((secondPlaces em K E F S x) e) y) (snd z)
+                  (exists_intro (w. Both (Both ((S e) w) (|fst w -_E x|_E < e)) (snd w =_F snd z)) z
+                    (both (Both ((S e) z) (|fst z -_E x|_E < e)) (snd z =_F snd z)
+                      (both ((S e) z) (|fst z -_E x|_E < e) (fst k)
+                        (transport (Vec E) (t. |t -_E x|_E < e) t (fst z) (eq_sym (Vec E) (fst z) t (snd k)) (snd u)))
+                      (refl (snd z))))))
+              (fst u)))
+          ((((c e) e0) e) e0)))
+ and (fn (e : Scalar) (e0 : 0 < e) (y : Vec F) (h : ((secondPlaces em K E F S x) e) y) =>
+        (exists_elim
+          (z. k. (transport (Vec F) (y. |y|_F <= r) (snd z) y (snd k)
+              (fle_trans K (|snd z|_F) (|fst z|_E + |snd z|_F) r
+                (fle_eq K (|snd z|_F) (|snd z|_F) (|snd z|_F + |fst z|_E) (|fst z|_E + |snd z|_F) (refl (|snd z|_F))
+                  (gcomm Group (|snd z|_F) (|fst z|_E)) (fle_add_nonneg K (|snd z|_F) (|fst z|_E) (norm_nonneg K E (fst z))))
+                ((((snd (snd b)) e) e0) z (fst (fst k))))))
+          h)) qed ;
+Schema places_cluster (E F : NormedSpace K) (S : (Pi (e : Scalar) (z : PairOf K E F) -> prop)) (r : Scalar)
+    (b : IsBoundedFamily K (normedProduct K E F) S r) (x : Vec E) (y : Vec F) (c : ClustersAt K F (secondPlaces em K E F S x) y)
+    : ClustersAt K (normedProduct K E F) S (vpair K E F x y) :=
+  (fn (e : Scalar) (e0 : 0 < e) (d : Scalar) (d0 : 0 < d) =>
+    (exists_elim
+      (m. w. (exists_elim
+          (t. u. (exists_elim
+              (z. k. (exists_intro
+                  (z. Both ((S e) z) (norm (normedProduct K E F) (nsub K (normedProduct K E F) z (vpair K E F x y)) < d))
+                  z
+                  (both ((S e) z) (norm (normedProduct K E F) (nsub K (normedProduct K E F) z (vpair K E F x y)) < d)
+                    (((((fst b) m) e) (fst (snd w))) z (fst (fst k)))
+                    (flt_eq K (|fst z -_E x|_E + |snd z -_F y|_F)
+                      (norm (normedProduct K E F) (nsub K (normedProduct K E F) z (vpair K E F x y)))
+                      (half * d + half * d)
+                      d
+                      (eq_sym Scalar (norm (normedProduct K E F) (nsub K (normedProduct K E F) z (vpair K E F x y)))
+                        (|fst z -_E x|_E + |snd z -_F y|_F)
+                        (product_distance K E F (vpair K E F x y) z))
+                      (fhalf_sum K d)
+                      (flt_add_both K (|fst z -_E x|_E) (half * d) (|snd z -_F y|_F) (half * d)
+                        (flt_le_trans K (|fst z -_E x|_E) m (half * d) (snd (fst k)) (snd (snd w)))
+                        (transport (Vec F) (t. |t -_F y|_F < half * d) t (snd z) (eq_sym (Vec F) (snd z) t (snd k)) (snd u)))))))
+              (fst u)))
+          ((((c m) (fst w)) (half * d)) (fhalf_of_pos K d d0))))
+      (smaller_above K e (half * d) 0 e0 (fhalf_of_pos K d d0)))) ;
+Schema clusters_product (E F : NormedSpace K) (cE : AlwaysClusters K E) (cF : AlwaysClusters K F) : AlwaysClusters K (normedProduct K E F) :=
+  (fn (S : (Pi (e : Scalar) (z : PairOf K E F) -> prop)) (r : Scalar) (b : IsBoundedFamily K (normedProduct K E F) S r) =>
+    (exists_elim
+      (x. c. (exists_elim
+          (y. d. (exists_intro (z. ClustersAt K (normedProduct K E F) S z) (vpair K E F x y) (places_cluster em K E F S r b x y d)))
+          (((cF (secondPlaces em K E F S x)) r) (second_places_bounded em K E F S r b x c))))
+      (((cE (firstPlaces em K E F S)) r) (first_places_bounded em K E F S r b)))) ;
+Schema clusters_zero : AlwaysClusters K (zeroNormed K) :=
+  (fn (S : (Pi (e : Scalar) (x : Vec (zeroNormed K)) -> prop)) (r : Scalar) (b : IsBoundedFamily K (zeroNormed K) S r) =>
+    (exists_intro (x. ClustersAt K (zeroNormed K) S x) (nil False)
+      (fn (e : Scalar) (e0 : 0 < e) (d : Scalar) (d0 : 0 < d) =>
+        (exists_elim
+          (y. k. (exists_intro (y. Both ((S e) y) (norm (zeroNormed K) (nsub K (zeroNormed K) y (nil False)) < d)) y
+              (both ((S e) y) (norm (zeroNormed K) (nsub K (zeroNormed K) y (nil False)) < d) k d0)))
+          (((fst (snd b)) e) e0))))) ;
+Schema clusters_power (complete : SupremumLaw K) (n : Nat) : AlwaysClusters K (normedPower K n) :=
+  (nat_rec (j. AlwaysClusters K (normedPower K j)) (clusters_zero em K)
+    (j. r. clusters_product em K (normedPower K j) (fieldNormed K) r (clusters_field em K complete))
+    n) ;
+
+End ;

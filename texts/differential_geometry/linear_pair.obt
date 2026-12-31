@@ -5,122 +5,615 @@
 # Idea: the coefficients are smooth in the time, so linear_transport.obt solves the system.
 use "flat_metric.obt";
 
+Section (K : OrderedField) ;
+open normed_signs K ;
+
 # ---- smooth families of linear maps along a curve ----
 
-Schema family_applied (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (T : (Sets (rel (ring K)))) (o : (IsNormOpen K (fieldNormed K) T)) (M : (TimeMaps K E)) (m : (SmoothFamily K E T M)) (f : (Path K E)) (s : (IsSmooth K (fieldNormed K) E T f)) : (IsSmooth K (fieldNormed K) E T (fn (u : (rel (ring K))) => ((M u) (f u)))) :=
-  (fn (k : Nat) => (((((((((((snd (snd hE)) (fieldNormed K)) E) T) o) k) M) (fst m)) (fn (v : (el (vecs E))) => (((snd m) v) k))) f) (s k))) ;
-Schema value_along (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (T : (Sets (rel (ring K)))) (c : (Path K E)) (f : (Path K E)) (s : (SmoothIn K E W T c f)) (B : (ConnectionMap K E)) (h : (IsConnectionMap K E W B)) (g : (Path K E)) (sg : (IsSmooth K (fieldNormed K) E T g)) : (IsSmooth K (fieldNormed K) E T (fn (u : (rel (ring K))) => (((B (c u)) (f u)) (g u)))) :=
-  (family_applied K E hE T (snd (fst s)) (curveChange K E B c f) (curve_change_family K E hE W T c f s B h) g sg) ;
-Schema smooth_difference (K : OrderedField) (H : (NormedSpace K)) (E : (NormedSpace K)) (T : (Sets (el (vecs H)))) (o : (IsNormOpen K H T)) (f : (Fun K H E)) (g : (Fun K H E)) (a : (IsSmooth K H E T f)) (b : (IsSmooth K H E T g)) : (IsSmooth K H E T (fn (u : (el (vecs H))) => (nsub K E (f u) (g u)))) :=
-  (smooth_same K H E T o (mapSum K H E f (mapAfter K H E E (negativeMap K E) g)) (fn (u : (el (vecs H))) => (nsub K E (f u) (g u))) (fn (x : (el (vecs H))) => (fn (i : (T x)) => (minus_as_sum (vecs E) (f x) (g x)))) (smooth_sum K H E T f (mapAfter K H E E (negativeMap K E) g) a (fn (k : Nat) => (class_linear_after K H E E T k (negativeMap K E) (negative_bounded_linear K E) g (b k))))) ;
-abbrevTerm middleFixed (K : OrderedField) (E : (NormedSpace K)) (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E))))))) (j : (el (vecs E))) : (ConnectionMap K E) :=
-  (fn (x : (el (vecs E))) => (fn (t : (el (vecs E))) => (fn (v : (el (vecs E))) => ((((GG x) t) j) v)))) ;
-abbrevTerm firstFixed (K : OrderedField) (E : (NormedSpace K)) (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E))))))) (j : (el (vecs E))) : (ConnectionMap K E) :=
-  (fn (x : (el (vecs E))) => (fn (u : (el (vecs E))) => (fn (v : (el (vecs E))) => ((((GG x) j) u) v)))) ;
-Schema connection_from_values (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (B : (ConnectionMap K E)) (l : (Forall (a : (el (vecs E))) -> (Forall (x : (el (vecs E))) -> (Forall (i : (W x)) -> (IsLinear K E E (fn (b : (el (vecs E))) => (((B x) a) b))))))) (l' : (Forall (b : (el (vecs E))) -> (Forall (x : (el (vecs E))) -> (Forall (i : (W x)) -> (IsLinear K E E (fn (a : (el (vecs E))) => (((B x) a) b))))))) (s : (Forall (a : (el (vecs E))) -> (Forall (b : (el (vecs E))) -> (IsSmooth K E E W (fn (x : (el (vecs E))) => (((B x) a) b)))))) : (IsConnectionMap K E W B) :=
-  (both (Both (Forall (v : (el (vecs E))) -> (AllLinear K E E E W (withDirection K E B v))) (Forall (w : (el (vecs E))) -> (AllLinear K E E E W (ofDirection K E B w)))) (Forall (v : (el (vecs E))) -> (Forall (w : (el (vecs E))) -> (IsSmooth K E E W (along K E E E (withDirection K E B v) w)))) (both (Forall (v : (el (vecs E))) -> (AllLinear K E E E W (withDirection K E B v))) (Forall (w : (el (vecs E))) -> (AllLinear K E E E W (ofDirection K E B w))) l l') s) ;
-Schema second_symbol_same (K : OrderedField) (E : (NormedSpace K)) (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E))))))) (t : (el (vecs E))) (u : (el (vecs E))) (v : (el (vecs E))) : (Id (Fun K E E) (symbolSecond K E GG t u v) (fn (x : (el (vecs E))) => ((((GG x) t) u) v))) :=
-  (refl (symbolSecond K E GG t u v)) ;
-Schema second_symbol_smooth (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (G : (ConnectionMap K E)) (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E))))))) (d : (IsSymbolDerivative K E W G GG)) (t : (el (vecs E))) (u : (el (vecs E))) (v : (el (vecs E))) : (IsSmooth K E E W (fn (x : (el (vecs E))) => ((((GG x) t) u) v))) :=
-  (transport (Fun K E E) (f. (IsSmooth K E E W f)) (symbolSecond K E GG t u v) (fn (x : (el (vecs E))) => ((((GG x) t) u) v)) (second_symbol_same K E GG t u v) ((((snd d) t) u) v)) ;
-Schema middle_fixed_map (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (G : (ConnectionMap K E)) (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E))))))) (h : (IsConnectionMap K E W G)) (d : (IsSymbolDerivative K E W G GG)) (tf : (IsTorsionFree K E W G)) (j : (el (vecs E))) : (IsConnectionMap K E W (middleFixed K E GG j)) :=
-  (connection_from_values K E W (middleFixed K E GG j) (fn (t : (el (vecs E))) => (fn (x : (el (vecs E))) => (fn (i : (W x)) => (symbol_change_linear_last K E W o G GG h d x i t j)))) (fn (v : (el (vecs E))) => (fn (x : (el (vecs E))) => (fn (i : (W x)) => (symbol_change_linear K E W G GG d x i j v)))) (fn (t : (el (vecs E))) => (fn (v : (el (vecs E))) => (second_symbol_smooth K E W G GG d t j v)))) ;
-Schema first_fixed_map (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (o : (IsNormOpen K E W)) (G : (ConnectionMap K E)) (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E))))))) (h : (IsConnectionMap K E W G)) (d : (IsSymbolDerivative K E W G GG)) (tf : (IsTorsionFree K E W G)) (j : (el (vecs E))) : (IsConnectionMap K E W (firstFixed K E GG j)) :=
-  (connection_from_values K E W (firstFixed K E GG j) (fn (u : (el (vecs E))) => (fn (x : (el (vecs E))) => (fn (i : (W x)) => (symbol_change_linear_last K E W o G GG h d x i j u)))) (fn (v : (el (vecs E))) => (fn (x : (el (vecs E))) => (fn (i : (W x)) => (change_linear_middle K E W o G GG h d tf x i j v)))) (fn (u : (el (vecs E))) => (fn (v : (el (vecs E))) => (second_symbol_smooth K E W G GG d j u v)))) ;
+Schema family_applied (E : NormedSpace K) (hE : FiniteLike K E) (T : Sets Scalar)
+    (o : IsNormOpen K (fieldNormed K) T) (M : TimeMaps K E) (m : SmoothFamily K E T M) (f : Path K E)
+    (s : IsSmooth K (fieldNormed K) E T f) : IsSmooth K (fieldNormed K) E T (fn (u : Scalar) => (M u) (f u)) :=
+  (fn (k : Nat) =>
+    (((((((((((snd (snd hE)) (fieldNormed K)) E) T) o) k) M) (fst m)) (fn (v : Vec E) => ((snd m) v) k)) f)
+      (s k))) ;
+Schema value_along (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (T : Sets Scalar) (c f : Path K E)
+    (s : SmoothIn K E W T c f) (B : ConnectionMap K E) (h : IsConnectionMap K E W B) (g : Path K E)
+    (sg : IsSmooth K (fieldNormed K) E T g)
+    : IsSmooth K (fieldNormed K) E T (fn (u : Scalar) => ((B (c u)) (f u)) (g u)) :=
+  (family_applied K E hE T (snd (fst s)) (curveChange K E B c f)
+    (curve_change_family K E hE W T c f s B h)
+    g
+    sg) ;
+Schema smooth_difference (H E : NormedSpace K) (T : Sets (Vec H)) (o : IsNormOpen K H T) (f g : Fun K H E)
+    (a : IsSmooth K H E T f) (b : IsSmooth K H E T g) : IsSmooth K H E T (fn (u : Vec H) => f u -_E g u) :=
+  (smooth_same K H E T o
+    (mapSum K H E f (mapAfter K H E E (negativeMap K E) g))
+    (fn (u : Vec H) => f u -_E g u)
+    (fn (x : Vec H) (i : T x) => minus_as_sum (vecs E) (f x) (g x))
+    (smooth_sum K H E T f (mapAfter K H E E (negativeMap K E) g) a
+      (fn (k : Nat) =>
+        class_linear_after K H E E T k (negativeMap K E) (negative_bounded_linear K E) g (b k)))) ;
+
+# For a fixed vector j, the map x, t, v to GG x t j v. GG x t u v is the derivative of the Christoffel symbols G x u v in the direction t.
+# Example: GG x t u v = -t u v / x^2 on R and j = 2: -2 t v / x^2.
+abbrevTerm middleFixed (E : NormedSpace K) (GG : (Pi (x t u v : Vec E) -> Vec E)) (j : Vec E) : ConnectionMap K E :=
+  (fn (x t v : Vec E) => (((GG x) t) j) v) ;
+
+# For a fixed vector j, the map x, u, v to GG x j u v: the derivative of the symbols in the direction j.
+# Example: GG x t u v = -t u v / x^2 on R and j = 2: -2 u v / x^2.
+abbrevTerm firstFixed (E : NormedSpace K) (GG : (Pi (x t u v : Vec E) -> Vec E)) (j : Vec E) : ConnectionMap K E :=
+  (fn (x u v : Vec E) => (((GG x) j) u) v) ;
+Schema connection_from_values (E : NormedSpace K) (W : Sets (Vec E)) (B : ConnectionMap K E)
+    (l : (Forall (a x : Vec E) (i : W x) -> IsLinear K E E (fn (b : Vec E) => ((B x) a) b)))
+    (l' : (Forall (b x : Vec E) (i : W x) -> IsLinear K E E (fn (a : Vec E) => ((B x) a) b)))
+    (s : (Forall (a b : Vec E) -> IsSmooth K E E W (fn (x : Vec E) => ((B x) a) b))) : IsConnectionMap K E W B :=
+  (both
+    (Both
+      (Forall (v : Vec E) -> AllLinear K E E E W (withDirection K E B v))
+      (Forall (w : Vec E) -> AllLinear K E E E W (ofDirection K E B w)))
+    (Forall (v w : Vec E) -> IsSmooth K E E W (along K E E E (withDirection K E B v) w))
+    (both
+      (Forall (v : Vec E) -> AllLinear K E E E W (withDirection K E B v))
+      (Forall (w : Vec E) -> AllLinear K E E E W (ofDirection K E B w))
+      l
+      l')
+    s) ;
+Schema second_symbol_same (E : NormedSpace K) (GG : (Pi (x t u v : Vec E) -> Vec E)) (t u v : Vec E)
+    : Id (Fun K E E) (symbolSecond K E GG t u v) (fn (x : Vec E) => (((GG x) t) u) v) :=
+  refl (symbolSecond K E GG t u v) ;
+Schema second_symbol_smooth (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (d : IsSymbolDerivative K E W G GG) (t u v : Vec E)
+    : IsSmooth K E E W (fn (x : Vec E) => (((GG x) t) u) v) :=
+  (transport (Fun K E E) (f. IsSmooth K E E W f) (symbolSecond K E GG t u v)
+    (fn (x : Vec E) => (((GG x) t) u) v)
+    (second_symbol_same K E GG t u v)
+    ((((snd d) t) u) v)) ;
+Schema middle_fixed_map (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
+    (tf : IsTorsionFree K E W G) (j : Vec E) : IsConnectionMap K E W (middleFixed K E GG j) :=
+  (connection_from_values K E W (middleFixed K E GG j)
+    (fn (t x : Vec E) (i : W x) => symbol_change_linear_last K E W o G GG h d x i t j)
+    (fn (v x : Vec E) (i : W x) => symbol_change_linear K E W G GG d x i j v)
+    (fn (t v : Vec E) => second_symbol_smooth K E W G GG d t j v)) ;
+Schema first_fixed_map (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
+    (tf : IsTorsionFree K E W G) (j : Vec E) : IsConnectionMap K E W (firstFixed K E GG j) :=
+  (connection_from_values K E W (firstFixed K E GG j)
+    (fn (u x : Vec E) (i : W x) => symbol_change_linear_last K E W o G GG h d x i j u)
+    (fn (v x : Vec E) (i : W x) => change_linear_middle K E W o G GG h d tf x i j v)
+    (fn (u v : Vec E) => second_symbol_smooth K E W G GG d j u v)) ;
 
 # ---- the maps w -> R(c', w) c' along a curve ----
 
-abbrevTerm tidalMaps (K : OrderedField) (E : (NormedSpace K)) (G : (ConnectionMap K E)) (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E))))))) (c : (Path K E)) (c' : (Path K E)) : (TimeMaps K E) :=
-  (fn (u : (rel (ring K))) => (fn (w : (el (vecs E))) => (curvatureAt K E G GG (c u) (c' u) w (c' u)))) ;
-Schema with_constant (K : OrderedField) (E : (NormedSpace K)) (W : (Sets (el (vecs E)))) (T : (Sets (rel (ring K)))) (c : (Path K E)) (c' : (Path K E)) (s : (SmoothIn K E W T c c')) (j : (el (vecs E))) : (SmoothIn K E W T c (fn (u : (rel (ring K))) => j)) :=
-  (both (Both (IsNormOpen K E W) (IsNormOpen K (fieldNormed K) T)) (Both (Both (IsSmooth K (fieldNormed K) E T c) (IsSmooth K (fieldNormed K) E T (fn (u : (rel (ring K))) => j))) (Forall (u : (rel (ring K))) -> (Forall (i : (T u)) -> (W (c u))))) (fst s) (both (Both (IsSmooth K (fieldNormed K) E T c) (IsSmooth K (fieldNormed K) E T (fn (u : (rel (ring K))) => j))) (Forall (u : (rel (ring K))) -> (Forall (i : (T u)) -> (W (c u)))) (both (IsSmooth K (fieldNormed K) E T c) (IsSmooth K (fieldNormed K) E T (fn (u : (rel (ring K))) => j)) (fst (fst (snd s))) (smooth_constant K (fieldNormed K) E T j)) (snd (snd s)))) ;
-Schema four_terms_smooth (K : OrderedField) (E : (NormedSpace K)) (T : (Sets (rel (ring K)))) (o : (IsNormOpen K (fieldNormed K) T)) (p : (Path K E)) (q : (Path K E)) (r : (Path K E)) (l : (Path K E)) (a : (IsSmooth K (fieldNormed K) E T p)) (b : (IsSmooth K (fieldNormed K) E T q)) (e : (IsSmooth K (fieldNormed K) E T r)) (f : (IsSmooth K (fieldNormed K) E T l)) : (IsSmooth K (fieldNormed K) E T (fn (u : (rel (ring K))) => (nsub K E (gadd (vecs E) (p u) (q u)) (gadd (vecs E) (r u) (l u))))) :=
-  (smooth_difference K (fieldNormed K) E T o (fn (u : (rel (ring K))) => (gadd (vecs E) (p u) (q u))) (fn (u : (rel (ring K))) => (gadd (vecs E) (r u) (l u))) (smooth_sum K (fieldNormed K) E T p q a b) (smooth_sum K (fieldNormed K) E T r l e f)) ;
-Schema tidal_first (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (T : (Sets (rel (ring K)))) (c : (Path K E)) (c' : (Path K E)) (s : (SmoothIn K E W T c c')) (G : (ConnectionMap K E)) (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E))))))) (h : (IsConnectionMap K E W G)) (d : (IsSymbolDerivative K E W G GG)) (tf : (IsTorsionFree K E W G)) (j : (el (vecs E))) : (IsSmooth K (fieldNormed K) E T (fn (u : (rel (ring K))) => ((((GG (c u)) (c' u)) j) (c' u)))) :=
-  (value_along K E hE W T c c' s (middleFixed K E GG j) (middle_fixed_map K E W (fst (fst s)) G GG h d tf j) c' (snd (fst (snd s)))) ;
-Schema tidal_second (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (T : (Sets (rel (ring K)))) (c : (Path K E)) (c' : (Path K E)) (s : (SmoothIn K E W T c c')) (G : (ConnectionMap K E)) (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E))))))) (h : (IsConnectionMap K E W G)) (d : (IsSymbolDerivative K E W G GG)) (tf : (IsTorsionFree K E W G)) (j : (el (vecs E))) : (IsSmooth K (fieldNormed K) E T (fn (u : (rel (ring K))) => (((G (c u)) (c' u)) (((G (c u)) j) (c' u))))) :=
-  (value_along K E hE W T c c' s G h (fn (u : (rel (ring K))) => (((G (c u)) j) (c' u))) (value_along K E hE W T c (fn (u : (rel (ring K))) => j) (with_constant K E W T c c' s j) G h c' (snd (fst (snd s))))) ;
-Schema tidal_third (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (T : (Sets (rel (ring K)))) (c : (Path K E)) (c' : (Path K E)) (s : (SmoothIn K E W T c c')) (G : (ConnectionMap K E)) (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E))))))) (h : (IsConnectionMap K E W G)) (d : (IsSymbolDerivative K E W G GG)) (tf : (IsTorsionFree K E W G)) (j : (el (vecs E))) : (IsSmooth K (fieldNormed K) E T (fn (u : (rel (ring K))) => ((((GG (c u)) j) (c' u)) (c' u)))) :=
-  (value_along K E hE W T c c' s (firstFixed K E GG j) (first_fixed_map K E W (fst (fst s)) G GG h d tf j) c' (snd (fst (snd s)))) ;
-Schema tidal_fourth (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (T : (Sets (rel (ring K)))) (c : (Path K E)) (c' : (Path K E)) (s : (SmoothIn K E W T c c')) (G : (ConnectionMap K E)) (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E))))))) (h : (IsConnectionMap K E W G)) (d : (IsSymbolDerivative K E W G GG)) (tf : (IsTorsionFree K E W G)) (j : (el (vecs E))) : (IsSmooth K (fieldNormed K) E T (fn (u : (rel (ring K))) => (((G (c u)) j) (((G (c u)) (c' u)) (c' u))))) :=
-  (value_along K E hE W T c (fn (u : (rel (ring K))) => j) (with_constant K E W T c c' s j) G h (fn (u : (rel (ring K))) => (((G (c u)) (c' u)) (c' u))) (value_along K E hE W T c c' s G h c' (snd (fst (snd s))))) ;
-Schema tidal_value_smooth (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (T : (Sets (rel (ring K)))) (c : (Path K E)) (c' : (Path K E)) (s : (SmoothIn K E W T c c')) (G : (ConnectionMap K E)) (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E))))))) (h : (IsConnectionMap K E W G)) (d : (IsSymbolDerivative K E W G GG)) (tf : (IsTorsionFree K E W G)) (j : (el (vecs E))) : (IsSmooth K (fieldNormed K) E T (fn (u : (rel (ring K))) => (((tidalMaps K E G GG c c') u) j))) :=
-  (four_terms_smooth K E T (snd (fst s)) (fn (u : (rel (ring K))) => ((((GG (c u)) (c' u)) j) (c' u))) (fn (u : (rel (ring K))) => (((G (c u)) (c' u)) (((G (c u)) j) (c' u)))) (fn (u : (rel (ring K))) => ((((GG (c u)) j) (c' u)) (c' u))) (fn (u : (rel (ring K))) => (((G (c u)) j) (((G (c u)) (c' u)) (c' u)))) (tidal_first K E hE W T c c' s G GG h d tf j) (tidal_second K E hE W T c c' s G GG h d tf j) (tidal_third K E hE W T c c' s G GG h d tf j) (tidal_fourth K E hE W T c c' s G GG h d tf j)) ;
+# The linear maps of the Jacobi equation along the curve c with the velocity c': at the time u it sends w to R(c', w) c'. The equation says that the
+# second covariant derivative of J is this map at J.
+# Example: A great circle of the unit sphere with speed 1: w to -w for w orthogonal to the circle, so J'' = -J.
+abbrevTerm tidalMaps (E : NormedSpace K) (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E))
+    (c c' : Path K E) : TimeMaps K E :=
+  (fn (u : Scalar) (w : Vec E) => curvatureAt K E G GG (c u) (c' u) w (c' u)) ;
+Schema with_constant (E : NormedSpace K) (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E)
+    (s : SmoothIn K E W T c c') (j : Vec E) : SmoothIn K E W T c (fn (u : Scalar) => j) :=
+  proof show (Both (Both (IsNormOpen K E W) (IsNormOpen K (fieldNormed K) T)) (Both
+      (Both (IsSmooth K (fieldNormed K) E T c) (IsSmooth K (fieldNormed K) E T (fn (u : Scalar) => j)))
+      (Forall (u : Scalar) (i : T u) -> W (c u))))
+ by (fst s)
+ and (both (IsSmooth K (fieldNormed K) E T c)
+        (IsSmooth K (fieldNormed K) E T (fn (u : Scalar) => j))
+        (fst (fst (snd s)))
+        (smooth_constant K (fieldNormed K) E T j))
+ and (snd (snd s)) qed ;
+Schema four_terms_smooth (E : NormedSpace K) (T : Sets Scalar) (o : IsNormOpen K (fieldNormed K) T)
+    (p q r l : Path K E) (a : IsSmooth K (fieldNormed K) E T p) (b : IsSmooth K (fieldNormed K) E T q)
+    (e : IsSmooth K (fieldNormed K) E T r) (f : IsSmooth K (fieldNormed K) E T l)
+    : IsSmooth K (fieldNormed K) E T (fn (u : Scalar) => p u +_E q u -_E (r u +_E l u)) :=
+  (smooth_difference K (fieldNormed K) E T o (fn (u : Scalar) => p u +_E q u)
+    (fn (u : Scalar) => r u +_E l u)
+    (smooth_sum K (fieldNormed K) E T p q a b)
+    (smooth_sum K (fieldNormed K) E T r l e f)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E))))
+  (T : (Sets (rel (ring K)))) (c : (Path K E)) (c' : (Path K E)) (s : (SmoothIn K E W T c c'))
+  (G : (ConnectionMap K E))
+  (GG :
+     (Pi (x : (el (vecs E))) ->
+        (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E)))))))
+  (h : (IsConnectionMap K E W G)) (d : (IsSymbolDerivative K E W G GG)) (tf : (IsTorsionFree K E W G)) ;
+open normed_signs K ;
+
+Schema tidal_first (j : Vec E)
+    : IsSmooth K (fieldNormed K) E T (fn (u : Scalar) => (((GG (c u)) (c' u)) j) (c' u)) :=
+  (value_along K E hE W T c c' s (middleFixed K E GG j)
+    (middle_fixed_map K E W (fst (fst s)) G GG h d tf j)
+    c'
+    (snd (fst (snd s)))) ;
+Schema tidal_second (j : Vec E)
+    : IsSmooth K (fieldNormed K) E T (fn (u : Scalar) => ((G (c u)) (c' u)) (((G (c u)) j) (c' u))) :=
+  (value_along K E hE W T c c' s G h
+    (fn (u : Scalar) => ((G (c u)) j) (c' u))
+    (value_along K E hE W T c (fn (u : Scalar) => j) (with_constant K E W T c c' s j) G h c'
+      (snd (fst (snd s))))) ;
+Schema tidal_third (j : Vec E)
+    : IsSmooth K (fieldNormed K) E T (fn (u : Scalar) => (((GG (c u)) j) (c' u)) (c' u)) :=
+  (value_along K E hE W T c c' s (firstFixed K E GG j)
+    (first_fixed_map K E W (fst (fst s)) G GG h d tf j)
+    c'
+    (snd (fst (snd s)))) ;
+Schema tidal_fourth (j : Vec E)
+    : IsSmooth K (fieldNormed K) E T (fn (u : Scalar) => ((G (c u)) j) (((G (c u)) (c' u)) (c' u))) :=
+  (value_along K E hE W T c (fn (u : Scalar) => j) (with_constant K E W T c c' s j) G h
+    (fn (u : Scalar) => ((G (c u)) (c' u)) (c' u))
+    (value_along K E hE W T c c' s G h c' (snd (fst (snd s))))) ;
+Schema tidal_value_smooth (j : Vec E)
+    : IsSmooth K (fieldNormed K) E T (fn (u : Scalar) => ((tidalMaps K E G GG c c') u) j) :=
+  (four_terms_smooth K E T (snd (fst s))
+    (fn (u : Scalar) => (((GG (c u)) (c' u)) j) (c' u))
+    (fn (u : Scalar) => ((G (c u)) (c' u)) (((G (c u)) j) (c' u)))
+    (fn (u : Scalar) => (((GG (c u)) j) (c' u)) (c' u))
+    (fn (u : Scalar) => ((G (c u)) j) (((G (c u)) (c' u)) (c' u)))
+    (tidal_first K E hE W T c c' s G GG h d tf j)
+    (tidal_second K E hE W T c c' s G GG h d tf j)
+    (tidal_third K E hE W T c c' s G GG h d tf j)
+    (tidal_fourth K E hE W T c c' s G GG h d tf j)) ;
 # smooth in the time, linear in w
-Schema tidal_family (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (W : (Sets (el (vecs E)))) (T : (Sets (rel (ring K)))) (c : (Path K E)) (c' : (Path K E)) (s : (SmoothIn K E W T c c')) (G : (ConnectionMap K E)) (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E))))))) (h : (IsConnectionMap K E W G)) (d : (IsSymbolDerivative K E W G GG)) (tf : (IsTorsionFree K E W G)) : (SmoothFamily K E T (tidalMaps K E G GG c c')) :=
-  (both (AllLinear K (fieldNormed K) E E T (tidalMaps K E G GG c c')) (Forall (v : (el (vecs E))) -> (IsSmooth K (fieldNormed K) E T (along K (fieldNormed K) E E (tidalMaps K E G GG c c') v))) (fn (u : (el (vecs (fieldNormed K)))) => (fn (i : (T u)) => (curvature_linear_2 K E W (fst (fst s)) G GG h d tf (c u) (((snd (snd s)) u) i) (c' u) (c' u)))) (fn (j : (el (vecs E))) => (tidal_value_smooth K E hE W T c c' s G GG h d tf j))) ;
+Schema tidal_family : SmoothFamily K E T (tidalMaps K E G GG c c') :=
+  (both
+    (AllLinear K (fieldNormed K) E E T (tidalMaps K E G GG c c'))
+    (Forall (v : Vec E) ->
+      IsSmooth K (fieldNormed K) E T (along K (fieldNormed K) E E (tidalMaps K E G GG c c') v))
+    (fn (u : Vec (fieldNormed K)) (i : T u) =>
+      curvature_linear_2 K E W (fst (fst s)) G GG h d tf (c u) (((snd (snd s)) u) i) (c' u) (c' u))
+    (fn (j : Vec E) => tidal_value_smooth K E hE W T c c' s G GG h d tf j)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- a pair of paths with J' = P + A J, P' = B J + A P ----
 
-abbrevTerm systemMaps (K : OrderedField) (E : (NormedSpace K)) (A : (TimeMaps K E)) (B : (TimeMaps K E)) : (TimeMaps K (normedProduct K E E)) :=
-  (fn (u : (rel (ring K))) => (fn (z : (PairOf K E E)) => (vpair K E E (gadd (vecs E) (snd z) ((A u) (fst z))) (gadd (vecs E) ((B u) (fst z)) ((A u) (snd z)))))) ;
-Schema after_first_linear (K : OrderedField) (E : (NormedSpace K)) (L : (Fun K E E)) (l : (IsLinear K E E L)) : (IsLinear K (normedProduct K E E) E (fn (z : (PairOf K E E)) => (L (fst z)))) :=
-  (linear_compose K (normedProduct K E E) E E L (firstMap K E E) l (first_linear K E E)) ;
-Schema after_second_linear (K : OrderedField) (E : (NormedSpace K)) (L : (Fun K E E)) (l : (IsLinear K E E L)) : (IsLinear K (normedProduct K E E) E (fn (z : (PairOf K E E)) => (L (snd z)))) :=
-  (linear_compose K (normedProduct K E E) E E L (secondMap K E E) l (second_linear K E E)) ;
-Schema sum_of_linear (K : OrderedField) (H : (NormedSpace K)) (E : (NormedSpace K)) (L : (Fun K H E)) (M : (Fun K H E)) (l : (IsLinear K H E L)) (m : (IsLinear K H E M)) : (IsLinear K H E (fn (z : (el (vecs H))) => (gadd (vecs E) (L z) (M z)))) :=
-  (sum_linear K H E L M l m) ;
-Schema pair_of_linear (K : OrderedField) (H : (NormedSpace K)) (E : (NormedSpace K)) (L : (Fun K H E)) (M : (Fun K H E)) (l : (IsLinear K H E L)) (m : (IsLinear K H E M)) : (IsLinear K H (normedProduct K E E) (fn (z : (el (vecs H))) => (vpair K E E (L z) (M z)))) :=
-  (pair_linear K H E E L M l m) ;
-Schema first_row_linear (K : OrderedField) (E : (NormedSpace K)) (L : (Fun K E E)) (M : (Fun K E E)) (l : (IsLinear K E E L)) (m : (IsLinear K E E M)) : (IsLinear K (normedProduct K E E) E (fn (z : (PairOf K E E)) => (gadd (vecs E) (snd z) (L (fst z))))) :=
-  (sum_of_linear K (normedProduct K E E) E (secondMap K E E) (fn (z : (PairOf K E E)) => (L (fst z))) (second_linear K E E) (after_first_linear K E L l)) ;
-Schema second_row_linear (K : OrderedField) (E : (NormedSpace K)) (L : (Fun K E E)) (M : (Fun K E E)) (l : (IsLinear K E E L)) (m : (IsLinear K E E M)) : (IsLinear K (normedProduct K E E) E (fn (z : (PairOf K E E)) => (gadd (vecs E) (M (fst z)) (L (snd z))))) :=
-  (sum_of_linear K (normedProduct K E E) E (fn (z : (PairOf K E E)) => (M (fst z))) (fn (z : (PairOf K E E)) => (L (snd z))) (after_first_linear K E M m) (after_second_linear K E L l)) ;
-Schema rows_linear (K : OrderedField) (E : (NormedSpace K)) (L : (Fun K E E)) (M : (Fun K E E)) (l : (IsLinear K E E L)) (m : (IsLinear K E E M)) : (IsLinear K (normedProduct K E E) (normedProduct K E E) (fn (z : (PairOf K E E)) => (vpair K E E (gadd (vecs E) (snd z) (L (fst z))) (gadd (vecs E) (M (fst z)) (L (snd z)))))) :=
-  (pair_of_linear K (normedProduct K E E) E (fn (z : (PairOf K E E)) => (gadd (vecs E) (snd z) (L (fst z)))) (fn (z : (PairOf K E E)) => (gadd (vecs E) (M (fst z)) (L (snd z)))) (first_row_linear K E L M l m) (second_row_linear K E L M l m)) ;
-Schema system_linear (K : OrderedField) (E : (NormedSpace K)) (T : (Sets (rel (ring K)))) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (a : (AllLinear K (fieldNormed K) E E T A)) (b : (AllLinear K (fieldNormed K) E E T B)) : (AllLinear K (fieldNormed K) (normedProduct K E E) (normedProduct K E E) T (systemMaps K E A B)) :=
-  (fn (u : (el (vecs (fieldNormed K)))) => (fn (i : (T u)) => (rows_linear K E (A u) (B u) ((a u) i) ((b u) i)))) ;
-Schema path_sum_smooth (K : OrderedField) (E : (NormedSpace K)) (T : (Sets (rel (ring K)))) (x : (Path K E)) (y : (Path K E)) (hx : (IsSmooth K (fieldNormed K) E T x)) (hy : (IsSmooth K (fieldNormed K) E T y)) : (IsSmooth K (fieldNormed K) E T (fn (u : (rel (ring K))) => (gadd (vecs E) (x u) (y u)))) :=
-  (smooth_sum K (fieldNormed K) E T x y hx hy) ;
-Schema path_pair_smooth (K : OrderedField) (E : (NormedSpace K)) (T : (Sets (rel (ring K)))) (x : (Path K E)) (y : (Path K E)) (hx : (IsSmooth K (fieldNormed K) E T x)) (hy : (IsSmooth K (fieldNormed K) E T y)) : (IsSmooth K (fieldNormed K) (normedProduct K E E) T (fn (u : (rel (ring K))) => (vpair K E E (x u) (y u)))) :=
-  (fn (k : Nat) => (class_pair K (fieldNormed K) E E T k x y (hx k) (hy k))) ;
-Schema rows_smooth (K : OrderedField) (E : (NormedSpace K)) (T : (Sets (rel (ring K)))) (p : (el (vecs E))) (x : (Path K E)) (y : (Path K E)) (z : (Path K E)) (hx : (IsSmooth K (fieldNormed K) E T x)) (hy : (IsSmooth K (fieldNormed K) E T y)) (hz : (IsSmooth K (fieldNormed K) E T z)) : (IsSmooth K (fieldNormed K) (normedProduct K E E) T (fn (u : (rel (ring K))) => (vpair K E E (gadd (vecs E) p (x u)) (gadd (vecs E) (y u) (z u))))) :=
-  (path_pair_smooth K E T (fn (u : (rel (ring K))) => (gadd (vecs E) p (x u))) (fn (u : (rel (ring K))) => (gadd (vecs E) (y u) (z u))) (path_sum_smooth K E T (fn (u : (rel (ring K))) => p) x (smooth_constant K (fieldNormed K) E T p) hx) (path_sum_smooth K E T y z hy hz)) ;
-Schema system_path_same (K : OrderedField) (E : (NormedSpace K)) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (z : (PairOf K E E)) : (Id (Path K (normedProduct K E E)) (fn (u : (rel (ring K))) => (vpair K E E (gadd (vecs E) (snd z) ((A u) (fst z))) (gadd (vecs E) ((B u) (fst z)) ((A u) (snd z))))) (along K (fieldNormed K) (normedProduct K E E) (normedProduct K E E) (systemMaps K E A B) z)) :=
-  (refl (fn (u : (rel (ring K))) => (vpair K E E (gadd (vecs E) (snd z) ((A u) (fst z))) (gadd (vecs E) ((B u) (fst z)) ((A u) (snd z)))))) ;
-Schema system_rows (K : OrderedField) (E : (NormedSpace K)) (T : (Sets (rel (ring K)))) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (a : (SmoothFamily K E T A)) (b : (SmoothFamily K E T B)) (z : (PairOf K E E)) : (IsSmooth K (fieldNormed K) (normedProduct K E E) T (fn (u : (rel (ring K))) => (vpair K E E (gadd (vecs E) (snd z) ((A u) (fst z))) (gadd (vecs E) ((B u) (fst z)) ((A u) (snd z)))))) :=
-  (rows_smooth K E T (snd z) (fn (u : (rel (ring K))) => ((A u) (fst z))) (fn (u : (rel (ring K))) => ((B u) (fst z))) (fn (u : (rel (ring K))) => ((A u) (snd z))) ((snd a) (fst z)) ((snd b) (fst z)) ((snd a) (snd z))) ;
-Schema system_smooth (K : OrderedField) (E : (NormedSpace K)) (T : (Sets (rel (ring K)))) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (a : (SmoothFamily K E T A)) (b : (SmoothFamily K E T B)) (z : (PairOf K E E)) : (IsSmooth K (fieldNormed K) (normedProduct K E E) T (along K (fieldNormed K) (normedProduct K E E) (normedProduct K E E) (systemMaps K E A B) z)) :=
-  (transport (Path K (normedProduct K E E)) (q. (IsSmooth K (fieldNormed K) (normedProduct K E E) T q)) (fn (u : (rel (ring K))) => (vpair K E E (gadd (vecs E) (snd z) ((A u) (fst z))) (gadd (vecs E) ((B u) (fst z)) ((A u) (snd z))))) (along K (fieldNormed K) (normedProduct K E E) (normedProduct K E E) (systemMaps K E A B) z) (system_path_same K E A B z) (system_rows K E T A B a b z)) ;
-Schema system_family (K : OrderedField) (E : (NormedSpace K)) (T : (Sets (rel (ring K)))) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (a : (SmoothFamily K E T A)) (b : (SmoothFamily K E T B)) : (SmoothFamily K (normedProduct K E E) T (systemMaps K E A B)) :=
-  (both (AllLinear K (fieldNormed K) (normedProduct K E E) (normedProduct K E E) T (systemMaps K E A B)) (Forall (v : (el (vecs (normedProduct K E E)))) -> (IsSmooth K (fieldNormed K) (normedProduct K E E) T (along K (fieldNormed K) (normedProduct K E E) (normedProduct K E E) (systemMaps K E A B) v))) (system_linear K E T A B (fst a) (fst b)) (fn (z : (el (vecs (normedProduct K E E)))) => (system_smooth K E T A B a b z))) ;
-abbrevFm IsPairSolution (K : OrderedField) (E : (NormedSpace K)) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (J : (Path K E)) (P : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) :=
-  (Forall (u : (rel (ring K))) -> (Forall (i : (fle K a u)) -> (Forall (j : (fle K u b)) -> (Both (HasSlopeAt K E J u (gadd (vecs E) (P u) ((A u) (J u)))) (HasSlopeAt K E P u (gadd (vecs E) ((B u) (J u)) ((A u) (P u)))))))) ;
-abbrevFm TimesInside (K : OrderedField) (T : (Sets (rel (ring K)))) (a : (rel (ring K))) (b : (rel (ring K))) :=
-  (Forall (u : (rel (ring K))) -> (Forall (i : (fle K a u)) -> (Forall (j : (fle K u b)) -> (T u)))) ;
-Schema later_than (K : OrderedField) (b : (rel (ring K))) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) e)) : (flt K b (radd (ring K) b e)) :=
-  (fle_lt_trans K b (radd (ring K) b (rzero (ring K))) (radd (ring K) b e) (fle_eq K (gadd (additive (ring K)) b (gzero (additive (ring K)))) b (radd (ring K) b (rzero (ring K))) (radd (ring K) b (rzero (ring K))) (group_zero_right (additive (ring K)) b) (refl (radd (ring K) b (rzero (ring K)))) (fle_refl K (radd (ring K) b (rzero (ring K))))) (flt_add_left K (rzero (ring K)) e b h)) ;
-Schema earlier_than (K : OrderedField) (b : (rel (ring K))) (e : (rel (ring K))) (h : (flt K (rzero (ring K)) e)) : (flt K (rsub (ring K) b e) b) :=
-  (flt_le_trans K (rsub (ring K) b e) (radd (ring K) (rsub (ring K) b e) e) b (later_than K (rsub (ring K) b e) e h) (fle_eq K b (radd (ring K) (rsub (ring K) b e) e) b b (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) b (rneg (ring K) e)) e) b (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) b (rneg (ring K) e)) e) (radd (ring K) b (radd (ring K) (rneg (ring K) e) e)) b (gassoc (additive (ring K)) b (rneg (ring K) e) e) (eq_trans (rel (ring K)) (radd (ring K) b (radd (ring K) (rneg (ring K) e) e)) (radd (ring K) b (rzero (ring K))) b (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) b z)) (radd (ring K) (rneg (ring K) e) e) (rzero (ring K)) (gneg_left (additive (ring K)) e)) (group_zero_right (additive (ring K)) b)))) (refl b) (fle_refl K b))) ;
-Schema apart_after (K : OrderedField) (b : (rel (ring K))) (h : (rel (ring K))) (u : (rel (ring K))) (j : (fle K b u)) (l : (fle K u (radd (ring K) b h))) : (fle K (fabs K (rsub (ring K) u b)) h) :=
-  (fle_eq K (rsub (ring K) u b) (fabs K (rsub (ring K) u b)) h h (eq_sym (rel (ring K)) (fabs K (rsub (ring K) u b)) (rsub (ring K) u b) (fabs_of_nonneg K (rsub (ring K) u b) (fsub_nonneg K b u j))) (refl h) (fsub_le_of_le_add K u b h l)) ;
-Schema apart_before (K : OrderedField) (b : (rel (ring K))) (h : (rel (ring K))) (u : (rel (ring K))) (j : (fle K (rsub (ring K) b h) u)) (l : (fle K u b)) : (fle K (fabs K (rsub (ring K) u b)) h) :=
-  (fle_eq K (rsub (ring K) b u) (fabs K (rsub (ring K) u b)) h h (eq_sym (rel (ring K)) (fabs K (rsub (ring K) u b)) (rsub (ring K) b u) (eq_trans (rel (ring K)) (fabs K (rsub (ring K) u b)) (fabs K (rsub (ring K) b u)) (rsub (ring K) b u) (eq_trans (rel (ring K)) (fabs K (rsub (ring K) u b)) (fabs K (rneg (ring K) (rsub (ring K) b u))) (fabs K (rsub (ring K) b u)) (eq_map (rel (ring K)) (rel (ring K)) (z. (fabs K z)) (rsub (ring K) u b) (rneg (ring K) (rsub (ring K) b u)) (eq_trans (rel (ring K)) (radd (ring K) u (rneg (ring K) b)) (radd (ring K) (rneg (ring K) b) u) (rneg (ring K) (radd (ring K) b (rneg (ring K) u))) (gcomm (additive (ring K)) u (rneg (ring K) b)) (eq_sym (rel (ring K)) (rneg (ring K) (radd (ring K) b (rneg (ring K) u))) (radd (ring K) (rneg (ring K) b) u) (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) b (rneg (ring K) u))) (radd (ring K) (rneg (ring K) b) (rneg (ring K) (rneg (ring K) u))) (radd (ring K) (rneg (ring K) b) u) (group_neg_add (additive (ring K)) b (rneg (ring K) u)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rneg (ring K) b) z)) (rneg (ring K) (rneg (ring K) u)) u (group_neg_neg (additive (ring K)) u)))))) (fabs_neg K (rsub (ring K) b u))) (fabs_of_nonneg K (rsub (ring K) b u) (fsub_nonneg K u b l)))) (refl h) (fsub_le_of_le_add K b u h (fle_add_of_sub_le K b h u j))) ;
-Schema later_time (K : OrderedField) (T : (Sets (rel (ring K)))) (o : (IsNormOpen K (fieldNormed K) T)) (b : (rel (ring K))) (i : (T b)) : (Exists (c : (rel (ring K))) * (Both (flt K b c) (Forall (u : (rel (ring K))) -> (Forall (j : (fle K b u)) -> (Forall (l : (fle K u c)) -> (T u)))))) :=
-  (exists_elim (e. h. (exists_intro (c. (Both (flt K b c) (Forall (u : (rel (ring K))) -> (Forall (j : (fle K b u)) -> (Forall (l : (fle K u c)) -> (T u)))))) (radd (ring K) b (rmul (ring K) (fhalf K) e)) (both (flt K b (radd (ring K) b (rmul (ring K) (fhalf K) e))) (Forall (u : (rel (ring K))) -> (Forall (j : (fle K b u)) -> (Forall (l : (fle K u (radd (ring K) b (rmul (ring K) (fhalf K) e)))) -> (T u)))) (later_than K b (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e (fst h))) (fn (u : (rel (ring K))) => (fn (j : (fle K b u)) => (fn (l : (fle K u (radd (ring K) b (rmul (ring K) (fhalf K) e)))) => (((snd h) u) (fle_lt_trans K (norm (fieldNormed K) (nsub K (fieldNormed K) u b)) (rmul (ring K) (fhalf K) e) e (apart_after K b (rmul (ring K) (fhalf K) e) u j l) (fhalf_less K e (fst h)))))))))) ((o b) i)) ;
-Schema earlier_time (K : OrderedField) (T : (Sets (rel (ring K)))) (o : (IsNormOpen K (fieldNormed K) T)) (b : (rel (ring K))) (i : (T b)) : (Exists (c : (rel (ring K))) * (Both (flt K c b) (Forall (u : (rel (ring K))) -> (Forall (j : (fle K c u)) -> (Forall (l : (fle K u b)) -> (T u)))))) :=
-  (exists_elim (e. h. (exists_intro (c. (Both (flt K c b) (Forall (u : (rel (ring K))) -> (Forall (j : (fle K c u)) -> (Forall (l : (fle K u b)) -> (T u)))))) (rsub (ring K) b (rmul (ring K) (fhalf K) e)) (both (flt K (rsub (ring K) b (rmul (ring K) (fhalf K) e)) b) (Forall (u : (rel (ring K))) -> (Forall (j : (fle K (rsub (ring K) b (rmul (ring K) (fhalf K) e)) u)) -> (Forall (l : (fle K u b)) -> (T u)))) (earlier_than K b (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e (fst h))) (fn (u : (rel (ring K))) => (fn (j : (fle K (rsub (ring K) b (rmul (ring K) (fhalf K) e)) u)) => (fn (l : (fle K u b)) => (((snd h) u) (fle_lt_trans K (norm (fieldNormed K) (nsub K (fieldNormed K) u b)) (rmul (ring K) (fhalf K) e) e (apart_before K b (rmul (ring K) (fhalf K) e) u j l) (fhalf_less K e (fst h)))))))))) ((o b) i)) ;
+# The linear maps of the system J' = P + A J, P' = B J + A P, as one equation for the pair (J, P): at the time u the map (j, p) to (p + A u j, B u j + A
+# u p).
+# Example: E = R, A = 0 and B u j = -j: (j, p) to (p, -j), with the solution (sin u, cos u).
+abbrevTerm systemMaps (E : NormedSpace K) (A B : TimeMaps K E) : TimeMaps K (normedProduct K E E) :=
+  (fn (u : Scalar) (z : PairOf K E E) =>
+    vpair K E E (snd z +_E (A u) (fst z)) ((B u) (fst z) +_E (A u) (snd z))) ;
+Schema after_first_linear (E : NormedSpace K) (L : Fun K E E) (l : IsLinear K E E L)
+    : IsLinear K (normedProduct K E E) E (fn (z : PairOf K E E) => L (fst z)) :=
+  linear_compose K (normedProduct K E E) E E L (firstMap K E E) l (first_linear K E E) ;
+Schema after_second_linear (E : NormedSpace K) (L : Fun K E E) (l : IsLinear K E E L)
+    : IsLinear K (normedProduct K E E) E (fn (z : PairOf K E E) => L (snd z)) :=
+  linear_compose K (normedProduct K E E) E E L (secondMap K E E) l (second_linear K E E) ;
+Schema sum_of_linear (H E : NormedSpace K) (L M : Fun K H E) (l : IsLinear K H E L) (m : IsLinear K H E M)
+    : IsLinear K H E (fn (z : Vec H) => L z +_E M z) := sum_linear K H E L M l m ;
+Schema pair_of_linear (H E : NormedSpace K) (L M : Fun K H E) (l : IsLinear K H E L) (m : IsLinear K H E M)
+    : IsLinear K H (normedProduct K E E) (fn (z : Vec H) => vpair K E E (L z) (M z)) :=
+  pair_linear K H E E L M l m ;
+Schema first_row_linear (E : NormedSpace K) (L M : Fun K E E) (l : IsLinear K E E L) (m : IsLinear K E E M)
+    : IsLinear K (normedProduct K E E) E (fn (z : PairOf K E E) => snd z +_E L (fst z)) :=
+  (sum_of_linear K (normedProduct K E E) E (secondMap K E E) (fn (z : PairOf K E E) => L (fst z))
+    (second_linear K E E)
+    (after_first_linear K E L l)) ;
+Schema second_row_linear (E : NormedSpace K) (L M : Fun K E E) (l : IsLinear K E E L) (m : IsLinear K E E M)
+    : IsLinear K (normedProduct K E E) E (fn (z : PairOf K E E) => M (fst z) +_E L (snd z)) :=
+  (sum_of_linear K (normedProduct K E E) E (fn (z : PairOf K E E) => M (fst z))
+    (fn (z : PairOf K E E) => L (snd z))
+    (after_first_linear K E M m)
+    (after_second_linear K E L l)) ;
+Schema rows_linear (E : NormedSpace K) (L M : Fun K E E) (l : IsLinear K E E L) (m : IsLinear K E E M)
+    : IsLinear K (normedProduct K E E) (normedProduct K E E) (fn (z : PairOf K E E) => vpair K E E (snd z +_E L (fst z)) (M (fst z) +_E L (snd z))) :=
+  (pair_of_linear K (normedProduct K E E) E
+    (fn (z : PairOf K E E) => snd z +_E L (fst z))
+    (fn (z : PairOf K E E) => M (fst z) +_E L (snd z))
+    (first_row_linear K E L M l m)
+    (second_row_linear K E L M l m)) ;
+Schema system_linear (E : NormedSpace K) (T : Sets Scalar) (A B : TimeMaps K E)
+    (a : AllLinear K (fieldNormed K) E E T A) (b : AllLinear K (fieldNormed K) E E T B)
+    : AllLinear K (fieldNormed K) (normedProduct K E E) (normedProduct K E E) T (systemMaps K E A B) :=
+  (fn (u : Vec (fieldNormed K)) (i : T u) => rows_linear K E (A u) (B u) ((a u) i) ((b u) i)) ;
+Schema path_sum_smooth (E : NormedSpace K) (T : Sets Scalar) (x y : Path K E)
+    (hx : IsSmooth K (fieldNormed K) E T x) (hy : IsSmooth K (fieldNormed K) E T y)
+    : IsSmooth K (fieldNormed K) E T (fn (u : Scalar) => x u +_E y u) :=
+  smooth_sum K (fieldNormed K) E T x y hx hy ;
+Schema path_pair_smooth (E : NormedSpace K) (T : Sets Scalar) (x y : Path K E)
+    (hx : IsSmooth K (fieldNormed K) E T x) (hy : IsSmooth K (fieldNormed K) E T y)
+    : IsSmooth K (fieldNormed K) (normedProduct K E E) T (fn (u : Scalar) => vpair K E E (x u) (y u)) :=
+  (fn (k : Nat) => class_pair K (fieldNormed K) E E T k x y (hx k) (hy k)) ;
+Schema rows_smooth (E : NormedSpace K) (T : Sets Scalar) (p : Vec E) (x y z : Path K E)
+    (hx : IsSmooth K (fieldNormed K) E T x) (hy : IsSmooth K (fieldNormed K) E T y)
+    (hz : IsSmooth K (fieldNormed K) E T z)
+    : IsSmooth K (fieldNormed K) (normedProduct K E E) T (fn (u : Scalar) => vpair K E E (p +_E x u) (y u +_E z u)) :=
+  (path_pair_smooth K E T (fn (u : Scalar) => p +_E x u) (fn (u : Scalar) => y u +_E z u)
+    (path_sum_smooth K E T (fn (u : Scalar) => p) x (smooth_constant K (fieldNormed K) E T p) hx)
+    (path_sum_smooth K E T y z hy hz)) ;
+Schema system_path_same (E : NormedSpace K) (A B : TimeMaps K E) (z : PairOf K E E)
+    : Id (Path K (normedProduct K E E))
+      (fn (u : Scalar) => vpair K E E (snd z +_E (A u) (fst z)) ((B u) (fst z) +_E (A u) (snd z)))
+      (along K (fieldNormed K) (normedProduct K E E) (normedProduct K E E) (systemMaps K E A B) z) :=
+  refl (fn (u : Scalar) => vpair K E E (snd z +_E (A u) (fst z)) ((B u) (fst z) +_E (A u) (snd z))) ;
+Schema system_rows (E : NormedSpace K) (T : Sets Scalar) (A B : TimeMaps K E) (a : SmoothFamily K E T A)
+    (b : SmoothFamily K E T B) (z : PairOf K E E)
+    : IsSmooth K (fieldNormed K) (normedProduct K E E) T
+      (fn (u : Scalar) => vpair K E E (snd z +_E (A u) (fst z)) ((B u) (fst z) +_E (A u) (snd z))) :=
+  (rows_smooth K E T (snd z) (fn (u : Scalar) => (A u) (fst z)) (fn (u : Scalar) => (B u) (fst z))
+    (fn (u : Scalar) => (A u) (snd z))
+    ((snd a) (fst z))
+    ((snd b) (fst z))
+    ((snd a) (snd z))) ;
+Schema system_smooth (E : NormedSpace K) (T : Sets Scalar) (A B : TimeMaps K E) (a : SmoothFamily K E T A)
+    (b : SmoothFamily K E T B) (z : PairOf K E E)
+    : IsSmooth K (fieldNormed K) (normedProduct K E E) T
+      (along K (fieldNormed K) (normedProduct K E E) (normedProduct K E E) (systemMaps K E A B) z) :=
+  (transport (Path K (normedProduct K E E))
+    (q. IsSmooth K (fieldNormed K) (normedProduct K E E) T q)
+    (fn (u : Scalar) => vpair K E E (snd z +_E (A u) (fst z)) ((B u) (fst z) +_E (A u) (snd z)))
+    (along K (fieldNormed K) (normedProduct K E E) (normedProduct K E E) (systemMaps K E A B) z)
+    (system_path_same K E A B z)
+    (system_rows K E T A B a b z)) ;
+Schema system_family (E : NormedSpace K) (T : Sets Scalar) (A B : TimeMaps K E) (a : SmoothFamily K E T A)
+    (b : SmoothFamily K E T B) : SmoothFamily K (normedProduct K E E) T (systemMaps K E A B) :=
+  (both
+    (AllLinear K (fieldNormed K) (normedProduct K E E) (normedProduct K E E) T (systemMaps K E A B))
+    (Forall (v : Vec (normedProduct K E E)) ->
+      (IsSmooth K (fieldNormed K) (normedProduct K E E) T
+        (along K (fieldNormed K) (normedProduct K E E) (normedProduct K E E) (systemMaps K E A B) v)))
+    (system_linear K E T A B (fst a) (fst b))
+    (fn (z : Vec (normedProduct K E E)) => system_smooth K E T A B a b z)) ;
+
+# The paths J and P solve the system J' = P + A J and P' = B J + A P at each time from a to b.
+# Example: E = R, A = 0 and B u j = -j: J = sin and P = cos.
+# Counterexample: J = cos and P = sin with the same A and B: J' = -sin.
+abbrevFm IsPairSolution (E : NormedSpace K) (A B : TimeMaps K E) (J P : Path K E) (a b : Scalar) :=
+  (Forall (u : Scalar) (i : a <= u) (j : u <= b) ->
+    Both (HasSlopeAt K E J u (P u +_E (A u) (J u))) (HasSlopeAt K E P u ((B u) (J u) +_E (A u) (P u)))) ;
+
+# All times from a to b lie in the set T.
+# Example: T the numbers above 0, a = 1 and b = 2.
+# Counterexample: The same T with a = 0.
+abbrevFm TimesInside (T : Sets Scalar) (a b : Scalar) :=
+  (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> T u) ;
+Schema apart_after (b h u : Scalar) (j : b <= u) (l : u <= b + h) : |u - b| <= h :=
+  (fle_eq K (u - b) (|u - b|) h h
+    (eq_sym Scalar (|u - b|) (u - b) (fabs_of_nonneg K (u - b) (fsub_nonneg K b u j)))
+    (refl h)
+    (fsub_le_of_le_add K u b h l)) ;
+Schema apart_before (b h u : Scalar) (j : b - h <= u) (l : u <= b) : |u - b| <= h :=
+  (fle_eq K (b - u) (|u - b|) h h
+    (eq_sym Scalar (|u - b|) (b - u)
+      (calc |u - b|
+        = |b - u|
+            by (calc |u - b|
+              = | -(b - u)|  by algebra
+              = |b - u|      by fabs_neg K (b - u) at | -(b - u)|) at |u - b|
+        = b - u    by fabs_of_nonneg K (b - u) (fsub_nonneg K u b l)))
+    (refl h)
+    (fsub_le_of_le_add K b u h (fle_add_of_sub_le K b h u j))) ;
+Schema later_time (T : Sets Scalar) (o : IsNormOpen K (fieldNormed K) T) (b : Scalar) (i : T b)
+    : (Exists (c : Scalar) * Both (b < c) (Forall (u : Scalar) (j : b <= u) (l : u <= c) -> T u)) :=
+  (exists_elim
+    (e. h. (exists_intro
+        (c. Both (b < c) (Forall (u : Scalar) (j : b <= u) (l : u <= c) -> T u))
+        (b + half * e)
+        (both (b < b + half * e)
+          (Forall (u : Scalar) (j : b <= u) (l : u <= b + half * e) -> T u)
+          (fabove K b (half * e) (fhalf_of_pos K e (fst h)))
+          (fn (u : Scalar) (j : b <= u) (l : u <= b + half * e) =>
+            (((snd h) u)
+              (fle_lt_trans K
+                (norm (fieldNormed K) (nsub K (fieldNormed K) u b))
+                (half * e)
+                e
+                (apart_after K b (half * e) u j l)
+                (fhalf_less K e (fst h))))))))
+    ((o b) i)) ;
+Schema earlier_time (T : Sets Scalar) (o : IsNormOpen K (fieldNormed K) T) (b : Scalar) (i : T b)
+    : (Exists (c : Scalar) * Both (c < b) (Forall (u : Scalar) (j : c <= u) (l : u <= b) -> T u)) :=
+  (exists_elim
+    (e. h. (exists_intro
+        (c. Both (c < b) (Forall (u : Scalar) (j : c <= u) (l : u <= b) -> T u))
+        (b - half * e)
+        (both (b - half * e < b)
+          (Forall (u : Scalar) (j : b - half * e <= u) (l : u <= b) -> T u)
+          (fbelow K b (half * e) (fhalf_of_pos K e (fst h)))
+          (fn (u : Scalar) (j : b - half * e <= u) (l : u <= b) =>
+            (((snd h) u)
+              (fle_lt_trans K
+                (norm (fieldNormed K) (nsub K (fieldNormed K) u b))
+                (half * e)
+                e
+                (apart_before K b (half * e) u j l)
+                (fhalf_less K e (fst h))))))))
+    ((o b) i)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- existence and uniqueness ----
 
-Schema system_bounds (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (complete : (SupremumLaw K)) (T : (Sets (rel (ring K)))) (o : (IsNormOpen K (fieldNormed K) T)) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (fa : (SmoothFamily K E T A)) (fb : (SmoothFamily K E T B)) (a : (rel (ring K))) (b : (rel (ring K))) (l : (fle K a b)) (inside : (TimesInside K T a b)) : (HasBounds K (normedProduct K E E) (systemMaps K E A B) a b) :=
-  (smooth_family_tame em K complete (normedProduct K E E) (finite_like_product K E E hE hE) T o (systemMaps K E A B) (system_family K E T A B fa fb) a b l inside) ;
-Schema transport_shorter (K : OrderedField) (E : (NormedSpace K)) (A : (TimeMaps K E)) (a : (rel (ring K))) (s : (rel (ring K))) (b : (rel (ring K))) (l : (fle K a s)) (l' : (fle K s b)) (p : (el (vecs E))) (q : (el (vecs E))) (V : (Path K E)) (C : (rel (ring K))) (N : (rel (ring K))) (h : (IsTransport K E A a b p q V C N)) : (Transports K E A a s p (V s)) :=
-  (exists_intro (V'. (Exists (C : (rel (ring K))) * (Exists (N : (rel (ring K))) * (IsTransport K E A a s p (V s) V' C N)))) V (exists_intro (C. (Exists (N : (rel (ring K))) * (IsTransport K E A a s p (V s) V C N))) C (exists_intro (N. (IsTransport K E A a s p (V s) V C N)) N (both (Both (Id (el (vecs E)) (V a) p) (Id (el (vecs E)) (V s) (V s))) (Both (Both (fle K (rzero (ring K)) C) (fle K (rzero (ring K)) N)) (Both (HasVelocity K E V (appliedTo K E A V) a s C) (SpeedBelow K E (appliedTo K E A V) a s N))) (both (Id (el (vecs E)) (V a) p) (Id (el (vecs E)) (V s) (V s)) (fst (fst h)) (refl (V s))) (both (Both (fle K (rzero (ring K)) C) (fle K (rzero (ring K)) N)) (Both (HasVelocity K E V (appliedTo K E A V) a s C) (SpeedBelow K E (appliedTo K E A V) a s N)) (fst (snd h)) (both (HasVelocity K E V (appliedTo K E A V) a s C) (SpeedBelow K E (appliedTo K E A V) a s N) (fn (x : (rel (ring K))) => (fn (y : (rel (ring K))) => (fn (i : (fle K a x)) => (fn (j : (fle K x y)) => (fn (k : (fle K y s)) => ((((((fst (snd (snd h))) x) y) i) j) (fle_trans K y s b k l'))))))) (fn (x : (rel (ring K))) => (fn (y : (rel (ring K))) => (fn (i : (fle K a x)) => (fn (j : (fle K x y)) => (fn (k : (fle K y s)) => ((((((snd (snd (snd h))) x) y) i) j) (fle_trans K y s b k l'))))))))))))) ;
-Schema solution_of_track (K : OrderedField) (E : (NormedSpace K)) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (V : (Path K (normedProduct K E E))) (a : (rel (ring K))) (b : (rel (ring K))) (h : (Forall (u : (rel (ring K))) -> (Forall (i : (fle K a u)) -> (Forall (j : (fle K u b)) -> (HasSlopeAt K (normedProduct K E E) V u (((systemMaps K E A B) u) (V u))))))) : (IsPairSolution K E A B (firstTrack K E V) (secondTrack K E V) a b) :=
-  (fn (u : (rel (ring K))) => (fn (i : (fle K a u)) => (fn (j : (fle K u b)) => (both (HasSlopeAt K E (firstTrack K E V) u (gadd (vecs E) ((secondTrack K E V) u) ((A u) ((firstTrack K E V) u)))) (HasSlopeAt K E (secondTrack K E V) u (gadd (vecs E) ((B u) ((firstTrack K E V) u)) ((A u) ((secondTrack K E V) u)))) (first_slope K E V u (gadd (vecs E) (snd (V u)) ((A u) (fst (V u)))) (gadd (vecs E) ((B u) (fst (V u))) ((A u) (snd (V u)))) (((h u) i) j)) (second_slope K E V u (gadd (vecs E) (snd (V u)) ((A u) (fst (V u)))) (gadd (vecs E) ((B u) (fst (V u))) ((A u) (snd (V u)))) (((h u) i) j)))))) ;
-Schema track_of_solution (K : OrderedField) (E : (NormedSpace K)) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (J : (Path K E)) (P : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsPairSolution K E A B J P a b)) : (HasSlope K (normedProduct K E E) (pathPair K E J P) (appliedTo K (normedProduct K E E) (systemMaps K E A B) (pathPair K E J P)) a b) :=
-  (fn (u : (rel (ring K))) => (fn (i : (fle K a u)) => (fn (j : (fle K u b)) => (pair_slope K E J P u (gadd (vecs E) (P u) ((A u) (J u))) (gadd (vecs E) ((B u) (J u)) ((A u) (P u))) (fst (((h u) i) j)) (snd (((h u) i) j)))))) ;
-Schema pair_values (K : OrderedField) (E : (NormedSpace K)) (z : (PairOf K E E)) (j : (el (vecs E))) (p : (el (vecs E))) (e : (Id (PairOf K E E) z (vpair K E E j p))) : (Both (Id (el (vecs E)) (fst z) j) (Id (el (vecs E)) (snd z) p)) :=
-  (both (Id (el (vecs E)) (fst z) j) (Id (el (vecs E)) (snd z) p) (eq_map (PairOf K E E) (el (vecs E)) (z. (fst z)) z (vpair K E E j p) e) (eq_map (PairOf K E E) (el (vecs E)) (z. (snd z)) z (vpair K E E j p) e)) ;
+Schema system_bounds (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (T : Sets Scalar)
+    (o : IsNormOpen K (fieldNormed K) T) (A B : TimeMaps K E) (fa : SmoothFamily K E T A)
+    (fb : SmoothFamily K E T B) (a b : Scalar) (l : a <= b) (inside : TimesInside K T a b)
+    : HasBounds K (normedProduct K E E) (systemMaps K E A B) a b :=
+  (smooth_family_tame em K complete (normedProduct K E E) (finite_like_product K E E hE hE) T o
+    (systemMaps K E A B)
+    (system_family K E T A B fa fb)
+    a
+    b
+    l
+    inside) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema transport_shorter (E : NormedSpace K) (A : TimeMaps K E) (a s b : Scalar) (l : a <= s) (l' : s <= b)
+    (p q : Vec E) (V : Path K E) (C N : Scalar) (h : IsTransport K E A a b p q V C N)
+    : Transports K E A a s p (V s) :=
+  (exists_intro
+    (V'. (Exists (C N : Scalar) * IsTransport K E A a s p (V s) V' C N))
+    V
+    (exists_intro
+      (C. (Exists (N : Scalar) * IsTransport K E A a s p (V s) V C N))
+      C
+      (exists_intro
+        (N. IsTransport K E A a s p (V s) V C N)
+        N
+        (proof show (Both (Both (V a =_E p) (V s =_E V s)) (Both (Both (0 <= C) (0 <= N))
+            (Both (HasVelocity K E V (appliedTo K E A V) a s C) (SpeedBelow K E (appliedTo K E A V) a s N))))
+ by (both (V a =_E p) (V s =_E V s) (fst (fst h)) (refl (V s)))
+ and (fst (snd h))
+ and (fn (x y : Scalar) (i : a <= x) (j : x <= y) (k : y <= s) =>
+                (((((fst (snd (snd h))) x) y) i) j) (fle_trans K y s b k l'))
+ and (fn (x y : Scalar) (i : a <= x) (j : x <= y) (k : y <= s) =>
+                (((((snd (snd (snd h))) x) y) i) j) (fle_trans K y s b k l')) qed)))) ;
+Schema solution_of_track (E : NormedSpace K) (A B : TimeMaps K E) (V : Path K (normedProduct K E E)) (a b : Scalar)
+    (h : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> HasSlopeAt K (normedProduct K E E) V u (((systemMaps K E A B) u) (V u))))
+    : IsPairSolution K E A B (firstTrack K E V) (secondTrack K E V) a b :=
+  (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+    (both
+      (HasSlopeAt K E (firstTrack K E V) u ((secondTrack K E V) u +_E (A u) ((firstTrack K E V) u)))
+      (HasSlopeAt K E (secondTrack K E V) u
+        ((B u) ((firstTrack K E V) u) +_E (A u) ((secondTrack K E V) u)))
+      (first_slope K E V u (snd (V u) +_E (A u) (fst (V u)))
+        ((B u) (fst (V u)) +_E (A u) (snd (V u)))
+        (((h u) i) j))
+      (second_slope K E V u (snd (V u) +_E (A u) (fst (V u)))
+        ((B u) (fst (V u)) +_E (A u) (snd (V u)))
+        (((h u) i) j)))) ;
+Schema track_of_solution (E : NormedSpace K) (A B : TimeMaps K E) (J P : Path K E) (a b : Scalar)
+    (h : IsPairSolution K E A B J P a b)
+    : HasSlope K (normedProduct K E E) (pathPair K E J P) (appliedTo K (normedProduct K E E) (systemMaps K E A B) (pathPair K E J P)) a b :=
+  (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+    (pair_slope K E J P u (P u +_E (A u) (J u)) ((B u) (J u) +_E (A u) (P u)) (fst (((h u) i) j))
+      (snd (((h u) i) j)))) ;
+Schema pair_values (E : NormedSpace K) (z : PairOf K E E) (j p : Vec E) (e : Id (PairOf K E E) z (vpair K E E j p))
+    : Both (fst z =_E j) (snd z =_E p) :=
+  (both (fst z =_E j) (snd z =_E p)
+    (eq_map (PairOf K E E) (Vec E) (z. fst z) z (vpair K E E j p) e)
+    (eq_map (PairOf K E E) (Vec E) (z. snd z) z (vpair K E E j p) e)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
 # On a wider interval [c, d]: go back from t0 to c, then forward from c to d. The value at t0 is right by uniqueness.
-Schema track_from_start (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (complete : (SupremumLaw K)) (T : (Sets (rel (ring K)))) (o : (IsNormOpen K (fieldNormed K) T)) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (fa : (SmoothFamily K E T A)) (fb : (SmoothFamily K E T B)) (B' : (IsBanach K E)) (uc : (UniqueChoice (rel (ring K)) (PairOf K (normedProduct K E E) (fieldNormed K)))) (c : (rel (ring K))) (d : (rel (ring K))) (cd : (fle K c d)) (inside : (TimesInside K T c d)) (t0 : (rel (ring K))) (l : (fle K c t0)) (l' : (fle K t0 d)) (z : (PairOf K E E)) (y : (PairOf K E E)) (t : (Transports K (normedProduct K E E) (systemMaps K E A B) c t0 y z)) : (Exists (V : (Path K (normedProduct K E E))) * (Both (Id (PairOf K E E) (V t0) z) (Forall (u : (rel (ring K))) -> (Forall (i : (flt K c u)) -> (Forall (j : (flt K u d)) -> (HasSlopeAt K (normedProduct K E E) V u (((systemMaps K E A B) u) (V u)))))))) :=
-  (exists_elim (L. e. (exists_elim (N. tame. (exists_elim (x. e1. (exists_elim (V. e2. (exists_elim (C. e3. (exists_elim (M. h. (exists_intro (V. (Both (Id (PairOf K E E) (V t0) z) (Forall (u : (rel (ring K))) -> (Forall (i : (flt K c u)) -> (Forall (j : (flt K u d)) -> (HasSlopeAt K (normedProduct K E E) V u (((systemMaps K E A B) u) (V u)))))))) V (both (Id (PairOf K E E) (V t0) z) (Forall (u : (rel (ring K))) -> (Forall (i : (flt K c u)) -> (Forall (j : (flt K u d)) -> (HasSlopeAt K (normedProduct K E E) V u (((systemMaps K E A B) u) (V u)))))) (exists_elim (L'. e'. (exists_elim (N'. tame'. (between_unique em K (normedProduct K E E) complete (systemMaps K E A B) c t0 l L' N' tame' y (V t0) z (transport_shorter K (normedProduct K E E) (systemMaps K E A B) c t0 d l l' y x V C M h) t)) e')) (system_bounds em K E hE complete T o A B fa fb c t0 l (fn (u : (rel (ring K))) => (fn (i : (fle K c u)) => (fn (j : (fle K u t0)) => (((inside u) i) (fle_trans K u t0 d j l'))))))) (fn (u : (rel (ring K))) => (fn (i : (flt K c u)) => (fn (j : (flt K u d)) => (velocity_derivative K (normedProduct K E E) V (appliedTo K (normedProduct K E E) (systemMaps K E A B) V) c d C (fst (snd (snd h))) M (snd (fst (snd h))) (snd (snd (snd h))) (fst (fst (snd h))) u i j))))))) e3)) e2)) e1)) (between_exists em K (normedProduct K E E) complete (product_banach K E E B' B') uc (systemMaps K E A B) c d cd L N tame y))) e)) (system_bounds em K E hE complete T o A B fa fb c d cd inside)) ;
-Schema pair_solution_exists (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (complete : (SupremumLaw K)) (T : (Sets (rel (ring K)))) (o : (IsNormOpen K (fieldNormed K) T)) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (fa : (SmoothFamily K E T A)) (fb : (SmoothFamily K E T B)) (B' : (IsBanach K E)) (uc : (UniqueChoice (rel (ring K)) (PairOf K (normedProduct K E E) (fieldNormed K)))) (a : (rel (ring K))) (b : (rel (ring K))) (inside : (TimesInside K T a b)) (t0 : (rel (ring K))) (l : (fle K a t0)) (l' : (fle K t0 b)) (j : (el (vecs E))) (p : (el (vecs E))) : (Exists (J : (Path K E)) * (Exists (P : (Path K E)) * (Both (Both (Id (el (vecs E)) (J t0) j) (Id (el (vecs E)) (P t0) p)) (IsPairSolution K E A B J P a b)))) :=
-  (exists_elim (c. hc. (exists_elim (d. hd. ((fn (all : (TimesInside K T c d)) => ((fn (ct : (fle K c t0)) => ((fn (td : (fle K t0 d)) => (exists_elim (L. e. (exists_elim (N. tame. (exists_elim (y. t. (exists_elim (V. h. (exists_intro (J. (Exists (P : (Path K E)) * (Both (Both (Id (el (vecs E)) (J t0) j) (Id (el (vecs E)) (P t0) p)) (IsPairSolution K E A B J P a b)))) (firstTrack K E V) (exists_intro (P. (Both (Both (Id (el (vecs E)) ((firstTrack K E V) t0) j) (Id (el (vecs E)) (P t0) p)) (IsPairSolution K E A B (firstTrack K E V) P a b))) (secondTrack K E V) (both (Both (Id (el (vecs E)) ((firstTrack K E V) t0) j) (Id (el (vecs E)) ((secondTrack K E V) t0) p)) (IsPairSolution K E A B (firstTrack K E V) (secondTrack K E V) a b) (pair_values K E (V t0) j p (fst h)) (solution_of_track K E A B V a b (fn (u : (rel (ring K))) => (fn (i : (fle K a u)) => (fn (j : (fle K u b)) => ((((snd h) u) (flt_le_trans K c a u (fst hc) i)) (fle_lt_trans K u b d j (fst hd))))))))))) (track_from_start em K E hE complete T o A B fa fb B' uc c d (fle_trans K c t0 d ct td) all t0 ct td (vpair K E E j p) y t))) (transport_back_exists em K (normedProduct K E E) complete (product_banach K E E B' B') uc (systemMaps K E A B) c t0 ct L N tame (vpair K E E j p)))) e)) (system_bounds em K E hE complete T o A B fa fb c t0 ct (fn (u : (rel (ring K))) => (fn (i : (fle K c u)) => (fn (j : (fle K u t0)) => (((all u) i) (fle_trans K u t0 d j td)))))))) (fle_trans K t0 b d l' (fst (fst hd))))) (fle_trans K c a t0 (fst (fst hc)) l))) (fn (u : (rel (ring K))) => (fn (i : (fle K c u)) => (fn (j : (fle K u d)) => (or_elim (fle K u a) (fle K a u) (T u) (q. ((((snd hc) u) i) q)) (q. (or_elim (fle K b u) (fle K u b) (T u) (r. ((((snd hd) u) r) j)) (r. (((inside u) q) r)) (fle_total K b u))) (fle_total K u a))))))) (later_time K T o b (((inside b) (fle_trans K a t0 b l l')) (fle_refl K b))))) (earlier_time K T o a (((inside a) (fle_refl K a)) (fle_trans K a t0 b l l')))) ;
-Schema solution_shorter (K : OrderedField) (E : (NormedSpace K)) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (J : (Path K E)) (P : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (h : (IsPairSolution K E A B J P a b)) (c : (rel (ring K))) (d : (rel (ring K))) (l : (fle K a c)) (l' : (fle K d b)) : (IsPairSolution K E A B J P c d) :=
-  (fn (u : (rel (ring K))) => (fn (i : (fle K c u)) => (fn (j : (fle K u d)) => (((h u) (fle_trans K a c u l i)) (fle_trans K u d b j l'))))) ;
-Schema solution_moves (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (complete : (SupremumLaw K)) (T : (Sets (rel (ring K)))) (o : (IsNormOpen K (fieldNormed K) T)) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (fa : (SmoothFamily K E T A)) (fb : (SmoothFamily K E T B)) (J : (Path K E)) (P : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (ab : (fle K a b)) (inside : (TimesInside K T a b)) (h : (IsPairSolution K E A B J P a b)) : (Transports K (normedProduct K E E) (systemMaps K E A B) a b ((pathPair K E J P) a) ((pathPair K E J P) b)) :=
-  (exists_elim (L. e. (exists_elim (N. tame. (slope_transports em K (normedProduct K E E) complete (systemMaps K E A B) a b ab L N tame (pathPair K E J P) (track_of_solution K E A B J P a b h))) e)) (system_bounds em K E hE complete T o A B fa fb a b ab inside)) ;
-Schema pair_solution_unique (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (complete : (SupremumLaw K)) (T : (Sets (rel (ring K)))) (o : (IsNormOpen K (fieldNormed K) T)) (A : (TimeMaps K E)) (B : (TimeMaps K E)) (fa : (SmoothFamily K E T A)) (fb : (SmoothFamily K E T B)) (J : (Path K E)) (P : (Path K E)) (J' : (Path K E)) (P' : (Path K E)) (a : (rel (ring K))) (b : (rel (ring K))) (inside : (TimesInside K T a b)) (t0 : (rel (ring K))) (l : (fle K a t0)) (l' : (fle K t0 b)) (h : (IsPairSolution K E A B J P a b)) (h' : (IsPairSolution K E A B J' P' a b)) (same : (Id (PairOf K E E) ((pathPair K E J P) t0) ((pathPair K E J' P') t0))) (u : (rel (ring K))) (i : (fle K a u)) (j : (fle K u b)) : (Id (PairOf K E E) ((pathPair K E J P) u) ((pathPair K E J' P') u)) :=
-  (or_elim (fle K t0 u) (fle K u t0) (Id (PairOf K E E) ((pathPair K E J P) u) ((pathPair K E J' P') u)) (r. ((fn (in : (TimesInside K T t0 u)) => (exists_elim (L. e. (exists_elim (N. tame. (between_unique em K (normedProduct K E E) complete (systemMaps K E A B) t0 u r L N tame ((pathPair K E J P) t0) ((pathPair K E J P) u) ((pathPair K E J' P') u) (solution_moves em K E hE complete T o A B fa fb J P t0 u r in (solution_shorter K E A B J P a b h t0 u l j)) (transport (PairOf K E E) (z. (Transports K (normedProduct K E E) (systemMaps K E A B) t0 u z ((pathPair K E J' P') u))) ((pathPair K E J' P') t0) ((pathPair K E J P) t0) (eq_sym (PairOf K E E) ((pathPair K E J P) t0) ((pathPair K E J' P') t0) same) (solution_moves em K E hE complete T o A B fa fb J' P' t0 u r in (solution_shorter K E A B J' P' a b h' t0 u l j))))) e)) (system_bounds em K E hE complete T o A B fa fb t0 u r in))) (fn (s : (rel (ring K))) => (fn (i' : (fle K t0 s)) => (fn (j' : (fle K s u)) => (((inside s) (fle_trans K a t0 s l i')) (fle_trans K s u b j' j))))))) (r. ((fn (in : (TimesInside K T u t0)) => (exists_elim (L. e. (exists_elim (N. tame. (transport_back_unique em K (normedProduct K E E) complete (systemMaps K E A B) u t0 r L N tame ((pathPair K E J P) u) ((pathPair K E J' P') u) ((pathPair K E J P) t0) (solution_moves em K E hE complete T o A B fa fb J P u t0 r in (solution_shorter K E A B J P a b h u t0 i l')) (transport (PairOf K E E) (z. (Transports K (normedProduct K E E) (systemMaps K E A B) u t0 ((pathPair K E J' P') u) z)) ((pathPair K E J' P') t0) ((pathPair K E J P) t0) (eq_sym (PairOf K E E) ((pathPair K E J P) t0) ((pathPair K E J' P') t0) same) (solution_moves em K E hE complete T o A B fa fb J' P' u t0 r in (solution_shorter K E A B J' P' a b h' u t0 i l'))))) e)) (system_bounds em K E hE complete T o A B fa fb u t0 r in))) (fn (s : (rel (ring K))) => (fn (i' : (fle K u s)) => (fn (j' : (fle K s t0)) => (((inside s) (fle_trans K a u s i i')) (fle_trans K s t0 b j' l'))))))) (fle_total K t0 u)) ;
+Schema track_from_start (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (T : Sets Scalar)
+    (o : IsNormOpen K (fieldNormed K) T) (A B : TimeMaps K E) (fa : SmoothFamily K E T A)
+    (fb : SmoothFamily K E T B) (B' : IsBanach K E)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K E E) (fieldNormed K))) (c d : Scalar) (cd : c <= d)
+    (inside : TimesInside K T c d) (t0 : Scalar) (l : c <= t0) (l' : t0 <= d) (z y : PairOf K E E)
+    (t : Transports K (normedProduct K E E) (systemMaps K E A B) c t0 y z)
+    :
+      (Exists (V : Path K (normedProduct K E E)) * Both (Id (PairOf K E E) (V t0) z)
+         (Forall (u : Scalar) (i : c < u) (j : u < d) -> HasSlopeAt K (normedProduct K E E) V u
+            (((systemMaps K E A B) u) (V u)))) :=
+  (exists_elim
+    (L. e. (exists_elim
+        (N. tame. (exists_elim
+            (x. e1. (exists_elim
+                (V. e2. (exists_elim
+                    (C. e3. (exists_elim
+                        (M. h. (exists_intro
+                            (V. (Both (Id (PairOf K E E) (V t0) z)
+                                (Forall (u : Scalar) (i : c < u) (j : u < d) ->
+                                  HasSlopeAt K (normedProduct K E E) V u (((systemMaps K E A B) u) (V u)))))
+                            V
+                            (both (Id (PairOf K E E) (V t0) z)
+                              (Forall (u : Scalar) (i : c < u) (j : u < d) ->
+                                HasSlopeAt K (normedProduct K E E) V u (((systemMaps K E A B) u) (V u)))
+                              (exists_elim
+                                (L'. e'. (exists_elim
+                                    (N'. tame'. (between_unique em K (normedProduct K E E) complete
+                                        (systemMaps K E A B)
+                                        c
+                                        t0
+                                        l
+                                        L'
+                                        N'
+                                        tame'
+                                        y
+                                        (V t0)
+                                        z
+                                        (transport_shorter K (normedProduct K E E) (systemMaps K E A B) c t0
+                                          d
+                                          l
+                                          l'
+                                          y
+                                          x
+                                          V
+                                          C
+                                          M
+                                          h)
+                                        t))
+                                    e'))
+                                (system_bounds em K E hE complete T o A B fa fb c t0 l
+                                  (fn (u : Scalar) (i : c <= u) (j : u <= t0) =>
+                                    ((inside u) i) (fle_trans K u t0 d j l'))))
+                              (fn (u : Scalar) (i : c < u) (j : u < d) =>
+                                (velocity_derivative K (normedProduct K E E) V
+                                  (appliedTo K (normedProduct K E E) (systemMaps K E A B) V)
+                                  c
+                                  d
+                                  C
+                                  (fst (snd (snd h)))
+                                  M
+                                  (snd (fst (snd h)))
+                                  (snd (snd (snd h)))
+                                  (fst (fst (snd h)))
+                                  u
+                                  i
+                                  j)))))
+                        e3))
+                    e2))
+                e1))
+            (between_exists em K (normedProduct K E E) complete (product_banach K E E B' B') uc
+              (systemMaps K E A B)
+              c
+              d
+              cd
+              L
+              N
+              tame
+              y)))
+        e))
+    (system_bounds em K E hE complete T o A B fa fb c d cd inside)) ;
+Schema pair_solution_exists (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (T : Sets Scalar)
+    (o : IsNormOpen K (fieldNormed K) T) (A B : TimeMaps K E) (fa : SmoothFamily K E T A)
+    (fb : SmoothFamily K E T B) (B' : IsBanach K E)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K E E) (fieldNormed K))) (a b : Scalar)
+    (inside : TimesInside K T a b) (t0 : Scalar) (l : a <= t0) (l' : t0 <= b) (j p : Vec E)
+    : (Exists (J P : Path K E) * Both (Both (J t0 =_E j) (P t0 =_E p)) (IsPairSolution K E A B J P a b)) :=
+  (exists_elim
+    (c. hc. (exists_elim
+        (d. hd.
+           ((fn (all : TimesInside K T c d) =>
+               (fn (ct : c <= t0) =>
+                  (fn (td : t0 <= d) =>
+                     exists_elim
+                       (L. e.
+                          exists_elim
+                            (N. tame.
+                               exists_elim
+                                 (y. t.
+                                    exists_elim
+                                      (V. h.
+                                         exists_intro
+                                           (J.
+                                              (Exists (P : Path K E) * Both (Both (J t0 =_E j) (P t0 =_E p))
+                                                 (IsPairSolution K E A B J P a b))) (firstTrack K E V)
+                                           (exists_intro
+                                              (P.
+                                                 Both (Both ((firstTrack K E V) t0 =_E j) (P t0 =_E p))
+                                                   (IsPairSolution K E A B (firstTrack K E V) P a b))
+                                              (secondTrack K E V)
+                                              (both
+                                                 (Both ((firstTrack K E V) t0 =_E j) ((secondTrack K E V) t0 =_E p))
+                                                 (IsPairSolution K E A B (firstTrack K E V) (secondTrack K E V) a b)
+                                                 (pair_values K E (V t0) j p (fst h))
+                                                 (solution_of_track K E A B V a b
+                                                    (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+                                                       (((snd h) u) (flt_le_trans K c a u (fst hc) i))
+                                                         (fle_lt_trans K u b d j (fst hd)))))))
+                                      (track_from_start em K E hE complete T o A B fa fb B' uc c d
+                                         (fle_trans K c t0 d ct td) all t0 ct td (vpair K E E j p) y t))
+                                 (transport_back_exists em K (normedProduct K E E) complete
+                                    (product_banach K E E B' B') uc (systemMaps K E A B) c t0 ct L N tame
+                                    (vpair K E E j p))) e)
+                       (system_bounds em K E hE complete T o A B fa fb c t0 ct
+                          (fn (u : Scalar) (i : c <= u) (j : u <= t0) => ((all u) i) (fle_trans K u t0 d j td))))
+                    (fle_trans K t0 b d l' (fst (fst hd)))) (fle_trans K c a t0 (fst (fst hc)) l))
+            (fn (u : Scalar) (i : c <= u) (j : u <= d) =>
+              (or_elim (u <= a) (a <= u) (T u) (q. (((snd hc) u) i) q)
+                (q. (or_elim (b <= u) (u <= b) (T u) (r. (((snd hd) u) r) j) (r. ((inside u) q) r)
+                    (fle_total K b u)))
+                (fle_total K u a)))))
+        (later_time K T o b (((inside b) (fle_trans K a t0 b l l')) (fle_refl K b)))))
+    (earlier_time K T o a (((inside a) (fle_refl K a)) (fle_trans K a t0 b l l')))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema solution_shorter (E : NormedSpace K) (A B : TimeMaps K E) (J P : Path K E) (a b : Scalar)
+    (h : IsPairSolution K E A B J P a b) (c d : Scalar) (l : a <= c) (l' : d <= b)
+    : IsPairSolution K E A B J P c d :=
+  (fn (u : Scalar) (i : c <= u) (j : u <= d) => ((h u) (fle_trans K a c u l i)) (fle_trans K u d b j l')) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema solution_moves (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (T : Sets Scalar)
+    (o : IsNormOpen K (fieldNormed K) T) (A B : TimeMaps K E) (fa : SmoothFamily K E T A)
+    (fb : SmoothFamily K E T B) (J P : Path K E) (a b : Scalar) (ab : a <= b) (inside : TimesInside K T a b)
+    (h : IsPairSolution K E A B J P a b)
+    : Transports K (normedProduct K E E) (systemMaps K E A B) a b ((pathPair K E J P) a) ((pathPair K E J P) b) :=
+  (exists_elim
+    (L. e. (exists_elim
+        (N. tame. (slope_transports em K (normedProduct K E E) complete (systemMaps K E A B) a b ab L N tame
+            (pathPair K E J P)
+            (track_of_solution K E A B J P a b h)))
+        e))
+    (system_bounds em K E hE complete T o A B fa fb a b ab inside)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema pair_solution_unique (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (T : Sets Scalar)
+    (o : IsNormOpen K (fieldNormed K) T) (A B : TimeMaps K E) (fa : SmoothFamily K E T A)
+    (fb : SmoothFamily K E T B) (J P J' P' : Path K E) (a b : Scalar) (inside : TimesInside K T a b) (t0 : Scalar)
+    (l : a <= t0) (l' : t0 <= b) (h : IsPairSolution K E A B J P a b) (h' : IsPairSolution K E A B J' P' a b)
+    (same : Id (PairOf K E E) ((pathPair K E J P) t0) ((pathPair K E J' P') t0)) (u : Scalar) (i : a <= u)
+    (j : u <= b) : Id (PairOf K E E) ((pathPair K E J P) u) ((pathPair K E J' P') u) :=
+  (or_elim (t0 <= u) (u <= t0)
+    (Id (PairOf K E E) ((pathPair K E J P) u) ((pathPair K E J' P') u))
+    (r.
+       ((fn (inside' : TimesInside K T t0 u) =>
+           exists_elim
+             (L. e.
+                exists_elim
+                  (N. tame.
+                     between_unique em K (normedProduct K E E) complete (systemMaps K E A B) t0 u r L N tame
+                       ((pathPair K E J P) t0) ((pathPair K E J P) u) ((pathPair K E J' P') u)
+                       (solution_moves em K E hE complete T o A B fa fb J P t0 u r inside'
+                          (solution_shorter K E A B J P a b h t0 u l j))
+                       (transport (PairOf K E E)
+                          (z. Transports K (normedProduct K E E) (systemMaps K E A B) t0 u z ((pathPair K E J' P') u))
+                          ((pathPair K E J' P') t0) ((pathPair K E J P) t0)
+                          (eq_sym (PairOf K E E) ((pathPair K E J P) t0) ((pathPair K E J' P') t0) same)
+                          (solution_moves em K E hE complete T o A B fa fb J' P' t0 u r inside'
+                             (solution_shorter K E A B J' P' a b h' t0 u l j)))) e)
+             (system_bounds em K E hE complete T o A B fa fb t0 u r inside'))
+        (fn (s : Scalar) (i' : t0 <= s) (j' : s <= u) =>
+          ((inside s) (fle_trans K a t0 s l i')) (fle_trans K s u b j' j))))
+    (r.
+       ((fn (inside' : TimesInside K T u t0) =>
+           exists_elim
+             (L. e.
+                exists_elim
+                  (N. tame.
+                     transport_back_unique em K (normedProduct K E E) complete (systemMaps K E A B) u t0 r L N tame
+                       ((pathPair K E J P) u) ((pathPair K E J' P') u) ((pathPair K E J P) t0)
+                       (solution_moves em K E hE complete T o A B fa fb J P u t0 r inside'
+                          (solution_shorter K E A B J P a b h u t0 i l'))
+                       (transport (PairOf K E E)
+                          (z. Transports K (normedProduct K E E) (systemMaps K E A B) u t0 ((pathPair K E J' P') u) z)
+                          ((pathPair K E J' P') t0) ((pathPair K E J P) t0)
+                          (eq_sym (PairOf K E E) ((pathPair K E J P) t0) ((pathPair K E J' P') t0) same)
+                          (solution_moves em K E hE complete T o A B fa fb J' P' u t0 r inside'
+                             (solution_shorter K E A B J' P' a b h' u t0 i l')))) e)
+             (system_bounds em K E hE complete T o A B fa fb u t0 r inside'))
+        (fn (s : Scalar) (i' : u <= s) (j' : s <= t0) =>
+          ((inside s) (fle_trans K a u s i i')) (fle_trans K s t0 b j' l'))))
+    (fle_total K t0 u)) ;
+
+End ;

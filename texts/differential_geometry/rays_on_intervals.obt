@@ -1,0 +1,319 @@
+# Unit rays on an interval of times, on a manifold with several charts: for geodesics that last forever in Theorem 5.3.2 (Hopf-Rinow), Bär, Differential Geometry.
+#
+# How to read the names:
+#   AgreeNear     two curves on M have the same points at all times near t
+#   MovesLittle   the curve is at the time v at most |v - u| away from its point at the time u
+#   FarApart      the distance of two points is not below e
+#
+# Main statement:
+#   rays_agree    two unit rays on ]A, B[ that agree near one time agree at all times of ]A, B[
+# Example: two great circles through a point p of the sphere with the same velocity at p.
+# Counterexample without the first agreement: two great circles through p with different velocities.
+#
+# The proof: the times near which the rays agree form a set that is open, and its complement is open too, because M is a Hausdorff manifold (PointsSeparated). An
+# interval is not a union of two such sets (interval_chain).
+# Premises: excluded middle, that two proofs of a proposition are equal, the supremum law and unique choice, an atlas that separates points.
+use "compact_balls.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- times ----
+Schema minus_within (e u : Scalar) (h : |u| < e) : -u < e :=
+  (flt_eq K (-u) (-u) (-(-e)) e (refl (-u)) (calc -(-e) = e by algebra) (flt_neg K (-e) u (fst (zero_ball_time K e u h)))) ;
+Schema time_through_middle (u v w e : Scalar) (h : |v - u| < half * e) (l : |w - v| < half * e) : |w - u| < e :=
+  proof
+    have a : w - u = w - v + (v - u) by algebra
+    show |w - u| < e by
+      (fabs_lt K (w - u) e
+        (flt_eq K (w - v + (v - u)) (w - u) (half * e + half * e) e (eq_sym Scalar (w - u) (w - v + (v - u)) a) (fhalf_sum K e)
+          (flt_add_both K (w - v) (half * e) (v - u) (half * e) (snd (zero_ball_time K (half * e) (w - v) l)) (snd (zero_ball_time K (half * e) (v - u) h))))
+        (flt_eq K (-(w - v) + (-(v - u))) (-(w - u)) (half * e + half * e) e (calc -(w - v) + (-(v - u)) = -(w - u) by algebra) (fhalf_sum K e)
+          (flt_add_both K (-(w - v)) (half * e) (-(v - u)) (half * e) (minus_within K (half * e) (w - v) l) (minus_within K (half * e) (v - u) h))))
+  qed ;
+Schema same_time_within (u e : Scalar) (e0 : 0 < e) : |u - u| < e :=
+  (transport Scalar (z. |z| < e) 0 (u - u) (calc 0 = u - u by algebra) (zero_within K e e0)) ;
+Schema shifted_time (t r : Scalar) : t + r - t = r := calc t + r - t = r by algebra ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) ;
+open normed_signs K ;
+
+# ---- two curves that agree near a time ----
+# The curves f and f' on M have the same points at all times near t.
+# Example: f(u) = |u| and f'(u) = u on the line, at t = 1.
+# Counterexample: the same at t = 0.
+abbrevFm AgreeNear (f f' : (Pi (t : Scalar) -> M)) (t : Scalar) := (Exists (e : Scalar) * Both (0 < e)
+  (Forall (v : Scalar) (l : |v - t| < e) -> Id M (f v) (f' v))) ;
+Schema agree_back (f f' : (Pi (t : Scalar) -> M)) (t : Scalar) (h : (AgreeNear K M f f' t)) : (AgreeNear K M f' f t) :=
+  proof
+    obtain (e : Scalar) where e0 : 0 < e and w by h
+    show (Exists (e : Scalar) * Both (0 < e) (Forall (v : Scalar) (l : |v - t| < e) -> Id M (f' v) (f v))) with e by
+      e0 and (fn (v : Scalar) (l : |v - t| < e) => eq_sym M (f v) (f' v) (w v l))
+  qed ;
+Schema agree_beside (f f' : (Pi (t : Scalar) -> M)) (t e : Scalar) (e0 : 0 < e) (w : (Forall (v : Scalar) (l : |v - t| < e) -> Id M (f v) (f' v))) (u : Scalar)
+  (l : |u - t| < half * e) : (AgreeNear K M f f' u) :=
+  proof
+    show (Exists (e : Scalar) * Both (0 < e) (Forall (v : Scalar) (l : |v - u| < e) -> Id M (f v) (f' v))) with (half * e) by
+      (fhalf_of_pos K e e0) and (fn (v : Scalar) (l' : |v - u| < half * e) => (w v (time_through_middle K t u v e l l')))
+  qed ;
+Schema agree_through (f f' f2 : (Pi (t : Scalar) -> M)) (t : Scalar) (h : (AgreeNear K M f f' t)) (h' : (AgreeNear K M f' f2 t)) : (AgreeNear K M f f2 t) :=
+  proof
+    obtain (e : Scalar) where e0 : 0 < e and w : (Forall (v : Scalar) (l : |v - t| < e) -> Id M (f v) (f' v)) by h
+    obtain (e' : Scalar) where e0' : 0 < e' and w' : (Forall (v : Scalar) (l : |v - t| < e') -> Id M (f' v) (f2 v)) by h'
+    obtain (q : Scalar) where q0 : 0 < q and qe : q <= e and qe' : q <= e' by (smaller_above K e e' 0 e0 e0')
+    show (Exists (e : Scalar) * Both (0 < e) (Forall (v : Scalar) (l : |v - t| < e) -> Id M (f v) (f2 v))) with q by
+      q0 and (fn (v : Scalar) (l : |v - t| < q) => eq_trans M (f v) (f' v) (f2 v) (w v (flt_le_trans K (|v - t|) q e l qe))
+        (w' v (flt_le_trans K (|v - t|) q e' l qe')))
+  qed ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E)))
+  (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))))
+  (G : (Pi (i : I) -> ConnectionMap K E)) ;
+open normed_signs K ;
+
+# ---- a ray, seen for a shorter time and for another curve that agrees with it ----
+Schema ray_for_less (a : I) (f f' : (Pi (t : Scalar) -> M)) (t : Scalar) (X V : Path K E) (d e : Scalar) (h : (RayNear K M E I (i. c i) g G a f t X V d))
+  (e0 : 0 < e) (ed : e <= d)
+  (w : (Forall (v : Scalar) (l : |v - t| < e) -> Id M (f v) (f' v))) : (RayNear K M E I (i. c i) g G a f' t X V e) :=
+  proof
+    have n : -d <= -e by fle_neg K e d ed
+    have geo : (IsGeodesic K E (codomainOf (c a)) (acceleration K E (G a)) X V (-e) e) by
+      (geodesic_in_part K E (codomainOf (c a)) (codomainOf (c a)) (fn (z : Vec E) (in' : (codomainOf (c a)) z) => in') (acceleration K E (G a)) X V (-d) d
+        (-e) e (snd (fst h)) n ed
+        (fn (u : Scalar) (i : -e < u) (j : u < e) => fst ((snd (fst h)) u (fle_lt_trans K (-d) (-e) u n i) (flt_le_trans K u e d j ed))))
+    have places : (Forall (r : Scalar) (l : |r| < e) -> (AtPlace K M E I (i. c i) a (f' (t + r)) (X r))) by
+      (fn (r : Scalar) (l : |r| < e) => (transport M (m. (AtPlace K M E I (i. c i) a m (X r))) (f (t + r)) (f' (t + r))
+        (w (t + r) (transport Scalar (z. |z| < e) r (t + r - t) (eq_sym Scalar (t + r - t) r (shifted_time K t r)) l))
+        ((snd (snd h)) r (flt_le_trans K (|r|) e d l ed))))
+    show (RayNear K M E I (i. c i) g G a f' t X V e) by
+      (both (Both (0 < e) (IsGeodesic K E (codomainOf (c a)) (acceleration K E (G a)) X V (-e) e))
+        (Both (((g a (X 0)) (V 0)) (V 0) = 1) (Forall (r : Scalar) (l : |r| < e) -> (AtPlace K M E I (i. c i) a (f' (t + r)) (X r))))
+        (both (0 < e) (IsGeodesic K E (codomainOf (c a)) (acceleration K E (G a)) X V (-e) e) e0 geo)
+        (both (((g a (X 0)) (V 0)) (V 0) = 1) (Forall (r : Scalar) (l : |r| < e) -> (AtPlace K M E I (i. c i) a (f' (t + r)) (X r))) (fst (snd h)) places))
+  qed ;
+Schema ray_of_other (a : I) (f f' : (Pi (t : Scalar) -> M)) (t : Scalar) (X V : Path K E) (d : Scalar) (h : (RayNear K M E I (i. c i) g G a f t X V d))
+  (n : (AgreeNear K M f f' t)) :
+  (Exists (e : Scalar) * (RayNear K M E I (i. c i) g G a f' t X V e)) :=
+  proof
+    obtain (e : Scalar) where e0 : 0 < e and w : (Forall (v : Scalar) (l : |v - t| < e) -> Id M (f v) (f' v)) by n
+    obtain (q : Scalar) where q0 : 0 < q and qd : q <= d and qe : q <= e by (smaller_above K d e 0 (fst (fst h)) e0)
+    show (Exists (e : Scalar) * (RayNear K M E I (i. c i) g G a f' t X V e)) with q by
+      (ray_for_less K M E I (i. c i) g G a f f' t X V d q h q0 qd (fn (v : Scalar) (l : |v - t| < q) => (w v (flt_le_trans K (|v - t|) q e l qe))))
+  qed ;
+Schema ray_at_same (f f' : (Pi (t : Scalar) -> M)) (t : Scalar) (h : (RayAt K M E I (i. c i) g G f t)) (n : (AgreeNear K M f f' t)) :
+  (RayAt K M E I (i. c i) g G f' t) :=
+  proof
+    obtain (a : I) where r_0 by h
+    obtain (X : Path K E) where r_1 by r_0
+    obtain (V : Path K E) where r_2 by r_1
+    obtain (d : Scalar) where r by r_2
+    obtain (e : Scalar) where q by (ray_of_other K M E I (i. c i) g G a f f' t X V d r n)
+    show (RayAt K M E I (i. c i) g G f' t) by (exists_intro (a. (Exists (X : Path K E) (V : Path K E) (d : Scalar) *
+      (RayNear K M E I (i. c i) g G a f' t X V d))) a
+   (exists_intro (X. (Exists (V : Path K E) (d : Scalar) * (RayNear K M E I (i. c i) g G a f' t X V d))) X
+   (exists_intro (V. (Exists (d : Scalar) * (RayNear K M E I (i. c i) g G a f' t X V d))) V
+   (exists_intro (d. (RayNear K M E I (i. c i) g G a f' t X V d)) e q))))
+  qed ;
+Schema state_of_other (a : I) (f f' : (Pi (t : Scalar) -> M)) (t : Scalar) (x v : Vec E) (h : (HasState K M E I (i. c i) g G a f t x v))
+  (n : (AgreeNear K M f f' t)) : (HasState K M E I (i. c i) g G a f' t x v) :=
+  proof
+    obtain (X : Path K E) where r_0 by h
+    obtain (V : Path K E) where r_1 by r_0
+    obtain (d : Scalar) where r by r_1
+    obtain (e : Scalar) where q by (ray_of_other K M E I (i. c i) g G a f f' t X V d (fst r) n)
+    show (HasState K M E I (i. c i) g G a f' t x v) by (state_of K M E I (i. c i) g G a f' t X V e q x v (fst (snd r)) (snd (snd r)))
+  qed ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E)))
+  (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) ;
+open normed_signs K ;
+
+# At the times v with |v - u| < d the curve f is at most |v - u| away from its point at the time u.
+# Example: a unit ray, for a small d.
+# Counterexample: f(v) = 2 v on the line.
+abbrevFm MovesLittle (f : (Pi (t : Scalar) -> M)) (u d : Scalar) := (Forall (v e : Scalar) (l : |v - u| < d) (l' : |v - u| < e) ->
+  (IsWithin K M (ManifoldPiece K M E I (i. c i) g) (f u) (f v) e)) ;
+# The distance of x and y is not below e.
+# Example: the points 0 and 3 of the line, and e = 2.
+# Counterexample: the same with e = 4.
+abbrevFm FarApart (x y : M) (e : Scalar) := (Forall (h : (IsWithin K M (ManifoldPiece K M E I (i. c i) g) x y e)) -> False) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type)
+  (c(i : I) : (Chart M (normSpace K E))) (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) ->
+  (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (atl : SmoothChartAtlas K M E I (i. c i)) (gm : IsManifoldMetric K M E I (i. c i) g)
+  (complete : SupremumLaw K) (cl : AlwaysClusters K E) (sep : (PointsSeparated K M E I (i. c i))) (hE : FiniteLike K E) (B : IsBanach K E)
+    (uc : AllUniqueChoice K)
+  (G : (Pi (i : I) -> ConnectionMap K E)) (k : (Forall (i : I) -> IsConnectionMap K E (codomainOf (c i)) (G i)))
+    (lc : (Forall (i : I) -> LeviCivitaIn K E (codomainOf (c i)) (g i) (G i)))
+  (cmp : (Forall (i : I) -> ComparedOn K E (codomainOf (c i)) (g i)))
+  (low : (Forall (i : I) (p : (el (vecs E))) (w : (codomainOf (c i)) p) -> BoundedBelowNear K E (codomainOf (c i)) (g i) p))
+    (rev : (ChangesReach K M E I (i. c i))) (cover : (Covers M I (i. domainOf (c i)))) ;
+open normed_signs K ;
+
+# ---- two rays either agree near all times or near none ----
+Schema ray_moves_little (f : (Pi (t : Scalar) -> M)) (u : Scalar) (h : (RayAt K M E I (i. c i) g G f u)) : (Exists (d : Scalar) * Both (0 < d)
+  (MovesLittle K M E I (i. c i) g f u d)) :=
+  proof
+    obtain (a : I) where r_0 by h
+    obtain (X : Path K E) where r_1 by r_0
+    obtain (V : Path K E) where r_2 by r_1
+    obtain (d : Scalar) where r by r_2
+    have z : |0| < d by zero_within K d (fst (fst r))
+    show (Exists (d : Scalar) * Both (0 < d) (Forall (v e : Scalar) (l : |v - u| < d) (l' : |v - u| < e) ->
+      (IsWithin K M (ManifoldPiece K M E I (i. c i) g) (f u) (f v) e))) with d by
+      (fst (fst r)) and (fn (v e : Scalar) (l : |v - u| < d) (l' : |v - u| < e) =>
+        (or_elim (u <= v) (v <= u) (IsWithin K M (ManifoldPiece K M E I (i. c i) g) (f u) (f v) e)
+        (o. (within_if_chain em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev (f u) (f v) (v - u) e
+          (ray_part_near em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low f u a X V d r 0 (v - u) z l (fsub_nonneg K u v o) u v
+            (zero_plus K u) (time_apart K v u))
+          (snd (zero_ball_time K e (v - u) l'))))
+        (o. (within_flip em K complete M (ManifoldPiece K M E I (i. c i) g) (manifold_pieces_fair em K M E I (i. c i) g complete gm) (f v) (f u) e
+          (within_if_chain em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev (f v) (f u) (u - v) e
+          (ray_part_near em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low f u a X V d r (v - u) 0 l z
+            (fle_eq K (v - u) (v - u) (u - u) 0 (refl (v - u)) (calc u - u = 0 by algebra) (fle_add K v u (-u) o)) v u (time_apart K v u) (zero_plus K u))
+          (flt_eq K (-(v - u)) (u - v) e e (calc -(v - u) = u - v by algebra) (refl e) (minus_within K e (v - u) l')))))
+        (fle_total K u v)))
+  qed ;
+Schema points_apart (x y : M) (n : Not (Id M x y)) : (Exists (e : Scalar) * Both (0 < e) (FarApart K M E I (i. c i) g x y e)) :=
+  (or_elim (Exists (d : Scalar) * (ManifoldDistance K M E I (i. c i) g x y d)) (Not (Exists (d : Scalar) * (ManifoldDistance K M E I (i. c i) g x y d)))
+    (Exists (e : Scalar) * Both (0 < e) (Forall (h : (IsWithin K M (ManifoldPiece K M E I (i. c i) g) x y e)) -> False))
+    (h. (exists_elim (d. di. (exists_intro (e. Both (0 < e) (Forall (h : (IsWithin K M (ManifoldPiece K M E I (i. c i) g) x y e)) -> False)) d
+      (both (0 < d) (Forall (h : (IsWithin K M (ManifoldPiece K M E I (i. c i) g) x y d)) -> False)
+      (different_points_distance em irr K M E I (i. c i) g atl gm complete cl sep cover low x y n d di)
+      (fn (h : (IsWithin K M (ManifoldPiece K M E I (i. c i) g) x y d)) =>
+        (exists_elim (d'. q. (flt_not_le K d' d (snd q) (fle_of_eq K d d'
+        (distance_unique K M (ManifoldPiece K M E I (i. c i) g) x y d di d' (fst q))))) h))))) h))
+    (h. (exists_intro (e. Both (0 < e) (Forall (h : (IsWithin K M (ManifoldPiece K M E I (i. c i) g) x y e)) -> False)) 1
+      (both (0 < 1) (Forall (h : (IsWithin K M (ManifoldPiece K M E I (i. c i) g) x y 1)) -> False) (fzero_lt_one K)
+      (fn (w : (IsWithin K M (ManifoldPiece K M E I (i. c i) g) x y 1)) =>
+        (h (exists_elim (d. q. (exists_intro (d. (ManifoldDistance K M E I (i. c i) g x y d)) d (fst q))) w))))))
+    (em (Exists (d : Scalar) * (ManifoldDistance K M E I (i. c i) g x y d)))) ;
+Schema met_within (x y z z' : M) (e : Scalar) (h : (IsWithin K M (ManifoldPiece K M E I (i. c i) g) x z (half * e)))
+  (h' : (IsWithin K M (ManifoldPiece K M E I (i. c i) g) y z' (half * e))) (n : Id M z z') : (IsWithin K M (ManifoldPiece K M E I (i. c i) g) x y e) :=
+  (within_halves em K complete M (ManifoldPiece K M E I (i. c i) g) (manifold_pieces_fair em K M E I (i. c i) g complete gm) x z y e h
+    (within_flip em K complete M (ManifoldPiece K M E I (i. c i) g) (manifold_pieces_fair em K M E I (i. c i) g complete gm) y z (half * e)
+    (transport M (m. (IsWithin K M (ManifoldPiece K M E I (i. c i) g) y m (half * e))) z' z (eq_sym M z z' n) h'))) ;
+Schema apart_not_together (f f' : (Pi (t : Scalar) -> M)) (u e : Scalar) (far : (FarApart K M E I (i. c i) g (f u) (f' u) e)) (t : Scalar)
+  (h : (IsWithin K M (ManifoldPiece K M E I (i. c i) g) (f u) (f t) (half * e)))
+  (h' : (IsWithin K M (ManifoldPiece K M E I (i. c i) g) (f' u) (f' t) (half * e))) (n : (AgreeNear K M f f' t)) (P : prop) : P :=
+  (exists_elim (q. z. (false_elim P (far (met_within em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover (f u) (f' u) (f t)
+    (f' t) e h h' ((snd z) t (same_time_within K t q (fst z))))))) n) ;
+Schema apart_never (f f' : (Pi (t : Scalar) -> M)) (u : Scalar) (h : (RayAt K M E I (i. c i) g G f u)) (h' : (RayAt K M E I (i. c i) g G f' u))
+  (n : Not (Id M (f u) (f' u))) : (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (l : |t - u| < d) (n : (AgreeNear K M f f' t)) ->
+  (AgreeNear K M f f' u))) :=
+  proof
+    obtain (e : Scalar) where e0 : 0 < e and far : (FarApart K M E I (i. c i) g (f u) (f' u) e) by points_apart em irr K M E I
+      (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover (f u) (f' u) n
+    obtain (d1 : Scalar) where d10 : 0 < d1 and w1 : (MovesLittle K M E I (i. c i) g f u d1) by
+      ray_moves_little em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover f u h
+    obtain (d2 : Scalar) where d20 : 0 < d2 and w2 : (MovesLittle K M E I (i. c i) g f' u d2) by
+      ray_moves_little em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover f' u h'
+    obtain (d3 : Scalar) where d30 : 0 < d3 and d31 : d3 <= d1 and d32 : d3 <= d2 by smaller_above K d1 d2 0 d10 d20
+    obtain (d : Scalar) where d0 : 0 < d and dd : d <= d3 and de : d <= half * e by smaller_above K d3 (half * e) 0 d30 (fhalf_of_pos K e e0)
+    show (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (l : |t - u| < d) (n : (AgreeNear K M f f' t)) -> (AgreeNear K M f f' u))) with d by
+      d0 and (fn (t : Scalar) (l : |t - u| < d) (n : (AgreeNear K M f f' t)) =>
+        (apart_not_together em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover f f' u e far t
+        (w1 t (half * e) (flt_le_trans K (|t - u|) d d1 l (fle_trans K d d3 d1 dd d31)) (flt_le_trans K (|t - u|) d (half * e) l de))
+        (w2 t (half * e) (flt_le_trans K (|t - u|) d d2 l (fle_trans K d d3 d2 dd d32)) (flt_le_trans K (|t - u|) d (half * e) l de)) n (AgreeNear K M f f' u)))
+  qed ;
+Schema same_state_agrees (f f' : (Pi (t : Scalar) -> M)) (u : Scalar) (a : I) (X V Y U : Path K E) (m : Scalar)
+  (r : (RayNear K M E I (i. c i) g G a f u X V m)) (q : (RayNear K M E I (i. c i) g G a f' u Y U m))
+  (s : Scalar) (l : |s| < m) (e : X s =_E Y s) (e' : V s =_E U s) : (AgreeNear K M f f' u) :=
+  proof
+    show (Exists (e : Scalar) * Both (0 < e) (Forall (v : Scalar) (l : |v - u| < e) -> Id M (f v) (f' v))) with m by
+      (fst (fst r)) and (fn (v : Scalar) (l' : |v - u| < m) => (one_point_at irr K M E I (i. c i) g a (f v) (f' v) (Y (v - u))
+        (transport (Vec E) (z. (AtPlace K M E I (i. c i) a (f v) z)) (X (v - u)) (Y (v - u))
+          (fst (geodesics_agree em K E complete hE (codomainOf (c a)) ((fst atl) a) (acceleration K E (G a))
+            (acceleration_smooth K E (snd (snd hE)) (codomainOf (c a)) ((fst atl) a) (G a) (k a)) X V Y U (-m) m (snd (fst r)) (snd (fst q)) s
+            (fst (zero_ball_time K m s l)) (snd (zero_ball_time K m s l)) e e' (v - u)
+            (fst (zero_ball_time K m (v - u) l')) (snd (zero_ball_time K m (v - u) l'))))
+          (transport Scalar (z. (AtPlace K M E I (i. c i) a (f z) (X (v - u)))) (u + (v - u)) v (time_apart K v u) ((snd (snd r)) (v - u) l')))
+        (transport Scalar (z. (AtPlace K M E I (i. c i) a (f' z) (Y (v - u)))) (u + (v - u)) v (time_apart K v u) ((snd (snd q)) (v - u) l'))))
+  qed ;
+Schema same_chart_spreads (f f' : (Pi (t : Scalar) -> M)) (u : Scalar) (a : I) (X V Y U : Path K E) (m : Scalar)
+  (r : (RayNear K M E I (i. c i) g G a f u X V m)) (q : (RayNear K M E I (i. c i) g G a f' u Y U m))
+  (t : Scalar) (l : |t - u| < m) (n : (AgreeNear K M f f' t)) : (AgreeNear K M f f' u) :=
+  proof
+    have s1 : (HasState K M E I (i. c i) g G a f t (X (t - u)) (V (t - u))) by
+      (transport Scalar (z. (HasState K M E I (i. c i) g G a f z (X (t - u)) (V (t - u)))) (u + (t - u)) t (time_apart K t u)
+        (state_along em irr K M E I (i. c i) g atl gm complete hE G k lc rev sep f a u X V m r (t - u) l))
+    have s2 : (HasState K M E I (i. c i) g G a f' t (Y (t - u)) (U (t - u))) by
+      (transport Scalar (z. (HasState K M E I (i. c i) g G a f' z (Y (t - u)) (U (t - u)))) (u + (t - u)) t (time_apart K t u)
+        (state_along em irr K M E I (i. c i) g atl gm complete hE G k lc rev sep f' a u Y U m q (t - u) l))
+    have same : Both (X (t - u) =_E Y (t - u)) (V (t - u) =_E U (t - u)) by
+      (state_once em irr K M E I (i. c i) g atl gm complete hE G k lc rev sep f a t (X (t - u)) (V (t - u)) (Y (t - u)) (U (t - u)) s1
+        (state_of_other K M E I (i. c i) g G a f' f t (Y (t - u)) (U (t - u)) s2 (agree_back K M f f' t n)))
+    show (AgreeNear K M f f' u) by (same_state_agrees em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover f f' u a X V Y U m r q
+      (t - u) l (fst same) (snd same))
+  qed ;
+Schema together_spreads (f f' : (Pi (t : Scalar) -> M)) (u : Scalar) (h : (RayAt K M E I (i. c i) g G f u)) (h' : (RayAt K M E I (i. c i) g G f' u))
+  (e : Id M (f u) (f' u)) : (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (l : |t - u| < d) (n : (AgreeNear K M f f' t)) -> (AgreeNear K M f f' u)))
+  :=
+  proof
+    obtain (a : I) where r_0 by h
+    obtain (X : Path K E) where r_1 by r_0
+    obtain (V : Path K E) where r_2 by r_1
+    obtain (d : Scalar) where r by r_2
+    have p : (AtPlace K M E I (i. c i) a (f u) (X 0)) by
+      (transport Scalar (z. (AtPlace K M E I (i. c i) a (f z) (X 0))) (u + 0) u (zero_plus K u) ((snd (snd r)) 0 (zero_within K d (fst (fst r)))))
+    obtain (Y : Path K E) where q_0 by (ray_at_in_chart em irr K M E I (i. c i) g atl gm complete hE G k lc rev sep f' a u h' (X 0)
+      (transport M (m. (AtPlace K M E I (i. c i) a m (X 0))) (f u) (f' u) e p))
+    obtain (U : Path K E) where q_1 by q_0
+    obtain (d2 : Scalar) where q by q_1
+    obtain (m : Scalar) where m0 : 0 < m and m1 : m <= d and m2 : m <= d2 by smaller_above K d d2 0 (fst (fst r)) (fst (fst q))
+    show (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (l : |t - u| < d) (n : (AgreeNear K M f f' t)) -> (AgreeNear K M f f' u))) with m by
+      m0 and (fn (t : Scalar) (l : |t - u| < m) (n : (AgreeNear K M f f' t)) =>
+        (same_chart_spreads em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover f f' u a X V Y U m
+        (ray_for_less K M E I (i. c i) g G a f f u X V d m r m0 m1 (fn (v : Scalar) (l : |v - u| < m) => refl (f v)))
+        (ray_for_less K M E I (i. c i) g G a f' f' u Y U d2 m q m0 m2 (fn (v : Scalar) (l : |v - u| < m) => refl (f' v))) t l n))
+  qed ;
+Schema agreement_spreads (f f' : (Pi (t : Scalar) -> M)) (u : Scalar) (h : (RayAt K M E I (i. c i) g G f u)) (h' : (RayAt K M E I (i. c i) g G f' u)) :
+  (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (l : |t - u| < d) (n : (AgreeNear K M f f' t)) -> (AgreeNear K M f f' u))) :=
+  (or_elim (Id M (f u) (f' u)) (Not (Id M (f u) (f' u))) (Exists (d : Scalar) * Both (0 < d)
+    (Forall (t : Scalar) (l : |t - u| < d) (n : (AgreeNear K M f f' t)) -> (AgreeNear K M f f' u)))
+    (e. (together_spreads em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover f f' u h h' e))
+    (n. (apart_never em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover f f' u h h' n))
+    (em (Id M (f u) (f' u)))) ;
+Schema agreement_steady_on_rays (f f' : (Pi (t : Scalar) -> M)) (u : Scalar) (h : (RayAt K M E I (i. c i) g G f u)) (h' : (RayAt K M E I (i. c i) g G f' u))
+  : SteadyNear K (t. (AgreeNear K M f f' t)) u :=
+  proof
+    obtain (d : Scalar) where d0 : 0 < d and w : (Forall (t : Scalar) (l : |t - u| < d) (n : (AgreeNear K M f f' t)) -> (AgreeNear K M f f' u)) by
+      (agreement_spreads em irr K M E I (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover f f' u h h')
+    show SteadyNear K (t. (AgreeNear K M f f' t)) u by (or_elim (AgreeNear K M f f' u) (Not (AgreeNear K M f f' u)) (SteadyNear K (t. (AgreeNear K M f f' t)) u)
+      (n. (exists_elim (e. y. (exists_elim (q. x. (exists_intro (d. Both (0 < d)
+        (Forall (t : Scalar) (l : |t - u| < d) -> Iff (AgreeNear K M f f' u) (AgreeNear K M f f' t))) q
+        (both (0 < q) (Forall (t : Scalar) (l : |t - u| < q) -> Iff (AgreeNear K M f f' u) (AgreeNear K M f f' t)) (fst x) (fn (t : Scalar) (l : |t - u| < q) =>
+          (both (Forall (p : (AgreeNear K M f f' u)) -> (AgreeNear K M f f' t)) (Forall (p : (AgreeNear K M f f' t)) -> (AgreeNear K M f f' u))
+            (fn (p : (AgreeNear K M f f' u)) => (agree_beside K M f f' u e (fst y) (snd y) t
+            (flt_le_trans K (|t - u|) q (half * e) l (snd (snd x))))) (w t (flt_le_trans K (|t - u|) q d l (fst (snd x)))))))))
+        (smaller_above K d (half * e) 0 d0 (fhalf_of_pos K e (fst y))))) n))
+      (n. (exists_intro (d. Both (0 < d) (Forall (t : Scalar) (l : |t - u| < d) -> Iff (AgreeNear K M f f' u) (AgreeNear K M f f' t))) d
+        (both (0 < d) (Forall (t : Scalar) (l : |t - u| < d) -> Iff (AgreeNear K M f f' u) (AgreeNear K M f f' t)) d0 (fn (t : Scalar) (l : |t - u| < d) =>
+          (both (Forall (p : (AgreeNear K M f f' u)) -> (AgreeNear K M f f' t)) (Forall (p : (AgreeNear K M f f' t)) -> (AgreeNear K M f f' u))
+            (fn (p : (AgreeNear K M f f' u)) => false_elim (AgreeNear K M f f' t) (n p)) (w t l))))))
+      (em (AgreeNear K M f f' u)))
+  qed ;
+Schema rays_agree (f f' : (Pi (t : Scalar) -> M)) (A' B' : Scalar) (h : (IsRayOn K M E I (i. c i) g G f A' B')) (h' : (IsRayOn K M E I (i. c i) g G f' A' B'))
+  (s : Scalar) (sa : A' < s) (sb : s < B')
+  (n : (AgreeNear K M f f' s)) (t : Scalar) (ta : A' < t) (tb : t < B') : (AgreeNear K M f f' t) :=
+  proof
+    have st : (Forall (u : Scalar) (i : A' < u) (j : u < B') -> SteadyNear K (t. (AgreeNear K M f f' t)) u) by
+      (fn (u : Scalar) (i : A' < u) (j : u < B') => (agreement_steady_on_rays em irr K M E I
+        (i. c i) g atl gm complete cl sep hE B uc G k lc cmp low rev cover f f' u (h u i j) (h' u i j)))
+    show (AgreeNear K M f f' t) by (or_elim (s <= t) (t <= s) (AgreeNear K M f f' t)
+      (o. ((fst (steady_on_interval em K complete (t. (AgreeNear K M f f' t)) s t o (fn (u : Scalar) (i : s <= u) (j : u <= t) =>
+        (st u (flt_le_trans K A' s u sa i) (fle_lt_trans K u t B' j tb))))) n))
+      (o. ((snd (steady_on_interval em K complete (t. (AgreeNear K M f f' t)) t s o (fn (u : Scalar) (i : t <= u) (j : u <= s) =>
+        (st u (flt_le_trans K A' t u ta i) (fle_lt_trans K u s B' j sb))))) n))
+      (fle_total K s t))
+  qed ;
+
+End ;

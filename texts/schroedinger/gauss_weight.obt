@@ -1,0 +1,64 @@
+# texts/schroedinger/gauss_weight.obt
+# The function u+ e^(-p), where u+ is u where u >= 0 and 0 elsewhere: from chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   weighted_upper       u+ e^(-p) is upper continuous if u is, and if p falls at most linearly below each point
+#   (decay_far, M e^(-s) <= e for all s >= some s0, is in ../integration/decay_far.obt)
+#   phase_falls          p(x, t) = (m + k t) Q(x) + C t falls at most linearly on 0 <= t <= T
+#
+# [WHY] u+ in place of u: a negative u times a weight that jumps down would not be upper continuous.
+use "gauss_phase.obt";
+use "strip_principle.obt";
+use "../integration/decay_far.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let plus x := (positivePart K x) ;
+Schema plus_nonneg (x : Scalar) : 0 <= plus x := (fle_max_right K x 0) ;
+Schema plus_above (x : Scalar) : x <= plus x := (fle_max_left K x 0) ;
+Schema plus_same (x : Scalar) (x0 : 0 <= x) : plus x = x := (fmax_left K x 0 x0) ;
+Schema plus_step (u v e : Scalar) (e0 : 0 <= e) (l : v <= u + e) : plus v <= plus u + e :=
+  (fmax_le K v 0 (plus u + e) (fle_trans K v (u + e) (plus u + e) l (fle_add K u (plus u) e (plus_above K u))) (fadd_nonneg K (plus u) e (plus_nonneg K u) e0)) ;
+Schema weight_factors (y L z : Scalar) : y * (L * z) = (L * y) * z := (calc y * (L * z) = (L * y) * z by algebra) ;
+Schema product_opened (u a p b : Scalar) : (u + a) * (p + b) = u * p + (p * a + b * (u + a)) := (calc (u + a) * (p + b) = u * p + (p * a + b * (u + a)) by algebra) ;
+Schema product_near (u v p q a b e : Scalar) (u0 : 0 <= u) (q0 : 0 <= q) (p0 : 0 <= p) (p1 : p <= 1) (a0 : 0 <= a) (b0 : 0 <= b) (l : v <= u + a) (l' : q <= p + b) (a1 : a <= 1) (ae : a <= half * e) (be : b * (u + 1) <= half * e) : v * q <= u * p + e :=
+  (fle_trans K (v * q) ((u + a) * q) (u * p + e) (multiple_kept_below K v (u + a) q q0 l)
+    (fle_trans K ((u + a) * q) ((u + a) * (p + b)) (u * p + e) (fmul_le K q (p + b) (u + a) (fadd_nonneg K u a u0 a0) l')
+      (fle_eq K (u * p + (p * a + b * (u + a))) ((u + a) * (p + b)) (u * p + (half * e + half * e)) (u * p + e) (eq_sym Scalar ((u + a) * (p + b)) (u * p + (p * a + b * (u + a))) (product_opened K u a p b)) (eq_map Scalar Scalar (z. u * p + z) (half * e + half * e) e (fhalf_sum K e))
+        (fle_add_both K (u * p) (u * p) (p * a + b * (u + a)) (half * e + half * e) (fle_refl K (u * p))
+          (fle_add_both K (p * a) (half * e) (b * (u + a)) (half * e) (fle_trans K (p * a) a (half * e) (fle_eq K (p * a) (p * a) (1 * a) a (refl (p * a)) (calc 1 * a = a by algebra) (multiple_kept_below K p 1 a a0 p1)) ae)
+            (fle_trans K (b * (u + a)) (b * (u + 1)) (half * e) (fmul_le K (u + a) (u + 1) b b0 (fle_add_both K u u a 1 (fle_refl K u) a1)) be)))))) ;
+End ;
+
+Section (K : OrderedField) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
+open normed_signs K ;
+Schema decay_rises (p q w : Scalar) (p0 : 0 <= p) (q0 : 0 <= q) (w0 : 0 <= w) (l : p <= q + w) : d q <= d p + w :=
+  (or_elim (p <= q) (q < p) (d q <= d p + w) (a. (fle_trans K (d q) (d p) (d p + w) (decay_falls K d i p q p0 a) (fle_add_nonneg K (d p) w w0)))
+    (a. (fle_trans K (d q) (d p + (p - q)) (d p + w) (below_by_gap K (d q) (d p) (p - q) (fle_eq K (|d p - d q|) (|d q - d p|) (p - q) (p - q) (eq_trans Scalar (|d p - d q|) (| -(d p - d q)|) (|d q - d p|) (eq_sym Scalar (| -(d p - d q)|) (|d p - d q|) (fabs_neg K (d p - d q))) (eq_map Scalar Scalar (z. |z|) (-(d p - d q)) (d q - d p) (calc -(d p - d q) = d q - d p by algebra))) (refl (p - q)) (decay_change K d i q p q0 (fst a))))
+      (fle_add_both K (d p) (d p) (p - q) w (fle_refl K (d p)) (fsub_le_of_le_add K p q w l)))) (fle_or_lt K p q)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (D D' : (Pi (x : (el (vecs E))) -> prop)) (n : (Forall (x : (el (vecs E))) (a : D x) -> D' x)) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (u p : (Pi (x : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+let plus x := (positivePart K x) ;
+# On D, p falls at most linearly below each point, and p >= 0.
+# Example: p(x) = x^2 on the line.
+# Counterexample: p(x) = -x on the line.
+abbrevFm FallsOnPart := Both (Forall (x : Vec E) (a : D x) -> 0 <= p x) (Forall (x : Vec E) (a : D x) -> (Exists (L : Scalar) * Both (0 <= L) (Forall (y : Vec E) (b : D y) -> p x <= p y + L * |y -_E x|_E))) ;
+let w := (fn (x : Vec E) => plus (u x) * d (p x)) ;
+Section (f : FallsOnPart K E D D' n d i u p) (o : IsUpperContinuous K E D' u) (x : Vec E) (a : D x) (e : Scalar) (e0 : 0 < e) ;
+let U := (plus (u x)) ;
+Schema weighted_near (c L r y1 : Scalar) (y : Vec E) (b : D y) (c0 : 0 < c) (c1 : c <= 1) (ce : c <= half * e) (L0 : 0 <= L) (g : p x <= p y + L * |y -_E x|_E) (l : |y -_E x|_E <= y1) (s : y1 * (L * (U + 1)) <= half * e) (h : u y <= u x + c) : w y <= w x + e :=
+  (product_near K U (plus (u y)) (d (p x)) (d (p y)) c (L * |y -_E x|_E) e (plus_nonneg K (u x)) (decay_nonneg K d i (p y) ((fst f) y b)) (decay_nonneg K d i (p x) ((fst f) x a)) (decay_le_one K d i (p x) ((fst f) x a)) (fst c0) (fmul_nonneg K L (|y -_E x|_E) L0 (norm_nonneg K E (y -_E x)))
+    (plus_step K (u x) (u y) c (fst c0) h) (decay_rises K d i (p x) (p y) (L * |y -_E x|_E) ((fst f) x a) ((fst f) y b) (fmul_nonneg K L (|y -_E x|_E) L0 (norm_nonneg K E (y -_E x))) g) c1 ce
+    (fle_trans K ((L * |y -_E x|_E) * (U + 1)) (y1 * (L * (U + 1))) (half * e) (fle_eq K (|y -_E x|_E * (L * (U + 1))) ((L * |y -_E x|_E) * (U + 1)) (y1 * (L * (U + 1))) (y1 * (L * (U + 1))) (weight_factors K (|y -_E x|_E) L (U + 1)) (refl (y1 * (L * (U + 1))))
+      (multiple_kept_below K (|y -_E x|_E) y1 (L * (U + 1)) (fmul_nonneg K L (U + 1) L0 (fadd_nonneg K U 1 (plus_nonneg K (u x)) (fst (fzero_lt_one K)))) l)) s)) ;
+Schema weighted_upper_at : (Exists (r : Scalar) * Both (0 < r) (Forall (y : Vec E) (b : D y) (l : |y -_E x|_E <= r) -> w y <= w x + e)) :=
+  (exists_elim (L. g. (exists_elim (c. k. (exists_elim (r. h. (exists_elim (q. t. (exists_elim (z. m. (exists_intro (r. Both (0 < r) (Forall (y : Vec E) (b : D y) (l : |y -_E x|_E <= r) -> w y <= w x + e)) z
+      (both (0 < z) (Forall (y : Vec E) (b : D y) (l : |y -_E x|_E <= z) -> w y <= w x + e) (fst m) (fn (y : Vec E) (b : D y) (l : |y -_E x|_E <= z) =>
+        (weighted_near K E D D' n d i u p f o x a e e0 c L r q y b (fst k) (fst (snd k)) (snd (snd k)) (fst g) ((snd g) y b) (fle_trans K (|y -_E x|_E) z q l (snd (snd m))) (snd (snd t)) ((snd h) y (n y b) (fle_trans K (|y -_E x|_E) z r l (fst (snd m)))))))))
+      (positive_below_both K r q (fst h) (fst t)))) (small_factor K (L * (U + 1)) (half * e) (fmul_nonneg K L (U + 1) (fst g) (fadd_nonneg K U 1 (plus_nonneg K (u x)) (fst (fzero_lt_one K)))) (fhalf_of_pos K e e0))))
+      (o x (n x a) c (fst k)))) (positive_below_both K 1 (half * e) (fzero_lt_one K) (fhalf_of_pos K e e0)))) ((snd f) x a)) ;
+End ;
+Schema weighted_upper (f : FallsOnPart K E D D' n d i u p) (o : IsUpperContinuous K E D' u) : IsUpperContinuous K E D w :=
+  (fn (x : Vec E) (a : D x) (e : Scalar) (e0 : 0 < e) => (weighted_upper_at K E D D' n d i u p f o x a e e0)) ;
+End ;

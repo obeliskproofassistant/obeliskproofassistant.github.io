@@ -144,19 +144,19 @@ Schema order_laws_intro (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : p
     (antisym : (OrderAntisymmetric (rel R) le)) (trans : (OrderTransitive (rel R) le)) (total : (OrderTotal (rel R) le))
     (sums : (OrderOfSums R le)) (products : (OrderOfProducts R le))
     : (OrderLaws R le) :=
-  (both (TotalOrder (rel R) le) (Both (OrderOfSums R le) (OrderOfProducts R le))
-    (both (OrderAntisymmetric (rel R) le) (Both (OrderTransitive (rel R) le) (OrderTotal (rel R) le)) antisym
-      (both (OrderTransitive (rel R) le) (OrderTotal (rel R) le) trans total))
-    (both (OrderOfSums R le) (OrderOfProducts R le) sums products)) ;
+  (both
+    (both antisym
+      (both trans total))
+    (both sums products)) ;
 
 # all laws as one proposition, for mkOrderedField
 Schema field_laws_intro (R : CommutativeRing) (le(x : (rel R)) (y : (rel R)) : prop) (max(x : (rel R)) (y : (rel R)) : (rel R))
     (inv(x : (rel R)) : (rel R)) (order : (OrderLaws R le)) (larger : (LargerOfTwo (rel R) le max))
     (one_ne_zero : (Not (Id (rel R) (rone R) (rzero R)))) (inverse : (InverseOfNonzero R inv))
     : (OrderedFieldLaws R le max inv) :=
-  (both (OrderLaws R le) (Both (LargerOfTwo (rel R) le max) (FieldLaws R inv)) order
-    (both (LargerOfTwo (rel R) le max) (FieldLaws R inv) larger
-      (both (Not (Id (rel R) (rone R) (rzero R))) (InverseOfNonzero R inv) one_ne_zero inverse))) ;
+  (both order
+    (both larger
+      (both one_ne_zero inverse))) ;
 
 Section (K : OrderedField) ;
 open field_signs K ;
@@ -165,377 +165,368 @@ open field_signs K ;
 
 # x <= y with x and y replaced by equal elements
 Schema fle_eq (x x' y y' : F) (e : x = x') (d : y = y') (h : x <= y) : x' <= y' :=
-  (transport F (u. x' <= u) y y' d (transport F (u. u <= y) x x' e h)) ;
+  (transport (u. x' <= u) d (transport (u. u <= y) e h)) ;
 
 # x <= x
 Schema fle_refl (x : F) : x <= x :=
-  (or_elim (x <= x) (x < x) (x <= x) (h. h) (h. (fst h)) (fle_or_lt K x x)) ;
+  (or_elim (h. h) (h. (fst h)) (fle_or_lt x x)) ;
 
 # x = y gives x <= y
-Schema fle_of_eq (x y : F) (e : x = y) : x <= y := (fle_eq K x x x y (refl x) e (fle_refl K x)) ;
+Schema fle_of_eq (x y : F) (e : x = y) : x <= y := (fle_eq refl e (fle_refl x)) ;
 
 # x <= y or y <= x
 Schema fle_total (x y : F) : (Or (x <= y) (y <= x)) :=
-  (or_elim (x <= y) (y < x) (Or (x <= y) (y <= x)) (h. (or_left (x <= y) (y <= x) h))
-    (h. (or_right (x <= y) (y <= x) (fst h)))
-    (fle_or_lt K x y)) ;
+  (or_elim (h. (or_left h))
+    (h. (or_right (fst h)))
+    (fle_or_lt x y)) ;
 
 # not both x < y and y <= x
-Schema flt_not_le (x y : F) (h : x < y) (k : y <= x) : False := ((snd h) (fle_antisym K x y (fst h) k)) ;
+Schema flt_not_le (x y : F) (h : x < y) (k : y <= x) : False := ((snd h) (fle_antisym (fst h) k)) ;
 
 # if not y < x, then x <= y
 Schema fle_of_not_lt (x y : F) (n : (Not (y < x))) : x <= y :=
-  (or_elim (x <= y) (y < x) (x <= y) (h. h) (h. (false_elim (x <= y) (n h))) (fle_or_lt K x y)) ;
+  (or_elim (h. h) (h. (false_elim (n h))) (fle_or_lt x y)) ;
 
 # x <= y and y < z give x < z
 Schema fle_lt_trans (x y z : F) (h : x <= y) (k : y < z) : x < z :=
-  (both (x <= z) (x ≠ z) (fle_trans K x y z h (fst k))
-    (fn (e : x = z) => (flt_not_le K y z k (fle_eq K x z y y e (refl y) h)))) ;
+  (both (fle_trans h (fst k))
+    (fn (e : x = z) => (flt_not_le k (fle_eq e refl h)))) ;
 
 # x < y and y <= z give x < z
 Schema flt_le_trans (x y z : F) (h : x < y) (k : y <= z) : x < z :=
-  (both (x <= z) (x ≠ z) (fle_trans K x y z (fst h) k)
-    (fn (e : x = z) => (flt_not_le K x y h (fle_eq K y y z x (refl y) (eq_sym F x z e) k)))) ;
+  (both (fle_trans (fst h) k)
+    (fn (e : x = z) => (flt_not_le h (fle_eq refl (eq_sym e) k)))) ;
 
 # x = y or x ≠ y
 Schema feq_or_ne (x y : F) : (Or (x = y) (x ≠ y)) :=
-  (or_elim (x <= y) (y < x) (Or (x = y) (x ≠ y))
-    (h. (or_elim (y <= x) (x < y) (Or (x = y) (x ≠ y))
-        (k. (or_left (x = y) (x ≠ y) (fle_antisym K x y h k)))
-        (k. (or_right (x = y) (x ≠ y) (snd k)))
-        (fle_or_lt K y x)))
-    (h. (or_right (x = y) (x ≠ y) (fn (e : x = y) => ((snd h) (eq_sym F x y e)))))
-    (fle_or_lt K x y)) ;
+  (or_elim
+    (h. (or_elim
+        (k. (or_left (fle_antisym h k)))
+        (k. (or_right (snd k)))
+        (fle_or_lt y x)))
+    (h. (or_right (fn (e : x = y) => ((snd h) (eq_sym e)))))
+    (fle_or_lt x y)) ;
 
 # ---- order, sums and negatives ----
 
 # a <= b and c <= d give a + c <= b + d
 Schema fle_add_both (a b c d : F) (h : a <= b) (k : c <= d) : a + c <= b + d :=
-  (fle_trans K (a + c) (b + c) (b + d) (fle_add K a b c h)
-    (fle_eq K (c + b) (b + c) (d + b) (b + d) (gcomm G c b) (gcomm G d b) (fle_add K c d b k))) ;
+  (fle_trans (fle_add h)
+    (fle_eq K (c + b) (b + c) (d + b) (b + d) gcomm gcomm (fle_add k))) ;
 
 # x + z <= y + z gives x <= y
 Schema fle_add_cancel (x y z : F) (h : x + z <= y + z) : x <= y :=
-  (fle_eq K (x + z - z) x (y + z - z) y
-    (calc x + z - z
-      = x + (z - z)  by gassoc G x z (-z)
-      = x + 0        by group_neg_right G z
-      = x            by group_zero_right G x)
-    (calc y + z - z
-      = y + (z - z)  by gassoc G y z (-z)
-      = y + 0        by group_neg_right G z
-      = y            by group_zero_right G y)
-    (fle_add K (x + z) (y + z) (-z) h)) ;
+  (fle_eq
+    (calc x + z - z = x by algebra)
+    (calc y + z - z = y by algebra)
+    (fle_add h)) ;
 
 # x <= y gives 0 <= y - x
 Schema fsub_nonneg (x y : F) (h : x <= y) : 0 <= y - x :=
-  (fle_eq K (x - x) 0 (y - x) (y - x) (group_neg_right G x) (refl (y - x)) (fle_add K x y (-x) h)) ;
+  (fle_eq group_neg_right refl (fle_add (-x) h)) ;
 
 # 0 <= y - x gives x <= y
 Schema fle_of_sub (x y : F) (h : 0 <= y - x) : x <= y :=
-  (fle_eq K (0 + x) x (y - x + x) y (gzero_left G x)
-    (calc y - x + x
-      = -x + y + x    by gcomm G y (-x)
-      = -x + (y + x)  by gassoc G (-x) y x
-      = -x + (x + y)  by gcomm G y x
-      = y             by ring_neg_add_cancel R x y)
-    (fle_add K 0 (y - x) x h)) ;
+  (fle_eq gzero_left
+    (calc y - x + x = y by algebra)
+    (fle_add x h)) ;
 
 # x <= y gives -y <= -x
 Schema fle_neg (x y : F) (h : x <= y) : -y <= -x :=
-  (fle_of_sub K (-y) (-x)
-    (fle_eq K 0 0 (y - x) (-x - (-y)) (refl 0)
-      (calc y - x
-        = -x + y     by gcomm G y (-x)
-        = -x - (-y)  by sym group_neg_neg G y)
-      (fsub_nonneg K x y h))) ;
+  (fle_of_sub
+    (fle_eq refl
+      (calc y - x = -x - (-y) by algebra)
+      (fsub_nonneg h))) ;
 
 # 0 <= x gives -x <= 0
 Schema fneg_nonpos (x : F) (h : 0 <= x) : -x <= 0 :=
-  (fle_eq K (-x) (-x) (-0) 0 (refl (-x)) (ring_neg_zero R) (fle_neg K 0 x h)) ;
+  (fle_eq refl ring_neg_zero (fle_neg h)) ;
 
 # x <= 0 gives 0 <= -x
 Schema fneg_nonneg (x : F) (h : x <= 0) : 0 <= -x :=
-  (fle_eq K (-0) 0 (-x) (-x) (ring_neg_zero R) (refl (-x)) (fle_neg K x 0 h)) ;
+  (fle_eq ring_neg_zero refl (fle_neg h)) ;
 
 # 0 <= x and 0 <= y give 0 <= x + y
 Schema fadd_nonneg (x y : F) (h : 0 <= x) (k : 0 <= y) : 0 <= x + y :=
-  (fle_eq K (0 + 0) 0 (x + y) (x + y) (gzero_left G 0) (refl (x + y)) (fle_add_both K 0 x 0 y h k)) ;
+  (fle_eq gzero_left refl (fle_add_both h k)) ;
 
 # 0 <= y gives x <= x + y
 Schema fle_add_nonneg (x y : F) (h : 0 <= y) : x <= x + y :=
-  (fle_eq K (0 + x) x (y + x) (x + y) (gzero_left G x) (gcomm G y x) (fle_add K 0 y x h)) ;
+  (fle_eq gzero_left gcomm (fle_add x h)) ;
 
 # if x and y are not negative and x + y = 0, then x = 0
 Schema fsum_zero (x y : F) (h : 0 <= x) (k : 0 <= y) (e : x + y = 0) : x = 0 :=
-  (fle_antisym K x 0 (fle_eq K x x (x + y) 0 (refl x) e (fle_add_nonneg K x y k)) h) ;
+  (fle_antisym (fle_eq refl e (fle_add_nonneg x k)) h) ;
 
 # x < y gives x + z < y + z
 Schema flt_add (x y z : F) (h : x < y) : x + z < y + z :=
-  (both (x + z <= y + z) (x + z ≠ y + z) (fle_add K x y z (fst h))
-    (fn (e : x + z = y + z) => ((snd h) (group_cancel_right G x y z e)))) ;
+  (both (fle_add (fst h))
+    (fn (e : x + z = y + z) => ((snd h) (group_cancel_right e)))) ;
 
 # ---- order and products ----
 
 # 0 <= z and x <= y give z x <= z y
 Schema fmul_le (x y z : F) (h : 0 <= z) (k : x <= y) : z * x <= z * y :=
-  (fle_of_sub K (z * x) (z * y)
-    (fle_eq K 0 0 (z * (y - x)) (z * y - z * x) (refl 0) (ring_mul_sub R z y x)
-      (fmul_nonneg K z (y - x) h (fsub_nonneg K x y k)))) ;
+  (fle_of_sub
+    (fle_eq refl ring_mul_sub
+      (fmul_nonneg h (fsub_nonneg k)))) ;
 
 # 0 <= a <= b and 0 <= c <= d give a c <= b d
 Schema fmul_le_both (a b c d : F) (h : 0 <= a) (k : a <= b) (l : 0 <= c) (m : c <= d) : a * c <= b * d :=
-  (fle_trans K (a * c) (a * d) (b * d) (fmul_le K c d a h m)
-    (fle_eq K (d * a) (a * d) (d * b) (b * d) (rmul_comm R d a) (rmul_comm R d b)
-      (fmul_le K a b d (fle_trans K 0 c d l m) k))) ;
+  (fle_trans (fmul_le h m)
+    (fle_eq rmul_comm rmul_comm
+      (fmul_le (fle_trans l m) k))) ;
 
 # 0 <= x^2
 Schema fsquare_nonneg (x : F) : 0 <= x * x :=
-  (or_elim (0 <= x) (x <= 0) (0 <= x * x) (h. (fmul_nonneg K x x h h))
-    (h. (fle_eq K 0 0 ((-x) * (-x)) (x * x) (refl 0) (ring_neg_mul_neg R x x)
-        (fmul_nonneg K (-x) (-x) (fneg_nonneg K x h) (fneg_nonneg K x h))))
-    (fle_total K 0 x)) ;
+  (or_elim (h. (fmul_nonneg h h))
+    (h. (fle_eq refl ring_neg_mul_neg
+        (fmul_nonneg (fneg_nonneg h) (fneg_nonneg h))))
+    (fle_total 0 x)) ;
 
 # 0 < 1
 Schema fzero_lt_one : 0 < 1 :=
-  (both (0 <= 1) (0 ≠ 1)
-    (fle_eq K 0 0 (1 * 1) 1 (refl 0) (rone_left R 1) (fsquare_nonneg K 1))
-    (fn (e : 0 = 1) => ((fone_ne_zero K) (eq_sym F 0 1 e)))) ;
+  (both
+    (fle_eq refl rone_left (fsquare_nonneg K 1))
+    (fn (e : 0 = 1) => ((fone_ne_zero K) (eq_sym e)))) ;
 
 # 0 <= x <= y gives x^2 <= y^2
 Schema fsquare_le (x y : F) (h : 0 <= x) (k : x <= y) : x * x <= y * y :=
-  (fmul_le_both K x y x y h k h k) ;
+  (fmul_le_both h k h k) ;
 
 # ---- inverses ----
 
 # x ≠ 0 gives x (inv x) = 1
 Schema finv_right (x : F) (h : x ≠ 0) : x * inv x = 1 :=
   calc x * inv x
-    = inv x * x  by rmul_comm R x (inv x)
-    = 1          by finv_left K x h ;
+    = inv x * x  by rmul_comm
+    = 1          by finv_left h ;
 
 # x ≠ 0 and x y = 0 give y = 0
 Schema fmul_zero (x y : F) (h : x ≠ 0) (e : x * y = 0) : y = 0 :=
   calc y
-    = 1 * y            by sym rone_left R y
-    = inv x * x * y    by sym finv_left K x h
-    = inv x * (x * y)  by rmul_assoc R (inv x) x y
+    = 1 * y            by sym rone_left
+    = inv x * x * y    by sym finv_left h
+    = inv x * (x * y)  by rmul_assoc
     = inv x * 0        by e
-    = 0                by ring_mul_zero R (inv x) ;
+    = 0                by ring_mul_zero ;
 
 # x ≠ 0 and x y = x z give y = z
 Schema fmul_cancel (x y z : F) (h : x ≠ 0) (e : x * y = x * z) : y = z :=
   calc y
-    = 1 * y            by sym rone_left R y
-    = inv x * x * y    by sym finv_left K x h
-    = inv x * (x * y)  by rmul_assoc R (inv x) x y
+    = 1 * y            by sym rone_left
+    = inv x * x * y    by sym finv_left h
+    = inv x * (x * y)  by rmul_assoc
     = inv x * (x * z)  by e at x * y
-    = inv x * x * z    by sym rmul_assoc R (inv x) x z
-    = 1 * z            by finv_left K x h
-    = z                by rone_left R z ;
+    = inv x * x * z    by sym rmul_assoc
+    = 1 * z            by finv_left h
+    = z                by rone_left ;
 
 # x ≠ 0 and y ≠ 0 give x y ≠ 0
 Schema fmul_ne_zero (x y : F) (h : x ≠ 0) (k : y ≠ 0) : x * y ≠ 0 :=
-  (fn (e : x * y = 0) => (k (fmul_zero K x y h e))) ;
+  (fn (e : x * y = 0) => (k (fmul_zero h e))) ;
 
 # x^2 = 0 gives x = 0
 Schema fsquare_zero (x : F) (e : x * x = 0) : x = 0 :=
-  (or_elim (x = 0) (x ≠ 0) (x = 0) (h. h) (h. (fmul_zero K x x h e)) (feq_or_ne K x 0)) ;
+  (or_elim (h. h) (h. (fmul_zero h e)) (feq_or_ne x 0)) ;
 
 # 0 < x gives x ≠ 0
-Schema fpos_ne_zero (x : F) (h : 0 < x) : x ≠ 0 := (fn (e : x = 0) => ((snd h) (eq_sym F x 0 e))) ;
+Schema fpos_ne_zero (x : F) (h : 0 < x) : x ≠ 0 := (fn (e : x = 0) => ((snd h) (eq_sym e))) ;
 
 # 0 <= x and x ≠ 0 give 0 < x
 Schema fpos_of_nonneg (x : F) (h : 0 <= x) (n : x ≠ 0) : 0 < x :=
-  (both (0 <= x) (0 ≠ x) h (fn (e : 0 = x) => (n (eq_sym F 0 x e)))) ;
+  (both h (fn (e : 0 = x) => (n (eq_sym e)))) ;
 
 # 0 < x and 0 < y give 0 < x y
 Schema fmul_pos (x y : F) (h : 0 < x) (k : 0 < y) : 0 < x * y :=
-  (fpos_of_nonneg K (x * y) (fmul_nonneg K x y (fst h) (fst k))
-    (fmul_ne_zero K x y (fpos_ne_zero K x h) (fpos_ne_zero K y k))) ;
+  (fpos_of_nonneg (fmul_nonneg (fst h) (fst k))
+    (fmul_ne_zero (fpos_ne_zero h) (fpos_ne_zero k))) ;
 
 # x ≠ 0 gives inv x ≠ 0
 Schema finv_ne_zero (x : F) (h : x ≠ 0) : inv x ≠ 0 :=
   (fn (e : inv x = 0) => ((fone_ne_zero K)
       (calc 1
-        = inv x * x  by sym finv_left K x h
-        = 0          by ring_zero_factor R (inv x) x e))) ;
+        = inv x * x  by sym finv_left h
+        = 0          by ring_zero_factor e))) ;
 
 # 0 < x gives 0 < inv x
 Schema finv_pos (x : F) (h : 0 < x) : 0 < inv x :=
-  (fpos_of_nonneg K (inv x)
-    (fle_eq K 0 0 (inv x * inv x * x) (inv x) (refl 0)
+  (fpos_of_nonneg
+    (fle_eq refl
       (calc inv x * inv x * x
-        = inv x * (inv x * x)  by rmul_assoc R (inv x) (inv x) x
-        = inv x * 1            by finv_left K x (fpos_ne_zero K x h)
-        = inv x                by ring_one_right R (inv x))
-      (fmul_nonneg K (inv x * inv x) x (fsquare_nonneg K (inv x)) (fst h)))
-    (finv_ne_zero K x (fpos_ne_zero K x h))) ;
+        = inv x * (inv x * x)  by rmul_assoc
+        = inv x * 1            by finv_left (fpos_ne_zero h)
+        = inv x                by ring_one_right)
+      (fmul_nonneg (fsquare_nonneg (inv x)) (fst h)))
+    (finv_ne_zero (fpos_ne_zero h))) ;
 
 # ---- two and one half ----
 
 # 0 < 1 + 1
 Schema ftwo_pos : 0 < 1 + 1 :=
-  (flt_le_trans K 0 1 (1 + 1) (fzero_lt_one K) (fle_add_nonneg K 1 1 (fst (fzero_lt_one K)))) ;
+  (flt_le_trans fzero_lt_one (fle_add_nonneg 1 (fst (fzero_lt_one K)))) ;
 
 # 0 < 1/2
-Schema fhalf_pos : 0 < half := (finv_pos K (1 + 1) (ftwo_pos K)) ;
+Schema fhalf_pos : 0 < half := (finv_pos ftwo_pos) ;
 
 # (1/2) (x + x) = x
 Schema fhalf_double (x : F) : half * (x + x) = x :=
   calc half * (x + x)
-    = half * ((1 + 1) * x)  by sym ring_double R x
-    = half * (1 + 1) * x    by sym rmul_assoc R half (1 + 1) x
-    = 1 * x                 by finv_left K (1 + 1) (fpos_ne_zero K (1 + 1) (ftwo_pos K))
-    = x                     by rone_left R x ;
+    = half * (1 + 1) * x  by algebra
+    = 1 * x                 by finv_left (fpos_ne_zero ftwo_pos)
+    = x                     by rone_left ;
+# x + x <= y + y gives x <= y
+Schema fdouble_le_cancel (a b : F) (h : a + a <= b + b) : a <= b :=
+  (fle_eq fhalf_double fhalf_double
+    (fmul_le (fst (fhalf_pos K)) h)) ;
 
 # x/2 + x/2 = x
 Schema fhalf_sum (x : F) : half * x + half * x = x :=
   calc half * x + half * x
-    = half * (x + x)  by sym rdistrib R half x x
-    = x               by fhalf_double K x ;
+    = half * (x + x)  by sym rdistrib
+    = x               by fhalf_double ;
 
 # x + x = y + y gives x = y
 Schema fdouble_cancel (x y : F) (e : x + x = y + y) : x = y :=
   calc x
-    = half * (x + x)  by sym fhalf_double K x
+    = half * (x + x)  by sym fhalf_double
     = half * (y + y)  by e
-    = y               by fhalf_double K y ;
+    = y               by fhalf_double ;
 
 # ---- squares ----
 
 # 0 <= y < x and x^2 <= y^2 give (x - y) (x + y) = 0
 Schema fsquares_ordered (x y : F) (h : 0 <= y) (k : x * x <= y * y) (n : y < x) : (x - y) * (x + y) = 0 :=
-  (fle_antisym K ((x - y) * (x + y)) 0
-    (fle_eq K (x * x - y * y) ((x - y) * (x + y)) (y * y - y * y) 0
-      (eq_sym F ((x - y) * (x + y)) (x * x - y * y) (ring_difference_of_squares R x y))
-      (group_neg_right G (y * y))
-      (fle_add K (x * x) (y * y) (-(y * y)) k))
-    (fmul_nonneg K (x - y) (x + y) (fsub_nonneg K y x (fst n))
-      (fadd_nonneg K x y (fle_trans K 0 y x h (fst n)) h))) ;
+  (fle_antisym
+    (fle_eq
+      (eq_sym ring_difference_of_squares)
+      group_neg_right
+      (fle_add (-(y * y)) k))
+    (fmul_nonneg (fsub_nonneg (fst n))
+      (fadd_nonneg (fle_trans h (fst n)) h))) ;
 
 # 0 <= y and x^2 <= y^2 give x <= y
 Schema fle_of_square_le (x y : F) (h : 0 <= y) (k : x * x <= y * y) : x <= y :=
-  (or_elim (x <= y) (y < x) (x <= y) (n. n)
-    (n. (fle_eq K 0 x y y
-        (eq_sym F x 0
-          (fsum_zero K x y (fle_trans K 0 y x h (fst n)) h
-            (fmul_zero K (x - y) (x + y)
-              (fn (e : x - y = 0) => ((snd n) (eq_sym F x y (group_sub_zero G x y e))))
-              (fsquares_ordered K x y h k n))))
-        (refl y)
+  (or_elim (n. n)
+    (n. (fle_eq
+        (eq_sym
+          (fsum_zero (fle_trans h (fst n)) h
+            (fmul_zero
+              (fn (e : x - y = 0) => ((snd n) (eq_sym (group_sub_zero e))))
+              (fsquares_ordered h k n))))
+        refl
         h))
-    (fle_or_lt K x y)) ;
+    (fle_or_lt x y)) ;
 
 # if x and y are not negative and x^2 = y^2, then x = y
 Schema fsquare_cancel (x y : F) (h : 0 <= x) (k : 0 <= y) (e : x * x = y * y) : x = y :=
-  (fle_antisym K x y
-    (fle_of_square_le K x y k (fle_of_eq K (x * x) (y * y) e))
-    (fle_of_square_le K y x h (fle_of_eq K (y * y) (x * x) (eq_sym F (x * x) (y * y) e)))) ;
+  (fle_antisym
+    (fle_of_square_le k (fle_of_eq e))
+    (fle_of_square_le h (fle_of_eq (eq_sym e)))) ;
 
 # ---- the maximum ----
 
 # x <= max x y
 Schema fle_max_left (x y : F) : x <= max x y :=
-  (or_elim (x <= y) (y <= x) (x <= max x y)
-    (h. (fle_eq K x x y (max x y) (refl x) (eq_sym F (max x y) y (fmax_right K x y h)) h))
-    (h. (fle_of_eq K x (max x y) (eq_sym F (max x y) x (fmax_left K x y h))))
-    (fle_total K x y)) ;
+  (or_elim
+    (h. (fle_eq refl (eq_sym (fmax_right h)) h))
+    (h. (fle_of_eq (eq_sym (fmax_left h))))
+    (fle_total x y)) ;
 
 # y <= max x y
 Schema fle_max_right (x y : F) : y <= max x y :=
-  (or_elim (x <= y) (y <= x) (y <= max x y)
-    (h. (fle_of_eq K y (max x y) (eq_sym F (max x y) y (fmax_right K x y h))))
-    (h. (fle_eq K y y x (max x y) (refl y) (eq_sym F (max x y) x (fmax_left K x y h)) h))
-    (fle_total K x y)) ;
+  (or_elim
+    (h. (fle_of_eq (eq_sym (fmax_right h))))
+    (h. (fle_eq refl (eq_sym (fmax_left h)) h))
+    (fle_total x y)) ;
 
 # x <= z and y <= z give max x y <= z
 Schema fmax_le (x y z : F) (a : x <= z) (b : y <= z) : max x y <= z :=
-  (or_elim (x <= y) (y <= x) (max x y <= z)
-    (h. (fle_eq K y (max x y) z z (eq_sym F (max x y) y (fmax_right K x y h)) (refl z) b))
-    (h. (fle_eq K x (max x y) z z (eq_sym F (max x y) x (fmax_left K x y h)) (refl z) a))
-    (fle_total K x y)) ;
+  (or_elim
+    (h. (fle_eq (eq_sym (fmax_right h)) refl b))
+    (h. (fle_eq (eq_sym (fmax_left h)) refl a))
+    (fle_total x y)) ;
 
 # ---- the absolute value ----
 
 # 0 <= x gives |x| = x
 Schema fabs_of_nonneg (x : F) (h : 0 <= x) : |x| = x :=
-  (fmax_left K x (-x) (fle_trans K (-x) 0 x (fneg_nonpos K x h) h)) ;
+  (fmax_left (fle_trans (fneg_nonpos h) h)) ;
 
 # x <= 0 gives |x| = -x
 Schema fabs_of_nonpos (x : F) (h : x <= 0) : |x| = -x :=
-  (fmax_right K x (-x) (fle_trans K x 0 (-x) h (fneg_nonneg K x h))) ;
+  (fmax_right (fle_trans h (fneg_nonneg h))) ;
 
 # x <= |x|
-Schema fle_abs (x : F) : x <= |x| := (fle_max_left K x (-x)) ;
+Schema fle_abs (x : F) : x <= |x| := fle_max_left ;
 
 # -x <= |x|
-Schema fneg_le_abs (x : F) : -x <= |x| := (fle_max_right K x (-x)) ;
+Schema fneg_le_abs (x : F) : -x <= |x| := fle_max_right ;
 
 # x <= c and -x <= c give |x| <= c
-Schema fabs_le (x c : F) (h : x <= c) (k : -x <= c) : |x| <= c := (fmax_le K x (-x) c h k) ;
+Schema fabs_le (x c : F) (h : x <= c) (k : -x <= c) : |x| <= c := (fmax_le h k) ;
 
 # 0 <= |x|
 Schema fabs_nonneg (x : F) : 0 <= |x| :=
-  (or_elim (0 <= x) (x <= 0) (0 <= |x|)
-    (h. (fle_trans K 0 x (|x|) h (fle_abs K x)))
-    (h. (fle_trans K 0 (-x) (|x|) (fneg_nonneg K x h) (fneg_le_abs K x)))
-    (fle_total K 0 x)) ;
+  (or_elim
+    (h. (fle_trans h fle_abs))
+    (h. (fle_trans (fneg_nonneg h) fneg_le_abs))
+    (fle_total 0 x)) ;
 
 # |-x| = |x|
 Schema fabs_neg (x : F) : | -x| = |x| :=
-  (fle_antisym K (| -x|) (|x|)
-    (fabs_le K (-x) (|x|) (fneg_le_abs K x)
-      (fle_eq K x (-(-x)) (|x|) (|x|) (eq_sym F (-(-x)) x (group_neg_neg G x)) (refl (|x|)) (fle_abs K x)))
-    (fabs_le K x (| -x|)
-      (fle_eq K (-(-x)) x (| -x|) (| -x|) (group_neg_neg G x) (refl (| -x|)) (fneg_le_abs K (-x)))
-      (fle_abs K (-x)))) ;
+  (fle_antisym
+    (fabs_le fneg_le_abs
+      (fle_eq (eq_sym group_neg_neg) refl (fle_abs x)))
+    (fabs_le
+      (fle_eq group_neg_neg refl (fneg_le_abs (-x)))
+      fle_abs)) ;
 
 # |0| = 0
-Schema fabs_zero : |0| = 0 := (fabs_of_nonneg K 0 (fle_refl K 0)) ;
+Schema fabs_zero : |0| = 0 := (fabs_of_nonneg fle_refl) ;
 
 # |x| = 0 gives x = 0
 Schema fabs_definite (x : F) (e : |x| = 0) : x = 0 :=
-  (fle_antisym K x 0
-    (fle_eq K x x (|x|) 0 (refl x) e (fle_abs K x))
-    (fle_eq K (-0) 0 (-(-x)) x (ring_neg_zero R) (group_neg_neg G x)
-      (fle_neg K (-x) 0 (fle_eq K (-x) (-x) (|x|) 0 (refl (-x)) e (fneg_le_abs K x))))) ;
+  (fle_antisym
+    (fle_eq refl e (fle_abs x))
+    (fle_eq ring_neg_zero group_neg_neg
+      (fle_neg (fle_eq (refl (-x)) e fneg_le_abs)))) ;
 
 # |x|^2 = x^2
 Schema fabs_square (x : F) : |x| * |x| = x * x :=
-  (or_elim (0 <= x) (x <= 0) (|x| * |x| = x * x)
-    (h. (ring_mul_eq R (|x|) x (|x|) x (fabs_of_nonneg K x h) (fabs_of_nonneg K x h)))
+  (or_elim
+    (h. (ring_mul_eq (fabs_of_nonneg h) (fabs_of_nonneg h)))
     (h. (calc |x| * |x|
-        = (-x) * (-x)  by ring_mul_eq R (|x|) (-x) (|x|) (-x) (fabs_of_nonpos K x h) (fabs_of_nonpos K x h)
-        = x * x        by ring_neg_mul_neg R x x))
-    (fle_total K 0 x)) ;
+        = (-x) * (-x)  by ring_mul_eq (fabs_of_nonpos h) (fabs_of_nonpos h)
+        = x * x        by ring_neg_mul_neg))
+    (fle_total 0 x)) ;
 
 # |x y| = |x| |y|
 Schema fabs_mul (x y : F) : |x * y| = |x| * |y| :=
-  (fsquare_cancel K (|x * y|) (|x| * |y|) (fabs_nonneg K (x * y))
-    (fmul_nonneg K (|x|) (|y|) (fabs_nonneg K x) (fabs_nonneg K y))
+  (fsquare_cancel fabs_nonneg
+    (fmul_nonneg fabs_nonneg fabs_nonneg)
     (calc |x * y| * |x * y|
-      = x * y * (x * y)          by fabs_square K (x * y)
-      = x * x * (y * y)          by ring_mul_medial R x y x y
-      = |x| * |x| * (y * y)      by sym fabs_square K x
-      = |x| * |x| * (|y| * |y|)  by sym fabs_square K y
-      = |x| * |y| * (|x| * |y|)  by ring_mul_medial R (|x|) (|x|) (|y|) (|y|))) ;
+      = x * y * (x * y)          by fabs_square
+      = x * x * (y * y)          by ring_mul_medial
+      = |x| * |x| * (y * y)      by sym fabs_square
+      = |x| * |x| * (|y| * |y|)  by sym fabs_square
+      = |x| * |y| * (|x| * |y|)  by ring_mul_medial)) ;
 
 # the triangle inequality: |x + y| <= |x| + |y|
 Schema fabs_triangle (x y : F) : |x + y| <= |x| + |y| :=
-  (fabs_le K (x + y) (|x| + |y|)
-    (fle_add_both K x (|x|) y (|y|) (fle_abs K x) (fle_abs K y))
-    (fle_eq K (-x - y) (-(x + y)) (|x| + |y|) (|x| + |y|)
-      (eq_sym F (-(x + y)) (-x - y) (group_neg_add G x y))
-      (refl (|x| + |y|))
-      (fle_add_both K (-x) (|x|) (-y) (|y|) (fneg_le_abs K x) (fneg_le_abs K y)))) ;
+  (fabs_le
+    (fle_add_both fle_abs fle_abs)
+    (fle_eq
+      (eq_sym group_neg_add)
+      refl
+      (fle_add_both (fneg_le_abs x) (fneg_le_abs y)))) ;
 
 # 0 <= c and x^2 <= c^2 give |x| <= c
 Schema fabs_le_of_square (x c : F) (h : 0 <= c) (k : x * x <= c * c) : |x| <= c :=
-  (fle_of_square_le K (|x|) c h
-    (fle_eq K (x * x) (|x| * |x|) (c * c) (c * c)
-      (eq_sym F (|x| * |x|) (x * x) (fabs_square K x))
-      (refl (c * c))
+  (fle_of_square_le h
+    (fle_eq
+      (eq_sym fabs_square)
+      refl
       k)) ;
 
 End ;

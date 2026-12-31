@@ -1,0 +1,942 @@
+# texts/integration/l2_space.obt
+# The functions of the space L^2 with values in a ComplexField Z, and their inner product, the integral of conj(f) g. Two functions count as the same if they
+# are equal outside of a null set.
+#
+#   IsL2 f                       the real part and the imaginary part of f are square-integrable
+#   SameOutside f g              f = g outside of a null set
+#   InnerIntegral f g c          the integral of conj(f) g is c
+#   funSum, funZero, funNeg, funScale     f + g, the function 0, -f and c f
+#
+# Main statements, with these data:
+#   l2_equivalence     SameOutside is an equivalence relation (IsEquivalenceOn, functional_analysis/classes.obt)
+#   l2_group           the laws of an abelian group hold up to SameOutside (IsGroupUpTo, class_group.obt)
+#   l2_semi_inner      the laws of an inner product hold up to SameOutside (IsSemiInner, semi_inner_space.obt)
+# So classSpace (class_space.obt) gives the inner product space of the classes: l2_hilbert.obt.
+#
+# Letters: as in complex_integral.obt. Premises: excluded middle, the supremum law, countable and unique choice as in dominated_convergence.obt, and
+# SimpleProducts (measurable_products.obt), since the integral of conj(f) g must exist.
+use "complex_integral.obt";
+use "../functional_analysis/class_space.obt";
+
+# both parts of f are square-integrable
+# Example: X = the line with the integral of bumps, Z = the complex numbers and f(x) = (1 + i) h(x) for a bump h.
+# Counterexample: f(x) = i for all x, since the imaginary part 1 has no integrable square on the line.
+abbrevTerm IsL2 (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) : (Predicate (ComplexFun Z X)) :=
+  (fn (f : (ComplexFun Z X)) =>
+     (Both (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => (rpart (f x))))
+        (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => (ipart (f x)))))) ;
+# f and g are equal outside of a null set
+# Example: on the line, the function that is 1 at the point 0 and 0 elsewhere, and the function 0.
+# Counterexample: on the line, two different continuous functions.
+abbrevTerm SameOutside (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) :
+  (Pi (f : (ComplexFun Z X)) -> (Predicate (ComplexFun Z X))) :=
+  (fn (f : (ComplexFun Z X)) => (fn (g : (ComplexFun Z X)) => (IsNull (cf_reals Z) X L I (fn (x : X) => (Not (Id (rel (cf_ring Z)) (f x) (g x))))))) ;
+# the integral of conj(f) g is the number c, part by part
+# Example: for f = i h and g = h with a real function h with the integral 2 of h h, c = -2 i.
+abbrevTerm InnerIntegral (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) :
+  (Pi (f : (ComplexFun Z X)) -> (Pi (g : (ComplexFun Z X)) -> (Pi (c : (rel (cf_ring Z))) -> prop))) :=
+  (fn (f : (ComplexFun Z X)) =>
+     (fn (g : (ComplexFun Z X)) =>
+        (fn (c : (rel (cf_ring Z))) =>
+           (ComplexIntegralIs Z X L I rpart ipart (fn (x : X) => (rmul (cf_ring Z) ((cf_conj Z) (f x)) (g x))) c)))) ;
+# the function x -> f(x) + g(x)
+# Example: the sum of x -> x and x -> 1 is x -> x + 1.
+abbrevTerm funSum (Z : ComplexField) (X : (LargeType 0)) : (Pi (f : (ComplexFun Z X)) -> (Pi (g : (ComplexFun Z X)) -> (ComplexFun Z X))) :=
+  (fn (f : (ComplexFun Z X)) => (fn (g : (ComplexFun Z X)) => (fn (x : X) => (radd (cf_ring Z) (f x) (g x))))) ;
+# the function with the value 0 everywhere
+# Example: it is the difference of x -> x and x -> x.
+abbrevTerm funZero (Z : ComplexField) (X : (LargeType 0)) : (ComplexFun Z X) := (fn (x : X) => (rzero (cf_ring Z))) ;
+# the function x -> -f(x)
+# Example: for f(x) = x - 1 it is x -> 1 - x.
+abbrevTerm funNeg (Z : ComplexField) (X : (LargeType 0)) : (Pi (f : (ComplexFun Z X)) -> (ComplexFun Z X)) :=
+  (fn (f : (ComplexFun Z X)) => (fn (x : X) => (rneg (cf_ring Z) (f x)))) ;
+# the function x -> c f(x)
+# Example: for c = i and f(x) = x it is x -> i x.
+abbrevTerm funScale (Z : ComplexField) (X : (LargeType 0)) : (Pi (c : (rel (cf_ring Z))) -> (Pi (f : (ComplexFun Z X)) -> (ComplexFun Z X))) :=
+  (fn (c : (rel (cf_ring Z))) => (fn (f : (ComplexFun Z X)) => (fn (x : X) => (rmul (cf_ring Z) c (f x))))) ;
+
+# ---- equal outside of a null set ----
+Schema same_everywhere (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (f : (ComplexFun Z X)) (g : (ComplexFun Z X)) (e : (Forall (x : X) -> (Id (rel (cf_ring Z)) (f x) (g x)))) :
+  (((SameOutside Z X L I) f) g) :=
+  (null_subset (cf_reals Z) X L I (fn (x : X) => False) (null_empty (cf_reals Z) X L I w)
+     (fn (x : X) => (Not (Id (rel (cf_ring Z)) (f x) (g x))))
+     (fn (x : X) => (fn (t : ((fn (x : X) => (Not (Id (rel (cf_ring Z)) (f x) (g x)))) x)) => (t (e x))))) ;
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema same_from_one (X : Large) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop))
+    (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar)) (w : IsSimpleIntegral (cf_reals Z) X L I)
+    (f f' : ComplexFun Z X) (e : ((SameOutside Z X L I) f) f') (h h' : ComplexFun Z X)
+    (i : (Forall (x : X) (a : f x =_Z f' x) -> h x =_Z h' x)) : ((SameOutside Z X L I) h) h' :=
+  (null_subset (cf_reals Z) X L I (fn (x : X) => f x ≠_Z f' x) e (fn (x : X) => h x ≠_Z h' x)
+    (fn (x : X) (t : (fn (x : X) => h x ≠_Z h' x) x) (a : f x =_Z f' x) => t ((i x) a))) ;
+
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema same_from_two (X : Large) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop))
+    (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar)) (w : IsSimpleIntegral (cf_reals Z) X L I)
+    (f f' : ComplexFun Z X) (e : ((SameOutside Z X L I) f) f') (g g' : ComplexFun Z X)
+    (d : ((SameOutside Z X L I) g) g') (h h' : ComplexFun Z X)
+    (i : (Forall (x : X) (a : f x =_Z f' x) (b : g x =_Z g' x) -> h x =_Z h' x)) : ((SameOutside Z X L I) h) h' :=
+  (null_subset (cf_reals Z) X L I
+    (fn (x : X) => Or ((fn (x : X) => f x ≠_Z f' x) x) ((fn (x : X) => g x ≠_Z g' x) x))
+    (null_or (cf_reals Z) X L I w (fn (x : X) => f x ≠_Z f' x) e (fn (x : X) => g x ≠_Z g' x) d)
+    (fn (x : X) => h x ≠_Z h' x)
+    (fn (x : X) (t : (fn (x : X) => h x ≠_Z h' x) x) =>
+      (or_elim (f x =_Z f' x) (f x ≠_Z f' x)
+        ((fn (x : X) => Or ((fn (x : X) => f x ≠_Z f' x) x) ((fn (x : X) => g x ≠_Z g' x) x)) x)
+        (a. (or_right ((fn (x : X) => f x ≠_Z f' x) x) ((fn (x : X) => g x ≠_Z g' x) x)
+            (fn (b : g x =_Z g' x) => t (((i x) a) b))))
+        (n. or_left ((fn (x : X) => f x ≠_Z f' x) x) ((fn (x : X) => g x ≠_Z g' x) x) n)
+        (em (f x =_Z f' x))))) ;
+
+End ;
+Schema l2_equivalence (em : ExcludedMiddle) (Z : ComplexField) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) :
+  (IsEquivalenceOn (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I)) :=
+  proof show (Both (Forall (x : (ComplexFun Z X)) -> (Forall (a : ((IsL2 Z X L I rpart ipart) x)) -> (((SameOutside Z X L I) x) x))) (Both
+        (Forall (x : (ComplexFun Z X)) ->
+           (Forall (y : (ComplexFun Z X)) ->
+              (Forall (a : ((IsL2 Z X L I rpart ipart) x)) ->
+                 (Forall (b : ((IsL2 Z X L I rpart ipart) y)) ->
+                    (Forall (e : (((SameOutside Z X L I) x) y)) -> (((SameOutside Z X L I) y) x))))))
+        (Forall (x : (ComplexFun Z X)) ->
+           (Forall (y : (ComplexFun Z X)) ->
+              (Forall (z : (ComplexFun Z X)) ->
+                 (Forall (a : ((IsL2 Z X L I rpart ipart) x)) ->
+                    (Forall (b : ((IsL2 Z X L I rpart ipart) y)) ->
+                       (Forall (c : ((IsL2 Z X L I rpart ipart) z)) ->
+                          (Forall (e : (((SameOutside Z X L I) x) y)) ->
+                             (Forall (d : (((SameOutside Z X L I) y) z)) -> (((SameOutside Z X L I) x) z)))))))))))
+ by (fn (f : (ComplexFun Z X)) =>
+        (fn (a : ((IsL2 Z X L I rpart ipart) f)) => (same_everywhere Z X L I w f f (fn (x : X) => (refl (f x))))))
+ and (fn (f : (ComplexFun Z X)) =>
+           (fn (g : (ComplexFun Z X)) =>
+              (fn (a : ((IsL2 Z X L I rpart ipart) f)) =>
+                 (fn (b : ((IsL2 Z X L I rpart ipart) g)) =>
+                    (fn (e : (((SameOutside Z X L I) f) g)) =>
+                       (same_from_one Z X L I w f g e g f
+                          (fn (x : X) =>
+                             (fn (i : (Id (rel (cf_ring Z)) (f x) (g x))) =>
+                                (eq_sym (rel (cf_ring Z)) (f x) (g x) i)))))))))
+ and (fn (f : (ComplexFun Z X)) =>
+           (fn (g : (ComplexFun Z X)) =>
+              (fn (h : (ComplexFun Z X)) =>
+                 (fn (a : ((IsL2 Z X L I rpart ipart) f)) =>
+                    (fn (b : ((IsL2 Z X L I rpart ipart) g)) =>
+                       (fn (c : ((IsL2 Z X L I rpart ipart) h)) =>
+                          (fn (e : (((SameOutside Z X L I) f) g)) =>
+                             (fn (d : (((SameOutside Z X L I) g) h)) =>
+                                (same_from_two em Z X L I w f g e g h d f h
+                                   (fn (x : X) =>
+                                      (fn (i : (Id (rel (cf_ring Z)) (f x) (g x))) =>
+                                         (fn (j : (Id (rel (cf_ring Z)) (g x) (h x))) =>
+                                            (eq_trans (rel (cf_ring Z)) (f x) (g x) (h x) i j))))))))))))) qed ;
+Schema outside_same_null (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (f : (ComplexFun Z X)) (g : (ComplexFun Z X)) (e : (((SameOutside Z X L I) f) g)) (x : X)
+  (t : (Not (Not (Id (rel (cf_ring Z)) (f x) (g x))))) (em : ExcludedMiddle) : (Id (rel (cf_ring Z)) (f x) (g x)) :=
+  (by_contradiction em (Id (rel (cf_ring Z)) (f x) (g x)) (u. (t u))) ;
+
+# ---- sums and multiples are in L^2 ----
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema l2_sum (complete : SupremumLaw (cf_reals Z)) (X : Large) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop))
+    (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar)) (w : IsSimpleIntegral (cf_reals Z) X L I)
+    (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X))
+    (un : UniqueChoice Nat Scalar) (uc : UniqueChoice X Scalar) (pr : SimpleProducts (cf_reals Z) X L)
+    (f : ComplexFun Z X) (a : (IsL2 Z X L I rpart ipart) f) (g : ComplexFun Z X) (b : (IsL2 Z X L I rpart ipart) g)
+    : (IsL2 Z X L I rpart ipart) (((funSum Z X) f) g) :=
+  (both
+    (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => rpart ((((funSum Z X) f) g) x)))
+    (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => ipart ((((funSum Z X) f) g) x)))
+    (square_integrable_same em (cf_reals Z) complete X L I w
+      (fn (x : X) => (fn (x : X) => rpart (f x)) x + (fn (x : X) => rpart (g x)) x)
+      (square_integrable_sum em (cf_reals Z) complete X L I w cc un uc pr (fn (x : X) => rpart (f x))
+        (fst a)
+        (fn (x : X) => rpart (g x))
+        (fst b))
+      (fn (x : X) => rpart (f x +_Z g x))
+      (fn (x : X) =>
+        (eq_sym Scalar ((fn (x : X) => rpart (f x +_Z g x)) x)
+          ((fn (x : X) => (fn (x : X) => rpart (f x)) x + (fn (x : X) => rpart (g x)) x) x)
+          (sum_real_part Z rpart ipart join p (f x) (g x)))))
+    (square_integrable_same em (cf_reals Z) complete X L I w
+      (fn (x : X) => (fn (x : X) => ipart (f x)) x + (fn (x : X) => ipart (g x)) x)
+      (square_integrable_sum em (cf_reals Z) complete X L I w cc un uc pr (fn (x : X) => ipart (f x))
+        (snd a)
+        (fn (x : X) => ipart (g x))
+        (snd b))
+      (fn (x : X) => ipart (f x +_Z g x))
+      (fn (x : X) =>
+        (eq_sym Scalar ((fn (x : X) => ipart (f x +_Z g x)) x)
+          ((fn (x : X) => (fn (x : X) => ipart (f x)) x + (fn (x : X) => ipart (g x)) x) x)
+          (sum_imag_part Z rpart ipart join p (f x) (g x)))))) ;
+
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema l2_scale (complete : SupremumLaw (cf_reals Z)) (X : Large) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop))
+    (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar)) (w : IsSimpleIntegral (cf_reals Z) X L I)
+    (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X))
+    (un : UniqueChoice Nat Scalar) (uc : UniqueChoice X Scalar) (pr : SimpleProducts (cf_reals Z) X L) (c : Complex)
+    (f : ComplexFun Z X) (a : (IsL2 Z X L I rpart ipart) f) : (IsL2 Z X L I rpart ipart) (((funScale Z X) c) f) :=
+  (both
+    (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => rpart ((((funScale Z X) c) f) x)))
+    (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => ipart ((((funScale Z X) c) f) x)))
+    (square_integrable_same em (cf_reals Z) complete X L I w
+      (fn (x : X) =>
+        (fn (x : X) => rpart c * (fn (x : X) => rpart (f x)) x) x - (fn (x : X) => ipart c * (fn (x : X) => ipart (f x)) x) x)
+      (square_integrable_difference em (cf_reals Z) complete X L I w cc un uc pr
+        (fn (x : X) => rpart c * (fn (x : X) => rpart (f x)) x)
+        (square_integrable_multiple em (cf_reals Z) complete X L I w cc un uc (rpart c)
+          (fn (x : X) => rpart (f x))
+          (fst a))
+        (fn (x : X) => ipart c * (fn (x : X) => ipart (f x)) x)
+        (square_integrable_multiple em (cf_reals Z) complete X L I w cc un uc (ipart c)
+          (fn (x : X) => ipart (f x))
+          (snd a)))
+      (fn (x : X) => rpart (c *_Z f x))
+      (fn (x : X) =>
+        (eq_sym Scalar ((fn (x : X) => rpart (c *_Z f x)) x)
+          ((fn (x : X) => (fn (x : X) => rpart c * (fn (x : X) => rpart (f x)) x) x - (fn (x : X) => ipart c * (fn (x : X) => ipart (f x)) x) x)
+            x)
+          (times_real_part Z rpart ipart join p c (f x)))))
+    (square_integrable_same em (cf_reals Z) complete X L I w
+      (fn (x : X) =>
+        (fn (x : X) => rpart c * (fn (x : X) => ipart (f x)) x) x + (fn (x : X) => ipart c * (fn (x : X) => rpart (f x)) x) x)
+      (square_integrable_sum em (cf_reals Z) complete X L I w cc un uc pr
+        (fn (x : X) => rpart c * (fn (x : X) => ipart (f x)) x)
+        (square_integrable_multiple em (cf_reals Z) complete X L I w cc un uc (rpart c)
+          (fn (x : X) => ipart (f x))
+          (snd a))
+        (fn (x : X) => ipart c * (fn (x : X) => rpart (f x)) x)
+        (square_integrable_multiple em (cf_reals Z) complete X L I w cc un uc (ipart c)
+          (fn (x : X) => rpart (f x))
+          (fst a)))
+      (fn (x : X) => ipart (c *_Z f x))
+      (fn (x : X) =>
+        (eq_sym Scalar ((fn (x : X) => ipart (c *_Z f x)) x)
+          ((fn (x : X) => (fn (x : X) => rpart c * (fn (x : X) => ipart (f x)) x) x + (fn (x : X) => ipart c * (fn (x : X) => rpart (f x)) x) x)
+            x)
+          (times_imag_part Z rpart ipart join p c (f x)))))) ;
+
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema l2_same_outside (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join) (f : ComplexFun Z X)
+    (a : (IsL2 Z X L I rpart ipart) f) (g : ComplexFun Z X) (e : ((SameOutside Z X L I) f) g)
+    : (IsL2 Z X L I rpart ipart) g :=
+  (both
+    (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => rpart (g x)))
+    (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => ipart (g x)))
+    (square_integrable_same_outside em (cf_reals Z) complete X L I w (fn (x : X) => f x ≠_Z g x) e
+      (fn (x : X) => rpart (f x))
+      (fst a)
+      (fn (x : X) => rpart (g x))
+      (fn (x : X) (t : Not ((fn (x : X) => f x ≠_Z g x) x)) =>
+        eq_map Complex Scalar (z. rpart z) (f x) (g x) (outside_same_null Z X L I w f g e x t em)))
+    (square_integrable_same_outside em (cf_reals Z) complete X L I w (fn (x : X) => f x ≠_Z g x) e
+      (fn (x : X) => ipart (f x))
+      (snd a)
+      (fn (x : X) => ipart (g x))
+      (fn (x : X) (t : Not ((fn (x : X) => f x ≠_Z g x) x)) =>
+        eq_map Complex Scalar (z. ipart z) (f x) (g x) (outside_same_null Z X L I w f g e x t em)))) ;
+
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema l2_same (complete : SupremumLaw (cf_reals Z)) (X : Large) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop))
+    (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar)) (w : IsSimpleIntegral (cf_reals Z) X L I)
+    (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (f : ComplexFun Z X) (a : (IsL2 Z X L I rpart ipart) f)
+    (g : ComplexFun Z X) (e : (Forall (x : X) -> f x =_Z g x)) : (IsL2 Z X L I rpart ipart) g :=
+  l2_same_outside em Z complete X L I w rpart ipart join p f a g (same_everywhere Z X L I w f g e) ;
+
+End ;
+Schema minus_one_times (C : CommutativeRing) (z : (rel C)) : (Id (rel C) (rmul C (rneg C (rone C)) z) (rneg C z)) :=
+  (eq_trans (rel C) (rmul C (rneg C (rone C)) z) (rneg C (rmul C (rone C) z)) (rneg C z) (ring_neg_mul C (rone C) z)
+     (eq_map (rel C) (rel C) (z. (rneg C z)) (rmul C (rone C) z) z (rone_left C z))) ;
+Schema zero_times (C : CommutativeRing) (z : (rel C)) : (Id (rel C) (rmul C (rzero C) z) (rzero C)) := (ring_zero_mul C z) ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema l2_neg (complete : SupremumLaw (cf_reals Z)) (X : Large) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop))
+    (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar)) (w : IsSimpleIntegral (cf_reals Z) X L I)
+    (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X))
+    (un : UniqueChoice Nat Scalar) (uc : UniqueChoice X Scalar) (pr : SimpleProducts (cf_reals Z) X L)
+    (f : ComplexFun Z X) (a : (IsL2 Z X L I rpart ipart) f) : (IsL2 Z X L I rpart ipart) ((funNeg Z X) f) :=
+  (l2_same em Z complete X L I w rpart ipart join p (((funScale Z X) (-_Z 1_Z)) f)
+    (l2_scale em Z complete X L I w rpart ipart join p cc un uc pr (-_Z 1_Z) f a)
+    ((funNeg Z X) f)
+    (fn (x : X) => minus_one_times (cf_ring Z) (f x))) ;
+
+End ;
+Schema l2_zero_part (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K))))
+  (w : (IsSimpleIntegral K X L I)) : (IsSquareIntegrable K X L I (fn (x : X) => (rzero (ring K)))) :=
+  (both (IsMeasurable K X L I (fn (x : X) => (rzero (ring K))))
+     (IsIntegrable K X L I
+        (fn (x : X) => (rmul (ring K) ((fn (x : X) => (rzero (ring K))) x) ((fn (x : X) => (rzero (ring K))) x))))
+     (integrable_is_measurable em K complete X L I w (fn (x : X) => (rzero (ring K)))
+        (exists_intro (J. (IntegralIs K X L I (fn (x : X) => (rzero (ring K))) J)) (rzero (ring K))
+           (integral_of_zero_function em K complete X L I w)))
+     (exists_intro
+        (J.
+           (IntegralIs K X L I
+              (fn (x : X) =>
+                 (rmul (ring K) ((fn (x : X) => (rzero (ring K))) x) ((fn (x : X) => (rzero (ring K))) x))) J))
+        (rzero (ring K))
+        (square_integral_of_zero em K complete X L I w (fn (x : X) => False) (null_empty K X L I w)
+           (fn (x : X) => (rzero (ring K)))
+           (fn (x : X) => (fn (t : (Not ((fn (x : X) => False) x))) => (refl (rzero (ring K)))))))) ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema l2_zero (complete : SupremumLaw (cf_reals Z)) (X : Large) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop))
+    (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar)) (w : IsSimpleIntegral (cf_reals Z) X L I)
+    (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) : (IsL2 Z X L I rpart ipart) (funZero Z X) :=
+  (both
+    (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => rpart ((funZero Z X) x)))
+    (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => ipart ((funZero Z X) x)))
+    (square_integrable_same em (cf_reals Z) complete X L I w (fn (x : X) => 0)
+      (l2_zero_part em (cf_reals Z) complete X L I w)
+      (fn (x : X) => rpart 0_Z)
+      (fn (x : X) =>
+        (eq_sym Scalar ((fn (x : X) => rpart 0_Z) x) ((fn (x : X) => 0) x)
+          (zero_real_part Z rpart ipart join p))))
+    (square_integrable_same em (cf_reals Z) complete X L I w (fn (x : X) => 0)
+      (l2_zero_part em (cf_reals Z) complete X L I w)
+      (fn (x : X) => ipart 0_Z)
+      (fn (x : X) =>
+        (eq_sym Scalar ((fn (x : X) => ipart 0_Z) x) ((fn (x : X) => 0) x)
+          (zero_imag_part Z rpart ipart join p))))) ;
+
+End ;
+
+# ---- the group ----
+Schema l2_group (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))))
+  (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z)))))
+  (pr : (SimpleProducts (cf_reals Z) X L)) :
+  (IsGroupUpTo (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (funSum Z X) (funZero Z X)
+     (funNeg Z X)) :=
+  (group_up_to_intro (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (funSum Z X) (funZero Z X)
+     (funNeg Z X)
+     (f. g. a. b. (l2_sum em Z complete X L I w rpart ipart join p cc un uc pr f a g b))
+     (f. f'. g. g'. a. a'. b. b'. e. d.
+        (same_from_two em Z X L I w f f' e g g' d (((funSum Z X) f) g) (((funSum Z X) f') g')
+           (fn (x : X) =>
+              (fn (i : (Id (rel (cf_ring Z)) (f x) (f' x))) =>
+                 (fn (j : (Id (rel (cf_ring Z)) (g x) (g' x))) =>
+                    (group_add_eq (additive (cf_ring Z)) (f x) (f' x) (g x) (g' x) i j))))))
+     (f. a. (l2_neg em Z complete X L I w rpart ipart join p cc un uc pr f a))
+     (f. g. a. b. e.
+        (same_from_one Z X L I w f g e ((funNeg Z X) f) ((funNeg Z X) g)
+           (fn (x : X) =>
+              (fn (i : (Id (rel (cf_ring Z)) (f x) (g x))) => (group_neg_eq (additive (cf_ring Z)) (f x) (g x) i)))))
+     (l2_zero em Z complete X L I w rpart ipart join p)
+     (f. g. a. b.
+        (same_everywhere Z X L I w (((funSum Z X) f) g) (((funSum Z X) g) f)
+           (fn (x : X) => (gcomm (additive (cf_ring Z)) (f x) (g x)))))
+     (f. g. h. a. b. c.
+        (same_everywhere Z X L I w (((funSum Z X) (((funSum Z X) f) g)) h) (((funSum Z X) f) (((funSum Z X) g) h))
+           (fn (x : X) => (gassoc (additive (cf_ring Z)) (f x) (g x) (h x)))))
+     (f. a.
+        (same_everywhere Z X L I w (((funSum Z X) (funZero Z X)) f) f
+           (fn (x : X) => (gzero_left (additive (cf_ring Z)) (f x)))))
+     (f. a.
+        (same_everywhere Z X L I w (((funSum Z X) ((funNeg Z X) f)) f) (funZero Z X)
+           (fn (x : X) => (gneg_left (additive (cf_ring Z)) (f x)))))) ;
+
+# ---- the inner product ----
+Schema integrable_sum (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K))))
+  (w : (IsSimpleIntegral K X L I)) (f : (NumFun K X)) (a : (IsIntegrable K X L I f)) (g : (NumFun K X))
+  (b : (IsIntegrable K X L I g)) : (IsIntegrable K X L I (fn (x : X) => (radd (ring K) (f x) (g x)))) :=
+  (exists_elim
+     (A. i.
+        (exists_elim
+           (B. j.
+              (exists_intro (J. (IntegralIs K X L I (fn (x : X) => (radd (ring K) (f x) (g x))) J))
+                 (radd (ring K) A B) (integral_is_sum em K complete X L I w f A i g B j))) b)) a) ;
+Schema integrable_difference (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K))))
+  (w : (IsSimpleIntegral K X L I)) (f : (NumFun K X)) (a : (IsIntegrable K X L I f)) (g : (NumFun K X))
+  (b : (IsIntegrable K X L I g)) : (IsIntegrable K X L I (fn (x : X) => (rsub (ring K) (f x) (g x)))) :=
+  (exists_elim
+     (A. i.
+        (exists_elim
+           (B. j.
+              (exists_intro (J. (IntegralIs K X L I (fn (x : X) => (rsub (ring K) (f x) (g x))) J))
+                 (rsub (ring K) A B) (integral_is_difference em K complete X L I w f A i g B j))) b)) a) ;
+Schema integrable_same (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K))))
+  (w : (IsSimpleIntegral K X L I)) (f : (NumFun K X)) (a : (IsIntegrable K X L I f)) (g : (NumFun K X))
+  (e : (Forall (x : X) -> (Id (rel (ring K)) (f x) (g x)))) : (IsIntegrable K X L I g) :=
+  (exists_elim (A. i. (exists_intro (J. (IntegralIs K X L I g J)) A (integral_is_same em K complete X L I w f A i g e))) a) ;
+# the integral of conj(f) g exists
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema inner_integral_exists (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X)) (un : UniqueChoice Nat Scalar)
+    (uc : UniqueChoice X Scalar) (pr : SimpleProducts (cf_reals Z) X L) (f : ComplexFun Z X)
+    (a : (IsL2 Z X L I rpart ipart) f) (g : ComplexFun Z X) (b : (IsL2 Z X L I rpart ipart) g)
+    : (Exists (c : Complex) * (((InnerIntegral Z X L I rpart ipart) f) g) c) :=
+  (complex_integral_exists em Z complete X L I w rpart ipart join p (fn (x : X) => conj (f x) *_Z g x)
+    (integrable_same em (cf_reals Z) complete X L I w
+      (fn (x : X) =>
+        (fn (x : X) => (fn (x : X) => rpart (f x)) x * (fn (x : X) => rpart (g x)) x) x +
+          (fn (x : X) => (fn (x : X) => ipart (f x)) x * (fn (x : X) => ipart (g x)) x) x)
+      (integrable_sum em (cf_reals Z) complete X L I w
+        (fn (x : X) => (fn (x : X) => rpart (f x)) x * (fn (x : X) => rpart (g x)) x)
+        (square_product_integrable em (cf_reals Z) complete X L I w cc un uc pr (fn (x : X) => rpart (f x))
+          (fst a)
+          (fn (x : X) => rpart (g x))
+          (fst b))
+        (fn (x : X) => (fn (x : X) => ipart (f x)) x * (fn (x : X) => ipart (g x)) x)
+        (square_product_integrable em (cf_reals Z) complete X L I w cc un uc pr (fn (x : X) => ipart (f x))
+          (snd a)
+          (fn (x : X) => ipart (g x))
+          (snd b)))
+      (fn (x : X) => rpart ((fn (x : X) => conj (f x) *_Z g x) x))
+      (fn (x : X) =>
+        (eq_sym Scalar
+          ((fn (x : X) => rpart ((fn (x : X) => conj (f x) *_Z g x) x)) x)
+          ((fn (x : X) =>
+              (fn (x : X) => (fn (x : X) => rpart (f x)) x * (fn (x : X) => rpart (g x)) x) x +
+                (fn (x : X) => (fn (x : X) => ipart (f x)) x * (fn (x : X) => ipart (g x)) x) x)
+            x)
+          (product_real_part Z rpart ipart join p (f x) (g x)))))
+    (integrable_same em (cf_reals Z) complete X L I w
+      (fn (x : X) =>
+        (fn (x : X) => (fn (x : X) => rpart (f x)) x * (fn (x : X) => ipart (g x)) x) x -
+          (fn (x : X) => (fn (x : X) => ipart (f x)) x * (fn (x : X) => rpart (g x)) x) x)
+      (integrable_difference em (cf_reals Z) complete X L I w
+        (fn (x : X) => (fn (x : X) => rpart (f x)) x * (fn (x : X) => ipart (g x)) x)
+        (square_product_integrable em (cf_reals Z) complete X L I w cc un uc pr (fn (x : X) => rpart (f x))
+          (fst a)
+          (fn (x : X) => ipart (g x))
+          (snd b))
+        (fn (x : X) => (fn (x : X) => ipart (f x)) x * (fn (x : X) => rpart (g x)) x)
+        (square_product_integrable em (cf_reals Z) complete X L I w cc un uc pr (fn (x : X) => ipart (f x))
+          (snd a)
+          (fn (x : X) => rpart (g x))
+          (fst b)))
+      (fn (x : X) => ipart ((fn (x : X) => conj (f x) *_Z g x) x))
+      (fn (x : X) =>
+        (eq_sym Scalar
+          ((fn (x : X) => ipart ((fn (x : X) => conj (f x) *_Z g x) x)) x)
+          ((fn (x : X) =>
+              (fn (x : X) => (fn (x : X) => rpart (f x)) x * (fn (x : X) => ipart (g x)) x) x -
+                (fn (x : X) => (fn (x : X) => ipart (f x)) x * (fn (x : X) => rpart (g x)) x) x)
+            x)
+          (product_imag_part Z rpart ipart join p (f x) (g x)))))) ;
+
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema inner_integral_same_left (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join) (f f' g : ComplexFun Z X)
+    (c : Complex) (e : ((SameOutside Z X L I) f) f') (u : (((InnerIntegral Z X L I rpart ipart) f) g) c)
+    : (((InnerIntegral Z X L I rpart ipart) f') g) c :=
+  (complex_integral_same_outside em Z complete X L I w rpart ipart join p (fn (x : X) => f x ≠_Z f' x) e
+    (fn (x : X) => conj (f x) *_Z g x)
+    c
+    u
+    (fn (x : X) => conj (f' x) *_Z g x)
+    (fn (x : X) (t : Not ((fn (x : X) => f x ≠_Z f' x) x)) =>
+      (eq_map (el (additive (cf_ring Z))) (el (additive (cf_ring Z))) (z. conj z *_Z g x) (f x) (f' x)
+        (outside_same_null Z X L I w f f' e x t em)))) ;
+
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema inner_integral_add (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join) (f g h : ComplexFun Z X)
+    (c d : Complex) (u : (((InnerIntegral Z X L I rpart ipart) f) g) c)
+    (v : (((InnerIntegral Z X L I rpart ipart) f) h) d)
+    : (((InnerIntegral Z X L I rpart ipart) f) (((funSum Z X) g) h)) (c +_Z d) :=
+  (complex_integral_same em Z complete X L I w rpart ipart join p
+    (fn (x : X) => (fn (x : X) => conj (f x) *_Z g x) x +_Z (fn (x : X) => conj (f x) *_Z h x) x)
+    (c +_Z d)
+    (complex_integral_sum em Z complete X L I w rpart ipart join p (fn (x : X) => conj (f x) *_Z g x) c u
+      (fn (x : X) => conj (f x) *_Z h x)
+      d
+      v)
+    (fn (x : X) => conj (f x) *_Z (((funSum Z X) g) h) x)
+    (fn (x : X) =>
+      (eq_sym Complex
+        ((fn (x : X) => conj (f x) *_Z (((funSum Z X) g) h) x) x)
+        ((fn (x : X) => (fn (x : X) => conj (f x) *_Z g x) x +_Z (fn (x : X) => conj (f x) *_Z h x) x) x)
+        (rdistrib (cf_ring Z) (conj (f x)) (g x) (h x))))) ;
+
+End ;
+Schema factor_to_front (C : CommutativeRing) (a : (rel C)) (b : (rel C)) (c : (rel C)) :
+  (Id (rel C) (rmul C c (rmul C a b)) (rmul C a (rmul C c b))) :=
+  (eq_trans (rel C) (rmul C c (rmul C a b)) (rmul C a (rmul C b c)) (rmul C a (rmul C c b))
+     (eq_trans (rel C) (rmul C c (rmul C a b)) (rmul C a (rmul C c b)) (rmul C a (rmul C b c))
+        (ring_mul_left_comm C c a b)
+        (eq_map (rel C) (rel C) (z. (rmul C a z)) (rmul C c b) (rmul C b c) (rmul_comm C c b)))
+     (eq_sym (rel C) (rmul C a (rmul C c b)) (rmul C a (rmul C b c))
+        (eq_map (rel C) (rel C) (z. (rmul C a z)) (rmul C c b) (rmul C b c) (rmul_comm C c b)))) ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema inner_integral_scale_right (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join) (f g : ComplexFun Z X)
+    (c d : Complex) (u : (((InnerIntegral Z X L I rpart ipart) f) g) d)
+    : (((InnerIntegral Z X L I rpart ipart) f) (((funScale Z X) c) g)) (c *_Z d) :=
+  (complex_integral_same em Z complete X L I w rpart ipart join p
+    (fn (x : X) => c *_Z (fn (x : X) => conj (f x) *_Z g x) x)
+    (c *_Z d)
+    (complex_integral_multiple em Z complete X L I w rpart ipart join p c (fn (x : X) => conj (f x) *_Z g x)
+      d
+      u)
+    (fn (x : X) => conj (f x) *_Z (((funScale Z X) c) g) x)
+    (fn (x : X) => factor_to_front (cf_ring Z) (conj (f x)) (g x) c)) ;
+
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema inner_integral_scale_left (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join) (f g : ComplexFun Z X)
+    (c d : Complex) (u : (((InnerIntegral Z X L I rpart ipart) f) g) d)
+    : (((InnerIntegral Z X L I rpart ipart) (((funScale Z X) c) f)) g) (conj c *_Z d) :=
+  (complex_integral_same em Z complete X L I w rpart ipart join p
+    (fn (x : X) => conj c *_Z (fn (x : X) => conj (f x) *_Z g x) x)
+    (conj c *_Z d)
+    (complex_integral_multiple em Z complete X L I w rpart ipart join p (conj c)
+      (fn (x : X) => conj (f x) *_Z g x)
+      d
+      u)
+    (fn (x : X) => conj ((((funScale Z X) c) f) x) *_Z g x)
+    (fn (x : X) =>
+      (calc (fn (x : X) => conj c *_Z (fn (x : X) => conj (f x) *_Z g x) x) x
+        =_Z conj c *_Z conj (f x) *_Z g x
+            by sym rmul_assoc (cf_ring Z) (conj c) (conj (f x)) (g x)
+        =_Z (fn (x : X) => conj ((((funScale Z X) c) f) x) *_Z g x) x
+            by (eq_map (el (additive (cf_ring Z))) (el (additive (cf_ring Z))) (z. z *_Z g x)
+              (conj c *_Z conj (f x))
+              (conj ((((funScale Z X) c) f) x))
+              (eq_sym (el (additive (cf_ring Z))) (conj ((((funScale Z X) c) f) x)) (conj c *_Z conj (f x))
+                (conj_of_product Z rpart ipart join p c (f x))))))) ;
+
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema inner_integral_conj (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join) (f g : ComplexFun Z X)
+    (c : Complex) (u : (((InnerIntegral Z X L I rpart ipart) f) g) c)
+    : (((InnerIntegral Z X L I rpart ipart) g) f) (conj c) :=
+  (complex_integral_same em Z complete X L I w rpart ipart join p
+    (fn (x : X) => conj ((fn (x : X) => conj (f x) *_Z g x) x))
+    (conj c)
+    (complex_integral_conj em Z complete X L I w rpart ipart join p (fn (x : X) => conj (f x) *_Z g x) c u)
+    (fn (x : X) => conj (g x) *_Z f x)
+    (fn (x : X) =>
+      (calc (fn (x : X) => conj ((fn (x : X) => conj (f x) *_Z g x) x)) x
+        =_Z conj (conj (f x)) *_Z conj (g x)      by conj_of_product Z rpart ipart join p (conj (f x)) (g x)
+        =_Z f x *_Z conj (g x)
+            by (eq_map (el (additive (cf_ring Z))) (el (additive (cf_ring Z))) (z. z *_Z conj (g x))
+              (conj (conj (f x)))
+              (f x)
+              (conj_of_conj Z rpart ipart join p (f x))) at conj (conj (f x)) *_Z conj (g x)
+        =_Z (fn (x : X) => conj (g x) *_Z f x) x  by rmul_comm (cf_ring Z) (f x) (conj (g x))))) ;
+
+End ;
+# the integral of conj(f) f from those of the squares of the parts
+Schema crossed_products (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) :
+  (Id (rel (ring K)) (rzero (ring K)) (rsub (ring K) (rmul (ring K) a b) (rmul (ring K) b a))) :=
+  (eq_sym (rel (ring K)) (radd (ring K) (rmul (ring K) a b) (rneg (ring K) (rmul (ring K) b a))) (rzero (ring K))
+     (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) a b) (rneg (ring K) (rmul (ring K) b a)))
+        (radd (ring K) (rmul (ring K) a b) (rneg (ring K) (rmul (ring K) a b))) (rzero (ring K))
+        (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rmul (ring K) a b) z))
+           (rneg (ring K) (rmul (ring K) b a)) (rneg (ring K) (rmul (ring K) a b))
+           (eq_map (rel (ring K)) (rel (ring K)) (z. (rneg (ring K) z)) (rmul (ring K) b a) (rmul (ring K) a b)
+              (rmul_comm (ring K) b a))) (group_neg_right (additive (ring K)) (rmul (ring K) a b)))) ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema inner_square_value (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join) (f : ComplexFun Z X) (A : Scalar)
+    (i : IntegralIs (cf_reals Z) X L I (fn (x : X) => rpart (f x) * rpart (f x)) A) (B : Scalar)
+    (j : IntegralIs (cf_reals Z) X L I (fn (x : X) => ipart (f x) * ipart (f x)) B)
+    : (((InnerIntegral Z X L I rpart ipart) f) f) (complex (A + B)) :=
+  (both
+    (IntegralIs (cf_reals Z) X L I
+      (fn (x : X) => rpart ((fn (x : X) => conj (f x) *_Z f x) x))
+      (rpart (complex (A + B))))
+    (IntegralIs (cf_reals Z) X L I
+      (fn (x : X) => ipart ((fn (x : X) => conj (f x) *_Z f x) x))
+      (ipart (complex (A + B))))
+    (transport Scalar
+      (s. IntegralIs (cf_reals Z) X L I (fn (x : X) => rpart (conj (f x) *_Z f x)) s)
+      (A + B)
+      (rpart (complex (A + B)))
+      (eq_sym Scalar (rpart (complex (A + B))) (A + B) (real_real_part Z rpart ipart join p (A + B)))
+      (integral_is_same em (cf_reals Z) complete X L I w
+        (fn (x : X) =>
+          (fn (x : X) => rpart (f x) * rpart (f x)) x + (fn (x : X) => ipart (f x) * ipart (f x)) x)
+        (A + B)
+        (integral_is_sum em (cf_reals Z) complete X L I w
+          (fn (x : X) => rpart (f x) * rpart (f x))
+          A
+          i
+          (fn (x : X) => ipart (f x) * ipart (f x))
+          B
+          j)
+        (fn (x : X) => rpart (conj (f x) *_Z f x))
+        (fn (x : X) =>
+          (eq_sym Scalar
+            ((fn (x : X) => rpart (conj (f x) *_Z f x)) x)
+            ((fn (x : X) => (fn (x : X) => rpart (f x) * rpart (f x)) x + (fn (x : X) => ipart (f x) * ipart (f x)) x)
+              x)
+            (product_real_part Z rpart ipart join p (f x) (f x))))))
+    (transport Scalar
+      (s. IntegralIs (cf_reals Z) X L I (fn (x : X) => ipart (conj (f x) *_Z f x)) s)
+      0
+      (ipart (complex (A + B)))
+      (eq_sym Scalar (ipart (complex (A + B))) 0 (real_imag_part Z rpart ipart join p (A + B)))
+      (integral_is_same em (cf_reals Z) complete X L I w (fn (x : X) => 0) 0
+        (integral_of_zero_function em (cf_reals Z) complete X L I w)
+        (fn (x : X) => ipart (conj (f x) *_Z f x))
+        (fn (x : X) =>
+          (calc (fn (x : X) => 0) x
+            = rpart (f x) * ipart (f x) - ipart (f x) * rpart (f x)
+                by crossed_products (cf_reals Z) (rpart (f x)) (ipart (f x))
+            = (fn (x : X) => ipart (conj (f x) *_Z f x)) x
+                by sym product_imag_part Z rpart ipart join p (f x) (f x)))))) ;
+
+End ;
+Schema sum_of_nonneg (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) (h : (fle K (rzero (ring K)) a))
+  (i : (fle K (rzero (ring K)) b)) : (fle K (rzero (ring K)) (radd (ring K) a b)) :=
+  (le_from K (rzero (ring K)) (radd (ring K) a b) (radd (ring K) (rzero (ring K)) (rzero (ring K)))
+     (radd (ring K) a b) (fle_add_both K (rzero (ring K)) a (rzero (ring K)) b h i)
+     (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a b) (rneg (ring K) (rzero (ring K)))) (radd (ring K) a b)
+        (radd (ring K) (radd (ring K) a b) (rneg (ring K) (radd (ring K) (rzero (ring K)) (rzero (ring K)))))
+        (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a b) (rneg (ring K) (rzero (ring K))))
+           (radd (ring K) (radd (ring K) a b) (rzero (ring K))) (radd (ring K) a b)
+           (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (radd (ring K) a b) z))
+              (rneg (ring K) (rzero (ring K))) (rzero (ring K)) (group_neg_zero (additive (ring K))))
+           (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a b) (rzero (ring K)))
+              (radd (ring K) a (radd (ring K) b (rzero (ring K)))) (radd (ring K) a b)
+              (gassoc (additive (ring K)) a b (rzero (ring K)))
+              (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) a z)) (radd (ring K) b (rzero (ring K))) b
+                 (group_zero_right (additive (ring K)) b))))
+        (eq_sym (rel (ring K))
+           (radd (ring K) (radd (ring K) a b) (rneg (ring K) (radd (ring K) (rzero (ring K)) (rzero (ring K)))))
+           (radd (ring K) a b)
+           (eq_trans (rel (ring K))
+              (radd (ring K) (radd (ring K) a b) (rneg (ring K) (radd (ring K) (rzero (ring K)) (rzero (ring K)))))
+              (radd (ring K) (radd (ring K) a b) (rzero (ring K))) (radd (ring K) a b)
+              (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (radd (ring K) a b) z))
+                 (rneg (ring K) (radd (ring K) (rzero (ring K)) (rzero (ring K)))) (rzero (ring K))
+                 (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) (rzero (ring K)) (rzero (ring K))))
+                    (rneg (ring K) (rzero (ring K))) (rzero (ring K))
+                    (eq_map (rel (ring K)) (rel (ring K)) (z. (rneg (ring K) z))
+                       (radd (ring K) (rzero (ring K)) (rzero (ring K))) (rzero (ring K))
+                       (gzero_left (additive (ring K)) (rzero (ring K)))) (group_neg_zero (additive (ring K)))))
+              (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a b) (rzero (ring K)))
+                 (radd (ring K) a (radd (ring K) b (rzero (ring K)))) (radd (ring K) a b)
+                 (gassoc (additive (ring K)) a b (rzero (ring K)))
+                 (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) a z)) (radd (ring K) b (rzero (ring K))) b
+                    (group_zero_right (additive (ring K)) b))))))) ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema inner_square_exists (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join) (f : ComplexFun Z X)
+    (a : (IsL2 Z X L I rpart ipart) f)
+    : (Exists (s : Scalar) * Both (0 <= s) ((((InnerIntegral Z X L I rpart ipart) f) f) (complex s))) :=
+  (exists_elim
+    (A. i. (exists_elim
+        (B. j. (exists_intro
+            (s. Both (0 <= s) ((((InnerIntegral Z X L I rpart ipart) f) f) (complex s)))
+            (A + B)
+            (both (0 <= A + B)
+              ((((InnerIntegral Z X L I rpart ipart) f) f) (complex (A + B)))
+              (sum_of_nonneg (cf_reals Z) A B
+                (integral_is_nonneg em (cf_reals Z) complete X L I w
+                  (fn (x : X) => (fn (x : X) => rpart (f x)) x * (fn (x : X) => rpart (f x)) x)
+                  A
+                  i
+                  (fn (x : X) => fsquare_nonneg (cf_reals Z) (rpart (f x))))
+                (integral_is_nonneg em (cf_reals Z) complete X L I w
+                  (fn (x : X) => (fn (x : X) => ipart (f x)) x * (fn (x : X) => ipart (f x)) x)
+                  B
+                  j
+                  (fn (x : X) => fsquare_nonneg (cf_reals Z) (ipart (f x)))))
+              (inner_square_value em Z complete X L I w rpart ipart join p f A i B j))))
+        (snd (snd a))))
+    (snd (fst a))) ;
+
+End ;
+Schema left_square_zero (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K)))
+  (h : (Id (rel (ring K)) (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b)) (rzero (ring K)))) :
+  (Id (rel (ring K)) a (rzero (ring K))) :=
+  (fsquare_zero K a
+     (fle_antisym K (rmul (ring K) a a) (rzero (ring K))
+        (le_from K (rmul (ring K) a a) (rzero (ring K))
+           (radd (ring K) (rzero (ring K)) (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b)))
+           (radd (ring K) (rmul (ring K) b b) (rzero (ring K)))
+           (fle_add_both K (rzero (ring K)) (rmul (ring K) b b)
+              (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b)) (rzero (ring K)) (fsquare_nonneg K b)
+              (fle_of_eq K (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b)) (rzero (ring K)) h))
+           (eq_trans (rel (ring K)) (radd (ring K) (rzero (ring K)) (rneg (ring K) (rmul (ring K) a a)))
+              (rneg (ring K) (rmul (ring K) a a))
+              (radd (ring K) (radd (ring K) (rmul (ring K) b b) (rzero (ring K)))
+                 (rneg (ring K)
+                    (radd (ring K) (rzero (ring K)) (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b)))))
+              (gzero_left (additive (ring K)) (rneg (ring K) (rmul (ring K) a a)))
+              (eq_sym (rel (ring K))
+                 (radd (ring K) (radd (ring K) (rmul (ring K) b b) (rzero (ring K)))
+                    (rneg (ring K)
+                       (radd (ring K) (rzero (ring K)) (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b)))))
+                 (rneg (ring K) (rmul (ring K) a a))
+                 (eq_trans (rel (ring K))
+                    (radd (ring K) (radd (ring K) (rmul (ring K) b b) (rzero (ring K)))
+                       (rneg (ring K)
+                          (radd (ring K) (rzero (ring K)) (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b)))))
+                    (radd (ring K) (rmul (ring K) b b)
+                       (radd (ring K) (rneg (ring K) (rmul (ring K) a a)) (rneg (ring K) (rmul (ring K) b b))))
+                    (rneg (ring K) (rmul (ring K) a a))
+                    (eq_trans (rel (ring K))
+                       (radd (ring K) (radd (ring K) (rmul (ring K) b b) (rzero (ring K)))
+                          (rneg (ring K)
+                             (radd (ring K) (rzero (ring K))
+                                (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b)))))
+                       (radd (ring K) (rmul (ring K) b b)
+                          (rneg (ring K)
+                             (radd (ring K) (rzero (ring K))
+                                (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b)))))
+                       (radd (ring K) (rmul (ring K) b b)
+                          (radd (ring K) (rneg (ring K) (rmul (ring K) a a)) (rneg (ring K) (rmul (ring K) b b))))
+                       (eq_map (rel (ring K)) (rel (ring K))
+                          (z.
+                             (radd (ring K) z
+                                (rneg (ring K)
+                                   (radd (ring K) (rzero (ring K))
+                                      (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b))))))
+                          (radd (ring K) (rmul (ring K) b b) (rzero (ring K))) (rmul (ring K) b b)
+                          (group_zero_right (additive (ring K)) (rmul (ring K) b b)))
+                       (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rmul (ring K) b b) z))
+                          (rneg (ring K)
+                             (radd (ring K) (rzero (ring K)) (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b))))
+                          (radd (ring K) (rneg (ring K) (rmul (ring K) a a)) (rneg (ring K) (rmul (ring K) b b)))
+                          (eq_trans (rel (ring K))
+                             (rneg (ring K)
+                                (radd (ring K) (rzero (ring K))
+                                   (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b))))
+                             (rneg (ring K) (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b)))
+                             (radd (ring K) (rneg (ring K) (rmul (ring K) a a)) (rneg (ring K) (rmul (ring K) b b)))
+                             (eq_map (rel (ring K)) (rel (ring K)) (z. (rneg (ring K) z))
+                                (radd (ring K) (rzero (ring K))
+                                   (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b)))
+                                (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b))
+                                (gzero_left (additive (ring K))
+                                   (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b))))
+                             (group_neg_add (additive (ring K)) (rmul (ring K) a a) (rmul (ring K) b b)))))
+                    (eq_trans (rel (ring K))
+                       (radd (ring K) (rmul (ring K) b b)
+                          (radd (ring K) (rneg (ring K) (rmul (ring K) a a)) (rneg (ring K) (rmul (ring K) b b))))
+                       (radd (ring K) (rneg (ring K) (rmul (ring K) a a)) (rzero (ring K)))
+                       (rneg (ring K) (rmul (ring K) a a))
+                       (eq_trans (rel (ring K))
+                          (radd (ring K) (rmul (ring K) b b)
+                             (radd (ring K) (rneg (ring K) (rmul (ring K) a a)) (rneg (ring K) (rmul (ring K) b b))))
+                          (radd (ring K) (rneg (ring K) (rmul (ring K) a a))
+                             (radd (ring K) (rmul (ring K) b b) (rneg (ring K) (rmul (ring K) b b))))
+                          (radd (ring K) (rneg (ring K) (rmul (ring K) a a)) (rzero (ring K)))
+                          (group_left_comm (additive (ring K)) (rmul (ring K) b b) (rneg (ring K) (rmul (ring K) a a))
+                             (rneg (ring K) (rmul (ring K) b b)))
+                          (eq_map (rel (ring K)) (rel (ring K))
+                             (z. (radd (ring K) (rneg (ring K) (rmul (ring K) a a)) z))
+                             (radd (ring K) (rmul (ring K) b b) (rneg (ring K) (rmul (ring K) b b))) (rzero (ring K))
+                             (group_neg_right (additive (ring K)) (rmul (ring K) b b))))
+                       (group_zero_right (additive (ring K)) (rneg (ring K) (rmul (ring K) a a))))))))
+        (fsquare_nonneg K a))) ;
+Schema swapped_squares (K : OrderedField) (a : (rel (ring K))) (b : (rel (ring K))) :
+  (Id (rel (ring K)) (radd (ring K) (rmul (ring K) b b) (rmul (ring K) a a))
+     (radd (ring K) (rmul (ring K) a a) (rmul (ring K) b b))) :=
+  (gcomm (additive (ring K)) (rmul (ring K) b b) (rmul (ring K) a a)) ;
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema zero_by_parts (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (z : Complex) (h : rpart z * rpart z + ipart z * ipart z = 0)
+    : z =_Z 0_Z :=
+  (parts_equal Z rpart ipart join p z 0_Z
+    (calc rpart z
+      = 0          by left_square_zero (cf_reals Z) (rpart z) (ipart z) h
+      = rpart 0_Z  by sym zero_real_part Z rpart ipart join p)
+    (calc ipart z
+      = 0
+          by (left_square_zero (cf_reals Z) (ipart z) (rpart z)
+            (calc ipart z * ipart z + rpart z * rpart z
+              = rpart z * rpart z + ipart z * ipart z  by swapped_squares (cf_reals Z) (rpart z) (ipart z)
+              = 0                                      by h))
+      = ipart 0_Z  by sym zero_imag_part Z rpart ipart join p)) ;
+
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema inner_square_definite (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X)) (f : ComplexFun Z X)
+    (u : (((InnerIntegral Z X L I rpart ipart) f) f) 0_Z) : ((SameOutside Z X L I) f) (funZero Z X) :=
+  (null_subset (cf_reals Z) X L I
+    (fn (x : X) => (fn (x : X) => rpart (f x) * rpart (f x) + ipart (f x) * ipart (f x)) x ≠ 0)
+    (nonneg_integral_zero em (cf_reals Z) complete X L I w cc
+      (fn (x : X) => rpart (f x) * rpart (f x) + ipart (f x) * ipart (f x))
+      (fn (x : X) =>
+        (sum_of_nonneg (cf_reals Z) (rpart (f x) * rpart (f x)) (ipart (f x) * ipart (f x))
+          (fsquare_nonneg (cf_reals Z) (rpart (f x)))
+          (fsquare_nonneg (cf_reals Z) (ipart (f x)))))
+      (transport Scalar
+        (s. (IntegralIs (cf_reals Z) X L I
+            (fn (x : X) => rpart (f x) * rpart (f x) + ipart (f x) * ipart (f x))
+            s))
+        (rpart 0_Z)
+        0
+        (zero_real_part Z rpart ipart join p)
+        (integral_is_same em (cf_reals Z) complete X L I w
+          (fn (x : X) => rpart ((fn (x : X) => conj (f x) *_Z f x) x))
+          (rpart 0_Z)
+          (fst u)
+          (fn (x : X) => rpart (f x) * rpart (f x) + ipart (f x) * ipart (f x))
+          (fn (x : X) => product_real_part Z rpart ipart join p (f x) (f x)))))
+    (fn (x : X) => f x ≠_Z 0_Z)
+    (fn (x : X) (t : (fn (x : X) => f x ≠_Z 0_Z) x) (e : (fn (x : X) => rpart (f x) * rpart (f x) + ipart (f x) * ipart (f x)) x = 0) =>
+      t (zero_by_parts Z rpart ipart join p (f x) e))) ;
+
+End ;
+
+# ---- the laws of the inner product ----
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema l2_semi_inner (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X)) (un : UniqueChoice Nat Scalar)
+    (uc : UniqueChoice X Scalar) (pr : SimpleProducts (cf_reals Z) X L)
+    : IsSemiInner Z (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (SameOutside Z X L I) (funSum Z X) (funZero Z X)
+      (funNeg Z X) (funScale Z X) (InnerIntegral Z X L I rpart ipart) :=
+  (semi_inner_intro Z (ComplexFun Z X) (f. (IsL2 Z X L I rpart ipart) f) (f. g. ((SameOutside Z X L I) f) g)
+    (f. g. ((funSum Z X) f) g)
+    (funZero Z X)
+    (f. (funNeg Z X) f)
+    (c. f. ((funScale Z X) c) f)
+    (f. g. c. (((InnerIntegral Z X L I rpart ipart) f) g) c)
+    (c. f. a. l2_scale em Z complete X L I w rpart ipart join p cc un uc pr c f a)
+    (c. f. g. a. b. e. (same_from_one Z X L I w f g e (((funScale Z X) c) f) (((funScale Z X) c) g)
+        (fn (x : X) (i : f x =_Z g x) =>
+          eq_map (el (additive (cf_ring Z))) (el (additive (cf_ring Z))) (z. c *_Z z) (f x) (g x) i)))
+    (f. g. a. b. inner_integral_exists em Z complete X L I w rpart ipart join p cc un uc pr f a g b)
+    (f. g. a. b. c. d. u. v. (complex_integral_determined em Z complete X L I w rpart ipart join p
+        (fn (x : X) => conj (f x) *_Z g x)
+        c
+        u
+        d
+        v))
+    (f. f'. g. a. b. s. c. e. u. inner_integral_same_left em Z complete X L I w rpart ipart join p f f' g c e u)
+    (f. g. h. a. b. s. c. d. u. v. inner_integral_add em Z complete X L I w rpart ipart join p f g h c d u v)
+    (f. g. a. b. c. d. u. inner_integral_scale_left em Z complete X L I w rpart ipart join p f g c d u)
+    (f. g. a. b. c. d. u. inner_integral_scale_right em Z complete X L I w rpart ipart join p f g c d u)
+    (f. g. a. b. c. u. inner_integral_conj em Z complete X L I w rpart ipart join p f g c u)
+    (f. a. inner_square_exists em Z complete X L I w rpart ipart join p f a)
+    (f. a. u. inner_square_definite em Z complete X L I w rpart ipart join p cc f u)) ;
+
+End ;
+
+# Short names for the parts of L^2, as the theorems on classes take them.
+Notation l2_signs (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) ;
+  let Number := (rel (cf_ring Z)) ;
+  let Real := (rel (ring (cf_reals Z))) ;
+  let Fun := (ComplexFun Z X) ;
+  let InL2 := (IsL2 Z X L I rpart ipart) ;
+  let Same := (SameOutside Z X L I) ;
+  let Inner := (InnerIntegral Z X L I rpart ipart) ;
+  let Sum := (funSum Z X) ;
+  let Zero := (funZero Z X) ;
+  let Neg := (funNeg Z X) ;
+  let Scale := (funScale Z X) ;
+End ;

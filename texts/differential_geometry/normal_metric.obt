@@ -1,0 +1,267 @@
+# The metric in normal coordinates up to the third order: Bär, Differential Geometry, Proposition 3.1.12.
+#
+#   RaysAreGeodesics       the straight lines through 0 are geodesics near 0, as in Riemannian normal coordinates
+#
+# Main statements:
+#   cube_polarised         if T(x, x, x) = 0 for all x, then T(a, x, x) + T(x, a, x) + T(x, x, a) = 0
+#   symbols_at_center      the Christoffel symbols are 0 at the point 0 (Proposition 2.6.31)
+#   curvature_at_center    R(a, x) x = - 3 DG(x)(x, a) at 0, for the derivative DG of the Christoffel symbols
+#   normal_metric          |g_x(a, b) - g_0(a, b) - g_0(R(a, x) b, x) / 3| <= C |x|^3 near 0. This contains Corollary 2.6.33, g_x = g_0 + O(|x|^2)
+#
+# Idea. Along the line t x the equation of geodesics says that the symbol G(t x)(x, x) is 0. Its value and its slope at t = 0 give G = 0 at 0 and
+# DG(x)(x, x) = 0. The rule for the slope of the metric then gives its second derivative at 0, and Taylor's formula (taylor_second.obt) the rest.
+# With a and b from a basis this is the formula of the notes: g_ij(x) = g_ij(0) + (1/3) sum R_ikjl(0) x^k x^l + O(|x|^3), as g_0(R(a, x) b, x) is the sum
+# of the numbers R_ikjl x^k x^l for a = e_i and b = e_j.
+# Premises: excluded middle and the supremum law.
+use "taylor_second.obt";
+use "chart_curvature.obt";
+use "parallel_transport.obt";
+use "submanifold.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# For each x the line t -> t x is a geodesic for the times near 0.
+# Example: G = 0, the plane in Cartesian coordinates. The coordinates of the exponential map have this property too (normal_rays.obt).
+# Counterexample: G(x)(u, v) = u v on R: (t x)'' = 0, but - G(t x)(x, x) = - x^2 is not 0 for x = 1.
+abbrevFm RaysAreGeodesics (W : Sets (Vec E)) (G : ConnectionMap K E) :=
+  (Forall (x : Vec E) -> (Exists (r : Scalar) * Both (0 < r) (IsGeodesic K E W (acceleration K E G) (fn (t : Scalar) => t \Scaling_E x) (fn (t : Scalar) => x) (-r) r))) ;
+
+# ---- vectors ----
+Schema twice_nothing_is_nothing (v : Vec E) (e : v +_E v =_E 0_E) : v =_E 0_E :=
+  (eq_trans (Vec E) v (half \Scaling_E (v +_E v)) 0_E
+    (eq_trans (Vec E) v ((half + half) \Scaling_E v) (half \Scaling_E (v +_E v))
+      (eq_trans (Vec E) v (1 \Scaling_E v) ((half + half) \Scaling_E v) (eq_sym (Vec E) (1 \Scaling_E v) v (one_scaled K E v))
+        (eq_map Scalar (Vec E) (z. z \Scaling_E v) 1 (half + half)
+          (eq_trans Scalar 1 (half * 1 + half * 1) (half + half) (eq_sym Scalar (half * 1 + half * 1) 1 (fhalf_sum K 1)) (calc half * 1 + half * 1 = half + half by algebra))))
+      (eq_trans (Vec E) ((half + half) \Scaling_E v) (half \Scaling_E v +_E half \Scaling_E v) (half \Scaling_E (v +_E v)) (add_scaled K E half half v)
+        (eq_sym (Vec E) (half \Scaling_E (v +_E v)) (half \Scaling_E v +_E half \Scaling_E v) (scaled_add K E half v v))))
+    (eq_trans (Vec E) (half \Scaling_E (v +_E v)) (half \Scaling_E 0_E) 0_E (eq_map (Vec E) (Vec E) (z. half \Scaling_E z) (v +_E v) 0_E e) (scaled_zero K E half))) ;
+Schema minus_nothing (v : Vec E) (e : -_E v =_E 0_E) : v =_E 0_E :=
+  (eq_trans (Vec E) v (-_E (-_E v)) 0_E (calc v =_E -_E (-_E v) by algebra) (eq_trans (Vec E) (-_E (-_E v)) (-_E 0_E) 0_E (eq_map (Vec E) (Vec E) (z. -_E z) (-_E v) 0_E e) (calc -_E 0_E =_E 0_E by algebra))) ;
+# a symmetric bilinear map S with S(x, x) = 0 for all x is 0
+Schema square_polarised (B : (Pi (u : Vec E) -> Fun K E E)) (l : (Forall (v : Vec E) -> IsLinear K E E (fn (u : Vec E) => (B u) v))) (m : (Forall (u : Vec E) -> IsLinear K E E (B u)))
+    (s : (Forall (u v : Vec E) -> (B u) v =_E (B v) u)) (z : (Forall (x : Vec E) -> (B x) x =_E 0_E)) (u v : Vec E) : (B u) v =_E 0_E :=
+  (twice_nothing_is_nothing K E ((B u) v)
+    (eq_trans (Vec E) ((B u) v +_E (B u) v) ((B u) u +_E (B u) v +_E ((B v) u +_E (B v) v)) 0_E
+      (eq_sym (Vec E) ((B u) u +_E (B u) v +_E ((B v) u +_E (B v) v)) ((B u) v +_E (B u) v)
+        (eq_trans (Vec E) ((B u) u +_E (B u) v +_E ((B v) u +_E (B v) v)) (0_E +_E (B u) v +_E ((B u) v +_E 0_E)) ((B u) v +_E (B u) v)
+          (eq_trans (Vec E) ((B u) u +_E (B u) v +_E ((B v) u +_E (B v) v)) (0_E +_E (B u) v +_E ((B v) u +_E 0_E)) (0_E +_E (B u) v +_E ((B u) v +_E 0_E))
+            (eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E (B u) v +_E ((B v) u +_E b)) ((B u) u) 0_E ((B v) v) 0_E (z u) (z v))
+            (eq_map (Vec E) (Vec E) (a. 0_E +_E (B u) v +_E (a +_E 0_E)) ((B v) u) ((B u) v) ((s v) u)))
+          (calc 0_E +_E (B u) v +_E ((B u) v +_E 0_E) =_E (B u) v +_E (B u) v by algebra)))
+      (eq_trans (Vec E) ((B u) u +_E (B u) v +_E ((B v) u +_E (B v) v)) ((B (u +_E v)) (u +_E v)) 0_E
+        (eq_sym (Vec E) ((B (u +_E v)) (u +_E v)) ((B u) u +_E (B u) v +_E ((B v) u +_E (B v) v))
+          (eq_trans (Vec E) ((B (u +_E v)) (u +_E v)) ((B u) (u +_E v) +_E (B v) (u +_E v)) ((B u) u +_E (B u) v +_E ((B v) u +_E (B v) v)) (((fst (l (u +_E v))) u) v)
+            (eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) ((B u) (u +_E v)) ((B u) u +_E (B u) v) ((B v) (u +_E v)) ((B v) u +_E (B v) v) (((fst (m u)) u) v) (((fst (m v)) u) v))))
+        (z (u +_E v))))) ;
+Schema eight_terms (p q1 q2 r1 q3 r2 r3 w : Vec E) (e : p =_E 0_E) (d : w =_E 0_E) (z : p +_E q1 +_E (q2 +_E r1) +_E (q3 +_E r2 +_E (r3 +_E w)) =_E 0_E)
+    : q1 +_E q2 +_E q3 +_E (r1 +_E r2 +_E r3) =_E 0_E :=
+  (eq_trans (Vec E) (q1 +_E q2 +_E q3 +_E (r1 +_E r2 +_E r3)) (0_E +_E q1 +_E (q2 +_E r1) +_E (q3 +_E r2 +_E (r3 +_E 0_E))) 0_E
+    (calc q1 +_E q2 +_E q3 +_E (r1 +_E r2 +_E r3) =_E 0_E +_E q1 +_E (q2 +_E r1) +_E (q3 +_E r2 +_E (r3 +_E 0_E)) by algebra)
+    (eq_trans (Vec E) (0_E +_E q1 +_E (q2 +_E r1) +_E (q3 +_E r2 +_E (r3 +_E 0_E))) (p +_E q1 +_E (q2 +_E r1) +_E (q3 +_E r2 +_E (r3 +_E w))) 0_E
+      (eq_sym (Vec E) (p +_E q1 +_E (q2 +_E r1) +_E (q3 +_E r2 +_E (r3 +_E w))) (0_E +_E q1 +_E (q2 +_E r1) +_E (q3 +_E r2 +_E (r3 +_E 0_E)))
+        (eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E q1 +_E (q2 +_E r1) +_E (q3 +_E r2 +_E (r3 +_E b))) p 0_E w 0_E e d)) z)) ;
+Schema odd_part (q1 q2 q3 r : Vec E) (e : q1 +_E q2 +_E q3 +_E r =_E 0_E) (d : -_E q1 +_E (-_E q2) +_E (-_E q3) +_E r =_E 0_E) : q1 +_E q2 +_E q3 =_E 0_E :=
+  (twice_nothing_is_nothing K E (q1 +_E q2 +_E q3)
+    (eq_trans (Vec E) (q1 +_E q2 +_E q3 +_E (q1 +_E q2 +_E q3)) (q1 +_E q2 +_E q3 +_E r +_E (-_E (-_E q1 +_E (-_E q2) +_E (-_E q3) +_E r))) 0_E
+      (calc q1 +_E q2 +_E q3 +_E (q1 +_E q2 +_E q3) =_E q1 +_E q2 +_E q3 +_E r +_E (-_E (-_E q1 +_E (-_E q2) +_E (-_E q3) +_E r)) by algebra)
+      (eq_trans (Vec E) (q1 +_E q2 +_E q3 +_E r +_E (-_E (-_E q1 +_E (-_E q2) +_E (-_E q3) +_E r))) (0_E +_E (-_E 0_E)) 0_E
+        (eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E (-_E b)) (q1 +_E q2 +_E q3 +_E r) 0_E (-_E q1 +_E (-_E q2) +_E (-_E q3) +_E r) 0_E e d) (calc 0_E +_E (-_E 0_E) =_E 0_E by algebra)))) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (T : (Pi (t u : (el (vecs E))) -> Fun K E E)) ;
+open normed_signs K ;
+
+Schema cube_inner (l1 : (Forall (u v : Vec E) -> IsLinear K E E (fn (t : Vec E) => ((T t) u) v))) (l2 : (Forall (t v : Vec E) -> IsLinear K E E (fn (u : Vec E) => ((T t) u) v)))
+    (l3 : (Forall (t u : Vec E) -> IsLinear K E E ((T t) u))) (z : (Forall (x : Vec E) -> ((T x) x) x =_E 0_E)) (y x b : Vec E) : ((T y) (x +_E b)) (x +_E b) =_E (((T y) x) x +_E ((T y) x) b +_E (((T y) b) x +_E ((T y) b) b)) :=
+  (eq_trans (Vec E) (((T y) (x +_E b)) (x +_E b)) (((T y) x) (x +_E b) +_E ((T y) b) (x +_E b)) (((T y) x) x +_E ((T y) x) b +_E (((T y) b) x +_E ((T y) b) b)) (((fst (l2 y (x +_E b))) x) b)
+    (eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) (((T y) x) (x +_E b)) (((T y) x) x +_E ((T y) x) b) (((T y) b) (x +_E b)) (((T y) b) x +_E ((T y) b) b)
+      (((fst (l3 y x)) x) b) (((fst (l3 y b)) x) b))) ;
+Schema cube_sum (l1 : (Forall (u v : Vec E) -> IsLinear K E E (fn (t : Vec E) => ((T t) u) v))) (l2 : (Forall (t v : Vec E) -> IsLinear K E E (fn (u : Vec E) => ((T t) u) v)))
+    (l3 : (Forall (t u : Vec E) -> IsLinear K E E ((T t) u))) (z : (Forall (x : Vec E) -> ((T x) x) x =_E 0_E)) (x b : Vec E) : ((T x) x) b +_E ((T x) b) x +_E ((T b) x) x +_E (((T x) b) b +_E ((T b) x) b +_E ((T b) b) x) =_E 0_E :=
+  (eight_terms K E (((T x) x) x) (((T x) x) b) (((T x) b) x) (((T x) b) b) (((T b) x) x) (((T b) x) b) (((T b) b) x) (((T b) b) b) (z x) (z b)
+    (eq_trans (Vec E) ((((T x) x) x +_E ((T x) x) b +_E (((T x) b) x +_E ((T x) b) b)) +_E (((T b) x) x +_E ((T b) x) b +_E (((T b) b) x +_E ((T b) b) b))) (((T (x +_E b)) (x +_E b)) (x +_E b)) 0_E
+      (eq_sym (Vec E) (((T (x +_E b)) (x +_E b)) (x +_E b)) ((((T x) x) x +_E ((T x) x) b +_E (((T x) b) x +_E ((T x) b) b)) +_E (((T b) x) x +_E ((T b) x) b +_E (((T b) b) x +_E ((T b) b) b)))
+        (eq_trans (Vec E) (((T (x +_E b)) (x +_E b)) (x +_E b)) (((T x) (x +_E b)) (x +_E b) +_E ((T b) (x +_E b)) (x +_E b)) ((((T x) x) x +_E ((T x) x) b +_E (((T x) b) x +_E ((T x) b) b)) +_E (((T b) x) x +_E ((T b) x) b +_E (((T b) b) x +_E ((T b) b) b))) (((fst (l1 (x +_E b) (x +_E b))) x) b)
+          (eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) (((T x) (x +_E b)) (x +_E b)) (((T x) x) x +_E ((T x) x) b +_E (((T x) b) x +_E ((T x) b) b)) (((T b) (x +_E b)) (x +_E b)) (((T b) x) x +_E ((T b) x) b +_E (((T b) b) x +_E ((T b) b) b)) (cube_inner K E T l1 l2 l3 z x x b) (cube_inner K E T l1 l2 l3 z b x b))))
+      (z (x +_E b)))) ;
+Schema three_vectors_same (a a' b b' c c' : Vec E) (e : a =_E a') (d : b =_E b') (f : c =_E c') : a +_E b +_E c =_E a' +_E b' +_E c' :=
+  (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y +_E z) (a +_E b) (a' +_E b') c c' (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y +_E z) a a' b b' e d) f) ;
+Schema cube_mirrored (l1 : (Forall (u v : Vec E) -> IsLinear K E E (fn (t : Vec E) => ((T t) u) v))) (l2 : (Forall (t v : Vec E) -> IsLinear K E E (fn (u : Vec E) => ((T t) u) v)))
+    (l3 : (Forall (t u : Vec E) -> IsLinear K E E ((T t) u))) (z : (Forall (x : Vec E) -> ((T x) x) x =_E 0_E)) (x a : Vec E) : -_E (((T x) x) a) +_E (-_E (((T x) a) x)) +_E (-_E (((T a) x) x)) +_E (((T x) a) a +_E ((T a) x) a +_E ((T a) a) x) =_E 0_E :=
+  (eq_trans (Vec E) (-_E (((T x) x) a) +_E (-_E (((T x) a) x)) +_E (-_E (((T a) x) x)) +_E (((T x) a) a +_E ((T a) x) a +_E ((T a) a) x)) (((T x) x) (-_E a) +_E ((T x) (-_E a)) x +_E ((T (-_E a)) x) x +_E (((T x) (-_E a)) (-_E a) +_E ((T (-_E a)) x) (-_E a) +_E ((T (-_E a)) (-_E a)) x)) 0_E
+    (eq_sym (Vec E) (((T x) x) (-_E a) +_E ((T x) (-_E a)) x +_E ((T (-_E a)) x) x +_E (((T x) (-_E a)) (-_E a) +_E ((T (-_E a)) x) (-_E a) +_E ((T (-_E a)) (-_E a)) x)) (-_E (((T x) x) a) +_E (-_E (((T x) a) x)) +_E (-_E (((T a) x) x)) +_E (((T x) a) a +_E ((T a) x) a +_E ((T a) a) x))
+      (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y +_E z) (((T x) x) (-_E a) +_E ((T x) (-_E a)) x +_E ((T (-_E a)) x) x) (-_E (((T x) x) a) +_E (-_E (((T x) a) x)) +_E (-_E (((T a) x) x))) (((T x) (-_E a)) (-_E a) +_E ((T (-_E a)) x) (-_E a) +_E ((T (-_E a)) (-_E a)) x) (((T x) a) a +_E ((T a) x) a +_E ((T a) a) x)
+        (three_vectors_same K E T (((T x) x) (-_E a)) (-_E (((T x) x) a)) (((T x) (-_E a)) x) (-_E (((T x) a) x)) (((T (-_E a)) x) x) (-_E (((T a) x) x))
+          (linear_negative K E E ((T x) x) (l3 x x) a)
+          (linear_negative K E E (fn (u : Vec E) => ((T x) u) x) (l2 x x) a)
+          (linear_negative K E E (fn (t : Vec E) => ((T t) x) x) (l1 x x) a))
+        (three_vectors_same K E T (((T x) (-_E a)) (-_E a)) (((T x) a) a) (((T (-_E a)) x) (-_E a)) (((T a) x) a) (((T (-_E a)) (-_E a)) x) (((T a) a) x)
+          (eq_trans (Vec E) (((T x) (-_E a)) (-_E a)) (-_E (((T x) a) (-_E a))) (((T x) a) a) (linear_negative K E E (fn (u : Vec E) => ((T x) u) (-_E a)) (l2 x (-_E a)) a) (eq_trans (Vec E) (-_E (((T x) a) (-_E a))) (-_E (-_E (((T x) a) a))) (((T x) a) a) (eq_map (Vec E) (Vec E) (y. -_E y) (((T x) a) (-_E a)) (-_E (((T x) a) a)) (linear_negative K E E ((T x) a) (l3 x a) a)) (calc -_E (-_E (((T x) a) a)) =_E (((T x) a) a) by algebra)))
+          (eq_trans (Vec E) (((T (-_E a)) x) (-_E a)) (-_E (((T a) x) (-_E a))) (((T a) x) a) (linear_negative K E E (fn (t : Vec E) => ((T t) x) (-_E a)) (l1 x (-_E a)) a) (eq_trans (Vec E) (-_E (((T a) x) (-_E a))) (-_E (-_E (((T a) x) a))) (((T a) x) a) (eq_map (Vec E) (Vec E) (y. -_E y) (((T a) x) (-_E a)) (-_E (((T a) x) a)) (linear_negative K E E ((T a) x) (l3 a x) a)) (calc -_E (-_E (((T a) x) a)) =_E (((T a) x) a) by algebra)))
+          (eq_trans (Vec E) (((T (-_E a)) (-_E a)) x) (-_E (((T a) (-_E a)) x)) (((T a) a) x) (linear_negative K E E (fn (t : Vec E) => ((T t) (-_E a)) x) (l1 (-_E a) x) a) (eq_trans (Vec E) (-_E (((T a) (-_E a)) x)) (-_E (-_E (((T a) a) x))) (((T a) a) x) (eq_map (Vec E) (Vec E) (y. -_E y) (((T a) (-_E a)) x) (-_E (((T a) a) x)) (linear_negative K E E (fn (u : Vec E) => ((T a) u) x) (l2 a x) a)) (calc -_E (-_E (((T a) a) x)) =_E (((T a) a) x) by algebra))))))
+    (cube_sum K E T l1 l2 l3 z x (-_E a))) ;
+Schema cube_polarised (l1 : (Forall (u v : Vec E) -> IsLinear K E E (fn (t : Vec E) => ((T t) u) v))) (l2 : (Forall (t v : Vec E) -> IsLinear K E E (fn (u : Vec E) => ((T t) u) v)))
+    (l3 : (Forall (t u : Vec E) -> IsLinear K E E ((T t) u))) (z : (Forall (x : Vec E) -> ((T x) x) x =_E 0_E)) (x a : Vec E) : ((T x) x) a +_E ((T x) a) x +_E ((T a) x) x =_E 0_E :=
+  (odd_part K E (((T x) x) a) (((T x) a) x) (((T a) x) x) (((T x) a) a +_E ((T a) x) a +_E ((T a) a) x) (cube_sum K E T l1 l2 l3 z x a) (cube_mirrored K E T l1 l2 l3 z x a)) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+Schema center_curvature (c p n' q n : Vec E) (p0 : p =_E 0_E) (q0 : q =_E 0_E) (e : n +_E n' +_E c =_E 0_E) (d : n' =_E n) : c +_E p -_E (n' +_E q) =_E -_E (n +_E n +_E n) :=
+  (eq_trans (Vec E) (c +_E p -_E (n' +_E q)) (c +_E 0_E -_E (n' +_E 0_E)) (-_E (n +_E n +_E n)) (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. c +_E y -_E (n' +_E z)) p 0_E q 0_E p0 q0)
+    (eq_trans (Vec E) (c +_E 0_E -_E (n' +_E 0_E)) (n +_E n' +_E c +_E (-_E (n +_E n' +_E n'))) (-_E (n +_E n +_E n))
+      (calc c +_E 0_E -_E (n' +_E 0_E) =_E n +_E n' +_E c +_E (-_E (n +_E n' +_E n')) by algebra)
+      (eq_trans (Vec E) (n +_E n' +_E c +_E (-_E (n +_E n' +_E n'))) (0_E +_E (-_E (n +_E n +_E n))) (-_E (n +_E n +_E n))
+        (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y +_E (-_E (n +_E z +_E z))) (n +_E n' +_E c) 0_E n' n e d) (calc 0_E +_E (-_E (n +_E n +_E n)) =_E -_E (n +_E n +_E n) by algebra)))) ;
+Schema plus_nothing (v p : Vec E) (e : p =_E 0_E) : v +_E p =_E v := (eq_trans (Vec E) (v +_E p) (v +_E 0_E) v (eq_map (Vec E) (Vec E) (z. v +_E z) p 0_E e) (calc v +_E 0_E =_E v by algebra)) ;
+Schema nothing_plus (v p : Vec E) (e : p =_E 0_E) : 0_E +_E p =_E 0_E := (plus_nothing K E 0_E p e) ;
+# half q = r / 3 if 3 q = 2 r
+Schema third_of_form (q r : Scalar) (e : q + q + q = r + r) : half * q = inv (1 + 1 + 1) * r :=
+  ((fn (n : 1 + 1 + 1 ≠ 0) =>
+      (eq_trans Scalar (half * q) (inv (1 + 1 + 1) * ((1 + 1 + 1) * (half * q))) (inv (1 + 1 + 1) * r)
+        (eq_sym Scalar (inv (1 + 1 + 1) * ((1 + 1 + 1) * (half * q))) (half * q) (cancel_left K (inv (1 + 1 + 1)) (1 + 1 + 1) (half * q) (finv_left K (1 + 1 + 1) n)))
+        (eq_map Scalar Scalar (z. inv (1 + 1 + 1) * z) ((1 + 1 + 1) * (half * q)) r
+          (eq_trans Scalar ((1 + 1 + 1) * (half * q)) (half * (q + q + q)) r (calc (1 + 1 + 1) * (half * q) = half * (q + q + q) by algebra)
+            (eq_trans Scalar (half * (q + q + q)) (half * (r + r)) r (eq_map Scalar Scalar (z. half * z) (q + q + q) (r + r) e) (fhalf_double K r))))))
+    (fpos_ne_zero K (1 + 1 + 1) (flt_le_trans K 0 (1 + 1) (1 + 1 + 1) (ftwo_pos K) (fle_add_nonneg K (1 + 1) 1 (fst (fzero_lt_one K)))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (el (vecs E))) (oW : IsNormOpen K E W)
+    (G : ConnectionMap K E) (GG : (Pi (x t u v : (el (vecs E))) -> (el (vecs E)))) (hG : IsConnectionMap K E W G) (sd : IsSymbolDerivative K E W G GG)
+    (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (lc : LeviCivitaIn K E W g G) (z0 : W (gzero (vecs E))) (ray : RaysAreGeodesics K E W G) ;
+open normed_signs K ;
+
+# ---- the symbols and their derivative at 0 ----
+Schema straight_symbol (x : Vec E) (r : Scalar) (geo : IsGeodesic K E W (acceleration K E G) (fn (t : Scalar) => t \Scaling_E x) (fn (t : Scalar) => x) (-r) r) (t : Scalar) (i : -r < t) (j : t < r) : ((G (t \Scaling_E x)) x) x =_E 0_E :=
+  (minus_nothing K E (((G (t \Scaling_E x)) x) x) (slope_unique K E (fn (t : Scalar) => x) t (-_E (((G (t \Scaling_E x)) x) x)) 0_E (snd (snd (geo t i j))) (constant_slope K E x t))) ;
+Schema time_zero_inside (r : Scalar) (r0 : 0 < r) : (interval K (-r) r) 0 :=
+  (both (-r < 0) (0 < r) (flt_eq K (0 + (-r)) (-r) (r + (-r)) 0 (calc 0 + (-r) = -r by algebra) (calc r + (-r) = 0 by algebra) (flt_add K 0 r (-r) r0)) r0) ;
+Schema symbol_square (x : Vec E) : ((G 0_E) x) x =_E 0_E :=
+  (exists_elim (r. m. (transport (Vec E) (y. ((G y) x) x =_E 0_E) (0 \Scaling_E x) 0_E (zero_scaled K E x)
+        (straight_symbol em K complete E hE W oW G GG hG sd g lc z0 ray x r (snd m) 0 (fst (time_zero_inside em K complete E hE W oW G GG hG sd g lc z0 ray r (fst m))) (fst m)))) (ray x)) ;
+Schema symbols_at_center (u v : Vec E) : ((G 0_E) u) v =_E 0_E :=
+  (square_polarised K E (G 0_E) (fn (v : Vec E) => ((((snd (fst hG)) v) 0_E) z0)) (fn (u : Vec E) => ((((fst (fst hG)) u) 0_E) z0))
+    (((fst (snd lc)) 0_E) z0) (fn (x : Vec E) => (symbol_square em K complete E hE W oW G GG hG sd g lc z0 ray x)) u v) ;
+Schema line_in_set (x : Vec E) : W (0 \Scaling_E x) := (transport (Vec E) (y. W y) 0_E (0 \Scaling_E x) (eq_sym (Vec E) (0 \Scaling_E x) 0_E (zero_scaled K E x)) z0) ;
+Schema symbol_on_line (x u v : Vec E) : HasSlopeAt K E (fn (t : Scalar) => ((G (t \Scaling_E x)) u) v) 0 ((((GG (0 \Scaling_E x)) x) u) v) :=
+  (slope_through K E E (symbolValue K E G u v) (multiples K E x) 0 ((symbolField K E GG u v) (0 \Scaling_E x)) (symbol_change K E W G GG sd (0 \Scaling_E x) (line_in_set em K complete E hE W oW G GG hG sd g lc z0 ray x) u v)
+    (snd (((((fst sd) u) v) (0 \Scaling_E x)) (line_in_set em K complete E hE W oW G GG hG sd g lc z0 ray x))) x (map_derivative_linear K (fieldNormed K) E (multiples K E x) (multiples_linear K E x) 0)) ;
+Schema change_cube (x : Vec E) : (((GG 0_E) x) x) x =_E 0_E :=
+  (exists_elim (r. m. (transport (Vec E) (y. (((GG y) x) x) x =_E 0_E) (0 \Scaling_E x) 0_E (zero_scaled K E x)
+        (slope_unique K E (fn (t : Scalar) => ((G (t \Scaling_E x)) x) x) 0 ((((GG (0 \Scaling_E x)) x) x) x) 0_E (symbol_on_line em K complete E hE W oW G GG hG sd g lc z0 ray x x x)
+          (derivative_same K (fieldNormed K) E (interval K (-r) r) (interval_is_open K (-r) r) (fn (t : Scalar) => 0_E) (fn (t : Scalar) => ((G (t \Scaling_E x)) x) x)
+            (fn (t : Scalar) (i : (interval K (-r) r) t) => (eq_sym (Vec E) (((G (t \Scaling_E x)) x) x) 0_E (straight_symbol em K complete E hE W oW G GG hG sd g lc z0 ray x r (snd m) t (fst i) (snd i))))
+            0 (time_zero_inside em K complete E hE W oW G GG hG sd g lc z0 ray r (fst m)) (multiples K E 0_E) (constant_slope K E 0_E 0))))) (ray x)) ;
+Schema center_cycle (x a : Vec E) : (((GG 0_E) x) x) a +_E (((GG 0_E) x) a) x +_E (((GG 0_E) a) x) x =_E 0_E :=
+  (cube_polarised K E (GG 0_E) (fn (u v : Vec E) => (symbol_change_linear K E W G GG sd 0_E z0 u v))
+    (fn (t v : Vec E) => (change_linear_middle K E W oW G GG hG sd (fst (snd lc)) 0_E z0 t v)) (fn (t u : Vec E) => (symbol_change_linear_last K E W oW G GG hG sd 0_E z0 t u))
+    (fn (x : Vec E) => (change_cube em K complete E hE W oW G GG hG sd g lc z0 ray x)) x a) ;
+Schema curvature_at_center (a x : Vec E) : curvatureAt K E G GG 0_E a x x =_E -_E (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a)) :=
+  (center_curvature K E ((((GG 0_E) a) x) x) (((G 0_E) a) (((G 0_E) x) x)) ((((GG 0_E) x) a) x) (((G 0_E) x) (((G 0_E) a) x)) ((((GG 0_E) x) x) a)
+    (symbols_at_center em K complete E hE W oW G GG hG sd g lc z0 ray a (((G 0_E) x) x)) (symbols_at_center em K complete E hE W oW G GG hG sd g lc z0 ray x (((G 0_E) a) x)) (center_cycle em K complete E hE W oW G GG hG sd g lc z0 ray x a) (symbol_change_symmetric K E W oW G GG sd (fst (snd lc)) 0_E z0 x a x)) ;
+# g(R(a, x) b, x) = 3 g(DG(x)(x, a), b)
+Schema curvature_three (a b x : Vec E) : ((g 0_E) (curvatureAt K E G GG 0_E a x b)) x = ((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) ((((GG 0_E) x) x) a)) b :=
+  (eq_trans Scalar (((g 0_E) (curvatureAt K E G GG 0_E a x b)) x) (-(((g 0_E) (curvatureAt K E G GG 0_E a x x)) b)) (((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) ((((GG 0_E) x) x) a)) b)
+    (curvature_metric_skew em K complete E hE W oW G GG hG sd g lc 0_E z0 a x b x)
+    (eq_trans Scalar (-(((g 0_E) (curvatureAt K E G GG 0_E a x x)) b)) (-(-(((g 0_E) (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a))) b))) (((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) ((((GG 0_E) x) x) a)) b)
+      (eq_map Scalar Scalar (z. -z) (((g 0_E) (curvatureAt K E G GG 0_E a x x)) b) (-(((g 0_E) (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a))) b))
+        (eq_trans Scalar (((g 0_E) (curvatureAt K E G GG 0_E a x x)) b) (((g 0_E) (-_E (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a)))) b) (-(((g 0_E) (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a))) b))
+          (eq_map (Vec E) Scalar (z. ((g 0_E) z) b) (curvatureAt K E G GG 0_E a x x) (-_E (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a))) (curvature_at_center em K complete E hE W oW G GG hG sd g lc z0 ray a x))
+          (linear_negative K E (fieldNormed K) (fn (v : Vec E) => ((g 0_E) v) b) (metric_linear_left K E W g (fst lc) 0_E z0 b) (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a)))))
+      (eq_trans Scalar (-(-(((g 0_E) (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a))) b))) (((g 0_E) (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a))) b) (((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) ((((GG 0_E) x) x) a)) b)
+        (calc -(-(((g 0_E) (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a))) b)) = ((g 0_E) (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a))) b by algebra)
+        (eq_trans Scalar (((g 0_E) (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a))) b) (((g 0_E) (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a))) b + ((g 0_E) ((((GG 0_E) x) x) a)) b) (((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) ((((GG 0_E) x) x) a)) b)
+          (((fst (metric_linear_left K E W g (fst lc) 0_E z0 b)) (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a))) ((((GG 0_E) x) x) a))
+          (eq_map Scalar Scalar (z. z + ((g 0_E) ((((GG 0_E) x) x) a)) b) (((g 0_E) (((((GG 0_E) x) x) a) +_E ((((GG 0_E) x) x) a))) b) (((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) ((((GG 0_E) x) x) a)) b) (((fst (metric_linear_left K E W g (fst lc) 0_E z0 b)) ((((GG 0_E) x) x) a)) ((((GG 0_E) x) x) a))))))) ;
+
+# ---- the metric along the line t x ----
+Schema first_part_slope (x a b : Vec E) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => ((g (t \Scaling_E x)) (((G (t \Scaling_E x)) x) a)) b) 0 (((g 0_E) ((((GG 0_E) x) x) a)) b) :=
+  (slope_value K (fieldNormed K) (fn (t : Scalar) => ((g (t \Scaling_E x)) (((G (t \Scaling_E x)) x) a)) b) 0 (((g (0 \Scaling_E x)) ((((GG (0 \Scaling_E x)) x) x) a +_E ((G (0 \Scaling_E x)) x) (((G (0 \Scaling_E x)) x) a))) b + ((g (0 \Scaling_E x)) (((G (0 \Scaling_E x)) x) a)) (0_E +_E ((G (0 \Scaling_E x)) x) b)) (((g 0_E) ((((GG 0_E) x) x) a)) b)
+    (metric_rule K E hE W oW g G lc (multiples K E x) (fn (t : Scalar) => ((G (t \Scaling_E x)) x) a) (fn (t : Scalar) => b) 0 (line_in_set em K complete E hE W oW G GG hG sd g lc z0 ray x) x ((((GG (0 \Scaling_E x)) x) x) a) 0_E (map_derivative_linear K (fieldNormed K) E (multiples K E x) (multiples_linear K E x) 0)
+      (symbol_on_line em K complete E hE W oW G GG hG sd g lc z0 ray x x a) (constant_slope K E b 0))
+    (eq_trans Scalar (((g (0 \Scaling_E x)) ((((GG (0 \Scaling_E x)) x) x) a +_E ((G (0 \Scaling_E x)) x) (((G (0 \Scaling_E x)) x) a))) b + ((g (0 \Scaling_E x)) (((G (0 \Scaling_E x)) x) a)) (0_E +_E ((G (0 \Scaling_E x)) x) b)) (((g 0_E) ((((GG 0_E) x) x) a +_E ((G 0_E) x) (((G 0_E) x) a))) b + ((g 0_E) (((G 0_E) x) a)) (0_E +_E ((G 0_E) x) b)) (((g 0_E) ((((GG 0_E) x) x) a)) b) (eq_map (Vec E) Scalar (y. ((g y) ((((GG y) x) x) a +_E ((G y) x) (((G y) x) a))) b + ((g y) (((G y) x) a)) (0_E +_E ((G y) x) b)) (0 \Scaling_E x) 0_E (zero_scaled K E x))
+      (eq_trans Scalar (((g 0_E) ((((GG 0_E) x) x) a +_E ((G 0_E) x) (((G 0_E) x) a))) b + ((g 0_E) (((G 0_E) x) a)) (0_E +_E ((G 0_E) x) b)) (((g 0_E) ((((GG 0_E) x) x) a)) b + 0) (((g 0_E) ((((GG 0_E) x) x) a)) b)
+        (eq_map2 Scalar Scalar Scalar (y. z. y + z) (((g 0_E) (((((GG 0_E) x) x) a) +_E ((G 0_E) x) (((G 0_E) x) a))) b) (((g 0_E) ((((GG 0_E) x) x) a)) b) (((g 0_E) (((G 0_E) x) a)) (0_E +_E ((G 0_E) x) b)) 0
+          (eq_map (Vec E) Scalar (z. ((g 0_E) z) b) (((((GG 0_E) x) x) a) +_E ((G 0_E) x) (((G 0_E) x) a)) ((((GG 0_E) x) x) a) (plus_nothing K E ((((GG 0_E) x) x) a) (((G 0_E) x) (((G 0_E) x) a)) (symbols_at_center em K complete E hE W oW G GG hG sd g lc z0 ray x (((G 0_E) x) a))))
+          (eq_trans Scalar (((g 0_E) (((G 0_E) x) a)) (0_E +_E ((G 0_E) x) b)) (((g 0_E) (((G 0_E) x) a)) 0_E) 0
+            (eq_map (Vec E) Scalar (z. ((g 0_E) (((G 0_E) x) a)) z) (0_E +_E ((G 0_E) x) b) 0_E (nothing_plus K E a (((G 0_E) x) b) (symbols_at_center em K complete E hE W oW G GG hG sd g lc z0 ray x b)))
+            (linear_zero K E (fieldNormed K) ((g 0_E) (((G 0_E) x) a)) (metric_linear_right K E W g (fst lc) 0_E z0 (((G 0_E) x) a)))))
+        (calc ((g 0_E) ((((GG 0_E) x) x) a)) b + 0 = ((g 0_E) ((((GG 0_E) x) x) a)) b by algebra)))) ;
+Schema second_part_slope (x a b : Vec E) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => ((g (t \Scaling_E x)) a) (((G (t \Scaling_E x)) x) b)) 0 (((g 0_E) a) ((((GG 0_E) x) x) b)) :=
+  (slope_value K (fieldNormed K) (fn (t : Scalar) => ((g (t \Scaling_E x)) a) (((G (t \Scaling_E x)) x) b)) 0 (((g (0 \Scaling_E x)) (0_E +_E ((G (0 \Scaling_E x)) x) a)) (((G (0 \Scaling_E x)) x) b) + ((g (0 \Scaling_E x)) a) ((((GG (0 \Scaling_E x)) x) x) b +_E ((G (0 \Scaling_E x)) x) (((G (0 \Scaling_E x)) x) b))) (((g 0_E) a) ((((GG 0_E) x) x) b))
+    (metric_rule K E hE W oW g G lc (multiples K E x) (fn (t : Scalar) => a) (fn (t : Scalar) => ((G (t \Scaling_E x)) x) b) 0 (line_in_set em K complete E hE W oW G GG hG sd g lc z0 ray x) x 0_E ((((GG (0 \Scaling_E x)) x) x) b) (map_derivative_linear K (fieldNormed K) E (multiples K E x) (multiples_linear K E x) 0)
+      (constant_slope K E a 0) (symbol_on_line em K complete E hE W oW G GG hG sd g lc z0 ray x x b))
+    (eq_trans Scalar (((g (0 \Scaling_E x)) (0_E +_E ((G (0 \Scaling_E x)) x) a)) (((G (0 \Scaling_E x)) x) b) + ((g (0 \Scaling_E x)) a) ((((GG (0 \Scaling_E x)) x) x) b +_E ((G (0 \Scaling_E x)) x) (((G (0 \Scaling_E x)) x) b))) (((g 0_E) (0_E +_E ((G 0_E) x) a)) (((G 0_E) x) b) + ((g 0_E) a) ((((GG 0_E) x) x) b +_E ((G 0_E) x) (((G 0_E) x) b))) (((g 0_E) a) ((((GG 0_E) x) x) b)) (eq_map (Vec E) Scalar (y. ((g y) (0_E +_E ((G y) x) a)) (((G y) x) b) + ((g y) a) ((((GG y) x) x) b +_E ((G y) x) (((G y) x) b))) (0 \Scaling_E x) 0_E (zero_scaled K E x))
+      (eq_trans Scalar (((g 0_E) (0_E +_E ((G 0_E) x) a)) (((G 0_E) x) b) + ((g 0_E) a) ((((GG 0_E) x) x) b +_E ((G 0_E) x) (((G 0_E) x) b))) (0 + ((g 0_E) a) ((((GG 0_E) x) x) b)) (((g 0_E) a) ((((GG 0_E) x) x) b))
+        (eq_map2 Scalar Scalar Scalar (y. z. y + z) (((g 0_E) (0_E +_E ((G 0_E) x) a)) (((G 0_E) x) b)) 0 (((g 0_E) a) (((((GG 0_E) x) x) b) +_E ((G 0_E) x) (((G 0_E) x) b))) (((g 0_E) a) ((((GG 0_E) x) x) b))
+          (eq_trans Scalar (((g 0_E) (0_E +_E ((G 0_E) x) a)) (((G 0_E) x) b)) (((g 0_E) 0_E) (((G 0_E) x) b)) 0
+            (eq_map (Vec E) Scalar (z. ((g 0_E) z) (((G 0_E) x) b)) (0_E +_E ((G 0_E) x) a) 0_E (nothing_plus K E b (((G 0_E) x) a) (symbols_at_center em K complete E hE W oW G GG hG sd g lc z0 ray x a)))
+            (linear_zero K E (fieldNormed K) (fn (v : Vec E) => ((g 0_E) v) (((G 0_E) x) b)) (metric_linear_left K E W g (fst lc) 0_E z0 (((G 0_E) x) b))))
+          (eq_map (Vec E) Scalar (z. ((g 0_E) a) z) (((((GG 0_E) x) x) b) +_E ((G 0_E) x) (((G 0_E) x) b)) ((((GG 0_E) x) x) b) (plus_nothing K E ((((GG 0_E) x) x) b) (((G 0_E) x) (((G 0_E) x) b)) (symbols_at_center em K complete E hE W oW G GG hG sd g lc z0 ray x (((G 0_E) x) b)))))
+        (calc 0 + ((g 0_E) a) ((((GG 0_E) x) x) b) = ((g 0_E) a) ((((GG 0_E) x) x) b) by algebra)))) ;
+
+# ---- the first and second derivative of x -> g_x(a, b) at 0 ----
+Schema metric_first_on_line (a b : Vec E) (D : MapField K E E (fieldNormed K)) (DD : (Pi (y u : Vec E) -> Fun K E (fieldNormed K))) (p : IsPatch K E (fieldNormed K) W (allPoints K (fieldNormed K)) (fn (y : Vec E) => ((g y) a) b) D DD) (x : Vec E) (t : Scalar) (i : W (t \Scaling_E x)) : (D (t \Scaling_E x)) x = (metricChangeOf K E g G (t \Scaling_E x) a b) x :=
+  (slope_unique K (fieldNormed K) (fn (t : Scalar) => ((g (t \Scaling_E x)) a) b) t ((D (t \Scaling_E x)) x) ((metricChangeOf K E g G (t \Scaling_E x) a b) x)
+    (patch_slope K E (fieldNormed K) W (allPoints K (fieldNormed K)) (fn (y : Vec E) => ((g y) a) b) D DD p (multiples K E x) t i x (map_derivative_linear K (fieldNormed K) E (multiples K E x) (multiples_linear K E x) t))
+    (form_slope K E hE W g G (snd (snd lc)) (fn (y : Vec E) => ((g y) a) b) a b oW (fn (y : Vec E) (i : W y) => refl (((g y) a) b)) (multiples K E x) t i x (map_derivative_linear K (fieldNormed K) E (multiples K E x) (multiples_linear K E x) t))) ;
+Schema change_at_center (a b x : Vec E) : (metricChangeOf K E g G 0_E a b) x = 0 :=
+  (eq_trans Scalar ((metricChangeOf K E g G 0_E a b) x) (0 + 0) 0
+    (eq_map2 Scalar Scalar Scalar (y. z. y + z) (((g 0_E) (((G 0_E) x) a)) b) 0 (((g 0_E) a) (((G 0_E) x) b)) 0
+      (eq_trans Scalar (((g 0_E) (((G 0_E) x) a)) b) (((g 0_E) 0_E) b) 0 (eq_map (Vec E) Scalar (z. ((g 0_E) z) b) (((G 0_E) x) a) 0_E (symbols_at_center em K complete E hE W oW G GG hG sd g lc z0 ray x a)) (linear_zero K E (fieldNormed K) (fn (v : Vec E) => ((g 0_E) v) b) (metric_linear_left K E W g (fst lc) 0_E z0 b)))
+      (eq_trans Scalar (((g 0_E) a) (((G 0_E) x) b)) (((g 0_E) a) 0_E) 0 (eq_map (Vec E) Scalar (z. ((g 0_E) a) z) (((G 0_E) x) b) 0_E (symbols_at_center em K complete E hE W oW G GG hG sd g lc z0 ray x b)) (linear_zero K E (fieldNormed K) ((g 0_E) a) (metric_linear_right K E W g (fst lc) 0_E z0 a))))
+    (calc 0 + 0 = 0 by algebra)) ;
+Schema metric_first_at_center (a b : Vec E) (D : MapField K E E (fieldNormed K)) (DD : (Pi (y u : Vec E) -> Fun K E (fieldNormed K))) (p : IsPatch K E (fieldNormed K) W (allPoints K (fieldNormed K)) (fn (y : Vec E) => ((g y) a) b) D DD) (x : Vec E) : (D 0_E) x = 0 :=
+  (transport (Vec E) (y. (D y) x = 0) (0 \Scaling_E x) 0_E (zero_scaled K E x)
+    (eq_trans Scalar ((D (0 \Scaling_E x)) x) ((metricChangeOf K E g G (0 \Scaling_E x) a b) x) 0 (metric_first_on_line em K complete E hE W oW G GG hG sd g lc z0 ray a b D DD p x 0 (line_in_set em K complete E hE W oW G GG hG sd g lc z0 ray x))
+      (transport (Vec E) (y. (metricChangeOf K E g G y a b) x = 0) 0_E (0 \Scaling_E x) (eq_sym (Vec E) (0 \Scaling_E x) 0_E (zero_scaled K E x)) (change_at_center em K complete E hE W oW G GG hG sd g lc z0 ray a b x)))) ;
+Schema change_on_line_slope (a b x : Vec E) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => (metricChangeOf K E g G (t \Scaling_E x) a b) x) 0 (((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) a) ((((GG 0_E) x) x) b)) :=
+  (slope_plus K (fieldNormed K) (finite_like_field K) (fn (t : Scalar) => ((g (t \Scaling_E x)) (((G (t \Scaling_E x)) x) a)) b) (fn (t : Scalar) => ((g (t \Scaling_E x)) a) (((G (t \Scaling_E x)) x) b)) 0 (((g 0_E) ((((GG 0_E) x) x) a)) b) (((g 0_E) a) ((((GG 0_E) x) x) b))
+    (first_part_slope em K complete E hE W oW G GG hG sd g lc z0 ray x a b) (second_part_slope em K complete E hE W oW G GG hG sd g lc z0 ray x a b)) ;
+Schema times_in_set_open (x : Vec E) : IsNormOpen K (fieldNormed K) (fn (t : Scalar) => W (t \Scaling_E x)) :=
+  (row_open K E W oW (multiples K E x) (smooth_linear K (fieldNormed K) E (allPoints K (fieldNormed K)) (multiples K E x) (line_bounded_linear K E x))) ;
+Schema metric_second_at_center (a b : Vec E) (D : MapField K E E (fieldNormed K)) (DD : (Pi (y u : Vec E) -> Fun K E (fieldNormed K))) (p : IsPatch K E (fieldNormed K) W (allPoints K (fieldNormed K)) (fn (y : Vec E) => ((g y) a) b) D DD) (x : Vec E) : ((DD 0_E) x) x = ((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) a) ((((GG 0_E) x) x) b) :=
+  (transport (Vec E) (y. ((DD y) x) x = ((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) a) ((((GG 0_E) x) x) b)) (0 \Scaling_E x) 0_E (zero_scaled K E x)
+    (slope_unique K (fieldNormed K) (fn (t : Scalar) => (D (t \Scaling_E x)) x) 0 (((DD (0 \Scaling_E x)) x) x) (((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) a) ((((GG 0_E) x) x) b))
+      (patch_field_slope K E (fieldNormed K) W (allPoints K (fieldNormed K)) (fn (y : Vec E) => ((g y) a) b) D DD p (multiples K E x) 0 (line_in_set em K complete E hE W oW G GG hG sd g lc z0 ray x) x (map_derivative_linear K (fieldNormed K) E (multiples K E x) (multiples_linear K E x) 0) x)
+      (derivative_same K (fieldNormed K) (fieldNormed K) (fn (t : Scalar) => W (t \Scaling_E x)) (times_in_set_open em K complete E hE W oW G GG hG sd g lc z0 ray x) (fn (t : Scalar) => (metricChangeOf K E g G (t \Scaling_E x) a b) x) (fn (t : Scalar) => (D (t \Scaling_E x)) x)
+        (fn (t : Scalar) (i : W (t \Scaling_E x)) => (eq_sym Scalar ((D (t \Scaling_E x)) x) ((metricChangeOf K E g G (t \Scaling_E x) a b) x) (metric_first_on_line em K complete E hE W oW G GG hG sd g lc z0 ray a b D DD p x t i))) 0 (line_in_set em K complete E hE W oW G GG hG sd g lc z0 ray x)
+        (multiples K (fieldNormed K) (((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) a) ((((GG 0_E) x) x) b))) (change_on_line_slope em K complete E hE W oW G GG hG sd g lc z0 ray a b x)))) ;
+Schema sums_of_three (q u v r r' : Scalar) (e : q = u + v) (d : r = u + u + u) (d' : r' = v + v + v) (s : r' = r) : q + q + q = r + r :=
+  (eq_trans Scalar (q + q + q) (u + v + (u + v) + (u + v)) (r + r) (eq_map Scalar Scalar (z. z + z + z) q (u + v) e)
+    (eq_trans Scalar (u + v + (u + v) + (u + v)) (u + u + u + (v + v + v)) (r + r) (calc u + v + (u + v) + (u + v) = u + u + u + (v + v + v) by algebra)
+      (eq_map2 Scalar Scalar Scalar (y. z. y + z) (u + u + u) r (v + v + v) r (eq_sym Scalar r (u + u + u) d) (eq_trans Scalar (v + v + v) r' r (eq_sym Scalar r' (v + v + v) d') s)))) ;
+Schema second_is_curvature (a b : Vec E) (D : MapField K E E (fieldNormed K)) (DD : (Pi (y u : Vec E) -> Fun K E (fieldNormed K))) (p : IsPatch K E (fieldNormed K) W (allPoints K (fieldNormed K)) (fn (y : Vec E) => ((g y) a) b) D DD) (x : Vec E) : half * (((DD 0_E) x) x) = inv (1 + 1 + 1) * ((g 0_E) (curvatureAt K E G GG 0_E a x b)) x :=
+  (third_of_form K E (((DD 0_E) x) x) (((g 0_E) (curvatureAt K E G GG 0_E a x b)) x)
+    (sums_of_three em K complete E hE W oW G GG hG sd g lc z0 ray (((DD 0_E) x) x) (((g 0_E) ((((GG 0_E) x) x) a)) b) (((g 0_E) ((((GG 0_E) x) x) b)) a) (((g 0_E) (curvatureAt K E G GG 0_E a x b)) x) (((g 0_E) (curvatureAt K E G GG 0_E b x a)) x)
+      (eq_trans Scalar (((DD 0_E) x) x) (((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) a) ((((GG 0_E) x) x) b)) (((g 0_E) ((((GG 0_E) x) x) a)) b + ((g 0_E) ((((GG 0_E) x) x) b)) a) (metric_second_at_center em K complete E hE W oW G GG hG sd g lc z0 ray a b D DD p x)
+        (eq_map Scalar Scalar (z. ((g 0_E) ((((GG 0_E) x) x) a)) b + z) (((g 0_E) a) ((((GG 0_E) x) x) b)) (((g 0_E) ((((GG 0_E) x) x) b)) a) (((((fst (snd (fst lc))) 0_E) z0) a) ((((GG 0_E) x) x) b))))
+      (curvature_three em K complete E hE W oW G GG hG sd g lc z0 ray a b x) (curvature_three em K complete E hE W oW G GG hG sd g lc z0 ray b a x) (curvature_pairs em K complete E hE W oW G GG hG sd g lc 0_E z0 b x a x))) ;
+
+# ---- Proposition 3.1.12 ----
+Schema error_same (h0 h1 d q c : Scalar) (d0 : d = 0) (e : half * q = c) : h1 - h0 - d - half * q = h1 - h0 - c :=
+  (eq_trans Scalar (h1 - h0 - d - half * q) (h1 - h0 - 0 - c) (h1 - h0 - c) (eq_map2 Scalar Scalar Scalar (y. z. h1 - h0 - y - z) d 0 (half * q) c d0 e) (calc h1 - h0 - 0 - c = h1 - h0 - c by algebra)) ;
+Schema normal_metric_from (a b : Vec E) (D : MapField K E E (fieldNormed K)) (DD : (Pi (y u : Vec E) -> Fun K E (fieldNormed K))) (p : IsPatch K E (fieldNormed K) W (allPoints K (fieldNormed K)) (fn (y : Vec E) => ((g y) a) b) D DD) : (Exists (r C : Scalar) * Both (Both (Both (0 < r) (0 <= C)) (Within (Vec E) (normBall K E 0_E r) W)) (Forall (x : Vec E) (i : |x|_E < r) -> |((g x) a) b - ((g 0_E) a) b - inv (1 + 1 + 1) * ((g 0_E) (curvatureAt K E G GG 0_E a x b)) x| <= C * (|x|_E * (|x|_E * |x|_E)))) :=
+  (exists_elim (r. m1. (exists_elim (C. m.
+        (exists_intro (r. (Exists (C : Scalar) * Both (Both (Both (0 < r) (0 <= C)) (Within (Vec E) (normBall K E 0_E r) W)) (Forall (x : Vec E) (i : |x|_E < r) -> |((g x) a) b - ((g 0_E) a) b - inv (1 + 1 + 1) * ((g 0_E) (curvatureAt K E G GG 0_E a x b)) x| <= C * (|x|_E * (|x|_E * |x|_E))))) r
+          (exists_intro (C. Both (Both (Both (0 < r) (0 <= C)) (Within (Vec E) (normBall K E 0_E r) W)) (Forall (x : Vec E) (i : |x|_E < r) -> |((g x) a) b - ((g 0_E) a) b - inv (1 + 1 + 1) * ((g 0_E) (curvatureAt K E G GG 0_E a x b)) x| <= C * (|x|_E * (|x|_E * |x|_E)))) C
+            (both (Both (Both (0 < r) (0 <= C)) (Within (Vec E) (normBall K E 0_E r) W)) (Forall (x : Vec E) (i : |x|_E < r) -> |((g x) a) b - ((g 0_E) a) b - inv (1 + 1 + 1) * ((g 0_E) (curvatureAt K E G GG 0_E a x b)) x| <= C * (|x|_E * (|x|_E * |x|_E))) (fst m)
+              (fn (x : Vec E) (i : |x|_E < r) =>
+                (transport Scalar (z. |z| <= C * (|x|_E * (|x|_E * |x|_E))) (((g x) a) b - ((g 0_E) a) b - (D 0_E) x - half * (((DD 0_E) x) x)) (((g x) a) b - ((g 0_E) a) b - inv (1 + 1 + 1) * ((g 0_E) (curvatureAt K E G GG 0_E a x b)) x)
+                  (error_same em K complete E hE W oW G GG hG sd g lc z0 ray (((g 0_E) a) b) (((g x) a) b) ((D 0_E) x) (((DD 0_E) x) x) (inv (1 + 1 + 1) * ((g 0_E) (curvatureAt K E G GG 0_E a x b)) x) (metric_first_at_center em K complete E hE W oW G GG hG sd g lc z0 ray a b D DD p x) (second_is_curvature em K complete E hE W oW G GG hG sd g lc z0 ray a b D DD p x))
+                  ((snd m) x i))))))) m1))
+    (taylor_second em K complete E hE W (fn (y : Vec E) => ((g y) a) b) D DD p z0)) ;
+Schema normal_metric (a b : Vec E) : (Exists (r C : Scalar) * Both (Both (Both (0 < r) (0 <= C)) (Within (Vec E) (normBall K E 0_E r) W)) (Forall (x : Vec E) (i : |x|_E < r) -> |((g x) a) b - ((g 0_E) a) b - inv (1 + 1 + 1) * ((g 0_E) (curvatureAt K E G GG 0_E a x b)) x| <= C * (|x|_E * (|x|_E * |x|_E)))) :=
+  (exists_elim (D. d1. (exists_elim (DD. tw. (normal_metric_from em K complete E hE W oW G GG hG sd g lc z0 ray a b D DD
+            (both (Both (IsNormOpen K E W) (IsNormOpen K (fieldNormed K) (allPoints K (fieldNormed K)))) (Both (MapsInto K E (fieldNormed K) W (allPoints K (fieldNormed K)) (fn (y : Vec E) => ((g y) a) b)) (TwiceOn K E (fieldNormed K) W (fn (y : Vec E) => ((g y) a) b) D DD))
+              (both (IsNormOpen K E W) (IsNormOpen K (fieldNormed K) (allPoints K (fieldNormed K))) oW (all_points_open K (fieldNormed K)))
+              (both (MapsInto K E (fieldNormed K) W (allPoints K (fieldNormed K)) (fn (y : Vec E) => ((g y) a) b)) (TwiceOn K E (fieldNormed K) W (fn (y : Vec E) => ((g y) a) b) D DD) (fn (y : Vec E) (i : W y) => refl (((g y) a) b)) tw)))) d1))
+    (twice_exists K E (fieldNormed K) hE W oW (fn (y : Vec E) => ((g y) a) b) (((snd (fst (fst lc))) a) b))) ;
+
+End ;

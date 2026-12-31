@@ -1,0 +1,155 @@
+# texts/functional_analysis/circle_continuous.obt
+# The continuous functions on the circle, as functions of an angle t, and their sums and products.
+#
+# How to read the names (Co and Si are functions with the laws of cosine and sine, see cosine_laws.obt):
+#   circleGap t u              1 - cos(t - u): half the square of the distance of the points with the angles t and u on the unit circle
+#   IsCircleContinuous f       for each e > 0 there is C with |f(t) - f(u)| <= e + C circleGap t u for all t and u
+# Proved:
+# - circle_sum, circle_product, circle_multiple, circle_size, circle_same: sums, products, multiples and |f| of such functions are such functions;
+# - circle_cosine, circle_sine: cos and sin are such functions;
+# - circle_bounded, circle_period: such a function is bounded, and f(t + T) = f(t) if cos T = 1;
+# - circle_in_line: on the line |f(t) - f(u)| <= e + C (t - u)^2, so such a function is continuous.
+#
+# [WHY] The estimate with the gap replaces "continuous with the period 2 pi": it needs no interval and no period, and it is what the approximation by waves uses (circle_approximation.obt).
+use "wave_transform.obt" ;
+use "circle_waves.obt" ;
+use "moved_factor.obt" ;
+use "real_estimates.obt" ;
+use "../integration/series.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema size_from_square_bound (e x y : Scalar) (e0 : 0 < e) (h : x * x <= y) (y0 : 0 <= y) : |x| <= e + inv e * y :=
+  (or_elim (|x| <= e) (e <= |x|) (|x| <= e + inv e * y)
+    (l. fle_trans K (|x|) e (e + inv e * y) l (fle_add_nonneg K e (inv e * y) (fmul_nonneg K (inv e) y (fst (finv_pos K e e0)) y0)))
+    (l. calc |x| = 1 * |x| by algebra = inv e * e * |x| by sym finv_left K e (fpos_ne_zero K e e0) at 1 = inv e * (|x| * e) by algebra
+      <= inv e * (|x| * |x|) by fmul_le K (|x| * e) (|x| * |x|) (inv e) (fst (finv_pos K e e0)) (fmul_le K e (|x|) (|x|) (fabs_nonneg K x) l)
+      = inv e * (x * x) by fabs_square K x <= inv e * y by fmul_le K (x * x) y (inv e) (fst (finv_pos K e e0)) h
+      <= inv e * y + e by fle_add_nonneg K (inv e * y) e (fst e0) = e + inv e * y by algebra)
+    (fle_total K (|x|) e)) ;
+Schema chord_part (a b k : Scalar) (h : a * a + b * b = k) : Both (a * a <= k) (b * b <= k) :=
+  (both (a * a <= k) (b * b <= k) (calc a * a <= a * a + b * b by fle_add_nonneg K (a * a) (b * b) (fsquare_nonneg K b) = k by h)
+    (calc b * b <= b * b + a * a by fle_add_nonneg K (b * b) (a * a) (fsquare_nonneg K a) = a * a + b * b by algebra = k by h)) ;
+Schema two_gap_bounds (B a b c k : Scalar) : B * (a + b * k) + (a + c * k) * B = a * (B + B) + (B * b + B * c) * k :=
+  (calc B * (a + b * k) + (a + c * k) * B = a * (B + B) + (B * b + B * c) * k by algebra) ;
+End ;
+
+Section (K : OrderedField) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# Example: circleGap t t = 0, and circleGap t u = 2 for opposite points.
+abbrevTerm circleGap (t u : Scalar) : Scalar := 1 - Co (t - u) ;
+let k t u := (circleGap K Co Si cs t u) ;
+# See the head of the file.
+# Example: f = cos, and f(t) = |sin t|.
+# Counterexample: f(t) = t, as f(t + 2 pi) ≠ f(t), but the gap of t + 2 pi and t is 0.
+abbrevFm IsCircleContinuous (f : RealMap) := (Forall (e : Scalar) (e0 : 0 < e) ->
+  (Exists (C : Scalar) * Both (0 <= C) (Forall (t u : Scalar) -> |f t - f u| <= e + C * k t u))) ;
+let Good f := (IsCircleContinuous K Co Si cs f) ;
+Schema cosine_not_above_one (x : Scalar) : Co x <= 1 := (fle_trans K (Co x) (|Co x|) 1 (fle_abs K (Co x)) (cosine_at_most_one K Co Si cs x)) ;
+Schema circle_gap_nonneg (t u : Scalar) : 0 <= k t u := (calc 0 = Co (t - u) - Co (t - u) by algebra <= 1 - Co (t - u) by fle_add_both K (Co (t - u)) 1
+  (-(Co (t - u))) (-(Co (t - u))) (cosine_not_above_one K Co Si cs (t - u)) (fle_refl K (-(Co (t - u))))) ;
+Schema difference_cosine (t u : Scalar) : Co (t - u) = Co t * Co u + Si t * Si u :=
+  (calc Co (t - u) = Co t * Co (-u) - Si t * Si (-u) by cosine_sum K Co Si cs t (-u) = Co t * Co u - Si t * Si (-u) by cosine_even K Co Si cs u at Co
+    (-u) = Co t * Co u - Si t * (-(Si u)) by sine_odd K Co Si cs u at Si (-u) = Co t * Co u + Si t * Si u by algebra) ;
+Schema difference_sine (t u : Scalar) : Si (t - u) = Si t * Co u - Co t * Si u :=
+  (calc Si (t - u) = Si t * Co (-u) + Co t * Si (-u) by sine_sum K Co Si cs t (-u) = Si t * Co u + Co t * Si (-u) by cosine_even K Co Si cs u at Co
+    (-u) = Si t * Co u + Co t * (-(Si u)) by sine_odd K Co Si cs u at Si (-u) = Si t * Co u - Co t * Si u by algebra) ;
+Schema circle_chord_square (t u : Scalar) : (Co t - Co u) * (Co t - Co u) + (Si t - Si u) * (Si t - Si u) = k t u + k t u :=
+  (calc (Co t - Co u) * (Co t - Co u) + (Si t - Si u) * (Si t - Si u) = (Si t * Si t + Co t * Co t) + (Si u * Si u + Co u * Co u) -
+    (Co t * Co u + Si t * Si u + (Co t * Co u + Si t * Si u)) by algebra
+    = 1 + (Si u * Si u + Co u * Co u) - (Co t * Co u + Si t * Si u + (Co t * Co u + Si t * Si u)) by unit_circle K Co Si cs t = 1 + 1 -
+      (Co t * Co u + Si t * Si u + (Co t * Co u + Si t * Si u)) by unit_circle K Co Si cs u
+    = 1 + 1 - (Co (t - u) + Co (t - u)) by eq_map Scalar Scalar (z. z + z) (Co t * Co u + Si t * Si u) (Co (t - u))
+      (eq_sym Scalar (Co (t - u)) (Co t * Co u + Si t * Si u) (difference_cosine K Co Si cs t u)) at Co t * Co u + Si t * Si u + (Co t * Co u + Si t * Si u)
+    = 1 - Co (t - u) + (1 - Co (t - u)) by algebra) ;
+Schema circle_intro (f : RealMap) (h : (Forall (t u : Scalar) -> (f t - f u) * (f t - f u) <= k t u + k t u)) : Good f :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_intro (C. Both (0 <= C) (Forall (t u : Scalar) -> |f t - f u| <= e + C * k t u)) (inv e + inv e)
+    (both (0 <= inv e + inv e) (Forall (t u : Scalar) -> |f t - f u| <= e + (inv e + inv e) * k t u)
+      (fadd_nonneg K (inv e) (inv e) (fst (finv_pos K e e0)) (fst (finv_pos K e e0)))
+      (fn (t u : Scalar) => calc |f t - f u| <= e + inv e * (k t u + k t u) by size_from_square_bound K e (f t - f u) (k t u + k t u) e0 (h t u)
+        (fadd_nonneg K (k t u) (k t u) (circle_gap_nonneg K Co Si cs t u) (circle_gap_nonneg K Co Si cs t u)) = e + (inv e + inv e) * k t u by algebra))) ;
+Schema circle_cosine : Good Co := (circle_intro K Co Si cs Co (fn (t u : Scalar) => fst
+  (chord_part K (Co t - Co u) (Si t - Si u) (k t u + k t u) (circle_chord_square K Co Si cs t u)))) ;
+Schema circle_sine : Good Si := (circle_intro K Co Si cs Si (fn (t u : Scalar) => snd
+  (chord_part K (Co t - Co u) (Si t - Si u) (k t u + k t u) (circle_chord_square K Co Si cs t u)))) ;
+Schema circle_shorter (f g : RealMap) (h : Good f) (l : (Forall (t u : Scalar) -> |g t - g u| <= |f t - f u|)) : Good g :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (C. c. exists_intro (C. Both (0 <= C) (Forall (t u : Scalar) -> |g t - g u| <= e + C * k t u)) C
+    (both (0 <= C) (Forall (t u : Scalar) -> |g t - g u| <= e + C * k t u) (fst c)
+      (fn (t u : Scalar) => fle_trans K (|g t - g u|) (|f t - f u|) (e + C * k t u) (l t u) ((snd c) t u)))) (h e e0)) ;
+Schema circle_same (f g : RealMap) (h : Good f) (l : (Forall (t : Scalar) -> f t = g t)) : Good g :=
+  (circle_shorter K Co Si cs f g h (fn (t u : Scalar) => calc |g t - g u| = |f t - g u| by sym l t = |f t - f u| by sym l u <= |f t - f u| by fle_refl K
+    (|f t - f u|))) ;
+Schema circle_size (f : RealMap) (h : Good f) : Good (fn (t : Scalar) => |f t|) :=
+  (circle_shorter K Co Si cs f (fn (t : Scalar) => |f t|) h (fn (t u : Scalar) => abs_difference K (f t) (f u))) ;
+Schema circle_constant (c : Scalar) : Good (fn (t : Scalar) => c) :=
+  (circle_intro K Co Si cs (fn (t : Scalar) => c) (fn (t u : Scalar) => calc (c - c) * (c - c) = 0 by algebra <= k t u + k t u by fadd_nonneg K (k t u) (k t u)
+    (circle_gap_nonneg K Co Si cs t u) (circle_gap_nonneg K Co Si cs t u))) ;
+Schema circle_sum (f g : RealMap) (h : Good f) (j : Good g) : Good (fn (t : Scalar) => f t + g t) :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    proof
+      let d := (half * e)
+      obtain (C : Scalar) where c by (h d) (fhalf_of_pos K e e0)
+      obtain (D : Scalar) where c' by (j d) (fhalf_of_pos K e e0)
+      show (Exists (C : Scalar) * Both (0 <= C) (Forall (t u : Scalar) -> |f t + g t - (f u + g u)| <= e + C * k t u)) by exists_intro
+        (C. Both (0 <= C) (Forall (t u : Scalar) -> |f t + g t - (f u + g u)| <= e + C * k t u)) (C + D)
+        (both (0 <= C + D) (Forall (t u : Scalar) -> |f t + g t - (f u + g u)| <= e + (C + D) * k t u) (fadd_nonneg K C D (fst c) (fst c'))
+          (fn (t u : Scalar) => calc |f t + g t - (f u + g u)| = |f t - f u + (g t - g u)| by algebra <= |f t - f u| + |g t - g u| by fabs_triangle K
+            (f t - f u) (g t - g u)
+            <= d + C * k t u + (d + D * k t u) by fle_add_both K (|f t - f u|) (d + C * k t u) (|g t - g u|) (d + D * k t u) ((snd c) t u)
+              ((snd c') t u) = d + d + (C + D) * k t u by algebra = e + (C + D) * k t u by fhalf_sum K e))
+    qed) ;
+Schema circle_bounded (f : RealMap) (h : Good f) : (Exists (B : Scalar) * Both (0 <= B) (Forall (t : Scalar) -> |f t| <= B)) :=
+  proof
+    obtain (C : Scalar) where c by (h 1) (fzero_lt_one K)
+    let B := (|f 0| + (1 + C * (1 + 1)))
+    have g : (Forall (t : Scalar) -> k t 0 <= 1 + 1) by (fn (t : Scalar) => fle_add_both K 1 1 (-(Co (t - 0))) 1 (fle_refl K 1)
+      (fle_trans K (-(Co (t - 0))) (|Co (t - 0)|) 1 (fneg_le_abs K (Co (t - 0))) (cosine_at_most_one K Co Si cs (t - 0))))
+    show (Exists (B : Scalar) * Both (0 <= B) (Forall (t : Scalar) -> |f t| <= B)) by exists_intro (B. Both (0 <= B) (Forall (t : Scalar) -> |f t| <= B)) B
+      (both (0 <= B) (Forall (t : Scalar) -> |f t| <= B) (fadd_nonneg K (|f 0|) (1 + C * (1 + 1)) (fabs_nonneg K (f 0))
+        (fadd_nonneg K 1 (C * (1 + 1)) (fst (fzero_lt_one K)) (fmul_nonneg K C (1 + 1) (fst c) (fst (ftwo_pos K)))))
+        (fn (t : Scalar) => calc |f t| = |f 0 + (f t - f 0)| by algebra <= |f 0| + |f t - f 0| by fabs_triangle K (f 0) (f t - f 0)
+          <= |f 0| + (1 + C * (1 + 1)) by fle_add_both K (|f 0|) (|f 0|) (|f t - f 0|) (1 + C * (1 + 1)) (fle_refl K (|f 0|))
+            (fle_trans K (|f t - f 0|) (1 + C * k t 0) (1 + C * (1 + 1)) ((snd c) t 0)
+            (fle_add_both K 1 1 (C * k t 0) (C * (1 + 1)) (fle_refl K 1) (fmul_le K (k t 0) (1 + 1) C (fst c) (g t))))))
+  qed ;
+Schema circle_product (f g : RealMap) (h : Good f) (j : Good g) : Good (fn (t : Scalar) => f t * g t) :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    proof
+      obtain (B1 : Scalar) where b1 by circle_bounded K Co Si cs f h
+      obtain (B2 : Scalar) where b2 by circle_bounded K Co Si cs g j
+      let B := (B1 + B2)
+      have B0 : 0 <= B by fadd_nonneg K B1 B2 (fst b1) (fst b2)
+      have l1 : B1 <= B by fle_add_nonneg K B1 B2 (fst b2)
+      have l2 : B2 <= B by (calc B2 <= B2 + B1 by fle_add_nonneg K B2 B1 (fst b1) = B1 + B2 by algebra)
+      obtain (d : Scalar) where s by small_factor K (B + B) e (fadd_nonneg K B B B0 B0) e0
+      obtain (C : Scalar) where c by (h d) (fst s)
+      obtain (D : Scalar) where c' by (j d) (fst s)
+      show (Exists (C : Scalar) * Both (0 <= C) (Forall (t u : Scalar) -> |f t * g t - f u * g u| <= e + C * k t u)) by exists_intro
+        (C. Both (0 <= C) (Forall (t u : Scalar) -> |f t * g t - f u * g u| <= e + C * k t u)) (B * D + B * C)
+        (both (0 <= B * D + B * C) (Forall (t u : Scalar) -> |f t * g t - f u * g u| <= e + (B * D + B * C) * k t u)
+          (fadd_nonneg K (B * D) (B * C) (fmul_nonneg K B D B0 (fst c')) (fmul_nonneg K B C B0 (fst c)))
+          (fn (t u : Scalar) => calc |f t * g t - f u * g u| <= B * (d + D * k t u) + (d + C * k t u) * B by factors_move K (f t) (g t) (f u) (g u) B B
+            (d + C * k t u) (d + D * k t u) (fle_trans K (|f t|) B1 B ((snd b1) t) l1) (fle_trans K (|g u|) B2 B ((snd b2) u) l2) ((snd c) t u) ((snd c') t u)
+            = d * (B + B) + (B * D + B * C) * k t u by two_gap_bounds K B d D C (k t u) <= e + (B * D + B * C) * k t u by fle_add_both K (d * (B + B)) e
+              ((B * D + B * C) * k t u) ((B * D + B * C) * k t u) (snd (snd s)) (fle_refl K ((B * D + B * C) * k t u))))
+    qed) ;
+Schema circle_multiple (c : Scalar) (f : RealMap) (h : Good f) : Good (fn (t : Scalar) => c * f t) :=
+  (circle_product K Co Si cs (fn (t : Scalar) => c) f (circle_constant K Co Si cs c) h) ;
+Schema circle_period (f : RealMap) (h : Good f) (T : Scalar) (c : Co T = 1) (t : Scalar) : f (t + T) = f t :=
+  proof
+    have g : k (t + T) t = 0 by (calc 1 - Co (t + T - t) = 1 - Co T by algebra = 1 - 1 by c = 0 by algebra)
+    have l : |f (t + T) - f t| <= 0 by fle_of_all_above K (|f (t + T) - f t|) 0 (e. e0. exists_elim (C. b. calc |f (t + T) - f t| <= e + C * k (t + T) t by (snd b) (t + T) t = e + C * 0 by g = 0 + e by algebra) (h e e0))
+    have a : f (t + T) - f t <= 0 by fle_trans K (f (t + T) - f t) (|f (t + T) - f t|) 0 (fle_abs K (f (t + T) - f t)) l
+    have b : -(f (t + T) - f t) <= 0 by fle_trans K (-(f (t + T) - f t)) (|f (t + T) - f t|) 0 (fneg_le_abs K (f (t + T) - f t)) l
+    show f (t + T) = f t by fle_antisym K (f (t + T)) (f t) (calc f (t + T) = f (t + T) - f t + f t by algebra <= 0 + f t by fle_add_both K (f (t + T) - f t) 0 (f t) (f t) a (fle_refl K (f t)) = f t by algebra)
+      (calc f t = -(f (t + T) - f t) + f (t + T) by algebra <= 0 + f (t + T) by fle_add_both K (-(f (t + T) - f t)) 0 (f (t + T)) (f (t + T)) b (fle_refl K (f (t + T))) = f (t + T) by algebra)
+  qed ;
+Schema gap_below_square (N : Scalar) (n : HasStepErrors K Co Si cs N) (t u : Scalar) : k t u <= N * ((t - u) * (t - u)) :=
+  (calc 1 - Co (t - u) = -(Co (t - u) - 1) by algebra <= |Co (t - u) - 1| by fneg_le_abs K (Co (t - u) - 1) <= N * ((t - u) * (t - u)) by snd (n (t - u))) ;
+Schema circle_in_line (f : RealMap) (h : Good f) (e : Scalar) (e0 : 0 < e) : (Exists (C : Scalar) * Both (0 <= C) (Forall (t u : Scalar) -> |f t - f u| <= e + C * ((t - u) * (t - u)))) :=
+  (exists_elim (N. n. exists_elim (C. c. exists_intro (C. Both (0 <= C) (Forall (t u : Scalar) -> |f t - f u| <= e + C * ((t - u) * (t - u)))) (C * N)
+    (both (0 <= C * N) (Forall (t u : Scalar) -> |f t - f u| <= e + C * N * ((t - u) * (t - u))) (fmul_nonneg K C N (fst c) (fst n))
+      (fn (t u : Scalar) => calc |f t - f u| <= e + C * k t u by (snd c) t u <= e + C * (N * ((t - u) * (t - u))) by fle_add_both K e e (C * k t u) (C * (N * ((t - u) * (t - u)))) (fle_refl K e) (fmul_le K (k t u) (N * ((t - u) * (t - u))) C (fst c) (gap_below_square K Co Si cs N (snd n) t u))
+        = e + C * N * ((t - u) * (t - u)) by algebra))) (h e e0)) (step_errors K Co Si cs)) ;
+End ;

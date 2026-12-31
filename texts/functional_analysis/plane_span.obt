@@ -1,0 +1,137 @@
+# texts/functional_analysis/plane_span.obt
+# The span of the products F(s x - b) F(t y - c) with Ok b c is a common domain of the derivatives in x and in y.
+#
+#   KeepsHalves Ok    if Ok b c, then also Ok (2b - 1) c, Ok (2b + 1) c, Ok b (2c - 1) and Ok b (2c + 1)
+# Proved, for the translations U in x and W in y (plane_domains.obt):
+# - span_has_values: HasCommonValues (common_domain.obt) holds on the span, if KeepsHalves Ok;
+# - span_kept_first, span_kept_second: U(t) keeps the span if Ok b c does not depend on b, and W(t) if it does not depend on c.
+#
+# [WHY] F'(x) = 2 (F(2x + 1) - F(2x - 1)), so the derivative of F(s x - b) has the parts F(2 s x - (2 b - 1)) and F(2 s x - (2 b + 1)).
+use "plane_domains.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema gap_in_first (k p q w : Scalar) : k * (p * w) + (-k) * (q * w) = k * (p - q) * w := (calc k * (p * w) + (-k) * (q * w) = k * (p - q) * w by algebra) ;
+Schema gap_in_second (k p q a : Scalar) : k * (a * p) + (-k) * (a * q) = a * (k * (p - q)) :=
+  (calc k * (a * p) + (-k) * (a * q) = a * (k * (p - q)) by algebra) ;
+Schema shift_in_copy (s b x t : Scalar) : s * (x + t) + (-b) = s * x + (-(b - s * t)) := (calc s * (x + t) + (-b) = s * x + (-(b - s * t)) by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (Phi : (Pi (f : (Pi (x y : el (Rx E)) -> el (Rx E))) -> el (vectors E)))
+  (Ar : el (Rx E)) (m : IsPlaneMap E Phi Ar)
+  (F : (Pi (x : el (Rx E)) -> el (Rx E))) (h : IsHump (cf_reals (field_of E)) F) (em : ExcludedMiddle) (complete : SupremumLaw (cf_reals (field_of E)))
+    (a : Averages (cf_reals (field_of E)) F F) (Ok : (Pi (b c : el (Rx E)) -> prop)) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let PlaneMap := (Pi (x y : Real) -> Real) ;
+let LineMap := (Pi (t : Real) -> Real) ;
+let Tame f := (IsTame Reals f) ;
+let S := (inPlaneSpan E Phi Ar m F h Ok) ;
+let Cp s b t c := (copyProduct E Phi Ar m F h Ok s b t c) ;
+let prod a w := (fn (x y : Real) => a x *_R w y) ;
+let Dc s b s0 := (slopeOfCopy em Reals complete F h a s b s0) ;
+# Example: Ok b c says 1 < |c|.
+# Counterexample: Ok b c says |c| < 1/2, as c = 0 gives 2 c + 1 = 1.
+abbrevFm KeepsHalves := (Forall (b c : Real) (o : Ok b c) -> Both (Both (Ok (b +_R b +_R (-_R 1_R)) c) (Ok (b +_R b +_R 1_R) c))
+  (Both (Ok b (c +_R c +_R (-_R 1_R))) (Ok b (c +_R c +_R 1_R)))) ;
+Schema span_opposite (v : Vec) (p : S v) : S (- v) :=
+  (transport Vec (w. S w) (complex (-_R 1_R) \Scaling v) (- v) (opposite_multiple_value E v)
+    ((snd (plane_span_linear E Phi Ar m F h Ok)) (complex (-_R 1_R)) v p)) ;
+Schema two_products_in_span (k s b t c s' b' t' c' : Real) (s0 : pos E s) (t0 : pos E t) (o : Ok b c) (s0' : pos E s') (t0' : pos E t') (o' : Ok b' c')
+  (f : PlaneMap)
+  (e : (Forall (x y : Real) -> k *_R (Cp s b t c) x y +_R (-_R k) *_R (Cp s' b' t' c') x y =_R f x y)) : S (- Phi f) :=
+  (span_opposite E n nq Phi Ar m F h em complete a Ok (Phi f) (snd (good_same_function E Phi Ar m F h Ok
+    (fn (x y : Real) => k *_R (Cp s b t c) x y +_R (-_R k) *_R (Cp s' b' t' c') x y) f e
+    (good_sum_function E Phi Ar m F h Ok (fn (x y : Real) => k *_R (Cp s b t c) x y) (fn (x y : Real) => (-_R k) *_R (Cp s' b' t' c') x y)
+      (good_term E Phi Ar m F h Ok k s b t c s0 t0 (or_right (k =_R 0_R) (Ok b c) o))
+        (good_term E Phi Ar m F h Ok (-_R k) s' b' t' c' s0' t0' (or_right (-_R k =_R 0_R) (Ok b' c') o')))))) ;
+Schema doubled_scale (s : Real) (s0 : pos E s) : pos E (s +_R s) := (flt_le_trans Reals 0_R s (s +_R s) s0 (fle_add_nonneg Reals s s (fst s0))) ;
+Section (k : KeepsHalves E n nq Phi Ar m F h em complete a Ok) (s b t c : el (Rx E)) (s0 : pos E s) (t0 : pos E t) (o : Ok b c) ;
+Schema first_slope_in_span : S (- Phi (prod (Dc s b s0) (copyOf Reals F t c))) :=
+  (two_products_in_span E n nq Phi Ar m F h em complete a Ok ((1_R +_R 1_R) *_R s) (s +_R s) (b +_R b +_R (-_R 1_R)) t c (s +_R s) (b +_R b +_R 1_R) t c
+    (doubled_scale E n nq Phi Ar m F h em complete a Ok s s0) t0 (fst (fst (k b c o)))
+    (doubled_scale E n nq Phi Ar m F h em complete a Ok s s0) t0 (snd (fst (k b c o))) (prod (Dc s b s0) (copyOf Reals F t c))
+    (fn (x y : Real) => gap_in_first Reals ((1_R +_R 1_R) *_R s) ((copyOf Reals F (s +_R s) (b +_R b +_R (-_R 1_R))) x)
+      ((copyOf Reals F (s +_R s) (b +_R b +_R 1_R)) x) ((copyOf Reals F t c) y))) ;
+Schema second_slope_in_span : S (- Phi (prod (copyOf Reals F s b) (Dc t c t0))) :=
+  (two_products_in_span E n nq Phi Ar m F h em complete a Ok ((1_R +_R 1_R) *_R t) s b (t +_R t) (c +_R c +_R (-_R 1_R)) s b (t +_R t) (c +_R c +_R 1_R) s0
+    (doubled_scale E n nq Phi Ar m F h em complete a Ok t t0) (fst (snd (k b c o)))
+    s0 (doubled_scale E n nq Phi Ar m F h em complete a Ok t t0) (snd (snd (k b c o))) (prod (copyOf Reals F s b) (Dc t c t0))
+    (fn (x y : Real) => gap_in_second Reals ((1_R +_R 1_R) *_R t) ((copyOf Reals F (t +_R t) (c +_R c +_R (-_R 1_R))) y)
+      ((copyOf Reals F (t +_R t) (c +_R c +_R 1_R)) y) ((copyOf Reals F s b) x))) ;
+End ;
+Section (W : (Pi (t : el (Rx E)) -> Operator E)) (gW : IsUnitaryFlow E n nq W) (mW : MovesSecond E n nq Phi Ar m W) (U : (Pi (t : el (Rx E)) -> Operator E))
+  (gU : IsUnitaryFlow E n nq U) (mU : MovesFirst E n nq Phi Ar m U) ;
+let Sl U := (slopesOf E n nq U) ;
+let Values := (hasValuesIn E n nq Phi Ar m W gW mW U gU mU S) ;
+Schema zero_multiple_vector (v : Vec) : complex 0_R \Scaling v = 0 := (group_hom_zero R (vectors E) (r. complex r \Scaling v)
+  (a. b. eq_trans Vec (complex (a +_R b) \Scaling v) ((complex a +_C complex b) \Scaling v) (complex a \Scaling v + complex b \Scaling v)
+    (eq_map Complex Vec (z. z \Scaling v) (complex (a +_R b)) (complex a +_C complex b) (creal_add E a b))
+      (scale_sum_of_scalars E (complex a) (complex b) v))) ;
+Schema zero_slope_from (T : (Pi (t : Real) -> Operator E)) (gT : IsUnitaryFlow E n nq T) (x y : Vec) (s : (Sl T) x y) : (Sl T) 0 0 :=
+  (transport Vec (v. (Sl T) v 0) (complex 0_R \Scaling x) 0 (zero_multiple_vector E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU x)
+    (transport Vec (v. (Sl T) (complex 0_R \Scaling x) v) (complex 0_R \Scaling y) 0
+    (zero_multiple_vector E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU y) (slope_times_complex E n nq T gT (complex 0_R) x y s))) ;
+let one := (fzero_lt_one Reals) ;
+let F1 := (copyOf Reals F 1_R 0_R) ;
+let g1 := (copy_good_slope em Reals complete F h a 1_R 0_R one) ;
+Schema first_zero_slope : (Sl U) 0 0 := (zero_slope_from E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU U gU (Phi (prod F1 F1))
+  (- Phi (prod (Dc 1_R 0_R one) F1)) (first_product_slope E n nq Phi Ar m U gU mU F1 (Dc 1_R 0_R one) F1 g1 (fst (fst g1)))) ;
+Schema second_zero_slope : (Sl W) 0 0 := (zero_slope_from E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU W gW (Phi (prod F1 F1))
+  (- Phi (prod F1 (Dc 1_R 0_R one))) (second_product_slope E n nq Phi Ar m W gW mW F1 (Dc 1_R 0_R one) F1 g1 (fst (fst g1)))) ;
+Schema zero_has_values : Values 0 :=
+  (common_values_intro E (Sl U) (Sl W) (x. S x) 0 0 0 0 (span_zero_vector E Phi Ar m F h Ok) (span_zero_vector E Phi Ar m F h Ok)
+    (first_zero_slope E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU) (second_zero_slope E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU)
+    (first_zero_slope E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU) (second_zero_slope E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU)) ;
+# See the head of the file.
+Schema span_has_values (k : KeepsHalves E n nq Phi Ar m F h em complete a Ok) : HasCommonValues E (Sl U) (Sl W) (x. S x) :=
+  (fn (x : Vec) (p : S x) => p Values (values_form_domain E n nq Phi Ar m W gW mW U gU mU S (plane_span_linear E Phi Ar m F h Ok))
+    (zero_has_values E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU)
+    (fn (s b t c : Real) (s0 : pos E s) (t0 : pos E t) (o : Ok b c) => products_have_values E n nq Phi Ar m W gW mW U gU mU S (copyOf Reals F s b) (Dc s b s0)
+      (copyOf Reals F t c) (Dc t c t0)
+      (copy_good_slope em Reals complete F h a s b s0) (copy_good_slope em Reals complete F h a t c t0)
+        (first_slope_in_span E n nq Phi Ar m F h em complete a Ok k s b t c s0 t0 o)
+        (second_slope_in_span E n nq Phi Ar m F h em complete a Ok k s b t c s0 t0 o))) ;
+Schema span_keeps_map (G : Operator E) (l : IsLinearOperator E G) (g : (Forall (s b t c : Real) (s0 : pos E s) (t0 : pos E t) (o : Ok b c) -> S
+  (G (Phi (Cp s b t c))))) (x : Vec) (p : S x) : S (G x) :=
+  (p (fn (v : Vec) => S (G v))
+    (both (Forall (x y : Vec) (a : S (G x)) (b : S (G y)) -> S (G (x + y))) (Forall (c : Complex) (x : Vec) (a : S (G x)) -> S (G (c \Scaling x)))
+      (fn (x y : Vec) (a : S (G x)) (b : S (G y)) => transport Vec (v. S v) (G x + G y) (G (x + y)) (eq_sym Vec (G (x + y)) (G x + G y) ((fst l) x y))
+        ((fst (plane_span_linear E Phi Ar m F h Ok)) (G x) (G y) a b))
+      (fn (c : Complex) (x : Vec) (a : S (G x)) => transport Vec (v. S v) (c \Scaling G x) (G (c \Scaling x))
+        (eq_sym Vec (G (c \Scaling x)) (c \Scaling G x) ((snd l) c x)) ((snd (plane_span_linear E Phi Ar m F h Ok)) c (G x) a)))
+    (transport Vec (v. S v) 0 (G 0) (eq_sym Vec (G 0) 0 (group_hom_zero (vectors E) (vectors E) (v. G v) (v. w. (fst l) v w)))
+      (span_zero_vector E Phi Ar m F h Ok)) g) ;
+Schema first_shift_of_product (r s b t c : Real) (s0 : pos E s) (t0 : pos E t) : Phi (Cp s (b -_R s *_R r) t c) = (U r) (Phi (Cp s b t c)) :=
+  (eq_trans Vec (Phi (Cp s (b -_R s *_R r) t c)) (Phi (fn (x y : Real) => (Cp s b t c) (x +_R r) y)) ((U r) (Phi (Cp s b t c)))
+    (phi_same E Phi Ar m (Cp s (b -_R s *_R r) t c) (fn (x y : Real) => (Cp s b t c) (x +_R r) y)
+      (copy_product_tame E Phi Ar m F h Ok s (b -_R s *_R r) t c s0 t0)
+      (tame_after_shift Reals r (Cp s b t c) (copy_product_tame E Phi Ar m F h Ok s b t c s0 t0))
+      (fn (x y : Real) => eq_map Real Real (z. F z *_R (copyOf Reals F t c) y) (s *_R x +_R (-_R (b -_R s *_R r))) (s *_R (x +_R r) +_R (-_R b))
+        (eq_sym Real (s *_R (x +_R r) +_R (-_R b)) (s *_R x +_R (-_R (b -_R s *_R r))) (shift_in_copy Reals s b x r))))
+    (eq_sym Vec ((U r) (Phi (Cp s b t c))) (Phi (fn (x y : Real) => (Cp s b t c) (x +_R r) y))
+      (mU r (Cp s b t c) (copy_product_tame E Phi Ar m F h Ok s b t c s0 t0)))) ;
+Schema tame_after_second_shift (r : Real) (f : PlaneMap) (t : Tame f) : Tame (fn (x y : Real) => f x (y +_R r)) :=
+  (tame_swapped Reals (fn (x y : Real) => f y (x +_R r)) (tame_after_shift Reals r (fn (x y : Real) => f y x) (tame_swapped Reals f t))) ;
+Schema second_shift_of_product (r s b t c : Real) (s0 : pos E s) (t0 : pos E t) : Phi (Cp s b t (c -_R t *_R r)) = (W r) (Phi (Cp s b t c)) :=
+  (eq_trans Vec (Phi (Cp s b t (c -_R t *_R r))) (Phi (fn (x y : Real) => (Cp s b t c) x (y +_R r))) ((W r) (Phi (Cp s b t c)))
+    (phi_same E Phi Ar m (Cp s b t (c -_R t *_R r)) (fn (x y : Real) => (Cp s b t c) x (y +_R r))
+      (copy_product_tame E Phi Ar m F h Ok s b t (c -_R t *_R r) s0 t0)
+      (tame_after_second_shift E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU r (Cp s b t c) (copy_product_tame E Phi Ar m F h Ok s b t c s0 t0))
+      (fn (x y : Real) => eq_map Real Real (z. (copyOf Reals F s b) x *_R F z) (t *_R y +_R (-_R (c -_R t *_R r))) (t *_R (y +_R r) +_R (-_R c))
+        (eq_sym Real (t *_R (y +_R r) +_R (-_R c)) (t *_R y +_R (-_R (c -_R t *_R r))) (shift_in_copy Reals t c y r))))
+    (eq_sym Vec ((W r) (Phi (Cp s b t c))) (Phi (fn (x y : Real) => (Cp s b t c) x (y +_R r)))
+      (mW r (Cp s b t c) (copy_product_tame E Phi Ar m F h Ok s b t c s0 t0)))) ;
+# See the head of the file.
+Schema span_kept_first (o1 : (Forall (b b' c : Real) (o : Ok b c) -> Ok b' c)) (r : Real) (x : Vec) (p : S x) : S ((U r) x) :=
+  (span_keeps_map E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU (U r) ((fst gU) r)
+    (fn (s b t c : Real) (s0 : pos E s) (t0 : pos E t) (o : Ok b c) => transport Vec (v. S v) (Phi (Cp s (b -_R s *_R r) t c)) ((U r) (Phi (Cp s b t c)))
+    (first_shift_of_product E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU r s b t c s0 t0)
+      (span_of_product E Phi Ar m F h Ok s (b -_R s *_R r) t c s0 t0 (o1 b (b -_R s *_R r) c o))) x p) ;
+Schema span_kept_second (o2 : (Forall (b c c' : Real) (o : Ok b c) -> Ok b c')) (r : Real) (x : Vec) (p : S x) : S ((W r) x) :=
+  (span_keeps_map E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU (W r) ((fst gW) r)
+    (fn (s b t c : Real) (s0 : pos E s) (t0 : pos E t) (o : Ok b c) => transport Vec (v. S v) (Phi (Cp s b t (c -_R t *_R r))) ((W r) (Phi (Cp s b t c)))
+    (second_shift_of_product E n nq Phi Ar m F h em complete a Ok W gW mW U gU mU r s b t c s0 t0)
+      (span_of_product E Phi Ar m F h Ok s b t (c -_R t *_R r) s0 t0 (o2 b c (c -_R t *_R r) o))) x p) ;
+End ;
+End ;

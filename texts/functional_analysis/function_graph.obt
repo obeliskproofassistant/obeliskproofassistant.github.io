@@ -1,0 +1,201 @@
+# texts/functional_analysis/function_graph.obt
+# f(A) for an unbounded self-adjoint operator A and any continuous real function f, bounded or not, as a self-adjoint operator with a dense domain.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the operator g(A) of (2.49) to (2.55), for continuous
+# real g.
+#
+# How to read the names (P is the spectral family of A, D(c) = P(c) - P(-c) as in clipped_family.obt):
+#   FadesAway P         P(r) x tends to x for large r and to 0 for small r
+#   functionGraph P f   the graph of f(A): x has the value y if D(c) y = S D(c) x for each c >= 0 and each S that is f(A) up to the interval of c
+# Proved:
+# - window_near: D(c) x tends to x;
+# - function_graph_piece: S D(c) x is the value of f(A) at D(c) x, so the domain is dense (function_graph_dense);
+# - function_graph_selfadjoint: f(A) is self-adjoint;
+# - function_graph_of_identity: for f(r) = r the operator f(A) is A.
+#
+# [WHY] The notes define g(A) x by the integral of g with respect to the measures <x, P y>, on the x for which the integral of |g|^2 is finite. Here the pieces
+# D(c) y of the value are given, and the domain is the set of all x for which these are the pieces of some y. No measure is needed.
+use "clipped_family.obt";
+use "unbounded_spectral_sums.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+Schema doubled_squares_small (a b e u v : Scalar) (h : a <= e * e * u) (k : b <= e * e * v) : a + a + (b + b) <= e * e * (u + u + (v + v)) :=
+  (fle_eq K (a + a + (b + b)) (a + a + (b + b)) (e * e * u + e * e * u + (e * e * v + e * e * v)) (e * e * (u + u + (v + v))) (refl (a + a + (b + b)))
+    (calc e * e * u + e * e * u + (e * e * v + e * e * v) = e * e * (u + u + (v + v)) by algebra)
+    (fle_add_both K (a + a) (e * e * u + e * e * u) (b + b) (e * e * v + e * e * v) (fle_add_both K a (e * e * u) a (e * e * u) h h) (fle_add_both K b (e * e * v) b (e * e * v) k k))) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Fam := (Pi (r : Real) -> Operator E) ;
+
+# See the head of the file.
+# Example: the spectral family of each self-adjoint operator with a dense domain (graph_resolution of unbounded_spectral_sums.obt).
+# Counterexample: P(r) = 0 for all r.
+abbrevFm FadesAway (P : Fam) := Both (FadesAtEach E (familyRest E P)) (FadesAtEach E (familyMirror E P)) ;
+Schema window_near (P : Fam) (v : FadesAway E P) (x : Vec) (e : Real) (e0 : pos E e) : (Exists (c : Real) * Both (0_R <=_R c) (Forall (b : Real) (l : c <=_R b) -> dsq E x ((windowOf E P b) x) <=_R e)) :=
+  proof
+    let q := (quarterReal E e)
+    have q0 : pos E q by fquarter_pos Reals e e0
+    obtain r where h1 by (fst v) x q q0
+    obtain r' where h2 by (snd v) x q q0
+    let m := (fmax Reals r r')
+    let c := (fmax Reals 0_R m)
+    show (Exists (c : Real) * Both (0_R <=_R c) (Forall (b : Real) (l : c <=_R b) -> dsq E x ((windowOf E P b) x) <=_R e)) by
+      exists_intro (c. Both (0_R <=_R c) (Forall (b : Real) (l : c <=_R b) -> dsq E x ((windowOf E P b) x) <=_R e)) c
+        (both (0_R <=_R c) (Forall (b : Real) (l : c <=_R b) -> dsq E x ((windowOf E P b) x) <=_R e) (fle_max_left Reals 0_R m)
+          (fn (b : Real) (l : c <=_R b) =>
+            proof
+              have mb : m <=_R b by fle_trans Reals m c b (fle_max_right Reals 0_R m) l
+              show dsq E x ((windowOf E P b) x) <=_R e by near_its_step E P (gneg R b) b x e (h1 b (below_first E r r' b mb)) (h2 b (below_second E r r' b mb))
+            qed))
+  qed ;
+# <x, v> = <y, u> if there are x' near x and y' near y with <x', v> = <y', u>
+Schema products_from_near (x y u v : Vec) (h : (Forall (e : Real) (e0 : pos E e) -> (Exists (x' y' : Vec) * Both (inner x' v =_C inner y' u) (Both (dsq E x x' <=_R e *_R e) (dsq E y y' <=_R e *_R e))))) : inner x v =_C inner y u :=
+  proof
+    let a := (sqnorm v)
+    let b := (sqnorm u)
+    let q := (a +_R a +_R (b +_R b))
+    have a0 : 0_R <=_R a by square_nonneg E v
+    have b0 : 0_R <=_R b by square_nonneg E u
+    have q0 : 0_R <=_R q by fadd_nonneg Reals (a +_R a) (b +_R b) (fadd_nonneg Reals a a a0 a0) (fadd_nonneg Reals b b b0 b0)
+    show inner x v =_C inner y u by products_equal E x v y u (zero_of_small_squares Reals (sqabs (inner x v -_C inner y u)) q (modulus_nonneg E (inner x v -_C inner y u)) q0 (fn (e : Real) (e0 : pos E e) =>
+      proof
+        obtain (x' : Vec) where h1 by h e e0
+        obtain (y' : Vec) where h2 by h1
+        let i := (inner (vsub E x x') v)
+        let j := (inner (vsub E y' y) u)
+        have s : i +_C j =_C inner x v -_C inner y u by
+          (calc inner (vsub E x x') v +_C inner (vsub E y' y) u =_C inner x v -_C inner x' v +_C inner (vsub E y' y) u by inner_sub_left E x x' v =_C inner x v -_C inner x' v +_C (inner y' u -_C inner y u) by inner_sub_left E y' y u
+            =_C inner x v -_C inner y' u +_C (inner y' u -_C inner y u) by fst h2 =_C inner x v -_C inner y u by algebra)
+        have si : sqabs i <=_R e *_R e *_R a by fle_trans Reals (sqabs i) (dsq E x x' *_R a) (e *_R e *_R a) (cauchy_schwarz E (vsub E x x') v) (factor_le Reals (dsq E x x') (e *_R e) a a0 (fst (snd h2)))
+        have sj : sqabs j <=_R e *_R e *_R b by fle_trans Reals (sqabs j) (dsq E y' y *_R b) (e *_R e *_R b) (cauchy_schwarz E (vsub E y' y) u) (factor_le Reals (dsq E y' y) (e *_R e) b b0 (dsq_near_flip E y y' (e *_R e) (snd (snd h2))))
+        show sqabs (inner x v -_C inner y u) <=_R e *_R e *_R q by transport Complex (z. sqabs z <=_R e *_R e *_R q) (i +_C j) (inner x v -_C inner y u) s
+          (fle_trans Reals (sqabs (i +_C j)) (sqabs i +_R sqabs i +_R (sqabs j +_R sqabs j)) (e *_R e *_R q) (modulus_of_sum_le E i j) (doubled_squares_small Reals (sqabs i) (sqabs j) e a b si sj))
+      qed))
+  qed ;
+
+# with D a projection and S symmetric: D z = S D u and D y = S D x give <D x, z> = <D y, u>
+Schema moved_across (D S : Op) (sD : SymmetricOperator E D) (tD : (Forall (x : Vec) -> D (D x) = D x)) (sS : SymmetricOperator E S) (x y u z : Vec) (g : D y = S (D x)) (k : D z = S (D u)) : inner (D x) z =_C inner (D y) u :=
+  proof
+    have a : inner (D x) z =_C inner (D x) (S (D u)) by eq_trans Complex (inner (D x) z) (inner (D x) (D z)) (inner (D x) (S (D u))) (eq_trans Complex (inner (D x) z) (inner (D (D x)) z) (inner (D x) (D z)) (eq_map Vec Complex (v. inner v z) (D x) (D (D x)) (eq_sym Vec (D (D x)) (D x) (tD x))) ((sD (D x)) z))
+      (eq_map Vec Complex (v. inner (D x) v) (D z) (S (D u)) k)
+    have b : inner (D y) u =_C inner (S (D x)) (D u) by eq_trans Complex (inner (D y) u) (inner (D y) (D u)) (inner (S (D x)) (D u)) (eq_trans Complex (inner (D y) u) (inner (D (D y)) u) (inner (D y) (D u)) (eq_map Vec Complex (v. inner v u) (D y) (D (D y)) (eq_sym Vec (D (D y)) (D y) (tD y))) ((sD (D y)) u))
+      (eq_map Vec Complex (v. inner v (D u)) (D y) (S (D x)) g)
+    show inner (D x) z =_C inner (D y) u by eq_trans Complex (inner (D x) z) (inner (D x) (S (D u))) (inner (D y) u) a
+      (eq_trans Complex (inner (D x) (S (D u))) (inner (S (D x)) (D u)) (inner (D y) u) (eq_sym Complex (inner (S (D x)) (D u)) (inner (D x) (S (D u))) ((sS (D x)) (D u))) (eq_sym Complex (inner (D y) u) (inner (S (D x)) (D u)) b))
+  qed ;
+# <x, S D u> = <w, D u> for all u gives D w = S D x
+Schema adjoint_piece (D S : Op) (sD : SymmetricOperator E D) (sS : SymmetricOperator E S) (co : (Forall (x : Vec) -> D (S x) = S (D x))) (x w : Vec) (a : (Forall (u : Vec) -> inner x (S (D u)) =_C inner w (D u))) : D w = S (D x) :=
+  (equal_from_products E (D w) (S (D x)) (fn (u : Vec) =>
+    eq_trans Complex (inner (D w) u) (inner w (D u)) (inner (S (D x)) u) ((sD w) u)
+      (eq_trans Complex (inner w (D u)) (inner x (S (D u))) (inner (S (D x)) u) (eq_sym Complex (inner x (S (D u))) (inner w (D u)) (a u))
+        (eq_trans Complex (inner x (S (D u))) (inner (S x) (D u)) (inner (S (D x)) u) (eq_sym Complex (inner (S x) (D u)) (inner x (S (D u))) ((sS x) (D u)))
+          (eq_trans Complex (inner (S x) (D u)) (inner (D (S x)) u) (inner (S (D x)) u) (eq_sym Complex (inner (D (S x)) u) (inner (S x) (D u)) ((sD (S x)) u)) (eq_map Vec Complex (v. inner v u) (D (S x)) (S (D x)) (co x))))))) ;
+
+# See the head of the file.
+# Example: A(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on l^2 and f(r) = r^2: x has the value (x1, 4 x2, 9 x3, ...) if this is in l^2.
+# Counterexample: the same A and f with x = (1, 1/4, 1/9, ...): the value would be (1, 1, 1, ...), so x has none.
+abbrevTerm functionGraph (P : Fam) (f : (Pi (r : Real) -> Real)) : Relation E :=
+  (fn (x y : Vec) => (Forall (c : Real) (c0 : 0_R <=_R c) (S : Op) (i : IsFunctionOf E P f c S) -> (windowOf E P c) y = S ((windowOf E P c) x))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+
+# one operator is f(A) up to the interval of b, one up to that of c: they agree on the vectors of both windows
+Schema pieces_agree_on_both (b c : Real) (b0 : 0_R <=_R b) (c0 : 0_R <=_R c) (S T : Op) (i : IsFunctionOf E P f b S) (j : IsFunctionOf E P f c T) (x : Vec) (wb : (windowOf E P b) x = x) (wc : (windowOf E P c) x = x) : S x = T x :=
+  (or_elim (b <=_R c) (c <=_R b) (S x = T x)
+    (l. pieces_agree em E P p b b0 f sup uc S T i (shorter_interval E P f b c l T j) x wb)
+    (l. pieces_agree em E P p c c0 f sup uc S T (shorter_interval E P f c b l S i) j x wc)
+    (fle_total Reals b c)) ;
+Schema windows_commute (b c : Real) (b0 : 0_R <=_R b) (x : Vec) : (windowOf E P b) ((windowOf E P c) x) = (windowOf E P c) ((windowOf E P b) x) :=
+  ((step_commutes E (windowOf E P b) (window_symmetric E P p b b0) P (fn (r : Real) (x : Vec) => window_commutes E P p b b0 r x) (gneg R c) c) x) ;
+# f(A) has the value S D(b) x at D(b) x
+Schema function_graph_piece (b : Real) (b0 : 0_R <=_R b) (S : Op) (i : IsFunctionOf E P f b S) (x : Vec) : (functionGraph E P f) ((windowOf E P b) x) (S ((windowOf E P b) x)) :=
+  (fn (c : Real) (c0 : 0_R <=_R c) (T : Op) (j : IsFunctionOf E P f c T) =>
+    proof
+      let D := (windowOf E P b)
+      let H := (windowOf E P c)
+      let w := (H (D x))
+      have wc : H w = w by window_twice E P p c c0 (D x)
+      have wb : D w = w by eq_trans Vec (D (H (D x))) (H (D (D x))) (H (D x)) (windows_commute em E sup P p f uc b c b0 (D x)) (eq_map Vec Vec (v. H v) (D (D x)) (D x) (window_twice E P p b b0 x))
+      show H (S (D x)) = T w by eq_trans Vec (H (S (D x))) (S w) (T w) (eq_sym Vec (S w) (H (S (D x))) ((step_commutes E S (fst (fst i)) P (snd (fst i)) (gneg R c) c) (D x)))
+        (pieces_agree_on_both em E sup P p f uc b c b0 c0 S T i j w wb wc)
+    qed) ;
+
+Section (h : (Forall (c : Real) -> IsEvenlyContinuous E f c)) (nc : NestedComplete E) (v : FadesAway E P) ;
+let G := (functionGraph E P f) ;
+Schema function_graph_dense : DenseDomain E G :=
+  (fn (x : Vec) (e : Real) (e0 : pos E e) =>
+    proof
+      obtain c where hc by window_near E P v x e e0
+      obtain (S : Op) where i by function_piece_exists em E sup P p f h uc nc c (fst hc)
+      let y := ((windowOf E P c) x)
+      show (Exists (y : Vec) * Both ((DomainOf E G) y) (dsq E y x <=_R e)) by exists_intro (y. Both ((DomainOf E G) y) (dsq E y x <=_R e)) y
+        (both ((DomainOf E G) y) (dsq E y x <=_R e) (exists_intro (z. G y z) (S y) (function_graph_piece em E sup P p f uc c (fst hc) S i x)) (dsq_near_flip E x y e ((snd hc) c (fle_refl Reals c))))
+    qed) ;
+Schema function_graph_symmetric : SymmetricGraph E G :=
+  (fn (x y : Vec) (g : G x y) (u z : Vec) (k : G u z) => products_from_near E x y u z (fn (e : Real) (e0 : pos E e) =>
+    proof
+      have ee : pos E (e *_R e) by fmul_pos Reals e e e0 e0
+      obtain c1 where h1 by window_near E P v x (e *_R e) ee
+      obtain c2 where h2 by window_near E P v y (e *_R e) ee
+      let c := (fmax Reals c1 c2)
+      have l1 : c1 <=_R c by fle_max_left Reals c1 c2
+      have c0 : 0_R <=_R c by fle_trans Reals 0_R c1 c (fst h1) l1
+      let D := (windowOf E P c)
+      obtain (S : Op) where i by function_piece_exists em E sup P p f h uc nc c c0
+      have a : inner (D x) z =_C inner (D y) u by
+        moved_across E D S (window_symmetric E P p c c0) (fn (x : Vec) => window_twice E P p c c0 x) (fst (fst i)) x y u z (g c c0 S i) (k c c0 S i)
+      show (Exists (x' y' : Vec) * Both (inner x' z =_C inner y' u) (Both (dsq E x x' <=_R e *_R e) (dsq E y y' <=_R e *_R e))) by
+        exists_intro (x'. (Exists (y' : Vec) * Both (inner x' z =_C inner y' u) (Both (dsq E x x' <=_R e *_R e) (dsq E y y' <=_R e *_R e)))) (D x)
+          (exists_intro (y'. Both (inner (D x) z =_C inner y' u) (Both (dsq E x (D x) <=_R e *_R e) (dsq E y y' <=_R e *_R e))) (D y)
+            (both (inner (D x) z =_C inner (D y) u) (Both (dsq E x (D x) <=_R e *_R e) (dsq E y (D y) <=_R e *_R e)) a
+              (both (dsq E x (D x) <=_R e *_R e) (dsq E y (D y) <=_R e *_R e) ((snd h1) c l1) ((snd h2) c (fle_max_right Reals c1 c2)))))
+    qed)) ;
+Schema function_graph_adjoint (x w : Vec) (a : (AdjointGraph E G) x w) : G x w :=
+  (fn (c : Real) (c0 : 0_R <=_R c) (S : Op) (i : IsFunctionOf E P f c S) => adjoint_piece E (windowOf E P c) S (window_symmetric E P p c c0) (fst (fst i)) (fn (x : Vec) => piece_keeps_window em E P p c c0 f S i x) x w
+    (fn (u : Vec) => a ((windowOf E P c) u) (S ((windowOf E P c) u)) (function_graph_piece em E sup P p f uc c c0 S i u))) ;
+Schema function_graph_selfadjoint : SelfAdjointGraph E G :=
+  (both (SymmetricGraph E G) (Forall (w v : Vec) (a : (AdjointGraph E G) w v) -> G w v) (function_graph_symmetric em E sup P p f uc h nc v) (fn (x w : Vec) (a : (AdjointGraph E G) x w) => function_graph_adjoint em E sup P p f uc h nc v x w a)) ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# the identity is uniformly continuous
+Schema identity_evenly_continuous (c : Real) : IsEvenlyContinuous E (fn (r : Real) => r) c :=
+  (fn (e : Real) (e0 : pos E e) => exists_intro (d. Both (pos E d) (Forall (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R d) (l : b -_R a <=_R d) -> fabs Reals (a -_R b) <=_R e)) e
+    (both (pos E e) (Forall (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R e) (l : b -_R a <=_R e) -> fabs Reals (a -_R b) <=_R e) e0
+      (fn (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R e) (l : b -_R a <=_R e) =>
+        fabs_le Reals (a -_R b) e k (fle_eq Reals (b -_R a) (-_R (a -_R b)) e e (calc b -_R a =_R -_R (a -_R b) by algebra) (refl e) l)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (A : Relation E) (sa : SelfAdjointGraph E A) (o : DenseDomain E A) (f : IsSpectralFamilyOf E A P) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let p := (fst (fst f)) ;
+let id := (fn (r : Real) => r) ;
+Schema graph_value_within (c : Real) (c0 : 0_R <=_R c) (x z : Vec) (g : A x z) : HasValueWithin em E P p c c0 id x z :=
+  (fn (e : Real) (e0 : pos E e) => exists_intro (d. Both (pos E d) (Forall (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R d) (o : IsWithinOne Reals c a) -> sqnorm (stepError E P r s a x z) <=_R e *_R e *_R sqnorm ((stepOf E P r s) x))) e
+    (both (pos E e) (Forall (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R e) (o : IsWithinOne Reals c a) -> sqnorm (stepError E P r s a x z) <=_R e *_R e *_R sqnorm ((stepOf E P r s) x)) e0
+      (fn (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R e) (w : IsWithinOne Reals c a) => graph_step_small E A (fst sa) (selfadjoint_graph_linear E A sa) o P f r s a e i j m e0 x z g))) ;
+Schema value_in_identity_graph (x z : Vec) (g : A x z) : (functionGraph E P id) x z :=
+  (fn (c : Real) (c0 : 0_R <=_R c) (S : Op) (i : IsFunctionOf E P id c S) =>
+    proof
+      let D := (windowOf E P c)
+      let y := (D x)
+      have w : D y = y by window_twice E P p c c0 x
+      have a : A y (D z) by (projection_step_keeps_graph E A (selfadjoint_graph_linear E A sa) P (fst (snd f)) (gneg R c) c) x z g
+      show D z = S y by one_value_on_window em E P p c c0 id sup uc y (D z) (S y) w (window_twice E P p c c0 z) (piece_in_window em E P p c c0 id S i y w)
+        (graph_value_within em E sup P uc A sa o f c c0 y (D z) a) (function_has_value em E P p c c0 id S i y)
+    qed) ;
+# For f(r) = r the operator f(A) is A.
+Schema function_graph_of_identity (nc : NestedComplete E) (v : FadesAway E P) (x z : Vec) : Both (Forall (a : A x z) -> (functionGraph E P id) x z) (Forall (a : (functionGraph E P id) x z) -> A x z) :=
+  (both (Forall (a : A x z) -> (functionGraph E P id) x z) (Forall (a : (functionGraph E P id) x z) -> A x z) (fn (a : A x z) => (value_in_identity_graph em E sup P uc A sa o f x z a))
+    (fn (a : (functionGraph E P id) x z) => (snd sa) x z (fn (u w : Vec) (g : A u w) =>
+      (function_graph_symmetric em E sup P p id uc (fn (c : Real) => identity_evenly_continuous E c) nc v) x z a u w (value_in_identity_graph em E sup P uc A sa o f u w g)))) ;
+End ;

@@ -1,0 +1,172 @@
+# texts/functional_analysis/plane_calculus_unique.obt
+# There is only one functional calculus on the plane for two given functional calculi of the coordinates.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): a step to the second statement of Proposition 2.42.
+#
+# How to read the names (Psi gives an operator for each function h of the plane):
+#   levelCalculus Psi h    k -> Psi (k(h(s, t))), for a fixed h: an assignment for functions of one variable
+# Proved:
+# - level_is_calculus: this is the functional calculus of the symmetric operator Psi h, for bounded h;
+# - agrees_after: if two plane calculi agree at h, they agree at each k(h);
+# - plane_calculus_unique: two plane calculi with the same coordinates agree at each bounded Borel function of the plane.
+#
+# [WHY] The functions h with "both calculi agree at k(h) for each bounded continuous k" are a class as in the definition of IsPlaneFunction. For h + q, cut h and q off at n, add, apply k, and let n grow.
+# No theorem of Stone and Weierstrass is used: agrees_after comes from the uniqueness of the calculus of one operator.
+use "plane_calculus.obt";
+use "calculus_exists.obt";
+
+Section (E : InnerProductSpace) (Psi : (Pi (h : (Pi (s t : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let PlaneFun := (Pi (s t : Real) -> Real) ;
+let Assign := (Pi (g : RealFun) -> Op) ;
+let PlaneAssign := (Pi (h : PlaneFun) -> Op) ;
+# See the head of the file.
+# Example: E = C, (Psi h) x = h(2, 3) x and h(s, t) = s t: k -> (x -> k(6) x).
+abbrevTerm levelCalculus (h : PlaneFun) : Assign := (fn (k : RealFun) => Psi (fn (s t : Real) => k ((h s) t))) ;
+Section (o : PlaneOperations E Psi) (b : PlaneBounds E Psi) (l : PlaneLimits E Psi) (h : PlaneFun) (c : Real) (hh : IsBoundedPlane E h c) ;
+let L := (levelCalculus E Psi h) ;
+let on k := (fn (s t : Real) => k ((h s) t)) ;
+Schema level_bounded (k : RealFun) (m : Real) (hk : IsBoundedBorel E k m) : IsBoundedPlane E (on k) m :=
+  (both (IsPlaneFunction E (on k)) (Forall (s t : Real) -> fabs Reals (k ((h s) t)) <=_R m) (borel_of_plane E k (fst hk) h (fst hh)) (fn (s t : Real) => (snd hk) ((h s) t))) ;
+let up k m hk := (level_bounded E Psi o b l h c hh k m hk) ;
+Schema level_operations : RespectsOperations E L :=
+  (both (Both (Forall (w g : RealFun) (m n : Real) (hw : IsBoundedBorel E w m) (hg : IsBoundedBorel E g n) (x : Vec) -> (L (fn (r : Real) => w r +_R g r)) x = (L w) x + (L g) x) (Forall (w : RealFun) (m d : Real) (hw : IsBoundedBorel E w m) (x : Vec) -> (L (fn (r : Real) => d *_R w r)) x = complex d \Scaling (L w) x)) (Both (Forall (w g : RealFun) (m n : Real) (hw : IsBoundedBorel E w m) (hg : IsBoundedBorel E g n) (x : Vec) -> (L (fn (r : Real) => w r *_R g r)) x = (L w) ((L g) x)) (Both (Forall (x : Vec) -> (L (fn (r : Real) => 1_R)) x = x) (Forall (w : RealFun) (m : Real) (hw : IsBoundedBorel E w m) -> SymmetricOperator E (L w)))) 
+    (both (Forall (w g : RealFun) (m n : Real) (hw : IsBoundedBorel E w m) (hg : IsBoundedBorel E g n) (x : Vec) -> (L (fn (r : Real) => w r +_R g r)) x = (L w) x + (L g) x) (Forall (w : RealFun) (m d : Real) (hw : IsBoundedBorel E w m) (x : Vec) -> (L (fn (r : Real) => d *_R w r)) x = complex d \Scaling (L w) x) 
+      (fn (w g : RealFun) (m n : Real) (hw : IsBoundedBorel E w m) (hg : IsBoundedBorel E g n) (x : Vec) => (fst (fst o)) (on w) (on g) m n (up w m hw) (up g n hg) x) 
+      (fn (w : RealFun) (m d : Real) (hw : IsBoundedBorel E w m) (x : Vec) => (snd (fst o)) (on w) m d (up w m hw) x)) 
+    (both (Forall (w g : RealFun) (m n : Real) (hw : IsBoundedBorel E w m) (hg : IsBoundedBorel E g n) (x : Vec) -> (L (fn (r : Real) => w r *_R g r)) x = (L w) ((L g) x)) (Both (Forall (x : Vec) -> (L (fn (r : Real) => 1_R)) x = x) (Forall (w : RealFun) (m : Real) (hw : IsBoundedBorel E w m) -> SymmetricOperator E (L w))) 
+      (fn (w g : RealFun) (m n : Real) (hw : IsBoundedBorel E w m) (hg : IsBoundedBorel E g n) (x : Vec) => (fst (snd o)) (on w) (on g) m n (up w m hw) (up g n hg) x) (both (Forall (x : Vec) -> (L (fn (r : Real) => 1_R)) x = x) (Forall (w : RealFun) (m : Real) (hw : IsBoundedBorel E w m) -> SymmetricOperator E (L w)) (fst (snd (snd o))) 
+      (fn (w : RealFun) (m : Real) (hw : IsBoundedBorel E w m) => (snd (snd (snd o))) (on w) m (up w m hw))))) ;
+Schema level_bounds : KeepsBounds E L := (fn (k : RealFun) (m : Real) (hk : IsBoundedBorel E k m) (x : Vec) => b (on k) m (up k m hk) x) ;
+Schema level_limits : KeepsPointLimits E L :=
+  (fn (F : (Pi (n : Nat) -> RealFun)) (k : RealFun) (m : Real) (hF : (Forall (n : Nat) -> IsBoundedBorel E (F n) m)) (w : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (F n) r) (k r))) (x : Vec) (e : Real) (e0 : pos E e) =>
+    l (fn (n : Nat) => on (F n)) (on k) m (fn (n : Nat) => up (F n) m (hF n)) (fn (s t : Real) => w ((h s) t)) x e e0) ;
+Section (A : Op) (a : (Forall (x : Vec) -> (Psi h) x = A x)) ;
+Schema level_tends : TendsToOperator E (GraphOf E A) L :=
+  (fn (k : (Pi (n : Nat) -> RealFun)) (m : (Pi (n : Nat) -> Real)) (hk : (Forall (n : Nat) -> IsBoundedBorel E (k n) (m n))) (q : (Forall (n : Nat) (r : Real) -> fabs Reals ((k n) r) <=_R fabs Reals r))
+    (w : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (k n) r) r)) (x z : Vec) (v : A x = z) (e : Real) (e0 : pos E e) =>
+    proof
+      have p : (Forall (n : Nat) -> IsBoundedPlane E (on (k n)) c) by (fn (n : Nat) => both (IsPlaneFunction E (on (k n))) (Forall (s t : Real) -> fabs Reals ((k n) ((h s) t)) <=_R c) (borel_of_plane E (k n) (fst (hk n)) h (fst hh))
+        (fn (s t : Real) => fle_trans Reals (fabs Reals ((k n) ((h s) t))) (fabs Reals ((h s) t)) c (q n ((h s) t)) ((snd hh) s t)))
+      have y : Eventually (n. dsq E ((Psi (on (k n))) x) ((Psi h) x) <=_R e) by l (fn (n : Nat) => on (k n)) h c p (fn (s t : Real) => w ((h s) t)) x e e0
+      show Eventually (n. dsq E ((Psi (on (k n))) x) z <=_R e) by transport Vec (v. Eventually (n. dsq E ((Psi (on (k n))) x) v <=_R e)) ((Psi h) x) z (eq_trans Vec ((Psi h) x) (A x) z (a x) v) y
+    qed) ;
+# See the head of the file.
+Schema level_is_calculus : IsCalculusOf E (GraphOf E A) L :=
+  (both (Both (RespectsOperations E L) (KeepsBounds E L)) (Both (TendsToOperator E (GraphOf E A) L) (KeepsPointLimits E L)) (both (RespectsOperations E L) (KeepsBounds E L) (level_operations E Psi o b l h c hh) (level_bounds E Psi o b l h c hh))
+    (both (TendsToOperator E (GraphOf E A) L) (KeepsPointLimits E L) (level_tends E Psi o b l h c hh A a) (level_limits E Psi o b l h c hh))) ;
+End ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i)
+  (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let PlaneFun := (Pi (s t : Real) -> Real) ;
+let Assign := (Pi (g : RealFun) -> Op) ;
+let PlaneAssign := (Pi (h : PlaneFun) -> Op) ;
+Section (uf : UniqueChoice (Sigma (x : Vec) * RealFun) Real) (ug : UniqueChoice (Sigma (g : RealFun) * Vec) Vec) (PA PB PA' PB' : Assign) (Psi Psi' : PlaneAssign) (c : IsPlaneCalculus E PA PB Psi) (c' : IsPlaneCalculus E PA' PB' Psi') ;
+let o := (fst (fst c)) ;
+let l := (fst (snd c)) ;
+let o' := (fst (fst c')) ;
+let l' := (fst (snd c')) ;
+let Agrees h := (Forall (x : Vec) -> (Psi h) x = (Psi' h) x) ;
+let cut := (fn (n : Nat) => (fn (r : Real) => clip Reals (fnat Reals n) r)) ;
+# See the head of the file.
+Schema agrees_after (h : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) (a : Agrees h) (k : RealFun) (n : Real) (hk : IsBoundedBorel E k n) : Agrees (fn (s t : Real) => k ((h s) t)) :=
+  (fn (x : Vec) => two_calculi_agree em E hs i u uc un ur cc uf ug (Psi' h) ((snd (snd (snd o'))) h m hh) (levelCalculus E Psi h) (levelCalculus E Psi' h)
+    (level_is_calculus E Psi o (snd (fst c)) l h m hh (Psi' h) a) (level_is_calculus E Psi' o' (snd (fst c')) l' h m hh (Psi' h) (fn (x : Vec) => refl ((Psi' h) x))) k n hk x) ;
+Schema agrees_limit (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (m : Real) (hF : (Forall (n : Nat) -> IsBoundedPlane E (F n) m)) (w : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t))) (a : (Forall (n : Nat) -> Agrees (F n))) : Agrees h :=
+  (fn (x : Vec) => one_limit E (fn (n : Nat) => (Psi (F n)) x) ((Psi h) x) ((Psi' h) x) (l F h m hF w x) (fn (e : Real) (e0 : pos E e) =>
+    eventually_map (n. dsq E ((Psi' (F n)) x) ((Psi' h) x) <=_R e) (n. dsq E ((Psi (F n)) x) ((Psi' h) x) <=_R e) (n. d. transport Vec (v. dsq E v ((Psi' h) x) <=_R e) ((Psi' (F n)) x) ((Psi (F n)) x) (eq_sym Vec ((Psi (F n)) x) ((Psi' (F n)) x) (a n x)) d) (l' F h m hF w x e e0))) ;
+let All h := (Both (IsPlaneFunction E h) (Forall (k : RealFun) (kk : IsBoundedContinuous E k) -> Agrees (fn (s t : Real) => k ((h s) t)))) ;
+Schema all_intro (h : PlaneFun) (p : IsPlaneFunction E h) (a : (Forall (k : RealFun) (kk : IsBoundedContinuous E k) -> Agrees (fn (s t : Real) => k ((h s) t)))) : All h := (both (IsPlaneFunction E h) (Forall (k : RealFun) (kk : IsBoundedContinuous E k) -> Agrees (fn (s t : Real) => k ((h s) t))) p a) ;
+Schema composed_bounded (h : PlaneFun) (p : IsPlaneFunction E h) (k : RealFun) (m : Real) (hk : IsBoundedBorel E k m) : IsBoundedPlane E (fn (s t : Real) => k ((h s) t)) m :=
+  (both (IsPlaneFunction E (fn (s t : Real) => k ((h s) t))) (Forall (s t : Real) -> fabs Reals (k ((h s) t)) <=_R m) (borel_of_plane E k (fst hk) h p) (fn (s t : Real) => (snd hk) ((h s) t))) ;
+Schema agrees_sum (h q : PlaneFun) (m n : Real) (hC : IsBoundedPlane E h m) (qC : IsBoundedPlane E q n) (aC : Agrees h) (bC : Agrees q) : Agrees (fn (s t : Real) => (h s) t +_R (q s) t) :=
+  (fn (x : Vec) => (eq_trans Vec ((Psi (fn (s t : Real) => (h s) t +_R (q s) t)) x) ((Psi h) x + (Psi q) x) ((Psi' (fn (s t : Real) => (h s) t +_R (q s) t)) x) ((fst (fst o)) h q m n hC qC x)
+        (eq_trans Vec ((Psi h) x + (Psi q) x) ((Psi' h) x + (Psi' q) x) ((Psi' (fn (s t : Real) => (h s) t +_R (q s) t)) x) (eq_map2 Vec Vec Vec (v. w. v + w) ((Psi h) x) ((Psi' h) x) ((Psi q) x) ((Psi' q) x) (aC x) (bC x))
+          (eq_sym Vec ((Psi' (fn (s t : Real) => (h s) t +_R (q s) t)) x) ((Psi' h) x + (Psi' q) x) ((fst (fst o')) h q m n hC qC x))))) ;
+Schema after_sum_agrees (h q : PlaneFun) (m n : Real) (hC : IsBoundedPlane E h m) (qC : IsBoundedPlane E q n) (aC : Agrees h) (bC : Agrees q) (k : RealFun) (r : Real) (hk : IsBoundedBorel E k r) : Agrees (fn (s t : Real) => k ((h s) t +_R (q s) t)) :=
+  (agrees_after em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (s t : Real) => (h s) t +_R (q s) t) (m +_R n) (bounded_plane_sum E h q m n hC qC) (agrees_sum em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' h q m n hC qC aC bC) k r hk) ;
+Schema after_sum_bounded (h q : PlaneFun) (m n : Real) (hC : IsBoundedPlane E h m) (qC : IsBoundedPlane E q n) (k : RealFun) (r : Real) (hk : IsBoundedBorel E k r) : IsBoundedPlane E (fn (s t : Real) => k ((h s) t +_R (q s) t)) r :=
+  (composed_bounded em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (s t : Real) => (h s) t +_R (q s) t) (plane_sum E h q (fst hC) (fst qC)) k r hk) ;
+Schema limit_sum_agrees (H G : (Pi (n : Nat) -> PlaneFun)) (h q : PlaneFun) (m : (Pi (n : Nat) -> Real)) (hC : (Forall (n : Nat) -> IsBoundedPlane E (H n) (m n))) (qC : (Forall (n : Nat) -> IsBoundedPlane E (G n) (m n))) (aC : (Forall (n : Nat) -> Agrees (H n))) (bC : (Forall (n : Nat) -> Agrees (G n)))
+    (v : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((H n) s) t) ((h s) t))) (w : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((G n) s) t) ((q s) t))) (k : RealFun) (kk : IsBoundedContinuous E k) : Agrees (fn (s t : Real) => k ((h s) t +_R (q s) t)) :=
+  (exists_elim (r. hk. agrees_limit em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (n : Nat) => (fn (s t : Real) => k (((H n) s) t +_R ((G n) s) t))) (fn (s t : Real) => k ((h s) t +_R (q s) t)) r
+        (fn (n : Nat) => after_sum_bounded em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (H n) (G n) (m n) (m n) (hC n) (qC n) k r hk)
+        (fn (s t : Real) => tends_through E k kk (fn (n : Nat) => ((H n) s) t +_R ((G n) s) t) ((h s) t +_R (q s) t) (tends_sum Reals (fn (n : Nat) => ((H n) s) t) (fn (n : Nat) => ((G n) s) t) ((h s) t) ((q s) t) (v s t) (w s t)))
+        (fn (n : Nat) => after_sum_agrees em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (H n) (G n) (m n) (m n) (hC n) (qC n) (aC n) (bC n) k r hk))
+      (continuous_borel_bound E k kk)) ;
+Schema cuts_sum_agrees (K : (Pi (n : Nat) -> RealFun)) (m : (Pi (n : Nat) -> Real)) (kb : (Forall (n : Nat) -> IsBoundedBorel E (K n) (m n))) (kc : (Forall (n : Nat) -> IsBoundedContinuous E (K n))) (kt : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (K n) r) r))
+    (h q : PlaneFun) (a : All h) (b : All q) (k : RealFun) (kk : IsBoundedContinuous E k) : Agrees (fn (s t : Real) => k ((h s) t +_R (q s) t)) :=
+  (limit_sum_agrees em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (n : Nat) => (fn (s t : Real) => (K n) ((h s) t))) (fn (n : Nat) => (fn (s t : Real) => (K n) ((q s) t))) h q m
+      (fn (n : Nat) => composed_bounded em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' h (fst a) (K n) (m n) (kb n)) (fn (n : Nat) => composed_bounded em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' q (fst b) (K n) (m n) (kb n)) (fn (n : Nat) => (snd a) (K n) (kc n)) (fn (n : Nat) => (snd b) (K n) (kc n))
+      (fn (s t : Real) => kt ((h s) t)) (fn (s t : Real) => kt ((q s) t)) k kk) ;
+Schema all_sum (h q : PlaneFun) (a : All h) (b : All q) : All (fn (s t : Real) => (h s) t +_R (q s) t) :=
+  (all_intro em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (s t : Real) => (h s) t +_R (q s) t) (plane_sum E h q (fst a) (fst b))
+    (fn (k : RealFun) (kk : IsBoundedContinuous E k) => cuts_sum_agrees em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' cut (fn (n : Nat) => fnat Reals n) (fn (n : Nat) => number_cut_borel em E (fst hs) n) (fn (n : Nat) => cut_identity_continuous E (fnat Reals n) (fnat_nonneg Reals n)) (fn (r : Real) => cuts_tend em E (fst hs) r) h q a b k kk)) ;
+Schema agrees_product (h q : PlaneFun) (m n : Real) (hC : IsBoundedPlane E h m) (qC : IsBoundedPlane E q n) (aC : Agrees h) (bC : Agrees q) : Agrees (fn (s t : Real) => (h s) t *_R (q s) t) :=
+  (fn (x : Vec) => (eq_trans Vec ((Psi (fn (s t : Real) => (h s) t *_R (q s) t)) x) ((Psi h) ((Psi q) x)) ((Psi' (fn (s t : Real) => (h s) t *_R (q s) t)) x) ((fst (snd o)) h q m n hC qC x)
+        (eq_trans Vec ((Psi h) ((Psi q) x)) ((Psi' h) ((Psi' q) x)) ((Psi' (fn (s t : Real) => (h s) t *_R (q s) t)) x) (eq_trans Vec ((Psi h) ((Psi q) x)) ((Psi' h) ((Psi q) x)) ((Psi' h) ((Psi' q) x)) (aC ((Psi q) x)) (eq_map Vec Vec (v. (Psi' h) v) ((Psi q) x) ((Psi' q) x) (bC x)))
+          (eq_sym Vec ((Psi' (fn (s t : Real) => (h s) t *_R (q s) t)) x) ((Psi' h) ((Psi' q) x)) ((fst (snd o')) h q m n hC qC x))))) ;
+Schema after_product_agrees (h q : PlaneFun) (m n : Real) (hC : IsBoundedPlane E h m) (qC : IsBoundedPlane E q n) (aC : Agrees h) (bC : Agrees q) (k : RealFun) (r : Real) (hk : IsBoundedBorel E k r) : Agrees (fn (s t : Real) => k ((h s) t *_R (q s) t)) :=
+  (agrees_after em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (s t : Real) => (h s) t *_R (q s) t) (m *_R n) (bounded_plane_product E h q m n hC qC) (agrees_product em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' h q m n hC qC aC bC) k r hk) ;
+Schema after_product_bounded (h q : PlaneFun) (m n : Real) (hC : IsBoundedPlane E h m) (qC : IsBoundedPlane E q n) (k : RealFun) (r : Real) (hk : IsBoundedBorel E k r) : IsBoundedPlane E (fn (s t : Real) => k ((h s) t *_R (q s) t)) r :=
+  (composed_bounded em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (s t : Real) => (h s) t *_R (q s) t) (plane_product E h q (fst hC) (fst qC)) k r hk) ;
+Schema limit_product_agrees (H G : (Pi (n : Nat) -> PlaneFun)) (h q : PlaneFun) (m : (Pi (n : Nat) -> Real)) (hC : (Forall (n : Nat) -> IsBoundedPlane E (H n) (m n))) (qC : (Forall (n : Nat) -> IsBoundedPlane E (G n) (m n))) (aC : (Forall (n : Nat) -> Agrees (H n))) (bC : (Forall (n : Nat) -> Agrees (G n)))
+    (v : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((H n) s) t) ((h s) t))) (w : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((G n) s) t) ((q s) t))) (k : RealFun) (kk : IsBoundedContinuous E k) : Agrees (fn (s t : Real) => k ((h s) t *_R (q s) t)) :=
+  (exists_elim (r. hk. agrees_limit em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (n : Nat) => (fn (s t : Real) => k (((H n) s) t *_R ((G n) s) t))) (fn (s t : Real) => k ((h s) t *_R (q s) t)) r
+        (fn (n : Nat) => after_product_bounded em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (H n) (G n) (m n) (m n) (hC n) (qC n) k r hk)
+        (fn (s t : Real) => tends_through E k kk (fn (n : Nat) => ((H n) s) t *_R ((G n) s) t) ((h s) t *_R (q s) t) (tends_product Reals (fn (n : Nat) => ((H n) s) t) (fn (n : Nat) => ((G n) s) t) ((h s) t) ((q s) t) (v s t) (w s t)))
+        (fn (n : Nat) => after_product_agrees em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (H n) (G n) (m n) (m n) (hC n) (qC n) (aC n) (bC n) k r hk))
+      (continuous_borel_bound E k kk)) ;
+Schema cuts_product_agrees (K : (Pi (n : Nat) -> RealFun)) (m : (Pi (n : Nat) -> Real)) (kb : (Forall (n : Nat) -> IsBoundedBorel E (K n) (m n))) (kc : (Forall (n : Nat) -> IsBoundedContinuous E (K n))) (kt : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (K n) r) r))
+    (h q : PlaneFun) (a : All h) (b : All q) (k : RealFun) (kk : IsBoundedContinuous E k) : Agrees (fn (s t : Real) => k ((h s) t *_R (q s) t)) :=
+  (limit_product_agrees em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (n : Nat) => (fn (s t : Real) => (K n) ((h s) t))) (fn (n : Nat) => (fn (s t : Real) => (K n) ((q s) t))) h q m
+      (fn (n : Nat) => composed_bounded em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' h (fst a) (K n) (m n) (kb n)) (fn (n : Nat) => composed_bounded em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' q (fst b) (K n) (m n) (kb n)) (fn (n : Nat) => (snd a) (K n) (kc n)) (fn (n : Nat) => (snd b) (K n) (kc n))
+      (fn (s t : Real) => kt ((h s) t)) (fn (s t : Real) => kt ((q s) t)) k kk) ;
+Schema all_product (h q : PlaneFun) (a : All h) (b : All q) : All (fn (s t : Real) => (h s) t *_R (q s) t) :=
+  (all_intro em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (s t : Real) => (h s) t *_R (q s) t) (plane_product E h q (fst a) (fst b))
+    (fn (k : RealFun) (kk : IsBoundedContinuous E k) => cuts_product_agrees em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' cut (fn (n : Nat) => fnat Reals n) (fn (n : Nat) => number_cut_borel em E (fst hs) n) (fn (n : Nat) => cut_identity_continuous E (fnat Reals n) (fnat_nonneg Reals n)) (fn (r : Real) => cuts_tend em E (fst hs) r) h q a b k kk)) ;
+Section (ea : (Forall (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) -> (PA g) x = (PA' g) x)) (eb : (Forall (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) -> (PB g) x = (PB' g) x)) ;
+Schema all_first (g : RealFun) (kg : IsBoundedContinuous E g) : All (fn (s t : Real) => g s) :=
+  ((fn (g : RealFun) (kg : IsBoundedContinuous E g) => all_intro em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (s t : Real) => g s) (plane_first E g kg) (fn (k : RealFun) (kk : IsBoundedContinuous E k) (x : Vec) =>
+        exists_elim (m. hk. eq_trans Vec ((Psi (fn (s t : Real) => k (g s))) x) ((PA (afterFunction E g k)) x) ((Psi' (fn (s t : Real) => k (g s))) x) ((fst (snd (snd c))) (afterFunction E g k) m (bounded_borel_after E g kg k m hk) x)
+            (eq_trans Vec ((PA (afterFunction E g k)) x) ((PA' (afterFunction E g k)) x) ((Psi' (fn (s t : Real) => k (g s))) x) (ea (afterFunction E g k) m (bounded_borel_after E g kg k m hk) x)
+              (eq_sym Vec ((Psi' (fn (s t : Real) => k (g s))) x) ((PA' (afterFunction E g k)) x) ((fst (snd (snd c'))) (afterFunction E g k) m (bounded_borel_after E g kg k m hk) x))))
+          (continuous_borel_bound E k kk))) g kg) ;
+Schema all_second (g : RealFun) (kg : IsBoundedContinuous E g) : All (fn (s t : Real) => g t) :=
+  ((fn (g : RealFun) (kg : IsBoundedContinuous E g) => all_intro em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (s t : Real) => g t) (plane_second E g kg) (fn (k : RealFun) (kk : IsBoundedContinuous E k) (x : Vec) =>
+        exists_elim (m. hk. eq_trans Vec ((Psi (fn (s t : Real) => k (g t))) x) ((PB (afterFunction E g k)) x) ((Psi' (fn (s t : Real) => k (g t))) x) ((snd (snd (snd c))) (afterFunction E g k) m (bounded_borel_after E g kg k m hk) x)
+            (eq_trans Vec ((PB (afterFunction E g k)) x) ((PB' (afterFunction E g k)) x) ((Psi' (fn (s t : Real) => k (g t))) x) (eb (afterFunction E g k) m (bounded_borel_after E g kg k m hk) x)
+              (eq_sym Vec ((Psi' (fn (s t : Real) => k (g t))) x) ((PB' (afterFunction E g k)) x) ((snd (snd (snd c'))) (afterFunction E g k) m (bounded_borel_after E g kg k m hk) x))))
+          (continuous_borel_bound E k kk))) g kg) ;
+Schema all_after (g : RealFun) (kg : IsBoundedContinuous E g) (h : PlaneFun) (a : All h) : All (fn (s t : Real) => g ((h s) t)) :=
+  (all_intro em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (s t : Real) => g ((h s) t)) (plane_continuous_of E g kg h (fst a)) (fn (k : RealFun) (kk : IsBoundedContinuous E k) => (snd a) (afterFunction E g k) (continuous_after_function E g kg k kk))) ;
+Schema all_limit (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (a : (Forall (n : Nat) -> All (F n))) (w : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t))) : All h :=
+  (all_intro em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' h (plane_limit E F h (fn (n : Nat) => fst (a n)) w) (fn (k : RealFun) (kk : IsBoundedContinuous E k) =>
+        exists_elim (m. hk. agrees_limit em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (n : Nat) => (fn (s t : Real) => k (((F n) s) t))) (fn (s t : Real) => k ((h s) t)) m (fn (n : Nat) => composed_bounded em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (F n) (fst (a n)) k m hk)
+            (fn (s t : Real) => tends_through E k kk (fn (n : Nat) => ((F n) s) t) ((h s) t) (w s t)) (fn (n : Nat) => (snd (a n)) k kk))
+          (continuous_borel_bound E k kk))) ;
+Schema all_by_class (S : (Pi (h : PlaneFun) -> prop)) (up : (Forall (h : PlaneFun) (a : All h) -> S h)) (down : (Forall (h : PlaneFun) (a : S h) -> All h)) (h : PlaneFun) (p : IsPlaneFunction E h) : S h :=
+  (p S (fn (g : RealFun) (kg : IsBoundedContinuous E g) => up (fn (s t : Real) => g s) (all_first em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' ea eb g kg)) (fn (g : RealFun) (kg : IsBoundedContinuous E g) => up (fn (s t : Real) => g t) (all_second em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' ea eb g kg))
+    (fn (h q : PlaneFun) (a : S h) (b : S q) => up (fn (s t : Real) => (h s) t +_R (q s) t) (all_sum em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' h q (down h a) (down q b))) (fn (h q : PlaneFun) (a : S h) (b : S q) => up (fn (s t : Real) => (h s) t *_R (q s) t) (all_product em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' h q (down h a) (down q b)))
+    (fn (g : RealFun) (kg : IsBoundedContinuous E g) (h : PlaneFun) (a : S h) => up (fn (s t : Real) => g ((h s) t)) (all_after em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' ea eb g kg h (down h a)))
+    (fn (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (a : (Forall (n : Nat) -> S (F n))) (w : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t))) => up h (all_limit em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' ea eb F h (fn (n : Nat) => down (F n) (a n)) w))) ;
+Schema all_plane_functions (h : PlaneFun) (p : IsPlaneFunction E h) : All h :=
+  (all_by_class em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' ea eb (fn (h : PlaneFun) => All h) (fn (h : PlaneFun) (a : All h) => a) (fn (h : PlaneFun) (a : All h) => a) h p) ;
+Schema agrees_same (h q : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) (e : (Forall (s t : Real) -> (h s) t =_R (q s) t)) (a : Agrees q) : Agrees h :=
+  (agrees_limit em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' (fn (n : Nat) => q) h m (fn (n : Nat) => bounded_plane_same E h q m hh e) (fn (s t : Real) => transport Real (z. TendsTo Reals (fn (n : Nat) => z) ((h s) t)) ((h s) t) ((q s) t) (e s t) (tends_constant Reals ((h s) t))) (fn (n : Nat) => a)) ;
+Schema agrees_by_cut (h : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) (k : RealFun) (kk : IsBoundedContinuous E k) (e : (Forall (s t : Real) -> (h s) t =_R k ((h s) t))) : Agrees h :=
+  (agrees_same em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' ea eb h (fn (s t : Real) => k ((h s) t)) m hh e ((snd (all_plane_functions em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' ea eb h (fst hh))) k kk)) ;
+# See the head of the file.
+Schema plane_calculus_unique (h : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) (x : Vec) : (Psi h) x = (Psi' h) x :=
+  ((agrees_by_cut em E hs i u uc un ur cc uf ug PA PB PA' PB' Psi Psi' c c' ea eb h m hh (fn (r : Real) => clip Reals m r) (cut_identity_continuous E m (fle_trans Reals 0_R (fabs Reals ((h 0_R) 0_R)) m (fabs_nonneg Reals ((h 0_R) 0_R)) ((snd hh) 0_R 0_R)))
+    (fn (s t : Real) => eq_sym Real (clip Reals m ((h s) t)) ((h s) t) (clip_inside Reals m ((h s) t) ((snd hh) s t)))) x) ;
+End ;
+End ;
+End ;

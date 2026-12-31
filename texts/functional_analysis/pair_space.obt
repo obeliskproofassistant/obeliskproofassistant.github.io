@@ -1,0 +1,72 @@
+# texts/functional_analysis/pair_space.obt
+# The space E x E of the pairs of two vectors of a space E, with <(x, z), (x', z')> = <x, x'> + <z, z'>. It is a Hilbert space if E is one.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020) uses it for the graph of an operator (graph_projection.obt).
+#
+# How to read the names (p and q are pairs):
+#   PairsOf E      the pairs as an abelian group;    twoVectorScale, twoVectorForm, twoVectorSquare   its operations
+#   PairSpace E    the inner product space E x E;    twoVectorDistance                      |p - q|^2
+# Proved: the laws (pair_laws), and pair_hilbert: E x E is a Hilbert space if E is one.
+#
+# [WHY] The group of pairs and the laws of sums are those of coordinate_space.obt, which adds one coordinate from the scalars to a space.
+use "coordinate_space.obt";
+use "projection_theorem.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# The pairs of two vectors of E, added part by part.
+# Example: for E = R it is R^2.
+abbrevTerm PairsOf : AbelianGroup := (PairGroup (vectors E) (vectors E)) ;
+# c (x, z) = (c x, c z).
+# Example: 2 (1, 3) = (2, 6) for E = R.
+abbrevTerm twoVectorScale : Scaling C (PairsOf E) := (fn (c : Complex) (p : el (PairsOf E)) => mkPair (vectors E) (vectors E) (c \Scaling fst p) (c \Scaling snd p)) ;
+# <(x, z), (x', z')> = <x, x'> + <z, z'>.
+# Example: for E = R, <(1, 2), (3, 4)> = 3 + 8 = 11.
+abbrevTerm twoVectorForm : Form (PairsOf E) C := (fn (p q : el (PairsOf E)) => inner (fst p) (fst q) +_C inner (snd p) (snd q)) ;
+# |(x, z)|^2 = |x|^2 + |z|^2.
+# Example: for E = R, |(3, 4)|^2 = 25.
+abbrevTerm twoVectorSquare : Map (PairsOf E) R := (fn (p : el (PairsOf E)) => sqnorm (fst p) +_R sqnorm (snd p)) ;
+let PG := (PairsOf E) ;
+let Pairs := (el (PairsOf E)) ;
+Schema pair_form_add_left : AdditiveLeft PG C (twoVectorForm E) :=
+  (fn (p q r : Pairs) => sum_of_sums (cf_ring (field_of E)) (inner (fst p + fst q) (fst r)) (inner (snd p + snd q) (snd r)) (inner (fst p) (fst r)) (inner (fst q) (fst r)) (inner (snd p) (snd r)) (inner (snd q) (snd r)) (ip_add_left E (fst p) (fst q) (fst r)) (ip_add_left E (snd p) (snd q) (snd r))) ;
+Schema pair_form_add_right : AdditiveRight PG C (twoVectorForm E) :=
+  (fn (p q r : Pairs) => sum_of_sums (cf_ring (field_of E)) (inner (fst p) (fst q + fst r)) (inner (snd p) (snd q + snd r)) (inner (fst p) (fst q)) (inner (fst p) (fst r)) (inner (snd p) (snd q)) (inner (snd p) (snd r)) (ip_add_right E (fst p) (fst q) (fst r)) (ip_add_right E (snd p) (snd q) (snd r))) ;
+Schema pair_form_scales_left : ScalesLeft PG C (cf_conj (field_of E)) (twoVectorScale E) (RingMul (cf_ring (field_of E))) (twoVectorForm E) :=
+  (fn (c : Complex) (p q : Pairs) => sum_of_multiples (cf_ring (field_of E)) (inner (c \Scaling fst p) (fst q)) (inner (c \Scaling snd p) (snd q)) (conj c) (inner (fst p) (fst q)) (inner (snd p) (snd q)) (ip_scale_left E c (fst p) (fst q)) (ip_scale_left E c (snd p) (snd q))) ;
+Schema pair_form_scales_right : ScalesRight PG C (twoVectorScale E) (RingMul (cf_ring (field_of E))) (twoVectorForm E) :=
+  (fn (c : Complex) (p q : Pairs) => sum_of_multiples (cf_ring (field_of E)) (inner (fst p) (c \Scaling fst q)) (inner (snd p) (c \Scaling snd q)) c (inner (fst p) (fst q)) (inner (snd p) (snd q)) (ip_scale_right E c (fst p) (fst q)) (ip_scale_right E c (snd p) (snd q))) ;
+Schema pair_form_hermitian : Hermitian PG C (cf_conj (field_of E)) (twoVectorForm E) :=
+  (fn (p q : Pairs) => calc inner (fst p) (fst q) +_C inner (snd p) (snd q)
+    =_C conj (inner (fst q) (fst p)) +_C inner (snd p) (snd q) by ip_hermitian E (fst p) (fst q)
+    =_C conj (inner (fst q) (fst p)) +_C conj (inner (snd q) (snd p)) by ip_hermitian E (snd p) (snd q)
+    =_C conj (inner (fst q) (fst p) +_C inner (snd q) (snd p)) by sym cbar_add E (inner (fst q) (fst p)) (inner (snd q) (snd p))) ;
+Schema pair_square_value (p : Pairs) : complex (sqnorm (fst p) +_R sqnorm (snd p)) =_C inner (fst p) (fst p) +_C inner (snd p) (snd p) :=
+  (calc complex (sqnorm (fst p) +_R sqnorm (snd p)) =_C complex (sqnorm (fst p)) +_C complex (sqnorm (snd p)) by creal_add E (sqnorm (fst p)) (sqnorm (snd p))
+    =_C inner (fst p) (fst p) +_C complex (sqnorm (snd p)) by square_real E (fst p)
+    =_C inner (fst p) (fst p) +_C inner (snd p) (snd p) by square_real E (snd p)) ;
+Schema pair_squares_zero (p : Pairs) (e : inner (fst p) (fst p) +_C inner (snd p) (snd p) =_C 0_C) : Both (sqnorm (fst p) =_R 0_R) (sqnorm (snd p) =_R 0_R) :=
+  (fboth_zero Reals (sqnorm (fst p)) (sqnorm (snd p)) (square_nonneg E (fst p)) (square_nonneg E (snd p)) (creal_injective E (sqnorm (fst p) +_R sqnorm (snd p)) 0_R
+    (eq_trans Complex (complex (sqnorm (fst p) +_R sqnorm (snd p))) 0_C (complex 0_R) (eq_trans Complex (complex (sqnorm (fst p) +_R sqnorm (snd p))) (inner (fst p) (fst p) +_C inner (snd p) (snd p)) 0_C (pair_square_value E p) e) (eq_sym Complex (complex 0_R) 0_C (creal_zero E))))) ;
+Schema pair_form_definite : Definite PG C (twoVectorForm E) :=
+  (fn (p : Pairs) (e : inner (fst p) (fst p) +_C inner (snd p) (snd p) =_C 0_C) => group_pair_eq (vectors E) (vectors E) (fst p) (snd p) 0 0 (square_definite E (fst p) (fst (pair_squares_zero E p e))) (square_definite E (snd p) (snd (pair_squares_zero E p e)))) ;
+Schema pair_square_laws : SquaredNorm (field_of E) PG (twoVectorForm E) (twoVectorSquare E) :=
+  (fn (p : Pairs) => pair (h'. 0_R <=_R sqnorm (fst p) +_R sqnorm (snd p)) (pair_square_value E p) (fadd_nonneg Reals (sqnorm (fst p)) (sqnorm (snd p)) (square_nonneg E (fst p)) (square_nonneg E (snd p)))) ;
+Schema pair_laws : SpaceLaws (field_of E) PG (twoVectorScale E) (twoVectorForm E) (twoVectorSquare E) :=
+  (pair (h'. SquaredNorm (field_of E) PG (twoVectorForm E) (twoVectorSquare E)) 
+    (pair (h'. (And (h' : (AdditiveRight PG C (twoVectorForm E))) (h' : (ScalesLeft PG C (cf_conj (field_of E)) (twoVectorScale E) (RingMul (cf_ring (field_of E))) (twoVectorForm E))) (h' : (ScalesRight PG C (twoVectorScale E) (RingMul (cf_ring (field_of E))) (twoVectorForm E))) (h' : (Hermitian PG C (cf_conj (field_of E)) (twoVectorForm E))) * (Definite PG C (twoVectorForm E)))) (pair_form_add_left E)
+      (pair (h'. (And (h' : (ScalesLeft PG C (cf_conj (field_of E)) (twoVectorScale E) (RingMul (cf_ring (field_of E))) (twoVectorForm E))) (h' : (ScalesRight PG C (twoVectorScale E) (RingMul (cf_ring (field_of E))) (twoVectorForm E))) (h' : (Hermitian PG C (cf_conj (field_of E)) (twoVectorForm E))) * (Definite PG C (twoVectorForm E)))) (pair_form_add_right E) (pair (h'. (And (h' : (ScalesRight PG C (twoVectorScale E) (RingMul (cf_ring (field_of E))) (twoVectorForm E))) (h' : (Hermitian PG C (cf_conj (field_of E)) (twoVectorForm E))) * (Definite PG C (twoVectorForm E)))) (pair_form_scales_left E) (pair (h'. (And (h' : (Hermitian PG C (cf_conj (field_of E)) (twoVectorForm E))) * (Definite PG C (twoVectorForm E)))) (pair_form_scales_right E) (pair (h'. (Definite PG C (twoVectorForm E))) (pair_form_hermitian E) (pair_form_definite E))))))
+     (pair_square_laws E)) ;
+# The space E x E.
+# Example: for E = R^2 it is R^4, with |((1, 1), (1, 1))|^2 = 4.
+abbrevTerm PairSpace : InnerProductSpace := (mkInnerProductSpace (field_of E) (PairsOf E) (twoVectorScale E) (twoVectorForm E) (twoVectorSquare E) (pair_laws E)) ;
+# |p - q|^2 for two pairs p and q, as the sum of the squared distances of their parts.
+# Example: for E = R, 25 for (3, 4) and (0, 0).
+abbrevTerm twoVectorDistance : SquaredDistance Reals (VectorPair (vectors E) (vectors E)) := (fn (p q : VectorPair (vectors E) (vectors E)) => dsq E (fst p) (fst q) +_R dsq E (snd p) (snd q)) ;
+Schema pair_distance_sum : SumOfImages Reals (VectorPair (vectors E) (vectors E)) (twoVectorDistance E) Vec (spaceDistance E) (fn (p : VectorPair (vectors E) (vectors E)) => fst p) Vec (spaceDistance E) (fn (p : VectorPair (vectors E) (vectors E)) => snd p) :=
+  (fn (p q : VectorPair (vectors E) (vectors E)) => refl (((twoVectorDistance E) p) q)) ;
+Schema pairs_complete (c : CompleteFor Reals Vec (spaceDistance E)) : CompleteFor Reals (VectorPair (vectors E) (vectors E)) (twoVectorDistance E) :=
+  (product_complete Reals (VectorPair (vectors E) (vectors E)) (twoVectorDistance E) Vec (spaceDistance E) (fn (p : VectorPair (vectors E) (vectors E)) => fst p) Vec (spaceDistance E) (fn (p : VectorPair (vectors E) (vectors E)) => snd p)
+    (pair_distance_sum E) (space_distance_laws E) (space_distance_laws E) (all_group_pairs (vectors E) (vectors E)) c c) ;
+Schema pair_complete (c : NestedComplete E) : NestedComplete (PairSpace E) := (nested_from_complete (PairSpace E) (pairs_complete E (complete_from_nested E c))) ;
+Schema pair_hilbert (h : HilbertSpace E) : HilbertSpace (PairSpace E) := (both (SupremumLaw Reals) (NestedComplete (PairSpace E)) (fst h) (pair_complete E (snd h))) ;
+End ;

@@ -1,0 +1,678 @@
+# texts/integration/l2_limits.obt
+# Sequences of functions with values in a ComplexField Z that come near to each other in the sense of L^2 have a limit there: the theorem of Riesz and Fischer for
+# real and complex functions, from the one for real functions (l2_complete.obt), used for the real and the imaginary parts.
+#
+#   PartsNear f g e       the integrals A and B of the squares of rpart(f - g) and ipart(f - g) exist, and A + B <= e. So the integral of |f - g|^2 is at most e.
+#   l2_limit_exists       if the u(n) are in L^2 and come arbitrarily near to each other, then there is an f in L^2 to which they come arbitrarily near
+#   near_is_parts_near    if <f - g, f - g> has the value s <= e, then PartsNear f g e. parts_near_is_near is the converse
+#
+# Idea: if r and s are the limits of the parts, then x -> join (r(x)) (s(x)) is the limit. If all numbers of Z are real, its imaginary part is 0 in place of s.
+# Letters and premises: as in l2_space.obt, and countable choice for natural numbers.
+use "l2_space.obt";
+use "l2_complete.obt";
+
+# the integrals A and B of the squares of rpart(f - g) and ipart(f - g) exist, and A + B <= e
+# Example: PartsNear f f 0. On the line, for a real function h where h h has the integral 2: PartsNear ((1 + i) h) 0 4.
+# Counterexample: with the same h, PartsNear ((1 + i) h) 0 3 is false.
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+abbrevFm PartsNear (X : Large) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop))
+    (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar)) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (f g : ComplexFun Z X) (e : Scalar) :=
+  (Exists (A B : Scalar) *
+    (Both
+      (Both
+        (IntegralIs (cf_reals Z) X L I
+          (fn (x : X) => (rpart (f x) - rpart (g x)) * (rpart (f x) - rpart (g x)))
+          A)
+        (IntegralIs (cf_reals Z) X L I
+          (fn (x : X) => (ipart (f x) - ipart (g x)) * (ipart (f x) - ipart (g x)))
+          B))
+      (A + B <= e))) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema difference_real_part (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (z v : Complex) : rpart (z +_Z (-_Z v)) = rpart z - rpart v :=
+  calc rpart (z +_Z (-_Z v))
+    = rpart z + rpart (-_Z v)  by sum_real_part Z rpart ipart join p z (-_Z v)
+    = rpart z - rpart v
+        by (eq_map Scalar Scalar (s. rpart z + s) (rpart (-_Z v)) (-rpart v)
+          (neg_real_part Z rpart ipart join p v)) ;
+
+End ;
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema difference_imag_part (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (z v : Complex) : ipart (z +_Z (-_Z v)) = ipart z - ipart v :=
+  calc ipart (z +_Z (-_Z v))
+    = ipart z + ipart (-_Z v)  by sum_imag_part Z rpart ipart join p z (-_Z v)
+    = ipart z - ipart v
+        by (eq_map Scalar Scalar (s. ipart z + s) (ipart (-_Z v)) (-ipart v)
+          (neg_imag_part Z rpart ipart join p v)) ;
+
+End ;
+# <f - g, f - g> = A + B
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema difference_square_value (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join) (f g : ComplexFun Z X)
+    (A : Scalar)
+    (i : IntegralIs (cf_reals Z) X L I (fn (x : X) => (rpart (f x) - rpart (g x)) * (rpart (f x) - rpart (g x))) A)
+    (B : Scalar)
+    (j : IntegralIs (cf_reals Z) X L I (fn (x : X) => (ipart (f x) - ipart (g x)) * (ipart (f x) - ipart (g x))) B)
+    : (((InnerIntegral Z X L I rpart ipart) (((funSum Z X) f) ((funNeg Z X) g))) (((funSum Z X) f) ((funNeg Z X) g))) (complex (A + B)) :=
+  (inner_square_value em Z complete X L I w rpart ipart join p (((funSum Z X) f) ((funNeg Z X) g)) A
+    (integral_is_same em (cf_reals Z) complete X L I w
+      (fn (x : X) => (rpart (f x) - rpart (g x)) * (rpart (f x) - rpart (g x)))
+      A
+      i
+      (fn (x : X) =>
+        rpart ((((funSum Z X) f) ((funNeg Z X) g)) x) * rpart ((((funSum Z X) f) ((funNeg Z X) g)) x))
+      (fn (x : X) =>
+        (eq_map (el Group) (el Group) (s. s * s) (rpart (f x) - rpart (g x))
+          (rpart ((((funSum Z X) f) ((funNeg Z X) g)) x))
+          (eq_sym (el Group)
+            (rpart ((((funSum Z X) f) ((funNeg Z X) g)) x))
+            (rpart (f x) - rpart (g x))
+            (difference_real_part Z rpart ipart join p (f x) (g x))))))
+    B
+    (integral_is_same em (cf_reals Z) complete X L I w
+      (fn (x : X) => (ipart (f x) - ipart (g x)) * (ipart (f x) - ipart (g x)))
+      B
+      j
+      (fn (x : X) =>
+        ipart ((((funSum Z X) f) ((funNeg Z X) g)) x) * ipart ((((funSum Z X) f) ((funNeg Z X) g)) x))
+      (fn (x : X) =>
+        (eq_map (el Group) (el Group) (s. s * s) (ipart (f x) - ipart (g x))
+          (ipart ((((funSum Z X) f) ((funNeg Z X) g)) x))
+          (eq_sym (el Group)
+            (ipart ((((funSum Z X) f) ((funNeg Z X) g)) x))
+            (ipart (f x) - ipart (g x))
+            (difference_imag_part Z rpart ipart join p (f x) (g x))))))) ;
+
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema parts_near_is_near (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join) (f g : ComplexFun Z X)
+    (e : Scalar) (h : PartsNear Z X L I rpart ipart f g e)
+    :
+      (Exists (s : Scalar) * Both
+         ((((InnerIntegral Z X L I rpart ipart) (((funSum Z X) f) ((funNeg Z X) g)))
+             (((funSum Z X) f) ((funNeg Z X) g))) (complex s)) (s <= e)) :=
+  (exists_elim
+    (A. h. (exists_elim
+        (B. h. (exists_intro
+            (s. (Both
+                ((((InnerIntegral Z X L I rpart ipart) (((funSum Z X) f) ((funNeg Z X) g)))
+                   (((funSum Z X) f) ((funNeg Z X) g)))
+                  (complex s))
+                (s <= e)))
+            (A + B)
+            (both
+              ((((InnerIntegral Z X L I rpart ipart) (((funSum Z X) f) ((funNeg Z X) g)))
+                 (((funSum Z X) f) ((funNeg Z X) g)))
+                (complex (A + B)))
+              (A + B <= e)
+              (difference_square_value em Z complete X L I w rpart ipart join p f g A (fst (fst h)) B
+                (snd (fst h)))
+              (snd h))))
+        h))
+    h) ;
+
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema near_is_parts_near (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X)) (un : UniqueChoice Nat Scalar)
+    (uc : UniqueChoice X Scalar) (pr : SimpleProducts (cf_reals Z) X L) (f : ComplexFun Z X)
+    (a : (IsL2 Z X L I rpart ipart) f) (g : ComplexFun Z X) (b : (IsL2 Z X L I rpart ipart) g) (e : Scalar)
+    (h :
+       (Exists (s : Scalar) * Both
+          ((((InnerIntegral Z X L I rpart ipart) (((funSum Z X) f) ((funNeg Z X) g)))
+              (((funSum Z X) f) ((funNeg Z X) g))) (complex s)) (s <= e)))
+    : PartsNear Z X L I rpart ipart f g e :=
+  (exists_elim
+    (s. h. (exists_elim
+        (A. i. (exists_elim
+            (B. j. (exists_intro
+                (A. (Exists (B : Scalar) *
+                    (Both
+                      (Both
+                        (IntegralIs (cf_reals Z) X L I
+                          (fn (x : X) => (rpart (f x) - rpart (g x)) * (rpart (f x) - rpart (g x)))
+                          A)
+                        (IntegralIs (cf_reals Z) X L I
+                          (fn (x : X) => (ipart (f x) - ipart (g x)) * (ipart (f x) - ipart (g x)))
+                          B))
+                      (A + B <= e))))
+                A
+                (exists_intro
+                  (B. (Both
+                      (Both
+                        (IntegralIs (cf_reals Z) X L I
+                          (fn (x : X) => (rpart (f x) - rpart (g x)) * (rpart (f x) - rpart (g x)))
+                          A)
+                        (IntegralIs (cf_reals Z) X L I
+                          (fn (x : X) => (ipart (f x) - ipart (g x)) * (ipart (f x) - ipart (g x)))
+                          B))
+                      (A + B <= e)))
+                  B
+                  (both
+                    (Both
+                      (IntegralIs (cf_reals Z) X L I
+                        (fn (x : X) => (rpart (f x) - rpart (g x)) * (rpart (f x) - rpart (g x)))
+                        A)
+                      (IntegralIs (cf_reals Z) X L I
+                        (fn (x : X) => (ipart (f x) - ipart (g x)) * (ipart (f x) - ipart (g x)))
+                        B))
+                    (A + B <= e)
+                    (both
+                      (IntegralIs (cf_reals Z) X L I
+                        (fn (x : X) => (rpart (f x) - rpart (g x)) * (rpart (f x) - rpart (g x)))
+                        A)
+                      (IntegralIs (cf_reals Z) X L I
+                        (fn (x : X) => (ipart (f x) - ipart (g x)) * (ipart (f x) - ipart (g x)))
+                        B)
+                      i
+                      j)
+                    (fle_trans (cf_reals Z) (A + B) s e
+                      (fle_of_eq (cf_reals Z) (A + B) s
+                        (calc A + B
+                          = rpart (complex s)
+                              by (calc A + B
+                                = rpart (complex (A + B))  by sym real_real_part Z rpart ipart join p (A + B)
+                                = rpart (complex s)
+                                    by (complex_integral_determined em Z complete X L I w rpart ipart join p
+                                      (fn (x : X) =>
+                                        conj ((((funSum Z X) f) ((funNeg Z X) g)) x) *_Z (((funSum Z X) f) ((funNeg Z X) g)) x)
+                                      (complex (A + B))
+                                      (difference_square_value em Z complete X L I w rpart ipart join p f g
+                                        A
+                                        i
+                                        B
+                                        j)
+                                      (complex s)
+                                      (fst h)) at complex (A + B) in Complex)
+                          = s                  by real_real_part Z rpart ipart join p s))
+                      (snd h))))))
+            (snd
+              (square_integrable_difference em (cf_reals Z) complete X L I w cc un uc pr
+                (fn (x : X) => ipart (f x))
+                (snd a)
+                (fn (x : X) => ipart (g x))
+                (snd b)))))
+        (snd
+          (square_integrable_difference em (cf_reals Z) complete X L I w cc un uc pr
+            (fn (x : X) => rpart (f x))
+            (fst a)
+            (fn (x : X) => rpart (g x))
+            (fst b)))))
+    h) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the parts of a sequence ----
+Schema left_below (A B e : Scalar) (b : 0 <= B) (h : A + B <= e) : A <= e :=
+  (le_from K A e (0 + (A + B)) (B + e) (fle_add_both K 0 B (A + B) e b h)
+    (calc e + (-A) = B + e + (-(0 + (A + B))) by algebra)) ;
+Schema right_below (A B e : Scalar) (a : 0 <= A) (h : A + B <= e) : B <= e :=
+  (le_from K B e (0 + (A + B)) (A + e) (fle_add_both K 0 A (A + B) e a h)
+    (calc e + (-B) = A + e + (-(0 + (A + B))) by algebra)) ;
+Schema two_halves_below (A B e : Scalar) (a : A <= half * e) (b : B <= half * e) : A + B <= e :=
+  (le_from K (A + B) e (A + (B + (half * e + half * e))) (half * e + (half * e + e))
+    (fle_add_both K A (half * e) (B + (half * e + half * e)) (half * e + e) a
+      (fle_add_both K B (half * e) (half * e + half * e) e b
+        (fle_of_eq K (half * e + half * e) e (fhalf_sum K e))))
+    (calc e + (-(A + B)) = half * e + (half * e + e) + (-(A + (B + (half * e + half * e)))) by algebra)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema parts_near_real (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join) (f g : ComplexFun Z X)
+    (e : Scalar) (h : PartsNear Z X L I rpart ipart f g e)
+    : SquareNear (cf_reals Z) X L I (fn (x : X) => rpart (f x)) (fn (x : X) => rpart (g x)) e :=
+  (exists_elim
+    (A. h. (exists_elim
+        (B. h. (exists_intro
+            (d. (Both
+                (IntegralIs (cf_reals Z) X L I
+                  (fn (x : X) =>
+                    ((fn (x : X) => rpart (f x)) x - (fn (x : X) => rpart (g x)) x) * ((fn (x : X) => rpart (f x)) x - (fn (x : X) => rpart (g x)) x))
+                  d)
+                (d <= e)))
+            A
+            (both
+              (IntegralIs (cf_reals Z) X L I
+                (fn (x : X) =>
+                  ((fn (x : X) => rpart (f x)) x - (fn (x : X) => rpart (g x)) x) * ((fn (x : X) => rpart (f x)) x - (fn (x : X) => rpart (g x)) x))
+                A)
+              (A <= e)
+              (fst (fst h))
+              (left_below (cf_reals Z) A B e
+                (integral_is_nonneg em (cf_reals Z) complete X L I w
+                  (fn (x : X) => (ipart (f x) - ipart (g x)) * (ipart (f x) - ipart (g x)))
+                  B
+                  (snd (fst h))
+                  (fn (x : X) => fsquare_nonneg (cf_reals Z) (ipart (f x) - ipart (g x))))
+                (snd h)))))
+        h))
+    h) ;
+
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema parts_near_imag (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join) (f g : ComplexFun Z X)
+    (e : Scalar) (h : PartsNear Z X L I rpart ipart f g e)
+    : SquareNear (cf_reals Z) X L I (fn (x : X) => ipart (f x)) (fn (x : X) => ipart (g x)) e :=
+  (exists_elim
+    (A. h. (exists_elim
+        (B. h. (exists_intro
+            (d. (Both
+                (IntegralIs (cf_reals Z) X L I
+                  (fn (x : X) =>
+                    ((fn (x : X) => ipart (f x)) x - (fn (x : X) => ipart (g x)) x) * ((fn (x : X) => ipart (f x)) x - (fn (x : X) => ipart (g x)) x))
+                  d)
+                (d <= e)))
+            B
+            (both
+              (IntegralIs (cf_reals Z) X L I
+                (fn (x : X) =>
+                  ((fn (x : X) => ipart (f x)) x - (fn (x : X) => ipart (g x)) x) * ((fn (x : X) => ipart (f x)) x - (fn (x : X) => ipart (g x)) x))
+                B)
+              (B <= e)
+              (snd (fst h))
+              (right_below (cf_reals Z) A B e
+                (integral_is_nonneg em (cf_reals Z) complete X L I w
+                  (fn (x : X) => (rpart (f x) - rpart (g x)) * (rpart (f x) - rpart (g x)))
+                  A
+                  (fst (fst h))
+                  (fn (x : X) => fsquare_nonneg (cf_reals Z) (rpart (f x) - rpart (g x))))
+                (snd h)))))
+        h))
+    h) ;
+
+End ;
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema parts_near_from_halves (X : Large) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop))
+    (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar)) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (f g : ComplexFun Z X) (e : Scalar)
+    (a : SquareNear (cf_reals Z) X L I (fn (x : X) => rpart (f x)) (fn (x : X) => rpart (g x)) (half * e))
+    (b : SquareNear (cf_reals Z) X L I (fn (x : X) => ipart (f x)) (fn (x : X) => ipart (g x)) (half * e))
+    : PartsNear Z X L I rpart ipart f g e :=
+  (exists_elim
+    (A. i. (exists_elim
+        (B. j. (exists_intro
+            (A. (Exists (B : Scalar) *
+                (Both
+                  (Both
+                    (IntegralIs (cf_reals Z) X L I
+                      (fn (x : X) => (rpart (f x) - rpart (g x)) * (rpart (f x) - rpart (g x)))
+                      A)
+                    (IntegralIs (cf_reals Z) X L I
+                      (fn (x : X) => (ipart (f x) - ipart (g x)) * (ipart (f x) - ipart (g x)))
+                      B))
+                  (A + B <= e))))
+            A
+            (exists_intro
+              (B. (Both
+                  (Both
+                    (IntegralIs (cf_reals Z) X L I
+                      (fn (x : X) => (rpart (f x) - rpart (g x)) * (rpart (f x) - rpart (g x)))
+                      A)
+                    (IntegralIs (cf_reals Z) X L I
+                      (fn (x : X) => (ipart (f x) - ipart (g x)) * (ipart (f x) - ipart (g x)))
+                      B))
+                  (A + B <= e)))
+              B
+              (both
+                (Both
+                  (IntegralIs (cf_reals Z) X L I
+                    (fn (x : X) => (rpart (f x) - rpart (g x)) * (rpart (f x) - rpart (g x)))
+                    A)
+                  (IntegralIs (cf_reals Z) X L I
+                    (fn (x : X) => (ipart (f x) - ipart (g x)) * (ipart (f x) - ipart (g x)))
+                    B))
+                (A + B <= e)
+                (both
+                  (IntegralIs (cf_reals Z) X L I
+                    (fn (x : X) => (rpart (f x) - rpart (g x)) * (rpart (f x) - rpart (g x)))
+                    A)
+                  (IntegralIs (cf_reals Z) X L I
+                    (fn (x : X) => (ipart (f x) - ipart (g x)) * (ipart (f x) - ipart (g x)))
+                    B)
+                  (fst i)
+                  (fst j))
+                (two_halves_below (cf_reals Z) A B e (snd i) (snd j))))))
+        b))
+    a) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+# the function join r s in L^2, for square-integrable r and s
+Schema square_near_other_limit (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (f g : NumFun K X) (e : Scalar)
+    (h : SquareNear K X L I f g e) (g' : NumFun K X) (i : (Forall (x : X) -> g x = g' x))
+    : SquareNear K X L I f g' e :=
+  (exists_elim
+    (d. h. (exists_intro
+        (d. Both (IntegralIs K X L I (fn (x : X) => (f x - g' x) * (f x - g' x)) d) (d <= e))
+        d
+        (both
+          (IntegralIs K X L I (fn (x : X) => (f x - g' x) * (f x - g' x)) d)
+          (d <= e)
+          (integral_is_same em K complete X L I w
+            (fn (x : X) => (f x - g x) * (f x - g x))
+            d
+            (fst h)
+            (fn (x : X) => (f x - g' x) * (f x - g' x))
+            (fn (x : X) => eq_map Scalar (el Group) (z. (f x - z) * (f x - z)) (g x) (g' x) (i x)))
+          (snd h))))
+    h) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema equal_difference_zero (x y : Scalar) (h : x = y) : x - y = 0 :=
+  calc x - y
+    = y - y  by h
+    = 0      by group_neg_right Group y ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema square_near_equal (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (f g : NumFun K X)
+    (i : (Forall (x : X) -> f x = g x)) (e : Scalar) (e0 : 0 <= e) : SquareNear K X L I f g e :=
+  (exists_intro
+    (d. Both (IntegralIs K X L I (fn (x : X) => (f x - g x) * (f x - g x)) d) (d <= e))
+    0
+    (both
+      (IntegralIs K X L I (fn (x : X) => (f x - g x) * (f x - g x)) 0)
+      (0 <= e)
+      (square_integral_of_zero em K complete X L I w (fn (x : X) => False) (null_empty K X L I w)
+        (fn (x : X) => f x - g x)
+        (fn (x : X) (t : Not ((fn (x : X) => False) x)) => equal_difference_zero K (f x) (g x) (i x)))
+      e0)) ;
+Schema square_tends_other_limit (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (F : (Pi (n : Nat) -> NumFun K X))
+    (f : NumFun K X) (h : SquareTends K X L I F f) (g : NumFun K X) (i : (Forall (x : X) -> f x = g x))
+    : SquareTends K X L I F g :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (N. h. (exists_intro
+          (N. (Forall (k : Nat) -> SquareNear K X L I (F (nadd N k)) g e))
+          N
+          (fn (k : Nat) => square_near_other_limit em K complete X L I w (F (nadd N k)) f e (h k) g i)))
+      ((h e) e0))) ;
+Schema square_tends_equal (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (F : (Pi (n : Nat) -> NumFun K X))
+    (g : NumFun K X) (i : (Forall (n : Nat) (x : X) -> (F n) x = g x)) : SquareTends K X L I F g :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_intro
+      (N. (Forall (k : Nat) -> SquareNear K X L I (F (nadd N k)) g e))
+      zero
+      (fn (k : Nat) =>
+        square_near_equal em K complete X L I w (F (nadd zero k)) g (i (nadd zero k)) e (fst e0)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema joined_limit (complete : SupremumLaw (cf_reals Z)) (X : Large) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop))
+    (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar)) (w : IsSimpleIntegral (cf_reals Z) X L I)
+    (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (u : (Pi (n : Nat) -> ComplexFun Z X)) (r : NumFun (cf_reals Z) X)
+    (ra : IsSquareIntegrable (cf_reals Z) X L I r)
+    (rt : SquareTends (cf_reals Z) X L I (fn (n : Nat) (x : X) => rpart ((u n) x)) r) (s : NumFun (cf_reals Z) X)
+    (sa : IsSquareIntegrable (cf_reals Z) X L I s)
+    (st : SquareTends (cf_reals Z) X L I (fn (n : Nat) (x : X) => ipart ((u n) x)) s)
+    : Both ((IsL2 Z X L I rpart ipart) (fn (x : X) => (join (r x)) (s x)))
+      (Both
+         (SquareTends (cf_reals Z) X L I (fn (n : Nat) (x : X) => rpart ((u n) x))
+            (fn (x : X) => rpart ((join (r x)) (s x))))
+         (SquareTends (cf_reals Z) X L I (fn (n : Nat) (x : X) => ipart ((u n) x))
+            (fn (x : X) => ipart ((join (r x)) (s x))))) :=
+  ((fn
+      (o : Both (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => ipart ((join (r x)) (s x))))
+         (SquareTends (cf_reals Z) X L I (fn (n : Nat) (x : X) => ipart ((u n) x))
+            (fn (x : X) => ipart ((join (r x)) (s x))))) =>
+      both ((IsL2 Z X L I rpart ipart) (fn (x : X) => (join (r x)) (s x)))
+        (Both
+           (SquareTends (cf_reals Z) X L I (fn (n : Nat) (x : X) => rpart ((u n) x))
+              (fn (x : X) => rpart ((join (r x)) (s x))))
+           (SquareTends (cf_reals Z) X L I (fn (n : Nat) (x : X) => ipart ((u n) x))
+              (fn (x : X) => ipart ((join (r x)) (s x)))))
+        (both (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => rpart ((fn (x : X) => (join (r x)) (s x)) x)))
+           (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => ipart ((fn (x : X) => (join (r x)) (s x)) x)))
+           (square_integrable_same em (cf_reals Z) complete X L I w r ra
+              (fn (x : X) => rpart ((fn (x : X) => (join (r x)) (s x)) x))
+              (fn (x : X) =>
+                 eq_sym Scalar ((fn (x : X) => rpart ((fn (x : X) => (join (r x)) (s x)) x)) x) (r x)
+                   (join_real_part Z rpart ipart join p (r x) (s x)))) (fst o))
+        (both
+           (SquareTends (cf_reals Z) X L I (fn (n : Nat) (x : X) => rpart ((u n) x))
+              (fn (x : X) => rpart ((join (r x)) (s x))))
+           (SquareTends (cf_reals Z) X L I (fn (n : Nat) (x : X) => ipart ((u n) x))
+              (fn (x : X) => ipart ((join (r x)) (s x))))
+           (square_tends_other_limit em (cf_reals Z) complete X L I w (fn (n : Nat) (x : X) => rpart ((u n) x)) r rt
+              (fn (x : X) => rpart ((join (r x)) (s x)))
+              (fn (x : X) =>
+                 eq_sym Scalar ((fn (x : X) => rpart ((join (r x)) (s x))) x) (r x)
+                   (join_real_part Z rpart ipart join p (r x) (s x)))) (snd o)))
+    (or_elim
+      (Forall (s t : Scalar) -> ipart ((join s) t) = t)
+      (Forall (z : Complex) -> ipart z = 0)
+      (Both
+        (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => ipart ((join (r x)) (s x))))
+        (SquareTends (cf_reals Z) X L I
+          (fn (n : Nat) (x : X) => ipart ((u n) x))
+          (fn (x : X) => ipart ((join (r x)) (s x)))))
+      (h. (both
+          (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => ipart ((join (r x)) (s x))))
+          (SquareTends (cf_reals Z) X L I
+            (fn (n : Nat) (x : X) => ipart ((u n) x))
+            (fn (x : X) => ipart ((join (r x)) (s x))))
+          (square_integrable_same em (cf_reals Z) complete X L I w s sa
+            (fn (x : X) => ipart ((join (r x)) (s x)))
+            (fn (x : X) =>
+              eq_sym Scalar ((fn (x : X) => ipart ((join (r x)) (s x))) x) (s x) ((h (r x)) (s x))))
+          (square_tends_other_limit em (cf_reals Z) complete X L I w
+            (fn (n : Nat) (x : X) => ipart ((u n) x))
+            s
+            st
+            (fn (x : X) => ipart ((join (r x)) (s x)))
+            (fn (x : X) =>
+              eq_sym Scalar ((fn (x : X) => ipart ((join (r x)) (s x))) x) (s x) ((h (r x)) (s x))))))
+      (h. (both
+          (IsSquareIntegrable (cf_reals Z) X L I (fn (x : X) => ipart ((join (r x)) (s x))))
+          (SquareTends (cf_reals Z) X L I
+            (fn (n : Nat) (x : X) => ipart ((u n) x))
+            (fn (x : X) => ipart ((join (r x)) (s x))))
+          (square_integrable_same em (cf_reals Z) complete X L I w (fn (x : X) => 0)
+            (l2_zero_part em (cf_reals Z) complete X L I w)
+            (fn (x : X) => ipart ((join (r x)) (s x)))
+            (fn (x : X) =>
+              (eq_sym Scalar
+                ((fn (x : X) => ipart ((join (r x)) (s x))) x)
+                ((fn (x : X) => 0) x)
+                (h ((join (r x)) (s x))))))
+          (square_tends_equal em (cf_reals Z) complete X L I w
+            (fn (n : Nat) (x : X) => ipart ((u n) x))
+            (fn (x : X) => ipart ((join (r x)) (s x)))
+            (fn (n : Nat) (x : X) =>
+              (calc ((fn (n : Nat) (x : X) => ipart ((u n) x)) n) x
+                = 0                                             by h ((u n) x)
+                = (fn (x : X) => ipart ((join (r x)) (s x))) x  by sym h ((join (r x)) (s x)))))))
+      (join_imag_part Z rpart ipart join p))) ;
+
+End ;
+# one N for both parts
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema parts_tend (X : Large) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop))
+    (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar)) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (u : (Pi (n : Nat) -> ComplexFun Z X)) (f : ComplexFun Z X)
+    (a : SquareTends (cf_reals Z) X L I (fn (n : Nat) (x : X) => rpart ((u n) x)) (fn (x : X) => rpart (f x)))
+    (b : SquareTends (cf_reals Z) X L I (fn (n : Nat) (x : X) => ipart ((u n) x)) (fn (x : X) => ipart (f x)))
+    (e : Scalar) (e0 : 0 < e)
+    : (Exists (N : Nat) * (Forall (k : Nat) -> PartsNear Z X L I rpart ipart (u (nadd N k)) f e)) :=
+  (exists_elim
+    (M. m. (exists_elim
+        (N. n. (exists_intro
+            (N. (Forall (k : Nat) -> PartsNear Z X L I rpart ipart (u (nadd N k)) f e))
+            (nadd M N)
+            (fn (k : Nat) =>
+              (parts_near_from_halves Z X L I rpart ipart (u (nadd (nadd M N) k)) f e
+                (transport Nat
+                  (z. (SquareNear (cf_reals Z) X L I (fn (x : X) => rpart ((u z) x))
+                      (fn (x : X) => rpart (f x))
+                      (half * e)))
+                  (nadd M (nadd N k))
+                  (nadd (nadd M N) k)
+                  (eq_sym Nat (nadd (nadd M N) k) (nadd M (nadd N k)) (nadd_assoc M N k))
+                  (m (nadd N k)))
+                (transport Nat
+                  (z. (SquareNear (cf_reals Z) X L I (fn (x : X) => ipart ((u z) x))
+                      (fn (x : X) => ipart (f x))
+                      (half * e)))
+                  (nadd N (nadd M k))
+                  (nadd (nadd M N) k)
+                  (eq_trans Nat (nadd N (nadd M k)) (nadd (nadd N M) k) (nadd (nadd M N) k)
+                    (eq_sym Nat (nadd (nadd N M) k) (nadd N (nadd M k)) (nadd_assoc N M k))
+                    (eq_map Nat Nat (z. nadd z k) (nadd N M) (nadd M N) (nadd_comm N M)))
+                  (n (nadd M k)))))))
+        ((b (half * e)) (fhalf_of_pos (cf_reals Z) e e0))))
+    ((a (half * e)) (fhalf_of_pos (cf_reals Z) e e0))) ;
+
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema l2_limit_exists (complete : SupremumLaw (cf_reals Z)) (X : Large)
+    (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> Scalar))
+    (w : IsSimpleIntegral (cf_reals Z) X L I) (rpart ipart : (Pi (z : Complex) -> Scalar))
+    (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X)) (un : UniqueChoice Nat Scalar)
+    (uc : UniqueChoice X Scalar) (pr : SimpleProducts (cf_reals Z) X L) (cn : CountableChoice Nat)
+    (u : (Pi (n : Nat) -> ComplexFun Z X)) (a : (Forall (n : Nat) -> (IsL2 Z X L I rpart ipart) (u n)))
+    (h :
+       (Forall (e : Scalar) (e0 : 0 < e) ->
+          (Exists (N : Nat) * (Forall (k l : Nat) -> PartsNear Z X L I rpart ipart (u (nadd N k)) (u (nadd N l)) e))))
+    :
+      (Exists (f : ComplexFun Z X) * Both ((IsL2 Z X L I rpart ipart) f)
+         (Forall (e : Scalar) (e0 : 0 < e) ->
+            (Exists (N : Nat) * (Forall (k : Nat) -> PartsNear Z X L I rpart ipart (u (nadd N k)) f e)))) :=
+  (exists_elim
+    (r. i. (exists_elim
+        (s. j.
+           ((fn
+               (o : Both ((IsL2 Z X L I rpart ipart) (fn (x : X) => (join (r x)) (s x)))
+                  (Both
+                     (SquareTends (cf_reals Z) X L I (fn (n : Nat) (x : X) => rpart ((u n) x))
+                        (fn (x : X) => rpart ((join (r x)) (s x))))
+                     (SquareTends (cf_reals Z) X L I (fn (n : Nat) (x : X) => ipart ((u n) x))
+                        (fn (x : X) => ipart ((join (r x)) (s x)))))) =>
+               exists_intro
+                 (f.
+                    Both ((IsL2 Z X L I rpart ipart) f)
+                      (Forall (e : Scalar) (e0 : 0 < e) ->
+                         (Exists (N : Nat) * (Forall (k : Nat) -> PartsNear Z X L I rpart ipart (u (nadd N k)) f e))))
+                 (fn (x : X) => (join (r x)) (s x))
+                 (both ((IsL2 Z X L I rpart ipart) (fn (x : X) => (join (r x)) (s x)))
+                    (Forall (e : Scalar) (e0 : 0 < e) ->
+                       (Exists (N : Nat) *
+                          (Forall (k : Nat) -> PartsNear Z X L I rpart ipart (u (nadd N k))
+                             (fn (x : X) => (join (r x)) (s x)) e))) (fst o)
+                    (fn (e : Scalar) (e0 : 0 < e) =>
+                       parts_tend Z X L I rpart ipart u (fn (x : X) => (join (r x)) (s x)) (fst (snd o)) (snd (snd o))
+                         e e0)))
+            (joined_limit em Z complete X L I w rpart ipart join p u r (fst (fst i)) (snd (fst i)) s
+              (fst (fst j))
+              (snd (fst j)))))
+        (square_mean_complete em (cf_reals Z) complete X L I w cc cn un uc
+          (fn (n : Nat) (x : X) => ipart ((u n) x))
+          (fn (n : Nat) => snd (a n))
+          (fn (e : Scalar) (e0 : 0 < e) =>
+            (exists_elim
+              (N. m. (exists_intro
+                  (N. (Forall (k l : Nat) ->
+                      (SquareNear (cf_reals Z) X L I
+                        ((fn (n : Nat) (x : X) => ipart ((u n) x)) (nadd N k))
+                        ((fn (n : Nat) (x : X) => ipart ((u n) x)) (nadd N l))
+                        e)))
+                  N
+                  (fn (k l : Nat) =>
+                    (parts_near_imag em Z complete X L I w rpart ipart join p (u (nadd N k)) (u (nadd N l))
+                      e
+                      ((m k) l)))))
+              ((h e) e0))))))
+    (square_mean_complete em (cf_reals Z) complete X L I w cc cn un uc
+      (fn (n : Nat) (x : X) => rpart ((u n) x))
+      (fn (n : Nat) => fst (a n))
+      (fn (e : Scalar) (e0 : 0 < e) =>
+        (exists_elim
+          (N. m. (exists_intro
+              (N. (Forall (k l : Nat) ->
+                  (SquareNear (cf_reals Z) X L I
+                    ((fn (n : Nat) (x : X) => rpart ((u n) x)) (nadd N k))
+                    ((fn (n : Nat) (x : X) => rpart ((u n) x)) (nadd N l))
+                    e)))
+              N
+              (fn (k l : Nat) =>
+                (parts_near_real em Z complete X L I w rpart ipart join p (u (nadd N k)) (u (nadd N l)) e
+                  ((m k) l)))))
+          ((h e) e0))))) ;
+
+End ;

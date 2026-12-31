@@ -1,0 +1,331 @@
+# texts/functional_analysis/symmetric_transform.obt
+# The cosine transform C and the sine transform S are symmetric: the integral of (C x) y is the integral of x (C y).
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): formula (3.26) in Theorem 3.46, for functions of one real variable.
+#
+# How to read the names (w is a tame kernel such as cos, x and y are functions in the Schwartz space, C x is the integral of w(s t) x(t) over t, as a function of s):
+#   IsSlice r c       c t is the integral of w(t s) y(s) over s from 0 to r, for each t
+#   IsTotal r I       I is the integral of c(t) x(t) for this c
+# Proved:
+# - total_slope: the derivative of the totals is (C x) y;
+# - transform_symmetric: the integral of (C x) y is the integral of x (C y).
+# [WHY] The formula of Plancherel follows from it in plancherel.obt.
+use "moved_factor.obt" ;
+use "bell_in_space.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (uo : UniqueChoice (OrderAndTime K) (rel (ring K))) (V : AbelianGroup)
+    (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m))
+  (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K)) (sz : IsWeightedSize K V m ev (growingWeight K) p) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let Wt := (growingWeight K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# a number N with FallsAndMoves y N
+# Example: for y = 0 it is 0.
+abbrevTerm tameSize (y : el V) : Scalar := ((p (succ (succ zero))) y + (p (succ zero)) y) ;
+Schema size_not_negative (n : Nat) (x : el V) : 0 <= (p n) x := (fle_trans K 0 (|(((ev (x)) (n)) (0))|) ((p n) x) (fabs_nonneg K (((ev (x)) (n)) (0)))
+  (element_bound em K complete cc us uo V m vl ev p sp sz x n 0)) ;
+Schema second_from_sum (a b : Scalar) (h : 0 <= a) : b <= a + b := (calc b <= b + a by fle_add_nonneg K b a h = a + b by algebra) ;
+Schema first_weight (t : Scalar) : (Wt zero) t = 1 := (refl 1) ;
+Schema second_weight (t : Scalar) : (Wt (succ zero)) t = 1 + |t| := (calc (1 + |t|) * 1 = 1 + |t| by algebra) ;
+Schema below_first_weight (D z t : Scalar) (h : z <= D) : z <= D * (Wt zero) t := (calc z <= D by h = D * 1 by algebra) ;
+Schema error_regrouped_by_time (a a' s Y W W' N T Q : Scalar) (e : W = W') (h : |a - a' - s * (W * Y)| <= N * (1 + T) * Q) : |a + (-1) * a' + (-1) *
+  (s * Y) * W'| <= N * Q * ((1 + T) * 1) :=
+  (calc |a + (-1) * a' + (-1) * (s * Y) * W'| = |a + (-1) * a' + (-1) * (s * Y) * W| by sym e = |a - a' - s * (W * Y)| by algebra <= N *
+    (1 + T) * Q by h = N * Q * ((1 + T) * 1) by algebra) ;
+Schema step_sizes_regrouped (z T P Q : Scalar) (h : z <= T * Q * P + T * Q * P) : z <= (T * P + T * P) * Q :=
+  (calc z <= T * Q * P + T * Q * P by h = (T * P + T * P) * Q by algebra) ;
+Schema limit_regrouped (a a' z B : Scalar) (h : |a - a' - z| <= B) : |a + (-1) * a' + (-1) * z| <= B * 1 :=
+  (calc |a + (-1) * a' + (-1) * z| = |a - a' - z| by algebra <= B by h = B * 1 by algebra) ;
+Schema difference_regrouped (a a' z B : Scalar) (h : |a + (-1) * a' + (-1) * z| <= B) : |a - a' - z| <= B :=
+  (calc |a - a' - z| = |a + (-1) * a' + (-1) * z| by algebra <= B by h) ;
+Schema two_limits (I J z S P M v e : Scalar) (h : |z - J| <= (S * v + S * v) * P + (S * v + S * v) * P) (k : |z - I| <= M * v + M * v)
+  (l : ((S * P + S * P) + (S * P + S * P) + (M + M)) * v <= e) : |I - J| <= e :=
+  (calc |I - J| <= |I - z| + |z - J| by distance_between K I z J = |z - I| + |z - J| by distance_flipped K I z at |I - z| <= M * v + M * v +
+    ((S * v + S * v) * P + (S * v + S * v) * P) by
+    fle_add_both K (|z - I|) (M * v + M * v) (|z - J|) ((S * v + S * v) * P + (S * v + S * v) * P) k h =
+      ((S * P + S * P) + (S * P + S * P) + (M + M)) * v by algebra <= e by l) ;
+Schema element_falls (y : el V) (t : Scalar) : (1 + |t|) * ((1 + |t|) * |(((ev (y)) zero) (t))|) <= (p (succ (succ zero))) y :=
+  (calc (1 + |t|) * ((1 + |t|) * |(((ev (y)) zero) (t))|) = (1 + |t|) * ((1 + |t|) * 1) * |(((ev (y)) zero) (t))| by algebra <=
+    (p (succ (succ zero))) y by weight_twice_bound em K complete cc us V m vl ev p sp sz y zero t) ;
+Schema element_tame (y : el V) : FallsAndMoves K ((ev y) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y) :=
+  (both (FallsTwice K ((ev y) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y))
+    (Forall (p' q : Scalar) -> |(((ev (y)) zero) (p')) - (((ev (y)) zero) (q))| <= (tameSize em K complete cc us uo V m vl ev p sp sz y) * |p' - q|)
+    (fn (t : Scalar) => fle_trans K ((1 + |t|) * ((1 + |t|) * |(((ev (y)) zero) (t))|)) ((p (succ (succ zero))) y)
+      (tameSize em K complete cc us uo V m vl ev p sp sz y) (element_falls em K complete cc us uo V m vl ev p sp sz y t)
+      (fle_add_nonneg K ((p (succ (succ zero))) y) ((p (succ zero)) y) (size_not_negative em K complete cc us uo V m vl ev p sp sz (succ zero) y)))
+    (fn (p' q : Scalar) => (calc |(((ev (y)) zero) (p')) - (((ev (y)) zero) (q))| <= (p (succ zero)) y * |p' - q| by value_moves em K complete
+      ((ev y) (succ zero)) ((ev y) zero) ((p (succ zero)) y) q p' (fn (a b : Scalar) => element_slope em K complete cc us V m vl ev p sp sz y zero a b)
+      (fn (t : Scalar) => element_bound em K complete cc us uo V m vl ev p sp sz y (succ zero) t)
+      <= (tameSize em K complete cc us uo V m vl ev p sp sz y) * |p' - q| by fmul_le_right K ((p (succ zero)) y)
+        (tameSize em K complete cc us uo V m vl ev p sp sz y) (|p' - q|) (fabs_nonneg K (p' - q))
+        (second_from_sum em K complete cc us uo V m vl ev p sp sz ((p (succ (succ zero))) y) ((p (succ zero)) y)
+        (size_not_negative em K complete cc us uo V m vl ev p sp sz (succ (succ zero)) y)))) ) ;
+Section (w : (Pi (t : rel (ring K)) -> rel (ring K))) (tw : IsTameKernel K w) (x y : el V) ;
+# Example: w = cos, y t = e^(-t^2/2) and r = 0: c t = 0.
+# Counterexample: the same with c t = 1.
+abbrevFm IsSlice (r : Scalar) (c : RealMap) := (Forall (t : Scalar) -> IsKernelPartial em K complete w tw ((ev (y)) zero)
+  (tameSize em K complete cc us uo V m vl ev p sp sz y) (element_tame em K complete cc us uo V m vl ev p sp sz y) t r (c t)) ;
+# Example: r = 0 and I = 0.
+# Counterexample: r = 0 and I = 1.
+abbrevFm IsTotal (r I : Scalar) := (Exists (c : RealMap) * Both (IsSlice em K complete cc us uo V m vl ev p sp sz w tw x y r c) (HasFactor K V m ev c x I)) ;
+Schema slice_exists (r : Scalar) : (Exists (c : RealMap) * IsSlice em K complete cc us uo V m vl ev p sp sz w tw x y r c) :=
+  (us (fn (t v : Scalar) => IsKernelPartial em K complete w tw ((ev (y)) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+    (element_tame em K complete cc us uo V m vl ev p sp sz y) t r v) (fn (t : Scalar) => exists_elim
+    (v. i. exists_intro (v. Both (IsKernelPartial em K complete w tw ((ev (y)) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+    (element_tame em K complete cc us uo V m vl ev p sp sz y) t r v) (Forall (z : Scalar)
+    (k : IsKernelPartial em K complete w tw ((ev (y)) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+    (element_tame em K complete cc us uo V m vl ev p sp sz y) t r z) -> z = v)) v
+    (both (IsKernelPartial em K complete w tw ((ev (y)) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+      (element_tame em K complete cc us uo V m vl ev p sp sz y) t r v) (Forall (z : Scalar)
+      (k : IsKernelPartial em K complete w tw ((ev (y)) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+      (element_tame em K complete cc us uo V m vl ev p sp sz y) t r z) -> z = v) i
+      (fn (z : Scalar) (k : IsKernelPartial em K complete w tw ((ev (y)) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+      (element_tame em K complete cc us uo V m vl ev p sp sz y) t r z) => partial_integral_unique em K complete w tw ((ev (y)) zero)
+      (tameSize em K complete cc us uo V m vl ev p sp sz y) (element_tame em K complete cc us uo V m vl ev p sp sz y) t r z v k i)))
+      (partial_exists em K complete w tw ((ev (y)) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+      (element_tame em K complete cc us uo V m vl ev p sp sz y) cc us t r))) ;
+Schema size_y_nonneg : 0 <= (tameSize em K complete cc us uo V m vl ev p sp sz y) :=
+  (tame_nonneg em K complete w tw ((ev (y)) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+  (element_tame em K complete cc us uo V m vl ev p sp sz y)) ;
+Schema partials_continuous (r : Scalar) (c : RealMap) (h : IsSlice em K complete cc us uo V m vl ev p sp sz w tw x y r c) (a b : Scalar)
+  : CurveContinuous K Line c a b :=
+  (continuous_from_distance K c ((tameSize em K complete cc us uo V m vl ev p sp sz y) * |r|)
+    (fmul_nonneg K (tameSize em K complete cc us uo V m vl ev p sp sz y) (|r|) (size_y_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y)
+    (fabs_nonneg K r)) (fn (t t' : Scalar) => partial_moves em K complete w tw ((ev (y)) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+    (element_tame em K complete cc us uo V m vl ev p sp sz y) t t' r (c t) (c t') (h t) (h t')) a b) ;
+Schema slice_below (r : Scalar) (c : RealMap) (h : IsSlice em K complete cc us uo V m vl ev p sp sz w tw x y r c) (t : Scalar) : |c t| <=
+  (tameSize em K complete cc us uo V m vl ev p sp sz y) * |r| * (Wt zero) t :=
+  (below_first_weight em K complete cc us uo V m vl ev p sp sz ((tameSize em K complete cc us uo V m vl ev p sp sz y) * |r|) (|c t|) t
+  (partial_bound em K complete w tw ((ev (y)) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+  (element_tame em K complete cc us uo V m vl ev p sp sz y) t r (c t) (h t))) ;
+Schema total_exists (r : Scalar) : (Exists (I : Scalar) * IsTotal em K complete cc us uo V m vl ev p sp sz w tw x y r I) :=
+  (exists_elim (c. h. exists_elim (I. i. exists_intro (I. IsTotal em K complete cc us uo V m vl ev p sp sz w tw x y r I) I
+    (exists_intro (c. Both (IsSlice em K complete cc us uo V m vl ev p sp sz w tw x y r c) (HasFactor K V m ev c x I)) c
+    (both (IsSlice em K complete cc us uo V m vl ev p sp sz w tw x y r c) (HasFactor K V m ev c x I) h i)))
+    (weighted_integral_exists em K complete cc us V m vl ev p sp sz c (fn
+      (a b : Scalar) => partials_continuous em K complete cc us uo V m vl ev p sp sz w tw x y r c h a b)
+      ((tameSize em K complete cc us uo V m vl ev p sp sz y) * |r|) zero
+      (fmul_nonneg K (tameSize em K complete cc us uo V m vl ev p sp sz y) (|r|) (size_y_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y)
+      (fabs_nonneg K r))
+      (fn (t : Scalar) => slice_below em K complete cc us uo V m vl ev p sp sz w tw x y r c h t) x))
+        (slice_exists em K complete cc us uo V m vl ev p sp sz w tw x y r)) ;
+Schema total_same (r I : Scalar) (c c' : RealMap) (h : IsSlice em K complete cc us uo V m vl ev p sp sz w tw x y r c)
+  (h' : IsSlice em K complete cc us uo V m vl ev p sp sz w tw x y r c') (i : HasFactor K V m ev c x I) : HasFactor K V m ev c' x I :=
+  (factor_same em K complete cc us V m vl ev p sp sz c c' (fn (t : Scalar) => partial_integral_unique em K complete w tw ((ev (y)) zero)
+    (tameSize em K complete cc us uo V m vl ev p sp sz y) (element_tame em K complete cc us uo V m vl ev p sp sz y) t r (c t) (c' t) (h t) (h' t)) x I i) ;
+Schema total_unique (r I I' : Scalar) (i : IsTotal em K complete cc us uo V m vl ev p sp sz w tw x y r I)
+  (i' : IsTotal em K complete cc us uo V m vl ev p sp sz w tw x y r I') : I = I' :=
+  (exists_elim (c. j. exists_elim (c'. j'. weighted_integral_unique em K complete cc us V m vl ev p sp sz c'
+    (fn (a b : Scalar) => partials_continuous em K complete cc us uo V m vl ev p sp sz w tw x y r c' (fst j') a b)
+    ((tameSize em K complete cc us uo V m vl ev p sp sz y) * |r|) zero (fmul_nonneg K (tameSize em K complete cc us uo V m vl ev p sp sz y) (|r|)
+    (size_y_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y) (fabs_nonneg K r))
+      (fn (t : Scalar) => slice_below em K complete cc us uo V m vl ev p sp sz w tw x y r c' (fst j') t) x I I'
+        (total_same em K complete cc us uo V m vl ev p sp sz w tw x y r I c c' (fst j) (fst j') (snd j)) (snd j')) i') i) ;
+Schema totals_exist : (Exists (H : RealMap) * (Forall (r : Scalar) -> IsTotal em K complete cc us uo V m vl ev p sp sz w tw x y r (H r))) :=
+  (us (fn (r I : Scalar) => IsTotal em K complete cc us uo V m vl ev p sp sz w tw x y r I)
+    (fn (r : Scalar) => exists_elim (I. i. exists_intro (I. Both (IsTotal em K complete cc us uo V m vl ev p sp sz w tw x y r I)
+    (Forall (z : Scalar) (k : IsTotal em K complete cc us uo V m vl ev p sp sz w tw x y r z) -> z = I)) I
+    (both (IsTotal em K complete cc us uo V m vl ev p sp sz w tw x y r I)
+      (Forall (z : Scalar) (k : IsTotal em K complete cc us uo V m vl ev p sp sz w tw x y r z) -> z = I) i
+      (fn (z : Scalar) (k : IsTotal em K complete cc us uo V m vl ev p sp sz w tw x y r z) => total_unique em K complete cc us uo V m vl ev p sp sz w tw x y r z I k i))) (total_exists em K complete cc us uo V m vl ev p sp sz w tw x y r))) ;
+Schema kernel_continuous (r a b : Scalar) : CurveContinuous K Line (fn (t : Scalar) => w (r * t)) a b :=
+  (continuous_from_distance K (fn (t : Scalar) => w (r * t)) (|r|) (fabs_nonneg K r)
+    (fn (t s : Scalar) => (calc |w (r * t) - w (r * s)| <= |r * t - r * s| by (snd tw) (r * t) (r * s) = |r * (t - s)| by algebra
+    = |r| * |t - s| by fabs_mul K r (t - s))) a b) ;
+# ---- the derivative of the totals ----
+Section (q r : rel (ring K)) (rq : fle K r q) (c c' : (Pi (t : rel (ring K)) -> rel (ring K)))
+  (h : IsSlice em K complete cc us uo V m vl ev p sp sz w tw x y q c) (h' : IsSlice em K complete cc us uo V m vl ev p sp sz w tw x y r c') ;
+# the error of the slope at the time t
+# Example: for q = r it is 0.
+abbrevTerm totalError (t : Scalar) : Scalar := (c t + (-1) * c' t + (-1) * ((q - r) * (((ev (y)) zero) (r))) * w (r * t)) ;
+# Example: for q = r it is 0.
+abbrevTerm totalStepSquare : Scalar := ((tameSize em K complete cc us uo V m vl ev p sp sz y) * ((q - r) * (q - r))) ;
+Schema step_square_nonneg : 0 <= (totalStepSquare em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h') :=
+  (fmul_nonneg K (tameSize em K complete cc us uo V m vl ev p sp sz y) ((q - r) * (q - r)) (size_y_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y)
+  (fsquare_nonneg K (q - r))) ;
+Schema total_error_small (t : Scalar) : |(totalError em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h' t)| <=
+  (totalStepSquare em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h') * (Wt (succ zero)) t :=
+  (error_regrouped_by_time em K complete cc us uo V m vl ev p sp sz (c t) (c' t) (q - r) (((ev (y)) zero) (r)) (w (t * r)) (w (r * t))
+    (tameSize em K complete cc us uo V m vl ev p sp sz y) (|t|) ((q - r) * (q - r)) (eq_map Scalar Scalar (z. w z) (t * r) (r * t) (rmul_comm (ring K) t r))
+    (partial_error em K complete w tw ((ev (y)) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+    (element_tame em K complete cc us uo V m vl ev p sp sz y) t r q (c t) (c' t) rq (h t) (h' t))) ;
+Schema partial_difference_continuous (a b : Scalar) : CurveContinuous K Line (fn (t : Scalar) => c t + (-1) * c' t) a b :=
+  (sum_continuous em K complete cc us V m vl ev p sp sz c (fn (t : Scalar) => (-1) * c' t)
+    (fn (a b : Scalar) => partials_continuous em K complete cc us uo V m vl ev p sp sz w tw x y q c h a b)
+    (fn (a b : Scalar) => multiple_continuous em K complete cc us V m vl ev p sp sz (-1) c'
+    (fn (a b : Scalar) => partials_continuous em K complete cc us uo V m vl ev p sp sz w tw x y r c' h' a b) a b) a b) ;
+Schema total_error_continuous (a b : Scalar) : CurveContinuous K Line (fn (t : Scalar) =>
+  (totalError em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h' t)) a b :=
+  (sum_continuous em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => c t + (-1) * c' t)
+    (fn (t : Scalar) => (-1) * ((q - r) * (((ev (y)) zero) (r))) * w (r * t))
+    (fn (a b : Scalar) => partial_difference_continuous em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h' a b)
+    (fn (a b : Scalar) => multiple_continuous em K complete cc us V m vl ev p sp sz ((-1) * ((q - r) * (((ev (y)) zero) (r)))) (fn (t : Scalar) => w (r * t))
+      (fn (a b : Scalar) => kernel_continuous em K complete cc us uo V m vl ev p sp sz w tw x y r a b) a b) a b) ;
+Schema total_step (I I' X : Scalar) (i : HasFactor K V m ev c x I) (i' : HasFactor K V m ev c' x I') (z : HasFactor K V m ev (fn (t : Scalar) => w (r * t)) x X)
+  : |I - I' - (q - r) * (X * (((ev (y)) zero) (r)))| <= (totalStepSquare em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h') *
+    (p (succ (succ (succ zero)))) x + (totalStepSquare em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h') * (p (succ (succ (succ zero)))) x :=
+  (calc |I - I' - (q - r) * (X * (((ev (y)) zero) (r)))| = |I + (-1) * I' + (-1) * ((q - r) * (((ev (y)) zero) (r))) * X| by algebra <=
+    (totalStepSquare em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h') * (p (succ (succ (succ zero)))) x +
+    (totalStepSquare em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h') * (p (succ (succ (succ zero)))) x by
+    factor_bound em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => (totalError em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h' t))
+      (fn (a b : Scalar) => total_error_continuous em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h' a b)
+      (totalStepSquare em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h') (succ zero)
+      (step_square_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h')
+      (fn (t : Scalar) => total_error_small em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h' t) x
+      (I + (-1) * I' + (-1) * ((q - r) * (((ev (y)) zero) (r))) * X)
+      (factor_sum em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => c t + (-1) * c' t)
+        (fn (t : Scalar) => (-1) * ((q - r) * (((ev (y)) zero) (r))) * w (r * t))
+        (fn (a b : Scalar) => partial_difference_continuous em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' h h' a b)
+        (fn (a b : Scalar) => multiple_continuous em K complete cc us V m vl ev p sp sz ((-1) * ((q - r) * (((ev (y)) zero) (r))))
+          (fn (t : Scalar) => w (r * t)) (fn (a b : Scalar) => kernel_continuous em K complete cc us uo V m vl ev p sp sz w tw x y r a b) a b) x
+          (I + (-1) * I') ((-1) * ((q - r) * (((ev (y)) zero) (r))) * X)
+        (weighted_integral_difference em K complete cc us V m vl ev p sp sz c c'
+          (fn (a b : Scalar) => partials_continuous em K complete cc us uo V m vl ev p sp sz w tw x y q c h a b)
+          (fn (a b : Scalar) => partials_continuous em K complete cc us uo V m vl ev p sp sz w tw x y r c' h' a b) x I I' i i')
+        (factor_multiple em K complete cc us V m vl ev p sp sz ((-1) * ((q - r) * (((ev (y)) zero) (r)))) (fn (t : Scalar) => w (r * t))
+          (fn (a b : Scalar) => kernel_continuous em K complete cc us uo V m vl ev p sp sz w tw x y r a b) x X z))) ;
+End ;
+Section (C : (Pi (x : el V) -> el V)) (wC : IsTransformWith K V m ev w C) (H : (Pi (t : rel (ring K)) -> rel (ring K)))
+  (tot : (Forall (r : rel (ring K)) -> IsTotal em K complete cc us uo V m vl ev p sp sz w tw x y r (H r))) ;
+# the factor of (q - r)^2 in the error of the totals
+# Example: for x = 0 it is 0.
+abbrevTerm slopeSize : Scalar := ((tameSize em K complete cc us uo V m vl ev p sp sz y) * (p (succ (succ (succ zero)))) x +
+  (tameSize em K complete cc us uo V m vl ev p sp sz y) * (p (succ (succ (succ zero)))) x) ;
+# |(C x) y| moves by at most this number times |r - s|
+# Example: for y = 0 it is 0.
+abbrevTerm moveSize : Scalar := ((tameSize em K complete cc us uo V m vl ev p sp sz (C x)) * (tameSize em K complete cc us uo V m vl ev p sp sz y) +
+  (tameSize em K complete cc us uo V m vl ev p sp sz (C x)) * (tameSize em K complete cc us uo V m vl ev p sp sz y)) ;
+Schema slope_size_nonneg : 0 <= (slopeSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot) :=
+  ((fn (n : 0 <= (tameSize em K complete cc us uo V m vl ev p sp sz y) * (p (succ (succ (succ zero)))) x) => fadd_nonneg K
+  ((tameSize em K complete cc us uo V m vl ev p sp sz y) * (p (succ (succ (succ zero)))) x)
+  ((tameSize em K complete cc us uo V m vl ev p sp sz y) * (p (succ (succ (succ zero)))) x) n n)
+  (fmul_nonneg K (tameSize em K complete cc us uo V m vl ev p sp sz y) ((p (succ (succ (succ zero)))) x)
+    (size_y_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y) (size_not_negative em K complete cc us uo V m vl ev p sp sz
+    (succ (succ (succ zero))) x))) ;
+Schema move_size_nonneg : 0 <= (moveSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot) :=
+  ((fn (n : 0 <= (tameSize em K complete cc us uo V m vl ev p sp sz (C x)) * (tameSize em K complete cc us uo V m vl ev p sp sz y)) => fadd_nonneg K
+  ((tameSize em K complete cc us uo V m vl ev p sp sz (C x)) * (tameSize em K complete cc us uo V m vl ev p sp sz y))
+  ((tameSize em K complete cc us uo V m vl ev p sp sz (C x)) * (tameSize em K complete cc us uo V m vl ev p sp sz y)) n n)
+  (fmul_nonneg K ((tameSize em K complete cc us uo V m vl ev p sp sz (C x))) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+    (at_least_zero K ((tameSize em K complete cc us uo V m vl ev p sp sz (C x))) ((ev (C x)) zero)
+    (fst (element_tame em K complete cc us uo V m vl ev p sp sz (C x)))) (size_y_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y))) ;
+Schema totals_step (r q : Scalar) (rq : r <= q) : |H q - H r - (q - r) * ((((ev (C x)) zero) (r)) * (((ev (y)) zero) (r)))| <=
+  (slopeSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot) * ((q - r) * (q - r)) :=
+  (exists_elim (c. j. exists_elim (c'. j'. step_sizes_regrouped em K complete cc us uo V m vl ev p sp sz
+    (|H q - H r - (q - r) * ((((ev (C x)) zero) (r)) * (((ev (y)) zero) (r)))|) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+    ((p (succ (succ (succ zero)))) x) ((q - r) * (q - r))
+    (total_step em K complete cc us uo V m vl ev p sp sz w tw x y q r rq c c' (fst j) (fst j') (H q) (H r) (((ev (C x)) zero) (r)) (snd j) (snd j') (wC x r)))
+      (tot r)) (tot q)) ;
+Schema product_curve_moves (r s : Scalar) : |(((ev (C x)) zero) (r)) * (((ev (y)) zero) (r)) - (((ev (C x)) zero) (s)) * (((ev (y)) zero) (s))| <=
+  (moveSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot) * |r - s| :=
+  (calc |(((ev (C x)) zero) (r)) * (((ev (y)) zero) (r)) - (((ev (C x)) zero) (s)) * (((ev (y)) zero) (s))| <=
+    (tameSize em K complete cc us uo V m vl ev p sp sz (C x)) * ((tameSize em K complete cc us uo V m vl ev p sp sz y) * |r - s|) +
+    (tameSize em K complete cc us uo V m vl ev p sp sz (C x)) * |r - s| * (tameSize em K complete cc us uo V m vl ev p sp sz y) by factors_move K
+    (((ev (C x)) zero) (r)) (((ev (y)) zero) (r)) (((ev (C x)) zero) (s)) (((ev (y)) zero) (s)) ((tameSize em K complete cc us uo V m vl ev p sp sz (C x)))
+    (tameSize em K complete cc us uo V m vl ev p sp sz y) ((tameSize em K complete cc us uo V m vl ev p sp sz (C x)) * |r - s|)
+    ((tameSize em K complete cc us uo V m vl ev p sp sz y) * |r - s|)
+    (falling_below K ((ev (C x)) zero) ((tameSize em K complete cc us uo V m vl ev p sp sz (C x)))
+      (fst (element_tame em K complete cc us uo V m vl ev p sp sz (C x))) r)
+      (falling_below K ((ev y) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y) (fst (element_tame em K complete cc us uo V m vl ev p sp sz y)) s)
+      ((snd (element_tame em K complete cc us uo V m vl ev p sp sz (C x))) r s) ((snd (element_tame em K complete cc us uo V m vl ev p sp sz y)) r s) =
+      ((tameSize em K complete cc us uo V m vl ev p sp sz (C x)) * (tameSize em K complete cc us uo V m vl ev p sp sz y) +
+      (tameSize em K complete cc us uo V m vl ev p sp sz (C x)) * (tameSize em K complete cc us uo V m vl ev p sp sz y)) * |r - s| by algebra) ;
+Schema total_slope (a b : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => (((ev (C x)) zero) (t)) * (((ev (y)) zero) (t))) H a b :=
+  (slope_from_errors_on K H (fn (t : Scalar) => (((ev (C x)) zero) (t)) * (((ev (y)) zero) (t)))
+    ((slopeSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot) + (moveSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot)) a b
+    (fadd_nonneg K (slopeSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot)
+    (moveSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot) (slope_size_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot)
+    (move_size_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot))
+    (fn (r q : Scalar) (ar : a <= r) (rq : r <= q) (qb : q <= b) => fle_trans K (|H q - H r - (q - r) * ((((ev (C x)) zero) (r)) * (((ev (y)) zero) (r)))|)
+      ((slopeSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot) * ((q - r) * (q - r)))
+      (((slopeSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot) + (moveSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot)) *
+      ((q - r) * (q - r))) (totals_step em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot r q rq)
+      (fmul_le_right K (slopeSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot)
+        ((slopeSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot) + (moveSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot))
+        ((q - r) * (q - r)) (fsquare_nonneg K (q - r)) (fle_add_nonneg K (slopeSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot)
+        (moveSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot)
+        (move_size_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot))))
+    (fn (r s : Scalar) (ar : a <= r) (rb : r <= b) (sa : a <= s) (sb : s <= b) => fle_trans K
+      (|(((ev (C x)) zero) (r)) * (((ev (y)) zero) (r)) - (((ev (C x)) zero) (s)) * (((ev (y)) zero) (s))|)
+      ((moveSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot) * |r - s|)
+      (((slopeSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot) +
+      (moveSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot)) * |r - s|)
+      (product_curve_moves em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot r s)
+      (fmul_le_right K (moveSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot)
+        ((slopeSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot) + (moveSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot))
+        (|r - s|) (fabs_nonneg K (r - s)) (second_from_sum em K complete cc us uo V m vl ev p sp sz
+        (slopeSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot) (moveSize em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot)
+        (slope_size_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot))))) ;
+# ---- both sides are limits of the same growth ----
+Section (r : rel (ring K)) (r0 : fle K (rzero (ring K)) r) ;
+let bd := ((tameSize em K complete cc us uo V m vl ev p sp sz y) * inv (1 + r) + (tameSize em K complete cc us uo V m vl ev p sp sz y) * inv (1 + r)) ;
+Schema limit_size_nonneg : 0 <= bd := ((fn (n : 0 <= (tameSize em K complete cc us uo V m vl ev p sp sz y) * inv (1 + r)) => fadd_nonneg K
+  ((tameSize em K complete cc us uo V m vl ev p sp sz y) * inv (1 + r)) ((tameSize em K complete cc us uo V m vl ev p sp sz y) * inv (1 + r)) n n)
+  (fmul_nonneg K (tameSize em K complete cc us uo V m vl ev p sp sz y) (inv (1 + r)) (size_y_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y)
+    (fst (finv_pos K (1 + r) (one_and_more_pos K r r0))))) ;
+Section (c c' : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsSlice em K complete cc us uo V m vl ev p sp sz w tw x y r c)
+  (h' : IsSlice em K complete cc us uo V m vl ev p sp sz w tw x y (rneg (ring K) r) c') ;
+Schema limit_error_small (t : Scalar) : |c t + (-1) * c' t + (-1) * (((ev (C y)) zero) (t))| <= bd * (Wt zero) t :=
+  (limit_regrouped em K complete cc us uo V m vl ev p sp sz (c t) (c' t) (((ev (C y)) zero) (t)) bd
+    (partial_limit em K complete w tw ((ev (y)) zero) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+    (element_tame em K complete cc us uo V m vl ev p sp sz y) t r (c t) (c' t) (((ev (C y)) zero) (t)) r0 (h t) (h' t) (wC y t))) ;
+Schema ends_continuous (a b : Scalar) : CurveContinuous K Line (fn (t : Scalar) => c t + (-1) * c' t) a b :=
+  (sum_continuous em K complete cc us V m vl ev p sp sz c (fn (t : Scalar) => (-1) * c' t)
+    (fn (a b : Scalar) => partials_continuous em K complete cc us uo V m vl ev p sp sz w tw x y r c h a b)
+    (fn (a b : Scalar) => multiple_continuous em K complete cc us V m vl ev p sp sz (-1) c'
+    (fn (a b : Scalar) => partials_continuous em K complete cc us uo V m vl ev p sp sz w tw x y (-r) c' h' a b) a b) a b) ;
+Schema limit_step (I I' J : Scalar) (i : HasFactor K V m ev c x I) (i' : HasFactor K V m ev c' x I') (j : HasFactor K V m ev ((ev (C y)) zero) x J)
+  : |I - I' - J| <= bd * (p (succ (succ zero))) x + bd * (p (succ (succ zero))) x :=
+  (difference_regrouped em K complete cc us uo V m vl ev p sp sz I I' J (bd * (p (succ (succ zero))) x + bd * (p (succ (succ zero))) x)
+    (factor_bound em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => c t + (-1) * c' t + (-1) * (((ev (C y)) zero) (t)))
+    (fn (a b : Scalar) => sum_continuous em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => c t + (-1) * c' t)
+      (fn (t : Scalar) => (-1) * (((ev (C y)) zero) (t))) (fn (a b : Scalar) => ends_continuous em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot r r0 c c' h h' a b)
+      (fn (a b : Scalar) => multiple_continuous em K complete cc us V m vl ev p sp sz (-1) ((ev (C y)) zero)
+        (fn (a b : Scalar) => schwartz_value_continuous em K complete cc us V m vl ev p sp sz (C y) a b) a b) a b)
+    bd zero (limit_size_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot r r0)
+      (fn (t : Scalar) => limit_error_small em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot r r0 c c' h h' t) x (I + (-1) * I' + (-1) * J)
+    (weighted_integral_difference em K complete cc us V m vl ev p sp sz (fn (t : Scalar) => c t + (-1) * c' t) ((ev (C y)) zero)
+      (fn (a b : Scalar) => ends_continuous em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot r r0 c c' h h' a b)
+      (fn (a b : Scalar) => schwartz_value_continuous em K complete cc us V m vl ev p sp sz (C y) a b) x (I + (-1) * I') J
+      (weighted_integral_difference em K complete cc us V m vl ev p sp sz c c'
+        (fn (a b : Scalar) => partials_continuous em K complete cc us uo V m vl ev p sp sz w tw x y r c h a b)
+        (fn (a b : Scalar) => partials_continuous em K complete cc us uo V m vl ev p sp sz w tw x y (-r) c' h' a b) x I I' i i') j))) ;
+End ;
+Schema far_totals (J : Scalar) (j : HasFactor K V m ev ((ev (C y)) zero) x J) : |H r - H (-r) - J| <= bd * (p (succ (succ zero))) x + bd *
+  (p (succ (succ zero))) x :=
+  (exists_elim (c. i. exists_elim (c'. i'. limit_step em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot r r0 c c' (fst i) (fst i') (H r) (H (-r)) J
+    (snd i) (snd i') j) (tot (-r))) (tot r)) ;
+Schema far_growth (I : Scalar) (i : HasFactor K V m ev ((ev (C x)) zero) y I) : |H r - H (-r) - I| <= (p zero) (C x) * (p (succ (succ zero))) y * inv (1 + r) +
+  (p zero) (C x) * (p (succ (succ zero))) y * inv (1 + r) :=
+  (near_whole_integral em K complete (fn (t : Scalar) => (((ev (C x)) zero) (t)) * (((ev (y)) zero) (t)))
+    (fn (a b : Scalar) => weight_times_continuous em K complete cc us V m vl ev p sp sz ((ev (C x)) zero)
+    (fn (a b : Scalar) => schwartz_value_continuous em K complete cc us V m vl ev p sp sz (C x) a b) y a b)
+    ((p zero) (C x) * (p (succ (succ zero))) y) (factor_falls em K complete cc us V m vl ev p sp sz ((ev (C x)) zero) ((p zero) (C x)) zero
+      (size_not_negative em K complete cc us uo V m vl ev p sp sz zero (C x))
+      (fn (t : Scalar) => below_first_weight em K complete cc us uo V m vl ev p sp sz ((p zero) (C x)) (|(((ev (C x)) zero) (t))|) t
+      (element_bound em K complete cc us uo V m vl ev p sp sz (C x) zero t)) y)
+    H (fn (a b : Scalar) => total_slope em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot a b) I i r (-r) r r0 (fle_refl K (-r)) (fle_refl K r)) ;
+End ;
+let SP := ((tameSize em K complete cc us uo V m vl ev p sp sz y) * (p (succ (succ zero))) x) ;
+let MM := ((p zero) (C x) * (p (succ (succ zero))) y) ;
+Schema limits_agree (I J : Scalar) (i : HasFactor K V m ev ((ev (C x)) zero) y I) (j : HasFactor K V m ev ((ev (C y)) zero) x J) : I = J :=
+  (equal_from_distance K I J (fn (e : Scalar) (e0 : 0 < e) => exists_elim
+    (r. n. two_limits em K complete cc us uo V m vl ev p sp sz I J (H r - H (-r)) (tameSize em K complete cc us uo V m vl ev p sp sz y)
+    ((p (succ (succ zero))) x) MM (inv (1 + r)) e (far_totals em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot r (fst n) J j)
+    (far_growth em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot r (fst n) I i) (snd n))
+    (far_end_small K ((SP + SP) + (SP + SP) + (MM + MM)) ((fn (a0 : 0 <= SP) (b0 : 0 <= MM) => fadd_nonneg K ((SP + SP) + (SP + SP)) (MM + MM)
+      (fadd_nonneg K (SP + SP) (SP + SP) (fadd_nonneg K SP SP a0 a0) (fadd_nonneg K SP SP a0 a0)) (fadd_nonneg K MM MM b0 b0))
+      (fmul_nonneg K (tameSize em K complete cc us uo V m vl ev p sp sz y) ((p (succ (succ zero))) x)
+        (size_y_nonneg em K complete cc us uo V m vl ev p sp sz w tw x y) (size_not_negative em K complete cc us uo V m vl ev p sp sz (succ (succ zero)) x))
+        (fmul_nonneg K ((p zero) (C x)) ((p (succ (succ zero))) y) (size_not_negative em K complete cc us uo V m vl ev p sp sz zero (C x))
+        (size_not_negative em K complete cc us uo V m vl ev p sp sz (succ (succ zero)) y))) e e0))) ;
+End ;
+Schema transform_symmetric (C : (Pi (x : el V) -> el V)) (wC : IsTransformWith K V m ev w C) (I J : Scalar) (i : HasFactor K V m ev ((ev (C x)) zero) y I)
+  (j : HasFactor K V m ev ((ev (C y)) zero) x J) : I = J :=
+  (exists_elim (H. tot. limits_agree em K complete cc us uo V m vl ev p sp sz w tw x y C wC H tot I J i j)
+    (totals_exist em K complete cc us uo V m vl ev p sp sz w tw x y)) ;
+End ;
+End ;

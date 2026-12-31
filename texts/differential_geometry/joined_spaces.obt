@@ -1,0 +1,287 @@
+# On the sphere and on the hyperbolic space any two points can be joined by a geodesic: Bär, Differential Geometry, Lemma 4.4.22 for k = 0.
+#
+#   HasOrthogonal B x s       some f with B(x, f) = 0 and B(f, f) = s: the surface has the dimension 1 or more, and a tangent vector of this length at x
+#
+# Main statements:
+#   turned_is_geodesic        t -> Cs(t) x + Sn(t) f is a geodesic of the surface B(x, x) = r
+#   joined_by_turn            if B(x, y) = Cs(T) r for a time T, then such a geodesic leads from x to y
+#   sphere_joined             B positive definite: any two points of B(x, x) = r are joined
+#   hyperbolic_joined         B(x, x) = r > 0 and B negative definite on the vectors orthogonal to x: each y with B(y, y) = r and B(x, y) > 0 is joined to x
+#
+# For the hyperbolic space H^n(r) take B = - < , > and r^2 for r; B(x, y) > 0 says that x and y lie on the same sheet.
+# Compared with the notes: they use that M is connected and a limit of planes, which is wrong for other signatures (not_joined.obt). Here the geodesic is
+# written down with cosine and sine, or with the hyperbolic functions.
+# Premises: excluded middle, the supremum law, unique choice, and that the surface has a tangent vector (HasOrthogonal).
+use "not_joined.obt";
+use "turn_functions.obt";
+use "model_space_geodesics.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+
+# Some vector f has B(x, f) = 0 and B(f, f) = s.
+# Example: the scalar product of R^2, x = (1, 0) and s = 1: f = (0, 1).
+# Counterexample: E = R with the product, x = 1 and s = 1: only f = 0 is orthogonal to x.
+abbrevFm HasOrthogonal (x : Vec E) (s : Scalar) := (Exists (f : Vec E) * Both ((B x) f = 0) ((B f) f = s)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+  (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (mt : IsMetric K E (allPoints K E) (fn (x : (el (vecs E))) => B)) (r : (rel (ring K)))
+  (r0 : (flt K (rzero (ring K)) r)) ;
+open normed_signs K ;
+
+Schema combination_square (x f : Vec E) (p q s : Scalar) (xx : (B x) x = r) (ff : (B f) f = s) (xf : (B x) f = 0)
+    : (B (p \Scaling_E x +_E q \Scaling_E f)) (p \Scaling_E x +_E q \Scaling_E f) = p * (p * r) + q * (q * s) :=
+  (eq_trans Scalar ((B (p \Scaling_E x +_E q \Scaling_E f)) (p \Scaling_E x +_E q \Scaling_E f))
+    (p * ((B (p \Scaling_E x +_E q \Scaling_E f)) x) + q * ((B (p \Scaling_E x +_E q \Scaling_E f)) f)) (p * (p * r) + q * (q * s))
+    (form_with_combination em K complete E hE B mt r r0 (p \Scaling_E x +_E q \Scaling_E f) x f p q)
+    (eq_map2 Scalar Scalar Scalar (y. z. p * y + q * z) ((B (p \Scaling_E x +_E q \Scaling_E f)) x) (p * r) ((B (p \Scaling_E x +_E q \Scaling_E f)) f) (q * s)
+      (eq_trans Scalar ((B (p \Scaling_E x +_E q \Scaling_E f)) x) ((B x) (p \Scaling_E x +_E q \Scaling_E f)) (p * r)
+        (form_symmetric K E hE B mt (p \Scaling_E x +_E q \Scaling_E f) x) (with_first em K complete E hE B mt r r0 x f p q xx xf))
+      (eq_trans Scalar ((B (p \Scaling_E x +_E q \Scaling_E f)) f) ((B f) (p \Scaling_E x +_E q \Scaling_E f)) (q * s)
+        (form_symmetric K E hE B mt (p \Scaling_E x +_E q \Scaling_E f) f)
+        (eq_trans Scalar ((B f) (p \Scaling_E x +_E q \Scaling_E f)) (p * ((B f) x) + q * ((B f) f)) (q * s)
+          (form_with_combination em K complete E hE B mt r r0 f x f p q)
+          (eq_trans Scalar (p * ((B f) x) + q * ((B f) f)) (p * 0 + q * s) (q * s)
+            (eq_map2 Scalar Scalar Scalar (y. z. p * y + q * z) ((B f) x) 0 ((B f) f) s
+              (eq_trans Scalar ((B f) x) ((B x) f) 0 (form_symmetric K E hE B mt f x) xf) ff) (calc p * 0 + q * s = q * s by algebra)))))) ;
+Schema turned_square (kap p q : Scalar) (l : p * p + kap * (q * q) = 1) : p * (p * r) + q * (q * (kap * r)) = r :=
+  (eq_trans Scalar (p * (p * r) + q * (q * (kap * r))) ((p * p + kap * (q * q)) * r) r
+    (calc p * (p * r) + q * (q * (kap * r)) = (p * p + kap * (q * q)) * r by algebra)
+    (eq_trans Scalar ((p * p + kap * (q * q)) * r) (1 * r) r (eq_map Scalar Scalar (z. z * r) (p * p + kap * (q * q)) 1 l) (calc 1 * r = r by algebra))) ;
+Schema common_multiple (m p q : Scalar) (x f : Vec E) : (m * p) \Scaling_E x +_E (m * q) \Scaling_E f =_E m \Scaling_E (p \Scaling_E x +_E q \Scaling_E f) :=
+  (eq_trans (Vec E) ((m * p) \Scaling_E x +_E (m * q) \Scaling_E f) (m \Scaling_E (p \Scaling_E x) +_E m \Scaling_E (q \Scaling_E f))
+    (m \Scaling_E (p \Scaling_E x +_E q \Scaling_E f))
+    (eq_map2 (Vec E) (Vec E) (Vec E) (y. z. y +_E z) ((m * p) \Scaling_E x) (m \Scaling_E (p \Scaling_E x)) ((m * q) \Scaling_E f)
+      (m \Scaling_E (q \Scaling_E f)) (mul_scaled K E m p x) (mul_scaled K E m q f))
+    (eq_sym (Vec E) (m \Scaling_E (p \Scaling_E x +_E q \Scaling_E f)) (m \Scaling_E (p \Scaling_E x) +_E m \Scaling_E (q \Scaling_E f))
+      (scaled_add K E m (p \Scaling_E x) (q \Scaling_E f)))) ;
+
+# ---- the part of y orthogonal to x ----
+Schema remainder_orthogonal (x y : Vec E) (p : Scalar) (xx : (B x) x = r) (xy : (B x) y = p * r) : (B x) (1 \Scaling_E y +_E (-p) \Scaling_E x) = 0 :=
+  (eq_trans Scalar ((B x) (1 \Scaling_E y +_E (-p) \Scaling_E x)) (1 * ((B x) y) + (-p) * ((B x) x)) 0
+    (form_with_combination em K complete E hE B mt r r0 x y x 1 (-p))
+    (eq_trans Scalar (1 * ((B x) y) + (-p) * ((B x) x)) (1 * (p * r) + (-p) * r) 0
+      (eq_map2 Scalar Scalar Scalar (y. z. 1 * y + (-p) * z) ((B x) y) (p * r) ((B x) x) r xy xx) (calc 1 * (p * r) + (-p) * r = 0 by algebra))) ;
+Schema remainder_square (x y : Vec E) (p : Scalar) (xx : (B x) x = r) (yy : (B y) y = r) (xy : (B x) y = p * r) : (B (1 \Scaling_E y +_E (-p) \Scaling_E x))
+  (1 \Scaling_E y +_E (-p) \Scaling_E x) = r - p * p * r :=
+  (eq_trans Scalar ((B (1 \Scaling_E y +_E (-p) \Scaling_E x)) (1 \Scaling_E y +_E (-p) \Scaling_E x))
+    (1 * ((B (1 \Scaling_E y +_E (-p) \Scaling_E x)) y) + (-p) * ((B (1 \Scaling_E y +_E (-p) \Scaling_E x)) x)) (r - p * p * r)
+    (form_with_combination em K complete E hE B mt r r0 (1 \Scaling_E y +_E (-p) \Scaling_E x) y x 1 (-p))
+    (eq_trans Scalar (1 * ((B (1 \Scaling_E y +_E (-p) \Scaling_E x)) y) + (-p) * ((B (1 \Scaling_E y +_E (-p) \Scaling_E x)) x))
+      (1 * (r - p * p * r) + (-p) * 0) (r - p * p * r)
+      (eq_map2 Scalar Scalar Scalar (y. z. 1 * y + (-p) * z) ((B (1 \Scaling_E y +_E (-p) \Scaling_E x)) y) (r - p * p * r)
+        ((B (1 \Scaling_E y +_E (-p) \Scaling_E x)) x) 0
+        (eq_trans Scalar ((B (1 \Scaling_E y +_E (-p) \Scaling_E x)) y) ((B y) (1 \Scaling_E y +_E (-p) \Scaling_E x)) (r - p * p * r)
+          (form_symmetric K E hE B mt (1 \Scaling_E y +_E (-p) \Scaling_E x) y)
+          (eq_trans Scalar ((B y) (1 \Scaling_E y +_E (-p) \Scaling_E x)) (1 * ((B y) y) + (-p) * ((B y) x)) (r - p * p * r)
+            (form_with_combination em K complete E hE B mt r r0 y y x 1 (-p))
+            (eq_trans Scalar (1 * ((B y) y) + (-p) * ((B y) x)) (1 * r + (-p) * (p * r)) (r - p * p * r)
+              (eq_map2 Scalar Scalar Scalar (y. z. 1 * y + (-p) * z) ((B y) y) r ((B y) x) (p * r) yy
+                (eq_trans Scalar ((B y) x) ((B x) y) (p * r) (form_symmetric K E hE B mt y x) xy))
+              (calc 1 * r + (-p) * (p * r) = r - p * p * r by algebra))))
+        (eq_trans Scalar ((B (1 \Scaling_E y +_E (-p) \Scaling_E x)) x) ((B x) (1 \Scaling_E y +_E (-p) \Scaling_E x)) 0
+          (form_symmetric K E hE B mt (1 \Scaling_E y +_E (-p) \Scaling_E x) x) (remainder_orthogonal em K complete E hE B mt r r0 x y p xx xy)))
+      (calc 1 * (r - p * p * r) + (-p) * 0 = r - p * p * r by algebra))) ;
+Schema rest_added (x y : Vec E) (p : Scalar) : p \Scaling_E x +_E (1 \Scaling_E y +_E (-p) \Scaling_E x) =_E y :=
+  (eq_trans (Vec E) (p \Scaling_E x +_E (1 \Scaling_E y +_E (-p) \Scaling_E x)) (p \Scaling_E x +_E (y +_E (-_E (p \Scaling_E x)))) y
+    (eq_map2 (Vec E) (Vec E) (Vec E) (a. b. p \Scaling_E x +_E (a +_E b)) (1 \Scaling_E y) y ((-p) \Scaling_E x) (-_E (p \Scaling_E x)) (one_scaled K E y)
+      (neg_scaled K E p x))
+    (calc p \Scaling_E x +_E (y +_E (-_E (p \Scaling_E x))) =_E y by algebra)) ;
+Schema turned_rest (kap p q : Scalar) (l : p * p + kap * (q * q) = 1) : r - p * p * r = q * (q * (kap * r)) :=
+  (eq_trans Scalar (r - p * p * r) (p * (p * r) + q * (q * (kap * r)) - p * p * r) (q * (q * (kap * r)))
+    (eq_map Scalar Scalar (z. z - p * p * r) r (p * (p * r) + q * (q * (kap * r)))
+    (eq_sym Scalar (p * (p * r) + q * (q * (kap * r))) r (turned_square em K complete E hE B mt r r0 kap p q l)))
+    (calc p * (p * r) + q * (q * (kap * r)) - p * p * r = q * (q * (kap * r)) by algebra)) ;
+Schema scaled_length (w : Vec E) (q i s : Scalar) (e : i * q = 1) (ww : (B w) w = q * (q * s)) : (B (i \Scaling_E w)) (i \Scaling_E w) = s :=
+  (eq_trans Scalar ((B (i \Scaling_E w)) (i \Scaling_E w)) (i * ((B w) (i \Scaling_E w))) s
+    (eq_trans Scalar ((B (i \Scaling_E w)) (i \Scaling_E w)) (i * ((B (i \Scaling_E w)) w)) (i * ((B w) (i \Scaling_E w)))
+      (form_multiple K E hE B mt (i \Scaling_E w) w i) (eq_map Scalar Scalar (z. i * z) ((B (i \Scaling_E w)) w) ((B w) (i \Scaling_E w))
+      (form_symmetric K E hE B mt (i \Scaling_E w) w)))
+    (eq_trans Scalar (i * ((B w) (i \Scaling_E w))) (i * (i * (q * (q * s)))) s
+      (eq_map Scalar Scalar (z. i * z) ((B w) (i \Scaling_E w)) (i * (q * (q * s)))
+        (eq_trans Scalar ((B w) (i \Scaling_E w)) (i * ((B w) w)) (i * (q * (q * s))) (form_multiple K E hE B mt w w i)
+        (eq_map Scalar Scalar (z. i * z) ((B w) w) (q * (q * s)) ww)))
+      (eq_trans Scalar (i * (i * (q * (q * s)))) (i * (q * s)) s (eq_map Scalar Scalar (z. i * z) (i * (q * (q * s))) (q * s) (cancel_left K i q (q * s) e))
+        (cancel_left K i q s e)))) ;
+# w = q f for a vector f of the right length
+Schema direction_by_root (x w : Vec E) (q s : Scalar) (xw : (B x) w = 0) (ww : (B w) w = q * (q * s)) (n : q ≠ 0)
+    : (Exists (f : Vec E) * Both (Both ((B x) f = 0) ((B f) f = s)) (q \Scaling_E f =_E w)) :=
+  (exists_intro (f. Both (Both ((B x) f = 0) ((B f) f = s)) (q \Scaling_E f =_E w)) (inv q \Scaling_E w)
+    (both (Both ((B x) (inv q \Scaling_E w) = 0) ((B (inv q \Scaling_E w)) (inv q \Scaling_E w) = s)) (q \Scaling_E (inv q \Scaling_E w) =_E w)
+      (both ((B x) (inv q \Scaling_E w) = 0) ((B (inv q \Scaling_E w)) (inv q \Scaling_E w) = s)
+        (eq_trans Scalar ((B x) (inv q \Scaling_E w)) (inv q * ((B x) w)) 0 (form_multiple K E hE B mt x w (inv q))
+          (eq_trans Scalar (inv q * ((B x) w)) (inv q * 0) 0 (eq_map Scalar Scalar (z. inv q * z) ((B x) w) 0 xw) (calc inv q * 0 = 0 by algebra)))
+        (scaled_length em K complete E hE B mt r r0 w q (inv q) s (finv_left K q n) ww))
+      (eq_trans (Vec E) (q \Scaling_E (inv q \Scaling_E w)) ((q * inv q) \Scaling_E w) w
+        (eq_sym (Vec E) ((q * inv q) \Scaling_E w) (q \Scaling_E (inv q \Scaling_E w)) (mul_scaled K E q (inv q) w))
+        (eq_trans (Vec E) ((q * inv q) \Scaling_E w) (1 \Scaling_E w) w (eq_map Scalar (Vec E) (z. z \Scaling_E w) (q * inv q) 1 (finv_right K q n))
+          (one_scaled K E w))))) ;
+Schema direction_exists (x w : Vec E) (q s : Scalar) (xw : (B x) w = 0) (ww : (B w) w = q * (q * s))
+  (def : (Forall (w : Vec E) (h : (B x) w = 0) (n : (B w) w = 0) -> w =_E 0_E)) (o : HasOrthogonal K E B x s)
+    : (Exists (f : Vec E) * Both (Both ((B x) f = 0) ((B f) f = s)) (q \Scaling_E f =_E w)) :=
+  (or_elim (q = 0) (q ≠ 0) (Exists (f : Vec E) * Both (Both ((B x) f = 0) ((B f) f = s)) (q \Scaling_E f =_E w))
+    (e. (exists_elim (f. h. (exists_intro (f. Both (Both ((B x) f = 0) ((B f) f = s)) (q \Scaling_E f =_E w)) f
+      (both (Both ((B x) f = 0) ((B f) f = s)) (q \Scaling_E f =_E w) h
+            (eq_trans (Vec E) (q \Scaling_E f) (0 \Scaling_E f) w (eq_map Scalar (Vec E) (z. z \Scaling_E f) q 0 e)
+              (eq_trans (Vec E) (0 \Scaling_E f) 0_E w (zero_scaled K E f)
+                (eq_sym (Vec E) w 0_E (((def w) xw) (eq_trans Scalar ((B w) w) (q * (q * s)) 0 ww
+                  (eq_trans Scalar (q * (q * s)) (0 * (0 * s)) 0 (eq_map Scalar Scalar (z. z * (z * s)) q 0 e) (calc 0 * (0 * s) = 0 by algebra)))))))))) o))
+    (n. (direction_by_root em K complete E hE B mt r r0 x w q s xw ww n))
+    (feq_or_ne K q 0)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+  (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (mt : IsMetric K E (allPoints K E) (fn (x : (el (vecs E))) => B)) (r : (rel (ring K)))
+  (r0 : (flt K (rzero (ring K)) r)) (kap : (rel (ring K))) (Cs Sn : Path K (fieldNormed K)) (a b : (rel (ring K)))
+    (z : (interval K a b) (rzero (ring K))) (tp : IsTurnPair K kap Cs Sn a b) (x : (el (vecs E))) (xx : (Id (rel (ring K)) ((B x) x) r)) ;
+open normed_signs K ;
+
+Schema turned_is_geodesic (f : Vec E) (xf : (B x) f = 0) (ff : (B f) f = kap * r) : IsQuadricGeodesic K E B r (combinedPath K E Cs Sn x f)
+  (combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f) (fn (t : Scalar) => -kap) a b :=
+  (fn (t : Scalar) (i : (interval K a b) t) =>
+    (both ((B ((combinedPath K E Cs Sn x f) t)) ((combinedPath K E Cs Sn x f) t) = r)
+      (Both (HasSlopeAt K E (combinedPath K E Cs Sn x f) t ((combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f) t))
+      (HasSlopeAt K E (combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f) t ((-kap) \Scaling_E (combinedPath K E Cs Sn x f) t)))
+      (eq_trans Scalar ((B ((combinedPath K E Cs Sn x f) t)) ((combinedPath K E Cs Sn x f) t)) (Cs t * (Cs t * r) + Sn t * (Sn t * (kap * r))) r
+        (combination_square em K complete E hE B mt r r0 x f (Cs t) (Sn t) (kap * r) xx ff xf)
+        (turned_square em K complete E hE B mt r r0 kap (Cs t) (Sn t) (turn_law em K complete kap Cs Sn a b z tp t i)))
+      (both (HasSlopeAt K E (combinedPath K E Cs Sn x f) t ((combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f) t))
+        (HasSlopeAt K E (combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f) t ((-kap) \Scaling_E (combinedPath K E Cs Sn x f) t))
+        (combination_slope K E hE Cs Sn t ((-kap) * Sn t) (Cs t) (fst (((fst tp) t) i)) (snd (((fst tp) t) i)) x f
+          ((combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f) t) (refl ((combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f) t)))
+        (combination_slope K E hE (fn (t : Scalar) => (-kap) * Sn t) Cs t ((-kap) * Cs t) ((-kap) * Sn t)
+          (scaled_slope_at K (-kap) Sn t (Cs t) (snd (((fst tp) t) i))) (fst (((fst tp) t) i)) x f ((-kap) \Scaling_E (combinedPath K E Cs Sn x f) t)
+            (common_multiple em K complete E hE B mt r r0 (-kap) (Cs t) (Sn t) x f))))) ;
+Schema turn_start (f : Vec E) : (combinedPath K E Cs Sn x f) 0 =_E x :=
+  (eq_trans (Vec E) ((combinedPath K E Cs Sn x f) 0) (1 \Scaling_E x +_E 0 \Scaling_E f) x
+    (eq_map2 Scalar Scalar (Vec E) (p. q. p \Scaling_E x +_E q \Scaling_E f) (Cs 0) 1 (Sn 0) 0 (fst (snd tp)) (snd (snd tp)))
+    (eq_trans (Vec E) (1 \Scaling_E x +_E 0 \Scaling_E f) (x +_E 0_E) x
+      (eq_map2 (Vec E) (Vec E) (Vec E) (p. q. p +_E q) (1 \Scaling_E x) x (0 \Scaling_E f) 0_E (one_scaled K E x) (zero_scaled K E f))
+      (calc x +_E 0_E =_E x by algebra))) ;
+Schema joined_by_direction (y : Vec E) (T : Scalar) (T0 : 0 <= T) (Tb : T < b) (f : Vec E) (xf : (B x) f = 0) (ff : (B f) f = kap * r)
+  (sf : Sn T \Scaling_E f =_E 1 \Scaling_E y +_E (-Cs T) \Scaling_E x) : IsQuadricJoined K E B r x y :=
+  (exists_intro (c. (Exists (v : Path K E) * (Exists (m : Path K (fieldNormed K)) * IsQuadricJoinedBy K E B r x y c v m))) (combinedPath K E Cs Sn x f)
+    (exists_intro (v. (Exists (m : Path K (fieldNormed K)) * IsQuadricJoinedBy K E B r x y (combinedPath K E Cs Sn x f) v m))
+      (combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f)
+      (exists_intro (m. IsQuadricJoinedBy K E B r x y (combinedPath K E Cs Sn x f) (combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f) m)
+        (fn (t : Scalar) => -kap)
+        (exists_intro (a. (Exists (b T : Scalar) * Both (Both ((interval K a b) 0) (Both (0 <= T) (T < b)))
+          (Both (IsQuadricGeodesic K E B r (combinedPath K E Cs Sn x f) (combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f)
+          (fn (t : Scalar) => -kap) a b) (Both ((combinedPath K E Cs Sn x f) 0 =_E x) ((combinedPath K E Cs Sn x f) T =_E y))))) a
+          (exists_intro (b. (Exists (T : Scalar) * Both (Both ((interval K a b) 0) (Both (0 <= T) (T < b)))
+          (Both (IsQuadricGeodesic K E B r (combinedPath K E Cs Sn x f) (combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f)
+          (fn (t : Scalar) => -kap) a b) (Both ((combinedPath K E Cs Sn x f) 0 =_E x) ((combinedPath K E Cs Sn x f) T =_E y))))) b
+          (exists_intro (T. Both (Both ((interval K a b) 0) (Both (0 <= T) (T < b)))
+          (Both (IsQuadricGeodesic K E B r (combinedPath K E Cs Sn x f) (combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f)
+          (fn (t : Scalar) => -kap) a b) (Both ((combinedPath K E Cs Sn x f) 0 =_E x) ((combinedPath K E Cs Sn x f) T =_E y)))) T
+              (both (Both ((interval K a b) 0) (Both (0 <= T) (T < b)))
+                (Both (IsQuadricGeodesic K E B r (combinedPath K E Cs Sn x f) (combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f)
+                (fn (t : Scalar) => -kap) a b) (Both ((combinedPath K E Cs Sn x f) 0 =_E x) ((combinedPath K E Cs Sn x f) T =_E y)))
+                (both ((interval K a b) 0) (Both (0 <= T) (T < b)) z (both (0 <= T) (T < b) T0 Tb))
+                (both (IsQuadricGeodesic K E B r (combinedPath K E Cs Sn x f) (combinedPath K E (fn (t : Scalar) => (-kap) * Sn t) Cs x f)
+                  (fn (t : Scalar) => -kap) a b) (Both ((combinedPath K E Cs Sn x f) 0 =_E x) ((combinedPath K E Cs Sn x f) T =_E y))
+                  (turned_is_geodesic em K complete E hE B mt r r0 kap Cs Sn a b z tp x xx f xf ff)
+                  (both ((combinedPath K E Cs Sn x f) 0 =_E x) ((combinedPath K E Cs Sn x f) T =_E y)
+                    (turn_start em K complete E hE B mt r r0 kap Cs Sn a b z tp x xx f)
+                    (eq_trans (Vec E) ((combinedPath K E Cs Sn x f) T) (Cs T \Scaling_E x +_E (1 \Scaling_E y +_E (-Cs T) \Scaling_E x)) y
+                      (eq_map (Vec E) (Vec E) (z. Cs T \Scaling_E x +_E z) (Sn T \Scaling_E f) (1 \Scaling_E y +_E (-Cs T) \Scaling_E x) sf)
+                      (rest_added em K complete E hE B mt r r0 x y (Cs T)))))))))))) ;
+Schema joined_by_turn (y : Vec E) (yy : (B y) y = r) (T : Scalar) (T0 : 0 <= T) (Tb : T < b) (xy : (B x) y = Cs T * r)
+    (def : (Forall (w : Vec E) (h : (B x) w = 0) (n : (B w) w = 0) -> w =_E 0_E)) (o : HasOrthogonal K E B x (kap * r)) : IsQuadricJoined K E B r x y :=
+  (exists_elim (f. h. (joined_by_direction em K complete E hE B mt r r0 kap Cs Sn a b z tp x xx y T T0 Tb f (fst (fst h)) (snd (fst h)) (snd h)))
+    (direction_exists em K complete E hE B mt r r0 x (1 \Scaling_E y +_E (-Cs T) \Scaling_E x) (Sn T) (kap * r)
+      (remainder_orthogonal em K complete E hE B mt r r0 x y (Cs T) xx xy)
+      (eq_trans Scalar ((B (1 \Scaling_E y +_E (-Cs T) \Scaling_E x)) (1 \Scaling_E y +_E (-Cs T) \Scaling_E x)) (r - Cs T * Cs T * r)
+        (Sn T * (Sn T * (kap * r))) (remainder_square em K complete E hE B mt r r0 x y (Cs T) xx yy xy)
+        (turned_rest em K complete E hE B mt r r0 kap (Cs T) (Sn T) (turn_law em K complete kap Cs Sn a b z tp T
+        (both (a < T) (T < b) (flt_le_trans K a 0 T (fst z) T0) Tb)))) def o)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
+  (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (mt : IsMetric K E (allPoints K E) (fn (x : (el (vecs E))) => B)) (r : (rel (ring K)))
+  (r0 : (flt K (rzero (ring K)) r)) (x y : (el (vecs E))) (xx : (Id (rel (ring K)) ((B x) x) r)) (yy : (Id (rel (ring K)) ((B y) y) r)) ;
+open normed_signs K ;
+
+Schema part_times : (B x) y = (inv r * ((B x) y)) * r :=
+  (eq_trans Scalar ((B x) y) (r * (inv r * ((B x) y))) ((inv r * ((B x) y)) * r)
+    (eq_sym Scalar (r * (inv r * ((B x) y))) ((B x) y) (cancel_left K r (inv r) ((B x) y) (finv_right K r (fpos_ne_zero K r r0))))
+    (calc r * (inv r * ((B x) y)) = (inv r * ((B x) y)) * r by algebra)) ;
+Schema rest_value : (B (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x) = r -
+  (inv r * ((B x) y)) * (inv r * ((B x) y)) * r := (remainder_square em K complete E hE B mt r r0 x y (inv r * ((B x) y)) xx yy
+  (part_times em K complete E hE B mt r r0 x y xx yy)) ;
+Schema small_part (p : Scalar) (l : 0 <= r - p * p * r) : p * p <= 1 :=
+  (scaled_strictly_back K r (p * p) 1 r0 (fle_eq K (0 + p * p * r) (r * (p * p)) (r - p * p * r + p * p * r) (r * 1)
+    (calc 0 + p * p * r = r * (p * p) by algebra) (calc r - p * p * r + p * p * r = r * 1 by algebra) (fle_add K 0 (r - p * p * r) (p * p * r) l))) ;
+Schema large_part (p : Scalar) (l : r - p * p * r <= 0) : 1 <= p * p :=
+  (scaled_strictly_back K r 1 (p * p) r0 (fle_eq K (r - p * p * r + p * p * r) (r * 1) (0 + p * p * r) (r * (p * p))
+    (calc r - p * p * r + p * p * r = r * 1 by algebra) (calc 0 + p * p * r = r * (p * p) by algebra) (fle_add K (r - p * p * r) 0 (p * p * r) l))) ;
+Schema form_at_zero (v : Vec E) (e : v =_E 0_E) : (B v) v = 0 :=
+  (eq_trans Scalar ((B v) v) ((B v) 0_E) 0 (eq_map (Vec E) Scalar (z. (B v) z) v 0_E e)
+    (linear_zero K E (fieldNormed K) (B v) (fst (form_linear K E hE B mt v)))) ;
+Schema small_interval (T : Scalar) (T0 : 0 <= T) : Both ((interval K (-1) (T + 1)) 0) (T < T + 1) :=
+  ((fn (l : T < T + 1) => (both ((interval K (-1) (T + 1)) 0) (T < T + 1) (both (-1 < 0) (0 < T + 1)
+        (flt_eq K (0 + (-1)) (-1) (1 + (-1)) 0 (calc 0 + (-1) = -1 by algebra) (calc 1 + (-1) = 0 by algebra) (flt_add K 0 1 (-1) (fzero_lt_one K)))
+          (fle_lt_trans K 0 T (T + 1) T0 l)) l))
+    (flt_eq K (0 + T) T (1 + T) (T + 1) (calc 0 + T = T by algebra) (calc 1 + T = T + 1 by algebra) (flt_add K 0 1 T (fzero_lt_one K)))) ;
+
+# Any two points of the sphere B(x, x) = r, for a positive definite form B, are joined by a geodesic.
+Schema sphere_joined (uc : AllUniqueChoice K) (pos : IsPositive K E (allPoints K E) (fn (x : Vec E) => B)) (o : HasOrthogonal K E B x r)
+  : IsQuadricJoined K E B r x y :=
+  ((fn (l : (inv r * ((B x) y)) * (inv r * ((B x) y)) <= 1) => (exists_elim (Co. h1. (exists_elim (Si. h. (exists_elim (T. t.
+        (joined_by_turn em K complete E hE B mt r r0 1 Co Si (-1) (T + 1) (fst (small_interval em K complete E hE B mt r r0 x y xx yy T (fst t)))
+          (circle_is_turn K Co Si (fst h) (-1) (T + 1)) x xx y yy T (fst t) (snd (small_interval em K complete E hE B mt r r0 x y xx yy T (fst t)))
+          (eq_trans Scalar ((B x) y) ((inv r * ((B x) y)) * r) (Co T * r) (part_times em K complete E hE B mt r r0 x y xx yy)
+            (eq_map Scalar Scalar (z. z * r) (inv r * ((B x) y)) (Co T) (eq_sym Scalar (Co T) (inv r * ((B x) y)) (snd t))))
+          (fn (w : Vec E) (h : (B x) w = 0) (n : (B w) w = 0) => (by_contradiction em (w =_E 0_E)
+            (m. ((snd ((((pos w) (refl w)) w) m)) (eq_sym Scalar ((B w) w) 0 n)))))
+          (transport Scalar (z. HasOrthogonal K E B x z) r (1 * r) (calc r = 1 * r by algebra) o)))
+      (cosine_takes em K complete Co Si (fst h) (inv r * ((B x) y)) l))) h1))
+      (cosine_sine_exist em K complete ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+        ((uc (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K))))))
+    (small_part em K complete E hE B mt r r0 x y xx yy (inv r * ((B x) y))
+      (transport Scalar (z. 0 <= z) ((B (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x))
+      (r - (inv r * ((B x) y)) * (inv r * ((B x) y)) * r) (rest_value em K complete E hE B mt r r0 x y xx yy)
+        (fle_of_not_lt K 0 ((B (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x))
+          (fn (l : (B (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x) < 0) =>
+            (flt_not_le K ((B (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) 0 l
+              (fst ((((pos (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) (refl (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)))
+              (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x))
+              (fn (e : (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x) =_E 0_E) =>
+              ((snd l) (form_at_zero em K complete E hE B mt r r0 x y xx yy (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x) e))))))))))) ;
+Schema part_above_one (neg : (Forall (w : Vec E) (h : (B x) w = 0) (n : w ≠_E 0_E) -> (B w) w < 0)) (sheet : 0 < (B x) y) : 1 <= (inv r * ((B x) y)) :=
+  (fle_of_square_le K 1 (inv r * ((B x) y)) (fst (fmul_pos K (inv r) ((B x) y) (finv_pos K r r0) sheet))
+    (fle_eq K 1 (1 * 1) ((inv r * ((B x) y)) * (inv r * ((B x) y))) ((inv r * ((B x) y)) * (inv r * ((B x) y))) (calc 1 = 1 * 1 by algebra)
+      (refl ((inv r * ((B x) y)) * (inv r * ((B x) y))))
+      (large_part em K complete E hE B mt r r0 x y xx yy (inv r * ((B x) y))
+        (transport Scalar (z. z <= 0) ((B (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x))
+        (r - (inv r * ((B x) y)) * (inv r * ((B x) y)) * r) (rest_value em K complete E hE B mt r r0 x y xx yy)
+          (fle_of_not_lt K ((B (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) 0
+            (fn (l : 0 < (B (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) =>
+              (flt_not_le K 0 ((B (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) l
+                (fst (((neg (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x))
+                (remainder_orthogonal em K complete E hE B mt r r0 x y (inv r * ((B x) y)) xx (part_times em K complete E hE B mt r r0 x y xx yy)))
+                (fn (e : (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x) =_E 0_E) =>
+                ((snd l) (eq_sym Scalar ((B (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x))
+                (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x)) 0
+                (form_at_zero em K complete E hE B mt r r0 x y xx yy (1 \Scaling_E y +_E (-(inv r * ((B x) y))) \Scaling_E x) e))))))))))))) ;
+# The surface B(x, x) = r for a form B with one positive direction: the points y on the sheet of x.
+Schema hyperbolic_joined (uc : AllUniqueChoice K) (neg : (Forall (w : Vec E) (h : (B x) w = 0) (n : w ≠_E 0_E) -> (B w) w < 0)) (sheet : 0 < (B x) y)
+  (o : HasOrthogonal K E B x (-r)) : IsQuadricJoined K E B r x y :=
+  ((fn (l : 1 <= (inv r * ((B x) y))) (i : Both ((interval K (-1) ((inv r * ((B x) y)) + 1)) 0) ((inv r * ((B x) y)) < (inv r * ((B x) y)) + 1)) =>
+    (exists_elim (Cs. h1. (exists_elim (Sn. h. (exists_elim (T. t.
+        (joined_by_turn em K complete E hE B mt r r0 (-1) Cs Sn (-1) ((inv r * ((B x) y)) + 1) (fst i) h x xx y yy T (fst (fst t))
+          (fle_lt_trans K T (inv r * ((B x) y)) ((inv r * ((B x) y)) + 1) (snd (fst t)) (snd i))
+          (eq_trans Scalar ((B x) y) ((inv r * ((B x) y)) * r) (Cs T * r) (part_times em K complete E hE B mt r r0 x y xx yy)
+            (eq_map Scalar Scalar (z. z * r) (inv r * ((B x) y)) (Cs T) (eq_sym Scalar (Cs T) (inv r * ((B x) y)) (snd t))))
+          (fn (w : Vec E) (h : (B x) w = 0) (n : (B w) w = 0) => (by_contradiction em (w =_E 0_E) (m. ((snd (((neg w) h) m)) n))))
+          (transport Scalar (z. HasOrthogonal K E B x z) (-r) ((-1) * r) (calc -r = (-1) * r by algebra) o)))
+      (hyperbola_takes em K complete Cs Sn (-1) ((inv r * ((B x) y)) + 1) (fst i) h (inv r * ((B x) y)) l (snd i)))) h1))
+      (hyperbola_exists em K complete uc (-1) ((inv r * ((B x) y)) + 1) (fst i))))
+    (part_above_one em K complete E hE B mt r r0 x y xx yy neg sheet) (small_interval em K complete E hE B mt r r0 x y xx yy (inv r * ((B x) y))
+      (fle_trans K 0 1 (inv r * ((B x) y)) (fst (fzero_lt_one K)) (part_above_one em K complete E hE B mt r r0 x y xx yy neg sheet)))) ;
+
+End ;

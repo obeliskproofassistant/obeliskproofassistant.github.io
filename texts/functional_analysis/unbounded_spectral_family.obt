@@ -1,0 +1,388 @@
+# texts/functional_analysis/unbounded_spectral_family.obt
+# The spectral family of a self-adjoint operator A on a Hilbert space that need not be bounded: projections P(r), one for each real number r, that grow with r,
+# map the domain of A to itself and commute with A there, such that A is at most r on the range of P(r) and at least r on its kernel.
+#
+# How to read the names (G is the graph of A, see unbounded_selfadjoint.obt):
+#   graphValue x z         the real number <x, z>, for z = A x
+#   KeepsGraph G Q         Q maps the domain to itself, and A(Q x) = Q(A x)
+#   SplitsGraph G P        <x, A x> <= r |x|^2 on the range of P(r), and >= on its kernel
+#   IsSpectralFamilyOf G P the family belongs to A; the laws are at the definition
+# Proved:
+# - pair_family_of_graph: the family of the pair V, B of resolvent_pair.obt is a spectral family of A;
+# - graph_family_unique: there is only one;
+# - graph_family_exists: a self-adjoint A with a dense domain on a Hilbert space has one, if some scalar s has Im s not 0.
+# [WHY] For x in the domain, y = s x - A x satisfies S y = x, <y, V y> = <x, A x> and <y, B y> = |x|^2, so the laws of the weighted pair are those of A.
+# Premises: A is symmetric with one value at 0; that it is self-adjoint is used only for the two resolvents.
+use "resolvent_pair.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
+Schema nothing_times (u : Scalar) : 0 * u = 0 := (calc 0 * u = 0 by algebra) ;
+Schema same_as_one_times (u : Scalar) : u = 1 * u := (calc u = 1 * u by algebra) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Family := (Pi (r : Real) -> Operator E) ;
+
+# If A x = z, then A(Q x) = Q z.
+# Example: A(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on l^2 with the domain where this is in l^2, and Q x = (x1, 0, 0, ...).
+# Counterexample: A(x1, x2) = (2 x1, 3 x2) on R^2 and Q(x1, x2) = (x2, x1).
+abbrevFm KeepsGraph (G : Relation E) (Q : Op) := (Forall (x z : Vec) (g : G x z) -> G (Q x) (Q z)) ;
+
+# <x, A x> <= r |x|^2 where P(r) x = x, and r |x|^2 <= <x, A x> where P(r) x = 0, for x in the domain.
+# Example: A of KeepsGraph on l^2, where P(r) x keeps the terms x_n with n <= r and replaces the others by 0.
+# Counterexample: the same A with P(r) = 0 for all r, as 2 |x|^2 is not <= <x, A x> for x = (1, 0, 0, ...).
+abbrevFm SplitsGraph (G : Relation E) (P : Family) :=
+  Both (Forall (r : Real) (x z : Vec) (g : G x z) (e : (P r) x = x) -> graphValue E x z <=_R r *_R sqnorm x)
+    (Forall (r : Real) (x z : Vec) (g : G x z) (e : (P r) x = 0) -> r *_R sqnorm x <=_R graphValue E x z) ;
+
+# P is the spectral family of A: a family of projections that is continuous from the right, commutes with A, and splits the values of A.
+# Example: the one of SplitsGraph.
+# [WHY] That P(r) x tends to x for large r and to 0 for small r is no law here, as it follows if the domain is dense.
+abbrevFm IsSpectralFamilyOf (G : Relation E) (P : Family) :=
+  Both (Both (IsProjectionFamily E P) (IsRightContinuous E P)) (Both (Forall (r : Real) -> KeepsGraph E G (P r)) (SplitsGraph E G P)) ;
+
+# S(s x - A x) = x
+Schema shift_undone (G : Relation E) (s : Complex) (S : Op) (i : InvertsShift E G s S) (x z : Vec) (g : G x z) : S (vsub E (s \Scaling x) z) = x := (snd i) x z g ;
+
+# ---- the operators that commute with S and S' ----
+
+# Q symmetric and commuting with S keeps the graph of A: with y = s x - A x it is Q x = S(Q y)
+Schema commuting_keeps_graph (G : Relation E) (s : Complex) (S : Op) (i : InvertsShift E G s S) (Q : Op) (q : SymmetricOperator E Q) (c : Commute (vectors E) Q S)
+    : KeepsGraph E G Q :=
+  (fn (x z : Vec) (g : G x z) =>
+    proof
+      let y := (vsub E (s \Scaling x) z)
+      have e : S (Q y) = Q x by calc S (Q y) = Q (S y) by sym c y = Q x by (snd i) x z g
+      have k : G (Q x) (vsub E (s \Scaling Q x) (Q y)) by transport Vec (v. G v (vsub E (s \Scaling v) (Q y))) (S (Q y)) (Q x) e ((fst i) (Q y))
+      show G (Q x) (Q z) by
+        (relation_same_value E G (Q x) (vsub E (s \Scaling Q x) (Q y)) (Q z)
+          (calc vsub E (s \Scaling Q x) (Q y)
+            = vsub E (Q (s \Scaling x)) (Q y)  by sym symmetric_multiples E Q q s x
+            = Q (vsub E (s \Scaling x) y)      by sym symmetric_sub E Q q (s \Scaling x) y
+            = Q z                             by sym back_to_value E (s \Scaling x) z)
+          k)
+    qed) ;
+
+# and back: an operator that keeps the graph commutes with S
+Schema keeping_commutes (G : Relation E) (s : Complex) (S : Op) (i : InvertsShift E G s S) (Q : Op) (q : SymmetricOperator E Q) (k : KeepsGraph E G Q)
+    : Commute (vectors E) Q S :=
+  (fn (y : Vec) =>
+    (calc Q (S y)
+      = S (vsub E (s \Scaling Q (S y)) (Q (vsub E (s \Scaling S y) y)))
+          by sym (snd i) (Q (S y)) (Q (vsub E (s \Scaling S y) y)) (k (S y) (vsub E (s \Scaling S y) y) ((fst i) y))
+      = S (Q y)
+          by (calc vsub E (s \Scaling Q (S y)) (Q (vsub E (s \Scaling S y) y))
+            = vsub E (Q (s \Scaling S y)) (Q (vsub E (s \Scaling S y) y))  by sym symmetric_multiples E Q q s (S y)
+            = Q (vsub E (s \Scaling S y) (vsub E (s \Scaling S y) y))      by sym symmetric_sub E Q q (s \Scaling S y) (vsub E (s \Scaling S y) y)
+            = Q y                                                      by sym back_to_value E (s \Scaling S y) y))) ;
+
+End ;
+
+Section (E : InnerProductSpace) (G : Relation E) (h : SymmetricGraph E G) (s : el (Cx E)) (S S' : Operator E) (p : IsResolventPair E G s S S') ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Family := (Pi (r : Real) -> Operator E) ;
+let V := (resolventValue E s S S') ;
+let B := (resolventProduct E S S') ;
+
+# S = conj(s) B - V commutes with Q, if B and V do
+Schema pair_commutes_with_first (Q : Op) (q : SymmetricOperator E Q) (v : Commute (vectors E) Q V) (b : Commute (vectors E) Q B) : Commute (vectors E) Q S :=
+  (fn (x : Vec) =>
+    (calc Q (S x)
+      = Q (vsub E (conj s \Scaling B x) (vsub E (conj s \Scaling B x) (S x)))  by back_to_value E (conj s \Scaling B x) (S x)
+      = Q (vsub E (conj s \Scaling B x) (V x))                               by sym value_two_ways E G h s S S' p x
+      = vsub E (Q (conj s \Scaling B x)) (Q (V x))                           by symmetric_sub E Q q (conj s \Scaling B x) (V x)
+      = vsub E (conj s \Scaling Q (B x)) (Q (V x))                           by symmetric_multiples E Q q (conj s) (B x)
+      = vsub E (conj s \Scaling B (Q x)) (Q (V x))                           by b x
+      = vsub E (conj s \Scaling B (Q x)) (V (Q x))                           by v x
+      = vsub E (conj s \Scaling B (Q x)) (vsub E (conj s \Scaling B (Q x)) (S (Q x)))  by value_two_ways E G h s S S' p (Q x)
+      = S (Q x)                                                           by sym back_to_value E (conj s \Scaling B (Q x)) (S (Q x)))) ;
+
+# ---- the values ----
+
+# V(s x - A x) = S'(A x)
+Schema value_of_preimage (x z : Vec) (g : G x z) : V (vsub E (s \Scaling x) z) = S' z :=
+  proof
+    let y := (vsub E (s \Scaling x) z)
+    have e : S (S' y) = S' x by calc S (S' y) = S' (S y) by sym resolvents_commute E G h s S S' p y = S' x by (snd (fst p)) x z g
+    show V y = S' z by
+      (calc vsub E (s \Scaling S (S' y)) (S' y)
+        = vsub E (s \Scaling S' x) (S' y)     by e
+        = vsub E (S' (s \Scaling x)) (S' y)   by sym second_scales E G h s S S' p s x
+        = S' (vsub E (s \Scaling x) y)        by sym second_subtracts E G h s S S' p (s \Scaling x) y
+        = S' z                               by sym back_to_value E (s \Scaling x) z)
+  qed ;
+
+# <y, V y> = <x, A x> for y = s x - A x
+Schema value_at_preimage (x z : Vec) (g : G x z) : formValue E V (vsub E (s \Scaling x) z) =_R graphValue E x z :=
+  (form_value_unique E V (value_symmetric E G h s S S' p) (vsub E (s \Scaling x) z) (graphValue E x z)
+    (calc complex (graphValue E x z)
+      =_C inner x z                                                      by graph_value_real E x z (symmetric_value_real E G h x z g)
+      =_C inner (S (vsub E (s \Scaling x) z)) z                           by sym (snd (fst p)) x z g in Vec
+      =_C inner (vsub E (s \Scaling x) z) (S' z)                          by resolvents_adjoint E G h s S S' p (vsub E (s \Scaling x) z) z
+      =_C inner (vsub E (s \Scaling x) z) (V (vsub E (s \Scaling x) z))     by sym value_of_preimage E G h s S S' p x z g in Vec)) ;
+
+# <y, B y> = |x|^2
+Schema product_at_preimage (x z : Vec) (g : G x z) : formValue E B (vsub E (s \Scaling x) z) =_R sqnorm x :=
+  (calc formValue E B (vsub E (s \Scaling x) z)
+    =_R sqnorm (S (vsub E (s \Scaling x) z))  by product_value_first E G h s S S' p (vsub E (s \Scaling x) z)
+    =_R sqnorm x                             by (snd (fst p)) x z g in Vec) ;
+
+End ;
+
+Section (E : InnerProductSpace) (G : Relation E) (h : SymmetricGraph E G) (one : (Forall (z : el (vectors E)) (g : G (gzero (vectors E)) z) -> Id (el (vectors E)) z (gzero (vectors E))))
+    (s : el (Cx E)) (S S' : Operator E) (p : IsResolventPair E G s S S') (P : (Pi (r : el (Rx E)) -> Operator E))
+    (f : IsWeightedFamily E (resolventValue E s S S') (resolventProduct E S S') P) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let V := (resolventValue E s S S') ;
+let B := (resolventProduct E S S') ;
+
+# ---- the family of the pair V, B is one of A ----
+
+Schema pair_projection_symmetric (r : Real) : SymmetricOperator E (P r) := (fst (fst (fst f))) r ;
+Schema pair_projection_first (b : IsWeightedPair E V B) (r : Real) : Commute (vectors E) (P r) S :=
+  (pair_commutes_with_first E G h s S S' p (P r) (pair_projection_symmetric E G h one s S S' p P f r)
+    (commutes_back E V (P r) ((snd (snd f)) r V (fst (fst (fst b))) (fn (x : Vec) => refl (V (V x))) (fst (snd b))))
+    (commutes_back E B (P r) ((snd (snd f)) r B (fst (snd (fst b))) (commutes_back E V B (fst (snd b))) (fn (x : Vec) => refl (B (B x)))))) ;
+
+# for y = s x - A x: P(r) y = y if P(r) x = x, and P(r) y = 0 if P(r) x = 0
+Schema fixed_preimage (b : IsWeightedPair E V B) (r : Real) (x z : Vec) (g : G x z) (e : (P r) x = x) : (P r) (vsub E (s \Scaling x) z) = vsub E (s \Scaling x) z :=
+  proof
+    let y := (vsub E (s \Scaling x) z)
+    have k : S y = x by (snd (fst p)) x z g
+    show (P r) y = y by
+      (group_sub_zero (vectors E) ((P r) y) y
+        (second_injective E G one s S (fst p) (vsub E ((P r) y) y)
+          (calc S (vsub E ((P r) y) y)
+            = vsub E (S ((P r) y)) (S y)  by first_subtracts E G h s S S' p ((P r) y) y
+            = vsub E ((P r) (S y)) (S y)  by sym (pair_projection_first E G h one s S S' p P f b r) y
+            = vsub E ((P r) x) (S y)      by k at S y
+            = vsub E x (S y)              by e
+            = vsub E x x                  by k
+            = 0                           by nothing_left E x)))
+  qed ;
+Schema killed_preimage (b : IsWeightedPair E V B) (r : Real) (x z : Vec) (g : G x z) (e : (P r) x = 0) : (P r) (vsub E (s \Scaling x) z) = 0 :=
+  (second_injective E G one s S (fst p) ((P r) (vsub E (s \Scaling x) z))
+    (calc S ((P r) (vsub E (s \Scaling x) z))
+      = (P r) (S (vsub E (s \Scaling x) z))  by sym (pair_projection_first E G h one s S S' p P f b r) (vsub E (s \Scaling x) z)
+      = (P r) x                             by (snd (fst p)) x z g
+      = 0                                   by e)) ;
+
+Schema pair_family_splits_graph (b : IsWeightedPair E V B) : SplitsGraph E G P :=
+  (both (Forall (r : Real) (x z : Vec) (g : G x z) (e : (P r) x = x) -> graphValue E x z <=_R r *_R sqnorm x)
+    (Forall (r : Real) (x z : Vec) (g : G x z) (e : (P r) x = 0) -> r *_R sqnorm x <=_R graphValue E x z)
+    (fn (r : Real) (x z : Vec) (g : G x z) (e : (P r) x = x) =>
+      (fle_eq Reals (formValue E V (vsub E (s \Scaling x) z)) (graphValue E x z) (r *_R formValue E B (vsub E (s \Scaling x) z)) (r *_R sqnorm x)
+        (value_at_preimage E G h s S S' p x z g) (eq_map Real Real (t. r *_R t) (formValue E B (vsub E (s \Scaling x) z)) (sqnorm x) (product_at_preimage E G h s S S' p x z g))
+        ((fst (fst (snd f))) r (vsub E (s \Scaling x) z) (fixed_preimage E G h one s S S' p P f b r x z g e))))
+    (fn (r : Real) (x z : Vec) (g : G x z) (e : (P r) x = 0) =>
+      (fle_eq Reals (r *_R formValue E B (vsub E (s \Scaling x) z)) (r *_R sqnorm x) (formValue E V (vsub E (s \Scaling x) z)) (graphValue E x z)
+        (eq_map Real Real (t. r *_R t) (formValue E B (vsub E (s \Scaling x) z)) (sqnorm x) (product_at_preimage E G h s S S' p x z g))
+        (value_at_preimage E G h s S S' p x z g)
+        ((snd (fst (snd f))) r (vsub E (s \Scaling x) z) (killed_preimage E G h one s S S' p P f b r x z g e))))) ;
+
+Schema pair_family_of_graph (b : IsWeightedPair E V B) : IsSpectralFamilyOf E G P :=
+  (both (Both (IsProjectionFamily E P) (IsRightContinuous E P)) (Both (Forall (r : Real) -> KeepsGraph E G (P r)) (SplitsGraph E G P)) (fst f)
+    (both (Forall (r : Real) -> KeepsGraph E G (P r)) (SplitsGraph E G P)
+      (fn (r : Real) =>
+        (commuting_keeps_graph E G s S (fst p) (P r) (pair_projection_symmetric E G h one s S S' p P f r) (pair_projection_first E G h one s S S' p P f b r)))
+      (pair_family_splits_graph E G h one s S S' p P f b))) ;
+
+# ---- there is only one ----
+
+# Q symmetric that keeps the graph of A commutes with each P(r)
+Schema keeping_commutes_with_family (Q : Op) (q : SymmetricOperator E Q) (k : KeepsGraph E G Q) (r : Real) : Commute (vectors E) Q (P r) :=
+  proof
+    have c : Commute (vectors E) Q S by keeping_commutes E G s S (fst p) Q q k
+    have c' : Commute (vectors E) Q S' by keeping_commutes E G (conj s) S' (snd p) Q q k
+    show Commute (vectors E) Q (P r) by
+      ((snd (snd f)) r Q q
+        (commutes_with_value E s S S' Q (fn (x y : Vec) => symmetric_sub E Q q x y) (fn (c : Complex) (x : Vec) => symmetric_multiples E Q q c x) c c')
+        (commutes_with_product E S S' Q c c'))
+  qed ;
+
+End ;
+
+Section (E : InnerProductSpace) (G : Relation E) (h : SymmetricGraph E G) (one : (Forall (z : el (vectors E)) (g : G (gzero (vectors E)) z) -> Id (el (vectors E)) z (gzero (vectors E))))
+    (s : el (Cx E)) (S S' : Operator E) (p : IsResolventPair E G s S S') ;
+open inner_signs E ;
+let Family := (Pi (r : Real) -> Operator E) ;
+
+# y with P(r) y = y and Q(t) y = 0 is 0 for r < t: this holds for S y, which is in the domain
+Schema graph_between_zero (P Q : Family) (a : IsSpectralFamilyOf E G P) (b : IsSpectralFamilyOf E G Q) (r t : Real) (l : r <_Reals t) (y : Vec)
+    (e : (P r) y = y) (e' : (Q t) y = 0) : y = 0 :=
+  proof
+    let z := (vsub E (s \Scaling S y) y)
+    have g : G (S y) z by (fst (fst p)) y
+    have k : (P r) (S y) = S y by
+      (calc (P r) (S y)
+        = S ((P r) y)  by (keeping_commutes E G s S (fst p) (P r) ((fst (fst (fst a))) r) ((fst (snd a)) r)) y
+        = S y          by e)
+    have k' : (Q t) (S y) = 0 by
+      (calc (Q t) (S y)
+        = S ((Q t) y)  by (keeping_commutes E G s S (fst p) (Q t) ((fst (fst (fst b))) t) ((fst (snd b)) t)) y
+        = S 0          by e'
+        = 0            by first_at_zero E G h s S S' p)
+    show y = 0 by
+      (second_injective E G one s S (fst p) y
+        (square_definite E (S y)
+          (squeezed_square Reals r t (sqnorm (S y)) (graphValue E (S y) z) l (square_nonneg E (S y)) ((snd (snd (snd b))) t (S y) z g k') ((fst (snd (snd a))) r (S y) z g k))))
+  qed ;
+
+Schema graph_range_in_range (P Q : Family) (a : IsSpectralFamilyOf E G P) (b : IsSpectralFamilyOf E G Q)
+    (c : (Forall (r t : Real) -> Commute (vectors E) (P r) (Q t))) (r : Real) (x : Vec) (e : (P r) x = x) : (Q r) x = x :=
+  ((snd (fst b)) r x
+    (fn (t : Real) (l : r <_Reals t) =>
+      (eq_sym Vec x ((Q t) x)
+        (group_sub_zero (vectors E) x ((Q t) x)
+          (graph_between_zero E G h one s S S' p P Q a b r t l (vsub E x ((Q t) x))
+            (calc (P r) (vsub E x ((Q t) x))
+              = vsub E ((P r) x) ((P r) ((Q t) x))  by symmetric_sub E (P r) ((fst (fst (fst a))) r) x ((Q t) x)
+              = vsub E ((P r) x) ((Q t) ((P r) x))  by (c r t) x
+              = vsub E x ((Q t) ((P r) x))          by e at (P r) x
+              = vsub E x ((Q t) x)                  by e)
+            (rest_in_kernel E Q (fst (fst b)) t x)))))) ;
+
+# A has only one spectral family.
+Schema graph_family_unique (P Q : Family) (f : IsWeightedFamily E (resolventValue E s S S') (resolventProduct E S S') P) (a : IsSpectralFamilyOf E G P)
+    (b : IsSpectralFamilyOf E G Q) (r : Real) (x : Vec) : (Q r) x = (P r) x :=
+  proof
+    have c : (Forall (t r : Real) -> Commute (vectors E) (Q t) (P r)) by
+      (fn (t r : Real) => keeping_commutes_with_family E G h one s S S' p P f (Q t) ((fst (fst (fst b))) t) ((fst (snd b)) t) r)
+    show (Q r) x = (P r) x by
+      (calc (Q r) x
+        = (P r) ((Q r) x)  by sym graph_range_in_range E G h one s S S' p Q P b a c r ((Q r) x) (family_twice E Q (fst (fst b)) r x)
+        = (Q r) ((P r) x)  by sym (c r r) x
+        = (P r) x
+            by (graph_range_in_range E G h one s S S' p P Q a b (fn (r t : Real) => commutes_back E (Q t) (P r) (c t r)) r ((P r) x)
+              (family_twice E P (fst (fst a)) r x)))
+  qed ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Family := (Pi (r : Real) -> Operator E) ;
+
+# P is the spectral family of A and the only one.
+# Example: the one of SplitsGraph.
+abbrevFm IsTheSpectralFamilyOf (G : Relation E) (P : Family) :=
+  Both (IsSpectralFamilyOf E G P) (Forall (Q : Family) (q : IsSpectralFamilyOf E G Q) (r : Real) (x : Vec) -> (Q r) x = (P r) x) ;
+
+# ---- the two resolvents of a self-adjoint operator ----
+
+# conj(conj(s)) x = s x
+# [WHY] That conj(conj(s)) = s is no law of a ComplexField; here it follows from the inner product, as far as it acts on vectors.
+Schema conjugate_twice_acts (s : Complex) (x : Vec) : conj (conj s) \Scaling x = s \Scaling x :=
+  (equal_from_products E (conj (conj s) \Scaling x) (s \Scaling x)
+    (fn (y : Vec) =>
+      (calc inner (conj (conj s) \Scaling x) y
+        =_C inner x (conj s \Scaling y)  by conj_scale_moves E (conj s) x y
+        =_C conj s *_C inner x y         by ip_scale_right E (conj s) x y
+        =_C inner (s \Scaling x) y       by sym ip_scale_left E s x y))) ;
+
+# |a - b|^2 |x|^2 = |a x - b x|^2
+Schema square_of_scalar_difference (a b : Complex) (x : Vec) : sqabs (a -_C b) *_R sqnorm x =_R dsq E (a \Scaling x) (b \Scaling x) :=
+  (eq_trans Real (sqabs (a -_C b) *_R sqnorm x) (sqnorm (csub E a b \Scaling x)) (dsq E (a \Scaling x) (b \Scaling x))
+    (eq_sym Real (sqnorm (csub E a b \Scaling x)) (sqabs (a -_C b) *_R sqnorm x) (square_scale E (csub E a b) x))
+    (eq_map Vec Real (v. sqnorm v) (csub E a b \Scaling x) (vsub E (a \Scaling x) (b \Scaling x)) (scale_difference_of_scalars E a b x))) ;
+
+# |Im conj(s)|^2 |x|^2 = |Im s|^2 |x|^2
+Schema conjugate_imaginary_square (s : Complex) (x : Vec) : imaginarySquare E (conj s) *_R sqnorm x =_R imaginarySquare E s *_R sqnorm x :=
+  proof
+    let a := (conj s \Scaling x)
+    have k : dsq E a (conj (conj s) \Scaling x) =_R dsq E a (s \Scaling x) by
+      eq_map Vec Real (v. dsq E a v) (conj (conj s) \Scaling x) (s \Scaling x) (conjugate_twice_acts E s x)
+    show imaginarySquare E (conj s) *_R sqnorm x =_R imaginarySquare E s *_R sqnorm x by
+      (eq_trans Real (imaginarySquare E (conj s) *_R sqnorm x) (dsq E a (conj (conj s) \Scaling x)) (imaginarySquare E s *_R sqnorm x)
+        (square_of_scalar_difference E (conj s) (conj (conj s)) x)
+        (eq_trans Real (dsq E a (conj (conj s) \Scaling x)) (dsq E a (s \Scaling x)) (imaginarySquare E s *_R sqnorm x) k
+          (eq_trans Real (dsq E a (s \Scaling x)) (dsq E (s \Scaling x) a) (imaginarySquare E s *_R sqnorm x) (dsq_sym E a (s \Scaling x))
+            (eq_sym Real (imaginarySquare E s *_R sqnorm x) (dsq E (s \Scaling x) a) (square_of_scalar_difference E s (conj s) x)))))
+  qed ;
+
+# If Im conj(s) = 0 although Im s is not 0, then all vectors are 0.
+Schema all_vectors_zero (s : Complex) (n : imaginarySquare E s ≠_R 0_R) (e : imaginarySquare E (conj s) =_R 0_R) (x : Vec) : x = 0 :=
+  (square_definite E x
+    (fmul_zero Reals (imaginarySquare E s) (sqnorm x) n
+      (eq_trans Real (imaginarySquare E s *_R sqnorm x) (imaginarySquare E (conj s) *_R sqnorm x) 0_R
+        (eq_sym Real (imaginarySquare E (conj s) *_R sqnorm x) (imaginarySquare E s *_R sqnorm x) (conjugate_imaginary_square E s x))
+        (eq_trans Real (imaginarySquare E (conj s) *_R sqnorm x) (0_R *_R sqnorm x) 0_R
+          (eq_map Real Real (u. u *_R sqnorm x) (imaginarySquare E (conj s)) 0_R e) (nothing_times Reals (sqnorm x)))))) ;
+
+# S = (s - A)^(-1), with a bound d for |S x|^2 / |x|^2.
+# Example: A x = 2 x on C and s = i: S w = w/(i - 2) and d = 1/5.
+abbrevFm IsBoundedResolvent (G : Relation E) (s : Complex) (S : Op) := Both (InvertsShift E G s S) (Exists (d : Real) * OperatorBoundedBy E S d) ;
+
+Schema bounded_resolvent_from (G : Relation E) (s : Complex) (d : Real) (S : Op) (i : IsShiftInverse E G s d S) : IsBoundedResolvent E G s S :=
+  (both (InvertsShift E G s S) (Exists (d : Real) * OperatorBoundedBy E S d) (fst i) (exists_intro (d. OperatorBoundedBy E S d) d (snd (snd i)))) ;
+
+Schema resolvent_if_zero (G : Relation E) (l : G 0 0) (s : Complex) (a : (Forall (x : Vec) -> x = 0)) : IsBoundedResolvent E G s (fn (x : Vec) => x) :=
+  (both (InvertsShift E G s (fn (x : Vec) => x)) (Exists (d : Real) * OperatorBoundedBy E (fn (x : Vec) => x) d)
+    (both (Forall (w : Vec) -> G w (vsub E (s \Scaling w) w)) (Forall (x z : Vec) (g : G x z) -> vsub E (s x) z = x)
+      (fn (w : Vec) =>
+        (relation_same_value E G w 0 (vsub E (s \Scaling w) w) (eq_sym Vec (vsub E (s \Scaling w) w) 0 (a (vsub E (s \Scaling w) w)))
+          (transport Vec (v. G v 0) 0 w (eq_sym Vec w 0 (a w)) l)))
+      (fn (x z : Vec) (g : G x z) => (calc vsub E (s x) z = 0 by a (vsub E (s x) z) = x by sym a x)))
+    (exists_intro (d. OperatorBoundedBy E (fn (x : Vec) => x) d) 1_R
+      (both (0_R <=_R 1_R) (Forall (x : Vec) -> sqnorm x <=_R 1_R *_R sqnorm x) (fst (fzero_lt_one Reals))
+        (fn (x : Vec) => fle_eq Reals (sqnorm x) (sqnorm x) (sqnorm x) (1_R *_R sqnorm x) (refl (sqnorm x)) (same_as_one_times Reals (sqnorm x)) (fle_refl Reals (sqnorm x)))))) ;
+
+# a self-adjoint A with a dense domain has one value at 0
+Schema dense_one_at_zero (G : Relation E) (t : SelfAdjointGraph E G) (d : DenseDomain E G) (z : Vec) (g : G 0 z) : z = 0 :=
+  (adjoint_one_value E G d 0 z 0 ((fst t) 0 z g) ((fst t) 0 0 (fst (selfadjoint_graph_linear E G t)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Family := (Pi (r : Real) -> Operator E) ;
+
+Schema first_resolvent_exists (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
+    : (Exists (S : Op) * IsBoundedResolvent E G s S) :=
+  (exists_elim
+    (S. i. (exists_intro (S. IsBoundedResolvent E G s S) S (bounded_resolvent_from E G s (finv Reals (quarterReal E (imaginarySquare E s))) S i)))
+    (selfadjoint_shift_inverse em E uc h G t s n)) ;
+
+Schema second_resolvent_exists (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
+    : (Exists (S : Op) * IsBoundedResolvent E G (conj s) S) :=
+  (or_elim (imaginarySquare E (conj s) =_R 0_R) (imaginarySquare E (conj s) ≠_R 0_R) (Exists (S : Op) * IsBoundedResolvent E G (conj s) S)
+    (e. (exists_intro (S. IsBoundedResolvent E G (conj s) S) (fn (x : Vec) => x)
+      (resolvent_if_zero E G (fst (selfadjoint_graph_linear E G t)) (conj s) (fn (x : Vec) => all_vectors_zero E s n e x))))
+    (m. (first_resolvent_exists em E uc h G t (conj s) m))
+    (em (imaginarySquare E (conj s) =_R 0_R))) ;
+
+Schema graph_family_from_resolvents (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G)
+    (d : DenseDomain E G) (s : Complex) (S S' : Op) (p : IsResolventPair E G s S S') (b : IsWeightedPair E (resolventValue E s S S') (resolventProduct E S S'))
+    : (Exists (P : Family) * IsTheSpectralFamilyOf E G P) :=
+  (exists_elim
+    (P. f. (exists_intro (P. IsTheSpectralFamilyOf E G P) P
+      (both (IsSpectralFamilyOf E G P) (Forall (Q : Family) (q : IsSpectralFamilyOf E G Q) (r : Real) (x : Vec) -> (Q r) x = (P r) x)
+        (pair_family_of_graph E G (fst t) (fn (z : Vec) (g : G 0 z) => dense_one_at_zero E G t d z g) s S S' p P f b)
+        (fn (Q : Family) (q : IsSpectralFamilyOf E G Q) (r : Real) (x : Vec) =>
+          graph_family_unique E G (fst t) (fn (z : Vec) (g : G 0 z) => dense_one_at_zero E G t d z g) s S S' p P Q f (pair_family_of_graph E G (fst t) (fn (z : Vec) (g : G 0 z) => dense_one_at_zero E G t d z g) s S S' p P f b) q r x))))
+    (weighted_family_exists em E uc h (resolventValue E s S S') (resolventProduct E S S') b)) ;
+
+# Each self-adjoint operator with a dense domain on a Hilbert space has exactly one spectral family, if some scalar s has Im s not 0.
+Schema graph_family_exists (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G)
+    (d : DenseDomain E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R) : (Exists (P : Family) * IsTheSpectralFamilyOf E G P) :=
+  (exists_elim
+    (S. i. (exists_elim
+        (S'. j. (exists_elim
+            (c. k. (exists_elim
+                (c'. k'. (graph_family_from_resolvents em E uc h G t d s S S' (both (InvertsShift E G s S) (InvertsShift E G (conj s) S') (fst i) (fst j))
+                  (resolvent_weighted_pair E G (fst t) (fn (z : Vec) (g : G 0 z) => dense_one_at_zero E G t d z g) s S S' (both (InvertsShift E G s S) (InvertsShift E G (conj s) S') (fst i) (fst j)) c c' k k')))
+                (snd j)))
+            (snd i)))
+        (second_resolvent_exists em E (unique_choice_for_vectors em E uc) h G t s n)))
+    (first_resolvent_exists em E (unique_choice_for_vectors em E uc) h G t s n)) ;
+
+End ;

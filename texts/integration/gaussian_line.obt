@@ -1,0 +1,162 @@
+# texts/integration/gaussian_line.obt
+# The functions e^(-k x^2) for k > 0 are integrable on the line, and their integral is positive. Here d is a function with IsDecay K 1 d, so d(t) = e^(-t) for
+# t >= 0. From chapter 2 of the author's thesis on Schroedinger operators (#19), "Elementary Gaussian identities".
+#
+#   bell d k              x -> d(k x^2), so e^(-k x^2)
+#   bell_measurable       it is measurable for k >= 0
+#   bell_below            e^(-k x^2) <= e^q e^(-|x|) for q = 1/k
+#   bell_integrable       it is integrable for k > 0
+#   bell_total_positive   its integral is > 0
+#
+# Proof: k x^2 + q - |x| = k (|x| - q)^2 + |x| >= 0 for k q = 1, which gives bell_below, and e^(-|x|) is integrable (decay_on_line.obt). The function is not cut
+# off, but its argument is: d(k c_n(x)^2) with c_n(x) = max(-n, min(n, x)) is Lipschitz, and these functions converge to d(k x^2).
+# [WHY] The value of the integral, the square root of pi / k, is not computed: the heat kernel is divided by its integral.
+use "decay_on_line.obt";
+
+Section (K : OrderedField) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# Example: k = 1 and d(t) = e^(-t): the function e^(-x^2).
+abbrevTerm bell (k : Scalar) : NumFun K Scalar := (fn (x : Scalar) => d (k * (x * x))) ;
+Section (i : IsDecay K (rone (ring K)) d) ;
+Schema bell_argument_nonneg (k x : Scalar) (k0 : 0 <= k) : 0 <= k * (x * x) := (fmul_nonneg K k (x * x) k0 (fsquare_nonneg K x)) ;
+Schema bell_nonneg (k x : Scalar) (k0 : 0 <= k) : 0 <= (bell K d k) x := (decay_nonneg K d i (k * (x * x)) (bell_argument_nonneg K d i k x k0)) ;
+Schema bell_le_one (k x : Scalar) (k0 : 0 <= k) : (bell K d k) x <= 1 := (decay_le_one K d i (k * (x * x)) (bell_argument_nonneg K d i k x k0)) ;
+Schema bell_abs (k x : Scalar) (k0 : 0 <= k) : |(bell K d k) x| <= 1 :=
+  (fle_eq K ((bell K d k) x) (|(bell K d k) x|) 1 1 (eq_sym Scalar (|(bell K d k) x|) ((bell K d k) x) (fabs_of_nonneg K ((bell K d k) x) (bell_nonneg K d i k x k0))) (refl 1) (bell_le_one K d i k x k0)) ;
+# ---- the bound by e^(-|x|) ----
+Schema square_beats (k q y : Scalar) (e : k * q = 1) : k * (y * y) + q - y = k * ((y - q) * (y - q)) + y :=
+  (eq_sym Scalar (k * ((y - q) * (y - q)) + y) (k * (y * y) + q - y)
+    (eq_trans Scalar (k * ((y - q) * (y - q)) + y) (k * (y * y) + (k * q) * q - (k * q) * y - (k * q) * y + y) (k * (y * y) + q - y)
+      (calc k * ((y - q) * (y - q)) + y = k * (y * y) + (k * q) * q - (k * q) * y - (k * q) * y + y by algebra)
+      (eq_trans Scalar (k * (y * y) + (k * q) * q - (k * q) * y - (k * q) * y + y) (k * (y * y) + 1 * q - 1 * y - 1 * y + y) (k * (y * y) + q - y)
+        (eq_map Scalar Scalar (z. k * (y * y) + z * q - z * y - z * y + y) (k * q) 1 e)
+        (calc k * (y * y) + 1 * q - 1 * y - 1 * y + y = k * (y * y) + q - y by algebra)))) ;
+Schema line_below_square (k q y : Scalar) (k0 : 0 <= k) (y0 : 0 <= y) (e : k * q = 1) : y <= k * (y * y) + q :=
+  (fle_of_sub K y (k * (y * y) + q)
+    (fle_eq K 0 0 (k * ((y - q) * (y - q)) + y) (k * (y * y) + q - y) (refl 0) (eq_sym Scalar (k * (y * y) + q - y) (k * ((y - q) * (y - q)) + y) (square_beats K d i k q y e))
+      (fadd_nonneg K (k * ((y - q) * (y - q))) y (fmul_nonneg K k ((y - q) * (y - q)) k0 (fsquare_nonneg K (y - q))) y0))) ;
+Schema abs_square (x : Scalar) : |x| * |x| = x * x :=
+  (eq_trans Scalar (|x| * |x|) (|x * x|) (x * x) (eq_sym Scalar (|x * x|) (|x| * |x|) (fabs_mul K x x)) (fabs_of_nonneg K (x * x) (fsquare_nonneg K x))) ;
+Schema bell_times_below (k q x : Scalar) (k0 : 0 <= k) (q0 : 0 <= q) (e : k * q = 1) : d q * (bell K d k) x <= d (|x|) :=
+  (fle_eq K (d (k * (|x| * |x|) + q)) (d q * d (k * (x * x))) (d (|x|)) (d (|x|))
+    (eq_trans Scalar (d (k * (|x| * |x|) + q)) (d (k * (x * x) + q)) (d q * d (k * (x * x))) (eq_map Scalar Scalar (z. d (k * z + q)) (|x| * |x|) (x * x) (abs_square K d i x))
+      (eq_trans Scalar (d (k * (x * x) + q)) (d (k * (x * x)) * d q) (d q * d (k * (x * x))) ((snd (fst i)) (k * (x * x)) q (bell_argument_nonneg K d i k x k0) q0)
+        (calc d (k * (x * x)) * d q = d q * d (k * (x * x)) by algebra)))
+    (refl (d (|x|)))
+    (decay_falls K d i (|x|) (k * (|x| * |x|) + q) (fabs_nonneg K x) (line_below_square K d i k q (|x|) k0 (fabs_nonneg K x) e))) ;
+Schema bell_below (k q x : Scalar) (k0 : 0 <= k) (q0 : 0 <= q) (e : k * q = 1) : |(bell K d k) x| <= inv (d q) * d (|x|) :=
+  ((fn (p : 0 < d q) =>
+    (fle_eq K (inv (d q) * (d q * (bell K d k) x)) (|(bell K d k) x|) (inv (d q) * d (|x|)) (inv (d q) * d (|x|))
+      (eq_trans Scalar (inv (d q) * (d q * (bell K d k) x)) ((bell K d k) x) (|(bell K d k) x|)
+        (eq_trans Scalar (inv (d q) * (d q * (bell K d k) x)) ((inv (d q) * d q) * (bell K d k) x) ((bell K d k) x) (calc inv (d q) * (d q * (bell K d k) x) = (inv (d q) * d q) * (bell K d k) x by algebra)
+          (eq_trans Scalar ((inv (d q) * d q) * (bell K d k) x) (1 * (bell K d k) x) ((bell K d k) x) (eq_map Scalar Scalar (z. z * (bell K d k) x) (inv (d q) * d q) 1 (finv_left K (d q) (fpos_ne_zero K (d q) p))) (rone_left (ring K) ((bell K d k) x))))
+        (eq_sym Scalar (|(bell K d k) x|) ((bell K d k) x) (fabs_of_nonneg K ((bell K d k) x) (bell_nonneg K d i k x k0))))
+      (refl (inv (d q) * d (|x|)))
+      (fmul_le K (d q * (bell K d k) x) (d (|x|)) (inv (d q)) (fst (finv_pos K (d q) p)) (bell_times_below K d i k q x k0 q0 e))))
+    (fst ((fst (snd i)) q q0))) ;
+
+# ---- with a clipped argument the function is Lipschitz ----
+Schema difference_of_squares (k a b : Scalar) : k * (a * a) - k * (b * b) = (k * (a + b)) * (a - b) := (calc k * (a * a) - k * (b * b) = (k * (a + b)) * (a - b) by algebra) ;
+Schema clipped_factor (k c a b : Scalar) (k0 : 0 <= k) (h : |a| <= c) (l : |b| <= c) : |k * (a + b)| <= k * (c + c) :=
+  (fle_eq K (k * |a + b|) (|k * (a + b)|) (k * (c + c)) (k * (c + c))
+    (eq_sym Scalar (|k * (a + b)|) (k * |a + b|) (eq_trans Scalar (|k * (a + b)|) (|k| * |a + b|) (k * |a + b|) (fabs_mul K k (a + b)) (eq_map Scalar Scalar (z. z * |a + b|) (|k|) k (fabs_of_nonneg K k k0))))
+    (refl (k * (c + c)))
+    (fmul_le K (|a + b|) (c + c) k k0 (fle_trans K (|a + b|) (|a| + |b|) (c + c) (fabs_triangle K a b) (fle_add_both K (|a|) c (|b|) c h l)))) ;
+Schema bell_clipped_slope (k c : Scalar) (k0 : 0 <= k) (c0 : 0 <= c) : (BumpSlope K (fieldNormed K) (fn (x : Scalar) => (bell K d k) (clip K c x)) (k * (c + c))) :=
+  (fn (x y : Scalar) =>
+    (fle_trans K (|(bell K d k) (clip K c x) - (bell K d k) (clip K c y)|) (|k * (clip K c x * clip K c x) - k * (clip K c y * clip K c y)|) ((k * (c + c)) * |x - y|)
+      (decay_near K d i (k * (clip K c x * clip K c x)) (k * (clip K c y * clip K c y)) (bell_argument_nonneg K d i k (clip K c x) k0) (bell_argument_nonneg K d i k (clip K c y) k0))
+      (fle_eq K (|k * (clip K c x + clip K c y)| * |clip K c x - clip K c y|) (|k * (clip K c x * clip K c x) - k * (clip K c y * clip K c y)|) ((k * (c + c)) * |x - y|) ((k * (c + c)) * |x - y|)
+        (eq_sym Scalar (|k * (clip K c x * clip K c x) - k * (clip K c y * clip K c y)|) (|k * (clip K c x + clip K c y)| * |clip K c x - clip K c y|)
+          (eq_trans Scalar (|k * (clip K c x * clip K c x) - k * (clip K c y * clip K c y)|) (|(k * (clip K c x + clip K c y)) * (clip K c x - clip K c y)|) (|k * (clip K c x + clip K c y)| * |clip K c x - clip K c y|)
+            (eq_map Scalar Scalar (z. |z|) (k * (clip K c x * clip K c x) - k * (clip K c y * clip K c y)) ((k * (clip K c x + clip K c y)) * (clip K c x - clip K c y)) (difference_of_squares K d i k (clip K c x) (clip K c y)))
+            (fabs_mul K (k * (clip K c x + clip K c y)) (clip K c x - clip K c y))))
+        (refl ((k * (c + c)) * |x - y|))
+        (fmul_le_both K (|k * (clip K c x + clip K c y)|) (k * (c + c)) (|clip K c x - clip K c y|) (|x - y|) (fabs_nonneg K (k * (clip K c x + clip K c y)))
+          (clipped_factor K d i k c (clip K c x) (clip K c y) k0 (clip_bounded K c c0 x) (clip_bounded K c c0 y)) (fabs_nonneg K (clip K c x - clip K c y)) (clip_moves_less K c c0 x y))))) ;
+End ;
+End ;
+
+# ---- measurable and integrable ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let w := (line_integral_laws em K complete I v) ;
+let count n := (psum K (fn (i : Nat) => 1) n) ;
+Schema bell_measurable (k : Scalar) (k0 : 0 <= k) : (IsMeasurable K Scalar Bump I (bell K d k)) :=
+  (measurable_limit em K complete Scalar Bump I w cc un uc (fn (n : Nat) (x : Scalar) => (bell K d k) (clip K (count n) x))
+    (fn (n : Nat) => (lipschitz_measurable em K complete (fieldNormed K) I w cc un uc (fn (x : Scalar) => (bell K d k) (clip K (count n) x)) (k * (count n + count n))
+      (fmul_nonneg K k (count n + count n) k0 (fadd_nonneg K (count n) (count n) (ones_nonneg K (fieldNormed K) n) (ones_nonneg K (fieldNormed K) n))) 1
+      (bell_clipped_slope K d i k (count n) k0 (ones_nonneg K (fieldNormed K) n)) (fn (x : Scalar) => (bell_abs K d i k (clip K (count n) x) k0))))
+    (fn (x : Scalar) => False) (null_empty K Scalar Bump I w) (bell K d k)
+    (fn (x : Scalar) (t : (Not False)) => (tends_eventually K (fn (n : Nat) => (bell K d k) (clip K (count n) x)) ((bell K d k) x)
+      (eventually_map (n. |x| <= count n) (n. (bell K d k) (clip K (count n) x) = (bell K d k) x)
+        (n. l. (eq_map Scalar Scalar (z. (bell K d k) z) (clip K (count n) x) x (clip_inside K (count n) x l)))
+        (constant_sums_exceed em K complete 1 (fzero_lt_one K) (|x|)))))) ;
+Schema bell_integrable (k : Scalar) (k0 : 0 < k) : (Exists (J : Scalar) * (IntegralIs K Scalar Bump I (bell K d k) J)) :=
+  (exists_elim (J. a.
+      (measurable_is_integrable em K complete Scalar Bump I w (fn (x : Scalar) => False) (null_empty K Scalar Bump I w) (bell K d k) (bell_measurable em K complete d i I v cc un uc k (fst k0))
+        (fn (x : Scalar) => inv (d (inv k)) * d (|x|))
+        (exists_intro (J. (IntegralIs K Scalar Bump I (fn (x : Scalar) => inv (d (inv k)) * d (|x|)) J)) (inv (d (inv k)) * J)
+          (integral_is_multiple em K complete Scalar Bump I w (inv (d (inv k))) (fn (x : Scalar) => d (|x|)) J a))
+        (fn (x : Scalar) (t : (Not False)) => (bell_below K d i k (inv k) x (fst k0) (fst (finv_pos K k k0)) (finv_right K k (fpos_ne_zero K k k0))))))
+    (decay_abs_integrable em K complete d i I v cc)) ;
+
+# ---- the integral is positive ----
+# a function f >= 0 that is at least 1 on [0, 1] has an integral of at least 1 from -r to r, for r >= 1
+Schema integral_nonneg_between (f : Path K (fieldNormed K)) (a b J : Scalar) (l : a <= b) (h : (Forall (u : Scalar) -> 0 <= f u)) (q : IsIntegral K f a b J) : 0 <= J :=
+  (fle_eq K (0 * (b - a)) 0 J J (ring_zero_mul (ring K) (b - a)) (refl J)
+    (integral_compare em K complete (fn (u : Scalar) => 0) f a b l (fn (u : Scalar) (i : a <= u) (j : u <= b) => (h u)) (0 * (b - a)) J (integral_constant K 0 a b) q)) ;
+Schema integral_one_between (f : Path K (fieldNormed K)) (J : Scalar) (h : (Forall (u : Scalar) (i : 0 <= u) (j : u <= 1) -> 1 <= f u)) (q : IsIntegral K f 0 1 J) : 1 <= J :=
+  (fle_eq K (1 * (1 - 0)) 1 J J (calc 1 * (1 - 0) = 1 by algebra) (refl J)
+    (integral_compare em K complete (fn (u : Scalar) => 1) f 0 1 (fst (fzero_lt_one K)) h (1 * (1 - 0)) J (integral_constant K 1 0 1) q)) ;
+Schema one_of_three (a b c : Scalar) (a0 : 0 <= a) (b1 : 1 <= b) (c0 : 0 <= c) : 1 <= a + (b + c) :=
+  (fle_eq K (0 + (1 + 0)) 1 (a + (b + c)) (a + (b + c)) (calc 0 + (1 + 0) = 1 by algebra) (refl (a + (b + c)))
+    (fle_add_both K 0 a (1 + 0) (b + c) a0 (fle_add_both K 1 b 0 c b1 c0))) ;
+Schema integral_at_least_one (f : Path K (fieldNormed K)) (r J : Scalar) (r1 : 1 <= r) (f0 : (Forall (u : Scalar) -> 0 <= f u)) (h : (Forall (u : Scalar) (i : 0 <= u) (j : u <= 1) -> 1 <= f u)) (q : IsIntegral K f (-r) r J) : 1 <= J :=
+  ((fn (r0 : 0 <= r) =>
+    ((fn (l : -r <= 0) =>
+      (exists_elim (A. a. (exists_elim (P. o. (exists_elim (S. b. (exists_elim (D. c.
+          (fle_eq K 1 1 (A + (S + D)) J (refl 1)
+            (eq_sym Scalar J (A + (S + D)) (eq_trans Scalar J (A + P) (A + (S + D)) (snd o) (eq_map Scalar Scalar (z. A + z) P (S + D) (snd c))))
+            (one_of_three em K complete d i I v cc un uc A S D (integral_nonneg_between em K complete d i I v cc un uc f (-r) 0 A l f0 (fst (fst o)))
+              (integral_one_between em K complete d i I v cc un uc f S h (fst (fst c))) (integral_nonneg_between em K complete d i I v cc un uc f 1 r D r1 f0 (snd (fst c)))))) b))
+          (integral_splits K f 0 1 r (fst (fzero_lt_one K)) r1 P (snd (fst o))))) a))
+        (integral_splits K f (-r) 0 r l r0 J q)))
+      (fle_eq K (-r) (-r) (- 0) 0 (refl (-r)) (calc - 0 = 0 by algebra) (fle_neg K 0 r r0))))
+    (fle_trans K 0 1 r (fst (fzero_lt_one K)) r1)) ;
+let wide := (fn (x : Scalar) => plateau K (fieldNormed K) 1 x) ;
+Schema wide_integral : 1 <= I wide :=
+  ((fn (r1 : 1 <= 1 + 1) =>
+    (integral_at_least_one em K complete d i I v cc un uc wide (1 + 1) (I wide) r1 (fn (u : Scalar) => (plateau_nonneg K (fieldNormed K) 1 u))
+      (fn (u : Scalar) (l : 0 <= u) (k : u <= 1) => (fle_of_eq K 1 (wide u) (eq_sym Scalar (wide u) 1 (plateau_one K (fieldNormed K) 1 u (fle_eq K u (|u|) 1 1 (eq_sym Scalar (|u|) u (fabs_of_nonneg K u l)) (refl 1) k)))))
+      ((v wide (plateau_is_bump K (fieldNormed K) 1 (fst (fzero_lt_one K)))) (-(1 + 1)) (1 + 1) (around_zero K (1 + 1) (fle_trans K 0 1 (1 + 1) (fst (fzero_lt_one K)) r1))
+        (fn (u : Scalar) (h : (Or (u < -(1 + 1)) (1 + 1 < u))) => ((plateau_vanishes K (fieldNormed K) 1) u (beyond_abs K (1 + 1) u h))))))
+    (fle_add_nonneg K 1 1 (fst (fzero_lt_one K)))) ;
+# e^(-k x^2) is at least e^(-4k) on the points where the plateau is not 0
+Schema square_at_most_four (k x : Scalar) (k0 : 0 <= k) (h : |x| <= 1 + 1) : k * (x * x) <= k * ((1 + 1) * (1 + 1)) :=
+  (fmul_le K (x * x) ((1 + 1) * (1 + 1)) k k0 (fle_eq K (|x| * |x|) (x * x) ((1 + 1) * (1 + 1)) ((1 + 1) * (1 + 1)) (abs_square K d i x) (refl ((1 + 1) * (1 + 1))) (fsquare_le K (|x|) (1 + 1) (fabs_nonneg K x) h))) ;
+Schema bell_above (k x : Scalar) (k0 : 0 <= k) : d (k * ((1 + 1) * (1 + 1))) * wide x <= (bell K d k) x :=
+  ((fn (m0 : 0 <= k * ((1 + 1) * (1 + 1))) =>
+    (or_elim (|x| <= 1 + 1) (1 + 1 <= |x|) (d (k * ((1 + 1) * (1 + 1))) * wide x <= (bell K d k) x)
+      (h. (fle_trans K (d (k * ((1 + 1) * (1 + 1))) * wide x) (d (k * ((1 + 1) * (1 + 1)))) ((bell K d k) x)
+        (fle_eq K (d (k * ((1 + 1) * (1 + 1))) * wide x) (d (k * ((1 + 1) * (1 + 1))) * wide x) (d (k * ((1 + 1) * (1 + 1))) * 1) (d (k * ((1 + 1) * (1 + 1)))) (refl (d (k * ((1 + 1) * (1 + 1))) * wide x)) (ring_one_right (ring K) (d (k * ((1 + 1) * (1 + 1)))))
+          (fmul_le K (wide x) 1 (d (k * ((1 + 1) * (1 + 1)))) (decay_nonneg K d i (k * ((1 + 1) * (1 + 1))) m0) (plateau_le_one K (fieldNormed K) 1 x)))
+        (decay_falls K d i (k * (x * x)) (k * ((1 + 1) * (1 + 1))) (bell_argument_nonneg K d i k x k0) (square_at_most_four em K complete d i I v cc un uc k x k0 h))))
+      (h. (fle_eq K 0 (d (k * ((1 + 1) * (1 + 1))) * wide x) ((bell K d k) x) ((bell K d k) x)
+        (eq_sym Scalar (d (k * ((1 + 1) * (1 + 1))) * wide x) 0 (eq_trans Scalar (d (k * ((1 + 1) * (1 + 1))) * wide x) (d (k * ((1 + 1) * (1 + 1))) * 0) 0 (eq_map Scalar Scalar (z. d (k * ((1 + 1) * (1 + 1))) * z) (wide x) 0 ((plateau_vanishes K (fieldNormed K) 1) x h)) (ring_mul_zero (ring K) (d (k * ((1 + 1) * (1 + 1)))))))
+        (refl ((bell K d k) x)) (bell_nonneg K d i k x k0)))
+      (fle_total K (|x|) (1 + 1))))
+    (fmul_nonneg K k ((1 + 1) * (1 + 1)) k0 (fsquare_nonneg K (1 + 1)))) ;
+Schema bell_total_positive (k J : Scalar) (k0 : 0 < k) (j : (IntegralIs K Scalar Bump I (bell K d k) J)) : 0 < J :=
+  ((fn (m0 : 0 <= k * ((1 + 1) * (1 + 1))) =>
+    ((fn (p : 0 < d (k * ((1 + 1) * (1 + 1)))) =>
+      (flt_le_trans K 0 (d (k * ((1 + 1) * (1 + 1))) * I wide) J
+        (fmul_pos K (d (k * ((1 + 1) * (1 + 1)))) (I wide) p (flt_le_trans K 0 1 (I wide) (fzero_lt_one K) (wide_integral em K complete d i I v cc un uc)))
+        (integral_is_monotone em K complete Scalar Bump I w (fn (x : Scalar) => d (k * ((1 + 1) * (1 + 1))) * wide x) (d (k * ((1 + 1) * (1 + 1))) * I wide)
+          (integral_is_multiple em K complete Scalar Bump I w (d (k * ((1 + 1) * (1 + 1)))) wide (I wide) (integral_is_simple em K complete Scalar Bump I w wide (plateau_is_bump K (fieldNormed K) 1 (fst (fzero_lt_one K)))))
+          (bell K d k) J j (fn (x : Scalar) => (bell_above em K complete d i I v cc un uc k x (fst k0))))))
+      (fst ((fst (snd i)) (k * ((1 + 1) * (1 + 1))) m0))))
+    (fmul_nonneg K k ((1 + 1) * (1 + 1)) (fst k0) (fsquare_nonneg K (1 + 1)))) ;
+End ;

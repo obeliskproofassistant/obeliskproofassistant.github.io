@@ -1,0 +1,110 @@
+# texts/schroedinger/heat_inequality.obt
+# Functions with d/dt u <= (d/da_0)^2 u + ... + (d/da_(r-1))^2 u at a point, and what this says at a maximum. From chapter 2 of the author's thesis on
+# Schroedinger operators (#19), section "Whole-Space Maximum Principle and Uniqueness".
+#
+#   HasRate w N c          N(h) = c w(h) + small, for h -> 0 with h > 0: small means at most e w(h) for each e > 0
+#   HasPastSlope           the derivative in t, from the past
+#   HasSecondSlope         the second derivative in the direction a, by u(x + h a) + u(x - h a) - 2 u(x)
+#   IsHeatBelow            d/dt u <= the sum of the second derivatives at the point (x, t)
+#   no_inner_maximum       if u has this and g has d/dt g > the sum of its second derivatives at (x, t), then u - g has no maximum there
+#
+# [WHY] The thesis has continuous derivatives. Only the two limits at the point are used, so only they are asked for, and at the last time T the derivative from
+# the past is the right one.
+use "../integration/derivative_integral.obt";
+use "gauss_start.obt";
+use "../functional_analysis/linear_relation.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (Pi (h : Scalar) -> Scalar) ;
+# For each e > 0 there is an r > 0 with |N(h) - c w(h)| <= e w(h) for 0 < h <= r.
+# Example: N(h) = 3 h + h^2, w(h) = h and c = 3.
+# Counterexample: the same N and w with c = 2.
+abbrevFm HasRate (w N : Line) (c : Scalar) := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= r) -> |N h - w h * c| <= w h * e))) ;
+Schema rate_rest (n n' v c c' : Scalar) : (n - n') - v * (c - c') = (n - v * c) + (-(n' - v * c')) := (calc (n - n') - v * (c - c') = (n - v * c) + (-(n' - v * c')) by algebra) ;
+Schema rate_rest_below (n n' v c c' e : Scalar) (l : |n - v * c| <= v * (half * e)) (l' : |n' - v * c'| <= v * (half * e)) : |(n - n') - v * (c - c')| <= v * e :=
+  (fle_eq K (|(n - v * c) + (-(n' - v * c'))|) (|(n - n') - v * (c - c')|) (v * (half * e) + v * (half * e)) (v * e)
+    (eq_map Scalar Scalar (z. |z|) ((n - v * c) + (-(n' - v * c'))) ((n - n') - v * (c - c')) (eq_sym Scalar ((n - n') - v * (c - c')) ((n - v * c) + (-(n' - v * c'))) (rate_rest K n n' v c c')))
+    (eq_trans Scalar (v * (half * e) + v * (half * e)) (v * (half * e + half * e)) (v * e) (calc v * (half * e) + v * (half * e) = v * (half * e + half * e) by algebra) (eq_map Scalar Scalar (z. v * z) (half * e + half * e) e (fhalf_sum K e)))
+    (fle_trans K (|(n - v * c) + (-(n' - v * c'))|) (|n - v * c| + | -(n' - v * c')|) (v * (half * e) + v * (half * e)) (fabs_triangle K (n - v * c) (-(n' - v * c')))
+      (fle_add_both K (|n - v * c|) (v * (half * e)) (| -(n' - v * c')|) (v * (half * e)) l (fle_eq K (|n' - v * c'|) (| -(n' - v * c')|) (v * (half * e)) (v * (half * e)) (eq_sym Scalar (| -(n' - v * c')|) (|n' - v * c'|) (fabs_neg K (n' - v * c'))) (refl (v * (half * e))) l')))) ;
+Schema rate_minus (w N N' : Line) (c c' : Scalar) (a : HasRate K w N c) (a' : HasRate K w N' c') : HasRate K w (fn (h : Scalar) => N h - N' h) (c - c') :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. b. (exists_elim (r'. b'. (exists_elim (q. d. (exists_intro (r. Both (0 < r) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= r) -> |(N h - N' h) - w h * (c - c')| <= w h * e)) q
+      (both (0 < q) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= q) -> |(N h - N' h) - w h * (c - c')| <= w h * e) (fst d)
+        (fn (h : Scalar) (h0 : 0 < h) (l : h <= q) => (rate_rest_below K (N h) (N' h) (w h) c c' e ((snd b) h h0 (fle_trans K h q r l (fst (snd d)))) ((snd b') h h0 (fle_trans K h q r' l (snd (snd d)))))))))
+      (positive_below_both K r r' (fst b) (fst b')))) (a' (half * e) (fhalf_of_pos K e e0)))) (a (half * e) (fhalf_of_pos K e e0)))) ;
+Schema rate_step (n v c e : Scalar) (l : |n - v * c| <= v * e) (m : n <= 0) : v * c <= v * e :=
+  (fle_eq K (v * c - n + n) (v * c) (v * e + 0) (v * e) (calc v * c - n + n = v * c by algebra) (calc v * e + 0 = v * e by algebra)
+    (fle_add_both K (v * c - n) (v * e) n 0 (fle_trans K (v * c - n) (|n - v * c|) (v * e) (fle_eq K (-(n - v * c)) (v * c - n) (| -(n - v * c)|) (|n - v * c|) (calc -(n - v * c) = v * c - n by algebra) (fabs_neg K (n - v * c)) (fle_abs K (-(n - v * c)))) l) m)) ;
+# N <= 0 near 0 gives c <= 0
+Schema rate_nonpositive (w N : Line) (c : Scalar) (p : (Forall (h : Scalar) (h0 : 0 < h) -> 0 < w h)) (a : HasRate K w N c) (q : Scalar) (q0 : 0 < q) (m : (Forall (h : Scalar) (h0 : 0 < h) (l : h <= q) -> N h <= 0)) : c <= 0 :=
+  (fle_with_room K c 0 (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. b. (exists_elim (h. d. (fle_eq K c c e (0 + e) (refl c) (calc e = 0 + e by algebra)
+      (fcancel_le K (w h) c e (p h (fst d)) (rate_step K (N h) (w h) c e ((snd b) h (fst d) (fst (snd d))) (m h (fst d) (snd (snd d)))))))
+    (positive_below_both K r q (fst b) q0))) (a e e0)))) ;
+Schema square_of_step (h : Scalar) (h0 : 0 < h) : 0 < h * h := (fmul_pos K h h h0 h0) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : (Pi (j : Nat) -> (el (vecs E)))) (r : Nat) ;
+open normed_signs K ;
+let Motion := (Pi (x : Vec E) (t : Scalar) -> Scalar) ;
+abbrevTerm pastGap (u : (Pi (x : Vec E) (t : Scalar) -> Scalar)) (x : Vec E) (t h : Scalar) : Scalar := (u x) (t - h) - (u x) t ;
+abbrevTerm sideGap (u : (Pi (x : Vec E) (t : Scalar) -> Scalar)) (j : Nat) (x : Vec E) (t h : Scalar) : Scalar := (u (x +_E (scaled E h (a j)))) t + (u (x -_E (scaled E h (a j)))) t - ((u x) t + (u x) t) ;
+# c is the derivative of u in t at (x, t), from the past: u(x, t - h) = u(x, t) - c h + small.
+# Example: u(x, t) = t^2 at t = 1, with c = 2.
+# Counterexample: the same with c = -2.
+abbrevFm HasPastSlope (u : Motion) (x : Vec E) (t c : Scalar) := HasRate K (fn (h : Scalar) => h) (fn (h : Scalar) => pastGap K E a r u x t h) (-(c)) ;
+# b is the second derivative of u in the direction a(j) at (x, t).
+# Example: E = R, a(j) = 1, u(x, t) = x^2 and b = 2.
+# Counterexample: the same with b = 1.
+abbrevFm HasSecondSlope (u : Motion) (j : Nat) (x : Vec E) (t b : Scalar) := HasRate K (fn (h : Scalar) => h * h) (fn (h : Scalar) => sideGap K E a r u j x t h) b ;
+# b(0) + ... + b(r - 1)
+# Example: 3 for b(j) = 1 and r = 3.
+abbrevTerm slopeSum (b : (Pi (j : Nat) -> Scalar)) (k : Nat) : Scalar := (nat_rec (j. Scalar) 0 (j. sum. sum + b j) k) ;
+# At (x, t), u has a derivative c in t and second derivatives b(j) in the directions a(j), for each j < r, with c <= b(0) + ... + b(r - 1).
+# Example: u(x, t) = |x|^2 + t on R^r, r >= 1, with the unit vectors a(j).
+# Counterexample: u(x, t) = |x|^2 + 3 r t.
+abbrevFm IsHeatBelow (u : Motion) (x : Vec E) (t : Scalar) := (Exists (c : Scalar) (b : (Pi (j : Nat) -> Scalar)) * Both (Both (HasPastSlope K E a r u x t c) (Forall (j : Nat) -> HasSecondSlope K E a r u j x t (b j))) (c <= slopeSum K E a r b r)) ;
+# The same with b(0) + ... + b(r - 1) < c.
+# Example: u(x, t) = t.
+# Counterexample: u = 0.
+abbrevFm IsHeatAbove (u : Motion) (x : Vec E) (t : Scalar) := (Exists (c : Scalar) (b : (Pi (j : Nat) -> Scalar)) * Both (Both (HasPastSlope K E a r u x t c) (Forall (j : Nat) -> HasSecondSlope K E a r u j x t (b j))) (slopeSum K E a r b r < c)) ;
+# u(x, t - h) and u(x + h a(j), t), u(x - h a(j), t) are at most u(x, t), for small h > 0.
+# Example: u(x, t) = t - |x|^2 at x = 0.
+# Counterexample: the same at x different from 0, if some a(j) has a scalar product with x that is not 0.
+abbrevFm IsLocalTop (u : Motion) (x : Vec E) (t : Scalar) := (Exists (q : Scalar) * Both (0 < q) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= q) ->
+    Both ((u x) (t - h) <= (u x) t) (Forall (j : Nat) -> Both ((u (x +_E (scaled E h (a j)))) t <= (u x) t) ((u (x -_E (scaled E h (a j)))) t <= (u x) t)))) ;
+Section (u g : Motion) (x : Vec E) (t : Scalar) ;
+let w := (fn (y : Vec E) (s : Scalar) => (u y) s - (g y) s) ;
+Schema sum_below (b b' : (Pi (j : Nat) -> Scalar)) (l : (Forall (j : Nat) -> b j <= b' j)) (k : Nat) : slopeSum K E a r b k <= slopeSum K E a r b' k :=
+  (nat_rec (k. slopeSum K E a r b k <= slopeSum K E a r b' k) (fle_refl K 0) (k. s. (fle_add_both K (slopeSum K E a r b k) (slopeSum K E a r b' k) (b k) (b' k) s (l k))) k) ;
+Schema nonpositive_gap (p q : Scalar) (l : p <= q) : p - q <= 0 := (fle_eq K (p + (-(q))) (p - q) (q + (-(q))) 0 (calc p + (-(q)) = p - q by algebra) (calc q + (-(q)) = 0 by algebra) (fle_add_both K p q (-(q)) (-(q)) l (fle_refl K (-(q))))) ;
+Schema below_from_gap (p q : Scalar) (l : p - q <= 0) : p <= q := (fle_eq K (p - q + q) p (0 + q) q (calc p - q + q = p by algebra) (calc 0 + q = q by algebra) (fle_add_both K (p - q) 0 q q l (fle_refl K q))) ;
+Schema past_gap_minus (p q p' q' : Scalar) : (p - q) - (p' - q') = (p - p') - (q - q') := (calc (p - q) - (p' - q') = (p - p') - (q - q') by algebra) ;
+Schema side_gap_minus (p q v p' q' v' : Scalar) : (p + q - (v + v)) - (p' + q' - (v' + v')) = (p - p') + (q - q') - ((v - v') + (v - v')) := (calc (p + q - (v + v)) - (p' + q' - (v' + v')) = (p - p') + (q - q') - ((v - v') + (v - v')) by algebra) ;
+Section (top : IsLocalTop K E a r w x t) ;
+Schema top_past (c c' : Scalar) (s : HasPastSlope K E a r u x t c) (s' : HasPastSlope K E a r g x t c') : c' <= c :=
+  (exists_elim (q. d. (below_from_gap K E a r u g x t c' c (fle_eq K (-(c) - (-(c'))) (c' - c) 0 0 (calc -(c) - (-(c')) = c' - c by algebra) (refl 0)
+      (rate_nonpositive K (fn (h : Scalar) => h) (fn (h : Scalar) => pastGap K E a r u x t h - pastGap K E a r g x t h) (-(c) - (-(c'))) (fn (h : Scalar) (h0 : 0 < h) => h0)
+        (rate_minus K (fn (h : Scalar) => h) (fn (h : Scalar) => pastGap K E a r u x t h) (fn (h : Scalar) => pastGap K E a r g x t h) (-(c)) (-(c')) s s') q (fst d)
+        (fn (h : Scalar) (h0 : 0 < h) (l : h <= q) => (fle_eq K (((u x) (t - h) - (g x) (t - h)) - ((u x) t - (g x) t)) (pastGap K E a r u x t h - pastGap K E a r g x t h) 0 0
+          (eq_sym Scalar (pastGap K E a r u x t h - pastGap K E a r g x t h) (((u x) (t - h) - (g x) (t - h)) - ((u x) t - (g x) t)) (past_gap_minus K E a r u g x t ((u x) (t - h)) ((u x) t) ((g x) (t - h)) ((g x) t))) (refl 0)
+          (nonpositive_gap K E a r u g x t ((u x) (t - h) - (g x) (t - h)) ((u x) t - (g x) t) (fst ((snd d) h h0 l))))))))) top) ;
+Schema two_below (p q v : Scalar) (l : p <= v) (m : q <= v) : p + q - (v + v) <= 0 := (nonpositive_gap K E a r u g x t (p + q) (v + v) (fle_add_both K p v q v l m)) ;
+Schema top_second (j : Nat) (b b' : Scalar) (s : HasSecondSlope K E a r u j x t b) (s' : HasSecondSlope K E a r g j x t b') : b <= b' :=
+  (exists_elim (q. d. (below_from_gap K E a r u g x t b b'
+      (rate_nonpositive K (fn (h : Scalar) => h * h) (fn (h : Scalar) => sideGap K E a r u j x t h - sideGap K E a r g j x t h) (b - b') (fn (h : Scalar) (h0 : 0 < h) => square_of_step K h h0)
+        (rate_minus K (fn (h : Scalar) => h * h) (fn (h : Scalar) => sideGap K E a r u j x t h) (fn (h : Scalar) => sideGap K E a r g j x t h) b b' s s') q (fst d)
+        (fn (h : Scalar) (h0 : 0 < h) (l : h <= q) => (fle_eq K ((w (x +_E (scaled E h (a j)))) t + (w (x -_E (scaled E h (a j)))) t - ((w x) t + (w x) t)) (sideGap K E a r u j x t h - sideGap K E a r g j x t h) 0 0
+          (eq_sym Scalar (sideGap K E a r u j x t h - sideGap K E a r g j x t h) ((w (x +_E (scaled E h (a j)))) t + (w (x -_E (scaled E h (a j)))) t - ((w x) t + (w x) t))
+            (side_gap_minus K E a r u g x t ((u (x +_E (scaled E h (a j)))) t) ((u (x -_E (scaled E h (a j)))) t) ((u x) t) ((g (x +_E (scaled E h (a j)))) t) ((g (x -_E (scaled E h (a j)))) t) ((g x) t))) (refl 0)
+          (two_below K E a r u g x t top ((w (x +_E (scaled E h (a j)))) t) ((w (x -_E (scaled E h (a j)))) t) ((w x) t) (fst ((snd ((snd d) h h0 l)) j)) (snd ((snd ((snd d) h h0 l)) j)))))))) top) ;
+Schema no_inner_maximum (hu : IsHeatBelow K E a r u x t) (hg : IsHeatAbove K E a r g x t) : False :=
+  (exists_elim (c. m. (exists_elim (b. d. (exists_elim (c'. m'. (exists_elim (b'. d'.
+      (flt_not_le K (slopeSum K E a r b' r) c' (snd d')
+        (fle_trans K c' c (slopeSum K E a r b' r) (top_past K E a r u g x t top c c' (fst (fst d)) (fst (fst d')))
+          (fle_trans K c (slopeSum K E a r b r) (slopeSum K E a r b' r) (snd d)
+            (sum_below K E a r u g x t b b' (fn (j : Nat) => (top_second K E a r u g x t top j (b j) (b' j) ((snd (fst d)) j) ((snd (fst d')) j))) r)))))
+    m')) hg)) m)) hu) ;
+End ;
+End ;
+End ;

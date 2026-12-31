@@ -1,0 +1,149 @@
+# Sets that are covered by finer and finer cells are null sets.
+#
+# A cell c is cut into the k cells child(0, c), ..., child(k - 1, c), and these are cut again. T(c) is a simple function that is at least 1 on the
+# cell, with the integral at most cost(c). If each cutting halves the costs, the sums over the cells after n cuttings have integrals at most cost(c) / 2^n.
+#
+# How to read the names:
+#   refined k T n c   the sum of the T(d) over the cells d that come from c by n cuttings
+#   S(c, x)           the point x is in the part of the set that belongs to the cell c
+#
+# Main statement:
+#   refined_null      the points x with S(c, x) are a null set
+#
+# Letters as in base.obt: K is an ordered field, X a type of points, L the class of the simple functions on X, and I f the integral of f.
+# Example for all statements: X = K = R, the cells are the intervals [t, t + h], cut into halves, and S(c, x) says that x = u^3 for some u in the cell c with
+# derivative 0, so x = 0. T(c) is 2 tent((x - (t + h)^3) / (2 C h^2)), as in differential_geometry/sard_on_line.obt.
+use "null_sets.obt";
+use "measurable.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# One term is at most the sum, if the terms are not negative.
+Schema term_of_total (u : (Pi (n : Nat) -> Scalar)) (h : (Forall (n : Nat) -> 0 <= u n)) (i j k : Nat) (e : Id Nat (nadd (succ i) j) k) : u i <= psum K u k :=
+  (transport Nat (m. u i <= psum K u m) (nadd (succ i) j) k e (term_below K u h i j)) ;
+Schema halved_total (z : Scalar) (z0 : 0 <= z) (u : (Pi (n : Nat) -> Scalar)) (k : Nat) (c : Scalar) (h : psum K u k <= half * c)
+  : psum K (fn (i : Nat) => z * u i) k <= half * z * c :=
+  (fle_trans K (psum K (fn (i : Nat) => z * u i) k) (z * psum K u k) (half * z * c)
+    (fle_of_eq K (psum K (fn (i : Nat) => z * u i) k) (z * psum K u k) (psum_multiple K z u k))
+    (fle_trans K (z * psum K u k) (z * (half * c)) (half * z * c) (fmul_le K (psum K u k) (half * c) z z0 h)
+      (fle_of_eq K (z * (half * c)) (half * z * c) (calc z * (half * c) = half * z * c by algebra)))) ;
+Schema multiple_sums_bounded (c : Scalar) (u : (Pi (n : Nat) -> Scalar)) (u0 : (Forall (n : Nat) -> 0 <= u n)) (C : Scalar) (b : PartialSumsBelow K u C)
+  : SumsBounded K (fn (n : Nat) => c * u n) :=
+  (exists_intro (C. PartialSumsBelow K (fn (n : Nat) => c * u n) C) (|c| * C)
+    (fn (n : Nat) => fle_trans K (psum K (fn (n : Nat) => c * u n) n) (c * psum K u n) (|c| * C)
+      (fle_of_eq K (psum K (fn (n : Nat) => c * u n) n) (c * psum K u n) (psum_multiple K c u n))
+      (fle_trans K (c * psum K u n) (|c| * psum K u n) (|c| * C) (fmul_le_right K c (|c|) (psum K u n) (psum_nonneg K u u0 n) (fle_abs K c))
+        (fmul_le K (psum K u n) C (|c|) (fabs_nonneg K c) (b n))))) ;
+Schema costs_bounded (c : Scalar) (u : (Pi (n : Nat) -> Scalar)) (h : (Forall (n : Nat) -> u n <= halves K 1 (succ n) * c)) : SumsBounded K u :=
+  (bounded_below K u (fn (n : Nat) => c * halves K 1 (succ n))
+    (fn (n : Nat) => fle_trans K (u n) (halves K 1 (succ n) * c) (c * halves K 1 (succ n)) (h n)
+      (fle_of_eq K (halves K 1 (succ n) * c) (c * halves K 1 (succ n)) (calc halves K 1 (succ n) * c = c * halves K 1 (succ n) by algebra)))
+    (multiple_sums_bounded K c (fn (n : Nat) => halves K 1 (succ n)) (fn (n : Nat) => fst (halves_pos K 1 (fzero_lt_one K) (succ n))) 1
+      (halves_sum K 1 (fzero_lt_one K)))) ;
+End ;
+
+Section (K : OrderedField) (X A : (LargeType 0)) ;
+open normed_signs K ;
+
+# The sum of the T(d) over the cells d that come from the cell c by n cuttings into k parts.
+# Example: k = 2, the cells are intervals and T(c)(x) = 1 for x in c and 0 elsewhere: on an interval c the sum is 1, but 2 where two parts meet.
+abbrevTerm refined (child : (Pi (i : Nat) (c : A) -> A)) (k : Nat) (T : (Pi (c : A) -> NumFun K X)) (n : Nat) : (Pi (c : A) -> NumFun K X) :=
+  nat_rec (n. (Pi (c : A) -> NumFun K X)) T (n. Q. (fn (c : A) (x : X) => psum K (fn (i : Nat) => (Q ((child i) c)) x) k)) n ;
+End ;
+
+Section (K : OrderedField) (X A : (LargeType 0)) (child : (Pi (i : Nat) (c : A) -> A)) (k : Nat) (T : (Pi (c : A) -> NumFun K X))
+    (Fit : (Pi (c : A) -> prop)) (later : (Forall (i : Nat) (c : A) (o : Fit c) -> Fit ((child i) c))) ;
+open normed_signs K ;
+Schema refined_nonneg (T0 : (Forall (c : A) (o : Fit c) (x : X) -> 0 <= (T c) x)) (n : Nat) :
+  (Forall (c : A) (o : Fit c) (x : X) -> 0 <= ((refined K X A child k T n) c) x) :=
+  (nat_rec (n. (Forall (c : A) (o : Fit c) (x : X) -> 0 <= ((refined K X A child k T n) c) x)) T0
+    (n. h. (fn (c : A) (o : Fit c) (x : X) => psum_nonneg K (fn (i : Nat) => ((refined K X A child k T n) ((child i) c)) x)
+      (fn (i : Nat) => ((h ((child i) c)) (((later i) c) o)) x) k)) n) ;
+End ;
+
+Section (K : OrderedField) (X A : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K))))
+  (w : IsSimpleIntegral K X L I)
+    (child : (Pi (i : Nat) (c : A) -> A)) (k : Nat) (T : (Pi (c : A) -> NumFun K X)) (Fit : (Pi (c : A) -> prop))
+      (later : (Forall (i : Nat) (c : A) (o : Fit c) -> Fit ((child i) c))) ;
+open normed_signs K ;
+
+Schema refined_simple (Tl : (Forall (c : A) (o : Fit c) -> L (T c))) (n : Nat) : (Forall (c : A) (o : Fit c) -> L ((refined K X A child k T n) c)) :=
+  (nat_rec (n. (Forall (c : A) (o : Fit c) -> L ((refined K X A child k T n) c))) Tl
+    (n. h. (fn (c : A) (o : Fit c) => fst (simple_psum K X L I w (fn (i : Nat) => (refined K X A child k T n) ((child i) c))
+      (fn (i : Nat) => (h ((child i) c)) (((later i) c) o)) k))) n) ;
+# After n cuttings the integral is at most cost(c) / 2^n.
+Schema refined_cost (Tl : (Forall (c : A) (o : Fit c) -> L (T c))) (cost : (Pi (c : A) -> Scalar)) (Tc : (Forall (c : A) (o : Fit c) -> I (T c) <= cost c))
+    (halved : (Forall (c : A) (o : Fit c) -> psum K (fn (i : Nat) => cost ((child i) c)) k <= half * cost c)) (n : Nat)
+  : (Forall (c : A) (o : Fit c) -> I ((refined K X A child k T n) c) <= halves K 1 n * cost c) :=
+  (nat_rec (n. (Forall (c : A) (o : Fit c) -> I ((refined K X A child k T n) c) <= halves K 1 n * cost c))
+    (fn (c : A) (o : Fit c) => fle_trans K (I (T c)) (cost c) (1 * cost c) ((Tc c) o) (fle_of_eq K (cost c) (1 * cost c) (calc cost c = 1 * cost c by algebra)))
+    (n. h. (fn (c : A) (o : Fit c) =>
+      (fle_trans K (I ((refined K X A child k T (succ n)) c)) (psum K (fn (i : Nat) => halves K 1 n * cost ((child i) c)) k) (halves K 1 (succ n) * cost c)
+        (fle_trans K (I ((refined K X A child k T (succ n)) c)) (psum K (fn (i : Nat) => I ((refined K X A child k T n) ((child i) c))) k)
+          (psum K (fn (i : Nat) => halves K 1 n * cost ((child i) c)) k)
+          (fle_of_eq K (I ((refined K X A child k T (succ n)) c)) (psum K (fn (i : Nat) => I ((refined K X A child k T n) ((child i) c))) k)
+            (snd (simple_psum K X L I w (fn (i : Nat) => (refined K X A child k T n) ((child i) c))
+              (fn (i : Nat) => ((refined_simple K X A L I w child k T Fit later Tl n) ((child i) c)) (((later i) c) o)) k)))
+          (psum_below K (fn (i : Nat) => I ((refined K X A child k T n) ((child i) c))) (fn (i : Nat) => halves K 1 n * cost ((child i) c))
+            (fn (i : Nat) => (h ((child i) c)) (((later i) c) o)) k))
+        (halved_total K (halves K 1 n) (fst (halves_pos K 1 (fzero_lt_one K) n)) (fn (i : Nat) => cost ((child i) c)) k (cost c) ((halved c) o))))) n) ;
+# A point of the set has a value of at least 1.
+Schema refined_covers (T0 : (Forall (c : A) (o : Fit c) (x : X) -> 0 <= (T c) x)) (S : (Pi (c : A) (x : X) -> prop))
+  (T1 : (Forall (c : A) (o : Fit c) (x : X) (s : (S c) x) -> 1 <= (T c) x))
+    (cut : (Forall (c : A) (o : Fit c) (x : X) (s : (S c) x) -> (Exists (i j : Nat) * Both (Id Nat (nadd (succ i) j) k) ((S ((child i) c)) x)))) (n : Nat)
+  : (Forall (c : A) (o : Fit c) (x : X) (s : (S c) x) -> 1 <= ((refined K X A child k T n) c) x) :=
+  (nat_rec (n. (Forall (c : A) (o : Fit c) (x : X) (s : (S c) x) -> 1 <= ((refined K X A child k T n) c) x)) T1
+    (n. h. (fn (c : A) (o : Fit c) (x : X) (s : (S c) x) =>
+      (exists_elim (i. t. (exists_elim (j. p.
+        (fle_trans K 1 (((refined K X A child k T n) ((child i) c)) x) (((refined K X A child k T (succ n)) c) x)
+          ((((h ((child i) c)) (((later i) c) o)) x) (snd p))
+          (term_of_total K (fn (i : Nat) => ((refined K X A child k T n) ((child i) c)) x)
+            (fn (i : Nat) => (((refined_nonneg K X A child k T Fit later T0 n) ((child i) c)) (((later i) c) o)) x) i j k (fst p)))) t))
+        ((((cut c) o) x) s)))) n) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop))
+  (I : (Pi (f : NumFun K X) -> (rel (ring K))))
+    (w : IsSimpleIntegral K X L I) ;
+open normed_signs K ;
+# Simple functions P(n) >= 0 with integrals at most c / 2^(n + 1): the points x with P(n)(x) >= 1 for all n are a null set.
+Schema null_by_costs (P : (Pi (n : Nat) -> NumFun K X)) (Pl : (Forall (n : Nat) -> L (P n))) (P0 : (Forall (n : Nat) (x : X) -> 0 <= (P n) x))
+    (c : Scalar) (cheap : (Forall (n : Nat) -> I (P n) <= halves K 1 (succ n) * c)) (T : (Pi (x : X) -> prop))
+      (t : (Forall (x : X) (s : T x) (n : Nat) -> 1 <= (P n) x))
+  : IsNull K X L I T :=
+  (null_by_positive K X L I w P Pl P0 (costs_bounded K c (fn (n : Nat) => I (P n)) cheap) T
+    (fn (x : X) (s : T x) (b : SumsBounded K (fn (n : Nat) => (P n) x)) =>
+      (constant_sums_unbounded em K complete 1 (fzero_lt_one K)) (bounded_below K (fn (n : Nat) => 1) (fn (n : Nat) => (P n) x) ((t x) s) b))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X A : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop))
+  (I : (Pi (f : NumFun K X) -> (rel (ring K))))
+    (w : IsSimpleIntegral K X L I) (Fit : (Pi (c : A) -> prop)) ;
+open normed_signs K ;
+# The same for functions R(n, c) that belong to cells c.
+Schema null_by_family (R : (Pi (n : Nat) (c : A) -> NumFun K X)) (Rl : (Forall (n : Nat) (c : A) (o : Fit c) -> L ((R n) c)))
+    (R0 : (Forall (n : Nat) (c : A) (o : Fit c) (x : X) -> 0 <= ((R n) c) x)) (cost : (Pi (c : A) -> Scalar))
+      (cheap : (Forall (n : Nat) (c : A) (o : Fit c) -> I ((R n) c) <= halves K 1 n * cost c))
+    (S : (Pi (c : A) (x : X) -> prop)) (R1 : (Forall (n : Nat) (c : A) (o : Fit c) (x : X) (s : (S c) x) -> 1 <= ((R n) c) x)) (c : A) (o : Fit c)
+      : IsNull K X L I (fn (x : X) => (S c) x) :=
+  (null_by_costs em K complete X L I w (fn (n : Nat) => (R (succ n)) c) (fn (n : Nat) => ((Rl (succ n)) c) o) (fn (n : Nat) => ((R0 (succ n)) c) o)
+    (cost c) (fn (n : Nat) => ((cheap (succ n)) c) o) (fn (x : X) => (S c) x) (fn (x : X) (s : (S c) x) (n : Nat) => ((((R1 (succ n)) c) o) x) s)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X A : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop))
+  (I : (Pi (f : NumFun K X) -> (rel (ring K))))
+    (w : IsSimpleIntegral K X L I) (child : (Pi (i : Nat) (c : A) -> A)) (k : Nat) (T : (Pi (c : A) -> NumFun K X)) (Fit : (Pi (c : A) -> prop))
+    (later : (Forall (i : Nat) (c : A) (o : Fit c) -> Fit ((child i) c))) ;
+open normed_signs K ;
+# The points x with S(c, x) are a null set, if each cutting covers them again and halves the cost.
+# Example: the critical values of a function of one variable, sard_on_line.obt.
+Schema refined_null (Tl : (Forall (c : A) (o : Fit c) -> L (T c))) (T0 : (Forall (c : A) (o : Fit c) (x : X) -> 0 <= (T c) x))
+    (cost : (Pi (c : A) -> Scalar)) (Tc : (Forall (c : A) (o : Fit c) -> I (T c) <= cost c))
+    (halved : (Forall (c : A) (o : Fit c) -> psum K (fn (i : Nat) => cost ((child i) c)) k <= half * cost c))
+    (S : (Pi (c : A) (x : X) -> prop)) (T1 : (Forall (c : A) (o : Fit c) (x : X) (s : (S c) x) -> 1 <= (T c) x))
+    (cut : (Forall (c : A) (o : Fit c) (x : X) (s : (S c) x) -> (Exists (i j : Nat) * Both (Id Nat (nadd (succ i) j) k) ((S ((child i) c)) x))))
+    (c : A) (o : Fit c) : IsNull K X L I (fn (x : X) => (S c) x) :=
+  (null_by_family em K complete X A L I w Fit (fn (n : Nat) => refined K X A child k T n) (fn (n : Nat) => refined_simple K X A L I w child k T Fit later Tl n)
+    (fn (n : Nat) => refined_nonneg K X A child k T Fit later T0 n) cost (fn (n : Nat) => refined_cost K X A L I w child k T Fit later Tl cost Tc halved n) S
+      (fn (n : Nat) => refined_covers K X A L I w child k T Fit later T0 S T1 cut n) c o) ;
+End ;

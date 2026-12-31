@@ -1,0 +1,134 @@
+# texts/functional_analysis/one_operator.obt
+# Two commuting symmetric operators A and B with 0 <= A <= 1, 0 <= B <= 1 are continuous functions of one symmetric operator C.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): a step to Proposition 2.42, by a way that is not the one of the notes.
+#
+# How to read the names:
+#   evenPlace n            2 n
+#   takeTurns G H          the sequence G(0), H(0), G(1), H(1), ...
+#   IsFunctionIn Phi A     A = Phi f for a function f that is continuous with values between 0 and 1
+#   CodesPair C M Phi A B  C is between 0 and 1, M and Phi are its functional calculus (continuous_calculus.obt), and A and B are IsFunctionIn Phi
+# Proved:
+# - turns_even, turns_odd: takeTurns G H (2 n) = G(n) and takeTurns G H (2 n + 1) = H(n);
+# - one_operator_exists: there are C, M and Phi with CodesPair C M Phi A B.
+# The proof: the binary digits of A and of B are projections that commute; the operator C has all of them as its digits to the base 4; each digit is a continuous function of C, and so are their sums A and B.
+use "bounded_calculus.obt";
+use "digit_code.obt";
+use "digit_series.obt";
+use "digit_expansion.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Seq := (Pi (n : Nat) -> Op) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+# See the head of the file.
+# Example: evenPlace 3 = 6.
+abbrevTerm evenPlace (n : Nat) : Nat := nat_rec (n. Nat) zero (n. r. succ (succ r)) n ;
+# See the head of the file.
+# Example: for the numbers G(n) = 1 and H(n) = 0 it is 1, 0, 1, 0, ...
+abbrevTerm takeTurns (G H : Seq) : Seq := (fn (n : Nat) => (nat_rec (n. (Pi (G H : Seq) -> Op)) (fn (G H : Seq) => G zero) (n. S. (fn (G H : Seq) => S H (laterOnes E G))) n) G H) ;
+Schema turns_even (G H : Seq) (n : Nat) : Id Op ((takeTurns E G H) (evenPlace E n)) (G n) :=
+  ((nat_rec (n. (Forall (G H : Seq) -> Id Op ((takeTurns E G H) (evenPlace E n)) (G n))) (fn (G H : Seq) => refl (G zero)) (n. h. (fn (G H : Seq) => h (laterOnes E G) (laterOnes E H))) n) G H) ;
+Schema turns_odd (G H : Seq) (n : Nat) : Id Op ((takeTurns E G H) (succ (evenPlace E n))) (H n) := (turns_even E H (laterOnes E G) n) ;
+Schema turns_projections (G H : Seq) (g : (Forall (n : Nat) -> IsSymmetricProjection E (G n))) (h : (Forall (n : Nat) -> IsSymmetricProjection E (H n))) (n : Nat) : IsSymmetricProjection E ((takeTurns E G H) n) :=
+  ((nat_rec (n. (Forall (G H : Seq) (g : (Forall (n : Nat) -> IsSymmetricProjection E (G n))) (h : (Forall (n : Nat) -> IsSymmetricProjection E (H n))) -> IsSymmetricProjection E ((takeTurns E G H) n)))
+    (fn (G H : Seq) (g : (Forall (n : Nat) -> IsSymmetricProjection E (G n))) (h : (Forall (n : Nat) -> IsSymmetricProjection E (H n))) => g zero)
+    (n. k. (fn (G H : Seq) (g : (Forall (n : Nat) -> IsSymmetricProjection E (G n))) (h : (Forall (n : Nat) -> IsSymmetricProjection E (H n))) => k H (laterOnes E G) h (fn (n : Nat) => g (succ n)))) n) G H g h) ;
+let With S G := (Forall (n : Nat) -> Commute (vectors E) S (G n)) ;
+Schema commutes_with_turns (S : Op) (G H : Seq) (g : With S G) (h : With S H) (n : Nat) : Commute (vectors E) S ((takeTurns E G H) n) :=
+  ((nat_rec (n. (Forall (G H : Seq) (g : With S G) (h : With S H) -> Commute (vectors E) S ((takeTurns E G H) n)))
+    (fn (G H : Seq) (g : With S G) (h : With S H) => g zero)
+    (n. k. (fn (G H : Seq) (g : With S G) (h : With S H) => k H (laterOnes E G) h (fn (n : Nat) => g (succ n)))) n) G H g h) ;
+Schema turns_commute_with (S : Op) (G H : Seq) (g : (Forall (n : Nat) -> Commute (vectors E) (G n) S)) (h : (Forall (n : Nat) -> Commute (vectors E) (H n) S)) (n : Nat) : Commute (vectors E) ((takeTurns E G H) n) S :=
+  (commutes_back E S ((takeTurns E G H) n) (commutes_with_turns E S G H (fn (n : Nat) => commutes_back E (G n) S (g n)) (fn (n : Nat) => commutes_back E (H n) S (h n)) n)) ;
+Schema turns_commute (G H : Seq) (g : (Forall (m n : Nat) -> Commute (vectors E) (G m) (G n))) (h : (Forall (m n : Nat) -> Commute (vectors E) (H m) (H n))) (k : (Forall (m n : Nat) -> Commute (vectors E) (G m) (H n))) (m n : Nat)
+    : Commute (vectors E) ((takeTurns E G H) m) ((takeTurns E G H) n) :=
+  (turns_commute_with E ((takeTurns E G H) n) G H (fn (m : Nat) => commutes_with_turns E (G m) G H (g m) (k m) n)
+    (fn (m : Nat) => commutes_with_turns E (H m) G H (fn (n : Nat) => commutes_back E (G n) (H m) (k n m)) (h m) n) m) ;
+
+# See the head of the file.
+# Example: E = C, (Phi f) x = f(1/2) x and A x = x/3, with f(r) = 1/3 for all r.
+# Counterexample: E = C^2, (Phi f) x = f(1/2) x and A(x1, x2) = (x1, 0).
+abbrevFm IsFunctionIn (Phi : (Pi (g : RealFun) -> Op)) (A : Op) :=
+  (Exists (f : RealFun) * Both (Both (IsBoundedContinuous E f) (Forall (r : Real) -> Both (0_R <=_R f r) (f r <=_R 1_R))) (Forall (x : Vec) -> (Phi f) x = A x)) ;
+# See the head of the file.
+# Example: the one of HasBoundedCalculus with A = C and B x = x/3.
+abbrevFm CodesPair (C' : Op) (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) (Phi : (Pi (g : RealFun) -> Op)) (A B : Op) :=
+  Both (Both (ValuesBetween E C') (Both (IsCalculusOf E (GraphOf E C') Phi) (IsContinuousCalculus E M Phi))) (Both (IsFunctionIn E Phi A) (IsFunctionIn E Phi B)) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (uc : UniqueChoice (el (vectors E)) (el (vectors E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E)))
+  (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E))))) (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (c : IsContinuousCalculus E M Phi) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Seq := (Pi (n : Nat) -> Op) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+# G(n) = Phi (g(n)) for continuous functions g(n) between 0 and 1, and A is the sum of the G(n) with the weights 1/2, 1/4, ...
+Schema sum_is_function (G : Seq) (g : (Pi (n : Nat) -> RealFun)) (b : (Forall (n : Nat) -> IsBoundedContinuous E (g n))) (h : UnitValues E g) (a : (Forall (n : Nat) (x : Vec) -> (Phi (g n)) x = (G n) x))
+    (A : Op) (t : ConvergesAtEach E (fn (N : Nat) => digitSum E 1_R N G) A) : IsFunctionIn E Phi A :=
+  (exists_elim (f. l. exists_intro (f. Both (Both (IsBoundedContinuous E f) (Forall (r : Real) -> Both (0_R <=_R f r) (f r <=_R 1_R))) (Forall (x : Vec) -> (Phi f) x = A x)) f
+      (both (Both (IsBoundedContinuous E f) (Forall (r : Real) -> Both (0_R <=_R f r) (f r <=_R 1_R))) (Forall (x : Vec) -> (Phi f) x = A x)
+        (both (IsBoundedContinuous E f) (Forall (r : Real) -> Both (0_R <=_R f r) (f r <=_R 1_R)) (series_continuous E g h f l em (fst hs) b) (fn (r : Real) => series_between E g h f l r))
+        (fn (x : Vec) => series_acts E M Phi c g b h f l em (fst hs) G a A t x)))
+    (series_exists E g h em (fst hs) ur)) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (uc : UniqueChoice (el (vectors E)) (el (vectors E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E)))
+  (Q : (Pi (X : Operator E) -> Operator E)) (g : GivesDigits E Q) (A B : Operator E) (a : IsBetweenZeroAndOne E A) (b : IsBetweenZeroAndOne E B) (k : Commute (vectors E) A B) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Seq := (Pi (n : Nat) -> Op) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let G := (fn (n : Nat) => digitOf E Q g A n) ;
+let H := (fn (n : Nat) => digitOf E Q g B n) ;
+let T := (takeTurns E G H) ;
+Schema all_digits_projections (n : Nat) : IsSymmetricProjection E (T n) := (turns_projections E G H (fn (n : Nat) => digit_projection E Q g A a n) (fn (n : Nat) => digit_projection E Q g B b n) n) ;
+Schema all_digits_commute (m n : Nat) : Commute (vectors E) (T m) (T n) :=
+  (turns_commute E G H (fn (m n : Nat) => digits_of_commuting E Q g A A a a (fn (x : Vec) => refl (A (A x))) m n) (fn (m n : Nat) => digits_of_commuting E Q g B B b b (fn (x : Vec) => refl (B (B x))) m n) (fn (m n : Nat) => digits_of_commuting E Q g A B a b k m n) m n) ;
+Section (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) (Phi : (Pi (g : RealFun) -> Op)) (c : IsContinuousCalculus E M Phi)
+  (Lv : Seq) (cd : CodesDigits E T Lv) (f : RealFun) (hf : IsBoundedContinuous E f) (e : (Forall (x : Vec) -> (Phi f) x = (Lv zero) x)) ;
+Schema digit_is_function (n : Nat) : Both (IsBoundedContinuous E (digitFunctions E f n)) (Forall (x : Vec) -> (Phi (digitFunctions E f n)) x = (T n) x) :=
+  (digits_are_functions E M Phi c em hs uc T Lv cd f hf e n) ;
+Schema first_is_function : IsFunctionIn E Phi A :=
+  (sum_is_function em E hs uc ur M Phi c G (fn (n : Nat) => digitFunctions E f (evenPlace E n)) (fn (n : Nat) => fst (digit_is_function em E hs uc ur Q g A B a b k M Phi c Lv cd f hf e (evenPlace E n)))
+    (fn (n : Nat) (r : Real) => read_digit_between E (codeFunctions E f (evenPlace E n)) r)
+    (fn (n : Nat) (x : Vec) => eq_trans Vec ((Phi (digitFunctions E f (evenPlace E n))) x) ((T (evenPlace E n)) x) ((G n) x) ((snd (digit_is_function em E hs uc ur Q g A B a b k M Phi c Lv cd f hf e (evenPlace E n))) x)
+      (eq_map Op Vec (X. X x) (T (evenPlace E n)) (G n) (turns_even E G H n)))
+    A (digits_converge E Q g em (fst hs) A a)) ;
+Schema second_is_function : IsFunctionIn E Phi B :=
+  (sum_is_function em E hs uc ur M Phi c H (fn (n : Nat) => digitFunctions E f (succ (evenPlace E n))) (fn (n : Nat) => fst (digit_is_function em E hs uc ur Q g A B a b k M Phi c Lv cd f hf e (succ (evenPlace E n))))
+    (fn (n : Nat) (r : Real) => read_digit_between E (codeFunctions E f (succ (evenPlace E n))) r)
+    (fn (n : Nat) (x : Vec) => eq_trans Vec ((Phi (digitFunctions E f (succ (evenPlace E n)))) x) ((T (succ (evenPlace E n))) x) ((H n) x) ((snd (digit_is_function em E hs uc ur Q g A B a b k M Phi c Lv cd f hf e (succ (evenPlace E n)))) x)
+      (eq_map Op Vec (X. X x) (T (succ (evenPlace E n))) (H n) (turns_odd E G H n)))
+    B (digits_converge E Q g em (fst hs) B b)) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i)
+  (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Seq := (Pi (n : Nat) -> Op) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+# See the head of the file.
+Schema one_operator_exists (uf : UniqueChoice (Sigma (x : Vec) * RealFun) Real) (ug : UniqueChoice (Sigma (g : RealFun) * Vec) Vec) (uv : UniqueChoice Vec Vec) (uo : UniqueChoice (Sigma (X : Op) * Vec) Vec) (ud : UniqueChoice (Sigma (n : Nat) * Vec) Vec)
+    (A B : Op) (a : IsBetweenZeroAndOne E A) (b : IsBetweenZeroAndOne E B) (k : Commute (vectors E) A B) : (Exists (C' : Op) * (Exists (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) * (Exists (Phi : (Pi (g : RealFun) -> Op)) * CodesPair E C' M Phi A B))) :=
+  proof
+    obtain (Q : (Pi (X : Op) -> Op)) where g by digits_exist em E hs uv uo
+    let T := (takeTurns E (fn (n : Nat) => digitOf E Q g A n) (fn (n : Nat) => digitOf E Q g B n))
+    obtain (Lv : Seq) where hl by digit_code_exists E T (fn (n : Nat) => all_digits_projections em E hs uv ur Q g A B a b k n) (fn (m n : Nat) => all_digits_commute em E hs uv ur Q g A B a b k m n) em hs uv ud
+    let cd := (fst hl)
+    let v := (snd (fst (cd zero)))
+    obtain (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) where h by bounded_calculus_exists em E hs i u uc un ur cc (Lv zero) v uf ug
+    obtain (Phi : (Pi (g : RealFun) -> Op)) where p by h
+    let c := (snd (fst p))
+    let hc := (cut_line_continuous em E hs i u uc un ur cc)
+    have one : IsFunctionIn E Phi A by first_is_function em E hs uv ur Q g A B a b k M Phi c Lv cd (cutLine E) hc (snd p)
+    have two : IsFunctionIn E Phi B by second_is_function em E hs uv ur Q g A B a b k M Phi c Lv cd (cutLine E) hc (snd p)
+    have w : CodesPair E (Lv zero) M Phi A B by both (Both (ValuesBetween E (Lv zero)) (Both (IsCalculusOf E (GraphOf E (Lv zero)) Phi) (IsContinuousCalculus E M Phi))) (Both (IsFunctionIn E Phi A) (IsFunctionIn E Phi B))
+      (both (ValuesBetween E (Lv zero)) (Both (IsCalculusOf E (GraphOf E (Lv zero)) Phi) (IsContinuousCalculus E M Phi)) v (fst p)) (both (IsFunctionIn E Phi A) (IsFunctionIn E Phi B) one two)
+    show (Exists (C' : Op) * (Exists (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) * (Exists (Phi : (Pi (g : RealFun) -> Op)) * CodesPair E C' M Phi A B))) by
+      exists_intro (C'. (Exists (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) * (Exists (Phi : (Pi (g : RealFun) -> Op)) * CodesPair E C' M Phi A B))) (Lv zero)
+        (exists_intro (M. (Exists (Phi : (Pi (g : RealFun) -> Op)) * CodesPair E (Lv zero) M Phi A B)) M (exists_intro (Phi. CodesPair E (Lv zero) M Phi A B) Phi w))
+  qed ;
+End ;

@@ -1,0 +1,313 @@
+# texts/functional_analysis/spectral_integral.obt
+# For a self-adjoint operator A and a vector x the numbers <x, f(A) x> are an integral of the bounded continuous functions f, in the sense of Daniell.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the spectral measures, preparation of (1.11) and Theorem 2.44.
+#
+# How to read the names (P is the spectral family of A, x a vector):
+#   IsVectorIntegral P x I     I f = <x, f(A) x> for each bounded continuous real function f
+#   IsSimpleIntegral           the laws of an integral of simple functions (integration/base.obt); the simple functions are here the bounded continuous ones
+# Proved:
+# - spectral_integral_exists: there is such an I for each x;
+# - spectral_values_fall: if the f(n) fall to 0 at each point, then the numbers <x, f(n)(A) x> fall to 0;
+# - spectral_integral_simple: I is an integral on the bounded continuous functions.
+# So all theorems of texts/integration hold for it: Beppo Levi, dominated convergence, measurable functions.
+#
+# [WHY] The notes take the measure of Riesz and Markov for the functional f -> <x, f(A) x>. Here no measure occurs: the integral of texts/integration starts
+# from a functional on simple functions, and spectral_values_fall is the only law that needs work. On a window -c <= r <= c it is the theorem of Dini,
+# by real induction; the rest of x outside of a large window is short, and f(n) <= f(0) <= m bounds its part.
+use "positive_functions.obt";
+use "complex_functions.obt";
+use "friedrichs_form.obt";
+use "../integration/line_integral.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema within_one_further (b r u : Scalar) (k : IsWithinOne K b r) (h : |u - r| <= 1) : IsWithinOne K (b + 1) u :=
+  proof
+    have h1 : u - r <= 1 by fle_trans K (u - r) (|u - r|) 1 (fle_abs K (u - r)) h
+    have h2 : -(u - r) <= 1 by fle_trans K (-(u - r)) (|u - r|) 1 (fneg_le_abs K (u - r)) h
+    have a : u <= b + 1 + 1 by fle_eq K (r + (u - r)) u (b + 1 + 1) (b + 1 + 1) (calc r + (u - r) = u by algebra) (refl (b + 1 + 1)) (fle_add_both K r (b + 1) (u - r) 1 (snd k) h1)
+    have c : -(b + 1 + 1) <= u by fle_eq K ((-(b + 1)) + (-1)) (-(b + 1 + 1)) (r + (-(-(u - r)))) u (calc (-(b + 1)) + (-1) = -(b + 1 + 1) by algebra) (calc r + (-(-(u - r))) = u by algebra) (fle_add_both K (-(b + 1)) r (-1) (-(-(u - r))) (fst k) (fle_neg K (-(u - r)) 1 h2))
+    show IsWithinOne K (b + 1) u by both (-(b + 1 + 1) <= u) (u <= b + 1 + 1) c a
+  qed ;
+Schema value_low_beside (x y e : Scalar) (h : y <= half * e) (k : |x - y| <= half * e) : x <= e :=
+  (fle_eq K (y + (x - y)) x (half * e + half * e) e (calc y + (x - y) = x by algebra) (fhalf_sum K e)
+    (fle_add_both K y (half * e) (x - y) (half * e) h (fle_trans K (x - y) (|x - y|) (half * e) (fle_abs K (x - y)) k))) ;
+Schema half_difference_nonneg (e a t s : Scalar) (h : 0 <= half * (e * a + (-1) * t)) (k : half * a = s) : half * t <= e * s :=
+  (fle_of_sub K (half * t) (e * s) (fle_eq K 0 0 (half * (e * a + (-1) * t)) (e * s - half * t) (refl 0)
+    (calc half * (e * a + (-1) * t) = e * (half * a) - half * t by algebra = e * s - half * t by k) h)) ;
+Schema remainder_from_bound (e a : Scalar) (h : a <= e) : 0 <= e + (-1) * a := (fle_eq K 0 0 (e - a) (e + (-1) * a) (refl 0) (calc e - a = e + (-1) * a by algebra) (fsub_nonneg K a e h)) ;
+Schema factor_past_half (b t : Scalar) : half * (b * t) = b * (half * t) := (calc half * (b * t) = b * (half * t) by algebra) ;
+Schema split_values (X A W U Z Y : Scalar) (h1 : X = A + W) (h2 : W = U + Z) (h3 : Y = A + U) : X = Y + Z :=
+  (calc X = A + W by h1 = A + (U + Z) by h2 = A + U + Z by algebra = Y + Z by sym h3) ;
+Schema both_parts_small (e s t m b d v w : Scalar) (e0 : 0 <= e) (m0 : 0 <= m) (st : s <= b) (td : t <= d) (h1 : v <= e * s) (h2 : w <= m * t) (q : Scalar) (k1 : e * b <= half * q) (k2 : d * m <= half * q) : v + w <= q :=
+  (fle_eq K (v + w) (v + w) (half * q + half * q) q (refl (v + w)) (fhalf_sum K q) (fle_add_both K v (half * q) w (half * q)
+    (fle_trans K v (e * s) (half * q) h1 (fle_trans K (e * s) (e * b) (half * q) (fmul_le K s b e e0 st) k1))
+    (fle_trans K w (m * t) (half * q) h2 (fle_trans K (m * t) (m * d) (half * q) (fmul_le K t d m m0 td) (fle_eq K (d * m) (m * d) (half * q) (half * q) (calc d * m = m * d by algebra) (refl (half * q)) k2))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
+open inner_signs E ;
+let RealFun := (Pi (r : Real) -> Real) ;
+Section (s : (Pi (n : Nat) -> RealFun)) (h : (Forall (n : Nat) -> IsBoundedContinuous E (s n))) (z : FallsToZero Reals Real s) (b : Real) (e : Real) (e0 : pos E e) ;
+# Dini: near a point of the interval one of the functions is small
+Schema low_beside (r : Real) (k : IsWithinOne Reals b r) : LocallyRelated Reals (x. t. LowOn Reals s e x t) r :=
+  proof
+    let q := (fhalf Reals *_R e)
+    let c := (b +_R 1_R)
+    have q0 : pos E q by fhalf_of_pos Reals e e0
+    obtain (n : Nat) where hn by (snd z) r q q0
+    obtain d1 where h1 by ((fst (h n)) c) q q0
+    obtain d where hd by smaller_above Reals d1 1_R 0_R (fst h1) (fzero_lt_one Reals)
+    have low : (Forall (u : Real) (m : fabs Reals (u -_R r) <=_R d) -> (s n) u <=_R e) by (fn (u : Real) (m : fabs Reals (u -_R r) <=_R d) =>
+      proof
+        have m1 : fabs Reals (u -_R r) <=_R d1 by fle_trans Reals (fabs Reals (u -_R r)) d d1 m (fst (snd hd))
+        have m2 : (u -_R r) <=_R d1 by fle_trans Reals (u -_R r) (fabs Reals (u -_R r)) d1 (fle_abs Reals (u -_R r)) m1
+        have m3 : (r -_R u) <=_R d1 by fle_eq Reals (-_R (u -_R r)) (r -_R u) d1 d1 (calc -_R (u -_R r) =_R r -_R u by algebra) (refl d1) (fle_trans Reals (-_R (u -_R r)) (fabs Reals (u -_R r)) d1 (fneg_le_abs Reals (u -_R r)) m1)
+        have w1 : IsWithinOne Reals c u by within_one_further Reals b r u k (fle_trans Reals (fabs Reals (u -_R r)) d 1_R m (snd (snd hd)))
+        have w2 : IsWithinOne Reals c r by within_longer Reals b c r (one_more Reals b) k
+        show (s n) u <=_R e by value_low_beside Reals ((s n) u) ((s n) r) e hn ((snd h1) u r w1 w2 m2 m3)
+      qed)
+    show LocallyRelated Reals (x. t. LowOn Reals s e x t) r by exists_intro (d. Both (pos E d) (RelatedWithin Reals (x. t. LowOn Reals s e x t) r d)) d
+      (both (pos E d) (RelatedWithin Reals (x. t. LowOn Reals s e x t) r d) (fst hd) (fn (t : Real) (m : fabs Reals (t -_R r) <_Reals d) =>
+        both (Forall (l : r <=_R t) -> LowOn Reals s e r t) (Forall (l : t <=_R r) -> LowOn Reals s e t r)
+          (fn (o : r <=_R t) => exists_intro (n. (Forall (u : Real) (i : r <=_R u) (j : u <=_R t) -> (s n) u <=_R e)) n (fn (u : Real) (i : r <=_R u) (j : u <=_R t) =>
+            low u (fle_trans Reals (fabs Reals (u -_R r)) (fabs Reals (t -_R r)) d (between_near_up Reals r u t i j) (fst m))))
+          (fn (o : t <=_R r) => exists_intro (n. (Forall (u : Real) (i : t <=_R u) (j : u <=_R r) -> (s n) u <=_R e)) n (fn (u : Real) (i : t <=_R u) (j : u <=_R r) =>
+            low u (fle_trans Reals (fabs Reals (u -_R r)) (fabs Reals (t -_R r)) d (between_near_down Reals r u t i j) (fst m))))))
+  qed ;
+Schema low_within (b0 : 0_R <=_R b) : (Exists (n : Nat) * (Forall (u : Real) (k : IsWithinOne Reals b u) -> (s n) u <=_R e)) :=
+  proof
+    let l := (gneg R (b +_R 1_R))
+    let m := (b +_R 1_R)
+    have m0 : 0_R <=_R m by fle_trans Reals 0_R b m b0 (one_more Reals b)
+    obtain (n : Nat) where hn by interval_chain em Reals sup (x. t. LowOn Reals s e x t) l m (opposite_before_itself Reals m m0) (low_transitive Reals s z e)
+      (fn (r : Real) (i : l <=_R r) (j : r <=_R m) => low_beside em E sup s h z b e e0 r (both (l <=_R r) (r <=_R m) i j))
+    show (Exists (n : Nat) * (Forall (u : Real) (k : IsWithinOne Reals b u) -> (s n) u <=_R e)) by exists_intro (n. (Forall (u : Real) (k : IsWithinOne Reals b u) -> (s n) u <=_R e)) n
+      (fn (u : Real) (k : IsWithinOne Reals b u) => hn u (fst k) (snd k))
+  qed ;
+End ;
+End ;
+
+# T commutes with a projection D: the value of T at x is the sum of the values at D x and x - D x
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+Schema rest_added_back (x y : Vec) : y + vsub E x y = x := (calc y + (x - y) = x by algebra) ;
+Section (D T : Op) (sD : SymmetricOperator E D) (tD : (Forall (x : Vec) -> D (D x) = D x)) (sT : SymmetricOperator E T) (co : (Forall (x : Vec) -> D (T x) = T (D x))) (x : Vec) ;
+let y := (D x) ;
+let w := (vsub E x (D x)) ;
+Schema value_from_left : Cross E x (T y) =_R Cross E y (T x) :=
+  (cross_from_equal E x (T y) y (T x) (eq_trans Complex (inner x (T y)) (inner x (D (T x))) (inner y (T x)) (eq_map Vec Complex (v. inner x v) (T y) (D (T x)) (eq_sym Vec (D (T x)) (T y) (co x))) (eq_sym Complex (inner y (T x)) (inner x (D (T x))) (sD x (T x))))) ;
+Schema value_of_projected : Cross E y (T x) =_R Cross E y (T y) :=
+  (cross_from_equal E y (T x) y (T y) (eq_trans Complex (inner y (T x)) (inner (D y) (T x)) (inner y (T y)) (eq_map Vec Complex (v. inner v (T x)) y (D y) (eq_sym Vec (D y) y (tD x)))
+    (eq_trans Complex (inner (D y) (T x)) (inner y (D (T x))) (inner y (T y)) (sD y (T x)) (eq_map Vec Complex (v. inner y v) (D (T x)) (T y) (co x))))) ;
+Schema back_together : y + w = x := (rest_added_back E x (D x)) ;
+Schema projected_value_splits : Cross E x (T x) =_R Cross E y (T y) +_R Cross E w (T w) :=
+  proof
+    have left : (Forall (z : Vec) -> Cross E x z =_R Cross E y z +_R Cross E w z) by (fn (z : Vec) => eq_trans Real (Cross E x z) (Cross E (y + w) z) (Cross E y z +_R Cross E w z) (eq_map Vec Real (v. Cross E v z) x (y + w) (eq_sym Vec (y + w) x (back_together E D T sD tD sT co x))) (cross_left_sum E y w z))
+    have h2 : Cross E w (T x) =_R Cross E w (T y) +_R Cross E w (T w) by eq_trans Real (Cross E w (T x)) (Cross E w (T y + T w)) (Cross E w (T y) +_R Cross E w (T w))
+      (eq_map Vec Real (v. Cross E w v) (T x) (T y + T w) (eq_trans Vec (T x) (T (y + w)) (T y + T w) (eq_map Vec Vec (v. T v) x (y + w) (eq_sym Vec (y + w) x (back_together E D T sD tD sT co x))) (symmetric_additive E T sT y w))) (cross_add_right E w (T y) (T w))
+    have a : Cross E y (T x) =_R Cross E y (T y) by value_of_projected E D T sD tD sT co x
+    have b : Cross E x (T y) =_R Cross E y (T x) by value_from_left E D T sD tD sT co x
+    show Cross E x (T x) =_R Cross E y (T y) +_R Cross E w (T w) by split_values Reals (Cross E x (T x)) (Cross E y (T x)) (Cross E w (T x)) (Cross E w (T y)) (Cross E w (T w)) (Cross E y (T y)) (left (T x)) h2
+      (eq_trans Real (Cross E y (T y)) (Cross E x (T y)) (Cross E y (T x) +_R Cross E w (T y)) (eq_trans Real (Cross E y (T y)) (Cross E y (T x)) (Cross E x (T y)) (eq_sym Real (Cross E y (T x)) (Cross E y (T y)) a) (eq_sym Real (Cross E x (T y)) (Cross E y (T x)) b))
+        (eq_trans Real (Cross E x (T y)) (Cross E y (T y) +_R Cross E w (T y)) (Cross E y (T x) +_R Cross E w (T y)) (left (T y)) (eq_map Real Real (z. z +_R Cross E w (T y)) (Cross E y (T y)) (Cross E y (T x)) (eq_sym Real (Cross E y (T x)) (Cross E y (T y)) a))))
+  qed ;
+Schema form_value_splits : formValue E T x =_R formValue E T y +_R formValue E T w :=
+  (eq_trans Real (formValue E T x) (fhalf Reals *_R (Cross E y (T y) +_R Cross E w (T w))) (formValue E T y +_R formValue E T w) (eq_map Real Real (z. fhalf Reals *_R z) (Cross E x (T x)) (Cross E y (T y) +_R Cross E w (T w)) (projected_value_splits E D T sD tD sT co x))
+    (rdistrib (ring Reals) (fhalf Reals) (Cross E y (T y)) (Cross E w (T w)))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (v : FadesAway E P) (nc : NestedComplete E) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+# an equal function on the interval gives the same operator there
+Schema function_same_within (c : Real) (f g : RealFun) (T : Op) (h : IsFunctionOf E P f c T) (e : (Forall (r : Real) (k : IsWithinOne Reals c r) -> f r =_R g r)) : IsFunctionOf E P g c T :=
+  (function_intro E P c g T (fst (fst h)) (snd (fst h)) (fn (t : Real) (t0 : pos E t) =>
+    proof
+      obtain d where hd by (snd h) t t0
+      show (Exists (d : Real) * Both (pos E d) (NearOnSteps E P g c d t T)) by exists_intro (d. Both (pos E d) (NearOnSteps E P g c d t T)) d
+        (both (pos E d) (NearOnSteps E P g c d t T) (fst hd) (fn (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R d) (k : IsWithinOne Reals c a) (x : Vec) =>
+          transport Real (z. dsq E (T ((stepOf E P r s) x)) (complex z \Scaling (stepOf E P r s) x) <=_R t *_R t *_R sqnorm ((stepOf E P r s) x)) (f a) (g a) (e a k) ((snd hd) r s a i j m k x)))
+    qed)) ;
+Schema whole_symmetric (f : RealFun) (T : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) : SymmetricOperator E T := (fst (fst (h 0_R))) ;
+Schema continuous_function_exists (f : RealFun) (k : IsBoundedContinuous E f) : (Exists (T : Op) * IsWholeFunctionOf em E sup P p uc v f T) :=
+  proof
+    obtain m where hm by snd k
+    show (Exists (T : Op) * IsWholeFunctionOf em E sup P p uc v f T) by whole_function_exists em E sup P p uc v nc f (fst k) m hm
+  qed ;
+Schema continuous_function_positive (f : RealFun) (k : IsBoundedContinuous E f) (f0 : (Forall (r : Real) -> 0_R <=_R f r)) (T : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) (x : Vec) : 0_R <=_R formValue E T x :=
+  proof
+    obtain m where hm by snd k
+    let n := (m +_R 1_R)
+    have n0 : pos E n by fadd_pos_right Reals m 1_R (fst hm) (fzero_lt_one Reals)
+    show 0_R <=_R formValue E T x by fmul_nonneg Reals (fhalf Reals) (Cross E x (T x)) (fst (fhalf_pos Reals)) (whole_function_values_positive em E sup P p uc v f T h nc (fst k) n n0
+      (fn (r : Real) => both (0_R <=_R f r) (f r <=_R n +_R n) (f0 r) (fle_trans Reals (f r) m (n +_R n) (fle_trans Reals (f r) (fabs Reals (f r)) m (fle_abs Reals (f r)) ((snd hm) r)) (fle_trans Reals m n (n +_R n) (one_more Reals m) (fle_add_nonneg Reals n n (fst n0))))) x)
+  qed ;
+Section (c : Real) (c0 : 0_R <=_R c) (y : Vec) (w : (windowOf E P c) y = y) ;
+Schema positive_on_window (g : RealFun) (k : IsBoundedContinuous E g) (g0 : (Forall (r : Real) (i : IsWithinOne Reals c r) -> 0_R <=_R g r)) (H : Op) (h : IsWholeFunctionOf em E sup P p uc v g H) : 0_R <=_R formValue E H y :=
+  proof
+    let a := (fn (r : Real) => fabs Reals (g r))
+    have ka : IsBoundedContinuous E a by bounded_continuous_abs E g k
+    obtain (G : Op) where hG by continuous_function_exists em E sup P p uc v nc a ka
+    have e : G y = H y by pieces_agree em E P p c c0 a sup uc G H (hG c) (function_same_within em E sup P p uc v nc c g a H (h c) (fn (r : Real) (i : IsWithinOne Reals c r) => eq_sym Real (a r) (g r) (fabs_of_nonneg Reals (g r) (g0 r i)))) y w
+    show 0_R <=_R formValue E H y by transport Vec (z. 0_R <=_R fhalf Reals *_R Cross E y z) (G y) (H y) e (continuous_function_positive em E sup P p uc v nc a ka (fn (r : Real) => fabs_nonneg Reals (g r)) G hG y)
+  qed ;
+Schema value_low_on_window (f : RealFun) (k : IsBoundedContinuous E f) (e : Real) (l : (Forall (r : Real) (i : IsWithinOne Reals c r) -> f r <=_R e)) (T : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) : formValue E T y <=_R e *_R sqnorm y :=
+  proof
+    let g := (fn (r : Real) => e +_R (gneg R 1_R) *_R f r)
+    let H := (fn (x : Vec) => complex e \Scaling x + complex (gneg R 1_R) \Scaling (T x))
+    have kg : IsBoundedContinuous E g by bounded_continuous_sum E (fn (r : Real) => e) (fn (r : Real) => (gneg R 1_R) *_R f r) (bounded_continuous_constant E e) (bounded_continuous_multiple E f k (gneg R 1_R))
+    have hH : IsWholeFunctionOf em E sup P p uc v g H by (fn (c : Real) => function_of_sum E P c (fn (r : Real) => e) (fn (r : Real) => (gneg R 1_R) *_R f r) (fn (x : Vec) => complex e \Scaling x) (fn (x : Vec) => complex (gneg R 1_R) \Scaling (T x)) (function_of_constant E P c p e) (function_of_multiple E P c (gneg R 1_R) f T (h c) p) p)
+    have n : 0_R <=_R formValue E H y by positive_on_window em E sup P p uc v nc c c0 y w g kg (fn (r : Real) (i : IsWithinOne Reals c r) => remainder_from_bound Reals e (f r) (l r i)) H hH
+    have q : Cross E y (H y) =_R e *_R Cross E y y +_R (gneg R 1_R) *_R Cross E y (T y) by eq_trans Real (Cross E y (H y)) (Cross E y (complex e \Scaling y) +_R Cross E y (complex (gneg R 1_R) \Scaling (T y))) (e *_R Cross E y y +_R (gneg R 1_R) *_R Cross E y (T y))
+      (cross_add_right E y (complex e \Scaling y) (complex (gneg R 1_R) \Scaling (T y))) (eq_map2 Real Real Real (a. b. a +_R b) (Cross E y (complex e \Scaling y)) (e *_R Cross E y y) (Cross E y (complex (gneg R 1_R) \Scaling (T y))) ((gneg R 1_R) *_R Cross E y (T y)) (cross_scale E y y e) (cross_scale E y (T y) (gneg R 1_R)))
+    show formValue E T y <=_R e *_R sqnorm y by half_difference_nonneg Reals e (Cross E y y) (Cross E y (T y)) (sqnorm y) (transport Real (z. 0_R <=_R fhalf Reals *_R z) (Cross E y (H y)) (e *_R Cross E y y +_R (gneg R 1_R) *_R Cross E y (T y)) q n) (form_value_identity E y)
+  qed ;
+End ;
+
+Schema value_small (f : RealFun) (k : IsBoundedContinuous E f) (T : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) (x : Vec) (m : Real) (m0 : 0_R <=_R m) (b : (Forall (r : Real) -> fabs Reals (f r) <=_R m)) (c : Real) (c0 : 0_R <=_R c) (t : Real) (t0 : 0_R <=_R t) (l : (Forall (r : Real) (i : IsWithinOne Reals c r) -> f r <=_R t)) (d : Real) (n : dsq E x ((windowOf E P c) x) <=_R d) (e : Real) (k1 : t *_R sqnorm x <=_R fhalf Reals *_R e) (k2 : d *_R m <=_R fhalf Reals *_R e) : formValue E T x <=_R e :=
+  proof
+    let D := (windowOf E P c)
+    let y := (D x)
+    let w := (vsub E x (D x))
+    have tD : (Forall (x : Vec) -> D (D x) = D x) by (fn (x : Vec) => window_twice E P p c c0 x)
+    have a1 : formValue E T y <=_R t *_R sqnorm y by value_low_on_window em E sup P p uc v nc c c0 y (tD x) f k t l T h
+    have a2 : formValue E T w <=_R m *_R sqnorm w by value_below_length E T m m0 w (whole_function_bounded em E sup P p uc v nc f (fst k) m (both (0_R <=_R m) (Forall (r : Real) -> fabs Reals (f r) <=_R m) m0 b) T h w)
+    have a3 : formValue E T x =_R formValue E T y +_R formValue E T w by form_value_splits E D T (window_symmetric E P p c c0) tD (whole_symmetric em E sup P p uc v nc f T h) (fn (x : Vec) => piece_keeps_window em E P p c c0 f T (h c) x) x
+    show formValue E T x <=_R e by fle_eq Reals (formValue E T y +_R formValue E T w) (formValue E T x) e e (eq_sym Real (formValue E T x) (formValue E T y +_R formValue E T w) a3) (refl e)
+      (both_parts_small Reals t (sqnorm y) (sqnorm w) m (sqnorm x) d (formValue E T y) (formValue E T w) t0 m0 (window_contracts E P p c c0 x) n a1 a2 e k1 k2)
+  qed ;
+Section (s : (Pi (n : Nat) -> RealFun)) (h : (Forall (n : Nat) -> IsBoundedContinuous E (s n))) (z : FallsToZero Reals Real s) (x : Vec) (e : Real) (e0 : pos E e) ;
+Schema falling_bounded (m : Real) (b : (Forall (r : Real) -> fabs Reals ((s zero) r) <=_R m)) (n : Nat) (r : Real) : fabs Reals ((s n) r) <=_R m :=
+  (fle_eq Reals ((s n) r) (fabs Reals ((s n) r)) m m (eq_sym Real (fabs Reals ((s n) r)) ((s n) r) (fabs_of_nonneg Reals ((s n) r) (fst ((fst z) n r)))) (refl m)
+      (fle_trans Reals ((s n) r) ((s zero) r) m (fle_eq Reals ((s (nadd zero n)) r) ((s n) r) ((s zero) r) ((s zero) r) (eq_map Nat Real (k. (s k) r) (nadd zero n) n (nadd_zero_left n)) (refl ((s zero) r)) (falls_later Reals s z zero n r))
+        (fle_trans Reals ((s zero) r) (fabs Reals ((s zero) r)) m (fle_abs Reals ((s zero) r)) (b r)))) ;
+Schema falling_value_small (m : Real) (hm : Both (0_R <=_R m) (Forall (r : Real) -> fabs Reals ((s zero) r) <=_R m)) (t : Real) (ht : SmallFactor Reals (sqnorm x) (fhalf Reals *_R e) t) (d : Real) (hd : SmallFactor Reals m (fhalf Reals *_R e) d)
+  (c : Real) (hc : Both (0_R <=_R c) (Forall (b : Real) (l : c <=_R b) -> dsq E x ((windowOf E P b) x) <=_R d)) (n : Nat) (hn : (Forall (u : Real) (k : IsWithinOne Reals c u) -> (s n) u <=_R t)) (T : Op) (hT : IsWholeFunctionOf em E sup P p uc v (s n) T) : formValue E T x <=_R e :=
+  (value_small em E sup P p uc v nc (s n) (h n) T hT x m (fst hm) (fn (r : Real) => falling_bounded em E sup P p uc v nc s h z x e e0 m (snd hm) n r) c (fst hc) t (fst (fst ht)) hn d ((snd hc) c (fle_refl Reals c)) e (snd (snd ht)) (snd (snd hd))) ;
+# the values of (s n)(A) at x are at most e
+abbrevFm ValueBelow (n : Nat) := (Forall (T : Op) (hT : IsWholeFunctionOf em E sup P p uc v (s n) T) -> formValue E T x <=_R e) ;
+Schema small_after_bound (m : Real) (hm : Both (0_R <=_R m) (Forall (r : Real) -> fabs Reals ((s zero) r) <=_R m)) (t : Real) (ht : SmallFactor Reals (sqnorm x) (fhalf Reals *_R e) t) (d : Real) (hd : SmallFactor Reals m (fhalf Reals *_R e) d) : (Exists (n : Nat) * ValueBelow em E sup P p uc v nc s h z x e e0 n) :=
+  proof
+    obtain c where hc by window_near E P v x d (fst hd)
+    obtain (n : Nat) where hn by low_within em E sup s h z c t (fst ht) (fst hc)
+    show (Exists (n : Nat) * ValueBelow em E sup P p uc v nc s h z x e e0 n) by exists_intro (n. ValueBelow em E sup P p uc v nc s h z x e e0 n) n (fn (T : Op) (hT : IsWholeFunctionOf em E sup P p uc v (s n) T) => falling_value_small em E sup P p uc v nc s h z x e e0 m hm t ht d hd c hc n hn T hT)
+  qed ;
+# See the head of the file.
+Schema spectral_values_fall : (Exists (n : Nat) * ValueBelow em E sup P p uc v nc s h z x e e0 n) :=
+  proof
+    have q0 : pos E (fhalf Reals *_R e) by fhalf_of_pos Reals e e0
+    obtain m where hm by snd (h zero)
+    obtain t where ht by small_factor Reals (sqnorm x) (fhalf Reals *_R e) (square_nonneg E x) q0
+    obtain d where hd by small_factor Reals m (fhalf Reals *_R e) (fst hm) q0
+    show (Exists (n : Nat) * ValueBelow em E sup P p uc v nc s h z x e e0 n) by small_after_bound em E sup P p uc v nc s h z x e e0 m hm t ht d hd
+  qed ;
+End ;
+
+# See the head of the file.
+# Example: A(x1, x2) = (2 x1, 3 x2), x = (1, 1) and I f = f(2) + f(3).
+# Counterexample: the same with I f = f(2) + f(3) + f(5).
+abbrevFm IsVectorIntegral (x : Vec) (I : (Pi (f : RealFun) -> Real)) := (Forall (f : RealFun) (k : IsBoundedContinuous E f) (T : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) -> I f =_R formValue E T x) ;
+Schema continuous_value_unique (x : Vec) (f : RealFun) (T S : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) (k : IsWholeFunctionOf em E sup P p uc v f S) : formValue E T x =_R formValue E S x :=
+  (eq_map Vec Real (w. fhalf Reals *_R Cross E x w) (T x) (S x) (whole_function_unique em E sup P p uc v f T S h k x)) ;
+
+# y is the value of the functional at f, with the value 0 where f is not bounded and continuous
+# Example: A(x1, x2) = (2 x1, 3 x2), x = (1, 1), f(r) = 1/(1 + r^2) and y = 1/5 + 1/10.
+abbrevFm IsFunctionalValue (x : Vec) (f : RealFun) (y : Real) :=
+  Both (Forall (k : IsBoundedContinuous E f) (T : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) -> y =_R formValue E T x) (Forall (n : Not (IsBoundedContinuous E f)) -> y =_R 0_R) ;
+Schema functional_value_exists (x : Vec) (f : RealFun) : (Exists (y : Real) * Both (IsFunctionalValue em E sup P p uc v nc x f y) (Forall (z : Real) (k : IsFunctionalValue em E sup P p uc v nc x f z) -> z =_R y)) :=
+  (or_elim (IsBoundedContinuous E f) (Not (IsBoundedContinuous E f)) (Exists (y : Real) * Both (IsFunctionalValue em E sup P p uc v nc x f y) (Forall (z : Real) (k : IsFunctionalValue em E sup P p uc v nc x f z) -> z =_R y))
+    (k. proof
+      obtain (T : Op) where h by continuous_function_exists em E sup P p uc v nc f k
+      let y := (formValue E T x)
+      have a : IsFunctionalValue em E sup P p uc v nc x f y by both (Forall (k : IsBoundedContinuous E f) (S : Op) (h : IsWholeFunctionOf em E sup P p uc v f S) -> y =_R formValue E S x) (Forall (n : Not (IsBoundedContinuous E f)) -> y =_R 0_R)
+        (fn (k : IsBoundedContinuous E f) (S : Op) (j : IsWholeFunctionOf em E sup P p uc v f S) => continuous_value_unique em E sup P p uc v nc x f T S h j) (fn (n : Not (IsBoundedContinuous E f)) => false_elim (y =_R 0_R) (n k))
+      show (Exists (y : Real) * Both (IsFunctionalValue em E sup P p uc v nc x f y) (Forall (z : Real) (k : IsFunctionalValue em E sup P p uc v nc x f z) -> z =_R y)) by
+        exists_intro (y. Both (IsFunctionalValue em E sup P p uc v nc x f y) (Forall (z : Real) (k : IsFunctionalValue em E sup P p uc v nc x f z) -> z =_R y)) y
+          (both (IsFunctionalValue em E sup P p uc v nc x f y) (Forall (z : Real) (k : IsFunctionalValue em E sup P p uc v nc x f z) -> z =_R y) a (fn (z : Real) (j : IsFunctionalValue em E sup P p uc v nc x f z) => (fst j) k T h))
+    qed)
+    (n. exists_intro (y. Both (IsFunctionalValue em E sup P p uc v nc x f y) (Forall (z : Real) (k : IsFunctionalValue em E sup P p uc v nc x f z) -> z =_R y)) 0_R
+      (both (IsFunctionalValue em E sup P p uc v nc x f 0_R) (Forall (z : Real) (k : IsFunctionalValue em E sup P p uc v nc x f z) -> z =_R 0_R)
+        (both (Forall (k : IsBoundedContinuous E f) (T : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) -> 0_R =_R formValue E T x) (Forall (n : Not (IsBoundedContinuous E f)) -> 0_R =_R 0_R)
+          (fn (k : IsBoundedContinuous E f) (T : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) => false_elim (0_R =_R formValue E T x) (n k)) (fn (n : Not (IsBoundedContinuous E f)) => refl 0_R))
+        (fn (z : Real) (j : IsFunctionalValue em E sup P p uc v nc x f z) => (snd j) n)))
+    (em (IsBoundedContinuous E f))) ;
+Schema spectral_integral_exists (uf : UniqueChoice RealFun Real) (x : Vec) : (Exists (I : (Pi (f : RealFun) -> Real)) * IsVectorIntegral em E sup P p uc v nc x I) :=
+  proof
+    obtain (I : (Pi (f : RealFun) -> Real)) where hI by (uf (fn (f : RealFun) => (fn (y : Real) => IsFunctionalValue em E sup P p uc v nc x f y))) (fn (f : RealFun) => functional_value_exists em E sup P p uc v nc x f)
+    show (Exists (I : (Pi (f : RealFun) -> Real)) * IsVectorIntegral em E sup P p uc v nc x I) by exists_intro (I. IsVectorIntegral em E sup P p uc v nc x I) I
+      (fn (f : RealFun) (k : IsBoundedContinuous E f) (T : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) => (fst (hI f)) k T h)
+  qed ;
+
+# ---- the laws of an integral ----
+
+Schema whole_same (f g : RealFun) (e : (Forall (r : Real) -> f r =_R g r)) (T : Op) (h : IsWholeFunctionOf em E sup P p uc v f T) : IsWholeFunctionOf em E sup P p uc v g T :=
+  (fn (c : Real) => function_same_within em E sup P p uc v nc c f g T (h c) (fn (r : Real) (k : IsWithinOne Reals c r) => e r)) ;
+Section (x : Vec) (I : (Pi (f : RealFun) -> Real)) (j : IsVectorIntegral em E sup P p uc v nc x I) ;
+let L := (fn (f : RealFun) => IsBoundedContinuous E f) ;
+Schema spectral_integral_same : SimpleSame Reals Real L I :=
+  (fn (f g : RealFun) (k : IsBoundedContinuous E f) (e : (Forall (r : Real) -> f r =_R g r)) =>
+    proof
+      have kg : IsBoundedContinuous E g by bounded_continuous_same E f k g e
+      obtain (T : Op) where h by continuous_function_exists em E sup P p uc v nc f k
+      show Both (L g) (I f =_R I g) by both (L g) (I f =_R I g) kg
+        (eq_trans Real (I f) (formValue E T x) (I g) (j f k T h) (eq_sym Real (I g) (formValue E T x) (j g kg T (whole_same em E sup P p uc v nc f g e T h))))
+    qed) ;
+Schema value_at_sum (f g : RealFun) (kf : IsBoundedContinuous E f) (kg : IsBoundedContinuous E g) (T S : Op) (hT : IsWholeFunctionOf em E sup P p uc v f T) (hS : IsWholeFunctionOf em E sup P p uc v g S) : I (fn (r : Real) => f r +_R g r) =_R formValue E T x +_R formValue E S x :=
+  (eq_trans Real (I (fn (r : Real) => f r +_R g r)) (formValue E (fn (x : Vec) => T x + S x) x) (formValue E T x +_R formValue E S x)
+    (j (fn (r : Real) => f r +_R g r) (bounded_continuous_sum E f g kf kg) (fn (x : Vec) => T x + S x) (whole_function_of_sum em E sup P p uc v nc f g T S hT hS))
+    (form_value_plus E T S (whole_symmetric em E sup P p uc v nc f T hT) (whole_symmetric em E sup P p uc v nc g S hS) x)) ;
+Schema integral_at_sum (f g : RealFun) (kf : IsBoundedContinuous E f) (kg : IsBoundedContinuous E g) : I (fn (r : Real) => f r +_R g r) =_R I f +_R I g :=
+  proof
+    obtain (T : Op) where hT by continuous_function_exists em E sup P p uc v nc f kf
+    obtain (S : Op) where hS by continuous_function_exists em E sup P p uc v nc g kg
+    show I (fn (r : Real) => f r +_R g r) =_R I f +_R I g by eq_trans Real (I (fn (r : Real) => f r +_R g r)) (formValue E T x +_R formValue E S x) (I f +_R I g) (value_at_sum em E sup P p uc v nc x I j f g kf kg T S hT hS)
+      (eq_map2 Real Real Real (a. b. a +_R b) (formValue E T x) (I f) (formValue E S x) (I g) (eq_sym Real (I f) (formValue E T x) (j f kf T hT)) (eq_sym Real (I g) (formValue E S x) (j g kg S hS)))
+  qed ;
+Schema spectral_integral_sum : SimpleSum Reals Real L I :=
+  (fn (f g : RealFun) (kf : IsBoundedContinuous E f) (kg : IsBoundedContinuous E g) =>
+    both (L (fn (r : Real) => f r +_R g r)) (I (fn (r : Real) => f r +_R g r) =_R I f +_R I g) (bounded_continuous_sum E f g kf kg) (integral_at_sum em E sup P p uc v nc x I j f g kf kg)) ;
+Schema spectral_integral_multiple : SimpleMultiple Reals Real L I :=
+  (fn (b : Real) (f : RealFun) (kf : IsBoundedContinuous E f) =>
+    proof
+      let s := (fn (r : Real) => b *_R f r)
+      have ks : IsBoundedContinuous E s by bounded_continuous_multiple E f kf b
+      obtain (T : Op) where hT by continuous_function_exists em E sup P p uc v nc f kf
+      let Q := (fn (x : Vec) => complex b \Scaling (T x))
+      have a : formValue E Q x =_R b *_R formValue E T x by eq_trans Real (formValue E Q x) (fhalf Reals *_R (b *_R Cross E x (T x))) (b *_R formValue E T x) (eq_map Real Real (z. fhalf Reals *_R z) (Cross E x (Q x)) (b *_R Cross E x (T x)) (cross_scale E x (T x) b)) (factor_past_half Reals b (Cross E x (T x)))
+      show Both (L s) (I s =_R b *_R I f) by both (L s) (I s =_R b *_R I f) ks
+        (eq_trans Real (I s) (formValue E Q x) (b *_R I f) (j s ks Q (fn (c : Real) => function_of_multiple E P c b f T (hT c) p))
+          (eq_trans Real (formValue E Q x) (b *_R formValue E T x) (b *_R I f) a (eq_map Real Real (z. b *_R z) (formValue E T x) (I f) (eq_sym Real (I f) (formValue E T x) (j f kf T hT)))))
+    qed) ;
+Schema spectral_integral_positive : SimplePositive Reals Real L I :=
+  (fn (f : RealFun) (kf : IsBoundedContinuous E f) (f0 : (Forall (r : Real) -> 0_R <=_R f r)) =>
+    proof
+      obtain (T : Op) where hT by continuous_function_exists em E sup P p uc v nc f kf
+      show 0_R <=_R I f by transport Real (z. 0_R <=_R z) (formValue E T x) (I f) (eq_sym Real (I f) (formValue E T x) (j f kf T hT)) (continuous_function_positive em E sup P p uc v nc f kf f0 T hT x)
+    qed) ;
+Schema spectral_integral_falls : SimpleFalls Reals Real L I :=
+  (fn (s : (Pi (n : Nat) -> RealFun)) (h : (Forall (n : Nat) -> L (s n))) (z : FallsToZero Reals Real s) (e : Real) (e0 : pos E e) =>
+    proof
+      obtain (n : Nat) where hn by spectral_values_fall em E sup P p uc v nc s h z x e e0
+      obtain (T : Op) where hT by continuous_function_exists em E sup P p uc v nc (s n) (h n)
+      show (Exists (n : Nat) * I (s n) <=_R e) by exists_intro (n. I (s n) <=_R e) n (transport Real (y. y <=_R e) (formValue E T x) (I (s n)) (eq_sym Real (I (s n)) (formValue E T x) (j (s n) (h n) T hT)) (hn T hT))
+    qed) ;
+# See the head of the file.
+Schema spectral_integral_simple : IsSimpleIntegral Reals Real L I :=
+  proof
+    let c1 := (L (fn (r : Real) => 0_R))
+    let c2 := (SimpleSame Reals Real L I)
+    let c3 := (SimpleSum Reals Real L I)
+    let c4 := (SimpleMultiple Reals Real L I)
+    let c5 := (SimpleAbs Reals Real L)
+    let c6 := (SimplePositive Reals Real L I)
+    let c7 := (SimpleFalls Reals Real L I)
+    show IsSimpleIntegral Reals Real L I by both (Both (Both c1 c2) (Both c3 c4)) (Both c5 (Both c6 c7))
+      (both (Both c1 c2) (Both c3 c4) (both c1 c2 (bounded_continuous_constant E 0_R) (spectral_integral_same em E sup P p uc v nc x I j)) (both c3 c4 (spectral_integral_sum em E sup P p uc v nc x I j) (spectral_integral_multiple em E sup P p uc v nc x I j)))
+      (both c5 (Both c6 c7) (fn (f : RealFun) (k : IsBoundedContinuous E f) => bounded_continuous_abs E f k) (both c6 c7 (spectral_integral_positive em E sup P p uc v nc x I j) (spectral_integral_falls em E sup P p uc v nc x I j)))
+  qed ;
+End ;
+End ;

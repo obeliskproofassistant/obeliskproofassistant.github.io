@@ -1,0 +1,139 @@
+# texts/schroedinger/narrow_in_ball.obt
+# A vector w of L^2(K^r) with its support in a box, one representative for each coordinate as in l2_cuts.obt, becomes after a translation V(c) a vector that the plateau of a ball around 0 does not change.
+# So the theorems on vectors that are cut off in a ball (local_operator.obt) can be used for V(c) w. A step to the theorem on the spectra of the subsystems in chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+#   zero_on_all_slabs      if for each j < r some representative of u is 0 where bad(j, x), each representative f of u is 0 almost everywhere where bad(j, x) for some j < r
+#   ball_fixes_vector      then chi u = u, if chi is the plateau of a ball and each x outside of the ball has bad(j, x) for some j < r
+#   slab_moved             the support of V(c) w in the direction j is the support of w moved by c_j
+#   ball_after_move        if the support of w in the direction j begins at c_j for all j < r, a ball fixes V(c) w
+#   narrow_centred         the statement above
+#   support_in_slabs       a vector with bounded support has bounded support in each direction
+#
+# [WHY] The representatives differ from coordinate to coordinate, so the statement is about null sets; no product of representatives is needed.
+use "semigroup_cut.obt";
+use "l2_cuts.obt";
+use "spectrum_dense.obt";
+use "coordinate_box.obt";
+use "averaged_classes.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema shift_leaves_slab (t lo hi D : Scalar) (h : hi <= lo + D) (o : D <= |t|) : Or (t + lo <= lo) (hi <= t + lo) :=
+  (or_elim (0 <= t) (t <= 0) (Or (t + lo <= lo) (hi <= t + lo))
+    (a. (or_right (t + lo <= lo) (hi <= t + lo) (fle_trans K hi (lo + D) (t + lo) h (fle_eq K (D + lo) (lo + D) (t + lo) (t + lo) (calc D + lo = lo + D by algebra) (refl (t + lo)) (fle_add K D t lo (transport Scalar (z. D <= z) (|t|) t (fabs_of_nonneg K t a) o))))))
+    (a. (or_left (t + lo <= lo) (hi <= t + lo) (fle_eq K (t + lo) (t + lo) (0 + lo) lo (refl (t + lo)) (calc 0 + lo = lo by algebra) (fle_add K t 0 lo a))))
+    (fle_total K 0 t)) ;
+Schema large_from_slab (r1 t : Scalar) (a : Or (t <= -r1) (r1 <= t)) : r1 <= |t| :=
+  (or_elim (t <= -r1) (r1 <= t) (r1 <= |t|)
+    (o. (fle_trans K r1 (-t) (|t|) (fle_eq K (-(-r1)) r1 (-t) (-t) (calc -(-r1) = r1 by algebra) (refl (-t)) (fle_neg K t (-r1) o)) (fneg_le_abs K t)))
+    (o. (fle_trans K r1 t (|t|) o (fle_abs K t))) a) ;
+Schema strict_from_not (x y : Scalar) (a : Not (x <= y)) : y < x :=
+  (both (y <= x) (Not (y = x)) (or_elim (x <= y) (y <= x) (y <= x) (l. (false_elim (y <= x) (a l))) (l. l) (fle_total K x y)) (fn (e : y = x) => (a (fle_of_eq K x y (eq_sym Scalar y x e))))) ;
+Schema coordinates_all_additive (k : Nat) : (Forall (j : Nat) (x c : (Coordinates K k)) -> coordinate K k j (gadd (vecs (normedPower K k)) x c) = coordinate K k j x + coordinate K k j c) := (fn (j : Nat) (x c : (Coordinates K k)) => (((fst (coordinate_linear K k j)) x) c)) ;
+End ;
+
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open normed_signs (cf_reals Z) ;
+let R1 := (cf_reals Z) ;
+Schema times_one_kept (c : Scalar) (e : c = 1) (z : (rel (cf_ring Z))) : (Id (rel (cf_ring Z)) (rmul (cf_ring Z) ((cf_real Z) c) z) z) :=
+  (parts_equal Z rpart ipart join p (rmul (cf_ring Z) ((cf_real Z) c) z) z
+    (eq_trans Scalar (rpart (rmul (cf_ring Z) ((cf_real Z) c) z)) (c * rpart z) (rpart z) (real_times_real_part Z rpart ipart join p c z) (eq_trans Scalar (c * rpart z) (1 * rpart z) (rpart z) (eq_map Scalar Scalar (y. y * rpart z) c 1 e) (rone_left (ring R1) (rpart z))))
+    (eq_trans Scalar (ipart (rmul (cf_ring Z) ((cf_real Z) c) z)) (c * ipart z) (ipart z) (real_times_imag_part Z rpart ipart join p c z) (eq_trans Scalar (c * ipart z) (1 * ipart z) (ipart z) (eq_map Scalar Scalar (y. y * ipart z) c 1 e) (rone_left (ring R1) (ipart z))))) ;
+End ;
+
+Section ;
+Schema last_is_before (n : Nat) : IsNumberBefore n (succ n) := (exists_intro (k. Id Nat (succ n) (succ (nadd n k))) 0 (refl (succ n))) ;
+Schema before_later (j n : Nat) (b : IsNumberBefore j n) : IsNumberBefore j (succ n) := (exists_elim (k. e. (exists_intro (k. Id Nat (succ n) (succ (nadd j k))) (succ k) (eq_map Nat Nat (i. succ i) n (succ (nadd j k)) e))) b) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (E : NormedSpace (cf_reals Z)) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E J)
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (ux : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart))
+  (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+open l2_signs Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart ;
+open normed_signs (cf_reals Z) ;
+let K := (cf_reals Z) ;
+let X := (el (vecs E)) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
+Section (bad : (Pi (j : Nat) (x : (el (vecs E))) -> prop)) (u : (el G)) ;
+let OnSlab j f := (Both (Both (InL2 f) (R f u)) (Forall (x : X) (o : bad j x) -> (Id (rel (cf_ring Z)) (f x) (rzero (cf_ring Z))))) ;
+let Wrong k f x := (Both (Not (Id (rel (cf_ring Z)) (f x) (rzero (cf_ring Z)))) (Exists (j : Nat) * Both (IsNumberBefore j k) (bad j x))) ;
+Schema zero_on_all_slabs (f : Fun) (a : InL2 f) (h : R f u) (k : Nat) : (Forall (g : (Forall (j : Nat) (b : IsNumberBefore j k) -> (Exists (f : Fun) * OnSlab j f))) -> IsNull K X Bump J (fn (x : X) => Wrong k f x)) :=
+  (nat_rec (k. (Forall (g : (Forall (j : Nat) (b : IsNumberBefore j k) -> (Exists (f : Fun) * OnSlab j f))) -> IsNull K X Bump J (fn (x : X) => Wrong k f x)))
+    (fn (g : (Forall (j : Nat) (b : IsNumberBefore j zero) -> (Exists (f : Fun) * OnSlab j f))) => (null_subset K X Bump J (fn (x : X) => False) (null_empty K X Bump J w) (fn (x : X) => Wrong zero f x)
+      (fn (x : X) (o : Wrong zero f x) => (exists_elim (j. c. (none_before_zero j (fst c))) (snd o)))))
+    (k. rec. (fn (g : (Forall (j : Nat) (b : IsNumberBefore j (succ k)) -> (Exists (f : Fun) * OnSlab j f))) =>
+      (exists_elim (f1. o1. (null_subset K X Bump J (fn (x : X) => Or (Wrong k f x) (Not (Id (rel (cf_ring Z)) (f x) (f1 x))))
+          (null_or K X Bump J w (fn (x : X) => Wrong k f x) (rec (fn (j : Nat) (b : IsNumberBefore j k) => (g j (before_later j k b)))) (fn (x : X) => (Not (Id (rel (cf_ring Z)) (f x) (f1 x))))
+            ((fst (snd (snd (fst s)))) f f1 a (fst (fst o1)) u h (snd (fst o1))))
+          (fn (x : X) => Wrong (succ k) f x)
+          (fn (x : X) (o : Wrong (succ k) f x) => (exists_elim (j. c. (or_elim (Id Nat k j) (IsNumberBefore j k) (Or (Wrong k f x) (Not (Id (rel (cf_ring Z)) (f x) (f1 x))))
+              (e. (or_right (Wrong k f x) (Not (Id (rel (cf_ring Z)) (f x) (f1 x))) (fn (e1 : (Id (rel (cf_ring Z)) (f x) (f1 x))) => ((fst o) (eq_trans (rel (cf_ring Z)) (f x) (f1 x) (rzero (cf_ring Z)) e1 (((snd o1) x) (transport Nat (j. bad j x) j k (eq_sym Nat k j e) (snd c))))))))
+              (b. (or_left (Wrong k f x) (Not (Id (rel (cf_ring Z)) (f x) (f1 x))) (both (Not (Id (rel (cf_ring Z)) (f x) (rzero (cf_ring Z)))) (Exists (j : Nat) * Both (IsNumberBefore j k) (bad j x)) (fst o) (exists_intro (j. Both (IsNumberBefore j k) (bad j x)) j (both (IsNumberBefore j k) (bad j x) b (snd c))))))
+              (below_or_last j k (fst c)))) (snd o)))))
+        (g k (last_is_before k)))))
+    k) ;
+Section (r : (rel (ring (cf_reals Z)))) (r0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) r)) (Wc : (Map G G)) (jc : (MapsVectors (ComplexFun Z (el (vecs E))) (IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart) G R (mulReal Z (el (vecs E)) (fn (x : (el (vecs E))) => plateau (cf_reals Z) E r x)) Wc)) (k : Nat) (far : (Forall (x : (el (vecs E))) -> (Or (fle (cf_reals Z) (norm E x) r) (Exists (j : Nat) * Both (IsNumberBefore j k) (bad j x))))) ;
+let chi := (fn (x : X) => plateau K E r x) ;
+Schema ball_keeps_value (f : Fun) (x : X) (o : Not (Wrong k f x)) (e : Not (Id (rel (cf_ring Z)) (((mulReal Z X chi) f) x) (f x))) : False :=
+  (or_elim (|x|_E <= r) (Exists (j : Nat) * Both (IsNumberBefore j k) (bad j x)) False
+    (a. (e (times_one_kept Z rpart ipart join p (chi x) (plateau_one K E r x a) (f x))))
+    (a. (o (both (Not (Id (rel (cf_ring Z)) (f x) (rzero (cf_ring Z)))) (Exists (j : Nat) * Both (IsNumberBefore j k) (bad j x)) (fn (z : (Id (rel (cf_ring Z)) (f x) (rzero (cf_ring Z)))) => (e (eq_trans (rel (cf_ring Z)) (((mulReal Z X chi) f) x) (rzero (cf_ring Z)) (f x) (eq_trans (rel (cf_ring Z)) (((mulReal Z X chi) f) x) (rmul (cf_ring Z) ((cf_real Z) (chi x)) (rzero (cf_ring Z))) (rzero (cf_ring Z)) (eq_map (rel (cf_ring Z)) (rel (cf_ring Z)) (z. (rmul (cf_ring Z) ((cf_real Z) (chi x)) z)) (f x) (rzero (cf_ring Z)) z) (ring_mul_zero (cf_ring Z) ((cf_real Z) (chi x)))) (eq_sym (rel (cf_ring Z)) (f x) (rzero (cf_ring Z)) z)))) a)))
+    (far x)) ;
+Schema ball_fixes_vector (g : (Forall (j : Nat) (b : IsNumberBefore j k) -> (Exists (f : Fun) * OnSlab j f))) : (Id (el G) (Wc u) u) :=
+  (exists_elim (f. o. (related_same_vector Z Fun InL2 Same (fst l) (funSum Z X) (funZero Z X) (funNeg Z X) (funScale Z X) (fst (snd l)) G m R (fst s) ((mulReal Z X chi) f) f
+    (l2_multiplied_in em Z complete X Bump J w rpart ipart join p chi (fn (x : X) => False) (null_empty K X Bump J w) cp un ux (bump_products K E) (plateau_measurable em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r r0) 1 (plateau_bounded em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r) f (fst o)) (fst o) (Wc u) u
+    ((((jc f) (fst o)) u) (snd o)) (snd o)
+    (null_subset K X Bump J (fn (x : X) => Wrong k f x) ((zero_on_all_slabs em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq bad u f (fst o) (snd o) k) g) (fn (x : X) => (Not (Id (rel (cf_ring Z)) (((mulReal Z X chi) f) x) (f x))))
+      (fn (x : X) (e : (Not (Id (rel (cf_ring Z)) (((mulReal Z X chi) f) x) (f x)))) => (or_elim (Wrong k f x) (Not (Wrong k f x)) (Wrong k f x) (y. y) (y. (false_elim (Wrong k f x) (ball_keeps_value em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq bad u r r0 Wc jc k far f x y e))) (em (Wrong k f x)))))))
+    ((fst (fst s)) u)) ;
+End ;
+End ;
+Section (iv : TranslationInvariant (cf_reals Z) E J) (V : (Pi (c : (el (vecs E))) -> (Map G G))) (jV : (AreTranslations Z E J rpart ipart G R V)) (fc : (Pi (j : Nat) -> (NumFun (cf_reals Z) (el (vecs E))))) (additive_fc : (Forall (j : Nat) (x c : (el (vecs E))) -> (Id (rel (ring (cf_reals Z))) (fc j (gadd (vecs E) x c)) (radd (ring (cf_reals Z)) (fc j x) (fc j c))))) ;
+let Far D j x := (D <= |fc j x|) ;
+Schema slab_moved (v0 : (el G)) (c : X) (j : Nat) (lo hi D : Scalar) (e : fc j c = lo) (h : hi <= lo + D) (o : VanishesOutside Z rpart ipart E J G R fc j lo hi v0) : (Exists (f : Fun) * (Both (Both (InL2 f) (R f ((V c) v0))) (Forall (x : X) (o : Far D j x) -> (Id (rel (cf_ring Z)) (f x) (rzero (cf_ring Z)))))) :=
+  (exists_elim (f. a. (exists_intro (f. (Both (Both (InL2 f) (R f ((V c) v0))) (Forall (x : X) (o : Far D j x) -> (Id (rel (cf_ring Z)) (f x) (rzero (cf_ring Z)))))) (fn (x : X) => f (gadd (vecs E) x c))
+    (both (Both (InL2 (fn (x : X) => f (gadd (vecs E) x c))) (R (fn (x : X) => f (gadd (vecs E) x c)) ((V c) v0))) (Forall (x : X) (o : Far D j x) -> (Id (rel (cf_ring Z)) (f (gadd (vecs E) x c)) (rzero (cf_ring Z))))
+      (both (InL2 (fn (x : X) => f (gadd (vecs E) x c))) (R (fn (x : X) => f (gadd (vecs E) x c)) ((V c) v0)) (all_shifted_in em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l c f (fst (fst a))) ((((jV c f) (fst (fst a))) v0) (snd (fst a))))
+      (fn (x : X) (k : Far D j x) => (((snd a) (gadd (vecs E) x c)) (transport Scalar (z. Or (z <= lo) (hi <= z)) (fc j x + lo) (fc j (gadd (vecs E) x c)) (eq_sym Scalar (fc j (gadd (vecs E) x c)) (fc j x + lo) (eq_trans Scalar (fc j (gadd (vecs E) x c)) (fc j x + fc j c) (fc j x + lo) (additive_fc j x c) (eq_map Scalar Scalar (z. fc j x + z) (fc j c) lo e)))
+        (shift_leaves_slab K (fc j x) lo hi D h k))))))) o) ;
+Section (c : (el (vecs E))) (D : (rel (ring (cf_reals Z)))) (k : Nat) (r : (rel (ring (cf_reals Z)))) (r0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) r)) (far : (Forall (x : (el (vecs E))) -> (Or (fle (cf_reals Z) (norm E x) r) (Exists (j : Nat) * Both (IsNumberBefore j k) (fle (cf_reals Z) D (fabs (cf_reals Z) (fc j x))))))) ;
+Schema ball_after_move (v0 : (el G)) (a : (Forall (j : Nat) (b : IsNumberBefore j k) -> (Exists (hi : Scalar) * Both (VanishesOutside Z rpart ipart E J G R fc j (fc j c) hi v0) (hi <= fc j c + D)))) (Wc : (Map G G)) (jc : (MapsVectors (ComplexFun Z X) InL2 G R (mulReal Z X (fn (x : X) => plateau K E r x)) Wc)) : (Id (el G) (Wc ((V c) v0)) ((V c) v0)) :=
+  (ball_fixes_vector em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq (fn (j : Nat) (x : X) => (D <= |fc j x|)) ((V c) v0) r r0 Wc jc k far
+    (fn (j : Nat) (b : IsNumberBefore j k) => (exists_elim (hi. o. (slab_moved em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq iv V jV fc additive_fc v0 c j (fc j c) hi D (refl (fc j c)) (snd o) (fst o))) (a j b)))) ;
+End ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (k : Nat) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) k))))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) (normedPower (cf_reals Z) k) J)
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) k))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (ux : (UniqueChoice (el (vecs (normedPower (cf_reals Z) k))) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) k))))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) k))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) k))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) k) f)) J rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) (l : (L2Laws Z (el (vecs (normedPower (cf_reals Z) k))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) k))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) k) f)) J rpart ipart))
+  (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (iv : TranslationInvariant (cf_reals Z) (normedPower (cf_reals Z) k) J) (V : (Pi (c : (el (vecs (normedPower (cf_reals Z) k)))) -> (Map G G))) (jV : (AreTranslations Z (normedPower (cf_reals Z) k) J rpart ipart G R V)) ;
+open l2_signs Z (el (vecs (normedPower (cf_reals Z) k))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) k))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) k) f)) J rpart ipart ;
+open normed_signs (cf_reals Z) ;
+let K := (cf_reals Z) ;
+let F := (normedPower (cf_reals Z) k) ;
+let X := (el (vecs (normedPower (cf_reals Z) k))) ;
+let fc := (fn (j : Nat) (x : X) => coordinate K k j x) ;
+let Supp j lo hi v := (VanishesOutside Z rpart ipart F J G R fc j lo hi v) ;
+let Around D j lo v := (Exists (hi : Scalar) * Both (Supp j lo hi v) (hi <= lo + D)) ;
+let CutAt D Wc := (MapsVectors (ComplexFun Z X) InL2 G R (mulReal Z X (fn (x : X) => plateau K F (fnat K k * D) x)) Wc) ;
+Schema near_or_far (D : Scalar) (x : X) : Or (|x|_F <= fnat K k * D) (Exists (j : Nat) * Both (IsNumberBefore j k) (D <= |fc j x|)) :=
+  (or_elim (|x|_F <= fnat K k * D) (Not (|x|_F <= fnat K k * D)) (Or (|x|_F <= fnat K k * D) (Exists (j : Nat) * Both (IsNumberBefore j k) (D <= |fc j x|)))
+    (a. (or_left (|x|_F <= fnat K k * D) (Exists (j : Nat) * Both (IsNumberBefore j k) (D <= |fc j x|)) a))
+    (a. (or_right (|x|_F <= fnat K k * D) (Exists (j : Nat) * Both (IsNumberBefore j k) (D <= |fc j x|)) (far_coordinate K em D k x (strict_from_not K (|x|_F) (fnat K k * D) a))))
+    (em (|x|_F <= fnat K k * D))) ;
+Schema narrow_centred (v0 : (el G)) (D : Scalar) (d0 : 0 <= D) (g : (Forall (j : Nat) (b : IsNumberBefore j k) -> (Exists (lo : Scalar) * Around D j lo v0))) :
+    (Exists (c : X) * (Forall (Wc : (Map G G)) (jc : (CutAt D Wc)) -> (Id (el G) (Wc ((V c) v0)) ((V c) v0)))) :=
+  (exists_elim (c. a. (exists_intro (c. (Forall (Wc : (Map G G)) (jc : (CutAt D Wc)) -> (Id (el G) (Wc ((V c) v0)) ((V c) v0)))) c (fn (Wc : (Map G G)) (jc : (CutAt D Wc)) => (ball_after_move em Z complete rpart ipart join p F J w cp un ux G m B Q R s q l n nq iv V jV fc (coordinates_all_additive K k) c D k (fnat K k * D) (fmul_nonneg K (fnat K k) D (natural_nonneg em K complete k) d0) (fn (x : X) => (near_or_far em Z complete rpart ipart join p k J w cp un ux G m B Q R s q l n nq iv V jV D x)) v0 a Wc jc))))
+    ((point_with_coordinates K k) (fn (j : Nat) (lo : Scalar) => Around D j lo v0) g)) ;
+Schema support_in_slabs (r1 : Scalar) (f : Fun) (u : (el G)) (o : (Both (Both (InL2 f) (R f u)) (Forall (x : X) (o : r1 <= |x|_F) -> (Id (rel (cf_ring Z)) (f x) (rzero (cf_ring Z)))))) (j : Nat) : (Exists (lo : Scalar) * (Exists (hi : Scalar) * Supp j lo hi u)) :=
+  (exists_intro (lo. (Exists (hi : Scalar) * Supp j lo hi u)) (-r1) (exists_intro (hi. Supp j (-r1) hi u) r1 (exists_intro (f. (Both (Both (InL2 f) (R f u)) (Forall (x : X) (o : Or (fc j x <= -r1) (r1 <= fc j x)) -> (Id (rel (cf_ring Z)) (f x) (rzero (cf_ring Z)))))) f
+    (both (Both (InL2 f) (R f u)) (Forall (x : X) (o : Or (fc j x <= -r1) (r1 <= fc j x)) -> (Id (rel (cf_ring Z)) (f x) (rzero (cf_ring Z)))) (fst o)
+      (fn (x : X) (a : Or (fc j x <= -r1) (r1 <= fc j x)) => (((snd o) x) (fle_trans K r1 (|fc j x|) (|x|_F) (large_from_slab K r1 (fc j x) a) ((coordinate_below_norm K k) j x)))))))) ;
+End ;

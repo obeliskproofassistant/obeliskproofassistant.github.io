@@ -1,0 +1,120 @@
+# texts/functional_analysis/many_imaginary.obt
+# A space E with complex scalars has purely imaginary scalars that are as large as one likes (many_imaginary). This is the premise ManyImaginary of the
+# theorem of Kato and Rellich (kato_rellich.obt), and by it the criterion selfadjoint_from_shifts of unbounded_selfadjoint.obt can be used.
+#
+# The scalars are given by their parts (complex_parts.obt). real : NotAllReal says that some scalar has an imaginary part other than 0; for the complex numbers this
+# is complex_not_all_real.
+# The proof: s = i t with t = |r| + 1 has conj(s) = -s and |s|^2 = t^2 >= r.
+use "complex_parts.obt";
+use "kato_rellich.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
+# t = |r| + 1 has t > 0 and t t >= r
+abbrevTerm largeRoot (r : Scalar) : Scalar := |r| + 1 ;
+Schema large_root_pos (r : Scalar) : 0 < |r| + 1 := (fadd_pos_right K (|r|) 1 (fabs_nonneg K r) (fzero_lt_one K)) ;
+Schema large_root_square (r : Scalar) : r <= (|r| + 1) * (|r| + 1) :=
+  (fle_trans K r (|r| + 1) ((|r| + 1) * (|r| + 1))
+    (fle_trans K r (|r|) (|r| + 1) (fle_abs K r) (fle_add_nonneg K (|r|) 1 (fst (fzero_lt_one K))))
+    (fle_eq K ((|r| + 1) * 1) (|r| + 1) ((|r| + 1) * (|r| + 1)) ((|r| + 1) * (|r| + 1))
+      (calc (|r| + 1) * 1 = |r| + 1 by algebra) (refl ((|r| + 1) * (|r| + 1)))
+      (fmul_le K 1 (|r| + 1) (|r| + 1) (fst (large_root_pos K r))
+        (fle_eq K 1 1 (1 + |r|) (|r| + 1) (refl 1) (calc 1 + |r| = |r| + 1 by algebra) (fle_add_nonneg K 1 (|r|) (fabs_nonneg K r)))))) ;
+
+End ;
+
+Section (Z : ComplexField) (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+# Some scalar has an imaginary part other than 0.
+# Example: the complex numbers, with the number i.
+# Counterexample: the real numbers, where each imaginary part is 0.
+abbrevFm NotAllReal := (Exists (z : Complex) * (ipart z) ≠ 0) ;
+
+End ;
+
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+
+# then join s t has the imaginary part t
+Schema join_has_imag_part (u : (NotAllReal Z ipart)) (s t : Scalar) : (ipart (join s t)) = t :=
+  (or_elim (Forall (s t : Scalar) -> (ipart (join s t)) = t) (Forall (z : Complex) -> (ipart z) = 0) ((ipart (join s t)) = t)
+    (a. (a s t))
+    (b. (exists_elim (z. n. (false_elim ((ipart (join s t)) = t) (n (b z)))) u))
+    (join_imag_part Z rpart ipart join p)) ;
+
+Section (t : Scalar) (z : Complex) (a : (rpart z) = 0) (b : (ipart z) = t) ;
+
+Schema imaginary_conj_neg : (conj z) =_Z (-_Z z) :=
+  (parts_equal Z rpart ipart join p (conj z) (-_Z z)
+    (eq_trans Scalar (rpart (conj z)) (rpart z) (rpart (-_Z z)) (conj_real_part Z rpart ipart join p z)
+    (calc (rpart z) = 0                 by a
+      = -0                              by algebra
+      = -(rpart z)                      by sym a
+      = (rpart (-_Z z))                 by (eq_sym Scalar (rpart (-_Z z)) (-(rpart z)) (neg_real_part Z rpart ipart join p z))))
+    (calc (ipart (conj z)) = -(ipart z)  by (conj_imag_part Z rpart ipart join p z)
+      = (ipart (-_Z z))                  by (eq_sym Scalar (ipart (-_Z z)) (-(ipart z)) (neg_imag_part Z rpart ipart join p z)))) ;
+
+Schema imaginary_square : (sqabs z) = t * t :=
+  (calc (sqabs z) = (rpart z) * (rpart z) + (ipart z) * (ipart z) by (square_by_parts Z rpart ipart join p z)
+    = 0 * 0 + t * t by (eq_map2 Scalar Scalar Scalar (x. y. x * x + y * y) (rpart z) 0 (ipart z) t a b)
+    = t * t by algebra) ;
+
+End ;
+
+# z - conj(z) = z - (-z) is imaginary with 2 t
+Schema imaginary_doubled (t : Scalar) (z : Complex) (a : (rpart z) = 0) (b : (ipart z) = t) : (sqabs (z -_Z (conj z))) = (t + t) * (t + t) :=
+  (imaginary_square Z rpart ipart join p (t + t) (z -_Z (conj z))
+    (calc (rpart (z -_Z (conj z))) = (rpart z) + (rpart (-_Z (conj z)))  by (sum_real_part Z rpart ipart join p z (-_Z (conj z)))
+      = (rpart z) + (-(rpart z))
+          by (eq_trans Scalar (rpart (-_Z (conj z))) (-(rpart (conj z))) (-(rpart z)) (neg_real_part Z rpart ipart join p (conj z))
+            (eq_map Scalar Scalar (y. -y) (rpart (conj z)) (rpart z) (conj_real_part Z rpart ipart join p z)))
+      = 0                                by algebra)
+    (calc (ipart (z -_Z (conj z))) = (ipart z) + (ipart (-_Z (conj z)))  by (sum_imag_part Z rpart ipart join p z (-_Z (conj z)))
+      = (ipart z) + (-(ipart (conj z)))  by (neg_imag_part Z rpart ipart join p (conj z))
+      = (ipart z) + (-(-(ipart z)))      by (conj_imag_part Z rpart ipart join p z)
+      = (ipart z) + (ipart z)            by algebra
+      = t + t                            by (eq_map Scalar Scalar (y. y + y) (ipart z) t b))) ;
+
+Schema imaginary_not_real (t : Scalar) (t0 : 0 < t) (z : Complex) (a : (rpart z) = 0) (b : (ipart z) = t)
+    (e : (sqabs (z -_Z (conj z))) = 0) : False :=
+  ((fpos_ne_zero K ((t + t) * (t + t)) (fmul_pos K (t + t) (t + t) (fadd_pos_right K t t (fst t0) t0) (fadd_pos_right K t t (fst t0) t0)))
+    (eq_trans Scalar ((t + t) * (t + t)) (sqabs (z -_Z (conj z))) 0
+      (eq_sym Scalar (sqabs (z -_Z (conj z))) ((t + t) * (t + t)) (imaginary_doubled Z rpart ipart join p t z a b)) e)) ;
+
+End ;
+
+Section (E : InnerProductSpace) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join)) ;
+
+open inner_signs E ;
+let Z := (field_of E) ;
+
+Schema imaginary_from_parts (r t : Real) (t0 : (flt Reals 0_R t)) (l : r <=_R t *_R t) (z : Complex) (a : (Id Real (rpart z) 0_R)) (b : (Id Real (ipart z) t))
+    : ImaginaryFrom E r z :=
+  (both (conj z =_C gneg C z) (Both (imaginarySquare E z ≠_R 0_R) (r <=_R sqabs z)) (imaginary_conj_neg Z rpart ipart join p t z a b)
+    (both (imaginarySquare E z ≠_R 0_R) (r <=_R sqabs z) (fn (e : imaginarySquare E z =_R 0_R) => (imaginary_not_real Z rpart ipart join p t t0 z a b e))
+      (fle_eq Reals r r (t *_R t) (sqabs z) (refl r) (eq_sym Real (sqabs z) (t *_R t) (imaginary_square Z rpart ipart join p t z a b)) l))) ;
+
+Schema many_imaginary (u : (NotAllReal Z ipart)) : ManyImaginary E :=
+  (fn (r : Real) =>
+    (exists_intro (s. ImaginaryFrom E r s) (join 0_R (largeRoot Reals r))
+      (imaginary_from_parts E rpart ipart join p r (largeRoot Reals r) (large_root_pos Reals r) (large_root_square Reals r) (join 0_R (largeRoot Reals r))
+        (join_real_part Z rpart ipart join p 0_R (largeRoot Reals r)) (join_has_imag_part Z rpart ipart join p u 0_R (largeRoot Reals r))))) ;
+
+End ;
+
+# [WHY] As built_parts in complex_parts.obt: the checker compares the parts of a ComplexField given by variables, not those of the complex numbers.
+Schema built_not_all_real (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C))) (real : (Map (additive (ring F)) (additive C)))
+    (sq : (Map (additive C) (additive (ring F)))) (laws : (ComplexFieldLaws F C conj real sq)) (ipart : (Pi (z : (rel C)) -> (rel (ring F))))
+    (h : (Exists (z : (rel C)) * (Not (Id (rel (ring F)) (ipart z) (rzero (ring F)))))) : (NotAllReal (mkComplexField F C conj real sq laws) ipart) :=
+  h ;
+
+# The complex numbers over an ordered field F are not all real, as i has the imaginary part 1.
+Schema complex_not_all_real (F : OrderedField) : (NotAllReal (ComplexNumbers F) (complexIm F)) :=
+  (built_not_all_real F (ComplexRing F) (conjMap F) (realMap F) (squareMap F) (complex_laws_hold F) (fn (z : (ComplexPairs F)) => (im F z))
+    (exists_intro (z. (Not (Id (rel (ring F)) (im F z) (rzero (ring F))))) (cpair F (rzero (ring F)) (rone (ring F)))
+      (fpos_ne_zero F (rone (ring F)) (fzero_lt_one F)))) ;

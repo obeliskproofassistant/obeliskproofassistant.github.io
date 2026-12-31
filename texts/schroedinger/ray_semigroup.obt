@@ -1,0 +1,130 @@
+# texts/schroedinger/ray_semigroup.obt
+# The semigroup R(t) = T(ct) V(at) for c >= 0 and any number a, on a normed space, where T is the semigroup of A (it may grow), V is a contraction group with the slope Y(A x) at x,
+# and T(s) and V(t) commute. With Z = c + aY it is the semigroup of ZA (IsTurnedSemigroup of turned_dyson.obt). For chapter 3 of the author's thesis on Schroedinger
+# operators (#19): there Y is the multiplication by i, and R(t) = e^(-t(c + ai)A), the values of e^(-zA) on a ray.
+#
+# Proved:
+# - moving_*: t -> V(ta) is a semigroup of contractions with the slope a w at x, if V has the slope w there;
+# - product_family_continuous, commuting_product_semigroup: a product of two commuting semigroups;
+# - ray_is_turned: R is the semigroup of ZA.
+use "ray_slopes.obt";
+use "complex_times.obt";
+use "turned_dyson.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema time_shared (s t c : Scalar) : (s + t) * c = s * c + t * c := (calc (s + t) * c = s * c + t * c by algebra) ;
+Schema no_time_scaled (c : Scalar) : 0 * c = 0 := (calc 0 * c = 0 by algebra) ;
+Schema opposite_time_scaled (t a : Scalar) : -(t * (-a)) = t * a := (calc -(t * (-a)) = t * a by algebra) ;
+Schema continuous_rescaled (T : TimeFamily K E) (k : StronglyContinuous K E T) (c : Scalar) (c0 : 0 <= c) : StronglyContinuous K E (fn (t : Scalar) => T (t * c)) :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. g. (exists_elim (r. l. (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((T (h * c)) x) x)) r
+      (both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r) -> IsNear K E e ((T (h * c)) x) x) (fst l) (fn (h : Scalar) (h0 : 0 <= h) (i : h <= r) =>
+        (snd g) (h * c) (fmul_nonneg K h c h0 c0) (fle_trans K (h * c) (c * r) d (transport Scalar (z. z <= c * r) (c * h) (h * c) (calc c * h = h * c by algebra) (fmul_le K h r c c0 i)) (snd l))))))
+      (short_enough K c c0 d (fst g)))) (k x e e0))) ;
+Schema semigroup_rescaled (T : TimeFamily K E) (s : IsSemigroup K E T) (c : Scalar) (c0 : 0 <= c) : IsSemigroup K E (fn (t : Scalar) => T (t * c)) :=
+  (both (Forall (x : Vec E) -> (T (0 * c)) x =_E x) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (T ((s + t) * c)) x =_E (T (s * c)) ((T (t * c)) x))
+    (fn (x : Vec E) => eq_trans (Vec E) ((T (0 * c)) x) ((T 0) x) x (family_at K E T (0 * c) 0 (no_time_scaled K E c) x) ((fst s) x))
+    (fn (r t : Scalar) (r0 : 0 <= r) (t0 : 0 <= t) (x : Vec E) => eq_trans (Vec E) ((T ((r + t) * c)) x) ((T (r * c + t * c)) x) ((T (r * c)) ((T (t * c)) x)) (family_at K E T ((r + t) * c) (r * c + t * c) (time_shared K E r t c) x)
+      ((snd s) (r * c) (t * c) (fmul_nonneg K r c r0 c0) (fmul_nonneg K t c t0 c0) x))) ;
+
+# ---- a group at the times ta ----
+
+Schema same_family_continuous (S T : TimeFamily K E) (e : (Forall (t : Scalar) (x : Vec E) -> (S t) x =_E (T t) x)) (k : StronglyContinuous K E S) : StronglyContinuous K E T :=
+  (fn (x : Vec E) (r : Scalar) (r0 : 0 < r) => (exists_elim (d. g. (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E r ((T h) x) x)) d
+      (both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E r ((T h) x) x) (fst g) (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) => near_replaced K E r ((S h) x) ((T h) x) x x (e h x) (refl x) ((snd g) h h0 i))))) (k x r r0))) ;
+Schema same_family_slope (S T : TimeFamily K E) (e : (Forall (t : Scalar) (x : Vec E) -> (S t) x =_E (T t) x)) (x y y' : Vec E) (m : y =_E y') (k : HasSlope0 K E S x y) : HasSlope0 K E T x y' :=
+  (transport (Vec E) (v. HasSlope0 K E T x v) y y' m (fn (r : Scalar) (r0 : 0 < r) => (exists_elim (d. g. (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * r) ((T h) x) (x -_E h y))) d
+      (both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * r) ((T h) x) (x -_E h y)) (fst g) (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) => near_replaced K E (h * r) ((S h) x) ((T h) x) (x -_E h y) (x -_E h y) (e h x) (refl (x -_E h y)) ((snd g) h h0 i))))) (k r r0)))) ;
+Section (V : TimeFamily K E) (v : IsContractionGroup K E V) (a : Scalar) ;
+let moving := (fn (t : Scalar) => V (t * a)) ;
+Schema opposite_moving (t : Scalar) (x : Vec E) : (V (-(t * (-a)))) x =_E (V (t * a)) x := (family_at K E V (-(t * (-a))) (t * a) (opposite_time_scaled K E t a) x) ;
+Schema moving_continuous : StronglyContinuous K E moving :=
+  (or_elim (0 <= a) (0 <= -a) (StronglyContinuous K E moving) (a0. continuous_rescaled K E V (snd (snd (snd (snd v)))) a a0)
+    (a0. same_family_continuous K E (fn (t : Scalar) => V (-(t * (-a)))) moving (fn (t : Scalar) (x : Vec E) => opposite_moving K E V v a t x) (continuous_rescaled K E (reversedFamily K E V) (reversed_continuous K E V v) (-a) a0)) (either_sign K E a)) ;
+Schema moving_slope (x w : Vec E) (s : HasSlope0 K E V x w) : HasSlope0 K E moving x (a w) :=
+  (or_elim (0 <= a) (0 <= -a) (HasSlope0 K E moving x (a w)) (a0. slope_rescaled K E V x w s a a0)
+    (a0. same_family_slope K E (fn (t : Scalar) => V (-(t * (-a)))) moving (fn (t : Scalar) (x : Vec E) => opposite_moving K E V v a t x) x ((-a) \Scaling_E (-_E w)) (a w) (opposite_step K E a w) (slope_rescaled K E (reversedFamily K E V) x (-_E w) (reversed_slope K E V v x w s) (-a) a0)) (either_sign K E a)) ;
+Schema moving_law (s t : Scalar) (x : Vec E) : (V ((s + t) * a)) x =_E (V (s * a)) ((V (t * a)) x) :=
+  (eq_trans (Vec E) ((V ((s + t) * a)) x) ((V (s * a + t * a)) x) ((V (s * a)) ((V (t * a)) x)) (family_at K E V ((s + t) * a) (s * a + t * a) (time_shared K E s t a) x) ((fst (snd (snd v))) (s * a) (t * a) x)) ;
+Schema moving_start (x : Vec E) : (V (0 * a)) x =_E x := (eq_trans (Vec E) ((V (0 * a)) x) ((V 0) x) x (family_at K E V (0 * a) 0 (no_time_scaled K E a) x) ((fst (snd v)) x)) ;
+End ;
+
+# ---- a product of two commuting semigroups ----
+
+Section (Q P : TimeFamily K E) ;
+let QP := (fn (t : Scalar) (x : Vec E) => (Q t) ((P t) x)) ;
+Schema product_family_continuous (lQ : FamilyLinear K E Q) (C : Scalar) (C0 : 0 <= C) (bQ : (Forall (h : Scalar) (h0 : 0 <= h) (h1 : h <= 1) -> BoundedBy K E E (Q h) C)) (kQ : StronglyContinuous K E Q) (kP : StronglyContinuous K E P) : StronglyContinuous K E QP :=
+  proof
+    take (x : Vec E) (e : Scalar) (e0 : 0 < e)
+    have q0 : 0 < half * e by fhalf_of_pos K e e0
+    obtain (f : Scalar) where f0 : 0 < f and l : C * f <= half * e by short_enough K C C0 (half * e) q0
+    obtain (d1 : Scalar) where p1 : 0 < d1 and a : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d1) -> IsNear K E f ((P h) x) x) by kP x f f0
+    obtain (d2 : Scalar) where p2 : 0 < d2 and b : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d2) -> IsNear K E (half * e) ((Q h) x) x) by kQ x (half * e) q0
+    obtain (r1 : Scalar) where r10 : 0 < r1 and k1 : Both (r1 <= d1) (r1 <= d2) by smaller_above K d1 d2 0 p1 p2
+    obtain (r : Scalar) where r0 : 0 < r and k : Both (r <= r1) (r <= 1) by smaller_above K r1 1 0 r10 (fzero_lt_one K)
+    show (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((Q h) ((P h) x)) x)) with r by r0 and
+      (fn (h : Scalar) (h0 : 0 <= h) (i : h <= r) => near_less K E (C * f + half * e) e (transport Scalar (z. C * f + half * e <= z) (half * e + half * e) e (fhalf_sum K e) (fle_add_both K (C * f) (half * e) (half * e) (half * e) l (fle_refl K (half * e)))) ((Q h) ((P h) x)) x
+        (near_trans K E (C * f) (half * e) ((Q h) ((P h) x)) ((Q h) x) x (near_through K E (Q h) (lQ h) C C0 (bQ h h0 (fle_trans K h r 1 i (snd k))) f ((P h) x) x (a h h0 (fle_trans K h r1 d1 (fle_trans K h r r1 i (fst k)) (fst k1))))
+          (b h h0 (fle_trans K h r1 d2 (fle_trans K h r r1 i (fst k)) (snd k1)))))
+  qed ;
+Schema commuting_product_semigroup (sQ : IsSemigroup K E Q) (sP : IsSemigroup K E P) (m : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (Q t) ((P s) x) =_E (P s) ((Q t) x))) : IsSemigroup K E QP :=
+  (both (Forall (x : Vec E) -> (Q 0) ((P 0) x) =_E x) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (Q (s + t)) ((P (s + t)) x) =_E (Q s) ((P s) ((Q t) ((P t) x))))
+    (fn (x : Vec E) => eq_trans (Vec E) ((Q 0) ((P 0) x)) ((P 0) x) x ((fst sQ) ((P 0) x)) ((fst sP) x))
+    (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) => eq_trans (Vec E) ((Q (s + t)) ((P (s + t)) x)) ((Q s) ((Q t) ((P (s + t)) x))) ((Q s) ((P s) ((Q t) ((P t) x)))) ((snd sQ) s t s0 t0 ((P (s + t)) x))
+      (eq_map (Vec E) (Vec E) (z. (Q s) z) ((Q t) ((P (s + t)) x)) ((P s) ((Q t) ((P t) x)))
+        (eq_trans (Vec E) ((Q t) ((P (s + t)) x)) ((Q t) ((P s) ((P t) x))) ((P s) ((Q t) ((P t) x))) (eq_map (Vec E) (Vec E) (z. (Q t) z) ((P (s + t)) x) ((P s) ((P t) x)) ((snd sP) s t s0 t0 x)) (m s t s0 t0 ((P t) x)))))) ;
+End ;
+
+# ---- the ray ----
+
+Section (Y Z : Fun K E E) (G(x : Vec E)(y : Vec E) : prop) (T V : TimeFamily K E) (c a C : Scalar) (c0 : 0 <= c) (C0 : 0 <= C) (sum : (Forall (y : Vec E) -> a \Scaling_E (Y y) +_E c \Scaling_E y =_E Z y))
+  (tT : IsTurnedSemigroup K E (fn (x : Vec E) => x) (x. y. G x y) T) (v : IsContractionGroup K E V) (near0 : (Forall (h : Scalar) (h0 : 0 <= h) (h1 : h <= 1) -> BoundedBy K E E (T (h * c)) C))
+  (slopeV : (Forall (x y : Vec E) (g : G x y) -> HasSlope0 K E V x (Y y))) (keptV : (Forall (t : Scalar) (x y : Vec E) (g : G x y) -> G ((V t) x) ((V t) y)))
+  (m : (Forall (t r : Scalar) (t0 : 0 <= t) (x : Vec E) -> (T t) ((V r) x) =_E (V r) ((T t) x))) (zT : (Forall (t : Scalar) (t0 : 0 <= t) (x : Vec E) -> (T t) (Z x) =_E Z ((T t) x))) (zV : (Forall (t : Scalar) (x : Vec E) -> (V t) (Z x) =_E Z ((V t) x))) ;
+let Q := (fn (t : Scalar) => T (t * c)) ;
+let moved := (fn (t : Scalar) => V (t * a)) ;
+let ray := (fn (t : Scalar) (x : Vec E) => (T (t * c)) ((V (t * a)) x)) ;
+Schema ray_factor_linear : FamilyLinear K E Q := (fn (h : Scalar) => (fst tT) (h * c)) ;
+Schema ray_factor_continuous : StronglyContinuous K E Q := (continuous_rescaled K E T (fst (snd (snd tT))) c c0) ;
+Schema ray_linear : FamilyLinear K E ray := (fn (h : Scalar) => composed_is_linear K E (T (h * c)) (V (h * a)) ((fst tT) (h * c)) ((fst v) (h * a))) ;
+Schema ray_semigroup : IsSemigroup K E ray :=
+  (commuting_product_semigroup K E Q moved (semigroup_rescaled K E T (fst (snd tT)) c c0)
+    (both (Forall (x : Vec E) -> (V (0 * a)) x =_E x) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (V ((s + t) * a)) x =_E (V (s * a)) ((V (t * a)) x)) (fn (x : Vec E) => moving_start K E V v a x) (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) => moving_law K E V v a s t x))
+    (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) => m (t * c) (s * a) (fmul_nonneg K t c t0 c0) x)) ;
+Schema ray_continuous : StronglyContinuous K E ray := (product_family_continuous K E Q moved (ray_factor_linear K E Y Z (x. y. G x y) T V c a C c0 C0 sum tT v near0 slopeV keptV m zT zV) C C0 near0 (ray_factor_continuous K E Y Z (x. y. G x y) T V c a C c0 C0 sum tT v near0 slopeV keptV m zT zV) (moving_continuous K E V v a)) ;
+Schema ray_slope (x y : Vec E) (g : G x y) : HasSlope0 K E ray x (Z y) :=
+  (transport (Vec E) (w. HasSlope0 K E ray x w) (a \Scaling_E (Y y) +_E c \Scaling_E y) (Z y) (sum y)
+    (slope_of_family_product K E Q moved (ray_factor_linear K E Y Z (x. y. G x y) T V c a C c0 C0 sum tT v near0 slopeV keptV m zT zV) C C0 near0 (ray_factor_continuous K E Y Z (x. y. G x y) T V c a C c0 C0 sum tT v near0 slopeV keptV m zT zV)
+      x (a \Scaling_E (Y y)) (c \Scaling_E y) (moving_slope K E V v a x (Y y) (slopeV x y g)) (slope_rescaled K E T x y ((fst (snd (snd (snd tT)))) x y g) c c0))) ;
+Schema ray_keeps (t : Scalar) (t0 : 0 <= t) (x y : Vec E) (g : G x y) : G ((ray t) x) ((ray t) y) :=
+  ((fst (snd (snd (snd (snd tT))))) (t * c) (fmul_nonneg K t c t0 c0) ((V (t * a)) x) ((V (t * a)) y) (keptV (t * a) x y g)) ;
+Schema ray_commutes (t : Scalar) (t0 : 0 <= t) (x : Vec E) : (ray t) (Z x) =_E Z ((ray t) x) :=
+  (eq_trans (Vec E) ((T (t * c)) ((V (t * a)) (Z x))) ((T (t * c)) (Z ((V (t * a)) x))) (Z ((T (t * c)) ((V (t * a)) x))) (eq_map (Vec E) (Vec E) (w. (T (t * c)) w) ((V (t * a)) (Z x)) (Z ((V (t * a)) x)) (zV (t * a) x)) (zT (t * c) (fmul_nonneg K t c t0 c0) ((V (t * a)) x))) ;
+End ;
+# the parts of IsTurnedSemigroup put together
+Schema turned_parts (Z : Fun K E E) (G(x : Vec E)(y : Vec E) : prop) (T : TimeFamily K E) (l : FamilyLinear K E T) (s : IsSemigroup K E T) (k : StronglyContinuous K E T) (d : (Forall (x y : Vec E) (g : G x y) -> HasSlope0 K E T x (Z y)))
+  (h : (Forall (t : Scalar) (t0 : 0 <= t) (x y : Vec E) (g : G x y) -> G ((T t) x) ((T t) y))) (c : (Forall (t : Scalar) (t0 : 0 <= t) (x : Vec E) -> (T t) (Z x) =_E Z ((T t) x))) : IsTurnedSemigroup K E Z (x. y. G x y) T :=
+  proof show (Both (FamilyLinear K E T) (Both (IsSemigroup K E T) (Both (StronglyContinuous K E T)
+    (Both (Forall (x y : Vec E) (g : G x y) -> HasSlope0 K E T x (Z y)) (Both (Forall (t : Scalar) (t0 : 0 <= t) (x y : Vec E) (g : G x y) -> G ((T t) x) ((T t) y)) (Forall (t : Scalar) (t0 : 0 <= t) (x : Vec E) -> (T t) (Z x) =_E Z ((T t) x)))))))
+    by l and s and k and d and h and c qed ;
+Section (Y Z : Fun K E E) (G(x : Vec E)(y : Vec E) : prop) (T V : TimeFamily K E) (c a C : Scalar) (c0 : 0 <= c) (C0 : 0 <= C) (sum : (Forall (y : Vec E) -> a \Scaling_E (Y y) +_E c \Scaling_E y =_E Z y))
+  (tT : IsTurnedSemigroup K E (fn (x : Vec E) => x) (x. y. G x y) T) (v : IsContractionGroup K E V) (near0 : (Forall (h : Scalar) (h0 : 0 <= h) (h1 : h <= 1) -> BoundedBy K E E (T (h * c)) C))
+  (slopeV : (Forall (x y : Vec E) (g : G x y) -> HasSlope0 K E V x (Y y))) (keptV : (Forall (t : Scalar) (x y : Vec E) (g : G x y) -> G ((V t) x) ((V t) y)))
+  (m : (Forall (t r : Scalar) (t0 : 0 <= t) (x : Vec E) -> (T t) ((V r) x) =_E (V r) ((T t) x))) (zT : (Forall (t : Scalar) (t0 : 0 <= t) (x : Vec E) -> (T t) (Z x) =_E Z ((T t) x))) (zV : (Forall (t : Scalar) (x : Vec E) -> (V t) (Z x) =_E Z ((V t) x))) ;
+Schema ray_is_turned : IsTurnedSemigroup K E Z (x. y. G x y) (fn (t : Scalar) (x : Vec E) => (T (t * c)) ((V (t * a)) x)) :=
+  (turned_parts K E Z (x. y. G x y) (fn (t : Scalar) (x : Vec E) => (T (t * c)) ((V (t * a)) x)) (ray_linear K E Y Z (x. y. G x y) T V c a C c0 C0 sum tT v near0 slopeV keptV m zT zV) (ray_semigroup K E Y Z (x. y. G x y) T V c a C c0 C0 sum tT v near0 slopeV keptV m zT zV) (ray_continuous K E Y Z (x. y. G x y) T V c a C c0 C0 sum tT v near0 slopeV keptV m zT zV) (fn (x y : Vec E) (g : G x y) => ray_slope K E Y Z (x. y. G x y) T V c a C c0 C0 sum tT v near0 slopeV keptV m zT zV x y g) (fn (t : Scalar) (t0 : 0 <= t) (x y : Vec E) (g : G x y) => ray_keeps K E Y Z (x. y. G x y) T V c a C c0 C0 sum tT v near0 slopeV keptV m zT zV t t0 x y g) (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => ray_commutes K E Y Z (x. y. G x y) T V c a C c0 C0 sum tT v near0 slopeV keptV m zT zV t t0 x)) ;
+End ;
+
+# ---- a semigroup that may grow ----
+
+Section (G(x : Vec E)(y : Vec E) : prop) (M : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (im : IsDecay K M d) (T : TimeFamily K E) (g : IsGrowingSemigroup K E (x. y. G x y) d T) ;
+Schema growing_keeps_graph (t : Scalar) (t0 : 0 <= t) (x y : Vec E) (h : G x y) : G ((T t) x) ((T t) y) :=
+  ((snd (snd (snd (snd (snd g))))) ((T t) x) ((T t) y) (slope_moves K E T (fst g) (fst (snd g)) t t0 (inv (d t)) (fst (growth_positive K M d im t t0)) ((fst (snd (snd g))) t t0) x y ((fst (snd (snd (snd (snd g))))) x y h))) ;
+Schema growing_not_turned : IsTurnedSemigroup K E (fn (x : Vec E) => x) (x. y. G x y) T :=
+  (turned_parts K E (fn (x : Vec E) => x) (x. y. G x y) T (fst g) (fst (snd g)) (fst (snd (snd (snd g)))) (fst (snd (snd (snd (snd g)))))
+    (fn (t : Scalar) (t0 : 0 <= t) (x y : Vec E) (h : G x y) => growing_keeps_graph K E (x. y. G x y) M d im T g t t0 x y h) (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => refl ((T t) x))) ;
+End ;
+Schema contraction_may_grow (G(x : Vec E)(y : Vec E) : prop) (M : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (im : IsDecay K M d) (T : TimeFamily K E) (g : IsGeneratedBy K E (x. y. G x y) T) : IsGrowingSemigroup K E (x. y. G x y) d T :=
+  (growing_parts K E (x. y. G x y) d T (fst g) (fst (snd g)) (fn (t : Scalar) (t0 : 0 <= t) => larger_bound K E E (T t) 1 (inv (d t)) (growth_at_least_one K M d im t t0) ((fst (snd (snd g))) t t0))
+    (fst (snd (snd (snd g)))) (fst (snd (snd (snd (snd g))))) (snd (snd (snd (snd (snd g)))))) ;
+End ;

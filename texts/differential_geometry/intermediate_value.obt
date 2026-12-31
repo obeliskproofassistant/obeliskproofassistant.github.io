@@ -1,0 +1,60 @@
+# The intermediate value theorem for a continuous function of the numbers.
+#
+#   positive_if_never_zero   a continuous function on [0, T] that is never 0 and is positive at 0 is positive at T
+#   intermediate_zero        a continuous function on [0, T] with h(0) >= 0 >= h(T) has a zero in [0, T]
+#
+# value_between in divided_curves.obt has the Lipschitz functions; here continuity is enough.
+# Premises: excluded middle and the supremum law.
+use "../analysis/mean_value.obt";
+use "../analysis/cluster_points.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# two numbers closer than r to each other, the first at least r from 0, have the same sign
+Schema sign_kept (r p q : Scalar) (r0 : 0 < r) (far : r * r <= p * p) (near : |q - p| < r) (p0 : 0 < p) : 0 < q :=
+  (flt_eq K (p - q + (q - p)) 0 (p + (q - p)) q (calc p - q + (q - p) = 0 by algebra) (calc p + (q - p) = q by algebra)
+    (flt_add K (p - q) p (q - p)
+      (flt_le_trans K (p - q) r p
+        (fle_lt_trans K (p - q) (|q - p|) r (fle_eq K (-(q - p)) (p - q) (|q - p|) (|q - p|) (calc -(q - p) = p - q by algebra) (refl (|q - p|)) (fneg_le_abs K (q - p))) near)
+        (fle_of_square_le K r p (fst p0) far)))) ;
+Schema sign_was (r p q : Scalar) (r0 : 0 < r) (far : r * r <= p * p) (near : |q - p| < r) (q0 : 0 < q) : 0 < p :=
+  (or_elim (p <= 0) (0 < p) (0 < p)
+    (l. (false_elim (0 < p)
+        (flt_not_le K 0 q q0
+          (fle_eq K (q - p + p) q (-p + p) 0 (calc q - p + p = q by algebra) (calc -p + p = 0 by algebra)
+            (fle_add K (q - p) (-p) p
+              (fle_trans K (q - p) r (-p) (fle_trans K (q - p) (|q - p|) r (fle_abs K (q - p)) (fst near))
+                (fle_of_square_le K r (-p) (fneg_nonneg K p l)
+                  (fle_eq K (r * r) (r * r) (p * p) ((-p) * (-p)) (refl (r * r)) (calc p * p = (-p) * (-p) by algebra) far))))))))
+    (l. l) (fle_or_lt K p 0)) ;
+Schema size_positive (p : Scalar) (n : p ≠ 0) : 0 < |p| := (both (0 <= |p|) (0 ≠ |p|) (fabs_nonneg K p) (fn (e : 0 = |p|) => (n (fabs_definite K p (eq_sym Scalar 0 (|p|) e))))) ;
+Schema size_square (p : Scalar) : |p| * |p| <= p * p := (fle_eq K (p * p) (|p| * |p|) (p * p) (p * p) (eq_sym Scalar (|p| * |p|) (p * p) (fabs_square K p)) (refl (p * p)) (fle_refl K (p * p))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (h : Path K (fieldNormed K)) (T : (rel (ring K))) (T0 : (fle K (rzero (ring K)) T))
+    (ct : (Forall (s : (rel (ring K))) (i : (fle K (rzero (ring K)) s)) (j : (fle K s T)) -> NormContinuousAt K (fieldNormed K) (fieldNormed K) h s)) ;
+open normed_signs K ;
+
+Schema positive_if_never_zero (far : (Forall (s : Scalar) (i : 0 <= s) (j : s <= T) -> h s ≠ 0)) (p : 0 < h 0) : 0 < h T :=
+  ((interval_chain em K complete (s. t. (Forall (p : 0 < h s) -> 0 < h t)) 0 T T0
+      (fn (r' s t : Scalar) (f : (Forall (p : 0 < h r') -> 0 < h s)) (g : (Forall (p : 0 < h s) -> 0 < h t)) => (fn (p : 0 < h r') => (g (f p))))
+      (fn (s : Scalar) (i : 0 <= s) (j : s <= T) =>
+        (exists_elim (d. n.
+            (exists_intro (d. Both (0 < d) (RelatedWithin K (s. t. (Forall (p : 0 < h s) -> 0 < h t)) s d)) d
+              (both (0 < d) (RelatedWithin K (s. t. (Forall (p : 0 < h s) -> 0 < h t)) s d) (fst n)
+                (fn (t : Scalar) (l : |t - s| < d) =>
+                  (both (Forall (l : s <= t) -> (Forall (p : 0 < h s) -> 0 < h t)) (Forall (l : t <= s) -> (Forall (p : 0 < h t) -> 0 < h s))
+                    (fn (l' : s <= t) => (fn (p : 0 < h s) => (sign_kept K (|h s|) (h s) (h t) (size_positive K (h s) (((far s) i) j)) (size_square K (h s)) (((snd n) t) l) p)))
+                    (fn (l' : t <= s) => (fn (p : 0 < h t) => (sign_was K (|h s|) (h s) (h t) (size_positive K (h s) (((far s) i) j)) (size_square K (h s)) (((snd n) t) l) p))))))))
+          ((((ct s) i) j) (|h s|) (size_positive K (h s) (((far s) i) j)))))) p) ;
+Schema intermediate_zero (p : 0 <= h 0) (q : h T <= 0) : (Exists (t : Scalar) * Both (Both (0 <= t) (t <= T)) (h t = 0)) :=
+  (by_contradiction em (Exists (t : Scalar) * Both (Both (0 <= t) (t <= T)) (h t = 0))
+    (n. ((fn (far : (Forall (s : Scalar) (i : 0 <= s) (j : s <= T) -> h s ≠ 0)) =>
+          (flt_not_le K 0 (h T) (positive_if_never_zero em K complete h T T0 ct far
+              (both (0 <= h 0) (0 ≠ h 0) p (fn (e : 0 = h 0) => (((((far 0) (fle_refl K 0)) T0) (eq_sym Scalar 0 (h 0) e)))))) q))
+        (fn (s : Scalar) (i : 0 <= s) (j : s <= T) => (fn (e : h s = 0) =>
+            (n (exists_intro (t. Both (Both (0 <= t) (t <= T)) (h t = 0)) s (both (Both (0 <= s) (s <= T)) (h s = 0) (both (0 <= s) (s <= T) i j) e)))))))) ;
+
+End ;

@@ -1,0 +1,131 @@
+# texts/functional_analysis/plane_sums.obt
+# A Lipschitz function of two variables with bounded support is near a sum of products of narrow copies of a hump.
+#
+# How to read the names (gridSum, gridNode: hump_sums.obt):
+#   planeSum F f s R n x y      the grid sum in x of the grid sums in y: the sum over j and k of F(s x - b(j)) F(s y - b(k)) f(b(j) / s, b(k) / s)
+#   VanishesBeyond f R          f(x, y) = 0 if |x| >= R or |y| >= R
+# Proved:
+# - plane_sum_near: |planeSum f - f| <= 2 L / s everywhere, if f has the Lipschitz constant L in each variable;
+# - plane_sum_vanishes: planeSum f vanishes beyond R + 1, for s >= 1.
+use "hump_sums.obt" ;
+
+Section (K : OrderedField) (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+Schema inside_ends (R x : Scalar) (k : R <= |x|) : Or (x <= -R) (R <= x) :=
+  (or_elim (0 <= x) (x <= 0) (Or (x <= -R) (R <= x)) (a. or_right (x <= -R) (R <= x) (transport Scalar (z. R <= z) (|x|) x (fabs_of_nonneg K x a) k))
+    (a. or_left (x <= -R) (R <= x) (order_from_gap K R (-x) x (-R) (transport Scalar (z. R <= z) (|x|) (-x) (fabs_of_nonpos K x a) k)
+      (calc -x - R = -R - x by algebra))) (fle_total K 0 x)) ;
+Section (s R : rel (ring K)) (s1 : fle K (rone (ring K)) s) ;
+Schema scale_positive : 0 < s := (flt_le_trans K 0 1 s (fzero_lt_one K) s1) ;
+# a node near a point beyond R + 1 lies beyond R
+Schema node_beyond (b x : Scalar) (m : |s * x + (-b)| <= 1) (k : R + 1 <= |x|) : R <= |inv s * b| :=
+  proof
+    have s0 : 0 < s by scale_positive K F h s R s1
+    have e : s * (inv s * b) = b by eq_trans Scalar (s * (inv s * b)) (inv s * s * b) b (calc s * (inv s * b) = inv s * s * b by algebra)
+      (calc inv s * s * b = 1 * b by finv_left K s (fpos_ne_zero K s s0) at inv s * s = b by algebra)
+    let y := (inv s * b)
+    have a : |x - y| <= 1 by (calc |x - y| <= s * |x - y| by order_from_gap K 0 ((s - 1) * |x - y|) (|x - y|) (s * |x - y|)
+      (fmul_nonneg K (s - 1) (|x - y|) (fsub_nonneg K 1 s s1) (fabs_nonneg K (x - y))) (calc (s - 1) * |x - y| - 0 = s * |x - y| - |x - y| by algebra)
+      = |s| * |x - y| by sym fabs_of_nonneg K s (fst s0) = |s * (x - y)| by sym fabs_mul K s
+        (x - y) = |s * x - s * y| by algebra = |s * x - b| by e at s * y = |s * x + (-b)| by algebra <= 1 by m)
+    show R <= |y| by order_from_gap K (R + 1) (|y| + 1) R (|y|) (fle_trans K (R + 1) (|x|) (|y| + 1) k
+      (calc |x| = |y + (x - y)| by algebra <= |y| + |x - y| by fabs_triangle K y (x - y) <= |y| + 1 by fle_add_both K (|y|) (|y|) (|x - y|) 1
+      (fle_refl K (|y|)) a))
+      (calc |y| + 1 - (R + 1) = |y| - R by algebra)
+  qed ;
+Schema zero_product_right (a b : Scalar) (e : b = 0) : a * b = 0 := (calc a * b = a * 0 by e at b = 0 by algebra) ;
+Schema zero_product_left (a b : Scalar) (e : a = 0) : a * b = 0 := (calc a * b = 0 * b by e at a = 0 by algebra) ;
+Schema psum_of_zeros (u : (Pi (n : Nat) -> Scalar)) (z : (Forall (n : Nat) -> u n = 0)) (n : Nat) : psum K u n = 0 :=
+  (nat_rec (n. psum K u n = 0) (refl 0) (n. i. (calc psum K u n + u n = 0 + u n by i at psum K u n = 0 + 0 by z n at u n = 0 by algebra)) n) ;
+Schema grid_sum_far (f : RealMap) (z : (Forall (x : Scalar) (k : R <= |x|) -> f x = 0)) (n : Nat) (x : Scalar) (k : R + 1 <= |x|) : gridSum K F f s R n x = 0 :=
+  (psum_of_zeros K F h s R s1 (fn (j : Nat) => (copyOf K F s (gridShift K s R j)) x * f (gridNode K s R j))
+    (fn (j : Nat) => or_elim (|s * x + (-gridShift K s R j)| <= 1) (1 <= |s * x + (-gridShift K s R j)|)
+      (F (s * x + (-gridShift K s R j)) * f (gridNode K s R j) = 0)
+      (m. zero_product_right K F h s R s1 (F (s * x + (-gridShift K s R j))) (f (gridNode K s R j))
+        (z (gridNode K s R j) (node_beyond K F h s R s1 (gridShift K s R j) x m k)))
+      (m. zero_product_left K F h s R s1 (F (s * x + (-gridShift K s R j))) (f (gridNode K s R j)) (hump_far K F h (s * x + (-gridShift K s R j)) m))
+      (fle_total K (|s * x + (-gridShift K s R j)|) 1)) n) ;
+Schema grid_sum_of_zeros (f : RealMap) (z : (Forall (x : Scalar) -> f x = 0)) (n : Nat) (x : Scalar) : gridSum K F f s R n x = 0 :=
+  (psum_of_zeros K F h s R s1 (fn (j : Nat) => (copyOf K F s (gridShift K s R j)) x * f (gridNode K s R j))
+    (fn (j : Nat) => zero_product_right K F h s R s1 (F (s * x + (-gridShift K s R j))) (f (gridNode K s R j)) (z (gridNode K s R j))) n) ;
+# two sums with near values
+Schema close_products (w c c' e : Scalar) (w0 : 0 <= w) (k : |c - c'| <= e) : |w * c - w * c'| <= e * w :=
+  (calc |w * c - w * c'| = |w * c - c' * w| by algebra <= e * w by weighted_term_near K w c c' e w0 k) ;
+Schema close_sum_step (S S' T w c c' e : Scalar) (a : |S - S'| <= e * T) (b : |w * c - w * c'| <= e * w) : |S + w * c - (S' + w * c')| <= e * (T + w) :=
+  (calc |S + w * c - (S' + w * c')| = |S - S' + (w * c - w * c')| by algebra <= |S - S'| + |w * c - w * c'| by fabs_triangle K (S - S') (w * c - w * c')
+    <= e * T + e * w by fle_add_both K (|S - S'|) (e * T) (|w * c - w * c'|) (e * w) a b = e * (T + w) by algebra) ;
+Schema close_weighted_sums (w c c' : (Pi (n : Nat) -> Scalar)) (e : Scalar) (w0 : (Forall (j : Nat) -> 0 <= w j)) (k : (Forall (j : Nat) -> |c j - c' j| <= e))
+  (n : Nat)
+  : |psum K (fn (j : Nat) => w j * c j) n - psum K (fn (j : Nat) => w j * c' j) n| <= e * psum K w n :=
+  (nat_rec (n. |psum K (fn (j : Nat) => w j * c j) n - psum K (fn (j : Nat) => w j * c' j) n| <= e * psum K w n)
+    (size_at_most_zero K (0 - 0) e (calc 0 - 0 = 0 by algebra))
+    (n. i. close_sum_step K F h s R s1 (psum K (fn (j : Nat) => w j * c j) n) (psum K (fn (j : Nat) => w j * c' j) n) (psum K w n) (w n) (c n) (c' n) e i
+      (close_products K F h s R s1 (w n) (c n) (c' n) e (w0 n) (k n))) n) ;
+End ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let PlaneMap := (Pi (x y : Scalar) -> Scalar) ;
+# Example: f(x, y) = max(0, 1 - |x| - |y|) and R = 1.
+# Counterexample: f(x, y) = max(0, 1 - |x|), for each R.
+abbrevFm VanishesBeyond (R : Scalar) (f : PlaneMap) := (Both (Forall (x y : Scalar) (k : R <= |x|) -> f x y = 0)
+  (Forall (x y : Scalar) (k : R <= |y|) -> f x y = 0)) ;
+# Example: f(x, y) = x + y and L = 1.
+# Counterexample: f(x, y) = x y, for each L.
+abbrevFm LipschitzInEach (L : Scalar) (f : PlaneMap) := (Both (Forall (y p q : Scalar) -> |f p y - f q y| <= L * |p - q|)
+  (Forall (x p q : Scalar) -> |f x p - f x q| <= L * |p - q|)) ;
+abbrevTerm planeSum (F : (Pi (t : Scalar) -> Scalar)) (f : PlaneMap) (s R : Scalar) (n : Nat) : PlaneMap :=
+  (fn (x y : Scalar) => gridSum K F (fn (p : Scalar) => gridSum K F (fn (q : Scalar) => f p q) s R n y) s R n x) ;
+Schema ends_beyond (R x : Scalar) (R0 : 0 <= R) (k : Or (x <= -R) (R <= x)) : R <= |x| :=
+  (or_elim (x <= -R) (R <= x) (R <= |x|) (a. fle_trans K R (-x) (|x|) (order_from_gap K x (-R) R (-x) a (calc -R - x = -x - R by algebra)) (fneg_le_abs K x))
+    (a. fle_trans K R x (|x|) a (fle_abs K x)) k) ;
+End ;
+
+Section (K : OrderedField) (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (s R : rel (ring K)) (s1 : fle K (rone (ring K)) s)
+  (R0 : fle K (rzero (ring K)) R) (f : (Pi (x y : rel (ring K)) -> rel (ring K))) (z : VanishesBeyond K R f) ;
+open normed_signs K ;
+Schema plane_sum_vanishes (n : Nat) : VanishesBeyond K (R + 1) (planeSum K F f s R n) :=
+  (both (Forall (x y : Scalar) (k : R + 1 <= |x|) -> (planeSum K F f s R n) x y = 0)
+    (Forall (x y : Scalar) (k : R + 1 <= |y|) -> (planeSum K F f s R n) x y = 0)
+    (fn (x y : Scalar) (k : R + 1 <= |x|) => grid_sum_far K F h s R s1 (fn (p : Scalar) => gridSum K F (fn (q : Scalar) => f p q) s R n y)
+      (fn (p : Scalar) (m : R <= |p|) => grid_sum_of_zeros K F h s R s1 (fn (q : Scalar) => f p q) (fn (q : Scalar) => (fst z) p q m) n y) n x k)
+    (fn (x y : Scalar) (k : R + 1 <= |y|) => grid_sum_of_zeros K F h s R s1 (fn (p : Scalar) => gridSum K F (fn (q : Scalar) => f p q) s R n y)
+      (fn (p : Scalar) => grid_sum_far K F h s R s1 (fn (q : Scalar) => f p q) (fn (q : Scalar) (m : R <= |q|) => (snd z) p q m) n y k) n x)) ;
+Section (L : rel (ring K)) (L0 : fle K (rzero (ring K)) L) (l : LipschitzInEach K L f) (M : Nat)
+  (big : fle K (radd (ring K) (rmul (ring K) s R) (rmul (ring K) s R)) (fnat K M)) ;
+let s0 := (scale_positive K F h s R s1) ;
+let e := (L * inv s) ;
+Schema grid_error_nonneg : 0 <= e := (fmul_nonneg K L (inv s) L0 (fst (finv_pos K s (scale_positive K F h s R s1)))) ;
+Schema row_sum_near (x y : Scalar) : |gridSum K F (fn (q : Scalar) => f x q) s R (succ M) y - f x y| <= e :=
+  (grid_sum_near K F (fn (q : Scalar) => f x q) h L s R (fn (p q : Scalar) => (snd l) x p q) L0 s0 M big
+    (fn (q : Scalar) (k : q <= -R) => (snd z) x q (ends_beyond K R q R0 (or_left (q <= -R) (R <= q) k)))
+    (fn (q : Scalar) (k : R <= q) => (snd z) x q (ends_beyond K R q R0 (or_right (q <= -R) (R <= q) k))) y) ;
+Schema column_grid_near (x y : Scalar) : |gridSum K F (fn (p : Scalar) => f p y) s R (succ M) x - f x y| <= e :=
+  (grid_sum_near K F (fn (p : Scalar) => f p y) h L s R (fn (p q : Scalar) => (fst l) y p q) L0 s0 M big
+    (fn (q : Scalar) (k : q <= -R) => (fst z) q y (ends_beyond K R q R0 (or_left (q <= -R) (R <= q) k)))
+    (fn (q : Scalar) (k : R <= q) => (fst z) q y (ends_beyond K R q R0 (or_right (q <= -R) (R <= q) k))) x) ;
+Schema weights_at_most_one (x : Scalar) : psum K (fn (j : Nat) => F (s * x + (-gridShift K s R j))) (succ M) <= 1 :=
+  (transport Scalar (z. z <= 1) (shiftedSum K F h M (s * x + s * R)) (psum K (fn (j : Nat) => F (s * x + (-gridShift K s R j))) (succ M))
+    (eq_sym Scalar (psum K (fn (j : Nat) => F (s * x + (-gridShift K s R j))) (succ M)) (shiftedSum K F h M (s * x + s * R))
+      (grid_weights K F (fn (p : Scalar) => f p 0) h L s R (fn (p q : Scalar) => (fst l) 0 p q) L0 s0 M x)) (shifted_sum_unit K F h M (s * x + s * R))) ;
+Schema rows_in_sum (x y : Scalar) : |(planeSum K F f s R (succ M)) x y - gridSum K F (fn (p : Scalar) => f p y) s R (succ M) x| <= e :=
+  (fle_trans K (|(planeSum K F f s R (succ M)) x y - gridSum K F (fn (p : Scalar) => f p y) s R (succ M) x|)
+    (e * psum K (fn (j : Nat) => F (s * x + (-gridShift K s R j))) (succ M)) e
+    (close_weighted_sums K F h s R s1 (fn (j : Nat) => F (s * x + (-gridShift K s R j)))
+      (fn (j : Nat) => gridSum K F (fn (q : Scalar) => f (gridNode K s R j) q) s R (succ M) y) (fn (j : Nat) => f (gridNode K s R j) y) e
+      (fn (j : Nat) => fst ((fst h) (s * x + (-gridShift K s R j)))) (fn (j : Nat) => row_sum_near K F h s R s1 R0 f z L L0 l M big (gridNode K s R j) y)
+        (succ M))
+    (fle_trans K (e * psum K (fn (j : Nat) => F (s * x + (-gridShift K s R j))) (succ M)) (e * 1) e
+      (fmul_le K (psum K (fn (j : Nat) => F (s * x + (-gridShift K s R j))) (succ M)) 1 e (grid_error_nonneg K F h s R s1 R0 f z L L0 l M big)
+      (weights_at_most_one K F h s R s1 R0 f z L L0 l M big x))
+      (fle_of_eq K (e * 1) e (calc e * 1 = e by algebra)))) ;
+Schema two_close_steps (a b c d : Scalar) (m : |a - b| <= d) (k : |b - c| <= d) : |a - c| <= d + d :=
+  (calc |a - c| = |a - b + (b - c)| by algebra <= |a - b| + |b - c| by fabs_triangle K (a - b) (b - c) <= d + d by fle_add_both K (|a - b|) d (|b - c|) d m k) ;
+# See the head of the file.
+Schema plane_sum_near (x y : Scalar) : |(planeSum K F f s R (succ M)) x y - f x y| <= e + e :=
+  (two_close_steps K F h s R s1 R0 f z L L0 l M big ((planeSum K F f s R (succ M)) x y) (gridSum K F (fn (p : Scalar) => f p y) s R (succ M) x) (f x y) e
+    (rows_in_sum K F h s R s1 R0 f z L L0 l M big x y) (column_grid_near K F h s R s1 R0 f z L L0 l M big x y)) ;
+End ;
+End ;

@@ -1,0 +1,257 @@
+# The second variation of a shortest geodesic c in the direction of a field xi that is 0 at both ends is not negative: Bär, Differential Geometry, Theorem 5.2.2
+# with the variation C(s, t) = c(t) + s xi(t), as it is used in the proof of Theorem 5.4.4 (Bonnet and Myers).
+#
+# Main statement:
+#   index_not_negative     the integral of g(P, P) - g(R(xi, c') c', xi) over [0, 1] is >= 0, where P is the covariant derivative of xi along c
+#
+# Premises: excluded middle, the supremum law, unique choice.
+use "short_variation.obt";
+use "cosine_smooth.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema form_of_equal (E : NormedSpace K) (g : (Pi (x v w : Vec E) -> Scalar)) (x x1 a a1 b b1 : Vec E)
+    (ex1 : x =_E x1) (ea : a =_E a1) (eb : b =_E b1) : ((g x) a) b = ((g x1) a1) b1 :=
+  calc ((g x) a) b
+    = ((g x1) a) b    by eq_map (Vec E) Scalar (z. ((g z) a) b) x x1 ex1
+    = ((g x1) a1) b1  by eq_map2 (Vec E) (Vec E) Scalar (y. z. ((g x1) y) z) a a1 b b1 ea eb ;
+Schema curvature_of_equal (E : NormedSpace K) (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E))
+    (x x1 a a1 b b1 : Vec E) (ex1 : x =_E x1) (ea : a =_E a1) (eb : b =_E b1)
+    : curvatureAt K E G GG x a b b =_E curvatureAt K E G GG x1 a1 b1 b1 :=
+  calc curvatureAt K E G GG x a b b
+    =_E curvatureAt K E G GG x1 a b b     by ex1
+    =_E curvatureAt K E G GG x1 a1 b1 b1
+        by eq_map2 (Vec E) (Vec E) (Vec E) (y. z. curvatureAt K E G GG x1 y z z) a a1 b b1 ea eb ;
+Schema integrand_of_equal (E : NormedSpace K) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (x x1 b b1 a a1 u u1 : Vec E) (ex1 : x =_E x1) (eb : b =_E b1)
+    (ea : a =_E a1) (eu : u =_E u1)
+    : ((g x) b) b - ((g x) (curvatureAt K E G GG x a u u)) a = ((g x1) b1) b1 - ((g x1) (curvatureAt K E G GG x1 a1 u1 u1)) a1 :=
+  (eq_map2 Scalar Scalar Scalar (y. z. y - z) (((g x) b) b) (((g x1) b1) b1)
+    (((g x) (curvatureAt K E G GG x a u u)) a)
+    (((g x1) (curvatureAt K E G GG x1 a1 u1 u1)) a1)
+    (form_of_equal K E g x x1 b b1 b b1 ex1 eb eb)
+    (form_of_equal K E g x x1 (curvatureAt K E G GG x a u u) (curvatureAt K E G GG x1 a1 u1 u1) a a1 ex1
+      (curvature_of_equal K E G GG x x1 a a1 u u1 ex1 ea eu)
+      ea)) ;
+Schema zero_field_added (E : NormedSpace K) (x : Vec E) (s : Scalar) (y : Vec E) (e : y =_E 0_E)
+    : x +_E s \Scaling_E y =_E x :=
+  calc x +_E s \Scaling_E y
+    =_E x +_E s \Scaling_E 0_E  by e
+    =_E x +_E 0_E               by scaled_zero K E s
+    =_E x                       by group_zero_right (vecs E) x ;
+Schema varied_end (H E : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H)) (sigma tau : Fun K H (fieldNormed K))
+    (rd : ReadsGrid K H p sigma tau) (c xi : Path K E) (t : Scalar) (e : xi t =_E 0_E) (y : Scalar)
+    : (variedBy K H E sigma tau c xi) ((p y) t) =_E c t :=
+  calc (variedBy K H E sigma tau c xi) ((p y) t)
+    =_E c t +_E y \Scaling_E xi t  by ((varied_values K H E p sigma tau rd c xi) y) t
+    =_E c t                        by zero_field_added K E (c t) y (xi t) e ;
+Schema no_shorter_same (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
+    (a b a1 b1 : Vec E) (r : Scalar) (ea : a =_E a1) (eb : b =_E b1) (h : NoShorter K E W g a b r)
+    : NoShorter K E W g a1 b1 r :=
+  (fn (c c1 : Path K E) (s : Path K (fieldNormed K)) (hc : IsCurve K E W g c c1 s 0 1) (h0 : c 0 =_E a1)
+     (h1 : c 1 =_E b1) (L : Scalar) (l : IsLength K s 0 1 L) =>
+    ((((((((h c) c1) s) hc) (calc c 0 =_E a1 by h0 =_E a by sym ea)) (calc c 1 =_E b1 by h1 =_E b by sym eb))
+       L)
+      l)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema index_on_grid (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E))
+    (oW : IsNormOpen K E W) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E)
+    (lc : LeviCivitaIn K E W g G) (GG : (Pi (x t u v : Vec E) -> Vec E)) (hG : IsConnectionMap K E W G)
+    (dG : IsSymbolDerivative K E W G GG)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (uk : UniqueChoice Scalar Scalar) (T : Sets Scalar) (oT : IsNormOpen K (fieldNormed K) T)
+    (ins : TimesInside K T 0 1) (c c1 : Path K E) (sc : IsSmooth K (fieldNormed K) E T c)
+    (hc : HasVelocityOn K E T c c1) (w : (Forall (t : Scalar) (i : T t) -> W (c t)))
+    (geo : FollowsMaps K E T (alongCurve K E G c c1) c1) (r : Scalar) (r0 : 0 < r)
+    (sp : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> (fn (t : Scalar) => ((g (c t)) (c1 t)) (c1 t)) t = r * r))
+    (no : NoShorter K E W g (c 0) (c 1) r) (xi P : Path K E) (sx : IsSmooth K (fieldNormed K) E T xi)
+    (rx : HasRate K E T (alongCurve K E G c c1) xi P) (x0 : xi 0 =_E 0_E) (x1 : xi 1 =_E 0_E) (H : NormedSpace K)
+    (hH : FiniteLike K H) (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H) (gr : IsGrid K H p ds dt)
+    (sm : (Forall (y : Scalar) -> IsSmooth K (fieldNormed K) H (allPoints K (fieldNormed K)) (p y)))
+    (sigma tau : Fun K H (fieldNormed K)) (rd : ReadsGrid K H p sigma tau) (D : MapField K H H E)
+    (DD : (Pi (x u : Vec H) -> Fun K H E))
+    (pa : IsPatch K H E (variedSet K H E sigma tau T W c xi) W (variedBy K H E sigma tau c xi) D DD) (I : Scalar)
+    (i0 : IsIntegral K (fn (t : Scalar) => ((g (c t)) (P t)) (P t) - ((g (c t)) (curvatureAt K E G GG (c t) (xi t) (c1 t) (c1 t))) (xi t)) 0 1 I)
+    : 0 <= I :=
+  ((fn (e : (Forall (t : Scalar) -> (variedBy K H E sigma tau c xi) ((p 0) t) =_E c t)) =>
+      variation_not_negative em K complete H E hH hE (variedSet K H E sigma tau T W c xi) W
+        (variedBy K H E sigma tau c xi) D DD pa g G lc GG hG dG uc uk p ds dt gr sm
+        (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) =>
+           varied_start_inside K H E (variedBy K H E sigma tau c xi) p sigma tau rd T W c xi w t (((ins t) i) j)) r r0
+        (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) =>
+           (calc (fn (x : Vec H) => ((g ((variedBy K H E sigma tau c xi) x)) ((D x) dt)) ((D x) dt)) ((p 0) t)
+              = ((g (c t)) (c1 t)) (c1 t) by form_of_equal K E g ((variedBy K H E sigma tau c xi) ((p 0) t)) (c t)
+                ((D ((p 0) t)) dt) (c1 t) ((D ((p 0) t)) dt) (c1 t) (e t)
+                (varied_velocity K H E hH hE (variedSet K H E sigma tau T W c xi) W (variedBy K H E sigma tau c xi) D
+                   DD pa p ds dt gr T oT c c1 xi P (varies_starts K H E hE (variedBy K H E sigma tau c xi) p c xi (varied_values K H E p sigma tau rd c xi))
+                   (fn (t : Scalar) (i : T t) =>
+                      varied_start_inside K H E (variedBy K H E sigma tau c xi) p sigma tau rd T W c xi w t i) hc t
+                   (((ins t) i) j))
+                (varied_velocity K H E hH hE (variedSet K H E sigma tau T W c xi) W (variedBy K H E sigma tau c xi) D
+                   DD pa p ds dt gr T oT c c1 xi P (varies_starts K H E hE (variedBy K H E sigma tau c xi) p c xi (varied_values K H E p sigma tau rd c xi))
+                   (fn (t : Scalar) (i : T t) =>
+                      varied_start_inside K H E (variedBy K H E sigma tau c xi) p sigma tau rd T W c xi w t i) hc t
+                   (((ins t) i) j))
+              = r * r by ((sp t) i) j))
+        (no_shorter_same K E W g (c 0) (c 1) ((variedBy K H E sigma tau c xi) ((p 0) 0))
+           ((variedBy K H E sigma tau c xi) ((p 0) 1)) r
+           (eq_sym (Vec E) ((variedBy K H E sigma tau c xi) ((p 0) 0)) (c 0) (e 0))
+           (eq_sym (Vec E) ((variedBy K H E sigma tau c xi) ((p 0) 1)) (c 1) (e 1)) no)
+        (fn (y : Scalar) =>
+           (calc (variedBy K H E sigma tau c xi) ((p y) 0)
+              =_E c 0 by varied_end K H E p sigma tau rd c xi 0 x0 y
+              =_E (variedBy K H E sigma tau c xi) ((p 0) 0) by sym e 0))
+        (fn (y : Scalar) =>
+           (calc (variedBy K H E sigma tau c xi) ((p y) 1)
+              =_E c 1 by varied_end K H E p sigma tau rd c xi 1 x1 y
+              =_E (variedBy K H E sigma tau c xi) ((p 0) 1) by sym e 1))
+        (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) =>
+           varied_geodesic K H E hH hE (variedSet K H E sigma tau T W c xi) W (variedBy K H E sigma tau c xi) D DD pa
+             p ds dt gr T oT c c1 xi P (varies_starts K H E hE (variedBy K H E sigma tau c xi) p c xi (varied_values K H E p sigma tau rd c xi))
+             (fn (t : Scalar) (i : T t) =>
+                varied_start_inside K H E (variedBy K H E sigma tau c xi) p sigma tau rd T W c xi w t i) hc G geo t
+             (((ins t) i) j))
+        (both ((D ((p 0) 0)) ds =_E 0_E) ((D ((p 0) 1)) ds =_E 0_E)
+           (calc (D ((p 0) 0)) ds
+              =_E xi 0 by varied_field K H E hH hE (variedSet K H E sigma tau T W c xi) W
+                (variedBy K H E sigma tau c xi) D DD pa p ds dt gr T oT c c1 xi P
+                (varies_starts K H E hE (variedBy K H E sigma tau c xi) p c xi (varied_values K H E p sigma tau rd c xi))
+                (fn (t : Scalar) (i : T t) =>
+                   varied_start_inside K H E (variedBy K H E sigma tau c xi) p sigma tau rd T W c xi w t i) hc 0
+                (((ins 0) (fle_refl K 0)) (fst (fzero_lt_one K)))
+              =_E 0_E by x0)
+           (calc (D ((p 0) 1)) ds
+              =_E xi 1 by varied_field K H E hH hE (variedSet K H E sigma tau T W c xi) W
+                (variedBy K H E sigma tau c xi) D DD pa p ds dt gr T oT c c1 xi P
+                (varies_starts K H E hE (variedBy K H E sigma tau c xi) p c xi (varied_values K H E p sigma tau rd c xi))
+                (fn (t : Scalar) (i : T t) =>
+                   varied_start_inside K H E (variedBy K H E sigma tau c xi) p sigma tau rd T W c xi w t i) hc 1
+                (((ins 1) (fst (fzero_lt_one K))) (fle_refl K 1))
+              =_E 0_E by x1)) I
+        (integral_same K
+           (fn (t : Scalar) =>
+              ((g (c t)) (P t)) (P t) - ((g (c t)) (curvatureAt K E G GG (c t) (xi t) (c1 t) (c1 t))) (xi t))
+           (fn (t : Scalar) =>
+              ((g ((variedBy K H E sigma tau c xi) ((p 0) t)))
+                 (ambientSecond K H E G (variedBy K H E sigma tau c xi) D DD ((p 0) t) dt ds))
+                (ambientSecond K H E G (variedBy K H E sigma tau c xi) D DD ((p 0) t) dt ds) -
+                ((g ((variedBy K H E sigma tau c xi) ((p 0) t)))
+                   (curvatureAt K E G GG ((variedBy K H E sigma tau c xi) ((p 0) t)) ((D ((p 0) t)) ds)
+                      ((D ((p 0) t)) dt) ((D ((p 0) t)) dt))) ((D ((p 0) t)) ds)) 0 1
+           (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) =>
+              eq_sym Scalar
+                ((fn (t : Scalar) =>
+                    ((g ((variedBy K H E sigma tau c xi) ((p 0) t)))
+                       (ambientSecond K H E G (variedBy K H E sigma tau c xi) D DD ((p 0) t) dt ds))
+                      (ambientSecond K H E G (variedBy K H E sigma tau c xi) D DD ((p 0) t) dt ds) -
+                      ((g ((variedBy K H E sigma tau c xi) ((p 0) t)))
+                         (curvatureAt K E G GG ((variedBy K H E sigma tau c xi) ((p 0) t)) ((D ((p 0) t)) ds)
+                            ((D ((p 0) t)) dt) ((D ((p 0) t)) dt))) ((D ((p 0) t)) ds)) t)
+                ((fn (t : Scalar) =>
+                    ((g (c t)) (P t)) (P t) - ((g (c t)) (curvatureAt K E G GG (c t) (xi t) (c1 t) (c1 t))) (xi t)) t)
+                (integrand_of_equal K E g G GG ((variedBy K H E sigma tau c xi) ((p 0) t)) (c t)
+                   (ambientSecond K H E G (variedBy K H E sigma tau c xi) D DD ((p 0) t) dt ds) (P t)
+                   ((D ((p 0) t)) ds) (xi t) ((D ((p 0) t)) dt) (c1 t) (e t)
+                   (varied_covariant K H E hH hE (variedSet K H E sigma tau T W c xi) W
+                      (variedBy K H E sigma tau c xi) D DD pa p ds dt gr T oT c c1 xi P
+                      (varies_starts K H E hE (variedBy K H E sigma tau c xi) p c xi (varied_values K H E p sigma tau rd c xi))
+                      (fn (t : Scalar) (i : T t) =>
+                         varied_start_inside K H E (variedBy K H E sigma tau c xi) p sigma tau rd T W c xi w t i) hc G
+                      rx t (((ins t) i) j))
+                   (varied_field K H E hH hE (variedSet K H E sigma tau T W c xi) W (variedBy K H E sigma tau c xi) D
+                      DD pa p ds dt gr T oT c c1 xi P (varies_starts K H E hE (variedBy K H E sigma tau c xi) p c xi (varied_values K H E p sigma tau rd c xi))
+                      (fn (t : Scalar) (i : T t) =>
+                         varied_start_inside K H E (variedBy K H E sigma tau c xi) p sigma tau rd T W c xi w t i) hc t
+                      (((ins t) i) j))
+                   (varied_velocity K H E hH hE (variedSet K H E sigma tau T W c xi) W (variedBy K H E sigma tau c xi)
+                      D DD pa p ds dt gr T oT c c1 xi P (varies_starts K H E hE (variedBy K H E sigma tau c xi) p c xi (varied_values K H E p sigma tau rd c xi))
+                      (fn (t : Scalar) (i : T t) =>
+                         varied_start_inside K H E (variedBy K H E sigma tau c xi) p sigma tau rd T W c xi w t i) hc t
+                      (((ins t) i) j)))) I i0))
+    (fn (t : Scalar) =>
+      varied_start K H E (variedBy K H E sigma tau c xi) p c xi (varied_values K H E p sigma tau rd c xi) t)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema pair_rows_smooth (y : Scalar)
+    : IsSmooth K (fieldNormed K) (normedProduct K (fieldNormed K) (fieldNormed K)) (allPoints K (fieldNormed K))
+      ((fn (r u : Scalar) => vpair K (fieldNormed K) (fieldNormed K) r u) y) :=
+  (smooth_pair K (fieldNormed K) (fieldNormed K) (fieldNormed K) (allPoints K (fieldNormed K))
+    (constantMap K (fieldNormed K) (fieldNormed K) y)
+    (identityMap K (fieldNormed K))
+    (smooth_constant K (fieldNormed K) (fieldNormed K) (allPoints K (fieldNormed K)) y)
+    (smooth_linear K (fieldNormed K) (fieldNormed K) (allPoints K (fieldNormed K))
+      (identityMap K (fieldNormed K))
+      (identity_bounded_linear K (fieldNormed K)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema index_not_negative (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E))
+    (oW : IsNormOpen K E W) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E)
+    (lc : LeviCivitaIn K E W g G) (GG : (Pi (x t u v : Vec E) -> Vec E)) (hG : IsConnectionMap K E W G)
+    (dG : IsSymbolDerivative K E W G GG)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (uk : UniqueChoice Scalar Scalar) (T : Sets Scalar) (oT : IsNormOpen K (fieldNormed K) T)
+    (ins : TimesInside K T 0 1) (c c1 : Path K E) (sc : IsSmooth K (fieldNormed K) E T c)
+    (hc : HasVelocityOn K E T c c1) (w : (Forall (t : Scalar) (i : T t) -> W (c t)))
+    (geo : FollowsMaps K E T (alongCurve K E G c c1) c1) (r : Scalar) (r0 : 0 < r)
+    (sp : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> (fn (t : Scalar) => ((g (c t)) (c1 t)) (c1 t)) t = r * r))
+    (no : NoShorter K E W g (c 0) (c 1) r) (xi P : Path K E) (sx : IsSmooth K (fieldNormed K) E T xi)
+    (rx : HasRate K E T (alongCurve K E G c c1) xi P) (x0 : xi 0 =_E 0_E) (x1 : xi 1 =_E 0_E) (I : Scalar)
+    (i0 : IsIntegral K (fn (t : Scalar) => ((g (c t)) (P t)) (P t) - ((g (c t)) (curvatureAt K E G GG (c t) (xi t) (c1 t) (c1 t))) (xi t)) 0 1 I)
+    : 0 <= I :=
+  (exists_elim
+    (D. x. (exists_elim
+        (DD. pa. (index_on_grid em K complete E hE W oW g G lc GG hG dG uc uk T oT ins c c1 sc hc w geo r r0 sp no
+            xi
+            P
+            sx
+            rx
+            x0
+            x1
+            (normedProduct K (fieldNormed K) (fieldNormed K))
+            (plane_is_finite K)
+            (fn (r u : Scalar) => vpair K (fieldNormed K) (fieldNormed K) r u)
+            (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+            (vpair K (fieldNormed K) (fieldNormed K) 0 1)
+            (pairs_grid K)
+            (fn (y : Scalar) => pair_rows_smooth K y)
+            (firstMap K (fieldNormed K) (fieldNormed K))
+            (secondMap K (fieldNormed K) (fieldNormed K))
+            (pairs_read K)
+            D
+            DD
+            pa
+            I
+            i0))
+        x))
+    (varied_patch K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      E
+      (plane_is_finite K)
+      W
+      oW
+      (firstMap K (fieldNormed K) (fieldNormed K))
+      (secondMap K (fieldNormed K) (fieldNormed K))
+      (fst (fst (pairs_read K)))
+      (snd (fst (pairs_read K)))
+      T
+      oT
+      c
+      xi
+      sc
+      sx)) ;
+
+End ;

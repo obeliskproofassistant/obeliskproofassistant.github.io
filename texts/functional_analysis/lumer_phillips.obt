@@ -1,0 +1,147 @@
+# texts/functional_analysis/lumer_phillips.obt
+# The theorem of Lumer and Phillips: an operator -A with a dense domain on a Banach space generates a contraction semigroup exactly if A is accretive and
+# 1 + h A is onto for one h > 0, for real scalars.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 2.68. The notes write A for our -A
+# and ask that s - A is onto for one s > 0; with h = 1/s this is the same. That accretive can be said with functionals, Proposition 2.67, is in
+# tangent_functionals.obt.
+#
+# How to read the names (G is the graph of A):
+#   GrowsByAllSteps G     |x| <= |x + h A x| for all h > 0: A is accretive, so -A dissipative (hille_yosida_converse.obt)
+#   SolvesStep G h        x + h A x = w has a solution for each w
+#   SolvesAllSteps G      the same for each h > 0
+# Proved:
+# - solves_near: if 1 + h A is onto, so is 1 + (h/a) A for each a > 0 with |1 - a| <= q < 1;
+# - solves_all: if 1 + h A is onto for one h > 0, it is so for all;
+# - lumer_phillips: the theorem.
+#
+# [WHY] The notes show that the set of the s with s - A onto is open and closed. Here a solution for h/a is a fixed point of the contraction that maps x to the solution
+# z of z + h A z = a w + (1 - a) x. This gives all larger h at once, and with a = 3/2 the numbers (2/3)^n h, which go to 0.
+# Premises: E is complete, em (excluded middle), complete (the supremum law), cc (countable choice) and uc (unique choice).
+use "hille_yosida_converse.obt";
+use "minkowski.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (G(x : el (vecs E))(y : el (vecs E)) : prop) (k : KeepsCombinations K E (x. y. G x y)) ;
+open normed_signs K ;
+# x + h A x = w has a solution x for each w.
+# Example: A x = 2 x on R and h = 1: x = w/3.
+# Counterexample: A x = -x on R and h = 1.
+abbrevFm SolvesStep (h : Scalar) := (Forall (w : Vec E) -> (Exists (x : Vec E) * (Exists (y : Vec E) * Both (G x y) (x +_E h \Scaling_E y =_E w)))) ;
+# z is a solution of z + h A z = a w + (1 - a) x.
+# Example: A x = 2 x on R, h = 1, a = 1: z = w/3.
+abbrevFm IsMovedSolution (h a : Scalar) (w x z : Vec E) := (Exists (y : Vec E) * Both (G z y) (z +_E h \Scaling_E y =_E a \Scaling_E w +_E (1 - a) \Scaling_E x)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (G(x : el (vecs E))(y : el (vecs E)) : prop) (k : KeepsCombinations K E (x. y. G x y)) (a1 : GrowsByAllSteps em K E (x. y. G x y) k) ;
+open normed_signs K ;
+# two solutions are at most as far from each other as the right sides
+Schema resolved_points_near (h : Scalar) (h0 : 0 < h) (z z' y y' v v' : Vec E) (g : G z y) (g' : G z' y') (e : z +_E h \Scaling_E y =_E v) (e' : z' +_E h \Scaling_E y' =_E v') : |z -_E z'|_E <= |v -_E v'|_E :=
+  (transport (Vec E) (u. |z -_E z'|_E <= |u|_E) (z -_E z' +_E h \Scaling_E (y -_E y')) (v -_E v')
+    (calc z -_E z' +_E h \Scaling_E (y -_E y') =_E z -_E z' +_E (h \Scaling_E y -_E h \Scaling_E y') by scaled_sub K E h y y'
+      =_E z +_E h \Scaling_E y -_E (z' +_E h \Scaling_E y') by algebra =_E v -_E (z' +_E h \Scaling_E y') by e =_E v -_E v' by e')
+    (a1 h h0 (z -_E z') (y -_E y') (keeps_difference K E (x. y. G x y) k z z' y y' g g'))) ;
+Schema group_cancel_common (u p q : Vec E) : u +_E p -_E (u +_E q) =_E p -_E q := (calc u +_E p -_E (u +_E q) =_E p -_E q by algebra) ;
+Schema group_solve (x r w' x' : Vec E) (e : x +_E r =_E w' +_E (x -_E x')) : r =_E w' -_E x' := (calc r =_E x +_E r -_E x by algebra =_E w' +_E (x -_E x') -_E x by e =_E w' -_E x' by algebra) ;
+Schema one_minus_scaled (a : Scalar) (x : Vec E) : (1 - a) \Scaling_E x =_E x -_E a \Scaling_E x :=
+  (group_solve em K E (x. y. G x y) k a1 (a \Scaling_E x) ((1 - a) \Scaling_E x) x (a \Scaling_E x) (eq_trans (Vec E) (a \Scaling_E x +_E (1 - a) \Scaling_E x) x (x +_E (a \Scaling_E x -_E a \Scaling_E x))
+    (eq_trans (Vec E) (a \Scaling_E x +_E (1 - a) \Scaling_E x) ((a + (1 - a)) \Scaling_E x) x (eq_sym (Vec E) ((a + (1 - a)) \Scaling_E x) (a \Scaling_E x +_E (1 - a) \Scaling_E x) (add_scaled K E a (1 - a) x))
+      (eq_trans (Vec E) ((a + (1 - a)) \Scaling_E x) (1 \Scaling_E x) x (eq_map Scalar (Vec E) (z. z \Scaling_E x) (a + (1 - a)) 1 (calc a + (1 - a) = 1 by algebra)) (one_scaled K E x)))
+    (calc x =_E x +_E (a \Scaling_E x -_E a \Scaling_E x) by algebra))) ;
+Schema moved_value (h a : Scalar) (w x y : Vec E) (e : x +_E h \Scaling_E y =_E a \Scaling_E w +_E (1 - a) \Scaling_E x) : h \Scaling_E y =_E a \Scaling_E (w -_E x) :=
+  (eq_trans (Vec E) (h \Scaling_E y) (a \Scaling_E w -_E a \Scaling_E x) (a \Scaling_E (w -_E x))
+    (group_solve em K E (x. y. G x y) k a1 x (h \Scaling_E y) (a \Scaling_E w) (a \Scaling_E x) (eq_trans (Vec E) (x +_E h \Scaling_E y) (a \Scaling_E w +_E (1 - a) \Scaling_E x) (a \Scaling_E w +_E (x -_E a \Scaling_E x)) e
+      (eq_map (Vec E) (Vec E) (z. a \Scaling_E w +_E z) ((1 - a) \Scaling_E x) (x -_E a \Scaling_E x) (one_minus_scaled em K E (x. y. G x y) k a1 a x))))
+    (eq_sym (Vec E) (a \Scaling_E (w -_E x)) (a \Scaling_E w -_E a \Scaling_E x) (scaled_sub K E a w x))) ;
+Schema right_sides (u : Vec E) (c : Scalar) (x x' : Vec E) : u +_E c \Scaling_E x -_E (u +_E c \Scaling_E x') =_E c \Scaling_E (x -_E x') :=
+  (eq_trans (Vec E) (u +_E c \Scaling_E x -_E (u +_E c \Scaling_E x')) (c \Scaling_E x -_E c \Scaling_E x') (c \Scaling_E (x -_E x'))
+    (group_cancel_common em K E (x. y. G x y) k a1 u (c \Scaling_E x) (c \Scaling_E x')) (eq_sym (Vec E) (c \Scaling_E (x -_E x')) (c \Scaling_E x -_E c \Scaling_E x') (scaled_sub K E c x x'))) ;
+Schema right_sides_size (u : Vec E) (c q : Scalar) (b : |c| <= q) (x x' : Vec E) : |u +_E c \Scaling_E x -_E (u +_E c \Scaling_E x')|_E <= q * |x -_E x'|_E :=
+  (transport Scalar (z. z <= q * |x -_E x'|_E) (|c| * |x -_E x'|_E) (|u +_E c \Scaling_E x -_E (u +_E c \Scaling_E x')|_E)
+    (eq_sym Scalar (|u +_E c \Scaling_E x -_E (u +_E c \Scaling_E x')|_E) (|c| * |x -_E x'|_E) (eq_trans Scalar (|u +_E c \Scaling_E x -_E (u +_E c \Scaling_E x')|_E) (|c \Scaling_E (x -_E x')|_E) (|c| * |x -_E x'|_E)
+      (norm_eq K E (u +_E c \Scaling_E x -_E (u +_E c \Scaling_E x')) (c \Scaling_E (x -_E x')) (right_sides em K E (x. y. G x y) k a1 u c x x')) (norm_scaled K E c (x -_E x'))))
+    (fmul_le_right K (|c|) q (|x -_E x'|_E) (norm_nonneg K E (x -_E x')) b)) ;
+Schema moved_solutions_near (h a q : Scalar) (h0 : 0 < h) (b : |1 - a| <= q) (w x x' z z' : Vec E) (s : IsMovedSolution em K E (x. y. G x y) k h a w x z) (s' : IsMovedSolution em K E (x. y. G x y) k h a w x' z') : |z -_E z'|_E <= q * |x -_E x'|_E :=
+  (exists_elim (y. i. (exists_elim (y'. i'. (fle_trans K (|z -_E z'|_E) (|a \Scaling_E w +_E (1 - a) \Scaling_E x -_E (a \Scaling_E w +_E (1 - a) \Scaling_E x')|_E) (q * |x -_E x'|_E)
+      (resolved_points_near em K E (x. y. G x y) k a1 h h0 z z' y y' (a \Scaling_E w +_E (1 - a) \Scaling_E x) (a \Scaling_E w +_E (1 - a) \Scaling_E x') (fst i) (fst i') (snd i) (snd i'))
+      (right_sides_size em K E (x. y. G x y) k a1 (a \Scaling_E w) (1 - a) q b x x'))) s')) s) ;
+# from h y = a (w - x) - ... : a solution of the moved equation with z = x is a solution for h/a
+Schema fixed_is_solution (h a : Scalar) (a0 : 0 < a) (w x y : Vec E) (e : x +_E h \Scaling_E y =_E a \Scaling_E w +_E (1 - a) \Scaling_E x) : x +_E (h * inv a) \Scaling_E y =_E w :=
+  proof
+    have one : h \Scaling_E y =_E a \Scaling_E (w -_E x) by moved_value em K E (x. y. G x y) k a1 h a w x y e
+    have two : (h * inv a) \Scaling_E y =_E w -_E x by
+      calc (h * inv a) \Scaling_E y
+        =_E (inv a * h) \Scaling_E y              by rmul_comm Ring h (inv a) in Scalar
+        =_E inv a \Scaling_E (h \Scaling_E y)      by mul_scaled K E (inv a) h y
+        =_E inv a \Scaling_E (a \Scaling_E (w -_E x))  by one
+        =_E (inv a * a) \Scaling_E (w -_E x)       by sym mul_scaled K E (inv a) a (w -_E x)
+        =_E 1 \Scaling_E (w -_E x)                 by finv_left K a (fpos_ne_zero K a a0) in Scalar
+        =_E w -_E x                                by one_scaled K E (w -_E x)
+    show x +_E (h * inv a) \Scaling_E y =_E w by calc x +_E (h * inv a) \Scaling_E y =_E x +_E (w -_E x) by two =_E w by algebra
+  qed ;
+
+# ---- from one step to all ----
+Schema moved_solution_exists (h a : Scalar) (s : SolvesStep em K E (x. y. G x y) k h) (w x : Vec E) (uv : UniqueChoice (Vec E) (Vec E)) (h0 : 0 < h)
+    : (Exists (z : Vec E) * Both (IsMovedSolution em K E (x. y. G x y) k h a w x z) (Forall (z' : Vec E) (i : IsMovedSolution em K E (x. y. G x y) k h a w x z') -> z' =_E z)) :=
+  (exists_elim (z. i. (exists_intro (z. Both (IsMovedSolution em K E (x. y. G x y) k h a w x z) (Forall (z' : Vec E) (i : IsMovedSolution em K E (x. y. G x y) k h a w x z') -> z' =_E z)) z
+    (both (IsMovedSolution em K E (x. y. G x y) k h a w x z) (Forall (z' : Vec E) (i : IsMovedSolution em K E (x. y. G x y) k h a w x z') -> z' =_E z) i
+      (fn (z' : Vec E) (i' : IsMovedSolution em K E (x. y. G x y) k h a w x z') => (exists_elim (y. j. (exists_elim (y'. j'. solution_single em K E (x. y. G x y) k a1 h h0 (a \Scaling_E w +_E (1 - a) \Scaling_E x) z' z y' y (fst j') (fst j) (snd j') (snd j)) i')) i)))))
+    (s (a \Scaling_E w +_E (1 - a) \Scaling_E x))) ;
+Schema solves_near (complete : SupremumLaw K) (B : IsBanach K E) (uv : UniqueChoice (Vec E) (Vec E)) (h a q : Scalar) (h0 : 0 < h) (a0 : 0 < a) (f : IsFactor K q) (b : |1 - a| <= q) (s : SolvesStep em K E (x. y. G x y) k h) : SolvesStep em K E (x. y. G x y) k (h * inv a) :=
+  (fn (w : Vec E) => (exists_elim (S. i. (exists_elim (x. e. (exists_elim (y. j. (exists_intro (x. (Exists (y : Vec E) * Both (G x y) (x +_E (h * inv a) \Scaling_E y =_E w))) (S x)
+      (exists_intro (y. Both (G (S x) y) (S x +_E (h * inv a) \Scaling_E y =_E w)) y (both (G (S x) y) (S x +_E (h * inv a) \Scaling_E y =_E w) (fst j)
+        (fixed_is_solution em K E (x. y. G x y) k a1 h a a0 w (S x) y (eq_trans (Vec E) (S x +_E h \Scaling_E y) (a \Scaling_E w +_E (1 - a) \Scaling_E x) (a \Scaling_E w +_E (1 - a) \Scaling_E (S x)) (snd j)
+          (eq_map (Vec E) (Vec E) (z. a \Scaling_E w +_E (1 - a) \Scaling_E z) x (S x) e)))))))
+    (i x))) (contraction_fixed_point em K complete E B q f S (fn (x x' : Vec E) => moved_solutions_near em K E (x. y. G x y) k a1 h a q h0 b w x x' (S x) (S x') (i x) (i x')))))
+    ((uv (fn (x z : Vec E) => IsMovedSolution em K E (x. y. G x y) k h a w x z)) (fn (x : Vec E) => moved_solution_exists em K E (x. y. G x y) k a1 h a s w x uv h0)))) ;
+Schema divided_by_norm_back (h h' : Scalar) (p : 0 < h) (p' : 0 < h') : h * inv (h * inv h') = h' :=
+  ((fn (a0 : 0 < h * inv h') => (calc h * inv (h * inv h')
+    = h * 1 * inv (h * inv h') by algebra
+    = h * (inv h' * h') * inv (h * inv h') by sym finv_left K h' (fpos_ne_zero K h' p')
+    = h' * (inv (h * inv h') * (h * inv h')) by algebra
+    = h' * 1 by finv_left K (h * inv h') (fpos_ne_zero K (h * inv h') a0)
+    = h' by algebra)) (fmul_pos K h (inv h') p (finv_pos K h' p'))) ;
+Schema quotient_at_most_one (h h' : Scalar) (p' : 0 < h') (l : h <= h') : h * inv h' <= 1 :=
+  (transport Scalar (z. h * inv h' <= z) (h' * inv h') 1 (calc h' * inv h' = inv h' * h' by algebra = 1 by finv_left K h' (fpos_ne_zero K h' p')) (fmul_le_right K h h' (inv h') (fst (finv_pos K h' p')) l)) ;
+Schema gap_factor (a : Scalar) (a0 : 0 < a) (l : a <= 1) : IsFactor K (1 - a) := (both (0 <= 1 - a) (0 < 1 - (1 - a)) (fsub_nonneg K a 1 l) (transport Scalar (z. 0 < z) a (1 - (1 - a)) (calc a = 1 - (1 - a) by algebra) a0)) ;
+Schema solves_for_small (complete : SupremumLaw K) (B : IsBanach K E) (uv : UniqueChoice (Vec E) (Vec E)) (h a : Scalar) (h0 : 0 < h) (a0 : 0 < a) (l : a <= 1) (s : SolvesStep em K E (x. y. G x y) k h) : SolvesStep em K E (x. y. G x y) k (h * inv a) :=
+  (solves_near em K E (x. y. G x y) k a1 complete B uv h a (1 - a) h0 a0 (gap_factor em K E (x. y. G x y) k a1 a a0 l) (fle_of_eq K (|1 - a|) (1 - a) (fabs_of_nonneg K (1 - a) (fsub_nonneg K a 1 l))) s) ;
+Schema solves_larger (complete : SupremumLaw K) (B : IsBanach K E) (uv : UniqueChoice (Vec E) (Vec E)) (h h' : Scalar) (h0 : 0 < h) (p' : 0 < h') (l : h <= h') (s : SolvesStep em K E (x. y. G x y) k h) (w : Vec E) : (Exists (x : Vec E) * (Exists (y : Vec E) * Both (G x y) (x +_E h' \Scaling_E y =_E w))) :=
+  (transport Scalar (z. (Exists (x : Vec E) * (Exists (y : Vec E) * Both (G x y) (x +_E z \Scaling_E y =_E w)))) (h * inv (h * inv h')) h' (divided_by_norm_back em K E (x. y. G x y) k a1 h h' h0 p')
+    ((solves_for_small em K E (x. y. G x y) k a1 complete B uv h (h * inv h') h0 (fmul_pos K h (inv h') h0 (finv_pos K h' p')) (quotient_at_most_one em K E (x. y. G x y) k a1 h h' p' l) s) w)) ;
+Schema half_is_factor : IsFactor K half := (both (0 <= half) (0 < 1 - half) (fst (fhalf_pos K)) (fsub_pos K half 1 (half_is_small K))) ;
+Schema one_and_half_pos : 0 < 1 + half := (fle_lt_trans K 0 1 (1 + half) (fst (fzero_lt_one K)) (fabove K 1 half (fhalf_pos K))) ;
+Schema solves_smaller (complete : SupremumLaw K) (B : IsBanach K E) (uv : UniqueChoice (Vec E) (Vec E)) (h : Scalar) (h0 : 0 < h) (s : SolvesStep em K E (x. y. G x y) k h) : SolvesStep em K E (x. y. G x y) k (inv (1 + half) * h) :=
+  (transport Scalar (z. SolvesStep em K E (x. y. G x y) k z) (h * inv (1 + half)) (inv (1 + half) * h) (calc h * inv (1 + half) = inv (1 + half) * h by algebra)
+    (solves_near em K E (x. y. G x y) k a1 complete B uv h (1 + half) half h0 (one_and_half_pos em K E (x. y. G x y) k a1) (half_is_factor em K E (x. y. G x y) k a1) (fle_of_eq K (|1 - (1 + half)|) half
+      (eq_trans Scalar (|1 - (1 + half)|) (|half|) half (eq_trans Scalar (|1 - (1 + half)|) (| -half|) (|half|) (eq_map Scalar Scalar (z. |z|) (1 - (1 + half)) (-half) (calc 1 - (1 + half) = -half by algebra)) (fabs_neg K half)) (fabs_of_nonneg K half (fst (fhalf_pos K))))) s)) ;
+Schema two_thirds_factor : IsFactor K (inv (1 + half)) :=
+  (both (0 <= inv (1 + half)) (0 < 1 - inv (1 + half)) (fst (finv_pos K (1 + half) (one_and_half_pos em K E (x. y. G x y) k a1))) (fsub_pos K (inv (1 + half)) 1 (inverse_below_one K (1 + half) (fabove K 1 half (fhalf_pos K))))) ;
+Schema solves_powers (complete : SupremumLaw K) (B : IsBanach K E) (uv : UniqueChoice (Vec E) (Vec E)) (h : Scalar) (h0 : 0 < h) (s : SolvesStep em K E (x. y. G x y) k h) (n : Nat)
+    : Both (0 < powered K (inv (1 + half)) h n) (SolvesStep em K E (x. y. G x y) k (powered K (inv (1 + half)) h n)) :=
+  (nat_rec (n. Both (0 < powered K (inv (1 + half)) h n) (SolvesStep em K E (x. y. G x y) k (powered K (inv (1 + half)) h n))) (both (0 < h) (SolvesStep em K E (x. y. G x y) k h) h0 s)
+    (n. i. both (0 < inv (1 + half) * powered K (inv (1 + half)) h n) (SolvesStep em K E (x. y. G x y) k (inv (1 + half) * powered K (inv (1 + half)) h n))
+      (fmul_pos K (inv (1 + half)) (powered K (inv (1 + half)) h n) (finv_pos K (1 + half) (one_and_half_pos em K E (x. y. G x y) k a1)) (fst i)) (solves_smaller em K E (x. y. G x y) k a1 complete B uv (powered K (inv (1 + half)) h n) (fst i) (snd i))) n) ;
+Schema solves_all (complete : SupremumLaw K) (B : IsBanach K E) (uv : UniqueChoice (Vec E) (Vec E)) (h : Scalar) (h0 : 0 < h) (s : SolvesStep em K E (x. y. G x y) k h) : SolvesAllSteps em K E (x. y. G x y) k :=
+  (fn (h' : Scalar) (p' : 0 < h') => (exists_elim (n. l. (fn (i : Both (0 < powered K (inv (1 + half)) h n) (SolvesStep em K E (x. y. G x y) k (powered K (inv (1 + half)) h n))) =>
+      (fn (w : Vec E) => solves_larger em K E (x. y. G x y) k a1 complete B uv (powered K (inv (1 + half)) h n) h' (fst i) p' l (snd i) w)) (solves_powers em K E (x. y. G x y) k a1 complete B uv h h0 s n))
+    (powered_small em K complete (inv (1 + half)) (two_thirds_factor em K E (x. y. G x y) k a1) h (fst h0) h' p'))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (B : IsBanach K E) (cc : CountableChoice (Path K E))
+    (uc : UniqueChoice (Sigma (t : rel (ring K)) * el (vecs E)) (el (vecs E))) (G(x : el (vecs E))(y : el (vecs E)) : prop) (k : KeepsCombinations K E (x. y. G x y)) ;
+open normed_signs K ;
+Schema generated_onto (T : TimeFamily K E) (i : IsGeneratedBy K E (x. y. G x y) T) (w : Vec E) : (Exists (x : Vec E) * (Exists (y : Vec E) * Both (G x y) (x +_E 1 \Scaling_E y =_E w))) := (((generated_solves em K E complete B cc uc (x. y. G x y) T i) 1 (fzero_lt_one K)) w) ;
+Schema generated_is_accretive (g : (Exists (T : TimeFamily K E) * IsGeneratedBy K E (x. y. G x y) T)) : Both (MeetsEachBall K E (domainOf K E (x. y. G x y))) (Both (GrowsByAllSteps em K E (x. y. G x y) k) (Exists (h : Scalar) * Both (0 < h) (SolvesStep em K E (x. y. G x y) k h))) :=
+  (exists_elim (T. i. (both (MeetsEachBall K E (domainOf K E (x. y. G x y))) (Both (GrowsByAllSteps em K E (x. y. G x y) k) (Exists (h : Scalar) * Both (0 < h) (SolvesStep em K E (x. y. G x y) k h))) (generated_domain_dense em K E complete B cc uc (x. y. G x y) T i)
+    (both (GrowsByAllSteps em K E (x. y. G x y) k) (Exists (h : Scalar) * Both (0 < h) (SolvesStep em K E (x. y. G x y) k h))
+      (fn (h : Scalar) (h0 : 0 < h) (x y : Vec E) (j : G x y) => (slope0_grows K E T (fst (snd (snd i))) h h0 x y ((fst (snd (snd (snd (snd i))))) x y j)))
+      (exists_intro (h. Both (0 < h) (SolvesStep em K E (x. y. G x y) k h)) 1 (both (0 < 1) (SolvesStep em K E (x. y. G x y) k 1) (fzero_lt_one K) (fn (w : Vec E) => generated_onto em K E complete B cc uc (x. y. G x y) k T i w)))))) g) ;
+Schema accretive_generates (c : Both (MeetsEachBall K E (domainOf K E (x. y. G x y))) (Both (GrowsByAllSteps em K E (x. y. G x y) k) (Exists (h : Scalar) * Both (0 < h) (SolvesStep em K E (x. y. G x y) k h)))) : (Exists (T : TimeFamily K E) * IsGeneratedBy K E (x. y. G x y) T) :=
+  (exists_elim (h. s. ((snd (hille_yosida_both em K E complete B cc uc (x. y. G x y))) (both (MeetsEachBall K E (domainOf K E (x. y. G x y))) (Exists (J : TimeFamily K E) * IsStepFamily K E (x. y. G x y) J) (fst c)
+    (inverses_exist em K E (x. y. G x y) k uc (fst (snd c)) (solves_all em K E (x. y. G x y) k (fst (snd c)) complete B (choice_for_vectors em K E complete B cc uc) h (fst s) (snd s)))))) (snd (snd c))) ;
+# Theorem 2.68 of the notes: -A generates a contraction semigroup exactly if its domain is dense, A is accretive and 1 + h A is onto for some h > 0.
+Schema lumer_phillips : Both (Forall (g : (Exists (T : TimeFamily K E) * IsGeneratedBy K E (x. y. G x y) T)) -> Both (MeetsEachBall K E (domainOf K E (x. y. G x y))) (Both (GrowsByAllSteps em K E (x. y. G x y) k) (Exists (h : Scalar) * Both (0 < h) (SolvesStep em K E (x. y. G x y) k h)))) (Forall (c : Both (MeetsEachBall K E (domainOf K E (x. y. G x y))) (Both (GrowsByAllSteps em K E (x. y. G x y) k) (Exists (h : Scalar) * Both (0 < h) (SolvesStep em K E (x. y. G x y) k h)))) -> (Exists (T : TimeFamily K E) * IsGeneratedBy K E (x. y. G x y) T)) :=
+  (both (Forall (g : (Exists (T : TimeFamily K E) * IsGeneratedBy K E (x. y. G x y) T)) -> Both (MeetsEachBall K E (domainOf K E (x. y. G x y))) (Both (GrowsByAllSteps em K E (x. y. G x y) k) (Exists (h : Scalar) * Both (0 < h) (SolvesStep em K E (x. y. G x y) k h)))) (Forall (c : Both (MeetsEachBall K E (domainOf K E (x. y. G x y))) (Both (GrowsByAllSteps em K E (x. y. G x y) k) (Exists (h : Scalar) * Both (0 < h) (SolvesStep em K E (x. y. G x y) k h)))) -> (Exists (T : TimeFamily K E) * IsGeneratedBy K E (x. y. G x y) T)) (fn (g : (Exists (T : TimeFamily K E) * IsGeneratedBy K E (x. y. G x y) T)) => generated_is_accretive em K E complete B cc uc (x. y. G x y) k g) (fn (c : Both (MeetsEachBall K E (domainOf K E (x. y. G x y))) (Both (GrowsByAllSteps em K E (x. y. G x y) k) (Exists (h : Scalar) * Both (0 < h) (SolvesStep em K E (x. y. G x y) k h)))) => accretive_generates em K E complete B cc uc (x. y. G x y) k c)) ;
+
+End ;

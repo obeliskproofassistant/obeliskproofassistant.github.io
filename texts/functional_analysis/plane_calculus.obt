@@ -1,0 +1,195 @@
+# texts/functional_analysis/plane_calculus.obt
+# Borel functions of two real variables, and operators for them: a functional calculus on the plane.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): a step to the second statement of Proposition 2.42.
+#
+# How to read the names (h, q are real functions of two real numbers s and t; Phi is the functional calculus of an operator; PA and PB give an operator for each real function):
+#   IsPlaneFunction h      h is in each class that contains k(s) and k(t) for the bounded continuous k, and with its members their sums, products, limits at each point, and k(h(s, t))
+#   IsBoundedPlane h m     h is such a function, and |h| <= m
+#   PlaneOperations Psi    Psi respects sums, real multiples, products and 1, and each Psi h is symmetric, for bounded h
+#   PlaneBounds Psi        |h| <= m gives |(Psi h) x| <= m |x|
+#   PlaneLimits Psi        if h(n) tends to h at each point with a common bound, then (Psi h(n)) x tends to (Psi h) x
+#   HasPlaneCoordinates PA PB Psi   Psi k(s) = PA k and Psi k(t) = PB k
+#   IsPlaneCalculus PA PB Psi  all these properties
+#   curveCalculus Phi f g  h -> Phi (r -> h(f(r), g(r)))
+# Proved:
+# - line_in_first, line_in_second, borel_of_plane: k(s), k(t) and k(h(s, t)) are in the class for each Borel function k;
+# - curve_is_plane_calculus: curveCalculus Phi f g is a plane calculus, for bounded continuous f and g.
+#
+# [WHY] These are the Borel functions of the plane. That k(h(s, t)) belongs to them is a part of the definition, because it makes the proof of the uniqueness (plane_calculus_unique.obt) short.
+use "pulled_calculus.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema sum_of_difference (y a : Scalar) : (y - a) + a = y := (calc (y - a) + a = y by algebra) ;
+# |y - a| <= 1 gives |y| <= |a| + 1
+Schema near_is_within (y a : Scalar) (h : |y - a| <= 1) : IsWithinOne K (|a|) y :=
+  proof
+    have b : |y| <= |a| + 1 by fle_eq K (|(y - a) + a|) (|y|) (1 + |a|) (|a| + 1) (eq_map Scalar Scalar (z. |z|) ((y - a) + a) y (sum_of_difference K y a)) (calc 1 + |a| = |a| + 1 by algebra) (fle_trans K (|(y - a) + a|) (|y - a| + |a|) (1 + |a|) (fabs_triangle K (y - a) a) (fle_add_both K (|y - a|) 1 (|a|) (|a|) h (fle_refl K (|a|))))
+    have c : -(|a| + 1) <= y by fle_eq K (-(|a| + 1)) (-(|a| + 1)) (-(-y)) y (refl (-(|a| + 1))) (calc -(-y) = y by algebra) (fle_neg K (-y) (|a| + 1) (fle_trans K (-y) (|y|) (|a| + 1) (fneg_le_abs K y) b))
+    show IsWithinOne K (|a|) y by both (-(|a| + 1) <= y) (y <= |a| + 1) c (fle_trans K y (|y|) (|a| + 1) (fle_abs K y) b)
+  qed ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let PlaneFun := (Pi (s t : Real) -> Real) ;
+let Assign := (Pi (g : RealFun) -> Op) ;
+let PlaneAssign := (Pi (h : PlaneFun) -> Op) ;
+# See the head of the file.
+# Example: h(s, t) = s + t, as the limit of the sums of max(-n, min(n, s)) and max(-n, min(n, t)).
+# Counterexample: h(s, t) = 1 for s in a set that is not measurable in the sense of Lebesgue, and 0 elsewhere.
+abbrevFm IsPlaneFunction (h : PlaneFun) := (Forall (S : (Pi (h : PlaneFun) -> prop))
+    (a1 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k s))) (a2 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k t))) (a3 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t +_R (q s) t))) (a4 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t *_R (q s) t))) (a5 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) (h : PlaneFun) (u : S h) -> S (fn (s t : Real) => k ((h s) t)))) (a6 : (Forall (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (u : (Forall (n : Nat) -> S (F n))) (l : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t))) -> S h)) -> S h) ;
+Schema plane_first (k : RealFun) (c : IsBoundedContinuous E k) : IsPlaneFunction E (fn (s t : Real) => k s) :=
+  (fn (S : (Pi (h : PlaneFun) -> prop))
+    (a1 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k s))) (a2 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k t))) (a3 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t +_R (q s) t))) (a4 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t *_R (q s) t))) (a5 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) (h : PlaneFun) (u : S h) -> S (fn (s t : Real) => k ((h s) t)))) (a6 : (Forall (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (u : (Forall (n : Nat) -> S (F n))) (l : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t))) -> S h)) => a1 k c) ;
+Schema plane_second (k : RealFun) (c : IsBoundedContinuous E k) : IsPlaneFunction E (fn (s t : Real) => k t) :=
+  (fn (S : (Pi (h : PlaneFun) -> prop))
+    (a1 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k s))) (a2 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k t))) (a3 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t +_R (q s) t))) (a4 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t *_R (q s) t))) (a5 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) (h : PlaneFun) (u : S h) -> S (fn (s t : Real) => k ((h s) t)))) (a6 : (Forall (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (u : (Forall (n : Nat) -> S (F n))) (l : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t))) -> S h)) => a2 k c) ;
+Schema plane_sum (h q : PlaneFun) (u : IsPlaneFunction E h) (v : IsPlaneFunction E q) : IsPlaneFunction E (fn (s t : Real) => (h s) t +_R (q s) t) :=
+  (fn (S : (Pi (h : PlaneFun) -> prop))
+    (a1 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k s))) (a2 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k t))) (a3 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t +_R (q s) t))) (a4 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t *_R (q s) t))) (a5 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) (h : PlaneFun) (u : S h) -> S (fn (s t : Real) => k ((h s) t)))) (a6 : (Forall (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (u : (Forall (n : Nat) -> S (F n))) (l : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t))) -> S h)) => a3 h q (u S a1 a2 a3 a4 a5 a6) (v S a1 a2 a3 a4 a5 a6)) ;
+Schema plane_product (h q : PlaneFun) (u : IsPlaneFunction E h) (v : IsPlaneFunction E q) : IsPlaneFunction E (fn (s t : Real) => (h s) t *_R (q s) t) :=
+  (fn (S : (Pi (h : PlaneFun) -> prop))
+    (a1 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k s))) (a2 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k t))) (a3 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t +_R (q s) t))) (a4 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t *_R (q s) t))) (a5 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) (h : PlaneFun) (u : S h) -> S (fn (s t : Real) => k ((h s) t)))) (a6 : (Forall (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (u : (Forall (n : Nat) -> S (F n))) (l : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t))) -> S h)) => a4 h q (u S a1 a2 a3 a4 a5 a6) (v S a1 a2 a3 a4 a5 a6)) ;
+Schema plane_continuous_of (k : RealFun) (c : IsBoundedContinuous E k) (h : PlaneFun) (u : IsPlaneFunction E h) : IsPlaneFunction E (fn (s t : Real) => k ((h s) t)) :=
+  (fn (S : (Pi (h : PlaneFun) -> prop))
+    (a1 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k s))) (a2 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k t))) (a3 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t +_R (q s) t))) (a4 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t *_R (q s) t))) (a5 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) (h : PlaneFun) (u : S h) -> S (fn (s t : Real) => k ((h s) t)))) (a6 : (Forall (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (u : (Forall (n : Nat) -> S (F n))) (l : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t))) -> S h)) => a5 k c h (u S a1 a2 a3 a4 a5 a6)) ;
+Schema plane_limit (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (u : (Forall (n : Nat) -> IsPlaneFunction E (F n))) (l : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t))) : IsPlaneFunction E h :=
+  (fn (S : (Pi (h : PlaneFun) -> prop))
+    (a1 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k s))) (a2 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) -> S (fn (s t : Real) => k t))) (a3 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t +_R (q s) t))) (a4 : (Forall (h q : PlaneFun) (u : S h) (v : S q) -> S (fn (s t : Real) => (h s) t *_R (q s) t))) (a5 : (Forall (k : RealFun) (c : IsBoundedContinuous E k) (h : PlaneFun) (u : S h) -> S (fn (s t : Real) => k ((h s) t)))) (a6 : (Forall (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (u : (Forall (n : Nat) -> S (F n))) (l : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t))) -> S h)) => a6 F h (fn (n : Nat) => u n S a1 a2 a3 a4 a5 a6) l) ;
+# See the head of the file.
+Schema line_in_first (k : RealFun) (hk : IsBorelFunction E k) : IsPlaneFunction E (fn (s t : Real) => k s) :=
+  (borel_induction E (fn (k : RealFun) => IsPlaneFunction E (fn (s t : Real) => k s)) k hk (fn (k : RealFun) (c : IsBoundedContinuous E k) => plane_first E k c)
+    (fn (F : (Pi (n : Nat) -> RealFun)) (k : RealFun) (b : (Forall (n : Nat) -> IsPlaneFunction E (fn (s t : Real) => (F n) s))) (l : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (F n) r) (k r))) =>
+      plane_limit E (fn (n : Nat) => (fn (s t : Real) => (F n) s)) (fn (s t : Real) => k s) b (fn (s t : Real) => l s))) ;
+Schema line_in_second (k : RealFun) (hk : IsBorelFunction E k) : IsPlaneFunction E (fn (s t : Real) => k t) :=
+  (borel_induction E (fn (k : RealFun) => IsPlaneFunction E (fn (s t : Real) => k t)) k hk (fn (k : RealFun) (c : IsBoundedContinuous E k) => plane_second E k c)
+    (fn (F : (Pi (n : Nat) -> RealFun)) (k : RealFun) (b : (Forall (n : Nat) -> IsPlaneFunction E (fn (s t : Real) => (F n) t))) (l : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (F n) r) (k r))) =>
+      plane_limit E (fn (n : Nat) => (fn (s t : Real) => (F n) t)) (fn (s t : Real) => k t) b (fn (s t : Real) => l t))) ;
+Schema borel_of_plane (k : RealFun) (hk : IsBorelFunction E k) (h : PlaneFun) (u : IsPlaneFunction E h) : IsPlaneFunction E (fn (s t : Real) => k ((h s) t)) :=
+  (borel_induction E (fn (k : RealFun) => IsPlaneFunction E (fn (s t : Real) => k ((h s) t))) k hk (fn (k : RealFun) (c : IsBoundedContinuous E k) => plane_continuous_of E k c h u)
+    (fn (F : (Pi (n : Nat) -> RealFun)) (k : RealFun) (b : (Forall (n : Nat) -> IsPlaneFunction E (fn (s t : Real) => (F n) ((h s) t)))) (l : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (F n) r) (k r))) =>
+      plane_limit E (fn (n : Nat) => (fn (s t : Real) => (F n) ((h s) t))) (fn (s t : Real) => k ((h s) t)) b (fn (s t : Real) => l ((h s) t)))) ;
+# See the head of the file.
+# Example: h(s, t) = 1 for s < t and 0 elsewhere, with m = 1.
+# Counterexample: h(s, t) = s + t, for each m.
+abbrevFm IsBoundedPlane (h : PlaneFun) (m : Real) := Both (IsPlaneFunction E h) (Forall (s t : Real) -> fabs Reals ((h s) t) <=_R m) ;
+Schema bounded_plane_same (h q : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) (e : (Forall (s t : Real) -> (h s) t =_R (q s) t)) : IsBoundedPlane E q m :=
+  (both (IsPlaneFunction E q) (Forall (s t : Real) -> fabs Reals ((q s) t) <=_R m)
+    (plane_limit E (fn (n : Nat) => h) q (fn (n : Nat) => fst hh) (fn (s t : Real) => transport Real (z. TendsTo Reals (fn (n : Nat) => (h s) t) z) ((h s) t) ((q s) t) (e s t) (tends_constant Reals ((h s) t))))
+    (fn (s t : Real) => transport Real (z. fabs Reals z <=_R m) ((h s) t) ((q s) t) (e s t) ((snd hh) s t))) ;
+Schema bounded_plane_sum (h q : PlaneFun) (m n : Real) (hh : IsBoundedPlane E h m) (hq : IsBoundedPlane E q n) : IsBoundedPlane E (fn (s t : Real) => (h s) t +_R (q s) t) (m +_R n) :=
+  (both (IsPlaneFunction E (fn (s t : Real) => (h s) t +_R (q s) t)) (Forall (s t : Real) -> fabs Reals ((h s) t +_R (q s) t) <=_R m +_R n) (plane_sum E h q (fst hh) (fst hq))
+    (fn (s t : Real) => fle_trans Reals (fabs Reals ((h s) t +_R (q s) t)) (fabs Reals ((h s) t) +_R fabs Reals ((q s) t)) (m +_R n) (fabs_triangle Reals ((h s) t) ((q s) t)) (fle_add_both Reals (fabs Reals ((h s) t)) m (fabs Reals ((q s) t)) n ((snd hh) s t) ((snd hq) s t)))) ;
+Schema bounded_plane_product (h q : PlaneFun) (m n : Real) (hh : IsBoundedPlane E h m) (hq : IsBoundedPlane E q n) : IsBoundedPlane E (fn (s t : Real) => (h s) t *_R (q s) t) (m *_R n) :=
+  (both (IsPlaneFunction E (fn (s t : Real) => (h s) t *_R (q s) t)) (Forall (s t : Real) -> fabs Reals ((h s) t *_R (q s) t) <=_R m *_R n) (plane_product E h q (fst hh) (fst hq))
+    (fn (s t : Real) => fle_eq Reals (fabs Reals ((h s) t) *_R fabs Reals ((q s) t)) (fabs Reals ((h s) t *_R (q s) t)) (m *_R n) (m *_R n) (eq_sym Real (fabs Reals ((h s) t *_R (q s) t)) (fabs Reals ((h s) t) *_R fabs Reals ((q s) t)) (fabs_mul Reals ((h s) t) ((q s) t))) (refl (m *_R n))
+      (fmul_le_both Reals (fabs Reals ((h s) t)) m (fabs Reals ((q s) t)) n (fabs_nonneg Reals ((h s) t)) ((snd hh) s t) (fabs_nonneg Reals ((q s) t)) ((snd hq) s t)))) ;
+
+Schema plane_constant (r : Real) : IsBoundedPlane E (fn (s t : Real) => r) (fabs Reals r) :=
+  (both (IsPlaneFunction E (fn (s t : Real) => r)) (Forall (s t : Real) -> fabs Reals r <=_R fabs Reals r) (plane_first E (fn (s : Real) => r) (bounded_continuous_constant E r)) (fn (s t : Real) => fle_refl Reals (fabs Reals r))) ;
+
+# ---- the properties of a calculus ----
+# See the head of the file.
+# Example: E = C and (Psi h) x = h(2, 3) x.
+# Counterexample: the same with 2 h(2, 3) x, as Psi 1 is not 1.
+abbrevFm PlaneOperations (Psi : PlaneAssign) :=
+  (Both (Both (Forall (h q : PlaneFun) (m n : Real) (hh : IsBoundedPlane E h m) (hq : IsBoundedPlane E q n) (x : Vec) -> (Psi (fn (s t : Real) => (h s) t +_R (q s) t)) x = (Psi h) x + (Psi q) x)
+    (Forall (h : PlaneFun) (m b : Real) (hh : IsBoundedPlane E h m) (x : Vec) -> (Psi (fn (s t : Real) => b *_R (h s) t)) x = complex b \Scaling (Psi h) x))
+    (Both (Forall (h q : PlaneFun) (m n : Real) (hh : IsBoundedPlane E h m) (hq : IsBoundedPlane E q n) (x : Vec) -> (Psi (fn (s t : Real) => (h s) t *_R (q s) t)) x = (Psi h) ((Psi q) x))
+    (Both (Forall (x : Vec) -> (Psi (fn (s t : Real) => 1_R)) x = x)
+    (Forall (h : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) -> SymmetricOperator E (Psi h))))) ;
+# See the head of the file.
+# Example: the one of PlaneOperations.
+# Counterexample: E = C and (Psi h) x = 2 h(2, 3) x.
+abbrevFm PlaneBounds (Psi : PlaneAssign) := (Forall (h : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) (x : Vec) -> sqnorm ((Psi h) x) <=_R m *_R m *_R sqnorm x) ;
+# See the head of the file.
+# Example: the one of PlaneOperations.
+# Counterexample: E = C and (Psi h) x = L(h) x, where L(h) is the limit of h(s, 0) for large s if there is one: h(n)(s, t) = max(-1, min(1, s - n)) tends to -1.
+abbrevFm PlaneLimits (Psi : PlaneAssign) :=
+  (Forall (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (m : Real) (hF : (Forall (n : Nat) -> IsBoundedPlane E (F n) m)) (l : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t)))
+    (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E ((Psi (F n)) x) ((Psi h) x) <=_R e)) ;
+Schema plane_same (Psi : PlaneAssign) (l : PlaneLimits E Psi) (h q : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) (e : (Forall (s t : Real) -> (h s) t =_R (q s) t)) (x : Vec) : (Psi h) x = (Psi q) x :=
+  (dsq_definite E ((Psi h) x) ((Psi q) x) (fzero_of_small Reals (dsq E ((Psi h) x) ((Psi q) x)) (square_nonneg E (vsub E ((Psi h) x) ((Psi q) x))) (e'. e0.
+    eventually_true (dsq E ((Psi h) x) ((Psi q) x) <=_R e') (l (fn (n : Nat) => h) q m (fn (n : Nat) => hh) (fn (s t : Real) => transport Real (z. TendsTo Reals (fn (n : Nat) => (h s) t) z) ((h s) t) ((q s) t) (e s t) (tends_constant Reals ((h s) t))) x e' e0)))) ;
+# See the head of the file.
+# Example: E = C, (Psi h) x = h(2, 3) x, (PA k) x = k(2) x and (PB k) x = k(3) x.
+# Counterexample: the same with PA and PB exchanged.
+abbrevFm HasPlaneCoordinates (PA PB : Assign) (Psi : PlaneAssign) := Both (Forall (k : RealFun) (m : Real) (hk : IsBoundedBorel E k m) (x : Vec) -> (Psi (fn (s t : Real) => k s)) x = (PA k) x) (Forall (k : RealFun) (m : Real) (hk : IsBoundedBorel E k m) (x : Vec) -> (Psi (fn (s t : Real) => k t)) x = (PB k) x) ;
+# See the head of the file.
+# Example: the one of HasPlaneCoordinates.
+# Counterexample: the one of HasPlaneCoordinates.
+abbrevFm IsPlaneCalculus (PA PB : Assign) (Psi : PlaneAssign) := Both (Both (PlaneOperations E Psi) (PlaneBounds E Psi)) (Both (PlaneLimits E Psi) (HasPlaneCoordinates E PA PB Psi)) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let RealFun := (Pi (r : Real) -> Real) ;
+Schema tends_through (k : RealFun) (c : IsBoundedContinuous E k) (v : (Pi (n : Nat) -> Real)) (a : Real) (l : TendsTo Reals v a) : TendsTo Reals (fn (n : Nat) => k (v n)) (k a) :=
+  (fn (e : Real) (e0 : pos E e) =>
+    proof
+      let m := (fabs Reals a)
+      obtain (d : Real) where hd by (fst c) m e e0
+      have i : IsWithinOne Reals m a by inside_one_more Reals a m (fle_refl Reals m)
+      have p : (Forall (y : Real) (p : fabs Reals (y -_R a) <=_R d) (q : fabs Reals (y -_R a) <=_R 1_R) -> fabs Reals (k y -_R k a) <=_R e) by (fn (y : Real) (p : fabs Reals (y -_R a) <=_R d) (q : fabs Reals (y -_R a) <=_R 1_R) =>
+        (snd hd) y a (near_is_within Reals y a q) i (fle_trans Reals (y -_R a) (fabs Reals (y -_R a)) d (fle_abs Reals (y -_R a)) p)
+          (fle_eq Reals (-_R (y -_R a)) (a -_R y) d d (flipped_difference Reals y a) (refl d) (fle_trans Reals (-_R (y -_R a)) (fabs Reals (y -_R a)) d (fneg_le_abs Reals (y -_R a)) p)))
+      show Eventually (n. fabs Reals (k (v n) -_R k a) <=_R e) by eventually_map (n. Both (fabs Reals (v n -_R a) <=_R d) (fabs Reals (v n -_R a) <=_R 1_R)) (n. fabs Reals (k (v n) -_R k a) <=_R e) (n. w. p (v n) (fst w) (snd w))
+        (eventually_both (n. fabs Reals (v n -_R a) <=_R d) (n. fabs Reals (v n -_R a) <=_R 1_R) (l d (fst hd)) (l 1_R (fzero_lt_one Reals)))
+    qed) ;
+Schema continuous_of_borel (k : RealFun) (c : IsBoundedContinuous E k) (h : RealFun) (hh : IsBorelFunction E h) : IsBorelFunction E (fn (r : Real) => k (h r)) :=
+  (borel_induction E (fn (h : RealFun) => IsBorelFunction E (fn (r : Real) => k (h r))) h hh (fn (h : RealFun) (kh : IsBoundedContinuous E h) => continuous_is_borel E (afterFunction E h k) (continuous_after_function E h kh k c))
+    (fn (F : (Pi (n : Nat) -> RealFun)) (h : RealFun) (b : (Forall (n : Nat) -> IsBorelFunction E (fn (r : Real) => k ((F n) r)))) (l : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (F n) r) (h r))) =>
+      limit_is_borel E (fn (n : Nat) => (fn (r : Real) => k ((F n) r))) (fn (r : Real) => k (h r)) b (fn (r : Real) => tends_through E k c (fn (n : Nat) => (F n) r) (h r) (l r)))) ;
+End ;
+
+Section (E : InnerProductSpace) (Phi : (Pi (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (f g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let PlaneFun := (Pi (s t : Real) -> Real) ;
+let Assign := (Pi (g : RealFun) -> Op) ;
+let PlaneAssign := (Pi (h : PlaneFun) -> Op) ;
+# See the head of the file.
+# Example: f(r) = cos r and g(r) = sin r: h -> Phi (r -> h(cos r, sin r)).
+abbrevTerm curveCalculus : PlaneAssign := (fn (h : PlaneFun) => Phi (fn (r : Real) => (h (f r)) (g r))) ;
+let Psi := (curveCalculus E Phi f g) ;
+Section (kf : IsBoundedContinuous E f) (kg : IsBoundedContinuous E g) ;
+Schema curve_borel (h : PlaneFun) (u : IsPlaneFunction E h) : IsBorelFunction E (fn (r : Real) => (h (f r)) (g r)) :=
+  (u (fn (h : PlaneFun) => IsBorelFunction E (fn (r : Real) => (h (f r)) (g r)))
+    (fn (k : RealFun) (c : IsBoundedContinuous E k) => continuous_is_borel E (afterFunction E f k) (continuous_after_function E f kf k c))
+    (fn (k : RealFun) (c : IsBoundedContinuous E k) => continuous_is_borel E (afterFunction E g k) (continuous_after_function E g kg k c))
+    (fn (h q : PlaneFun) (u : IsBorelFunction E (fn (r : Real) => (h (f r)) (g r))) (v : IsBorelFunction E (fn (r : Real) => (q (f r)) (g r))) => borel_sum E (fn (r : Real) => (h (f r)) (g r)) (fn (r : Real) => (q (f r)) (g r)) u v)
+    (fn (h q : PlaneFun) (u : IsBorelFunction E (fn (r : Real) => (h (f r)) (g r))) (v : IsBorelFunction E (fn (r : Real) => (q (f r)) (g r))) => borel_product E (fn (r : Real) => (h (f r)) (g r)) (fn (r : Real) => (q (f r)) (g r)) u v)
+    (fn (k : RealFun) (c : IsBoundedContinuous E k) (h : PlaneFun) (u : IsBorelFunction E (fn (r : Real) => (h (f r)) (g r))) => continuous_of_borel E k c (fn (r : Real) => (h (f r)) (g r)) u)
+    (fn (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (u : (Forall (n : Nat) -> IsBorelFunction E (fn (r : Real) => ((F n) (f r)) (g r)))) (l : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t))) =>
+      limit_is_borel E (fn (n : Nat) => (fn (r : Real) => ((F n) (f r)) (g r))) (fn (r : Real) => (h (f r)) (g r)) u (fn (r : Real) => l (f r) (g r)))) ;
+Schema curve_bounded (h : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) : IsBoundedBorel E (fn (r : Real) => (h (f r)) (g r)) m :=
+  (both (IsBorelFunction E (fn (r : Real) => (h (f r)) (g r))) (Forall (r : Real) -> fabs Reals ((h (f r)) (g r)) <=_R m) (curve_borel E Phi f g kf kg h (fst hh)) (fn (r : Real) => (snd hh) (f r) (g r))) ;
+let up h m hh := (curve_bounded E Phi f g kf kg h m hh) ;
+let on h := (fn (r : Real) => (h (f r)) (g r)) ;
+Section (o : RespectsOperations E Phi) (b : KeepsBounds E Phi) (l : KeepsPointLimits E Phi) ;
+Schema curve_operations : PlaneOperations E Psi :=
+  (both (Both (Forall (h q : PlaneFun) (m n : Real) (hh : IsBoundedPlane E h m) (hq : IsBoundedPlane E q n) (x : Vec) -> (Psi (fn (s t : Real) => (h s) t +_R (q s) t)) x = (Psi h) x + (Psi q) x) (Forall (h : PlaneFun) (m b : Real) (hh : IsBoundedPlane E h m) (x : Vec) -> (Psi (fn (s t : Real) => b *_R (h s) t)) x = complex b \Scaling (Psi h) x)) (Both (Forall (h q : PlaneFun) (m n : Real) (hh : IsBoundedPlane E h m) (hq : IsBoundedPlane E q n) (x : Vec) -> (Psi (fn (s t : Real) => (h s) t *_R (q s) t)) x = (Psi h) ((Psi q) x)) (Both (Forall (x : Vec) -> (Psi (fn (s t : Real) => 1_R)) x = x) (Forall (h : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) -> SymmetricOperator E (Psi h)))) 
+    (both (Forall (h q : PlaneFun) (m n : Real) (hh : IsBoundedPlane E h m) (hq : IsBoundedPlane E q n) (x : Vec) -> (Psi (fn (s t : Real) => (h s) t +_R (q s) t)) x = (Psi h) x + (Psi q) x) (Forall (h : PlaneFun) (m b : Real) (hh : IsBoundedPlane E h m) (x : Vec) -> (Psi (fn (s t : Real) => b *_R (h s) t)) x = complex b \Scaling (Psi h) x) 
+      (fn (h q : PlaneFun) (m n : Real) (hh : IsBoundedPlane E h m) (hq : IsBoundedPlane E q n) (x : Vec) => (fst (fst o)) (on h) (on q) m n (up h m hh) (up q n hq) x) 
+      (fn (h : PlaneFun) (m b : Real) (hh : IsBoundedPlane E h m) (x : Vec) => (snd (fst o)) (on h) m b (up h m hh) x)) 
+    (both (Forall (h q : PlaneFun) (m n : Real) (hh : IsBoundedPlane E h m) (hq : IsBoundedPlane E q n) (x : Vec) -> (Psi (fn (s t : Real) => (h s) t *_R (q s) t)) x = (Psi h) ((Psi q) x)) (Both (Forall (x : Vec) -> (Psi (fn (s t : Real) => 1_R)) x = x) (Forall (h : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) -> SymmetricOperator E (Psi h))) 
+      (fn (h q : PlaneFun) (m n : Real) (hh : IsBoundedPlane E h m) (hq : IsBoundedPlane E q n) (x : Vec) => (fst (snd o)) (on h) (on q) m n (up h m hh) (up q n hq) x) (both (Forall (x : Vec) -> (Psi (fn (s t : Real) => 1_R)) x = x) (Forall (h : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) -> SymmetricOperator E (Psi h)) (fst (snd (snd o))) 
+      (fn (h : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) => (snd (snd (snd o))) (on h) m (up h m hh))))) ;
+Schema curve_bounds : PlaneBounds E Psi := (fn (h : PlaneFun) (m : Real) (hh : IsBoundedPlane E h m) (x : Vec) => b (on h) m (up h m hh) x) ;
+Schema curve_point_limits : PlaneLimits E Psi :=
+  (fn (F : (Pi (n : Nat) -> PlaneFun)) (h : PlaneFun) (m : Real) (hF : (Forall (n : Nat) -> IsBoundedPlane E (F n) m)) (w : (Forall (s t : Real) -> TendsTo Reals (fn (n : Nat) => ((F n) s) t) ((h s) t))) (x : Vec) (e : Real) (e0 : pos E e) =>
+    l (fn (n : Nat) => on (F n)) (on h) m (fn (n : Nat) => up (F n) m (hF n)) (fn (r : Real) => w (f r) (g r)) x e e0) ;
+# See the head of the file.
+Schema curve_is_plane_calculus : IsPlaneCalculus E (pulledCalculus E f Phi) (pulledCalculus E g Phi) Psi :=
+  (both (Both (PlaneOperations E Psi) (PlaneBounds E Psi)) (Both (PlaneLimits E Psi) (HasPlaneCoordinates E (pulledCalculus E f Phi) (pulledCalculus E g Phi) Psi)) (both (PlaneOperations E Psi) (PlaneBounds E Psi) (curve_operations E Phi f g kf kg o b l) (curve_bounds E Phi f g kf kg o b l))
+    (both (PlaneLimits E Psi) (HasPlaneCoordinates E (pulledCalculus E f Phi) (pulledCalculus E g Phi) Psi) (curve_point_limits E Phi f g kf kg o b l)
+      (both (Forall (k : RealFun) (m : Real) (hk : IsBoundedBorel E k m) (x : Vec) -> (Psi (fn (s t : Real) => k s)) x = ((pulledCalculus E f Phi) k) x) (Forall (k : RealFun) (m : Real) (hk : IsBoundedBorel E k m) (x : Vec) -> (Psi (fn (s t : Real) => k t)) x = ((pulledCalculus E g Phi) k) x)
+        (fn (k : RealFun) (m : Real) (hk : IsBoundedBorel E k m) (x : Vec) => refl ((Psi (fn (s t : Real) => k s)) x)) (fn (k : RealFun) (m : Real) (hk : IsBoundedBorel E k m) (x : Vec) => refl ((Psi (fn (s t : Real) => k t)) x))))) ;
+End ;
+End ;
+End ;

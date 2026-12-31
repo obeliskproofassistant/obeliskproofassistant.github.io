@@ -1,0 +1,46 @@
+# texts/functional_analysis/generating_sequence.obt
+# In a Hilbert space with a dense sequence, countably many vectors psi(n) generate the space for an algebra of operators, and their parts are orthogonal.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Lemma 1.24.
+#
+# How to read the names (Alg is an algebra of operators with adjoints, Q psi the projection onto the closed part that psi generates: cyclic_parts.obt):
+#   psi(n)                   generatorAt of splitting_sequence.obt, made of a dense sequence x(n)
+# Proved:
+# - images_orthogonal: S psi(n) and S' psi(m) are orthogonal for m > n and S, S' in Alg;
+# - images_generate: only the vector 0 is orthogonal to all S psi(n).
+use "cyclic_parts.obt";
+
+Section (E : InnerProductSpace) (Alg : (Pi (T : Operator E) -> prop)) (o : IsOperatorAlgebra E Alg) (Q : (Pi (psi : (el (vectors E))) -> Operator E)) (q : IsCyclicProjection E Alg Q) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+Schema image_fixed (psi : Vec) (S : Op) (a : Alg S) : (Q psi) (S psi) = S psi := (cyclic_projection_fixes E Alg o Q q psi (S psi) (orbit_in_part E Alg psi (S psi) (orbit_intro E Alg psi S a))) ;
+Schema missed_by_projection (psi y : Vec) (h : (Forall (S : Op) (a : Alg S) -> inner y (S psi) =_C 0_C)) : (Q psi) y = 0 :=
+  proof
+    have k : (PerpOf E (orbitOf E Alg psi)) y by (fn (t : Vec) (m : (orbitOf E Alg psi) t) => exists_elim (S. s. transport Vec (t. inner y t =_C 0_C) (S psi) t (snd s) (h S (fst s))) m)
+    show (Q psi) y = 0 by equal_from_products E ((Q psi) y) 0 (fn (z : Vec) => eq_trans Complex (inner ((Q psi) y) z) (inner y ((Q psi) z)) (inner 0 z) ((cyclic_projection_symmetric E Alg o Q q psi) y z)
+      (eq_trans Complex (inner y ((Q psi) z)) 0_C (inner 0 z) (turned_orthogonal E ((Q psi) z) y (((fst (q psi z)) y) k)) (eq_sym Complex (inner 0 z) 0_C (turned_orthogonal E z 0 (right_nothing E z)))))
+  qed ;
+Section (x : (Pi (n : Nat) -> Vec)) ;
+let g := (cyclic_generates E Alg o Q q) ;
+let C' := (fn (T : Op) => CommutesWithAll E Alg T) ;
+# See the head of the file.
+abbrevTerm generatorsOf (n : Nat) : Vec := generatorAt E Q C' g x n ;
+let psi n := (generatorsOf E Alg o Q q x n) ;
+let N n := (partAt E Q C' g x n) ;
+# See the head of the file.
+Schema images_orthogonal (n k : Nat) (S S' : Op) (a : Alg S) (b : Alg S') : inner (S (psi n)) (S' (psi (nadd (succ n) k))) =_C 0_C :=
+  proof
+    let m := (nadd (succ n) k)
+    let y := (S (psi n))
+    let z := (S' (psi m))
+    have h1 : (N n) y = y by image_fixed E Alg o Q q (psi n) S a
+    have h2 : (N m) z = z by image_fixed E Alg o Q q (psi m) S' b
+    have h3 : (N m) y = 0 by eq_trans Vec ((N m) y) ((N m) ((N n) y)) 0 (eq_map Vec Vec (t. (N m) t) y ((N n) y) (eq_sym Vec ((N n) y) y h1)) (later_part_orthogonal E Q C' g x n k y)
+    show inner y z =_C 0_C by eq_trans Complex (inner y z) (inner y ((N m) z)) 0_C (eq_map Vec Complex (t. inner y t) z ((N m) z) (eq_sym Vec ((N m) z) z h2))
+      (eq_trans Complex (inner y ((N m) z)) (inner ((N m) y) z) 0_C (eq_sym Complex (inner ((N m) y) z) (inner y ((N m) z)) ((cyclic_projection_symmetric E Alg o Q q (psi m)) y z))
+        (eq_trans Complex (inner ((N m) y) z) (inner 0 z) 0_C (eq_map Vec Complex (t. inner t z) ((N m) y) 0 h3) (turned_orthogonal E z 0 (right_nothing E z))))
+  qed ;
+# See the head of the file.
+Schema images_generate (d : IsDense E (fn (y : Vec) => (Exists (n : Nat) * y = x n))) (y : Vec) (h : (Forall (n : Nat) (S : Op) (a : Alg S) -> inner y (S (psi n)) =_C 0_C)) : y = 0 :=
+  (parts_reach_all E Q C' g x d y (fn (n : Nat) => missed_by_projection E Alg o Q q (psi n) y (fn (S : Op) (a : Alg S) => h n S a))) ;
+End ;
+End ;

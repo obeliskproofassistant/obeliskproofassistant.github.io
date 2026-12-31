@@ -1,0 +1,138 @@
+# texts/schroedinger/kernel_vectors.obt
+# The vectors that are the rows of the kernel of e^(-t(A + V)), in a real inner product space E with a cone D. From chapter 3 of the author's thesis on
+# Schroedinger operators (#19), with another proof than there.
+#
+#   cone_norm             |u| <= |w| if w - u and w + u are in the cone
+#   kernel_steps_near     |T(t - s') r(s') - T(t - s) r(s)| <= s c(t) for 0 < s' <= s <= t
+#   kernel_vector_exists  so T(t - s) r(s) has a limit k(t) for s -> 0
+#   kernel_vector_unique, kernel_vector_moved    k(t) is determined by the rate, and T(h) k(t) = k(h + t)
+#   kernel_vector_above, kernel_vector_below     d(t) r(t) <= k(t) <= (1/d(t)) r(t)
+#
+# P and T are semigroups with d(t) P(t) x <= T(t) x <= (1/d(t)) P(t) x for x in D, d(t) = e^(-Mt), where y <= z means that z - y is in D. r(s) for s > 0 are
+# vectors in D with P(h) r(s) = r(h + s). In the application P(t) = e^(tL) for the Laplacian L, r(s) is the function p_s(x - .) of Gauss for a point x, which
+# has no limit for s -> 0, and k(t) is the row k(t, x, .) of the kernel of T(t).
+# [WHY] The thesis sums the Dyson series of kernels, with an integral over s and z in each term. Here the two-sided bounds show that T(t - s) r(s) converges, so
+# no function of s has to be integrated.
+use "semigroup_bounds.obt";
+use "resolvent_domain.obt";
+use "../functional_analysis/real_form.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (D : (Pi (x : (el (vecs E))) -> prop)) (kD : IsClosedCone K E D)
+    (pos : (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> fle K (rzero (ring K)) (g x y))) ;
+open normed_signs K ;
+Schema form_square_gap (w u : Vec E) : g (w -_E u) (w +_E u) = |w|_E * |w|_E - |u|_E * |u|_E :=
+  (calc g (w -_E u) (w +_E u) = g (w -_E u) w + g (w -_E u) u by (form_right_sum K E (x. y. g x y) ig (w -_E u) w u)
+    = (g w w - g u w) + g (w -_E u) u by (form_left_gap K E (x. y. g x y) ig w u w)
+    = (g w w - g u w) + (g w u - g u u) by (form_left_gap K E (x. y. g x y) ig w u u)
+    = (g w w - g u w) + (g u w - g u u) by ((fst ig) w u)
+    = g w w - g u u by algebra
+    = |w|_E * |w|_E - g u u by (form_self K E (x. y. g x y) ig w) = |w|_E * |w|_E - |u|_E * |u|_E by (form_self K E (x. y. g x y) ig u)) ;
+Schema cone_norm (w u : Vec E) (a : D (w -_E u)) (b : D (w +_E u)) : |u|_E <= |w|_E :=
+  (fle_of_square_le K (|u|_E) (|w|_E) (norm_nonneg K E w) (fle_of_sub K (|u|_E * |u|_E) (|w|_E * |w|_E)
+    (transport Scalar (z. 0 <= z) (g (w -_E u) (w +_E u)) (|w|_E * |w|_E - |u|_E * |u|_E) (form_square_gap K E (x. y. g x y) ig D kD pos w u) (pos (w -_E u) (w +_E u) a b)))) ;
+Schema cone_norm_below (x y : Vec E) (a : D x) (b : D (y -_E x)) : |x|_E <= |y|_E :=
+  (cone_norm K E (x. y. g x y) ig D kD pos y x b (transport (Vec E) (z. D z) ((y -_E x) +_E (x +_E x)) (y +_E x) (calc (y -_E x) +_E (x +_E x) =_E y +_E x by algebra)
+    (cone_sum K E D kD (y -_E x) (x +_E x) b (cone_sum K E D kD x x a a)))) ;
+End ;
+
+Section (K : OrderedField) (M : (rel (ring K))) (M0 : fle K (rzero (ring K)) M) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M d) ;
+open normed_signs K ;
+Schema growth_times_decay (h : Scalar) (h0 : 0 <= h) : inv (d h) * d h = 1 := (finv_left K (d h) (fpos_ne_zero K (d h) (fst ((fst (snd i)) h h0)))) ;
+Schema excess_letters (a b : Scalar) (e : a * b = 1) : a * ((1 - b) * (1 - b)) = (a - 1) + (b - 1) :=
+  (eq_trans Scalar (a * ((1 - b) * (1 - b))) (a - ((1 + 1) * (a * b)) + (a * b) * b) ((a - 1) + (b - 1)) (calc a * ((1 - b) * (1 - b)) = a - ((1 + 1) * (a * b)) + (a * b) * b by algebra)
+    (eq_trans Scalar (a - ((1 + 1) * (a * b)) + (a * b) * b) (a - ((1 + 1) * 1) + 1 * b) ((a - 1) + (b - 1)) (eq_map Scalar Scalar (z. a - ((1 + 1) * z) + z * b) (a * b) 1 e) (calc a - ((1 + 1) * 1) + 1 * b = (a - 1) + (b - 1) by algebra))) ;
+# 0 <= (e^(Mh) - 1) + (e^(-Mh) - 1)
+Schema excess_nonneg (h : Scalar) (h0 : 0 <= h) : 0 <= (inv (d h) - 1) + (d h - 1) :=
+  (transport Scalar (z. 0 <= z) (inv (d h) * ((1 - d h) * (1 - d h))) ((inv (d h) - 1) + (d h - 1)) (excess_letters K M M0 d i (inv (d h)) (d h) (growth_times_decay K M M0 d i h h0))
+    (fmul_nonneg K (inv (d h)) ((1 - d h) * (1 - d h)) (fst (growth_positive K M d i h h0)) (fsquare_nonneg K (1 - d h)))) ;
+Schema growth_excess_nonneg (h : Scalar) (h0 : 0 <= h) : 0 <= inv (d h) - 1 := (fsub_nonneg K 1 (inv (d h)) (growth_at_least_one K M d i h h0)) ;
+Schema loss_below (h : Scalar) (h0 : 0 <= h) : 1 - d h <= h * M :=
+  (fle_trans K (1 - d h) (|d h - 1|) (h * M) (fle_eq K (-(d h - 1)) (1 - d h) (|(-(d h - 1))|) (|d h - 1|) (calc (-(d h - 1)) = 1 - d h by algebra) (fabs_neg K (d h - 1)) (fle_abs K (-(d h - 1)))) ((fst (snd (snd i))) h h0)) ;
+# e^(Mh) - 1 <= e^(Mt) (s M) for h <= s and h <= t
+Schema growth_excess_below (h s t : Scalar) (h0 : 0 <= h) (hs : h <= s) (ht : h <= t) : inv (d h) - 1 <= inv (d t) * (s * M) :=
+  (fle_eq K (inv (d h) * (1 - d h)) (inv (d h) - 1) (inv (d t) * (s * M)) (inv (d t) * (s * M))
+    (calc inv (d h) * (1 - d h) = inv (d h) - inv (d h) * d h by algebra = inv (d h) - 1 by (growth_times_decay K M M0 d i h h0)) (refl (inv (d t) * (s * M)))
+    (fle_trans K (inv (d h) * (1 - d h)) (inv (d h) * (s * M)) (inv (d t) * (s * M))
+      (fmul_le K (1 - d h) (s * M) (inv (d h)) (fst (growth_positive K M d i h h0)) (fle_trans K (1 - d h) (h * M) (s * M) (loss_below K M M0 d i h h0) (fmul_le_right K h s M M0 hs)))
+      (fmul_le_right K (inv (d h)) (inv (d t)) (s * M) (fmul_nonneg K s M (fle_trans K 0 h s h0 hs) M0) (growth_below K M d i t h h0 ht)))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (D : (Pi (x : (el (vecs E))) -> prop)) (kD : IsClosedCone K E D)
+    (pos : (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> fle K (rzero (ring K)) (g x y)))
+    (M : (rel (ring K))) (M0 : fle K (rzero (ring K)) M) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M d) (P T : TimeFamily K E) (lT : FamilyLinear K E T) (sT : IsSemigroup K E T)
+    (kT : (Forall (t : (rel (ring K))) (t0 : fle K (rzero (ring K)) t) -> KeepsCone K E D (T t))) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E)))) (rD : (Forall (s : (rel (ring K))) (s0 : flt K (rzero (ring K)) s) -> D (rho s)))
+    (sem : (Forall (h s : (rel (ring K))) (h0 : fle K (rzero (ring K)) h) (s0 : flt K (rzero (ring K)) s) -> (Id (el (vecs E)) ((P h) (rho s)) (rho (radd (ring K) h s)))))
+    (lo : (Forall (t : (rel (ring K))) (t0 : fle K (rzero (ring K)) t) (x : (el (vecs E))) (a : D x) -> D (gadd (vecs E) ((T t) x) (gneg (vecs E) (scaled E (d t) ((P t) x))))))
+    (up : (Forall (t : (rel (ring K))) (t0 : fle K (rzero (ring K)) t) (x : (el (vecs E))) (a : D x) -> D (gadd (vecs E) (scaled E (finv K (d t)) ((P t) x)) (gneg (vecs E) ((T t) x))))) ;
+open normed_signs K ;
+Section (h s : Scalar) (h0 : 0 <= h) (s0 : 0 < s) ;
+let w := (rho (h + s)) ;
+let v := ((T h) (rho s)) ;
+let e := (inv (d h) - 1) ;
+Schema start_above : D (inv (d h) \Scaling_E w -_E v) := (transport (Vec E) (z. D (inv (d h) \Scaling_E z -_E v)) ((P h) (rho s)) w (sem h s h0 s0) (up h h0 (rho s) (rD s s0))) ;
+Schema start_below : D (v -_E d h \Scaling_E w) := (transport (Vec E) (z. D (v -_E d h \Scaling_E z)) ((P h) (rho s)) w (sem h s h0 s0) (lo h h0 (rho s) (rD s s0))) ;
+Schema less_one (c : Scalar) (x : Vec E) : (c - 1) \Scaling_E x =_E c \Scaling_E x -_E x :=
+  (eq_trans (Vec E) ((c - 1) \Scaling_E x) (c \Scaling_E x +_E (-1) \Scaling_E x) (c \Scaling_E x -_E x) (add_scaled K E c (-1) x) (eq_map (Vec E) (Vec E) (z. c \Scaling_E x +_E z) ((-1) \Scaling_E x) (-_E x) (scaled_minus_one K E x))) ;
+Schema first_gap_above : D (e \Scaling_E w -_E (v -_E w)) :=
+  (transport (Vec E) (z. D z) (inv (d h) \Scaling_E w -_E v) (e \Scaling_E w -_E (v -_E w))
+    (calc inv (d h) \Scaling_E w -_E v =_E (inv (d h) \Scaling_E w -_E w) -_E (v -_E w) by algebra =_E e \Scaling_E w -_E (v -_E w) by sym less_one K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up h s h0 s0 (inv (d h)) w) (start_above K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up h s h0 s0)) ;
+Schema first_gap_below : D (e \Scaling_E w +_E (v -_E w)) :=
+  (transport (Vec E) (z. D z) ((v -_E d h \Scaling_E w) +_E (e + (d h - 1)) \Scaling_E w) (e \Scaling_E w +_E (v -_E w))
+    (calc (v -_E d h \Scaling_E w) +_E (e + (d h - 1)) \Scaling_E w =_E (v -_E d h \Scaling_E w) +_E (e \Scaling_E w +_E (d h - 1) \Scaling_E w) by (add_scaled K E e (d h - 1) w)
+      =_E (v -_E d h \Scaling_E w) +_E (e \Scaling_E w +_E (d h \Scaling_E w -_E w)) by (less_one K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up h s h0 s0 (d h) w) =_E e \Scaling_E w +_E (v -_E w) by algebra)
+    (cone_sum K E D kD (v -_E d h \Scaling_E w) ((e + (d h - 1)) \Scaling_E w) (start_below K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up h s h0 s0) (cone_multiple K E D kD (e + (d h - 1)) (excess_nonneg K M M0 d i h h0) w (rD (h + s) (fadd_pos_right K h s h0 s0))))) ;
+Section (r : Scalar) (r0 : 0 <= r) ;
+let tw := ((T r) w) ;
+Schema linear_gap (x y : Vec E) : (T r) (x -_E y) =_E (T r) x -_E (T r) y := (linear_sub K E E (T r) (lT r) x y) ;
+Schema moved_gap_above : D (e \Scaling_E tw -_E ((T r) v -_E tw)) :=
+  (transport (Vec E) (z. D z) ((T r) (e \Scaling_E w -_E (v -_E w))) (e \Scaling_E tw -_E ((T r) v -_E tw))
+    (calc (T r) (e \Scaling_E w -_E (v -_E w)) =_E (T r) (e \Scaling_E w) -_E (T r) (v -_E w) by (linear_gap K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up h s h0 s0 r r0 (e \Scaling_E w) (v -_E w))
+      =_E e \Scaling_E tw -_E (T r) (v -_E w) by ((snd (lT r)) e w) =_E e \Scaling_E tw -_E ((T r) v -_E tw) by (linear_gap K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up h s h0 s0 r r0 v w)) (kT r r0 (e \Scaling_E w -_E (v -_E w)) (first_gap_above K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up h s h0 s0))) ;
+Schema moved_gap_below : D (e \Scaling_E tw +_E ((T r) v -_E tw)) :=
+  (transport (Vec E) (z. D z) ((T r) (e \Scaling_E w +_E (v -_E w))) (e \Scaling_E tw +_E ((T r) v -_E tw))
+    (calc (T r) (e \Scaling_E w +_E (v -_E w)) =_E (T r) (e \Scaling_E w) +_E (T r) (v -_E w) by ((fst (lT r)) (e \Scaling_E w) (v -_E w))
+      =_E e \Scaling_E tw +_E (T r) (v -_E w) by ((snd (lT r)) e w) =_E e \Scaling_E tw +_E ((T r) v -_E tw) by (linear_gap K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up h s h0 s0 r r0 v w)) (kT r r0 (e \Scaling_E w +_E (v -_E w)) (first_gap_below K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up h s h0 s0))) ;
+Schema moved_size : |tw|_E <= inv (d r) * |rho (r + (h + s))|_E :=
+  (fle_eq K (|tw|_E) (|tw|_E) (|inv (d r) \Scaling_E rho (r + (h + s))|_E) (inv (d r) * |rho (r + (h + s))|_E) (refl (|tw|_E))
+    (calc |inv (d r) \Scaling_E rho (r + (h + s))|_E = |inv (d r)| * |rho (r + (h + s))|_E by (norm_scaled K E (inv (d r)) (rho (r + (h + s)))) = inv (d r) * |rho (r + (h + s))|_E by (fabs_of_nonneg K (inv (d r)) (fst (growth_positive K M d i r r0))))
+    (cone_norm_below K E (x. y. g x y) ig D kD pos tw (inv (d r) \Scaling_E rho (r + (h + s))) (kT r r0 w (rD (h + s) (fadd_pos_right K h s h0 s0)))
+      (transport (Vec E) (z. D (inv (d r) \Scaling_E z -_E tw)) ((P r) w) (rho (r + (h + s))) (sem r (h + s) r0 (fadd_pos_right K h s h0 s0)) (up r r0 w (rD (h + s) (fadd_pos_right K h s h0 s0)))))) ;
+Schema one_step_near : |(T r) v -_E tw|_E <= e * (inv (d r) * |rho (r + (h + s))|_E) :=
+  (fle_trans K (|(T r) v -_E tw|_E) (|e \Scaling_E tw|_E) (e * (inv (d r) * |rho (r + (h + s))|_E)) (cone_norm K E (x. y. g x y) ig D kD pos (e \Scaling_E tw) ((T r) v -_E tw) (moved_gap_above K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up h s h0 s0 r r0) (moved_gap_below K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up h s h0 s0 r r0))
+    (multiple_below K E e (growth_excess_nonneg K M M0 d i h h0) tw (inv (d r) * |rho (r + (h + s))|_E) (moved_size K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up h s h0 s0 r r0))) ;
+End ;
+End ;
+let v t s := ((T (t - s)) (rho s)) ;
+let rate t := (M * (inv (d t) * (inv (d t) * |rho t|_E))) ;
+Schema kernel_rate_nonneg (t : Scalar) (t0 : 0 <= t) : 0 <= rate t :=
+  (fmul_nonneg K M (inv (d t) * (inv (d t) * |rho t|_E)) M0 (fmul_nonneg K (inv (d t)) (inv (d t) * |rho t|_E) (fst (growth_positive K M d i t t0)) (fmul_nonneg K (inv (d t)) (|rho t|_E) (fst (growth_positive K M d i t t0)) (norm_nonneg K E (rho t))))) ;
+Schema less_by_part (a b : Scalar) (b0 : 0 <= b) : a - b <= a := (fle_of_sub K (a - b) a (transport Scalar (z. 0 <= z) b (a - (a - b)) (calc b = a - (a - b) by algebra) b0)) ;
+Schema bounds_multiplied (a a' b b' c : Scalar) (b0 : 0 <= b) (c0 : 0 <= c) (a1 : 0 <= a') (l : a <= a') (k : b <= b') : a * (b * c) <= a' * (b' * c) :=
+  (fle_trans K (a * (b * c)) (a' * (b * c)) (a' * (b' * c)) (fmul_le_right K a a' (b * c) (fmul_nonneg K b c b0 c0) l) (fmul_le K (b * c) (b' * c) a' a1 (fmul_le_right K b b' c c0 k))) ;
+Schema kernel_steps_near (s' s t : Scalar) (p : 0 < s') (l : s' <= s) (k : s <= t) : |v t s' -_E v t s|_E <= s * rate t :=
+  ((fn (h0 : 0 <= s - s') (r0 : 0 <= t - s) (q : 0 <= s) (t0 : 0 <= t) =>
+      (fle_trans K (|v t s' -_E v t s|_E) ((inv (d (s - s')) - 1) * (inv (d (t - s)) * |rho t|_E)) (s * rate t)
+        (fle_eq K (|(T (t - s)) ((T (s - s')) (rho s')) -_E (T (t - s)) (rho ((s - s') + s'))|_E) (|v t s' -_E v t s|_E)
+          ((inv (d (s - s')) - 1) * (inv (d (t - s)) * |rho ((t - s) + ((s - s') + s'))|_E)) ((inv (d (s - s')) - 1) * (inv (d (t - s)) * |rho t|_E))
+          (eq_trans Scalar (|(T (t - s)) ((T (s - s')) (rho s')) -_E (T (t - s)) (rho ((s - s') + s'))|_E) (|v t s' -_E (T (t - s)) (rho ((s - s') + s'))|_E) (|v t s' -_E v t s|_E)
+            (eq_map (Vec E) Scalar (z. |z -_E (T (t - s)) (rho ((s - s') + s'))|_E) ((T (t - s)) ((T (s - s')) (rho s'))) (v t s')
+              (eq_trans (Vec E) ((T (t - s)) ((T (s - s')) (rho s'))) ((T ((t - s) + (s - s'))) (rho s')) (v t s') (eq_sym (Vec E) ((T ((t - s) + (s - s'))) (rho s')) ((T (t - s)) ((T (s - s')) (rho s'))) ((snd sT) (t - s) (s - s') r0 h0 (rho s')))
+                (eq_map Scalar (Vec E) (z. (T z) (rho s')) ((t - s) + (s - s')) (t - s') (calc (t - s) + (s - s') = t - s' by algebra))))
+            (eq_map Scalar Scalar (z. |v t s' -_E (T (t - s)) (rho z)|_E) ((s - s') + s') s (calc (s - s') + s' = s by algebra)))
+          (eq_map Scalar Scalar (z. (inv (d (s - s')) - 1) * (inv (d (t - s)) * |rho z|_E)) ((t - s) + ((s - s') + s')) t (calc (t - s) + ((s - s') + s') = t by algebra))
+          (one_step_near K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up (s - s') s' h0 p (t - s) r0))
+        (fle_eq K ((inv (d (s - s')) - 1) * (inv (d (t - s)) * |rho t|_E)) ((inv (d (s - s')) - 1) * (inv (d (t - s)) * |rho t|_E)) ((inv (d t) * (s * M)) * (inv (d t) * |rho t|_E)) (s * rate t)
+          (refl ((inv (d (s - s')) - 1) * (inv (d (t - s)) * |rho t|_E))) (calc (inv (d t) * (s * M)) * (inv (d t) * |rho t|_E) = s * rate t by algebra)
+          (bounds_multiplied K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up (inv (d (s - s')) - 1) (inv (d t) * (s * M)) (inv (d (t - s))) (inv (d t)) (|rho t|_E) (fst (growth_positive K M d i (t - s) r0)) (norm_nonneg K E (rho t))
+            (fmul_nonneg K (inv (d t)) (s * M) (fst (growth_positive K M d i t t0)) (fmul_nonneg K s M q M0))
+            (growth_excess_below K M M0 d i (s - s') s t h0 (less_by_part K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up s s' (fst p)) (fle_trans K (s - s') s t (less_by_part K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up s s' (fst p)) k)) (growth_below K M d i t (t - s) r0 (less_by_part K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t s q))))))
+    (fsub_nonneg K s' s l) (fsub_nonneg K s t k) (fle_trans K 0 s' s (fst p) l) (fle_trans K 0 s t (fle_trans K 0 s' s (fst p) l) k)) ;
+Schema kernel_steps_both_near (s' s c t : Scalar) (p' : 0 < s') (p : 0 < s) (l' : s' <= c) (l : s <= c) (k' : s' <= t) (k : s <= t) (t0 : 0 <= t) : |v t s' -_E v t s|_E <= c * rate t :=
+  (or_elim (s' <= s) (s <= s') (|v t s' -_E v t s|_E <= c * rate t)
+    (o. (fle_trans K (|v t s' -_E v t s|_E) (s * rate t) (c * rate t) (kernel_steps_near K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up s' s t p' o k) (fmul_le_right K s c (rate t) (kernel_rate_nonneg K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0) l)))
+    (o. (fle_trans K (|v t s' -_E v t s|_E) (s' * rate t) (c * rate t) (near_flip K E (s' * rate t) (v t s) (v t s') (kernel_steps_near K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up s s' t p o k')) (fmul_le_right K s' c (rate t) (kernel_rate_nonneg K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0) l'))) (fle_total K s' s)) ;
+# k is the limit of T(t - s) r(s) for s -> 0, with the rate s c(t)
+# Example: M = 0, d = 1 and T = P: k = r(t).
+# Counterexample: the same with k = 0, if r(t) is not 0.
+abbrevFm IsKernelVector (t : Scalar) (k : Vec E) := (Forall (s : Scalar) (s0 : 0 < s) (l : s <= t) -> |(T (t - s)) (rho s) -_E k|_E <= s * (M * (inv (d t) * (inv (d t) * |rho t|_E)))) ;
+End ;

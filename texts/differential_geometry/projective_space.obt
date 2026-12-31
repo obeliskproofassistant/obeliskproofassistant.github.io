@@ -1,0 +1,506 @@
+# The projective space of a normed space G is a manifold: Bär, Differential Geometry, Examples 1.1.11, 1.1.15 and 1.2.3 (3).
+#
+# How to read the names:
+#   F, tm, u1, iv    the scalars: a field that acts on E and G by acE and acG, as in scalar_actions.obt. F is K or the complex plane
+#   P, line          a set P with a map line from the vectors v of G other than 0 to P, as in projective_charts.obt: line v is the line through v
+#   B, Q, L, C       a frame, as in projective_frames.obt: v = B(Q v) + L(v) C. For G = F^n x F the plane of the points B(x) + C is that of the points (x, 1)
+#   formDomain m     for a form m on E the lines of the vectors v with L(v) + m(Q v) not 0. These are the domains of the charts
+#   m, sep           a sequence of forms that separates the points of E
+#   LinesOf          the lines through 0 in G as the classes of the vectors v other than 0, where v and w are equivalent if w is a multiple of v
+#
+# Main statements:
+#   charts_make_manifold  a topology that fits the charts makes the set a manifold, if any two points have a common chart, countably many charts cover it, and the model
+#                         space is Hausdorff with a countable basis
+#   lines_are_projective  LinesOf is a set of lines in the sense of projective_charts.obt
+#   projective_manifold   P has a smooth atlas, one topology that fits its charts, and with it P is a manifold with the model space E
+#   projective_space_over the lines through 0 in F^n x F are a manifold: the projective space of dimension n over F. complex_projective_space.obt has the cases of
+#                         the real and the complex numbers
+#
+# Compared with the notes: Hausdorff is proved as there, with one chart for two points. For the countable basis n + 1 charts are enough; here they are numbered by all natural
+# numbers. K is any ordered field, for example the real numbers, and F has a countable basis.
+use "projective_frames.obt";
+use "../analysis/norm_basis.obt";
+use "countable_charts.obt";
+use "../functional_analysis/classes.obt";
+
+# ---- charts that make a manifold ----
+
+Schema fitting_chart_on (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : (LargeType 0)) (c(a : A) : (Chart M E)) (O : (Sets (Sets M)))
+  (laws : (IsTopology M O))
+    (fit : (FitsCharts M O laws E A c)) (images : (Forall (a : A) -> (Open E (codomainOf (c a)))))
+    (a : A) : (ChartOn (mkTopSpace M O laws) E (domainOf (c a)) (codomainOf (c a))) :=
+      (homeomorphism_chart (mkTopSpace M O laws) E (c a) (fst (fit a)) (images a) (snd (fit a))) ;
+Schema fitting_has_chart (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : (LargeType 0)) (c(a : A) : (Chart M E)) (O : (Sets (Sets M)))
+  (laws : (IsTopology M O))
+    (fit : (FitsCharts M O laws E A c)) (images : (Forall (a : A) -> (Open E (codomainOf (c a)))))
+    (common : (CommonDomains M A (a. (domainOf (c a))))) (p : M) : (HasChart (mkTopSpace M O laws) E p) :=
+  (exists_elim (a. h. (exists_intro (U. (Exists (V : (Sets (pt E))) * (Both (U p) (ChartOn (mkTopSpace M O laws) E U V)))) (domainOf (c a))
+    (exists_intro (V. (Both ((domainOf (c a)) p) (ChartOn (mkTopSpace M O laws) E (domainOf (c a)) V))) (codomainOf (c a))
+      (both ((domainOf (c a)) p) (ChartOn (mkTopSpace M O laws) E (domainOf (c a)) (codomainOf (c a))) (fst h)
+        (fitting_chart_on irr M E A c O laws fit images a))))) ((common p) p)) ;
+Schema charts_make_manifold (irr : ProofIrrelevance) (M : (LargeType 0)) (E : TopSpace) (A : (LargeType 0)) (c(a : A) : (Chart M E)) (O : (Sets (Sets M)))
+  (laws : (IsTopology M O))
+    (fit : (FitsCharts M O laws E A c)) (images : (Forall (a : A) -> (Open E (codomainOf (c a)))))
+    (hE : (Hausdorff E)) (basis : (CountableBasis E)) (count : (CountablyCovered M A (a. (domainOf (c a)))))
+      (common : (CommonDomains M A (a. (domainOf (c a))))) : (Manifold (mkTopSpace M O laws) E) :=
+  (both (Hausdorff (mkTopSpace M O laws)) (Both (CountableBasis (mkTopSpace M O laws)) (Forall (p : M) -> (HasChart (mkTopSpace M O laws) E p)))
+    (common_charts_hausdorff irr (mkTopSpace M O laws) E hE A (a. (domainOf (c a))) (a. (codomainOf (c a)))
+      (a. (fitting_chart_on irr M E A c O laws fit images a)) (p. q. ((common p) q)))
+    (both (CountableBasis (mkTopSpace M O laws)) (Forall (p : M) -> (HasChart (mkTopSpace M O laws) E p))
+      (countable_charts_basis M O laws E A c fit basis count)
+      (fn (p : M) => (fitting_has_chart irr M E A c O laws fit images common p)))) ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema scalar_power_basis (F : NormedSpace K) (b : CountableBasis (normSpace K F)) (n : Nat) : CountableBasis (normSpace K (scalarPower K F n)) :=
+  (nat_rec (n. CountableBasis (normSpace K (scalarPower K F n))) (point_basis K F b) (n. h. product_basis K (scalarPower K F n) F h b) n) ;
+
+End ;
+
+# ---- the lines through 0, as classes ----
+
+Section (K : OrderedField) 
+  (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F))) (iv : (Pi (s : (el (vecs F))) -> (el (vecs F))))
+    (G : NormedSpace K) (acG : (Pi (t : (el (vecs F))) (x : (el (vecs G))) -> (el (vecs G)))) (T : prop) ;
+open normed_signs K ;
+
+# The vectors other than 0.
+# Example: (1, 0) in R^2.
+# Counterexample: (0, 0) in R^2.
+abbrevTerm notZero : (Predicate (Vec G)) := (fn (v : Vec G) => (Not (Id (Vec G) v 0_G))) ;
+# w is a multiple of v.
+# Example: v = (1, 2) and w = (3, 6) in R^2.
+# Counterexample: v = (1, 2) and w = (3, 5) in R^2.
+abbrevTerm sameLine : (Pi (v : Vec G) -> (Predicate (Vec G))) := (fn (v : Vec G) => (fn (w : Vec G) => (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v)))) ;
+# The set of the lines through 0 in G: the classes of the vectors other than 0.
+# Example: G = R^2: the projective line, a circle.
+abbrevTerm LinesOf : Large := (ClassesOf T (Vec G) (notZero K F tm u1 iv G acG T) (sameLine K F tm u1 iv G acG T)) ;
+# The line through v.
+# Example: (1, 2) and (3, 6) in R^2 give the same line.
+abbrevTerm lineOf (v : Vec G) : (Pi (n : (Not (Id (Vec G) v 0_G))) -> (LinesOf K F tm u1 iv G acG T)) :=
+  (fn (n : (Not (Id (Vec G) v 0_G))) => (classOf T (Vec G) (notZero K F tm u1 iv G acG T) (sameLine K F tm u1 iv G acG T) v n)) ;
+
+End ;
+
+Section (K : OrderedField) 
+  (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F))) (iv : (Pi (s : (el (vecs F))) -> (el (vecs F))))
+    (sf : IsScalarField K F tm u1 iv) (G : NormedSpace K) (acG : (Pi (t : (el (vecs F))) (x : (el (vecs G))) -> (el (vecs G))))
+    (mG : IsScalarAction K F tm u1 iv G acG) (T : prop) ;
+open normed_signs K ;
+
+Schema multiple_itself (v : Vec G) : (Exists (t : (Vec F)) * Id (Vec G) v ((acG t) v)) :=
+  (exists_intro (t. Id (Vec G) v ((acG t) v)) u1 (eq_sym (Vec G) ((acG u1) v) v (action_one K F tm u1 iv sf G acG mG v))) ;
+Schema multiple_back (v w : Vec G) (n : (Not (Id (Vec G) w 0_G))) (e : (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v))) :
+  (Exists (t : (Vec F)) * Id (Vec G) v ((acG t) w)) :=
+  (exists_elim (t. i. (exists_intro (t. Id (Vec G) v ((acG t) w)) (iv t)
+    (eq_sym (Vec G) ((acG (iv t)) w) v
+      (eq_trans (Vec G) ((acG (iv t)) w) ((acG (iv t)) ((acG t) v)) v (eq_map (Vec G) (Vec G) (z. ((acG (iv t)) z)) w ((acG t) v) i)
+        (eq_trans (Vec G) ((acG (iv t)) ((acG t) v)) ((acG (((tm (iv t)) (t)))) v) v
+          (eq_sym (Vec G) ((acG (((tm (iv t)) (t)))) v) ((acG (iv t)) ((acG t) v)) (action_product K F tm u1 iv sf G acG mG (iv t) t v))
+          (eq_trans (Vec G) ((acG (((tm (iv t)) (t)))) v) ((acG u1) v) v
+            (eq_map (Vec F) (Vec G) (z. ((acG z) v)) (((tm (iv t)) (t))) u1 (scalars_inverse_left K F tm u1 iv sf t
+              (fn (z : t =_F 0_F) => (n (eq_trans (Vec G) w ((acG t) v) 0_G i
+              (eq_trans (Vec G) ((acG t) v) ((acG 0_F) v) 0_G (eq_map (Vec F) (Vec G) (y. ((acG y) v)) t 0_F z)
+                (action_by_zero K F tm u1 iv sf G acG mG v)))))))
+            (action_one K F tm u1 iv sf G acG mG v))))))) e) ;
+Schema multiple_chain (u v w : Vec G) (d : (Exists (t : (Vec F)) * Id (Vec G) v ((acG t) u))) (e : (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v))) :
+  (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) u)) :=
+  (exists_elim (r. i. (exists_elim (t. j. (exists_intro (t. Id (Vec G) w ((acG t) u)) (((tm t) (r)))
+    (eq_trans (Vec G) w ((acG t) v) ((acG (((tm t) (r)))) u) j (eq_trans (Vec G) ((acG t) v) ((acG t) ((acG r) u)) ((acG (((tm t) (r)))) u)
+      (eq_map (Vec G) (Vec G) (z. ((acG t) z)) v ((acG r) u) i) (eq_sym (Vec G) ((acG (((tm t) (r)))) u) ((acG t) ((acG r) u))
+      (action_product K F tm u1 iv sf G acG mG t r u)))))) e)) d) ;
+Schema lines_equivalence : (IsEquivalenceOn (Vec G) (notZero K F tm u1 iv G acG T) (sameLine K F tm u1 iv G acG T)) :=
+  (both (Forall (v : Vec G) -> (Forall (n : (Not (Id (Vec G) v 0_G))) -> (Exists (t : (Vec F)) * Id (Vec G) v ((acG t) v))))
+    (Both (Forall (v : Vec G) -> (Forall (w : Vec G) -> (Forall (n : (Not (Id (Vec G) v 0_G))) ->
+    (Forall (n' : (Not (Id (Vec G) w 0_G))) -> (Forall (e : (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v))) ->
+    (Exists (t : (Vec F)) * Id (Vec G) v ((acG t) w))))))) (Forall (u : Vec G) ->
+    (Forall (v : Vec G) -> (Forall (w : Vec G) -> (Forall (n : (Not (Id (Vec G) u 0_G))) ->
+    (Forall (n' : (Not (Id (Vec G) v 0_G))) -> (Forall (n'' : (Not (Id (Vec G) w 0_G))) ->
+    (Forall (d : (Exists (t : (Vec F)) * Id (Vec G) v ((acG t) u))) ->
+    (Forall (e : (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v))) -> (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) u)))))))))))
+    (fn (v : Vec G) => (fn (n : (Not (Id (Vec G) v 0_G))) => (multiple_itself K F tm u1 iv sf G acG mG T v)))
+    (both (Forall (v : Vec G) -> (Forall (w : Vec G) -> (Forall (n : (Not (Id (Vec G) v 0_G))) ->
+      (Forall (n' : (Not (Id (Vec G) w 0_G))) -> (Forall (e : (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v))) ->
+      (Exists (t : (Vec F)) * Id (Vec G) v ((acG t) w))))))) (Forall (u : Vec G) ->
+      (Forall (v : Vec G) -> (Forall (w : Vec G) -> (Forall (n : (Not (Id (Vec G) u 0_G))) ->
+      (Forall (n' : (Not (Id (Vec G) v 0_G))) -> (Forall (n'' : (Not (Id (Vec G) w 0_G))) ->
+      (Forall (d : (Exists (t : (Vec F)) * Id (Vec G) v ((acG t) u))) ->
+      (Forall (e : (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v))) -> (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) u))))))))))
+      (fn (v : Vec G) => (fn (w : Vec G) => (fn (n : (Not (Id (Vec G) v 0_G))) =>
+        (fn (n' : (Not (Id (Vec G) w 0_G))) => (fn (e : (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v))) =>
+          (multiple_back K F tm u1 iv sf G acG mG T v w n' e))))))
+      (fn (u : Vec G) => (fn (v : Vec G) => (fn (w : Vec G) => (fn (n : (Not (Id (Vec G) u 0_G))) =>
+        (fn (n' : (Not (Id (Vec G) v 0_G))) => (fn (n'' : (Not (Id (Vec G) w 0_G))) =>
+        (fn (d : (Exists (t : (Vec F)) * Id (Vec G) v ((acG t) u))) =>
+        (fn (e : (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v))) => (multiple_chain K F tm u1 iv sf G acG mG T u v w d e))))))))))) ;
+
+Schema lines_are_projective (h : (EqualityPremises T)) : (IsProjective K F tm u1 iv G acG (LinesOf K F tm u1 iv G acG T)
+  (fn (v : Vec G) => (lineOf K F tm u1 iv G acG T v))) :=
+  (both (Forall (p : (LinesOf K F tm u1 iv G acG T)) -> (Exists (v : Vec G) (n : (Not (Id (Vec G) v 0_G))) * Id (LinesOf K F tm u1 iv G acG T)
+    ((lineOf K F tm u1 iv G acG T v) n) p))
+    (Forall (v w : Vec G) (n : (Not (Id (Vec G) v 0_G))) (m : (Not (Id (Vec G) w 0_G))) -> Both
+      (Forall (e : Id (LinesOf K F tm u1 iv G acG T) ((lineOf K F tm u1 iv G acG T v) n) ((lineOf K F tm u1 iv G acG T w) m)) ->
+        (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v)))
+      (Forall (e : (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v))) -> Id (LinesOf K F tm u1 iv G acG T) ((lineOf K F tm u1 iv G acG T v) n)
+        ((lineOf K F tm u1 iv G acG T w) m)))
+    (fn (p : (LinesOf K F tm u1 iv G acG T)) => (class_ind T h (Vec G) (notZero K F tm u1 iv G acG T) (sameLine K F tm u1 iv G acG T)
+      (p. (Exists (v : Vec G) (n : (Not (Id (Vec G) v 0_G))) * Id (LinesOf K F tm u1 iv G acG T) ((lineOf K F tm u1 iv G acG T v) n) p))
+      (v. n. (exists_intro (w. (Exists (n' : (Not (Id (Vec G) w 0_G))) * Id (LinesOf K F tm u1 iv G acG T) ((lineOf K F tm u1 iv G acG T w) n')
+        ((lineOf K F tm u1 iv G acG T v) n))) v
+        (exists_intro (n'. Id (LinesOf K F tm u1 iv G acG T) ((lineOf K F tm u1 iv G acG T v) n') ((lineOf K F tm u1 iv G acG T v) n)) n
+          (refl ((lineOf K F tm u1 iv G acG T v) n))))) p))
+    (fn (v w : Vec G) (n : (Not (Id (Vec G) v 0_G))) (m : (Not (Id (Vec G) w 0_G))) =>
+      (both (Forall (e : Id (LinesOf K F tm u1 iv G acG T) ((lineOf K F tm u1 iv G acG T v) n) ((lineOf K F tm u1 iv G acG T w) m)) ->
+        (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v)))
+      (Forall (e : (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v))) -> Id (LinesOf K F tm u1 iv G acG T) ((lineOf K F tm u1 iv G acG T v) n)
+        ((lineOf K F tm u1 iv G acG T w) m))
+      (fn (e : Id (LinesOf K F tm u1 iv G acG T) ((lineOf K F tm u1 iv G acG T v) n) ((lineOf K F tm u1 iv G acG T w) m)) =>
+        (class_exact T h (Vec G) (notZero K F tm u1 iv G acG T) (sameLine K F tm u1 iv G acG T) (lines_equivalence K F tm u1 iv sf G acG mG T) v n w m e))
+      (fn (e : (Exists (t : (Vec F)) * Id (Vec G) w ((acG t) v))) => (class_equal T h (Vec G) (notZero K F tm u1 iv G acG T) (sameLine K F tm u1 iv G acG T)
+        (lines_equivalence K F tm u1 iv sf G acG mG T) v n w m e))))) ;
+
+End ;
+
+# ---- the domains of the charts ----
+
+# ---- the domains of the charts ----
+
+Section (K : OrderedField) 
+  (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F))) (iv : (Pi (s : (el (vecs F))) -> (el (vecs F))))
+    (E : NormedSpace K) (acE : (Pi (t : (el (vecs F))) (x : (el (vecs E))) -> (el (vecs E)))) (G : NormedSpace K)
+    (acG : (Pi (t : (el (vecs F))) (x : (el (vecs G))) -> (el (vecs G)))) (P : (LargeType 0))
+    (line : (Pi (v : (el (vecs G))) (n : (Not (Id (el (vecs G)) v (gzero (vecs G))))) -> P))
+    (B : Fun K E G) (Q : Fun K G E) (L : Fun K G F) (C : (el (vecs G))) ;
+open normed_signs K ;
+
+# The lines of the vectors v with L(v) + m(Q v) not 0, for a form m on E. They are the domain of the chart for m.
+# Example: G = R^2 x R with the standard frame and m(x, y) = 2 x: the lines of the vectors (x, y, z) with z + 2 x not 0.
+abbrevTerm formDomain (t : LinearForm K F tm u1 iv E acE) : Sets P := (frameDomain K F tm u1 iv E acE G acG P line (LinearForm K F tm u1 iv E acE)
+  (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedMap K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => Q)
+  (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedForm K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => C) t) ;
+
+End ;
+
+Section (K : OrderedField) 
+  (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F))) (iv : (Pi (s : (el (vecs F))) -> (el (vecs F))))
+    (sf : IsScalarField K F tm u1 iv) (E : NormedSpace K) (acE : (Pi (t : (el (vecs F))) (x : (el (vecs E))) -> (el (vecs E))))
+    (mE : IsScalarAction K F tm u1 iv E acE) (G : NormedSpace K) (acG : (Pi (t : (el (vecs F))) (x : (el (vecs G))) -> (el (vecs G))))
+    (mG : IsScalarAction K F tm u1 iv G acG) (P : (LargeType 0)) (line : (Pi (v : (el (vecs G))) (n : (Not (Id (el (vecs G)) v (gzero (vecs G))))) -> P))
+    (B : Fun K E G) (Q : Fun K G E) (L : Fun K G F) (C : (el (vecs G))) (pr : IsProjective K F tm u1 iv G acG P line)
+      (fr : IsLineFrame K F tm u1 iv E acE G acG B Q L C)
+      (hE : FiniteLike K E) (m : (Pi (n : Nat) -> LinearForm K F tm u1 iv E acE)) (sep : FormsSeparate K F tm u1 iv E acE m) ;
+open normed_signs K ;
+
+Schema in_form_domain (t : (LinearForm K F tm u1 iv E acE)) (v : Vec G) (n : (Not (Id (Vec G) v 0_G))) (p : P) (e : Id P ((line v) n) p)
+  (i : Not ((L v +_F (fst t) (Q v)) =_F 0_F))
+  : (formDomain K F tm u1 iv E acE G acG P line B Q L C t) p :=
+  (exists_intro (v. (Exists (n : (Not (Id (Vec G) v 0_G))) * Both (Id P ((line v) n) p) (Not ((L v +_F (fst t) (Q v)) =_F 0_F)))) v
+    (exists_intro (n. Both (Id P ((line v) n) p) (Not ((L v +_F (fst t) (Q v)) =_F 0_F))) n
+      (both (Id P ((line v) n) p) (Not ((L v +_F (fst t) (Q v)) =_F 0_F)) e i))) ;
+Schema forms_countable : Countable (LinearForm K F tm u1 iv E acE) (fn (t : (LinearForm K F tm u1 iv E acE)) =>
+  (Exists (k : Nat) * Id (LinearForm K F tm u1 iv E acE) (withZeroForm K F tm u1 iv sf E acE mE hE m k) t)) :=
+  (countable (LinearForm K F tm u1 iv E acE) (fn (t : (LinearForm K F tm u1 iv E acE)) =>
+    (Exists (k : Nat) * Id (LinearForm K F tm u1 iv E acE) (withZeroForm K F tm u1 iv sf E acE mE hE m k) t))
+    (fn (k : Nat) (t : (LinearForm K F tm u1 iv E acE)) => Id (LinearForm K F tm u1 iv E acE) (withZeroForm K F tm u1 iv sf E acE mE hE m k) t)
+    (k. t. t'. e. e'. (eq_trans (LinearForm K F tm u1 iv E acE) t (withZeroForm K F tm u1 iv sf E acE mE hE m k) t'
+      (eq_sym (LinearForm K F tm u1 iv E acE) (withZeroForm K F tm u1 iv sf E acE mE hE m k) t e) e')) (t. i. i)) ;
+Schema forms_cover (p : P) : (Exists (t : (LinearForm K F tm u1 iv E acE)) * Both ((fn (t : (LinearForm K F tm u1 iv E acE)) =>
+  (Exists (k : Nat) * Id (LinearForm K F tm u1 iv E acE) (withZeroForm K F tm u1 iv sf E acE mE hE m k) t)) t)
+    ((formDomain K F tm u1 iv E acE G acG P line B Q L C t) p)) :=
+  (exists_elim (v. i. (exists_elim (n. e. (exists_elim (k. j. (exists_intro
+    (t. Both ((fn (t : (LinearForm K F tm u1 iv E acE)) => (Exists (k : Nat) * Id (LinearForm K F tm u1 iv E acE)
+      (withZeroForm K F tm u1 iv sf E acE mE hE m k) t)) t) ((formDomain K F tm u1 iv E acE G acG P line B Q L C t) p))
+    (withZeroForm K F tm u1 iv sf E acE mE hE m k)
+      (both ((fn (t : (LinearForm K F tm u1 iv E acE)) => (Exists (k : Nat) * Id (LinearForm K F tm u1 iv E acE)
+        (withZeroForm K F tm u1 iv sf E acE mE hE m k) t)) (withZeroForm K F tm u1 iv sf E acE mE hE m k))
+        ((formDomain K F tm u1 iv E acE G acG P line B Q L C (withZeroForm K F tm u1 iv sf E acE mE hE m k)) p)
+        (exists_intro (k'. Id (LinearForm K F tm u1 iv E acE) (withZeroForm K F tm u1 iv sf E acE mE hE m k') (withZeroForm K F tm u1 iv sf E acE mE hE m k)) k
+          (refl (withZeroForm K F tm u1 iv sf E acE mE hE m k)))
+        (in_form_domain K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hE m sep (withZeroForm K F tm u1 iv sf E acE mE hE m k) v n p e j))))
+    (form_for_vector K F tm u1 iv sf E acE mE G acG mG B Q L C fr hE m sep v n))) i)) ((fst pr) p)) ;
+Schema countably_covered : CountablyCovered P (LinearForm K F tm u1 iv E acE) (t. (formDomain K F tm u1 iv E acE G acG P line B Q L C t)) :=
+  (exists_intro (S. (Both (Countable (LinearForm K F tm u1 iv E acE) S)
+    (CoversWith P (LinearForm K F tm u1 iv E acE) (t. (formDomain K F tm u1 iv E acE G acG P line B Q L C t)) S)))
+    (fn (t : (LinearForm K F tm u1 iv E acE)) => (Exists (k : Nat) * Id (LinearForm K F tm u1 iv E acE) (withZeroForm K F tm u1 iv sf E acE mE hE m k) t))
+    (both (Countable (LinearForm K F tm u1 iv E acE) (fn (t : (LinearForm K F tm u1 iv E acE)) =>
+      (Exists (k : Nat) * Id (LinearForm K F tm u1 iv E acE) (withZeroForm K F tm u1 iv sf E acE mE hE m k) t)))
+      (CoversWith P (LinearForm K F tm u1 iv E acE) (t. (formDomain K F tm u1 iv E acE G acG P line B Q L C t))
+      (fn (t : (LinearForm K F tm u1 iv E acE)) => (Exists (k : Nat) * Id (LinearForm K F tm u1 iv E acE) (withZeroForm K F tm u1 iv sf E acE mE hE m k) t)))
+      (forms_countable K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hE m sep)
+        (fn (p : P) => (forms_cover K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hE m sep p)))) ;
+# two lines lie in one domain
+Schema common_form (p q : P) : (Exists (t : (LinearForm K F tm u1 iv E acE)) * Both ((formDomain K F tm u1 iv E acE G acG P line B Q L C t) p)
+  ((formDomain K F tm u1 iv E acE G acG P line B Q L C t) q)) :=
+  (exists_elim (v. i. (exists_elim (n. e. (exists_elim (w. j. (exists_elim
+    (n'. e'. (exists_elim (t. z. (exists_intro (t. Both ((formDomain K F tm u1 iv E acE G acG P line B Q L C t) p)
+      ((formDomain K F tm u1 iv E acE G acG P line B Q L C t) q)) t
+      (both ((formDomain K F tm u1 iv E acE G acG P line B Q L C t) p) ((formDomain K F tm u1 iv E acE G acG P line B Q L C t) q)
+        (in_form_domain K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hE m sep t v n p e (fst z))
+          (in_form_domain K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hE m sep t w n' q e' (snd z)))))
+    (form_for_two K F tm u1 iv sf E acE mE G acG mG B Q L C fr hE m sep v w n n'))) j)) ((fst pr) q))) i)) ((fst pr) p)) ;
+Schema forms_reach (p : P) : (Exists (t : (LinearForm K F tm u1 iv E acE)) * (formDomain K F tm u1 iv E acE G acG P line B Q L C t) p) :=
+  (exists_elim (t. h. (exists_intro (t. (formDomain K F tm u1 iv E acE G acG P line B Q L C t) p) t (snd h)))
+    (forms_cover K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hE m sep p)) ;
+
+End ;
+
+# ---- the manifold ----
+
+Section (K : OrderedField) 
+  (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F))) (iv : (Pi (s : (el (vecs F))) -> (el (vecs F))))
+    (sf : IsScalarField K F tm u1 iv) (E : NormedSpace K) (acE : (Pi (t : (el (vecs F))) (x : (el (vecs E))) -> (el (vecs E))))
+    (mE : IsScalarAction K F tm u1 iv E acE) (G : NormedSpace K) (acG : (Pi (t : (el (vecs F))) (x : (el (vecs G))) -> (el (vecs G))))
+    (mG : IsScalarAction K F tm u1 iv G acG) (P : (LargeType 0)) (line : (Pi (v : (el (vecs G))) (n : (Not (Id (el (vecs G)) v (gzero (vecs G))))) -> P))
+    (B : Fun K E G) (Q : Fun K G E) (L : Fun K G F) (C : (el (vecs G))) ;
+open normed_signs K ;
+
+Schema sheared_frames (fr : IsLineFrame K F tm u1 iv E acE G acG B Q L C) (hE : FiniteLike K E) (hG : FiniteLike K G) (t : (LinearForm K F tm u1 iv E acE))
+  : IsLineFrame K F tm u1 iv E acE G acG
+  ((fn (a : (LinearForm K F tm u1 iv E acE)) => shearedMap K F tm u1 iv E acE G acG B Q L C (fst a)) t) Q
+    ((fn (a : (LinearForm K F tm u1 iv E acE)) => shearedForm K F tm u1 iv E acE G acG B Q L C (fst a)) t) C :=
+  (sheared_frame K F tm u1 iv sf E acE mE G acG mG B Q L C fr hE hG t) ;
+
+End ;
+
+Section (K : OrderedField) 
+  (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F))) (iv : (Pi (s : (el (vecs F))) -> (el (vecs F))))
+    (E : NormedSpace K) (acE : (Pi (t : (el (vecs F))) (x : (el (vecs E))) -> (el (vecs E)))) (G : NormedSpace K)
+    (acG : (Pi (t : (el (vecs F))) (x : (el (vecs G))) -> (el (vecs G)))) (P : (LargeType 0))
+    (line : (Pi (v : (el (vecs G))) (n : (Not (Id (el (vecs G)) v (gzero (vecs G))))) -> P))
+    (B : Fun K E G) (Q : Fun K G E) (L : Fun K G F) (C : (el (vecs G))) ;
+open normed_signs K ;
+
+# The pairs of a form t on E and a line in the domain of t.
+# Example: G = R^2 x R with the standard frame: t = 0 and the line through (1, 2, 1).
+abbrevTerm FormPoints : Large := (FramePoints K F tm u1 iv E acE G acG P line (LinearForm K F tm u1 iv E acE)
+  (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedMap K F tm u1 iv E acE G acG B Q L C (fst a))
+  (fn (a : (LinearForm K F tm u1 iv E acE)) => Q) (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedForm K F tm u1 iv E acE G acG B Q L C (fst a))
+    (fn (a : (LinearForm K F tm u1 iv E acE)) => C)) ;
+# x is the coordinate Q(v) / (L(v) + t(Q v)) of the line p in the chart for t, for a vector v on p.
+# Example: G = R^2 x R with the standard frame, t = 0 and p the line through (2, 4, 2): x = (1, 2).
+abbrevFm IsFormValue (t : (LinearForm K F tm u1 iv E acE)) (p : P) (x : Vec E) := (IsChartValue K F tm u1 iv E acE G acG P line (LinearForm K F tm u1 iv E acE)
+  (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedMap K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => Q)
+  (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedForm K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => C) t p x) ;
+
+End ;
+
+Section (K : OrderedField) 
+  (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F))) (iv : (Pi (s : (el (vecs F))) -> (el (vecs F))))
+    (sf : IsScalarField K F tm u1 iv) (E : NormedSpace K) (acE : (Pi (t : (el (vecs F))) (x : (el (vecs E))) -> (el (vecs E))))
+    (mE : IsScalarAction K F tm u1 iv E acE) (G : NormedSpace K) (acG : (Pi (t : (el (vecs F))) (x : (el (vecs G))) -> (el (vecs G))))
+    (mG : IsScalarAction K F tm u1 iv G acG) (P : (LargeType 0)) (line : (Pi (v : (el (vecs G))) (n : (Not (Id (el (vecs G)) v (gzero (vecs G))))) -> P))
+    (B : Fun K E G) (Q : Fun K G E) (L : Fun K G F) (C : (el (vecs G))) ;
+open normed_signs K ;
+
+Schema form_values_exist (pr : IsProjective K F tm u1 iv G acG P line) (fr : IsLineFrame K F tm u1 iv E acE G acG B Q L C) (hE : FiniteLike K E)
+  (hG : FiniteLike K G)
+  (uc : UniqueChoice (FormPoints K F tm u1 iv E acE G acG P line B Q L C) (Vec E)) :
+  (Exists (f : (Pi (z : (FormPoints K F tm u1 iv E acE G acG P line B Q L C)) -> Vec E)) *
+    (Forall (z : (FormPoints K F tm u1 iv E acE G acG P line B Q L C)) -> (IsFormValue K F tm u1 iv E acE G acG P line B Q L C (fst z) (fst (snd z)) (f z)))) :=
+  (chart_values_exist K F tm u1 iv sf E acE mE G acG mG P line (LinearForm K F tm u1 iv E acE)
+    (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedMap K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => Q)
+    (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedForm K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => C) pr
+    (fn (t : (LinearForm K F tm u1 iv E acE)) => sheared_frames K F tm u1 iv sf E acE mE G acG mG P line B Q L C fr hE hG t) uc) ;
+
+End ;
+
+Section (K : OrderedField) 
+  (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F))) (iv : (Pi (s : (el (vecs F))) -> (el (vecs F))))
+    (sf : IsScalarField K F tm u1 iv) (E : NormedSpace K) (acE : (Pi (t : (el (vecs F))) (x : (el (vecs E))) -> (el (vecs E))))
+    (mE : IsScalarAction K F tm u1 iv E acE) (G : NormedSpace K) (acG : (Pi (t : (el (vecs F))) (x : (el (vecs G))) -> (el (vecs G))))
+    (mG : IsScalarAction K F tm u1 iv G acG) (P : (LargeType 0)) (line : (Pi (v : (el (vecs G))) (n : (Not (Id (el (vecs G)) v (gzero (vecs G))))) -> P))
+    (B : Fun K E G) (Q : Fun K G E) (L : Fun K G F) (C : (el (vecs G))) (pr : IsProjective K F tm u1 iv G acG P line)
+      (fr : IsLineFrame K F tm u1 iv E acE G acG B Q L C)
+      (hF : FiniteLike K F) (hE : FiniteLike K E) (hG : FiniteLike K G) (irr : ProofIrrelevance)
+    (f : (Pi (z : (FormPoints K F tm u1 iv E acE G acG P line B Q L C)) -> (el (vecs E))))
+      (fv : (Forall (z : (FormPoints K F tm u1 iv E acE G acG P line B Q L C)) ->
+        (IsFormValue K F tm u1 iv E acE G acG P line B Q L C (fst z) (fst (snd z)) (f z)))) ;
+open normed_signs K ;
+
+# The chart for the form t: the line through v goes to Q(v) / (L(v) + t(Q v)).
+# Example: G = R^2 x R with the standard frame and t = 0: the line through (2, 4, 2) goes to (1, 2).
+abbrevTerm lineChart (t : (LinearForm K F tm u1 iv E acE)) : Chart P (normSpace K E) :=
+  (frameChart K F tm u1 iv sf E acE mE G acG mG P line (LinearForm K F tm u1 iv E acE)
+    (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedMap K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => Q)
+  (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedForm K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => C) pr
+  (fn (t : (LinearForm K F tm u1 iv E acE)) => sheared_frames K F tm u1 iv sf E acE mE G acG mG P line B Q L C fr hE hG t) f fv irr t) ;
+Schema lines_atlas (cover : (Forall (p : P) -> (Exists (t : (LinearForm K F tm u1 iv E acE)) * (formDomain K F tm u1 iv E acE G acG P line B Q L C t) p)))
+  : SmoothChartAtlas K P E
+  (LinearForm K F tm u1 iv E acE) (t. (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)) :=
+  (projective_atlas K F tm u1 iv sf E acE mE G acG mG P line (LinearForm K F tm u1 iv E acE)
+    (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedMap K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => Q)
+  (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedForm K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => C) pr
+  (fn (t : (LinearForm K F tm u1 iv E acE)) => sheared_frames K F tm u1 iv sf E acE mE G acG mG P line B Q L C fr hE hG t) f fv irr hF hE cover) ;
+Schema lines_images (t : (LinearForm K F tm u1 iv E acE)) : Open (normSpace K E)
+  (codomainOf (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)) :=
+  (frame_codomain K F tm u1 iv sf E acE mE G acG mG P line (LinearForm K F tm u1 iv E acE)
+    (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedMap K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => Q)
+    (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedForm K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => C) pr
+    (fn (t : (LinearForm K F tm u1 iv E acE)) => sheared_frames K F tm u1 iv sf E acE mE G acG mG P line B Q L C fr hE hG t) f fv irr t) ;
+Schema form_domain_is (t : (LinearForm K F tm u1 iv E acE)) (p : P) (h : (formDomain K F tm u1 iv E acE G acG P line B Q L C t) p) :
+  (domainOf (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)) p :=
+  (frame_domain K F tm u1 iv sf E acE mE G acG mG P line (LinearForm K F tm u1 iv E acE)
+    (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedMap K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => Q)
+    (fn (a : (LinearForm K F tm u1 iv E acE)) => shearedForm K F tm u1 iv E acE G acG B Q L C (fst a)) (fn (a : (LinearForm K F tm u1 iv E acE)) => C) pr
+    (fn (t : (LinearForm K F tm u1 iv E acE)) => sheared_frames K F tm u1 iv sf E acE mE G acG mG P line B Q L C fr hE hG t) f fv irr t p h) ;
+Schema lines_covered (m : (Pi (n : Nat) -> LinearForm K F tm u1 iv E acE)) (sep : FormsSeparate K F tm u1 iv E acE m) : CountablyCovered P
+  (LinearForm K F tm u1 iv E acE)
+  (t. (domainOf (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t))) :=
+  (exists_intro (S. (Both (Countable (LinearForm K F tm u1 iv E acE) S) (CoversWith P (LinearForm K F tm u1 iv E acE)
+    (t. (domainOf (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t))) S)))
+    (fn (t : (LinearForm K F tm u1 iv E acE)) => (Exists (k : Nat) * Id (LinearForm K F tm u1 iv E acE) (withZeroForm K F tm u1 iv sf E acE mE hE m k) t))
+    (both (Countable (LinearForm K F tm u1 iv E acE) (fn (t : (LinearForm K F tm u1 iv E acE)) =>
+      (Exists (k : Nat) * Id (LinearForm K F tm u1 iv E acE) (withZeroForm K F tm u1 iv sf E acE mE hE m k) t)))
+      (CoversWith P (LinearForm K F tm u1 iv E acE) (t. (domainOf (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)))
+      (fn (t : (LinearForm K F tm u1 iv E acE)) => (Exists (k : Nat) * Id (LinearForm K F tm u1 iv E acE) (withZeroForm K F tm u1 iv sf E acE mE hE m k) t)))
+        (forms_countable K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hE m sep)
+      (fn (p : P) => (exists_elim (t. i. (exists_intro (t. Both ((fn (t : (LinearForm K F tm u1 iv E acE)) =>
+        (Exists (k : Nat) * Id (LinearForm K F tm u1 iv E acE) (withZeroForm K F tm u1 iv sf E acE mE hE m k) t)) t)
+          ((domainOf (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)) p)) t
+        (both ((fn (t : (LinearForm K F tm u1 iv E acE)) => (Exists (k : Nat) * Id (LinearForm K F tm u1 iv E acE)
+          (withZeroForm K F tm u1 iv sf E acE mE hE m k) t)) t)
+        ((domainOf (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)) p) (fst i)
+        (form_domain_is K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t p (snd i)))))
+          (forms_cover K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hE m sep p))))) ;
+Schema lines_common (m : (Pi (n : Nat) -> LinearForm K F tm u1 iv E acE)) (sep : FormsSeparate K F tm u1 iv E acE m) : CommonDomains P
+  (LinearForm K F tm u1 iv E acE)
+  (t. (domainOf (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t))) :=
+  (fn (p : P) => (fn (q : P) => (exists_elim (t. i. (exists_intro (t. (Both
+    ((domainOf (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)) p)
+    ((domainOf (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)) q))) t
+    (both ((domainOf (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)) p)
+      ((domainOf (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)) q)
+    (form_domain_is K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t p (fst i))
+      (form_domain_is K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t q (snd i)))))
+      (common_form K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hE m sep p q)))) ;
+Schema lines_manifold (hH : Hausdorff (normSpace K E)) (basis : CountableBasis (normSpace K E)) (m : (Pi (n : Nat) -> LinearForm K F tm u1 iv E acE))
+  (sep : FormsSeparate K F tm u1 iv E acE m) (O : Sets (Sets P)) (laws : IsTopology P O)
+    (fit : FitsCharts P O laws (normSpace K E) (LinearForm K F tm u1 iv E acE)
+      (t. (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t))) : Manifold (mkTopSpace P O laws)
+      (normSpace K E) :=
+  (charts_make_manifold irr P (normSpace K E) (LinearForm K F tm u1 iv E acE)
+    (t. (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)) O laws fit
+    (fn (t : (LinearForm K F tm u1 iv E acE)) => lines_images K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t) hH basis
+    (lines_covered K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv m sep)
+      (lines_common K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv m sep)) ;
+Schema lines_topology (m : (Pi (n : Nat) -> LinearForm K F tm u1 iv E acE)) (sep : FormsSeparate K F tm u1 iv E acE m) :
+  (Exists (O : Sets (Sets P)) (laws : IsTopology P O) * UniqueFitting P O laws (normSpace K E) (LinearForm K F tm u1 iv E acE)
+  (t. (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t))) :=
+  (smooth_atlas_topology irr K P E (LinearForm K F tm u1 iv E acE) (t. (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t))
+    (lines_atlas K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv
+      (fn (p : P) => forms_reach K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hE m sep p))) ;
+Schema projective_manifold (hH : Hausdorff (normSpace K E)) (basis : CountableBasis (normSpace K E)) (m : (Pi (n : Nat) -> LinearForm K F tm u1 iv E acE))
+  (sep : FormsSeparate K F tm u1 iv E acE m) : (Exists (O : Sets (Sets P)) (laws : IsTopology P O) * Both
+  (UniqueFitting P O laws (normSpace K E) (LinearForm K F tm u1 iv E acE)
+    (t. (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)))
+  (Manifold (mkTopSpace P O laws) (normSpace K E))) :=
+  (exists_elim (O. i. (exists_elim (laws. u. (exists_intro (O. (Exists (laws : IsTopology P O) * Both
+    (UniqueFitting P O laws (normSpace K E) (LinearForm K F tm u1 iv E acE)
+      (t. (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)))
+    (Manifold (mkTopSpace P O laws) (normSpace K E)))) O
+      (exists_intro (laws. Both (UniqueFitting P O laws (normSpace K E) (LinearForm K F tm u1 iv E acE)
+        (t. (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)))
+        (Manifold (mkTopSpace P O laws) (normSpace K E))) laws
+        (both (UniqueFitting P O laws (normSpace K E) (LinearForm K F tm u1 iv E acE)
+          (t. (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)))
+          (Manifold (mkTopSpace P O laws) (normSpace K E)) u (lines_manifold K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv hH basis m sep O laws (fst u)))))) i))
+    (lines_topology K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv m sep)) ;
+
+End ;
+
+Section (K : OrderedField) 
+  (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F))) (iv : (Pi (s : (el (vecs F))) -> (el (vecs F))))
+    (sf : IsScalarField K F tm u1 iv) (E : NormedSpace K) (acE : (Pi (t : (el (vecs F))) (x : (el (vecs E))) -> (el (vecs E))))
+    (mE : IsScalarAction K F tm u1 iv E acE) (G : NormedSpace K) (acG : (Pi (t : (el (vecs F))) (x : (el (vecs G))) -> (el (vecs G))))
+    (mG : IsScalarAction K F tm u1 iv G acG) (P : (LargeType 0)) (line : (Pi (v : (el (vecs G))) (n : (Not (Id (el (vecs G)) v (gzero (vecs G))))) -> P))
+    (B : Fun K E G) (Q : Fun K G E) (L : Fun K G F) (C : (el (vecs G))) (pr : IsProjective K F tm u1 iv G acG P line)
+      (fr : IsLineFrame K F tm u1 iv E acE G acG B Q L C)
+      (hF : FiniteLike K F) (hE : FiniteLike K E) (hG : FiniteLike K G) (irr : ProofIrrelevance) ;
+open normed_signs K ;
+
+# There are coordinates f for the lines, and for them one topology that fits the charts, and with it P is a manifold with the model space E.
+# Example: G = R^3 with the standard frame of R^2 x R: the projective plane.
+abbrevFm LinesFormManifold :=
+  (Exists (f : (Pi (z : (FormPoints K F tm u1 iv E acE G acG P line B Q L C)) -> Vec E)) (fv :
+    (Forall (z : (FormPoints K F tm u1 iv E acE G acG P line B Q L C)) -> (IsFormValue K F tm u1 iv E acE G acG P line B Q L C (fst z) (fst (snd z)) (f z)))) *
+    (Exists (O : Sets (Sets P)) (laws : IsTopology P O) * Both (UniqueFitting P O laws (normSpace K E) (LinearForm K F tm u1 iv E acE)
+    (t. (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t))) (Manifold (mkTopSpace P O laws) (normSpace K E)))) ;
+Schema lines_form_manifold (hH : Hausdorff (normSpace K E)) (basis : CountableBasis (normSpace K E)) (m : (Pi (n : Nat) -> LinearForm K F tm u1 iv E acE))
+  (sep : FormsSeparate K F tm u1 iv E acE m) (uc : UniqueChoice (FormPoints K F tm u1 iv E acE G acG P line B Q L C) (Vec E))
+    : LinesFormManifold K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr :=
+  (exists_elim (f. fv. (exists_intro (f. (Exists (fv : (Forall (z : (FormPoints K F tm u1 iv E acE G acG P line B Q L C)) ->
+    (IsFormValue K F tm u1 iv E acE G acG P line B Q L C (fst z) (fst (snd z)) (f z)))) * (Exists (O : Sets (Sets P)) (laws : IsTopology P O) * Both
+    (UniqueFitting P O laws (normSpace K E) (LinearForm K F tm u1 iv E acE)
+      (t. (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t)))
+    (Manifold (mkTopSpace P O laws) (normSpace K E))))) f (exists_intro
+    (fv. (Exists (O : Sets (Sets P)) (laws : IsTopology P O) * Both (UniqueFitting P O laws (normSpace K E) (LinearForm K F tm u1 iv E acE)
+    (t. (lineChart K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv t))) (Manifold (mkTopSpace P O laws) (normSpace K E)))) fv
+    (projective_manifold K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hF hE hG irr f fv hH basis m sep))))
+      (form_values_exist K F tm u1 iv sf E acE mE G acG mG P line B Q L C pr fr hE hG uc)) ;
+
+End ;
+
+Section (K : OrderedField) 
+  (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F))) (iv : (Pi (s : (el (vecs F))) -> (el (vecs F))))
+    (sf : IsScalarField K F tm u1 iv) (E : NormedSpace K) (acE : (Pi (t : (el (vecs F))) (x : (el (vecs E))) -> (el (vecs E))))
+    (mE : IsScalarAction K F tm u1 iv E acE) (G : NormedSpace K) (acG : (Pi (t : (el (vecs F))) (x : (el (vecs G))) -> (el (vecs G))))
+    (mG : IsScalarAction K F tm u1 iv G acG) (B : Fun K E G) (Q : Fun K G E) (L : Fun K G F) (C : (el (vecs G)))
+  (fr : IsLineFrame K F tm u1 iv E acE G acG B Q L C) (hF : FiniteLike K F) (hE : FiniteLike K E) (hG : FiniteLike K G) (T : prop) ;
+open normed_signs K ;
+
+Schema lines_through_zero (h : EqualityPremises T) (hH : Hausdorff (normSpace K E)) (basis : CountableBasis (normSpace K E))
+  (s : (Exists (m : (Pi (n : Nat) -> LinearForm K F tm u1 iv E acE)) * FormsSeparate K F tm u1 iv E acE m))
+  (uc : UniqueChoice (FormPoints K F tm u1 iv E acE G acG (LinesOf K F tm u1 iv G acG T) (fn (v : (el (vecs G))) => (lineOf K F tm u1 iv G acG T v)) B Q L C)
+    (Vec E)) :
+    LinesFormManifold K F tm u1 iv sf E acE mE G acG mG (LinesOf K F tm u1 iv G acG T) (fn (v : (el (vecs G))) => (lineOf K F tm u1 iv G acG T v)) B Q L C
+      (lines_are_projective K F tm u1 iv sf G acG mG T h) fr hF hE hG (snd (snd h)) :=
+  (exists_elim (m. sep. (lines_form_manifold K F tm u1 iv sf E acE mE G acG mG (LinesOf K F tm u1 iv G acG T)
+    (fn (v : (el (vecs G))) => (lineOf K F tm u1 iv G acG T v)) B Q L C (lines_are_projective K F tm u1 iv sf G acG mG T h) fr hF hE hG
+    (snd (snd h)) hH basis m sep uc)) s) ;
+
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F)))
+  (iv : (Pi (s : (el (vecs F))) -> (el (vecs F)))) (sf : IsScalarField K F tm u1 iv) (E : NormedSpace K)
+  (acE : (Pi (t : (el (vecs F))) (x : (el (vecs E))) -> (el (vecs E)))) (mE : IsScalarAction K F tm u1 iv E acE) (hF : FiniteLike K F) (hE : FiniteLike K E)
+  (T : prop) (h : EqualityPremises T) ;
+open normed_signs K ;
+
+# The set of the lines through 0 in E x F has coordinates and one topology that fits the charts, and with it is a manifold with the model space E.
+# Example: F the real numbers and E the plane: the projective plane.
+abbrevFm ProjectiveIsManifold := (LinesFormManifold K F tm u1 iv sf E acE mE (normedProduct K E F) (pairAction K F tm u1 iv E acE F tm)
+  (pair_action K F tm u1 iv sf E acE mE F tm (own_action K F tm u1 iv sf)) (LinesOf K F tm u1 iv (normedProduct K E F) (pairAction K F tm u1 iv E acE F tm) T)
+  (fn (v : (el (vecs (normedProduct K E F)))) => (lineOf K F tm u1 iv (normedProduct K E F) (pairAction K F tm u1 iv E acE F tm) T v))
+  (fn (x : (el (vecs E))) => (vpair K E F x 0_F)) (firstMap K E F) (secondMap K E F) (vpair K E F (gzero (vecs E)) u1)
+  (lines_are_projective K F tm u1 iv sf (normedProduct K E F) (pairAction K F tm u1 iv E acE F tm)
+  (pair_action K F tm u1 iv sf E acE mE F tm (own_action K F tm u1 iv sf)) T h) (plane_frame K F tm u1 iv sf E acE mE hE) hF hE
+  (finite_like_product K E F hE hF) (snd (snd h))) ;
+# The coordinates of the lines can be chosen: unique choice for the pairs of a chart and a line in its domain, with values in E.
+# Example: E = F^n in projective_space_over.
+abbrevFm LineCoordinates := UniqueChoice (FormPoints K F tm u1 iv E acE (normedProduct K E F) (pairAction K F tm u1 iv E acE F tm)
+  (LinesOf K F tm u1 iv (normedProduct K E F) (pairAction K F tm u1 iv E acE F tm) T)
+  (fn (v : (el (vecs (normedProduct K E F)))) => (lineOf K F tm u1 iv (normedProduct K E F) (pairAction K F tm u1 iv E acE F tm) T v))
+  (fn (x : (el (vecs E))) => (vpair K E F x 0_F)) (firstMap K E F) (secondMap K E F) (vpair K E F (gzero (vecs E)) u1)) (Vec E) ;
+Schema lines_in_product (b : CountableBasis (normSpace K E)) (s : (Exists
+  (m : (Pi (n : Nat) -> LinearForm K F tm u1 iv E acE)) * FormsSeparate K F tm u1 iv E acE m)) (uc : LineCoordinates K F tm u1 iv sf E acE mE hF hE T h)
+  : ProjectiveIsManifold K F tm u1 iv sf E acE mE hF hE T h :=
+  (lines_through_zero K F tm u1 iv sf E acE mE (normedProduct K E F) (pairAction K F tm u1 iv E acE F tm)
+    (pair_action K F tm u1 iv sf E acE mE F tm (own_action K F tm u1 iv sf)) (fn (x : (el (vecs E))) => (vpair K E F x 0_F)) (firstMap K E F) (secondMap K E F)
+    (vpair K E F (gzero (vecs E)) u1) (plane_frame K F tm u1 iv sf E acE mE hE) hF hE (finite_like_product K E F hE hF) T h (norm_space_hausdorff K E) b s uc) ;
+
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) (tm : (Pi (s t : (el (vecs F))) -> (el (vecs F)))) (u1 : (el (vecs F)))
+  (iv : (Pi (s : (el (vecs F))) -> (el (vecs F)))) (sf : IsScalarField K F tm u1 iv) (hF : FiniteLike K F) (T : prop) (h : EqualityPremises T) ;
+open normed_signs K ;
+
+# The projective space of dimension n over the field F, the set of the lines through 0 in F^n x F, is a manifold with the model space F^n.
+Schema projective_space_over (basis : CountableBasis (normSpace K F)) (n : Nat)
+  (uc : LineCoordinates K F tm u1 iv sf (scalarPower K F n) (powerAction K F tm u1 iv n) (power_acts K F tm u1 iv sf n) hF
+    (power_finite K F tm u1 iv sf hF n) T h) : ProjectiveIsManifold K F tm u1 iv sf (scalarPower K F n) (powerAction K F tm u1 iv n)
+    (power_acts K F tm u1 iv sf n) hF (power_finite K F tm u1 iv sf hF n) T h :=
+  (lines_in_product K F tm u1 iv sf (scalarPower K F n) (powerAction K F tm u1 iv n) (power_acts K F tm u1 iv sf n) hF (power_finite K F tm u1 iv sf hF n) T h
+    (scalar_power_basis K F basis n) (power_separated K F tm u1 iv sf n) uc) ;
+
+End ;

@@ -13,49 +13,148 @@
 # [WHY] No measure and no value "infinity" occurs: where the series of the |s(n)(x)| diverges, f(x) may be any number. These x form a null set.
 # [WHY] I is defined on all functions, but its laws speak only of those in L. So the integral over a product is I(x -> I'(y -> f(x, y))) without a proof as argument.
 # [WHY] X is in (LargeType 0), not in type: the classes of functions for L^2 are predicates on the functions, and are rejected for (X : type).
+#
+# Letters in this file: K is an ordered field and X a type of points; L is a class of functions on X, the simple functions (L f says that f is one of
+# them), and I f is the integral of f. Sequences u, s are numbered from 0.
+# In the examples K = X = R, L are the Lipschitz functions that are 0 outside of a bounded interval, I is the usual integral, and tent(x) =
+# max(0, 1 - |x|), which is in L with the integral 1.
 use "../analysis/integral.obt";
-abbrevTerm NumFun (K : OrderedField) (X : (LargeType 0)) : (LargeType 0) := (Pi (x : X) -> (rel (ring K))) ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# The type of the functions on X with values in K.
+# Example: x -> x^2.
+abbrevTerm NumFun (X : Large) : Large := (Pi (x : X) -> Scalar) ;
 
 # ---- series of numbers ----
-abbrevTerm psum (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (n : Nat) : (rel (ring K)) :=
-  (nat_rec (k. (rel (ring K))) (rzero (ring K)) (k. s. (radd (ring K) s (u k))) n) ;
-abbrevFm PartialSumsBelow (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (C : (rel (ring K))) := (Forall (n : Nat) -> (fle K (psum K u n) C)) ;
-abbrevFm SumsBounded (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) := (Exists (C : (rel (ring K))) * (PartialSumsBelow K u C)) ;
-abbrevFm SumsTo (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (s : (rel (ring K))) :=
-  (Forall (e : (rel (ring K))) -> (Forall (e0 : (flt K (rzero (ring K)) e)) -> (Exists (N : Nat) * (Forall (k : Nat) -> (fle K (fabs K (rsub (ring K) (psum K u (nadd N k)) s)) e))))) ;
+
+# The sum u(0) + ... + u(n - 1) of the first n terms of the sequence u.
+# Example: u(n) = 2^(-n): the sum of the first 3 terms is 1.75, and that of the first 0 terms is 0.
+abbrevTerm psum (u : (Pi (n : Nat) -> Scalar)) (n : Nat) : Scalar := nat_rec (k. Scalar) 0 (k. s. s + u k) n ;
+
+# Each partial sum u(0) + ... + u(n - 1) is at most C.
+# Example: u(n) = 2^(-n) and C = 2.
+# Counterexample: the same u and C = 1: the first two terms have the sum 1.5.
+abbrevFm PartialSumsBelow (u : (Pi (n : Nat) -> Scalar)) (C : Scalar) :=
+  (Forall (n : Nat) -> psum K u n <= C) ;
+
+# The partial sums of the sequence u have a common upper bound. For u >= 0 this says that the series converges.
+# Example: u(n) = 2^(-n). Also u(n) = -1, because only a bound from above is asked for.
+# Counterexample: u(n) = 1/(n + 1).
+abbrevFm SumsBounded (u : (Pi (n : Nat) -> Scalar)) := (Exists (C : Scalar) * PartialSumsBelow K u C) ;
+
+# The series of the u(n) has the sum s: for each e > 0 all partial sums from some number N on differ from s by at most e.
+# Example: u(n) = 2^(-n) and s = 2.
+# Counterexample: u(n) = (-1)^n for each s: the partial sums are 0, 1, 0, 1, ...
+abbrevFm SumsTo (u : (Pi (n : Nat) -> Scalar)) (s : Scalar) :=
+  (Forall (e : Scalar) (e0 : 0 < e) ->
+    (Exists (N : Nat) * (Forall (k : Nat) -> |psum K u (nadd N k) - s| <= e))) ;
 
 # ---- simple functions ----
-# functions with the same values are in L together, and have the same integral
-abbrevFm SimpleSame (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) :=
-  (Forall (f : (NumFun K X)) -> (Forall (g : (NumFun K X)) -> (Forall (h : (L f)) -> (Forall (e : (Forall (x : X) -> (Id (rel (ring K)) (f x) (g x)))) -> (Both (L g) (Id (rel (ring K)) (I f) (I g))))))) ;
-abbrevFm SimpleSum (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) :=
-  (Forall (f : (NumFun K X)) -> (Forall (g : (NumFun K X)) -> (Forall (h : (L f)) -> (Forall (k : (L g)) -> (Both (L (fn (x : X) => (radd (ring K) (f x) (g x)))) (Id (rel (ring K)) (I (fn (x : X) => (radd (ring K) (f x) (g x)))) (radd (ring K) (I f) (I g)))))))) ;
-abbrevFm SimpleMultiple (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) :=
-  (Forall (c : (rel (ring K))) -> (Forall (f : (NumFun K X)) -> (Forall (h : (L f)) -> (Both (L (fn (x : X) => (rmul (ring K) c (f x)))) (Id (rel (ring K)) (I (fn (x : X) => (rmul (ring K) c (f x)))) (rmul (ring K) c (I f))))))) ;
-abbrevFm SimpleAbs (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) :=
-  (Forall (f : (NumFun K X)) -> (Forall (h : (L f)) -> (L (fn (x : X) => (fabs K (f x)))))) ;
-abbrevFm SimplePositive (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) :=
-  (Forall (f : (NumFun K X)) -> (Forall (h : (L f)) -> (Forall (p : (Forall (x : X) -> (fle K (rzero (ring K)) (f x)))) -> (fle K (rzero (ring K)) (I f))))) ;
-# the values s(n)(x) >= 0 decrease and come below each e > 0, for each x
-abbrevFm FallsToZero (K : OrderedField) (X : (LargeType 0)) (s : (Pi (n : Nat) -> (NumFun K X))) :=
-  (Both (Forall (n : Nat) -> (Forall (x : X) -> (Both (fle K (rzero (ring K)) ((s n) x)) (fle K ((s (succ n)) x) ((s n) x))))) (Forall (x : X) -> (Forall (e : (rel (ring K))) -> (Forall (e0 : (flt K (rzero (ring K)) e)) -> (Exists (n : Nat) * (fle K ((s n) x) e)))))) ;
-# then their integrals come below each e > 0
-abbrevFm SimpleFalls (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) :=
-  (Forall (s : (Pi (n : Nat) -> (NumFun K X))) -> (Forall (h : (Forall (n : Nat) -> (L (s n)))) -> (Forall (z : (FallsToZero K X s)) -> (Forall (e : (rel (ring K))) -> (Forall (e0 : (flt K (rzero (ring K)) e)) -> (Exists (n : Nat) * (fle K (I (s n)) e))))))) ;
-abbrevFm IsSimpleIntegral (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) :=
-  (Both (Both (Both (L (fn (x : X) => (rzero (ring K)))) (SimpleSame K X L I)) (Both (SimpleSum K X L I) (SimpleMultiple K X L I))) (Both (SimpleAbs K X L) (Both (SimplePositive K X L I) (SimpleFalls K X L I)))) ;
+
+# If f is in L and g has the same values as f, then g is in L and I g = I f.
+# Example: the class L and the integral I of the examples. Where functions with the same values are equal, each L and I will do.
+abbrevFm SimpleSame (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar)) :=
+  (Forall (f g : NumFun K X) (h : L f) (e : (Forall (x : X) -> f x = g x)) -> Both (L g) (I f = I g)) ;
+
+# With f and g also f + g is in L, and I(f + g) = I f + I g.
+# Example: the usual integral on L.
+# Counterexample: the integral of |f| as I f: for f = tent and g = -tent the sum has the integral 0, not 2.
+abbrevFm SimpleSum (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar)) :=
+  (Forall (f g : NumFun K X) (h : L f) (k : L g) ->
+    Both (L (fn (x : X) => f x + g x)) (I (fn (x : X) => f x + g x) = I f + I g)) ;
+
+# With f also each multiple c f is in L, and I(c f) = c I f.
+# Example: the usual integral on L.
+# Counterexample: the integral of |f| as I f, with c = -1 and f = tent.
+abbrevFm SimpleMultiple (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar)) :=
+  (Forall (c : Scalar) (f : NumFun K X) (h : L f) ->
+    Both (L (fn (x : X) => c * f x)) (I (fn (x : X) => c * f x) = c * I f)) ;
+
+# With f also |f| is in L.
+# Example: the class L of the examples.
+# Counterexample: the polynomials: x is one, and |x| is not.
+abbrevFm SimpleAbs (X : Large) (L : (Pi (f : NumFun K X) -> prop)) :=
+  (Forall (f : NumFun K X) (h : L f) -> L (fn (x : X) => |f x|)) ;
+
+# If f is in L and f(x) >= 0 for all x, then I f >= 0.
+# Example: the usual integral, and also I f = f(0).
+# Counterexample: minus the usual integral, with f = tent.
+abbrevFm SimplePositive (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar)) :=
+  (Forall (f : NumFun K X) (h : L f) (p : (Forall (x : X) -> 0 <= f x)) -> 0 <= I f) ;
+
+# For each x the numbers s(n)(x) are >= 0, do not grow with n, and come below each e > 0. Here s is a sequence of functions on X.
+# Example: s(n)(x) = tent(x)/(n + 1).
+# Counterexample: s(n)(x) = tent(x) + tent(x)/(n + 1): it falls, but at x = 0 it stays above 1.
+abbrevFm FallsToZero (X : Large) (s : (Pi (n : Nat) -> NumFun K X)) :=
+  (Both
+    (Forall (n : Nat) (x : X) -> Both (0 <= (s n) x) ((s (succ n)) x <= (s n) x))
+    (Forall (x : X) (e : Scalar) (e0 : 0 < e) -> (Exists (n : Nat) * (s n) x <= e))) ;
+
+# If the functions s(n) in L fall to 0 at each point (FallsToZero), then their integrals I(s(n)) come below each e > 0.
+# Example: the usual integral on L; for s(n)(x) = tent(x)/(n + 1) the integrals are 1/(n + 1).
+# Counterexample: L the continuous functions f on R with a limit for x to infinity, and I f this limit. For s(n)(x) = max(0, min(1, x - n)) all
+# I(s(n)) are 1.
+abbrevFm SimpleFalls (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar)) :=
+  (Forall (s : (Pi (n : Nat) -> NumFun K X)) (h : (Forall (n : Nat) -> L (s n))) (z : FallsToZero K X s) (e : Scalar) (e0 : 0 < e) ->
+    (Exists (n : Nat) * I (s n) <= e)) ;
+
+# I is an integral on the class L of simple functions: 0 is in L, and the six laws above hold.
+# Example: the class L and the integral I of the examples. Also this L with I f = f(0).
+# Counterexample: the continuous functions with a limit for x to infinity, and I f this limit: only the last law, SimpleFalls, is false.
+abbrevFm IsSimpleIntegral (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar)) :=
+  (Both
+    (Both
+      (Both (L (fn (x : X) => 0)) (SimpleSame K X L I))
+      (Both (SimpleSum K X L I) (SimpleMultiple K X L I)))
+    (Both (SimpleAbs K X L) (Both (SimplePositive K X L I) (SimpleFalls K X L I)))) ;
 
 # ---- integrable functions ----
-abbrevFm ConvergesAt (K : OrderedField) (X : (LargeType 0)) (s : (Pi (n : Nat) -> (NumFun K X))) (x : X) :=
-  (SumsBounded K (fn (n : Nat) => (fabs K ((s n) x)))) ;
-abbrevFm IsSmallSeries (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (s : (Pi (n : Nat) -> (NumFun K X))) :=
-  (Both (Forall (n : Nat) -> (L (s n))) (SumsBounded K (fn (n : Nat) => (I (fn (x : X) => (fabs K ((s n) x))))))) ;
-abbrevFm IsSeriesFor (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (f : (NumFun K X)) (s : (Pi (n : Nat) -> (NumFun K X))) :=
-  (Both (IsSmallSeries K X L I s) (Forall (x : X) -> (Forall (h : (ConvergesAt K X s x)) -> (SumsTo K (fn (n : Nat) => ((s n) x)) (f x))))) ;
-abbrevFm IntegralIs (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (f : (NumFun K X)) (J : (rel (ring K))) :=
-  (Exists (s : (Pi (n : Nat) -> (NumFun K X))) * (Both (IsSeriesFor K X L I f s) (SumsTo K (fn (n : Nat) => (I (s n))) J))) ;
-abbrevFm IsIntegrable (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (f : (NumFun K X)) :=
-  (Exists (J : (rel (ring K))) * (IntegralIs K X L I f J)) ;
-# a set of points outside of which the series of some small sequence converges
-abbrevFm IsNull (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (S : (Pi (x : X) -> prop)) :=
-  (Exists (s : (Pi (n : Nat) -> (NumFun K X))) * (Both (IsSmallSeries K X L I s) (Forall (x : X) -> (Forall (h : (S x)) -> (Not (ConvergesAt K X s x)))))) ;
+
+# The series of the |s(n)(x)| is bounded at the point x: the series of the functions s(n) converges absolutely there.
+# Example: s(n)(x) = x^n at x = 1/2.
+# Counterexample: s(n)(x) = (-1)^n x/(n + 1) at x = 1: the series of the s(n)(x) has a sum, but that of the |s(n)(x)| is not bounded.
+abbrevFm ConvergesAt (X : Large) (s : (Pi (n : Nat) -> NumFun K X)) (x : X) :=
+  SumsBounded K (fn (n : Nat) => |(s n) x|) ;
+
+# The functions s(n) are in L, and the sums of the integrals of the |s(n)| are bounded.
+# Example: s(n)(x) = 2^(-n) tent(x).
+# Counterexample: s(n)(x) = tent(x - n): at each point the series has a sum, but the integrals are all 1.
+abbrevFm IsSmallSeries (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (s : (Pi (n : Nat) -> NumFun K X)) :=
+  Both (Forall (n : Nat) -> L (s n)) (SumsBounded K (fn (n : Nat) => I (fn (x : X) => |(s n) x|))) ;
+
+# The series of the s(n) is small (IsSmallSeries), and f(x) is its sum at each x where it converges absolutely. At the other x nothing is asked of
+# f(x).
+# Example: f(x) = 2 tent(x) and s(n)(x) = 2^(-n) tent(x). Also s(n)(x) = tent(4^n x), with f(x) the sum for each x other than 0, and f(0) any number.
+# Counterexample: f(x) = tent(x) and s(n)(x) = 2^(-n) tent(x).
+abbrevFm IsSeriesFor (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (f : NumFun K X) (s : (Pi (n : Nat) -> NumFun K X)) :=
+  (Both (IsSmallSeries K X L I s)
+    (Forall (x : X) (h : ConvergesAt K X s x) -> SumsTo K (fn (n : Nat) => (s n) x) (f x))) ;
+
+# The function f on X is integrable and has the integral J: some series of simple functions belongs to f (IsSeriesFor), and J is the sum of their
+# integrals.
+# Example: f(x) = 2 tent(x) and J = 2. Also J = 0 for the f with the value 1 at the rational numbers and 0 elsewhere.
+# Counterexample: f(x) = 1 for all x, with any J.
+abbrevFm IntegralIs (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (f : NumFun K X) (J : Scalar) :=
+  (Exists (s : (Pi (n : Nat) -> NumFun K X)) *
+    Both (IsSeriesFor K X L I f s) (SumsTo K (fn (n : Nat) => I (s n)) J)) ;
+
+# The function f on X has an integral J.
+# Example: f(x) = 1 for 0 <= x <= 1 and 0 elsewhere.
+# Counterexample: f(x) = sin(x)/x, with f(0) = 1: its integrals from -r to r have a limit for large r, but those of |f| are not bounded.
+abbrevFm IsIntegrable (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (f : NumFun K X) := (Exists (J : Scalar) * IntegralIs K X L I f J) ;
+
+# S, a set of points of X, is a null set: some small series (IsSmallSeries) converges absolutely at no point of S.
+# Example: the rational numbers.
+# Counterexample: the x with 0 <= x <= 1.
+abbrevFm IsNull (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (S : (Pi (x : X) -> prop)) :=
+  (Exists (s : (Pi (n : Nat) -> NumFun K X)) *
+    Both (IsSmallSeries K X L I s) (Forall (x : X) (h : S x) -> Not (ConvergesAt K X s x))) ;
+
+End ;

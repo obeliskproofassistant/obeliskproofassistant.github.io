@@ -1,0 +1,218 @@
+# texts/schroedinger/strong_potentials.obt
+# From chapter 5 of the author's thesis on Schroedinger operators (#19), Proposition "Qualitative strong and localized continuity", the first limit:
+# if V_n u -> V u for each u, where the V_n and V are symmetric and bounded by M, then
+#   e^(-t(A + V_n)) x -> e^(-t(A + V)) x for each x and t >= 0          semigroups_converge
+#
+# How to read the names: T n and T' are the semigroups of A + V n and A + V' (IsGrowingSemigroup, growing_semigroup.obt), d(t) = e^(-Mt).
+# Proof: Duhamel's formula bounds the difference by an integral of |(V' - V_n) T'(s) x| over 0 <= s <= t. This goes to 0 uniformly in s (small_up_to): the
+# interval has finitely many pieces on which T'(s) x moves little, and at the ends of the pieces the premise is used.
+# [WHY] In the thesis the integral goes to 0 by dominated convergence. The uniform limit needs only flat_bound for curve integrals (curve_integral.obt).
+# NOT formalised: the localized operator norm and the kernels. That potentials with V_n(u) -> V(u) for each point u give such operators on L^2: l2_potentials_converge.obt.
+# Letters and premises: as in semigroup_compare.obt.
+use "semigroup_compare.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# |x| <= |y| + e, if |x - y| <= e
+Schema norm_from_near (e : Scalar) (x y : Vec E) (h : IsNear K E e x y) : |x|_E <= |y|_E + e :=
+  transport (Vec E) (z. |z|_E <= |y|_E + e) (y +_E (x -_E y)) x (calc y +_E (x -_E y) =_E x by algebra)
+    (fle_trans K (|y +_E (x -_E y)|_E) (|y|_E + |x -_E y|_E) (|y|_E + e) (norm_triangle K E y (x -_E y)) (fle_add_both K (|y|_E) (|y|_E) (|x -_E y|_E) e (fle_refl K (|y|_E)) h)) ;
+
+# |D(n) Q(s) x| <= e for all s with 0 <= s <= t
+# Example: D(n) u = u/(n + 1) on R and Q(s) x = x, for e = |x|.
+# Counterexample: D(n) u = 2 u, for the same Q and e, if x is not 0.
+abbrevFm SmallUpTo (Q : TimeFamily K E) (D : OperatorSequence K E E) (x : Vec E) (e t : Scalar) (n : Nat) := (Forall (s : Scalar) (s0 : 0 <= s) (st : s <= t) -> |(D n) ((Q s) x)|_E <= e) ;
+
+Section (Q : TimeFamily K E) (l : FamilyLinear K E Q) (g : IsSemigroup K E Q) (c : IsContraction K E Q) (k : StronglyContinuous K E Q)
+    (D : OperatorSequence K E E) (lD : (Forall (n : Nat) -> IsLinear K E E (D n))) (C : Scalar) (C0 : 0 < C) (bD : (Forall (n : Nat) -> BoundedBy K E E (D n) C))
+    (z : (Forall (u : Vec E) -> HasLimit K E (fn (n : Nat) => (D n) u) 0_E)) (x : Vec E) ;
+
+# from a to a + h: |D(n) Q(a + h) x| <= |D(n) Q(a) x| + C |Q(h) x - x|
+Schema small_after_step (n : Nat) (e a h : Scalar) (a0 : 0 <= a) (h0 : 0 <= h) (p : |(D n) ((Q a) x)|_E <= half * e)
+    (q : IsNear K E (inv C * (half * e)) ((Q h) x) x) : |(D n) ((Q (a + h)) x)|_E <= e :=
+  proof
+    let r := (inv C * (half * e))
+    have moved : IsNear K E (1 * r) ((Q a) ((Q h) x)) ((Q a) x) by near_through K E (Q a) (l a) 1 (fst (fzero_lt_one K)) (c a a0) r ((Q h) x) x q
+    have after : IsNear K E (C * (1 * r)) ((D n) ((Q a) ((Q h) x))) ((D n) ((Q a) x)) by
+      near_through K E (D n) (lD n) C (fst C0) (bD n) (1 * r) ((Q a) ((Q h) x)) ((Q a) x) moved
+    have size : C * (1 * r) = half * e by eq_trans Scalar (C * (1 * r)) (C * r) (half * e) (calc C * (1 * r) = C * r by algebra) (fmul_quotient K C (half * e) C0)
+    have sum : |(D n) ((Q a) ((Q h) x))|_E <= half * e + half * e by
+      fle_trans K (|(D n) ((Q a) ((Q h) x))|_E) (|(D n) ((Q a) x)|_E + half * e) (half * e + half * e)
+        (norm_from_near K E (half * e) ((D n) ((Q a) ((Q h) x))) ((D n) ((Q a) x)) (transport Scalar (z. IsNear K E z ((D n) ((Q a) ((Q h) x))) ((D n) ((Q a) x))) (C * (1 * r)) (half * e) size after))
+        (fle_add K (|(D n) ((Q a) x)|_E) (half * e) (half * e) p)
+    show |(D n) ((Q (a + h)) x)|_E <= e by
+      fle_eq K (|(D n) ((Q a) ((Q h) x))|_E) (|(D n) ((Q (a + h)) x)|_E) (half * e + half * e) e
+        (eq_map (Vec E) Scalar (z. |(D n) z|_E) ((Q a) ((Q h) x)) ((Q (a + h)) x) (eq_sym (Vec E) ((Q (a + h)) x) ((Q a) ((Q h) x)) ((snd g) a h a0 h0 x))) (fhalf_sum K e) sum
+  qed ;
+
+Schema small_one_piece_more (n : Nat) (e a h : Scalar) (a0 : 0 <= a) (small : SmallUpTo K E Q D x e a n) (p : |(D n) ((Q a) x)|_E <= half * e)
+    (q : (Forall (s : Scalar) (s0 : 0 <= s) (i : s <= h) -> IsNear K E (inv C * (half * e)) ((Q s) x) x)) : SmallUpTo K E Q D x e (a + h) n :=
+  (fn (s : Scalar) (s0 : 0 <= s) (i : s <= a + h) =>
+    or_elim (s <= a) (a <= s) (|(D n) ((Q s) x)|_E <= e) (j. small s s0 j)
+      (j. transport Scalar (z. |(D n) ((Q z) x)|_E <= e) (a + (s - a)) s (calc a + (s - a) = s by algebra)
+        (small_after_step K E Q l g c k D lD C C0 bD z x n e a (s - a) a0 (fsub_nonneg K a s j) p (q (s - a) (fsub_nonneg K a s j) (fsub_le_of_le_add K s a h i))))
+      (fle_total K s a)) ;
+
+Schema small_at_vector (e : Scalar) (e0 : 0 < e) (u : Vec E) : Eventually (n. |(D n) u|_E <= e) :=
+  eventually_map (n. IsNear K E e ((D n) u) 0_E) (n. |(D n) u|_E <= e)
+    (n. p. fle_eq K (|(D n) u -_E 0_E|_E) (|(D n) u|_E) e e (norm_eq K E ((D n) u -_E 0_E) ((D n) u) (calc (D n) u -_E 0_E =_E (D n) u by algebra)) (refl e) p) ((z u) e e0) ;
+
+# n pieces of the length h
+Schema small_on_pieces (e : Scalar) (e0 : 0 < e) (h : Scalar) (h0 : 0 < h) (q : (Forall (s : Scalar) (s0 : 0 <= s) (i : s <= h) -> IsNear K E (inv C * (half * e)) ((Q s) x) x)) (m : Nat)
+    : Eventually (n. SmallUpTo K E Q D x e (fnat K m * h) n) :=
+  nat_rec (m. Eventually (n. SmallUpTo K E Q D x e (fnat K m * h) n))
+    (eventually_map (n. |(D n) ((Q 0) x)|_E <= e) (n. SmallUpTo K E Q D x e (0 * h) n)
+      (n. p. (fn (s : Scalar) (s0 : 0 <= s) (i : s <= 0 * h) => transport Scalar (b. |(D n) ((Q b) x)|_E <= e) 0 s
+        (fle_antisym K 0 s s0 (fle_eq K s s (0 * h) 0 (refl s) (ring_zero_mul Ring h) i)) p))
+      (small_at_vector K E Q l g c k D lD C C0 bD z x e e0 ((Q 0) x)))
+    (m. r. eventually_map (n. Both (SmallUpTo K E Q D x e (fnat K m * h) n) (|(D n) ((Q (fnat K m * h)) x)|_E <= half * e))
+      (n. SmallUpTo K E Q D x e (fnat K (succ m) * h) n)
+      (n. p. transport Scalar (b. SmallUpTo K E Q D x e b n) (fnat K m * h + h) (fnat K (succ m) * h) (calc fnat K m * h + h = (fnat K m + 1) * h by algebra)
+        (small_one_piece_more K E Q l g c k D lD C C0 bD z x n e (fnat K m * h) h (fmul_nonneg K (fnat K m) h (fnat_nonneg K m) (fst h0)) (fst p) (snd p) q))
+      (eventually_both (n. SmallUpTo K E Q D x e (fnat K m * h) n) (n. |(D n) ((Q (fnat K m * h)) x)|_E <= half * e) r
+        (small_at_vector K E Q l g c k D lD C C0 bD z x (half * e) (fhalf_of_pos K e e0) ((Q (fnat K m * h)) x)))) m ;
+
+# If D(n) u -> 0 for each u, then D(n) Q(s) x -> 0 uniformly for 0 <= s <= t
+Schema small_up_to (em : ExcludedMiddle) (sup : SupremumLaw K) (e : Scalar) (e0 : 0 < e) (t : Scalar) : Eventually (n. SmallUpTo K E Q D x e t n) :=
+  exists_elim (h. a. exists_elim (m. b.
+      eventually_map (n. SmallUpTo K E Q D x e (fnat K m * h) n) (n. SmallUpTo K E Q D x e t n)
+        (n. p. (fn (s : Scalar) (s0 : 0 <= s) (i : s <= t) => p s s0 (fle_trans K s t (fnat K m * h) i
+          (fle_eq K (fquot K t h * h) t (fnat K m * h) (fnat K m * h) (fquot_mul K t h (fst a)) (refl (fnat K m * h))
+            (fle_eq K (h * fquot K t h) (fquot K t h * h) (h * fnat K m) (fnat K m * h) (rmul_comm Ring h (fquot K t h)) (rmul_comm Ring h (fnat K m)) (fmul_le K (fquot K t h) (fnat K m) h (fst (fst a)) (fst b)))))))
+        (small_on_pieces K E Q l g c k D lD C C0 bD z x e e0 h (fst a) (snd a) m))
+      (archimedean em (mkCompleteOrderedField K sup) (fquot K t h)))
+    (k x (inv C * (half * e)) (fquotient_pos K C (half * e) C0 (fhalf_of_pos K e e0))) ;
+End ;
+End ;
+
+# ---- the difference of the semigroups for one potential ----
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) ;
+open normed_signs K ;
+Section (G(x : Vec E)(y : Vec E) : prop) (V V' : Fun K E E) (lV : IsLinear K E E V) (lV' : IsLinear K E E V') (M : Scalar) (m : 0 <= M)
+    (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d)
+    (T T' : TimeFamily K E) (g : IsGrowingSemigroup K E (x. y. (sumGraph K E (x. y. G x y) V) x y) d T) (g' : IsGrowingSemigroup K E (x. y. (sumGraph K E (x. y. G x y) V') x y) d T')
+    (J : Fun K E E) (u : IsUnitResolvent K E (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) V) x y) M) x y) J)
+    (dense : MeetsEachBall K E (domainOf K E (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) V) x y) M) x y)))
+    (c : Scalar) (c0 : 0 <= c) (w : BoundedBy K E E (fn (x : Vec E) => V' x -_E V x) c)
+    (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E))
+    (t : Scalar) (t0 : 0 <= t) (x : Vec E) (r : Scalar) (small : (Forall (s : Scalar) (s0 : 0 <= s) (st : s <= t) -> |V' (((timesNumbers K E d T') s) x) -_E V (((timesNumbers K E d T') s) x)|_E <= r)) ;
+let P := (timesNumbers K E d T) ;
+let gP := (raised_from_growing K E M m d i (x. y. (sumGraph K E (x. y. G x y) V) x y) T g) ;
+let D := (fn (x : Vec E) => V' x -_E V x) ;
+
+Schema longer_time : 0 < t + 1 := flt_le_trans K 0 1 (t + 1) (fzero_lt_one K) (fle_eq K 1 1 (1 + t) (t + 1) (refl 1) (calc 1 + t = t + 1 by algebra) (fle_add_nonneg K 1 t t0)) ;
+
+Schema raised_near_along : |d t \Scaling_E (T t) x -_E d t \Scaling_E (T' t) x|_E <= t * r :=
+  (integral_flat_bound em K E complete (duhamelCurve K E P D (timesNumbers K E d T') t x) t r t0 (d t \Scaling_E (T t) x -_E d t \Scaling_E (T' t) x)
+    (contraction_duhamel em K E complete (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) V) x y) M) x y) J u dense P gP D (difference_of_linear K E V V' lV lV') c c0 w (timesNumbers K E d T')
+      (other_potential_generated K E (x. y. G x y) V V' M m d i T' g') (t + 1)
+      (longer_time em K E complete (x. y. G x y) V V' lV lV' M m d i T T' g g' J u dense c c0 w ban cc uv t t0 x r small) ban cc uv t t0 (fle_add_nonneg K t 1 (fst (fzero_lt_one K))) x)
+    (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) =>
+      (calc |(P (t - s)) (D (((timesNumbers K E d T') s) x))|_E
+        <= 1 * |D (((timesNumbers K E d T') s) x)|_E by (fst (snd (snd gP))) (t - s) (fsub_nonneg K s t st) (D (((timesNumbers K E d T') s) x))
+        = |D (((timesNumbers K E d T') s) x)|_E by algebra
+        <= r by small s s0 st))) ;
+
+# |T(t) x - T'(t) x| <= t r e^(Mt), if |(V' - V) e^(-Ms) T'(s) x| <= r for 0 <= s <= t
+Schema growing_near_along : |(T t) x -_E (T' t) x|_E <= inv (d t) * (t * r) :=
+  (difference_divided K E (d t) (t * r) (fst ((fst (snd i)) t t0)) ((T t) x) ((T' t) x)
+    (raised_near_along em K E complete (x. y. G x y) V V' lV lV' M m d i T T' g g' J u dense c c0 w ban cc uv t t0 x r small)) ;
+End ;
+End ;
+
+# ---- numbers ----
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+# r with (1/q) (t r) <= e, for q > 0, t >= 0 and e > 0
+# Example: q = 1, t = 1 and e = 2 give 1.
+abbrevTerm roomFor (q t e : Scalar) : Scalar := inv (t + 1) * (q * e) ;
+Schema room_positive (q t e : Scalar) (q0 : 0 < q) (t0 : 0 <= t) (e0 : 0 < e) : 0 < roomFor K q t e :=
+  fquotient_pos K (t + 1) (q * e) (flt_le_trans K 0 1 (t + 1) (fzero_lt_one K) (fle_eq K 1 1 (1 + t) (t + 1) (refl 1) (calc 1 + t = t + 1 by algebra) (fle_add_nonneg K 1 t t0))) (fmul_pos K q e q0 e0) ;
+Schema room_enough (q t e : Scalar) (q0 : 0 < q) (t0 : 0 <= t) (e0 : 0 < e) : inv q * (t * roomFor K q t e) <= e :=
+  divide_bound_left K q (t * roomFor K q t e) e q0
+    (calc t * roomFor K q t e
+      <= t * roomFor K q t e + roomFor K q t e by fle_add_nonneg K (t * roomFor K q t e) (roomFor K q t e) (fst (room_positive K q t e q0 t0 e0))
+      = (t + 1) * roomFor K q t e by algebra
+      = q * e by fmul_quotient K (t + 1) (q * e) (flt_le_trans K 0 1 (t + 1) (fzero_lt_one K) (fle_eq K 1 1 (1 + t) (t + 1) (refl 1) (calc 1 + t = t + 1 by algebra) (fle_add_nonneg K 1 t t0)))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema bound_positive (M : Scalar) (m : 0 <= M) : 0 < M + M + 1 :=
+  flt_le_trans K 0 1 (M + M + 1) (fzero_lt_one K) (fle_eq K 1 1 (1 + (M + M)) (M + M + 1) (refl 1) (calc 1 + (M + M) = M + M + 1 by algebra) (fle_add_nonneg K 1 (M + M) (fadd_nonneg K M M m m))) ;
+Schema difference_bounded (V V' : Fun K E E) (M : Scalar) (v : BoundedBy K E E V M) (v' : BoundedBy K E E V' M) : BoundedBy K E E (fn (x : Vec E) => V' x -_E V x) (M + M + 1) :=
+  (fn (x : Vec E) =>
+    (calc |V' x -_E V x|_E
+      <= |V' x|_E + |V x|_E by transport Scalar (a. |V' x -_E V x|_E <= |V' x|_E + a) (| -_E (V x)|_E) (|V x|_E) (norm_neg K E (V x)) (norm_triangle K E (V' x) (-_E (V x)))
+      <= M * |x|_E + M * |x|_E by fle_add_both K (|V' x|_E) (M * |x|_E) (|V x|_E) (M * |x|_E) (v' x) (v x)
+      <= M * |x|_E + M * |x|_E + |x|_E by fle_add_nonneg K (M * |x|_E + M * |x|_E) (|x|_E) (norm_nonneg K E x)
+      = (M + M + 1) * |x|_E by algebra)) ;
+Schema difference_vanishes (u : NormSequence K E) (a : Vec E) (h : HasLimit K E u a) : HasLimit K E (fn (n : Nat) => a -_E u n) 0_E :=
+  (fn (e : Scalar) (e0 : 0 < e) => eventually_map (n. IsNear K E e (u n) a) (n. IsNear K E e (a -_E u n) 0_E)
+    (n. p. transport (Vec E) (b. |b|_E <= e) (a -_E u n) (a -_E u n -_E 0_E) (calc a -_E u n =_E a -_E u n -_E 0_E by algebra) (near_flip K E e (u n) a p)) (h e e0)) ;
+End ;
+
+# ---- the limit ----
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) ;
+open normed_signs K ;
+Section (G(x : Vec E)(y : Vec E) : prop) (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d)
+    (V : OperatorSequence K E E) (lV : (Forall (k : Nat) -> IsLinear K E E (V k))) (v : (Forall (k : Nat) -> BoundedBy K E E (V k) M))
+    (V' : Fun K E E) (lV' : IsLinear K E E V') (v' : BoundedBy K E E V' M)
+    (T : (Pi (k : Nat) -> TimeFamily K E)) (T' : TimeFamily K E)
+    (g : (Forall (k : Nat) -> IsGrowingSemigroup K E (x. y. (sumGraph K E (x. y. G x y) (V k)) x y) d (T k))) (g' : IsGrowingSemigroup K E (x. y. (sumGraph K E (x. y. G x y) V') x y) d T')
+    (u : (Forall (k : Nat) -> (Exists (J : Fun K E E) * IsUnitResolvent K E (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) (V k)) x y) M) x y) J)))
+    (dense : (Forall (k : Nat) -> MeetsEachBall K E (domainOf K E (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) (V k)) x y) M) x y))))
+    (z : (Forall (a : Vec E) -> HasLimit K E (fn (k : Nat) => (V k) a) (V' a)))
+    (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E)) ;
+let D := (fn (k : Nat) (x : Vec E) => V' x -_E (V k) x) ;
+let Q := (timesNumbers K E d T') ;
+let gQ := (raised_from_growing K E M m d i (x. y. (sumGraph K E (x. y. G x y) V') x y) T' g') ;
+
+Schema differences_small (t : Scalar) (x : Vec E) (r : Scalar) (r0 : 0 < r) : Eventually (k. SmallUpTo K E Q D x r t k) :=
+  (small_up_to K E Q (fst gQ) (fst (snd gQ)) (fst (snd (snd gQ))) (fst (snd (snd (snd gQ)))) D
+    (fn (k : Nat) => difference_of_linear K E (V k) V' (lV k) lV') (M + M + 1) (bound_positive K E M m) (fn (k : Nat) => difference_bounded K E (V k) V' M (v k) v')
+    (fn (a : Vec E) => difference_vanishes K E (fn (k : Nat) => (V k) a) (V' a) (z a)) x em complete r r0 t) ;
+
+# T_k(t) x -> T'(t) x for the semigroups T_k of A + V_k and T' of A + V'
+Schema growing_semigroups_converge (t : Scalar) (t0 : 0 <= t) (x : Vec E) : HasLimit K E (fn (k : Nat) => ((T k) t) x) ((T' t) x) :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    eventually_map (k. SmallUpTo K E Q D x (roomFor K (d t) t e) t k) (k. IsNear K E e (((T k) t) x) ((T' t) x))
+      (k. small. exists_elim (J. a. fle_trans K (|((T k) t) x -_E (T' t) x|_E) (inv (d t) * (t * roomFor K (d t) t e)) e
+          (growing_near_along em K E complete (x. y. G x y) (V k) V' (lV k) lV' M m d i (T k) T' (g k) g' J a (dense k) (M + M + 1) (fst (bound_positive K E M m)) (difference_bounded K E (V k) V' M (v k) v')
+            ban cc uv t t0 x (roomFor K (d t) t e) small)
+          (room_enough K (d t) t e (fst ((fst (snd i)) t t0)) t0 e0)) (u k))
+      (differences_small em K E complete (x. y. G x y) M m d i V lV v V' lV' v' T T' g g' u dense z ban cc uv t x (roomFor K (d t) t e) (room_positive K (d t) t e (fst ((fst (snd i)) t t0)) t0 e0))) ;
+End ;
+End ;
+
+# ---- on a Hilbert space ----
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) ;
+open inner_signs E ;
+Section (n : Map (vectors E) R) (nq : NormOf E n) ;
+let N := (normedFrom E n nq) ;
+Section (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (G : Relation E) (s : SelfAdjointGraph E G) (dense : DenseDomain E G) (p : PositiveGraph E G)
+    (M : Real) (M0 : 0_R <=_R M) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d)
+    (V : (Pi (k : Nat) -> Operator E)) (sV : (Forall (k : Nat) -> SymmetricOperator E (V k))) (v : (Forall (k : Nat) -> BoundedBy Reals N N (V k) M))
+    (V' : Operator E) (sV' : SymmetricOperator E V') (v' : BoundedBy Reals N N V' M)
+    (T : (Pi (k : Nat) (t : Real) -> Operator E)) (T' : (Pi (t : Real) -> Operator E))
+    (gT : (Forall (k : Nat) -> IsGrowingSemigroup Reals N (x. y. (SumWith E G (V k)) x y) d (T k))) (gT' : IsGrowingSemigroup Reals N (x. y. (SumWith E G V') x y) d T')
+    (z : (Forall (u : Vec) -> HasLimit Reals N (fn (k : Nat) => (V k) u) (V' u))) (cc : CountableChoice (Path Reals N)) (uv : UniqueChoice Real Vec) ;
+let Raised k := (RaisedBy E (SumWith E G (V k)) M) ;
+
+Schema raised_resolvents (k : Nat) : (Exists (J : Operator E) * IsUnitResolvent Reals N (x. y. (Raised k) x y) J) :=
+  (unit_resolvent_exists em E h n nq uc (Raised k) (raised_selfadjoint E (SumWith E G (V k)) (sum_selfadjoint E G s (V k) (sV k)) M) (raised_dense E (SumWith E G (V k)) M (sum_dense E G dense (V k)))
+    (raised_positive E (SumWith E G (V k)) M (sum_bounded_below E G p (V k) (sV k) M (potential_form_above em E h n nq uc G s dense p (V k) (sV k) M M0 (v k) d i))) (V k) (sV k) M M0 (v k) d i) ;
+
+# e^(-t(A + V_k)) x -> e^(-t(A + V')) x
+Schema semigroups_converge (t : Real) (t0 : 0_R <=_R t) (x : Vec) : HasLimit Reals N (fn (k : Nat) => ((T k) t) x) ((T' t) x) :=
+  (growing_semigroups_converge em Reals N (fst h) (x. y. G x y) M M0 d i V (fn (k : Nat) => symmetric_linear E n nq (V k) (sV k)) v V' (symmetric_linear E n nq V' sV') v' T T'
+    gT gT' (fn (k : Nat) => raised_resolvents em E h n nq uc G s dense p M M0 d i V sV v V' sV' v' T T' gT gT' z cc uv k)
+    (fn (k : Nat) => dense_domain_in_norm E n nq (Raised k) (raised_dense E (SumWith E G (V k)) M (sum_dense E G dense (V k)))) z (hilbert_is_banach E n nq h) cc uv t t0 x) ;
+End ;
+End ;
+End ;

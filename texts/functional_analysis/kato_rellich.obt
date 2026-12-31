@@ -1,0 +1,417 @@
+# texts/functional_analysis/kato_rellich.obt
+# The theorem of Kato and Rellich: if A is a self-adjoint operator on a complex Hilbert space, bounded or not, and B is a symmetric operator that is defined
+# on the domain of A with |B u| <= a |A u| + b |u| there for some a < 1, then A + B is self-adjoint on the domain of A.
+# T. Kato, Perturbation Theory for Linear Operators, chapter V, section 4.1, theorem 4.3; chapter 3 of the author's thesis on Schroedinger operators (#19).
+#
+# How to read the names:
+#   G, H                        the graphs of A and B (unbounded_selfadjoint.obt): G x z says that x is in the domain of A and A x = z
+#   GraphSum G H                the graph of A + B
+#   DomainWithin G H            the domain of A is contained in that of B
+#   SquaresBounded G H a b      |B x|^2 <= a |A x|^2 + b |x|^2 on the domain of A
+#   ImaginaryFrom r s           s is a purely imaginary number with |s|^2 >= r
+#   ManyImaginary E             there is such an s for each r; so the scalars are complex and not real
+# Proved:
+# - imaginary_shift_square: |s x - A x|^2 = |s|^2 |x|^2 + |A x|^2 for a symmetric A and an imaginary s;
+# - kato_rellich_shift: s - A - B takes every value, if |B x|^2 <= c |s x - A x|^2 with c < 1;
+# - kato_rellich: the theorem with squared bounds;
+# - kato_rellich_norm: the theorem with the bound a |A u| + b |u|.
+#
+# The proof: s - A takes every value w, at x say. Then w -> w - B x is near the identity (near_identity.obt), so it takes every value, and these are the values
+# of s - A - B. Now selfadjoint_from_shifts applies.
+# [WHY] The squared bounds are those of the other files here. |B u| <= a |A u| + b |u| gives them with (1 + e) a^2 < 1 in place of a, where 2 e = 1 - a.
+# [WHY] For real scalars there is no imaginary s, and selfadjoint_from_shifts has nothing to say.
+# NOT formalised: that A + B is bounded from below if A is.
+# Premises: em (excluded middle), h (E is a HilbertSpace), im (ManyImaginary E; many_imaginary.obt proves it for the complex numbers).
+use "near_identity.obt";
+use "unbounded_selfadjoint.obt";
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+
+Schema factors_moved (c d a b q r : F) : c * (a * q * (a * q)) + d * (b * r * (b * r)) = c * (a * a) * (q * q) + d * (b * b) * (r * r) :=
+  (calc c * (a * q * (a * q)) + d * (b * r * (b * r)) = c * (a * a) * (q * q) + d * (b * b) * (r * r) by algebra) ;
+
+End ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+Schema cross_cancels (a m b : E) : a + (- (- m)) + (- (m + (- b))) = a + b := (calc a + (- (- m)) + (- (m + (- b))) = a + b by algebra) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# The graph of A + B: x is in both domains, and z = A x + B x.
+# Example: on l^2, A(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) and B x = x give (2 x1, 3 x2, 4 x3, ...), on the domain of A.
+abbrevTerm GraphSum (G H : Relation E) : Relation E :=
+  (fn (x z : Vec) => (Exists (y y' : Vec) * Both (G x y) (Both (H x y') (y + y' = z)))) ;
+
+# Each x in the domain of A is in the domain of B.
+# Example: every A, and a B that is defined on all of E.
+# Counterexample: the identity as A, and a B whose domain is not all of E.
+abbrevFm DomainWithin (G H : Relation E) := (Forall (x z : Vec) (g : G x z) -> (Exists (y : Vec) * H x y)) ;
+
+# |B x|^2 <= a |A x|^2 + b |x|^2 for each x in both domains.
+# Example: B = A/2 with a = 1/4 and b = 0; a bounded B with a = 0 and b = |B|^2.
+# Counterexample: B = 2 A with a = 1 and b = 0, if A is not 0.
+abbrevFm SquaresBounded (G H : Relation E) (a b : Real) :=
+  (Forall (x z y : Vec) (g : G x z) (k : H x y) -> sqnorm y <=_R a *_R sqnorm z +_R b *_R sqnorm x) ;
+
+# conj(s) = -s, s is not real, and |s|^2 >= r.
+# Example: s = 3 i and r = 9.
+# Counterexample: s = 3; s = 3 i and r = 10.
+abbrevFm ImaginaryFrom (r : Real) (s : Complex) :=
+  Both (conj s =_C gneg C s) (Both (imaginarySquare E s ≠_R 0_R) (r <=_R sqabs s)) ;
+
+# Imaginary numbers as large as one likes.
+# Example: C^n, with s = i t and t large.
+# Counterexample: R^n, as conj(s) = s for each scalar s.
+abbrevFm ManyImaginary := (Forall (r : Real) -> (Exists (s : Complex) * ImaginaryFrom E r s)) ;
+
+Schema graph_sum_pair (G H : Relation E) (x y y' z : Vec) (g : G x y) (k : H x y') (e : y + y' = z) : (GraphSum E G H) x z :=
+  (exists_intro (y. (Exists (y' : Vec) * Both (G x y) (Both (H x y') (y + y' = z)))) y
+    (exists_intro (y'. Both (G x y) (Both (H x y') (y + y' = z))) y'
+      (both (G x y) (Both (H x y') (y + y' = z)) g (both (H x y') (y + y' = z) k e)))) ;
+
+# ---- imaginary numbers ----
+
+Schema imaginary_square_neg (s : Complex) : imaginarySquare E (gneg C s) =_R imaginarySquare E s :=
+  (eq_trans Real (imaginarySquare E (gneg C s)) (sqabs (gneg C (s -_C conj s))) (imaginarySquare E s)
+    (eq_map Complex Real (r. sqabs r) (gneg C s -_C conj (gneg C s)) (gneg C (s -_C conj s))
+      (calc gneg C s -_C conj (gneg C s)
+        =_C gneg C s -_C gneg C (conj s)  by conj_neg E s
+        =_C gneg C (s -_C conj s)         by algebra))
+    (square_abs_neg E (s -_C conj s))) ;
+
+# -s is imaginary with s
+Schema imaginary_neg (r : Real) (s : Complex) (i : ImaginaryFrom E r s) : ImaginaryFrom E r (gneg C s) :=
+  proof show (Both (conj (gneg C s) =_C gneg C (gneg C s)) (Both (imaginarySquare E (gneg C s) ≠_R 0_R) (r <=_R sqabs (gneg C s))))
+ by (calc conj (gneg C s)
+      =_C gneg C (conj s)    by conj_neg E s
+      =_C gneg C (gneg C s)  by fst i)
+ and (fn (e : imaginarySquare E (gneg C s) =_R 0_R) =>
+        ((fst (snd i))
+          (eq_trans Real (imaginarySquare E s) (imaginarySquare E (gneg C s)) 0_R
+            (eq_sym Real (imaginarySquare E (gneg C s)) (imaginarySquare E s) (imaginary_square_neg E s)) e)))
+ and (fle_eq Reals r r (sqabs s) (sqabs (gneg C s)) (refl r) (eq_sym Real (sqabs (gneg C s)) (sqabs s) (square_abs_neg E s))
+        (snd (snd i))) qed ;
+
+Schema imaginary_conj (r : Real) (s : Complex) (i : ImaginaryFrom E r s) : ImaginaryFrom E r (conj s) :=
+  (transport Complex (u. ImaginaryFrom E r u) (gneg C s) (conj s) (eq_sym Complex (conj s) (gneg C s) (fst i)) (imaginary_neg E r s i)) ;
+
+
+# ---- the shift by an imaginary number ----
+
+# <u, u> for u = p - z, where <p, z> = -m and <z, p> = m
+Schema square_cross_cancels (p z : Vec) (m : Complex) (a : inner p z =_C gneg C m) (b : inner z p =_C m)
+    : inner (vsub E p z) (vsub E p z) =_C inner p p +_C inner z z :=
+  (calc inner (vsub E p z) (vsub E p z)
+    =_C inner p (vsub E p z) -_C inner z (vsub E p z)               by inner_sub_left E p z (vsub E p z)
+    =_C inner p p -_C inner p z -_C inner z (vsub E p z)            by inner_sub_right E p p z
+    =_C inner p p -_C inner p z -_C (inner z p -_C inner z z)       by inner_sub_right E z p z
+    =_C inner p p -_C gneg C m -_C (inner z p -_C inner z z)        by a
+    =_C inner p p -_C gneg C m -_C (m -_C inner z z)                by b
+    =_C inner p p +_C inner z z                                     by cross_cancels C (inner p p) m (inner z z)) ;
+
+Schema imaginary_left (s : Complex) (i : conj s =_C gneg C s) (x z : Vec) : inner (s x) z =_C gneg C (s *_C inner x z) :=
+  (calc inner (s x) z
+    =_C conj s *_C inner x z       by ip_scale_left E s x z
+    =_C gneg C s *_C inner x z     by i
+    =_C gneg C (s *_C inner x z)   by ring_neg_mul (cf_ring (field_of E)) s (inner x z)) ;
+
+Schema square_of_parts (u p z : Vec) (e : inner u u =_C inner p p +_C inner z z) : sqnorm u =_R sqnorm p +_R sqnorm z :=
+  (creal_injective E (sqnorm u) (sqnorm p +_R sqnorm z)
+    (calc complex (sqnorm u)
+      =_C inner u u                               by square_real E u
+      =_C inner p p +_C inner z z                 by e
+      =_C complex (sqnorm p) +_C inner z z        by sym square_real E p
+      =_C complex (sqnorm p) +_C complex (sqnorm z)  by sym square_real E z
+      =_C complex (sqnorm p +_R sqnorm z)         by sym creal_add E (sqnorm p) (sqnorm z))) ;
+
+# |s x - z|^2 = |s|^2 |x|^2 + |z|^2, as <s x, z> + <z, s x> = (conj(s) + s) <x, z> = 0
+Schema imaginary_shift_square (s : Complex) (i : conj s =_C gneg C s) (x z : Vec) (e : inner z x =_C inner x z)
+    : sqnorm (vsub E (s x) z) =_R sqabs s *_R sqnorm x +_R sqnorm z :=
+  (calc sqnorm (vsub E (s x) z)
+    =_R sqnorm (s x) +_R sqnorm z
+        by (square_of_parts E (vsub E (s x) z) (s x) z
+          (square_cross_cancels E (s x) z (s *_C inner x z) (imaginary_left E s i x z)
+            (calc inner z (s x)
+              =_C s *_C inner z x  by ip_scale_right E s z x
+              =_C s *_C inner x z  by e)))
+    =_R sqabs s *_R sqnorm x +_R sqnorm z  by square_scale E s x) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
+# p <= a z + b x, a <= c, b <= c r and w = r x + z give p <= c w
+Schema relative_estimate (a b c r x z w p : Scalar) (x0 : 0 <= x) (z0 : 0 <= z) (h : p <= a * z + b * x) (i : a <= c) (j : b <= c * r)
+    (e : w = r * x + z) : p <= c * w :=
+  (fle_trans K p (a * z + b * x) (c * w) h
+    (fle_eq K (z * a + x * b) (a * z + b * x) (z * c + x * (c * r)) (c * w)
+      (calc z * a + x * b = a * z + b * x by algebra)
+      (calc z * c + x * (c * r)
+        = c * (r * x + z)  by algebra
+        = c * w            by sym e)
+      (fle_add_both K (z * a) (z * c) (x * b) (x * (c * r)) (fmul_le K a c z z0 i) (fmul_le K b (c * r) x x0 j)))) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# ---- w -> w - B x, where s x - A x = w ----
+
+# v is a value at w, if s x - A x = w and v = w - B x for some x
+# Example: A = 0, s = i and B = 1/2 on C give v = w + i w/2.
+abbrevTerm ShiftedRest (G H : Relation E) (s : Complex) : Relation E :=
+  (fn (w v : Vec) => (Exists (x y : Vec) * Both ((ShiftedGraph E G s) x w) (Both (H x y) (vsub E w y = v)))) ;
+
+Schema shifted_rest_pair (G H : Relation E) (s : Complex) (w v x y : Vec) (g : (ShiftedGraph E G s) x w) (k : H x y) (e : vsub E w y = v)
+    : (ShiftedRest E G H s) w v :=
+  (exists_intro (x. (Exists (y : Vec) * Both ((ShiftedGraph E G s) x w) (Both (H x y) (vsub E w y = v)))) x
+    (exists_intro (y. Both ((ShiftedGraph E G s) x w) (Both (H x y) (vsub E w y = v))) y
+      (both ((ShiftedGraph E G s) x w) (Both (H x y) (vsub E w y = v)) g (both (H x y) (vsub E w y = v) k e)))) ;
+
+Schema shifted_rest_differences (G H : Relation E) (l : IsGraphSubspace E G) (k : IsGraphSubspace E H) (s : Complex)
+    : KeepsDifferences E (ShiftedRest E G H s) :=
+  (fn (w w' v v' : Vec) (a : (ShiftedRest E G H s) w v) (b : (ShiftedRest E G H s) w' v') =>
+    (exists_elim (x. a1. (exists_elim (y. a2. (exists_elim (x'. b1. (exists_elim (y'. b2.
+        (shifted_rest_pair E G H s (vsub E w w') (vsub E v v') (vsub E x x') (vsub E y y')
+          ((shifted_differences E G l s) x x' w w' (fst a2) (fst b2))
+          ((fst (snd k)) x x' y y' (fst (snd a2)) (fst (snd b2)))
+          (calc vsub E (vsub E w w') (vsub E y y')
+            = vsub E (vsub E w y) (vsub E w' y')  by (calc w - w' - (y - y') = w - y - (w' - y') by algebra)
+            = vsub E v (vsub E w' y')             by snd (snd a2)
+            = vsub E v v'                         by snd (snd b2))))
+      b1)) b)) a1)) a)) ;
+
+Schema shifted_rest_multiples (G H : Relation E) (l : IsGraphSubspace E G) (k : IsGraphSubspace E H) (s : Complex)
+    : GraphKeepsMultiples E (ShiftedRest E G H s) :=
+  (fn (c : Complex) (w v : Vec) (a : (ShiftedRest E G H s) w v) =>
+    (exists_elim (x. a1. (exists_elim (y. a2.
+        (shifted_rest_pair E G H s (c \Scaling w) (c \Scaling v) (c \Scaling x) (c \Scaling y)
+          ((shifted_multiples E G l s) c x w (fst a2))
+          ((snd (snd k)) c x y (fst (snd a2)))
+          (calc vsub E (c \Scaling w) (c \Scaling y)
+            = c \Scaling (vsub E w y)  by sym scale_difference_of_vectors E c w y
+            = c \Scaling v             by snd (snd a2))))
+      a1)) a)) ;
+
+
+# each value of w -> w - B x is a value of s - A - B
+Schema shifted_rest_value (G H : Relation E) (s : Complex) (w v : Vec) (a : (ShiftedRest E G H s) w v)
+    : (ValuesOf E (ShiftedGraph E (GraphSum E G H) s)) v :=
+  (exists_elim (x. a1. (exists_elim (y. a2.
+      (exists_intro (r. (ShiftedGraph E (GraphSum E G H) s) r v) x
+        (graph_sum_pair E G H x (vsub E (s \Scaling x) w) y (vsub E (s \Scaling x) v) (fst a2) (fst (snd a2))
+          (calc vsub E (s \Scaling x) w + y
+            = vsub E (s \Scaling x) (vsub E w y)  by (calc s \Scaling x - w + y = s \Scaling x - (w - y) by algebra)
+            = vsub E (s \Scaling x) v             by snd (snd a2)))))
+    a1)) a) ;
+
+# |B x|^2 <= c |w|^2 where w = s x - A x
+Schema shifted_rest_estimate (G H : Relation E) (g : SymmetricGraph E G) (s : Complex) (i : conj s =_C gneg C s) (a b c : Real)
+    (k : SquaresBounded E G H a b) (l : a <=_R c) (m : b <=_R c *_R sqabs s) (x w y : Vec) (u : (ShiftedGraph E G s) x w) (v : H x y)
+    : sqnorm y <=_R c *_R sqnorm w :=
+  (relative_estimate Reals a b c (sqabs s) (sqnorm x) (sqnorm (vsub E (s \Scaling x) w)) (sqnorm w) (sqnorm y) (square_nonneg E x)
+    (square_nonneg E (vsub E (s \Scaling x) w)) (k x (vsub E (s \Scaling x) w) y u v) l m
+    (eq_trans Real (sqnorm w) (sqnorm (vsub E (s \Scaling x) (vsub E (s \Scaling x) w))) (sqabs s *_R sqnorm x +_R sqnorm (vsub E (s \Scaling x) w))
+      (eq_map Vec Real (r. sqnorm r) w (vsub E (s \Scaling x) (vsub E (s \Scaling x) w)) (calc w = s \Scaling x - (s \Scaling x - w) by algebra))
+      (imaginary_shift_square E s i x (vsub E (s \Scaling x) w) (symmetric_value_real E G g x (vsub E (s \Scaling x) w) u)))) ;
+
+Schema shifted_rest_near (G H : Relation E) (g : SymmetricGraph E G) (s : Complex) (i : conj s =_C gneg C s) (a b c : Real)
+    (k : SquaresBounded E G H a b) (l : a <=_R c) (m : b <=_R c *_R sqabs s) (c0 : 0_R <=_R c) (c1 : flt Reals c 1_R)
+    : NearIdentity E (ShiftedRest E G H s) c :=
+  (both (Both (0_R <=_R c) (flt Reals c 1_R)) (Forall (w v : Vec) (a : (ShiftedRest E G H s) w v) -> dsq E w v <=_R c *_R sqnorm w)
+    (both (0_R <=_R c) (flt Reals c 1_R) c0 c1)
+    (fn (w v : Vec) (q : (ShiftedRest E G H s) w v) =>
+      (exists_elim (x. a1. (exists_elim (y. a2.
+          (fle_eq Reals (sqnorm y) (dsq E w v) (c *_R sqnorm w) (c *_R sqnorm w)
+            (eq_map Vec Real (r. sqnorm r) y (vsub E w v)
+              (calc y
+                = vsub E w (vsub E w y)  by (calc y = w - (w - y) by algebra)
+                = vsub E w v             by snd (snd a2)))
+            (refl (c *_R sqnorm w))
+            (shifted_rest_estimate E G H g s i a b c k l m x w y (fst a2) (fst (snd a2)))))
+        a1)) q))) ;
+
+# ---- A + B is symmetric ----
+
+Schema graph_sum_symmetric (G H : Relation E) (g : SymmetricGraph E G) (h : SymmetricGraph E H) : SymmetricGraph E (GraphSum E G H) :=
+  (fn (w v : Vec) (a : (GraphSum E G H) w v) (x z : Vec) (b : (GraphSum E G H) x z) =>
+    (exists_elim (v1. a1. (exists_elim (v2. a2. (exists_elim (z1. b1. (exists_elim (z2. b2.
+        (calc inner w z
+          =_C inner w (z1 + z2)            by eq_sym Vec (z1 + z2) z (snd (snd b2)) in Vec
+          =_C inner w z1 +_C inner w z2    by ip_add_right E w z1 z2
+          =_C inner v1 x +_C inner w z2    by g w v1 (fst a2) x z1 (fst b2)
+          =_C inner v1 x +_C inner v2 x    by h w v2 (fst (snd a2)) x z2 (fst (snd b2))
+          =_C inner (v1 + v2) x            by sym ip_add_left E v1 v2 x
+          =_C inner v x                    by snd (snd a2) in Vec))
+      b1)) b)) a1)) a)) ;
+
+# the domain of A + B is that of A
+Schema graph_sum_domain (G H : Relation E) (d : DomainWithin E G H) (x : Vec)
+    : Both (Forall (a : (DomainOf E (GraphSum E G H)) x) -> (DomainOf E G) x) (Forall (a : (DomainOf E G) x) -> (DomainOf E (GraphSum E G H)) x) :=
+  (both (Forall (a : (DomainOf E (GraphSum E G H)) x) -> (DomainOf E G) x) (Forall (a : (DomainOf E G) x) -> (DomainOf E (GraphSum E G H)) x)
+    (fn (a : (DomainOf E (GraphSum E G H)) x) =>
+      (exists_elim (z. b. (exists_elim (y. a1. (exists_elim (y'. a2. (exists_intro (z. G x z) y (fst a2))) a1)) b)) a))
+    (fn (a : (DomainOf E G) x) =>
+      (exists_elim
+         (y. g.
+            (exists_elim
+               (y'. k.
+                  (exists_intro (z. (GraphSum E G H) x z) (y + y')
+                     (graph_sum_pair E G H x y y' (y + y') g k (refl (y + y')))))
+        (d x y g))) a))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+# c = a + (1 - a)/2 lies between a and 1, and b <= c r if r >= b / ((1 - a)/2)
+abbrevTerm middleBound (a : Scalar) : Scalar := a + halfRest K a ;
+Schema middle_bound_above (a : Scalar) (a1 : a < 1) : a <= middleBound K a := (fle_add_nonneg K a (halfRest K a) (fst (half_rest_pos K a a1))) ;
+Schema middle_nonneg (a : Scalar) (a0 : 0 <= a) (a1 : a < 1) : 0 <= middleBound K a :=
+  (fle_trans K 0 a (middleBound K a) a0 (middle_bound_above K a a1)) ;
+Schema middle_below_one (a : Scalar) (a1 : a < 1) : middleBound K a < 1 :=
+  (flt_eq K (middleBound K a) (middleBound K a) (middleBound K a + halfRest K a) 1 (refl (middleBound K a))
+    (calc a + halfRest K a + halfRest K a
+      = a + (halfRest K a + halfRest K a)  by algebra
+      = 1                                  by half_rest_sum K a)
+    (flt_eq K (0 + middleBound K a) (middleBound K a) (halfRest K a + middleBound K a) (middleBound K a + halfRest K a)
+      (calc 0 + (a + halfRest K a) = a + halfRest K a by algebra)
+      (calc halfRest K a + (a + halfRest K a) = a + halfRest K a + halfRest K a by algebra)
+      (flt_add K 0 (halfRest K a) (middleBound K a) (half_rest_pos K a a1)))) ;
+Schema middle_large (a b r : Scalar) (a0 : 0 <= a) (a1 : a < 1) (r0 : 0 <= r) (h : inv (halfRest K a) * b <= r) : b <= middleBound K a * r :=
+  (fle_trans K b (halfRest K a * r) (middleBound K a * r)
+    (fle_eq K (halfRest K a * (inv (halfRest K a) * b)) b (halfRest K a * r) (halfRest K a * r)
+      (inverse_cancels K (halfRest K a) b (half_rest_pos K a a1)) (refl (halfRest K a * r))
+      (fmul_le K (inv (halfRest K a) * b) r (halfRest K a) (fst (half_rest_pos K a a1)) h))
+    (fle_eq K (r * halfRest K a) (halfRest K a * r) (r * (halfRest K a + a)) (middleBound K a * r)
+      (calc r * halfRest K a = halfRest K a * r by algebra) (calc r * (halfRest K a + a) = (a + halfRest K a) * r by algebra)
+      (fmul_le K (halfRest K a) (halfRest K a + a) r r0 (fle_add_nonneg K (halfRest K a) a a0)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+# (u + v)^2 <= (1 + e) u^2 + (1 + 1/e) v^2, as the difference is (e u - v)^2 / e; i is 1/e
+Schema square_split (e i u v : Scalar) (i0 : 0 <= i) (h : i * e = 1) : (u + v) * (u + v) <= (1 + e) * (u * u) + (1 + i) * (v * v) :=
+  (fle_eq K ((u + v) * (u + v)) ((u + v) * (u + v)) ((u + v) * (u + v) + i * ((e * u - v) * (e * u - v))) ((1 + e) * (u * u) + (1 + i) * (v * v))
+    (refl ((u + v) * (u + v)))
+    (calc (u + v) * (u + v) + i * ((e * u - v) * (e * u - v))
+      = (u + v) * (u + v) + ((i * e) * (e * (u * u) - (u * v + u * v)) + i * (v * v))  by algebra
+      = (u + v) * (u + v) + (1 * (e * (u * u) - (u * v + u * v)) + i * (v * v))        by h
+      = (1 + e) * (u * u) + (1 + i) * (v * v)  by algebra)
+    (fle_add_nonneg K ((u + v) * (u + v)) (i * ((e * u - v) * (e * u - v)))
+       (fmul_nonneg K i ((e * u - v) * (e * u - v)) i0 (fsquare_nonneg K (e * u - v))))) ;
+
+# the factors of |A x|^2 and |x|^2 that come from |B x| <= a |A x| + b |x|
+abbrevTerm firstFactor (a : Scalar) : Scalar := (1 + halfRest K a) * (a * a) ;
+abbrevTerm secondFactor (a b : Scalar) : Scalar := (1 + inv (halfRest K a)) * (b * b) ;
+
+Schema first_factor_nonneg (a : Scalar) (a1 : a < 1) : 0 <= firstFactor K a :=
+  (fmul_nonneg K (1 + halfRest K a) (a * a) (fst (one_plus_pos K (halfRest K a) (half_rest_pos K a a1))) (fsquare_nonneg K a)) ;
+
+Schema first_factor_below (a : Scalar) (a0 : 0 <= a) (a1 : a < 1) : firstFactor K a < 1 :=
+  proof
+    let e := (halfRest K a)
+    have e0 : 0 <= e by fst (half_rest_pos K a a1)
+    have i : a * a <= a by fle_eq K (a * a) (a * a) (a * 1) a (refl (a * a)) (calc a * 1 = a by algebra) (fmul_le K a 1 a a0 (fst a1))
+    have j : e * (a * a) <= e
+      by (fle_eq K (e * (a * a)) (e * (a * a)) (e * 1) e (refl (e * (a * a))) (calc e * 1 = e by algebra)
+        (fmul_le K (a * a) 1 e e0 (fle_trans K (a * a) a 1 i (fst a1))))
+    show firstFactor K a < 1
+      by (fle_lt_trans K (firstFactor K a) (middleBound K a) 1
+        (fle_eq K (a * a + e * (a * a)) (firstFactor K a) (a + e) (middleBound K a) (calc a * a + e * (a * a) = (1 + e) * (a * a) by algebra)
+          (refl (a + e)) (fle_add_both K (a * a) a (e * (a * a)) e i j))
+        (middle_below_one K a a1))
+  qed ;
+
+Schema squares_from_sum (a b p q r : Scalar) (a1 : a < 1) (p0 : 0 <= p) (h : p <= a * q + b * r)
+    : p * p <= firstFactor K a * (q * q) + secondFactor K a b * (r * r) :=
+  (fle_trans K (p * p) ((a * q + b * r) * (a * q + b * r)) (firstFactor K a * (q * q) + secondFactor K a b * (r * r))
+    (fsquare_le K p (a * q + b * r) p0 h)
+    (fle_eq K ((a * q + b * r) * (a * q + b * r)) ((a * q + b * r) * (a * q + b * r))
+      ((1 + halfRest K a) * (a * q * (a * q)) + (1 + inv (halfRest K a)) * (b * r * (b * r)))
+      (firstFactor K a * (q * q) + secondFactor K a b * (r * r))
+      (refl ((a * q + b * r) * (a * q + b * r)))
+      (factors_moved Ring (1 + halfRest K a) (1 + inv (halfRest K a)) a b q r)
+      (square_split K (halfRest K a) (inv (halfRest K a)) (a * q) (b * r) (fst (finv_pos K (halfRest K a) (half_rest_pos K a a1)))
+        (finv_left K (halfRest K a) (fpos_ne_zero K (halfRest K a) (half_rest_pos K a a1)))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# ---- the theorem ----
+
+# s - A - B takes every value, if |B x|^2 <= c |s x - A x|^2 with c < 1
+Schema kato_rellich_shift (h : HilbertSpace E) (G H : Relation E) (t : SelfAdjointGraph E G) (l : IsGraphSubspace E H)
+    (d : DomainWithin E G H) (s : Complex) (n : imaginarySquare E s ≠_R 0_R) (c : Real) (r : NearIdentity E (ShiftedRest E G H s) c) (v : Vec)
+    : (ValuesOf E (ShiftedGraph E (GraphSum E G H) s)) v :=
+  proof
+    let N := (ShiftedRest E G H s)
+    have g : IsGraphSubspace E G by selfadjoint_graph_linear E G t
+    have o : HasValues E N
+      by (fn (w : Vec) =>
+        (exists_elim
+           (x. a.
+              (exists_elim
+                 (y. b.
+                    (exists_intro (z. N w z) (vsub E w y)
+                       (shifted_rest_pair E G H s w (vsub E w y) x y a b (refl (vsub E w y)))))
+            (d x (vsub E (s \Scaling x) w) a)))
+          (selfadjoint_shift_onto em E h G t s n w)))
+    have q : IsLinearRelation E N
+      by (both (KeepsDifferences E N) (Both (GraphKeepsMultiples E N) (HasValues E N)) (shifted_rest_differences E G H g l s)
+        (both (GraphKeepsMultiples E N) (HasValues E N) (shifted_rest_multiples E G H g l s) o))
+    show (ValuesOf E (ShiftedGraph E (GraphSum E G H) s)) v
+      by (exists_elim (w. a. shifted_rest_value E G H s w v a) (near_identity_onto em E h N q c r v))
+  qed ;
+
+Schema kato_rellich (h : HilbertSpace E) (im : ManyImaginary E) (G H : Relation E) (t : SelfAdjointGraph E G) (l : IsGraphSubspace E H)
+    (y : SymmetricGraph E H) (d : DomainWithin E G H) (a b : Real) (a0 : 0_R <=_R a) (a1 : flt Reals a 1_R) (k : SquaresBounded E G H a b)
+    : SelfAdjointGraph E (GraphSum E G H) :=
+  proof
+    let c := (middleBound Reals a)
+    let r := (finv Reals (halfRest Reals a) *_R b)
+    have onto : (Forall (s : Complex) (i : ImaginaryFrom E r s) (v : Vec) -> (ValuesOf E (ShiftedGraph E (GraphSum E G H) s)) v)
+      by (fn (s : Complex) (i : ImaginaryFrom E r s) (v : Vec) =>
+        (kato_rellich_shift em E h G H t l d s (fst (snd i)) c
+          (shifted_rest_near E G H (fst t) s (fst i) a b c k (middle_bound_above Reals a a1)
+            (middle_large Reals a b (sqabs s) a0 a1 (modulus_nonneg E s) (snd (snd i)))
+            (middle_nonneg Reals a a0 a1) (middle_below_one Reals a a1)) v))
+    show SelfAdjointGraph E (GraphSum E G H)
+      by (exists_elim
+        (s. i.
+           (selfadjoint_from_shifts E (GraphSum E G H) (graph_sum_symmetric E G H (fst t) y) s (onto s i)
+              (onto (conj s) (imaginary_conj E r s i))))
+        (im r))
+  qed ;
+
+# the same with the norm n and the bound |B x| <= a |A x| + b |x|, as in the book of Kato
+Schema kato_rellich_norm (h : HilbertSpace E) (im : ManyImaginary E) (n : Map (vectors E) R) (nq : NormOf E n) (G H : Relation E)
+    (t : SelfAdjointGraph E G) (l : IsGraphSubspace E H) (y : SymmetricGraph E H) (d : DomainWithin E G H) (a b : Real) (a0 : 0_R <=_R a)
+    (a1 : flt Reals a 1_R) (k : (Forall (x z u : Vec) (g : G x z) (j : H x u) -> n u <=_R a *_R n z +_R b *_R n x))
+    : SelfAdjointGraph E (GraphSum E G H) :=
+  (kato_rellich em E h im G H t l y d (firstFactor Reals a) (secondFactor Reals a b) (first_factor_nonneg Reals a a1)
+     (first_factor_below Reals a a0 a1)
+    (fn (x z u : Vec) (g : G x z) (j : H x u) =>
+      (fle_eq Reals (n u *_R n u) (sqnorm u) (firstFactor Reals a *_R (n z *_R n z) +_R secondFactor Reals a b *_R (n x *_R n x))
+        (firstFactor Reals a *_R sqnorm z +_R secondFactor Reals a b *_R sqnorm x)
+        (fst (nq u))
+        (eq_map2 Real Real Real (p. q. firstFactor Reals a *_R p +_R secondFactor Reals a b *_R q) (n z *_R n z) (sqnorm z) (n x *_R n x) (sqnorm x)
+          (fst (nq z)) (fst (nq x)))
+        (squares_from_sum Reals a b (n u) (n z) (n x) a1 (snd (nq u)) (k x z u g j))))) ;
+
+End ;

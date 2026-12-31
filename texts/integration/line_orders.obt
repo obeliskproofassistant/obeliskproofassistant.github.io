@@ -7,7 +7,36 @@
 #   line_orders             both orders of integration agree for bumps on K x F, for each such integral I on K
 use "line_integral.obt";
 use "order_of_integration.obt";
-Schema line_integrates (K : OrderedField) (I : (Pi (f : (NumFun K (rel (ring K)))) -> (rel (ring K)))) (v : (GivesLineValues K I)) : (IntegratesIntervals K I) :=
-  (fn (g : (NumFun K (rel (ring K)))) => (fn (b : (IsBump K (fieldNormed K) g)) => (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (fn (st : (fle K s t)) => (fn (z : (Forall (u : (rel (ring K))) -> (Forall (n : (Not (Both (fle K s u) (fle K u t)))) -> (Id (rel (ring K)) (g u) (rzero (ring K)))))) => ((((((v g) b) s) t) st) (fn (u : (rel (ring K))) => (fn (h : (Or (flt K u s) (flt K t u))) => ((z u) (fn (n : (Both (fle K s u) (fle K u t))) => (or_elim (flt K u s) (flt K t u) False (l. (flt_not_le K u s l (fst n))) (r. (flt_not_le K t u r (snd n))) h)))))))))))) ;
-Schema line_orders (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (F : (NormedSpace K)) (uc : (UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))) (uq : (UniqueChoice (XYPairs (rel (ring K)) (el (vecs F))) (rel (ring K)))) (I : (Pi (f : (NumFun K (rel (ring K)))) -> (rel (ring K)))) (v : (GivesLineValues K I)) (J : (Pi (f : (NumFun K (el (vecs F)))) -> (rel (ring K)))) (T : (BumpIntegral K F J)) (f : (NumFun K (XYPairs (rel (ring K)) (el (vecs F))))) (bf : (IsBump K (normedProduct K (fieldNormed K) F) f)) : (Id (rel (ring K)) (iterated K (rel (ring K)) (el (vecs F)) I J f) (iterated K (el (vecs F)) (rel (ring K)) J I (swapped K (rel (ring K)) (el (vecs F)) f))) :=
-  (order_of_integration em K complete F uc uq I (line_integral_laws em K complete I v) (line_integrates K I v) J T f bf) ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema line_integrates (I : (Pi (f : NumFun K Scalar) -> Scalar)) (v : GivesLineValues K I)
+    : IntegratesIntervals K I :=
+  (fn (g : NumFun K Scalar) (b : IsBump K (fieldNormed K) g) (s t : Scalar) (st : s <= t)
+     (z : (Forall (u : Scalar) (n : Not (Both (s <= u) (u <= t))) -> g u = 0)) =>
+    ((((((v g) b) s) t) st)
+      (fn (u : Scalar) (h : Or (u < s) (t < u)) =>
+        ((z u)
+          (fn (n : Both (s <= u) (u <= t)) =>
+            or_elim (u < s) (t < u) False (l. flt_not_le K u s l (fst n)) (r. flt_not_le K t u r (snd n)) h))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema line_orders (complete : SupremumLaw K) (F : NormedSpace K)
+    (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (uq : UniqueChoice (XYPairs Scalar (Vec F)) Scalar) (I : (Pi (f : NumFun K Scalar) -> Scalar))
+    (v : GivesLineValues K I) (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J)
+    (f : NumFun K (XYPairs Scalar (Vec F))) (bf : IsBump K (normedProduct K (fieldNormed K) F) f)
+    : iterated K Scalar (Vec F) I J f = iterated K (Vec F) Scalar J I (swapped K Scalar (Vec F) f) :=
+  (order_of_integration em K complete F uc uq I (line_integral_laws em K complete I v)
+    (line_integrates K I v)
+    J
+    T
+    f
+    bf) ;
+
+End ;

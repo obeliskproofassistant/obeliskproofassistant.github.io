@@ -1,0 +1,103 @@
+# texts/analysis/uniform_on_balls.obt
+# A function f(u, z) that is continuous in both arguments together is continuous in z uniformly for u in a ball |u| <= R.
+#
+#   DistortedContinuousAt K E W f far z0     f is continuous at each point (u, z0); far z is the distance from z to z0
+#   orbit_together        f(u, z) = v(T(u, z)) is such a function if T and v are continuous
+#   uniform_on_balls      for R and e > 0 there is d > 0 such that |f(u, z) - f(u, z0)| <= e for all |u| <= R and all z nearer than d to z0
+#
+# [WHY] No sequence is chosen. If no d works, the points u that go wrong for d are a bounded family that shrinks with d, and such a family has a cluster point (cluster_points.obt).
+# Continuity at (cluster point, z0) contradicts this.
+# Used for the qualitative continuity of the kernels in the parameter z, chapter 5 of the author's thesis on Schroedinger operators (#19).
+# Premises: excluded middle, and AlwaysClusters, which holds for K^n.
+use "cluster_points.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (W : (LargeType 0)) ;
+open normed_signs K ;
+# The function f is continuous at each point (u, z0), in both arguments together.
+# Example: f(u, z) = u z on R x R, with far z = |z - z0|.
+# Counterexample: f(u, z) = u z / (u^2 + z^2) and f(0, 0) = 0, at z0 = 0: continuous in u and in z, not in both together.
+abbrevFm DistortedContinuousAt (f : (Pi (u : Vec E) (z : W) -> Scalar)) (far : (Pi (z : W) -> Scalar)) (z0 : W) :=
+  (Forall (u : Vec E) (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d)
+    (Forall (y : Vec E) (z : W) (h : |y -_E u|_E < d) (g : far z < d) -> |(f y) z - (f u) z0| <= e))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+Schema gap_by_halves (a b c e : Scalar) (h : |a - c| <= half * e) (k : |b - c| <= half * e) : |a - b| <= e :=
+  (fle_eq K (|(a - c) + (-(b - c))|) (|a - b|) (half * e + half * e) e
+    (eq_map Scalar Scalar (x. |x|) ((a - c) + (-(b - c))) (a - b) (calc (a + (-c)) + (-(b + (-c))) = a + (-b) by algebra))
+    (fhalf_sum K e)
+    (fle_trans K (|(a - c) + (-(b - c))|) (|a - c| + | -(b - c)|) (half * e + half * e) (fabs_triangle K (a - c) (-(b - c)))
+      (fle_add_both K (|a - c|) (half * e) (| -(b - c)|) (half * e) h
+        (transport Scalar (x. x <= half * e) (|b - c|) (| -(b - c)|) (eq_sym Scalar (| -(b - c)|) (|b - c|) (fabs_neg K (b - c))) k)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (W : (LargeType 0)) (f : (Pi (u : (el (vecs E))) (z : W) -> (rel (ring K)))) (far : (Pi (z : W) -> (rel (ring K)))) (z0 : W)
+  (g0 : (fle K (far z0) (rzero (ring K)))) (co : DistortedContinuousAt K E W f far z0) (R e : (rel (ring K))) (e0 : (flt K (rzero (ring K)) e)) ;
+open normed_signs K ;
+# some z nearer than d to z0 moves f(u, .) by more than e
+let Moved d u := (Exists (z : W) * Both (far z < d) (Not (|(f u) z - (f u) z0| <= e))) ;
+let Wrong d u := (Both (|u|_E <= R) (Moved d u)) ;
+let Good d := (Both (0 < d) (Forall (u : Vec E) (z : W) (h : |u|_E <= R) (g : far z < d) -> |(f u) z - (f u) z0| <= e)) ;
+
+Schema some_wrong (no : (Not (Exists (d : Scalar) * Good d))) (d : Scalar) (d0 : 0 < d) : (Exists (u : Vec E) * Wrong d u) :=
+  (by_contradiction em (Exists (u : Vec E) * Wrong d u)
+    (n. (no (exists_intro (d. Good d) d
+       (both (0 < d) (Forall (u : Vec E) (z : W) (h : |u|_E <= R) (g : far z < d) -> |(f u) z - (f u) z0| <= e) d0
+         (fn (u : Vec E) (z : W) (h : |u|_E <= R) (g : far z < d) =>
+           (by_contradiction em (|(f u) z - (f u) z0| <= e)
+             (w. (n (exists_intro (u. Wrong d u) u (both (|u|_E <= R) (Moved d u) h
+                (exists_intro (z. Both (far z < d) (Not (|(f u) z - (f u) z0| <= e))) z
+                  (both (far z < d) (Not (|(f u) z - (f u) z0| <= e)) g w))))))))))))) ;
+Schema wrong_points_bounded (no : (Not (Exists (d : Scalar) * Good d))) :
+    IsBoundedFamily K E (fn (d : Scalar) (u : Vec E) => Wrong d u) R :=
+  (both
+    (Forall (a d : Scalar) (l : a <= d) (u : Vec E) (h : Wrong a u) -> Wrong d u)
+    (Both (Forall (d : Scalar) (d0 : 0 < d) -> (Exists (u : Vec E) * Wrong d u))
+      (Forall (d : Scalar) (d0 : 0 < d) (u : Vec E) (h : Wrong d u) -> |u|_E <= R))
+    (fn (a d : Scalar) (l : a <= d) (u : Vec E) (h : Wrong a u) =>
+      (exists_elim
+        (z. k. (both (|u|_E <= R) (Moved d u) (fst h)
+          (exists_intro (z. Both (far z < d) (Not (|(f u) z - (f u) z0| <= e))) z
+            (both (far z < d) (Not (|(f u) z - (f u) z0| <= e)) (flt_le_trans K (far z) a d (fst k) l) (snd k)))))
+        (snd h)))
+    (both (Forall (d : Scalar) (d0 : 0 < d) -> (Exists (u : Vec E) * Wrong d u))
+      (Forall (d : Scalar) (d0 : 0 < d) (u : Vec E) (h : Wrong d u) -> |u|_E <= R)
+      (fn (d : Scalar) (d0 : 0 < d) => (some_wrong em K E W f far z0 g0 co R e e0 no d d0))
+      (fn (d : Scalar) (d0 : 0 < d) (u : Vec E) (h : Wrong d u) => (fst h)))) ;
+Schema no_cluster (x : Vec E) (cl : ClustersAt K E (fn (d : Scalar) (u : Vec E) => Wrong d u) x) : False :=
+  (exists_elim
+    (d. k. (exists_elim
+      (y. a. (exists_elim
+        (z. b. ((snd b) (gap_by_halves em K ((f y) z) ((f y) z0) ((f x) z0) e
+            (((((snd k) y) z) (snd a)) (fst b))
+            (((((snd k) y) z0) (snd a)) (fle_lt_trans K (far z0) 0 d g0 (fst k))))))
+        (snd (fst a))))
+      ((((cl d) (fst k)) d) (fst k))))
+    (((co x) (half * e)) (fmul_pos K half e (fhalf_pos K) e0))) ;
+Schema uniform_on_balls (clusters : AlwaysClusters K E) : (Exists (d : Scalar) * Good d) :=
+  (by_contradiction em (Exists (d : Scalar) * Good d)
+    (no. (exists_elim (x. cl. (no_cluster em K E W f far z0 g0 co R e e0 x cl))
+      (((clusters (fn (d : Scalar) (u : Vec E) => Wrong d u)) R) (wrong_points_bounded em K E W f far z0 g0 co R e e0 no))))) ;
+End ;
+
+# ---- the function along an action ----
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (W : (LargeType 0)) (dist : (Pi (z w : W) -> (rel (ring K)))) (T : (Pi (u : (el (vecs E))) (z : W) -> W)) (v : (Pi (z : W) -> (rel (ring K)))) (z0 : W)
+  (cT : (Forall (u : (el (vecs E))) (e : (rel (ring K))) (e0 : (flt K (rzero (ring K)) e)) -> (Exists (d : (rel (ring K))) * Both (flt K (rzero (ring K)) d)
+    (Forall (y : (el (vecs E))) (z : W) (h : flt K (norm E (gadd (vecs E) y (gneg (vecs E) u))) d) (g : flt K ((dist z) z0) d) -> flt K ((dist ((T y) z)) ((T u) z0)) e))))
+  (cv : (Forall (w : W) (e : (rel (ring K))) (e0 : (flt K (rzero (ring K)) e)) -> (Exists (d : (rel (ring K))) * Both (flt K (rzero (ring K)) d)
+    (Forall (z : W) (g : flt K ((dist z) w) d) -> fle K (fabs K (radd (ring K) (v z) (rneg (ring K) (v w)))) e)))) ;
+open normed_signs K ;
+Schema orbit_together : DistortedContinuousAt K E W (fn (u : Vec E) (z : W) => v ((T u) z)) (fn (z : W) => (dist z) z0) z0 :=
+  (fn (u : Vec E) (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (a. h. (exists_elim
+        (d. k. (exists_intro
+          (d. Both (0 < d) (Forall (y : Vec E) (z : W) (h : |y -_E u|_E < d) (g : (dist z) z0 < d) -> |v ((T y) z) - v ((T u) z0)| <= e)) d
+          (both (0 < d) (Forall (y : Vec E) (z : W) (h : |y -_E u|_E < d) (g : (dist z) z0 < d) -> |v ((T y) z) - v ((T u) z0)| <= e) (fst k)
+            (fn (y : Vec E) (z : W) (b : |y -_E u|_E < d) (g : (dist z) z0 < d) =>
+              (((snd h) ((T y) z)) ((((snd k) y) z b) g))))))
+        (((cT u) a) (fst h))))
+      (((cv ((T u) z0)) e) e0))) ;
+End ;

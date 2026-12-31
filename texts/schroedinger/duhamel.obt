@@ -1,0 +1,389 @@
+# texts/schroedinger/duhamel.obt
+# From chapter 3 of the author's thesis on Schroedinger operators (#19), Duhamel's formula for a bounded perturbation:
+#   T(t) x = P(t) x - (the integral of P(t - s) V T(s) x over 0 <= s <= t), for every x and 0 <= t <= b     (duhamel)
+# where P and T are the semigroups of -A and -(A + V), P a contraction, and V is linear with |V x| <= M |x|. In the thesis A is the nonnegative Laplacian on L^2.
+#
+# How to read the names:
+#   duhamelCurve P V S t x      s -> P(t - s) V S(s) x
+#   meetingCurve P S t x        s -> P(t - s) S(s) x, which goes from P(t) x to S(t) x
+#   firstStep V                 h -> 1 - h V
+#   D, J, A, KeepsDomain        as in lie_trotter.obt; B bounds |T(s)| for 0 <= s <= b
+#
+# Idea, as in the thesis: on the domain the curve s -> P(t - s) T(s) x has the slope -P(t - s) V T(s) x (duhamel_primitive), and a dense domain gives the rest.
+# [WHY] The slope is not taken from a product rule. P(h) (1 - h V) and T(h) agree up to o(h) along the path T(s) x; this is agrees_along_path of product_formula.obt,
+# so the work done for the Lie-Trotter formula serves here too. No bound of A T(s) x is needed.
+# Premises: em (excluded middle), complete (the law of the supremum), E is complete, cc and uc (choice, for the integral, see curve_integral_exists.obt), and that the
+# semigroups exist with these properties. A self-adjoint A >= 0 on a Hilbert space gives P (../functional_analysis/selfadjoint_semigroup.obt).
+# schroedinger_semigroup.obt proves the premises for a self-adjoint A >= 0 and a bounded symmetric V on a Hilbert space.
+use "lie_trotter.obt";
+use "../functional_analysis/curve_integral_exists.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema steps_small (r p q d d' : Scalar) (l : d <= half * d') (i : |p - r| < d) (j : |q - r| < d) : q - p <= d' :=
+  (fle_eq K (q - r + (-(p - r))) (q - p) (half * d' + half * d') d' (calc q - r + (-(p - r)) = q - p by algebra) (fhalf_sum K d')
+    (fle_add_both K (q - r) (half * d') (-(p - r)) (half * d')
+      (fle_trans K (q - r) (|q - r|) (half * d') (fle_abs K (q - r)) (fle_trans K (|q - r|) d (half * d') (fst j) l))
+      (fle_trans K (-(p - r)) (|p - r|) (half * d') (fneg_le_abs K (p - r)) (fle_trans K (|p - r|) d (half * d') (fst i) l)))) ;
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# P(t - s) V S(s) x, as a function of s: the integrand of Duhamel's formula for S = T.
+# Example: on R with P(t) = 1, V x = 2 x and S(s) x = s x: the curve s -> 2 s x.
+abbrevTerm duhamelCurve (P : TimeFamily K E) (V : Fun K E E) (S : TimeFamily K E) (t : Scalar) (x : Vec E) : Path K E
+  := (fn (s : Scalar) => (P (t - s)) (V ((S s) x))) ;
+# P(t - s) S(s) x, as a function of s: P(t) x for s = 0 and S(t) x for s = t, if P(0) = S(0) = 1.
+# Example: on R with P(t) = 1 and S(s) x = e^(-s) x: the curve s -> e^(-s) x.
+abbrevTerm meetingCurve (P S : TimeFamily K E) (t : Scalar) (x : Vec E) : Path K E := (fn (s : Scalar) => (P (t - s)) ((S s) x)) ;
+# x - h V x, the first two terms of e^(-h V) x.
+# Example: on R with V x = 2 x: (1 - 2 h) x.
+abbrevTerm firstStep (V : Fun K E E) : TimeFamily K E := (fn (h : Scalar) (x : Vec E) => x -_E h \Scaling_E (V x)) ;
+
+# ---- continuous curves ----
+Schema continuous_through (L : Fun K E E) (l : IsLinear K E E L) (C : Scalar) (C0 : 0 <= C) (m : BoundedBy K E E L C) (u : Path K E) (a b : Scalar)
+    (c : CurveContinuous K E u a b) : CurveContinuous K E (fn (s : Scalar) => L (u s)) a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (f. n. (exists_elim
+        (d. i. (exists_intro (d. Both (0 < d) (CurveNear K E (fn (s : Scalar) => L (u s)) a b r e d)) d
+          (both (0 < d) (CurveNear K E (fn (s : Scalar) => L (u s)) a b r e d) (fst i)
+            (fn (s : Scalar) (as : a <= s) (sb : s <= b) (h : |s - r| < d) =>
+              (near_less K E (C * f) e (snd n) (L (u s)) (L (u r)) (near_through K E L l C C0 m f (u s) (u r) ((snd i) s as sb h)))))))
+        (c r ar rb f (fst n))))
+      (short_enough K C C0 e e0))) ;
+
+Schema values_curve (T : TimeFamily K E) (l : FamilyLinear K E T) (s : IsSemigroup K E T) (sc : StronglyContinuous K E T) (b B : Scalar) (B0 : 0 <= B)
+    (p : BoundedUpTo K E T b B) (x : Vec E) (t : Scalar) (tb : t <= b) : CurveContinuous K E (fn (s : Scalar) => (T s) x) 0 t :=
+  (fn (r : Scalar) (r0 : 0 <= r) (rt : r <= t) (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (d. i. (exists_intro (d. Both (0 < d) (CurveNear K E (fn (s : Scalar) => (T s) x) 0 t r e d)) d
+        (both (0 < d) (CurveNear K E (fn (s : Scalar) => (T s) x) 0 t r e d) (fst i)
+          (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) (h : |s - r| < d) =>
+             ((snd i) s s0 (fle_trans K s t b st tb) r r0 (fle_trans K r t b rt tb) h)))))
+      (values_continuous K E T l s sc b B B0 p x e e0))) ;
+
+Section (P : TimeFamily K E) (lP : FamilyLinear K E P) (sP : IsSemigroup K E P) (cP : StronglyContinuous K E P) (c : IsContraction K E P) ;
+Schema semigroup_near (h : Scalar) (h0 : 0 <= h) (e : Scalar) (x y : Vec E) (n : IsNear K E e x y) : IsNear K E e ((P h) x) ((P h) y) :=
+  (near_less K E (1 * e) e (fle_of_eq K (1 * e) e (calc 1 * e = e by algebra)) ((P h) x) ((P h) y)
+    (near_through K E (P h) (lP h) 1 (fst (fzero_lt_one K)) (c h h0) e x y n)) ;
+Schema time_left (t s : Scalar) (h : s <= t) : 0 <= t - s := (fsub_nonneg K s t h) ;
+Schema time_left_below (t s : Scalar) (h : 0 <= s) : t - s <= t :=
+  (fle_eq K (t - s) (t - s) (t - 0) t (refl (t - s)) (calc t - 0 = t by algebra) (sub_falls K E t 0 s h)) ;
+
+# s -> P(t - s) g(s) is continuous on [0, t], if g is
+Schema continuous_moved (g : Path K E) (t : Scalar) (k : CurveContinuous K E g 0 t) : CurveContinuous K E
+  (fn (s : Scalar) => (P (t - s)) (g s)) 0 t :=
+  (fn (r : Scalar) (r0 : 0 <= r) (rt : r <= t) (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (d1. i. (exists_elim
+        (d2. j. (exists_elim
+          (d. m. (exists_intro (d. Both (0 < d) (CurveNear K E (fn (s : Scalar) => (P (t - s)) (g s)) 0 t r e d)) d
+            (both (0 < d) (CurveNear K E (fn (s : Scalar) => (P (t - s)) (g s)) 0 t r e d) (fst m)
+              (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) (h : |s - r| < d) =>
+                (near_less K E (half * e + half * e) e (fle_of_eq K (half * e + half * e) e (fhalf_sum K e)) ((P (t - s)) (g s)) ((P (t - r)) (g r))
+                  (near_trans K E (half * e) (half * e) ((P (t - s)) (g s)) ((P (t - s)) (g r)) ((P (t - r)) (g r))
+                    (semigroup_near K E P lP sP cP c (t - s) (fsub_nonneg K s t st) (half * e) (g s) (g r)
+                       ((snd i) s s0 st (flt_le_trans K (|s - r|) d d1 h (fst (snd m)))))
+                    ((snd j) (t - s) (fsub_nonneg K s t st) (time_left_below K E P lP sP cP c t s s0) (t - r)
+                       (fsub_nonneg K r t rt) (time_left_below K E P lP sP cP c t r r0)
+                      (mirror_distance K E t s r d2 (flt_le_trans K (|s - r|) d d2 h (snd (snd m)))))))))))
+          (smaller_above K d1 d2 0 (fst i) (fst j))))
+        (values_continuous K E P lP sP cP t 1 (fst (fzero_lt_one K))
+           (fn (s : Scalar) (s0 : 0 <= s) (i : s <= t) => (c s s0)) (g r) (half * e)
+           (fmul_pos K half e (fhalf_pos K) e0))))
+      (k r r0 rt (half * e) (fmul_pos K half e (fhalf_pos K) e0)))) ;
+
+# ---- the integrand ----
+Section (V : Fun K E E) (lV : IsLinear K E E V) (M : Scalar) (M0 : 0 <= M) (v : BoundedBy K E E V M) ;
+
+Section (T : TimeFamily K E) (lT : FamilyLinear K E T) (sT : IsSemigroup K E T) (cT : StronglyContinuous K E T)
+  (b B : Scalar) (B0 : 0 <= B) (p' : BoundedUpTo K E T b B) ;
+Schema duhamel_curve_continuous (x : Vec E) (t : Scalar) (tb : t <= b) : CurveContinuous K E (duhamelCurve K E P V T t x) 0 t :=
+  (continuous_moved K E P lP sP cP c (fn (s : Scalar) => V ((T s) x)) t
+    (continuous_through K E V lV M M0 v (fn (s : Scalar) => (T s) x) 0 t (values_curve K E T lT sT cT b B B0 p' x t tb))) ;
+
+# P(t - q) T(q) x and P(t - p) T(p) x differ by -(q - p) P(t - p) V T(p) x, up to (q - p) e
+Schema later_free (t p q : Scalar) (pq : p <= q) (qt : q <= t) (z : Vec E) : (P (t - p)) z =_E (P (t - q)) ((P (q - p)) z) :=
+  (eq_trans (Vec E) ((P (t - p)) z) ((P (t - q + (q - p))) z) ((P (t - q)) ((P (q - p)) z))
+    (eq_map Scalar (Vec E) (r. (P r) z) (t - p) (t - q + (q - p)) (calc t - p = t - q + (q - p) by algebra))
+    ((snd sP) (t - q) (q - p) (fsub_nonneg K q t qt) (fsub_nonneg K p q pq) z)) ;
+Schema later_perturbed (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (x : Vec E) : (T q) x =_E (T (q - p)) ((T p) x) :=
+  (eq_trans (Vec E) ((T q) x) ((T (q - p + p)) x) ((T (q - p)) ((T p) x))
+    (eq_map Scalar (Vec E) (r. (T r) x) q (q - p + p) (calc q = q - p + p by algebra))
+    ((snd sT) (q - p) p (fsub_nonneg K p q pq) p0 x)) ;
+
+
+Schema meeting_step (t p q e : Scalar) (p0 : 0 <= p) (pq : p <= q) (qt : q <= t) (x : Vec E)
+  (n : StepNear K E (splitStep K E P (firstStep K E V)) T e (q - p) ((T p) x))
+    : IsNear K E ((q - p) * e) ((P (t - p)) ((T p) x) -_E (q - p) \Scaling_E ((P (t - p)) (V ((T p) x)))) ((P (t - q)) ((T q) x)) :=
+  (near_replaced K E ((q - p) * e) ((P (t - q)) (((splitStep K E P (firstStep K E V)) (q - p)) ((T p) x)))
+     ((P (t - p)) ((T p) x) -_E (q - p) \Scaling_E ((P (t - p)) (V ((T p) x))))
+    ((P (t - q)) ((T (q - p)) ((T p) x))) ((P (t - q)) ((T q) x))
+    (eq_trans (Vec E) ((P (t - q)) (((splitStep K E P (firstStep K E V)) (q - p)) ((T p) x)))
+       ((P (t - p)) ((T p) x -_E (q - p) \Scaling_E (V ((T p) x))))
+       ((P (t - p)) ((T p) x) -_E (q - p) \Scaling_E ((P (t - p)) (V ((T p) x))))
+      (eq_sym (Vec E) ((P (t - p)) ((T p) x -_E (q - p) \Scaling_E (V ((T p) x))))
+         ((P (t - q)) (((splitStep K E P (firstStep K E V)) (q - p)) ((T p) x)))
+        (later_free K E P lP sP cP c V lV M M0 v T lT sT cT b B B0 p' t p q pq qt ((T p) x -_E (q - p) \Scaling_E (V ((T p) x)))))
+      (linear_slope_step K E (P (t - p)) (lP (t - p)) (q - p) ((T p) x) (V ((T p) x))))
+    (eq_map (Vec E) (Vec E) (z. (P (t - q)) z) ((T (q - p)) ((T p) x)) ((T q) x)
+      (eq_sym (Vec E) ((T q) x) ((T (q - p)) ((T p) x)) (later_perturbed K E P lP sP cP c V lV M M0 v T lT sT cT b B B0 p' p q p0 pq x)))
+    (semigroup_near K E P lP sP cP c (t - q) (fsub_nonneg K q t qt) ((q - p) * e)
+       (((splitStep K E P (firstStep K E V)) (q - p)) ((T p) x)) ((T (q - p)) ((T p) x)) n)) ;
+
+# -P(t - s) T(s) x grows by (q - p) w(p)
+Schema meeting_growth (G : Path K E) (h e : Scalar) (p q : Scalar) (y : Vec E) (n : IsNear K E e (G p -_E y) (G q)) :
+  IsNear K E e (-_E (G q) -_E (-_E (G p))) y :=
+  (fle_eq K (|G p -_E y -_E G q|_E) (| -_E (G q) -_E (-_E (G p)) -_E y|_E) e e
+    (norm_eq K E (G p -_E y -_E G q) (-_E (G q) -_E (-_E (G p)) -_E y)
+       (calc G p -_E y -_E G q =_E -_E (G q) -_E (-_E (G p)) -_E y by algebra)) (refl e) n) ;
+
+Schema duhamel_primitive (x : Vec E) (a : AgreesAlong K E (splitStep K E P (firstStep K E V)) T b x) (t : Scalar) (tb : t <= b)
+    : IsCurvePrimitive K E (duhamelCurve K E P V T t x) (fn (s : Scalar) => -_E ((meetingCurve K E P T t x) s)) 0 t :=
+  (fn (r : Scalar) (r0 : 0 <= r) (rt : r <= t) (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (d1. i. (exists_elim
+        (d2. j. (exists_elim
+          (d. m.
+             (exists_intro
+                (d.
+                   Both (0 < d)
+                     (SlopeNear K E (fn (s : Scalar) => -_E ((meetingCurve K E P T t x) s)) 0 t
+                        ((duhamelCurve K E P V T t x) r) e r d)) d
+            (both (0 < d) (SlopeNear K E (fn (s : Scalar) => -_E ((meetingCurve K E P T t x) s)) 0 t ((duhamelCurve K E P V T t x) r) e r d) (fst m)
+              (fn (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (qt : q <= t) (k : |p - r| < d) (l : |q - r| < d) =>
+                (near_less K E ((q - p) * (half * e) + (q - p) * (half * e)) ((q - p) * e)
+                  (fle_of_eq K ((q - p) * (half * e) + (q - p) * (half * e)) ((q - p) * e)
+                    (eq_trans Scalar ((q - p) * (half * e) + (q - p) * (half * e)) ((q - p) * (half * e + half * e))
+                       ((q - p) * e)
+                       (calc (q - p) * (half * e) + (q - p) * (half * e)
+                          = (q - p) * (half * e + half * e) by algebra)
+                      (eq_map Scalar Scalar (z. (q - p) * z) (half * e + half * e) e (fhalf_sum K e))))
+                  (-_E ((P (t - q)) ((T q) x)) -_E (-_E ((P (t - p)) ((T p) x)))) ((q - p) \Scaling_E ((duhamelCurve K E P V T t x) r))
+                  (near_trans K E ((q - p) * (half * e)) ((q - p) * (half * e))
+                     (-_E ((P (t - q)) ((T q) x)) -_E (-_E ((P (t - p)) ((T p) x))))
+                     ((q - p) \Scaling_E ((duhamelCurve K E P V T t x) p))
+                     ((q - p) \Scaling_E ((duhamelCurve K E P V T t x) r))
+                    (meeting_growth K E P lP sP cP c V lV M M0 v T lT sT cT b B B0 p' (meetingCurve K E P T t x)
+                       (q - p) ((q - p) * (half * e)) p q ((q - p) \Scaling_E ((duhamelCurve K E P V T t x) p))
+                      (meeting_step K E P lP sP cP c V lV M M0 v T lT sT cT b B B0 p' t p q (half * e) p0 pq qt x
+                        ((snd i) (q - p) (fsub_nonneg K p q pq)
+                           (steps_small K r p q d d1 (fst (snd m)) k
+                              l) p p0 (fle_trans K p t b (fle_trans K p q t pq qt) tb))))
+                    (near_scaled_number K E (q - p) (fsub_nonneg K p q pq) (half * e) ((duhamelCurve K E P V T t x) p)
+                       ((duhamelCurve K E P V T t x) r)
+                      ((snd j) p p0 (fle_trans K p q t pq qt) (flt_le_trans K (|p - r|) d d2 k (snd (snd m)))))))))))
+          (smaller_above K (half * d1) d2 0 (fmul_pos K half d1 (fhalf_pos K) (fst i)) (fst j))))
+        ((duhamel_curve_continuous K E P lP sP cP c V lV M M0 v T lT sT cT b B B0 p' x t tb) r r0 rt (half * e)
+           (fmul_pos K half e (fhalf_pos K) e0))))
+      (a (half * e) (fmul_pos K half e (fhalf_pos K) e0)))) ;
+End ;
+
+# ---- the steps x -> P(h) (x - h V x) agree with T(h) up to o(h) on the domain ----
+Schema first_step_linear (h : Scalar) : IsLinear K E E ((firstStep K E V) h) :=
+  (both (Forall (x y : Vec E) -> ((firstStep K E V) h) (x +_E y) =_E ((firstStep K E V) h) x +_E ((firstStep K E V) h) y)
+    (Forall (r : Scalar) (x : Vec E) -> ((firstStep K E V) h) (r x) =_E r \Scaling_E (((firstStep K E V) h) x))
+    (fn (x y : Vec E) =>
+      (eq_trans (Vec E) (x +_E y -_E h \Scaling_E (V (x +_E y)))
+         (x +_E y -_E (h \Scaling_E (V x) +_E h \Scaling_E (V y)))
+         (x -_E h \Scaling_E (V x) +_E (y -_E h \Scaling_E (V y)))
+        (eq_map (Vec E) (Vec E) (z. x +_E y -_E z) (h \Scaling_E (V (x +_E y))) (h \Scaling_E (V x) +_E h \Scaling_E (V y))
+          (eq_trans (Vec E) (h \Scaling_E (V (x +_E y))) (h \Scaling_E (V x +_E V y)) (h \Scaling_E (V x) +_E h \Scaling_E (V y))
+            (eq_map (Vec E) (Vec E) (z. h \Scaling_E z) (V (x +_E y)) (V x +_E V y) ((fst lV) x y)) (scaled_add K E h (V x) (V y))))
+        (calc x +_E y -_E (h \Scaling_E (V x) +_E h \Scaling_E (V y)) =_E x -_E h \Scaling_E (V x) +_E (y -_E h \Scaling_E (V y)) by algebra)))
+    (fn (r : Scalar) (x : Vec E) =>
+      (eq_trans (Vec E) (r x -_E h \Scaling_E (V (r x))) (r x -_E r \Scaling_E (h \Scaling_E (V x))) (r \Scaling_E (x -_E h \Scaling_E (V x)))
+        (eq_map (Vec E) (Vec E) (z. r x -_E z) (h \Scaling_E (V (r x))) (r \Scaling_E (h \Scaling_E (V x)))
+          (eq_trans (Vec E) (h \Scaling_E (V (r x))) (h \Scaling_E (r \Scaling_E (V x))) (r \Scaling_E (h \Scaling_E (V x)))
+            (eq_map (Vec E) (Vec E) (z. h \Scaling_E z) (V (r x)) (r \Scaling_E (V x)) ((snd lV) r x))
+            (eq_trans (Vec E) (h \Scaling_E (r \Scaling_E (V x))) ((h * r) \Scaling_E (V x))
+               (r \Scaling_E (h \Scaling_E (V x)))
+               (eq_sym (Vec E) ((h * r) \Scaling_E (V x)) (h \Scaling_E (r \Scaling_E (V x)))
+                  (mul_scaled K E h r (V x)))
+              (eq_trans (Vec E) ((h * r) \Scaling_E (V x)) ((r * h) \Scaling_E (V x))
+                 (r \Scaling_E (h \Scaling_E (V x)))
+                 (eq_map Scalar (Vec E) (z. z \Scaling_E (V x)) (h * r) (r * h) (calc h * r = r * h by algebra))
+                 (mul_scaled K E r h (V x))))))
+        (eq_sym (Vec E) (r \Scaling_E (x -_E h \Scaling_E (V x))) (r x -_E r \Scaling_E (h \Scaling_E (V x)))
+           (scaled_sub K E r x (h \Scaling_E (V x))))))) ;
+Schema first_step_slope (x : Vec E) : HasSlope0 K E (firstStep K E V) x (V x) :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_intro
+       (d.
+          (Both (0 < d)
+             (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) (((firstStep K E V) h) x)
+                (x -_E h \Scaling_E (V x))))) 1
+      (both (0 < 1)
+         (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= 1) -> IsNear K E (h * e) (((firstStep K E V) h) x)
+            (x -_E h \Scaling_E (V x))) (fzero_lt_one K)
+        (fn (h : Scalar) (h0 : 0 <= h) (i : h <= 1) =>
+           (near_itself K E (h * e) (fmul_nonneg K h e h0 (fst e0)) (x -_E h \Scaling_E (V x))
+              (x -_E h \Scaling_E (V x)) (refl (x -_E h \Scaling_E (V x)))))))) ;
+Schema first_step_near (x : Vec E) (h n : Scalar) (h0 : 0 <= h) (l : |V x|_E <= n) : IsNear K E (h * n) (((firstStep K E V) h) x) x :=
+  (fle_eq K (|h \Scaling_E (V x)|_E) (|x -_E h \Scaling_E (V x) -_E x|_E) (h * n) (h * n)
+    (eq_trans Scalar (|h \Scaling_E (V x)|_E) (| -_E (h \Scaling_E (V x))|_E) (|x -_E h \Scaling_E (V x) -_E x|_E)
+       (eq_sym Scalar (| -_E (h \Scaling_E (V x))|_E) (|h \Scaling_E (V x)|_E) (norm_neg K E (h \Scaling_E (V x))))
+      (norm_eq K E (-_E (h \Scaling_E (V x))) (x -_E h \Scaling_E (V x) -_E x)
+         (calc -_E (h \Scaling_E (V x)) =_E x -_E h \Scaling_E (V x) -_E x by algebra)))
+    (refl (h * n)) (multiple_below K E h h0 (V x) n l)) ;
+End ;
+End ;
+End ;
+
+# The number M + 1 + B (1 + M): |P(h) (1 - h V) x - T(h) x| <= h (M + 1 + B (1 + M)) |x|_D on the domain.
+# Example: 5 for M = 1 and B = 3/2.
+abbrevTerm firstRate (K : OrderedField) (M : (rel (ring K))) (B : (rel (ring K))) : (rel (ring K)) :=
+  (radd (ring K) (radd (ring K) M (rone (ring K))) (rmul (ring K) B (radd (ring K) (rone (ring K)) M))) ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) ;
+open normed_signs K ;
+Section (P : TimeFamily K E) (lP : FamilyLinear K E P) (sP : IsSemigroup K E P) (cP : StronglyContinuous K E P) (c : IsContraction K E P)
+    (V : Fun K E E) (lV : IsLinear K E E V) (M : Scalar) (M0 : 0 <= M) (v : BoundedBy K E E V M)
+    (T : TimeFamily K E) (lT : FamilyLinear K E T) (sT : IsSemigroup K E T) (cT : StronglyContinuous K E T)
+      (b B : Scalar) (b0 : 0 < b) (B0 : 0 <= B) (p : BoundedUpTo K E T b B) ;
+
+Schema first_steps_bound (x y : Vec E) (gx : HasSlope0 K E P x y) (gt : HasSlope0 K E T x (y +_E V x)) (n : Scalar)
+  (yn : |y|_E <= n) (zn : |V x|_E <= M * n)
+    (h : Scalar) (h0 : 0 <= h) (i : h <= b) : StepNear K E (splitStep K E P (firstStep K E V)) T (firstRate K M B * n) h x :=
+  proof
+    have one : 0 <= 1 by fst (fzero_lt_one K)
+    have k1 : IsNear K E (h * (M * n)) ((P h) (((firstStep K E V) h) x)) ((P h) x)
+      by semigroup_near K E P lP sP cP c h h0 (h * (M * n)) (((firstStep K E V) h) x) x
+        (first_step_near K E P lP sP cP c V lV M M0 v x h (M * n) h0 zn)
+    have k2 : IsNear K E (h * (1 * n)) ((P h) x) x
+      by (near_less K E (h * (1 * |y|_E)) (h * (1 * n)) (fmul_le K (1 * |y|_E) (1 * n) h h0 (fmul_le K (|y|_E) n 1 one yn)) ((P h) x) x
+        (drift_bound em K E complete P lP sP b 1 one (fn (s : Scalar) (s0 : 0 <= s) (j : s <= b) => (c s s0)) x y gx h h0 i))
+    have k3 : IsNear K E (h * (B * (n + M * n))) x ((T h) x)
+      by (near_flip K E (h * (B * (n + M * n))) ((T h) x) x
+        (near_less K E (h * (B * |y +_E V x|_E)) (h * (B * (n + M * n)))
+          (fmul_le K (B * |y +_E V x|_E) (B * (n + M * n)) h h0
+             (fmul_le K (|y +_E V x|_E) (n + M * n) B B0 (norm_sum_below K E y (V x) n (M * n) yn zn))) ((T h) x) x
+          (drift_bound em K E complete T lT sT b B B0 p x (y +_E V x) gt h h0 i)))
+    show StepNear K E (splitStep K E P (firstStep K E V)) T (firstRate K M B * n) h x
+      by (near_less K E (h * (M * n) + h * (1 * n) + h * (B * (n + M * n))) (h * (firstRate K M B * n))
+        (fle_of_eq K (h * (M * n) + h * (1 * n) + h * (B * (n + M * n))) (h * (firstRate K M B * n))
+           (calc h * (M * n) + h * (1 * n) + h * (B * (n + M * n)) = h * ((M + 1 + B * (1 + M)) * n) by algebra))
+        ((P h) (((firstStep K E V) h) x)) ((T h) x)
+        (near_trans K E (h * (M * n) + h * (1 * n)) (h * (B * (n + M * n))) ((P h) (((firstStep K E V) h) x)) x ((T h) x)
+          (near_trans K E (h * (M * n)) (h * (1 * n)) ((P h) (((firstStep K E V) h) x)) ((P h) x) x k1 k2) k3))
+  qed ;
+
+Section (D : NormedSpace K) (J A : Fun K D E) (lJ : IsLinear K D E J) (lA : IsLinear K D E A)
+  (g : IsGraphNorm K E D J A) (gP : GeneratesOn K E D J P A)
+    (gT : GeneratesOn K E D J T (perturbed K E D J A V)) (S : TimeFamily K D) (kd : KeepsDomain K E D J (perturbed K E D J A V) T S) ;
+Schema below_domain_norm (L : Fun K D E) (l : BoundedBy K D E L 1) (u : Vec D) : |L u|_E <= |u|_D :=
+  (fle_eq K (|L u|_E) (|L u|_E) (1 * |u|_D) (|u|_D) (refl (|L u|_E)) (calc 1 * |u|_D = |u|_D by algebra) (l u)) ;
+Schema first_rate_nonneg : 0 <= firstRate K M B :=
+  ((fn (o : 0 <= 1) =>
+      (fadd_nonneg K (M + 1) (B * (1 + M)) (fadd_nonneg K M 1 M0 o)
+         (fmul_nonneg K B (1 + M) B0 (fadd_nonneg K 1 M o M0)))) (fst (fzero_lt_one K))) ;
+Schema first_steps_agree (u : Vec D) : AgreesAlong K E (splitStep K E P (firstStep K E V)) T b (J u) :=
+  (agrees_along_path em K E complete (splitStep K E P (firstStep K E V)) T D J
+    (fn (h : Scalar) => (linear_compose K E E E (P h) ((firstStep K E V) h) (lP h) (first_step_linear K E P lP sP cP c V lV M M0 v h))) lT lJ b b0
+    (firstRate K M B) (first_rate_nonneg em K E complete P lP sP cP c V lV M M0 v T lT sT cT b B b0 B0 p D J A lJ lA g gP gT S kd)
+    (fn (h : Scalar) (h0 : 0 <= h) (i : h <= b) (w : Vec D) =>
+      (first_steps_bound em K E complete P lP sP cP c V lV M M0 v T lT sT cT b B b0 B0 p (J w) (A w) (gP w) (gT w) (|w|_D)
+        (below_domain_norm em K E complete P lP sP cP c V lV M M0 v T lT sT cT b B b0 B0 p D J A lJ lA g gP gT S kd A (fst (snd g)) w)
+        (fle_trans K (|V (J w)|_E) (M * |J w|_E) (M * |w|_D) (v (J w))
+          (fmul_le K (|J w|_E) (|w|_D) M M0
+             (below_domain_norm em K E complete P lP sP cP c V lV M M0 v T lT sT cT b B b0 B0 p D J A lJ lA g gP gT S
+                kd J (fst g) w)))
+        h h0 i))
+    (fn (w : Vec D) =>
+       (split_step_vanishes K E P lP c cP (firstStep K E V) T (J w) (A w) (V (J w))
+          (first_step_slope K E P lP sP cP c V lV M M0 v (J w)) (gP w) (gT w)))
+    b (fst b0) (J u) (fn (s : Scalar) => (S s) u)
+    (domain_path_continuous K E D J A lJ lA g V lV M M0 v T lT sT cT b B B0 p S kd u)
+    (fn (s : Scalar) (s0 : 0 <= s) (j : s <= b) => (fst (kd s s0 u)))) ;
+
+# ---- Duhamel's formula ----
+# P(t) x - T(t) x is the integral of P(t - s) V T(s) x over 0 <= s <= t.
+# Example: on R, A = 0, V x = x, P(t) = 1 and T(t) x = e^(-t) x: 1 - e^(-t) is the integral of e^(-s).
+# Counterexample: the same with T(t) x = x: 0 is not the integral of 1 over [0, t] for t > 0.
+abbrevFm DuhamelFormula (t : Scalar) (x : Vec E) := IsCurveIntegral K E (duhamelCurve K E P V T t x) 0 t ((P t) x -_E (T t) x) ;
+Schema meeting_ends (t : Scalar) (x : Vec E) : (P t) x -_E (T t) x =_E -_E ((meetingCurve K E P T t x) t) -_E (-_E ((meetingCurve K E P T t x) 0)) :=
+  proof
+    have last : (P (t - t)) ((T t) x) =_E (T t) x
+      by
+        (eq_trans (Vec E) ((P (t - t)) ((T t) x)) ((P 0) ((T t) x)) ((T t) x)
+           (eq_map Scalar (Vec E) (r. (P r) ((T t) x)) (t - t) 0 (calc t - t = 0 by algebra)) ((fst sP) ((T t) x)))
+    have first : (P (t - 0)) ((T 0) x) =_E (P t) x
+      by
+        (eq_trans (Vec E) ((P (t - 0)) ((T 0) x)) ((P t) ((T 0) x)) ((P t) x)
+           (eq_map Scalar (Vec E) (r. (P r) ((T 0) x)) (t - 0) t (calc t - 0 = t by algebra))
+           (eq_map (Vec E) (Vec E) (z. (P t) z) ((T 0) x) x ((fst sT) x)))
+    show (P t) x -_E (T t) x =_E -_E ((P (t - t)) ((T t) x)) -_E (-_E ((P (t - 0)) ((T 0) x)))
+      by
+        (transport (Vec E) (z. (P t) x -_E (T t) x =_E -_E z -_E (-_E ((P (t - 0)) ((T 0) x)))) ((T t) x)
+           ((P (t - t)) ((T t) x)) (eq_sym (Vec E) ((P (t - t)) ((T t) x)) ((T t) x) last)
+        (transport (Vec E) (z. (P t) x -_E (T t) x =_E -_E ((T t) x) -_E (-_E z)) ((P t) x) ((P (t - 0)) ((T 0) x))
+           (eq_sym (Vec E) ((P (t - 0)) ((T 0) x)) ((P t) x) first)
+          (calc (P t) x -_E (T t) x =_E -_E ((T t) x) -_E (-_E ((P t) x)) by algebra)))
+  qed ;
+
+# on the domain
+Schema duhamel_on_domain (t : Scalar) (tb : t <= b) (u : Vec D) : DuhamelFormula em K E complete P lP sP cP c V lV M
+  M0 v T lT sT cT b B b0 B0 p D J A lJ lA g gP gT S kd t (J u) :=
+  (exists_intro
+     (F.
+        Both (IsCurvePrimitive K E (duhamelCurve K E P V T t (J u)) F 0 t)
+          ((P t) (J u) -_E (T t) (J u) =_E F t -_E F 0)) (fn (s : Scalar) => -_E ((meetingCurve K E P T t (J u)) s))
+    (both (IsCurvePrimitive K E (duhamelCurve K E P V T t (J u)) (fn (s : Scalar) => -_E ((meetingCurve K E P T t (J u)) s)) 0 t)
+      ((P t) (J u) -_E (T t) (J u) =_E -_E ((meetingCurve K E P T t (J u)) t) -_E (-_E ((meetingCurve K E P T t (J u)) 0)))
+      (duhamel_primitive K E P lP sP cP c V lV M M0 v T lT sT cT b B B0 p (J u)
+         (first_steps_agree em K E complete P lP sP cP c V lV M M0 v T lT sT cT b B b0 B0 p D J A lJ lA g gP gT S kd
+            u) t tb)
+      (meeting_ends em K E complete P lP sP cP c V lV M M0 v T lT sT cT b B b0 B0 p D J A lJ lA g gP gT S kd t (J u)))) ;
+
+# the integrands for x and y are near each other, if x and y are
+Schema duhamel_curves_near (t s : Scalar) (s0 : 0 <= s) (st : s <= t) (tb : t <= b) (e : Scalar) (x y : Vec E) (n : IsNear K E e x y)
+    : IsNear K E (M * (B * e)) ((duhamelCurve K E P V T t x) s) ((duhamelCurve K E P V T t y) s) :=
+  (semigroup_near K E P lP sP cP c (t - s) (fsub_nonneg K s t st) (M * (B * e)) (V ((T s) x)) (V ((T s) y))
+    (near_through K E V lV M M0 v (B * e) ((T s) x) ((T s) y) (near_through K E (T s) (lT s) B B0 (p s s0 (fle_trans K s t b st tb)) e x y n))) ;
+
+# w is the integral for x, and f is small
+Schema duhamel_near (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x w : Vec E)
+  (i : IsCurveIntegral K E (duhamelCurve K E P V T t x) 0 t w) (u : Vec D) (f : Scalar) (n : IsNear K E f (J u) x)
+    : IsNear K E (((t - 0) * (M * B) + (1 + B)) * f) w ((P t) x -_E (T t) x) :=
+  (near_less K E ((t - 0) * (M * (B * f)) + (f + B * f)) (((t - 0) * (M * B) + (1 + B)) * f)
+    (fle_of_eq K ((t - 0) * (M * (B * f)) + (f + B * f)) (((t - 0) * (M * B) + (1 + B)) * f)
+       (calc (t - 0) * (M * (B * f)) + (f + B * f) = ((t - 0) * (M * B) + (1 + B)) * f by algebra))
+    w ((P t) x -_E (T t) x)
+    (near_trans K E ((t - 0) * (M * (B * f))) (f + B * f) w ((P t) (J u) -_E (T t) (J u)) ((P t) x -_E (T t) x)
+      (integral_difference_bound em K E complete (duhamelCurve K E P V T t x) (duhamelCurve K E P V T t (J u))
+         (M * (B * f)) 0 t t0 w ((P t) (J u) -_E (T t) (J u)) i
+        (duhamel_on_domain em K E complete P lP sP cP c V lV M M0 v T lT sT cT b B b0 B0 p D J A lJ lA g gP gT S kd t tb u)
+        (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) =>
+           (duhamel_curves_near em K E complete P lP sP cP c V lV M M0 v T lT sT cT b B b0 B0 p D J A lJ lA g gP gT S
+              kd t s s0 st tb f x (J u) (near_flip K E f (J u) x n))))
+      (near_difference K E f (B * f) ((P t) (J u)) ((P t) x) ((T t) (J u)) ((T t) x) (semigroup_near K E P lP sP cP c t t0 f (J u) x n)
+        (near_through K E (T t) (lT t) B B0 (p t t0 tb) f (J u) x n)))) ;
+
+# T(t) x = P(t) x - (the integral of P(t - s) V T(s) x over 0 <= s <= t), for every x of the space and 0 <= t <= b
+Schema duhamel (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uc : UniqueChoice Scalar (Vec E)) (dense : MeetsEachBall K E (ImageOf K E D J))
+    (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : DuhamelFormula em K E complete P lP sP cP c V lV M M0 v T
+      lT sT cT b B b0 B0 p D J A lJ lA g gP gT S kd t x :=
+  (exists_elim
+    (w. i. (transport (Vec E) (z. IsCurveIntegral K E (duhamelCurve K E P V T t x) 0 t z) w ((P t) x -_E (T t) x)
+      (near_equal K E w ((P t) x -_E (T t) x) (fn (e : Scalar) (e0 : 0 < e) =>
+        (exists_elim
+          (f. n. (exists_elim
+            (y. m. (exists_elim
+              (u. q. (near_less K E (((t - 0) * (M * B) + (1 + B)) * f) e (snd n) w ((P t) x -_E (T t) x)
+                (duhamel_near em K E complete P lP sP cP c V lV M M0 v T lT sT cT b B b0 B0 p D J A lJ lA g gP gT S kd
+                   t t0 tb x w i u f
+                   (transport (Vec E) (z. IsNear K E f z x) y (J u) (eq_sym (Vec E) (J u) y q) (snd m)))))
+              (fst m)))
+            (dense x f (fst n))))
+          (short_enough K ((t - 0) * (M * B) + (1 + B))
+             (fadd_nonneg K ((t - 0) * (M * B)) (1 + B)
+                (fmul_nonneg K (t - 0) (M * B) (fsub_nonneg K 0 t t0) (fmul_nonneg K M B M0 B0))
+                (fadd_nonneg K 1 B (fst (fzero_lt_one K)) B0)) e e0))))
+      i))
+    (curve_integral_exists em K E complete ban cc uc (duhamelCurve K E P V T t x) 0 t t0
+       (duhamel_curve_continuous K E P lP sP cP c V lV M M0 v T lT sT cT b B B0 p x t tb))) ;
+End ;
+End ;
+End ;

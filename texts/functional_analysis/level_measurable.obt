@@ -1,0 +1,45 @@
+# texts/functional_analysis/level_measurable.obt
+# A function g(x), read as a function of the pairs (n, x), is measurable for the sum of countably many integrals on X.
+#
+# How to read the names (Simple and I are those of stacked_integral.obt: a simple function is 0 on all but finitely many levels n):
+#   firstLevels N n          1 for n < N and 0 for n >= N
+# Proved:
+# - first_levels_simple: (n, x) -> firstLevels N n g(x) is simple, if g is in L;
+# - level_function_measurable: so (n, x) -> g(x) is measurable, as the limit of these functions.
+#
+# [WHY] (n, x) -> g(x) itself is not simple, and its integral need not exist.
+use "stacked_integral.obt";
+use "../integration/measurable.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: firstLevels 2 is 1, 1, 0, 0, 0, ...
+abbrevTerm firstLevels (N : Nat) : (Pi (n : Nat) -> Scalar) :=
+  nat_rec (N. (Pi (n : Nat) -> Scalar)) (fn (n : Nat) => 0) (N. g. (fn (n : Nat) => nat_rec (n. Scalar) 1 (j. s. g j) n)) N ;
+Schema first_levels_end (N : Nat) : (Forall (j : Nat) -> (firstLevels K N) (nadd N j) = 0) :=
+  (nat_rec (N. (Forall (j : Nat) -> (firstLevels K N) (nadd N j) = 0)) (fn (j : Nat) => refl 0)
+    (N. h. (fn (j : Nat) => transport Nat (n. (firstLevels K (succ N)) n = 0) (succ (nadd N j)) (nadd (succ N) j) (eq_sym Nat (nadd (succ N) j) (succ (nadd N j)) (nadd_succ_left N j)) (h j))) N) ;
+Schema first_levels_start (n : Nat) : (Forall (j : Nat) -> (firstLevels K (nadd (succ n) j)) n = 1) :=
+  (nat_rec (n. (Forall (j : Nat) -> (firstLevels K (nadd (succ n) j)) n = 1)) (fn (j : Nat) => transport Nat (N. (firstLevels K N) zero = 1) (succ (nadd zero j)) (nadd (succ zero) j) (eq_sym Nat (nadd (succ zero) j) (succ (nadd zero j)) (nadd_succ_left zero j)) (refl 1))
+    (n. h. (fn (j : Nat) => transport Nat (N. (firstLevels K N) (succ n) = 1) (succ (nadd (succ n) j)) (nadd (succ (succ n)) j) (eq_sym Nat (nadd (succ (succ n)) j) (succ (nadd (succ n) j)) (nadd_succ_left (succ n) j)) (h j))) n) ;
+End ;
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (M : (Pi (n : Nat) -> (Pi (f : (NumFun K X)) -> (rel (ring K))))) (w : (Forall (n : Nat) -> IsSimpleIntegral K X L (M n)))
+  (I : (Pi (f : (NumFun K (Sigma (n : Nat) * X))) -> (rel (ring K)))) (i : IsStackedIntegral K X L M I) (g : (NumFun K X)) (hg : L g) ;
+open normed_signs K ;
+let Levels := (Sigma (n : Nat) * X) ;
+let Simple := (fn (f : (NumFun K Levels)) => IsStackedSimple K X L M f) ;
+let cutAt N := (fn (q : Levels) => (firstLevels K N) (fst q) * g (snd q)) ;
+Schema first_levels_simple (N : Nat) : Simple (cutAt N) :=
+  (both (Forall (n : Nat) -> L (levelOf K X L M (cutAt N) n)) (Exists (N' : Nat) * VanishesAfter K X L M (cutAt N) N') (fn (n : Nat) => fst (simple_multiple K X L (M n) (w n) ((firstLevels K N) n) g hg))
+    (exists_intro (N'. VanishesAfter K X L M (cutAt N) N') N (fn (n : Nat) (a : IsAfter N n) (x : X) => eq_trans Scalar ((firstLevels K N) n * g x) (0 * g x) 0 (eq_map Scalar Scalar (z. z * g x) ((firstLevels K N) n) 0
+      (exists_elim (j. e. transport Nat (m. (firstLevels K N) m = 0) (nadd N j) n (eq_sym Nat n (nadd N j) e) ((first_levels_end K N) j)) a)) (ring_zero_mul Ring (g x))))) ;
+Schema first_levels_tend (q : Levels) : TendsTo K (fn (N : Nat) => (cutAt N) q) (g (snd q)) :=
+  (tends_eventually K (fn (N : Nat) => (cutAt N) q) (g (snd q)) (exists_intro (N. (Forall (k : Nat) -> (cutAt (nadd N k)) q = g (snd q))) (succ (fst q))
+    (fn (k : Nat) => eq_trans Scalar ((firstLevels K (nadd (succ (fst q)) k)) (fst q) * g (snd q)) (1 * g (snd q)) (g (snd q)) (eq_map Scalar Scalar (z. z * g (snd q)) ((firstLevels K (nadd (succ (fst q)) k)) (fst q)) 1 ((first_levels_start K (fst q)) k)) (calc 1 * g (snd q) = g (snd q) by algebra)))) ;
+# See the head of the file.
+Schema level_function_measurable (em : ExcludedMiddle) (complete : SupremumLaw K) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K Levels)))) (un : (UniqueChoice Nat Scalar)) (uc : (UniqueChoice Levels Scalar)) : IsMeasurable K Levels Simple I (fn (q : Levels) => g (snd q)) :=
+  (measurable_limit em K complete Levels Simple I (stacked_is_simple_integral K X L M w I i) cc un uc (fn (N : Nat) => cutAt N)
+    (fn (N : Nat) => integrable_is_measurable em K complete Levels Simple I (stacked_is_simple_integral K X L M w I i) (cutAt N) (exists_intro (J. IntegralIs K Levels Simple I (cutAt N) J) (I (cutAt N)) (integral_is_simple em K complete Levels Simple I (stacked_is_simple_integral K X L M w I i) (cutAt N) (first_levels_simple K X L M w I i g hg N))))
+    (fn (q : Levels) => False) (null_empty K Levels Simple I (stacked_is_simple_integral K X L M w I i)) (fn (q : Levels) => g (snd q)) (fn (q : Levels) (t : Not False) => first_levels_tend K X L M w I i g hg q)) ;
+End ;

@@ -26,35 +26,53 @@ open normed_signs K ;
 
 # ---- multiplication by a number is a bounded linear map ----
 
-abbrevTerm homothety (c : Scalar) : Fun K E E := (fn (v : Vec E) => c v) ;
-Schema homothety_linear (c : Scalar) : IsLinear K E E (homothety K E c) :=
+Schema homothety_linear (c : Scalar) : IsLinear K E E (multiplyBy K E c) :=
   (both
     (Forall (x y : Vec E) -> c (x +_E y) =_E c x +_E c y)
     (Forall (d : Scalar) (x : Vec E) -> c (d x) =_E d (c x))
     (fn (x y : Vec E) => scaled_add K E c x y)
     (fn (d : Scalar) (x : Vec E) => scaled_exchange K E c d x)) ;
-Schema homothety_bounded (c : Scalar) : Bounded K E E (homothety K E c) :=
-  (bounded K E E (homothety K E c) (|c|)
+Schema homothety_bounded (c : Scalar) : Bounded K E E (multiplyBy K E c) :=
+  (bounded K E E (multiplyBy K E c) (|c|)
     (fn (x : Vec E) => fle_of_eq K (|c x|_E) (|c| * |x|_E) (norm_scaled K E c x))) ;
-Schema homothety_bounded_linear (c : Scalar) : BoundedLinear K E E (homothety K E c) :=
-  (both (IsLinear K E E (homothety K E c)) (Bounded K E E (homothety K E c)) (homothety_linear K E c)
+Schema homothety_bounded_linear (c : Scalar) : BoundedLinear K E E (multiplyBy K E c) :=
+  (both (IsLinear K E E (multiplyBy K E c)) (Bounded K E E (multiplyBy K E c)) (homothety_linear K E c)
     (homothety_bounded K E c)) ;
 
 # ---- connection maps and their acceleration ----
 
+# The type of the maps G x v w with values in E, for a point x and vectors v and w of E: the connection in one chart. For E = K^n, G x v w has the
+# coordinates sum_ij G^k_ij(x) v_i w_j with the Christoffel symbols. Nothing is asked of it here.
+# Example: E = R and G x v w = v w / x.
 abbrevTerm ConnectionMap : Large := (Pi (x v : Vec E) -> Fun K E E) ;
+
+# For a fixed direction v, the family of the maps w to G x v w, one for each point x.
+# Example: G x v w = v w / x on R and v = 2: at x it is w to 2 w / x.
 abbrevTerm withDirection (G : ConnectionMap K E) (v : Vec E) : MapField K E E E :=
   (fn (x : Vec E) => (G x) v) ;
+
+# For a fixed vector w, the family of the maps v to G x v w, one for each point x.
+# Example: G x v w = v w / x on R and w = 3: at x it is v to 3 v / x.
 abbrevTerm ofDirection (G : ConnectionMap K E) (w : Vec E) : MapField K E E E :=
   (fn (x v : Vec E) => ((G x) v) w) ;
+
+# G is a connection on the set W: G x v w is linear in v and in w for x in W, and smooth in x on W.
+# Example: E = R, G x v w = v w / x and W the numbers above 0.
+# Counterexample: G x v w = v^2 w, which is not linear in v, and G x v w = |x| v w on W = R, which is not smooth.
 abbrevFm IsConnectionMap (W : Sets (Vec E)) (G : ConnectionMap K E) :=
   (Both
     (Both
       (Forall (v : Vec E) -> AllLinear K E E E W (withDirection K E G v))
       (Forall (w : Vec E) -> AllLinear K E E E W (ofDirection K E G w)))
     (Forall (v w : Vec E) -> IsSmooth K E E W (along K E E E (withDirection K E G v) w))) ;
+
+# The map (x, v) to -G x v v: the second derivative of a geodesic at the point x with the velocity v.
+# Example: E = R and G x v w = v w / x: -v^2/x.
 abbrevTerm acceleration (G : ConnectionMap K E) : Fun K (normedProduct K E E) E :=
   (fn (p : PairOf K E E) => -_E ((G (fst p)) (snd p)) (snd p)) ;
+
+# For each pair (x, w) the linear map v to G x v w.
+# Example: G x v w = v w / x on R at the pair (1, 3): v to 3 v.
 abbrevTerm atVelocity (G : ConnectionMap K E) : MapField K (normedProduct K E E) E E :=
   (fn (p : PairOf K E E) (v : Vec E) => ((G (fst p)) v) (snd p)) ;
 Schema at_velocity_class (hE : AlwaysApplies K E) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
@@ -76,22 +94,25 @@ Schema on_diagonal_class (hE : AlwaysApplies K E) (W : Sets (Vec E)) (o : IsNorm
     (class_linear K (normedProduct K E E) E (cylinder K E E W) k (secondMap K E E)
       (second_bounded_linear K E E))) ;
 Schema acceleration_same (W : Sets (Vec E)) (G : ConnectionMap K E)
-    : SameOn K (normedProduct K E E) E (cylinder K E E W) (mapAfter K (normedProduct K E E) E E (homothety K E (-1)) (applyTo K (normedProduct K E E) E E (atVelocity K E G) (secondMap K E E))) (acceleration K E G) :=
+    : SameOn K (normedProduct K E E) E (cylinder K E E W) (mapAfter K (normedProduct K E E) E E (multiplyBy K E (-1)) (applyTo K (normedProduct K E E) E E (atVelocity K E G) (secondMap K E E))) (acceleration K E G) :=
   (fn (p : PairOf K E E) (w : (cylinder K E E W) p) => scaled_minus_one K E (((G (fst p)) (snd p)) (snd p))) ;
 Schema acceleration_smooth (hE : AlwaysApplies K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (G : ConnectionMap K E) (h : IsConnectionMap K E W G)
     : IsSmooth K (normedProduct K E E) E (cylinder K E E W) (acceleration K E G) :=
   (fn (k : Nat) =>
     (class_same K (normedProduct K E E) E (cylinder K E E W) (cylinder_open K E E W o) k
-      (mapAfter K (normedProduct K E E) E E (homothety K E (-1))
+      (mapAfter K (normedProduct K E E) E E (multiplyBy K E (-1))
         (applyTo K (normedProduct K E E) E E (atVelocity K E G) (secondMap K E E)))
       (acceleration K E G)
       (acceleration_same K E W G)
-      (class_linear_after K (normedProduct K E E) E E (cylinder K E E W) k (homothety K E (-1))
+      (class_linear_after K (normedProduct K E E) E E (cylinder K E E W) k (multiplyBy K E (-1))
         (homothety_bounded_linear K E (-1))
         (applyTo K (normedProduct K E E) E E (atVelocity K E G) (secondMap K E E))
         (on_diagonal_class K E hE W o G h k)))) ;
 
+# A(x, c v) = c^2 A(x, v) for each x in W, each vector v and each number c. The proofs on geodesics use only this of the connection.
+# Example: E = R and A(x, v) = -v^2/x on the numbers above 0.
+# Counterexample: A(x, v) = -v, the slowing down by friction.
 abbrevFm IsSpray (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) :=
   (Forall (x : Vec E) (w : W x) (v : Vec E) (c : Scalar) ->
     A (vpair K E E x (c v)) =_E c \Scaling_E (c \Scaling_E A (vpair K E E x v))) ;
@@ -117,6 +138,8 @@ Schema acceleration_spray (W : Sets (Vec E)) (G : ConnectionMap K E) (h : IsConn
 
 # ---- geodesics and the field in W x E ----
 
+# The vector field (x, v) to (v, A(x, v)) on E x E. Its integral curves are the pairs of a curve X with X'' = A(X, X') and its velocity.
+# Example: E = R and A = 0: the field (v, 0), with the integral curves (x + t v, v).
 abbrevTerm sprayField (A : Fun K (normedProduct K E E) E) : Fun K (normedProduct K E E) (normedProduct K E E) :=
   pairMap K (normedProduct K E E) E E (secondMap K E E) A ;
 Schema spray_field_smooth (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
@@ -126,11 +149,23 @@ Schema spray_field_smooth (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
     (smooth_linear K (normedProduct K E E) E (cylinder K E E W) (secondMap K E E)
       (second_bounded_linear K E E))
     h) ;
+
+# The path X in E is differentiable at the time u with the derivative v.
+# Example: X(t) = (t, t^2) in R^2 at u = 1: v = (1, 2).
+# Counterexample: X(t) = |t| at u = 0: no v has the property.
 abbrevFm HasSlopeAt (X : Path K E) (u : Scalar) (v : Vec E) :=
   IsDerivative K (fieldNormed K) E X u (multiples K E v) ;
+
+# On the times between a and b, X runs in W with the velocity V, and V' = A(X, V). For A(x, v) = -G x v v it is a geodesic of the connection G in the
+# chart.
+# Example: E = R, A(x, v) = -v^2/x, W the numbers above 0: X(t) = sqrt(1 + 2 t) and V(t) = 1/X(t), for t > -1/2.
+# Counterexample: X(t) = 1 + t and V(t) = 1 for the same A.
 abbrevFm IsGeodesic (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (X V : Path K E) (a b : Scalar) :=
   (Forall (u : Scalar) (i : a < u) (j : u < b) ->
     Both (W (X u)) (Both (HasSlopeAt K E X u (V u)) (HasSlopeAt K E V u (A (vpair K E E (X u) (V u)))))) ;
+
+# The path t to (X(t), V(t)) in E x E.
+# Example: X(t) = t^2 and V(t) = 2 t: t to (t^2, 2 t).
 abbrevTerm pathPair (X V : Path K E) : Path K (normedProduct K E E) := pairMap K (fieldNormed K) E E X V ;
 Schema pair_slope (X V : Path K E) (u : Scalar) (v a : Vec E) (h : HasSlopeAt K E X u v) (k : HasSlopeAt K E V u a)
     : HasSlopeAt K (normedProduct K E E) (pathPair K E X V) u (vpair K E E v a) :=
@@ -207,8 +242,15 @@ Schema curve_is_geodesic (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) 
 
 # ---- existence and uniqueness ----
 
+# X with the velocity V is a geodesic at the times between -b and b that starts at the point p with the velocity v: X(0) = p and V(0) = v.
+# Example: E = R, A(x, v) = -v^2/x, p = v = 1 and b = 1/2: X(t) = sqrt(1 + 2 t).
+# Counterexample: The same with b = 1: at t = -1/2 the curve reaches 0, the end of W.
 abbrevFm GeodesicFrom (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p v : Vec E) (b : Scalar)
     (X V : Path K E) := Both (Both (X 0 =_E p) (V 0 =_E v)) (IsGeodesic K E W A X V (-b) b) ;
+
+# There is a geodesic with X(0) = p and X'(0) = v at the times between -b and b.
+# Example: A = 0 and W = E: X(t) = p + t v for each b.
+# Counterexample: A = 0, W the numbers between -1 and 1, p = 0, v = 1 and b = 2: the line leaves W.
 abbrevFm HasGeodesic (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p v : Vec E) (b : Scalar) :=
   (Exists (X V : Path K E) * GeodesicFrom K E W A p v b X V) ;
 Schema first_start (Z : Path K (normedProduct K E E)) (p v : Vec E) (e : Id (PairOf K E E) (Z 0) (vpair K E E p v))
@@ -348,6 +390,8 @@ End ;
 
 # ---- the curve t |-> X(ct) ----
 
+# The map u to c u of the field K.
+# Example: c = 3: 2 goes to 6.
 abbrevTerm timesBy (K : OrderedField) (c : (rel (ring K))) : (Fun K (fieldNormed K) (fieldNormed K)) := (fn (u : (rel (ring K))) => (rmul (ring K) c u)) ;
 
 Section (K : OrderedField) (E : (NormedSpace K)) ;
@@ -379,7 +423,7 @@ Schema rescaled_slope (X : Path K E) (c u : Scalar) (v : Vec E) (h : HasSlopeAt 
           (homothety_bounded K (fieldNormed K) c))))) ;
 Schema velocity_slope (V : Path K E) (c u : Scalar) (a : Vec E) (h : HasSlopeAt K E V (c * u) a)
     : HasSlopeAt K E (rescaledVelocity K E V c) u (c (c a)) :=
-  (linear_slope K E E (homothety K E c) (homothety_bounded_linear K E c) (rescaled K E V c) u (c a)
+  (linear_slope K E E (multiplyBy K E c) (homothety_bounded_linear K E c) (rescaled K E V c) u (c a)
     (rescaled_slope K E V c u a h)) ;
 
 End ;
@@ -387,6 +431,9 @@ End ;
 Section (K : OrderedField) ;
 open normed_signs K ;
 
+# The map u to c u sends the times between a' and b' into those between a and b.
+# Example: c = 2, a' = 0, b' = 1, a = 0 and b = 2.
+# Counterexample: The same with b = 1.
 abbrevFm TimesInto (c a' b' a b : Scalar) :=
   (Forall (u : Scalar) (i : a' < u) (j : u < b') -> Both (a < c * u) (c * u < b)) ;
 

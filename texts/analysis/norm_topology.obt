@@ -67,11 +67,10 @@ Schema norm_local : LocalLaw (Vec E) (normOpens K E) :=
     exists_elim (V. v. norm_ball_within K E V W x (snd (snd v)) (((fst v) x) (fst (snd v)))) ((h x) w)) ;
 
 Schema norm_topology : IsTopology (Vec E) (normOpens K E) :=
-  (both (WholeLaw (Vec E) (normOpens K E))
-    (Both (MeetLaw (Vec E) (normOpens K E)) (LocalLaw (Vec E) (normOpens K E)))
-    (norm_whole K E)
-    (both (MeetLaw (Vec E) (normOpens K E)) (LocalLaw (Vec E) (normOpens K E)) (norm_meet K E)
-      (norm_local K E))) ;
+  proof show (Both (WholeLaw (Vec E) (normOpens K E)) (Both (MeetLaw (Vec E) (normOpens K E)) (LocalLaw (Vec E) (normOpens K E))))
+ by (norm_whole K E)
+ and (norm_meet K E)
+ and (norm_local K E) qed ;
 
 # The normed space E as a topological space, with the open sets of its norm.
 # Example: R^2 with |x| + |y| gives the usual topology of the plane.
@@ -126,7 +125,8 @@ abbrevTerm timesField : TopSpace := normSpace K (normedProduct K E (fieldNormed 
 
 # [WHY] The type checker gives up when it compares the two sides at once, so the vector q - p is computed first, as an equation.
 Schema difference_of_pairs (p q : PairOf K E (fieldNormed K))
-    : Id (PairOf K E (fieldNormed K)) (nsub K (normedProduct K E (fieldNormed K)) q p) (vpair K E (fieldNormed K) (fst q -_E fst p) (snd q - snd p)) :=
+    : Id (PairOf K E (fieldNormed K)) (nsub K (normedProduct K E (fieldNormed K)) q p)
+      (vpair K E (fieldNormed K) (fst q -_E fst p) (snd q - snd p)) :=
   refl (nsub K (normedProduct K E (fieldNormed K)) q p) ;
 Schema pair_norm_values (x : Vec E) (t : Scalar)
     : norm (normedProduct K E (fieldNormed K)) (vpair K E (fieldNormed K) x t) = |x|_E + |t| :=
@@ -289,33 +289,28 @@ Schema from_pairs_continuous (T : TopSpace) (g : SpaceMap T (normSpace K E)) (c 
 Schema pairs_homeomorphism (T : TopSpace) (f : SpaceMap (normSpace K E) T) (g : SpaceMap T (normSpace K E))
     (h : Homeomorphism (normSpace K E) T f g)
     : Homeomorphism (timesField K E) (product T (orderSpace K)) (intoPairs K E T f) (fromPairs K E T g) :=
-  (both
-    (Both
+  proof show (Both (Both
       (Continuous (timesField K E) (product T (orderSpace K)) (intoPairs K E T f))
-      (Continuous (product T (orderSpace K)) (timesField K E) (fromPairs K E T g)))
-    (Both
+      (Continuous (product T (orderSpace K)) (timesField K E) (fromPairs K E T g))) (Both
       (Undoes (timesField K E) (product T (orderSpace K)) (intoPairs K E T f) (fromPairs K E T g))
-      (Undoes (product T (orderSpace K)) (timesField K E) (fromPairs K E T g) (intoPairs K E T f)))
-    (both
+      (Undoes (product T (orderSpace K)) (timesField K E) (fromPairs K E T g) (intoPairs K E T f))))
+ by (both
       (Continuous (timesField K E) (product T (orderSpace K)) (intoPairs K E T f))
       (Continuous (product T (orderSpace K)) (timesField K E) (fromPairs K E T g))
       (into_pairs_continuous K E T f (fst (fst h)))
       (from_pairs_continuous K E T g (snd (fst h))))
-    (both
-      (Undoes (timesField K E) (product T (orderSpace K)) (intoPairs K E T f) (fromPairs K E T g))
-      (Undoes (product T (orderSpace K)) (timesField K E) (fromPairs K E T g) (intoPairs K E T f))
-      (fn (p : PairOf K E (fieldNormed K)) =>
+ and (fn (p : PairOf K E (fieldNormed K)) =>
         (sum_pair_eq (vecs E) Group
           (vpair K E (fieldNormed K) (g (f (fst p))) (snd p))
           p
           ((fst (snd h)) (fst p))
           (refl (snd p))))
-      (fn (q : Pairs T (orderSpace K)) =>
+ and (fn (q : Pairs T (orderSpace K)) =>
         (pair_eq T (orderSpace K)
           (pairOf T (orderSpace K) (f (g (fst q))) (snd q))
           q
           ((snd (snd h)) (fst q))
-          (refl (snd q)))))) ;
+          (refl (snd q)))) qed ;
 
 End ;
 
@@ -324,54 +319,178 @@ End ;
 # the space with one point: every set is open for the norm too
 Schema zero_norm_discrete (K : OrderedField) : (Discrete (normSpace K (zeroNormed K))) :=
   (fn (W : (Sets OnePoint)) => (fn (x : OnePoint) => (fn (w : (W x)) => (has_norm_ball K (zeroNormed K) W x (rone (ring K)) (fzero_lt_one K)
-    (fn (y : OnePoint) => (fn (b : ((normBall K (zeroNormed K) x (rone (ring K))) y)) => (transport OnePoint (z. (W z)) x y (one_point_eq x y) w))))))) ;
+    (fn (y : OnePoint) =>
+       (fn (b : ((normBall K (zeroNormed K) x (rone (ring K))) y)) =>
+          (transport OnePoint (z. (W z)) x y (one_point_eq x y) w))))))) ;
 
 # The map from K^n with the topology of the norm to K^n with the product topology that keeps all coordinates.
 # Example: n = 2: (3, 5) goes to (3, 5).
 abbrevTerm toCoordinates (K : OrderedField) (n : Nat) : (SpaceMap (normSpace K (normedPower K n)) (coordinateSpace K n)) :=
-  (nat_rec (k. (SpaceMap (normSpace K (normedPower K k)) (coordinateSpace K k))) (fn (x : OnePoint) => x) (k. f. (intoPairs K (normedPower K k) (coordinateSpace K k) f)) n) ;
+  (nat_rec (k. (SpaceMap (normSpace K (normedPower K k)) (coordinateSpace K k))) (fn (x : OnePoint) => x)
+     (k. f. (intoPairs K (normedPower K k) (coordinateSpace K k) f)) n) ;
 
 # The map from K^n with the product topology to K^n with the topology of the norm that keeps all coordinates.
 # Example: n = 2: (3, 5) goes to (3, 5).
 abbrevTerm fromCoordinates (K : OrderedField) (n : Nat) : (SpaceMap (coordinateSpace K n) (normSpace K (normedPower K n))) :=
-  (nat_rec (k. (SpaceMap (coordinateSpace K k) (normSpace K (normedPower K k)))) (fn (x : OnePoint) => x) (k. g. (fromPairs K (normedPower K k) (coordinateSpace K k) g)) n) ;
+  (nat_rec (k. (SpaceMap (coordinateSpace K k) (normSpace K (normedPower K k)))) (fn (x : OnePoint) => x)
+     (k. g. (fromPairs K (normedPower K k) (coordinateSpace K k) g)) n) ;
 
-Schema zero_homeomorphism (K : OrderedField) : (Homeomorphism (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x) (fn (x : OnePoint) => x)) :=
-  (both (Both (Continuous (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x)) (Continuous (discreteSpace OnePoint) (normSpace K (zeroNormed K)) (fn (x : OnePoint) => x)))
-      (Both (Undoes (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x) (fn (x : OnePoint) => x)) (Undoes (discreteSpace OnePoint) (normSpace K (zeroNormed K)) (fn (x : OnePoint) => x) (fn (x : OnePoint) => x)))
-    (both (Continuous (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x)) (Continuous (discreteSpace OnePoint) (normSpace K (zeroNormed K)) (fn (x : OnePoint) => x))
+Schema zero_homeomorphism (K : OrderedField) :
+  (Homeomorphism (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x)
+     (fn (x : OnePoint) => x)) :=
+  proof
+    show
+      (Both
+         (Both (Continuous (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x))
+            (Continuous (discreteSpace OnePoint) (normSpace K (zeroNormed K)) (fn (x : OnePoint) => x)))
+         (Both
+            (Undoes (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x)
+               (fn (x : OnePoint) => x))
+            (Undoes (discreteSpace OnePoint) (normSpace K (zeroNormed K)) (fn (x : OnePoint) => x)
+               (fn (x : OnePoint) => x))))
+ by
+   (both (Continuous (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x))
+      (Continuous (discreteSpace OnePoint) (normSpace K (zeroNormed K)) (fn (x : OnePoint) => x))
       (continuous_discrete (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x) (zero_norm_discrete K))
       (continuous_discrete (discreteSpace OnePoint) (normSpace K (zeroNormed K)) (fn (x : OnePoint) => x) (discrete_space OnePoint)))
-    (both (Undoes (normSpace K (zeroNormed K)) (discreteSpace OnePoint) (fn (x : OnePoint) => x) (fn (x : OnePoint) => x)) (Undoes (discreteSpace OnePoint) (normSpace K (zeroNormed K)) (fn (x : OnePoint) => x) (fn (x : OnePoint) => x))
-      (fn (x : OnePoint) => (refl x)) (fn (x : OnePoint) => (refl x)))) ;
+ and (fn (x : OnePoint) => (refl x))
+ and (fn (x : OnePoint) => (refl x)) qed ;
 
 # The norm |x1| + ... + |xn| gives the product topology of K^n: toCoordinates is a homeomorphism, and fromCoordinates undoes it. It is proved for each
 # n.
 # Example: n = 2 over the real numbers: each open disc of the plane contains a square around each of its points, and each open square a disc.
-abbrevFm NormGivesTopology (K : OrderedField) (n : Nat) := (Homeomorphism (normSpace K (normedPower K n)) (coordinateSpace K n) (toCoordinates K n) (fromCoordinates K n)) ;
+abbrevFm NormGivesTopology (K : OrderedField) (n : Nat) :=
+  (Homeomorphism (normSpace K (normedPower K n)) (coordinateSpace K n) (toCoordinates K n) (fromCoordinates K n)) ;
 
 # the two maps for k + 1, by their values
 # [WHY] The type checker gives up on the compositions of the two maps; it computes one map at a time.
-Schema to_coordinates_succ (K : OrderedField) (k : Nat) (p : (PairOf K (normedPower K k) (fieldNormed K))) : (Id (Pairs (coordinateSpace K k) (orderSpace K)) ((toCoordinates K (succ k)) p) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) := (refl ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) ;
-Schema from_coordinates_succ (K : OrderedField) (k : Nat) (q : (Pairs (coordinateSpace K k) (orderSpace K))) : (Id (PairOf K (normedPower K k) (fieldNormed K)) ((fromCoordinates K (succ k)) q) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) := (refl ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) ;
-Schema from_to_succ (K : OrderedField) (k : Nat) (p : (PairOf K (normedPower K k) (fieldNormed K))) (h : (Id (PairOf K (normedPower K k) (fieldNormed K)) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) p)) : (Id (PairOf K (normedPower K k) (fieldNormed K)) ((fromCoordinates K (succ k)) ((toCoordinates K (succ k)) p)) p) :=
-  (eq_trans (PairOf K (normedPower K k) (fieldNormed K)) ((fromCoordinates K (succ k)) ((toCoordinates K (succ k)) p)) ((fromCoordinates K (succ k)) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) p
-    (eq_map (Pairs (coordinateSpace K k) (orderSpace K)) (PairOf K (normedPower K k) (fieldNormed K)) (q. ((fromCoordinates K (succ k)) q)) ((toCoordinates K (succ k)) p) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p) (to_coordinates_succ K k p))
-    (eq_trans (PairOf K (normedPower K k) (fieldNormed K)) ((fromCoordinates K (succ k)) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) p (from_coordinates_succ K k ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) h)) ;
-Schema to_from_succ (K : OrderedField) (k : Nat) (q : (Pairs (coordinateSpace K k) (orderSpace K))) (h : (Id (Pairs (coordinateSpace K k) (orderSpace K)) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) q)) : (Id (Pairs (coordinateSpace K k) (orderSpace K)) ((toCoordinates K (succ k)) ((fromCoordinates K (succ k)) q)) q) :=
-  (eq_trans (Pairs (coordinateSpace K k) (orderSpace K)) ((toCoordinates K (succ k)) ((fromCoordinates K (succ k)) q)) ((toCoordinates K (succ k)) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) q
-    (eq_map (PairOf K (normedPower K k) (fieldNormed K)) (Pairs (coordinateSpace K k) (orderSpace K)) (p. ((toCoordinates K (succ k)) p)) ((fromCoordinates K (succ k)) q) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q) (from_coordinates_succ K k q))
-    (eq_trans (Pairs (coordinateSpace K k) (orderSpace K)) ((toCoordinates K (succ k)) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) q (to_coordinates_succ K k ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) h)) ;
+Schema to_coordinates_succ (K : OrderedField) (k : Nat) (p : (PairOf K (normedPower K k) (fieldNormed K))) :
+  (Id (Pairs (coordinateSpace K k) (orderSpace K)) ((toCoordinates K (succ k)) p)
+     ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) :=
+  (refl ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) ;
+Schema from_coordinates_succ (K : OrderedField) (k : Nat) (q : (Pairs (coordinateSpace K k) (orderSpace K))) :
+  (Id (PairOf K (normedPower K k) (fieldNormed K)) ((fromCoordinates K (succ k)) q)
+     ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) :=
+  (refl ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) ;
+Section (K : OrderedField) ;
+open normed_signs K ;
 
-Schema to_coordinates_continuous (K : OrderedField) (k : Nat) (c : (Continuous (timesField K (normedPower K k)) (product (coordinateSpace K k) (orderSpace K)) (intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)))) : (Continuous (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k))) := c ;
-Schema from_coordinates_continuous (K : OrderedField) (k : Nat) (c : (Continuous (product (coordinateSpace K k) (orderSpace K)) (timesField K (normedPower K k)) (fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)))) : (Continuous (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k))) := c ;
-Schema from_undoes_to (K : OrderedField) (k : Nat) (h : (Undoes (timesField K (normedPower K k)) (product (coordinateSpace K k) (orderSpace K)) (intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) (fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)))) : (Undoes (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k)) (fromCoordinates K (succ k))) := (fn (p : (PairOf K (normedPower K k) (fieldNormed K))) => (from_to_succ K k p (h p))) ;
-Schema to_undoes_from (K : OrderedField) (k : Nat) (h : (Undoes (product (coordinateSpace K k) (orderSpace K)) (timesField K (normedPower K k)) (fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) (intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)))) : (Undoes (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k)) (toCoordinates K (succ k))) := (fn (q : (Pairs (coordinateSpace K k) (orderSpace K))) => (to_from_succ K k q (h q))) ;
+Schema from_to_succ (k : Nat) (p : PairOf K (normedPower K k) (fieldNormed K))
+    (h : Id (PairOf K (normedPower K k) (fieldNormed K))
+       ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k))
+          ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)) p)
+    : Id (PairOf K (normedPower K k) (fieldNormed K)) ((fromCoordinates K (succ k)) ((toCoordinates K (succ k)) p)) p :=
+  (eq_trans
+    (PairOf K (normedPower K k) (fieldNormed K))
+    ((fromCoordinates K (succ k)) ((toCoordinates K (succ k)) p))
+    ((fromCoordinates K (succ k))
+      ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p))
+    p
+    (eq_map
+      (Pairs (coordinateSpace K k) (orderSpace K))
+      (PairOf K (normedPower K k) (fieldNormed K))
+      (q. (fromCoordinates K (succ k)) q)
+      ((toCoordinates K (succ k)) p)
+      ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p)
+      (to_coordinates_succ K k p))
+    (eq_trans
+      (PairOf K (normedPower K k) (fieldNormed K))
+      ((fromCoordinates K (succ k))
+        ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p))
+      ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k))
+        ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p))
+      p
+      (from_coordinates_succ K k
+        ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) p))
+      h)) ;
 
-Schema norm_topology_succ (K : OrderedField) (k : Nat) (h : (Homeomorphism (timesField K (normedPower K k)) (product (coordinateSpace K k) (orderSpace K)) (intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)) (fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)))) : (NormGivesTopology K (succ k)) :=
-  (both (Both (Continuous (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k))) (Continuous (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k)))) (Both (Undoes (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k)) (fromCoordinates K (succ k))) (Undoes (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k)) (toCoordinates K (succ k))))
-    (both (Continuous (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k))) (Continuous (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k))) (to_coordinates_continuous K k (fst (fst h))) (from_coordinates_continuous K k (snd (fst h))))
-    (both (Undoes (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k)) (fromCoordinates K (succ k))) (Undoes (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k)) (toCoordinates K (succ k))) (from_undoes_to K k (fst (snd h))) (to_undoes_from K k (snd (snd h))))) ;
+End ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema to_from_succ (k : Nat) (q : Pairs (coordinateSpace K k) (orderSpace K))
+    (h : Id (Pairs (coordinateSpace K k) (orderSpace K))
+       ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k))
+          ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)) q)
+    : Id (Pairs (coordinateSpace K k) (orderSpace K)) ((toCoordinates K (succ k)) ((fromCoordinates K (succ k)) q)) q :=
+  (eq_trans
+    (Pairs (coordinateSpace K k) (orderSpace K))
+    ((toCoordinates K (succ k)) ((fromCoordinates K (succ k)) q))
+    ((toCoordinates K (succ k))
+      ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q))
+    q
+    (eq_map
+      (PairOf K (normedPower K k) (fieldNormed K))
+      (Pairs (coordinateSpace K k) (orderSpace K))
+      (p. (toCoordinates K (succ k)) p)
+      ((fromCoordinates K (succ k)) q)
+      ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q)
+      (from_coordinates_succ K k q))
+    (eq_trans
+      (Pairs (coordinateSpace K k) (orderSpace K))
+      ((toCoordinates K (succ k))
+        ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q))
+      ((intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k))
+        ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q))
+      q
+      (to_coordinates_succ K k
+        ((fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)) q))
+      h)) ;
+
+End ;
+
+Schema to_coordinates_continuous (K : OrderedField) (k : Nat)
+  (c :
+     (Continuous (timesField K (normedPower K k)) (product (coordinateSpace K k) (orderSpace K))
+        (intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)))) :
+  (Continuous (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k))) := c ;
+Schema from_coordinates_continuous (K : OrderedField) (k : Nat)
+  (c :
+     (Continuous (product (coordinateSpace K k) (orderSpace K)) (timesField K (normedPower K k))
+        (fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)))) :
+  (Continuous (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k))) := c ;
+Schema from_undoes_to (K : OrderedField) (k : Nat)
+  (h :
+     (Undoes (timesField K (normedPower K k)) (product (coordinateSpace K k) (orderSpace K))
+        (intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k))
+        (fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)))) :
+  (Undoes (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k))
+     (fromCoordinates K (succ k))) :=
+  (fn (p : (PairOf K (normedPower K k) (fieldNormed K))) => (from_to_succ K k p (h p))) ;
+Schema to_undoes_from (K : OrderedField) (k : Nat)
+  (h :
+     (Undoes (product (coordinateSpace K k) (orderSpace K)) (timesField K (normedPower K k))
+        (fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k))
+        (intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k)))) :
+  (Undoes (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k))
+     (toCoordinates K (succ k))) :=
+  (fn (q : (Pairs (coordinateSpace K k) (orderSpace K))) => (to_from_succ K k q (h q))) ;
+
+Schema norm_topology_succ (K : OrderedField) (k : Nat)
+  (h :
+     (Homeomorphism (timesField K (normedPower K k)) (product (coordinateSpace K k) (orderSpace K))
+        (intoPairs K (normedPower K k) (coordinateSpace K k) (toCoordinates K k))
+        (fromPairs K (normedPower K k) (coordinateSpace K k) (fromCoordinates K k)))) : (NormGivesTopology K (succ k))
+  :=
+  proof
+    show
+      (Both
+         (Both
+            (Continuous (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k))
+               (toCoordinates K (succ k)))
+            (Continuous (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k)))
+               (fromCoordinates K (succ k))))
+         (Both
+            (Undoes (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k))
+               (fromCoordinates K (succ k)))
+            (Undoes (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k))
+               (toCoordinates K (succ k)))))
+ by
+   (both (Continuous (normSpace K (normedPower K (succ k))) (coordinateSpace K (succ k)) (toCoordinates K (succ k)))
+      (Continuous (coordinateSpace K (succ k)) (normSpace K (normedPower K (succ k))) (fromCoordinates K (succ k)))
+      (to_coordinates_continuous K k (fst (fst h))) (from_coordinates_continuous K k (snd (fst h))))
+ and (from_undoes_to K k (fst (snd h)))
+ and (to_undoes_from K k (snd (snd h))) qed ;
 
 # The norm |x_1| + ... + |x_n| gives the topology of K^n.
 Schema sum_norm_topology (K : OrderedField) (n : Nat) : (NormGivesTopology K n) :=

@@ -1,0 +1,204 @@
+# A parameter in which a curve runs with constant speed: the numbers behind Bär, Differential Geometry, Corollary 5.1.19.
+#
+#   IsArcLength            v is the root of h, the square of the speed, and l has the slope v
+#   IsEvenTime             a new time f on [0, 1] with f'(t)^2 h(f(t)) = r^2 for all t
+#
+# Main statements:
+#   arc_length_exists      a positive smooth h around [0, 1] has a smooth root and an arc length on a longer interval
+#   even_time_exists       so there is a new time in which the speed is constant, and the constant is the length
+#
+# Idea: f(t) is the time at which the part t of the whole length r has been run, l(f(t)) = l(0) + t r.
+use "arc_length.obt";
+use "distance_topology.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# On ]a, b[, which contains [0, 1] and is part of W, v is positive and smooth, v^2 = h, and l has the slope v.
+# Example: h(t) = 4 for all t, v = 2 and l(t) = 2 t. Counterexample: v = -2, which is not positive.
+abbrevFm IsArcLength (W : Sets Scalar) (h : Path K (fieldNormed K)) (a b : Scalar) (l v : Path K (fieldNormed K)) :=
+  (Both (Both (Both (a < 0) (1 < b)) (Forall (t : Scalar) (i : (interval K a b) t) -> W t))
+    (Both (Both (IsSmooth K (fieldNormed K) (fieldNormed K) (interval K a b) v) (HasSlopesOn K (interval K a b) l v))
+      (Both (IsPositiveOn K (interval K a b) v) (Forall (t : Scalar) (i : (interval K a b) t) -> v t * v t = h t)))) ;
+# f is a smooth map from the open set T, which contains [0, 1], to W, with f(0) = 0, f(1) = 1, the positive slope f1 and f1(t)^2 h(f(t)) = r^2.
+# Example: for the curve c(t) = (t^2 + t, 0) the square of the speed is h(t) = (2 t + 1)^2, and f solves f(t)^2 + f(t) = 2 t: then c(f(t)) = (2 t, 0) and r = 2.
+# Counterexample: f(t) = t for this h, as (2 t + 1)^2 is not constant.
+abbrevFm IsEvenTime (W : Sets Scalar) (h : Path K (fieldNormed K)) (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) (r : Scalar) :=
+  (Both (Both (IsNormOpen K (fieldNormed K) T) (TimesInside K T 0 1))
+    (Both (Both (IsSmooth K (fieldNormed K) (fieldNormed K) T f) (MapsInto K (fieldNormed K) (fieldNormed K) T W f))
+      (Both (Both (f 0 = 0) (f 1 = 1)) (Forall (t : Scalar) (i : T t) -> Both (Both (HasSlopeAt K (fieldNormed K) f t (f1 t)) (0 < f1 t)) (f1 t * f1 t * h (f t) = r * r))))) ;
+# The times t for which the length l(0) + t (l(1) - l(0)) is reached between a and b.
+# Example: l(t) = t^2 + t on ]-1/2, 2[: the times with -1/4 < 2 t < 6. Counterexample: t = 3 is none of them.
+abbrevTerm evenTimes (a b : Scalar) (l : Path K (fieldNormed K)) : Sets Scalar := (fn (t : Scalar) => (ValuesOn K (interval K a b) l) (l 0 + t * (l 1 - l 0))) ;
+# The time at which the part t of the length is run, for the inverse g of l.
+# Example: l(t) = 2 t and g(y) = y / 2: it is t. Counterexample: g(y) = y, as this is not the inverse of l.
+abbrevTerm evenTime (l g : Path K (fieldNormed K)) : Path K (fieldNormed K) := (fn (t : Scalar) => g (l 0 + t * (l 1 - l 0))) ;
+
+Schema inside_wider (T : Sets Scalar) (o : IsNormOpen K (fieldNormed K) T) (i : TimesInside K T 0 1) : (Exists (a b : Scalar) * Both (Both (a < 0) (1 < b)) (Forall (t : Scalar) (i : a <= t) (j : t <= b) -> T t)) :=
+  (exists_elim (a. x. (exists_elim (b. y.
+        (exists_intro (a. (Exists (b : Scalar) * Both (Both (a < 0) (1 < b)) (Forall (t : Scalar) (i : a <= t) (j : t <= b) -> T t))) a
+          (exists_intro (b. Both (Both (a < 0) (1 < b)) (Forall (t : Scalar) (i : a <= t) (j : t <= b) -> T t)) b
+            (both (Both (a < 0) (1 < b)) (Forall (t : Scalar) (i : a <= t) (j : t <= b) -> T t) (both (a < 0) (1 < b) (fst x) (fst y))
+              (fn (t : Scalar) (p : a <= t) (q : t <= b) =>
+                (or_elim (t <= 0) (0 < t) (T t) (n. ((snd x) t p n))
+                  (n. (or_elim (t <= 1) (1 < t) (T t) (m. (i t (fst n) m)) (m. ((snd y) t (fst m) q)) (fle_or_lt K t 1))) (fle_or_lt K t 0)))))))
+      (later_time K T o 1 (i 1 (fst (fzero_lt_one K)) (fle_refl K 1))))) (earlier_time K T o 0 (i 0 (fle_refl K 0) (fst (fzero_lt_one K))))) ;
+Schema positive_root (x y : Scalar) (n : 0 <= x) (e : x * x = y) (p : 0 < y) : 0 < x :=
+  (fpos_of_nonneg K x n
+    (fn (z : x = 0) => ((fpos_ne_zero K y p)
+        (eq_trans Scalar y (x * x) 0 (eq_sym Scalar (x * x) y e) (eq_trans Scalar (x * x) (0 * 0) 0 (eq_map Scalar Scalar (u. u * u) x 0 z) (calc 0 * 0 = 0 by algebra)))))) ;
+Schema reached_below (x y t : Scalar) (h : 0 <= y - x) (i : t <= 1) : x + t * (y - x) <= y :=
+  (fle_eq K (x + (y - x) * t) (x + t * (y - x)) (x + (y - x) * 1) y (calc x + (y - x) * t = x + t * (y - x) by algebra) (calc x + (y - x) * 1 = y by algebra)
+    (fle_add_both K x x ((y - x) * t) ((y - x) * 1) (fle_refl K x) (fmul_le K t 1 (y - x) h i))) ;
+# d v = r gives d = r / v and d^2 h = r^2 if v^2 = h
+Schema even_square (d v r h : Scalar) (e : d * v = r) (s : v * v = h) : d * d * h = r * r :=
+  (eq_trans Scalar (d * d * h) (d * d * (v * v)) (r * r) (eq_map Scalar Scalar (z. d * d * z) h (v * v) (eq_sym Scalar (v * v) h s))
+    (eq_trans Scalar (d * d * (v * v)) (d * v * (d * v)) (r * r) (calc d * d * (v * v) = d * v * (d * v) by algebra) (eq_map Scalar Scalar (z. z * z) (d * v) r e))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (uc : AllUniqueChoice K) (W : Sets (rel (ring K))) (h : Path K (fieldNormed K)) ;
+open normed_signs K ;
+
+Schema velocity_has_slopes (v l : Path K (fieldNormed K)) (a b C N : Scalar) (N0 : 0 <= N) (sp : SpeedBelow K (fieldNormed K) v a b N) (c : Both (0 <= C) (HasVelocity K (fieldNormed K) l v a b C)) : HasSlopesOn K (interval K a b) l v :=
+  (fn (t : Scalar) (i : (interval K a b) t) => (velocity_derivative K (fieldNormed K) l v a b C (snd c) N N0 sp (fst c) t (fst i) (snd i))) ;
+Schema primitive_has_slopes (v l : Path K (fieldNormed K)) (a b : Scalar) (tame : IsTameFunction K v a b) (p : IsPrimitive K v l a b) : HasSlopesOn K (interval K a b) l v :=
+  (exists_elim (M. m1. (exists_elim (N. m. (exists_elim (C. c. (velocity_has_slopes em K complete uc W h v l a b C N (snd (fst m)) (snd (snd m)) c)) p)) m1)) tame) ;
+Schema tame_has_primitive (v : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b) (tame : IsTameFunction K v a b) : (Exists (l : Path K (fieldNormed K)) * HasSlopesOn K (interval K a b) l v) :=
+  (exists_elim (l. f. (exists_intro (l. HasSlopesOn K (interval K a b) l v) l (primitive_has_slopes em K complete uc W h v l a b tame f)))
+    (primitive_exists em K complete ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) v a b ab tame)) ;
+Schema smooth_has_primitive (a b : Scalar) (v : Path K (fieldNormed K)) (sv : IsSmooth K (fieldNormed K) (fieldNormed K) (interval K a b) v) (a' b' : Scalar) (ab : a' <= b') (inI : (Forall (t : Scalar) (i : a' <= t) (j : t <= b') -> (interval K a b) t))
+    : (Exists (l : Path K (fieldNormed K)) * HasSlopesOn K (interval K a' b') l v) :=
+  (tame_has_primitive em K complete uc W h v a' b' ab
+    (smooth_tame_between em K complete (normedProduct K (fieldNormed K) (fieldNormed K)) (fn (r u : Scalar) => vpair K (fieldNormed K) (fieldNormed K) r u) (vpair K (fieldNormed K) (fieldNormed K) 1 0) (vpair K (fieldNormed K) (fieldNormed K) 0 1) (pairs_grid K)
+      (firstMap K (fieldNormed K) (fieldNormed K)) (secondMap K (fieldNormed K) (fieldNormed K)) (pairs_read K) (interval K a b) (interval_is_open K a b) v sv a' b' ab inI)) ;
+Schema arc_from_root (a b : Scalar) (v : Path K (fieldNormed K)) (sv : IsSmooth K (fieldNormed K) (fieldNormed K) (interval K a b) v) (pv : IsPositiveOn K (interval K a b) v) (vv : (Forall (t : Scalar) (i : (interval K a b) t) -> v t * v t = h t))
+    (inW : (Forall (t : Scalar) (i : (interval K a b) t) -> W t)) (a' b' : Scalar) (e : Both (a' < 0) (1 < b')) (l : Path K (fieldNormed K)) (dl : HasSlopesOn K (interval K a' b') l v)
+    (small : (Forall (t : Scalar) (i : (interval K a' b') t) -> (interval K a b) t)) : IsArcLength K W h a' b' l v :=
+  (both (Both (Both (a' < 0) (1 < b')) (Forall (t : Scalar) (i : (interval K a' b') t) -> W t))
+    (Both (Both (IsSmooth K (fieldNormed K) (fieldNormed K) (interval K a' b') v) (HasSlopesOn K (interval K a' b') l v))
+      (Both (IsPositiveOn K (interval K a' b') v) (Forall (t : Scalar) (i : (interval K a' b') t) -> v t * v t = h t)))
+    (both (Both (a' < 0) (1 < b')) (Forall (t : Scalar) (i : (interval K a' b') t) -> W t) e (fn (t : Scalar) (i : (interval K a' b') t) => ((inW t) ((small t) i))))
+    (both (Both (IsSmooth K (fieldNormed K) (fieldNormed K) (interval K a' b') v) (HasSlopesOn K (interval K a' b') l v))
+      (Both (IsPositiveOn K (interval K a' b') v) (Forall (t : Scalar) (i : (interval K a' b') t) -> v t * v t = h t))
+      (both (IsSmooth K (fieldNormed K) (fieldNormed K) (interval K a' b') v) (HasSlopesOn K (interval K a' b') l v) (smooth_restrict K (fieldNormed K) (fieldNormed K) (interval K a' b') (interval K a b) small v sv) dl)
+      (both (IsPositiveOn K (interval K a' b') v) (Forall (t : Scalar) (i : (interval K a' b') t) -> v t * v t = h t)
+        (fn (t : Scalar) (i : (interval K a' b') t) => ((pv t) ((small t) i))) (fn (t : Scalar) (i : (interval K a' b') t) => ((vv t) ((small t) i)))))) ;
+Schema arc_on_shorter (a b : Scalar) (v : Path K (fieldNormed K)) (sv : IsSmooth K (fieldNormed K) (fieldNormed K) (interval K a b) v) (pv : IsPositiveOn K (interval K a b) v) (vv : (Forall (t : Scalar) (i : (interval K a b) t) -> v t * v t = h t))
+    (inW : (Forall (t : Scalar) (i : (interval K a b) t) -> W t)) (a' b' : Scalar) (e : Both (a' < 0) (1 < b')) (inI : (Forall (t : Scalar) (i : a' <= t) (j : t <= b') -> (interval K a b) t))
+    : (Exists (l : Path K (fieldNormed K)) * IsArcLength K W h a' b' l v) :=
+  (exists_elim (l. dl. (exists_intro (l. IsArcLength K W h a' b' l v) l
+        (arc_from_root em K complete uc W h a b v sv pv vv inW a' b' e l dl (fn (t : Scalar) (i : (interval K a' b') t) => (inI t (fst (fst i)) (fst (snd i)))))))
+    (smooth_has_primitive em K complete uc W h a b v sv a' b' (fle_trans K a' 0 b' (fst (fst e)) (fle_trans K 0 1 b' (fst (fzero_lt_one K)) (fst (snd e)))) inI)) ;
+Schema arc_length_exists (oW : IsNormOpen K (fieldNormed K) W) (h1 : Path K (fieldNormed K)) (sh : IsSmooth K (fieldNormed K) (fieldNormed K) W h) (sh1 : IsSmooth K (fieldNormed K) (fieldNormed K) W h1) (dh : HasSlopesOn K W h h1)
+    (pos : IsPositiveOn K W h) (inside : TimesInside K W 0 1) : (Exists (a b : Scalar) (l v : Path K (fieldNormed K)) * IsArcLength K W h a b l v) :=
+  (exists_elim (a. x1. (exists_elim (b. x. (exists_elim (v. y.
+            ((fn (inW : (Forall (t : Scalar) (i : (interval K a b) t) -> W t)) =>
+                (exists_elim (a'. z1. (exists_elim (b'. z. (exists_elim (l. q.
+                          (exists_intro (a. (Exists (b : Scalar) (l v : Path K (fieldNormed K)) * IsArcLength K W h a b l v)) a'
+                            (exists_intro (b. (Exists (l v : Path K (fieldNormed K)) * IsArcLength K W h a' b l v)) b'
+                              (exists_intro (l. (Exists (v : Path K (fieldNormed K)) * IsArcLength K W h a' b' l v)) l (exists_intro (v. IsArcLength K W h a' b' l v) v q)))))
+                        (arc_on_shorter em K complete uc W h a b v (fst y)
+                          (fn (t : Scalar) (i : (interval K a b) t) => (positive_root K (v t) (h t) (fst (((snd y) t) i)) (snd (((snd y) t) i)) ((pos t) ((inW t) i))))
+                          (fn (t : Scalar) (i : (interval K a b) t) => (snd (((snd y) t) i))) inW a' b' (fst z) (snd z)))) z1))
+                  (inside_wider K (interval K a b) (interval_is_open K a b)
+                    (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) =>
+                      (both (a < t) (t < b) (flt_le_trans K a 0 t (fst (fst x)) i) (fle_lt_trans K t 1 b j (snd (fst x))))))))
+              (fn (t : Scalar) (i : (interval K a b) t) => ((snd x) t (fst (fst i)) (fst (snd i))))))
+          (smooth_root em K complete uc W oW h h1 sh sh1 dh pos a 0 b (fst (fst x)) (flt_le_trans K 0 1 b (fzero_lt_one K) (fst (snd (fst x)))) (snd x)))) x1))
+    (inside_wider K W oW inside)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (uc : AllUniqueChoice K) (W : Sets (rel (ring K))) (h : Path K (fieldNormed K)) (a b : (rel (ring K))) (l v : Path K (fieldNormed K))
+    (A : IsArcLength K W h a b l v) ;
+open normed_signs K ;
+
+Schema unit_inside : TimesInside K (interval K a b) 0 1 :=
+  (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => (both (a < t) (t < b) (flt_le_trans K a 0 t (fst (fst (fst A))) i) (fle_lt_trans K t 1 b j (snd (fst (fst A)))))) ;
+Schema whole_positive : 0 < l 1 - l 0 :=
+  (fsub_pos K (l 0) (l 1)
+    (rising_strictly em K complete uc a b l v (fst (fst (snd A))) (snd (fst (snd A))) (fst (snd (snd A))) 0 1 ((unit_inside em K complete uc W h a b l v A) 0 (fle_refl K 0) (fst (fzero_lt_one K))) ((unit_inside em K complete uc W h a b l v A) 1 (fst (fzero_lt_one K)) (fle_refl K 1)) (fzero_lt_one K))) ;
+Schema even_open : IsNormOpen K (fieldNormed K) (evenTimes K a b l) :=
+  (row_open K (fieldNormed K) (ValuesOn K (interval K a b) l) (values_open em K complete uc a b l v (fst (fst (snd A))) (snd (fst (snd A))) (fst (snd (snd A)))) (lineFrom K (fieldNormed K) (l 0) (l 1 - l 0)) (line_smooth K (fieldNormed K) (l 0) (l 1 - l 0) (allPoints K (fieldNormed K)))) ;
+Schema even_inside : TimesInside K (evenTimes K a b l) 0 1 :=
+  (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) =>
+    (value_reached em K complete uc a b l v (fst (fst (snd A))) (snd (fst (snd A))) (fst (snd (snd A))) 0 1 (l 0 + t * (l 1 - l 0)) ((unit_inside em K complete uc W h a b l v A) 0 (fle_refl K 0) (fst (fzero_lt_one K))) ((unit_inside em K complete uc W h a b l v A) 1 (fst (fzero_lt_one K)) (fle_refl K 1)) (fst (fzero_lt_one K))
+      (fle_add_nonneg K (l 0) (t * (l 1 - l 0)) (fmul_nonneg K t (l 1 - l 0) i (fst (whole_positive em K complete uc W h a b l v A)))) (reached_below K (l 0) (l 1) t (fst (whole_positive em K complete uc W h a b l v A)) j))) ;
+Schema even_smooth (g : Path K (fieldNormed K)) (c : (Forall (y : Scalar) (n : (ValuesOn K (interval K a b) l) y) -> Both ((interval K a b) (g y)) (l (g y) = y))) : IsSmooth K (fieldNormed K) (fieldNormed K) (evenTimes K a b l) (evenTime K l g) :=
+  (row_smooth K (fieldNormed K) (finite_like_field K) (fieldNormed K) (ValuesOn K (interval K a b) l) (values_open em K complete uc a b l v (fst (fst (snd A))) (snd (fst (snd A))) (fst (snd (snd A)))) (lineFrom K (fieldNormed K) (l 0) (l 1 - l 0)) (line_smooth K (fieldNormed K) (l 0) (l 1 - l 0) (allPoints K (fieldNormed K))) g (value_inverse_smooth em K complete uc a b l v (fst (fst (snd A))) (snd (fst (snd A))) (fst (snd (snd A))) g c)) ;
+Schema even_start (g : Path K (fieldNormed K)) (c : (Forall (y : Scalar) (n : (ValuesOn K (interval K a b) l) y) -> Both ((interval K a b) (g y)) (l (g y) = y))) : g (l 0 + 0 * (l 1 - l 0)) = 0 :=
+  (eq_trans Scalar (g (l 0 + 0 * (l 1 - l 0))) (g (l 0)) 0 (eq_map Scalar Scalar (z. g z) (l 0 + 0 * (l 1 - l 0)) (l 0) (calc l 0 + 0 * (l 1 - l 0) = l 0 by algebra))
+    (snd ((snd (value_inverse_on em K complete uc a b l v (fst (fst (snd A))) (snd (fst (snd A))) (fst (snd (snd A))) g c)) 0 ((unit_inside em K complete uc W h a b l v A) 0 (fle_refl K 0) (fst (fzero_lt_one K)))))) ;
+Schema even_end (g : Path K (fieldNormed K)) (c : (Forall (y : Scalar) (n : (ValuesOn K (interval K a b) l) y) -> Both ((interval K a b) (g y)) (l (g y) = y))) : g (l 0 + 1 * (l 1 - l 0)) = 1 :=
+  (eq_trans Scalar (g (l 0 + 1 * (l 1 - l 0))) (g (l 1)) 1 (eq_map Scalar Scalar (z. g z) (l 0 + 1 * (l 1 - l 0)) (l 1) (calc l 0 + 1 * (l 1 - l 0) = l 1 by algebra))
+    (snd ((snd (value_inverse_on em K complete uc a b l v (fst (fst (snd A))) (snd (fst (snd A))) (fst (snd (snd A))) g c)) 1 ((unit_inside em K complete uc W h a b l v A) 1 (fst (fzero_lt_one K)) (fle_refl K 1))))) ;
+# f runs through the times with l(f(t)) = p + t q
+Schema even_slope (T : Sets Scalar) (oT : IsNormOpen K (fieldNormed K) T) (f : Path K (fieldNormed K)) (sf : IsSmooth K (fieldNormed K) (fieldNormed K) T f) (p q : Scalar) (m : (Forall (t : Scalar) (i : T t) -> Both ((interval K a b) (f t)) (l (f t) = p + t * q))) (t : Scalar) (i : T t) (d : Scalar) (s : HasSlopeAt K (fieldNormed K) f t d) : d * v (f t) = q :=
+  (slope_unique K (fieldNormed K) (fn (t : Scalar) => l (f t)) t (d * v (f t)) q
+    (slope_through K (fieldNormed K) (fieldNormed K) l f t (multiples K (fieldNormed K) (v (f t))) (((snd (fst (snd A))) (f t)) (fst ((m t) i))) (snd (line_bounded_linear K (fieldNormed K) (v (f t)))) d s)
+    (derivative_same K (fieldNormed K) (fieldNormed K) T oT (fn (t : Scalar) => p + t * q) (fn (t : Scalar) => l (f t))
+      (fn (t : Scalar) (i : T t) => (eq_sym Scalar (l (f t)) (p + t * q) (snd ((m t) i)))) t i (multiples K (fieldNormed K) q) (line_slope K p q t))) ;
+Schema even_rate (T : Sets Scalar) (oT : IsNormOpen K (fieldNormed K) T) (f : Path K (fieldNormed K)) (sf : IsSmooth K (fieldNormed K) (fieldNormed K) T f) (p q : Scalar) (m : (Forall (t : Scalar) (i : T t) -> Both ((interval K a b) (f t)) (l (f t) = p + t * q))) (q0 : 0 < q) (t : Scalar) (i : T t)
+    : Both (Both (HasSlopeAt K (fieldNormed K) f t (q * inv (v (f t)))) (0 < q * inv (v (f t)))) (q * inv (v (f t)) * (q * inv (v (f t))) * h (f t) = q * q) :=
+  ((fn (pt : 0 < v (f t)) => (exists_elim (d. s.
+          (both (Both (HasSlopeAt K (fieldNormed K) f t (q * inv (v (f t)))) (0 < q * inv (v (f t)))) (q * inv (v (f t)) * (q * inv (v (f t))) * h (f t) = q * q)
+            (both (HasSlopeAt K (fieldNormed K) f t (q * inv (v (f t)))) (0 < q * inv (v (f t)))
+              (slope_value K (fieldNormed K) f t d (q * inv (v (f t))) s
+                (eq_trans Scalar d (d * v (f t) * inv (v (f t))) (q * inv (v (f t)))
+                  (eq_sym Scalar (d * v (f t) * inv (v (f t))) d (factors_cancel K d (v (f t)) (inv (v (f t))) (finv_right K (v (f t)) (fpos_ne_zero K (v (f t)) pt))))
+                  (eq_map Scalar Scalar (z. z * inv (v (f t))) (d * v (f t)) q (even_slope em K complete uc W h a b l v A T oT f sf p q m t i d s))))
+              (fmul_pos K q (inv (v (f t))) q0 (finv_pos K (v (f t)) pt)))
+            (even_square K (q * inv (v (f t))) (v (f t)) q (h (f t))
+              (factors_cancel K q (inv (v (f t))) (v (f t)) (finv_left K (v (f t)) (fpos_ne_zero K (v (f t)) pt))) (((snd (snd (snd A))) (f t)) (fst ((m t) i))))))
+        (smooth_path_slope K (fieldNormed K) (fieldNormed K) (finite_like_field K) T oT f sf (fn (t : Scalar) => t) t i 1 (own_slope K t))))
+    (((fst (snd (snd A))) (f t)) (fst ((m t) i)))) ;
+Schema even_time_made (T : Sets Scalar) (oT : IsNormOpen K (fieldNormed K) T) (f : Path K (fieldNormed K)) (sf : IsSmooth K (fieldNormed K) (fieldNormed K) T f) (p q : Scalar) (m : (Forall (t : Scalar) (i : T t) -> Both ((interval K a b) (f t)) (l (f t) = p + t * q))) (q0 : 0 < q) (u : TimesInside K T 0 1) (f0 : f 0 = 0) (f1 : f 1 = 1)
+    : IsEvenTime K W h T f (fn (t : Scalar) => q * inv (v (f t))) q :=
+  (both (Both (IsNormOpen K (fieldNormed K) T) (TimesInside K T 0 1))
+    (Both (Both (IsSmooth K (fieldNormed K) (fieldNormed K) T f) (MapsInto K (fieldNormed K) (fieldNormed K) T W f))
+      (Both (Both (f 0 = 0) (f 1 = 1))
+        (Forall (t : Scalar) (i : T t) -> Both (Both (HasSlopeAt K (fieldNormed K) f t (q * inv (v (f t)))) (0 < q * inv (v (f t)))) (q * inv (v (f t)) * (q * inv (v (f t))) * h (f t) = q * q))))
+    (both (IsNormOpen K (fieldNormed K) T) (TimesInside K T 0 1) oT u)
+    (both (Both (IsSmooth K (fieldNormed K) (fieldNormed K) T f) (MapsInto K (fieldNormed K) (fieldNormed K) T W f))
+      (Both (Both (f 0 = 0) (f 1 = 1))
+        (Forall (t : Scalar) (i : T t) -> Both (Both (HasSlopeAt K (fieldNormed K) f t (q * inv (v (f t)))) (0 < q * inv (v (f t)))) (q * inv (v (f t)) * (q * inv (v (f t))) * h (f t) = q * q)))
+      (both (IsSmooth K (fieldNormed K) (fieldNormed K) T f) (MapsInto K (fieldNormed K) (fieldNormed K) T W f) sf (fn (t : Scalar) (i : T t) => (((snd (fst A)) (f t)) (fst ((m t) i)))))
+      (both (Both (f 0 = 0) (f 1 = 1))
+        (Forall (t : Scalar) (i : T t) -> Both (Both (HasSlopeAt K (fieldNormed K) f t (q * inv (v (f t)))) (0 < q * inv (v (f t)))) (q * inv (v (f t)) * (q * inv (v (f t))) * h (f t) = q * q))
+        (both (f 0 = 0) (f 1 = 1) f0 f1) (fn (t : Scalar) (i : T t) => (even_rate em K complete uc W h a b l v A T oT f sf p q m q0 t i))))) ;
+Schema even_time_from_arc : (Exists (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) * IsEvenTime K W h T f f1 (l 1 - l 0)) :=
+  (exists_elim (g. c.
+      (exists_intro (T. (Exists (f f1 : Path K (fieldNormed K)) * IsEvenTime K W h T f f1 (l 1 - l 0))) (evenTimes K a b l)
+        (exists_intro (f. (Exists (f1 : Path K (fieldNormed K)) * IsEvenTime K W h (evenTimes K a b l) f f1 (l 1 - l 0))) (evenTime K l g)
+          (exists_intro (f1. IsEvenTime K W h (evenTimes K a b l) (evenTime K l g) f1 (l 1 - l 0)) (fn (t : Scalar) => (l 1 - l 0) * inv (v ((evenTime K l g) t)))
+            (even_time_made em K complete uc W h a b l v A (evenTimes K a b l) (even_open em K complete uc W h a b l v A) (evenTime K l g) (even_smooth em K complete uc W h a b l v A g c) (l 0) (l 1 - l 0) (fn (t : Scalar) (i : (evenTimes K a b l) t) => ((c (l 0 + t * (l 1 - l 0))) i))
+              (whole_positive em K complete uc W h a b l v A) (even_inside em K complete uc W h a b l v A) (even_start em K complete uc W h a b l v A g c) (even_end em K complete uc W h a b l v A g c))))))
+    (value_inverse_exists em K complete uc a b l v (fst (fst (snd A))) (snd (fst (snd A))) (fst (snd (snd A))))) ;
+# the constant is the length
+Schema arc_is_length (s : Path K (fieldNormed K)) (hs : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> Both (0 <= s t) (s t * s t = h t))) : IsLength K s 0 1 (l 1 - l 0) :=
+  (integral_same K v s 0 1
+    (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) =>
+      (same_root K (v t) (s t) (fst (((fst (snd (snd A))) t) ((unit_inside em K complete uc W h a b l v A) t i j))) (fst (hs t i j))
+        (eq_trans Scalar (v t * v t) (h t) (s t * s t) (((snd (snd (snd A))) t) ((unit_inside em K complete uc W h a b l v A) t i j)) (eq_sym Scalar (s t * s t) (h t) (snd (hs t i j))))))
+    (l 1 - l 0)
+    (integral_of_slope em K complete l v 0 1 (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => (((snd (fst (snd A))) t) ((unit_inside em K complete uc W h a b l v A) t i j)))
+      (smooth_tame_between em K complete (normedProduct K (fieldNormed K) (fieldNormed K)) (fn (r u : Scalar) => vpair K (fieldNormed K) (fieldNormed K) r u) (vpair K (fieldNormed K) (fieldNormed K) 1 0) (vpair K (fieldNormed K) (fieldNormed K) 0 1) (pairs_grid K)
+        (firstMap K (fieldNormed K) (fieldNormed K)) (secondMap K (fieldNormed K) (fieldNormed K)) (pairs_read K) (interval K a b) (interval_is_open K a b) v (fst (fst (snd A))) 0 1 (fst (fzero_lt_one K)) (unit_inside em K complete uc W h a b l v A)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (uc : AllUniqueChoice K) ;
+open normed_signs K ;
+
+# Let h be the square of the speed s, positive and smooth around [0, 1], and L the length, the integral of s. Then a new time f exists in which the speed is L.
+Schema even_time_exists (W : Sets Scalar) (oW : IsNormOpen K (fieldNormed K) W) (h h1 : Path K (fieldNormed K)) (sh : IsSmooth K (fieldNormed K) (fieldNormed K) W h) (sh1 : IsSmooth K (fieldNormed K) (fieldNormed K) W h1) (dh : HasSlopesOn K W h h1)
+    (pos : IsPositiveOn K W h) (inside : TimesInside K W 0 1) (s : Path K (fieldNormed K)) (hs : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> Both (0 <= s t) (s t * s t = h t)))
+    (L : Scalar) (len : IsLength K s 0 1 L) : Both (0 < L) (Exists (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) * IsEvenTime K W h T f f1 L) :=
+  (exists_elim (a. x1. (exists_elim (b. x2. (exists_elim (l. x3. (exists_elim (v. A.
+              (transport Scalar (L. Both (0 < L) (Exists (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) * IsEvenTime K W h T f f1 L)) (l 1 - l 0) L
+                (integral_unique em K complete s 0 1 (fst (fzero_lt_one K)) (l 1 - l 0) L (arc_is_length em K complete uc W h a b l v A s hs) len)
+                (both (0 < (l 1 - l 0)) (Exists (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) * IsEvenTime K W h T f f1 (l 1 - l 0)) (whole_positive em K complete uc W h a b l v A) (even_time_from_arc em K complete uc W h a b l v A)))) x3)) x2)) x1))
+    (arc_length_exists em K complete uc W h oW h1 sh sh1 dh pos inside)) ;
+
+End ;

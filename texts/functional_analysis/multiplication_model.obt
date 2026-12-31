@@ -1,0 +1,159 @@
+# texts/functional_analysis/multiplication_model.obt
+# The unitary operator of line_space.obt turns a self-adjoint operator A into the multiplication by r, with its full domain.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the last statements of Lemma 1.23 and Theorem 1.25, and Theorem 2.43.
+#
+# How to read the names (Phi k is k(A); U is the unitary operator from E to L^2 of the pairs (n, r), and Cl f y says that y is the class of f):
+#   lineValue                the function (n, r) -> r
+#   Graph y z                the multiplication by lineValue (MultiplierGraph of l2_unbounded_multiplier.obt): y is the class of some f in L^2, r f(n, r) is in L^2 and z is its class
+# Proved:
+# - class_of_function: if U x is the class of f, then U k(A) x is the class of k(r) f(n, r), for bounded continuous k;
+# - operator_carried, multiplication_carried_back: A x z if and only if Graph (U x) (U z).
+#
+# [WHY] No unbounded function of A is needed: with b(r) = 1/(1 + r^2) and s(r) = r b(r), each pair (x, z) of A is the sum of (b(A) x, s(A) x) and (s(A) z, r s(r)(A) z), and
+# these pairs go to pairs of Graph by bounded functions. The other direction holds because A has no larger symmetric extension.
+use "line_space.obt";
+use "level_measurable.obt";
+use "../integration/l2_unbounded_multiplier.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# two vectors with the same products with the vectors of a dense set are equal
+Schema dense_products_determine (D : Subset (vectors E)) (d : IsDense E D) (a b : Vec) (h : (Forall (v : Vec) (k : D v) -> inner a v =_C inner b v)) : a = b :=
+  (group_sub_zero (vectors E) a b (dense_perp_zero E D d (vsub E a b) (fn (v : Vec) (k : D v) => calc inner (vsub E a b) v =_C inner a v -_C inner b v by inner_sub_left E a b v =_C inner b v -_C inner b v by h v k at inner a v =_C 0_C by group_neg_right C (inner b v)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) (pr : (SimpleProducts (cf_reals Z) X L))
+  (l : (L2Laws Z X L I rpart ipart)) (H : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) H)) (B : (Form H (additive (cf_ring Z)))) (Q : (Map H (additive (ring (cf_reals Z)))))
+  (Cl : (Pi (f : (ComplexFun Z X)) (v : (el H)) -> prop)) (s : (IsL2Space Z X L I rpart ipart H m B Q Cl)) (V : (NumFun (cf_reals Z) X)) ;
+open l2_signs Z X L I rpart ipart ;
+let Mul W := (mulReal Z X W) ;
+let Graph := (MultiplierGraph em Z complete X L I w rpart ipart join p cc un uc pr l H m B Q Cl s V) ;
+let Pair f y z := (Both (Both (InL2 f) (InL2 ((Mul V) f))) (Both ((Cl f) y) ((Cl ((Mul V) f)) z))) ;
+# the sum of two pairs of the graph
+Schema multiplier_graph_sum (y z y' z' : (el H)) (a : (Graph y) z) (b : (Graph y') z') : (Graph (gadd H y y')) (gadd H z z') :=
+  (exists_elim (f. h. exists_elim (g. k. multiplier_pair em Z complete X L I w rpart ipart join p cc un uc pr l H m B Q Cl s V ((Sum f) g) ((Sum ((Mul V) f)) ((Mul V) g))
+    (l2_sum em Z complete X L I w rpart ipart join p cc un uc pr f (fst (fst h)) g (fst (fst k))) (l2_sum em Z complete X L I w rpart ipart join p cc un uc pr ((Mul V) f) (snd (fst h)) ((Mul V) g) (snd (fst k)))
+    (functions_same_flip em Z complete X L I w rpart ipart join p ((Mul V) ((Sum f) g)) ((Sum ((Mul V) f)) ((Mul V) g)) (l2_multiplied_sum em Z complete X L I w rpart ipart join p V f g)) (gadd H y y') (gadd H z z')
+    ((fst (snd (snd (snd (snd (fst s)))))) f g (fst (fst h)) (fst (fst k)) y y' (fst (snd h)) (fst (snd k)))
+    ((fst (snd (snd (snd (snd (fst s)))))) ((Mul V) f) ((Mul V) g) (snd (fst h)) (snd (fst k)) z z' (snd (snd h)) (snd (snd k)))) b) a) ;
+Schema multiplier_graph_sum_is (y z y' z' v t : (el H)) (a : (Graph y) z) (b : (Graph y') z') (e : Id (el H) (gadd H y y') v) (e' : Id (el H) (gadd H z z') t) : (Graph v) t :=
+  (transport (el H) (r. (Graph v) r) (gadd H z z') t e' (transport (el H) (r. (Graph r) (gadd H z z')) (gadd H y y') v e (multiplier_graph_sum em Z complete X L I w rpart ipart join p cc un uc pr l H m B Q Cl s V y z y' z' a b))) ;
+Schema multiplier_graph_products (q : (SpaceLaws Z H m B Q)) (y z y' z' : (el H)) (a : (Graph y) z) (b : (Graph y') z') : Id Number ((B y) z') ((B z) y') := ((multiplier_graph_symmetric em Z complete X L I w rpart ipart join p cc un uc pr l H m B Q Cl s V q) y z a y' z' b) ;
+let complex a := ((cf_real Z) a) ;
+let a *_Z b := (rmul (cf_ring Z) a b) ;
+let a *_K b := (rmul (ring (cf_reals Z)) a b) ;
+# if q = V g, then the classes of g f and q f are a pair of the graph
+Schema multiplied_twice (g q : (NumFun (cf_reals Z) X)) (e : (Forall (x : X) -> Id Real (q x) (V x *_K g x))) (f : Fun) (a : InL2 ((Mul g) f)) (b : InL2 ((Mul q) f)) (y z : (el H)) (h : (Cl ((Mul g) f)) y) (k : (Cl ((Mul q) f)) z) : (Graph y) z :=
+  (multiplier_pair em Z complete X L I w rpart ipart join p cc un uc pr l H m B Q Cl s V ((Mul g) f) ((Mul q) f) a b
+    (same_everywhere Z X L I w ((Mul q) f) ((Mul V) ((Mul g) f)) (fn (x : X) => eq_trans Number (complex (q x) *_Z f x) (complex (V x *_K g x) *_Z f x) (complex (V x) *_Z (complex (g x) *_Z f x)) (eq_map Real Number (r. complex r *_Z f x) (q x) (V x *_K g x) (e x)) (real_factors_split em Z complete X L I w rpart ipart join p (V x) (g x) (f x)))) y z h k) ;
+End ;
+
+Section (E : InnerProductSpace) (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E))))) (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (c : IsContinuousCalculus E M Phi)
+  (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join))
+  (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) (i0 : Id (el (Rx E)) (rpart i) (rzero (ring (cf_reals (field_of E))))) (i1 : Id (el (Rx E)) (ipart i) (rone (ring (cf_reals (field_of E))))) (psi : (Pi (n : Nat) -> (el (vectors E)))) ;
+open inner_signs E ;
+let Z := (field_of E) ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let L := (fn (f : RealFun) => IsBoundedContinuous E f) ;
+let Mp := (fn (n : Nat) => M (psi n)) ;
+let NR := (Sigma (n : Nat) * Real) ;
+let RealN := (Pi (x : NR) -> Real) ;
+let FnN := (Pi (x : NR) -> Complex) ;
+let Simple := (fn (f : RealN) => IsStackedSimple Reals Real L Mp f) ;
+let Vanishes f N := (VanishesAfter Reals Real L Mp f N) ;
+let reN f := (fn (x : NR) => rpart (f x)) ;
+let imN f := (fn (x : NR) => ipart (f x)) ;
+let sum f N := (sumOfLines E M Phi c rpart ipart join p i u i0 i1 psi f N) ;
+let Parts f := (HasSimpleParts Z NR Simple rpart ipart f) ;
+let Image f v := (IsSumImage E M Phi c rpart ipart join p i u i0 i1 psi f v) ;
+Section (og : GeneratesOrthogonal E M Phi c rpart ipart join p i u i0 i1 psi) (em : ExcludedMiddle) (complete : (SupremumLaw (cf_reals (field_of E))))
+  (I : (Pi (f : (Pi (x : (Sigma (n : Nat) * (el (Rx E)))) -> (el (Rx E)))) -> (el (Rx E)))) (ii : IsStackedIntegral Reals Real L Mp I)
+  (l : (L2Laws Z NR Simple I rpart ipart)) (H : AbelianGroup)
+  (m : (Scaling (additive (cf_ring (field_of E))) H)) (B : (Form H (additive (cf_ring (field_of E))))) (Q : (Map H (additive (ring (cf_reals (field_of E))))))
+  (Cl : (Pi (f : (ComplexFun (field_of E) (Sigma (n : Nat) * (el (Rx E))))) (v : (el H)) -> prop)) (s : (IsL2Space Z NR Simple I rpart ipart H m B Q Cl)) (q : (SpaceLaws (field_of E) H m B Q)) ;
+let InL2 f := ((IsL2 Z NR Simple I rpart ipart) f) ;
+let F' := (mkSpaceOver Z H m B Q q) ;
+let Other := (asSpace Z F') ;
+Section (cc : CountableChoice (Pi (n : Nat) -> NumFun Reals NR)) (un : UniqueChoice Nat Real) (ur : UniqueChoice NR Real) ;
+let w' := (line_integral_simple E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q) ;
+let pr' := (line_products_simple E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q) ;
+let Rel := (ImageRelation E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur) ;
+let IsReached := (fn (v : Vec) => (Exists (f : FnN) * Image f v)) ;
+let Mul W' := (mulReal Z NR W') ;
+let onLine k := (fn (x : NR) => k (snd x)) ;
+Section (U : MapInto E F') (Vm : MapFrom E F') (un' : IsUnitaryBetween E F' U Vm) (ag : (Forall (v : Vec) (y : (el H)) (a : (Rel v) y) -> Id (el H) (U v) y)) (hE : HilbertSpace E) (ga : GeneratesAll E M Phi c rpart ipart join p i u i0 i1 psi) ;
+Section (k : RealFun) (hk : IsBoundedContinuous E k) ;
+Schema line_function_measurable : IsMeasurable Reals NR Simple I (onLine k) := (level_function_measurable Reals Real L Mp (fn (n : Nat) => (fst (fst c)) (psi n)) I ii k hk em complete cc un ur) ;
+Schema multiplied_in_l2 (f : FnN) (a : InL2 f) : InL2 ((Mul (onLine k)) f) :=
+  (exists_elim (b. h. l2_multiplied_in em Z complete NR Simple I w' rpart ipart join p (onLine k) (fn (x : NR) => False) (null_empty Reals NR Simple I w') cc un ur pr' (line_function_measurable E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga k hk) b (fn (x : NR) (t : Not False) => (snd h) (snd x)) f a) (snd hk)) ;
+Section (f : FnN) (a : InL2 f) (x : Vec) (b : (Cl f) (U x)) (y : (el H)) (h : (Cl ((Mul (onLine k)) f)) y) ;
+Schema image_class (g : FnN) (v : Vec) (e : Image g v) (t : (el H)) (j : (Cl g) t) : Id (el H) (U v) t := (ag v t (exists_intro (g. Both (Image g v) ((Cl g) t)) g (both (Image g v) ((Cl g) t) e j))) ;
+Schema moved_products (v : Vec) (t t' : (el H)) (q1 : Id (el H) (U v) t) (q2 : Id (el H) (U ((Phi k) v)) t') (q3 : (B y) t =_C (B (U x)) t') : inner (Vm y) v =_C inner ((Phi k) x) v :=
+  (eq_trans Complex (inner (Vm y) v) ((B (U (Vm y))) (U v)) (inner ((Phi k) x) v) ((snd (snd un')) (Vm y) v) (eq_trans Complex ((B (U (Vm y))) (U v)) ((B y) t) (inner ((Phi k) x) v) (eq_map2 (el H) (el H) Complex (y. z. (B y) z) (U (Vm y)) y (U v) t ((snd (fst un')) y) q1)
+    (eq_trans Complex ((B y) t) ((B (U x)) t') (inner ((Phi k) x) v) q3 (eq_trans Complex ((B (U x)) t') ((B (U x)) (U ((Phi k) v))) (inner ((Phi k) x) v) (eq_map (el H) Complex (z. (B (U x)) z) t' (U ((Phi k) v)) (eq_sym (el H) (U ((Phi k) v)) t' q2))
+      (eq_trans Complex ((B (U x)) (U ((Phi k) v))) (inner x ((Phi k) v)) (inner ((Phi k) x) v) (eq_sym Complex (inner x ((Phi k) v)) ((B (U x)) (U ((Phi k) v))) ((snd (snd un')) x ((Phi k) v))) (eq_sym Complex (inner ((Phi k) x) v) (inner x ((Phi k) v)) ((cc_symmetric E M Phi c k hk) x v))))))) ;
+Schema class_products (g : FnN) (d : InL2 g) (t t' : (el H)) (j : (Cl g) t) (j' : (Cl ((Mul (onLine k)) g)) t') : (B y) t =_C (B (U x)) t' :=
+  (multiplied_products em Z complete NR Simple I w' rpart ipart join p cc un ur pr' l H m B Q Cl s (onLine k) f g a d (multiplied_in_l2 E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga k hk f a) (multiplied_in_l2 E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga k hk g d) (U x) y t t' b h j j') ;
+Schema image_products (g : FnN) (v : Vec) (e : Image g v) (d : InL2 g) (e' : Image ((Mul (onLine k)) g) ((Phi k) v)) (t t' : (el H)) (j : (Cl g) t) (j' : (Cl ((Mul (onLine k)) g)) t') : inner (Vm y) v =_C inner ((Phi k) x) v :=
+  (moved_products E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga k hk f a x b y h v t t' (image_class E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga k hk f a x b y h g v e t j) (image_class E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga k hk f a x b y h ((Mul (onLine k)) g) ((Phi k) v) e' t' j') (class_products E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga k hk f a x b y h g d t t' j j')) ;
+Schema products_with_image (g : FnN) (v : Vec) (e : Image g v) (d : InL2 g) (e' : Image ((Mul (onLine k)) g) ((Phi k) v)) : inner (Vm y) v =_C inner ((Phi k) x) v :=
+  (exists_elim (t. j. exists_elim (t'. j'. image_products E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga k hk f a x b y h g v e d e' t t' j j') (function_has_class em Z complete NR Simple I w' rpart ipart join p cc un ur pr' l H m B Q Cl s ((Mul (onLine k)) g) (multiplied_in_l2 E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga k hk g d))) (function_has_class em Z complete NR Simple I w' rpart ipart join p cc un ur pr' l H m B Q Cl s g d)) ;
+Schema products_with_images (v : Vec) (r : IsReached v) : inner (Vm y) v =_C inner ((Phi k) x) v :=
+  (exists_elim (g. e. products_with_image E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga k hk f a x b y h g v e (image_in_l2 E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q g (fst e)) (image_multiplied E M Phi c rpart ipart join p i u i0 i1 psi k hk g v e)) r) ;
+Schema class_given : Id (el H) (U ((Phi k) x)) y :=
+  (eq_trans (el H) (U ((Phi k) x)) (U (Vm y)) y (eq_map Vec (el H) (z. U z) ((Phi k) x) (Vm y) (eq_sym Vec (Vm y) ((Phi k) x) (dense_products_determine E IsReached (images_dense E M Phi c rpart ipart join p i u i0 i1 psi em hE ga) (Vm y) ((Phi k) x) (fn (v : Vec) (r : IsReached v) => products_with_images E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga k hk f a x b y h v r)))) ((snd (fst un')) y)) ;
+End ;
+# See the head of the file.
+Schema class_of_function (f : FnN) (a : InL2 f) (x : Vec) (b : (Cl f) (U x)) : (Cl ((Mul (onLine k)) f)) (U ((Phi k) x)) :=
+  (exists_elim (y. h. transport (el H) (z. (Cl ((Mul (onLine k)) f)) z) y (U ((Phi k) x)) (eq_sym (el H) (U ((Phi k) x)) y (class_given E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga k hk f a x b y h)) h) ((fst (snd (fst s))) ((Mul (onLine k)) f) (multiplied_in_l2 E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga k hk f a))) ;
+End ;
+# See the head of the file.
+# Example: lineValue (2, 5) = 5.
+abbrevTerm lineValue : RealN := (fn (x : NR) => snd x) ;
+let V := (lineValue E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga) ;
+let Graph := (MultiplierGraph em Z complete NR Simple I w' rpart ipart join p cc un ur pr' l H m B Q Cl s V) ;
+# if g(r) r = gr(r), then the pair of g(A) x and gr(A) x goes to a pair of the multiplication
+Schema function_pair_carried (g gr : RealFun) (hg : IsBoundedContinuous E g) (hgr : IsBoundedContinuous E gr) (e : (Forall (r : Real) -> g r *_R r =_R gr r)) (x : Vec) : (Graph (U ((Phi g) x))) (U ((Phi gr) x)) :=
+  (exists_elim (f. h. multiplied_twice em Z complete NR Simple I w' rpart ipart join p cc un ur pr' l H m B Q Cl s V (onLine g) (onLine gr) (fn (t : NR) => eq_trans Real (gr (snd t)) (g (snd t) *_R snd t) (snd t *_R g (snd t)) (eq_sym Real (g (snd t) *_R snd t) (gr (snd t)) (e (snd t))) (rmul_comm (ring Reals) (g (snd t)) (snd t)))
+    f (multiplied_in_l2 E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga g hg f (fst h)) (multiplied_in_l2 E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga gr hgr f (fst h)) (U ((Phi g) x)) (U ((Phi gr) x)) (class_of_function E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga g hg f (fst h) x (snd h)) (class_of_function E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga gr hgr f (fst h) x (snd h))) ((fst (fst s)) (U x))) ;
+Section (A : Relation E) (sa : SelfAdjointGraph E A) (cA : IsCalculusOf E A Phi) ;
+let bellFun := (fn (r : Real) => bellCurve Reals r) ;
+let slopeFun := (fn (r : Real) => bellSlope Reals r) ;
+let restFun := (fn (r : Real) => 1_R +_R (gneg R 1_R) *_R bellCurve Reals r) ;
+Schema bell_solves (x : Vec) : A ((Phi bellFun) x) ((Phi slopeFun) x) := (calculus_solves em E complete A sa Phi cA bellFun slopeFun 1_R (continuous_bounded_borel E bellFun (bell_continuous E) 1_R (fn (r : Real) => bell_size Reals r)) (fn (r : Real) => bell_times_number Reals r) (fn (r u : Real) (h : fabs Reals u <=_R fabs Reals r) => smaller_times_bell Reals r u h) x) ;
+Schema slope_solves (x : Vec) : A ((Phi slopeFun) x) ((Phi restFun) x) := (calculus_solves em E complete A sa Phi cA slopeFun restFun 1_R (continuous_bounded_borel E slopeFun (bell_slope_continuous E) 1_R (fn (r : Real) => slope_height Reals r)) (fn (r : Real) => slope_times_number Reals r) (fn (r u : Real) (h : fabs Reals u <=_R fabs Reals r) => smaller_times_slope Reals r u h) x) ;
+Schema rest_is_continuous : IsBoundedContinuous E restFun := (bounded_continuous_sum E (fn (r : Real) => 1_R) (fn (r : Real) => (gneg R 1_R) *_R bellFun r) (bounded_continuous_constant E 1_R) (bounded_continuous_multiple E bellFun (bell_continuous E) (gneg R 1_R))) ;
+Schema rest_as_difference (x : Vec) : (Phi restFun) x = vsub E x ((Phi bellFun) x) :=
+  (eq_trans Vec ((Phi restFun) x) ((Phi (fn (r : Real) => 1_R)) x + (Phi (fn (r : Real) => (gneg R 1_R) *_R bellFun r)) x) (vsub E x ((Phi bellFun) x))
+    (cc_sum E M Phi c (fn (r : Real) => 1_R) (fn (r : Real) => (gneg R 1_R) *_R bellFun r) (bounded_continuous_constant E 1_R) (bounded_continuous_multiple E bellFun (bell_continuous E) (gneg R 1_R)) x)
+    (eq_trans Vec ((Phi (fn (r : Real) => 1_R)) x + (Phi (fn (r : Real) => (gneg R 1_R) *_R bellFun r)) x) (x + complex (gneg R 1_R) \Scaling (Phi bellFun) x) (vsub E x ((Phi bellFun) x))
+      (eq_map2 Vec Vec Vec (y. z. y + z) ((Phi (fn (r : Real) => 1_R)) x) x ((Phi (fn (r : Real) => (gneg R 1_R) *_R bellFun r)) x) (complex (gneg R 1_R) \Scaling (Phi bellFun) x) (cc_one E M Phi c x) (cc_multiple E M Phi c bellFun (gneg R 1_R) (bell_continuous E) x)) (added_opposite E x ((Phi bellFun) x)))) ;
+# if A x z, then g(A) z = q(A) x for g(r) r = q(r)
+Schema value_moved_by (g gr : RealFun) (hg : IsBoundedContinuous E g) (hgr : IsBoundedContinuous E gr) (e : (Forall (y : Vec) -> A ((Phi g) y) ((Phi gr) y))) (x z : Vec) (a : A x z) : (Phi g) z = (Phi gr) x :=
+  (products_determine E ((Phi g) z) ((Phi gr) x) (fn (y : Vec) => eq_trans Complex (inner ((Phi g) z) y) (inner z ((Phi g) y)) (inner ((Phi gr) x) y) ((cc_symmetric E M Phi c g hg) z y) (eq_trans Complex (inner z ((Phi g) y)) (inner x ((Phi gr) y)) (inner ((Phi gr) x) y)
+    (eq_sym Complex (inner x ((Phi gr) y)) (inner z ((Phi g) y)) ((fst sa) x z a ((Phi g) y) ((Phi gr) y) (e y))) (eq_sym Complex (inner ((Phi gr) x) y) (inner x ((Phi gr) y)) ((cc_symmetric E M Phi c gr hgr) x y))))) ;
+Schema argument_as_sum (x z : Vec) (a : A x z) : (Phi bellFun) x + (Phi slopeFun) z = x :=
+  (eq_trans Vec ((Phi bellFun) x + (Phi slopeFun) z) ((Phi bellFun) x + vsub E x ((Phi bellFun) x)) x (eq_map Vec Vec (y. (Phi bellFun) x + y) ((Phi slopeFun) z) (vsub E x ((Phi bellFun) x))
+    (eq_trans Vec ((Phi slopeFun) z) ((Phi restFun) x) (vsub E x ((Phi bellFun) x)) (value_moved_by E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga A sa cA slopeFun restFun (bell_slope_continuous E) (rest_is_continuous E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga A sa cA) (fn (y : Vec) => slope_solves E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga A sa cA y) x z a) (rest_as_difference E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga A sa cA x))) (rest_added_back E x ((Phi bellFun) x))) ;
+Schema value_as_sum (x z : Vec) (a : A x z) : (Phi slopeFun) x + (Phi restFun) z = z :=
+  (eq_trans Vec ((Phi slopeFun) x + (Phi restFun) z) ((Phi bellFun) z + vsub E z ((Phi bellFun) z)) z (eq_map2 Vec Vec Vec (y. t. y + t) ((Phi slopeFun) x) ((Phi bellFun) z) ((Phi restFun) z) (vsub E z ((Phi bellFun) z))
+    (eq_sym Vec ((Phi bellFun) z) ((Phi slopeFun) x) (value_moved_by E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga A sa cA bellFun slopeFun (bell_continuous E) (bell_slope_continuous E) (fn (y : Vec) => bell_solves E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga A sa cA y) x z a)) (rest_as_difference E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga A sa cA z)) (rest_added_back E z ((Phi bellFun) z))) ;
+Schema sum_carried (x y : Vec) (v : Vec) (e : x + y = v) : Id (el H) (gadd H (U x) (U y)) (U v) := (eq_trans (el H) (gadd H (U x) (U y)) (U (x + y)) (U v) (eq_sym (el H) (U (x + y)) (gadd H (U x) (U y)) ((fst (fst (snd un'))) x y)) (eq_map Vec (el H) (z. U z) (x + y) v e)) ;
+# See the head of the file.
+Schema operator_carried (x z : Vec) (a : A x z) : (Graph (U x)) (U z) :=
+  (multiplier_graph_sum_is em Z complete NR Simple I w' rpart ipart join p cc un ur pr' l H m B Q Cl s V (U ((Phi bellFun) x)) (U ((Phi slopeFun) x)) (U ((Phi slopeFun) z)) (U ((Phi restFun) z)) (U x) (U z)
+    (function_pair_carried E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga bellFun slopeFun (bell_continuous E) (bell_slope_continuous E) (fn (r : Real) => bell_times_number Reals r) x)
+    (function_pair_carried E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga slopeFun restFun (bell_slope_continuous E) (rest_is_continuous E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga A sa cA) (fn (r : Real) => slope_times_number Reals r) z)
+    (sum_carried E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga A sa cA ((Phi bellFun) x) ((Phi slopeFun) z) x (argument_as_sum E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga A sa cA x z a)) (sum_carried E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga A sa cA ((Phi slopeFun) x) ((Phi restFun) z) z (value_as_sum E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga A sa cA x z a))) ;
+Schema multiplication_carried_back (x z : Vec) (a : (Graph (U x)) (U z)) : A x z :=
+  ((snd sa) x z (fn (y t : Vec) (d : A y t) => eq_trans Complex (inner x t) ((B (U x)) (U t)) (inner z y) ((snd (snd un')) x t) (eq_trans Complex ((B (U x)) (U t)) ((B (U z)) (U y)) (inner z y)
+    (multiplier_graph_products em Z complete NR Simple I w' rpart ipart join p cc un ur pr' l H m B Q Cl s V q (U x) (U z) (U y) (U t) a (operator_carried E M Phi c rpart ipart join p i u i0 i1 psi og em complete I ii l H m B Q Cl s q cc un ur U Vm un' ag hE ga A sa cA y t d)) (eq_sym Complex (inner z y) ((B (U z)) (U y)) ((snd (snd un')) z y))))) ;
+End ;
+End ;
+End ;
+End ;
+End ;

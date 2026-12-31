@@ -1,0 +1,136 @@
+# texts/schroedinger/finite_cover.obt
+# Balls of K^r are covered by finitely many sets of a small diameter. This is the finite part of the theorem of Arzela and Ascoli (arzela_ascoli.obt), which
+# chapter 4 of the author's thesis on Schroedinger operators (#19) uses for the hull of a potential.
+#
+#   CoveredBy e S         S is contained in a union of finitely many sets of the diameter e or less
+#   interval_covered      each interval [a, a + C] of the line is so, for each e > 0
+#   product_covered       S x T is covered by sets of the diameter e + e', if S is by those of e and T by those of e'
+#   power_ball_covered    each ball around 0 of K^r is covered, for each e > 0
+#
+# [WHY] CoveredBy speaks of no list of sets. It says: S belongs to each family that contains the sets of the diameter e or less, and with two sets their union
+# and each part of a set. The least such family are the sets with a finite cover. What is used later is exactly this kind of induction over the cover.
+# Premises: em (excluded middle) and complete (the law of the supremum), for the halving of an interval.
+use "../integration/derivative_integral.obt";
+use "../analysis/map_pair.obt";
+use "../analysis/complete_spaces.obt";
+
+Section (X : (LargeType 0)) ;
+# The family B contains with S each part of S, and with S and T their union.
+# Example: the finite sets, or the bounded sets of the line.
+# Counterexample: the sets with one point or none.
+abbrevFm KeepsUnions (B : (Pi (S : (Pi (x : X) -> prop)) -> prop)) :=
+  (Both (Forall (S T : (Pi (x : X) -> prop)) (i : (Forall (x : X) (a : (S x)) -> (T x))) (h : (B T)) -> (B S))
+    (Forall (S T : (Pi (x : X) -> prop)) (h : (B S)) (k : (B T)) -> (B (fn (x : X) => (Or (S x) (T x)))))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# |x - y| <= e for all x and y in S
+# Example: S = [0, 1] on the line with e = 1.
+# Counterexample: S = [0, 1] with e = 1/2.
+abbrevFm IsSmallSet (e : Scalar) (S : (Pi (x : Vec E) -> prop)) := (Forall (x y : Vec E) (a : S x) (b : S y) -> |x -_E y|_E <= e) ;
+# S is contained in a union of finitely many sets of the diameter e or less.
+# Example: S = [0, 1] on the line with e = 1/2.
+# Counterexample: the whole line, for each e; an infinite set of vectors of l^2 with the distance 1 from each other, for e = 1/2.
+abbrevFm CoveredBy (e : Scalar) (S : (Pi (x : Vec E) -> prop)) :=
+  (Forall (B : (Pi (T : (Pi (x : Vec E) -> prop)) -> prop)) (k : KeepsUnions (Vec E) B) (h : (Forall (T : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E e T) -> B T)) -> B S) ;
+Schema small_covered (e : Scalar) (S : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E e S) : CoveredBy K E e S :=
+  (fn (B : (Pi (T : (Pi (x : Vec E) -> prop)) -> prop)) (k : KeepsUnions (Vec E) B) (h : (Forall (T : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E e T) -> B T)) => h S s) ;
+Schema part_covered (e : Scalar) (S T : (Pi (x : Vec E) -> prop)) (i : (Forall (x : Vec E) (a : S x) -> T x)) (c : CoveredBy K E e T) : CoveredBy K E e S :=
+  (fn (B : (Pi (T : (Pi (x : Vec E) -> prop)) -> prop)) (k : KeepsUnions (Vec E) B) (h : (Forall (T : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E e T) -> B T)) => (fst k) S T i (c B k h)) ;
+Schema union_covered (e : Scalar) (S T : (Pi (x : Vec E) -> prop)) (c : CoveredBy K E e S) (c' : CoveredBy K E e T) : CoveredBy K E e (fn (x : Vec E) => Or (S x) (T x)) :=
+  (fn (B : (Pi (T : (Pi (x : Vec E) -> prop)) -> prop)) (k : KeepsUnions (Vec E) B) (h : (Forall (T : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E e T) -> B T)) => (snd k) S T (c B k h) (c' B k h)) ;
+End ;
+
+# ---- the line ----
+Section (K : OrderedField) ;
+open normed_signs K ;
+abbrevTerm intervalSet (a C : Scalar) : (Pi (x : Scalar) -> prop) := (fn (x : Scalar) => Both (a <= x) (x <= a + C)) ;
+Schema gap_in_interval (a C x y : Scalar) (h : (intervalSet K a C) x) (k : (intervalSet K a C) y) : x - y <= C :=
+  (fle_eq K (x + (-(y))) (x - y) (a + C + (-(a))) C (calc x + (-(y)) = x - y by algebra) (calc a + C + (-(a)) = C by algebra) (fle_add_both K x (a + C) (-(y)) (-(a)) (snd h) (fle_neg K a y (fst k)))) ;
+Schema interval_small (a C : Scalar) : IsSmallSet K (fieldNormed K) C (intervalSet K a C) :=
+  (fn (x y : Scalar) (h : (intervalSet K a C) x) (k : (intervalSet K a C) y) =>
+    (fabs_le K (x - y) C (gap_in_interval K a C x y h k) (fle_eq K (y - x) (-(x - y)) C C (calc y - x = -(x - y) by algebra) (refl C) (gap_in_interval K a C y x k h)))) ;
+Schema halved_length (a C : Scalar) : a + half * C + half * C = a + C :=
+  (eq_trans Scalar (a + half * C + half * C) (a + (half * C + half * C)) (a + C) (calc a + half * C + half * C = a + (half * C + half * C) by algebra) (eq_map Scalar Scalar (z. a + z) (half * C + half * C) C (fhalf_sum K C))) ;
+Schema interval_halves (a C x : Scalar) (h : (intervalSet K a C) x) : Or ((intervalSet K a (half * C)) x) ((intervalSet K (a + half * C) (half * C)) x) :=
+  (or_elim (x <= a + half * C) (a + half * C <= x) (Or ((intervalSet K a (half * C)) x) ((intervalSet K (a + half * C) (half * C)) x))
+    (l. (or_left ((intervalSet K a (half * C)) x) ((intervalSet K (a + half * C) (half * C)) x) (both (a <= x) (x <= a + half * C) (fst h) l)))
+    (l. (or_right ((intervalSet K a (half * C)) x) ((intervalSet K (a + half * C) (half * C)) x) (both (a + half * C <= x) (x <= a + half * C + half * C) l (fle_eq K x x (a + C) (a + half * C + half * C) (refl x) (eq_sym Scalar (a + half * C + half * C) (a + C) (halved_length K a C)) (snd h)))))
+    (fle_total K x (a + half * C))) ;
+Schema halving_moves (n : Nat) (C : Scalar) : halvings K (succ n) * C = halvings K n * (half * C) := (calc half * halvings K n * C = halvings K n * (half * C) by algebra) ;
+Schema interval_covered_by (e : Scalar) (n : Nat) : (Forall (a C : Scalar) (l : halvings K n * C <= e) -> CoveredBy K (fieldNormed K) e (intervalSet K a C)) :=
+  (nat_rec (n. (Forall (a C : Scalar) (l : halvings K n * C <= e) -> CoveredBy K (fieldNormed K) e (intervalSet K a C)))
+    (fn (a C : Scalar) (l : halvings K zero * C <= e) => (small_covered K (fieldNormed K) e (intervalSet K a C) (fn (x y : Scalar) (h : (intervalSet K a C) x) (k : (intervalSet K a C) y) =>
+      (fle_trans K (|x - y|) C e ((interval_small K a C) x y h k) (fle_eq K (1 * C) C e e (rone_left (ring K) C) (refl e) l)))))
+    (n. r. (fn (a C : Scalar) (l : halvings K (succ n) * C <= e) =>
+      (part_covered K (fieldNormed K) e (intervalSet K a C) (fn (x : Scalar) => Or ((intervalSet K a (half * C)) x) ((intervalSet K (a + half * C) (half * C)) x)) (fn (x : Scalar) (h : (intervalSet K a C) x) => interval_halves K a C x h)
+        (union_covered K (fieldNormed K) e (intervalSet K a (half * C)) (intervalSet K (a + half * C) (half * C))
+          (r a (half * C) (fle_eq K (halvings K (succ n) * C) (halvings K n * (half * C)) e e (halving_moves K n C) (refl e) l))
+          (r (a + half * C) (half * C) (fle_eq K (halvings K (succ n) * C) (halvings K n * (half * C)) e e (halving_moves K n C) (refl e) l))))))
+    n) ;
+Schema interval_covered (em : ExcludedMiddle) (complete : SupremumLaw K) (e : Scalar) (e0 : 0 < e) (a C : Scalar) (C0 : 0 <= C) : CoveredBy K (fieldNormed K) e (intervalSet K a C) :=
+  (exists_elim (N. l. ((interval_covered_by K e (nadd N zero)) a C (l zero))) (halvings_tend_to_zero em K complete C C0 e e0)) ;
+
+# {x : |x| <= R}
+# Example: [-1, 1] on the line for R = 1.
+abbrevTerm ballSet (E : NormedSpace K) (R : Scalar) : (Pi (x : Vec E) -> prop) := (fn (x : Vec E) => |x|_E <= R) ;
+Schema line_ball_part (R x : Scalar) (h : (ballSet K (fieldNormed K) R) x) : (intervalSet K (-R) (R + R)) x :=
+  (both (-R <= x) (x <= -R + (R + R))
+    (fle_eq K (-R) (-R) (-(-x)) x (refl (-R)) (calc -(-x) = x by algebra) (fle_neg K (-x) R (fle_trans K (-x) (|x|) R (fle_eq K (-x) (-x) (| -x|) (|x|) (refl (-x)) (fabs_neg K x) (fle_abs K (-x))) h)))
+    (fle_eq K x x R (-R + (R + R)) (refl x) (calc R = -R + (R + R) by algebra) (fle_trans K x (|x|) R (fle_abs K x) h))) ;
+Schema line_ball_covered (em : ExcludedMiddle) (complete : SupremumLaw K) (e : Scalar) (e0 : 0 < e) (R : Scalar) (R0 : 0 <= R) : CoveredBy K (fieldNormed K) e (ballSet K (fieldNormed K) R) :=
+  (part_covered K (fieldNormed K) e (ballSet K (fieldNormed K) R) (intervalSet K (-R) (R + R)) (fn (x : Scalar) (h : (ballSet K (fieldNormed K) R) x) => line_ball_part K R x h)
+    (interval_covered K em complete e e0 (-R) (R + R) (fadd_nonneg K R R R0 R0))) ;
+End ;
+
+# ---- products ----
+Section (K : OrderedField) (E F : NormedSpace K) ;
+open normed_signs K ;
+let X := (Pi (x : Vec E) -> prop) ;
+let Y := (Pi (y : Vec F) -> prop) ;
+let P := (normedProduct K E F) ;
+# The set of the pairs (x, y) with x in S and y in T.
+# Example: S = T = [0, 1]: the unit square.
+abbrevTerm productSet (S : (Pi (x : Vec E) -> prop)) (T : (Pi (y : Vec F) -> prop)) : (Pi (z : PairOf K E F) -> prop) := (fn (z : PairOf K E F) => Both (S (fst z)) (T (snd z))) ;
+Schema product_set_small (e e' : Scalar) (S : X) (T : Y) (s : IsSmallSet K E e S) (t : IsSmallSet K F e' T) : IsSmallSet K P (e + e') (productSet K E F S T) :=
+  (fn (z w : PairOf K E F) (a : (productSet K E F S T) z) (b : (productSet K E F S T) w) =>
+    (near_parts K E F z w e e' (s (fst z) (fst w) (fst a) (fst b)) (t (snd z) (snd w) (snd a) (snd b)))) ;
+Section (B : (Pi (S : (Pi (z : PairOf K E F) -> prop)) -> prop)) (k : KeepsUnions (PairOf K E F) B) ;
+Schema keeps_first (T : Y) : KeepsUnions (Vec E) (fn (S : X) => B (productSet K E F S T)) :=
+  (both (Forall (S S' : X) (i : (Forall (x : Vec E) (a : S x) -> S' x)) (h : B (productSet K E F S' T)) -> B (productSet K E F S T)) (Forall (S S' : X) (h : B (productSet K E F S T)) (h' : B (productSet K E F S' T)) -> B (productSet K E F (fn (x : Vec E) => Or (S x) (S' x)) T))
+    (fn (S S' : X) (i : (Forall (x : Vec E) (a : S x) -> S' x)) (h : B (productSet K E F S' T)) => (fst k) (productSet K E F S T) (productSet K E F S' T) (fn (z : PairOf K E F) (a : (productSet K E F S T) z) => (both (S' (fst z)) (T (snd z)) (i (fst z) (fst a)) (snd a))) h)
+    (fn (S S' : X) (h : B (productSet K E F S T)) (h' : B (productSet K E F S' T)) => (fst k) (productSet K E F (fn (x : Vec E) => Or (S x) (S' x)) T) (fn (z : PairOf K E F) => Or ((productSet K E F S T) z) ((productSet K E F S' T) z))
+      (fn (z : PairOf K E F) (a : (productSet K E F (fn (x : Vec E) => Or (S x) (S' x)) T) z) => (or_elim (S (fst z)) (S' (fst z)) (Or ((productSet K E F S T) z) ((productSet K E F S' T) z))
+        (b. (or_left ((productSet K E F S T) z) ((productSet K E F S' T) z) (both (S (fst z)) (T (snd z)) b (snd a)))) (b. (or_right ((productSet K E F S T) z) ((productSet K E F S' T) z) (both (S' (fst z)) (T (snd z)) b (snd a)))) (fst a)))
+      ((snd k) (productSet K E F S T) (productSet K E F S' T) h h'))) ;
+Schema keeps_second (S : X) : KeepsUnions (Vec F) (fn (T : Y) => B (productSet K E F S T)) :=
+  (both (Forall (T T' : Y) (i : (Forall (x : Vec F) (a : T x) -> T' x)) (h : B (productSet K E F S T')) -> B (productSet K E F S T)) (Forall (T T' : Y) (h : B (productSet K E F S T)) (h' : B (productSet K E F S T')) -> B (productSet K E F S (fn (x : Vec F) => Or (T x) (T' x))))
+    (fn (T T' : Y) (i : (Forall (x : Vec F) (a : T x) -> T' x)) (h : B (productSet K E F S T')) => (fst k) (productSet K E F S T) (productSet K E F S T') (fn (z : PairOf K E F) (a : (productSet K E F S T) z) => (both (S (fst z)) (T' (snd z)) (fst a) (i (snd z) (snd a)))) h)
+    (fn (T T' : Y) (h : B (productSet K E F S T)) (h' : B (productSet K E F S T')) => (fst k) (productSet K E F S (fn (x : Vec F) => Or (T x) (T' x))) (fn (z : PairOf K E F) => Or ((productSet K E F S T) z) ((productSet K E F S T') z))
+      (fn (z : PairOf K E F) (a : (productSet K E F S (fn (x : Vec F) => Or (T x) (T' x))) z) => (or_elim (T (snd z)) (T' (snd z)) (Or ((productSet K E F S T) z) ((productSet K E F S T') z))
+        (b. (or_left ((productSet K E F S T) z) ((productSet K E F S T') z) (both (S (fst z)) (T (snd z)) (fst a) b))) (b. (or_right ((productSet K E F S T) z) ((productSet K E F S T') z) (both (S (fst z)) (T' (snd z)) (fst a) b))) (snd a)))
+      ((snd k) (productSet K E F S T) (productSet K E F S T') h h'))) ;
+End ;
+Schema product_covered (e e' : Scalar) (S : X) (T : Y) (c : CoveredBy K E e S) (c' : CoveredBy K F e' T) : CoveredBy K P (e + e') (productSet K E F S T) :=
+  (fn (B : (Pi (S : (Pi (z : PairOf K E F) -> prop)) -> prop)) (k : KeepsUnions (PairOf K E F) B) (h : (Forall (S : (Pi (z : PairOf K E F) -> prop)) (s : IsSmallSet K P (e + e') S) -> B S)) =>
+    (c' (fn (T : Y) => B (productSet K E F S T)) (keeps_second K E F B k S)
+      (fn (T : Y) (t : IsSmallSet K F e' T) => (c (fn (S : X) => B (productSet K E F S T)) (keeps_first K E F B k T) (fn (S : X) (s : IsSmallSet K E e S) => (h (productSet K E F S T) (product_set_small K E F e e' S T s t))))))) ;
+Schema product_ball_covered (e e' R : Scalar) (c : CoveredBy K E e (ballSet K E R)) (c' : CoveredBy K F e' (ballSet K F R)) : CoveredBy K P (e + e') (ballSet K P R) :=
+  (part_covered K P (e + e') (ballSet K P R) (productSet K E F (ballSet K E R) (ballSet K F R))
+    (fn (z : PairOf K E F) (a : pairNorm K E F z <= R) => (both (|fst z|_E <= R) (|snd z|_F <= R) (fle_trans K (|fst z|_E) (pairNorm K E F z) R (first_norm_le K E F z) a) (fle_trans K (|snd z|_F) (pairNorm K E F z) R (second_norm_le K E F z) a)))
+    (product_covered K E F e e' (ballSet K E R) (ballSet K F R) c c')) ;
+End ;
+
+# ---- K^r ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (R : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) ;
+open normed_signs K ;
+Schema point_ball_small (e : Scalar) (e0 : 0 < e) : IsSmallSet K (zeroNormed K) e (ballSet K (zeroNormed K) R) :=
+  (fn (x y : Vec (zeroNormed K)) (a : 0 <= R) (b : 0 <= R) => (fst e0)) ;
+Schema power_ball_covered (r : Nat) : (Forall (e : Scalar) (e0 : 0 < e) -> CoveredBy K (normedPower K r) e (ballSet K (normedPower K r) R)) :=
+  (nat_rec (r. (Forall (e : Scalar) (e0 : 0 < e) -> CoveredBy K (normedPower K r) e (ballSet K (normedPower K r) R)))
+    (fn (e : Scalar) (e0 : 0 < e) => (small_covered K (zeroNormed K) e (ballSet K (zeroNormed K) R) (point_ball_small em K complete R R0 e e0)))
+    (r. c. (fn (e : Scalar) (e0 : 0 < e) => (transport Scalar (z. CoveredBy K (normedPower K (succ r)) z (ballSet K (normedPower K (succ r)) R)) (half * e + half * e) e (fhalf_sum K e)
+      (product_ball_covered K (normedPower K r) (fieldNormed K) (half * e) (half * e) R (c (half * e) (fhalf_of_pos K e e0)) (line_ball_covered K em complete (half * e) (fhalf_of_pos K e e0) R R0)))))
+    r) ;
+End ;

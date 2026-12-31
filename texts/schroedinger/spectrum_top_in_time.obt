@@ -1,0 +1,76 @@
+# texts/schroedinger/spectrum_top_in_time.obt
+# Let A >= 0 be self-adjoint with a dense domain, and E0 the smallest number of its spectrum. Then e^(-t E0) is the largest number of the spectrum of S(t) = e^(-tA).
+# For the bottom of the spectrum in chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+#   norm_bounds_spectrum   a real number l in the spectrum of a symmetric operator T with |T x| <= c |x| is at most c
+#   semigroup_factor       S(t) = e^(-t E0) T(t), where T is the semigroup of A - E0 >= 0
+#   semigroup_decays       |S(t) x| <= e^(-t E0) |x|, if A >= E0
+#   spectrum_top_in_time   the statement
+use "spectrum_in_time.obt";
+use "spectrum_bottom.obt";
+use "semigroup_bounds.obt";
+use "../functional_analysis/compact_spectrum.obt";
+Section (K : OrderedField) (N : NormedSpace K) ;
+open normed_signs K ;
+Schema size_above_bound (l c : Scalar) (c0 : 0 <= c) (o : c <= l) (x y : Vec N) (b : |y|_N <= c * |x|_N) : (l - c) * |x|_N <= |l \Scaling_N x -_N y|_N :=
+  (fle_eq K (l * |x|_N - c * |x|_N) ((l - c) * |x|_N) (|l \Scaling_N x -_N y|_N) (|l \Scaling_N x -_N y|_N) (calc l * |x|_N - c * |x|_N = (l - c) * |x|_N by algebra) (refl (|l \Scaling_N x -_N y|_N))
+    (fsub_le_of_le_add K (l * |x|_N) (c * |x|_N) (|l \Scaling_N x -_N y|_N)
+      (fle_eq K (|(l \Scaling_N x -_N y) +_N y|_N) (l * |x|_N) (|l \Scaling_N x -_N y|_N + c * |x|_N) (c * |x|_N + |l \Scaling_N x -_N y|_N)
+        (eq_trans Scalar (|(l \Scaling_N x -_N y) +_N y|_N) (|l \Scaling_N x|_N) (l * |x|_N) (eq_map (Vec N) Scalar (z. |z|_N) ((l \Scaling_N x -_N y) +_N y) (l \Scaling_N x) (calc (l \Scaling_N x -_N y) +_N y =_N l \Scaling_N x by algebra))
+          (eq_trans Scalar (|l \Scaling_N x|_N) (|l| * |x|_N) (l * |x|_N) (norm_scaled K N l x) (eq_map Scalar Scalar (z. z * |x|_N) (|l|) l (fabs_of_nonneg K l (fle_trans K 0 c l c0 o)))))
+        (calc |l \Scaling_N x -_N y|_N + c * |x|_N = c * |x|_N + |l \Scaling_N x -_N y|_N by algebra)
+        (fle_trans K (|(l \Scaling_N x -_N y) +_N y|_N) (|l \Scaling_N x -_N y|_N + |y|_N) (|l \Scaling_N x -_N y|_N + c * |x|_N) (norm_triangle K N (l \Scaling_N x -_N y) y) (fle_add_both K (|l \Scaling_N x -_N y|_N) (|l \Scaling_N x -_N y|_N) (|y|_N) (c * |x|_N) (fle_refl K (|l \Scaling_N x -_N y|_N)) b))))) ;
+Schema generated_same_graph (G(x : Vec N)(y : Vec N) : prop) (H(x : Vec N)(y : Vec N) : prop) (a : (Forall (x y : Vec N) (g : G x y) -> H x y)) (b : (Forall (x y : Vec N) (g : H x y) -> G x y)) (T : TimeFamily K N) (g : IsGeneratedBy K N (x. y. G x y) T) : IsGeneratedBy K N (x. y. H x y) T :=
+  (generated_parts K N (x. y. H x y) T (fst g) (fst (snd g)) (fst (snd (snd g))) (fst (snd (snd (snd g))))
+    (fn (x y : Vec N) (o : H x y) => ((fst (snd (snd (snd (snd g))))) x y (b x y o)))
+    (fn (x y : Vec N) (s : HasSlope0 K N T x y) => (a x y ((snd (snd (snd (snd (snd g))))) x y s)))) ;
+End ;
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (uc : UniqueChoice (Vector E) (Vector E)) (n : (Map (vectors E) (Rx E))) (nq : NormOf E n) ;
+open normed_signs (RealField E) ;
+let N := (normedFrom E n nq) ;
+let V := (Vector E) ;
+Section (T : Operator E) (sT : SelfAdjoint E T) (c : (rel (ring (RealField E)))) (c0 : (fle (RealField E) (rzero (ring (RealField E))) c)) (b : (Forall (x : (Vector E)) -> (fle (RealField E) (n (T x)) (rmul (ring (RealField E)) c (n x))))) ;
+Schema bound_in_squares : OperatorBoundedBy E T (c * c) :=
+  (both (0 <= c * c) (Forall (x : V) -> nsq E (T x) <= (c * c) * nsq E x) (fsquare_nonneg (RealField E) c)
+    (fn (x : V) => (fle_eq (RealField E) (n (T x) * n (T x)) (nsq E (T x)) ((c * n x) * (c * n x)) ((c * c) * nsq E x) (fst (nq (T x)))
+        (eq_trans Scalar ((c * n x) * (c * n x)) ((c * c) * (n x * n x)) ((c * c) * nsq E x) (calc (c * n x) * (c * n x) = (c * c) * (n x * n x) by algebra) (eq_map Scalar Scalar (y. (c * c) * y) (n x * n x) (nsq E x) (fst (nq x))))
+        (fsquare_le (RealField E) (n (T x)) (c * n x) (snd (nq (T x))) (b x))))) ;
+Schema far_number_large (l : Scalar) (o : c < l) : (Exists (k : Scalar) * Both (0 < k) (Forall (x : V) -> k * n x <= n ((shiftOf E T (creal E l)) x))) :=
+  (exists_intro (k. Both (0 < k) (Forall (x : V) -> k * n x <= n ((shiftOf E T (creal E l)) x))) (l - c) (both (0 < l - c) (Forall (x : V) -> (l - c) * n x <= n ((shiftOf E T (creal E l)) x)) (fsub_pos (RealField E) c l o) (fn (x : V) => (size_above_bound (RealField E) N l c c0 (fst o) x (T x) (b x))))) ;
+Schema norm_bounds_spectrum (l : Scalar) (s : InSpectrumOf E T (creal E l)) : l <= c :=
+  (or_elim (l <= c) (c < l) (l <= c) (o. o)
+    (o. (false_elim (l <= c) (s ((snd (selfadjoint_resolvent_by_bound em E uc h T (symmetric_operator_linear em E T sT) (c * c) (bound_in_squares em E h uc n nq T sT c c0 b) sT (creal E l)))
+            (lower_square_bound E n nq (shiftOf E T (creal E l)) (far_number_large em E h uc n nq T sT c c0 b l o))))))
+    (fle_or_lt (RealField E) l c)) ;
+End ;
+Section (ucp : UniqueChoice (Sigma (t : (rel (ring (RealField E)))) * (Vector E)) (Vector E)) (G : Relation E) (sG : SelfAdjointGraph E G) (pG : PositiveGraph E G) (dG : DenseDomain E G) (S : (Pi (t : (rel (ring (RealField E)))) -> Operator E)) (g : IsSymmetricSemigroup E n nq G S)
+  (E0 : (rel (ring (RealField E)))) (e0 : (fle (RealField E) (rzero (ring (RealField E))) E0)) (d : (Pi (t : (rel (ring (RealField E)))) -> (rel (ring (RealField E))))) (i : IsDecay (RealField E) E0 d) ;
+let B := (RaisedBy E G (gneg (Rx E) E0)) ;
+let Back := (raisedGraph (RealField E) N (x. y. B x y) E0) ;
+Schema raised_back (x w : V) : (Id V (vsub E (w -_N E0 \Scaling_N x) (scaled N (-E0) x)) w) :=
+  (eq_trans V (vsub E (w -_N E0 \Scaling_N x) (scaled N (-E0) x)) (vsub E (w -_N E0 \Scaling_N x) (-_N (E0 \Scaling_N x))) w (eq_map V V (z. vsub E (w -_N E0 \Scaling_N x) z) (scaled N (-E0) x) (-_N (E0 \Scaling_N x)) (negative_scalar E E0 x)) (group_back (vectors E) w (E0 \Scaling_N x))) ;
+Schema back_to_graph (x w : V) (o : Back x w) : G x w := (relation_same_value E G x (vsub E (w -_N E0 \Scaling_N x) (scaled N (-E0) x)) w (raised_back em E h uc n nq ucp G sG pG dG S g E0 e0 d i x w) o) ;
+Schema graph_to_back (x w : V) (o : G x w) : Back x w := (relation_same_value E G x w (vsub E (w -_N E0 \Scaling_N x) (scaled N (-E0) x)) (eq_sym V (vsub E (w -_N E0 \Scaling_N x) (scaled N (-E0) x)) w (raised_back em E h uc n nq ucp G sG pG dG S g E0 e0 d i x w)) o) ;
+Section (T : (Pi (t : (rel (ring (RealField E)))) -> Operator E)) (gT : IsSymmetricSemigroup E n nq B T) ;
+Schema shifted_grows : IsGrowingSemigroup (RealField E) N (x. y. B x y) d T := (generated_grows (RealField E) N E0 e0 d i (x. y. B x y) T (fst gT) (x. y. B x y) T (fst gT)) ;
+Schema damped_generated : IsGeneratedBy (RealField E) N (x. y. Back x y) (timesNumbers (RealField E) N d T) := (raised_from_growing (RealField E) N E0 e0 d i (x. y. B x y) T (shifted_grows em E h uc n nq ucp G sG pG dG S g E0 e0 d i T gT)) ;
+Schema damped_has_graph : IsGeneratedBy (RealField E) N (x. y. G x y) (timesNumbers (RealField E) N d T) :=
+  (generated_same_graph (RealField E) N (x. y. Back x y) (x. y. G x y) (fn (x w : V) (o : Back x w) => (back_to_graph em E h uc n nq ucp G sG pG dG S g E0 e0 d i x w o)) (fn (x w : V) (o : G x w) => (graph_to_back em E h uc n nq ucp G sG pG dG S g E0 e0 d i x w o)) (timesNumbers (RealField E) N d T) (damped_generated em E h uc n nq ucp G sG pG dG S g E0 e0 d i T gT)) ;
+Schema semigroup_factor (t : Scalar) (t0 : 0 <= t) (x : V) : (Id V ((S t) x) (d t \Scaling_N (T t) x)) :=
+  (selfadjoint_semigroup_unique em E h ucp n nq G sG dG pG S (timesNumbers (RealField E) N d T) (fst g) (damped_has_graph em E h uc n nq ucp G sG pG dG S g E0 e0 d i T gT) t t0 x) ;
+Schema factor_decays (t : Scalar) (t0 : 0 <= t) (x : V) : n ((S t) x) <= d t * n x :=
+  (transport V (z. n z <= d t * n x) (d t \Scaling_N (T t) x) ((S t) x) (eq_sym V ((S t) x) (d t \Scaling_N (T t) x) (semigroup_factor em E h uc n nq ucp G sG pG dG S g E0 e0 d i T gT t t0 x))
+    (multiple_below (RealField E) N (d t) (fst (fst ((fst (snd i)) t t0))) ((T t) x) (n x) (fle_eq (RealField E) (n ((T t) x)) (n ((T t) x)) (1 * n x) (n x) (refl (n ((T t) x))) (calc 1 * n x = n x by algebra) ((fst (snd (snd (fst gT)))) t t0 x)))) ;
+End ;
+Section (t : (rel (ring (RealField E)))) (t0 : (fle (RealField E) (rzero (ring (RealField E))) t)) ;
+Schema semigroup_decays (f : BoundedBelowGraph E G (gneg (Rx E) E0)) (x : V) : n ((S t) x) <= d t * n x :=
+  (exists_elim (T. gT. (factor_decays em E h uc n nq ucp G sG pG dG S g E0 e0 d i T gT t t0 x)) (selfadjoint_semigroup em E h ucp n nq B (raised_selfadjoint E G sG (gneg (Rx E) E0)) (raised_dense E G (gneg (Rx E) E0) dG) (raised_positive E G (gneg (Rx E) E0) f))) ;
+Schema semigroup_spectrum_below (f : BoundedBelowGraph E G (gneg (Rx E) E0)) (l : Scalar) (s : InSpectrumOf E (S t) (creal E l)) : l <= d t :=
+  (norm_bounds_spectrum em E h uc n nq (S t) ((snd g) t t0) (d t) (fst (fst ((fst (snd i)) t t0))) (fn (x : V) => (semigroup_decays em E h uc n nq ucp G sG pG dG S g E0 e0 d i t t0 f x)) l s) ;
+Schema spectrum_top_in_time (v : V) (nz : (Not (Id V v (gzero (vectors E))))) (z : InGraphSpectrum E G (creal E E0)) (low : (Forall (l : Scalar) (o : InGraphSpectrum E G (creal E l)) -> E0 <= l)) : Both (Forall (l : Scalar) (s : InSpectrumOf E (S t) (creal E l)) -> l <= d t) (InSpectrumOf E (S t) (creal E (d t))) :=
+  (both (Forall (l : Scalar) (s : InSpectrumOf E (S t) (creal E l)) -> l <= d t) (InSpectrumOf E (S t) (creal E (d t)))
+    (fn (l : Scalar) (s : InSpectrumOf E (S t) (creal E l)) => (semigroup_spectrum_below em E h uc n nq ucp G sG pG dG S g E0 e0 d i t t0 (bottom_is_bound em E h uc G sG pG dG v nz (fst h) E0 low) l s))
+    (spectrum_in_time E n nq G E0 e0 d i S g (fst h) em t t0 h uc sG z)) ;
+End ;
+End ;
+End ;

@@ -1,0 +1,277 @@
+# Taylor's formula of the second order for a smooth function of several variables, at the point 0. For Bär, Differential Geometry, Proposition 3.1.12.
+#
+#   secondTotal            the second derivative as one function of the place and the two directions
+#
+# Main statements:
+#   taylor_path            |F(1) - F(0) - F'(0) - q / 2| <= M if |F'' - q| <= M on [0, 1]
+#   second_change          |D^2 f(y)(x, x) - D^2 f(0)(x, x)| <= C |y| |x|^2 near 0, with one C for all x
+#   taylor_second          |f(x) - f(0) - Df(0) x - D^2 f(0)(x, x) / 2| <= C |x|^3 near 0
+#
+# [WHY] C must not depend on the direction of x. The second derivative is a smooth function on E x E x E, so it has a Lipschitz constant near 0, and as it is
+# quadratic in x, the estimate for short x gives the one for all x.
+use "arc_length.obt";
+use "isometry_distance.obt";
+use "mixed_derivatives.obt";
+use "second_derivative_symmetric.obt";
+use "exponential_variation.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+
+Schema first_slope_above (F F1 F2 : Path K (fieldNormed K)) (k : Scalar) (s : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> Both (HasSlopeAt K (fieldNormed K) F t (F1 t)) (HasSlopeAt K (fieldNormed K) F1 t (F2 t))))
+    (h : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> F2 t <= k)) (t : Scalar) (i : 0 <= t) (j : t <= 1) : F1 t <= F1 0 + t * k :=
+  (fle_eq K (F1 t - F1 0 + F1 0) (F1 t) (0 + t * k - (0 + 0 * k) + F1 0) (F1 0 + t * k) (calc F1 t - F1 0 + F1 0 = F1 t by algebra) (calc 0 + t * k - (0 + 0 * k) + F1 0 = F1 0 + t * k by algebra)
+    (fle_add K (F1 t - F1 0) (0 + t * k - (0 + 0 * k)) (F1 0)
+      (grows_less em K complete F1 (fn (r : Scalar) => 0 + r * k) 0 t i F2 (fn (r : Scalar) => k)
+        (fn (u : Scalar) (x : 0 <= u) (y : u <= t) =>
+          (both (Both (HasSlopeAt K (fieldNormed K) F1 u (F2 u)) (HasSlopeAt K (fieldNormed K) (fn (r : Scalar) => 0 + r * k) u k)) (F2 u <= k)
+            (both (HasSlopeAt K (fieldNormed K) F1 u (F2 u)) (HasSlopeAt K (fieldNormed K) (fn (r : Scalar) => 0 + r * k) u k) (snd (s u x (fle_trans K u t 1 y j))) (line_slope K 0 k u))
+            (h u x (fle_trans K u t 1 y j))))))) ;
+Schema half_twice_of (r k : Scalar) : 1 * (0 + r * (half * k)) + r * (half * k) = r * k :=
+  (eq_trans Scalar (1 * (0 + r * (half * k)) + r * (half * k)) (r * (half * k + half * k)) (r * k) (calc 1 * (0 + r * (half * k)) + r * (half * k) = r * (half * k + half * k) by algebra)
+    (eq_map Scalar Scalar (z. r * z) (half * k + half * k) k (fhalf_sum K k))) ;
+# the function r p + r^2 k / 2 has the slope p + r k
+Schema parabola_slope (p k u : Scalar) : HasSlopeAt K (fieldNormed K) (fn (r : Scalar) => 0 + r * p - (0 - r * (0 + r * (half * k)))) u (p - (0 - u * k)) :=
+  (slope_minus K (fieldNormed K) (finite_like_field K) (fn (r : Scalar) => 0 + r * p) (fn (r : Scalar) => 0 - r * (0 + r * (half * k))) u p (0 - u * k) (line_slope K 0 p u)
+    (slope_minus K (fieldNormed K) (finite_like_field K) (fn (r : Scalar) => 0) (fn (r : Scalar) => r * (0 + r * (half * k))) u 0 (u * k) (constant_slope K (fieldNormed K) 0 u)
+      (slope_value K (fieldNormed K) (fn (r : Scalar) => r * (0 + r * (half * k))) u (1 * (0 + u * (half * k)) + u * (half * k)) (u * k)
+        (slope_product K (fn (r : Scalar) => r) (fn (r : Scalar) => 0 + r * (half * k)) u 1 (half * k) (own_slope K u) (line_slope K 0 (half * k) u)) (half_twice_of em K complete u k)))) ;
+Schema taylor_above (F F1 F2 : Path K (fieldNormed K)) (k : Scalar) (s : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> Both (HasSlopeAt K (fieldNormed K) F t (F1 t)) (HasSlopeAt K (fieldNormed K) F1 t (F2 t))))
+    (h : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> F2 t <= k)) : F 1 - F 0 <= F1 0 + half * k :=
+  (fle_eq K (F 1 - F 0) (F 1 - F 0) (0 + 1 * F1 0 - (0 - 1 * (0 + 1 * (half * k))) - (0 + 0 * F1 0 - (0 - 0 * (0 + 0 * (half * k))))) (F1 0 + half * k)
+    (refl (F 1 - F 0)) (calc 0 + 1 * F1 0 - (0 - 1 * (0 + 1 * (half * k))) - (0 + 0 * F1 0 - (0 - 0 * (0 + 0 * (half * k)))) = F1 0 + half * k by algebra)
+    (grows_less em K complete F (fn (r : Scalar) => 0 + r * F1 0 - (0 - r * (0 + r * (half * k)))) 0 1 (fst (fzero_lt_one K)) F1 (fn (r : Scalar) => F1 0 - (0 - r * k))
+      (fn (u : Scalar) (x : 0 <= u) (y : u <= 1) =>
+        (both (Both (HasSlopeAt K (fieldNormed K) F u (F1 u)) (HasSlopeAt K (fieldNormed K) (fn (r : Scalar) => 0 + r * F1 0 - (0 - r * (0 + r * (half * k)))) u (F1 0 - (0 - u * k)))) (F1 u <= F1 0 - (0 - u * k))
+          (both (HasSlopeAt K (fieldNormed K) F u (F1 u)) (HasSlopeAt K (fieldNormed K) (fn (r : Scalar) => 0 + r * F1 0 - (0 - r * (0 + r * (half * k)))) u (F1 0 - (0 - u * k))) (fst (s u x y))
+            (parabola_slope em K complete (F1 0) k u))
+          (fle_eq K (F1 u) (F1 u) (F1 0 + u * k) (F1 0 - (0 - u * k)) (refl (F1 u)) (calc F1 0 + u * k = F1 0 - (0 - u * k) by algebra) (first_slope_above em K complete F F1 F2 k s h u x y)))))) ;
+Schema taylor_below (F F1 F2 : Path K (fieldNormed K)) (k : Scalar) (s : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> Both (HasSlopeAt K (fieldNormed K) F t (F1 t)) (HasSlopeAt K (fieldNormed K) F1 t (F2 t))))
+    (h : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> k <= F2 t)) : F1 0 + half * k <= F 1 - F 0 :=
+  (fle_eq K (-(0 - F1 0 + half * (0 - k))) (F1 0 + half * k) (-(0 - F 1 - (0 - F 0))) (F 1 - F 0) (calc -(0 - F1 0 + half * (0 - k)) = F1 0 + half * k by algebra)
+    (calc -(0 - F 1 - (0 - F 0)) = F 1 - F 0 by algebra)
+    (fle_neg K (0 - F 1 - (0 - F 0)) (0 - F1 0 + half * (0 - k))
+      (taylor_above em K complete (fn (t : Scalar) => 0 - F t) (fn (t : Scalar) => 0 - F1 t) (fn (t : Scalar) => 0 - F2 t) (0 - k)
+        (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) =>
+          (both (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => 0 - F t) t (0 - F1 t)) (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => 0 - F1 t) t (0 - F2 t))
+            (slope_minus K (fieldNormed K) (finite_like_field K) (fn (t : Scalar) => 0) F t 0 (F1 t) (constant_slope K (fieldNormed K) 0 t) (fst (s t i j)))
+            (slope_minus K (fieldNormed K) (finite_like_field K) (fn (t : Scalar) => 0) F1 t 0 (F2 t) (constant_slope K (fieldNormed K) 0 t) (snd (s t i j)))))
+        (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) =>
+          (fle_eq K (-(F2 t)) (0 - F2 t) (-k) (0 - k) (calc -(F2 t) = 0 - F2 t by algebra) (calc -k = 0 - k by algebra) (fle_neg K k (F2 t) (h t i j))))))) ;
+Schema half_below (M : Scalar) (M0 : 0 <= M) : half * M <= M :=
+  (fle_eq K (half * M + 0) (half * M) (half * M + half * M) M (calc half * M + 0 = half * M by algebra) (fhalf_sum K M)
+    (fle_add_both K (half * M) (half * M) 0 (half * M) (fle_refl K (half * M)) (fmul_nonneg K half M (fst (fhalf_pos K)) M0))) ;
+Schema within_above (x q M : Scalar) (h : |x - q| <= M) : x <= q + M :=
+  (fle_eq K (x - q + q) x (M + q) (q + M) (calc x - q + q = x by algebra) (calc M + q = q + M by algebra) (fle_add K (x - q) M q (fle_trans K (x - q) (|x - q|) M (fle_abs K (x - q)) h))) ;
+Schema within_below (x q M : Scalar) (h : |x - q| <= M) : q - M <= x :=
+  (fle_eq K (-(x - q) + (x - M)) (q - M) (M + (x - M)) x (calc -(x - q) + (x - M) = q - M by algebra) (calc M + (x - M) = x by algebra)
+    (fle_add K (-(x - q)) M (x - M) (fle_trans K (-(x - q)) (|x - q|) M (fneg_le_abs K (x - q)) h))) ;
+Schema above_numbers (a p q M : Scalar) : p + half * (q + M) + (-p - half * q) = half * M := (calc p + half * (q + M) + (-p - half * q) = half * M by algebra) ;
+Schema below_numbers (a p q M : Scalar) : p + half * (q - M) + (half * M - a) = -(a - p - half * q) := (calc p + half * (q - M) + (half * M - a) = -(a - p - half * q) by algebra) ;
+Schema between_numbers (a p q M : Scalar) (M0 : 0 <= M) (u : a <= p + half * (q + M)) (l : p + half * (q - M) <= a) : |a - p - half * q| <= M :=
+  (fabs_le K (a - p - half * q) M
+    (fle_trans K (a - p - half * q) (half * M) M
+      (fle_eq K (a + (-p - half * q)) (a - p - half * q) (p + half * (q + M) + (-p - half * q)) (half * M) (calc a + (-p - half * q) = a - p - half * q by algebra) (above_numbers em K complete a p q M)
+        (fle_add K a (p + half * (q + M)) (-p - half * q) u)) (half_below em K complete M M0))
+    (fle_trans K (-(a - p - half * q)) (half * M) M
+      (fle_eq K (p + half * (q - M) + (half * M - a)) (-(a - p - half * q)) (a + (half * M - a)) (half * M) (below_numbers em K complete a p q M) (calc a + (half * M - a) = half * M by algebra)
+        (fle_add K (p + half * (q - M)) a (half * M - a) l)) (half_below em K complete M M0))) ;
+Schema taylor_path (F F1 F2 : Path K (fieldNormed K)) (q M : Scalar) (M0 : 0 <= M) (s : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> Both (HasSlopeAt K (fieldNormed K) F t (F1 t)) (HasSlopeAt K (fieldNormed K) F1 t (F2 t))))
+    (h : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> |F2 t - q| <= M)) : |F 1 - F 0 - F1 0 - half * q| <= M :=
+  (between_numbers em K complete (F 1 - F 0) (F1 0) q M M0
+    (taylor_above em K complete F F1 F2 (q + M) s (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => (within_above em K complete (F2 t) q M (h t i j))))
+    (taylor_below em K complete F F1 F2 (q - M) s (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => (within_below em K complete (F2 t) q M (h t i j))))) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# The second derivative as a function of ((x, u), w), the place x and the directions u and w.
+# Example: f(x) = x^3 on R: 6 x u w. Counterexample: 3 x^2 u is the first derivative.
+abbrevTerm secondTotal (DD : (Pi (x u : Vec E) -> Fun K E (fieldNormed K))) : Fun K (normedProduct K (normedProduct K E E) E) (fieldNormed K) := (evaluated K (normedProduct K E E) E (fieldNormed K) (fn (q : PairOf K E E) => (DD (fst q)) (snd q))) ;
+
+Schema minus_no_vector (x : Vec E) : |x -_E 0_E|_E = |x|_E := (norm_eq K E (x -_E 0_E) x (calc x -_E 0_E =_E x by algebra)) ;
+Schema longer_pair_distance (H F : NormedSpace K) (x x' : Vec H) (y y' : Vec F) (d : Scalar) (e : |x -_H x'|_H = d)
+    : norm (normedProduct K H F) (nsub K (normedProduct K H F) (vpair K H F x y) (vpair K H F x' y')) = d + |y -_F y'|_F :=
+  (eq_trans Scalar (norm (normedProduct K H F) (nsub K (normedProduct K H F) (vpair K H F x y) (vpair K H F x' y'))) (|x -_H x'|_H + |y -_F y'|_F) (d + |y -_F y'|_F)
+    (product_distance K H F (vpair K H F x' y') (vpair K H F x y)) (eq_map Scalar Scalar (z. z + |y -_F y'|_F) (|x -_H x'|_H) d e)) ;
+Schema triple_distance (a b c a' b' c' : Vec E) : norm (normedProduct K (normedProduct K E E) E) (nsub K (normedProduct K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E a b) c) (vpair K (normedProduct K E E) E (vpair K E E a' b') c')) = |a -_E a'|_E + |b -_E b'|_E + |c -_E c'|_E :=
+  (longer_pair_distance K E (normedProduct K E E) E (vpair K E E a b) (vpair K E E a' b') c c' (|a -_E a'|_E + |b -_E b'|_E) (longer_pair_distance K E E E a a' b b' (|a -_E a'|_E) (refl (|a -_E a'|_E)))) ;
+Schema three_short (a b r : Scalar) (r0 : 0 < r) (h : a < half * (half * r)) (k : b <= half * (half * r)) : a + b + b < r :=
+  (flt_eq K (a + (b + b)) (a + b + b) (half * (half * r) + (half * (half * r) + half * r)) r (calc a + (b + b) = a + b + b by algebra)
+    (eq_trans Scalar (half * (half * r) + (half * (half * r) + half * r)) (half * (half * r) + half * (half * r) + half * r) r
+      (calc half * (half * r) + (half * (half * r) + half * r) = half * (half * r) + half * (half * r) + half * r by algebra)
+      (eq_trans Scalar (half * (half * r) + half * (half * r) + half * r) (half * r + half * r) r (eq_map Scalar Scalar (z. z + half * r) (half * (half * r) + half * (half * r)) (half * r) (fhalf_sum K (half * r))) (fhalf_sum K r)))
+    (flt_le_trans K (a + (b + b)) (half * (half * r) + (b + b)) (half * (half * r) + (half * (half * r) + half * r)) (flt_add K a (half * (half * r)) (b + b) h)
+      (fle_add_both K (half * (half * r)) (half * (half * r)) (b + b) (half * (half * r) + half * r) (fle_refl K (half * (half * r)))
+        (fle_add_both K b (half * (half * r)) b (half * r) k
+          (fle_trans K b (half * (half * r)) (half * r) k (fst (fhalf_less K (half * r) (fhalf_of_pos K r r0)))))))) ;
+
+# a function on E x E x E with the Lipschitz constant L around 0
+Schema short_triple (r : Scalar) (r0 : 0 < r) (y u : Vec E) (i : |y|_E < half * (half * r)) (j : |u|_E <= half * (half * r)) : (normBall K (normedProduct K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E 0_E 0_E) 0_E) r) (vpair K (normedProduct K E E) E (vpair K E E y u) u) :=
+  (transport Scalar (z. z < r) (|y|_E + |u|_E + |u|_E) (norm (normedProduct K (normedProduct K E E) E) (nsub K (normedProduct K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E y u) u) (vpair K (normedProduct K E E) E (vpair K E E 0_E 0_E) 0_E)))
+    (eq_trans Scalar (|y|_E + |u|_E + |u|_E) (|y -_E 0_E|_E + |u -_E 0_E|_E + |u -_E 0_E|_E) (norm (normedProduct K (normedProduct K E E) E) (nsub K (normedProduct K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E y u) u) (vpair K (normedProduct K E E) E (vpair K E E 0_E 0_E) 0_E)))
+      (eq_map2 Scalar Scalar Scalar (a. b. a + b + b) (|y|_E) (|y -_E 0_E|_E) (|u|_E) (|u -_E 0_E|_E) (eq_sym Scalar (|y -_E 0_E|_E) (|y|_E) (minus_no_vector K E y)) (eq_sym Scalar (|u -_E 0_E|_E) (|u|_E) (minus_no_vector K E u)))
+      (eq_sym Scalar (norm (normedProduct K (normedProduct K E E) E) (nsub K (normedProduct K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E y u) u) (vpair K (normedProduct K E E) E (vpair K E E 0_E 0_E) 0_E))) (|y -_E 0_E|_E + |u -_E 0_E|_E + |u -_E 0_E|_E) (triple_distance K E y u u 0_E 0_E 0_E)))
+    (three_short K E (|y|_E) (|u|_E) r r0 i j)) ;
+Schema same_directions (y u : Vec E) : norm (normedProduct K (normedProduct K E E) E) (nsub K (normedProduct K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E y u) u) (vpair K (normedProduct K E E) E (vpair K E E 0_E u) u)) = |y|_E :=
+  (eq_trans Scalar (norm (normedProduct K (normedProduct K E E) E) (nsub K (normedProduct K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E y u) u) (vpair K (normedProduct K E E) E (vpair K E E 0_E u) u))) (|y -_E 0_E|_E + |u -_E u|_E + |u -_E u|_E) (|y|_E) (triple_distance K E y u u 0_E u u)
+    (eq_trans Scalar (|y -_E 0_E|_E + |u -_E u|_E + |u -_E u|_E) (|y|_E + 0 + 0) (|y|_E)
+      (eq_map2 Scalar Scalar Scalar (a. b. a + b + b) (|y -_E 0_E|_E) (|y|_E) (|u -_E u|_E) 0 (minus_no_vector K E y) (norm_sub_itself K E u)) (calc |y|_E + 0 + 0 = |y|_E by algebra))) ;
+Schema lipschitz_by_distance (H : NormedSpace K) (T : Fun K H (fieldNormed K)) (S : Sets (Vec H)) (L : Scalar) (h : LipschitzOn K H (fieldNormed K) T S L) (x y : Vec H) (i : S x) (j : S y) (d : Scalar) (e : |x -_H y|_H = d)
+    : |T x - T y| <= L * d :=
+  (fle_eq K (|T x - T y|) (|T x - T y|) (L * |x -_H y|_H) (L * d) (refl (|T x - T y|)) (eq_map Scalar Scalar (z. L * z) (|x -_H y|_H) d e) (h x i y j)) ;
+Schema triple_estimate (r L : Scalar) (r0 : 0 < r) (T : Fun K (normedProduct K (normedProduct K E E) E) (fieldNormed K)) (h : LipschitzOn K (normedProduct K (normedProduct K E E) E) (fieldNormed K) T (normBall K (normedProduct K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E 0_E 0_E) 0_E) r) L)
+    (y u : Vec E) (i : |y|_E < half * (half * r)) (j : |u|_E <= half * (half * r)) : |T (vpair K (normedProduct K E E) E (vpair K E E y u) u) - T (vpair K (normedProduct K E E) E (vpair K E E 0_E u) u)| <= L * |y|_E :=
+  (lipschitz_by_distance K E (normedProduct K (normedProduct K E E) E) T (normBall K (normedProduct K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E 0_E 0_E) 0_E) r) L h (vpair K (normedProduct K E E) E (vpair K E E y u) u) (vpair K (normedProduct K E E) E (vpair K E E 0_E u) u) (short_triple K E r r0 y u i j)
+    (short_triple K E r r0 0_E u (flt_eq K 0 (|0_E|_E) (half * (half * r)) (half * (half * r)) (eq_sym Scalar (|0_E|_E) 0 (norm_zero K E)) (refl (half * (half * r))) (fhalf_of_pos K (half * r) (fhalf_of_pos K r r0))) j)
+    (|y|_E) (same_directions K E y u)) ;
+
+Schema smaller_of_two (a b : Scalar) (a0 : 0 < a) (b0 : 0 < b) : (Exists (m : Scalar) * Both (0 < m) (Both (m <= a) (m <= b))) :=
+  (or_elim (a <= b) (b <= a) (Exists (m : Scalar) * Both (0 < m) (Both (m <= a) (m <= b)))
+    (l. (exists_intro (m. Both (0 < m) (Both (m <= a) (m <= b))) a (both (0 < a) (Both (a <= a) (a <= b)) a0 (both (a <= a) (a <= b) (fle_refl K a) l))))
+    (l. (exists_intro (m. Both (0 < m) (Both (m <= a) (m <= b))) b (both (0 < b) (Both (b <= a) (b <= b)) b0 (both (b <= a) (b <= b) l (fle_refl K b))))) (fle_total K a b)) ;
+
+# ---- a quadratic function is known from its values at short vectors ----
+Schema quadratic_factor (P Q : Fun K E (fieldNormed K)) (c M : Scalar) (u x : Vec E) (e : c \Scaling_E u =_E x) (hP : P (c \Scaling_E u) = c * c * P u) (hQ : Q (c \Scaling_E u) = c * c * Q u)
+    (h : |P u - Q u| <= M) : |P x - Q x| <= c * c * M :=
+  (fle_eq K (c * c * |P u - Q u|) (|P x - Q x|) (c * c * M) (c * c * M)
+    (eq_trans Scalar (c * c * |P u - Q u|) (|c * c * (P u - Q u)|) (|P x - Q x|)
+      (eq_trans Scalar (c * c * |P u - Q u|) (|c * c| * |P u - Q u|) (|c * c * (P u - Q u)|)
+        (eq_map Scalar Scalar (z. z * |P u - Q u|) (c * c) (|c * c|) (eq_sym Scalar (|c * c|) (c * c) (fabs_of_nonneg K (c * c) (fsquare_nonneg K c))))
+        (eq_sym Scalar (|c * c * (P u - Q u)|) (|c * c| * |P u - Q u|) (fabs_mul K (c * c) (P u - Q u))))
+      (eq_map Scalar Scalar (z. |z|) (c * c * (P u - Q u)) (P x - Q x)
+        (eq_trans Scalar (c * c * (P u - Q u)) (c * c * P u - c * c * Q u) (P x - Q x) (calc c * c * (P u - Q u) = c * c * P u - c * c * Q u by algebra)
+          (eq_map2 Scalar Scalar Scalar (y. z. y - z) (c * c * P u) (P x) (c * c * Q u) (Q x)
+            (eq_trans Scalar (c * c * P u) (P (c \Scaling_E u)) (P x) (eq_sym Scalar (P (c \Scaling_E u)) (c * c * P u) hP) (eq_map (Vec E) Scalar (z. P z) (c \Scaling_E u) x e))
+            (eq_trans Scalar (c * c * Q u) (Q (c \Scaling_E u)) (Q x) (eq_sym Scalar (Q (c \Scaling_E u)) (c * c * Q u) hQ) (eq_map (Vec E) Scalar (z. Q z) (c \Scaling_E u) x e))))))
+    (refl (c * c * M)) (fmul_le K (|P u - Q u|) M (c * c) (fsquare_nonneg K c) h)) ;
+Schema length_factor (n d : Scalar) (d0 : d ≠ 0) (n0 : n ≠ 0) : n * inv d * (d * inv n) = 1 :=
+  (eq_trans Scalar (n * inv d * (d * inv n)) (inv d * d * (n * inv n)) 1 (calc n * inv d * (d * inv n) = inv d * d * (n * inv n) by algebra)
+    (eq_trans Scalar (inv d * d * (n * inv n)) (1 * 1) 1 (eq_map2 Scalar Scalar Scalar (y. z. y * z) (inv d * d) 1 (n * inv n) 1 (finv_left K d d0) (finv_right K n n0)) (calc 1 * 1 = 1 by algebra))) ;
+Schema shortened_length (x : Vec E) (d : Scalar) (d0 : 0 < d) (n : |x|_E ≠ 0) : |(d * inv (|x|_E)) \Scaling_E x|_E = d :=
+  (eq_trans Scalar (|(d * inv (|x|_E)) \Scaling_E x|_E) (|d * inv (|x|_E)| * |x|_E) d (norm_scaled K E (d * inv (|x|_E)) x)
+    (eq_trans Scalar (|d * inv (|x|_E)| * |x|_E) (d * inv (|x|_E) * |x|_E) d
+      (eq_map Scalar Scalar (z. z * |x|_E) (|d * inv (|x|_E)|) (d * inv (|x|_E))
+        (fabs_of_nonneg K (d * inv (|x|_E)) (fst (fmul_pos K d (inv (|x|_E)) d0 (finv_pos K (|x|_E) (fpos_of_nonneg K (|x|_E) (norm_nonneg K E x) n))))))
+      (factors_cancel K d (inv (|x|_E)) (|x|_E) (finv_left K (|x|_E) n)))) ;
+Schema lengthened_back (x : Vec E) (d : Scalar) (d0 : 0 < d) (n : |x|_E ≠ 0) : (|x|_E * inv d) \Scaling_E ((d * inv (|x|_E)) \Scaling_E x) =_E x :=
+  (eq_trans (Vec E) ((|x|_E * inv d) \Scaling_E ((d * inv (|x|_E)) \Scaling_E x)) ((|x|_E * inv d * (d * inv (|x|_E))) \Scaling_E x) x
+    (eq_sym (Vec E) ((|x|_E * inv d * (d * inv (|x|_E))) \Scaling_E x) ((|x|_E * inv d) \Scaling_E ((d * inv (|x|_E)) \Scaling_E x)) (mul_scaled K E (|x|_E * inv d) (d * inv (|x|_E)) x))
+    (eq_trans (Vec E) ((|x|_E * inv d * (d * inv (|x|_E))) \Scaling_E x) (1 \Scaling_E x) x
+      (eq_map Scalar (Vec E) (z. z \Scaling_E x) (|x|_E * inv d * (d * inv (|x|_E))) 1 (length_factor K E (|x|_E) d (fpos_ne_zero K d d0) n)) (one_scaled K E x))) ;
+# if x = 0 then x = 0 u
+Schema quadratic_far (P Q : Fun K E (fieldNormed K)) (hP : (Forall (c : Scalar) (u : Vec E) -> P (c \Scaling_E u) = c * c * P u)) (hQ : (Forall (c : Scalar) (u : Vec E) -> Q (c \Scaling_E u) = c * c * Q u))
+    (d M : Scalar) (d0 : 0 < d) (h : (Forall (u : Vec E) (i : |u|_E <= d) -> |P u - Q u| <= M)) (x : Vec E) : |P x - Q x| <= |x|_E * inv d * (|x|_E * inv d) * M :=
+  (or_elim (|x|_E = 0) (|x|_E ≠ 0) (|P x - Q x| <= |x|_E * inv d * (|x|_E * inv d) * M)
+    (z. (quadratic_factor K E P Q (|x|_E * inv d) M x x
+        (eq_trans (Vec E) ((|x|_E * inv d) \Scaling_E x) ((|x|_E * inv d) \Scaling_E 0_E) x (eq_map (Vec E) (Vec E) (y. (|x|_E * inv d) \Scaling_E y) x 0_E (norm_definite K E x z))
+          (eq_trans (Vec E) ((|x|_E * inv d) \Scaling_E 0_E) 0_E x (scaled_zero K E (|x|_E * inv d)) (eq_sym (Vec E) x 0_E (norm_definite K E x z))))
+        ((hP (|x|_E * inv d)) x) ((hQ (|x|_E * inv d)) x) (h x (fle_eq K 0 (|x|_E) d d (eq_sym Scalar (|x|_E) 0 z) (refl d) (fst d0)))))
+    (n. (quadratic_factor K E P Q (|x|_E * inv d) M ((d * inv (|x|_E)) \Scaling_E x) x (lengthened_back K E x d d0 n) ((hP (|x|_E * inv d)) ((d * inv (|x|_E)) \Scaling_E x))
+        ((hQ (|x|_E * inv d)) ((d * inv (|x|_E)) \Scaling_E x)) (h ((d * inv (|x|_E)) \Scaling_E x) (fle_of_eq K (|(d * inv (|x|_E)) \Scaling_E x|_E) d (shortened_length K E x d d0 n)))))
+    (feq_or_ne K (|x|_E) 0)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (el (vecs E))) (f : Fun K E (fieldNormed K))
+    (D : MapField K E E (fieldNormed K)) (DD : (Pi (x u : (el (vecs E))) -> Fun K E (fieldNormed K))) (p : IsPatch K E (fieldNormed K) W (allPoints K (fieldNormed K)) f D DD) ;
+open normed_signs K ;
+
+Schema second_swapped (x : Vec E) (i : W x) (u v : Vec E) : ((DD x) u) v = ((DD x) v) u :=
+  (mixed_derivatives em K complete E (fieldNormed K) hE (finite_like_field K) W (fst (fst p)) f D DD (snd (snd p)) x i u v) ;
+Schema second_linear_in_first (x : Vec E) (i : W x) (v : Vec E) : IsLinear K E (fieldNormed K) (fn (u : Vec E) => ((DD x) u) v) := (patch_second_linear K E (fieldNormed K) W (allPoints K (fieldNormed K)) f D DD p x i v) ;
+Schema second_linear_in_last (x : Vec E) (i : W x) (u : Vec E) : IsLinear K E (fieldNormed K) ((DD x) u) :=
+  (both (Forall (a b : Vec E) -> ((DD x) u) (a +_E b) = ((DD x) u) a + ((DD x) u) b) (Forall (c : Scalar) (a : Vec E) -> ((DD x) u) (c \Scaling_E a) = c * ((DD x) u) a)
+    (fn (a b : Vec E) =>
+      (eq_trans Scalar (((DD x) u) (a +_E b)) (((DD x) a) u + ((DD x) b) u) (((DD x) u) a + ((DD x) u) b)
+        (eq_trans Scalar (((DD x) u) (a +_E b)) (((DD x) (a +_E b)) u) (((DD x) a) u + ((DD x) b) u) (second_swapped em K complete E hE W f D DD p x i u (a +_E b)) (((fst (second_linear_in_first em K complete E hE W f D DD p x i u)) a) b))
+        (eq_map2 Scalar Scalar Scalar (y. z. y + z) (((DD x) a) u) (((DD x) u) a) (((DD x) b) u) (((DD x) u) b) (second_swapped em K complete E hE W f D DD p x i a u) (second_swapped em K complete E hE W f D DD p x i b u))))
+    (fn (c : Scalar) (a : Vec E) =>
+      (eq_trans Scalar (((DD x) u) (c \Scaling_E a)) (c * ((DD x) a) u) (c * ((DD x) u) a)
+        (eq_trans Scalar (((DD x) u) (c \Scaling_E a)) (((DD x) (c \Scaling_E a)) u) (c * ((DD x) a) u) (second_swapped em K complete E hE W f D DD p x i u (c \Scaling_E a)) (((snd (second_linear_in_first em K complete E hE W f D DD p x i u)) c) a))
+        (eq_map Scalar Scalar (z. c * z) (((DD x) a) u) (((DD x) u) a) (second_swapped em K complete E hE W f D DD p x i a u))))) ;
+Schema second_quadratic (x : Vec E) (i : W x) (c : Scalar) (u : Vec E) : ((DD x) (c \Scaling_E u)) (c \Scaling_E u) = c * c * ((DD x) u) u :=
+  (eq_trans Scalar (((DD x) (c \Scaling_E u)) (c \Scaling_E u)) (c * (c * ((DD x) u) u)) (c * c * ((DD x) u) u)
+    (eq_trans Scalar (((DD x) (c \Scaling_E u)) (c \Scaling_E u)) (c * ((DD x) u) (c \Scaling_E u)) (c * (c * ((DD x) u) u)) (((snd (second_linear_in_first em K complete E hE W f D DD p x i (c \Scaling_E u))) c) u)
+      (eq_map Scalar Scalar (z. c * z) (((DD x) u) (c \Scaling_E u)) (c * ((DD x) u) u) (((snd (second_linear_in_last em K complete E hE W f D DD p x i u)) c) u)))
+    (calc c * (c * ((DD x) u) u) = c * c * ((DD x) u) u by algebra)) ;
+Schema second_total_smooth : IsSmooth K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (cylinder K (normedProduct K E E) E (cylinder K E E W)) (secondTotal K E DD) :=
+  (fn (k : Nat) =>
+    (evaluated_class K (normedProduct K E E) E (fieldNormed K) (snd (snd (finite_like_product K E E hE hE))) (snd (snd hE)) (cylinder K E E W) (cylinder_open K E E W (fst (fst p))) k (fn (q : PairOf K E E) => (DD (fst q)) (snd q))
+      (fn (q : PairOf K E E) (i : (cylinder K E E W) q) => (second_linear_in_last em K complete E hE W f D DD p (fst q) i (snd q)))
+      (fn (w : Vec E) =>
+        (evaluated_class K E E (fieldNormed K) (snd (snd hE)) (snd (snd hE)) W (fst (fst p)) k (inDirection K E (fieldNormed K) DD w) (fn (x : Vec E) (i : W x) => (second_linear_in_first em K complete E hE W f D DD p x i w))
+          (fn (u : Vec E) => ((((snd (snd (snd (snd (snd p))))) u) w) k)))))) ;
+
+Schema value_at_triple (y u w : Vec E) : (secondTotal K E DD) (vpair K (normedProduct K E E) E (vpair K E E y u) w) = ((DD y) u) w := (refl (((DD y) u) w)) ;
+Schema total_estimate (r L : Scalar) (r0 : 0 < r) (h : LipschitzOn K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (secondTotal K E DD) (normBall K (normedProduct K (normedProduct K E E) E) (vpair K (normedProduct K E E) E (vpair K E E 0_E 0_E) 0_E) r) L) : (Forall (y u : Vec E) (i : |y|_E < half * (half * r)) (j : |u|_E <= half * (half * r)) -> |((DD y) u) u - ((DD 0_E) u) u| <= L * |y|_E) :=
+  (fn (y u : Vec E) (i : |y|_E < half * (half * r)) (j : |u|_E <= half * (half * r)) => 
+      (fle_eq K (|(secondTotal K E DD) (vpair K (normedProduct K E E) E (vpair K E E y u) u) - (secondTotal K E DD) (vpair K (normedProduct K E E) E (vpair K E E 0_E u) u)|) (|((DD y) u) u - ((DD 0_E) u) u|) (L * |y|_E) (L * |y|_E)
+        (eq_map2 Scalar Scalar Scalar (a. b. |a - b|) ((secondTotal K E DD) (vpair K (normedProduct K E E) E (vpair K E E y u) u)) (((DD y) u) u) ((secondTotal K E DD) (vpair K (normedProduct K E E) E (vpair K E E 0_E u) u)) (((DD 0_E) u) u) (value_at_triple em K complete E hE W f D DD p y u u) (value_at_triple em K complete E hE W f D DD p 0_E u u))
+        (refl (L * |y|_E)) (triple_estimate K E r L r0 (secondTotal K E DD) h y u i j))) ;
+Schema total_lipschitz (z0 : W 0_E) : LipschitzAt K (normedProduct K (normedProduct K E E) E) (fieldNormed K) (secondTotal K E DD) (vpair K (normedProduct K E E) E (vpair K E E 0_E 0_E) 0_E) :=
+  (smooth_lipschitz_at em K complete (normedProduct K (normedProduct K E E) E) (fieldNormed K) (finite_like_product K (normedProduct K E E) E (finite_like_product K E E hE hE) hE) (cylinder K (normedProduct K E E) E (cylinder K E E W)) (cylinder_open K (normedProduct K E E) E (cylinder K E E W) (cylinder_open K E E W (fst (fst p)))) (secondTotal K E DD)
+    (second_total_smooth em K complete E hE W f D DD p) (vpair K (normedProduct K E E) E (vpair K E E 0_E 0_E) 0_E) z0) ;
+Schema second_near (z0 : W 0_E) : (Exists (r L : Scalar) * Both (Both (0 < r) (0 <= L)) (Forall (y u : Vec E) (i : |y|_E < half * (half * r)) (j : |u|_E <= half * (half * r)) -> |((DD y) u) u - ((DD 0_E) u) u| <= L * |y|_E)) :=
+  (exists_elim (r. m1. (exists_elim (L. m.
+        (exists_intro (r. (Exists (L : Scalar) * Both (Both (0 < r) (0 <= L)) (Forall (y u : Vec E) (i : |y|_E < half * (half * r)) (j : |u|_E <= half * (half * r)) -> |((DD y) u) u - ((DD 0_E) u) u| <= L * |y|_E))) r
+          (exists_intro (L. Both (Both (0 < r) (0 <= L)) (Forall (y u : Vec E) (i : |y|_E < half * (half * r)) (j : |u|_E <= half * (half * r)) -> |((DD y) u) u - ((DD 0_E) u) u| <= L * |y|_E)) L (both (Both (0 < r) (0 <= L)) (Forall (y u : Vec E) (i : |y|_E < half * (half * r)) (j : |u|_E <= half * (half * r)) -> |((DD y) u) u - ((DD 0_E) u) u| <= L * |y|_E) (fst m) (total_estimate em K complete E hE W f D DD p r L (fst (fst m)) (snd m)))))) m1))
+    (total_lipschitz em K complete E hE W f D DD p z0)) ;
+
+# the point t x of the straight line from 0 to x
+Schema point_shorter (x : Vec E) (t : Scalar) (i : 0 <= t) (j : t <= 1) : |t \Scaling_E x|_E <= |x|_E :=
+  (fle_eq K (|x|_E * t) (|t \Scaling_E x|_E) (|x|_E * 1) (|x|_E)
+    (eq_trans Scalar (|x|_E * t) (|t| * |x|_E) (|t \Scaling_E x|_E)
+      (eq_trans Scalar (|x|_E * t) (t * |x|_E) (|t| * |x|_E) (calc |x|_E * t = t * |x|_E by algebra) (eq_map Scalar Scalar (z. z * |x|_E) t (|t|) (eq_sym Scalar (|t|) t (fabs_of_nonneg K t i))))
+      (eq_sym Scalar (|t \Scaling_E x|_E) (|t| * |x|_E) (norm_scaled K E t x)))
+    (calc |x|_E * 1 = |x|_E by algebra) (fmul_le K t 1 (|x|_E) (norm_nonneg K E x) j)) ;
+Schema second_on_ray (z0 : W 0_E) (d L : Scalar) (d0 : 0 < d) (L0 : 0 <= L) (near : (Forall (y u : Vec E) (i : |y|_E < d) (j : |u|_E <= d) -> |((DD y) u) u - ((DD 0_E) u) u| <= L * |y|_E)) (y x : Vec E) (i : W y) (j : |y|_E < d) (k : |y|_E <= |x|_E)
+    : |((DD y) x) x - ((DD 0_E) x) x| <= (|x|_E * inv d * (|x|_E * inv d) * (L * |x|_E)) :=
+  (fle_trans K (|((DD y) x) x - ((DD 0_E) x) x|) (|x|_E * inv d * (|x|_E * inv d) * (L * |y|_E)) (|x|_E * inv d * (|x|_E * inv d) * (L * |x|_E))
+    (quadratic_far K E (fn (u : Vec E) => ((DD y) u) u) (fn (u : Vec E) => ((DD 0_E) u) u) (fn (c : Scalar) (u : Vec E) => (second_quadratic em K complete E hE W f D DD p y i c u)) (fn (c : Scalar) (u : Vec E) => (second_quadratic em K complete E hE W f D DD p 0_E z0 c u)) d (L * |y|_E) d0
+      (fn (u : Vec E) (l : |u|_E <= d) => (near y u j l)) x)
+    (fmul_le K (L * |y|_E) (L * |x|_E) (|x|_E * inv d * (|x|_E * inv d)) (fsquare_nonneg K (|x|_E * inv d)) (fmul_le K (|y|_E) (|x|_E) L L0 k))) ;
+Schema slopes_on_ray (x : Vec E) (ins : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> W (t \Scaling_E x))) (t : Scalar) (i : 0 <= t) (j : t <= 1)
+    : Both (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => f (t \Scaling_E x)) t ((D (t \Scaling_E x)) x)) (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => (D (t \Scaling_E x)) x) t (((DD (t \Scaling_E x)) x) x)) :=
+  (both (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => f (t \Scaling_E x)) t ((D (t \Scaling_E x)) x)) (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => (D (t \Scaling_E x)) x) t (((DD (t \Scaling_E x)) x) x))
+    (patch_slope K E (fieldNormed K) W (allPoints K (fieldNormed K)) f D DD p (multiples K E x) t (ins t i j) x (map_derivative_linear K (fieldNormed K) E (multiples K E x) (multiples_linear K E x) t))
+    (patch_field_slope K E (fieldNormed K) W (allPoints K (fieldNormed K)) f D DD p (multiples K E x) t (ins t i j) x (map_derivative_linear K (fieldNormed K) E (multiples K E x) (multiples_linear K E x) t) x)) ;
+Schema cube_number (n e l : Scalar) : n * e * (n * e) * (l * n) = e * e * l * (n * (n * n)) := (calc n * e * (n * e) * (l * n) = e * e * l * (n * (n * n)) by algebra) ;
+Schema taylor_on_ray (d L : Scalar) (d0 : 0 < d) (L0 : 0 <= L) (near : (Forall (y u : Vec E) (i : |y|_E < d) (j : |u|_E <= d) -> |((DD y) u) u - ((DD 0_E) u) u| <= L * |y|_E)) (x : Vec E) (ins : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> W (t \Scaling_E x))) (s : |x|_E < d) (z0 : W 0_E)
+    : |f (1 \Scaling_E x) - f (0 \Scaling_E x) - (D (0 \Scaling_E x)) x - half * (((DD 0_E) x) x)| <= (|x|_E * inv d * (|x|_E * inv d) * (L * |x|_E)) :=
+  (taylor_path em K complete (fn (t : Scalar) => f (t \Scaling_E x)) (fn (t : Scalar) => (D (t \Scaling_E x)) x) (fn (t : Scalar) => ((DD (t \Scaling_E x)) x) x) (((DD 0_E) x) x) (|x|_E * inv d * (|x|_E * inv d) * (L * |x|_E))
+    (fmul_nonneg K (|x|_E * inv d * (|x|_E * inv d)) (L * |x|_E) (fsquare_nonneg K (|x|_E * inv d)) (fmul_nonneg K L (|x|_E) L0 (norm_nonneg K E x)))
+    (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => (slopes_on_ray em K complete E hE W f D DD p x ins t i j))
+    (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) =>
+      (second_on_ray em K complete E hE W f D DD p z0 d L d0 L0 near (t \Scaling_E x) x (ins t i j) (fle_lt_trans K (|t \Scaling_E x|_E) (|x|_E) d (point_shorter em K complete E hE W f D DD p x t i j) s) (point_shorter em K complete E hE W f D DD p x t i j)))) ;
+Schema taylor_at_end (d L : Scalar) (d0 : 0 < d) (L0 : 0 <= L) (near : (Forall (y u : Vec E) (i : |y|_E < d) (j : |u|_E <= d) -> |((DD y) u) u - ((DD 0_E) u) u| <= L * |y|_E)) (x : Vec E) (ins : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> W (t \Scaling_E x))) (s : |x|_E < d) (z0 : W 0_E)
+    : |f x - f 0_E - (D 0_E) x - half * (((DD 0_E) x) x)| <= inv d * inv d * L * (|x|_E * (|x|_E * |x|_E)) :=
+  (fle_eq K (|f (1 \Scaling_E x) - f (0 \Scaling_E x) - (D (0 \Scaling_E x)) x - half * (((DD 0_E) x) x)|) (|f x - f 0_E - (D 0_E) x - half * (((DD 0_E) x) x)|) (|x|_E * inv d * (|x|_E * inv d) * (L * |x|_E)) (inv d * inv d * L * (|x|_E * (|x|_E * |x|_E)))
+    (eq_map2 (Vec E) (Vec E) Scalar (a. b. |f a - f b - (D b) x - half * (((DD 0_E) x) x)|) (1 \Scaling_E x) x (0 \Scaling_E x) 0_E (one_scaled K E x) (zero_scaled K E x))
+    (cube_number em K complete E hE W f D DD p (|x|_E) (inv d) L) (taylor_on_ray em K complete E hE W f D DD p d L d0 L0 near x ins s z0)) ;
+Schema taylor_in_ball (z0 : W 0_E) (d L r C : Scalar) (d0 : 0 < d) (L0 : 0 <= L) (near : (Forall (y u : Vec E) (i : |y|_E < d) (j : |u|_E <= d) -> |((DD y) u) u - ((DD 0_E) u) u| <= L * |y|_E)) (r0 : 0 < r) (rd : r <= d) (inW : (Forall (x : Vec E) (i : |x|_E < r) -> W x)) (e : C = inv d * inv d * L) : Both (Both (Both (0 < r) (0 <= C)) (Within (Vec E) (normBall K E 0_E r) W)) (Forall (x : Vec E) (i : |x|_E < r) -> |f x - f 0_E - (D 0_E) x - half * (((DD 0_E) x) x)| <= C * (|x|_E * (|x|_E * |x|_E))) :=
+  (both (Both (Both (0 < r) (0 <= C)) (Within (Vec E) (normBall K E 0_E r) W)) (Forall (x : Vec E) (i : |x|_E < r) -> |f x - f 0_E - (D 0_E) x - half * (((DD 0_E) x) x)| <= C * (|x|_E * (|x|_E * |x|_E)))
+    (both (Both (0 < r) (0 <= C)) (Within (Vec E) (normBall K E 0_E r) W)
+      (both (0 < r) (0 <= C) r0 (transport Scalar (z. 0 <= z) (inv d * inv d * L) C (eq_sym Scalar C (inv d * inv d * L) e) (fmul_nonneg K (inv d * inv d) L (fsquare_nonneg K (inv d)) L0)))
+      (fn (x : Vec E) (i : (normBall K E 0_E r) x) => (inW x (transport Scalar (z. z < r) (|x -_E 0_E|_E) (|x|_E) (minus_no_vector K E x) i))))
+    (fn (x : Vec E) (i : |x|_E < r) =>
+      (transport Scalar (z. |f x - f 0_E - (D 0_E) x - half * (((DD 0_E) x) x)| <= z * (|x|_E * (|x|_E * |x|_E))) (inv d * inv d * L) C (eq_sym Scalar C (inv d * inv d * L) e)
+        (taylor_at_end em K complete E hE W f D DD p d L d0 L0 near x
+          (fn (t : Scalar) (j : 0 <= t) (k : t <= 1) => (inW (t \Scaling_E x) (fle_lt_trans K (|t \Scaling_E x|_E) (|x|_E) r (point_shorter em K complete E hE W f D DD p x t j k) i)))
+          (flt_le_trans K (|x|_E) r d i rd) z0)))) ;
+Schema taylor_from_near (z0 : W 0_E) (d L : Scalar) (d0 : 0 < d) (L0 : 0 <= L) (near : (Forall (y u : Vec E) (i : |y|_E < d) (j : |u|_E <= d) -> |((DD y) u) u - ((DD 0_E) u) u| <= L * |y|_E)) : (Exists (r C : Scalar) * Both (Both (Both (0 < r) (0 <= C)) (Within (Vec E) (normBall K E 0_E r) W)) (Forall (x : Vec E) (i : |x|_E < r) -> |f x - f 0_E - (D 0_E) x - half * (((DD 0_E) x) x)| <= C * (|x|_E * (|x|_E * |x|_E)))) :=
+  (exists_elim (e. b. (exists_elim (r. y.
+        (exists_intro (r. (Exists (C : Scalar) * Both (Both (Both (0 < r) (0 <= C)) (Within (Vec E) (normBall K E 0_E r) W)) (Forall (x : Vec E) (i : |x|_E < r) -> |f x - f 0_E - (D 0_E) x - half * (((DD 0_E) x) x)| <= C * (|x|_E * (|x|_E * |x|_E))))) r
+          (exists_intro (C. Both (Both (Both (0 < r) (0 <= C)) (Within (Vec E) (normBall K E 0_E r) W)) (Forall (x : Vec E) (i : |x|_E < r) -> |f x - f 0_E - (D 0_E) x - half * (((DD 0_E) x) x)| <= C * (|x|_E * (|x|_E * |x|_E)))) (inv d * inv d * L)
+            (taylor_in_ball em K complete E hE W f D DD p z0 d L r (inv d * inv d * L) d0 L0 near (fst y) (fst (snd y))
+              (fn (x : Vec E) (i : |x|_E < r) =>
+                ((snd b) x (flt_le_trans K (|x -_E 0_E|_E) r e (transport Scalar (z. z < r) (|x|_E) (|x -_E 0_E|_E) (eq_sym Scalar (|x -_E 0_E|_E) (|x|_E) (minus_no_vector K E x)) i) (snd (snd y)))))
+              (refl (inv d * inv d * L))))))
+      (smaller_of_two K E d e d0 (fst b)))) (((fst (fst p)) 0_E) z0)) ;
+Schema taylor_second (z0 : W 0_E) : (Exists (r C : Scalar) * Both (Both (Both (0 < r) (0 <= C)) (Within (Vec E) (normBall K E 0_E r) W)) (Forall (x : Vec E) (i : |x|_E < r) -> |f x - f 0_E - (D 0_E) x - half * (((DD 0_E) x) x)| <= C * (|x|_E * (|x|_E * |x|_E)))) :=
+  (exists_elim (q. m1. (exists_elim (L. m.
+        (taylor_from_near em K complete E hE W f D DD p z0 (half * (half * q)) L (fhalf_of_pos K (half * q) (fhalf_of_pos K q (fst (fst m)))) (snd (fst m)) (snd m))) m1)) (second_near em K complete E hE W f D DD p z0)) ;
+
+End ;

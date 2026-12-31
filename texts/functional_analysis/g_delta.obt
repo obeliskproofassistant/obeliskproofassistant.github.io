@@ -1,0 +1,109 @@
+# texts/functional_analysis/g_delta.obt
+# Countable intersections of open sets in a complete metric space (Corollary 4.1.6 in S. Beckus and E. Rosenberger, Functional Analysis 1): if each of
+# countably many such sets is dense, their intersection is dense, and it is again a countable intersection of open sets.
+#
+# How to read the names (baire.obt has the others):
+#   IsGDelta d A      A is the intersection of countably many open sets O(0), O(1), ...; the books call such a set a G-delta set
+#   allOf N A x       x lies in A(n) for all n
+# Proved:
+# - g_delta_intersection: the intersection of countably many G-delta sets is one;
+# - g_delta_baire: and it is dense if each of them is dense;
+# - dense_not_g_delta: a dense set of first category, as the rational numbers in R, is no G-delta set.
+#
+# [WHY] The sets O(n, m), one sequence for each n, are put into one sequence by the walk through all pairs of natural numbers in ../topology/countable_basis.obt.
+# Compared with the notes: only the subject of 4.1.6 is recorded in this repository, not its wording, so the statement here may differ from it.
+# Premises: those of baire.obt, and cc (countable choice) to take the open sets O(n, m) for all n at once.
+use "baire.obt";
+use "../topology/countable_basis.obt";
+
+Section (K : OrderedField) (X : type) (d : (Pi (x y : X) -> rel (ring K))) ;
+open normed_signs K ;
+
+# A is the set of the points that lie in all O(n).
+# Example: O(n) the numbers between -1/(n + 1) and 1/(n + 1) in R, and A = {0}.
+# Counterexample: the same O(n) and A the empty set.
+abbrevFm CutsOut (O : (Pi (n : Nat) (x : X) -> prop)) (A : (Pi (x : X) -> prop)) :=
+  (Forall (x : X) -> Both (Forall (h : A x) (n : Nat) -> (O n) x) (Forall (h : (Forall (n : Nat) -> (O n) x)) -> A x)) ;
+
+# A is the intersection of countably many open sets.
+# Example: in R, the irrational numbers: the numbers x with x ≠ q(n) for all n, where q numbers the rational numbers.
+# Counterexample: in R, the rational numbers, by dense_not_g_delta.
+abbrevFm IsGDelta (A : (Pi (x : X) -> prop)) :=
+  (Exists (O : (Pi (n : Nat) (x : X) -> prop)) * Both (Forall (n : Nat) -> MetricOpen K X d (O n)) (CutsOut K X d O A)) ;
+
+# The points that lie in all A(n).
+# Example: A(n) the numbers above n in R: no point.
+abbrevTerm allOf (A : (Pi (n : Nat) (x : X) -> prop)) : (Pi (x : X) -> prop) := (fn (x : X) => (Forall (n : Nat) -> (A n) x)) ;
+
+# The sets O(n, m) in one sequence, in the order of the walk through the pairs.
+# Example: the sequence begins with O(0, 0), O(1, 0), O(0, 1), O(2, 0).
+abbrevTerm inOneSequence (O : (Pi (n m : Nat) (x : X) -> prop)) : (Pi (n : Nat) (x : X) -> prop) := (fn (k : Nat) => (O (fst (walk k))) (snd (walk k))) ;
+
+Schema larger_dense (A B : (Pi (x : X) -> prop)) (i : (Forall (x : X) (h : A x) -> B x)) (e : MetricDense K X d A) : MetricDense K X d B :=
+  (fn (a : X) (r : Scalar) (r0 : 0 < r) => (exists_elim
+    (y. j. (exists_intro (y. Both (B y) ((d a) y <= r)) y (both (B y) ((d a) y <= r) (i y (fst j)) (snd j))))
+    (e a r r0))) ;
+
+Schema sequence_has_all (O : (Pi (n m : Nat) (x : X) -> prop)) (x : X) (h : (Forall (k : Nat) -> ((inOneSequence K X d O) k) x)) (n m : Nat) : ((O n) m) x :=
+  (exists_elim (k. r. (transport NatPair (p. ((O (fst p)) (snd p)) x) (walk k) (natPair n m) r (h k))) (reached_pair n m)) ;
+
+Schema pairs_cut_out (O : (Pi (n m : Nat) (x : X) -> prop)) (A : (Pi (n : Nat) (x : X) -> prop)) (c : (Forall (n : Nat) -> CutsOut K X d (O n) (A n)))
+    : CutsOut K X d (inOneSequence K X d O) (allOf K X d A) :=
+  (fn (x : X) => (both (Forall (h : (Forall (n : Nat) -> (A n) x)) (k : Nat) -> ((O (fst (walk k))) (snd (walk k))) x) (Forall (h : (Forall (k : Nat) -> ((O (fst (walk k))) (snd (walk k))) x)) (n : Nat) -> (A n) x)
+    (fn (h : (Forall (n : Nat) -> (A n) x)) (k : Nat) => (fst (c (fst (walk k)) x)) (h (fst (walk k))) (snd (walk k)))
+    (fn (h : (Forall (k : Nat) -> ((O (fst (walk k))) (snd (walk k))) x)) (n : Nat) => (snd (c n x)) (fn (m : Nat) => sequence_has_all K X d O x h n m)))) ;
+
+# The intersection of countably many G-delta sets is a G-delta set.
+Schema g_delta_intersection (cc : CountableChoice (Pi (n : Nat) (x : X) -> prop)) (A : (Pi (n : Nat) (x : X) -> prop)) (g : (Forall (n : Nat) -> IsGDelta K X d (A n)))
+    : IsGDelta K X d (allOf K X d A) :=
+  (exists_elim
+    (O. o. (exists_intro (P. Both (Forall (n : Nat) -> MetricOpen K X d (P n)) (CutsOut K X d P (allOf K X d A))) (inOneSequence K X d O)
+      (both (Forall (k : Nat) -> MetricOpen K X d ((inOneSequence K X d O) k)) (CutsOut K X d (inOneSequence K X d O) (allOf K X d A))
+        (fn (k : Nat) => (fst (o (fst (walk k)))) (snd (walk k))) (pairs_cut_out K X d O A (fn (n : Nat) => snd (o n))))))
+    ((cc (fn (n : Nat) (P : (Pi (n : Nat) (x : X) -> prop)) => Both (Forall (m : Nat) -> MetricOpen K X d (P m)) (CutsOut K X d P (A n)))) g)) ;
+
+End ;
+
+Section (K : OrderedField) (X : type) (d : (Pi (x y : X) -> rel (ring K))) ;
+open normed_signs K ;
+
+Schema open_is_g_delta (U : (Pi (x : X) -> prop)) (o : MetricOpen K X d U) : IsGDelta K X d U :=
+  (exists_intro (O. Both (Forall (n : Nat) -> MetricOpen K X d (O n)) (CutsOut K X d O U)) (fn (n : Nat) => U)
+    (both (Forall (n : Nat) -> MetricOpen K X d U) (CutsOut K X d (fn (n : Nat) => U) U) (fn (n : Nat) => o)
+      (fn (x : X) => (both (Forall (h : U x) (n : Nat) -> U x) (Forall (h : (Forall (n : Nat) -> U x)) -> U x) (fn (h : U x) (n : Nat) => h) (fn (h : (Forall (n : Nat) -> U x)) => h zero))))) ;
+
+# A, U(0), U(1), ...
+# Example: A = R and U(n) the numbers above n: the sequence begins with R and the numbers above 0.
+abbrevTerm putFirst (A : (Pi (x : X) -> prop)) (U : (Pi (n : Nat) (x : X) -> prop)) : (Pi (n : Nat) (x : X) -> prop) :=
+  (fn (n : Nat) => nat_rec (n. (Pi (x : X) -> prop)) A (n. h. U n) n) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (X : type) (d : (Pi (x y : X) -> rel (ring K))) (complete : SupremumLaw K)
+    (dc : DependentChoice (NumberedOf (PointRadius K X))) (m : IsMetric K X d) (B : MetricComplete K X d) ;
+open normed_signs K ;
+
+# A dense G-delta set is the intersection of open sets that are dense, so the theorem of Baire applies to all of them together.
+Schema g_delta_baire (cc : CountableChoice (Pi (n : Nat) (x : X) -> prop)) (A : (Pi (n : Nat) (x : X) -> prop)) (g : (Forall (n : Nat) -> IsGDelta K X d (A n)))
+    (e : (Forall (n : Nat) -> MetricDense K X d (A n))) : MetricDense K X d (allOf K X d A) :=
+  (exists_elim
+    (O. o. (larger_dense K X d (fn (x : X) => (Forall (k : Nat) -> ((inOneSequence K X d O) k) x)) (allOf K X d A)
+      (fn (x : X) => snd ((pairs_cut_out K X d O A (fn (n : Nat) => snd (o n))) x))
+      (baire em K X d complete dc m B (inOneSequence K X d O) (fn (k : Nat) => (fst (o (fst (walk k)))) (snd (walk k)))
+        (fn (k : Nat) => (larger_dense K X d (A (fst (walk k))) ((O (fst (walk k))) (snd (walk k))) (fn (x : X) (h : (A (fst (walk k))) x) => (fst ((snd (o (fst (walk k)))) x)) h (snd (walk k)))
+          (e (fst (walk k))))))))
+    ((cc (fn (n : Nat) (P : (Pi (n : Nat) (x : X) -> prop)) => Both (Forall (m : Nat) -> MetricOpen K X d (P m)) (CutsOut K X d P (A n)))) g)) ;
+
+# A dense set of first category in a space with a point a is not the intersection of countably many open sets: the rational numbers in R are such a set.
+Schema dense_not_g_delta (cc : CountableChoice (Pi (n : Nat) (x : X) -> prop)) (a : X) (A : (Pi (x : X) -> prop)) (e : MetricDense K X d A) (f : FirstCategory K X d A) : Not (IsGDelta K X d A) :=
+  (fn (g : IsGDelta K X d A) => (exists_elim
+    (N. u. (exists_elim
+      (y. i. (exists_elim (n. j. (((fst i) (succ n)) (in_closure K X d m (N n) y j))) ((fst ((snd u) y)) ((fst i) zero))))
+      (((g_delta_baire em K X d complete dc m B cc (putFirst K X d A (fn (n : Nat) => outsideClosure K X d (N n)))
+          (fn (n : Nat) => nat_rec (n. IsGDelta K X d ((putFirst K X d A (fn (n : Nat) => outsideClosure K X d (N n))) n)) g
+            (n. h. (open_is_g_delta K X d (outsideClosure K X d (N n)) (outside_open em K X d m (N n)))) n)
+          (fn (n : Nat) => nat_rec (n. MetricDense K X d ((putFirst K X d A (fn (n : Nat) => outsideClosure K X d (N n))) n)) e
+            (n. h. (outside_dense em K X d (N n) ((fst u) n))) n)) a) 1 (fzero_lt_one K))))
+    f)) ;
+
+End ;

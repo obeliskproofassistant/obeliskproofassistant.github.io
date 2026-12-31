@@ -1,0 +1,67 @@
+# texts/integration/smooth_dense.obt
+# Each bump is near a function with second derivatives in the square mean. For chapter 2 of the author's thesis on Schroedinger operators (#19): smooth
+# functions are dense in L^2.
+#
+#   near_everywhere_near   bumps f and h with |f - h| <= e that are 0 for |x| >= R: the integral of (f - h)^2 is at most e^2 times that of the square of a
+#                          plateau
+#   smooth_square_near     for a bump f, directions a(0), ..., a(k - 1) and e > 0: a bump h with second derivatives in these directions, where the integral of
+#                          (f - h)^2 is at most e
+# I is an integral on the bumps of the normed space E, and J the integral on the line that smooths.
+use "tent_smoothing.obt";
+use "bump_shift.obt";
+use "bump_product.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (w : BumpIntegral K E I) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let g R := (fn (x : Vec E) => plateau K E R x) ;
+Schema square_from_abs (x y : Scalar) (h : |x| <= y) : x * x <= y * y :=
+  (fle_eq K (|x| * |x|) (x * x) (y * y) (y * y) (fabs_square K x) (refl (y * y)) (fmul_le_both K (|x|) y (|x|) y (fabs_nonneg K x) h (fabs_nonneg K x) h)) ;
+Schema difference_below_plateau (f h : NumFun K (Vec E)) (R e : Scalar) (e0 : 0 <= e) (z : VanishesFrom K E f R) (z' : VanishesFrom K E h R) (n : (Forall (x : Vec E) -> |h x - f x| <= e)) (x : Vec E) : |f x - h x| <= e * plateau K E R x :=
+  (or_elim (R <= |x|_E) (|x|_E <= R) (|f x - h x| <= e * plateau K E R x)
+    (i. (fle_eq K 0 (|f x - h x|) (e * plateau K E R x) (e * plateau K E R x)
+      (eq_sym Scalar (|f x - h x|) 0 (eq_trans Scalar (|f x - h x|) (|0 - 0|) 0 (eq_map2 Scalar Scalar Scalar (u. v. |u - v|) (f x) 0 (h x) 0 ((z x) i) ((z' x) i))
+        (eq_trans Scalar (|0 - 0|) (|0|) 0 (eq_map Scalar Scalar (u. |u|) (0 - 0) 0 (calc 0 - 0 = 0 by algebra)) (fabs_zero K)))) (refl (e * plateau K E R x))
+      (fmul_nonneg K e (plateau K E R x) e0 (plateau_nonneg K E R x))))
+    (i. (fle_eq K (|h x - f x|) (|f x - h x|) e (e * plateau K E R x) (abs_swap_change K (f x) (h x))
+      (eq_sym Scalar (e * plateau K E R x) e (eq_trans Scalar (e * plateau K E R x) (e * 1) e (eq_map Scalar Scalar (u. e * u) (plateau K E R x) 1 (plateau_one K E R x i)) (calc e * 1 = e by algebra))) (n x)))
+    (fle_total K R (|x|_E))) ;
+Schema tent_scaled_square (e g : Scalar) : (e * g) * (e * g) = (e * e) * (g * g) := (calc (e * g) * (e * g) = (e * e) * (g * g) by algebra) ;
+Schema plateau_square_bump (R : Scalar) (R0 : 0 <= R) : IsBump K E (fn (x : Vec E) => plateau K E R x * plateau K E R x) :=
+  (bump_product_is_bump K E (fn (x : Vec E) => plateau K E R x) (plateau_is_bump K E R R0) (fn (x : Vec E) => plateau K E R x) (plateau_is_bump K E R R0)) ;
+Schema plateau_total_nonneg (R : Scalar) (R0 : 0 <= R) : 0 <= I (fn (x : Vec E) => plateau K E R x * plateau K E R x) :=
+  (simple_nonneg K (Vec E) Bump I w (fn (x : Vec E) => plateau K E R x * plateau K E R x) (plateau_square_bump em K complete E I w R R0) (fn (x : Vec E) => fsquare_nonneg K (plateau K E R x))) ;
+Schema difference_square_bump (f h : NumFun K (Vec E)) (bf : IsBump K E f) (bh : IsBump K E h) : IsBump K E (fn (x : Vec E) => (f x - h x) * (f x - h x)) :=
+  (bump_product_is_bump K E (fn (x : Vec E) => f x - h x) (bump_difference K E f h bf bh) (fn (x : Vec E) => f x - h x) (bump_difference K E f h bf bh)) ;
+Schema square_integral_below (f h : NumFun K (Vec E)) (bf : IsBump K E f) (bh : IsBump K E h) (R e : Scalar) (R0 : 0 <= R) (e0 : 0 <= e) (z : VanishesFrom K E f R) (z' : VanishesFrom K E h R) (n : (Forall (x : Vec E) -> |h x - f x| <= e))
+    : I (fn (x : Vec E) => (f x - h x) * (f x - h x)) <= (e * e) * I (fn (x : Vec E) => plateau K E R x * plateau K E R x) :=
+  (transport Scalar (r. I (fn (x : Vec E) => (f x - h x) * (f x - h x)) <= r) (I (fn (x : Vec E) => (e * e) * (plateau K E R x * plateau K E R x))) ((e * e) * I (fn (x : Vec E) => plateau K E R x * plateau K E R x))
+    (snd (simple_multiple K (Vec E) Bump I w (e * e) (fn (x : Vec E) => plateau K E R x * plateau K E R x) (plateau_square_bump em K complete E I w R R0)))
+    (simple_below K (Vec E) Bump I w (fn (x : Vec E) => (f x - h x) * (f x - h x)) (difference_square_bump em K complete E I w f h bf bh) (fn (x : Vec E) => (e * e) * (plateau K E R x * plateau K E R x))
+      (fst (simple_multiple K (Vec E) Bump I w (e * e) (fn (x : Vec E) => plateau K E R x * plateau K E R x) (plateau_square_bump em K complete E I w R R0)))
+      (fn (x : Vec E) => (transport Scalar (r. (f x - h x) * (f x - h x) <= r) ((e * plateau K E R x) * (e * plateau K E R x)) ((e * e) * (plateau K E R x * plateau K E R x)) (tent_scaled_square em K complete E I w e (plateau K E R x))
+        (square_from_abs em K complete E I w (f x - h x) (e * plateau K E R x) (difference_below_plateau em K complete E I w f h R e e0 z z' n x)))))) ;
+Schema near_everywhere_near (f h : NumFun K (Vec E)) (bf : IsBump K E f) (bh : IsBump K E h) (R e d : Scalar) (R0 : 0 <= R) (e0 : 0 <= e) (z : VanishesFrom K E f R) (z' : VanishesFrom K E h R) (n : (Forall (x : Vec E) -> |h x - f x| <= e))
+    (s : (e * e) * I (fn (x : Vec E) => plateau K E R x * plateau K E R x) <= d) : SquareNear K (Vec E) Bump I f h d :=
+  (exists_intro (J. Both (IntegralIs K (Vec E) Bump I (fn (x : Vec E) => (f x - h x) * (f x - h x)) J) (J <= d)) (I (fn (x : Vec E) => (f x - h x) * (f x - h x)))
+    (both (IntegralIs K (Vec E) Bump I (fn (x : Vec E) => (f x - h x) * (f x - h x)) (I (fn (x : Vec E) => (f x - h x) * (f x - h x)))) (I (fn (x : Vec E) => (f x - h x) * (f x - h x)) <= d)
+      (integral_is_simple em K complete (Vec E) Bump I w (fn (x : Vec E) => (f x - h x) * (f x - h x)) (difference_square_bump em K complete E I w f h bf bh))
+      (fle_trans K (I (fn (x : Vec E) => (f x - h x) * (f x - h x))) ((e * e) * I (fn (x : Vec E) => plateau K E R x * plateau K E R x)) d (square_integral_below em K complete E I w f h bf bh R e R0 e0 z z' n) s))) ;
+Schema small_square (S e d : Scalar) (S0 : 0 <= S) (e0 : 0 <= e) (e1 : e <= 1) (l : e * S <= d) : (e * e) * S <= d :=
+  (fle_trans K ((e * e) * S) (e * S) d (fle_eq K ((e * S) * e) ((e * e) * S) ((e * S) * 1) (e * S) (calc (e * S) * e = (e * e) * S by algebra) (calc (e * S) * 1 = e * S by algebra) (fmul_le K e 1 (e * S) (fmul_nonneg K e S e0 S0) e1)) l) ;
+Schema vanishes_beyond (f : NumFun K (Vec E)) (R T : Scalar) (l : R <= T) (z : VanishesFrom K E f R) : VanishesFrom K E f T := (fn (x : Vec E) (h : T <= |x|_E) => (z x (fle_trans K R T (|x|_E) l h))) ;
+Section (J : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : BumpIntegral K (fieldNormed K) J) (m : SameWhenMoved K J) (i : HasTentIntegrals K J) ;
+Schema smooth_square_near (a : (Pi (j : Nat) -> Vec E)) (k : Nat) (f : NumFun K (Vec E)) (p : IsBump K E f) (d : Scalar) (d0 : 0 < d)
+    : (Exists (h : NumFun K (Vec E)) * Both (Both (IsBump K E h) (Forall (j : Nat) (l : IsEarlier k j) -> (HasSecondAlong K E (a j) h))) (SquareNear K (Vec E) Bump I f h d)) :=
+  (exists_elim (N. b. (exists_elim (R. c. (exists_elim (e. t. (exists_elim (h. s.
+              (exists_intro (h. Both (Both (IsBump K E h) (Forall (j : Nat) (l : IsEarlier k j) -> (HasSecondAlong K E (a j) h))) (SquareNear K (Vec E) Bump I f h d)) h
+                (both (Both (IsBump K E h) (Forall (j : Nat) (l : IsEarlier k j) -> (HasSecondAlong K E (a j) h))) (SquareNear K (Vec E) Bump I f h d)
+                  (both (IsBump K E h) (Forall (j : Nat) (l : IsEarlier k j) -> (HasSecondAlong K E (a j) h)) (smooth_near_bump K E J v m i a f N R (fst (fst c)) (snd (fst c)) e (fst t) k h s) (snd (snd s)))
+                  (near_everywhere_near em K complete E I w f h p (smooth_near_bump K E J v m i a f N R (fst (fst c)) (snd (fst c)) e (fst t) k h s) (R + 1) e d (fadd_nonneg K R 1 (snd (fst c)) (fst (fzero_lt_one K))) (fst (fst t))
+                    (vanishes_beyond em K complete E I w f R (R + 1) (fle_add_nonneg K R 1 (fst (fzero_lt_one K))) (snd (snd c)))
+                    (vanishes_beyond em K complete E I w h (R + e) (R + 1) (fle_add_both K R R e 1 (fle_refl K R) (fst (snd t))) (snd (fst s))) (fst (snd s))
+                    (small_square em K complete E I w (I (fn (x : Vec E) => plateau K E (R + 1) x * plateau K E (R + 1) x)) e d (plateau_total_nonneg em K complete E I w (R + 1) (fadd_nonneg K R 1 (snd (fst c)) (fst (fzero_lt_one K)))) (fst (fst t)) (fst (snd t)) (snd (snd t)))))))
+            ((smooth_near K E J v m i a f N R (fst (fst c)) (snd (fst c)) (fst (snd c)) (snd (snd c)) k) e (fst t))))
+          (small_factor K (I (fn (x : Vec E) => plateau K E (R + 1) x * plateau K E (R + 1) x)) d (plateau_total_nonneg em K complete E I w (R + 1) (fadd_nonneg K R 1 (snd (fst c)) (fst (fzero_lt_one K)))) d0))) b)) p) ;
+End ;
+End ;

@@ -1,0 +1,170 @@
+# texts/functional_analysis/continuous_seminorms.obt
+# Continuous seminorms and continuous linear maps on locally convex spaces (seminorm_family.obt, with the names V, m, I, p), for real scalars, and when two
+# families of seminorms give the same topology.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Lemma 3.8, Definition 3.9, Corollary 3.10,
+# Proposition 3.14 and Lemma 3.19. The notes allow complex scalars and have the maximum of finitely many seminorms in place of a sum.
+#
+# How to read the names:
+#   IsCoarser p r         each set that is open for the family r is open for the family p
+#   pulledFamily r T      the seminorms x -> r j (T x) on V, for a linear map T from V to V'
+# Proved:
+# - seminorm_below_sum, below_seminorm_continuous: a seminorm q is continuous exactly if q <= C s for a finite sum s of the family; for that it is enough that
+#   the set q < 1 has a ball around 0;
+# - coarser_from_below, below_from_coarser: IsCoarser p r holds exactly if each r j is below such a multiple; so the topologies are equal if this holds both ways;
+# - map_continuous, map_below: a linear T is continuous exactly if each r j (T x) is below such a multiple;
+# - minkowski_continuous: the Minkowski functional of an open, convex, balanced set around 0 is continuous.
+use "seminorm_functionals.obt";
+use "minkowski.obt";
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+# ---- continuous seminorms ----
+
+Schema below_sum_by (q s : SizeOn K V m) (g : IsFiniteSum K V m I p s) (C : Scalar) (C0 : 0 <= C) (b : (Forall (x : el V) -> |q x| <= C * s x)) : IsBelowSum K V m I p q :=
+  (exists_intro (s. Both (IsFiniteSum K V m I p s) (Exists (C : Scalar) * Both (0 <= C) (IsBelowMultiple K V m I p q s C))) s
+    (both (IsFiniteSum K V m I p s) (Exists (C : Scalar) * Both (0 <= C) (IsBelowMultiple K V m I p q s C)) g
+      (exists_intro (C. Both (0 <= C) (IsBelowMultiple K V m I p q s C)) C (both (0 <= C) (IsBelowMultiple K V m I p q s C) C0 b)))) ;
+# if s x <= h gives q x <= 1, then q y <= t/h for s y <= t
+Schema stretched_seminorm (q s : SizeOn K V m) (i : IsSeminorm K V m q) (j : IsSeminorm K V m s) (h : Scalar) (h0 : 0 < h) (b : (Forall (x : el V) (k : s x <= h) -> q x <= 1)) (y : el V) (t : Scalar) (t0 : 0 < t) (k : s y <= t) : q y <= inv h * t :=
+  ((fn (a0 : 0 <= h * inv t) =>
+    (fle_eq K (inv h * t * q (m (h * inv t) y)) (q y) (inv h * t * 1) (inv h * t)
+      (calc inv h * t * q (m (h * inv t) y)
+        = inv h * t * (|h * inv t| * q y)  by ((snd i) (h * inv t)) y
+        = inv h * t * (h * inv t * q y)    by fabs_of_nonneg K (h * inv t) a0
+        = (inv h * h) * (inv t * t) * q y  by algebra
+        = 1 * (inv t * t) * q y            by finv_left K h (fpos_ne_zero K h h0)
+        = 1 * 1 * q y                      by finv_left K t (fpos_ne_zero K t t0)
+        = q y                              by algebra)
+      (calc inv h * t * 1 = inv h * t by algebra)
+      (fmul_le K (q (m (h * inv t) y)) 1 (inv h * t) (fst (fmul_pos K (inv h) t (finv_pos K h h0) t0))
+        ((b (m (h * inv t) y)) (fle_eq K (s (m (h * inv t) y)) (s (m (h * inv t) y)) (h * inv t * t) h (refl (s (m (h * inv t) y)))
+          (calc h * inv t * t = h * (inv t * t) by algebra = h * 1 by finv_left K t (fpos_ne_zero K t t0) = h by algebra)
+          (seminorm_multiple_below K V m vl s j (h * inv t) a0 y t k))))))
+    (fst (fmul_pos K h (inv t) h0 (finv_pos K t t0)))) ;
+Schema seminorm_from_small (q s : SizeOn K V m) (i : IsSeminorm K V m q) (j : IsSeminorm K V m s) (h : Scalar) (h0 : 0 < h) (b : (Forall (x : el V) (k : s x <= h) -> q x <= 1)) (y : el V) : q y <= inv h * s y :=
+  (fle_with_room K (q y) (inv h * s y) (fn (d : Scalar) (d0 : 0 < d) => (exists_elim
+    (t. n. (fle_trans K (q y) (inv h * (s y + t)) (inv h * s y + d)
+      (stretched_seminorm K V m vl I p f q s i j h h0 b y (s y + t)
+        (flt_le_trans K 0 t (s y + t) (fst n) (fle_eq K t t (t + s y) (s y + t) (refl t) (gcomm Group t (s y)) (fle_add_nonneg K t (s y) (seminorm_nonneg K V m vl s j y))))
+        (fle_add_nonneg K (s y) t (fst (fst n))))
+      (fle_eq K (inv h * s y + inv h * t) (inv h * (s y + t)) (inv h * s y + d) (inv h * s y + d) (calc inv h * s y + inv h * t = inv h * (s y + t) by algebra) (refl (inv h * s y + d))
+        (fle_add_both K (inv h * s y) (inv h * s y) (inv h * t) d (fle_refl K (inv h * s y)) (snd n)))))
+    (short_enough K (inv h) (fst (finv_pos K h h0)) d d0)))) ;
+Schema at_zero (q : SizeOn K V m) (x : el V) : q x = q (x -_V 0_V) := (eq_map (el V) Scalar (z. q z) x (x -_V 0_V) (calc x =_V x -_V 0_V by algebra)) ;
+
+# (c) => (3.8) of Lemma 3.8: if q < 1 on a ball of the family around 0, then q is below a multiple of a finite sum.
+Schema seminorm_below_sum (q : SizeOn K V m) (i : IsSeminorm K V m q) (b : HasSeminormBall K V m I p (seminormBall K V m q 0_V 1) 0_V) : IsBelowSum K V m I p q :=
+  (exists_elim (s. g. (exists_elim (e. j. (below_sum_by K V m vl I p f q s (fst g) (inv (half * e)) (fst (finv_pos K (half * e) (fhalf_of_pos K e (fst j))))
+    (fn (y : el V) => fle_eq K (q y) (|q y|) (inv (half * e) * s y) (inv (half * e) * s y) (eq_sym Scalar (|q y|) (q y) (fabs_of_nonneg K (q y) (seminorm_nonneg K V m vl q i y))) (refl (inv (half * e) * s y))
+      (seminorm_from_small K V m vl I p f q s i (finite_sum_seminorm K V m vl I p f s (fst g)) (half * e) (fhalf_of_pos K e (fst j)) (fn (x : el V) (k : s x <= half * e) =>
+        fle_eq K (q (x -_V 0_V)) (q x) 1 1 (eq_sym Scalar (q x) (q (x -_V 0_V)) (at_zero K V m vl I p f q x)) (refl 1)
+          (fst (((snd j) x) (fle_lt_trans K (s (x -_V 0_V)) (half * e) e (fle_eq K (s x) (s (x -_V 0_V)) (half * e) (half * e) (at_zero K V m vl I p f s x) (refl (half * e)) k) (fhalf_less K e (fst j)))))) y)))) (snd g))) b) ;
+# a ball of q around c has a ball of the family around c
+Schema below_sum_ball (q : SizeOn K V m) (b : IsBelowSum K V m I p q) (c : el V) (e : Scalar) (e0 : 0 < e) : HasSeminormBall K V m I p (seminormBall K V m q c e) c :=
+  (exists_elim (s. g. (exists_elim (C. j. (exists_elim (t. k. (has_seminorm_ball K V m I p (seminormBall K V m q c e) c s (fst g) t (fst k)
+      (fn (x : el V) (n : s (x -_V c) < t) => (fle_lt_trans K (q (x -_V c)) (half * e) e
+        (fle_trans K (q (x -_V c)) (C * s (x -_V c)) (half * e) (fle_trans K (q (x -_V c)) (|q (x -_V c)|) (C * s (x -_V c)) (fle_abs K (q (x -_V c))) ((snd j) (x -_V c)))
+          (fle_trans K (C * s (x -_V c)) (C * t) (half * e) (fmul_le K (s (x -_V c)) t C (fst j) (fst n)) (snd k))) (fhalf_less K e e0)))))
+    (short_enough K C (fst j) (half * e) (fhalf_of_pos K e e0)))) (snd g))) b) ;
+Schema value_difference (q : SizeOn K V m) (i : IsSeminorm K V m q) (x y : el V) : |q x - q y| <= q (x -_V y) :=
+  (fabs_le K (q x - q y) (q (x -_V y))
+    (fsub_le_of_le_add K (q x) (q y) (q (x -_V y)) (fle_eq K (q (x -_V y +_V y)) (q x) (q (x -_V y) + q y) (q y + q (x -_V y)) (seminorm_same K V m vl q i (x -_V y +_V y) x (calc x -_V y +_V y =_V x by algebra)) (gcomm Group (q (x -_V y)) (q y)) (((fst i) (x -_V y)) y)))
+    (fle_eq K (q y - q x) (-(q x - q y)) (q (y -_V x)) (q (x -_V y)) (calc q y - q x = -(q x - q y) by algebra) (seminorm_swap K V m vl q i y x)
+      (fsub_le_of_le_add K (q y) (q x) (q (y -_V x)) (fle_eq K (q (y -_V x +_V x)) (q y) (q (y -_V x) + q x) (q x + q (y -_V x)) (seminorm_same K V m vl q i (y -_V x +_V x) y (calc y -_V x +_V x =_V y by algebra)) (gcomm Group (q (y -_V x)) (q x)) (((fst i) (y -_V x)) x))))) ;
+Schema value_near_too (q : SizeOn K V m) (i : IsSeminorm K V m q) (c e : Scalar) (x z : el V) (h : |q x - c| < e) (k : q (z -_V x) < e - |q x - c|) : |q z - c| < e :=
+  (fle_lt_trans K (|q z - c|) (q (z -_V x) + |q x - c|) e
+    (fle_eq K (|q z - q x + (q x - c)|) (|q z - c|) (q (z -_V x) + |q x - c|) (q (z -_V x) + |q x - c|) (eq_map Scalar Scalar (y. |y|) (q z - q x + (q x - c)) (q z - c) (calc q z - q x + (q x - c) = q z - c by algebra)) (refl (q (z -_V x) + |q x - c|))
+      (fle_trans K (|q z - q x + (q x - c)|) (|q z - q x| + |q x - c|) (q (z -_V x) + |q x - c|) (fabs_triangle K (q z - q x) (q x - c)) (fle_add K (|q z - q x|) (q (z -_V x)) (|q x - c|) (value_difference K V m vl I p f q i z x))))
+    (flt_eq K (q (z -_V x) + |q x - c|) (q (z -_V x) + |q x - c|) (e - |q x - c| + |q x - c|) e (refl (q (z -_V x) + |q x - c|)) (ring_sub_add Ring e (|q x - c|)) (flt_add K (q (z -_V x)) (e - |q x - c|) (|q x - c|) k))) ;
+# (3.8) => (a) of Lemma 3.8
+Schema below_seminorm_continuous (q : SizeOn K V m) (i : IsSeminorm K V m q) (b : IsBelowSum K V m I p q) : IsContinuousFunctional K V m I p q :=
+  (fn (c e : Scalar) (x : el V) (h : |q x - c| < e) =>
+    (ball_within K V m vl I p f (seminormBall K V m q x (e - |q x - c|)) (valuesNear K V m I p q c e) x (fn (z : el V) (k : q (z -_V x) < e - |q x - c|) => value_near_too K V m vl I p f q i c e x z h k)
+      (below_sum_ball K V m vl I p f q b x (e - |q x - c|) (fsub_pos K (|q x - c|) e h)))) ;
+# (a) => (c) of Lemma 3.8
+Schema continuous_seminorm_ball (q : SizeOn K V m) (i : IsSeminorm K V m q) (c : IsContinuousFunctional K V m I p q) : HasSeminormBall K V m I p (seminormBall K V m q 0_V 1) 0_V :=
+  (ball_within K V m vl I p f (valuesNear K V m I p q 0 1) (seminormBall K V m q 0_V 1) 0_V
+    (fn (x : el V) (h : |q x - 0| < 1) => fle_lt_trans K (q (x -_V 0_V)) (|q x - 0|) 1 (fle_eq K (q x) (q (x -_V 0_V)) (|q x|) (|q x - 0|) (at_zero K V m vl I p f q x) (eq_map Scalar Scalar (z. |z|) (q x) (q x - 0) (calc q x = q x - 0 by algebra)) (fle_abs K (q x))) h)
+    ((((c 0) 1) 0_V) (flt_eq K 0 (|q 0_V - 0|) 1 1 (calc 0 = |0| by sym fabs_zero K = |0 - 0| by algebra = |q 0_V - 0| by sym seminorm_zero K V m vl q i) (refl 1) (fzero_lt_one K)))) ;
+
+# Lemma 3.19 of the notes
+Schema minkowski_continuous (U : Sets (el V)) (o : (familyOpens K V m I p) U) (z : U 0_V) (cv : IsConvex K V m U) (ab : IsAbsorbing K V m U) (bal : IsBalanced K V m U) (rf : ReachesFurther K V m U) (g : SizeOn K V m) (mk : IsMinkowski K V m U g) : IsContinuousFunctional K V m I p g :=
+  (below_seminorm_continuous K V m vl I p f g (minkowski_seminorm K V m vl U cv ab g mk bal) (seminorm_below_sum K V m vl I p f g (minkowski_seminorm K V m vl U cv ab g mk bal)
+    (ball_within K V m vl I p f U (seminormBall K V m g 0_V 1) 0_V (fn (x : el V) (h : U x) => flt_eq K (g x) (g (x -_V 0_V)) 1 1 (at_zero K V m vl I p f g x) (refl 1) (inside_below_one K V m vl U cv ab g mk rf x h)) ((o 0_V) z)))) ;
+
+End ;
+
+# ---- two families ----
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) (J : (LargeType 0)) (r : (Pi (j : J) -> SizeOn K V m)) (hr : IsSeminormFamily K V m J r) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+# Each set that is open for the family r is open for the family p.
+# Example: p i x = |xi| on R^2 for i = 1, 2, and r the family with the one member |x1|.
+# Counterexample: the same families exchanged.
+abbrevFm IsCoarser := (Forall (W : Sets (el V)) (o : (familyOpens K V m J r) W) -> (familyOpens K V m I p) W) ;
+Schema zero_below_sum : IsBelowSum K V m I p (zeroSize K V m) := (below_sum_by K V m vl I p f (zeroSize K V m) (zeroSize K V m) (finite_sum_zero K V m I p) 0 (fle_refl K 0) (fn (x : el V) => fle_of_eq K (|0|) (0 * 0) (calc |0| = 0 by fabs_zero K = 0 * 0 by algebra))) ;
+Schema add_below_value (a b C D u v : Scalar) (C0 : 0 <= C) (D0 : 0 <= D) (u0 : 0 <= u) (v0 : 0 <= v) (h : |a| <= C * u) (k : |b| <= D * v) : |a + b| <= (C + D) * (u + v) :=
+  (fle_trans K (|a + b|) (|a| + |b|) ((C + D) * (u + v)) (fabs_triangle K a b) (fle_trans K (|a| + |b|) (C * u + D * v) ((C + D) * (u + v)) (fle_add_both K (|a|) (C * u) (|b|) (D * v) h k)
+    (fle_eq K (C * u + D * v) (C * u + D * v) (C * u + D * v + (C * v + D * u)) ((C + D) * (u + v)) (refl (C * u + D * v)) (calc C * u + D * v + (C * v + D * u) = (C + D) * (u + v) by algebra)
+      (fle_add_nonneg K (C * u + D * v) (C * v + D * u) (fadd_nonneg K (C * v) (D * u) (fmul_nonneg K C v C0 v0) (fmul_nonneg K D u D0 u0)))))) ;
+Schema add_below_sum (q q' : SizeOn K V m) (a : IsBelowSum K V m I p q) (b : IsBelowSum K V m I p q') : IsBelowSum K V m I p (sumSize K V m q q') :=
+  (exists_elim (s. g. (exists_elim (C. j. (exists_elim (s'. g'. (exists_elim (D. j'. (below_sum_by K V m vl I p f (sumSize K V m q q') (sumSize K V m s s') (finite_sum_add K V m I p s s' (fst g) (fst g')) (C + D) (fadd_nonneg K C D (fst j) (fst j'))
+    (fn (x : el V) => add_below_value K V m vl I p f J r hr (q x) (q' x) C D (s x) (s' x) (fst j) (fst j') (seminorm_nonneg K V m vl s (finite_sum_seminorm K V m vl I p f s (fst g)) x) (seminorm_nonneg K V m vl s' (finite_sum_seminorm K V m vl I p f s' (fst g')) x) ((snd j) x) ((snd j') x))))
+    (snd g'))) b)) (snd g))) a) ;
+# Corollary 3.10 of the notes
+Schema coarser_from_below (b : (Forall (j : J) -> IsBelowSum K V m I p (r j))) : IsCoarser K V m vl I p f J r hr :=
+  (fn (W : Sets (el V)) (o : (familyOpens K V m J r) W) (c : el V) (w : W c) => (exists_elim (q. g. (exists_elim (e. j. (ball_within K V m vl I p f (seminormBall K V m q c e) W c (snd j)
+      (below_sum_ball K V m vl I p f q ((fst g) (fn (s : SizeOn K V m) => IsBelowSum K V m I p s) (zero_below_sum K V m vl I p f J r hr) b (fn (s s' : SizeOn K V m) (a : IsBelowSum K V m I p s) (a' : IsBelowSum K V m I p s') => add_below_sum K V m vl I p f J r hr s s' a a')) c e (fst j)))) (snd g))) ((o c) w))) ;
+Schema below_from_coarser (c : IsCoarser K V m vl I p f J r hr) (j : J) : IsBelowSum K V m I p (r j) :=
+  (seminorm_below_sum K V m vl I p f (r j) (hr j) (((c (seminormBall K V m (r j) 0_V 1)) (seminorm_ball_open K V m vl J r hr (r j) (finite_sum_one K V m J r j) 0_V 1)) 0_V (seminorm_ball_center K V m vl (r j) (hr j) 0_V 1 (fzero_lt_one K)))) ;
+
+End ;
+
+# ---- linear maps ----
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (x : el V') -> el V')) (vl' : VectorSpaceLaws K V' (c. x. m' c x)) (J : (LargeType 0)) (r : (Pi (j : J) -> SizeOn K V' m')) (hr : IsSeminormFamily K V' m' J r) (T : (Pi (x : el V) -> el V')) (l : (Both (Forall (x y : el V) -> Id (el V') (T (gadd V x y)) (gadd V' (T x) (T y))) (Forall (c : rel (ring K)) (x : el V) -> Id (el V') (T (m c x)) (m' c (T x))))) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+# The functions x -> r j (T x) on V.
+# Example: T (x1, x2) = x1 from R^2 to R and the one seminorm |y| on R: |x1|.
+abbrevTerm pulledFamily : (Pi (j : J) -> SizeOn K V m) := (fn (j : J) (x : el V) => (r j) (T x)) ;
+
+# The set T^(-1)(W) of the x with T x in W is open for each open W.
+# Example: T (x1, x2) = x1 on R^2 with the seminorms |x1| and |x2|, and |y| on R.
+# Counterexample: the same T, where the family on R^2 has only |x2|.
+abbrevFm IsFamilyContinuousMap := (Forall (W : Sets (el V')) (o : (familyOpens K V' m' J r) W) -> (familyOpens K V m I p) (fn (x : el V) => W (T x))) ;
+
+Schema pulled_seminorm (q : SizeOn K V' m') (s : IsSeminorm K V' m' q) : IsSeminorm K V m (fn (x : el V) => q (T x)) :=
+  (both (NormOfSum K V (x. q (T x))) (NormOfMultiple K V (c. x. m c x) (x. q (T x)))
+    (fn (x y : el V) => fle_eq K (q (gadd V' (T x) (T y))) (q (T (gadd V x y))) (q (T x) + q (T y)) (q (T x) + q (T y)) (eq_map (el V') Scalar (z. q z) (gadd V' (T x) (T y)) (T (gadd V x y)) (eq_sym (el V') (T (gadd V x y)) (gadd V' (T x) (T y)) (((fst l) x) y))) (refl (q (T x) + q (T y))) (((fst s) (T x)) (T y)))
+    (fn (c : Scalar) (x : el V) => eq_trans Scalar (q (T (m c x))) (q (m' c (T x))) (|c| * q (T x)) (eq_map (el V') Scalar (z. q z) (T (m c x)) (m' c (T x)) (((snd l) c) x)) (((snd s) c) (T x)))) ;
+Schema pulled_family : IsSeminormFamily K V m J (pulledFamily K V m vl I p f V' m' vl' J r hr T l) := (fn (j : J) => pulled_seminorm K V m vl I p f V' m' vl' J r hr T l (r j) (hr j)) ;
+Schema pulled_difference (q : SizeOn K V' m') (x y : el V) : q (T (x -_V y)) = q (gadd V' (T x) (gneg V' (T y))) :=
+  (eq_map (el V') Scalar (z. q z) (T (x -_V y)) (gadd V' (T x) (gneg V' (T y))) (group_hom_sub V V' (x. T x) (x. y. (((fst l) x) y)) x y)) ;
+
+# (iv) <=> (i) of Proposition 3.14 of the notes
+Schema map_below (c : IsFamilyContinuousMap K V m vl I p f V' m' vl' J r hr T l) (j : J) : IsBelowSum K V m I p ((pulledFamily K V m vl I p f V' m' vl' J r hr T l) j) :=
+  (seminorm_below_sum K V m vl I p f ((pulledFamily K V m vl I p f V' m' vl' J r hr T l) j) ((pulled_family K V m vl I p f V' m' vl' J r hr T l) j)
+    (ball_within K V m vl I p f (fn (x : el V) => (seminormBall K V' m' (r j) (T 0_V) 1) (T x)) (seminormBall K V m ((pulledFamily K V m vl I p f V' m' vl' J r hr T l) j) 0_V 1) 0_V
+      (fn (x : el V) (k : (seminormBall K V' m' (r j) (T 0_V) 1) (T x)) => flt_eq K ((r j) (gadd V' (T x) (gneg V' (T 0_V)))) ((r j) (T (x -_V 0_V))) 1 1 (eq_sym Scalar ((r j) (T (x -_V 0_V))) ((r j) (gadd V' (T x) (gneg V' (T 0_V)))) (pulled_difference K V m vl I p f V' m' vl' J r hr T l (r j) x 0_V)) (refl 1) k)
+      (((c (seminormBall K V' m' (r j) (T 0_V) 1)) (seminorm_ball_open K V' m' vl' J r hr (r j) (finite_sum_one K V' m' J r j) (T 0_V) 1)) 0_V (seminorm_ball_center K V' m' vl' (r j) (hr j) (T 0_V) 1 (fzero_lt_one K))))) ;
+# q (T x) is a finite sum of the pulled family for each finite sum q of the family r
+Schema pulled_sum (q : SizeOn K V' m') (g : IsFiniteSum K V' m' J r q) : IsFiniteSum K V m J (pulledFamily K V m vl I p f V' m' vl' J r hr T l) (fn (x : el V) => q (T x)) :=
+  (g (fn (s : SizeOn K V' m') => IsFiniteSum K V m J (pulledFamily K V m vl I p f V' m' vl' J r hr T l) (fn (x : el V) => s (T x))) (finite_sum_zero K V m J (pulledFamily K V m vl I p f V' m' vl' J r hr T l)) (fn (j : J) => finite_sum_one K V m J (pulledFamily K V m vl I p f V' m' vl' J r hr T l) j)
+    (fn (s s' : SizeOn K V' m') (a : IsFiniteSum K V m J (pulledFamily K V m vl I p f V' m' vl' J r hr T l) (fn (x : el V) => s (T x))) (b : IsFiniteSum K V m J (pulledFamily K V m vl I p f V' m' vl' J r hr T l) (fn (x : el V) => s' (T x))) =>
+      finite_sum_add K V m J (pulledFamily K V m vl I p f V' m' vl' J r hr T l) (fn (x : el V) => s (T x)) (fn (x : el V) => s' (T x)) a b)) ;
+Schema preimage_pulled_open (W : Sets (el V')) (o : (familyOpens K V' m' J r) W) : (familyOpens K V m J (pulledFamily K V m vl I p f V' m' vl' J r hr T l)) (fn (x : el V) => W (T x)) :=
+  (fn (c : el V) (w : W (T c)) => (exists_elim (q. g. (exists_elim (e. j. (has_seminorm_ball K V m J (pulledFamily K V m vl I p f V' m' vl' J r hr T l) (fn (x : el V) => W (T x)) c (fn (x : el V) => q (T x)) (pulled_sum K V m vl I p f V' m' vl' J r hr T l q (fst g)) e (fst j)
+    (fn (x : el V) (k : q (T (x -_V c)) < e) => ((snd j) (T x)) (flt_eq K (q (T (x -_V c))) (q (gadd V' (T x) (gneg V' (T c)))) e e (pulled_difference K V m vl I p f V' m' vl' J r hr T l q x c) (refl e) k)))) (snd g))) ((o (T c)) w))) ;
+Schema map_continuous (b : (Forall (j : J) -> IsBelowSum K V m I p ((pulledFamily K V m vl I p f V' m' vl' J r hr T l) j))) : IsFamilyContinuousMap K V m vl I p f V' m' vl' J r hr T l :=
+  (fn (W : Sets (el V')) (o : (familyOpens K V' m' J r) W) => ((coarser_from_below K V m vl I p f J (pulledFamily K V m vl I p f V' m' vl' J r hr T l) (pulled_family K V m vl I p f V' m' vl' J r hr T l) b) (fn (x : el V) => W (T x))) (preimage_pulled_open K V m vl I p f V' m' vl' J r hr T l W o)) ;
+
+End ;

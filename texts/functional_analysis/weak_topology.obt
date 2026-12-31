@@ -1,0 +1,112 @@
+# texts/functional_analysis/weak_topology.obt
+# The weak topology of a normed space E, as a locally convex space (seminorm_family.obt): its seminorms are |L x| for all bounded linear functionals L.
+#
+# How to read the names:
+#   BoundedMember         the type of the bounded linear functionals, each with the proof that it is one
+#   memberValue L x       L x for such a member
+#   weakOpens             the open sets of the weak topology
+#   normFamily            the family with the one seminorm |x|; its open sets are those of the norm
+# Proved:
+# - weak_open_is_norm_open: each weakly open set is open for the norm;
+# - weak_hausdorff: the weak topology has the Hausdorff property;
+# - weakly_continuous_bounded, bounded_weakly_continuous: a linear functional is continuous for the weak topology exactly if it is bounded;
+# - norm_family_opens, norm_opens_family: the locally convex topology of the one seminorm |x| is that of the norm, so normed spaces are an example.
+#
+# Premises: em (excluded middle), complete (the law of the supremum), zorn (the lemma of Zorn) and uc (unique choice) for weak_hausdorff.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Example 3.4 (vii) and (viii).
+use "functional_span.obt";
+use "functionals.obt";
+use "../analysis/norm_topology.obt";
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# The multiples of the vectors of E as a function of the number and the vector.
+# Example: 2 and (1, 3) in R^2 give (2, 6).
+abbrevTerm multipleOf : (Pi (c : Scalar) (x : Vec E) -> Vec E) := (fn (c : Scalar) (x : Vec E) => c \Scaling_E x) ;
+
+# The bounded linear functionals on E, each with the proof that |L x| <= C |x| for some number C.
+# Example: x1 + 2 x2 on R^2, with C = 2 for the norm |x1| + |x2|.
+abbrevTerm BoundedMember : Large := (Sigma (L : Functional K E) * (Exists (C : Scalar) * BoundedFunctional K E L C)) ;
+
+# The value L x of the member L at x.
+# Example: 5 for L x = x1 + 2 x2 and x = (1, 2).
+abbrevTerm memberValue : (Pi (L : BoundedMember K E) -> SizeOn K (vecs E) (multipleOf K E)) := (fn (L : BoundedMember K E) => fst L) ;
+Schema member_linear (L : BoundedMember K E) : IsLinearFunctional K (vecs E) (c. x. ((multipleOf K E) c) x) ((memberValue K E) L) :=
+  (exists_elim (C. b. (fst b)) (snd L)) ;
+
+# The open sets of the weak topology.
+# Example: E = R^2: the usual open sets of the plane.
+abbrevTerm weakOpens : Sets (Sets (Vec E)) := familyOpens K (vecs E) (multipleOf K E) (BoundedMember K E) (absFamily K (vecs E) (multipleOf K E) (BoundedMember K E) (memberValue K E)) ;
+
+# The family with the one member |x|.
+# Example: E = R^2 with |x1| + |x2|.
+abbrevTerm normFamily : (Pi (o : OnePoint) -> SizeOn K (vecs E) (multipleOf K E)) := (fn (o : OnePoint) (x : Vec E) => |x|_E) ;
+
+Schema norm_seminorm : IsSeminorm K (vecs E) (multipleOf K E) (fn (x : Vec E) => |x|_E) :=
+  (both (NormOfSum K (vecs E) (x. |x|_E)) (NormOfMultiple K (vecs E) (c. x. ((multipleOf K E) c) x) (x. |x|_E)) (fst (snd (norm_laws E))) (fst (snd (snd (norm_laws E))))) ;
+
+# ---- a topology of seminorms that are below multiples of the norm ----
+
+# q x <= C |x| for some number C >= 0.
+# Example: q x = 3 |x1| on R^2 with |x| = |x1| + |x2|, C = 3.
+# Counterexample: on the sequences with finitely many entries ≠ 0 and |x| their largest absolute value, q x = |x1| + |x2| + ... .
+abbrevFm IsBelowNorm (q : SizeOn K (vecs E) (multipleOf K E)) := (Exists (C : Scalar) * Both (0 <= C) (Forall (x : Vec E) -> q x <= C * |x|_E)) ;
+Schema below_norm_intro (q : SizeOn K (vecs E) (multipleOf K E)) (C : Scalar) (C0 : 0 <= C) (h : (Forall (x : Vec E) -> q x <= C * |x|_E)) : IsBelowNorm K E q :=
+  (exists_intro (C. Both (0 <= C) (Forall (x : Vec E) -> q x <= C * |x|_E)) C (both (0 <= C) (Forall (x : Vec E) -> q x <= C * |x|_E) C0 h)) ;
+Schema below_norm_add (q r : SizeOn K (vecs E) (multipleOf K E)) (a : IsBelowNorm K E q) (b : IsBelowNorm K E r) : IsBelowNorm K E (sumSize K (vecs E) (multipleOf K E) q r) :=
+  (exists_elim (C. i. (exists_elim (D. j. (below_norm_intro K E (sumSize K (vecs E) (multipleOf K E) q r) (C + D) (fadd_nonneg K C D (fst i) (fst j))
+    (fn (x : Vec E) => fle_eq K (q x + r x) (q x + r x) (C * |x|_E + D * |x|_E) ((C + D) * |x|_E) (refl (q x + r x)) (calc C * |x|_E + D * |x|_E = (C + D) * |x|_E by algebra)
+      (fle_add_both K (q x) (C * |x|_E) (r x) (D * |x|_E) ((snd i) x) ((snd j) x))))) b)) a) ;
+Schema sums_below_norm (I : Large) (p : (Pi (i : I) -> SizeOn K (vecs E) (multipleOf K E))) (h : (Forall (i : I) -> IsBelowNorm K E (p i))) (q : SizeOn K (vecs E) (multipleOf K E)) (g : IsFiniteSum K (vecs E) (multipleOf K E) I p q) : IsBelowNorm K E q :=
+  (g (fn (r : SizeOn K (vecs E) (multipleOf K E)) => IsBelowNorm K E r)
+    (below_norm_intro K E (zeroSize K (vecs E) (multipleOf K E)) 0 (fle_refl K 0) (fn (x : Vec E) => fle_of_eq K 0 (0 * |x|_E) (calc 0 = 0 * |x|_E by algebra))) h
+    (fn (r r' : SizeOn K (vecs E) (multipleOf K E)) (a : IsBelowNorm K E r) (b : IsBelowNorm K E r') => below_norm_add K E r r' a b)) ;
+Schema opens_below_norm (I : Large) (p : (Pi (i : I) -> SizeOn K (vecs E) (multipleOf K E))) (h : (Forall (i : I) -> IsBelowNorm K E (p i))) (W : Sets (Vec E)) (o : (familyOpens K (vecs E) (multipleOf K E) I p) W) : (normOpens K E) W :=
+  (fn (c : Vec E) (w : W c) => (exists_elim (q. i. (exists_elim (e. j. (exists_elim (C. n. (exists_elim (t. k.
+    (has_norm_ball K E W c t (fst k) (fn (x : Vec E) (b : |x -_E c|_E < t) => ((snd j) x) (fle_lt_trans K (q (x -_E c)) (half * e) e
+      (fle_trans K (q (x -_E c)) (C * |x -_E c|_E) (half * e) ((snd n) (x -_E c)) (fle_trans K (C * |x -_E c|_E) (C * t) (half * e) (fmul_le K (|x -_E c|_E) t C (fst n) (fst b)) (snd k))) (fhalf_less K e (fst j))))))
+    (short_enough K C (fst n) (half * e) (fhalf_of_pos K e (fst j))))) (sums_below_norm K E I p h q (fst i)))) (snd i))) ((o c) w))) ;
+
+# ---- the weak topology ----
+
+Schema member_below_norm (L : BoundedMember K E) : IsBelowNorm K E ((absFamily K (vecs E) (multipleOf K E) (BoundedMember K E) (memberValue K E)) L) :=
+  (exists_elim (C. b. (below_norm_intro K E ((absFamily K (vecs E) (multipleOf K E) (BoundedMember K E) (memberValue K E)) L) (|C|) (fabs_nonneg K C) (fn (x : Vec E) => fle_trans K (|(fst L) x|) (C * |x|_E) (|C| * |x|_E) ((snd b) x) (fmul_le_right K C (|C|) (|x|_E) (norm_nonneg K E x) (fle_abs K C))))) (snd L)) ;
+Schema weak_open_is_norm_open (W : Sets (Vec E)) (o : (weakOpens K E) W) : (normOpens K E) W :=
+  opens_below_norm K E (BoundedMember K E) (absFamily K (vecs E) (multipleOf K E) (BoundedMember K E) (memberValue K E)) (fn (L : BoundedMember K E) => member_below_norm K E L) W o ;
+
+Schema bounded_from_below (L q : SizeOn K (vecs E) (multipleOf K E)) (l : IsLinearFunctional K (vecs E) (c. x. ((multipleOf K E) c) x) L) (C : Scalar) (C0 : 0 <= C) (b : (Forall (x : Vec E) -> |L x| <= C * q x)) (h : IsBelowNorm K E q) : (Exists (C : Scalar) * BoundedFunctional K E L C) :=
+  (exists_elim (D. i. (exists_intro (C. BoundedFunctional K E L C) (C * D) (both (IsLinear K E (fieldNormed K) L) (BoundedBy K E (fieldNormed K) L (C * D)) l
+    (fn (x : Vec E) => fle_trans K (|L x|) (C * q x) (C * D * |x|_E) (b x)
+      (fle_eq K (C * q x) (C * q x) (C * (D * |x|_E)) (C * D * |x|_E) (refl (C * q x)) (calc C * (D * |x|_E) = C * D * |x|_E by algebra) (fmul_le K (q x) (D * |x|_E) C C0 ((snd i) x))))))) h) ;
+Schema weakly_continuous_bounded (L : SizeOn K (vecs E) (multipleOf K E)) (l : IsLinearFunctional K (vecs E) (c. x. ((multipleOf K E) c) x) L) (c : IsContinuousFunctional K (vecs E) (multipleOf K E) (BoundedMember K E) (absFamily K (vecs E) (multipleOf K E) (BoundedMember K E) (memberValue K E)) L) : (Exists (C : Scalar) * BoundedFunctional K E L C) :=
+  (exists_elim (q. i. (exists_elim (C. j. (bounded_from_below K E L q l C (fst j) (snd j) (sums_below_norm K E (BoundedMember K E) (absFamily K (vecs E) (multipleOf K E) (BoundedMember K E) (memberValue K E)) (fn (L : BoundedMember K E) => member_below_norm K E L) q (fst i)))) (snd i)))
+    (continuous_below_sum K (vecs E) (multipleOf K E) (fst (norm_laws E)) (BoundedMember K E) (absFamily K (vecs E) (multipleOf K E) (BoundedMember K E) (memberValue K E)) (abs_family K (vecs E) (multipleOf K E) (fst (norm_laws E)) (BoundedMember K E) (memberValue K E) (fn (L : BoundedMember K E) => member_linear K E L)) L l c)) ;
+Schema bounded_weakly_continuous (L : BoundedMember K E) : IsContinuousFunctional K (vecs E) (multipleOf K E) (BoundedMember K E) (absFamily K (vecs E) (multipleOf K E) (BoundedMember K E) (memberValue K E)) (fst L) :=
+  (below_sum_continuous K (vecs E) (multipleOf K E) (fst (norm_laws E)) (BoundedMember K E) (absFamily K (vecs E) (multipleOf K E) (BoundedMember K E) (memberValue K E)) (abs_family K (vecs E) (multipleOf K E) (fst (norm_laws E)) (BoundedMember K E) (memberValue K E) (fn (L : BoundedMember K E) => member_linear K E L)) (fst L) (member_linear K E L)
+    (snd (member_linear_below K (vecs E) (multipleOf K E) (fst (norm_laws E)) (BoundedMember K E) (memberValue K E) (fn (L : BoundedMember K E) => member_linear K E L) L))) ;
+
+# ---- the topology of the norm ----
+
+Schema norm_family_opens (W : Sets (Vec E)) (o : (familyOpens K (vecs E) (multipleOf K E) OnePoint (normFamily K E)) W) : (normOpens K E) W :=
+  (opens_below_norm K E OnePoint (normFamily K E) (fn (o : OnePoint) => below_norm_intro K E ((normFamily K E) o) 1 (fst (fzero_lt_one K)) (fn (x : Vec E) => fle_of_eq K (|x|_E) (1 * |x|_E) (calc |x|_E = 1 * |x|_E by algebra))) W o) ;
+Schema norm_opens_family (W : Sets (Vec E)) (o : (normOpens K E) W) : (familyOpens K (vecs E) (multipleOf K E) OnePoint (normFamily K E)) W :=
+  (fn (c : Vec E) (w : W c) => (exists_elim (e. j. (has_seminorm_ball K (vecs E) (multipleOf K E) OnePoint (normFamily K E) W c ((normFamily K E) (nil False)) (finite_sum_one K (vecs E) (multipleOf K E) OnePoint (normFamily K E) (nil False)) e (fst j) (snd j))) ((o c) w))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema weak_separating (complete : SupremumLaw K) (E : NormedSpace K) (zorn : ZornLaw (GraphOn K (vecs E))) (uc : UniqueChoice (Vec E) Scalar)
+    : IsSeparatingFamily K (vecs E) (multipleOf K E) (fst (norm_laws E)) (BoundedMember K E) (absFamily K (vecs E) (multipleOf K E) (BoundedMember K E) (memberValue K E)) (abs_family K (vecs E) (multipleOf K E) (fst (norm_laws E)) (BoundedMember K E) (memberValue K E) (fn (L : BoundedMember K E) => member_linear K E L)) :=
+  (fn (x : Vec E) (z : (Forall (L : BoundedMember K E) -> |(fst L) x| = 0)) => (by_contradiction em (x =_E 0_E) (n. (exists_elim
+    (L. j. ((snd j) (eq_trans Scalar (L x) 0 (L 0_E)
+      (fabs_definite K (L x) (z (pair (L. (Exists (C : Scalar) * BoundedFunctional K E L C)) L (exists_intro (C. BoundedFunctional K E L C) 1 (fst j)))))
+      (eq_sym Scalar (L 0_E) 0 (group_hom_zero (vecs E) Group (x. L x) (x. y. (((fst (fst (fst j))) x) y))))))) 
+    (functionals_separate_points em K complete E zorn uc x 0_E n))))) ;
+Schema weak_hausdorff (complete : SupremumLaw K) (E : NormedSpace K) (zorn : ZornLaw (GraphOn K (vecs E))) (uc : UniqueChoice (Vec E) Scalar)
+    : Hausdorff (familySpace K (vecs E) (multipleOf K E) (fst (norm_laws E)) (BoundedMember K E) (absFamily K (vecs E) (multipleOf K E) (BoundedMember K E) (memberValue K E)) (abs_family K (vecs E) (multipleOf K E) (fst (norm_laws E)) (BoundedMember K E) (memberValue K E) (fn (L : BoundedMember K E) => member_linear K E L))) :=
+  (family_hausdorff K (vecs E) (multipleOf K E) (fst (norm_laws E)) (BoundedMember K E) (absFamily K (vecs E) (multipleOf K E) (BoundedMember K E) (memberValue K E)) (abs_family K (vecs E) (multipleOf K E) (fst (norm_laws E)) (BoundedMember K E) (memberValue K E) (fn (L : BoundedMember K E) => member_linear K E L)) em (weak_separating em K complete E zorn uc)) ;
+
+End ;

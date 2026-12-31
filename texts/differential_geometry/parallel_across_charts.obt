@@ -24,11 +24,25 @@ use "../common/choice_on_set.obt";
 Section (K : OrderedField) ;
 open normed_signs K ;
 
+# The curve is in the domain of the chart i at all times from s to t. D i u says that it is there at the time u.
+# Example: The circle, passed as (cos u, sin u), and the chart by the angle without the point (1, 0): from u = 1 to u = 6.
+# Counterexample: The same chart from u = 1 to u = 7: at u = 2 pi the curve is at (1, 0).
 abbrevFm CoversTimes (I : type) (D : (Pi (i : I) (u : Scalar) -> prop)) (i : I) (s t : Scalar) :=
   (Forall (u : Scalar) (l : s <= u) (l' : u <= t) -> (D i) u) ;
+
+# The values w(i), one for each chart i, are the coordinates of one tangent vector at the time u: w(j) = L i j u (w(i)) for the charts i and j that
+# contain the point. L i j u is the derivative of the change from i to j at the point of the curve.
+# Example: The curve e^u in the positive numbers with the charts t and log t, where L from t to log t is v to e^(-u) v: w is 1 and e^(-u).
+# Counterexample: w = 1 in both charts at u = 1.
 abbrevFm VectorAt (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop))
     (L : (Pi (i j : I) -> TimeMaps K E)) (u : Scalar) (w : (Pi (i : I) -> Vec E)) :=
   (Forall (i j : I) (h : (D i) u) (h' : (D j) u) -> w j =_E (((L i) j) u) (w i)) ;
+
+# X is a parallel field along the curve from the time s to t: X(u) has the coordinates of one tangent vector at each time u, and on each piece of time
+# in one chart i it solves the equation V' = A i V of this chart.
+# Example: The curve e^u in the positive numbers with the usual metric: X is 1 in the chart t and e^(-u) in the chart log t, where the equation is V' =
+# -V.
+# Counterexample: X = the velocity e^u in the chart t: its derivative there is not 0.
 abbrevFm ParallelOn (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop))
     (A : (Pi (i : I) -> TimeMaps K E)) (L : (Pi (i j : I) -> TimeMaps K E)) (s t : Scalar)
     (X : (Pi (u : Scalar) (i : I) -> Vec E)) :=
@@ -36,22 +50,45 @@ abbrevFm ParallelOn (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar)
     (Forall (u : Scalar) (l : s <= u) (l' : u <= t) -> VectorAt K E I D L u (X u))
     (Forall (p q : Scalar) (l : s <= p) (m : p <= q) (r : q <= t) (i : I) (c : CoversTimes K I D i p q) ->
       Transports K E (A i) p q ((X p) i) ((X q) i))) ;
+
+# Around each time u from a to b there is one chart that contains the curve at all times between a and b that are near u.
+# Example: The curve (cos u, sin u) with two charts of the circle by the angle, without (1, 0) and without (-1, 0).
+# Counterexample: The same curve from 0 to 7 with the first chart only: it leaves the chart at 2 pi.
 abbrevFm ChartsNear (I : type) (D : (Pi (i : I) (u : Scalar) -> prop)) (a b : Scalar) :=
   (Forall (u : Scalar) (l : a <= u) (l' : u <= b) ->
     (Exists (i : I) (d : Scalar) *
       Both (0 < d) (Forall (t : Scalar) (n : |t - u| < d) (m : a <= t) (m' : t <= b) -> (D i) t))) ;
+
+# On each piece of time between a and b on which the curve is in the chart i, the maps A i of the equation of this chart have bounds M and N
+# (TameBetween): M for their size, and N for their change in time.
+# Example: A i u = the map w to -w: M = 1 and N = 0.
+# Counterexample: A i u w = w/u on the times from 0 to 1.
 abbrevFm TamePieces (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop))
     (A : (Pi (i : I) -> TimeMaps K E)) (a b : Scalar) :=
   (Forall (i : I) (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b) (c : CoversTimes K I D i s t) ->
     (Exists (M N : Scalar) * TameBetween K E (A i) s t M N)) ;
+
+# The changes of charts L i j carry solutions to solutions: if the equation of the chart i transports x at the time s to y at the time t, the equation
+# of j transports L i j s x to L i j t y, on each piece of time in both charts.
+# Example: The curve e^u in the positive numbers with the charts t (equation V' = 0) and log t (V' = -V): 1 to 1 becomes e^(-s) to e^(-t).
+# Counterexample: The same changes with the equation V' = 0 in both charts.
 abbrevFm ChangesKeepTransport (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop))
     (A : (Pi (i : I) -> TimeMaps K E)) (L : (Pi (i j : I) -> TimeMaps K E)) (a b : Scalar) :=
   (Forall (i j : I) (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b) (c : CoversTimes K I D i s t) (c' : CoversTimes K I D j s t) (x y : Vec E) (h : Transports K E (A i) s t x y) ->
     Transports K E (A j) s t ((((L i) j) s) x) ((((L i) j) t) y)) ;
+
+# The change from the chart i to j and then to n is the change from i to n, at each time between a and b at which the curve is in all three. This is the
+# chain rule for changes of charts.
+# Example: The charts t, log t and 2 log t at the point e^u: e^(-u), then 2, is 2 e^(-u).
 abbrevFm ChangesCompose (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop))
     (L : (Pi (i j : I) -> TimeMaps K E)) (a b : Scalar) :=
   (Forall (u : Scalar) (l : a <= u) (l' : u <= b) (i j n : I) (h : (D i) u) (h' : (D j) u) (h'' : (D n) u) (x : Vec E) ->
     (((L j) n) u) ((((L i) j) u) x) =_E (((L i) n) u) x) ;
+
+# What the theorems of this file ask of the readings of a curve: there is a chart around each time (ChartsNear), the equations have bounds (TamePieces),
+# the changes of charts keep transport and compose.
+# Example: A smooth curve on a surface in R^3 between two times, with the Levi-Civita connection.
+# Counterexample: A curve that is not covered by the charts.
 abbrevFm CurveInCharts (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop))
     (A : (Pi (i : I) -> TimeMaps K E)) (L : (Pi (i j : I) -> TimeMaps K E)) (a b : Scalar) :=
   (Both
@@ -106,11 +143,17 @@ End ;
 Section (K : OrderedField) ;
 open normed_signs K ;
 
+# For each tangent vector w at the time s there is a parallel field X from s to t that starts with it: X(s) = w.
+# Example: For the curve e^u in the positive numbers with the usual metric: w with 1 in the chart t gives the field that is 1 in this chart.
 abbrevFm FieldFrom (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop))
     (A : (Pi (i : I) -> TimeMaps K E)) (L : (Pi (i j : I) -> TimeMaps K E)) (s t : Scalar) :=
   (Forall (w : (Pi (i : I) -> Vec E)) (h : VectorAt K E I D L s w) ->
     (Exists (X : (Pi (u : Scalar) (i : I) -> Vec E)) *
       Both (ParallelOn K E I D A L s t X) (Forall (i : I) (h : (D i) s) -> (X s) i =_E w i))) ;
+
+# y is what the chart j shows at the time u, if x at the time s is transported in the chart i: x is transported to some z by the equation of i, and y =
+# L i j u z.
+# Example: The curve e^u with the charts i = t and j = log t, and x = 1: z = 1 and y = e^(-u).
 abbrevFm SeenThrough (E : NormedSpace K) (I : type) (A : (Pi (i : I) -> TimeMaps K E))
     (L : (Pi (i j : I) -> TimeMaps K E)) (i : I) (s : Scalar) (x : Vec E) (u : Scalar) (j : I) (y : Vec E) :=
   (Exists (z : Vec E) * Both (Transports K E (A i) s u x z) (y =_E (((L i) j) u) z)) ;
@@ -165,6 +208,9 @@ Schema transports_same (E : NormedSpace K) (I : type) (A : (Pi (i : I) -> TimeMa
     : Transports K E (A i) p q x' y' :=
   (transport (Vec E) (z. Transports K E (A i) p q z y') x x' (eq_sym (Vec E) x' x e)
     (transport (Vec E) (z. Transports K E (A i) p q x z) y y' (eq_sym (Vec E) y' y f) h)) ;
+
+# Z is X up to the time m and Y after it, in each chart.
+# Example: X = 0, Y = u - m in one chart: Z is 0 up to m, and then grows with slope 1.
 abbrevFm IsGlued (E : NormedSpace K) (I : type) (m : Scalar) (X Y Z : (Pi (u : Scalar) (i : I) -> Vec E)) :=
   (Forall (u : Scalar) (i : I) ->
     Both (Forall (l : u <= m) -> (Z u) i =_E (X u) i) (Forall (l : Not (u <= m)) -> (Z u) i =_E (Y u) i)) ;
@@ -292,23 +338,25 @@ open normed_signs K ;
 
 # ---- the whole curve ----
 
+# s <= t, and the relation R s t holds if both times are between a and b.
+# Example: R s t = "the curve has a parallel field from s to t".
 abbrevFm WithinTimes (R(s : Scalar)(t : Scalar) : prop) (a b s t : Scalar) :=
   Both (s <= t) (Forall (l : a <= s) (l' : t <= b) -> R s t) ;
+
+# The relation R holds for all times s <= t between a and b for which the curve stays in one chart from s to t.
+# Example: R s t = "each vector at s starts a parallel field up to t": this is Case 1 in the proof of Proposition 2.5.4.
+# Counterexample: R s t = "the curve is in one fixed chart from s to t", if there are two charts and the curve leaves the fixed one.
 abbrevFm HoldsInCharts (I : type) (D : (Pi (i : I) (u : Scalar) -> prop)) (R(s : Scalar)(t : Scalar) : prop)
     (a b : Scalar) :=
   (Forall (i : I) (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b) (c : CoversTimes K I D i s t) ->
     R s t) ;
+
+# The relation R holds for the times r and t if it holds for r and s and for s and t, where r <= s <= t are between a and b.
+# Example: R s t = "each vector at s starts a parallel field up to t": two fields can be glued.
+# Counterexample: R s t = "t - s < 1".
 abbrevFm HoldsForJoined (R(s : Scalar)(t : Scalar) : prop) (a b : Scalar) :=
   (Forall (r s t : Scalar) (l : a <= r) (m : r <= s) (m' : s <= t) (l' : t <= b) (h : R r s) (h' : R s t) ->
     R r t) ;
-Schema between_near_above (u t d : Scalar) (h : |t - u| < d) (z : Scalar) (l : u <= z) (l' : z <= t) : |z - u| < d :=
-  (fle_lt_trans K (|z - u|) (|t + (-u)|) d
-    (fle_eq K (z - u) (|z - u|) (t + (-u)) (|t + (-u)|)
-      (eq_sym Scalar (|z - u|) (z - u) (fabs_of_nonneg K (z - u) (fsub_nonneg K u z l)))
-      (eq_sym Scalar (|t + (-u)|) (t + (-u))
-        (fabs_of_nonneg K (t + (-u)) (fsub_nonneg K u t (fle_trans K u z t l l'))))
-      (fle_add K z t (-u) l'))
-    h) ;
 
 End ;
 
@@ -338,7 +386,7 @@ Schema holds_near (I : type) (D : (Pi (i : I) (u : Scalar) -> prop)) (R(s : Scal
                         (fn (o : a <= u) (o' : t <= b) =>
                           (((((((h i) u) t) o) m) o')
                             (fn (z : Scalar) (j : u <= z) (j' : z <= t) =>
-                              (((((snd g) z) (between_near_above K u t d near z j j'))
+                              (((((snd g) z) (between_near K u t d near z j j'))
                                  (fle_trans K a u z l j))
                                 (fle_trans K z t b j' o')))))))
                     (fn (m : t <= u) =>
@@ -405,6 +453,9 @@ End ;
 Section (K : OrderedField) ;
 open normed_signs K ;
 
+# The fields X and Y have the same coordinates at the time u, in each chart that contains the curve then.
+# Example: X = u and Y = u^2 in one chart: they agree at u = 0 and at u = 1.
+# Counterexample: The same fields at u = 2.
 abbrevFm AgreeAt (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop))
     (X Y : (Pi (u : Scalar) (i : I) -> Vec E)) (u : Scalar) :=
   (Forall (i : I) (d : (D i) u) -> (X u) i =_E (Y u) i) ;
@@ -464,7 +515,10 @@ open normed_signs K ;
 
 # ---- Proposition 2.5.6 (a) along the whole curve ----
 
-# g i u is the metric at the time u in the chart i. It does not depend on the chart, and in one chart transport keeps it (parallel_isometry)
+# g i u is the metric at the time u in the chart i, for the times from a to b: it gives the same number in all charts, and transport in one chart keeps
+# it.
+# Example: The curve e^u in the positive numbers with the usual metric: v w in the chart t, and e^(2u) v w in the chart log t.
+# Counterexample: v w in both charts.
 abbrevFm MetricInCharts (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop))
     (A : (Pi (i : I) -> TimeMaps K E)) (L : (Pi (i j : I) -> TimeMaps K E)) (a b : Scalar)
     (g : (Pi (i : I) (u : Scalar) (v w : Vec E) -> Scalar)) :=
@@ -473,6 +527,10 @@ abbrevFm MetricInCharts (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Sca
       (((g j) u) ((((L i) j) u) v)) ((((L i) j) u) w) = (((g i) u) v) w)
     (Forall (i : I) (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b) (c : CoversTimes K I D i s t) (v v' w w' : Vec E) (h : Transports K E (A i) s t v v') (h' : Transports K E (A i) s t w w') ->
       (((g i) t) v') w' = (((g i) s) v) w)) ;
+
+# The number g(X, Y) at the time t is the one at the time s, whatever charts are used.
+# Example: Two parallel fields along a curve with the Levi-Civita connection: their lengths and their angle do not change.
+# Counterexample: X = Y = u in one chart with the metric v w: it is u^2.
 abbrevFm SameMetric (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop))
     (g : (Pi (i : I) (u : Scalar) (v w : Vec E) -> Scalar)) (X Y : (Pi (u : Scalar) (i : I) -> Vec E))
     (s t : Scalar) :=

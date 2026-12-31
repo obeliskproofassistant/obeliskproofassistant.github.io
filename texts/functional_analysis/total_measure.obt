@@ -1,0 +1,81 @@
+# texts/functional_analysis/total_measure.obt
+# When the function 1 is integrable for the sum of countably many integrals, that is, when the measure of all pairs (n, x) is finite; and how to reach this.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the choice of the lengths of the vectors in the proof of Corollary 1.26.
+#
+# How to read the names (M(n) are integrals on X and I is their sum: stacked_integral.obt):
+#   smallFactor a q          a / (q + 1); for 0 <= a <= 1 and q = |y|^2 the vector smallFactor a q y has the square of the length at most a
+# Proved:
+# - one_is_integrable: if the sums of the numbers M(n)(1) are bounded, then the function 1 has an integral;
+# - half_power_sums: 1/2 + 1/4 + ... + 1/2^N <= 1.
+use "level_measurable.obt";
+use "spectral_integral.obt";
+use "unitary_extension.obt";
+use "half_powers.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: smallFactor (1/2) 4 = 1/10.
+abbrevTerm smallFactor (a q : Scalar) : Scalar := a * inv (q + 1) ;
+let later := (fn (n : Nat) => halfPower K (succ n)) ;
+Schema half_power_rest (N : Nat) : psum K later N + halfPower K N = 1 :=
+  (nat_rec (N. psum K later N + halfPower K N = 1) (gzero_left (additive Ring) 1) (N. h. eq_trans Scalar (psum K later N + half * halfPower K N + half * halfPower K N) (psum K later N + halfPower K N) 1 (two_halves_added K (psum K later N) (halfPower K N)) h) N) ;
+Schema half_power_sums (N : Nat) : psum K later N <= 1 :=
+  (fle_eq K (psum K later N) (psum K later N) (psum K later N + halfPower K N) 1 (refl (psum K later N)) (half_power_rest K N) (fle_add_nonneg K (psum K later N) (halfPower K N) (fst (half_power_positive K N)))) ;
+Schema below_half_powers (u : (Pi (n : Nat) -> Scalar)) (h : (Forall (n : Nat) -> u n <= halfPower K (succ n))) (N : Nat) : psum K u N <= 1 := (fle_trans K (psum K u N) (psum K later N) 1 (psum_below K u later h N) (half_power_sums K N)) ;
+Schema times_below_one (a x : Scalar) (a0 : 0 <= a) (h : x <= 1) : a * x <= a := (fle_eq K (a * x) (a * x) (a * 1) a (refl (a * x)) (calc a * 1 = a by algebra) (fmul_le K x 1 a a0 h)) ;
+Section (q : Scalar) (q0 : 0 <= q) ;
+let r := (inv (q + 1)) ;
+Schema shifted_positive : 0 < q + 1 := (fadd_pos_right K q 1 q0 (fzero_lt_one K)) ;
+Schema inverse_times_shifted : r * (q + 1) = 1 := (finv_left K (q + 1) (fpos_ne_zero K (q + 1) (shifted_positive K q q0))) ;
+Schema shifted_inverse_positive : 0 < r := (finv_pos K (q + 1) (shifted_positive K q q0)) ;
+Schema shifted_inverse_times : r * q <= 1 := (fle_eq K (r * q) (r * q) (r * (q + 1)) 1 (refl (r * q)) (inverse_times_shifted K q q0) (fmul_le K q (q + 1) r (fst (shifted_inverse_positive K q q0)) (fle_add_nonneg K q 1 (fst (fzero_lt_one K))))) ;
+Schema shifted_inverse_small : r <= 1 := (fle_eq K (r * 1) r (r * (q + 1)) 1 (calc r * 1 = r by algebra) (inverse_times_shifted K q q0) (fmul_le K 1 (q + 1) r (fst (shifted_inverse_positive K q q0)) (fle_eq K 1 1 (1 + q) (q + 1) (refl 1) (calc 1 + q = q + 1 by algebra) (fle_add_nonneg K 1 q q0)))) ;
+Section (a : Scalar) (a0 : 0 < a) (a1 : a <= 1) ;
+Schema small_factor_positive : 0 < smallFactor K a q := (fmul_pos K a r a0 (shifted_inverse_positive K q q0)) ;
+Schema small_factor_square : smallFactor K a q * smallFactor K a q * q <= a :=
+  (fle_eq K (a * (a * (r * (r * q)))) (a * r * (a * r) * q) a a (calc a * (a * (r * (r * q))) = a * r * (a * r) * q by algebra) (refl a)
+    (times_below_one K a (a * (r * (r * q))) (fst a0) (fle_trans K (a * (r * (r * q))) a 1 (times_below_one K a (r * (r * q)) (fst a0) (fle_trans K (r * (r * q)) r 1 (times_below_one K r (r * q) (fst (shifted_inverse_positive K q q0)) (shifted_inverse_times K q q0)) (shifted_inverse_small K q q0))) a1))) ;
+End ;
+End ;
+# firstLevels N n is 0 or 1, and grows with N
+Schema first_levels_nonneg (N : Nat) : (Forall (n : Nat) -> 0 <= (firstLevels K N) n) :=
+  (nat_rec (N. (Forall (n : Nat) -> 0 <= (firstLevels K N) n)) (fn (n : Nat) => fle_refl K 0) (N. h. (fn (n : Nat) => nat_rec (n. 0 <= (firstLevels K (succ N)) n) (fst (fzero_lt_one K)) (j. k. h j) n)) N) ;
+Schema first_levels_below (N : Nat) : (Forall (n : Nat) -> (firstLevels K N) n <= 1) :=
+  (nat_rec (N. (Forall (n : Nat) -> (firstLevels K N) n <= 1)) (fn (n : Nat) => fst (fzero_lt_one K)) (N. h. (fn (n : Nat) => nat_rec (n. (firstLevels K (succ N)) n <= 1) (fle_refl K 1) (j. k. h j) n)) N) ;
+Schema first_levels_grow (N : Nat) : (Forall (n : Nat) -> (firstLevels K N) n <= (firstLevels K (succ N)) n) :=
+  (nat_rec (N. (Forall (n : Nat) -> (firstLevels K N) n <= (firstLevels K (succ N)) n)) (fn (n : Nat) => (first_levels_nonneg K (succ zero)) n) (N. h. (fn (n : Nat) => nat_rec (n. (firstLevels K (succ N)) n <= (firstLevels K (succ (succ N))) n) (fle_refl K 1) (j. k. h j) n)) N) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X)))) ;
+open normed_signs K ;
+# the limit of growing simple functions with bounded integrals is integrable
+Schema growing_simple_limit (F : (Pi (n : Nat) -> (NumFun K X))) (h : (Forall (n : Nat) -> L (F n))) (C : Scalar) (b : (Forall (n : Nat) -> I (F n) <= C)) (g : (Forall (x : X) (n : Nat) -> (F n) x <= (F (succ n)) x)) (f : (NumFun K X)) (l : (Forall (x : X) -> TendsTo K (fn (n : Nat) => (F n) x) (f x))) : IsIntegrable K X L I f :=
+  (exists_elim (G. t. exists_intro (J. IntegralIs K X L I f J) G (snd t)) (monotone_convergence em K complete X L I w cc F (fn (n : Nat) => I (F n)) (fn (n : Nat) => integral_is_simple em K complete X L I w (F n) (h n)) C b (fn (x : X) => False) (null_empty K X L I w) (fn (x : X) (t : Not False) (n : Nat) => g x n) f (fn (x : X) (t : Not False) => l x))) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (M : (Pi (n : Nat) -> (Pi (f : (NumFun K X)) -> (rel (ring K))))) (w : (Forall (n : Nat) -> IsSimpleIntegral K X L (M n)))
+  (I : (Pi (f : (NumFun K (Sigma (n : Nat) * X))) -> (rel (ring K)))) (i : IsStackedIntegral K X L M I) (h1 : L (fn (x : X) => rone (ring K))) ;
+open normed_signs K ;
+let Levels := (Sigma (n : Nat) * X) ;
+let Simple := (fn (f : (NumFun K Levels)) => IsStackedSimple K X L M f) ;
+let ones := (fn (x : X) => rone (ring K)) ;
+let F := (fn (N : Nat) => (fn (q : Levels) => (firstLevels K N) (fst q) * ones (snd q))) ;
+let mass := (fn (n : Nat) => (M n) ones) ;
+let first N := (first_levels_simple K X L M w I i ones h1 N) ;
+Schema level_mass_below (N n : Nat) : (M n) (levelOf K X L M (F N) n) <= mass n :=
+  (fle_eq K (mass n * (firstLevels K N) n) ((M n) (levelOf K X L M (F N) n)) (mass n) (mass n)
+    (eq_trans Scalar (mass n * (firstLevels K N) n) ((firstLevels K N) n * mass n) ((M n) (levelOf K X L M (F N) n)) (rmul_comm Ring (mass n) ((firstLevels K N) n)) (eq_sym Scalar ((M n) (levelOf K X L M (F N) n)) ((firstLevels K N) n * mass n) (snd (simple_multiple K X L (M n) (w n) ((firstLevels K N) n) ones h1)))) (refl (mass n))
+    (times_below_one K (mass n) ((firstLevels K N) n) (simple_nonneg K X L (M n) (w n) ones h1 (fn (x : X) => fst (fzero_lt_one K))) ((first_levels_below K N) n))) ;
+Schema first_levels_vanish (N : Nat) : VanishesAfter K X L M (F N) N :=
+  (fn (n : Nat) (a : IsAfter N n) (x : X) => eq_trans Scalar ((firstLevels K N) n * ones x) (0 * ones x) 0 (eq_map Scalar Scalar (z. z * ones x) ((firstLevels K N) n) 0
+    (exists_elim (j. e. transport Nat (m. (firstLevels K N) m = 0) (nadd N j) n (eq_sym Nat n (nadd N j) e) ((first_levels_end K N) j)) a)) (ring_zero_mul Ring (ones x))) ;
+Schema first_levels_mass (C : Scalar) (b : (Forall (N : Nat) -> psum K mass N <= C)) (N : Nat) : I (F N) <= C :=
+  (fle_eq K (psum K (fn (n : Nat) => (M n) (levelOf K X L M (F N) n)) N) (I (F N)) C C (eq_sym Scalar (I (F N)) (psum K (fn (n : Nat) => (M n) (levelOf K X L M (F N) n)) N) (stacked_value K X L M w I i (F N) (first N) N (first_levels_vanish K X L M w I i h1 N))) (refl C)
+    (fle_trans K (psum K (fn (n : Nat) => (M n) (levelOf K X L M (F N) n)) N) (psum K mass N) C (psum_below K (fn (n : Nat) => (M n) (levelOf K X L M (F N) n)) mass (fn (n : Nat) => level_mass_below K X L M w I i h1 N n) N) (b N))) ;
+Schema first_levels_grow_at (q : Levels) (N : Nat) : (F N) q <= (F (succ N)) q := (fmul_le_right K ((firstLevels K N) (fst q)) ((firstLevels K (succ N)) (fst q)) 1 (fst (fzero_lt_one K)) ((first_levels_grow K N) (fst q))) ;
+# See the head of the file.
+Schema one_is_integrable (em : ExcludedMiddle) (complete : SupremumLaw K) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K Levels)))) (C : Scalar) (b : (Forall (N : Nat) -> psum K mass N <= C)) : IsIntegrable K Levels Simple I (fn (q : Levels) => 1) :=
+  (growing_simple_limit em K complete Levels Simple I (stacked_is_simple_integral K X L M w I i) cc F (fn (N : Nat) => first N) C (fn (N : Nat) => first_levels_mass K X L M w I i h1 C b N) (fn (q : Levels) (N : Nat) => first_levels_grow_at K X L M w I i h1 q N)
+    (fn (q : Levels) => 1) (fn (q : Levels) => first_levels_tend K X L M w I i ones h1 q)) ;
+End ;

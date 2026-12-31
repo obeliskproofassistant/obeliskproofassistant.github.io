@@ -1,0 +1,162 @@
+# texts/functional_analysis/point_projection.obt
+# The spectral projection of a self-adjoint operator A at one point a is a limit of resolvents: i e (a + i e - A)^(-1) x tends to f(A) x for e -> 0, where f is the indicator of {a}.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the statement after (2.103).
+#
+# Proved, for a functional calculus Phi of A and numbers e(k) > 0 with e(k) -> 0:
+# - point_function_borel: the indicator f of {a} is a Borel function;
+# - turned_resolvent: i e S x = i Phi(q) x + Phi(b) x, where S is the inverse of (a + i e) - A, b(r) = e^2/((a - r)^2 + e^2) and q(r) = e (a - r)/((a - r)^2 + e^2);
+# - point_projection_limit: i e(k) S(k) x tends to Phi f x.
+#
+# [WHY] b tends to f and q to 0 at each point, and both stay within [-1, 1], so the calculus gives the limit.
+use "stone_formula.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# |y f(y)| <= 1 and |y| >= 1/d give |f(y)| <= d
+Schema value_far_away (y z d : Scalar) (d0 : 0 < d) (h : |y * z| <= 1) (l : inv d <= |y|) : |z| <= d :=
+  (calc |z| = 1 * |z| by algebra = inv d * d * |z| by sym finv_left (fpos_ne_zero d0) at 1 = d * |z| * inv d by algebra
+    <= d * |z| * |y| by fmul_le (fmul_nonneg (fst d0) fabs_nonneg) l = d * (|y| * |z|) by algebra = d * |y * z| by sym fabs_mul
+    <= d * 1 by fmul_le (fst d0) h = d by algebra) ;
+Schema far_from_zero (b t x : Scalar) (t0 : 0 < |t|) (l : b * inv (|t|) <= x) : b <= |x * t| :=
+  (calc b = b * 1 by algebra = b * (inv (|t|) * |t|) by sym finv_left (fpos_ne_zero t0) at 1 = |t| * (b * inv (|t|)) by algebra <= |t| * x by fmul_le (fst t0) l
+    <= |t| * |x| by fmul_le (fst t0) fle_abs = |x| * |t| by algebra = |x * t| by sym fabs_mul) ;
+Section (s : (Pi (n : Nat) -> rel (ring K))) (g : (Forall (b : rel (ring K)) -> Eventually (n. fle K b (s n)))) ;
+Schema values_vanish (f : RealMap) (h : (Forall (y : Scalar) -> |y * f y| <= 1)) (t : Scalar) (t0 : 0 < |t|) : TendsTo K (fn (n : Nat) => f (s n * t)) 0 :=
+  (fn (e : Scalar) (e0 : 0 < e) => eventually_map
+    (n. l. (calc |f (s n * t) - 0| = |f (s n * t)| by algebra <= e by value_far_away e0 (h (s n * t)) (far_from_zero t0 l))) (g (inv e * inv (|t|)))) ;
+Schema values_stay (f : RealMap) (t : Scalar) (e : t = 0) : TendsTo K (fn (n : Nat) => f (s n * t)) (f 0) :=
+  (tends_near (tends_constant (f 0)) (fn (n : Nat) => eq_map (z. f z) (calc 0 = s n * 0 by algebra = s n * t by sym e))) ;
+Schema bell_times_point (y : Scalar) : |y * bellCurve K y| <= 1 := (slope_height y) ;
+Schema bell_at_zero : bellCurve K 0 = 1 := (calc bellCurve K 0 = bellCurve K 0 * (0 * 0 + 1) by algebra = 1 by bell_times_base) ;
+Schema distance_not_zero (a r : Scalar) (n : Not (r = a)) : 0 < |a - r| :=
+  (fabs_pos (fn (e : a - r = 0) => n (calc r = a - (a - r) by algebra = a - 0 by e = a by algebra))) ;
+Schema bell_tends (em : ExcludedMiddle) (a r v : Scalar) (v1 : (Pi (k : r = a) -> v = 1)) (v0 : (Pi (k : Not (r = a)) -> v = 0)) : TendsTo K
+  (fn (n : Nat) => bellCurve K (s n * (a - r))) v :=
+  (or_elim
+    (k. transport (z. TendsTo K (fn (n : Nat) => bellCurve K (s n * (a - r))) z) (eq_trans (bell_at_zero g) (eq_sym (v1 k)))
+      (values_stay g (fn (t : Scalar) => bellCurve K t) (calc a - r = a - a by k = 0 by algebra)))
+    (k. transport (z. TendsTo K (fn (n : Nat) => bellCurve K (s n * (a - r))) z) (eq_sym (v0 k))
+      (values_vanish K s g (fn (t : Scalar) => bellCurve K t) (fn (y : Scalar) => bell_times_point g) (a - r) (distance_not_zero g k))) (em (r = a))) ;
+Schema slope_tends (em : ExcludedMiddle) (a r : Scalar) : TendsTo K (fn (n : Nat) => bellSlope K (s n * (a - r))) 0 :=
+  (or_elim
+    (k. transport (z. TendsTo K (fn (n : Nat) => bellSlope K (s n * (a - r))) z) (calc 0 * bellCurve K 0 = 0 by algebra)
+      (values_stay g (fn (t : Scalar) => bellSlope K t) (calc a - r = a - a by k = 0 by algebra)))
+    (k. values_vanish K s g (fn (t : Scalar) => bellSlope K t) (fn (y : Scalar) => slope_times_itself) (a - r) (distance_not_zero g k)) (em (r = a))) ;
+End ;
+Schema none_left (x : Scalar) : x + (-1) * x = 0 := (calc x + (-1) * x = 0 by algebra) ;
+Schema factor_removed (e s x : Scalar) (n : e * s = 1) : e * (s * x) = x := (calc e * (s * x) = e * s * x by algebra = 1 * x by n = x by algebra) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (A : Relation E) (sa : SelfAdjointGraph E A)
+  (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (c : IsCalculusOf E A Phi)
+  (j : rel (cf_ring (field_of E))) (u : IsImaginaryNumber E j) (a : (el (Rx E))) ;
+open inner_signs E ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let Bl s := (fn (r : Real) => bellCurve Reals (s *_R (a -_R r))) ;
+let Sl s := (fn (r : Real) => bellSlope Reals (s *_R (a -_R r))) ;
+Section (e s : (el (Rx E))) (n : Id (el (Rx E)) (rmul (ring (cf_reals (field_of E))) e s) (rone (ring (cf_reals (field_of E))))) ;
+let hB := (bell_at_borel em E sup A sa Phi c s a) ;
+let hP := (slope_at_borel em E sup A sa Phi c s a) ;
+Schema same_values_borel (q q' : RealFun) (m m' : Real) (hq : IsBoundedBorel E q m) (l : (Forall (r : Real) -> q r =_R q' r))
+  (l' : (Forall (r : Real) -> fabs Reals (q' r) <=_R m')) : IsBoundedBorel E q' m' :=
+  (both (limit_is_borel E (fn (k : Nat) => q) q' (fn (k : Nat) => fst hq)
+    (fn (r : Real) => transport (y. TendsTo Reals (fn (k : Nat) => q r) y) (l r) tends_constant)) l') ;
+Schema unit_bell_borel : IsBoundedBorel E (Bl s) 1_R :=
+  (same_values_borel em sup sa c u a n (borel_multiple em sup sa c e hB)
+    (fn (r : Real) => factor_removed Reals e s (bellCurve Reals (s *_R (a -_R r))) n) (fn (r : Real) => bell_size)) ;
+Schema unit_slope_borel : IsBoundedBorel E (Sl s) 1_R :=
+  (same_values_borel em sup sa c u a n (borel_multiple em sup sa c e hP)
+    (fn (r : Real) => factor_removed Reals e s (bellSlope Reals (s *_R (a -_R r))) n) (fn (r : Real) => slope_height)) ;
+Schema unit_bell_value (x : Vec) : complex e \Scaling (Phi (fn (r : Real) => bellAt Reals s a r)) x = (Phi (Bl s)) x :=
+  (eq_trans
+    (eq_sym ((snd (fst (fst (fst c)))) (fn (r : Real) => bellAt Reals s a r) (fabs Reals s) e hB x))
+    (calculus_same em sup sa c (borel_multiple em sup sa c e hB)
+      (fn (r : Real) => factor_removed Reals e s (bellCurve Reals (s *_R (a -_R r))) n))) ;
+Schema unit_slope_value (x : Vec) : complex e \Scaling (Phi (fn (r : Real) => slopeAt Reals s a r)) x = (Phi (Sl s)) x :=
+  (eq_trans
+    (eq_sym ((snd (fst (fst (fst c)))) (fn (r : Real) => slopeAt Reals s a r) (fabs Reals s) e hP x))
+    (calculus_same em sup sa c (borel_multiple em sup sa c e hP)
+      (fn (r : Real) => factor_removed Reals e s (bellSlope Reals (s *_R (a -_R r))) n))) ;
+Schema turned_kernel_parts (p k p' k' : Vec) (l : complex e \Scaling p = p') (l' : complex e \Scaling k = k') : j \Scaling
+  (complex e \Scaling vsub E p (j \Scaling k)) = j \Scaling p' + k' :=
+  proof
+    have b : complex e \Scaling vsub E p (j \Scaling k) = vsub E p' (j \Scaling k') by eq_trans
+      scale_difference_of_vectors (eq_map2 (v. w. vsub E v w) l
+        (eq_trans (real_times_imaginary u e k) (eq_map (v. j \Scaling v) l')))
+    show j \Scaling (complex e \Scaling vsub E p (j \Scaling k)) = j \Scaling p' + k' by eq_trans
+      (eq_map (v. j \Scaling v) b) (imaginary_twice_removed u)
+  qed ;
+# See the head of the file.
+Schema turned_resolvent (S : Operator E) (h : InvertsShift E A (offLine E j u a e) S) (x : Vec) : j \Scaling (complex e \Scaling S x) = j \Scaling
+  (Phi (Sl s)) x + (Phi (Bl s)) x :=
+  (eq_trans
+    (eq_map (v. j \Scaling (complex e \Scaling v)) (resolvent_is_function em sup sa c n h x))
+    (turned_kernel_parts em sup sa c u a n (unit_slope_value em sup sa c u n) (unit_bell_value em sup sa c u n))) ;
+End ;
+
+# ---- the limit ----
+Section (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (e : (Pi (k : Nat) -> (el (Rx E)))) (e0 : (Forall (k : Nat) -> pos E (e k)))
+  (z : (Forall (d : (el (Rx E))) (d0 : pos E d) -> Eventually (k. fle (cf_reals (field_of E)) (e k) d)))
+  (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E)))
+  (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (If : IsIndicator em E sup cc un ur (fn (r : (el (Rx E))) => Id (el (Rx E)) r a) f) ;
+let N := (normedFrom E n nq) ;
+let s := (fn (k : Nat) => finv Reals (e k)) ;
+let hf := (fhalf Reals) ;
+let none := (fn (r : Real) => 0_R) ;
+Schema point_one (k : Nat) : e k *_R s k =_R 1_R := (finv_right (fpos_ne_zero (e0 k))) ;
+Schema point_grows (d : Real) : Eventually (k. d <=_R s k) := (inverses_grow e0 z) ;
+let hB k := (unit_bell_borel em E sup A sa Phi c j u a (e k) (s k) (point_one em E sup A sa Phi c j u a n nq e e0 z cc un ur f If k)) ;
+let hP k := (unit_slope_borel em E sup A sa Phi c j u a (e k) (s k) (point_one em E sup A sa Phi c j u a n nq e e0 z cc un ur f If k)) ;
+Schema point_bell_tends (r : Real) : TendsTo Reals (fn (k : Nat) => (Bl (s k)) r) (f r) :=
+  (bell_tends Reals s (fn (d : Real) => point_grows sa c u nq e0 z If d) em a r (f r) (fn (k : r =_R a) => (fst If) r k)
+    (fn (k : Not (r =_R a)) => (snd If) r k)) ;
+Schema point_slope_tends (r : Real) : TendsTo Reals (fn (k : Nat) => (Sl (s k)) r) (none r) :=
+  (slope_tends Reals s (fn (d : Real) => point_grows sa c u nq e0 z If d) em a r) ;
+# the indicator of one point is a Borel function
+Schema point_function_borel : IsBoundedBorel E f 1_R :=
+  (both (limit_is_borel E (fn (k : Nat) => Bl (s k)) f (fn (k : Nat) => fst (hB k)) (fn (r : Real) => point_bell_tends sa c u nq e0 z If))
+    (fn (r : Real) => limit_within_bound (fn (k : Nat) => (snd (hB k)) r) (point_bell_tends sa c u nq e0 z If r))) ;
+Schema unit_bells_near (m : Real) (m0 : pos E m) (x : Vec) : Eventually (k. IsNear Reals N m ((Phi (Bl (s k))) x) ((Phi f) x)) :=
+  (eventually_map (k. l. norm_below_root nq (fst m0) l)
+    ((snd (snd c)) (fn (k : Nat) => Bl (s k)) f 1_R (fn (k : Nat) => hB k) (fn (r : Real) => point_bell_tends sa c u nq e0 z If) x (m *_R m)
+      (fmul_pos m0 m0))) ;
+Schema unit_slopes_near (m : Real) (m0 : pos E m) (x : Vec) : Eventually (k. IsNear Reals N m ((Phi (Sl (s k))) x) ((Phi none) x)) :=
+  (eventually_map (k. l. norm_below_root nq (fst m0) l)
+    ((snd (snd c)) (fn (k : Nat) => Sl (s k)) none 1_R (fn (k : Nat) => hP k) (fn (r : Real) => point_slope_tends sa c u nq e0 z If) x (m *_R m)
+      (fmul_pos m0 m0))) ;
+Schema nothing_value (x : Vec) : (Phi none) x = 0 :=
+  (eq_trans
+    (eq_sym (calculus_same em sup sa c
+      (bounded_borel_sum (point_function_borel sa c u nq e0 z If) (borel_multiple em sup sa c (gneg R 1_R) (point_function_borel sa c u nq e0 z If)))
+      (fn (r : Real) => none_left Reals (f r))))
+    (eq_trans
+      (difference_value (fst (fst c)) (snd (snd c)) (fst (point_function_borel sa c u nq e0 z If)) (point_function_borel sa c u nq e0 z If)
+        (point_function_borel sa c u nq e0 z If) x) (calc (Phi f) x - (Phi f) x = 0 by algebra))) ;
+Schema turned_keeps_near (m : Real) (y w : Vec) (l : IsNear Reals N m y w) : IsNear Reals N m (j \Scaling y) (j \Scaling w) :=
+  (fle_eq (eq_trans
+    (eq_sym (eq_trans
+      (inner_scaled_norm nq (fst (fzero_lt_one Reals)) (eq_trans rone_left (eq_sym (square_of_imaginary u)))) (rone_left (ring Reals) (n (vsub E y w)))))
+    (eq_map (v. n v) (scale_difference_of_vectors j y w))) refl l) ;
+Schema turned_nothing (v w : Vec) (l : v = 0) : j \Scaling v + w = w :=
+  (eq_trans (eq_map (t. t + w) (eq_trans (eq_map (t. j \Scaling t) l)
+    (group_hom_zero (vectors E) (t. t'. scale_sum_of_vectors E j t t')))) (calc 0 + w = w by algebra)) ;
+Section (S : (Pi (k : Nat) -> Operator E)) (hS : (Forall (k : Nat) -> InvertsShift E A (offLine E j u a (e k)) (S k))) (x : el (vectors E)) ;
+Schema point_parts_near (d : Real) (k : Nat) (l : IsNear Reals N (hf *_R d) ((Phi (Sl (s k))) x) ((Phi none) x))
+  (l' : IsNear Reals N (hf *_R d) ((Phi (Bl (s k))) x) ((Phi f) x))
+  : IsNear Reals N d (j \Scaling (complex (e k) \Scaling (S k) x)) ((Phi f) x) :=
+  (transport (v. IsNear Reals N d v ((Phi f) x))
+    (eq_sym (turned_resolvent em sup sa c (point_one sa c u nq e0 z If k) (hS k) x))
+    (transport (v. IsNear Reals N d (j \Scaling (Phi (Sl (s k))) x + (Phi (Bl (s k))) x) v)
+      (turned_nothing sa c u nq e0 z If ((Phi f) x) (nothing_value sa c u nq e0 z If x))
+      (transport (m. IsNear Reals N m (j \Scaling (Phi (Sl (s k))) x + (Phi (Bl (s k))) x) (j \Scaling (Phi none) x + (Phi f) x)) (fhalf_sum Reals d)
+        (near_sum (turned_keeps_near sa c u e0 z If l) l')))) ;
+# See the head of the file.
+Schema point_projection_limit (d : Real) (d0 : pos E d) : Eventually (k. IsNear Reals N d (j \Scaling (complex (e k) \Scaling (S k) x)) ((Phi f) x)) :=
+  (eventually_map (k. l. point_parts_near sa c e0 z If hS (fst l) (snd l))
+    (eventually_both
+      (unit_slopes_near em E sup A sa Phi c j u a n nq e e0 z cc un ur f If (hf *_R d) (fhalf_of_pos d0) x)
+        (unit_bells_near em E sup A sa Phi c j u a n nq e e0 z cc un ur f If (hf *_R d) (fhalf_of_pos d0) x))) ;
+End ;
+End ;
+End ;

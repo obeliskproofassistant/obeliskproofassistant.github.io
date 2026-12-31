@@ -1,0 +1,121 @@
+# texts/schroedinger/kernel_limit.obt
+# The limit k(t) of T(t - s) r(s) for s -> 0, which is the row of the kernel of T(t) = e^(-t(A + V)) at a point (kernel_vectors.obt, where the letters are
+# explained). From chapter 3 of the author's thesis on Schroedinger operators (#19).
+#
+#   kernel_vector_exists    k(t) exists for t > 0, if E is complete
+#   kernel_vector_unique    and there is only one
+#   kernel_vector_moved     T(h) k(t) = k(h + t)
+#   kernel_vector_above, kernel_vector_below    d(t) r(t) <= k(t) <= (1/d(t)) r(t)
+#   kernel_vector_value     g(r(s), T(t - s) y) -> g(k(t), y) for s -> 0, with the rate s c(t) |y|, if each T(t) is symmetric
+use "kernel_vectors.obt";
+use "product_formula.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema short_time (t C e : Scalar) (t0 : 0 < t) (C0 : 0 <= C) (e0 : 0 < e) : (Exists (s : Scalar) * Both (0 < s) (Both (s <= t) (s * C <= e))) :=
+  (exists_elim (q. h. (or_elim (q <= t) (t <= q) (Exists (s : Scalar) * Both (0 < s) (Both (s <= t) (s * C <= e)))
+      (l. (exists_intro (s. Both (0 < s) (Both (s <= t) (s * C <= e))) q (both (0 < q) (Both (q <= t) (q * C <= e)) (fst h) (both (q <= t) (q * C <= e) l (snd (snd h))))))
+      (l. (exists_intro (s. Both (0 < s) (Both (s <= t) (s * C <= e))) t (both (0 < t) (Both (t <= t) (t * C <= e)) t0 (both (t <= t) (t * C <= e) (fle_refl K t) (fle_trans K (t * C) (q * C) e (fmul_le_right K t q C C0 l) (snd (snd h)))))))
+      (fle_total K q t))) (small_factor K C e C0 e0)) ;
+Schema one_below_next (n : Nat) : 1 <= fnat K (succ n) := (fle_eq K (0 + 1) 1 (fnat K n + 1) (fnat K (succ n)) (calc 0 + 1 = 1 by algebra) (refl (fnat K (succ n))) (fle_add K 0 (fnat K n) 1 (fnat_nonneg K n))) ;
+Schema minus_scaled (E : NormedSpace K) (a : Scalar) (x : Vec E) : (-(a)) \Scaling_E x =_E -_E (a \Scaling_E x) :=
+  (eq_trans (Vec E) ((-(a)) \Scaling_E x) ((-1) \Scaling_E (a \Scaling_E x)) (-_E (a \Scaling_E x)) (eq_trans (Vec E) ((-(a)) \Scaling_E x) (((-1) * a) \Scaling_E x) ((-1) \Scaling_E (a \Scaling_E x)) (eq_map Scalar (Vec E) (z. z \Scaling_E x) (-(a)) ((-1) * a) (calc -(a) = (-1) * a by algebra)) (mul_scaled K E (-1) a x)) (scaled_minus_one K E (a \Scaling_E x))) ;
+Schema decay_ordered (M : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (s t : Scalar) (s0 : 0 <= s) (l : s <= t) : d t <= d s :=
+  (fle_eq K (d s * d (t - s)) (d t) (d s * 1) (d s) (eq_trans Scalar (d s * d (t - s)) (d (s + (t - s))) (d t) (eq_sym Scalar (d (s + (t - s))) (d s * d (t - s)) ((snd (fst i)) s (t - s) s0 (fsub_nonneg K s t l))) (eq_map Scalar Scalar (z. d z) (s + (t - s)) t (calc s + (t - s) = t by algebra)))
+    (ring_one_right (ring K) (d s)) (fmul_le K (d (t - s)) 1 (d s) (fst (fst ((fst (snd i)) s s0))) (snd ((fst (snd i)) (t - s) (fsub_nonneg K s t l))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (D : (Pi (x : (el (vecs E))) -> prop)) (kD : IsClosedCone K E D)
+    (pos : (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> fle K (rzero (ring K)) (g x y)))
+    (M : (rel (ring K))) (M0 : fle K (rzero (ring K)) M) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M d) (P T : TimeFamily K E) (lT : FamilyLinear K E T) (sT : IsSemigroup K E T)
+    (kT : (Forall (t : (rel (ring K))) (t0 : fle K (rzero (ring K)) t) -> KeepsCone K E D (T t))) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E)))) (rD : (Forall (s : (rel (ring K))) (s0 : flt K (rzero (ring K)) s) -> D (rho s)))
+    (sem : (Forall (h s : (rel (ring K))) (h0 : fle K (rzero (ring K)) h) (s0 : flt K (rzero (ring K)) s) -> (Id (el (vecs E)) ((P h) (rho s)) (rho (radd (ring K) h s)))))
+    (lo : (Forall (t : (rel (ring K))) (t0 : fle K (rzero (ring K)) t) (x : (el (vecs E))) (a : D x) -> D (gadd (vecs E) ((T t) x) (gneg (vecs E) (scaled E (d t) ((P t) x))))))
+    (up : (Forall (t : (rel (ring K))) (t0 : fle K (rzero (ring K)) t) (x : (el (vecs E))) (a : D x) -> D (gadd (vecs E) (scaled E (finv K (d t)) ((P t) x)) (gneg (vecs E) ((T t) x))))) ;
+open normed_signs K ;
+let v t s := ((T (t - s)) (rho s)) ;
+let rate t := (M * (inv (d t) * (inv (d t) * |rho t|_E))) ;
+let IsRow t k := (IsKernelVector K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t k) ;
+let rate0 := (fn (t : Scalar) (t0 : 0 <= t) => (kernel_rate_nonneg K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0)) ;
+Section (t : Scalar) (t0 : 0 < t) ;
+let u := (fn (n : Nat) => v t (stepOf K t n)) ;
+Schema step_time_positive (n : Nat) : 0 < stepOf K t n := (fmul_pos K t (inv (fnat K (succ n))) t0 (finv_pos K (fnat K (succ n)) (steps_positive K n))) ;
+Schema step_time_below (n : Nat) : stepOf K t n <= t :=
+  (fle_eq K (1 * stepOf K t n) (stepOf K t n) (fnat K (succ n) * stepOf K t n) t (rone_left (ring K) (stepOf K t n)) (all_steps K t n)
+    (fmul_le_right K 1 (fnat K (succ n)) (stepOf K t n) (fst (step_time_positive em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 n)) (one_below_next K n))) ;
+Schema approximations_cauchy : IsNormCauchy K E u :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (c. h. (exists_elim (N. j. (exists_intro (N. (Forall (k l : Nat) -> IsNear K E e (u (nadd N k)) (u (nadd N l)))) N
+      (fn (k l : Nat) => (fle_trans K (|u (nadd N k) -_E u (nadd N l)|_E) (c * rate t) e
+        (kernel_steps_both_near K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up (stepOf K t (nadd N k)) (stepOf K t (nadd N l)) c t (step_time_positive em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 (nadd N k)) (step_time_positive em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 (nadd N l)) (j k t (fle_refl K t)) (j l t (fle_refl K t))
+          (step_time_below em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 (nadd N k)) (step_time_below em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 (nadd N l)) (fst t0)) (snd (snd h))))))
+      (steps_get_small em K complete t c (fst h)))) (small_factor K (rate t) e (rate0 t (fst t0)) e0))) ;
+Schema limit_is_row (k : Vec E) (h : HasLimit K E u k) : IsRow t k :=
+  (fn (s : Scalar) (s0 : 0 < s) (l : s <= t) => (fle_with_room K (|v t s -_E k|_E) (s * rate t) (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (N. j.
+      (near_trans K E (s * rate t) e (v t s) (u N) k (kernel_steps_both_near K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up s (stepOf K t N) s t s0 (step_time_positive em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 N) (fle_refl K s) ((fst j) t (fle_refl K t)) l (step_time_below em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 N) (fst t0)) (snd j)))
+    (holds_somewhere (n. Both (Forall (r : Scalar) (i : r <= t) -> stepOf K r n <= s) (IsNear K E e (u n) k)) (eventually_both (n. (Forall (r : Scalar) (i : r <= t) -> stepOf K r n <= s)) (n. IsNear K E e (u n) k) (steps_get_small em K complete t s s0) (h e e0))))))) ;
+Schema kernel_vector_exists (ban : IsBanach K E) : (Exists (k : Vec E) * IsRow t k) :=
+  (exists_elim (k. h. (exists_intro (k. IsRow t k) k (limit_is_row em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 k h))) (ban u (approximations_cauchy em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0))) ;
+Section (k : Vec E) (h : IsRow t k) ;
+Schema kernel_vector_unique (k' : Vec E) (h' : IsRow t k') : k =_E k' :=
+  (near_equal K E k k' (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (s. a.
+      (fle_trans K (|k -_E k'|_E) (s * rate t + s * rate t) e (near_trans K E (s * rate t) (s * rate t) k (v t s) k' (near_flip K E (s * rate t) (v t s) k (h s (fst a) (fst (snd a)))) (h' s (fst a) (fst (snd a))))
+        (fle_eq K (s * (rate t + rate t)) (s * rate t + s * rate t) e e (calc s * (rate t + rate t) = s * rate t + s * rate t by algebra) (refl e) (snd (snd a)))))
+    (short_time K t (rate t + rate t) e t0 (fadd_nonneg K (rate t) (rate t) (rate0 t (fst t0)) (rate0 t (fst t0))) e0)))) ;
+Schema near_cone_member (w : Vec E) (c : (Forall (s : Scalar) (s0 : 0 < s) (l : s <= t) -> D (v t s -_E w))) : D (k -_E w) :=
+  (cone_limit K E D kD (k -_E w) (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (s. a. (exists_intro (y. Both (D y) (IsNear K E e y (k -_E w))) (v t s -_E w)
+      (both (D (v t s -_E w)) (IsNear K E e (v t s -_E w) (k -_E w)) (c s (fst a) (fst (snd a))) (fle_eq K (|v t s -_E k|_E) (|(v t s -_E w) -_E (k -_E w)|_E) e e
+        (eq_map (Vec E) Scalar (z. |z|_E) (v t s -_E k) ((v t s -_E w) -_E (k -_E w)) (calc v t s -_E k =_E (v t s -_E w) -_E (k -_E w) by algebra)) (refl e) (fle_trans K (|v t s -_E k|_E) (s * rate t) e (h s (fst a) (fst (snd a))) (snd (snd a)))))))
+    (short_time K t (rate t) e t0 (rate0 t (fst t0)) e0)))) ;
+Schema near_cone_member_below (w : Vec E) (c : (Forall (s : Scalar) (s0 : 0 < s) (l : s <= t) -> D (w -_E v t s))) : D (w -_E k) :=
+  (cone_limit K E D kD (w -_E k) (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (s. a. (exists_intro (y. Both (D y) (IsNear K E e y (w -_E k))) (w -_E v t s)
+      (both (D (w -_E v t s)) (IsNear K E e (w -_E v t s) (w -_E k)) (c s (fst a) (fst (snd a))) (fle_eq K (|k -_E v t s|_E) (|(w -_E v t s) -_E (w -_E k)|_E) e e
+        (eq_map (Vec E) Scalar (z. |z|_E) (k -_E v t s) ((w -_E v t s) -_E (w -_E k)) (calc k -_E v t s =_E (w -_E v t s) -_E (w -_E k) by algebra)) (refl e)
+        (fle_trans K (|k -_E v t s|_E) (s * rate t) e (near_flip K E (s * rate t) (v t s) k (h s (fst a) (fst (snd a)))) (snd (snd a)))))))
+    (short_time K t (rate t) e t0 (rate0 t (fst t0)) e0)))) ;
+Schema multiples_ordered (a b : Scalar) (l : a <= b) (x : Vec E) (c : D x) : D (b \Scaling_E x -_E a \Scaling_E x) :=
+  (transport (Vec E) (z. D z) ((b - a) \Scaling_E x) (b \Scaling_E x -_E a \Scaling_E x) (eq_trans (Vec E) ((b - a) \Scaling_E x) (b \Scaling_E x +_E (-(a)) \Scaling_E x) (b \Scaling_E x -_E a \Scaling_E x) (add_scaled K E b (-(a)) x) (eq_map (Vec E) (Vec E) (z. b \Scaling_E x +_E z) ((-(a)) \Scaling_E x) (-_E (a \Scaling_E x)) (minus_scaled K E a x))) (cone_multiple K E D kD (b - a) (fsub_nonneg K a b l) x c)) ;
+Section (s : Scalar) (s0 : 0 < s) (l : s <= t) ;
+let r0 := (fsub_nonneg K s t l) ;
+Schema approximation_source : (P (t - s)) (rho s) =_E rho t := (eq_trans (Vec E) ((P (t - s)) (rho s)) (rho ((t - s) + s)) (rho t) (sem (t - s) s r0 s0) (eq_map Scalar (Vec E) (z. rho z) ((t - s) + s) t (calc (t - s) + s = t by algebra))) ;
+Schema approximation_above : D (v t s -_E d t \Scaling_E rho t) :=
+  (transport (Vec E) (z. D z) ((v t s -_E d (t - s) \Scaling_E rho t) +_E (d (t - s) \Scaling_E rho t -_E d t \Scaling_E rho t)) (v t s -_E d t \Scaling_E rho t)
+    (calc (v t s -_E d (t - s) \Scaling_E rho t) +_E (d (t - s) \Scaling_E rho t -_E d t \Scaling_E rho t) =_E v t s -_E d t \Scaling_E rho t by algebra)
+    (cone_sum K E D kD (v t s -_E d (t - s) \Scaling_E rho t) (d (t - s) \Scaling_E rho t -_E d t \Scaling_E rho t)
+      (transport (Vec E) (z. D (v t s -_E d (t - s) \Scaling_E z)) ((P (t - s)) (rho s)) (rho t) (approximation_source em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 k h s s0 l) (lo (t - s) r0 (rho s) (rD s s0)))
+      (multiples_ordered em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 k h (d t) (d (t - s)) (decay_ordered K M d i (t - s) t r0 (less_by_part K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t s (fst s0))) (rho t) (rD t t0)))) ;
+Schema approximation_below : D (inv (d t) \Scaling_E rho t -_E v t s) :=
+  (transport (Vec E) (z. D z) ((inv (d (t - s)) \Scaling_E rho t -_E v t s) +_E (inv (d t) \Scaling_E rho t -_E inv (d (t - s)) \Scaling_E rho t)) (inv (d t) \Scaling_E rho t -_E v t s)
+    (calc (inv (d (t - s)) \Scaling_E rho t -_E v t s) +_E (inv (d t) \Scaling_E rho t -_E inv (d (t - s)) \Scaling_E rho t) =_E inv (d t) \Scaling_E rho t -_E v t s by algebra)
+    (cone_sum K E D kD (inv (d (t - s)) \Scaling_E rho t -_E v t s) (inv (d t) \Scaling_E rho t -_E inv (d (t - s)) \Scaling_E rho t)
+      (transport (Vec E) (z. D (inv (d (t - s)) \Scaling_E z -_E v t s)) ((P (t - s)) (rho s)) (rho t) (approximation_source em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 k h s s0 l) (up (t - s) r0 (rho s) (rD s s0)))
+      (multiples_ordered em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 k h (inv (d (t - s))) (inv (d t)) (growth_below K M d i t (t - s) r0 (less_by_part K E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t s (fst s0))) (rho t) (rD t t0)))) ;
+End ;
+Schema kernel_vector_above : D (k -_E d t \Scaling_E rho t) := (near_cone_member em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 k h (d t \Scaling_E rho t) (fn (s : Scalar) (s0 : 0 < s) (l : s <= t) => (approximation_above em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 k h s s0 l))) ;
+Schema kernel_vector_below : D (inv (d t) \Scaling_E rho t -_E k) := (near_cone_member_below em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 k h (inv (d t) \Scaling_E rho t) (fn (s : Scalar) (s0 : 0 < s) (l : s <= t) => (approximation_below em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 k h s s0 l))) ;
+# the value of the kernel operator at the point of the r(s)
+Schema kernel_vector_value (sa : (Forall (r : Scalar) (r0 : 0 <= r) (x y : Vec E) -> g ((T r) x) y = g x ((T r) y))) (y : Vec E) (s : Scalar) (s0 : 0 < s) (l : s <= t) : |g (rho s) ((T (t - s)) y) - g k y| <= (s * rate t) * |y|_E :=
+  (fle_eq K (|g (v t s -_E k) y|) (|g (rho s) ((T (t - s)) y) - g k y|) ((s * rate t) * |y|_E) ((s * rate t) * |y|_E)
+    (eq_map Scalar Scalar (z. |z|) (g (v t s -_E k) y) (g (rho s) ((T (t - s)) y) - g k y) (eq_trans Scalar (g (v t s -_E k) y) (g (v t s) y - g k y) (g (rho s) ((T (t - s)) y) - g k y) (form_left_gap K E (x. y. g x y) ig (v t s) k y)
+      (eq_map Scalar Scalar (z. z - g k y) (g (v t s) y) (g (rho s) ((T (t - s)) y)) (sa (t - s) (fsub_nonneg K s t l) (rho s) y)))) (refl ((s * rate t) * |y|_E))
+    (fle_trans K (|g (v t s -_E k) y|) (|v t s -_E k|_E * |y|_E) ((s * rate t) * |y|_E) (form_abs_below K E (x. y. g x y) ig (v t s -_E k) y) (fmul_le_right K (|v t s -_E k|_E) (s * rate t) (|y|_E) (norm_nonneg K E y) (h s s0 l)))) ;
+Section (bT : (Forall (r : Scalar) (r0 : 0 <= r) -> BoundedBy K E E (T r) (inv (d r)))) (h1 : Scalar) (z0 : 0 <= h1) (k' : Vec E) (h' : IsRow (h1 + t) k') ;
+Schema moved_approximation (s : Scalar) (l : s <= t) : (T h1) (v t s) =_E v (h1 + t) s :=
+  (eq_trans (Vec E) ((T h1) (v t s)) ((T (h1 + (t - s))) (rho s)) (v (h1 + t) s) (eq_sym (Vec E) ((T (h1 + (t - s))) (rho s)) ((T h1) (v t s)) ((snd sT) h1 (t - s) z0 (fsub_nonneg K s t l) (rho s)))
+    (eq_map Scalar (Vec E) (z. (T z) (rho s)) (h1 + (t - s)) ((h1 + t) - s) (calc h1 + (t - s) = (h1 + t) - s by algebra))) ;
+Schema moved_row_near (s : Scalar) (s0 : 0 < s) (l : s <= t) : |(T h1) k -_E k'|_E <= s * (inv (d h1) * rate t + rate (h1 + t)) :=
+  (fle_eq K (|(T h1) k -_E k'|_E) (|(T h1) k -_E k'|_E) (inv (d h1) * (s * rate t) + s * rate (h1 + t)) (s * (inv (d h1) * rate t + rate (h1 + t))) (refl (|(T h1) k -_E k'|_E))
+    (calc inv (d h1) * (s * rate t) + s * rate (h1 + t) = s * (inv (d h1) * rate t + rate (h1 + t)) by algebra)
+    (near_trans K E (inv (d h1) * (s * rate t)) (s * rate (h1 + t)) ((T h1) k) (v (h1 + t) s) k'
+      (fle_eq K (|(T h1) (k -_E v t s)|_E) (|(T h1) k -_E v (h1 + t) s|_E) (inv (d h1) * (s * rate t)) (inv (d h1) * (s * rate t))
+        (eq_map (Vec E) Scalar (z. |z|_E) ((T h1) (k -_E v t s)) ((T h1) k -_E v (h1 + t) s) (eq_trans (Vec E) ((T h1) (k -_E v t s)) ((T h1) k -_E (T h1) (v t s)) ((T h1) k -_E v (h1 + t) s) (linear_sub K E E (T h1) (lT h1) k (v t s))
+          (eq_map (Vec E) (Vec E) (z. (T h1) k -_E z) ((T h1) (v t s)) (v (h1 + t) s) (moved_approximation em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 k h bT h1 z0 k' h' s l)))) (refl (inv (d h1) * (s * rate t)))
+        (fle_trans K (|(T h1) (k -_E v t s)|_E) (inv (d h1) * |k -_E v t s|_E) (inv (d h1) * (s * rate t)) (bT h1 z0 (k -_E v t s))
+          (fmul_le K (|k -_E v t s|_E) (s * rate t) (inv (d h1)) (fst (growth_positive K M d i h1 z0)) (near_flip K E (s * rate t) (v t s) k (h s s0 l)))))
+      (h' s s0 (fle_trans K s t (h1 + t) l (fle_eq K (0 + t) t (h1 + t) (h1 + t) (calc 0 + t = t by algebra) (refl (h1 + t)) (fle_add K 0 h1 t z0)))))) ;
+Schema kernel_vector_moved : (T h1) k =_E k' :=
+  (near_equal K E ((T h1) k) k' (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (s. a. (fle_trans K (|(T h1) k -_E k'|_E) (s * (inv (d h1) * rate t + rate (h1 + t))) e (moved_row_near em K complete E (x. y. g x y) ig D kD pos M M0 d i P T lT sT kT rho rD sem lo up t t0 k h bT h1 z0 k' h' s (fst a) (fst (snd a))) (snd (snd a))))
+    (short_time K t (inv (d h1) * rate t + rate (h1 + t)) e t0 (fadd_nonneg K (inv (d h1) * rate t) (rate (h1 + t)) (fmul_nonneg K (inv (d h1)) (rate t) (fst (growth_positive K M d i h1 z0)) (rate0 t (fst t0))) (rate0 (h1 + t) (fadd_nonneg K h1 t z0 (fst t0)))) e0)))) ;
+End ;
+End ;
+End ;
+End ;

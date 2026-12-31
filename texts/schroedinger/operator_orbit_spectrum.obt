@@ -1,0 +1,135 @@
+# texts/schroedinger/operator_orbit_spectrum.obt
+# The spectrum of A + V along an orbit, from chapter 6 of the author's thesis on Schroedinger operators (#19): let A be self-adjoint, V and V' bounded and
+# symmetric, and U_k unitary operators that commute with A. If U_k V U_k^(-1) x -> V' x for each x, then the spectrum of A + V' is contained in that of A + V.
+#
+#   selfadjoint_large_resolvent   s is in the resolvent set of a self-adjoint T, if m |x|^2 <= |(s - T) x|^2 on its domain for some m > 0
+#   resolvent_gives_large         and there is such an m for each s in the resolvent set
+#   moved_sum_estimate            the bound for A + V gives one for A + V'
+#   operator_limit_spectrum       so each s in the spectrum of A + V' is in that of A + V
+#   operator_orbit_spectrum       the statement above
+#
+# [WHY] orbit_spectrum.obt has the same for the semigroups e^(-tA), as the thesis does it. The bound of s - A - V can be moved without a semigroup, since A + V
+# and A + V' have the same domain. So A >= 0 and the step from the spectrum of a semigroup to that of its generator are not needed.
+# Premises: em (excluded middle), uc (unique choice, to make the inverse a function), h (E is a HilbertSpace).
+use "orbit_spectrum.obt";
+use "../functional_analysis/bounded_sum.obt";
+use "../functional_analysis/selfadjoint_inverse.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# ---- the resolvent set and lower bounds ----
+
+Schema shifted_subspace (G : Relation E) (l : IsGraphSubspace E G) (s : Complex) : IsGraphSubspace E (ShiftedGraph E G s) :=
+  (both ((ShiftedGraph E G s) 0 0) (Both (KeepsDifferences E (ShiftedGraph E G s)) (GraphKeepsMultiples E (ShiftedGraph E G s))) (shifted_zero E G l s)
+    (both (KeepsDifferences E (ShiftedGraph E G s)) (GraphKeepsMultiples E (ShiftedGraph E G s)) (shifted_differences E G l s) (shifted_multiples E G l s))) ;
+
+Schema large_zero (G : Relation E) (m : Real) (k : ValuesLarge E G m) (w : Vec) (g : G w 0) : w = 0 :=
+  square_definite E w (zero_of_multiple Reals m (sqnorm w) (fst k) (square_nonneg E w)
+    (fle_trans Reals (m *_R sqnorm w) (sqnorm 0) 0_R ((snd k) w 0 g) (fle_of_eq Reals (sqnorm 0) 0_R (square_zero E)))) ;
+
+# w orthogonal to all s x - T x gives T w = conj(s) w = s w, so w = 0 by the lower bound
+Schema real_graph_no_perp (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex) (e : imaginarySquare E s =_R 0_R) (m : Real) (k : ValuesLarge E (ShiftedGraph E G s) m)
+    : OnlyZeroPerp E (ValuesOf E (ShiftedGraph E G s)) :=
+  (fn (w : Vec) (o : (PerpOf E (ValuesOf E (ShiftedGraph E G s))) w) =>
+    (large_zero E (ShiftedGraph E G s) m k w
+      (relation_same_value E G w (conj s \Scaling w) (vsub E (s w) 0)
+        (eq_trans Vec (conj s \Scaling w) (s w) (vsub E (s w) 0) (real_scalar_acts E s e w) (calc s w = s w - 0 by algebra))
+        (shifted_perp_value E G t s w o)))) ;
+
+# |x|^2 <= d |z|^2 <= (1 + d) |z|^2
+Schema resolvent_gives_large (G : Relation E) (d : Real) (S : Operator E) (i : IsGraphInverse E G d S) : ValuesLarge E G (finv Reals (1_R +_R d)) :=
+  (both (pos E (finv Reals (1_R +_R d))) (Forall (x z : Vec) (a : (G x) z) -> finv Reals (1_R +_R d) *_R sqnorm x <=_R sqnorm z)
+    (finv_pos Reals (1_R +_R d) (one_plus_positive Reals d (fst (snd (snd i)))))
+    (fn (x z : Vec) (a : (G x) z) => divide_bound_left Reals (1_R +_R d) (sqnorm x) (sqnorm z) (one_plus_positive Reals d (fst (snd (snd i))))
+      (fle_trans Reals (sqnorm x) (d *_R sqnorm z) ((1_R +_R d) *_R sqnorm z) (graph_inverse_large E G d S i x z a) (larger_factor Reals d (sqnorm z) (square_nonneg E z))))) ;
+
+# ---- A + V and A + V' ----
+
+Section (G : Relation E) (V V' : Operator E) (U W : Operator E) (p : IsUnitaryPair E U W) (keeps : (Forall (x z : Vec) (g : G x z) -> G (W x) (W z))) (s : Complex) ;
+# a = T x and z = s x - T x - V' x; this is s y - T y - V y for y = W x
+let value a x := (vsub E (s \Scaling W x) (W a + V (W x))) ;
+Schema moved_value_in (x a : Vec) (g : G x a) : (ShiftedGraph E (SumWith E G V) s) (W x) (value a x) :=
+  (relation_same_value E G (W x) (W a) (vsub E (vsub E (s \Scaling W x) (vsub E (s \Scaling W x) (W a + V (W x)))) (V (W x)))
+    (calc W a = s \Scaling W x - (s \Scaling W x - (W a + V (W x))) - V (W x) by algebra) (keeps x a g)) ;
+Schema moved_value_back (x a : Vec) : U (value a x) = vsub E (s x) (a + U (V (W x))) :=
+  (eq_trans Vec (U (value a x)) (vsub E (U (s \Scaling W x)) (U (W a + V (W x)))) (vsub E (s x) (a + U (V (W x))))
+    (unitary_difference E U (fst p) (s \Scaling W x) (W a + V (W x)))
+    (eq_map2 Vec Vec Vec (b. c. vsub E b c) (U (s \Scaling W x)) (s x) (U (W a + V (W x))) (a + U (V (W x)))
+      (eq_trans Vec (U (s \Scaling W x)) (s \Scaling U (W x)) (s x) ((snd (fst p)) s (W x)) (eq_map Vec Vec (b. s \Scaling b) (U (W x)) x (unitary_forth E U W (fst (snd p)) (snd (snd p)) x)))
+      (eq_trans Vec (U (W a + V (W x))) (U (W a) + U (V (W x))) (a + U (V (W x))) ((fst (fst p)) (W a) (V (W x)))
+        (eq_map Vec Vec (b. b + U (V (W x))) (U (W a)) a (unitary_forth E U W (fst (snd p)) (snd (snd p)) a))))) ;
+Schema value_rest (u z b q : Vec) : vsub E u (vsub E (vsub E u z) b + q) = z + vsub E b q := (calc u - (u - z - b + q) = z + (b - q) by algebra) ;
+# m |x|^2 <= 2 |z|^2 + 2 e for z = s x - A x - V' x, if |V' x - U V W x|^2 <= e
+Schema moved_sum_estimate (m : Real) (k : ValuesLarge E (ShiftedGraph E (SumWith E G V) s) m) (x z : Vec) (g : (ShiftedGraph E (SumWith E G V') s) x z) (e : Real) (c : sqnorm (vsub E (V' x) (U (V (W x)))) <=_R e)
+    : m *_R sqnorm x <=_R sqnorm z +_R sqnorm z +_R (e +_R e) :=
+  (fle_trans Reals (m *_R sqnorm x) (sqnorm (U (value (vsub E (vsub E (s x) z) (V' x)) x))) (sqnorm z +_R sqnorm z +_R (e +_R e))
+    (fle_eq Reals (m *_R sqnorm (W x)) (m *_R sqnorm x) (sqnorm (value (vsub E (vsub E (s x) z) (V' x)) x)) (sqnorm (U (value (vsub E (vsub E (s x) z) (V' x)) x)))
+      (eq_map Real Real (z. m *_R z) (sqnorm (W x)) (sqnorm x) (unitary_square_back E U W (fst (snd p)) (snd (snd p)) x))
+      (eq_sym Real (sqnorm (U (value (vsub E (vsub E (s x) z) (V' x)) x))) (sqnorm (value (vsub E (vsub E (s x) z) (V' x)) x)) (unitary_square E U W (fst (snd p)) (snd (snd p)) (value (vsub E (vsub E (s x) z) (V' x)) x)))
+      ((snd k) (W x) (value (vsub E (vsub E (s x) z) (V' x)) x) (moved_value_in E G V V' U W p keeps s x (vsub E (vsub E (s x) z) (V' x)) g)))
+    (transport Vec (y. sqnorm y <=_R sqnorm z +_R sqnorm z +_R (e +_R e)) (z + vsub E (V' x) (U (V (W x)))) (U (value (vsub E (vsub E (s x) z) (V' x)) x))
+      (eq_sym Vec (U (value (vsub E (vsub E (s x) z) (V' x)) x)) (z + vsub E (V' x) (U (V (W x))))
+        (eq_trans Vec (U (value (vsub E (vsub E (s x) z) (V' x)) x)) (vsub E (s x) ((vsub E (vsub E (s x) z) (V' x)) + U (V (W x)))) (z + vsub E (V' x) (U (V (W x)))) (moved_value_back E G V V' U W p keeps s x (vsub E (vsub E (s x) z) (V' x))) (value_rest E G V V' U W p keeps s (s x) z (V' x) (U (V (W x))))))
+      (sum_square_bound E z (vsub E (V' x) (U (V (W x)))) e c))) ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (G : Relation E) (V V' : Operator E) ;
+open inner_signs E ;
+# For each x and e > 0 there is a unitary U with the inverse W, where W commutes with A, and |V' x - U V W x|^2 <= e.
+# Example: V' = V. For A = -d^2/dx^2 on L^2(R): V' and V the multiplications by v' and v, if v' is a limit of translations of v.
+# Counterexample: V = 0 and V' = 1.
+abbrevFm IsLimitOfKept :=
+  (Forall (x : Vec) (e : Real) (e0 : pos E e) -> (Exists (U W : Operator E) * Both (Both (IsUnitaryPair E U W) (Forall (x z : Vec) (g : G x z) -> G (W x) (W z))) (sqnorm (vsub E (V' x) (U (V (W x)))) <=_R e))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (uc : UniqueChoice (Vector E) (Vector E)) ;
+open inner_signs E ;
+Schema selfadjoint_large_resolvent (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex) (m : Real) (k : ValuesLarge E (ShiftedGraph E G s) m) : InGraphResolvent E G s :=
+  (or_elim (imaginarySquare E s =_R 0_R) (imaginarySquare E s ≠_R 0_R) (InGraphResolvent E G s)
+    (e. (exists_elim (S. i. (graph_resolvent_intro E G s (finv Reals m) S i))
+      (graph_inverse_exists E uc (ShiftedGraph E G s) (shifted_subspace E G (selfadjoint_graph_linear E G t) s) m k
+        (fn (w : Vec) => (shift_onto_from em E h G t s m k (real_graph_no_perp E G t s e m k) w)))))
+    (n. (selfadjoint_resolvent_not_real em E h G t uc s n))
+    (feq_or_ne Reals (imaginarySquare E s) 0_R)) ;
+
+Section (G : Relation E) (t : SelfAdjointGraph E G) (V V' : Operator E) (sV' : SymmetricOperator E V') ;
+Section (c : IsLimitOfKept E G V V') (s : Complex) ;
+Schema limit_sum_estimate (m : Real) (k : ValuesLarge E (ShiftedGraph E (SumWith E G V) s) m) (x z : Vec) (g : (ShiftedGraph E (SumWith E G V') s) x z) : m *_R sqnorm x <=_R sqnorm z +_R sqnorm z :=
+  fle_with_room Reals (m *_R sqnorm x) (sqnorm z +_R sqnorm z) (fn (d : Real) (d0 : pos E d) =>
+    transport Real (r. m *_R sqnorm x <=_R sqnorm z +_R sqnorm z +_R r) (fhalf Reals *_R d +_R fhalf Reals *_R d) d (fhalf_sum Reals d)
+      (exists_elim (U. a. exists_elim (W. b. moved_sum_estimate E G V V' U W (fst (fst b)) (snd (fst b)) s m k x z g (fhalf Reals *_R d) (snd b)) a) (c x (fhalf Reals *_R d) (fhalf_of_pos Reals d d0)))) ;
+Schema limit_sum_large (m : Real) (k : ValuesLarge E (ShiftedGraph E (SumWith E G V) s) m) : ValuesLarge E (ShiftedGraph E (SumWith E G V') s) (fhalf Reals *_R m) :=
+  (both (pos E (fhalf Reals *_R m)) (Forall (x z : Vec) (a : ((ShiftedGraph E (SumWith E G V') s) x) z) -> fhalf Reals *_R m *_R sqnorm x <=_R sqnorm z) (fhalf_of_pos Reals m (fst k))
+    (fn (x z : Vec) (a : ((ShiftedGraph E (SumWith E G V') s) x) z) => half_of_double_bound Reals m (sqnorm x) (sqnorm z) (limit_sum_estimate em E h uc G t V V' sV' c s m k x z a))) ;
+Schema limit_sum_resolvent (r : InGraphResolvent E (SumWith E G V) s) : InGraphResolvent E (SumWith E G V') s :=
+  (exists_elim (d. a. (exists_elim (S. i. (selfadjoint_large_resolvent em E h uc (SumWith E G V') (sum_selfadjoint E G t V' sV') s (fhalf Reals *_R finv Reals (1_R +_R d))
+      (limit_sum_large em E h uc G t V V' sV' c s (finv Reals (1_R +_R d)) (resolvent_gives_large E (ShiftedGraph E (SumWith E G V) s) d S i)))) a)) r) ;
+# The spectrum of A + V' is contained in that of A + V.
+Schema operator_limit_spectrum (i : InGraphSpectrum E (SumWith E G V') s) : InGraphSpectrum E (SumWith E G V) s :=
+  (fn (r : InGraphResolvent E (SumWith E G V) s) => i (limit_sum_resolvent em E h uc G t V V' sV' c s r)) ;
+End ;
+
+# ---- a sequence U_k ----
+Section (n : Map (vectors E) R) (nq : NormOf E n) (U W : (Pi (k : Nat) -> Operator E)) (pairs : (Forall (k : Nat) -> IsUnitaryPair E (U k) (W k))) (keeps : (Forall (k : Nat) (x z : Vec) (g : G x z) -> G ((U k) x) ((U k) z)))
+    (z : (Forall (u : Vec) -> HasLimit Reals (normedFrom E n nq) (fn (k : Nat) => (U k) (V ((W k) u))) (V' u))) ;
+let N := (normedFrom E n nq) ;
+Schema inverse_keeps (k : Nat) (x y : Vec) (g : G x y) : G ((W k) x) ((W k) y) :=
+  (commuting_graph_back E (U k) (W k) (fst (snd (pairs k))) (snd (snd (pairs k))) G t (keeps k) ((W k) x) ((W k) y)
+    (relation_same_value E G ((U k) ((W k) x)) y ((U k) ((W k) y)) (eq_sym Vec ((U k) ((W k) y)) y (unitary_forth E (U k) (W k) (fst (snd (pairs k))) (snd (snd (pairs k))) y))
+      (transport Vec (b. G b y) x ((U k) ((W k) x)) (eq_sym Vec ((U k) ((W k) x)) x (unitary_forth E (U k) (W k) (fst (snd (pairs k))) (snd (snd (pairs k))) x)) g))) ;
+Schema sequence_is_limit : IsLimitOfKept E G V V' :=
+  (fn (x : Vec) (e : Real) (e0 : pos E e) => exists_elim (r. b. exists_elim (K. c.
+      exists_intro (Y. (Exists (B : Operator E) * Both (Both (IsUnitaryPair E Y B) (Forall (x z : Vec) (g : G x z) -> G (B x) (B z))) (sqnorm (vsub E (V' x) (Y (V (B x)))) <=_R e))) (U K)
+        (exists_intro (B. Both (Both (IsUnitaryPair E (U K) B) (Forall (x z : Vec) (g : G x z) -> G (B x) (B z))) (sqnorm (vsub E (V' x) ((U K) (V (B x)))) <=_R e)) (W K)
+          (both (Both (IsUnitaryPair E (U K) (W K)) (Forall (x z : Vec) (g : G x z) -> G ((W K) x) ((W K) z))) (sqnorm (vsub E (V' x) ((U K) (V ((W K) x)))) <=_R e)
+            (both (IsUnitaryPair E (U K) (W K)) (Forall (x z : Vec) (g : G x z) -> G ((W K) x) ((W K) z)) (pairs K) (fn (x y : Vec) (g : G x y) => inverse_keeps em E h uc G t V V' sV' n nq U W pairs keeps z K x y g))
+            (square_distance_near E n nq (V' x) ((U K) (V ((W K) x))) r e (snd b) (near_flip Reals N r ((U K) (V ((W K) x))) (V' x) (transport Nat (j. IsNear Reals N r ((U j) (V ((W j) x))) (V' x)) (nadd K zero) K (refl K) (c zero)))))))
+      (z x r (fst b)))
+    (positive_root Reals (fst h) e e0)) ;
+Schema operator_orbit_spectrum (s : Complex) (i : InGraphSpectrum E (SumWith E G V') s) : InGraphSpectrum E (SumWith E G V) s :=
+  (operator_limit_spectrum em E h uc G t V V' sV' (sequence_is_limit em E h uc G t V V' sV' n nq U W pairs keeps z) s i) ;
+End ;
+End ;
+End ;

@@ -1,0 +1,86 @@
+# texts/schroedinger/l2_order.obt
+# The order of the functions with values >= 0 in L^2, for the two-sided bounds of semigroup_bounds.obt. From chapter 3 of the author's thesis on Schroedinger
+# operators (#19).
+#
+#   nonneg_class_moved    a translation keeps the classes of the functions with values >= 0
+#   nonneg_class_gap      if V <= V' outside of a null set, then (V' - V) f is such a class for f >= 0
+#
+# G is the space L^2, and R f v says that the vector v is the class of f.
+# [WHY] The definition asks for one function of the class with values >= 0 everywhere, and not only outside of a null set. A class with the second property has
+# also the first, and then nothing about null sets is needed for translations.
+use "../integration/l2_multiplier.obt";
+use "../integration/l2_pulled.obt";
+
+Section (Z : ComplexField) (X : (LargeType 0)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) ;
+open normed_signs (cf_reals Z) ;
+# all values of f are real numbers >= 0
+# Example: f(x) = |x| on the line, as a function with complex values.
+# Counterexample: f(x) = i, whose real part 0 is >= 0.
+abbrevFm IsNonnegValued (f : (ComplexFun Z X)) := (Forall (x : X) -> (Both (0 <= (rpart (f x))) ((ipart (f x)) = 0))) ;
+End ;
+Section (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (G : AbelianGroup) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) ;
+open l2_signs Z X L I rpart ipart ;
+# k is the class of a function in L^2 with values >= 0
+# Example: the class of the function that is 1 for 0 <= x <= 1 and 0 elsewhere on the line; also the class of the function that differs from it at one point.
+# Counterexample: the class of the function that is -1 for 0 <= x <= 1 and 0 elsewhere.
+abbrevFm IsNonnegClass (k : (el G)) := (Exists (f : Fun) * (Both (InL2 f) (Both (R f k) (IsNonnegValued Z X rpart ipart f)))) ;
+Schema nonneg_class_intro (f : Fun) (a : (InL2 f)) (k : (el G)) (u : (R f k)) (z : (IsNonnegValued Z X rpart ipart f)) : (IsNonnegClass Z X L I rpart ipart G R k) :=
+  (exists_intro (f. (Both (InL2 f) (Both (R f k) (IsNonnegValued Z X rpart ipart f)))) f (both (InL2 f) (Both (R f k) (IsNonnegValued Z X rpart ipart f)) a (both (R f k) (IsNonnegValued Z X rpart ipart f) u z))) ;
+# a map of the points moves values, so it keeps them >= 0
+Schema nonneg_class_moved (chi : (Pi (x : X) -> X)) (o : (Forall (f : Fun) (a : (InL2 f)) -> (InL2 ((pullBy Z X chi) f)))) (U : (Map G G)) (j : (MapsVectors Fun InL2 G R (pullBy Z X chi) U)) (k : (el G))
+    (n : (IsNonnegClass Z X L I rpart ipart G R k)) : (IsNonnegClass Z X L I rpart ipart G R (U k)) :=
+  (exists_elim (f. a. (nonneg_class_intro Z X L I rpart ipart G R ((pullBy Z X chi) f) (o f (fst a)) (U k) (j f (fst a) k (fst (snd a))) (fn (x : X) => ((snd (snd a)) (chi x))))) n) ;
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+Schema gap_of_products (a b c z : F) (e : a = b + c) : a * z - c * z = b * z :=
+  (calc a * z - c * z = (b + c) * z - c * z by e = b * z by algebra) ;
+End ;
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+Schema clipped_gap (a b : Scalar) (h : b <= a) : (max 0 (a - b)) + b = a :=
+  (calc (max 0 (a - b)) + b = (a - b) + b by (fmax_right K 0 (a - b) (fsub_nonneg K b a h)) = a by algebra) ;
+Schema complex_gap (a b : Scalar) (h : b <= a) (z : Complex) : (complex a *_Z z) +_Z (-_Z (complex b *_Z z)) =_Z (complex (max 0 (a - b)) *_Z z) :=
+  (gap_of_products (cf_ring Z) (complex a) (complex (max 0 (a - b))) (complex b) z
+    (eq_trans Complex (complex a) (complex ((max 0 (a - b)) + b)) ((complex (max 0 (a - b))) +_Z (complex b)) (eq_map Scalar Complex (r. (complex r)) a ((max 0 (a - b)) + b) (eq_sym Scalar ((max 0 (a - b)) + b) a (clipped_gap Z rpart ipart join p a b h))) (((fst (complex_laws Z)) (max 0 (a - b))) b))) ;
+Schema multiple_nonneg (c : Scalar) (c0 : 0 <= c) (z : Complex) (n : (Both (0 <= (rpart z)) ((ipart z) = 0))) : (Both (0 <= (rpart (complex c *_Z z))) ((ipart (complex c *_Z z)) = 0)) :=
+  (both (0 <= (rpart (complex c *_Z z))) ((ipart (complex c *_Z z)) = 0)
+    (transport Scalar (r. (0 <= r)) (c * (rpart z)) (rpart (complex c *_Z z)) (eq_sym Scalar (rpart (complex c *_Z z)) (c * (rpart z)) (real_times_real_part Z rpart ipart join p c z)) (fmul_nonneg K c (rpart z) c0 (fst n)))
+    (calc (ipart (complex c *_Z z)) = c * (ipart z) by (real_times_imag_part Z rpart ipart join p c z) = c * 0 by (snd n) = 0 by algebra)) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Gr := (fst (snd l)) ;
+Schema class_of_same (f g : Fun) (a : (InL2 f)) (b : (InL2 g)) (e : ((Same f) g)) (k : (el G)) (u : (R f k)) : (R g k) :=
+  (exists_elim (v. t. (transport (el G) (v. (R g v)) v k (eq_sym (el G) k v (related_same_vector Z Fun InL2 Same (fst l) Sum Zero Neg Scale Gr G m R (fst s) f g a b k v u t e)) t)) ((fst (snd (fst s))) g b)) ;
+Schema nonneg_class_same (f g : Fun) (a : (InL2 f)) (e : ((Same f) g)) (k : (el G)) (u : (R f k)) (z : (IsNonnegValued Z X rpart ipart g)) : (IsNonnegClass Z X L I rpart ipart G R k) :=
+  (nonneg_class_intro Z X L I rpart ipart G R g (l2_same_outside em Z complete X L I w rpart ipart join p f a g e) k
+    (class_of_same em Z complete X L I w rpart ipart join p l G m B Q R s f g a (l2_same_outside em Z complete X L I w rpart ipart join p f a g e) e k u) z) ;
+Section (V V' : (NumFun (cf_reals Z) X)) (T : (Pi (x : X) -> prop)) (null : (IsNull K X L I T)) (h : (Forall (x : X) (n : (Not (T x))) -> (V x) <= (V' x))) ;
+let Up := (mulReal Z X V') ;
+let Down := (mulReal Z X V) ;
+let gap := (fn (x : X) => (max 0 ((V' x) - (V x)))) ;
+Schema gap_same (f : Fun) : ((Same ((Sum (Up f)) (Neg (Down f)))) ((mulReal Z X gap) f)) :=
+  (null_subset K X L I T null (fn (x : X) => (Not (Id Number (((Sum (Up f)) (Neg (Down f))) x) (((mulReal Z X gap) f) x))))
+    (fn (x : X) (n : (Not (Id Number (((Sum (Up f)) (Neg (Down f))) x) (((mulReal Z X gap) f) x)))) => (by_contradiction em (T x) (o. (n (complex_gap Z rpart ipart join p (V' x) (V x) (h x o) (f x))))))) ;
+Schema nonneg_class_gap (o' : (Forall (f : Fun) (a : (InL2 f)) -> (InL2 (Up f)))) (o : (Forall (f : Fun) (a : (InL2 f)) -> (InL2 (Down f)))) (U' U : (Map G G)) (j' : (MapsVectors Fun InL2 G R Up U')) (j : (MapsVectors Fun InL2 G R Down U))
+    (k : (el G)) (n : (IsNonnegClass Z X L I rpart ipart G R k)) : (IsNonnegClass Z X L I rpart ipart G R (gadd G (U' k) (gneg G (U k)))) :=
+  (exists_elim (f. a. (nonneg_class_same em Z complete X L I w rpart ipart join p l G m B Q R s ((Sum (Up f)) (Neg (Down f))) ((mulReal Z X gap) f)
+      ((fst (fst (fst Gr))) (Up f) (Neg (Down f)) (o' f (fst a)) ((fst (snd (fst Gr))) (Down f) (o f (fst a))))
+      (gap_same em Z complete X L I w rpart ipart join p l G m B Q R s V V' T null h f) (gadd G (U' k) (gneg G (U k)))
+      ((fst (snd (snd (snd (snd (fst s)))))) (Up f) (Neg (Down f)) (o' f (fst a)) ((fst (snd (fst Gr))) (Down f) (o f (fst a))) (U' k) (gneg G (U k)) (j' f (fst a) k (fst (snd a)))
+        ((fst (snd (snd (snd (snd (snd (fst s))))))) (Down f) (o f (fst a)) (U k) (j f (fst a) k (fst (snd a)))))
+      (fn (x : X) => (multiple_nonneg Z rpart ipart join p (max 0 ((V' x) - (V x))) (fle_max_left K 0 ((V' x) - (V x))) (f x) ((snd (snd a)) x))))) n) ;
+End ;
+End ;

@@ -1,0 +1,162 @@
+# The distance on a manifold with several charts, first step: a curve that is given in one chart moves in another chart at most by a constant times its length.
+#
+# How to read the names:
+#   Y, v              a path in E with the slope v at the time s
+#   lam, sg           a function of the time with the slope sg at s; here D times the length of the curve up to the time t, with sg = D |c'(s)|
+#
+# Main statements:
+#   slope_steps       if |v| <= sg, then near s the path Y moves by at most the growth of lam(t) + e t, for each e > 0
+use "root_growth.obt";
+use "geodesic_unique_on_manifold.obt";
+use "../numbers/predicates.obt";
+use "chart_ball.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+
+# ---- a path that moves slower than a function grows ----
+Schema slope_error (Y : Path K E) (s : Scalar) (v : Vec E) (h : HasSlopeAt K E Y s v) (e : Scalar) (e0 : 0 < e)
+    : (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (l : |t - s| < d) -> |Y t -_E Y s -_E (t - s) \Scaling_E v|_E <= e * |t - s|)) :=
+      ((snd h) e e0) ;
+Schema moved_at_most (x y v : Vec E) (h q : Scalar) (l : |x -_E y -_E h \Scaling_E v|_E <= q) : |x -_E y|_E <= q + |h| * |v|_E :=
+  (transport (Vec E) (z. |z|_E <= q + |h| * |v|_E) (x -_E y -_E h \Scaling_E v +_E h \Scaling_E v) (x -_E y)
+    (calc x -_E y -_E h \Scaling_E v +_E h \Scaling_E v =_E x -_E y by algebra)
+    (norm_sum_below K E (x -_E y -_E h \Scaling_E v) (h \Scaling_E v) q (|h| * |v|_E) l
+      (fle_of_eq K (|h \Scaling_E v|_E) (|h| * |v|_E) (norm_scaled K E h v)))) ;
+Schema growth_after (x y sg q e h g : Scalar) (qq : q + q = e) (h0 : 0 <= h) (gg : g = y - x + e * h) (l : |y - x - h * sg| <= q * |h|) : q * h + h * sg <= g :=
+  (fle_eq K ((sg - q) * h + (q + q) * h) (q * h + h * sg) (y - x + (q + q) * h) g (calc (sg - q) * h + (q + q) * h = q * h + h * sg by algebra)
+    (eq_trans Scalar (y - x + (q + q) * h) (y - x + e * h) g (eq_map Scalar Scalar (z. y - x + z * h) (q + q) e qq) (eq_sym Scalar g (y - x + e * h) gg))
+    (fle_add K ((sg - q) * h) (y - x) ((q + q) * h) (slope_low_after K x y sg q h h0 l))) ;
+Schema movement_bound (A q h sg n g : Scalar) (h0 : 0 <= h) (a : A <= q * h + h * n) (l : n <= sg) (k : q * h + h * sg <= g) : A <= |g| :=
+  (fle_trans K A (q * h + h * n) (|g|) a (fle_trans K (q * h + h * n) (q * h + h * sg) (|g|)
+    (fle_eq K (h * n + q * h) (q * h + h * n) (h * sg + q * h) (q * h + h * sg) (calc h * n + q * h = q * h + h * n by algebra)
+      (calc h * sg + q * h = q * h + h * sg by algebra)
+      (fle_add K (h * n) (h * sg) (q * h) (fmul_le K n sg h h0 l)))
+    (fle_trans K (q * h + h * sg) g (|g|) k (fle_abs K g)))) ;
+# w(t) = lam(t) + e t
+Schema moves_later (x y v : Vec E) (l0 l1 sg q e s t : Scalar) (qq : q + q = e) (o : s <= t) (a : |x -_E y -_E (t - s) \Scaling_E v|_E <= q * |t - s|)
+    (b : |l1 - l0 - (t - s) * sg| <= q * |t - s|) (l : |v|_E <= sg) : |x -_E y|_E <= |l1 + e * t - (l0 + e * s)| :=
+  (movement_bound K E (|x -_E y|_E) q (t - s) sg (|v|_E) (l1 + e * t - (l0 + e * s)) (fsub_nonneg K s t o)
+    (transport Scalar (z. |x -_E y|_E <= q * z + z * |v|_E) (|t - s|) (t - s) (fabs_of_nonneg K (t - s) (fsub_nonneg K s t o))
+      (moved_at_most K E x y v (t - s) (q * |t - s|) a)) l
+    (growth_after K E l0 l1 sg q e (t - s) (l1 + e * t - (l0 + e * s)) qq (fsub_nonneg K s t o)
+      (calc l1 + e * t - (l0 + e * s) = l1 - l0 + e * (t - s) by algebra) b)) ;
+Schema moves_earlier (x y v : Vec E) (l0 l1 sg q e s t : Scalar) (qq : q + q = e) (o : t <= s) (a : |x -_E y -_E (t - s) \Scaling_E v|_E <= q * |t - s|)
+    (b : |l1 - l0 - (t - s) * sg| <= q * |t - s|) (l : |v|_E <= sg) : |x -_E y|_E <= |l1 + e * t - (l0 + e * s)| :=
+  (fle_eq K (|x -_E y|_E) (|x -_E y|_E) (|l0 + e * s - (l1 + e * t)|) (|l1 + e * t - (l0 + e * s)|) (refl (|x -_E y|_E)) (abs_swap K (l0 + e * s) (l1 + e * t))
+    (movement_bound K E (|x -_E y|_E) q (s - t) sg (|v|_E) (l0 + e * s - (l1 + e * t)) (fsub_nonneg K t s o)
+      (transport Scalar (z. |x -_E y|_E <= q * z + z * |v|_E) (|t - s|) (s - t)
+        (eq_trans Scalar (|t - s|) (|s - t|) (s - t) (abs_swap K t s) (fabs_of_nonneg K (s - t) (fsub_nonneg K t s o)))
+        (moved_at_most K E x y v (t - s) (q * |t - s|) a)) l
+      (growth_after K E l1 l0 sg q e (s - t) (l0 + e * s - (l1 + e * t)) qq (fsub_nonneg K t s o)
+        (calc l0 + e * s - (l1 + e * t) = l0 - l1 + e * (s - t) by algebra)
+        (slope_turned K l0 l1 sg q (t - s) (s - t) (calc s - t = -(t - s) by algebra) b)))) ;
+Schema slope_steps (Y : Path K E) (lam : Path K (fieldNormed K)) (s : Scalar) (v : Vec E) (sg : Scalar) (h : HasSlopeAt K E Y s v)
+  (k : HasSlopeAt K (fieldNormed K) lam s sg) (l : |v|_E <= sg) (e : Scalar) (e0 : 0 < e)
+    : (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (l : |t - s| < d) -> |Y t -_E Y s|_E <= |lam t + e * t - (lam s + e * s)|)) :=
+  (exists_elim (d. u. (exists_elim (d'. u'. (exists_elim (m. j. (exists_intro
+    (d. Both (0 < d) (Forall (t : Scalar) (l : |t - s| < d) -> |Y t -_E Y s|_E <= |lam t + e * t - (lam s + e * s)|)) m
+      (both (0 < m) (Forall (t : Scalar) (l : |t - s| < m) -> |Y t -_E Y s|_E <= |lam t + e * t - (lam s + e * s)|) (fst j)
+        (fn (t : Scalar) (n : |t - s| < m) => (or_elim (s <= t) (t <= s) (|Y t -_E Y s|_E <= |lam t + e * t - (lam s + e * s)|)
+          (o. moves_later K E (Y t) (Y s) v (lam s) (lam t) sg (half * e) e s t (fhalf_sum K e) o ((snd u) t (flt_le_trans K (|t - s|) m d n (fst (snd j))))
+            ((snd u') t (flt_le_trans K (|t - s|) m d' n (snd (snd j)))) l)
+          (o. moves_earlier K E (Y t) (Y s) v (lam s) (lam t) sg (half * e) e s t (fhalf_sum K e) o ((snd u) t (flt_le_trans K (|t - s|) m d n (fst (snd j))))
+            ((snd u') t (flt_le_trans K (|t - s|) m d' n (snd (snd j)))) l)
+          (fle_total K s t))))))
+    (smaller_above K d d' 0 (fst u) (fst u')))) (slope_error K (fieldNormed K) lam s sg k (half * e) (fmul_pos K half e (fhalf_pos K) e0))))
+      (slope_error K E Y s v h (half * e) (fmul_pos K half e (fhalf_pos K) e0))) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E))) ;
+open normed_signs K ;
+
+# The curve X in the chart j has at the time t the place z in the chart a: some point m of both domains has the coordinates X(t) in the chart j and z in the chart a.
+# Example: the circle with the angle for j and (x, y) to x on the upper half for a, X(t) = t: at t = 1 the place is cos 1.
+# Counterexample: the same at t = 4, a point of the lower half: it has no place in the chart a.
+abbrevTerm HasPlace (j a : I) (X : Path K E) : (Pi (t : Scalar) (z : Vec E) -> prop) :=
+  (fn (t : Scalar) (z : Vec E) => (Exists (m : M) (d : (domainOf (c j)) m) (k : (domainOf (c a)) m) * Both ((placeIn K M E I (i. c i) j m d) =_E X t)
+    ((placeIn K M E I (i. c i) a m k) =_E z))) ;
+Schema has_place (j a : I) (X : Path K E) (t : Scalar) (z : Vec E) (m : M) (d : (domainOf (c j)) m) (k : (domainOf (c a)) m)
+  (e : (placeIn K M E I (i. c i) j m d) =_E X t) (e' : (placeIn K M E I (i. c i) a m k) =_E z) : (((HasPlace K M E I (i. c i) j a X) t) z) :=
+  (exists_intro (m. (Exists (d : (domainOf (c j)) m) (k : (domainOf (c a)) m) * Both ((placeIn K M E I (i. c i) j m d) =_E X t)
+    ((placeIn K M E I (i. c i) a m k) =_E z))) m (exists_intro (d. (Exists (k : (domainOf (c a)) m) * Both ((placeIn K M E I (i. c i) j m d) =_E X t)
+    ((placeIn K M E I (i. c i) a m k) =_E z))) d
+    (exists_intro (k. Both ((placeIn K M E I (i. c i) j m d) =_E X t) ((placeIn K M E I (i. c i) a m k) =_E z)) k
+      (both ((placeIn K M E I (i. c i) j m d) =_E X t) ((placeIn K M E I (i. c i) a m k) =_E z) e e')))) ;
+
+Schema path_stays (S : Sets (Vec E)) (oS : IsNormOpen K E S) (X : Path K E) (s : Scalar) (v : Vec E) (h : HasSlopeAt K E X s v) (i : S (X s))
+    : (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (l : |t - s| < d) -> S (X t))) :=
+  (exists_elim (e. u. (exists_elim (d. w. (exists_intro (d. Both (0 < d) (Forall (t : Scalar) (l : |t - s| < d) -> S (X t))) d
+    (both (0 < d) (Forall (t : Scalar) (l : |t - s| < d) -> S (X t)) (fst w)
+      (fn (t : Scalar) (l : |t - s| < d) => ((snd u) (X t)) ((snd w) t l)))))
+    ((map_derivative_continuous K (fieldNormed K) E X s (multiples K E v) h (snd (multiples_bounded_map K E v))) e (fst u)))) (oS (X s) i)) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E))) ;
+open normed_signs K ;
+
+Schema same_point_place (i : I) (m m' : M) (d : (domainOf (c i)) m) (d' : (domainOf (c i)) m') (e : Id M m m') : (placeIn K M E I (i. c i) i m d) =_E
+  (placeIn K M E I (i. c i) i m' d') :=
+  (eq_map (Part M (domainOf (c i))) (Vec E) (z. fst ((mapOf (c i)) z)) (part M (domainOf (c i)) m d) (part M (domainOf (c i)) m' d')
+    (with_proofs_equal irr M (m. (domainOf (c i)) m) (part M (domainOf (c i)) m d) (part M (domainOf (c i)) m' d') e)) ;
+Schema same_place_point (i : I) (m m' : M) (d : (domainOf (c i)) m) (d' : (domainOf (c i)) m')
+  (e : (placeIn K M E I (i. c i) i m d) =_E (placeIn K M E I (i. c i) i m' d')) : Id M m m' :=
+  (same_place irr M (normSpace K E) (c i) (part M (domainOf (c i)) m d) (part M (domainOf (c i)) m' d') e) ;
+Schema place_once (j a : I) (X : Path K E) (t : Scalar) (z z' : Vec E) (h : (((HasPlace K M E I (i. c i) j a X) t) z))
+  (h' : (((HasPlace K M E I (i. c i) j a X) t) z')) : z =_E z' :=
+  (exists_elim (m. u. (exists_elim (d. u1. (exists_elim (k. e. (exists_elim (m'. u'. (exists_elim (d'. u1'. (exists_elim (k'. e'.
+      (eq_trans (Vec E) z (placeIn K M E I (i. c i) a m k) z' (eq_sym (Vec E) (placeIn K M E I (i. c i) a m k) z (snd e))
+        (eq_trans (Vec E) (placeIn K M E I (i. c i) a m k) (placeIn K M E I (i. c i) a m' k') z'
+        (same_point_place irr K M E I (i. c i) a m m' k k' (same_place_point irr K M E I (i. c i) j m m' d d'
+          (eq_trans (Vec E) (placeIn K M E I (i. c i) j m d) (X t) (placeIn K M E I (i. c i) j m' d') (fst e)
+          (eq_sym (Vec E) (placeIn K M E I (i. c i) j m' d') (X t) (fst e')))))
+        (snd e'))))
+    u1')) u')) h')) u1)) u)) h) ;
+
+# ---- a curve with a slope, read in the other chart ----
+Schema point_with_place (j : I) (x : Vec E) (h : (codomainOf (c j)) x) : (Exists (m : M) (d : (domainOf (c j)) m) * (placeIn K M E I (i. c i) j m d) =_E x) :=
+  (exists_intro (m. (Exists (d : (domainOf (c j)) m) * (placeIn K M E I (i. c i) j m d) =_E x))
+    (fst ((inverseOf (c j)) (point (normSpace K E) (codomainOf (c j)) x h)))
+    (exists_intro (d. (placeIn K M E I (i. c i) j (fst ((inverseOf (c j)) (point (normSpace K E) (codomainOf (c j)) x h))) d) =_E x)
+    (snd ((inverseOf (c j)) (point (normSpace K E) (codomainOf (c j)) x h)))
+    (chart_inverse_value M (normSpace K E) (c j) (point (normSpace K E) (codomainOf (c j)) x h)))) ;
+Schema read_place (j a : I) (W : Sets (Vec E)) (h : Fun K E E) (rd : (ReadsAs K M E (domainOf (c j)) (reading K M E (c j)) M E (domainOf (c a))
+  (reading K M E (c a)) (x. x) W h)) (X : Path K E) (t : Scalar) (w : W (X t)) (v : (codomainOf (c j)) (X t)) :
+  (((HasPlace K M E I (i. c i) j a X) t) (h (X t))) :=
+  (exists_elim (m. u. (exists_elim (d. e. (exists_elim (k. q.
+      (has_place K M E I (i. c i) j a X t (h (X t)) m d k e (eq_trans (Vec E) (placeIn K M E I (i. c i) a m k) (h (placeIn K M E I (i. c i) j m d)) (h (X t))
+        (eq_sym (Vec E) (h (placeIn K M E I (i. c i) j m d)) (placeIn K M E I (i. c i) a m k) q)
+        (eq_map (Vec E) (Vec E) (z. h z) (placeIn K M E I (i. c i) j m d) (X t) e))))
+    (rd (part M (domainOf (c j)) m d) (transport (Vec E) (z. W z) (X t) (placeIn K M E I (i. c i) j m d)
+      (eq_sym (Vec E) (placeIn K M E I (i. c i) j m d) (X t) e) w)))) u)) (point_with_place irr K M E I (i. c i) j (X t) v)) ;
+Schema curve_read (oV : OpenCodomains K M E I (i. c i)) (j a : I) (X : Path K E) (s : Scalar) (v : Vec E) (sl : HasSlopeAt K E X s v) (m : M)
+  (d : (domainOf (c j)) m) (k : (domainOf (c a)) m) (e : (placeIn K M E I (i. c i) j m d) =_E X s)
+    (L : Fun K E E) (l : IsChange K M E I (i. c i) m (pair (a. (domainOf (c a)) m) j d) (pair (a. (domainOf (c a)) m) a k) L) :
+      (Exists (Y : Path K E) * Both (Both (HasSlopeAt K E Y s (L v)) (Y s =_E (placeIn K M E I (i. c i) a m k)))
+      (Exists (r : Scalar) * Both (0 < r) (Forall (t : Scalar) (l : |t - s| < r) -> (((HasPlace K M E I (i. c i) j a X) t) (Y t))))) :=
+  (exists_elim (W. l1. (exists_elim (h. f. (exists_elim (r. u. (exists_elim (r'. u'. (exists_elim (q. n.
+      (exists_intro (Y. Both (Both (HasSlopeAt K E Y s (L v)) (Y s =_E (placeIn K M E I (i. c i) a m k)))
+        (Exists (r : Scalar) * Both (0 < r) (Forall (t : Scalar) (l : |t - s| < r) -> (((HasPlace K M E I (i. c i) j a X) t) (Y t)))))
+        (fn (t : Scalar) => h (X t))
+        (both (Both (HasSlopeAt K E (fn (t : Scalar) => h (X t)) s (L v)) (h (X s) =_E (placeIn K M E I (i. c i) a m k)))
+          (Exists (r : Scalar) * Both (0 < r) (Forall (t : Scalar) (l : |t - s| < r) -> (((HasPlace K M E I (i. c i) j a X) t) (h (X t)))))
+          (both (HasSlopeAt K E (fn (t : Scalar) => h (X t)) s (L v)) (h (X s) =_E (placeIn K M E I (i. c i) a m k))
+            (slope_through K E E h X s L (transport (Vec E) (z. IsDerivative K E E h z L) (placeIn K M E I (i. c i) j m d) (X s) e (fst (snd f)))
+              (snd (snd f)) v sl)
+            (exists_elim (k'. y. (eq_trans (Vec E) (h (X s)) (h (placeIn K M E I (i. c i) j m d)) (placeIn K M E I (i. c i) a m k)
+              (eq_map (Vec E) (Vec E) (z. h z) (X s) (placeIn K M E I (i. c i) j m d) (eq_sym (Vec E) (placeIn K M E I (i. c i) j m d) (X s) e))
+                (eq_trans (Vec E) (h (placeIn K M E I (i. c i) j m d)) (placeIn K M E I (i. c i) a m k') (placeIn K M E I (i. c i) a m k) y
+                  (same_point_place irr K M E I (i. c i) a m m k' k (refl m)))))
+              ((snd (snd (fst f))) (part M (domainOf (c j)) m d) (snd (fst (fst f))))))
+          (exists_intro (r. Both (0 < r) (Forall (t : Scalar) (l : |t - s| < r) -> (((HasPlace K M E I (i. c i) j a X) t) (h (X t))))) q
+            (both (0 < q) (Forall (t : Scalar) (l : |t - s| < q) -> (((HasPlace K M E I (i. c i) j a X) t) (h (X t)))) (fst n)
+            (fn (t : Scalar) (o : |t - s| < q) => (read_place irr K M E I (i. c i) j a W h (snd (snd (fst f))) X t
+              ((snd u) t (flt_le_trans K (|t - s|) q r o (fst (snd n)))) ((snd u') t (flt_le_trans K (|t - s|) q r' o (snd (snd n)))))))))))
+    (smaller_above K r r' 0 (fst u) (fst u')))) (path_stays K M E I (i. c i) (codomainOf (c j)) (oV j) X s v sl
+      (transport (Vec E) (z. (codomainOf (c j)) z) (placeIn K M E I (i. c i) j m d) (X s) e (snd ((mapOf (c j)) (part M (domainOf (c j)) m d)))))))
+    (path_stays K M E I (i. c i) W (fst (fst (fst f))) X s v sl (transport (Vec E) (z. W z) (placeIn K M E I (i. c i) j m d) (X s) e
+      (snd (fst (fst f))))))) l1)) l) ;
+
+End ;

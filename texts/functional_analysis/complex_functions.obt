@@ -1,0 +1,257 @@
+# texts/functional_analysis/complex_functions.obt
+# The functional calculus for complex functions f = g + i h of a bounded self-adjoint operator A, with real continuous functions g and h.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 1.2, for complex functions.
+#
+# How to read the names (P is the spectral family of A, c a number as in operator_functions.obt, i with IsImaginaryNumber i as in imaginary_number.obt):
+#   sumWithImaginary i G H         the operator G + i H
+#   IsComplexFunctionOf P g h c i T   T is f(A) for f = g + i h: T = g(A) + i h(A)
+# Proved:
+# - complex_function_exists, complex_function_unique: there is exactly one f(A);
+# - complex_function_sum, complex_function_product: (f + f')(A) = f(A) + f'(A) and (f f')(A) = f(A) f'(A);
+# - complex_function_adjoint: the adjoint of f(A) is the operator of the function g + conj(i) h, the conjugate of f;
+# - complex_function_length: |f(A) x|^2 = |g(A) x|^2 + |h(A) x|^2;
+# - complex_function_bound: |f| <= m on the spectrum gives |f(A) x| <= m |x|;
+# - complex_function_keeps_length: |f| = 1 on the spectrum gives |f(A) x| = |x|.
+#
+# [WHY] f is given by its two parts, as the scalars of E are an abstract field with a conjugation, in which each number need not be named by its parts.
+use "imaginary_number.obt";
+use "spectral_mapping.obt";
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+let x - y := (rsub R x y) ;
+Schema imaginary_parts_cancel (i j a b : F) (m : j = -i) (e : a = b) : i * a + j * b = 0 :=
+  (calc i * a + j * b = i * a + (-i) * b by m = i * b + (-i) * b by e = 0 by algebra) ;
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+Schema value_times_square (m q : Scalar) : q * (m * m * q) = (m * q) * (m * q) := (calc q * (m * m * q) = (m * q) * (m * q) by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+abbrevTerm sumWithImaginary (i : Complex) (G H : Op) : Op := (fn (x : Vec) => G x + i \Scaling (H x)) ;
+Section (G H : Op) (sg : SymmetricOperator E G) (sh : SymmetricOperator E H) (i : Complex) (u : IsImaginaryNumber E i) ;
+Schema imaginary_part_moves (x y : Vec) : inner (i \Scaling (H x)) y =_C inner x (conj i \Scaling (H y)) :=
+  (eq_trans Complex (inner (i \Scaling (H x)) y) (conj i *_C inner (H x) y) (inner x (conj i \Scaling (H y))) (ip_scale_left E i (H x) y)
+    (eq_trans Complex (conj i *_C inner (H x) y) (conj i *_C inner x (H y)) (inner x (conj i \Scaling (H y))) (eq_map Complex Complex (z. conj i *_C z) (inner (H x) y) (inner x (H y)) ((sh x) y)) (eq_sym Complex (inner x (conj i \Scaling (H y))) (conj i *_C inner x (H y)) (ip_scale_right E (conj i) x (H y))))) ;
+# <(G + i H) x, y> = <x, (G + conj(i) H) y>
+Schema adjoint_with_conjugate (x y : Vec) : inner ((sumWithImaginary E i G H) x) y =_C inner x ((sumWithImaginary E (conj i) G H) y) :=
+  (eq_trans Complex (inner (G x + i \Scaling (H x)) y) (inner (G x) y +_C inner (i \Scaling (H x)) y) (inner x (G y + conj i \Scaling (H y))) (ip_add_left E (G x) (i \Scaling (H x)) y)
+    (eq_trans Complex (inner (G x) y +_C inner (i \Scaling (H x)) y) (inner x (G y) +_C inner x (conj i \Scaling (H y))) (inner x (G y + conj i \Scaling (H y)))
+      (eq_map2 Complex Complex Complex (v. w. v +_C w) (inner (G x) y) (inner x (G y)) (inner (i \Scaling (H x)) y) (inner x (conj i \Scaling (H y))) ((sg x) y) (imaginary_part_moves E G H sg sh i u x y))
+      (eq_sym Complex (inner x (G y + conj i \Scaling (H y))) (inner x (G y) +_C inner x (conj i \Scaling (H y))) (ip_add_right E x (G y) (conj i \Scaling (H y)))))) ;
+Section (k : Commute (vectors E) G H) (x : Vec) ;
+Schema parts_product_real : inner (G x) (H x) =_C inner (H x) (G x) :=
+  (eq_trans Complex (inner (G x) (H x)) (inner x (G (H x))) (inner (H x) (G x)) ((sg x) (H x))
+    (eq_trans Complex (inner x (G (H x))) (inner x (H (G x))) (inner (H x) (G x)) (eq_map Vec Complex (v. inner x v) (G (H x)) (H (G x)) (k x)) (eq_sym Complex (inner (H x) (G x)) (inner x (H (G x))) ((sh x) (G x))))) ;
+Schema parts_do_not_cross : Cross E (G x) (i \Scaling (H x)) =_R 0_R :=
+  (creal_injective E (Cross E (G x) (i \Scaling (H x))) 0_R
+    (eq_trans Complex (complex (Cross E (G x) (i \Scaling (H x)))) (inner (G x) (i \Scaling (H x)) +_C inner (i \Scaling (H x)) (G x)) (complex 0_R) (cross_real E (G x) (i \Scaling (H x)))
+      (eq_trans Complex (inner (G x) (i \Scaling (H x)) +_C inner (i \Scaling (H x)) (G x)) (i *_C inner (G x) (H x) +_C conj i *_C inner (H x) (G x)) (complex 0_R)
+        (eq_map2 Complex Complex Complex (v. w. v +_C w) (inner (G x) (i \Scaling (H x))) (i *_C inner (G x) (H x)) (inner (i \Scaling (H x)) (G x)) (conj i *_C inner (H x) (G x)) (ip_scale_right E i (G x) (H x)) (ip_scale_left E i (H x) (G x)))
+        (eq_trans Complex (i *_C inner (G x) (H x) +_C conj i *_C inner (H x) (G x)) 0_C (complex 0_R) (imaginary_parts_cancel (cf_ring (field_of E)) i (conj i) (inner (G x) (H x)) (inner (H x) (G x)) (fst u) (parts_product_real E G H sg sh i u k x)) (eq_sym Complex (complex 0_R) 0_C (creal_zero E)))))) ;
+Schema length_of_parts : sqnorm ((sumWithImaginary E i G H) x) =_R sqnorm (G x) +_R sqnorm (H x) :=
+  proof
+    let v := (i \Scaling (H x))
+    have a : sqnorm v =_R sqnorm (H x) by eq_trans Real (sqnorm v) (sqabs i *_R sqnorm (H x)) (sqnorm (H x)) (square_scale E i (H x)) (eq_trans Real (sqabs i *_R sqnorm (H x)) (1_R *_R sqnorm (H x)) (sqnorm (H x)) (eq_map Real Real (z. z *_R sqnorm (H x)) (sqabs i) 1_R (square_of_imaginary E i u)) (rone_left (ring Reals) (sqnorm (H x))))
+    show sqnorm (G x + v) =_R sqnorm (G x) +_R sqnorm (H x) by eq_trans Real (sqnorm (G x + v)) (sqnorm (G x) +_R sqnorm v +_R Cross E (G x) v) (sqnorm (G x) +_R sqnorm (H x)) (sum_with_cross Reals (sqnorm (G x + v)) (sqnorm (G x)) (sqnorm v))
+      (eq_trans Real (sqnorm (G x) +_R sqnorm v +_R Cross E (G x) v) (sqnorm (G x) +_R sqnorm v +_R 0_R) (sqnorm (G x) +_R sqnorm (H x)) (eq_map Real Real (z. sqnorm (G x) +_R sqnorm v +_R z) (Cross E (G x) v) 0_R (parts_do_not_cross E G H sg sh i u k x))
+        (eq_trans Real (sqnorm (G x) +_R sqnorm v +_R 0_R) (sqnorm (G x) +_R sqnorm v) (sqnorm (G x) +_R sqnorm (H x)) (group_zero_right R (sqnorm (G x) +_R sqnorm v)) (eq_map Real Real (z. sqnorm (G x) +_R z) (sqnorm v) (sqnorm (H x)) a)))
+  qed ;
+End ;
+# |G x|^2 + |H x|^2 = <x, (G G + H H) x>
+Schema squares_as_value (x : Vec) (sk : SymmetricOperator E (fn (x : Vec) => G (G x) + H (H x))) : formValue E (fn (x : Vec) => G (G x) + H (H x)) x =_R sqnorm (G x) +_R sqnorm (H x) :=
+  (form_value_unique E (fn (x : Vec) => G (G x) + H (H x)) sk x (sqnorm (G x) +_R sqnorm (H x))
+    (eq_trans Complex (complex (sqnorm (G x) +_R sqnorm (H x))) (complex (sqnorm (G x)) +_C complex (sqnorm (H x))) (inner x (G (G x) + H (H x))) (creal_add E (sqnorm (G x)) (sqnorm (H x)))
+      (eq_trans Complex (complex (sqnorm (G x)) +_C complex (sqnorm (H x))) (inner x (G (G x)) +_C inner x (H (H x))) (inner x (G (G x) + H (H x)))
+        (eq_map2 Complex Complex Complex (v. w. v +_C w) (complex (sqnorm (G x))) (inner x (G (G x))) (complex (sqnorm (H x))) (inner x (H (H x)))
+          (eq_trans Complex (complex (sqnorm (G x))) (inner (G x) (G x)) (inner x (G (G x))) (square_real E (G x)) ((sg x) (G x))) (eq_trans Complex (complex (sqnorm (H x))) (inner (H x) (H x)) (inner x (H (H x))) (square_real E (H x)) ((sh x) (H x))))
+        (eq_sym Complex (inner x (G (G x) + H (H x))) (inner x (G (G x)) +_C inner x (H (H x))) (ip_add_right E x (G (G x)) (H (H x))))))) ;
+End ;
+# |K x| <= m |x| gives <x, K x> <= m |x|^2
+Schema value_below_length (K : Op) (m : Real) (m0 : 0_R <=_R m) (x : Vec) (b : sqnorm (K x) <=_R m *_R m *_R sqnorm x) : formValue E K x <=_R m *_R sqnorm x :=
+  proof
+    let q := (sqnorm x)
+    let s := (m *_R q)
+    have q0 : 0_R <=_R q by square_nonneg E x
+    have a : sqabs (inner x (K x)) <=_R s *_R s by fle_trans Reals (sqabs (inner x (K x))) (q *_R sqnorm (K x)) (s *_R s) (cauchy_schwarz E x (K x))
+      (fle_trans Reals (q *_R sqnorm (K x)) (q *_R (m *_R m *_R q)) (s *_R s) (fmul_le Reals (sqnorm (K x)) (m *_R m *_R q) q q0 b) (fle_of_eq Reals (q *_R (m *_R m *_R q)) (s *_R s) (value_times_square Reals m q)))
+    have d : Cross E x (K x) <=_R s +_R s by fle_trans Reals (Cross E x (K x)) (fabs Reals (Cross E x (K x))) (s +_R s) (fle_abs Reals (Cross E x (K x))) (cross_bound E x (K x) s (fmul_nonneg Reals m q m0 q0) a)
+    show fhalf Reals *_R Cross E x (K x) <=_R s by transport Real (z. fhalf Reals *_R Cross E x (K x) <=_R z) (fhalf Reals *_R (s +_R s)) s (fhalf_double Reals s) (fmul_le Reals (Cross E x (K x)) (s +_R s) (fhalf Reals) (fst (fhalf_pos Reals)) d)
+  qed ;
+# (a + i b) + (a' + i b') and (a + i b)(a' + i b')
+Schema regrouped_sum (a b d e : Vec) : (a + b) + (d + e) = (a + d) + (b + e) := (calc (a + b) + (d + e) = (a + d) + (b + e) by algebra) ;
+Schema regrouped_product (a b d e : Vec) : (a + b) + (d + e) = (a + e) + (b + d) := (calc (a + b) + (d + e) = (a + e) + (b + d) by algebra) ;
+Schema product_with_imaginary (G H : Op) (sg : SymmetricOperator E G) (sh : SymmetricOperator E H) (G' H' : Op) (i : Complex) (u : IsImaginaryNumber E i) (x : Vec)
+    : (sumWithImaginary E i G H) ((sumWithImaginary E i G' H') x) = (G (G' x) + complex (-_R 1_R) \Scaling (H (H' x))) + i \Scaling (G (H' x) + H (G' x)) :=
+  proof
+    let a := (G (G' x))
+    let b := (i \Scaling (G (H' x)))
+    let d := (i \Scaling (H (G' x)))
+    let e := (i \Scaling (i \Scaling (H (H' x))))
+    let y := (G' x + i \Scaling (H' x))
+    have g : G y = a + b by eq_trans Vec (G y) (a + G (i \Scaling (H' x))) (a + b) (symmetric_additive E G sg (G' x) (i \Scaling (H' x))) (eq_map Vec Vec (v. a + v) (G (i \Scaling (H' x))) b (symmetric_multiples E G sg i (H' x)))
+    have h : H y = H (G' x) + i \Scaling (H (H' x)) by eq_trans Vec (H y) (H (G' x) + H (i \Scaling (H' x))) (H (G' x) + i \Scaling (H (H' x))) (symmetric_additive E H sh (G' x) (i \Scaling (H' x))) (eq_map Vec Vec (v. H (G' x) + v) (H (i \Scaling (H' x))) (i \Scaling (H (H' x))) (symmetric_multiples E H sh i (H' x)))
+    have k : i \Scaling (H y) = d + e by eq_trans Vec (i \Scaling (H y)) (i \Scaling (H (G' x) + i \Scaling (H (H' x)))) (d + e) (eq_map Vec Vec (v. i \Scaling v) (H y) (H (G' x) + i \Scaling (H (H' x))) h) (scale_sum_of_vectors E i (H (G' x)) (i \Scaling (H (H' x))))
+    have m : b + d = i \Scaling (G (H' x) + H (G' x)) by eq_sym Vec (i \Scaling (G (H' x) + H (G' x))) (b + d) (scale_sum_of_vectors E i (G (H' x)) (H (G' x)))
+    show G y + i \Scaling (H y) = (a + complex (-_R 1_R) \Scaling (H (H' x))) + i \Scaling (G (H' x) + H (G' x)) by
+      eq_trans Vec (G y + i \Scaling (H y)) ((a + b) + (d + e)) ((a + complex (-_R 1_R) \Scaling (H (H' x))) + i \Scaling (G (H' x) + H (G' x))) (eq_map2 Vec Vec Vec (v. w. v + w) (G y) (a + b) (i \Scaling (H y)) (d + e) g k)
+        (eq_trans Vec ((a + b) + (d + e)) ((a + e) + (b + d)) ((a + complex (-_R 1_R) \Scaling (H (H' x))) + i \Scaling (G (H' x) + H (G' x))) (regrouped_product E a b d e)
+          (eq_map2 Vec Vec Vec (v. w. v + w) (a + e) (a + complex (-_R 1_R) \Scaling (H (H' x))) (b + d) (i \Scaling (G (H' x) + H (G' x))) (eq_map Vec Vec (v. a + v) e (complex (-_R 1_R) \Scaling (H (H' x))) (imaginary_twice E i u (H (H' x)))) m))
+  qed ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (c : (el (Rx E))) (w : LivesWithin E P c) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+
+# See the head of the file.
+# Example: A(x1, x2) = (2 x1, 3 x2) on C^2 with its family, g(r) = r, h(r) = 1 and T(x1, x2) = ((2 + i) x1, (3 + i) x2).
+# Counterexample: the same with T(x1, x2) = (2 x1, 3 x2).
+abbrevFm IsComplexFunctionOf (g h : RealFun) (i : Complex) (T : Op) :=
+  (Exists (G H : Op) * Both (Both (IsFunctionOf E P g c G) (IsFunctionOf E P h c H)) (Forall (x : Vec) -> T x = (sumWithImaginary E i G H) x)) ;
+Schema complex_function_intro (g h : RealFun) (i : Complex) (G H T : Op) (fg : IsFunctionOf E P g c G) (fh : IsFunctionOf E P h c H) (e : (Forall (x : Vec) -> T x = (sumWithImaginary E i G H) x)) : IsComplexFunctionOf em E sup P p c w g h i T :=
+  (exists_intro (G. (Exists (H : Op) * Both (Both (IsFunctionOf E P g c G) (IsFunctionOf E P h c H)) (Forall (x : Vec) -> T x = (sumWithImaginary E i G H) x))) G
+    (exists_intro (H. Both (Both (IsFunctionOf E P g c G) (IsFunctionOf E P h c H)) (Forall (x : Vec) -> T x = (sumWithImaginary E i G H) x)) H
+      (both (Both (IsFunctionOf E P g c G) (IsFunctionOf E P h c H)) (Forall (x : Vec) -> T x = (sumWithImaginary E i G H) x) (both (IsFunctionOf E P g c G) (IsFunctionOf E P h c H) fg fh) e))) ;
+Schema continuous_is_bounded (f : RealFun) (k : IsContinuousWithin em E sup c f) : (Exists (m : Real) * IsFunctionWithin em E sup P p c w f m) :=
+  proof
+    let l := (gneg R (c +_R 1_R))
+    let u := (c +_R 1_R)
+    let G := (Exists (m : Real) * IsFunctionWithin em E sup P p c w f m)
+    show G by or_elim (l <=_R u) (u <_Reals l) G
+      (o. proof
+        obtain m where hm by continuous_curve_bounded em Reals (fieldNormed Reals) sup f l u o k
+        show G by exists_intro (m. IsFunctionWithin em E sup P p c w f m) (fabs Reals m) (both (0_R <=_R fabs Reals m) (Forall (a : Real) (k : IsWithinOne Reals c a) -> fabs Reals (f a) <=_R fabs Reals m) (fabs_nonneg Reals m)
+          (fn (a : Real) (s : IsWithinOne Reals c a) => fle_trans Reals (fabs Reals (f a)) m (fabs Reals m) (hm a (fst s) (snd s)) (fle_abs Reals m)))
+      qed)
+      (o. exists_intro (m. IsFunctionWithin em E sup P p c w f m) 0_R (both (0_R <=_R 0_R) (Forall (a : Real) (k : IsWithinOne Reals c a) -> fabs Reals (f a) <=_R 0_R) (fle_refl Reals 0_R)
+        (fn (a : Real) (s : IsWithinOne Reals c a) => false_elim (fabs Reals (f a) <=_R 0_R) (not_between_itself Reals l u (fle_trans Reals l a u (fst s) (snd s)) o))))
+      (fle_or_lt Reals l u)
+  qed ;
+Schema product_of_continuous (f f' : RealFun) (k : IsContinuousWithin em E sup c f) (k' : IsContinuousWithin em E sup c f') (T S : Op) (h : IsFunctionOf E P f c T) (h' : IsFunctionOf E P f' c S) : IsFunctionOf E P (fn (r : Real) => f r *_R f' r) c (fn (x : Vec) => T (S x)) :=
+  proof
+    obtain m where hm by continuous_is_bounded em E sup P p c w f k
+    obtain n where hn by continuous_is_bounded em E sup P p c w f' k'
+    show IsFunctionOf E P (fn (r : Real) => f r *_R f' r) c (fn (x : Vec) => T (S x)) by function_of_product em E sup P p c w f f' m n hm hn T S h h'
+  qed ;
+
+Section (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) ;
+Section (g h : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (kg : IsContinuousWithin em E sup c g) (kh : IsContinuousWithin em E sup c h) ;
+Schema complex_function_exists (uc : UniqueChoice Vec Vec) (n : NestedComplete E) : (Exists (T : Op) * IsComplexFunctionOf em E sup P p c w g h i T) :=
+  proof
+    obtain (G : Op) where fg by function_exists em E sup P p c w g (continuous_is_even em E sup c g kg) uc n
+    obtain (H : Op) where fh by function_exists em E sup P p c w h (continuous_is_even em E sup c h kh) uc n
+    show (Exists (T : Op) * IsComplexFunctionOf em E sup P p c w g h i T) by exists_intro (T. IsComplexFunctionOf em E sup P p c w g h i T) (sumWithImaginary E i G H)
+      (complex_function_intro em E sup P p c w g h i G H (sumWithImaginary E i G H) fg fh (fn (x : Vec) => refl ((sumWithImaginary E i G H) x)))
+  qed ;
+Schema complex_function_unique (T S : Op) (t : IsComplexFunctionOf em E sup P p c w g h i T) (s : IsComplexFunctionOf em E sup P p c w g h i S) (x : Vec) : T x = S x :=
+  proof
+    obtain (G : Op) where t1 by t
+    obtain (H : Op) where t2 by t1
+    obtain (G' : Op) where s1 by s
+    obtain (H' : Op) where s2 by s1
+    have a : G x = G' x by function_unique em E sup P p c w g G G' (fst (fst t2)) (fst (fst s2)) x
+    have b : H x = H' x by function_unique em E sup P p c w h H H' (snd (fst t2)) (snd (fst s2)) x
+    show T x = S x by eq_trans Vec (T x) (G x + i \Scaling (H x)) (S x) ((snd t2) x)
+      (eq_trans Vec (G x + i \Scaling (H x)) (G' x + i \Scaling (H' x)) (S x) (eq_map2 Vec Vec Vec (v. z. v + i \Scaling z) (G x) (G' x) (H x) (H' x) a b) (eq_sym Vec (S x) (G' x + i \Scaling (H' x)) ((snd s2) x)))
+  qed ;
+# The operator of the conjugate function g + conj(i) h is the adjoint.
+Schema complex_function_adjoint (T S : Op) (t : IsComplexFunctionOf em E sup P p c w g h i T) (s : IsComplexFunctionOf em E sup P p c w g h (conj i) S) (x y : Vec) : inner (T x) y =_C inner x (S y) :=
+  proof
+    obtain (G : Op) where t1 by t
+    obtain (H : Op) where t2 by t1
+    have k : IsComplexFunctionOf em E sup P p c w g h (conj i) (sumWithImaginary E (conj i) G H) by complex_function_intro em E sup P p c w g h (conj i) G H (sumWithImaginary E (conj i) G H) (fst (fst t2)) (snd (fst t2)) (fn (x : Vec) => refl ((sumWithImaginary E (conj i) G H) x))
+    have e : S y = (sumWithImaginary E (conj i) G H) y by complex_function_unique em E sup P p c w (conj i) (conjugate_is_imaginary E i u) g h kg kh S (sumWithImaginary E (conj i) G H) s k y
+    show inner (T x) y =_C inner x (S y) by eq_trans Complex (inner (T x) y) (inner ((sumWithImaginary E i G H) x) y) (inner x (S y)) (eq_map Vec Complex (v. inner v y) (T x) ((sumWithImaginary E i G H) x) ((snd t2) x))
+      (eq_trans Complex (inner ((sumWithImaginary E i G H) x) y) (inner x ((sumWithImaginary E (conj i) G H) y)) (inner x (S y)) (adjoint_with_conjugate E G H (fst (fst (fst (fst t2)))) (fst (fst (snd (fst t2)))) i u x y)
+        (eq_map Vec Complex (v. inner x v) ((sumWithImaginary E (conj i) G H) y) (S y) (eq_sym Vec (S y) ((sumWithImaginary E (conj i) G H) y) e)))
+  qed ;
+Section (G H : Operator E) (fg : IsFunctionOf E P g c G) (fh : IsFunctionOf E P h c H) ;
+Schema parts_commute : Commute (vectors E) G H :=
+  proof
+    obtain B where b by continuous_function_bounded em E sup P p c w g kg G fg
+    show Commute (vectors E) G H by (fn (x : Vec) => (commutes_with_function em E sup P p c w h H fh G (symmetric_is_operator E G (fst (fst fg))) B b (snd (fst fg))) x)
+  qed ;
+Schema squares_function : IsFunctionOf E P (fn (r : Real) => g r *_R g r +_R h r *_R h r) c (fn (x : Vec) => G (G x) + H (H x)) :=
+  (function_of_sum E P c (fn (r : Real) => g r *_R g r) (fn (r : Real) => h r *_R h r) (fn (x : Vec) => G (G x)) (fn (x : Vec) => H (H x)) (product_of_continuous em E sup P p c w g g kg kg G G fg fg) (product_of_continuous em E sup P p c w h h kh kh H H fh fh) p) ;
+Schema parts_length (x : Vec) : sqnorm ((sumWithImaginary E i G H) x) =_R formValue E (fn (x : Vec) => G (G x) + H (H x)) x :=
+  (eq_trans Real (sqnorm ((sumWithImaginary E i G H) x)) (sqnorm (G x) +_R sqnorm (H x)) (formValue E (fn (x : Vec) => G (G x) + H (H x)) x)
+    (length_of_parts E G H (fst (fst fg)) (fst (fst fh)) i u (parts_commute em E sup P p c w i u g h kg kh G H fg fh) x)
+    (eq_sym Real (formValue E (fn (x : Vec) => G (G x) + H (H x)) x) (sqnorm (G x) +_R sqnorm (H x)) (squares_as_value E G H (fst (fst fg)) (fst (fst fh)) i u x (fst (fst (squares_function em E sup P p c w i u g h kg kh G H fg fh)))))) ;
+Schema parts_bound (m : Real) (m0 : 0_R <=_R m) (b : (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> g a *_R g a +_R h a *_R h a <=_R m)) (x : Vec) : sqnorm ((sumWithImaginary E i G H) x) <=_R m *_R sqnorm x :=
+  proof
+    let K := (fn (x : Vec) => G (G x) + H (H x))
+    let f := (fn (r : Real) => g r *_R g r +_R h r *_R h r)
+    have fk : IsFunctionOf E P f c K by squares_function em E sup P p c w i u g h kg kh G H fg fh
+    have k : sqnorm (K x) <=_R m *_R m *_R sqnorm x by bound_on_spectrum em E sup P p c w f K fk m m0
+      (fn (a : Real) (s : IsSpectralPoint em E sup P p c w a) => transport Real (z. z <=_R m) (f a) (fabs Reals (f a)) (eq_sym Real (fabs Reals (f a)) (f a) (fabs_of_nonneg Reals (f a) (fadd_nonneg Reals (g a *_R g a) (h a *_R h a) (fsquare_nonneg Reals (g a)) (fsquare_nonneg Reals (h a))))) (b a s)) x
+    show sqnorm ((sumWithImaginary E i G H) x) <=_R m *_R sqnorm x by transport Real (z. z <=_R m *_R sqnorm x) (formValue E K x) (sqnorm ((sumWithImaginary E i G H) x)) (eq_sym Real (sqnorm ((sumWithImaginary E i G H) x)) (formValue E K x) (parts_length em E sup P p c w i u g h kg kh G H fg fh x))
+      (value_below_length E K m m0 x k)
+  qed ;
+Schema parts_keep_length (b : (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> g a *_R g a +_R h a *_R h a =_R 1_R)) (x : Vec) : sqnorm ((sumWithImaginary E i G H) x) =_R sqnorm x :=
+  proof
+    let K := (fn (x : Vec) => G (G x) + H (H x))
+    have e : K x = x by function_on_spectrum_unique em E sup P p c w (fn (r : Real) => g r *_R g r +_R h r *_R h r) (fn (r : Real) => 1_R) K (fn (x : Vec) => x) (squares_function em E sup P p c w i u g h kg kh G H fg fh) (function_of_one E P c p) b x
+    show sqnorm ((sumWithImaginary E i G H) x) =_R sqnorm x by eq_trans Real (sqnorm ((sumWithImaginary E i G H) x)) (formValue E K x) (sqnorm x) (parts_length em E sup P p c w i u g h kg kh G H fg fh x)
+      (eq_trans Real (formValue E K x) (formValue E (fn (x : Vec) => x) x) (sqnorm x) (eq_map Vec Real (v. fhalf Reals *_R Cross E x v) (K x) x e) (form_value_identity E x))
+  qed ;
+End ;
+# |f(a)|^2 = g(a)^2 + h(a)^2 <= m on the spectrum gives |f(A) x|^2 <= m |x|^2
+Schema complex_function_bound (T : Op) (t : IsComplexFunctionOf em E sup P p c w g h i T) (m : Real) (m0 : 0_R <=_R m) (b : (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> g a *_R g a +_R h a *_R h a <=_R m)) (x : Vec) : sqnorm (T x) <=_R m *_R sqnorm x :=
+  proof
+    obtain (G : Op) where t1 by t
+    obtain (H : Op) where t2 by t1
+    show sqnorm (T x) <=_R m *_R sqnorm x by transport Vec (v. sqnorm v <=_R m *_R sqnorm x) ((sumWithImaginary E i G H) x) (T x) (eq_sym Vec (T x) ((sumWithImaginary E i G H) x) ((snd t2) x)) (parts_bound em E sup P p c w i u g h kg kh G H (fst (fst t2)) (snd (fst t2)) m m0 b x)
+  qed ;
+Schema complex_function_keeps_length (T : Op) (t : IsComplexFunctionOf em E sup P p c w g h i T) (b : (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> g a *_R g a +_R h a *_R h a =_R 1_R)) (x : Vec) : sqnorm (T x) =_R sqnorm x :=
+  proof
+    obtain (G : Op) where t1 by t
+    obtain (H : Op) where t2 by t1
+    show sqnorm (T x) =_R sqnorm x by eq_trans Real (sqnorm (T x)) (sqnorm ((sumWithImaginary E i G H) x)) (sqnorm x) (eq_map Vec Real (v. sqnorm v) (T x) ((sumWithImaginary E i G H) x) ((snd t2) x)) (parts_keep_length em E sup P p c w i u g h kg kh G H (fst (fst t2)) (snd (fst t2)) b x)
+  qed ;
+
+Section (g' h' : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (T S : Operator E) (t : IsComplexFunctionOf em E sup P p c w g h i T) (s : IsComplexFunctionOf em E sup P p c w g' h' i S) ;
+Schema complex_function_sum : IsComplexFunctionOf em E sup P p c w (fn (r : Real) => g r +_R g' r) (fn (r : Real) => h r +_R h' r) i (fn (x : Vec) => T x + S x) :=
+  proof
+    obtain (G : Op) where t1 by t
+    obtain (H : Op) where t2 by t1
+    obtain (G' : Op) where s1 by s
+    obtain (H' : Op) where s2 by s1
+    show IsComplexFunctionOf em E sup P p c w (fn (r : Real) => g r +_R g' r) (fn (r : Real) => h r +_R h' r) i (fn (x : Vec) => T x + S x) by
+      complex_function_intro em E sup P p c w (fn (r : Real) => g r +_R g' r) (fn (r : Real) => h r +_R h' r) i (fn (x : Vec) => G x + G' x) (fn (x : Vec) => H x + H' x) (fn (x : Vec) => T x + S x)
+        (function_of_sum E P c g g' G G' (fst (fst t2)) (fst (fst s2)) p) (function_of_sum E P c h h' H H' (snd (fst t2)) (snd (fst s2)) p)
+        (fn (x : Vec) => eq_trans Vec (T x + S x) ((G x + i \Scaling (H x)) + (G' x + i \Scaling (H' x))) ((G x + G' x) + i \Scaling (H x + H' x)) (eq_map2 Vec Vec Vec (v. z. v + z) (T x) (G x + i \Scaling (H x)) (S x) (G' x + i \Scaling (H' x)) ((snd t2) x) ((snd s2) x))
+          (eq_trans Vec ((G x + i \Scaling (H x)) + (G' x + i \Scaling (H' x))) ((G x + G' x) + (i \Scaling (H x) + i \Scaling (H' x))) ((G x + G' x) + i \Scaling (H x + H' x)) (regrouped_sum E (G x) (i \Scaling (H x)) (G' x) (i \Scaling (H' x)))
+            (eq_map Vec Vec (v. (G x + G' x) + v) (i \Scaling (H x) + i \Scaling (H' x)) (i \Scaling (H x + H' x)) (eq_sym Vec (i \Scaling (H x + H' x)) (i \Scaling (H x) + i \Scaling (H' x)) (scale_sum_of_vectors E i (H x) (H' x))))))
+  qed ;
+# (g + i h)(g' + i h') = (g g' - h h') + i (g h' + h g')
+Schema complex_function_product (kg' : IsContinuousWithin em E sup c g') (kh' : IsContinuousWithin em E sup c h')
+    : IsComplexFunctionOf em E sup P p c w (fn (r : Real) => g r *_R g' r +_R (-_R 1_R) *_R (h r *_R h' r)) (fn (r : Real) => g r *_R h' r +_R h r *_R g' r) i (fn (x : Vec) => T (S x)) :=
+  proof
+    obtain (G : Op) where t1 by t
+    obtain (H : Op) where t2 by t1
+    obtain (G' : Op) where s1 by s
+    obtain (H' : Op) where s2 by s1
+    let e := (-_R 1_R)
+    let A := (fn (x : Vec) => G (G' x) + complex e \Scaling (H (H' x)))
+    let B := (fn (x : Vec) => G (H' x) + H (G' x))
+    let a := (fn (r : Real) => g r *_R g' r +_R e *_R (h r *_R h' r))
+    let b := (fn (r : Real) => g r *_R h' r +_R h r *_R g' r)
+    have fa : IsFunctionOf E P a c A by function_of_sum E P c (fn (r : Real) => g r *_R g' r) (fn (r : Real) => e *_R (h r *_R h' r)) (fn (x : Vec) => G (G' x)) (fn (x : Vec) => complex e \Scaling (H (H' x)))
+      (product_of_continuous em E sup P p c w g g' kg kg' G G' (fst (fst t2)) (fst (fst s2))) (function_of_multiple E P c e (fn (r : Real) => h r *_R h' r) (fn (x : Vec) => H (H' x)) (product_of_continuous em E sup P p c w h h' kh kh' H H' (snd (fst t2)) (snd (fst s2))) p) p
+    have fb : IsFunctionOf E P b c B by function_of_sum E P c (fn (r : Real) => g r *_R h' r) (fn (r : Real) => h r *_R g' r) (fn (x : Vec) => G (H' x)) (fn (x : Vec) => H (G' x))
+      (product_of_continuous em E sup P p c w g h' kg kh' G H' (fst (fst t2)) (snd (fst s2))) (product_of_continuous em E sup P p c w h g' kh kg' H G' (snd (fst t2)) (fst (fst s2))) p
+    show IsComplexFunctionOf em E sup P p c w a b i (fn (x : Vec) => T (S x)) by complex_function_intro em E sup P p c w a b i A B (fn (x : Vec) => T (S x)) fa fb
+      (fn (x : Vec) => eq_trans Vec (T (S x)) ((sumWithImaginary E i G H) (S x)) (A x + i \Scaling (B x)) ((snd t2) (S x))
+        (eq_trans Vec ((sumWithImaginary E i G H) (S x)) ((sumWithImaginary E i G H) ((sumWithImaginary E i G' H') x)) (A x + i \Scaling (B x)) (eq_map Vec Vec (v. (sumWithImaginary E i G H) v) (S x) ((sumWithImaginary E i G' H') x) ((snd s2) x))
+          (product_with_imaginary E G H (fst (fst (fst (fst t2)))) (fst (fst (snd (fst t2)))) G' H' i u x)))
+  qed ;
+End ;
+End ;
+End ;
+End ;

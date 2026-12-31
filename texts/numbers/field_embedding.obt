@@ -1,290 +1,449 @@
 # texts/numbers/field_embedding.obt
 # An ordered field K among the differences of positive numbers G, from a map b of its elements q >= 0 to G.
-# [WHY] q in K is c - d for some c, d >= 0, and goes to the difference (b c) - (b d); which c and d are taken does not matter (embed_as). (partPos K q) and
+# [WHY] q in K is c - d for some c, d >= 0, and goes to the difference (b c) - (b d); which c and d are taken does not matter (embed_as). (positivePart K q) and
 # (partNeg K q) are one choice. So the map keeps sums, products, 0, 1 and the order as soon as b does so for elements that are not negative (EmbeddingFacts).
 # In real_rationals.obt K is the field of the rational numbers, G the cuts, and (b q) the cut of q.
 use "difference_embedding.obt";
 use "dense_embeddings.obt";
 
-# ---- the positive and the negative part in K ----
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
 
-# The positive part of q in the ordered field K: q if q >= 0, else 0.
-# Example: q = 3 gives 3, and q = -3 gives 0.
-abbrevTerm partPos (K : OrderedField) (q : (rel (ring K))) : (rel (ring K)) := (fmax K q (rzero (ring K))) ;
+# ---- the positive and the negative part in K ----
 
 # The negative part of q in the ordered field K: -q if q <= 0, else 0. So q is the positive part minus the negative part.
 # Example: q = 3 gives 0, and q = -3 gives 3.
-abbrevTerm partNeg (K : OrderedField) (q : (rel (ring K))) : (rel (ring K)) := (fmax K (rneg (ring K) q) (rzero (ring K))) ;
+abbrevTerm partNeg (q : Scalar) : Scalar := max (-q) 0 ;
 
-Schema part_pos_nonneg (K : OrderedField) (q : (rel (ring K)))
-    : (fle K (rzero (ring K)) (partPos K q)) :=
-  (fle_max_right K q (rzero (ring K))) ;
+Schema part_pos_nonneg (q : Scalar) : 0 <= positivePart K q := fle_max_right K q 0 ;
 
-Schema part_neg_nonneg (K : OrderedField) (q : (rel (ring K)))
-    : (fle K (rzero (ring K)) (partNeg K q)) :=
-  (fle_max_right K (rneg (ring K) q) (rzero (ring K))) ;
+Schema part_neg_nonneg (q : Scalar) : 0 <= partNeg K q := fle_max_right K (-q) 0 ;
 
 # q = q^+ - q^-
-Schema parts_difference (K : OrderedField) (q : (rel (ring K)))
-    : (Id (rel (ring K)) (radd (ring K) q (partNeg K q)) (partPos K q)) :=
-  (or_elim (fle K (rzero (ring K)) q) (fle K q (rzero (ring K))) (Id (rel (ring K)) (radd (ring K) q (partNeg K q)) (partPos K q))
-    (l. (eq_trans (rel (ring K)) (radd (ring K) q (partNeg K q)) (radd (ring K) q (rzero (ring K))) (partPos K q)
-    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) q u)) (partNeg K q) (rzero (ring K)) (fmax_right K (rneg (ring K) q) (rzero (ring K)) (fneg_nonpos K q l)))
-    (eq_trans (rel (ring K)) (radd (ring K) q (rzero (ring K))) q (partPos K q)
-      (group_zero_right (additive (ring K)) q)
-      (eq_sym (rel (ring K)) (partPos K q) q (fmax_left K q (rzero (ring K)) l)))))
-    (l. (eq_trans (rel (ring K)) (radd (ring K) q (partNeg K q)) (rsub (ring K) q q) (partPos K q)
-    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) q u)) (partNeg K q) (rneg (ring K) q) (fmax_left K (rneg (ring K) q) (rzero (ring K)) (fneg_nonneg K q l)))
-    (eq_trans (rel (ring K)) (rsub (ring K) q q) (rzero (ring K)) (partPos K q)
-      (group_neg_right (additive (ring K)) q)
-      (eq_sym (rel (ring K)) (partPos K q) (rzero (ring K)) (fmax_right K q (rzero (ring K)) l)))))
-    (fle_total K (rzero (ring K)) q)) ;
+Schema parts_difference (q : Scalar) : q + partNeg K q = positivePart K q :=
+  (or_elim (0 <= q) (q <= 0) (q + partNeg K q = positivePart K q)
+    (l. (calc q + partNeg K q
+        = q + 0             by fmax_right K (-q) 0 (fneg_nonpos K q l)
+        = q                 by group_zero_right Group q
+        = positivePart K q  by sym fmax_left K q 0 l))
+    (l. (calc q + partNeg K q
+        = q - q
+            by eq_map Scalar Scalar (u. q + u) (partNeg K q) (-q) (fmax_left K (-q) 0 (fneg_nonneg K q l))
+        = 0                 by group_neg_right Group q
+        = positivePart K q  by sym fmax_right K q 0 l))
+    (fle_total K 0 q)) ;
 
 # ---- the facts about the map ----
 
 # b(c + d) = b(c) + b(d) for c >= 0 and d >= 0 in K. b is a map from K to M, and add the sum of M.
 # Example: b(c) the cut of c.
 # Counterexample: b(c) = c^2 with values in the real numbers, as b(1 + 1) = 4.
-abbrevFm SumsKept (K : OrderedField) (M : (LargeType 0)) (add(x : M) (y : M) : M) (b(q : (rel (ring K))) : M) :=
-  (Forall (c : (rel (ring K))) -> (Forall (d : (rel (ring K))) -> (Forall (n : (fle K (rzero (ring K)) c)) -> (Forall (m : (fle K (rzero (ring K)) d)) -> (Id M (b (radd (ring K) c d)) (add (b c) (b d))))))) ;
+abbrevFm SumsKept (M : Large) (add(x : M)(y : M) : M) (b(q : Scalar) : M) :=
+  (Forall (c d : Scalar) (n : 0 <= c) (m : 0 <= d) -> Id M (b (c + d)) (add (b c) (b d))) ;
+
+End ;
 
 # b(c) is not zero if c > 0. b is a map from K to M.
 # Example: b(c) the cut of c.
 # Counterexample: the map b with b(c) = zero for all c.
-abbrevFm PositiveKept (K : OrderedField) (M : (LargeType 0)) (zero : M) (b(q : (rel (ring K))) : M) := (Forall (c : (rel (ring K))) -> (Forall (p : (flt K (rzero (ring K)) c)) -> (Not (Id M (b c) zero)))) ;
+abbrevFm PositiveKept (K : OrderedField) (M : (LargeType 0)) (zero : M) (b(q : (rel (ring K))) : M) :=
+  (Forall (c : (rel (ring K))) -> (Forall (p : (flt K (rzero (ring K)) c)) -> (Not (Id M (b c) zero)))) ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
 
 # b(c d) = b(c) b(d) for c >= 0 and d >= 0 in K. mul is the product of M.
 # Example: b(c) the cut of c.
 # Counterexample: b(c) = 2 c with values in the real numbers, as b(1) = 2 and b(1) b(1) = 4.
-abbrevFm ProductsKept (K : OrderedField) (M : (LargeType 0)) (mul(x : M) (y : M) : M) (b(q : (rel (ring K))) : M) :=
-  (Forall (c : (rel (ring K))) -> (Forall (d : (rel (ring K))) -> (Forall (n : (fle K (rzero (ring K)) c)) -> (Forall (m : (fle K (rzero (ring K)) d)) -> (Id M (b (rmul (ring K) c d)) (mul (b c) (b d))))))) ;
+abbrevFm ProductsKept (M : Large) (mul(x : M)(y : M) : M) (b(q : Scalar) : M) :=
+  (Forall (c d : Scalar) (n : 0 <= c) (m : 0 <= d) -> Id M (b (c * d)) (mul (b c) (b d))) ;
+
+End ;
 
 # The map b from K to M keeps sums and products of elements >= 0, sends 0 to zero and 1 to one, and sends no positive element to zero.
 # Example: b(c) the cut of c.
-abbrevFm OperationsKept (K : OrderedField) (M : (LargeType 0)) (add(x : M) (y : M) : M) (mul(x : M) (y : M) : M) (zero : M) (one : M) (b(q : (rel (ring K))) : M) :=
-  (Both (Both (SumsKept K M add b) (ProductsKept K M mul b)) (Both (Both (Id M (b (rzero (ring K))) zero) (Id M (b (rone (ring K))) one)) (PositiveKept K M zero b))) ;
+abbrevFm OperationsKept (K : OrderedField) (M : (LargeType 0)) (add(x : M) (y : M) : M) (mul(x : M) (y : M) : M)
+  (zero : M) (one : M) (b(q : (rel (ring K))) : M) :=
+  (Both (Both (SumsKept K M add b) (ProductsKept K M mul b))
+     (Both (Both (Id M (b (rzero (ring K))) zero) (Id M (b (rone (ring K))) one)) (PositiveKept K M zero b))) ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
 
 # OperationsKept for the operations of the structure G: the map b sends the elements >= 0 of K to numbers of G as an embedding does. Its values for
 # negative elements do not matter.
 # Example: K the rational numbers, G the cuts and b(q) the cut of q.
-abbrevFm EmbeddingFacts (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) :=
-  (OperationsKept K (numCarrier G) (x. y. (numAdd G x y)) (x. y. (numMul G x y)) (numZero G) (numOne G) b) ;
+abbrevFm EmbeddingFacts (G : PositiveNumbers) (b(q : Scalar) : numCarrier G) :=
+  OperationsKept K (numCarrier G) (x. y. numAdd G x y) (x. y. numMul G x y) (numZero G) (numOne G) b ;
+
+End ;
 
 # the same facts in terms of the operations. [WHY] As in difference_embedding.obt: stated for variables, so the two forms are compared here and not for the cuts.
-Schema facts_of_operations (K : OrderedField) (M : (LargeType 0)) (add(x : M) (y : M) : M) (mul(x : M) (y : M) : M) (sub(x : M) (y : M) : M) (inv(x : M) : M) (zero : M) (one : M) (b(q : (rel (ring K))) : M)
-    (p : (AddLaws M add zero)) (q : (MulLaws M add mul zero one)) (r : (InvLaws M add mul sub inv zero one)) (h : (OperationsKept K M add mul zero one b))
+Schema facts_of_operations (K : OrderedField) (M : (LargeType 0)) (add(x : M) (y : M) : M) (mul(x : M) (y : M) : M)
+  (sub(x : M) (y : M) : M) (inv(x : M) : M) (zero : M) (one : M) (b(q : (rel (ring K))) : M)
+    (p : (AddLaws M add zero)) (q : (MulLaws M add mul zero one)) (r : (InvLaws M add mul sub inv zero one))
+      (h : (OperationsKept K M add mul zero one b))
     : (EmbeddingFacts K (positiveNumbers M add mul sub inv zero one p q r) b) := h ;
 
-Schema interpolation_of_operations (K : OrderedField) (M : (LargeType 0)) (add(x : M) (y : M) : M) (mul(x : M) (y : M) : M) (sub(x : M) (y : M) : M) (inv(x : M) : M) (zero : M) (one : M) (b(q : (rel (ring K))) : M)
-    (p : (AddLaws M add zero)) (q : (MulLaws M add mul zero one)) (r : (InvLaws M add mul sub inv zero one)) (h : (Interpolates K M (x. y. (SumOrder M add x y)) b))
+Schema interpolation_of_operations (K : OrderedField) (M : (LargeType 0)) (add(x : M) (y : M) : M)
+  (mul(x : M) (y : M) : M) (sub(x : M) (y : M) : M) (inv(x : M) : M) (zero : M) (one : M) (b(q : (rel (ring K))) : M)
+    (p : (AddLaws M add zero)) (q : (MulLaws M add mul zero one)) (r : (InvLaws M add mul sub inv zero one))
+      (h : (Interpolates K M (x. y. (SumOrder M add x y)) b))
     : (Interpolates K M (x. y. (numLe (positiveNumbers M add mul sub inv zero one p q r) x y)) b) := h ;
 
-Schema kept_add (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) (c : (rel (ring K))) (d : (rel (ring K))) (n : (fle K (rzero (ring K)) c)) (m : (fle K (rzero (ring K)) d))
-    : (Id (numCarrier G) (b (radd (ring K) c d)) (numAdd G (b c) (b d))) :=
-  (((((fst (fst w)) c) d) n) m) ;
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
 
-Schema kept_mul (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) (c : (rel (ring K))) (d : (rel (ring K))) (n : (fle K (rzero (ring K)) c)) (m : (fle K (rzero (ring K)) d))
-    : (Id (numCarrier G) (b (rmul (ring K) c d)) (numMul G (b c) (b d))) :=
-  (((((snd (fst w)) c) d) n) m) ;
+Schema kept_add (G : PositiveNumbers) (b(q : Scalar) : numCarrier G) (w : EmbeddingFacts K G b) (c d : Scalar)
+    (n : 0 <= c) (m : 0 <= d) : Id (numCarrier G) (b (c + d)) (numAdd G (b c) (b d)) :=
+  ((((fst (fst w)) c) d) n) m ;
+
+Schema kept_mul (G : PositiveNumbers) (b(q : Scalar) : numCarrier G) (w : EmbeddingFacts K G b) (c d : Scalar)
+    (n : 0 <= c) (m : 0 <= d) : Id (numCarrier G) (b (c * d)) (numMul G (b c) (b d)) :=
+  ((((snd (fst w)) c) d) n) m ;
 
 # 0 <= c and 0 <= d in the ordered field K.
 # Example: c = 0 and d = 3.
 # Counterexample: c = 1 and d = -1.
-abbrevFm BothNonneg (K : OrderedField) (c : (rel (ring K))) (d : (rel (ring K))) := (Both (fle K (rzero (ring K)) c) (fle K (rzero (ring K)) d)) ;
+abbrevFm BothNonneg (c d : Scalar) := Both (0 <= c) (0 <= d) ;
 
 # ---- the embedding ----
 
 # The map from K to the differences of numbers of G that the map b gives: q goes to b(q) - 0 if q >= 0, and to 0 - b(-q) if q <= 0.
 # Example: b(q) the cut of q: -3 goes to the pair of the cuts of 0 and 3.
-abbrevTerm embed (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (q : (rel (ring K))) : (Difference G) := (differenceOf G (diffPair G (b (partPos K q)) (b (partNeg K q)))) ;
+abbrevTerm embed (G : PositiveNumbers) (b(q : Scalar) : numCarrier G) (q : Scalar) : Difference G :=
+  differenceOf G (diffPair G (b (positivePart K q)) (b (partNeg K q))) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
 
 # q = c - d goes to (b c) - (b d)
-Schema embed_as (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) (c : (rel (ring K))) (d : (rel (ring K))) (q : (rel (ring K))) (n : (BothNonneg K c d)) (e : (Id (rel (ring K)) (radd (ring K) q d) c))
-    : (Id (Difference G) (embed K G b q) (differenceOf G (diffPair G (b c) (b d)))) :=
-  (rep_mk_eq (DifferencePair G) (d. e. (EqualDifference G d e)) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (difference_representatives irr G) (diffPair G (b (partPos K q)) (b (partNeg K q))) (diffPair G (b c) (b d))
-    (eq_trans (numCarrier G) (numAdd G (b (partPos K q)) (b d)) (b (radd (ring K) (partPos K q) d)) (numAdd G (b c) (b (partNeg K q))) (eq_sym (numCarrier G) (b (radd (ring K) (partPos K q) d)) (numAdd G (b (partPos K q)) (b d)) (kept_add K G b w (partPos K q) d (part_pos_nonneg K q) (snd n)))
-      (eq_trans (numCarrier G) (b (radd (ring K) (partPos K q) d)) (b (radd (ring K) c (partNeg K q))) (numAdd G (b c) (b (partNeg K q)))
-        (eq_map (rel (ring K)) (numCarrier G) (u. (b u)) (radd (ring K) (partPos K q) d) (radd (ring K) c (partNeg K q)) (eq_trans (rel (ring K)) (radd (ring K) (partPos K q) d) (radd (ring K) (radd (ring K) q (partNeg K q)) d) (radd (ring K) c (partNeg K q))
-    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u d)) (partPos K q) (radd (ring K) q (partNeg K q)) (eq_sym (rel (ring K)) (radd (ring K) q (partNeg K q)) (partPos K q) (parts_difference K q)))
-    (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) q (partNeg K q)) d) (radd (ring K) q (radd (ring K) (partNeg K q) d)) (radd (ring K) c (partNeg K q))
-      (gassoc (additive (ring K)) q (partNeg K q) d)
-      (eq_trans (rel (ring K)) (radd (ring K) q (radd (ring K) (partNeg K q) d)) (radd (ring K) q (radd (ring K) d (partNeg K q))) (radd (ring K) c (partNeg K q))
-        (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) q u)) (radd (ring K) (partNeg K q) d) (radd (ring K) d (partNeg K q)) (gcomm (additive (ring K)) (partNeg K q) d))
-        (eq_trans (rel (ring K)) (radd (ring K) q (radd (ring K) d (partNeg K q))) (radd (ring K) d (radd (ring K) q (partNeg K q))) (radd (ring K) c (partNeg K q))
-          (ring_add_left_comm (ring K) q d (partNeg K q))
-          (eq_trans (rel (ring K)) (radd (ring K) d (radd (ring K) q (partNeg K q))) (radd (ring K) (radd (ring K) d q) (partNeg K q)) (radd (ring K) c (partNeg K q))
-            (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) d q) (partNeg K q)) (radd (ring K) d (radd (ring K) q (partNeg K q))) (gassoc (additive (ring K)) d q (partNeg K q)))
-            (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) d q) (partNeg K q)) (radd (ring K) (radd (ring K) q d) (partNeg K q)) (radd (ring K) c (partNeg K q))
-              (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u (partNeg K q))) (radd (ring K) d q) (radd (ring K) q d) (gcomm (additive (ring K)) d q))
-              (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u (partNeg K q))) (radd (ring K) q d) c e))))))))
+Schema embed_as (c d q : Scalar) (n : BothNonneg K c d) (e : q + d = c)
+    : Id (Difference G) (embed K G b q) (differenceOf G (diffPair G (b c) (b d))) :=
+  (rep_mk_eq (DifferencePair G) (d. e. EqualDifference G d e) (Difference G) (x. fst x)
+    (d. differenceOf G d)
+    (difference_representatives irr G)
+    (diffPair G (b (positivePart K q)) (b (partNeg K q)))
+    (diffPair G (b c) (b d))
+    (eq_trans (numCarrier G) (numAdd G (b (positivePart K q)) (b d)) (b (positivePart K q + d))
+      (numAdd G (b c) (b (partNeg K q)))
+      (eq_sym (numCarrier G) (b (positivePart K q + d)) (numAdd G (b (positivePart K q)) (b d))
+        (kept_add K G b w (positivePart K q) d (part_pos_nonneg K q) (snd n)))
+      (eq_trans (numCarrier G) (b (positivePart K q + d)) (b (c + partNeg K q))
+        (numAdd G (b c) (b (partNeg K q)))
+        (eq_map Scalar (numCarrier G) (u. b u) (positivePart K q + d) (c + partNeg K q)
+          (calc positivePart K q + d
+            = q + partNeg K q + d    by sym parts_difference K q
+            = q + d + partNeg K q  by algebra
+            = c + partNeg K q        by e))
         (kept_add K G b w c (partNeg K q) (fst n) (part_neg_nonneg K q))))) ;
 
 # q >= 0 goes to b q
-Schema embed_nonneg (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) (q : (rel (ring K))) (n : (fle K (rzero (ring K)) q))
-    : (Id (Difference G) (embed K G b q) (diffOf G (b q))) :=
-  (eq_trans (Difference G) (embed K G b q) (differenceOf G (diffPair G (b q) (b (rzero (ring K))))) (diffOf G (b q))
-    (embed_as irr K G b w q (rzero (ring K)) q (both (fle K (rzero (ring K)) q) (fle K (rzero (ring K)) (rzero (ring K))) n (fle_refl K (rzero (ring K)))) (group_zero_right (additive (ring K)) q))
-    (eq_map (numCarrier G) (Difference G) (u. (differenceOf G (diffPair G (b q) u))) (b (rzero (ring K))) (numZero G) (fst (fst (snd w))))) ;
+Schema embed_nonneg (q : Scalar) (n : 0 <= q) : Id (Difference G) (embed K G b q) (diffOf G (b q)) :=
+  (eq_trans (Difference G) (embed K G b q)
+    (differenceOf G (diffPair G (b q) (b 0)))
+    (diffOf G (b q))
+    (embed_as irr K G b w q 0 q (both (0 <= q) (0 <= 0) n (fle_refl K 0)) (group_zero_right Group q))
+    (eq_map (numCarrier G) (Difference G)
+      (u. differenceOf G (diffPair G (b q) u))
+      (b 0)
+      (numZero G)
+      (fst (fst (snd w))))) ;
 
 # sums
-Schema embed_add (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) (p : (rel (ring K))) (q : (rel (ring K)))
-    : (Id (Difference G) (embed K G b (radd (ring K) p q)) (diffAdd G (embed K G b p) (embed K G b q))) :=
-  (eq_trans (Difference G) (embed K G b (radd (ring K) p q)) (differenceOf G (diffPair G (b (radd (ring K) (partPos K p) (partPos K q))) (b (radd (ring K) (partNeg K p) (partNeg K q))))) (diffAdd G (embed K G b p) (embed K G b q))
-    (embed_as irr K G b w (radd (ring K) (partPos K p) (partPos K q)) (radd (ring K) (partNeg K p) (partNeg K q)) (radd (ring K) p q) (both (fle K (rzero (ring K)) (radd (ring K) (partPos K p) (partPos K q))) (fle K (rzero (ring K)) (radd (ring K) (partNeg K p) (partNeg K q))) (fadd_nonneg K (partPos K p) (partPos K q) (part_pos_nonneg K p) (part_pos_nonneg K q)) (fadd_nonneg K (partNeg K p) (partNeg K q) (part_neg_nonneg K p) (part_neg_nonneg K q)))
-      (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) p q) (radd (ring K) (partNeg K p) (partNeg K q))) (radd (ring K) p (radd (ring K) q (radd (ring K) (partNeg K p) (partNeg K q)))) (radd (ring K) (partPos K p) (partPos K q))
-    (gassoc (additive (ring K)) p q (radd (ring K) (partNeg K p) (partNeg K q)))
-    (eq_trans (rel (ring K)) (radd (ring K) p (radd (ring K) q (radd (ring K) (partNeg K p) (partNeg K q)))) (radd (ring K) p (radd (ring K) (partNeg K p) (radd (ring K) q (partNeg K q)))) (radd (ring K) (partPos K p) (partPos K q))
-      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) p u)) (radd (ring K) q (radd (ring K) (partNeg K p) (partNeg K q))) (radd (ring K) (partNeg K p) (radd (ring K) q (partNeg K q))) (ring_add_left_comm (ring K) q (partNeg K p) (partNeg K q)))
-      (eq_trans (rel (ring K)) (radd (ring K) p (radd (ring K) (partNeg K p) (radd (ring K) q (partNeg K q)))) (radd (ring K) p (radd (ring K) (partNeg K p) (radd (ring K) (partNeg K q) q))) (radd (ring K) (partPos K p) (partPos K q))
-        (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) p (radd (ring K) (partNeg K p) u))) (radd (ring K) q (partNeg K q)) (radd (ring K) (partNeg K q) q) (gcomm (additive (ring K)) q (partNeg K q)))
-        (eq_trans (rel (ring K)) (radd (ring K) p (radd (ring K) (partNeg K p) (radd (ring K) (partNeg K q) q))) (radd (ring K) (partNeg K p) (radd (ring K) p (radd (ring K) (partNeg K q) q))) (radd (ring K) (partPos K p) (partPos K q))
-          (ring_add_left_comm (ring K) p (partNeg K p) (radd (ring K) (partNeg K q) q))
-          (eq_trans (rel (ring K)) (radd (ring K) (partNeg K p) (radd (ring K) p (radd (ring K) (partNeg K q) q))) (radd (ring K) (radd (ring K) (partNeg K p) p) (radd (ring K) (partNeg K q) q)) (radd (ring K) (partPos K p) (partPos K q))
-            (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (partNeg K p) p) (radd (ring K) (partNeg K q) q)) (radd (ring K) (partNeg K p) (radd (ring K) p (radd (ring K) (partNeg K q) q))) (gassoc (additive (ring K)) (partNeg K p) p (radd (ring K) (partNeg K q) q)))
-            (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (partNeg K p) p) (radd (ring K) (partNeg K q) q)) (radd (ring K) (radd (ring K) (partNeg K p) p) (radd (ring K) q (partNeg K q))) (radd (ring K) (partPos K p) (partPos K q))
-              (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (radd (ring K) (partNeg K p) p) u)) (radd (ring K) (partNeg K q) q) (radd (ring K) q (partNeg K q)) (gcomm (additive (ring K)) (partNeg K q) q))
-              (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (partNeg K p) p) (radd (ring K) q (partNeg K q))) (radd (ring K) (radd (ring K) p (partNeg K p)) (radd (ring K) q (partNeg K q))) (radd (ring K) (partPos K p) (partPos K q))
-                (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u (radd (ring K) q (partNeg K q)))) (radd (ring K) (partNeg K p) p) (radd (ring K) p (partNeg K p)) (gcomm (additive (ring K)) (partNeg K p) p))
-                (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) p (partNeg K p)) (radd (ring K) q (partNeg K q))) (radd (ring K) (partPos K p) (radd (ring K) q (partNeg K q))) (radd (ring K) (partPos K p) (partPos K q))
-                  (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u (radd (ring K) q (partNeg K q)))) (radd (ring K) p (partNeg K p)) (partPos K p) (parts_difference K p))
-                  (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (partPos K p) u)) (radd (ring K) q (partNeg K q)) (partPos K q) (parts_difference K q)))))))))))
-    (eq_trans (Difference G) (differenceOf G (diffPair G (b (radd (ring K) (partPos K p) (partPos K q))) (b (radd (ring K) (partNeg K p) (partNeg K q))))) (differenceOf G (diffPairAdd G (diffPair G (b (partPos K p)) (b (partNeg K p))) (diffPair G (b (partPos K q)) (b (partNeg K q))))) (diffAdd G (embed K G b p) (embed K G b q))
-      (eq_map2 (numCarrier G) (numCarrier G) (Difference G) (u. v. (differenceOf G (diffPair G u v))) (b (radd (ring K) (partPos K p) (partPos K q))) (numAdd G (b (partPos K p)) (b (partPos K q))) (b (radd (ring K) (partNeg K p) (partNeg K q))) (numAdd G (b (partNeg K p)) (b (partNeg K q)))
-        (kept_add K G b w (partPos K p) (partPos K q) (part_pos_nonneg K p) (part_pos_nonneg K q)) (kept_add K G b w (partNeg K p) (partNeg K q) (part_neg_nonneg K p) (part_neg_nonneg K q)))
-      (eq_sym (Difference G) (diffAdd G (embed K G b p) (embed K G b q)) (differenceOf G (diffPairAdd G (diffPair G (b (partPos K p)) (b (partNeg K p))) (diffPair G (b (partPos K q)) (b (partNeg K q))))) (rep_lifted_both (DifferencePair G) (d. e. (EqualDifference G d e)) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (difference_representatives irr G) (d. e. (diffPairAdd G d e)) (diff_pair_add_congruent G) (diffPair G (b (partPos K p)) (b (partNeg K p))) (diffPair G (b (partPos K q)) (b (partNeg K q))))))) ;
+Schema embed_add (p q : Scalar)
+    : Id (Difference G) (embed K G b (p + q)) (diffAdd G (embed K G b p) (embed K G b q)) :=
+  (eq_trans (Difference G) (embed K G b (p + q))
+    (differenceOf G (diffPair G (b (positivePart K p + positivePart K q)) (b (partNeg K p + partNeg K q))))
+    (diffAdd G (embed K G b p) (embed K G b q))
+    (embed_as irr K G b w (positivePart K p + positivePart K q) (partNeg K p + partNeg K q) (p + q)
+      (both
+        (0 <= positivePart K p + positivePart K q)
+        (0 <= partNeg K p + partNeg K q)
+        (fadd_nonneg K (positivePart K p) (positivePart K q) (part_pos_nonneg K p) (part_pos_nonneg K q))
+        (fadd_nonneg K (partNeg K p) (partNeg K q) (part_neg_nonneg K p) (part_neg_nonneg K q)))
+      (calc p + q + (partNeg K p + partNeg K q)
+        = p + partNeg K p + (q + partNeg K q)  by algebra
+        = positivePart K p + (q + partNeg K q)   by parts_difference K p
+        = positivePart K p + positivePart K q    by parts_difference K q))
+    (eq_trans (Difference G)
+      (differenceOf G
+        (diffPair G (b (positivePart K p + positivePart K q)) (b (partNeg K p + partNeg K q))))
+      (differenceOf G
+        (diffPairAdd G
+          (diffPair G (b (positivePart K p)) (b (partNeg K p)))
+          (diffPair G (b (positivePart K q)) (b (partNeg K q)))))
+      (diffAdd G (embed K G b p) (embed K G b q))
+      (eq_map2 (numCarrier G) (numCarrier G) (Difference G) (u. v. differenceOf G (diffPair G u v))
+        (b (positivePart K p + positivePart K q))
+        (numAdd G (b (positivePart K p)) (b (positivePart K q)))
+        (b (partNeg K p + partNeg K q))
+        (numAdd G (b (partNeg K p)) (b (partNeg K q)))
+        (kept_add K G b w (positivePart K p) (positivePart K q) (part_pos_nonneg K p) (part_pos_nonneg K q))
+        (kept_add K G b w (partNeg K p) (partNeg K q) (part_neg_nonneg K p) (part_neg_nonneg K q)))
+      (eq_sym (Difference G)
+        (diffAdd G (embed K G b p) (embed K G b q))
+        (differenceOf G
+          (diffPairAdd G
+            (diffPair G (b (positivePart K p)) (b (partNeg K p)))
+            (diffPair G (b (positivePart K q)) (b (partNeg K q)))))
+        (rep_lifted_both (DifferencePair G) (d. e. EqualDifference G d e) (Difference G) (x. fst x)
+          (d. differenceOf G d)
+          (difference_representatives irr G)
+          (d. e. diffPairAdd G d e)
+          (diff_pair_add_congruent G)
+          (diffPair G (b (positivePart K p)) (b (partNeg K p)))
+          (diffPair G (b (positivePart K q)) (b (partNeg K q))))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
 
 # b(c e + d f) = b(c) b(e) + b(d) b(f) in the structure G. It holds for elements >= 0 if b keeps sums and products.
 # Example: b(q) the cut of q, c = 1, d = 2, e = 3 and f = 4: both sides are the cut of 11.
-abbrevFm CrossKept (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (c : (rel (ring K))) (d : (rel (ring K))) (e : (rel (ring K))) (f : (rel (ring K))) := (Id (numCarrier G) (b (radd (ring K) (rmul (ring K) c e) (rmul (ring K) d f))) (numCrossSum G (b c) (b d) (b e) (b f))) ;
+abbrevFm CrossKept (G : PositiveNumbers) (b(q : Scalar) : numCarrier G) (c d e f : Scalar) :=
+  Id (numCarrier G) (b (c * e + d * f)) (numCrossSum G (b c) (b d) (b e) (b f)) ;
 
-Schema kept_cross (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) (c : (rel (ring K))) (d : (rel (ring K))) (e : (rel (ring K))) (f : (rel (ring K))) (n : (BothNonneg K c d)) (i : (BothNonneg K e f))
-    : (CrossKept K G b c d e f) :=
-  (eq_trans (numCarrier G) (b (radd (ring K) (rmul (ring K) c e) (rmul (ring K) d f))) (numAdd G (b (rmul (ring K) c e)) (b (rmul (ring K) d f))) (numAdd G (numMul G (b c) (b e)) (numMul G (b d) (b f)))
-    (kept_add K G b w (rmul (ring K) c e) (rmul (ring K) d f) (fmul_nonneg K c e (fst n) (fst i)) (fmul_nonneg K d f (snd n) (snd i)))
-    (eq_map2 (numCarrier G) (numCarrier G) (numCarrier G) (u. v. (numAdd G u v)) (b (rmul (ring K) c e)) (numMul G (b c) (b e)) (b (rmul (ring K) d f)) (numMul G (b d) (b f)) (kept_mul K G b w c e (fst n) (fst i)) (kept_mul K G b w d f (snd n) (snd i)))) ;
+Schema kept_cross (G : PositiveNumbers) (b(q : Scalar) : numCarrier G) (w : EmbeddingFacts K G b) (c d e f : Scalar)
+    (n : BothNonneg K c d) (i : BothNonneg K e f) : CrossKept K G b c d e f :=
+  (eq_trans (numCarrier G) (b (c * e + d * f)) (numAdd G (b (c * e)) (b (d * f)))
+    (numAdd G (numMul G (b c) (b e)) (numMul G (b d) (b f)))
+    (kept_add K G b w (c * e) (d * f) (fmul_nonneg K c e (fst n) (fst i))
+      (fmul_nonneg K d f (snd n) (snd i)))
+    (eq_map2 (numCarrier G) (numCarrier G) (numCarrier G) (u. v. numAdd G u v) (b (c * e))
+      (numMul G (b c) (b e))
+      (b (d * f))
+      (numMul G (b d) (b f))
+      (kept_mul K G b w c e (fst n) (fst i))
+      (kept_mul K G b w d f (snd n) (snd i)))) ;
 
-Schema parts_product (K : OrderedField) (p : (rel (ring K))) (q : (rel (ring K)))
-    : (Id (rel (ring K)) (radd (ring K) (rmul (ring K) p q) (radd (ring K) (rmul (ring K) (partPos K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q)))) (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) :=
-  (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) p q) (radd (ring K) (rmul (ring K) (partPos K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q)))) (radd (ring K) (rmul (ring K) p q) (radd (ring K) (rmul (ring K) (radd (ring K) p (partNeg K p)) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q)))) (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))
-    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rmul (ring K) p q) (radd (ring K) (rmul (ring K) u (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q))))) (partPos K p) (radd (ring K) p (partNeg K p)) (eq_sym (rel (ring K)) (radd (ring K) p (partNeg K p)) (partPos K p) (parts_difference K p)))
-    (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) p q) (radd (ring K) (rmul (ring K) (radd (ring K) p (partNeg K p)) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q)))) (radd (ring K) (rmul (ring K) p q) (radd (ring K) (radd (ring K) (rmul (ring K) p (partNeg K q)) (rmul (ring K) (partNeg K p) (partNeg K q))) (rmul (ring K) (partNeg K p) (partPos K q)))) (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))
-      (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rmul (ring K) p q) (radd (ring K) u (rmul (ring K) (partNeg K p) (partPos K q))))) (rmul (ring K) (radd (ring K) p (partNeg K p)) (partNeg K q)) (radd (ring K) (rmul (ring K) p (partNeg K q)) (rmul (ring K) (partNeg K p) (partNeg K q))) (ring_distrib_right (ring K) p (partNeg K p) (partNeg K q)))
-      (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) p q) (radd (ring K) (radd (ring K) (rmul (ring K) p (partNeg K q)) (rmul (ring K) (partNeg K p) (partNeg K q))) (rmul (ring K) (partNeg K p) (partPos K q)))) (radd (ring K) (rmul (ring K) p q) (radd (ring K) (rmul (ring K) p (partNeg K q)) (radd (ring K) (rmul (ring K) (partNeg K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q))))) (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))
-        (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rmul (ring K) p q) u)) (radd (ring K) (radd (ring K) (rmul (ring K) p (partNeg K q)) (rmul (ring K) (partNeg K p) (partNeg K q))) (rmul (ring K) (partNeg K p) (partPos K q))) (radd (ring K) (rmul (ring K) p (partNeg K q)) (radd (ring K) (rmul (ring K) (partNeg K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q)))) (gassoc (additive (ring K)) (rmul (ring K) p (partNeg K q)) (rmul (ring K) (partNeg K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q))))
-        (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) p q) (radd (ring K) (rmul (ring K) p (partNeg K q)) (radd (ring K) (rmul (ring K) (partNeg K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q))))) (radd (ring K) (rmul (ring K) p q) (radd (ring K) (rmul (ring K) p (partNeg K q)) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q))))) (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))
-          (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rmul (ring K) p q) (radd (ring K) (rmul (ring K) p (partNeg K q)) u))) (radd (ring K) (rmul (ring K) (partNeg K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q))) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q))) (gcomm (additive (ring K)) (rmul (ring K) (partNeg K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q))))
-          (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) p q) (radd (ring K) (rmul (ring K) p (partNeg K q)) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q))))) (radd (ring K) (radd (ring K) (rmul (ring K) p q) (rmul (ring K) p (partNeg K q))) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))
-            (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) p q) (rmul (ring K) p (partNeg K q))) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) (radd (ring K) (rmul (ring K) p q) (radd (ring K) (rmul (ring K) p (partNeg K q)) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q))))) (gassoc (additive (ring K)) (rmul (ring K) p q) (rmul (ring K) p (partNeg K q)) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))))
-            (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) p q) (rmul (ring K) p (partNeg K q))) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) (radd (ring K) (rmul (ring K) p (radd (ring K) q (partNeg K q))) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))
-              (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q))))) (radd (ring K) (rmul (ring K) p q) (rmul (ring K) p (partNeg K q))) (rmul (ring K) p (radd (ring K) q (partNeg K q))) (eq_sym (rel (ring K)) (rmul (ring K) p (radd (ring K) q (partNeg K q))) (radd (ring K) (rmul (ring K) p q) (rmul (ring K) p (partNeg K q))) (rdistrib (ring K) p q (partNeg K q))))
-              (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) p (radd (ring K) q (partNeg K q))) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) (radd (ring K) (rmul (ring K) p (partPos K q)) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))
-                (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rmul (ring K) p u) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q))))) (radd (ring K) q (partNeg K q)) (partPos K q) (parts_difference K q))
-                (eq_trans (rel (ring K)) (radd (ring K) (rmul (ring K) p (partPos K q)) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) (radd (ring K) (radd (ring K) (rmul (ring K) p (partPos K q)) (rmul (ring K) (partNeg K p) (partPos K q))) (rmul (ring K) (partNeg K p) (partNeg K q))) (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))
-                  (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) p (partPos K q)) (rmul (ring K) (partNeg K p) (partPos K q))) (rmul (ring K) (partNeg K p) (partNeg K q))) (radd (ring K) (rmul (ring K) p (partPos K q)) (radd (ring K) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) (gassoc (additive (ring K)) (rmul (ring K) p (partPos K q)) (rmul (ring K) (partNeg K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q))))
-                  (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rmul (ring K) p (partPos K q)) (rmul (ring K) (partNeg K p) (partPos K q))) (rmul (ring K) (partNeg K p) (partNeg K q))) (radd (ring K) (rmul (ring K) (radd (ring K) p (partNeg K p)) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q))) (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))
-                    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) u (rmul (ring K) (partNeg K p) (partNeg K q)))) (radd (ring K) (rmul (ring K) p (partPos K q)) (rmul (ring K) (partNeg K p) (partPos K q))) (rmul (ring K) (radd (ring K) p (partNeg K p)) (partPos K q)) (eq_sym (rel (ring K)) (rmul (ring K) (radd (ring K) p (partNeg K p)) (partPos K q)) (radd (ring K) (rmul (ring K) p (partPos K q)) (rmul (ring K) (partNeg K p) (partPos K q))) (ring_distrib_right (ring K) p (partNeg K p) (partPos K q))))
-                    (eq_map (rel (ring K)) (rel (ring K)) (u. (radd (ring K) (rmul (ring K) u (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) (radd (ring K) p (partNeg K p)) (partPos K p) (parts_difference K p))))))))))) ;
+Schema parts_product (p q : Scalar)
+    : p * q + (positivePart K p * partNeg K q + partNeg K p * positivePart K q) = positivePart K p * positivePart K q + partNeg K p * partNeg K q :=
+  calc p * q + (positivePart K p * partNeg K q + partNeg K p * positivePart K q)
+    = p * q + ((p + partNeg K p) * partNeg K q + partNeg K p * positivePart K q)  by sym parts_difference K p
+    = p * (q + partNeg K q) + (partNeg K p * positivePart K q + partNeg K p * partNeg K q)  by algebra
+    = p * positivePart K q + (partNeg K p * positivePart K q + partNeg K p * partNeg K q)  by parts_difference K q
+    = (p + partNeg K p) * positivePart K q + partNeg K p * partNeg K q  by algebra
+    = positivePart K p * positivePart K q + partNeg K p * partNeg K q  by parts_difference K p ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
 
 # products
-Schema embed_mul (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) (p : (rel (ring K))) (q : (rel (ring K)))
-    : (Id (Difference G) (embed K G b (rmul (ring K) p q)) (diffMul G (embed K G b p) (embed K G b q))) :=
-  (eq_trans (Difference G) (embed K G b (rmul (ring K) p q)) (differenceOf G (diffPair G (b (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) (b (radd (ring K) (rmul (ring K) (partPos K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q)))))) (diffMul G (embed K G b p) (embed K G b q))
-    (embed_as irr K G b w (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q))) (radd (ring K) (rmul (ring K) (partPos K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q))) (rmul (ring K) p q)
-      (both (fle K (rzero (ring K)) (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) (fle K (rzero (ring K)) (radd (ring K) (rmul (ring K) (partPos K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q)))) (fadd_nonneg K (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)) (fmul_nonneg K (partPos K p) (partPos K q) (part_pos_nonneg K p) (part_pos_nonneg K q)) (fmul_nonneg K (partNeg K p) (partNeg K q) (part_neg_nonneg K p) (part_neg_nonneg K q)))
-      (fadd_nonneg K (rmul (ring K) (partPos K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q)) (fmul_nonneg K (partPos K p) (partNeg K q) (part_pos_nonneg K p) (part_neg_nonneg K q)) (fmul_nonneg K (partNeg K p) (partPos K q) (part_neg_nonneg K p) (part_pos_nonneg K q)))) (parts_product K p q))
-    (eq_trans (Difference G) (differenceOf G (diffPair G (b (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) (b (radd (ring K) (rmul (ring K) (partPos K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q)))))) (differenceOf G (diffPairMul G (diffPair G (b (partPos K p)) (b (partNeg K p))) (diffPair G (b (partPos K q)) (b (partNeg K q))))) (diffMul G (embed K G b p) (embed K G b q))
-      (eq_map2 (numCarrier G) (numCarrier G) (Difference G) (u. v. (differenceOf G (diffPair G u v))) (b (radd (ring K) (rmul (ring K) (partPos K p) (partPos K q)) (rmul (ring K) (partNeg K p) (partNeg K q)))) (numCrossSum G (b (partPos K p)) (b (partNeg K p)) (b (partPos K q)) (b (partNeg K q))) (b (radd (ring K) (rmul (ring K) (partPos K p) (partNeg K q)) (rmul (ring K) (partNeg K p) (partPos K q)))) (numCrossSum G (b (partPos K p)) (b (partNeg K p)) (b (partNeg K q)) (b (partPos K q)))
-        (kept_cross K G b w (partPos K p) (partNeg K p) (partPos K q) (partNeg K q) (both (fle K (rzero (ring K)) (partPos K p)) (fle K (rzero (ring K)) (partNeg K p)) (part_pos_nonneg K p) (part_neg_nonneg K p)) (both (fle K (rzero (ring K)) (partPos K q)) (fle K (rzero (ring K)) (partNeg K q)) (part_pos_nonneg K q) (part_neg_nonneg K q)))
-        (kept_cross K G b w (partPos K p) (partNeg K p) (partNeg K q) (partPos K q) (both (fle K (rzero (ring K)) (partPos K p)) (fle K (rzero (ring K)) (partNeg K p)) (part_pos_nonneg K p) (part_neg_nonneg K p)) (both (fle K (rzero (ring K)) (partNeg K q)) (fle K (rzero (ring K)) (partPos K q)) (part_neg_nonneg K q) (part_pos_nonneg K q))))
-      (eq_sym (Difference G) (diffMul G (embed K G b p) (embed K G b q)) (differenceOf G (diffPairMul G (diffPair G (b (partPos K p)) (b (partNeg K p))) (diffPair G (b (partPos K q)) (b (partNeg K q))))) (rep_lifted_both (DifferencePair G) (d. e. (EqualDifference G d e)) (Difference G) (x. (fst x)) (d. (differenceOf G d)) (difference_representatives irr G) (d. e. (diffPairMul G d e)) (diff_pair_mul_congruent G) (diffPair G (b (partPos K p)) (b (partNeg K p))) (diffPair G (b (partPos K q)) (b (partNeg K q))))))) ;
+Schema embed_mul (p q : Scalar)
+    : Id (Difference G) (embed K G b (p * q)) (diffMul G (embed K G b p) (embed K G b q)) :=
+  (eq_trans (Difference G) (embed K G b (p * q))
+    (differenceOf G
+      (diffPair G
+        (b (positivePart K p * positivePart K q + partNeg K p * partNeg K q))
+        (b (positivePart K p * partNeg K q + partNeg K p * positivePart K q))))
+    (diffMul G (embed K G b p) (embed K G b q))
+    (embed_as irr K G b w
+      (positivePart K p * positivePart K q + partNeg K p * partNeg K q)
+      (positivePart K p * partNeg K q + partNeg K p * positivePart K q)
+      (p * q)
+      (both
+        (0 <= positivePart K p * positivePart K q + partNeg K p * partNeg K q)
+        (0 <= positivePart K p * partNeg K q + partNeg K p * positivePart K q)
+        (fadd_nonneg K (positivePart K p * positivePart K q) (partNeg K p * partNeg K q)
+          (fmul_nonneg K (positivePart K p) (positivePart K q) (part_pos_nonneg K p) (part_pos_nonneg K q))
+          (fmul_nonneg K (partNeg K p) (partNeg K q) (part_neg_nonneg K p) (part_neg_nonneg K q)))
+        (fadd_nonneg K (positivePart K p * partNeg K q) (partNeg K p * positivePart K q)
+          (fmul_nonneg K (positivePart K p) (partNeg K q) (part_pos_nonneg K p) (part_neg_nonneg K q))
+          (fmul_nonneg K (partNeg K p) (positivePart K q) (part_neg_nonneg K p) (part_pos_nonneg K q))))
+      (parts_product K p q))
+    (eq_trans (Difference G)
+      (differenceOf G
+        (diffPair G
+          (b (positivePart K p * positivePart K q + partNeg K p * partNeg K q))
+          (b (positivePart K p * partNeg K q + partNeg K p * positivePart K q))))
+      (differenceOf G
+        (diffPairMul G
+          (diffPair G (b (positivePart K p)) (b (partNeg K p)))
+          (diffPair G (b (positivePart K q)) (b (partNeg K q)))))
+      (diffMul G (embed K G b p) (embed K G b q))
+      (eq_map2 (numCarrier G) (numCarrier G) (Difference G) (u. v. differenceOf G (diffPair G u v))
+        (b (positivePart K p * positivePart K q + partNeg K p * partNeg K q))
+        (numCrossSum G (b (positivePart K p)) (b (partNeg K p)) (b (positivePart K q)) (b (partNeg K q)))
+        (b (positivePart K p * partNeg K q + partNeg K p * positivePart K q))
+        (numCrossSum G (b (positivePart K p)) (b (partNeg K p)) (b (partNeg K q)) (b (positivePart K q)))
+        (kept_cross K G b w (positivePart K p) (partNeg K p) (positivePart K q) (partNeg K q)
+          (both (0 <= positivePart K p) (0 <= partNeg K p) (part_pos_nonneg K p) (part_neg_nonneg K p))
+          (both (0 <= positivePart K q) (0 <= partNeg K q) (part_pos_nonneg K q) (part_neg_nonneg K q)))
+        (kept_cross K G b w (positivePart K p) (partNeg K p) (partNeg K q) (positivePart K q)
+          (both (0 <= positivePart K p) (0 <= partNeg K p) (part_pos_nonneg K p) (part_neg_nonneg K p))
+          (both (0 <= partNeg K q) (0 <= positivePart K q) (part_neg_nonneg K q) (part_pos_nonneg K q))))
+      (eq_sym (Difference G)
+        (diffMul G (embed K G b p) (embed K G b q))
+        (differenceOf G
+          (diffPairMul G
+            (diffPair G (b (positivePart K p)) (b (partNeg K p)))
+            (diffPair G (b (positivePart K q)) (b (partNeg K q)))))
+        (rep_lifted_both (DifferencePair G) (d. e. EqualDifference G d e) (Difference G) (x. fst x)
+          (d. differenceOf G d)
+          (difference_representatives irr G)
+          (d. e. diffPairMul G d e)
+          (diff_pair_mul_congruent G)
+          (diffPair G (b (positivePart K p)) (b (partNeg K p)))
+          (diffPair G (b (positivePart K q)) (b (partNeg K q))))))) ;
 
 # 0
-Schema embed_zero (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b))
-    : (Id (Difference G) (embed K G b (rzero (ring K))) (diffZero G)) :=
-  (eq_trans (Difference G) (embed K G b (rzero (ring K))) (diffOf G (b (rzero (ring K)))) (diffZero G) (embed_nonneg irr K G b w (rzero (ring K)) (fle_refl K (rzero (ring K))))
-    (eq_map (numCarrier G) (Difference G) (u. (diffOf G u)) (b (rzero (ring K))) (numZero G) (fst (fst (snd w))))) ;
+Schema embed_zero : Id (Difference G) (embed K G b 0) (diffZero G) :=
+  (eq_trans (Difference G) (embed K G b 0) (diffOf G (b 0)) (diffZero G)
+    (embed_nonneg irr K G b w 0 (fle_refl K 0))
+    (eq_map (numCarrier G) (Difference G) (u. diffOf G u) (b 0) (numZero G) (fst (fst (snd w))))) ;
 
 # 1
-Schema embed_one (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b))
-    : (Id (Difference G) (embed K G b (rone (ring K))) (diffOne G)) :=
-  (eq_trans (Difference G) (embed K G b (rone (ring K))) (diffOf G (b (rone (ring K)))) (diffOne G) (embed_nonneg irr K G b w (rone (ring K)) (fst (fzero_lt_one K)))
-    (eq_map (numCarrier G) (Difference G) (u. (diffOf G u)) (b (rone (ring K))) (numOne G) (snd (fst (snd w))))) ;
+Schema embed_one : Id (Difference G) (embed K G b 1) (diffOne G) :=
+  (eq_trans (Difference G) (embed K G b 1) (diffOf G (b 1)) (diffOne G)
+    (embed_nonneg irr K G b w 1 (fst (fzero_lt_one K)))
+    (eq_map (numCarrier G) (Difference G) (u. diffOf G u) (b 1) (numOne G) (snd (fst (snd w))))) ;
 
 # ---- the order ----
 
-Schema embed_sub (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) (p : (rel (ring K))) (q : (rel (ring K)))
-    : (Id (Difference G) (embed K G b (rsub (ring K) p q)) (rsub (differenceRing irr G) (embed K G b p) (embed K G b q))) :=
-  (group_hom_sub (additive (ring K)) (additive (differenceRing irr G)) (q. (embed K G b q)) (p. q. (embed_add irr K G b w p q)) p q) ;
+Schema embed_sub (p q : Scalar)
+    : Id (Difference G) (embed K G b (p - q)) (rsub (differenceRing irr G) (embed K G b p) (embed K G b q)) :=
+  (group_hom_sub Group (additive (differenceRing irr G)) (q. embed K G b q)
+    (p. q. embed_add irr K G b w p q)
+    p
+    q) ;
 
 # p <= q
-Schema embed_le (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) (p : (rel (ring K))) (q : (rel (ring K))) (l : (fle K p q))
-    : (diffLe irr G (embed K G b p) (embed K G b q)) :=
-  (transport (Difference G) (u. (DiffNonneg G u)) (diffOf G (b (rsub (ring K) q p))) (rsub (differenceRing irr G) (embed K G b q) (embed K G b p))
-    (eq_trans (Difference G) (diffOf G (b (rsub (ring K) q p))) (embed K G b (rsub (ring K) q p)) (rsub (differenceRing irr G) (embed K G b q) (embed K G b p)) (eq_sym (Difference G) (embed K G b (rsub (ring K) q p)) (diffOf G (b (rsub (ring K) q p))) (embed_nonneg irr K G b w (rsub (ring K) q p) (fsub_nonneg K p q l))) (embed_sub irr K G b w q p))
-    (diff_of_nonneg G (b (rsub (ring K) q p)))) ;
+Schema embed_le (p q : Scalar) (l : p <= q) : diffLe irr G (embed K G b p) (embed K G b q) :=
+  (transport (Difference G) (u. DiffNonneg G u) (diffOf G (b (q - p)))
+    (rsub (differenceRing irr G) (embed K G b q) (embed K G b p))
+    (eq_trans (Difference G) (diffOf G (b (q - p))) (embed K G b (q - p))
+      (rsub (differenceRing irr G) (embed K G b q) (embed K G b p))
+      (eq_sym (Difference G) (embed K G b (q - p)) (diffOf G (b (q - p)))
+        (embed_nonneg irr K G b w (q - p) (fsub_nonneg K p q l)))
+      (embed_sub irr K G b w q p))
+    (diff_of_nonneg G (b (q - p)))) ;
 
 # p < q gives different images
-Schema embed_injective (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) (p : (rel (ring K))) (q : (rel (ring K))) (l : (flt K p q))
-    : (Not (Id (Difference G) (embed K G b p) (embed K G b q))) :=
-  (fn (e : (Id (Difference G) (embed K G b p) (embed K G b q))) => ((((snd (snd w)) (rsub (ring K) q p)) (fsub_pos K p q l)) (diff_of_injective G (b (rsub (ring K) q p)) (numZero G)
-    (eq_trans (Difference G) (diffOf G (b (rsub (ring K) q p))) (embed K G b (rsub (ring K) q p)) (diffZero G) (eq_sym (Difference G) (embed K G b (rsub (ring K) q p)) (diffOf G (b (rsub (ring K) q p))) (embed_nonneg irr K G b w (rsub (ring K) q p) (fsub_nonneg K p q (fst l))))
-      (eq_trans (Difference G) (embed K G b (rsub (ring K) q p)) (rsub (differenceRing irr G) (embed K G b q) (embed K G b p)) (diffZero G) (embed_sub irr K G b w q p)
-        (eq_trans (Difference G) (rsub (differenceRing irr G) (embed K G b q) (embed K G b p)) (rsub (differenceRing irr G) (embed K G b q) (embed K G b q)) (diffZero G) (eq_map (Difference G) (Difference G) (u. (rsub (differenceRing irr G) (embed K G b q) u)) (embed K G b p) (embed K G b q) e) (group_neg_right (additive (differenceRing irr G)) (embed K G b q)))))))) ;
+Schema embed_injective (p q : Scalar) (l : p < q) : Not (Id (Difference G) (embed K G b p) (embed K G b q)) :=
+  (fn (e : Id (Difference G) (embed K G b p) (embed K G b q)) =>
+    ((((snd (snd w)) (q - p)) (fsub_pos K p q l))
+      (diff_of_injective G (b (q - p)) (numZero G)
+        (eq_trans (Difference G) (diffOf G (b (q - p))) (embed K G b (q - p)) (diffZero G)
+          (eq_sym (Difference G) (embed K G b (q - p)) (diffOf G (b (q - p)))
+            (embed_nonneg irr K G b w (q - p) (fsub_nonneg K p q (fst l))))
+          (eq_trans (Difference G) (embed K G b (q - p))
+            (rsub (differenceRing irr G) (embed K G b q) (embed K G b p))
+            (diffZero G)
+            (embed_sub irr K G b w q p)
+            (eq_trans (Difference G)
+              (rsub (differenceRing irr G) (embed K G b q) (embed K G b p))
+              (rsub (differenceRing irr G) (embed K G b q) (embed K G b q))
+              (diffZero G)
+              (eq_map (Difference G) (Difference G)
+                (u. rsub (differenceRing irr G) (embed K G b q) u)
+                (embed K G b p)
+                (embed K G b q)
+                e)
+              (group_neg_right (additive (differenceRing irr G)) (embed K G b q)))))))) ;
 
 # ---- the embedding into the field ----
 
-Schema embed_keeps_sums (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b))
-    : (KeepsRingSums K (differenceRing irr G) (q. (embed K G b q))) :=
-  (fn (p : (rel (ring K))) => (fn (q : (rel (ring K))) => (embed_add irr K G b w p q))) ;
+Schema embed_keeps_sums : KeepsRingSums K (differenceRing irr G) (q. embed K G b q) :=
+  (fn (p q : Scalar) => embed_add irr K G b w p q) ;
 
-Schema embed_keeps_products (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b))
-    : (KeepsRingProducts K (differenceRing irr G) (q. (embed K G b q))) :=
-  (fn (p : (rel (ring K))) => (fn (q : (rel (ring K))) => (embed_mul irr K G b w p q))) ;
+Schema embed_keeps_products : KeepsRingProducts K (differenceRing irr G) (q. embed K G b q) :=
+  (fn (p q : Scalar) => embed_mul irr K G b w p q) ;
 
-Schema embed_lt (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) (p : (rel (ring K))) (q : (rel (ring K))) (l : (flt K p q))
-    : (Both (diffLe irr G (embed K G b p) (embed K G b q)) (Not (Id (Difference G) (embed K G b p) (embed K G b q)))) :=
-  (both (diffLe irr G (embed K G b p) (embed K G b q)) (Not (Id (Difference G) (embed K G b p) (embed K G b q))) (embed_le irr K G b w p q (fst l)) (embed_injective irr K G b w p q l)) ;
+Schema embed_lt (p q : Scalar) (l : p < q)
+    : Both (diffLe irr G (embed K G b p) (embed K G b q)) (Not (Id (Difference G) (embed K G b p) (embed K G b q))) :=
+  (both
+    (diffLe irr G (embed K G b p) (embed K G b q))
+    (Not (Id (Difference G) (embed K G b p) (embed K G b q)))
+    (embed_le irr K G b w p q (fst l))
+    (embed_injective irr K G b w p q l)) ;
 
-Schema embed_keeps_order (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b))
-    : (KeepsOrder K (differenceRing irr G) (x. y. (diffLe irr G x y)) (q. (embed K G b q))) :=
-  (fn (p : (rel (ring K))) => (fn (q : (rel (ring K))) => (fn (l : (flt K p q)) => (embed_lt irr K G b w p q l)))) ;
+Schema embed_keeps_order : KeepsOrder K (differenceRing irr G) (x. y. diffLe irr G x y) (q. embed K G b q) :=
+  (fn (p q : Scalar) (l : p < q) => embed_lt irr K G b w p q l) ;
 
-Schema embed_laws (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b))
-    : (EmbeddingLaws K (differenceRing irr G) (x. y. (diffLe irr G x y)) (q. (embed K G b q))) :=
-  (both (Id (Difference G) (embed K G b (rone (ring K))) (diffOne G)) (Both (KeepsRingSums K (differenceRing irr G) (q. (embed K G b q))) (Both (KeepsRingProducts K (differenceRing irr G) (q. (embed K G b q))) (KeepsOrder K (differenceRing irr G) (x. y. (diffLe irr G x y)) (q. (embed K G b q))))) (embed_one irr K G b w)
-    (both (KeepsRingSums K (differenceRing irr G) (q. (embed K G b q))) (Both (KeepsRingProducts K (differenceRing irr G) (q. (embed K G b q))) (KeepsOrder K (differenceRing irr G) (x. y. (diffLe irr G x y)) (q. (embed K G b q)))) (embed_keeps_sums irr K G b w) (both (KeepsRingProducts K (differenceRing irr G) (q. (embed K G b q))) (KeepsOrder K (differenceRing irr G) (x. y. (diffLe irr G x y)) (q. (embed K G b q))) (embed_keeps_products irr K G b w) (embed_keeps_order irr K G b w)))) ;
+Schema embed_laws : EmbeddingLaws K (differenceRing irr G) (x. y. diffLe irr G x y) (q. embed K G b q) :=
+  proof show (Both (Id (Difference G) (embed K G b 1) (diffOne G)) (Both
+      (KeepsRingSums K (differenceRing irr G) (q. embed K G b q))
+      (Both
+        (KeepsRingProducts K (differenceRing irr G) (q. embed K G b q))
+        (KeepsOrder K (differenceRing irr G) (x. y. diffLe irr G x y) (q. embed K G b q)))))
+ by (embed_one irr K G b w)
+ and (embed_keeps_sums irr K G b w)
+ and (embed_keeps_products irr K G b w)
+ and (embed_keeps_order irr K G b w) qed ;
 
 # K among the differences, as fields
-Schema embed_field_embedding (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b))
-    : (FieldEmbedding K (differenceField irr G) (q. (embed K G b q))) :=
-  (field_embedding_of_parts K (differenceRing irr G) (x. y. (diffLe irr G x y)) (x. y. (diffMax irr G x y)) (x. (diffInv G x)) (difference_field_laws irr G) (q. (embed K G b q)) (embed_laws irr K G b w)) ;
+Schema embed_field_embedding : FieldEmbedding K (differenceField irr G) (q. embed K G b q) :=
+  (field_embedding_of_parts K (differenceRing irr G) (x. y. diffLe irr G x y) (x. y. diffMax irr G x y)
+    (x. diffInv G x)
+    (difference_field_laws irr G)
+    (q. embed K G b q)
+    (embed_laws irr K G b w)) ;
 
-Schema embed_agrees (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b))
-    : (AgreesFromZero K (Difference G) (q. (embed K G b q)) (numCarrier G) (x. (diffOf G x)) (q. (b q))) :=
-  (fn (q : (rel (ring K))) => (fn (n : (fle K (rzero (ring K)) q)) => (embed_nonneg irr K G b w q n))) ;
+Schema embed_agrees : AgreesFromZero K (Difference G) (q. embed K G b q) (numCarrier G) (x. diffOf G x) (q. b q) :=
+  (fn (q : Scalar) (n : 0 <= q) => embed_nonneg irr K G b w q n) ;
 
-Schema embed_described (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b))
-    : (DescribedFromZero K (differenceRing irr G) (x. y. (diffLe irr G x y)) (q. (embed K G b q)) (numCarrier G) (x. y. (numLe G x y)) (x. (diffOf G x)) (q. (b q))) :=
-  (both (OrderImage (Difference G) (diffZero G) (x. y. (diffLe irr G x y)) (numCarrier G) (x. y. (numLe G x y)) (x. (diffOf G x))) (AgreesFromZero K (Difference G) (q. (embed K G b q)) (numCarrier G) (x. (diffOf G x)) (q. (b q))) (difference_image irr G) (embed_agrees irr K G b w)) ;
+Schema embed_described
+    : DescribedFromZero K (differenceRing irr G) (x. y. diffLe irr G x y) (q. embed K G b q) (numCarrier G)
+      (x. y. numLe G x y) (x. diffOf G x) (q. b q) :=
+  (both
+    (OrderImage (Difference G) (diffZero G) (x. y. diffLe irr G x y) (numCarrier G) (x. y. numLe G x y)
+      (x. diffOf G x))
+    (AgreesFromZero K (Difference G) (q. embed K G b q) (numCarrier G) (x. diffOf G x) (q. b q))
+    (difference_image irr G)
+    (embed_agrees irr K G b w)) ;
 
 # the images are dense if elements of K lie between any two elements of G
-Schema embed_dense (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (w : (EmbeddingFacts K G b)) (i : (Interpolates K (numCarrier G) (x. y. (numLe G x y)) (q. (b q))))
-    : (DenseImage K (differenceField irr G) (q. (embed K G b q))) :=
-  (dense_of_parts K (differenceRing irr G) (x. y. (diffLe irr G x y)) (x. y. (diffMax irr G x y)) (x. (diffInv G x)) (difference_field_laws irr G) (q. (embed K G b q)) (embed_laws irr K G b w)
-    (numCarrier G) (x. y. (numLe G x y)) (x. (diffOf G x)) (q. (b q)) (embed_described irr K G b w) i) ;
+Schema embed_dense (i : Interpolates K (numCarrier G) (x. y. numLe G x y) (q. b q))
+    : DenseImage K (differenceField irr G) (q. embed K G b q) :=
+  (dense_of_parts K (differenceRing irr G) (x. y. diffLe irr G x y) (x. y. diffMax irr G x y)
+    (x. diffInv G x)
+    (difference_field_laws irr G)
+    (q. embed K G b q)
+    (embed_laws irr K G b w)
+    (numCarrier G)
+    (x. y. numLe G x y)
+    (x. diffOf G x)
+    (q. b q)
+    (embed_described irr K G b w)
+    i) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
 
 # ---- the same for the complete field ----
 
 # [WHY] (field (completeDifferenceField irr G sup)) computes to (differenceField irr G). The type checker sees it here at once, for a variable G; for the
 # structure of the cuts it needs too much work.
 # Example: b(q) the cut of q: the rational numbers go into the field of the real numbers.
-abbrevTerm embedComplete (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (sup : (FamilySuprema (numCarrier G) (x. y. (numLe G x y)))) (q : (rel (ring K))) : (rel (ring (field (completeDifferenceField irr G sup)))) :=
-  (embed K G b q) ;
+abbrevTerm embedComplete (G : PositiveNumbers) (b(q : Scalar) : numCarrier G)
+    (sup : FamilySuprema (numCarrier G) (x. y. numLe G x y)) (q : Scalar)
+    : rel (ring (field (completeDifferenceField irr G sup))) := embed K G b q ;
 
-Schema embed_complete_embedding (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (sup : (FamilySuprema (numCarrier G) (x. y. (numLe G x y)))) (w : (EmbeddingFacts K G b))
-    : (FieldEmbedding K (field (completeDifferenceField irr G sup)) (q. (embedComplete irr K G b sup q))) :=
-  (embed_field_embedding irr K G b w) ;
+Schema embed_complete_embedding (G : PositiveNumbers) (b(q : Scalar) : numCarrier G)
+    (sup : FamilySuprema (numCarrier G) (x. y. numLe G x y)) (w : EmbeddingFacts K G b)
+    : FieldEmbedding K (field (completeDifferenceField irr G sup)) (q. embedComplete irr K G b sup q) :=
+  embed_field_embedding irr K G b w ;
 
-Schema embed_complete_dense (irr : ProofIrrelevance) (K : OrderedField) (G : PositiveNumbers) (b(q : (rel (ring K))) : (numCarrier G)) (sup : (FamilySuprema (numCarrier G) (x. y. (numLe G x y)))) (w : (EmbeddingFacts K G b)) (i : (Interpolates K (numCarrier G) (x. y. (numLe G x y)) (q. (b q))))
-    : (DenseImage K (field (completeDifferenceField irr G sup)) (q. (embedComplete irr K G b sup q))) :=
-  (embed_dense irr K G b w i) ;
+Schema embed_complete_dense (G : PositiveNumbers) (b(q : Scalar) : numCarrier G)
+    (sup : FamilySuprema (numCarrier G) (x. y. numLe G x y)) (w : EmbeddingFacts K G b)
+    (i : Interpolates K (numCarrier G) (x. y. numLe G x y) (q. b q))
+    : DenseImage K (field (completeDifferenceField irr G sup)) (q. embedComplete irr K G b sup q) :=
+  embed_dense irr K G b w i ;
+
+End ;

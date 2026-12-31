@@ -1,0 +1,125 @@
+# texts/functional_analysis/circle_kernel.obt
+# The waves cos(n t), sin(n t) and the kernel of Fejer, a sum of waves that is never negative.
+#
+# How to read the names (Co and Si are functions with the laws of cosine and sine, see cosine_laws.obt):
+#   cosineWave n t, sineWave n t     cos(n t) and sin(n t)
+#   waveSum n t                      1 + 2 cos t + ... + 2 cos(n t) (the kernel of Dirichlet)
+#   fejerSum n t                     waveSum 0 t + ... + waveSum (n - 1) t: n times the kernel of Fejer
+# Proved:
+# - cosine_wave_step, sine_wave_step: the wave of n + 1 from the waves of n; cosine_wave_difference: cos(n (t - u)) = cos(n t) cos(n u) + sin(n t) sin(n u);
+# - circle_cosine_wave, circle_sine_wave: the waves are continuous on the circle (circle_continuous.obt);
+# - wave_sum_closed: (1 - cos t) waveSum n t = cos(n t) - cos((n + 1) t);
+# - fejer_closed: (1 - cos t) fejerSum n t = 1 - cos(n t); fejer_nonneg: 0 <= fejerSum n t.
+#
+# [WHY] All is done with sums and products, without a division by 1 - cos t. The two closed forms are all that circle_approximation.obt needs: no estimate of the kernel away from 0 is made.
+use "circle_continuous.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema wave_sum_step (a c0 c1 c2 c : Scalar) (h : a = c0 - c1) (e : c0 + c2 = c * c1 + c * c1) : a + (1 - c) * (c1 + c1) = c1 - c2 :=
+  (calc a + (1 - c) * (c1 + c1) = c0 - c1 + (1 - c) * (c1 + c1) by h = c0 + c2 - (c * c1 + c * c1) + (c1 - c2) by algebra = c * c1 + c * c1 -
+    (c * c1 + c * c1) + (c1 - c2) by e at c0 + c2 = c1 - c2 by algebra) ;
+Schema factor_not_negative (a b d : Scalar) (a0 : 0 < a) (e : a * b = d) (d0 : 0 <= d) : 0 <= b :=
+  (calc 0 <= inv a * d by fmul_nonneg K (inv a) d (fst (finv_pos K a a0)) d0 = inv a * (a * b) by sym e = inv a * a * b by algebra = 1 * b by finv_left K a
+    (fpos_ne_zero K a a0) = b by algebra) ;
+End ;
+
+Section (K : OrderedField) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Good f := (IsCircleContinuous K Co Si cs f) ;
+# See the head of the file.
+# Example: cosineWave 0 t = 1, cosineWave 2 t = cos(2 t).
+abbrevTerm cosineWave (n : Nat) (t : Scalar) : Scalar := Co (fnat K n * t) ;
+# See the head of the file.
+# Example: sineWave 0 t = 0, sineWave 2 t = sin(2 t).
+abbrevTerm sineWave (n : Nat) (t : Scalar) : Scalar := Si (fnat K n * t) ;
+let c n t := (cosineWave K Co Si cs n t) ;
+let s n t := (sineWave K Co Si cs n t) ;
+Schema wave_zero (t : Scalar) : Both (c zero t = 1) (s zero t = 0) :=
+  (both (c zero t = 1) (s zero t = 0) (calc Co (0 * t) = Co 0 by algebra = 1 by cosine_of_zero K Co Si cs)
+    (calc Si (0 * t) = Si 0 by algebra = 0 by sine_of_zero K Co Si cs)) ;
+Schema cosine_wave_step (n : Nat) (t : Scalar) : c (succ n) t = c n t * Co t - s n t * Si t :=
+  (calc Co ((fnat K n + 1) * t) = Co (fnat K n * t + t) by algebra = Co (fnat K n * t) * Co t - Si (fnat K n * t) * Si t by cosine_sum K Co Si cs
+    (fnat K n * t) t) ;
+Schema sine_wave_step (n : Nat) (t : Scalar) : s (succ n) t = s n t * Co t + c n t * Si t :=
+  (calc Si ((fnat K n + 1) * t) = Si (fnat K n * t + t) by algebra = Si (fnat K n * t) * Co t + Co (fnat K n * t) * Si t by sine_sum K Co Si cs
+    (fnat K n * t) t) ;
+Schema cosine_wave_difference (n : Nat) (t u : Scalar) : c n (t - u) = c n t * c n u + s n t * s n u :=
+  (calc Co (fnat K n * (t - u)) = Co (fnat K n * t - fnat K n * u) by algebra = Co (fnat K n * t) * Co (fnat K n * u) + Si (fnat K n * t) * Si
+    (fnat K n * u) by difference_cosine K Co Si cs (fnat K n * t) (fnat K n * u)) ;
+Schema circle_waves_continuous (n : Nat) : Both (Good (fn (t : Scalar) => c n t)) (Good (fn (t : Scalar) => s n t)) :=
+  (nat_rec (n. Both (Good (fn (t : Scalar) => c n t)) (Good (fn (t : Scalar) => s n t)))
+    (both (Good (fn (t : Scalar) => c zero t)) (Good (fn (t : Scalar) => s zero t))
+      (circle_same K Co Si cs (fn (t : Scalar) => 1) (fn (t : Scalar) => c zero t) (circle_constant K Co Si cs 1)
+        (fn (t : Scalar) => eq_sym Scalar (c zero t) 1 (fst (wave_zero K Co Si cs t))))
+      (circle_same K Co Si cs (fn (t : Scalar) => 0) (fn (t : Scalar) => s zero t) (circle_constant K Co Si cs 0)
+        (fn (t : Scalar) => eq_sym Scalar (s zero t) 0 (snd (wave_zero K Co Si cs t)))))
+    (n. h. both (Good (fn (t : Scalar) => c (succ n) t)) (Good (fn (t : Scalar) => s (succ n) t))
+      (circle_same K Co Si cs (fn (t : Scalar) => c n t * Co t + (-1) * (s n t * Si t)) (fn (t : Scalar) => c (succ n) t)
+        (circle_sum K Co Si cs (fn (t : Scalar) => c n t * Co t) (fn (t : Scalar) => (-1) * (s n t * Si t))
+          (circle_product K Co Si cs (fn (t : Scalar) => c n t) Co (fst h) (circle_cosine K Co Si cs))
+          (circle_multiple K Co Si cs (-1) (fn (t : Scalar) => s n t * Si t)
+            (circle_product K Co Si cs (fn (t : Scalar) => s n t) Si (snd h) (circle_sine K Co Si cs))))
+        (fn (t : Scalar) => calc c n t * Co t + (-1) * (s n t * Si t) = c n t * Co t - s n t * Si t by algebra = c
+          (succ n) t by sym cosine_wave_step K Co Si cs n t))
+      (circle_same K Co Si cs (fn (t : Scalar) => s n t * Co t + c n t * Si t) (fn (t : Scalar) => s (succ n) t)
+        (circle_sum K Co Si cs (fn (t : Scalar) => s n t * Co t) (fn (t : Scalar) => c n t * Si t)
+          (circle_product K Co Si cs (fn (t : Scalar) => s n t) Co (snd h) (circle_cosine K Co Si cs))
+          (circle_product K Co Si cs (fn (t : Scalar) => c n t) Si (fst h) (circle_sine K Co Si cs)))
+        (fn (t : Scalar) => eq_sym Scalar (s (succ n) t) (s n t * Co t + c n t * Si t) (sine_wave_step K Co Si cs n t))))
+    n) ;
+Schema three_waves (n : Nat) (t : Scalar) : c n t + c (succ (succ n)) t = Co t * c (succ n) t + Co t * c (succ n) t :=
+  (calc c n t + c (succ (succ n)) t = c n t * 1 + c (succ (succ n)) t by algebra = c n t * (Si t * Si t + Co t * Co t) + c
+    (succ (succ n)) t by sym unit_circle K Co Si cs t at 1
+    = c n t * (Si t * Si t + Co t * Co t) + (c (succ n) t * Co t - s (succ n) t * Si t) by cosine_wave_step K Co Si cs (succ n) t
+    = c n t * (Si t * Si t + Co t * Co t) + (c (succ n) t * Co t - (s n t * Co t + c n t * Si t) * Si t) by sine_wave_step K Co Si cs n t at s (succ n) t
+    = c (succ n) t * Co t + (c n t * Co t - s n t * Si t) * Co t by algebra
+    = c (succ n) t * Co t + c (succ n) t * Co t by sym cosine_wave_step K Co Si cs n t at c n t * Co t - s n t * Si t = Co t * c (succ n) t + Co t * c
+      (succ n) t by algebra) ;
+# See the head of the file.
+# Example: waveSum 1 t = 1 + 2 cos t.
+abbrevTerm waveSum (n : Nat) (t : Scalar) : Scalar := (nat_rec (k. Scalar) 1 (k. x. x + (c (succ k) t + c (succ k) t)) n) ;
+let D n t := (waveSum K Co Si cs n t) ;
+# See the head of the file.
+# Example: fejerSum 2 t = 2 + 2 cos t, which is never negative.
+abbrevTerm fejerSum (n : Nat) (t : Scalar) : Scalar := (nat_rec (k. Scalar) 0 (k. x. x + D k t) n) ;
+let F n t := (fejerSum K Co Si cs n t) ;
+Schema wave_sum_closed (n : Nat) (t : Scalar) : (1 - Co t) * D n t = c n t - c (succ n) t :=
+  (nat_rec (n. (1 - Co t) * D n t = c n t - c (succ n) t)
+    (calc (1 - Co t) * 1 = 1 - (1 * Co t - 0 * Si t) by algebra = c zero t - (1 * Co t - 0 * Si t) by sym fst (wave_zero K Co Si cs t) at 1 
+      = c zero t - (c zero t * Co t - 0 * Si t) by sym fst (wave_zero K Co Si cs t) at 1 = c zero t - (c zero t * Co t - s zero t * Si t) by sym snd
+        (wave_zero K Co Si cs t) at 0 = c zero t - c (succ zero) t by sym cosine_wave_step K Co Si cs zero t)
+    (n. h. calc (1 - Co t) * (D n t + (c (succ n) t + c (succ n) t)) = (1 - Co t) * D n t + (1 - Co t) * (c (succ n) t + c (succ n) t) by algebra
+      = c (succ n) t - c (succ (succ n)) t by wave_sum_step K ((1 - Co t) * D n t) (c n t) (c (succ n) t) (c (succ (succ n)) t) (Co t) h
+        (three_waves K Co Si cs n t))
+    n) ;
+Schema fejer_closed (n : Nat) (t : Scalar) : (1 - Co t) * F n t = 1 - c n t :=
+  (nat_rec (n. (1 - Co t) * F n t = 1 - c n t)
+    (calc (1 - Co t) * 0 = 1 - 1 by algebra = 1 - c zero t by eq_sym Scalar (c zero t) 1 (fst (wave_zero K Co Si cs t)))
+    (n. h. calc (1 - Co t) * (F n t + D n t) = (1 - Co t) * F n t + (1 - Co t) * D n t by algebra = 1 - c n t + (1 - Co t) * D n t by h = 1 - c n t +
+      (c n t - c (succ n) t) by wave_sum_closed K Co Si cs n t = 1 - c (succ n) t by algebra)
+    n) ;
+# the angle 0: all waves cos(n t) are 1
+Schema sine_there (t : Scalar) (e : Co t = 1) : Si t = 0 :=
+  (fsquare_zero K (Si t) (calc Si t * Si t = Si t * Si t + Co t * Co t - Co t * Co t by algebra = 1 - Co t * Co t by unit_circle K Co Si cs t = 1 - 1 * 1 by eq_map Scalar Scalar (z. z * z) (Co t) 1 e = 0 by algebra)) ;
+Schema waves_there (t : Scalar) (e : Co t = 1) (n : Nat) : Both (c n t = 1) (s n t = 0) :=
+  (nat_rec (n. Both (c n t = 1) (s n t = 0)) (wave_zero K Co Si cs t)
+    (n. h. both (c (succ n) t = 1) (s (succ n) t = 0)
+      (calc c (succ n) t = c n t * Co t - s n t * Si t by cosine_wave_step K Co Si cs n t = 1 * Co t - s n t * Si t by fst h = 1 * 1 - s n t * Si t by e at Co t = 1 * 1 - 0 * Si t by snd h = 1 by algebra)
+      (calc s (succ n) t = s n t * Co t + c n t * Si t by sine_wave_step K Co Si cs n t = 0 * Co t + c n t * Si t by snd h = 0 * Co t + c n t * 0 by sine_there K Co Si cs t e = 0 by algebra))
+    n) ;
+Schema wave_sum_there (t : Scalar) (e : Co t = 1) (n : Nat) : 0 <= D n t :=
+  (nat_rec (n. 0 <= D n t) (fst (fzero_lt_one K))
+    (n. h. fadd_nonneg K (D n t) (c (succ n) t + c (succ n) t) h (fle_eq K 0 0 (1 + 1) (c (succ n) t + c (succ n) t) (refl 0)
+      (eq_map Scalar Scalar (z. z + z) 1 (c (succ n) t) (eq_sym Scalar (c (succ n) t) 1 (fst (waves_there K Co Si cs t e (succ n))))) (fst (ftwo_pos K))))
+    n) ;
+Schema fejer_there (t : Scalar) (e : Co t = 1) (n : Nat) : 0 <= F n t :=
+  (nat_rec (n. 0 <= F n t) (fle_refl K 0) (n. h. fadd_nonneg K (F n t) (D n t) h (wave_sum_there K Co Si cs t e n)) n) ;
+Schema fejer_nonneg (n : Nat) (t : Scalar) : 0 <= F n t :=
+  (or_elim (1 - Co t = 0) (0 < 1 - Co t) (0 <= F n t)
+    (e. fejer_there K Co Si cs t (calc Co t = 1 - (1 - Co t) by algebra = 1 - 0 by e = 1 by algebra) n)
+    (l. factor_not_negative K (1 - Co t) (F n t) (1 - c n t) l (fejer_closed K Co Si cs n t)
+      (fsub_nonneg K (c n t) 1 (cosine_not_above_one K Co Si cs (fnat K n * t))))
+    (fzero_or_pos K (1 - Co t) (fsub_nonneg K (Co t) 1 (cosine_not_above_one K Co Si cs t)))) ;
+End ;

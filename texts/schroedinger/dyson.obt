@@ -1,0 +1,570 @@
+# texts/schroedinger/dyson.obt
+# From chapter 3 of the author's thesis on Schroedinger operators (#19), the Dyson series T(t) = A(0)(t) + A(1)(t) + ... of the perturbed semigroup (duhamel.obt), with
+#   A(0) = P   and   A(n + 1)(t) x = -(the integral of P(t - s) V A(n)(s) x over 0 <= s <= t).
+#
+# Proved, for 0 <= t <= b:
+# - dyson_terms_exist: there are such A(n), and t -> A(n)(t) x is continuous; dyson_term_linear: each A(n)(t) is linear;
+# - dyson_term_bound: |A(n)(t) x| <= (M t)^n/n! |x|;
+# - dyson_series_bound: |T(t) x - (A(0) + ... + A(n - 1))(t) x| <= B |x| (M t)^n/n!, where |T(s)| <= B for s <= b;
+# - dyson_series: so the series converges to T(t) in the operator norm, with one n for all t in [0, b].
+#
+# Idea: the rest R(n) = T - (A(0) + ... + A(n - 1)) satisfies the same equation as the terms, -R(n + 1)(t) x = int P(t - s) V R(n)(s) x (dyson_rest_integral), so one
+# lemma bounds both (integral_term_bound). The thesis first shows that the series solves the equation and then that the solution is unique; here one induction does both.
+# [WHY] That A(n)(t) x is continuous in t is proved with the integral of P(s) V A(n)(t - s) x (moved_integral_continuous): in this form only the interval and the
+# continuous curve depend on t, and not the operators P(s).
+# For complex times t with a positive real part see complex_dyson_series.obt.
+# Premises: as in duhamel.obt; for dyson_terms_exist also a function J that gives each curve its integral over [0, 1] (unit_integral_exists).
+use "duhamel.obt";
+use "../functional_analysis/continuous_curve.obt";
+use "../functional_analysis/exponential_terms.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) ;
+open normed_signs K ;
+Section (P : TimeFamily K E) (lP : FamilyLinear K E P) (sP : IsSemigroup K E P) (cP : StronglyContinuous K E P) (c : IsContraction K E P) ;
+
+# ---- t -> (the integral of P(t - s) g(s) over 0 <= s <= t) is continuous ----
+# s -> P(t - s) g(s).
+# Example: on R with P(t) = 1: g itself.
+abbrevTerm movedCurve (g : Path K E) (t : Scalar) : Path K E := (fn (s : Scalar) => (P (t - s)) (g s)) ;
+Section (g : Path K E) (b G f d : Scalar) (m : (Forall (s : Scalar) (s0 : 0 <= s) (sb : s <= b) -> |g s|_E <= G))
+    (n : (Forall (p q : Scalar) (ap : 0 <= p) (pb : p <= b) (aq : 0 <= q) (qb : q <= b) (h : |q - p| < d) -> IsNear K E f (g q) (g p))) ;
+Schema moved_values_near (r t s : Scalar) (s0 : 0 <= s) (sr : s <= r) (rt : r <= t) (tb : t <= b) (h : |t - r| < d)
+    : IsNear K E f ((P (t - (t - s))) (g (t - s))) ((P (r - (r - s))) (g (r - s))) :=
+  (near_replaced K E f ((P s) (g (t - s))) ((P (t - (t - s))) (g (t - s))) ((P s) (g (r - s))) ((P (r - (r - s))) (g (r - s)))
+    (eq_map Scalar (Vec E) (z. (P z) (g (t - s))) s (t - (t - s)) (calc s = t - (t - s) by algebra))
+    (eq_map Scalar (Vec E) (z. (P z) (g (r - s))) s (r - (r - s)) (calc s = r - (r - s) by algebra))
+    (semigroup_near K E P lP sP cP c s s0 f (g (t - s)) (g (r - s))
+      (n (r - s) (t - s) (fsub_nonneg K s r sr) (fle_trans K (r - s) r b (time_left_below K E P lP sP cP c r s s0) (fle_trans K r t b rt tb))
+        (fsub_nonneg K s t (fle_trans K s r t sr rt)) (fle_trans K (t - s) t b (time_left_below K E P lP sP cP c t s s0) tb)
+        (flt_eq K (|t - r|) (|t - s - (r - s)|) d d
+           (eq_map Scalar Scalar (z. |z|) (t - r) (t - s - (r - s)) (calc t - r = t - s - (r - s) by algebra))
+           (refl d) h)))) ;
+Schema moved_values_below (t s : Scalar) (s0 : 0 <= s) (st : s <= t) (tb : t <= b) : |(P (t - (t - s))) (g (t - s))|_E <= G :=
+  (fle_trans K (|(P (t - (t - s))) (g (t - s))|_E) (1 * |g (t - s)|_E) G
+    (c (t - (t - s)) (fle_eq K 0 0 s (t - (t - s)) (refl 0) (calc s = t - (t - s) by algebra) s0) (g (t - s)))
+    (fle_eq K (|g (t - s)|_E) (1 * |g (t - s)|_E) G G (calc |g (t - s)|_E = 1 * |g (t - s)|_E by algebra) (refl G)
+      (m (t - s) (fsub_nonneg K s t st) (fle_trans K (t - s) t b (time_left_below K E P lP sP cP c t s s0) tb)))) ;
+Schema moved_integrals_near (r t : Scalar) (r0 : 0 <= r) (rt : r <= t) (tb : t <= b) (h : |t - r| < d) (x y : Vec E)
+    (i : IsCurveIntegral K E (movedCurve em K E complete P lP sP cP c g t) 0 t y)
+      (j : IsCurveIntegral K E (movedCurve em K E complete P lP sP cP c g r) 0 r x)
+    : IsNear K E ((t - r) * G + (r - 0) * f) y x :=
+  (exists_elim
+    (F. k. (near_replaced K E ((t - r) * G + (r - 0) * f) (F t -_E F r +_E (F r -_E F 0)) y (0_E +_E x) x
+      (eq_trans (Vec E) (F t -_E F r +_E (F r -_E F 0)) (F t -_E F 0) y
+         (calc F t -_E F r +_E (F r -_E F 0) =_E F t -_E F 0 by algebra) (eq_sym (Vec E) y (F t -_E F 0) (snd k)))
+      (calc 0_E +_E x =_E x by algebra)
+      (near_sum K E ((t - r) * G) ((r - 0) * f) (F t -_E F r) 0_E (F r -_E F 0) x
+        (norm_same_below K E (F t -_E F r) (F t -_E F r -_E 0_E) ((t - r) * G) ((t - r) * G) (calc F t -_E F r =_E F t -_E F r -_E 0_E by algebra)
+          (flat_bound em K E complete (fn (s : Scalar) => (P (t - (t - s))) (g (t - s))) F G r t rt
+            (primitive_within K E (fn (s : Scalar) => (P (t - (t - s))) (g (t - s))) F 0 t r t r0 (fle_refl K t) (fst k))
+            (fn (s : Scalar) (rs : r <= s) (st : s <= t) =>
+               (moved_values_below em K E complete P lP sP cP c g b G f d m n t s (fle_trans K 0 r s r0 rs) st tb)))
+          (fle_refl K ((t - r) * G)))
+        (integral_difference_bound em K E complete (fn (s : Scalar) => (P (t - (t - s))) (g (t - s)))
+           (fn (s : Scalar) => (P (r - (r - s))) (g (r - s))) f 0 r r0 (F r -_E F 0) x
+          (exists_intro (F'. Both (IsCurvePrimitive K E (fn (s : Scalar) => (P (t - (t - s))) (g (t - s))) F' 0 r) (F r -_E F 0 =_E F' r -_E F' 0)) F
+            (both (IsCurvePrimitive K E (fn (s : Scalar) => (P (t - (t - s))) (g (t - s))) F 0 r) (F r -_E F 0 =_E F r -_E F 0)
+              (primitive_within K E (fn (s : Scalar) => (P (t - (t - s))) (g (t - s))) F 0 t 0 r (fle_refl K 0) rt (fst k)) (refl (F r -_E F 0))))
+          (integral_mirrored em K E (movedCurve em K E complete P lP sP cP c g r) r x j)
+          (fn (s : Scalar) (s0 : 0 <= s) (sr : s <= r) => (moved_values_near em K E complete P lP sP cP c g b G f d m n r t s s0 sr rt tb h))))))
+    (integral_mirrored em K E (movedCurve em K E complete P lP sP cP c g t) t y i)) ;
+End ;
+
+Schema swapped_distance (t r d : Scalar) (h : |t - r| < d) : |r - t| < d :=
+  (flt_eq K (|t - r|) (|r - t|) d d
+    (eq_trans Scalar (|t - r|) (| -(t - r)|) (|r - t|) (eq_sym Scalar (| -(t - r)|) (|t - r|) (fabs_neg K (t - r)))
+       (eq_map Scalar Scalar (z. |z|) (-(t - r)) (r - t) (calc -(t - r) = r - t by algebra)))
+    (refl d) h) ;
+# W(t) is the integral of P(t - s) g(s) over 0 <= s <= t, for each t in [0, b].
+# Example: on R with P(t) = 1, g(s) = 2 s and W(t) = t^2.
+# Counterexample: the same with W(t) = t^2 + 1.
+abbrevFm MovedIntegral (g : Path K E) (b : Scalar) (W : Path K E) :=
+  (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> IsCurveIntegral K E (fn (s : Scalar) => (P (t - s)) (g s)) 0 t (W t)) ;
+Schema small_sum_near (t r b G f d e : Scalar) (r0 : 0 <= r) (rb : r <= b) (rt : r <= t) (G0 : 0 <= G) (f0 : 0 <= f)
+  (h : t - r <= d) (k : G * d <= half * e) (l : b * f <= half * e)
+    : (t - r) * G + (r - 0) * f <= e :=
+  (fle_eq K ((t - r) * G + (r - 0) * f) ((t - r) * G + (r - 0) * f) (half * e + half * e) e (refl ((t - r) * G + (r - 0) * f)) (fhalf_sum K e)
+    (fle_add_both K ((t - r) * G) (half * e) ((r - 0) * f) (half * e)
+      (fle_trans K ((t - r) * G) (G * d) (half * e)
+         (fle_eq K (G * (t - r)) ((t - r) * G) (G * d) (G * d) (calc G * (t - r) = (t - r) * G by algebra)
+            (refl (G * d)) (fmul_le K (t - r) d G G0 h)) k)
+      (fle_trans K ((r - 0) * f) (b * f) (half * e)
+         (fle_eq K (r * f) ((r - 0) * f) (b * f) (b * f) (calc r * f = (r - 0) * f by algebra) (refl (b * f))
+            (fmul_le_right K r b f f0 rb)) l))) ;
+Schema moved_integral_continuous (g : Path K E) (b : Scalar) (b0 : 0 <= b) (k : CurveContinuous K E g 0 b)
+  (W : Path K E) (w : MovedIntegral em K E complete P lP sP cP c g b W) : CurveContinuous K E W 0 b :=
+  (fn (r : Scalar) (r0 : 0 <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (G. m. (exists_elim
+        (f. l. (exists_elim
+          (d1. n. (exists_elim
+            (d2. i. (exists_elim
+              (d. j. ((fn (G0 : 0 <= G) =>
+                (exists_intro (d. Both (0 < d) (CurveNear K E W 0 b r e d)) d
+                  (both (0 < d) (CurveNear K E W 0 b r e d) (fst j)
+                    (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (h : |t - r| < d) =>
+                      (or_elim (r <= t) (t <= r) (IsNear K E e (W t) (W r))
+                        (x. (near_less K E ((t - r) * G + (r - 0) * f) e
+                          (small_sum_near em K E complete P lP sP cP c t r b G f d2 e r0 rb x G0 (fst (fst l))
+                             (fle_trans K (t - r) d d2 (fle_trans K (t - r) (|t - r|) d (fle_abs K (t - r)) (fst h))
+                                (snd (snd j)))
+                             (fle_trans K (G * d2) (max G 0 * d2) (half * e)
+                                (fmul_le_right K G (max G 0) d2 (fst (fst i)) (fle_max_left K G 0)) (snd i)) (snd l))
+                          (W t) (W r)
+                          (moved_integrals_near em K E complete P lP sP cP c g b G f d1 m (snd n) r t r0 x tb
+                             (flt_le_trans K (|t - r|) d d1 h (fst (snd j))) (W r) (W t) (w t t0 tb) (w r r0 rb))))
+                        (x. (near_flip K E e (W r) (W t) (near_less K E ((r - t) * G + (t - 0) * f) e
+                          (small_sum_near em K E complete P lP sP cP c r t b G f d2 e t0 tb x G0 (fst (fst l))
+                            (fle_trans K (r - t) d d2
+                               (fle_trans K (r - t) (|r - t|) d (fle_abs K (r - t))
+                                  (fst (swapped_distance em K E complete P lP sP cP c t r d h))) (snd (snd j)))
+                              (fle_trans K (G * d2) (max G 0 * d2) (half * e)
+                                 (fmul_le_right K G (max G 0) d2 (fst (fst i)) (fle_max_left K G 0)) (snd i)) (snd l))
+                          (W r) (W t)
+                          (moved_integrals_near em K E complete P lP sP cP c g b G f d1 m (snd n) t r t0 x rb
+                             (flt_le_trans K (|r - t|) d d1 (swapped_distance em K E complete P lP sP cP c t r d h)
+                                (fst (snd j))) (W t) (W r) (w r r0 rb) (w t t0 tb)))))
+                        (fle_total K r t))))))
+                (fle_trans K 0 (|g 0|_E) G (norm_nonneg K E (g 0)) (m 0 (fle_refl K 0) b0))))
+              (smaller_above K d1 d2 0 (fst n) (fst i))))
+            (short_enough K (max G 0) (fle_max_right K G 0) (half * e) (fmul_pos K half e (fhalf_pos K) e0))))
+          (evenly_continuous em K E complete g 0 b b0 k f (fst l))))
+        (short_enough K b b0 (half * e) (fmul_pos K half e (fhalf_pos K) e0))))
+      (continuous_curve_bounded em K E complete g 0 b b0 k))) ;
+
+Section (V : Fun K E E) (lV : IsLinear K E E V) (M : Scalar) (M0 : 0 <= M) (v : BoundedBy K E E V M) (b : Scalar) (b0 : 0 <= b) ;
+# Each curve s -> S(s) x is continuous on [0, b].
+# Example: a strongly continuous semigroup.
+# Counterexample: S(0) x = x and S(s) x = 0 for s > 0.
+abbrevFm ContinuousFamily (S : TimeFamily K E) := (Forall (x : Vec E) -> CurveContinuous K E (fn (s : Scalar) => (S s) x) 0 b) ;
+Schema integrand_continuous (S : TimeFamily K E)
+  (k : ContinuousFamily em K E complete P lP sP cP c V lV M M0 v b b0 S) (t : Scalar) (tb : t <= b) (x : Vec E) :
+  CurveContinuous K E (duhamelCurve K E P V S t x) 0 t :=
+  (continuous_moved K E P lP sP cP c (fn (s : Scalar) => V ((S s) x)) t
+    (continuous_through K E V lV M M0 v (fn (s : Scalar) => (S s) x) 0 t
+       (continuous_within em K E (fn (s : Scalar) => (S s) x) 0 b 0 t (fle_refl K 0) tb (k x)))) ;
+
+# ---- one more factor: |S(s) x| <= C (M s)^n/n! gives C (M t)^(n+1)/(n+1)! for the integral of P(t - s) V S(s) x ----
+# |w(t)| <= C (M t)^n/n! for 0 <= t <= b.
+# Example: w(t) = t^2 on R with C = 2, M = 1 and n = 2.
+# Counterexample: w(t) = 1 with n = 1, at t = 0.
+abbrevFm TermBound (C : Scalar) (n : Nat) (w : Path K E) := (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> |w t|_E <= C * expTerm K (M * t) n) ;
+Schema integrand_below (S : TimeFamily K E) (x : Vec E) (C : Scalar) (n : Nat)
+  (h : TermBound em K E complete P lP sP cP c V lV M M0 v b b0 C n (fn (s : Scalar) => (S s) x)) (t s : Scalar)
+  (s0 : 0 <= s) (st : s <= t) (tb : t <= b)
+    : |(duhamelCurve K E P V S t x) s|_E <= M * (C * expTerm K (M * s) n) :=
+  (fle_trans K (|(P (t - s)) (V ((S s) x))|_E) (1 * |V ((S s) x)|_E) (M * (C * expTerm K (M * s) n)) (c (t - s) (fsub_nonneg K s t st) (V ((S s) x)))
+    (fle_eq K (|V ((S s) x)|_E) (1 * |V ((S s) x)|_E) (M * (C * expTerm K (M * s) n)) (M * (C * expTerm K (M * s) n))
+       (calc |V ((S s) x)|_E = 1 * |V ((S s) x)|_E by algebra) (refl (M * (C * expTerm K (M * s) n)))
+      (fle_trans K (|V ((S s) x)|_E) (M * |(S s) x|_E) (M * (C * expTerm K (M * s) n)) (v ((S s) x))
+         (fmul_le K (|(S s) x|_E) (C * expTerm K (M * s) n) M M0 (h s s0 (fle_trans K s t b st tb)))))) ;
+Schema integrand_grows (S : TimeFamily K E) (x : Vec E) (C : Scalar) (C0 : 0 <= C) (n : Nat)
+  (h : TermBound em K E complete P lP sP cP c V lV M M0 v b b0 C n (fn (s : Scalar) => (S s) x)) (t : Scalar)
+  (tb : t <= b)
+    : GrowsLike em K E (duhamelCurve K E P V S t x) (s. C * expTerm K (M * s) (succ n)) 0 t :=
+  (fn (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (qt : q <= t) =>
+    (fle_trans K ((q - p) * |(duhamelCurve K E P V S t x) p|_E) ((q - p) * (M * (C * expTerm K (M * p) n)))
+       (C * expTerm K (M * q) (succ n) - C * expTerm K (M * p) (succ n))
+      (fmul_le K (|(duhamelCurve K E P V S t x) p|_E) (M * (C * expTerm K (M * p) n)) (q - p) (fsub_nonneg K p q pq)
+         (integrand_below em K E complete P lP sP cP c V lV M M0 v b b0 S x C n h t p p0 (fle_trans K p q t pq qt)
+            tb))
+      (fle_eq K (C * ((M * q - M * p) * expTerm K (M * p) n)) ((q - p) * (M * (C * expTerm K (M * p) n)))
+         (C * (expTerm K (M * q) (succ n) - expTerm K (M * p) (succ n)))
+         (C * expTerm K (M * q) (succ n) - C * expTerm K (M * p) (succ n))
+        (calc C * ((M * q - M * p) * expTerm K (M * p) n) = (q - p) * (M * (C * expTerm K (M * p) n)) by algebra)
+        (calc C * (expTerm K (M * q) (succ n) - expTerm K (M * p) (succ n))
+           = C * expTerm K (M * q) (succ n) - C * expTerm K (M * p) (succ n) by algebra)
+        (fmul_le K ((M * q - M * p) * expTerm K (M * p) n) (expTerm K (M * q) (succ n) - expTerm K (M * p) (succ n)) C C0
+          (exp_growth K (M * p) (M * q) (fmul_nonneg K M p M0 p0) (fmul_le K p q M M0 pq) n))))) ;
+Schema difference_below_first (x y : Scalar) (y0 : 0 <= y) : x - y <= x :=
+  (fle_eq K (x - y) (x - y) (x - 0) x (refl (x - y)) (calc x - 0 = x by algebra) (sub_falls K E x 0 y y0)) ;
+Schema integral_term_bound (S : TimeFamily K E) (k : ContinuousFamily em K E complete P lP sP cP c V lV M M0 v b b0 S)
+  (x : Vec E) (C : Scalar) (C0 : 0 <= C) (n : Nat)
+  (h : TermBound em K E complete P lP sP cP c V lV M M0 v b b0 C n (fn (s : Scalar) => (S s) x))
+    (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (y : Vec E) (i : IsCurveIntegral K E (duhamelCurve K E P V S t x) 0 t y)
+      : |y|_E <= C * expTerm K (M * t) (succ n) :=
+  (exists_elim
+    (F. f.
+       (norm_same_below K E (F t -_E F 0) y (C * expTerm K (M * t) (succ n) - C * expTerm K (M * 0) (succ n))
+          (C * expTerm K (M * t) (succ n)) (eq_sym (Vec E) y (F t -_E F 0) (snd f))
+      (primitive_bound em K E complete (duhamelCurve K E P V S t x) F (s. C * expTerm K (M * s) (succ n)) 0 t t0
+         (integrand_continuous em K E complete P lP sP cP c V lV M M0 v b b0 S k t tb x) (fst f)
+         (integrand_grows em K E complete P lP sP cP c V lV M M0 v b b0 S x C C0 n h t tb))
+      (difference_below_first em K E complete P lP sP cP c V lV M M0 v b b0 (C * expTerm K (M * t) (succ n)) (C * expTerm K (M * 0) (succ n))
+        (fmul_nonneg K C (expTerm K (M * 0) (succ n)) C0 (exp_term_nonneg K (M * 0) (fmul_nonneg K M 0 M0 (fle_refl K 0)) (succ n))))))
+    i) ;
+
+# ---- the terms A(n) of the Dyson series ----
+# A(0) = P, and A(n + 1)(t) x = -(the integral of P(t - s) V A(n)(s) x over 0 <= s <= t).
+# Example: on R with P(t) = 1 and V x = x: A(n)(t) x = (-t)^n/n! x, the terms of e^(-t) x.
+# Counterexample: the same with A(n)(t) x = t^n/n! x.
+abbrevFm IsDysonFamily (A : (Pi (n : Nat) -> TimeFamily K E)) :=
+  (Both (Forall (t : Scalar) (x : Vec E) -> (((A zero) t) x) =_E (P t) x)
+    (Forall (n : Nat) -> (Both (ContinuousFamily em K E complete P lP sP cP c V lV M M0 v b b0 (A n))
+      (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> IsCurveIntegral K E
+         (duhamelCurve K E P V (A n) t x) 0 t (-_E (((A (succ n)) t) x)))))) ;
+Section (A : (Pi (n : Nat) -> TimeFamily K E)) (a : IsDysonFamily em K E complete P lP sP cP c V lV M M0 v b b0 A) ;
+# |A(n)(t) x| <= (M t)^n/n! |x|
+Schema dyson_term_bound (x : Vec E) (n : Nat) : TermBound em K E complete P lP sP cP c V lV M M0 v b b0 (|x|_E) n (fn (s : Scalar) => ((A n) s) x) :=
+  (nat_rec (n. TermBound em K E complete P lP sP cP c V lV M M0 v b b0 (|x|_E) n (fn (s : Scalar) => ((A n) s) x))
+    (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) =>
+      (fle_eq K (|(P t) x|_E) (|((A zero) t) x|_E) (1 * |x|_E) (|x|_E * 1)
+         (norm_eq K E ((P t) x) (((A zero) t) x) (eq_sym (Vec E) (((A zero) t) x) ((P t) x) ((fst a) t x)))
+         (calc 1 * |x|_E = |x|_E * 1 by algebra) (c t t0 x)))
+    (n. h. (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) =>
+      (fle_eq K (| -_E (((A (succ n)) t) x)|_E) (|((A (succ n)) t) x|_E) (|x|_E * expTerm K (M * t) (succ n))
+         (|x|_E * expTerm K (M * t) (succ n)) (norm_neg K E (((A (succ n)) t) x))
+         (refl (|x|_E * expTerm K (M * t) (succ n)))
+        (integral_term_bound em K E complete P lP sP cP c V lV M M0 v b b0 (A n) (fst ((snd a) n)) x (|x|_E) (norm_nonneg K E x) n h t t0 tb (-_E (((A (succ n)) t) x)) ((snd ((snd a) n)) t t0 tb x))))) n) ;
+
+# A(0)(t) x + ... + A(n - 1)(t) x, the sum of the first n terms.
+# Example: 0 for n = 0.
+abbrevTerm dysonSum (n : Nat) (t : Scalar) (x : Vec E) : Vec E := (nat_rec (k. Vec E) 0_E (k. y. y +_E (((A k) t) x)) n) ;
+Section (T : TimeFamily K E) ;
+# T(t) x less the first n terms.
+# Example: T(t) x itself for n = 0.
+abbrevTerm dysonRest (n : Nat) : TimeFamily K E :=
+  (fn (t : Scalar) (x : Vec E) => (T t) x -_E dysonSum em K E complete P lP sP cP c V lV M M0 v b b0 A a n t x) ;
+Section (B : Scalar) (B0 : 0 <= B) (tB : BoundedUpTo K E T b B) (kT : ContinuousFamily em K E complete P lP sP cP c V lV M M0 v b b0 T)
+    (d :
+       (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> IsCurveIntegral K E
+          (duhamelCurve K E P V T t x) 0 t ((P t) x -_E (T t) x))) ;
+Schema dyson_rest_next (n : Nat) (t : Scalar) (x : Vec E) :
+  ((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) t) x +_E (-_E (((A n) t) x)) =_E
+  ((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ n)) t) x :=
+  (calc (T t) x -_E dysonSum em K E complete P lP sP cP c V lV M M0 v b b0 A a n t x +_E (-_E (((A n) t) x))
+     =_E (T t) x -_E (dysonSum em K E complete P lP sP cP c V lV M M0 v b b0 A a n t x +_E (((A n) t) x)) by
+       algebra) ;
+Schema dyson_rest_continuous (n : Nat) : ContinuousFamily em K E complete P lP sP cP c V lV M M0 v b b0
+  (dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) :=
+  (nat_rec (n. ContinuousFamily em K E complete P lP sP cP c V lV M M0 v b b0 (dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n))
+    (fn (x : Vec E) =>
+       (curves_add_continuous em K E (fn (s : Scalar) => (T s) x) (fn (s : Scalar) => -_E 0_E) 0 b (kT x)
+          (constant_curve_continuous em K E (-_E 0_E) 0 b)))
+    (n. h. (fn (x : Vec E) =>
+      (curve_same_continuous em K E
+         (fn (s : Scalar) =>
+            ((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) s) x +_E (-_E (((A n) s) x)))
+         (fn (s : Scalar) => ((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ n)) s) x) 0 b
+        (fn (s : Scalar) => (dyson_rest_next em K E complete P lP sP cP c V lV M M0 v b b0 A a T B B0 tB kT d n s x))
+        (curves_add_continuous em K E
+           (fn (s : Scalar) => ((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) s) x)
+           (fn (s : Scalar) => -_E (((A n) s) x)) 0 b (h x)
+          (continuous_through K E (fn (y : Vec E) => -_E y) (minus_linear em K E) 1 (fst (fzero_lt_one K)) (minus_bounded em K E) (fn (s : Scalar) => ((A n) s) x) 0 b ((fst ((snd a) n)) x)))))) n) ;
+Schema integrand_of_difference (y z : Vec E) (h : Scalar) : (P h) (V y) +_E (-_E ((P h) (V z))) =_E (P h) (V (y +_E (-_E z))) :=
+  (eq_sym (Vec E) ((P h) (V (y -_E z))) ((P h) (V y) -_E (P h) (V z))
+     (linear_sub K E E (fn (r : Vec E) => (P h) (V r)) (linear_compose K E E E (P h) V (lP h) lV) y z)) ;
+# the rest n + 1 is minus the integral with the rest n
+Schema dyson_rest_integral (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) (n : Nat) : IsCurveIntegral K E
+  (duhamelCurve K E P V (dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) t x) 0 t
+  (-_E (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ n)) t) x)) :=
+  (nat_rec
+     (n.
+        IsCurveIntegral K E
+          (duhamelCurve K E P V (dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) t x) 0 t
+          (-_E (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ n)) t) x)))
+    (curve_integral_same em K E (duhamelCurve K E P V T t x)
+       (duhamelCurve K E P V (dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T zero) t x) 0 t
+       (-_E (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ zero)) t) x))
+      (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) =>
+         (eq_map (Vec E) (Vec E) (z. (P (t - s)) (V z)) ((T s) x) ((T s) x -_E 0_E)
+            (calc (T s) x =_E (T s) x -_E 0_E by algebra)))
+      (transport (Vec E) (z. IsCurveIntegral K E (duhamelCurve K E P V T t x) 0 t z) ((P t) x -_E (T t) x)
+         (-_E ((T t) x -_E (0_E +_E (((A zero) t) x))))
+        (transport (Vec E) (z. (P t) x -_E (T t) x =_E -_E ((T t) x -_E (0_E +_E z))) ((P t) x) (((A zero) t) x)
+           (eq_sym (Vec E) (((A zero) t) x) ((P t) x) ((fst a) t x))
+          (calc (P t) x -_E (T t) x =_E -_E ((T t) x -_E (0_E +_E (P t) x)) by algebra))
+        (d t t0 tb x)))
+    (n. h.
+       (curve_integral_same em K E
+          (fn (s : Scalar) =>
+             (duhamelCurve K E P V (dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) t x) s +_E
+               (-_E ((duhamelCurve K E P V (A n) t x) s)))
+          (duhamelCurve K E P V (dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ n)) t x) 0 t
+        (-_E (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ (succ n))) t) x))
+      (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) =>
+        (eq_trans (Vec E)
+           ((duhamelCurve K E P V (dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) t x) s +_E
+              (-_E ((duhamelCurve K E P V (A n) t x) s)))
+           ((P (t - s))
+              (V (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) s) x +_E (-_E (((A n) s) x)))))
+           ((duhamelCurve K E P V (dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ n)) t x) s)
+          (integrand_of_difference em K E complete P lP sP cP c V lV M M0 v b b0 A a T B B0 tB kT d
+             (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) s) x) (((A n) s) x) (t - s))
+          (eq_map (Vec E) (Vec E) (z. (P (t - s)) (V z))
+             (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) s) x +_E (-_E (((A n) s) x)))
+             (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ n)) s) x)
+             (dyson_rest_next em K E complete P lP sP cP c V lV M M0 v b b0 A a T B B0 tB kT d n s x))))
+      (transport (Vec E)
+         (z.
+            IsCurveIntegral K E
+              (fn (s : Scalar) =>
+                 (duhamelCurve K E P V (dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) t x) s +_E
+                   (-_E ((duhamelCurve K E P V (A n) t x) s))) 0 t z)
+        (-_E (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ n)) t) x) +_E
+           (-_E (-_E (((A (succ n)) t) x))))
+          (-_E (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ (succ n))) t) x))
+        (calc -_E ((T t) x -_E dysonSum em K E complete P lP sP cP c V lV M M0 v b b0 A a (succ n) t x) +_E
+           (-_E (-_E (((A (succ n)) t) x)))
+           =_E -_E
+             ((T t) x -_E
+                (dysonSum em K E complete P lP sP cP c V lV M M0 v b b0 A a (succ n) t x +_E (((A (succ n)) t) x))) by
+             algebra)
+        (curve_integral_sum em K E
+           (duhamelCurve K E P V (dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) t x)
+           (fn (s : Scalar) => -_E ((duhamelCurve K E P V (A n) t x) s)) 0 t
+           (-_E (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ n)) t) x))
+           (-_E (-_E (((A (succ n)) t) x))) h
+          (integral_through em K E (fn (y : Vec E) => -_E y) (minus_linear em K E) 1 (fst (fzero_lt_one K)) (minus_bounded em K E) (duhamelCurve K E P V (A n) t x) 0 t (-_E (((A (succ n)) t) x)) ((snd ((snd a) n)) t t0 tb x)))))) n) ;
+# |T(t) x - (A(0) + ... + A(n - 1))(t) x| <= B |x| (M t)^n/n!
+Schema dyson_error (x : Vec E) (n : Nat) : TermBound em K E complete P lP sP cP c V lV M M0 v b b0 (B * |x|_E) n
+  (fn (s : Scalar) => ((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) s) x) :=
+  (nat_rec
+     (n.
+        TermBound em K E complete P lP sP cP c V lV M M0 v b b0 (B * |x|_E) n
+          (fn (s : Scalar) => ((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n) s) x))
+    (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) =>
+      (fle_eq K (|(T t) x|_E) (|(T t) x -_E 0_E|_E) (B * |x|_E) (B * |x|_E * 1)
+         (norm_eq K E ((T t) x) ((T t) x -_E 0_E) (calc (T t) x =_E (T t) x -_E 0_E by algebra))
+         (calc B * |x|_E = B * |x|_E * 1 by algebra) (tB t t0 tb x)))
+    (n. h. (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) =>
+      (fle_eq K (| -_E (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ n)) t) x)|_E)
+         (|((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ n)) t) x|_E)
+         (B * |x|_E * expTerm K (M * t) (succ n)) (B * |x|_E * expTerm K (M * t) (succ n))
+        (norm_neg K E (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ n)) t) x))
+          (refl (B * |x|_E * expTerm K (M * t) (succ n)))
+        (integral_term_bound em K E complete P lP sP cP c V lV M M0 v b b0
+           (dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T n)
+           (dyson_rest_continuous em K E complete P lP sP cP c V lV M M0 v b b0 A a T B B0 tB kT d n) x (B * |x|_E)
+           (fmul_nonneg K B (|x|_E) B0 (norm_nonneg K E x)) n h t t0 tb
+           (-_E (((dysonRest em K E complete P lP sP cP c V lV M M0 v b b0 A a T (succ n)) t) x))
+          (dyson_rest_integral em K E complete P lP sP cP c V lV M M0 v b b0 A a T B B0 tB kT d t t0 tb x n))))) n) ;
+# the series converges in the operator norm, evenly for 0 <= t <= b
+Schema dyson_converges (e : Scalar) (e0 : 0 < e)
+    : Eventually
+      (n.
+         (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> |(T t) x -_E dysonSum em K E complete P lP sP
+            cP c V lV M M0 v b b0 A a n t x|_E <= e * |x|_E)) :=
+  (exists_elim
+    (f. i.
+       (eventually_map (n. expTerm K (M * b) n <= f)
+          (n.
+             (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> |(T t) x -_E dysonSum em K E complete P
+                lP sP cP c V lV M M0 v b b0 A a n t x|_E <= e * |x|_E))
+      (n. l. (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) =>
+        (fle_trans K (|(T t) x -_E dysonSum em K E complete P lP sP cP c V lV M M0 v b b0 A a n t x|_E)
+           (B * |x|_E * expTerm K (M * t) n) (e * |x|_E)
+           ((dyson_error em K E complete P lP sP cP c V lV M M0 v b b0 A a T B B0 tB kT d x n) t t0 tb)
+          (fle_trans K (B * |x|_E * expTerm K (M * t) n) (B * |x|_E * f) (e * |x|_E)
+            (fmul_le K (expTerm K (M * t) n) f (B * |x|_E) (fmul_nonneg K B (|x|_E) B0 (norm_nonneg K E x))
+              (fle_trans K (expTerm K (M * t) n) (expTerm K (M * b) n) f
+                 (exp_terms_ordered K (M * t) (M * b) (fmul_nonneg K M t M0 t0) (fmul_le K t b M M0 tb) n) l))
+            (fle_eq K (B * f * |x|_E) (B * |x|_E * f) (e * |x|_E) (e * |x|_E)
+               (calc B * f * |x|_E = B * |x|_E * f by algebra) (refl (e * |x|_E))
+               (fmul_le_right K (B * f) e (|x|_E) (norm_nonneg K E x) (snd i)))))))
+      (exp_terms_small em K complete (M * b) (fmul_nonneg K M b M0 b0) f (fst i))))
+    (short_enough K B B0 e e0)) ;
+End ;
+End ;
+End ;
+
+# ---- each A(n)(t) is linear, for 0 <= t <= b ----
+Section (A : (Pi (n : Nat) -> TimeFamily K E)) (a : IsDysonFamily em K E complete P lP sP cP c V lV M M0 v b b0 A) ;
+Schema minus_both (x y z : Vec E) (h : -_E z =_E -_E x +_E (-_E y)) : z =_E x +_E y :=
+  (eq_trans (Vec E) z (-_E (-_E z)) (x +_E y) (calc z =_E -_E (-_E z) by algebra)
+    (eq_trans (Vec E) (-_E (-_E z)) (-_E (-_E x +_E (-_E y))) (x +_E y)
+       (eq_map (Vec E) (Vec E) (w. -_E w) (-_E z) (-_E x +_E (-_E y)) h)
+       (calc -_E (-_E x +_E (-_E y)) =_E x +_E y by algebra))) ;
+Schema minus_same (x y : Vec E) (h : -_E x =_E -_E y) : x =_E y :=
+  (eq_trans (Vec E) x (-_E (-_E x)) y (calc x =_E -_E (-_E x) by algebra)
+     (eq_trans (Vec E) (-_E (-_E x)) (-_E (-_E y)) y (eq_map (Vec E) (Vec E) (w. -_E w) (-_E x) (-_E y) h)
+        (calc -_E (-_E y) =_E y by algebra))) ;
+Schema multiple_of_linear_map (r : Scalar) : IsLinear K E E (fn (z : Vec E) => r z) :=
+  (both (Forall (x y : Vec E) -> r \Scaling_E (x +_E y) =_E r x +_E r y)
+     (Forall (q : Scalar) (x : Vec E) -> r \Scaling_E (q x) =_E q \Scaling_E (r x))
+    (fn (x y : Vec E) => (scaled_add K E r x y))
+    (fn (q : Scalar) (x : Vec E) =>
+      (eq_trans (Vec E) (r \Scaling_E (q x)) ((r * q) x) (q \Scaling_E (r x)) (eq_sym (Vec E) ((r * q) x) (r \Scaling_E (q x)) (mul_scaled K E r q x))
+        (eq_trans (Vec E) ((r * q) x) ((q * r) x) (q \Scaling_E (r x))
+           (eq_map Scalar (Vec E) (z. z \Scaling_E x) (r * q) (q * r) (calc r * q = q * r by algebra))
+           (mul_scaled K E q r x))))) ;
+Schema dyson_term_additive (x y : Vec E) (n : Nat) :
+  (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> ((A n) t) (x +_E y) =_E ((A n) t) x +_E ((A n) t) y) :=
+  (nat_rec (n. (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> ((A n) t) (x +_E y) =_E ((A n) t) x +_E ((A n) t) y))
+    (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) =>
+      (eq_trans (Vec E) (((A zero) t) (x +_E y)) ((P t) x +_E (P t) y) (((A zero) t) x +_E ((A zero) t) y)
+         (eq_trans (Vec E) (((A zero) t) (x +_E y)) ((P t) (x +_E y)) ((P t) x +_E (P t) y) ((fst a) t (x +_E y))
+            ((fst (lP t)) x y))
+        (eq_sym (Vec E) (((A zero) t) x +_E ((A zero) t) y) ((P t) x +_E (P t) y)
+          (eq_map2 (Vec E) (Vec E) (Vec E) (z. w. z +_E w) (((A zero) t) x) ((P t) x) (((A zero) t) y) ((P t) y) ((fst a) t x) ((fst a) t y)))))
+    (n. h. (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) =>
+      (minus_both em K E complete P lP sP cP c V lV M M0 v b b0 A a (((A (succ n)) t) x) (((A (succ n)) t) y) (((A (succ n)) t) (x +_E y))
+        (curve_integral_unique em K E complete (duhamelCurve K E P V (A n) t (x +_E y))
+           (fn (s : Scalar) => (duhamelCurve K E P V (A n) t x) s +_E (duhamelCurve K E P V (A n) t y) s) 0 t t0
+          (-_E (((A (succ n)) t) (x +_E y))) (-_E (((A (succ n)) t) x) +_E (-_E (((A (succ n)) t) y)))
+          ((snd ((snd a) n)) t t0 tb (x +_E y))
+          (curve_integral_sum em K E (duhamelCurve K E P V (A n) t x) (duhamelCurve K E P V (A n) t y) 0 t
+             (-_E (((A (succ n)) t) x)) (-_E (((A (succ n)) t) y)) ((snd ((snd a) n)) t t0 tb x)
+             ((snd ((snd a) n)) t t0 tb y))
+          (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) =>
+            (eq_trans (Vec E) ((P (t - s)) (V (((A n) s) (x +_E y)))) ((P (t - s)) (V (((A n) s) x +_E ((A n) s) y)))
+               ((P (t - s)) (V (((A n) s) x)) +_E (P (t - s)) (V (((A n) s) y)))
+              (eq_map (Vec E) (Vec E) (z. (P (t - s)) (V z)) (((A n) s) (x +_E y)) (((A n) s) x +_E ((A n) s) y) (h s s0 (fle_trans K s t b st tb)))
+              ((fst (linear_compose K E E E (P (t - s)) V (lP (t - s)) lV)) (((A n) s) x) (((A n) s) y)))))))) n) ;
+Schema dyson_term_multiple (r : Scalar) (x : Vec E) (n : Nat) :
+  (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> ((A n) t) (r x) =_E r \Scaling_E (((A n) t) x)) :=
+  (nat_rec (n. (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> ((A n) t) (r x) =_E r \Scaling_E (((A n) t) x)))
+    (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) =>
+      (eq_trans (Vec E) (((A zero) t) (r x)) (r \Scaling_E ((P t) x)) (r \Scaling_E (((A zero) t) x))
+         (eq_trans (Vec E) (((A zero) t) (r x)) ((P t) (r x)) (r \Scaling_E ((P t) x)) ((fst a) t (r x))
+            ((snd (lP t)) r x))
+        (eq_map (Vec E) (Vec E) (z. r \Scaling_E z) ((P t) x) (((A zero) t) x) (eq_sym (Vec E) (((A zero) t) x) ((P t) x) ((fst a) t x)))))
+    (n. h. (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) =>
+      (minus_same em K E complete P lP sP cP c V lV M M0 v b b0 A a (((A (succ n)) t) (r x)) (r \Scaling_E (((A (succ n)) t) x))
+        (eq_trans (Vec E) (-_E (((A (succ n)) t) (r x))) (r \Scaling_E (-_E (((A (succ n)) t) x))) (-_E (r \Scaling_E (((A (succ n)) t) x)))
+          (curve_integral_unique em K E complete (duhamelCurve K E P V (A n) t (r x))
+             (fn (s : Scalar) => r \Scaling_E ((duhamelCurve K E P V (A n) t x) s)) 0 t t0
+            (-_E (((A (succ n)) t) (r x))) (r \Scaling_E (-_E (((A (succ n)) t) x)))
+            ((snd ((snd a) n)) t t0 tb (r x))
+            (integral_through em K E (fn (z : Vec E) => r z)
+               (multiple_of_linear_map em K E complete P lP sP cP c V lV M M0 v b b0 A a r) (|r|) (fabs_nonneg K r)
+               (multiple_bounded em K E r) (duhamelCurve K E P V (A n) t x) 0 t (-_E (((A (succ n)) t) x))
+               ((snd ((snd a) n)) t t0 tb x))
+            (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) =>
+              (eq_trans (Vec E) ((P (t - s)) (V (((A n) s) (r x)))) ((P (t - s)) (V (r \Scaling_E (((A n) s) x))))
+                 (r \Scaling_E ((P (t - s)) (V (((A n) s) x))))
+                (eq_map (Vec E) (Vec E) (z. (P (t - s)) (V z)) (((A n) s) (r x)) (r \Scaling_E (((A n) s) x)) (h s s0 (fle_trans K s t b st tb)))
+                ((snd (linear_compose K E E E (P (t - s)) V (lP (t - s)) lV)) r (((A n) s) x)))))
+          (scaled_neg K E r (((A (succ n)) t) x)))))) n) ;
+Schema dyson_term_linear (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) : IsLinear K E E ((A n) t) :=
+  (both (Forall (x y : Vec E) -> ((A n) t) (x +_E y) =_E ((A n) t) x +_E ((A n) t) y)
+     (Forall (r : Scalar) (x : Vec E) -> ((A n) t) (r x) =_E r \Scaling_E (((A n) t) x))
+    (fn (x y : Vec E) => ((dyson_term_additive em K E complete P lP sP cP c V lV M M0 v b b0 A a x y n) t t0 tb))
+      (fn (r : Scalar) (x : Vec E) =>
+         ((dyson_term_multiple em K E complete P lP sP cP c V lV M M0 v b b0 A a r x n) t t0 tb))) ;
+End ;
+
+# ---- such terms exist ----
+Section (J : (Pi (u : Path K E) -> Vec E)) (j : IsUnitIntegral em K E J) ;
+# A(n + 1)(t) x = -J(s -> t P(t - t s) V A(n)(t s) x), where J is the integral over [0, 1]: this is the substitution of the thesis
+# Example: n = 0: P.
+abbrevTerm dysonTerm (n : Nat) : TimeFamily K E :=
+  (nat_rec (k. TimeFamily K E) P
+     (k. S.
+        (fn (t : Scalar) (x : Vec E) =>
+           -_E (J (fn (s : Scalar) => t \Scaling_E ((duhamelCurve K E P V S t x) (t * s)))))) n) ;
+Section (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uc : UniqueChoice Scalar (Vec E)) ;
+Schema unit_integral_value (S : TimeFamily K E) (k : ContinuousFamily em K E complete P lP sP cP c V lV M M0 v b b0 S)
+  (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E)
+    : IsCurveIntegral K E (duhamelCurve K E P V S t x) 0 t (J (fn (s : Scalar) => t \Scaling_E ((duhamelCurve K E P V S t x) (t * s)))) :=
+  (exists_elim
+    (w. i.
+       (transport (Vec E) (z. IsCurveIntegral K E (duhamelCurve K E P V S t x) 0 t z) w
+          (J (fn (s : Scalar) => t \Scaling_E ((duhamelCurve K E P V S t x) (t * s))))
+      (eq_sym (Vec E) (J (fn (s : Scalar) => t \Scaling_E ((duhamelCurve K E P V S t x) (t * s)))) w
+        (j (fn (s : Scalar) => t \Scaling_E ((duhamelCurve K E P V S t x) (t * s))) w (integral_stretched em K E (duhamelCurve K E P V S t x) t t0 w i))) i))
+    (curve_integral_exists em K E complete ban cc uc (duhamelCurve K E P V S t x) 0 t t0
+       (integrand_continuous em K E complete P lP sP cP c V lV M M0 v b b0 S k t tb x))) ;
+Schema next_term_continuous (S : TimeFamily K E) (k : ContinuousFamily em K E complete P lP sP cP c V lV M M0 v b b0 S)
+    : ContinuousFamily em K E complete P lP sP cP c V lV M M0 v b b0
+      (fn (t : Scalar) (x : Vec E) =>
+         -_E (J (fn (s : Scalar) => t \Scaling_E ((duhamelCurve K E P V S t x) (t * s))))) :=
+  (fn (x : Vec E) =>
+    (continuous_through K E (fn (y : Vec E) => -_E y) (minus_linear em K E) 1 (fst (fzero_lt_one K))
+       (minus_bounded em K E)
+       (fn (t : Scalar) => J (fn (s : Scalar) => t \Scaling_E ((duhamelCurve K E P V S t x) (t * s)))) 0 b
+      (moved_integral_continuous em K E complete P lP sP cP c (fn (s : Scalar) => V ((S s) x)) b b0
+         (continuous_through K E V lV M M0 v (fn (s : Scalar) => (S s) x) 0 b (k x))
+        (fn (t : Scalar) => J (fn (s : Scalar) => t \Scaling_E ((duhamelCurve K E P V S t x) (t * s))))
+        (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) =>
+           (unit_integral_value em K E complete P lP sP cP c V lV M M0 v b b0 J j ban cc uc S k t t0 tb x))))) ;
+Schema dyson_terms_continuous (n : Nat) : ContinuousFamily em K E complete P lP sP cP c V lV M M0 v b b0
+  (dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j n) :=
+  (nat_rec (n. ContinuousFamily em K E complete P lP sP cP c V lV M M0 v b b0 (dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j n))
+    (fn (x : Vec E) =>
+       (values_curve K E P lP sP cP b 1 (fst (fzero_lt_one K))
+          (fn (s : Scalar) (s0 : 0 <= s) (i : s <= b) => (c s s0)) x b (fle_refl K b)))
+    (n. h.
+       (next_term_continuous em K E complete P lP sP cP c V lV M M0 v b b0 J j ban cc uc
+          (dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j n) h)) n) ;
+Schema dyson_terms_exist : IsDysonFamily em K E complete P lP sP cP c V lV M M0 v b b0
+  (fn (n : Nat) => (dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j n)) :=
+  (both (Forall (t : Scalar) (x : Vec E) -> (((dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j zero) t) x) =_E (P t) x)
+    (Forall (n : Nat) ->
+       (Both
+          (ContinuousFamily em K E complete P lP sP cP c V lV M M0 v b b0
+             (dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j n))
+      (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> IsCurveIntegral K E
+         (duhamelCurve K E P V (dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j n) t x) 0 t
+         (-_E (((dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j (succ n)) t) x)))))
+    (fn (t : Scalar) (x : Vec E) => (refl ((P t) x)))
+    (fn (n : Nat) =>
+      (both (ContinuousFamily em K E complete P lP sP cP c V lV M M0 v b b0 (dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j n))
+        (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> IsCurveIntegral K E
+           (duhamelCurve K E P V (dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j n) t x) 0 t
+           (-_E (((dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j (succ n)) t) x)))
+        (dyson_terms_continuous em K E complete P lP sP cP c V lV M M0 v b b0 J j ban cc uc n)
+        (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) =>
+          (transport (Vec E)
+             (z.
+                IsCurveIntegral K E
+                  (duhamelCurve K E P V (dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j n) t x) 0 t z)
+             (J
+                (fn (s : Scalar) =>
+                   t \Scaling_E
+                     ((duhamelCurve K E P V (dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j n) t x)
+                        (t * s))))
+            (-_E (((dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j (succ n)) t) x))
+            (calc J
+               (fn (s : Scalar) =>
+                  t \Scaling_E
+                    ((duhamelCurve K E P V (dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j n) t x)
+                       (t * s)))
+               =_E -_E
+                 (-_E
+                    (J
+                       (fn (s : Scalar) =>
+                          t \Scaling_E
+                            ((duhamelCurve K E P V (dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j n) t
+                                x) (t * s))))) by algebra)
+            (unit_integral_value em K E complete P lP sP cP c V lV M M0 v b b0 J j ban cc uc
+               (dysonTerm em K E complete P lP sP cP c V lV M M0 v b b0 J j n)
+               (dyson_terms_continuous em K E complete P lP sP cP c V lV M M0 v b b0 J j ban cc uc n) t t0 tb
+               x)))))) ;
+End ;
+End ;
+End ;
+End ;
+End ;
+
+# ---- the theorem of the thesis ----
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) ;
+open normed_signs K ;
+Section (P : TimeFamily K E) (lP : FamilyLinear K E P) (sP : IsSemigroup K E P) (cP : StronglyContinuous K E P) (c : IsContraction K E P)
+    (V : Fun K E E) (lV : IsLinear K E E V) (M : Scalar) (M0 : 0 <= M) (v : BoundedBy K E E V M)
+    (T : TimeFamily K E) (lT : FamilyLinear K E T) (sT : IsSemigroup K E T) (cT : StronglyContinuous K E T)
+      (b B : Scalar) (b0 : 0 < b) (B0 : 0 <= B) (p : BoundedUpTo K E T b B)
+    (D : NormedSpace K) (J A : Fun K D E) (lJ : IsLinear K D E J) (lA : IsLinear K D E A) (g : IsGraphNorm K E D J A) (gP : GeneratesOn K E D J P A)
+    (gT : GeneratesOn K E D J T (perturbed K E D J A V)) (S : TimeFamily K D) (kd : KeepsDomain K E D J (perturbed K E D J A V) T S)
+    (dense : MeetsEachBall K E (ImageOf K E D J)) (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uc : UniqueChoice Scalar (Vec E)) ;
+# N is any family of the terms: then their sum is T
+Schema dyson_series_bound (N : (Pi (n : Nat) -> TimeFamily K E))
+  (a : IsDysonFamily em K E complete P lP sP cP c V lV M M0 v b (fst b0) N) (t : Scalar) (t0 : 0 <= t) (tb : t <= b)
+  (x : Vec E) (n : Nat)
+    : |(T t) x -_E dysonSum em K E complete P lP sP cP c V lV M M0 v b (fst b0) N a n t x|_E <= B * |x|_E * expTerm K (M * t) n :=
+  ((dyson_error em K E complete P lP sP cP c V lV M M0 v b (fst b0) N a T B B0 p
+      (fn (y : Vec E) => (values_curve K E T lT sT cT b B B0 p y b (fle_refl K b)))
+    (fn (s : Scalar) (s0 : 0 <= s) (sb : s <= b) (y : Vec E) => (duhamel em K E complete P lP sP cP c V lV M M0 v T lT sT cT b B b0 B0 p D J A lJ lA g gP gT S kd ban cc uc dense s s0 sb y)) x n) t t0 tb) ;
+Schema dyson_series (N : (Pi (n : Nat) -> TimeFamily K E))
+  (a : IsDysonFamily em K E complete P lP sP cP c V lV M M0 v b (fst b0) N) (e : Scalar) (e0 : 0 < e)
+    : Eventually
+      (n.
+         (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> |(T t) x -_E dysonSum em K E complete P lP sP
+            cP c V lV M M0 v b (fst b0) N a n t x|_E <= e * |x|_E)) :=
+  (dyson_converges em K E complete P lP sP cP c V lV M M0 v b (fst b0) N a T B B0 p
+     (fn (y : Vec E) => (values_curve K E T lT sT cT b B B0 p y b (fle_refl K b)))
+    (fn (s : Scalar) (s0 : 0 <= s) (sb : s <= b) (y : Vec E) =>
+       (duhamel em K E complete P lP sP cP c V lV M M0 v T lT sT cT b B b0 B0 p D J A lJ lA g gP gT S kd ban cc uc
+          dense s s0 sb y)) e e0) ;
+End ;
+End ;

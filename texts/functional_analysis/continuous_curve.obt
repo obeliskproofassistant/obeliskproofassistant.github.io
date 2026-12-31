@@ -1,0 +1,221 @@
+# texts/functional_analysis/continuous_curve.obt
+# A continuous curve on [a, b] is bounded (continuous_curve_bounded) and evenly continuous: one d serves for all points (evenly_continuous).
+# Then rules for the integral of such curves (curve_integral.obt): integral_mirrored for u(t - s), integral_stretched for t u(t s) on [0, 1], curve_integral_sum,
+# integral_through and curve_integral_same. unit_integral_exists: there is a function J that gives each curve its integral over [0, 1], if it has one.
+#
+# [WHY] The proofs use real induction (interval_chain) and not that [a, b] is compact, because a relation between two times is all that is needed.
+# Premises: em (excluded middle), complete (the law of the supremum); for J also unique choice for functions from curves to vectors.
+use "curve_integral_exists.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (u : (Path K E)) (a b : (rel (ring K))) (ab : (fle K a b)) (c : (CurveContinuous K E u a b)) ;
+open normed_signs K ;
+
+# ---- u is uniformly continuous on [a, b] ----
+# |u(q) - u(p)| <= e for all p in [s, t] and all q in [a, b] with |q - p| < d.
+# Example: u(t) = 2 t with e = 1 and d = 1/2.
+# Counterexample: the same with d = 1.
+abbrevFm EvenlyNear (e s t d : Scalar) :=
+  (Forall (p q : Scalar) (sp : s <= p) (pt : p <= t) (ap : a <= p) (pb : p <= b) (aq : a <= q) (qb : q <= b) (h : |q - p| < d) -> IsNear K E e (u q) (u p)) ;
+# There is such a d for [s, t].
+# Example: u continuous on [a, b] and e > 0, for s = a and t = b.
+# Counterexample: u(t) = 1 for t > 0 and u(0) = 0, with e < 1, a = s = 0 and b = t = 1.
+abbrevFm EvenlyContinuous (e s t : Scalar) := Both (s <= t) (Exists (d : Scalar) * Both (0 < d) (EvenlyNear em K E complete u a b ab c e s t d)) ;
+Schema evenly_transitive (e : Scalar) : TransitiveRelation K (s. t. EvenlyContinuous em K E complete u a b ab c e s t) :=
+  (fn (r s t : Scalar) (h : EvenlyContinuous em K E complete u a b ab c e r s) (k : EvenlyContinuous em K E complete u a b ab c e s t) =>
+    (exists_elim
+      (d1. i. (exists_elim
+        (d2. j. (exists_elim
+          (d. m. (both (r <= t) (Exists (d : Scalar) * Both (0 < d) (EvenlyNear em K E complete u a b ab c e r t d)) (fle_trans K r s t (fst h) (fst k))
+            (exists_intro (d. Both (0 < d) (EvenlyNear em K E complete u a b ab c e r t d)) d
+              (both (0 < d) (EvenlyNear em K E complete u a b ab c e r t d) (fst m)
+                (fn (p q : Scalar) (rp : r <= p) (pt : p <= t) (ap : a <= p) (pb : p <= b) (aq : a <= q) (qb : q <= b) (l : |q - p| < d) =>
+                  (or_elim (p <= s) (s <= p) (IsNear K E e (u q) (u p))
+                    (x. ((snd i) p q rp x ap pb aq qb (flt_le_trans K (|q - p|) d d1 l (fst (snd m)))))
+                    (x. ((snd j) p q x pt ap pb aq qb (flt_le_trans K (|q - p|) d d2 l (snd (snd m)))))
+                    (fle_total K p s)))))))
+          (smaller_above K d1 d2 0 (fst i) (fst j))))
+        (snd k)))
+      (snd h))) ;
+Schema through_middle (p q r d : Scalar) (h : |p - r| < half * d) (k : |q - p| < half * d) : |q - r| < d :=
+  (fle_lt_trans K (|q - r|) (|q - p| + |p - r|) d
+    (fle_eq K (|q - p + (p - r)|) (|q - r|) (|q - p| + |p - r|) (|q - p| + |p - r|) (eq_map Scalar Scalar (z. |z|) (q - p + (p - r)) (q - r) (calc q - p + (p - r) = q - r by algebra))
+      (refl (|q - p| + |p - r|)) (fabs_triangle K (q - p) (p - r)))
+    (fle_lt_trans K (|q - p| + |p - r|) (half * d + |p - r|) d (fle_add K (|q - p|) (half * d) (|p - r|) (fst k))
+      (flt_eq K (|p - r| + half * d) (half * d + |p - r|) (half * d + half * d) d (calc |p - r| + half * d = half * d + |p - r| by algebra) (fhalf_sum K d)
+        (flt_add K (|p - r|) (half * d) (half * d) h)))) ;
+Schema evenly_at (e r s t d : Scalar) (e0 : 0 < e) (ar : a <= r) (rb : r <= b) (d0 : 0 < d) (i : CurveNear K E u a b r (half * e) d)
+    (n : (Forall (p : Scalar) (sp : s <= p) (pt : p <= t) -> |p - r| < half * d)) : EvenlyNear em K E complete u a b ab c e s t (half * d) :=
+  (fn (p q : Scalar) (sp : s <= p) (pt : p <= t) (ap : a <= p) (pb : p <= b) (aq : a <= q) (qb : q <= b) (l : |q - p| < half * d) =>
+    (near_less K E (half * e + half * e) e (fle_of_eq K (half * e + half * e) e (fhalf_sum K e)) (u q) (u p)
+      (near_trans K E (half * e) (half * e) (u q) (u r) (u p) (i q aq qb (through_middle em K E complete u a b ab c p q r d (n p sp pt) l))
+        (near_flip K E (half * e) (u p) (u r) (i p ap pb (flt_le_trans K (|p - r|) (half * d) d (n p sp pt) (half_smaller K d (fst d0)))))))) ;
+Schema evenly_near (e : Scalar) (e0 : 0 < e) : AlongInterval K (s. t. EvenlyContinuous em K E complete u a b ab c e s t) a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) =>
+    (exists_elim
+      (d. i. ((fn (d0 : 0 < half * d) =>
+        (exists_intro (d. Both (0 < d) (RelatedWithin K (s. t. EvenlyContinuous em K E complete u a b ab c e s t) r d)) (half * d)
+          (both (0 < half * d) (RelatedWithin K (s. t. EvenlyContinuous em K E complete u a b ab c e s t) r (half * d)) d0
+            (fn (t : Scalar) (h : |t - r| < half * d) =>
+              (both (Forall (l : r <= t) -> EvenlyContinuous em K E complete u a b ab c e r t) (Forall (l : t <= r) -> EvenlyContinuous em K E complete u a b ab c e t r)
+                (fn (l : r <= t) => (both (r <= t) (Exists (d : Scalar) * Both (0 < d) (EvenlyNear em K E complete u a b ab c e r t d)) l
+                  (exists_intro (d. Both (0 < d) (EvenlyNear em K E complete u a b ab c e r t d)) (half * d)
+                    (both (0 < half * d) (EvenlyNear em K E complete u a b ab c e r t (half * d)) d0
+                      (evenly_at em K E complete u a b ab c e r r t d e0 ar rb (fst i) (snd i) (fn (p : Scalar) (x : r <= p) (y : p <= t) => (near_after em K E r p t (half * d) x y h)))))))
+                (fn (l : t <= r) => (both (t <= r) (Exists (d : Scalar) * Both (0 < d) (EvenlyNear em K E complete u a b ab c e t r d)) l
+                  (exists_intro (d. Both (0 < d) (EvenlyNear em K E complete u a b ab c e t r d)) (half * d)
+                    (both (0 < half * d) (EvenlyNear em K E complete u a b ab c e t r (half * d)) d0
+                      (evenly_at em K E complete u a b ab c e r t r d e0 ar rb (fst i) (snd i) (fn (p : Scalar) (x : t <= p) (y : p <= r) => (near_before em K E r p t (half * d) x y h))))))))))))
+        (fmul_pos K half d (fhalf_pos K) (fst i))))
+      (c r ar rb (half * e) (fmul_pos K half e (fhalf_pos K) e0)))) ;
+Schema evenly_continuous (e : Scalar) (e0 : 0 < e)
+    : (Exists (d : Scalar) * Both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pb : p <= b) (aq : a <= q) (qb : q <= b) (h : |q - p| < d) -> IsNear K E e (u q) (u p))) :=
+  (exists_elim
+    (d. i. (exists_intro (d. Both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pb : p <= b) (aq : a <= q) (qb : q <= b) (h : |q - p| < d) -> IsNear K E e (u q) (u p))) d
+      (both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pb : p <= b) (aq : a <= q) (qb : q <= b) (h : |q - p| < d) -> IsNear K E e (u q) (u p)) (fst i)
+        (fn (p q : Scalar) (ap : a <= p) (pb : p <= b) => ((snd i) p q ap pb ap pb)))))
+    (snd (interval_chain em K complete (s. t. EvenlyContinuous em K E complete u a b ab c e s t) a b ab (evenly_transitive em K E complete u a b ab c e) (evenly_near em K E complete u a b ab c e e0)))) ;
+
+# ---- u is bounded on [a, b] ----
+# u is bounded on [s, t].
+# Example: u(t) = t^2 on [0, 2], with the bound 4.
+# Counterexample: u(t) = 1/t for t > 0 and u(0) = 0, on [0, 1].
+abbrevFm BoundedBetween (s t : Scalar) := Both (s <= t) (Exists (G : Scalar) * (Forall (p : Scalar) (sp : s <= p) (pt : p <= t) (ap : a <= p) (pb : p <= b) -> |u p|_E <= G)) ;
+Schema curve_bounded_transitive : TransitiveRelation K (s. t. BoundedBetween em K E complete u a b ab c s t) :=
+  (fn (r s t : Scalar) (h : BoundedBetween em K E complete u a b ab c r s) (k : BoundedBetween em K E complete u a b ab c s t) =>
+    (exists_elim
+      (G. i. (exists_elim
+        (H. j. (both (r <= t) (Exists (G : Scalar) * (Forall (p : Scalar) (sp : r <= p) (pt : p <= t) (ap : a <= p) (pb : p <= b) -> |u p|_E <= G)) (fle_trans K r s t (fst h) (fst k))
+          (exists_intro (G. (Forall (p : Scalar) (sp : r <= p) (pt : p <= t) (ap : a <= p) (pb : p <= b) -> |u p|_E <= G)) (max G H)
+            (fn (p : Scalar) (rp : r <= p) (pt : p <= t) (ap : a <= p) (pb : p <= b) =>
+              (or_elim (p <= s) (s <= p) (|u p|_E <= max G H)
+                (x. (fle_trans K (|u p|_E) G (max G H) (i p rp x ap pb) (fle_max_left K G H)))
+                (x. (fle_trans K (|u p|_E) H (max G H) (j p x pt ap pb) (fle_max_right K G H)))
+                (fle_total K p s))))))
+        (snd k)))
+      (snd h))) ;
+Schema curve_bounded_near : AlongInterval K (s. t. BoundedBetween em K E complete u a b ab c s t) a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) =>
+    (exists_elim
+      (d. i. (exists_intro (d. Both (0 < d) (RelatedWithin K (s. t. BoundedBetween em K E complete u a b ab c s t) r d)) d
+        (both (0 < d) (RelatedWithin K (s. t. BoundedBetween em K E complete u a b ab c s t) r d) (fst i)
+          (fn (t : Scalar) (h : |t - r| < d) =>
+            (both (Forall (l : r <= t) -> BoundedBetween em K E complete u a b ab c r t) (Forall (l : t <= r) -> BoundedBetween em K E complete u a b ab c t r)
+              (fn (l : r <= t) => (both (r <= t) (Exists (G : Scalar) * (Forall (p : Scalar) (sp : r <= p) (pt : p <= t) (ap : a <= p) (pb : p <= b) -> |u p|_E <= G)) l
+                (exists_intro (G. (Forall (p : Scalar) (sp : r <= p) (pt : p <= t) (ap : a <= p) (pb : p <= b) -> |u p|_E <= G)) (1 + |u r|_E)
+                  (fn (p : Scalar) (x : r <= p) (y : p <= t) (ap : a <= p) (pb : p <= b) => (near_norm K E 1 (u p) (u r) ((snd i) p ap pb (near_after em K E r p t d x y h)))))))
+              (fn (l : t <= r) => (both (t <= r) (Exists (G : Scalar) * (Forall (p : Scalar) (sp : t <= p) (pt : p <= r) (ap : a <= p) (pb : p <= b) -> |u p|_E <= G)) l
+                (exists_intro (G. (Forall (p : Scalar) (sp : t <= p) (pt : p <= r) (ap : a <= p) (pb : p <= b) -> |u p|_E <= G)) (1 + |u r|_E)
+                  (fn (p : Scalar) (x : t <= p) (y : p <= r) (ap : a <= p) (pb : p <= b) => (near_norm K E 1 (u p) (u r) ((snd i) p ap pb (near_before em K E r p t d x y h))))))))))))
+      (c r ar rb 1 (fzero_lt_one K)))) ;
+Schema continuous_curve_bounded : (Exists (G : Scalar) * (Forall (p : Scalar) (ap : a <= p) (pb : p <= b) -> |u p|_E <= G)) :=
+  (exists_elim
+    (G. i. (exists_intro (G. (Forall (p : Scalar) (ap : a <= p) (pb : p <= b) -> |u p|_E <= G)) G (fn (p : Scalar) (ap : a <= p) (pb : p <= b) => (i p ap pb ap pb))))
+    (snd (interval_chain em K complete (s. t. BoundedBetween em K E complete u a b ab c s t) a b ab (curve_bounded_transitive em K E complete u a b ab c) (curve_bounded_near em K E complete u a b ab c)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# ---- the integral over [0, t], read backwards or over [0, 1] ----
+Schema integral_mirrored (u : Path K E) (t : Scalar) (w : Vec E) (h : IsCurveIntegral K E u 0 t w) : IsCurveIntegral K E (fn (s : Scalar) => u (t - s)) 0 t w :=
+  (exists_elim
+    (F. i. (exists_intro (F. Both (IsCurvePrimitive K E (fn (s : Scalar) => u (t - s)) F 0 t) (w =_E F t -_E F 0)) (fn (s : Scalar) => -_E (F (t - s)))
+      (both (IsCurvePrimitive K E (fn (s : Scalar) => u (t - s)) (fn (s : Scalar) => -_E (F (t - s))) 0 t) (w =_E -_E (F (t - t)) -_E (-_E (F (t - 0))))
+        (primitive_mirrored K E u F 0 t t 0 t (fle_of_eq K 0 (t - t) (calc 0 = t - t by algebra)) (fle_of_eq K (t - 0) t (calc t - 0 = t by algebra)) (fst i))
+        (eq_trans (Vec E) w (F t -_E F 0) (-_E (F (t - t)) -_E (-_E (F (t - 0)))) (snd i)
+          (transport Scalar (z. F t -_E F 0 =_E -_E (F z) -_E (-_E (F (t - 0)))) 0 (t - t) (calc 0 = t - t by algebra)
+            (transport Scalar (z. F t -_E F 0 =_E -_E (F 0) -_E (-_E (F z))) t (t - 0) (calc t = t - 0 by algebra)
+              (calc F t -_E F 0 =_E -_E (F 0) -_E (-_E (F t)) by algebra))))))) h) ;
+Schema integral_stretched (u : Path K E) (t : Scalar) (t0 : 0 <= t) (w : Vec E) (h : IsCurveIntegral K E u 0 t w) : IsCurveIntegral K E (fn (s : Scalar) => t \Scaling_E (u (t * s))) 0 1 w :=
+  (exists_elim
+    (F. i. (exists_intro (F. Both (IsCurvePrimitive K E (fn (s : Scalar) => t \Scaling_E (u (t * s))) F 0 1) (w =_E F 1 -_E F 0)) (fn (s : Scalar) => F (t * s))
+      (both (IsCurvePrimitive K E (fn (s : Scalar) => t \Scaling_E (u (t * s))) (fn (s : Scalar) => F (t * s)) 0 1) (w =_E F (t * 1) -_E F (t * 0))
+        (primitive_stretched em K E u F 0 t t 0 1 t0 (fle_of_eq K 0 (t * 0) (calc 0 = t * 0 by algebra)) (fle_of_eq K (t * 1) t (calc t * 1 = t by algebra)) (fst i))
+        (eq_trans (Vec E) w (F t -_E F 0) (F (t * 1) -_E F (t * 0)) (snd i)
+          (transport Scalar (z. F t -_E F 0 =_E F z -_E F (t * 0)) t (t * 1) (calc t = t * 1 by algebra)
+            (transport Scalar (z. F t -_E F 0 =_E F t -_E F z) 0 (t * 0) (calc 0 = t * 0 by algebra) (refl (F t -_E F 0)))))))) h) ;
+
+# ---- sums, multiples and equal curves ----
+Schema curves_add_continuous (u v : Path K E) (a b : Scalar) (h : CurveContinuous K E u a b) (k : CurveContinuous K E v a b) : CurveContinuous K E (fn (t : Scalar) => u t +_E v t) a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (d1. i. (exists_elim
+        (d2. j. (exists_elim
+          (d. m. (exists_intro (d. Both (0 < d) (CurveNear K E (fn (t : Scalar) => u t +_E v t) a b r e d)) d
+            (both (0 < d) (CurveNear K E (fn (t : Scalar) => u t +_E v t) a b r e d) (fst m)
+              (fn (s : Scalar) (as : a <= s) (sb : s <= b) (l : |s - r| < d) =>
+                (near_less K E (half * e + half * e) e (fle_of_eq K (half * e + half * e) e (fhalf_sum K e)) (u s +_E v s) (u r +_E v r)
+                  (near_sum K E (half * e) (half * e) (u s) (u r) (v s) (v r) ((snd i) s as sb (flt_le_trans K (|s - r|) d d1 l (fst (snd m))))
+                    ((snd j) s as sb (flt_le_trans K (|s - r|) d d2 l (snd (snd m))))))))))
+          (smaller_above K d1 d2 0 (fst i) (fst j))))
+        (k r ar rb (half * e) (fmul_pos K half e (fhalf_pos K) e0))))
+      (h r ar rb (half * e) (fmul_pos K half e (fhalf_pos K) e0)))) ;
+Schema constant_curve_continuous (x : Vec E) (a b : Scalar) : CurveContinuous K E (fn (t : Scalar) => x) a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) =>
+    (exists_intro (d. Both (0 < d) (CurveNear K E (fn (t : Scalar) => x) a b r e d)) 1
+      (both (0 < 1) (CurveNear K E (fn (t : Scalar) => x) a b r e 1) (fzero_lt_one K)
+        (fn (s : Scalar) (as : a <= s) (sb : s <= b) (l : |s - r| < 1) => (near_itself K E e (fst e0) x x (refl x)))))) ;
+Schema curve_same_continuous (u v : Path K E) (a b : Scalar) (e : (Forall (s : Scalar) -> u s =_E v s)) (h : CurveContinuous K E u a b) : CurveContinuous K E v a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (f : Scalar) (f0 : 0 < f) =>
+    (exists_elim
+      (d. i. (exists_intro (d. Both (0 < d) (CurveNear K E v a b r f d)) d
+        (both (0 < d) (CurveNear K E v a b r f d) (fst i)
+          (fn (s : Scalar) (as : a <= s) (sb : s <= b) (l : |s - r| < d) => (near_replaced K E f (u s) (v s) (u r) (v r) (e s) (e r) ((snd i) s as sb l))))))
+      (h r ar rb f f0))) ;
+Schema curve_integral_same (u v : Path K E) (a b : Scalar) (w : Vec E) (e : (Forall (r : Scalar) (ar : a <= r) (rb : r <= b) -> u r =_E v r)) (h : IsCurveIntegral K E u a b w) : IsCurveIntegral K E v a b w :=
+  (exists_elim
+    (F. i. (exists_intro (F. Both (IsCurvePrimitive K E v F a b) (w =_E F b -_E F a)) F
+      (both (IsCurvePrimitive K E v F a b) (w =_E F b -_E F a)
+        (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => (transport (Vec E) (z. (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (SlopeNear K E F a b z e r d)))) (u r) (v r) (e r ar rb) ((fst i) r ar rb)))
+        (snd i)))) h) ;
+Schema curve_integral_sum (u v : Path K E) (a b : Scalar) (x y : Vec E) (h : IsCurveIntegral K E u a b x) (k : IsCurveIntegral K E v a b y) : IsCurveIntegral K E (fn (t : Scalar) => u t +_E v t) a b (x +_E y) :=
+  (exists_elim
+    (F. i. (exists_elim
+      (G. j. (exists_intro (F. Both (IsCurvePrimitive K E (fn (t : Scalar) => u t +_E v t) F a b) (x +_E y =_E F b -_E F a)) (fn (t : Scalar) => F t +_E G t)
+        (both (IsCurvePrimitive K E (fn (t : Scalar) => u t +_E v t) (fn (t : Scalar) => F t +_E G t) a b) (x +_E y =_E F b +_E G b -_E (F a +_E G a))
+          (primitive_sum K E u v F G a b (fst i) (fst j))
+          (transport (Vec E) (z. z +_E y =_E F b +_E G b -_E (F a +_E G a)) (F b -_E F a) x (eq_sym (Vec E) x (F b -_E F a) (snd i))
+            (transport (Vec E) (z. F b -_E F a +_E z =_E F b +_E G b -_E (F a +_E G a)) (G b -_E G a) y (eq_sym (Vec E) y (G b -_E G a) (snd j))
+              (calc F b -_E F a +_E (G b -_E G a) =_E F b +_E G b -_E (F a +_E G a) by algebra))))))
+      k)) h) ;
+Schema integral_through (L : Fun K E E) (l : IsLinear K E E L) (C : Scalar) (C0 : 0 <= C) (m : BoundedBy K E E L C) (u : Path K E) (a b : Scalar) (x : Vec E)
+    (h : IsCurveIntegral K E u a b x) : IsCurveIntegral K E (fn (t : Scalar) => L (u t)) a b (L x) :=
+  (exists_elim
+    (F. i. (exists_intro (F. Both (IsCurvePrimitive K E (fn (t : Scalar) => L (u t)) F a b) (L x =_E F b -_E F a)) (fn (t : Scalar) => L (F t))
+      (both (IsCurvePrimitive K E (fn (t : Scalar) => L (u t)) (fn (t : Scalar) => L (F t)) a b) (L x =_E L (F b) -_E L (F a))
+        (primitive_through K E L l C C0 m u F a b (fst i))
+        (eq_trans (Vec E) (L x) (L (F b -_E F a)) (L (F b) -_E L (F a)) (eq_map (Vec E) (Vec E) (z. L z) x (F b -_E F a) (snd i)) (linear_sub K E E L l (F b) (F a))))))
+    h) ;
+
+# ---- a function J that gives each curve with an integral over [0, 1] this integral ----
+# Example: J(u) = the integral of u over [0, 1] for continuous u, and 0 for the others.
+# Counterexample: J(u) = u(0).
+abbrevFm IsUnitIntegral (J : (Pi (u : Path K E) -> Vec E)) := (Forall (u : Path K E) (w : Vec E) (h : IsCurveIntegral K E u 0 1 w) -> J u =_E w) ;
+# x is the integral of u over [0, 1], or 0 if there is none. So there is exactly one x for each u.
+# Example: u(t) = 2 t and x = 1.
+# Counterexample: u(t) = 2 t and x = 0.
+abbrevFm UnitValue (u : Path K E) (x : Vec E) :=
+  Both (Forall (w : Vec E) (h : IsCurveIntegral K E u 0 1 w) -> x =_E w) (Forall (o : Not (Exists (w : Vec E) * IsCurveIntegral K E u 0 1 w)) -> x =_E 0_E) ;
+Schema unit_value_exists (complete : SupremumLaw K) (u : Path K E) : (Exists (x : Vec E) * Both (UnitValue em K E u x) (Forall (y : Vec E) (j : UnitValue em K E u y) -> y =_E x)) :=
+  (or_elim (Exists (w : Vec E) * IsCurveIntegral K E u 0 1 w) (Not (Exists (w : Vec E) * IsCurveIntegral K E u 0 1 w))
+    (Exists (x : Vec E) * Both (UnitValue em K E u x) (Forall (y : Vec E) (j : UnitValue em K E u y) -> y =_E x))
+    (o. (exists_elim
+      (w. i. (exists_intro (x. Both (UnitValue em K E u x) (Forall (y : Vec E) (j : UnitValue em K E u y) -> y =_E x)) w
+        (both (UnitValue em K E u w) (Forall (y : Vec E) (j : UnitValue em K E u y) -> y =_E w)
+          (both (Forall (z : Vec E) (h : IsCurveIntegral K E u 0 1 z) -> w =_E z) (Forall (o : Not (Exists (w : Vec E) * IsCurveIntegral K E u 0 1 w)) -> w =_E 0_E)
+            (fn (z : Vec E) (h : IsCurveIntegral K E u 0 1 z) => (curve_integral_unique em K E complete u u 0 1 (fst (fzero_lt_one K)) w z i h (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => (refl (u r)))))
+            (fn (n : Not (Exists (w : Vec E) * IsCurveIntegral K E u 0 1 w)) => (false_elim (w =_E 0_E) (n o))))
+          (fn (y : Vec E) (j : UnitValue em K E u y) => ((fst j) w i)))))
+      o))
+    (o. (exists_intro (x. Both (UnitValue em K E u x) (Forall (y : Vec E) (j : UnitValue em K E u y) -> y =_E x)) 0_E
+        (both (UnitValue em K E u 0_E) (Forall (y : Vec E) (j : UnitValue em K E u y) -> y =_E 0_E)
+          (both (Forall (z : Vec E) (h : IsCurveIntegral K E u 0 1 z) -> 0_E =_E z) (Forall (o : Not (Exists (w : Vec E) * IsCurveIntegral K E u 0 1 w)) -> 0_E =_E 0_E)
+            (fn (z : Vec E) (h : IsCurveIntegral K E u 0 1 z) => (false_elim (0_E =_E z) (o (exists_intro (w. IsCurveIntegral K E u 0 1 w) z h))))
+            (fn (n : Not (Exists (w : Vec E) * IsCurveIntegral K E u 0 1 w)) => (refl 0_E)))
+          (fn (y : Vec E) (j : UnitValue em K E u y) => ((snd j) o)))))
+    (em (Exists (w : Vec E) * IsCurveIntegral K E u 0 1 w))) ;
+Schema unit_integral_exists (complete : SupremumLaw K) (uc : UniqueChoice (Path K E) (Vec E)) : (Exists (J : (Pi (u : Path K E) -> Vec E)) * IsUnitIntegral em K E J) :=
+  (exists_elim
+    (J. f. (exists_intro (J. IsUnitIntegral em K E J) J (fn (u : Path K E) (w : Vec E) (h : IsCurveIntegral K E u 0 1 w) => ((fst (f u)) w h))))
+    (uc (fn (u : Path K E) (x : Vec E) => UnitValue em K E u x) (fn (u : Path K E) => (unit_value_exists em K E complete u)))) ;
+End ;

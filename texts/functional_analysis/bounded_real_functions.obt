@@ -1,0 +1,131 @@
+# texts/functional_analysis/bounded_real_functions.obt
+# Bounded continuous functions of a real number: sums, multiples, absolute values and products of them are such functions again.
+# They are the functions for which bounded_functions.obt has an operator f(A), and the simple functions of the spectral integral.
+#
+# How to read the name:
+#   IsBoundedContinuous f   f is uniformly continuous on each bounded interval, and |f| has an upper bound
+# Proved:
+# - slower_even: if f and g are continuous and |h(r) - h(s)| <= C (|f(r) - f(s)| + |g(r) - g(s)|) for all r and s, then h is continuous;
+# - from it bounded_continuous_constant, _sum, _multiple, _abs and _product.
+use "function_exists.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+Schema change_of_sum (a b c d : Scalar) : |(a + c) - (b + d)| <= 1 * (|a - b| + |c - d|) :=
+  (fle_eq K (|(a - b) + (c - d)|) (|(a + c) - (b + d)|) (|a - b| + |c - d|) (1 * (|a - b| + |c - d|)) (eq_map Scalar Scalar (z. |z|) ((a - b) + (c - d)) ((a + c) - (b + d)) (calc (a - b) + (c - d) = (a + c) - (b + d) by algebra))
+    (calc |a - b| + |c - d| = 1 * (|a - b| + |c - d|) by algebra) (fabs_triangle K (a - b) (c - d))) ;
+Schema below_first_plus (a b c : Scalar) (b0 : 0 <= b) (h : c <= a) : c <= a + b := (fle_trans K c a (a + b) h (fle_add_nonneg K a b b0)) ;
+Schema change_of_abs (a b : Scalar) : ||a| - |b|| <= 1 * (|a - b| + |a - b|) :=
+  proof
+    let t := (|a - b|)
+    have one_side : (Forall (x y : Scalar) -> |x| - |y| <= |x - y|) by (fn (x y : Scalar) =>
+      fle_eq K (|x| + (- |y|)) (|x| - |y|) (|x - y|) (|x - y|) (calc |x| + (- |y|) = |x| - |y| by algebra) (refl (|x - y|))
+        (fle_eq K (|x| + (- |y|)) (|x| + (- |y|)) ((|x - y| + |y|) + (- |y|)) (|x - y|) (refl (|x| + (- |y|))) (calc (|x - y| + |y|) + (- |y|) = |x - y| by algebra)
+          (fle_add K (|x|) (|x - y| + |y|) (- |y|) (fle_eq K (|(x - y) + y|) (|x|) (|x - y| + |y|) (|x - y| + |y|) (eq_map Scalar Scalar (z. |z|) ((x - y) + y) x (calc (x - y) + y = x by algebra)) (refl (|x - y| + |y|)) (fabs_triangle K (x - y) y)))))
+    have u : |b - a| = t by eq_trans Scalar (|b - a|) (| -(a - b)|) t (eq_map Scalar Scalar (z. |z|) (b - a) (-(a - b)) (calc b - a = -(a - b) by algebra)) (fabs_neg K (a - b))
+    have h : ||a| - |b|| <= t by fabs_le K (|a| - |b|) t (one_side a b) (fle_eq K (|b| - |a|) (-(|a| - |b|)) (|b - a|) t (calc |b| - |a| = -(|a| - |b|) by algebra) u (one_side b a))
+    show ||a| - |b|| <= 1 * (t + t) by fle_trans K (||a| - |b||) t (1 * (t + t)) h (fle_eq K t t (t + t) (1 * (t + t)) (refl t) (calc t + t = 1 * (t + t) by algebra) (fle_add_nonneg K t t (fabs_nonneg K (a - b))))
+  qed ;
+Schema change_of_product (a b c d m n : Scalar) (m0 : 0 <= m) (n0 : 0 <= n) (ha : |b| <= m) (hc : |c| <= n) : |a * c - b * d| <= (m + n) * (|a - b| + |c - d|) :=
+  proof
+    let s := (|a - b|)
+    let t := (|c - d|)
+    have s0 : 0 <= s by fabs_nonneg K (a - b)
+    have t0 : 0 <= t by fabs_nonneg K (c - d)
+    have h1 : |c * (a - b)| <= n * s by fle_eq K (|c| * s) (|c * (a - b)|) (n * s) (n * s) (eq_sym Scalar (|c * (a - b)|) (|c| * s) (fabs_mul K c (a - b))) (refl (n * s)) (fmul_le_right K (|c|) n s s0 hc)
+    have h2 : |b * (c - d)| <= m * t by fle_eq K (|b| * t) (|b * (c - d)|) (m * t) (m * t) (eq_sym Scalar (|b * (c - d)|) (|b| * t) (fabs_mul K b (c - d))) (refl (m * t)) (fmul_le_right K (|b|) m t t0 ha)
+    have h3 : |a * c - b * d| <= n * s + m * t by fle_eq K (|c * (a - b) + b * (c - d)|) (|a * c - b * d|) (n * s + m * t) (n * s + m * t) (eq_map Scalar Scalar (z. |z|) (c * (a - b) + b * (c - d)) (a * c - b * d) (calc c * (a - b) + b * (c - d) = a * c - b * d by algebra)) (refl (n * s + m * t))
+      (fle_trans K (|c * (a - b) + b * (c - d)|) (|c * (a - b)| + |b * (c - d)|) (n * s + m * t) (fabs_triangle K (c * (a - b)) (b * (c - d))) (fle_add_both K (|c * (a - b)|) (n * s) (|b * (c - d)|) (m * t) h1 h2))
+    show |a * c - b * d| <= (m + n) * (s + t) by fle_trans K (|a * c - b * d|) (n * s + m * t) ((m + n) * (s + t)) h3
+      (fle_eq K (n * s + m * t) (n * s + m * t) (n * s + m * t + (m * s + n * t)) ((m + n) * (s + t)) (refl (n * s + m * t)) (calc n * s + m * t + (m * s + n * t) = (m + n) * (s + t) by algebra)
+        (fle_add_nonneg K (n * s + m * t) (m * s + n * t) (fle_eq K (0 + 0) 0 (m * s + n * t) (m * s + n * t) (calc 0 + 0 = 0 by algebra) (refl (m * s + n * t)) (fle_add_both K 0 (m * s) 0 (n * t) (fmul_nonneg K m s m0 s0) (fmul_nonneg K n t n0 t0)))))
+  qed ;
+# both changes are at most q, and C times twice q is at most e
+Schema small_combination (C q e u v h : Scalar) (C0 : 0 <= C) (k : h <= C * (u + v)) (hu : u <= q) (hv : v <= q) (l : q * (C + C) <= e) : h <= e :=
+  (fle_trans K h (C * (u + v)) e k (fle_trans K (C * (u + v)) (C * (q + q)) e (fmul_le K (u + v) (q + q) C C0 (fle_add_both K u q v q hu hv)) (fle_eq K (q * (C + C)) (C * (q + q)) e e (calc q * (C + C) = C * (q + q) by algebra) (refl e) l))) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let RealFun := (Pi (r : Real) -> Real) ;
+Section (f g h : RealFun) (C : Real) (C0 : 0_R <=_R C) (k : (Forall (r s : Real) -> fabs Reals (h r -_R h s) <=_R C *_R (fabs Reals (f r -_R f s) +_R fabs Reals (g r -_R g s)))) (c : Real) (hf : IsEvenlyContinuous E f c) (hg : IsEvenlyContinuous E g c) ;
+Schema slower_even : IsEvenlyContinuous E h c :=
+  (fn (e : Real) (e0 : pos E e) =>
+    proof
+      obtain q where hq by small_factor Reals (C +_R C) e (fle_trans Reals 0_R C (C +_R C) C0 (fle_add_nonneg Reals C C C0)) e0
+      obtain d1 where h1 by hf q (fst hq)
+      obtain d2 where h2 by hg q (fst hq)
+      obtain d where hd by smaller_above Reals d1 d2 0_R (fst h1) (fst h2)
+      let S := (Forall (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R d) (l : b -_R a <=_R d) -> fabs Reals (h a -_R h b) <=_R e)
+      have s : S by (fn (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k1 : a -_R b <=_R d) (l : b -_R a <=_R d) =>
+        small_combination Reals C q e (fabs Reals (f a -_R f b)) (fabs Reals (g a -_R g b)) (fabs Reals (h a -_R h b)) C0 (k a b)
+          ((snd h1) a b i j (fle_trans Reals (a -_R b) d d1 k1 (fst (snd hd))) (fle_trans Reals (b -_R a) d d1 l (fst (snd hd))))
+          ((snd h2) a b i j (fle_trans Reals (a -_R b) d d2 k1 (snd (snd hd))) (fle_trans Reals (b -_R a) d d2 l (snd (snd hd)))) (snd (snd hq)))
+      show (Exists (d : Real) * Both (pos E d) (Forall (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R d) (l : b -_R a <=_R d) -> fabs Reals (h a -_R h b) <=_R e)) by
+        exists_intro (d. Both (pos E d) (Forall (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R d) (l : b -_R a <=_R d) -> fabs Reals (h a -_R h b) <=_R e)) d (both (pos E d) S (fst hd) s)
+    qed) ;
+End ;
+
+# See the head of the file.
+# Example: f(r) = 1/(1 + r^2), also every constant.
+# Counterexample: f(r) = r has no bound, and f(r) = 1 for r >= 0, 0 for r < 0 is not continuous.
+abbrevFm IsBoundedContinuous (f : RealFun) := Both (Forall (c : Real) -> IsEvenlyContinuous E f c) (Exists (m : Real) * Both (0_R <=_R m) (Forall (r : Real) -> fabs Reals (f r) <=_R m)) ;
+Schema bounded_continuous_intro (f : RealFun) (h : (Forall (c : Real) -> IsEvenlyContinuous E f c)) (m : Real) (m0 : 0_R <=_R m) (b : (Forall (r : Real) -> fabs Reals (f r) <=_R m)) : IsBoundedContinuous E f :=
+  (both (Forall (c : Real) -> IsEvenlyContinuous E f c) (Exists (m : Real) * Both (0_R <=_R m) (Forall (r : Real) -> fabs Reals (f r) <=_R m)) h
+    (exists_intro (m. Both (0_R <=_R m) (Forall (r : Real) -> fabs Reals (f r) <=_R m)) m (both (0_R <=_R m) (Forall (r : Real) -> fabs Reals (f r) <=_R m) m0 b))) ;
+Schema constant_even (b c : Real) : IsEvenlyContinuous E (fn (r : Real) => b) c :=
+  (fn (e : Real) (e0 : pos E e) => exists_intro (d. Both (pos E d) (Forall (a a' : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c a') (k : a -_R a' <=_R d) (l : a' -_R a <=_R d) -> fabs Reals (b -_R b) <=_R e)) e
+    (both (pos E e) (Forall (a a' : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c a') (k : a -_R a' <=_R e) (l : a' -_R a <=_R e) -> fabs Reals (b -_R b) <=_R e) e0
+      (fn (a a' : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c a') (k : a -_R a' <=_R e) (l : a' -_R a <=_R e) =>
+        fle_eq Reals 0_R (fabs Reals (b -_R b)) e e (eq_trans Real 0_R (fabs Reals 0_R) (fabs Reals (b -_R b)) (eq_sym Real (fabs Reals 0_R) 0_R (fabs_zero Reals)) (eq_map Real Real (z. fabs Reals z) 0_R (b -_R b) (calc 0_R =_R b -_R b by algebra))) (refl e) (fst e0)))) ;
+Schema bounded_continuous_constant (b : Real) : IsBoundedContinuous E (fn (r : Real) => b) :=
+  (bounded_continuous_intro E (fn (r : Real) => b) (fn (c : Real) => constant_even E b c) (fabs Reals b) (fabs_nonneg Reals b) (fn (r : Real) => fle_refl Reals (fabs Reals b))) ;
+Section (f g : RealFun) (hf : IsBoundedContinuous E f) (hg : IsBoundedContinuous E g) ;
+Schema bounded_continuous_sum : IsBoundedContinuous E (fn (r : Real) => f r +_R g r) :=
+  proof
+    obtain m where hm by snd hf
+    obtain n where hn by snd hg
+    show IsBoundedContinuous E (fn (r : Real) => f r +_R g r) by bounded_continuous_intro E (fn (r : Real) => f r +_R g r)
+      (fn (c : Real) => slower_even E f g (fn (r : Real) => f r +_R g r) 1_R (fst (fzero_lt_one Reals)) (fn (r s : Real) => change_of_sum Reals (f r) (f s) (g r) (g s)) c ((fst hf) c) ((fst hg) c))
+      (m +_R n) (below_first_plus Reals m n 0_R (fst hn) (fst hm))
+      (fn (r : Real) => fle_trans Reals (fabs Reals (f r +_R g r)) (fabs Reals (f r) +_R fabs Reals (g r)) (m +_R n) (fabs_triangle Reals (f r) (g r)) (fle_add_both Reals (fabs Reals (f r)) m (fabs Reals (g r)) n ((snd hm) r) ((snd hn) r)))
+  qed ;
+Schema bounded_continuous_product : IsBoundedContinuous E (fn (r : Real) => f r *_R g r) :=
+  proof
+    obtain m where hm by snd hf
+    obtain n where hn by snd hg
+    show IsBoundedContinuous E (fn (r : Real) => f r *_R g r) by bounded_continuous_intro E (fn (r : Real) => f r *_R g r)
+      (fn (c : Real) => slower_even E f g (fn (r : Real) => f r *_R g r) (m +_R n) (below_first_plus Reals m n 0_R (fst hn) (fst hm)) (fn (r s : Real) => change_of_product Reals (f r) (f s) (g r) (g s) m n (fst hm) (fst hn) ((snd hm) s) ((snd hn) r)) c ((fst hf) c) ((fst hg) c))
+      (m *_R n) (fmul_nonneg Reals m n (fst hm) (fst hn))
+      (fn (r : Real) => fle_eq Reals (fabs Reals (f r) *_R fabs Reals (g r)) (fabs Reals (f r *_R g r)) (m *_R n) (m *_R n) (eq_sym Real (fabs Reals (f r *_R g r)) (fabs Reals (f r) *_R fabs Reals (g r)) (fabs_mul Reals (f r) (g r))) (refl (m *_R n))
+        (fmul_le_both Reals (fabs Reals (f r)) m (fabs Reals (g r)) n (fabs_nonneg Reals (f r)) ((snd hm) r) (fabs_nonneg Reals (g r)) ((snd hn) r)))
+  qed ;
+End ;
+Section (f : RealFun) (hf : IsBoundedContinuous E f) ;
+Schema bounded_continuous_multiple (b : Real) : IsBoundedContinuous E (fn (r : Real) => b *_R f r) :=
+  (bounded_continuous_product E (fn (r : Real) => b) f (bounded_continuous_constant E b) hf) ;
+Schema bounded_continuous_abs : IsBoundedContinuous E (fn (r : Real) => fabs Reals (f r)) :=
+  proof
+    obtain m where hm by snd hf
+    show IsBoundedContinuous E (fn (r : Real) => fabs Reals (f r)) by bounded_continuous_intro E (fn (r : Real) => fabs Reals (f r))
+      (fn (c : Real) => slower_even E f f (fn (r : Real) => fabs Reals (f r)) 1_R (fst (fzero_lt_one Reals)) (fn (r s : Real) => change_of_abs Reals (f r) (f s)) c ((fst hf) c) ((fst hf) c))
+      m (fst hm) (fn (r : Real) => fle_eq Reals (fabs Reals (f r)) (fabs Reals (fabs Reals (f r))) m m (eq_sym Real (fabs Reals (fabs Reals (f r))) (fabs Reals (f r)) (fabs_of_nonneg Reals (fabs Reals (f r)) (fabs_nonneg Reals (f r)))) (refl m) ((snd hm) r))
+  qed ;
+Schema bounded_continuous_same (g : RealFun) (e : (Forall (r : Real) -> f r =_R g r)) : IsBoundedContinuous E g :=
+  proof
+    obtain m where hm by snd hf
+    show IsBoundedContinuous E g by bounded_continuous_intro E g
+      (fn (c : Real) => (fn (t : Real) (t0 : pos E t) =>
+        proof
+          obtain d where hd by ((fst hf) c) t t0
+          let S := (Forall (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R d) (l : b -_R a <=_R d) -> fabs Reals (g a -_R g b) <=_R t)
+          have s : S by (fn (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R d) (l : b -_R a <=_R d) =>
+            transport Real (y. fabs Reals (g a -_R y) <=_R t) (f b) (g b) (e b) (transport Real (y. fabs Reals (y -_R f b) <=_R t) (f a) (g a) (e a) ((snd hd) a b i j k l)))
+          show (Exists (d : Real) * Both (pos E d) (Forall (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R d) (l : b -_R a <=_R d) -> fabs Reals (g a -_R g b) <=_R t)) by
+            exists_intro (d. Both (pos E d) (Forall (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R d) (l : b -_R a <=_R d) -> fabs Reals (g a -_R g b) <=_R t)) d (both (pos E d) S (fst hd) s)
+        qed))
+      m (fst hm) (fn (r : Real) => transport Real (y. fabs Reals y <=_R m) (f r) (g r) (e r) ((snd hm) r))
+  qed ;
+End ;
+End ;

@@ -1,0 +1,511 @@
+# texts/functional_analysis/complex_parts.obt
+# The real part and the imaginary part of the numbers of a ComplexField Z, as a property of two maps to the real numbers of Z.
+#
+#   HasRealParts Z rpart ipart join   the equations for the parts of z + w, z w, conj(z) and a real number; join s t is a number with the real part s, and with the
+#                                 imaginary part t unless all imaginary parts are 0
+#   complex_has_parts             the complex numbers have them (complex_numbers.obt)
+#                                 real_parts.obt: the real numbers have them too, with the imaginary part 0
+#   square_by_parts               |z|^2 = rpart(z)^2 + ipart(z)^2
+#   product_real_part, product_imag_part    the parts of conj(z) w
+#
+# [WHY] A theorem with the premise HasRealParts holds for real and for complex numbers, with one proof. This is used for the space L^2 (integration/l2_space.obt).
+use "../common/ring_abbreviations.obt";
+use "complex_numbers.obt";
+
+# rpart(z) is the real part and ipart(z) the imaginary part of z: z is determined by both; they are additive; the parts of z w are
+# rpart(z) rpart(w) - ipart(z) ipart(w) and rpart(z) ipart(w) + ipart(z) rpart(w); those of conj(z) are rpart(z) and -ipart(z); those of the real number s are s
+# and 0. And join s t has the real part s; it has the imaginary part t, or else all numbers of C have the imaginary part 0.
+# Example: C = the complex numbers with join s t = s + t i. Also C = the real numbers with rpart(a) = a, ipart(a) = 0 and join s t = s.
+# Counterexample: C = the complex numbers with rpart(z) = Re z, ipart(z) = -Im z and join s t = s + t i: here join s 1 has the part -1. With join s t = s - t i
+# all equations hold, since this only exchanges i and -i.
+Section (F : OrderedField) ;
+open scalar_signs F ;
+let x - y := (rsub Ring x y) ;
+
+abbrevFm PartLaws (C : CommutativeRing) (conj : Map (additive C) (additive C)) (real : Map Group (additive C))
+    (rpart ipart : (Pi (z : rel C) -> Scalar)) (join : (Pi (s t : Scalar) -> rel C)) :=
+  (Both
+    (Forall (z w : rel C) (a : rpart z = rpart w) (b : ipart z = ipart w) -> Id (rel C) z w)
+    (Both
+      (Both
+        (Forall (z w : rel C) -> rpart (radd C z w) = rpart z + rpart w)
+        (Forall (z w : rel C) -> ipart (radd C z w) = ipart z + ipart w))
+      (Both
+        (Both
+          (Forall (z w : rel C) -> rpart (rmul C z w) = rpart z * rpart w - ipart z * ipart w)
+          (Forall (z w : rel C) -> ipart (rmul C z w) = rpart z * ipart w + ipart z * rpart w))
+        (Both
+          (Both
+            (Forall (z : rel C) -> rpart (conj z) = rpart z)
+            (Forall (z : rel C) -> ipart (conj z) = -ipart z))
+          (Both
+            (Both (Forall (s : Scalar) -> rpart (real s) = s) (Forall (s : Scalar) -> ipart (real s) = 0))
+            (Both
+              (Forall (s t : Scalar) -> rpart ((join s) t) = s)
+              (Or (Forall (s t : Scalar) -> ipart ((join s) t) = t) (Forall (z : rel C) -> ipart z = 0)))))))) ;
+
+End ;
+
+# The same for the numbers of the ComplexField Z.
+# Example: complex_has_parts below, and real_has_parts in real_parts.obt.
+abbrevFm HasRealParts (Z : ComplexField) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))) :=
+  (PartLaws (cf_reals Z) (cf_ring Z) (cf_conj Z) (cf_real Z) rpart ipart join) ;
+
+# ---- the complex numbers ----
+Schema part_laws_intro (F : OrderedField) (C : CommutativeRing) (conj(z : (rel C)) : (rel C))
+  (real(s : (rel (ring F))) : (rel C)) (a(z : (rel C)) : (rel (ring F))) (b(z : (rel C)) : (rel (ring F)))
+  (j(s : (rel (ring F))) (t : (rel (ring F))) : (rel C))
+  (e(z : (rel C)) (w : (rel C)) (u : (Id (rel (ring F)) (a z) (a w))) (v : (Id (rel (ring F)) (b z) (b w))) :
+     (Id (rel C) z w))
+  (sa(z : (rel C)) (w : (rel C)) : (Id (rel (ring F)) (a (radd C z w)) (radd (ring F) (a z) (a w))))
+  (sb(z : (rel C)) (w : (rel C)) : (Id (rel (ring F)) (b (radd C z w)) (radd (ring F) (b z) (b w))))
+  (ma(z : (rel C)) (w : (rel C)) :
+     (Id (rel (ring F)) (a (rmul C z w)) (rsub (ring F) (rmul (ring F) (a z) (a w)) (rmul (ring F) (b z) (b w)))))
+  (mb(z : (rel C)) (w : (rel C)) :
+     (Id (rel (ring F)) (b (rmul C z w)) (radd (ring F) (rmul (ring F) (a z) (b w)) (rmul (ring F) (b z) (a w)))))
+  (ca(z : (rel C)) : (Id (rel (ring F)) (a (conj z)) (a z)))
+  (cb(z : (rel C)) : (Id (rel (ring F)) (b (conj z)) (rneg (ring F) (b z))))
+  (ra(s : (rel (ring F))) : (Id (rel (ring F)) (a (real s)) s))
+  (rb(s : (rel (ring F))) : (Id (rel (ring F)) (b (real s)) (rzero (ring F))))
+  (ja(s : (rel (ring F))) (t : (rel (ring F))) : (Id (rel (ring F)) (a (j s t)) s))
+  (jb :
+     (Or (Forall (s : (rel (ring F))) -> (Forall (t : (rel (ring F))) -> (Id (rel (ring F)) (b (j s t)) t)))
+        (Forall (z : (rel C)) -> (Id (rel (ring F)) (b z) (rzero (ring F)))))) :
+  (PartLaws F C (fn (z : (rel C)) => (conj z)) (fn (s : (rel (ring F))) => (real s)) (fn (z : (rel C)) => (a z))
+     (fn (z : (rel C)) => (b z)) (fn (s : (rel (ring F))) => (fn (t : (rel (ring F))) => (j s t)))) :=
+  proof
+    show
+      (Both
+         (Forall (z : (rel C)) ->
+            (Forall (w : (rel C)) ->
+               (Forall (a : (Id (rel (ring F)) ((fn (z : (rel C)) => (a z)) z) ((fn (z : (rel C)) => (a z)) w))) ->
+                  (Forall (b : (Id (rel (ring F)) ((fn (z : (rel C)) => (b z)) z) ((fn (z : (rel C)) => (b z)) w))) ->
+                     (Id (rel C) z w)))))
+         (Both
+            (Both
+               (Forall (z : (rel C)) ->
+                  (Forall (w : (rel C)) ->
+                     (Id (rel (ring F)) ((fn (z : (rel C)) => (a z)) (radd C z w))
+                        (radd (ring F) ((fn (z : (rel C)) => (a z)) z) ((fn (z : (rel C)) => (a z)) w)))))
+               (Forall (z : (rel C)) ->
+                  (Forall (w : (rel C)) ->
+                     (Id (rel (ring F)) ((fn (z : (rel C)) => (b z)) (radd C z w))
+                        (radd (ring F) ((fn (z : (rel C)) => (b z)) z) ((fn (z : (rel C)) => (b z)) w))))))
+            (Both
+               (Both
+                  (Forall (z : (rel C)) ->
+                     (Forall (w : (rel C)) ->
+                        (Id (rel (ring F)) ((fn (z : (rel C)) => (a z)) (rmul C z w))
+                           (rsub (ring F)
+                              (rmul (ring F) ((fn (z : (rel C)) => (a z)) z) ((fn (z : (rel C)) => (a z)) w))
+                              (rmul (ring F) ((fn (z : (rel C)) => (b z)) z) ((fn (z : (rel C)) => (b z)) w))))))
+                  (Forall (z : (rel C)) ->
+                     (Forall (w : (rel C)) ->
+                        (Id (rel (ring F)) ((fn (z : (rel C)) => (b z)) (rmul C z w))
+                           (radd (ring F)
+                              (rmul (ring F) ((fn (z : (rel C)) => (a z)) z) ((fn (z : (rel C)) => (b z)) w))
+                              (rmul (ring F) ((fn (z : (rel C)) => (b z)) z) ((fn (z : (rel C)) => (a z)) w)))))))
+               (Both
+                  (Both
+                     (Forall (z : (rel C)) ->
+                        (Id (rel (ring F)) ((fn (z : (rel C)) => (a z)) ((fn (z : (rel C)) => (conj z)) z))
+                           ((fn (z : (rel C)) => (a z)) z)))
+                     (Forall (z : (rel C)) ->
+                        (Id (rel (ring F)) ((fn (z : (rel C)) => (b z)) ((fn (z : (rel C)) => (conj z)) z))
+                           (rneg (ring F) ((fn (z : (rel C)) => (b z)) z)))))
+                  (Both
+                     (Both
+                        (Forall (s : (rel (ring F))) ->
+                           (Id (rel (ring F)) ((fn (z : (rel C)) => (a z)) ((fn (s : (rel (ring F))) => (real s)) s))
+                              s))
+                        (Forall (s : (rel (ring F))) ->
+                           (Id (rel (ring F)) ((fn (z : (rel C)) => (b z)) ((fn (s : (rel (ring F))) => (real s)) s))
+                              (rzero (ring F)))))
+                     (Both
+                        (Forall (s : (rel (ring F))) ->
+                           (Forall (t : (rel (ring F))) ->
+                              (Id (rel (ring F))
+                                 ((fn (z : (rel C)) => (a z))
+                                    (((fn (s : (rel (ring F))) => (fn (t : (rel (ring F))) => (j s t))) s) t)) s)))
+                        (Or
+                           (Forall (s : (rel (ring F))) ->
+                              (Forall (t : (rel (ring F))) ->
+                                 (Id (rel (ring F))
+                                    ((fn (z : (rel C)) => (b z))
+                                       (((fn (s : (rel (ring F))) => (fn (t : (rel (ring F))) => (j s t))) s) t)) t)))
+                           (Forall (z : (rel C)) ->
+                              (Id (rel (ring F)) ((fn (z : (rel C)) => (b z)) z) (rzero (ring F)))))))))))
+ by
+   (fn (z : (rel C)) =>
+      (fn (w : (rel C)) =>
+         (fn (u : (Id (rel (ring F)) ((fn (z : (rel C)) => (a z)) z) ((fn (z : (rel C)) => (a z)) w))) =>
+            (fn (v : (Id (rel (ring F)) ((fn (z : (rel C)) => (b z)) z) ((fn (z : (rel C)) => (b z)) w))) =>
+               (e z w u v)))))
+ and
+   (both
+      (Forall (z : (rel C)) ->
+         (Forall (w : (rel C)) ->
+            (Id (rel (ring F)) ((fn (z : (rel C)) => (a z)) (radd C z w))
+               (radd (ring F) ((fn (z : (rel C)) => (a z)) z) ((fn (z : (rel C)) => (a z)) w)))))
+      (Forall (z : (rel C)) ->
+         (Forall (w : (rel C)) ->
+            (Id (rel (ring F)) ((fn (z : (rel C)) => (b z)) (radd C z w))
+               (radd (ring F) ((fn (z : (rel C)) => (b z)) z) ((fn (z : (rel C)) => (b z)) w)))))
+      (fn (z : (rel C)) => (fn (w : (rel C)) => (sa z w))) (fn (z : (rel C)) => (fn (w : (rel C)) => (sb z w))))
+ and
+   (both
+      (Forall (z : (rel C)) ->
+         (Forall (w : (rel C)) ->
+            (Id (rel (ring F)) ((fn (z : (rel C)) => (a z)) (rmul C z w))
+               (rsub (ring F) (rmul (ring F) ((fn (z : (rel C)) => (a z)) z) ((fn (z : (rel C)) => (a z)) w))
+                  (rmul (ring F) ((fn (z : (rel C)) => (b z)) z) ((fn (z : (rel C)) => (b z)) w))))))
+      (Forall (z : (rel C)) ->
+         (Forall (w : (rel C)) ->
+            (Id (rel (ring F)) ((fn (z : (rel C)) => (b z)) (rmul C z w))
+               (radd (ring F) (rmul (ring F) ((fn (z : (rel C)) => (a z)) z) ((fn (z : (rel C)) => (b z)) w))
+                  (rmul (ring F) ((fn (z : (rel C)) => (b z)) z) ((fn (z : (rel C)) => (a z)) w))))))
+      (fn (z : (rel C)) => (fn (w : (rel C)) => (ma z w))) (fn (z : (rel C)) => (fn (w : (rel C)) => (mb z w))))
+ and
+   (both
+      (Forall (z : (rel C)) ->
+         (Id (rel (ring F)) ((fn (z : (rel C)) => (a z)) ((fn (z : (rel C)) => (conj z)) z))
+            ((fn (z : (rel C)) => (a z)) z)))
+      (Forall (z : (rel C)) ->
+         (Id (rel (ring F)) ((fn (z : (rel C)) => (b z)) ((fn (z : (rel C)) => (conj z)) z))
+            (rneg (ring F) ((fn (z : (rel C)) => (b z)) z)))) (fn (z : (rel C)) => (ca z))
+      (fn (z : (rel C)) => (cb z)))
+ and
+   (both
+      (Forall (s : (rel (ring F))) ->
+         (Id (rel (ring F)) ((fn (z : (rel C)) => (a z)) ((fn (s : (rel (ring F))) => (real s)) s)) s))
+      (Forall (s : (rel (ring F))) ->
+         (Id (rel (ring F)) ((fn (z : (rel C)) => (b z)) ((fn (s : (rel (ring F))) => (real s)) s)) (rzero (ring F))))
+      (fn (s : (rel (ring F))) => (ra s)) (fn (s : (rel (ring F))) => (rb s)))
+ and (fn (s : (rel (ring F))) => (fn (t : (rel (ring F))) => (ja s t)))
+ and jb qed ;
+
+Schema built_parts (F : OrderedField) (C : CommutativeRing) (conj : (Map (additive C) (additive C)))
+  (real : (Map (additive (ring F)) (additive C))) (sq : (Map (additive C) (additive (ring F))))
+  (laws : (ComplexFieldLaws F C conj real sq)) (rpart : (Pi (z : (rel C)) -> (rel (ring F))))
+  (ipart : (Pi (z : (rel C)) -> (rel (ring F))))
+  (join : (Pi (s : (rel (ring F))) -> (Pi (t : (rel (ring F))) -> (rel C))))
+  (h : (PartLaws F C conj real rpart ipart join)) :
+  (HasRealParts (mkComplexField F C conj real sq laws) rpart ipart join) :=
+  h ;
+
+# the complex numbers K x K
+Schema complex_equal_parts (K : OrderedField) (z : (rel (ComplexRing K))) (w : (rel (ComplexRing K)))
+  (u : (Id (rel (ring K)) (re K z) (re K w))) (v : (Id (rel (ring K)) (im K z) (im K w))) :
+  (Id (rel (ComplexRing K)) z w) :=
+  (cpair_eq K (re K z) (im K z) (re K w) (im K w) u v) ;
+Schema complex_sum_re (K : OrderedField) (z : (rel (ComplexRing K))) (w : (rel (ComplexRing K))) :
+  (Id (rel (ring K)) (re K (radd (ComplexRing K) z w)) (radd (ring K) (re K z) (re K w))) :=
+  (refl (radd (ring K) (re K z) (re K w))) ;
+Schema complex_sum_im (K : OrderedField) (z : (rel (ComplexRing K))) (w : (rel (ComplexRing K))) :
+  (Id (rel (ring K)) (im K (radd (ComplexRing K) z w)) (radd (ring K) (im K z) (im K w))) :=
+  (refl (radd (ring K) (im K z) (im K w))) ;
+Schema complex_product_re (K : OrderedField) (z : (rel (ComplexRing K))) (w : (rel (ComplexRing K))) :
+  (Id (rel (ring K)) (re K (rmul (ComplexRing K) z w))
+     (rsub (ring K) (rmul (ring K) (re K z) (re K w)) (rmul (ring K) (im K z) (im K w)))) :=
+  (refl (rsub (ring K) (rmul (ring K) (re K z) (re K w)) (rmul (ring K) (im K z) (im K w)))) ;
+Schema complex_product_im (K : OrderedField) (z : (rel (ComplexRing K))) (w : (rel (ComplexRing K))) :
+  (Id (rel (ring K)) (im K (rmul (ComplexRing K) z w))
+     (radd (ring K) (rmul (ring K) (re K z) (im K w)) (rmul (ring K) (im K z) (re K w)))) :=
+  (refl (radd (ring K) (rmul (ring K) (re K z) (im K w)) (rmul (ring K) (im K z) (re K w)))) ;
+Schema complex_conj_re (K : OrderedField) (z : (rel (ComplexRing K))) : (Id (rel (ring K)) (re K (cconj K z)) (re K z)) := (refl (re K z)) ;
+Schema complex_conj_im (K : OrderedField) (z : (rel (ComplexRing K))) : (Id (rel (ring K)) (im K (cconj K z)) (rneg (ring K) (im K z))) :=
+  (refl (rneg (ring K) (im K z))) ;
+Schema complex_real_re (K : OrderedField) (s : (rel (ring K))) : (Id (rel (ring K)) (re K (cof K s)) s) := (refl s) ;
+Schema complex_real_im (K : OrderedField) (s : (rel (ring K))) : (Id (rel (ring K)) (im K (cof K s)) (rzero (ring K))) := (refl (rzero (ring K))) ;
+Schema complex_join_re (K : OrderedField) (s : (rel (ring K))) (t : (rel (ring K))) : (Id (rel (ring K)) (re K (cpair K s t)) s) := (refl s) ;
+Schema complex_join_im (K : OrderedField) :
+  (Or (Forall (s : (rel (ring K))) -> (Forall (t : (rel (ring K))) -> (Id (rel (ring K)) (im K (cpair K s t)) t)))
+     (Forall (z : (rel (ComplexRing K))) -> (Id (rel (ring K)) (im K z) (rzero (ring K))))) :=
+  (or_left
+     (Forall (s : (rel (ring K))) -> (Forall (t : (rel (ring K))) -> (Id (rel (ring K)) (im K (cpair K s t)) t)))
+     (Forall (z : (rel (ComplexRing K))) -> (Id (rel (ring K)) (im K z) (rzero (ring K))))
+     (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (refl t)))) ;
+Section (K : OrderedField) ;
+open scalar_signs K ;
+
+Schema complex_part_laws
+    : PartLaws K (ComplexRing K) (conjMap K) (realMap K) (fn (z : rel (ComplexRing K)) => re K z)
+      (fn (z : rel (ComplexRing K)) => im K z) (fn (s t : Scalar) => cpair K s t) :=
+  (part_laws_intro K (ComplexRing K) (z. cconj K z) (s. cof K s) (z. re K z) (z. im K z) (s. t. cpair K s t)
+    (z. w. u. v. complex_equal_parts K z w u v)
+    (z. w. complex_sum_re K z w)
+    (z. w. complex_sum_im K z w)
+    (z. w. complex_product_re K z w)
+    (z. w. complex_product_im K z w)
+    (z. complex_conj_re K z)
+    (z. complex_conj_im K z)
+    (s. complex_real_re K s)
+    (s. complex_real_im K s)
+    (s. t. complex_join_re K s t)
+    (complex_join_im K)) ;
+
+End ;
+Schema complex_has_parts (K : OrderedField) :
+  (HasRealParts (ComplexNumbers K) (fn (z : (ComplexPairs K)) => (re K z)) (fn (z : (ComplexPairs K)) => (im K z))
+     (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (cpair K s t)))) :=
+  (built_parts K (ComplexRing K) (conjMap K) (realMap K) (squareMap K) (complex_laws_hold K)
+     (fn (z : (ComplexPairs K)) => (re K z)) (fn (z : (ComplexPairs K)) => (im K z))
+     (fn (s : (rel (ring K))) => (fn (t : (rel (ring K))) => (cpair K s t))) (complex_part_laws K)) ;
+# The parts of a complex number, and the number with given parts, typed as numbers of ComplexNumbers F.
+# [WHY] In a theorem on L^2 the checker compares these names. Written out as re, im and cpair they take it more than its 100000 steps.
+Section (F : OrderedField) ;
+let Number := (rel (cf_ring (ComplexNumbers F))) ;
+let Real := (rel (ring (cf_reals (ComplexNumbers F)))) ;
+# Example: the real part of 2 + 3 i is 2.
+abbrevTerm complexRe : (Pi (z : Number) -> Real) := (fn (z : Number) => (re F z)) ;
+# Example: the imaginary part of 2 + 3 i is 3.
+abbrevTerm complexIm : (Pi (z : Number) -> Real) := (fn (z : Number) => (im F z)) ;
+# Example: from 2 and 3 the number 2 + 3 i.
+abbrevTerm complexJoin : (Pi (s t : Real) -> Number) := (fn (s t : Real) => (cpair F s t)) ;
+Schema complex_parts_hold : (HasRealParts (ComplexNumbers F) (complexRe F) (complexIm F) (complexJoin F)) := (complex_has_parts F) ;
+End ;
+
+# ---- one name for each equation ----
+Schema parts_equal (Z : ComplexField) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) (z : (rel (cf_ring Z))) (w : (rel (cf_ring Z)))
+  (a : (Id (rel (ring (cf_reals Z))) (rpart z) (rpart w))) (b : (Id (rel (ring (cf_reals Z))) (ipart z) (ipart w))) :
+  (Id (rel (cf_ring Z)) z w) :=
+  (((((fst p) z) w) a) b) ;
+Schema sum_real_part (Z : ComplexField) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) (z : (rel (cf_ring Z))) (w : (rel (cf_ring Z))) :
+  (Id (rel (ring (cf_reals Z))) (rpart (radd (cf_ring Z) z w)) (radd (ring (cf_reals Z)) (rpart z) (rpart w))) :=
+  (((fst (fst (snd p))) z) w) ;
+Schema sum_imag_part (Z : ComplexField) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) (z : (rel (cf_ring Z))) (w : (rel (cf_ring Z))) :
+  (Id (rel (ring (cf_reals Z))) (ipart (radd (cf_ring Z) z w)) (radd (ring (cf_reals Z)) (ipart z) (ipart w))) :=
+  (((snd (fst (snd p))) z) w) ;
+Schema times_real_part (Z : ComplexField) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) (z : (rel (cf_ring Z))) (w : (rel (cf_ring Z))) :
+  (Id (rel (ring (cf_reals Z))) (rpart (rmul (cf_ring Z) z w))
+     (rsub (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) (rpart z) (rpart w))
+        (rmul (ring (cf_reals Z)) (ipart z) (ipart w)))) :=
+  (((fst (fst (snd (snd p)))) z) w) ;
+Schema times_imag_part (Z : ComplexField) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) (z : (rel (cf_ring Z))) (w : (rel (cf_ring Z))) :
+  (Id (rel (ring (cf_reals Z))) (ipart (rmul (cf_ring Z) z w))
+     (radd (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) (rpart z) (ipart w))
+        (rmul (ring (cf_reals Z)) (ipart z) (rpart w)))) :=
+  (((snd (fst (snd (snd p)))) z) w) ;
+Schema conj_real_part (Z : ComplexField) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) (z : (rel (cf_ring Z))) :
+  (Id (rel (ring (cf_reals Z))) (rpart ((cf_conj Z) z)) (rpart z)) :=
+  ((fst (fst (snd (snd (snd p))))) z) ;
+Schema conj_imag_part (Z : ComplexField) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) (z : (rel (cf_ring Z))) :
+  (Id (rel (ring (cf_reals Z))) (ipart ((cf_conj Z) z)) (rneg (ring (cf_reals Z)) (ipart z))) :=
+  ((snd (fst (snd (snd (snd p))))) z) ;
+Schema real_real_part (Z : ComplexField) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) (s : (rel (ring (cf_reals Z)))) :
+  (Id (rel (ring (cf_reals Z))) (rpart ((cf_real Z) s)) s) :=
+  ((fst (fst (snd (snd (snd (snd p)))))) s) ;
+Schema real_imag_part (Z : ComplexField) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) (s : (rel (ring (cf_reals Z)))) :
+  (Id (rel (ring (cf_reals Z))) (ipart ((cf_real Z) s)) (rzero (ring (cf_reals Z)))) :=
+  ((snd (fst (snd (snd (snd (snd p)))))) s) ;
+Schema join_real_part (Z : ComplexField) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) (s : (rel (ring (cf_reals Z)))) (t : (rel (ring (cf_reals Z)))) :
+  (Id (rel (ring (cf_reals Z))) (rpart ((join s) t)) s) :=
+  (((fst (snd (snd (snd (snd (snd p)))))) s) t) ;
+Schema join_imag_part (Z : ComplexField) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s : (rel (ring (cf_reals Z)))) -> (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))))
+  (p : (HasRealParts Z rpart ipart join)) :
+  (Or
+     (Forall (s : (rel (ring (cf_reals Z)))) ->
+        (Forall (t : (rel (ring (cf_reals Z)))) -> (Id (rel (ring (cf_reals Z))) (ipart ((join s) t)) t)))
+     (Forall (z : (rel (cf_ring Z))) -> (Id (rel (ring (cf_reals Z))) (ipart z) (rzero (ring (cf_reals Z)))))) :=
+  (snd (snd (snd (snd (snd (snd p)))))) ;
+
+# ---- what follows ----
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+Schema zero_from_double (x : Scalar) (h : x = x + x) : x = 0 :=
+  calc x
+    = x + x - x  by algebra
+    = x - x      by sym h
+    = 0          by group_neg_right Group x ;
+
+End ;
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+Schema opposite_from_sum (x y : Scalar) (h : y + x = 0) : y = -x :=
+  calc y
+    = y + x - x  by algebra
+    = 0 - x      by h
+    = -x         by gzero_left Group (-x) ;
+
+End ;
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema zero_real_part (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) : rpart 0_Z = 0 :=
+  (zero_from_double (cf_reals Z) (rpart 0_Z)
+    (calc rpart 0_Z
+      = rpart (0_Z +_Z 0_Z)    by sym gzero_left (additive (cf_ring Z)) 0_Z in Complex
+      = rpart 0_Z + rpart 0_Z  by sum_real_part Z rpart ipart join p 0_Z 0_Z)) ;
+
+End ;
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema zero_imag_part (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) : ipart 0_Z = 0 :=
+  (zero_from_double (cf_reals Z) (ipart 0_Z)
+    (calc ipart 0_Z
+      = ipart (0_Z +_Z 0_Z)    by sym gzero_left (additive (cf_ring Z)) 0_Z in Complex
+      = ipart 0_Z + ipart 0_Z  by sum_imag_part Z rpart ipart join p 0_Z 0_Z)) ;
+
+End ;
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema neg_real_part (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (z : Complex) : rpart (-_Z z) = -rpart z :=
+  (opposite_from_sum (cf_reals Z) (rpart z) (rpart (-_Z z))
+    (calc rpart (-_Z z) + rpart z
+      = rpart (-_Z z +_Z z)  by sym sum_real_part Z rpart ipart join p (-_Z z) z
+      = rpart 0_Z            by gneg_left (additive (cf_ring Z)) z in Complex
+      = 0                    by zero_real_part Z rpart ipart join p)) ;
+
+End ;
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema neg_imag_part (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (z : Complex) : ipart (-_Z z) = -ipart z :=
+  (opposite_from_sum (cf_reals Z) (ipart z) (ipart (-_Z z))
+    (calc ipart (-_Z z) + ipart z
+      = ipart (-_Z z +_Z z)  by sym sum_imag_part Z rpart ipart join p (-_Z z) z
+      = ipart 0_Z            by gneg_left (additive (cf_ring Z)) z in Complex
+      = 0                    by zero_imag_part Z rpart ipart join p)) ;
+
+End ;
+# the parts of conj(z) w
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+let x - y := (rsub Ring x y) ;
+open complex_signs Z ;
+
+Schema product_real_part (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (z w : Complex)
+    : rpart (conj z *_Z w) = rpart z * rpart w + ipart z * ipart w :=
+  calc rpart (conj z *_Z w)
+    = rpart (conj z) * rpart w - ipart (conj z) * ipart w  by times_real_part Z rpart ipart join p (conj z) w
+    = rpart z * rpart w - ipart (conj z) * ipart w
+        by conj_real_part Z rpart ipart join p z at rpart (conj z) in el Group
+    = rpart z * rpart w - (-ipart z) * ipart w             by conj_imag_part Z rpart ipart join p z in el Group
+    = rpart z * rpart w + ipart z * ipart w  by algebra ;
+
+End ;
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+let x - y := (rsub Ring x y) ;
+open complex_signs Z ;
+
+Schema product_imag_part (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (z w : Complex)
+    : ipart (conj z *_Z w) = rpart z * ipart w - ipart z * rpart w :=
+  calc ipart (conj z *_Z w)
+    = rpart (conj z) * ipart w + ipart (conj z) * rpart w  by times_imag_part Z rpart ipart join p (conj z) w
+    = rpart z * ipart w + ipart (conj z) * rpart w
+        by conj_real_part Z rpart ipart join p z at rpart (conj z) in el Group
+    = rpart z * ipart w + (-ipart z) * rpart w             by conj_imag_part Z rpart ipart join p z in el Group
+    = rpart z * ipart w - ipart z * rpart w  by algebra ;
+
+End ;
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema conj_of_conj (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (z : Complex) : conj (conj z) =_Z z :=
+  (parts_equal Z rpart ipart join p (conj (conj z)) z
+    (calc rpart (conj (conj z))
+      = rpart (conj z)  by conj_real_part Z rpart ipart join p (conj z) at rpart (conj (conj z))
+      = rpart z         by conj_real_part Z rpart ipart join p z at rpart (conj z))
+    (calc ipart (conj (conj z))
+      = -ipart (conj z)  by conj_imag_part Z rpart ipart join p (conj z)
+      = -(-ipart z)      by conj_imag_part Z rpart ipart join p z
+      = ipart z          by group_neg_neg Group (ipart z))) ;
+
+End ;
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+let x - y := (rsub Ring x y) ;
+open complex_signs Z ;
+
+Schema conj_of_product (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (z w : Complex) : conj (z *_Z w) =_Z conj z *_Z conj w :=
+  (parts_equal Z rpart ipart join p (conj (z *_Z w)) (conj z *_Z conj w)
+    (calc rpart (conj (z *_Z w))
+      = rpart (z *_Z w)
+          by conj_real_part Z rpart ipart join p (z *_Z w) at rpart (conj (z *_Z w))
+      = rpart z * rpart w - ipart z * ipart w                by times_real_part Z rpart ipart join p z w
+      = rpart z * rpart w + ipart z * (-ipart w)  by algebra
+      = rpart z * rpart (conj w) + ipart z * (-ipart w)
+          by sym conj_real_part Z rpart ipart join p w at rpart w in el Group
+      = rpart z * rpart (conj w) + ipart z * ipart (conj w)
+          by sym conj_imag_part Z rpart ipart join p w in el Group
+      = rpart (conj z *_Z conj w)
+          by sym product_real_part Z rpart ipart join p z (conj w))
+    (calc ipart (conj (z *_Z w))
+      = -ipart (z *_Z w)                                     by conj_imag_part Z rpart ipart join p (z *_Z w)
+      = -(rpart z * ipart w + ipart z * rpart w)             by times_imag_part Z rpart ipart join p z w
+      = rpart z * (-ipart w) - ipart z * rpart w  by algebra
+      = rpart z * ipart (conj w) - ipart z * rpart w
+          by sym conj_imag_part Z rpart ipart join p w in el Group
+      = rpart z * ipart (conj w) - ipart z * rpart (conj w)
+          by sym conj_real_part Z rpart ipart join p w at rpart w in el Group
+      = ipart (conj z *_Z conj w)
+          by sym product_imag_part Z rpart ipart join p z (conj w))) ;
+
+End ;
+# |z|^2 = rpart(z)^2 + ipart(z)^2
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema square_by_parts (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex))
+    (p : HasRealParts Z rpart ipart join) (z : Complex) : sqabs z = rpart z * rpart z + ipart z * ipart z :=
+  calc sqabs z
+    = rpart (complex (sqabs z))              by sym real_real_part Z rpart ipart join p (sqabs z)
+    = rpart (conj z *_Z z)                   by fst ((snd (snd (snd (snd (snd (complex_laws Z)))))) z) in Complex
+    = rpart z * rpart z + ipart z * ipart z  by product_real_part Z rpart ipart join p z z ;
+
+End ;

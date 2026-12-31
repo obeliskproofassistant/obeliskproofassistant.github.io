@@ -1,0 +1,145 @@
+# texts/schroedinger/step_of_product.obt
+# The product rule for families P(s, t) of bounded linear operators on a normed space that depend on two numbers. For chapter 3 of the author's thesis on Schroedinger
+# operators (#19): with it a factor e^(zM) can be added to the semigroup e^(-z(H + M)).
+#
+# How to read the names:
+#   HasStepAt P s t L        P(s + a, t + b) = P(s, t) + L(a, b) + o(|a| + |b|) in the operator norm
+#   StepBounded L c        |L(a, b) x| <= c R |x| for |a|, |b| <= R
+# Proved:
+# - reversed_step: if P'(s + a, t + b) = g P(u - a, v - b) for small a and P has the step L at (u, v), then P' has the step g L(-a, -b) at (s, t);
+# - step_of_composed: if P has the step L and Q has the step L', then x -> Q(s, t) P(s, t) x has the step L'(a, b) P(s, t) + Q(s, t) L(a, b).
+use "../functional_analysis/time_family.obt";
+use "../functional_analysis/banach_steinhaus.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema grouped_first (d r w x : Scalar) : d * (r * (w * x)) = (d * w) * (r * x) := (calc d * (r * (w * x)) = (d * w) * (r * x) by algebra) ;
+Schema three_shares (d w q c v y : Scalar) : (d * w) * y + ((q * (d * y)) + ((c * d) * (v * y))) = ((w + q + c * v) * d) * y := (calc (d * w) * y + ((q * (d * y)) + ((c * d) * (v * y))) = ((w + q + c * v) * d) * y by algebra) ;
+Schema one_more_share (c y : Scalar) : 1 * y + c * y = (c + 1) * y := (calc 1 * y + c * y = (c + 1) * y by algebra) ;
+Schema size_shares (c p x : Scalar) : (c + 1) * (1 * x) + p * x = (p + (c + 1)) * x := (calc (c + 1) * (1 * x) + p * x = (p + (c + 1)) * x by algebra) ;
+Schema moved_past (c r v y : Scalar) : (c * r) * (v * y) = c * r * v * y := (calc (c * r) * (v * y) = c * r * v * y by algebra) ;
+Section (E : NormedSpace K) ;
+Schema add_then_take (x y : Vec E) : (x +_E y) -_E x =_E y := (calc (x +_E y) -_E x =_E y by algebra) ;
+Schema part_moved_last (x y z : Vec E) : x +_E z +_E y =_E x +_E (y +_E z) := (calc x +_E z +_E y =_E x +_E (y +_E z) by algebra) ;
+Schema near_from_size (x y : Vec E) (e : Scalar) (h : |y|_E <= e) : IsNear K E e (x +_E y) x := (transport (Vec E) (z. |z|_E <= e) y ((x +_E y) -_E x) (eq_sym (Vec E) ((x +_E y) -_E x) y (add_then_take K E x y)) h) ;
+
+# ---- one step of a product ----
+
+# Q' and y' stand for Q(s + a, t + b) and P(s + a, t + b) x, Q for Q(s, t), y for P(s, t) x, M for L'(a, b) and l for L(a, b) x.
+Section (Q' Q M : Fun K E E) (y' y l : Vec E) (d R X p q cp cq : Scalar) (mQ : IsLinear K E E Q) (mM : IsLinear K E E M) (d1 : d <= 1) (R0 : 0 <= R) (Rd : R <= d) (X0 : 0 <= X) (p0 : 0 <= p) (q0 : 0 <= q) (cp0 : 0 <= cp) (cq0 : 0 <= cq)
+  (h1 : IsNear K E (d * (R * X)) y' (y +_E l)) (h2 : (Forall (z : Vec E) -> IsNear K E (d * (R * |z|_E)) (Q' z) (Q z +_E M z))) (bQ : BoundedBy K E E Q q) (bM : BoundedBy K E E M (cq * R)) (bl : |l|_E <= cp * (R * X)) (by1 : |y|_E <= p * X) ;
+let v := (cp + 1) ;
+let w := (p + v) ;
+Schema step_size_nonneg : 0 <= R * X := (fmul_nonneg K R X R0 X0) ;
+Schema step_radius : d * (R * X) <= 1 * (R * X) := (fmul_le_right K d 1 (R * X) (step_size_nonneg K E Q' Q M y' y l d R X p q cp cq mQ mM d1 R0 Rd X0 p0 q0 cp0 cq0 h1 h2 bQ bM bl by1) d1) ;
+Schema step_not_far : IsNear K E (v * (R * X)) y' y :=
+  (transport Scalar (z. IsNear K E z y' y) (1 * (R * X) + cp * (R * X)) (v * (R * X)) (one_more_share K cp (R * X)) (near_trans K E (1 * (R * X)) (cp * (R * X)) y' (y +_E l) y (near_less K E (d * (R * X)) (1 * (R * X)) (step_radius K E Q' Q M y' y l d R X p q cp cq mQ mM d1 R0 Rd X0 p0 q0 cp0 cq0 h1 h2 bQ bM bl by1) y' (y +_E l) h1) (near_from_size K E y l (cp * (R * X)) bl))) ;
+Schema slope_factor_nonneg : 0 <= v := (fadd_nonneg K cp 1 cp0 (fst (fzero_lt_one K))) ;
+Schema step_value_size : |y'|_E <= w * X :=
+  (transport Scalar (z. |y'|_E <= z) (v * (1 * X) + p * X) (w * X) (size_shares K cp p X) (fle_trans K (|y'|_E) (v * (R * X) + |y|_E) (v * (1 * X) + p * X) (near_norm K E (v * (R * X)) y' y (step_not_far K E Q' Q M y' y l d R X p q cp cq mQ mM d1 R0 Rd X0 p0 q0 cp0 cq0 h1 h2 bQ bM bl by1))
+    (fle_add_both K (v * (R * X)) (v * (1 * X)) (|y|_E) (p * X) (fmul_le K (R * X) (1 * X) v (slope_factor_nonneg K E Q' Q M y' y l d R X p q cp cq mQ mM d1 R0 Rd X0 p0 q0 cp0 cq0 h1 h2 bQ bM bl by1) (fmul_le_right K R 1 X X0 (fle_trans K R d 1 Rd d1))) by1))) ;
+Schema outer_step_error : IsNear K E ((d * w) * (R * X)) (Q' y') (Q y' +_E M y') :=
+  (transport Scalar (z. IsNear K E z (Q' y') (Q y' +_E M y')) (d * (R * (w * X))) ((d * w) * (R * X)) (grouped_first K d R w X) (near_less K E (d * (R * |y'|_E)) (d * (R * (w * X))) (fmul_le K (R * |y'|_E) (R * (w * X)) d (fle_trans K 0 R d R0 Rd) (fmul_le K (|y'|_E) (w * X) R R0 (step_value_size K E Q' Q M y' y l d R X p q cp cq mQ mM d1 R0 Rd X0 p0 q0 cp0 cq0 h1 h2 bQ bM bl by1))) (Q' y') (Q y' +_E M y') (h2 y'))) ;
+Schema middle_error : IsNear K E (q * (d * (R * X))) (Q y') (Q y +_E Q l) :=
+  (transport (Vec E) (z. IsNear K E (q * (d * (R * X))) (Q y') z) (Q (y +_E l)) (Q y +_E Q l) ((fst mQ) y l) (near_through K E Q mQ q q0 bQ (d * (R * X)) y' (y +_E l) h1)) ;
+Schema slope_part_error : IsNear K E ((cq * d) * (v * (R * X))) (M y') (M y) :=
+  (near_less K E ((cq * R) * (v * (R * X))) ((cq * d) * (v * (R * X))) (fmul_le_right K (cq * R) (cq * d) (v * (R * X)) (fmul_nonneg K v (R * X) (slope_factor_nonneg K E Q' Q M y' y l d R X p q cp cq mQ mM d1 R0 Rd X0 p0 q0 cp0 cq0 h1 h2 bQ bM bl by1) (step_size_nonneg K E Q' Q M y' y l d R X p q cp cq mQ mM d1 R0 Rd X0 p0 q0 cp0 cq0 h1 h2 bQ bM bl by1)) (fmul_le K R d cq cq0 Rd)) (M y') (M y)
+    (near_through K E M mM (cq * R) (fmul_nonneg K cq R cq0 R0) bM (v * (R * X)) y' y (step_not_far K E Q' Q M y' y l d R X p q cp cq mQ mM d1 R0 Rd X0 p0 q0 cp0 cq0 h1 h2 bQ bM bl by1))) ;
+Schema composed_error : IsNear K E (((w + q + cq * v) * d) * (R * X)) (Q' y') (Q y +_E (M y +_E Q l)) :=
+  (transport (Vec E) (z. IsNear K E (((w + q + cq * v) * d) * (R * X)) (Q' y') z) (Q y +_E Q l +_E M y) (Q y +_E (M y +_E Q l)) (part_moved_last K E (Q y) (M y) (Q l))
+    (transport Scalar (z. IsNear K E z (Q' y') (Q y +_E Q l +_E M y)) ((d * w) * (R * X) + ((q * (d * (R * X))) + ((cq * d) * (v * (R * X))))) (((w + q + cq * v) * d) * (R * X)) (three_shares K d w q cq v (R * X))
+      (near_trans K E ((d * w) * (R * X)) ((q * (d * (R * X))) + ((cq * d) * (v * (R * X)))) (Q' y') (Q y' +_E M y') (Q y +_E Q l +_E M y) (outer_step_error K E Q' Q M y' y l d R X p q cp cq mQ mM d1 R0 Rd X0 p0 q0 cp0 cq0 h1 h2 bQ bM bl by1)
+        (near_sum K E (q * (d * (R * X))) ((cq * d) * (v * (R * X))) (Q y') (Q y +_E Q l) (M y') (M y) (middle_error K E Q' Q M y' y l d R X p q cp cq mQ mM d1 R0 Rd X0 p0 q0 cp0 cq0 h1 h2 bQ bM bl by1) (slope_part_error K E Q' Q M y' y l d R X p q cp cq mQ mM d1 R0 Rd X0 p0 q0 cp0 cq0 h1 h2 bQ bM bl by1))))) ;
+End ;
+
+# ---- families ----
+
+let TwoTimes := (Pi (s t : Scalar) -> Fun K E E) ;
+# The error is at most e R |x| for |a|, |b| <= R <= r.
+# Example: E = K, P(s, t) x = (s + t) x and L(a, b) x = (a + b) x, for all e >= 0 and r.
+# Counterexample: E = K, P(s, t) x = s^2 x and L(a, b) x = 2 s a x with e = 1 and r = 2: for a = 2 the error is 4 |x|.
+abbrevFm StepWithin (P : TwoTimes) (s t : Scalar) (L : TwoTimes) (e r : Scalar) :=
+  (Forall (R a b : Scalar) (l : R <= r) (aR : |a| <= R) (bR : |b| <= R) (x : Vec E) -> IsNear K E (e * (R * |x|_E)) ((P (s + a) (t + b)) x) ((P s t) x +_E (L a b) x)) ;
+# L(a, b) is the linear part of P near (s, t): the error is at most e R |x| if |a|, |b| <= R and R is small enough.
+# Example: E = K, P(s, t) x = s t x and L(a, b) x = (a t + s b) x.
+# Counterexample: E = K, P(s, t) x = |s| x at s = t = 0, for every L that is linear in a.
+abbrevFm HasStepAt (P : TwoTimes) (s t : Scalar) (L : TwoTimes) := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (StepWithin K E P s t L e r))) ;
+Schema step_shrunk (P : TwoTimes) (s t : Scalar) (L : TwoTimes) (e r r' : Scalar) (l' : r' <= r) (h : StepWithin K E P s t L e r) : StepWithin K E P s t L e r' :=
+  (fn (R a b : Scalar) (l : R <= r') (aR : |a| <= R) (bR : |b| <= R) (x : Vec E) => h R a b (fle_trans K R r' r l l') aR bR x) ;
+# Example: L(a, b) x = (a + b) x with c = 2.
+# Counterexample: L(a, b) x = a^2 x: no c is enough for large R.
+abbrevFm StepBounded (L : TwoTimes) (c : Scalar) := (Forall (R a b : Scalar) (aR : |a| <= R) (bR : |b| <= R) -> BoundedBy K E E (L a b) (c * R)) ;
+Schema same_slope (P : TwoTimes) (s t : Scalar) (L L' : TwoTimes) (h : HasStepAt K E P s t L) (q : (Forall (a b : Scalar) (x : Vec E) -> (L a b) x =_E (L' a b) x)) : HasStepAt K E P s t L' :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. c. (exists_intro (r. Both (0 < r) (StepWithin K E P s t L' e r)) r (both (0 < r) (StepWithin K E P s t L' e r) (fst c)
+    (fn (R a b : Scalar) (l : R <= r) (aR : |a| <= R) (bR : |b| <= R) (x : Vec E) => (transport (Vec E) (z. IsNear K E (e * (R * |x|_E)) ((P (s + a) (t + b)) x) ((P s t) x +_E z)) ((L a b) x) ((L' a b) x) (q a b x) ((snd c) R a b l aR bR x)))))) (h e e0))) ;
+# P'(s + a, t + b) = g P(u - a, v - b) for small a
+Section (P : TwoTimes) (u v : Scalar) (L : TwoTimes) (h : HasStepAt K E P u v L) (P' : TwoTimes) (s t g m : Scalar) (m0 : 0 < m) (z : (Forall (x : Vec E) -> (P' s t) x =_E g \Scaling_E (P u v) x))
+  (w : (Forall (a b : Scalar) (l : |a| <= m) (x : Vec E) -> (P' (s + a) (t + b)) x =_E g \Scaling_E (P (u + (-a)) (v + (-b))) x)) ;
+let back := (fn (a b : Scalar) (x : Vec E) => g \Scaling_E (L (-a) (-b)) x) ;
+Schema opposite_within_radius (a R : Scalar) (l : |a| <= R) : | -a| <= R := (transport Scalar (c. c <= R) (|a|) (| -a|) (eq_sym Scalar (| -a|) (|a|) (fabs_neg K a)) l) ;
+Schema reversed_step_near (e d r : Scalar) (de : |g| * d <= e) (rm : r <= m) (k : StepWithin K E P u v L d r) (R a b : Scalar) (l : R <= r) (aR : |a| <= R) (bR : |b| <= R) (x : Vec E) : IsNear K E (e * (R * |x|_E)) ((P' (s + a) (t + b)) x) ((P' s t) x +_E back a b x) :=
+  (near_replaced K E (e * (R * |x|_E)) (g \Scaling_E (P (u + (-a)) (v + (-b))) x) ((P' (s + a) (t + b)) x) (g \Scaling_E ((P u v) x +_E (L (-a) (-b)) x)) ((P' s t) x +_E back a b x)
+    (eq_sym (Vec E) ((P' (s + a) (t + b)) x) (g \Scaling_E (P (u + (-a)) (v + (-b))) x) (w a b (fle_trans K (|a|) R m aR (fle_trans K R r m l rm)) x))
+    (eq_trans (Vec E) (g \Scaling_E ((P u v) x +_E (L (-a) (-b)) x)) (g \Scaling_E (P u v) x +_E back a b x) ((P' s t) x +_E back a b x) (scaled_add K E g ((P u v) x) ((L (-a) (-b)) x)) (eq_map (Vec E) (Vec E) (c. c +_E back a b x) (g \Scaling_E (P u v) x) ((P' s t) x) (eq_sym (Vec E) ((P' s t) x) (g \Scaling_E (P u v) x) (z x))))
+    (near_less K E (|g| * (d * (R * |x|_E))) (e * (R * |x|_E)) (transport Scalar (c. c <= e * (R * |x|_E)) ((|g| * d) * (R * |x|_E)) (|g| * (d * (R * |x|_E))) (calc (|g| * d) * (R * |x|_E) = |g| * (d * (R * |x|_E)) by algebra)
+        (fmul_le_right K (|g| * d) e (R * |x|_E) (fmul_nonneg K R (|x|_E) (fle_trans K 0 (|a|) R (fabs_nonneg K a) aR) (norm_nonneg K E x)) de))
+      (g \Scaling_E (P (u + (-a)) (v + (-b))) x) (g \Scaling_E ((P u v) x +_E (L (-a) (-b)) x))
+      (near_scaled K E g (d * (R * |x|_E)) ((P (u + (-a)) (v + (-b))) x) ((P u v) x +_E (L (-a) (-b)) x) (k R (-a) (-b) l (opposite_within_radius K E P u v L h P' s t g m m0 z w a R aR) (opposite_within_radius K E P u v L h P' s t g m m0 z w b R bR) x)))) ;
+Schema reversed_step : HasStepAt K E P' s t back :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. d1. (exists_elim (r1. k. (exists_elim (r. c. (exists_intro (r. Both (0 < r) (StepWithin K E P' s t back e r)) r (both (0 < r) (StepWithin K E P' s t back e r) (fst c)
+      (fn (R a b : Scalar) (l : R <= r) (aR : |a| <= R) (bR : |b| <= R) (x : Vec E) => reversed_step_near K E P u v L h P' s t g m m0 z w e d r (snd d1) (snd (snd c)) (step_shrunk K E P u v L d r1 r (fst (snd c)) (snd k)) R a b l aR bR x))))
+      (smaller_above K r1 m 0 (fst k) m0))) (h d (fst d1)))) (short_enough K (|g|) (fabs_nonneg K g) e e0))) ;
+End ;
+Schema reversed_step_as (P : TwoTimes) (u v : Scalar) (L : TwoTimes) (h : HasStepAt K E P u v L) (P' : TwoTimes) (s t g : Scalar) (S : TwoTimes) (z : (Forall (x : Vec E) -> (P' s t) x =_E g \Scaling_E (P u v) x))
+  (w : (Exists (m : Scalar) * Both (0 < m) (Forall (a b : Scalar) (l : |a| <= m) (x : Vec E) -> (P' (s + a) (t + b)) x =_E g \Scaling_E (P (u + (-a)) (v + (-b))) x))) (q : (Forall (a b : Scalar) (x : Vec E) -> g \Scaling_E (L (-a) (-b)) x =_E (S a b) x)) : HasStepAt K E P' s t S :=
+  (exists_elim (m. k. (same_slope K E P' s t (fn (a b : Scalar) (x : Vec E) => g \Scaling_E (L (-a) (-b)) x) S (reversed_step K E P u v L h P' s t g m (fst k) z (snd k)) q)) w) ;
+Section (Q P : TwoTimes) (s t : Scalar) (L' L : TwoTimes) (p q cp cq : Scalar) (p0 : 0 <= p) (q0 : 0 <= q) (cp0 : 0 <= cp) (cq0 : 0 <= cq) (kQ : HasStepAt K E Q s t L') (kP : HasStepAt K E P s t L)
+  (mQ : IsLinear K E E (Q s t)) (mM : (Forall (a b : Scalar) -> IsLinear K E E (L' a b))) (bQ : BoundedBy K E E (Q s t) q) (bP : BoundedBy K E E (P s t) p) (bM : StepBounded K E L' cq) (bL : StepBounded K E L cp) ;
+let size := ((p + (cp + 1)) + q + cq * (cp + 1)) ;
+let limit := (fn (a b : Scalar) (x : Vec E) => (L' a b) ((P s t) x) +_E (Q s t) ((L a b) x)) ;
+Schema product_size_nonneg : 0 <= size :=
+  ((fn (v0 : 0 <= cp + 1) => (fadd_nonneg K ((p + (cp + 1)) + q) (cq * (cp + 1)) (fadd_nonneg K (p + (cp + 1)) q (fadd_nonneg K p (cp + 1) p0 v0) q0) (fmul_nonneg K cq (cp + 1) cq0 v0))) (fadd_nonneg K cp 1 cp0 (fst (fzero_lt_one K)))) ;
+Section (e d r R : Scalar) (d1 : d <= 1) (de : size * d <= e) (rd : r <= d) (Rr : R <= r) (a b : Scalar) (aR : |a| <= R) (bR : |b| <= R)
+  (fQ : (Forall (x : Vec E) -> IsNear K E (d * (R * |x|_E)) ((Q (s + a) (t + b)) x) ((Q s t) x +_E (L' a b) x))) (fP : (Forall (x : Vec E) -> IsNear K E (d * (R * |x|_E)) ((P (s + a) (t + b)) x) ((P s t) x +_E (L a b) x))) (x : Vec E) ;
+Schema radius_nonneg : 0 <= R := (fle_trans K 0 (|a|) R (fabs_nonneg K a) aR) ;
+Schema slope_value_bound : |(L a b) x|_E <= cp * (R * |x|_E) := (transport Scalar (z. |(L a b) x|_E <= z) ((cp * R) * |x|_E) (cp * (R * |x|_E)) (calc (cp * R) * |x|_E = cp * (R * |x|_E) by algebra) (bL R a b aR bR x)) ;
+Schema product_near_at : IsNear K E (e * (R * |x|_E)) ((Q (s + a) (t + b)) ((P (s + a) (t + b)) x)) ((Q s t) ((P s t) x) +_E limit a b x) :=
+  ((fn (r0 : 0 <= R) => (near_less K E ((size * d) * (R * |x|_E)) (e * (R * |x|_E)) (fmul_le_right K (size * d) e (R * |x|_E) (fmul_nonneg K R (|x|_E) r0 (norm_nonneg K E x)) de) ((Q (s + a) (t + b)) ((P (s + a) (t + b)) x)) ((Q s t) ((P s t) x) +_E limit a b x)
+    (composed_error K E (Q (s + a) (t + b)) (Q s t) (L' a b) ((P (s + a) (t + b)) x) ((P s t) x) ((L a b) x) d R (|x|_E) p q cp cq mQ (mM a b) d1 r0 (fle_trans K R r d Rr rd) (norm_nonneg K E x) p0 q0 cp0 cq0 (fP x) fQ bQ (bM R a b aR bR) (slope_value_bound K E Q P s t L' L p q cp cq p0 q0 cp0 cq0 kQ kP mQ mM bQ bP bM bL e d r R d1 de rd Rr a b aR bR fQ fP x) (bP x))))
+    (radius_nonneg K E Q P s t L' L p q cp cq p0 q0 cp0 cq0 kQ kP mQ mM bQ bP bM bL e d r R d1 de rd Rr a b aR bR fQ fP x)) ;
+End ;
+let QP := (fn (s t : Scalar) (x : Vec E) => (Q s t) ((P s t) x)) ;
+Schema product_within (e d r : Scalar) (d1 : d <= 1) (de : size * d <= e) (rd : r <= d) (fQ : StepWithin K E Q s t L' d r) (fP : StepWithin K E P s t L d r) : StepWithin K E QP s t limit e r :=
+  (fn (R a b : Scalar) (l : R <= r) (aR : |a| <= R) (bR : |b| <= R) (x : Vec E) => product_near_at K E Q P s t L' L p q cp cq p0 q0 cp0 cq0 kQ kP mQ mM bQ bP bM bL e d r R d1 de rd l a b aR bR (fn (x : Vec E) => fQ R a b l aR bR x) (fn (x : Vec E) => fP R a b l aR bR x) x) ;
+Schema product_error_chosen (e : Scalar) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d) (Both (d <= 1) (size * d <= e))) :=
+  (exists_elim (d1. a. (exists_elim (d. b. (exists_intro (d. Both (0 < d) (Both (d <= 1) (size * d <= e))) d (both (0 < d) (Both (d <= 1) (size * d <= e)) (fst b) (both (d <= 1) (size * d <= e) (snd (snd b))
+      (fle_trans K (size * d) (size * d1) e (fmul_le K d d1 size (product_size_nonneg K E Q P s t L' L p q cp cq p0 q0 cp0 cq0 kQ kP mQ mM bQ bP bM bL) (fst (snd b))) (snd a)))))) (smaller_above K d1 1 0 (fst a) (fzero_lt_one K))))
+    (short_enough K size (product_size_nonneg K E Q P s t L' L p q cp cq p0 q0 cp0 cq0 kQ kP mQ mM bQ bP bM bL) e e0)) ;
+Schema product_radius_chosen (d : Scalar) (d0 : 0 < d) : (Exists (r : Scalar) * Both (0 < r) (Both (r <= d) (Both (StepWithin K E Q s t L' d r) (StepWithin K E P s t L d r)))) :=
+  (exists_elim (r1. a1. (exists_elim (r2. a2. (exists_elim (r3. a3. (exists_elim (r. b. (exists_intro (r. Both (0 < r) (Both (r <= d) (Both (StepWithin K E Q s t L' d r) (StepWithin K E P s t L d r)))) r
+      (both (0 < r) (Both (r <= d) (Both (StepWithin K E Q s t L' d r) (StepWithin K E P s t L d r))) (fst b) (both (r <= d) (Both (StepWithin K E Q s t L' d r) (StepWithin K E P s t L d r)) (snd (snd b))
+        (both (StepWithin K E Q s t L' d r) (StepWithin K E P s t L d r) (step_shrunk K E Q s t L' d r1 r (fle_trans K r r3 r1 (fst (snd b)) (fst (snd a3))) (snd a1)) (step_shrunk K E P s t L d r2 r (fle_trans K r r3 r2 (fst (snd b)) (snd (snd a3))) (snd a2)))))))
+      (smaller_above K r3 d 0 (fst a3) d0))) (smaller_above K r1 r2 0 (fst a1) (fst a2)))) (kP d d0))) (kQ d d0)) ;
+Schema step_of_composed : HasStepAt K E QP s t limit :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. a. (exists_elim (r. b. (exists_intro (r. Both (0 < r) (StepWithin K E QP s t limit e r)) r
+      (both (0 < r) (StepWithin K E QP s t limit e r) (fst b) (product_within K E Q P s t L' L p q cp cq p0 q0 cp0 cq0 kQ kP mQ mM bQ bP bM bL e d r (fst (snd a)) (snd (snd a)) (fst (snd b)) (fst (snd (snd b))) (snd (snd (snd b)))))))
+    (product_radius_chosen K E Q P s t L' L p q cp cq p0 q0 cp0 cq0 kQ kP mQ mM bQ bP bM bL d (fst a)))) (product_error_chosen K E Q P s t L' L p q cp cq p0 q0 cp0 cq0 kQ kP mQ mM bQ bP bM bL e e0))) ;
+End ;
+# The premises on one factor in one formula: P has the step L at (s, t), |P(s, t) x| <= p |x| and |L(a, b) x| <= c R |x|.
+# Example: P(s, t) x = s t x at s = t = 1 with L(a, b) x = (a + b) x, p = 1 and c = 2.
+# Counterexample: the same with p = 0.
+abbrevFm IsStepFactor (P : TwoTimes) (s t : Scalar) (L : TwoTimes) (p c : Scalar) := Both (Both (0 <= p) (0 <= c)) (Both (HasStepAt K E P s t L) (Both (BoundedBy K E E (P s t) p) (StepBounded K E L c))) ;
+# Example: P(s, t) and L(a, b) are multiplications by numbers.
+# Counterexample: P(s, t) x = |x| on E = K.
+abbrevFm IsLinearStep (P : TwoTimes) (s t : Scalar) (L : TwoTimes) := Both (IsLinear K E E (P s t)) (Forall (a b : Scalar) -> IsLinear K E E (L a b)) ;
+# Example: Q(s, t) x = s x and P(s, t) x = t x: it is s t x.
+abbrevTerm productFamily (Q P : TwoTimes) : TwoTimes := (fn (s t : Scalar) (x : Vec E) => (Q s t) ((P s t) x)) ;
+# Example: for the same Q and P, L'(a, b) x = a x and L(a, b) x = b x: it is a t x + s b x.
+abbrevTerm productSlope (Q P : TwoTimes) (s t : Scalar) (L' L : TwoTimes) : TwoTimes := (fn (a b : Scalar) (x : Vec E) => (L' a b) ((P s t) x) +_E (Q s t) ((L a b) x)) ;
+Schema factors_step (Q P : TwoTimes) (s t : Scalar) (L' L : TwoTimes) (p q cp cq : Scalar) (f : IsStepFactor K E Q s t L' q cq) (g : IsStepFactor K E P s t L p cp) (l : IsLinearStep K E Q s t L') : HasStepAt K E (productFamily K E Q P) s t (productSlope K E Q P s t L' L) :=
+  (step_of_composed K E Q P s t L' L p q cp cq (fst (fst g)) (fst (fst f)) (snd (fst g)) (snd (fst f)) (fst (snd f)) (fst (snd g)) (fst l) (snd l) (fst (snd (snd f))) (fst (snd (snd g))) (snd (snd (snd f))) (snd (snd (snd g)))) ;
+Schema factors_step_as (Q P : TwoTimes) (s t : Scalar) (L' L S : TwoTimes) (p q cp cq : Scalar) (f : IsStepFactor K E Q s t L' q cq) (g : IsStepFactor K E P s t L p cp) (l : IsLinearStep K E Q s t L')
+  (h : (Forall (a b : Scalar) (x : Vec E) -> (L' a b) ((P s t) x) +_E (Q s t) ((L a b) x) =_E (S a b) x)) : HasStepAt K E (productFamily K E Q P) s t S :=
+  (same_slope K E (productFamily K E Q P) s t (productSlope K E Q P s t L' L) S (factors_step K E Q P s t L' L p q cp cq f g l) h) ;
+End ;
+End ;

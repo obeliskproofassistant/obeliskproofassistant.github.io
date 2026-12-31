@@ -1,0 +1,106 @@
+# texts/schroedinger/heat_strip.obt
+# The barrier e (Q(x) + C t) on the cylinder |x| <= R, 0 <= t <= T: from chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   cylinder_inner        (x, t) with |x| < R and 0 < t <= T is an inner point of the cylinder
+#   motion_falls          the barrier falls at most linearly below each point (x, t)
+#   pair_falls_linearly   the same as a function of the pair (x, t)
+#   far_below             u - e (Q(x) + C t) <= B for |x| >= R, if u <= M and M <= B + e (R - N)
+use "strip_maximum.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema fall_regroup (e qy L d C s d' : Scalar) : e * ((qy + L * d) + C * (s + d')) + e * (L * d' + C * d) = e * (qy + C * s) + e * (L + C) * (d + d') := (calc e * ((qy + L * d) + C * (s + d')) + e * (L * d' + C * d) = e * (qy + C * s) + e * (L + C) * (d + d') by algebra) ;
+Schema barrier_fall (e q qy L d C t s d' : Scalar) (e0 : 0 <= e) (L0 : 0 <= L) (C0 : 0 <= C) (d0 : 0 <= d) (d1 : 0 <= d') (l : q <= qy + L * d) (l' : t <= s + d') : e * (q + C * t) <= e * (qy + C * s) + e * (L + C) * (d + d') :=
+  (fle_trans K (e * (q + C * t)) (e * ((qy + L * d) + C * (s + d'))) (e * (qy + C * s) + e * (L + C) * (d + d'))
+    (fmul_le K (q + C * t) ((qy + L * d) + C * (s + d')) e e0 (fle_add_both K q (qy + L * d) (C * t) (C * (s + d')) l (fmul_le K t (s + d') C C0 l')))
+    (fle_eq K (e * ((qy + L * d) + C * (s + d'))) (e * ((qy + L * d) + C * (s + d'))) (e * ((qy + L * d) + C * (s + d')) + e * (L * d' + C * d)) (e * (qy + C * s) + e * (L + C) * (d + d')) (refl (e * ((qy + L * d) + C * (s + d')))) (fall_regroup K e qy L d C s d')
+      (fle_add_nonneg K (e * ((qy + L * d) + C * (s + d'))) (e * (L * d' + C * d)) (fmul_nonneg K e (L * d' + C * d) e0 (fadd_nonneg K (L * d') (C * d) (fmul_nonneg K L d' L0 d1) (fmul_nonneg K C d C0 d0)))))) ;
+Schema minus_nonneg_below (p q B : Scalar) (l : p <= B) (q0 : 0 <= q) : p - q <= B :=
+  (fsub_le_of_le_add K p q B (fle_trans K p B (q + B) l (fle_eq K B B (B + q) (q + B) (refl B) (calc B + q = q + B by algebra) (fle_add_nonneg K B q q0)))) ;
+# far away: u <= M, and the barrier has reached M - B
+Schema far_below (p M B e n q R N v : Scalar) (e0 : 0 <= e) (l : p <= M) (g : n <= N + q) (f : R <= n) (v0 : 0 <= v) (m : M <= B + e * (R - N)) : p - e * (q + v) <= B :=
+  (fsub_le_of_le_add K p (e * (q + v)) B (fle_trans K p M (e * (q + v) + B) l (fle_trans K M (B + e * (R - N)) (e * (q + v) + B) m
+    (fle_eq K (e * (R - N) + B) (B + e * (R - N)) (e * (q + v) + B) (e * (q + v) + B) (calc e * (R - N) + B = B + e * (R - N) by algebra) (refl (e * (q + v) + B))
+      (fle_add K (e * (R - N)) (e * (q + v)) B (fmul_le K (R - N) (q + v) e e0 (fle_trans K (R - N) q (q + v) (fsub_le_of_le_add K R N q (fle_trans K R n (N + q) f g)) (fle_add_nonneg K q v v0)))))))) ;
+Schema room_left (n h q R : Scalar) (l : h <= q) (l' : q <= R - n) : n + h <= R := (fle_eq K (h + n) (n + h) (R - n + n) R (calc h + n = n + h by algebra) (calc R - n + n = R by algebra) (fle_add K h (R - n) n (fle_trans K h q (R - n) l l'))) ;
+Schema moment_after_start (t h q : Scalar) (l : h <= q) (l' : q <= t) : 0 <= t - h := (fsub_nonneg K h t (fle_trans K h q t l l')) ;
+Schema positive_gap (n R : Scalar) (l : n < R) : 0 < R - n := (flt_eq K (n + (-(n))) 0 (R + (-(n))) (R - n) (calc n + (-(n)) = 0 by algebra) (calc R + (-(n)) = R - n by algebra) (flt_add K n R (-(n)) l)) ;
+Schema moment_before_end (t h T : Scalar) (h0 : 0 < h) (l : t <= T) : t - h <= T := (minus_nonneg_below K t h T l (fst h0)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (short : (Forall (i : Nat) -> (fle K (norm E (a i)) (rone (ring K))))) (R T : (rel (ring K))) ;
+open normed_signs K ;
+Schema axis_size (h : Scalar) (h0 : 0 < h) (j : Nat) : |scaled E h (a j)|_E <= h :=
+  (fle_eq K (h * |a j|_E) (|scaled E h (a j)|_E) (h * 1) h (eq_trans Scalar (h * |a j|_E) (|h| * |a j|_E) (|scaled E h (a j)|_E) (eq_map Scalar Scalar (z. z * |a j|_E) h (|h|) (eq_sym Scalar (|h|) h (fabs_of_nonneg K h (fst h0)))) (eq_sym Scalar (|scaled E h (a j)|_E) (|h| * |a j|_E) (norm_scaled K E h (a j)))) (calc h * 1 = h by algebra) (fmul_le K (|a j|_E) 1 h (fst h0) (short j))) ;
+Schema moved_up (x : Vec E) (h q : Scalar) (h0 : 0 < h) (j : Nat) (l : h <= q) (l' : q <= R - |x|_E) : |x +_E (scaled E h (a j))|_E <= R :=
+  (fle_trans K (|x +_E (scaled E h (a j))|_E) (|x|_E + |scaled E h (a j)|_E) R (norm_triangle K E x (scaled E h (a j))) (fle_trans K (|x|_E + |scaled E h (a j)|_E) (|x|_E + h) R (fle_add_both K (|x|_E) (|x|_E) (|scaled E h (a j)|_E) h (fle_refl K (|x|_E)) (axis_size K E a r short R T h h0 j)) (room_left K (|x|_E) h q R l l'))) ;
+Schema moved_down (x : Vec E) (h q : Scalar) (h0 : 0 < h) (j : Nat) (l : h <= q) (l' : q <= R - |x|_E) : |x -_E (scaled E h (a j))|_E <= R :=
+  (fle_trans K (|x -_E (scaled E h (a j))|_E) (|x|_E + |scaled E h (a j)|_E) R (norm_sub_le K E x (scaled E h (a j))) (fle_trans K (|x|_E + |scaled E h (a j)|_E) (|x|_E + h) R (fle_add_both K (|x|_E) (|x|_E) (|scaled E h (a j)|_E) h (fle_refl K (|x|_E)) (axis_size K E a r short R T h h0 j)) (room_left K (|x|_E) h q R l l'))) ;
+Schema cylinder_from_parts (y : Vec E) (s : Scalar) (b : |y|_E <= R) (s0 : 0 <= s) (l : s <= T) : (ballCylinder K E a r R T) y s := (both (|y|_E <= R) (Both (0 <= s) (s <= T)) b (both (0 <= s) (s <= T) s0 l)) ;
+Schema side_moves (x : Vec E) (t h q : Scalar) (h0 : 0 < h) (k : h <= q) (m : q <= R - |x|_E) (t0 : 0 <= t) (l : t <= T) : (Forall (j : Nat) -> Both ((ballCylinder K E a r R T) (x +_E (scaled E h (a j))) t) ((ballCylinder K E a r R T) (x -_E (scaled E h (a j))) t)) :=
+  (fn (j : Nat) => (both ((ballCylinder K E a r R T) (x +_E (scaled E h (a j))) t) ((ballCylinder K E a r R T) (x -_E (scaled E h (a j))) t)
+    (cylinder_from_parts K E a r short R T (x +_E (scaled E h (a j))) t (moved_up K E a r short R T x h q h0 j k m) t0 l)
+    (cylinder_from_parts K E a r short R T (x -_E (scaled E h (a j))) t (moved_down K E a r short R T x h q h0 j k m) t0 l))) ;
+Schema past_move (x : Vec E) (t h q : Scalar) (h0 : 0 < h) (k : h <= q) (b : |x|_E <= R) (m : q <= t) (l : t <= T) : (ballCylinder K E a r R T) x (t - h) :=
+  (cylinder_from_parts K E a r short R T x (t - h) b (moment_after_start K t h q k m) (moment_before_end K t h T h0 l)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (D : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> prop)) ;
+open normed_signs K ;
+Schema inner_point_of (x : Vec E) (t q : Scalar) (q0 : 0 < q) (p : (Forall (h : Scalar) (h0 : 0 < h) (l : h <= q) -> (D x) (t - h))) (s : (Forall (h : Scalar) (h0 : 0 < h) (l : h <= q) (j : Nat) -> Both ((D (x +_E (scaled E h (a j)))) t) ((D (x -_E (scaled E h (a j)))) t))) : IsInnerPoint K E a r D x t :=
+  (exists_intro (q. Both (0 < q) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= q) -> Both ((D x) (t - h)) (Forall (j : Nat) -> Both ((D (x +_E (scaled E h (a j)))) t) ((D (x -_E (scaled E h (a j)))) t)))) q
+    (both (0 < q) (Forall (h : Scalar) (h0 : 0 < h) (l : h <= q) -> Both ((D x) (t - h)) (Forall (j : Nat) -> Both ((D (x +_E (scaled E h (a j)))) t) ((D (x -_E (scaled E h (a j)))) t))) q0
+      (fn (h : Scalar) (h0 : 0 < h) (l : h <= q) => (both ((D x) (t - h)) (Forall (j : Nat) -> Both ((D (x +_E (scaled E h (a j)))) t) ((D (x -_E (scaled E h (a j)))) t)) (p h h0 l) (s h h0 l))))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (short : (Forall (i : Nat) -> (fle K (norm E (a i)) (rone (ring K))))) (R T : (rel (ring K))) ;
+open normed_signs K ;
+Schema cylinder_inner (x : Vec E) (t : Scalar) (b : |x|_E < R) (t0 : 0 < t) (l : t <= T) : IsInnerPoint K E a r (ballCylinder K E a r R T) x t :=
+  (exists_elim (q. m. (inner_point_of K E a r (ballCylinder K E a r R T) x t q (fst m)
+      (fn (h : Scalar) (h0 : 0 < h) (k : h <= q) => (past_move K E a r short R T x t h q h0 k (fst b) (fst (snd m)) l))
+      (fn (h : Scalar) (h0 : 0 < h) (k : h <= q) => (side_moves K E a r short R T x t h q h0 k (snd (snd m)) (fst t0) l))))
+    (positive_below_both K t (R - |x|_E) t0 (positive_gap K (|x|_E) R b))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (G : (Pi (x : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+Schema distance_replaced (z y : Vec E) (M d : Scalar) (e : |y -_E z|_E = d) (l : G z <= G y + M * d) : G z <= G y + M * |y -_E z|_E :=
+  (transport Scalar (v. G z <= G y + M * v) d (|y -_E z|_E) (eq_sym Scalar (|y -_E z|_E) d e) l) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (D : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> prop)) (g : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+let F := (fieldNormed K) ;
+let P := (normedProduct K E (fieldNormed K)) ;
+let G := (onPairs K E a r D g) ;
+Schema fall_at_pair (z y : Vec P) (M : Scalar) (l : (Forall (y : Vec E) (s : Scalar) -> (g (fst z)) (snd z) <= (g y) s + M * (|y -_E fst z|_E + |s -_F snd z|_F))) : (g (fst z)) (snd z) <= (g (fst y)) (snd y) + M * (|fst y -_E fst z|_E + |snd y -_F snd z|_F) := (l (fst y) (snd y)) ;
+Schema values_on_pairs (z y : Vec P) (d : Scalar) (l : (g (fst z)) (snd z) <= (g (fst y)) (snd y) + d) : G z <= G y + d := l ;
+Schema distance_of_pairs (z y : Vec P) : |y -_P z|_P = |fst y -_E fst z|_E + |snd y -_F snd z|_F := (product_distance K E F z y) ;
+Schema pair_fall_near (z y : Vec P) (M : Scalar) (l : G z <= G y + M * (|fst y -_E fst z|_E + |snd y -_F snd z|_F)) : G z <= G y + M * |y -_P z|_P :=
+  (distance_replaced K P G z y M (|fst y -_E fst z|_E + |snd y -_F snd z|_F) (distance_of_pairs K E a r D g z y) l) ;
+Schema pair_fall (z y : Vec P) (M : Scalar) (l : (Forall (y : Vec E) (s : Scalar) -> (g (fst z)) (snd z) <= (g y) s + M * (|y -_E fst z|_E + |s -_F snd z|_F))) : G z <= G y + M * |y -_P z|_P := (pair_fall_near K E a r D g z y M (values_on_pairs K E a r D g z y (M * (|fst y -_E fst z|_E + |snd y -_F snd z|_F)) (fall_at_pair K E a r D g z y M l))) ;
+Schema pair_falls_linearly (h : (Forall (x : Vec E) (t : Scalar) -> (Exists (M : Scalar) * Both (0 <= M) (Forall (y : Vec E) (s : Scalar) -> (g x) t <= (g y) s + M * (|y -_E x|_E + |s -_F t|_F))))) : FallsLinearly K P G :=
+  (fn (z : Vec P) => (exists_elim (M. l. (exists_intro (M. Both (0 <= M) (Forall (y : Vec P) -> G z <= G y + M * |y -_P z|_P)) M
+    (both (0 <= M) (Forall (y : Vec P) -> G z <= G y + M * |y -_P z|_P) (fst l) (fn (y : Vec P) => (pair_fall K E a r D g z y M (snd l)))))) (h (fst z) (snd z)))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) (N : (rel (ring K))) (b : IsBarrier K E a Q N) (e : (rel (ring K))) (e0 : Positive K e) ;
+open normed_signs K ;
+let F := (fieldNormed K) ;
+let P := (normedProduct K E (fieldNormed K)) ;
+let S := (slopeSum K E a r (fn (j : Nat) => Q (a j) + Q (a j)) r) ;
+let g := (barrierMotion K E a r Q (S + 1) e) ;
+Schema speed_nonneg : 0 <= S + 1 := (fadd_nonneg K S 1 (slope_sum_nonneg K E a r Q N b e e0 r) (fst (fzero_lt_one K))) ;
+Schema barrier_motion_nonneg (x : Vec E) (t : Scalar) (t0 : 0 <= t) : 0 <= (g x) t :=
+  (fmul_nonneg K e (Q x + (S + 1) * t) (fst e0) (fadd_nonneg K (Q x) ((S + 1) * t) ((barrier_nonneg K E a Q N b) x) (fmul_nonneg K (S + 1) t (speed_nonneg K E a r Q N b e e0) t0))) ;
+Schema barrier_fall_at (x y : Vec E) (t s L C d' : Scalar) (L0 : 0 <= L) (C0 : 0 <= C) (l : Q x <= Q y + L * |y -_E x|_E) (d0 : 0 <= d') (l' : t <= s + d') : e * (Q x + C * t) <= e * (Q y + C * s) + e * (L + C) * (|y -_E x|_E + d') :=
+  (barrier_fall K e (Q x) (Q y) L (|y -_E x|_E) C t s d' (fst e0) L0 C0 (norm_nonneg K E (y -_E x)) d0 l l') ;
+Schema time_gap (t s : Scalar) : t <= s + |s -_F t|_F := (below_by_gap K t s (|s -_F t|_F) (near_flip K F (|s -_F t|_F) s t (fle_refl K (|s -_F t|_F)))) ;
+Schema motion_fall_at (L : Scalar) (L0 : 0 <= L) (x : Vec E) (t : Scalar) (l : (Forall (y : Vec E) -> Q x <= Q y + L * |y -_E x|_E)) (y : Vec E) (s : Scalar) : (g x) t <= (g y) s + e * (L + (S + 1)) * (|y -_E x|_E + |s -_F t|_F) :=
+  (barrier_fall_at K E a r Q N b e e0 x y t s L (S + 1) (|s -_F t|_F) L0 (speed_nonneg K E a r Q N b e e0) (l y) (norm_nonneg K F (s -_F t)) (time_gap K E a r Q N b e e0 t s)) ;
+Schema motion_falls (x : Vec E) (t : Scalar) : (Exists (M : Scalar) * Both (0 <= M) (Forall (y : Vec E) (s : Scalar) -> (g x) t <= (g y) s + M * (|y -_E x|_E + |s -_F t|_F))) :=
+  (exists_elim (L. l. (exists_intro (M. Both (0 <= M) (Forall (y : Vec E) (s : Scalar) -> (g x) t <= (g y) s + M * (|y -_E x|_E + |s -_F t|_F))) (e * (L + (S + 1)))
+    (both (0 <= e * (L + (S + 1))) (Forall (y : Vec E) (s : Scalar) -> (g x) t <= (g y) s + e * (L + (S + 1)) * (|y -_E x|_E + |s -_F t|_F)) (fmul_nonneg K e (L + (S + 1)) (fst e0) (fadd_nonneg K L (S + 1) (fst l) (speed_nonneg K E a r Q N b e e0)))
+      (fn (y : Vec E) (s : Scalar) => (motion_fall_at K E a r Q N b e e0 L (fst l) x t (snd l) y s)))))
+    ((barrier_lower K E a Q N b) x)) ;
+End ;

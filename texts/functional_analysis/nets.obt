@@ -1,0 +1,183 @@
+# texts/functional_analysis/nets.obt
+# Nets: families x a of points, where the index a comes from a directed order. In a space without countable neighbourhood bases they do what sequences do in R.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Corollary 3.11, Proposition 3.12 and
+# Definition 3.13. As an order of the indices only a reflexive and transitive one is asked for.
+#
+# How to read the names (V, m, I, p as in seminorm_family.obt):
+#   IsDirected le         le is a reflexive and transitive order; any two indices have a later one; there is an index
+#   AfterSome P          P b holds for all b after some index
+#   NetTendsTo O x c      each open set around c has eventually all x b in it
+#   IsCauchyNet x         for each seminorm p i of the family and each e > 0: p i (x b - x c) < e for all b and c after some index
+#   PointedOpen O c         the pairs of an open set around c and a point in it; of two pairs that with the smaller set is later
+# Proved:
+# - net_tends_from_seminorms, seminorms_from_net: x tends to c exactly if each p i (x b - c) tends to 0;
+# - tending_is_cauchy: a net with a limit is a Cauchy net;
+# - continuous_keeps_nets, continuous_from_nets: a map is continuous in c exactly if it keeps the limit c of each net. No choice is needed for this, because the
+#   net of all pairs of an open set around c and a point in it can be written down.
+use "seminorm_functionals.obt";
+
+# ---- directed orders ----
+
+Section (D : (LargeType 0)) (le : (Pi (a : D) (b : D) -> prop)) ;
+# le is reflexive and transitive, any two indices have a later one, and there is an index.
+# Example: the natural numbers with a <= b.
+# Counterexample: two numbers 0 and 1, each only after itself: they have no later one in common.
+abbrevFm IsDirected := (Both (Exists (a : D) * le a a) (Both (Forall (a : D) -> le a a)
+  (Both (Forall (a b c : D) (h : le a b) (k : le b c) -> le a c) (Forall (a b : D) -> (Exists (c : D) * Both (le a c) (le b c)))))) ;
+
+# P b holds for all indices b after some index a.
+# Example: P n says n > 7, for the natural numbers.
+# Counterexample: P n says that n is even.
+abbrevFm AfterSome (P : Sets D) := (Exists (a : D) * (Forall (b : D) (h : le a b) -> P b)) ;
+
+# Each open set around c has eventually all points x b in it.
+# Example: x n = 1/(n + 1) and c = 0 in R.
+# Counterexample: x n = n in R tends to no c.
+abbrevFm NetTendsTo (X : (LargeType 0)) (O : Sets (Sets X)) (x : (Pi (a : D) -> X)) (c : X) := (Forall (W : Sets X) (o : O W) (w : W c) -> AfterSome D le (fn (b : D) => W (x b))) ;
+
+End ;
+
+Section (D : (LargeType 0)) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) ;
+Schema after_always (P : Sets D) (h : (Forall (b : D) -> P b)) : AfterSome D le P :=
+  (exists_elim (a. i. (exists_intro (a. (Forall (b : D) (h : le a b) -> P b)) a (fn (b : D) (k : le a b) => h b))) (fst dir)) ;
+Schema after_both (P Q : Sets D) (h : AfterSome D le P) (k : AfterSome D le Q) : AfterSome D le (fn (b : D) => Both (P b) (Q b)) :=
+  (exists_elim (a. i. (exists_elim (a'. i'. (exists_elim (c. j. (exists_intro (a. (Forall (b : D) (h : le a b) -> Both (P b) (Q b))) c
+      (fn (b : D) (l : le c b) => both (P b) (Q b) ((i b) (((((fst (snd (snd dir))) a) c) b) (fst j) l)) ((i' b) (((((fst (snd (snd dir))) a') c) b) (snd j) l)))))
+    (((snd (snd (snd dir))) a) a'))) k)) h) ;
+Schema after_implies (P Q : Sets D) (h : AfterSome D le P) (k : (Forall (b : D) (i : P b) -> Q b)) : AfterSome D le Q :=
+  (exists_elim (a. i. (exists_intro (a. (Forall (b : D) (h : le a b) -> Q b)) a (fn (b : D) (l : le a b) => (k b) ((i b) l)))) h) ;
+
+End ;
+
+# ---- nets and seminorms ----
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) (D : (LargeType 0)) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (x : (Pi (a : D) -> el V)) (c : el V) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+# q (x b - c) tends to 0.
+# Example: x n = c + 1/(n + 1) and q = |.| on R.
+# Counterexample: x n = c + 1.
+abbrevFm TendsBy (q : SizeOn K V m) := (Forall (e : Scalar) (e0 : 0 < e) -> AfterSome D le (fn (b : D) => q (x b -_V c) < e)) ;
+
+Schema tends_by_zero : TendsBy K V m vl I p f D le dir x c (zeroSize K V m) := (fn (e : Scalar) (e0 : 0 < e) => after_always D le dir (fn (b : D) => 0 < e) (fn (b : D) => e0)) ;
+Schema tends_by_sum (q r : SizeOn K V m) (h : TendsBy K V m vl I p f D le dir x c q) (k : TendsBy K V m vl I p f D le dir x c r) : TendsBy K V m vl I p f D le dir x c (sumSize K V m q r) :=
+  (fn (e : Scalar) (e0 : 0 < e) => after_implies D le dir (fn (b : D) => Both (q (x b -_V c) < half * e) (r (x b -_V c) < half * e)) (fn (b : D) => q (x b -_V c) + r (x b -_V c) < e)
+    (after_both D le dir (fn (b : D) => q (x b -_V c) < half * e) (fn (b : D) => r (x b -_V c) < half * e) ((h (half * e)) (fhalf_of_pos K e e0)) ((k (half * e)) (fhalf_of_pos K e e0)))
+    (fn (b : D) (i : Both (q (x b -_V c) < half * e) (r (x b -_V c) < half * e)) => flt_eq K (q (x b -_V c) + r (x b -_V c)) (q (x b -_V c) + r (x b -_V c)) (half * e + half * e) e
+      (refl (q (x b -_V c) + r (x b -_V c))) (fhalf_sum K e) (flt_add_both K (q (x b -_V c)) (half * e) (r (x b -_V c)) (half * e) (fst i) (snd i)))) ;
+Schema tends_by_finite_sum (h : (Forall (i : I) -> TendsBy K V m vl I p f D le dir x c (p i))) (q : SizeOn K V m) (g : IsFiniteSum K V m I p q) : TendsBy K V m vl I p f D le dir x c q :=
+  (g (fn (r : SizeOn K V m) => TendsBy K V m vl I p f D le dir x c r) (tends_by_zero K V m vl I p f D le dir x c) (fn (i : I) => h i)
+    (fn (r r' : SizeOn K V m) (a : TendsBy K V m vl I p f D le dir x c r) (b : TendsBy K V m vl I p f D le dir x c r') => tends_by_sum K V m vl I p f D le dir x c r r' a b)) ;
+
+# Corollary 3.11 of the notes
+Schema net_tends_from_seminorms (h : (Forall (i : I) -> TendsBy K V m vl I p f D le dir x c (p i))) : NetTendsTo D le (el V) (familyOpens K V m I p) x c :=
+  (fn (W : Sets (el V)) (o : (familyOpens K V m I p) W) (w : W c) => (exists_elim (q. i. (exists_elim (e. j. (after_implies D le dir (fn (b : D) => q (x b -_V c) < e) (fn (b : D) => W (x b))
+      (((tends_by_finite_sum K V m vl I p f D le dir x c h q (fst i)) e) (fst j)) (fn (b : D) (k : q (x b -_V c) < e) => ((snd j) (x b)) k))) (snd i))) ((o c) w))) ;
+Schema seminorms_from_net (h : NetTendsTo D le (el V) (familyOpens K V m I p) x c) (i : I) : TendsBy K V m vl I p f D le dir x c (p i) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (((h (seminormBall K V m (p i) c e)) (seminorm_ball_open K V m vl I p f (p i) (finite_sum_one K V m I p i) c e)) (seminorm_ball_center K V m vl (p i) (f i) c e e0))) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+# For each seminorm p i of the family and each e > 0: p i (x b - x c) < e for all b and c after some index.
+# Example: x n = 1/(n + 1) in R.
+# Counterexample: x n = n in R.
+abbrevFm IsCauchyNet (D : Large) (le : (Pi (a : D) (b : D) -> prop)) (x : (Pi (a : D) -> el V)) :=
+  (Forall (i : I) (e : Scalar) (e0 : 0 < e) -> (Exists (a : D) * (Forall (b c : D) (h : le a b) (k : le a c) -> (p i) (x b -_V x c) < e))) ;
+
+# Each Cauchy net has a limit.
+# Example: R with the one seminorm |x|.
+# Counterexample: the rational numbers with |x|.
+abbrevFm IsCompleteFamily := (Forall (D : Large) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (x : (Pi (a : D) -> el V)) (h : IsCauchyNet K V m vl I p f D le x) -> (Exists (c : el V) * NetTendsTo D le (el V) (familyOpens K V m I p) x c)) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) (D : (LargeType 0)) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (x : (Pi (a : D) -> el V)) (c : el V) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+Schema both_near (q : SizeOn K V m) (s : IsSeminorm K V m q) (u v w : el V) (e : Scalar) (h : q (u -_V v) < half * e) (k : q (w -_V v) < half * e) : q (u -_V w) < e :=
+  (fle_lt_trans K (q (u -_V w)) (q (u -_V v) + q (v -_V w)) e (seminorm_between K V m vl q s u v w)
+    (flt_eq K (q (u -_V v) + q (w -_V v)) (q (u -_V v) + q (v -_V w)) (half * e + half * e) e (eq_map Scalar Scalar (z. q (u -_V v) + z) (q (w -_V v)) (q (v -_V w)) (seminorm_swap K V m vl q s w v)) (fhalf_sum K e)
+      (flt_add_both K (q (u -_V v)) (half * e) (q (w -_V v)) (half * e) h k))) ;
+Schema tending_is_cauchy (h : NetTendsTo D le (el V) (familyOpens K V m I p) x c) : IsCauchyNet K V m vl I p f D le x :=
+  (fn (i : I) (e : Scalar) (e0 : 0 < e) => (exists_elim (a. j. (exists_intro (a. (Forall (b c : D) (h : le a b) (k : le a c) -> (p i) (x b -_V x c) < e)) a
+      (fn (b b' : D) (k : le a b) (k' : le a b') => both_near K V m vl I p f D le dir x c (p i) (f i) (x b) c (x b') e ((j b) k) ((j b') k'))))
+    (((seminorms_from_net K V m vl I p f D le dir x c h i) (half * e)) (fhalf_of_pos K e e0)))) ;
+
+End ;
+
+# ---- nets and continuous maps ----
+
+Section (X : (LargeType 0)) (O : Sets (Sets X)) (Y : (LargeType 0)) (Q : Sets (Sets Y)) (T : (Pi (x : X) -> Y)) (c : X) ;
+# Each open set around T c contains the values of T on an open set around c.
+# Example: T x = x^2 on R.
+# Counterexample: T x = 0 for x < 0 and T x = 1 for x >= 0, in c = 0.
+abbrevFm IsContinuousIn := (Forall (W : Sets Y) (o : Q W) (w : W (T c)) -> Inside X O (fn (x : X) => W (T x)) c) ;
+# T (x b) tends to T c for each net x that tends to c.
+# Example: T x = x^2 on R.
+# Counterexample: T x = 0 for x < 0 and T x = 1 for x >= 0, in c = 0: x n = -1/(n + 1).
+abbrevFm KeepsNets := (Forall (D : (LargeType 0)) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (x : (Pi (a : D) -> X)) (h : NetTendsTo D le X O x c) -> NetTendsTo D le Y Q (fn (a : D) => T (x a)) (T c)) ;
+
+# Proposition 3.12 of the notes
+Schema continuous_keeps_nets (h : IsContinuousIn X O Y Q T c) : KeepsNets X O Y Q T c :=
+  (fn (D : (LargeType 0)) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (x : (Pi (a : D) -> X)) (k : NetTendsTo D le X O x c) (W : Sets Y) (o : Q W) (w : W (T c)) =>
+    (exists_elim (A. i. (after_implies D le dir (fn (b : D) => A (x b)) (fn (b : D) => W (T (x b))) (((k A) (fst i)) (fst (snd i))) (fn (b : D) (j : A (x b)) => ((snd (snd i)) (x b)) j)))
+      (((h W) o) w))) ;
+
+End ;
+
+Section (X : (LargeType 0)) (O : Sets (Sets X)) (c : X) ;
+# The pairs of an open set A around c and a point of A.
+# Example: X = R, c = 0, the open interval from -1 to 1 and the point 1/2.
+abbrevTerm PointedOpen : (LargeType 0) := (Sigma (A : Sets X) * (Sigma (x : X) * (Both (Both (O A) (A c)) (A x)))) ;
+# The pair z' is later than z: its set is contained in that of z.
+# Example: the interval from -1/2 to 1/2 with any point is later than that from -1 to 1.
+# Counterexample: the interval from -1 to 1 is not later than that from -1/2 to 1/2.
+abbrevTerm IsLaterPair : (Pi (z : PointedOpen X O c) (z' : PointedOpen X O c) -> prop) := (fn (z z' : PointedOpen X O c) => Within X (fst z') (fst z)) ;
+# The pair of A and x, with the proofs that it is one.
+# Example: the interval from -1 to 1 and the point 1/2, for c = 0.
+abbrevTerm nearPair (A : Sets X) (o : O A) (a : A c) (x : X) (i : A x) : PointedOpen X O c := (pair (A. (Sigma (x : X) * (Both (Both (O A) (A c)) (A x)))) A (pair (x. (Both (Both (O A) (A c)) (A x))) x (both (Both (O A) (A c)) (A x) (both (O A) (A c) o a) i))) ;
+# The point of the pair.
+# Example: 1/2 for the interval from -1 to 1 with the point 1/2.
+abbrevTerm pointOf : (Pi (z : PointedOpen X O c) -> X) := (fn (z : PointedOpen X O c) => fst (snd z)) ;
+
+End ;
+
+Section (X : (LargeType 0)) (O : Sets (Sets X)) (top : IsTopology X O) (c : X) ;
+# The whole space with the point c.
+# Example: R with the point 0.
+abbrevTerm wholePair : PointedOpen X O c := nearPair X O c (fn (x : X) => Id X x x) ((fst top) (fn (x : X) => Id X x x) (fn (x : X) => refl x)) (refl c) c (refl c) ;
+Schema later_pair (z z' : PointedOpen X O c) : (Exists (w : PointedOpen X O c) * Both (Within X (fst w) (fst z)) (Within X (fst w) (fst z'))) :=
+  (exists_intro (w. Both (Within X (fst w) (fst z)) (Within X (fst w) (fst z')))
+    (nearPair X O c (meet X (fst z) (fst z')) ((((fst (snd top)) (fst z)) (fst z')) (fst (fst (snd (snd z)))) (fst (fst (snd (snd z')))))
+      (both ((fst z) c) ((fst z') c) (snd (fst (snd (snd z)))) (snd (fst (snd (snd z'))))) c (both ((fst z) c) ((fst z') c) (snd (fst (snd (snd z)))) (snd (fst (snd (snd z'))))))
+    (both (Within X (meet X (fst z) (fst z')) (fst z)) (Within X (meet X (fst z) (fst z')) (fst z')) (fn (x : X) (i : (meet X (fst z) (fst z')) x) => fst i) (fn (x : X) (i : (meet X (fst z) (fst z')) x) => snd i))) ;
+Schema pairs_directed : IsDirected (PointedOpen X O c) (IsLaterPair X O c) :=
+  (both (Exists (z : (PointedOpen X O c)) * (IsLaterPair X O c) z z) (Both (Forall (z : (PointedOpen X O c)) -> (IsLaterPair X O c) z z)
+      (Both (Forall (z u w : (PointedOpen X O c)) (h : (IsLaterPair X O c) z u) (k : (IsLaterPair X O c) u w) -> (IsLaterPair X O c) z w) (Forall (z u : (PointedOpen X O c)) -> (Exists (w : (PointedOpen X O c)) * Both ((IsLaterPair X O c) z w) ((IsLaterPair X O c) u w)))))
+    (exists_intro (z. (IsLaterPair X O c) z z) (wholePair X O top c) (fn (x : X) (i : (fst (wholePair X O top c)) x) => i))
+    (both (Forall (z : (PointedOpen X O c)) -> (IsLaterPair X O c) z z)
+      (Both (Forall (z u w : (PointedOpen X O c)) (h : (IsLaterPair X O c) z u) (k : (IsLaterPair X O c) u w) -> (IsLaterPair X O c) z w) (Forall (z u : (PointedOpen X O c)) -> (Exists (w : (PointedOpen X O c)) * Both ((IsLaterPair X O c) z w) ((IsLaterPair X O c) u w))))
+      (fn (z : (PointedOpen X O c)) (x : X) (i : (fst z) x) => i)
+      (both (Forall (z u w : (PointedOpen X O c)) (h : (IsLaterPair X O c) z u) (k : (IsLaterPair X O c) u w) -> (IsLaterPair X O c) z w) (Forall (z u : (PointedOpen X O c)) -> (Exists (w : (PointedOpen X O c)) * Both ((IsLaterPair X O c) z w) ((IsLaterPair X O c) u w)))
+        (fn (z u w : (PointedOpen X O c)) (h : (IsLaterPair X O c) z u) (k : (IsLaterPair X O c) u w) (x : X) (i : (fst w) x) => (h x) ((k x) i))
+        (fn (z u : (PointedOpen X O c)) => later_pair X O top c z u)))) ;
+Schema pairs_tend : NetTendsTo (PointedOpen X O c) (IsLaterPair X O c) X O (pointOf X O c) c :=
+  (fn (W : Sets X) (o : O W) (w : W c) => (exists_intro (a. (Forall (b : (PointedOpen X O c)) (h : (IsLaterPair X O c) a b) -> W ((pointOf X O c) b))) (nearPair X O c W o w c w)
+    (fn (b : (PointedOpen X O c)) (h : Within X (fst b) W) => (h (fst (snd b))) (snd (snd (snd b)))))) ;
+
+# Proposition 3.12 of the notes, the other direction
+Schema continuous_from_nets (Y : (LargeType 0)) (Q : Sets (Sets Y)) (T : (Pi (x : X) -> Y)) (k : KeepsNets X O Y Q T c) : IsContinuousIn X O Y Q T c :=
+  (fn (W : Sets Y) (o : Q W) (w : W (T c)) => (exists_elim (z. i. (inside X O (fn (x : X) => W (T x)) c (fst z) (fst (fst (snd (snd z)))) (snd (fst (snd (snd z))))
+      (fn (x : X) (h : (fst z) x) => (i (nearPair X O c (fst z) (fst (fst (snd (snd z)))) (snd (fst (snd (snd z)))) x h)) (fn (y : X) (u : (fst z) y) => u))))
+    ((((k (PointedOpen X O c) (IsLaterPair X O c) (pairs_directed X O top c) (pointOf X O c)) (pairs_tend X O top c) W) o) w))) ;
+
+End ;

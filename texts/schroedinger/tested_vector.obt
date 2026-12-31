@@ -1,0 +1,61 @@
+# texts/schroedinger/tested_vector.obt
+# A vector y of L^2(F) with <y, r> = the integral of A r for all bumps r >= 0, with a bounded function A of real values: then the real part of y is A almost everywhere.
+# For the kernel of the resolvent in chapter 6 of the author's thesis on Schroedinger operators (#19).
+#
+#   real_function_class   a bump r with real values has a class in L^2(F)
+#   tested_vector         the statement; V is a function of the class y
+use "../integration/tested_functions.obt";
+use "../integration/bounded_multiplier.obt";
+use "../integration/l2_simple_dense.obt";
+use "../integration/bump_product.obt";
+use "l2_order_values.obt";
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (F : NormedSpace (cf_reals Z)) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs F)))) -> (rel (ring (cf_reals Z))))) (T : BumpIntegral (cf_reals Z) F J)
+  (cx : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (el (vecs F)))) (un : UniqueChoice Nat (rel (ring (cf_reals Z)))) (uf : UniqueChoice (el (vecs F)) (rel (ring (cf_reals Z))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs F)))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs F)) (fn (f : (NumFun (cf_reals Z) (el (vecs F)))) => (IsBump (cf_reals Z) F f)) J rpart ipart G m B Q R)) ;
+open normed_signs (cf_reals Z) ;
+let K := (cf_reals Z) ;
+let X := (el (vecs F)) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs F)))) => (IsBump (cf_reals Z) F f)) ;
+let real t := (join t (rzero (ring (cf_reals Z)))) ;
+Schema real_join_imag (t : Scalar) : ipart (real t) = 0 := (or_elim (h. (h t 0)) (h. (h (real t))) (join_imag_part p)) ;
+Schema real_bump_in_l2 (r : NumFun K X) (b : Bump r) : (IsL2 Z X Bump J rpart ipart) (fn (x : X) => real (r x)) :=
+  (simple_parts_in_l2 em complete T p bump_products
+    (both
+      (fst (simple_same K X Bump J T r b (fn (x : X) => rpart (real (r x))) (fn (x : X) => eq_sym (join_real_part p))))
+      (fst (simple_same K X Bump J T (fn (x : X) => 0) (fst (fst (fst T))) (fn (x : X) => ipart (real (r x))) (fn (x : X) => eq_sym (real_join_imag em complete p T cx un uf s)))))) ;
+Schema real_function_class (r : NumFun K X) (b : Bump r) : (Exists (om : (el G)) * R (fn (x : X) => real (r x)) om) := ((fst (snd (fst s))) (fn (x : X) => real (r x)) (real_bump_in_l2 em complete p T cx un uf s b)) ;
+Section (V : (ComplexFun Z (el (vecs F)))) (y : (el G)) (aV : (IsL2 Z (el (vecs F)) (fn (f : (NumFun (cf_reals Z) (el (vecs F)))) => (IsBump (cf_reals Z) F f)) J rpart ipart) V) (rV : R V y) (A : (NumFun (cf_reals Z) (el (vecs F)))) (C : (rel (ring (cf_reals Z)))) (Ab : (Forall (x : X) -> |A x| <= C))
+  (tested : (Forall (r : NumFun K X) (b : Bump r) (r0 : (Forall (x : X) -> 0 <= r x)) (om : (el G)) (o : R (fn (x : X) => join (r x) (rzero (ring (cf_reals Z)))) om) -> IntegralIs K X Bump J (fn (x : X) => A x * r x) (rpart (B y om)))) ;
+Schema vector_tested (r : NumFun K X) (b : Bump r) (om : (el G)) (o : R (fn (x : X) => real (r x)) om) : IntegralIs K X Bump J (fn (x : X) => rpart (V x) * r x) (rpart (B y om)) :=
+  (integral_is_same em complete T
+    (fst ((fst (snd s)) V (fn (x : X) => real (r x)) aV (real_bump_in_l2 em complete p T cx un uf s b) y om rV o))
+    (fn (x : X) => (eq_trans
+      (real_part_with_real p (real_join_imag em complete p T cx un uf s))
+      (eq_trans (eq_map (z. z * rpart (V x)) (join_real_part p (r x) 0)) (calc r x * rpart (V x) = rpart (V x) * r x by algebra))))) ;
+Schema bump_times_bounded (h : NumFun K X) (b : Bump h) (h0 : (Forall (x : X) -> 0 <= h x)) : IsSquareIntegrable K X Bump J (fn (x : X) => h x * A x) :=
+  (square_integrable_below em complete T cx un uf bump_products (square_integrable_multiple em complete T cx un uf C (simple_square_integrable em complete T bump_products b))
+    (exists_elim (om. o. (measurable_same em complete T (integrable_is_measurable em K complete X Bump J T (fn (x : X) => A x * h x) (exists_intro (rpart (B y om)) (tested h b h0 om o))) (fn (x : X) => (calc A x * h x = h x * A x by algebra)))) (real_function_class em complete p T cx un uf s b))
+    (fn (x : X) => (calc |h x * A x| = |h x| * |A x| by fabs_mul = h x * |A x| by fabs_of_nonneg (h0 x) at |h x| <= h x * C by fmul_le (h0 x) (Ab x) = C * h x by algebra <= |C * h x| by fle_abs))) ;
+Schema bump_times_vector (h : NumFun K X) (b : Bump h) (D : Scalar) (hb : (Forall (x : X) -> |h x| <= D)) : IsSquareIntegrable K X Bump J (fn (x : X) => h x * rpart (V x)) :=
+  (multiplied_square_integrable em K complete X Bump J T cx un uf bump_products h (integrable_is_measurable em complete T (exists_intro (J h) (integral_is_simple em complete T b)))
+    (fn (x : X) => False) (null_empty T) D (fn (x : X) (n : Not False) => hb x) (fn (x : X) => rpart (V x)) (fst aV)) ;
+let count n := (psum K (fn (i : Nat) => 1) n) ;
+let chi n := (fn (x : X) => plateau K F (count n) x) ;
+Schema sum_of_ones_nonneg (n : Nat) : 0 <= count n := (psum_nonneg (fn (i : Nat) => (fst (fzero_lt_one K)))) ;
+Schema chi_bump (n : Nat) : Bump (chi n) := (plateau_is_bump (sum_of_ones_nonneg em complete p T cx un uf s aV rV Ab tested)) ;
+Schema chi_size (n : Nat) (x : X) : |(chi n) x| <= 1 := (fle_eq (eq_sym (fabs_of_nonneg plateau_nonneg)) refl (plateau_le_one (count n) x)) ;
+Schema chi_reaches (x : X) : (Exists (n : Nat) * (chi n) x ≠ 0) :=
+  (exists_elim (n. h. (exists_intro (nadd n zero) (transport (z. z ≠ 0) (eq_sym (plateau_one (h zero))) (fpos_ne_zero fzero_lt_one)))) (constant_sums_exceed em complete (fzero_lt_one K) (|x|_F))) ;
+Schema tested_vector : IsNull K X Bump J (fn (x : X) => A x ≠ rpart (V x)) :=
+  (equal_from_tests em K complete X Bump J T cx un uf bump_products A (fn (x : X) => rpart (V x))
+    (fn (r : NumFun K X) (b : Bump r) (r0 : (Forall (x : X) -> 0 <= r x)) => (exists_elim (om. o. (exists_intro (rpart (B y om))
+      (both (tested r b r0 om o) (vector_tested em complete p T cx un uf s aV rV Ab tested b o))))
+      (real_function_class em complete p T cx un uf s b)))
+    (fn (n : Nat) => chi n) (fn (n : Nat) => chi_bump em complete p T cx un uf s aV rV Ab tested) (fn (x : X) => chi_reaches em complete p T cx un uf s aV rV Ab tested)
+    (fn (n : Nat) => (square_integrable_same em complete T
+      (square_integrable_difference em complete T cx un uf bump_products (bump_times_bounded em complete p T cx un uf s aV rV Ab tested (chi_bump em complete p T cx un uf s aV rV Ab tested n) (fn (x : X) => plateau_nonneg)) (bump_times_vector em complete p T cx un uf s aV rV Ab tested (chi_bump em complete p T cx un uf s aV rV Ab tested) (fn (x : X) => chi_size em complete p T cx un uf s aV rV Ab tested n x))) (fn (x : X) => (calc (chi n) x * A x - (chi n) x * rpart (V x) = (chi n) x * (A x - rpart (V x)) by algebra))))) ;
+End ;
+End ;

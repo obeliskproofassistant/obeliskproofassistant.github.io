@@ -1,0 +1,279 @@
+# texts/functional_analysis/canonical_pair.obt
+# Two unitary groups whose generators P and Q fulfil P Q - Q P = -i on a domain on which both are essentially self-adjoint, though the groups do not fulfil the Weyl relation.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the general part of Example 2.97.
+#
+# How to read the names (IsReflection, reflectedGroup, ExchangesNear, IsKeptPart: reflected_group.obt; slopesOf: common_domain.obt; HasWeylRelation: weyl_law.obt):
+#   timesFlow M W            the group t -> M(t) W(t) of two groups that commute
+#   HasTwistedValues S T P   each x in P has pairs (x, y) in S and (x, z) in T with y and z in P, and (y, r) in T and (z, r + i x) in S for one r
+#   IsCanonicalOn A B D      A and B take D into D, and A B x = B A x - i x for each x in D
+# Proved:
+# - combined_flow, combined_slope: timesFlow M W is a unitary group, and its slope at x is the sum of the slopes of M and W;
+# - canonical_domain: if P and Q have twisted values for the slopes of U and Z, where U keeps P and Z keeps Q, and the exchange with G holds near 0 for Z on P and for U on Q,
+#   then the generators of U and of G Z(t) G are such operators on the domain D = P + G Q;
+# - weyl_gives_commuting: let U and M fulfil the Weyl relation. If U and t -> M(t) V(t) fulfil it too, then U and V commute.
+#
+# [WHY] In the example M(s) is the multiplication by e^(isx), and V is the second group of Example 2.93, which does not commute with U.
+use "reflected_group.obt" ;
+use "weyl_law.obt" ;
+use "../analysis/cosine_laws.obt" ;
+use "../schroedinger/commuting_semigroups.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (M W : TimeFamily K E) (gM : IsContractionGroup K E M) (gW : IsContractionGroup K E W)
+  (c : (Forall (s t : rel (ring K)) (x : el (vecs E)) -> Id (el (vecs E)) ((M s) ((W t) x)) ((W t) ((M s) x)))) ;
+open normed_signs K ;
+Schema group_as_semigroup (T : TimeFamily K E) (g : IsContractionGroup K E T) : IsSemigroup K E T :=
+  (both (Forall (x : Vec E) -> (T 0) x =_E x) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (T (s + t)) x =_E (T s) ((T t) x))
+    (fst (snd g)) (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) => (fst (snd (snd g))) s t x)) ;
+Schema group_as_contraction (T : TimeFamily K E) (g : IsContractionGroup K E T) : IsContraction K E T :=
+  (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => ((fst (snd (snd (snd g)))) t) x) ;
+let com := (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) => c s t x) ;
+Schema group_product_continuous : StronglyContinuous K E (fn (t : Scalar) => (fn (x : Vec E) => (M t) ((W t) x))) :=
+  (product_continuous K E M W (fst gM) (fst gW) (group_as_semigroup K E M W gM gW c M gM) (group_as_semigroup K E M W gM gW c W gW)
+    (group_as_contraction K E M W gM gW c M gM) (group_as_contraction K E M W gM gW c W gW) com (snd (snd (snd (snd gM)))) (snd (snd (snd (snd gW))))) ;
+Schema group_product_slope (x y z : Vec E) (a : HasSlope0 K E M x y) (b : HasSlope0 K E W x z) : HasSlope0 K E
+  (fn (t : Scalar) => (fn (x : Vec E) => (M t) ((W t) x))) x (y +_E z) :=
+  (product_slope K E M W (fst gM) (fst gW) (group_as_semigroup K E M W gM gW c M gM) (group_as_semigroup K E M W gM gW c W gW)
+    (group_as_contraction K E M W gM gW c M gM) (group_as_contraction K E M W gM gW c W gW) com (snd (snd (snd (snd gM))))
+      (snd (snd (snd (snd gW)))) x y z a b) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let Fam := (Pi (t : Real) -> Operator E) ;
+let Sl U := (slopesOf E n nq U) ;
+# Example: M(t) the multiplication by e^(itx) and W(t) f(x, y) = f(x, y + t) on L^2(R^2): the product takes f to e^(itx) f(x, y + t).
+abbrevTerm timesFlow (M W : Fam) : Fam := (fn (t : Real) (x : Vec) => (M t) ((W t) x)) ;
+Section (M W : (Pi (t : el (Rx E)) -> Operator E)) (gM : IsUnitaryFlow E n nq M) (gW : IsUnitaryFlow E n nq W)
+  (c : (Forall (s t : el (Rx E)) (x : el (vectors E)) -> Id (el (vectors E)) ((M s) ((W t) x)) ((W t) ((M s) x)))) ;
+let Z := (timesFlow E n nq M W) ;
+Schema combined_each_linear (t : Real) : IsLinearOperator E (Z t) :=
+  (both (Forall (x y : Vec) -> (M t) ((W t) (x + y)) = (M t) ((W t) x) + (M t) ((W t) y))
+    (Forall (r : Complex) (x : Vec) -> (M t) ((W t) (r \Scaling x)) = r \Scaling ((M t) ((W t) x)))
+    (fn (x y : Vec) => eq_trans Vec ((M t) ((W t) (x + y))) ((M t) ((W t) x + (W t) y)) ((M t) ((W t) x) + (M t) ((W t) y))
+      (eq_map Vec Vec (v. (M t) v) ((W t) (x + y)) ((W t) x + (W t) y) ((fst ((fst gW) t)) x y)) ((fst ((fst gM) t)) ((W t) x) ((W t) y)))
+    (fn (r : Complex) (x : Vec) => eq_trans Vec ((M t) ((W t) (r \Scaling x))) ((M t) (r \Scaling (W t) x)) (r \Scaling ((M t) ((W t) x)))
+      (eq_map Vec Vec (v. (M t) v) ((W t) (r \Scaling x)) (r \Scaling (W t) x) ((snd ((fst gW) t)) r x)) ((snd ((fst gM) t)) r ((W t) x)))) ;
+Schema combined_starts (x : Vec) : (Z 0_R) x = x := (eq_trans Vec ((M 0_R) ((W 0_R) x)) ((W 0_R) x) x ((fst (snd (snd gM))) ((W 0_R) x))
+  ((fst (snd (snd gW))) x)) ;
+Schema combined_adds (s t : Real) (x : Vec) : (Z (s +_R t)) x = (Z s) ((Z t) x) :=
+  (calc (M (s +_R t)) ((W (s +_R t)) x) = (M (s +_R t)) ((W s) ((W t) x)) by (fst (snd (snd (snd gW)))) s t x
+    = (M s) ((M t) ((W s) ((W t) x))) by (fst (snd (snd (snd gM)))) s t ((W s) ((W t) x)) = (M s) ((W s) ((M t) ((W t) x))) by c t s ((W t) x)) ;
+Schema combined_bounded (t : Real) (x : Vec) : n ((Z t) x) <=_R 1_R *_R n x :=
+  (fle_trans Reals (n ((M t) ((W t) x))) (1_R *_R n ((W t) x)) (1_R *_R n x) (((fst (snd (snd (snd (snd gM))))) t) ((W t) x))
+    (fmul_le Reals (n ((W t) x)) (n x) 1_R (fst (fzero_lt_one Reals)) (transport Real (r. n ((W t) x) <=_R r) (1_R *_R n x) (n x) (rone_left (ring Reals) (n x))
+      (((fst (snd (snd (snd (snd gW))))) t) x)))) ;
+# See the head of the file.
+Schema combined_flow : IsUnitaryFlow E n nq Z :=
+  (flow_intro E n nq Z (fn (t : Real) => combined_each_linear E n nq M W gM gW c t) (fn (x : Vec) => combined_starts E n nq M W gM gW c x)
+    (fn (s t : Real) (x : Vec) => combined_adds E n nq M W gM gW c s t x) (fn (t : Real) (x : Vec) => combined_bounded E n nq M W gM gW c t x)
+    (group_product_continuous Reals N M W (snd gM) (snd gW) c)) ;
+# See the head of the file.
+Schema combined_slope (x y z : Vec) (a : (Sl M) x y) (b : (Sl W) x z) : HasSlope0 Reals N Z x (y + z) :=
+  (group_product_slope Reals N M W (snd gM) (snd gW) c x y z a b) ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (i : rel (cf_ring (field_of E))) ;
+open inner_signs E ;
+# See the head of the file.
+# Example: A = -i d/dx and B the multiplication by x, on the smooth functions with compact support on R.
+# Counterexample: A = B = 1 on a space with a vector x ≠ 0.
+abbrevFm IsCanonicalOn (A B : Relation E) (D(x : Vec) : prop) := (Forall (x : Vec) (a : D x) ->
+  (Exists (p q : Vec) * Both (Both (D p) (D q)) (Both (Both (A x p) (B x q)) (Exists (r : Vec) * Both (B p r) (A q (r - i \Scaling x)))))) ;
+Section (S T : Relation E) ;
+let Five P x y z r := (Both (Both (P y) (P z)) (Both (Both (S x y) (T x z)) (Both (S z (r + i \Scaling x)) (T y r)))) ;
+# See the head of the file.
+# Example: S the slopes of the translations and T those of the multiplications by e^(itx), on the smooth functions with compact support: y = -f', z = -i x f, r = i x f'.
+# Counterexample: S = T, if S x y holds for one y only, on a space with a vector x ≠ 0.
+abbrevFm HasTwistedValues (P(x : Vec) : prop) := (Forall (x : Vec) (a : P x) ->
+  (Exists (y z r : Vec) * Both (Both (P y) (P z)) (Both (Both (S x y) (T x z)) (Both (S z (r + i \Scaling x)) (T y r))))) ;
+Schema twisted_values_intro (P(x : Vec) : prop) (x y z r : Vec) (py : P y) (pz : P z) (a : S x y) (b : T x z) (c : S z (r + i \Scaling x)) (d : T y r) :
+  (Exists (y z r : Vec) * Five P x y z r) :=
+  (exists_intro (y. (Exists (z r : Vec) * Five P x y z r)) y (exists_intro (z. (Exists (r : Vec) * Five P x y z r)) z
+    (exists_intro (r. Five P x y z r) r (both (Both (P y) (P z)) (Both (Both (S x y) (T x z)) (Both (S z (r + i \Scaling x)) (T y r))) (both (P y) (P z) py pz)
+    (both (Both (S x y) (T x z)) (Both (S z (r + i \Scaling x)) (T y r)) (both (S x y) (T x z) a b) (both (S z (r + i \Scaling x)) (T y r) c d)))))) ;
+let Sums S := (Forall (x y a b : Vec) (h : S x y) (k : S a b) -> S (x + a) (y + b)) ;
+let Ds P Q := (sumOfSpaces E (x. P x) (x. Q x)) ;
+Schema twisted_sum_value (r x r' x' : Vec) : r + i \Scaling x + (r' + i \Scaling x') = r + r' + i \Scaling (x + x') :=
+  (eq_trans Vec (r + i \Scaling x + (r' + i \Scaling x')) (r + r' + (i \Scaling x + i \Scaling x')) (r + r' + i \Scaling (x + x'))
+    (sum_rearranged E r (i \Scaling x) r' (i \Scaling x'))
+    (eq_map Vec Vec (v. r + r' + v) (i \Scaling x + i \Scaling x') (i \Scaling (x + x'))
+      (eq_sym Vec (i \Scaling (x + x')) (i \Scaling x + i \Scaling x') (scale_sum_of_vectors E i x x')))) ;
+Section (aS : Sums S) (aT : Sums T) ;
+Schema twisted_of_member (P(x : Vec) : prop) (Q(x : Vec) : prop) (x x' y z r y' z' r' : Vec) (a : Five P x y z r) (b : Five Q x' y' z' r') :
+  (Exists (y z r : Vec) * Five (Ds P Q) (x + x') y z r) :=
+  (twisted_values_intro E i S T (x. (Ds P Q) x) (x + x') (y + y') (z + z') (r + r') (member_of_sum E (x. P x) (x. Q x) y y' (fst (fst a)) (fst (fst b)))
+    (member_of_sum E (x. P x) (x. Q x) z z' (snd (fst a)) (snd (fst b)))
+    (aS x y x' y' (fst (fst (snd a))) (fst (fst (snd b)))) (aT x z x' z' (snd (fst (snd a))) (snd (fst (snd b))))
+    (transport Vec (v. S (z + z') v) (r + i \Scaling x + (r' + i \Scaling x')) (r + r' + i \Scaling (x + x')) (twisted_sum_value E i S T r x r' x')
+      (aS z (r + i \Scaling x) z' (r' + i \Scaling x') (fst (snd (snd a))) (fst (snd (snd b))))) (aT y r y' r' (snd (snd (snd a))) (snd (snd (snd b))))) ;
+Schema twisted_values_added (P(x : Vec) : prop) (Q(x : Vec) : prop) (p : HasTwistedValues E i S T (x. P x)) (s : HasTwistedValues E i S T (x. Q x)) (x x' : Vec)
+  (a : P x) (b : Q x') : (Exists (y z r : Vec) * Five (Ds P Q) (x + x') y z r) :=
+  (exists_elim (y. h1. exists_elim (z. h2. exists_elim (r. k. exists_elim
+    (y'. h3. exists_elim (z'. h4. exists_elim (r'. k'. twisted_of_member E i S T aS aT (x. P x) (x. Q x) x x' y z r y' z' r' k k') h4) h3) (s x' b)) h2) h1)
+    (p x a)) ;
+Schema twisted_values_of_sum (P(x : Vec) : prop) (Q(x : Vec) : prop) (p : HasTwistedValues E i S T (x. P x)) (s : HasTwistedValues E i S T (x. Q x))
+  : HasTwistedValues E i S T (x. (Ds P Q) x) :=
+  (fn (x : Vec) (a : (Ds P Q) x) => exists_elim (x1. h1. exists_elim (x2. k. transport Vec (w. (Exists (y z r : Vec) * Five (Ds P Q) w y z r)) (x1 + x2) x
+    (eq_sym Vec x (x1 + x2) (snd k)) (twisted_values_added E i S T aS aT (x. P x) (x. Q x) p s x1 x2 (fst (fst k)) (snd (fst k)))) h1) a) ;
+End ;
+Section (u : IsImaginaryNumber E i) (mS : (Forall (x y : Vec) (a : S x y) -> S (i \Scaling x) (i \Scaling y)))
+  (mT : (Forall (x y : Vec) (a : T x y) -> T (i \Scaling x) (i \Scaling y)))
+  (A B : Relation E) (tA : (Forall (x y : Vec) (a : S x y) -> A x (i \Scaling y))) (tB : (Forall (x y : Vec) (a : T x y) -> B x (i \Scaling y))) ;
+Schema imaginary_negates (x : Vec) : i \Scaling (i \Scaling x) = - x :=
+  (eq_trans Vec (i \Scaling (i \Scaling x)) (complex (-_R 1_R) \Scaling x) (- x) (imaginary_twice E i u x)
+    (eq_trans Vec (complex (-_R 1_R) \Scaling x) (- (complex 1_R \Scaling x)) (- x)
+      (group_hom_neg R (vectors E) (r. complex r \Scaling x) (a. b. eq_trans Vec (complex (a +_R b) \Scaling x) ((complex a +_C complex b) \Scaling x)
+        (complex a \Scaling x + complex b \Scaling x) (eq_map Complex Vec (z. z \Scaling x) (complex (a +_R b)) (complex a +_C complex b) (creal_add E a b))
+        (scale_sum_of_scalars E (complex a) (complex b) x)) 1_R) (eq_map Vec Vec (z. - z) (complex 1_R \Scaling x) x (scale_one E x)))) ;
+Schema twisted_value (r x : Vec) : i \Scaling (i \Scaling (r + i \Scaling x)) = i \Scaling (i \Scaling r) - i \Scaling x :=
+  (calc i \Scaling (i \Scaling (r + i \Scaling x)) = i \Scaling (i \Scaling r + i \Scaling (i \Scaling x)) by scale_sum_of_vectors E i r (i \Scaling x)
+    = i \Scaling (i \Scaling r + (- x)) by imaginary_negates E i S T u mS mT A B tA tB x
+    = i \Scaling (i \Scaling r) + i \Scaling (- x) by scale_sum_of_vectors E i (i \Scaling r) (- x)
+    = i \Scaling (i \Scaling r) - i \Scaling x by group_hom_neg (vectors E) (vectors E) (v. i \Scaling v) (v. w. scale_sum_of_vectors E i v w) x) ;
+Schema canonical_values (P(x : Vec) : prop) (x p q r : Vec) (pp : P p) (pq : P q) (a : A x p) (b : B x q) (c : B p r) (d : A q (r - i \Scaling x)) :
+  (Exists (p q : Vec) * Both (Both (P p) (P q)) (Both (Both (A x p) (B x q)) (Exists (r : Vec) * Both (B p r) (A q (r - i \Scaling x))))) :=
+  (exists_intro (p. (Exists (q : Vec) * Both (Both (P p) (P q)) (Both (Both (A x p) (B x q)) (Exists (r : Vec) * Both (B p r) (A q (r - i \Scaling x)))))) p
+    (exists_intro (q. Both (Both (P p) (P q)) (Both (Both (A x p) (B x q)) (Exists (r : Vec) * Both (B p r) (A q (r - i \Scaling x))))) q
+      (both (Both (P p) (P q)) (Both (Both (A x p) (B x q)) (Exists (r : Vec) * Both (B p r) (A q (r - i \Scaling x)))) (both (P p) (P q) pp pq)
+        (both (Both (A x p) (B x q)) (Exists (r : Vec) * Both (B p r) (A q (r - i \Scaling x))) (both (A x p) (B x q) a b)
+          (exists_intro (r. Both (B p r) (A q (r - i \Scaling x))) r (both (B p r) (A q (r - i \Scaling x)) c d)))))) ;
+Schema canonical_from_twisted (P(x : Vec) : prop) (p : IsLinearDomain E (x. P x)) (c : HasTwistedValues E i S T (x. P x)) : IsCanonicalOn E i A B (x. P x) :=
+  (fn (x : Vec) (a : P x) => exists_elim (y. h1. exists_elim (z. h2. exists_elim
+    (r. k. canonical_values E i S T u mS mT A B tA tB (x. P x) x (i \Scaling y) (i \Scaling z) (i \Scaling (i \Scaling r)) ((snd p) i y (fst (fst k)))
+      ((snd p) i z (snd (fst k)))
+      (tA x y (fst (fst (snd k)))) (tB x z (snd (fst (snd k)))) (tB (i \Scaling y) (i \Scaling r) (mT y r (snd (snd (snd k)))))
+      (transport Vec (v. A (i \Scaling z) v) (i \Scaling (i \Scaling (r + i \Scaling x))) (i \Scaling (i \Scaling r) - i \Scaling x)
+        (twisted_value E i S T u mS mT A B tA tB r x)
+        (tA (i \Scaling z) (i \Scaling (r + i \Scaling x)) (mS z (r + i \Scaling x) (fst (snd (snd k))))))) h2) h1) (c x a)) ;
+End ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (i : rel (cf_ring (field_of E))) (u : IsImaginaryNumber E i)
+  (W : (Pi (t : el (Rx E)) -> Operator E)) (g : IsUnitaryFlow E n nq W) (G : Operator E) (r : IsReflection E n nq G)
+  (U : (Pi (t : el (Rx E)) -> Operator E)) (gU : IsUnitaryFlow E n nq U) (P(x : el (vectors E)) : prop) (Q(x : el (vectors E)) : prop) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let Sl U := (slopesOf E n nq U) ;
+let V := (reflectedGroup E n nq W G) ;
+Section (cP : HasTwistedValues E i (slopesOf E n nq U) (slopesOf E n nq W) (x. P x))
+  (cQ : HasTwistedValues E i (slopesOf E n nq U) (slopesOf E n nq W) (x. Q x))
+  (eP : (Forall (x : el (vectors E)) (a : P x) -> ExchangesNear E n nq W G x)) (eQ : (Forall (x : el (vectors E)) (a : Q x) -> ExchangesNear E n nq U G x)) ;
+Schema first_part_twisted : HasTwistedValues E i (Sl U) (Sl V) (x. P x) :=
+  (fn (x : Vec) (a : P x) => exists_elim (y. h1. exists_elim (z. h2. exists_elim
+    (t. k. twisted_values_intro E i (Sl U) (Sl V) (x. P x) x y z t (fst (fst k)) (snd (fst k)) (fst (fst (snd k)))
+    (reflected_same_near E n nq W g G r x z (eP x a) (snd (fst (snd k)))) (fst (snd (snd k)))
+    (reflected_same_near E n nq W g G r y t (eP y (fst (fst k))) (snd (snd (snd k))))) h2) h1) (cP x a)) ;
+Schema turned_twist (x t : Vec) : G (t + i \Scaling G x) = G t + i \Scaling x :=
+  (calc G (t + i \Scaling G x) = G t + G (i \Scaling G x) by (fst (fst r)) t (i \Scaling G x) = G t + i \Scaling G (G x) by (snd (fst r)) i (G x)
+    = G t + i \Scaling x by (fst (snd r)) x) ;
+Schema second_part_twisted : HasTwistedValues E i (Sl U) (Sl V) (x. Q (G x)) :=
+  (fn (x : Vec) (a : Q (G x)) => exists_elim (y. h1. exists_elim (z. h2. exists_elim
+    (t. k. twisted_values_intro E i (Sl U) (Sl V) (x. Q (G x)) x (G y) (G z) (G t)
+    (turned_member E n nq W g G r (x. Q x) y (fst (fst k))) (turned_member E n nq W g G r (x. Q x) z (snd (fst k)))
+    (transport Vec (w. (Sl U) w (G y)) (G (G x)) x ((fst (snd r)) x) (exchanged_slope E n nq W g G r U (G x) y (eQ (G x) a) (fst (fst (snd k)))))
+    (transport Vec (w. (Sl V) w (G z)) (G (G x)) x ((fst (snd r)) x) (slope_of_reflected E n nq W g G r (G x) z (snd (fst (snd k)))))
+    (transport Vec (w. (Sl U) (G z) w) (G (t + i \Scaling G x)) (G t + i \Scaling x)
+      (turned_twist E n nq i u W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ x t)
+      (exchanged_slope E n nq W g G r U z (t + i \Scaling G x) (eQ z (snd (fst k))) (fst (snd (snd k)))))
+        (slope_of_reflected E n nq W g G r y t (snd (snd (snd k))))) h2) h1)
+      (cQ (G x) a)) ;
+Section (kP : IsKeptPart E n nq U (x. P x)) (kQ : IsKeptPart E n nq W (x. Q x)) (one : complex 1_R =_C rone (cf_ring (field_of E))) (em : ExcludedMiddle)
+  (hs : HilbertSpace E) (cc : CountableChoice (Path Reals N)) (us : UniqueChoice Real Vec) (uv : UniqueChoice Vec Vec) ;
+let hV := (reflected_flow E n nq W g G r) ;
+let A := (generatorGraph E n nq U gU i u one) ;
+let B := (generatorGraph E n nq V hV i u one) ;
+let Dom := (sumOfSpaces E (x. P x) (x. Q (G x))) ;
+let Essential A := (IsEssentiallySelfAdjoint E (restrictedGraph E A (x. Dom x))) ;
+let turned := (turned_part E n nq W g G r (x. Q x) kQ) ;
+Schema canonical_first_essential : Essential A :=
+  (kept_part_essential E n nq U gU (x. P x) (x. Dom x) kP
+    (fn (x : Vec) (a : P x) => exists_elim (y. h1. exists_elim (z. h2. exists_elim
+      (t. k. exists_intro (y. HasSlope0 Reals N U x y) y (fst (fst (snd k)))) h2) h1) (cP x a))
+    (fn (x : Vec) (a : P x) => first_in_sum E (x. P x) (x. Q (G x)) (zero_in_kept E n nq V (x. Q (G x)) turned) x a) i u one em hs cc us uv) ;
+Schema canonical_second_essential : Essential B :=
+  (kept_part_essential E n nq V hV (x. Q (G x)) (x. Dom x) turned
+    (fn (x : Vec) (a : Q (G x)) => exists_elim (y. h1. exists_elim (z. h2. exists_elim
+      (t. k. exists_intro (y. HasSlope0 Reals N V x y) z (snd (fst (snd k)))) h2) h1)
+      ((second_part_twisted E n nq i u W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ) x a))
+    (fn (x : Vec) (a : Q (G x)) => second_in_sum E (x. P x) (x. Q (G x)) (zero_in_kept E n nq U (x. P x) kP) x a) i u one em hs cc us uv) ;
+Schema twisted_on_sum : HasTwistedValues E i (Sl U) (Sl V) (x. Dom x) :=
+  (twisted_values_of_sum E i (Sl U) (Sl V) (fn (x y a b : Vec) (s : (Sl U) x y) (s' : (Sl U) a b) => slope_of_sum E n nq U gU x y a b s s')
+    (fn (x y a b : Vec) (s : (Sl V) x y) (s' : (Sl V) a b) => slope_of_sum E n nq V hV x y a b s s') (x. P x) (x. Q (G x))
+    (first_part_twisted E n nq i u W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ) (second_part_twisted E n nq i u W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ)) ;
+Schema canonical_on_sum : IsCanonicalOn E i A B (x. Dom x) :=
+  (canonical_from_twisted E i (Sl U) (Sl V) u (fn (x y : Vec) (a : (Sl U) x y) => slope_times_imaginary E n nq U gU i u one x y a)
+    (fn (x y : Vec) (a : (Sl V) x y) => slope_times_imaginary E n nq V hV i u one x y a) A B
+    (fn (x y : Vec) (a : (Sl U) x y) => pair_from_slope E n nq U gU i u one x y a)
+      (fn (x y : Vec) (a : (Sl V) x y) => pair_from_slope E n nq V hV i u one x y a)
+    (x. Dom x) (sum_of_subspaces E (x. P x) (x. Q (G x)) (fst kP) (turned_domain E n nq W g G r (x. Q x) kQ))
+    (twisted_on_sum E n nq i u W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ kP kQ one em hs cc us uv)) ;
+# See the head of the file.
+Schema canonical_domain : Both (Both (Essential A) (Essential B)) (IsCanonicalOn E i A B (x. Dom x)) :=
+  (both (Both (Essential A) (Essential B)) (IsCanonicalOn E i A B (x. Dom x))
+    (both (Essential A) (Essential B) (canonical_first_essential E n nq i u W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ kP kQ one em hs cc us uv)
+      (canonical_second_essential E n nq i u W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ kP kQ one em hs cc us uv))
+    (canonical_on_sum E n nq i u W g G r U gU (x. P x) (x. Q x) cP cQ eP eQ kP kQ one em hs cc us uv)) ;
+End ;
+End ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (J : Fun K E E) (jl : IsLinear K E E J)
+  (jj : (Forall (x : el (vecs E)) -> Id (el (vecs E)) (J (J x)) (gneg (vecs E) x)))
+  (Co Si : (Pi (x : rel (ring K)) -> rel (ring K))) (cs : IsCosineSine K Co Si) ;
+open normed_signs K ;
+let turn c s v := (c \Scaling_E v +_E s \Scaling_E (J v)) ;
+Schema turned_after_turn (c s : Scalar) (v : Vec E) : J (turn c s v) =_E c \Scaling_E (J v) +_E s \Scaling_E (-_E v) :=
+  (calc J (turn c s v) =_E J (c \Scaling_E v) +_E J (s \Scaling_E (J v)) by (fst jl) (c \Scaling_E v) (s \Scaling_E (J v))
+    =_E c \Scaling_E (J v) +_E J (s \Scaling_E (J v)) by (snd jl) c v at J (c \Scaling_E v)
+    =_E c \Scaling_E (J v) +_E s \Scaling_E (J (J v)) by (snd jl) s (J v) at J (s \Scaling_E (J v))
+    =_E c \Scaling_E (J v) +_E s \Scaling_E (-_E v) by jj v) ;
+Schema first_turned_part (c s : Scalar) (v w : Vec E) : c \Scaling_E (c \Scaling_E v +_E s \Scaling_E w) =_E (c * c) \Scaling_E v +_E (c * s) \Scaling_E w :=
+  (calc c \Scaling_E (c \Scaling_E v +_E s \Scaling_E w) =_E c \Scaling_E (c \Scaling_E v) +_E c \Scaling_E (s \Scaling_E w) by scaled_add K E c
+    (c \Scaling_E v) (s \Scaling_E w)
+    =_E (c * c) \Scaling_E v +_E c \Scaling_E (s \Scaling_E w) by sym mul_scaled K E c c v at c \Scaling_E (c \Scaling_E v)
+    =_E (c * c) \Scaling_E v +_E (c * s) \Scaling_E w by sym mul_scaled K E c s w at c \Scaling_E (s \Scaling_E w)) ;
+Schema second_turned_part (c s : Scalar) (v w : Vec E) : s \Scaling_E (c \Scaling_E w +_E s \Scaling_E (-_E v)) =_E (c * s) \Scaling_E w -_E
+  (s * s) \Scaling_E v :=
+  (calc s \Scaling_E (c \Scaling_E w +_E s \Scaling_E (-_E v)) =_E s \Scaling_E (c \Scaling_E w) +_E s \Scaling_E (s \Scaling_E (-_E v)) by scaled_add K E s
+    (c \Scaling_E w) (s \Scaling_E (-_E v))
+    =_E (s * c) \Scaling_E w +_E s \Scaling_E (s \Scaling_E (-_E v)) by sym mul_scaled K E s c w at s \Scaling_E (c \Scaling_E w)
+    =_E (c * s) \Scaling_E w +_E s \Scaling_E (s \Scaling_E (-_E v)) by eq_map Scalar (Vec E) (r. r \Scaling_E w) (s * c) (c * s) (rmul_comm (ring K) s c) at
+      (s * c) \Scaling_E w
+    =_E (c * s) \Scaling_E w +_E (s * s) \Scaling_E (-_E v) by sym mul_scaled K E s s (-_E v) at s \Scaling_E (s \Scaling_E (-_E v))
+    =_E (c * s) \Scaling_E w +_E (-_E ((s * s) \Scaling_E v)) by scaled_neg K E (s * s) v at (s * s) \Scaling_E (-_E v)
+    =_E (c * s) \Scaling_E w -_E (s * s) \Scaling_E v by algebra) ;
+Schema turned_back_value (c s : Scalar) (e : s * s + c * c = 1) (v : Vec E) : c \Scaling_E (turn c s v) -_E s \Scaling_E (J (turn c s v)) =_E v :=
+  (calc c \Scaling_E (turn c s v) -_E s \Scaling_E (J (turn c s v)) =_E c \Scaling_E (turn c s v) -_E s \Scaling_E
+    (c \Scaling_E (J v) +_E s \Scaling_E (-_E v)) by turned_after_turn K E J jl jj Co Si cs c s v at J (turn c s v)
+    =_E c \Scaling_E (turn c s v) -_E ((c * s) \Scaling_E (J v) -_E (s * s) \Scaling_E v) by second_turned_part K E J jl jj Co Si cs c s v
+      (J v) at s \Scaling_E (c \Scaling_E (J v) +_E s \Scaling_E (-_E v))
+    =_E (c * c) \Scaling_E v +_E (c * s) \Scaling_E (J v) -_E ((c * s) \Scaling_E (J v) -_E
+      (s * s) \Scaling_E v) by first_turned_part K E J jl jj Co Si cs c s v (J v) at c \Scaling_E (turn c s v)
+    =_E (s * s) \Scaling_E v +_E (c * c) \Scaling_E v by algebra =_E (s * s + c * c) \Scaling_E v by sym add_scaled K E (s * s) (c * c) v
+    =_E 1 \Scaling_E v by eq_map Scalar (Vec E) (r. r \Scaling_E v) (s * s + c * c) 1 e at (s * s + c * c) \Scaling_E v =_E v by one_scaled K E v) ;
+Schema turn_one_to_one (r : Scalar) (v w : Vec E) (h : turn (Co r) (Si r) v =_E turn (Co r) (Si r) w) : v =_E w :=
+  (eq_trans (Vec E) v (Co r \Scaling_E (turn (Co r) (Si r) w) -_E Si r \Scaling_E (J (turn (Co r) (Si r) w))) w
+    (eq_trans (Vec E) v (Co r \Scaling_E (turn (Co r) (Si r) v) -_E Si r \Scaling_E (J (turn (Co r) (Si r) v)))
+      (Co r \Scaling_E (turn (Co r) (Si r) w) -_E Si r \Scaling_E (J (turn (Co r) (Si r) w)))
+      (eq_sym (Vec E) (Co r \Scaling_E (turn (Co r) (Si r) v) -_E Si r \Scaling_E (J (turn (Co r) (Si r) v))) v
+        (turned_back_value K E J jl jj Co Si cs (Co r) (Si r) (unit_circle K Co Si cs r) v))
+      (eq_map (Vec E) (Vec E) (z. Co r \Scaling_E z -_E Si r \Scaling_E (J z)) (turn (Co r) (Si r) v) (turn (Co r) (Si r) w) h))
+    (turned_back_value K E J jl jj Co Si cs (Co r) (Si r) (unit_circle K Co Si cs r) w)) ;
+Schema group_one_to_one (T : TimeFamily K E) (g : IsContractionGroup K E T) (t : Scalar) (v w : Vec E) (h : (T t) v =_E (T t) w) : v =_E w :=
+  ((fn (b : (Forall (v : Vec E) -> (T (-t)) ((T t) v) =_E v)) => eq_trans (Vec E) v ((T (-t)) ((T t) v)) w (eq_sym (Vec E) ((T (-t)) ((T t) v)) v (b v))
+    (eq_trans (Vec E) ((T (-t)) ((T t) v)) ((T (-t)) ((T t) w)) w (eq_map (Vec E) (Vec E) (z. (T (-t)) z) ((T t) v) ((T t) w) h) (b w)))
+    (fn (v : Vec E) => eq_trans (Vec E) ((T (-t)) ((T t) v)) ((T (-t + t)) v) v
+      (eq_sym (Vec E) ((T (-t + t)) v) ((T (-t)) ((T t) v)) ((fst (snd (snd g))) (-t) t v))
+      (eq_trans (Vec E) ((T (-t + t)) v) ((T 0) v) v (eq_map Scalar (Vec E) (r. (T r) v) (-t + t) 0 (calc -t + t = 0 by algebra)) ((fst (snd g)) v)))) ;
+# See the head of the file.
+Schema weyl_gives_commuting (U M V : TimeFamily K E) (gM : IsContractionGroup K E M) (w : HasWeylRelation K E J Co Si U M)
+  (w' : HasWeylRelation K E J Co Si U (fn (t : Scalar) (x : Vec E) => (M t) ((V t) x))) (t s : Scalar) (x : Vec E) : (U t) ((V s) x) =_E (V s) ((U t) x) :=
+  (group_one_to_one K E J jl jj Co Si cs M gM s ((U t) ((V s) x)) ((V s) ((U t) x))
+    (turn_one_to_one K E J jl jj Co Si cs (t * s) ((M s) ((U t) ((V s) x))) ((M s) ((V s) ((U t) x)))
+      (eq_trans (Vec E) (turn (Co (t * s)) (Si (t * s)) ((M s) ((U t) ((V s) x)))) ((U t) ((M s) ((V s) x)))
+        (turn (Co (t * s)) (Si (t * s)) ((M s) ((V s) ((U t) x))))
+        (eq_sym (Vec E) ((U t) ((M s) ((V s) x))) (turn (Co (t * s)) (Si (t * s)) ((M s) ((U t) ((V s) x)))) (w t s ((V s) x))) (w' t s x)))) ;
+End ;

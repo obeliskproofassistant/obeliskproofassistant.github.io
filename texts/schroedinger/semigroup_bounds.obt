@@ -1,0 +1,82 @@
+# texts/schroedinger/semigroup_bounds.obt
+# Two-sided bounds of the semigroup T(t) = e^(-t(A + V)) by P(t) = e^(-tA), from chapter 3 of the author's thesis on Schroedinger operators (#19). C is a closed
+# cone of vectors x >= 0, P(t) maps C into C, and -M x <= V x <= M x for x in C. For x in C and t >= 0:
+#
+#   potential_positive       T(t) x >= 0
+#   potential_ordered        V <= V' gives e^(-t(A + V')) x <= e^(-t(A + V)) x
+#   semigroup_two_sided      e^(-tM) P(t) x <= T(t) x <= e^(tM) P(t) x
+#
+# In the thesis these are the bounds of the kernel, e^(-Mt) p_t(x - y) <= k(t, x, y) <= e^(Mt) p_t(x - y). Here they are bounds of the operators, for each A with
+# a positive semigroup. The lower and the upper bound are the potentials M and -M, whose semigroups are e^(-tM) P(t) and e^(tM) P(t).
+use "potential_order.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (M : (rel (ring K))) (M0 : fle K (rzero (ring K)) M) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M d) (G(x : (el (vecs E)))(y : (el (vecs E))) : prop) (P : TimeFamily K E) (gP : IsGeneratedBy K E (x. y. G x y) P) ;
+open normed_signs K ;
+let up := (fn (x : Vec E) => M \Scaling_E x) ;
+let down := (fn (x : Vec E) => (-(M)) \Scaling_E x) ;
+let dec := (fst (snd i)) ;
+Schema contraction_grows (T : TimeFamily K E) (c : IsContraction K E T) (t : Scalar) (t0 : 0 <= t) : BoundedBy K E E (T t) (inv (d t)) :=
+  (larger_bound K E E (T t) 1 (inv (d t)) (growth_at_least_one K M d i t t0) (c t t0)) ;
+Schema generated_grows (H(x : Vec E)(y : Vec E) : prop) (T : TimeFamily K E) (g : IsGeneratedBy K E (x. y. H x y) T) : IsGrowingSemigroup K E (x. y. H x y) d T :=
+  (growing_parts K E (x. y. H x y) d T (fst g) (fst (snd g)) (fn (t : Scalar) (t0 : 0 <= t) => (contraction_grows K E M M0 d i (x. y. G x y) P gP T (fst (snd (snd g))) t t0)) (fst (snd (snd (snd g)))) (fst (snd (snd (snd (snd g))))) (snd (snd (snd (snd (snd g)))))) ;
+# e^(-tM) P(t) is the semigroup of A + M
+Schema scaled_down_semigroup : IsGrowingSemigroup K E (x. y. (sumGraph K E (x. y. G x y) up) x y) d (timesNumbers K E d P) :=
+  (generated_grows K E M M0 d i (x. y. G x y) P gP (x. y. (sumGraph K E (x. y. G x y) up) x y) (timesNumbers K E d P) (raised_from_growing K E M M0 d i (x. y. G x y) P (generated_grows K E M M0 d i (x. y. G x y) P gP (x. y. G x y) P gP))) ;
+Schema up_and_down (x y : Vec E) : y =_E (y -_E M \Scaling_E x) -_E (-(M)) \Scaling_E x :=
+  (eq_trans (Vec E) y ((y -_E M \Scaling_E x) -_E (-_E (M \Scaling_E x))) ((y -_E M \Scaling_E x) -_E (-(M)) \Scaling_E x) (calc y =_E (y -_E M \Scaling_E x) -_E (-_E (M \Scaling_E x)) by algebra)
+    (eq_map (Vec E) (Vec E) (z. (y -_E M \Scaling_E x) -_E z) (-_E (M \Scaling_E x)) ((-(M)) \Scaling_E x) (eq_sym (Vec E) ((-(M)) \Scaling_E x) (-_E (M \Scaling_E x)) (neg_scaled K E M x)))) ;
+let lowered := (sumGraph K E (x. y. G x y) down) ;
+Schema raised_lowered : IsGeneratedBy K E (x. y. (raisedGraph K E (x. y. lowered x y) M) x y) P :=
+  (generated_parts K E (x. y. (raisedGraph K E (x. y. lowered x y) M) x y) P (fst gP) (fst (snd gP)) (fst (snd (snd gP))) (fst (snd (snd (snd gP))))
+    (fn (x y : Vec E) (g : (raisedGraph K E (x. y. lowered x y) M) x y) => ((fst (snd (snd (snd (snd gP))))) x y (transport (Vec E) (z. G x z) ((y -_E M \Scaling_E x) -_E (-(M)) \Scaling_E x) y (eq_sym (Vec E) y ((y -_E M \Scaling_E x) -_E (-(M)) \Scaling_E x) (up_and_down K E M M0 d i (x. y. G x y) P gP x y)) g)))
+    (fn (x y : Vec E) (h : HasSlope0 K E P x y) => (transport (Vec E) (z. G x z) y ((y -_E M \Scaling_E x) -_E (-(M)) \Scaling_E x) (up_and_down K E M M0 d i (x. y. G x y) P gP x y) ((snd (snd (snd (snd (snd gP))))) x y h)))) ;
+# e^(tM) P(t) is the semigroup of A - M
+Schema scaled_up_semigroup : IsGrowingSemigroup K E (x. y. lowered x y) d (timesNumbers K E (fn (t : Scalar) => inv (d t)) P) :=
+  (growing_from_raised K E M M0 d i (x. y. lowered x y) P (raised_lowered K E M M0 d i (x. y. G x y) P gP)) ;
+Schema multiple_linear_here (c : Scalar) : IsLinear K E E (fn (x : Vec E) => c \Scaling_E x) :=
+  (both (Forall (x y : Vec E) -> c \Scaling_E (x +_E y) =_E c \Scaling_E x +_E c \Scaling_E y) (Forall (a : Scalar) (x : Vec E) -> c \Scaling_E (a \Scaling_E x) =_E a \Scaling_E (c \Scaling_E x))
+    (fn (x y : Vec E) => (scaled_add K E c x y))
+    (fn (a : Scalar) (x : Vec E) => (eq_trans (Vec E) (c \Scaling_E (a \Scaling_E x)) ((c * a) \Scaling_E x) (a \Scaling_E (c \Scaling_E x)) (eq_sym (Vec E) ((c * a) \Scaling_E x) (c \Scaling_E (a \Scaling_E x)) (mul_scaled K E c a x))
+      (eq_trans (Vec E) ((c * a) \Scaling_E x) ((a * c) \Scaling_E x) (a \Scaling_E (c \Scaling_E x)) (eq_map Scalar (Vec E) (z. z \Scaling_E x) (c * a) (a * c) (rmul_comm Ring c a)) (mul_scaled K E a c x))))) ;
+Schema up_bounded : BoundedBy K E E up M := (fn (x : Vec E) => (multiple_below K E M M0 x (|x|_E) (fle_refl K (|x|_E)))) ;
+Schema down_bounded : BoundedBy K E E down M := (fn (x : Vec E) => (fle_eq K (|M \Scaling_E x|_E) (|(-(M)) \Scaling_E x|_E) (M * |x|_E) (M * |x|_E)
+    (eq_trans Scalar (|M \Scaling_E x|_E) (| -_E (M \Scaling_E x)|_E) (|(-(M)) \Scaling_E x|_E) (eq_sym Scalar (| -_E (M \Scaling_E x)|_E) (|M \Scaling_E x|_E) (norm_neg K E (M \Scaling_E x))) (norm_eq K E (-_E (M \Scaling_E x)) ((-(M)) \Scaling_E x) (eq_sym (Vec E) ((-(M)) \Scaling_E x) (-_E (M \Scaling_E x)) (neg_scaled K E M x))))
+    (refl (M * |x|_E)) ((up_bounded K E M M0 d i (x. y. G x y) P gP) x))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) (G(x : (el (vecs E)))(y : (el (vecs E))) : prop) (J : Fun K E E) (u : IsUnitResolvent K E (x. y. G x y) J) (dense : MeetsEachBall K E (domainOf K E (x. y. G x y)))
+    (P : TimeFamily K E) (gP : IsGeneratedBy K E (x. y. G x y) P) (M : (rel (ring K))) (M0 : fle K (rzero (ring K)) M) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M d)
+    (C : (Pi (x : (el (vecs E))) -> prop)) (k : IsClosedCone K E C) (kP : (Forall (t : (rel (ring K))) (t0 : fle K (rzero (ring K)) t) -> KeepsCone K E C (P t))) ;
+open normed_signs K ;
+let up := (fn (x : Vec E) => M \Scaling_E x) ;
+let down := (fn (x : Vec E) => (-(M)) \Scaling_E x) ;
+let IsSemi V T := (IsGrowingSemigroup K E (x. y. (sumGraph K E (x. y. G x y) V) x y) d T) ;
+Schema time_below_next (t : Scalar) : t <= t + 1 := (fle_eq K (t + 0) t (t + 1) (t + 1) (calc t + 0 = t by algebra) (refl (t + 1)) (fle_add_both K t t 0 1 (fle_refl K t) (fst (fzero_lt_one K)))) ;
+Schema next_time_positive (t : Scalar) (t0 : 0 <= t) : 0 < t + 1 := (fadd_pos_right K t 1 t0 (fzero_lt_one K)) ;
+Schema formula_here (V : Fun K E E) (lV : IsLinear K E E V) (v : BoundedBy K E E V M) (T : TimeFamily K E) (gT : IsSemi V T) (t : Scalar) (t0 : 0 <= t) (x : Vec E) : ProductFormula K E (splitStep K E P (firstStep K E V)) T (t + 1) x :=
+  (first_step_formula em K E complete (x. y. G x y) J u dense P gP V lV M M0 v d i T gT (t + 1) (next_time_positive em K E complete (x. y. G x y) J u dense P gP M M0 d i C k kP t t0) x) ;
+# V <= M: then T(t) x >= 0 for x >= 0
+Schema potential_positive (V : Fun K E E) (lV : IsLinear K E E V) (v : BoundedBy K E E V M) (m : IsBelowOn K E C V up) (T : TimeFamily K E) (gT : IsSemi V T) (t : Scalar) (t0 : 0 <= t) (x : Vec E) (p : C x) : C ((T t) x) :=
+  (positive_from_formula em K E complete C k P (fst gP) kP M M0 (t + 1) V m T x p (formula_here em K E complete (x. y. G x y) J u dense P gP M M0 d i C k kP V lV v T gT t t0 x) t t0 (time_below_next em K E complete (x. y. G x y) J u dense P gP M M0 d i C k kP t)) ;
+# V <= V' <= M: then T'(t) x <= T(t) x for x >= 0
+Schema potential_ordered (V V' : Fun K E E) (lV : IsLinear K E E V) (v : BoundedBy K E E V M) (m : IsBelowOn K E C V up) (lV' : IsLinear K E E V') (v' : BoundedBy K E E V' M) (m' : IsBelowOn K E C V' up) (o : IsBelowOn K E C V V')
+    (T T' : TimeFamily K E) (gT : IsSemi V T) (gT' : IsSemi V' T') (t : Scalar) (t0 : 0 <= t) (x : Vec E) (p : C x) : C ((T t) x -_E (T' t) x) :=
+  (ordered_from_formula em K E complete C k P (fst gP) kP M M0 (t + 1) V m T x p (formula_here em K E complete (x. y. G x y) J u dense P gP M M0 d i C k kP V lV v T gT t t0 x) t t0 (time_below_next em K E complete (x. y. G x y) J u dense P gP M M0 d i C k kP t)
+    (fn (h : Scalar) => (first_step_linear K E P (fst gP) (fst (snd gP)) (fst (snd (snd (snd gP)))) (fst (snd (snd gP))) V lV M M0 v h)) V' m' o T' (formula_here em K E complete (x. y. G x y) J u dense P gP M M0 d i C k kP V' lV' v' T' gT' t t0 x)) ;
+Schema cone_zero_gap (x y : Vec E) (p : C x) : C (y -_E y) := (transport (Vec E) (z. C z) (0 \Scaling_E x) (y -_E y) (eq_trans (Vec E) (0 \Scaling_E x) 0_E (y -_E y) (zero_scaled K E x) (calc 0_E =_E y -_E y by algebra)) (cone_multiple K E C k 0 (fle_refl K 0) x p)) ;
+Schema up_below : IsBelowOn K E C up up := (fn (x : Vec E) (p : C x) => (cone_zero_gap em K E complete (x. y. G x y) J u dense P gP M M0 d i C k kP x (M \Scaling_E x) p)) ;
+Schema down_below : IsBelowOn K E C down up := (fn (x : Vec E) (p : C x) => (transport (Vec E) (z. C z) (M \Scaling_E x +_E M \Scaling_E x) (M \Scaling_E x -_E (-(M)) \Scaling_E x)
+    (eq_trans (Vec E) (M \Scaling_E x +_E M \Scaling_E x) (M \Scaling_E x -_E (-_E (M \Scaling_E x))) (M \Scaling_E x -_E (-(M)) \Scaling_E x) (calc M \Scaling_E x +_E M \Scaling_E x =_E M \Scaling_E x -_E (-_E (M \Scaling_E x)) by algebra)
+      (eq_map (Vec E) (Vec E) (z. M \Scaling_E x -_E z) (-_E (M \Scaling_E x)) ((-(M)) \Scaling_E x) (eq_sym (Vec E) ((-(M)) \Scaling_E x) (-_E (M \Scaling_E x)) (neg_scaled K E M x))))
+    (cone_sum K E C k (M \Scaling_E x) (M \Scaling_E x) (cone_multiple K E C k M M0 x p) (cone_multiple K E C k M M0 x p)))) ;
+Section (V : Fun K E E) (lV : IsLinear K E E V) (v : BoundedBy K E E V M) (m : IsBelowOn K E C V up) (T : TimeFamily K E) (gT : IsSemi V T) (t : Scalar) (t0 : 0 <= t) (x : Vec E) (p : C x) ;
+# e^(-tM) P(t) x <= T(t) x
+Schema semigroup_lower_bound : C ((T t) x -_E d t \Scaling_E (P t) x) :=
+  (potential_ordered em K E complete (x. y. G x y) J u dense P gP M M0 d i C k kP V up lV v m (multiple_linear_here K E M M0 d i (x. y. G x y) P gP M) (up_bounded K E M M0 d i (x. y. G x y) P gP) (up_below em K E complete (x. y. G x y) J u dense P gP M M0 d i C k kP) m T (timesNumbers K E d P) gT (scaled_down_semigroup K E M M0 d i (x. y. G x y) P gP) t t0 x p) ;
+# T(t) x <= e^(tM) P(t) x
+Schema semigroup_upper_bound (o : IsBelowOn K E C down V) : C (inv (d t) \Scaling_E (P t) x -_E (T t) x) :=
+  (potential_ordered em K E complete (x. y. G x y) J u dense P gP M M0 d i C k kP down V (multiple_linear_here K E M M0 d i (x. y. G x y) P gP (-(M))) (down_bounded K E M M0 d i (x. y. G x y) P gP) (down_below em K E complete (x. y. G x y) J u dense P gP M M0 d i C k kP) lV v m o (timesNumbers K E (fn (t : Scalar) => inv (d t)) P) T (scaled_up_semigroup K E M M0 d i (x. y. G x y) P gP) gT t t0 x p) ;
+Schema semigroup_two_sided (o : IsBelowOn K E C down V) : Both (C ((T t) x -_E d t \Scaling_E (P t) x)) (C (inv (d t) \Scaling_E (P t) x -_E (T t) x)) :=
+  (both (C ((T t) x -_E d t \Scaling_E (P t) x)) (C (inv (d t) \Scaling_E (P t) x -_E (T t) x)) (semigroup_lower_bound em K E complete (x. y. G x y) J u dense P gP M M0 d i C k kP V lV v m T gT t t0 x p) (semigroup_upper_bound em K E complete (x. y. G x y) J u dense P gP M M0 d i C k kP V lV v m T gT t t0 x p o)) ;
+End ;
+End ;

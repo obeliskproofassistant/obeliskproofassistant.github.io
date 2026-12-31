@@ -1,0 +1,42 @@
+# texts/functional_analysis/half_powers.obt
+# The numbers 1, 1/2, 1/4, ... in an ordered field.
+#
+# How to read the name:
+#   halfPower n   1/2^n
+# Proved:
+# - half_power_positive, half_power_small: 0 < 1/2^n <= 1;
+# - naturals_reach: n d is above each number b from some n on, if d > 0;
+# - half_powers_vanish, half_powers_reach: 1/2^n is below each number d > 0 from some n on.
+use "hilbert_space.obt";
+use "../common/complete_ordered_field.obt";
+use "../analysis/normed_limits.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema half_at_most_itself (e : Scalar) (e0 : 0 <= e) : half * e <= e :=
+  (fle_eq K (half * e) (half * e) (half * e + half * e) e (refl (half * e)) (fhalf_sum K e) (fle_add_nonneg K (half * e) (half * e) (fmul_nonneg K half e (fst (fhalf_pos K)) e0))) ;
+Schema never_both (a b : Scalar) (h : a <= b) (k : b < a) : False := ((snd (fle_lt_trans K a b a h k)) (refl a)) ;
+Schema naturals_reach (em : ExcludedMiddle) (complete : SupremumLaw K) (d b : Scalar) (d0 : 0 < d) : Eventually (n. b <= fnat K n * d) :=
+  (exists_elim (N. l. exists_intro (N. (Forall (k : Nat) -> b <= fnat K (nadd N k) * d)) N (fn (k : Nat) =>
+    proof
+      let m := (fnat K (nadd N k))
+      have a : inv d * b <= m by fle_trans K (inv d * b) (fnat K N) m (fst l) (fnat_le_sum K N k)
+      show b <= m * d by fle_eq K (d * (inv d * b)) b (d * m) (m * d) (eq_trans Scalar (d * (inv d * b)) (inv d * d * b) b (calc d * (inv d * b) = inv d * d * b by algebra) (eq_trans Scalar (inv d * d * b) (1 * b) b (eq_map Scalar Scalar (z. z * b) (inv d * d) 1 (finv_left K d (fpos_ne_zero K d d0))) (calc 1 * b = b by algebra))) (rmul_comm (ring K) d m) (fmul_le K (inv d * b) m d (fst d0) a)
+    qed)) (archimedean em (mkCompleteOrderedField K complete) (inv d * b))) ;
+# See the head of the file.
+# Example: halfPower 3 = 1/8.
+abbrevTerm halfPower (n : Nat) : Scalar := nat_rec (n. Scalar) 1 (n. s. half * s) n ;
+Schema half_power_positive (n : Nat) : 0 < halfPower K n := (nat_rec (n. 0 < halfPower K n) (fzero_lt_one K) (n. h. fmul_pos K half (halfPower K n) (fhalf_pos K) h) n) ;
+Schema half_power_small (n : Nat) : halfPower K n <= 1 := (nat_rec (n. halfPower K n <= 1) (fle_refl K 1) (n. h. fle_trans K (half * halfPower K n) (halfPower K n) 1 (half_at_most_itself K (halfPower K n) (fst (half_power_positive K n))) h) n) ;
+Schema count_times_half_power (n : Nat) : fnat K n * halfPower K n <= 1 + 1 :=
+  (nat_rec (n. fnat K n * halfPower K n <= 1 + 1) (fle_eq K 0 (fnat K zero * 1) (1 + 1) (1 + 1) (calc 0 = 0 * 1 by algebra) (refl (1 + 1)) (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K))))
+    (n. h. fle_eq K (half * (fnat K n * halfPower K n) + half * halfPower K n) (fnat K (succ n) * halfPower K (succ n)) (half * (1 + 1) + half * (1 + 1)) (1 + 1) (calc half * (fnat K n * halfPower K n) + half * halfPower K n = (fnat K n + 1) * (half * halfPower K n) by algebra) (fhalf_sum K (1 + 1))
+      (fle_add_both K (half * (fnat K n * halfPower K n)) (half * (1 + 1)) (half * halfPower K n) (half * (1 + 1)) (fmul_le K (fnat K n * halfPower K n) (1 + 1) half (fst (fhalf_pos K)) h)
+        (fmul_le K (halfPower K n) (1 + 1) half (fst (fhalf_pos K)) (fle_trans K (halfPower K n) 1 (1 + 1) (half_power_small K n) (fle_add_nonneg K 1 1 (fst (fzero_lt_one K))))))) n) ;
+Schema half_powers_vanish (em : ExcludedMiddle) (complete : SupremumLaw K) (d : Scalar) (d0 : 0 < d) : Eventually (n. halfPower K n < d) :=
+  (eventually_map (n. 1 + 1 + 1 <= fnat K n * d) (n. halfPower K n < d) (n. h. or_elim (d <= halfPower K n) (halfPower K n < d) (halfPower K n < d)
+      (o. false_elim (halfPower K n < d) (never_both K (1 + 1 + 1) (1 + 1) (fle_trans K (1 + 1 + 1) (fnat K n * d) (1 + 1) h (fle_trans K (fnat K n * d) (fnat K n * halfPower K n) (1 + 1) (fmul_le K d (halfPower K n) (fnat K n) (fnat_nonneg K n) o) (count_times_half_power K n))) (fabove K (1 + 1) 1 (fzero_lt_one K)))) (o. o) (fle_or_lt K d (halfPower K n)))
+    (naturals_reach K em complete d (1 + 1 + 1) d0)) ;
+Schema half_powers_reach (em : ExcludedMiddle) (complete : SupremumLaw K) (d : Scalar) (d0 : 0 < d) : (Exists (n : Nat) * halfPower K n < d) :=
+  (exists_elim (N. h. exists_intro (n. halfPower K n < d) (nadd N zero) (h zero)) (half_powers_vanish K em complete d d0)) ;
+End ;

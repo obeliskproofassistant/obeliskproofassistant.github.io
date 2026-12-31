@@ -1,0 +1,121 @@
+# texts/schroedinger/real_cone.obt
+# The closed cone of the classes of the functions >= 0 in L^2, for the kernel of e^(-t(-L + V)) (kernel_limit.obt).
+#
+#   triple_closed, triple_kept   the vectors x with x, L x, -L x in a closed cone form a closed cone; an operator that keeps the first one and commutes with L keeps the second
+#   turned_is_nonneg             for L x = i x: these are the classes of the functions >= 0
+#   turned_pairs                 Re <x, y> >= 0 for two of them
+#
+# [WHY] laplace_order.obt works with the larger cone of all x with Re x >= 0, which says nothing about the imaginary part. In it Re <x, y> may be negative, as for
+# x = i and y = -i. The kernel needs a cone in which Re <x, y> >= 0.
+use "l2_order_values.obt";
+use "kernel_limit.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (D0 : (Pi (x : (el (vecs E))) -> prop)) (L : Fun K E E) ;
+open normed_signs K ;
+# Example: the numbers x >= 0 in R and L x = 0: the same cone. In R^2 = C with L z = i z and the z with Re z >= 0: the real numbers >= 0.
+# Counterexample: in the second example, z = 1 + i.
+abbrevFm InTriple (x : Vec E) := Both (D0 x) (Both (D0 (L x)) (D0 (-_E (L x)))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (D0 : (Pi (x : (el (vecs E))) -> prop)) (kD : IsClosedCone K E D0) (L : Fun K E E) (lin : IsLinear K E E L) (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (b : BoundedBy K E E L C) ;
+open normed_signs K ;
+Schema triple_intro (x : Vec E) (h : D0 x) (k : D0 (L x)) (j : D0 (-_E (L x))) : InTriple K E D0 L x := (both (D0 x) (Both (D0 (L x)) (D0 (-_E (L x)))) h (both (D0 (L x)) (D0 (-_E (L x))) k j)) ;
+Schema triple_sum (x y : Vec E) (h : InTriple K E D0 L x) (k : InTriple K E D0 L y) : InTriple K E D0 L (x +_E y) :=
+  (triple_intro K E D0 kD L lin C C0 b (x +_E y) (cone_sum K E D0 kD x y (fst h) (fst k))
+    (transport (Vec E) (z. D0 z) (L x +_E L y) (L (x +_E y)) (eq_sym (Vec E) (L (x +_E y)) (L x +_E L y) ((fst lin) x y)) (cone_sum K E D0 kD (L x) (L y) (fst (snd h)) (fst (snd k))))
+    (transport (Vec E) (z. D0 z) ((-_E (L x)) +_E (-_E (L y))) (-_E (L (x +_E y)))
+      (eq_trans (Vec E) ((-_E (L x)) +_E (-_E (L y))) (-_E (L x +_E L y)) (-_E (L (x +_E y))) (calc (-_E (L x)) +_E (-_E (L y)) =_E -_E (L x +_E L y) by algebra) (eq_map (Vec E) (Vec E) (z. -_E z) (L x +_E L y) (L (x +_E y)) (eq_sym (Vec E) (L (x +_E y)) (L x +_E L y) ((fst lin) x y))))
+      (cone_sum K E D0 kD (-_E (L x)) (-_E (L y)) (snd (snd h)) (snd (snd k))))) ;
+Schema triple_multiple (c : Scalar) (c0 : 0 <= c) (x : Vec E) (h : InTriple K E D0 L x) : InTriple K E D0 L (c \Scaling_E x) :=
+  (triple_intro K E D0 kD L lin C C0 b (c \Scaling_E x) (cone_multiple K E D0 kD c c0 x (fst h))
+    (transport (Vec E) (z. D0 z) (c \Scaling_E L x) (L (c \Scaling_E x)) (eq_sym (Vec E) (L (c \Scaling_E x)) (c \Scaling_E L x) ((snd lin) c x)) (cone_multiple K E D0 kD c c0 (L x) (fst (snd h))))
+    (transport (Vec E) (z. D0 z) (c \Scaling_E (-_E (L x))) (-_E (L (c \Scaling_E x)))
+      (eq_trans (Vec E) (c \Scaling_E (-_E (L x))) (-_E (c \Scaling_E L x)) (-_E (L (c \Scaling_E x))) (scaled_neg K E c (L x)) (eq_map (Vec E) (Vec E) (z. -_E z) (c \Scaling_E L x) (L (c \Scaling_E x)) (eq_sym (Vec E) (L (c \Scaling_E x)) (c \Scaling_E L x) ((snd lin) c x))))
+      (cone_multiple K E D0 kD c c0 (-_E (L x)) (snd (snd h))))) ;
+Section (x : Vec E) (h : (Forall (e : (rel (ring K))) (e0 : (flt K (rzero (ring K)) e)) -> (Exists (y : Vec E) * Both (InTriple K E D0 L y) (IsNear K E e y x)))) ;
+Schema cone_mapped_near (y : Vec E) (d e : Scalar) (n : IsNear K E d y x) (s : d * C <= e) : IsNear K E e (L y) (L x) :=
+  (fle_trans K (|L y -_E L x|_E) (C * |y -_E x|_E) e (fle_eq K (|L (y -_E x)|_E) (|L y -_E L x|_E) (C * |y -_E x|_E) (C * |y -_E x|_E) (eq_map (Vec E) Scalar (z. |z|_E) (L (y -_E x)) (L y -_E L x) (linear_sub K E E L lin y x)) (refl (C * |y -_E x|_E)) (b (y -_E x)))
+    (fle_trans K (C * |y -_E x|_E) (C * d) e (fmul_le K (|y -_E x|_E) d C C0 n) (fle_eq K (d * C) (C * d) e e (calc d * C = C * d by algebra) (refl e) s))) ;
+Schema opposite_near (u v : Vec E) (e : Scalar) (n : IsNear K E e u v) : IsNear K E e (-_E u) (-_E v) :=
+  (fle_eq K (|v -_E u|_E) (|(-_E u) -_E (-_E v)|_E) e e (eq_map (Vec E) Scalar (z. |z|_E) (v -_E u) ((-_E u) -_E (-_E v)) (calc v -_E u =_E (-_E u) -_E (-_E v) by algebra)) (refl e) (near_flip K E e u v n)) ;
+Schema triple_limit : InTriple K E D0 L x :=
+  (triple_intro K E D0 kD L lin C C0 b x
+    (cone_limit K E D0 kD x (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (y. c. (exists_intro (y. Both (D0 y) (IsNear K E e y x)) y (both (D0 y) (IsNear K E e y x) (fst (fst c)) (snd c)))) (h e e0))))
+    (cone_limit K E D0 kD (L x) (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. s. (exists_elim (y. c. (exists_intro (z. Both (D0 z) (IsNear K E e z (L x))) (L y) (both (D0 (L y)) (IsNear K E e (L y) (L x)) (fst (snd (fst c))) (cone_mapped_near K E D0 kD L lin C C0 b x h y d e (snd c) (snd (snd s)))))) (h d (fst s)))) (small_factor K C e C0 e0))))
+    (cone_limit K E D0 kD (-_E (L x)) (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. s. (exists_elim (y. c. (exists_intro (z. Both (D0 z) (IsNear K E e z (-_E (L x)))) (-_E (L y)) (both (D0 (-_E (L y))) (IsNear K E e (-_E (L y)) (-_E (L x))) (snd (snd (fst c))) (opposite_near K E D0 kD L lin C C0 b x h (L y) (L x) e (cone_mapped_near K E D0 kD L lin C C0 b x h y d e (snd c) (snd (snd s))))))) (h d (fst s)))) (small_factor K C e C0 e0))))) ;
+End ;
+Schema triple_closed : IsClosedCone K E (fn (x : Vec E) => InTriple K E D0 L x) :=
+  (both (Forall (x y : Vec E) (p : InTriple K E D0 L x) (q : InTriple K E D0 L y) -> InTriple K E D0 L (x +_E y)) (Both (Forall (c : Scalar) (c0 : 0 <= c) (x : Vec E) (p : InTriple K E D0 L x) -> InTriple K E D0 L (c \Scaling_E x))
+      (Forall (x : Vec E) (n : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec E) * Both (InTriple K E D0 L y) (IsNear K E e y x)))) -> InTriple K E D0 L x)) (fn (x y : Vec E) (p : InTriple K E D0 L x) (q : InTriple K E D0 L y) => triple_sum K E D0 kD L lin C C0 b x y p q)
+    (both (Forall (c : Scalar) (c0 : 0 <= c) (x : Vec E) (p : InTriple K E D0 L x) -> InTriple K E D0 L (c \Scaling_E x)) (Forall (x : Vec E) (n : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec E) * Both (InTriple K E D0 L y) (IsNear K E e y x)))) -> InTriple K E D0 L x)
+      (fn (c : Scalar) (c0 : 0 <= c) (x : Vec E) (p : InTriple K E D0 L x) => triple_multiple K E D0 kD L lin C C0 b c c0 x p) (fn (x : Vec E) (n : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec E) * Both (InTriple K E D0 L y) (IsNear K E e y x)))) => triple_limit K E D0 kD L lin C C0 b x n))) ;
+Schema triple_kept (A : Fun K E E) (kA : (Forall (x : Vec E) (c : D0 x) -> D0 (A x))) (cm : (Forall (x : Vec E) -> A (L x) =_E L (A x))) (ng : (Forall (x : Vec E) -> A (-_E x) =_E -_E (A x))) (x : Vec E) (h : InTriple K E D0 L x) : InTriple K E D0 L (A x) :=
+  (triple_intro K E D0 kD L lin C C0 b (A x) (kA x (fst h)) (transport (Vec E) (z. D0 z) (A (L x)) (L (A x)) (cm x) (kA (L x) (fst (snd h))))
+    (transport (Vec E) (z. D0 z) (A (-_E (L x))) (-_E (L (A x))) (eq_trans (Vec E) (A (-_E (L x))) (-_E (A (L x))) (-_E (L (A x))) (ng (L x)) (eq_map (Vec E) (Vec E) (z. -_E z) (A (L x)) (L (A x)) (cm x))) (kA (-_E (L x)) (snd (snd h))))) ;
+End ;
+
+# ---- x -> c x is bounded ----
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema square_above_self (a : Scalar) (a0 : 0 <= a) : a <= (1 + a) * (1 + a) :=
+  (fle_eq K (a + 0) a (a + (1 + a + a * a)) ((1 + a) * (1 + a)) (calc a + 0 = a by algebra) (calc a + (1 + a + a * a) = (1 + a) * (1 + a) by algebra)
+    (fle_add_both K a a 0 (1 + a + a * a) (fle_refl K a) (fadd_nonneg K (1 + a) (a * a) (fadd_nonneg K 1 a (fst (fzero_lt_one K)) a0) (fmul_nonneg K a a a0 a0)))) ;
+Schema product_square (a b : Scalar) : (a * a) * (b * b) = (a * b) * (a * b) := (calc (a * a) * (b * b) = (a * b) * (a * b) by algebra) ;
+End ;
+Section (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : (NormOf E n)) ;
+open inner_signs E ;
+Schema scalars_exchanged (c d : Complex) (y : Vec) : c \Scaling (d \Scaling y) = d \Scaling (c \Scaling y) :=
+  (eq_trans Vec (c \Scaling (d \Scaling y)) ((d *_C c) \Scaling y) (d \Scaling (c \Scaling y)) (eq_trans Vec (c \Scaling (d \Scaling y)) ((c *_C d) \Scaling y) ((d *_C c) \Scaling y) (scale_product E c d y) (eq_map Complex Vec (z. z \Scaling y) (c *_C d) (d *_C c) (rmul_comm (cf_ring (field_of E)) c d)))
+    (eq_sym Vec (d \Scaling (c \Scaling y)) ((d *_C c) \Scaling y) (scale_product E d c y))) ;
+Schema scalar_multiple_linear (c : Complex) : IsLinear Reals (normedFrom E n nq) (normedFrom E n nq) (fn (x : Vec) => c \Scaling x) :=
+  (both (Forall (x y : Vec) -> c \Scaling (x + y) = c \Scaling x + c \Scaling y) (Forall (d : Real) (x : Vec) -> c \Scaling (complex d \Scaling x) = complex d \Scaling (c \Scaling x)) (fn (x y : Vec) => scale_sum_of_vectors E c x y) (fn (d : Real) (x : Vec) => scalars_exchanged E n nq c (complex d) x)) ;
+Schema scalar_multiple_bounded (c : Complex) : BoundedBy Reals (normedFrom E n nq) (normedFrom E n nq) (fn (x : Vec) => c \Scaling x) (1_R +_R sqabs c) :=
+  (fn (x : Vec) => (fle_of_square_le Reals (n (c \Scaling x)) ((1_R +_R sqabs c) *_R n x) (fmul_nonneg Reals (1_R +_R sqabs c) (n x) (fadd_nonneg Reals 1_R (sqabs c) (fst (fzero_lt_one Reals)) (modulus_nonneg E c)) (snd (nq x)))
+    (fle_eq Reals (sqabs c *_R (n x *_R n x)) (n (c \Scaling x) *_R n (c \Scaling x)) (((1_R +_R sqabs c) *_R (1_R +_R sqabs c)) *_R (n x *_R n x)) (((1_R +_R sqabs c) *_R n x) *_R ((1_R +_R sqabs c) *_R n x))
+      (eq_trans Real (sqabs c *_R (n x *_R n x)) (sqabs c *_R sqnorm x) (n (c \Scaling x) *_R n (c \Scaling x)) (eq_map Real Real (z. sqabs c *_R z) (n x *_R n x) (sqnorm x) (fst (nq x)))
+        (eq_trans Real (sqabs c *_R sqnorm x) (sqnorm (c \Scaling x)) (n (c \Scaling x) *_R n (c \Scaling x)) (eq_sym Real (sqnorm (c \Scaling x)) (sqabs c *_R sqnorm x) (square_scale E c x)) (eq_sym Real (n (c \Scaling x) *_R n (c \Scaling x)) (sqnorm (c \Scaling x)) (fst (nq (c \Scaling x))))))
+      (product_square Reals (1_R +_R sqabs c) (n x)) (fmul_le_right Reals (sqabs c) ((1_R +_R sqabs c) *_R (1_R +_R sqabs c)) (n x *_R n x) (fsquare_nonneg Reals (n x)) (square_above_self Reals (sqabs c) (modulus_nonneg E c)))))) ;
+End ;
+
+# ---- the classes of the functions >= 0 ----
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Integral f J := (IntegralIs K X L I f J) ;
+let Pos x := (IsPositiveVector Z X L I rpart ipart G m B Q R q x) ;
+let turn := (join 0 1) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Pos := (fn (x : (el G)) => (IsPositiveVector Z X L I rpart ipart G m B Q R q x)) ;
+let Nonneg := (fn (x : (el G)) => (IsNonnegClass Z X L I rpart ipart G R x)) ;
+let turn := (join 0 1) ;
+let Turned := (fn (x : (el G)) => (Both (Pos x) (Both (Pos ((m (join 0 1)) x)) (Pos (gneg G ((m (join 0 1)) x)))))) ;
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X)))) (un : (UniqueChoice Nat Scalar)) (uc : (UniqueChoice X Scalar)) (pr : (SimpleProducts K X L)) ;
+Schema nonneg_is_turned (x : (el G)) (h : (Nonneg x)) : (Turned x) :=
+  (exists_elim (f. c. (both (Pos x) (Both (Pos ((m turn) x)) (Pos (gneg G ((m turn) x))))
+    (positive_vector_from_values em Z complete X L I w rpart ipart join p l G m B Q R s q f (fst c) x (fst (snd c)) (fn (y : X) => (fst ((snd (snd c)) y))))
+    (real_function_turned em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f (fst c) x (fst (snd c)) (fn (y : X) => (snd ((snd (snd c)) y)))))) h) ;
+let part f := (fn (y : X) => (complex (max 0 (rpart (f y))))) ;
+Schema part_is_nonneg (f : Fun) : (IsNonnegValued Z X rpart ipart (part f)) :=
+  (fn (y : X) => (both (0 <= (rpart ((part f) y))) ((ipart ((part f) y)) = 0)
+    (transport Scalar (r. 0 <= r) (max 0 (rpart (f y))) (rpart ((part f) y)) (eq_sym Scalar (rpart ((part f) y)) (max 0 (rpart (f y))) (real_real_part Z rpart ipart join p (max 0 (rpart (f y))))) (fle_max_left K 0 (rpart (f y))))
+    (real_imag_part Z rpart ipart join p (max 0 (rpart (f y)))))) ;
+Schema part_where_nonneg (f : Fun) (y : X) (h : 0 <= (rpart (f y))) (k : (ipart (f y)) = 0) : (f y) =_Z ((part f) y) :=
+  (parts_equal Z rpart ipart join p (f y) ((part f) y) (eq_sym Scalar (rpart ((part f) y)) (rpart (f y)) (eq_trans Scalar (rpart ((part f) y)) (max 0 (rpart (f y))) (rpart (f y)) (real_real_part Z rpart ipart join p (max 0 (rpart (f y)))) (fmax_right K 0 (rpart (f y)) h)))
+    (eq_trans Scalar (ipart (f y)) 0 (ipart ((part f) y)) k (eq_sym Scalar (ipart ((part f) y)) 0 (real_imag_part Z rpart ipart join p (max 0 (rpart (f y))))))) ;
+Schema part_same (f : Fun) (a : (InL2 f)) (x : (el G)) (u : (R f x)) (h : (Turned x)) : ((Same f) (part f)) :=
+  (null_subset K X L I (fn (y : X) => (Or (Not (0 <= (rpart (f y)))) (Not ((ipart (f y)) = 0))))
+    (null_or K X L I w (fn (y : X) => (Not (0 <= (rpart (f y))))) (values_from_positive em Z complete X L I w rpart ipart join p l G m B Q R s q f a x u cc un uc pr (fst h)) (fn (y : X) => (Not ((ipart (f y)) = 0))) (real_values_from_turned em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f a x u (fst (snd h)) (snd (snd h))))
+    (fn (y : X) => (Not ((f y) =_Z ((part f) y)))) (fn (y : X) (n : (Not ((f y) =_Z ((part f) y)))) => (not_both em (0 <= (rpart (f y))) ((ipart (f y)) = 0) (fn (h : 0 <= (rpart (f y))) (k : (ipart (f y)) = 0) => (n (part_where_nonneg em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f y h k)))))) ;
+Schema turned_is_nonneg (x : (el G)) (h : (Turned x)) : (Nonneg x) :=
+  (exists_elim (f. c. (nonneg_class_same em Z complete X L I w rpart ipart join p l G m B Q R s f (part f) (fst c) (part_same em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f (fst c) x (snd c) h) x (snd c) (part_is_nonneg em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f))) ((fst (fst s)) x)) ;
+Schema turned_pairs (x y : (el G)) (h : (Turned x)) (k : (Turned y)) : 0 <= (rpart (B x y)) := ((fst h) y (turned_is_nonneg em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr y k)) ;
+End ;
+End ;

@@ -1,0 +1,146 @@
+# texts/functional_analysis/separable_dual.obt
+# If the space E' of the bounded functionals on a normed space E has a dense sequence, then E is the closed span of a sequence: E' separable gives E separable
+# (a consequence of Corollary 5.2.5 in S. Beckus and E. Rosenberger, Functional Analysis 1).
+#
+# How to read the names (functionals.obt has the others):
+#   spanOf f              the span of f(0), f(1), ...
+#   SpannedBySequence     some sequence of E has a dense span
+#   HasDenseFunctionals   some sequence F(0), F(1), ... of bounded functionals comes near to each bounded functional
+# Proved:
+# - nearly_attained: a bounded functional L has a vector x with |x| <= 1 and |L y| <= 2 |L x| |y| for all y;
+# - separable_from_dual: the theorem. The sequence f(n) consists of such vectors for the F(n).
+#
+# [WHY] A functional L that is 0 on all f(n) is 0: if |L - F(n)| <= e, then |F(n) f(n)| = |L f(n) - F(n) f(n)| <= e, so |F(n)| <= 2 e and |L| <= 3 e.
+# Compared with the notes: that 5.2.7 states this is a guess, as only its number is recorded in this repository. The conclusion speaks of a dense span; the
+# combinations with rational coefficients, which are countably many and dense as well, are not formed here.
+# Premises: those of functionals.obt (em, complete, zorn, uc), and cc (countable choice) to choose the f(n).
+use "functionals.obt";
+use "operator_norm.obt";
+use "../analysis/mean_value.obt";
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# The smallest subspace that has all f(n): x is in it if x lies in each such subspace.
+# Example: f(0) = (1, 0), f(1) = (0, 1), and f(n) = 0 otherwise: the whole of R^2.
+abbrevTerm spanOf (f : (Pi (n : Nat) -> Vec E)) : (Pi (x : Vec E) -> prop) :=
+  (fn (x : Vec E) => (Forall (U : (Pi (x : Vec E) -> prop)) (u : IsVectorSubspace K E U) (i : (Forall (n : Nat) -> U (f n))) -> U x)) ;
+
+# A sequence has a span that comes near to every vector.
+# Example: l^2 with the unit vectors.
+# Counterexample: the bounded sequences of numbers with the norm sup |x(n)|.
+abbrevFm SpannedBySequence := (Exists (f : (Pi (n : Nat) -> Vec E)) * MeetsEachBall K E (spanOf K E f)) ;
+
+# |L x - M x| <= e |x| for all x: the distance of the functionals L and M is at most e.
+# Example: L(x) = x and M(x) = 2 x on R, and e = 1.
+# Counterexample: the same L and M with e = 1/2.
+abbrevFm FunctionalsNear (e : Scalar) (L M : Functional K E) := (Forall (x : Vec E) -> |L x - M x| <= e * |x|_E) ;
+
+# A sequence of bounded functionals comes near to every bounded functional.
+# Example: E = R, and F(n) x = q(n) x, where q numbers the rational numbers.
+# Counterexample: the sequences of numbers with a finite sum of |x(n)|: its functionals are given by the bounded sequences.
+abbrevFm HasDenseFunctionals :=
+  (Exists (F : (Pi (n : Nat) -> Functional K E)) * Both (Forall (n : Nat) -> (Exists (C : Scalar) * BoundedFunctional K E (F n) C))
+    (Forall (L : Functional K E) (C : Scalar) (b : BoundedFunctional K E L C) (e : Scalar) (e0 : 0 < e) -> (Exists (n : Nat) * FunctionalsNear K E e L (F n)))) ;
+
+Schema spanned_subspace (f : (Pi (n : Nat) -> Vec E)) : IsVectorSubspace K E (spanOf K E f) :=
+  (both ((spanOf K E f) 0_E) (Both (Forall (x y : Vec E) (h : (spanOf K E f) x) (k : (spanOf K E f) y) -> (spanOf K E f) (x +_E y)) (Forall (c : Scalar) (x : Vec E) (h : (spanOf K E f) x) -> (spanOf K E f) (c x)))
+    (fn (U : (Pi (x : Vec E) -> prop)) (u : IsVectorSubspace K E U) (i : (Forall (n : Nat) -> U (f n))) => fst u)
+    (both (Forall (x y : Vec E) (h : (spanOf K E f) x) (k : (spanOf K E f) y) -> (spanOf K E f) (x +_E y)) (Forall (c : Scalar) (x : Vec E) (h : (spanOf K E f) x) -> (spanOf K E f) (c x))
+      (fn (x y : Vec E) (h : (spanOf K E f) x) (k : (spanOf K E f) y) (U : (Pi (x : Vec E) -> prop)) (u : IsVectorSubspace K E U) (i : (Forall (n : Nat) -> U (f n))) => (fst (snd u)) x y (h U u i) (k U u i))
+      (fn (c : Scalar) (x : Vec E) (h : (spanOf K E f) x) (U : (Pi (x : Vec E) -> prop)) (u : IsVectorSubspace K E U) (i : (Forall (n : Nat) -> U (f n))) => (snd (snd u)) c x (h U u i)))) ;
+Schema spanned_member (f : (Pi (n : Nat) -> Vec E)) (n : Nat) : (spanOf K E f) (f n) :=
+  (fn (U : (Pi (x : Vec E) -> prop)) (u : IsVectorSubspace K E U) (i : (Forall (n : Nat) -> U (f n))) => i n) ;
+
+# x nearly attains the norm of L: |x| <= 1, and |L y| <= 2 |L x| |y| for all y.
+# Example: L(y) = y on R and x = 1/2.
+# Counterexample: the same L and x = 1/3.
+abbrevFm NearlyAttains (L : Functional K E) (x : Vec E) := Both (|x|_E <= 1) (Forall (y : Vec E) -> |L y| <= (|L x| + |L x|) * |y|_E) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) ;
+open normed_signs K ;
+
+Schema image_bounded (L : Functional K E) (C : Scalar) (b : BoundedFunctional K E L C) : UpperBound K (r. InUnitImage K E (fieldNormed K) L r) (|C|) :=
+  (fn (r : Scalar) (i : InUnitImage K E (fieldNormed K) L r) => (exists_elim
+    (x. j. (fle_eq K (|L x|) r (|C| * 1) (|C|) (eq_sym Scalar r (|L x|) (snd j)) (calc |C| * 1 = |C| by algebra)
+      (fle_trans K (|L x|) (C * |x|_E) (|C| * 1) ((snd b) x)
+        (fle_trans K (C * |x|_E) (|C| * |x|_E) (|C| * 1) (fmul_le_right K C (|C|) (|x|_E) (norm_nonneg K E x) (fle_abs K C)) (fmul_le K (|x|_E) 1 (|C|) (fabs_nonneg K C) (fst j))))))
+    i)) ;
+
+Schema half_reached (s r X : Scalar) (l : s - half * s < r) (e : r = X) : s <= X + X :=
+  (fle_eq K (s - half * s + (s - half * s)) s (r + r) (X + X)
+    (eq_trans Scalar (s - half * s + (s - half * s)) (s + s - (half * s + half * s)) s (calc s - half * s + (s - half * s) = s + s - (half * s + half * s) by algebra)
+      (eq_trans Scalar (s + s - (half * s + half * s)) (s + s - s) s (eq_map Scalar Scalar (z. s + s - z) (half * s + half * s) s (fhalf_sum K s)) (calc s + s - s = s by algebra)))
+    (eq_map Scalar Scalar (z. z + z) r X e) (fle_add_both K (s - half * s) r (s - half * s) r (fst l) (fst l))) ;
+
+Schema attains_from (L : Functional K E) (s : Scalar) (bound : (Forall (y : Vec E) -> |L y| <= s * |y|_E)) (x : Vec E) (x1 : |x|_E <= 1) (n : s <= |L x| + |L x|) : NearlyAttains K E L x :=
+  (both (|x|_E <= 1) (Forall (y : Vec E) -> |L y| <= (|L x| + |L x|) * |y|_E) x1
+    (fn (y : Vec E) => (fle_trans K (|L y|) (s * |y|_E) ((|L x| + |L x|) * |y|_E) (bound y) (fmul_le_right K s (|L x| + |L x|) (|y|_E) (norm_nonneg K E y) n)))) ;
+
+Schema zero_in_ball : |0_E|_E <= 1 := (calc |0_E|_E = 0 by norm_zero K E <= 1 by fst (fzero_lt_one K)) ;
+
+Schema attained_near_supremum (L : Functional K E) (s : Scalar) (l : IsLinear K E (fieldNormed K) L) (sup : IsSupremum K (r. InUnitImage K E (fieldNormed K) L r) s) : (Exists (x : Vec E) * NearlyAttains K E L x) :=
+  (or_elim (s <= 0) (0 < s) (Exists (x : Vec E) * NearlyAttains K E L x)
+    (m. (exists_intro (x. NearlyAttains K E L x) 0_E (attains_from em K E complete L s (unit_bound K E (fieldNormed K) L l s (fst sup)) 0_E (zero_in_ball em K E complete)
+      (fle_trans K s 0 (|L 0_E| + |L 0_E|) m (fadd_nonneg K (|L 0_E|) (|L 0_E|) (fabs_nonneg K (L 0_E)) (fabs_nonneg K (L 0_E)))))))
+    (p. (exists_elim
+      (r. i. (exists_elim
+        (x. j. (exists_intro (x. NearlyAttains K E L x) x (attains_from em K E complete L s (unit_bound K E (fieldNormed K) L l s (fst sup)) x (fst j) (half_reached em K E complete s r (|L x|) (snd i) (snd j)))))
+        (fst i)))
+      (near_supremum em K (r. InUnitImage K E (fieldNormed K) L r) s (half * s) sup (fmul_pos K half s (fhalf_pos K) p))))
+    (fle_or_lt K s 0)) ;
+
+# A bounded functional nearly attains its norm at some x.
+Schema nearly_attained (L : Functional K E) (C : Scalar) (b : BoundedFunctional K E L C) : (Exists (x : Vec E) * NearlyAttains K E L x) :=
+  (exists_elim
+    (s. i. (attained_near_supremum em K E complete L s (fst b) i))
+    (((complete (fn (r : Scalar) => InUnitImage K E (fieldNormed K) L r))
+      (exists_intro (r. InUnitImage K E (fieldNormed K) L r) (|L 0_E|) (in_unit_image K E (fieldNormed K) L 0_E (zero_in_ball em K E complete))))
+      (exists_intro (b. UpperBound K (r. InUnitImage K E (fieldNormed K) L r) b) (|C|) (image_bounded em K E complete L C b)))) ;
+
+# ---- the theorem ----
+
+# If M is near L, x nearly attains the norm of M and L x = 0, then |L y| <= 3 e |y|.
+Schema small_functional (L M : Functional K E) (e : Scalar) (n : FunctionalsNear K E e L M) (e0 : 0 <= e) (x : Vec E) (a : NearlyAttains K E M x) (z : L x = 0) (y : Vec E) : |L y| <= (e + (e + e)) * |y|_E :=
+  proof
+    have m : |M x| <= e by
+      (fle_trans K (|M x|) (e * |x|_E) e
+        (fle_eq K (|L x - M x|) (|M x|) (e * |x|_E) (e * |x|_E)
+          (eq_trans Scalar (|L x - M x|) (| -(M x)|) (|M x|)
+            (eq_map Scalar Scalar (r. |r|) (L x - M x) (-(M x)) (eq_trans Scalar (L x - M x) (0 - M x) (-(M x)) (eq_map Scalar Scalar (r. r - M x) (L x) 0 z) (calc 0 - M x = -(M x) by algebra)))
+            (fabs_neg K (M x)))
+          (refl (e * |x|_E)) (n x))
+        (fle_eq K (e * |x|_E) (e * |x|_E) (e * 1) e (refl (e * |x|_E)) (calc e * 1 = e by algebra) (fmul_le K (|x|_E) 1 e e0 (fst a))))
+    have my : |M y| <= (e + e) * |y|_E by
+      (fle_trans K (|M y|) ((|M x| + |M x|) * |y|_E) ((e + e) * |y|_E) ((snd a) y) (fmul_le_right K (|M x| + |M x|) (e + e) (|y|_E) (norm_nonneg K E y) (fle_add_both K (|M x|) e (|M x|) e m m)))
+    show |L y| <= (e + (e + e)) * |y|_E by
+      (fle_eq K (|L y - M y + M y|) (|L y|) (e * |y|_E + (e + e) * |y|_E) ((e + (e + e)) * |y|_E)
+        (eq_map Scalar Scalar (r. |r|) (L y - M y + M y) (L y) (calc L y - M y + M y = L y by algebra))
+        (calc e * |y|_E + (e + e) * |y|_E = (e + (e + e)) * |y|_E by algebra)
+        (fle_trans K (|L y - M y + M y|) (|L y - M y| + |M y|) (e * |y|_E + (e + e) * |y|_E) (fabs_triangle K (L y - M y) (M y))
+          (fle_add_both K (|L y - M y|) (e * |y|_E) (|M y|) ((e + e) * |y|_E) (n y) my)))
+  qed ;
+
+Schema vanishes_from_small (L : Functional K E) (h : (Forall (e : Scalar) (e0 : 0 < e) (y : Vec E) -> |L y| <= (e + (e + e)) * |y|_E)) (y : Vec E) : L y = 0 :=
+  (fabs_definite K (L y) (fle_antisym K (|L y|) 0
+    (fle_with_room K (|L y|) 0 (fn (d : Scalar) (d0 : 0 < d) => (exists_elim
+      (e. i. (fle_trans K (|L y|) ((e + (e + e)) * |y|_E) (0 + d) (h e (fst i) y)
+        (fle_eq K ((|y|_E + (|y|_E + |y|_E)) * e) ((e + (e + e)) * |y|_E) d (0 + d) (calc (|y|_E + (|y|_E + |y|_E)) * e = (e + (e + e)) * |y|_E by algebra) (calc d = 0 + d by algebra) (snd i))))
+      (short_enough K (|y|_E + (|y|_E + |y|_E)) (fadd_nonneg K (|y|_E) (|y|_E + |y|_E) (norm_nonneg K E y) (fadd_nonneg K (|y|_E) (|y|_E) (norm_nonneg K E y) (norm_nonneg K E y))) d d0))))
+    (fabs_nonneg K (L y)))) ;
+
+# If the bounded functionals on E have a dense sequence, then some sequence of vectors of E has a dense span.
+Schema separable_from_dual (zorn : ZornLaw (GraphOn K (vecs E))) (uc : UniqueChoice (Vec E) Scalar) (cc : CountableChoice (Vec E)) (h : HasDenseFunctionals K E) : SpannedBySequence K E :=
+  (exists_elim
+    (F. d. (exists_elim
+      (f. a. (exists_intro (f. MeetsEachBall K E (spanOf K E f)) f
+        (dense_when_functionals_vanish em K complete E zorn uc (spanOf K E f) (spanned_subspace K E f)
+          (fn (L : Functional K E) (C : Scalar) (b : BoundedFunctional K E L C) (z : (Forall (x : Vec E) (i : (spanOf K E f) x) -> L x = 0)) (y : Vec E) =>
+            (vanishes_from_small em K E complete L (fn (e : Scalar) (e0 : 0 < e) (y : Vec E) => (exists_elim
+              (n. i. (small_functional em K E complete L (F n) e i (fst e0) (f n) (a n) (z (f n) (spanned_member K E f n)) y)) ((snd d) L C b e e0))) y)))))
+      ((cc (fn (n : Nat) (x : Vec E) => NearlyAttains K E (F n) x)) (fn (n : Nat) => (exists_elim (C. b. (nearly_attained em K E complete (F n) C b)) ((fst d) n))))))
+    h) ;
+
+End ;

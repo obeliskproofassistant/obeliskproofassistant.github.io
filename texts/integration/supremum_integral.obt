@@ -10,50 +10,350 @@
 #
 # Premises: excluded middle, the supremum law, countable choice for sequences of functions, and unique choice: on X for the function, on the natural numbers for
 # the sequence of its integrals.
+#
+# Letters as in base.obt: K is an ordered field, X a type of points, L the class of the simple functions on X, and I f the integral of f.
+# In the examples K = X = R, L are the Lipschitz functions that are 0 outside of a bounded interval, I is the usual integral, and tent(x) =
+# max(0, 1 - |x|), with the integral 1.
 use "../common/choice_on_set.obt";
 use "monotone_convergence.obt";
-abbrevFm LeastBound (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (s : (rel (ring K))) :=
-  (Both (Forall (n : Nat) -> (fle K (u n) s)) (Forall (c : (rel (ring K))) -> (Forall (h : (Forall (n : Nat) -> (fle K (u n) c))) -> (fle K s c)))) ;
-abbrevTerm runMax (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (n : Nat) : (rel (ring K)) :=
-  (nat_rec (n. (rel (ring K))) (u 0) (m. r. (fmax K r (u (succ m)))) n) ;
-Schema runmax_grows (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (n : Nat) : (fle K (runMax K u n) (runMax K u (succ n))) :=
-  (fle_max_left K (runMax K u n) (u (succ n))) ;
-Schema runmax_above (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (n : Nat) : (fle K (u n) (runMax K u n)) :=
-  (nat_rec (n. (fle K (u n) (runMax K u n))) (fle_refl K (u 0)) (n. r. (fle_max_right K (runMax K u n) (u (succ n)))) n) ;
-Schema runmax_least (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (c : (rel (ring K))) (h : (Forall (n : Nat) -> (fle K (u n) c))) (n : Nat) : (fle K (runMax K u n) c) :=
-  (nat_rec (n. (fle K (runMax K u n) c)) (h 0) (n. r. (fmax_le K (nat_rec (n. (rel (ring K))) (u 0) (m. r. (fmax K r (u (succ m)))) n) (u (succ n)) c r (h (succ n)))) n) ;
-Schema runmax_limit_least (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (s : (rel (ring K))) (t : (TendsTo K (fn (n : Nat) => (runMax K u n)) s)) (b : (Forall (n : Nat) -> (fle K (runMax K u n) s))) : (LeastBound K u s) :=
-  (both (Forall (n : Nat) -> (fle K (u n) s)) (Forall (c : (rel (ring K))) -> (Forall (h : (Forall (n : Nat) -> (fle K (u n) c))) -> (fle K s c))) (fn (n : Nat) => (fle_trans K (u n) (runMax K u n) s (runmax_above K u n) (b n))) (fn (c : (rel (ring K))) => (fn (h : (Forall (n : Nat) -> (fle K (u n) c))) => (tends_le K (fn (n : Nat) => (runMax K u n)) (fn (n : Nat) => c) s c t (tends_constant K c) (fn (n : Nat) => (runmax_least K u c h n)))))) ;
-Schema least_bound_unique (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (s : (rel (ring K))) (t : (rel (ring K))) (a : (LeastBound K u s)) (b : (LeastBound K u t)) : (Id (rel (ring K)) s t) :=
-  (fle_antisym K s t (((snd a) t) (fst b)) (((snd b) s) (fst a))) ;
-Schema least_bound_exists (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (u : (Pi (n : Nat) -> (rel (ring K)))) (c : (rel (ring K))) (h : (Forall (n : Nat) -> (fle K (u n) c))) : (Exists (s : (rel (ring K))) * (Both (LeastBound K u s) (TendsTo K (fn (n : Nat) => (runMax K u n)) s))) :=
-  (exists_elim (s. t. (exists_intro (s. (Both (LeastBound K u s) (TendsTo K (fn (n : Nat) => (runMax K u n)) s))) s (both (LeastBound K u s) (TendsTo K (fn (n : Nat) => (runMax K u n)) s) (runmax_limit_least K u s (fst t) (fst (snd t))) (fst t)))) (growing_limit em K complete (fn (n : Nat) => (runMax K u n)) (fn (n : Nat) => (runmax_grows K u n)) c (fn (n : Nat) => (runmax_least K u c h n)))) ;
-Schema runmax_tends (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (u : (Pi (n : Nat) -> (rel (ring K)))) (s : (rel (ring K))) (h : (LeastBound K u s)) : (TendsTo K (fn (n : Nat) => (runMax K u n)) s) :=
-  (exists_elim (t. a. (transport (rel (ring K)) (z. (TendsTo K (fn (n : Nat) => (runMax K u n)) z)) t s (least_bound_unique K u t s (fst a) h) (snd a))) (least_bound_exists em K complete u s (fst h))) ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# s is the least upper bound of the numbers u(n): u(n) <= s for all n, and s <= c for each other upper bound c.
+# Example: u(n) = n/(n + 1) and s = 1.
+# Counterexample: the same u with s = 2, which is an upper bound but not the least.
+abbrevFm LeastBound (u : (Pi (n : Nat) -> Scalar)) (s : Scalar) :=
+  Both (Forall (n : Nat) -> u n <= s) (Forall (c : Scalar) (h : (Forall (n : Nat) -> u n <= c)) -> s <= c) ;
+
+# The largest of the numbers u(0), ..., u(n).
+# Example: u = 1, 3, 2, ...: 1, 3, 3 for n = 0, 1, 2.
+abbrevTerm runMax (u : (Pi (n : Nat) -> Scalar)) (n : Nat) : Scalar :=
+  nat_rec (n. Scalar) (u zero) (m. r. max r (u (succ m))) n ;
+Schema runmax_grows (u : (Pi (n : Nat) -> Scalar)) (n : Nat) : runMax K u n <= runMax K u (succ n) :=
+  fle_max_left K (runMax K u n) (u (succ n)) ;
+Schema runmax_above (u : (Pi (n : Nat) -> Scalar)) (n : Nat) : u n <= runMax K u n :=
+  (nat_rec (n. u n <= runMax K u n) (fle_refl K (u zero))
+    (n. r. fle_max_right K (runMax K u n) (u (succ n)))
+    n) ;
+Schema runmax_least (u : (Pi (n : Nat) -> Scalar)) (c : Scalar) (h : (Forall (n : Nat) -> u n <= c)) (n : Nat)
+    : runMax K u n <= c :=
+  (nat_rec (n. runMax K u n <= c) (h zero)
+    (n. r. fmax_le K (nat_rec (n. Scalar) (u zero) (m. r. max r (u (succ m))) n) (u (succ n)) c r (h (succ n)))
+    n) ;
+Schema runmax_limit_least (u : (Pi (n : Nat) -> Scalar)) (s : Scalar)
+    (t : TendsTo K (fn (n : Nat) => runMax K u n) s) (b : (Forall (n : Nat) -> runMax K u n <= s))
+    : LeastBound K u s :=
+  (both (Forall (n : Nat) -> u n <= s)
+    (Forall (c : Scalar) (h : (Forall (n : Nat) -> u n <= c)) -> s <= c)
+    (fn (n : Nat) => fle_trans K (u n) (runMax K u n) s (runmax_above K u n) (b n))
+    (fn (c : Scalar) (h : (Forall (n : Nat) -> u n <= c)) =>
+      (tends_le K (fn (n : Nat) => runMax K u n) (fn (n : Nat) => c) s c t (tends_constant K c)
+        (fn (n : Nat) => runmax_least K u c h n)))) ;
+Schema least_bound_unique (u : (Pi (n : Nat) -> Scalar)) (s t : Scalar) (a : LeastBound K u s)
+    (b : LeastBound K u t) : s = t := fle_antisym K s t (((snd a) t) (fst b)) (((snd b) s) (fst a)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema least_bound_exists (complete : SupremumLaw K) (u : (Pi (n : Nat) -> Scalar)) (c : Scalar)
+    (h : (Forall (n : Nat) -> u n <= c))
+    : (Exists (s : Scalar) * Both (LeastBound K u s) (TendsTo K (fn (n : Nat) => runMax K u n) s)) :=
+  (exists_elim
+    (s. t. (exists_intro
+        (s. Both (LeastBound K u s) (TendsTo K (fn (n : Nat) => runMax K u n) s))
+        s
+        (both (LeastBound K u s)
+          (TendsTo K (fn (n : Nat) => runMax K u n) s)
+          (runmax_limit_least K u s (fst t) (fst (snd t)))
+          (fst t))))
+    (growing_limit em K complete (fn (n : Nat) => runMax K u n) (fn (n : Nat) => runmax_grows K u n) c
+      (fn (n : Nat) => runmax_least K u c h n))) ;
+Schema runmax_tends (complete : SupremumLaw K) (u : (Pi (n : Nat) -> Scalar)) (s : Scalar) (h : LeastBound K u s)
+    : TendsTo K (fn (n : Nat) => runMax K u n) s :=
+  (exists_elim
+    (t. a. (transport Scalar
+        (z. TendsTo K (fn (n : Nat) => runMax K u n) z)
+        t
+        s
+        (least_bound_unique K u t s (fst a) h)
+        (snd a)))
+    (least_bound_exists em K complete u s (fst h))) ;
 
 # ---- integrals ----
-Schema integrals_exist (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (w : (IsSimpleIntegral K X L I)) (un : (UniqueChoice Nat (rel (ring K)))) (F : (Pi (n : Nat) -> (NumFun K X))) (h : (Forall (n : Nat) -> (IsIntegrable K X L I (F n)))) : (Exists (J : (Pi (n : Nat) -> (rel (ring K)))) * (Forall (n : Nat) -> (IntegralIs K X L I (F n) (J n)))) :=
-  ((un (fn (n : Nat) => (fn (J : (rel (ring K))) => (IntegralIs K X L I (F n) J)))) (fn (n : Nat) => (exists_elim (J. j. (exists_intro (y. (Both (((fn (n : Nat) => (fn (J : (rel (ring K))) => (IntegralIs K X L I (F n) J))) n) y) (Forall (z : (rel (ring K))) -> (Forall (k : (((fn (n : Nat) => (fn (J : (rel (ring K))) => (IntegralIs K X L I (F n) J))) n) z)) -> (Id (rel (ring K)) z y))))) J (both (((fn (n : Nat) => (fn (J : (rel (ring K))) => (IntegralIs K X L I (F n) J))) n) J) (Forall (z : (rel (ring K))) -> (Forall (k : (((fn (n : Nat) => (fn (J : (rel (ring K))) => (IntegralIs K X L I (F n) J))) n) z)) -> (Id (rel (ring K)) z J))) j (fn (H : (rel (ring K))) => (fn (h : (((fn (n : Nat) => (fn (J : (rel (ring K))) => (IntegralIs K X L I (F n) J))) n) H)) => (integral_determined em K complete X L I w (F n) H J h j)))))) (h n)))) ;
-Schema runmax_integrable (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (w : (IsSimpleIntegral K X L I)) (F : (Pi (n : Nat) -> (NumFun K X))) (J : (Pi (n : Nat) -> (rel (ring K)))) (j : (Forall (n : Nat) -> (IntegralIs K X L I (F n) (J n)))) (n : Nat) : (IsIntegrable K X L I (fn (x : X) => (runMax K (fn (n : Nat) => ((F n) x)) n))) :=
-  (nat_rec (n. (IsIntegrable K X L I (fn (x : X) => (runMax K (fn (n : Nat) => ((F n) x)) n)))) (exists_intro (J. (IntegralIs K X L I (fn (x : X) => (runMax K (fn (n : Nat) => ((F n) x)) 0)) J)) (J 0) (integral_is_same em K complete X L I w (F 0) (J 0) (j 0) (fn (x : X) => (runMax K (fn (n : Nat) => ((F n) x)) 0)) (fn (x : X) => (refl ((F 0) x))))) (n. r. (exists_elim (M. m. (integral_is_max em K complete X L I w (fn (x : X) => (runMax K (fn (n : Nat) => ((F n) x)) n)) M m (F (succ n)) (J (succ n)) (j (succ n)))) r)) n) ;
-Schema supremum_integral (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (w : (IsSimpleIntegral K X L I)) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X)))) (un : (UniqueChoice Nat (rel (ring K)))) (F : (Pi (n : Nat) -> (NumFun K X))) (J : (Pi (n : Nat) -> (rel (ring K)))) (j : (Forall (n : Nat) -> (IntegralIs K X L I (F n) (J n)))) (T : (Pi (x : X) -> prop)) (null : (IsNull K X L I T)) (s : (NumFun K X)) (lb : (Forall (x : X) -> (Forall (t : (Not (T x))) -> (LeastBound K (fn (n : Nat) => ((F n) x)) (s x))))) (g : (NumFun K X)) (H : (rel (ring K))) (h : (IntegralIs K X L I g H)) (gb : (Forall (x : X) -> (Forall (t : (Not (T x))) -> (Forall (n : Nat) -> (fle K ((F n) x) (g x)))))) : (Exists (U : (rel (ring K))) * (Both (IntegralIs K X L I s U) (Both (Forall (n : Nat) -> (fle K (J n) U)) (fle K U H)))) :=
-  (exists_elim (M. m. ((fn (b : (Forall (n : Nat) -> (fle K (M n) H))) => (exists_elim (U. u. (exists_intro (U. (Both (IntegralIs K X L I s U) (Both (Forall (n : Nat) -> (fle K (J n) U)) (fle K U H)))) U (both (IntegralIs K X L I s U) (Both (Forall (n : Nat) -> (fle K (J n) U)) (fle K U H)) (snd u) (both (Forall (n : Nat) -> (fle K (J n) U)) (fle K U H) (fn (n : Nat) => (integral_is_monotone_outside em K complete X L I w T null (F n) (J n) (j n) s U (snd u) (fn (x : X) => (fn (t : (Not (T x))) => ((fst ((lb x) t)) n))))) (integral_is_monotone_outside em K complete X L I w T null s U (snd u) g H h (fn (x : X) => (fn (t : (Not (T x))) => (((snd ((lb x) t)) (g x)) ((gb x) t))))))))) (monotone_convergence em K complete X L I w cc (fn (n : Nat) => (fn (x : X) => (runMax K (fn (n : Nat) => ((F n) x)) n))) M m H b T null (fn (x : X) => (fn (t : (Not (T x))) => (fn (n : Nat) => (runmax_grows K (fn (n : Nat) => ((F n) x)) n)))) s (fn (x : X) => (fn (t : (Not (T x))) => (runmax_tends em K complete (fn (n : Nat) => ((F n) x)) (s x) ((lb x) t))))))) (fn (n : Nat) => (integral_is_monotone_outside em K complete X L I w T null ((fn (n : Nat) => (fn (x : X) => (runMax K (fn (n : Nat) => ((F n) x)) n))) n) (M n) (m n) g H h (fn (x : X) => (fn (t : (Not (T x))) => (runmax_least K (fn (n : Nat) => ((F n) x)) (g x) ((gb x) t) n))))))) (integrals_exist em K complete X L I w un (fn (n : Nat) => (fn (x : X) => (runMax K (fn (n : Nat) => ((F n) x)) n))) (fn (n : Nat) => (runmax_integrable em K complete X L I w F J j n)))) ;
+Schema integrals_exist (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (un : UniqueChoice Nat Scalar)
+    (F : (Pi (n : Nat) -> NumFun K X)) (h : (Forall (n : Nat) -> IsIntegrable K X L I (F n)))
+    : (Exists (J : (Pi (n : Nat) -> Scalar)) * (Forall (n : Nat) -> IntegralIs K X L I (F n) (J n))) :=
+  ((un (fn (n : Nat) (J : Scalar) => IntegralIs K X L I (F n) J))
+    (fn (n : Nat) =>
+      (exists_elim
+        (J. j. (exists_intro
+            (y. (Both
+                (((fn (n : Nat) (J : Scalar) => IntegralIs K X L I (F n) J) n) y)
+                (Forall (z : Scalar) (k : ((fn (n : Nat) (J : Scalar) => IntegralIs K X L I (F n) J) n) z) ->
+                  z = y)))
+            J
+            (both
+              (((fn (n : Nat) (J : Scalar) => IntegralIs K X L I (F n) J) n) J)
+              (Forall (z : Scalar) (k : ((fn (n : Nat) (J : Scalar) => IntegralIs K X L I (F n) J) n) z) ->
+                z = J)
+              j
+              (fn (H : Scalar) (h : ((fn (n : Nat) (J : Scalar) => IntegralIs K X L I (F n) J) n) H) =>
+                integral_determined em K complete X L I w (F n) H J h j))))
+        (h n)))) ;
+Schema runmax_integrable (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (F : (Pi (n : Nat) -> NumFun K X))
+    (J : (Pi (n : Nat) -> Scalar)) (j : (Forall (n : Nat) -> IntegralIs K X L I (F n) (J n))) (n : Nat)
+    : IsIntegrable K X L I (fn (x : X) => runMax K (fn (n : Nat) => (F n) x) n) :=
+  (nat_rec
+    (n. IsIntegrable K X L I (fn (x : X) => runMax K (fn (n : Nat) => (F n) x) n))
+    (exists_intro
+      (J. IntegralIs K X L I (fn (x : X) => runMax K (fn (n : Nat) => (F n) x) zero) J)
+      (J zero)
+      (integral_is_same em K complete X L I w (F zero) (J zero) (j zero)
+        (fn (x : X) => runMax K (fn (n : Nat) => (F n) x) zero)
+        (fn (x : X) => refl ((F zero) x))))
+    (n. r. (exists_elim
+        (M. m. (integral_is_max em K complete X L I w
+            (fn (x : X) => runMax K (fn (n : Nat) => (F n) x) n)
+            M
+            m
+            (F (succ n))
+            (J (succ n))
+            (j (succ n))))
+        r))
+    n) ;
+Schema supremum_integral (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar)
+    (F : (Pi (n : Nat) -> NumFun K X)) (J : (Pi (n : Nat) -> Scalar))
+    (j : (Forall (n : Nat) -> IntegralIs K X L I (F n) (J n))) (T : (Pi (x : X) -> prop)) (null : IsNull K X L I T)
+    (s : NumFun K X) (lb : (Forall (x : X) (t : Not (T x)) -> LeastBound K (fn (n : Nat) => (F n) x) (s x)))
+    (g : NumFun K X) (H : Scalar) (h : IntegralIs K X L I g H)
+    (gb : (Forall (x : X) (t : Not (T x)) (n : Nat) -> (F n) x <= g x))
+    : (Exists (U : Scalar) * Both (IntegralIs K X L I s U) (Both (Forall (n : Nat) -> J n <= U) (U <= H))) :=
+  (exists_elim
+    (M. m.
+       ((fn (b : (Forall (n : Nat) -> M n <= H)) =>
+           exists_elim
+             (U. u.
+                exists_intro (U. Both (IntegralIs K X L I s U) (Both (Forall (n : Nat) -> J n <= U) (U <= H))) U
+                  (both (IntegralIs K X L I s U) (Both (Forall (n : Nat) -> J n <= U) (U <= H)) (snd u)
+                     (both (Forall (n : Nat) -> J n <= U) (U <= H)
+                        (fn (n : Nat) =>
+                           integral_is_monotone_outside em K complete X L I w T null (F n) (J n) (j n) s U (snd u)
+                             (fn (x : X) (t : Not (T x)) => (fst ((lb x) t)) n))
+                        (integral_is_monotone_outside em K complete X L I w T null s U (snd u) g H h
+                           (fn (x : X) (t : Not (T x)) => ((snd ((lb x) t)) (g x)) ((gb x) t))))))
+             (monotone_convergence em K complete X L I w cc
+                (fn (n : Nat) (x : X) => runMax K (fn (n : Nat) => (F n) x) n) M m H b T null
+                (fn (x : X) (t : Not (T x)) (n : Nat) => runmax_grows K (fn (n : Nat) => (F n) x) n) s
+                (fn (x : X) (t : Not (T x)) =>
+                   runmax_tends em K complete (fn (n : Nat) => (F n) x) (s x) ((lb x) t))))
+        (fn (n : Nat) =>
+          (integral_is_monotone_outside em K complete X L I w T null
+            ((fn (n : Nat) (x : X) => runMax K (fn (n : Nat) => (F n) x) n) n)
+            (M n)
+            (m n)
+            g
+            H
+            h
+            (fn (x : X) (t : Not (T x)) => runmax_least K (fn (n : Nat) => (F n) x) (g x) ((gb x) t) n)))))
+    (integrals_exist em K complete X L I w un
+      (fn (n : Nat) (x : X) => runMax K (fn (n : Nat) => (F n) x) n)
+      (fn (n : Nat) => runmax_integrable em K complete X L I w F J j n))) ;
 
 # ---- the functions ----
-Schema supremum_function (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0)) (uc : (UniqueChoice X (rel (ring K)))) (F : (Pi (n : Nat) -> (NumFun K X))) (T : (Pi (x : X) -> prop)) (g : (NumFun K X)) (gb : (Forall (x : X) -> (Forall (t : (Not (T x))) -> (Forall (n : Nat) -> (fle K ((F n) x) (g x)))))) : (Exists (s : (NumFun K X)) * (Forall (x : X) -> (Forall (t : (Not (T x))) -> (LeastBound K (fn (n : Nat) => ((F n) x)) (s x))))) :=
-  (choice_on_set em X (rel (ring K)) uc (x. (Not (T x))) (x. y. (LeastBound K (fn (n : Nat) => ((F n) x)) y)) (rzero (ring K)) (x. t. (exists_elim (s. a. (one_related X (rel (ring K)) (x. y. (LeastBound K (fn (n : Nat) => ((F n) x)) y)) x s (fst a) (z. k. (least_bound_unique K (fn (n : Nat) => ((F n) x)) z s k (fst a))))) (least_bound_exists em K complete (fn (n : Nat) => ((F n) x)) (g x) ((gb x) t))))) ;
+Schema supremum_function (complete : SupremumLaw K) (X : Large) (uc : UniqueChoice X Scalar)
+    (F : (Pi (n : Nat) -> NumFun K X)) (T : (Pi (x : X) -> prop)) (g : NumFun K X)
+    (gb : (Forall (x : X) (t : Not (T x)) (n : Nat) -> (F n) x <= g x))
+    : (Exists (s : NumFun K X) * (Forall (x : X) (t : Not (T x)) -> LeastBound K (fn (n : Nat) => (F n) x) (s x))) :=
+  (choice_on_set em X Scalar uc (x. Not (T x))
+    (x. y. LeastBound K (fn (n : Nat) => (F n) x) y)
+    0
+    (x. t. (exists_elim
+        (s. a. (one_related X Scalar
+            (x. y. LeastBound K (fn (n : Nat) => (F n) x) y)
+            x
+            s
+            (fst a)
+            (z. k. least_bound_unique K (fn (n : Nat) => (F n) x) z s k (fst a))))
+        (least_bound_exists em K complete (fn (n : Nat) => (F n) x) (g x) ((gb x) t))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
 # countable choice for functions from that for sequences of functions
-Schema function_choice (K : OrderedField) (X : (LargeType 0)) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X)))) (R : (Pi (n : Nat) -> (Pi (t : (NumFun K X)) -> prop))) (h : (Forall (n : Nat) -> (Exists (t : (NumFun K X)) * ((R n) t)))) : (Exists (u : (Pi (n : Nat) -> (NumFun K X))) * (Forall (n : Nat) -> ((R n) (u n)))) :=
-  (exists_elim (v. a. (exists_intro (u. (Forall (n : Nat) -> ((R n) (u n)))) (fn (n : Nat) => ((v n) 0)) a)) ((cc (fn (n : Nat) => (fn (s : (Pi (n : Nat) -> (NumFun K X))) => ((R n) (s 0))))) (fn (n : Nat) => (exists_elim (t. a. (exists_intro (x. (((fn (n : Nat) => (fn (s : (Pi (n : Nat) -> (NumFun K X))) => ((R n) (s 0)))) n) x)) (fn (n : Nat) => t) a)) (h n))))) ;
-abbrevFm TailSupremum (K : OrderedField) (X : (LargeType 0)) (F : (Pi (n : Nat) -> (NumFun K X))) (T : (Pi (x : X) -> prop)) (n : Nat) (t : (NumFun K X)) :=
-  (Forall (x : X) -> (Forall (h : (Not (T x))) -> (LeastBound K (fn (k : Nat) => ((F (nadd n k)) x)) (t x)))) ;
-abbrevFm TailIntegral (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (J : (Pi (n : Nat) -> (rel (ring K)))) (H : (rel (ring K))) (n : Nat) (t : (NumFun K X)) (U : (rel (ring K))) :=
-  (Both (IntegralIs K X L I t U) (Both (fle K (J n) U) (fle K U H))) ;
-Schema tail_suprema (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (w : (IsSimpleIntegral K X L I)) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X)))) (un : (UniqueChoice Nat (rel (ring K)))) (uc : (UniqueChoice X (rel (ring K)))) (F : (Pi (n : Nat) -> (NumFun K X))) (J : (Pi (n : Nat) -> (rel (ring K)))) (j : (Forall (n : Nat) -> (IntegralIs K X L I (F n) (J n)))) (T : (Pi (x : X) -> prop)) (null : (IsNull K X L I T)) (g : (NumFun K X)) (H : (rel (ring K))) (h : (IntegralIs K X L I g H)) (gb : (Forall (x : X) -> (Forall (t : (Not (T x))) -> (Forall (n : Nat) -> (fle K ((F n) x) (g x)))))) : (Exists (t : (Pi (n : Nat) -> (NumFun K X))) * (Exists (U : (Pi (n : Nat) -> (rel (ring K)))) * (Forall (n : Nat) -> (Both (TailSupremum K X F T n (t n)) (TailIntegral K X L I J H n (t n) (U n)))))) :=
-  (exists_elim (t. a. (exists_elim (U. u. (exists_intro (t. (Exists (U : (Pi (n : Nat) -> (rel (ring K)))) * (Forall (n : Nat) -> (Both (TailSupremum K X F T n (t n)) (TailIntegral K X L I J H n (t n) (U n)))))) t (exists_intro (U. (Forall (n : Nat) -> (Both (TailSupremum K X F T n (t n)) (TailIntegral K X L I J H n (t n) (U n))))) U (fn (n : Nat) => (both (TailSupremum K X F T n (t n)) (TailIntegral K X L I J H n (t n) (U n)) (fst (a n)) (u n)))))) ((un (fn (n : Nat) => (fn (U : (rel (ring K))) => (TailIntegral K X L I J H n (t n) U)))) (fn (n : Nat) => (exists_elim (U. u. (exists_intro (y. (Both (((fn (n : Nat) => (fn (U : (rel (ring K))) => (TailIntegral K X L I J H n (t n) U))) n) y) (Forall (z : (rel (ring K))) -> (Forall (k : (((fn (n : Nat) => (fn (U : (rel (ring K))) => (TailIntegral K X L I J H n (t n) U))) n) z)) -> (Id (rel (ring K)) z y))))) U (both (((fn (n : Nat) => (fn (U : (rel (ring K))) => (TailIntegral K X L I J H n (t n) U))) n) U) (Forall (z : (rel (ring K))) -> (Forall (k : (((fn (n : Nat) => (fn (U : (rel (ring K))) => (TailIntegral K X L I J H n (t n) U))) n) z)) -> (Id (rel (ring K)) z U))) u (fn (V : (rel (ring K))) => (fn (v : (((fn (n : Nat) => (fn (U : (rel (ring K))) => (TailIntegral K X L I J H n (t n) U))) n) V)) => (integral_determined em K complete X L I w (t n) V U (fst v) (fst u))))))) (snd (a n))))))) (function_choice K X cc (fn (n : Nat) => (fn (t : (NumFun K X)) => (Both (TailSupremum K X F T n t) (Exists (U : (rel (ring K))) * (TailIntegral K X L I J H n t U))))) (fn (n : Nat) => (exists_elim (t. a. (exists_intro (t. (((fn (n : Nat) => (fn (t : (NumFun K X)) => (Both (TailSupremum K X F T n t) (Exists (U : (rel (ring K))) * (TailIntegral K X L I J H n t U))))) n) t)) t (both (TailSupremum K X F T n t) (Exists (U : (rel (ring K))) * (TailIntegral K X L I J H n t U)) a (exists_elim (U. u. (exists_intro (U. (TailIntegral K X L I J H n t U)) U (both (IntegralIs K X L I t U) (Both (fle K (J n) U) (fle K U H)) (fst u) (both (fle K (J n) U) (fle K U H) ((fst (snd u)) 0) (snd (snd u)))))) (supremum_integral em K complete X L I w cc un (fn (k : Nat) => (F (nadd n k))) (fn (k : Nat) => (J (nadd n k))) (fn (k : Nat) => (j (nadd n k))) T null t a g H h (fn (x : X) => (fn (p : (Not (T x))) => (fn (k : Nat) => (((gb x) p) (nadd n k)))))))))) (supremum_function em K complete X uc (fn (k : Nat) => (F (nadd n k))) T g (fn (x : X) => (fn (p : (Not (T x))) => (fn (k : Nat) => (((gb x) p) (nadd n k)))))))))) ;
+Schema function_choice (X : Large) (cc : CountableChoice (Pi (n : Nat) -> NumFun K X))
+    (R : (Pi (n : Nat) (t : NumFun K X) -> prop)) (h : (Forall (n : Nat) -> (Exists (t : NumFun K X) * (R n) t)))
+    : (Exists (u : (Pi (n : Nat) -> NumFun K X)) * (Forall (n : Nat) -> (R n) (u n))) :=
+  (exists_elim
+    (v. a. exists_intro (u. (Forall (n : Nat) -> (R n) (u n))) (fn (n : Nat) => (v n) zero) a)
+    ((cc (fn (n : Nat) (s : (Pi (n : Nat) -> NumFun K X)) => (R n) (s zero)))
+      (fn (n : Nat) =>
+        (exists_elim
+          (t. a. (exists_intro
+              (x. ((fn (n : Nat) (s : (Pi (n : Nat) -> NumFun K X)) => (R n) (s zero)) n) x)
+              (fn (n : Nat) => t)
+              a))
+          (h n))))) ;
+
+# At each point x outside of the set T, t(x) is the least upper bound of the F(k)(x) with k >= n. Here F is a sequence of functions on X, and t a
+# function on X.
+# Example: F(k)(x) = |x|/(k + 1), T empty and t(x) = |x|/(n + 1).
+# Counterexample: the same F and T with n = 1 and t(x) = |x|, which is the least upper bound for k >= 0.
+abbrevFm TailSupremum (X : Large) (F : (Pi (n : Nat) -> NumFun K X)) (T : (Pi (x : X) -> prop)) (n : Nat)
+    (t : NumFun K X) :=
+  (Forall (x : X) (h : Not (T x)) -> LeastBound K (fn (k : Nat) => (F (nadd n k)) x) (t x)) ;
+
+# The function t on X has the integral U, and J(n) <= U <= H. Here J is a sequence of numbers and H a number.
+# Example: t = tent, U = 1, J(n) = n/(n + 1) and H = 2, for each n.
+# Counterexample: the same with H = 1/2.
+abbrevFm TailIntegral (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar))
+    (J : (Pi (n : Nat) -> Scalar)) (H : Scalar) (n : Nat) (t : NumFun K X) (U : Scalar) :=
+  Both (IntegralIs K X L I t U) (Both (J n <= U) (U <= H)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema tail_suprema (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop))
+    (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I)
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice X Scalar)
+    (F : (Pi (n : Nat) -> NumFun K X)) (J : (Pi (n : Nat) -> Scalar))
+    (j : (Forall (n : Nat) -> IntegralIs K X L I (F n) (J n))) (T : (Pi (x : X) -> prop)) (null : IsNull K X L I T)
+    (g : NumFun K X) (H : Scalar) (h : IntegralIs K X L I g H)
+    (gb : (Forall (x : X) (t : Not (T x)) (n : Nat) -> (F n) x <= g x))
+    :
+      (Exists (t : (Pi (n : Nat) -> NumFun K X)) (U : (Pi (n : Nat) -> Scalar)) *
+         (Forall (n : Nat) -> Both (TailSupremum K X F T n (t n)) (TailIntegral K X L I J H n (t n) (U n)))) :=
+  (exists_elim
+    (t. a. (exists_elim
+        (U. u. (exists_intro
+            (t. (Exists (U : (Pi (n : Nat) -> Scalar)) *
+                (Forall (n : Nat) ->
+                  Both (TailSupremum K X F T n (t n)) (TailIntegral K X L I J H n (t n) (U n)))))
+            t
+            (exists_intro
+              (U. (Forall (n : Nat) ->
+                  Both (TailSupremum K X F T n (t n)) (TailIntegral K X L I J H n (t n) (U n))))
+              U
+              (fn (n : Nat) =>
+                (both (TailSupremum K X F T n (t n))
+                  (TailIntegral K X L I J H n (t n) (U n))
+                  (fst (a n))
+                  (u n))))))
+        ((un (fn (n : Nat) (U : Scalar) => TailIntegral K X L I J H n (t n) U))
+          (fn (n : Nat) =>
+            (exists_elim
+              (U. u. (exists_intro
+                  (y. (Both
+                      (((fn (n : Nat) (U : Scalar) => TailIntegral K X L I J H n (t n) U) n) y)
+                      (Forall (z : Scalar) (k : ((fn (n : Nat) (U : Scalar) => TailIntegral K X L I J H n (t n) U) n) z) ->
+                        z = y)))
+                  U
+                  (both
+                    (((fn (n : Nat) (U : Scalar) => TailIntegral K X L I J H n (t n) U) n) U)
+                    (Forall (z : Scalar) (k : ((fn (n : Nat) (U : Scalar) => TailIntegral K X L I J H n (t n) U) n) z) ->
+                      z = U)
+                    u
+                    (fn (V : Scalar) (v : ((fn (n : Nat) (U : Scalar) => TailIntegral K X L I J H n (t n) U) n) V) =>
+                      integral_determined em K complete X L I w (t n) V U (fst v) (fst u)))))
+              (snd (a n)))))))
+    (function_choice K X cc
+      (fn (n : Nat) (t : NumFun K X) =>
+        Both (TailSupremum K X F T n t) (Exists (U : Scalar) * TailIntegral K X L I J H n t U))
+      (fn (n : Nat) =>
+        (exists_elim
+          (t. a. (exists_intro
+              (t. (((fn (n : Nat) (t : NumFun K X) => Both (TailSupremum K X F T n t) (Exists (U : Scalar) * TailIntegral K X L I J H n t U))
+                   n)
+                  t))
+              t
+              (both (TailSupremum K X F T n t)
+                (Exists (U : Scalar) * TailIntegral K X L I J H n t U)
+                a
+                (exists_elim
+                  (U. u. (exists_intro (U. TailIntegral K X L I J H n t U) U
+                      (both (IntegralIs K X L I t U) (Both (J n <= U) (U <= H)) (fst u)
+                        (both (J n <= U) (U <= H) ((fst (snd u)) zero) (snd (snd u))))))
+                  (supremum_integral em K complete X L I w cc un (fn (k : Nat) => F (nadd n k))
+                    (fn (k : Nat) => J (nadd n k))
+                    (fn (k : Nat) => j (nadd n k))
+                    T
+                    null
+                    t
+                    a
+                    g
+                    H
+                    h
+                    (fn (x : X) (p : Not (T x)) (k : Nat) => ((gb x) p) (nadd n k)))))))
+          (supremum_function em K complete X uc (fn (k : Nat) => F (nadd n k)) T g
+            (fn (x : X) (p : Not (T x)) (k : Nat) => ((gb x) p) (nadd n k))))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
 
 # ---- at one point ----
-Schema tails_decrease (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (t : (Pi (n : Nat) -> (rel (ring K)))) (h : (Forall (n : Nat) -> (LeastBound K (fn (k : Nat) => (u (nadd n k))) (t n)))) (n : Nat) : (fle K (t (succ n)) (t n)) :=
-  (((snd (h (succ n))) (t n)) (fn (k : Nat) => (transport Nat (z. (fle K (u z) (t n))) (succ (nadd n k)) (nadd (succ n) k) (eq_sym Nat (nadd (succ n) k) (succ (nadd n k)) (nadd_succ_left n k)) ((fst (h n)) (succ k))))) ;
-Schema tails_tend (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) (t : (Pi (n : Nat) -> (rel (ring K)))) (h : (Forall (n : Nat) -> (LeastBound K (fn (k : Nat) => (u (nadd n k))) (t n)))) (a : (rel (ring K))) (l : (TendsTo K u a)) : (TendsTo K t a) :=
-  (fn (e : (rel (ring K))) => (fn (e0 : (flt K (rzero (ring K)) e)) => (exists_elim (N. i. (exists_intro (N. (Forall (k : Nat) -> (fle K (fabs K (rsub (ring K) (t (nadd N k)) a)) e))) N (fn (k : Nat) => (fabs_le K (rsub (ring K) (t (nadd N k)) a) e (le_from K (rsub (ring K) (t (nadd N k)) a) e (t (nadd N k)) (radd (ring K) a e) (((snd (h (nadd N k))) (radd (ring K) a e)) (fn (m : Nat) => (transport Nat (z. (fle K (u z) (radd (ring K) a e))) (nadd N (nadd k m)) (nadd (nadd N k) m) (eq_sym Nat (nadd (nadd N k) m) (nadd N (nadd k m)) (nadd_assoc N k m)) (le_from K (u (nadd N (nadd k m))) (radd (ring K) a e) (rsub (ring K) (u (nadd N (nadd k m))) a) e (abs_high K (rsub (ring K) (u (nadd N (nadd k m))) a) e (i (nadd k m))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a e) (rneg (ring K) (u (nadd N (nadd k m))))) (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) (radd (ring K) a e)) (radd (ring K) e (rneg (ring K) (radd (ring K) (u (nadd N (nadd k m))) (rneg (ring K) a)))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a e) (rneg (ring K) (u (nadd N (nadd k m))))) (radd (ring K) a (radd (ring K) e (rneg (ring K) (u (nadd N (nadd k m)))))) (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) (radd (ring K) a e)) (gassoc (additive (ring K)) a e (rneg (ring K) (u (nadd N (nadd k m))))) (eq_trans (rel (ring K)) (radd (ring K) a (radd (ring K) e (rneg (ring K) (u (nadd N (nadd k m)))))) (radd (ring K) a (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) e)) (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) (radd (ring K) a e)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) a z)) (radd (ring K) e (rneg (ring K) (u (nadd N (nadd k m))))) (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) e) (gcomm (additive (ring K)) e (rneg (ring K) (u (nadd N (nadd k m)))))) (group_left_comm (additive (ring K)) a (rneg (ring K) (u (nadd N (nadd k m)))) e))) (eq_sym (rel (ring K)) (radd (ring K) e (rneg (ring K) (radd (ring K) (u (nadd N (nadd k m))) (rneg (ring K) a)))) (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) (radd (ring K) a e)) (eq_trans (rel (ring K)) (radd (ring K) e (rneg (ring K) (radd (ring K) (u (nadd N (nadd k m))) (rneg (ring K) a)))) (radd (ring K) e (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) a)) (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) (radd (ring K) a e)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) e z)) (rneg (ring K) (radd (ring K) (u (nadd N (nadd k m))) (rneg (ring K) a))) (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) a) (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) (u (nadd N (nadd k m))) (rneg (ring K) a))) (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) (rneg (ring K) (rneg (ring K) a))) (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) a) (group_neg_add (additive (ring K)) (u (nadd N (nadd k m))) (rneg (ring K) a)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) z)) (rneg (ring K) (rneg (ring K) a)) a (group_neg_neg (additive (ring K)) a)))) (eq_trans (rel (ring K)) (radd (ring K) e (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) a)) (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) (radd (ring K) e a)) (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) (radd (ring K) a e)) (group_left_comm (additive (ring K)) e (rneg (ring K) (u (nadd N (nadd k m)))) a) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rneg (ring K) (u (nadd N (nadd k m)))) z)) (radd (ring K) e a) (radd (ring K) a e) (gcomm (additive (ring K)) e a)))))))))) (eq_trans (rel (ring K)) (radd (ring K) e (rneg (ring K) (radd (ring K) (t (nadd N k)) (rneg (ring K) a)))) (radd (ring K) (rneg (ring K) (t (nadd N k))) (radd (ring K) a e)) (radd (ring K) (radd (ring K) a e) (rneg (ring K) (t (nadd N k)))) (eq_trans (rel (ring K)) (radd (ring K) e (rneg (ring K) (radd (ring K) (t (nadd N k)) (rneg (ring K) a)))) (radd (ring K) e (radd (ring K) (rneg (ring K) (t (nadd N k))) a)) (radd (ring K) (rneg (ring K) (t (nadd N k))) (radd (ring K) a e)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) e z)) (rneg (ring K) (radd (ring K) (t (nadd N k)) (rneg (ring K) a))) (radd (ring K) (rneg (ring K) (t (nadd N k))) a) (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) (t (nadd N k)) (rneg (ring K) a))) (radd (ring K) (rneg (ring K) (t (nadd N k))) (rneg (ring K) (rneg (ring K) a))) (radd (ring K) (rneg (ring K) (t (nadd N k))) a) (group_neg_add (additive (ring K)) (t (nadd N k)) (rneg (ring K) a)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rneg (ring K) (t (nadd N k))) z)) (rneg (ring K) (rneg (ring K) a)) a (group_neg_neg (additive (ring K)) a)))) (eq_trans (rel (ring K)) (radd (ring K) e (radd (ring K) (rneg (ring K) (t (nadd N k))) a)) (radd (ring K) (rneg (ring K) (t (nadd N k))) (radd (ring K) e a)) (radd (ring K) (rneg (ring K) (t (nadd N k))) (radd (ring K) a e)) (group_left_comm (additive (ring K)) e (rneg (ring K) (t (nadd N k))) a) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rneg (ring K) (t (nadd N k))) z)) (radd (ring K) e a) (radd (ring K) a e) (gcomm (additive (ring K)) e a)))) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) a e) (rneg (ring K) (t (nadd N k)))) (radd (ring K) (rneg (ring K) (t (nadd N k))) (radd (ring K) a e)) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) a e) (rneg (ring K) (t (nadd N k)))) (radd (ring K) a (radd (ring K) e (rneg (ring K) (t (nadd N k))))) (radd (ring K) (rneg (ring K) (t (nadd N k))) (radd (ring K) a e)) (gassoc (additive (ring K)) a e (rneg (ring K) (t (nadd N k)))) (eq_trans (rel (ring K)) (radd (ring K) a (radd (ring K) e (rneg (ring K) (t (nadd N k))))) (radd (ring K) a (radd (ring K) (rneg (ring K) (t (nadd N k))) e)) (radd (ring K) (rneg (ring K) (t (nadd N k))) (radd (ring K) a e)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) a z)) (radd (ring K) e (rneg (ring K) (t (nadd N k)))) (radd (ring K) (rneg (ring K) (t (nadd N k))) e) (gcomm (additive (ring K)) e (rneg (ring K) (t (nadd N k))))) (group_left_comm (additive (ring K)) a (rneg (ring K) (t (nadd N k))) e)))))) (le_from K (rneg (ring K) (rsub (ring K) (t (nadd N k)) a)) e (radd (ring K) (rneg (ring K) (rsub (ring K) (u (nadd N k)) a)) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0)) (radd (ring K) e (t (nadd N k))) (fle_add_both K (rneg (ring K) (rsub (ring K) (u (nadd N k)) a)) e ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0) (t (nadd N k)) (abs_low K (rsub (ring K) (u (nadd N k)) a) e (i k)) ((fst (h (nadd N k))) 0)) (eq_trans (rel (ring K)) (radd (ring K) e (rneg (ring K) (rneg (ring K) (radd (ring K) (t (nadd N k)) (rneg (ring K) a))))) (radd (ring K) (t (nadd N k)) (radd (ring K) (rneg (ring K) a) e)) (radd (ring K) (radd (ring K) e (t (nadd N k))) (rneg (ring K) (radd (ring K) (rneg (ring K) (radd (ring K) (u (nadd N k)) (rneg (ring K) a))) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0)))) (eq_trans (rel (ring K)) (radd (ring K) e (rneg (ring K) (rneg (ring K) (radd (ring K) (t (nadd N k)) (rneg (ring K) a))))) (radd (ring K) e (radd (ring K) (t (nadd N k)) (rneg (ring K) a))) (radd (ring K) (t (nadd N k)) (radd (ring K) (rneg (ring K) a) e)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) e z)) (rneg (ring K) (rneg (ring K) (radd (ring K) (t (nadd N k)) (rneg (ring K) a)))) (radd (ring K) (t (nadd N k)) (rneg (ring K) a)) (eq_trans (rel (ring K)) (rneg (ring K) (rneg (ring K) (radd (ring K) (t (nadd N k)) (rneg (ring K) a)))) (rneg (ring K) (radd (ring K) (rneg (ring K) (t (nadd N k))) a)) (radd (ring K) (t (nadd N k)) (rneg (ring K) a)) (eq_map (rel (ring K)) (rel (ring K)) (z. (rneg (ring K) z)) (rneg (ring K) (radd (ring K) (t (nadd N k)) (rneg (ring K) a))) (radd (ring K) (rneg (ring K) (t (nadd N k))) a) (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) (t (nadd N k)) (rneg (ring K) a))) (radd (ring K) (rneg (ring K) (t (nadd N k))) (rneg (ring K) (rneg (ring K) a))) (radd (ring K) (rneg (ring K) (t (nadd N k))) a) (group_neg_add (additive (ring K)) (t (nadd N k)) (rneg (ring K) a)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rneg (ring K) (t (nadd N k))) z)) (rneg (ring K) (rneg (ring K) a)) a (group_neg_neg (additive (ring K)) a)))) (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) (rneg (ring K) (t (nadd N k))) a)) (radd (ring K) (rneg (ring K) (rneg (ring K) (t (nadd N k)))) (rneg (ring K) a)) (radd (ring K) (t (nadd N k)) (rneg (ring K) a)) (group_neg_add (additive (ring K)) (rneg (ring K) (t (nadd N k))) a) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rneg (ring K) a))) (rneg (ring K) (rneg (ring K) (t (nadd N k)))) (t (nadd N k)) (group_neg_neg (additive (ring K)) (t (nadd N k))))))) (eq_trans (rel (ring K)) (radd (ring K) e (radd (ring K) (t (nadd N k)) (rneg (ring K) a))) (radd (ring K) (t (nadd N k)) (radd (ring K) e (rneg (ring K) a))) (radd (ring K) (t (nadd N k)) (radd (ring K) (rneg (ring K) a) e)) (group_left_comm (additive (ring K)) e (t (nadd N k)) (rneg (ring K) a)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (t (nadd N k)) z)) (radd (ring K) e (rneg (ring K) a)) (radd (ring K) (rneg (ring K) a) e) (gcomm (additive (ring K)) e (rneg (ring K) a))))) (eq_sym (rel (ring K)) (radd (ring K) (radd (ring K) e (t (nadd N k))) (rneg (ring K) (radd (ring K) (rneg (ring K) (radd (ring K) (u (nadd N k)) (rneg (ring K) a))) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0)))) (radd (ring K) (t (nadd N k)) (radd (ring K) (rneg (ring K) a) e)) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) e (t (nadd N k))) (rneg (ring K) (radd (ring K) (rneg (ring K) (radd (ring K) (u (nadd N k)) (rneg (ring K) a))) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0)))) (radd (ring K) (radd (ring K) (t (nadd N k)) e) (rneg (ring K) a)) (radd (ring K) (t (nadd N k)) (radd (ring K) (rneg (ring K) a) e)) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) e (t (nadd N k))) (rneg (ring K) (radd (ring K) (rneg (ring K) (radd (ring K) (u (nadd N k)) (rneg (ring K) a))) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0)))) (radd (ring K) (radd (ring K) (t (nadd N k)) e) (rneg (ring K) (radd (ring K) (rneg (ring K) (radd (ring K) (u (nadd N k)) (rneg (ring K) a))) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0)))) (radd (ring K) (radd (ring K) (t (nadd N k)) e) (rneg (ring K) a)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z (rneg (ring K) (radd (ring K) (rneg (ring K) (radd (ring K) (u (nadd N k)) (rneg (ring K) a))) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0))))) (radd (ring K) e (t (nadd N k))) (radd (ring K) (t (nadd N k)) e) (gcomm (additive (ring K)) e (t (nadd N k)))) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (radd (ring K) (t (nadd N k)) e) z)) (rneg (ring K) (radd (ring K) (rneg (ring K) (radd (ring K) (u (nadd N k)) (rneg (ring K) a))) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0))) (rneg (ring K) a) (eq_map (rel (ring K)) (rel (ring K)) (z. (rneg (ring K) z)) (radd (ring K) (rneg (ring K) (radd (ring K) (u (nadd N k)) (rneg (ring K) a))) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0)) a (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) (radd (ring K) (u (nadd N k)) (rneg (ring K) a))) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0)) (radd (ring K) (radd (ring K) (rneg (ring K) (u (nadd N k))) a) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0)) a (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) z ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0))) (rneg (ring K) (radd (ring K) (u (nadd N k)) (rneg (ring K) a))) (radd (ring K) (rneg (ring K) (u (nadd N k))) a) (eq_trans (rel (ring K)) (rneg (ring K) (radd (ring K) (u (nadd N k)) (rneg (ring K) a))) (radd (ring K) (rneg (ring K) (u (nadd N k))) (rneg (ring K) (rneg (ring K) a))) (radd (ring K) (rneg (ring K) (u (nadd N k))) a) (group_neg_add (additive (ring K)) (u (nadd N k)) (rneg (ring K) a)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rneg (ring K) (u (nadd N k))) z)) (rneg (ring K) (rneg (ring K) a)) a (group_neg_neg (additive (ring K)) a)))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (rneg (ring K) (u (nadd N k))) a) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0)) (radd (ring K) (rneg (ring K) (u (nadd N k))) (radd (ring K) a ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0))) a (gassoc (additive (ring K)) (rneg (ring K) (u (nadd N k))) a ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0)) (eq_trans (rel (ring K)) (radd (ring K) (rneg (ring K) (u (nadd N k))) (radd (ring K) a ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0))) (radd (ring K) (rneg (ring K) (u (nadd N k))) (radd (ring K) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0) a)) a (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (rneg (ring K) (u (nadd N k))) z)) (radd (ring K) a ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0)) (radd (ring K) ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0) a) (gcomm (additive (ring K)) a ((fn (k' : Nat) => (u (nadd (nadd N k) k'))) 0))) (group_neg_add_cancel (additive (ring K)) (u (nadd N k)) a))))))) (eq_trans (rel (ring K)) (radd (ring K) (radd (ring K) (t (nadd N k)) e) (rneg (ring K) a)) (radd (ring K) (t (nadd N k)) (radd (ring K) e (rneg (ring K) a))) (radd (ring K) (t (nadd N k)) (radd (ring K) (rneg (ring K) a) e)) (gassoc (additive (ring K)) (t (nadd N k)) e (rneg (ring K) a)) (eq_map (rel (ring K)) (rel (ring K)) (z. (radd (ring K) (t (nadd N k)) z)) (radd (ring K) e (rneg (ring K) a)) (radd (ring K) (rneg (ring K) a) e) (gcomm (additive (ring K)) e (rneg (ring K) a)))))))))))) ((l e) e0)))) ;
+Schema tails_decrease (u t : (Pi (n : Nat) -> Scalar))
+    (h : (Forall (n : Nat) -> LeastBound K (fn (k : Nat) => u (nadd n k)) (t n))) (n : Nat) : t (succ n) <= t n :=
+  (((snd (h (succ n))) (t n))
+    (fn (k : Nat) =>
+      (transport Nat (z. u z <= t n) (succ (nadd n k)) (nadd (succ n) k)
+        (eq_sym Nat (nadd (succ n) k) (succ (nadd n k)) (nadd_succ_left n k))
+        ((fst (h n)) (succ k))))) ;
+Schema tails_tend (u t : (Pi (n : Nat) -> Scalar))
+    (h : (Forall (n : Nat) -> LeastBound K (fn (k : Nat) => u (nadd n k)) (t n))) (a : Scalar) (l : TendsTo K u a)
+    : TendsTo K t a :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim
+      (N. i. (exists_intro
+          (N. (Forall (k : Nat) -> |t (nadd N k) - a| <= e))
+          N
+          (fn (k : Nat) =>
+            (fabs_le K (t (nadd N k) - a) e
+              (le_from K (t (nadd N k) - a) e (t (nadd N k)) (a + e)
+                (((snd (h (nadd N k))) (a + e))
+                  (fn (m : Nat) =>
+                    (transport Nat (z. u z <= a + e) (nadd N (nadd k m)) (nadd (nadd N k) m)
+                      (eq_sym Nat (nadd (nadd N k) m) (nadd N (nadd k m)) (nadd_assoc N k m))
+                      (le_from K (u (nadd N (nadd k m))) (a + e) (u (nadd N (nadd k m)) - a) e
+                        (abs_high K (u (nadd N (nadd k m)) - a) e (i (nadd k m)))
+                        (calc a + e + (-u (nadd N (nadd k m))) = e + (-(u (nadd N (nadd k m)) + (-a))) by algebra)))))
+                (calc e + (-(t (nadd N k) + (-a))) = a + e + (-t (nadd N k)) by algebra))
+              (le_from K (-(t (nadd N k) - a)) e
+                (-(u (nadd N k) - a) + (fn (k' : Nat) => u (nadd (nadd N k) k')) zero)
+                (e + t (nadd N k))
+                (fle_add_both K (-(u (nadd N k) - a)) e
+                  ((fn (k' : Nat) => u (nadd (nadd N k) k')) zero)
+                  (t (nadd N k))
+                  (abs_low K (u (nadd N k) - a) e (i k))
+                  ((fst (h (nadd N k))) zero))
+                (calc e + (-(-(t (nadd N k) + (-a))))
+                  = t (nadd N k) + (-a + e)  by algebra
+                  = e + t (nadd N k) + (-(-(u (nadd N k) + (-a)) + (fn (k' : Nat) => u (nadd (nadd N k) k')) zero))
+                      by sym (calc e + t (nadd N k) + (-(-(u (nadd N k) + (-a)) + (fn (k' : Nat) => u (nadd (nadd N k) k')) zero))
+                        = t (nadd N k) + e + (-a)
+                            by (calc e + t (nadd N k) + (-(-(u (nadd N k) + (-a)) + (fn (k' : Nat) => u (nadd (nadd N k) k')) zero))
+                              = t (nadd N k) + e + (-(-(u (nadd N k) + (-a)) + (fn (k' : Nat) => u (nadd (nadd N k) k')) zero))  by algebra
+                              = t (nadd N k) + e + (-a)
+                                  by (eq_map Scalar Scalar (z. -z)
+                                    (-(u (nadd N k) + (-a)) + (fn (k' : Nat) => u (nadd (nadd N k) k')) zero)
+                                    a
+                                    (calc -(u (nadd N k) + (-a)) + (fn (k' : Nat) => u (nadd (nadd N k) k')) zero
+                                      = -u (nadd N k) + ((fn (k' : Nat) => u (nadd (nadd N k) k')) zero + a)  by algebra
+                                      = a
+                                          by group_neg_add_cancel Group (u (nadd N k)) a))
+                                  at -(-(u (nadd N k) + (-a)) + (fn (k' : Nat) => u (nadd (nadd N k) k')) zero))
+                        = t (nadd N k) + (-a + e)  by algebra)))))))
+      ((l e) e0))) ;
+
+End ;

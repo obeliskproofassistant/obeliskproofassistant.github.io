@@ -1,0 +1,361 @@
+# texts/functional_analysis/smooth_multiplier.obt
+# Products of smooth functions: all derivatives of A X from those of A and X, and the multiplication by a slowly growing function A on the Schwartz space.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the multiplications used in 3.41 to 3.47, for real functions of one
+# variable.
+#
+# How to read the names (chains A and X of derivatives, A k = the derivative of order k; ev, w and p as in smooth_function_space.obt):
+#   laterChain A             the chain A', A'', ...
+#   productChain A X      the chain of the derivatives of the function A X
+#   GrowsSlowly A         each |A k t| is below C (1 + |t|)^N for some C and N, which may depend on k
+#   IsMultiplication A T  T x is the function A x
+#   IsSteady T            each seminorm p n (T x) is below C p N x for some C and N
+# Proved:
+# - primitive_continuous: a function with a slope is continuous;
+# - product_chain: productChain A X is a chain of derivatives;
+# - order_product_bound: if A grows slowly, then the bounds of A X come from those of X;
+# - multiplication_exists: for each such A the multiplication T by A maps the Schwartz space into itself; multiplication_steady: T is steady;
+# - same_function_same: two elements with the same function are equal, because the derivatives are determined by the function.
+#
+# [WHY] (A X)^(k + 1) = (A' X)^(k) + (A X')^(k). With this rule no binomial coefficients are needed.
+use "derivative_map.obt" ;
+use "curve_products.obt" ;
+use "endpoint_space.obt" ;
+use "one_seminorm.obt" ;
+use "../common/natural_successor.obt" ;
+use "continuous_seminorms.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+Schema slope_step_small (A u h t e : Scalar) (h0 : 0 <= h) (l : h <= t) (s : |A - h * u| <= h * 1) (n : (|u| + 1) * t <= e) : |A| <= e :=
+  (calc |A| = |h * u + (A - h * u)| by algebra <= |h * u| + |A - h * u| by fabs_triangle K (h * u) (A - h * u) <= |h| * |u| + h * 1 by fle_add_both K (|h * u|)
+    (|h| * |u|) (|A - h * u|) (h * 1) (fle_of_eq K (|h * u|) (|h| * |u|) (fabs_mul K h u)) s
+    = h * |u| + h * 1 by fabs_of_nonneg K h h0 = (|u| + 1) * h by algebra <= (|u| + 1) * t by fmul_le K h t (|u| + 1)
+      (fadd_nonneg K (|u|) 1 (fabs_nonneg K u) (fst (fzero_lt_one K))) l <= e by n) ;
+Schema primitive_continuous (u F : RealMap) (a b : Scalar) (h : IsCurvePrimitive K Line u F a b) : CurveContinuous K Line F a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim
+    (t. n. exists_elim (d. i. exists_elim (q. j. exists_intro (d. Both (0 < d) (CurveNear K Line F a b r e d)) q
+    (both (0 < q) (CurveNear K Line F a b r e q) (fst j) (fn (s : Scalar) (as : a <= s) (sb : s <= b) (l : |s - r| < q) =>
+      ((fn (rr : |r - r| < d) (sd : |s - r| < d) (st : |s - r| <= t) => or_elim (r <= s) (s <= r) (|F s - F r| <= e)
+        (m. slope_step_small K (F s - F r) (u r) (s - r) t e (fsub_nonneg K r s m) (fle_trans K (s - r) (|s - r|) t (fle_abs K (s - r)) st)
+          ((snd i) r s ar m sb rr sd) (snd (snd n)))
+        (m. fle_eq K (|F r - F s|) (|F s - F r|) e e (distance_flipped K (F r) (F s)) (refl e)
+          (slope_step_small K (F r - F s) (u r) (r - s) t e (fsub_nonneg K s r m)
+          (calc r - s = -(s - r) by algebra <= |s - r| by fneg_le_abs K (s - r) <= t by st) ((snd i) s r as m rb sd rr) (snd (snd n)))) (fle_total K r s))
+        (close_to_itself K Line r d (fst i)) (flt_le_trans K (|s - r|) q d l (fst (snd j))) (fle_trans K (|s - r|) q t (fst l) (snd (snd j)))))))
+    (smaller_above K d t 0 (fst i) (fst n))) (h r ar rb 1 (fzero_lt_one K)))
+      (step_factor_small K (|u r| + 1) e (fadd_nonneg K (|u r|) 1 (fabs_nonneg K (u r)) (fst (fzero_lt_one K))) e0)) ;
+Schema zero_slope_small (u q e : Scalar) (q0 : 0 < q) (h : |0 - 0 - q * u| <= q * e) : |u| <= e :=
+  (fle_cancel_left_factor K q (|u|) e (fst q0) (fpos_ne_zero K q q0) (calc q * |u| = |q| * |u| by sym fabs_of_nonneg K q
+    (fst q0) = |q * u| by sym fabs_mul K q u = | -(q * u)| by sym fabs_neg K (q * u) at |q * u| = |0 - 0 - q * u| by algebra <= q * e by h)) ;
+Schema step_in_radius (r d s : Scalar) (d0 : 0 < d) (s0 : 0 < s) (l : s <= half * d) : |r + s - r| < d :=
+  (fle_lt_trans K (|r + s - r|) (half * d) d (calc |r + s - r| = |s| by algebra = s by fabs_of_nonneg K s (fst s0) <= half * d by l)
+    (transport Scalar (z. half * d < z) (half * d + half * d) d (fhalf_sum K d) (fabove K (half * d) (half * d) (fhalf_of_pos K d d0)))) ;
+# the slope of the function 0 is 0
+Schema slope_of_zero_function (u F : RealMap) (p : (Forall (a b : Scalar) -> IsCurvePrimitive K Line u F a b)) (z : (Forall (t : Scalar) -> F t = 0)) (r : Scalar)
+  : u r = 0 :=
+  (fabs_definite K (u r) (fle_antisym K (|u r|) 0 (fle_with_room K (|u r|) 0 (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d. i. exists_elim (s. j.
+      (calc |u r| <= e by zero_slope_small K (u r) (r + s - r) e (flt_eq K 0 0 s (r + s - r) (refl 0) (calc s = r + s - r by algebra) (fst j))
+      (fle_eq K (|F (r + s) - F r - (r + s - r) * u r|) (|0 - 0 - (r + s - r) * u r|) ((r + s - r) * e) ((r + s - r) * e)
+        (calc |F (r + s) - F r - (r + s - r) * u r| = |0 - F r - (r + s - r) * u r| by z (r + s)
+          = |0 - 0 - (r + s - r) * u r| by z r) (refl ((r + s - r) * e))
+        ((snd i) r (r + s) (fle_refl K r) (fle_add_nonneg K r s (fst (fst j))) (fle_add_both K r r s 1 (fle_refl K r) (snd (snd j)))
+          (close_to_itself K Line r d (fst i)) (step_in_radius K r d s (fst i) (fst j) (fst (snd j)))))
+      = 0 + e by algebra)) (smaller_above K (half * d) 1 0 (fhalf_of_pos K d (fst i)) (fzero_lt_one K)))
+      (p r (r + 1) r (fle_refl K r) (fle_add_nonneg K r 1 (fst (fzero_lt_one K))) e e0))) (fabs_nonneg K (u r)))) ;
+End ;
+
+# ---- the chain of a product ----
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# Example: for the chain sin, cos, -sin, ... it is the chain cos, -sin, ...
+abbrevTerm laterChain (A : Derivatives K) : Derivatives K := (fn (k : Nat) => A (succ k)) ;
+# Example: for A = (t, 1, 0, ...) the function of order 2 is t X 2 + 2 X 1.
+abbrevTerm productChain (A X : Derivatives K) : Derivatives K := (fn (k : Nat) =>
+  (nat_rec (k. (Pi (A X : Derivatives K) (t : Scalar) -> Scalar)) (fn (A X : Derivatives K) (t : Scalar) => (A zero) t * (X zero) t)
+  (k. r. (fn (A X : Derivatives K) (t : Scalar) => r (laterChain K A) X t + r A (laterChain K X) t)) k) A X) ;
+Schema shifted_chain (A : Derivatives K) (a : IsDerivativeChain K A) : IsDerivativeChain K (laterChain K A) := (fn (k : Nat) => a (succ k)) ;
+Schema product_next (A X : Derivatives K) (k : Nat) (t : Scalar) : ((productChain K (laterChain K A) X) k) t + ((productChain K A (laterChain K X)) k) t =
+  ((productChain K A X) (succ k)) t := (refl (((productChain K A X) (succ k)) t)) ;
+abbrevFm IsProductSlope (k : Nat) := (Forall (A X : Derivatives K) (a : IsDerivativeChain K A) (x : IsDerivativeChain K X)
+  (u v : Scalar) -> IsCurvePrimitive K Line ((productChain K A X) (succ k)) ((productChain K A X) k) u v) ;
+Schema product_slope_start : IsProductSlope K zero :=
+  (fn (A X : Derivatives K) (a : IsDerivativeChain K A) (x : IsDerivativeChain K X) (u v : Scalar) => primitive_product K (A (succ zero)) (A zero)
+    (X (succ zero)) (X zero) u v (a zero u v) (x zero u v)
+      (primitive_continuous K (A (succ zero)) (A zero) u v (a zero u v)) (primitive_continuous K (X (succ zero)) (X zero) u v (x zero u v))) ;
+Schema primitive_same_both (f g F G : RealMap) (u v : Scalar) (e : (Forall (t : Scalar) -> f t = g t)) (e' : (Forall (t : Scalar) -> F t = G t))
+  (h : IsCurvePrimitive K Line f F u v) : IsCurvePrimitive K Line g G u v :=
+  (primitive_same_growth K Line g F G u v (fn (p q : Scalar) (ap : u <= p) (pq : p <= q)
+    (qb : q <= v) => calc F q - F p = G q - F p by e' q = G q - G p by e' p)
+    (fn (r : Scalar) (ar : u <= r) (rb : r <= v) => transport Scalar (z.
+      (Forall (d : Scalar) (d0 : 0 < d) -> (Exists (c : Scalar) * Both (0 < c) (SlopeNear K Line F u v z d r c)))) (f r) (g r) (e r) (h r ar rb))) ;
+Schema slopes_added (F G H F1 G1 H1 : RealMap) (u v : Scalar) (e : (Forall (t : Scalar) -> F t + G t = H t)) (e1 : (Forall (t : Scalar) -> F1 t + G1 t = H1 t))
+  (h : IsCurvePrimitive K Line F1 F u v) (g : IsCurvePrimitive K Line G1 G u v) : IsCurvePrimitive K Line H1 H u v :=
+  (primitive_same_both K (fn (t : Scalar) => F1 t + G1 t) H1 (fn (t : Scalar) => F t + G t) H u v e1 e (primitive_sum K Line F1 G1 F G u v h g)) ;
+Schema product_slope_next (k : Nat) (h : IsProductSlope K k) (A X : Derivatives K) (a : IsDerivativeChain K A) (x : IsDerivativeChain K X) (u v : Scalar)
+  : IsCurvePrimitive K Line ((productChain K A X) (succ (succ k))) ((productChain K A X) (succ k)) u v :=
+  (slopes_added K ((productChain K (laterChain K A) X) k) ((productChain K A (laterChain K X)) k) ((productChain K A X) (succ k))
+    ((productChain K (laterChain K A) X) (succ k)) ((productChain K A (laterChain K X)) (succ k)) ((productChain K A X) (succ (succ k))) u v
+    (fn (t : Scalar) => product_next K A X k t) (fn (t : Scalar) => product_next K A X (succ k) t)
+    (h (laterChain K A) X (shifted_chain K A a) x u v) (h A (laterChain K X) a (shifted_chain K X x) u v)) ;
+Schema product_chain (A X : Derivatives K) (a : IsDerivativeChain K A) (x : IsDerivativeChain K X) : IsDerivativeChain K (productChain K A X) :=
+  (fn (k : Nat) => (nat_rec (k. IsProductSlope K k) (product_slope_start K)
+    (k. h. (fn (A X : Derivatives K) (a : IsDerivativeChain K A) (x : IsDerivativeChain K X)
+    (u v : Scalar) => product_slope_next K k h A X a x u v)) k) A X a x) ;
+
+# ---- bounds ----
+let Wt := (growingWeight K) ;
+# Example: A k t = the derivatives of t^3 or of cos t.
+# Counterexample: A k t = e^t.
+abbrevFm GrowsSlowly (A : Derivatives K) := (Forall (k : Nat) -> (Exists (N : Nat) *
+  (Exists (C : Scalar) * Both (0 <= C) (Forall (t : Scalar) -> |(A k) t| <= C * ((growingWeight K) N) t)))) ;
+Schema shifted_grows (A : Derivatives K) (g : GrowsSlowly K A) : GrowsSlowly K (laterChain K A) := (fn (k : Nat) => g (succ k)) ;
+Schema growing_weight_nonneg (n : Nat) (t : Scalar) : 0 <= (Wt n) t := (fle_trans K 0 1 ((Wt n) t) (fst (fzero_lt_one K)) (growing_weight_large K n t)) ;
+Schema weight_size (n : Nat) (t : Scalar) : |(Wt n) t| = (Wt n) t := (fabs_of_nonneg K ((Wt n) t) (growing_weight_nonneg K n t)) ;
+Schema weight_sum (n k : Nat) (t : Scalar) : (Wt (nadd n k)) t = (Wt n) t * (Wt k) t :=
+  (nat_rec (k. (Wt (nadd n k)) t = (Wt n) t * (Wt k) t) (calc (Wt n) t = (Wt n) t * 1 by algebra)
+    (k. h. calc (1 + |t|) * (Wt (nadd n k)) t = (1 + |t|) * ((Wt n) t * (Wt k) t) by h = (Wt n) t * ((1 + |t|) * (Wt k) t) by algebra) k) ;
+Schema weight_grows_later (n i : Nat) (t : Scalar) : (Wt n) t <= (Wt (nadd n i)) t :=
+  (calc (Wt n) t = (Wt n) t * 1 by algebra <= (Wt n) t * (Wt i) t by fmul_le K 1 ((Wt i) t) ((Wt n) t) (growing_weight_nonneg K n t) (growing_weight_large K i t) =
+    (Wt (nadd n i)) t by sym weight_sum K n i t) ;
+# a bound for n + i is one for n
+Schema bound_earlier (X : Derivatives K) (n i : Nat) (M : Scalar) (b : IsWeightedBound K Wt X (nadd n i) M) : IsWeightedBound K Wt X n M :=
+  (fn (k j : Nat) (l : Id Nat n (nadd k j)) (t : Scalar) => (calc |(Wt n) t| * |(X k) t| = (Wt n) t * |(X k) t| by weight_size K n t <=
+    (Wt (nadd n i)) t * |(X k) t| by fmul_le_right K ((Wt n) t) ((Wt (nadd n i)) t) (|(X k) t|) (fabs_nonneg K ((X k) t)) (weight_grows_later K n i t)
+    = |(Wt (nadd n i)) t| * |(X k) t| by sym weight_size K (nadd n i) t <= M by b k (nadd j i)
+      (eq_trans Nat (nadd n i) (nadd (nadd k j) i) (nadd k (nadd j i)) (eq_map Nat Nat (z. nadd z i) n (nadd k j) l) (nadd_assoc k j i)) t)) ;
+Schema later_chain_bound (X : Derivatives K) (n : Nat) (M : Scalar) (b : IsWeightedBound K Wt X (succ n) M) : IsWeightedBound K Wt (laterChain K X) n M :=
+  (fn (k j : Nat) (l : Id Nat n (nadd k j)) (t : Scalar) => (calc |(Wt n) t| * |(X (succ k)) t| = (Wt n) t * |(X (succ k)) t| by weight_size K n t <=
+    (Wt (nadd n (succ zero))) t * |(X (succ k)) t| by fmul_le_right K ((Wt n) t) ((Wt (succ n)) t) (|(X (succ k)) t|) (fabs_nonneg K ((X (succ k)) t))
+    (weight_grows_later K n (succ zero) t)
+    = |(Wt (succ n)) t| * |(X (succ k)) t| by sym weight_size K (succ n) t <= M by b (succ k) j
+      (eq_trans Nat (succ n) (succ (nadd k j)) (nadd (succ k) j) (eq_map Nat Nat (u. succ u) n (nadd k j) l)
+      (eq_sym Nat (nadd (succ k) j) (succ (nadd k j)) (nadd_succ_left k j))) t)) ;
+Schema weighted_bound_nonneg (X : Derivatives K) (n : Nat) (M : Scalar) (b : IsWeightedBound K Wt X n M) : 0 <= M :=
+  (fle_trans K 0 (|(Wt n) 0| * |(X n) 0|) M (fmul_nonneg K (|(Wt n) 0|) (|(X n) 0|) (fabs_nonneg K ((Wt n) 0)) (fabs_nonneg K ((X n) 0)))
+  (b n zero (refl n) 0)) ;
+Schema left_part_zero (k i : Nat) (e : Id Nat (nadd k i) zero) : Id Nat k zero :=
+  ((nat_rec (i. (Forall (e : Id Nat (nadd k i) zero) -> Id Nat k zero)) (fn (e : Id Nat k zero) => e)
+    (i. h. (fn (e : Id Nat (succ (nadd k i)) zero) => false_elim (Id Nat k zero) ((succ_not_zero (nadd k i)) e))) i) e) ;
+# a property of k = j + 1 and of all k <= j is one of all k <= j + 1
+Schema last_or_earlier (P : (Pi (k : Nat) -> prop)) (j : Nat) (a : P (succ j)) (h : (Forall (k i : Nat) (l : Id Nat j (nadd k i)) -> P k)) (k i : Nat)
+  (l : Id Nat (succ j) (nadd k i)) : P k :=
+  ((nat_rec (i. (Forall (l : Id Nat (succ j) (nadd k i)) -> P k)) (fn (l : Id Nat (succ j) k) => transport Nat (z. P z) (succ j) k l a)
+    (i. h'. (fn (l : Id Nat (succ j) (succ (nadd k i))) => h k i (succ_injective j (nadd k i) l))) i) l) ;
+# w n t |(A X)^(k) t| <= C M, if M is a bound of X for N
+abbrevFm IsProductBound (A : Derivatives K) (k n N : Nat) (C : Scalar) :=
+  (Forall (X : Derivatives K) (M : Scalar) (b : IsWeightedBound K (growingWeight K) X N M) (t : Scalar) ->
+  ((growingWeight K) n) t * |((productChain K A X) k) t| <= C * M) ;
+Schema product_bound_start (A : Derivatives K) (n N : Nat) (C : Scalar) (C0 : 0 <= C) (g : (Forall (t : Scalar) -> |(A zero) t| <= C * (Wt N) t))
+  : IsProductBound K A zero n (nadd n N) C :=
+  (fn (X : Derivatives K) (M : Scalar) (b : IsWeightedBound K Wt X (nadd n N) M) (t : Scalar) =>
+    (calc (Wt n) t * |(A zero) t * (X zero) t| = (Wt n) t * (|(A zero) t| * |(X zero) t|) by fabs_mul K ((A zero) t) ((X zero) t)
+    = (Wt n) t * |(X zero) t| * |(A zero) t| by algebra <= (Wt n) t * |(X zero) t| * (C * (Wt N) t) by fmul_le K (|(A zero) t|) (C * (Wt N) t)
+      ((Wt n) t * |(X zero) t|) (fmul_nonneg K ((Wt n) t) (|(X zero) t|) (growing_weight_nonneg K n t) (fabs_nonneg K ((X zero) t))) (g t)
+    = C * ((Wt n) t * (Wt N) t * |(X zero) t|) by algebra = C * ((Wt (nadd n N)) t * |(X zero) t|) by sym weight_sum K n N t = C *
+      (|(Wt (nadd n N)) t| * |(X zero) t|) by sym weight_size K (nadd n N) t
+    <= C * M by fmul_le K (|(Wt (nadd n N)) t| * |(X zero) t|) M C C0 (b zero (nadd n N)
+      (eq_sym Nat (nadd zero (nadd n N)) (nadd n N) (nadd_zero_left (nadd n N))) t))) ;
+Schema product_bound_step (A : Derivatives K) (k n N N' : Nat) (C C' : Scalar) (h : IsProductBound K (laterChain K A) k n N C)
+  (h' : IsProductBound K A k n N' C') : IsProductBound K A (succ k) n (nadd N (succ N')) (C + C') :=
+  (fn (X : Derivatives K) (M : Scalar) (b : IsWeightedBound K Wt X (nadd N (succ N')) M) (t : Scalar) =>
+    (calc (Wt n) t * |((productChain K (laterChain K A) X) k) t + ((productChain K A (laterChain K X)) k) t|
+    <= (Wt n) t * (|((productChain K (laterChain K A) X) k) t| + |((productChain K A (laterChain K X)) k) t|) by fmul_le K
+      (|((productChain K (laterChain K A) X) k) t + ((productChain K A (laterChain K X)) k) t|)
+      (|((productChain K (laterChain K A) X) k) t| + |((productChain K A (laterChain K X)) k) t|) ((Wt n) t) (growing_weight_nonneg K n t)
+      (fabs_triangle K (((productChain K (laterChain K A) X) k) t) (((productChain K A (laterChain K X)) k) t))
+    = (Wt n) t * |((productChain K (laterChain K A) X) k) t| + (Wt n) t * |((productChain K A (laterChain K X)) k) t| by algebra
+    <= C * M + C' * M by fle_add_both K ((Wt n) t * |((productChain K (laterChain K A) X) k) t|) (C * M)
+      ((Wt n) t * |((productChain K A (laterChain K X)) k) t|) (C' * M) (h X M (bound_earlier K X N (succ N') M b) t)
+      (h' (laterChain K X) M (later_chain_bound K X N' M (bound_earlier K X (succ N') N M
+        (transport Nat (z. IsWeightedBound K Wt X z M) (nadd N (succ N')) (nadd (succ N') N) (nadd_comm N (succ N')) b))) t)
+    = (C + C') * M by algebra)) ;
+Schema order_product_bound (k : Nat) : (Forall (A : Derivatives K) (g : GrowsSlowly K A) (n : Nat) ->
+  (Exists (N : Nat) * (Exists (C : Scalar) * Both (0 <= C) (IsProductBound K A k n N C)))) :=
+  (nat_rec (k. (Forall (A : Derivatives K) (g : GrowsSlowly K A) (n : Nat) ->
+    (Exists (N : Nat) * (Exists (C : Scalar) * Both (0 <= C) (IsProductBound K A k n N C)))))
+    (fn (A : Derivatives K) (g : GrowsSlowly K A) (n : Nat) => exists_elim
+      (N. i. exists_elim (C. j. exists_intro (N. (Exists (C : Scalar) * Both (0 <= C) (IsProductBound K A zero n N C))) (nadd n N)
+      (exists_intro (C. Both (0 <= C) (IsProductBound K A zero n (nadd n N) C)) C
+        (both (0 <= C) (IsProductBound K A zero n (nadd n N) C) (fst j) (product_bound_start K A n N C (fst j) (snd j))))) i) (g zero))
+    (k. h. (fn (A : Derivatives K) (g : GrowsSlowly K A) (n : Nat) => exists_elim
+      (N. i. exists_elim (C. j. exists_elim (N'. i'. exists_elim (C'. j'. exists_intro
+      (N. (Exists (C : Scalar) * Both (0 <= C) (IsProductBound K A (succ k) n N C))) (nadd N (succ N'))
+      (exists_intro (C. Both (0 <= C) (IsProductBound K A (succ k) n (nadd N (succ N')) C)) (C + C')
+        (both (0 <= C + C') (IsProductBound K A (succ k) n (nadd N (succ N')) (C + C')) (fadd_nonneg K C C' (fst j) (fst j'))
+        (product_bound_step K A k n N N' C C' (snd j) (snd j'))))) i')
+      (h A g n)) i) (h (laterChain K A) (shifted_grows K A g) n))) k) ;
+# one N and C for all orders k <= j
+abbrevFm IsProductBoundUpTo (A : Derivatives K) (j n N : Nat) (C : Scalar) := (Forall (k i : Nat) (l : Id Nat j (nadd k i)) -> IsProductBound K A k n N C) ;
+Schema product_bound_later (A : Derivatives K) (k n N i : Nat) (C D : Scalar) (l : C <= D) (h : IsProductBound K A k n N C) : IsProductBound K A k n
+  (nadd N i) D :=
+  (fn (X : Derivatives K) (M : Scalar) (b : IsWeightedBound K Wt X (nadd N i) M) (t : Scalar) => fle_trans K ((Wt n) t * |((productChain K A X) k) t|) (C * M)
+    (D * M) (h X M (bound_earlier K X N i M b) t) (fmul_le_right K C D M (weighted_bound_nonneg K X (nadd N i) M b) l)) ;
+Schema product_bound_up_to (A : Derivatives K) (g : GrowsSlowly K A) (n j : Nat) :
+  (Exists (N : Nat) * (Exists (C : Scalar) * Both (0 <= C) (IsProductBoundUpTo K A j n N C))) :=
+  (nat_rec (j. (Exists (N : Nat) * (Exists (C : Scalar) * Both (0 <= C) (IsProductBoundUpTo K A j n N C))))
+    (exists_elim (N. i. exists_elim (C. b. exists_intro (N. (Exists (C : Scalar) * Both (0 <= C) (IsProductBoundUpTo K A zero n N C))) N
+      (exists_intro (C. Both (0 <= C) (IsProductBoundUpTo K A zero n N C)) C (both (0 <= C) (IsProductBoundUpTo K A zero n N C) (fst b)
+      (fn (k i : Nat) (l : Id Nat zero (nadd k i)) => transport Nat (z. IsProductBound K A z n N C) zero k
+        (eq_sym Nat k zero (left_part_zero K k i (eq_sym Nat zero (nadd k i) l))) (snd b))))) i) ((order_product_bound K zero) A g n))
+    (j. h. (exists_elim (N. i. exists_elim (C. b. exists_elim (N'. i'. exists_elim
+      (C'. b'. exists_intro (N. (Exists (C : Scalar) * Both (0 <= C) (IsProductBoundUpTo K A (succ j) n N C))) (nadd N N')
+      (exists_intro (C. Both (0 <= C) (IsProductBoundUpTo K A (succ j) n (nadd N N') C)) (C + C')
+        (both (0 <= C + C') (IsProductBoundUpTo K A (succ j) n (nadd N N') (C + C')) (fadd_nonneg K C C' (fst b) (fst b'))
+        (fn (k i : Nat) (l : Id Nat (succ j) (nadd k i)) => last_or_earlier K (fn (k : Nat) => IsProductBound K A k n (nadd N N') (C + C')) j
+          (transport Nat (z. IsProductBound K A (succ j) n z (C + C')) (nadd N' N) (nadd N N') (nadd_comm N' N)
+            (product_bound_later K A (succ j) n N' N C' (C + C') (fle_eq K C' C' (C' + C) (C + C') (refl C') (calc C' + C = C + C' by algebra)
+            (fle_add_nonneg K C' C (fst b))) (snd b')))
+          (fn (k i : Nat) (l : Id Nat j (nadd k i)) => product_bound_later K A k n N N' C (C + C') (fle_add_nonneg K C C' (fst b'))
+            ((snd b) k i l)) k i l)))) i')
+      ((order_product_bound K (succ j)) A g n)) i) h)) j) ;
+End ;
+
+# ---- the function t ----
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# t - c, 1, 0, 0, ...
+# Example: for c = 0 the chain of the function t.
+abbrevTerm timeChain (c : Scalar) : Derivatives K := (fn (k : Nat) => nat_rec (k. (Pi (t : Scalar) -> Scalar)) (fn (t : Scalar) => t - c)
+  (k. h. nat_rec (k. (Pi (t : Scalar) -> Scalar)) (fn (t : Scalar) => 1) (k. h. (fn (t : Scalar) => 0)) k) k) ;
+Schema exact_slope (u F : RealMap) (a b : Scalar) (h : (Forall (p q r : Scalar) -> F q - F p = (q - p) * u r)) : IsCurvePrimitive K Line u F a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_intro (d. Both (0 < d) (SlopeNear K Line F a b (u r) e r d)) 1
+    (both (0 < 1) (SlopeNear K Line F a b (u r) e r 1) (fzero_lt_one K)
+    (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < 1) (j : |q - r| < 1) =>
+      (calc |F q - F p - (q - p) * u r| = |(q - p) * u r - (q - p) * u r| by h p q r = |0| by algebra = 0 by fabs_zero K <= (q - p) * e by fmul_nonneg K
+      (q - p) e (fsub_nonneg K p q pq) (fst e0))))) ;
+Schema time_chain (c : Scalar) : IsDerivativeChain K (timeChain K c) :=
+  (fn (k : Nat) => nat_rec (k. (Forall (a b : Scalar) -> IsCurvePrimitive K Line ((timeChain K c) (succ k)) ((timeChain K c) k) a b))
+    (fn (a b : Scalar) => exact_slope K (fn (t : Scalar) => 1) (fn (t : Scalar) => t - c) a b
+    (fn (p q r : Scalar) => calc q - c - (p - c) = (q - p) * 1 by algebra))
+    (k. h. nat_rec (k. (Forall (a b : Scalar) -> IsCurvePrimitive K Line ((timeChain K c) (succ (succ k))) ((timeChain K c) (succ k)) a b))
+      (fn (a b : Scalar) => exact_slope K (fn (t : Scalar) => 0) (fn (t : Scalar) => 1) a b (fn (p q r : Scalar) => calc 1 - 1 = (q - p) * 0 by algebra))
+      (k. h. (fn (a b : Scalar) => exact_slope K (fn (t : Scalar) => 0) (fn (t : Scalar) => 0) a b
+        (fn (p q r : Scalar) => calc 0 - 0 = (q - p) * 0 by algebra))) k) k) ;
+Schema slow_by (f : RealMap) (N : Nat) (C : Scalar) (C0 : 0 <= C) (h : (Forall (t : Scalar) -> |f t| <= C * ((growingWeight K) N) t)) :
+  (Exists (N : Nat) * (Exists (C : Scalar) * Both (0 <= C) (Forall (t : Scalar) -> |f t| <= C * ((growingWeight K) N) t))) :=
+  (exists_intro (N. (Exists (C : Scalar) * Both (0 <= C) (Forall (t : Scalar) -> |f t| <= C * ((growingWeight K) N) t))) N
+    (exists_intro (C. Both (0 <= C) (Forall (t : Scalar) -> |f t| <= C * ((growingWeight K) N) t)) C
+    (both (0 <= C) (Forall (t : Scalar) -> |f t| <= C * ((growingWeight K) N) t) C0 h))) ;
+Schema time_below (c t : Scalar) : |t - c| <= (1 + |c|) * ((1 + |t|) * 1) :=
+  (calc |t - c| = |t + (-c)| by algebra <= |t| + | -c| by fabs_triangle K t (-c) = |t| + |c| by fabs_neg K c at | -c| <= |t| + |c| +
+    (1 + |c| * |t|) by fle_add_nonneg K (|t| + |c|) (1 + |c| * |t|) (fadd_nonneg K 1 (|c| * |t|) (fst (fzero_lt_one K))
+    (fmul_nonneg K (|c|) (|t|) (fabs_nonneg K c) (fabs_nonneg K t)))
+    = (1 + |c|) * ((1 + |t|) * 1) by algebra) ;
+Schema time_grows (c : Scalar) : GrowsSlowly K (timeChain K c) :=
+  (fn (k : Nat) => nat_rec (k. (Exists (N : Nat) * (Exists (C : Scalar) * Both (0 <= C)
+    (Forall (t : Scalar) -> |((timeChain K c) k) t| <= C * ((growingWeight K) N) t))))
+    (slow_by K (fn (t : Scalar) => t - c) (succ zero) (1 + |c|) (fadd_nonneg K 1 (|c|) (fst (fzero_lt_one K)) (fabs_nonneg K c))
+      (fn (t : Scalar) => time_below K c t))
+    (k. h. nat_rec (k. (Exists (N : Nat) * (Exists (C : Scalar) * Both (0 <= C)
+      (Forall (t : Scalar) -> |((timeChain K c) (succ k)) t| <= C * ((growingWeight K) N) t))))
+      (slow_by K (fn (t : Scalar) => 1) zero 1 (fst (fzero_lt_one K)) (fn (t : Scalar) => fle_of_eq K (|1|) (1 * 1)
+        (calc |1| = 1 by fabs_of_nonneg K 1 (fst (fzero_lt_one K)) = 1 * 1 by algebra)))
+      (k. h. slow_by K (fn (t : Scalar) => 0) zero 0 (fle_refl K 0) (fn (t : Scalar) => fle_of_eq K (|0|) (0 * 1)
+        (calc |0| = 0 by fabs_zero K = 0 * 1 by algebra))) k) k) ;
+End ;
+
+# ---- operators on the Schwartz space ----
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> Derivatives K))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) ;
+open normed_signs K ;
+# Example: T x = x', with N = n + 1 and C = 1.
+# Counterexample: T x = x(0) y for an unbounded function in place of x(0), such as a discontinuous linear functional.
+abbrevFm IsSteady (T : (Pi (x : el V) -> el V)) := (Forall (n : Nat) ->
+  (Exists (N : Nat) * (Exists (C : Scalar) * Both (0 <= C) (Forall (x : el V) -> (p n) (T x) <= C * (p N) x)))) ;
+# Example: A k t = the derivatives of t, and T x = the function t x(t).
+# Counterexample: T x = x' for the same A.
+abbrevFm IsMultiplication (A : Derivatives K) (T : (Pi (x : el V) -> el V)) :=
+  (Forall (x : el V) (t : Scalar) -> ((ev (T x)) zero) t = (A zero) t * ((ev x) zero) t) ;
+Schema steady_after (T S : (Pi (x : el V) -> el V)) (a : IsSteady K V m ev p T) (b : IsSteady K V m ev p S) : IsSteady K V m ev p (fn (x : el V) => T (S x)) :=
+  (fn (n : Nat) => exists_elim (N. i. exists_elim (C. j. exists_elim (N'. i'. exists_elim
+    (C'. j'. exists_intro (N. (Exists (C : Scalar) * Both (0 <= C) (Forall (x : el V) -> (p n) (T (S x)) <= C * (p N) x))) N'
+    (exists_intro (C. Both (0 <= C) (Forall (x : el V) -> (p n) (T (S x)) <= C * (p N') x)) (C * C')
+      (both (0 <= C * C') (Forall (x : el V) -> (p n) (T (S x)) <= C * C' * (p N') x) (fmul_nonneg K C C' (fst j) (fst j'))
+      (fn (x : el V) => (calc (p n) (T (S x)) <= C * (p N) (S x) by (snd j) (S x) <= C * (C' * (p N') x) by fmul_le K ((p N) (S x)) (C' * (p N') x) C (fst j)
+        ((snd j') x) = C * C' * (p N') x by algebra))))) i') (b N)) i) (a n)) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+  (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m)) (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K))
+  (sz : IsWeightedSize K V m ev (growingWeight K) p) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let Wt := (growingWeight K) ;
+Schema element_chain (x : el V) : IsDerivativeChain K (ev x) := (fst ((fst (snd sp)) x)) ;
+# all derivatives of an element with the function 0 are 0
+Schema derivatives_of_zero (x : el V) (z : (Forall (t : Scalar) -> ((ev x) zero) t = 0)) (k : Nat) (t : Scalar) : ((ev x) k) t = 0 :=
+  ((nat_rec (k. (Forall (t : Scalar) -> ((ev x) k) t = 0)) z (k. h. (fn (t : Scalar) => slope_of_zero_function K ((ev x) (succ k)) ((ev x) k)
+    ((element_chain em K V m vl ev p sp sz x) k) h t)) k) t) ;
+Schema same_function_same (x y : el V) (h : (Forall (t : Scalar) -> ((ev x) zero) t = ((ev y) zero) t)) : x =_V y :=
+  (group_sub_zero V x y ((snd (snd (snd sp))) (x -_V y) (fn (k : Nat) (t : Scalar) => derivatives_of_zero em K V m vl ev p sp sz (x -_V y) (fn (t : Scalar) =>
+    (calc ((ev (x -_V y)) zero) t = ((ev x) zero) t - ((ev y) zero) t by evaluated_difference K V m vl ev Wt p (fst sp) sz x y zero t = ((ev y) zero) t -
+      ((ev y) zero) t by h t = 0 by algebra)) k t))) ;
+Section (A : Derivatives K) (a : IsDerivativeChain K A) (g : GrowsSlowly K A) ;
+Schema product_admitted (x : el V) : IsAdmitted K Wt (noPoint K) (productChain K A (ev x)) :=
+  (both (IsDerivativeChain K (productChain K A (ev x))) (Both (Forall (k : Nat) (t : Scalar) (o : (noPoint K) t) -> ((productChain K A (ev x)) k) t = 0)
+    (Forall (n : Nat) -> (Exists (C : Scalar) * IsWeightedBound K Wt (productChain K A (ev x)) n C)))
+    (product_chain K A (ev x) a (element_chain em K V m vl ev p sp sz x))
+      (both (Forall (k : Nat) (t : Scalar) (o : (noPoint K) t) -> ((productChain K A (ev x)) k) t = 0)
+      (Forall (n : Nat) -> (Exists (C : Scalar) * IsWeightedBound K Wt (productChain K A (ev x)) n C))
+      (fn (k : Nat) (t : Scalar) (o : (noPoint K) t) => false_elim (((productChain K A (ev x)) k) t = 0) o)
+      (fn (n : Nat) => exists_elim (N. i. exists_elim (C. b. exists_intro (C. IsWeightedBound K Wt (productChain K A (ev x)) n C) (C * (p N) x)
+        (fn (k j : Nat) (l : Id Nat n (nadd k j)) (t : Scalar) =>
+        (calc |(Wt n) t| * |((productChain K A (ev x)) k) t| = (Wt n) t * |((productChain K A (ev x)) k) t| by weight_size K n t <= C * (p N) x by
+          (snd b) k j l (ev x) ((p N) x) (size_is_bound K V m vl ev Wt p (fst sp) sz N x) t))) i) (product_bound_up_to K A g n n)))) ;
+Schema multiplication_exists (uc : UniqueChoice (el V) (el V)) : (Exists (T : (Pi (x : el V) -> el V)) * IsMultiplication K V m ev p A T) :=
+  ((uc (fn (x y : el V) => (Forall (t : Scalar) -> ((ev y) zero) t = (A zero) t * ((ev x) zero) t)))
+    (fn (x : el V) => exists_elim (y. h. exists_intro (y. Both (Forall (t : Scalar) -> ((ev y) zero) t = (A zero) t * ((ev x) zero) t)
+      (Forall (z : el V) (k : (Forall (t : Scalar) -> ((ev z) zero) t = (A zero) t * ((ev x) zero) t)) -> z =_V y)) y
+    (both (Forall (t : Scalar) -> ((ev y) zero) t = (A zero) t * ((ev x) zero) t)
+      (Forall (z : el V) (k : (Forall (t : Scalar) -> ((ev z) zero) t = (A zero) t * ((ev x) zero) t)) -> z =_V y) (fn (t : Scalar) => h zero t)
+      (fn (z : el V) (k : (Forall (t : Scalar) -> ((ev z) zero) t = (A zero) t * ((ev x) zero) t)) => same_function_same em K V m vl ev p sp sz z y
+        (fn (t : Scalar) => eq_trans Scalar (((ev z) zero) t) ((A zero) t * ((ev x) zero) t) (((ev y) zero) t) (k t)
+        (eq_sym Scalar (((ev y) zero) t) ((A zero) t * ((ev x) zero) t) (h zero t))))))
+    ((fst (snd (snd sp))) (productChain K A (ev x)) (product_admitted em K V m vl ev p sp sz A a g x)))) ;
+Section (T : (Pi (x : el V) -> el V)) (mt : IsMultiplication K V m ev p A T) ;
+Schema multiplication_chain (x : el V) (k : Nat) (t : Scalar) : ((ev (T x)) k) t = ((productChain K A (ev x)) k) t :=
+  (exists_elim (y. h. eq_trans Scalar (((ev (T x)) k) t) (((ev y) k) t) (((productChain K A (ev x)) k) t)
+    (eq_map (el V) Scalar (z. ((ev z) k) t) (T x) y (same_function_same em K V m vl ev p sp sz (T x) y
+    (fn (t : Scalar) => eq_trans Scalar (((ev (T x)) zero) t) ((A zero) t * ((ev x) zero) t) (((ev y) zero) t) (mt x t)
+    (eq_sym Scalar (((ev y) zero) t) ((A zero) t * ((ev x) zero) t) (h zero t))))) (h k t))
+      ((fst (snd (snd sp))) (productChain K A (ev x)) (product_admitted em K V m vl ev p sp sz A a g x))) ;
+Schema multiplication_steady : IsSteady K V m ev p T :=
+  (fn (n : Nat) => exists_elim (N. i. exists_elim (C. b. exists_intro (N.
+    (Exists (C : Scalar) * Both (0 <= C) (Forall (x : el V) -> (p n) (T x) <= C * (p N) x))) N
+    (exists_intro (C. Both (0 <= C) (Forall (x : el V) -> (p n) (T x) <= C * (p N) x)) C
+    (both (0 <= C) (Forall (x : el V) -> (p n) (T x) <= C * (p N) x) (fst b)
+      (fn (x : el V) => size_is_smallest K V m vl ev Wt p (fst sp) sz n (T x) (C * (p N) x) (fn (k j : Nat) (l : Id Nat n (nadd k j)) (t : Scalar) =>
+      (calc |(Wt n) t| * |((ev (T x)) k) t| = (Wt n) t * |((ev (T x)) k) t| by weight_size K n t =
+        (Wt n) t * |((productChain K A (ev x)) k) t| by multiplication_chain em K V m vl ev p sp sz A a g T mt x k t <= C * (p N) x by (snd b) k j l (ev x)
+        ((p N) x) (size_is_bound K V m vl ev Wt p (fst sp) sz N x) t)))))) i) (product_bound_up_to K A g n n)) ;
+Schema multiplication_sum (x y : el V) : T (x +_V y) =_V T x +_V T y :=
+  (same_function_same em K V m vl ev p sp sz (T (x +_V y)) (T x +_V T y)
+  (fn (t : Scalar) => (calc ((ev (T (x +_V y))) zero) t = (A zero) t * ((ev (x +_V y)) zero) t by mt (x +_V y) t
+  = (A zero) t * (((ev x) zero) t + ((ev y) zero) t) by evaluated_sum K V m vl ev Wt p (fst sp) sz x y zero t = (A zero) t * ((ev x) zero) t + (A zero) t *
+    ((ev y) zero) t by algebra = ((ev (T x)) zero) t + (A zero) t * ((ev y) zero) t by sym mt x t
+  = ((ev (T x)) zero) t + ((ev (T y)) zero) t by sym mt y t = ((ev (T x +_V T y)) zero) t by sym evaluated_sum K V m vl ev Wt p (fst sp) sz (T x)
+    (T y) zero t))) ;
+Schema multiplication_multiple (c : Scalar) (x : el V) : T (m c x) =_V m c (T x) :=
+  (same_function_same em K V m vl ev p sp sz (T (m c x)) (m c (T x)) (fn (t : Scalar) =>
+  (calc ((ev (T (m c x))) zero) t = (A zero) t * ((ev (m c x)) zero) t by mt (m c x) t
+  = (A zero) t * (c * ((ev x) zero) t) by evaluated_multiple K V m vl ev Wt p (fst sp) sz c x zero t = c * ((A zero) t * ((ev x) zero) t) by algebra = c *
+    ((ev (T x)) zero) t by sym mt x t = ((ev (m c (T x))) zero) t by sym evaluated_multiple K V m vl ev Wt p (fst sp) sz c (T x) zero t))) ;
+End ;
+End ;
+# a steady linear map is continuous for the topology of the seminorms p
+Schema steady_continuous (T : (Pi (x : el V) -> el V)) (l : (Both (Forall (x y : el V) -> T (x +_V y) =_V T x +_V T y)
+  (Forall (c : Scalar) (x : el V) -> T (m c x) =_V m c (T x)))) (s : IsSteady K V m ev p T) : IsFamilyContinuousMap K V m vl Nat p
+  (weighted_seminorms K V m vl ev Wt p (fst sp) sz) V m vl Nat p (weighted_seminorms K V m vl ev Wt p (fst sp) sz) T l :=
+  (map_continuous K V m vl Nat p (weighted_seminorms K V m vl ev Wt p (fst sp) sz) V m vl Nat p (weighted_seminorms K V m vl ev Wt p (fst sp) sz) T l
+    (fn (n : Nat) => exists_elim (N. i. exists_elim (C. b. below_sum_by K V m vl Nat p (weighted_seminorms K V m vl ev Wt p (fst sp) sz)
+    (fn (x : el V) => (p n) (T x)) (p N) (finite_sum_one K V m Nat p N) C (fst b)
+    (fn (x : el V) => fle_eq K ((p n) (T x)) (|(p n) (T x)|) (C * (p N) x) (C * (p N) x)
+      (eq_sym Scalar (|(p n) (T x)|) ((p n) (T x)) (fabs_of_nonneg K ((p n) (T x)) (weighted_nonneg K V m vl ev Wt p (fst sp) sz n (T x))))
+      (refl (C * (p N) x)) ((snd b) x))) i) (s n))) ;
+End ;

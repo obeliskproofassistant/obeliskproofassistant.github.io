@@ -1,0 +1,42 @@
+# texts/functional_analysis/spectral_sum_laws.obt
+# The sum of a(n) (P(t(n + 1)) - P(t(n))) x over n < N (spectralSum of spectral_sums.obt) is a symmetric operator, and it commutes with each linear operator Q that
+# commutes with all projections P(r).
+#
+# Used by commuting_projections.obt and operator_functions.obt.
+use "spectral_sums.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Fam := (Pi (r : Real) -> Operator E) ;
+Section (P : Fam) (f : IsProjectionFamily E P) (t a : (Pi (n : Nat) -> Real)) ;
+Schema weighted_sum_symmetric (N : Nat) : SymmetricOperator E (spectralSum E P t a N) :=
+  (nat_rec (n. SymmetricOperator E (spectralSum E P t a n)) (fn (x y : Vec) => eq_trans Complex (inner 0 y) 0_C (inner x 0) (inner_zero_left E y) (eq_sym Complex (inner x 0) 0_C (group_hom_zero (vectors E) C (v. inner x v) (v. w. ip_add_right E x v w))))
+    (n. h. symmetric_plus E (spectralSum E P t a n) (fn (x : Vec) => complex (a n) \Scaling ((stepOf E P (t n) (t (succ n))) x)) h (symmetric_real_multiple E (a n) (stepOf E P (t n) (t (succ n))) (step_symmetric E P f (t n) (t (succ n))))) N) ;
+Schema linear_differences (Q : Op) (q : IsLinearOperator E Q) (x y : Vec) : Q (x - y) = Q x - Q y := (group_hom_sub (vectors E) (vectors E) (v. Q v) (v. w. (fst q) v w) x y) ;
+Schema linear_operator_at_zero (Q : Op) (q : IsLinearOperator E Q) : Q 0 = 0 := (group_hom_zero (vectors E) (vectors E) (v. Q v) (v. w. (fst q) v w)) ;
+Schema difference_commutes (Q : Op) (q : IsLinearOperator E Q) (c : (Forall (r : Real) -> Commute (vectors E) Q (P r))) (r s : Real) (x : Vec) : Q ((stepOf E P r s) x) = (stepOf E P r s) (Q x) :=
+  (eq_trans Vec (Q ((P s) x - (P r) x)) (Q ((P s) x) - Q ((P r) x)) ((P s) (Q x) - (P r) (Q x)) (linear_differences E P f t a Q q ((P s) x) ((P r) x)) (eq_map2 Vec Vec Vec (v. w. v - w) (Q ((P s) x)) ((P s) (Q x)) (Q ((P r) x)) ((P r) (Q x)) ((c s) x) ((c r) x))) ;
+Schema sum_step_commutes (Q : Op) (q : IsLinearOperator E Q) (c : (Forall (r : Real) -> Commute (vectors E) Q (P r))) (n : Nat) (h : Commute (vectors E) Q (spectralSum E P t a n)) (x : Vec) : Q ((spectralSum E P t a (succ n)) x) = (spectralSum E P t a (succ n)) (Q x) :=
+  proof
+    let S := (spectralSum E P t a n)
+    let D := (stepOf E P (t n) (t (succ n)))
+    let k := (complex (a n))
+    show Q (S x + k \Scaling (D x)) = S (Q x) + k \Scaling (D (Q x)) by eq_trans Vec (Q (S x + k \Scaling (D x))) (Q (S x) + Q (k \Scaling (D x))) (S (Q x) + k \Scaling (D (Q x))) ((fst q) (S x) (k \Scaling (D x)))
+      (eq_map2 Vec Vec Vec (v. w. v + w) (Q (S x)) (S (Q x)) (Q (k \Scaling (D x))) (k \Scaling (D (Q x))) (h x) (eq_trans Vec (Q (k \Scaling (D x))) (k \Scaling (Q (D x))) (k \Scaling (D (Q x))) ((snd q) k (D x)) (eq_map Vec Vec (v. k \Scaling v) (Q (D x)) (D (Q x)) (difference_commutes E P f t a Q q c (t n) (t (succ n)) x))))
+  qed ;
+Schema sum_commutes (Q : Op) (q : IsLinearOperator E Q) (c : (Forall (r : Real) -> Commute (vectors E) Q (P r))) (N : Nat) : Commute (vectors E) Q (spectralSum E P t a N) :=
+  (nat_rec (n. Commute (vectors E) Q (spectralSum E P t a n)) (fn (x : Vec) => linear_operator_at_zero E P f t a Q q)
+    (n. h. (fn (x : Vec) => sum_step_commutes E P f t a Q q c n h x)) N) ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Fam := (Pi (r : Real) -> Operator E) ;
+Schema symmetric_is_operator (Q : Op) (q : SymmetricOperator E Q) : IsLinearOperator E Q :=
+  (both (Forall (x y : Vec) -> Q (x + y) = Q x + Q y) (Forall (c : Complex) (x : Vec) -> Q (c \Scaling x) = c \Scaling (Q x)) (fn (x y : Vec) => symmetric_additive E Q q x y) (fn (c : Complex) (x : Vec) => symmetric_multiples E Q q c x)) ;
+Schema family_bounded_by_one (P : Fam) (f : IsProjectionFamily E P) (r : Real) : OperatorBoundedBy E (P r) 1_R :=
+  (both (0_R <=_R 1_R) (Forall (x : Vec) -> sqnorm ((P r) x) <=_R 1_R *_R sqnorm x) (fst (fzero_lt_one Reals)) (fn (x : Vec) => transport Real (z. sqnorm ((P r) x) <=_R z) (sqnorm x) (1_R *_R sqnorm x) (eq_sym Real (1_R *_R sqnorm x) (sqnorm x) (rone_left (ring Reals) (sqnorm x))) (step_contracts E (P r) ((fst f) r) (fn (y : Vec) => family_twice E P f r y) x))) ;
+End ;

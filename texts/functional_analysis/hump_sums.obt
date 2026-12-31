@@ -1,0 +1,167 @@
+# texts/functional_analysis/hump_sums.obt
+# A Lipschitz function that is 0 outside of [-R, R] is near a sum of narrow copies of a hump, multiplied by its values at the points of a grid.
+#
+# How to read the names (IsHump: self_similar_bump.obt; psum K u n is the sum of the first n terms: ../integration/base.obt):
+#   shiftedSum F M u    F(u) + F(u - 1) + ... + F(u - M)
+#   gridShift s R j     the number b = j - s R, so that F(s x - b) has its middle at the point b / s of the grid -R, -R + 1/s, -R + 2/s, ...
+#   gridNode s R j     that point b / s
+#   gridSum F f s R n   the sum of F(s x - b) f(b / s) over the first n numbers b
+# Proved:
+# - shifted_sum_one, shifted_sum_unit: the sum of the shifted humps is 1 on [0, M], and is in [0, 1] everywhere;
+# - grid_sum_near: |gridSum f - f| <= L / s, if f has the Lipschitz constant L.
+#
+# [WHY] The estimate has no condition on x. So it can be used in one variable after the other, and it gives an approximation of functions on the plane.
+use "bump_copies.obt" ;
+use "../integration/series.obt" ;
+
+Section (K : OrderedField) (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+Schema hump_far (x : Scalar) (l : 1 <= |x|) : F x = 0 :=
+  (or_elim (0 <= x) (x <= 0) (F x = 0) (a. (fst (fst (snd h))) x (transport Scalar (z. 1 <= z) (|x|) x (fabs_of_nonneg K x a) l))
+    (a. hump_zero_left K F h x (order_from_gap K 1 (-x) x (-1) (transport Scalar (z. 1 <= z) (|x|) (-x) (fabs_of_nonpos K x a) l)
+      (calc -x - 1 = -1 - x by algebra))) (fle_total K 0 x)) ;
+# Example: F(x) = max(0, 1 - |x|) and M = 1: 1 on [0, 1].
+abbrevTerm shiftedSum (M : Nat) (u : Scalar) : Scalar := psum K (fn (j : Nat) => F (u + (-fnat K j))) (succ M) ;
+# The three forms of the sum: 1 on [0, M], the last term to the right of M, and the first term to the left of 0.
+# Example: M = 1 and u = 3/2: F(3/2) + F(1/2) = F(1/2).
+# Counterexample: for F(x) = 1 the sum is 2.
+abbrevFm HasSumForm (M : Nat) (u : Scalar) := (Both (Forall (a : 0 <= u) (b : u <= fnat K M) -> shiftedSum K F h M u = 1)
+  (Both (Forall (a : fnat K M <= u) -> shiftedSum K F h M u = F (u + (-fnat K M))) (Forall (a : u <= 0) -> shiftedSum K F h M u = F u))) ;
+Schema no_first_part (z y : Scalar) (e : z = 0) : z + y = y := (calc z + y = 0 + y by e at z = y by algebra) ;
+Schema no_last_part (y z : Scalar) (e : z = 0) : y + z = y := (calc y + z = y + 0 by e at z = y by algebra) ;
+Schema hump_at_zero : F 0 = 1 :=
+  (eq_trans Scalar (F 0) (F 0 + F (0 + (-1))) 1 (eq_sym Scalar (F 0 + F (0 + (-1))) (F 0)
+    (no_last_part K F h (F 0) (F (0 + (-1))) (hump_zero_left K F h (0 + (-1)) (fle_of_eq K (0 + (-1)) (-1) (calc 0 + (-1) = -1 by algebra)))))
+    (hump_total K F h 0 (fle_refl K 0) (one_at_least_zero K))) ;
+Schema first_term (u : Scalar) : F (u + (-0)) = F u := (eq_map Scalar Scalar (z. F z) (u + (-0)) u (calc u + (-0) = u by algebra)) ;
+Schema sum_form_start (u : Scalar) : HasSumForm K F h zero u :=
+  proof
+    have s : shiftedSum K F h zero u = F (u + (-0)) by no_first_part K F h 0 (F (u + (-0))) (refl 0)
+    have a : (Forall (a : 0 <= u) (b : u <= 0) -> shiftedSum K F h zero u = 1) by
+      (fn (a : 0 <= u) (b : u <= 0) => eq_trans Scalar (shiftedSum K F h zero u) (F (u + (-0))) 1 s
+      (eq_trans Scalar (F (u + (-0))) (F 0) 1 (eq_map Scalar Scalar (z. F z) (u + (-0)) 0 (calc u + (-0) = u by algebra = 0 by fle_antisym K u 0 b a))
+        (hump_at_zero K F h)))
+    show HasSumForm K F h zero u by both (Forall (a : 0 <= u) (b : u <= 0) -> shiftedSum K F h zero u = 1)
+      (Both (Forall (a : 0 <= u) -> shiftedSum K F h zero u = F (u + (-0))) (Forall (a : u <= 0) -> shiftedSum K F h zero u = F u)) a
+      (both (Forall (a : 0 <= u) -> shiftedSum K F h zero u = F (u + (-0))) (Forall (a : u <= 0) -> shiftedSum K F h zero u = F u) (fn (a : 0 <= u) => s)
+        (fn (a : u <= 0) => eq_trans Scalar (shiftedSum K F h zero u) (F (u + (-0))) (F u) s (first_term K F h u)))
+  qed ;
+Schema below_after_unit (u m : Scalar) (a : u <= m) : u + (-(m + 1)) <= -1 :=
+  (order_from_gap K u m (u + (-(m + 1))) (-1) a (calc m - u = -1 - (u + (-(m + 1))) by algebra)) ;
+Schema last_hump_zero (u m : Scalar) (a : u <= m) : F (u + (-(m + 1))) = 0 := (hump_zero_left K F h (u + (-(m + 1))) (below_after_unit K F h u m a)) ;
+Schema middle_total (u m : Scalar) (a : m <= u) (b : u <= m + 1) : F (u + (-m)) + F (u + (-(m + 1))) = 1 :=
+  (eq_trans Scalar (F (u + (-m)) + F (u + (-(m + 1)))) (F (u + (-m)) + F (u + (-m) + (-1))) 1
+    (eq_map Scalar Scalar (z. F (u + (-m)) + F z) (u + (-(m + 1))) (u + (-m) + (-1)) (calc u + (-(m + 1)) = u + (-m) + (-1) by algebra))
+    (hump_total K F h (u + (-m)) (order_from_gap K m u 0 (u + (-m)) a (calc u - m = u + (-m) - 0 by algebra))
+      (order_from_gap K u (m + 1) (u + (-m)) 1 b (calc m + 1 - u = 1 - (u + (-m)) by algebra)))) ;
+Schema sum_form_step (M : Nat) (u : Scalar) (i : HasSumForm K F h M u) : HasSumForm K F h (succ M) u :=
+  proof
+    let m := (fnat K M)
+    let last := (F (u + (-(m + 1))))
+    have m0 : 0 <= m by fnat_nonneg K M
+    have a : (Forall (a : 0 <= u) (b : u <= m + 1) -> shiftedSum K F h M u + last = 1) by
+      (fn (a : 0 <= u) (b : u <= m + 1) => or_elim (u <= m) (m <= u) (shiftedSum K F h M u + last = 1)
+      (l. eq_trans Scalar (shiftedSum K F h M u + last) (shiftedSum K F h M u) 1 (no_last_part K F h (shiftedSum K F h M u) last (last_hump_zero K F h u m l))
+        ((fst i) a l))
+      (l. eq_trans Scalar (shiftedSum K F h M u + last) (F (u + (-m)) + last) 1
+        (eq_map Scalar Scalar (z. z + last) (shiftedSum K F h M u) (F (u + (-m))) ((fst (snd i)) l)) (middle_total K F h u m l b)) (fle_total K u m))
+    have r : (Forall (a : m + 1 <= u) -> shiftedSum K F h M u + last = last) by
+      (fn (a : m + 1 <= u) => no_first_part K F h (shiftedSum K F h M u) last (eq_trans Scalar (shiftedSum K F h M u) (F (u + (-m))) 0
+      ((fst (snd i)) (fle_trans K m (m + 1) u (fle_add_nonneg K m 1 (one_at_least_zero K)) a))
+        ((fst (fst (snd h))) (u + (-m)) (order_from_gap K (m + 1) u 1 (u + (-m)) a (calc u - (m + 1) = u + (-m) - 1 by algebra)))))
+    have s : (Forall (a : u <= 0) -> shiftedSum K F h M u + last = F u) by
+      (fn (a : u <= 0) => eq_trans Scalar (shiftedSum K F h M u + last) (shiftedSum K F h M u) (F u)
+      (no_last_part K F h (shiftedSum K F h M u) last (last_hump_zero K F h u m (fle_trans K u 0 m a m0))) ((snd (snd i)) a))
+    show HasSumForm K F h (succ M) u by both (Forall (a : 0 <= u) (b : u <= m + 1) -> shiftedSum K F h M u + last = 1)
+      (Both (Forall (a : m + 1 <= u) -> shiftedSum K F h M u + last = last) (Forall (a : u <= 0) -> shiftedSum K F h M u + last = F u)) a
+      (both (Forall (a : m + 1 <= u) -> shiftedSum K F h M u + last = last) (Forall (a : u <= 0) -> shiftedSum K F h M u + last = F u) r s)
+  qed ;
+Schema sum_form (M : Nat) (u : Scalar) : HasSumForm K F h M u := (nat_rec (M. HasSumForm K F h M u) (sum_form_start K F h u)
+  (M. i. sum_form_step K F h M u i) M) ;
+Schema shifted_sum_one (M : Nat) (u : Scalar) (a : 0 <= u) (b : u <= fnat K M) : shiftedSum K F h M u = 1 := ((fst (sum_form K F h M u)) a b) ;
+Schema shifted_sum_unit (M : Nat) (u : Scalar) : shiftedSum K F h M u <= 1 :=
+  (or_elim (u <= 0) (0 <= u) (shiftedSum K F h M u <= 1) (l. transport Scalar (z. z <= 1) (F u) (shiftedSum K F h M u)
+    (eq_sym Scalar (shiftedSum K F h M u) (F u) ((snd (snd (sum_form K F h M u))) l)) (snd ((fst h) u)))
+    (l. or_elim (u <= fnat K M) (fnat K M <= u) (shiftedSum K F h M u <= 1) (k. fle_of_eq K (shiftedSum K F h M u) 1 (shifted_sum_one K F h M u l k))
+      (k. transport Scalar (z. z <= 1) (F (u + (-fnat K M))) (shiftedSum K F h M u)
+        (eq_sym Scalar (shiftedSum K F h M u) (F (u + (-fnat K M))) ((fst (snd (sum_form K F h M u))) k)) (snd ((fst h) (u + (-fnat K M)))))
+        (fle_total K u (fnat K M))) (fle_total K u 0)) ;
+End ;
+
+# ---- sums with weights ----
+Section (K : OrderedField) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Numbers := (Pi (n : Nat) -> Scalar) ;
+# a mean of numbers c(j) that are near v
+Schema weighted_step (S T w c v e : Scalar) (h : |S - v * T| <= e * T) (k : |w * c - v * w| <= e * w) : |S + w * c - v * (T + w)| <= e * (T + w) :=
+  (calc |S + w * c - v * (T + w)| = |S - v * T + (w * c - v * w)| by algebra <= |S - v * T| + |w * c - v * w| by fabs_triangle K (S - v * T) (w * c - v * w)
+    <= e * T + e * w by fle_add_both K (|S - v * T|) (e * T) (|w * c - v * w|) (e * w) h k = e * (T + w) by algebra) ;
+Schema mean_near_value (w c : Numbers) (v e : Scalar) (h : (Forall (j : Nat) -> |w j * c j - v * w j| <= e * w j)) (n : Nat) : |psum K
+  (fn (j : Nat) => w j * c j) n - v * psum K w n| <= e * psum K w n :=
+  (nat_rec (n. |psum K (fn (j : Nat) => w j * c j) n - v * psum K w n| <= e * psum K w n) (size_at_most_zero K (0 - v * 0) e (calc 0 - v * 0 = 0 by algebra))
+    (n. i. weighted_step K (psum K (fn (j : Nat) => w j * c j) n) (psum K w n) (w n) (c n) v e i (h n)) n) ;
+Schema weighted_term_near (w c v e : Scalar) (w0 : 0 <= w) (h : |c - v| <= e) : |w * c - v * w| <= e * w :=
+  (calc |w * c - v * w| = |w * (c - v)| by algebra = |w| * |c - v| by fabs_mul K w (c - v) = w * |c - v| by fabs_of_nonneg K w w0 at |w| <= w * e by fmul_le K
+    (|c - v|) e w w0 h = e * w by algebra) ;
+Schema weighted_term_far (w c v e : Scalar) (z : w = 0) : |w * c - v * w| <= e * w :=
+  (transport Scalar (w. |w * c - v * w| <= e * w) 0 w (eq_sym Scalar w 0 z) (size_at_most_zero K (0 * c - v * 0) e (calc 0 * c - v * 0 = 0 by algebra))) ;
+# ---- the grid ----
+# Example: s = 2, R = 1 and j = 3: the shift is 1 and the point is 1/2.
+abbrevTerm gridShift (s R : Scalar) (j : Nat) : Scalar := fnat K j + (-(s * R)) ;
+abbrevTerm gridNode (s R : Scalar) (j : Nat) : Scalar := inv s * gridShift K s R j ;
+abbrevTerm gridSum (F f : RealMap) (s R : Scalar) (n : Nat) (x : Scalar) : Scalar := psum K
+  (fn (j : Nat) => (copyOf K F s (gridShift K s R j)) x * f (gridNode K s R j)) n ;
+Section (F f : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (L s R : rel (ring K))
+  (l : (Forall (p q : rel (ring K)) -> fle K (fabs K (rsub (ring K) (f p) (f q))) (rmul (ring K) L (fabs K (rsub (ring K) p q)))))
+  (L0 : fle K (rzero (ring K)) L) (s0 : flt K (rzero (ring K)) s) ;
+Schema grid_node_near (b x : Scalar) (m : |s * x + (-b)| <= 1) : |f (inv s * b) - f x| <= L * inv s :=
+  (calc |f (inv s * b) - f x| <= L * |inv s * b - x| by l (inv s * b) x <= L * inv s by fmul_le K (|inv s * b - x|) (inv s) L L0
+    (calc |inv s * b - x| = |inv s * b - 1 * x| by algebra = |inv s * b - inv s * s * x| by sym finv_left K s (fpos_ne_zero K s s0) at 1 = |inv s *
+      (-(s * x + (-b)))| by algebra
+      = |inv s| * | -(s * x + (-b))| by fabs_mul K (inv s) (-(s * x + (-b))) = inv s * | -(s * x + (-b))| by fabs_of_nonneg K (inv s)
+        (fst (finv_pos K s s0)) at |inv s|
+      = inv s * |s * x + (-b)| by fabs_neg K (s * x + (-b)) at | -(s * x + (-b))| <= inv s * 1 by fmul_le K (|s * x + (-b)|) 1 (inv s)
+        (fst (finv_pos K s s0)) m = inv s by algebra)) ;
+Schema grid_term_near (b x : Scalar) : |F (s * x + (-b)) * f (inv s * b) - f x * F (s * x + (-b))| <= L * inv s * F (s * x + (-b)) :=
+  (or_elim (|s * x + (-b)| <= 1) (1 <= |s * x + (-b)|) (|F (s * x + (-b)) * f (inv s * b) - f x * F (s * x + (-b))| <= L * inv s * F (s * x + (-b)))
+    (m. weighted_term_near K (F (s * x + (-b))) (f (inv s * b)) (f x) (L * inv s) (fst ((fst h) (s * x + (-b)))) (grid_node_near K F f h L s R l L0 s0 b x m))
+    (m. weighted_term_far K (F (s * x + (-b))) (f (inv s * b)) (f x) (L * inv s) (hump_far K F h (s * x + (-b)) m)) (fle_total K (|s * x + (-b)|) 1)) ;
+Schema grid_weights (M : Nat) (x : Scalar) : psum K (fn (j : Nat) => F (s * x + (-gridShift K s R j))) (succ M) = shiftedSum K F h M (s * x + s * R) :=
+  (psum_same K (fn (j : Nat) => F (s * x + (-gridShift K s R j))) (fn (j : Nat) => F (s * x + s * R + (-fnat K j)))
+    (fn (j : Nat) => eq_map Scalar Scalar (z. F z) (s * x + (-(fnat K j + (-(s * R))))) (s * x + s * R + (-fnat K j))
+      (calc s * x + (-(fnat K j + (-(s * R)))) = s * x + s * R + (-fnat K j) by algebra)) (succ M)) ;
+Section (M : Nat) (big : fle K (radd (ring K) (rmul (ring K) s R) (rmul (ring K) s R)) (fnat K M))
+  (left : (Forall (x : rel (ring K)) (k : fle K x (rneg (ring K) R)) -> Id (rel (ring K)) (f x) (rzero (ring K))))
+  (right : (Forall (x : rel (ring K)) (k : fle K R x) -> Id (rel (ring K)) (f x) (rzero (ring K)))) ;
+Schema value_times_weights (x : Scalar) : f x * shiftedSum K F h M (s * x + s * R) = f x :=
+  proof
+    have zero : (Forall (e : f x = 0) -> f x * shiftedSum K F h M (s * x + s * R) = f x) by
+      (fn (e : f x = 0) => (calc f x * shiftedSum K F h M (s * x + s * R) = 0 * shiftedSum K F h M (s * x + s * R) by e at f x = 0 by algebra = f x by sym e))
+    show f x * shiftedSum K F h M (s * x + s * R) = f x by or_elim (x <= -R) (-R <= x) (f x * shiftedSum K F h M (s * x + s * R) = f x) (a. zero (left x a))
+      (a. or_elim (R <= x) (x <= R) (f x * shiftedSum K F h M (s * x + s * R) = f x) (b. zero (right x b))
+        (b. (calc f x * shiftedSum K F h M (s * x + s * R) = f x * 1 by shifted_sum_one K F h M (s * x + s * R)
+          (order_from_gap K (s * (-R)) (s * x) 0 (s * x + s * R) (fmul_le K (-R) x s (fst s0) a) (calc s * x - s * (-R) = s * x + s * R - 0 by algebra))
+          (fle_trans K (s * x + s * R) (s * R + s * R) (fnat K M) (fle_add K (s * x) (s * R) (s * R) (fmul_le K x R s (fst s0) b)) big) at shiftedSum K F h M
+            (s * x + s * R) = f x by algebra)) (fle_total K R x)) (fle_total K x (-R))
+  qed ;
+# See the head of the file.
+Schema grid_sum_near (x : Scalar) : |gridSum K F f s R (succ M) x - f x| <= L * inv s :=
+  proof
+    let Wt := (psum K (fn (j : Nat) => F (s * x + (-gridShift K s R j))) (succ M))
+    let S := (gridSum K F f s R (succ M) x)
+    have a : |S - f x * Wt| <= L * inv s * Wt by mean_near_value K (fn (j : Nat) => F (s * x + (-gridShift K s R j))) (fn (j : Nat) => f (gridNode K s R j))
+      (f x) (L * inv s) (fn (j : Nat) => grid_term_near K F f h L s R l L0 s0 (gridShift K s R j) x) (succ M)
+    have e : Wt = shiftedSum K F h M (s * x + s * R) by grid_weights K F f h L s R l L0 s0 M x
+    have b : f x * Wt = f x by eq_trans Scalar (f x * Wt) (f x * shiftedSum K F h M (s * x + s * R)) (f x)
+      (eq_map Scalar Scalar (z. f x * z) Wt (shiftedSum K F h M (s * x + s * R)) e) (value_times_weights K F f h L s R l L0 s0 M big left right x)
+    have c : Wt <= 1 by transport Scalar (z. z <= 1) (shiftedSum K F h M (s * x + s * R)) Wt (eq_sym Scalar Wt (shiftedSum K F h M (s * x + s * R)) e)
+      (shifted_sum_unit K F h M (s * x + s * R))
+    show |S - f x| <= L * inv s by (transport Scalar (z. |S - z| <= L * inv s) (f x * Wt) (f x) b (fle_trans K (|S - f x * Wt|) (L * inv s * Wt) (L * inv s) a
+      (fle_trans K (L * inv s * Wt) (L * inv s * 1) (L * inv s) (fmul_le K Wt 1 (L * inv s) (fmul_nonneg K L (inv s) L0 (fst (finv_pos K s s0))) c)
+        (fle_of_eq K (L * inv s * 1) (L * inv s) (calc L * inv s * 1 = L * inv s by algebra)))))
+  qed ;
+End ;
+End ;
+End ;

@@ -1,0 +1,213 @@
+# texts/functional_analysis/weighted_eigenvectors.obt
+# The sum psi of the vectors w(n) e(n), for orthonormal e(n) and numbers w(n) with a convergent sum of squares, and the value <psi, G psi> for an operator G with the eigenvectors e(n).
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Example 1.28 i), the second half.
+#
+# How to read the names (e is a sequence of vectors; w, c and r are sequences of real numbers):
+#   weightedSum w e m   the sum of w(n) e(n) over the n < m
+#   valueSum w c m      the sum of w(n)^2 c(n) over the n < m
+#   AreSquareTails w r  r(n) = w(n)^2 + r(n + 1), r(n) >= 0, and some r(n) is as small as one likes: r(n) is the sum of all w(k)^2 with k >= n
+# Proved:
+# - weighted_vector_exists: in a complete space the sums weightedSum w e m have a limit psi, and <psi, e(n)> = w(n);
+# - value_of_weighted_vector: valueSum w c m tends to t, if complex t = <psi, G psi>, G is symmetric and bounded, and G e(n) = c(n) e(n).
+use "cyclic_eigenvectors.obt";
+use "../integration/series.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema square_with_factor (v c : Scalar) : v * (c * v) = v * v * c := (calc v * (c * v) = v * v * c by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Reals' := (Pi (n : Nat) -> Real) ;
+# See the head of the file.
+# Example: w = (1, 1/2, 1/4, ...) and the unit vectors of l^2, m = 2: (1, 1/2, 0, 0, ...).
+abbrevTerm weightedSum (w : Reals') (e : Sequence E) : Sequence E := (fn (m : Nat) => nat_rec (n. Vec) 0 (n. h. h + complex (w n) \Scaling e n) m) ;
+# See the head of the file.
+# Example: w = (1, 1/2, ...), c = (3, 8, ...) and m = 2: 3 + 8/4 = 5.
+abbrevTerm valueSum (w c : Reals') : Reals' := (fn (m : Nat) => nat_rec (n. Real) 0_R (n. h. h +_R w n *_R w n *_R c n) m) ;
+# See the head of the file.
+# Example: w(n)^2 = 1/2^(n + 1) and r(n) = 1/2^n.
+# Counterexample: w(n) = 1, for each r, as the sum of the squares does not converge.
+abbrevFm AreSquareTails (w r : Reals') := Both (Both (Forall (n : Nat) -> r n =_R w n *_R w n +_R r (succ n)) (Forall (n : Nat) -> 0_R <=_R r n))
+  (Forall (d : Real) (d0 : pos E d) -> (Exists (N : Nat) * r N <=_R d)) ;
+Schema move_first_part (p q x : Vec) : p + x - q = p - q + x := (calc p + x - q = p - q + x by algebra) ;
+Schema sum_and_next (a b c d f : Real) (h : a +_R d =_R c) (k : d =_R b +_R f) : a +_R b +_R f =_R c :=
+  (eq_trans Real (a +_R b +_R f) (a +_R (b +_R f)) c (calc a +_R b +_R f =_R a +_R (b +_R f) by algebra)
+    (eq_trans Real (a +_R (b +_R f)) (a +_R d) c (eq_map Real Real (z. a +_R z) (b +_R f) d (eq_sym Real d (b +_R f) k)) h)) ;
+Schema segment_step (p q x : Vec) (v r r' s : Real) (n : sqnorm x =_R 1_R) (a : inner p x =_C 0_C) (b : inner q x =_C 0_C) (h : sqnorm (p - q) +_R r =_R s)
+  (k : r =_R v *_R v +_R r') : sqnorm (p + complex v \Scaling x - q) +_R r' =_R s :=
+  proof
+    let y := (complex v \Scaling x)
+    have g : inner (p - q) y =_C 0_C by eq_trans Complex (inner (p - q) y) (complex v *_C inner (p - q) x) 0_C (ip_scale_right E (complex v) (p - q) x)
+      (eq_trans Complex (complex v *_C inner (p - q) x) (complex v *_C 0_C) 0_C (eq_map Complex Complex (z. complex v *_C z) (inner (p - q) x) 0_C
+        (eq_trans Complex (inner (p - q) x) (inner p x -_C inner q x) 0_C (minus_left E p q x)
+          (eq_trans Complex (inner p x -_C inner q x) (0_C -_C 0_C) 0_C (eq_map2 Complex Complex Complex (a. b. a -_C b) (inner p x) 0_C (inner q x) 0_C a b)
+          (group_neg_right C 0_C)))) (ring_mul_zero (cf_ring (field_of E)) (complex v)))
+    have l : sqnorm y =_R v *_R v by eq_trans Real (sqnorm y) (v *_R v *_R sqnorm x) (v *_R v) (square_real_multiple E v x)
+      (eq_trans Real (v *_R v *_R sqnorm x) (v *_R v *_R 1_R) (v *_R v) (eq_map Real Real (z. v *_R v *_R z) (sqnorm x) 1_R n) (times_one Reals (v *_R v)))
+    have m : sqnorm (p + y - q) =_R sqnorm (p - q) +_R v *_R v by eq_trans Real (sqnorm (p + y - q)) (sqnorm (p - q + y)) (sqnorm (p - q) +_R v *_R v)
+      (eq_map Vec Real (z. sqnorm z) (p + y - q) (p - q + y) (move_first_part E p q y))
+      (eq_trans Real (sqnorm (p - q + y)) (sqnorm (p - q) +_R sqnorm y) (sqnorm (p - q) +_R v *_R v) (square_pythagoras E (p - q) y g)
+        (eq_map Real Real (z. sqnorm (p - q) +_R z) (sqnorm y) (v *_R v) l))
+    show sqnorm (p + y - q) +_R r' =_R s by eq_trans Real (sqnorm (p + y - q) +_R r') (sqnorm (p - q) +_R v *_R v +_R r') s
+      (eq_map Real Real (z. z +_R r') (sqnorm (p + y - q)) (sqnorm (p - q) +_R v *_R v) m) (sum_and_next E (sqnorm (p - q)) (v *_R v) s r r' h k)
+  qed ;
+
+Schema no_scalar_difference (z : Complex) (d : Real) (d0 : pos E d) : sqabs (csub E z z) <=_R d :=
+  (transport Real (r. r <=_R d) 0_R (sqabs (csub E z z)) (eq_sym Real (sqabs (csub E z z)) 0_R
+    (eq_trans Real (sqabs (csub E z z)) (sqabs 0_C) 0_R (eq_map Complex Real (u. sqabs u) (csub E z z) 0_C (group_neg_right C z)) (modulus_zero E))) (fst d0)) ;
+Schema product_with_unit_multiple (x : Vec) (r : Real) (n : sqnorm x =_R 1_R) : inner (complex r \Scaling x) x =_C complex r :=
+  (calc inner (complex r \Scaling x) x =_C complex r *_C inner x x by real_moves_left E r x x =_C complex r *_C complex
+    (sqnorm x) by sym square_real E x =_C complex r *_C complex 1_R by n in Real =_C complex
+    (r *_R 1_R) by sym creal_mul E r 1_R =_C complex r by times_one Reals r in Real) ;
+Schema turned_real_product (x psi : Vec) (r : Real) (n : sqnorm x =_R 1_R) (h : inner x psi =_C inner x (complex r \Scaling x)) : inner psi x =_C complex r :=
+  (calc inner psi x =_C conj (inner x psi) by ip_hermitian E psi x =_C conj (inner x (complex r \Scaling x)) by h at inner x psi =_C inner
+    (complex r \Scaling x) x by sym ip_hermitian E (complex r \Scaling x) x =_C complex r by product_with_unit_multiple E x r n) ;
+Schema size_of_real_difference (a b : Real) : sqabs (csub E (complex a) (complex b)) =_R (a -_R b) *_R (a -_R b) :=
+  (eq_trans Real (sqabs (csub E (complex a) (complex b))) (sqabs (complex (a -_R b))) ((a -_R b) *_R (a -_R b))
+    (eq_map Complex Real (z. sqabs z) (csub E (complex a) (complex b)) (complex (a -_R b))
+    (eq_sym Complex (complex (a -_R b)) (csub E (complex a) (complex b)) (group_hom_sub R C (a. complex a) (a. b. creal_add E a b) a b)))
+    (modulus_of_real E (a -_R b))) ;
+Schema real_values_tend (v : Reals') (t : Real) (h : ScalarsConverge E (fn (m : Nat) => complex (v m)) (complex t)) : TendsTo Reals v t :=
+  (fn (d : Real) (d0 : pos E d) => exists_elim (N. i. exists_intro (N. (Forall (k : Nat) -> fabs Reals (v (nadd N k) -_R t) <=_R d)) N
+    (fn (k : Nat) => fabs_le_of_square Reals (v (nadd N k) -_R t) d (fst d0)
+    (transport Real (z. z <=_R d *_R d) (sqabs (csub E (complex (v (nadd N k))) (complex t))) ((v (nadd N k) -_R t) *_R (v (nadd N k) -_R t))
+      (size_of_real_difference E (v (nadd N k)) t) (i k)))) (h (d *_R d) (fmul_pos Reals d d d0 d0))) ;
+Section (G : Op) (g : SymmetricOperator E G) ;
+Schema image_of_multiple (x z : Vec) (v c : Real) (i : G x = complex c \Scaling x) : inner z (G (complex v \Scaling x)) =_C complex v *_C
+  (complex c *_C inner z x) :=
+  (calc inner z (G (complex v \Scaling x)) =_C inner z (complex v \Scaling G x) by symmetric_multiples E G g (complex v) x in Vec =_C complex v *_C inner z
+    (G x) by ip_scale_right E (complex v) z (G x) =_C complex v *_C inner z (complex c \Scaling x) by i in Vec
+    =_C complex v *_C (complex c *_C inner z x) by ip_scale_right E (complex c) z x) ;
+Schema image_beside (x p : Vec) (v c : Real) (i : G x = complex c \Scaling x) (a : inner p x =_C 0_C) : inner p (G (complex v \Scaling x)) =_C 0_C :=
+  (calc inner p (G (complex v \Scaling x)) =_C complex v *_C (complex c *_C inner p x) by image_of_multiple E G g x p v c i =_C complex v *_C
+    (complex c *_C 0_C) by a =_C complex v *_C 0_C by ring_mul_zero (cf_ring (field_of E)) (complex c) =_C 0_C by ring_mul_zero (cf_ring (field_of E))
+    (complex v)) ;
+Schema value_of_unit_multiple (x : Vec) (v c : Real) (n : sqnorm x =_R 1_R) (i : G x = complex c \Scaling x) : inner (complex v \Scaling x)
+  (G (complex v \Scaling x)) =_C complex (v *_R v *_R c) :=
+  (calc inner (complex v \Scaling x) (G (complex v \Scaling x)) =_C complex v *_C (complex c *_C inner (complex v \Scaling x) x) by image_of_multiple E G g x
+    (complex v \Scaling x) v c i =_C complex v *_C (complex c *_C complex v) by product_with_unit_multiple E x v n
+    =_C complex v *_C complex (c *_R v) by sym creal_mul E c v =_C complex (v *_R (c *_R v)) by sym creal_mul E v (c *_R v) =_C complex
+      (v *_R v *_R c) by square_with_factor Reals v c in Real) ;
+Schema value_of_two (p y : Vec) (b : inner p (G y) =_C 0_C) : inner (p + y) (G (p + y)) =_C inner p (G p) +_C inner y (G y) :=
+  proof
+    have b' : inner y (G p) =_C 0_C by eq_trans Complex (inner y (G p)) (inner (G y) p) 0_C (eq_sym Complex (inner (G y) p) (inner y (G p)) ((g y) p))
+      (turned_orthogonal E p (G y) b)
+    show inner (p + y) (G (p + y)) =_C inner p (G p) +_C inner y (G y) by
+      (calc inner (p + y) (G (p + y)) =_C inner (p + y) (G p + G y) by symmetric_additive E G g p y in Vec =_C inner p (G p + G y) +_C inner y
+      (G p + G y) by ip_add_left E p y (G p + G y)
+      =_C inner p (G p) +_C inner p (G y) +_C inner y (G p + G y) by ip_add_right E p (G p) (G y) =_C inner p (G p) +_C inner p (G y) +_C
+        (inner y (G p) +_C inner y (G y)) by ip_add_right E y (G p) (G y)
+      =_C inner p (G p) +_C 0_C +_C (inner y (G p) +_C inner y (G y)) by b =_C inner p (G p) +_C 0_C +_C (0_C +_C inner y (G y)) by b' =_C inner p
+        (G p) +_C inner y (G y) by algebra)
+  qed ;
+Schema value_with_next (p x : Vec) (v c s : Real) (n : sqnorm x =_R 1_R) (a : inner p x =_C 0_C) (i : G x = complex c \Scaling x)
+  (h : inner p (G p) =_C complex s) : inner (p + complex v \Scaling x) (G (p + complex v \Scaling x)) =_C complex (s +_R v *_R v *_R c) :=
+  (eq_trans Complex (inner (p + complex v \Scaling x) (G (p + complex v \Scaling x)))
+    (inner p (G p) +_C inner (complex v \Scaling x) (G (complex v \Scaling x))) (complex (s +_R v *_R v *_R c))
+    (value_of_two E G g p (complex v \Scaling x) (image_beside E G g x p v c i a))
+    (eq_trans Complex (inner p (G p) +_C inner (complex v \Scaling x) (G (complex v \Scaling x))) (complex s +_C complex (v *_R v *_R c))
+      (complex (s +_R v *_R v *_R c)) (eq_map2 Complex Complex Complex (a. b. a +_C b) (inner p (G p)) (complex s)
+      (inner (complex v \Scaling x) (G (complex v \Scaling x))) (complex (v *_R v *_R c)) h (value_of_unit_multiple E G g x v c n i))
+      (eq_sym Complex (complex (s +_R v *_R v *_R c)) (complex s +_C complex (v *_R v *_R c)) (creal_add E s (v *_R v *_R c))))) ;
+# G is continuous, as |G x|^2 <= b |x|^2
+Schema bounded_symmetric_converges (b : Real) (b0 : 0_R <=_R b) (h : (Forall (x : Vec) -> sqnorm (G x) <=_R b *_R sqnorm x)) (u : Sequence E) (x : Vec)
+  (c : Converges E u x) : Converges E (fn (n : Nat) => G (u n)) (G x) :=
+  (fn (d : Real) (d0 : pos E d) =>
+    proof
+      obtain (q : Real) where hq by small_factor Reals b d b0 d0
+      obtain (N : Nat) where i by (c q) (fst hq)
+      show (Exists (N : Nat) * TailNear E (fn (n : Nat) => G (u n)) (G x) d N) by exists_intro (N. TailNear E (fn (n : Nat) => G (u n)) (G x) d N) N
+        (fn (k : Nat) =>
+        transport Vec (z. sqnorm z <=_R d) (G (vsub E (u (nadd N k)) x)) (vsub E (G (u (nadd N k))) (G x)) (symmetric_sub E G g (u (nadd N k)) x)
+          (fle_trans Reals (sqnorm (G (vsub E (u (nadd N k)) x))) (b *_R dsq E (u (nadd N k)) x) d (h (vsub E (u (nadd N k)) x))
+            (fle_trans Reals (b *_R dsq E (u (nadd N k)) x) (b *_R q) d (fmul_le Reals (dsq E (u (nadd N k)) x) q b b0 (i k))
+              (transport Real (z. z <=_R d) (q *_R b) (b *_R q) (rmul_comm (ring Reals) q b) (snd (snd hq))))))
+    qed) ;
+End ;
+
+Section (e : Sequence E) (o : IsOrthonormalSequence E e) (w : Reals') ;
+let S := (weightedSum E w e) ;
+Schema product_with_next (x p : Vec) (r : Real) (y : Vec) (g : inner x y =_C 0_C) : inner x (p + complex r \Scaling y) =_C inner x p :=
+  (calc inner x (p + complex r \Scaling y) =_C inner x p +_C inner x (complex r \Scaling y) by ip_add_right E x p
+    (complex r \Scaling y) =_C inner x p +_C complex r *_C inner x y by ip_scale_right E (complex r) x y =_C inner x p +_C complex r *_C 0_C by g
+    =_C inner x p +_C 0_C by ring_mul_zero (cf_ring (field_of E)) (complex r) =_C inner x p by algebra) ;
+Schema later_beside_sum (m : Nat) : (Forall (k : Nat) -> inner (e (nadd m k)) (S m) =_C 0_C) :=
+  (nat_rec (m. (Forall (k : Nat) -> inner (e (nadd m k)) (S m) =_C 0_C)) (fn (k : Nat) => right_nothing E (e (nadd zero k)))
+    (m. h. (fn (k : Nat) => eq_trans Complex (inner (e (nadd (succ m) k)) (S (succ m))) (inner (e (nadd (succ m) k)) (S m)) 0_C
+      (product_with_next E e o w (e (nadd (succ m) k)) (S m) (w m) (e m) (turned_orthogonal E (e m) (e (nadd (succ m) k)) ((snd o) m k)))
+      (transport Nat (i. inner (e i) (S m) =_C 0_C) (nadd m (succ k)) (nadd (succ m) k) (eq_sym Nat (nadd (succ m) k) (nadd m (succ k)) (nadd_succ_left m k))
+        (h (succ k))))) m) ;
+Schema next_beside_sum (m : Nat) : inner (e m) (S m) =_C 0_C := ((later_beside_sum E e o w m) zero) ;
+Schema coefficient_of_sum (n k : Nat) : inner (e n) (S (nadd (succ n) k)) =_C complex (w n) *_C inner (e n) (e n) :=
+  (nat_rec (k. inner (e n) (S (nadd (succ n) k)) =_C complex (w n) *_C inner (e n) (e n))
+    (calc inner (e n) (S n + complex (w n) \Scaling e n) =_C inner (e n) (S n) +_C inner (e n) (complex (w n) \Scaling e n) by ip_add_right E (e n) (S n)
+      (complex (w n) \Scaling e n)
+      =_C inner (e n) (S n) +_C complex (w n) *_C inner (e n) (e n) by ip_scale_right E (complex (w n)) (e n) (e n) =_C 0_C +_C complex (w n) *_C inner (e n)
+        (e n) by next_beside_sum E e o w n =_C complex (w n) *_C inner (e n) (e n) by algebra)
+    (k. h. eq_trans Complex (inner (e n) (S (succ (nadd (succ n) k)))) (inner (e n) (S (nadd (succ n) k))) (complex (w n) *_C inner (e n) (e n))
+      (product_with_next E e o w (e n) (S (nadd (succ n) k)) (w (nadd (succ n) k)) (e (nadd (succ n) k)) ((snd o) n k)) h) k) ;
+# |S(N + k) - S(N)|^2 + r(N + k) = r(N)
+Schema square_of_segment (r : Reals') (t : AreSquareTails E w r) (N k : Nat) : sqnorm (S (nadd N k) - S N) +_R r (nadd N k) =_R r N :=
+  (nat_rec (k. sqnorm (S (nadd N k) - S N) +_R r (nadd N k) =_R r N)
+    (calc sqnorm (S N - S N) +_R r N =_R sqnorm 0 +_R r N by group_neg_right (vectors E) (S N) in Vec =_R 0_R +_R r N by square_zero E =_R r N by algebra)
+    (k. h. segment_step E (S (nadd N k)) (S N) (e (nadd N k)) (w (nadd N k)) (r (nadd N k)) (r (succ (nadd N k))) (r N) ((fst o) (nadd N k))
+      (turned_orthogonal E (e (nadd N k)) (S (nadd N k)) (next_beside_sum E e o w (nadd N k)))
+      (turned_orthogonal E (e (nadd N k)) (S N) ((later_beside_sum E e o w N) k)) h ((fst (fst t)) (nadd N k))) k) ;
+Schema segment_below (r : Reals') (t : AreSquareTails E w r) (N k : Nat) : dsq E (S (nadd N k)) (S N) <=_R r N :=
+  (fle_eq Reals (sqnorm (S (nadd N k) - S N)) (dsq E (S (nadd N k)) (S N)) (sqnorm (S (nadd N k) - S N) +_R r (nadd N k)) (r N)
+    (refl (dsq E (S (nadd N k)) (S N))) (square_of_segment E e o w r t N k)
+    (fle_add_nonneg Reals (sqnorm (S (nadd N k) - S N)) (r (nadd N k)) ((snd (fst t)) (nadd N k)))) ;
+Schema sums_cauchy (r : Reals') (t : AreSquareTails E w r) : IsCauchy E S :=
+  (fn (d : Real) (d0 : pos E d) => exists_elim (N. h. exists_intro (N. TailSmall E S d N) N
+    (fn (k l : Nat) => dsq_near_trans E (S (nadd N k)) (S N) (S (nadd N l)) d
+      (fle_trans Reals (dsq E (S (nadd N k)) (S N)) (r N) (quarterReal E d) (segment_below E e o w r t N k) h)
+      (dsq_near_flip E (S (nadd N l)) (S N) (quarterReal E d) (fle_trans Reals (dsq E (S (nadd N l)) (S N)) (r N) (quarterReal E d)
+        (segment_below E e o w r t N l) h))))
+    ((snd t) (quarterReal E d) (fquarter_pos Reals d d0))) ;
+Section (psi : Vec) (c : Converges E S psi) ;
+Schema coefficient_converges (n : Nat) : ScalarsConverge E (fn (m : Nat) => inner (e n) (S m)) (complex (w n) *_C inner (e n) (e n)) :=
+  (fn (d : Real) (d0 : pos E d) => exists_intro (N. (Forall (k : Nat) -> sqabs
+    (csub E (inner (e n) (S (nadd N k))) (complex (w n) *_C inner (e n) (e n))) <=_R d)) (succ n) (fn (k : Nat) =>
+    transport Complex (z. sqabs (csub E z (complex (w n) *_C inner (e n) (e n))) <=_R d) (complex (w n) *_C inner (e n) (e n))
+      (inner (e n) (S (nadd (succ n) k)))
+      (eq_sym Complex (inner (e n) (S (nadd (succ n) k))) (complex (w n) *_C inner (e n) (e n)) (coefficient_of_sum E e o w n k))
+        (no_scalar_difference E (complex (w n) *_C inner (e n) (e n)) d d0))) ;
+# <psi, e(n)> = w(n)
+Schema coefficient_of_limit (n : Nat) : inner psi (e n) =_C complex (w n) :=
+  proof
+    have a : inner (e n) psi =_C inner (e n) (complex (w n) \Scaling e n) by product_limits_equal E (fn (m : Nat) => inner (e n) (S m)) (e n) psi (e n)
+      (complex (w n) \Scaling e n) (limit_of_products E (fn (m : Nat) => e n) S (e n) psi (same_vector_converges E (e n)) c)
+      (transport Complex (z. ScalarsConverge E (fn (m : Nat) => inner (e n) (S m)) z) (complex (w n) *_C inner (e n) (e n))
+        (inner (e n) (complex (w n) \Scaling e n)) (eq_sym Complex (inner (e n) (complex (w n) \Scaling e n)) (complex (w n) *_C inner (e n) (e n))
+        (ip_scale_right E (complex (w n)) (e n) (e n))) (coefficient_converges E e o w psi c n))
+    show inner psi (e n) =_C complex (w n) by turned_real_product E (e n) psi (w n) ((fst o) n) a
+  qed ;
+End ;
+Section (G : Op) (g : SymmetricOperator E G) (c : Reals') (i : (Forall (n : Nat) -> G (e n) = complex (c n) \Scaling e n)) ;
+Schema value_of_weighted_sum (m : Nat) : inner (S m) (G (S m)) =_C complex ((valueSum E w c) m) :=
+  (nat_rec (m. inner (S m) (G (S m)) =_C complex ((valueSum E w c) m)) (eq_trans Complex (inner 0 (G 0)) 0_C (complex 0_R)
+    (turned_orthogonal E (G 0) 0 (right_nothing E (G 0))) (eq_sym Complex (complex 0_R) 0_C (group_hom_zero R C (a. complex a) (a. b. creal_add E a b))))
+    (m. h. value_with_next E G g (S m) (e m) (w m) (c m) ((valueSum E w c) m) ((fst o) m) (turned_orthogonal E (e m) (S m) (next_beside_sum E e o w m))
+      (i m) h) m) ;
+Schema weighted_values_converge (b : Real) (b0 : 0_R <=_R b) (h : (Forall (x : Vec) -> sqnorm (G x) <=_R b *_R sqnorm x)) (psi : Vec) (l : Converges E S psi)
+  : ScalarsConverge E (fn (m : Nat) => complex ((valueSum E w c) m)) (inner psi (G psi)) :=
+  (scalars_converge_same E (fn (m : Nat) => inner (S m) (G (S m))) (fn (m : Nat) => complex ((valueSum E w c) m))
+    (fn (m : Nat) => value_of_weighted_sum E e o w G g c i m) (inner psi (G psi))
+    (limit_of_products E S (fn (m : Nat) => G (S m)) psi (G psi) l (bounded_symmetric_converges E G g b b0 h S psi l))) ;
+# See the head of the file.
+Schema value_of_weighted_vector (b : Real) (b0 : 0_R <=_R b) (h : (Forall (x : Vec) -> sqnorm (G x) <=_R b *_R sqnorm x)) (psi : Vec) (l : Converges E S psi)
+  (t : Real) (j : complex t =_C inner psi (G psi)) : TendsTo Reals (valueSum E w c) t :=
+  (real_values_tend E (valueSum E w c) t (transport Complex (z. ScalarsConverge E (fn (m : Nat) => complex ((valueSum E w c) m)) z) (inner psi (G psi))
+    (complex t) (eq_sym Complex (complex t) (inner psi (G psi)) j) (weighted_values_converge E e o w G g c i b b0 h psi l))) ;
+End ;
+# See the head of the file.
+Schema weighted_vector_exists (nc : NestedComplete E) (r : Reals') (t : AreSquareTails E w r) :
+  (Exists (psi : Vec) * Both (Converges E S psi) (Forall (n : Nat) -> inner psi (e n) =_C complex (w n))) :=
+  (exists_elim (x. c. exists_intro (psi. Both (Converges E S psi) (Forall (n : Nat) -> inner psi (e n) =_C complex (w n))) x
+    (both (Converges E S x) (Forall (n : Nat) -> inner x (e n) =_C complex (w n)) c (fn (n : Nat) => coefficient_of_limit E e o w x c n)))
+    ((complete_for_sequences E nc) S (sums_cauchy E e o w r t))) ;
+End ;
+End ;

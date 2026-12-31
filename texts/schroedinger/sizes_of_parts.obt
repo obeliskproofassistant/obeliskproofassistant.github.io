@@ -1,0 +1,77 @@
+# texts/schroedinger/sizes_of_parts.obt
+# Norms in L^2 from the real and the imaginary parts of the functions. Used for Young's inequality (young_bound.obt) in chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+#   class_square         |v|^2 is the integral of (Re f)^2 + (Im f)^2, if v is the class of f
+#   sizes_of_parts       |Re f| and |Im f| have classes a and b, and |a|^2 + |b|^2 = |v|^2
+#   below_two_classes    if |Re h| <= k F and |Im h| <= k F' for real functions F and F', then |h|^2 <= k^2 (|F|^2 + |F'|^2)
+#
+# [WHY] |f| itself would need the square root of a function. The two parts do as well, because the kernels in chapter 5 are real.
+use "l2_order_values.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema square_below_multiple (a k b : Scalar) (l : |a| <= k * b) : a * a <= (k * k) * (b * b) :=
+  (fle_eq K (|a| * |a|) (a * a) ((k * b) * (k * b)) ((k * k) * (b * b)) (fabs_square K a) (calc (k * b) * (k * b) = (k * k) * (b * b) by algebra)
+    (fsquare_le K (|a|) (k * b) (fabs_nonneg K a) l)) ;
+Schema two_squares_below (a b k c d c' d' : Scalar) (l : |a| <= k * c) (l' : |b| <= k * d) : a * a + b * b <= (k * k) * ((c * c + c' * c') + (d * d + d' * d')) :=
+  (fle_trans K (a * a + b * b) ((k * k) * (c * c) + (k * k) * (d * d)) ((k * k) * ((c * c + c' * c') + (d * d + d' * d')))
+    (fle_add_both K (a * a) ((k * k) * (c * c)) (b * b) ((k * k) * (d * d)) (square_below_multiple K a k c l) (square_below_multiple K b k d l'))
+    (fle_eq K ((k * k) * (c * c) + (k * k) * (d * d)) ((k * k) * (c * c) + (k * k) * (d * d)) (((k * k) * (c * c) + (k * k) * (d * d)) + ((k * c') * (k * c') + (k * d') * (k * d'))) ((k * k) * ((c * c + c' * c') + (d * d + d' * d')))
+      (refl ((k * k) * (c * c) + (k * k) * (d * d))) (calc ((k * k) * (c * c) + (k * k) * (d * d)) + ((k * c') * (k * c') + (k * d') * (k * d')) = (k * k) * ((c * c + c' * c') + (d * d + d' * d')) by algebra)
+      (fle_add_nonneg K ((k * k) * (c * c) + (k * k) * (d * d)) ((k * c') * (k * c') + (k * d') * (k * d')) (fadd_nonneg K ((k * c') * (k * c')) ((k * d') * (k * d')) (fsquare_nonneg K (k * c')) (fsquare_nonneg K (k * d')))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+let K := (cf_reals Z) ;
+let Integral f J := (IntegralIs K X L I f J) ;
+let val x y := (rpart (B x y)) ;
+Schema square_is_value (v : (el G)) : (val v v) = (Q v) :=
+  (eq_trans Scalar (val v v) (rpart ((cf_real Z) (Q v))) (Q v) (eq_map Number Scalar (z. rpart z) (B v v) ((cf_real Z) (Q v)) (eq_sym Number ((cf_real Z) (Q v)) (B v v) (fst ((snd q) v)))) (real_real_part Z rpart ipart join p (Q v))) ;
+Schema class_square (f : Fun) (a : (InL2 f)) (v : (el G)) (r : (R f v)) : (Integral (fn (x : X) => (rpart (f x)) * (rpart (f x)) + (ipart (f x)) * (ipart (f x))) (Q v)) :=
+  (transport Scalar (z. (Integral (fn (x : X) => (rpart (f x)) * (rpart (f x)) + (ipart (f x)) * (ipart (f x))) z)) (val v v) (Q v) (square_is_value em Z complete X L I w rpart ipart join p G m B Q R s q v)
+    (integral_is_same em K complete X L I w (fn (x : X) => (rpart (rmul (cf_ring Z) ((cf_conj Z) (f x)) (f x)))) (val v v) (fst ((fst (snd s)) f f a a v v r r))
+      (fn (x : X) => (rpart (f x)) * (rpart (f x)) + (ipart (f x)) * (ipart (f x))) (fn (x : X) => (product_real_part Z rpart ipart join p (f x) (f x))))) ;
+Schema below_two_classes (h F F' : Fun) (ah : (InL2 h)) (aF : (InL2 F)) (aF' : (InL2 F')) (u a b : (el G)) (rh : (R h u)) (rF : (R F a)) (rF' : (R F' b)) (k : Scalar)
+  (l : (Forall (x : X) -> |(rpart (h x))| <= k * (rpart (F x)))) (l' : (Forall (x : X) -> |(ipart (h x))| <= k * (rpart (F' x)))) : (Q u) <= (k * k) * ((Q a) + (Q b)) :=
+  (integral_is_monotone em K complete X L I w (fn (x : X) => (rpart (h x)) * (rpart (h x)) + (ipart (h x)) * (ipart (h x))) (Q u) (class_square em Z complete X L I w rpart ipart join p G m B Q R s q h ah u rh)
+    (fn (x : X) => (k * k) * (((rpart (F x)) * (rpart (F x)) + (ipart (F x)) * (ipart (F x))) + ((rpart (F' x)) * (rpart (F' x)) + (ipart (F' x)) * (ipart (F' x))))) ((k * k) * ((Q a) + (Q b)))
+    (integral_is_multiple em K complete X L I w (k * k) (fn (x : X) => ((rpart (F x)) * (rpart (F x)) + (ipart (F x)) * (ipart (F x))) + ((rpart (F' x)) * (rpart (F' x)) + (ipart (F' x)) * (ipart (F' x)))) ((Q a) + (Q b))
+      (integral_is_sum em K complete X L I w (fn (x : X) => (rpart (F x)) * (rpart (F x)) + (ipart (F x)) * (ipart (F x))) (Q a) (class_square em Z complete X L I w rpart ipart join p G m B Q R s q F aF a rF)
+        (fn (x : X) => (rpart (F' x)) * (rpart (F' x)) + (ipart (F' x)) * (ipart (F' x))) (Q b) (class_square em Z complete X L I w rpart ipart join p G m B Q R s q F' aF' b rF')))
+    (fn (x : X) => (two_squares_below K (rpart (h x)) (ipart (h x)) k (rpart (F x)) (rpart (F' x)) (ipart (F x)) (ipart (F' x)) (l x) (l' x)))) ;
+
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) ;
+Schema size_part_in (g : (NumFun K X)) (sg : (IsSquareIntegrable K X L I g)) : (InL2 (fn (x : X) => ((cf_real Z) (|g x|)))) :=
+  (both (IsSquareIntegrable K X L I (fn (x : X) => (rpart ((cf_real Z) (|g x|))))) (IsSquareIntegrable K X L I (fn (x : X) => (ipart ((cf_real Z) (|g x|)))))
+    (square_integrable_same em K complete X L I w (fn (x : X) => |g x|) (square_integrable_abs em K complete X L I w cc un uc g sg)
+      (fn (x : X) => (rpart ((cf_real Z) (|g x|)))) (fn (x : X) => (eq_sym Scalar (rpart ((cf_real Z) (|g x|))) (|g x|) (real_real_part Z rpart ipart join p (|g x|)))))
+    (square_integrable_same em K complete X L I w (fn (x : X) => 0) (l2_zero_part em K complete X L I w)
+      (fn (x : X) => (ipart ((cf_real Z) (|g x|)))) (fn (x : X) => (eq_sym Scalar (ipart ((cf_real Z) (|g x|))) 0 (real_imag_part Z rpart ipart join p (|g x|)))))) ;
+Schema size_square_at (t : Scalar) : (rpart ((cf_real Z) (|t|))) * (rpart ((cf_real Z) (|t|))) + (ipart ((cf_real Z) (|t|))) * (ipart ((cf_real Z) (|t|))) = t * t :=
+  (eq_trans Scalar ((rpart ((cf_real Z) (|t|))) * (rpart ((cf_real Z) (|t|))) + (ipart ((cf_real Z) (|t|))) * (ipart ((cf_real Z) (|t|)))) (|t| * |t| + 0 * 0) (t * t)
+    (eq_map2 Scalar Scalar Scalar (y. z. y * y + z * z) (rpart ((cf_real Z) (|t|))) (|t|) (ipart ((cf_real Z) (|t|))) 0 (real_real_part Z rpart ipart join p (|t|)) (real_imag_part Z rpart ipart join p (|t|)))
+    (eq_trans Scalar (|t| * |t| + 0 * 0) (|t| * |t|) (t * t) (calc |t| * |t| + 0 * 0 = |t| * |t| by algebra) (fabs_square K t))) ;
+Schema size_square (g : (NumFun K X)) (sg : (IsSquareIntegrable K X L I g)) (a : (el G)) (r : (R (fn (x : X) => ((cf_real Z) (|g x|))) a)) : (Integral (fn (x : X) => g x * g x) (Q a)) :=
+  (integral_is_same em K complete X L I w (fn (x : X) => (rpart ((cf_real Z) (|g x|))) * (rpart ((cf_real Z) (|g x|))) + (ipart ((cf_real Z) (|g x|))) * (ipart ((cf_real Z) (|g x|)))) (Q a)
+    (class_square em Z complete X L I w rpart ipart join p G m B Q R s q (fn (x : X) => ((cf_real Z) (|g x|))) (size_part_in em Z complete X L I w rpart ipart join p G m B Q R s q cc un uc g sg) a r) (fn (x : X) => g x * g x) (fn (x : X) => (size_square_at em Z complete X L I w rpart ipart join p G m B Q R s q cc un uc (g x)))) ;
+Section (f : Fun) (fin : (InL2 f)) (v : (el G)) (r : (R f v)) ;
+let reSize := (fn (x : X) => ((cf_real Z) (|(rpart (f x))|))) ;
+let imSize := (fn (x : X) => ((cf_real Z) (|(ipart (f x))|))) ;
+Schema sizes_add (a b : (el G)) (ra : (R reSize a)) (rb : (R imSize b)) : (Q a) + (Q b) = (Q v) :=
+  (integral_determined em K complete X L I w (fn (x : X) => (rpart (f x)) * (rpart (f x)) + (ipart (f x)) * (ipart (f x))) ((Q a) + (Q b)) (Q v)
+    (integral_is_sum em K complete X L I w (fn (x : X) => (rpart (f x)) * (rpart (f x))) (Q a) (size_square em Z complete X L I w rpart ipart join p G m B Q R s q cc un uc (fn (x : X) => (rpart (f x))) (fst fin) a ra)
+      (fn (x : X) => (ipart (f x)) * (ipart (f x))) (Q b) (size_square em Z complete X L I w rpart ipart join p G m B Q R s q cc un uc (fn (x : X) => (ipart (f x))) (snd fin) b rb))
+    (class_square em Z complete X L I w rpart ipart join p G m B Q R s q f fin v r)) ;
+Schema sizes_of_parts : (Exists (a b : (el G)) * (Both (R reSize a) (Both (R imSize b) ((Q a) + (Q b) = (Q v))))) :=
+  (exists_elim (a. ra. (exists_elim (b. rb. (exists_intro (a. (Exists (b : (el G)) * (Both (R reSize a) (Both (R imSize b) ((Q a) + (Q b) = (Q v)))))) a (exists_intro (b. (Both (R reSize a) (Both (R imSize b) ((Q a) + (Q b) = (Q v))))) b
+      (both (R reSize a) (Both (R imSize b) ((Q a) + (Q b) = (Q v))) ra (both (R imSize b) ((Q a) + (Q b) = (Q v)) rb (sizes_add em Z complete X L I w rpart ipart join p G m B Q R s q cc un uc f fin v r a b ra rb))))))
+    ((fst (snd (fst s))) imSize (size_part_in em Z complete X L I w rpart ipart join p G m B Q R s q cc un uc (fn (x : X) => (ipart (f x))) (snd fin)))))
+    ((fst (snd (fst s))) reSize (size_part_in em Z complete X L I w rpart ipart join p G m B Q R s q cc un uc (fn (x : X) => (rpart (f x))) (fst fin)))) ;
+End ;
+End ;
+End ;

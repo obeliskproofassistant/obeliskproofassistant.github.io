@@ -85,292 +85,305 @@ End ;
 Schema group_laws_intro (A : type) (add(x : A) (y : A) : A) (zero : A) (neg(x : A) : A)
     (comm : (CommutativeLaw A add)) (assoc : (AssociativeLaw A add)) (zero_left : (LeftUnit A add zero)) (neg_left : (LeftNegative A add zero neg))
     : (GroupLaws A add zero neg) :=
-  (both (CommutativeLaw A add) (Both (AssociativeLaw A add) (Both (LeftUnit A add zero) (LeftNegative A add zero neg))) comm
-    (both (AssociativeLaw A add) (Both (LeftUnit A add zero) (LeftNegative A add zero neg)) assoc
-      (both (LeftUnit A add zero) (LeftNegative A add zero neg) zero_left neg_left))) ;
+  proof show (Both (CommutativeLaw A add) (Both (AssociativeLaw A add) (Both (LeftUnit A add zero) (LeftNegative A add zero neg))))
+ by comm
+ and assoc
+ and zero_left
+ and neg_left qed ;
 
 Section (G : AbelianGroup) ;
 open group_signs G ;
 
 # equal arguments give equal sums and negatives
 Schema group_add_eq (x x' y y' : E) (e : x = x') (d : y = y') : x + y = x' + y' :=
-  (eq_map2 E E E (u. v. u + v) x x' y y' e d) ;
+  (eq_map2 (u. v. u + v) e d) ;
 
-Schema group_neg_eq (x y : E) (e : x = y) : -x = -y := (eq_map E E (u. -u) x y e) ;
+Schema group_neg_eq (x y : E) (e : x = y) : -x = -y := (eq_map (u. -u) e) ;
 
 # (a + b) + (c + d) = (a + c) + (b + d)
 Schema group_medial (a b c d : E) : a + b + (c + d) = a + c + (b + d) :=
   calc a + b + (c + d)
-    = a + (b + (c + d))  by gassoc G a b (c + d)
+    = a + (b + (c + d))  by gassoc
     = a + (c + (b + d))
         by (calc b + (c + d)
-          = b + c + d    by sym gassoc G b c d
-          = c + b + d    by gcomm G b c
-          = c + (b + d)  by gassoc G c b d)
-    = a + c + (b + d)    by sym gassoc G a c (b + d) ;
+          = b + c + d    by sym gassoc
+          = c + b + d    by gcomm
+          = c + (b + d)  by gassoc)
+    = a + c + (b + d)    by sym gassoc ;
 
 # x + y = x + z gives y = z
 Schema group_cancel (x y z : E) (e : x + y = x + z) : y = z :=
   calc y
-    = 0 + y         by sym gzero_left G y
-    = -x + x + y    by sym gneg_left G x
-    = -x + (x + y)  by gassoc G (-x) x y
+    = 0 + y         by sym gzero_left
+    = -x + x + y    by sym gneg_left
+    = -x + (x + y)  by gassoc
     = -x + (x + z)  by e at x + y
-    = -x + x + z    by sym gassoc G (-x) x z
-    = 0 + z         by gneg_left G x
-    = z             by gzero_left G z ;
+    = -x + x + z    by sym gassoc
+    = 0 + z         by gneg_left
+    = z             by gzero_left ;
 
 # x + z = y + z gives x = y
 Schema group_cancel_right (x y z : E) (e : x + z = y + z) : x = y :=
-  (group_cancel G z x y
+  (group_cancel
     (calc z + x
-      = x + z  by gcomm G z x
+      = x + z  by gcomm
       = y + z  by e at x + z
-      = z + y  by gcomm G y z)) ;
+      = z + y  by gcomm)) ;
 
 # -x + y = 0 gives y = x
 Schema group_neg_solve (x y : E) (e : -x + y = 0) : y = x :=
-  (group_cancel G (-x) y x
+  (group_cancel
     (calc -x + y
       = 0       by e
-      = -x + x  by sym gneg_left G x)) ;
+      = -x + x  by sym gneg_left)) ;
 
 # -(-x) = x
 Schema group_neg_neg (x : E) : -(-x) = x :=
-  (group_neg_solve G x (-(-x))
+  (group_neg_solve
     (calc -x - (-x)
-      = -(-x) - x  by gcomm G (-x) (-(-x))
-      = 0          by gneg_left G (-x))) ;
+      = -(-x) - x  by gcomm
+      = 0          by gneg_left)) ;
 
 # (-x + y) + z = 0 gives y + z = x
 Schema group_neg_sum (x y z : E) (e : -x + y + z = 0) : y + z = x :=
-  (group_neg_solve G x (y + z)
+  (group_neg_solve
     (calc -x + (y + z)
-      = -x + y + z  by sym gassoc G (-x) y z
+      = -x + y + z  by sym gassoc
       = 0           by e)) ;
 
 # (-x + -y) + z = 0 gives z = x + y
 Schema group_neg_neg_sum (x y z : E) (e : -x - y + z = 0) : z = x + y :=
-  (group_cancel G (-y) z (x + y)
+  (group_cancel
     (calc -y + z
-      = x             by group_neg_sum G x (-y) z e
+      = x             by group_neg_sum e
       = x + 0
           by sym (calc x + 0
-            = 0 + x  by gcomm G x 0
-            = x      by gzero_left G x)
-      = x + (-y + y)  by sym gneg_left G y
-      = x + (y - y)   by gcomm G (-y) y
-      = x + y - y     by sym gassoc G x y (-y)
-      = -y + (x + y)  by gcomm G (x + y) (-y))) ;
+            = 0 + x  by gcomm
+            = x      by gzero_left)
+      = x + (-y + y)  by sym gneg_left
+      = x + (y - y)   by gcomm
+      = x + y - y     by sym gassoc
+      = -y + (x + y)  by gcomm)) ;
 
 # ---- sums, differences and additive maps ----
 
 # x + 0 = x and x + -x = 0
 Schema group_zero_right (x : E) : x + 0 = x :=
   calc x + 0
-    = 0 + x  by gcomm G x 0
-    = x      by gzero_left G x ;
+    = 0 + x  by gcomm
+    = x      by gzero_left ;
 
 Schema group_neg_right (x : E) : x - x = 0 :=
   calc x - x
-    = -x + x  by gcomm G x (-x)
-    = 0       by gneg_left G x ;
+    = -x + x  by gcomm
+    = 0       by gneg_left ;
 
 # (x + y) + (-x + -y) = 0, and -(x + y) = -x + -y
 Schema group_sum_neg (x y : E) : x + y + (-x - y) = 0 :=
   calc x + y + (-x - y)
-    = x - x + (y - y)  by group_medial G x y (-x) (-y)
-    = 0 + 0            by group_add_eq G (x - x) 0 (y - y) 0 (group_neg_right G x) (group_neg_right G y)
-    = 0                by gzero_left G 0 ;
+    = x - x + (y - y)  by group_medial
+    = 0 + 0            by group_add_eq group_neg_right group_neg_right
+    = 0                by gzero_left ;
 
 Schema group_neg_add (x y : E) : -(x + y) = -x - y :=
-  (group_cancel G (x + y) (-(x + y)) (-x - y)
+  (group_cancel
     (calc x + y - (x + y)
-      = 0                 by group_neg_right G (x + y)
-      = x + y + (-x - y)  by sym group_sum_neg G x y)) ;
+      = 0                 by group_neg_right
+      = x + y + (-x - y)  by sym group_sum_neg)) ;
 
 # An additive map keeps 0, negatives and differences.
 Schema group_hom_zero (H : AbelianGroup) (f(x : E) : (el H))
     (f_add(x : E)(y : E) : (Id (el H) (f (x + y)) (gadd H (f x) (f y)))) : (Id (el H) (f 0) (gzero H)) :=
-  (group_cancel H (f 0) (f 0) (gzero H)
-    (eq_trans (el H) (gadd H (f 0) (f 0)) (f (0 + 0)) (gadd H (f 0) (gzero H))
-      (eq_sym (el H) (f (0 + 0)) (gadd H (f 0) (f 0)) (f_add 0 0))
-      (eq_trans (el H) (f (0 + 0)) (f 0) (gadd H (f 0) (gzero H))
-        (eq_map E (el H) f (0 + 0) 0 (gzero_left G 0))
-        (eq_sym (el H) (gadd H (f 0) (gzero H)) (f 0) (group_zero_right H (f 0)))))) ;
+  (group_cancel
+    (eq_trans
+      (eq_sym (f_add 0 0))
+      (eq_trans
+        (eq_map f (gzero_left 0))
+        (eq_sym (group_zero_right (f 0)))))) ;
 
 Schema group_hom_neg (H : AbelianGroup) (f(x : E) : (el H))
     (f_add(x : E)(y : E) : (Id (el H) (f (x + y)) (gadd H (f x) (f y)))) (x : E)
     : (Id (el H) (f (-x)) (gneg H (f x))) :=
-  (group_cancel H (f x) (f (-x)) (gneg H (f x))
-    (eq_trans (el H) (gadd H (f x) (f (-x))) (f (x - x)) (gadd H (f x) (gneg H (f x)))
-      (eq_sym (el H) (f (x - x)) (gadd H (f x) (f (-x))) (f_add x (-x)))
-      (eq_trans (el H) (f (x - x)) (f 0) (gadd H (f x) (gneg H (f x)))
-        (eq_map E (el H) f (x - x) 0 (group_neg_right G x))
-        (eq_trans (el H) (f 0) (gzero H) (gadd H (f x) (gneg H (f x))) (group_hom_zero G H f f_add)
-          (eq_sym (el H) (gadd H (f x) (gneg H (f x))) (gzero H) (group_neg_right H (f x))))))) ;
+  (group_cancel
+    (eq_trans
+      (eq_sym (f_add x (-x)))
+      (eq_trans
+        (eq_map f (group_neg_right x))
+        (eq_trans (group_hom_zero G f_add)
+          (eq_sym (group_neg_right (f x))))))) ;
 
 Schema group_hom_sub (H : AbelianGroup) (f(x : E) : (el H))
     (f_add(x : E)(y : E) : (Id (el H) (f (x + y)) (gadd H (f x) (f y)))) (x y : E)
     : (Id (el H) (f (x - y)) (gadd H (f x) (gneg H (f y)))) :=
-  (eq_trans (el H) (f (x - y)) (gadd H (f x) (f (-y))) (gadd H (f x) (gneg H (f y))) (f_add x (-y))
-    (eq_map (el H) (el H) (u. (gadd H (f x) u)) (f (-y)) (gneg H (f y)) (group_hom_neg G H f f_add y))) ;
+  (eq_trans (f_add x (-y))
+    (eq_map (u. (gadd H (f x) u)) (group_hom_neg f_add y))) ;
 
 # x - y = 0 gives x = y
 Schema group_sub_zero (x y : E) (e : x - y = 0) : x = y :=
   calc x
-    = x + 0         by sym group_zero_right G x
-    = x + (-y + y)  by sym gneg_left G y
-    = x - y + y     by sym gassoc G x (-y) y
+    = x + 0         by sym group_zero_right
+    = x + (-y + y)  by sym gneg_left
+    = x - y + y     by sym gassoc
     = 0 + y         by e
-    = y             by gzero_left G y ;
+    = y             by gzero_left ;
 
 # a + b = c + d gives a - c = d - b
 Schema group_exchange (a b c d : E) (e : a + b = c + d) : a - c = d - b :=
-  (group_cancel_right G (a - c) (d - b) (b + c)
+  (group_cancel_right
     (calc a - c + (b + c)
-      = a + b + (-c + c)  by group_medial G a (-c) b c
-      = a + b + 0         by gneg_left G c
-      = a + b             by group_zero_right G (a + b)
+      = a + b + (-c + c)  by group_medial
+      = a + b + 0         by gneg_left
+      = a + b             by group_zero_right
       = c + d             by e
-      = d + c             by gcomm G c d
+      = d + c             by gcomm
       = d - b + (c + b)
           by sym (calc d - b + (c + b)
-            = d + c + (-b + b)  by group_medial G d (-b) c b
-            = d + c + 0         by gneg_left G b
-            = d + c             by group_zero_right G (d + c))
-      = d - b + (b + c)   by gcomm G c b)) ;
+            = d + c + (-b + b)  by group_medial
+            = d + c + 0         by gneg_left
+            = d + c             by group_zero_right)
+      = d - b + (b + c)   by gcomm)) ;
 
 # (a - b) + (b - c) = a - c
 Schema group_sub_split (a b c : E) : a - b + (b - c) = a - c :=
   calc a - b + (b - c)
-    = a + (-b + (b - c))  by gassoc G a (-b) (b - c)
+    = a + (-b + (b - c))  by gassoc
     = a - c
         by (calc -b + (b - c)
-          = -b + b - c  by sym gassoc G (-b) b (-c)
-          = 0 - c       by gneg_left G b
-          = -c          by gzero_left G (-c)) ;
+          = -b + b - c  by sym gassoc
+          = 0 - c       by gneg_left
+          = -c          by gzero_left) ;
 
 # a + (b - a) = b
 Schema group_add_sub (a b : E) : a + (b - a) = b :=
   calc a + (b - a)
-    = b - a + a     by gcomm G a (b - a)
-    = b + (-a + a)  by gassoc G b (-a) a
-    = b + 0         by gneg_left G a
-    = b             by group_zero_right G b ;
+    = b - a + a     by gcomm
+    = b + (-a + a)  by gassoc
+    = b + 0         by gneg_left
+    = b             by group_zero_right ;
 
 # -(a - b) = b - a
 Schema group_neg_sub (a b : E) : -(a - b) = b - a :=
   calc -(a - b)
-    = -a - (-b)  by group_neg_add G a (-b)
-    = -a + b     by group_neg_neg G b
-    = b - a      by gcomm G (-a) b ;
+    = -a - (-b)  by group_neg_add
+    = -a + b     by group_neg_neg
+    = b - a      by gcomm ;
 
 # (a - c) - (b - c) = a - b
 Schema group_sub_cancel_right (a b c : E) : a - c - (b - c) = a - b :=
   calc a - c - (b - c)
-    = a - c + (c - b)  by group_neg_sub G b c
-    = a - b            by group_sub_split G a c b ;
+    = a - c + (c - b)  by group_neg_sub
+    = a - b            by group_sub_split ;
 
 # (a - b) - (a - c) = c - b
 Schema group_sub_cancel_left (a b c : E) : a - b - (a - c) = c - b :=
   calc a - b - (a - c)
-    = a - b + (c - a)  by group_neg_sub G a c
-    = c - a + (a - b)  by gcomm G (a - b) (c - a)
-    = c - b            by group_sub_split G c a b ;
+    = a - b + (c - a)  by group_neg_sub
+    = c - a + (a - b)  by gcomm
+    = c - b            by group_sub_split ;
 
 # a - b - (c - d) = a - d gives b + c = d + d
 Schema group_double (a b c d : E) (e : a - b - (c - d) = a - d) : b + c = d + d :=
   calc b + c
-    = c + b     by gcomm G b c
-    = c - (-b)  by sym eq_map E E (u. c + u) (-(-b)) b (group_neg_neg G b) at c + b
+    = c + b     by gcomm
+    = c - (-b)  by sym eq_map (u. c + u) (group_neg_neg b) at c + b
     = d - (-d)
-        by sym (group_exchange G d (-b) (-d) c
+        by sym (group_exchange
           (calc d - b
-            = a - b - (a - d)  by sym group_sub_cancel_left G a b d
+            = a - b - (a - d)  by sym group_sub_cancel_left
             = c - d
                 by (calc a - b - (a - d)
                   = 0 - (-(c - d))
-                      by (group_exchange G (a - b) (-(c - d)) (a - d) 0
+                      by (group_exchange
                         (calc a - b - (c - d)
                           = a - d      by e
-                          = a - d + 0  by sym group_zero_right G (a - d)))
-                  = -(-(c - d))     by gzero_left G (-(-(c - d)))
-                  = c - d           by group_neg_neg G (c - d))
-            = -d + c           by gcomm G c (-d)))
-    = d + d     by group_neg_neg G d ;
+                          = a - d + 0  by sym group_zero_right))
+                  = -(-(c - d))     by gzero_left
+                  = c - d           by group_neg_neg)
+            = -d + c           by gcomm))
+    = d + d     by group_neg_neg ;
 
 # x + (y + z) = y + (x + z), x + (-x + y) = y, -x + (x + y) = y and -0 = 0
 Schema group_left_comm (x y z : E) : x + (y + z) = y + (x + z) :=
   calc x + (y + z)
-    = x + y + z    by sym gassoc G x y z
-    = y + x + z    by gcomm G x y
-    = y + (x + z)  by gassoc G y x z ;
+    = x + y + z    by sym gassoc
+    = y + x + z    by gcomm
+    = y + (x + z)  by gassoc ;
 
 Schema group_add_neg_cancel (x y : E) : x + (-x + y) = y :=
   calc x + (-x + y)
-    = x - x + y  by sym gassoc G x (-x) y
-    = 0 + y      by group_neg_right G x
-    = y          by gzero_left G y ;
+    = x - x + y  by sym gassoc
+    = 0 + y      by group_neg_right
+    = y          by gzero_left ;
 
 Schema group_neg_add_cancel (x y : E) : -x + (x + y) = y :=
   calc -x + (x + y)
-    = -x + x + y  by sym gassoc G (-x) x y
-    = 0 + y       by gneg_left G x
-    = y           by gzero_left G y ;
+    = -x + x + y  by sym gassoc
+    = 0 + y       by gneg_left
+    = y           by gzero_left ;
 
 Schema group_neg_zero : -0 = 0 :=
   calc -0
-    = 0 - 0  by sym gzero_left G (-0)
-    = 0      by group_neg_right G 0 ;
+    = 0 - 0  by sym gzero_left
+    = 0      by group_neg_right ;
 
 # equal arguments give equal differences
 Schema group_sub_eq (a a' b b' : E) (e : a = a') (d : b = b') : a - b = a' - b' :=
-  (group_add_eq G a a' (-b) (-b') e (group_neg_eq G b b' d)) ;
+  (group_add_eq e (group_neg_eq d)) ;
 
 # (a + b) - (c + d) = (a - c) + (b - d)
 Schema group_sum_sub (a b c d : E) : a + b - (c + d) = a - c + (b - d) :=
   calc a + b - (c + d)
-    = a + b + (-c - d)  by group_neg_add G c d
-    = a - c + (b - d)   by group_medial G a b (-c) (-d) ;
+    = a + b + (-c - d)  by group_neg_add
+    = a - c + (b - d)   by group_medial ;
 
 # (a - b) - (c - d) = (a - c) - (b - d)
 Schema group_sub_exchange (a b c d : E) : a - b - (c - d) = a - c - (b - d) :=
   calc a - b - (c - d)
-    = a - c + (-b - (-d))  by group_sum_sub G a (-b) c (-d)
-    = a - c - (b - d)      by sym group_neg_add G b (-d) ;
+    = a - c + (-b - (-d))  by group_sum_sub
+    = a - c - (b - d)      by sym group_neg_add ;
 
 # a - (b - c) = (a - b) + c
 Schema group_sub_of_sub (a b c : E) : a - (b - c) = a - b + c :=
   calc a - (b - c)
     = a + (-b + c)
         by (calc -(b - c)
-          = c - b   by group_neg_sub G b c
-          = -b + c  by gcomm G c (-b))
-    = a - b + c     by sym gassoc G a (-b) c ;
+          = c - b   by group_neg_sub
+          = -b + c  by gcomm)
+    = a - b + c     by sym gassoc ;
 
 # (a - b) - (c + d) = (a - c) - (d + b)
 Schema group_sub_sum (a b c d : E) : a - b - (c + d) = a - c - (d + b) :=
   calc a - b - (c + d)
-    = a - c + (-b - d)  by group_sum_sub G a (-b) c d
+    = a - c + (-b - d)  by group_sum_sub
     = a - c - (d + b)
         by (calc -b - d
-          = -d - b    by gcomm G (-b) (-d)
-          = -(d + b)  by sym group_neg_add G d b) ;
+          = -d - b    by gcomm
+          = -(d + b)  by sym group_neg_add) ;
 
 # a - p = d - q gives (a - d) + q = p
 Schema group_sub_solve (a p d q : E) (e : a - p = d - q) : a - d + q = p :=
   calc a - d + q
-    = a - (d - q)  by sym group_sub_of_sub G a d q
+    = a - (d - q)  by sym group_sub_of_sub
     = a - (a - p)  by sym e
-    = a - a + p    by group_sub_of_sub G a a p
-    = 0 + p        by group_neg_right G a
-    = p            by gzero_left G p ;
+    = a - a + p    by group_sub_of_sub
+    = 0 + p        by group_neg_right
+    = p            by gzero_left ;
 
 # (a + b) - a = b
 Schema group_sum_minus_first (a b : E) : a + b - a = b :=
   calc a + b - a
-    = a + (b - a)  by gassoc G a b (-a)
-    = b            by group_add_sub G a b ;
+    = a + (b - a)  by gassoc
+    = b            by group_add_sub ;
+
+# The next two theorems, and ring_put_second and ring_put_rest, are for the proofs that `by algebra` writes (tools/theory_algebra.py).
+Schema group_put_second (x y t c : E) (e : x + t = c) : x + (y + t) = y + c :=
+  calc x + (y + t)
+    = y + (x + t)  by group_left_comm
+    = y + c        by e ;
+
+Schema group_put_rest (x s t c : E) (e : s + t = c) : x + s + t = x + c :=
+  calc x + s + t
+    = x + (s + t)  by gassoc
+    = x + c        by e ;
 
 End ;

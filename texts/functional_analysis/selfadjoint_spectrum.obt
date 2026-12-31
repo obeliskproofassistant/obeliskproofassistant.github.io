@@ -7,7 +7,7 @@
 #
 # How to read the names (all bounds are squared, as in bounded_form.obt):
 #   shiftOf E T s            the operator s - T
-#   AdjointPair E T T'       T' is the adjoint of T; SelfAdjoint E T: T is its own adjoint
+#   IsAdjoint E T T'       T' is the adjoint of T; SelfAdjoint E T: T is its own adjoint
 #   HasLowerBound E A m      m > 0 and m |x|^2 <= |A x|^2
 #   RangeHasNoPerp E A       only 0 is orthogonal to the range of A, that is, the adjoint of A is injective
 #   LinearInverse E A d S    S is the inverse of A, linear, and |S y|^2 <= d |y|^2 (lax_milgram.obt)
@@ -22,9 +22,8 @@
 #   if and only if conj(s) is in that of the adjoint;
 # - selfadjoint_resolvent_by_bound: s is in the resolvent set of a self-adjoint T if and only if s - T has a lower bound.
 #
-# [WHY] The resolvent set is not InResolventSet of resolvent_set.obt, which is for normed spaces: that file and closed_subspace.obt, riesz_theorem.obt,
-# linear_relation.obt, used here, both define BoundedBy, IsLinear and KeepsMultiples, so no file can use both. The meaning is the same, with squared
-# bounds and for the space E itself. For the same reason adjoint_operator.obt is not used: it and linear_relation.obt both define KeepsMultiples.
+# [WHY] The resolvent set is not InResolventSet of resolvent_set.obt, which is for normed spaces. The meaning is the same, with squared bounds and for
+# the space E itself.
 # - The laws of a ComplexField do not say that |z|^2 = 0 gives z = 0, nor that the real number 1 is the 1 of the scalars. selfadjoint_spectrum
 #   needs neither; selfadjoint_spectrum_real has the second one as the premise one, and the first one follows from it if E is not {0}.
 # Premises, only where an inverse is constructed: em (excluded middle), h (E is a HilbertSpace; it contains the supremum law), uc (UniqueChoice,
@@ -41,15 +40,10 @@ open inner_signs E ;
 # Example: for T x = 2 x and s = 3 the identity.
 abbrevTerm shiftOf (T : Operator E) (s : Complex) : Operator E := (fn (x : Vec) => vsub E (s x) (T x)) ;
 
-# <T' x, y> = <x, T y> for all x and y: T' is the adjoint of T.
-# Example: on R^2, T(x1, x2) = (x2, 0) and T'(x1, x2) = (0, x1).
-# Counterexample: T' = T for the same T.
-abbrevFm AdjointPair (T T' : Operator E) := Adjoint (vectors E) C (form_of E) T' T ;
-
 # T is its own adjoint.
 # Example: T(x1, x2) = (2 x1, 3 x2) on R^2.
 # Counterexample: the quarter turn T(x1, x2) = (-x2, x1) on R^2.
-abbrevFm SelfAdjoint (T : Operator E) := AdjointPair E T T ;
+abbrevFm SelfAdjoint (T : Operator E) := IsAdjoint E T T ;
 
 # m > 0 and m |x|^2 <= |A x|^2
 # A is a map of E into itself; m is the square of a lower bound in the usual sense.
@@ -123,18 +117,7 @@ Schema divide_bound_left (m u v : Scalar) (p : Positive K m) (h : u <= m * v) : 
 
 # (4 a) n = 4 (a n)
 Schema four_times (a n : Scalar) : (a + a + (a + a)) * n = a * n + a * n + (a * n + a * n) :=
-  calc (a + a + (a + a)) * n
-    = (a + a) * n + (a + a) * n        by ring_distrib_right Ring (a + a) (a + a) n
-    = a * n + a * n + (a * n + a * n)
-        by eq_map Scalar Scalar (u. u + u) ((a + a) * n) (a * n + a * n) (ring_distrib_right Ring a a n) ;
-
-# a + a <= b + b gives a <= b
-Schema halves_le (a b : Scalar) (h : a + a <= b + b) : a <= b :=
-  (or_elim (a <= b) (b < a) (a <= b) (i. i)
-    (i. (fle_eq K a a a b (refl a)
-        (fdouble_cancel K a b (fle_antisym K (a + a) (b + b) h (fle_add_both K b a b a (fst i) (fst i))))
-        (fle_refl K a)))
-    (fle_or_lt K a b)) ;
+  calc (a + a + (a + a)) * n = a * n + a * n + (a * n + a * n) by algebra ;
 
 # n (D n) <= 4 n t gives (D/4) n <= t
 Schema quarter_bound (D n t : Scalar) (n0 : 0 <= n) (t0 : 0 <= t)
@@ -147,8 +130,8 @@ Schema quarter_bound (D n t : Scalar) (n0 : 0 <= n) (t0 : 0 <= t)
             = 0                 by ring_mul_zero Ring (fquarter K D)))
         (refl t)
         t0))
-    (d. (halves_le K (fquarter K D * n) t
-        (halves_le K (fquarter K D * n + fquarter K D * n) (t + t)
+    (d. (fdouble_le_cancel K (fquarter K D * n) t
+        (fdouble_le_cancel K (fquarter K D * n + fquarter K D * n) (t + t)
           (fle_eq K (D * n)
             (fquarter K D * n + fquarter K D * n + (fquarter K D * n + fquarter K D * n))
             (t + t + (t + t))
@@ -161,11 +144,7 @@ Schema quarter_bound (D n t : Scalar) (n0 : 0 <= n) (t0 : 0 <= t)
               (fle_eq K (n * (D * n)) (n * (D * n)) (n * t + n * t + (n * t + n * t))
                 (n * (t + t + (t + t)))
                 (refl (n * (D * n)))
-                (calc n * t + n * t + (n * t + n * t)
-                  = t * n + t * n + (t * n + t * n)
-                      by eq_map Scalar Scalar (u. u + u + (u + u)) (n * t) (t * n) (rmul_comm Ring n t)
-                  = (t + t + (t + t)) * n            by sym four_times K t n
-                  = n * (t + t + (t + t))            by rmul_comm Ring (t + t + (t + t)) n)
+                (calc n * t + n * t + (n * t + n * t) = n * (t + t + (t + t)) by algebra)
                 h))))))
     (feq_or_ne K n 0)) ;
 
@@ -177,7 +156,7 @@ open inner_signs E ;
 # ---- the operator s - T ----
 
 # it is linear, and bounded by 2 |s|^2 + 2 c if c is a bound of T
-Schema shift_linear (T : Operator E) (l : IsLinear E T) (s : Complex) : IsLinear E (shiftOf E T s) :=
+Schema shift_linear (T : Operator E) (l : IsLinearOperator E T) (s : Complex) : IsLinearOperator E (shiftOf E T s) :=
   (pair
     (a. Homogeneous (vectors E) C (scale_of E) (shiftOf E T s))
     (fn (x y : Vec) =>
@@ -252,118 +231,143 @@ Schema shift_bounded (T : Operator E) (c : Real) (b : OperatorBoundedBy E T c) (
                 ((snd b) x)))))))) ;
 
 # <x, (s - T) x> - <(s - T) x, x> = <x, (s - conj(s)) x> if T is self-adjoint
-Schema shift_difference (T : Operator E) (t : SelfAdjoint E T) (s : Complex) (x : Vec)
-    : inner x ((shiftOf E T s) x) -_C inner ((shiftOf E T s) x) x =_C inner x ((s -_C conj s) x) :=
-  calc inner x ((shiftOf E T s) x) -_C inner ((shiftOf E T s) x) x
-    =_C s *_C inner x x -_C inner x (T x) -_C (conj s *_C inner x x -_C inner x (T x))
-        by (eq_map2 Complex Complex Complex (h'. k'. h' -_C k') (inner x ((shiftOf E T s) x))
-          (s *_C inner x x -_C inner x (T x))
-          (inner ((shiftOf E T s) x) x)
-          (conj s *_C inner x x -_C inner x (T x))
-          (calc inner x ((shiftOf E T s) x)
-            =_C inner x (s x) -_C inner x (T x)
-                by group_hom_sub (vectors E) C (r. inner x r) (r. z. ip_add_right E x r z) (s x) (T x)
-            =_C s *_C inner x x -_C inner x (T x)  by ip_scale_right E s x x)
-          (calc inner ((shiftOf E T s) x) x
-            =_C inner (s x) x -_C inner (T x) x
-                by group_hom_sub (vectors E) C (r. inner r x) (r. z. ip_add_left E r z x) (s x) (T x)
-            =_C conj s *_C inner x x -_C inner x (T x)
+# The next lemmas are about one vector x and one vector z with <z, x> = <x, z>; z = T x is the case of an operator.
+Schema vector_shift_difference (s : Complex) (x z : Vec) (e : inner z x =_C inner x z)
+    : inner x (vsub E (s x) z) -_C inner (vsub E (s x) z) x =_C inner x ((s -_C conj s) x) :=
+  calc inner x (vsub E (s x) z) -_C inner (vsub E (s x) z) x
+    =_C s *_C inner x x -_C inner x z -_C (conj s *_C inner x x -_C inner x z)
+        by (eq_map2 Complex Complex Complex (h'. k'. h' -_C k') (inner x (vsub E (s x) z))
+          (s *_C inner x x -_C inner x z)
+          (inner (vsub E (s x) z) x)
+          (conj s *_C inner x x -_C inner x z)
+          (calc inner x (vsub E (s x) z)
+            =_C inner x (s x) -_C inner x z
+                by group_hom_sub (vectors E) C (r. inner x r) (r. z. ip_add_right E x r z) (s x) z
+            =_C s *_C inner x x -_C inner x z  by ip_scale_right E s x x)
+          (calc inner (vsub E (s x) z) x
+            =_C inner (s x) x -_C inner z x
+                by group_hom_sub (vectors E) C (r. inner r x) (r. z. ip_add_left E r z x) (s x) z
+            =_C conj s *_C inner x x -_C inner x z
                 by (eq_map2 Complex Complex Complex (h'. k'. h' -_C k') (inner (s x) x)
                   (conj s *_C inner x x)
-                  (inner (T x) x)
-                  (inner x (T x))
+                  (inner z x)
+                  (inner x z)
                   (ip_scale_left E s x x)
-                  ((t x) x))))
+                  e)))
     =_C s *_C inner x x -_C conj s *_C inner x x
-        by group_sub_cancel_right C (s *_C inner x x) (conj s *_C inner x x) (inner x (T x))
+        by group_sub_cancel_right C (s *_C inner x x) (conj s *_C inner x x) (inner x z)
     =_C (s -_C conj s) *_C inner x x
         by sym ring_sub_mul (cf_ring (field_of E)) s (conj s) (inner x x)
     =_C inner x ((s -_C conj s) x)                                  by sym ip_scale_right E (s -_C conj s) x x ;
 
+Schema shift_difference (T : Operator E) (t : SelfAdjoint E T) (s : Complex) (x : Vec)
+    : inner x ((shiftOf E T s) x) -_C inner ((shiftOf E T s) x) x =_C inner x ((s -_C conj s) x) :=
+  vector_shift_difference E s x (T x) ((t x) x) ;
+
 # |s - conj(s)|^2 |x|^4 <= 4 |<x, (s - T) x>|^2
-Schema shift_product_large (T : Operator E) (t : SelfAdjoint E T) (s : Complex) (x : Vec)
-    : sqnorm x *_R (imaginarySquare E s *_R sqnorm x) <=_R sqabs (inner x ((shiftOf E T s) x)) +_R sqabs (inner x ((shiftOf E T s) x)) +_R (sqabs (inner x ((shiftOf E T s) x)) +_R sqabs (inner x ((shiftOf E T s) x))) :=
+Schema vector_shift_large (s : Complex) (x z : Vec) (e : inner z x =_C inner x z)
+    : sqnorm x *_R (imaginarySquare E s *_R sqnorm x) <=_R sqabs (inner x (vsub E (s x) z)) +_R sqabs
+      (inner x (vsub E (s x) z)) +_R (sqabs (inner x (vsub E (s x) z)) +_R sqabs (inner x (vsub E (s x) z))) :=
   (fle_eq Reals
-    (sqabs (inner x ((shiftOf E T s) x) -_C inner ((shiftOf E T s) x) x))
+    (sqabs (inner x (vsub E (s x) z) -_C inner (vsub E (s x) z) x))
     (sqnorm x *_R (imaginarySquare E s *_R sqnorm x))
-    (sqabs (inner x ((shiftOf E T s) x) -_C inner ((shiftOf E T s) x) x) +_R Cross E x ((shiftOf E T s) x) *_R Cross E x ((shiftOf E T s) x))
-    (sqabs (inner x ((shiftOf E T s) x)) +_R sqabs (inner x ((shiftOf E T s) x)) +_R (sqabs (inner x ((shiftOf E T s) x)) +_R sqabs (inner x ((shiftOf E T s) x))))
-    (calc sqabs (inner x ((shiftOf E T s) x) -_C inner ((shiftOf E T s) x) x)
-      =_R sqabs (inner x ((s -_C conj s) x))             by shift_difference E T t s x in Complex
+    (sqabs (inner x (vsub E (s x) z) -_C inner (vsub E (s x) z) x) +_R Cross E x (vsub E (s x) z) *_R Cross E x (vsub E (s x) z))
+    (sqabs (inner x (vsub E (s x) z)) +_R sqabs (inner x (vsub E (s x) z)) +_R
+       (sqabs (inner x (vsub E (s x) z)) +_R sqabs (inner x (vsub E (s x) z))))
+    (calc sqabs (inner x (vsub E (s x) z) -_C inner (vsub E (s x) z) x)
+      =_R sqabs (inner x ((s -_C conj s) x))             by vector_shift_difference E s x z e in Complex
       =_R sqnorm x *_R sqnorm ((s -_C conj s) x)
           by cauchy_schwarz_dependent E x ((s -_C conj s) x) (s -_C conj s) (refl ((s -_C conj s) x))
       =_R sqnorm x *_R (imaginarySquare E s *_R sqnorm x)  by square_scale E (s -_C conj s) x)
-    (calc sqabs (inner x ((shiftOf E T s) x) -_C inner ((shiftOf E T s) x) x) +_R Cross E x ((shiftOf E T s) x) *_R Cross E x ((shiftOf E T s) x)
-      =_R Cross E x ((shiftOf E T s) x) *_R Cross E x ((shiftOf E T s) x) +_R sqabs (inner x ((shiftOf E T s) x) -_C inner ((shiftOf E T s) x) x)
+    (calc sqabs (inner x (vsub E (s x) z) -_C inner (vsub E (s x) z) x) +_R Cross E x (vsub E (s x) z) *_R Cross E x (vsub E (s x) z)
+      =_R Cross E x (vsub E (s x) z) *_R Cross E x (vsub E (s x) z) +_R sqabs (inner x (vsub E (s x) z) -_C inner (vsub E (s x) z) x)
           by (gcomm R
-            (sqabs (inner x ((shiftOf E T s) x) -_C inner ((shiftOf E T s) x) x))
-            (Cross E x ((shiftOf E T s) x) *_R Cross E x ((shiftOf E T s) x)))
-      =_R sqabs (inner x ((shiftOf E T s) x)) +_R sqabs (inner x ((shiftOf E T s) x)) +_R (sqabs (inner x ((shiftOf E T s) x)) +_R sqabs (inner x ((shiftOf E T s) x)))  by cross_square E x ((shiftOf E T s) x))
+            (sqabs (inner x (vsub E (s x) z) -_C inner (vsub E (s x) z) x))
+            (Cross E x (vsub E (s x) z) *_R Cross E x (vsub E (s x) z)))
+      =_R sqabs (inner x (vsub E (s x) z)) +_R sqabs (inner x (vsub E (s x) z)) +_R
+        (sqabs (inner x (vsub E (s x) z)) +_R sqabs (inner x (vsub E (s x) z))) by cross_square E x (vsub E (s x) z))
     (fle_add_nonneg Reals
-      (sqabs (inner x ((shiftOf E T s) x) -_C inner ((shiftOf E T s) x) x))
-      (Cross E x ((shiftOf E T s) x) *_R Cross E x ((shiftOf E T s) x))
-      (fsquare_nonneg Reals (Cross E x ((shiftOf E T s) x))))) ;
+      (sqabs (inner x (vsub E (s x) z) -_C inner (vsub E (s x) z) x))
+      (Cross E x (vsub E (s x) z) *_R Cross E x (vsub E (s x) z))
+      (fsquare_nonneg Reals (Cross E x (vsub E (s x) z))))) ;
+
+Schema shift_product_large (T : Operator E) (t : SelfAdjoint E T) (s : Complex) (x : Vec)
+    : sqnorm x *_R (imaginarySquare E s *_R sqnorm x) <=_R sqabs (inner x ((shiftOf E T s) x)) +_R sqabs
+      (inner x ((shiftOf E T s) x)) +_R (sqabs (inner x ((shiftOf E T s) x)) +_R sqabs (inner x ((shiftOf E T s) x)))
+      :=
+  vector_shift_large E s x (T x) ((t x) x) ;
 
 # (1/4) |s - conj(s)|^2 |x|^2 <= |(s - T) x|^2, that is, |Im s| |x| <= |(s - T) x|
-Schema shift_lower_bound (T : Operator E) (t : SelfAdjoint E T) (s : Complex) (x : Vec)
-    : quarter E (imaginarySquare E s) *_R sqnorm x <=_R sqnorm ((shiftOf E T s) x) :=
-  (quarter_bound Reals (imaginarySquare E s) (sqnorm x) (sqnorm ((shiftOf E T s) x)) (square_nonneg E x)
-    (square_nonneg E ((shiftOf E T s) x))
+Schema vector_shift_bound (s : Complex) (x z : Vec) (e : inner z x =_C inner x z)
+    : quarterReal E (imaginarySquare E s) *_R sqnorm x <=_R sqnorm (vsub E (s x) z) :=
+  (quarter_bound Reals (imaginarySquare E s) (sqnorm x) (sqnorm (vsub E (s x) z)) (square_nonneg E x)
+    (square_nonneg E (vsub E (s x) z))
     (fle_trans Reals
       (sqnorm x *_R (imaginarySquare E s *_R sqnorm x))
-      (sqabs (inner x ((shiftOf E T s) x)) +_R sqabs (inner x ((shiftOf E T s) x)) +_R (sqabs (inner x ((shiftOf E T s) x)) +_R sqabs (inner x ((shiftOf E T s) x))))
-      (sqnorm x *_R sqnorm ((shiftOf E T s) x) +_R sqnorm x *_R sqnorm ((shiftOf E T s) x) +_R (sqnorm x *_R sqnorm ((shiftOf E T s) x) +_R sqnorm x *_R sqnorm ((shiftOf E T s) x)))
-      (shift_product_large E T t s x)
+      (sqabs (inner x (vsub E (s x) z)) +_R sqabs (inner x (vsub E (s x) z)) +_R
+         (sqabs (inner x (vsub E (s x) z)) +_R sqabs (inner x (vsub E (s x) z))))
+      (sqnorm x *_R sqnorm (vsub E (s x) z) +_R sqnorm x *_R sqnorm (vsub E (s x) z) +_R
+         (sqnorm x *_R sqnorm (vsub E (s x) z) +_R sqnorm x *_R sqnorm (vsub E (s x) z)))
+      (vector_shift_large E s x z e)
       (fle_add_both Reals
-        (sqabs (inner x ((shiftOf E T s) x)) +_R sqabs (inner x ((shiftOf E T s) x)))
-        (sqnorm x *_R sqnorm ((shiftOf E T s) x) +_R sqnorm x *_R sqnorm ((shiftOf E T s) x))
-        (sqabs (inner x ((shiftOf E T s) x)) +_R sqabs (inner x ((shiftOf E T s) x)))
-        (sqnorm x *_R sqnorm ((shiftOf E T s) x) +_R sqnorm x *_R sqnorm ((shiftOf E T s) x))
-        (fle_add_both Reals (sqabs (inner x ((shiftOf E T s) x)))
-          (sqnorm x *_R sqnorm ((shiftOf E T s) x))
-          (sqabs (inner x ((shiftOf E T s) x)))
-          (sqnorm x *_R sqnorm ((shiftOf E T s) x))
-          (cauchy_schwarz E x ((shiftOf E T s) x))
-          (cauchy_schwarz E x ((shiftOf E T s) x)))
-        (fle_add_both Reals (sqabs (inner x ((shiftOf E T s) x)))
-          (sqnorm x *_R sqnorm ((shiftOf E T s) x))
-          (sqabs (inner x ((shiftOf E T s) x)))
-          (sqnorm x *_R sqnorm ((shiftOf E T s) x))
-          (cauchy_schwarz E x ((shiftOf E T s) x))
-          (cauchy_schwarz E x ((shiftOf E T s) x)))))) ;
+        (sqabs (inner x (vsub E (s x) z)) +_R sqabs (inner x (vsub E (s x) z)))
+        (sqnorm x *_R sqnorm (vsub E (s x) z) +_R sqnorm x *_R sqnorm (vsub E (s x) z))
+        (sqabs (inner x (vsub E (s x) z)) +_R sqabs (inner x (vsub E (s x) z)))
+        (sqnorm x *_R sqnorm (vsub E (s x) z) +_R sqnorm x *_R sqnorm (vsub E (s x) z))
+        (fle_add_both Reals (sqabs (inner x (vsub E (s x) z)))
+          (sqnorm x *_R sqnorm (vsub E (s x) z))
+          (sqabs (inner x (vsub E (s x) z)))
+          (sqnorm x *_R sqnorm (vsub E (s x) z))
+          (cauchy_schwarz E x (vsub E (s x) z))
+          (cauchy_schwarz E x (vsub E (s x) z)))
+        (fle_add_both Reals (sqabs (inner x (vsub E (s x) z)))
+          (sqnorm x *_R sqnorm (vsub E (s x) z))
+          (sqabs (inner x (vsub E (s x) z)))
+          (sqnorm x *_R sqnorm (vsub E (s x) z))
+          (cauchy_schwarz E x (vsub E (s x) z))
+          (cauchy_schwarz E x (vsub E (s x) z)))))) ;
+
+Schema shift_lower_bound (T : Operator E) (t : SelfAdjoint E T) (s : Complex) (x : Vec)
+    : quarterReal E (imaginarySquare E s) *_R sqnorm x <=_R sqnorm ((shiftOf E T s) x) :=
+  vector_shift_bound E s x (T x) ((t x) x) ;
 
 Schema shift_has_lower_bound (T : Operator E) (t : SelfAdjoint E T) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
-    : HasLowerBound E (shiftOf E T s) (quarter E (imaginarySquare E s)) :=
+    : HasLowerBound E (shiftOf E T s) (quarterReal E (imaginarySquare E s)) :=
   (both
-    (pos E (quarter E (imaginarySquare E s)))
-    (Forall (x : Vec) -> quarter E (imaginarySquare E s) *_R sqnorm x <=_R sqnorm ((shiftOf E T s) x))
+    (pos E (quarterReal E (imaginarySquare E s)))
+    (Forall (x : Vec) -> quarterReal E (imaginarySquare E s) *_R sqnorm x <=_R sqnorm ((shiftOf E T s) x))
     (fquarter_pos Reals (imaginarySquare E s)
       (fpos_of_nonneg Reals (imaginarySquare E s) (modulus_nonneg E (s -_C conj s)) n))
     (fn (x : Vec) => shift_lower_bound E T t s x)) ;
 
 # only 0 is orthogonal to the range of s - T
+Schema vector_shift_zero (s : Complex) (n : imaginarySquare E s ≠_R 0_R) (w z : Vec) (e : inner z w =_C inner w z)
+    (o : inner w (vsub E (s w) z) =_C 0_C) : w = 0 :=
+  (square_definite E w
+    (zero_of_multiple Reals (quarterReal E (imaginarySquare E s)) (sqnorm w)
+      (fquarter_pos Reals (imaginarySquare E s)
+        (fpos_of_nonneg Reals (imaginarySquare E s) (modulus_nonneg E (s -_C conj s)) n))
+      (square_nonneg E w)
+      (quarter_bound Reals (imaginarySquare E s) (sqnorm w) 0_R (square_nonneg E w) (fle_refl Reals 0_R)
+        (fle_eq Reals
+          (sqnorm w *_R (imaginarySquare E s *_R sqnorm w))
+          (sqnorm w *_R (imaginarySquare E s *_R sqnorm w))
+          (sqabs (inner w (vsub E (s w) z)) +_R sqabs (inner w (vsub E (s w) z)) +_R
+             (sqabs (inner w (vsub E (s w) z)) +_R sqabs (inner w (vsub E (s w) z))))
+          (sqnorm w *_R 0_R +_R sqnorm w *_R 0_R +_R (sqnorm w *_R 0_R +_R sqnorm w *_R 0_R))
+          (refl (sqnorm w *_R (imaginarySquare E s *_R sqnorm w)))
+          (eq_map Real Real (u. u +_R u +_R (u +_R u)) (sqabs (inner w (vsub E (s w) z)))
+            (sqnorm w *_R 0_R)
+            (calc sqabs (inner w (vsub E (s w) z))
+              =_R sqabs 0_C         by o in Complex
+              =_R 0_R               by modulus_zero E
+              =_R sqnorm w *_R 0_R  by sym ring_mul_zero (ring Reals) (sqnorm w)))
+          (vector_shift_large E s w z e))))) ;
+
 Schema shift_no_perp (T : Operator E) (t : SelfAdjoint E T) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
     : RangeHasNoPerp E (shiftOf E T s) :=
   (fn (w : Vec) (o : (Forall (y : Vec) -> inner w ((shiftOf E T s) y) =_C 0_C)) =>
-    (square_definite E w
-      (zero_of_multiple Reals (quarter E (imaginarySquare E s)) (sqnorm w)
-        (fquarter_pos Reals (imaginarySquare E s)
-          (fpos_of_nonneg Reals (imaginarySquare E s) (modulus_nonneg E (s -_C conj s)) n))
-        (square_nonneg E w)
-        (quarter_bound Reals (imaginarySquare E s) (sqnorm w) 0_R (square_nonneg E w) (fle_refl Reals 0_R)
-          (fle_eq Reals
-            (sqnorm w *_R (imaginarySquare E s *_R sqnorm w))
-            (sqnorm w *_R (imaginarySquare E s *_R sqnorm w))
-            (sqabs (inner w ((shiftOf E T s) w)) +_R sqabs (inner w ((shiftOf E T s) w)) +_R (sqabs (inner w ((shiftOf E T s) w)) +_R sqabs (inner w ((shiftOf E T s) w))))
-            (sqnorm w *_R 0_R +_R sqnorm w *_R 0_R +_R (sqnorm w *_R 0_R +_R sqnorm w *_R 0_R))
-            (refl (sqnorm w *_R (imaginarySquare E s *_R sqnorm w)))
-            (eq_map Real Real (u. u +_R u +_R (u +_R u)) (sqabs (inner w ((shiftOf E T s) w)))
-              (sqnorm w *_R 0_R)
-              (calc sqabs (inner w ((shiftOf E T s) w))
-                =_R sqabs 0_C         by o w in Complex
-                =_R 0_R               by modulus_zero E
-                =_R sqnorm w *_R 0_R  by sym ring_mul_zero (ring Reals) (sqnorm w)))
-            (shift_product_large E T t s w)))))) ;
+    vector_shift_zero E s n w (T w) ((t w) w) (o w)) ;
 
 # ---- an operator with a lower bound ----
 
@@ -371,19 +375,17 @@ Schema shift_no_perp (T : Operator E) (t : SelfAdjoint E T) (s : Complex) (n : i
 # The relation "z is the value of A at x".
 # Example: for A x = 2 x, GraphOf relates x = 3 to z = 6.
 abbrevTerm GraphOf (A : Operator E) : Relation E := (fn (x z : Vec) => A x = z) ;
-Schema graph_linear (A : Operator E) (l : IsLinear E A) : IsLinearRelation E (GraphOf E A) :=
-  (both (KeepsDifferences E (GraphOf E A))
-    (Both (KeepsMultiples E (GraphOf E A)) (HasValues E (GraphOf E A)))
-    (fn (x x' z z' : Vec) (a : ((GraphOf E A) x) z) (b : ((GraphOf E A) x') z') =>
+Schema operator_graph_linear (A : Operator E) (l : IsLinearOperator E A) : IsLinearRelation E (GraphOf E A) :=
+  proof show (Both (KeepsDifferences E (GraphOf E A)) (Both (GraphKeepsMultiples E (GraphOf E A)) (HasValues E (GraphOf E A))))
+ by (fn (x x' z z' : Vec) (a : ((GraphOf E A) x) z) (b : ((GraphOf E A) x') z') =>
       (calc A (vsub E x x')
         = vsub E (A x) (A x')  by group_hom_sub (vectors E) (vectors E) (r. A r) (r. z. ((fst l) r) z) x x'
         = vsub E z z'          by eq_map2 Vec Vec Vec (u. v. vsub E u v) (A x) z (A x') z' a b))
-    (both (KeepsMultiples E (GraphOf E A)) (HasValues E (GraphOf E A))
-      (fn (c : Complex) (x z : Vec) (a : ((GraphOf E A) x) z) =>
+ and (fn (c : Complex) (x z : Vec) (a : ((GraphOf E A) x) z) =>
         (calc A (c x)
           = c \Scaling A x  by ((snd l) c) x
           = c z    by a))
-      (fn (x : Vec) => exists_intro (z. ((GraphOf E A) x) z) (A x) (refl (A x))))) ;
+ and (fn (x : Vec) => exists_intro (z. ((GraphOf E A) x) z) (A x) (refl (A x))) qed ;
 
 Schema graph_bounded (A : Operator E) (c : Real) (b : OperatorBoundedBy E A c) : ValuesBounded E (GraphOf E A) c :=
   (both (0_R <=_R c)
@@ -413,23 +415,21 @@ Schema right_inverse_bounded (A : Operator E) (m : Real) (k : HasLowerBound E A 
       (divide_bound Reals m (sqnorm (S y)) (sqnorm y) (fst k)
         (transport Vec (u. m *_R sqnorm (S y) <=_R sqnorm u) (A (S y)) y (r y) ((snd k) (S y)))))) ;
 
-Schema graph_inverse (A : Operator E) (l : IsLinear E A) (m : Real) (k : HasLowerBound E A m) (S : Operator E)
+Schema graph_inverse (A : Operator E) (l : IsLinearOperator E A) (m : Real) (k : HasLowerBound E A m) (S : Operator E)
     (r : (Forall (y : Vec) -> A (S y) = y)) : LinearInverse E A (finv Reals m) S :=
-  (both (InverseOf E A S)
-    (Both (IsLinear E S) (OperatorBoundedBy E S (finv Reals m)))
-    (both (Forall (y : Vec) -> A (S y) = y) (Forall (x : Vec) -> S (A x) = x) r
+  proof show (Both (InverseOf E A S) (Both (IsLinearOperator E S) (OperatorBoundedBy E S (finv Reals m))))
+ by (both (Forall (y : Vec) -> A (S y) = y) (Forall (x : Vec) -> S (A x) = x) r
       (fn (x : Vec) =>
-        (value_injective E (GraphOf E A) (graph_linear E A l) m (graph_large E A m k) (S (A x)) x (A x)
+        (value_injective E (GraphOf E A) (operator_graph_linear E A l) m (graph_large E A m k) (S (A x)) x (A x)
           (r (A x))
           (refl (A x)))))
-    (both (IsLinear E S) (OperatorBoundedBy E S (finv Reals m))
-      (inverse_linear E A l S
+ and (inverse_operator_linear E A l S
         (both (Forall (y : Vec) -> A (S y) = y) (Forall (x : Vec) -> S (A x) = x) r
           (fn (x : Vec) =>
-            (value_injective E (GraphOf E A) (graph_linear E A l) m (graph_large E A m k) (S (A x)) x (A x)
+            (value_injective E (GraphOf E A) (operator_graph_linear E A l) m (graph_large E A m k) (S (A x)) x (A x)
               (r (A x))
               (refl (A x))))))
-      (right_inverse_bounded E A m k S r))) ;
+ and (right_inverse_bounded E A m k S r) qed ;
 
 End ;
 
@@ -437,14 +437,14 @@ Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # A bounded linear operator A with a lower bound, m |x|^2 <= |A x|^2, whose adjoint is injective, has an inverse S, |S y|^2 <= (1/m) |y|^2.
-Schema lower_bound_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A : Operator E) (l : IsLinear E A)
+Schema lower_bound_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A : Operator E) (l : IsLinearOperator E A)
     (c : Real) (b : OperatorBoundedBy E A c) (m : Real) (k : HasLowerBound E A m) (o : RangeHasNoPerp E A)
     : (Exists (S : Operator E) * LinearInverse E A (finv Reals m) S) :=
   (exists_elim
     (S. r. exists_intro (S. LinearInverse E A (finv Reals m) S) S (graph_inverse E A l m k S r))
     ((uc (fn (y x : Vec) => A x = y))
       (fn (y : Vec) =>
-        (relation_solution em E h (GraphOf E A) (graph_linear E A l) c m (graph_bounded E A c b)
+        (relation_solution em E h (GraphOf E A) (operator_graph_linear E A l) c m (graph_bounded E A c b)
           (graph_large E A m k)
           (graph_no_perp E A o)
           y)))) ;
@@ -455,7 +455,7 @@ Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # If A' is the adjoint of A and A' w = 0 only for w = 0, then only 0 is orthogonal to the range of A; so if A' has a lower bound.
-Schema injective_adjoint_no_perp (A A' : Operator E) (a : AdjointPair E A A')
+Schema injective_adjoint_no_perp (A A' : Operator E) (a : IsAdjoint E A A')
     (i : (Forall (w : Vec) (e : A' w = 0) -> w = 0)) : RangeHasNoPerp E A :=
   (fn (w : Vec) (o : (Forall (y : Vec) -> inner w (A y) =_C 0_C)) =>
     ((i w)
@@ -479,9 +479,9 @@ Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # The same if A and its adjoint have lower bounds.
-Schema lower_bounds_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A : Operator E) (l : IsLinear E A)
+Schema lower_bounds_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A : Operator E) (l : IsLinearOperator E A)
     (c : Real) (b : OperatorBoundedBy E A c) (m : Real) (k : HasLowerBound E A m) (A' : Operator E)
-    (a : AdjointPair E A A') (m' : Real) (k' : HasLowerBound E A' m')
+    (a : IsAdjoint E A A') (m' : Real) (k' : HasLowerBound E A' m')
     : (Exists (S : Operator E) * LinearInverse E A (finv Reals m) S) :=
   (lower_bound_inverse em E uc h A l c b m k
     (injective_adjoint_no_perp E A A' a (fn (w : Vec) (e : A' w = 0) => lower_bound_kernel E A' m' k' w e))) ;
@@ -489,25 +489,25 @@ Schema lower_bounds_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A 
 # ---- the spectrum of a self-adjoint operator ----
 
 # |s - conj(s)|^2 not 0 gives an inverse S of s - T with |S y|^2 <= (4 / |s - conj(s)|^2) |y|^2, that is, |S| <= 1/|Im s|.
-Schema selfadjoint_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinear E T)
+Schema selfadjoint_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
     (c : Real) (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
-    : (Exists (S : Operator E) * LinearInverse E (shiftOf E T s) (finv Reals (quarter E (imaginarySquare E s))) S) :=
+    : (Exists (S : Operator E) * LinearInverse E (shiftOf E T s) (finv Reals (quarterReal E (imaginarySquare E s))) S) :=
   (lower_bound_inverse em E uc h (shiftOf E T s) (shift_linear E T l s) (shiftBound E c s)
     (shift_bounded E T c b s)
-    (quarter E (imaginarySquare E s))
+    (quarterReal E (imaginarySquare E s))
     (shift_has_lower_bound E T t s n)
     (shift_no_perp E T t s n)) ;
 
-Schema selfadjoint_resolvent (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinear E T)
+Schema selfadjoint_resolvent (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
     (c : Real) (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
     : InResolventOf E T s :=
   (exists_intro
     (d. (Exists (S : Operator E) * LinearInverse E (shiftOf E T s) d S))
-    (finv Reals (quarter E (imaginarySquare E s)))
+    (finv Reals (quarterReal E (imaginarySquare E s)))
     (selfadjoint_inverse em E uc h T l c b t s n)) ;
 
 # So |s - conj(s)|^2 = 0 for s in the spectrum.
-Schema selfadjoint_spectrum (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinear E T)
+Schema selfadjoint_spectrum (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
     (c : Real) (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (s : Complex) (i : InSpectrumOf E T s)
     : imaginarySquare E s =_R 0_R :=
   (or_elim (imaginarySquare E s =_R 0_R) (imaginarySquare E s ≠_R 0_R) (imaginarySquare E s =_R 0_R) (e. e)
@@ -515,7 +515,7 @@ Schema selfadjoint_spectrum (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T 
     (feq_or_ne Reals (imaginarySquare E s) 0_R)) ;
 
 # If E has no vector but 0, every operator has an inverse, and the spectrum is empty.
-Schema trivial_space_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A : Operator E) (l : IsLinear E A)
+Schema trivial_space_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A : Operator E) (l : IsLinearOperator E A)
     (c : Real) (b : OperatorBoundedBy E A c) (z : (Forall (x : Vec) -> sqnorm x =_R 0_R)) : HasBoundedInverse E A :=
   (exists_intro
     (d. (Exists (S : Operator E) * LinearInverse E A d S))
@@ -534,7 +534,7 @@ Schema trivial_space_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A
 
 # So conj(s) = s for s in the spectrum of a self-adjoint operator, if the real number 1 is the 1 of the scalars.
 Schema selfadjoint_spectrum_real (uc : UniqueChoice Vec Vec) (h : HilbertSpace E)
-    (one : complex 1_R =_C rone (cf_ring (field_of E))) (T : Operator E) (l : IsLinear E T) (c : Real)
+    (one : complex 1_R =_C rone (cf_ring (field_of E))) (T : Operator E) (l : IsLinearOperator E T) (c : Real)
     (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (s : Complex) (i : InSpectrumOf E T s) : conj s =_C s :=
   (or_elim (Exists (y : Vec) * sqnorm y ≠_R 0_R)
     (Not (Exists (y : Vec) * sqnorm y ≠_R 0_R))
@@ -568,8 +568,8 @@ open inner_signs E ;
 # ---- the adjoint of s - T, and its inverse ----
 
 # conj(s) - T' is the adjoint of s - T if T' is that of T
-Schema shift_adjoint (T T' : Operator E) (a : AdjointPair E T T') (s : Complex)
-    : AdjointPair E (shiftOf E T s) (shiftOf E T' (conj s)) :=
+Schema shift_adjoint (T T' : Operator E) (a : IsAdjoint E T T') (s : Complex)
+    : IsAdjoint E (shiftOf E T s) (shiftOf E T' (conj s)) :=
   (fn (x y : Vec) =>
     (calc inner (vsub E (conj s \Scaling x) (T' x)) y
       =_C inner (conj s \Scaling x) y -_C inner (T' x) y
@@ -589,7 +589,7 @@ Schema shift_adjoint (T T' : Operator E) (a : AdjointPair E T T') (s : Complex)
       =_C inner x (vsub E (s y) (T y))
           by sym group_hom_sub (vectors E) C (r. inner x r) (r. z. ip_add_right E x r z) (s y) (T y))) ;
 
-Schema adjoint_pair_back (A A' : Operator E) (a : AdjointPair E A A') : AdjointPair E A' A :=
+Schema adjoint_pair_back (A A' : Operator E) (a : IsAdjoint E A A') : IsAdjoint E A' A :=
   (adjoint_symmetric (vectors E) C (cf_conj (field_of E)) (form_of E)
     (fst (snd (snd (snd (snd (fst (space_laws E)))))))
     A'
@@ -600,35 +600,23 @@ Schema adjoint_pair_back (A A' : Operator E) (a : AdjointPair E A A') : AdjointP
 # J is a map of E into itself.
 # Example: for J y = 2 y on R it is 2 x y.
 abbrevTerm productWith (J : Operator E) : Form (vectors E) C := (fn (x y : Vec) => inner x (J y)) ;
-Schema product_sesquilinear (J : Operator E) (l : IsLinear E J) : IsSesquilinear E (productWith E J) :=
-  (both
-    (AdditiveLeft (vectors E) C (productWith E J))
-    (Both
+Schema product_sesquilinear (J : Operator E) (l : IsLinearOperator E J) : IsSesquilinear E (productWith E J) :=
+  proof show (Both (AdditiveLeft (vectors E) C (productWith E J)) (Both
       (AdditiveRight (vectors E) C (productWith E J))
       (Both
         (ScalesLeft (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E)))
           (productWith E J))
-        (ScalesRight (vectors E) C (scale_of E) (RingMul (cf_ring (field_of E))) (productWith E J))))
-    (fn (x y z : Vec) => ip_add_left E x y (J z))
-    (both
-      (AdditiveRight (vectors E) C (productWith E J))
-      (Both
-        (ScalesLeft (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E)))
-          (productWith E J))
-        (ScalesRight (vectors E) C (scale_of E) (RingMul (cf_ring (field_of E))) (productWith E J)))
-      (fn (x y z : Vec) =>
+        (ScalesRight (vectors E) C (scale_of E) (RingMul (cf_ring (field_of E))) (productWith E J)))))
+ by (fn (x y z : Vec) => ip_add_left E x y (J z))
+ and (fn (x y z : Vec) =>
         (calc inner x (J (y + z))
           =_C inner x (J y + J z)              by ((fst l) y) z in Vec
           =_C inner x (J y) +_C inner x (J z)  by ip_add_right E x (J y) (J z)))
-      (both
-        (ScalesLeft (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E)))
-          (productWith E J))
-        (ScalesRight (vectors E) C (scale_of E) (RingMul (cf_ring (field_of E))) (productWith E J))
-        (fn (c : Complex) (x y : Vec) => ip_scale_left E c x (J y))
-        (fn (c : Complex) (x y : Vec) =>
+ and (fn (c : Complex) (x y : Vec) => ip_scale_left E c x (J y))
+ and (fn (c : Complex) (x y : Vec) =>
           (calc inner x (J (c y))
             =_C inner x (c \Scaling J y)    by ((snd l) c) y in Vec
-            =_C c *_C inner x (J y)  by ip_scale_right E c x (J y)))))) ;
+            =_C c *_C inner x (J y)  by ip_scale_right E c x (J y))) qed ;
 
 Schema product_bounded (J : Operator E) (d : Real) (b : OperatorBoundedBy E J d)
     : FormBoundedBy E (productWith E J) d :=
@@ -648,11 +636,10 @@ Schema product_bounded (J : Operator E) (d : Real) (b : OperatorBoundedBy E J d)
           (fmul_le Reals (sqnorm (J y)) (d *_R sqnorm y) (sqnorm x) (square_nonneg E x) ((snd b) y)))))) ;
 
 # If J is the inverse of A with the bound d, then the adjoint J' of J is the inverse of the adjoint A' of A, with the bound d.
-Schema adjoint_inverse (A A' : Operator E) (a : AdjointPair E A A') (d : Real) (J : Operator E)
-    (i : LinearInverse E A d J) (J' : Operator E) (j : AdjointPair E J J') : LinearInverse E A' d J' :=
-  (both (InverseOf E A' J')
-    (Both (IsLinear E J') (OperatorBoundedBy E J' d))
-    (both (Forall (y : Vec) -> A' (J' y) = y) (Forall (y : Vec) -> J' (A' y) = y)
+Schema adjoint_inverse (A A' : Operator E) (a : IsAdjoint E A A') (d : Real) (J : Operator E)
+    (i : LinearInverse E A d J) (J' : Operator E) (j : IsAdjoint E J J') : LinearInverse E A' d J' :=
+  proof show (Both (InverseOf E A' J') (Both (IsLinearOperator E J') (OperatorBoundedBy E J' d)))
+ by (both (Forall (y : Vec) -> A' (J' y) = y) (Forall (y : Vec) -> J' (A' y) = y)
       (fn (y : Vec) =>
         (inner_product_separates (vectors E) C (form_of E) (fst (fst (space_laws E)))
           (snd (snd (snd (snd (snd (fst (space_laws E)))))))
@@ -671,13 +658,12 @@ Schema adjoint_inverse (A A' : Operator E) (a : AdjointPair E A A') (d : Real) (
               =_C inner (A' y) (J w)  by (j (A' y)) w
               =_C inner y (A (J w))   by (a y) (J w)
               =_C inner y w           by (fst (fst i)) w in Vec)))))
-    (both (IsLinear E J') (OperatorBoundedBy E J' d)
-      (form_operator_linear E (productWith E J)
+ and (form_operator_linear E (productWith E J)
         (product_sesquilinear E J (fst (snd i)))
         J'
         (fn (x y : Vec) => (j x) y))
-      (operator_bound E (productWith E J) J' (fn (x y : Vec) => (j x) y) d
-        (product_bounded E J d (snd (snd i)))))) ;
+ and (operator_bound E (productWith E J) J' (fn (x y : Vec) => (j x) y) d
+        (product_bounded E J d (snd (snd i)))) qed ;
 
 End ;
 
@@ -685,7 +671,7 @@ Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
 open inner_signs E ;
 
 Schema adjoint_has_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A A' : Operator E)
-    (a : AdjointPair E A A') (i : HasBoundedInverse E A) : HasBoundedInverse E A' :=
+    (a : IsAdjoint E A A') (i : HasBoundedInverse E A) : HasBoundedInverse E A' :=
   (exists_elim
     (d. e. (exists_elim
         (J. i'. (exists_elim
@@ -702,7 +688,7 @@ Schema adjoint_has_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A A
 
 # s is in the resolvent set of T if and only if conj(s) is in that of the adjoint T'.
 Schema adjoint_resolvent (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T T' : Operator E)
-    (a : AdjointPair E T T') (s : Complex)
+    (a : IsAdjoint E T T') (s : Complex)
     : Both (Forall (i : InResolventOf E T s) -> InResolventOf E T' (conj s)) (Forall (i : InResolventOf E T' (conj s)) -> InResolventOf E T s) :=
   (both
     (Forall (i : InResolventOf E T s) -> InResolventOf E T' (conj s))
@@ -777,8 +763,9 @@ open inner_signs E ;
 
 # For a self-adjoint T: s is in the resolvent set if and only if s - T has a lower bound.
 Schema selfadjoint_resolvent_by_bound (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E)
-    (l : IsLinear E T) (c : Real) (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (s : Complex)
-    : Both (Forall (i : InResolventOf E T s) -> (Exists (m : Real) * HasLowerBound E (shiftOf E T s) m)) (Forall (k : (Exists (m : Real) * HasLowerBound E (shiftOf E T s) m)) -> InResolventOf E T s) :=
+    (l : IsLinearOperator E T) (c : Real) (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (s : Complex)
+    : Both (Forall (i : InResolventOf E T s) -> (Exists (m : Real) * HasLowerBound E (shiftOf E T s) m))
+      (Forall (k : (Exists (m : Real) * HasLowerBound E (shiftOf E T s) m)) -> InResolventOf E T s) :=
   (both
     (Forall (i : InResolventOf E T s) -> (Exists (m : Real) * HasLowerBound E (shiftOf E T s) m))
     (Forall (k : (Exists (m : Real) * HasLowerBound E (shiftOf E T s) m)) -> InResolventOf E T s)

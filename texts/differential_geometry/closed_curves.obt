@@ -1,0 +1,107 @@
+# texts/differential_geometry/closed_curves.obt
+# Closed curves in a space M: maps of an interval from a to b into M with the same point at a and b, and no other point twice.
+#
+#   IsLoopOn g a b      g is continuous and injective on the interval, except that g(a) = g(b)
+#   IsConnected M       M is not the union of two disjoint open sets that have points
+#   curve_avoids        the points g(x) of a closed part of the interval form a closed set
+#   loop_is_everything  if the points of a curve form an open set, they are all points of the connected space M
+use "arc_absorbs.obt";
+
+Section (K : OrderedField) (M : TopSpace) ;
+open normed_signs K ;
+# g is a closed curve on the interval from a to b that visits no point twice, except that g(a) = g(b).
+# Example: M the circle, g(x) = (cos x, sin x), a = 0 and b = 2 pi.
+# Counterexample: the same with b = 4 pi, as g(0) = g(2 pi).
+abbrevFm IsLoopOn (g : (Pi (x : Scalar) -> pt M)) (a b : Scalar) := Both (Both (a < b) (Id (pt M) (g a) (g b)))
+  (Both (Forall (x : Scalar) (l : a <= x) (r : x <= b) -> IsContinuousAt K M g x)
+    (Forall (x y : Scalar) (i : Both (a <= x) (x < b)) (j : Both (a <= y) (y < b)) (e : Id (pt M) (g x) (g y)) -> x = y)) ;
+
+# Each point of M is g(x) for some x with a <= x <= b.
+# Example: M the circle, g(x) = (cos x, sin x), a = 0 and b = 7.
+# Counterexample: the same with b = 3.
+abbrevFm CoversOn (g : (Pi (x : Scalar) -> pt M)) (a b : Scalar) := (Forall (p : pt M) ->
+  (Exists (x : Scalar) * Both (Both (a <= x) (x <= b)) (Id (pt M) (g x) p))) ;
+End ;
+
+# M is connected: an open set W with an open complement that has one point has all points.
+# Example: the line, the circle.
+# Counterexample: the numbers x with x < 0 or x > 1, with W the numbers x < 0.
+abbrevFm IsConnected (M : TopSpace) := (Forall (W : (Sets (pt M))) -> (Forall (o : (Open M W)) -> (Forall (c : (Open M (fn (p : (pt M)) => (Not (W p))))) ->
+  (Forall (p : (pt M)) -> (Forall (h : (W p)) -> (Forall (r : (pt M)) -> (W r))))))) ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (hM : Hausdorff M) (g : (Pi (x : (rel (ring K))) -> pt M))
+  (D : (Pi (x : (rel (ring K))) -> prop)) (z : pt M) ;
+open normed_signs K ;
+Schema clear_near (r l m : Scalar) (lr : l < r) (rm : r < m) (O : Sets (pt M)) (oO : Open M O) (Oz : O z)
+  (h(x : Scalar) (i : l < x) (j : x < m) (d : D x) : Not (O (g x)))
+  : LocallyRelated K (u. v. (Exists (O : Sets (pt M)) * Both (Both (Open M O) (O z))
+    (Forall (x : Scalar) (l : u <= x) (r : x <= v) (d : D x) -> Not (O (g x))))) r :=
+  (near_by_interval K (u. v. (Exists (O : Sets (pt M)) * Both (Both (Open M O) (O z))
+    (Forall (x : Scalar) (l : u <= x) (r : x <= v) (d : D x) -> Not (O (g x))))) r l m lr rm
+    (y. i. j. (both (Forall (k : r <= y) -> (Exists (O : Sets (pt M)) * Both (Both (Open M O) (O z))
+    (Forall (x : Scalar) (l : r <= x) (r : x <= y) (d : D x) -> Not (O (g x)))))
+    (Forall (k : y <= r) -> (Exists (O : Sets (pt M)) * Both (Both (Open M O) (O z))
+    (Forall (x : Scalar) (l : y <= x) (r : x <= r) (d : D x) -> Not (O (g x)))))
+    (fn (k : r <= y) => (exists_intro (O. Both (Both (Open M O) (O z)) (Forall (x : Scalar) (l : r <= x) (r : x <= y) (d : D x) -> Not (O (g x)))) O
+      (both (Both (Open M O) (O z)) (Forall (x : Scalar) (l : r <= x) (r : x <= y) (d : D x) -> Not (O (g x))) (both (Open M O) (O z) oO Oz)
+      (fn (x : Scalar) (a : r <= x) (b : x <= y) (d : D x) => (h x (flt_le_trans K l r x lr a) (fle_lt_trans K x y m b j) d)))))
+    (fn (k : y <= r) => (exists_intro (O. Both (Both (Open M O) (O z)) (Forall (x : Scalar) (l : y <= x) (r : x <= r) (d : D x) -> Not (O (g x)))) O
+      (both (Both (Open M O) (O z)) (Forall (x : Scalar) (l : y <= x) (s : x <= r) (d : D x) -> Not (O (g x))) (both (Open M O) (O z) oO Oz)
+      (fn (x : Scalar) (a : y <= x) (b : x <= r) (d : D x) => (h x (flt_le_trans K l y x i a) (fle_lt_trans K x r m b rm) d)))))))) ;
+Schema clear_in_turn (u v w : Scalar) (h : (Exists (O : Sets (pt M)) * Both (Both (Open M O) (O z))
+  (Forall (x : Scalar) (l : u <= x) (r : x <= v) (d : D x) -> Not (O (g x)))))
+  (k : (Exists (O : Sets (pt M)) * Both (Both (Open M O) (O z)) (Forall (x : Scalar) (l : v <= x) (r : x <= w) (d : D x) -> Not (O (g x))))) :
+  (Exists (O : Sets (pt M)) * Both (Both (Open M O) (O z)) (Forall (x : Scalar) (l : u <= x) (r : x <= w) (d : D x) -> Not (O (g x)))) :=
+  (exists_elim (O. i. (exists_elim (P. j. (exists_intro (O. Both (Both (Open M O) (O z))
+    (Forall (x : Scalar) (l : u <= x) (r : x <= w) (d : D x) -> Not (O (g x)))) (meet (pt M) O P)
+    (both (Both (Open M (meet (pt M) O P)) ((meet (pt M) O P) z)) (Forall (x : Scalar) (l : u <= x) (r : x <= w) (d : D x) -> Not ((meet (pt M) O P) (g x)))
+    (both (Open M (meet (pt M) O P)) ((meet (pt M) O P) z) (open_meet M O P (fst (fst i)) (fst (fst j))) (both (O z) (P z) (snd (fst i)) (snd (fst j))))
+    (fn (x : Scalar) (l : u <= x) (r : x <= w) (d : D x) (m : (meet (pt M) O P) (g x)) =>
+      (or_elim (x <= v) (v < x) False (n. ((((((snd i) x) l) n) d) (fst m))) (n. ((((((snd j) x) (fst n)) r) d) (snd m))) (fle_or_lt K x v)))))) k)) h) ;
+
+# D is a closed part of the interval from a to b. If z is none of the points g(x) with x in D, then z has an open set around it without such points.
+Schema curve_avoids (a b : Scalar) (ab : a <= b) (gc(x : Scalar) (l : a <= x) (r : x <= b) : IsContinuousAt K M g x)
+  (room(x : Scalar) (l : a <= x) (r : x <= b) (n : Not (D x)) : (Exists (m n : Scalar) * Both (Both (m < x) (x < n))
+    (Forall (y : Scalar) (i : m < y) (j : y < n) -> Not (D y))))
+  (off(x : Scalar) (l : a <= x) (r : x <= b) (d : D x) : Not (Id (pt M) z (g x))) :
+    (Exists (O : Sets (pt M)) * Both (Both (Open M O) (O z)) (Forall (x : Scalar) (l : a <= x) (r : x <= b) (d : D x) -> Not (O (g x)))) :=
+  (interval_chain em K complete (u. v. (Exists (O : Sets (pt M)) * Both (Both (Open M O) (O z))
+    (Forall (x : Scalar) (l : u <= x) (r : x <= v) (d : D x) -> Not (O (g x))))) a b ab
+    (fn (u v w : Scalar) (h : (Exists (O : Sets (pt M)) * Both (Both (Open M O) (O z))
+    (Forall (x : Scalar) (l : u <= x) (r : x <= v) (d : D x) -> Not (O (g x)))))
+    (k : (Exists (O : Sets (pt M)) * Both (Both (Open M O) (O z)) (Forall (x : Scalar) (l : v <= x) (r : x <= w) (d : D x) -> Not (O (g x))))) =>
+    (clear_in_turn em K complete M hM g D z u v w h k))
+    (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => (or_elim (D r) (Not (D r))
+      (LocallyRelated K (u. v. (Exists (O : Sets (pt M)) * Both (Both (Open M O) (O z))
+      (Forall (x : Scalar) (l : u <= x) (r : x <= v) (d : D x) -> Not (O (g x))))) r)
+      (d. (exists_elim (O. s. (exists_elim (V. s. (exists_elim (l. i. (exists_elim
+        (m. i. (clear_near em K complete M hM g D z r l m (fst (fst i)) (snd (fst i)) O (fst (fst s)) (fst (fst (snd s)))
+          (x. j. k. d. (fn (o : O (g x)) => (((snd (snd s)) (g x)) o) ((((snd i) x) j) k))))) i)) ((((gc r ar rb) V) (snd (fst s))) (snd (fst (snd s)))))) s))
+            (((hM z) (g r)) (off r ar rb d))))
+      (n. (exists_elim (l. i. (exists_elim (m. i. (clear_near em K complete M hM g D z r l m (fst (fst i)) (snd (fst i)) (wholeSet (pt M))
+        (open_whole M (wholeSet (pt M)) (x. (refl x))) (refl z)
+          (x. j. k. d. (fn (o : (wholeSet (pt M)) (g x)) => ((((snd i) x) j) k) d)))) i)) (room r ar rb n)))
+      (em (D r))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (hM : Hausdorff M) (con : IsConnected M)
+  (g : (Pi (x : (rel (ring K))) -> pt M)) (a b : (rel (ring K))) ;
+open normed_signs K ;
+# The points g(x) with a <= x <= b.
+# Example: M = R, g(x) = x^2, a = -1 and b = 2: the numbers from 0 to 4.
+abbrevTerm valuesOn : Sets (pt M) := (fn (p : pt M) => (Exists (x : Scalar) * Both (Both (a <= x) (x <= b)) (Id (pt M) (g x) p))) ;
+Schema curve_is_everything (ab : a <= b) (gc(x : Scalar) (l : a <= x) (r : x <= b) : IsContinuousAt K M g x)
+  (o : Open M (valuesOn em K complete M hM con g a b)) : CoversOn K M g a b :=
+  (((((con (valuesOn em K complete M hM con g a b)) o) (open_local M (fn (p : pt M) => Not ((valuesOn em K complete M hM con g a b) p))
+      (z. n. (exists_elim (O. i. (inside (pt M) (opens M) (fn (p : pt M) => Not ((valuesOn em K complete M hM con g a b) p)) z O (fst (fst i)) (snd (fst i))
+          (fn (p : pt M) (q : O p) (h : (valuesOn em K complete M hM con g a b) p) =>
+            (exists_elim (x. j. ((((((snd i) x) (fst (fst j))) (snd (fst j))) (fn (h : False) => h))
+            (transport (pt M) (z. O z) p (g x) (eq_sym (pt M) (g x) p (snd j)) q))) h))))
+        (curve_avoids em K complete M hM g (fn (x : Scalar) => (Not False)) z a b ab (x. l. r. (gc x l r))
+          (x. l. r. n. (false_elim (Exists (m n : Scalar) * Both (Both (m < x) (x < n)) (Forall (y : Scalar) (i : m < y) (j : y < n) -> Not (Not False)))
+          (n (fn (h : False) => h))))
+          (x. l. r. d. (fn (e : Id (pt M) z (g x)) => (n (exists_intro (y. Both (Both (a <= y) (y <= b)) (Id (pt M) (g y) z)) x
+            (both (Both (a <= x) (x <= b)) (Id (pt M) (g x) z) (both (a <= x) (x <= b) l r) (eq_sym (pt M) z (g x) e)))))))))))
+    (g a)) (exists_intro (y. Both (Both (a <= y) (y <= b)) (Id (pt M) (g y) (g a))) a
+      (both (Both (a <= a) (a <= b)) (Id (pt M) (g a) (g a)) (both (a <= a) (a <= b) (fle_refl K a) ab) (refl (g a))))) ;
+End ;

@@ -15,30 +15,109 @@
 # Compared with the notes: they move the triangle by an isometry to a standard position and compute there; here no isometry is used.
 use "hypersurface.obt";
 
-abbrevTerm modelForm (K : OrderedField) (F : (NormedSpace K)) (q : (Pi (a : (el (vecs F))) -> (Pi (b : (el (vecs F))) -> (rel (ring K))))) (kap : (rel (ring K))) (x : (PairOf K (fieldNormed K) F)) (y : (PairOf K (fieldNormed K) F)) : (rel (ring K)) :=
-  (radd (ring K) (rmul (ring K) (fst x) (fst y)) (rmul (ring K) kap ((q (snd x)) (snd y)))) ;
-abbrevTerm tangentForm (K : OrderedField) (F : (NormedSpace K)) (q : (Pi (a : (el (vecs F))) -> (Pi (b : (el (vecs F))) -> (rel (ring K))))) (kap : (rel (ring K))) (u : (PairOf K (fieldNormed K) F)) (v : (PairOf K (fieldNormed K) F)) : (rel (ring K)) :=
-  (radd (ring K) ((q (snd u)) (snd v)) (rmul (ring K) kap (rmul (ring K) (fst u) (fst v)))) ;
-abbrevTerm slopePart (K : OrderedField) (F : (NormedSpace K)) (q : (Pi (a : (el (vecs F))) -> (Pi (b : (el (vecs F))) -> (rel (ring K))))) (x : (PairOf K (fieldNormed K) F)) (u : (PairOf K (fieldNormed K) F)) : (rel (ring K)) :=
-  (rsub (ring K) ((q (snd x)) (snd u)) (rmul (ring K) (fst x) (fst u))) ;
-abbrevFm OnModel (K : OrderedField) (F : (NormedSpace K)) (q : (Pi (a : (el (vecs F))) -> (Pi (b : (el (vecs F))) -> (rel (ring K))))) (kap : (rel (ring K))) (x : (PairOf K (fieldNormed K) F)) :=
-  (Id (rel (ring K)) (modelForm K F q kap x x) (rone (ring K))) ;
-abbrevFm UnitTangent (K : OrderedField) (F : (NormedSpace K)) (q : (Pi (a : (el (vecs F))) -> (Pi (b : (el (vecs F))) -> (rel (ring K))))) (kap : (rel (ring K))) (x : (PairOf K (fieldNormed K) F)) (u : (PairOf K (fieldNormed K) F)) :=
-  (Both (Id (rel (ring K)) ((q (snd x)) (snd u)) (rmul (ring K) (fst x) (fst u))) (Id (rel (ring K)) (tangentForm K F q kap u u) (rone (ring K)))) ;
-abbrevTerm movedTo (K : OrderedField) (F : (NormedSpace K)) (kap : (rel (ring K))) (c : (rel (ring K))) (s : (rel (ring K))) (x : (PairOf K (fieldNormed K) F)) (u : (PairOf K (fieldNormed K) F)) : (PairOf K (fieldNormed K) F) :=
-  (vpair K (fieldNormed K) F (rsub (ring K) (rmul (ring K) c (fst x)) (rmul (ring K) kap (rmul (ring K) s (fst u)))) (gadd (vecs F) (scaled F c (snd x)) (scaled F s (snd u)))) ;
-abbrevTerm velocityOf (K : OrderedField) (F : (NormedSpace K)) (kap : (rel (ring K))) (c : (rel (ring K))) (s : (rel (ring K))) (x : (PairOf K (fieldNormed K) F)) (u : (PairOf K (fieldNormed K) F)) : (PairOf K (fieldNormed K) F) :=
-  (vpair K (fieldNormed K) F (radd (ring K) (rmul (ring K) s (fst x)) (rmul (ring K) c (fst u))) (gadd (vecs F) (scaled F (rneg (ring K) (rmul (ring K) kap s)) (snd x)) (scaled F c (snd u)))) ;
-abbrevFm CosineSine (K : OrderedField) (kap : (rel (ring K))) (c : (rel (ring K))) (s : (rel (ring K))) :=
-  (Both (Id (rel (ring K)) (radd (ring K) (rmul (ring K) c c) (rmul (ring K) kap (rmul (ring K) s s))) (rone (ring K))) (Forall (z : (Id (rel (ring K)) kap (rzero (ring K)))) -> (Id (rel (ring K)) c (rone (ring K))))) ;
+Section (K : OrderedField) (F : (NormedSpace K)) (q : (Pi (a : (el (vecs F))) -> (Pi (b : (el (vecs F))) -> (rel (ring K))))) ;
+open normed_signs K ;
+
+# The number x_0 y_0 + kap q(x_1, y_1) for two points x = (x_0, x_1) and y = (y_0, y_1). x_0 is a number, x_1 is a vector of F, and q is a form on F.
+# Example: F = R^2 with the scalar product: kap = 1 gives the scalar product of R^3, and kap = -1 gives x_0 y_0 - x_1 y_1 for F = R.
+abbrevTerm modelForm (kap : Scalar) (x y : PairOf K (fieldNormed K) F) : Scalar :=
+  fst x * fst y + kap * (q (snd x)) (snd y) ;
+
+# The metric on tangent vectors: q(u_1, v_1) + kap u_0 v_0. A pair (t, u) stands for the tangent vector (-kap t, u).
+# Example: F = R^2 with the scalar product and kap = 1: at the point (1, 0, 0) of the unit sphere the pairs (0, (1, 0)) and (0, (0, 1)) have the form 0,
+# so the two directions are orthogonal.
+abbrevTerm tangentForm (kap : Scalar) (u v : PairOf K (fieldNormed K) F) : Scalar :=
+  (q (snd u)) (snd v) + kap * (fst u * fst v) ;
+
+# The number q(x_1, u_1) - x_0 u_0. It is 0 just if the pair u is tangent at the point x.
+# Example: x = (1, (0, 0)) and u = (0, (1, 0)): it is 0, so u is tangent.
+# Counterexample: x = (1, (0, 0)) and u = (1, (0, 0)): it is -1, so u is not tangent.
+abbrevTerm slopePart (x u : PairOf K (fieldNormed K) F) : Scalar := (q (snd x)) (snd u) - fst x * fst u ;
+
+# The point x lies in the model space: x_0^2 + kap q(x_1, x_1) = 1.
+# Example: F = R^2 with the scalar product: kap = 1 is the unit sphere, kap = 0 the two planes x_0 = 1 and x_0 = -1, and kap = -1 a hyperboloid.
+# Counterexample: kap = 1 and x = (1, (1, 0)): the number is 2.
+abbrevFm OnModel (kap : Scalar) (x : PairOf K (fieldNormed K) F) := modelForm K F q kap x x = 1 ;
+
+# The pair u is a tangent vector of length 1 at the point x: q(x_1, u_1) = x_0 u_0, and tangentForm u u = 1.
+# Example: F = R^2 with the scalar product, x = (1, (0, 0)) and u = (0, (1, 0)).
+# Counterexample: u = (0, (2, 0)) at the same point: it is tangent, but its length is 2.
+abbrevFm UnitTangent (kap : Scalar) (x u : PairOf K (fieldNormed K) F) :=
+  Both ((q (snd x)) (snd u) = fst x * fst u) (tangentForm K F q kap u u = 1) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# The point c x + s u that one reaches from x in the direction u; here u stands for the tangent vector (-kap u_0, u_1), and c and s are the generalised
+# cosine and sine of the length.
+# Example: kap = 1, x = (1, (0, 0)) and u = (0, (1, 0)): it is (c, (s, 0)). With c = 0 and s = 1, a fquarter of a great circle, it is (0, (1, 0)).
+abbrevTerm movedTo (F : NormedSpace K) (kap c s : Scalar) (x u : PairOf K (fieldNormed K) F)
+    : PairOf K (fieldNormed K) F :=
+  vpair K (fieldNormed K) F (c * fst x - kap * (s * fst u)) (c \Scaling_F snd x +_F s \Scaling_F snd u) ;
+
+# The velocity of the geodesic from x in the direction u, at the point movedTo with the same c and s. As a pair it is (s x_0 + c u_0, -kap s x_1 + c
+# u_1).
+# Example: kap = 1, x = (1, (0, 0)) and u = (0, (1, 0)): it is (s, (c, 0)), which stands for the vector (-s, (c, 0)).
+abbrevTerm velocityOf (F : NormedSpace K) (kap c s : Scalar) (x u : PairOf K (fieldNormed K) F)
+    : PairOf K (fieldNormed K) F :=
+  vpair K (fieldNormed K) F (s * fst x + c * fst u) ((-(kap * s)) \Scaling_F snd x +_F c \Scaling_F snd u) ;
+
+# c and s can be the generalised cosine and sine of a length: c^2 + kap s^2 = 1, and c = 1 if kap = 0.
+# Example: kap = 1: c = 3/5 and s = 4/5. kap = 0: c = 1 and s any number. kap = -1: c = 5/4 and s = 3/4.
+# Counterexample: kap = 0, c = -1 and s = 0: c^2 = 1, but c is not 1.
+abbrevFm CosineSine (kap c s : Scalar) := Both (c * c + kap * (s * s) = 1) (Forall (z : kap = 0) -> c = 1) ;
+
+End ;
+
+Section (K : OrderedField) (F : (NormedSpace K)) (q : (Pi (a : (el (vecs F))) -> (Pi (b : (el (vecs F))) -> (rel (ring K))))) ;
+open normed_signs K ;
 
 # ---- the form q on sums ----
 
-Schema sum_left (K : OrderedField) (F : (NormedSpace K)) (q : (Pi (a : (el (vecs F))) -> (Pi (b : (el (vecs F))) -> (rel (ring K))))) (sb : (SymmetricBilinear K F q)) (a : (rel (ring K))) (x : (el (vecs F))) (b : (rel (ring K))) (u : (el (vecs F))) (y : (el (vecs F))) : (Id (rel (ring K)) ((q (gadd (vecs F) (scaled F a x) (scaled F b u))) y) (radd (ring K) (rmul (ring K) a ((q x) y)) (rmul (ring K) b ((q u) y)))) :=
-  (eq_trans (rel (ring K)) ((q (gadd (vecs F) (scaled F a x) (scaled F b u))) y) (gadd (vecs (fieldNormed K)) ((fn (u : (el (vecs F))) => ((q u) y)) (scaled F a x)) ((fn (u : (el (vecs F))) => ((q u) y)) (scaled F b u))) (radd (ring K) (rmul (ring K) a ((q x) y)) (rmul (ring K) b ((q u) y))) (((fst ((fst sb) y)) (scaled F a x)) (scaled F b u)) (eq_map2 (rel (ring K)) (rel (ring K)) (rel (ring K)) (z. w. (radd (ring K) z w)) ((fn (u : (el (vecs F))) => ((q u) y)) (scaled F a x)) (rmul (ring K) a ((q x) y)) ((fn (u : (el (vecs F))) => ((q u) y)) (scaled F b u)) (rmul (ring K) b ((q u) y)) (((snd ((fst sb) y)) a) x) (((snd ((fst sb) y)) b) u))) ;
-Schema sum_right (K : OrderedField) (F : (NormedSpace K)) (q : (Pi (a : (el (vecs F))) -> (Pi (b : (el (vecs F))) -> (rel (ring K))))) (sb : (SymmetricBilinear K F q)) (a : (rel (ring K))) (x : (el (vecs F))) (b : (rel (ring K))) (u : (el (vecs F))) (y : (el (vecs F))) : (Id (rel (ring K)) ((q y) (gadd (vecs F) (scaled F a x) (scaled F b u))) (radd (ring K) (rmul (ring K) a ((q y) x)) (rmul (ring K) b ((q y) u)))) :=
-  (eq_trans (rel (ring K)) ((q y) (gadd (vecs F) (scaled F a x) (scaled F b u))) ((q (gadd (vecs F) (scaled F a x) (scaled F b u))) y) (radd (ring K) (rmul (ring K) a ((q y) x)) (rmul (ring K) b ((q y) u))) (((snd sb) y) (gadd (vecs F) (scaled F a x) (scaled F b u))) (eq_trans (rel (ring K)) ((q (gadd (vecs F) (scaled F a x) (scaled F b u))) y) (radd (ring K) (rmul (ring K) a ((q x) y)) (rmul (ring K) b ((q u) y))) (radd (ring K) (rmul (ring K) a ((q y) x)) (rmul (ring K) b ((q y) u))) (sum_left K F q sb a x b u y) (eq_map2 (rel (ring K)) (rel (ring K)) (rel (ring K)) (z. w. (radd (ring K) (rmul (ring K) a z) (rmul (ring K) b w))) ((q x) y) ((q y) x) ((q u) y) ((q y) u) (((snd sb) x) y) (((snd sb) u) y)))) ;
-Schema sum_both (K : OrderedField) (F : (NormedSpace K)) (q : (Pi (a : (el (vecs F))) -> (Pi (b : (el (vecs F))) -> (rel (ring K))))) (sb : (SymmetricBilinear K F q)) (a : (rel (ring K))) (x : (el (vecs F))) (b : (rel (ring K))) (u : (el (vecs F))) (a' : (rel (ring K))) (y : (el (vecs F))) (b' : (rel (ring K))) (w : (el (vecs F))) : (Id (rel (ring K)) ((q (gadd (vecs F) (scaled F a x) (scaled F b u))) (gadd (vecs F) (scaled F a' y) (scaled F b' w))) (radd (ring K) (rmul (ring K) a (radd (ring K) (rmul (ring K) a' ((q x) y)) (rmul (ring K) b' ((q x) w)))) (rmul (ring K) b (radd (ring K) (rmul (ring K) a' ((q u) y)) (rmul (ring K) b' ((q u) w)))))) :=
-  (eq_trans (rel (ring K)) ((q (gadd (vecs F) (scaled F a x) (scaled F b u))) (gadd (vecs F) (scaled F a' y) (scaled F b' w))) (radd (ring K) (rmul (ring K) a ((q x) (gadd (vecs F) (scaled F a' y) (scaled F b' w)))) (rmul (ring K) b ((q u) (gadd (vecs F) (scaled F a' y) (scaled F b' w))))) (radd (ring K) (rmul (ring K) a (radd (ring K) (rmul (ring K) a' ((q x) y)) (rmul (ring K) b' ((q x) w)))) (rmul (ring K) b (radd (ring K) (rmul (ring K) a' ((q u) y)) (rmul (ring K) b' ((q u) w))))) (sum_left K F q sb a x b u (gadd (vecs F) (scaled F a' y) (scaled F b' w))) (eq_map2 (rel (ring K)) (rel (ring K)) (rel (ring K)) (z. t. (radd (ring K) (rmul (ring K) a z) (rmul (ring K) b t))) ((q x) (gadd (vecs F) (scaled F a' y) (scaled F b' w))) (radd (ring K) (rmul (ring K) a' ((q x) y)) (rmul (ring K) b' ((q x) w))) ((q u) (gadd (vecs F) (scaled F a' y) (scaled F b' w))) (radd (ring K) (rmul (ring K) a' ((q u) y)) (rmul (ring K) b' ((q u) w))) (sum_right K F q sb a' y b' w x) (sum_right K F q sb a' y b' w u))) ;
-Schema tangent_symmetric (K : OrderedField) (F : (NormedSpace K)) (q : (Pi (a : (el (vecs F))) -> (Pi (b : (el (vecs F))) -> (rel (ring K))))) (sb : (SymmetricBilinear K F q)) (kap : (rel (ring K))) (u : (PairOf K (fieldNormed K) F)) (v : (PairOf K (fieldNormed K) F)) : (Id (rel (ring K)) (tangentForm K F q kap u v) (tangentForm K F q kap v u)) :=
-  (eq_map2 (rel (ring K)) (rel (ring K)) (rel (ring K)) (z. t. (radd (ring K) z (rmul (ring K) kap t))) ((q (snd u)) (snd v)) ((q (snd v)) (snd u)) (rmul (ring K) (fst u) (fst v)) (rmul (ring K) (fst v) (fst u)) (((snd sb) (snd u)) (snd v)) (eq_sym (rel (ring K)) (rmul (ring K) (fst v) (fst u)) (rmul (ring K) (fst u) (fst v)) (rmul_comm (ring K) (fst v) (fst u)))) ;
+Schema sum_left (sb : SymmetricBilinear K F q) (a : Scalar) (x : Vec F) (b : Scalar) (u y : Vec F)
+    : (q (a \Scaling_F x +_F b \Scaling_F u)) y = a * (q x) y + b * (q u) y :=
+  calc (q (a \Scaling_F x +_F b \Scaling_F u)) y
+    = gadd (vecs (fieldNormed K)) ((fn (u : Vec F) => (q u) y) (a \Scaling_F x)) ((fn (u : Vec F) => (q u) y) (b \Scaling_F u))
+        by ((fst ((fst sb) y)) (a \Scaling_F x)) (b \Scaling_F u)
+    = a * (q x) y + b * (q u) y
+        by (eq_map2 Scalar Scalar Scalar (z. w. z + w)
+          ((fn (u : Vec F) => (q u) y) (a \Scaling_F x))
+          (a * (q x) y)
+          ((fn (u : Vec F) => (q u) y) (b \Scaling_F u))
+          (b * (q u) y)
+          (((snd ((fst sb) y)) a) x)
+          (((snd ((fst sb) y)) b) u)) ;
+Schema sum_right (sb : SymmetricBilinear K F q) (a : Scalar) (x : Vec F) (b : Scalar) (u y : Vec F)
+    : (q y) (a \Scaling_F x +_F b \Scaling_F u) = a * (q y) x + b * (q y) u :=
+  calc (q y) (a \Scaling_F x +_F b \Scaling_F u)
+    = (q (a \Scaling_F x +_F b \Scaling_F u)) y  by ((snd sb) y) (a \Scaling_F x +_F b \Scaling_F u)
+    = a * (q x) y + b * (q u) y                  by sum_left K F q sb a x b u y
+    = a * (q y) x + b * (q y) u
+        by (eq_map2 Scalar Scalar Scalar (z. w. a * z + b * w) ((q x) y) ((q y) x) ((q u) y) ((q y) u)
+          (((snd sb) x) y)
+          (((snd sb) u) y)) ;
+Schema sum_both (sb : SymmetricBilinear K F q) (a : Scalar) (x : Vec F) (b : Scalar) (u : Vec F) (a' : Scalar)
+    (y : Vec F) (b' : Scalar) (w : Vec F)
+    : (q (a \Scaling_F x +_F b \Scaling_F u)) (a' \Scaling_F y +_F b' \Scaling_F w) = a * (a' * (q x) y + b' * (q x) w) + b * (a' * (q u) y + b' * (q u) w) :=
+  calc (q (a \Scaling_F x +_F b \Scaling_F u)) (a' \Scaling_F y +_F b' \Scaling_F w)
+    = a * (q x) (a' \Scaling_F y +_F b' \Scaling_F w) + b * (q u) (a' \Scaling_F y +_F b' \Scaling_F w)
+        by sum_left K F q sb a x b u (a' \Scaling_F y +_F b' \Scaling_F w)
+    = a * (a' * (q x) y + b' * (q x) w) + b * (a' * (q u) y + b' * (q u) w)
+        by (eq_map2 Scalar Scalar Scalar (z. t. a * z + b * t)
+          ((q x) (a' \Scaling_F y +_F b' \Scaling_F w))
+          (a' * (q x) y + b' * (q x) w)
+          ((q u) (a' \Scaling_F y +_F b' \Scaling_F w))
+          (a' * (q u) y + b' * (q u) w)
+          (sum_right K F q sb a' y b' w x)
+          (sum_right K F q sb a' y b' w u)) ;
+Schema tangent_symmetric (sb : SymmetricBilinear K F q) (kap : Scalar) (u v : PairOf K (fieldNormed K) F)
+    : tangentForm K F q kap u v = tangentForm K F q kap v u :=
+  (eq_map2 Scalar Scalar Scalar (z. t. z + kap * t) ((q (snd u)) (snd v)) ((q (snd v)) (snd u))
+    (fst u * fst v)
+    (fst v * fst u)
+    (((snd sb) (snd u)) (snd v))
+    (eq_sym Scalar (fst v * fst u) (fst u * fst v) (rmul_comm Ring (fst v) (fst u)))) ;
+
+End ;

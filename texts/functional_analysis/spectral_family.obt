@@ -1,0 +1,161 @@
+# texts/functional_analysis/spectral_family.obt
+# The spectral family of a bounded symmetric operator T on a Hilbert space over the real or the complex numbers: projections P(r), one for each real number r,
+# that grow with r and commute with T, such that T is at most r on the range of P(r) and at least r on its kernel.
+#
+# How to read the names:
+#   lessMultiple T r          x -> T x - r x
+#   IsProjectionFamily P      each P(r) is symmetric, and P(s) P(r) = P(r) for r <= s (spectral_parts.obt)
+#   IsSpectralFamily T P      the family belongs to T; the laws are at the definition
+# Proved:
+# - spectral_family_exists: each bounded symmetric T has a spectral family, and it commutes with each symmetric operator that commutes with T;
+# - spectral_family_unique: there is only one;
+# - family_below_zero, family_above_one: if |<x, T x>| <= c |x|^2, then P(r) = 0 for r < -c and P(r) = 1 for c < r.
+# That T is the integral of r with respect to P(r) is in spectral_sums.obt.
+# [WHY] P(r) is the family of the pair T and B = 1 in spectral_parts.obt, so the work is done there.
+# Premises: the existence needs excluded middle, completeness and unique choice, as P(r) x is a function of r and x.
+use "spectral_parts.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Family := (Pi (r : Real) -> Operator E) ;
+
+# x -> T x - r x
+# Example: T(x1, x2) = (2 x1, 3 x2) on R^2 and r = 2: (x1, x2) -> (0, x2).
+abbrevTerm lessMultiple (T : Op) (r : Real) : Op := (fn (x : Vec) => vsub E (T x) (complex r \Scaling x)) ;
+
+Schema less_symmetric (T : Op) (t : SymmetricOperator E T) (r : Real) : SymmetricOperator E (lessMultiple E T r) :=
+  weighted_symmetric E T (fn (x : Vec) => x) t (fst (positive_identity E)) r ;
+
+# <x, T x - r x> = <x, T x> - r |x|^2
+Schema less_value (T : Op) (t : SymmetricOperator E T) (r : Real) (x : Vec) : formValue E (lessMultiple E T r) x =_R formValue E T x -_R r *_R sqnorm x :=
+  calc formValue E (lessMultiple E T r) x
+    =_R formValue E T x -_R r *_R formValue E (fn (x : Vec) => x) x  by weighted_value E T (fn (x : Vec) => x) t (fst (positive_identity E)) r x
+    =_R formValue E T x -_R r *_R sqnorm x                           by form_value_identity E x ;
+
+# an operator that commutes with T commutes with T - r
+Schema less_commutes (T S : Op) (s : SymmetricOperator E S) (c : Commute (vectors E) S T) (r : Real) : Commute (vectors E) S (lessMultiple E T r) :=
+  weighted_commutes E T (fn (x : Vec) => x) S s c (fn (x : Vec) => refl (S x)) r ;
+
+# ---- the definition ----
+
+# <x, T x> <= r |x|^2 where P(r) x = x, and r |x|^2 <= <x, T x> where P(r) x = 0.
+# Example: T(x1, x2) = (2 x1, 3 x2) and the family of IsProjectionFamily.
+# Counterexample: the same family and T(x1, x2) = (3 x1, 2 x2).
+abbrevFm SplitsValues (T : Op) (P : Family) :=
+  Both (Forall (r : Real) (x : Vec) (e : (P r) x = x) -> formValue E T x <=_R r *_R sqnorm x)
+    (Forall (r : Real) (x : Vec) (e : (P r) x = 0) -> r *_R sqnorm x <=_R formValue E T x) ;
+
+# P is the spectral family of T: a family of projections that is continuous from the right, commutes with T, and splits the values of T.
+# Example: T(x1, x2) = (2 x1, 3 x2) on R^2 and the family of IsProjectionFamily.
+abbrevFm IsSpectralFamily (T : Op) (P : Family) :=
+  Both (Both (IsProjectionFamily E P) (IsRightContinuous E P)) (Both (Forall (r : Real) -> Commute (vectors E) T (P r)) (SplitsValues E T P)) ;
+
+# y with P(r) y = y and P'(s) y = 0 is 0 for r < s, also for two families
+Schema between_is_zero (T : Op) (P P' : Family) (v : SplitsValues E T P) (v' : SplitsValues E T P') (r s : Real) (l : r <_Reals s) (y : Vec)
+    (e : (P r) y = y) (e' : (P' s) y = 0) : y = 0 :=
+  (square_definite E y
+    (squeezed_square Reals r s (sqnorm y) (formValue E T y) l (square_nonneg E y) ((snd v') s y e') ((fst v) r y e))) ;
+
+# ---- the bounds ----
+
+Schema family_below_zero (T : Op) (P : Family) (p : IsSpectralFamily E T P) (c : Real) (k : FormWithin E T c) (r : Real) (l : r <_Reals gneg R c) (x : Vec)
+    : (P r) x = 0 :=
+  (square_definite E ((P r) x)
+    (squeezed_square Reals r (gneg R c) (sqnorm ((P r) x)) (formValue E T ((P r) x)) l (square_nonneg E ((P r) x))
+      (value_from_bound_below Reals (formValue E T ((P r) x)) c (sqnorm ((P r) x)) (k ((P r) x)))
+      ((fst (snd (snd p))) r ((P r) x) ((snd (fst (fst p))) r r (fle_refl Reals r) x)))) ;
+
+Schema family_above_one (T : Op) (P : Family) (p : IsSpectralFamily E T P) (c : Real) (k : FormWithin E T c) (r : Real) (l : c <_Reals r) (x : Vec)
+    : (P r) x = x :=
+  (eq_sym Vec x ((P r) x)
+    (group_sub_zero (vectors E) x ((P r) x)
+      (square_definite E (vsub E x ((P r) x))
+        (squeezed_square Reals c r (sqnorm (vsub E x ((P r) x))) (formValue E T (vsub E x ((P r) x))) l (square_nonneg E (vsub E x ((P r) x)))
+          ((snd (snd (snd p))) r (vsub E x ((P r) x)) (rest_in_kernel E P (fst (fst p)) r x))
+          (value_from_bound Reals (formValue E T (vsub E x ((P r) x))) c (sqnorm (vsub E x ((P r) x))) (k (vsub E x ((P r) x)))))))) ;
+
+# ---- there is only one ----
+
+# x in the range of P(r) is in that of Q(r), if the families commute
+Schema range_in_range (T : Op) (P Q : Family) (p : IsSpectralFamily E T P) (q : IsSpectralFamily E T Q)
+    (c : (Forall (r s : Real) -> Commute (vectors E) (P r) (Q s))) (r : Real) (x : Vec) (e : (P r) x = x) : (Q r) x = x :=
+  ((snd (fst q)) r x
+    (fn (s : Real) (l : r <_Reals s) =>
+      (eq_sym Vec x ((Q s) x)
+        (group_sub_zero (vectors E) x ((Q s) x)
+          (between_is_zero E T P Q (snd (snd p)) (snd (snd q)) r s l (vsub E x ((Q s) x))
+            (calc (P r) (vsub E x ((Q s) x))
+              = vsub E ((P r) x) ((P r) ((Q s) x))  by symmetric_sub E (P r) ((fst (fst (fst p))) r) x ((Q s) x)
+              = vsub E ((P r) x) ((Q s) ((P r) x))  by (c r s) x
+              = vsub E x ((Q s) ((P r) x))          by e at (P r) x
+              = vsub E x ((Q s) x)                  by e)
+            (rest_in_kernel E Q (fst (fst q)) s x)))))) ;
+
+Schema other_commutes (T : Op) (P Q : Family) (a : (Forall (r : Real) -> CommutesAlong E T (P r))) (q : IsSpectralFamily E T Q) (r s : Real)
+    : Commute (vectors E) (Q s) (P r) :=
+  (a r) (Q s) ((fst (fst (fst q))) s) (commutes_back E T (Q s) ((fst (snd q)) s)) ;
+
+# A spectral family that commutes with each symmetric operator that commutes with T is the only one.
+Schema spectral_family_unique (T : Op) (P Q : Family) (p : IsSpectralFamily E T P) (a : (Forall (r : Real) -> CommutesAlong E T (P r)))
+    (q : IsSpectralFamily E T Q) (r : Real) (x : Vec) : (Q r) x = (P r) x :=
+  (calc (Q r) x
+    = (P r) ((Q r) x)
+        by sym (range_in_range E T Q P q p (fn (r s : Real) => other_commutes E T P Q a q s r) r ((Q r) x) (family_twice E Q (fst (fst q)) r x))
+    = (Q r) ((P r) x)  by sym (other_commutes E T P Q a q r r) x
+    = (P r) x
+        by (range_in_range E T P Q p q (fn (r s : Real) => commutes_back E (Q s) (P r) (other_commutes E T P Q a q r s)) r ((P r) x)
+          (family_twice E P (fst (fst p)) r x))) ;
+
+# ---- the family of T ----
+
+# T and the identity are a weighted pair
+Schema identity_pair (T : Op) (b : IsBoundedSymmetric E T) : IsWeightedPair E T (fn (x : Vec) => x) :=
+  (both (Both (IsBoundedSymmetric E T) (IsBoundedSymmetric E (fn (x : Vec) => x)))
+    (Both (Commute (vectors E) T (fn (x : Vec) => x)) (Both (IsPositive E (fn (x : Vec) => x)) (Forall (y : Vec) (h : formValue E (fn (x : Vec) => x) y <=_R 0_R) -> y = 0)))
+    (both (IsBoundedSymmetric E T) (IsBoundedSymmetric E (fn (x : Vec) => x)) b
+      (both (SymmetricOperator E (fn (x : Vec) => x)) (Exists (c : Real) * Both (0_R <=_R c) (FormWithin E (fn (x : Vec) => x) c)) (fst (positive_identity E))
+        (exists_intro (c. Both (0_R <=_R c) (FormWithin E (fn (x : Vec) => x) c)) 1_R
+          (both (0_R <=_R 1_R) (FormWithin E (fn (x : Vec) => x) 1_R) (fst (fzero_lt_one Reals)) (identity_within_one E)))))
+    (both (Commute (vectors E) T (fn (x : Vec) => x)) (Both (IsPositive E (fn (x : Vec) => x)) (Forall (y : Vec) (h : formValue E (fn (x : Vec) => x) y <=_R 0_R) -> y = 0))
+      (fn (x : Vec) => refl (T x))
+      (both (IsPositive E (fn (x : Vec) => x)) (Forall (y : Vec) (h : formValue E (fn (x : Vec) => x) y <=_R 0_R) -> y = 0) (positive_identity E)
+        (fn (y : Vec) (h : formValue E (fn (x : Vec) => x) y <=_R 0_R) =>
+          (square_definite E y
+            (fle_antisym Reals (sqnorm y) 0_R
+              (transport Real (r. r <=_R 0_R) (formValue E (fn (x : Vec) => x) y) (sqnorm y) (form_value_identity E y) h) (square_nonneg E y))))))) ;
+
+Schema pair_family_splits (T : Op) (P : Family) (v : SplitsWeighted E T (fn (x : Vec) => x) P) : SplitsValues E T P :=
+  (both (Forall (r : Real) (x : Vec) (e : (P r) x = x) -> formValue E T x <=_R r *_R sqnorm x)
+    (Forall (r : Real) (x : Vec) (e : (P r) x = 0) -> r *_R sqnorm x <=_R formValue E T x)
+    (fn (r : Real) (x : Vec) (e : (P r) x = x) =>
+      transport Real (u. formValue E T x <=_R r *_R u) (formValue E (fn (x : Vec) => x) x) (sqnorm x) (form_value_identity E x) ((fst v) r x e))
+    (fn (r : Real) (x : Vec) (e : (P r) x = 0) =>
+      transport Real (u. r *_R u <=_R formValue E T x) (formValue E (fn (x : Vec) => x) x) (sqnorm x) (form_value_identity E x) ((snd v) r x e))) ;
+
+Schema pair_family_along (T : Op) (P : Family) (a : (Forall (r : Real) -> CommutesWithPair E T (fn (x : Vec) => x) (P r))) (r : Real) : CommutesAlong E T (P r) :=
+  (fn (S : Op) (s : SymmetricOperator E S) (c : Commute (vectors E) S T) => (a r) S s c (fn (x : Vec) => refl (S x))) ;
+
+Schema pair_family_is_spectral (T : Op) (t : SymmetricOperator E T) (P : Family) (f : IsWeightedFamily E T (fn (x : Vec) => x) P) : IsSpectralFamily E T P :=
+  (both (Both (IsProjectionFamily E P) (IsRightContinuous E P)) (Both (Forall (r : Real) -> Commute (vectors E) T (P r)) (SplitsValues E T P)) (fst f)
+    (both (Forall (r : Real) -> Commute (vectors E) T (P r)) (SplitsValues E T P)
+      (fn (r : Real) => (pair_family_along E T P (snd (snd f)) r) T t (fn (x : Vec) => refl (T (T x))))
+      (pair_family_splits E T P (fst (snd f))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Family := (Pi (r : Real) -> Operator E) ;
+
+# Each bounded symmetric operator T on a Hilbert space has a spectral family that commutes along T.
+Schema spectral_family_exists (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (h : HilbertSpace E) (T : Op) (b : IsBoundedSymmetric E T)
+    : (Exists (P : Family) * Both (IsSpectralFamily E T P) (Forall (r : Real) -> CommutesAlong E T (P r))) :=
+  (exists_elim
+    (P. f. (exists_intro (P. Both (IsSpectralFamily E T P) (Forall (r : Real) -> CommutesAlong E T (P r))) P
+        (both (IsSpectralFamily E T P) (Forall (r : Real) -> CommutesAlong E T (P r)) (pair_family_is_spectral E T (fst b) P f)
+          (fn (r : Real) => pair_family_along E T P (snd (snd f)) r))))
+    (weighted_family_exists em E uc h T (fn (x : Vec) => x) (identity_pair E T b))) ;
+
+End ;

@@ -1,0 +1,107 @@
+# texts/functional_analysis/time_family.obt
+# Families T(t) of operators on a normed space E, for the times t >= 0: semigroups, contractions, strong continuity, and the operator that generates a family.
+# The definitions are used by hille_yosida.obt, which constructs semigroups, and by the Lie-Trotter product formula (texts/schroedinger).
+#
+# How to read the names:
+#   TimeFamily K E          operators T(t) for all numbers t; only t >= 0 is used
+#   IsSemigroup T           T(0) = 1 and T(s + t) = T(s) T(t) for s, t >= 0
+#   IsContraction T         |T(t) x| <= |x| for t >= 0
+#   StronglyContinuous T    T(t) x -> x for t -> 0
+#   HasSlope0 T x y         T(t) x = x - t y + o(t): y is the value at x of the operator A with T(t) = e^(-t A)
+#   IsNear e x y            |x - y| <= e
+# The lemmas are the rules for IsNear that these definitions need.
+use "../analysis/normed_product.obt";
+use "../analysis/normed_limits.obt";
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+# ---- families of operators ----
+
+# A map T(t) of E into itself for each number t of K.
+# Example: on R, T(t) x = e^(-t) x.
+abbrevType TimeFamily := (Pi (h : Scalar) -> Fun K E E) ;
+
+# T(0) = 1 and T(s + t) = T(s) T(t) for all s, t >= 0. That T(t) is linear is not said here.
+# Example: on R, T(t) x = e^(-t) x.
+# Counterexample: on R, T(t) x = (1 - t) x, as (1 - s) (1 - t) is not 1 - s - t.
+abbrevFm IsSemigroup (T : TimeFamily K E) :=
+  (Both
+    (Forall (x : Vec E) -> (T 0) x =_E x)
+    (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (T (s + t)) x =_E (T s) ((T t) x))) ;
+
+# Each T(t) is linear.
+# Example: on R, T(t) x = t^2 x.
+# Counterexample: on R, T(t) x = x + t.
+abbrevFm FamilyLinear (T : TimeFamily K E) := (Forall (h : Scalar) -> IsLinear K E E (T h)) ;
+
+# Each T(t) with t >= 0 has a bound, which may depend on t.
+# Example: T(t) x = (1 + t) x on R.
+# Counterexample: T(t) x = an unbounded operator for t = 1.
+abbrevFm EachBounded (T : TimeFamily K E) := (Forall (t : Scalar) (t0 : 0 <= t) -> Bounded K E E (T t)) ;
+
+# |T(t) x| <= |x| for all t >= 0 and all x.
+# Example: on R, T(t) x = e^(-t) x.
+# Counterexample: on R, T(t) x = e^t x.
+abbrevFm IsContraction (T : TimeFamily K E) := (Forall (h : Scalar) (h0 : 0 <= h) -> BoundedBy K E E (T h) 1) ;
+
+# T(t) x -> x for t -> 0, t >= 0, for each x.
+# Example: the translations (T(t) f)(s) = f(s + t) on the continuous functions f on R with limit 0 at both ends.
+# Counterexample: on R, T(0) x = x and T(t) x = 0 for t > 0.
+abbrevFm StronglyContinuous (T : TimeFamily K E) :=
+  (Forall (x : Vec E) (e : Scalar) (e0 : 0 < e) ->
+    (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((T h) x) x))) ;
+
+# T(t) x = x - t y + o(t): for each e > 0 the distance of T(t) x and x - t y is at most t e for all small t >= 0.
+# So -y is the derivative of T(t) x at t = 0.
+# Example: on R, T(t) x = e^(-2 t) x and y = 2 x.
+# Counterexample: the same T with y = -2 x: the sign is that of e^(-t A).
+abbrevFm HasSlope0 (T : TimeFamily K E) (x y : Vec E) :=
+  (Forall (e : Scalar) (e0 : 0 < e) ->
+    (Exists (d : Scalar) *
+      (Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((T h) x) (x -_E h y))))) ;
+
+End ;
+
+# ---- rules for IsNear ----
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema near_itself (e : Scalar) (e0 : 0 <= e) (x y : Vec E) (h : x =_E y) : IsNear K E e x y :=
+  proof
+    have same : x -_E y =_E 0_E by calc x -_E y =_E y -_E y by h =_E 0_E by group_neg_right (vecs E) y
+    show |x -_E y|_E <= e by
+      calc |x -_E y|_E = |0_E|_E by norm_eq K E (x -_E y) 0_E same at |x -_E y|_E = 0 by norm_zero K E <= e by e0
+  qed ;
+Schema near_replaced (e : Scalar) (x x' y y' : Vec E) (h : x =_E x') (g : y =_E y') (n : IsNear K E e x y)
+    : IsNear K E e x' y' :=
+  calc |x' -_E y'|_E
+    = |x -_E y|_E
+        by norm_eq K E (x' -_E y') (x -_E y) (eq_sym (Vec E) (x -_E y) (x' -_E y') (group_sub_eq (vecs E) x x' y y' h g))
+        at |x' -_E y'|_E
+    <= e           by n ;
+Schema near_through (L : Fun K E E) (l : IsLinear K E E L) (C : Scalar) (C0 : 0 <= C) (b : BoundedBy K E E L C)
+    (e : Scalar) (x y : Vec E) (g : IsNear K E e x y) : IsNear K E (C * e) (L x) (L y) :=
+  calc |L x -_E L y|_E
+    = |L (x -_E y)|_E
+        by norm_eq K E (L x -_E L y) (L (x -_E y)) (eq_sym (Vec E) (L (x -_E y)) (L x -_E L y) (linear_sub K E E L l x y))
+        at |L x -_E L y|_E
+    <= C * |x -_E y|_E  by b (x -_E y)
+    <= C * e            by fmul_le K (|x -_E y|_E) e C C0 g ;
+Schema near_less (e e' : Scalar) (l : e <= e') (x y : Vec E) (n : IsNear K E e x y) : IsNear K E e' x y :=
+  fle_trans K (|x -_E y|_E) e e' n l ;
+Schema near_difference (d e : Scalar) (x x' y y' : Vec E) (h : IsNear K E d x x') (g : IsNear K E e y y')
+    : IsNear K E (d + e) (x -_E y) (x' -_E y') :=
+  calc |x -_E y -_E (x' -_E y')|_E
+    = |x -_E x' -_E (y -_E y')|_E
+        by (norm_eq K E (x -_E y -_E (x' -_E y')) (x -_E x' -_E (y -_E y')) (group_sub_exchange (vecs E) x y x' y'))
+        at |x -_E y -_E (x' -_E y')|_E
+    <= |x -_E x'|_E + | -_E (y -_E y')|_E  by norm_triangle K E (x -_E x') (-_E (y -_E y'))
+    = |x -_E x'|_E + |y -_E y'|_E          by norm_neg K E (y -_E y') at | -_E (y -_E y')|_E
+    <= d + e                               by fle_add_both K (|x -_E x'|_E) d (|y -_E y'|_E) e h g ;
+
+Schema contraction_bounded (T : TimeFamily K E) (c : IsContraction K E T) : EachBounded K E T :=
+  (fn (t : Scalar) (t0 : 0 <= t) => exists_intro (C. Both (0 < C) (BoundedBy K E E (T t) C)) 1 (both (0 < 1) (BoundedBy K E E (T t) 1) (fzero_lt_one K) (c t t0))) ;
+
+End ;

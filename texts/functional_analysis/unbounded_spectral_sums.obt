@@ -1,0 +1,419 @@
+# texts/functional_analysis/unbounded_spectral_sums.obt
+# The spectral theorem for a self-adjoint operator A on a Hilbert space that need not be bounded: for x in the domain, A x is the integral of r with respect to
+# P(r) x, where P is the spectral family of A (unbounded_spectral_family.obt).
+#
+# The integral is a limit of sums, as in spectral_sums.obt. Let t(0) <= t(1) <= ... <= t(N) be numbers with steps of at most e > 0, and a(n) between t(n) and
+# t(n + 1). For x in the domain
+#   |P(t(N)) A x - P(t(0)) A x - (a(0) (P(t(1)) - P(t(0))) x + ... + a(N - 1) (P(t(N)) - P(t(N - 1))) x)| <= e |x|,
+# and P(r) A x tends to A x for large r and to 0 for small r.
+#
+# How to read the names (G is the graph of A):
+#   LessOnRange G D a      the graph of A - a on the vectors y of the domain with D y = y
+# Proved:
+# - graph_step_small: |A y - a y| <= e |y| for y = P(s) x - P(r) x, if r <= a <= s and s - r <= e;
+# - graph_sum_near: the estimate above, with |P(t(N)) x - P(t(0)) x| in place of |x|;
+# - rest_fades, mirror_fades, fades_at_each: P(r) x tends to x for large r and to 0 for small r;
+# - unbounded_spectral_theorem: each self-adjoint A with a dense domain has exactly one spectral family, and A x is the integral.
+# [WHY] A is not defined on all of E, so the proof of step_small in spectral_sums.obt, which uses T D for the projection D, does not work here; the bound comes
+# from graph_bound.obt instead, which needs only that the domain is dense.
+use "spectral_sums.obt";
+use "unbounded_spectral_family.obt";
+use "graph_bound.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+
+# half (c + a (u + u)) = v gives half c = v - a u
+Schema half_of_shifted (c a u v : Scalar) (h : half * (c + a * (u + u)) = v) : half * c = v - a * u :=
+  (calc half * c
+    = half * (c + a * (u + u)) - a * (half * (u + u))  by algebra
+    = v - a * (half * (u + u))                         by h
+    = v - a * u                                        by fhalf_double K u) ;
+
+# g <= -r u, h = -g and h <= m give r u <= m
+Schema below_from_negated (g h r u m : Scalar) (i : g <= (- r) * u) (e : h = - g) (k : h <= m) : r * u <= m :=
+  (fle_trans K (r * u) h m
+    (fle_eq K (- ((- r) * u)) (r * u) (- g) h (calc - ((- r) * u) = r * u by algebra) (eq_sym Scalar h (- g) e) (fle_neg K g ((- r) * u) i)) k) ;
+
+# r v <= v + u with r >= 2 + u/e gives v <= e
+Schema small_for_large (r u v e : Scalar) (e0 : 0 < e) (u0 : 0 <= u) (l : 1 + 1 + inv e * u <= r) (h : r * v <= v + u) : v <= e :=
+  proof
+    have q0 : 0 <= inv e * u by fmul_nonneg K (inv e) u (fst (finv_pos K e e0)) u0
+    have m : 1 + inv e * u <= r - 1 by
+      (fle_eq K (1 + 1 + inv e * u + (- 1)) (1 + inv e * u) (r + (- 1)) (r - 1) (calc 1 + 1 + inv e * u + (- 1) = 1 + inv e * u by algebra) (refl (r - 1))
+        (fle_add K (1 + 1 + inv e * u) r (- 1) l))
+    have p : 0 < r - 1 by
+      flt_le_trans K 0 (1 + inv e * u) (r - 1) (flt_le_trans K 0 1 (1 + inv e * u) (fzero_lt_one K) (fle_add_nonneg K 1 (inv e * u) q0)) m
+    have a : (r - 1) * v <= u by
+      (fle_eq K (r * v + (- v)) ((r - 1) * v) (v + u + (- v)) u (calc r * v + (- v) = (r - 1) * v by algebra) (calc v + u + (- v) = u by algebra)
+        (fle_add K (r * v) (v + u) (- v) h))
+    have b : u <= e * (r - 1) by
+      (fle_trans K u (e * (1 + inv e * u)) (e * (r - 1))
+        (fle_eq K u u (u + e) (e * (1 + inv e * u)) (refl u)
+          (calc u + e = 1 * u + e by algebra = e * inv e * u + e by sym finv_right K e (fpos_ne_zero K e e0) = e * (1 + inv e * u) by algebra)
+          (fle_add_nonneg K u e (fst e0)))
+        (fmul_le K (1 + inv e * u) (r - 1) e (fst e0) m))
+    show v <= e by
+      (fcancel_le K (r - 1) v e p
+        (fle_trans K ((r - 1) * v) u ((r - 1) * e) a (fle_eq K u u (e * (r - 1)) ((r - 1) * e) (refl u) (calc e * (r - 1) = (r - 1) * e by algebra) b)))
+  qed ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Family := (Pi (r : Real) -> Operator E) ;
+
+# ---- A - a on the range of a projection ----
+
+# D x = x and A x = w + a x
+# Example: A(x1, x2) = (2 x1, 3 x2) on R^2, D(x1, x2) = (x1, 0) and a = 1: x = (x1, 0) and w = (x1, 0).
+abbrevTerm LessOnRange (G : Relation E) (D : Op) (a : Real) : Relation E := (fn (x w : Vec) => Both (D x = x) (G x (w + complex a \Scaling x))) ;
+
+# |D y - q| <= |y - q| for q in the range of D
+Schema projected_near (D : Op) (d : SymmetricOperator E D) (i : (Forall (x : Vec) -> D (D x) = D x)) (y q : Vec) (h : D q = q) : dsq E (D y) q <=_R dsq E y q :=
+  (transport Vec (v. sqnorm v <=_R dsq E y q) (D (vsub E y q)) (vsub E (D y) q)
+    (calc D (vsub E y q) = vsub E (D y) (D q) by symmetric_sub E D d y q = vsub E (D y) q by h) (step_contracts E D d i (vsub E y q))) ;
+
+# D = P(s) - P(r) keeps the error of the step
+Schema step_keeps_error (P : Family) (f : IsProjectionFamily E P) (r s a : Real) (l : r <=_R s) (x z : Vec)
+    : (stepOf E P r s) (stepError E P r s a x z) = stepError E P r s a x z :=
+  calc vsub E ((P s) (stepError E P r s a x z)) ((P r) (stepError E P r s a x z))
+    = vsub E (stepError E P r s a x z) ((P r) (stepError E P r s a x z))  by step_error_kept E P f r s a l x z at (P s) (stepError E P r s a x z)
+    = vsub E (stepError E P r s a x z) 0                                  by step_error_killed E P f r s a l x z at (P r) (stepError E P r s a x z)
+    = stepError E P r s a x z                                            by less_nothing E (stepError E P r s a x z) ;
+
+# <x, a y> = <a x, y> for a real number a
+Schema real_between (a : Real) (x y : Vec) : inner x (complex a \Scaling y) =_C inner (complex a \Scaling x) y :=
+  (eq_trans Complex (inner x (complex a \Scaling y)) (complex a *_C inner x y) (inner (complex a \Scaling x) y) (ip_scale_right E (complex a) x y)
+    (eq_sym Complex (inner (complex a \Scaling x) y) (complex a *_C inner x y) (real_moves_left E a x y))) ;
+
+Schema less_on_range_symmetric (G : Relation E) (h : SymmetricGraph E G) (D : Op) (a : Real) : SymmetricGraph E (LessOnRange E G D a) :=
+  (fn (x w : Vec) (g : (LessOnRange E G D a) x w) (y v : Vec) (k : (LessOnRange E G D a) y v) =>
+    (group_cancel_right C (inner x v) (inner w y) (inner (complex a \Scaling x) y)
+      (calc inner x v +_C inner (complex a \Scaling x) y
+        =_C inner x v +_C inner x (complex a \Scaling y)  by sym real_between E a x y
+        =_C inner x (v + complex a \Scaling y)            by sym ip_add_right E x v (complex a \Scaling y)
+        =_C inner (w + complex a \Scaling x) y            by h x (w + complex a \Scaling x) (snd g) y (v + complex a \Scaling y) (snd k)
+        =_C inner w y +_C inner (complex a \Scaling x) y  by ip_add_left E w (complex a \Scaling x) y))) ;
+
+# ---- sums and differences ----
+
+Schema minus_negative (x y : Vec) : vsub E x (vsub E 0 y) = x + y := (calc x - (0 - y) = x + y by algebra) ;
+Schema pairs_add (w v p q : Vec) : w + p + (v + q) = w + v + (p + q) := (calc w + p + (v + q) = w + v + (p + q) by algebra) ;
+Schema differences_of_sums (w v p q : Vec) : vsub E (w + p) (v + q) = vsub E w v + vsub E p q := (calc w + p - (v + q) = w - v + (p - q) by algebra) ;
+Schema less_and_back (w p : Vec) : w = vsub E w p + p := (calc w = w - p + p by algebra) ;
+
+Schema subspace_graph_sums (G : Relation E) (l : IsGraphSubspace E G) : GraphKeepsSums E G :=
+  (fn (x x' z z' : Vec) (g : G x z) (g' : G x' z') =>
+    proof
+      have m : G (vsub E x (vsub E 0 x')) (vsub E z (vsub E 0 z')) by
+        (fst (snd l)) x (vsub E 0 x') z (vsub E 0 z') g ((fst (snd l)) 0 x' 0 z' (fst l) g')
+      show G (x + x') (z + z') by
+        (relation_same_value E G (x + x') (vsub E z (vsub E 0 z')) (z + z') (minus_negative E z z')
+          (transport Vec (v. G v (vsub E z (vsub E 0 z'))) (vsub E x (vsub E 0 x')) (x + x') (minus_negative E x x') m))
+    qed) ;
+
+Schema less_on_range_sums (G : Relation E) (l : IsGraphSubspace E G) (D : Op) (d : SymmetricOperator E D) (a : Real) : GraphKeepsSums E (LessOnRange E G D a) :=
+  (fn (x x' w w' : Vec) (g : (LessOnRange E G D a) x w) (g' : (LessOnRange E G D a) x' w') =>
+    (both (D (x + x') = x + x') (G (x + x') (w + w' + complex a \Scaling (x + x')))
+      (calc D (x + x') = D x + D x' by symmetric_additive E D d x x' = x + D x' by fst g at D x = x + x' by fst g' at D x')
+      (relation_same_value E G (x + x') (w + complex a \Scaling x + (w' + complex a \Scaling x')) (w + w' + complex a \Scaling (x + x'))
+        (calc w + complex a \Scaling x + (w' + complex a \Scaling x')
+          = w + w' + (complex a \Scaling x + complex a \Scaling x')  by pairs_add E w w' (complex a \Scaling x) (complex a \Scaling x')
+          = w + w' + complex a \Scaling (x + x')                    by sym scale_sum_of_vectors E (complex a) x x')
+        ((subspace_graph_sums E G l) x x' (w + complex a \Scaling x) (w' + complex a \Scaling x') (snd g) (snd g'))))) ;
+
+Schema less_on_range_differences (G : Relation E) (l : IsGraphSubspace E G) (D : Op) (d : SymmetricOperator E D) (a : Real)
+    : KeepsDifferences E (LessOnRange E G D a) :=
+  (fn (x x' w w' : Vec) (g : (LessOnRange E G D a) x w) (g' : (LessOnRange E G D a) x' w') =>
+    (both (D (vsub E x x') = vsub E x x') (G (vsub E x x') (vsub E w w' + complex a \Scaling vsub E x x'))
+      (calc D (vsub E x x') = vsub E (D x) (D x') by symmetric_sub E D d x x' = vsub E x (D x') by fst g at D x = vsub E x x' by fst g' at D x')
+      (relation_same_value E G (vsub E x x') (vsub E (w + complex a \Scaling x) (w' + complex a \Scaling x')) (vsub E w w' + complex a \Scaling vsub E x x')
+        (calc vsub E (w + complex a \Scaling x) (w' + complex a \Scaling x')
+          = vsub E w w' + vsub E (complex a \Scaling x) (complex a \Scaling x')  by differences_of_sums E w w' (complex a \Scaling x) (complex a \Scaling x')
+          = vsub E w w' + complex a \Scaling vsub E x x'
+              by sym group_hom_sub (vectors E) (vectors E) (r. complex a \Scaling r) (r. t. scale_sum_of_vectors E (complex a) r t) x x')
+        ((fst (snd l)) x x' (w + complex a \Scaling x) (w' + complex a \Scaling x') (snd g) (snd g'))))) ;
+
+# ---- the values and the domain ----
+
+# <x, w> = <x, w + a x> - a |x|^2
+Schema less_graph_value (a : Real) (x w : Vec) : graphValue E x w =_R graphValue E x (w + complex a \Scaling x) -_R a *_R sqnorm x :=
+  (half_of_shifted Reals (Cross E x w) a (sqnorm x) (graphValue E x (w + complex a \Scaling x))
+    (eq_map Real Real (r. fhalf Reals *_R r) (Cross E x w +_R a *_R (sqnorm x +_R sqnorm x)) (Cross E x (w + complex a \Scaling x))
+      (eq_sym Real (Cross E x (w + complex a \Scaling x)) (Cross E x w +_R a *_R (sqnorm x +_R sqnorm x))
+        (calc Cross E x (w + complex a \Scaling x)
+          =_R Cross E x w +_R Cross E x (complex a \Scaling x)  by cross_add_right E x w (complex a \Scaling x)
+          =_R Cross E x w +_R a *_R Cross E x x                 by cross_scale E x x a
+          =_R Cross E x w +_R a *_R (sqnorm x +_R sqnorm x)     by cross_self E x)))) ;
+
+# vectors of the range of D are near vectors of the domain that are in the range of D
+Schema range_near_domain (G : Relation E) (o : DenseDomain E G) (D : Op) (d : SymmetricOperator E D) (i : (Forall (x : Vec) -> D (D x) = D x)) (k : KeepsGraph E G D)
+    (a : Real) (q : Vec) (h : D q = q) : DomainNear E (LessOnRange E G D a) q :=
+  (fn (t : Real) (t0 : 0_R <_Reals t) =>
+    (exists_elim
+      (y. n. (exists_elim
+          (z. g. (exists_intro (v. (Exists (u : Vec) * Both ((LessOnRange E G D a) v u) (dsq E v q <=_R t))) (D y)
+              (exists_intro (u. Both ((LessOnRange E G D a) (D y) u) (dsq E (D y) q <=_R t)) (vsub E (D z) (complex a \Scaling D y))
+                (both ((LessOnRange E G D a) (D y) (vsub E (D z) (complex a \Scaling D y))) (dsq E (D y) q <=_R t)
+                  (both (D (D y) = D y) (G (D y) (vsub E (D z) (complex a \Scaling D y) + complex a \Scaling D y)) (i y)
+                    (relation_same_value E G (D y) (D z) (vsub E (D z) (complex a \Scaling D y) + complex a \Scaling D y) (less_and_back E (D z) (complex a \Scaling D y))
+                      (k y z g)))
+                  (fle_trans Reals (dsq E (D y) q) (dsq E y q) t (projected_near E D d i y q h) (snd n))))))
+          (fst n)))
+      (o q t t0))) ;
+
+# ---- one step ----
+
+Schema projection_step_keeps_graph (G : Relation E) (l : IsGraphSubspace E G) (P : Family) (k : (Forall (r : Real) -> KeepsGraph E G (P r))) (r s : Real)
+    : KeepsGraph E G (stepOf E P r s) :=
+  (fn (x z : Vec) (g : G x z) => (fst (snd l)) ((P s) x) ((P r) x) ((P s) z) ((P r) z) (k s x z g) (k r x z g)) ;
+
+Schema step_values_graph (G : Relation E) (P : Family) (p : IsSpectralFamilyOf E G P) (r s a e : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R e)
+    : GraphValuesWithin E (LessOnRange E G (stepOf E P r s) a) e :=
+  (fn (x w : Vec) (g : (LessOnRange E G (stepOf E P r s) a) x w) =>
+    proof
+      have f : IsProjectionFamily E P by fst (fst p)
+      have l : r <=_R s by fle_trans Reals r a s i j
+      have k : (P s) x = x by transport Vec (v. (P s) v = v) ((stepOf E P r s) x) x (fst g) (step_kept E P f r s s l (fle_refl Reals s) x)
+      have o : (P r) x = 0 by transport Vec (v. (P r) v = 0) ((stepOf E P r s) x) x (fst g) (step_killed E P f r s l x)
+      show fabs Reals (graphValue E x w) <=_R e *_R sqnorm x by
+        (transport Real (v. fabs Reals v <=_R e *_R sqnorm x) (graphValue E x (w + complex a \Scaling x) -_R a *_R sqnorm x) (graphValue E x w)
+          (eq_sym Real (graphValue E x w) (graphValue E x (w + complex a \Scaling x) -_R a *_R sqnorm x) (less_graph_value E a x w))
+          (value_near_tag Reals r s a e (sqnorm x) (graphValue E x (w + complex a \Scaling x)) (square_nonneg E x)
+            ((snd (snd (snd p))) r x (w + complex a \Scaling x) (snd g) o) ((fst (snd (snd p))) s x (w + complex a \Scaling x) (snd g) k) i j m))
+    qed) ;
+
+# |A y - a y| <= e |y| for y = P(s) x - P(r) x, r <= a <= s and s - r <= e
+Schema graph_step_small (G : Relation E) (h : SymmetricGraph E G) (l : IsGraphSubspace E G) (o : DenseDomain E G) (P : Family) (p : IsSpectralFamilyOf E G P)
+    (r s a e : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R e) (e0 : 0_R <_Reals e) (x z : Vec) (g : G x z)
+    : sqnorm (stepError E P r s a x z) <=_R e *_R e *_R sqnorm ((stepOf E P r s) x) :=
+  proof
+    let D := (stepOf E P r s)
+    let w := (stepError E P r s a x z)
+    have f : IsProjectionFamily E P by fst (fst p)
+    have rs : r <=_R s by fle_trans Reals r a s i j
+    have d : SymmetricOperator E D by step_symmetric E P f r s
+    have t : (Forall (x : Vec) -> D (D x) = D x) by (fn (x : Vec) => step_twice E P f r s rs x)
+    have k : KeepsGraph E G D by projection_step_keeps_graph E G l P (fst (snd p)) r s
+    have y : (LessOnRange E G D a) (D x) w by
+      (both (D (D x) = D x) (G (D x) (w + complex a \Scaling D x)) (t x)
+        (relation_same_value E G (D x) (D z) (w + complex a \Scaling D x) (less_and_back E (D z) (complex a \Scaling D x)) (k x z g)))
+    have q : D (dividedBy E e w) = dividedBy E e w by
+      (calc D (complex (finv Reals e) \Scaling w)
+        = complex (finv Reals e) \Scaling D w  by symmetric_multiples E D d (complex (finv Reals e)) w
+        = complex (finv Reals e) \Scaling w    by step_keeps_error E P f r s a rs x z)
+    show sqnorm w <=_R e *_R e *_R sqnorm (D x) by
+      (value_not_longer E (LessOnRange E G D a) (less_on_range_symmetric E G h D a) (less_on_range_sums E G l D d a) (less_on_range_differences E G l D d a) e e0
+        (step_values_graph E G P p r s a e i j m) (D x) w y (range_near_domain E G o D d t k a (dividedBy E e w) q))
+  qed ;
+
+# ---- the sums ----
+
+# |P(t(N)) A x - P(t(0)) A x - sum| <= e |P(t(N)) x - P(t(0)) x| for x in the domain, z = A x
+Schema graph_sum_near (G : Relation E) (h : SymmetricGraph E G) (l : IsGraphSubspace E G) (o : DenseDomain E G) (P : Family) (p : IsSpectralFamilyOf E G P)
+    (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : 0_R <_Reals e) (b : StepsBelow Reals t e) (g : TagsBetween Reals t a) (N : Nat) (x z : Vec) (k : G x z)
+    : dsq E ((stepOf E P (t zero) (t N)) z) ((spectralSum E P t a N) x) <=_R e *_R e *_R sqnorm ((stepOf E P (t zero) (t N)) x) :=
+  (snd (errors_small E P (fst (fst p)) t a e e b x z
+    (fn (n : Nat) => graph_step_small E G h l o P p (t n) (t (succ n)) (a n) e (fst (g n)) (snd (g n)) (snd (b n)) e0 x z k) N)) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Family := (Pi (r : Real) -> Operator E) ;
+
+# ---- P(r) for large and for small r ----
+
+# Each Q(r) is a symmetric projection.
+# Example: the spectral family of an operator, and Q(r) x = x - P(r) x for it.
+# Counterexample: Q(r) x = r x.
+abbrevFm AreProjections (Q : Family) := (Forall (r : Real) -> Both (SymmetricOperator E (Q r)) (Forall (x : Vec) -> (Q r) ((Q r) x) = (Q r) x)) ;
+
+# r |Q(r) x|^2 <= |Q(r) x|^2 + |A x|^2 for all x in the domain and all r.
+# Example: Q(r) x = x - P(r) x for the spectral family P of A.
+abbrevFm FadesOnDomain (G : Relation E) (Q : Family) :=
+  (Forall (x z : Vec) (g : G x z) (r : Real) -> r *_R sqnorm ((Q r) x) <=_R sqnorm ((Q r) x) +_R sqnorm z) ;
+
+# Q(r) x tends to 0 for large r.
+# Example: Q(r) x = x - P(r) x for the spectral family P of A.
+# Counterexample: Q(r) x = x.
+abbrevFm FadesAtEach (Q : Family) :=
+  (Forall (x : Vec) (e : Real) (p : pos E e) -> (Exists (r : Real) * (Forall (s : Real) (l : r <=_R s) -> sqnorm ((Q s) x) <=_R e))) ;
+
+# |Q x|^2 <= e if |y - x|^2 and |Q y|^2 are at most e/4
+Schema projection_small (D : Op) (d : SymmetricOperator E D) (i : (Forall (x : Vec) -> D (D x) = D x)) (x y : Vec) (e : Real)
+    (h : dsq E y x <=_R quarterReal E e) (k : sqnorm (D y) <=_R quarterReal E e) : sqnorm (D x) <=_R e :=
+  (fquarter_sum Reals (sqnorm (D x)) (sqnorm (D (vsub E x y))) (sqnorm (D y)) e
+    (transport Vec (v. sqnorm v <=_R sqnorm (D (vsub E x y)) +_R sqnorm (D (vsub E x y)) +_R (sqnorm (D y) +_R sqnorm (D y))) (D (vsub E x y) + D y) (D x)
+      (calc D (vsub E x y) + D y = D (vsub E x y + y) by sym symmetric_additive E D d (vsub E x y) y = D x by sym less_and_back E x y)
+      (square_of_sum_le E (D (vsub E x y)) (D y)))
+    (fle_trans Reals (sqnorm (D (vsub E x y))) (dsq E x y) (quarterReal E e) (step_contracts E D d i (vsub E x y))
+      (transport Real (v. v <=_R quarterReal E e) (dsq E y x) (dsq E x y) (dsq_sym E y x) h)) k) ;
+
+Schema fades_at_each (G : Relation E) (o : DenseDomain E G) (Q : Family) (q : AreProjections E Q) (f : FadesOnDomain E G Q) : FadesAtEach E Q :=
+  (fn (x : Vec) (e : Real) (p : pos E e) =>
+    (exists_elim
+      (y. n. (exists_elim
+          (z. g. (exists_intro (r. (Forall (s : Real) (l : r <=_R s) -> sqnorm ((Q s) x) <=_R e)) (1_R +_R 1_R +_R finv Reals (quarterReal E e) *_R sqnorm z)
+              (fn (s : Real) (l : 1_R +_R 1_R +_R finv Reals (quarterReal E e) *_R sqnorm z <=_R s) =>
+                (projection_small E (Q s) (fst (q s)) (snd (q s)) x y e (snd n)
+                  (small_for_large Reals s (sqnorm z) (sqnorm ((Q s) y)) (quarterReal E e) (fquarter_pos Reals e p) (square_nonneg E z) l (f y z g s))))))
+          (fst n)))
+      (o x (quarterReal E e) (fquarter_pos Reals e p)))) ;
+
+# x -> x - P(r) x and x -> P(-r) x
+# Example: for A(x1, x2) = (2 x1, 3 x2) and r = 2 they are (x1, x2) -> (0, x2) and 0.
+abbrevTerm familyRest (P : Family) : Family := (fn (r : Real) (x : Vec) => vsub E x ((P r) x)) ;
+abbrevTerm familyMirror (P : Family) : Family := (fn (r : Real) (x : Vec) => (P (-_R r)) x) ;
+
+Schema rest_projections (P : Family) (f : IsProjectionFamily E P) : AreProjections E (familyRest E P) :=
+  (fn (r : Real) =>
+    (both (SymmetricOperator E ((familyRest E P) r)) (Forall (x : Vec) -> ((familyRest E P) r) (((familyRest E P) r) x) = ((familyRest E P) r) x)
+      (symmetric_minus E (fn (x : Vec) => x) (P r) (fst (positive_identity E)) ((fst f) r))
+      (fn (x : Vec) =>
+        (calc vsub E (vsub E x ((P r) x)) ((P r) (vsub E x ((P r) x)))
+          = vsub E (vsub E x ((P r) x)) 0  by rest_in_kernel E P f r x
+          = vsub E x ((P r) x)             by less_nothing E (vsub E x ((P r) x)))))) ;
+Schema mirror_projections (P : Family) (f : IsProjectionFamily E P) : AreProjections E (familyMirror E P) :=
+  (fn (r : Real) =>
+    (both (SymmetricOperator E (P (-_R r))) (Forall (x : Vec) -> (P (-_R r)) ((P (-_R r)) x) = (P (-_R r)) x) ((fst f) (-_R r)) (fn (x : Vec) => family_twice E P f (-_R r) x))) ;
+
+# |x|^2 + |D z|^2 <= |x|^2 + |z|^2
+Schema shorter_second (D : Op) (d : SymmetricOperator E D) (i : (Forall (x : Vec) -> D (D x) = D x)) (x z : Vec) : sqnorm x +_R sqnorm (D z) <=_R sqnorm x +_R sqnorm z :=
+  fle_add_both Reals (sqnorm x) (sqnorm x) (sqnorm (D z)) (sqnorm z) (fle_refl Reals (sqnorm x)) (step_contracts E D d i z) ;
+
+Schema rest_fades (G : Relation E) (l : IsGraphSubspace E G) (P : Family) (p : IsSpectralFamilyOf E G P) : FadesOnDomain E G (familyRest E P) :=
+  (fn (x z : Vec) (g : G x z) (r : Real) =>
+    proof
+      let w := (vsub E x ((P r) x))
+      let v := (vsub E z ((P r) z))
+      have f : IsProjectionFamily E P by fst (fst p)
+      have k : G w v by (fst (snd l)) x ((P r) x) z ((P r) z) g ((fst (snd p)) r x z g)
+      have a : r *_R sqnorm w <=_R graphValue E w v by (snd (snd (snd p))) r w v k (rest_in_kernel E P f r x)
+      show r *_R sqnorm w <=_R sqnorm w +_R sqnorm z by
+        (fle_trans Reals (r *_R sqnorm w) (graphValue E w v) (sqnorm w +_R sqnorm z) a
+          (fle_trans Reals (graphValue E w v) (sqnorm w +_R sqnorm v) (sqnorm w +_R sqnorm z) (product_by_squares E w v)
+            (shorter_second E ((familyRest E P) r) (fst ((rest_projections E P f) r)) (snd ((rest_projections E P f) r)) w z)))
+    qed) ;
+
+Schema graph_value_negated (x z : Vec) : graphValue E x (- z) =_R -_R graphValue E x z :=
+  (eq_trans Real (graphValue E x (- z)) (fhalf Reals *_R (-_R Cross E x z)) (-_R graphValue E x z)
+    (eq_map Real Real (r. fhalf Reals *_R r) (Cross E x (- z)) (-_R Cross E x z) (group_hom_neg (vectors E) R (r. Cross E x r) (r. t. cross_add_right E x r t) z))
+    (ring_mul_neg (ring Reals) (fhalf Reals) (Cross E x z))) ;
+
+Schema mirror_fades (G : Relation E) (P : Family) (p : IsSpectralFamilyOf E G P) : FadesOnDomain E G (familyMirror E P) :=
+  (fn (x z : Vec) (g : G x z) (r : Real) =>
+    proof
+      let w := ((P (-_R r)) x)
+      let v := ((P (-_R r)) z)
+      have f : IsProjectionFamily E P by fst (fst p)
+      have a : graphValue E w v <=_R (-_R r) *_R sqnorm w by
+        (fst (snd (snd p))) (-_R r) w v ((fst (snd p)) (-_R r) x z g) (family_twice E P f (-_R r) x)
+      have b : graphValue E w (- v) <=_R sqnorm w +_R sqnorm v by
+        transport Real (q. graphValue E w (- v) <=_R sqnorm w +_R q) (sqnorm (- v)) (sqnorm v) (square_neg E v) (product_by_squares E w (- v))
+      show r *_R sqnorm w <=_R sqnorm w +_R sqnorm z by
+        (below_from_negated Reals (graphValue E w v) (graphValue E w (- v)) r (sqnorm w) (sqnorm w +_R sqnorm z) a (graph_value_negated E w v)
+          (fle_trans Reals (graphValue E w (- v)) (sqnorm w +_R sqnorm v) (sqnorm w +_R sqnorm z) b
+            (shorter_second E (P (-_R r)) ((fst f) (-_R r)) (fn (x : Vec) => family_twice E P f (-_R r) x) w z)))
+    qed) ;
+
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Family := (Pi (r : Real) -> Operator E) ;
+
+# ---- A x as an integral ----
+
+# For x in the domain and c > 0 there is an r such that |A x - sum|^2 <= c for all sums from a number below -r to one above r with steps of at most e, if
+# e^2 |x|^2 <= c/4.
+# Example: A(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on l^2 with the domain where this is in l^2, and its family (SplitsGraph).
+# Counterexample: the same family and the graph of 2 A.
+abbrevFm IsGraphIntegral (G : Relation E) (P : Family) :=
+  (Forall (x z : Vec) (g : G x z) (c : Real) (c0 : pos E c) ->
+    (Exists (r : Real) *
+      (Forall (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : pos E e) (b : StepsBelow Reals t e) (h : TagsBetween Reals t a) (N : Nat) (l : t zero <=_R -_R r)
+          (m : r <=_R t N) (k : e *_R e *_R sqnorm x <=_R quarterReal E c) -> dsq E z ((spectralSum E P t a N) x) <=_R c))) ;
+
+Schema rest_and_step (z u v : Vec) : vsub E u (vsub E u v) = v := (calc u - (u - v) = v by algebra) ;
+
+# z is near P(s) z - P(q) z if z - P(s) z and P(q) z are small
+Schema near_its_step (P : Family) (q s : Real) (z : Vec) (c : Real) (h : sqnorm (vsub E z ((P s) z)) <=_R quarterReal E c) (k : sqnorm ((P q) z) <=_R quarterReal E c)
+    : dsq E z ((stepOf E P q s) z) <=_R c :=
+  (dsq_near_trans E z ((P s) z) ((stepOf E P q s) z) c h
+    (transport Vec (v. sqnorm v <=_R quarterReal E c) ((P q) z) (vsub E ((P s) z) ((stepOf E P q s) z))
+      (eq_sym Vec (vsub E ((P s) z) ((stepOf E P q s) z)) ((P q) z) (rest_and_step E z ((P s) z) ((P q) z))) k)) ;
+
+# the last of two numbers
+Schema below_first (r r' s : Real) (h : fmax Reals r r' <=_R s) : r <=_R s := fle_trans Reals r (fmax Reals r r') s (fle_max_left Reals r r') h ;
+Schema below_second (r r' s : Real) (h : fmax Reals r r' <=_R s) : r' <=_R s := fle_trans Reals r' (fmax Reals r r') s (fle_max_right Reals r r') h ;
+Schema mirrored_below (r q : Real) (h : q <=_R -_R r) : r <=_R -_R q :=
+  fle_eq Reals (-_R (-_R r)) r (-_R q) (-_R q) (group_neg_neg R r) (refl (-_R q)) (fle_neg Reals q (-_R r) h) ;
+
+Schema graph_integral (G : Relation E) (h : SymmetricGraph E G) (l : IsGraphSubspace E G) (o : DenseDomain E G) (P : Family) (p : IsSpectralFamilyOf E G P)
+    (u : FadesAtEach E (familyRest E P)) (v : FadesAtEach E (familyMirror E P)) : IsGraphIntegral E G P :=
+  (fn (x z : Vec) (g : G x z) (c : Real) (c0 : pos E c) =>
+    proof
+      let q := (quarterReal E c)
+      have q0 : pos E q by fquarter_pos Reals c c0
+      show (Exists (r : Real) *
+          (Forall (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : pos E e) (b : StepsBelow Reals t e) (h : TagsBetween Reals t a) (N : Nat) (l : t zero <=_R -_R r)
+              (m : r <=_R t N) (k : e *_R e *_R sqnorm x <=_R quarterReal E c) -> dsq E z ((spectralSum E P t a N) x) <=_R c)) by
+        (exists_elim
+          (r. i. (exists_elim
+              (r'. j. (exists_intro
+                  (r. (Forall (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : pos E e) (b : StepsBelow Reals t e) (h : TagsBetween Reals t a) (N : Nat)
+                      (l : t zero <=_R -_R r) (m : r <=_R t N) (k : e *_R e *_R sqnorm x <=_R quarterReal E c) -> dsq E z ((spectralSum E P t a N) x) <=_R c))
+                  (fmax Reals r r')
+                  (fn (t a : (Pi (n : Nat) -> Real)) (e : Real) (e0 : pos E e) (b : StepsBelow Reals t e) (y : TagsBetween Reals t a) (N : Nat)
+                      (n : t zero <=_R -_R fmax Reals r r') (m : fmax Reals r r' <=_R t N) (k : e *_R e *_R sqnorm x <=_R quarterReal E c) =>
+                    (dsq_near_trans E z ((stepOf E P (t zero) (t N)) z) ((spectralSum E P t a N) x) c
+                      (near_its_step E P (t zero) (t N) z q (i (t N) (below_first E r r' (t N) m))
+                        (transport Real (s. sqnorm ((P s) z) <=_R quarterReal E q) (-_R (-_R t zero)) (t zero) (group_neg_neg R (t zero))
+                          (j (-_R t zero) (below_second E r r' (-_R t zero) (mirrored_below E (fmax Reals r r') (t zero) n)))))
+                      (fle_trans Reals (dsq E ((stepOf E P (t zero) (t N)) z) ((spectralSum E P t a N) x)) (e *_R e *_R sqnorm ((stepOf E P (t zero) (t N)) x)) q
+                        (graph_sum_near E G h l o P p t a e e0 b y N x z g)
+                        (fle_trans Reals (e *_R e *_R sqnorm ((stepOf E P (t zero) (t N)) x)) (e *_R e *_R sqnorm x) q
+                          (fmul_le Reals (sqnorm ((stepOf E P (t zero) (t N)) x)) (sqnorm x) (e *_R e) (fsquare_nonneg Reals e)
+                            (step_contracts E (stepOf E P (t zero) (t N)) (step_symmetric E P (fst (fst p)) (t zero) (t N))
+                              (fn (x : Vec) => step_twice E P (fst (fst p)) (t zero) (t N) (first_is_least Reals t e b N) x) x)) k))))))
+              (v z (quarterReal E q) (fquarter_pos Reals q q0))))
+          (u z (quarterReal E q) (fquarter_pos Reals q q0)))
+    qed) ;
+
+# P is the spectral family of A, no other family is one, P(r) x tends to x for large r and to 0 for small r, and A x is the integral of r with respect to P(r) x.
+# Example: the family of SplitsGraph.
+abbrevFm IsGraphResolution (G : Relation E) (P : Family) :=
+  Both (IsTheSpectralFamilyOf E G P) (Both (Both (FadesAtEach E (familyRest E P)) (FadesAtEach E (familyMirror E P))) (IsGraphIntegral E G P)) ;
+
+Schema graph_resolution (G : Relation E) (t : SelfAdjointGraph E G) (o : DenseDomain E G) (P : Family) (p : IsTheSpectralFamilyOf E G P) : IsGraphResolution E G P :=
+  proof
+    have f : IsProjectionFamily E P by fst (fst (fst p))
+    have l : IsGraphSubspace E G by selfadjoint_graph_linear E G t
+    have u : FadesAtEach E (familyRest E P) by fades_at_each E G o (familyRest E P) (rest_projections E P f) (rest_fades E G l P (fst p))
+    have v : FadesAtEach E (familyMirror E P) by fades_at_each E G o (familyMirror E P) (mirror_projections E P f) (mirror_fades E G P (fst p))
+    show IsGraphResolution E G P by
+      (both (IsTheSpectralFamilyOf E G P) (Both (Both (FadesAtEach E (familyRest E P)) (FadesAtEach E (familyMirror E P))) (IsGraphIntegral E G P)) p
+        (both (Both (FadesAtEach E (familyRest E P)) (FadesAtEach E (familyMirror E P))) (IsGraphIntegral E G P)
+          (both (FadesAtEach E (familyRest E P)) (FadesAtEach E (familyMirror E P)) u v) (graph_integral E G (fst t) l o P (fst p) u v)))
+  qed ;
+
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+let Family := (Pi (r : Real) -> Operator E) ;
+
+# The spectral theorem: each self-adjoint operator with a dense domain on a Hilbert space is the integral of its one spectral family, if some scalar s has Im s
+# not 0.
+Schema unbounded_spectral_theorem (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G)
+    (d : DenseDomain E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R) : (Exists (P : Family) * IsGraphResolution E G P) :=
+  (exists_elim (P. p. (exists_intro (P. IsGraphResolution E G P) P (graph_resolution E G t d P p))) (graph_family_exists em E uc h G t d s n)) ;
+
+End ;

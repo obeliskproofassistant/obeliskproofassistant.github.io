@@ -1,0 +1,298 @@
+# texts/integration/tent_smoothing.obt
+# Functions with second derivatives near a given bump: the mean with a tent, once for each direction. For chapter 2 of the author's thesis on Schroedinger
+# operators (#19): smooth functions are dense.
+#
+#   mean_keeps_second    if f2 is the second derivative of f in the direction b, then the mean of f2 is that of the mean of f
+#   smooth_step          the mean, divided by 2 d^2, keeps the Lipschitz constant and the earlier second derivatives and adds one in a new direction
+#   smooth_near          for a bump f with the Lipschitz constant N that is 0 for |x| >= R, directions a(0), ..., a(k - 1) and e > 0: a function h with
+#                        the Lipschitz constant N that is 0 for |x| >= R + e, with |h - f| <= e and with second derivatives in all these directions
+use "tent_average.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema values_joined (y x z u v p q r : Scalar) (e : y = x - z) (e1 : x = u - v) (e2 : p = u) (e3 : q = v) (e4 : r = z) : y = (p - q) - r :=
+  (eq_trans Scalar y (x - z) ((p - q) - r) e (eq_map2 Scalar Scalar Scalar (a. b. a - b) x (p - q) z r
+    (eq_trans Scalar x (u - v) (p - q) e1 (eq_map2 Scalar Scalar Scalar (a. b. a - b) u p v q (eq_sym Scalar p u e2) (eq_sym Scalar q v e3))) (eq_sym Scalar r z e4))) ;
+End ;
+
+Section (K : OrderedField) (J : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (w : BumpIntegral K (fieldNormed K) J) (d : (rel (ring K))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let OnLine := (fn (f : NumFun K (Vec (fieldNormed K))) => IsBump K (fieldNormed K) f) ;
+Schema mean_sum (g h : NumFun K (Vec Line)) (b : IsBump K Line (fn (s : Scalar) => (wideTent K d s) * g s)) (c : IsBump K Line (fn (s : Scalar) => (wideTent K d s) * h s))
+    : Both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * (g s + h s))) (J (fn (s : Scalar) => (wideTent K d s) * g s) + J (fn (s : Scalar) => (wideTent K d s) * h s) = J (fn (s : Scalar) => (wideTent K d s) * (g s + h s))) :=
+  ((fn (x : Both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * g s + (wideTent K d s) * h s)) (J (fn (s : Scalar) => (wideTent K d s) * g s + (wideTent K d s) * h s) = J (fn (s : Scalar) => (wideTent K d s) * g s) + J (fn (s : Scalar) => (wideTent K d s) * h s))) =>
+      ((fn (y : Both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * (g s + h s))) (J (fn (s : Scalar) => (wideTent K d s) * g s + (wideTent K d s) * h s) = J (fn (s : Scalar) => (wideTent K d s) * (g s + h s)))) =>
+          (both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * (g s + h s))) (J (fn (s : Scalar) => (wideTent K d s) * g s) + J (fn (s : Scalar) => (wideTent K d s) * h s) = J (fn (s : Scalar) => (wideTent K d s) * (g s + h s))) (fst y)
+            (eq_trans Scalar (J (fn (s : Scalar) => (wideTent K d s) * g s) + J (fn (s : Scalar) => (wideTent K d s) * h s)) (J (fn (s : Scalar) => (wideTent K d s) * g s + (wideTent K d s) * h s)) (J (fn (s : Scalar) => (wideTent K d s) * (g s + h s)))
+              (eq_sym Scalar (J (fn (s : Scalar) => (wideTent K d s) * g s + (wideTent K d s) * h s)) (J (fn (s : Scalar) => (wideTent K d s) * g s) + J (fn (s : Scalar) => (wideTent K d s) * h s)) (snd x)) (snd y))))
+        (simple_same K (Vec Line) OnLine J w (fn (s : Scalar) => (wideTent K d s) * g s + (wideTent K d s) * h s) (fst x) (fn (s : Scalar) => (wideTent K d s) * (g s + h s))
+          (fn (s : Scalar) => (calc (wideTent K d s) * g s + (wideTent K d s) * h s = (wideTent K d s) * (g s + h s) by algebra)))))
+    (simple_sum K (Vec Line) OnLine J w (fn (s : Scalar) => (wideTent K d s) * g s) b (fn (s : Scalar) => (wideTent K d s) * h s) c)) ;
+Schema mean_multiple (t : Scalar) (g : NumFun K (Vec Line)) (b : IsBump K Line (fn (s : Scalar) => (wideTent K d s) * g s))
+    : Both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * (t * g s))) (t * J (fn (s : Scalar) => (wideTent K d s) * g s) = J (fn (s : Scalar) => (wideTent K d s) * (t * g s))) :=
+  ((fn (x : Both (IsBump K Line (fn (s : Scalar) => t * ((wideTent K d s) * g s))) (J (fn (s : Scalar) => t * ((wideTent K d s) * g s)) = t * J (fn (s : Scalar) => (wideTent K d s) * g s))) =>
+      ((fn (y : Both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * (t * g s))) (J (fn (s : Scalar) => t * ((wideTent K d s) * g s)) = J (fn (s : Scalar) => (wideTent K d s) * (t * g s)))) =>
+          (both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * (t * g s))) (t * J (fn (s : Scalar) => (wideTent K d s) * g s) = J (fn (s : Scalar) => (wideTent K d s) * (t * g s))) (fst y)
+            (eq_trans Scalar (t * J (fn (s : Scalar) => (wideTent K d s) * g s)) (J (fn (s : Scalar) => t * ((wideTent K d s) * g s))) (J (fn (s : Scalar) => (wideTent K d s) * (t * g s)))
+              (eq_sym Scalar (J (fn (s : Scalar) => t * ((wideTent K d s) * g s))) (t * J (fn (s : Scalar) => (wideTent K d s) * g s)) (snd x)) (snd y))))
+        (simple_same K (Vec Line) OnLine J w (fn (s : Scalar) => t * ((wideTent K d s) * g s)) (fst x) (fn (s : Scalar) => (wideTent K d s) * (t * g s))
+          (fn (s : Scalar) => (calc t * ((wideTent K d s) * g s) = (wideTent K d s) * (t * g s) by algebra)))))
+    (simple_multiple K (Vec Line) OnLine J w t (fn (s : Scalar) => (wideTent K d s) * g s) b)) ;
+End ;
+
+# [WHY] The mean M and its laws are letters here: with the integral itself the next proof exceeds the step limit.
+Section (K : OrderedField) (P : (Pi (g : NumFun K (rel (ring K))) -> prop)) (M : (Pi (g : NumFun K (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+Schema four_values (sl : (Forall (g h : NumFun K Scalar) (b : P g) (c : P h) -> Both (P (fn (s : Scalar) => g s + h s)) (M g + M h = M (fn (s : Scalar) => g s + h s))))
+    (dl : (Forall (g h : NumFun K Scalar) (b : P g) (c : P h) -> Both (P (fn (s : Scalar) => g s - h s)) (M (fn (s : Scalar) => g s - h s) = M g - M h)))
+    (ml : (Forall (t : Scalar) (g : NumFun K Scalar) (b : P g) -> Both (P (fn (s : Scalar) => t * g s)) (t * M g = M (fn (s : Scalar) => t * g s))))
+    (t : Scalar) (g1 g2 g3 g4 : NumFun K Scalar) (b1 : P g1) (b2 : P g2) (b3 : P g3) (b4 : P g4)
+    : Both (P (fn (s : Scalar) => ((g1 s + g2 s) - (g3 s + g3 s)) - t * g4 s)) (M (fn (s : Scalar) => ((g1 s + g2 s) - (g3 s + g3 s)) - t * g4 s) = ((M g1 + M g2) - (M g3 + M g3)) - t * M g4) :=
+  ((fn (u : Both (P (fn (s : Scalar) => g1 s + g2 s)) (M g1 + M g2 = M (fn (s : Scalar) => g1 s + g2 s))) (v : Both (P (fn (s : Scalar) => g3 s + g3 s)) (M g3 + M g3 = M (fn (s : Scalar) => g3 s + g3 s)))
+       (z : Both (P (fn (s : Scalar) => t * g4 s)) (t * M g4 = M (fn (s : Scalar) => t * g4 s))) =>
+      ((fn (x : Both (P (fn (s : Scalar) => (g1 s + g2 s) - (g3 s + g3 s))) (M (fn (s : Scalar) => (g1 s + g2 s) - (g3 s + g3 s)) = M (fn (s : Scalar) => g1 s + g2 s) - M (fn (s : Scalar) => g3 s + g3 s))) =>
+          ((fn (y : Both (P (fn (s : Scalar) => ((g1 s + g2 s) - (g3 s + g3 s)) - t * g4 s)) (M (fn (s : Scalar) => ((g1 s + g2 s) - (g3 s + g3 s)) - t * g4 s) = M (fn (s : Scalar) => (g1 s + g2 s) - (g3 s + g3 s)) - M (fn (s : Scalar) => t * g4 s))) =>
+              (both (P (fn (s : Scalar) => ((g1 s + g2 s) - (g3 s + g3 s)) - t * g4 s)) (M (fn (s : Scalar) => ((g1 s + g2 s) - (g3 s + g3 s)) - t * g4 s) = ((M g1 + M g2) - (M g3 + M g3)) - t * M g4) (fst y)
+                (values_joined K (M (fn (s : Scalar) => ((g1 s + g2 s) - (g3 s + g3 s)) - t * g4 s)) (M (fn (s : Scalar) => (g1 s + g2 s) - (g3 s + g3 s))) (M (fn (s : Scalar) => t * g4 s)) (M (fn (s : Scalar) => g1 s + g2 s)) (M (fn (s : Scalar) => g3 s + g3 s))
+                  (M g1 + M g2) (M g3 + M g3) (t * M g4) (snd y) (snd x) (snd u) (snd v) (snd z))))
+            ((((dl (fn (s : Scalar) => (g1 s + g2 s) - (g3 s + g3 s))) (fn (s : Scalar) => t * g4 s)) (fst x)) (fst z))))
+        ((((dl (fn (s : Scalar) => g1 s + g2 s)) (fn (s : Scalar) => g3 s + g3 s)) (fst u)) (fst v))))
+    ((((sl g1) g2) b1) b2) ((((sl g3) g3) b3) b3) (((ml t) g4) b4)) ;
+End ;
+
+Section (K : OrderedField) (B : (Pi (g : NumFun K (rel (ring K))) -> prop)) (J : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (T : NumFun K (rel (ring K))) ;
+open normed_signs K ;
+Schema weighted_four (sl : (Forall (g h : NumFun K Scalar) (b : B (fn (s : Scalar) => T s * g s)) (c : B (fn (s : Scalar) => T s * h s)) -> Both (B (fn (s : Scalar) => T s * (g s + h s))) (J (fn (s : Scalar) => T s * g s) + J (fn (s : Scalar) => T s * h s) = J (fn (s : Scalar) => T s * (g s + h s)))))
+    (dl : (Forall (g h : NumFun K Scalar) (b : B (fn (s : Scalar) => T s * g s)) (c : B (fn (s : Scalar) => T s * h s)) -> Both (B (fn (s : Scalar) => T s * (g s - h s))) (J (fn (s : Scalar) => T s * (g s - h s)) = J (fn (s : Scalar) => T s * g s) - J (fn (s : Scalar) => T s * h s))))
+    (ml : (Forall (t : Scalar) (g : NumFun K Scalar) (b : B (fn (s : Scalar) => T s * g s)) -> Both (B (fn (s : Scalar) => T s * (t * g s))) (t * J (fn (s : Scalar) => T s * g s) = J (fn (s : Scalar) => T s * (t * g s)))))
+    (t : Scalar) (g1 g2 g3 g4 : NumFun K Scalar) (b1 : B (fn (s : Scalar) => T s * g1 s)) (b2 : B (fn (s : Scalar) => T s * g2 s))
+    (b3 : B (fn (s : Scalar) => T s * g3 s)) (b4 : B (fn (s : Scalar) => T s * g4 s))
+    : Both (B (fn (s : Scalar) => T s * (((g1 s + g2 s) - (g3 s + g3 s)) - t * g4 s)))
+      (J (fn (s : Scalar) => T s * (((g1 s + g2 s) - (g3 s + g3 s)) - t * g4 s))
+        = ((J (fn (s : Scalar) => T s * g1 s) + J (fn (s : Scalar) => T s * g2 s)) - (J (fn (s : Scalar) => T s * g3 s) + J (fn (s : Scalar) => T s * g3 s))) - t * J (fn (s : Scalar) => T s * g4 s)) :=
+  (four_values K (fn (g : NumFun K Scalar) => (B (fn (s : Scalar) => T s * g s))) (fn (g : NumFun K Scalar) => J (fn (s : Scalar) => T s * g s)) sl dl ml t g1 g2 g3 g4 b1 b2 b3 b4) ;
+End ;
+
+Section (K : OrderedField) (J : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (w : BumpIntegral K (fieldNormed K) J) (d : (rel (ring K))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+Schema mean_four (t : Scalar) (g1 g2 g3 g4 : NumFun K (Vec Line)) (b1 : IsBump K Line (fn (s : Scalar) => (wideTent K d s) * g1 s)) (b2 : IsBump K Line (fn (s : Scalar) => (wideTent K d s) * g2 s))
+    (b3 : IsBump K Line (fn (s : Scalar) => (wideTent K d s) * g3 s)) (b4 : IsBump K Line (fn (s : Scalar) => (wideTent K d s) * g4 s))
+    : Both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * (((g1 s + g2 s) - (g3 s + g3 s)) - t * g4 s)))
+      (J (fn (s : Scalar) => (wideTent K d s) * (((g1 s + g2 s) - (g3 s + g3 s)) - t * g4 s))
+        = ((J (fn (s : Scalar) => (wideTent K d s) * g1 s) + J (fn (s : Scalar) => (wideTent K d s) * g2 s)) - (J (fn (s : Scalar) => (wideTent K d s) * g3 s) + J (fn (s : Scalar) => (wideTent K d s) * g3 s))) - t * J (fn (s : Scalar) => (wideTent K d s) * g4 s)) :=
+  (weighted_four K (fn (g : NumFun K (Vec Line)) => (IsBump K Line g)) J (fn (s : Scalar) => (wideTent K d s))
+    (fn (g h : NumFun K (Vec Line)) (b : (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * g s))) (c : (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * h s))) => (mean_sum K J w d g h b c))
+    (fn (g h : NumFun K (Vec Line)) (b : (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * g s))) (c : (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * h s))) => (mean_difference K J w d g h b c))
+    (fn (t : Scalar) (g : NumFun K (Vec Line)) (b : (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * g s))) => (mean_multiple K J w d t g b))
+    t g1 g2 g3 g4 b1 b2 b3 b4) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (J : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (w : BumpIntegral K (fieldNormed K) J) (m : SameWhenMoved K J) (a : (el (vecs E))) (d : (rel (ring K))) (f g : NumFun K (el (vecs E))) (p : IsBump K E f) (q : IsBump K E g) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let OnLine := (fn (f : NumFun K (Vec (fieldNormed K))) => IsBump K (fieldNormed K) f) ;
+let T s := (wideTent K d s) ;
+Schema shifts_swapped (x u v : Vec E) : (x +_E u) +_E v =_E (x +_E v) +_E u := (calc (x +_E u) +_E v =_E (x +_E v) +_E u by algebra) ;
+Schema mean_moved (x u : Vec E) : (tentMean K E J a d f) (x +_E u) = J (fn (s : Scalar) => (wideTent K d s) * f ((x +_E s \Scaling_E a) +_E u)) :=
+  (snd (simple_same K (Vec Line) OnLine J w (fn (s : Scalar) => (wideTent K d s) * f ((x +_E u) +_E s \Scaling_E a)) (ray_weighted K E J w m a d f p d (x +_E u)) (fn (s : Scalar) => (wideTent K d s) * f ((x +_E s \Scaling_E a) +_E u))
+    (fn (s : Scalar) => (eq_map (Vec E) Scalar (z. (wideTent K d s) * f z) ((x +_E u) +_E s \Scaling_E a) ((x +_E s \Scaling_E a) +_E u) (shifts_swapped K E J w m a d f g p q x u (s \Scaling_E a)))))) ;
+Schema mean_gap (x u v : Vec E) (t : Scalar)
+    : Both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * (((f ((x +_E s \Scaling_E a) +_E u) + f ((x +_E s \Scaling_E a) +_E v)) - (f (x +_E s \Scaling_E a) + f (x +_E s \Scaling_E a))) - t * g (x +_E s \Scaling_E a))))
+       (J (fn (s : Scalar) => (wideTent K d s) * (((f ((x +_E s \Scaling_E a) +_E u) + f ((x +_E s \Scaling_E a) +_E v)) - (f (x +_E s \Scaling_E a) + f (x +_E s \Scaling_E a))) - t * g (x +_E s \Scaling_E a)))
+         = (((tentMean K E J a d f) (x +_E u) + (tentMean K E J a d f) (x +_E v)) - ((tentMean K E J a d f) x + (tentMean K E J a d f) x)) - t * (tentMean K E J a d g) x) :=
+  ((fn (z : Both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * (((f ((x +_E s \Scaling_E a) +_E u) + f ((x +_E s \Scaling_E a) +_E v)) - (f (x +_E s \Scaling_E a) + f (x +_E s \Scaling_E a))) - t * g (x +_E s \Scaling_E a))))
+       (J (fn (s : Scalar) => (wideTent K d s) * (((f ((x +_E s \Scaling_E a) +_E u) + f ((x +_E s \Scaling_E a) +_E v)) - (f (x +_E s \Scaling_E a) + f (x +_E s \Scaling_E a))) - t * g (x +_E s \Scaling_E a)))
+         = ((J (fn (s : Scalar) => (wideTent K d s) * f ((x +_E s \Scaling_E a) +_E u)) + J (fn (s : Scalar) => (wideTent K d s) * f ((x +_E s \Scaling_E a) +_E v))) - ((tentMean K E J a d f) x + (tentMean K E J a d f) x)) - t * (tentMean K E J a d g) x)) =>
+      (both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * (((f ((x +_E s \Scaling_E a) +_E u) + f ((x +_E s \Scaling_E a) +_E v)) - (f (x +_E s \Scaling_E a) + f (x +_E s \Scaling_E a))) - t * g (x +_E s \Scaling_E a))))
+       (J (fn (s : Scalar) => (wideTent K d s) * (((f ((x +_E s \Scaling_E a) +_E u) + f ((x +_E s \Scaling_E a) +_E v)) - (f (x +_E s \Scaling_E a) + f (x +_E s \Scaling_E a))) - t * g (x +_E s \Scaling_E a)))
+         = (((tentMean K E J a d f) (x +_E u) + (tentMean K E J a d f) (x +_E v)) - ((tentMean K E J a d f) x + (tentMean K E J a d f) x)) - t * (tentMean K E J a d g) x)
+        (fst z)
+        (eq_trans Scalar (J (fn (s : Scalar) => (wideTent K d s) * (((f ((x +_E s \Scaling_E a) +_E u) + f ((x +_E s \Scaling_E a) +_E v)) - (f (x +_E s \Scaling_E a) + f (x +_E s \Scaling_E a))) - t * g (x +_E s \Scaling_E a))))
+          (((J (fn (s : Scalar) => (wideTent K d s) * f ((x +_E s \Scaling_E a) +_E u)) + J (fn (s : Scalar) => (wideTent K d s) * f ((x +_E s \Scaling_E a) +_E v))) - ((tentMean K E J a d f) x + (tentMean K E J a d f) x)) - t * (tentMean K E J a d g) x)
+          ((((tentMean K E J a d f) (x +_E u) + (tentMean K E J a d f) (x +_E v)) - ((tentMean K E J a d f) x + (tentMean K E J a d f) x)) - t * (tentMean K E J a d g) x)
+          (snd z)
+          (eq_map2 Scalar Scalar Scalar (h. k. ((h + k) - ((tentMean K E J a d f) x + (tentMean K E J a d f) x)) - t * (tentMean K E J a d g) x) (J (fn (s : Scalar) => (wideTent K d s) * f ((x +_E s \Scaling_E a) +_E u))) ((tentMean K E J a d f) (x +_E u)) (J (fn (s : Scalar) => (wideTent K d s) * f ((x +_E s \Scaling_E a) +_E v))) ((tentMean K E J a d f) (x +_E v))
+            (eq_sym Scalar ((tentMean K E J a d f) (x +_E u)) (J (fn (s : Scalar) => (wideTent K d s) * f ((x +_E s \Scaling_E a) +_E u))) (mean_moved K E J w m a d f g p q x u))
+            (eq_sym Scalar ((tentMean K E J a d f) (x +_E v)) (J (fn (s : Scalar) => (wideTent K d s) * f ((x +_E s \Scaling_E a) +_E v))) (mean_moved K E J w m a d f g p q x v))))))
+    (mean_four K J w d t (fn (s : Scalar) => f ((x +_E s \Scaling_E a) +_E u)) (fn (s : Scalar) => f ((x +_E s \Scaling_E a) +_E v)) (fn (s : Scalar) => f (x +_E s \Scaling_E a)) (fn (s : Scalar) => g (x +_E s \Scaling_E a))
+      (ray_weighted K E J w m a d (fn (z : Vec E) => f (z +_E u)) (bump_translated K E f p u) d x) (ray_weighted K E J w m a d (fn (z : Vec E) => f (z +_E v)) (bump_translated K E f p v) d x) (ray_weighted K E J w m a d f p d x) (ray_weighted K E J w m a d g q d x))) ;
+Schema scaled_error (c c' y r : Scalar) (e : c' * r <= c) : (c' * (y * y)) * r <= c * (y * y) :=
+  (fle_eq K ((y * y) * (c' * r)) ((c' * (y * y)) * r) ((y * y) * c) (c * (y * y)) (calc (y * y) * (c' * r) = (c' * (y * y)) * r by algebra) (calc (y * y) * c = c * (y * y) by algebra) (fmul_le K (c' * r) c (y * y) (fsquare_nonneg K y) e)) ;
+# If g is the second derivative of f in the direction b, then the mean of g is that of the mean of f.
+Schema mean_keeps_second (i : J (fn (s : Scalar) => (wideTent K d s)) = d * d + d * d) (b : Vec E) (h : IsSecondDerivativeAlong K E b f g) : IsSecondDerivativeAlong K E b (tentMean K E J a d f) (tentMean K E J a d g) :=
+  (fn (c : Scalar) (c0 : 0 < c) =>
+    (exists_elim (c'. k. (exists_elim (r. t.
+          (exists_intro (r. Both (0 < r) (Forall (y : Scalar) (l : |y| < r) (x : Vec E) -> |(((tentMean K E J a d f) (x +_E y \Scaling_E b) + (tentMean K E J a d f) (x +_E (-y) \Scaling_E b)) - ((tentMean K E J a d f) x + (tentMean K E J a d f) x)) - (y * y) * (tentMean K E J a d g) x| <= c * (y * y))) r
+            (both (0 < r) (Forall (y : Scalar) (l : |y| < r) (x : Vec E) -> |(((tentMean K E J a d f) (x +_E y \Scaling_E b) + (tentMean K E J a d f) (x +_E (-y) \Scaling_E b)) - ((tentMean K E J a d f) x + (tentMean K E J a d f) x)) - (y * y) * (tentMean K E J a d g) x| <= c * (y * y)) (fst t)
+              (fn (y : Scalar) (l : |y| < r) (x : Vec E) =>
+                (fle_trans K (|(((tentMean K E J a d f) (x +_E y \Scaling_E b) + (tentMean K E J a d f) (x +_E (-y) \Scaling_E b)) - ((tentMean K E J a d f) x + (tentMean K E J a d f) x)) - (y * y) * (tentMean K E J a d g) x|) ((c' * (y * y)) * (d * d + d * d)) (c * (y * y))
+                  (transport Scalar (z. |z| <= (c' * (y * y)) * (d * d + d * d))
+                    (J (fn (s : Scalar) => (wideTent K d s) * (((f ((x +_E s \Scaling_E a) +_E y \Scaling_E b) + f ((x +_E s \Scaling_E a) +_E (-y) \Scaling_E b)) - (f (x +_E s \Scaling_E a) + f (x +_E s \Scaling_E a))) - (y * y) * g (x +_E s \Scaling_E a))))
+                    ((((tentMean K E J a d f) (x +_E y \Scaling_E b) + (tentMean K E J a d f) (x +_E (-y) \Scaling_E b)) - ((tentMean K E J a d f) x + (tentMean K E J a d f) x)) - (y * y) * (tentMean K E J a d g) x)
+                    (snd (mean_gap K E J w m a d f g p q x (y \Scaling_E b) ((-y) \Scaling_E b) (y * y)))
+                    (tent_mean_below K J w d i (fn (s : Scalar) => ((f ((x +_E s \Scaling_E a) +_E y \Scaling_E b) + f ((x +_E s \Scaling_E a) +_E (-y) \Scaling_E b)) - (f (x +_E s \Scaling_E a) + f (x +_E s \Scaling_E a))) - (y * y) * g (x +_E s \Scaling_E a))
+                      (fst (mean_gap K E J w m a d f g p q x (y \Scaling_E b) ((-y) \Scaling_E b) (y * y))) (c' * (y * y)) (fn (s : Scalar) (j : |s| <= |d|) => ((((snd t) y) l) (x +_E s \Scaling_E a)))))
+                  (scaled_error K E J w m a d f g p q c c' y (d * d + d * d) (snd (snd k))))))))
+        ((h c') (fst k))))
+      (small_factor K (d * d + d * d) c (fadd_nonneg K (d * d) (d * d) (fsquare_nonneg K d) (fsquare_nonneg K d)) c0))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+Schema multiple_gap (c a b e t g : Scalar) : c * (((a + b) - (e + e)) - t * g) = ((c * a + c * b) - (c * e + c * e)) - t * (c * g) := (calc c * (((a + b) - (e + e)) - t * g) = ((c * a + c * b) - (c * e + c * e)) - t * (c * g) by algebra) ;
+Schema multiple_error_below (c x c' r y : Scalar) (l : |x| <= c' * (y * y)) (e : c' * |c| <= r) : |c * x| <= r * (y * y) :=
+  (fle_eq K (|c| * |x|) (|c * x|) ((y * y) * r) (r * (y * y)) (eq_sym Scalar (|c * x|) (|c| * |x|) (fabs_mul K c x)) (calc (y * y) * r = r * (y * y) by algebra)
+    (fle_trans K (|c| * |x|) ((y * y) * (c' * |c|)) ((y * y) * r)
+      (fle_eq K (|c| * |x|) (|c| * |x|) (|c| * (c' * (y * y))) ((y * y) * (c' * |c|)) (refl (|c| * |x|)) (calc |c| * (c' * (y * y)) = (y * y) * (c' * |c|) by algebra) (fmul_le K (|x|) (c' * (y * y)) (|c|) (fabs_nonneg K c) l))
+      (fmul_le K (c' * |c|) r (y * y) (fsquare_nonneg K y) e))) ;
+Schema second_multiple (E : NormedSpace K) (a : Vec E) (f g : NumFun K (Vec E)) (c : Scalar) (h : IsSecondDerivativeAlong K E a f g) : IsSecondDerivativeAlong K E a (fn (x : Vec E) => c * f x) (fn (x : Vec E) => c * g x) :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim (c'. k. (exists_elim (r. t.
+          (exists_intro (r. Both (0 < r) (Forall (y : Scalar) (l : |y| < r) (x : Vec E) -> |((c * f (x +_E y \Scaling_E a) + c * f (x +_E (-y) \Scaling_E a)) - (c * f x + c * f x)) - (y * y) * (c * g x)| <= e * (y * y))) r
+            (both (0 < r) (Forall (y : Scalar) (l : |y| < r) (x : Vec E) -> |((c * f (x +_E y \Scaling_E a) + c * f (x +_E (-y) \Scaling_E a)) - (c * f x + c * f x)) - (y * y) * (c * g x)| <= e * (y * y)) (fst t)
+              (fn (y : Scalar) (l : |y| < r) (x : Vec E) =>
+                (transport Scalar (z. |z| <= e * (y * y)) (c * (((f (x +_E y \Scaling_E a) + f (x +_E (-y) \Scaling_E a)) - (f x + f x)) - (y * y) * g x)) (((c * f (x +_E y \Scaling_E a) + c * f (x +_E (-y) \Scaling_E a)) - (c * f x + c * f x)) - (y * y) * (c * g x))
+                  (multiple_gap K c (f (x +_E y \Scaling_E a)) (f (x +_E (-y) \Scaling_E a)) (f x) (y * y) (g x))
+                  (multiple_error_below K c (((f (x +_E y \Scaling_E a) + f (x +_E (-y) \Scaling_E a)) - (f x + f x)) - (y * y) * g x) c' e y ((((snd t) y) l) x) (snd (snd k))))))))
+        ((h c') (fst k))))
+      (small_factor K (|c|) e (fabs_nonneg K c) e0))) ;
+Schema product_out (c x y : Scalar) : c * x - c * y = c * (x - y) := (calc c * x - c * y = c * (x - y) by algebra) ;
+Schema tent_scaled_below (c q x B : Scalar) (c0 : 0 <= c) (e : c * q = 1) (l : |x| <= B * q) : |c * x| <= B :=
+  (fle_eq K (c * |x|) (|c * x|) (c * (B * q)) B (eq_trans Scalar (c * |x|) (|c| * |x|) (|c * x|) (eq_map Scalar Scalar (z. z * |x|) c (|c|) (eq_sym Scalar (|c|) c (fabs_of_nonneg K c c0))) (eq_sym Scalar (|c * x|) (|c| * |x|) (fabs_mul K c x)))
+    (eq_trans Scalar (c * (B * q)) (B * (c * q)) B (calc c * (B * q) = B * (c * q) by algebra) (eq_trans Scalar (B * (c * q)) (B * 1) B (eq_map Scalar Scalar (z. B * z) (c * q) 1 e) (calc B * 1 = B by algebra)))
+    (fmul_le K (|x|) (B * q) c c0 l)) ;
+Schema tent_divided_back (c q x h : Scalar) (e : c * q = 1) : c * (x - h * q) = c * x - h :=
+  (eq_trans Scalar (c * (x - h * q)) (c * x - h * (c * q)) (c * x - h) (calc c * (x - h * q) = c * x - h * (c * q) by algebra) (eq_trans Scalar (c * x - h * (c * q)) (c * x - h * 1) (c * x - h) (eq_map Scalar Scalar (z. c * x - h * z) (c * q) 1 e) (calc c * x - h * 1 = c * x - h by algebra))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (J : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (w : BumpIntegral K (fieldNormed K) J) (m : SameWhenMoved K J) (a : (el (vecs E))) (d : (rel (ring K))) (f : NumFun K (el (vecs E))) (p : IsBump K E f) (N : (rel (ring K))) (N0 : fle K (rzero (ring K)) N) (h : BumpSlope K E f N) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let OnLine := (fn (f : NumFun K (Vec (fieldNormed K))) => IsBump K (fieldNormed K) f) ;
+Schema constant_mean (i : J (fn (s : Scalar) => (wideTent K d s)) = d * d + d * d) (t : Scalar) : Both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * t)) (J (fn (s : Scalar) => (wideTent K d s) * t) = t * (d * d + d * d)) :=
+  ((fn (x : Both (IsBump K Line (fn (s : Scalar) => t * (wideTent K d s))) (J (fn (s : Scalar) => t * (wideTent K d s)) = t * J (fn (s : Scalar) => (wideTent K d s)))) =>
+      ((fn (y : Both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * t)) (J (fn (s : Scalar) => t * (wideTent K d s)) = J (fn (s : Scalar) => (wideTent K d s) * t))) =>
+          (both (IsBump K Line (fn (s : Scalar) => (wideTent K d s) * t)) (J (fn (s : Scalar) => (wideTent K d s) * t) = t * (d * d + d * d)) (fst y)
+            (eq_trans Scalar (J (fn (s : Scalar) => (wideTent K d s) * t)) (J (fn (s : Scalar) => t * (wideTent K d s))) (t * (d * d + d * d)) (eq_sym Scalar (J (fn (s : Scalar) => t * (wideTent K d s))) (J (fn (s : Scalar) => (wideTent K d s) * t)) (snd y))
+              (eq_trans Scalar (J (fn (s : Scalar) => t * (wideTent K d s))) (t * J (fn (s : Scalar) => (wideTent K d s))) (t * (d * d + d * d)) (snd x) (eq_map Scalar Scalar (z. t * z) (J (fn (s : Scalar) => (wideTent K d s))) (d * d + d * d) i)))))
+        (simple_same K (Vec Line) OnLine J w (fn (s : Scalar) => t * (wideTent K d s)) (fst x) (fn (s : Scalar) => (wideTent K d s) * t) (fn (s : Scalar) => (calc t * (wideTent K d s) = (wideTent K d s) * t by algebra)))))
+    (simple_multiple K (Vec Line) OnLine J w t (fn (s : Scalar) => (wideTent K d s)) (tent_bump K d))) ;
+Schema shift_gone (x u : Vec E) : (x +_E u) -_E x =_E u := (calc (x +_E u) -_E x =_E u by algebra) ;
+Schema ray_near (x : Vec E) (s : Scalar) (l : |s| <= |d|) : |f (x +_E s \Scaling_E a) - f x| <= N * (|a|_E * |d|) :=
+  (fle_trans K (|f (x +_E s \Scaling_E a) - f x|) (N * |s \Scaling_E a|_E) (N * (|a|_E * |d|))
+    (transport Scalar (z. |f (x +_E s \Scaling_E a) - f x| <= N * z) (|(x +_E s \Scaling_E a) -_E x|_E) (|s \Scaling_E a|_E) (norm_eq K E ((x +_E s \Scaling_E a) -_E x) (s \Scaling_E a) (shift_gone K E J w m a d f p N N0 h x (s \Scaling_E a))) ((h (x +_E s \Scaling_E a)) x))
+    (fmul_le K (|s \Scaling_E a|_E) (|a|_E * |d|) N N0 (shift_length_below K E a d s l))) ;
+Schema mean_close (i : J (fn (s : Scalar) => (wideTent K d s)) = d * d + d * d) (x : Vec E) : |(tentMean K E J a d f) x - f x * (d * d + d * d)| <= (N * (|a|_E * |d|)) * (d * d + d * d) :=
+  (transport Scalar (z. |(tentMean K E J a d f) x - z| <= (N * (|a|_E * |d|)) * (d * d + d * d)) (J (fn (s : Scalar) => (wideTent K d s) * f x)) (f x * (d * d + d * d)) (snd (constant_mean K E J w m a d f p N N0 h i (f x)))
+    (tent_means_near K J w d i (fn (s : Scalar) => f (x +_E s \Scaling_E a)) (fn (s : Scalar) => f x) (ray_weighted K E J w m a d f p d x) (fst (constant_mean K E J w m a d f p N N0 h i (f x))) (N * (|a|_E * |d|)) (fn (s : Scalar) (l : |s| <= |d|) => (ray_near K E J w m a d f p N N0 h x s l)))) ;
+Section (i : J (fn (s : Scalar) => (wideTent K d s)) = d * d + d * d) (c : (rel (ring K))) (c0 : fle K (rzero (ring K)) c) (e : c * (d * d + d * d) = 1) ;
+Schema scaled_mean_slope : BumpSlope K E (fn (x : Vec E) => c * (tentMean K E J a d f) x) N :=
+  (fn (x y : Vec E) =>
+    (transport Scalar (z. |z| <= N * |x -_E y|_E) (c * ((tentMean K E J a d f) x - (tentMean K E J a d f) y)) (c * (tentMean K E J a d f) x - c * (tentMean K E J a d f) y)
+      (eq_sym Scalar (c * (tentMean K E J a d f) x - c * (tentMean K E J a d f) y) (c * ((tentMean K E J a d f) x - (tentMean K E J a d f) y)) (product_out K c ((tentMean K E J a d f) x) ((tentMean K E J a d f) y)))
+      (tent_scaled_below K c (d * d + d * d) ((tentMean K E J a d f) x - (tentMean K E J a d f) y) (N * |x -_E y|_E) c0 e
+        (transport Scalar (z. |(tentMean K E J a d f) x - (tentMean K E J a d f) y| <= z) ((N * (d * d + d * d)) * |x -_E y|_E) ((N * |x -_E y|_E) * (d * d + d * d)) (calc (N * (d * d + d * d)) * |x -_E y|_E = (N * |x -_E y|_E) * (d * d + d * d) by algebra)
+          (((tent_mean_slope K E J w m a d i f p N h) x) y))))) ;
+Schema scaled_mean_close (x : Vec E) : |c * (tentMean K E J a d f) x - f x| <= N * (|a|_E * |d|) :=
+  (transport Scalar (z. |z| <= N * (|a|_E * |d|)) (c * ((tentMean K E J a d f) x - f x * (d * d + d * d))) (c * (tentMean K E J a d f) x - f x) (tent_divided_back K c (d * d + d * d) ((tentMean K E J a d f) x) (f x) e)
+    (tent_scaled_below K c (d * d + d * d) ((tentMean K E J a d f) x - f x * (d * d + d * d)) (N * (|a|_E * |d|)) c0 e (mean_close K E J w m a d f p N N0 h i x))) ;
+End ;
+End ;
+
+Section (k j : Nat) ;
+# j is one of the numbers 0, ..., k - 1.
+# Example: k = 2 and j = 1.
+# Counterexample: k = 2 and j = 2.
+abbrevFm IsEarlier := (nat_rec (i. prop) False (i. before. (Or before (Id Nat j i))) k) ;
+End ;
+
+Section (K : OrderedField) (J : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# J gives each function s -> |s + y| + |s - y| - 2 |s| the value 2 y^2.
+# Example: the usual integral on the line (tent_integral).
+# Counterexample: J(f) = f(0), as this is 2 |y|.
+abbrevFm HasTentIntegrals := (Forall (y : Scalar) -> J (fn (s : Scalar) => (wideTent K y s)) = y * y + y * y) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# f has a second derivative in the direction a that is a bump.
+# Example: E = R, a = 1 and f(x) = (1 - x^2)^3 for |x| <= 1, and 0 elsewhere. Also each f, if a = 0.
+# Counterexample: E = R, a = 1 and f(x) = max(0, 1 - |x|).
+abbrevFm HasSecondAlong (a : Vec E) (f : NumFun K (Vec E)) := (Exists (g : NumFun K (Vec E)) * Both (IsBump K E g) (IsSecondDerivativeAlong K E a f g)) ;
+# h is near f: |h - f| <= e, with the Lipschitz constant N, 0 for |x| >= R + e, and with second derivatives in the directions a(0), ..., a(k - 1).
+# Example: h = f and k = 0, if f has these N and R.
+# Counterexample: E = R, a(0) = 1, k = 1 and h = f = max(0, 1 - |x|).
+abbrevFm IsSmoothNear (a : (Pi (j : Nat) -> Vec E)) (f : NumFun K (Vec E)) (N R e : Scalar) (k : Nat) (h : NumFun K (Vec E)) :=
+  Both (Both (BumpSlope K E h N) (VanishesFrom K E h (R + e))) (Both (Forall (x : Vec E) -> |h x - f x| <= e) (Forall (j : Nat) (l : IsEarlier k j) -> (HasSecondAlong K E (a j) h))) ;
+Schema small_products (N A d e : Scalar) (N0 : 0 <= N) (A0 : 0 <= A) (d0 : 0 <= d) (l : d * ((1 + N) * A) <= e) : Both (A * |d| <= e) (N * (A * |d|) <= e) :=
+  (transport Scalar (z. Both (A * z <= e) (N * (A * z) <= e)) d (|d|) (eq_sym Scalar (|d|) d (fabs_of_nonneg K d d0))
+    (both (A * d <= e) (N * (A * d) <= e)
+      (fle_trans K (A * d) (d * ((1 + N) * A)) e (fle_eq K (A * d) (A * d) (A * d + N * (A * d)) (d * ((1 + N) * A)) (refl (A * d)) (calc A * d + N * (A * d) = d * ((1 + N) * A) by algebra) (fle_add_nonneg K (A * d) (N * (A * d)) (fmul_nonneg K N (A * d) N0 (fmul_nonneg K A d A0 d0)))) l)
+      (fle_trans K (N * (A * d)) (d * ((1 + N) * A)) e (fle_eq K (N * (A * d)) (N * (A * d)) (N * (A * d) + A * d) (d * ((1 + N) * A)) (refl (N * (A * d))) (calc N * (A * d) + A * d = d * ((1 + N) * A) by algebra) (fle_add_nonneg K (N * (A * d)) (A * d) (fmul_nonneg K A d A0 d0))) l))) ;
+Schema halves_in_radius (R A e : Scalar) (l : A <= half * e) : (R + half * e) + A <= R + e :=
+  (fle_eq K ((R + half * e) + A) ((R + half * e) + A) ((R + half * e) + half * e) (R + e) (refl ((R + half * e) + A))
+    (eq_trans Scalar ((R + half * e) + half * e) (R + (half * e + half * e)) (R + e) (calc (R + half * e) + half * e = R + (half * e + half * e) by algebra) (eq_map Scalar Scalar (z. R + z) (half * e + half * e) e (fhalf_sum K e)))
+    (fle_add_both K (R + half * e) (R + half * e) A (half * e) (fle_refl K (R + half * e)) l)) ;
+Schema halves_near (x y z e : Scalar) (h : |x - y| <= half * e) (k : |y - z| <= half * e) : |x - z| <= e :=
+  (fle_eq K (|(x - y) + (y - z)|) (|x - z|) (half * e + half * e) e (eq_map Scalar Scalar (u. |u|) ((x - y) + (y - z)) (x - z) (calc (x - y) + (y - z) = x - z by algebra)) (fhalf_sum K e) (sum_abs_below K (x - y) (y - z) (half * e) (half * e) h k)) ;
+Schema multiple_vanishes (c : Scalar) (f : NumFun K (Vec E)) (R T : Scalar) (l : R <= T) (z : VanishesFrom K E f R) : VanishesFrom K E (fn (x : Vec E) => c * f x) T :=
+  (fn (x : Vec E) (h : T <= |x|_E) => (eq_trans Scalar (c * f x) (c * 0) 0 (eq_map Scalar Scalar (y. c * y) (f x) 0 ((z x) (fle_trans K R T (|x|_E) l h))) (ring_mul_zero Ring c))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (J : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (w : BumpIntegral K (fieldNormed K) J) (m : SameWhenMoved K J) (i : HasTentIntegrals K J)
+  (a : (Pi (j : Nat) -> (el (vecs E)))) (f : NumFun K (el (vecs E))) (N R : (rel (ring K))) (N0 : fle K (rzero (ring K)) N) (R0 : fle K (rzero (ring K)) R) ;
+open normed_signs K ;
+Schema smooth_step (e : Scalar) (e0 : 0 < e) (k : Nat) (h : NumFun K (Vec E)) (s : (IsSmoothNear K E a f N R (half * e) k h)) (p : IsBump K E h) (d : Scalar) (d0 : 0 < d) (l : d * ((1 + N) * |a k|_E) <= half * e)
+    (c : Scalar) (c0 : 0 <= c) (u : c * (d * d + d * d) = 1) : (IsSmoothNear K E a f N R e (succ k) (fn (x : Vec E) => c * (tentMean K E J (a k) d h) x)) :=
+  (both (Both (BumpSlope K E (fn (x : Vec E) => c * (tentMean K E J (a k) d h) x) N) (VanishesFrom K E (fn (x : Vec E) => c * (tentMean K E J (a k) d h) x) (R + e)))
+    (Both (Forall (x : Vec E) -> |c * (tentMean K E J (a k) d h) x - f x| <= e) (Forall (j : Nat) (l : IsEarlier (succ k) j) -> (HasSecondAlong K E (a j) (fn (x : Vec E) => c * (tentMean K E J (a k) d h) x))))
+    (both (BumpSlope K E (fn (x : Vec E) => c * (tentMean K E J (a k) d h) x) N) (VanishesFrom K E (fn (x : Vec E) => c * (tentMean K E J (a k) d h) x) (R + e))
+      (scaled_mean_slope K E J w m (a k) d h p N N0 (fst (fst s)) (i d) c c0 u)
+      (multiple_vanishes K E c (tentMean K E J (a k) d h) ((R + half * e) + |a k|_E * |d|) (R + e) (halves_in_radius K E R (|a k|_E * |d|) e (fst (small_products K E N (|a k|_E) d (half * e) N0 (norm_nonneg K E (a k)) (fst d0) l)))
+        (mean_vanishes K E J w m (a k) d h (R + half * e) (snd (fst s)))))
+    (both (Forall (x : Vec E) -> |c * (tentMean K E J (a k) d h) x - f x| <= e) (Forall (j : Nat) (l : IsEarlier (succ k) j) -> (HasSecondAlong K E (a j) (fn (x : Vec E) => c * (tentMean K E J (a k) d h) x)))
+      (fn (x : Vec E) =>
+        (halves_near K E (c * (tentMean K E J (a k) d h) x) (h x) (f x) e
+          (fle_trans K (|c * (tentMean K E J (a k) d h) x - h x|) (N * (|a k|_E * |d|)) (half * e) (scaled_mean_close K E J w m (a k) d h p N N0 (fst (fst s)) (i d) c c0 u x) (snd (small_products K E N (|a k|_E) d (half * e) N0 (norm_nonneg K E (a k)) (fst d0) l)))
+          ((fst (snd s)) x)))
+      (fn (j : Nat) (l : IsEarlier (succ k) j) =>
+        (or_elim (IsEarlier k j) (Id Nat j k) (HasSecondAlong K E (a j) (fn (x : Vec E) => c * (tentMean K E J (a k) d h) x))
+          (b. (exists_elim (g. t.
+                (exists_intro (g. Both (IsBump K E g) (IsSecondDerivativeAlong K E (a j) (fn (x : Vec E) => c * (tentMean K E J (a k) d h) x) g)) (fn (x : Vec E) => c * (tentMean K E J (a k) d g) x)
+                  (both (IsBump K E (fn (x : Vec E) => c * (tentMean K E J (a k) d g) x)) (IsSecondDerivativeAlong K E (a j) (fn (x : Vec E) => c * (tentMean K E J (a k) d h) x) (fn (x : Vec E) => c * (tentMean K E J (a k) d g) x))
+                    (bump_multiple K E c (tentMean K E J (a k) d g) (mean_is_bump K E J w m (a k) d (i d) g (fst t)))
+                    (second_multiple K E (a j) (tentMean K E J (a k) d h) (tentMean K E J (a k) d g) c (mean_keeps_second K E J w m (a k) d h g p (fst t) (i d) (a j) (snd t))))))
+              (((snd (snd s)) j) b)))
+          (b. (transport Nat (n. (HasSecondAlong K E (a n) (fn (x : Vec E) => c * (tentMean K E J (a k) d h) x))) k j (eq_sym Nat j k b)
+              (exists_intro (g. Both (IsBump K E g) (IsSecondDerivativeAlong K E (a k) (fn (x : Vec E) => c * (tentMean K E J (a k) d h) x) g)) (fn (x : Vec E) => c * (stepSecond K E (a k) d h) x)
+                (both (IsBump K E (fn (x : Vec E) => c * (stepSecond K E (a k) d h) x)) (IsSecondDerivativeAlong K E (a k) (fn (x : Vec E) => c * (tentMean K E J (a k) d h) x) (fn (x : Vec E) => c * (stepSecond K E (a k) d h) x))
+                  (bump_multiple K E c (stepSecond K E (a k) d h) (step_second_bump K E (a k) d h p))
+                  (second_multiple K E (a k) (tentMean K E J (a k) d h) (stepSecond K E (a k) d h) c (mean_second K E J w m (a k) d h p i))))))
+          l)))) ;
+Schema smooth_near_bump (e : Scalar) (e0 : 0 < e) (k : Nat) (h : NumFun K (Vec E)) (s : (IsSmoothNear K E a f N R e k h)) : IsBump K E h :=
+  (make_bump K E h N (R + e) N0 (fadd_nonneg K R e R0 (fst e0)) (fst (fst s)) (snd (fst s))) ;
+Schema self_near (x e : Scalar) (e0 : 0 <= e) : |x - x| <= e :=
+  (fle_eq K 0 (|x - x|) e e (eq_sym Scalar (|x - x|) 0 (eq_trans Scalar (|x - x|) (|0|) 0 (eq_map Scalar Scalar (z. |z|) (x - x) 0 (calc x - x = 0 by algebra)) (fabs_zero K))) (refl e) e0) ;
+# Near each bump f there are functions with second derivatives in the directions a(0), ..., a(k - 1).
+Schema smooth_near (n : BumpSlope K E f N) (z : VanishesFrom K E f R) (k : Nat) : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (h : NumFun K (Vec E)) * (IsSmoothNear K E a f N R e k h))) :=
+  (nat_rec (k. (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (h : NumFun K (Vec E)) * (IsSmoothNear K E a f N R e k h))))
+    (fn (e : Scalar) (e0 : 0 < e) =>
+      (exists_intro (h. (IsSmoothNear K E a f N R e zero h)) f
+        (both (Both (BumpSlope K E f N) (VanishesFrom K E f (R + e))) (Both (Forall (x : Vec E) -> |f x - f x| <= e) (Forall (j : Nat) (l : IsEarlier zero j) -> (HasSecondAlong K E (a j) f)))
+          (both (BumpSlope K E f N) (VanishesFrom K E f (R + e)) n (fn (x : Vec E) (h : R + e <= |x|_E) => (z x (fle_trans K R (R + e) (|x|_E) (fle_add_nonneg K R e (fst e0)) h))))
+          (both (Forall (x : Vec E) -> |f x - f x| <= e) (Forall (j : Nat) (l : IsEarlier zero j) -> (HasSecondAlong K E (a j) f)) (fn (x : Vec E) => (self_near K E J w m i a f N R N0 R0 (f x) e (fst e0)))
+            (fn (j : Nat) (l : IsEarlier zero j) => (false_elim (HasSecondAlong K E (a j) f) l))))))
+    (k. before. (fn (e : Scalar) (e0 : 0 < e) =>
+        (exists_elim (h. s. (exists_elim (d. t.
+              (exists_intro (h. (IsSmoothNear K E a f N R e (succ k) h)) (fn (x : Vec E) => inv (d * d + d * d) * (tentMean K E J (a k) d h) x)
+                (smooth_step K E J w m i a f N R N0 R0 e e0 k h s (smooth_near_bump K E J w m i a f N R N0 R0 (half * e) (fhalf_of_pos K e e0) k h s) d (fst t) (snd (snd t)) (inv (d * d + d * d))
+                  (fst (finv_pos K (d * d + d * d) (fdouble_pos K (d * d) (fmul_pos K d d (fst t) (fst t)))))
+                  (finv_left K (d * d + d * d) (fpos_ne_zero K (d * d + d * d) (fdouble_pos K (d * d) (fmul_pos K d d (fst t) (fst t))))))))
+            (small_factor K ((1 + N) * |a k|_E) (half * e) (fmul_nonneg K (1 + N) (|a k|_E) (fadd_nonneg K 1 N (fst (fzero_lt_one K)) N0) (norm_nonneg K E (a k))) (fhalf_of_pos K e e0))))
+          ((before (half * e)) (fhalf_of_pos K e e0)))))
+    k) ;
+End ;

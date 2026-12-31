@@ -1,0 +1,36 @@
+# texts/functional_analysis/vector_map_exists.obt
+# A map phi of the elements that respects the admitted elements S and the relation E gives an operator on each space of the classes (IsSpaceFor).
+#
+#   vector_map_exists     there is a map U of the vectors that takes the vector of x to that of phi(x) (MapsVectors, semi_inner_operator.obt)
+#   vector_map_only       two such maps have the same values
+#
+# Premises: v, w, i as in class_space.obt; unique choice for the vectors, since U is a function.
+use "space_of_classes.obt";
+use "semi_inner_operator.obt";
+
+Section (Z : ComplexField) (D : (LargeType 0)) (S : (Predicate D)) (E : (Pi (x : D) -> (Predicate D))) (v : (IsEquivalenceOn D S E)) (add : (Pi (x y : D) -> D)) (zero : D) (neg : (Pi (x : D) -> D)) (scale : (Pi (c : (el (additive (cf_ring Z)))) (x : D) -> D)) (w : (IsGroupUpTo D S E add zero neg)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (R : (Pi (x : D) (p : (el G)) -> prop)) (k : (IsVectorsOf Z D S E add zero neg scale G m R)) (phi : (Pi (x : D) -> D)) (f : (IsUnaryOn D S E phi)) ;
+let Vec := (el G) ;
+# q is the vector of phi(x) for some x that has the vector p
+let IsValue p q := (Exists (x : D) * (Both (S x) (Both ((R x) p) ((R (phi x)) q)))) ;
+
+Schema mapped_vectors_equal (x : D) (a : (S x)) (p : Vec) (r : ((R x) p)) (q : Vec) (t : ((R (phi x)) q)) (y : D) (a' : (S y)) (r' : ((R y) p)) (q' : Vec) (t' : ((R (phi y)) q')) : (Id Vec q q') :=
+  (related_same_vector Z D S E v add zero neg scale w G m R k (phi x) (phi y) (((fst f) x) a) (((fst f) y) a') q q' t t'
+    (((((((snd f) x) y) a) a') ((((((((fst (snd (snd k))) x) y) a) a') p) r) r')))) ;
+Schema vector_map_exists (uv : (UniqueChoice (el G) (el G))) : (Exists (U : (Map G G)) * (MapsVectors D S G R phi U)) :=
+  proof
+    have h : (Forall (p : Vec) -> (Exists (q : Vec) * (Both (IsValue p q) (Forall (z : Vec) (j : (IsValue p z)) -> (Id Vec z q))))) by
+      (fn (p : Vec) => (exists_elim (x. a. (exists_elim (q. t. (exists_intro (q. (Both (IsValue p q) (Forall (z : Vec) (j : (IsValue p z)) -> (Id Vec z q)))) q
+        (both (IsValue p q) (Forall (z : Vec) (j : (IsValue p z)) -> (Id Vec z q))
+          (exists_intro (x. (Both (S x) (Both ((R x) p) ((R (phi x)) q)))) x (both (S x) (Both ((R x) p) ((R (phi x)) q)) (fst a) (both ((R x) p) ((R (phi x)) q) (snd a) t)))
+          (fn (z : Vec) (j : (IsValue p z)) => (exists_elim (y. b. (mapped_vectors_equal Z D S E v add zero neg scale w G m R k phi f y (fst b) p (fst (snd b)) z (snd (snd b)) x (fst a) (snd a) q t)) j)))))
+        (((fst (snd k)) (phi x)) (((fst f) x) (fst a))))) ((fst k) p)))
+    obtain (U : (Map G G)) where u by ((uv (fn (p : Vec) => (fn (q : Vec) => (IsValue p q)))) h)
+    show (Exists (U : (Map G G)) * (MapsVectors D S G R phi U)) with U by
+      (fn (x : D) (a : (S x)) (p : Vec) (r : ((R x) p)) =>
+        (exists_elim (y. b. (exists_elim (q. t. (transport Vec (q. ((R (phi x)) q)) q (U p)
+          (mapped_vectors_equal Z D S E v add zero neg scale w G m R k phi f x a p r q t y (fst b) (fst (snd b)) (U p) (snd (snd b))) t))
+          (((fst (snd k)) (phi x)) (((fst f) x) a)))) (u p)))
+  qed ;
+Schema vector_map_only (U W : (Map G G)) (j : (MapsVectors D S G R phi U)) (l : (MapsVectors D S G R phi W)) (p : Vec) : (Id Vec (U p) (W p)) :=
+  (exists_elim (x. a. (mapped_vectors_equal Z D S E v add zero neg scale w G m R k phi f x (fst a) p (snd a) (U p) ((((j x) (fst a)) p) (snd a)) x (fst a) (snd a) (W p) ((((l x) (fst a)) p) (snd a)))) ((fst k) p)) ;
+End ;

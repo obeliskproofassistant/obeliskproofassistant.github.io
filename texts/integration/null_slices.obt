@@ -1,0 +1,238 @@
+# A closed set in F x K is a null set if almost all its slices are null sets. Standard: the theorem of Tonelli for the indicator of the set.
+#
+#   IsIndicator Q V       V(x) = 1 for x in Q, and V(x) = 0 for the other x
+#   HasRoomOutside Q      Q is closed: each x outside of Q has a ball without points of Q
+#   indicator_measurable  the indicator of a closed set is measurable
+#   null_by_slices        the main statement
+#
+# It is used for the theorem of Sard (differential_geometry/sard_general.obt).
+use "continuous_measurable.obt";
+use "tonelli.obt";
+use "square_integrable.obt";
+use "line_orders.obt";
+use "../analysis/flow_smooth.obt";
+
+Section (K : OrderedField) (X : (LargeType 0)) ;
+open normed_signs K ;
+# V has the value 1 at the points of Q and 0 at all others.
+# Example: X = R, Q the numbers x >= 0, V(x) = 1 for x >= 0 and V(x) = 0 for x < 0.
+# Counterexample: the same Q with V(x) = 1 for all x.
+abbrevFm IsIndicator (Q : (Pi (x : X) -> prop)) (V : NumFun K X) := (Forall (x : X) -> Both (Forall (q : Q x) -> V x = 1) (Forall (q : Not (Q x)) -> V x = 0)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (X : (LargeType 0)) (Q : (Pi (x : X) -> prop)) ;
+open normed_signs K ;
+Schema indicator_value_exists (x : X) : (Exists (t : Scalar) * Both (Both (Forall (q : Q x) -> t = 1) (Forall (q : Not (Q x)) -> t = 0))
+  (Forall (z : Scalar) (k : Both (Forall (q : Q x) -> z = 1) (Forall (q : Not (Q x)) -> z = 0)) -> z = t)) :=
+  (or_elim (Q x) (Not (Q x)) (Exists (t : Scalar) * Both (Both (Forall (q : Q x) -> t = 1) (Forall (q : Not (Q x)) -> t = 0))
+    (Forall (z : Scalar) (k : Both (Forall (q : Q x) -> z = 1) (Forall (q : Not (Q x)) -> z = 0)) -> z = t))
+    (h. (exists_intro (t. Both (Both (Forall (q : Q x) -> t = 1) (Forall (q : Not (Q x)) -> t = 0))
+      (Forall (z : Scalar) (k : Both (Forall (q : Q x) -> z = 1) (Forall (q : Not (Q x)) -> z = 0)) -> z = t)) 1
+      (both (Both (Forall (q : Q x) -> 1 = 1) (Forall (q : Not (Q x)) -> 1 = 0))
+        (Forall (z : Scalar) (k : Both (Forall (q : Q x) -> z = 1) (Forall (q : Not (Q x)) -> z = 0)) -> z = 1)
+        (both (Forall (q : Q x) -> 1 = 1) (Forall (q : Not (Q x)) -> 1 = 0) (fn (q : Q x) => refl 1) (fn (q : Not (Q x)) => (false_elim (1 = 0) (q h))))
+        (fn (z : Scalar) (k : Both (Forall (q : Q x) -> z = 1) (Forall (q : Not (Q x)) -> z = 0)) => ((fst k) h)))))
+    (h. (exists_intro (t. Both (Both (Forall (q : Q x) -> t = 1) (Forall (q : Not (Q x)) -> t = 0))
+      (Forall (z : Scalar) (k : Both (Forall (q : Q x) -> z = 1) (Forall (q : Not (Q x)) -> z = 0)) -> z = t)) 0
+      (both (Both (Forall (q : Q x) -> 0 = 1) (Forall (q : Not (Q x)) -> 0 = 0))
+        (Forall (z : Scalar) (k : Both (Forall (q : Q x) -> z = 1) (Forall (q : Not (Q x)) -> z = 0)) -> z = 0)
+        (both (Forall (q : Q x) -> 0 = 1) (Forall (q : Not (Q x)) -> 0 = 0) (fn (q : Q x) => (false_elim (0 = 1) (h q))) (fn (q : Not (Q x)) => refl 0))
+        (fn (z : Scalar) (k : Both (Forall (q : Q x) -> z = 1) (Forall (q : Not (Q x)) -> z = 0)) => ((snd k) h)))))
+    (em (Q x))) ;
+Schema indicator_exists (uc : UniqueChoice X Scalar) : (Exists (V : NumFun K X) * IsIndicator K X Q V) :=
+  ((uc (fn (x : X) (t : Scalar) => Both (Forall (q : Q x) -> t = 1) (Forall (q : Not (Q x)) -> t = 0))) (fn (x : X) => (indicator_value_exists em K X Q x))) ;
+Schema indicator_cases (V : NumFun K X) (i : IsIndicator K X Q V) (x : X) (P : (Pi (t : Scalar) -> prop)) (one : P 1) (none : P 0) : P (V x) :=
+  (or_elim (Q x) (Not (Q x)) (P (V x)) (h. (transport Scalar (t. P t) 1 (V x) (eq_sym Scalar (V x) 1 ((fst (i x)) h)) one))
+    (h. (transport Scalar (t. P t) 0 (V x) (eq_sym Scalar (V x) 0 ((snd (i x)) h)) none)) (em (Q x))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# The set Q is closed: each x outside of Q has a ball without points of Q.
+# Example: E = R and Q the numbers x with 0 <= x.
+# Counterexample: E = R and Q the numbers x with 0 < x, at x = 0.
+abbrevFm HasRoomOutside (Q : Sets (Vec E)) := (Forall (x : Vec E) (n : Not (Q x)) ->
+  (Exists (r : Scalar) * Both (0 < r) (Forall (y : Vec E) (l : |y -_E x|_E < r) -> Not (Q y)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (Q : Sets (el (vecs E))) (cl : HasRoomOutside K E Q)
+  (V : NumFun K (el (vecs E))) (i : IsIndicator K (el (vecs E)) Q V) ;
+open normed_signs K ;
+Schema indicator_bounded (x : Vec E) : |V x| <= 1 :=
+  (indicator_cases em K (Vec E) Q V i x (fn (t : Scalar) => |t| <= 1) (fle_of_eq K (|1|) 1 (fabs_of_nonneg K 1 (fst (fzero_lt_one K))))
+    (fle_trans K (|0|) 0 1 (fle_of_eq K (|0|) 0 (fabs_zero K)) (fst (fzero_lt_one K)))) ;
+Schema indicator_nonneg (x : Vec E) : 0 <= V x := (indicator_cases em K (Vec E) Q V i x (fn (t : Scalar) => 0 <= t) (fst (fzero_lt_one K)) (fle_refl K 0)) ;
+Schema indicator_below_one (x : Vec E) : V x <= 1 := (indicator_cases em K (Vec E) Q V i x (fn (t : Scalar) => t <= 1) (fle_refl K 1) (fst (fzero_lt_one K))) ;
+Schema indicator_upper (x : Vec E) : IsUpperAt K E V x :=
+  (fn (e : Scalar) (e0 : 0 < e) => (or_elim (Q x) (Not (Q x)) (Exists (r : Scalar) * Both (0 < r) (Forall (y : Vec E) (l : |y -_E x|_E < r) -> V y <= V x + e))
+    (h. (exists_intro (r. Both (0 < r) (Forall (y : Vec E) (l : |y -_E x|_E < r) -> V y <= V x + e)) 1
+      (both (0 < 1) (Forall (y : Vec E) (l : |y -_E x|_E < 1) -> V y <= V x + e) (fzero_lt_one K)
+      (fn (y : Vec E) (l : |y -_E x|_E < 1) => (transport Scalar (t. V y <= t + e) 1 (V x) (eq_sym Scalar (V x) 1 ((fst (i x)) h))
+        (fle_trans K (V y) 1 (1 + e) (indicator_below_one em K complete E Q cl V i y) (fle_add_nonneg K 1 e (fst e0))))))))
+    (h. (exists_elim (r. b. (exists_intro (r. Both (0 < r) (Forall (y : Vec E) (l : |y -_E x|_E < r) -> V y <= V x + e)) r
+      (both (0 < r) (Forall (y : Vec E) (l : |y -_E x|_E < r) -> V y <= V x + e) (fst b)
+      (fn (y : Vec E) (l : |y -_E x|_E < r) => (transport Scalar (t. t <= V x + e) 0 (V y) (eq_sym Scalar (V y) 0 ((snd (i y)) (((snd b) y) l)))
+        (fle_trans K 0 (V x) (V x + e) (indicator_nonneg em K complete E Q cl V i x) (fle_add_nonneg K (V x) e (fst e0)))))))) ((cl x) h)))
+    (em (Q x)))) ;
+Schema indicator_measurable (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (w : BumpIntegral K E I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E)))
+  (un : UniqueChoice Nat Scalar) (uc : UniqueChoice (Vec E) Scalar)
+  : IsMeasurable K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I V :=
+  (upper_measurable em K complete E V 1 (fn (x : Vec E) => (indicator_bounded em K complete E Q cl V i x)) I w cc un uc
+    (fn (x : Vec E) => (indicator_upper em K complete E Q cl V i x))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+Schema zero_has_integral (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I)
+  : IntegralIs K X L I (fn (x : X) => 0) 0 :=
+  (transport Scalar (z. IntegralIs K X L I (fn (x : X) => 0) z) (I (fn (x : X) => 0)) 0 (simple_zero_value K X L I w)
+    (integral_is_simple em K complete X L I w (fn (x : X) => 0) (simple_zero K X L I w))) ;
+Schema zero_outside_integral (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I)
+  (T : (Pi (x : X) -> prop)) (null : IsNull K X L I T)
+  (f : NumFun K X) (z : (Forall (x : X) (n : Not (T x)) -> f x = 0)) : IntegralIs K X L I f 0 :=
+  (integral_is_same_outside em K complete X L I w T null (fn (x : X) => 0) 0 (zero_has_integral em K complete X L I w) f
+    (fn (x : X) (n : Not (T x)) => (eq_sym Scalar (f x) 0 ((z x) n)))) ;
+Schema slices_have_no_integral (E F : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (S : BumpIntegral K E I)
+  (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J)
+  (Q : Sets (XYPairs (Vec E) (Vec F))) (V : NumFun K (XYPairs (Vec E) (Vec F))) (i : IsIndicator K (XYPairs (Vec E) (Vec F)) Q V)
+  (N : Sets (Vec E)) (nN : IsNull K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I N)
+    (sl : (Forall (x : Vec E) (n : Not (N x)) -> IsNull K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J
+    (fn (y : Vec F) => Q (xyPair (Vec E) (Vec F) x y))))
+  : FiniteIteratedIntegral K (Vec E) (Vec F) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (fn (f : NumFun K (Vec F)) => IsBump K F f) J
+    (fn (p : XYPairs (Vec E) (Vec F)) => |V p|) 0 :=
+  (exists_intro (g. Both (IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I g 0)
+    (Exists (N : (Pi (x : Vec E) -> prop)) * Both (IsNull K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I N)
+      (Forall (x : Vec E) (n : Not (N x)) -> IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J
+        (slice K (Vec E) (Vec F) (fn (p : XYPairs (Vec E) (Vec F)) => |V p|) x) (g x)))) (fn (x : Vec E) => 0)
+    (both (IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (fn (x : Vec E) => 0) 0)
+      (Exists (N : (Pi (x : Vec E) -> prop)) * Both (IsNull K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I N)
+      (Forall (x : Vec E) (n : Not (N x)) -> IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J
+        (slice K (Vec E) (Vec F) (fn (p : XYPairs (Vec E) (Vec F)) => |V p|) x) 0))
+      (zero_has_integral em K complete (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I S)
+      (exists_intro (N. Both (IsNull K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I N)
+        (Forall (x : Vec E) (n : Not (N x)) -> IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J
+        (slice K (Vec E) (Vec F) (fn (p : XYPairs (Vec E) (Vec F)) => |V p|) x) 0)) N
+        (both (IsNull K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I N)
+          (Forall (x : Vec E) (n : Not (N x)) -> IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J
+          (slice K (Vec E) (Vec F) (fn (p : XYPairs (Vec E) (Vec F)) => |V p|) x) 0) nN
+          (fn (x : Vec E) (n : Not (N x)) => (zero_outside_integral em K complete (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J T
+            (fn (y : Vec F) => Q (xyPair (Vec E) (Vec F) x y)) ((sl x) n)
+            (slice K (Vec E) (Vec F) (fn (p : XYPairs (Vec E) (Vec F)) => |V p|) x)
+            (fn (y : Vec F) (o : Not (Q (xyPair (Vec E) (Vec F) x y))) => (eq_trans Scalar (|V (xyPair (Vec E) (Vec F) x y)|) (|0|) 0
+              (eq_map Scalar Scalar (z. |z|) (V (xyPair (Vec E) (Vec F) x y)) 0 ((snd (i (xyPair (Vec E) (Vec F) x y))) o)) (fabs_zero K))))))))) ;
+Schema closed_no_integral (E F : NormedSpace K) (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (S : BumpIntegral K E I)
+  (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (T : BumpIntegral K F J)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (Vec E) (Vec F)))) (un : UniqueChoice Nat Scalar) (ux : UniqueChoice (Vec E) Scalar)
+    (uq : UniqueChoice (XYPairs (Vec E) (Vec F)) Scalar)
+  (Q : Sets (XYPairs (Vec E) (Vec F))) (cl : HasRoomOutside K (normedProduct K E F) Q) (V : NumFun K (XYPairs (Vec E) (Vec F)))
+    (i : IsIndicator K (XYPairs (Vec E) (Vec F)) Q V)
+  (N : Sets (Vec E)) (nN : IsNull K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I N)
+    (sl : (Forall (x : Vec E) (n : Not (N x)) -> IsNull K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J
+    (fn (y : Vec F) => Q (xyPair (Vec E) (Vec F) x y))))
+  : IntegralIs K (XYPairs (Vec E) (Vec F)) (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+    (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f) (fn (p : XYPairs (Vec E) (Vec F)) => |V p|) 0 :=
+  (snd (tonelli_bumps em K complete E F I S J T cc un ux V
+    (indicator_measurable em K complete (normedProduct K E F) Q cl V i (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f)
+      (bump_product K E F I S J T) cc un uq) 0
+    (slices_have_no_integral em K complete E F I S J T Q V i N nN sl))) ;
+End ;
+
+Section (K : OrderedField) (E F : NormedSpace K) ;
+open normed_signs K ;
+Schema whole_pair (Q : Sets (XYPairs (Vec F) (Vec E))) (p : XYPairs (Vec F) (Vec E)) (q : Q p) : Q (xyPair (Vec F) (Vec E) (fst p) (snd p)) := q ;
+Schema slice_distance (y p : XYPairs (Vec E) (Vec F)) : (norm (normedProduct K E F)
+  (nsub K (normedProduct K E F) y p)) = |fst y -_E fst p|_E + |snd y -_F snd p|_F := (refl (|fst y -_E fst p|_E + |snd y -_F snd p|_F)) ;
+Schema sums_turned (a b c d : Scalar) (h : c = a + b) (k : d = b + a) : d = c :=
+  (eq_trans Scalar d (b + a) c k (eq_trans Scalar (b + a) (a + b) c (calc b + a = a + b by algebra) (eq_sym Scalar c (a + b) h))) ;
+End ;
+
+Section (K : OrderedField) (E F : NormedSpace K) ;
+open normed_signs K ;
+Schema slice_distance_turned (p y : XYPairs (Vec E) (Vec F)) : (norm (normedProduct K F E)
+  (nsub K (normedProduct K F E) (xyPair (Vec F) (Vec E) (snd y) (fst y)) (xyPair (Vec F) (Vec E) (snd p) (fst p)))) =
+  (norm (normedProduct K E F) (nsub K (normedProduct K E F) y p)) :=
+  (sums_turned K E F (|fst y -_E fst p|_E) (|snd y -_F snd p|_F) (norm (normedProduct K E F) (nsub K (normedProduct K E F) y p))
+    (norm (normedProduct K F E) (nsub K (normedProduct K F E) (xyPair (Vec F) (Vec E) (snd y) (fst y)) (xyPair (Vec F) (Vec E) (snd p) (fst p))))
+    (slice_distance K E F y p) (slice_distance K F E (xyPair (Vec F) (Vec E) (snd y) (fst y)) (xyPair (Vec F) (Vec E) (snd p) (fst p)))) ;
+Schema closed_turned (Q : Sets (XYPairs (Vec F) (Vec E))) (cl : HasRoomOutside K (normedProduct K F E) Q) : HasRoomOutside K (normedProduct K E F)
+  (fn (p : XYPairs (Vec E) (Vec F)) => Q (xyPair (Vec F) (Vec E) (snd p) (fst p))) :=
+  (fn (p : XYPairs (Vec E) (Vec F)) (n : Not (Q (xyPair (Vec F) (Vec E) (snd p) (fst p)))) => (exists_elim (r. b.
+    (exists_intro (r. Both (0 < r) (Forall (y : XYPairs (Vec E) (Vec F)) (l : (norm (normedProduct K E F) (nsub K (normedProduct K E F) y p)) < r) -> Not
+      (Q (xyPair (Vec F) (Vec E) (snd y) (fst y))))) r
+      (both (0 < r) (Forall (y : XYPairs (Vec E) (Vec F)) (l : (norm (normedProduct K E F) (nsub K (normedProduct K E F) y p)) < r) -> Not
+        (Q (xyPair (Vec F) (Vec E) (snd y) (fst y)))) (fst b)
+        (fn (y : XYPairs (Vec E) (Vec F)) (l : (norm (normedProduct K E F) (nsub K (normedProduct K E F) y p)) < r) =>
+          (((snd b) (xyPair (Vec F) (Vec E) (snd y) (fst y)))
+          (fle_lt_trans K (norm (normedProduct K F E) (nsub K (normedProduct K F E) (xyPair (Vec F) (Vec E) (snd y) (fst y))
+            (xyPair (Vec F) (Vec E) (snd p) (fst p)))) (norm (normedProduct K E F) (nsub K (normedProduct K E F) y p)) r
+            (fle_of_eq K (norm (normedProduct K F E) (nsub K (normedProduct K F E) (xyPair (Vec F) (Vec E) (snd y) (fst y))
+            (xyPair (Vec F) (Vec E) (snd p) (fst p)))) (norm (normedProduct K E F) (nsub K (normedProduct K E F) y p))
+            (slice_distance_turned K E F p y)) l))))))
+      ((cl (xyPair (Vec F) (Vec E) (snd p) (fst p))) n))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (uc : AllUniqueChoice K) (E F : NormedSpace K)
+  (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I)
+  (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+    (ag : OrdersAgree K (el (vecs E)) (el (vecs F)) I J (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => IsBump K (normedProduct K E F) f)
+    (fn (f : NumFun K (XYPairs (el (vecs F)) (el (vecs E)))) => IsBump K (normedProduct K F E) f)) (un : UniqueChoice Nat (rel (ring K))) ;
+open normed_signs K ;
+Schema turned_integral_zero (V : NumFun K (XYPairs (Vec E) (Vec F))) (h : IntegralIs K (XYPairs (Vec E) (Vec F))
+  (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+  (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f) (fn (p : XYPairs (Vec E) (Vec F)) => |V p|) 0)
+  (cc' : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (Vec F) (Vec E))))
+  : IsNull K (XYPairs (Vec F) (Vec E)) (fn (f : NumFun K (XYPairs (Vec F) (Vec E))) => IsBump K (normedProduct K F E) f)
+    (fn (f : NumFun K (XYPairs (Vec F) (Vec E))) => iterated K (Vec F) (Vec E) J I f)
+    (fn (p : XYPairs (Vec F) (Vec E)) => (swapped K (Vec E) (Vec F) (fn (p : XYPairs (Vec E) (Vec F)) => |V p|)) p ≠ 0) :=
+  (nonneg_integral_zero em K complete (XYPairs (Vec F) (Vec E)) (fn (f : NumFun K (XYPairs (Vec F) (Vec E))) => IsBump K (normedProduct K F E) f)
+    (fn (f : NumFun K (XYPairs (Vec F) (Vec E))) => iterated K (Vec F) (Vec E) J I f) (bump_product K F E J T I S) cc'
+    (swapped K (Vec E) (Vec F) (fn (p : XYPairs (Vec E) (Vec F)) => |V p|))
+    (fn (p : XYPairs (Vec F) (Vec E)) => fabs_nonneg K (V (xyPair (Vec E) (Vec F) (snd p) (fst p))))
+    (integral_swapped em K complete (Vec E) (Vec F) I J (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => IsBump K (normedProduct K E F) f)
+      (fn (f : NumFun K (XYPairs (Vec F) (Vec E))) => IsBump K (normedProduct K F E) f) ag (bump_product K E F I S J T) (bump_product K F E J T I S)
+      (fn (p : XYPairs (Vec E) (Vec F)) => |V p|) 0 h)) ;
+Schema indicator_not_zero (Q : Sets (XYPairs (Vec F) (Vec E))) (V : NumFun K (XYPairs (Vec E) (Vec F)))
+  (i : IsIndicator K (XYPairs (Vec E) (Vec F)) (fn (p : XYPairs (Vec E) (Vec F)) => Q (xyPair (Vec F) (Vec E) (snd p) (fst p))) V)
+  (p : XYPairs (Vec F) (Vec E)) (q : Q p)
+  (e : |V (xyPair (Vec E) (Vec F) (snd p) (fst p))| = 0) : False :=
+  ((fpos_ne_zero K 1 (fzero_lt_one K)) (eq_trans Scalar 1 (V (xyPair (Vec E) (Vec F) (snd p) (fst p))) 0
+    (eq_sym Scalar (V (xyPair (Vec E) (Vec F) (snd p) (fst p))) 1 ((fst (i (xyPair (Vec E) (Vec F) (snd p) (fst p)))) (whole_pair K E F Q p q)))
+    (fabs_definite K (V (xyPair (Vec E) (Vec F) (snd p) (fst p))) e))) ;
+Schema null_by_slices_in (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (Vec E) (Vec F))))
+  (cc' : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (Vec F) (Vec E)))) (Q : Sets (XYPairs (Vec F) (Vec E)))
+  (cl : HasRoomOutside K (normedProduct K F E) Q) (N : Sets (Vec E)) (nN : IsNull K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I N)
+    (sl : (Forall (t : Vec E) (n : Not (N t)) -> IsNull K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J
+    (fn (y : Vec F) => Q (xyPair (Vec F) (Vec E) y t))))
+  : IsNull K (XYPairs (Vec F) (Vec E)) (fn (f : NumFun K (XYPairs (Vec F) (Vec E))) => IsBump K (normedProduct K F E) f)
+    (fn (f : NumFun K (XYPairs (Vec F) (Vec E))) => iterated K (Vec F) (Vec E) J I f) Q :=
+  (exists_elim (V. i. (null_subset K (XYPairs (Vec F) (Vec E)) (fn (f : NumFun K (XYPairs (Vec F) (Vec E))) => IsBump K (normedProduct K F E) f)
+    (fn (f : NumFun K (XYPairs (Vec F) (Vec E))) => iterated K (Vec F) (Vec E) J I f)
+    (fn (p : XYPairs (Vec F) (Vec E)) => (swapped K (Vec E) (Vec F) (fn (p : XYPairs (Vec E) (Vec F)) => |V p|)) p ≠ 0)
+      (turned_integral_zero em K complete uc E F I S J T ag un V
+          (closed_no_integral em K complete E F I S J T cc un ((uc E) (fieldNormed K)) ((uc (normedProduct K E F)) (fieldNormed K))
+            (fn (p : XYPairs (Vec E) (Vec F)) => Q (xyPair (Vec F) (Vec E) (snd p) (fst p))) (closed_turned K E F Q cl) V i N nN sl) cc')
+      Q (fn (p : XYPairs (Vec F) (Vec E)) (q : Q p) (e : |V (xyPair (Vec E) (Vec F) (snd p) (fst p))| = 0) =>
+        (indicator_not_zero em K complete uc E F I S J T ag un Q V i p q e))))
+    (indicator_exists em K (XYPairs (Vec E) (Vec F)) (fn (p : XYPairs (Vec E) (Vec F)) => Q (xyPair (Vec F) (Vec E) (snd p) (fst p)))
+      ((uc (normedProduct K E F)) (fieldNormed K)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (uc : AllUniqueChoice K) (F : NormedSpace K)
+  (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (el (vecs F))))) (un : UniqueChoice Nat (rel (ring K))) ;
+open normed_signs K ;
+# If Q is a closed set in F x K, and for almost all numbers t the slice of the y with (y, t) in Q is a null set in F, then Q is a null set.
+# Example: F = R and Q the line x = t in the plane: each slice has one point.
+Schema null_by_slices (cc' : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (Vec F) Scalar))) (Q : Sets (XYPairs (Vec F) Scalar))
+  (cl : HasRoomOutside K (normedProduct K F (fieldNormed K)) Q) (N : Sets Scalar)
+  (nN : IsNull K Scalar (fn (f : NumFun K Scalar) => IsBump K (fieldNormed K) f) I N)
+  (sl : (Forall (t : Scalar) (n : Not (N t)) -> IsNull K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J
+    (fn (y : Vec F) => Q (xyPair (Vec F) Scalar y t))))
+  : IsNull K (XYPairs (Vec F) Scalar) (fn (f : NumFun K (XYPairs (Vec F) Scalar)) => IsBump K (normedProduct K F (fieldNormed K)) f)
+    (fn (f : NumFun K (XYPairs (Vec F) Scalar)) => iterated K (Vec F) Scalar J I f) Q :=
+  (null_by_slices_in em K complete uc (fieldNormed K) F I (line_integral_laws em K complete I v) J T
+    (line_orders_agree em K complete F ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+      ((uc (normedProduct K (fieldNormed K) F)) (fieldNormed K)) I (line_integral_laws em K complete I v) (line_integrates K I v) J T)
+    un cc cc' Q cl N nN sl) ;
+End ;

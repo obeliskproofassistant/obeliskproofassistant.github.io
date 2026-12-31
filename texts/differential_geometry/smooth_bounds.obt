@@ -17,12 +17,19 @@ use "chart_change_transport.obt";
 Section (K : OrderedField) ;
 open normed_signs K ;
 
+# c is a smooth curve in W at the times in T: W and T are open, c and c' are smooth on T, and c(u) lies in W for u in T. That c' is the derivative of c
+# is not part of it.
+# Example: c(u) = 1/u and c'(u) = -1/u^2, with W and T the numbers above 0.
+# Counterexample: c(u) = |u| on T = R.
 abbrevFm SmoothIn (E : NormedSpace K) (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E) :=
   (Both
     (Both (IsNormOpen K E W) (IsNormOpen K (fieldNormed K) T))
     (Both
       (Both (IsSmooth K (fieldNormed K) E T c) (IsSmooth K (fieldNormed K) E T c'))
       (Forall (u : Scalar) (i : T u) -> W (c u)))) ;
+
+# The linear map G(c(u))(c'(u), .) at each time u. For G = DDh it is the derivative of u to Dh(c(u)).
+# Example: E = R, G x v w = v w (the second derivative of x^2/2) and c(u) = e^u: the map w to e^u w.
 abbrevTerm curveChange (E : NormedSpace K) (G : ConnectionMap K E) (c c' : Path K E) : TimeMaps K E :=
   (fn (u : Scalar) => (G (c u)) (c' u)) ;
 Schema connection_value_class (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
@@ -49,7 +56,9 @@ Schema pair_in_cylinder (E : NormedSpace K) (W : Sets (Vec E)) (T : Sets Scalar)
   i ;
 Schema curve_change_smooth (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (T : Sets Scalar)
     (c c' : Path K E) (s : SmoothIn K E W T c c') (G : ConnectionMap K E) (h : IsConnectionMap K E W G) (w : Vec E)
-    : IsSmooth K (fieldNormed K) E T (mapAfter K (fieldNormed K) (normedProduct K E E) E (evaluated K E E E (ofDirection K E G w)) (pairMap K (fieldNormed K) E E c c')) :=
+    : IsSmooth K (fieldNormed K) E T
+      (mapAfter K (fieldNormed K) (normedProduct K E E) E (evaluated K E E E (ofDirection K E G w))
+         (pairMap K (fieldNormed K) E E c c')) :=
   (along_a_path K (normedProduct K E E) E (product_applies K E hE) T (snd (fst s)) (cylinder K E E W)
     (evaluated K E E E (ofDirection K E G w))
     (fn (k : Nat) => connection_value_class K E hE W (fst (fst s)) G h k w)
@@ -79,10 +88,10 @@ Schema negative_family (E : NormedSpace K) (T : Sets Scalar) (o : IsNormOpen K (
     (fn (u : Vec (fieldNormed K)) (i : T u) => negative_linear K E (A u) (((fst h) u) i))
     (fn (w : Vec E) (k : Nat) =>
       (class_same K (fieldNormed K) E T o k
-        (mapAfter K (fieldNormed K) E E (homothety K E (-1)) (along K (fieldNormed K) E E A w))
+        (mapAfter K (fieldNormed K) E E (multiplyBy K E (-1)) (along K (fieldNormed K) E E A w))
         (fn (u : Scalar) => -_E (A u) w)
         (fn (u : Vec (fieldNormed K)) (i : T u) => scaled_minus_one K E ((A u) w))
-        (class_linear_after K (fieldNormed K) E E T k (homothety K E (-1))
+        (class_linear_after K (fieldNormed K) E E T k (multiplyBy K E (-1))
           (homothety_bounded_linear K E (-1))
           (along K (fieldNormed K) E E A w)
           (((snd h) w) k))))) ;
@@ -93,68 +102,51 @@ Schema along_curve_family (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (V
 
 # ---- a smooth change of charts moves with a bound ----
 
+# M and M' are smooth families of linear maps on the times T, and M' is the derivative of M: for each vector v, u to M u v has the derivative M' u v.
+# Example: E = R, M u v = u^2 v and M' u v = 2 u v on T = R.
+# Counterexample: M u v = |u| v on T = R.
 abbrevFm SmoothChange (E : NormedSpace K) (T : Sets Scalar) (M M' : TimeMaps K E) :=
   (Both
     (Both (SmoothFamily K E T M) (SmoothFamily K E T M'))
     (Forall (u : Scalar) (i : T u) (v : Vec E) -> HasSlopeAt K E (fn (u : Scalar) => (M u) v) u ((M' u) v))) ;
+
+# The linear map M t - M s - (t - s) M' s: the error, if M is replaced by its derivative at s.
+# Example: E = R, M u v = u^2 v and M' u v = 2 u v: the map v to (t - s)^2 v.
 abbrevTerm changeError (E : NormedSpace K) (M M' : TimeMaps K E) (s t : Scalar) : Fun K E E :=
-  mapDifference K E E (mapDifference K E E (M t) (M s)) (mapAfter K E E E (homothety K E (t - s)) (M' s)) ;
+  mapDifference K E E (mapDifference K E E (M t) (M s)) (mapAfter K E E E (multiplyBy K E (t - s)) (M' s)) ;
 Schema multiple_of_linear (E : NormedSpace K) (d : Scalar) (L : Fun K E E) (l : IsLinear K E E L)
-    : IsLinear K E E (mapAfter K E E E (homothety K E d) L) :=
+    : IsLinear K E E (mapAfter K E E E (multiplyBy K E d) L) :=
   (both
     (Forall (x y : Vec E) ->
-      (mapAfter K E E E (homothety K E d) L) (x +_E y) =_E (mapAfter K E E E (homothety K E d) L) x +_E (mapAfter K E E E (homothety K E d) L) y)
+      (mapAfter K E E E (multiplyBy K E d) L) (x +_E y) =_E (mapAfter K E E E (multiplyBy K E d) L) x +_E (mapAfter K E E E (multiplyBy K E d) L) y)
     (Forall (c : Scalar) (x : Vec E) ->
-      (mapAfter K E E E (homothety K E d) L) (c x) =_E c \Scaling_E (mapAfter K E E E (homothety K E d) L) x)
+      (mapAfter K E E E (multiplyBy K E d) L) (c x) =_E c \Scaling_E (mapAfter K E E E (multiplyBy K E d) L) x)
     (fn (x y : Vec E) =>
-      (calc (mapAfter K E E E (homothety K E d) L) (x +_E y)
+      (calc (mapAfter K E E E (multiplyBy K E d) L) (x +_E y)
         =_E d \Scaling_E (L x +_E L y)
             by eq_map (Vec E) (Vec E) (z. d \Scaling_E z) (L (x +_E y)) (L x +_E L y) (((fst l) x) y)
-        =_E (mapAfter K E E E (homothety K E d) L) x +_E (mapAfter K E E E (homothety K E d) L) y  by scaled_add K E d (L x) (L y)))
+        =_E (mapAfter K E E E (multiplyBy K E d) L) x +_E (mapAfter K E E E (multiplyBy K E d) L) y  by scaled_add K E d (L x) (L y)))
     (fn (c : Scalar) (x : Vec E) =>
-      (calc (mapAfter K E E E (homothety K E d) L) (c x)
+      (calc (mapAfter K E E E (multiplyBy K E d) L) (c x)
         =_E d \Scaling_E (c \Scaling_E L x)
             by eq_map (Vec E) (Vec E) (z. d \Scaling_E z) (L (c x)) (c \Scaling_E L x) (((snd l) c) x)
         =_E d * c \Scaling_E L x                                   by sym mul_scaled K E d c (L x)
         =_E c * d \Scaling_E L x                                   by rmul_comm Ring d c in Scalar
-        =_E c \Scaling_E (mapAfter K E E E (homothety K E d) L) x  by mul_scaled K E c d (L x)))) ;
+        =_E c \Scaling_E (mapAfter K E E E (multiplyBy K E d) L) x  by mul_scaled K E c d (L x)))) ;
 Schema change_error_linear (E : NormedSpace K) (M M' : TimeMaps K E) (s t : Scalar) (l : IsLinear K E E (M s))
     (l' : IsLinear K E E (M t)) (l'' : IsLinear K E E (M' s)) : IsLinear K E E (changeError K E M M' s t) :=
   (difference_linear K E E (mapDifference K E E (M t) (M s))
-    (mapAfter K E E E (homothety K E (t - s)) (M' s))
+    (mapAfter K E E E (multiplyBy K E (t - s)) (M' s))
     (difference_linear K E E (M t) (M s) l' l)
     (multiple_of_linear K E (t - s) (M' s) l'')) ;
 Schema velocity_rate (d Q n : Scalar) : d * (Q * d) * n = d * (Q * n * d + 0) :=
-  calc d * (Q * d) * n
-    = Q * (d * (d * n))
-        by (calc d * (Q * d) * n
-          = Q * (d * d) * n    by ring_mul_left_comm Ring d Q d
-          = Q * (d * d * n)    by rmul_assoc Ring Q (d * d) n
-          = Q * (d * (d * n))  by rmul_assoc Ring d d n)
-    = d * (Q * n * d + 0)
-        by sym (calc d * (Q * n * d + 0)
-          = d * (Q * (d * n))
-              by (calc Q * n * d + 0
-                = Q * (d * n) + 0
-                    by (calc Q * n * d
-                      = Q * (n * d)  by rmul_assoc Ring Q n d
-                      = Q * (d * n)  by rmul_comm Ring n d)
-                = Q * (d * n)      by group_zero_right Group (Q * (d * n)))
-          = Q * (d * (d * n))  by ring_mul_left_comm Ring d Q (d * n)) ;
+  calc d * (Q * d) * n = d * (Q * n * d + 0) by algebra ;
 Schema unit_rate (d Q : Scalar) : d * (Q * d + 0) = d * (Q * d) * 1 :=
-  calc d * (Q * d + 0)
-    = Q * (d * d)
-        by (calc d * (Q * d + 0)
-          = d * (Q * d)  by group_zero_right Group (Q * d)
-          = Q * (d * d)  by ring_mul_left_comm Ring d Q d)
-    = d * (Q * d) * 1
-        by sym (calc d * (Q * d) * 1
-          = Q * (d * d) * 1  by ring_mul_left_comm Ring d Q d
-          = Q * (d * d * 1)  by rmul_assoc Ring Q (d * d) 1
-          = Q * (d * d)
-              by (calc d * d * 1
-                = d * (d * 1)  by rmul_assoc Ring d d 1
-                = d * d        by ring_one_right Ring d)) ;
+  calc d * (Q * d + 0) = d * (Q * d) * 1 by algebra ;
+
+# At each time u in S and for each vector v, the path u to M u v has the derivative M' u v.
+# Example: M u v = u^2 v and M' u v = 2 u v on R.
+# Counterexample: M' u v = u v with the same M.
 abbrevFm SlopesOn (E : NormedSpace K) (S : Sets Scalar) (M M' : TimeMaps K E) :=
   (Forall (u : Scalar) (i : S u) (v : Vec E) -> HasSlopeAt K E (fn (u : Scalar) => (M u) v) u ((M' u) v)) ;
 Schema unit_speed (E : NormedSpace K) (M' : TimeMaps K E) (a b L N : Scalar) (m : TameBetween K E M' a b L N)
@@ -184,7 +176,33 @@ Schema change_velocity (complete : SupremumLaw K) (E : NormedSpace K) (M M' : Ti
     (v : Vec E)
     : HasVelocity K E (fn (u : Scalar) => (M u) v) (fn (u : Scalar) => (M' u) v) a b (aboveTwice K N * |v|_E) :=
   (fn (s t : Scalar) (i : a <= s) (j : s <= t) (l : t <= b) =>
-    ((fn (d0 : 0 <= t - s) => (fn (Q0 : 0 <= aboveTwice K N) => (fn (c0 : 0 <= (t - s) * (aboveTwice K N * (t - s))) => fle_eq K (|(fn (u : Scalar) => (M u) v) t -_E (fn (u : Scalar) => (M u) v) s -_E (t - s) \Scaling_E (fn (u : Scalar) => (M' u) v) s|_E) (|(fn (u : Scalar) => (M u) v) t -_E (fn (u : Scalar) => (M u) v) s -_E (t - s) \Scaling_E (fn (u : Scalar) => (M' u) v) s|_E) ((t - s) * (aboveTwice K N * (t - s)) * |v|_E) ((t - s) * (aboveTwice K N * |v|_E * (t - s) + 0)) (refl (|(fn (u : Scalar) => (M u) v) t -_E (fn (u : Scalar) => (M u) v) s -_E (t - s) \Scaling_E (fn (u : Scalar) => (M' u) v) s|_E)) (velocity_rate K (t - s) (aboveTwice K N) (|v|_E)) ((bounded_from_ball K E E (changeError K E M M' s t) (change_error_linear K E M M' s t (fst ((((snd m') s) i) (fle_trans K s t b j l))) (fst ((((snd m') t) (fle_trans K a s t i j)) l)) (fst ((((snd m) s) i) (fle_trans K s t b j l)))) 1 (fzero_lt_one K) ((t - s) * (aboveTwice K N * (t - s))) c0 (fn (w : Vec E) (n : |w|_E <= 1) => fle_eq K (|(changeError K E M M' s t) w|_E) (|(changeError K E M M' s t) w|_E) ((t - s) * (aboveTwice K N * (t - s) + 0)) ((t - s) * (aboveTwice K N * (t - s)) * 1) (refl (|(changeError K E M M' s t) w|_E)) (unit_rate K (t - s) (aboveTwice K N)) ((((((velocity_from_slope em K E complete (fn (u : Scalar) => (M u) w) (fn (u : Scalar) => (M' u) w) a b (fn (u : Scalar) (p : a <= u) (q : u <= b) => (((h u) p) q) w) N (snd (fst m)) (unit_speed K E M' a b L N m w n)) s) t) i) j) l))) v)) (fmul_nonneg K (t - s) (aboveTwice K N * (t - s)) d0 (fmul_nonneg K (aboveTwice K N) (t - s) Q0 d0))) (fst (above_twice_pos K N (snd (fst m)))))
+    ((fn (d0 : 0 <= t - s) =>
+        (fn (Q0 : 0 <= aboveTwice K N) =>
+           (fn (c0 : 0 <= (t - s) * (aboveTwice K N * (t - s))) =>
+              fle_eq K
+                (|(fn (u : Scalar) => (M u) v) t -_E (fn (u : Scalar) => (M u) v) s -_E (t - s) \Scaling_E
+                   (fn (u : Scalar) => (M' u) v) s|_E)
+                (|(fn (u : Scalar) => (M u) v) t -_E (fn (u : Scalar) => (M u) v) s -_E (t - s) \Scaling_E
+                   (fn (u : Scalar) => (M' u) v) s|_E) ((t - s) * (aboveTwice K N * (t - s)) * |v|_E)
+                ((t - s) * (aboveTwice K N * |v|_E * (t - s) + 0))
+                (refl
+                   (|(fn (u : Scalar) => (M u) v) t -_E (fn (u : Scalar) => (M u) v) s -_E (t - s) \Scaling_E
+                      (fn (u : Scalar) => (M' u) v) s|_E)) (velocity_rate K (t - s) (aboveTwice K N) (|v|_E))
+                ((bounded_from_ball K E E (changeError K E M M' s t)
+                    (change_error_linear K E M M' s t (fst ((((snd m') s) i) (fle_trans K s t b j l)))
+                       (fst ((((snd m') t) (fle_trans K a s t i j)) l))
+                       (fst ((((snd m) s) i) (fle_trans K s t b j l)))) 1 (fzero_lt_one K)
+                    ((t - s) * (aboveTwice K N * (t - s))) c0
+                    (fn (w : Vec E) (n : |w|_E <= 1) =>
+                       fle_eq K (|(changeError K E M M' s t) w|_E) (|(changeError K E M M' s t) w|_E)
+                         ((t - s) * (aboveTwice K N * (t - s) + 0)) ((t - s) * (aboveTwice K N * (t - s)) * 1)
+                         (refl (|(changeError K E M M' s t) w|_E)) (unit_rate K (t - s) (aboveTwice K N))
+                         ((((((velocity_from_slope em K E complete (fn (u : Scalar) => (M u) w)
+                                 (fn (u : Scalar) => (M' u) w) a b
+                                 (fn (u : Scalar) (p : a <= u) (q : u <= b) => (((h u) p) q) w) N (snd (fst m))
+                                 (unit_speed K E M' a b L N m w n)) s) t) i) j) l))) v))
+             (fmul_nonneg K (t - s) (aboveTwice K N * (t - s)) d0 (fmul_nonneg K (aboveTwice K N) (t - s) Q0 d0)))
+          (fst (above_twice_pos K N (snd (fst m)))))
       (fsub_nonneg K s t j))) ;
 
 End ;
@@ -210,25 +228,23 @@ Schema weaker_velocity (E : NormedSpace K) (Z A : Path K E) (a b C C' : Scalar) 
           (fle_refl K 0))))) ;
 Schema first_of_three (x y z : Scalar) (y0 : 0 <= y) (z0 : 0 <= z) : x <= x + (y + z) :=
   (fle_eq K (x + (0 + 0)) x (x + (y + z)) (x + (y + z))
-    (calc x + (0 + 0)
-      = x + 0  by gzero_left Group 0
-      = x      by group_zero_right Group x)
+    (calc x + (0 + 0) = x by algebra)
     (refl (x + (y + z)))
     (fle_add_both K x x (0 + 0) (y + z) (fle_refl K x) (fle_add_both K 0 y 0 z y0 z0))) ;
 Schema second_of_three (x y z : Scalar) (x0 : 0 <= x) (z0 : 0 <= z) : y <= x + (y + z) :=
   (fle_eq K (0 + (y + 0)) y (x + (y + z)) (x + (y + z))
-    (calc 0 + (y + 0)
-      = 0 + y  by group_zero_right Group y
-      = y      by gzero_left Group y)
+    (calc 0 + (y + 0) = y by algebra)
     (refl (x + (y + z)))
     (fle_add_both K 0 x (y + 0) (y + z) x0 (fle_add_both K y y 0 z (fle_refl K y) z0))) ;
 Schema third_of_three (x y z : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) : z <= x + (y + z) :=
   (fle_eq K (0 + (0 + z)) z (x + (y + z)) (x + (y + z))
-    (calc 0 + (0 + z)
-      = 0 + z  by gzero_left Group z
-      = z      by gzero_left Group z)
+    (calc 0 + (0 + z) = z by algebra)
     (refl (x + (y + z)))
     (fle_add_both K 0 x (0 + z) (y + z) x0 (fle_add_both K 0 y z z y0 (fle_refl K z)))) ;
+
+# M' is the velocity of the maps M from a to b, and both have some bound P >= 0 there.
+# Example: E = R, M u v = e^u v = M' u v from 0 to 1, with P = e.
+# Counterexample: M u v = v/u and M' u v = -v/u^2 on the times from 0 to 1, with any values at 0.
 abbrevFm MovesBounded (E : NormedSpace K) (M M' : TimeMaps K E) (a b : Scalar) :=
   (Exists (P : Scalar) * Both (0 <= P) (MovesAlong K E M M' a b P)) ;
 
@@ -241,7 +257,32 @@ Schema change_moves (complete : SupremumLaw K) (E : NormedSpace K) (M M' : TimeM
     (m : TameBetween K E M' a b L N) (L' N' : Scalar) (m' : TameBetween K E M a b L' N')
     (h : (Forall (u : Scalar) (l : a <= u) (l' : u <= b) (v : Vec E) -> HasSlopeAt K E (fn (u : Scalar) => (M u) v) u ((M' u) v)))
     : MovesBounded K E M M' a b :=
-  ((fn (x : 0 <= L') => (fn (y : 0 <= L) => (fn (z : 0 <= aboveTwice K N) => exists_intro (P. Both (0 <= P) (MovesAlong K E M M' a b P)) (L' + (L + aboveTwice K N)) (both (0 <= L' + (L + aboveTwice K N)) (MovesAlong K E M M' a b (L' + (L + aboveTwice K N))) (fadd_nonneg K L' (L + aboveTwice K N) x (fadd_nonneg K L (aboveTwice K N) y z)) (both (Forall (u : Scalar) (l : a <= u) (l' : u <= b) -> Both (BoundedAndLinear K E (M u) (L' + (L + aboveTwice K N))) (BoundedAndLinear K E (M' u) (L' + (L + aboveTwice K N)))) (Forall (v : Vec E) -> HasVelocity K E (fn (u : Scalar) => (M u) v) (fn (u : Scalar) => (M' u) v) a b ((L' + (L + aboveTwice K N)) * |v|_E)) (fn (u : Scalar) (i : a <= u) (j : u <= b) => both (BoundedAndLinear K E (M u) (L' + (L + aboveTwice K N))) (BoundedAndLinear K E (M' u) (L' + (L + aboveTwice K N))) (weaker_bound K E (M u) (fst ((((snd m') u) i) j)) L' (L' + (L + aboveTwice K N)) (fst (snd ((((snd m') u) i) j))) (first_of_three K L' L (aboveTwice K N) y z)) (weaker_bound K E (M' u) (fst ((((snd m) u) i) j)) L (L' + (L + aboveTwice K N)) (fst (snd ((((snd m) u) i) j))) (second_of_three K L' L (aboveTwice K N) x z))) (fn (v : Vec E) => weaker_velocity K E (fn (u : Scalar) => (M u) v) (fn (u : Scalar) => (M' u) v) a b (aboveTwice K N * |v|_E) ((L' + (L + aboveTwice K N)) * |v|_E) (change_velocity em K complete E M M' a b L N m L' N' m' h v) (fmul_le_right K (aboveTwice K N) (L' + (L + aboveTwice K N)) (|v|_E) (norm_nonneg K E v) (third_of_three K L' L (aboveTwice K N) x y)))))) (fst (above_twice_pos K N (snd (fst m))))) (fst (fst m)))
+  ((fn (x : 0 <= L') =>
+      (fn (y : 0 <= L) =>
+         (fn (z : 0 <= aboveTwice K N) =>
+            exists_intro (P. Both (0 <= P) (MovesAlong K E M M' a b P)) (L' + (L + aboveTwice K N))
+              (both (0 <= L' + (L + aboveTwice K N)) (MovesAlong K E M M' a b (L' + (L + aboveTwice K N)))
+                 (fadd_nonneg K L' (L + aboveTwice K N) x (fadd_nonneg K L (aboveTwice K N) y z))
+                 (both
+                    (Forall (u : Scalar) (l : a <= u) (l' : u <= b) -> Both
+                       (BoundedAndLinear K E (M u) (L' + (L + aboveTwice K N)))
+                       (BoundedAndLinear K E (M' u) (L' + (L + aboveTwice K N))))
+                    (Forall (v : Vec E) -> HasVelocity K E (fn (u : Scalar) => (M u) v) (fn (u : Scalar) => (M' u) v)
+                       a b ((L' + (L + aboveTwice K N)) * |v|_E))
+                    (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+                       both (BoundedAndLinear K E (M u) (L' + (L + aboveTwice K N)))
+                         (BoundedAndLinear K E (M' u) (L' + (L + aboveTwice K N)))
+                         (weaker_bound K E (M u) (fst ((((snd m') u) i) j)) L' (L' + (L + aboveTwice K N))
+                            (fst (snd ((((snd m') u) i) j))) (first_of_three K L' L (aboveTwice K N) y z))
+                         (weaker_bound K E (M' u) (fst ((((snd m) u) i) j)) L (L' + (L + aboveTwice K N))
+                            (fst (snd ((((snd m) u) i) j))) (second_of_three K L' L (aboveTwice K N) x z)))
+                    (fn (v : Vec E) =>
+                       weaker_velocity K E (fn (u : Scalar) => (M u) v) (fn (u : Scalar) => (M' u) v) a b
+                         (aboveTwice K N * |v|_E) ((L' + (L + aboveTwice K N)) * |v|_E)
+                         (change_velocity em K complete E M M' a b L N m L' N' m' h v)
+                         (fmul_le_right K (aboveTwice K N) (L' + (L + aboveTwice K N)) (|v|_E) (norm_nonneg K E v)
+                            (third_of_three K L' L (aboveTwice K N) x y))))))
+           (fst (above_twice_pos K N (snd (fst m))))) (fst (fst m)))
     (fst (fst m'))) ;
 Schema smooth_change_moves (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (T : Sets Scalar)
     (o : IsNormOpen K (fieldNormed K) T) (M M' : TimeMaps K E) (g : SmoothChange K E T M M') (a b : Scalar)
@@ -265,21 +306,48 @@ open normed_signs K ;
 
 # ---- a smooth curve through charts ----
 
+# The times in T at which the curve is in the chart i.
+# Example: The curve (cos u, sin u), T = R and the chart of the circle by the angle: the times that are no multiples of 2 pi.
 abbrevTerm timesIn (T : Sets Scalar) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop)) (i : I) : Sets Scalar :=
   (fn (u : Scalar) => Both (T u) ((D i) u)) ;
+
+# The times in T at which the curve is in the chart i and in the chart j.
+# Example: The curve (cos u, sin u), T = R and the charts by the angle without (1, 0) and without (-1, 0): the times that are no multiples of pi.
 abbrevTerm timesInBoth (T : Sets Scalar) (I : type) (D : (Pi (i : I) (u : Scalar) -> prop)) (i j : I)
     : Sets Scalar := (fn (u : Scalar) => Both ((timesIn K T I D i) u) ((timesIn K T I D j) u)) ;
+
+# At the times in S, M carries the equation V' = A V to W' = A' W: M' u v + M u (A u v) = A' u (M u v) for each v.
+# Example: E = R, M u v = e^(-u) v, M' = -M, A = 0 and A' u w = -w.
+# Counterexample: The same M with A = A' = 0.
 abbrevFm LawOn (E : NormedSpace K) (S : Sets Scalar) (M M' A A' : TimeMaps K E) :=
   (Forall (u : Scalar) (i : S u) (v : Vec E) -> (M' u) v +_E (M u) ((A u) v) =_E (A' u) ((M u) v)) ;
+
+# M is a smooth family of linear maps on S that carries the equation with A to that with A': it has a derivative M' that is smooth too and satisfies
+# LawOn.
+# Example: E = R, M u v = e^(-u) v, A = 0 and A' u w = -w.
+# Counterexample: M u v = |u| v on S = R.
 abbrevFm SmoothlyChanged (E : NormedSpace K) (S : Sets Scalar) (M A A' : TimeMaps K E) :=
   (Exists (M' : TimeMaps K E) * Both (SmoothChange K E S M M') (LawOn K E S M M' A A')) ;
+
+# For each chart i, the times in T at which the curve is in the chart i are an open set, and the maps A i of the equation are smooth there.
+# Example: A smooth curve on a surface in R^3 with the Levi-Civita connection.
+# Counterexample: The curve |u| on R in one chart, with G x v w = v w: c' jumps at 0, and so does A.
 abbrevFm PiecesSmooth (E : NormedSpace K) (I : type) (T : Sets Scalar) (D : (Pi (i : I) (u : Scalar) -> prop))
     (A : (Pi (i : I) -> TimeMaps K E)) :=
   (Forall (i : I) ->
     Both (IsNormOpen K (fieldNormed K) (timesIn K T I D i)) (SmoothFamily K E (timesIn K T I D i) (A i))) ;
+
+# For all charts i and j, the change L i j along the curve is a smooth family at the times at which the curve is in both charts, and carries the
+# equation of i to that of j.
+# Example: The curve e^u in the positive numbers with the charts t and log t: v to e^(-u) v, with the equations V' = 0 and V' = -V.
+# Counterexample: The same changes with the equation V' = 0 in both charts.
 abbrevFm ChangesSmooth (E : NormedSpace K) (I : type) (T : Sets Scalar) (D : (Pi (i : I) (u : Scalar) -> prop))
     (A : (Pi (i : I) -> TimeMaps K E)) (L : (Pi (i j : I) -> TimeMaps K E)) :=
   (Forall (i j : I) -> SmoothlyChanged K E (timesInBoth K T I D i j) ((L i) j) (A i) (A j)) ;
+
+# At each time u in T the curve is in some chart.
+# Example: The curve (cos u, sin u) with the charts of the circle by the angle without (1, 0) and without (-1, 0).
+# Counterexample: The first of these charts alone, with T = R.
 abbrevFm AlwaysInChart (I : type) (T : Sets Scalar) (D : (Pi (i : I) (u : Scalar) -> prop)) :=
   (Forall (u : Scalar) (h : T u) -> (Exists (i : I) * (D i) u)) ;
 Schema charts_near_smooth (E : NormedSpace K) (I : type) (T : Sets Scalar) (D : (Pi (i : I) (u : Scalar) -> prop))
@@ -348,13 +416,10 @@ Schema changes_move_smooth (complete : SupremumLaw K) (E : NormedSpace K) (hE : 
                 (P. (Both (0 <= P)
                     (Both (MovesAlong K E ((L i) j) M' s t P) (MovedLaw K E ((L i) j) M' (A i) (A j) s t))))
                 P
-                (both (0 <= P)
-                  (Both (MovesAlong K E ((L i) j) M' s t P) (MovedLaw K E ((L i) j) M' (A i) (A j) s t))
-                  (fst w)
-                  (both (MovesAlong K E ((L i) j) M' s t P)
-                    (MovedLaw K E ((L i) j) M' (A i) (A j) s t)
-                    (snd w)
-                    (fn (u : Scalar) (q : s <= u) (q' : u <= t) (v : Vec E) =>
+                (proof show (Both (0 <= P) (Both (MovesAlong K E ((L i) j) M' s t P) (MovedLaw K E ((L i) j) M' (A i) (A j) s t)))
+ by (fst w)
+ and (snd w)
+ and (fn (u : Scalar) (q : s <= u) (q' : u <= t) (v : Vec E) =>
                       ((((snd h) u)
                          (both ((timesIn K T I D i) u) ((timesIn K T I D j) u)
                            (both (T u) ((D i) u)
@@ -363,7 +428,7 @@ Schema changes_move_smooth (complete : SupremumLaw K) (E : NormedSpace K) (hE : 
                            (both (T u) ((D j) u)
                              (((inside u) (fle_trans K a s u l q)) (fle_trans K u t b q' r))
                              (((c' u) q) q'))))
-                        v)))))))
+                        v)) qed))))
           (smooth_change_moves em K complete E hE (timesInBoth K T I D i j) (both_open K E I T D A p i j)
             ((L i) j)
             M'
@@ -386,7 +451,13 @@ Schema smooth_curve_in_charts (complete : SupremumLaw K) (E : NormedSpace K) (hE
     (g : ChangesSmooth K E I T D A L) (a b : Scalar)
     (inside : (Forall (u : Scalar) (l : a <= u) (l' : u <= b) -> T u)) (k : ChangesCompose K E I D L a b)
     : CurveInCharts K E I D A L a b :=
-  ((fn (n : TamePieces K E I D A a b) => both (Both (ChartsNear K I D a b) (TamePieces K E I D A a b)) (Both (ChangesKeepTransport K E I D A L a b) (ChangesCompose K E I D L a b)) (both (ChartsNear K I D a b) (TamePieces K E I D A a b) (charts_near_smooth K E I T D A p c a b inside) n) (both (ChangesKeepTransport K E I D A L a b) (ChangesCompose K E I D L a b) (changes_keep_transport K E I D A L a b n (changes_move_smooth em K complete E hE I T D A p L g a b inside)) k))
+  ((fn (n : TamePieces K E I D A a b) =>
+      both (Both (ChartsNear K I D a b) (TamePieces K E I D A a b))
+        (Both (ChangesKeepTransport K E I D A L a b) (ChangesCompose K E I D L a b))
+        (both (ChartsNear K I D a b) (TamePieces K E I D A a b) (charts_near_smooth K E I T D A p c a b inside) n)
+        (both (ChangesKeepTransport K E I D A L a b) (ChangesCompose K E I D L a b)
+           (changes_keep_transport K E I D A L a b n
+              (changes_move_smooth em K complete E hE I T D A p L g a b inside)) k))
     (tame_pieces_smooth em K complete E hE I T D A p a b inside)) ;
 
 End ;

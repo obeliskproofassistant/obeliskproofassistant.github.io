@@ -1,0 +1,45 @@
+# texts/schroedinger/semigroup_injective.obt
+# If the operators T(t) of a strongly continuous semigroup are symmetric, then T(t) x = 0 holds only for x = 0. So e^(tL) f is not 0 for a function f that is not 0.
+#
+#   half_time_zero       if T(t) x = 0, then T(t/2) x = 0, as |T(t/2) x|^2 = <x, T(t) x>
+#   halved_times_zero    so T(t/2^k) x = 0 for all k
+#   semigroup_injective  and T(t/2^k) x tends to x
+use "../functional_analysis/growing_semigroup.obt";
+use "../functional_analysis/symmetric_norm.obt";
+use "../integration/derivative_integral.obt";
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (complete : SupremumLaw (RealField E)) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (T : (Pi (t : (el (Rx E))) -> Operator E))
+    (sg : IsSemigroup (RealField E) (normedFrom E n nq) T) (sy : (Forall (t : (el (Rx E))) (t0 : (fle (RealField E) (rzero (ring (RealField E))) t)) -> SymmetricOperator E (T t))) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let hv t := (fhalf Reals *_R t) ;
+Schema half_time_zero (t : Real) (t0 : 0_R <=_R t) (x : Vec) (e : (T t) x = 0) : (T (hv t)) x = 0 :=
+  ((fn (h0 : 0_R <=_R hv t) => (ip_definite E ((T (hv t)) x)
+    (eq_trans Complex (inner ((T (hv t)) x) ((T (hv t)) x)) (inner x ((T (hv t)) ((T (hv t)) x))) 0_C ((sy (hv t) h0) x ((T (hv t)) x))
+      (eq_trans Complex (inner x ((T (hv t)) ((T (hv t)) x))) (inner x 0) 0_C
+        (eq_map Vec Complex (z. inner x z) ((T (hv t)) ((T (hv t)) x)) 0
+          (eq_trans Vec ((T (hv t)) ((T (hv t)) x)) ((T (hv t +_R hv t)) x) 0 (eq_sym Vec ((T (hv t +_R hv t)) x) ((T (hv t)) ((T (hv t)) x)) ((snd sg) (hv t) (hv t) h0 h0 x))
+            (eq_trans Vec ((T (hv t +_R hv t)) x) ((T t) x) 0 (eq_map Real Vec (r. (T r) x) (hv t +_R hv t) t (fhalf_sum Reals t)) e)))
+        (group_hom_zero (vectors E) C (y. inner x y) (y. z. ip_add_right E x y z))))))
+    (fmul_nonneg Reals (fhalf Reals) t (fst (fhalf_pos Reals)) t0)) ;
+let short t k := (halvings Reals k *_R t) ;
+Schema short_nonneg (t : Real) (t0 : 0_R <=_R t) (k : Nat) : 0_R <=_R short t k := (fmul_nonneg Reals (halvings Reals k) t (fst (halving_positive Reals k)) t0) ;
+Schema halved_times_zero (t : Real) (t0 : 0_R <=_R t) (x : Vec) (e : (T t) x = 0) (k : Nat) : (T (short t k)) x = 0 :=
+  (nat_rec (k. (T (short t k)) x = 0) (eq_trans Vec ((T (short t zero)) x) ((T t) x) 0 (eq_map Real Vec (r. (T r) x) (short t zero) t (rone_left (ring Reals) t)) e)
+    (k. o. (eq_trans Vec ((T (short t (succ k))) x) ((T (hv (short t k))) x) 0
+      (eq_map Real Vec (r. (T r) x) (short t (succ k)) (hv (short t k)) (rmul_assoc (ring Reals) (fhalf Reals) (halvings Reals k) t))
+      (half_time_zero em E complete n nq T sg sy (short t k) (short_nonneg em E complete n nq T sg sy t t0 k) x o))) k) ;
+Schema size_from_zero (x y : Vec) (e : y = 0) : n (vsub E y x) =_R n x :=
+  (eq_trans Real (n (vsub E y x)) (n (vsub E 0 x)) (n x) (eq_map Vec Real (z. n (vsub E z x)) y 0 e)
+    (transport Vec (z. n z =_R n x) (gneg (vectors E) x) (vsub E 0 x) (eq_sym Vec (vsub E 0 x) (gneg (vectors E) x) (gzero_left (vectors E) (gneg (vectors E) x))) (norm_neg Reals N x))) ;
+Schema small_by_limit (sc : StronglyContinuous Reals N T) (t : Real) (t0 : 0_R <=_R t) (x : Vec) (e : (T t) x = 0) (a : Real) (a0 : pos E a) : n x <=_R a :=
+  (exists_elim (d1. o. (exists_elim (j. l.
+      (fle_eq Reals (n (vsub E ((T (short t j)) x) x)) (n x) a a (size_from_zero em E complete n nq T sg sy x ((T (short t j)) x) (halved_times_zero em E complete n nq T sg sy t t0 x e j))
+        (refl a) (((((snd o) (short t j)) (short_nonneg em E complete n nq T sg sy t t0 j)) (l zero)))))
+    (halvings_tend_to_zero em Reals complete t t0 d1 (fst o))))
+    (((sc x) a) a0)) ;
+Schema semigroup_injective (sc : StronglyContinuous Reals N T) (t : Real) (t0 : 0_R <=_R t) (x : Vec) (e : (T t) x = 0) : x = 0 :=
+  (inner_norm_definite E n nq x (fle_antisym Reals (n x) 0_R
+    (fle_of_all_above Reals (n x) 0_R (a. a0. (fle_eq Reals (n x) (n x) a (0_R +_R a) (refl (n x)) (eq_sym Real (0_R +_R a) a (gzero_left R a)) (small_by_limit em E complete n nq T sg sy sc t t0 x e a a0))))
+    (norm_nonneg Reals N x))) ;
+End ;

@@ -1,0 +1,219 @@
+# texts/functional_analysis/binary_digits.obt
+# Each symmetric operator A with 0 <= A <= 1 is a sum of projections R(0)/2 + R(1)/4 + R(2)/8 + ..., as a number between 0 and 1 is given by its binary digits.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): a step to Proposition 2.42, by a way that is not the one of the notes.
+#
+# How to read the names (Q gives an operator Q X for each operator X):
+#   IsBetweenZeroAndOne X  0 <= X <= 1: X and 1 - X are positive
+#   twiceLess X R          2 X - R
+#   IsDigit X R            R is a projection that commutes with each symmetric operator that commutes with X, and 0 <= 2 X - R <= 1
+#   GivesDigits Q          Q X is a digit of X, for each X with 0 <= X <= 1
+#   digitRest Q A n        A(n), with A(0) = A and A(n + 1) = 2 A(n) - R(n)
+#   digitOf Q A n          R(n) = Q(A(n))
+# Proved:
+# - digits_exist: there is such a Q; Q X is the projection onto the vectors that are orthogonal to NonpositivePart (X - 1/2) (operator_sign.obt);
+# - rest_between: 0 <= A(n) <= 1; rest_commutes: what commutes with A commutes with A(n) and R(n).
+#
+# [WHY] The digits of two commuting operators are one countable set of commuting projections, and such a set can be coded in one operator (ternary_code.obt).
+use "operator_sign.obt";
+use "spectral_parts.obt";
+use "splitting_sequence.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+let |x| := (fabs K x) ;
+Schema doubled_nonneg (a : Scalar) (h : 0 <= a) : 0 <= a + a := (fadd_nonneg K a a h h) ;
+Schema doubled_above_half (a q : Scalar) (h : 0 <= a - half * q) : 0 <= a + a - q :=
+  (fle_eq K 0 0 (a - half * q + (a - half * q)) (a + a - q) (refl 0)
+    (calc a - half * q + (a - half * q) = a + a - (half + half) * q by algebra = a + a - 1 * q by fhalf_and_half K = a + a - q by algebra) (doubled_nonneg K (a - half * q) h)) ;
+Schema doubled_below_half (a q : Scalar) (h : a - half * q <= 0) : 0 <= q - (a + a) :=
+  (fle_eq K 0 0 (- (a - half * q) + (- (a - half * q))) (q - (a + a)) (refl 0)
+    (calc - (a - half * q) + (- (a - half * q)) = (half + half) * q - (a + a) by algebra = 1 * q - (a + a) by fhalf_and_half K = q - (a + a) by algebra)
+    (doubled_nonneg K (- (a - half * q)) (fle_eq K (- 0) 0 (- (a - half * q)) (- (a - half * q)) (calc - 0 = 0 by algebra) (refl (- (a - half * q))) (fle_neg K (a - half * q) 0 h)))) ;
+Schema doubled_from_one (a q : Scalar) (h : 0 <= q - a) : 0 <= q - (a + a - q) :=
+  (fle_eq K 0 0 (q - a + (q - a)) (q - (a + a - q)) (refl 0) (calc q - a + (q - a) = q - (a + a - q) by algebra) (doubled_nonneg K (q - a) h)) ;
+Schema near_middle (a q : Scalar) (h : 0 <= a) (k : 0 <= q - a) : |a - half * q| <= 1 * q := (fabs_le K (a - half * q) (1 * q)
+    (fle_of_sub K (a - half * q) (1 * q) (fle_eq K 0 0 (q - a + half * (a + (q - a))) (1 * q - (a - half * q)) (refl 0) (calc q - a + half * (a + (q - a)) = 1 * q - (a - half * q) by algebra)
+      (fadd_nonneg K (q - a) (half * (a + (q - a))) k (fmul_nonneg K half (a + (q - a)) (fst (fhalf_pos K)) (fadd_nonneg K a (q - a) h k)))))
+    (fle_of_sub K (- (a - half * q)) (1 * q) (fle_eq K 0 0 (a + half * (a + (q - a))) (1 * q - (- (a - half * q))) (refl 0) (calc a + half * (a + (q - a)) = a + (half + half) * q - half * q by algebra = a + 1 * q - half * q by fhalf_and_half K = 1 * q - (- (a - half * q)) by algebra)
+      (fadd_nonneg K a (half * (a + (q - a))) h (fmul_nonneg K half (a + (q - a)) (fst (fhalf_pos K)) (fadd_nonneg K a (q - a) h k)))))) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let one := (fn (x : Vec) => x) ;
+# See the head of the file.
+# Example: X(x1, x2) = (x1/3, x2) on R^2.
+# Counterexample: X = 2.
+abbrevFm IsBetweenZeroAndOne (X : Op) := Both (IsPositive E X) (IsPositive E (fn (x : Vec) => vsub E x (X x))) ;
+# See the head of the file.
+# Example: for the numbers X = 3/4 and R = 1 it is 1/2.
+abbrevTerm twiceLess (X G : Op) : Op := (fn (x : Vec) => vsub E (X x + X x) (G x)) ;
+# See the head of the file.
+# Example: X(x1, x2) = (x1/3, 3 x2/4) on R^2 and R(x1, x2) = (0, x2).
+# Counterexample: the same X and R(x1, x2) = (x1, 0), as 2/3 - 1 < 0.
+abbrevFm IsDigit (X G : Op) :=
+  Both (Both (IsSymmetricProjection E G) (CommutesAlong E X G)) (IsBetweenZeroAndOne E (twiceLess E X G)) ;
+Schema digit_intro (X G : Op) (a : IsSymmetricProjection E G) (b : CommutesAlong E X G) (c : IsBetweenZeroAndOne E (twiceLess E X G)) : IsDigit E X G :=
+  (both (Both (IsSymmetricProjection E G) (CommutesAlong E X G)) (IsBetweenZeroAndOne E (twiceLess E X G)) (both (IsSymmetricProjection E G) (CommutesAlong E X G) a b) c) ;
+Schema identity_projection : IsSymmetricProjection E one := (both (SymmetricOperator E one) (Forall (x : Vec) -> one (one x) = one x) (fst (positive_identity E)) (fn (x : Vec) => refl x)) ;
+Schema symmetric_if_same (S T : Op) (s : SymmetricOperator E S) (e : (Forall (x : Vec) -> S x = T x)) : SymmetricOperator E T :=
+  (fn (x y : Vec) => calc inner (T x) y =_C inner (S x) y by sym e x in Vec =_C inner x (S y) by (s x) y =_C inner x (T y) by e y in Vec) ;
+Schema same_form_value (S T : Op) (x : Vec) (e : S x = T x) : formValue E S x =_R formValue E T x := (eq_map Vec Real (v. fhalf Reals *_R Cross E x v) (S x) (T x) e) ;
+
+Schema sum_replaced (a b c d t : Complex) (h : a =_C c) (k : b =_C d) (l : c +_C d =_C t) : a +_C b =_C t := (calc a +_C b =_C c +_C b by h =_C c +_C d by k =_C t by l) ;
+
+# ---- a symmetric operator on the two parts of a projection ----
+Section (P S T : Op) (sT : SymmetricOperator E T) (h : (Forall (x : Vec) -> P x + S x = x)) (a : (Forall (x : Vec) -> inner (P x) (T (P x)) =_C inner x (T (P x)))) (b : (Forall (x : Vec) -> inner (S x) (T (S x)) =_C inner x (T (S x)))) ;
+Schema parts_put_together (x : Vec) : T (P x) + T (S x) = T x :=
+  (eq_trans Vec (T (P x) + T (S x)) (T (P x + S x)) (T x) (eq_sym Vec (T (P x + S x)) (T (P x) + T (S x)) (symmetric_additive E T sT (P x) (S x))) (eq_map Vec Vec (v. T v) (P x + S x) x (h x))) ;
+Schema products_of_parts (x : Vec) : inner (P x) (T (P x)) +_C inner (S x) (T (S x)) =_C inner x (T x) :=
+  (sum_replaced E (inner (P x) (T (P x))) (inner (S x) (T (S x))) (inner x (T (P x))) (inner x (T (S x))) (inner x (T x)) (a x) (b x)
+    (eq_trans Complex (inner x (T (P x)) +_C inner x (T (S x))) (inner x (T (P x) + T (S x))) (inner x (T x)) (eq_sym Complex (inner x (T (P x) + T (S x))) (inner x (T (P x)) +_C inner x (T (S x))) (ip_add_right E x (T (P x)) (T (S x))))
+      (eq_map Vec Complex (v. inner x v) (T (P x) + T (S x)) (T x) (parts_put_together E P S T sT h a b x)))) ;
+End ;
+Section (G T : Op) (pR : IsSymmetricProjection E G) (sT : SymmetricOperator E T) (c : Commute (vectors E) G T) ;
+Schema product_on_part (x : Vec) : inner (G x) (T (G x)) =_C inner x (T (G x)) :=
+  (eq_trans Complex (inner (G x) (T (G x))) (inner x (G (T (G x)))) (inner x (T (G x))) (((fst pR) x) (T (G x)))
+    (eq_map Vec Complex (v. inner x v) (G (T (G x))) (T (G x)) (eq_trans Vec (G (T (G x))) (T (G (G x))) (T (G x)) (c (G x)) (eq_map Vec Vec (v. T v) (G (G x)) (G x) ((snd pR) x))))) ;
+let P := (fn (x : Vec) => vsub E x (G x)) ;
+Schema other_projection : IsSymmetricProjection E P := (difference_is_projection E G one pR (identity_projection E) (fn (x : Vec) => refl (G x))) ;
+Schema other_part_commutes : Commute (vectors E) P T :=
+  (fn (x : Vec) => calc vsub E (T x) (G (T x)) = vsub E (T x) (T (G x)) by c x = T (vsub E x (G x)) by sym symmetric_sub E T sT x (G x)) ;
+End ;
+Section (G T : Op) (pR : IsSymmetricProjection E G) (sT : SymmetricOperator E T) (c : Commute (vectors E) G T) ;
+let P := (fn (x : Vec) => vsub E x (G x)) ;
+Schema product_on_both_parts (x : Vec) : inner (P x) (T (P x)) +_C inner (G x) (T (G x)) =_C inner x (T x) :=
+  (products_of_parts E P G T sT (fn (x : Vec) => (calc x - G x + G x = x by algebra)) (fn (x : Vec) => product_on_part E P T (other_projection E G T pR sT c) sT (other_part_commutes E G T pR sT c) x) (fn (x : Vec) => product_on_part E G T pR sT c x) x) ;
+Schema value_on_both_parts (x : Vec) : formValue E T x =_R formValue E T (P x) +_R formValue E T (G x) :=
+  (form_value_unique E T sT x (formValue E T (P x) +_R formValue E T (G x))
+    (calc complex (formValue E T (P x) +_R formValue E T (G x))
+      =_C complex (formValue E T (P x)) +_C complex (formValue E T (G x)) by creal_add E (formValue E T (P x)) (formValue E T (G x))
+      =_C inner (P x) (T (P x)) +_C complex (formValue E T (G x)) by form_value_real E T sT (P x)
+      =_C inner (P x) (T (P x)) +_C inner (G x) (T (G x)) by form_value_real E T sT (G x)
+      =_C inner x (T x) by product_on_both_parts E G T pR sT c x)) ;
+Schema positive_from_parts (h : (Forall (x : Vec) -> 0_R <=_R formValue E T (P x))) (k : (Forall (x : Vec) -> 0_R <=_R formValue E T (G x))) : IsPositive E T :=
+  (positive_from_values E T sT (fn (x : Vec) => transport Real (r. 0_R <=_R r) (formValue E T (P x) +_R formValue E T (G x)) (formValue E T x) (eq_sym Real (formValue E T x) (formValue E T (P x) +_R formValue E T (G x)) (value_on_both_parts E G T pR sT c x))
+    (fadd_nonneg Reals (formValue E T (P x)) (formValue E T (G x)) (h x) (k x)))) ;
+End ;
+
+# ---- one digit ----
+# X less one half
+abbrevTerm lessHalf (X : Op) : Op := (fn (x : Vec) => vsub E (X x) (complex (fhalf Reals) \Scaling x)) ;
+Section (X : Op) (b : IsBetweenZeroAndOne E X) ;
+let sX := (fst (fst b)) ;
+let a x := (formValue E X x) ;
+let q x := (sqnorm x) ;
+Schema half_symmetric : SymmetricOperator E (fn (x : Vec) => complex (fhalf Reals) \Scaling x) := (symmetric_real_multiple E (fhalf Reals) one (fst (positive_identity E))) ;
+Schema less_half_symmetric : SymmetricOperator E (lessHalf E X) := (symmetric_minus E X (fn (x : Vec) => complex (fhalf Reals) \Scaling x) sX (half_symmetric E X b)) ;
+Schema less_half_value (x : Vec) : formValue E (lessHalf E X) x =_R a x -_R fhalf Reals *_R q x :=
+  (calc formValue E (lessHalf E X) x =_R a x -_R formValue E (fn (x : Vec) => complex (fhalf Reals) \Scaling x) x by form_value_minus E X (fn (x : Vec) => complex (fhalf Reals) \Scaling x) sX (half_symmetric E X b) x
+    =_R a x -_R fhalf Reals *_R formValue E one x by form_value_multiple E (fhalf Reals) one (fst (positive_identity E)) x
+    =_R a x -_R fhalf Reals *_R q x by form_value_identity E x) ;
+Schema value_of_double (x : Vec) : formValue E (fn (x : Vec) => X x + X x) x =_R a x +_R a x := (form_value_plus E X X sX sX x) ;
+Schema co_operator_value (y : Vec) : 0_R <=_R q y -_R a y :=
+  (transport Real (r. 0_R <=_R r) (formValue E (fn (x : Vec) => vsub E x (X x)) y) (q y -_R a y)
+    (calc formValue E (fn (x : Vec) => vsub E x (X x)) y =_R formValue E one y -_R a y by form_value_minus E one X (fst (positive_identity E)) sX y =_R q y -_R a y by form_value_identity E y)
+    (form_value_nonneg E (fn (x : Vec) => vsub E x (X x)) (snd b) y)) ;
+Section (G : Op) (pR : IsSymmetricProjection E G) (cR : CommutesAlong E X G)
+  (up : (Forall (x : Vec) -> 0_R <=_R formValue E (lessHalf E X) (G x))) (down : (Forall (x : Vec) -> formValue E (lessHalf E X) (vsub E x (G x)) <=_R 0_R)) ;
+let D := (twiceLess E X G) ;
+let D' := (fn (x : Vec) => vsub E x (D x)) ;
+let P := (fn (x : Vec) => vsub E x (G x)) ;
+let two := (fn (x : Vec) => X x + X x) ;
+Schema digit_commutes : Commute (vectors E) G X := (commutes_back E X G (cR X sX (fn (x : Vec) => refl (X (X x))))) ;
+Schema rest_symmetric : SymmetricOperator E D := (symmetric_minus E two G (symmetric_plus E X X sX sX) (fst pR)) ;
+Schema co_rest_symmetric : SymmetricOperator E D' := (symmetric_minus E one D (fst (positive_identity E)) (rest_symmetric E X b G pR cR up down)) ;
+Schema digit_with_rest : Commute (vectors E) G D :=
+  (fn (x : Vec) => calc G (vsub E (X x + X x) (G x)) = vsub E (G (X x + X x)) (G (G x)) by symmetric_sub E G (fst pR) (X x + X x) (G x)
+    = vsub E (G (X x) + G (X x)) (G (G x)) by symmetric_additive E G (fst pR) (X x) (X x) = vsub E (X (G x) + X (G x)) (G (G x)) by eq_map Vec Vec (v. v + v) (G (X x)) (X (G x)) ((digit_commutes E X b G pR cR up down) x)) ;
+Schema digit_with_co_rest : Commute (vectors E) G D' :=
+  (fn (x : Vec) => calc G (vsub E x (D x)) = vsub E (G x) (G (D x)) by symmetric_sub E G (fst pR) x (D x) = vsub E (G x) (D (G x)) by (digit_with_rest E X b G pR cR up down) x) ;
+Schema digit_of_rest_zero (x : Vec) : G (P x) = 0 :=
+  (calc G (vsub E x (G x)) = vsub E (G x) (G (G x)) by symmetric_sub E G (fst pR) x (G x) = 0 by nothing_remains E (G x) (G (G x)) (G x) (refl (G x)) ((snd pR) x)) ;
+# the values of 2 X - R, where R is 0 and where it is 1
+Schema value_where_zero (y : Vec) (e : G y = 0) : formValue E D y =_R a y +_R a y :=
+  (eq_trans Real (formValue E D y) (formValue E two y) (a y +_R a y) (same_form_value E D two y (none_taken E (X y + X y) (G y) e)) (value_of_double E X b y)) ;
+Schema value_where_one (y : Vec) (e : G y = y) : formValue E D y =_R a y +_R a y -_R q y :=
+  (eq_trans Real (formValue E D y) (formValue E (fn (x : Vec) => vsub E (two x) (one x)) y) (a y +_R a y -_R q y) (same_form_value E D (fn (x : Vec) => vsub E (two x) (one x)) y (eq_map Vec Vec (v. vsub E (X y + X y) v) (G y) y e))
+    (calc formValue E (fn (x : Vec) => vsub E (two x) (one x)) y =_R formValue E two y -_R formValue E one y by form_value_minus E two one (symmetric_plus E X X sX sX) (fst (positive_identity E)) y
+      =_R a y +_R a y -_R formValue E one y by value_of_double E X b y =_R a y +_R a y -_R q y by form_value_identity E y)) ;
+Schema co_value (y : Vec) : formValue E D' y =_R q y -_R formValue E D y :=
+  (calc formValue E D' y =_R formValue E one y -_R formValue E D y by form_value_minus E one D (fst (positive_identity E)) (rest_symmetric E X b G pR cR up down) y
+    =_R q y -_R formValue E D y by form_value_identity E y) ;
+Schema rest_positive : IsPositive E D :=
+  (positive_from_parts E G D pR (rest_symmetric E X b G pR cR up down) (digit_with_rest E X b G pR cR up down)
+    (fn (x : Vec) => transport Real (r. 0_R <=_R r) (a (P x) +_R a (P x)) (formValue E D (P x)) (eq_sym Real (formValue E D (P x)) (a (P x) +_R a (P x)) (value_where_zero E X b G pR cR up down (P x) (digit_of_rest_zero E X b G pR cR up down x))) (doubled_nonneg Reals (a (P x)) (form_value_nonneg E X (fst b) (P x))))
+    (fn (x : Vec) => transport Real (r. 0_R <=_R r) (a (G x) +_R a (G x) -_R q (G x)) (formValue E D (G x)) (eq_sym Real (formValue E D (G x)) (a (G x) +_R a (G x) -_R q (G x)) (value_where_one E X b G pR cR up down (G x) ((snd pR) x)))
+      (doubled_above_half Reals (a (G x)) (q (G x)) (transport Real (r. 0_R <=_R r) (formValue E (lessHalf E X) (G x)) (a (G x) -_R fhalf Reals *_R q (G x)) (less_half_value E X b (G x)) (up x))))) ;
+Schema co_rest_positive : IsPositive E D' :=
+  (positive_from_parts E G D' pR (co_rest_symmetric E X b G pR cR up down) (digit_with_co_rest E X b G pR cR up down)
+    (fn (x : Vec) => transport Real (r. 0_R <=_R r) (q (P x) -_R (a (P x) +_R a (P x))) (formValue E D' (P x))
+      (eq_sym Real (formValue E D' (P x)) (q (P x) -_R (a (P x) +_R a (P x))) (calc formValue E D' (P x) =_R q (P x) -_R formValue E D (P x) by co_value E X b G pR cR up down (P x) =_R q (P x) -_R (a (P x) +_R a (P x)) by value_where_zero E X b G pR cR up down (P x) (digit_of_rest_zero E X b G pR cR up down x)))
+      (doubled_below_half Reals (a (P x)) (q (P x)) (transport Real (r. r <=_R 0_R) (formValue E (lessHalf E X) (P x)) (a (P x) -_R fhalf Reals *_R q (P x)) (less_half_value E X b (P x)) (down x))))
+    (fn (x : Vec) => transport Real (r. 0_R <=_R r) (q (G x) -_R (a (G x) +_R a (G x) -_R q (G x))) (formValue E D' (G x))
+      (eq_sym Real (formValue E D' (G x)) (q (G x) -_R (a (G x) +_R a (G x) -_R q (G x))) (calc formValue E D' (G x) =_R q (G x) -_R formValue E D (G x) by co_value E X b G pR cR up down (G x) =_R q (G x) -_R (a (G x) +_R a (G x) -_R q (G x)) by value_where_one E X b G pR cR up down (G x) ((snd pR) x)))
+      (doubled_from_one Reals (a (G x)) (q (G x)) (co_operator_value E X b (G x))))) ;
+Schema digit_from_signs : IsDigit E X G := (digit_intro E X G pR cR (both (IsPositive E D) (IsPositive E D') (rest_positive E X b G pR cR up down) (co_rest_positive E X b G pR cR up down))) ;
+End ;
+End ;
+
+# ---- the digit from the vectors where X - 1/2 is negative ----
+Section (X : Op) (b : IsBetweenZeroAndOne E X) ;
+let sX := (fst (fst b)) ;
+let H := (lessHalf E X) ;
+let M := (NonpositivePart E H) ;
+Schema less_half_bounded : IsBoundedSymmetric E H :=
+  (both (SymmetricOperator E H) (Exists (c : Real) * Both (0_R <=_R c) (FormWithin E H c)) (less_half_symmetric E X b)
+    (exists_intro (c. Both (0_R <=_R c) (FormWithin E H c)) 1_R (both (0_R <=_R 1_R) (FormWithin E H 1_R) (fst (fzero_lt_one Reals))
+      (fn (x : Vec) => transport Real (r. fabs Reals r <=_R 1_R *_R sqnorm x) (formValue E X x -_R fhalf Reals *_R sqnorm x) (formValue E H x) (eq_sym Real (formValue E H x) (formValue E X x -_R fhalf Reals *_R sqnorm x) (less_half_value E X b x))
+        (near_middle Reals (formValue E X x) (sqnorm x) (form_value_nonneg E X (fst b) x) (co_operator_value E X b x)))))) ;
+Schema commutes_with_less_half (S : Op) (s : SymmetricOperator E S) (c : Commute (vectors E) S X) : Commute (vectors E) S H :=
+  (fn (x : Vec) => eq_trans Vec (S (H x)) (vsub E (S (X x)) (S (complex (fhalf Reals) \Scaling x))) (H (S x)) (symmetric_sub E S s (X x) (complex (fhalf Reals) \Scaling x))
+    (eq_map2 Vec Vec Vec (u. v. vsub E u v) (S (X x)) (X (S x)) (S (complex (fhalf Reals) \Scaling x)) (complex (fhalf Reals) \Scaling (S x)) (c x) (symmetric_multiples E S s (complex (fhalf Reals)) x))) ;
+Section (W : Op) (w : IsOperatorModulus E H W) (P : Op) (g : GivesParts E M P) ;
+let G := (fn (x : Vec) => vsub E x (P x)) ;
+let sub := (part_subspace E H (less_half_bounded E X b) W w) ;
+Schema onto_part_projection : IsSymmetricProjection E P :=
+  (both (SymmetricOperator E P) (Forall (x : Vec) -> P (P x) = P x) (parts_operator_symmetric E M P g) (fst (snd (snd (snd (parts_give_projection E M sub P g)))))) ;
+Schema digit_is_projection : IsSymmetricProjection E G := (difference_is_projection E P one (onto_part_projection E X b W w P g) (identity_projection E) (fn (x : Vec) => refl (P x))) ;
+Schema digit_commutes_along : CommutesAlong E X G :=
+  (fn (S : Op) (s : SymmetricOperator E S) (c : Commute (vectors E) S X) (x : Vec) => eq_trans Vec (S (vsub E x (P x))) (vsub E (S x) (S (P x))) (vsub E (S x) (P (S x))) (symmetric_sub E S s x (P x))
+    (eq_map Vec Vec (v. vsub E (S x) v) (S (P x)) (P (S x)) ((projection_commutes E M sub P g S s (fn (x : Vec) (m : M x) => part_invariant E H S s (commutes_with_less_half E X b S s c) x m)) x))) ;
+Schema digit_up (x : Vec) : 0_R <=_R formValue E H (G x) := (part_perp_value_above E H (less_half_symmetric E X b) W w (G x) (snd (g x))) ;
+Schema digit_down (x : Vec) : formValue E H (vsub E x (G x)) <=_R 0_R :=
+  (transport Vec (v. formValue E H v <=_R 0_R) (P x) (vsub E x (G x)) (calc P x = x - (x - P x) by algebra) (part_value_below E H (less_half_symmetric E X b) (P x) (fst (g x)))) ;
+Schema digit_from_part : IsDigit E X G := (digit_from_signs E X b G (digit_is_projection E X b W w P g) (digit_commutes_along E X b W w P g) (fn (x : Vec) => digit_up E X b W w P g x) (fn (x : Vec) => digit_down E X b W w P g x)) ;
+End ;
+End ;
+# See the head of the file.
+# Example: for E = R, Q X = 1 for the numbers X > 1/2 and Q X = 0 for X <= 1/2.
+# Counterexample: Q X = 1 for all X, as 2 X - 1 < 0 for X = 1/4.
+abbrevFm GivesDigits (Q : (Pi (X : Op) -> Op)) := (Forall (X : Op) (b : IsBetweenZeroAndOne E X) -> IsDigit E X (Q X)) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (ux : UniqueChoice (el (vectors E)) (el (vectors E))) (uc : UniqueChoice (Sigma (X : Operator E) * (el (vectors E))) (el (vectors E))) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+# v is the part of x for X - 1/2, if 0 <= X <= 1; and 0 for the other X
+let Part X x v := (Or (Both (IsBetweenZeroAndOne E X) (PartIn E (NonpositivePart E (lessHalf E X)) x v)) (Both (Not (IsBetweenZeroAndOne E X)) (v = 0))) ;
+Schema part_value_exists (X : Op) (x : Vec) : (Exists (v : Vec) * Both (Part X x v) (Forall (z : Vec) (h : Part X x z) -> z = v)) :=
+  (or_elim (IsBetweenZeroAndOne E X) (Not (IsBetweenZeroAndOne E X)) (Exists (v : Vec) * Both (Part X x v) (Forall (z : Vec) (h : Part X x z) -> z = v))
+    (b. exists_elim (W. w. exists_elim (v. h. exists_intro (v. Both (Part X x v) (Forall (z : Vec) (h : Part X x z) -> z = v)) v
+        (both (Part X x v) (Forall (z : Vec) (h : Part X x z) -> z = v) (or_left (Both (IsBetweenZeroAndOne E X) (PartIn E (NonpositivePart E (lessHalf E X)) x v)) (Both (Not (IsBetweenZeroAndOne E X)) (v = 0)) (both (IsBetweenZeroAndOne E X) (PartIn E (NonpositivePart E (lessHalf E X)) x v) b (fst h)))
+          (fn (z : Vec) (k : Part X x z) => or_elim (Both (IsBetweenZeroAndOne E X) (PartIn E (NonpositivePart E (lessHalf E X)) x z)) (Both (Not (IsBetweenZeroAndOne E X)) (z = 0)) (z = v) (k. (snd h) z (snd k)) (k. false_elim (z = v) ((fst k) b)) k)))
+        (orthogonal_decomposition em E hs (NonpositivePart E (lessHalf E X)) (part_closed E (lessHalf E X) (less_half_bounded E X b) W w) (part_subspace E (lessHalf E X) (less_half_bounded E X b) W w) x))
+      (operator_modulus_exists em E ux hs (lessHalf E X) (less_half_bounded E X b)))
+    (n. exists_intro (v. Both (Part X x v) (Forall (z : Vec) (h : Part X x z) -> z = v)) 0
+      (both (Part X x 0) (Forall (z : Vec) (h : Part X x z) -> z = 0) (or_right (Both (IsBetweenZeroAndOne E X) (PartIn E (NonpositivePart E (lessHalf E X)) x 0)) (Both (Not (IsBetweenZeroAndOne E X)) (0 = 0)) (both (Not (IsBetweenZeroAndOne E X)) (0 = 0) n (refl 0)))
+        (fn (z : Vec) (k : Part X x z) => or_elim (Both (IsBetweenZeroAndOne E X) (PartIn E (NonpositivePart E (lessHalf E X)) x z)) (Both (Not (IsBetweenZeroAndOne E X)) (z = 0)) (z = 0) (k. false_elim (z = 0) (n (fst k))) (k. snd k) k)))
+    (em (IsBetweenZeroAndOne E X))) ;
+Schema part_of_good (X : Op) (b : IsBetweenZeroAndOne E X) (x v : Vec) (h : Part X x v) : PartIn E (NonpositivePart E (lessHalf E X)) x v :=
+  (or_elim (Both (IsBetweenZeroAndOne E X) (PartIn E (NonpositivePart E (lessHalf E X)) x v)) (Both (Not (IsBetweenZeroAndOne E X)) (v = 0)) (PartIn E (NonpositivePart E (lessHalf E X)) x v) (k. snd k) (k. false_elim (PartIn E (NonpositivePart E (lessHalf E X)) x v) ((fst k) b)) h) ;
+# See the head of the file.
+Schema digits_exist : (Exists (Q : (Pi (X : Op) -> Op)) * GivesDigits E Q) :=
+  (exists_elim (f. h. exists_intro (Q. GivesDigits E Q) (fn (X : Op) (x : Vec) => vsub E x (f (pair (z. Vec) X x)))
+      (fn (X : Op) (b : IsBetweenZeroAndOne E X) => exists_elim (W. w. digit_from_part E X b W w (fn (x : Vec) => f (pair (z. Vec) X x)) (fn (x : Vec) => part_of_good em E hs ux uc X b x (f (pair (z. Vec) X x)) (h (pair (z. Vec) X x)))) (operator_modulus_exists em E ux hs (lessHalf E X) (less_half_bounded E X b))))
+    (uc (fn (t : (Sigma (X : Op) * Vec)) (v : Vec) => Part (fst t) (snd t) v) (fn (t : (Sigma (X : Op) * Vec)) => part_value_exists em E hs ux uc (fst t) (snd t)))) ;
+End ;

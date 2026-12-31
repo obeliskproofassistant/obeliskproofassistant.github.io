@@ -1,0 +1,129 @@
+# texts/functional_analysis/generated_core.obt
+# A common domain for the generators of two unitary groups with the Weyl relation, from a set of vectors that both groups and both derivatives keep in its span.
+#
+# How to read the names (IsCanonicalDomain: weyl_corollary.obt; slopesOf: common_domain.obt):
+#   generatedSpace Gen      the span of the vectors with Gen v, with the vector 0
+#   HasSpanSlopes U Gen     each generating vector has a slope for U in the span
+#   KeepsSpan U Gen         each U(t) takes the generating vectors into the span
+# Proved:
+# - span_has_slopes, span_is_kept: then the same is true for each vector of the span;
+# - generated_canonical_domain: if the span is dense and U and V have these properties, it is a domain as in Corollary 2.96 of the notes.
+#
+# [WHY] weyl_corollary.obt proves that some domain exists. Here the domain is given, for example by smooth functions of compact support.
+use "weyl_corollary.obt" ;
+
+Section (E : InnerProductSpace) (Gen : (Pi (v : el (vectors E)) -> prop)) ;
+open inner_signs E ;
+let Gens N := (Forall (v : Vec) (h : Gen v) -> N v) ;
+# Example: in C^2 with Gen v for v = (1, 0): the vectors (z, 0).
+# Counterexample: for the same Gen the vector (0, 1) is not in the span.
+abbrevTerm generatedSpace : (Pi (v : Vec) -> prop) := (fn (v : Vec) => (Forall (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0)
+  (g : Gens N) -> N v)) ;
+let S := (generatedSpace E Gen) ;
+Schema generator_in_span (v : Vec) (h : Gen v) : S v := (fn (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0) (g : Gens N) => g v h) ;
+Schema span_has_zero : S 0 := (fn (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0) (g : Gens N) => z) ;
+Schema span_has_sum (x y : Vec) (p : S x) (q : S y) : S (x + y) :=
+  (fn (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0) (g : Gens N) => (fst l) x y (p N l z g) (q N l z g)) ;
+Schema span_has_multiple (c : Complex) (x : Vec) (p : S x) : S (c \Scaling x) :=
+  (fn (N : (Pi (v : Vec) -> prop)) (l : IsLinearDomain E (x. N x)) (z : N 0) (g : Gens N) => (snd l) c x (p N l z g)) ;
+Schema span_is_linear : IsLinearDomain E (x. S x) :=
+  (both
+    (fn (x y : Vec) (a : S x) (b : S y) => span_has_sum a b) (fn (c : Complex) (x : Vec) (a : S x) => span_has_multiple a)) ;
+Schema span_has_opposite (x : Vec) (p : S x) : S (- x) :=
+  (transport (v. S v) (opposite_multiple_value x) (span_has_multiple p)) ;
+Schema span_kept_by_linear (T : Operator E) (l : IsLinearOperator E T) (g : (Forall (v : Vec) (h : Gen v) -> S (T v))) (v : Vec) (p : S v) : S (T v) :=
+  (p (fn (v : Vec) => S (T v))
+    (both
+      (fn (x y : Vec) (a : S (T x)) (b : S (T y)) => transport (z. S z) (eq_sym ((fst l) x y))
+        (span_has_sum a b))
+      (fn (c : Complex) (x : Vec) (a : S (T x)) => transport (z. S z)
+        (eq_sym ((snd l) c x)) (span_has_multiple c a)))
+    (transport (z. S z) (eq_sym (group_hom_zero (vectors E) (v. w. (fst l) v w))) span_has_zero) g) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (Gen : (Pi (v : el (vectors E)) -> prop)) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let S := (generatedSpace E Gen) ;
+let Fam := (Pi (t : Real) -> Operator E) ;
+# Example: U(t) f = f(x + t) on L^2(R) and Gen v if v is the class of a smooth function of compact support.
+# Counterexample: the same U and Gen v for one function v ≠ 0, as its derivative is no multiple of it.
+abbrevFm HasSpanSlopes (U : Fam) := (Forall (v : Vec) (h : Gen v) -> (Exists (y : Vec) * Both (S y) (HasSlope0 Reals N U v y))) ;
+# Example: the example of HasSpanSlopes.
+# Counterexample: the same U and Gen v if v is the class of a smooth function that is 0 outside of [0, 1], as U(t) moves this interval.
+abbrevFm KeepsSpan (U : Fam) := (Forall (t : Real) (v : Vec) (h : Gen v) -> S ((U t) v)) ;
+Section (U : Fam) (gU : IsUnitaryFlow E n nq U) ;
+Schema span_is_kept (k : KeepsSpan E n nq Gen U) (t : Real) (v : Vec) (p : S v) : S ((U t) v) :=
+  (span_kept_by_linear ((fst gU) t) (fn (v : Vec) (h : Gen v) => k t v h) p) ;
+let HasS x := (Exists (y : Vec) * Both (S y) (HasSlope0 Reals N U x y)) ;
+Schema slope_in_span (x y : Vec) (p : S y) (s : HasSlope0 Reals N U x y) : HasS x :=
+  (exists_intro y (both p s)) ;
+Schema slopes_in_span_added (x y x' y' : Vec) (p : S y) (p' : S y') (a : HasSlope0 Reals N U x y) (b : HasSlope0 Reals N U x' y') : HasS (x + x') :=
+  (slope_in_span gU (span_has_sum p p') (slope_of_sum E n nq U gU x y x' y' a b)) ;
+Schema slope_in_span_scaled (c : Complex) (x y : Vec) (p : S y) (a : HasSlope0 Reals N U x y) : HasS (c \Scaling x) :=
+  (slope_in_span gU (span_has_multiple p) (slope_times_complex E n nq U gU c x y a)) ;
+Schema span_slopes_added (x x' : Vec) (a : HasS x) (b : HasS x') : HasS (x + x') :=
+  (exists_elim (y. h. exists_elim (y'. k. slopes_in_span_added gU (fst h) (fst k) (snd h) (snd k)) b) a) ;
+Schema span_slopes_scaled (c : Complex) (x : Vec) (a : HasS x) : HasS (c \Scaling x) :=
+  (exists_elim (y. h. slope_in_span_scaled gU (fst h) (snd h)) a) ;
+Schema span_slopes_linear : IsLinearDomain E (x. HasS x) :=
+  (both
+    (fn (x x' : Vec) (a : HasS x) (b : HasS x') => span_slopes_added gU a b)
+    (fn (c : Complex) (x : Vec) (a : HasS x) => span_slopes_scaled gU a)) ;
+Schema slope_of_none (x : Vec) (a : HasS x) : HasS 0 :=
+  (transport (v. HasS v) (group_hom_zero C (r. s. scale_sum_of_scalars r s x))
+    ((snd (span_slopes_linear Gen gU)) 0_C x a)) ;
+Schema span_has_slopes (k : HasSpanSlopes E n nq Gen U) (v0 : Vec) (h0 : Gen v0) (v : Vec) (p : S v) : HasS v :=
+  (p (fn (x : Vec) => HasS x) (span_slopes_linear gU) (slope_of_none gU (k v0 h0)) k) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n)
+  (i : rel (cf_ring (field_of E))) (u : IsImaginaryNumber E i) ;
+open inner_signs E ;
+Section (one : complex 1_R =_C rone (cf_ring (field_of E))) (cc : CountableChoice (Path Reals (normedFrom E n nq))) (us : UniqueChoice Real Vec)
+  (uc : UniqueChoice (Sigma (t : Real) * el (vectors E)) (el (vectors E))) (Co Si : (Pi (r : Real) -> Real)) (cs : IsCosineSine Reals Co Si)
+  (U V : (Pi (t : Real) -> Operator E)) (gU : IsUnitaryFlow E n nq U) (gV : IsUnitaryFlow E n nq V)
+  (w : HasWeylRelation Reals (normedFrom E n nq) (fn (x : Vec) => i \Scaling x) Co Si U V)
+  (Gen : (Pi (v : Vec) -> prop)) (v0 : Vec) (h0 : Gen v0) (dn : MeetsEachBall Reals (normedFrom E n nq) (fn (x : Vec) => (generatedSpace E Gen) x))
+  (sU : HasSpanSlopes E n nq Gen U) (kU : KeepsSpan E n nq Gen U) (sV : HasSpanSlopes E n nq Gen V) (kV : KeepsSpan E n nq Gen V) ;
+let N := (normedFrom E n nq) ;
+let S := (generatedSpace E Gen) ;
+let P := (generatorGraph E n nq U gU i u one) ;
+let Q := (generatorGraph E n nq V gV i u one) ;
+let SU := (slopesOf E n nq U) ;
+let SV := (slopesOf E n nq V) ;
+Schema generated_part_kept (T : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq T) (k : KeepsSpan E n nq Gen T) : IsKeptPart E n nq T (x. S x) :=
+  (both
+    span_is_linear
+    (both
+      (fn (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : S x) => span_is_kept g k a) dn)) ;
+Schema generated_essential (T : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq T) (k : KeepsSpan E n nq Gen T) (s : HasSpanSlopes E n nq Gen T)
+  (uv : UniqueChoice Vec Vec) : IsEssentiallySelfAdjoint E (restrictedGraph E (generatorGraph E n nq T g i u one) (x. S x)) :=
+  (kept_part_essential (generated_part_kept em h u one cc us uc cs gU gV w h0 dn sU kU sV kV g k)
+    (fn (x : Vec) (a : S x) => exists_elim (y. b. exists_intro y (snd b)) (span_has_slopes g s h0 a))
+    (fn (x : Vec) (a : S x) => a) em h cc us uv) ;
+Schema twisted_from_slopes (D : (Pi (x : Vec) -> prop)) (a1 : (Forall (x : Vec) (a : D x) -> (Exists (y : Vec) * Both (D y) (SU x y))))
+  (a2 : (Forall (x : Vec) (a : D x) -> (Exists (y : Vec) * Both (D y) (SV x y)))) : HasTwistedValues E i SU SV (x. D x) :=
+  (fn (x : Vec) (a : D x) => exists_elim (y. b. exists_elim (z. c. exists_elim
+    (r. d. twisted_values_intro (fst b) (fst c) (snd b) (snd c)
+      (canonical_slope em h u one cc us uc cs gU gV w (snd b) (snd c) (snd d)) (snd d))
+    (a2 y (fst b))) (a2 x a)) (a1 x a)) ;
+Schema generated_twisted : HasTwistedValues E i SU SV (x. S x) :=
+  (twisted_from_slopes em h u one cc us uc cs gU gV w h0 dn sU kU sV kV (fn (x : Vec) (a : S x) => span_has_slopes gU sU h0 a)
+    (fn (x : Vec) (a : S x) => span_has_slopes gV sV h0 a)) ;
+Schema generated_canonical : IsCanonicalOn E i P Q (x. S x) :=
+  (canonical_from_twisted u (fn (x y : Vec) (a : SU x y) => slope_times_imaginary gU u one a)
+    (fn (x y : Vec) (a : SV x y) => slope_times_imaginary gV u one a) (fn (x y : Vec) (a : SU x y) => pair_from_slope a)
+      (fn (x y : Vec) (a : SV x y) => pair_from_slope a) span_is_linear (generated_twisted em h u one cc us uc cs gU gV w h0 dn sU kU sV kV)) ;
+let First := (IsEssentiallySelfAdjoint E (restrictedGraph E P (x. S x))) ;
+let Second := (IsEssentiallySelfAdjoint E (restrictedGraph E Q (x. S x))) ;
+# See the head of the file.
+Schema generated_canonical_domain (uv : UniqueChoice Vec Vec) : IsCanonicalDomain E n nq i P Q (generatedSpace E Gen) :=
+  (both
+    (both span_is_linear dn)
+    (both
+      (both (generated_essential em h cc us uc cs gU gV w h0 dn sU kU sV kV kU sU uv)
+        (generated_essential em h cc us uc cs gU gV w h0 dn sU kU sV kV kV sV uv)) (generated_canonical em h cc us uc cs w h0 dn sU kU sV kV))) ;
+End ;
+End ;

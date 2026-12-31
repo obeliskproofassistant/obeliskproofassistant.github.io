@@ -1,0 +1,52 @@
+# texts/schroedinger/spectrum_in_time.obt
+# Let A >= 0 be a self-adjoint operator, S(t) = e^(-tA), and E0 >= 0 a number in the spectrum of A. Then e^(-t E0) is in the spectrum of S(t).
+# One half of the spectral mapping theorem for a semigroup, without functions of an operator; for the bottom of the spectrum in chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+#   resolvent_bound     k |x| <= |s x - T x| with some k > 0, if s is in the resolvent set of T
+#   spectrum_in_time    the statement
+#
+# Proof: k |x| <= |d x - S(t) x| for d = e^(-t E0) would give k |x| <= t |E0 x - A x| (eigenvector_in_time.obt), so E0 would be in the resolvent set of A.
+use "eigenvector_in_time.obt";
+use "operator_orbit_spectrum.obt";
+use "../functional_analysis/bounded_below_semigroup.obt";
+use "spectrum_near.obt";
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema time_share (k t x y : Scalar) (t0 : 0 <= t) (y0 : 0 <= y) (l : k * x <= t * y) : (inv (1 + t) * k) * x <= y :=
+  (divided_bound K k (1 + t) x y (flt_le_trans K 0 1 (1 + t) (fzero_lt_one K) (fle_add_nonneg K 1 t t0))
+    (fle_trans K (k * x) (t * y) ((1 + t) * y) l (fmul_le_right K t (1 + t) y y0 (fle_eq K (0 + t) t (1 + t) (1 + t) (calc 0 + t = t by algebra) (refl (1 + t)) (fle_add K 0 1 t (fst (fzero_lt_one K))))))) ;
+Schema shared_bound_positive (k t : Scalar) (k0 : 0 < k) (t0 : 0 <= t) : 0 < inv (1 + t) * k := (fmul_pos K (inv (1 + t)) k (finv_pos K (1 + t) (flt_le_trans K 0 1 (1 + t) (fzero_lt_one K) (fle_add_nonneg K 1 t t0))) k0) ;
+End ;
+Section (G : AbelianGroup) ;
+open group_signs G ;
+Schema group_back (w a : el G) : w - a - (-a) = w := (calc w - a - (-a) = w by algebra) ;
+Schema difference_left (a w : el G) : a - w - a = -w := (calc a - w - a = -w by algebra) ;
+End ;
+Section (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : NormOf E n) ;
+open normed_signs (RealField E) ;
+let N := (normedFrom E n nq) ;
+let V := (Vector E) ;
+Schema resolvent_bound (T : Operator E) (s : (rel (cf_ring (field_of E)))) (r : InResolventOf E T s) : (Exists (k : Scalar) * Both (0 < k) (Forall (x : V) -> k * n x <= n ((shiftOf E T s) x))) :=
+  (lower_norm_bound E n nq (shiftOf E T s) (exists_elim (d. r1. (exists_elim (J. i. (exists_intro (m. HasLowerBound E (shiftOf E T s) m) (finv (RealField E) (d + 1)) (inverse_lower_bound E (shiftOf E T s) d J i))) r1)) r)) ;
+Section (G : Relation E) (E0 : (rel (ring (RealField E)))) (e0 : (fle (RealField E) (rzero (ring (RealField E))) E0)) (d : (Pi (t : (rel (ring (RealField E)))) -> (rel (ring (RealField E))))) (i : IsDecay (RealField E) E0 d) (S : (Pi (t : (rel (ring (RealField E)))) -> Operator E)) (g : IsSymmetricSemigroup E n nq G S) (complete : SupremumLaw (RealField E)) (em : ExcludedMiddle) (t : (rel (ring (RealField E)))) (t0 : (fle (RealField E) (rzero (ring (RealField E))) t)) ;
+let Miss x w := (E0 \Scaling_N x -_N w) ;
+Schema miss_near (x w : V) : IsNear (RealField E) N (n w) (Miss x w) (E0 \Scaling_N x) :=
+  (fle_of_eq (RealField E) (|(Miss x w) -_N E0 \Scaling_N x|_N) (|w|_N) (eq_trans Scalar (|(Miss x w) -_N E0 \Scaling_N x|_N) (| -_N w|_N) (|w|_N) (eq_map V Scalar (z. |z|_N) ((Miss x w) -_N E0 \Scaling_N x) (-_N w) (difference_left (vectors E) (E0 \Scaling_N x) w)) (norm_neg (RealField E) N w))) ;
+Schema each_linear : FamilyLinear (RealField E) N S := (fst (fst g)) ;
+Schema each_product : IsSemigroup (RealField E) N S := (fst (snd (fst g))) ;
+Schema each_contracts : IsContraction (RealField E) N S := (fst (snd (snd (fst g)))) ;
+Schema graph_slope (x z : V) (a : G x z) : HasSlope0 (RealField E) N S x z := ((fst (snd (snd (snd (snd (fst g)))))) x z a) ;
+Schema value_in_time (x w : V) (a : (ShiftedGraph E G (creal E E0)) x w) : IsNear (RealField E) N (t * n w) ((S t) x) (d t \Scaling_N x) :=
+  (eigenvector_in_time (RealField E) N E0 e0 d i S (each_linear E n nq G E0 e0 d i S g complete em t t0) (each_product E n nq G E0 e0 d i S g complete em t t0) (each_contracts E n nq G E0 e0 d i S g complete em t t0) x (Miss x w) (n w) (norm_nonneg (RealField E) N w) (miss_near E n nq G E0 e0 d i S g complete em t t0 x w) (graph_slope E n nq G E0 e0 d i S g complete em t t0 x (Miss x w) a) em complete t t0) ;
+Section (k : (rel (ring (RealField E)))) (k0 : (flt (RealField E) (rzero (ring (RealField E))) k)) (b : (Forall (x : (Vector E)) -> (fle (RealField E) (rmul (ring (RealField E)) k (n x)) (n ((shiftOf E (S t) (creal E (d t))) x))))) ;
+let k' := (inv (1 + t) * k) ;
+Schema value_is_large (x w : V) (a : (ShiftedGraph E G (creal E E0)) x w) : k' * n x <= n w :=
+  (time_share (RealField E) k t (n x) (n w) t0 (norm_nonneg (RealField E) N w) (fle_trans (RealField E) (k * n x) (n ((shiftOf E (S t) (creal E (d t))) x)) (t * n w) (b x) (near_flip (RealField E) N (t * n w) ((S t) x) (d t \Scaling_N x) (value_in_time E n nq G E0 e0 d i S g complete em t t0 x w a)))) ;
+Schema values_all_large : ValuesLarge E (ShiftedGraph E G (creal E E0)) (k' * k') :=
+  (both (0 < k' * k') (Forall (x w : V) (a : (ShiftedGraph E G (creal E E0)) x w) -> (k' * k') * nsq E x <= nsq E w) (fmul_pos (RealField E) k' k' (shared_bound_positive (RealField E) k t k0 t0) (shared_bound_positive (RealField E) k t k0 t0))
+    (fn (x w : V) (a : (ShiftedGraph E G (creal E E0)) x w) => (square_bound_from_norm (RealField E) k' (n x) (n w) (nsq E x) (nsq E w) (fst (shared_bound_positive (RealField E) k t k0 t0)) (norm_nonneg (RealField E) N x) (fst (nq x)) (fst (nq w)) (value_is_large E n nq G E0 e0 d i S g complete em t t0 k k0 b x w a)))) ;
+End ;
+Schema spectrum_in_time (h : HilbertSpace E) (uc : UniqueChoice (Vector E) (Vector E)) (sG : SelfAdjointGraph E G) (z : InGraphSpectrum E G (creal E E0)) : InSpectrumOf E (S t) (creal E (d t)) :=
+  (fn (r : InResolventOf E (S t) (creal E (d t))) => (z (exists_elim (k. o. (selfadjoint_large_resolvent em E h uc G sG (creal E E0) ((inv (1 + t) * k) * (inv (1 + t) * k)) (values_all_large E n nq G E0 e0 d i S g complete em t t0 k (fst o) (snd o)))) (resolvent_bound E n nq (S t) (creal E (d t)) r)))) ;
+End ;
+End ;

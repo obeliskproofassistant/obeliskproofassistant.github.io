@@ -1,0 +1,175 @@
+# texts/functional_analysis/test_function_sequences.obt
+# Convergent sequences of test functions, and distributions as the functionals that keep the limit 0 of sequences.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Propositions 3.38 and 3.40 (iv), for real functions of one variable.
+#
+# How to read the names (V, m, ev, p as in distributions.obt; the sets S 0, S 1, ... grow, and are numbered by the natural numbers):
+#   IsNullSequence u      u tends to 0 in the topology of the test functions
+#   KeepsNullSequences L  L (u n) tends to 0 for each such u
+# Proved:
+# - null_sequence_part: if u tends to 0, then all u n are 0 outside of one set S j, and u tends to 0 for the seminorms p; null_sequence_from_part is the converse (3.38);
+# - distribution_from_sequences: a linear functional that keeps null sequences is a distribution; distribution_keeps_sequences is the converse (3.40).
+#
+# Premises: excluded middle, the supremum law, countable choice and unique choice.
+use "convergent_in_a_part.obt" ;
+use "distributions.obt" ;
+use "metrizable_space.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> Derivatives K)) ;
+open normed_signs K ;
+# Example: for c = (1, 0) it is x -> x'(0).
+abbrevTerm valueAt : (Pi (c : OrderAndTime K) -> SizeOn K V m) := (fn (c : OrderAndTime K) (x : el V) => ((ev x) (fst c)) (snd c)) ;
+End ;
+
+Section (K : OrderedField) (S : (Pi (n : Nat) -> Sets (rel (ring K)))) ;
+open normed_signs K ;
+# Example: for S n = [-n, n]: the pairs (k, t) with |t| > n.
+abbrevTerm outsideOf : (Pi (n : Nat) -> Sets (OrderAndTime K)) := (fn (n : Nat) (c : OrderAndTime K) => Not ((S n) (snd c))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m)) (lin : IsLinearEvaluation K V m ev)
+  (sz : IsWeightedSize K V m ev (evenWeight K) p) (S : (Pi (n : Nat) -> Sets (rel (ring K))))
+  (inc : (Forall (n i : Nat) (t : rel (ring K)) (s : (S n) t) -> (S (nadd n i)) t)) (ts : IsTestSpace K V m ev Nat S) ;
+open normed_signs K ;
+open groups_signs ;
+# Example: u n = x/(n + 1) for a test function x.
+# Counterexample: u n t = x(t - n)/(n + 1), as no compact set contains all these supports.
+abbrevFm IsNullSequence (u : (Pi (n : Nat) -> el V)) := (NetTendsTo Nat afterOrder (el V)
+  (familyOpens K V m (FineSize K V m Nat p Nat (testPart K V m ev Nat S)) (fineFamily K V m Nat p Nat (testPart K V m ev Nat S))) u 0_V) ;
+# Example: L x = x(0).
+# Counterexample: on the space of all functions with compact support, a linear functional that is not continuous.
+abbrevFm KeepsNullSequences (L : SizeOn K V m) := (Forall (u : (Pi (n : Nat) -> el V)) (h : IsNullSequence em K complete V m vl ev p lin sz S inc ts u)
+  (e : Scalar) (e0 : 0 < e) -> AfterSome Nat afterOrder (fn (n : Nat) => |L (u n)| < e)) ;
+Schema zero_part_test (n : Nat) (x : el V) (a : ((zeroPart K V m (OrderAndTime K) (valueAt K V m ev) (outsideOf K S)) n) x) : ((testPart K V m ev Nat S) n) x
+  := (fn (k : Nat) (t : Scalar) (o : Not ((S n) t)) => (a (pair (k. Scalar) k t)) o) ;
+Schema test_part_zero (n : Nat) (x : el V) (a : ((testPart K V m ev Nat S) n) x) : ((zeroPart K V m (OrderAndTime K) (valueAt K V m ev) (outsideOf K S)) n) x
+  := (fn (c : OrderAndTime K) (o : Not ((S n) (snd c))) => ((a (fst c)) (snd c)) o) ;
+Schema fine_for_test (q : SizeOn K V m) (h : IsFineSize K V m Nat p Nat (zeroPart K V m (OrderAndTime K) (valueAt K V m ev) (outsideOf K S)) q)
+  : IsFineSize K V m Nat p Nat (testPart K V m ev Nat S) q :=
+  (both (IsSeminorm K V m q) (Forall (j : Nat) -> IsBelowOnPart K V m Nat p Nat (testPart K V m ev Nat S) j q) (fst h)
+    (fn (j : Nat) => exists_elim (s. g. exists_elim (C. b. below_on_part_by K V m vl Nat p (weighted_seminorms K V m vl ev (evenWeight K) p lin sz) Nat
+    (testPart K V m ev Nat S) j q s (fst g) C (fst b) (fn (x : el V) (a : ((testPart K V m ev Nat S) j) x) => ((snd b) x)
+    (test_part_zero em K complete V m vl ev p lin sz S inc ts j x a))) (snd g)) ((snd h) j))) ;
+Schema tends_in_fine_size (u : (Pi (n : Nat) -> el V)) (h : IsNullSequence em K complete V m vl ev p lin sz S inc ts u) (q : SizeOn K V m)
+  (g : IsFineSize K V m Nat p Nat (testPart K V m ev Nat S) q) (e : Scalar) (e0 : 0 < e) : AfterSome Nat afterOrder (fn (n : Nat) => q (u n -_V 0_V) < e) :=
+  ((seminorms_from_net K V m vl (FineSize K V m Nat p Nat (testPart K V m ev Nat S)) (fineFamily K V m Nat p Nat (testPart K V m ev Nat S))
+    (fine_family K V m vl Nat p (weighted_seminorms K V m vl ev (evenWeight K) p lin sz) Nat (testPart K V m ev Nat S)) Nat afterOrder numbers_directed u 0_V h
+    (pair (q. IsFineSize K V m Nat p Nat (testPart K V m ev Nat S) q) q g)) e) e0 ;
+Schema null_in_zero_parts (u : (Pi (n : Nat) -> el V)) (h : IsNullSequence em K complete V m vl ev p lin sz S inc ts u) : NetTendsTo Nat afterOrder (el V)
+  (familyOpens K V m (FineSize K V m Nat p Nat (zeroPart K V m (OrderAndTime K) (valueAt K V m ev) (outsideOf K S)))
+  (fineFamily K V m Nat p Nat (zeroPart K V m (OrderAndTime K) (valueAt K V m ev) (outsideOf K S)))) u 0_V :=
+  (net_tends_from_seminorms K V m vl (FineSize K V m Nat p Nat (zeroPart K V m (OrderAndTime K) (valueAt K V m ev) (outsideOf K S)))
+    (fineFamily K V m Nat p Nat (zeroPart K V m (OrderAndTime K) (valueAt K V m ev) (outsideOf K S)))
+    (fine_family K V m vl Nat p (weighted_seminorms K V m vl ev (evenWeight K) p lin sz) Nat
+    (zeroPart K V m (OrderAndTime K) (valueAt K V m ev) (outsideOf K S))) Nat afterOrder numbers_directed u 0_V
+    (fn (i : FineSize K V m Nat p Nat (zeroPart K V m (OrderAndTime K) (valueAt K V m ev) (outsideOf K S))) (e : Scalar)
+    (e0 : 0 < e) => tends_in_fine_size em K complete V m vl ev p lin sz S inc ts u h (fst i)
+    (fine_for_test em K complete V m vl ev p lin sz S inc ts (fst i) (snd i)) e e0)) ;
+Schema values_linear (c : OrderAndTime K) : IsLinearFunctional K V (c. x. m c x) ((valueAt K V m ev) c) :=
+  (both (Forall (x y : el V) -> ((ev (x +_V y)) (fst c)) (snd c) = ((ev x) (fst c)) (snd c) + ((ev y) (fst c)) (snd c))
+    (Forall (b : Scalar) (x : el V) -> ((ev (m b x)) (fst c)) (snd c) = b * ((ev x) (fst c)) (snd c))
+    (fn (x y : el V) => evaluated_sum K V m vl ev (evenWeight K) p lin sz x y (fst c) (snd c))
+      (fn (b : Scalar) (x : el V) => evaluated_multiple K V m vl ev (evenWeight K) p lin sz b x (fst c) (snd c))) ;
+Schema test_covered (x : el V) : (Exists (n : Nat) * ((zeroPart K V m (OrderAndTime K) (valueAt K V m ev) (outsideOf K S)) n) x) :=
+  (exists_elim (n. a. exists_intro (n. ((zeroPart K V m (OrderAndTime K) (valueAt K V m ev) (outsideOf K S)) n) x) n
+  (test_part_zero em K complete V m vl ev p lin sz S inc ts n x a)) (snd ((snd (fst ts)) x))) ;
+# Proposition 3.38 of the notes
+Schema null_sequence_part (uc : UniqueChoice (el V) Scalar) (cc : CountableChoice (Sigma (k : Nat) * OrderAndTime K)) (u : (Pi (n : Nat) -> el V))
+  (h : IsNullSequence em K complete V m vl ev p lin sz S inc ts u) : (Exists (j : Nat) * Both (Forall (n : Nat) -> ((testPart K V m ev Nat S) j) (u n))
+  (NetTendsTo Nat afterOrder (el V) (familyOpens K V m Nat p) u 0_V)) :=
+  (exists_elim (j. a. exists_intro (j. Both (Forall (n : Nat) -> ((testPart K V m ev Nat S) j) (u n))
+    (NetTendsTo Nat afterOrder (el V) (familyOpens K V m Nat p) u 0_V)) j
+      (both (Forall (n : Nat) -> ((testPart K V m ev Nat S) j) (u n)) (NetTendsTo Nat afterOrder (el V) (familyOpens K V m Nat p) u 0_V)
+        (fn (n : Nat) => zero_part_test em K complete V m vl ev p lin sz S inc ts j (u n) (a n))
+        (coarse_nets K V m vl Nat p (weighted_seminorms K V m vl ev (evenWeight K) p lin sz) Nat
+        (testPart K V m ev Nat S) Nat afterOrder numbers_directed u 0_V h)))
+    (null_sequence_in_part em K complete V m vl p (weighted_seminorms K V m vl ev (evenWeight K) p lin sz)
+      (fn (n i : Nat) (x : el V) => size_grows K V m vl ev p lin sz Nat S n i x) (OrderAndTime K) (valueAt K V m ev)
+      (fn (c : OrderAndTime K) => values_linear em K complete V m vl ev p lin sz S inc ts c) (fn (c : OrderAndTime K) => fst c)
+      (fn (c : OrderAndTime K) (x : el V) => value_below_size K V m vl ev (evenWeight K) p lin sz (fn (n : Nat) (t : Scalar) => fle_refl K 1) x (fst c)
+        (snd c)) (outsideOf K S) (fn (n i : Nat) (c : OrderAndTime K) (q : Not ((S (nadd n i)) (snd c))) (s : (S n) (snd c)) => q ((((inc n) i) (snd c)) s))
+      (fn (x : el V) => test_covered em K complete V m vl ev p lin sz S inc ts x) uc cc u (null_in_zero_parts em K complete V m vl ev p lin sz S inc ts u h))) ;
+Schema null_sequence_from_part (u : (Pi (n : Nat) -> el V)) (j : Nat) (a : (Forall (n : Nat) -> ((testPart K V m ev Nat S) j) (u n)))
+  (h : NetTendsTo Nat afterOrder (el V) (familyOpens K V m Nat p) u 0_V) : IsNullSequence em K complete V m vl ev p lin sz S inc ts u :=
+  (nets_agree_on_part K V m vl Nat p (weighted_seminorms K V m vl ev (evenWeight K) p lin sz) Nat (testPart K V m ev Nat S) j
+    (test_part_subspace K V m vl ev p lin sz Nat S j) Nat afterOrder numbers_directed u 0_V a (fst (test_part_subspace K V m vl ev p lin sz Nat S j)) h) ;
+
+# ---- distributions and sequences ----
+Schema distribution_keeps_sequences (L : SizeOn K V m) (h : IsDistribution K V m vl ev p lin sz Nat S L)
+  : KeepsNullSequences em K complete V m vl ev p lin sz S inc ts L :=
+  (fn (u : (Pi (n : Nat) -> el V)) (i : IsNullSequence em K complete V m vl ev p lin sz S inc ts u) (e : Scalar)
+    (e0 : 0 < e) => after_implies Nat afterOrder numbers_directed (fn (n : Nat) => |L (u n -_V 0_V)| < e) (fn (n : Nat) => |L (u n)| < e)
+    (tends_in_fine_size em K complete V m vl ev p lin sz S inc ts u i (fn (x : el V) => |L x|)
+      (size_is_fine K V m vl Nat p (weighted_seminorms K V m vl ev (evenWeight K) p lin sz) Nat (testPart K V m ev Nat S) L (fst h)
+      (fn (j : Nat) => fine_functional_below K V m vl Nat p (weighted_seminorms K V m vl ev (evenWeight K) p lin sz) Nat (testPart K V m ev Nat S) L (fst h)
+      (snd h) j)) e e0)
+    (fn (n : Nat) (l : |L (u n -_V 0_V)| < e) => transport (el V) (z. |L z| < e) (u n -_V 0_V) (u n) (calc u n -_V 0_V =_V u n by algebra) l)) ;
+Schema size_later (n b : Nat) (h : IsAfter n b) (x : el V) : (p n) x <= (p b) x :=
+  (exists_elim (i. e. transport Nat (z. (p n) x <= (p z) x) (nadd n i) b (eq_sym Nat b (nadd n i) e) (size_grows K V m vl ev p lin sz Nat S n i x)) h) ;
+# if |L x| is not below a multiple of p n on the part j, then L y = 1 or -1 for some y in it with p n y <= w
+# Example: L x = x'(0), n = 0, w = 1/10 and y with y'(0) = 1 and |y| <= 1/10.
+abbrevFm IsLargeAt (j : Nat) (L : SizeOn K V m) (n : Nat) (w : Scalar) (y : el V) :=
+  (Both (((testPart K V m ev Nat S) j) y) (Both (|L y| = 1) ((p n) y <= w))) ;
+Schema large_from_pos (j : Nat) (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (n : Nat) (w : Scalar) (w0 : 0 < w) (x : el V)
+  (a : ((testPart K V m ev Nat S) j) x) (h : inv w * (p n) x <= |L x|) (L0 : 0 < |L x|) : IsLargeAt em K complete V m vl ev p lin sz S inc ts j L n w
+  (m (inv (|L x|)) x) :=
+  (both (((testPart K V m ev Nat S) j) (m (inv (|L x|)) x)) (Both (|L (m (inv (|L x|)) x)| = 1) ((p n) (m (inv (|L x|)) x) <= w))
+    ((snd (snd (test_part_subspace K V m vl ev p lin sz Nat S j))) (inv (|L x|)) x a)
+    (both (|L (m (inv (|L x|)) x)| = 1) ((p n) (m (inv (|L x|)) x) <= w)
+      (eq_trans Scalar (|L (m (inv (|L x|)) x)|) (|inv (|L x|) * L x|) 1
+        (eq_map Scalar Scalar (z. |z|) (L (m (inv (|L x|)) x)) (inv (|L x|) * L x) ((snd l) (inv (|L x|)) x))
+        (calc |inv (|L x|) * L x| = |inv (|L x|)| * |L x| by fabs_mul K (inv (|L x|)) (L x) = inv (|L x|) * |L x| by fabs_of_nonneg K (inv (|L x|))
+          (fst (finv_pos K (|L x|) L0)) = 1 by finv_left K (|L x|) (fpos_ne_zero K (|L x|) L0)))
+      (calc (p n) (m (inv (|L x|)) x) = |inv (|L x|)| * (p n) x by ((snd ((weighted_seminorms K V m vl ev (evenWeight K) p lin sz) n)) (inv (|L x|))) x = inv
+        (|L x|) * (p n) x by fabs_of_nonneg K (inv (|L x|)) (fst (finv_pos K (|L x|) L0))
+        = 1 * (inv (|L x|) * (p n) x) by algebra = inv w * w * (inv (|L x|) * (p n) x) by sym finv_left K w (fpos_ne_zero K w w0) at 1 = w *
+          (inv (|L x|) * (inv w * (p n) x)) by algebra
+        <= w * (inv (|L x|) * |L x|) by fmul_le K (inv (|L x|) * (inv w * (p n) x)) (inv (|L x|) * |L x|) w (fst w0)
+          (fmul_le K (inv w * (p n) x) (|L x|) (inv (|L x|)) (fst (finv_pos K (|L x|) L0)) h)
+        = w * 1 by finv_left K (|L x|) (fpos_ne_zero K (|L x|) L0) = w by algebra))) ;
+Schema made_large (j : Nat) (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (n : Nat) (w : Scalar) (w0 : 0 < w) (x : el V)
+  (a : ((testPart K V m ev Nat S) j) x) (h : inv w * (p n) x < |L x|) : IsLargeAt em K complete V m vl ev p lin sz S inc ts j L n w (m (inv (|L x|)) x) :=
+  (large_from_pos em K complete V m vl ev p lin sz S inc ts j L l n w w0 x a (fst h)
+    (fle_lt_trans K 0 (inv w * (p n) x) (|L x|) (fmul_nonneg K (inv w) ((p n) x) (fst (finv_pos K w w0))
+    (test_size_nonneg K V m vl ev p lin sz Nat S n x)) h)) ;
+Schema large_exists (j : Nat) (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L)
+  (no : Not (Exists (n : Nat) * (Exists (C : Scalar) * IsBelowOrder K V m vl ev p lin sz Nat S j L n C))) (n : Nat) (w : Scalar) (w0 : 0 < w) :
+  (Exists (y : el V) * IsLargeAt em K complete V m vl ev p lin sz S inc ts j L n w y) :=
+  (by_contradiction em (Exists (y : el V) * IsLargeAt em K complete V m vl ev p lin sz S inc ts j L n w y)
+    (no'. no (exists_intro (n. (Exists (C : Scalar) * IsBelowOrder K V m vl ev p lin sz Nat S j L n C)) n
+    (exists_intro (C. IsBelowOrder K V m vl ev p lin sz Nat S j L n C) (inv w)
+    (both (0 <= inv w) (Forall (x : el V) (a : ((testPart K V m ev Nat S) j) x) -> |L x| <= inv w * (p n) x) (fst (finv_pos K w w0))
+    (fn (x : el V) (a : ((testPart K V m ev Nat S) j) x) => fle_of_not_lt K (|L x|) (inv w * (p n) x)
+      (fn (h : inv w * (p n) x < |L x|) => no' (exists_intro (y. IsLargeAt em K complete V m vl ev p lin sz S inc ts j L n w y) (m (inv (|L x|)) x)
+      (made_large em K complete V m vl ev p lin sz S inc ts j L l n w w0 x a h))))))))) ;
+Section (w : (Pi (n : Nat) -> Scalar)) (wt : IsNullWeights K w) (j : Nat) (L : SizeOn K V m) (y : (Pi (n : Nat) -> el V))
+  (h : (Forall (n : Nat) -> IsLargeAt em K complete V m vl ev p lin sz S inc ts j L n (w n) (y n))) ;
+Schema large_later_small (n N b : Nat) (e : Scalar) (a : (Forall (k : Nat) -> w (nadd N k) <= half * e)) (h1 : IsAfter N b) (h2 : IsAfter n b) : (p n)
+  (y b -_V 0_V) <= half * e :=
+  (calc (p n) (y b -_V 0_V) = (p n) (y b) by eq_map (el V) Scalar (z. (p n) z) (y b -_V 0_V) (y b) (calc y b -_V 0_V =_V y b by algebra) at (p n)
+    (y b -_V 0_V) <= (p b) (y b) by size_later em K complete V m vl ev p lin sz S inc ts n b h2 (y b) <= w b by snd (snd (h b))
+    <= half * e by exists_elim (i. q. transport Nat (z. w z <= half * e) (nadd N i) b (eq_sym Nat b (nadd N i) q) (a i)) h1) ;
+Schema large_are_null : IsNullSequence em K complete V m vl ev p lin sz S inc ts y :=
+  (null_sequence_from_part em K complete V m vl ev p lin sz S inc ts y j (fn (n : Nat) => fst (h n))
+    (net_tends_from_seminorms K V m vl Nat p (weighted_seminorms K V m vl ev (evenWeight K) p lin sz) Nat afterOrder numbers_directed y 0_V
+    (fn (n : Nat) (e : Scalar) (e0 : 0 < e) => exists_elim (N. a.
+      exists_intro (a. (Forall (b : Nat) (k : IsAfter a b) -> (p n) (y b -_V 0_V) < e)) (nadd N n)
+        (fn (b : Nat) (k : IsAfter (nadd N n) b) => fle_lt_trans K ((p n) (y b -_V 0_V)) (half * e) e
+        (large_later_small em K complete V m vl ev p lin sz S inc ts w wt j L y h n N b e a (after_after N (nadd N n) b (after_start N n) k)
+          (after_after n (nadd N n) b (exists_intro (i. Id Nat (nadd N n) (nadd n i)) N (nadd_comm N n)) k))
+        (flt_eq K (half * e) (half * e) (half * e + half * e) e (refl (half * e)) (fhalf_sum K e) (fabove K (half * e) (half * e) (fhalf_of_pos K e e0)))))
+    ((snd wt) (half * e) (fhalf_of_pos K e e0))))) ;
+Schema large_not_kept (k : KeepsNullSequences em K complete V m vl ev p lin sz S inc ts L) : False :=
+  (exists_elim (a. i. flt_not_le K (|L (y a)|) 1 ((i a) (after_start a zero)) (fle_of_eq K 1 (|L (y a)|) (eq_sym Scalar (|L (y a)|) 1 (fst (snd (h a))))))
+    (k y (large_are_null em K complete V m vl ev p lin sz S inc ts w wt j L y h) 1 (fzero_lt_one K))) ;
+End ;
+# Proposition 3.40 of the notes, from (iv) to (i)
+Schema distribution_from_sequences (cc : CountableChoice (el V)) (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L)
+  (k : KeepsNullSequences em K complete V m vl ev p lin sz S inc ts L) : IsDistribution K V m vl ev p lin sz Nat S L :=
+  (distribution_from_order K V m vl ev p lin sz Nat S L l (fn (j : Nat) => by_contradiction em
+    (Exists (n : Nat) * (Exists (C : Scalar) * IsBelowOrder K V m vl ev p lin sz Nat S j L n C))
+    (no. exists_elim (y. h. large_not_kept em K complete V m vl ev p lin sz S inc ts (fn (n : Nat) => freciprocal K n)
+    (reciprocal_weights em K complete) j L y h k)
+    ((cc (fn (n : Nat) (y : el V) => IsLargeAt em K complete V m vl ev p lin sz S inc ts j L n (freciprocal K n) y))
+      (fn (n : Nat) => large_exists em K complete V m vl ev p lin sz S inc ts j L l no n (freciprocal K n) (freciprocal_pos K n)))))) ;
+End ;

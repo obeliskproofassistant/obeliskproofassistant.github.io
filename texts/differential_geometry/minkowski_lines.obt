@@ -1,0 +1,70 @@
+# Lines and the circle in the Minkowski plane: Bär, Differential Geometry, Example 4.2.3.
+#
+# Main statements:
+#   time_axis_form, space_axis_form    on the axis of x_0 the metric is -t s, on the axis of x_1 it is t s, so both lines are semi-Riemannian submanifolds
+#   light_line_form                    on the line of the points (t, t) the metric is 0, so this line is no semi-Riemannian submanifold
+#   circle_form                        at the point (x, y) of a circle around 0 the metric is (x^2 - y^2) t s on the tangent line, which has the direction (-y, x)
+#   circle_degenerate, circle_degenerate_only    it is 0 exactly at the points with x = y or x = -y: four points of the unit circle
+#
+# [WHY] A vector is given here by its two numbers, because the statements are identities between numbers. The general notion is inducedForm in submanifold.obt.
+# Premise of circle_degenerate_only: excluded middle.
+use "critical_points.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# The Minkowski metric of the plane, -u_0 v_0 + u_1 v_1, for the vectors u = (u_0, u_1) and v = (v_0, v_1).
+# Example: u = v = (1, 0) gives -1, and u = v = (1, 1) gives 0.
+abbrevTerm minkowskiForm (u0 u1 v0 v1 : Scalar) : Scalar := -(u0 * v0) + u1 * v1 ;
+
+Schema time_axis_form (t s : Scalar) : minkowskiForm K t 0 s 0 = -(t * s) := (calc -(t * s) + 0 * 0 = -(t * s) by algebra) ;
+Schema space_axis_form (t s : Scalar) : minkowskiForm K 0 t 0 s = t * s := (calc -(0 * 0) + t * s = t * s by algebra) ;
+Schema light_line_form (t s : Scalar) : minkowskiForm K t t s s = 0 := (calc -(t * s) + t * s = 0 by algebra) ;
+
+# ---- the circle ----
+
+# (-y, x) is tangent to the circle at (x, y): it is orthogonal to (x, y) in the Euclidean metric
+Schema circle_tangent (x y : Scalar) : x * (-y) + y * x = 0 := (calc x * (-y) + y * x = 0 by algebra) ;
+Schema circle_form (x y t s : Scalar) : minkowskiForm K (t * (-(y))) (t * x) (s * (-(y))) (s * x) = (x + (-y)) * (x + y) * (t * s) :=
+  (calc -(t * (-(y)) * (s * (-(y)))) + t * x * (s * x) = (x + (-y)) * (x + y) * (t * s) by algebra) ;
+
+# The Minkowski metric is 0 on the tangent line of the circle at the point (x, y).
+# Example: x = y = 1.
+# Counterexample: x = 1 and y = 0: the tangent vector (0, 1) has the square 1.
+abbrevFm CircleDegenerate (x y : Scalar) := (Forall (t s : Scalar) -> minkowskiForm K (t * (-(y))) (t * x) (s * (-(y))) (s * x) = 0) ;
+
+Schema zero_left_factor (b c : Scalar) : 0 * b * c = 0 := (calc 0 * b * c = 0 by algebra) ;
+Schema zero_right_factor (a c : Scalar) : a * 0 * c = 0 := (calc a * 0 * c = 0 by algebra) ;
+Schema gap_is_zero (x y : Scalar) (e : x = y) : x + (-y) = 0 := (calc x + (-y) = y + (-y) by e = 0 by (calc y + (-y) = 0 by algebra)) ;
+Schema sum_is_zero (x y : Scalar) (e : x = -y) : x + y = 0 := (calc x + y = -y + y by e = 0 by (calc -y + y = 0 by algebra)) ;
+Schema circle_degenerate (x y : Scalar) (h : Or (x = y) (x = -y)) : CircleDegenerate K x y :=
+  (fn (t s : Scalar) =>
+    (eq_trans Scalar (minkowskiForm K (t * (-(y))) (t * x) (s * (-(y))) (s * x)) ((x + (-y)) * (x + y) * (t * s)) 0 (circle_form K x y t s)
+      (or_elim (x = y) (x = -y) ((x + (-y)) * (x + y) * (t * s) = 0)
+        (e. eq_trans Scalar ((x + (-y)) * (x + y) * (t * s)) (0 * (x + y) * (t * s)) 0
+          (eq_map Scalar Scalar (z. z * (x + y) * (t * s)) (x + (-y)) 0 (gap_is_zero K x y e)) (zero_left_factor K (x + y) (t * s)))
+        (e. eq_trans Scalar ((x + (-y)) * (x + y) * (t * s)) ((x + (-y)) * 0 * (t * s)) 0
+          (eq_map Scalar Scalar (z. (x + (-y)) * z * (t * s)) (x + y) 0 (sum_is_zero K x y e)) (zero_right_factor K (x + (-y)) (t * s)))
+        h))) ;
+Schema degenerate_product (x y : Scalar) (h : CircleDegenerate K x y) : (x + (-y)) * (x + y) = 0 :=
+  (calc (x + (-y)) * (x + y)
+    = (x + (-y)) * (x + y) * (1 * 1)  by (calc (x + (-y)) * (x + y) = (x + (-y)) * (x + y) * (1 * 1) by algebra)
+    = minkowskiForm K (1 * (-(y))) (1 * x) (1 * (-(y))) (1 * x)  by sym circle_form K x y 1 1
+    = 0  by (h 1) 1) ;
+Schema equal_from_gap (x y : Scalar) (e : x + (-y) = 0) : x = y :=
+  (calc x = x + (-y) + y by (calc x = x + (-y) + y by algebra) = 0 + y by e = y by (calc 0 + y = y by algebra)) ;
+Schema opposite_from_sum (x y : Scalar) (e : x + y = 0) : x = -y :=
+  (calc x = x + y + (-y) by (calc x = x + y + (-y) by algebra) = 0 + (-y) by e = -y by (calc 0 + (-y) = -y by algebra)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema circle_degenerate_only (x y : Scalar) (h : CircleDegenerate K x y) : Or (x = y) (x = -y) :=
+  (or_elim (x + (-y) = 0) (x + (-y) ≠ 0) (Or (x = y) (x = -y))
+    (e. or_left (x = y) (x = -y) (equal_from_gap K x y e))
+    (n. or_right (x = y) (x = -y) (opposite_from_sum K x y (other_factor_zero K (x + (-y)) (x + y) n (degenerate_product K x y h))))
+    (em (x + (-y) = 0))) ;
+
+End ;

@@ -1,0 +1,105 @@
+# The theorem of Hopf and Rinow on a manifold with several charts of the dimension n: Bär, Differential Geometry, Theorem 5.3.2, and Theorem 5.4.4 for a complete metric.
+#
+# Main statements:
+#   hopf_rinow_on_manifold      a connected M is complete as a metric space just if all geodesics last forever
+#   balls_compact_if_complete   if M is complete, the closed balls are compact
+#   shortest_if_complete        if M is complete, two points of the distance d > 0 are joined by a geodesic of the length d
+#   bonnet_myers_if_complete    if M is complete and connected, n >= 2 and ric >= (n - 1) s^2 g with s > 0, any two points have at most the distance pi / s, and M is compact
+# Example: the sphere. Counterexample without completeness: the plane without the point 0, where (-1, 0) and (1, 0) have the distance 2 and no geodesic joins them.
+#
+# This file only puts together rays_last_forever.obt, compact_balls.obt, shortest_on_manifold.obt and bonnet_myers_on_manifold.obt, for the coordinate space K^n, where
+# the premises about the coordinate space hold.
+# Premises: excluded middle, that two proofs of a proposition are equal, the supremum law and unique choice, an atlas that separates points and unique choice for values in M (see rays_together.obt).
+use "rays_last_forever.obt";
+use "bonnet_myers_on_manifold.obt";
+
+Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (I : type)
+  (c(i : I) : (Chart M (normSpace K (normedPower K n)))) (g : (Pi (i : I) -> (Pi (x v w : (el (vecs (normedPower K n)))) -> (rel (ring K)))))
+  (atl : SmoothChartAtlas K M (normedPower K n) I (i. c i)) (gm : IsManifoldMetric K M (normedPower K n) I (i. c i) g) (complete : SupremumLaw K)
+    (sep : (PointsSeparated K M (normedPower K n) I (i. c i))) (uc : AllUniqueChoice K)
+  (G : (Pi (i : I) -> ConnectionMap K (normedPower K n))) (k : (Forall (i : I) -> IsConnectionMap K (normedPower K n) (codomainOf (c i)) (G i)))
+  (lc : (Forall (i : I) -> LeviCivitaIn K (normedPower K n) (codomainOf (c i)) (g i) (G i))) (cover : (Covers M I (i. domainOf (c i))))
+  (ucM : UniqueChoice (rel (ring K)) M) ;
+open normed_signs K ;
+
+# ---- complete as a metric space, and geodesics for all times ----
+Schema rays_exist_in_dimension (cs : (IsCompleteSpace K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x))) :
+  (RaysExist K M (normedPower K n) I (i. c i) g G) :=
+  rays_exist_if_complete em irr K M (normedPower K n) I (i. c i) g atl gm complete (clusters_power em K complete n) sep (finite_like_power K n)
+    (power_banach K complete n) uc G k lc
+  (fn (i : I) => (power_compared em K complete n ((uc (normedProduct K (normedPower K n) (normedPower K n))) (normedPower K n))
+    ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ((uc (fieldNormed K)) (fieldNormed K))
+    (codomainOf (c i)) ((fst atl) i) (g i) (fst ((fst gm) i)) (snd ((fst gm) i))))
+  (fn (i : I) (z : Vec (normedPower K n)) (w : (codomainOf (c i)) z) => power_metric_bound em K n
+    ((uc (normedProduct K (normedPower K n) (normedPower K n))) (normedPower K n)) (codomainOf (c i)) ((fst atl) i)
+    (g i) (fst ((fst gm) i)) (snd ((fst gm) i)) z w) (changes_reach_power irr K M n I (i. c i) atl) cover ucM cs ;
+# If any two points are joined by a chain of curves, M is complete as a metric space just if all geodesics last forever.
+Schema hopf_rinow_on_manifold (j : (IsJoined K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x))) (p : M) : Iff
+  (IsCompleteSpace K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x)) (RaysExist K M (normedPower K n) I (i. c i) g G) :=
+  (both (Forall (cs : (IsCompleteSpace K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x))) ->
+    (RaysExist K M (normedPower K n) I (i. c i) g G)) (Forall (rays : (RaysExist K M (normedPower K n) I (i. c i) g G)) ->
+    (IsCompleteSpace K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x)))
+    (fn (cs : (IsCompleteSpace K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x))) =>
+    (rays_exist_in_dimension em irr K M n I (i. c i) g atl gm complete sep uc G k lc cover ucM cs))
+    (fn (rays : (RaysExist K M (normedPower K n) I (i. c i) g G)) => (complete_if_rays_last em irr K M (normedPower K n) I (i. c i) g atl gm complete
+      (clusters_power em K complete n) sep (finite_like_power K n) (power_banach K complete n) uc G k lc
+  (fn (i : I) => (power_compared em K complete n ((uc (normedProduct K (normedPower K n) (normedPower K n))) (normedPower K n))
+    ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ((uc (fieldNormed K)) (fieldNormed K))
+    (codomainOf (c i)) ((fst atl) i) (g i) (fst ((fst gm) i)) (snd ((fst gm) i))))
+  (fn (i : I) (z : Vec (normedPower K n)) (w : (codomainOf (c i)) z) => power_metric_bound em K n
+    ((uc (normedProduct K (normedPower K n) (normedPower K n))) (normedPower K n)) (codomainOf (c i)) ((fst atl) i)
+    (g i) (fst ((fst gm) i)) (snd ((fst gm) i)) z w) (changes_reach_power irr K M n I (i. c i) atl) cover rays p j))) ;
+# Then the closed balls are compact ...
+Schema balls_compact_if_complete (cs : (IsCompleteSpace K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x))) (p : M)
+  : BallsCompact K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x) p :=
+  closed_balls_compact em irr K M (normedPower K n) I (i. c i) g atl gm complete (clusters_power em K complete n) sep (finite_like_power K n)
+    (power_banach K complete n) uc G k lc
+  (fn (i : I) => (power_compared em K complete n ((uc (normedProduct K (normedPower K n) (normedPower K n))) (normedPower K n))
+    ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ((uc (fieldNormed K)) (fieldNormed K))
+    (codomainOf (c i)) ((fst atl) i) (g i) (fst ((fst gm) i)) (snd ((fst gm) i))))
+  (fn (i : I) (z : Vec (normedPower K n)) (w : (codomainOf (c i)) z) => power_metric_bound em K n
+    ((uc (normedProduct K (normedPower K n) (normedPower K n))) (normedPower K n)) (codomainOf (c i)) ((fst atl) i)
+    (g i) (fst ((fst gm) i)) (snd ((fst gm) i)) z w) (changes_reach_power irr K M n I (i. c i) atl) cover
+      (rays_exist_in_dimension em irr K M n I (i. c i) g atl gm complete sep uc G k lc cover ucM cs) p ;
+# ... and two points x and q at the distance d > 0 are joined by a geodesic of the length d.
+Schema shortest_if_complete (cs : (IsCompleteSpace K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x))) (x q : M) (d : Scalar)
+  (d0 : 0 < d) (di : (ManifoldDistance K M (normedPower K n) I (i. c i) g x q d)) :
+  (Exists (gam : (Pi (t : Scalar) -> M)) * Both (Both (IsUnitRay K M (normedPower K n) I (i. c i) g G gam) (Id M (gam 0) x)) (Id M (gam d) q)) :=
+  shortest_on_manifold em irr K M (normedPower K n) I (i. c i) g atl gm complete (clusters_power em K complete n) sep (finite_like_power K n)
+    (power_banach K complete n) uc G k lc
+  (fn (i : I) => (power_compared em K complete n ((uc (normedProduct K (normedPower K n) (normedPower K n))) (normedPower K n))
+    ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ((uc (fieldNormed K)) (fieldNormed K))
+    (codomainOf (c i)) ((fst atl) i) (g i) (fst ((fst gm) i)) (snd ((fst gm) i))))
+  (fn (i : I) (z : Vec (normedPower K n)) (w : (codomainOf (c i)) z) => power_metric_bound em K n
+    ((uc (normedProduct K (normedPower K n) (normedPower K n))) (normedPower K n)) (codomainOf (c i)) ((fst atl) i)
+    (g i) (fst ((fst gm) i)) (snd ((fst gm) i)) z w) cover (rays_exist_in_dimension em irr K M n I
+      (i. c i) g atl gm complete sep uc G k lc cover ucM cs) x q d d0 di ;
+
+End ;
+
+Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (I : type)
+  (c(i : I) : (Chart M (normSpace K (normedPower K n)))) (g : (Pi (i : I) -> (Pi (x v w : (el (vecs (normedPower K n)))) -> (rel (ring K)))))
+  (atl : SmoothChartAtlas K M (normedPower K n) I (i. c i)) (gm : IsManifoldMetric K M (normedPower K n) I (i. c i) g) (complete : SupremumLaw K)
+    (sep : (PointsSeparated K M (normedPower K n) I (i. c i))) (uc : AllUniqueChoice K)
+  (G : (Pi (i : I) -> ConnectionMap K (normedPower K n))) (k : (Forall (i : I) -> IsConnectionMap K (normedPower K n) (codomainOf (c i)) (G i)))
+  (lc : (Forall (i : I) -> LeviCivitaIn K (normedPower K n) (codomainOf (c i)) (g i) (G i))) (cover : (Covers M I (i. domainOf (c i))))
+  (ucM : UniqueChoice (rel (ring K)) M)
+  (GG : (Pi (i : I) (x t u v : (el (vecs (normedPower K n)))) -> (el (vecs (normedPower K n)))))
+  (dG : (Forall (i : I) -> IsSymbolDerivative K (normedPower K n) (codomainOf (c i)) (G i) (GG i)))
+  (s : (rel (ring K))) (s0 : flt K (rzero (ring K)) s) (n2 : flt K (rone (ring K)) (ones K n))
+  (ric : (Forall (j : I) (x : (el (vecs (normedPower K n)))) (i : (codomainOf (c j)) x) (u : (el (vecs (normedPower K n)))) -> fle K
+    (rmul (ring K) (rmul (ring K) (rsub (ring K) (ones K n) (rone (ring K))) (rmul (ring K) s s)) (g j x u u))
+    (ricciAt K (normedPower K n) n (axes K n) (coordinates K n) (G j) (GG j) x u u)))
+  (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (h : (rel (ring K))) (pi : IsPiFor K Co Si h) ;
+open normed_signs K ;
+
+# ---- Theorem 5.4.4 as in the notes, for a complete metric ----
+# If M is complete and joined and ric(u, u) >= (n - 1) s^2 g(u, u), then all distances are at most pi / s, and M is compact. Here h is pi / 2.
+Schema bonnet_myers_if_complete (cs : (IsCompleteSpace K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x)))
+  (j : (IsJoined K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x))) (p : M) : Both
+  (Forall (x q : M) (d : Scalar) (di : (ManifoldDistance K M (normedPower K n) I (i. c i) g x q d)) -> s * d <= h + h)
+  (SequencesCluster K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x)) :=
+  bonnet_myers_on_manifold em irr K M n I (i. c i) g atl gm complete sep uc G k lc cover
+    (rays_exist_in_dimension em irr K M n I (i. c i) g atl gm complete sep uc G k lc cover ucM cs) GG dG s s0 n2 ric Co Si h pi j p ;
+
+End ;

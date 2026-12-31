@@ -1,0 +1,132 @@
+# texts/schroedinger/averaged_family.obt
+# Averages of a family of operators, prepared for chapter 2 of the author's thesis on Schroedinger operators (#19), where the heat semigroup is
+# the average of the translations U(y) with the weight p_t(y).
+#
+# E is a normed space with a real inner product g of its norm (InnerProductOfNorm), W(x) an operator on E for each point x of X, and q a weight on X. The average P of
+# the W(x) is given by its values
+#   g(P f, k) = the integral of q(x) g(W(x) f, k)        for all f and k in E.
+#
+#   average_unique        there is at most one such P
+#   average_linear        P is linear, if each W(x) is
+#   average_contraction   |P f| <= |f|, if q >= 0 has the integral 1 and |W(x) f| <= |f|
+#   average_commutes      P C = C P, if each W(x) commutes with C and C has an adjoint
+#   average_near          |P f - f|^2 <= e, if |W(x) f - f|^2 <= a(x) and e is the integral of q a
+#
+# [WHY] The average is given by numbers g(P f, k), so only the integral of functions with real values is needed. For a complex space, g is the real part of <x, y>
+# (real_form.obt); it determines P as well, because g(v, v) = |v|^2.
+use "../functional_analysis/real_form.obt";
+use "../integration/integral_laws.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K))))
+    (q : NumFun K X) (W : (Pi (x : X) -> Fun K E E)) ;
+open normed_signs K ;
+# P is the average of the operators W(x) with the weight q, for the integral I on X that extends I on L.
+# Example: X = R, W(x) f = f for all x and a weight q with the integral 1: P f = f.
+# Counterexample: the same W and q with P f = 2 f.
+abbrevFm IsAverageOf (P : Fun K E E) := (Forall (f k : Vec E) -> IntegralIs K X L I (fn (x : X) => q x * g ((W x) f) k) (g (P f) k)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema weight_over_sum (q a b : Scalar) : q * a + q * b = q * (a + b) := (calc q * a + q * b = q * (a + b) by algebra) ;
+Schema weight_past (c q a : Scalar) : c * (q * a) = q * (c * a) := (calc c * (q * a) = q * (c * a) by algebra) ;
+Schema self_cancels (a b : Scalar) (h : b + b <= a + b) : b <= a :=
+  (fle_eq K (b + b + (-(b))) b (a + b + (-(b))) a (calc b + b + (-(b)) = b by algebra) (calc a + b + (-(b)) = a by algebra) (fle_add K (b + b) (a + b) (-(b)) h)) ;
+Schema gap_from_shift (p f v c : Scalar) (e : p - f = v) (h : p + p <= c + (f + f)) : v + v <= c :=
+  (fle_eq K (p + p + (-(f + f))) (v + v) (c + (f + f) + (-(f + f))) c
+    (eq_trans Scalar (p + p + (-(f + f))) (p - f + (p - f)) (v + v) (calc p + p + (-(f + f)) = p - f + (p - f) by algebra) (group_add_eq Group (p - f) v (p - f) v e e))
+    (calc c + (f + f) + (-(f + f)) = c by algebra) (fle_add K (p + p) (c + (f + f)) (-(f + f)) h)) ;
+Schema shift_from_gap (p f d b c : Scalar) (e : d = p - f) (h : d + d <= b + c) : p + p <= b + (c + (f + f)) :=
+  (fle_eq K (d + d + (f + f)) (p + p) (b + c + (f + f)) (b + (c + (f + f)))
+    (eq_trans Scalar (d + d + (f + f)) (p - f + (p - f) + (f + f)) (p + p) (eq_map Scalar Scalar (z. z + z + (f + f)) d (p - f) e) (calc p - f + (p - f) + (f + f) = p + p by algebra))
+    (calc b + c + (f + f) = b + (c + (f + f)) by algebra) (fle_add K (d + d) (b + c) (f + f) h)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y))
+    (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+    (q : NumFun K X) (W : (Pi (x : X) -> Fun K E E)) ;
+open normed_signs K ;
+Schema average_value (P : Fun K E E) (a : IsAverageOf K E (x. y. g x y) X L I q W P) (f k : Vec E) (c : Scalar) (j : IntegralIs K X L I (fn (x : X) => q x * g ((W x) f) k) c) : g (P f) k = c :=
+  (integral_determined em K complete X L I w (fn (x : X) => q x * g ((W x) f) k) (g (P f) k) c (a f k) j) ;
+Schema average_unique (P : Fun K E E) (a : IsAverageOf K E (x. y. g x y) X L I q W P) (P' : Fun K E E) (a' : IsAverageOf K E (x. y. g x y) X L I q W P') (f : Vec E) : P f =_E P' f :=
+  (form_separates K E (x. y. g x y) ig (P f) (P' f) (fn (k : Vec E) => (average_value em K complete E (x. y. g x y) ig X L I w q W P a f k (g (P' f) k) (a' f k)))) ;
+
+Section (P : Fun K E E) (a : IsAverageOf K E (x. y. g x y) X L I q W P) ;
+Schema average_sum (l : (Forall (x : X) -> IsLinear K E E (W x))) (f f' : Vec E) : P (f +_E f') =_E P f +_E P f' :=
+  (form_separates K E (x. y. g x y) ig (P (f +_E f')) (P f +_E P f') (fn (k : Vec E) => (eq_trans Scalar (g (P (f +_E f')) k) (g (P f) k + g (P f') k) (g (P f +_E P f') k)
+    (average_value em K complete E (x. y. g x y) ig X L I w q W P a (f +_E f') k (g (P f) k + g (P f') k)
+      (integral_is_same em K complete X L I w (fn (x : X) => q x * g ((W x) f) k + q x * g ((W x) f') k) (g (P f) k + g (P f') k)
+        (integral_is_sum em K complete X L I w (fn (x : X) => q x * g ((W x) f) k) (g (P f) k) (a f k) (fn (x : X) => q x * g ((W x) f') k) (g (P f') k) (a f' k))
+        (fn (x : X) => q x * g ((W x) (f +_E f')) k)
+        (fn (x : X) => (eq_trans Scalar (q x * g ((W x) f) k + q x * g ((W x) f') k) (q x * (g ((W x) f) k + g ((W x) f') k)) (q x * g ((W x) (f +_E f')) k) (weight_over_sum K (q x) (g ((W x) f) k) (g ((W x) f') k))
+          (eq_map Scalar Scalar (z. q x * z) (g ((W x) f) k + g ((W x) f') k) (g ((W x) (f +_E f')) k)
+            (eq_trans Scalar (g ((W x) f) k + g ((W x) f') k) (g ((W x) f +_E (W x) f') k) (g ((W x) (f +_E f')) k)
+              (eq_sym Scalar (g ((W x) f +_E (W x) f') k) (g ((W x) f) k + g ((W x) f') k) (form_left_sum K E (x. y. g x y) ig ((W x) f) ((W x) f') k))
+              (eq_map (Vec E) Scalar (z. g z k) ((W x) f +_E (W x) f') ((W x) (f +_E f')) (eq_sym (Vec E) ((W x) (f +_E f')) ((W x) f +_E (W x) f') ((fst (l x)) f f')))))))))
+    (eq_sym Scalar (g (P f +_E P f') k) (g (P f) k + g (P f') k) (form_left_sum K E (x. y. g x y) ig (P f) (P f') k))))) ;
+Schema average_multiple (l : (Forall (x : X) -> IsLinear K E E (W x))) (c : Scalar) (f : Vec E) : P (c \Scaling_E f) =_E c \Scaling_E P f :=
+  (form_separates K E (x. y. g x y) ig (P (c \Scaling_E f)) (c \Scaling_E P f) (fn (k : Vec E) => (eq_trans Scalar (g (P (c \Scaling_E f)) k) (c * g (P f) k) (g (c \Scaling_E P f) k)
+    (average_value em K complete E (x. y. g x y) ig X L I w q W P a (c \Scaling_E f) k (c * g (P f) k)
+      (integral_is_same em K complete X L I w (fn (x : X) => c * (q x * g ((W x) f) k)) (c * g (P f) k)
+        (integral_is_multiple em K complete X L I w c (fn (x : X) => q x * g ((W x) f) k) (g (P f) k) (a f k))
+        (fn (x : X) => q x * g ((W x) (c \Scaling_E f)) k)
+        (fn (x : X) => (eq_trans Scalar (c * (q x * g ((W x) f) k)) (q x * (c * g ((W x) f) k)) (q x * g ((W x) (c \Scaling_E f)) k) (weight_past K c (q x) (g ((W x) f) k))
+          (eq_map Scalar Scalar (z. q x * z) (c * g ((W x) f) k) (g ((W x) (c \Scaling_E f)) k)
+            (eq_trans Scalar (c * g ((W x) f) k) (g (c \Scaling_E (W x) f) k) (g ((W x) (c \Scaling_E f)) k)
+              (eq_sym Scalar (g (c \Scaling_E (W x) f) k) (c * g ((W x) f) k) (form_left_multiple K E (x. y. g x y) ig c ((W x) f) k))
+              (eq_map (Vec E) Scalar (z. g z k) (c \Scaling_E (W x) f) ((W x) (c \Scaling_E f)) (eq_sym (Vec E) ((W x) (c \Scaling_E f)) (c \Scaling_E (W x) f) ((snd (l x)) c f)))))))))
+    (eq_sym Scalar (g (c \Scaling_E P f) k) (c * g (P f) k) (form_left_multiple K E (x. y. g x y) ig c (P f) k))))) ;
+Schema average_linear (l : (Forall (x : X) -> IsLinear K E E (W x))) : IsLinear K E E P :=
+  (both (Forall (x y : Vec E) -> P (x +_E y) =_E P x +_E P y) (Forall (c : Scalar) (x : Vec E) -> P (c \Scaling_E x) =_E c \Scaling_E P x)
+    (fn (f f' : Vec E) => (average_sum em K complete E (x. y. g x y) ig X L I w q W P a l f f')) (fn (c : Scalar) (f : Vec E) => (average_multiple em K complete E (x. y. g x y) ig X L I w q W P a l c f))) ;
+
+# if q >= 0 has the integral 1 and 2 g(W(x) f, k) <= b(x) for all x, then 2 g(P f, k) is at most the integral of q b
+Section (q0 : (Forall (x : X) -> 0 <= q x)) ;
+Schema average_twice_below (f k : Vec E) (b : NumFun K X) (B : Scalar) (j : IntegralIs K X L I (fn (x : X) => q x * b x) B) (h : (Forall (x : X) -> g ((W x) f) k + g ((W x) f) k <= b x)) : g (P f) k + g (P f) k <= B :=
+  (integral_is_monotone em K complete X L I w (fn (x : X) => q x * g ((W x) f) k + q x * g ((W x) f) k) (g (P f) k + g (P f) k)
+    (integral_is_sum em K complete X L I w (fn (x : X) => q x * g ((W x) f) k) (g (P f) k) (a f k) (fn (x : X) => q x * g ((W x) f) k) (g (P f) k) (a f k))
+    (fn (x : X) => q x * b x) B j
+    (fn (x : X) => (fle_eq K (q x * (g ((W x) f) k + g ((W x) f) k)) (q x * g ((W x) f) k + q x * g ((W x) f) k) (q x * b x) (q x * b x)
+      (eq_sym Scalar (q x * g ((W x) f) k + q x * g ((W x) f) k) (q x * (g ((W x) f) k + g ((W x) f) k)) (weight_over_sum K (q x) (g ((W x) f) k) (g ((W x) f) k))) (refl (q x * b x))
+      (fmul_le K (g ((W x) f) k + g ((W x) f) k) (b x) (q x) (q0 x) (h x))))) ;
+Section (one : IntegralIs K X L I q (rone (ring K))) ;
+Schema weight_constant (c : Scalar) : IntegralIs K X L I (fn (x : X) => q x * c) c :=
+  (transport Scalar (z. IntegralIs K X L I (fn (x : X) => q x * c) z) (c * 1) c (ring_one_right (ring K) c)
+    (integral_is_same em K complete X L I w (fn (x : X) => c * q x) (c * 1) (integral_is_multiple em K complete X L I w c q 1 one) (fn (x : X) => q x * c) (fn (x : X) => (rmul_comm (ring K) c (q x))))) ;
+Schema weight_adds_constant (b : NumFun K X) (B : Scalar) (j : IntegralIs K X L I (fn (x : X) => q x * b x) B) (c s : Scalar) : IntegralIs K X L I (fn (x : X) => q x * (b x + (c + s))) (B + c + s) :=
+  (transport Scalar (z. IntegralIs K X L I (fn (x : X) => q x * (b x + (c + s))) z) (B + (c + s)) (B + c + s) (calc B + (c + s) = B + c + s by algebra)
+    (integral_is_same em K complete X L I w (fn (x : X) => q x * b x + q x * (c + s)) (B + (c + s))
+      (integral_is_sum em K complete X L I w (fn (x : X) => q x * b x) B j (fn (x : X) => q x * (c + s)) (c + s) (weight_constant em K complete E (x. y. g x y) ig X L I w q W P a q0 one (c + s)))
+      (fn (x : X) => q x * (b x + (c + s))) (fn (x : X) => (weight_over_sum K (q x) (b x) (c + s))))) ;
+Schema average_contraction (b : (Forall (x : X) (f : Vec E) -> |(W x) f|_E <= |f|_E)) (f : Vec E) : |P f|_E <= |f|_E :=
+  (fle_of_square_le K (|P f|_E) (|f|_E) (norm_nonneg K E f) (self_cancels K (|f|_E * |f|_E) (|P f|_E * |P f|_E)
+    (fle_eq K (g (P f) (P f) + g (P f) (P f)) (|P f|_E * |P f|_E + |P f|_E * |P f|_E) (|f|_E * |f|_E + |P f|_E * |P f|_E) (|f|_E * |f|_E + |P f|_E * |P f|_E)
+      (group_add_eq Group (g (P f) (P f)) (|P f|_E * |P f|_E) (g (P f) (P f)) (|P f|_E * |P f|_E) (form_self K E (x. y. g x y) ig (P f)) (form_self K E (x. y. g x y) ig (P f))) (refl (|f|_E * |f|_E + |P f|_E * |P f|_E))
+      (average_twice_below em K complete E (x. y. g x y) ig X L I w q W P a q0 f (P f) (fn (x : X) => |f|_E * |f|_E + |P f|_E * |P f|_E) (|f|_E * |f|_E + |P f|_E * |P f|_E)
+        (weight_constant em K complete E (x. y. g x y) ig X L I w q W P a q0 one (|f|_E * |f|_E + |P f|_E * |P f|_E))
+        (fn (x : X) => (fle_trans K (g ((W x) f) (P f) + g ((W x) f) (P f)) (|(W x) f|_E * |(W x) f|_E + |P f|_E * |P f|_E) (|f|_E * |f|_E + |P f|_E * |P f|_E)
+          (form_twice_below K E (x. y. g x y) ig ((W x) f) (P f))
+          (fle_add K (|(W x) f|_E * |(W x) f|_E) (|f|_E * |f|_E) (|P f|_E * |P f|_E) (fsquare_le K (|(W x) f|_E) (|f|_E) (norm_nonneg K E ((W x) f)) (b x f))))))))) ;
+Schema average_near (f : Vec E) (b : NumFun K X) (B : Scalar) (j : IntegralIs K X L I (fn (x : X) => q x * b x) B) (h : (Forall (x : X) -> |(W x) f -_E f|_E * |(W x) f -_E f|_E <= b x)) : |P f -_E f|_E * |P f -_E f|_E <= B :=
+  (self_cancels K B (|P f -_E f|_E * |P f -_E f|_E)
+    (gap_from_shift K (g (P f) (P f -_E f)) (g f (P f -_E f)) (|P f -_E f|_E * |P f -_E f|_E) (B + |P f -_E f|_E * |P f -_E f|_E)
+      (eq_trans Scalar (g (P f) (P f -_E f) - g f (P f -_E f)) (g (P f -_E f) (P f -_E f)) (|P f -_E f|_E * |P f -_E f|_E) (eq_sym Scalar (g (P f -_E f) (P f -_E f)) (g (P f) (P f -_E f) - g f (P f -_E f)) (form_left_gap K E (x. y. g x y) ig (P f) f (P f -_E f))) (form_self K E (x. y. g x y) ig (P f -_E f)))
+      (average_twice_below em K complete E (x. y. g x y) ig X L I w q W P a q0 f (P f -_E f) (fn (x : X) => b x + (|P f -_E f|_E * |P f -_E f|_E + (g f (P f -_E f) + g f (P f -_E f)))) (B + |P f -_E f|_E * |P f -_E f|_E + (g f (P f -_E f) + g f (P f -_E f)))
+        (weight_adds_constant em K complete E (x. y. g x y) ig X L I w q W P a q0 one b B j (|P f -_E f|_E * |P f -_E f|_E) (g f (P f -_E f) + g f (P f -_E f)))
+        (fn (x : X) => (shift_from_gap K (g ((W x) f) (P f -_E f)) (g f (P f -_E f)) (g ((W x) f -_E f) (P f -_E f)) (b x) (|P f -_E f|_E * |P f -_E f|_E)
+          (form_left_gap K E (x. y. g x y) ig ((W x) f) f (P f -_E f))
+          (fle_trans K (g ((W x) f -_E f) (P f -_E f) + g ((W x) f -_E f) (P f -_E f)) (|(W x) f -_E f|_E * |(W x) f -_E f|_E + |P f -_E f|_E * |P f -_E f|_E) (b x + |P f -_E f|_E * |P f -_E f|_E)
+            (form_twice_below K E (x. y. g x y) ig ((W x) f -_E f) (P f -_E f))
+            (fle_add K (|(W x) f -_E f|_E * |(W x) f -_E f|_E) (b x) (|P f -_E f|_E * |P f -_E f|_E) (h x)))))))) ;
+End ;
+End ;
+Schema average_commutes (C C' : Fun K E E) (ad : (Forall (x y : Vec E) -> g (C x) y = g x (C' y))) (m : (Forall (x : X) (f : Vec E) -> (W x) (C f) =_E C ((W x) f))) (f : Vec E) : P (C f) =_E C (P f) :=
+  (form_separates K E (x. y. g x y) ig (P (C f)) (C (P f)) (fn (k : Vec E) => (eq_trans Scalar (g (P (C f)) k) (g (P f) (C' k)) (g (C (P f)) k)
+    (average_value em K complete E (x. y. g x y) ig X L I w q W P a (C f) k (g (P f) (C' k))
+      (integral_is_same em K complete X L I w (fn (x : X) => q x * g ((W x) f) (C' k)) (g (P f) (C' k)) (a f (C' k)) (fn (x : X) => q x * g ((W x) (C f)) k)
+        (fn (x : X) => (eq_map Scalar Scalar (z. q x * z) (g ((W x) f) (C' k)) (g ((W x) (C f)) k)
+          (eq_trans Scalar (g ((W x) f) (C' k)) (g (C ((W x) f)) k) (g ((W x) (C f)) k) (eq_sym Scalar (g (C ((W x) f)) k) (g ((W x) f) (C' k)) (ad ((W x) f) k))
+            (eq_map (Vec E) Scalar (z. g z k) (C ((W x) f)) ((W x) (C f)) (eq_sym (Vec E) ((W x) (C f)) (C ((W x) f)) (m x f))))))))
+    (eq_sym Scalar (g (C (P f)) k) (g (P f) (C' k)) (ad (P f) k))))) ;
+End ;
+End ;

@@ -1,0 +1,162 @@
+# texts/integration/l2_multiplier.obt
+# The multiplication f -> V f by a bounded measurable real function V, on functions with values in a ComplexField Z and on the space L^2 of their classes.
+#
+#   mulReal V                    the map f -> V f of the functions
+#   l2_multiplied_unary          V f is in L^2 for f in L^2, and V f = V g outside of a null set, if f = g outside of one
+#   l2_multiplied_symmetric      <V f, g> = <f, V g>
+#   l2_multiplied_bounded        <V f, V f> <= M M <f, f>, if |V| <= M outside of a null set
+#   l2_multiplied_above          <V f, f> is real and at least m <f, f>, if V >= m outside of a null set
+#   multiplier_operator_exists   so there is an operator U on each space L^2 (IsL2Space, l2_classes.obt) that takes the class of f to that of V f
+#   multiplier_operator_linear, _bounded, _symmetric, _above     it is linear, |U v|^2 <= M M |v|^2, <U v, u> = <v, U u>, and <U v, v> >= m |v|^2
+#
+# In the thesis V is the potential. That A + U is self-adjoint for a self-adjoint A: ../schroedinger/l2_perturbation.obt.
+# Letters and premises: as in l2_space.obt, and as in bounded_multiplier.obt: V is measurable (mV), T is a null set and |V(x)| <= M for x outside of T (b).
+use "l2_classes.obt";
+use "bounded_multiplier.obt";
+use "../functional_analysis/real_multiples.obt";
+use "../functional_analysis/vector_map_exists.obt";
+
+# The function x -> V(x) f(x), for a real function V.
+# Example: X = R, V(x) = x and f(x) = 1 + i: the function x + x i.
+abbrevTerm mulReal (Z : ComplexField) (X : (LargeType 0)) (V : (NumFun (cf_reals Z) X)) : (Pi (f : (ComplexFun Z X)) -> (ComplexFun Z X)) :=
+  (fn (f : (ComplexFun Z X)) => (fn (x : X) => (rmul (cf_ring Z) ((cf_real Z) (V x)) (f x)))) ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open l2_signs Z X L I rpart ipart ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Integral f J := (IntegralIs K X L I f J) ;
+
+# <f, f> = s says that the integral of |f|^2 is s
+Schema l2_square_integral (f : Fun) (s : Real) (u : (((Inner f) f) (complex s))) : (Integral (fn (x : X) => (sqabs (f x))) s) :=
+  (integral_is_same em K complete X L I w (fn (x : X) => (rpart ((conj (f x)) *_Z (f x)))) s
+    (transport Real (r. (Integral (fn (x : X) => (rpart ((conj (f x)) *_Z (f x)))) r)) (rpart (complex s)) s
+       (real_real_part Z rpart ipart join p s) (fst u))
+    (fn (x : X) => (sqabs (f x))) (fn (x : X) => (square_real_part Z rpart ipart join p (f x)))) ;
+
+Section (V : (NumFun (cf_reals Z) X)) ;
+let Mul := (mulReal Z X V) ;
+Schema l2_multiplied_sum (f g : Fun) : ((Same (Mul ((Sum f) g))) ((Sum (Mul f)) (Mul g))) :=
+  (same_everywhere Z X L I w (Mul ((Sum f) g)) ((Sum (Mul f)) (Mul g)) (fn (x : X) => (rdistrib (cf_ring Z) (complex (V x)) (f x) (g x)))) ;
+Schema l2_multiplied_scale (c : Number) (f : Fun) : ((Same (Mul ((Scale c) f))) ((Scale c) (Mul f))) :=
+  (same_everywhere Z X L I w (Mul ((Scale c) f)) ((Scale c) (Mul f)) (fn (x : X) => (ring_mul_left_comm (cf_ring Z) (complex (V x)) c (f x)))) ;
+Schema l2_multiplied_symmetric (f g : Fun) (c : Number) (u : (((Inner (Mul f)) g) c)) : (((Inner f) (Mul g)) c) :=
+  (complex_integral_same em Z complete X L I w rpart ipart join p (fn (x : X) => ((conj ((Mul f) x)) *_Z (g x))) c u
+     (fn (x : X) => ((conj (f x)) *_Z ((Mul g) x)))
+    (fn (x : X) => (real_moved Z rpart ipart join p (V x) (f x) (g x)))) ;
+
+# ---- V bounded by M outside of the null set T ----
+Section (T : (Pi (x : X) -> prop)) (null : (IsNull (cf_reals Z) X L I T)) ;
+Schema l2_multiplied_bounded (M : Scalar) (b : (BoundedOutside K X V M T)) (f : Fun) (s t : Real)
+  (u : (((Inner f) f) (complex s))) (o : (((Inner (Mul f)) (Mul f)) (complex t))) : t <= M * M * s :=
+  (integral_is_monotone_outside em K complete X L I w T null
+    (fn (x : X) => (sqabs ((Mul f) x))) t (l2_square_integral em Z complete X L I w rpart ipart join p (Mul f) t o)
+    (fn (x : X) => (M * M * (sqabs (f x)))) (M * M * s)
+      (integral_is_multiple em K complete X L I w (M * M) (fn (x : X) => (sqabs (f x))) s
+         (l2_square_integral em Z complete X L I w rpart ipart join p f s u))
+    (fn (x : X) (n : (Not (T x))) =>
+      (calc (sqabs ((Mul f) x)) = (V x) * (V x) * (sqabs (f x)) by (real_times_square Z rpart ipart join p (V x) (f x))
+          <= M * M * (sqabs (f x)) by
+            (fmul_le_right K ((V x) * (V x)) (M * M) (sqabs (f x)) (square_nonneg_parts Z rpart ipart join p (f x))
+               (bounded_square K (V x) M ((b x) n)))))) ;
+
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))))
+  (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z)))))
+  (pr : (SimpleProducts (cf_reals Z) X L)) (mV : (IsMeasurable (cf_reals Z) X L I V)) (M : (rel (ring (cf_reals Z))))
+  (b : (BoundedOutside (cf_reals Z) X V M T)) ;
+Schema l2_multiplied_in (f : Fun) (a : (InL2 f)) : (InL2 (Mul f)) :=
+  proof
+    have i : (IsSquareIntegrable K X L I (fn (x : X) => (rpart ((Mul f) x)))) by
+      (square_integrable_same em K complete X L I w (fn (x : X) => ((V x) * (rpart (f x))))
+        (multiplied_square_integrable em K complete X L I w cc un uc pr V mV T null M b (fn (x : X) => (rpart (f x))) (fst a))
+        (fn (x : X) => (rpart ((Mul f) x)))
+        (fn (x : X) => (eq_sym Scalar (rpart ((Mul f) x)) ((V x) * (rpart (f x))) (real_times_real_part Z rpart ipart join p (V x) (f x)))))
+    have j : (IsSquareIntegrable K X L I (fn (x : X) => (ipart ((Mul f) x)))) by
+      (square_integrable_same em K complete X L I w (fn (x : X) => ((V x) * (ipart (f x))))
+        (multiplied_square_integrable em K complete X L I w cc un uc pr V mV T null M b (fn (x : X) => (ipart (f x))) (snd a))
+        (fn (x : X) => (ipart ((Mul f) x)))
+        (fn (x : X) => (eq_sym Scalar (ipart ((Mul f) x)) ((V x) * (ipart (f x))) (real_times_imag_part Z rpart ipart join p (V x) (f x)))))
+    show
+      (Both (IsSquareIntegrable K X L I (fn (x : X) => (rpart ((Mul f) x))))
+         (IsSquareIntegrable K X L I (fn (x : X) => (ipart ((Mul f) x))))) by i and j
+  qed ;
+Schema l2_multiplied_unary : (IsUnaryOn Fun InL2 Same Mul) :=
+  proof
+    show
+      (Both (Forall (f : Fun) (a : (InL2 f)) -> (InL2 (Mul f)))
+         (Forall (f g : Fun) (a : (InL2 f)) (a' : (InL2 g)) (e : ((Same f) g)) -> ((Same (Mul f)) (Mul g)))) by
+      (fn (f : Fun) (a : (InL2 f)) => (l2_multiplied_in em Z complete X L I w rpart ipart join p V T null cc un uc pr mV M b f a)) and
+      (fn (f g : Fun) (a : (InL2 f)) (a' : (InL2 g)) (e : ((Same f) g)) => (same_from_one Z X L I w f g e (Mul f) (Mul g)
+        (fn (x : X) (q : (Id Number (f x) (g x))) => (eq_map Number Number (z. ((complex (V x)) *_Z z)) (f x) (g x) q))))
+  qed ;
+Schema l2_multiplied_above (m : Scalar) (l : (Forall (x : X) (n : (Not (T x))) -> m <= (V x))) (f : Fun) (s : Real)
+  (u : (((Inner f) f) (complex s))) : (Exists (r : Real) * (Both (((Inner (Mul f)) f) (complex r)) (m * s <= r))) :=
+  proof
+    have i : (Integral (fn (x : X) => (sqabs (f x))) s) by (l2_square_integral em Z complete X L I w rpart ipart join p f s u)
+    obtain (r : Real) where j : (Integral (fn (x : X) => ((V x) * (sqabs (f x)))) r) by
+      (multiplied_integrable em K complete X L I w cc un uc pr V mV T null M b (fn (x : X) => (sqabs (f x)))
+         (exists_intro (J. (Integral (fn (x : X) => (sqabs (f x))) J)) s i))
+    have re : (Integral (fn (x : X) => (rpart ((conj ((Mul f) x)) *_Z (f x)))) (rpart (complex r))) by
+      (transport Real (r. (Integral (fn (x : X) => (rpart ((conj ((Mul f) x)) *_Z (f x)))) r)) r (rpart (complex r))
+         (eq_sym Real (rpart (complex r)) r (real_real_part Z rpart ipart join p r))
+        (integral_is_same em K complete X L I w (fn (x : X) => ((V x) * (sqabs (f x)))) r j (fn (x : X) => (rpart ((conj ((Mul f) x)) *_Z (f x))))
+          (fn (x : X) =>
+             (eq_sym Real (rpart ((conj ((Mul f) x)) *_Z (f x))) ((V x) * (sqabs (f x)))
+                (real_form_real_part Z rpart ipart join p (V x) (f x))))))
+    have im : (Integral (fn (x : X) => (ipart ((conj ((Mul f) x)) *_Z (f x)))) (ipart (complex r))) by
+      (transport Real (r. (Integral (fn (x : X) => (ipart ((conj ((Mul f) x)) *_Z (f x)))) r)) 0 (ipart (complex r))
+         (eq_sym Real (ipart (complex r)) 0 (real_imag_part Z rpart ipart join p r))
+        (integral_is_same em K complete X L I w (fn (x : X) => 0) 0 (integral_of_zero_function em K complete X L I w)
+           (fn (x : X) => (ipart ((conj ((Mul f) x)) *_Z (f x))))
+          (fn (x : X) => (eq_sym Real (ipart ((conj ((Mul f) x)) *_Z (f x))) 0 (real_form_imag_part Z rpart ipart join p (V x) (f x))))))
+    have low : m * s <= r by
+      (integral_is_monotone_outside em K complete X L I w T null (fn (x : X) => (m * (sqabs (f x)))) (m * s)
+         (integral_is_multiple em K complete X L I w m (fn (x : X) => (sqabs (f x))) s i)
+        (fn (x : X) => ((V x) * (sqabs (f x)))) r j
+        (fn (x : X) (n : (Not (T x))) => (fmul_le_right K m (V x) (sqabs (f x)) (square_nonneg_parts Z rpart ipart join p (f x)) ((l x) n))))
+    show (Exists (r : Real) * (Both (((Inner (Mul f)) f) (complex r)) (m * s <= r))) with r by
+      (both (Integral (fn (x : X) => (rpart ((conj ((Mul f) x)) *_Z (f x)))) (rpart (complex r)))
+         (Integral (fn (x : X) => (ipart ((conj ((Mul f) x)) *_Z (f x)))) (ipart (complex r))) re im) and low
+  qed ;
+
+# ---- the operator on the space L^2 ----
+# G with m, B, Q is the space L^2, and R f v says that v is the class of f. U is the operator of f -> V f.
+Section (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) ;
+let Unary := (l2_multiplied_unary em Z complete X L I w rpart ipart join p V T null cc un uc pr mV M b) ;
+let Gr := (fst (snd l)) ;
+let Se := (snd (snd l)) ;
+let Belongs U := (MapsVectors Fun InL2 G R Mul U) ;
+Schema multiplier_operator_exists (uv : (UniqueChoice (el G) (el G))) : (Exists (U : (Map G G)) * (Belongs U)) :=
+  (vector_map_exists Z Fun InL2 Same (fst l) Sum Zero Neg Scale Gr G m R (fst s) Mul Unary uv) ;
+
+Section (q : (SpaceLaws Z G m B Q)) (U : (Map G G)) (j : (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (mulReal Z X V) U)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+Schema multiplier_operator_linear : (IsLinearOperator Space U) :=
+  (vector_map_linear Z Fun InL2 Same Sum Zero Neg Scale Inner Gr Se G m R (fst s) B Q (snd s) (fst l) q Mul Unary U j
+    (fn (f g : Fun) (a : (InL2 f)) (a' : (InL2 g)) => (l2_multiplied_sum em Z complete X L I w rpart ipart join p V f g))
+    (fn (c : Number) (f : Fun) (a : (InL2 f)) => (l2_multiplied_scale em Z complete X L I w rpart ipart join p V c f))) ;
+Schema multiplier_operator_bounded : (OperatorBoundedBy Space U (M * M)) :=
+  (vector_map_bounded Z Fun InL2 Same Sum Zero Neg Scale Inner Gr Se G m R (fst s) B Q (snd s) q Mul Unary U j (M * M) (fsquare_nonneg K M)
+    (fn (f : Fun) (a : (InL2 f)) (s t : Real) (u : (((Inner f) f) (complex s))) (o : (((Inner (Mul f)) (Mul f)) (complex t))) =>
+      (l2_multiplied_bounded em Z complete X L I w rpart ipart join p V T null M b f s t u o))) ;
+Schema multiplier_operator_symmetric : (Symmetric G (additive (cf_ring Z)) B U) :=
+  (vector_map_adjoint Z Fun InL2 Same Sum Zero Neg Scale Inner Gr Se G m R (fst s) B Q (snd s) q Mul Unary U j Mul Unary U j
+    (fn (f g : Fun) (a : (InL2 f)) (a' : (InL2 g)) (c : Number) (u : (((Inner (Mul f)) g) c)) =>
+       (l2_multiplied_symmetric em Z complete X L I w rpart ipart join p V f g c u))) ;
+Schema multiplier_operator_above (y : Scalar) (h : (Forall (x : X) (n : (Not (T x))) -> y <= (V x))) : (OperatorAbove Space U y) :=
+  (vector_map_above Z Fun InL2 Same Sum Zero Neg Scale Inner Gr Se G m R (fst s) B Q (snd s) q Mul Unary U j y
+    (fn (f : Fun) (a : (InL2 f)) (s : Real) (u : (((Inner f) f) (complex s))) =>
+       (l2_multiplied_above em Z complete X L I w rpart ipart join p V T null cc un uc pr mV M b y h f s u))) ;
+End ;
+End ;
+End ;
+End ;
+End ;
+End ;

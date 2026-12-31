@@ -1,0 +1,244 @@
+# texts/functional_analysis/resolvent_kernels.obt
+# The resolvent of a self-adjoint operator A at a + i e as a function of A: it is p(A) - i k(A) with the real functions p and k below.
+# This is the first half of Stone's formula in E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): (2.103).
+#
+# How to read the names (Phi is a functional calculus of A, IsCalculusOf of calculus_unique.obt; s is 1/e, and e may be negative):
+#   bellAt s a r        s / (s^2 (a - r)^2 + 1), which is e / ((a - r)^2 + e^2)
+#   slopeAt s a r       s^2 (a - r) / (s^2 (a - r)^2 + 1), which is (a - r) / ((a - r)^2 + e^2)
+# Proved:
+# - kernel_solves: A (Phi g x) = Phi (r g(r)) x for g = bellAt s a and g = slopeAt s a;
+# - resolvent_is_function: S x = p(A) x - i k(A) x, if S is the inverse of (a + i e) - A, for e > 0 and for e < 0.
+#
+# [WHY] 1/(a + i e - r) = (a - r)/((a - r)^2 + e^2) - i e/((a - r)^2 + e^2). The functional calculus of calculus_unique.obt has real functions only, so the two parts are kept apart.
+use "function_calculus.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# Example: s = 1 and a = 0: 1/(r^2 + 1).
+abbrevTerm bellAt (s a r : Scalar) : Scalar := (s * bellCurve K (s * (a - r))) ;
+# Example: s = 1 and a = 0: -r/(r^2 + 1).
+abbrevTerm slopeAt (s a r : Scalar) : Scalar := (s * bellSlope K (s * (a - r))) ;
+Schema kernels_first (t b s e d : Scalar) (h : b * (t * t + 1) = 1) (n : e * s = 1) (k : t = s * d) : d * (s * (t * b)) + e * (s * b) = 1 :=
+  (calc d * (s * (t * b)) + e * (s * b) = s * d * (t * b) + e * s * b by algebra = t * (t * b) + e * s * b by sym k = t * (t * b) + 1 * b by n = b *
+    (t * t + 1) by algebra = 1 by h) ;
+Schema kernels_second (t b s e d : Scalar) (n : e * s = 1) (k : t = s * d) : e * (s * (t * b)) = d * (s * b) :=
+  (calc e * (s * (t * b)) = e * s * (t * b) by algebra = 1 * (t * b) by n = 1 * (s * d * b) by k = d * (s * b) by algebra) ;
+# (a - r) p(r) + e k(r) = 1 and e p(r) = (a - r) k(r)
+Schema kernels_give_one (s e a r : Scalar) (n : e * s = 1) : (a - r) * slopeAt K s a r + e * bellAt K s a r = 1 :=
+  (kernels_first (bell_times_base K (s * (a - r))) n refl) ;
+Schema kernels_agree (s e a r : Scalar) (n : e * s = 1) : e * slopeAt K s a r = (a - r) * bellAt K s a r :=
+  (kernels_second n refl) ;
+Schema factor_size (s x : Scalar) (h : |x| <= 1) : |s * x| <= |s| :=
+  (calc |s * x| <= |s| * 1 by abs_product_below fle_refl h = |s| by algebra) ;
+Schema kernel_bell_size (s a r : Scalar) : |bellAt K s a r| <= |s| := (factor_size bell_size) ;
+Schema kernel_slope_size (s a r : Scalar) : |slopeAt K s a r| <= |s| := (factor_size slope_height) ;
+# if |s x| and |s (a - r) x| are at most |s| and 1, then |u s x| <= |a| |s| + 1 for |u| <= |r|
+Schema kernel_times_number (s a r u x : Scalar) (h : |x| <= 1) (k : |s * (a - r) * x| <= 1) (l : |u| <= |r|) : |u * (s * x)| <= |a| * |s| + 1 :=
+  (calc |u * (s * x)| = |u| * |s * x| by fabs_mul <= |r| * |s * x| by fmul_le_right fabs_nonneg l
+    = |r * (s * x)| by sym fabs_mul = |a * (s * x) + (-(s * (a - r) * x))| by algebra
+    <= |a * (s * x)| + | -(s * (a - r) * x)| by fabs_triangle
+    = |a * (s * x)| + |s * (a - r) * x| by fabs_neg at | -(s * (a - r) * x)|
+    <= |a| * |s| + 1 by fle_add_both
+      (abs_product_below fle_refl (factor_size h)) k) ;
+Schema slope_times_itself (t : Scalar) : |t * bellSlope K t| <= 1 := (smaller_times_slope fle_refl) ;
+Schema bell_at_times_number (s a r u : Scalar) (l : |u| <= |r|) : |u * bellAt K s a r| <= |a| * |s| + 1 :=
+  (kernel_times_number bell_size (slope_height K (s * (a - r))) l) ;
+Schema slope_at_times_number (s a r u : Scalar) (l : |u| <= |r|) : |u * slopeAt K s a r| <= |a| * |s| + 1 :=
+  (kernel_times_number slope_height slope_times_itself l) ;
+# a function f with |f t - f v| <= 2 (|t - v| + |t - v|) after the line t = s (a - r)
+Schema line_changes (f : (Pi (t : Scalar) -> Scalar)) (h : (Forall (t v : Scalar) -> |f t - f v| <= (1 + 1) * (|t - v| + |t - v|))) (s a r r' : Scalar)
+  : |s * f (s * (a - r)) - s * f (s * (a - r'))| <= (1 + 1) * (|s| * |s|) * (|r - r'| + |r - r'|) :=
+  proof
+    have e : |s * (a - r) - s * (a - r')| = |s| * |r - r'| by
+      (calc |s * (a - r) - s * (a - r')| = |(-s) * (r - r')| by algebra = | -s| * |r - r'| by fabs_mul = |s| * |r - r'| by fabs_neg at | -s|)
+    show |s * f (s * (a - r)) - s * f (s * (a - r'))| <= (1 + 1) * (|s| * |s|) * (|r - r'| + |r - r'|) by
+      (calc |s * f (s * (a - r)) - s * f (s * (a - r'))| = |s * (f (s * (a - r)) - f (s * (a - r')))| by algebra = |s| * |f (s * (a - r)) - f
+        (s * (a - r'))| by fabs_mul
+        <= |s| * ((1 + 1) * (|s * (a - r) - s * (a - r')| + |s * (a - r) - s * (a - r')|)) by
+          fmul_le fabs_nonneg (h (s * (a - r)) (s * (a - r')))
+        = |s| * ((1 + 1) * (|s| * |r - r'| + |s| * |r - r'|)) by eq_map (z. |s| * ((1 + 1) * (z + z))) e at
+          |s| * ((1 + 1) * (|s * (a - r) - s * (a - r')| + |s * (a - r) - s * (a - r')|))
+        = (1 + 1) * (|s| * |s|) * (|r - r'| + |r - r'|) by algebra)
+  qed ;
+Schema change_factor_nonneg (s : Scalar) : 0 <= (1 + 1) * (|s| * |s|) := (fmul_nonneg (fst (ftwo_pos K)) fsquare_nonneg) ;
+Schema first_part_moved (a e r p b : Scalar) (h : (a - r) * p + e * b = 1) : a * p + e * b = 1 + p * r :=
+  (calc a * p + e * b = (a - r) * p + e * b + p * r by algebra = 1 + p * r by h) ;
+Schema second_part_moved (a e r p b : Scalar) (h : e * p = (a - r) * b) : e * p + b * r = a * b :=
+  (calc e * p + b * r = (a - r) * b + b * r by h = a * b by algebra) ;
+Schema scaled_kernel (c g r q : Scalar) (e : g * r = q) : c * g * r = c * q := (calc c * g * r = c * (g * r) by algebra = c * q by e) ;
+Schema scaled_kernel_size (c g u : Scalar) (c0 : 0 < c) (h : |u * g| <= c) : |u * (inv c * g)| <= 1 :=
+  (calc |u * (inv c * g)| = |inv c * (u * g)| by algebra = |inv c| * |u * g| by fabs_mul = inv c * |u * g| by fabs_of_nonneg (fst (finv_pos c0)) at |inv c|
+    <= inv c * c by fmul_le (fst (finv_pos c0)) h = 1 by finv_left (fpos_ne_zero c0)) ;
+End ;
+
+# ---- the vectors ----
+
+Section (E : InnerProductSpace) (i : rel (cf_ring (field_of E))) (u : IsImaginaryNumber E i) ;
+open inner_signs E ;
+Schema real_times_imaginary (a : Real) (x : Vec) : complex a \Scaling (i \Scaling x) = i \Scaling (complex a \Scaling x) :=
+  (eq_trans scale_product
+    (eq_trans
+      (eq_map Complex Vec (c. c \Scaling x) (complex a *_C i) (i *_C complex a) (rmul_comm (complex a) i)) (eq_sym (scale_product i (complex a) x)))) ;
+Schema imaginary_square_value (x : Vec) : i \Scaling (i \Scaling x) = - x := (eq_trans (imaginary_twice u) (opposite_by_one x)) ;
+# the number a + i e
+abbrevTerm offLine (a e : Real) : Complex := (complex a +_C i *_C complex e) ;
+Section (a e : (el (Rx E))) (p k q1 q2 x : el (vectors E)) (h1 : Id (el (vectors E))
+  (gadd (vectors E) (smul E ((cf_real (field_of E)) a) p) (smul E ((cf_real (field_of E)) e) k)) (gadd (vectors E) x q1))
+  (h2 : Id (el (vectors E)) (gadd (vectors E) (smul E ((cf_real (field_of E)) e) p) q2) (smul E ((cf_real (field_of E)) a) k)) ;
+let y := (vsub E p (i \Scaling k)) ;
+Schema off_line_real_part : complex a \Scaling y = vsub E (complex a \Scaling p) (i \Scaling (complex a \Scaling k)) :=
+  (eq_trans
+    scale_difference_of_vectors (eq_map (v. vsub E (complex a \Scaling p) v) (real_times_imaginary u a k))) ;
+Schema off_line_other_part : (i *_C complex e) \Scaling y = i \Scaling (complex e \Scaling p) + complex e \Scaling k :=
+  proof
+    let r := (complex e \Scaling p)
+    let t := (complex e \Scaling k)
+    have b : complex e \Scaling y = vsub E r (i \Scaling t) by eq_trans
+      scale_difference_of_vectors (eq_map (v. vsub E r v) (real_times_imaginary u e k))
+    show (i *_C complex e) \Scaling y = i \Scaling r + t by
+      (calc (i *_C complex e) \Scaling y = i \Scaling (complex e \Scaling y) by sym scale_product = i \Scaling vsub E r
+        (i \Scaling t) by b at complex e \Scaling y
+        = vsub E (i \Scaling r) (i \Scaling (i \Scaling t)) by scale_difference_of_vectors = vsub E (i \Scaling r)
+          (- t) by imaginary_square_value u at i \Scaling (i \Scaling t)
+        = i \Scaling r - (- t) by refl = i \Scaling r + t by algebra)
+  qed ;
+Schema gathered_parts (A r t b w z q : Vec) (h : A + t = z + q) (hb : b = r + w) : vsub E (vsub E A b + (r + t)) (vsub E q w) = z :=
+  (eq_trans (eq_map (v. A - v + (r + t) - (q - w)) hb)
+    (eq_trans (calc A - (r + w) + (r + t) - (q - w) = A + t - q by algebra)
+      (eq_trans (eq_map (v. v - q) h) (calc z + q - q = z by algebra)))) ;
+Schema off_line_value : vsub E (offLine E i u a e \Scaling y) (vsub E q1 (i \Scaling q2)) = x :=
+  proof
+    let r := (i \Scaling (complex e \Scaling p))
+    let t := (complex e \Scaling k)
+    let b := (i \Scaling (complex a \Scaling k))
+    have c : offLine E i u a e \Scaling y = vsub E (complex a \Scaling p) b + (r + t) by eq_trans
+      scale_sum_of_scalars (eq_map2 (v. w. v + w)
+        (off_line_real_part u h1 h2) (off_line_other_part u h1 h2))
+    have d : b = r + i \Scaling q2 by eq_trans (eq_map (v. i \Scaling v) (eq_sym h2))
+      scale_sum_of_vectors
+    show vsub E (offLine E i u a e \Scaling y) (vsub E q1 (i \Scaling q2)) = x by eq_trans (eq_map (v. vsub E v (vsub E q1 (i \Scaling q2))) c)
+      (gathered_parts u h1 h2 h1 d)
+  qed ;
+End ;
+End ;
+
+# ---- the operators ----
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (A : Relation E) (sa : SelfAdjointGraph E A)
+  (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (c : IsCalculusOf E A Phi) ;
+open inner_signs E ;
+let RealFun := (Pi (r : Real) -> Real) ;
+let ops := (fst (fst c)) ;
+let lin := (selfadjoint_graph_linear E A sa) ;
+Schema borel_multiple (f : RealFun) (m b : Real) (hf : IsBoundedBorel E f m) : IsBoundedBorel E (fn (r : Real) => b *_R f r) (fabs Reals b *_R m) :=
+  (bounded_borel_product (continuous_bounded_borel E (fn (r : Real) => b) bounded_continuous_constant (fabs Reals b) (fn (r : Real) => fle_refl)) hf) ;
+Schema scaled_and_back (cb : Real) (cb0 : pos E cb) (v : Vec) : complex cb \Scaling (complex (finv Reals cb) \Scaling v) = v :=
+  (eq_trans scale_product
+    (eq_trans
+      (eq_map (z. z \Scaling v) (eq_trans
+        (eq_sym (creal_mul cb (finv Reals cb))) (eq_map (z. complex z) (finv_right (fpos_ne_zero cb0)))))
+      (scale_one v))) ;
+Section (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (m cb : (el (Rx E))) (hg : IsBoundedBorel E g m) (cb0 : pos E cb)
+  (l : (Forall (r v : (el (Rx E))) (h : fle (cf_reals (field_of E)) (fabs (cf_reals (field_of E)) v)
+  (fabs (cf_reals (field_of E)) r)) -> fle (cf_reals (field_of E)) (fabs (cf_reals (field_of E)) (rmul (ring (cf_reals (field_of E))) v (g r))) cb)) ;
+Schema product_with_number_borel : IsBoundedBorel E (fn (r : Real) => g r *_R r) cb :=
+  (both (borel_product (fst hg) (identity_is_borel em sup))
+    (fn (r : Real) => fle_eq (eq_map (z. fabs Reals z) (rmul_comm (ring Reals) r (g r))) refl
+      (l r r fle_refl))) ;
+Schema scaled_solves (x : Vec) : A ((Phi (fn (r : Real) => finv Reals cb *_R g r)) x) ((Phi (fn (r : Real) => finv Reals cb *_R (g r *_R r))) x) :=
+  (calculus_solves em sup sa c
+    (borel_multiple em sup sa c (finv Reals cb) hg) (fn (r : Real) => scaled_kernel Reals (finv Reals cb) (g r) r (g r *_R r) refl)
+    (fn (r v : Real) (h : fabs Reals v <=_R fabs Reals r) => scaled_kernel_size cb0 (l r v h))) ;
+# See the head of the file.
+Schema kernel_solves (x : Vec) : A ((Phi g) x) ((Phi (fn (r : Real) => g r *_R r)) x) :=
+  proof
+    let d := (finv Reals cb)
+    let q := (fn (r : Real) => g r *_R r)
+    have a : (Phi (fn (r : Real) => d *_R g r)) x = complex d \Scaling (Phi g) x by (snd (fst ops)) g m d hg x
+    have b : (Phi (fn (r : Real) => d *_R q r)) x = complex d \Scaling (Phi q) x by (snd (fst ops)) q cb d (product_with_number_borel em sup sa c hg cb0 l) x
+    have h : A (complex cb \Scaling (Phi (fn (r : Real) => d *_R g r)) x) (complex cb \Scaling (Phi (fn (r : Real) => d *_R q r)) x) by
+      (snd (snd lin)) (complex cb) ((Phi (fn (r : Real) => d *_R g r)) x) ((Phi (fn (r : Real) => d *_R q r)) x) (scaled_solves em sup sa c hg cb0 l)
+    have a1 : complex cb \Scaling (Phi (fn (r : Real) => d *_R g r)) x = (Phi g) x by eq_trans
+      (eq_map (v. complex cb \Scaling v) a) (scaled_and_back em sup sa c cb0)
+    have b1 : complex cb \Scaling (Phi (fn (r : Real) => d *_R q r)) x = (Phi q) x by eq_trans
+      (eq_map (v. complex cb \Scaling v) b) (scaled_and_back em sup sa c cb0)
+    show A ((Phi g) x) ((Phi q) x) by transport (v. A v ((Phi q) x)) a1
+      (transport (v. A (complex cb \Scaling (Phi (fn (r : Real) => d *_R g r)) x) v) b1 h)
+  qed ;
+End ;
+# Phi of b f + d g
+Schema two_kernels_value (f g : RealFun) (m n b d : Real) (hf : IsBoundedBorel E f m) (hg : IsBoundedBorel E g n) (x : Vec)
+  : (Phi (fn (r : Real) => b *_R f r +_R d *_R g r)) x = complex b \Scaling (Phi f) x + complex d \Scaling (Phi g) x :=
+  (eq_trans
+    ((fst (fst ops)) (fn (r : Real) => b *_R f r) (fn (r : Real) => d *_R g r) (fabs Reals b *_R m) (fabs Reals d *_R n) (borel_multiple em sup sa c hf)
+      (borel_multiple em sup sa c hg) x)
+    (eq_map2 (v. w. v + w)
+      ((snd (fst ops)) f m b hf x) ((snd (fst ops)) g n d hg x))) ;
+Section (s a : (el (Rx E))) ;
+let P := (fn (r : Real) => slopeAt Reals s a r) ;
+let B := (fn (r : Real) => bellAt Reals s a r) ;
+let size := (fabs Reals s) ;
+let fr := (fabs Reals a *_R fabs Reals s +_R 1_R) ;
+let chg := ((1_R +_R 1_R) *_R (fabs Reals s *_R fabs Reals s)) ;
+Schema slope_at_borel : IsBoundedBorel E P size :=
+  (continuous_bounded_borel (continuous_by_changes E P chg (change_factor_nonneg Reals s)
+    (fn (r r' : Real) => line_changes Reals (fn (t : Real) => bellSlope Reals t) (fn (t v : Real) => bell_slope_changes) s a r r') size (fabs_nonneg Reals s)
+      (fn (r : Real) => kernel_slope_size))
+    (fn (r : Real) => kernel_slope_size)) ;
+Schema bell_at_borel : IsBoundedBorel E B size :=
+  (continuous_bounded_borel (continuous_by_changes E B chg (change_factor_nonneg Reals s)
+    (fn (r r' : Real) => line_changes Reals (fn (t : Real) => bellCurve Reals t) (fn (t v : Real) => bell_changes) s a r r') size (fabs_nonneg Reals s)
+      (fn (r : Real) => kernel_bell_size))
+    (fn (r : Real) => kernel_bell_size)) ;
+Schema far_positive : pos E fr := (fadd_pos_right (fmul_nonneg (fabs_nonneg Reals a) (fabs_nonneg Reals s)) (fzero_lt_one Reals)) ;
+let hP := (slope_at_borel em E sup A sa Phi c s a) ;
+let hB := (bell_at_borel em E sup A sa Phi c s a) ;
+let f0 := (far_positive em E sup A sa Phi c s a) ;
+let Pn := (fn (r : Real) => P r *_R r) ;
+let Bn := (fn (r : Real) => B r *_R r) ;
+let lP := (fn (r v : Real) (h : fabs Reals v <=_R fabs Reals r) => slope_at_times_number Reals s a r v h) ;
+let lB := (fn (r v : Real) (h : fabs Reals v <=_R fabs Reals r) => bell_at_times_number Reals s a r v h) ;
+Schema slope_at_solves (x : Vec) : A ((Phi P) x) ((Phi Pn) x) := (kernel_solves em sup sa c hP f0 lP) ;
+Schema bell_at_solves (x : Vec) : A ((Phi B) x) ((Phi Bn) x) := (kernel_solves em sup sa c hB f0 lB) ;
+Schema slope_product_borel : IsBoundedBorel E Pn fr := (product_with_number_borel em sup sa c hP f0 lP) ;
+Schema bell_product_borel : IsBoundedBorel E Bn fr := (product_with_number_borel em sup sa c hB f0 lB) ;
+Section (e : (el (Rx E))) (n : Id (el (Rx E)) (rmul (ring (cf_reals (field_of E))) e s) (rone (ring (cf_reals (field_of E))))) ;
+let one := (fn (r : Real) => 1_R) ;
+Schema one_is_borel : IsBoundedBorel E one (fabs Reals 1_R) := (continuous_bounded_borel bounded_continuous_constant (fn (r : Real) => fle_refl)) ;
+let hF := (bounded_borel_sum E (fn (r : Real) => a *_R P r) (fn (r : Real) => e *_R B r) (fabs Reals a *_R size) (fabs Reals e *_R size)
+  (borel_multiple em E sup A sa Phi c P size a hP) (borel_multiple em E sup A sa Phi c B size e hB)) ;
+Schema parts_give_vector (x : Vec) : complex a \Scaling (Phi P) x + complex e \Scaling (Phi B) x = x + (Phi Pn) x :=
+  (eq_trans
+    (eq_sym (two_kernels_value em sup sa c hP hB))
+    (eq_trans
+      (calculus_same em E sup A sa Phi c (fn (r : Real) => a *_R P r +_R e *_R B r) (fn (r : Real) => 1_R +_R Pn r)
+        (fabs Reals a *_R size +_R fabs Reals e *_R size) hF
+        (fn (r : Real) => first_part_moved (kernels_give_one Reals s e a r n)) x)
+      (eq_trans
+        ((fst (fst ops)) one Pn (fabs Reals 1_R) fr (one_is_borel em sup sa c a n) (slope_product_borel em sup sa c) x)
+        (eq_map (v. v + (Phi Pn) x) ((fst (snd (snd ops))) x))))) ;
+Schema parts_agree (x : Vec) : complex e \Scaling (Phi P) x + (Phi Bn) x = complex a \Scaling (Phi B) x :=
+  (eq_trans
+    (eq_map (v. v + (Phi Bn) x) (eq_sym ((snd (fst ops)) P size e hP x)))
+    (eq_trans
+      (eq_sym
+        ((fst (fst ops)) (fn (r : Real) => e *_R P r) Bn (fabs Reals e *_R size) fr (borel_multiple em sup sa c hP) (bell_product_borel em sup sa c) x))
+      (eq_trans
+        (calculus_same em sup sa c
+          (bounded_borel_sum (borel_multiple em sup sa c e hP) (bell_product_borel em sup sa c s a))
+          (fn (r : Real) => second_part_moved (kernels_agree Reals s e a r n)))
+        ((snd (fst ops)) B size a hB x)))) ;
+# See the head of the file.
+Schema resolvent_is_function (i : Complex) (u : IsImaginaryNumber E i) (S : Operator E) (h : InvertsShift E A (offLine E i u a e) S) (x : Vec) : S x = vsub E
+  ((Phi P) x) (i \Scaling (Phi B) x) :=
+  proof
+    let y := (vsub E ((Phi P) x) (i \Scaling (Phi B) x))
+    let z := (vsub E ((Phi Pn) x) (i \Scaling (Phi Bn) x))
+    have g : A y z by (fst (snd lin)) ((Phi P) x) (i \Scaling (Phi B) x) ((Phi Pn) x) (i \Scaling (Phi Bn) x) (slope_at_solves em sup sa c)
+      ((snd (snd lin)) i ((Phi B) x) ((Phi Bn) x) (bell_at_solves em sup sa c))
+    have k : vsub E (offLine E i u a e \Scaling y) z = x by off_line_value (parts_give_vector em sup sa c a n x) (parts_agree em sup sa c a n x)
+    show S x = y by eq_trans (eq_map (v. S v) (eq_sym k)) ((snd h) y z g)
+  qed ;
+End ;
+End ;
+End ;

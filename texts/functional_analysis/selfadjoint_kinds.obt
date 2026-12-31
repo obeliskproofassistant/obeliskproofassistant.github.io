@@ -1,0 +1,47 @@
+# texts/functional_analysis/selfadjoint_kinds.obt
+# A self-adjoint operator has no residual spectrum.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 1.1 vi) for self-adjoint operators.
+#
+# The operator A is given by its graph, so it may be unbounded; for a bounded operator T take the graph T x = z. The three parts of the spectrum are defined in spectrum_kinds.obt.
+# Proved:
+# - eigenvector_or_dense: for each s, A x = s x for some x other than 0, or the values of s - A are dense;
+# - no_residual_spectrum: s is not in the residual spectrum.
+#
+# [WHY] A vector w orthogonal to all values of s - A is in the domain of the adjoint, which is A, and A w = conj(s) w. For real s it is an eigenvector or 0.
+# For s that is not real, s - A has every value.
+use "essential_selfadjoint.obt";
+use "selfadjoint_inverse.obt";
+
+Section (E : InnerProductSpace) (G : Relation E) (s : (rel (cf_ring (field_of E)))) ;
+open inner_signs E ;
+# G x (s x) for some x other than 0
+# Example: T(x1, x2) = (2 x1, 3 x2) on C^2 and s = 2, with x = (1, 0).
+# Counterexample: (T f)(t) = t f(t) on L^2 of the interval from 0 to 1, for every s.
+abbrevFm InGraphPointSpectrum := (Exists (x : Vec) * Both (Not (x = 0)) (G x (s \Scaling x))) ;
+# s - T is one-to-one, but its values are not dense. T need not be bounded; for a bounded one this is InResidualSpectrum of spectrum_kinds.obt.
+# Example: the shift (x1, x2, ...) -> (0, x1, ...) on l^2 and s = 0.
+# Counterexample: each self-adjoint operator, for every s.
+abbrevFm InGraphResidualSpectrum := Both (Not (InGraphPointSpectrum E G s)) (Not (IsDense E (ValuesOf E (ShiftedGraph E G s)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (uc : UniqueChoice (el (vectors E)) (el (vectors E)))
+  (G : Relation E) (t : SelfAdjointGraph E G) (s : (rel (cf_ring (field_of E)))) ;
+open inner_signs E ;
+let Values := (ValuesOf E (ShiftedGraph E G s)) ;
+let Eigen := (InGraphPointSpectrum E G s) ;
+Schema real_values_dense (e : imaginarySquare E s =_R 0_R) (n : Not Eigen) : IsDense E Values :=
+  (dense_from_defect em E h G (selfadjoint_graph_linear E G t) s (fn (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) =>
+    by_contradiction em (w = 0) (d. n (exists_intro (x. Both (Not (x = 0)) (G x (s \Scaling x))) w (both (Not (w = 0)) (G w (s \Scaling w)) d
+      (transport Vec (z. G w z) (conj s \Scaling w) (s \Scaling w) (real_scalar_acts E s e w) ((snd t) w (conj s \Scaling w) a))))))) ;
+Schema other_values_dense (n : imaginarySquare E s ≠_R 0_R) : IsDense E Values :=
+  (exists_elim (d. i. exists_elim (S. j. (fn (v : Vec) => (closure_contains E Values) v (exists_intro (x. (ShiftedGraph E G s) x v) (S v) ((fst (fst j)) v)))) i)
+    (selfadjoint_resolvent_not_real em E h G t uc s n)) ;
+# See the head of the file.
+Schema eigenvector_or_dense : Or Eigen (IsDense E Values) :=
+  (or_elim Eigen (Not Eigen) (Or Eigen (IsDense E Values)) (a. or_left Eigen (IsDense E Values) a)
+    (n. or_right Eigen (IsDense E Values) (or_elim (imaginarySquare E s =_R 0_R) (imaginarySquare E s ≠_R 0_R) (IsDense E Values)
+      (e. real_values_dense em E h uc G t s e n) (e. other_values_dense em E h uc G t s e) (em (imaginarySquare E s =_R 0_R)))) (em Eigen)) ;
+# See the head of the file.
+Schema no_residual_spectrum : Not (InGraphResidualSpectrum E G s) :=
+  (fn (r : InGraphResidualSpectrum E G s) => or_elim Eigen (IsDense E Values) False (a. (fst r) a) (a. (snd r) a) (eigenvector_or_dense em E h uc G t s)) ;
+End ;

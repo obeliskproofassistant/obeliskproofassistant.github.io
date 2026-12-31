@@ -1,0 +1,955 @@
+# Written by tools/set_proofs.py from order.steps. Change that file, not this one.
+# A definable order of L, in which each nonempty set of constructible sets has a least element, and what is before x lies in each
+# level that contains x. First the level after which x appears counts; then, for the sets that arise from the same level w, the least a
+# and with it the least b in w such that x is the set of the z in w with Phi(z,a,b).
+use "constructible.obt";
+
+# x appears in the step from the level w
+abbrevFm IsBirth (w : Set) (x : Set) :=
+  (And (IsLevel w) (And (Not (In x w)) (InStep x w))) ;
+
+# a and b are the first in the order r of w from which x arises
+abbrevFm IsCodeOf (r : Set) (w : Set) (x : Set) (a : Set) (b : Set) :=
+  (And (In a w) (And (In b w) (And (Arises x w a b) (And (All (y. (All (z. (Implies (And (In y w) (And (In z w)
+  (Arises x w y z))) (Not (OPairIn y a r))))))) (All (y. (Implies (And (In y w) (Arises x w a y)) (Not (OPairIn y b
+  r))))))))) ;
+
+# the order of the sets that appear in the step from w: w itself is the first
+abbrevFm IsEarlier (r : Set) (w : Set) (x : Set) (y : Set) :=
+  (Or (And (Eq x w) (Not (Eq y w))) (And (Not (Eq x w)) (And (Not (Eq y w)) (Ex (z. (Ex (u. (Ex (v. (Ex (s. (And
+  (IsCodeOf r w x z u) (And (IsCodeOf r w y v s) (Or (OPairIn z v r) (And (Eq z v) (OPairIn u s r)))))))))))))))) ;
+
+# r is the order of the level v
+abbrevFm IsOrderOf (r : Set) (v : Set) :=
+  (All (x. (All (y. (Iff (OPairIn x y r) (And (In x v) (And (In y v) (Ex (z. (Ex (u. (And (IsBirth z x) (And (IsBirth
+  u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x y)))))))))))))))) ;
+abbrevFm Less (x : Set) (y : Set) :=
+  (Ex (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (Ex (v. (And (IsOrderOf v u)
+  (IsEarlier v u x y)))))))))))) ;
+
+# r and s order the elements of w in the same way
+abbrevFm AgreeOn (w : Set) (r : Set) (s : Set) :=
+  (All (x. (All (y. (Implies (And (In x w) (In y w)) (Iff (OPairIn x y r) (OPairIn x y s))))))) ;
+
+# ==== births ====
+Schema birth_is_rest (v : Set) (x : Set) (u : Set) (w : Set) (hv : (IsLevel v)) (hu : (And (IsLevel u) (And (In x u)
+  (AllIn u (y. (Implies (IsLevel y) (Not (In x y)))))))) (hw : (And (In w u) (And (IsLevel w) (InStep x w)))) (b :
+  (IsBirth w x)) (c : (Not (In v u)))
+  : (ExIn v (y. (IsBirth y x)))
+  := (mp (assume (Comparable u v) (c2. (mp (assume (In w v) (m. (some (y. (And (In y v) (IsBirth y x))) w (both m
+  b)))) (classical (In w v) (assume (Not (In w v)) (n_113. (mp (replace (x. (Not (In w x))) (replace (x. (Eq x u))
+  (cases c2 (h_134. (classical (Eq u v) (assume (Not (Eq u v)) (n_136. (mp (assume (In u v) (h_131. (mp n_113
+  (level_transitive v u w hv h_131 (left hw))))) h_134))))) (h_135. (cases h_135 (h_137. h_137) (h_138. (classical
+  (Eq u v) (assume (Not (Eq u v)) (n_139. (mp c h_138)))))))) (refl u)) n_113) (left hw)))))))) (classical
+  (Comparable u v) (assume (Not (Comparable u v)) (n_97. (mp (assume (IsLevel u) (h_106. (mp n_97 (level_linear u v
+  h_106 hv)))) (left hu)))))) ;
+Schema birth_is (v : Set) (x : Set) (hv : (IsLevel v)) (hx : (In x v))
+  : (ExIn v (y. (IsBirth y x)))
+  := (open (least_level (y. (In x y)) v hv hx) (u. hu. (open (mp (left (at (level_unfolds u (left hu)) x)) (left
+  (right hu))) (w. hw. (mp (assume (IsBirth w x) (b. (mp (assume (Not (In v u)) (c. (birth_is_rest v x u w hv hu hw b
+  c))) (classical (Not (In v u)) (assume (Not (Not (In v u))) (n_81. (mp (mp (mp (at (right (right hu)) v) (classical
+  (In v u) n_81)) hv) hx))))))) (both (left (right hw)) (both (classical (Not (In x w)) (assume (Not (Not (In x w)))
+  (n_46. (mp (mp (mp (at (right (right hu)) w) (left hw)) (left (right hw))) (classical (In x w) n_46))))) (right
+  (right hw))))))))) ;
+Schema birth_unique (u : Set) (w : Set) (x : Set) (hu : (IsBirth u x)) (hw : (IsBirth w x))
+  : (Eq u w)
+  := (mp (assume (Comparable u w) (c. (mp (assume (Not (In u w)) (a. (mp (assume (Not (In w u)) (b. (classical (Eq u
+  w) (assume (Not (Eq u w)) (n_76. (cases c (h_82. (mp a h_82)) (h_83. (cases h_83 (h_84. (mp n_76 h_84)) (h_85. (mp
+  b h_85)))))))))) (classical (Not (In w u)) (assume (Not (Not (In w u))) (n_50. (mp (left (right hu)) (level_step u
+  w x (left hu) (classical (In w u) n_50) (left hw) (right (right hw)))))))))) (classical (Not (In u w)) (assume (Not
+  (Not (In u w))) (n_24. (mp (left (right hw)) (level_step w u x (left hw) (classical (In u w) n_24) (left hu) (right
+  (right hu)))))))))) (level_linear u w (left hu) (left hw))) ;
+Schema birth_below (v : Set) (w : Set) (x : Set) (hv : (IsLevel v)) (hx : (In x v)) (hw : (IsBirth w x))
+  : (In w v)
+  := (classical (In w v) (assume (Not (In w v)) (n_1. (open (birth_is v x hv hx) (c_15. h_16. (mp n_1 (replace (x.
+  (In x v)) (birth_unique c_15 w x (right h_16) hw) (left h_16)))))))) ;
+
+# ==== the order of a level ====
+Schema code_agree (w : Set) (r : Set) (s : Set) (x : Set) (a : Set) (b : Set) (h : (AgreeOn w r s)) (c : (IsCodeOf r
+  w x a b))
+  : (IsCodeOf s w x a b)
+  := (both (left c) (both (left (right c)) (both (left (right (right c))) (both (all (a_43. (all (a_44. (assume (And
+  (In a_43 w) (And (In a_44 w) (Arises x w a_43 a_44))) (h_45. (classical (Not (OPairIn a_43 a s)) (assume (Not (Not
+  (OPairIn a_43 a s))) (n_46. (mp (mp (at (at (left (right (right (right c)))) a_43) a_44) (both (left h_45) (both
+  (left (right h_45)) (right (right h_45))))) (mp (right (mp (at (at h a_43) a) (both (left h_45) (left c))))
+  (classical (OPairIn a_43 a s) n_46)))))))))))) (all (a_90. (assume (And (In a_90 w) (Arises x w a a_90)) (h_91.
+  (classical (Not (OPairIn a_90 b s)) (assume (Not (Not (OPairIn a_90 b s))) (n_92. (mp (mp (at (right (right (right
+  (right c)))) a_90) (both (left h_91) (right h_91))) (mp (right (mp (at (at h a_90) b) (both (left h_91) (left
+  (right c))))) (classical (OPairIn a_90 b s) n_92)))))))))))))) ;
+Schema agree_turn (w : Set) (r : Set) (s : Set) (h : (AgreeOn w r s))
+  : (AgreeOn w s r)
+  := (all (a_1. (all (a_2. (assume (And (In a_1 w) (In a_2 w)) (h_3. (both (assume (OPairIn a_1 a_2 s) (h_4. (mp
+  (right (mp (at (at h a_1) a_2) (both (left h_3) (right h_3)))) h_4))) (assume (OPairIn a_1 a_2 r) (h_16. (mp (left
+  (mp (at (at h a_1) a_2) (both (left h_3) (right h_3)))) h_16)))))))))) ;
+Schema earlier_agree_rest (w : Set) (r : Set) (s : Set) (x : Set) (y : Set) (a : Set) (b : Set) (c' : Set) (d : Set)
+  (h : (AgreeOn w r s)) (c : (And (Not (Eq x w)) (And (Not (Eq y w)) (Ex (z. (Ex (u. (Ex (v. (Ex (s. (And (IsCodeOf r
+  w x z u) (And (IsCodeOf r w y v s) (Or (OPairIn z v r) (And (Eq z v) (OPairIn u s r)))))))))))))))) (hc : (And
+  (IsCodeOf r w x a b) (And (IsCodeOf r w y c' d) (Or (OPairIn a c' r) (And (Eq a c') (OPairIn b d r)))))) (k1 : (And
+  (IsCodeOf s w x a b) (IsCodeOf s w y c' d))) (k2 : (And (In a w) (And (In b w) (And (In c' w) (In d w)))))
+  : (IsEarlier s w x y)
+  := (mp (assume (Or (OPairIn a c' s) (And (Eq a c') (OPairIn b d s))) (k3. (classical (Or (And (Eq x w) (Not (Eq y
+  w))) (And (Not (Eq x w)) (And (Not (Eq y w)) (Ex (z. (Ex (u. (Ex (v. (Ex (t. (And (IsCodeOf s w x z u) (And
+  (IsCodeOf s w y v t) (Or (OPairIn z v s) (And (Eq z v) (OPairIn u t s)))))))))))))))) (assume (Not (Or (And (Eq x
+  w) (Not (Eq y w))) (And (Not (Eq x w)) (And (Not (Eq y w)) (Ex (z. (Ex (u. (Ex (v. (Ex (t. (And (IsCodeOf s w x z
+  u) (And (IsCodeOf s w y v t) (Or (OPairIn z v s) (And (Eq z v) (OPairIn u t s))))))))))))))))) (n_261. (mp (assume
+  (Not (OPairIn a c' s)) (h_288. (mp n_261 (inr (And (Eq x w) (Not (Eq y w))) (both (left c) (both (left (right c))
+  (some (z. (Ex (u. (Ex (v. (Ex (t. (And (IsCodeOf s w x z u) (And (IsCodeOf s w y v t) (Or (OPairIn z v s) (And (Eq
+  z v) (OPairIn u t s)))))))))))) a (some (z. (Ex (u. (Ex (v. (And (IsCodeOf s w x a z) (And (IsCodeOf s w y u v) (Or
+  (OPairIn a u s) (And (Eq a u) (OPairIn z v s)))))))))) b (some (z. (Ex (u. (And (IsCodeOf s w x a b) (And (IsCodeOf
+  s w y z u) (Or (OPairIn a z s) (And (Eq a z) (OPairIn b u s)))))))) a (some (z. (And (IsCodeOf s w x a b) (And
+  (IsCodeOf s w y a z) (Or (OPairIn a a s) (And (Eq a a) (OPairIn b z s)))))) d (both (left k1) (both (replace (x.
+  (IsCodeOf s w y x d)) (replace (x. (Eq x a)) (cases k3 (h_290. (classical (Eq a c') (assume (Not (Eq a c')) (n_292.
+  (mp h_288 h_290))))) (h_291. (left h_291))) (refl a)) (right k1)) (inr (OPairIn a a s) (both (refl a) (cases k3
+  (h_295. (classical (OPairIn b d s) (assume (Not (OPairIn b d s)) (n_297. (mp h_288 h_295))))) (h_296. (right
+  h_296))))))))))))))))) (assume (OPairIn a c' s) (h_287. (mp n_261 (inr (And (Eq x w) (Not (Eq y w))) (both (left c)
+  (both (left (right c)) (some (z. (Ex (u. (Ex (v. (Ex (t. (And (IsCodeOf s w x z u) (And (IsCodeOf s w y v t) (Or
+  (OPairIn z v s) (And (Eq z v) (OPairIn u t s)))))))))))) a (some (z. (Ex (u. (Ex (v. (And (IsCodeOf s w x a z) (And
+  (IsCodeOf s w y u v) (Or (OPairIn a u s) (And (Eq a u) (OPairIn z v s)))))))))) b (some (z. (Ex (u. (And (IsCodeOf
+  s w x a b) (And (IsCodeOf s w y z u) (Or (OPairIn a z s) (And (Eq a z) (OPairIn b u s)))))))) c' (some (z. (And
+  (IsCodeOf s w x a b) (And (IsCodeOf s w y c' z) (Or (OPairIn a c' s) (And (Eq a c') (OPairIn b z s)))))) d (both
+  (left k1) (both (right k1) (inl (And (Eq a c') (OPairIn b d s)) h_287))))))))))))))))))) (classical (Or (OPairIn a
+  c' s) (And (Eq a c') (OPairIn b d s))) (assume (Not (Or (OPairIn a c' s) (And (Eq a c') (OPairIn b d s)))) (n_184.
+  (mp (assume (Not (OPairIn a c' r)) (h_207. (mp (assume (OPairIn b d s) (h_256. (mp (replace (x. (Not (Or (OPairIn a
+  x s) (And (Eq a x) (OPairIn b d s))))) (replace (x. (Eq x a)) (cases (right (right hc)) (h_217. (classical (Eq a
+  c') (assume (Not (Eq a c')) (n_219. (mp h_207 h_217))))) (h_218. (left h_218))) (refl a)) n_184) (inr (OPairIn a a
+  s) (both (refl a) h_256))))) (mp (left (mp (at (at h b) d) (both (left (right k2)) (right (right (right k2))))))
+  (cases (right (right hc)) (h_222. (classical (OPairIn b d r) (assume (Not (OPairIn b d r)) (n_224. (mp h_207
+  h_222))))) (h_223. (right h_223))))))) (assume (OPairIn a c' r) (h_206. (mp (assume (OPairIn a c' s) (h_189. (mp
+  n_184 (inl (And (Eq a c') (OPairIn b d s)) h_189)))) (mp (left (mp (at (at h a) c') (both (left k2) (left (right
+  (right k2)))))) h_206))))))))) ;
+Schema earlier_agree (w : Set) (r : Set) (s : Set) (x : Set) (y : Set) (h : (AgreeOn w r s)) (k : (IsEarlier r w x y))
+  : (IsEarlier s w x y)
+  := (cases k (c. (classical (Or (And (Eq x w) (Not (Eq y w))) (And (Not (Eq x w)) (And (Not (Eq y w)) (Ex (z. (Ex
+  (u. (Ex (v. (Ex (t. (And (IsCodeOf s w x z u) (And (IsCodeOf s w y v t) (Or (OPairIn z v s) (And (Eq z v) (OPairIn
+  u t s)))))))))))))))) (assume (Not (Or (And (Eq x w) (Not (Eq y w))) (And (Not (Eq x w)) (And (Not (Eq y w)) (Ex
+  (z. (Ex (u. (Ex (v. (Ex (t. (And (IsCodeOf s w x z u) (And (IsCodeOf s w y v t) (Or (OPairIn z v s) (And (Eq z v)
+  (OPairIn u t s))))))))))))))))) (n_1. (mp (replace (x. (Not (Or (And (Eq x w) (Not (Eq y w))) (And (Not (Eq x w))
+  (And (Not (Eq y w)) (Ex (z. (Ex (u. (Ex (v. (Ex (t. (And (IsCodeOf s w x z u) (And (IsCodeOf s w y v t) (Or
+  (OPairIn z v s) (And (Eq z v) (OPairIn u t s)))))))))))))))))) (left c) n_1) (inl (And (Not (Eq w w)) (And (Not (Eq
+  y w)) (Ex (x. (Ex (z. (Ex (u. (Ex (v. (And (IsCodeOf s w w x z) (And (IsCodeOf s w y u v) (Or (OPairIn x u s) (And
+  (Eq x u) (OPairIn z v s))))))))))))))) (both (refl w) (right c)))))))) (c. (open (right (right c)) (a. h_328. (open
+  h_328 (b. h_327. (open h_327 (c'. h_326. (open h_326 (d. hc. (mp (assume (And (IsCodeOf s w x a b) (IsCodeOf s w y
+  c' d)) (k1. (mp (assume (And (In a w) (And (In b w) (And (In c' w) (In d w)))) (k2. (earlier_agree_rest w r s x y a
+  b c' d h c hc k1 k2))) (both (left (left hc)) (both (left (right (left hc))) (both (left (left (right hc))) (left
+  (right (left (right hc)))))))))) (both (code_agree w r s x a b h (left hc)) (code_agree w r s y c' d h (left (right
+  hc))))))))))))))) ;
+Schema order_agree_a1 (r : Set) (v : Set) (s : Set) (t : Set) (w : Set) (x : Set) (y : Set) (hr : (IsOrderOf r v))
+  (hs : (IsOrderOf s t)) (sub : (And (Subset w v) (Subset w t))) (one : (All (x. (All (y. (Implies (And (In x w) (In
+  y w)) (All (z. (All (u. (Implies (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x
+  y))))) (Or (In z u) (And (Eq z u) (IsEarlier s u x y)))))))))))))) (h : (And (In x w) (In y w)))
+  : (Implies (OPairIn x y r) (OPairIn x y s))
+  := (assume (OPairIn x y r) (h_374. (classical (OPairIn x y s) (assume (Not (OPairIn x y s)) (n_375. (open (right
+  (right (mp (left (at (at hr x) y)) h_374))) (c_1506. h_1507. (open h_1507 (c_1517. h_1518. (mp (assume (Not (In
+  c_1506 c_1517)) (h_1529. (mp (assume (Eq c_1506 c_1517) (h_1534. (mp n_375 (mp (right (at (at hs x) y)) (both (mp
+  (at (right sub) x) (left h)) (both (mp (at (right sub) y) (right h)) (some (z. (Ex (u. (And (IsBirth z x) (And
+  (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier s u x y)))))))) c_1506 (some (z. (And (IsBirth c_1506 x) (And
+  (IsBirth z y) (Or (In c_1506 z) (And (Eq c_1506 z) (IsEarlier s z x y)))))) c_1506 (both (left h_1518) (both
+  (replace (x. (IsBirth x y)) (replace (x. (Eq x c_1506)) h_1534 (refl c_1506)) (left (right h_1518))) (inr (In
+  c_1506 c_1506) (both (refl c_1506) (cases (mp (at (at (mp (at (at one x) y) (both (left h) (right h))) c_1506)
+  c_1506) (both (left h_1518) (both (replace (x. (IsBirth x y)) (replace (x. (Eq x c_1506)) h_1534 (refl c_1506))
+  (left (right h_1518))) (inr (In c_1506 c_1506) (both (refl c_1506) (replace (z. (IsEarlier r z x y)) (replace (x.
+  (Eq x c_1506)) h_1534 (refl c_1506)) (cases (right (right h_1518)) (h_1536. (classical (IsEarlier r c_1517 x y)
+  (assume (Not (IsEarlier r c_1517 x y)) (n_1538. (mp h_1529 h_1536))))) (h_1537. (right h_1537))))))))) (h_1592.
+  (classical (IsEarlier s c_1506 x y) (assume (Not (IsEarlier s c_1506 x y)) (n_1594. (mp (replace (x. (Not (In
+  c_1506 x))) (replace (x. (Eq x c_1506)) h_1534 (refl c_1506)) h_1529) h_1592))))) (h_1593. (right
+  h_1593))))))))))))))) (cases (right (right h_1518)) (h_1531. (classical (Eq c_1506 c_1517) (assume (Not (Eq c_1506
+  c_1517)) (n_1533. (mp h_1529 h_1531))))) (h_1532. (left h_1532)))))) (assume (In c_1506 c_1517) (h_1528. (mp n_375
+  (mp (right (at (at hs x) y)) (both (mp (at (right sub) x) (left h)) (both (mp (at (right sub) y) (right h)) (some
+  (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier s u x y)))))))) c_1506
+  (some (z. (And (IsBirth c_1506 x) (And (IsBirth z y) (Or (In c_1506 z) (And (Eq c_1506 z) (IsEarlier s z x y))))))
+  c_1517 (both (left h_1518) (both (left (right h_1518)) (inl (And (Eq c_1506 c_1517) (IsEarlier s c_1517 x y))
+  h_1528))))))))))))))))))))) ;
+Schema order_agree_a2 (r : Set) (v : Set) (s : Set) (t : Set) (w : Set) (x : Set) (y : Set) (hr : (IsOrderOf r v))
+  (hs : (IsOrderOf s t)) (sub : (And (Subset w v) (Subset w t))) (two : (All (x. (All (y. (Implies (And (In x w) (In
+  y w)) (All (z. (All (u. (Implies (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier s u x
+  y))))) (Or (In z u) (And (Eq z u) (IsEarlier r u x y)))))))))))))) (h : (And (In x w) (In y w)))
+  : (Implies (OPairIn x y s) (OPairIn x y r))
+  := (assume (OPairIn x y s) (h_1597. (classical (OPairIn x y r) (assume (Not (OPairIn x y r)) (n_1598. (open (right
+  (right (mp (left (at (at hs x) y)) h_1597))) (c_2733. h_2734. (open h_2734 (c_2740. h_2741. (mp (assume (Not (In
+  c_2733 c_2740)) (h_2752. (mp (assume (Eq c_2733 c_2740) (h_2757. (mp n_1598 (mp (right (at (at hr x) y)) (both (mp
+  (at (left sub) x) (left h)) (both (mp (at (left sub) y) (right h)) (some (z. (Ex (u. (And (IsBirth z x) (And
+  (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x y)))))))) c_2733 (some (z. (And (IsBirth c_2733 x) (And
+  (IsBirth z y) (Or (In c_2733 z) (And (Eq c_2733 z) (IsEarlier r z x y)))))) c_2733 (both (left h_2741) (both
+  (replace (x. (IsBirth x y)) (replace (x. (Eq x c_2733)) h_2757 (refl c_2733)) (left (right h_2741))) (inr (In
+  c_2733 c_2733) (both (refl c_2733) (cases (mp (at (at (mp (at (at two x) y) (both (left h) (right h))) c_2733)
+  c_2733) (both (left h_2741) (both (replace (x. (IsBirth x y)) (replace (x. (Eq x c_2733)) h_2757 (refl c_2733))
+  (left (right h_2741))) (inr (In c_2733 c_2733) (both (refl c_2733) (replace (z. (IsEarlier s z x y)) (replace (x.
+  (Eq x c_2733)) h_2757 (refl c_2733)) (cases (right (right h_2741)) (h_2759. (classical (IsEarlier s c_2740 x y)
+  (assume (Not (IsEarlier s c_2740 x y)) (n_2761. (mp h_2752 h_2759))))) (h_2760. (right h_2760))))))))) (h_2815.
+  (classical (IsEarlier r c_2733 x y) (assume (Not (IsEarlier r c_2733 x y)) (n_2817. (mp (replace (x. (Not (In
+  c_2733 x))) (replace (x. (Eq x c_2733)) h_2757 (refl c_2733)) h_2752) h_2815))))) (h_2816. (right
+  h_2816))))))))))))))) (cases (right (right h_2741)) (h_2754. (classical (Eq c_2733 c_2740) (assume (Not (Eq c_2733
+  c_2740)) (n_2756. (mp h_2752 h_2754))))) (h_2755. (left h_2755)))))) (assume (In c_2733 c_2740) (h_2751. (mp n_1598
+  (mp (right (at (at hr x) y)) (both (mp (at (left sub) x) (left h)) (both (mp (at (left sub) y) (right h)) (some (z.
+  (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x y)))))))) c_2733 (some
+  (z. (And (IsBirth c_2733 x) (And (IsBirth z y) (Or (In c_2733 z) (And (Eq c_2733 z) (IsEarlier r z x y)))))) c_2740
+  (both (left h_2741) (both (left (right h_2741)) (inl (And (Eq c_2733 c_2740) (IsEarlier r c_2740 x y))
+  h_2751))))))))))))))))))))) ;
+Schema order_agree_k (r : Set) (v : Set) (s : Set) (t : Set) (w : Set) (hr : (IsOrderOf r v)) (hs : (IsOrderOf s t))
+  (hw : (IsLevel w))
+  : (All (x. (Implies (IsLevel x) (Implies (AllIn x (y. (Implies (IsLevel y) (Implies (And (Subset y v) (Subset y t))
+  (AgreeOn y r s))))) (Implies (And (Subset x v) (Subset x t)) (AgreeOn x r s))))))
+  := (all (w. (assume (IsLevel w) (hw. (assume (AllIn w (x. (Implies (IsLevel x) (Implies (And (Subset x v) (Subset x
+  t)) (AgreeOn x r s))))) (ih. (assume (And (Subset w v) (Subset w t)) (sub. (mp (assume (AllIn w (x. (Implies
+  (IsLevel x) (AgreeOn x r s)))) (below. (mp (assume (All (x. (All (y. (Implies (And (In x w) (In y w)) (All (z. (All
+  (u. (Implies (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x y))))) (Or (In z u)
+  (And (Eq z u) (IsEarlier s u x y))))))))))))) (one. (mp (assume (All (x. (All (y. (Implies (And (In x w) (In y w))
+  (All (z. (All (u. (Implies (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier s u x y)))))
+  (Or (In z u) (And (Eq z u) (IsEarlier r u x y))))))))))))) (two. (mp (assume (All (x. (All (y. (Implies (And (In x
+  w) (In y w)) (Iff (OPairIn x y r) (OPairIn x y s))))))) (m. m)) (all (x. (all (y. (assume (And (In x w) (In y w))
+  (h. (mp (assume (Implies (OPairIn x y r) (OPairIn x y s)) (a1. (mp (assume (Implies (OPairIn x y s) (OPairIn x y
+  r)) (a2. (both a1 a2))) (order_agree_a2 r v s t w x y hr hs sub two h)))) (order_agree_a1 r v s t w x y hr hs sub
+  one h))))))))))) (all (x. (all (y. (assume (And (In x w) (In y w)) (h. (all (u. (all (q. (assume (And (IsBirth u x)
+  (And (IsBirth q y) (Or (In u q) (And (Eq u q) (IsEarlier s q x y))))) (k. (mp (assume (And (In q w) (IsLevel q))
+  (m. (classical (Or (In u q) (And (Eq u q) (IsEarlier r q x y))) (assume (Not (Or (In u q) (And (Eq u q) (IsEarlier
+  r q x y)))) (n_299. (mp (assume (IsEarlier r q x y) (h_366. (mp (replace (z. (Not (Or (In z q) (And (Eq z q)
+  (IsEarlier r q x y))))) (cases (right (right k)) (h_329. (classical (Eq u q) (assume (Not (Eq u q)) (n_331. (mp
+  (assume (In u q) (h_318. (mp n_299 (inl (And (Eq u q) (IsEarlier r q x y)) h_318)))) h_329))))) (h_330. (left
+  h_330))) n_299) (inr (In q q) (both (refl q) h_366))))) (earlier_agree q s r x y (agree_turn q r s (mp (mp (at
+  below q) (left m)) (right m))) (cases (right (right k)) (h_334. (classical (IsEarlier s q x y) (assume (Not
+  (IsEarlier s q x y)) (n_336. (mp (assume (In u q) (h_318. (mp n_299 (inl (And (Eq u q) (IsEarlier r q x y))
+  h_318)))) h_334))))) (h_335. (right h_335)))))))))) (both (classical (In q w) (assume (Not (In q w)) (n_222. (mp
+  (left (right (left (right k)))) (classical (In y q) (assume (Not (In y q)) (h_261. (mp n_222 (birth_below w q y hw
+  (right h) (both (left (left (right k))) (both h_261 (right (right (left (right k))))))))))))))) (left (left (right
+  k)))))))))))))))))))) (all (x. (all (y. (assume (And (In x w) (In y w)) (h. (all (u. (all (q. (assume (And (IsBirth
+  u x) (And (IsBirth q y) (Or (In u q) (And (Eq u q) (IsEarlier r q x y))))) (k. (mp (assume (And (In q w) (IsLevel
+  q)) (m. (classical (Or (In u q) (And (Eq u q) (IsEarlier s q x y))) (assume (Not (Or (In u q) (And (Eq u q)
+  (IsEarlier s q x y)))) (n_158. (mp (assume (IsEarlier s q x y) (h_214. (mp (replace (z. (Not (Or (In z q) (And (Eq
+  z q) (IsEarlier s q x y))))) (cases (right (right k)) (h_182. (classical (Eq u q) (assume (Not (Eq u q)) (n_184.
+  (mp (assume (In u q) (h_171. (mp n_158 (inl (And (Eq u q) (IsEarlier s q x y)) h_171)))) h_182))))) (h_183. (left
+  h_183))) n_158) (inr (In q q) (both (refl q) h_214))))) (earlier_agree q r s x y (mp (mp (at below q) (left m))
+  (right m)) (cases (right (right k)) (h_187. (classical (IsEarlier r q x y) (assume (Not (IsEarlier r q x y))
+  (n_189. (mp (assume (In u q) (h_171. (mp n_158 (inl (And (Eq u q) (IsEarlier s q x y)) h_171)))) h_187))))) (h_188.
+  (right h_188)))))))))) (both (classical (In q w) (assume (Not (In q w)) (n_81. (mp (left (right (left (right k))))
+  (classical (In y q) (assume (Not (In y q)) (h_120. (mp n_81 (birth_below w q y hw (right h) (both (left (left
+  (right k))) (both h_120 (right (right (left (right k))))))))))))))) (left (left (right k)))))))))))))))))))) (all
+  (a_1. (assume (In a_1 w) (h_2. (assume (IsLevel a_1) (h_3. (mp (mp (mp (at ih a_1) h_2) h_3) (both (all (c_68.
+  (assume (In c_68 a_1) (h_71. (mp (at (left sub) c_68) (level_transitive w a_1 c_68 hw h_2 h_71)))))) (all (c_53.
+  (assume (In c_53 a_1) (h_56. (mp (at (right sub) c_53) (level_transitive w a_1 c_53 hw h_2
+  h_56))))))))))))))))))))))) ;
+Schema order_agree (r : Set) (v : Set) (s : Set) (t : Set) (w : Set) (hr : (IsOrderOf r v)) (hs : (IsOrderOf s t))
+  (hw : (IsLevel w)) (wv : (Subset w v)) (wt : (Subset w t))
+  : (AgreeOn w r s)
+  := (mp (assume (All (x. (Implies (IsLevel x) (Implies (AllIn x (y. (Implies (IsLevel y) (Implies (And (Subset y v)
+  (Subset y t)) (AgreeOn y r s))))) (Implies (And (Subset x v) (Subset x t)) (AgreeOn x r s)))))) (k. (mp
+  (level_induction (x. (Implies (And (Subset x v) (Subset x t)) (AgreeOn x r s))) w k hw) (both wv wt))))
+  (order_agree_k r v s t w hr hs hw)) ;
+Schema order_is_less_rest (r : Set) (v : Set) (x : Set) (y : Set) (u : Set) (w : Set) (s : Set) (hu : (And (IsBirth u
+  x) (And (IsBirth w y) (Or (In u w) (And (Eq u w) (IsEarlier r w x y)))))) (hs : (IsOrderOf s w)) (ag : (AgreeOn w r
+  s))
+  : (Less x y)
+  := (mp (assume (Or (In u w) (And (Eq u w) (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y)))))) (c. (classical (Ex
+  (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (Ex (v. (And (IsOrderOf v u)
+  (IsEarlier v u x y)))))))))))) (assume (Not (Ex (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And
+  (Eq z u) (Ex (v. (And (IsOrderOf v u) (IsEarlier v u x y))))))))))))) (n_296. (mp (assume (Not (In u w)) (h_312.
+  (mp (assume (Eq u w) (h_317. (open (replace (z. (Ex (u. (And (IsOrderOf u z) (IsEarlier u z x y))))) (replace (x.
+  (Eq x u)) h_317 (refl u)) (cases c (h_319. (classical (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y)))) (assume
+  (Not (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y))))) (n_321. (mp h_312 h_319))))) (h_320. (right h_320))))
+  (c_353. h_354. (mp n_296 (some (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (Ex (v.
+  (And (IsOrderOf v u) (IsEarlier v u x y))))))))))) u (some (z. (And (IsBirth u x) (And (IsBirth z y) (Or (In u z)
+  (And (Eq u z) (Ex (v. (And (IsOrderOf v z) (IsEarlier v z x y))))))))) u (both (left hu) (both (replace (x.
+  (IsBirth x y)) (replace (x. (Eq x u)) h_317 (refl u)) (left (right hu))) (inr (In u u) (both (refl u) (some (z.
+  (And (IsOrderOf z u) (IsEarlier z u x y))) c_353 (both (left h_354) (right h_354)))))))))))))) (cases c (h_314.
+  (classical (Eq u w) (assume (Not (Eq u w)) (n_316. (mp h_312 h_314))))) (h_315. (left h_315)))))) (assume (In u w)
+  (h_311. (mp n_296 (some (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (Ex (v. (And
+  (IsOrderOf v u) (IsEarlier v u x y))))))))))) u (some (z. (And (IsBirth u x) (And (IsBirth z y) (Or (In u z) (And
+  (Eq u z) (Ex (v. (And (IsOrderOf v z) (IsEarlier v z x y))))))))) w (both (left hu) (both (left (right hu)) (inl
+  (And (Eq u w) (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y))))) h_311)))))))))))))) (classical (Or (In u w) (And
+  (Eq u w) (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y)))))) (assume (Not (Or (In u w) (And (Eq u w) (Ex (z. (And
+  (IsOrderOf z w) (IsEarlier z w x y))))))) (n_235. (mp (assume (Eq u w) (h_256. (mp (assume (IsEarlier s u x y)
+  (h_285. (mp (replace (z. (Not (Or (In u z) (And (Eq u z) (Ex (v. (And (IsOrderOf v z) (IsEarlier v z x y))))))))
+  (replace (x. (Eq x u)) h_256 (refl u)) n_235) (inr (In u u) (both (refl u) (some (z. (And (IsOrderOf z u)
+  (IsEarlier z u x y))) s (both (replace (x. (IsOrderOf s x)) (replace (x. (Eq x u)) h_256 (refl u)) hs) h_285)))))))
+  (earlier_agree u r s x y (replace (x. (AgreeOn x r s)) (replace (x. (Eq x u)) h_256 (refl u)) ag) (replace (z.
+  (IsEarlier r z x y)) (replace (x. (Eq x u)) h_256 (refl u)) (cases (right (right hu)) (h_258. (classical (IsEarlier
+  r w x y) (assume (Not (IsEarlier r w x y)) (n_260. (mp (assume (In u w) (h_250. (mp n_235 (inl (And (Eq u w) (Ex
+  (z. (And (IsOrderOf z w) (IsEarlier z w x y))))) h_250)))) h_258))))) (h_259. (right h_259)))))))) (cases (right
+  (right hu)) (h_253. (classical (Eq u w) (assume (Not (Eq u w)) (n_255. (mp (assume (In u w) (h_250. (mp n_235 (inl
+  (And (Eq u w) (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y))))) h_250)))) h_253))))) (h_254. (left h_254))))))))
+  ;
+Schema order_is_less_k2 (r : Set) (v : Set) (x : Set) (y : Set) (hv : (IsLevel v)) (hr : (IsOrderOf r v)) (h : (And
+  (In x v) (In y v)))
+  : (Implies (Less x y) (OPairIn x y r))
+  := (assume (Less x y) (k. (open k (u. h_717. (open h_717 (w. hu. (mp (assume (And (In w v) (And (IsLevel w) (Subset
+  w v))) (m. (mp (assume (All (x. (Implies (IsOrderOf x w) (AgreeOn w x r)))) (ag. (mp (assume (Or (In u w) (And (Eq
+  u w) (IsEarlier r w x y))) (c. (classical (OPairIn x y r) (assume (Not (OPairIn x y r)) (n_657. (mp (assume (Not
+  (In u w)) (h_680. (mp (assume (Eq u w) (h_685. (mp n_657 (mp (right (at (at hr x) y)) (both (left h) (both (right
+  h) (some (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x y)))))))) u
+  (some (z. (And (IsBirth u x) (And (IsBirth z y) (Or (In u z) (And (Eq u z) (IsEarlier r z x y)))))) u (both (left
+  hu) (both (replace (x. (IsBirth x y)) (replace (x. (Eq x u)) h_685 (refl u)) (left (right hu))) (inr (In u u) (both
+  (refl u) (replace (z. (IsEarlier r z x y)) (replace (x. (Eq x u)) h_685 (refl u)) (cases c (h_687. (classical
+  (IsEarlier r w x y) (assume (Not (IsEarlier r w x y)) (n_689. (mp h_680 h_687))))) (h_688. (right
+  h_688)))))))))))))))) (cases c (h_682. (classical (Eq u w) (assume (Not (Eq u w)) (n_684. (mp h_680 h_682)))))
+  (h_683. (left h_683)))))) (assume (In u w) (h_679. (mp n_657 (mp (right (at (at hr x) y)) (both (left h) (both
+  (right h) (some (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x
+  y)))))))) u (some (z. (And (IsBirth u x) (And (IsBirth z y) (Or (In u z) (And (Eq u z) (IsEarlier r z x y)))))) w
+  (both (left hu) (both (left (right hu)) (inl (And (Eq u w) (IsEarlier r w x y)) h_679))))))))))))))))) (classical
+  (Or (In u w) (And (Eq u w) (IsEarlier r w x y))) (assume (Not (Or (In u w) (And (Eq u w) (IsEarlier r w x y))))
+  (n_585. (mp (assume (Eq u w) (h_610. (open (replace (z. (Ex (u. (And (IsOrderOf u z) (IsEarlier u z x y)))))
+  (replace (x. (Eq x u)) h_610 (refl u)) (cases (right (right hu)) (h_612. (classical (Ex (z. (And (IsOrderOf z w)
+  (IsEarlier z w x y)))) (assume (Not (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y))))) (n_614. (mp (assume (In u
+  w) (h_591. (mp n_585 (inl (And (Eq u w) (IsEarlier r w x y)) h_591)))) h_612))))) (h_613. (right h_613)))) (c_637.
+  h_638. (mp (assume (IsEarlier r u x y) (h_640. (mp (replace (z. (Not (Or (In u z) (And (Eq u z) (IsEarlier r z x
+  y))))) (replace (x. (Eq x u)) h_610 (refl u)) n_585) (inr (In u u) (both (refl u) h_640))))) (earlier_agree u c_637
+  r x y (mp (at (replace (x. (All (y. (Implies (IsOrderOf y x) (AgreeOn x y r))))) (replace (x. (Eq x u)) h_610 (refl
+  u)) ag) c_637) (left h_638)) (right h_638))))))) (cases (right (right hu)) (h_607. (classical (Eq u w) (assume (Not
+  (Eq u w)) (n_609. (mp (assume (In u w) (h_591. (mp n_585 (inl (And (Eq u w) (IsEarlier r w x y)) h_591))))
+  h_607))))) (h_608. (left h_608)))))))))) (all (a_546. (assume (IsOrderOf a_546 w) (h_547. (classical (AgreeOn w
+  a_546 r) (assume (Not (AgreeOn w a_546 r)) (n_548. (mp (assume (AllIn w (x. (In x w))) (h_568. (mp n_548
+  (order_agree a_546 w r v w h_547 hr (left (right m)) h_568 (right (right m)))))) (all (c_576. (assume (In c_576 w)
+  (h_579. h_579))))))))))))))) (both (classical (In w v) (assume (Not (In w v)) (n_370. (mp (left (right (left (right
+  hu)))) (classical (In y w) (assume (Not (In y w)) (h_425. (mp n_370 (birth_below v w y hv (right h) (both (left
+  (left (right hu))) (both h_425 (right (right (left (right hu))))))))))))))) (both (left (left (right hu))) (all
+  (a_470. (assume (In a_470 w) (h_471. (classical (In a_470 v) (assume (Not (In a_470 v)) (n_472. (mp (left (right
+  (left (right hu)))) (classical (In y w) (assume (Not (In y w)) (h_543. (mp (assume (In w v) (h_493. (mp n_472
+  (level_transitive v w a_470 hv h_493 h_471)))) (birth_below v w y hv (right h) (both (left (left (right hu))) (both
+  h_543 (right (right (left (right hu)))))))))))))))))))))))))))) ;
+Schema order_is_less (r : Set) (v : Set) (hv : (IsLevel v)) (hr : (IsOrderOf r v)) (below : (AllIn v (x. (Implies
+  (IsLevel x) (Ex (y. (IsOrderOf y x)))))))
+  : (All (x. (All (y. (Implies (And (In x v) (In y v)) (Iff (OPairIn x y r) (Less x y)))))))
+  := (all (x. (all (y. (assume (And (In x v) (In y v)) (h. (mp (assume (Implies (OPairIn x y r) (Less x y)) (k1. (mp
+  (assume (Implies (Less x y) (OPairIn x y r)) (k2. (both k1 k2))) (order_is_less_k2 r v x y hv hr h)))) (assume
+  (OPairIn x y r) (k. (open (right (right (mp (left (at (at hr x) y)) k))) (u. h_369. (open h_369 (w. hu. (mp (assume
+  (And (In w v) (And (IsLevel w) (Subset w v))) (m. (open (classical (Ex (x. (IsOrderOf x w))) (assume (Not (Ex (x.
+  (IsOrderOf x w)))) (n_191. (mp (assume (IsLevel w) (h_201. (mp n_191 (mp (mp (at below w) (left m)) h_201)))) (left
+  (right m)))))) (s. hs. (mp (assume (AgreeOn w r s) (ag. (order_is_less_rest r v x y u w s hu hs ag))) (classical
+  (AgreeOn w r s) (assume (Not (AgreeOn w r s)) (n_208. (mp (assume (AllIn w (x. (In x w))) (h_223. (mp n_208
+  (order_agree r v s w w hr hs (left (right m)) (right (right m)) h_223)))) (all (c_226. (assume (In c_226 w) (h_229.
+  h_229))))))))))))) (both (classical (In w v) (assume (Not (In w v)) (n_15. (mp (left (right (left (right hu))))
+  (classical (In y w) (assume (Not (In y w)) (h_70. (mp n_15 (birth_below v w y hv (right h) (both (left (left (right
+  hu))) (both h_70 (right (right (left (right hu))))))))))))))) (both (left (left (right hu))) (all (a_115. (assume
+  (In a_115 w) (h_116. (classical (In a_115 v) (assume (Not (In a_115 v)) (n_117. (mp (left (right (left (right
+  hu)))) (classical (In y w) (assume (Not (In y w)) (h_188. (mp (assume (In w v) (h_138. (mp n_117 (level_transitive
+  v w a_115 hv h_138 h_116)))) (birth_below v w y hv (right h) (both (left (left (right hu))) (both h_188 (right
+  (right (left (right hu))))))))))))))))))))))))))))))))))) ;
+Schema order_is_ag (v : Set) (r : Set) (hv : (IsLevel v)) (ih : (AllIn v (x. (Implies (IsLevel x) (Ex (y. (IsOrderOf
+  y x))))))) (hr : (All (x. (All (y. (Iff (OPairIn x y r) (And (In x v) (And (In y v) (Less x y)))))))))
+  : (All (x. (All (y. (Implies (And (In x v) (And (IsLevel x) (IsOrderOf y x))) (AgreeOn x y r))))))
+  := (all (w. (all (s. (assume (And (In w v) (And (IsLevel w) (IsOrderOf s w))) (h. (mp (assume (AllIn w (x. (Implies
+  (IsLevel x) (Ex (y. (IsOrderOf y x)))))) (b. (mp (assume (All (x. (All (y. (Implies (And (In x w) (In y w)) (Iff
+  (OPairIn x y s) (Less x y))))))) (m. (mp (assume (All (x. (All (y. (Implies (And (In x w) (In y w)) (Iff (OPairIn x
+  y r) (Less x y))))))) (m2. (all (a_188. (all (a_189. (assume (And (In a_188 w) (In a_189 w)) (h_190. (both (assume
+  (OPairIn a_188 a_189 s) (h_191. (mp (right (mp (at (at m2 a_188) a_189) (both (left h_190) (right h_190)))) (mp
+  (left (mp (at (at m a_188) a_189) (both (left h_190) (right h_190)))) h_191)))) (assume (OPairIn a_188 a_189 r)
+  (h_208. (classical (OPairIn a_188 a_189 s) (assume (Not (OPairIn a_188 a_189 s)) (n_209. (mp (assume (Less a_188
+  a_189) (h_221. (mp n_209 (mp (right (mp (at (at m a_188) a_189) (both (left h_190) (right h_190)))) h_221)))) (mp
+  (left (mp (at (at m2 a_188) a_189) (both (left h_190) (right h_190)))) h_208)))))))))))))))) (all (a_125. (all
+  (a_126. (assume (And (In a_125 w) (In a_126 w)) (h_127. (both (assume (OPairIn a_125 a_126 r) (h_128. (right (right
+  (mp (left (at (at hr a_125) a_126)) h_128))))) (assume (Less a_125 a_126) (h_155. (mp (right (at (at hr a_125)
+  a_126)) (both (level_transitive v w a_125 hv (left h) (left h_127)) (both (level_transitive v w a_126 hv (left h)
+  (right h_127)) h_155))))))))))))))) (order_is_less s w (left (right h)) (right (right h)) b)))) (all (a_72. (assume
+  (In a_72 w) (h_73. (assume (IsLevel a_72) (h_74. (classical (Ex (x. (IsOrderOf x a_72))) (assume (Not (Ex (x.
+  (IsOrderOf x a_72)))) (n_75. (mp (assume (In a_72 v) (h_93. (mp n_75 (mp (mp (at ih a_72) h_93) h_74))))
+  (level_transitive v w a_72 hv (left h) h_73)))))))))))))))))) ;
+Schema order_is_a1 (v : Set) (r : Set) (x : Set) (y : Set) (hv : (IsLevel v)) (hr : (All (x. (All (y. (Iff (OPairIn x
+  y r) (And (In x v) (And (In y v) (Less x y))))))))) (ag : (All (x. (All (y. (Implies (And (In x v) (And (IsLevel x)
+  (IsOrderOf y x))) (AgreeOn x y r)))))))
+  : (Implies (OPairIn x y r) (And (In x v) (And (In y v) (Ex (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or
+  (In z u) (And (Eq z u) (IsEarlier r u x y))))))))))))
+  := (assume (OPairIn x y r) (h. (mp (assume (And (In x v) (In y v)) (xy. (open (right (right (mp (left (at (at hr x)
+  y)) h))) (u. h_504. (open h_504 (w. hu. (mp (assume (And (In w v) (IsLevel w)) (m. (mp (assume (Or (In u w) (And
+  (Eq u w) (IsEarlier r w x y))) (c. (both (left xy) (both (right xy) (classical (Ex (z. (Ex (u. (And (IsBirth z x)
+  (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x y))))))))) (assume (Not (Ex (z. (Ex (u. (And
+  (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x y)))))))))) (n_435. (mp (assume (Not
+  (In u w)) (h_455. (mp (assume (Eq u w) (h_460. (mp n_435 (some (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y)
+  (Or (In z u) (And (Eq z u) (IsEarlier r u x y)))))))) u (some (z. (And (IsBirth u x) (And (IsBirth z y) (Or (In u
+  z) (And (Eq u z) (IsEarlier r z x y)))))) u (both (left hu) (both (replace (x. (IsBirth x y)) (replace (x. (Eq x
+  u)) h_460 (refl u)) (left (right hu))) (inr (In u u) (both (refl u) (replace (z. (IsEarlier r z x y)) (replace (x.
+  (Eq x u)) h_460 (refl u)) (cases c (h_462. (classical (IsEarlier r w x y) (assume (Not (IsEarlier r w x y)) (n_464.
+  (mp h_455 h_462))))) (h_463. (right h_463))))))))))))) (cases c (h_457. (classical (Eq u w) (assume (Not (Eq u w))
+  (n_459. (mp h_455 h_457))))) (h_458. (left h_458)))))) (assume (In u w) (h_454. (mp n_435 (some (z. (Ex (u. (And
+  (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x y)))))))) u (some (z. (And (IsBirth u
+  x) (And (IsBirth z y) (Or (In u z) (And (Eq u z) (IsEarlier r z x y)))))) w (both (left hu) (both (left (right hu))
+  (inl (And (Eq u w) (IsEarlier r w x y)) h_454)))))))))))))))) (classical (Or (In u w) (And (Eq u w) (IsEarlier r w
+  x y))) (assume (Not (Or (In u w) (And (Eq u w) (IsEarlier r w x y)))) (n_333. (mp (assume (Eq u w) (h_364. (open
+  (replace (z. (Ex (u. (And (IsOrderOf u z) (IsEarlier u z x y))))) (replace (x. (Eq x u)) h_364 (refl u)) (cases
+  (right (right hu)) (h_366. (classical (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y)))) (assume (Not (Ex (z. (And
+  (IsOrderOf z w) (IsEarlier z w x y))))) (n_368. (mp (assume (In u w) (h_343. (mp n_333 (inl (And (Eq u w)
+  (IsEarlier r w x y)) h_343)))) h_366))))) (h_367. (right h_367)))) (c_395. h_396. (mp (assume (IsEarlier r u x y)
+  (h_398. (mp (replace (z. (Not (Or (In u z) (And (Eq u z) (IsEarlier r z x y))))) (replace (x. (Eq x u)) h_364 (refl
+  u)) n_333) (inr (In u u) (both (refl u) h_398))))) (earlier_agree u c_395 r x y (mp (at (at ag u) c_395) (both
+  (replace (x. (In x v)) (replace (x. (Eq x u)) h_364 (refl u)) (left m)) (both (replace (x. (IsLevel x)) (replace
+  (x. (Eq x u)) h_364 (refl u)) (right m)) (left h_396)))) (right h_396))))))) (cases (right (right hu)) (h_361.
+  (classical (Eq u w) (assume (Not (Eq u w)) (n_363. (mp (assume (In u w) (h_343. (mp n_333 (inl (And (Eq u w)
+  (IsEarlier r w x y)) h_343)))) h_361))))) (h_362. (left h_362)))))))))) (both (classical (In w v) (assume (Not (In
+  w v)) (n_256. (mp (left (right (left (right hu)))) (classical (In y w) (assume (Not (In y w)) (h_295. (mp n_256
+  (birth_below v w y hv (right xy) (both (left (left (right hu))) (both h_295 (right (right (left (right
+  hu))))))))))))))) (left (left (right hu))))))))))) (both (left (mp (left (at (at hr x) y)) h)) (left (right (mp
+  (left (at (at hr x) y)) h))))))) ;
+Schema order_is_l (v : Set) (r : Set) (x : Set) (y : Set) (u : Set) (w : Set) (hu : (And (IsBirth u x) (And (IsBirth
+  w y) (Or (In u w) (And (Eq u w) (IsEarlier r w x y)))))) (c : (Or (In u w) (And (Eq u w) (Ex (z. (And (IsOrderOf z
+  w) (IsEarlier z w x y)))))))
+  : (Less x y)
+  := (classical (Ex (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (Ex (v. (And
+  (IsOrderOf v u) (IsEarlier v u x y)))))))))))) (assume (Not (Ex (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y)
+  (Or (In z u) (And (Eq z u) (Ex (v. (And (IsOrderOf v u) (IsEarlier v u x y))))))))))))) (n_694. (mp (assume (Not
+  (In u w)) (h_710. (mp (assume (Eq u w) (h_715. (open (replace (z. (Ex (u. (And (IsOrderOf u z) (IsEarlier u z x
+  y))))) (replace (x. (Eq x u)) h_715 (refl u)) (cases c (h_717. (classical (Ex (z. (And (IsOrderOf z w) (IsEarlier z
+  w x y)))) (assume (Not (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y))))) (n_719. (mp h_710 h_717))))) (h_718.
+  (right h_718)))) (c_751. h_752. (mp n_694 (some (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And
+  (Eq z u) (Ex (v. (And (IsOrderOf v u) (IsEarlier v u x y))))))))))) u (some (z. (And (IsBirth u x) (And (IsBirth z
+  y) (Or (In u z) (And (Eq u z) (Ex (v. (And (IsOrderOf v z) (IsEarlier v z x y))))))))) u (both (left hu) (both
+  (replace (x. (IsBirth x y)) (replace (x. (Eq x u)) h_715 (refl u)) (left (right hu))) (inr (In u u) (both (refl u)
+  (some (z. (And (IsOrderOf z u) (IsEarlier z u x y))) c_751 (both (left h_752) (right h_752)))))))))))))) (cases c
+  (h_712. (classical (Eq u w) (assume (Not (Eq u w)) (n_714. (mp h_710 h_712))))) (h_713. (left h_713)))))) (assume
+  (In u w) (h_709. (mp n_694 (some (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (Ex
+  (v. (And (IsOrderOf v u) (IsEarlier v u x y))))))))))) u (some (z. (And (IsBirth u x) (And (IsBirth z y) (Or (In u
+  z) (And (Eq u z) (Ex (v. (And (IsOrderOf v z) (IsEarlier v z x y))))))))) w (both (left hu) (both (left (right hu))
+  (inl (And (Eq u w) (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y))))) h_709)))))))))))) ;
+Schema order_is_rest (v : Set) (r : Set) (x : Set) (y : Set) (u : Set) (w : Set) (hr : (All (x. (All (y. (Iff
+  (OPairIn x y r) (And (In x v) (And (In y v) (Less x y))))))))) (h : (And (In x v) (And (In y v) (Ex (z. (Ex (u.
+  (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x y)))))))))))) (hu : (And (IsBirth
+  u x) (And (IsBirth w y) (Or (In u w) (And (Eq u w) (IsEarlier r w x y)))))) (c : (Or (In u w) (And (Eq u w) (Ex (z.
+  (And (IsOrderOf z w) (IsEarlier z w x y)))))))
+  : (OPairIn x y r)
+  := (mp (assume (Less x y) (l. (classical (OPairIn x y r) (assume (Not (OPairIn x y r)) (n_767. (mp (assume (In y v)
+  (h_778. (mp n_767 (mp (right (at (at hr x) y)) (both (left h) (both h_778 l)))))) (left (right h))))))))
+  (order_is_l v r x y u w hu c)) ;
+Schema order_is_a2 (v : Set) (r : Set) (x : Set) (y : Set) (hv : (IsLevel v)) (ih : (AllIn v (x. (Implies (IsLevel x)
+  (Ex (y. (IsOrderOf y x))))))) (hr : (All (x. (All (y. (Iff (OPairIn x y r) (And (In x v) (And (In y v) (Less x
+  y))))))))) (ag : (All (x. (All (y. (Implies (And (In x v) (And (IsLevel x) (IsOrderOf y x))) (AgreeOn x y r)))))))
+  : (Implies (And (In x v) (And (In y v) (Ex (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq
+  z u) (IsEarlier r u x y))))))))))) (OPairIn x y r))
+  := (assume (And (In x v) (And (In y v) (Ex (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq
+  z u) (IsEarlier r u x y))))))))))) (h. (open (right (right h)) (u. h_785. (open h_785 (w. hu. (mp (assume (And (In
+  w v) (IsLevel w)) (m. (open (mp (mp (at ih w) (left m)) (right m)) (s. hs. (mp (assume (Or (In u w) (And (Eq u w)
+  (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y)))))) (c. (order_is_rest v r x y u w hr h hu c))) (classical (Or
+  (In u w) (And (Eq u w) (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y)))))) (assume (Not (Or (In u w) (And (Eq u
+  w) (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y))))))) (n_603. (mp (assume (Eq u w) (h_639. (mp (assume
+  (IsEarlier s u x y) (h_683. (mp (replace (z. (Not (Or (In u z) (And (Eq u z) (Ex (v. (And (IsOrderOf v z)
+  (IsEarlier v z x y)))))))) (replace (x. (Eq x u)) h_639 (refl u)) n_603) (inr (In u u) (both (refl u) (some (z.
+  (And (IsOrderOf z u) (IsEarlier z u x y))) s (both (replace (x. (IsOrderOf s x)) (replace (x. (Eq x u)) h_639 (refl
+  u)) hs) h_683))))))) (earlier_agree u r s x y (replace (x. (AgreeOn x r s)) (replace (x. (Eq x u)) h_639 (refl u))
+  (agree_turn w s r (mp (at (at ag w) s) (both (left m) (both (right m) hs))))) (replace (z. (IsEarlier r z x y))
+  (replace (x. (Eq x u)) h_639 (refl u)) (cases (right (right hu)) (h_641. (classical (IsEarlier r w x y) (assume
+  (Not (IsEarlier r w x y)) (n_643. (mp (assume (In u w) (h_633. (mp n_603 (inl (And (Eq u w) (Ex (z. (And (IsOrderOf
+  z w) (IsEarlier z w x y))))) h_633)))) h_641))))) (h_642. (right h_642)))))))) (cases (right (right hu)) (h_636.
+  (classical (Eq u w) (assume (Not (Eq u w)) (n_638. (mp (assume (In u w) (h_633. (mp n_603 (inl (And (Eq u w) (Ex
+  (z. (And (IsOrderOf z w) (IsEarlier z w x y))))) h_633)))) h_636))))) (h_637. (left h_637)))))))))))) (both
+  (classical (In w v) (assume (Not (In w v)) (n_518. (mp (assume (In y v) (h_551. (mp n_518 (birth_below v w y hv
+  h_551 (both (left (left (right hu))) (both (left (right (left (right hu)))) (right (right (left (right hu))))))))))
+  (left (right h)))))) (left (left (right hu))))))))))) ;
+Schema order_is_k (v : Set) (hv : (IsLevel v))
+  : (All (x. (Implies (IsLevel x) (Implies (AllIn x (y. (Implies (IsLevel y) (Ex (z. (IsOrderOf z y)))))) (Ex (y.
+  (IsOrderOf y x)))))))
+  := (all (v. (assume (IsLevel v) (hv. (assume (AllIn v (x. (Implies (IsLevel x) (Ex (y. (IsOrderOf y x)))))) (ih.
+  (open (relation_is (x. y. (Less x y)) v v) (r. hr0. (mp (assume (All (x. (All (y. (Iff (OPairIn x y r) (And (In x
+  v) (And (In y v) (Less x y)))))))) (hr. (mp (assume (All (x. (All (y. (Implies (And (In x v) (And (IsLevel x)
+  (IsOrderOf y x))) (AgreeOn x y r)))))) (ag. (mp (assume (All (x. (All (y. (Iff (OPairIn x y r) (And (In x v) (And
+  (In y v) (Ex (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x
+  y)))))))))))))))) (m. (some (x. (All (y. (All (z. (Iff (OPairIn y z x) (And (In y v) (And (In z v) (Ex (u. (Ex (w.
+  (And (IsBirth u y) (And (IsBirth w z) (Or (In u w) (And (Eq u w) (IsEarlier x w y z))))))))))))))))) r m))) (all
+  (x. (all (y. (mp (assume (Implies (OPairIn x y r) (And (In x v) (And (In y v) (Ex (z. (Ex (u. (And (IsBirth z x)
+  (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x y)))))))))))) (a1. (mp (assume (Implies (And (In x
+  v) (And (In y v) (Ex (z. (Ex (u. (And (IsBirth z x) (And (IsBirth u y) (Or (In z u) (And (Eq z u) (IsEarlier r u x
+  y))))))))))) (OPairIn x y r)) (a2. (both a1 a2))) (order_is_a2 v r x y hv ih hr ag)))) (order_is_a1 v r x y hv hr
+  ag))))))))) (order_is_ag v r hv ih hr)))) (all (a_10. (all (a_11. (both (assume (OPairIn a_10 a_11 r) (h_12. (both
+  (left (mp (left (at (at (left hr0) a_10) a_11)) h_12)) (both (left (right (mp (left (at (at (left hr0) a_10) a_11))
+  h_12))) (right (right (mp (left (at (at (left hr0) a_10) a_11)) h_12))))))) (assume (And (In a_10 v) (And (In a_11
+  v) (Less a_10 a_11))) (h_52. (mp (right (at (at (left hr0) a_10) a_11)) (both (left h_52) (both (left (right h_52))
+  (right (right h_52))))))))))))))))))))) ;
+Schema order_is (v : Set) (hv : (IsLevel v))
+  : (Ex (x. (IsOrderOf x v)))
+  := (mp (assume (All (x. (Implies (IsLevel x) (Implies (AllIn x (y. (Implies (IsLevel y) (Ex (z. (IsOrderOf z
+  y)))))) (Ex (y. (IsOrderOf y x))))))) (k. (level_induction (x. (Ex (y. (IsOrderOf y x)))) v k hv))) (order_is_k v
+  hv)) ;
+Schema order_less (r : Set) (v : Set) (x : Set) (y : Set) (hv : (IsLevel v)) (hr : (IsOrderOf r v)) (hx : (In x v))
+  (hy : (In y v))
+  : (Iff (OPairIn x y r) (Less x y))
+  := (mp (assume (AllIn v (x. (Implies (IsLevel x) (Ex (y. (IsOrderOf y x)))))) (b. (both (assume (OPairIn x y r)
+  (h_11. (mp (left (mp (at (at (order_is_less r v hv hr b) x) y) (both hx hy))) h_11))) (assume (Less x y) (h_26. (mp
+  (right (mp (at (at (order_is_less r v hv hr b) x) y) (both hx hy))) h_26)))))) (all (a_1. (assume (In a_1 v) (h_2.
+  (assume (IsLevel a_1) (h_3. (order_is a_1 h_3)))))))) ;
+Schema less_below (v : Set) (x : Set) (y : Set) (hv : (IsLevel v)) (hx : (In x v)) (h : (Less y x))
+  : (In y v)
+  := (open (classical (Ex (z. (Ex (u. (And (IsBirth z y) (And (IsBirth u x) (Or (In z u) (Eq z u)))))))) (assume (Not
+  (Ex (z. (Ex (u. (And (IsBirth z y) (And (IsBirth u x) (Or (In z u) (Eq z u))))))))) (n_1. (open h (c_27. h_28.
+  (open h_28 (c_30. h_31. (cases (right (right h_31)) (h_54. (mp (assume (In c_27 c_30) (h_44. (mp n_1 (some (z. (Ex
+  (u. (And (IsBirth z y) (And (IsBirth u x) (Or (In z u) (Eq z u))))))) c_27 (some (z. (And (IsBirth c_27 y) (And
+  (IsBirth z x) (Or (In c_27 z) (Eq c_27 z))))) c_30 (both (left h_31) (both (left (right h_31)) (inl (Eq c_27 c_30)
+  h_44)))))))) h_54)) (h_55. (mp (assume (Eq c_27 c_30) (h_50. (mp n_1 (some (z. (Ex (u. (And (IsBirth z y) (And
+  (IsBirth u x) (Or (In z u) (Eq z u))))))) c_27 (some (z. (And (IsBirth c_27 y) (And (IsBirth z x) (Or (In c_27 z)
+  (Eq c_27 z))))) c_30 (both (left h_31) (both (left (right h_31)) (inr (In c_27 c_30) h_50)))))))) (left
+  h_55))))))))))) (u. h_139. (open h_139 (w. hu. (mp (assume (In w v) (m. (mp (assume (In u v) (n. (classical (In y
+  v) (assume (Not (In y v)) (n_115. (mp (assume (InStep y u) (h_132. (mp n_115 (level_step v u y hv n (left (left
+  hu)) h_132)))) (right (right (left hu))))))))) (classical (In u v) (assume (Not (In u v)) (n_73. (mp n_73 (replace
+  (x. (In x v)) (replace (x. (Eq x u)) (cases (right (right hu)) (h_93. (classical (Eq u w) (assume (Not (Eq u w))
+  (n_95. (mp (assume (In u w) (h_90. (mp n_73 (level_transitive v w u hv m h_90)))) h_93))))) (h_94. h_94)) (refl u))
+  m)))))))) (birth_below v w x hv hx (left (right hu)))))))) ;
+
+# ==== it is a well-order ====
+abbrevFm IsWellOrdered (v : Set) :=
+  (And (All (x. (Implies (And (Subset x v) (Ex (y. (In y x)))) (ExIn x (y. (AllIn x (z. (Implies (Not (Eq z y)) (Less
+  y z))))))))) (All (x. (All (y. (Implies (And (In x v) (And (In y v) (Less x y))) (Not (Less y x)))))))) ;
+Schema less_first (P(x : Set) : prop) (v : Set) (x : Set) (hv : (IsWellOrdered v)) (hx : (In x v)) (hp : (P x))
+  : (ExIn v (x. (And (P x) (AllIn v (y. (Implies (P y) (Implies (Not (Eq y x)) (Less x y))))))))
+  := (open (separation (x. (P x)) v) (b. hb. (classical (ExIn v (x. (And (P x) (AllIn v (y. (Implies (P y) (Implies
+  (Not (Eq y x)) (Less x y)))))))) (assume (Not (ExIn v (x. (And (P x) (AllIn v (y. (Implies (P y) (Implies (Not (Eq
+  y x)) (Less x y))))))))) (n_1. (open (mp (at (left hv) b) (both (all (c_4313. (assume (In c_4313 b) (h_4316. (left
+  (mp (left (at hb c_4313)) h_4316)))))) (some (x. (In x b)) x (mp (right (at hb x)) (both hx hp))))) (c_4329.
+  h_4330. (mp (assume (AllIn v (x. (Implies (P x) (Implies (Not (Eq x c_4329)) (Less c_4329 x))))) (h_4340. (mp n_1
+  (some (x. (And (In x v) (And (P x) (AllIn v (y. (Implies (P y) (Implies (Not (Eq y x)) (Less x y)))))))) c_4329
+  (both (left (mp (left (at hb c_4329)) (left h_4330))) (both (right (mp (left (at hb c_4329)) (left h_4330)))
+  h_4340)))))) (all (c_4344. (assume (In c_4344 v) (h_4347. (assume (P c_4344) (h_4351. (assume (Not (Eq c_4344
+  c_4329)) (h_4360. (mp (mp (at (right h_4330) c_4344) (mp (right (at hb c_4344)) (both h_4347 h_4351)))
+  h_4360))))))))))))))))) ;
+Schema less_total_in (v : Set) (x : Set) (y : Set) (hv : (IsWellOrdered v)) (hx : (In x v)) (hy : (In y v)) (n : (Not
+  (Eq x y)))
+  : (Or (Less x y) (Less y x))
+  := (classical (Or (Less x y) (Less y x)) (assume (Not (Or (Less x y) (Less y x))) (n_1. (open (less_first (z. (Or
+  (Eq z x) (Eq z y))) v x hv hx (inl (Eq x y) (refl x))) (c_21. h_22. (cases (left (right h_22)) (h_107. (mp (assume
+  (Less x y) (h_9. (mp n_1 (inl (Less y x) h_9)))) (mp (mp (mp (at (replace (z. (AllIn v (u. (Implies (Or (Eq u x)
+  (Eq u y)) (Implies (Not (Eq u z)) (Less z u)))))) h_107 (right (right h_22))) y) hy) (inr (Eq y x) (refl y)))
+  (assume (Eq y x) (h_105. (mp n (replace (x. (Eq x y)) h_105 (refl y)))))))) (h_108. (mp (assume (Less y x) (h_12.
+  (mp n_1 (inr (Less x y) h_12)))) (mp (mp (mp (at (replace (z. (AllIn v (u. (Implies (Or (Eq u x) (Eq u y)) (Implies
+  (Not (Eq u z)) (Less z u)))))) h_108 (right (right h_22))) x) hx) (inl (Eq x y) (refl x))) n))))))))) ;
+Schema arises_unique (x : Set) (y : Set) (w : Set) (a : Set) (b : Set) (hx : (Arises x w a b)) (hy : (Arises y w a b))
+  : (Eq x y)
+  := (classical (Eq x y) (assume (Not (Eq x y)) (n_1. (mp (assume (All (z. (Iff (In z x) (In z y)))) (h_9. (mp n_1
+  (eq_ext x y h_9)))) (all (c_12. (both (assume (In c_12 x) (h_15. (mp (right (at hy c_12)) (both (left (mp (left (at
+  hx c_12)) h_15)) (right (mp (left (at hx c_12)) h_15)))))) (assume (In c_12 y) (h_25. (mp (right (at hx c_12))
+  (both (left (mp (left (at hy c_12)) h_25)) (right (mp (left (at hy c_12)) h_25))))))))))))) ;
+Schema code_is_there_rest (r : Set) (w : Set) (x : Set) (a : Set) (b : Set) (hr : (IsOrderOf r w)) (lw : (IsLevel w))
+  (hw : (IsWellOrdered w)) (ha : (And (In a w) (And (ExIn w (y. (Arises x w a y))) (AllIn w (y. (Implies (ExIn w (z.
+  (Arises x w y z))) (Implies (Not (Eq y a)) (Less a y)))))))) (hb : (And (In b w) (And (Arises x w a b) (AllIn w (y.
+  (Implies (Arises x w a y) (Implies (Not (Eq y b)) (Less b y))))))))
+  : (Ex (y. (Ex (z. (IsCodeOf r w x y z)))))
+  := (mp (assume (All (x. (All (y. (Implies (And (In x w) (And (In y w) (Or (Eq x y) (Less x y)))) (Not (OPairIn y x
+  r))))))) (as. (mp (assume (All (y. (All (z. (Implies (And (In y w) (And (In z w) (Arises x w y z))) (Not (OPairIn y
+  a r))))))) (k1. (mp (assume (All (y. (Implies (And (In y w) (Arises x w a y)) (Not (OPairIn y b r))))) (k2. (some
+  (y. (Ex (z. (And (In y w) (And (In z w) (And (Arises x w y z) (And (All (u. (All (v. (Implies (And (In u w) (And
+  (In v w) (Arises x w u v))) (Not (OPairIn u y r))))))) (All (u. (Implies (And (In u w) (Arises x w y u)) (Not
+  (OPairIn u z r)))))))))))) a (some (y. (And (In a w) (And (In y w) (And (Arises x w a y) (And (All (z. (All (u.
+  (Implies (And (In z w) (And (In u w) (Arises x w z u))) (Not (OPairIn z a r))))))) (All (z. (Implies (And (In z w)
+  (Arises x w a z)) (Not (OPairIn z y r)))))))))) b (both (left ha) (both (left hb) (both (left (right hb)) (both k1
+  k2)))))))) (all (a_199. (assume (And (In a_199 w) (Arises x w a a_199)) (h_200. (classical (Not (OPairIn a_199 b
+  r)) (assume (Not (Not (OPairIn a_199 b r))) (n_201. (mp (assume (Less b a_199) (h_231. (mp (mp (at (at as b) a_199)
+  (both (left hb) (both (left h_200) (inr (Eq b a_199) h_231)))) (classical (OPairIn a_199 b r) n_201)))) (mp (mp (mp
+  (at (right (right hb)) a_199) (left h_200)) (right h_200)) (assume (Eq a_199 b) (h_234. (mp (assume (Eq b a_199)
+  (h_225. (mp (mp (at (at as b) a_199) (both (left hb) (both (left h_200) (inl (Less b a_199) h_225)))) (classical
+  (OPairIn a_199 b r) n_201)))) (replace (x. (Eq x a_199)) h_234 (refl a_199))))))))))))))))) (all (a_147. (all
+  (a_148. (assume (And (In a_147 w) (And (In a_148 w) (Arises x w a_147 a_148))) (h_149. (classical (Not (OPairIn
+  a_147 a r)) (assume (Not (Not (OPairIn a_147 a r))) (n_150. (mp (assume (Less a a_147) (h_186. (mp (mp (at (at as
+  a) a_147) (both (left ha) (both (left h_149) (inr (Eq a a_147) h_186)))) (classical (OPairIn a_147 a r) n_150))))
+  (mp (mp (mp (at (right (right ha)) a_147) (left h_149)) (some (y. (And (In y w) (Arises x w a_147 y))) a_148 (both
+  (left (right h_149)) (right (right h_149))))) (assume (Eq a_147 a) (h_189. (mp (assume (Eq a a_147) (h_180. (mp (mp
+  (at (at as a) a_147) (both (left ha) (both (left h_149) (inl (Less a a_147) h_180)))) (classical (OPairIn a_147 a
+  r) n_150)))) (replace (x. (Eq x a_147)) h_189 (refl a_147))))))))))))))))))) (all (a_73. (all (a_74. (assume (And
+  (In a_73 w) (And (In a_74 w) (Or (Eq a_73 a_74) (Less a_73 a_74)))) (h_75. (classical (Not (OPairIn a_74 a_73 r))
+  (assume (Not (Not (OPairIn a_74 a_73 r))) (n_76. (mp (assume (Less a_74 a_73) (h_97. (mp (assume (Not (Less a_73
+  a_74)) (h_106. (mp (assume (Eq a_73 a_74) (h_114. (mp (replace (x. (Not (Less a_73 x))) (replace (x. (Eq x a_73))
+  h_114 (refl a_73)) h_106) (replace (x. (Less x a_73)) (replace (x. (Eq x a_73)) h_114 (refl a_73)) h_97)))) (cases
+  (right (right h_75)) (h_111. h_111) (h_112. (classical (Eq a_73 a_74) (assume (Not (Eq a_73 a_74)) (n_113. (mp
+  h_106 h_112))))))))) (assume (Less a_73 a_74) (h_105. (mp (mp (at (at (right hw) a_74) a_73) (both (left (right
+  h_75)) (both (left h_75) h_97))) h_105)))))) (mp (left (order_less r w a_74 a_73 lw hr (left (right h_75)) (left
+  h_75))) (classical (OPairIn a_74 a_73 r) n_76))))))))))))) ;
+Schema code_is_there (r : Set) (w : Set) (x : Set) (hr : (IsOrderOf r w)) (lw : (IsLevel w)) (hw : (IsWellOrdered w))
+  (hx : (InStep x w)) (n : (And (Not (In x w)) (Not (Eq x w))))
+  : (Ex (y. (Ex (z. (IsCodeOf r w x y z)))))
+  := (open (classical (Ex (y. (Ex (z. (And (In y w) (And (In z w) (Arises x w y z))))))) (assume (Not (Ex (y. (Ex (z.
+  (And (In y w) (And (In z w) (Arises x w y z)))))))) (n_1. (cases hx (h_12. (mp (left n) h_12)) (h_13. (cases h_13
+  (h_14. (mp (right n) h_14)) (h_15. (mp n_1 h_15)))))))) (a0. h_276. (open h_276 (b0. h0. (open (less_first (y.
+  (ExIn w (z. (Arises x w y z)))) w a0 hw (left h0) (some (y. (And (In y w) (Arises x w a0 y))) b0 (both (left (right
+  h0)) (right (right h0))))) (a. ha. (open (left (right ha)) (b1. h1. (open (less_first (y. (Arises x w a y)) w b1 hw
+  (left h1) (right h1)) (b. hb. (code_is_there_rest r w x a b hr lw hw ha hb))))))))))) ;
+Schema code_unique (r : Set) (w : Set) (x : Set) (a : Set) (b : Set) (c : Set) (d : Set) (hr : (IsOrderOf r w)) (lw :
+  (IsLevel w)) (hw : (IsWellOrdered w)) (h : (IsCodeOf r w x a b)) (k : (IsCodeOf r w x c d))
+  : (And (Eq a c) (Eq b d))
+  := (mp (assume (All (x. (All (y. (Implies (And (In x w) (And (In y w) (Not (Eq x y)))) (Or (OPairIn x y r) (OPairIn
+  y x r))))))) (t. (mp (assume (Eq a c) (e. (both e (classical (Eq b d) (assume (Not (Eq b d)) (n_110. (mp (mp (at
+  (right (right (right (right (replace (y. (And (In y w) (And (In d w) (And (Arises x w y d) (And (All (z. (All (u.
+  (Implies (And (In z w) (And (In u w) (Arises x w z u))) (Not (OPairIn z y r))))))) (All (z. (Implies (And (In z w)
+  (Arises x w y z)) (Not (OPairIn z d r)))))))))) (replace (x. (Eq x a)) e (refl a)) k))))) b) (both (left (right h))
+  (left (right (right h))))) (cases (mp (at (at t d) b) (both (left (right (replace (y. (And (In y w) (And (In d w)
+  (And (Arises x w y d) (And (All (z. (All (u. (Implies (And (In z w) (And (In u w) (Arises x w z u))) (Not (OPairIn
+  z y r))))))) (All (z. (Implies (And (In z w) (Arises x w y z)) (Not (OPairIn z d r)))))))))) (replace (x. (Eq x a))
+  e (refl a)) k))) (both (left (right h)) (assume (Eq d b) (h_122. (mp n_110 (replace (x. (Eq x d)) h_122 (refl
+  d)))))))) (h_163. (classical (OPairIn b d r) (assume (Not (OPairIn b d r)) (n_165. (mp (assume (OPairIn d b r)
+  (h_160. (mp (mp (at (right (right (right (right h)))) d) (both (left (right (replace (y. (And (In y w) (And (In d
+  w) (And (Arises x w y d) (And (All (z. (All (u. (Implies (And (In z w) (And (In u w) (Arises x w z u))) (Not
+  (OPairIn z y r))))))) (All (z. (Implies (And (In z w) (Arises x w y z)) (Not (OPairIn z d r)))))))))) (replace (x.
+  (Eq x a)) e (refl a)) k))) (left (right (right (replace (y. (And (In y w) (And (In d w) (And (Arises x w y d) (And
+  (All (z. (All (u. (Implies (And (In z w) (And (In u w) (Arises x w z u))) (Not (OPairIn z y r))))))) (All (z.
+  (Implies (And (In z w) (Arises x w y z)) (Not (OPairIn z d r)))))))))) (replace (x. (Eq x a)) e (refl a)) k))))))
+  h_160))) h_163))))) (h_164. h_164))))))))) (classical (Eq a c) (assume (Not (Eq a c)) (n_42. (mp (mp (at (at (left
+  (right (right (right k)))) a) b) (both (left h) (both (left (right h)) (left (right (right h)))))) (cases (mp (at
+  (at t c) a) (both (left k) (both (left h) (assume (Eq c a) (h_47. (mp n_42 (replace (x. (Eq x c)) h_47 (refl
+  c)))))))) (h_90. (classical (OPairIn a c r) (assume (Not (OPairIn a c r)) (n_92. (mp (assume (OPairIn c a r) (h_87.
+  (mp (mp (at (at (left (right (right (right h)))) c) d) (both (left k) (both (left (right k)) (left (right (right
+  k)))))) h_87))) h_90))))) (h_91. h_91))))))))) (all (a_1. (all (a_2. (assume (And (In a_1 w) (And (In a_2 w) (Not
+  (Eq a_1 a_2)))) (h_3. (classical (Or (OPairIn a_1 a_2 r) (OPairIn a_2 a_1 r)) (assume (Not (Or (OPairIn a_1 a_2 r)
+  (OPairIn a_2 a_1 r))) (n_4. (cases (less_total_in w a_1 a_2 hw (left h_3) (left (right h_3)) (right (right h_3)))
+  (h_40. (mp (assume (Less a_1 a_2) (h_31. (mp (assume (OPairIn a_1 a_2 r) (h_12. (mp n_4 (inl (OPairIn a_2 a_1 r)
+  h_12)))) (mp (right (order_less r w a_1 a_2 lw hr (left h_3) (left (right h_3)))) h_31)))) h_40)) (h_41. (mp
+  (assume (Less a_2 a_1) (h_34. (mp (assume (OPairIn a_2 a_1 r) (h_15. (mp n_4 (inr (OPairIn a_1 a_2 r) h_15)))) (mp
+  (right (order_less r w a_2 a_1 lw hr (left (right h_3)) (left h_3))) h_34)))) h_41))))))))))))) ;
+Schema earlier_not_both_rest (r : Set) (w : Set) (x : Set) (y : Set) (a : Set) (b : Set) (c : Set) (d : Set) (c' :
+  Set) (d' : Set) (a' : Set) (b' : Set) (hr : (IsOrderOf r w)) (lw : (IsLevel w)) (hw : (IsWellOrdered w)) (h1 : (And
+  (IsCodeOf r w x a b) (And (IsCodeOf r w y c d) (Or (OPairIn a c r) (And (Eq a c) (OPairIn b d r)))))) (k1 : (And
+  (IsCodeOf r w y c' d') (And (IsCodeOf r w x a' b') (Or (OPairIn c' a' r) (And (Eq c' a') (OPairIn d' b' r)))))) (e
+  : (And (Eq a a') (Eq b b'))) (e2 : (And (Eq c c') (Eq d d')))
+  : False
+  := (mp (assume (And (In a w) (And (In b w) (And (In c w) (In d w)))) (m. (mp (assume (All (x. (All (y. (Implies
+  (And (In x w) (And (In y w) (OPairIn x y r))) (Not (OPairIn y x r))))))) (as. (mp (assume (Or (OPairIn c a r) (And
+  (Eq c a) (OPairIn d b r))) (k2. (mp (mp (at (at as a) c) (both (left m) (both (left (right (right m))) (classical
+  (OPairIn a c r) (assume (Not (OPairIn a c r)) (h_531. (mp (assume (Eq a c) (h_536. (mp (mp (at (at as b) d) (both
+  (left (right m)) (both (right (right (right m))) (cases (right (right h1)) (h_538. (classical (OPairIn b d r)
+  (assume (Not (OPairIn b d r)) (n_540. (mp h_531 h_538))))) (h_539. (right h_539)))))) (cases (replace (x. (Or
+  (OPairIn x a r) (And (Eq x a) (OPairIn d b r)))) (replace (x. (Eq x a)) h_536 (refl a)) k2) (h_570. (classical
+  (OPairIn d b r) (assume (Not (OPairIn d b r)) (n_572. (mp (replace (x. (Not (OPairIn a x r))) (replace (x. (Eq x
+  a)) h_536 (refl a)) h_531) h_570))))) (h_571. (right h_571)))))) (cases (right (right h1)) (h_533. (classical (Eq a
+  c) (assume (Not (Eq a c)) (n_535. (mp h_531 h_533))))) (h_534. (left h_534)))))))))) (classical (OPairIn c a r)
+  (assume (Not (OPairIn c a r)) (h_485. (mp (assume (Eq c a) (h_490. (mp (mp (at (at as d) b) (both (right (right
+  (right m))) (both (left (right m)) (cases k2 (h_492. (classical (OPairIn d b r) (assume (Not (OPairIn d b r))
+  (n_494. (mp h_485 h_492))))) (h_493. (right h_493)))))) (cases (replace (x. (Or (OPairIn a x r) (And (Eq a x)
+  (OPairIn b d r)))) h_490 (right (right h1))) (h_524. (classical (OPairIn b d r) (assume (Not (OPairIn b d r))
+  (n_526. (mp (replace (x. (Not (OPairIn x a r))) h_490 h_485) h_524))))) (h_525. (right h_525)))))) (cases k2
+  (h_487. (classical (Eq c a) (assume (Not (Eq c a)) (n_489. (mp h_485 h_487))))) (h_488. (left h_488))))))))))
+  (right (right (replace (z. (And (IsCodeOf r w y c z) (And (IsCodeOf r w x a b) (Or (OPairIn c a r) (And (Eq c a)
+  (OPairIn z b r)))))) (replace (x. (Eq x d)) (right e2) (refl d)) (replace (z. (And (IsCodeOf r w y z d') (And
+  (IsCodeOf r w x a b) (Or (OPairIn z a r) (And (Eq z a) (OPairIn d' b r)))))) (replace (x. (Eq x c)) (left e2) (refl
+  c)) (replace (z. (And (IsCodeOf r w y c' d') (And (IsCodeOf r w x a z) (Or (OPairIn c' a r) (And (Eq c' a) (OPairIn
+  d' z r)))))) (replace (x. (Eq x b)) (right e) (refl b)) (replace (z. (And (IsCodeOf r w y c' d') (And (IsCodeOf r w
+  x z b') (Or (OPairIn c' z r) (And (Eq c' z) (OPairIn d' b' r)))))) (replace (x. (Eq x a)) (left e) (refl a))
+  k1))))))))) (all (a_321. (all (a_322. (assume (And (In a_321 w) (And (In a_322 w) (OPairIn a_321 a_322 r))) (h_323.
+  (classical (Not (OPairIn a_322 a_321 r)) (assume (Not (Not (OPairIn a_322 a_321 r))) (n_324. (mp (mp (at (at (right
+  hw) a_321) a_322) (both (left h_323) (both (left (right h_323)) (mp (left (order_less r w a_321 a_322 lw hr (left
+  h_323) (left (right h_323)))) (right (right h_323)))))) (mp (left (order_less r w a_322 a_321 lw hr (left (right
+  h_323)) (left h_323))) (classical (OPairIn a_322 a_321 r) n_324))))))))))))))) (both (left (left h1)) (both (left
+  (right (left h1))) (both (left (left (right h1))) (left (right (left (right h1)))))))) ;
+Schema earlier_not_both (r : Set) (w : Set) (x : Set) (y : Set) (hr : (IsOrderOf r w)) (lw : (IsLevel w)) (hw :
+  (IsWellOrdered w)) (h : (IsEarlier r w x y)) (k : (IsEarlier r w y x))
+  : False
+  := (open (classical (Ex (z. (Ex (u. (Ex (v. (Ex (s. (And (IsCodeOf r w x z u) (And (IsCodeOf r w y v s) (Or
+  (OPairIn z v r) (And (Eq z v) (OPairIn u s r))))))))))))) (assume (Not (Ex (z. (Ex (u. (Ex (v. (Ex (s. (And
+  (IsCodeOf r w x z u) (And (IsCodeOf r w y v s) (Or (OPairIn z v r) (And (Eq z v) (OPairIn u s r)))))))))))))) (n_1.
+  (cases (replace (x. (Or (And (Eq y w) (Not (Eq x w))) (And (Not (Eq y w)) (And (Not (Eq x w)) (Ex (z. (Ex (u. (Ex
+  (v. (Ex (s. (And (IsCodeOf r w y z u) (And (IsCodeOf r w x v s) (Or (OPairIn z v r) (And (Eq z v) (OPairIn u s
+  r))))))))))))))))) (cases h (h_9. (left h_9)) (h_10. (classical (Eq x w) (assume (Not (Eq x w)) (n_11. (mp n_1
+  (right (right h_10)))))))) k) (h_32. (mp (assume (Eq y w) (h_14. (cases h (h_15. (mp (right h_15) h_14)) (h_16. (mp
+  n_1 (right (right h_16))))))) (left h_32))) (h_33. (mp (left (right h_33)) (refl w))))))) (a. h_582. (open h_582
+  (b. h_581. (open h_581 (c. h_580. (open h_580 (d. h1. (open (classical (Ex (z. (Ex (u. (Ex (v. (Ex (s. (And
+  (IsCodeOf r w y z u) (And (IsCodeOf r w x v s) (Or (OPairIn z v r) (And (Eq z v) (OPairIn u s r)))))))))))))
+  (assume (Not (Ex (z. (Ex (u. (Ex (v. (Ex (s. (And (IsCodeOf r w y z u) (And (IsCodeOf r w x v s) (Or (OPairIn z v
+  r) (And (Eq z v) (OPairIn u s r)))))))))))))) (n_34. (cases (replace (y. (Or (And (Eq x w) (Not (Eq y w))) (And
+  (Not (Eq x w)) (And (Not (Eq y w)) (Ex (z. (Ex (u. (Ex (v. (Ex (s. (And (IsCodeOf r w x z u) (And (IsCodeOf r w y v
+  s) (Or (OPairIn z v r) (And (Eq z v) (OPairIn u s r))))))))))))))))) (cases k (h_42. (left h_42)) (h_43. (classical
+  (Eq y w) (assume (Not (Eq y w)) (n_44. (mp n_34 (right (right h_43)))))))) h) (h_65. (mp (assume (Eq x w) (h_47.
+  (cases k (h_48. (mp (right h_48) h_47)) (h_49. (mp n_34 (right (right h_49))))))) (left h_65))) (h_66. (mp (left
+  (right h_66)) (refl w))))))) (c'. h_579. (open h_579 (d'. h_578. (open h_578 (a'. h_577. (open h_577 (b'. k1. (mp
+  (assume (And (Eq a a') (Eq b b')) (e. (mp (assume (And (Eq c c') (Eq d d')) (e2. (earlier_not_both_rest r w x y a b
+  c d c' d' a' b' hr lw hw h1 k1 e e2))) (both (classical (Eq c c') (assume (Not (Eq c c')) (n_139. (mp (assume (Eq
+  c' c) (h_147. (mp n_139 (replace (x. (Eq x c')) h_147 (refl c'))))) (left (code_unique r w y c' d' c d hr lw hw
+  (left k1) (left (right h1)))))))) (classical (Eq d d') (assume (Not (Eq d d')) (n_171. (mp (assume (Eq d' d)
+  (h_179. (mp n_171 (replace (x. (Eq x d')) h_179 (refl d'))))) (right (code_unique r w y c' d' c d hr lw hw (left
+  k1) (left (right h1)))))))))))) (both (classical (Eq a a') (assume (Not (Eq a a')) (n_67. (mp (assume (Eq a' a)
+  (h_75. (mp n_67 (replace (x. (Eq x a')) h_75 (refl a'))))) (left (code_unique r w x a' b' a b hr lw hw (left (right
+  k1)) (left h1))))))) (classical (Eq b b') (assume (Not (Eq b b')) (n_99. (mp (assume (Eq b' b) (h_107. (mp n_99
+  (replace (x. (Eq x b')) h_107 (refl b'))))) (right (code_unique r w x a' b' a b hr lw hw (left (right k1)) (left
+  h1))))))))))))))))))))))))) ;
+Schema level_asymmetric_rest (v : Set) (x : Set) (y : Set) (w : Set) (r : Set) (s : Set) (ih : (AllIn v (x. (Implies
+  (IsLevel x) (IsWellOrdered x))))) (m : (And (In w v) (IsLevel w))) (hr : (And (IsOrderOf r w) (IsEarlier r w x y)))
+  (hs : (And (IsOrderOf s w) (IsEarlier s w y x))) (ag : (AgreeOn w s r))
+  : False
+  := (mp (assume (IsEarlier r w y x) (q. (earlier_not_both r w y x (left hr) (right m) (mp (mp (at ih w) (left m))
+  (right m)) q (right hr)))) (earlier_agree w s r y x ag (right hs))) ;
+Schema level_asymmetric_rest' (v : Set) (x : Set) (y : Set) (u : Set) (w : Set) (w' : Set) (u' : Set) (hv : (IsLevel
+  v)) (ih : (AllIn v (x. (Implies (IsLevel x) (IsWellOrdered x))))) (h : (And (In x v) (And (In y v) (Less x y))))
+  (h1 : (And (IsBirth u x) (And (IsBirth w y) (Or (In u w) (And (Eq u w) (Ex (z. (And (IsOrderOf z w) (IsEarlier z w
+  x y))))))))) (k1 : (And (IsBirth w' y) (And (IsBirth u' x) (Or (In w' u') (And (Eq w' u') (Ex (z. (And (IsOrderOf z
+  u') (IsEarlier z u' y x))))))))) (e : (And (Eq u u') (Eq w w'))) (e2 : (Eq u w))
+  : False
+  := (mp (assume (And (In w v) (IsLevel w)) (m. (open (classical (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y))))
+  (assume (Not (Ex (z. (And (IsOrderOf z w) (IsEarlier z w x y))))) (n_244. (mp (not_in_itself u) (cases (right
+  (right (replace (z. (And (IsBirth u x) (And (IsBirth z y) (Or (In u z) (And (Eq u z) (Ex (v. (And (IsOrderOf v z)
+  (IsEarlier v z x y))))))))) (replace (x. (Eq x u)) e2 (refl u)) h1))) (h_265. h_265) (h_266. (classical (In u u)
+  (assume (Not (In u u)) (n_267. (mp (replace (z. (Not (Ex (u. (And (IsOrderOf u z) (IsEarlier u z x y)))))) (replace
+  (x. (Eq x u)) e2 (refl u)) n_244) (right h_266))))))))))) (r. hr. (open (classical (Ex (z. (And (IsOrderOf z w)
+  (IsEarlier z w y x)))) (assume (Not (Ex (z. (And (IsOrderOf z w) (IsEarlier z w y x))))) (n_270. (mp (not_in_itself
+  u) (cases (right (right (replace (z. (And (IsBirth z y) (And (IsBirth u x) (Or (In z u) (And (Eq z u) (Ex (v. (And
+  (IsOrderOf v u) (IsEarlier v u y x))))))))) (replace (x. (Eq x u)) (right (replace (x. (And (Eq u u') (Eq x w')))
+  (replace (x. (Eq x u)) e2 (refl u)) e)) (refl u)) (replace (z. (And (IsBirth w' y) (And (IsBirth z x) (Or (In w' z)
+  (And (Eq w' z) (Ex (u. (And (IsOrderOf u z) (IsEarlier u z y x))))))))) (replace (x. (Eq x u)) (left (replace (x.
+  (And (Eq u u') (Eq x w'))) (replace (x. (Eq x u)) e2 (refl u)) e)) (refl u)) k1)))) (h_312. h_312) (h_313.
+  (classical (In u u) (assume (Not (In u u)) (n_314. (mp (replace (z. (Not (Ex (u. (And (IsOrderOf u z) (IsEarlier u
+  z y x)))))) (replace (x. (Eq x u)) e2 (refl u)) n_270) (right h_313))))))))))) (s. hs. (mp (assume (AgreeOn w s r)
+  (ag. (level_asymmetric_rest v x y w r s ih m hr hs ag))) (order_agree s w r w w (left hs) (left hr) (right m) (all
+  (c_351. (assume (In c_351 w) (h_354. h_354)))) (all (c_351. (assume (In c_351 w) (h_354. h_354)))))))))))) (both
+  (classical (In w v) (assume (Not (In w v)) (n_159. (mp (left (right (left (right h1)))) (classical (In y w) (assume
+  (Not (In y w)) (h_202. (mp n_159 (birth_below v w y hv (left (right h)) (both (left (left (right h1))) (both h_202
+  (right (right (left (right h1))))))))))))))) (left (left (right h1))))) ;
+Schema level_asymmetric (v : Set) (hv : (IsLevel v)) (ih : (AllIn v (x. (Implies (IsLevel x) (IsWellOrdered x)))))
+  : (All (x. (All (y. (Implies (And (In x v) (And (In y v) (Less x y))) (Not (Less y x)))))))
+  := (all (x. (all (y. (assume (And (In x v) (And (In y v) (Less x y))) (h. (assume (Less y x) (k. (open (right
+  (right h)) (u. h_394. (open h_394 (w. h1. (open k (w'. h_393. (open h_393 (u'. k1. (mp (assume (And (Eq u u') (Eq w
+  w')) (e. (mp (assume (Eq u w) (e2. (level_asymmetric_rest' v x y u w w' u' hv ih h h1 k1 e e2))) (classical (Eq u
+  w) (assume (Not (Eq u w)) (n_97. (cases (right (right (replace (z. (And (IsBirth z y) (And (IsBirth u x) (Or (In z
+  u) (And (Eq z u) (Ex (v. (And (IsOrderOf v u) (IsEarlier v u y x))))))))) (replace (x. (Eq x w)) (right e) (refl
+  w)) (replace (z. (And (IsBirth w' y) (And (IsBirth z x) (Or (In w' z) (And (Eq w' z) (Ex (u. (And (IsOrderOf u z)
+  (IsEarlier u z y x))))))))) (replace (x. (Eq x u)) (left e) (refl u)) k1)))) (h_157. (mp (assume (In w u) (h_147.
+  (mp (no_circle u w (cases (right (right h1)) (h_142. h_142) (h_143. (classical (In u w) (assume (Not (In u w))
+  (n_144. (mp n_97 (left h_143)))))))) h_147))) h_157)) (h_158. (mp (assume (Eq w u) (h_130. (mp n_97 (replace (x.
+  (Eq x w)) h_130 (refl w))))) (left h_158)))))))))) (both (classical (Eq u u') (assume (Not (Eq u u')) (n_15. (mp
+  (assume (IsBirth u' x) (h_28. (mp n_15 (birth_unique u u' x (left h1) h_28)))) (left (replace (z. (And (IsBirth u'
+  x) (Or (In z u') (And (Eq z u') (Ex (u. (And (IsOrderOf u u') (IsEarlier u u' y x)))))))) (birth_unique w' w y
+  (left k1) (left (right h1))) (right k1))))))) (classical (Eq w w') (assume (Not (Eq w w')) (n_70. (mp (assume
+  (IsBirth w' y) (h_87. (mp n_70 (birth_unique w w' y (left (right h1)) h_87)))) (left k1))))))))))))))))))))))) ;
+
+# of the sets of b that appear in the step from w, one is the first
+Schema first_at_birth_rest (r : Set) (w : Set) (b : Set) (x : Set) (a : Set) (d : Set) (m : Set) (y : Set) (c : Set)
+  (e : Set) (hr : (IsOrderOf r w)) (lw : (IsLevel w)) (n : (Not (In w b))) (hd : (And (In d w) (And (ExIn b (x. (And
+  (IsBirth w x) (IsCodeOf r w x a d)))) (AllIn w (x. (Implies (ExIn b (y. (And (IsBirth w y) (IsCodeOf r w y a x))))
+  (Implies (Not (Eq x d)) (Less d x)))))))) (hm : (And (In m b) (And (IsBirth w m) (IsCodeOf r w m a d)))) (hy : (In
+  y b)) (by' : (IsBirth w y)) (hc : (IsCodeOf r w y c e)) (cw : (And (In c w) (In e w))) (q1 : (Implies (Not (Eq c
+  a)) (OPairIn a c r))) (q2 : (Implies (Eq c a) (Not (Eq e d))))
+  : (IsEarlier r w m y)
+  := (mp (assume (Implies (Eq c a) (Implies (Not (Eq e d)) (OPairIn d e r))) (q3. (mp (assume (Or (OPairIn a c r)
+  (And (Eq a c) (OPairIn d e r))) (q4. (mp (assume (And (Not (Eq m w)) (Not (Eq y w))) (q5. (classical (Or (And (Eq m
+  w) (Not (Eq y w))) (And (Not (Eq m w)) (And (Not (Eq y w)) (Ex (x. (Ex (z. (Ex (u. (Ex (v. (And (IsCodeOf r w m x
+  z) (And (IsCodeOf r w y u v) (Or (OPairIn x u r) (And (Eq x u) (OPairIn z v r)))))))))))))))) (assume (Not (Or (And
+  (Eq m w) (Not (Eq y w))) (And (Not (Eq m w)) (And (Not (Eq y w)) (Ex (x. (Ex (z. (Ex (u. (Ex (v. (And (IsCodeOf r w
+  m x z) (And (IsCodeOf r w y u v) (Or (OPairIn x u r) (And (Eq x u) (OPairIn z v r))))))))))))))))) (n_535. (mp
+  (assume (Not (OPairIn a c r)) (h_560. (mp n_535 (inr (And (Eq m w) (Not (Eq y w))) (both (left q5) (both (right q5)
+  (some (x. (Ex (z. (Ex (u. (Ex (v. (And (IsCodeOf r w m x z) (And (IsCodeOf r w y u v) (Or (OPairIn x u r) (And (Eq
+  x u) (OPairIn z v r)))))))))))) a (some (x. (Ex (z. (Ex (u. (And (IsCodeOf r w m a x) (And (IsCodeOf r w y z u) (Or
+  (OPairIn a z r) (And (Eq a z) (OPairIn x u r)))))))))) d (some (x. (Ex (z. (And (IsCodeOf r w m a d) (And (IsCodeOf
+  r w y x z) (Or (OPairIn a x r) (And (Eq a x) (OPairIn d z r)))))))) a (some (x. (And (IsCodeOf r w m a d) (And
+  (IsCodeOf r w y a x) (Or (OPairIn a a r) (And (Eq a a) (OPairIn d x r)))))) e (both (right (right hm)) (both
+  (replace (x. (IsCodeOf r w y x e)) (replace (x. (Eq x a)) (cases q4 (h_562. (classical (Eq a c) (assume (Not (Eq a
+  c)) (n_564. (mp h_560 h_562))))) (h_563. (left h_563))) (refl a)) hc) (inr (OPairIn a a r) (both (refl a) (cases q4
+  (h_567. (classical (OPairIn d e r) (assume (Not (OPairIn d e r)) (n_569. (mp h_560 h_567))))) (h_568. (right
+  h_568))))))))))))))))) (assume (OPairIn a c r) (h_559. (mp n_535 (inr (And (Eq m w) (Not (Eq y w))) (both (left q5)
+  (both (right q5) (some (x. (Ex (z. (Ex (u. (Ex (v. (And (IsCodeOf r w m x z) (And (IsCodeOf r w y u v) (Or (OPairIn
+  x u r) (And (Eq x u) (OPairIn z v r)))))))))))) a (some (x. (Ex (z. (Ex (u. (And (IsCodeOf r w m a x) (And
+  (IsCodeOf r w y z u) (Or (OPairIn a z r) (And (Eq a z) (OPairIn x u r)))))))))) d (some (x. (Ex (z. (And (IsCodeOf
+  r w m a d) (And (IsCodeOf r w y x z) (Or (OPairIn a x r) (And (Eq a x) (OPairIn d z r)))))))) c (some (x. (And
+  (IsCodeOf r w m a d) (And (IsCodeOf r w y c x) (Or (OPairIn a c r) (And (Eq a c) (OPairIn d x r)))))) e (both
+  (right (right hm)) (both hc (inl (And (Eq a c) (OPairIn d e r)) h_559))))))))))))))))))) (both (classical (Not (Eq
+  m w)) (assume (Not (Not (Eq m w))) (n_502. (mp (replace (x. (Not (In x b))) (replace (x. (Eq x m)) (classical (Eq m
+  w) n_502) (refl m)) n) (left (replace (x. (And (In m b) (And (IsBirth x m) (IsCodeOf r x m a d)))) (replace (x. (Eq
+  x m)) (classical (Eq m w) n_502) (refl m)) hm)))))) (classical (Not (Eq y w)) (assume (Not (Not (Eq y w))) (n_521.
+  (mp n (replace (x. (In x b)) (classical (Eq y w) n_521) hy))))))))) (classical (Or (OPairIn a c r) (And (Eq a c)
+  (OPairIn d e r))) (assume (Not (Or (OPairIn a c r) (And (Eq a c) (OPairIn d e r)))) (n_474. (mp (assume (Eq c a)
+  (h_483. (mp (replace (x. (Not (Or (OPairIn a x r) (And (Eq a x) (OPairIn d e r))))) h_483 n_474) (inr (OPairIn a a
+  r) (both (refl a) (mp (mp (replace (x. (Implies (Eq x a) (Implies (Not (Eq e d)) (OPairIn d e r)))) h_483 q3) (refl
+  a)) (assume (Eq e d) (h_496. (mp (mp (replace (x. (Implies (Eq x a) (Not (Eq e d)))) h_483 q2) (refl a))
+  h_496))))))))) (classical (Eq c a) (assume (Not (Eq c a)) (h_482. (mp (assume (OPairIn a c r) (h_479. (mp n_474
+  (inl (And (Eq a c) (OPairIn d e r)) h_479)))) (mp q1 h_482)))))))))))) (assume (Eq c a) (h_420. (assume (Not (Eq e
+  d)) (h_421. (classical (OPairIn d e r) (assume (Not (OPairIn d e r)) (n_422. (mp (assume (Less d e) (h_462. (mp
+  n_422 (mp (right (order_less r w d e lw hr (left hd) (right (replace (x. (And (In x w) (In e w))) h_420 cw))))
+  h_462)))) (mp (mp (mp (at (right (right hd)) e) (right (replace (x. (And (In x w) (In e w))) h_420 cw))) (some (x.
+  (And (In x b) (And (IsBirth w x) (IsCodeOf r w x a e)))) y (both hy (both by' (replace (x. (IsCodeOf r w y x e))
+  h_420 hc))))) h_421)))))))))) ;
+Schema first_at_birth_k (r : Set) (w : Set) (b : Set) (x : Set) (a : Set) (d : Set) (m : Set) (hr : (IsOrderOf r w))
+  (lw : (IsLevel w)) (n : (Not (In w b))) (cd : (AllIn b (x. (Implies (IsBirth w x) (Ex (y. (Ex (z. (IsCodeOf r w x y
+  z))))))))) (ha : (And (In a w) (And (ExIn b (x. (And (IsBirth w x) (Ex (y. (IsCodeOf r w x a y)))))) (AllIn w (x.
+  (Implies (ExIn b (y. (And (IsBirth w y) (Ex (z. (IsCodeOf r w y x z)))))) (Implies (Not (Eq x a)) (Less a x))))))))
+  (hd : (And (In d w) (And (ExIn b (x. (And (IsBirth w x) (IsCodeOf r w x a d)))) (AllIn w (x. (Implies (ExIn b (y.
+  (And (IsBirth w y) (IsCodeOf r w y a x)))) (Implies (Not (Eq x d)) (Less d x)))))))) (hm : (And (In m b) (And
+  (IsBirth w m) (IsCodeOf r w m a d))))
+  : (AllIn b (x. (Implies (IsBirth w x) (Implies (Not (Eq x m)) (IsEarlier r w m x)))))
+  := (all (y. (assume (In y b) (hy. (assume (IsBirth w y) (by'. (assume (Not (Eq y m)) (ne. (open (mp (mp (at cd y)
+  hy) by') (c. h_597. (open h_597 (e. hc. (mp (assume (And (In c w) (In e w)) (cw. (mp (assume (Implies (Not (Eq c
+  a)) (OPairIn a c r)) (q1. (mp (assume (Implies (Eq c a) (Not (Eq e d))) (q2. (first_at_birth_rest r w b x a d m y c
+  e hr lw n hd hm hy by' hc cw q1 q2))) (assume (Eq c a) (h_340. (classical (Not (Eq e d)) (assume (Not (Not (Eq e
+  d))) (n_341. (mp (assume (Arises m w a d) (h_385. (mp ne (arises_unique y m w a d (left (right (right (replace (x.
+  (And (In a w) (And (In x w) (And (Arises y w a x) (And (All (z. (All (u. (Implies (And (In z w) (And (In u w)
+  (Arises y w z u))) (Not (OPairIn z a r))))))) (All (z. (Implies (And (In z w) (Arises y w a z)) (Not (OPairIn z x
+  r)))))))))) (classical (Eq e d) n_341) (replace (x. (And (In x w) (And (In e w) (And (Arises y w x e) (And (All (z.
+  (All (u. (Implies (And (In z w) (And (In u w) (Arises y w z u))) (Not (OPairIn z x r))))))) (All (z. (Implies (And
+  (In z w) (Arises y w x z)) (Not (OPairIn z e r)))))))))) h_340 hc))))) h_385)))) (left (right (right (right (right
+  hm)))))))))))))) (assume (Not (Eq c a)) (h_302. (classical (OPairIn a c r) (assume (Not (OPairIn a c r)) (n_303.
+  (mp (assume (Less a c) (h_327. (mp n_303 (mp (right (order_less r w a c lw hr (left ha) (left cw))) h_327)))) (mp
+  (mp (mp (at (right (right ha)) c) (left cw)) (some (x. (And (In x b) (And (IsBirth w x) (Ex (y. (IsCodeOf r w x c
+  y)))))) y (both hy (both by' (some (x. (IsCodeOf r w y c x)) e hc))))) h_302)))))))))) (both (left hc) (left (right
+  hc)))))))))))))))) ;
+Schema first_at_birth_rest' (r : Set) (w : Set) (b : Set) (x : Set) (a : Set) (y1 : Set) (d1 : Set) (hr : (IsOrderOf
+  r w)) (lw : (IsLevel w)) (hw : (IsWellOrdered w)) (n : (Not (In w b))) (cd : (AllIn b (x. (Implies (IsBirth w x)
+  (Ex (y. (Ex (z. (IsCodeOf r w x y z))))))))) (ha : (And (In a w) (And (ExIn b (x. (And (IsBirth w x) (Ex (y.
+  (IsCodeOf r w x a y)))))) (AllIn w (x. (Implies (ExIn b (y. (And (IsBirth w y) (Ex (z. (IsCodeOf r w y x z))))))
+  (Implies (Not (Eq x a)) (Less a x)))))))) (h1 : (And (In y1 b) (And (IsBirth w y1) (IsCodeOf r w y1 a d1))))
+  : (ExIn b (x. (And (IsBirth w x) (AllIn b (y. (Implies (IsBirth w y) (Implies (Not (Eq y x)) (IsEarlier r w x
+  y))))))))
+  := (open (less_first (x. (ExIn b (y. (And (IsBirth w y) (IsCodeOf r w y a x))))) w d1 hw (left (right (right (right
+  h1)))) (some (x. (And (In x b) (And (IsBirth w x) (And (In a w) (And (In d1 w) (And (Arises x w a d1) (And (All (y.
+  (All (z. (Implies (And (In y w) (And (In z w) (Arises x w y z))) (Not (OPairIn y a r))))))) (All (y. (Implies (And
+  (In y w) (Arises x w a y)) (Not (OPairIn y d1 r)))))))))))) y1 (both (left h1) (both (left (right h1)) (both (left
+  (right (right h1))) (both (left (right (right (right h1)))) (both (left (right (right (right (right h1))))) (both
+  (left (right (right (right (right (right h1)))))) (right (right (right (right (right (right h1)))))))))))))) (d.
+  hd. (open (left (right hd)) (m. hm. (mp (assume (AllIn b (x. (Implies (IsBirth w x) (Implies (Not (Eq x m))
+  (IsEarlier r w m x))))) (k. (some (x. (And (In x b) (And (IsBirth w x) (AllIn b (y. (Implies (IsBirth w y) (Implies
+  (Not (Eq y x)) (IsEarlier r w x y)))))))) m (both (left hm) (both (left (right hm)) k))))) (first_at_birth_k r w b
+  x a d m hr lw n cd ha hd hm)))))) ;
+Schema first_at_birth (r : Set) (w : Set) (b : Set) (x : Set) (hr : (IsOrderOf r w)) (lw : (IsLevel w)) (hw :
+  (IsWellOrdered w)) (hx : (And (In x b) (IsBirth w x))) (n : (Not (In w b)))
+  : (ExIn b (x. (And (IsBirth w x) (AllIn b (y. (Implies (IsBirth w y) (Implies (Not (Eq y x)) (IsEarlier r w x
+  y))))))))
+  := (mp (assume (AllIn b (x. (Implies (IsBirth w x) (Ex (y. (Ex (z. (IsCodeOf r w x y z)))))))) (cd. (open (mp (mp
+  (at cd x) (left hx)) (right hx)) (a0. h_613. (open h_613 (b0. h0. (open (less_first (x. (ExIn b (y. (And (IsBirth w
+  y) (Ex (z. (IsCodeOf r w y x z))))))) w a0 hw (left h0) (some (x. (And (In x b) (And (IsBirth w x) (Ex (y. (And (In
+  a0 w) (And (In y w) (And (Arises x w a0 y) (And (All (z. (All (u. (Implies (And (In z w) (And (In u w) (Arises x w
+  z u))) (Not (OPairIn z a0 r))))))) (All (z. (Implies (And (In z w) (Arises x w a0 z)) (Not (OPairIn z y
+  r)))))))))))))) x (both (left hx) (both (right hx) (some (y. (And (In a0 w) (And (In y w) (And (Arises x w a0 y)
+  (And (All (z. (All (u. (Implies (And (In z w) (And (In u w) (Arises x w z u))) (Not (OPairIn z a0 r))))))) (All (z.
+  (Implies (And (In z w) (Arises x w a0 z)) (Not (OPairIn z y r)))))))))) b0 (both (left h0) (both (left (right h0))
+  (both (left (right (right h0))) (both (left (right (right (right h0)))) (right (right (right (right h0)))))))))))))
+  (a. ha. (open (classical (Ex (x. (Ex (y. (And (In x b) (And (IsBirth w x) (IsCodeOf r w x a y))))))) (assume (Not
+  (Ex (x. (Ex (y. (And (In x b) (And (IsBirth w x) (IsCodeOf r w x a y)))))))) (n_107. (open (left (right ha))
+  (c_198. h_199. (open (right (right h_199)) (c_212. h_213. (mp n_107 (some (x. (Ex (y. (And (In x b) (And (IsBirth w
+  x) (IsCodeOf r w x a y)))))) c_198 (some (x. (And (In c_198 b) (And (IsBirth w c_198) (IsCodeOf r w c_198 a x))))
+  c_212 (both (left h_199) (both (left (right h_199)) h_213)))))))))))) (y1. h_612. (open h_612 (d1. h1.
+  (first_at_birth_rest' r w b x a y1 d1 hr lw hw n cd ha h1))))))))))))) (all (a_1. (assume (In a_1 b) (h_2. (assume
+  (And (IsLevel w) (And (Not (In a_1 w)) (InStep a_1 w))) (h_3. (classical (Ex (x. (Ex (y. (IsCodeOf r w a_1 x y)))))
+  (assume (Not (Ex (x. (Ex (y. (IsCodeOf r w a_1 x y)))))) (n_4. (mp (replace (x. (Not (In x b))) (replace (x. (Eq x
+  a_1)) (classical (Eq a_1 w) (assume (Not (Eq a_1 w)) (h_24. (mp n_4 (code_is_there r w a_1 hr lw hw (right (right
+  h_3)) (both (left (right h_3)) h_24)))))) (refl a_1)) n) h_2))))))))))) ;
+Schema level_first_one (v : Set) (b : Set) (x : Set) (w : Set) (r : Set) (ih : (AllIn v (x. (Implies (IsLevel x)
+  (IsWellOrdered x))))) (hw : (And (In w v) (And (ExIn b (x. (IsBirth w x))) (AllIn v (x. (Implies (In x w) (Not
+  (ExIn b (y. (IsBirth x y)))))))))) (lw : (IsLevel w)) (hr : (IsOrderOf r w))
+  : (ExIn b (x. (And (IsBirth w x) (AllIn b (y. (Implies (IsBirth w y) (Implies (Not (Eq y x)) (IsEarlier r w x
+  y))))))))
+  := (cases (classical (Or (In w b) (Not (In w b))) (assume (Not (Or (In w b) (Not (In w b)))) (n_5970. (mp n_5970
+  (inl (Not (In w b)) (classical (In w b) (assume (Not (In w b)) (h_5975. (mp n_5970 (inr (In w b) h_5975))))))))))
+  (c. (mp (assume (IsBirth w w) (k. (classical (ExIn b (x. (And (IsBirth w x) (AllIn b (y. (Implies (IsBirth w y)
+  (Implies (Not (Eq y x)) (Or (And (Eq x w) (Not (Eq y w))) (And (Not (Eq x w)) (And (Not (Eq y w)) (Ex (z. (Ex (u.
+  (Ex (v. (Ex (s. (And (IsCodeOf r w x z u) (And (IsCodeOf r w y v s) (Or (OPairIn z v r) (And (Eq z v) (OPairIn u s
+  r))))))))))))))))))))))) (assume (Not (ExIn b (x. (And (IsBirth w x) (AllIn b (y. (Implies (IsBirth w y) (Implies
+  (Not (Eq y x)) (Or (And (Eq x w) (Not (Eq y w))) (And (Not (Eq x w)) (And (Not (Eq y w)) (Ex (z. (Ex (u. (Ex (v.
+  (Ex (s. (And (IsCodeOf r w x z u) (And (IsCodeOf r w y v s) (Or (OPairIn z v r) (And (Eq z v) (OPairIn u s
+  r)))))))))))))))))))))))) (n_5995. (mp (assume (AllIn b (x. (Implies (IsBirth w x) (Implies (Not (Eq x w)) (Or (And
+  (Eq w w) (Not (Eq x w))) (And (Not (Eq w w)) (And (Not (Eq x w)) (Ex (y. (Ex (z. (Ex (u. (Ex (v. (And (IsCodeOf r w
+  w y z) (And (IsCodeOf r w x u v) (Or (OPairIn y u r) (And (Eq y u) (OPairIn z v r)))))))))))))))))))) (h_6000. (mp
+  n_5995 (some (x. (And (In x b) (And (IsBirth w x) (AllIn b (y. (Implies (IsBirth w y) (Implies (Not (Eq y x)) (Or
+  (And (Eq x w) (Not (Eq y w))) (And (Not (Eq x w)) (And (Not (Eq y w)) (Ex (z. (Ex (u. (Ex (v. (Ex (s. (And
+  (IsCodeOf r w x z u) (And (IsCodeOf r w y v s) (Or (OPairIn z v r) (And (Eq z v) (OPairIn u s
+  r))))))))))))))))))))))) w (both c (both k h_6000)))))) (all (c_6003. (assume (In c_6003 b) (h_6006. (assume
+  (IsBirth w c_6003) (h_6010. (assume (Not (Eq c_6003 w)) (h_6017. (inl (And (Not (Eq w w)) (And (Not (Eq c_6003 w))
+  (Ex (x. (Ex (y. (Ex (z. (Ex (u. (And (IsCodeOf r w w x y) (And (IsCodeOf r w c_6003 z u) (Or (OPairIn x z r) (And
+  (Eq x z) (OPairIn y u r))))))))))))))) (both (refl w) h_6017)))))))))))))))) (both lw (both (classical (Not (In w
+  w)) (assume (Not (Not (In w w))) (n_5978. (mp (not_in_itself w) (classical (In w w) n_5978))))) (inr (In w w) (inl
+  (Ex (x. (Ex (y. (And (In x w) (And (In y w) (Arises w w x y))))))) (refl w))))))) (c. (open (left (right hw)) (y.
+  hy. (first_at_birth r w b y hr lw (mp (mp (at ih w) (left hw)) lw) (both (left hy) (right hy)) c))))) ;
+Schema level_first_rest (b : Set) (x : Set) (w : Set) (r : Set) (m : Set) (hr : (IsOrderOf r w)) (above : (All (x.
+  (All (y. (Implies (And (In x b) (And (IsBirth w x) (And (In y b) (Not (IsBirth w y))))) (Less x y))))))) (hm : (And
+  (In m b) (And (IsBirth w m) (AllIn b (x. (Implies (IsBirth w x) (Implies (Not (Eq x m)) (IsEarlier r w m x))))))))
+  : (ExIn b (x. (AllIn b (y. (Implies (Not (Eq y x)) (Less x y))))))
+  := (mp (assume (AllIn b (x. (Implies (Not (Eq x m)) (Less m x)))) (k. (classical (ExIn b (x. (AllIn b (y. (Implies
+  (Not (Eq y x)) (Less x y)))))) (assume (Not (ExIn b (x. (AllIn b (y. (Implies (Not (Eq y x)) (Less x y)))))))
+  (n_6130. (mp (assume (In m b) (h_6136. (mp n_6130 (some (x. (And (In x b) (AllIn b (y. (Implies (Not (Eq y x))
+  (Less x y)))))) m (both h_6136 k))))) (left hm))))))) (all (y. (assume (In y b) (hy. (assume (Not (Eq y m)) (ne.
+  (cases (classical (Or (IsBirth w y) (Not (IsBirth w y))) (assume (Not (Or (IsBirth w y) (Not (IsBirth w y))))
+  (n_6078. (mp n_6078 (inl (Not (IsBirth w y)) (classical (IsBirth w y) (assume (Not (IsBirth w y)) (h_6083. (mp
+  n_6078 (inr (IsBirth w y) h_6083)))))))))) (c. (some (x. (Ex (z. (And (IsBirth x m) (And (IsBirth z y) (Or (In x z)
+  (And (Eq x z) (Ex (u. (And (IsOrderOf u z) (IsEarlier u z m y))))))))))) w (some (x. (And (IsBirth w m) (And
+  (IsBirth x y) (Or (In w x) (And (Eq w x) (Ex (z. (And (IsOrderOf z x) (IsEarlier z x m y))))))))) w (both (left
+  (right hm)) (both c (inr (In w w) (both (refl w) (some (x. (And (IsOrderOf x w) (IsEarlier x w m y))) r (both hr
+  (mp (mp (mp (at (right (right hm)) y) hy) c) ne)))))))))) (c. (classical (Less m y) (assume (Not (Less m y))
+  (n_6111. (mp (assume (IsBirth w m) (h_6123. (mp n_6111 (mp (at (at above m) y) (both (left hm) (both h_6123 (both
+  hy c))))))) (left (right hm))))))))))))))) ;
+Schema level_first_rest' (v : Set) (b : Set) (x : Set) (w : Set) (hv : (IsLevel v)) (ih : (AllIn v (x. (Implies
+  (IsLevel x) (IsWellOrdered x))))) (h : (And (Subset b v) (Ex (x. (In x b))))) (hw : (And (In w v) (And (ExIn b (x.
+  (IsBirth w x))) (AllIn v (x. (Implies (In x w) (Not (ExIn b (y. (IsBirth x y)))))))))) (lw : (IsLevel w))
+  : (ExIn b (x. (AllIn b (y. (Implies (Not (Eq y x)) (Less x y))))))
+  := (open (order_is w lw) (r. hr. (mp (assume (All (x. (All (y. (Implies (And (In x b) (And (IsBirth w x) (And (In y
+  b) (Not (IsBirth w y))))) (Less x y)))))) (above. (mp (assume (ExIn b (x. (And (IsBirth w x) (AllIn b (y. (Implies
+  (IsBirth w y) (Implies (Not (Eq y x)) (IsEarlier r w x y)))))))) (one. (open one (m. hm. (level_first_rest b x w r
+  m hr above hm))))) (level_first_one v b x w r ih hw lw hr)))) (all (m. (all (y. (assume (And (In m b) (And (IsBirth
+  w m) (And (In y b) (Not (IsBirth w y))))) (k. (open (birth_is v y hv (mp (at (left h) y) (left (right (right k)))))
+  (u. hu. (mp (assume (Comparable w u) (c. (mp (assume (In w u) (c2. (some (x. (Ex (z. (And (IsBirth x m) (And
+  (IsBirth z y) (Or (In x z) (And (Eq x z) (Ex (u. (And (IsOrderOf u z) (IsEarlier u z m y))))))))))) w (some (x.
+  (And (IsBirth w m) (And (IsBirth x y) (Or (In w x) (And (Eq w x) (Ex (z. (And (IsOrderOf z x) (IsEarlier z x m
+  y))))))))) u (both (left (right k)) (both (right hu) (inl (And (Eq w u) (Ex (x. (And (IsOrderOf x u) (IsEarlier x u
+  m y))))) c2))))))) (classical (In w u) (assume (Not (In w u)) (n_5866. (mp (replace (x. (Not (IsBirth x y))) (cases
+  c (h_5904. (classical (Eq w u) (assume (Not (Eq w u)) (n_5906. (mp n_5866 h_5904))))) (h_5905. (cases h_5905
+  (h_5907. h_5907) (h_5908. (classical (Eq w u) (assume (Not (Eq w u)) (n_5909. (mp (assume (In u w) (h_5898. (mp (mp
+  (mp (at (right (right hw)) u) (left hu)) h_5898) (some (x. (And (In x b) (IsBirth u x))) y (both (left (right
+  (right k))) (right hu)))))) h_5908)))))))) (right (right (right k)))) (right hu)))))))) (classical (Comparable w u)
+  (assume (Not (Comparable w u)) (n_5846. (mp (assume (IsLevel u) (h_5855. (mp n_5846 (level_linear w u lw h_5855))))
+  (left (right hu)))))))))))))))))) ;
+Schema level_first (v : Set) (hv : (IsLevel v)) (ih : (AllIn v (x. (Implies (IsLevel x) (IsWellOrdered x)))))
+  : (All (x. (Implies (And (Subset x v) (Ex (y. (In y x)))) (ExIn x (y. (AllIn x (z. (Implies (Not (Eq z y)) (Less y
+  z)))))))))
+  := (all (b. (assume (And (Subset b v) (Ex (x. (In x b)))) (h. (open (classical (ExIn b (x. (In x v))) (assume (Not
+  (ExIn b (x. (In x v)))) (n_1. (open (right h) (c_9. h_10. (mp n_1 (some (x. (And (In x b) (In x v))) c_9 (both h_10
+  (mp (at (left h) c_9) h_10))))))))) (x. hx. (open (birth_is v x hv (right hx)) (w1. h1. (open (classical (ExIn v
+  (x. (And (ExIn b (y. (IsBirth x y))) (AllIn v (y. (Implies (In y x) (Not (ExIn b (z. (IsBirth y z)))))))))) (assume
+  (Not (ExIn v (x. (And (ExIn b (y. (IsBirth x y))) (AllIn v (y. (Implies (In y x) (Not (ExIn b (z. (IsBirth y
+  z))))))))))) (n_33. (open (minimal (x. (ExIn b (y. (IsBirth x y)))) v w1 (left h1) (some (x. (And (In x b) (IsBirth
+  w1 x))) x (both (left hx) (right h1)))) (c_5604. h_5605. (open (left (right h_5605)) (c_5628. h_5629. (mp (assume
+  (AllIn v (x. (Implies (In x c_5604) (Not (ExIn b (y. (IsBirth x y))))))) (h_5674. (mp n_33 (some (x. (And (In x v)
+  (And (ExIn b (y. (IsBirth x y))) (AllIn v (y. (Implies (In y x) (Not (ExIn b (z. (IsBirth y z)))))))))) c_5604
+  (both (left h_5605) (both (some (x. (And (In x b) (IsBirth c_5604 x))) c_5628 (both (left h_5629) (right h_5629)))
+  h_5674)))))) (all (c_5680. (assume (In c_5680 v) (h_5703. (assume (In c_5680 c_5604) (h_5707. (classical (Not (ExIn
+  b (x. (IsBirth c_5680 x)))) (assume (Not (Not (ExIn b (x. (IsBirth c_5680 x))))) (h_5708. (open (classical (ExIn b
+  (x. (IsBirth c_5680 x))) h_5708) (c_5725. h_5726. (mp (mp (mp (at (right (right h_5605)) c_5680) h_5707) h_5703)
+  (some (x. (And (In x b) (IsBirth c_5680 x))) c_5725 (both (left h_5726) (right h_5726))))))))))))))))))))))) (w.
+  hw. (mp (assume (IsLevel w) (lw. (level_first_rest' v b x w hv ih h hw lw))) (classical (IsLevel w) (assume (Not
+  (IsLevel w)) (n_5777. (open (left (right hw)) (c_5788. h_5789. (mp n_5777 (left (right h_5789))))))))))))))))))) ;
+Schema level_well_ordered (v : Set) (hv : (IsLevel v))
+  : (IsWellOrdered v)
+  := (mp (assume (All (x. (Implies (IsLevel x) (Implies (AllIn x (y. (Implies (IsLevel y) (IsWellOrdered y))))
+  (IsWellOrdered x))))) (k. (level_induction (x. (IsWellOrdered x)) v k hv))) (all (v. (assume (IsLevel v) (hv.
+  (assume (AllIn v (x. (Implies (IsLevel x) (IsWellOrdered x)))) (ih. (mp (assume (All (x. (Implies (And (Subset x v)
+  (Ex (y. (In y x)))) (ExIn x (y. (AllIn x (z. (Implies (Not (Eq z y)) (Less y z))))))))) (a. (mp (assume (All (x.
+  (All (y. (Implies (And (In x v) (And (In y v) (Less x y))) (Not (Less y x))))))) (b. (both a b))) (level_asymmetric
+  v hv ih)))) (level_first v hv ih))))))))) ;
+
+# ==== the same for all constructible sets ====
+Schema less_constructible (x : Set) (y : Set) (h : (Less x y))
+  : (And (IsConstructible x) (IsConstructible y))
+  := (both (classical (IsConstructible x) (assume (Not (IsConstructible x)) (n_1. (open h (c_31. h_32. (open h_32
+  (c_34. h_35. (mp (assume (InStep x c_31) (h_45. (mp n_1 (step_constructible c_31 x (left (left h_35)) h_45))))
+  (right (right (left h_35))))))))))) (classical (IsConstructible y) (assume (Not (IsConstructible y)) (n_52. (open h
+  (c_82. h_83. (open h_83 (c_85. h_86. (mp (assume (InStep y c_85) (h_113. (mp n_52 (step_constructible c_85 y (left
+  (left (right h_86))) h_113)))) (right (right (left (right h_86))))))))))))) ;
+Schema less_asymmetric (x : Set) (y : Set) (h : (Less x y))
+  : (Not (Less y x))
+  := (open (level_with x y (left (less_constructible x y h)) (right (less_constructible x y h))) (v. hv. (classical
+  (Not (Less y x)) (assume (Not (Not (Less y x))) (n_15. (mp (mp (at (at (right (level_well_ordered v (left hv))) x)
+  y) (both (left (right hv)) (both (right (right hv)) h))) (classical (Less y x) n_15))))))) ;
+Schema less_total (x : Set) (y : Set) (hx : (IsConstructible x)) (hy : (IsConstructible y)) (n : (Not (Eq x y)))
+  : (Or (Less x y) (Less y x))
+  := (open (level_with x y hx hy) (v. hv. (classical (Or (Less x y) (Less y x)) (assume (Not (Or (Less x y) (Less y
+  x))) (n_9. (cases (less_total_in v x y (level_well_ordered v (left hv)) (left (right hv)) (right (right hv)) n)
+  (h_36. (mp (assume (Less x y) (h_17. (mp n_9 (inl (Less y x) h_17)))) h_36)) (h_37. (mp (assume (Less y x) (h_20.
+  (mp n_9 (inr (Less x y) h_20)))) h_37)))))))) ;
+Schema less_transitive_rest (x : Set) (y : Set) (z : Set) (v : Set) (h : (Less x y)) (k : (Less y z)) (c : (Less z
+  x)) (hv : (And (IsLevel v) (In z v))) (i : (And (In x v) (In y v)))
+  : False
+  := (open (less_first (u. (Or (Eq u x) (Or (Eq u y) (Eq u z)))) v x (level_well_ordered v (left hv)) (left i) (inl
+  (Or (Eq x y) (Eq x z)) (refl x))) (m. hm. (mp (assume (Not (Less y x)) (h_263. (mp (assume (Not (Less z y)) (h_266.
+  (mp (assume (Not (Less x z)) (h_269. (mp (assume (Less m x) (h_360. (mp (assume (Less m y) (h_407. (cases (left
+  (right hm)) (h_581. (mp (replace (x. (Not (Less x z))) (replace (x. (Eq x m)) h_581 (refl m)) h_269) (mp (mp (mp
+  (at (right (right hm)) z) (right hv)) (inr (Eq z x) (inr (Eq z y) (refl z)))) (assume (Eq z m) (h_585. (mp (replace
+  (x. (Not (Less x y))) h_585 h_266) h_407)))))) (h_582. (cases h_582 (h_583. (mp (replace (y. (Not (Less y x)))
+  (replace (x. (Eq x m)) h_583 (refl m)) h_263) h_360)) (h_584. (mp (replace (x. (Not (Less x y))) (replace (x. (Eq x
+  m)) h_584 (refl m)) h_266) h_407))))))) (mp (mp (mp (at (right (right hm)) y) (right i)) (inr (Eq y x) (inl (Eq y
+  z) (refl y)))) (assume (Eq y m) (h_620. (mp (replace (y. (Not (Less y x))) h_620 h_263) h_360))))))) (mp (mp (mp
+  (at (right (right hm)) x) (left i)) (inl (Or (Eq x y) (Eq x z)) (refl x))) (assume (Eq x m) (h_653. (mp (replace
+  (x. (Not (Less y x))) h_653 h_263) (replace (x. (Less y x)) (classical (Eq z m) (assume (Not (Eq z m)) (h_687. (mp
+  (replace (x. (Not (Less x z))) h_653 h_269) (mp (mp (mp (at (replace (x. (AllIn v (u. (Implies (Or (Eq u x) (Or (Eq
+  u y) (Eq u z))) (Implies (Not (Eq u m)) (Less m u)))))) h_653 (right (right hm))) z) (right hv)) (inr (Eq z m) (inr
+  (Eq z y) (refl z)))) h_687))))) k)))))))) (assume (Less x z) (h_268. (mp (less_asymmetric z x c) h_268))))))
+  (assume (Less z y) (h_265. (mp (less_asymmetric y z k) h_265)))))) (assume (Less y x) (h_262. (mp (less_asymmetric
+  x y h) h_262)))))) ;
+Schema less_transitive (x : Set) (y : Set) (z : Set) (h : (Less x y)) (k : (Less y z))
+  : (Less x z)
+  := (classical (Less x z) (assume (Not (Less x z)) (no. (mp (assume (Not (Eq x z)) (n. (mp (assume (Less z x) (c.
+  (open (right (less_constructible y z k)) (v. hv. (mp (assume (And (In x v) (In y v)) (i. (less_transitive_rest x y
+  z v h k c hv i))) (both (less_below v y x (left hv) (less_below v z y (left hv) (right hv) k) h) (less_below v z y
+  (left hv) (right hv) k))))))) (classical (Less z x) (assume (Not (Less z x)) (n_17. (cases (less_total z x (right
+  (less_constructible y z k)) (left (less_constructible x y h)) (assume (Eq z x) (h_25. (mp n (replace (x. (Eq x z))
+  h_25 (refl z)))))) (h_38. (mp n_17 h_38)) (h_39. (mp no h_39))))))))) (classical (Not (Eq x z)) (assume (Not (Not
+  (Eq x z))) (n_1. (mp (less_asymmetric x y h) (replace (x. (Less y x)) (replace (y. (Eq y x)) (classical (Eq x z)
+  n_1) (refl x)) k))))))))) ;
+Schema less_least (P(x : Set) : prop) (x : Set) (hx : (IsConstructible x)) (hp : (P x))
+  : (Ex (x. (And (IsConstructible x) (And (P x) (All (y. (Implies (Less y x) (Not (P y)))))))))
+  := (open hx (v. hv. (open (less_first (x. (P x)) v x (level_well_ordered v (left hv)) (right hv) hp) (m. hm. (mp
+  (assume (All (x. (Implies (Less x m) (Not (P x))))) (k. (some (x. (And (Ex (y. (And (IsLevel y) (In x y)))) (And (P
+  x) (All (y. (Implies (Less y x) (Not (P y)))))))) m (both (some (x. (And (IsLevel x) (In m x))) v (both (left hv)
+  (left hm))) (both (left (right hm)) k))))) (all (a_23. (assume (Less a_23 m) (h_24. (classical (Not (P a_23))
+  (assume (Not (Not (P a_23))) (n_25. (mp (assume (Not (Less m a_23)) (h_41. (mp (assume (Eq a_23 m) (h_61. (mp
+  (replace (x. (Not (Less x a_23))) (replace (x. (Eq x a_23)) h_61 (refl a_23)) h_41) (replace (x. (Less a_23 x))
+  (replace (x. (Eq x a_23)) h_61 (refl a_23)) h_24)))) (classical (Eq a_23 m) (assume (Not (Eq a_23 m)) (h_60. (mp
+  h_41 (mp (mp (mp (at (right (right hm)) a_23) (less_below v m a_23 (left hv) (left hm) h_24)) (classical (P a_23)
+  n_25)) h_60)))))))) (assume (Less m a_23) (h_40. (mp (less_asymmetric a_23 m h_24) h_40)))))))))))))))) ;

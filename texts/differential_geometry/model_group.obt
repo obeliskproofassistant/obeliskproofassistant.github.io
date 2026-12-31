@@ -1,0 +1,109 @@
+# texts/differential_geometry/model_group.obt
+# The isometries of the model surfaces that come from linear maps: C. Baer, Differential Geometry (lecture notes, version of July 6, 2023), Lemma 4.5.3.
+#
+#   model_group_isometry                                              each linear map of the group G is an isometry of the surface M, with itself as derivative
+#   model_group_identity, model_group_product, model_group_inverse    G contains the identity, products, and inverses, so it is a group
+#
+# Elements of G for each kappa, with matrices, are in model_isometries.obt.
+# Compared with the notes: two forms B and q on any normed space instead of the two forms on R^3, so the case kappa = 0 needs no proof of its own. The notes
+# ask that A is invertible. Here only the statement about the inverse asks for it.
+use "isometry_linear.obt";
+use "../analysis/inverse_derivative.obt";
+use "../analysis/smooth_coordinates.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+
+Schema inverse_keeps (A J : Fun K E E) (k : (Forall (v w : Vec E) -> (B (A v)) (A w) = (B v) w)) (i : InverseMaps K E E A J) (v w : Vec E) : (B (J v)) (J w) =
+  (B v) w :=
+  (eq_trans Scalar ((B (J v)) (J w)) ((B (A (J v))) (A (J w))) ((B v) w) (eq_sym Scalar ((B (A (J v))) (A (J w))) ((B (J v)) (J w)) ((k (J v)) (J w)))
+    (eq_map2 (Vec E) (Vec E) Scalar (x. y. (B x) y) (A (J v)) v (A (J w)) w ((fst i) v) ((fst i) w))) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (B : (Pi (v w : (el (vecs E))) -> (rel (ring K)))) (q : (Pi (v w : (el (vecs E))) -> (rel (ring K))))
+  (M : Sets (el (vecs E))) ;
+open normed_signs K ;
+
+# The group G of the notes: the maps A that are linear, keep B and q, and map M onto M. For the model surfaces M is a part of the surface B(x, x) = 1, and
+# q gives its metric: for kappa not 0 it is B/kappa, for kappa = 0 it is v_1 w_1 + v_2 w_2.
+# Example: a rotation about the first axis, for each kappa. For kappa = 0 also (x_0, x_1, x_2) -> (x_0, x_1 + x_0, x_2), a translation of the plane x_0 = 1.
+# Counterexample: kappa = 0 and (x_0, 2 x_1, x_2): it keeps B(v, w) = v_0 w_0 but not q.
+abbrevFm InModelGroup (A : Fun K E E) :=
+  Both (Both (IsLinear K E E A) (Both (Forall (v w : Vec E) -> (B (A v)) (A w) = (B v) w) (Forall (v w : Vec E) -> (q (A v)) (A w) = (q v) w)))
+    (Both (Forall (x : Vec E) (i : M x) -> M (A x)) (Forall (y : Vec E) (i : M y) -> (Exists (x : Vec E) * Both (M x) (A x =_E y)))) ;
+
+# phi is an isometry of the surface M onto itself, with the derivative L: at each point x of M the map L(x) is linear, maps tangent vectors (B(x, u) = 0) to
+# tangent vectors and keeps their products q.
+# Example: a rotation of the unit sphere, with L(x) = the rotation.
+# Counterexample: phi(x) = -x for the sheet x_0 > 0 of the hyperboloid: it leaves the sheet.
+abbrevFm IsIsometryOnto (phi : Fun K E E) (L : MapField K E E E) :=
+  Both (Both (Forall (x : Vec E) (i : M x) -> M (phi x)) (Forall (y : Vec E) (i : M y) -> (Exists (x : Vec E) * Both (M x) (phi x =_E y))))
+    (Forall (x : Vec E) (i : M x) -> Both (IsDerivative K E E phi x (L x))
+      (Both (Forall (u : Vec E) (h : (B x) u = 0) -> (B (phi x)) ((L x) u) = 0)
+        (Forall (u w : Vec E) (h : (B x) u = 0) (k : (B x) w = 0) -> (q ((L x) u)) ((L x) w) = (q u) w))) ;
+
+# Lemma 4.5.3: each A of the group is an isometry of M. Its derivative at each point is A
+Schema model_group_isometry (A : Fun K E E) (g : InModelGroup K E B q M A) : IsIsometryOnto K E B q M A (fn (x : Vec E) => A) :=
+  (both (Both (Forall (x : Vec E) (i : M x) -> M (A x)) (Forall (y : Vec E) (i : M y) -> (Exists (x : Vec E) * Both (M x) (A x =_E y))))
+    (Forall (x : Vec E) (i : M x) -> Both (IsDerivative K E E A x A)
+      (Both (Forall (u : Vec E) (h : (B x) u = 0) -> (B (A x)) (A u) = 0)
+        (Forall (u w : Vec E) (h : (B x) u = 0) (k : (B x) w = 0) -> (q (A u)) (A w) = (q u) w)))
+    (snd g)
+    (fn (x : Vec E) (i : M x) => both (IsDerivative K E E A x A)
+      (Both (Forall (u : Vec E) (h : (B x) u = 0) -> (B (A x)) (A u) = 0)
+        (Forall (u w : Vec E) (h : (B x) u = 0) (k : (B x) w = 0) -> (q (A u)) (A w) = (q u) w))
+      (map_derivative_linear K E E A (fst (fst g)) x)
+      (both (Forall (u : Vec E) (h : (B x) u = 0) -> (B (A x)) (A u) = 0)
+        (Forall (u w : Vec E) (h : (B x) u = 0) (k : (B x) w = 0) -> (q (A u)) (A w) = (q u) w)
+        (fn (u : Vec E) (h : (B x) u = 0) => eq_trans Scalar ((B (A x)) (A u)) ((B x) u) 0 (((fst (snd (fst g))) x) u) h)
+        (fn (u w : Vec E) (h : (B x) u = 0) (k : (B x) w = 0) => ((snd (snd (fst g))) u) w)))) ;
+
+# ---- it is a group ----
+
+# The identity, products and inverses are in the group.
+Schema model_group_identity : InModelGroup K E B q M (identityMap K E) :=
+  (both (Both (IsLinear K E E (identityMap K E)) (Both (Forall (v w : Vec E) -> (B v) w = (B v) w) (Forall (v w : Vec E) -> (q v) w = (q v) w)))
+    (Both (Forall (x : Vec E) (i : M x) -> M x) (Forall (y : Vec E) (i : M y) -> (Exists (x : Vec E) * Both (M x) (x =_E y))))
+    (both (IsLinear K E E (identityMap K E)) (Both (Forall (v w : Vec E) -> (B v) w = (B v) w) (Forall (v w : Vec E) -> (q v) w = (q v) w))
+      (identity_linear K E)
+      (both (Forall (v w : Vec E) -> (B v) w = (B v) w) (Forall (v w : Vec E) -> (q v) w = (q v) w) (fn (v w : Vec E) => refl ((B v) w))
+        (fn (v w : Vec E) => refl ((q v) w))))
+    (both (Forall (x : Vec E) (i : M x) -> M x) (Forall (y : Vec E) (i : M y) -> (Exists (x : Vec E) * Both (M x) (x =_E y))) (fn (x : Vec E) (i : M x) => i)
+      (fn (y : Vec E) (i : M y) => exists_intro (x. Both (M x) (x =_E y)) y (both (M y) (y =_E y) i (refl y))))) ;
+Schema onto_after (A C : Fun K E E) (h : (Forall (y : Vec E) (i : M y) -> (Exists (x : Vec E) * Both (M x) (A x =_E y))))
+    (k : (Forall (y : Vec E) (i : M y) -> (Exists (x : Vec E) * Both (M x) (C x =_E y)))) (y : Vec E) (i : M y) :
+      (Exists (x : Vec E) * Both (M x) (A (C x) =_E y)) :=
+  (exists_elim (z. e. (exists_elim (x. d. (exists_intro (x. Both (M x) (A (C x) =_E y)) x
+      (both (M x) (A (C x) =_E y) (fst d) (eq_trans (Vec E) (A (C x)) (A z) y (eq_map (Vec E) (Vec E) (u. A u) (C x) z (snd d)) (snd e)))))
+    ((k z) (fst e)))) ((h y) i)) ;
+Schema model_group_product (A C : Fun K E E) (g : InModelGroup K E B q M A) (h : InModelGroup K E B q M C) : InModelGroup K E B q M (mapAfter K E E E A C) :=
+  (both (Both (IsLinear K E E (mapAfter K E E E A C)) (Both (Forall (v w : Vec E) -> (B (A (C v))) (A (C w)) = (B v) w)
+    (Forall (v w : Vec E) -> (q (A (C v))) (A (C w)) = (q v) w)))
+    (Both (Forall (x : Vec E) (i : M x) -> M (A (C x))) (Forall (y : Vec E) (i : M y) -> (Exists (x : Vec E) * Both (M x) (A (C x) =_E y))))
+    (both (IsLinear K E E (mapAfter K E E E A C)) (Both (Forall (v w : Vec E) -> (B (A (C v))) (A (C w)) = (B v) w)
+      (Forall (v w : Vec E) -> (q (A (C v))) (A (C w)) = (q v) w))
+      (linear_compose K E E E A C (fst (fst g)) (fst (fst h)))
+      (both (Forall (v w : Vec E) -> (B (A (C v))) (A (C w)) = (B v) w) (Forall (v w : Vec E) -> (q (A (C v))) (A (C w)) = (q v) w)
+        (fn (v w : Vec E) => eq_trans Scalar ((B (A (C v))) (A (C w))) ((B (C v)) (C w)) ((B v) w) (((fst (snd (fst g))) (C v)) (C w))
+          (((fst (snd (fst h))) v) w))
+        (fn (v w : Vec E) => eq_trans Scalar ((q (A (C v))) (A (C w))) ((q (C v)) (C w)) ((q v) w) (((snd (snd (fst g))) (C v)) (C w))
+          (((snd (snd (fst h))) v) w))))
+    (both (Forall (x : Vec E) (i : M x) -> M (A (C x))) (Forall (y : Vec E) (i : M y) -> (Exists (x : Vec E) * Both (M x) (A (C x) =_E y)))
+      (fn (x : Vec E) (i : M x) => ((fst (snd g)) (C x)) (((fst (snd h)) x) i))
+      (fn (y : Vec E) (i : M y) => onto_after K E B q M A C (snd (snd g)) (snd (snd h)) y i))) ;
+
+Schema model_group_inverse (A J : Fun K E E) (g : InModelGroup K E B q M A) (i : InverseMaps K E E A J) : InModelGroup K E B q M J :=
+  (both (Both (IsLinear K E E J) (Both (Forall (v w : Vec E) -> (B (J v)) (J w) = (B v) w) (Forall (v w : Vec E) -> (q (J v)) (J w) = (q v) w)))
+    (Both (Forall (x : Vec E) (i : M x) -> M (J x)) (Forall (y : Vec E) (i : M y) -> (Exists (x : Vec E) * Both (M x) (J x =_E y))))
+    (both (IsLinear K E E J) (Both (Forall (v w : Vec E) -> (B (J v)) (J w) = (B v) w) (Forall (v w : Vec E) -> (q (J v)) (J w) = (q v) w))
+      (inverse_linear K E E A J (fst (fst g)) i)
+      (both (Forall (v w : Vec E) -> (B (J v)) (J w) = (B v) w) (Forall (v w : Vec E) -> (q (J v)) (J w) = (q v) w)
+        (fn (v w : Vec E) => inverse_keeps K E B A J (fst (snd (fst g))) i v w) (fn (v w : Vec E) => inverse_keeps K E q A J (snd (snd (fst g))) i v w)))
+    (both (Forall (x : Vec E) (i : M x) -> M (J x)) (Forall (y : Vec E) (i : M y) -> (Exists (x : Vec E) * Both (M x) (J x =_E y)))
+      (fn (y : Vec E) (j : M y) => (exists_elim (x. d. (transport (Vec E) (z. M z) x (J y)
+        (eq_trans (Vec E) x (J (A x)) (J y) (eq_sym (Vec E) (J (A x)) x ((snd i) x)) (eq_map (Vec E) (Vec E) (z. J z) (A x) y (snd d))) (fst d)))
+          (((snd (snd g)) y) j)))
+      (fn (y : Vec E) (j : M y) => exists_intro (x. Both (M x) (J x =_E y)) (A y) (both (M (A y)) (J (A y) =_E y) (((fst (snd g)) y) j) ((snd i) y))))) ;
+
+End ;

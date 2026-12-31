@@ -1,0 +1,98 @@
+# texts/schroedinger/row_premises.obt
+# The premises of kernel_rows.obt in five parts, and its theorems with these parts as premises.
+# From chapter 3 of the author's thesis on Schroedinger operators (#19).
+#
+#   cone_rows_exist, cone_rows_moved, cone_row_kept, cone_rows_continuous, cone_pairs_above, cone_pairs_below   the theorems
+#   cone_family_exists                                                                                        the rows of all t > 0 as one function kk(t, x)
+#
+# [WHY] The theorems of kernel_rows.obt have 18 premises. To compare all of them at once with their forms in L^2 takes more than 100000 steps, so each part is
+# proved there as a theorem of its own (perturbed_kernel.obt).
+use "kernel_rows.obt";
+use "row_family.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (D : (Pi (x : (el (vecs E))) -> prop)) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (T : TimeFamily K E) ;
+# d(t) P(t) x <= T(t) x for x in the cone D and t >= 0, where a <= b says that b - a is in D
+# Example: P(t) = e^(tL) and T(t) = e^(-t(-L + V)) with |V| <= M and d(t) = e^(-Mt). Counterexample: P(t) = 1, d(t) = 1 and T(t) = 0.
+abbrevFm IsAboveHeat := (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (x : (el (vecs E))) (a : D x) -> D (gadd (vecs E) ((T t) x) (gneg (vecs E) (scaled E (d t) ((P t) x))))) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (D : (Pi (x : (el (vecs E))) -> prop)) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (T : TimeFamily K E) ;
+# T(t) x <= P(t) x / d(t) for x in the cone D and t >= 0
+# Example: as for IsAboveHeat. Counterexample: P(t) = 0, d(t) = 1 and T(t) = 1.
+abbrevFm IsBelowHeat := (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (x : (el (vecs E))) (a : D x) -> D (gadd (vecs E) (scaled E (finv K (d t)) ((P t) x)) (gneg (vecs E) ((T t) x)))) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) ;
+# V(y) f is near f for small y
+# Example: the translations of the functions in L^2. Counterexample: V(y) f = -f for y not 0.
+abbrevFm MovesLittle := (Forall (f : (el (vecs E))) (e : (rel (ring K))) (e0 : (flt K (rzero (ring K)) e)) -> (Exists (r : (rel (ring K))) * Both (flt K (rzero (ring K)) r) (Forall (y : (el (vecs F))) (l : (flt K (norm F y) r)) -> (flt K (norm E (gadd (vecs E) ((V y) f) (gneg (vecs E) f))) e)))) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) ;
+# V(y) (f - h) = V(y) f - V(y) h
+# Example: the translations. Counterexample: V(y) f = f + a for a fixed vector a that is not 0.
+abbrevFm MovesDifferences := (Forall (y : (el (vecs F))) (f h : (el (vecs E))) -> (Id (el (vecs E)) ((V y) (gadd (vecs E) f (gneg (vecs E) h))) (gadd (vecs E) ((V y) f) (gneg (vecs E) ((V y) h))))) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (D : (Pi (x : (el (vecs E))) -> prop)) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) ;
+# each V(y) keeps the cone D
+# Example: the translations, for D = the functions >= 0. Counterexample: V(y) f = e^(iy) f for the same D.
+abbrevFm ActionKeepsCone := (Forall (y : (el (vecs F))) (f : (el (vecs E))) (a : D f) -> D ((V y) f)) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) ;
+# D is a closed cone in the space E with the inner product g, and g is >= 0 on D
+# Example: E = L^2 of the line, D the functions >= 0. Counterexample: D = all of L^2, because <f, -f> < 0 for f not 0.
+abbrevFm IsRowCone := (Both (InnerProductOfNorm K E (x. y. g x y)) (Both (IsClosedCone K E D) (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> (fle K (rzero (ring K)) (g x y))))) ;
+Schema is_row_cone_intro (ig : (InnerProductOfNorm K E (x. y. g x y))) (kD : (IsClosedCone K E D)) (pos : (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> (fle K (rzero (ring K)) (g x y)))) : (IsRowCone K E (x. y. g x y) D) := (both (InnerProductOfNorm K E (x. y. g x y)) (Both (IsClosedCone K E D) (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> (fle K (rzero (ring K)) (g x y)))) ig (both (IsClosedCone K E D) (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> (fle K (rzero (ring K)) (g x y))) kD pos)) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (T : TimeFamily K E) ;
+# T is a strongly bounded semigroup with |T(t)| <= 1/d(t) that keeps the cone D; d(t) is e^(-Mt)
+# Example: T(t) = e^(-t(-L + V)) with |V| <= M. Counterexample: T(t) = -1 for all t, which does not keep the cone.
+abbrevFm IsRowSemigroup := (Both (fle K (rzero (ring K)) M) (Both (IsDecay K M d) (Both (FamilyLinear K E T) (Both (IsSemigroup K E T) (Both (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (T r) (finv K (d r))) (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) -> KeepsCone K E D (T t))))))) ;
+Schema is_row_semigroup_intro (M0 : (fle K (rzero (ring K)) M)) (i : (IsDecay K M d)) (lT : (FamilyLinear K E T)) (sT : (IsSemigroup K E T)) (bT : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (T r) (finv K (d r)))) (kT : (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) -> KeepsCone K E D (T t))) : (IsRowSemigroup K E D M d T) := (both (fle K (rzero (ring K)) M) (Both (IsDecay K M d) (Both (FamilyLinear K E T) (Both (IsSemigroup K E T) (Both (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (T r) (finv K (d r))) (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) -> KeepsCone K E D (T t)))))) M0 (both (IsDecay K M d) (Both (FamilyLinear K E T) (Both (IsSemigroup K E T) (Both (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (T r) (finv K (d r))) (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) -> KeepsCone K E D (T t))))) i (both (FamilyLinear K E T) (Both (IsSemigroup K E T) (Both (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (T r) (finv K (d r))) (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) -> KeepsCone K E D (T t)))) lT (both (IsSemigroup K E T) (Both (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (T r) (finv K (d r))) (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) -> KeepsCone K E D (T t))) sT (both (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (T r) (finv K (d r))) (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) -> KeepsCone K E D (T t)) bT kT))))) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (D : (Pi (x : (el (vecs E))) -> prop)) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (T : TimeFamily K E) ;
+# d(t) P(t) x <= T(t) x <= P(t) x / d(t) for x in the cone D
+# Example: P(t) = e^(tL) and T(t) = e^(-t(-L + V)) with |V| <= M. Counterexample: P(t) = 1 and T(t) = 0.
+abbrevFm IsRowOrder := (Both (IsAboveHeat K E D d P T) (IsBelowHeat K E D d P T)) ;
+Schema is_row_order_intro (lo : (IsAboveHeat K E D d P T)) (up : (IsBelowHeat K E D d P T)) : (IsRowOrder K E D d P T) := (both (IsAboveHeat K E D d P T) (IsBelowHeat K E D d P T) lo up) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) ;
+# V is an action of the space F on E by isometries that is continuous at 0 and keeps the cone D
+# Example: the translations of the functions in L^2. Counterexample: V(y) f = e^(iy) f, which does not keep the functions >= 0.
+abbrevFm IsRowAction := (Both (IsAction K E (x. y. g x y) F V) (Both (MovesLittle K E F V) (Both (MovesDifferences K E F V) (ActionKeepsCone K E D F V)))) ;
+Schema is_row_action_intro (act : (IsAction K E (x. y. g x y) F V)) (near : (MovesLittle K E F V)) (linV : (MovesDifferences K E F V)) (kV : (ActionKeepsCone K E D F V)) : (IsRowAction K E (x. y. g x y) D F V) := (both (IsAction K E (x. y. g x y) F V) (Both (MovesLittle K E F V) (Both (MovesDifferences K E F V) (ActionKeepsCone K E D F V))) act (both (MovesLittle K E F V) (Both (MovesDifferences K E F V) (ActionKeepsCone K E D F V)) near (both (MovesDifferences K E F V) (ActionKeepsCone K E D F V) linV kV))) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (D : (Pi (x : (el (vecs E))) -> prop)) (P : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E)))) ;
+# the vectors rho(s) of the cone D move with the semigroup P, which commutes with the action V
+# Example: rho(s) = the Gaussian kernel of e^(sL) at the point 0. Counterexample: the same rho(s) for each s, because P(h) makes the Gaussian wider.
+abbrevFm AreHeatRows := (Both (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (y : (el (vecs F))) (f : (el (vecs E))) -> (Id (el (vecs E)) ((P t) ((V y) f)) ((V y) ((P t) f)))) (Both (Forall (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D (rho s)) (Forall (h s : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (s0 : (flt K (rzero (ring K)) s)) -> (Id (el (vecs E)) ((P h) (rho s)) (rho (radd (ring K) h s)))))) ;
+Schema are_heat_rows_intro (cP : (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (y : (el (vecs F))) (f : (el (vecs E))) -> (Id (el (vecs E)) ((P t) ((V y) f)) ((V y) ((P t) f))))) (rD : (Forall (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D (rho s))) (sem : (Forall (h s : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (s0 : (flt K (rzero (ring K)) s)) -> (Id (el (vecs E)) ((P h) (rho s)) (rho (radd (ring K) h s))))) : (AreHeatRows K E D P F V rho) := (both (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (y : (el (vecs F))) (f : (el (vecs E))) -> (Id (el (vecs E)) ((P t) ((V y) f)) ((V y) ((P t) f)))) (Both (Forall (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D (rho s)) (Forall (h s : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (s0 : (flt K (rzero (ring K)) s)) -> (Id (el (vecs E)) ((P h) (rho s)) (rho (radd (ring K) h s))))) cP (both (Forall (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D (rho s)) (Forall (h s : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (s0 : (flt K (rzero (ring K)) s)) -> (Id (el (vecs E)) ((P h) (rho s)) (rho (radd (ring K) h s)))) rD sem)) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (F : NormedSpace K) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (T : TimeFamily K E) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E)))) (kk : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E)))) ;
+# kk(t, x) is the row of T(t) at x, for all t > 0
+# Example: T(t) = e^(tL) and kk(t, x)(y) = the Gaussian kernel at y - x. Counterexample: kk(t, x) = rho(1) for all t and x.
+abbrevFm IsRowFamily := (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (AreRows K E F M d T V rho t (kk t))) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (T : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
+  (kc : (IsRowCone K E (x. y. g x y) D)) (ks : (IsRowSemigroup K E D M d T)) (ko : (IsRowOrder K E D d P T)) (kv : (IsRowAction K E (x. y. g x y) D F V)) (kh : (AreHeatRows K E D P F V rho)) ;
+open normed_signs K ;
+let X := (Vec F) ;
+Section (t : Scalar) (t0 : 0 < t) ;
+Schema cone_rows_exist (ban : IsBanach K E) (uc : UniqueChoice (el (vecs F)) (el (vecs E))) : (Exists (k : (Pi (x : X) -> Vec E)) * (AreRows K E F M d T V rho t k)) := (rows_exist em K complete E (x. y. g x y) (fst kc) D (fst (snd kc)) (snd (snd kc)) M (fst ks) d (fst (snd ks)) P T (fst (snd (snd ks))) (fst (snd (snd (snd ks)))) (snd (snd (snd (snd (snd ks))))) (fst ko) (snd ko) F V (fst kv) (fst (snd kv)) (fst (snd (snd kv))) (snd (snd (snd kv))) (fst kh) rho (fst (snd kh)) (snd (snd kh)) (fst (snd (snd (snd (snd ks))))) t t0 ban uc) ;
+Section (k : (Pi (x : X) -> Vec E)) (r : (AreRows K E F M d T V rho t k)) ;
+Schema cone_rows_unique (k' : (Pi (x : X) -> Vec E)) (r' : (AreRows K E F M d T V rho t k')) (x : X) : k x =_E k' x := (rows_unique em K complete E (x. y. g x y) (fst kc) D (fst (snd kc)) (snd (snd kc)) M (fst ks) d (fst (snd ks)) P T (fst (snd (snd ks))) (fst (snd (snd (snd ks)))) (snd (snd (snd (snd (snd ks))))) (fst ko) (snd ko) F V (fst kv) (fst (snd kv)) (fst (snd (snd kv))) (snd (snd (snd kv))) (fst kh) rho (fst (snd kh)) (snd (snd kh)) (fst (snd (snd (snd (snd ks))))) t t0 k r k' r' x) ;
+Schema cone_row_kept (x : X) : D (k x) := (row_in_cone em K complete E (x. y. g x y) (fst kc) D (fst (snd kc)) (snd (snd kc)) M (fst ks) d (fst (snd ks)) P T (fst (snd (snd ks))) (fst (snd (snd (snd ks)))) (snd (snd (snd (snd (snd ks))))) (fst ko) (snd ko) F V (fst kv) (fst (snd kv)) (fst (snd (snd kv))) (snd (snd (snd kv))) (fst kh) rho (fst (snd kh)) (snd (snd kh)) (fst (snd (snd (snd (snd ks))))) t t0 k r x) ;
+Schema cone_rows_moved (h : Scalar) (h0 : 0 <= h) (k' : (Pi (x : X) -> Vec E)) (r' : (AreRows K E F M d T V rho (h + t) k')) (x : X) : (T h) (k x) =_E k' x := (rows_moved em K complete E (x. y. g x y) (fst kc) D (fst (snd kc)) (snd (snd kc)) M (fst ks) d (fst (snd ks)) P T (fst (snd (snd ks))) (fst (snd (snd (snd ks)))) (snd (snd (snd (snd (snd ks))))) (fst ko) (snd ko) F V (fst kv) (fst (snd kv)) (fst (snd (snd kv))) (snd (snd (snd kv))) (fst kh) rho (fst (snd kh)) (snd (snd kh)) (fst (snd (snd (snd (snd ks))))) t t0 k r h h0 k' r' x) ;
+Schema cone_rows_continuous : IsContinuousMap K F E k := (rows_continuous em K complete E (x. y. g x y) (fst kc) D (fst (snd kc)) (snd (snd kc)) M (fst ks) d (fst (snd ks)) P T (fst (snd (snd ks))) (fst (snd (snd (snd ks)))) (snd (snd (snd (snd (snd ks))))) (fst ko) (snd ko) F V (fst kv) (fst (snd kv)) (fst (snd (snd kv))) (snd (snd (snd kv))) (fst kh) rho (fst (snd kh)) (snd (snd kh)) (fst (snd (snd (snd (snd ks))))) t t0 k r) ;
+Schema cone_pairs_above (x y : X) : (d t * d t) * g ((V (-_F x)) (rho t)) ((V (-_F y)) (rho t)) <= g (k x) (k y) := (row_pairs_above em K complete E (x. y. g x y) (fst kc) D (fst (snd kc)) (snd (snd kc)) M (fst ks) d (fst (snd ks)) P T (fst (snd (snd ks))) (fst (snd (snd (snd ks)))) (snd (snd (snd (snd (snd ks))))) (fst ko) (snd ko) F V (fst kv) (fst (snd kv)) (fst (snd (snd kv))) (snd (snd (snd kv))) (fst kh) rho (fst (snd kh)) (snd (snd kh)) (fst (snd (snd (snd (snd ks))))) t t0 k r x y) ;
+Schema cone_pairs_below (x y : X) : g (k x) (k y) <= (inv (d t) * inv (d t)) * g ((V (-_F x)) (rho t)) ((V (-_F y)) (rho t)) := (row_pairs_below em K complete E (x. y. g x y) (fst kc) D (fst (snd kc)) (snd (snd kc)) M (fst ks) d (fst (snd ks)) P T (fst (snd (snd ks))) (fst (snd (snd (snd ks)))) (snd (snd (snd (snd (snd ks))))) (fst ko) (snd ko) F V (fst kv) (fst (snd kv)) (fst (snd (snd kv))) (snd (snd (snd kv))) (fst kh) rho (fst (snd kh)) (snd (snd kh)) (fst (snd (snd (snd (snd ks))))) t t0 k r x y) ;
+End ;
+End ;
+let RowsAt := (fn (t : Scalar) (k : (Pi (x : X) -> Vec E)) => (AreRows K E F M d T V rho t k)) ;
+let near_row t x v := (Forall (s : Scalar) (s0 : 0 < s) (l : s <= t) -> |(T (t - s)) ((V (-_F x)) (rho s)) -_E v|_E <= s * (M * (inv (d t) * (inv (d t) * |(V (-_F x)) (rho t)|_E)))) ;
+Schema rows_same (t : Scalar) (k k' : (Pi (x : X) -> Vec E)) (r : (RowsAt t k)) (e : (Forall (x : X) -> k' x =_E k x)) : (RowsAt t k') :=
+  (fn (x : X) => (transport (Vec E) (v. (near_row t x v)) (k x) (k' x) (eq_sym (Vec E) (k' x) (k x) (e x)) (r x))) ;
+Schema cone_family_exists (ban : IsBanach K E) (uc : UniqueChoice (el (vecs F)) (el (vecs E))) (uw : (UniqueChoice (Sigma (x : X) * Scalar) (Vec E))) :
+  (Exists (kk : (Pi (t : Scalar) (x : X) -> Vec E)) * (IsRowFamily K E F M d T V rho kk)) :=
+  (exists_elim (kk. h. (exists_intro (kk. (IsRowFamily K E F M d T V rho kk)) kk
+    (fn (t : Scalar) (t0 : 0 < t) => (exists_elim (k. r. (rows_same em K complete E (x. y. g x y) D M d P T F V rho kc ks ko kv kh t k (kk t) r (h t t0 k r))) (cone_rows_exist em K complete E (x. y. g x y) D M d P T F V rho kc ks ko kv kh t t0 ban uc)))))
+    (family_exists em K X (Vec E) 0_E RowsAt (fn (t : Scalar) (t0 : 0 < t) => (cone_rows_exist em K complete E (x. y. g x y) D M d P T F V rho kc ks ko kv kh t t0 ban uc))
+      (fn (t : Scalar) (t0 : 0 < t) (k k' : (Pi (x : X) -> Vec E)) (r : (RowsAt t k)) (r' : (RowsAt t k')) (x : X) => (cone_rows_unique em K complete E (x. y. g x y) D M d P T F V rho kc ks ko kv kh t t0 k r k' r' x)) uw)) ;
+End ;

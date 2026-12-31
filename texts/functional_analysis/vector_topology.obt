@@ -1,0 +1,196 @@
+# texts/functional_analysis/vector_topology.obt
+# Topological vector spaces over an ordered field K, and which of them are locally convex.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 3.3 (i) and Proposition 3.7, for
+# real scalars. The members of the neighbourhood base are open here, as the proof in the notes uses it too.
+#
+# How to read the names (V, m, I, p as in seminorm_family.obt):
+#   O                     the system of the open sets
+#   IsVectorTopology O    x + y and c x are continuous
+#   IsConvexMember O U    U is an open, convex and balanced set around 0; ConvexMember O is the type of these sets
+#   HasConvexBase O       each open set around 0 has such a subset
+#   g U                   the Minkowski functional of such a set U; these are the family of seminorms
+# Proved:
+# - vector_moved_open, vector_stretched_open: moved and stretched open sets are open; vector_open_absorbing: open sets around 0 are absorbing;
+# - family_vector_topology, family_convex_base: the topology of a family of seminorms has both properties;
+# - gauge_open_is_open, open_is_gauge_open, gauges_exist: a topology with both properties is that of the family of the g U.
+# Premises: only gauges_exist needs excluded middle, the supremum law and unique choice.
+use "minkowski.obt";
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+# If x + y is in the open set W, then x' + y' is in W for all x' near x and y' near y.
+# Example: the usual open sets of the plane.
+# Counterexample: on R the system of the empty set and all sets that contain 0: 1 + (-1) = 0 is in the open set with the one number 0. Each open set around -1
+# contains 0 too, but 1 + 0 is not in it.
+abbrevFm SumIsContinuous (O : Sets (Sets (el V))) := (Forall (W : Sets (el V)) (o : O W) (x y : el V) (w : W (x +_V y)) -> (Exists (A : Sets (el V)) * (Exists (B : Sets (el V)) * Both (Both (O A) (A x)) (Both (Both (O B) (B y)) (Forall (x' y' : el V) (h : A x') (k : B y') -> W (x' +_V y')))))) ;
+
+# If c x is in the open set W, then c' x' is in W for all c' near c and x' near x.
+# Example: the usual open sets of the plane.
+# Counterexample: the system of all sets of vectors of R: 0 * 1 = 0 is in the set with the one number 0, but c' * 1 is not for c' ≠ 0.
+abbrevFm MultipleIsContinuous (O : Sets (Sets (el V))) := (Forall (W : Sets (el V)) (o : O W) (c : Scalar) (x : el V) (w : W (m c x)) -> (Exists (d : Scalar) * Both (0 < d) (Exists (B : Sets (el V)) * Both (Both (O B) (B x)) (Forall (c' : Scalar) (x' : el V) (h : |c' - c| < d) (k : B x') -> W (m c' x'))))) ;
+
+# V with the open sets O is a topological vector space, if O is a topology too.
+# Example: the usual open sets of the plane.
+# Counterexample: the system of all sets of vectors of R.
+abbrevFm IsVectorTopology (O : Sets (Sets (el V))) := (Both (SumIsContinuous K V m O) (MultipleIsContinuous K V m O)) ;
+
+# U is open, contains 0, and is convex and balanced.
+# Example: the disc |x| < 1 in the plane.
+# Counterexample: the disc |x| <= 1, which is not open.
+abbrevFm IsConvexMember (O : Sets (Sets (el V))) (U : Sets (el V)) := (Both (Both (O U) (U 0_V)) (Both (IsConvex K V m U) (IsBalanced K V m U))) ;
+
+# Each open set around 0 has an open, convex and balanced subset around 0.
+# Example: the usual open sets of the plane.
+# Counterexample: the sequences x with |x1|^(1/2) + |x2|^(1/2) + ... finite, with the balls of this sum: no ball has a convex open subset.
+abbrevFm HasConvexBase (O : Sets (Sets (el V))) := (Forall (W : Sets (el V)) (o : O W) (z : W 0_V) -> (Exists (U : Sets (el V)) * Both (IsConvexMember K V m O U) (Within (el V) U W))) ;
+
+# The type of the open, convex and balanced sets around 0, each with the proof that it is one.
+# Example: the discs |x| < r in the plane.
+abbrevTerm ConvexMember (O : Sets (Sets (el V))) : Large := (Sigma (U : Sets (el V)) * IsConvexMember K V m O U) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (O : Sets (Sets (el V))) (tv : IsVectorTopology K V m O) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+Schema vector_stretched_near (W : Sets (el V)) (o : O W) (c : Scalar) (x : el V) (w : W (m c x)) : Inside (el V) O (fn (x : el V) => W (m c x)) x :=
+  (exists_elim (d. i. (exists_elim (B. j. (inside (el V) O (fn (x : el V) => W (m c x)) x B (fst (fst j)) (snd (fst j))
+      (fn (y : el V) (k : B y) => (((((snd j) c) y) (flt_eq K 0 (|c - c|) d d (calc 0 = |0| by sym fabs_zero K = |c - c| by algebra) (refl d) (fst i))) k)))) (snd i)))
+    (((((snd tv) W) o) c x) w)) ;
+Schema vector_open_absorbing (W : Sets (el V)) (o : O W) (z : W 0_V) : IsAbsorbing K V m W :=
+  (fn (x : el V) => (exists_elim (d. i. (exists_elim (B. j. (exists_intro (t. IsScaledInto K V m W x t) (inv (half * d))
+      (both (0 < inv (half * d)) (W (m (inv (inv (half * d))) x)) (finv_pos K (half * d) (fhalf_of_pos K d (fst i)))
+        (transport Scalar (z. W (m z x)) (half * d) (inv (inv (half * d))) (eq_sym Scalar (inv (inv (half * d))) (half * d) (inverse_of_inverse K (half * d) (fhalf_of_pos K d (fst i))))
+          ((((((snd j) (half * d)) x) (flt_eq K (half * d) (|half * d - 0|) d d
+              (calc half * d = |half * d| by sym fabs_of_nonneg K (half * d) (fst (fhalf_of_pos K d (fst i))) = |half * d - 0| by algebra) (refl d) (fhalf_less K d (fst i)))) (snd (fst j))))))))
+      (snd i)))
+    (((((snd tv) W) o) 0 x) (transport (el V) (z. W z) 0_V (m 0 x) (eq_sym (el V) (m 0 x) 0_V (zero_multiple K V (c. x. m c x) vl x)) z)))) ;
+Schema vector_open_reaches (W : Sets (el V)) (o : O W) : ReachesFurther K V m W :=
+  (fn (x : el V) (w : W x) => (exists_elim (d. i. (exists_elim (B. j. ((fn (l : 1 < 1 + half * d) => ((fn (p0 : 0 < 1 + half * d) => (exists_intro (t. Both (t < 1) (IsScaledInto K V m W x t)) (inv (1 + half * d))
+      (both (inv (1 + half * d) < 1) (IsScaledInto K V m W x (inv (1 + half * d))) (inverse_below_one K (1 + half * d) l)
+        (both (0 < inv (1 + half * d)) (W (m (inv (inv (1 + half * d))) x)) (finv_pos K (1 + half * d) p0)
+          (transport Scalar (z. W (m z x)) (1 + half * d) (inv (inv (1 + half * d))) (eq_sym Scalar (inv (inv (1 + half * d))) (1 + half * d) (inverse_of_inverse K (1 + half * d) p0))
+            ((((((snd j) (1 + half * d)) x) (flt_eq K (half * d) (|1 + half * d - 1|) d d
+              (calc half * d = |half * d| by sym fabs_of_nonneg K (half * d) (fst (fhalf_of_pos K d (fst i))) = |1 + half * d - 1| by algebra) (refl d) (fhalf_less K d (fst i)))) (snd (fst j)))))))))
+        (fle_lt_trans K 0 1 (1 + half * d) (fst (fzero_lt_one K)) l))) (fabove K 1 (half * d) (fhalf_of_pos K d (fst i)))))
+      (snd i)))
+    (((((snd tv) W) o) 1 x) (transport (el V) (z. W z) x (m 1 x) (eq_sym (el V) (m 1 x) x ((snd (snd vl)) x)) w)))) ;
+Schema vector_moved_near (W : Sets (el V)) (o : O W) (y x : el V) (w : W (x +_V y)) : Inside (el V) O (fn (x : el V) => W (x +_V y)) x :=
+  (exists_elim (A. i. (exists_elim (B. j. (inside (el V) O (fn (x : el V) => W (x +_V y)) x A (fst (fst j)) (snd (fst j))
+    (fn (x' : el V) (h : A x') => ((((snd (snd j)) x') y) h) (snd (fst (snd j)))))) i))
+    ((((((fst tv) W) o) x) y) w)) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (O : Sets (Sets (el V))) (top : IsTopology (el V) O) (tv : IsVectorTopology K V m O) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+Schema vector_stretched_open (W : Sets (el V)) (o : O W) (c : Scalar) : O (fn (x : el V) => W (m c x)) :=
+  ((snd (snd top)) (fn (x : el V) => W (m c x)) (fn (x : el V) (w : W (m c x)) => vector_stretched_near K V m vl O tv W o c x w)) ;
+Schema vector_moved_open (W : Sets (el V)) (o : O W) (y : el V) : O (fn (x : el V) => W (x +_V y)) :=
+  ((snd (snd top)) (fn (x : el V) => W (x +_V y)) (fn (x : el V) (w : W (x +_V y)) => vector_moved_near K V m vl O tv W o y x w)) ;
+
+End ;
+
+# ---- the family of a convex base ----
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (O : Sets (Sets (el V))) (tv : IsVectorTopology K V m O) (g : (Pi (U : ConvexMember K V m O) -> SizeOn K V m)) (mk : (Forall (U : ConvexMember K V m O) -> IsMinkowski K V m (fst U) (g U))) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+Schema member_absorbing (U : ConvexMember K V m O) : IsAbsorbing K V m (fst U) := (vector_open_absorbing K V m vl O tv (fst U) (fst (fst (snd U))) (snd (fst (snd U)))) ;
+Schema gauge_family : IsSeminormFamily K V m (ConvexMember K V m O) g :=
+  (fn (U : ConvexMember K V m O) => minkowski_seminorm K V m vl (fst U) (fst (snd (snd U))) (member_absorbing K V m vl O tv g mk U) (g U) (mk U) (snd (snd (snd U)))) ;
+Schema gauge_inside (U : ConvexMember K V m O) (x : el V) (l : (g U) x < 1) : (fst U) x := (below_one_inside K V m vl (fst U) (fst (snd (snd U))) (member_absorbing K V m vl O tv g mk U) (g U) (mk U) x l) ;
+
+# For each e > 0 there is an open set around 0 on which q x < e.
+# Example: the usual open sets of the plane and q x = |x1|.
+# Counterexample: the same with q x = |x1| + 1.
+abbrevFm IsSmallNear (q : SizeOn K V m) := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (N : Sets (el V)) * Both (Both (O N) (N 0_V)) (Forall (x : el V) (n : N x) -> q x < e))) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (O : Sets (Sets (el V))) (top : IsTopology (el V) O) (tv : IsVectorTopology K V m O) (g : (Pi (U : ConvexMember K V m O) -> SizeOn K V m)) (mk : (Forall (U : ConvexMember K V m O) -> IsMinkowski K V m (fst U) (g U))) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+Schema zero_small : IsSmallNear K V m vl O tv g mk (zeroSize K V m) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_intro (N. Both (Both (O N) (N 0_V)) (Forall (x : el V) (n : N x) -> 0 < e)) (fn (x : el V) => x =_V x) (both (Both (O (fn (x : el V) => x =_V x)) ((fn (x : el V) => x =_V x) 0_V)) (Forall (x : el V) (n : (fn (x : el V) => x =_V x) x) -> 0 < e) (both (O (fn (x : el V) => x =_V x)) ((fn (x : el V) => x =_V x) 0_V) ((fst top) (fn (x : el V) => x =_V x) (fn (x : el V) => refl x)) (refl 0_V)) (fn (x : el V) (n : x =_V x) => e0)))) ;
+Schema gauge_small (U : ConvexMember K V m O) : IsSmallNear K V m vl O tv g mk (g U) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_intro (N. Both (Both (O N) (N 0_V)) (Forall (x : el V) (n : N x) -> (g U) x < e)) (fn (x : el V) => (fst U) (m (inv (half * e)) x)) (both (Both (O (fn (x : el V) => (fst U) (m (inv (half * e)) x))) ((fn (x : el V) => (fst U) (m (inv (half * e)) x)) 0_V)) (Forall (x : el V) (n : (fn (x : el V) => (fst U) (m (inv (half * e)) x)) x) -> (g U) x < e) (both (O (fn (x : el V) => (fst U) (m (inv (half * e)) x))) ((fn (x : el V) => (fst U) (m (inv (half * e)) x)) 0_V) (vector_stretched_open K V m vl O top tv (fst U) (fst (fst (snd U))) (inv (half * e))) (transport (el V) (z. (fst U) z) 0_V (m (inv (half * e)) 0_V) (eq_sym (el V) (m (inv (half * e)) 0_V) 0_V (multiple_zero K V m vl (fst U) (fst (snd (snd U))) (member_absorbing K V m vl O tv g mk U) (inv (half * e)))) (snd (fst (snd U))))) (fn (x : el V) (n : (fst U) (m (inv (half * e)) x)) => fle_lt_trans K ((g U) x) (half * e) e (((fst ((mk U) x)) (half * e)) (both (0 < half * e) ((fst U) (m (inv (half * e)) x)) (fhalf_of_pos K e e0) n)) (fhalf_less K e e0))))) ;
+Schema sum_small (q r : SizeOn K V m) (a : IsSmallNear K V m vl O tv g mk q) (b : IsSmallNear K V m vl O tv g mk r) : IsSmallNear K V m vl O tv g mk (sumSize K V m q r) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (N. i. (exists_elim (M. j. (exists_intro (N. Both (Both (O N) (N 0_V)) (Forall (x : el V) (n : N x) -> q x + r x < e)) (meet (el V) N M) (both (Both (O (meet (el V) N M)) ((meet (el V) N M) 0_V)) (Forall (x : el V) (n : (meet (el V) N M) x) -> q x + r x < e) (both (O (meet (el V) N M)) ((meet (el V) N M) 0_V) ((((fst (snd top)) N) M) (fst (fst i)) (fst (fst j))) (both (N 0_V) (M 0_V) (snd (fst i)) (snd (fst j)))) (fn (x : el V) (n : (meet (el V) N M) x) => flt_eq K (q x + r x) (q x + r x) (half * e + half * e) e (refl (q x + r x)) (fhalf_sum K e) (flt_add_both K (q x) (half * e) (r x) (half * e) (((snd i) x) (fst n)) (((snd j) x) (snd n)))))))
+    ((b (half * e)) (fhalf_of_pos K e e0)))) ((a (half * e)) (fhalf_of_pos K e e0)))) ;
+Schema sums_small (q : SizeOn K V m) (s : IsFiniteSum K V m (ConvexMember K V m O) g q) : IsSmallNear K V m vl O tv g mk q :=
+  (s (fn (r : SizeOn K V m) => IsSmallNear K V m vl O tv g mk r) (zero_small K V m vl O top tv g mk) (fn (U : ConvexMember K V m O) => gauge_small K V m vl O top tv g mk U) (fn (r r' : SizeOn K V m) (a : IsSmallNear K V m vl O tv g mk r) (b : IsSmallNear K V m vl O tv g mk r') => sum_small K V m vl O top tv g mk r r' a b)) ;
+
+# Proposition 3.7 of the notes, from the convex base to the seminorms: both topologies have the same open sets.
+Schema gauge_open_is_open (W : Sets (el V)) (o : (familyOpens K V m (ConvexMember K V m O) g) W) : O W :=
+  ((snd (snd top)) W (fn (c : el V) (w : W c) => (exists_elim (q. i. (exists_elim (e. j. (exists_elim (N. n. (inside (el V) O W c (fn (x : el V) => N (x +_V (-_V c)))
+      (vector_moved_open K V m vl O top tv N (fst (fst n)) (-_V c)) (transport (el V) (z. N z) 0_V (c +_V (-_V c)) (eq_sym (el V) (c +_V (-_V c)) 0_V (group_neg_right V c)) (snd (fst n)))
+      (fn (x : el V) (k : N (x +_V (-_V c))) => ((snd j) x) (((snd n) (x +_V (-_V c))) k))))
+    (((sums_small K V m vl O top tv g mk q (fst i)) e) (fst j)))) (snd i))) ((o c) w)))) ;
+Schema open_is_gauge_open (base : HasConvexBase K V m O) (W : Sets (el V)) (o : O W) : (familyOpens K V m (ConvexMember K V m O) g) W :=
+  (fn (c : el V) (w : W c) => (exists_elim (U. i. (has_seminorm_ball K V m (ConvexMember K V m O) g W c (g (pair (U. IsConvexMember K V m O U) U (fst i))) (finite_sum_one K V m (ConvexMember K V m O) g (pair (U. IsConvexMember K V m O U) U (fst i))) 1 (fzero_lt_one K)
+      (fn (x : el V) (l : (g (pair (U. IsConvexMember K V m O U) U (fst i))) (x -_V c) < 1) =>
+        (transport (el V) (z. W z) (x -_V c +_V c) x (calc x -_V c +_V c =_V x by algebra) (((snd i) (x -_V c)) (gauge_inside K V m vl O tv g mk (pair (U. IsConvexMember K V m O U) U (fst i)) (x -_V c) l))))))
+    ((base (fn (x : el V) => W (x +_V c))) (vector_moved_open K V m vl O top tv W o c) (transport (el V) (z. W z) c (0_V +_V c) (calc c =_V 0_V +_V c by algebra) w)))) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (O : Sets (Sets (el V))) (tv : IsVectorTopology K V m O) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+# For a topology with these premises there is a family of Minkowski functionals as above.
+Schema gauges_exist (em : ExcludedMiddle) (complete : SupremumLaw K) (un : UniqueChoice (Sigma (U : ConvexMember K V m O) * el V) Scalar)
+    : (Exists (g : (Pi (U : ConvexMember K V m O) -> SizeOn K V m)) * (Forall (U : ConvexMember K V m O) -> IsMinkowski K V m (fst U) (g U))) :=
+  (exists_elim (h. i. (exists_intro (g. (Forall (U : ConvexMember K V m O) -> IsMinkowski K V m (fst U) (g U))) (fn (U : ConvexMember K V m O) (x : el V) => h (pair (U. el V) U x))
+      (fn (U : ConvexMember K V m O) (x : el V) => i (pair (U. el V) U x))))
+    ((un (fn (z : (Sigma (U : ConvexMember K V m O) * el V)) (r : Scalar) => IsInfimum K (t. IsScaledInto K V m (fst (fst z)) (snd z) t) r))
+      (fn (z : (Sigma (U : ConvexMember K V m O) * el V)) => minkowski_value K V m (fst (fst z)) (vector_open_absorbing K V m vl O tv (fst (fst z)) (fst (fst (snd (fst z)))) (snd (fst (snd (fst z))))) em complete (snd z)))) ;
+
+End ;
+
+# ---- the topology of a family of seminorms ----
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+Schema family_vector_topology : IsVectorTopology K V m (familyOpens K V m I p) :=
+  (both (SumIsContinuous K V m (familyOpens K V m I p)) (MultipleIsContinuous K V m (familyOpens K V m I p))
+    (fn (W : Sets (el V)) (o : (familyOpens K V m I p) W) (x y : el V) (w : W (x +_V y)) => family_sum_continuous K V m vl I p f W o x y w)
+    (fn (W : Sets (el V)) (o : (familyOpens K V m I p) W) (c : Scalar) (x : el V) (w : W (m c x)) => family_multiple_continuous K V m vl I p f W o c x w)) ;
+Schema stretched_from_zero (c : Scalar) (x : el V) : m c (x -_V 0_V) =_V m c x -_V 0_V :=
+  eq_trans (el V) (m c (x -_V 0_V)) (m c x) (m c x -_V 0_V) (eq_map (el V) (el V) (z. m c z) (x -_V 0_V) x (calc x -_V 0_V =_V x by algebra)) (calc m c x =_V m c x -_V 0_V by algebra) ;
+Schema stretched_size (q : SizeOn K V m) (s : IsSeminorm K V m q) (c : Scalar) (x : el V) : |c| * q (x -_V 0_V) = q (m c x -_V 0_V) :=
+  eq_trans Scalar (|c| * q (x -_V 0_V)) (q (m c (x -_V 0_V))) (q (m c x -_V 0_V)) (eq_sym Scalar (q (m c (x -_V 0_V))) (|c| * q (x -_V 0_V)) (((snd s) c) (x -_V 0_V)))
+    (eq_map (el V) Scalar (z. q z) (m c (x -_V 0_V)) (m c x -_V 0_V) (stretched_from_zero K V m vl I p f c x)) ;
+Schema shrunk_size (q : SizeOn K V m) (s : IsSeminorm K V m q) (c : Scalar) (b : |c| <= 1) (x : el V) : |c| * q (x -_V 0_V) <= 1 * q (x -_V 0_V) :=
+  (fmul_le_right K (|c|) 1 (q (x -_V 0_V)) (seminorm_nonneg K V m vl q s (x -_V 0_V)) b) ;
+Schema ball_balanced (q : SizeOn K V m) (s : IsSeminorm K V m q) (e : Scalar) : IsBalanced K V m (seminormBall K V m q 0_V e) :=
+  (fn (c : Scalar) (b : |c| <= 1) (x : el V) (h : q (x -_V 0_V) < e) => fle_lt_trans K (q (m c x -_V 0_V)) (q (x -_V 0_V)) e
+    (fle_eq K (|c| * q (x -_V 0_V)) (q (m c x -_V 0_V)) (1 * q (x -_V 0_V)) (q (x -_V 0_V)) (stretched_size K V m vl I p f q s c x)
+      (calc 1 * q (x -_V 0_V) = q (x -_V 0_V) by algebra) (shrunk_size K V m vl I p f q s c b x)) h) ;
+# Proposition 3.7 of the notes, from the seminorms to the convex base
+Schema family_convex_base : HasConvexBase K V m (familyOpens K V m I p) :=
+  (fn (W : Sets (el V)) (o : (familyOpens K V m I p) W) (z : W 0_V) => (exists_elim (q. i. (exists_elim (e. j. (exists_intro (U. Both (IsConvexMember K V m (familyOpens K V m I p) U) (Within (el V) U W)) (seminormBall K V m q 0_V e)
+    (both (IsConvexMember K V m (familyOpens K V m I p) (seminormBall K V m q 0_V e)) (Within (el V) (seminormBall K V m q 0_V e) W)
+      (both (Both ((familyOpens K V m I p) (seminormBall K V m q 0_V e)) ((seminormBall K V m q 0_V e) 0_V)) (Both (IsConvex K V m (seminormBall K V m q 0_V e)) (IsBalanced K V m (seminormBall K V m q 0_V e)))
+        (both ((familyOpens K V m I p) (seminormBall K V m q 0_V e)) ((seminormBall K V m q 0_V e) 0_V) (seminorm_ball_open K V m vl I p f q (fst i) 0_V e) (seminorm_ball_center K V m vl q (finite_sum_seminorm K V m vl I p f q (fst i)) 0_V e (fst j)))
+        (both (IsConvex K V m (seminormBall K V m q 0_V e)) (IsBalanced K V m (seminormBall K V m q 0_V e)) (seminorm_ball_convex K V m vl q (finite_sum_seminorm K V m vl I p f q (fst i)) 0_V e) (ball_balanced K V m vl I p f q (finite_sum_seminorm K V m vl I p f q (fst i)) e)))
+      (snd j)))) (snd i))) ((o 0_V) z))) ;
+
+End ;

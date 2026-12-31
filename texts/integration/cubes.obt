@@ -1,0 +1,232 @@
+# Cubes in K^m, and how a cube is cut into 2^m cubes with half the side.
+#
+# How to read the names:
+#   IsCubeFamily k P D s e   P(a, h) are the cubes with the corner a and the side h, and s(i, h, a) for i < k are the corners of the parts with the side h / 2
+#   TallCube                 the cubes of E x K: a cube of E, and an interval with the same length
+#   interleaved              u(0), v(0), u(1), v(1), ... It numbers the lower and the upper halves of the parts
+#
+# Main statement:
+#   power_cubes              K^m has cubes that are cut into 2^m cubes
+#
+# [WHY] The corner of a part is given by a function s and not by a sum of vectors: with sums in E x K the checker gives up after 100000 steps.
+use "../integration/power_space.obt";
+use "../common/nat_addition.obt";
+use "../analysis/map_pair.obt";
+
+Section ;
+# The number 2 n.
+# Example: n = 3: 6.
+abbrevTerm twiceNat (n : Nat) : Nat := nat_rec (n. Nat) 0 (n. r. succ (succ r)) n ;
+# The sequence u(0), v(0), u(1), v(1), ...
+# Example: u(n) = 0 and v(n) = 1: 0, 1, 0, 1, ...
+abbrevTerm interleaved (V : (LargeType 0)) (i : Nat) : (Pi (u v : (Pi (n : Nat) -> V)) -> V) :=
+  nat_rec (i. (Pi (u v : (Pi (n : Nat) -> V)) -> V)) (fn (u v : (Pi (n : Nat) -> V)) => u 0)
+    (i. r. (fn (u v : (Pi (n : Nat) -> V)) => (r v) (fn (n : Nat) => u (succ n)))) i ;
+Schema interleaved_even (V : (LargeType 0)) (i : Nat) : (Forall (u v : (Pi (n : Nat) -> V)) -> Id V (((interleaved V (twiceNat i)) u) v) (u i)) :=
+  (nat_rec (i. (Forall (u v : (Pi (n : Nat) -> V)) -> Id V (((interleaved V (twiceNat i)) u) v) (u i))) (fn (u v : (Pi (n : Nat) -> V)) => refl (u 0))
+    (i. h. (fn (u v : (Pi (n : Nat) -> V)) => (h (fn (n : Nat) => u (succ n))) (fn (n : Nat) => v (succ n)))) i) ;
+Schema interleaved_odd (V : (LargeType 0)) (i : Nat) (u v : (Pi (n : Nat) -> V)) : Id V (((interleaved V (succ (twiceNat i))) u) v) (v i) :=
+  (((interleaved_even V i) v) (fn (n : Nat) => u (succ n))) ;
+Schema twice_added (a b : Nat) : Id Nat (twiceNat (nadd a b)) (nadd (twiceNat a) (twiceNat b)) :=
+  (nat_rec (b. Id Nat (twiceNat (nadd a b)) (nadd (twiceNat a) (twiceNat b))) (refl (twiceNat a))
+    (b. h. (eq_map Nat Nat (n. succ (succ n)) (twiceNat (nadd a b)) (nadd (twiceNat a) (twiceNat b)) h)) b) ;
+Schema odd_below (i j k : Nat) (e : Id Nat (nadd (succ i) j) k) : Id Nat (nadd (succ (succ (twiceNat i))) (twiceNat j)) (twiceNat k) :=
+  (eq_trans Nat (nadd (succ (succ (twiceNat i))) (twiceNat j)) (twiceNat (nadd (succ i) j)) (twiceNat k)
+    (eq_sym Nat (twiceNat (nadd (succ i) j)) (nadd (succ (succ (twiceNat i))) (twiceNat j)) (twice_added (succ i) j))
+    (eq_map Nat Nat (n. twiceNat n) (nadd (succ i) j) k e)) ;
+Schema even_below (i j k : Nat) (e : Id Nat (nadd (succ i) j) k) : Id Nat (nadd (succ (twiceNat i)) (succ (twiceNat j))) (twiceNat k) :=
+  (eq_trans Nat (nadd (succ (twiceNat i)) (succ (twiceNat j))) (nadd (succ (succ (twiceNat i))) (twiceNat j)) (twiceNat k)
+    (eq_sym Nat (nadd (succ (succ (twiceNat i))) (twiceNat j)) (succ (nadd (succ (twiceNat i)) (twiceNat j)))
+      (nadd_succ_left (succ (twiceNat i)) (twiceNat j))) (odd_below i j k e)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# P(a, h) is the cube with the corner a and the side h. Each of its points has at most the distance D h from a. It is covered by the k cubes with the side h / 2
+# and the corners s(i, h, a) for i < k. The cube with the corner e(N) and the side 2 N covers the ball around 0 with the radius N.
+# Example: E = R, P(a, h) the interval from a to a + h, k = 2, D = 1, s(0, h, a) = a and s(1, h, a) = a + h / 2, and e(N) = -N.
+# Counterexample: the same with k = 1, because the left half does not cover the interval.
+abbrevFm IsCubeFamily (k : Nat) (P : (Pi (a : Vec E) (h : Scalar) (x : Vec E) -> prop)) (D : Scalar) (s : (Pi (n : Nat) (h : Scalar) (a : Vec E) -> Vec E))
+  (e : (Pi (N : Scalar) -> Vec E)) :=
+  (Both (Both (0 <= D) (Forall (a : Vec E) (h : Scalar) (x : Vec E) (p : ((P a) h) x) -> |x -_E a|_E <= D * h))
+    (Both (Forall (a : Vec E) (h : Scalar) (x : Vec E) (p : ((P a) h) x) ->
+    (Exists (i j : Nat) * Both (Id Nat (nadd (succ i) j) k) (((P (((s i) h) a)) (half * h)) x)))
+    (Forall (N : Scalar) (x : Vec E) (l : |x|_E <= N) -> ((P (e N)) (N + N)) x))) ;
+# E has cubes (IsCubeFamily) that are covered by k cubes with half the side.
+# Example: E = R^m and k = 2^m.
+# Counterexample: E = R and k = 1.
+abbrevFm HasCubes (k : Nat) := (Exists (P : (Pi (a : Vec E) (h : Scalar) (x : Vec E) -> prop)) (D : Scalar)
+  (s : (Pi (n : Nat) (h : Scalar) (a : Vec E) -> Vec E)) (e : (Pi (N : Scalar) -> Vec E)) * IsCubeFamily K E k P D s e) ;
+Schema family_intro (k : Nat) (P : (Pi (a : Vec E) (h : Scalar) (x : Vec E) -> prop)) (D : Scalar) (s : (Pi (n : Nat) (h : Scalar) (a : Vec E) -> Vec E))
+  (e : (Pi (N : Scalar) -> Vec E)) (D0 : 0 <= D) (a : (Forall (a : Vec E) (h : Scalar) (x : Vec E) (p : ((P a) h) x) -> |x -_E a|_E <= D * h))
+  (b : (Forall (a : Vec E) (h : Scalar) (x : Vec E) (p : ((P a) h) x) ->
+  (Exists (i j : Nat) * Both (Id Nat (nadd (succ i) j) k) (((P (((s i) h) a)) (half * h)) x))))
+  (c : (Forall (N : Scalar) (x : Vec E) (l : |x|_E <= N) -> ((P (e N)) (N + N)) x)) : IsCubeFamily K E k P D s e :=
+  (both (Both (0 <= D) (Forall (a : Vec E) (h : Scalar) (x : Vec E) (p : ((P a) h) x) -> |x -_E a|_E <= D * h))
+    (Both (Forall (a : Vec E) (h : Scalar) (x : Vec E) (p : ((P a) h) x) ->
+    (Exists (i j : Nat) * Both (Id Nat (nadd (succ i) j) k) (((P (((s i) h) a)) (half * h)) x)))
+    (Forall (N : Scalar) (x : Vec E) (l : |x|_E <= N) -> ((P (e N)) (N + N)) x))
+    (both (0 <= D) (Forall (a : Vec E) (h : Scalar) (x : Vec E) (p : ((P a) h) x) -> |x -_E a|_E <= D * h) D0 a)
+    (both (Forall (a : Vec E) (h : Scalar) (x : Vec E) (p : ((P a) h) x) ->
+    (Exists (i j : Nat) * Both (Id Nat (nadd (succ i) j) k) (((P (((s i) h) a)) (half * h)) x)))
+    (Forall (N : Scalar) (x : Vec E) (l : |x|_E <= N) -> ((P (e N)) (N + N)) x) b c)) ;
+Schema has_cubes (k : Nat) (P : (Pi (a : Vec E) (h : Scalar) (x : Vec E) -> prop)) (D : Scalar) (s : (Pi (n : Nat) (h : Scalar) (a : Vec E) -> Vec E))
+  (e : (Pi (N : Scalar) -> Vec E)) (h : IsCubeFamily K E k P D s e) : HasCubes K E k :=
+  (exists_intro (P. (Exists (D : Scalar) (s : (Pi (n : Nat) (h : Scalar) (a : Vec E) -> Vec E))
+    (e : (Pi (N : Scalar) -> Vec E)) * IsCubeFamily K E k P D s e)) P
+    (exists_intro (D. (Exists (s : (Pi (n : Nat) (h : Scalar) (a : Vec E) -> Vec E)) (e : (Pi (N : Scalar) -> Vec E)) * IsCubeFamily K E k P D s e)) D
+      (exists_intro (s. (Exists (e : (Pi (N : Scalar) -> Vec E)) * IsCubeFamily K E k P D s e)) s (exists_intro (e. IsCubeFamily K E k P D s e) e h)))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema interval_start (t N : Scalar) (l : |t| <= N) : Both (-N <= t) (t <= -N + (N + N)) :=
+  (both (-N <= t) (t <= -N + (N + N)) (le_from K (-N) t (-t) N (fle_trans K (-t) (|t|) N (fneg_le_abs K t) l) (calc t + (-(-N)) = N + (-(-t)) by algebra))
+    (le_from K t (-N + (N + N)) t N (fle_trans K t (|t|) N (fle_abs K t) l) (calc -N + (N + N) + (-t) = N + (-t) by algebra))) ;
+Schema interval_halves (b h t : Scalar) (i : b <= t) (j : t <= b + h)
+  : Or (Both (b <= t) (t <= b + half * h)) (Both (b + half * h <= t) (t <= b + half * h + half * h)) :=
+  (or_elim (t <= b + half * h) (b + half * h <= t) (Or (Both (b <= t) (t <= b + half * h)) (Both (b + half * h <= t) (t <= b + half * h + half * h)))
+    (l. (or_left (Both (b <= t) (t <= b + half * h)) (Both (b + half * h <= t) (t <= b + half * h + half * h)) (both (b <= t) (t <= b + half * h) i l)))
+    (l. (or_right (Both (b <= t) (t <= b + half * h)) (Both (b + half * h <= t) (t <= b + half * h + half * h))
+      (both (b + half * h <= t) (t <= b + half * h + half * h) l
+      (fle_trans K t (b + h) (b + half * h + half * h) j (fle_of_eq K (b + h) (b + half * h + half * h)
+        (eq_trans Scalar (b + h) (b + (half * h + half * h)) (b + half * h + half * h)
+        (eq_map Scalar Scalar (z. b + z) h (half * h + half * h) (eq_sym Scalar (half * h + half * h) h (fhalf_sum K h)))
+          (calc b + (half * h + half * h) = b + half * h + half * h by algebra)))))))
+    (fle_total K t (b + half * h))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (P : (Pi (a : (el (vecs E))) (h : (rel (ring K))) (x : (el (vecs E))) -> prop)) ;
+open normed_signs K ;
+# The points (x, t) with x in the cube P(a, h) and b <= t <= b + h, where c = (a, b).
+# Example: E = R and P(a, h) the interval from a to a + h: squares.
+abbrevFm TallCube (c : (XYPairs (Vec E) Scalar)) (h : Scalar) (x : (XYPairs (Vec E) Scalar)) :=
+  (Both (((P (fst c)) h) (fst x)) (Both (snd c <= snd x) (snd x <= snd c + h))) ;
+Schema tall_distance (D : Scalar) (d : (Forall (a : Vec E) (h : Scalar) (x : Vec E) (p : ((P a) h) x) -> |x -_E a|_E <= D * h)) (c : (XYPairs (Vec E) Scalar))
+  (h : Scalar) (x : (XYPairs (Vec E) Scalar)) (p : TallCube K E P c h x) : norm (normedProduct K E (fieldNormed K))
+  (nsub K (normedProduct K E (fieldNormed K)) x c) <= (D + 1) * h :=
+  (fle_trans K (norm (normedProduct K E (fieldNormed K)) (nsub K (normedProduct K E (fieldNormed K)) x c)) (|fst x -_E fst c|_E + |snd x - snd c|)
+    ((D + 1) * h) (fle_of_eq K (norm (normedProduct K E (fieldNormed K)) (nsub K (normedProduct K E (fieldNormed K)) x c))
+    (|fst x -_E fst c|_E + |snd x - snd c|) (product_distance K E (fieldNormed K) c x))
+    (fle_trans K (|fst x -_E fst c|_E + |snd x - snd c|) (D * h + h) ((D + 1) * h)
+      (fle_add_both K (|fst x -_E fst c|_E) (D * h) (|snd x - snd c|) h ((((d (fst c)) h) (fst x)) (fst p))
+        (fle_trans K (|snd x - snd c|) (snd x - snd c) h (fle_of_eq K (|snd x - snd c|) (snd x - snd c)
+          (fabs_of_nonneg K (snd x - snd c) (fsub_nonneg K (snd c) (snd x) (fst (snd p)))))
+          (le_from K (snd x - snd c) h (snd x) (snd c + h) (snd (snd p)) (calc h + (-(snd x - snd c)) = snd c + h + (-(snd x)) by algebra))))
+      (fle_of_eq K (D * h + h) ((D + 1) * h) (calc D * h + h = (D + 1) * h by algebra)))) ;
+Schema tall_start (e : (Pi (N : Scalar) -> Vec E)) (b : (Forall (N : Scalar) (x : Vec E) (l : |x|_E <= N) -> ((P (e N)) (N + N)) x)) (N : Scalar)
+  (x : (XYPairs (Vec E) Scalar)) (l : |fst x|_E + |snd x| <= N) : TallCube K E P (xyPair (Vec E) Scalar (e N) (-N)) (N + N) x :=
+  (both (((P (e N)) (N + N)) (fst x)) (Both (-N <= snd x) (snd x <= -N + (N + N)))
+    (((b N) (fst x)) (fle_trans K (|fst x|_E) (|fst x|_E + |snd x|) N (fle_add_nonneg K (|fst x|_E) (|snd x|) (fabs_nonneg K (snd x))) l))
+    (interval_start K (snd x) N (fle_trans K (|snd x|) (|fst x|_E + |snd x|) N
+      (le_from K (|snd x|) (|fst x|_E + |snd x|) 0 (|fst x|_E) (norm_nonneg K E (fst x))
+      (calc |fst x|_E + |snd x| + (-(|snd x|)) = |fst x|_E + (-0) by algebra)) l))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+let Tall := (normedProduct K E (fieldNormed K)) ;
+# The corners (s(n, h, a), b) and (s(n, h, a), b + h / 2) in turn, where c = (a, b).
+# Example: E = R, h = 2, c = (0, 0), s(0, h, a) = a and s(n, h, a) = a + h / 2 for the other n: (0, 0), (0, 1), (1, 0), (1, 1), ...
+abbrevTerm tallShifts (s : (Pi (n : Nat) (h : Scalar) (a : Vec E) -> Vec E)) (i : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) : (XYPairs (Vec E) Scalar) :=
+  (((interleaved (XYPairs (Vec E) Scalar) i) (fn (n : Nat) => (xyPair (Vec E) Scalar (((s n) h) (fst c)) (snd c))))
+    (fn (n : Nat) => (xyPair (Vec E) Scalar (((s n) h) (fst c)) (snd c + half * h)))) ;
+Schema tall_even (s : (Pi (n : Nat) (h : Scalar) (a : Vec E) -> Vec E)) (i : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) : Id (XYPairs (Vec E) Scalar)
+  (tallShifts K E s (twiceNat i) h c) (xyPair (Vec E) Scalar (((s i) h) (fst c)) (snd c)) :=
+  (((interleaved_even (XYPairs (Vec E) Scalar) i) (fn (n : Nat) => (xyPair (Vec E) Scalar (((s n) h) (fst c)) (snd c))))
+    (fn (n : Nat) => (xyPair (Vec E) Scalar (((s n) h) (fst c)) (snd c + half * h)))) ;
+Schema tall_odd (s : (Pi (n : Nat) (h : Scalar) (a : Vec E) -> Vec E)) (i : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) : Id (XYPairs (Vec E) Scalar)
+  (tallShifts K E s (succ (twiceNat i)) h c) (xyPair (Vec E) Scalar (((s i) h) (fst c)) (snd c + half * h)) :=
+  (interleaved_odd (XYPairs (Vec E) Scalar) i (fn (n : Nat) => (xyPair (Vec E) Scalar (((s n) h) (fst c)) (snd c)))
+    (fn (n : Nat) => (xyPair (Vec E) Scalar (((s n) h) (fst c)) (snd c + half * h)))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (P : (Pi (a : (el (vecs E))) (h : (rel (ring K))) (x : (el (vecs E))) -> prop)) ;
+open normed_signs K ;
+let Tall := (normedProduct K E (fieldNormed K)) ;
+Schema tall_found (k : Nat) (r : (Pi (n : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) -> (XYPairs (Vec E) Scalar))) (c : (XYPairs (Vec E) Scalar))
+  (h : Scalar) (x : (XYPairs (Vec E) Scalar)) (i j : Nat) (e : Id Nat (nadd (succ i) j) k) (z : (XYPairs (Vec E) Scalar))
+  (d : Id (XYPairs (Vec E) Scalar) (((r i) h) c) z)
+    (p : TallCube K E P z (half * h) x) : (Exists (i j : Nat) * Both (Id Nat (nadd (succ i) j) k) (TallCube K E P (((r i) h) c) (half * h) x)) :=
+  (exists_intro (i. (Exists (j : Nat) * Both (Id Nat (nadd (succ i) j) k) (TallCube K E P (((r i) h) c) (half * h) x))) i
+    (exists_intro (j. Both (Id Nat (nadd (succ i) j) k) (TallCube K E P (((r i) h) c) (half * h) x)) j
+      (both (Id Nat (nadd (succ i) j) k) (TallCube K E P (((r i) h) c) (half * h) x) e
+      (transport (XYPairs (Vec E) Scalar) (z. TallCube K E P z (half * h) x) z (((r i) h) c) (eq_sym (XYPairs (Vec E) Scalar) (((r i) h) c) z d) p)))) ;
+Schema tall_half_at (r : (Pi (n : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) -> (XYPairs (Vec E) Scalar))) (k i j : Nat) (e : Id Nat (nadd (succ i) j) k)
+  (c : (XYPairs (Vec E) Scalar)) (h : Scalar) (x : (XYPairs (Vec E) Scalar)) (y : Vec E) (t : Scalar)
+  (d : Id (XYPairs (Vec E) Scalar) (((r i) h) c) (xyPair (Vec E) Scalar y t))
+    (p : ((P y) (half * h)) (fst x)) (q : Both (t <= snd x) (snd x <= t + half * h)) :
+      (Exists (i j : Nat) * Both (Id Nat (nadd (succ i) j) k) (TallCube K E P (((r i) h) c) (half * h) x)) :=
+  (tall_found K E P k r c h x i j e (xyPair (Vec E) Scalar y t) d (both (((P y) (half * h)) (fst x)) (Both (t <= snd x) (snd x <= t + half * h)) p q)) ;
+Schema tall_halves (k : Nat) (s : (Pi (n : Nat) (h : Scalar) (a : Vec E) -> Vec E))
+  (r : (Pi (n : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) -> (XYPairs (Vec E) Scalar)))
+  (ev : (Forall (i : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) -> Id (XYPairs (Vec E) Scalar) (((r (twiceNat i)) h) c)
+  (xyPair (Vec E) Scalar (((s i) h) (fst c)) (snd c))))
+    (od : (Forall (i : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) -> Id (XYPairs (Vec E) Scalar) (((r (succ (twiceNat i))) h) c)
+      (xyPair (Vec E) Scalar (((s i) h) (fst c)) (snd c + half * h)))) (cut :
+      (Forall (a : Vec E) (h : Scalar) (x : Vec E) (p : ((P a) h) x) ->
+      (Exists (i j : Nat) * Both (Id Nat (nadd (succ i) j) k) (((P (((s i) h) a)) (half * h)) x)))) (c : (XYPairs (Vec E) Scalar)) (h : Scalar)
+      (x : (XYPairs (Vec E) Scalar)) (p : TallCube K E P c h x) : (Exists (i j : Nat) * Both (Id Nat (nadd (succ i) j) (twiceNat k))
+      (TallCube K E P (((r i) h) c) (half * h) x)) :=
+  (exists_elim (i. t. (exists_elim (j. q. (or_elim (Both (snd c <= snd x) (snd x <= snd c + half * h))
+    (Both (snd c + half * h <= snd x) (snd x <= snd c + half * h + half * h))
+    (Exists (i j : Nat) * Both (Id Nat (nadd (succ i) j) (twiceNat k)) (TallCube K E P (((r i) h) c) (half * h) x))
+      (l. (tall_half_at K E P r (twiceNat k) (twiceNat i) (succ (twiceNat j)) (even_below i j k (fst q)) c h x (((s i) h) (fst c)) (snd c) (((ev i) h) c)
+        (snd q) l))
+      (l. (tall_half_at K E P r (twiceNat k) (succ (twiceNat i)) (twiceNat j) (odd_below i j k (fst q)) c h x (((s i) h) (fst c)) (snd c + half * h)
+        (((od i) h) c) (snd q) l))
+      (interval_halves K (snd c) h (snd x) (fst (snd p)) (snd (snd p))))) t))
+    ((((cut (fst c)) h) (fst x)) (fst p))) ;
+Schema tall_family_by (k : Nat) (D : Scalar) (s : (Pi (n : Nat) (h : Scalar) (a : Vec E) -> Vec E)) (e : (Pi (N : Scalar) -> Vec E))
+  (f : IsCubeFamily K E k P D s e) (r : (Pi (n : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) -> (XYPairs (Vec E) Scalar)))
+  (ev : (Forall (i : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) -> Id (XYPairs (Vec E) Scalar) (((r (twiceNat i)) h) c)
+  (xyPair (Vec E) Scalar (((s i) h) (fst c)) (snd c))))
+    (od : (Forall (i : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) -> Id (XYPairs (Vec E) Scalar) (((r (succ (twiceNat i))) h) c)
+      (xyPair (Vec E) Scalar (((s i) h) (fst c)) (snd c + half * h))))
+  : IsCubeFamily K (normedProduct K E (fieldNormed K)) (twiceNat k) (fn (c : (XYPairs (Vec E) Scalar)) (h : Scalar)
+    (x : (XYPairs (Vec E) Scalar)) => TallCube K E P c h x) (D + 1) r (fn (N : Scalar) => (xyPair (Vec E) Scalar (e N) (-N))) :=
+  (family_intro K (normedProduct K E (fieldNormed K)) (twiceNat k) (fn (c : (XYPairs (Vec E) Scalar)) (h : Scalar)
+    (x : (XYPairs (Vec E) Scalar)) => TallCube K E P c h x) (D + 1) r (fn (N : Scalar) => (xyPair (Vec E) Scalar (e N) (-N)))
+    (fadd_nonneg K D 1 (fst (fst f)) (fst (fzero_lt_one K)))
+    (fn (c : (XYPairs (Vec E) Scalar)) (h : Scalar) (x : (XYPairs (Vec E) Scalar)) (p : TallCube K E P c h x) => tall_distance K E P D (snd (fst f)) c h x p)
+    (fn (c : (XYPairs (Vec E) Scalar)) (h : Scalar) (x : (XYPairs (Vec E) Scalar)) (p : TallCube K E P c h x) => tall_halves K E P k s r ev od
+      (fst (snd f)) c h x p)
+    (fn (N : Scalar) (x : (XYPairs (Vec E) Scalar)) (l : norm (normedProduct K E (fieldNormed K)) x <= N) => tall_start K E P e (snd (snd f)) N x l)) ;
+Schema tall_family (k : Nat) (D : Scalar) (s : (Pi (n : Nat) (h : Scalar) (a : Vec E) -> Vec E)) (e : (Pi (N : Scalar) -> Vec E))
+  (f : IsCubeFamily K E k P D s e)
+  : IsCubeFamily K (normedProduct K E (fieldNormed K)) (twiceNat k) (fn (c : (XYPairs (Vec E) Scalar)) (h : Scalar)
+    (x : (XYPairs (Vec E) Scalar)) => TallCube K E P c h x) (D + 1) (fn (i : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) => tallShifts K E s i h c)
+    (fn (N : Scalar) => (xyPair (Vec E) Scalar (e N) (-N))) :=
+  (tall_family_by K E P k D s e f (fn (i : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) => tallShifts K E s i h c)
+    (fn (i : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) => tall_even K E s i h c)
+    (fn (i : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) => tall_odd K E s i h c)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Point := (zeroNormed K) ;
+Schema point_family : IsCubeFamily K Point (succ zero) (fn (a : Vec Point) (h : Scalar) (x : Vec Point) => 0 = 0) 0
+  (fn (n : Nat) (h : Scalar) (a : Vec Point) => (nil False)) (fn (N : Scalar) => (nil False)) :=
+  (family_intro K Point (succ zero) (fn (a : Vec Point) (h : Scalar) (x : Vec Point) => 0 = 0) 0 (fn (n : Nat) (h : Scalar) (a : Vec Point) => (nil False))
+    (fn (N : Scalar) => (nil False)) (fle_refl K 0)
+    (fn (a : Vec Point) (h : Scalar) (x : Vec Point) (p : 0 = 0) => fle_of_eq K 0 (0 * h) (calc 0 = 0 * h by algebra))
+    (fn (a : Vec Point) (h : Scalar) (x : Vec Point) (p : 0 = 0) => (exists_intro
+      (i. (Exists (j : Nat) * Both (Id Nat (nadd (succ i) j) (succ zero)) (0 = 0))) zero
+      (exists_intro (j. Both (Id Nat (nadd (succ zero) j) (succ zero)) (0 = 0)) zero
+        (both (Id Nat (nadd (succ zero) zero) (succ zero)) (0 = 0) (refl (succ zero)) (refl 0)))))
+    (fn (N : Scalar) (x : Vec Point) (l : 0 <= N) => refl 0)) ;
+Schema tall_cubes (E : NormedSpace K) (k : Nat) (h : HasCubes K E k) : HasCubes K (normedProduct K E (fieldNormed K)) (twiceNat k) :=
+  (exists_elim (P. t. (exists_elim (D. t. (exists_elim (s. t. (exists_elim (e. f.
+    (has_cubes K (normedProduct K E (fieldNormed K)) (twiceNat k) (fn (c : (XYPairs (Vec E) Scalar)) (h : Scalar)
+      (x : (XYPairs (Vec E) Scalar)) => TallCube K E P c h x) (D + 1) (fn (i : Nat) (h : Scalar) (c : (XYPairs (Vec E) Scalar)) => tallShifts K E s i h c)
+      (fn (N : Scalar) => (xyPair (Vec E) Scalar (e N) (-N))) (tall_family K E P k D s e f))) t)) t)) t)) h) ;
+# The number 2^m.
+# Example: m = 3: 8.
+abbrevTerm powerOfTwo (m : Nat) : Nat := nat_rec (m. Nat) (succ zero) (m. r. twiceNat r) m ;
+# K^m has cubes that are cut into 2^m cubes.
+Schema power_cubes (m : Nat) : HasCubes K (normedPower K m) (powerOfTwo K m) :=
+  (nat_rec (m. HasCubes K (normedPower K m) (powerOfTwo K m))
+    (has_cubes K Point (succ zero) (fn (a : Vec Point) (h : Scalar) (x : Vec Point) => 0 = 0) 0 (fn (n : Nat) (h : Scalar) (a : Vec Point) => (nil False))
+      (fn (N : Scalar) => (nil False)) (point_family K))
+    (m. h. tall_cubes K (normedPower K m) (powerOfTwo K m) h) m) ;
+End ;

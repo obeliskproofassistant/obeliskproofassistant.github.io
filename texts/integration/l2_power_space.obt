@@ -1,0 +1,102 @@
+# texts/integration/l2_power_space.obt
+# The space L^2(K^n) of the classes of square-integrable functions on K^n, with values in a ComplexField Z whose real numbers are K: real and complex functions.
+# K^n is normedPower K n, and the integral is the n-fold iterated integral of Lipschitz functions with bounded support (power_space.obt), from the one on the line.
+#
+#   power_l2_laws               the laws of l2_classes.obt hold for K^n (L2Laws)
+#   power_l2_hilbert            there is a space L^2(K^n), and it is a Hilbert space
+#   complex_l2_hilbert, real_l2_hilbert     the same for complex functions (complex_numbers.obt) and for real functions
+#   power_l2_translation        for each c in K^n there is an operator that takes the class of f to that of x -> f(x + c); it is linear and unitary
+#   power_l2_reflection         the same for x -> f(-x)
+#
+# Letters: I is an integral on the line that gives each bump f its integral (GivesLineValues, line_integral.obt; there is one by line_function_exists).
+# Premises: as in l2_hilbert.obt; here they are asked for the points of K^n and the functions on it.
+use "l2_hilbert.obt";
+use "l2_pulled.obt";
+use "../functional_analysis/real_parts.obt";
+
+# K^n, the simple functions on it and their integral, for the line integral I
+Notation power_signs (K : OrderedField) (I : (Pi (f : (NumFun K (rel (ring K)))) -> (rel (ring K)))) (n : Nat) ;
+  let Points := (el (vecs (normedPower K n))) ;
+  let Simple := (fn (f : (NumFun K (el (vecs (normedPower K n))))) => (IsBump K (normedPower K n) f)) ;
+  let Power := (powerIntegral K I n) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (I : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z)))))
+  (v : (GivesLineValues (cf_reals Z) I)) (n : Nat) ;
+let K := (cf_reals Z) ;
+open power_signs K I n ;
+Schema power_simple_integral : (IsSimpleIntegral K Points Simple Power) :=
+  (power_integral K I (line_integral_laws em K complete I v) n) ;
+Schema power_l2_hilbert (T : prop) (h : (EqualityPremises T)) (c : (L2Choices Z Points Simple Power rpart ipart T)) :
+  (HasL2Hilbert Z Points Simple Power rpart ipart) :=
+  (l2_hilbert_exists em Z complete Points Simple Power (power_simple_integral em Z complete rpart ipart join p I v n)
+     rpart ipart join p (bump_products K (normedPower K n)) T h c) ;
+
+Section (cc : (CountableChoice (Pi (n' : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat (rel (ring K))))
+  (uc : (UniqueChoice Points (rel (ring K)))) ;
+Schema power_l2_laws : (L2Laws Z Points Simple Power rpart ipart) :=
+  (l2_laws em Z complete Points Simple Power (power_simple_integral em Z complete rpart ipart join p I v n) rpart
+     ipart join p cc un uc (bump_products K (normedPower K n))) ;
+open l2_signs Z Points Simple Power rpart ipart ;
+let PowerSimple := (power_simple_integral em Z complete rpart ipart join p I v n) ;
+let Laws := (power_l2_laws em Z complete rpart ipart join p I v n cc un uc) ;
+
+# ---- translations and the reflection ----
+# G with m, B, Q is the space L^2(K^n), and R f v says that v is the class of f.
+Section (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z Points)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (uv : (UniqueChoice (el G) (el G))) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let IsUnitaryFor chi U := (Both (MapsVectors Fun InL2 G R (pullBy Z Points chi) U) (Both (IsLinearOperator Space U) (IsUnitaryOperator Space U))) ;
+Schema power_l2_unitary (chi psi : (Pi (x : Points) -> Points))
+  (b : (PullsBack K Points Points Simple Power Simple Power chi))
+  (d : (PullsBack K Points Points Simple Power Simple Power psi))
+  (e : (Forall (x : Points) -> (Id Points (psi (chi x)) x)))
+  (e' : (Forall (x : Points) -> (Id Points (chi (psi x)) x))) : (Exists (U : (Map G G)) * (IsUnitaryFor chi U)) :=
+  proof
+    obtain (U : (Map G G)) where j : (MapsVectors Fun InL2 G R (pullBy Z Points chi) U) by
+      (pulled_operator_exists em Z complete Points Simple Power PowerSimple rpart ipart join p chi psi b d e Laws G m
+         B Q R s uv)
+    show (Exists (U : (Map G G)) * (IsUnitaryFor chi U)) with U by j and
+      (pulled_operator_linear em Z complete Points Simple Power PowerSimple rpart ipart join p chi psi b d e Laws G m B Q R s q U j) and
+      (pulled_operator_unitary em Z complete Points Simple Power PowerSimple rpart ipart join p chi psi b d e Laws G m B Q R s q U j e')
+  qed ;
+let x +_P c := (gadd (vecs (normedPower K n)) x c) ;
+let -_P c := (gneg (vecs (normedPower K n)) c) ;
+Schema power_l2_translation (c : Points) : (Exists (U : (Map G G)) * (IsUnitaryFor (fn (x : Points) => (x +_P c)) U)) :=
+  (power_l2_unitary em Z complete rpart ipart join p I v n cc un uc G m B Q R s q uv (fn (x : Points) => (x +_P c))
+     (fn (x : Points) => (x +_P (-_P c)))
+    ((power_translated em K complete I v n) c) ((power_translated em K complete I v n) (-_P c))
+    (fn (x : Points) => (translated_back K (normedPower K n) c x)) (fn (x : Points) => (back_translated K (normedPower K n) c x))) ;
+Schema power_l2_reflection : (Exists (U : (Map G G)) * (IsUnitaryFor (fn (x : Points) => (-_P x)) U)) :=
+  (power_l2_unitary em Z complete rpart ipart join p I v n cc un uc G m B Q R s q uv (fn (x : Points) => (-_P x)) (fn (x : Points) => (-_P x))
+    (power_reflected em K complete I v n) (power_reflected em K complete I v n)
+    (fn (x : Points) => (reflected_twice K (normedPower K n) x)) (fn (x : Points) => (reflected_twice K (normedPower K n) x))) ;
+End ;
+End ;
+End ;
+
+# ---- complex and real functions on K^n ----
+# F is the field of real numbers. K is the same field, as the real numbers of ComplexNumbers F.
+Section (em : ExcludedMiddle) (F : OrderedField) (complete : (SupremumLaw F))
+  (I : (Pi (f : (NumFun F (rel (ring F)))) -> (rel (ring F)))) (v : (GivesLineValues F I)) (n : Nat) (T : prop)
+  (h : (EqualityPremises T)) ;
+Section ;
+let K := (cf_reals (ComplexNumbers F)) ;
+open power_signs K I n ;
+Schema complex_l2_hilbert (c : (L2Choices (ComplexNumbers F) Points Simple Power (complexRe F) (complexIm F) T)) :
+  (HasL2Hilbert (ComplexNumbers F) Points Simple Power (complexRe F) (complexIm F)) :=
+  (power_l2_hilbert em (ComplexNumbers F) complete (complexRe F) (complexIm F) (complexJoin F) (complex_parts_hold F) I v n T h c) ;
+End ;
+open power_signs F I n ;
+# the parts of a real number: itself, and 0
+let Itself := (fn (z : (rel (ring F))) => z) ;
+let None := (fn (z : (rel (ring F))) => (rzero (ring F))) ;
+Schema real_l2_hilbert (c : (L2Choices (RealNumbers F) Points Simple Power Itself None T)) :
+  (HasL2Hilbert (RealNumbers F) Points Simple Power Itself None) :=
+  (power_l2_hilbert em (RealNumbers F) complete Itself None (fn (s t : (rel (ring F))) => s) (real_has_parts F) I v n T h c) ;
+End ;

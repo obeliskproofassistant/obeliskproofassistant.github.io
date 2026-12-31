@@ -1,0 +1,33 @@
+# texts/schroedinger/still_semigroup.obt
+# The semigroup of the operator A = 0: T(t) x = x for all t. For complex times (shifted_times.obt) and for the integral of a decaying number (damped_integral.obt), from chapters 3 and 6 of the
+# author's thesis on Schroedinger operators (#19).
+#
+#   still_grows      |T(t) x| <= e^(Mt) |x| for each M >= 0, and T has the slope 0 at each x; IsGrowingSemigroup (growing_semigroup.obt) says this
+use "resolvent_domain.obt";
+use "../functional_analysis/growing_semigroup.obt";
+use "../functional_analysis/linear_relation.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+let still := (fn (t : Scalar) (x : Vec E) => x) ;
+Schema still_linear : FamilyLinear K E still :=
+  (fn (t : Scalar) => (both (Forall (x y : Vec E) -> x +_E y =_E x +_E y) (Forall (c : Scalar) (x : Vec E) -> c \Scaling_E x =_E c \Scaling_E x) (fn (x y : Vec E) => refl (x +_E y)) (fn (c : Scalar) (x : Vec E) => refl (c \Scaling_E x)))) ;
+Schema still_semigroup : IsSemigroup K E still := (both (Forall (x : Vec E) -> x =_E x) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> x =_E x) (fn (x : Vec E) => refl x) (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) => refl x)) ;
+Schema distance_to_self (x : Vec E) : |x -_E x|_E = 0 := (eq_trans Scalar (|x -_E x|_E) (|0_E|_E) 0 (norm_eq K E (x -_E x) (0_E) (calc x -_E x =_E 0_E by algebra)) (norm_zero K E)) ;
+Schema still_near (e : Scalar) (e0 : 0 <= e) (x : Vec E) : IsNear K E e x x := (transport Scalar (z. z <= e) 0 (|x -_E x|_E) (eq_sym Scalar (|x -_E x|_E) 0 (distance_to_self K E x)) e0) ;
+Schema still_continuous : StronglyContinuous K E still :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e x x)) e (both (0 < e) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= e) -> IsNear K E e x x) e0 (fn (h : Scalar) (h0 : 0 <= h) (i : h <= e) => still_near K E e (fst e0) x)))) ;
+Schema still_has_slope (x y : Vec E) (g : 0_E =_E y) : HasSlope0 K E still x y :=
+  (transport (Vec E) (y. HasSlope0 K E still x y) (0_E) y g (fn (e : Scalar) (e0 : 0 < e) => (exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) x (x -_E h \Scaling_E 0_E))) 1
+    (both (0 < 1) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= 1) -> IsNear K E (h * e) x (x -_E h \Scaling_E 0_E)) (fzero_lt_one K) (fn (h : Scalar) (h0 : 0 <= h) (i : h <= 1) =>
+      (transport (Vec E) (z. IsNear K E (h * e) x z) x (x -_E h \Scaling_E 0_E) (eq_trans (Vec E) x (x -_E 0_E) (x -_E h \Scaling_E 0_E) (calc x =_E x -_E 0_E by algebra) (eq_map (Vec E) (Vec E) (z. x -_E z) (0_E) (h \Scaling_E 0_E) (eq_sym (Vec E) (h \Scaling_E 0_E) (0_E) (scaled_zero K E h)))) (still_near K E (h * e) (fmul_nonneg K h e h0 (fst e0)) x))))))) ;
+Schema rest_of_difference (x y : Vec E) : x -_E (x -_E y) =_E y := (calc x -_E (x -_E y) =_E y by algebra) ;
+Schema still_size (h e : Scalar) (h0 : 0 < h) (x y : Vec E) (k : IsNear K E (h * e) x (x -_E h y)) : |y|_E <= e :=
+  (fcancel_le K h (|y|_E) e h0 (transport Scalar (z. z <= h * e) (|x -_E (x -_E h y)|_E) (h * |y|_E) (eq_trans Scalar (|x -_E (x -_E h y)|_E) (|h y|_E) (h * |y|_E) (norm_eq K E (x -_E (x -_E h y)) (h y) (rest_of_difference K E x (h y))) (eq_trans Scalar (|h y|_E) (|h| * |y|_E) (h * |y|_E) (norm_scaled K E h y) (eq_map Scalar Scalar (z. z * |y|_E) (|h|) h (fabs_of_nonneg K h (fst h0))))) k)) ;
+Schema only_still (x y : Vec E) (s : HasSlope0 K E still x y) : 0_E =_E y :=
+  (near_equal K E (0_E) y (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. k. (near_flip K E e y (0_E) (transport Scalar (z. z <= e) (|y|_E) (|y -_E 0_E|_E) (norm_eq K E y (y -_E 0_E) (calc y =_E y -_E 0_E by algebra)) (still_size K E d e (fst k) x y ((snd k) d (fst (fst k)) (fle_refl K d)))))) (s e e0)))) ;
+Schema still_grows (M : Scalar) (dm : (Pi (t : Scalar) -> Scalar)) (im : IsDecay K M dm) : IsGrowingSemigroup K E (x. y. 0_E =_E y) dm still :=
+  (growing_parts K E (x. y. 0_E =_E y) dm still (still_linear K E) (still_semigroup K E)
+    (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => (transport Scalar (z. z <= inv (dm t) * |x|_E) (1 * |x|_E) (|x|_E) (calc 1 * |x|_E = |x|_E by algebra) (fmul_le_right K 1 (inv (dm t)) (|x|_E) (norm_nonneg K E x) (growth_at_least_one K M dm im t t0))))
+    (still_continuous K E) (fn (x y : Vec E) (g : 0_E =_E y) => still_has_slope K E x y g) (fn (x y : Vec E) (s : HasSlope0 K E still x y) => only_still K E x y s)) ;
+End ;

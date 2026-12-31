@@ -1,0 +1,150 @@
+# texts/schroedinger/gauss_convolution.obt
+# The integral over z in K^n of g(z - x) g(z - y) is h(x - y), where g is the product of the e^(-k z_j^2) / A and h that of the e^(-(k/2) z_j^2) / M, with A and M the
+# integrals on the line. From chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   line_correlation    the case n = 1, for each k > 0
+#   power_correlation   from the line to K^n, for each weight q and its correlation q2
+#
+# [WHY] With k = 1/(4s) this is the integral of p_s(x - z) p_s(z - y) dz = p_(2s)(x - y) for the heat kernel p, for all x and y and not only outside of a null set.
+# heat_law.obt has the law for the operators.
+# Proof: k (z - x)^2 + k (z - y)^2 = 2k (z - (x + y)/2)^2 + (k/2) (x - y)^2 on the line; then one coordinate after another (weight_on_pairs, iterated_weight.obt).
+use "../integration/heat_law.obt";
+use "gauss_average.obt";
+use "power_average.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema bell_mirrored (d : (Pi (t : Scalar) -> Scalar)) (k y : Scalar) : (bell K d k) (-y) = (bell K d k) y := (eq_map Scalar Scalar (z. d (k * z)) ((-y) * (-y)) (y * y) (calc (-y) * (-y) = y * y by algebra)) ;
+Schema product_regrouped (a b c : Scalar) : (a * b) * c = a * (c * b) := (calc (a * b) * c = a * (c * b) by algebra) ;
+End ;Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (rel (ring K)))))
+    (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (rel (ring K)) (rel (ring K))) (uq : UniqueChoice (XYPairs (rel (ring K)) (rel (ring K))) (rel (ring K)))
+    (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+    (k A D M : (rel (ring K))) (k0 : (flt K (rzero (ring K)) k)) (jA : (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d k) A)) (jD : (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (radd (ring K) k k)) D)) (jM : (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (rmul (ring K) (fhalf K) k)) M)) (nA : (Not (Id (rel (ring K)) A (rzero (ring K))))) (nM : (Not (Id (rel (ring K)) M (rzero (ring K))))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let w1 := (line_integral_laws em K complete I v) ;
+let q := (fn (z : Scalar) => inv A * (bell K d k) z) ;
+let q2 := (fn (z : Scalar) => inv M * (bell K d (half * k)) z) ;
+Schema half_rate : half * (k + k) = k := (eq_trans Scalar (half * (k + k)) (half * k + half * k) k (calc half * (k + k) = half * k + half * k by algebra) (fhalf_sum K k)) ;
+Schema half_at_least_zero : 0 <= half := (fst (fhalf_pos K)) ;
+Schema bells_at (x y z : Scalar) : (bell K d k) (z + (-(x))) * (bell K d k) (z + (-(y))) = (bell K d (half * k)) (x + (-(y))) * (bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x))))) :=
+  (eq_trans Scalar ((bell K d k) (z + (-(x))) * (bell K d k) (z + (-(y)))) ((bell K d (k + k)) ((z + (-(x))) - half * (y - x)) * (bell K d (half * k)) (y - x)) ((bell K d (half * k)) (x + (-(y))) * (bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x))))))
+    (eq_trans Scalar ((bell K d k) (z + (-(x))) * (bell K d k) (z + (-(y)))) ((bell K d k) (z + (-(x))) * (bell K d k) ((y - x) - (z + (-(x))))) ((bell K d (k + k)) ((z + (-(x))) - half * (y - x)) * (bell K d (half * k)) (y - x))
+      (eq_map Scalar Scalar (r. (bell K d k) (z + (-(x))) * r) ((bell K d k) (z + (-(y)))) ((bell K d k) ((y - x) - (z + (-(x)))))
+        (eq_trans Scalar ((bell K d k) (z + (-(y)))) ((bell K d k) (-(z + (-(y))))) ((bell K d k) ((y - x) - (z + (-(x))))) (eq_sym Scalar ((bell K d k) (-(z + (-(y))))) ((bell K d k) (z + (-(y)))) (bell_mirrored K d k (z + (-(y))))) (eq_map Scalar Scalar (r. (bell K d k) r) (-(z + (-(y)))) ((y - x) - (z + (-(x)))) (calc -(z + (-(y))) = (y - x) - (z + (-(x))) by algebra))))
+      (bells_combine K d i k k half (z + (-(x))) (y - x) (fst k0) (fst k0) (half_at_least_zero em K complete d i I v cc un ux uq up k A D M k0 jA jD jM nA nM) (half_rate em K complete d i I v cc un ux uq up k A D M k0 jA jD jM nA nM)))
+    (eq_trans Scalar ((bell K d (k + k)) ((z + (-(x))) - half * (y - x)) * (bell K d (half * k)) (y - x)) ((bell K d (half * k)) (y - x) * (bell K d (k + k)) ((z + (-(x))) - half * (y - x))) ((bell K d (half * k)) (x + (-(y))) * (bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x)))))) (rmul_comm (ring K) ((bell K d (k + k)) ((z + (-(x))) - half * (y - x))) ((bell K d (half * k)) (y - x)))
+      (eq_trans Scalar ((bell K d (half * k)) (y - x) * (bell K d (k + k)) ((z + (-(x))) - half * (y - x))) ((bell K d (half * k)) (x + (-(y))) * (bell K d (k + k)) ((z + (-(x))) - half * (y - x))) ((bell K d (half * k)) (x + (-(y))) * (bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x))))))
+        (eq_map Scalar Scalar (r. r * (bell K d (k + k)) ((z + (-(x))) - half * (y - x))) ((bell K d (half * k)) (y - x)) ((bell K d (half * k)) (x + (-(y)))) (eq_trans Scalar ((bell K d (half * k)) (y - x)) ((bell K d (half * k)) (-(x + (-(y))))) ((bell K d (half * k)) (x + (-(y)))) (eq_map Scalar Scalar (r. (bell K d (half * k)) r) (y - x) (-(x + (-(y)))) (calc y - x = -(x + (-(y))) by algebra)) (bell_mirrored K d (half * k) (x + (-(y))))))
+        (eq_map Scalar Scalar (r. (bell K d (half * k)) (x + (-(y))) * (bell K d (k + k)) r) ((z + (-(x))) - half * (y - x)) (z + ((-(x)) + (-(half * (y - x))))) (calc (z + (-(x))) - half * (y - x) = z + ((-(x)) + (-(half * (y - x)))) by algebra))))) ;
+Schema masses_here : A * A = D * M := (masses_multiply em K complete d i I v cc un ux uq up k k half A A D M k0 k0 (half_at_least_zero em K complete d i I v cc un ux uq up k A D M k0 jA jD jM nA nM) (half_rate em K complete d i I v cc un ux uq up k A D M k0 jA jD jM nA nM) jA jA jD jM) ;
+Schema line_correlation (x y : Scalar) : (IntegralIs K Scalar Bump I (fn (z : Scalar) => q (z + (-(x))) * q (z + (-(y)))) (q2 (x + (-(y))))) :=
+  (transport Scalar (r. (IntegralIs K Scalar Bump I (fn (z : Scalar) => q (z + (-(x))) * q (z + (-(y)))) r)) (((inv A * inv A) * (bell K d (half * k)) (x + (-(y)))) * D) (q2 (x + (-(y))))
+    (eq_trans Scalar (((inv A * inv A) * (bell K d (half * k)) (x + (-(y)))) * D) ((inv A * inv A) * (D * (bell K d (half * k)) (x + (-(y))))) (q2 (x + (-(y)))) (product_regrouped K (inv A * inv A) ((bell K d (half * k)) (x + (-(y)))) D)
+      (quotient_moves K A A D M ((bell K d (half * k)) (x + (-(y)))) nA nA nM (masses_here em K complete d i I v cc un ux uq up k A D M k0 jA jD jM nA nM)))
+    (integral_is_same em K complete Scalar Bump I w1 (fn (z : Scalar) => ((inv A * inv A) * (bell K d (half * k)) (x + (-(y)))) * (bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x)))))) (((inv A * inv A) * (bell K d (half * k)) (x + (-(y)))) * D)
+      (integral_is_multiple em K complete Scalar Bump I w1 ((inv A * inv A) * (bell K d (half * k)) (x + (-(y)))) (fn (z : Scalar) => (bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x)))))) D (line_moves em K complete I v (bell K d (k + k)) D ((-(x)) + (-(half * (y - x)))) jD))
+      (fn (z : Scalar) => q (z + (-(x))) * q (z + (-(y))))
+      (fn (z : Scalar) => (eq_trans Scalar (((inv A * inv A) * (bell K d (half * k)) (x + (-(y)))) * (bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x)))))) ((inv A * inv A) * ((bell K d k) (z + (-(x))) * (bell K d k) (z + (-(y))))) (q (z + (-(x))) * q (z + (-(y))))
+        (eq_trans Scalar (((inv A * inv A) * (bell K d (half * k)) (x + (-(y)))) * (bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x)))))) ((inv A * inv A) * ((bell K d (half * k)) (x + (-(y))) * (bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x))))))) ((inv A * inv A) * ((bell K d k) (z + (-(x))) * (bell K d k) (z + (-(y)))))
+          (eq_sym Scalar ((inv A * inv A) * ((bell K d (half * k)) (x + (-(y))) * (bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x))))))) (((inv A * inv A) * (bell K d (half * k)) (x + (-(y)))) * (bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x)))))) (three_factors K (inv A * inv A) ((bell K d (half * k)) (x + (-(y)))) ((bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x))))))))
+          (eq_map Scalar Scalar (r. (inv A * inv A) * r) ((bell K d (half * k)) (x + (-(y))) * (bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x)))))) ((bell K d k) (z + (-(x))) * (bell K d k) (z + (-(y)))) (eq_sym Scalar ((bell K d k) (z + (-(x))) * (bell K d k) (z + (-(y)))) ((bell K d (half * k)) (x + (-(y))) * (bell K d (k + k)) (z + ((-(x)) + (-(half * (y - x)))))) (bells_at em K complete d i I v cc un ux uq up k A D M k0 jA jD jM nA nM x y z))))
+        (eq_sym Scalar (q (z + (-(x))) * q (z + (-(y)))) ((inv A * inv A) * ((bell K d k) (z + (-(x))) * (bell K d k) (z + (-(y))))) (kernels_collected K (inv A) ((bell K d k) (z + (-(x)))) (inv A) ((bell K d k) (z + (-(y)))))))))) ;
+End ;
+
+
+Section (K : OrderedField) (F : NormedSpace K) ;
+open normed_signs K ;
+# The function H is the correlation of W: the integral of W(z - x) W(z - y) over z is H(x - y) for all x and y.
+# Example: W(z) = e^(-z^2) and H(z) = c e^(-z^2/2) on the line, c the integral of e^(-2 z^2).
+# Counterexample: W(z) = e^(-z^2) and H = 0.
+abbrevFm HasCorrelation (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (W H : NumFun K (Vec F)) :=
+  (Forall (x y : (Vec F)) -> (IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => (IsBump K F f)) J (fn (z : (Vec F)) => W (z -_F x) * W (z -_F y)) (H (x -_F y)))) ;
+Schema translate_continuous (f : NumFun K (Vec F)) (c : IsContinuousMap K F (fieldNormed K) f) (a : (Vec F)) : IsContinuousMap K F (fieldNormed K) (fn (z : (Vec F)) => f (z +_F a)) :=
+  (fn (z : (Vec F)) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. h. (exists_intro (r. (Both (0 < r) (NormWithin K F (fieldNormed K) (fn (z : (Vec F)) => f (z +_F a)) z e r))) r
+    (both (0 < r) (NormWithin K F (fieldNormed K) (fn (z : (Vec F)) => f (z +_F a)) z e r) (fst h) (fn (y : (Vec F)) (l : |y -_F z|_F < r) => ((snd h) (y +_F a) (transport Scalar (u. u < r) (|y -_F z|_F) (|(y +_F a) -_F (z +_F a)|_F) (norm_eq K F (y -_F z) ((y +_F a) -_F (z +_F a)) (calc y -_F z =_F (y +_F a) -_F (z +_F a) by algebra)) l)))))) (c (z +_F a) e e0))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (SI : BumpIntegral K (fieldNormed K) I) (q : NumFun K (rel (ring K))) (q0 : (Forall (t : (rel (ring K))) -> (fle K (rzero (ring K)) (q t))))
+    (Cq : (rel (ring K))) (qb : (Forall (t : (rel (ring K))) -> (fle K (fabs K (q t)) Cq))) (qc : IsContinuousMap K (fieldNormed K) (fieldNormed K) q)
+    (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (un : UniqueChoice Nat (rel (ring K))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))
+    (q2 : NumFun K (rel (ring K))) (pair : (Forall (x y : (rel (ring K))) -> (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (fn (z : (rel (ring K))) => (rmul (ring K) (q (radd (ring K) z (rneg (ring K) x))) (q (radd (ring K) z (rneg (ring K) y))))) (q2 (radd (ring K) x (rneg (ring K) y)))))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Simple := (fn (n : Nat) (f : NumFun K (Vec (normedPower K n))) => (IsBump K (normedPower K n) f)) ;
+Schema four_factors_paired (a b u w : Scalar) : (a * b) * (u * w) = (a * u) * (b * w) := (calc (a * b) * (u * w) = (a * u) * (b * w) by algebra) ;
+let line_pair a b := (fn (z : Scalar) => q (z + (-(a))) * q (z + (-(b)))) ;
+Schema line_pair_continuous (a b : Scalar) : IsContinuousMap K Line Line (line_pair a b) :=
+  (fn (z : Scalar) => (times_continuous K Line Line (fn (z : Scalar) => q (z + (-(a)))) (fn (z : Scalar) => q (z + (-(b)))) z ((translate_continuous K Line q qc (-(a))) z) ((translate_continuous K Line q qc (-(b))) z))) ;
+Schema line_pair_bounded (a b z : Scalar) : |line_pair a b z| <= Cq * Cq := (product_abs_below K (q (z + (-(a)))) (q (z + (-(b)))) Cq Cq (qb (z + (-(a)))) (qb (z + (-(b))))) ;
+Section (F G : NormedSpace K) (W W2 : NumFun K (el (vecs F))) (J2 : (Pi (f : NumFun K (el (vecs G))) -> (rel (ring K)))) (SJ2 : BumpIntegral K G J2) (P H : NumFun K (el (vecs G))) (a1 : (Pi (p : (el (vecs G))) -> (el (vecs F)))) (a2 : NumFun K (el (vecs G)))
+    (d1 : (Forall (z x : (Vec G)) -> a1 (z -_G x) =_F (a1 z) -_F (a1 x))) (d2 : (Forall (z x : (Vec G)) -> a2 (z -_G x) = (a2 z) + (-(a2 x)))) (Pe : (Forall (p : (Vec G)) -> P p = W (a1 p) * q (a2 p))) (He : (Forall (p : (Vec G)) -> H p = W2 (a1 p) * q2 (a2 p)))
+    (split : (Forall (x y : (Vec F)) (u w : Scalar) -> (IntegralIs K (Vec G) (fn (f : NumFun K (Vec G)) => (IsBump K G f)) J2 (fn (z : (Vec G)) => (W ((a1 z) -_F x) * q ((a2 z) + (-(u)))) * (W ((a1 z) -_F y) * q ((a2 z) + (-(w))))) (W2 (x -_F y) * q2 (u + (-(w))))))) ;
+Schema weight_splits (V : NumFun K (Vec F)) (r : NumFun K Scalar) (z x : (Vec G)) : V (a1 (z -_G x)) * r (a2 (z -_G x)) = V ((a1 z) -_F (a1 x)) * r ((a2 z) + (-(a2 x))) :=
+  (eq_trans Scalar (V (a1 (z -_G x)) * r (a2 (z -_G x))) (V ((a1 z) -_F (a1 x)) * r (a2 (z -_G x))) (V ((a1 z) -_F (a1 x)) * r ((a2 z) + (-(a2 x))))
+    (eq_map (Vec F) Scalar (y. V y * r (a2 (z -_G x))) (a1 (z -_G x)) ((a1 z) -_F (a1 x)) (d1 z x)) (eq_map Scalar Scalar (y. V ((a1 z) -_F (a1 x)) * r y) (a2 (z -_G x)) ((a2 z) + (-(a2 x))) (d2 z x))) ;
+Schema weight_joined (z x : (Vec G)) : W ((a1 z) -_F (a1 x)) * q ((a2 z) + (-(a2 x))) = P (z -_G x) :=
+  (eq_sym Scalar (P (z -_G x)) (W ((a1 z) -_F (a1 x)) * q ((a2 z) + (-(a2 x)))) (eq_trans Scalar (P (z -_G x)) (W (a1 (z -_G x)) * q (a2 (z -_G x))) (W ((a1 z) -_F (a1 x)) * q ((a2 z) + (-(a2 x)))) (Pe (z -_G x)) (weight_splits em K complete I SI q q0 Cq qb qc cn un ux q2 pair F G W W2 J2 SJ2 P H a1 a2 d1 d2 Pe He split W q z x))) ;
+Schema weights_split (z x y : (Vec G)) : (W ((a1 z) -_F (a1 x)) * q ((a2 z) + (-(a2 x)))) * (W ((a1 z) -_F (a1 y)) * q ((a2 z) + (-(a2 y)))) = P (z -_G x) * P (z -_G y) :=
+  (eq_trans Scalar ((W ((a1 z) -_F (a1 x)) * q ((a2 z) + (-(a2 x)))) * (W ((a1 z) -_F (a1 y)) * q ((a2 z) + (-(a2 y))))) (P (z -_G x) * (W ((a1 z) -_F (a1 y)) * q ((a2 z) + (-(a2 y))))) (P (z -_G x) * P (z -_G y))
+    (eq_map Scalar Scalar (r. r * (W ((a1 z) -_F (a1 y)) * q ((a2 z) + (-(a2 y))))) (W ((a1 z) -_F (a1 x)) * q ((a2 z) + (-(a2 x)))) (P (z -_G x)) (weight_joined em K complete I SI q q0 Cq qb qc cn un ux q2 pair F G W W2 J2 SJ2 P H a1 a2 d1 d2 Pe He split z x))
+    (eq_map Scalar Scalar (r. P (z -_G x) * r) (W ((a1 z) -_F (a1 y)) * q ((a2 z) + (-(a2 y)))) (P (z -_G y)) (weight_joined em K complete I SI q q0 Cq qb qc cn un ux q2 pair F G W W2 J2 SJ2 P H a1 a2 d1 d2 Pe He split z y))) ;
+Schema correlation_of_split : HasCorrelation K G J2 P H :=
+  (fn (x y : (Vec G)) => (transport Scalar (r. (IntegralIs K (Vec G) (fn (f : NumFun K (Vec G)) => (IsBump K G f)) J2 (fn (z : (Vec G)) => P (z -_G x) * P (z -_G y)) r)) (W2 ((a1 x) -_F (a1 y)) * q2 ((a2 x) + (-(a2 y)))) (H (x -_G y))
+    (eq_sym Scalar (H (x -_G y)) (W2 ((a1 x) -_F (a1 y)) * q2 ((a2 x) + (-(a2 y)))) (eq_trans Scalar (H (x -_G y)) (W2 (a1 (x -_G y)) * q2 (a2 (x -_G y))) (W2 ((a1 x) -_F (a1 y)) * q2 ((a2 x) + (-(a2 y)))) (He (x -_G y)) (weight_splits em K complete I SI q q0 Cq qb qc cn un ux q2 pair F G W W2 J2 SJ2 P H a1 a2 d1 d2 Pe He split W2 q2 x y)))
+    (integral_is_same em K complete (Vec G) (fn (f : NumFun K (Vec G)) => (IsBump K G f)) J2 SJ2 (fn (z : (Vec G)) => (W ((a1 z) -_F (a1 x)) * q ((a2 z) + (-(a2 x)))) * (W ((a1 z) -_F (a1 y)) * q ((a2 z) + (-(a2 y))))) (W2 ((a1 x) -_F (a1 y)) * q2 ((a2 x) + (-(a2 y)))) (split (a1 x) (a1 y) (a2 x) (a2 y))
+      (fn (z : (Vec G)) => P (z -_G x) * P (z -_G y)) (fn (z : (Vec G)) => (weights_split em K complete I SI q q0 Cq qb qc cn un ux q2 pair F G W W2 J2 SJ2 P H a1 a2 d1 d2 Pe He split z x y))))) ;
+End ;
+Section (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (SJ : BumpIntegral K F J) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs F)) (rel (ring K)))))
+    (uf : UniqueChoice (el (vecs F)) (rel (ring K))) (uq : UniqueChoice (XYPairs (el (vecs F)) (rel (ring K))) (rel (ring K))) (W W2 : NumFun K (el (vecs F))) (W0 : (Forall (x : (el (vecs F))) -> 0 <= W x)) (Cw : (rel (ring K))) (Wb : (Forall (x : (el (vecs F))) -> |W x| <= Cw))
+    (Wc : IsContinuousMap K F (fieldNormed K) W) (h : (HasCorrelation K F J W W2)) ;
+let Pt := (XYPairs (Vec F) Scalar) ;
+let OnPairs := (fn (f : NumFun K Pt) => (IsBump K (normedProduct K F Line) f)) ;
+let Iter := (fn (f : NumFun K Pt) => (iterated K (Vec F) Scalar J I f)) ;
+let both_shifted x y := (fn (z : (Vec F)) => W (z -_F x) * W (z -_F y)) ;
+Schema shifted_continuous (x y : (Vec F)) : IsContinuousMap K F Line (both_shifted x y) :=
+  (fn (z : (Vec F)) => (times_continuous K F Line (fn (z : (Vec F)) => W (z -_F x)) (fn (z : (Vec F)) => W (z -_F y)) z ((translate_continuous K F W Wc (gneg (vecs F) x)) z) ((translate_continuous K F W Wc (gneg (vecs F) y)) z))) ;
+Schema paired_factors (x y : (Vec F)) (u w : Scalar) : (IntegralIs K Pt OnPairs Iter (fn (z : Pt) => (both_shifted x y) (fst z) * (line_pair u w) (snd z)) (q2 (u + (-(w))) * W2 (x -_F y))) :=
+  (weight_on_pairs em K complete F Line J SJ I SI cc un uf uq (both_shifted x y) (line_pair u w) (fn (z : (Vec F)) => (fmul_nonneg K (W (z -_F x)) (W (z -_F y)) (W0 (z -_F x)) (W0 (z -_F y)))) (fn (z : Scalar) => (fmul_nonneg K (q (z + (-(u)))) (q (z + (-(w)))) (q0 (z + (-(u)))) (q0 (z + (-(w))))))
+    (W2 (x -_F y)) (q2 (u + (-(w)))) (h x y) (pair u w)
+    (continuous_first_measurable em K complete F Line J SJ I SI cc un uf uq (both_shifted x y) (shifted_continuous em K complete I SI q q0 Cq qb qc cn un ux q2 pair F J SJ cc uf uq W W2 W0 Cw Wb Wc h x y) (Cw * Cw) (fn (z : (Vec F)) => (product_abs_below K (W (z -_F x)) (W (z -_F y)) Cw Cw (Wb (z -_F x)) (Wb (z -_F y)))))
+    (continuous_second_measurable em K complete F Line J SJ I SI cc un uf uq (line_pair u w) (line_pair_continuous em K complete I SI q q0 Cq qb qc cn un ux q2 pair u w) (Cq * Cq) (fn (z : Scalar) => (line_pair_bounded em K complete I SI q q0 Cq qb qc cn un ux q2 pair u w z)))) ;
+Schema regrouped_factors (x y : (Vec F)) (u w : Scalar) : (IntegralIs K Pt OnPairs Iter (fn (z : Pt) => (W ((fst z) -_F x) * q ((snd z) + (-(u)))) * (W ((fst z) -_F y) * q ((snd z) + (-(w))))) (W2 (x -_F y) * q2 (u + (-(w))))) :=
+  (transport Scalar (r. (IntegralIs K Pt OnPairs Iter (fn (z : Pt) => (W ((fst z) -_F x) * q ((snd z) + (-(u)))) * (W ((fst z) -_F y) * q ((snd z) + (-(w))))) r)) (q2 (u + (-(w))) * W2 (x -_F y)) (W2 (x -_F y) * q2 (u + (-(w)))) (rmul_comm (ring K) (q2 (u + (-(w)))) (W2 (x -_F y)))
+    (integral_is_same em K complete Pt OnPairs Iter (bump_product K F Line J SJ I SI) (fn (z : Pt) => (both_shifted x y) (fst z) * (line_pair u w) (snd z)) (q2 (u + (-(w))) * W2 (x -_F y)) (paired_factors em K complete I SI q q0 Cq qb qc cn un ux q2 pair F J SJ cc uf uq W W2 W0 Cw Wb Wc h x y u w)
+      (fn (z : Pt) => (W ((fst z) -_F x) * q ((snd z) + (-(u)))) * (W ((fst z) -_F y) * q ((snd z) + (-(w)))))
+      (fn (z : Pt) => (four_factors_paired em K complete I SI q q0 Cq qb qc cn un ux q2 pair (W ((fst z) -_F x)) (W ((fst z) -_F y)) (q ((snd z) + (-(u)))) (q ((snd z) + (-(w)))))))) ;
+let Product := (normedProduct K F Line) ;
+Schema first_difference (z x : Pt) : fst (gadd (vecs Product) z (gneg (vecs Product) x)) =_F (fst z) -_F (fst x) := (refl ((fst z) -_F (fst x))) ;
+Schema second_difference (z x : Pt) : snd (gadd (vecs Product) z (gneg (vecs Product) x)) = (snd z) + (-(snd x)) := (refl ((snd z) + (-(snd x)))) ;
+# [WHY] The steps from here to next_correlation only change the form of the types (XYPairs, the product space, normedPower (succ n)). In one theorem they exceed the step limit.
+let VP := (Vec Product) ;
+let IterV := (fn (f : NumFun K VP) => (iterated K (Vec F) Scalar J I f)) ;
+let SimpleV := (fn (f : NumFun K VP) => (IsBump K Product f)) ;
+let First := (fn (p : Pt) => (fst p)) ;
+let Second := (fn (p : Pt) => (snd p)) ;
+Schema first_part_minus (z x : VP) : First (gadd (vecs Product) z (gneg (vecs Product) x)) =_F (First z) -_F (First x) := (first_difference em K complete I SI q q0 Cq qb qc cn un ux q2 pair F J SJ cc uf uq W W2 W0 Cw Wb Wc h z x) ;
+Schema second_part_minus (z x : VP) : Second (gadd (vecs Product) z (gneg (vecs Product) x)) = (Second z) + (-(Second x)) := (second_difference em K complete I SI q q0 Cq qb qc cn un ux q2 pair F J SJ cc uf uq W W2 W0 Cw Wb Wc h z x) ;
+Schema product_integral_laws : BumpIntegral K Product IterV := (bump_product K F Line J SJ I SI) ;
+Schema parts_factored (x y : (Vec F)) (u w : Scalar) : (IntegralIs K Pt OnPairs Iter (fn (z : Pt) => (W ((First z) -_F x) * q ((Second z) + (-(u)))) * (W ((First z) -_F y) * q ((Second z) + (-(w))))) (W2 (x -_F y) * q2 (u + (-(w))))) := (regrouped_factors em K complete I SI q q0 Cq qb qc cn un ux q2 pair F J SJ cc uf uq W W2 W0 Cw Wb Wc h x y u w) ;
+Schema on_product_type (f : NumFun K VP) (r : Scalar) (a : (IntegralIs K Pt OnPairs Iter f r)) : (IntegralIs K VP SimpleV IterV f r) := a ;
+Schema parts_on_product (x y : (Vec F)) (u w : Scalar) : (IntegralIs K VP SimpleV IterV (fn (z : Pt) => (W ((First z) -_F x) * q ((Second z) + (-(u)))) * (W ((First z) -_F y) * q ((Second z) + (-(w))))) (W2 (x -_F y) * q2 (u + (-(w))))) := (on_product_type em K complete I SI q q0 Cq qb qc cn un ux q2 pair F J SJ cc uf uq W W2 W0 Cw Wb Wc h (fn (z : Pt) => (W ((First z) -_F x) * q ((Second z) + (-(u)))) * (W ((First z) -_F y) * q ((Second z) + (-(w))))) (W2 (x -_F y) * q2 (u + (-(w)))) (parts_factored em K complete I SI q q0 Cq qb qc cn un ux q2 pair F J SJ cc uf uq W W2 W0 Cw Wb Wc h x y u w)) ;
+Schema parts_split (x y : (Vec F)) (u w : Scalar) : (IntegralIs K VP SimpleV IterV (fn (z : VP) => (W ((First z) -_F x) * q ((Second z) + (-(u)))) * (W ((First z) -_F y) * q ((Second z) + (-(w))))) (W2 (x -_F y) * q2 (u + (-(w))))) := (parts_on_product em K complete I SI q q0 Cq qb qc cn un ux q2 pair F J SJ cc uf uq W W2 W0 Cw Wb Wc h x y u w) ;
+Schema correlation_of_parts (P H : NumFun K VP)   (d5 : BumpIntegral K Product IterV) (d1 : (Forall (z x : VP) -> First (gadd (vecs Product) z (gneg (vecs Product) x)) =_F (First z) -_F (First x))) (d2 : (Forall (z x : VP) -> Second (gadd (vecs Product) z (gneg (vecs Product) x)) = (Second z) + (-(Second x)))) (d3 : (Forall (p : VP) -> P p = W (First p) * q (Second p))) (d4 : (Forall (p : VP) -> H p = W2 (First p) * q2 (Second p))) (d6 : (Forall (x y : (Vec F)) (u w : Scalar) -> (IntegralIs K VP SimpleV IterV (fn (z : VP) => (W ((First z) -_F x) * q ((Second z) + (-(u)))) * (W ((First z) -_F y) * q ((Second z) + (-(w))))) (W2 (x -_F y) * q2 (u + (-(w))))))) : HasCorrelation K Product IterV P H := (correlation_of_split em K complete I SI q q0 Cq qb qc cn un ux q2 pair F Product W W2 IterV d5 P H First Second d1 d2 d3 d4 d6) ;
+Schema pairs_correlation (P H : NumFun K VP) (d3 : (Forall (p : VP) -> P p = W (First p) * q (Second p))) (d4 : (Forall (p : VP) -> H p = W2 (First p) * q2 (Second p))) : HasCorrelation K Product IterV P H :=
+  (correlation_of_parts em K complete I SI q q0 Cq qb qc cn un ux q2 pair F J SJ cc uf uq W W2 W0 Cw Wb Wc h P H (product_integral_laws em K complete I SI q q0 Cq qb qc cn un ux q2 pair F J SJ cc uf uq W W2 W0 Cw Wb Wc h) (fn (z x : VP) => (first_part_minus em K complete I SI q q0 Cq qb qc cn un ux q2 pair F J SJ cc uf uq W W2 W0 Cw Wb Wc h z x)) (fn (z x : VP) => (second_part_minus em K complete I SI q q0 Cq qb qc cn un ux q2 pair F J SJ cc uf uq W W2 W0 Cw Wb Wc h z x)) d3 d4 (fn (x y : (Vec F)) (u w : Scalar) => (parts_split em K complete I SI q q0 Cq qb qc cn un ux q2 pair F J SJ cc uf uq W W2 W0 Cw Wb Wc h x y u w))) ;
+End ;
+let CorrelationAt n := (HasCorrelation K (normedPower K n) (powerIntegral K I n) (powerWeight K q n) (powerWeight K q2 n)) ;
+Schema weight_of_pair (r : NumFun K Scalar) (n : Nat) (p : (Vec (normedProduct K (normedPower K n) Line))) : (powerWeight K r (succ n)) p = (powerWeight K r n) (fst p) * r (snd p) := (refl ((powerWeight K r n) (fst p) * r (snd p))) ;
+Schema correlation_at_pairs (n : Nat) (h : (CorrelationAt n)) (C : Scalar) (b : (Forall (x : Vec (normedPower K n)) -> |(powerWeight K q n) x| <= C)) (P H : NumFun K (Vec (normedProduct K (normedPower K n) Line))) (d3 : (Forall (p : (Vec (normedProduct K (normedPower K n) Line))) -> P p = (powerWeight K q n) (fst p) * q (snd p))) (d4 : (Forall (p : (Vec (normedProduct K (normedPower K n) Line))) -> H p = (powerWeight K q2 n) (fst p) * q2 (snd p))) : HasCorrelation K (normedProduct K (normedPower K n) Line) (fn (f : NumFun K (Vec (normedProduct K (normedPower K n) Line))) => (iterated K (Vec (normedPower K n)) Scalar (powerIntegral K I n) I f)) P H :=
+  (pairs_correlation em K complete I SI q q0 Cq qb qc cn un ux q2 pair (normedPower K n) (powerIntegral K I n) (power_integral K I SI n) (cn (succ n)) (ux n) (ux (succ n)) (powerWeight K q n) (powerWeight K q2 n) (power_weight_nonneg K q q0 n) C b (power_weight_continuous K q qc n) h P H d3 d4) ;
+Schema correlation_on_succ (n : Nat) (P H : NumFun K (Vec (normedPower K (succ n)))) (a : HasCorrelation K (normedProduct K (normedPower K n) Line) (fn (f : NumFun K (Vec (normedProduct K (normedPower K n) Line))) => (iterated K (Vec (normedPower K n)) Scalar (powerIntegral K I n) I f)) P H) : HasCorrelation K (normedPower K (succ n)) (powerIntegral K I (succ n)) P H := a ;
+Schema next_correlation (n : Nat) (h : (CorrelationAt n)) (C : Scalar) (b : (Forall (x : Vec (normedPower K n)) -> |(powerWeight K q n) x| <= C)) : (CorrelationAt (succ n)) :=
+  (correlation_on_succ em K complete I SI q q0 Cq qb qc cn un ux q2 pair n (powerWeight K q (succ n)) (powerWeight K q2 (succ n)) (correlation_at_pairs em K complete I SI q q0 Cq qb qc cn un ux q2 pair n h C b (powerWeight K q (succ n)) (powerWeight K q2 (succ n)) (fn (p : (Vec (normedProduct K (normedPower K n) Line))) => (weight_of_pair em K complete I SI q q0 Cq qb qc cn un ux q2 pair q n p)) (fn (p : (Vec (normedProduct K (normedPower K n) Line))) => (weight_of_pair em K complete I SI q q0 Cq qb qc cn un ux q2 pair q2 n p)))) ;
+Schema power_correlation (n : Nat) : (CorrelationAt n) :=
+  (nat_rec (n. (CorrelationAt n))
+    (fn (x y : (Vec (normedPower K zero))) => (transport Scalar (r. (IntegralIs K (Vec (normedPower K zero)) (Simple zero) (powerIntegral K I zero) (fn (z : (Vec (normedPower K zero))) => 1 * 1) r)) (1 * 1) 1 (rone_left (ring K) 1)
+      (integral_is_simple em K complete (Vec (normedPower K zero)) (Simple zero) (powerIntegral K I zero) (power_integral K I SI zero) (fn (z : Vec (normedPower K zero)) => 1 * 1) (point_bump K (fn (z : Vec (normedPower K zero)) => 1 * 1)))))
+    (n. h. (exists_elim (C. b. (next_correlation em K complete I SI q q0 Cq qb qc cn un ux q2 pair n h C (snd b))) (power_weight_bounded K q Cq qb n))) n) ;
+End ;

@@ -1,0 +1,76 @@
+# texts/functional_analysis/unitary_core.obt
+# Cores of the generator of a unitary group: a dense subspace that is invariant under the group determines the generator.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Corollaries 2.80 and 2.81.
+#
+# How to read the names:
+#   restrictedGraph A D   the operator A on the domain D only
+#   closureGraph G, IsEssentiallySelfAdjoint G   see essential_selfadjoint.obt
+# Proved, for a strongly continuous unitary group U on a complex Hilbert space and a dense subspace D with U(t) D inside D for t >= 0:
+# - essentially_selfadjoint: if U has a slope at each x in D, then its generator restricted to D is essentially self-adjoint, and the closure is the generator (2.80);
+# - core_of_selfadjoint: if U is the group of the self-adjoint operator A and D is in the domain of A, then the closure of A on D is A (2.81).
+#
+# [WHY] The estimate is invariant_core.obt, which uses U(t) for t >= 0 only. So D need not be invariant under U(t) for t < 0, as the notes assume.
+use "stone_converse.obt";
+use "invariant_core.obt";
+use "essential_selfadjoint.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# Example: A x = x'' on the functions of L^2(R) with two derivatives in L^2, and D the smooth functions of compact support.
+abbrevTerm restrictedGraph (A : Relation E) (D(x : Vec) : prop) : Relation E := (fn (x z : Vec) => Both (D x) (A x z)) ;
+
+Section (n : Map (vectors E) R) (nq : NormOf E n) (i : Complex) (u : IsImaginaryNumber E i) (one : complex 1_R =_C rone (cf_ring (field_of E))) (U : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq U) ;
+let N := (normedFrom E n nq) ;
+Schema imaginary_forth (y : Vec) : conj i \Scaling (i \Scaling y) = y :=
+  (eq_trans Vec (conj i \Scaling (i \Scaling y)) ((conj i *_C i) \Scaling y) y (scale_product E (conj i) i y) (eq_trans Vec ((conj i *_C i) \Scaling y) (complex 1_R \Scaling y) y (eq_map Complex Vec (z. z \Scaling y) (conj i *_C i) (complex 1_R) (snd u)) (scale_one E y))) ;
+Section (A : Relation E) (to : (Forall (x y : Vec) (a : A x (i \Scaling y)) -> HasSlope0 Reals N U x y)) (back : (Forall (x y : Vec) (a : HasSlope0 Reals N U x y) -> A x (i \Scaling y))) ;
+Schema slope_from_value (x z : Vec) (a : A x z) : HasSlope0 Reals N U x (conj i \Scaling z) := (to x (conj i \Scaling z) (transport Vec (r. A x r) z (i \Scaling (conj i \Scaling z)) (eq_sym Vec (i \Scaling (conj i \Scaling z)) z (imaginary_back E i u z)) a)) ;
+Schema turned_near (e : Real) (y z : Vec) (h : IsNear Reals N e y (conj i \Scaling z)) : IsNear Reals N e (i \Scaling y) z :=
+  (transport Real (r. r <=_R e) (n (vsub E y (conj i \Scaling z))) (n (vsub E (i \Scaling y) z)) (eq_trans Real (n (vsub E y (conj i \Scaling z))) (n (i \Scaling vsub E y (conj i \Scaling z))) (n (vsub E (i \Scaling y) z)) (eq_sym Real (n (i \Scaling vsub E y (conj i \Scaling z))) (n (vsub E y (conj i \Scaling z))) (imaginary_keeps_norm E n nq U g i u one (vsub E y (conj i \Scaling z))))
+    (eq_map Vec Real (r. n r) (i \Scaling vsub E y (conj i \Scaling z)) (vsub E (i \Scaling y) z) (eq_trans Vec (i \Scaling vsub E y (conj i \Scaling z)) (vsub E (i \Scaling y) (i \Scaling (conj i \Scaling z))) (vsub E (i \Scaling y) z) (scale_difference_of_vectors E i y (conj i \Scaling z)) (eq_map Vec Vec (r. vsub E (i \Scaling y) r) (i \Scaling (conj i \Scaling z)) z (imaginary_back E i u z))))) h) ;
+Section (em : ExcludedMiddle) (sup : SupremumLaw Reals) (D(x : Vec) : prop) (d : IsInvariantDomain Reals N U (x. D x)) ;
+Schema near_restricted (x z x' y' : Vec) (e q : Real) (r : q *_R q =_R e) (p : D x') (s : HasSlope0 Reals N U x' y') (a : IsNear Reals N q x' x) (b : IsNear Reals N q y' (conj i \Scaling z)) : PairNear E (restrictedGraph E A (x. D x)) x z e :=
+  (exists_intro (x'. (Exists (z' : Vec) * Both (Both (D x') (A x' z')) (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e)))) x' (exists_intro (z'. Both (Both (D x') (A x' z')) (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e))) (i \Scaling y') (both (Both (D x') (A x' (i \Scaling y'))) (Both (dsq E x' x <=_R e) (dsq E (i \Scaling y') z <=_R e))
+    (both (D x') (A x' (i \Scaling y')) p (back x' y' s)) (both (dsq E x' x <=_R e) (dsq E (i \Scaling y') z <=_R e) (square_distance_near E n nq x' x q e r a) (square_distance_near E n nq (i \Scaling y') z q e r (turned_near E n nq i u one U g A to back q y' z b)))))) ;
+Schema restricted_reaches (x z : Vec) (a : A x z) : (closureGraph E (restrictedGraph E A (x. D x))) x z :=
+  (fn (e : Real) (p : pos E e) => (exists_elim (q. r. (exists_elim (x'. b. (exists_elim (y'. h. near_restricted E n nq i u one U g A to back em sup (x. D x) d x z x' y' e q (snd r) (fst h) (fst (snd h)) (fst (snd (snd h))) (snd (snd (snd h)))) b))
+    (((invariant_is_core Reals N U (fst (snd g)) (group_semigroup Reals N U (snd g)) (group_contraction Reals N U (snd g)) (x. D x) d em sup) x (conj i \Scaling z) (slope_from_value E n nq i u one U g A to back x z a)) q (fst r)))) (positive_root Reals sup e p))) ;
+Schema closure_of_restricted (c : GraphIsClosed E A) (x z : Vec) (h : (closureGraph E (restrictedGraph E A (x. D x))) x z) : A x z := (closure_inside E (restrictedGraph E A (x. D x)) A c (fn (x z : Vec) (a : (restrictedGraph E A (x. D x)) x z) => snd a) x z h) ;
+End ;
+End ;
+
+let B := (generatorGraph E n nq U g i u one) ;
+Schema imaginary_cancels (y y' : Vec) (e : i \Scaling y = i \Scaling y') : y' = y :=
+  (eq_trans Vec y' (conj i \Scaling (i \Scaling y')) y (eq_sym Vec (conj i \Scaling (i \Scaling y')) y' (imaginary_forth E n nq i u one U g y')) (eq_trans Vec (conj i \Scaling (i \Scaling y')) (conj i \Scaling (i \Scaling y)) y (eq_map Vec Vec (r. conj i \Scaling r) (i \Scaling y') (i \Scaling y) (eq_sym Vec (i \Scaling y) (i \Scaling y') e)) (imaginary_forth E n nq i u one U g y))) ;
+Schema generator_slope (x y : Vec) (a : B x (i \Scaling y)) : HasSlope0 Reals N U x y :=
+  (exists_elim (y'. h. transport Vec (r. HasSlope0 Reals N U x r) y' y (imaginary_cancels E n nq i u one U g y y' (snd h)) (fst h)) a) ;
+Section (em : ExcludedMiddle) (hs : HilbertSpace E) (cc : CountableChoice (Path Reals N)) (us : UniqueChoice Real Vec) (uv : UniqueChoice Vec Vec) (D(x : Vec) : prop) (d : IsInvariantDomain Reals N U (x. D x)) ;
+Schema generator_is_selfadjoint : SelfAdjointGraph E B := (stone_generator_selfadjoint em E hs n nq cc us uv U g i u one) ;
+# Corollary 2.80: the closure of the generator on D is the generator ...
+Schema closure_is_generator (x z : Vec) : Both (Forall (a : (closureGraph E (restrictedGraph E B (x. D x))) x z) -> B x z) (Forall (a : B x z) -> (closureGraph E (restrictedGraph E B (x. D x))) x z) :=
+  (both (Forall (a : (closureGraph E (restrictedGraph E B (x. D x))) x z) -> B x z) (Forall (a : B x z) -> (closureGraph E (restrictedGraph E B (x. D x))) x z)
+    (fn (a : (closureGraph E (restrictedGraph E B (x. D x))) x z) => closure_of_restricted E n nq i u one U g B (fn (x y : Vec) (a : B x (i \Scaling y)) => generator_slope E n nq i u one U g x y a) (fn (x y : Vec) (a : HasSlope0 Reals N U x y) => generator_pair E n nq U g i u one x y a) em (fst hs) (x. D x) d (selfadjoint_graph_closed E B (generator_is_selfadjoint E n nq i u one U g em hs cc us uv (x. D x) d)) x z a)
+    (fn (a : B x z) => restricted_reaches E n nq i u one U g B (fn (x y : Vec) (a : B x (i \Scaling y)) => generator_slope E n nq i u one U g x y a) (fn (x y : Vec) (a : HasSlope0 Reals N U x y) => generator_pair E n nq U g i u one x y a) em (fst hs) (x. D x) d x z a)) ;
+# ... so the generator on D is essentially self-adjoint.
+Schema essentially_selfadjoint : IsEssentiallySelfAdjoint E (restrictedGraph E B (x. D x)) :=
+  (selfadjoint_same E (closureGraph E (restrictedGraph E B (x. D x))) B (fn (x z : Vec) => fst (closure_is_generator E n nq i u one U g em hs cc us uv (x. D x) d x z)) (fn (x z : Vec) => snd (closure_is_generator E n nq i u one U g em hs cc us uv (x. D x) d x z)) (generator_is_selfadjoint E n nq i u one U g em hs cc us uv (x. D x) d)) ;
+End ;
+End ;
+
+Section (n : Map (vectors E) R) (nq : NormOf E n) (i : Complex) (u : IsImaginaryNumber E i) (one : complex 1_R =_C rone (cf_ring (field_of E))) (A : Relation E) (s : SelfAdjointGraph E A) (U : (Pi (t : Real) -> Operator E)) (g : IsGroupOf E one A s i u n nq U) (em : ExcludedMiddle) (sup : SupremumLaw Reals) (D(x : Vec) : prop) ;
+let N := (normedFrom E n nq) ;
+Section (sums : (Forall (x y : Vec) (a : D x) (b : D y) -> D (x + y))) (multiples : (Forall (c : Real) (x : Vec) (a : D x) -> D (complex c \Scaling x))) (inside : (Forall (x : Vec) (a : D x) -> (DomainOf E A) x)) (moved : (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : D x) -> D ((U t) x))) (dense : MeetsEachBall Reals N (fn (x : Vec) => D x)) ;
+Schema domain_is_invariant : IsInvariantDomain Reals N U (x. D x) :=
+  (both (Both (Forall (x y : Vec) (a : D x) (b : D y) -> D (x + y)) (Forall (c : Real) (x : Vec) (a : D x) -> D (complex c \Scaling x))) (Both (Forall (x : Vec) (a : D x) -> (Exists (y : Vec) * HasSlope0 Reals N U x y)) (Both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : D x) -> D ((U t) x)) (MeetsEachBall Reals N (fn (x : Vec) => D x))))
+    (both (Forall (x y : Vec) (a : D x) (b : D y) -> D (x + y)) (Forall (c : Real) (x : Vec) (a : D x) -> D (complex c \Scaling x)) sums multiples)
+    (both (Forall (x : Vec) (a : D x) -> (Exists (y : Vec) * HasSlope0 Reals N U x y)) (Both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : D x) -> D ((U t) x)) (MeetsEachBall Reals N (fn (x : Vec) => D x)))
+      (fn (x : Vec) (a : D x) => (exists_elim (z. b. (exists_intro (y. HasSlope0 Reals N U x y) (conj i \Scaling z) (slope_from_value E n nq i u one U (fst g) A (fst (snd g)) (snd (snd g)) x z b))) (inside x a)))
+      (both (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) (a : D x) -> D ((U t) x)) (MeetsEachBall Reals N (fn (x : Vec) => D x)) moved dense))) ;
+# Corollary 2.81: the closure of A on D is A, so D is a core for A.
+Schema core_of_selfadjoint (x z : Vec) : Both (Forall (a : (closureGraph E (restrictedGraph E A (x. D x))) x z) -> A x z) (Forall (a : A x z) -> (closureGraph E (restrictedGraph E A (x. D x))) x z) :=
+  (both (Forall (a : (closureGraph E (restrictedGraph E A (x. D x))) x z) -> A x z) (Forall (a : A x z) -> (closureGraph E (restrictedGraph E A (x. D x))) x z)
+    (fn (a : (closureGraph E (restrictedGraph E A (x. D x))) x z) => closure_of_restricted E n nq i u one U (fst g) A (fst (snd g)) (snd (snd g)) em sup (x. D x) (domain_is_invariant E n nq i u one A s U g em sup (x. D x) sums multiples inside moved dense) (selfadjoint_graph_closed E A s) x z a)
+    (fn (a : A x z) => restricted_reaches E n nq i u one U (fst g) A (fst (snd g)) (snd (snd g)) em sup (x. D x) (domain_is_invariant E n nq i u one A s U g em sup (x. D x) sums multiples inside moved dense) x z a)) ;
+End ;
+End ;
+End ;

@@ -1,0 +1,113 @@
+# texts/schroedinger/laplace_schroedinger.obt
+# The Schroedinger operator H = -Laplacian + V on L^2(K^r) for a bounded measurable real function V, from chapters 3 to 5 of the author's thesis on Schroedinger
+# operators (#19): the theorems of schroedinger_semigroup.obt, l2_covariance.obt and l2_orbit_spectrum.obt for A = minus the Laplacian.
+#
+#   laplace_schroedinger_exists    e^(-tH) exists
+#   laplace_duhamel                e^(tL) f - e^(-tH) f is the integral of e^((t - s)L) V e^(-sH) f over 0 <= s <= t, where L is the Laplacian
+#   laplace_dyson_series           the Dyson series converges to e^(-tH) in the operator norm, uniformly for 0 <= t <= b
+#   laplace_lie_trotter            (e^(hL) e^(-hV))^n f -> e^(-tH) f for h = t/n, uniformly for 0 <= t <= b
+#   laplace_covariant              e^(-tH') U = U e^(-tH), where U is the translation by c and H' has the potential V(. + c)
+#   laplace_orbit_spectrum         if V(. + c_k) -> V' outside of a null set, the spectrum of e^(-r(-L + V')) is contained in that of e^(-r(-L + V))
+#   laplace_operator_orbit_spectrum   and the spectrum of -L + V' in that of -L + V
+#
+# P is the semigroup e^(tL) (IsLaplaceSemigroup in laplacian_translations.obt, where laplace_semigroup_exists gives it). W is the multiplication by V.
+# Premises: as in the files above. NOT proved here: that the smooth functions determine L, and that e^(-tH) has a kernel.
+use "laplacian_translations.obt";
+use "schroedinger_semigroup.obt";
+use "l2_covariance.obt";
+use "l2_orbit_spectrum.obt";
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# If (x, z) is in the graph A, then so is (U x, U z).
+# Example: A the graph of a linear operator L, and U = L.
+# Counterexample: on K^2, A the graph of (x, y) -> (x, 0) and U (x, y) = (y, x).
+abbrevFm KeepsGraph (A : Relation E) (U : Operator E) := (Forall (x z : Vec) (g : A x z) -> A (U x) (U z)) ;
+Schema graph_moved (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (T : (Pi (t : Real) -> Operator E)) (U : Operator E) (k : (Forall (x z : Vec) (g : HasSlope0 Reals (normedFrom E n nq) T x z) -> HasSlope0 Reals (normedFrom E n nq) T (U x) (U z))) : KeepsGraph E (slopeGraph E n nq T) U := k ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (J : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z))))) (v : (GivesLineValues (cf_reals Z) J)) (r : Nat) ;
+let K := (cf_reals Z) ;
+open power_signs K J r ;
+open l2_signs Z Points Simple Power rpart ipart ;
+let x +_P c := (gadd (vecs (normedPower K r)) x c) ;
+let -_P c := (gneg (vecs (normedPower K r)) c) ;
+Section (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (q : (SpaceLaws Z G m B Q)) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+    (P : (Pi (t : Real) -> (Map G G))) (hP : (IsLaplaceSemigroup Z rpart ipart r Power G m B Q R q n nq P)) ;
+Schema laplace_all_moved : (KeepsTranslations Z rpart ipart r Power G m B Q R q n nq P) := (snd (snd hP)) ;
+Schema laplace_moved (c : Points) (U : (Map G G)) (jU : (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P c))) U)) (x z : (el G)) (g : (HasSlope0 (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) P x z)) : (HasSlope0 (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) P (U x) (U z)) := ((laplace_all_moved em Z complete rpart ipart join p J v r G m B Q R q n nq P hP) c U jU x z g) ;
+Schema laplace_graph_moved (c : Points) (U : (Map G G)) (jU : (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P c))) U)) : (KeepsGraph (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) U) :=
+  (graph_moved (mkInnerProductSpace Z G m B Q q) n nq P U (fn (x z : (el G)) (g : (HasSlope0 (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) P x z)) => (laplace_moved em Z complete rpart ipart join p J v r G m B Q R q n nq P hP c U jU x z g))) ;
+End ;
+Section (V : (NumFun K Points)) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice Points Real)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (b : (BoundedOutside K Points V M T))
+    (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+    (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (mulReal Z Points V) W))
+    (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (up : (UniqueChoice (Sigma (t : Real) * (el G)) (el G)))
+    (P : (Pi (t : Real) -> (Map G G))) (hP : (IsLaplaceSemigroup Z rpart ipart r Power G m B Q R q n nq P)) (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : Real) -> Real)) (i : (IsDecay K M d)) ;
+Schema laplace_generates : (IsSymmetricSemigroup (mkInnerProductSpace Z G m B Q q) n nq (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) P) := (fst (fst hP)) ;
+Schema laplace_selfadjoint : (SelfAdjointGraph (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P)) := (fst (snd (fst hP))) ;
+Schema laplace_positive : (PositiveGraph (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P)) := (fst (snd (snd (fst hP)))) ;
+Schema laplace_dense : (DenseDomain (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P)) := (snd (snd (snd (fst hP)))) ;
+Schema laplace_potential_symmetric : (SymmetricOperator (mkInnerProductSpace Z G m B Q q) W) := (multiplier_operator_symmetric em Z complete Points Simple Power (power_simple_integral em Z complete rpart ipart join p J v r) rpart ipart join p V T null cc un uc (bump_products K (normedPower K r)) mV M b (power_l2_laws em Z complete rpart ipart join p J v r cc un uc) G m B Q R s q W jW) ;
+Schema laplace_potential_bounded : (BoundedBy K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) W M) :=
+  (norm_bound_of_squares (mkInnerProductSpace Z G m B Q q) n nq W M M0 (snd (multiplier_operator_bounded em Z complete Points Simple Power (power_simple_integral em Z complete rpart ipart join p J v r) rpart ipart join p V T null cc un uc (bump_products K (normedPower K r)) mV M b (power_l2_laws em Z complete rpart ipart join p J v r cc un uc) G m B Q R s q W jW))) ;
+# e^(-tH) exists; its norm is at most e^(Mt)
+Schema laplace_schroedinger_exists : (Exists (S : (Pi (t : Real) -> (Map G G))) * (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) d S)) :=
+  (perturbed_semigroup_exists em (mkInnerProductSpace Z G m B Q q) h n nq up (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (laplace_selfadjoint em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_dense em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_positive em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) W (laplace_potential_symmetric em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) M M0 (laplace_potential_bounded em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) d i) ;
+Section (S : (Pi (t : Real) -> (Map G G))) (gS : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) d S)) ;
+Section (a : Real) (a0 : (Positive K a)) ;
+Schema laplace_lie_trotter (e : (Pi (t : Real) -> (Map G G))) (ge : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (GraphOf (mkInnerProductSpace Z G m B Q q) W) d e)) (x : (el G)) : (ProductFormula K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (splitStep K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) P e) S a x) :=
+  (schroedinger_lie_trotter em (mkInnerProductSpace Z G m B Q q) h n nq up (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (laplace_selfadjoint em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_dense em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_positive em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) W (laplace_potential_symmetric em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) M M0 (laplace_potential_bounded em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) d i P S (laplace_generates em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) gS a a0 e ge x) ;
+Section (cq : (CountableChoice (Path K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq)))) (uv : (UniqueChoice Real (el G))) ;
+Schema laplace_duhamel (t : Real) (t0 : (fle K (rzero (ring K)) t)) (ta : (fle K t a)) (x : (el G)) : (IsCurveIntegral K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (duhamelCurve K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) P W S t x) (rzero (ring K)) t (vsub (mkInnerProductSpace Z G m B Q q) ((P t) x) ((S t) x))) :=
+  (schroedinger_duhamel em (mkInnerProductSpace Z G m B Q q) h n nq up (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (laplace_selfadjoint em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_dense em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_positive em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) W (laplace_potential_symmetric em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) M M0 (laplace_potential_bounded em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) d i P S (laplace_generates em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) gS a a0 cq uv t t0 ta x) ;
+Schema laplace_dyson_terms (uj : (UniqueChoice (Path K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq)) (el G))) : (Exists (D : (Pi (k : Nat) -> (Pi (t : Real) -> (Map G G)))) * (IsDysonSequence K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) P W a D)) :=
+  (schroedinger_dyson_terms em (mkInnerProductSpace Z G m B Q q) h n nq up (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (laplace_selfadjoint em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_dense em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_positive em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) W (laplace_potential_symmetric em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) M M0 (laplace_potential_bounded em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) d i P S (laplace_generates em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) gS a a0 cq uv uj) ;
+Schema laplace_dyson_series (D : (Pi (k : Nat) -> (Pi (t : Real) -> (Map G G)))) (k : (IsDysonSequence K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) P W a D)) (e : Real) (e0 : (Positive K e))
+    : (Eventually (k. (Forall (t : Real) (t0 : (fle K (rzero (ring K)) t)) (ta : (fle K t a)) (x : (el G)) -> (fle K (n (vsub (mkInnerProductSpace Z G m B Q q) ((S t) x) (sumOfTerms K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) D k t x))) (rmul (ring K) e (n x)))))) :=
+  (schroedinger_dyson_series em (mkInnerProductSpace Z G m B Q q) h n nq up (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (laplace_selfadjoint em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_dense em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_positive em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) W (laplace_potential_symmetric em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) M M0 (laplace_potential_bounded em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) d i P S (laplace_generates em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) gS a a0 cq uv D k e e0) ;
+End ;
+End ;
+# e^(-tH') U = U e^(-tH) for the translation U by c, where H' has the potential V(. + c)
+Schema laplace_covariant (c : Points) (W' : (Map G G)) (jW' : (MapsVectors Fun InL2 G R (mulReal Z Points (fn (x : Points) => (V (x +_P c)))) W'))
+    (U : (Map G G)) (jU : (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P c))) U)) (U' : (Map G G)) (jU' : (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P (-_P c)))) U'))
+    (S' : (Pi (t : Real) -> (Map G G))) (gS' : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W') d S')) (t : Real) (t0 : (fle K (rzero (ring K)) t)) (x : (el G)) : (Id (el G) ((S' t) (U x)) (U ((S t) x))) :=
+  (translation_covariant em Z complete rpart ipart join p J v r V T null cc un uc mV M b c G m B Q R s q W jW W' jW' U jU U' jU' h n nq up (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (laplace_selfadjoint em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_dense em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) (laplace_positive em Z complete rpart ipart join p J v r V T null cc un uc mV M b G m B Q R s q W jW h n nq up P hP M0 d i) M0 d i S S' gS gS'
+    (laplace_graph_moved em Z complete rpart ipart join p J v r G m B Q R q n nq P hP c U jU) t t0 x) ;
+End ;
+End ;
+
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice Points Real))
+    (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R))
+    (V : (NumFun K Points)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (b : (Forall (x : Points) -> (fle K (fabs K (V x)) M)))
+    (c : (Pi (k : Nat) -> Points)) (V' : (NumFun K Points)) (t : (Forall (x : Points) (o : (Not (T x))) -> (TendsTo K (fn (k : Nat) => (V (x +_P (c k)))) (V' x))))
+    (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (mulReal Z Points V) W)) (W' : (Map G G)) (jW' : (MapsVectors Fun InL2 G R (mulReal Z Points V') W'))
+    (U : (Pi (k : Nat) -> (Map G G))) (jU : (Forall (k : Nat) -> (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P (c k)))) (U k))))
+    (U' : (Pi (k : Nat) -> (Map G G))) (jU' : (Forall (k : Nat) -> (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P (-_P (c k))))) (U' k))))
+    (q : (SpaceLaws Z G m B Q)) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (up : (UniqueChoice (Sigma (t : Real) * (el G)) (el G)))
+    (P : (Pi (t : Real) -> (Map G G))) (hP : (IsLaplaceSemigroup Z rpart ipart r Power G m B Q R q n nq P))
+    (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : Real) -> Real)) (i : (IsDecay K M d)) (S S' : (Pi (t : Real) -> (Map G G)))
+    (gS : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) d S))
+    (gS' : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W') d S'))
+    (cp : (CountableChoice (Path K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq)))) (uv : (UniqueChoice Real (el G))) (ux : (UniqueChoice (el G) (el G)))
+    (t1 : Real) (r0 : (fle K (rzero (ring K)) t1)) ;
+# V(. + c_k) -> V' outside of a null set: the spectrum of e^(-t(-L + V')) is contained in that of e^(-t(-L + V))
+Schema laplace_orbit_spectrum (z : Number) (j : (InSpectrumOf (mkInnerProductSpace Z G m B Q q) (S' t1) z)) : (InSpectrumOf (mkInnerProductSpace Z G m B Q q) (S t1) z) :=
+  (translation_orbit_spectrum em Z complete rpart ipart join p J v r cc un uc G m B Q R s V mV M T null b c V' t W jW W' jW' U jU U' jU' q n nq h up (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (fst (snd (fst hP))) (snd (snd (snd (fst hP)))) (fst (snd (snd (fst hP)))) M0 d i S S' gS gS'
+    (fn (k : Nat) => (laplace_graph_moved em Z complete rpart ipart join p J v r G m B Q R q n nq P hP (c k) (U k) (jU k))) cp uv ux t1 r0 z j) ;
+End ;
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice Points Real))
+    (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R))
+    (V : (NumFun K Points)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (b : (Forall (x : Points) -> (fle K (fabs K (V x)) M)))
+    (c : (Pi (k : Nat) -> Points)) (V' : (NumFun K Points)) (t : (Forall (x : Points) (o : (Not (T x))) -> (TendsTo K (fn (k : Nat) => (V (x +_P (c k)))) (V' x))))
+    (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (mulReal Z Points V) W)) (W' : (Map G G)) (jW' : (MapsVectors Fun InL2 G R (mulReal Z Points V') W'))
+    (U : (Pi (k : Nat) -> (Map G G))) (jU : (Forall (k : Nat) -> (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P (c k)))) (U k))))
+    (U' : (Pi (k : Nat) -> (Map G G))) (jU' : (Forall (k : Nat) -> (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P (-_P (c k))))) (U' k))))
+    (q : (SpaceLaws Z G m B Q)) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (ux : (UniqueChoice (el G) (el G)))
+    (P : (Pi (t : Real) -> (Map G G))) (hP : (IsLaplaceSemigroup Z rpart ipart r Power G m B Q R q n nq P)) ;
+# So the spectrum of -L + V' is contained in that of -L + V.
+Schema laplace_operator_orbit_spectrum (z : Number) (j : (InGraphSpectrum (mkInnerProductSpace Z G m B Q q) (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W') z)) : (InGraphSpectrum (mkInnerProductSpace Z G m B Q q) (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) z) :=
+  (translation_operator_orbit_spectrum em Z complete rpart ipart join p J v r cc un uc G m B Q R s V mV M T null b c V' t W jW W' jW' U jU U' jU' q n nq h ux (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) (fst (snd (fst hP)))
+    (fn (k : Nat) => (laplace_graph_moved em Z complete rpart ipart join p J v r G m B Q R q n nq P hP (c k) (U k) (jU k))) z j) ;
+End ;
+End ;

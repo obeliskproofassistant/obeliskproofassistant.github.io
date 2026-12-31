@@ -48,26 +48,11 @@ Schema freciprocal_small (d : Scalar) (p : Positive K d) (N : Nat) (h : inv d < 
     (freciprocal K (nadd N k) * d * fnat K (succ (nadd N k)))
     d
     (calc freciprocal K (nadd N k) * d * inv d
-      = freciprocal K (nadd N k) * (inv d * d)
-          by (calc freciprocal K (nadd N k) * d * inv d
-            = d * (freciprocal K (nadd N k) * inv d)
-                by (calc freciprocal K (nadd N k) * d * inv d
-                  = d * freciprocal K (nadd N k) * inv d    by rmul_comm Ring (freciprocal K (nadd N k)) d
-                  = d * (freciprocal K (nadd N k) * inv d)  by rmul_assoc Ring d (freciprocal K (nadd N k)) (inv d))
-            = freciprocal K (nadd N k) * (inv d * d)
-                by sym (calc freciprocal K (nadd N k) * (inv d * d)
-                  = freciprocal K (nadd N k) * (d * inv d)  by rmul_comm Ring (inv d) d
-                  = d * (freciprocal K (nadd N k) * inv d)
-                      by ring_mul_left_comm Ring (freciprocal K (nadd N k)) d (inv d)))
+      = freciprocal K (nadd N k) * (inv d * d)  by algebra
       = freciprocal K (nadd N k) * 1            by finv_left K d (fpos_ne_zero K d p)
       = freciprocal K (nadd N k)                by ring_one_right Ring (freciprocal K (nadd N k)))
     (calc freciprocal K (nadd N k) * d * fnat K (succ (nadd N k))
-      = d * (freciprocal K (nadd N k) * fnat K (succ (nadd N k)))
-          by (calc freciprocal K (nadd N k) * d * fnat K (succ (nadd N k))
-            = d * freciprocal K (nadd N k) * fnat K (succ (nadd N k))
-                by rmul_comm Ring (freciprocal K (nadd N k)) d
-            = d * (freciprocal K (nadd N k) * fnat K (succ (nadd N k)))
-                by rmul_assoc Ring d (freciprocal K (nadd N k)) (fnat K (succ (nadd N k))))
+      = d * (freciprocal K (nadd N k) * fnat K (succ (nadd N k)))  by algebra
       = d * 1
           by (finv_left K (fnat K (succ (nadd N k)))
             (fpos_ne_zero K (fnat K (succ (nadd N k))) (fnat_succ_pos K (nadd N k))))
@@ -169,44 +154,42 @@ abbrevTerm TailValues (u : Sequence E) : SubsetFamily E :=
   (fn (e : Real) (x : Vec) => (Exists (N : Nat) * ValueAt E u e x N)) ;
 
 # any two values for e/4 have a squared distance <= e: go through u (N + M)
-Schema tail_values_near (u : Sequence E) (x y : Vec) (e : Real) (h : ((TailValues E u) (quarter E e)) x)
-    (k : ((TailValues E u) (quarter E e)) y) : dsq E x y <=_R e :=
+Schema tail_values_near (u : Sequence E) (x y : Vec) (e : Real) (h : ((TailValues E u) (quarterReal E e)) x)
+    (k : ((TailValues E u) (quarterReal E e)) y) : dsq E x y <=_R e :=
   (exists_elim
     (N. a. (exists_elim
         (M. b. (transport Vec (z. dsq E z y <=_R e) (u N) x (eq_sym Vec x (u N) (fst a))
             (transport Vec (z. dsq E (u N) z <=_R e) (u M) y (eq_sym Vec y (u M) (fst b))
               (dsq_near_trans E (u N) (u (nadd N M)) (u M) e (((snd a) zero) M)
-                (transport Nat (n. dsq E (u n) (u M) <=_R quarter E e) (nadd M N) (nadd N M) (nadd_comm M N)
+                (transport Nat (n. dsq E (u n) (u M) <=_R quarterReal E e) (nadd M N) (nadd N M) (nadd_comm M N)
                   (((snd b) N) zero))))))
         k))
     h) ;
 
 Schema tail_values_cauchy (u : Sequence E) (c : IsCauchy E u) : CauchyFamily E (TailValues E u) :=
-  (both (Inhabited E (TailValues E u))
-    (Both (Nested E (TailValues E u)) (SmallMembers E (TailValues E u)))
-    (fn (e : Real) (p : pos E e) =>
+  proof show (Both (Inhabited E (TailValues E u)) (Both (Nested E (TailValues E u)) (SmallMembers E (TailValues E u))))
+ by (fn (e : Real) (p : pos E e) =>
       (exists_elim
         (N. a. (exists_intro (x. ((TailValues E u) e) x) (u N)
             (exists_intro (n. ValueAt E u e (u N) n) N
               (both (u N = u N) (TailSmall E u e N) (refl (u N)) a))))
         ((c e) p)))
-    (both (Nested E (TailValues E u)) (SmallMembers E (TailValues E u))
-      (fn (d e : Real) (h : d <=_R e) (x : Vec) (a : ((TailValues E u) d) x) =>
+ and (fn (d e : Real) (h : d <=_R e) (x : Vec) (a : ((TailValues E u) d) x) =>
         (exists_elim
           (N. b. (exists_intro (n. ValueAt E u e x n) N
               (both (x = u N) (TailSmall E u e N) (fst b)
                 (fn (k l : Nat) =>
                   fle_trans Reals (dsq E (u (nadd N k)) (u (nadd N l))) d e (((snd b) k) l) h))))
           a))
-      (fn (e : Real) (p : pos E e) =>
+ and (fn (e : Real) (p : pos E e) =>
         (exists_intro
           (d. Both (pos E d) (SmallSet E ((TailValues E u) d) e))
-          (quarter E e)
-          (both (pos E (quarter E e))
-            (SmallSet E ((TailValues E u) (quarter E e)) e)
+          (quarterReal E e)
+          (both (pos E (quarterReal E e))
+            (SmallSet E ((TailValues E u) (quarterReal E e)) e)
             (fquarter_pos Reals e p)
-            (fn (x y : Vec) (a : ((TailValues E u) (quarter E e)) x) (b : ((TailValues E u) (quarter E e)) y) =>
-              tail_values_near E u x y e a b)))))) ;
+            (fn (x y : Vec) (a : ((TailValues E u) (quarterReal E e)) x) (b : ((TailValues E u) (quarterReal E e)) y) =>
+              tail_values_near E u x y e a b)))) qed ;
 
 # In a complete space every Cauchy sequence has a limit.
 Schema complete_for_sequences (h : NestedComplete E) : SequentiallyComplete E :=
@@ -219,9 +202,9 @@ Schema complete_for_sequences (h : NestedComplete E) : SequentiallyComplete E :=
                   (N. b. (exists_intro (N. TailNear E u x e N) N
                       (fn (k : Nat) =>
                         (dsq_near_trans E (u (nadd N k)) (u N) x e (((snd b) k) zero)
-                          (transport Vec (z. dsq E z x <=_R quarter E e) y (u N) (fst b) (snd a))))))
+                          (transport Vec (z. dsq E z x <=_R quarterReal E e) y (u N) (fst b) (snd a))))))
                   (fst a)))
-              ((((m (quarter E e)) (fquarter_pos Reals e p)) (quarter E e)) (fquarter_pos Reals e p))))))
+              ((((m (quarterReal E e)) (fquarter_pos Reals e p)) (quarterReal E e)) (fquarter_pos Reals e p))))))
       ((h (TailValues E u)) (tail_values_cauchy E u c)))) ;
 
 # ---- limits of sequences give nested sets, with countable choice ----

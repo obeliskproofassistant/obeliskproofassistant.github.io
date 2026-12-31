@@ -1,0 +1,189 @@
+# texts/functional_analysis/countable_seminorms.obt
+# The topology of countably many seminorms p 0, p 1, ... on a vector space V is given by a distance, for real scalars.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 3.28, (iii) => (i), and Proposition 3.29.
+#
+# How to read the names (V, m, p as in seminorm_family.obt):
+#   IsNullWeights w       the numbers w 0, w 1, ... are positive, at most 1, and go to 0, such as w n = 1/(n + 1)
+#   IsCutValue x t        t <= p n x and t <= w n for some n
+#   IsCutSize g           g x is the supremum of these t, so the supremum over n of the smaller one of p n x and w n
+#   cutDistance g         the distance g (x - y)
+#
+# [WHY] The notes take the distance with the sum over n of 2^(-n) p n (x - y) / (1 + p n (x - y)). The supremum gives the same open sets and the same Cauchy
+# nets, and needs no series.
+# Proved:
+# - cut_is_metric: cutDistance g is a distance (IsMetric in baire.obt), and cut_distance_definite: it is 0 only for x = y if the family separates points;
+# - metric_from_family, family_from_metric: the open sets of the distance are those of the seminorms;
+# - cut_cauchy, cauchy_from_cut: both have the same Cauchy nets;
+# - cut_size_exists: there is such a g (premises: excluded middle, the supremum law and unique choice).
+use "nets.obt";
+use "minkowski.obt";
+use "baire.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+# The numbers w n are positive, at most 1, and go to 0.
+# Example: w n = 1/(n + 1).
+# Counterexample: w n = 1, which does not go to 0.
+abbrevFm IsNullWeights (w : (Pi (n : Nat) -> Scalar)) := (Both (Forall (n : Nat) -> Both (0 < w n) (w n <= 1)) (Forall (d : Scalar) (d0 : 0 < d) -> (Exists (N : Nat) * (Forall (k : Nat) -> w (nadd N k) <= d)))) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (p : (Pi (n : Nat) -> SizeOn K V m)) (f : IsSeminormFamily K V m Nat p) (w : (Pi (n : Nat) -> rel (ring K))) (wt : IsNullWeights K w) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+# t is at most p n x and at most w n, for the same n.
+# Example: V = R, p n x = n |x| and w n = 1/(n + 1): for x = 1 the number t = 1/2, with n = 1.
+# Counterexample: the same with t = 2.
+abbrevFm IsCutValue (x : el V) (t : Scalar) := (Exists (n : Nat) * Both (t <= (p n) x) (t <= w n)) ;
+# g x is the supremum over n of the smaller one of p n x and w n.
+# Example: V = R, p n x = |x| and w n = 1/(n + 1): g x is the smaller one of |x| and 1.
+# Counterexample: the same with g x = |x|, for x = 2.
+abbrevFm IsCutSize (g : SizeOn K V m) := (Forall (x : el V) -> IsSupremum K (t. IsCutValue K V m vl p f w wt x t) (g x)) ;
+# The number g (x - y), read as the distance of x and y.
+# Example: g x = |x| on R: |x - y|.
+abbrevTerm cutDistance (g : SizeOn K V m) : (Pi (x y : el V) -> Scalar) := (fn (x y : el V) => g (x -_V y)) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (p : (Pi (n : Nat) -> SizeOn K V m)) (f : IsSeminormFamily K V m Nat p) (w : (Pi (n : Nat) -> rel (ring K))) (wt : IsNullWeights K w) (g : SizeOn K V m) (cs : IsCutSize K V m vl p f w wt g) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+Schema cut_value_below (x : el V) (n : Nat) (t : Scalar) (h : t <= (p n) x) (k : t <= w n) : t <= g x :=
+  (((fst (cs x)) t) (exists_intro (n. Both (t <= (p n) x) (t <= w n)) n (both (t <= (p n) x) (t <= w n) h k))) ;
+Schema cut_nonneg (x : el V) : 0 <= g x := (cut_value_below K V m vl p f w wt g cs x zero 0 (seminorm_nonneg K V m vl (p zero) (f zero) x) (fst (fst ((fst wt) zero)))) ;
+# g x < e and e <= w n give p n x < e
+Schema member_below_cut (x : el V) (n : Nat) (e : Scalar) (h : g x < e) (k : e <= w n) : (p n) x < e :=
+  (or_elim (e <= (p n) x) ((p n) x < e) ((p n) x < e) (l. (false_elim ((p n) x < e) (flt_not_le K (g x) e h (cut_value_below K V m vl p f w wt g cs x n e l k)))) (l. l) (fle_or_lt K e ((p n) x))) ;
+Schema cut_below (x : el V) (b : Scalar) (h : (Forall (n : Nat) -> Or ((p n) x <= b) (w n <= b))) : g x <= b :=
+  (((snd (cs x)) b) (fn (t : Scalar) (i : IsCutValue K V m vl p f w wt x t) => (exists_elim (n. j. (or_elim ((p n) x <= b) (w n <= b) (t <= b)
+    (l. fle_trans K t ((p n) x) b (fst j) l) (l. fle_trans K t (w n) b (snd j) l) (h n))) i))) ;
+# the member n of the family is at most g, or g is at least w n
+Schema member_or_weight (x : el V) (n : Nat) : Or ((p n) x <= g x) (w n <= g x) :=
+  (or_elim ((p n) x <= w n) (w n <= (p n) x) (Or ((p n) x <= g x) (w n <= g x))
+    (l. or_left ((p n) x <= g x) (w n <= g x) (cut_value_below K V m vl p f w wt g cs x n ((p n) x) (fle_refl K ((p n) x)) l))
+    (l. or_right ((p n) x <= g x) (w n <= g x) (cut_value_below K V m vl p f w wt g cs x n (w n) l (fle_refl K (w n)))) (fle_total K ((p n) x) (w n))) ;
+Schema more_left (a b c : Scalar) (c0 : 0 <= c) (h : a <= b) : a <= b + c := (fle_trans K a b (b + c) h (fle_add_nonneg K b c c0)) ;
+Schema more_right (a b c : Scalar) (c0 : 0 <= c) (h : a <= b) : a <= c + b := (fle_eq K a a (b + c) (c + b) (refl a) (calc b + c = c + b by algebra) (more_left K V m vl p f w wt g cs a b c c0 h)) ;
+Schema cut_sum (x y : el V) : g (x +_V y) <= g x + g y :=
+  (cut_below K V m vl p f w wt g cs (x +_V y) (g x + g y) (fn (n : Nat) => (or_elim ((p n) x <= g x) (w n <= g x) (Or ((p n) (x +_V y) <= g x + g y) (w n <= g x + g y))
+    (l. (or_elim ((p n) y <= g y) (w n <= g y) (Or ((p n) (x +_V y) <= g x + g y) (w n <= g x + g y))
+      (l'. or_left ((p n) (x +_V y) <= g x + g y) (w n <= g x + g y) (fle_trans K ((p n) (x +_V y)) ((p n) x + (p n) y) (g x + g y) (((fst (f n)) x) y) (fle_add_both K ((p n) x) (g x) ((p n) y) (g y) l l')))
+      (l'. or_right ((p n) (x +_V y) <= g x + g y) (w n <= g x + g y) (more_right K V m vl p f w wt g cs (w n) (g y) (g x) (cut_nonneg K V m vl p f w wt g cs x) l')) (member_or_weight K V m vl p f w wt g cs y n)))
+    (l. or_right ((p n) (x +_V y) <= g x + g y) (w n <= g x + g y) (more_left K V m vl p f w wt g cs (w n) (g x) (g y) (cut_nonneg K V m vl p f w wt g cs y) l)) (member_or_weight K V m vl p f w wt g cs x n)))) ;
+Schema cut_zero : g 0_V = 0 :=
+  (fle_antisym K (g 0_V) 0 (cut_below K V m vl p f w wt g cs 0_V 0 (fn (n : Nat) => or_left ((p n) 0_V <= 0) (w n <= 0) (transport Scalar (z. z <= 0) 0 ((p n) 0_V) (eq_sym Scalar ((p n) 0_V) 0 (seminorm_zero K V m vl (p n) (f n))) (fle_refl K 0)))) (cut_nonneg K V m vl p f w wt g cs 0_V)) ;
+Schema cut_swap_below (x y : el V) : g (x -_V y) <= g (y -_V x) :=
+  (cut_below K V m vl p f w wt g cs (x -_V y) (g (y -_V x)) (fn (n : Nat) => transport Scalar (z. Or (z <= g (y -_V x)) (w n <= g (y -_V x))) ((p n) (y -_V x)) ((p n) (x -_V y)) (seminorm_swap K V m vl (p n) (f n) y x) (member_or_weight K V m vl p f w wt g cs (y -_V x) n))) ;
+Schema cut_swap (x y : el V) : g (x -_V y) = g (y -_V x) := (fle_antisym K (g (x -_V y)) (g (y -_V x)) (cut_swap_below K V m vl p f w wt g cs x y) (cut_swap_below K V m vl p f w wt g cs y x)) ;
+
+# Theorem 3.28 of the notes, (iii) => (i): the distance
+Schema cut_is_metric : IsMetric K (el V) (cutDistance K V m vl p f w wt g) :=
+  (both (Forall (x : el V) -> g (x -_V x) = 0) (Both (Forall (x y : el V) -> g (x -_V y) = g (y -_V x)) (Forall (x y z : el V) -> g (x -_V z) <= g (x -_V y) + g (y -_V z)))
+    (fn (x : el V) => eq_trans Scalar (g (x -_V x)) (g 0_V) 0 (eq_map (el V) Scalar (z. g z) (x -_V x) 0_V (calc x -_V x =_V 0_V by algebra)) (cut_zero K V m vl p f w wt g cs))
+    (both (Forall (x y : el V) -> g (x -_V y) = g (y -_V x)) (Forall (x y z : el V) -> g (x -_V z) <= g (x -_V y) + g (y -_V z)) (fn (x y : el V) => cut_swap K V m vl p f w wt g cs x y)
+      (fn (x y z : el V) => transport (el V) (u. g u <= g (x -_V y) + g (y -_V z)) (x -_V y +_V (y -_V z)) (x -_V z) (calc x -_V y +_V (y -_V z) =_V x -_V z by algebra) (cut_sum K V m vl p f w wt g cs (x -_V y) (y -_V z))))) ;
+
+# ---- g is small exactly where finitely many members are ----
+Schema small_member (n : Nat) : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (Forall (x : el V) (h : g x <= d) -> (p n) x < e))) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (c. i. (exists_intro (d. Both (0 < d) (Forall (x : el V) (h : g x <= d) -> (p n) x < e)) (half * c)
+      (both (0 < half * c) (Forall (x : el V) (h : g x <= half * c) -> (p n) x < e) (fhalf_of_pos K c (fst i))
+        (fn (x : el V) (h : g x <= half * c) => flt_le_trans K ((p n) x) c e (member_below_cut K V m vl p f w wt g cs x n c (fle_lt_trans K (g x) (half * c) c h (fhalf_less K c (fst i))) (snd (snd i))) (fst (snd i))))))
+    (smaller_above K e (w n) 0 e0 (fst ((fst wt) n))))) ;
+Schema small_sum (q r : SizeOn K V m) (a : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (Forall (x : el V) (h : g x <= d) -> q x < e)))) (b : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (Forall (x : el V) (h : g x <= d) -> r x < e)))) : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (Forall (x : el V) (h : g x <= d) -> (sumSize K V m q r) x < e))) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. i. (exists_elim (d'. i'. (exists_elim (c. j. (exists_intro (d. Both (0 < d) (Forall (x : el V) (h : g x <= d) -> q x + r x < e)) c
+      (both (0 < c) (Forall (x : el V) (h : g x <= c) -> q x + r x < e) (fst j)
+        (fn (x : el V) (h : g x <= c) => flt_eq K (q x + r x) (q x + r x) (half * e + half * e) e (refl (q x + r x)) (fhalf_sum K e)
+          (flt_add_both K (q x) (half * e) (r x) (half * e) (((snd i) x) (fle_trans K (g x) c d h (fst (snd j)))) (((snd i') x) (fle_trans K (g x) c d' h (snd (snd j)))))))))
+    (smaller_above K d d' 0 (fst i) (fst i')))) ((b (half * e)) (fhalf_of_pos K e e0)))) ((a (half * e)) (fhalf_of_pos K e e0)))) ;
+Schema small_finite_sum (q : SizeOn K V m) (s : IsFiniteSum K V m Nat p q) : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (Forall (x : el V) (h : g x <= d) -> q x < e))) :=
+  (s (fn (r : SizeOn K V m) => (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (Forall (x : el V) (h : g x <= d) -> r x < e)))) (fn (e : Scalar) (e0 : 0 < e) => (exists_intro (d. Both (0 < d) (Forall (x : el V) (h : g x <= d) -> 0 < e)) 1 (both (0 < 1) (Forall (x : el V) (h : g x <= 1) -> 0 < e) (fzero_lt_one K) (fn (x : el V) (h : g x <= 1) => e0))))
+    (fn (n : Nat) => small_member K V m vl p f w wt g cs n) (fn (r r' : SizeOn K V m) (a : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (Forall (x : el V) (h : g x <= d) -> r x < e)))) (b : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (Forall (x : el V) (h : g x <= d) -> r' x < e)))) => small_sum K V m vl p f w wt g cs r r' a b)) ;
+
+# for each N there is a finite sum above p 0, ..., p (N - 1)
+Schema below_or_next (q : SizeOn K V m) (s : IsFiniteSum K V m Nat p q) (N n : Nat) (h : Or (Forall (x : el V) -> (p n) x <= q x) (Exists (k : Nat) * Id Nat n (nadd N k))) : Or (Forall (x : el V) -> (p n) x <= q x + (p N) x) (Exists (k : Nat) * Id Nat n (nadd (succ N) k)) :=
+  (or_elim (Forall (x : el V) -> (p n) x <= q x) (Exists (k : Nat) * Id Nat n (nadd N k)) (Or (Forall (x : el V) -> (p n) x <= q x + (p N) x) (Exists (k : Nat) * Id Nat n (nadd (succ N) k)))
+    (l. or_left (Forall (x : el V) -> (p n) x <= q x + (p N) x) (Exists (k : Nat) * Id Nat n (nadd (succ N) k)) (fn (x : el V) => more_left K V m vl p f w wt g cs ((p n) x) (q x) ((p N) x) (seminorm_nonneg K V m vl (p N) (f N) x) (l x)))
+    (l. exists_elim (k. i. (nat_rec (k. (Forall (i : Id Nat n (nadd N k)) -> Or (Forall (x : el V) -> (p n) x <= q x + (p N) x) (Exists (k : Nat) * Id Nat n (nadd (succ N) k))))
+        (fn (i : Id Nat n N) => or_left (Forall (x : el V) -> (p n) x <= q x + (p N) x) (Exists (k : Nat) * Id Nat n (nadd (succ N) k)) (transport Nat (u. (Forall (x : el V) -> (p u) x <= q x + (p N) x)) N n (eq_sym Nat n N i)
+          (fn (x : el V) => more_right K V m vl p f w wt g cs ((p N) x) ((p N) x) (q x) (seminorm_nonneg K V m vl q (finite_sum_seminorm K V m vl Nat p f q s) x) (fle_refl K ((p N) x)))))
+        (k. u. (fn (i : Id Nat n (succ (nadd N k))) => or_right (Forall (x : el V) -> (p n) x <= q x + (p N) x) (Exists (k : Nat) * Id Nat n (nadd (succ N) k)) (exists_intro (k. Id Nat n (nadd (succ N) k)) k
+          (eq_trans Nat n (succ (nadd N k)) (nadd (succ N) k) i (eq_sym Nat (nadd (succ N) k) (succ (nadd N k)) (nadd_succ_left N k))))))
+        k) i) l) h) ;
+Schema sum_above_first (N : Nat) : (Exists (q : SizeOn K V m) * Both (IsFiniteSum K V m Nat p q) (Forall (n : Nat) -> Or (Forall (x : el V) -> (p n) x <= q x) (Exists (k : Nat) * Id Nat n (nadd N k)))) :=
+  (nat_rec (N. (Exists (q : SizeOn K V m) * Both (IsFiniteSum K V m Nat p q) (Forall (n : Nat) -> Or (Forall (x : el V) -> (p n) x <= q x) (Exists (k : Nat) * Id Nat n (nadd N k)))))
+    (exists_intro (q. Both (IsFiniteSum K V m Nat p q) (Forall (n : Nat) -> Or (Forall (x : el V) -> (p n) x <= q x) (Exists (k : Nat) * Id Nat n (nadd zero k)))) (zeroSize K V m) (both (IsFiniteSum K V m Nat p (zeroSize K V m)) (Forall (n : Nat) -> Or (Forall (x : el V) -> (p n) x <= 0) (Exists (k : Nat) * Id Nat n (nadd zero k))) (finite_sum_zero K V m Nat p)
+      (fn (n : Nat) => or_right (Forall (x : el V) -> (p n) x <= 0) (Exists (k : Nat) * Id Nat n (nadd zero k)) (exists_intro (k. Id Nat n (nadd zero k)) n (eq_sym Nat (nadd zero n) n (nadd_zero_left n))))))
+    (N. h. exists_elim (q. i. (exists_intro (q. Both (IsFiniteSum K V m Nat p q) (Forall (n : Nat) -> Or (Forall (x : el V) -> (p n) x <= q x) (Exists (k : Nat) * Id Nat n (nadd (succ N) k)))) (sumSize K V m q (p N))
+      (both (IsFiniteSum K V m Nat p (sumSize K V m q (p N))) (Forall (n : Nat) -> Or (Forall (x : el V) -> (p n) x <= q x + (p N) x) (Exists (k : Nat) * Id Nat n (nadd (succ N) k))) (finite_sum_add K V m Nat p q (p N) (fst i) (finite_sum_one K V m Nat p N))
+        (fn (n : Nat) => below_or_next K V m vl p f w wt g cs q (fst i) N n ((snd i) n))))) h) N) ;
+Schema cut_below_sum (r : Scalar) (r0 : 0 < r) : (Exists (q : SizeOn K V m) * Both (IsFiniteSum K V m Nat p q) (Forall (x : el V) (h : q x <= r) -> g x <= r)) :=
+  (exists_elim (N. i. (exists_elim (q. j. (exists_intro (q. Both (IsFiniteSum K V m Nat p q) (Forall (x : el V) (h : q x <= r) -> g x <= r)) q
+      (both (IsFiniteSum K V m Nat p q) (Forall (x : el V) (h : q x <= r) -> g x <= r) (fst j)
+        (fn (x : el V) (h : q x <= r) => cut_below K V m vl p f w wt g cs x r (fn (n : Nat) => (or_elim (Forall (x : el V) -> (p n) x <= q x) (Exists (k : Nat) * Id Nat n (nadd N k)) (Or ((p n) x <= r) (w n <= r))
+          (l. or_left ((p n) x <= r) (w n <= r) (fle_trans K ((p n) x) (q x) r (l x) h))
+          (l. exists_elim (k. e. or_right ((p n) x <= r) (w n <= r) (transport Nat (u. w u <= r) (nadd N k) n (eq_sym Nat n (nadd N k) e) (i k))) l) ((snd j) n)))))))
+    (sum_above_first K V m vl p f w wt g cs N))) (((snd wt) r) r0)) ;
+
+# ---- the same open sets ----
+Schema family_from_metric (W : Sets (el V)) (o : MetricOpen K (el V) (cutDistance K V m vl p f w wt g) W) : (familyOpens K V m Nat p) W :=
+  (fn (c : el V) (i : W c) => (exists_elim (r. j. (exists_elim (q. k. (has_seminorm_ball K V m Nat p W c q (fst k) r (fst j)
+      (fn (x : el V) (l : q (x -_V c) < r) => ((snd j) x) (transport Scalar (z. z <= r) (g (x -_V c)) (g (c -_V x)) (cut_swap K V m vl p f w wt g cs x c) (((snd k) (x -_V c)) (fst l))))))
+    (cut_below_sum K V m vl p f w wt g cs r (fst j)))) ((o c) i))) ;
+Schema metric_from_family (W : Sets (el V)) (o : (familyOpens K V m Nat p) W) : MetricOpen K (el V) (cutDistance K V m vl p f w wt g) W :=
+  (fn (c : el V) (i : W c) => (exists_elim (q. j. (exists_elim (e. k. (exists_elim (d. l. (exists_intro (r. Both (0 < r) (Forall (z : el V) (n : g (c -_V z) <= r) -> W z)) d
+      (both (0 < d) (Forall (z : el V) (n : g (c -_V z) <= d) -> W z) (fst l)
+        (fn (z : el V) (n : g (c -_V z) <= d) => ((snd k) z) (((snd l) (z -_V c)) (transport Scalar (z. z <= d) (g (c -_V z)) (g (z -_V c)) (cut_swap K V m vl p f w wt g cs c z) n))))))
+    (((small_finite_sum K V m vl p f w wt g cs q (fst j)) e) (fst k)))) (snd j))) ((o c) i))) ;
+Schema cut_distance_definite (s : IsSeparatingFamily K V m vl Nat p f) (x y : el V) (h : g (x -_V y) = 0) : x =_V y :=
+  (group_sub_zero V x y (s (x -_V y) (fn (n : Nat) => zero_from_small K ((p n) (x -_V y)) (seminorm_nonneg K V m vl (p n) (f n) (x -_V y))
+    (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. i. fst (((snd i) (x -_V y)) (transport Scalar (z. z <= d) 0 (g (x -_V y)) (eq_sym Scalar (g (x -_V y)) 0 h) (fst (fst i))))) (((small_member K V m vl p f w wt g cs n) e) e0)))))) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (p : (Pi (n : Nat) -> SizeOn K V m)) (f : IsSeminormFamily K V m Nat p) (w : (Pi (n : Nat) -> rel (ring K))) (wt : IsNullWeights K w) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+Schema cut_value_exists (complete : SupremumLaw K) (x : el V) : (Exists (r : Scalar) * Both (IsSupremum K (t. IsCutValue K V m vl p f w wt x t) r) (Forall (s : Scalar) (j : IsSupremum K (t. IsCutValue K V m vl p f w wt x t) s) -> s = r)) :=
+  (exists_elim (r. i. (exists_intro (r. Both (IsSupremum K (t. IsCutValue K V m vl p f w wt x t) r) (Forall (s : Scalar) (j : IsSupremum K (t. IsCutValue K V m vl p f w wt x t) s) -> s = r)) r
+      (both (IsSupremum K (t. IsCutValue K V m vl p f w wt x t) r) (Forall (s : Scalar) (j : IsSupremum K (t. IsCutValue K V m vl p f w wt x t) s) -> s = r) i
+        (fn (s : Scalar) (j : IsSupremum K (t. IsCutValue K V m vl p f w wt x t) s) => fle_antisym K s r (((snd j) r) (fst i)) (((snd i) s) (fst j))))))
+    ((((complete (fn (t : Scalar) => IsCutValue K V m vl p f w wt x t))
+      (exists_intro (t. IsCutValue K V m vl p f w wt x t) 0 (exists_intro (n. Both (0 <= (p n) x) (0 <= w n)) zero (both (0 <= (p zero) x) (0 <= w zero) (seminorm_nonneg K V m vl (p zero) (f zero) x) (fst (fst ((fst wt) zero)))))))
+      (exists_intro (b. UpperBound K (t. IsCutValue K V m vl p f w wt x t) b) 1 (fn (t : Scalar) (i : IsCutValue K V m vl p f w wt x t) => (exists_elim (n. j. fle_trans K t (w n) 1 (snd j) (snd ((fst wt) n))) i)))))) ;
+Schema cut_size_exists (complete : SupremumLaw K) (un : UniqueChoice (el V) Scalar) : (Exists (g : SizeOn K V m) * IsCutSize K V m vl p f w wt g) :=
+  ((un (fn (x : el V) (r : Scalar) => IsSupremum K (t. IsCutValue K V m vl p f w wt x t) r)) (fn (x : el V) => cut_value_exists K V m vl p f w wt complete x)) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (p : (Pi (n : Nat) -> SizeOn K V m)) (f : IsSeminormFamily K V m Nat p) (w : (Pi (n : Nat) -> rel (ring K))) (wt : IsNullWeights K w) (g : SizeOn K V m) (cs : IsCutSize K V m vl p f w wt g) (D : (LargeType 0)) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (x : (Pi (a : D) -> el V)) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+# Proposition 3.29 of the notes: a net is a Cauchy net for the family exactly if it is one for the distance
+Schema cauchy_from_cut (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (a : D) * (Forall (b c : D) (h : le a b) (k : le a c) -> g (x b -_V x c) < e)))) : IsCauchyNet K V m vl Nat p f D le x :=
+  (fn (n : Nat) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. i. (exists_elim (a. j. (exists_intro (a. (Forall (b c : D) (h : le a b) (k : le a c) -> (p n) (x b -_V x c) < e)) a
+      (fn (b c : D) (l : le a b) (l' : le a c) => ((snd i) (x b -_V x c)) (fst ((((j b) c) l) l'))))) ((h d) (fst i)))) (((small_member K V m vl p f w wt g cs n) e) e0))) ;
+Schema cauchy_sums (h : IsCauchyNet K V m vl Nat p f D le x) (q : SizeOn K V m) (s : IsFiniteSum K V m Nat p q) : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (a : D) * (Forall (b c : D) (h : le a b) (k : le a c) -> q (x b -_V x c) < e))) :=
+  (s (fn (r : SizeOn K V m) => (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (a : D) * (Forall (b c : D) (h : le a b) (k : le a c) -> r (x b -_V x c) < e))))
+    (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (a. i. (exists_intro (a. (Forall (b c : D) (h : le a b) (k : le a c) -> 0 < e)) a (fn (b c : D) (l : le a b) (l' : le a c) => e0))) (fst dir)))
+    (fn (n : Nat) => h n)
+    (fn (r r' : SizeOn K V m) (u : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (a : D) * (Forall (b c : D) (h : le a b) (k : le a c) -> r (x b -_V x c) < e)))) (u' : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (a : D) * (Forall (b c : D) (h : le a b) (k : le a c) -> r' (x b -_V x c) < e)))) (e : Scalar) (e0 : 0 < e) =>
+      (exists_elim (a. i. (exists_elim (a'. i'. (exists_elim (c. j. (exists_intro (a. (Forall (b c : D) (h : le a b) (k : le a c) -> r (x b -_V x c) + r' (x b -_V x c) < e)) c
+          (fn (b b' : D) (l : le c b) (l' : le c b') => flt_eq K (r (x b -_V x b') + r' (x b -_V x b')) (r (x b -_V x b') + r' (x b -_V x b')) (half * e + half * e) e (refl (r (x b -_V x b') + r' (x b -_V x b'))) (fhalf_sum K e)
+            (flt_add_both K (r (x b -_V x b')) (half * e) (r' (x b -_V x b')) (half * e)
+              ((((i b) b') (((((fst (snd (snd dir))) a) c) b) (fst j) l)) (((((fst (snd (snd dir))) a) c) b') (fst j) l'))
+              ((((i' b) b') (((((fst (snd (snd dir))) a') c) b) (snd j) l)) (((((fst (snd (snd dir))) a') c) b') (snd j) l'))))))
+        (((snd (snd (snd dir))) a) a'))) ((u' (half * e)) (fhalf_of_pos K e e0)))) ((u (half * e)) (fhalf_of_pos K e e0))))) ;
+Schema cut_cauchy (h : IsCauchyNet K V m vl Nat p f D le x) (e : Scalar) (e0 : 0 < e) : (Exists (a : D) * (Forall (b c : D) (h : le a b) (k : le a c) -> g (x b -_V x c) < e)) :=
+  (exists_elim (q. i. (exists_elim (a. j. (exists_intro (a. (Forall (b c : D) (h : le a b) (k : le a c) -> g (x b -_V x c) < e)) a
+      (fn (b c : D) (l : le a b) (l' : le a c) => fle_lt_trans K (g (x b -_V x c)) (half * e) e (((snd i) (x b -_V x c)) (fst ((((j b) c) l) l'))) (fhalf_less K e e0))))
+    (((cauchy_sums K V m vl p f w wt g cs D le dir x h q (fst i)) (half * e)) (fhalf_of_pos K e e0)))) (cut_below_sum K V m vl p f w wt g cs (half * e) (fhalf_of_pos K e e0))) ;
+
+End ;

@@ -1,0 +1,356 @@
+# texts/functional_analysis/semi_inner_operator.obt
+# Operators that come from maps of the elements, for an inner product up to an equivalence relation (semi_inner_space.obt).
+#
+# D, S, E, V and the group G with a relation R x p, "p is the vector of x", are as in semi_inner_space.obt; the inner product space is G with the form B and the
+# square Q. An operator U on G belongs to a map phi of the elements if U takes the vector of x to the vector of phi(x) (MapsVectors). Then:
+#   vector_map_linear       U is linear, if phi keeps sums and multiples up to E
+#   vector_map_bounded      |U p|^2 <= M |p|^2, if <phi x, phi x> <= M <x, x> for all elements x
+#   vector_map_adjoint      <W p, q> = <p, U q>, if <psi x, y> = <x, phi y> for all elements, where W belongs to psi
+#   vector_map_values       a statement on <phi x, x> and <x, x> for all elements holds for <U p, p> and <p, p>
+#   vector_map_above        <U p, p> >= m |p|^2 (OperatorAbove), if <phi x, x> is real and at least m <x, x> for all elements x
+#   vector_map_unitary      U is unitary (IsUnitaryOperator), if phi keeps <x, y> and reaches each element up to E
+#   vector_map_inverse      then W is the adjoint of U, if psi is a right inverse of phi up to E
+# class_operator.obt puts the group of the classes in the place of G.
+#
+# [WHY] The proofs speak of an abstract group G and not of the classes, so the checker never unfolds the classes, as in semi_inner_space.obt.
+use "semi_inner_space.obt";
+use "bounded_form.obt";
+
+# U takes the vector of x to the vector of phi(x), for each admitted x: R x p says that p is the vector of x.
+# Example: D the integers, R x p for "p is the class of x modulo 2", phi(x) = x + 1, and U the map that exchanges the two classes.
+# Counterexample: the same D, R and phi, and U the identity.
+abbrevFm MapsVectors (D : (LargeType 0)) (S : (Predicate D)) (G : AbelianGroup)
+  (R : (Pi (x : D) -> (Pi (p : (el G)) -> prop))) (phi : (Pi (x : D) -> D)) (U : (Map G G)) :=
+  (Forall (x : D) -> (Forall (a : (S x)) -> (Forall (p : (el G)) -> (Forall (u : ((R x) p)) -> ((R (phi x)) (U p)))))) ;
+
+# related elements have the same vector
+Schema related_difference (D : (LargeType 0)) (S : (Predicate D)) (E : (Pi (x : D) -> (Predicate D)))
+  (v : (IsEquivalenceOn D S E)) (add : (Pi (x : D) -> (Pi (y : D) -> D))) (zero : D) (neg : (Pi (x : D) -> D))
+  (w : (IsGroupUpTo D S E add zero neg)) (x : D) (y : D) (a : (S x)) (b : (S y)) (e : ((E x) y)) :
+  ((E ((add x) (neg y))) zero) :=
+  ((fn (c : (S (neg y))) =>
+      ((fn (d : (S ((add x) (neg y)))) =>
+          ((fn (d' : (S ((add y) (neg y)))) =>
+              (((((((((snd (snd v)) ((add x) (neg y))) ((add y) (neg y))) zero) d) d') (fst (snd w)))
+                  (((((((((((snd (fst (fst w))) x) y) (neg y)) (neg y)) a) b) c) c) e) (((fst v) (neg y)) c)))
+                 (((((((((snd (snd v)) ((add y) (neg y))) ((add (neg y)) y)) zero) d')
+                       (((((fst (fst (fst w))) (neg y)) y) c) b)) (fst (snd w)))
+                     (((((fst (snd (snd w))) y) (neg y)) b) c)) (((snd (snd (snd (snd (snd w))))) y) b))))
+             (((((fst (fst (fst w))) y) (neg y)) b) c))) (((((fst (fst (fst w))) x) (neg y)) a) c)))
+     (((fst (snd (fst w))) y) b)) ;
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema related_same_vector (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D))
+    (v : IsEquivalenceOn D S E) (add : (Pi (x y : D) -> D)) (zero : D) (neg : (Pi (x : D) -> D))
+    (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D)) (w : IsGroupUpTo D S E add zero neg)
+    (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G) (R : (Pi (x : D) (p : el G) -> prop))
+    (k : IsVectorsOf Z D S E add zero neg scale G m R) (x y : D) (a : S x) (b : S y) (p q : el G) (u : (R x) p)
+    (t : (R y) q) (e : (E x) y) : Id (el G) p q :=
+  (group_sub_zero G p q
+    ((((((fst (snd (snd (snd k)))) ((add x) (neg y)))
+         (((((fst (fst (fst w))) x) (neg y)) a) (((fst (snd (fst w))) y) b)))
+        (gadd G p (gneg G q)))
+       (((((((((fst (snd (snd (snd (snd k))))) x) (neg y)) a) (((fst (snd (fst w))) y) b)) p) (gneg G q)) u)
+         (((((fst (snd (snd (snd (snd (snd k)))))) y) b) q) t)))
+      (related_difference D S E v add zero neg w x y a b e))) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema vector_map_linear (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D)) (add : (Pi (x y : D) -> D))
+    (zero : D) (neg : (Pi (x : D) -> D)) (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
+    (i : IsSemiInner Z D S E add zero neg scale V) (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    (B : Form G (additive (cf_ring Z))) (Q : Map G Group) (b : IsFormOf Z D S V G R B Q) (v : IsEquivalenceOn D S E)
+    (l : SpaceLaws Z G m B Q) (phi : (Pi (x : D) -> D)) (f : IsUnaryOn D S E phi) (U : Map G G)
+    (j : MapsVectors D S G R phi U)
+    (s : (Forall (x y : D) (a : S x) (b : S y) -> (E (phi ((add x) y))) ((add (phi x)) (phi y))))
+    (r : (Forall (c : el (additive (cf_ring Z))) (x : D) (a : S x) -> (E (phi ((scale c) x))) ((scale c) (phi x))))
+    : IsLinearOperator (mkInnerProductSpace Z G m B Q l) U :=
+  (pair
+    (a. (Homogeneous
+        (vectors (mkInnerProductSpace Z G m B Q l))
+        (Cx (mkInnerProductSpace Z G m B Q l))
+        (scale_of (mkInnerProductSpace Z G m B Q l))
+        U))
+    (fn (p q : el (vectors (mkInnerProductSpace Z G m B Q l))) =>
+      (exists_elim
+        (x. a. (exists_elim
+            (y. b.
+               ((fn (d : S ((add x) y)) =>
+                   related_same_vector Z D S E v add zero neg scale w G m R k (phi ((add x) y))
+                     ((add (phi x)) (phi y)) (((fst f) ((add x) y)) d)
+                     (((((fst (fst (fst w))) (phi x)) (phi y)) (((fst f) x) (fst a))) (((fst f) y) (fst b)))
+                     (U (gadd G p q)) (gadd G (U p) (U q))
+                     ((((j ((add x) y)) d) (gadd G p q))
+                        (((((((((fst (snd (snd (snd (snd k))))) x) y) (fst a)) (fst b)) p) q) (snd a)) (snd b)))
+                     (((((((((fst (snd (snd (snd (snd k))))) (phi x)) (phi y)) (((fst f) x) (fst a)))
+                            (((fst f) y) (fst b))) (U p)) (U q)) ((((j x) (fst a)) p) (snd a)))
+                        ((((j y) (fst b)) q) (snd b))) ((((s x) y) (fst a)) (fst b)))
+                (((((fst (fst (fst w))) x) y) (fst a)) (fst b))))
+            ((fst k) q)))
+        ((fst k) p)))
+    (fn (c : el (Cx (mkInnerProductSpace Z G m B Q l))) (p : el (vectors (mkInnerProductSpace Z G m B Q l))) =>
+      (exists_elim
+        (x. a.
+           ((fn (d : S ((scale c) x)) =>
+               related_same_vector Z D S E v add zero neg scale w G m R k (phi ((scale c) x)) ((scale c) (phi x))
+                 (((fst f) ((scale c) x)) d) (((fst ((fst i) c)) (phi x)) (((fst f) x) (fst a))) (U ((m c) p))
+                 ((m c) (U p))
+                 ((((j ((scale c) x)) d) ((m c) p))
+                    ((((((snd (snd (snd (snd (snd (snd k)))))) x) (fst a)) c) p) (snd a)))
+                 ((((((snd (snd (snd (snd (snd (snd k)))))) (phi x)) (((fst f) x) (fst a))) c) (U p))
+                    ((((j x) (fst a)) p) (snd a))) (((r c) x) (fst a)))
+            (((fst ((fst i) c)) x) (fst a))))
+        ((fst k) p)))) ;
+
+End ;
+
+# M is a bound for the squares, so the square of a bound for the norms
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema vector_map_bounded (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D))
+    (add : (Pi (x y : D) -> D)) (zero : D) (neg : (Pi (x : D) -> D))
+    (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
+    (i : IsSemiInner Z D S E add zero neg scale V) (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    (B : Form G (additive (cf_ring Z))) (Q : Map G Group) (b : IsFormOf Z D S V G R B Q) (l : SpaceLaws Z G m B Q)
+    (phi : (Pi (x : D) -> D)) (f : IsUnaryOn D S E phi) (U : Map G G) (j : MapsVectors D S G R phi U) (M : el Group)
+    (M0 : 0 <= M)
+    (n : (Forall (x : D) (a : S x) (s t : el Group) (u : ((V x) x) (complex s)) (o : ((V (phi x)) (phi x)) (complex t)) -> t <= M * s))
+    : OperatorBoundedBy (mkInnerProductSpace Z G m B Q l) U M :=
+  (both
+    (le (mkInnerProductSpace Z G m B Q l) (gzero (Rx (mkInnerProductSpace Z G m B Q l))) M)
+    (Forall (x : Vector (mkInnerProductSpace Z G m B Q l)) ->
+      (le (mkInnerProductSpace Z G m B Q l)
+        (nsq (mkInnerProductSpace Z G m B Q l) (U x))
+        (rtimes (mkInnerProductSpace Z G m B Q l) M (nsq (mkInnerProductSpace Z G m B Q l) x))))
+    M0
+    (fn (p : Vector (mkInnerProductSpace Z G m B Q l)) =>
+      (exists_elim
+        (x. a. ((((((n x) (fst a)) (Q p)) (Q (U p))) (snd (((((snd b) x) (fst a)) p) (snd a))))
+            (snd (((((snd b) (phi x)) (((fst f) x) (fst a))) (U p)) ((((j x) (fst a)) p) (snd a))))))
+        ((fst k) p)))) ;
+
+End ;
+
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema vector_map_adjoint (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D))
+    (add : (Pi (x y : D) -> D)) (zero : D) (neg : (Pi (x : D) -> D))
+    (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
+    (i : IsSemiInner Z D S E add zero neg scale V) (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    (B : Form G (additive (cf_ring Z))) (Q : Map G Group) (b : IsFormOf Z D S V G R B Q) (l : SpaceLaws Z G m B Q)
+    (phi : (Pi (x : D) -> D)) (f : IsUnaryOn D S E phi) (U : Map G G) (j : MapsVectors D S G R phi U)
+    (psi : (Pi (x : D) -> D)) (h : IsUnaryOn D S E psi) (W : Map G G) (t : MapsVectors D S G R psi W)
+    (y : (Forall (x y : D) (a : S x) (b : S y) (c : el (additive (cf_ring Z))) (u : ((V (psi x)) y) c) -> ((V x) (phi y)) c))
+    : Adjoint G (additive (cf_ring Z)) B W U :=
+  (fn (p q : el G) =>
+    (exists_elim
+      (x. a. (exists_elim
+          (z. o. (eq_sym (el (additive (cf_ring Z))) ((B p) (U q)) ((B (W p)) q)
+              (semi_form_eq Z D S E add zero neg scale V w i G m R k B Q b x (fst a) (phi z)
+                (((fst f) z) (fst o))
+                p
+                (snd a)
+                (U q)
+                ((((j z) (fst o)) q) (snd o))
+                ((B (W p)) q)
+                ((((((y x) z) (fst a)) (fst o)) ((B (W p)) q))
+                  (((((((((fst b) (psi x)) z) (((fst h) x) (fst a))) (fst o)) (W p)) q)
+                     ((((t x) (fst a)) p) (snd a)))
+                    (snd o))))))
+          ((fst k) q)))
+      ((fst k) p))) ;
+
+End ;
+
+# what holds for c = <phi x, x> and s = |x|^2 for all elements holds for c = <U p, p> and s = |p|^2 for all vectors
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema vector_map_values (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D)) (add : (Pi (x y : D) -> D))
+    (zero : D) (neg : (Pi (x : D) -> D)) (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
+    (i : IsSemiInner Z D S E add zero neg scale V) (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    (B : Form G (additive (cf_ring Z))) (Q : Map G Group) (b : IsFormOf Z D S V G R B Q) (phi : (Pi (x : D) -> D))
+    (f : IsUnaryOn D S E phi) (U : Map G G) (j : MapsVectors D S G R phi U)
+    (P(c : el (additive (cf_ring Z)))(s : el Group) : prop)
+    (n(x : D)(a : S x)(c : el (additive (cf_ring Z)))(s : el Group)(u : ((V (phi x)) x) c)(t : ((V x) x) (complex s)) : P c s)
+    (p : el G) : P ((B (U p)) p) (Q p) :=
+  (exists_elim
+    (x. a. (n x (fst a) ((B (U p)) p) (Q p)
+        (((((((((fst b) (phi x)) x) (((fst f) x) (fst a))) (fst a)) (U p)) p) ((((j x) (fst a)) p) (snd a)))
+          (snd a))
+        (snd (((((snd b) x) (fst a)) p) (snd a)))))
+    ((fst k) p)) ;
+
+End ;
+
+# <U x, x> is a real number r with r >= m |x|^2, for each vector x
+# Example: U x = 3 x and each m <= 3; m can be negative.
+# Counterexample: the quarter turn U(x1, x2) = (-x2, x1) of the plane and m = 1, as <U x, x> = 0.
+abbrevFm OperatorAbove (F : InnerProductSpace) (U : (Operator F)) (m : (el (Rx F))) :=
+  (Forall (x : (Vector F)) -> (Exists (r : (el (Rx F))) * (Both (Id (el (Cx F)) (creal F r) (ip F (U x) x)) (le F (rtimes F m (nsq F x)) r)))) ;
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema vector_map_above (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D)) (add : (Pi (x y : D) -> D))
+    (zero : D) (neg : (Pi (x : D) -> D)) (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
+    (i : IsSemiInner Z D S E add zero neg scale V) (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    (B : Form G (additive (cf_ring Z))) (Q : Map G Group) (b : IsFormOf Z D S V G R B Q) (l : SpaceLaws Z G m B Q)
+    (phi : (Pi (x : D) -> D)) (f : IsUnaryOn D S E phi) (U : Map G G) (j : MapsVectors D S G R phi U) (y : el Group)
+    (n :
+       (Forall (x : D) (a : S x) (s : el Group) (t : ((V x) x) (complex s)) ->
+          (Exists (r : el Group) * Both (((V (phi x)) x) (complex r)) (y * s <= r))))
+    : OperatorAbove (mkInnerProductSpace Z G m B Q l) U y :=
+  (fn (p : Vector (mkInnerProductSpace Z G m B Q l)) =>
+    (exists_elim
+      (x. a. (exists_elim
+          (r. c. (exists_intro
+              (r. (Both
+                  (Id
+                    (el (Cx (mkInnerProductSpace Z G m B Q l)))
+                    (creal (mkInnerProductSpace Z G m B Q l) r)
+                    (ip (mkInnerProductSpace Z G m B Q l) (U p) p))
+                  (le (mkInnerProductSpace Z G m B Q l)
+                    (rtimes (mkInnerProductSpace Z G m B Q l) y (nsq (mkInnerProductSpace Z G m B Q l) p))
+                    r)))
+              r
+              (both
+                (Id
+                  (el (Cx (mkInnerProductSpace Z G m B Q l)))
+                  (creal (mkInnerProductSpace Z G m B Q l) r)
+                  (ip (mkInnerProductSpace Z G m B Q l) (U p) p))
+                (le (mkInnerProductSpace Z G m B Q l)
+                  (rtimes (mkInnerProductSpace Z G m B Q l) y (nsq (mkInnerProductSpace Z G m B Q l) p))
+                  r)
+                (eq_sym
+                  (el (Cx (mkInnerProductSpace Z G m B Q l)))
+                  (ip (mkInnerProductSpace Z G m B Q l) (U p) p)
+                  (creal (mkInnerProductSpace Z G m B Q l) r)
+                  (semi_form_eq Z D S E add zero neg scale V w i G m R k B Q b (phi x) (((fst f) x) (fst a))
+                    x
+                    (fst a)
+                    (U p)
+                    ((((j x) (fst a)) p) (snd a))
+                    p
+                    (snd a)
+                    (complex r)
+                    (fst c)))
+                (snd c))))
+          ((((n x) (fst a)) (Q p)) (snd (((((snd b) x) (fst a)) p) (snd a))))))
+      ((fst k) p))) ;
+
+End ;
+
+# U keeps the inner product, <U x, U y> = <x, y>, and each vector y is a value U x. The adjoint of U is then its inverse.
+# Example: a rotation of the plane; on L^2(R) the translation f -> f(x + 1).
+# Counterexample: the shift (x1, x2, ...) -> (0, x1, x2, ...) on l^2: it keeps the inner product, but (1, 0, 0, ...) is no value.
+abbrevFm IsUnitaryOperator (F : InnerProductSpace) (U : (Operator F)) :=
+  (Both (Forall (x : (Vector F)) -> (Forall (y : (Vector F)) -> (Id (el (Cx F)) (ip F (U x) (U y)) (ip F x y))))
+     (Forall (y : (Vector F)) -> (Exists (x : (Vector F)) * (Id (Vector F) (U x) y)))) ;
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema vector_map_unitary (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D))
+    (add : (Pi (x y : D) -> D)) (zero : D) (neg : (Pi (x : D) -> D))
+    (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
+    (i : IsSemiInner Z D S E add zero neg scale V) (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    (B : Form G (additive (cf_ring Z))) (Q : Map G Group) (b : IsFormOf Z D S V G R B Q) (v : IsEquivalenceOn D S E)
+    (l : SpaceLaws Z G m B Q) (phi : (Pi (x : D) -> D)) (f : IsUnaryOn D S E phi) (U : Map G G)
+    (j : MapsVectors D S G R phi U)
+    (y : (Forall (x y : D) (a : S x) (b : S y) (c : el (additive (cf_ring Z))) (u : ((V x) y) c) -> ((V (phi x)) (phi y)) c))
+    (s : (Forall (z : D) (o : S z) -> (Exists (x : D) * Both (S x) ((E (phi x)) z))))
+    : IsUnitaryOperator (mkInnerProductSpace Z G m B Q l) U :=
+  (both
+    (Forall (x y : Vector (mkInnerProductSpace Z G m B Q l)) ->
+      (Id
+        (el (Cx (mkInnerProductSpace Z G m B Q l)))
+        (ip (mkInnerProductSpace Z G m B Q l) (U x) (U y))
+        (ip (mkInnerProductSpace Z G m B Q l) x y)))
+    (Forall (y : Vector (mkInnerProductSpace Z G m B Q l)) ->
+      (Exists (x : Vector (mkInnerProductSpace Z G m B Q l)) *
+        Id (Vector (mkInnerProductSpace Z G m B Q l)) (U x) y))
+    (fn (p q : Vector (mkInnerProductSpace Z G m B Q l)) =>
+      (exists_elim
+        (x. a. (exists_elim
+            (z. o. (semi_form_eq Z D S E add zero neg scale V w i G m R k B Q b (phi x) (((fst f) x) (fst a))
+                (phi z)
+                (((fst f) z) (fst o))
+                (U p)
+                ((((j x) (fst a)) p) (snd a))
+                (U q)
+                ((((j z) (fst o)) q) (snd o))
+                ((B p) q)
+                ((((((y x) z) (fst a)) (fst o)) ((B p) q))
+                  (((((((((fst b) x) z) (fst a)) (fst o)) p) q) (snd a)) (snd o)))))
+            ((fst k) q)))
+        ((fst k) p)))
+    (fn (q : Vector (mkInnerProductSpace Z G m B Q l)) =>
+      (exists_elim
+        (z. o. (exists_elim
+            (x. a. (exists_elim
+                (p. c. (exists_intro
+                    (x. Id (Vector (mkInnerProductSpace Z G m B Q l)) (U x) q)
+                    p
+                    (related_same_vector Z D S E v add zero neg scale w G m R k (phi x) z
+                      (((fst f) x) (fst a))
+                      (fst o)
+                      (U p)
+                      q
+                      ((((j x) (fst a)) p) c)
+                      (snd o)
+                      (snd a))))
+                (((fst (snd k)) x) (fst a))))
+            ((s z) (fst o))))
+        ((fst k) q)))) ;
+
+End ;
+
+# if phi(psi(x)) ~ x, and phi keeps the inner product, then <W p, q> = <p, U q>
+Section (Z : ComplexField) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+
+Schema vector_map_inverse (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predicate D))
+    (add : (Pi (x y : D) -> D)) (zero : D) (neg : (Pi (x : D) -> D))
+    (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
+    (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
+    (i : IsSemiInner Z D S E add zero neg scale V) (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
+    (R : (Pi (x : D) (p : el G) -> prop)) (k : IsVectorsOf Z D S E add zero neg scale G m R)
+    (B : Form G (additive (cf_ring Z))) (Q : Map G Group) (b : IsFormOf Z D S V G R B Q) (l : SpaceLaws Z G m B Q)
+    (phi : (Pi (x : D) -> D)) (f : IsUnaryOn D S E phi) (U : Map G G) (j : MapsVectors D S G R phi U)
+    (psi : (Pi (x : D) -> D)) (h : IsUnaryOn D S E psi) (W : Map G G) (t : MapsVectors D S G R psi W)
+    (y : (Forall (x y : D) (a : S x) (b : S y) (c : el (additive (cf_ring Z))) (u : ((V x) y) c) -> ((V (phi x)) (phi y)) c))
+    (s : (Forall (x : D) (a : S x) -> (E (phi (psi x))) x)) : Adjoint G (additive (cf_ring Z)) B W U :=
+  (vector_map_adjoint Z D S E add zero neg scale V w i G m R k B Q b l phi f U j psi h W t
+    (fn (x z : D) (a : S x) (o : S z) (c : el (additive (cf_ring Z))) (u : ((V (psi x)) z) c) =>
+      ((((((((((fst (snd (snd (snd i)))) (phi (psi x))) x) (phi z)) (((fst f) (psi x)) (((fst h) x) a))) a)
+           (((fst f) z) o))
+          c)
+         ((s x) a))
+        ((((((y (psi x)) z) (((fst h) x) a)) o) c) u)))) ;
+
+End ;

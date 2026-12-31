@@ -1,0 +1,316 @@
+# texts/functional_analysis/discrete_spectrum.obt
+# The spectrum of a self-adjoint operator A has two parts. A real number a of the spectrum is in the discrete spectrum if the range of P(a + e) - P(a - e) has
+# finite dimension for some e > 0, and in the essential spectrum if it has infinite dimension for each e > 0; P is the spectral family of A.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 1.29, Theorems 1.30 and 1.31, here also for operators
+# that are not bounded.
+#
+# How to read the names (G is the graph of A):
+#   IsNearPoint P a e x          x is in the range of P(a + e) - P(a - e)
+#   InDiscreteSpectrum G P a     the first part, InEssentialSpectrum G P a the second
+#   IsIsolatedPoint G a          each b ≠ a near a is in the resolvent set
+#   IsFiniteEigenvalue G a       A x = a x for some x ≠ 0, and the space of these x has finite dimension
+# Proved:
+# - discrete_or_essential: each number of the spectrum is in one of the parts;
+# - essential_closed: a limit of numbers of the essential spectrum is in it (Theorem 1.30);
+# - discrete_is_isolated, discrete_is_eigenvalue, isolated_is_discrete, discrete_iff_isolated: a is in the discrete spectrum exactly if a is an isolated point of
+#   the spectrum and an eigenvalue whose space has finite dimension (Theorem 1.31).
+#
+# [WHY] "Finite dimension" is said as HasNoOrthonormalSequence (constant_projections.obt, where the reason is given). The notes take the projection of the open set
+# ]a - e, a + e[; here it is ]a - e, a + e], which contains it and is contained in the one for a larger e, so the parts are the same.
+# Premises: excluded middle, a HilbertSpace, UniqueChoice for the resolvents, dependent choice, and a dense domain.
+use "constant_projections.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+let x - y := (rsub Ring x y) ;
+Schema shifted_up (a t t' : Scalar) (l : t <= t') : a + t <= a + t' := (fle_add_both K a a t t' (fle_refl K a) l) ;
+Schema shifted_down (a t t' : Scalar) (l : t <= t') : a - t' <= a - t := (fle_add_both K a a (- t') (- t) (fle_refl K a) (fle_neg K t t' l)) ;
+Schema lower_inside (a b e : Scalar) (h : a - half * e <= b) : a - e <= b - half * e :=
+  (fle_eq K (a - half * e + (- (half * e))) (a - e) (b + (- (half * e))) (b - half * e) (calc a - half * e + (- (half * e)) = a - (half * e + half * e) by algebra = a - e by fhalf_sum K e) (refl (b - half * e)) (fle_add K (a - half * e) b (- (half * e)) h)) ;
+Schema upper_inside (a b e : Scalar) (h : b <= a + half * e) : b + half * e <= a + e :=
+  (fle_eq K (b + half * e) (b + half * e) (a + half * e + half * e) (a + e) (refl (b + half * e)) (calc a + half * e + half * e = a + (half * e + half * e) by algebra = a + e by fhalf_sum K e) (fle_add K b (a + half * e) (half * e) h)) ;
+Schema half_below_itself (e : Scalar) (e0 : 0 < e) : half * e < e :=
+  (transport Scalar (z. half * e < z) (half * e + half * e) e (fhalf_sum K e) (fabove K (half * e) (half * e) (fhalf_of_pos K e e0))) ;
+Schema further_down (a d e : Scalar) (h : d < e) : a - e < a - d :=
+  (flt_eq K (d + (a - d - e)) (a - e) (e + (a - d - e)) (a - d) (calc d + (a - d - e) = a - e by algebra) (calc e + (a - d - e) = a - d by algebra) (flt_add K d e (a - d - e) h)) ;
+Schema shift_there (a b c : Scalar) : a + (b - a + c) = b + c := (calc a + (b - a + c) = b + c by algebra) ;
+Schema shift_there_less (a b c : Scalar) : a + (b - a - c) = b - c := (calc a + (b - a - c) = b - c by algebra) ;
+Schema shifted_back_up (a b c : Scalar) : a - (a - b - c) = b + c := (calc a - (a - b - c) = b + c by algebra) ;
+Schema shifted_back_down (a b c : Scalar) : a - (a - b + c) = b - c := (calc a - (a - b + c) = b - c by algebra) ;
+# 0 < t <= d
+# Example: t = 1 and d = 1.
+abbrevFm InsideUpTo (d t : Scalar) := Both (0 < t) (t <= d) ;
+# a number w with 0 < w < d has room on both sides
+Schema room_on_both_sides (w d : Scalar) (w0 : 0 < w) (h : w < d) : (Exists (c : Scalar) * Both (0 < c) (Both (InsideUpTo K d (w - c)) (InsideUpTo K d (w + c)))) :=
+  proof
+    obtain c where hc by smaller_above K (half * w) (d - w) 0 (fhalf_of_pos K w w0) (fsub_pos K w d h)
+    have c0 : 0 <= c by fst (fst hc)
+    have low : half * w <= w - c by fle_sub_swap K w (half * w) c (fle_eq K c c (half * w) (w - half * w) (refl c) (calc half * w = half * w + half * w - half * w by algebra = w - half * w by fhalf_sum K w) (fst (snd hc)))
+    have up : w + c <= d by fle_eq K (c + w) (w + c) (d - w + w) d (calc c + w = w + c by algebra) (calc d - w + w = d by algebra) (fle_add K c (d - w) w (snd (snd hc)))
+    have mid : w <= w + c by fle_add_nonneg K w c c0
+    have small : w - c <= w by fst (fbelow K w c (fst hc))
+    show (Exists (c : Scalar) * Both (0 < c) (Both (InsideUpTo K d (w - c)) (InsideUpTo K d (w + c)))) by
+      (exists_intro (c. Both (0 < c) (Both (InsideUpTo K d (w - c)) (InsideUpTo K d (w + c)))) c
+        (both (0 < c) (Both (InsideUpTo K d (w - c)) (InsideUpTo K d (w + c))) (fst hc) (both (InsideUpTo K d (w - c)) (InsideUpTo K d (w + c))
+          (both (0 < (w - c)) ((w - c) <= d) (flt_le_trans K 0 (half * w) (w - c) (fhalf_of_pos K w w0) low) (fle_trans K (w - c) w d small (fst h)))
+          (both (0 < (w + c)) ((w + c) <= d) (flt_le_trans K 0 w (w + c) w0 mid) up))))
+  qed ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Fam := (Pi (r : Real) -> Operator E) ;
+
+# See the head of the file.
+# Example: P the family of A(x1, x2) = (2 x1, 3 x2), a = 2, e = 1/2 and x = (1, 0).
+# Counterexample: the same P, a and e with x = (0, 1).
+abbrevFm IsNearPoint (P : Fam) (a e : Real) (x : Vec) := (stepOf E P (a -_R e) (a +_R e)) x = x ;
+
+# a is in the spectrum of A, and for some e > 0 the range of P(a + e) - P(a - e) has finite dimension.
+# Example: each eigenvalue of a matrix; 3 for A(x1, x2, ...) = (x1, 2 x2, 3 x3, ...) on l^2.
+# Counterexample: 1 for A x = x on l^2, and 1/2 for (A f)(t) = t f(t) on L^2([0, 1]).
+abbrevFm InDiscreteSpectrum (G : Relation E) (P : Fam) (a : Real) :=
+  Both (InGraphSpectrum E G (complex a)) (Exists (e : Real) * Both (pos E e) (HasNoOrthonormalSequence E (x. IsNearPoint E P a e x))) ;
+
+# a is in the spectrum of A, and for each e > 0 there is an orthonormal sequence in the range of P(a + e) - P(a - e).
+# Example: 1 for A x = x on l^2; 0 for A(x1, x2, ...) = (x1, x2/2, x3/3, ...) on l^2.
+# Counterexample: 1/2 for the last operator.
+abbrevFm InEssentialSpectrum (G : Relation E) (P : Fam) (a : Real) :=
+  Both (InGraphSpectrum E G (complex a)) (Forall (e : Real) (e0 : pos E e) -> (Exists (u : Sequence E) * Both (IsOrthonormalSequence E u) (Forall (n : Nat) -> IsNearPoint E P a e (u n)))) ;
+
+# There is an e > 0 such that each b ≠ a with a - e < b < a + e is in the resolvent set.
+# Example: a = 2 for A(x1, x2) = (2 x1, 3 x2).
+# Counterexample: a = 0 for A(x1, x2, ...) = (x1, x2/2, x3/3, ...) on l^2.
+abbrevFm IsIsolatedPoint (G : Relation E) (a : Real) :=
+  (Exists (e : Real) * Both (pos E e) (Forall (b : Real) (l : (a -_R e) <_Reals b) (m : b <_Reals (a +_R e)) (n : Not (b =_R a)) -> InGraphResolvent E G (complex b))) ;
+
+# A x = a x for some x ≠ 0, but not for all vectors of an orthonormal sequence.
+# Example: a = 2 for A(x1, x2) = (2 x1, 3 x2).
+# Counterexample: a = 1 for A x = x on l^2.
+abbrevFm IsFiniteEigenvalue (G : Relation E) (a : Real) :=
+  Both (Exists (x : Vec) * Both (Not (x = 0)) (G x (complex a \Scaling x))) (HasNoOrthonormalSequence E (x. G x (complex a \Scaling x))) ;
+
+Schema less_same (x y z : Vec) (h : vsub E x y = vsub E x z) : y = z := (eq_trans Vec y (vsub E x (vsub E x y)) z (taken_twice E x y) (eq_trans Vec (vsub E x (vsub E x y)) (vsub E x (vsub E x z)) z (eq_map Vec Vec (v. vsub E x v) (vsub E x y) (vsub E x z) h) (eq_sym Vec z (vsub E x (vsub E x z)) (taken_twice E x z)))) ;
+
+Section (P : Fam) (f : IsProjectionFamily E P) ;
+Schema step_fixed (r s : Real) (x : Vec) (a : (P s) x = x) (b : (P r) x = 0) : (stepOf E P r s) x = x :=
+  (eq_trans Vec (vsub E ((P s) x) ((P r) x)) (vsub E x 0) x (eq_map2 Vec Vec Vec (v. w. vsub E v w) ((P s) x) x ((P r) x) 0 a b) (less_nothing E x)) ;
+Schema killed_lower (r s : Real) (l : r <=_R s) (x : Vec) (h : (P s) x = 0) : (P r) x = 0 :=
+  (eq_trans Vec ((P r) x) ((P r) ((P s) x)) 0 (eq_sym Vec ((P r) ((P s) x)) ((P r) x) (family_absorbs E P f r s l x))
+    (eq_trans Vec ((P r) ((P s) x)) ((P r) 0) 0 (eq_map Vec Vec (v. (P r) v) ((P s) x) 0 h) (group_hom_zero (vectors E) (vectors E) (v. (P r) v) (v. w. symmetric_additive E (P r) ((fst f) r) v w)))) ;
+Schema kept_higher (r s : Real) (l : r <=_R s) (x : Vec) (h : (P r) x = x) : (P s) x = x := (transport Vec (v. (P s) v = v) ((P r) x) x h ((snd f) r s l x)) ;
+# the range of P(s') - P(r') is in that of P(s) - P(r) if r <= r' <= s' <= s
+Schema step_range_grows (r r' s' s : Real) (l : r <=_R r') (m : r' <=_R s') (n : s' <=_R s) (x : Vec) (h : (stepOf E P r' s') x = x) : (stepOf E P r s) x = x :=
+  (step_fixed E P f r s x (transport Vec (v. (P s) v = v) ((stepOf E P r' s') x) x h (step_kept E P f r' s' s m n x))
+    (killed_lower E P f r r' l x (transport Vec (v. (P r') v = 0) ((stepOf E P r' s') x) x h (step_killed E P f r' s' m x)))) ;
+
+# ---- P(a + e) and 1 - P(a - e) shrink with e ----
+Schema right_family (a : Real) : IsProjectionFamily E (fn (e : Real) => P (a +_R e)) :=
+  (both (Forall (e : Real) -> SymmetricOperator E (P (a +_R e))) (Forall (r s : Real) (l : r <=_R s) (x : Vec) -> (P (a +_R s)) ((P (a +_R r)) x) = (P (a +_R r)) x)
+    (fn (e : Real) => (fst f) (a +_R e)) (fn (r s : Real) (l : r <=_R s) (x : Vec) => (snd f) (a +_R r) (a +_R s) (shifted_up Reals a r s l) x)) ;
+Schema left_family_grows (a : Real) (r s : Real) (l : r <=_R s) (x : Vec) : (vsub E (vsub E x ((P (a -_R r)) x)) ((P (a -_R s)) (vsub E x ((P (a -_R r)) x)))) = vsub E x ((P (a -_R r)) x) :=
+  proof
+    let y := (vsub E x ((P (a -_R r)) x))
+    have z : (P (a -_R s)) y = 0 by killed_lower E P f (a -_R s) (a -_R r) (shifted_down Reals a r s l) y (rest_in_kernel E P f (a -_R r) x)
+    show vsub E y ((P (a -_R s)) y) = y by eq_trans Vec (vsub E y ((P (a -_R s)) y)) (vsub E y 0) y (eq_map Vec Vec (v. vsub E y v) ((P (a -_R s)) y) 0 z) (less_nothing E y)
+  qed ;
+Schema left_family (a : Real) : IsProjectionFamily E (fn (e : Real) (x : Vec) => vsub E x ((P (a -_R e)) x)) :=
+  (both (Forall (e : Real) -> SymmetricOperator E (fn (x : Vec) => vsub E x ((P (a -_R e)) x)))
+    (Forall (r s : Real) (l : r <=_R s) (x : Vec) -> (vsub E (vsub E x ((P (a -_R r)) x)) ((P (a -_R s)) (vsub E x ((P (a -_R r)) x)))) = vsub E x ((P (a -_R r)) x))
+    (fn (e : Real) => fst ((rest_projections E P f) (a -_R e))) (fn (r s : Real) (l : r <=_R s) (x : Vec) => left_family_grows E P f a r s l x)) ;
+
+# a point with b - c and b + c on the flat part to one side of a has a gap
+Schema gap_from_same (b c u : Real) (c0 : pos E c) (h : (Forall (x : Vec) -> (P (b +_R c)) x = (P u) x)) (k : (Forall (x : Vec) -> (P (b -_R c)) x = (P u) x)) : HasGapAt E P b :=
+  (exists_intro (e. Both (pos E e) (Forall (x : Vec) -> (P (b +_R e)) x = (P (b -_R e)) x)) c
+    (both (pos E c) (Forall (x : Vec) -> (P (b +_R c)) x = (P (b -_R c)) x) c0 (fn (x : Vec) => eq_trans Vec ((P (b +_R c)) x) ((P u) x) ((P (b -_R c)) x) (h x) (eq_sym Vec ((P (b -_R c)) x) ((P u) x) (k x))))) ;
+Schema flat_gap_right (a d b : Real) (h : IsFlatBeside E P a d) (l : a <_Reals b) (m : b <_Reals (a +_R d)) : HasGapAt E P b :=
+  proof
+    obtain c where hc by room_on_both_sides Reals (b -_R a) d (fsub_pos Reals a b l) (flt_sub_of_add Reals a b d m)
+    show HasGapAt E P b by gap_from_same E P f b c (a +_R d) (fst hc)
+      (fn (x : Vec) => transport Real (t. (P t) x = (P (a +_R d)) x) (a +_R (b -_R a +_R c)) (b +_R c) (shift_there Reals a b c) ((fst h) (b -_R a +_R c) (fst (snd (snd hc))) (snd (snd (snd hc))) x))
+      (fn (x : Vec) => transport Real (t. (P t) x = (P (a +_R d)) x) (a +_R (b -_R a -_R c)) (b -_R c) (shift_there_less Reals a b c) ((fst h) (b -_R a -_R c) (fst (fst (snd hc))) (snd (fst (snd hc))) x))
+  qed ;
+Schema flat_gap_left (a d b : Real) (h : IsFlatBeside E P a d) (l : b <_Reals a) (m : (a -_R d) <_Reals b) : HasGapAt E P b :=
+  proof
+    obtain c where hc by room_on_both_sides Reals (a -_R b) d (fsub_pos Reals b a l) (flt_sub_swap Reals a d b m)
+    show HasGapAt E P b by gap_from_same E P f b c (a -_R d) (fst hc)
+      (fn (x : Vec) => transport Real (t. (P t) x = (P (a -_R d)) x) (a -_R (a -_R b -_R c)) (b +_R c) (shifted_back_up Reals a b c) ((snd h) (a -_R b -_R c) (fst (fst (snd hc))) (snd (fst (snd hc))) x))
+      (fn (x : Vec) => transport Real (t. (P t) x = (P (a -_R d)) x) (a -_R (a -_R b +_R c)) (b -_R c) (shifted_back_down Reals a b c) ((snd h) (a -_R b +_R c) (fst (snd (snd hc))) (snd (snd (snd hc))) x))
+  qed ;
+End ;
+
+# A number for which the projections change at each distance is in the spectrum, and an eigenvalue is.
+Schema eigenvalue_in_spectrum (G : Relation E) (l : IsGraphSubspace E G) (a : Real) (x : Vec) (n : Not (x = 0)) (g : G x (complex a \Scaling x)) : InGraphSpectrum E G (complex a) :=
+  (fn (h : InGraphResolvent E G (complex a)) =>
+    proof
+      obtain (d : Real) where hd by h
+      obtain (S : Op) where i by hd
+      have u : (ShiftedGraph E G (complex a)) x 0 by relation_same_value E G x (complex a \Scaling x) (vsub E (complex a \Scaling x) 0) (eq_sym Vec (vsub E (complex a \Scaling x) 0) (complex a \Scaling x) (less_nothing E (complex a \Scaling x))) g
+      show False by n (eq_trans Vec x (S 0) 0 (eq_sym Vec (S 0) x ((snd (fst i)) x 0 u)) ((snd (fst i)) 0 0 (shifted_zero E G l (complex a))))
+    qed) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Fam := (Pi (r : Real) -> Operator E) ;
+Section (G : Relation E) (t : SelfAdjointGraph E G) (o : DenseDomain E G) (P : Fam) (p : IsSpectralFamilyOf E G P) (a : Real) ;
+let l := (selfadjoint_graph_linear E G t) ;
+let f := (fst (fst p)) ;
+let rc := (snd (fst p)) ;
+
+# ---- the two parts ----
+
+Schema discrete_or_essential (s : InGraphSpectrum E G (complex a)) : Or (InDiscreteSpectrum E G P a) (InEssentialSpectrum E G P a) :=
+  (or_elim (InDiscreteSpectrum E G P a) (Not (InDiscreteSpectrum E G P a)) (Or (InDiscreteSpectrum E G P a) (InEssentialSpectrum E G P a)) (d. or_left (InDiscreteSpectrum E G P a) (InEssentialSpectrum E G P a) d)
+    (n. or_right (InDiscreteSpectrum E G P a) (InEssentialSpectrum E G P a)
+      (both (InGraphSpectrum E G (complex a)) (Forall (e : Real) (e0 : pos E e) -> (Exists (u : Sequence E) * Both (IsOrthonormalSequence E u) (Forall (n : Nat) -> IsNearPoint E P a e (u n)))) s
+        (fn (e : Real) (e0 : pos E e) => by_contradiction em (Exists (u : Sequence E) * Both (IsOrthonormalSequence E u) (Forall (n : Nat) -> IsNearPoint E P a e (u n)))
+          (m. n (both (InGraphSpectrum E G (complex a)) (Exists (e : Real) * Both (pos E e) (HasNoOrthonormalSequence E (x. IsNearPoint E P a e x))) s
+            (exists_intro (e. Both (pos E e) (HasNoOrthonormalSequence E (x. IsNearPoint E P a e x))) e (both (pos E e) (HasNoOrthonormalSequence E (x. IsNearPoint E P a e x)) e0 m)))))))
+    (em (InDiscreteSpectrum E G P a))) ;
+# if the projections change at each distance from a, then a is in the spectrum
+Schema unit_near_in_spectrum (h : (Forall (e : Real) (e0 : pos E e) -> (Exists (x : Vec) * Both (sqnorm x =_R 1_R) (IsNearPoint E P a e x)))) : InGraphSpectrum E G (complex a) :=
+  (fn (k : InGraphResolvent E G (complex a)) =>
+    proof
+      obtain e where he by resolvent_gives_gap em E hs G t P p a o k
+      obtain x where hx by h e (fst he)
+      have z : x = 0 by eq_trans Vec x ((stepOf E P (a -_R e) (a +_R e)) x) 0 (eq_sym Vec ((stepOf E P (a -_R e) (a +_R e)) x) x (snd hx))
+        (eq_trans Vec (vsub E ((P (a +_R e)) x) ((P (a -_R e)) x)) (vsub E ((P (a -_R e)) x) ((P (a -_R e)) x)) 0 (eq_map Vec Vec (v. vsub E v ((P (a -_R e)) x)) ((P (a +_R e)) x) ((P (a -_R e)) x) ((snd he) x)) (group_neg_right (vectors E) ((P (a -_R e)) x)))
+      show False by (snd (fzero_lt_one Reals)) (eq_trans Real 0_R (sqnorm x) 1_R (eq_sym Real (sqnorm x) 0_R (eq_trans Real (sqnorm x) (sqnorm 0) 0_R (eq_map Vec Real (v. sqnorm v) x 0 z) (square_zero E))) (fst hx))
+    qed) ;
+# Theorem 1.30: if there are numbers of the essential spectrum as near to a as one likes, then a is in it.
+Schema essential_closed (h : (Forall (e : Real) (e0 : pos E e) -> (Exists (b : Real) * Both (InEssentialSpectrum E G P b) (Both ((a -_R e) <=_R b) (b <=_R (a +_R e)))))) : InEssentialSpectrum E G P a :=
+  proof
+    have r : (Forall (e : Real) (e0 : pos E e) -> (Exists (u : Sequence E) * Both (IsOrthonormalSequence E u) (Forall (n : Nat) -> IsNearPoint E P a e (u n)))) by
+      (fn (e : Real) (e0 : pos E e) =>
+        proof
+          let d := (fhalf Reals *_R e)
+          have d0 : pos E d by fhalf_of_pos Reals e e0
+          obtain b where hb by h d d0
+          obtain (u : Sequence E) where hu by (snd (fst hb)) d d0
+          show (Exists (u : Sequence E) * Both (IsOrthonormalSequence E u) (Forall (n : Nat) -> IsNearPoint E P a e (u n))) by
+            (exists_intro (u. Both (IsOrthonormalSequence E u) (Forall (n : Nat) -> IsNearPoint E P a e (u n))) u (both (IsOrthonormalSequence E u) (Forall (n : Nat) -> IsNearPoint E P a e (u n)) (fst hu)
+              (fn (n : Nat) => step_range_grows E P f (a -_R e) (b -_R d) (b +_R d) (a +_R e) (lower_inside Reals a b e (fst (snd hb))) (fle_trans Reals (b -_R d) b (b +_R d) (fst (fbelow Reals b d d0)) (fst (fabove Reals b d d0))) (upper_inside Reals a b e (snd (snd hb))) (u n) ((snd hu) n))))
+        qed)
+    show InEssentialSpectrum E G P a by
+      (both (InGraphSpectrum E G (complex a)) (Forall (e : Real) (e0 : pos E e) -> (Exists (u : Sequence E) * Both (IsOrthonormalSequence E u) (Forall (n : Nat) -> IsNearPoint E P a e (u n))))
+        (unit_near_in_spectrum em E hs G t o P p a (fn (e : Real) (e0 : pos E e) => exists_elim (u. hu. (exists_intro (x. Both (sqnorm x =_R 1_R) (IsNearPoint E P a e x)) (u zero) (both (sqnorm (u zero) =_R 1_R) (IsNearPoint E P a e (u zero)) ((fst (fst hu)) zero) ((snd hu) zero)))) (r e e0))) r)
+  qed ;
+
+# ---- Theorem 1.31 ----
+
+# finite dimension near a makes the family flat beside a
+Schema flat_beside_discrete (dc : DependentChoice (Sigma (r : Real) * Vec)) (e : Real) (e0 : pos E e) (n : HasNoOrthonormalSequence E (x. IsNearPoint E P a e x)) : (Exists (d : Real) * Both (pos E d) (IsFlatBeside E P a d)) :=
+  proof
+    let L := (fn (d : Real) (x : Vec) => vsub E x ((P (a -_R d)) x))
+    obtain d1 where h1 by projections_stop em E (fst hs) (fn (d : Real) => P (a +_R d)) (right_family E P f a) e e0 dc (x. IsNearPoint E P a e x)
+      (fn (x : Vec) (d : Real) (d0 : pos E d) (m : d <=_R e) (k : (P (a +_R e)) x = x) (z : (P (a +_R d)) x = 0) =>
+        step_fixed E P f (a -_R e) (a +_R e) x k (killed_lower E P f (a -_R e) (a +_R d) (fle_trans Reals (a -_R e) a (a +_R d) (fst (fbelow Reals a e e0)) (fst (fabove Reals a d d0))) x z)) n
+    obtain d2 where h2 by projections_stop em E (fst hs) L (left_family E P f a) e e0 dc (x. IsNearPoint E P a e x)
+      (fn (x : Vec) (d : Real) (d0 : pos E d) (m : d <=_R e) (k : L e x = x) (z : L d x = 0) =>
+        step_fixed E P f (a -_R e) (a +_R e) x
+          (kept_higher E P f (a -_R d) (a +_R e) (fle_trans Reals (a -_R d) a (a +_R e) (fst (fbelow Reals a d d0)) (fst (fabove Reals a e e0))) x (eq_sym Vec x ((P (a -_R d)) x) (group_sub_zero (vectors E) x ((P (a -_R d)) x) z)))
+          (less_same E x ((P (a -_R e)) x) 0 (eq_trans Vec (vsub E x ((P (a -_R e)) x)) x (vsub E x 0) k (eq_sym Vec (vsub E x 0) x (less_nothing E x))))) n
+    obtain d where hd by smaller_above Reals d1 d2 0_R (fst (fst h1)) (fst (fst h2))
+    let d0 := (fst hd)
+    let m1 := (fst (snd hd))
+    let m2 := (snd (snd hd))
+    show (Exists (d : Real) * Both (pos E d) (IsFlatBeside E P a d)) by (exists_intro (d. Both (pos E d) (IsFlatBeside E P a d)) d (both (pos E d) (IsFlatBeside E P a d) d0
+      (both (Forall (t : Real) (t0 : pos E t) (l : t <=_R d) (x : Vec) -> (P (a +_R t)) x = (P (a +_R d)) x) (Forall (t : Real) (t0 : pos E t) (l : t <=_R d) (x : Vec) -> (P (a -_R t)) x = (P (a -_R d)) x)
+        (fn (t : Real) (t0 : pos E t) (l : t <=_R d) (x : Vec) => eq_trans Vec ((P (a +_R t)) x) ((P (a +_R d1)) x) ((P (a +_R d)) x) ((snd h1) t t0 (fle_trans Reals t d d1 l m1) x) (eq_sym Vec ((P (a +_R d)) x) ((P (a +_R d1)) x) ((snd h1) d d0 m1 x)))
+        (fn (t : Real) (t0 : pos E t) (l : t <=_R d) (x : Vec) => less_same E x ((P (a -_R t)) x) ((P (a -_R d)) x) (eq_trans Vec (L t x) (L d2 x) (L d x) ((snd h2) t t0 (fle_trans Reals t d d2 l m2) x) (eq_sym Vec (L d x) (L d2 x) ((snd h2) d d0 m2 x)))))))
+  qed ;
+Schema near_point_eigenvector (d : Real) (d0 : pos E d) (h : IsFlatBeside E P a d) (x : Vec) (k : IsNearPoint E P a d x) : G x (complex a \Scaling x) :=
+  (at_point_eigenvector E G l P p a x (fst t) o (flat_at_point E P f rc a d d0 h x k) (selfadjoint_graph_closed E G t)) ;
+Schema eigenvector_near_point (e : Real) (e0 : pos E e) (x : Vec) (g : G x (complex a \Scaling x)) : IsNearPoint E P a e x :=
+  (step_fixed E P f (a -_R e) (a +_R e) x (eigenvector_kept_above E G l P p a x g (a +_R e) (fabove Reals a e e0)) (eigenvector_zero_below E G l P p a x g (a -_R e) (fbelow Reals a e e0))) ;
+Schema flat_is_isolated (uc : UniqueChoice Vec Vec) (d : Real) (d0 : pos E d) (h : IsFlatBeside E P a d) : IsIsolatedPoint E G a :=
+  (exists_intro (e. Both (pos E e) (Forall (b : Real) (l : (a -_R e) <_Reals b) (m : b <_Reals (a +_R e)) (n : Not (b =_R a)) -> InGraphResolvent E G (complex b))) d
+    (both (pos E d) (Forall (b : Real) (l : (a -_R d) <_Reals b) (m : b <_Reals (a +_R d)) (n : Not (b =_R a)) -> InGraphResolvent E G (complex b)) d0
+      (fn (b : Real) (low : (a -_R d) <_Reals b) (high : b <_Reals (a +_R d)) (n : Not (b =_R a)) =>
+        (gap_gives_resolvent em E hs G t P p b uc
+          (or_elim (b <=_R a) (a <_Reals b) (HasGapAt E P b) (i. flat_gap_left E P f a d b h (both (b <=_R a) (Not (b =_R a)) i n) low) (i. flat_gap_right E P f a d b h i high) (fle_or_lt Reals b a)))))) ;
+Schema discrete_is_isolated (uc : UniqueChoice Vec Vec) (dc : DependentChoice (Sigma (r : Real) * Vec)) (s : InDiscreteSpectrum E G P a) : IsIsolatedPoint E G a :=
+  proof
+    obtain e where he by snd s
+    obtain d where hd by flat_beside_discrete em E hs G t o P p a dc e (fst he) (snd he)
+    show IsIsolatedPoint E G a by flat_is_isolated em E hs G t o P p a uc d (fst hd) (snd hd)
+  qed ;
+# without an eigenvector the projections would not change at a, so a would be in the resolvent set
+Schema flat_has_eigenvector (uc : UniqueChoice Vec Vec) (s : InGraphSpectrum E G (complex a)) (d : Real) (d0 : pos E d) (h : IsFlatBeside E P a d) : (Exists (x : Vec) * Both (Not (x = 0)) (G x (complex a \Scaling x))) :=
+  (by_contradiction em (Exists (x : Vec) * Both (Not (x = 0)) (G x (complex a \Scaling x))) (m. s (gap_gives_resolvent em E hs G t P p a uc
+    (exists_intro (e. Both (pos E e) (Forall (x : Vec) -> (P (a +_R e)) x = (P (a -_R e)) x)) d (both (pos E d) (Forall (x : Vec) -> (P (a +_R d)) x = (P (a -_R d)) x) d0
+      (fn (x : Vec) =>
+        proof
+          let y := ((stepOf E P (a -_R d) (a +_R d)) x)
+          have r : (a -_R d) <=_R (a +_R d) by fle_trans Reals (a -_R d) a (a +_R d) (fst (fbelow Reals a d d0)) (fst (fabove Reals a d d0))
+          have z : y = 0 by by_contradiction em (y = 0) (n. m (exists_intro (x. Both (Not (x = 0)) (G x (complex a \Scaling x))) y (both (Not (y = 0)) (G y (complex a \Scaling y)) n
+            (near_point_eigenvector em E hs G t o P p a d d0 h y (step_twice E P f (a -_R d) (a +_R d) r x)))))
+          show (P (a +_R d)) x = (P (a -_R d)) x by group_sub_zero (vectors E) ((P (a +_R d)) x) ((P (a -_R d)) x) z
+        qed)))))) ;
+Schema eigenspace_finite (e : Real) (e0 : pos E e) (n : HasNoOrthonormalSequence E (x. IsNearPoint E P a e x)) : HasNoOrthonormalSequence E (x. G x (complex a \Scaling x)) :=
+  (fn (h : (Exists (u : Sequence E) * Both (IsOrthonormalSequence E u) (Forall (n : Nat) -> G (u n) (complex a \Scaling u n)))) =>
+    (exists_elim (u. hu. n (exists_intro (u. Both (IsOrthonormalSequence E u) (Forall (n : Nat) -> IsNearPoint E P a e (u n))) u
+      (both (IsOrthonormalSequence E u) (Forall (n : Nat) -> IsNearPoint E P a e (u n)) (fst hu) (fn (n : Nat) => eigenvector_near_point em E hs G t o P p a e e0 (u n) ((snd hu) n))))) h)) ;
+Schema discrete_is_eigenvalue (uc : UniqueChoice Vec Vec) (dc : DependentChoice (Sigma (r : Real) * Vec)) (s : InDiscreteSpectrum E G P a) : IsFiniteEigenvalue E G a :=
+  proof
+    obtain e where he by snd s
+    obtain d where hd by flat_beside_discrete em E hs G t o P p a dc e (fst he) (snd he)
+    show IsFiniteEigenvalue E G a by
+      (both (Exists (x : Vec) * Both (Not (x = 0)) (G x (complex a \Scaling x))) (HasNoOrthonormalSequence E (x. G x (complex a \Scaling x)))
+        (flat_has_eigenvector em E hs G t o P p a uc (fst s) d (fst hd) (snd hd)) (eigenspace_finite em E hs G t o P p a e (fst he) (snd he)))
+  qed ;
+
+# the family is flat beside an isolated point: the numbers between a and a + e have gaps, and so have those between a - e and a
+Section (e d : Real) (d0 : pos E d) (de : d <_Reals e) (gap : (Forall (b : Real) (l : (a -_R e) <_Reals b) (m : b <_Reals (a +_R e)) (n : Not (b =_R a)) -> HasGapAt E P b)) (u : Real) (u0 : pos E u) (ud : u <=_R d) ;
+Schema below_e : pos E e := (flt_le_trans Reals 0_R d e d0 (fst de)) ;
+Schema gap_right (b : Real) (low : (a +_R u) <=_R b) (high : b <=_R (a +_R d)) : HasGapAt E P b :=
+  proof
+    have ab : a <_Reals b by flt_le_trans Reals a (a +_R u) b (fabove Reals a u u0) low
+    show HasGapAt E P b by gap b (flt_le_trans Reals (a -_R e) a b (fbelow Reals a e (below_e em E hs G t o P p a e d d0 de gap u u0 ud)) (fst ab)) (fle_lt_trans Reals b (a +_R d) (a +_R e) high (flt_add_left Reals d e a de))
+      (fn (q : b =_R a) => (snd ab) (eq_sym Real b a q))
+  qed ;
+Schema gap_left (b : Real) (low : (a -_R d) <=_R b) (high : b <=_R (a -_R u)) : HasGapAt E P b :=
+  proof
+    have ba : b <_Reals a by fle_lt_trans Reals b (a -_R u) a high (fbelow Reals a u u0)
+    show HasGapAt E P b by gap b (flt_le_trans Reals (a -_R e) (a -_R d) b (further_down Reals a d e de) low) (flt_le_trans Reals b a (a +_R e) ba (fst (fabove Reals a e (below_e em E hs G t o P p a e d d0 de gap u u0 ud)))) (snd ba)
+  qed ;
+Schema flat_from_right_gaps (x : Vec) : (P (a +_R u)) x = (P (a +_R d)) x :=
+  (eq_sym Vec ((P (a +_R d)) x) ((P (a +_R u)) x) (constant_between_gaps em E (fst hs) P f (a +_R u) (a +_R d) (shifted_up Reals a u d ud) (fn (b : Real) (low : (a +_R u) <=_R b) (high : b <=_R (a +_R d)) => gap_right em E hs G t o P p a e d d0 de gap u u0 ud b low high) x)) ;
+Schema flat_from_left_gaps (x : Vec) : (P (a -_R u)) x = (P (a -_R d)) x :=
+  (constant_between_gaps em E (fst hs) P f (a -_R d) (a -_R u) (shifted_down Reals a u d ud) (fn (b : Real) (low : (a -_R d) <=_R b) (high : b <=_R (a -_R u)) => gap_left em E hs G t o P p a e d d0 de gap u u0 ud b low high) x) ;
+End ;
+Schema isolated_is_flat (i : IsIsolatedPoint E G a) : (Exists (d : Real) * Both (pos E d) (IsFlatBeside E P a d)) :=
+  proof
+    obtain e where he by i
+    let d := (fhalf Reals *_R e)
+    have d0 : pos E d by fhalf_of_pos Reals e (fst he)
+    have de : d <_Reals e by half_below_itself Reals e (fst he)
+    have gap : (Forall (b : Real) (l : (a -_R e) <_Reals b) (m : b <_Reals (a +_R e)) (n : Not (b =_R a)) -> HasGapAt E P b) by
+      (fn (b : Real) (l : (a -_R e) <_Reals b) (m : b <_Reals (a +_R e)) (n : Not (b =_R a)) => resolvent_gives_gap em E hs G t P p b o ((snd he) b l m n))
+    show (Exists (d : Real) * Both (pos E d) (IsFlatBeside E P a d)) by (exists_intro (d. Both (pos E d) (IsFlatBeside E P a d)) d (both (pos E d) (IsFlatBeside E P a d) d0
+      (both (Forall (t : Real) (t0 : pos E t) (l : t <=_R d) (x : Vec) -> (P (a +_R t)) x = (P (a +_R d)) x) (Forall (t : Real) (t0 : pos E t) (l : t <=_R d) (x : Vec) -> (P (a -_R t)) x = (P (a -_R d)) x)
+        (fn (u : Real) (u0 : pos E u) (ud : u <=_R d) (x : Vec) => flat_from_right_gaps em E hs G t o P p a e d d0 de gap u u0 ud x)
+        (fn (u : Real) (u0 : pos E u) (ud : u <=_R d) (x : Vec) => flat_from_left_gaps em E hs G t o P p a e d d0 de gap u u0 ud x))))
+  qed ;
+Schema isolated_is_discrete (i : IsIsolatedPoint E G a) (k : IsFiniteEigenvalue E G a) : InDiscreteSpectrum E G P a :=
+  proof
+    obtain d where hd by isolated_is_flat em E hs G t o P p a i
+    obtain x where hx by fst k
+    have n : HasNoOrthonormalSequence E (x. IsNearPoint E P a d x) by
+      (fn (h : (Exists (u : Sequence E) * Both (IsOrthonormalSequence E u) (Forall (n : Nat) -> IsNearPoint E P a d (u n)))) =>
+        (exists_elim (u. hu. (snd k) (exists_intro (u. Both (IsOrthonormalSequence E u) (Forall (n : Nat) -> G (u n) (complex a \Scaling u n))) u
+          (both (IsOrthonormalSequence E u) (Forall (n : Nat) -> G (u n) (complex a \Scaling u n)) (fst hu) (fn (n : Nat) => near_point_eigenvector em E hs G t o P p a d (fst hd) (snd hd) (u n) ((snd hu) n))))) h))
+    show InDiscreteSpectrum E G P a by
+      (both (InGraphSpectrum E G (complex a)) (Exists (e : Real) * Both (pos E e) (HasNoOrthonormalSequence E (x. IsNearPoint E P a e x))) (eigenvalue_in_spectrum E G l a x (fst hx) (snd hx))
+        (exists_intro (e. Both (pos E e) (HasNoOrthonormalSequence E (x. IsNearPoint E P a e x))) d (both (pos E d) (HasNoOrthonormalSequence E (x. IsNearPoint E P a d x)) (fst hd) n)))
+  qed ;
+# Theorem 1.31
+Schema discrete_iff_isolated (uc : UniqueChoice Vec Vec) (dc : DependentChoice (Sigma (r : Real) * Vec)) : Both (Forall (s : InDiscreteSpectrum E G P a) -> Both (IsIsolatedPoint E G a) (IsFiniteEigenvalue E G a)) (Forall (h : Both (IsIsolatedPoint E G a) (IsFiniteEigenvalue E G a)) -> InDiscreteSpectrum E G P a) :=
+  (both (Forall (s : InDiscreteSpectrum E G P a) -> Both (IsIsolatedPoint E G a) (IsFiniteEigenvalue E G a)) (Forall (h : Both (IsIsolatedPoint E G a) (IsFiniteEigenvalue E G a)) -> InDiscreteSpectrum E G P a)
+    (fn (s : InDiscreteSpectrum E G P a) => both (IsIsolatedPoint E G a) (IsFiniteEigenvalue E G a) (discrete_is_isolated em E hs G t o P p a uc dc s) (discrete_is_eigenvalue em E hs G t o P p a uc dc s))
+    (fn (h : Both (IsIsolatedPoint E G a) (IsFiniteEigenvalue E G a)) => isolated_is_discrete em E hs G t o P p a (fst h) (snd h))) ;
+End ;
+End ;

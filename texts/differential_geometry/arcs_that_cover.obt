@@ -1,0 +1,123 @@
+# texts/differential_geometry/arcs_that_cover.obt
+# A connected Hausdorff space M that is covered by countably many arcs g_0, g_1, ... is a closed curve or a single arc.
+#
+#   covered_by_arcs   the statement
+#
+# The two cases become homeomorphisms with the circle and the line in one_manifolds.obt.
+use "arc_union.obt";
+
+Section (K : OrderedField) (M : TopSpace) ;
+open normed_signs K ;
+# M consists of the points of one arc.
+# Example: M = R; also the open interval from 0 to 1.
+# Counterexample: the circle.
+abbrevFm IsOneArc := (Exists (f : (Pi (x : Scalar) -> pt M)) (a b : Scalar) * Both (IsArc K M f a b) (Forall (p : pt M) -> ((pointsOn K M f a b) p))) ;
+Schema is_one_arc (f : (Pi (x : Scalar) -> pt M)) (a b : Scalar) (h : (IsArc K M f a b)) (k : (Forall (p : pt M) -> ((pointsOn K M f a b) p))) : IsOneArc K M :=
+  (exists_intro (f. (Exists (a : Scalar) (b : Scalar) * Both (IsArc K M f a b) (Forall (p : pt M) -> ((pointsOn K M f a b) p)))) f
+   (exists_intro (a. (Exists (b : Scalar) * Both (IsArc K M f a b) (Forall (p : pt M) -> ((pointsOn K M f a b) p)))) a
+   (exists_intro (b. Both (IsArc K M f a b) (Forall (p : pt M) -> ((pointsOn K M f a b) p))) b
+     (both (IsArc K M f a b) (Forall (p : pt M) -> ((pointsOn K M f a b) p)) h k)))) ;
+
+# each arc can get an interval inside given bounds
+Schema arc_inside (lo hi : Scalar) (lh : lo < hi) (g : (Pi (x : Scalar) -> pt M)) (c d : Scalar) (G : (IsArc K M g c d)) :
+  (Exists (w : (ArcData K M)) * (IsGoodArc K M lo hi w)) :=
+  (exists_elim (u. i. (exists_elim (v. i. (exists_intro (w. (IsGoodArc K M lo hi w))
+    (arcData K M (alongChange K M u v (fst i) g) (fmid K lo (fmid K lo hi)) (fmid K (fmid K lo hi) hi))
+      (both (IsArc K M (alongChange K M u v (fst i) g) (fmid K lo (fmid K lo hi)) (fmid K (fmid K lo hi) hi))
+        (Both (lo < fmid K lo (fmid K lo hi)) (fmid K (fmid K lo hi) hi < hi))
+        (arc_changed_to K M u v (fst i) g c d (fmid K lo (fmid K lo hi)) (fmid K (fmid K lo hi) hi) (fst (snd i)) (snd (snd i)) G)
+        (both (lo < fmid K lo (fmid K lo hi)) (fmid K (fmid K lo hi) hi < hi) (fmid_above K lo (fmid K lo hi) (fmid_above K lo hi lh))
+          (fmid_below K (fmid K lo hi) hi (fmid_below K lo hi lh)))))) i))
+    (line_change_exists K (fmid K lo (fmid K lo hi)) (fmid K (fmid K lo hi) hi) c d
+      (fle_lt_trans K (fmid K lo (fmid K lo hi)) (fmid K lo hi) (fmid K (fmid K lo hi) hi) (fst (fmid_below K lo (fmid K lo hi) (fmid_above K lo hi lh)))
+        (fmid_above K (fmid K lo hi) hi (fmid_below K lo hi lh))) (fst (fst G)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (hM : Hausdorff M) (uc : UniqueChoice (rel (ring K)) (pt M))
+  (con : IsConnected M) (lo hi : (rel (ring K))) (g(n : Nat) : (Pi (x : (rel (ring K))) -> pt M)) (c(n : Nat) : (rel (ring K))) (d(n : Nat) : (rel (ring K)))
+  (G(n : Nat) : (IsArc K M (g n) (c n) (d n))) (nl : Not (HasLoop K M)) (s : (Pi (n : Nat) -> (ArcData K M)))
+  (h : Both (IsGoodArc K M lo hi (s 0)) (Forall (n : Nat) -> (IsArcStep em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n (s n)
+  (s (succ n))))) ;
+open normed_signs K ;
+Schema steps_good (n : Nat) : (IsGoodArc K M lo hi (s n)) := (nat_rec (n. (IsGoodArc K M lo hi (s n))) (fst h)
+  (n. k. (longer_is_good K M lo hi (s n) (s (succ n)) (fst (((snd h) n) k)))) n) ;
+Schema steps_longer (n : Nat) : (IsLongerData K M lo hi (s n) (s (succ n))) :=
+  (fst (((snd h) n) (steps_good em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n))) ;
+Schema met_is_absorbed (j n : Nat) (m : (Exists (p : pt M) * Both ((onArc K M (s n)) p) ((pointsOn K M (g j) (c j) (d j)) p))) (p : pt M)
+  (i : ((pointsOn K M (g j) (c j) (d j)) p)) : (Exists (n : Nat) * ((onArc K M (s n)) p)) :=
+  (exists_intro (n. ((onArc K M (s n)) p)) (succ (nadd j n)) (((((((snd
+    (((snd h) (nadd j n)) (steps_good em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h (nadd j n)))) j) n) (refl (nadd j n)))
+    (exists_elim (q. k. (exists_intro (q. Both ((onArc K M (s (nadd j n))) q) ((pointsOn K M (g j) (c j) (d j)) q)) q
+      (both ((onArc K M (s (nadd j n))) q) ((pointsOn K M (g j) (c j) (d j)) q)
+      (transport Nat (z. ((onArc K M (s z)) q)) (nadd n j) (nadd j n) (nadd_comm n j)
+        (data_points K M lo hi (s n) (s (nadd n j)) (later_longer em K complete M lo hi s
+        (fn (n : Nat) => (steps_good em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n))
+        (fn (n : Nat) => (steps_longer em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n)) n j) q (fst k))) (snd k)))) m)) p) i)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (hM : Hausdorff M) (uc : UniqueChoice (rel (ring K)) (pt M))
+  (con : IsConnected M) (lo hi : (rel (ring K))) (g(n : Nat) : (Pi (x : (rel (ring K))) -> pt M)) (c(n : Nat) : (rel (ring K))) (d(n : Nat) : (rel (ring K)))
+  (G(n : Nat) : (IsArc K M (g n) (c n) (d n))) (nl : Not (HasLoop K M))
+  (cover : (Forall (p : pt M) -> (Exists (j : Nat) * ((pointsOn K M (g j) (c j) (d j)) p)))) (s : (Pi (n : Nat) -> (ArcData K M)))
+  (h : Both (IsGoodArc K M lo hi (s 0)) (Forall (n : Nat) -> (IsArcStep em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n (s n)
+  (s (succ n))))) (F : (Pi (x : (rel (ring K))) -> pt M)) (fv : (Forall (x : (rel (ring K))) (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) (F x)
+  ((fst (s n)) x))) (A B : (rel (ring K))) (ea : (Forall (n : Nat) -> fle K A (fst (snd (s n))))) (eb : (Forall (n : Nat) -> fle K (snd (snd (s n))) B))
+  (inside_some : (Forall (x : (rel (ring K))) (l : (flt K A x)) (r : (flt K x B)) -> (Exists (n : Nat) * (IsWithinEnds K M (s n) x)))) ;
+open normed_signs K ;
+Schema arc_met (j n : Nat) (q : pt M) (k : ((onArc K M (s n)) q)) (l : ((pointsOn K M (g j) (c j) (d j)) q)) (p : pt M)
+  (i : ((pointsOn K M (g j) (c j) (d j)) p)) : ((pointsOn K M F A B) p) :=
+  (exists_elim (n. k. (arc_in_union em K complete M lo hi s (fn (n : Nat) =>
+    (steps_good em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n))
+    (fn (n : Nat) => (steps_longer em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n)) F fv A B ea eb inside_some n p k))
+    (met_is_absorbed em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h j n
+    (exists_intro (p. Both ((onArc K M (s n)) p) ((pointsOn K M (g j) (c j) (d j)) p)) q
+    (both ((onArc K M (s n)) q) ((pointsOn K M (g j) (c j) (d j)) q) k l)) p i)) ;
+Schema union_closed : Open M (fn (p : pt M) => Not ((pointsOn K M F A B) p)) :=
+  (open_local M (fn (p : pt M) => Not ((pointsOn K M F A B) p)) (p. n. (exists_elim
+    (j. i. (inside (pt M) (opens M) (fn (p : pt M) => Not ((pointsOn K M F A B) p)) p (pointsOn K M (g j) (c j) (d j))
+      (((snd (snd (G j))) (c j) (d j) (fle_refl K (c j))) (fle_refl K (d j))) i
+      (fn (q : pt M) (l : ((pointsOn K M (g j) (c j) (d j)) q)) (m : (pointsOn K M F A B) q) =>
+        (n (exists_elim (e. k. (arc_met em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n)
+        (n. G n) nl cover s h F fv A B ea eb inside_some j e q k l p i))
+        (union_in_arc em K complete M lo hi s (fn (n : Nat) => (steps_good em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n))
+        (fn (n : Nat) => (steps_longer em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n)) F fv A B ea eb inside_some q m))))))
+        (cover p)))) ;
+Schema union_is_everything (p : pt M) : ((pointsOn K M F A B) p) :=
+  ((((((con (pointsOn K M F A B)) (((snd (snd (union_is_arc em K complete M lo hi s
+    (fn (n : Nat) => (steps_good em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n))
+    (fn (n : Nat) => (steps_longer em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n)) F fv A B ea eb inside_some))) A B
+    (fle_refl K A)) (fle_refl K B))) (union_closed em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n)
+    (n. G n) nl cover s h F fv A B ea eb inside_some)) (F (fmid K A B)))
+    (point_on K M F A B (fmid K A B) (fmid_above K A B (fst (fst (union_is_arc em K complete M lo hi s
+      (fn (n : Nat) => (steps_good em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n))
+      (fn (n : Nat) => (steps_longer em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n)) F fv A B ea eb inside_some))))
+      (fmid_below K A B (fst (fst (union_is_arc em K complete M lo hi s
+      (fn (n : Nat) => (steps_good em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n))
+      (fn (n : Nat) => (steps_longer em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n)) F fv A B ea eb inside_some)))))) p) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (hM : Hausdorff M) (uc : UniqueChoice (rel (ring K)) (pt M))
+  (con : IsConnected M) (lo hi : (rel (ring K))) (g(n : Nat) : (Pi (x : (rel (ring K))) -> pt M)) (c(n : Nat) : (rel (ring K))) (d(n : Nat) : (rel (ring K)))
+  (G(n : Nat) : (IsArc K M (g n) (c n) (d n)))  (cover : (Forall (p : pt M) -> (Exists (j : Nat) * ((pointsOn K M (g j) (c j) (d j)) p))))
+  (dc : DependentChoice (NumberedOf (ArcData K M))) (lh : (flt K lo hi)) ;
+open normed_signs K ;
+Schema arc_from_sequence (nl : Not (HasLoop K M)) (s : (Pi (n : Nat) -> (ArcData K M)))
+  (h : Both (IsGoodArc K M lo hi (s zero)) (Forall (n : Nat) -> (IsArcStep em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n (s n)
+  (s (succ n))))) : IsOneArc K M :=
+  (exists_elim (F. fv. (exists_elim (A. i. (exists_elim (B. i. (is_one_arc K M F A B
+    (union_is_arc em K complete M lo hi s (fn (n : Nat) => (steps_good em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n))
+    (fn (n : Nat) => (steps_longer em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n)) F fv A B (fst (fst i)) (snd (fst i)) (snd i))
+      (fn (p : pt M) => (union_is_everything em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl cover s h F fv A B (fst (fst i))
+        (snd (fst i)) (snd i) p)))) i)) (union_ends em K complete M lo hi s
+        (fn (n : Nat) => (steps_good em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n))
+        (fn (n : Nat) => (steps_longer em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n)))))
+    (union_map em K complete M lo hi s (fn (n : Nat) => (steps_good em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n))
+      (fn (n : Nat) => (steps_longer em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl s h n)) uc)) ;
+Schema covered_by_arcs : Or (HasLoop K M) (IsOneArc K M) :=
+  (or_elim (HasLoop K M) (Not (HasLoop K M)) (Or (HasLoop K M) (IsOneArc K M)) (h. (or_left (HasLoop K M) (IsOneArc K M) h))
+    (nl. (or_right (HasLoop K M) (IsOneArc K M) (exists_elim (v. k. (exists_elim
+      (s. h. (arc_from_sequence em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) cover dc lh nl s h))
+      (arc_sequence em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl dc v k)))
+      (arc_inside K M lo hi lh (g zero) (c zero) (d zero) (G zero)))))
+    (em (HasLoop K M))) ;
+End ;

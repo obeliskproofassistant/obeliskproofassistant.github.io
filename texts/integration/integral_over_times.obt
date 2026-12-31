@@ -1,0 +1,153 @@
+# texts/integration/integral_over_times.obt
+# The integral of e^(-ct) q(t) over all times t > 0, for a function q that is bounded and continuous for t > 0. Prepared for the kernel of the resolvent in chapter 6 of the author's thesis on
+# Schroedinger operators (#19). Here d(t) = e^(-t).
+#
+#   origin_is_null       the set of the number 0 is a null set on the line
+#   overTimes c q        the function s -> e^(-c|s|) q(|s|) on the line
+#   IsTimeIntegral q g   the integral of overTimes c q over the line is 2 g, so g is the integral of e^(-ct) q(t) over t > 0
+#   time_integral_exists     there is such a g
+#   time_integral_unique, time_integral_monotone, time_integral_difference     the rules; they need the values q(t) for t > 0 only
+#   time_integrals_compared  the same for two rates c and k
+#
+# [WHY] The library integrates over the whole line. With |s| no function is defined by cases, and the value q(0), which may be anything, plays no part, since 0 alone is a null set.
+use "gaussian_line.obt";
+use "refined_cover.obt";
+use "line_scaling.obt";
+use "averaged_translates.obt";
+use "measurable_products.obt";
+use "continuous_measurable.obt";
+use "../functional_analysis/hilbert_space.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let laws := (line_integral_laws em K complete I v) ;
+let small n := (halves K 1 (succ n)) ;
+let hat := (fn (x : Scalar) => plateau K (fieldNormed K) 0 x) ;
+let spike n := (fn (x : Scalar) => plateau K (fieldNormed K) 0 (inv (halves K 1 (succ n)) * x)) ;
+Schema small_is_positive (n : Nat) : 0 < small n := (halves_pos K 1 (fzero_lt_one K) (succ n)) ;
+Schema spike_inverse_twice (x : Scalar) (x0 : 0 < x) : inv (inv x) = x :=
+  ((fn (y0 : 0 < inv x) => (eq_trans Scalar (inv (inv x)) (inv (inv x) * (inv x * x)) x
+    (eq_trans Scalar (inv (inv x)) (inv (inv x) * 1) (inv (inv x) * (inv x * x)) (calc inv (inv x) = inv (inv x) * 1 by algebra) (eq_map Scalar Scalar (z. inv (inv x) * z) 1 (inv x * x) (eq_sym Scalar (inv x * x) 1 (finv_left K x (fpos_ne_zero K x x0)))))
+    (eq_trans Scalar (inv (inv x) * (inv x * x)) ((inv (inv x) * inv x) * x) x (calc inv (inv x) * (inv x * x) = (inv (inv x) * inv x) * x by algebra)
+      (eq_trans Scalar ((inv (inv x) * inv x) * x) (1 * x) x (eq_map Scalar Scalar (z. z * x) (inv (inv x) * inv x) 1 (finv_left K (inv x) (fpos_ne_zero K (inv x) y0))) (calc 1 * x = x by algebra)))))
+    (finv_pos K x x0)) ;
+Schema hat_is_bump : Bump hat := (plateau_is_bump K Line 0 (fle_refl K 0)) ;
+Schema spike_cost (n : Nat) : I (spike n) <= small n * I hat :=
+  (fle_of_eq K (I (spike n)) (small n * I hat) (eq_trans Scalar (I (spike n)) (inv (inv (small n)) * I hat) (small n * I hat)
+    (line_scaled em K complete I v (inv (small n)) (finv_pos K (small n) (small_is_positive em K complete I v n)) hat (hat_is_bump em K complete I v))
+    (eq_map Scalar Scalar (z. z * I hat) (inv (inv (small n))) (small n) (spike_inverse_twice em K complete I v (small n) (small_is_positive em K complete I v n))))) ;
+Schema spike_at_origin (n : Nat) (x : Scalar) (o : x = 0) : 1 <= (spike n) x :=
+  (fle_of_eq K 1 ((spike n) x) (eq_sym Scalar ((spike n) x) 1 (plateau_one K Line 0 (inv (small n) * x) (fle_of_eq K (|inv (small n) * x|) 0 (eq_trans Scalar (|inv (small n) * x|) (|0|) 0
+    (eq_map Scalar Scalar (z. |z|) (inv (small n) * x) 0 (eq_trans Scalar (inv (small n) * x) (inv (small n) * 0) 0 (eq_map Scalar Scalar (z. inv (small n) * z) x 0 o) (calc inv (small n) * 0 = 0 by algebra)))
+    (fabs_of_nonneg K 0 (fle_refl K 0))))))) ;
+Schema origin_is_null : IsNull K Scalar Bump I (fn (x : Scalar) => x = 0) :=
+  (null_by_costs em K complete Scalar Bump I laws (fn (n : Nat) => spike n) (fn (n : Nat) => bump_scaled K (inv (small n)) (finv_pos K (small n) (small_is_positive em K complete I v n)) hat (hat_is_bump em K complete I v))
+    (fn (n : Nat) (x : Scalar) => plateau_nonneg K Line 0 (inv (small n) * x)) (I hat) (fn (n : Nat) => spike_cost em K complete I v n) (fn (x : Scalar) => x = 0) (fn (x : Scalar) (o : x = 0) (n : Nat) => spike_at_origin em K complete I v n x o)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# e^(-c|s|) q(|s|)
+# Example: q = 1 and c = 2: the function e^(-2|s|).
+abbrevTerm overTimes (d : (Pi (t : Scalar) -> Scalar)) (c : Scalar) (q : (Pi (t : Scalar) -> Scalar)) : NumFun K Scalar := (fn (s : Scalar) => d (|c * s|) * q (|s|)) ;
+# g is the integral of e^(-ct) q(t) over all t > 0.
+# Example: q = 1, c = 2 and g = 1/2. Counterexample: the same with g = 1, the integral over the whole line.
+abbrevFm IsTimeIntegral (I : (Pi (f : NumFun K Scalar) -> Scalar)) (d : (Pi (t : Scalar) -> Scalar)) (c : Scalar) (q : (Pi (t : Scalar) -> Scalar)) (g : Scalar) :=
+  (IntegralIs K Scalar (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) I (overTimes K d c q) (g + g)) ;
+# q is continuous at each t > 0. Example: q(t) = 1/t. Counterexample: q(t) = 0 for t < 1 and 1 for t >= 1.
+abbrevFm ContinuousLater (q : (Pi (t : Scalar) -> Scalar)) := (Forall (t : Scalar) (t0 : 0 < t) -> NormContinuousAt K (fieldNormed K) (fieldNormed K) q t) ;
+Schema shifted_size_slope (h : Scalar) : BumpSlope K (fieldNormed K) (fn (s : Scalar) => |s| + h) 1 :=
+  (fn (x y : Scalar) => (fle_eq K (| |x| - |y| |) (|(|x| + h) - (|y| + h)|) (|x - y|) (1 * |x - y|) (eq_map Scalar Scalar (z. |z|) (|x| - |y|) ((|x| + h) - (|y| + h)) (calc |x| - |y| = (|x| + h) - (|y| + h) by algebra))
+    (calc |x - y| = 1 * |x - y| by algebra) (norm_moves_less K (fieldNormed K) x y))) ;
+Schema later_continuous (q : (Pi (t : Scalar) -> Scalar)) (c : ContinuousLater K q) (h : Scalar) (h0 : 0 < h) : IsContinuousMap K (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => q (|s| + h)) :=
+  (fn (s : Scalar) => (continuous_after K (fieldNormed K) (fieldNormed K) (fieldNormed K) q (fn (s : Scalar) => |s| + h) s (c (|s| + h) (fadd_pos_right K (|s|) h (fabs_nonneg K s) h0))
+    ((slope_is_continuous K (fieldNormed K) (fn (s : Scalar) => |s| + h) 1 (fst (fzero_lt_one K)) (shifted_size_slope K h)) s))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
+  (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (c : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let laws := (line_integral_laws em K complete I v) ;
+let null0 := (origin_is_null em K complete I v) ;
+let Origin := (fn (x : Scalar) => x = 0) ;
+Schema size_above_zero (s : Scalar) (n : Not (s = 0)) : 0 < |s| := (both (0 <= |s|) (Not (0 = |s|)) (fabs_nonneg K s) (fn (o : 0 = |s|) => n (norm_definite K Line s (eq_sym Scalar 0 (|s|) o)))) ;
+Section (q : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (k : ContinuousLater K q) (C : (rel (ring K))) (b : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> |q t| <= C)) ;
+let early n := (fn (s : Scalar) => q (|s| + freciprocal K n)) ;
+Schema early_measurable (n : Nat) : IsMeasurable K Scalar Bump I (early n) :=
+  (continuous_measurable em K complete Line (early n) C (fn (s : Scalar) => b (|s| + freciprocal K n) (fadd_pos_right K (|s|) (freciprocal K n) (fabs_nonneg K s) (freciprocal_pos K n))) I laws cc un uc (later_continuous K q k (freciprocal K n) (freciprocal_pos K n))) ;
+Schema early_tends (s : Scalar) (n : Not (s = 0)) : TendsTo K (fn (n : Nat) => (early n) s) (q (|s|)) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (h. o. (exists_elim (N. r. (exists_intro (N. (Forall (k : Nat) -> |(early (nadd N k)) s - q (|s|)| <= e)) N
+      (fn (k : Nat) => (fst ((snd o) (|s| + freciprocal K (nadd N k)) (fle_lt_trans K (|(|s| + freciprocal K (nadd N k)) - |s| |) (half * h) h
+        (fle_eq K (freciprocal K (nadd N k)) (|(|s| + freciprocal K (nadd N k)) - |s| |) (half * h) (half * h)
+          (eq_trans Scalar (freciprocal K (nadd N k)) (|freciprocal K (nadd N k)|) (|(|s| + freciprocal K (nadd N k)) - |s| |) (eq_sym Scalar (|freciprocal K (nadd N k)|) (freciprocal K (nadd N k)) (fabs_of_nonneg K (freciprocal K (nadd N k)) (fst (freciprocal_pos K (nadd N k)))))
+            (eq_map Scalar Scalar (z. |z|) (freciprocal K (nadd N k)) ((|s| + freciprocal K (nadd N k)) - |s|) (calc freciprocal K (nadd N k) = (|s| + freciprocal K (nadd N k)) - |s| by algebra)))
+          (refl (half * h)) (r k)) (fhalf_less K h (fst o))))))))
+    (freciprocals_vanish em K complete (half * h) (fhalf_of_pos K h (fst o)))))
+    ((k (|s|) (size_above_zero em K complete I v cc un uc d i c c0 s n)) e e0))) ;
+Schema later_measurable : IsMeasurable K Scalar Bump I (fn (s : Scalar) => q (|s|)) :=
+  (measurable_limit em K complete Scalar Bump I laws cc un uc (fn (n : Nat) => early n) (fn (n : Nat) => early_measurable em K complete I v cc un uc d i c c0 q k C b n) Origin null0 (fn (s : Scalar) => q (|s|)) (fn (s : Scalar) (n : Not (s = 0)) => early_tends em K complete I v cc un uc d i c c0 q k C b s n)) ;
+End ;
+Schema decay_integrable : IsIntegrable K Scalar Bump I (fn (s : Scalar) => d (|c * s|)) :=
+  (exists_elim (J. j. (exists_intro (J. IntegralIs K Scalar Bump I (fn (s : Scalar) => d (|c * s|)) J) (inv c * J) (line_integral_scaled em K complete I v c c0 (fn (x : Scalar) => d (|x|)) J j))) (decay_abs_integrable em K complete d i I v cc)) ;
+Section (q : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (k : ContinuousLater K q) (C : (rel (ring K))) (b : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> |q t| <= C)) ;
+Schema time_values_bounded (s : Scalar) (n : Not (s = 0)) : |(overTimes K d c q) s| <= C * d (|c * s|) :=
+  (fle_eq K (|q (|s|)| * d (|c * s|)) (|d (|c * s|) * q (|s|)|) (C * d (|c * s|)) (C * d (|c * s|))
+    (eq_trans Scalar (|q (|s|)| * d (|c * s|)) (|d (|c * s|)| * |q (|s|)|) (|d (|c * s|) * q (|s|)|)
+      (eq_trans Scalar (|q (|s|)| * d (|c * s|)) (d (|c * s|) * |q (|s|)|) (|d (|c * s|)| * |q (|s|)|) (calc |q (|s|)| * d (|c * s|) = d (|c * s|) * |q (|s|)| by algebra) (eq_map Scalar Scalar (z. z * |q (|s|)|) (d (|c * s|)) (|d (|c * s|)|) (eq_sym Scalar (|d (|c * s|)|) (d (|c * s|)) (fabs_of_nonneg K (d (|c * s|)) (decay_nonneg K d i (|c * s|) (fabs_nonneg K (c * s)))))))
+      (eq_sym Scalar (|d (|c * s|) * q (|s|)|) (|d (|c * s|)| * |q (|s|)|) (fabs_mul K (d (|c * s|)) (q (|s|)))))
+    (refl (C * d (|c * s|)))
+    (fmul_le_right K (|q (|s|)|) C (d (|c * s|)) (decay_nonneg K d i (|c * s|) (fabs_nonneg K (c * s))) (b (|s|) (size_above_zero em K complete I v cc un uc d i c c0 s n)))) ;
+Schema bounded_decay_integrable : IsIntegrable K Scalar Bump I (fn (s : Scalar) => C * d (|c * s|)) :=
+  (exists_elim (J. j. (exists_intro (J. IntegralIs K Scalar Bump I (fn (s : Scalar) => C * d (|c * s|)) J) (C * J) (integral_is_multiple em K complete Scalar Bump I laws C (fn (s : Scalar) => d (|c * s|)) J j))) (decay_integrable em K complete I v cc un uc d i c c0)) ;
+Schema over_times_measurable : IsMeasurable K Scalar Bump I (overTimes K d c q) :=
+  (measurable_product em K complete Scalar Bump I laws cc un uc (bump_products K Line) (fn (s : Scalar) => d (|c * s|)) (integrable_is_measurable em K complete Scalar Bump I laws (fn (s : Scalar) => d (|c * s|)) (decay_integrable em K complete I v cc un uc d i c c0))
+    (fn (s : Scalar) => q (|s|)) (later_measurable em K complete I v cc un uc d i c c0 q k C b)) ;
+Schema time_integral_exists : (Exists (g : Scalar) * IsTimeIntegral K I d c q g) :=
+  (exists_elim (J. j. (exists_intro (g. IsTimeIntegral K I d c q g) (half * J) (transport Scalar (z. IntegralIs K Scalar Bump I (overTimes K d c q) z) J (half * J + half * J) (eq_sym Scalar (half * J + half * J) J (fhalf_sum K J)) j)))
+    (measurable_is_integrable em K complete Scalar Bump I laws Origin null0 (overTimes K d c q) (over_times_measurable em K complete I v cc un uc d i c c0 q k C b) (fn (s : Scalar) => C * d (|c * s|)) (bounded_decay_integrable em K complete I v cc un uc d i c c0 q k C b)
+      (fn (s : Scalar) (n : Not (s = 0)) => time_values_bounded em K complete I v cc un uc d i c c0 q k C b s n))) ;
+End ;
+Schema doubles_ordered (g h : Scalar) (l : g + g <= h + h) : g <= h :=
+  (fle_eq K (half * (g + g)) g (half * (h + h)) h (fhalf_double K g) (fhalf_double K h) (fmul_le K (g + g) (h + h) half (fst (fhalf_pos K)) l)) ;
+Schema time_integral_monotone (q p : (Pi (t : Scalar) -> Scalar)) (g h : Scalar) (j : IsTimeIntegral K I d c q g) (o : IsTimeIntegral K I d c p h) (l : (Forall (t : Scalar) (t0 : 0 < t) -> q t <= p t)) : g <= h :=
+  (doubles_ordered em K complete I v cc un uc d i c c0 g h (integral_is_monotone_outside em K complete Scalar Bump I laws Origin null0 (overTimes K d c q) (g + g) j (overTimes K d c p) (h + h) o
+    (fn (s : Scalar) (n : Not (s = 0)) => fmul_le K (q (|s|)) (p (|s|)) (d (|c * s|)) (decay_nonneg K d i (|c * s|) (fabs_nonneg K (c * s))) (l (|s|) (size_above_zero em K complete I v cc un uc d i c c0 s n))))) ;
+Schema time_integral_unique (q : (Pi (t : Scalar) -> Scalar)) (g h : Scalar) (j : IsTimeIntegral K I d c q g) (o : IsTimeIntegral K I d c q h) : g = h :=
+  (fle_antisym K g h (time_integral_monotone em K complete I v cc un uc d i c c0 q q g h j o (fn (t : Scalar) (t0 : 0 < t) => fle_refl K (q t))) (time_integral_monotone em K complete I v cc un uc d i c c0 q q h g o j (fn (t : Scalar) (t0 : 0 < t) => fle_refl K (q t)))) ;
+Schema time_integral_multiple (m : Scalar) (q : (Pi (t : Scalar) -> Scalar)) (g : Scalar) (j : IsTimeIntegral K I d c q g) : IsTimeIntegral K I d c (fn (t : Scalar) => m * q t) (m * g) :=
+  (transport Scalar (z. IntegralIs K Scalar Bump I (overTimes K d c (fn (t : Scalar) => m * q t)) z) (m * (g + g)) (m * g + m * g) (calc m * (g + g) = m * g + m * g by algebra)
+    (integral_is_same em K complete Scalar Bump I laws (fn (s : Scalar) => m * (overTimes K d c q) s) (m * (g + g)) (integral_is_multiple em K complete Scalar Bump I laws m (overTimes K d c q) (g + g) j) (overTimes K d c (fn (t : Scalar) => m * q t))
+      (fn (s : Scalar) => (calc m * (d (|c * s|) * q (|s|)) = d (|c * s|) * (m * q (|s|)) by algebra)))) ;
+Schema time_integral_sum (q p : (Pi (t : Scalar) -> Scalar)) (g h : Scalar) (j : IsTimeIntegral K I d c q g) (o : IsTimeIntegral K I d c p h) : IsTimeIntegral K I d c (fn (t : Scalar) => q t + p t) (g + h) :=
+  (transport Scalar (z. IntegralIs K Scalar Bump I (overTimes K d c (fn (t : Scalar) => q t + p t)) z) ((g + g) + (h + h)) ((g + h) + (g + h)) (calc (g + g) + (h + h) = (g + h) + (g + h) by algebra)
+    (integral_is_same em K complete Scalar Bump I laws (fn (s : Scalar) => (overTimes K d c q) s + (overTimes K d c p) s) ((g + g) + (h + h)) (integral_is_sum em K complete Scalar Bump I laws (overTimes K d c q) (g + g) j (overTimes K d c p) (h + h) o) (overTimes K d c (fn (t : Scalar) => q t + p t))
+      (fn (s : Scalar) => (calc d (|c * s|) * q (|s|) + d (|c * s|) * p (|s|) = d (|c * s|) * (q (|s|) + p (|s|)) by algebra)))) ;
+Schema from_distance (x y z : Scalar) (l : |x - y| <= z) : x <= y + z :=
+  (fle_eq K (y + (x - y)) x (y + z) (y + z) (calc y + (x - y) = x by algebra) (refl (y + z)) (fle_add_both K y y (x - y) z (fle_refl K y) (fle_trans K (x - y) (|x - y|) z (fle_abs K (x - y)) l))) ;
+Schema to_distance (x y z : Scalar) (l : x <= y + z) (k : y <= x + z) : |x - y| <= z :=
+  (fabs_le K (x - y) z (fle_eq K (x + (-(y))) (x - y) ((y + z) + (-(y))) z (refl (x - y)) (calc (y + z) + (-(y)) = z by algebra) (fle_add_both K x (y + z) (-(y)) (-(y)) l (fle_refl K (-(y)))))
+    (fle_eq K (y + (-(x))) (-(x - y)) ((x + z) + (-(x))) z (calc y + (-(x)) = -(x - y) by algebra) (calc (x + z) + (-(x)) = z by algebra) (fle_add_both K y (x + z) (-(x)) (-(x)) k (fle_refl K (-(x)))))) ;
+Schema time_integral_difference (q p r : (Pi (t : Scalar) -> Scalar)) (g h m : Scalar) (j : IsTimeIntegral K I d c q g) (o : IsTimeIntegral K I d c p h) (z : IsTimeIntegral K I d c r m) (l : (Forall (t : Scalar) (t0 : 0 < t) -> |q t - p t| <= r t)) : |g - h| <= m :=
+  (to_distance em K complete I v cc un uc d i c c0 g h m
+    (time_integral_monotone em K complete I v cc un uc d i c c0 q (fn (t : Scalar) => p t + r t) g (h + m) j (time_integral_sum em K complete I v cc un uc d i c c0 p r h m o z) (fn (t : Scalar) (t0 : 0 < t) => from_distance em K complete I v cc un uc d i c c0 (q t) (p t) (r t) (l t t0)))
+    (time_integral_monotone em K complete I v cc un uc d i c c0 p (fn (t : Scalar) => q t + r t) h (g + m) o (time_integral_sum em K complete I v cc un uc d i c c0 q r g m j z) (fn (t : Scalar) (t0 : 0 < t) => from_distance em K complete I v cc un uc d i c c0 (p t) (q t) (r t)
+      (transport Scalar (y. y <= r t) (|q t - p t|) (|p t - q t|) (norm_sub_flip K Line (q t) (p t)) (l t t0))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+Schema size_of_product (c s : Scalar) (c0 : 0 <= c) : |c * s| = c * |s| := (eq_trans Scalar (|c * s|) (|c| * |s|) (c * |s|) (fabs_mul K c s) (eq_map Scalar Scalar (z. z * |s|) (|c|) c (fabs_of_nonneg K c c0))) ;
+# two integrals with different rates
+Schema time_integrals_compared (c k : Scalar) (c0 : 0 <= c) (k0 : 0 <= k) (q p : (Pi (t : Scalar) -> Scalar)) (g h : Scalar) (j : IsTimeIntegral K I d c q g) (o : IsTimeIntegral K I d k p h) (l : (Forall (t : Scalar) (t0 : 0 < t) -> d (c * t) * q t <= d (k * t) * p t)) : g <= h :=
+  (fle_eq K (half * (g + g)) g (half * (h + h)) h (fhalf_double K g) (fhalf_double K h) (fmul_le K (g + g) (h + h) half (fst (fhalf_pos K))
+    (integral_is_monotone_outside em K complete Scalar Bump I (line_integral_laws em K complete I v) (fn (x : Scalar) => x = 0) (origin_is_null em K complete I v) (overTimes K d c q) (g + g) j (overTimes K d k p) (h + h) o
+      (fn (s : Scalar) (n : Not (s = 0)) => (fle_eq K (d (c * |s|) * q (|s|)) (d (|c * s|) * q (|s|)) (d (k * |s|) * p (|s|)) (d (|k * s|) * p (|s|))
+        (eq_map Scalar Scalar (z. d z * q (|s|)) (c * |s|) (|c * s|) (eq_sym Scalar (|c * s|) (c * |s|) (size_of_product em K complete I v d c s c0))) (eq_map Scalar Scalar (z. d z * p (|s|)) (k * |s|) (|k * s|) (eq_sym Scalar (|k * s|) (k * |s|) (size_of_product em K complete I v d k s k0)))
+        (l (|s|) (both (0 <= |s|) (Not (0 = |s|)) (fabs_nonneg K s) (fn (o : 0 = |s|) => n (norm_definite K (fieldNormed K) s (eq_sym Scalar 0 (|s|) o)))))))))) ;
+End ;

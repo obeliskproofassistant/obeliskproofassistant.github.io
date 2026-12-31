@@ -1,0 +1,142 @@
+# texts/functional_analysis/metrizable_space.obt
+# A locally convex space with a countable neighbourhood base of 0 has a topology given by countably many seminorms, for real scalars.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 3.28, (i) => (ii) => (iii). The step
+# (iii) => (i) is in countable_seminorms.obt, so the three statements are equivalent.
+#
+# How to read the names (V, m, I, p as in seminorm_family.obt):
+#   IsCountableBase O U   the sets U 0, U 1, ... are open sets around 0, and each open set around 0 contains one of them
+#   hullOf A              the intersection of all convex and balanced sets that contain A
+#   IsCompatible O d      d is a distance whose open sets are the sets in O
+# Proved:
+# - base_from_metric: the balls around 0 of a compatible distance give a countable base;
+# - gauges_same_topology: the Minkowski functionals of the hulls of the U n give the same open sets as the family p;
+# - reciprocal_weights: 1/(n + 1) can be taken for the numbers w n that countable_seminorms.obt asks for;
+# - base_gauges_exist: there are such functionals (premises: excluded middle, the supremum law and unique choice).
+#
+# [WHY] The notes choose a convex set in each U n. The hull of U n needs no choice: if U n lies in a convex and balanced set, so does its hull.
+use "countable_seminorms.obt";
+use "continuous_seminorms.obt";
+use "vector_topology.obt";
+use "hilbert_space.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open scalar_signs K ;
+Schema reciprocal_at_most_one (n : Nat) : freciprocal K n <= 1 :=
+  (fle_eq K (freciprocal K n * 1) (freciprocal K n) (freciprocal K n * fnat K (succ n)) 1 (calc freciprocal K n * 1 = freciprocal K n by algebra) (finv_left K (fnat K (succ n)) (fpos_ne_zero K (fnat K (succ n)) (fnat_succ_pos K n)))
+    (fmul_le K 1 (fnat K (succ n)) (freciprocal K n) (fst (freciprocal_pos K n)) (fle_eq K 1 1 (1 + fnat K n) (fnat K n + 1) (refl 1) (calc 1 + fnat K n = fnat K n + 1 by algebra) (fle_add_nonneg K 1 (fnat K n) (fnat_nonneg K n))))) ;
+# the numbers 1/(n + 1) can be taken for w n
+Schema reciprocal_weights : IsNullWeights K (fn (n : Nat) => freciprocal K n) :=
+  (both (Forall (n : Nat) -> Both (0 < freciprocal K n) (freciprocal K n <= 1)) (Forall (d : Scalar) (d0 : 0 < d) -> (Exists (N : Nat) * (Forall (k : Nat) -> freciprocal K (nadd N k) <= d)))
+    (fn (n : Nat) => both (0 < freciprocal K n) (freciprocal K n <= 1) (freciprocal_pos K n) (reciprocal_at_most_one em K complete n)) (fn (d : Scalar) (d0 : 0 < d) => freciprocals_vanish em K complete d d0)) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+# The U n are open sets around 0, and each open set around 0 contains one of them.
+# Example: the discs |x| < 1/(n + 1) in the plane.
+# Counterexample: the discs |x| < n + 1.
+abbrevFm IsCountableBase (O : Sets (Sets (el V))) (U : (Pi (n : Nat) -> Sets (el V))) :=
+  (Both (Forall (n : Nat) -> Both (O (U n)) ((U n) 0_V)) (Forall (W : Sets (el V)) (o : O W) (z : W 0_V) -> (Exists (n : Nat) * Within (el V) (U n) W))) ;
+# The points that lie in each convex and balanced set around A.
+# Example: A = the points (1, 0) and (0, 1) of the plane: the square |x1| + |x2| <= 1.
+abbrevTerm hullOf (A : Sets (el V)) : Sets (el V) := (fn (x : el V) => (Forall (C : Sets (el V)) (cv : IsConvex K V m C) (b : IsBalanced K V m C) (h : Within (el V) A C) -> C x)) ;
+# d is a distance with the open sets O.
+# Example: |x - y| for the usual open sets of the plane.
+# Counterexample: d x y = 0 for the same sets, as its open sets are only the plane and the empty set.
+abbrevFm IsCompatible (O : Sets (Sets (el V))) (d : (Pi (x y : el V) -> Scalar)) :=
+  (Both (IsMetric K (el V) d) (Both (Forall (W : Sets (el V)) (o : O W) -> MetricOpen K (el V) d W) (Forall (W : Sets (el V)) (o : MetricOpen K (el V) d W) -> O W))) ;
+
+Schema hull_within (A : Sets (el V)) (x : el V) (a : A x) : (hullOf K V m A) x := (fn (C : Sets (el V)) (cv : IsConvex K V m C) (b : IsBalanced K V m C) (h : Within (el V) A C) => (h x) a) ;
+Schema hull_least (A C : Sets (el V)) (cv : IsConvex K V m C) (b : IsBalanced K V m C) (h : Within (el V) A C) (x : el V) (i : (hullOf K V m A) x) : C x := ((((i C) cv) b) h) ;
+Schema hull_convex (A : Sets (el V)) : IsConvex K V m (hullOf K V m A) :=
+  (fn (x y : el V) (i : (hullOf K V m A) x) (j : (hullOf K V m A) y) (a b' : Scalar) (a0 : 0 <= a) (b0 : 0 <= b') (s : a + b' = 1) =>
+    (fn (C : Sets (el V)) (cv : IsConvex K V m C) (b : IsBalanced K V m C) (h : Within (el V) A C) => ((((((((cv x) y) ((((i C) cv) b) h)) ((((j C) cv) b) h)) a) b') a0) b0) s)) ;
+Schema hull_balanced (A : Sets (el V)) : IsBalanced K V m (hullOf K V m A) :=
+  (fn (c : Scalar) (l : |c| <= 1) (x : el V) (i : (hullOf K V m A) x) => (fn (C : Sets (el V)) (cv : IsConvex K V m C) (b : IsBalanced K V m C) (h : Within (el V) A C) => (((b c) l) x) ((((i C) cv) b) h))) ;
+Schema hull_absorbing (A : Sets (el V)) (ab : IsAbsorbing K V m A) : IsAbsorbing K V m (hullOf K V m A) :=
+  (fn (x : el V) => (exists_elim (t. i. (exists_intro (t. IsScaledInto K V m (hullOf K V m A) x t) t
+    (both (0 < t) ((hullOf K V m A) (m (inv t) x)) (fst i) (hull_within K V m A (m (inv t) x) (snd i))))) (ab x))) ;
+
+End ;
+
+# ---- from the base to the seminorms ----
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) (U : (Pi (n : Nat) -> Sets (el V))) (cb : IsCountableBase K V m (familyOpens K V m I p) U) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+Schema base_absorbing (n : Nat) : IsAbsorbing K V m (hullOf K V m (U n)) := (hull_absorbing K V m (U n) (vector_open_absorbing K V m vl (familyOpens K V m I p) (family_vector_topology K V m vl I p f) (U n) (fst ((fst cb) n)) (snd ((fst cb) n)))) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) (U : (Pi (n : Nat) -> Sets (el V))) (cb : IsCountableBase K V m (familyOpens K V m I p) U) (g : (Pi (n : Nat) -> SizeOn K V m)) (mk : (Forall (n : Nat) -> IsMinkowski K V m (hullOf K V m (U n)) (g n))) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+Schema base_gauge_seminorm : IsSeminormFamily K V m Nat g :=
+  (fn (n : Nat) => minkowski_seminorm K V m vl (hullOf K V m (U n)) (hull_convex K V m (U n)) (base_absorbing K V m vl I p f U cb n) (g n) (mk n) (hull_balanced K V m (U n))) ;
+# g n x < 1 for x in U n
+Schema base_below_one (n : Nat) (x : el V) (i : (U n) x) : (g n) x < 1 :=
+  (exists_elim (t. j. (fle_lt_trans K ((g n) x) t 1 (minkowski_below K V m vl (hullOf K V m (U n)) (hull_convex K V m (U n)) (base_absorbing K V m vl I p f U cb n) (g n) (mk n) x t
+      (both (0 < t) ((hullOf K V m (U n)) (m (inv t) x)) (fst (snd j)) (hull_within K V m (U n) (m (inv t) x) (snd (snd j))))) (fst j)))
+    (((vector_open_reaches K V m vl (familyOpens K V m I p) (family_vector_topology K V m vl I p f) (U n) (fst ((fst cb) n))) x) i)) ;
+Schema gauge_below_family (n : Nat) : IsBelowSum K V m I p (g n) :=
+  (seminorm_below_sum K V m vl I p f (g n) ((base_gauge_seminorm K V m vl I p f U cb g mk) n) (ball_within K V m vl I p f (U n) (seminormBall K V m (g n) 0_V 1) 0_V
+    (fn (x : el V) (h : (U n) x) => transport Scalar (z. z < 1) ((g n) x) ((g n) (x -_V 0_V)) (at_zero K V m vl I p f (g n) x) (base_below_one K V m vl I p f U cb g mk n x h)) (((fst ((fst cb) n)) 0_V) (snd ((fst cb) n))))) ;
+Schema zero_ball_balanced (q : SizeOn K V m) (s : IsSeminorm K V m q) : IsBalanced K V m (seminormBall K V m q 0_V 1) := (ball_balanced K V m vl I p f q s 1) ;
+Schema family_below_gauge (i : I) : IsBelowSum K V m Nat g (p i) :=
+  (exists_elim (n. k. (seminorm_below_sum K V m vl Nat g (base_gauge_seminorm K V m vl I p f U cb g mk) (p i) (f i) (has_seminorm_ball K V m Nat g (seminormBall K V m (p i) 0_V 1) 0_V (g n) (finite_sum_one K V m Nat g n) 1 (fzero_lt_one K)
+      (fn (x : el V) (h : (g n) (x -_V 0_V) < 1) => hull_least K V m (U n) (seminormBall K V m (p i) 0_V 1) (seminorm_ball_convex K V m vl (p i) (f i) 0_V 1) (zero_ball_balanced K V m vl I p f U cb g mk (p i) (f i)) k x
+        (below_one_inside K V m vl (hullOf K V m (U n)) (hull_convex K V m (U n)) (base_absorbing K V m vl I p f U cb n) (g n) (mk n) x (transport Scalar (z. z < 1) ((g n) (x -_V 0_V)) ((g n) x) (eq_sym Scalar ((g n) x) ((g n) (x -_V 0_V)) (at_zero K V m vl I p f (g n) x)) h))))))
+    ((((snd cb) (seminormBall K V m (p i) 0_V 1)) (seminorm_ball_open K V m vl I p f (p i) (finite_sum_one K V m I p i) 0_V 1)) (seminorm_ball_center K V m vl (p i) (f i) 0_V 1 (fzero_lt_one K)))) ;
+# Theorem 3.28 of the notes, (ii) => (iii)
+Schema gauges_same_topology (W : Sets (el V)) : Both (Forall (o : (familyOpens K V m I p) W) -> (familyOpens K V m Nat g) W) (Forall (o : (familyOpens K V m Nat g) W) -> (familyOpens K V m I p) W) :=
+  (both (Forall (o : (familyOpens K V m I p) W) -> (familyOpens K V m Nat g) W) (Forall (o : (familyOpens K V m Nat g) W) -> (familyOpens K V m I p) W)
+    ((coarser_from_below K V m vl Nat g (base_gauge_seminorm K V m vl I p f U cb g mk) I p f (fn (i : I) => family_below_gauge K V m vl I p f U cb g mk i)) W)
+    ((coarser_from_below K V m vl I p f Nat g (base_gauge_seminorm K V m vl I p f U cb g mk) (fn (n : Nat) => gauge_below_family K V m vl I p f U cb g mk n)) W)) ;
+
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) (U : (Pi (n : Nat) -> Sets (el V))) (cb : IsCountableBase K V m (familyOpens K V m I p) U) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+Schema base_gauges_exist (em : ExcludedMiddle) (complete : SupremumLaw K) (un : UniqueChoice (Sigma (n : Nat) * el V) Scalar) : (Exists (g : (Pi (n : Nat) -> SizeOn K V m)) * (Forall (n : Nat) -> IsMinkowski K V m (hullOf K V m (U n)) (g n))) :=
+  (exists_elim (h. i. (exists_intro (g. (Forall (n : Nat) -> IsMinkowski K V m (hullOf K V m (U n)) (g n))) (fn (n : Nat) (x : el V) => h (pair (n. el V) n x)) (fn (n : Nat) (x : el V) => i (pair (n. el V) n x))))
+    ((un (fn (z : (Sigma (n : Nat) * el V)) (r : Scalar) => IsInfimum K (t. IsScaledInto K V m (hullOf K V m (U (fst z))) (snd z) t) r))
+      (fn (z : (Sigma (n : Nat) * el V)) => minkowski_value K V m (hullOf K V m (U (fst z))) (base_absorbing K V m vl I p f U cb (fst z)) em complete (snd z)))) ;
+
+End ;
+
+# ---- from the distance to the base ----
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) (f : IsSeminormFamily K V m I p) (w : (Pi (n : Nat) -> rel (ring K))) (wt : IsNullWeights K w) (d : (Pi (x y : el V) -> rel (ring K))) (cp : IsCompatible K V m (familyOpens K V m I p) d) ;
+open scalar_signs K ;
+open groups_signs ;
+let x - y := (rsub Ring x y) ;
+
+# The points z with d 0 z < w n.
+# Example: d x y = |x - y| on the plane and w n = 1/(n + 1): the disc |z| < 1/(n + 1).
+abbrevTerm metricBall : (Pi (n : Nat) -> Sets (el V)) := (fn (n : Nat) (z : el V) => (d 0_V) z < w n) ;
+Schema room_in_ball (a b c r : Scalar) (h : c <= a + b) (k : a < r) (l : b <= half * (r - a)) : c < r :=
+  (fle_lt_trans K c (a + b) r h (flt_eq K (b + a) (a + b) (r - a + a) r (calc b + a = a + b by algebra) (ring_sub_add Ring r a) (flt_add K b (r - a) a (fle_lt_trans K b (half * (r - a)) (r - a) l (fhalf_less K (r - a) (fsub_pos K a r k)))))) ;
+Schema metric_ball_open (n : Nat) : (familyOpens K V m I p) ((metricBall K V m vl I p f w wt d cp) n) :=
+  ((snd (snd cp)) ((metricBall K V m vl I p f w wt d cp) n) (fn (x : el V) (h : (d 0_V) x < w n) => (exists_intro (r. Both (0 < r) (Forall (z : el V) (k : (d x) z <= r) -> (d 0_V) z < w n)) (half * (w n - (d 0_V) x))
+    (both (0 < half * (w n - (d 0_V) x)) (Forall (z : el V) (k : (d x) z <= half * (w n - (d 0_V) x)) -> (d 0_V) z < w n) (fhalf_of_pos K (w n - (d 0_V) x) (fsub_pos K ((d 0_V) x) (w n) h))
+      (fn (z : el V) (k : (d x) z <= half * (w n - (d 0_V) x)) => room_in_ball K V m vl I p f w wt d cp ((d 0_V) x) ((d x) z) ((d 0_V) z) (w n) ((((snd (snd (fst cp))) 0_V) x) z) h k))))) ;
+# Theorem 3.28 of the notes, (i) => (ii)
+Schema base_from_metric : IsCountableBase K V m (familyOpens K V m I p) (metricBall K V m vl I p f w wt d cp) :=
+  (both (Forall (n : Nat) -> Both ((familyOpens K V m I p) ((metricBall K V m vl I p f w wt d cp) n)) ((d 0_V) 0_V < w n)) (Forall (W : Sets (el V)) (o : (familyOpens K V m I p) W) (z : W 0_V) -> (Exists (n : Nat) * Within (el V) ((metricBall K V m vl I p f w wt d cp) n) W))
+    (fn (n : Nat) => both ((familyOpens K V m I p) ((metricBall K V m vl I p f w wt d cp) n)) ((d 0_V) 0_V < w n) (metric_ball_open K V m vl I p f w wt d cp n) (transport Scalar (t. t < w n) 0 ((d 0_V) 0_V) (eq_sym Scalar ((d 0_V) 0_V) 0 ((fst (fst cp)) 0_V)) (fst ((fst wt) n))))
+    (fn (W : Sets (el V)) (o : (familyOpens K V m I p) W) (z : W 0_V) => (exists_elim (r. i. (exists_elim (N. j. (exists_intro (n. Within (el V) ((metricBall K V m vl I p f w wt d cp) n) W) N
+        (fn (x : el V) (h : (d 0_V) x < w N) => ((snd i) x) (fle_trans K ((d 0_V) x) (w N) r (fst h) (j zero)))))
+      (((snd wt) r) (fst i)))) ((((fst (snd cp)) W) o 0_V) z)))) ;
+
+End ;

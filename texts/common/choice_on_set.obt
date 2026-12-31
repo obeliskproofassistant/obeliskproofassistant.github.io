@@ -5,26 +5,59 @@
 # [WHY] The function is total, because the theory has no partial functions. Excluded middle decides whether x is in the set.
 use "classical.obt";
 
+Section (A : type) (B : type) ;
+
 # OneRelated(A, B, R, x) says that exactly one y in B has R(x, y). R is a relation between the types A and B, and x is an element of A.
 # Example: R(x, y) for y^3 = x on the real numbers, for each x.
 # Counterexample: R(x, y) for y^2 = x and x = 4, as y may be 2 or -2.
-abbrevFm OneRelated (A : type) (B : type) (R(x : A) (y : B) : prop) (x : A) := (Exists (y : B) * (Both (R x y) (Forall (z : B) -> (Forall (k : (R x z)) -> (Id B z y))))) ;
+abbrevFm OneRelated (R(x : A)(y : B) : prop) (x : A) :=
+  (Exists (y : B) * Both (R x y) (Forall (z : B) (k : R x z) -> Id B z y)) ;
 
 # The relation R on the set P, and "y = b" outside of it: P(x) and R(x, y), or not P(x) and y = b. So each x outside of P is related to the one value b.
 # Example: on the real numbers, P(x) for x ≠ 0, R(x, y) for x y = 1, b = 0: the relation of x -> 1/x, with the value 0 at 0.
-abbrevFm RelatedOnSet (A : type) (B : type) (P(x : A) : prop) (R(x : A) (y : B) : prop) (b : B) (x : A) (y : B) := (Or (Both (P x) (R x y)) (Both (Not (P x)) (Id B y b))) ;
-Schema one_related (A : type) (B : type) (R(x : A) (y : B) : prop) (x : A) (y : B) (r : (R x y)) (u(z : B) (k : (R x z)) : (Id B z y)) : (OneRelated A B (x. y. (R x y)) x) :=
-  (exists_intro (y. (Both (R x y) (Forall (z : B) -> (Forall (k : (R x z)) -> (Id B z y))))) y (both (R x y) (Forall (z : B) -> (Forall (k : (R x z)) -> (Id B z y))) r (fn (z : B) => (fn (k : (R x z)) => (u z k))))) ;
-Schema related_inside (A : type) (B : type) (P(x : A) : prop) (R(x : A) (y : B) : prop) (b : B) (x : A) (p : (P x)) (y : B) (h : (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) : (R x y) :=
-  (or_elim (Both (P x) (R x y)) (Both (Not (P x)) (Id B y b)) (R x y) (i. (snd i)) (n. (false_elim (R x y) ((fst n) p))) h) ;
-Schema related_outside (A : type) (B : type) (P(x : A) : prop) (R(x : A) (y : B) : prop) (b : B) (x : A) (n : (Not (P x))) (y : B) (h : (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) : (Id B y b) :=
-  (or_elim (Both (P x) (R x y)) (Both (Not (P x)) (Id B y b)) (Id B y b) (i. (false_elim (Id B y b) (n (fst i)))) (m. (snd m)) h) ;
-Schema one_related_on_set (em : ExcludedMiddle) (A : type) (B : type) (P(x : A) : prop) (R(x : A) (y : B) : prop) (b : B) (h(x : A) (p : (P x)) : (OneRelated A B (x. y. (R x y)) x)) (x : A) : (OneRelated A B (x. y. (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) x) :=
+abbrevFm RelatedOnSet (P(x : A) : prop) (R(x : A)(y : B) : prop) (b : B) (x : A) (y : B) :=
+  Or (Both (P x) (R x y)) (Both (Not (P x)) (Id B y b)) ;
+Schema one_related (R(x : A)(y : B) : prop) (x : A) (y : B) (r : R x y) (u(z : B)(k : R x z) : Id B z y)
+    : OneRelated A B (x. y. R x y) x :=
+  (exists_intro
+    (y. Both (R x y) (Forall (z : B) (k : R x z) -> Id B z y))
+    y
+    (both (R x y) (Forall (z : B) (k : R x z) -> Id B z y) r (fn (z : B) (k : R x z) => u z k))) ;
+Schema related_inside (P(x : A) : prop) (R(x : A)(y : B) : prop) (b : B) (x : A) (p : P x) (y : B)
+    (h : RelatedOnSet A B (x. P x) (x. y. R x y) b x y) : R x y :=
+  (or_elim (Both (P x) (R x y)) (Both (Not (P x)) (Id B y b)) (R x y) (i. snd i)
+    (n. false_elim (R x y) ((fst n) p))
+    h) ;
+Schema related_outside (P(x : A) : prop) (R(x : A)(y : B) : prop) (b : B) (x : A) (n : Not (P x)) (y : B)
+    (h : RelatedOnSet A B (x. P x) (x. y. R x y) b x y) : Id B y b :=
+  (or_elim (Both (P x) (R x y)) (Both (Not (P x)) (Id B y b)) (Id B y b)
+    (i. false_elim (Id B y b) (n (fst i)))
+    (m. snd m)
+    h) ;
+
+End ;
+
+Schema one_related_on_set (em : ExcludedMiddle) (A : type) (B : type) (P(x : A) : prop) (R(x : A) (y : B) : prop)
+  (b : B) (h(x : A) (p : (P x)) : (OneRelated A B (x. y. (R x y)) x)) (x : A) :
+  (OneRelated A B (x. y. (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) x) :=
   (or_elim (P x) (Not (P x)) (OneRelated A B (x. y. (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) x)
-    (p. (exists_elim (y. r. (one_related A B (x. y. (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) x y (or_left (Both (P x) (R x y)) (Both (Not (P x)) (Id B y b)) (both (P x) (R x y) p (fst r))) (z. k. (((snd r) z) (related_inside A B (x. (P x)) (x. y. (R x y)) b x p z k))))) (h x p)))
-    (n. (one_related A B (x. y. (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) x b (or_right (Both (P x) (R x b)) (Both (Not (P x)) (Id B b b)) (both (Not (P x)) (Id B b b) n (refl b))) (z. k. (related_outside A B (x. (P x)) (x. y. (R x y)) b x n z k))))
+    (p.
+       (exists_elim
+          (y. r.
+             (one_related A B (x. y. (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) x y
+                (or_left (Both (P x) (R x y)) (Both (Not (P x)) (Id B y b)) (both (P x) (R x y) p (fst r)))
+                (z. k. (((snd r) z) (related_inside A B (x. (P x)) (x. y. (R x y)) b x p z k))))) (h x p)))
+    (n.
+       (one_related A B (x. y. (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)) x b
+          (or_right (Both (P x) (R x b)) (Both (Not (P x)) (Id B b b)) (both (Not (P x)) (Id B b b) n (refl b)))
+          (z. k. (related_outside A B (x. (P x)) (x. y. (R x y)) b x n z k))))
     (em (P x))) ;
-Schema choice_on_set (em : ExcludedMiddle) (A : type) (B : type) (uc : (UniqueChoice A B)) (P(x : A) : prop) (R(x : A) (y : B) : prop) (b : B) (h(x : A) (p : (P x)) : (OneRelated A B (x. y. (R x y)) x))
+Schema choice_on_set (em : ExcludedMiddle) (A : type) (B : type) (uc : (UniqueChoice A B)) (P(x : A) : prop)
+  (R(x : A) (y : B) : prop) (b : B) (h(x : A) (p : (P x)) : (OneRelated A B (x. y. (R x y)) x))
     : (Exists (f : (Pi (x : A) -> B)) * (Forall (x : A) -> (Forall (p : (P x)) -> (R x (f x))))) :=
-  (exists_elim (f. r. (exists_intro (f. (Forall (x : A) -> (Forall (p : (P x)) -> (R x (f x))))) f (fn (x : A) => (fn (p : (P x)) => (related_inside A B (x. (P x)) (x. y. (R x y)) b x p (f x) (r x))))))
-    ((uc (fn (x : A) => (fn (y : B) => (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y)))) (fn (x : A) => (one_related_on_set em A B (x. (P x)) (x. y. (R x y)) b (x. p. (h x p)) x)))) ;
+  (exists_elim
+     (f. r.
+        (exists_intro (f. (Forall (x : A) -> (Forall (p : (P x)) -> (R x (f x))))) f
+           (fn (x : A) => (fn (p : (P x)) => (related_inside A B (x. (P x)) (x. y. (R x y)) b x p (f x) (r x))))))
+    ((uc (fn (x : A) => (fn (y : B) => (RelatedOnSet A B (x. (P x)) (x. y. (R x y)) b x y))))
+       (fn (x : A) => (one_related_on_set em A B (x. (P x)) (x. y. (R x y)) b (x. p. (h x p)) x)))) ;

@@ -1,0 +1,163 @@
+# texts/differential_geometry/line_arcs.obt
+# Arcs in a space M: open pieces of M that look like an open interval of the ordered field K. They are the tool for the classification of the
+# 1-dimensional manifolds (Theorem 1.1.9 of the lecture notes of C. Baer, which give no proof).
+#
+# How to read the names:
+#   pointsOn f a b   the points f(x) of M with a < x < b
+#   IsContinuousAt f x    f is continuous at x
+#   IsArc f a b      f is injective and continuous on the interval from a to b, and maps open intervals to open sets
+#   keeps_side       a curve in the union of two disjoint open sets stays in one of them
+#   first_exit       a curve that starts in a set U stays in it, or there is a first parameter where it is outside
+#
+# [WHY] A map f is given for all numbers x, and only its values on the interval count. So an arc needs no subspace and no proof as an argument.
+# [WHY] keeps_side and first_exit are proved with interval_chain (analysis/mean_value.obt), so the supremum is not mentioned here.
+use "topological_manifold.obt";
+use "../topology/order_topology.obt";
+use "../analysis/mean_value.obt";
+use "../common/classical.obt";
+
+Section (K : OrderedField) (M : TopSpace) ;
+open normed_signs K ;
+
+# The points f(x) with a < x < b.
+# Example: M = R, f(x) = 2 x, a = 0 and b = 1: the numbers between 0 and 2.
+abbrevTerm pointsOn (f : (Pi (x : Scalar) -> pt M)) (a b : Scalar) : Sets (pt M) :=
+  (fn (p : pt M) => (Exists (x : Scalar) * Both (Both (a < x) (x < b)) (Id (pt M) (f x) p))) ;
+
+# f is continuous at x: for each open set V around f(x) there is an interval around x that f maps into V.
+# Example: M = R, f(x) = x^2, at each x.
+# Counterexample: M = R, f(x) = 0 for x < 0 and f(x) = 1 for x >= 0, at x = 0.
+abbrevFm IsContinuousAt (f : (Pi (x : Scalar) -> pt M)) (x : Scalar) :=
+  (Forall (V : Sets (pt M)) (o : Open M V) (v : V (f x)) ->
+    (Exists (l r : Scalar) * Both (Both (l < x) (x < r)) (Forall (y : Scalar) (h : l < y) (k : y < r) -> V (f y)))) ;
+
+# f has different values at different numbers between a and b.
+# Example: M = R and f(x) = x^2, for a = 0 and b = 1.
+# Counterexample: the same f for a = -1 and b = 1.
+abbrevFm InjectiveBetween (f : (Pi (x : Scalar) -> pt M)) (a b : Scalar) :=
+  (Forall (x y : Scalar) (h : Both (a < x) (x < b)) (k : Both (a < y) (y < b)) (e : Id (pt M) (f x) (f y)) -> x = y) ;
+
+# f maps each open interval between a and b to an open set.
+# Example: M = R and f(x) = 2 x.
+# Counterexample: M = R^2 and f(x) = (x, 0).
+abbrevFm OpenBetween (f : (Pi (x : Scalar) -> pt M)) (a b : Scalar) :=
+  (Forall (l r : Scalar) (h : a <= l) (k : r <= b) -> Open M (pointsOn K M f l r)) ;
+
+# f is an arc from a to b: a < b, and f is injective, continuous and open between a and b.
+# Example: M the circle, f(x) = (cos x, sin x), a = 0 and b = 6.
+# Counterexample: the same f with a = 0 and b = 7, as f(0.1) = f(0.1 + 2 pi).
+abbrevFm IsArc (f : (Pi (x : Scalar) -> pt M)) (a b : Scalar) :=
+  Both (Both (a < b) (InjectiveBetween K M f a b))
+    (Both (Forall (x : Scalar) (h : Both (a < x) (x < b)) -> IsContinuousAt K M f x) (OpenBetween K M f a b)) ;
+
+Schema point_on (f : (Pi (x : Scalar) -> pt M)) (a b x : Scalar) (l : a < x) (r : x < b) : (pointsOn K M f a b) (f x) :=
+  (exists_intro (z. Both (Both (a < z) (z < b)) (Id (pt M) (f z) (f x))) x
+    (both (Both (a < x) (x < b)) (Id (pt M) (f x) (f x)) (both (a < x) (x < b) l r) (refl (f x)))) ;
+
+Schema points_grow (f : (Pi (x : Scalar) -> pt M)) (a b a' b' : Scalar) (l : a' <= a) (r : b <= b') (p : pt M) (h : (pointsOn K M f a b) p)
+  : (pointsOn K M f a' b') p :=
+  (exists_elim (x. i. (transport (pt M) (z. (pointsOn K M f a' b') z) (f x) p (snd i)
+    (point_on K M f a' b' x (fle_lt_trans K a' a x l (fst (fst i))) (flt_le_trans K x b b' (snd (fst i)) r)))) h) ;
+
+# two parts of an arc on both sides of a point have no common point
+Schema sides_disjoint (f : (Pi (x : Scalar) -> pt M)) (a b s : Scalar) (inj : InjectiveBetween K M f a b) (as : a < s) (sb : s < b) (p : pt M)
+  (h : (pointsOn K M f a s) p) (k : (pointsOn K M f s b) p) : False :=
+  (exists_elim (x. i. (exists_elim (y. j. (flt_not_le K x s (snd (fst i)) (fle_eq K s s y x (refl s)
+      ((((((inj y) x) (both (a < y) (y < b) (fle_lt_trans K a s y (fst as) (fst (fst j))) (snd (fst j))))
+        (both (a < x) (x < b) (fst (fst i)) (fle_lt_trans K x s b (fst (snd (fst i))) sb)))
+        (eq_trans (pt M) (f y) p (f x) (snd j) (eq_sym (pt M) (f x) p (snd i))))) (fst (fst (fst j)))))) k)) h) ;
+End ;
+
+# ---- relations near a number ----
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema near_by_interval (R(s : Scalar)(t : Scalar) : prop) (s l r : Scalar) (ls : l < s) (sr : s < r)
+  (h(t : Scalar) (lt : l < t) (tr : t < r) : NearRelated K (s. t. R s t) s t) : LocallyRelated K (s. t. R s t) s :=
+  (exists_elim (d. i. (exists_intro (d. Both (0 < d) (RelatedWithin K (s. t. R s t) s d)) d
+    (both (0 < d) (RelatedWithin K (s. t. R s t) s d) (fst i)
+      (fn (t : Scalar) (n : |t - s| < d) => (h t (fst (((snd i) t) n)) (snd (((snd i) t) n)))))))
+    (open_has_ball K (interval K l r) (interval_open K l r) s (both (l < s) (s < r) ls sr))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (g : (Pi (x : (rel (ring K))) -> pt M)) ;
+open normed_signs K ;
+
+# P, Q are open sets without a common point, and g(r) lies in P or Q for s <= r <= t. If g(s) lies in P, so does g(t).
+Schema keeps_side (P Q : Sets (pt M)) (oP : Open M P) (oQ : Open M Q) (dis(p : pt M) (h : P p) (k : Q p) : False) (s t : Scalar) (st : s <= t)
+  (fo(r : Scalar) (h : s <= r) (k : r <= t) : IsContinuousAt K M g r) (either(r : Scalar) (h : s <= r) (k : r <= t) : Or (P (g r)) (Q (g r)))
+  (p : P (g s)) : P (g t) :=
+  ((interval_chain em K complete (u. v. (Forall (h : P (g u)) -> P (g v))) s t st
+    (fn (u v w : Scalar) (h : (Forall (h : P (g u)) -> P (g v))) (k : (Forall (h : P (g v)) -> P (g w))) => (fn (q : P (g u)) => k (h q)))
+    (fn (r : Scalar) (h : s <= r) (k : r <= t) =>
+      (or_elim (P (g r)) (Q (g r)) (LocallyRelated K (u. v. (Forall (h : P (g u)) -> P (g v))) r)
+        (q. (exists_elim (l. i. (exists_elim (m. i. (near_by_interval K (u. v. (Forall (h : P (g u)) -> P (g v))) r l m (fst (fst i)) (snd (fst i))
+            (y. a. b. (both (Forall (z : r <= y) -> (Forall (h : P (g r)) -> P (g y))) (Forall (z : y <= r) -> (Forall (h : P (g y)) -> P (g r)))
+              (fn (z : r <= y) (h : P (g r)) => (((snd i) y) a) b) (fn (z : y <= r) (h : P (g y)) => q))))) i)) (((fo r h k) P oP) q)))
+        (q. (exists_elim (l. i. (exists_elim (m. i. (near_by_interval K (u. v. (Forall (h : P (g u)) -> P (g v))) r l m (fst (fst i)) (snd (fst i))
+            (y. a. b. (both (Forall (z : r <= y) -> (Forall (h : P (g r)) -> P (g y))) (Forall (z : y <= r) -> (Forall (h : P (g y)) -> P (g r)))
+              (fn (z : r <= y) (h : P (g r)) => (false_elim (P (g y)) (dis (g r) h q)))
+              (fn (z : y <= r) (h : P (g y)) => (false_elim (P (g r)) (dis (g y) h ((((snd i) y) a) b)))))))) i)) (((fo r h k) Q oQ) q)))
+        (either r h k)))) p) ;
+
+# All points g(r) with s <= r <= t lie in U.
+# Example: g(r) = r on R, U the positive numbers, s = 1, t = 2.
+# Counterexample: the same g and U with s = 0.
+abbrevFm RemainsIn (U : Sets (pt M)) (s t : Scalar) := (Forall (r : Scalar) (h : s <= r) (k : r <= t) -> U (g r)) ;
+
+# q is the first parameter after s where g is outside of U.
+# Example: g(r) = r on R, U the numbers below 1, s = 0 and q = 1.
+# Counterexample: g(r) = r, U the numbers r <= 1 and s = 0: no q is the first one.
+abbrevFm FirstExit (U : Sets (pt M)) (s q : Scalar) := Both (s < q) (Both (Not (U (g q))) (Forall (r : Scalar) (h : s <= r) (k : r < q) -> U (g r))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (g : (Pi (x : (rel (ring K))) -> pt M)) (U : Sets (pt M))
+  (oU : Open M U) (s d : (rel (ring K))) ;
+open normed_signs K ;
+Schema remains_close (r : Scalar) (f : IsContinuousAt K M g r) (u : U (g r)) : LocallyRelated K
+  (u. v. (Forall (h : (RemainsIn em K complete M g U s u)) -> (RemainsIn em K complete M g U s v))) r :=
+  (exists_elim (l. i. (exists_elim (m. i. (near_by_interval K (u. v. (Forall (h : (RemainsIn em K complete M g U s u)) ->
+    (RemainsIn em K complete M g U s v))) r l m (fst (fst i)) (snd (fst i))
+    (y. a. b. (both (Forall (z : r <= y) -> (Forall (h : (RemainsIn em K complete M g U s r)) -> (RemainsIn em K complete M g U s y)))
+      (Forall (z : y <= r) -> (Forall (h : (RemainsIn em K complete M g U s y)) -> (RemainsIn em K complete M g U s r)))
+      (fn (z : r <= y) (h : (RemainsIn em K complete M g U s r)) => (fn (x : Scalar) (sx : s <= x) (xy : x <= y) =>
+        (or_elim (x <= r) (r < x) (U (g x)) (c. (((h x) sx) c))
+         (c. ((((snd i) x) (fle_lt_trans K l r x (fst (fst (fst i))) c)) (fle_lt_trans K x y m xy b))) (fle_or_lt K x r))))
+      (fn (z : y <= r) (h : (RemainsIn em K complete M g U s y)) => (fn (x : Scalar) (sx : s <= x) (xr : x <= r) =>
+        (or_elim (x <= y) (y < x) (U (g x)) (c. (((h x) sx) c))
+         (c. ((((snd i) x) (fle_lt_trans K l y x (fst a) c)) (fle_lt_trans K x r m xr (snd (fst i))))) (fle_or_lt K x y)))))))) i)) (((f U) oU) u)) ;
+Schema left_before (r x : Scalar) (sx : s <= x) (xr : x < r) (rd : r < d) (n : Not (U (g x))) : LocallyRelated K
+  (u. v. (Forall (h : (RemainsIn em K complete M g U s u)) -> (RemainsIn em K complete M g U s v))) r :=
+  (near_by_interval K (u. v. (Forall (h : (RemainsIn em K complete M g U s u)) -> (RemainsIn em K complete M g U s v))) r x d xr rd
+    (y. a. b. (both (Forall (z : r <= y) -> (Forall (h : (RemainsIn em K complete M g U s r)) -> (RemainsIn em K complete M g U s y)))
+      (Forall (z : y <= r) -> (Forall (h : (RemainsIn em K complete M g U s y)) -> (RemainsIn em K complete M g U s r)))
+      (fn (z : r <= y) (h : (RemainsIn em K complete M g U s r)) => (false_elim (RemainsIn em K complete M g U s y) (n (((h x) sx) (fst xr)))))
+      (fn (z : y <= r) (h : (RemainsIn em K complete M g U s y)) => (false_elim (RemainsIn em K complete M g U s r) (n (((h x) sx) (fst a)))))))) ;
+Schema earlier_exit (u : U (g s)) (n : Not (Exists (q : Scalar) * Both (q < d) (FirstExit em K complete M g U s q))) (r : Scalar) (sr : s <= r) (rd : r < d)
+  (k : Not (U (g r))) : LocallyRelated K (u. v. (Forall (h : (RemainsIn em K complete M g U s u)) -> (RemainsIn em K complete M g U s v))) r :=
+  (by_contradiction em (LocallyRelated K (u. v. (Forall (h : (RemainsIn em K complete M g U s u)) -> (RemainsIn em K complete M g U s v))) r)
+    (c. (n (exists_intro (q. Both (q < d) (FirstExit em K complete M g U s q)) r
+    (both (r < d) (FirstExit em K complete M g U s r) rd (both (s < r) (Both (Not (U (g r))) (Forall (x : Scalar) (h : s <= x) (k : x < r) -> U (g x)))
+      (or_elim (r <= s) (s < r) (s < r) (e. (false_elim (s < r) (k (transport Scalar (z. U (g z)) s r (fle_antisym K s r sr e) u)))) (e. e) (fle_or_lt K r s))
+      (both (Not (U (g r))) (Forall (x : Scalar) (h : s <= x) (k : x < r) -> U (g x)) k
+        (fn (x : Scalar) (h : s <= x) (l : x < r) => (by_contradiction em (U (g x)) (m. (c (left_before em K complete M g U oU s d r x h l rd m)))))))))))) ;
+# g starts in U. Then it stays in U before d, or it has a first exit before d.
+Schema first_exit (u : U (g s)) (fo(r : Scalar) (h : s <= r) (k : r < d) : IsContinuousAt K M g r) : Or
+  (Forall (r : Scalar) (h : s <= r) (k : r < d) -> U (g r)) (Exists (q : Scalar) * Both (q < d) (FirstExit em K complete M g U s q)) :=
+  (or_elim (Exists (q : Scalar) * Both (q < d) (FirstExit em K complete M g U s q))
+    (Not (Exists (q : Scalar) * Both (q < d) (FirstExit em K complete M g U s q)))
+    (Or (Forall (r : Scalar) (h : s <= r) (k : r < d) -> U (g r)) (Exists (q : Scalar) * Both (q < d) (FirstExit em K complete M g U s q)))
+    (e. (or_right (Forall (r : Scalar) (h : s <= r) (k : r < d) -> U (g r)) (Exists (q : Scalar) * Both (q < d) (FirstExit em K complete M g U s q)) e))
+    (n. (or_left (Forall (r : Scalar) (h : s <= r) (k : r < d) -> U (g r)) (Exists (q : Scalar) * Both (q < d) (FirstExit em K complete M g U s q))
+      (fn (t : Scalar) (st : s <= t) (td : t < d) => (((((interval_chain em K complete
+        (u. v. (Forall (h : (RemainsIn em K complete M g U s u)) -> (RemainsIn em K complete M g U s v))) s t st
+        (fn (a b c : Scalar) (h : (Forall (h : (RemainsIn em K complete M g U s a)) -> (RemainsIn em K complete M g U s b)))
+          (k : (Forall (h : (RemainsIn em K complete M g U s b)) -> (RemainsIn em K complete M g U s c))) =>
+          (fn (q : (RemainsIn em K complete M g U s a)) => k (h q)))
+        (fn (r : Scalar) (sr : s <= r) (rt : r <= t) => (or_elim (U (g r)) (Not (U (g r)))
+          (LocallyRelated K (u. v. (Forall (h : (RemainsIn em K complete M g U s u)) -> (RemainsIn em K complete M g U s v))) r)
+          (h. (remains_close em K complete M g U oU s d r (fo r sr (fle_lt_trans K r t d rt td)) h))
+          (h. (earlier_exit em K complete M g U oU s d u n r sr (fle_lt_trans K r t d rt td) h)) (em (U (g r))))))
+        (fn (x : Scalar) (sx : s <= x) (xs : x <= s) => (transport Scalar (z. U (g z)) s x (fle_antisym K s x sx xs) u))) t) st) (fle_refl K t)))))
+    (em (Exists (q : Scalar) * Both (q < d) (FirstExit em K complete M g U s q)))) ;
+End ;

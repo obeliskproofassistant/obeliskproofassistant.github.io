@@ -1,0 +1,49 @@
+# texts/functional_analysis/positive_functions.obt
+# Eigenvectors and positivity for functions of a self-adjoint operator A that need not be bounded.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 2.44, v) and vi), for continuous functions.
+#
+# IsWholeFunctionOf P f T (bounded_functions.obt): the operator T is f(A), for the spectral family P of A.
+# Proved, for T = f(A):
+# - whole_function_at_eigenvector: if A x = a x, then T x = f(a) x;
+# - whole_positive_function: if f is continuous and bounded with f >= 0, then T is positive;
+#
+# [WHY] If 0 <= f <= 2 m, then |f - m| <= m, so |T x - m x| <= m |x|, and this inequality gives 0 <= <x, T x>. No root of f is needed.
+use "bounded_functions.obt";
+use "bounded_real_functions.obt";
+use "functions_on_spectrum.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+Schema within_own_size (a : Scalar) : IsWithinOne K (|a|) a :=
+  (both (- (|a| + 1) <= a) (a <= |a| + 1)
+    (fle_trans K (- (|a| + 1)) (- |a|) a (fle_neg K (|a|) (|a| + 1) (fle_add_nonneg K (|a|) 1 (fst (fzero_lt_one K)))) (fle_eq K (- |a|) (- |a|) (-(-a)) a (refl (- |a|)) (calc -(-a) = a by algebra) (fle_neg K (-a) (|a|) (fneg_le_abs K a))))
+    (fle_trans K a (|a|) (|a| + 1) (fle_abs K a) (fle_add_nonneg K (|a|) 1 (fst (fzero_lt_one K))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (v : FadesAway E P) (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (T : Operator E) (h : IsWholeFunctionOf em E sup P p uc v f T) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let RealFun := (Pi (r : Real) -> Real) ;
+Schema whole_function_at_point (a : Real) (x : Vec) (i : IsAtPoint E P a x) : T x = complex (f a) \Scaling x :=
+  (dsq_definite E (T x) (complex (f a) \Scaling x) (zero_of_small_squares Reals (dsq E (T x) (complex (f a) \Scaling x)) (sqnorm x) (square_nonneg E (vsub E (T x) (complex (f a) \Scaling x))) (square_nonneg E x)
+    (fn (e : Real) (e0 : pos E e) => near_at_point E P p f (fabs Reals a) T (h (fabs Reals a)) a x i (within_own_size Reals a) e e0))) ;
+Schema whole_function_at_eigenvector (A : Relation E) (sa : SelfAdjointGraph E A) (q : IsSpectralFamilyOf E A P) (a : Real) (x : Vec) (g : A x (complex a \Scaling x)) : T x = complex (f a) \Scaling x :=
+  (whole_function_at_point em E sup P p uc v f T h a x (eigenvector_at_point E A (selfadjoint_graph_linear E A sa) P q a x g)) ;
+
+Schema whole_lowered_function (t : Real) : IsWholeFunctionOf em E sup P p uc v (fn (r : Real) => f r +_R t) (fn (x : Vec) => T x + complex t \Scaling x) :=
+  (fn (c : Real) => function_of_sum E P c f (fn (r : Real) => t) T (fn (x : Vec) => complex t \Scaling x) (h c) (function_of_constant E P c p t) p) ;
+Section (nc : NestedComplete E) (k : (Forall (c : Real) -> IsEvenlyContinuous E f c)) (m : Real) (m0 : pos E m) (b : (Forall (r : Real) -> Both (0_R <=_R f r) (f r <=_R m +_R m))) ;
+Schema whole_function_values_positive (x : Vec) : 0_R <=_R Cross E x (T x) :=
+  proof
+    let t := (-_R m)
+    let g := (fn (r : Real) => f r +_R t)
+    have n : sqnorm (T x + complex t \Scaling x) <=_R m *_R m *_R sqnorm x by
+      whole_function_bounded em E sup P p uc v nc g (fn (c : Real) => slower_even E f (fn (r : Real) => t) g 1_R (fst (fzero_lt_one Reals)) (fn (r s : Real) => change_of_sum Reals (f r) (f s) t t) c (k c) (constant_even E t c)) m
+        (both (0_R <=_R m) (Forall (r : Real) -> fabs Reals (g r) <=_R m) (fst m0) (fn (r : Real) => middle_distance Reals (f r) m (fst (b r)) (snd (b r))))
+        (fn (x : Vec) => T x + complex t \Scaling x) (whole_lowered_function em E sup P p uc v f T h t) x
+    show 0_R <=_R Cross E x (T x) by value_from_vectors E x (T x) m m0 n
+  qed ;
+Schema whole_positive_function : IsPositive E T :=
+  (positive_from_values E T (fst (fst (h 0_R))) (fn (x : Vec) => fmul_nonneg Reals (fhalf Reals) (Cross E x (T x)) (fst (fhalf_pos Reals)) (whole_function_values_positive em E sup P p uc v f T h nc k m m0 b x))) ;
+End ;
+End ;

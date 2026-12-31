@@ -1,0 +1,149 @@
+# texts/functional_analysis/distributions.obt
+# Distributions on R: the continuous linear functionals on the test functions, their order on each compact set, and their derivatives.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 3.36, Proposition 3.40 (i) to (iii), Example 3.41 (iv),
+# Definition 3.43, Lemma 3.44 and Example 3.45 (ii), for real functions of one variable.
+#
+# How to read the names (V, m, ev, p as in smooth_function_space.obt, with the weights 1; S j is the compact set number j):
+#   testPart j              the elements of V whose derivatives are 0 outside of S j
+#   IsTestSpace             the elements of V are the smooth functions that are 0 outside of one of the sets S j
+#   IsDistribution L        L is linear and continuous for the topology of union_of_spaces.obt
+#   IsBelowOrder j L n C    |L x| <= C p n x for all x that are 0 outside of S j
+#   IsDifferentiation, distributionDerivative: see derivative_map.obt
+# Proved:
+# - distribution_order, distribution_from_order: a linear L is a distribution exactly if for each j there are n and C with IsBelowOrder j L n C (3.40);
+# - evaluation_is_distribution: x -> x^(k)(t) is a distribution; for k = 0 it is the delta distribution at t;
+# - differentiation_exists: the map d exists; it is linear (derivative_of_sum, derivative_of_multiple) and continuous (differentiation_continuous);
+# - derivative_is_distribution: the derivative of a distribution is a distribution (3.44);
+# - derivative_of_evaluation: the derivative of the delta distribution at t is x -> -x'(t) (3.45).
+#
+# [WHY] That the sets S j are compact is used nowhere here: the statements hold for each family of sets. Bounded sets are used in regular_distributions.obt.
+# The derivative keeps weak limits of distributions, because its value at x is a value of L, at the fixed element d x: limits of distributions are limits of the values.
+use "union_of_spaces.obt" ;
+use "derivative_map.obt" ;
+use "one_seminorm.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> Derivatives K)) (J : (LargeType 0))
+  (S : (Pi (j : J) -> Sets (rel (ring K)))) ;
+open normed_signs K ;
+open groups_signs ;
+# Example: S j = [-j, j] for the numbers j = 0, 1, ...: the smooth functions that are 0 for |t| > j.
+abbrevTerm testPart : (Pi (j : J) -> Sets (el V)) := (fn (j : J) (x : el V) => (Forall (k : Nat) (t : Scalar) (o : Not ((S j) t)) -> ((ev x) k) t = 0)) ;
+# Example: V = the smooth functions on R with compact support, with the same sets S j.
+# Counterexample: V = the Schwartz space: e^(-t^2) is not 0 outside of a bounded set.
+abbrevFm IsTestSpace := (Both (Both (IsLinearEvaluation K V m ev) (Forall (x : el V) -> Both (IsDerivativeChain K (ev x))
+  (Exists (j : J) * ((testPart K V m ev J S) j) x)))
+  (Both (Forall (g : Derivatives K) (c : IsDerivativeChain K g) (j : J) (z : (Forall (k : Nat) (t : Scalar) (o : Not ((S j) t)) -> (g k) t = 0)) ->
+    (Exists (x : el V) * (Forall (k : Nat) (t : Scalar) -> ((ev x) k) t = (g k) t)))
+    (Forall (x : el V) (z : (Forall (k : Nat) (t : Scalar) -> ((ev x) k) t = 0)) -> x =_V 0_V))) ;
+End ;
+
+# ---- the order of a distribution ----
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+  (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m)) (lin : IsLinearEvaluation K V m ev)
+  (sz : IsWeightedSize K V m ev (evenWeight K) p) (J : (LargeType 0)) (S : (Pi (j : J) -> Sets (rel (ring K)))) ;
+open normed_signs K ;
+open groups_signs ;
+Schema zero_has_no_values (k : Nat) (t : Scalar) : ((ev 0_V) k) t = 0 :=
+  (calc ((ev 0_V) k) t = ((ev (0_V -_V 0_V)) k) t by eq_map (el V) Scalar (z. ((ev z) k) t) 0_V (0_V -_V 0_V) (calc 0_V =_V 0_V -_V 0_V by algebra) at
+    ((ev 0_V) k) t = ((ev 0_V) k) t - ((ev 0_V) k) t by evaluated_difference K V m vl ev (evenWeight K) p lin sz 0_V 0_V k t = 0 by algebra) ;
+Schema test_part_subspace (j : J) : IsSubspaceOf K V (c. x. m c x) ((testPart K V m ev J S) j) :=
+  (both (((testPart K V m ev J S) j) 0_V) (Both (Forall (x y : el V) (h : ((testPart K V m ev J S) j) x) (k : ((testPart K V m ev J S) j) y) ->
+    ((testPart K V m ev J S) j) (x +_V y)) (Forall (c : Scalar) (x : el V) (h : ((testPart K V m ev J S) j) x) -> ((testPart K V m ev J S) j) (m c x)))
+    (fn (k : Nat) (t : Scalar) (o : Not ((S j) t)) => zero_has_no_values K V m vl ev p lin sz J S k t)
+    (both (Forall (x y : el V) (h : ((testPart K V m ev J S) j) x) (k : ((testPart K V m ev J S) j) y) -> ((testPart K V m ev J S) j) (x +_V y))
+      (Forall (c : Scalar) (x : el V) (h : ((testPart K V m ev J S) j) x) -> ((testPart K V m ev J S) j) (m c x))
+      (fn (x y : el V) (h : ((testPart K V m ev J S) j) x) (h' : ((testPart K V m ev J S) j) y) (k : Nat) (t : Scalar) (o : Not ((S j) t)) =>
+        (calc ((ev (x +_V y)) k) t = ((ev x) k) t + ((ev y) k) t by evaluated_sum K V m vl ev (evenWeight K) p lin sz x y k t = 0 + ((ev y) k) t by
+        ((h k) t) o at ((ev x) k) t = 0 + 0 by ((h' k) t) o at ((ev y) k) t = 0 by algebra))
+      (fn (c : Scalar) (x : el V) (h : ((testPart K V m ev J S) j) x) (k : Nat) (t : Scalar) (o : Not ((S j) t)) =>
+        (calc ((ev (m c x)) k) t = c * ((ev x) k) t by evaluated_multiple K V m vl ev (evenWeight K) p lin sz c x k t = c * 0 by
+        ((h k) t) o = 0 by algebra)))) ;
+Schema size_grows (n i : Nat) (x : el V) : (p n) x <= (p (nadd n i)) x :=
+  (size_is_smallest K V m vl ev (evenWeight K) p lin sz n x ((p (nadd n i)) x) (fn (k i' : Nat) (l : Id Nat n (nadd k i')) (t : Scalar) =>
+    ((((size_is_bound K V m vl ev (evenWeight K) p lin sz (nadd n i) x) k) (nadd i' i))
+      (eq_trans Nat (nadd n i) (nadd (nadd k i') i) (nadd k (nadd i' i)) (eq_map Nat Nat (z. nadd z i) n (nadd k i') l) (nadd_assoc k i' i))) t)) ;
+Schema test_size_nonneg (n : Nat) (x : el V) : 0 <= (p n) x := weighted_nonneg K V m vl ev (evenWeight K) p lin sz n x ;
+# Example: L x = x(0) with n = 0 and C = 1; L x = 3 x'(0) with n = 1 and C = 3.
+# Counterexample: L x = x'(0) with n = 0, for each C.
+abbrevFm IsBelowOrder (j : J) (L : SizeOn K V m) (n : Nat) (C : Scalar) :=
+  (Both (0 <= C) (Forall (x : el V) (a : ((testPart K V m ev J S) j) x) -> |L x| <= C * (p n) x)) ;
+# Example: L x = x(0); L x = the sum of all x^(k)(k), which has no single n for all sets S j.
+# Counterexample: L x = x(0)^2, which is not linear.
+abbrevFm IsDistribution (L : SizeOn K V m) := (Both (IsLinearFunctional K V (c. x. m c x) L)
+  (IsContinuousFunctional K V m (FineSize K V m Nat p J (testPart K V m ev J S)) (fineFamily K V m Nat p J (testPart K V m ev J S)) L)) ;
+Schema distribution_order (L : SizeOn K V m) (h : IsDistribution K V m vl ev p lin sz J S L) (j : J) :
+  (Exists (n : Nat) * (Exists (C : Scalar) * IsBelowOrder K V m vl ev p lin sz J S j L n C)) :=
+  (exists_elim (s. g. exists_elim (D. b. exists_elim (n. a. exists_elim
+    (C. c. exists_intro (n. (Exists (C : Scalar) * IsBelowOrder K V m vl ev p lin sz J S j L n C)) n
+    (exists_intro (C. IsBelowOrder K V m vl ev p lin sz J S j L n C) (D * C)
+    (both (0 <= D * C) (Forall (x : el V) (a : ((testPart K V m ev J S) j) x) -> |L x| <= D * C * (p n) x)
+      (fmul_nonneg K D C (fst b) (fst c)) (fn (x : el V) (a : ((testPart K V m ev J S) j) x) =>
+        (calc |L x| <= D * s x by ((snd b) x) a <= D * (C * (p n) x) by fmul_le K (s x) (C * (p n) x) D (fst b) ((snd c) x) = D * C * (p n) x by algebra))))) a)
+    (finite_sum_below_one K V m p (fn (n i : Nat) (x : el V) => size_grows K V m vl ev p lin sz J S n i x) s (fst g))) (snd g))
+      (fine_functional_below K V m vl Nat p (weighted_seminorms K V m vl ev (evenWeight K) p lin sz) J (testPart K V m ev J S) L (fst h) (snd h) j)) ;
+Schema distribution_from_order (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L)
+  (h : (Forall (j : J) -> (Exists (n : Nat) * (Exists (C : Scalar) * IsBelowOrder K V m vl ev p lin sz J S j L n C))))
+  : IsDistribution K V m vl ev p lin sz J S L :=
+  (both (IsLinearFunctional K V (c. x. m c x) L) (IsContinuousFunctional K V m (FineSize K V m Nat p J (testPart K V m ev J S))
+    (fineFamily K V m Nat p J (testPart K V m ev J S)) L) l (fine_functional_continuous K V m vl Nat p
+    (weighted_seminorms K V m vl ev (evenWeight K) p lin sz) J (testPart K V m ev J S) L l
+    (fn (j : J) => exists_elim (n. a. exists_elim (C. b. below_on_part_by K V m vl Nat p (weighted_seminorms K V m vl ev (evenWeight K) p lin sz) J
+      (testPart K V m ev J S) j L (p n) (finite_sum_one K V m Nat p n) C (fst b) (snd b)) a) (h j)))) ;
+
+# ---- the delta distribution ----
+Schema evaluation_is_distribution (k : Nat) (t : Scalar) : IsDistribution K V m vl ev p lin sz J S (fn (x : el V) => ((ev x) k) t) :=
+  (distribution_from_order K V m vl ev p lin sz J S (fn (x : el V) => ((ev x) k) t)
+    (both (Forall (x y : el V) -> ((ev (x +_V y)) k) t = ((ev x) k) t + ((ev y) k) t) (Forall (c : Scalar) (x : el V) -> ((ev (m c x)) k) t = c * ((ev x) k) t)
+    (fn (x y : el V) => evaluated_sum K V m vl ev (evenWeight K) p lin sz x y k t)
+    (fn (c : Scalar) (x : el V) => evaluated_multiple K V m vl ev (evenWeight K) p lin sz c x k t))
+    (fn (j : J) => exists_intro (n. (Exists (C : Scalar) * IsBelowOrder K V m vl ev p lin sz J S j (fn (x : el V) => ((ev x) k) t) n C)) k
+      (exists_intro (C. IsBelowOrder K V m vl ev p lin sz J S j (fn (x : el V) => ((ev x) k) t) k C) 1
+      (both (0 <= 1) (Forall (x : el V) (a : ((testPart K V m ev J S) j) x) -> |((ev x) k) t| <= 1 * (p k) x) (fst (fzero_lt_one K))
+      (fn (x : el V) (a : ((testPart K V m ev J S) j) x) => (calc |((ev x) k) t| <= (p k) x by value_below_size K V m vl ev (evenWeight K) p lin sz
+        (fn (n : Nat) (t : Scalar) => fle_refl K 1) x k t = 1 * (p k) x by algebra)))))) ;
+End ;
+
+# ---- derivatives ----
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+  (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m)) (lin : IsLinearEvaluation K V m ev)
+  (sz : IsWeightedSize K V m ev (evenWeight K) p) (J : (LargeType 0)) (S : (Pi (j : J) -> Sets (rel (ring K)))) ;
+open normed_signs K ;
+open groups_signs ;
+Schema shifted_exists (ts : IsTestSpace K V m ev J S) (x : el V) : (Exists (y : el V) * (Forall (k : Nat) (t : Scalar) -> ((ev y) k) t = ((ev x) (succ k)) t))
+  :=
+  (exists_elim (j. a. ((((fst (snd ts)) (fn (k : Nat) (t : Scalar) => ((ev x) (succ k)) t)) (fn (k : Nat) => (fst ((snd (fst ts)) x)) (succ k))) j)
+    (fn (k : Nat) (t : Scalar) (o : Not ((S j) t)) => ((a (succ k)) t) o)) (snd ((snd (fst ts)) x))) ;
+Schema differentiation_exists (ts : IsTestSpace K V m ev J S) (uc : UniqueChoice (el V) (el V)) :
+  (Exists (d : (Pi (x : el V) -> el V)) * IsDifferentiation K V m ev d) :=
+  (differentiation_from_choice K V m vl ev (evenWeight K) p lin sz (snd (snd ts)) (fn (x : el V) => shifted_exists K V m vl ev p lin sz J S ts x) uc) ;
+Section (d : (Pi (x : el V) -> el V)) (dd : IsDifferentiation K V m ev d) ;
+Schema part_keeps_derivative (j : J) (x : el V) (a : ((testPart K V m ev J S) j) x) : ((testPart K V m ev J S) j) (d x) :=
+  (fn (k : Nat) (t : Scalar) (o : Not ((S j) t)) => eq_trans Scalar (((ev (d x)) k) t) (((ev x) (succ k)) t) 0 (((dd x) k) t) (((a (succ k)) t) o)) ;
+Schema test_derivative_size (ts : IsTestSpace K V m ev J S) (n : Nat) (x : el V) : (p n) (d x) <= (p (succ n)) x :=
+  (derivative_size K V m vl ev (evenWeight K) p lin sz (snd (snd ts)) d dd (fn (n : Nat) (t : Scalar) => fle_refl K (|1|)) n x) ;
+# Lemma 3.44 of the notes
+Schema derivative_is_distribution (ts : IsTestSpace K V m ev J S) (L : SizeOn K V m) (h : IsDistribution K V m vl ev p lin sz J S L)
+  : IsDistribution K V m vl ev p lin sz J S (distributionDerivative K V m ev d L) :=
+  (distribution_from_order K V m vl ev p lin sz J S (distributionDerivative K V m ev d L)
+    (derived_functional_linear K V m vl ev (evenWeight K) p lin sz (snd (snd ts)) d dd L (fst h)) (fn (j : J) => exists_elim (n. a. exists_elim (C. b.
+      exists_intro (n. (Exists (C : Scalar) * IsBelowOrder K V m vl ev p lin sz J S j (distributionDerivative K V m ev d L) n C)) (succ n)
+        (exists_intro (C. IsBelowOrder K V m vl ev p lin sz J S j (distributionDerivative K V m ev d L) (succ n) C) C
+        (both (0 <= C) (Forall (x : el V) (a : ((testPart K V m ev J S) j) x) -> | -(L (d x))| <= C * (p (succ n)) x) (fst b)
+        (fn (x : el V) (a : ((testPart K V m ev J S) j) x) => (fle_eq K (|L (d x)|) (| -(L (d x))|) (C * (p (succ n)) x) (C * (p (succ n)) x)
+          (eq_sym Scalar (| -(L (d x))|) (|L (d x)|) (fabs_neg K (L (d x)))) (refl (C * (p (succ n)) x))
+          (calc |L (d x)| <= C * (p n) (d x) by ((snd b) (d x)) (part_keeps_derivative K V m vl ev p lin sz J S d dd j x a) <= C * (p (succ n)) x by fmul_le K
+            ((p n) (d x)) ((p (succ n)) x) C (fst b) (test_derivative_size K V m vl ev p lin sz J S d dd ts n x))))))) a)
+            (distribution_order K V m vl ev p lin sz J S L h j))) ;
+# the derivative of x -> x^(k)(t) is x -> -x^(k+1)(t)
+Schema derivative_of_evaluation (k : Nat) (t : Scalar) (x : el V) : (distributionDerivative K V m ev d
+  (fn (x : el V) => ((ev x) k) t)) x = -(((ev x) (succ k)) t) := (eq_map Scalar Scalar (z. -z) (((ev (d x)) k) t) (((ev x) (succ k)) t) (((dd x) k) t)) ;
+# d is a continuous map of the test functions into themselves
+Schema differentiation_continuous (ts : IsTestSpace K V m ev J S) (j : J) (n : Nat) : IsBelowOnPart K V m Nat p J (testPart K V m ev J S) j
+  (fn (x : el V) => (p n) (d x)) :=
+  (below_on_part_by K V m vl Nat p (weighted_seminorms K V m vl ev (evenWeight K) p lin sz) J (testPart K V m ev J S) j (fn (x : el V) => (p n) (d x))
+    (p (succ n)) (finite_sum_one K V m Nat p (succ n)) 1 (fst (fzero_lt_one K))
+    (fn (x : el V) (a : ((testPart K V m ev J S) j) x) => (calc |(p n) (d x)| = (p n) (d x) by fabs_of_nonneg K ((p n) (d x))
+      (test_size_nonneg K V m vl ev p lin sz J S n (d x)) <= (p (succ n)) x by test_derivative_size K V m vl ev p lin sz J S d dd ts n x = 1 *
+        (p (succ n)) x by algebra))) ;
+End ;
+End ;
