@@ -42,13 +42,16 @@ class TestPortalOutlines(unittest.TestCase):
                     intro = page.locator("#left-pane").bounding_box()
                     outline = page.locator("#right-pane").bounding_box()
                     if width == 390:
-                        self.assertLess(outline["y"], 100)
-                        self.assertGreaterEqual(intro["y"], outline["y"] + outline["height"] - 1)
+                        # Morty, 2026-12-30: on a phone the introduction comes first, and the buttons of the outlines are folded
+                        self.assertLess(intro["y"], 100)
+                        self.assertGreaterEqual(outline["y"], intro["y"] + intro["height"] - 1)
                         page.locator("#stcm-banner .stcm-reject-all").click()
-                        page.get_by_role("button", name="About and Intro", exact=True).click()
-                        page.wait_for_function("document.getElementById('left-pane').getBoundingClientRect().top < 5")
                         page.get_by_role("button", name="Theory Outline", exact=True).click()
+                        page.wait_for_function("document.getElementById('right-pane').getBoundingClientRect().top < 5")
+                        page.get_by_role("button", name="About and Intro", exact=True).click()
                         page.wait_for_function("window.scrollY < 2")
+                        page.get_by_role("button", name="Theory Outline", exact=True).click()
+                        page.frame_locator("#outlines-pane").get_by_role("button", name="Show buttons").click()
                     else:
                         self.assertLess(intro["x"], outline["x"])
                         self.assertEqual(intro["y"], outline["y"])
@@ -67,10 +70,10 @@ class TestPortalOutlines(unittest.TestCase):
                             # the signs lead to the rows of the outline
                             colors = [part_with(frame, f'a.sym-link[href$="#{token}"]').evaluate(
                                 "(el) => getComputedStyle(el).color")
-                                for token in ("Pi", "Prop", "In")]
+                                for token in ("Pi_formation", "prop_formation", "In_formation")]
                             self.assertEqual(len(set(colors)), len(colors))
                         if selected == theory:
-                            local_link = frame.locator('a.sym-link[data-symbol-page][href^="#"]').first
+                            local_link = frame.locator('a.sym-link[href^="#"]').first
                             local_link.evaluate("(a) => { for (let e = a; e; e = e.parentElement) "
                                                 "if (e.tagName === 'DETAILS') e.open = true; }")
                             target_id = local_link.get_attribute("href")[1:]
@@ -98,6 +101,8 @@ class TestPortalOutlines(unittest.TestCase):
                     page.wait_for_function("location.hash === '#outline-mktd3'")
                     page.reload()
                     frame.locator('body[data-theory="MKTD3"]').wait_for()
+                    if width == 390:
+                        viewer.get_by_role("button", name="Show buttons").click()
                     self.assertEqual(viewer.get_by_role("button", name="MKTD3 outline").get_attribute("aria-pressed"), "true")
                     self.assertTrue(page.url.endswith("#outline-mktd3"))
                     viewer.get_by_role("button", name=theory + " outline", exact=True).click()
@@ -119,7 +124,8 @@ class TestPortalOutlines(unittest.TestCase):
                     page.go_back()
                     back = page.frame_locator("#outlines-pane")
                     back.frame_locator("#portal-outline").locator(f'body[data-theory="{theory}"]').wait_for()
-                    self.assertEqual(back.get_by_role("button", name=theory + " outline").get_attribute("aria-pressed"), "true")
+                    pressed = back.locator(".outline-switch [aria-pressed=true]")
+                    self.assertEqual(pressed.inner_text(), theory + " outline")
 
     def test_outlines_page_standalone(self):
         with sync_playwright() as pw, pw.chromium.launch() as browser, browser.new_page() as page:

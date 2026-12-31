@@ -177,6 +177,13 @@ siteLanguage.german({
   "Differential geometry outline": "Gliederung Differentialgeometrie",
   "Library over MKTDS:": "Bibliothek über MKTDS:",
   "Selector proofs outline": "Gliederung Selektorbeweise",
+  // js/search.js
+  "Search the definitions and theorems of all systems": "Definitionen und Sätze aller Systeme durchsuchen",
+  "Entries found:": "Gefundene Einträge:",
+  "Show more": "Mehr zeigen",
+  "Reading the lists of entries …": "Die Listen der Einträge werden gelesen …",
+  "The lists of entries cannot be read now.": "Die Listen der Einträge können gerade nicht gelesen werden.",
+  "Nothing found. Try another word, or only its beginning.": "Nichts gefunden. Versuchen Sie ein anderes Wort oder nur dessen Anfang.",
 }, [
   // Written alike in both languages
   "OPA", "Marketing", "Compiler", "Name:", "(optional)", "© 2026 Georgy Dunaev",
