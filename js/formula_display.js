@@ -217,9 +217,10 @@ function belongsToFormula(pieces, i) {
   if (!bare || /^https?:|\.(obt|ML|mktd\d)$|^\d{4}$|^\p{Lu}{3,}\d?$/u.test(bare)) return false;
   // the number of a theorem in a book: Proposition 7.2.2 (e)
   if (/^\d+(\.\d+){2,}$/.test(bare) || /^\(\w\)/.test(piece) && /^\d+(\.\d+)+$/.test(before)) return false;
+  if (/^\d+(\.\d+)*$/.test(bare) && /^(Sections?|Chapters?|Propositions?|Theorems?|Lemmas?|Examples?|Definitions?|Corollary|Remark)$/.test(before)) return false;
   if (/^\p{Lu}\.$/u.test(piece) && /^\p{Lu}\p{Ll}{2}/u.test(next) && !/^(The|For|Example|Counterexample)/.test(next)) return false;     // C. Bär
   if (bare === 'a' || bare === 'A' || bare === 'I') {
-    return SIGN.test(before) || SIGN.test(next) || !next || /[,.;:)]$/.test(piece) ||
+    return SIGN.test(before) || SIGN.test(next) || i === pieces.length - 1 || /[,.;:)]$/.test(piece) ||
       /^(is|are|and|or|gives?|has|have|in|of|on|to|with)$/.test(next) || bare === 'A' && !/^#$|[.:!?]$/.test(before);
   }
   return /^\p{L}['′]?$/u.test(bare) || /[=<>^_+*|∈∉⊆∩∪∀∃λΠΣ⋅≤≥≠∅𝒫ω]/u.test(bare) || /\d/.test(bare) && !/\p{L}{4,}-/u.test(bare) ||
@@ -278,7 +279,7 @@ function signRole(href, text, ofClasses = false) {
     if (/^[|/⊢]$/.test(text)) return 'mark';
     if (/^[¬∧∨⋀⋁⟶⟷⊥]$/.test(text)) return 'connective';
     if (text === '∃!' || text === 'set') return 'binder';
-    if (/^is\p{Lu}/u.test(text)) return 'type';
+    if (/^\p{Ll}+\p{Lu}/u.test(text)) return 'type';     // a predicate: isSet, hasNumerals; functions are written like code_var
   }
   if (href.endsWith('#judgement') || /^[()[\]{}⟨⟩:,]$/.test(text)) return 'mark';
   if (/^[ΠΣλ∀∃→×]$/.test(text)) return 'binder';
@@ -295,7 +296,9 @@ for (const statements of COLOURED.includes(document.body?.dataset.theory) ? docu
   for (const link of statements.querySelectorAll('a.sym-link')) {
     // the formulas in the comments of a class theory have links too, and the same colours
     if (!link.closest(other) || ofClasses && link.closest('.ol-comment')) {
-      link.classList.add('sign-' + signRole(link.getAttribute('href'), link.textContent, ofClasses));
+      // in a comment "set" and "side condition" are words, as green as the others
+      const word = link.closest('.ol-comment') && /^(set|theorem scheme|side condition.*|C holds|without C)$/.test(link.textContent);
+      link.classList.add('sign-' + (word ? 'word' : signRole(link.getAttribute('href'), link.textContent, ofClasses)));
     }
   }
   for (const place of statements.querySelectorAll('[id^="term-binding-"]')) {
