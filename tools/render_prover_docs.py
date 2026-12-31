@@ -23,6 +23,7 @@ from markdown.treeprocessors import Treeprocessor
 SITE = Path(__file__).resolve().parents[1]
 PAGE_SOURCES = tuple(map(Path, (
     "docs/explain/QUOTATION_AND_ANTIQUOTATION_IN_OBELISK.md",
+    "docs/explain/DUNAEV_PAIRS.md", "docs/explain/FORMULAS_AS_TYPES.md",
     "docs/reference/bootstrap/BOOTSTRAP.md", "docs/reference/bootstrap/BOOTSTRAP_CORRECTNESS.md",
     "docs/reference/bootstrap/COMPUTATION_CONTRACT.md", "docs/want/SELF_HOSTING_PLAN.md",
 )))
