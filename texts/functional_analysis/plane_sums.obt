@@ -8,6 +8,7 @@
 # - plane_sum_near: |planeSum f - f| <= 2 L / s everywhere, if f has the Lipschitz constant L in each variable;
 # - plane_sum_vanishes: planeSum f vanishes beyond R + 1, for s >= 1.
 use "hump_sums.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) ;
 open normed_signs K ;
@@ -34,21 +35,19 @@ Schema node_beyond (b x : Scalar) (m : |s * x + (-b)| <= 1) (k : R + 1 <= |x|) :
       (fle_refl K (|y|)) a))
       (calc |y| + 1 - (R + 1) = |y| - R by algebra)
   qed ;
-Schema zero_product_right (a b : Scalar) (e : b = 0) : a * b = 0 := (calc a * b = a * 0 by e at b = 0 by algebra) ;
-Schema zero_product_left (a b : Scalar) (e : a = 0) : a * b = 0 := (calc a * b = 0 * b by e at a = 0 by algebra) ;
 Schema psum_of_zeros (u : (Pi (n : Nat) -> Scalar)) (z : (Forall (n : Nat) -> u n = 0)) (n : Nat) : psum K u n = 0 :=
   (nat_rec (n. psum K u n = 0) (refl 0) (n. i. (calc psum K u n + u n = 0 + u n by i at psum K u n = 0 + 0 by z n at u n = 0 by algebra)) n) ;
 Schema grid_sum_far (f : RealMap) (z : (Forall (x : Scalar) (k : R <= |x|) -> f x = 0)) (n : Nat) (x : Scalar) (k : R + 1 <= |x|) : gridSum K F f s R n x = 0 :=
   (psum_of_zeros K F h s R s1 (fn (j : Nat) => (copyOf K F s (gridShift K s R j)) x * f (gridNode K s R j))
     (fn (j : Nat) => or_elim (|s * x + (-gridShift K s R j)| <= 1) (1 <= |s * x + (-gridShift K s R j)|)
       (F (s * x + (-gridShift K s R j)) * f (gridNode K s R j) = 0)
-      (m. zero_product_right K F h s R s1 (F (s * x + (-gridShift K s R j))) (f (gridNode K s R j))
+      (m. ring_zero_factor_right K (F (s * x + (-gridShift K s R j))) (f (gridNode K s R j))
         (z (gridNode K s R j) (node_beyond K F h s R s1 (gridShift K s R j) x m k)))
-      (m. zero_product_left K F h s R s1 (F (s * x + (-gridShift K s R j))) (f (gridNode K s R j)) (hump_far K F h (s * x + (-gridShift K s R j)) m))
+      (m. ring_zero_factor (ring K) (F (s * x + (-gridShift K s R j))) (f (gridNode K s R j)) (hump_far K F h (s * x + (-gridShift K s R j)) m))
       (fle_total K (|s * x + (-gridShift K s R j)|) 1)) n) ;
 Schema grid_sum_of_zeros (f : RealMap) (z : (Forall (x : Scalar) -> f x = 0)) (n : Nat) (x : Scalar) : gridSum K F f s R n x = 0 :=
   (psum_of_zeros K F h s R s1 (fn (j : Nat) => (copyOf K F s (gridShift K s R j)) x * f (gridNode K s R j))
-    (fn (j : Nat) => zero_product_right K F h s R s1 (F (s * x + (-gridShift K s R j))) (f (gridNode K s R j)) (z (gridNode K s R j))) n) ;
+    (fn (j : Nat) => ring_zero_factor_right K (F (s * x + (-gridShift K s R j))) (f (gridNode K s R j)) (z (gridNode K s R j))) n) ;
 # two sums with near values
 Schema close_products (w c c' e : Scalar) (w0 : 0 <= w) (k : |c - c'| <= e) : |w * c - w * c'| <= e * w :=
   (calc |w * c - w * c'| = |w * c - c' * w| by algebra <= e * w by weighted_term_near K w c c' e w0 k) ;

@@ -2,6 +2,11 @@
 #
 #   IsExponential K E W A ex     ex(x, v) = exp_x(v), for all points x of the chart at once
 #   exponential_everywhere       there is such a map, and it is smooth on the open set of the pairs whose geodesic lasts until the time 1
+#   IsFlowSpace K E              the premises on the space E with which differential equations have smooth solutions
+#   IsExponentialChart K E W G xp   the premises on an open set W with a smooth connection G and its exponential map xp
+#   exponential_chart_exists     each W and G has such a map xp
+#
+# [WHY] The theorems on geodesics, distance and completeness share these eight premises. With the two names a theorem shows the premises of its own.
 #
 # Premises: excluded middle, the supremum law, unique choice, and that E is complete and like a space of finite dimension.
 use "exponential_map.obt";
@@ -26,28 +31,24 @@ Schema flow_set_from (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normedPr
     (m : (ExpSet K E W A x) y) : (FlowSet K E W A) (vpair K E E x y) :=
   (exists_elim
     (q. l. (exists_intro
-        (q. Runs K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 (vpair K E E x y) q)
         q
         l))
     m) ;
 Schema flow_set_to (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (x y : Vec E)
     (m : (FlowSet K E W A) (vpair K E E x y)) : (ExpSet K E W A x) y :=
-  exists_elim (q. l. exists_intro (q. Lands K E W A x y q) q l) m ;
+  exists_elim (q. l. exists_intro q l) m ;
 Schema end_places_exponential (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
     (g : Fun K (normedProduct K E E) (normedProduct K E E))
     (e : EndMap K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (FlowSet K E W A) 1 g)
     : IsExponential K E W A (fn (z : PairOf K E E) => fst (g z)) :=
   (fn (p v : Vec E) (m : (ExpSet K E W A p) v) =>
-    lands_somewhere K E W A p v (g (vpair K E E p v)) ((e (vpair K E E p v)) (flow_set_from K E W A p v m))) ;
+    lands_somewhere ((e (vpair K E E p v)) (flow_set_from m))) ;
 Schema first_values_smooth (H F G : NormedSpace K) (S : Sets (Vec H)) (g : Fun K H (normedProduct K F G))
     (h : IsSmooth K H (normedProduct K F G) S g) : IsSmooth K H F S (fn (z : Vec H) => fst (g z)) :=
-  (fn (k : Nat) => class_first K H F G S k g (h k)) ;
+  (fn (k : Nat) => class_first (h k)) ;
 Schema flow_set_is (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
     : Id (Sets (Vec (normedProduct K E E))) (fn (p : Vec (normedProduct K E E)) => (Exists (q : Vec (normedProduct K E E)) * Runs K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 p q)) (FlowSet K E W A) :=
-  (refl
-    (fn (p : Vec (normedProduct K E E)) =>
-      (Exists (q : Vec (normedProduct K E E)) *
-        Runs K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 p q))) ;
+  refl ;
 
 End ;
 
@@ -58,14 +59,11 @@ Schema end_map_ends (E : NormedSpace K) (complete : SupremumLaw K) (hE : FiniteL
     (uc : AllUniqueChoice K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (A : Fun K (normedProduct K E E) E)
     (h : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A)
     : (Exists (g : Fun K (normedProduct K E E) (normedProduct K E E)) * Both (EndMap K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (fn (p : Vec (normedProduct K E E)) => (Exists (q : Vec (normedProduct K E E)) * Runs K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 p q)) 1 g) (IsSmooth K (normedProduct K E E) (normedProduct K E E) (fn (p : Vec (normedProduct K E E)) => (Exists (q : Vec (normedProduct K E E)) * Runs K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 p q)) g)) :=
-  (flow_exists_smooth em K (normedProduct K E E) complete (finite_like_product K E E hE hE)
-    (product_banach K E E B B)
+  (flow_exists_smooth em complete (finite_like_product hE hE)
+    (product_banach B B)
     uc
-    (cylinder K E E W)
-    (cylinder_open K E E W o)
-    (sprayField K E A)
-    (spray_field_smooth K E W A h)
-    1
+    (cylinder_open o)
+    (spray_field_smooth h)
     (fst (fzero_lt_one K))) ;
 
 End ;
@@ -76,10 +74,8 @@ open normed_signs K ;
 Schema end_map_moved (H : NormedSpace K) (S : Sets (Vec H)) (F : Fun K H H) (P Q : Sets (Vec H))
     (e : Id (Sets (Vec H)) P Q) (x : (Exists (g : Fun K H H) * Both (EndMap K H S F P 1 g) (IsSmooth K H H P g)))
     : (Exists (g : Fun K H H) * Both (EndMap K H S F Q 1 g) (IsSmooth K H H Q g)) :=
-  (transport (Sets (Vec H))
+  (transport
     (z. (Exists (g : Fun K H H) * Both (EndMap K H S F z 1 g) (IsSmooth K H H z g)))
-    P
-    Q
     e
     x) ;
 
@@ -92,13 +88,9 @@ Schema end_map_smooth (E : NormedSpace K) (complete : SupremumLaw K) (hE : Finit
     (uc : AllUniqueChoice K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (A : Fun K (normedProduct K E E) E)
     (h : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A)
     : (Exists (g : Fun K (normedProduct K E E) (normedProduct K E E)) * Both (EndMap K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (FlowSet K E W A) 1 g) (IsSmooth K (normedProduct K E E) (normedProduct K E E) (FlowSet K E W A) g)) :=
-  (end_map_moved K (normedProduct K E E) (cylinder K E E W) (sprayField K E A)
-    (fn (p : Vec (normedProduct K E E)) =>
-      (Exists (q : Vec (normedProduct K E E)) *
-        Runs K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 p q))
-    (FlowSet K E W A)
-    (flow_set_is K E W A)
-    (end_map_ends em K E complete hE B uc W o A h)) ;
+  (end_map_moved
+    flow_set_is
+    (end_map_ends em complete hE B uc o h)) ;
 
 End ;
 
@@ -111,13 +103,10 @@ Schema exponential_from_end_map (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun 
     (s : IsSmooth K (normedProduct K E E) (normedProduct K E E) (FlowSet K E W A) g)
     : (Exists (ex : Fun K (normedProduct K E E) E) * Both (IsExponential K E W A ex) (IsSmooth K (normedProduct K E E) E (FlowSet K E W A) ex)) :=
   (exists_intro
-    (ex. Both (IsExponential K E W A ex) (IsSmooth K (normedProduct K E E) E (FlowSet K E W A) ex))
     (fn (z : PairOf K E E) => fst (g z))
     (both
-      (IsExponential K E W A (fn (z : PairOf K E E) => fst (g z)))
-      (IsSmooth K (normedProduct K E E) E (FlowSet K E W A) (fn (z : PairOf K E E) => fst (g z)))
-      (end_places_exponential K E W A g e)
-      (first_values_smooth K (normedProduct K E E) E E (FlowSet K E W A) g s))) ;
+      (end_places_exponential e)
+      (first_values_smooth s))) ;
 
 End ;
 
@@ -129,8 +118,8 @@ Schema exponential_everywhere (E : NormedSpace K) (complete : SupremumLaw K) (hE
     (A : Fun K (normedProduct K E E) E) (h : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A)
     : (Exists (ex : Fun K (normedProduct K E E) E) * Both (IsExponential K E W A ex) (IsSmooth K (normedProduct K E E) E (FlowSet K E W A) ex)) :=
   (exists_elim
-    (g. i. exponential_from_end_map K E W A g (fst i) (snd i))
-    (end_map_smooth em K E complete hE B uc W o A h)) ;
+    (g. i. exponential_from_end_map (fst i) (snd i))
+    (end_map_smooth em complete hE B uc o h)) ;
 
 End ;
 
@@ -139,18 +128,18 @@ open normed_signs K ;
 
 Schema run_start_inside (H : NormedSpace K) (S : Sets (Vec H)) (F : Fun K H H) (x q : Vec H) (Z : Path K H)
     (C N : Scalar) (r : IsRun K H S F 0 1 x q Z C N) : S x :=
-  (transport (Vec H) (z. S z) (Z 0) x (fst (fst (fst r)))
-    ((((snd r) 0) (fle_refl K 0)) (fst (fzero_lt_one K)))) ;
+  (transport (z. S z) (fst (fst (fst r)))
+    ((((snd r) 0) fle_refl) (fst (fzero_lt_one K)))) ;
 Schema run_end_inside (H : NormedSpace K) (S : Sets (Vec H)) (F : Fun K H H) (x q : Vec H) (Z : Path K H)
     (C N : Scalar) (r : IsRun K H S F 0 1 x q Z C N) : S q :=
-  (transport (Vec H) (z. S z) (Z 1) q (snd (fst (fst r)))
-    ((((snd r) 1) (fst (fzero_lt_one K))) (fle_refl K 1))) ;
+  (transport (z. S z) (snd (fst (fst r)))
+    ((((snd r) 1) (fst (fzero_lt_one K))) fle_refl)) ;
 Schema runs_start (H : NormedSpace K) (S : Sets (Vec H)) (F : Fun K H H) (x q : Vec H) (r : Runs K H S F 0 1 x q)
     : S x :=
-  exists_elim (Z. l1. exists_elim (C. l2. exists_elim (N. r. run_start_inside K H S F x q Z C N r) l2) l1) r ;
+  exists_elim (Z. l1. exists_elim (C. l2. exists_elim (N. r. run_start_inside r) l2) l1) r ;
 Schema runs_end (H : NormedSpace K) (S : Sets (Vec H)) (F : Fun K H H) (x q : Vec H) (r : Runs K H S F 0 1 x q)
     : S q :=
-  exists_elim (Z. l1. exists_elim (C. l2. exists_elim (N. r. run_end_inside K H S F x q Z C N r) l2) l1) r ;
+  exists_elim (Z. l1. exists_elim (C. l2. exists_elim (N. r. run_end_inside r) l2) l1) r ;
 Schema exponential_stays (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (x : Vec E)
     (e : Fun K E E) (i : IsExpMap K E W A x e) (y : Vec E) (m : (ExpSet K E W A x) y) : W (e y) :=
   (exists_elim
@@ -159,4 +148,68 @@ Schema exponential_stays (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (norm
         l))
     ((i y) m)) ;
 
+End ;
+
+# ---- the premises that the theorems on geodesics share, each group under one name ----
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+
+# Differential equations in E have solutions, and these depend smoothly on their starting values: each bounded set of numbers that is not empty has a
+# supremum, E is like a space of finite dimension and complete, and a relation that gives each vector exactly one vector is a function.
+# Example: E = K^n for the real numbers K (power_flow_space).
+# Counterexample: E = K for the rational numbers K, where x' = x has no solution other than 0.
+abbrevFm IsFlowSpace := Both (Both (SupremumLaw K) (FiniteLike K E)) (Both (IsBanach K E) (AllUniqueChoice K)) ;
+
+Schema flow_space (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E) (uc : AllUniqueChoice K) : IsFlowSpace K E :=
+  (both (both complete hE) (both B uc)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+
+Schema power_flow_space (complete : SupremumLaw K) (uc : AllUniqueChoice K) (n : Nat) : IsFlowSpace K (normedPower K n) :=
+  flow_space complete finite_like_power (power_banach complete) uc ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (W : Sets (el (vecs E))) (G : ConnectionMap K E) (xp : Fun K (normedProduct K E E) E) ;
+
+# The open set W of E is a chart, G(x) are the Christoffel symbols of a smooth connection on W, and xp(p, v) = exp_p(v) is its exponential map for all
+# points p of W. It is smooth at all pairs (p, v) whose geodesic lasts until the time 1. Each such W and G has an xp (exponential_chart_exists).
+# Example: W = K^n, G = 0 and xp(p, v) = p + v.
+# Counterexample: the same with xp(p, v) = p + 2 v.
+abbrevFm IsExponentialChart := Both (Both (IsNormOpen K E W) (IsConnectionMap K E W G))
+  (Both (IsExponential K E W (acceleration K E G) xp) (IsSmooth K (normedProduct K E E) E (FlowSet K E W (acceleration K E G)) xp)) ;
+
+Schema exponential_chart (o : IsNormOpen K E W) (k : IsConnectionMap K E W G) (ie : IsExponential K E W (acceleration K E G) xp)
+  (sx : IsSmooth K (normedProduct K E E) E (FlowSet K E W (acceleration K E G)) xp) : IsExponentialChart K E W G xp :=
+  (both (both o k) (both ie sx)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema exponential_chart_exists (E : NormedSpace K) (fl : IsFlowSpace K E) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
+    (k : IsConnectionMap K E W G) : (Exists (xp : Fun K (normedProduct K E E) E) * IsExponentialChart K E W G xp) :=
+  (exists_elim (xp. h. (exists_intro (xp. IsExponentialChart K E W G xp) xp (exponential_chart o k (fst h) (snd h))))
+    (exponential_everywhere em K E (fst (fst fl)) (snd (fst fl)) (fst (snd fl)) (snd (snd fl)) W o (acceleration K E G)
+      (acceleration_smooth (snd (snd (snd (fst fl)))) o k))) ;
+
+End ;
+
+# The parts of a proof fl of IsFlowSpace.
+Notation flow_parts (fl : (IsFlowSpace K E)) ;
+let complete := (fst (fst fl)) ;
+let hE := (snd (fst fl)) ;
+let B := (fst (snd fl)) ;
+let uc := (snd (snd fl)) ;
+End ;
+
+# The parts of a proof ec of IsExponentialChart.
+Notation exponential_chart_parts (ec : (IsExponentialChart K E W G xp)) ;
+let o := (fst (fst ec)) ;
+let h := (snd (fst ec)) ;
+let ie := (fst (snd ec)) ;
+let sx := (snd (snd ec)) ;
 End ;

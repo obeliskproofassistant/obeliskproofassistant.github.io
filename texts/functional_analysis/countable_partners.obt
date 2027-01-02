@@ -11,10 +11,13 @@
 #
 # [WHY] The x in M with countably many partners form a closed subspace that contains B, so it is M. The usual proof counts, for each n, the b with
 # |<b, x>|^2 > 1/n by Bessel's inequality; here no finite sum is needed.
-# Premises: excluded middle, countable choice (one numbering for each of countably many sets), a HilbertSpace.
+# Used: excluded middle, countable choice (one numbering for each of countably many sets), a HilbertSpace.
 use "hilbert_basis.obt" ;
 use "parseval.obt" ;
 use "../topology/countable_basis.obt" ;
+use "vector_steps.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (X : (LargeType 0)) ;
 let NumberedSets := (Pi (n : Nat) -> Sets X) ;
@@ -24,18 +27,18 @@ Schema countable_part (S T : Sets X) (i : (Forall (x : X) (h : S x) -> T x)) (c 
   (exists_elim (e. n. exists_intro e (numbering_part i n)) c) ;
 Schema nothing_countable (S : Sets X) (no : (Forall (x : X) -> Not (S x))) : Countable X S :=
   (exists_intro (fn (n : Nat) (x : X) => False) (both (fn (n : Nat) (x y : X) (h k : False) => false_elim h) (fn (x : X) (s : S x) => false_elim (no x s)))) ;
-Schema countable_union (cc : CountableChoice NumberedSets) (S : NumberedSets) (c : (Forall (n : Nat) -> Countable X (S n))) :
+Schema countable_union (S : NumberedSets) (c : (Forall (n : Nat) -> Countable X (S n))) :
   Countable X (fn (x : X) => (Exists (n : Nat) * (S n) x)) :=
   (exists_elim (e. h. countable_two_numbers X (fn (x : X) => (Exists (n : Nat) * (S n) x)) e
       (n. m. x. y. p. q. (fst (h n)) m x y p q) (x. s. exists_elim (n. t. exists_intro n ((snd (h n)) x t)) s))
-    (cc (fn (n : Nat) (e : NumberedSets) => Numbering X (S n) e) c)) ;
+    (cc (fn (n : Nat) (e : NumberedSets) => Numbering X (S n) e) c)) where cc := (countable_choice NumberedSets) ;
 # The y with R x y for some x in the countable set S.
-Schema countable_image (em : ExcludedMiddle) (cc : CountableChoice NumberedSets) (S : Sets X) (c : Countable X S) (R : (Pi (x : X) -> Sets X))
+Schema countable_image (S : Sets X) (c : Countable X S) (R : (Pi (x : X) -> Sets X))
   (h : (Forall (x : X) (s : S x) -> Countable X (R x))) : Countable X (fn (y : X) => (Exists (x : X) * Both (S x) ((R x) y))) :=
   (exists_elim (e. n. countable_part
       (fn (y : X) (p : (Exists (x : X) * Both (S x) ((R x) y))) => exists_elim
         (x. q. exists_elim (k. t. exists_intro k (exists_intro x (both (both t (fst q)) (snd q)))) ((snd n) x (fst q))) p)
-      (countable_union X cc (fn (k : Nat) (y : X) => (Exists (x : X) * Both (Both ((e k) x) (S x)) ((R x) y)))
+      (countable_union X (fn (k : Nat) (y : X) => (Exists (x : X) * Both (Both ((e k) x) (S x)) ((R x) y)))
         (fn (k : Nat) => or_elim
           (q. exists_elim (x. t. countable_part
               (fn (y : X) (p : (Exists (x : X) * Both (Both ((e k) x) (S x)) ((R x) y))) => exists_elim
@@ -43,11 +46,11 @@ Schema countable_image (em : ExcludedMiddle) (cc : CountableChoice NumberedSets)
               (h x (snd t))) q)
           (no. nothing_countable
             (fn (y : X) (p : (Exists (x : X) * Both (Both ((e k) x) (S x)) ((R x) y))) => exists_elim (x. r. no (exists_intro x (fst r))) p))
-          (em (Exists (x : X) * Both ((e k) x) (S x)))))) c) ;
-Schema countable_pair (cc : CountableChoice NumberedSets) (S T : Sets X) (c : Countable X S) (d : Countable X T) : Countable X (fn (x : X) => Or (S x) (T x)) :=
+          (excluded_middle (Exists (x : X) * Both ((e k) x) (S x)))))) c) ;
+Schema countable_pair (S T : Sets X) (c : Countable X S) (d : Countable X T) : Countable X (fn (x : X) => Or (S x) (T x)) :=
   (countable_part
     (fn (x : X) (h : Or (S x) (T x)) => or_elim (s. exists_intro 0 s) (t. exists_intro (succ 0) t) h)
-    (countable_union X cc (fn (n : Nat) => nat_rec (n. Sets X) S (n. U. T) n)
+    (countable_union X (fn (n : Nat) => nat_rec (n. Sets X) S (n. U. T) n)
       (fn (n : Nat) => nat_rec (n. Countable X (nat_rec (n. Sets X) S (n. U. T) n)) c (n. h. d) n))) ;
 # In a set with one element x at most, x is the only one.
 Schema countable_single (S : Sets X) (a : X) (one : (Forall (x : X) (s : S x) -> Id X x a)) : Countable X S :=
@@ -63,20 +66,21 @@ abbrevTerm basisPartners (B : Set) (x : Vec) : Set := (fn (b : Vec) => Both (B b
 # Example: each x for a countable B.
 # Counterexample: B = all vectors of R^2 and x = (1, 0).
 abbrevFm HasFewPartners (B : Set) (x : Vec) := Countable Vec (basisPartners E B x) ;
-Section (em : ExcludedMiddle) (cc : CountableChoice (Pi (n : Nat) -> Set)) (B : Set) ;
-Schema few_of_nothing : HasFewPartners E B 0 := (nothing_countable (fn (b : Vec) (h : (basisPartners E B 0) b) => (snd h) right_nothing)) ;
+Section (B : Set) ;
+let cc := (countable_choice (Pi (n : Nat) -> Set)) ;
+Schema few_of_nothing : HasFewPartners E B 0 := (nothing_countable (fn (b : Vec) (h : (basisPartners E B 0) b) => (snd h) ip_zero_right)) ;
 Schema few_of_difference (x y : Vec) (h : HasFewPartners E B x) (k : HasFewPartners E B y) : HasFewPartners E B (x - y) :=
   (countable_part
     (fn (b : Vec) (p : (basisPartners E B (x - y)) b) => or_elim (z. or_right (both (fst p) (fn (z' : inner b y =_C 0_C) =>
         (snd p) (calc inner b (x - y) =_C inner b x -_C inner b y by minus_right =_C 0_C -_C inner b y by z =_C 0_C -_C 0_C by z' =_C 0_C by algebra))))
-      (n. or_left (both (fst p) n)) (em (inner b x =_C 0_C)))
-    (countable_pair cc h k)) ;
+      (n. or_left (both (fst p) n)) (excluded_middle (inner b x =_C 0_C)))
+    (countable_pair h k)) ;
 Schema few_of_multiple (c : Complex) (x : Vec) (h : HasFewPartners E B x) : HasFewPartners E B (c \Scaling x) :=
   (countable_part
     (fn (b : Vec) (p : (basisPartners E B (c \Scaling x)) b) => both (fst p) (fn (z : inner b x =_C 0_C) => (snd p) (multiple_orthogonal z))) h) ;
 Section (o : IsOrthonormalSet E B) ;
 Schema few_of_member (x : Vec) (m : B x) : HasFewPartners E B x :=
-  (countable_single (fn (b : Vec) (p : (basisPartners E B x) b) => by_contradiction em (b = x) (n. (snd p) ((snd o) b x (fst p) m n)))) ;
+  (countable_single (fn (b : Vec) (p : (basisPartners E B x) b) => by_contradiction excluded_middle (b = x) (n. (snd p) ((snd o) b x (fst p) m n)))) ;
 Schema partner_product_near (b x y : Vec) (m : B b) (z : inner b y =_C 0_C) : sqabs (inner b x) <=_R dsq E y x :=
   (transport (r. r <=_R dsq E y x) (eq_map (r. sqabs r) (calc inner b (x - y) =_C inner b x -_C inner b y by minus_right =_C inner b x -_C 0_C by z =_C inner b x by algebra))
     (transport (r. sqabs (inner b (x - y)) <=_R r) (eq_trans (eq_map (r. r *_R sqnorm (x - y)) ((fst o) b m))
@@ -86,11 +90,11 @@ Section (sup : SupremumLaw Reals) ;
 Schema few_is_closed : ClosedSet E (fn (x : Vec) => HasFewPartners E B x) :=
   (fn (x : Vec) (h : (Closure E (fn (x : Vec) => HasFewPartners E B x)) x) => exists_elim (e. k. countable_two_numbers
       (n. m. b. b'. p. q. exists_elim (y. r. (fst (snd r)) m b b' p q) (k n))
-      (b. p. by_contradiction em (Exists (n : Nat) * (Exists (m : Nat) * ((e n) m) b)) (no. (snd p) (product_zero
+      (b. p. by_contradiction excluded_middle (Exists (n : Nat) * (Exists (m : Nat) * ((e n) m) b)) (no. (snd p) (product_zero
         (fzero_of_small Reals (sqabs (inner b x)) (modulus_nonneg (inner b x)) (d. d0. exists_elim (N. t. exists_elim (y. r.
-            fle_trans (partner_product_near em cc o x (fst p) (by_contradiction em (inner b y =_C 0_C)
+            fle_trans (partner_product_near o x (fst p) (by_contradiction excluded_middle (inner b y =_C 0_C)
               (n. no (exists_intro N ((snd (snd r)) b (both (fst p) n)))))) (fle_trans (fst r) (t zero)))
-          (k N)) (freciprocals_vanish em sup d0)))))))
+          (k N)) (freciprocals_vanish sup d0)))))))
     (cc (fn (n : Nat) (e : (Pi (n : Nat) -> Set)) => (Exists (y : Vec) * Both (dsq E y x <=_R freciprocal Reals n) (Numbering Vec (basisPartners E B y) e)))
       (fn (n : Nat) => exists_elim (y. p. exists_elim (e. q. exists_intro e (exists_intro y (both (snd p) q))) (fst p))
         (h (freciprocal Reals n) freciprocal_pos)))) ;
@@ -101,19 +105,19 @@ End ;
 # Example: all of M, as few_partners shows, if B is a basis of M.
 abbrevTerm fewPartnersIn (M B : Set) : Set := (fn (x : Vec) => Both (M x) (HasFewPartners E B x)) ;
 # See the head of the file.
-Schema few_partners (em : ExcludedMiddle) (cc : CountableChoice (Pi (n : Nat) -> Set)) (h : HilbertSpace E) (M : Set) (s : SubspaceOf E M) (cl : ClosedSet E M)
+Schema few_partners (h : HilbertSpace E) (M : Set) (s : SubspaceOf E M) (cl : ClosedSet E M)
   (B : Set) (b : IsBasisIn E M B) (x : Vec) (m : M x) : HasFewPartners E B x :=
   proof
-    have sZ : SubspaceOf E (fewPartnersIn E M B) by both (both (fst s) (few_of_nothing em cc B)) (both
+    have sZ : SubspaceOf E (fewPartnersIn E M B) by both (both (fst s) (few_of_nothing B)) (both
       (fn (x y : Vec) (p : (fewPartnersIn E M B) x) (q : (fewPartnersIn E M B) y) => both ((fst (snd s)) x y (fst p) (fst q))
-        (few_of_difference em cc (snd p) (snd q)))
-      (fn (c : Complex) (x : Vec) (p : (fewPartnersIn E M B) x) => both ((snd (snd s)) c x (fst p)) (few_of_multiple em cc c (snd p))))
+        (few_of_difference (snd p) (snd q)))
+      (fn (c : Complex) (x : Vec) (p : (fewPartnersIn E M B) x) => both ((snd (snd s)) c x (fst p)) (few_of_multiple c (snd p))))
     have cZ : ClosedSet E (fewPartnersIn E M B) by (fn (x : Vec) (k : (Closure E (fewPartnersIn E M B)) x) => both
       (cl x (fn (e : Real) (p : pos E e) => exists_elim (y. q. exists_intro y (both (fst (fst q)) (snd q))) (k e p)))
-      ((few_is_closed em cc (fst b) (fst h)) x (fn (e : Real) (p : pos E e) => exists_elim (y. q. exists_intro y (both (snd (fst q)) (snd q))) (k e p))))
-    obtain (u : Vec) where p by part_exists em h cZ sZ x
+      ((few_is_closed (fst b) (fst h)) x (fn (e : Real) (p : pos E e) => exists_elim (y. q. exists_intro y (both (snd (fst q)) (snd q))) (k e p))))
+    obtain (u : Vec) where p by part_exists h cZ sZ x
     have e : x - u = 0 by (snd (snd b)) (x - u) ((fst (snd s)) x u m (fst (fst p)))
-      (fn (c : Vec) (k : B c) => product_turned ((snd p) c (both ((fst (snd b)) c k) (few_of_member em cc (fst b) k))))
+      (fn (c : Vec) (k : B c) => ip_zero_turned ((snd p) c (both ((fst (snd b)) c k) (few_of_member (fst b) k))))
     show HasFewPartners E B x by transport (z. HasFewPartners E B z) (eq_sym (group_sub_zero e)) (snd (fst p))
   qed ;
 End ;

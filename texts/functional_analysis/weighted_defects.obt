@@ -12,6 +12,9 @@
 # - defect_from_bounded_total: if J is bounded and not 0, and the space is complete, then T* w = conj(s) w for some w ≠ 0.
 use "function_vectors.obt" ;
 use "../integration/simple.obt" ;
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (E : InnerProductSpace) (X : (LargeType 0)) (L : (Pi (f : (Pi (t : X) -> (el (Rx E)))) -> prop))
   (I : (Pi (f : (Pi (t : X) -> (el (Rx E)))) -> (el (Rx E)))) ;
@@ -39,8 +42,6 @@ Schema unit_removed (a : Scalar) : a + (-a) * 1 = 0 := (calc a + (-a) * 1 = 0 by
 Schema same_square_gap (g : Scalar) : (g + (-1) * g) * (g + (-1) * g) = 0 := (calc (g + (-1) * g) * (g + (-1) * g) = 0 by algebra) ;
 Schema minus_one_left : 0 + (-1) * 1 = -1 := (calc 0 + (-1) * 1 = -1 by algebra) ;
 Schema one_from_minus : 1 = (-1) * (-1) := (calc 1 = (-1) * (-1) by algebra) ;
-Schema above_by_nonneg (a b : Scalar) (h : 0 <= a) : b <= a + b := (calc b = 0 + b by algebra <= a + b by fle_add h) ;
-Schema minus_squared (a : Scalar) : (-a) * (-a) = a * a := (calc (-a) * (-a) = a * a by algebra) ;
 End ;
 
 Section (R : CommutativeRing) ;
@@ -112,7 +113,7 @@ Schema defect_on_all (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) (h
     have e : inner w (V h - complex (J h) \Scaling V k) =_C 0_C by eq_trans
       (eq_map (x. inner w x) (eq_sym (eq_trans (model_combined cl pr v l hk c) (eq_map (x. V h + x) (scale_real_neg (J h) (V k))))))
       (defect_on_kernel j a (combined_in cl pr v d j l hk) z)
-    have f : inner w (V h) -_C inner w (complex (J h) \Scaling V k) =_C 0_C by eq_trans (eq_sym (inner_sub_right w (V h) (complex (J h) \Scaling V k))) e
+    have f : inner w (V h) -_C inner w (complex (J h) \Scaling V k) =_C 0_C by eq_trans (eq_sym (ip_sub_right w (V h) (complex (J h) \Scaling V k))) e
     show inner w (V h) =_C complex (J h) *_C inner w (V k) by eq_trans (group_sub_zero f) ip_scale_right
   qed ;
 Schema defects_proportional (w w' : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) (b : (AdjointGraph E G) w' (conj s \Scaling w')) : conj
@@ -121,7 +122,7 @@ Schema defects_proportional (w w' : Vec) (a : (AdjointGraph E G) w (conj s \Scal
     let p := (inner w (V k))
     let p' := (inner w' (V k))
     have z : (Forall (h : RealFun) (l : L h) -> inner (conj p' \Scaling w - conj p \Scaling w') (V h) =_C 0_C) by (fn (h : RealFun) (l : L h) =>
-      eq_trans (inner_sub_left (conj p' \Scaling w) (conj p \Scaling w') (V h)) (eq_trans (eq_map2 (x. y. x -_C y)
+      eq_trans (ip_sub_left (conj p' \Scaling w) (conj p \Scaling w') (V h)) (eq_trans (eq_map2 (x. y. x -_C y)
         (eq_trans (conj_scale_moves p' w (V h)) (eq_trans (ip_scale_right p' w (V h)) (eq_map (x. p' *_C x) (defect_on_all j hk u a l))))
         (eq_trans (conj_scale_moves p w' (V h)) (eq_trans (ip_scale_right p w' (V h)) (eq_map (x. p *_C x) (defect_on_all j hk u b l)))))
         (products_cancel (cf_ring (field_of E)) p p' (complex (J h)))))
@@ -142,7 +143,7 @@ Schema unit_near (h k : RealFun) (l : L h) (m : L k) : dsq E (V (fn (t : X) => h
     have e : V (fn (t : X) => h t +_R c *_R k t) - V h = complex c \Scaling V k by (calc V (fn (t : X) => h t +_R c *_R k t) - V h
       = V h + complex c \Scaling V k - V h by model_combined cl pr v l m = complex c \Scaling V k by algebra)
     show dsq E (V (fn (t : X) => h t +_R c *_R k t)) (V h) =_R J h *_R J h *_R I (Sq k) by eq_trans (eq_map (x. sqnorm x) e)
-      (eq_trans square_scale (eq_map2 (x. y. x *_R y) (eq_trans (modulus_of_real c) (minus_squared Reals (J h))) (model_square cl pr v m)))
+      (eq_trans square_scale (eq_map2 (x. y. x *_R y) (eq_trans (modulus_of_real c) (ring_neg_square Reals (J h))) (model_square cl pr v m)))
   qed ;
 Schema kernel_near (u : HasSmallUnits E X L I J) (h : RealFun) (l : L h) : (Closure E NearZero) (V h) :=
   proof
@@ -177,11 +178,11 @@ Schema second_part_smaller (a b k : RealFun) (ha : L a) (hb : L b) (hk : L k) : 
     have hq : L q by combined_in cl pr v d j hb hk
     have e : pv a b - i \Scaling V k = V a + i \Scaling V q by (calc V a + i \Scaling V b - i \Scaling V k = V a + (i \Scaling V b - i \Scaling V k) by algebra
       = V a + i \Scaling (V b - V k) by sym scale_difference_of_vectors E i (V b) (V k) = V a + i \Scaling
-        (V b + complex (-_R 1_R) \Scaling V k) by sym opposite_by_minus_one
+        (V b + complex (-_R 1_R) \Scaling V k) by sym scale_minus_one
       = V a + i \Scaling V q by sym model_combined cl pr v hb hk)
     have n : sqnorm (pv a b - i \Scaling V k) =_R sqnorm (V a) +_R sqnorm (V q) by eq_trans (eq_map (x. sqnorm x) e)
       (length_with_parts im (model_product_swapped cl pr v d j ha hq))
-    show sqnorm (V q) <=_R sqnorm (pv a b - i \Scaling V k) by fle_trans (above_by_nonneg Reals (sqnorm (V a)) (sqnorm (V q)) (square_nonneg E (V a)))
+    show sqnorm (V q) <=_R sqnorm (pv a b - i \Scaling V k) by fle_trans (fle_add_before Reals (sqnorm (V a)) (sqnorm (V q)) (square_nonneg E (V a)))
       (fle_of_eq (eq_sym n))
   qed ;
 Schema far_from_unit (c : Real) (c0 : 0_R <=_R c) (n : IsBoundedTotal E X L I J c) (a b k : RealFun) (ha : L a) (hb : L b) (z : J b =_R 0_R) (hk : L k)
@@ -200,7 +201,7 @@ Schema turned_shift (x x' : Vec) : i \Scaling (s \Scaling x - i \Scaling x') = x
   proof
     let y := (complex r \Scaling x)
     have e : i \Scaling (s \Scaling x) = - y by eq_trans (eq_map (z. i \Scaling z) (eq_sym (scale_product i (complex r) x)))
-      (eq_trans (imaginary_twice im) (opposite_by_minus_one y))
+      (eq_trans (imaginary_twice im) (scale_minus_one y))
     show i \Scaling (s \Scaling x - i \Scaling x') = x' + complex (-_R r) \Scaling x by eq_trans (imaginary_twice_removed im (s \Scaling x) x')
       (eq_trans (eq_map (z. z + x') e) (eq_trans gcomm (eq_map (z. x' + z) (eq_sym (scale_real_neg r x)))))
   qed ;
@@ -247,15 +248,15 @@ Schema values_not_dense (c : Real) (c0 : 0_R <=_R c) (n : IsBoundedTotal E X L I
     obtain (y : Vec) where p by q (V k) x (fst x1)
     have l : 1_R <=_R fhalf Reals *_R 1_R by fle_trans (value_far_from_unit j c0 n hk u (fst p)) (fle_trans (fmul_le c0 (snd p))
       (fle_trans (fle_of_eq (rmul_comm c x)) (snd (snd x1))))
-    show False by flt_not_le (fhalf_less fzero_lt_one) l
+    show False by flt_not_le (fhalf_lt_self fzero_lt_one) l
   qed ;
 # See the head of the file.
-Schema defect_from_bounded_total (em : ExcludedMiddle) (hs : HilbertSpace E)
+Schema defect_from_bounded_total (hs : HilbertSpace E)
   (sp : (Forall (z : Complex) -> (Exists (a b : Real) * z =_C complex a +_C complex b *_C i)))
   (c : Real) (c0 : 0_R <=_R c) (n : IsBoundedTotal E X L I J c) (k : RealFun) (hk : L k) (u : J k =_R 1_R) :
     (Exists (w : Vec) * Both ((AdjointGraph E G) w (conj s \Scaling w)) (w ≠ 0)) :=
-  (by_contradiction em (o. values_not_dense j c0 n hk u
-    (dense_from_defect em E hs G (slope_graph_subspace sp) s (fn (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) =>
-      by_contradiction em (m. o (exists_intro w (both a m))))))) ;
+  (by_contradiction excluded_middle (o. values_not_dense j c0 n hk u
+    (dense_from_defect E hs G (slope_graph_subspace sp) s (fn (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) =>
+      by_contradiction excluded_middle (m. o (exists_intro w (both a m))))))) ;
 End ;
 End ;

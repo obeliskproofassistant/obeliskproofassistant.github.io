@@ -15,9 +15,12 @@
 #
 # [WHY] The usual proof compares A and B with the set of the pairs (a, n), by the theorem of Cantor and Bernstein and the arithmetic of infinite cardinal numbers.
 # Here A and B are cut into countable parts that match by countable_bases.obt, and Zorn's lemma joins the matchings of the parts.
-# Premises: excluded middle, countable and dependent choice, Zorn's lemma for relations, a HilbertSpace.
+# Used: excluded middle, countable and dependent choice, Zorn's lemma for relations, a HilbertSpace.
 use "countable_partners.obt" ;
 use "countable_bases.obt" ;
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/zorn_axiom.obt" ;
 
 # The type of the relations between vectors of E.
 # [WHY] It is a term in LargeType 0, as ZornLaw asks for, and not only a type like Relation E.
@@ -38,7 +41,7 @@ abbrevFm KeepsPartners (S T : Set) := (Forall (a b : Vec) (m : A a) (k : B b) (n
 # The vectors of M that are orthogonal to the vectors of A outside of S.
 # Example: M = R^2, A = the set of (1, 0) and (0, 1), S = the set of (1, 0): the first axis.
 abbrevTerm spanOfPart (S : Set) : Set := (fn (x : Vec) => Both (M x) ((PerpOf E (fn (a : Vec) => Both (A a) (Not (S a)))) x)) ;
-Section (em : ExcludedMiddle) (s : SubspaceOf E M) (bA : IsBasisIn E M A) (bB : IsBasisIn E M B) (S T : Set) (iS : LiesIn E S A) (iT : LiesIn E T B)
+Section (s : SubspaceOf E M) (bA : IsBasisIn E M A) (bB : IsBasisIn E M B) (S T : Set) (iS : LiesIn E S A) (iT : LiesIn E T B)
   (kp : KeepsPartners E M A B S T) ;
 let N := (spanOfPart E M A B S) ;
 Schema kept_part_subspace : SubspaceOf E N :=
@@ -57,28 +60,28 @@ Schema first_part_inside (a : Vec) (m : S a) : N a :=
   (both ((fst (snd bA)) a (iS a m)) (fn (c : Vec) (k : Both (A c) (Not (S c))) => (snd (fst bA)) a c (iS a m) (fst k)
     (fn (e : a = c) => (snd k) (transport (z. S z) e m)))) ;
 Schema second_part_inside (b : Vec) (m : T b) : N b :=
-  (both ((fst (snd bB)) b (iT b m)) (fn (c : Vec) (k : Both (A c) (Not (S c))) => product_turned
-    (by_contradiction em (inner c b =_C 0_C) (n. (snd k) ((snd (kp c b (fst k) (iT b m) n)) m))))) ;
+  (both ((fst (snd bB)) b (iT b m)) (fn (c : Vec) (k : Both (A c) (Not (S c))) => ip_zero_turned
+    (by_contradiction excluded_middle (inner c b =_C 0_C) (n. (snd k) ((snd (kp c b (fst k) (iT b m) n)) m))))) ;
 Schema first_part_basis : IsBasisIn E N S :=
   (both (both (fn (x : Vec) (m : S x) => (fst (fst bA)) x (iS x m)) (fn (x y : Vec) (m : S x) (k : S y) (n : x ≠ y) => (snd (fst bA)) x y (iS x m) (iS y k) n))
-    (both (fn (x : Vec) (m : S x) => first_part_inside em s bA bB iS iT kp m)
+    (both (fn (x : Vec) (m : S x) => first_part_inside s bA bB iS iT kp m)
       (fn (x : Vec) (m : N x) (o : (Forall (b : Vec) (c : S b) -> inner b x =_C 0_C)) => (snd (snd bA)) x (fst m)
-        (fn (a : Vec) (k : A a) => or_elim (h. o a h) (n. product_turned ((snd m) a (both k n))) (em (S a)))))) ;
+        (fn (a : Vec) (k : A a) => or_elim (h. o a h) (n. ip_zero_turned ((snd m) a (both k n))) (excluded_middle (S a)))))) ;
 # A vector b of B outside of T is orthogonal to N: its part u in N is orthogonal to all of A.
 Schema outside_orthogonal (h : HilbertSpace E) (cl : ClosedSet E M) (b : Vec) (k : B b) (n : Not (T b)) (x : Vec) (m : N x) : inner b x =_C 0_C :=
   proof
-    obtain (u : Vec) where p by part_exists em h (kept_part_closed em s bA bB iS iT kp cl) (kept_part_subspace em s bA bB iS iT kp) b
+    obtain (u : Vec) where p by part_exists h (kept_part_closed s bA bB iS iT kp cl) (kept_part_subspace s bA bB iS iT kp) b
     have z : u = 0 by (snd (snd bA)) u (fst (fst p)) (fn (a : Vec) (q : A a) => or_elim
-      (i. product_of_part (product_turned ((snd p) a (first_part_inside em s bA bB iS iT kp i)))
-        (by_contradiction em (inner a b =_C 0_C) (d. n ((fst (kp a b q k d)) i))))
-      (i. product_turned ((snd (fst p)) a (both q i))) (em (S a)))
+      (i. product_of_part (ip_zero_turned ((snd p) a (first_part_inside s bA bB iS iT kp i)))
+        (by_contradiction excluded_middle (inner a b =_C 0_C) (d. n ((fst (kp a b q k d)) i))))
+      (i. ip_zero_turned ((snd (fst p)) a (both q i))) (excluded_middle (S a)))
     show inner b x =_C 0_C by eq_trans (eq_map (r. inner r x) (eq_sym (eq_trans (eq_map (r. b - r) z) (calc b - 0 = b by algebra)))) ((snd p) x m)
   qed ;
 Schema second_part_basis (h : HilbertSpace E) (cl : ClosedSet E M) : IsBasisIn E N T :=
   (both (both (fn (x : Vec) (m : T x) => (fst (fst bB)) x (iT x m)) (fn (x y : Vec) (m : T x) (k : T y) (n : x ≠ y) => (snd (fst bB)) x y (iT x m) (iT y k) n))
-    (both (fn (x : Vec) (m : T x) => second_part_inside em s bA bB iS iT kp m)
+    (both (fn (x : Vec) (m : T x) => second_part_inside s bA bB iS iT kp m)
       (fn (x : Vec) (m : N x) (o : (Forall (b : Vec) (c : T b) -> inner b x =_C 0_C)) => (snd (snd bB)) x (fst m)
-        (fn (b : Vec) (k : B b) => or_elim (i. o b i) (n. outside_orthogonal em s bA bB iS iT kp h cl k n m) (em (T b)))))) ;
+        (fn (b : Vec) (k : B b) => or_elim (i. o b i) (n. outside_orthogonal s bA bB iS iT kp h cl k n m) (excluded_middle (T b)))))) ;
 End ;
 
 # ---- the vectors that are reached from one vector ----
@@ -89,7 +92,7 @@ abbrevTerm stepsFrom (a : Vec) (n : Nat) : Set := nat_rec (n. Set) (fn (x : Vec)
 abbrevTerm reachedFirst (a : Vec) : Set := (fn (x : Vec) => (Exists (n : Nat) * (stepsFrom E M A B a n) x)) ;
 # Example: A = B: the set of a.
 abbrevTerm reachedSecond (a : Vec) : Set := (fn (b : Vec) => (Exists (x : Vec) * Both ((reachedFirst E M A B a) x) ((basisPartners E B x) b))) ;
-Schema partner_turned (x y : Vec) (n : inner x y ≠_C 0_C) : inner y x ≠_C 0_C := (fn (z : inner y x =_C 0_C) => n (product_turned z)) ;
+Schema partner_turned (x y : Vec) (n : inner x y ≠_C 0_C) : inner y x ≠_C 0_C := (fn (z : inner y x =_C 0_C) => n (ip_zero_turned z)) ;
 Section (a : Vec) (ma : A a) ;
 Schema reached_first_inside : LiesIn E (reachedFirst E M A B a) A :=
   (fn (x : Vec) (h : (reachedFirst E M A B a) x) => exists_elim (n. l. (nat_rec (n. (Forall (x : Vec) (l : (stepsFrom E M A B a n) x) -> A x))
@@ -101,23 +104,23 @@ Schema reached_partners : KeepsPartners E M A B (reachedFirst E M A B a) (reache
     (both h (both k (partner_turned M A B n))))
     (fn (h : (reachedSecond E M A B a) b) => exists_elim (y. q. exists_elim
       (i. l. exists_intro (succ i) (exists_intro b (both (exists_intro y (both l (snd q))) (both m n)))) (fst q)) h)) ;
-Section (em : ExcludedMiddle) (cc : CountableChoice (Pi (n : Nat) -> Set)) (h : HilbertSpace E) (s : SubspaceOf E M) (cl : ClosedSet E M)
+Section (h : HilbertSpace E) (s : SubspaceOf E M) (cl : ClosedSet E M)
   (bA : IsBasisIn E M A) (bB : IsBasisIn E M B) ;
 Schema level_countable (n : Nat) : Both (Countable Vec (stepsFrom E M A B a n)) (LiesIn E (stepsFrom E M A B a n) A) :=
   (nat_rec (n. Both (Countable Vec (stepsFrom E M A B a n)) (LiesIn E (stepsFrom E M A B a n) A))
     (both (countable_single Vec (stepsFrom E M A B a zero) a (fn (x : Vec) (l : x = a) => l)) (fn (x : Vec) (l : x = a) => transport (z. A z) (eq_sym l) ma))
-    (n. r. both (countable_image Vec em cc (fn (b : Vec) => (Exists (y : Vec) * Both ((stepsFrom E M A B a n) y) ((basisPartners E B y) b)))
-        (countable_image Vec em cc (stepsFrom E M A B a n) (fst r) (fn (y : Vec) => basisPartners E B y)
-          (fn (y : Vec) (l : (stepsFrom E M A B a n) y) => few_partners em cc h s cl bB ((fst (snd bA)) y ((snd r) y l))))
+    (n. r. both (countable_image Vec (fn (b : Vec) => (Exists (y : Vec) * Both ((stepsFrom E M A B a n) y) ((basisPartners E B y) b)))
+        (countable_image Vec (stepsFrom E M A B a n) (fst r) (fn (y : Vec) => basisPartners E B y)
+          (fn (y : Vec) (l : (stepsFrom E M A B a n) y) => few_partners h s cl bB ((fst (snd bA)) y ((snd r) y l))))
         (fn (b : Vec) => basisPartners E A b) (fn (b : Vec) (q : (Exists (y : Vec) * Both ((stepsFrom E M A B a n) y) ((basisPartners E B y) b))) =>
-          few_partners em cc h s cl bA (exists_elim (y. t. (fst (snd bB)) b (fst (snd t))) q)))
+          few_partners h s cl bA (exists_elim (y. t. (fst (snd bB)) b (fst (snd t))) q)))
       (fn (x : Vec) (l : (stepsFrom E M A B a (succ n)) x) => exists_elim (b. q. fst (snd q)) l)) n) ;
 Schema reached_first_countable : Countable Vec (reachedFirst E M A B a) :=
-  (countable_union Vec cc (fn (n : Nat) => stepsFrom E M A B a n) (fn (n : Nat) => fst (level_countable ma em cc h s cl bA bB n))) ;
+  (countable_union Vec (fn (n : Nat) => stepsFrom E M A B a n) (fn (n : Nat) => fst (level_countable ma h s cl bA bB n))) ;
 Schema reached_second_countable : Countable Vec (reachedSecond E M A B a) :=
-  (countable_image Vec em cc (reachedFirst E M A B a) (reached_first_countable ma em cc h s cl bA bB) (fn (y : Vec) => basisPartners E B y)
-    (fn (y : Vec) (l : (reachedFirst E M A B a) y) => few_partners em cc h s cl bB ((fst (snd bA)) y ((reached_first_inside M B ma) y l)))) ;
-Schema reached_match (dc : DependentChoice (NumberedOf (Relation E))) :
+  (countable_image Vec (reachedFirst E M A B a) (reached_first_countable ma h s cl bA bB) (fn (y : Vec) => basisPartners E B y)
+    (fn (y : Vec) (l : (reachedFirst E M A B a) y) => few_partners h s cl bB ((fst (snd bA)) y ((reached_first_inside M B ma) y l)))) ;
+Schema reached_match :
   (Exists (Q : Relation E) * IsMatching E (reachedFirst E M A B a) (reachedSecond E M A B a) Q) :=
   proof
     let S := (reachedFirst E M A B a)
@@ -126,8 +129,8 @@ Schema reached_match (dc : DependentChoice (NumberedOf (Relation E))) :
     have j : LiesIn E T B by reached_second_inside ma
     have k : KeepsPartners E M A B S T by reached_partners ma
     show (Exists (Q : Relation E) * IsMatching E S T Q) by
-      countable_bases_match em dc (kept_part_subspace em s bA bB i j k) (first_part_basis em s bA bB i j k)
-        (second_part_basis em s bA bB i j k h cl) (reached_first_countable ma em cc h s cl bA bB) (reached_second_countable ma em cc h s cl bA bB)
+      countable_bases_match (kept_part_subspace s bA bB i j k) (first_part_basis s bA bB i j k)
+        (second_part_basis s bA bB i j k h cl) (reached_first_countable ma h s cl bA bB) (reached_second_countable ma h s cl bA bB)
   qed ;
 End ;
 End ;
@@ -224,22 +227,20 @@ Schema part_matchings_bounded : ChainsBounded (VectorRelations E) Good Below :=
   (fn (G : (Pi (Q : VectorRelations E) -> prop)) (al : (Forall (Q : VectorRelations E) (c : G Q) -> Good Q))
     (ch : IsChain (VectorRelations E) Below G) => part_matchings_bound al ch) ;
 # See the head of the file.
-Schema bases_match (em : ExcludedMiddle) (cc : CountableChoice (Pi (n : Nat) -> Set)) (dc : DependentChoice (NumberedOf (Relation E)))
-  (zorn : ZornLaw (VectorRelations E))
-  (h : HilbertSpace E) (s : SubspaceOf E M) (cl : ClosedSet E M) (bA : IsBasisIn E M A) (bB : IsBasisIn E M B) :
+Schema bases_match (h : HilbertSpace E) (s : SubspaceOf E M) (cl : ClosedSet E M) (bA : IsBasisIn E M A) (bB : IsBasisIn E M B) :
     (Exists (Q : VectorRelations E) * IsMatching E A B Q) :=
   proof
     obtain (Q : VectorRelations E) where m by zorn Good Below (both (fn (Q : VectorRelations E) (x z : Vec) (r : Q x z) => r)
       (fn (Q Q' Q'' : VectorRelations E) (h : IsPartOf E Q Q') (k : IsPartOf E Q' Q'') (x z : Vec) (r : Q x z) => k x z (h x z r))) part_matchings_bounded
-    have f : (Forall (a : Vec) (ma : A a) -> (firstVectors E M A B Q) a) by (fn (a : Vec) (ma : A a) => by_contradiction em (no.
+    have f : (Forall (a : Vec) (ma : A a) -> (firstVectors E M A B Q) a) by (fn (a : Vec) (ma : A a) => by_contradiction excluded_middle (no.
       exists_elim (Q'. mt. exists_elim (z. r. no (exists_intro z ((snd m) (fn (x z : Vec) => Or (Q x z) (Q' x z)) (joined_part_matching (fst m) ma no mt)
           (fn (x z : Vec) (r : Q x z) => or_left r) a z (or_right r))))
-        ((fst (fst (snd mt))) a (exists_intro zero refl))) (reached_match ma em cc h s cl bA bB dc)))
-    have g : (Forall (b : Vec) (mb : B b) -> (secondVectors E M A B Q) b) by (fn (b : Vec) (mb : B b) => by_contradiction em (no.
+        ((fst (fst (snd mt))) a (exists_intro zero refl))) (reached_match ma h s cl bA bB)))
+    have g : (Forall (b : Vec) (mb : B b) -> (secondVectors E M A B Q) b) by (fn (b : Vec) (mb : B b) => by_contradiction excluded_middle (no.
       unit_not_null ((fst (fst bB)) b mb) (eq_trans (eq_map (z. inner b z) ((snd (snd bA)) b ((fst (snd bB)) b mb)
-        (fn (a : Vec) (ma : A a) => by_contradiction em (n. no ((fst ((fst (snd (fst m))) a b ma mb n)) (f a ma)))))) right_nothing)))
+        (fn (a : Vec) (ma : A a) => by_contradiction excluded_middle (n. no ((fst ((fst (snd (fst m))) a b ma mb n)) (f a ma)))))) ip_zero_right)))
     show (Exists (Q : VectorRelations E) * IsMatching E A B Q) by exists_intro Q (both (fst (fst m)) (both (both f g) (snd (snd (fst m)))))
-  qed ;
+  qed where zorn := (zorn_lemma (VectorRelations E)) ;
 End ;
 
 # ---- the dimension does not depend on the bases ----
@@ -257,16 +258,14 @@ Schema matching_after (A B D : Set) (Q Q' : Relation E) (h : IsMatching E A B Q)
           (y. q. exists_elim (y'. q'.
             (snd (snd (snd h))) x x' y (fst q) (transport (u. Q x' u) ((snd (snd (snd k))) y' y z (snd q') (snd q)) (fst q'))) r') r)))) ;
 # See the head of the file.
-Schema all_bases_match (em : ExcludedMiddle) (cc : CountableChoice (Pi (n : Nat) -> Set)) (dc : DependentChoice (NumberedOf (Relation E)))
-  (zorn : ZornLaw (VectorRelations E))
-  (h : HilbertSpace E) (M N : Set) (s : SubspaceOf E M) (cl : ClosedSet E M) (s' : SubspaceOf E N) (cl' : ClosedSet E N) (e : HaveEqualBases E M N)
+Schema all_bases_match (h : HilbertSpace E) (M N : Set) (s : SubspaceOf E M) (cl : ClosedSet E M) (s' : SubspaceOf E N) (cl' : ClosedSet E N) (e : HaveEqualBases E M N)
   (A B : Set) (bA : IsBasisIn E M A) (bB : IsBasisIn E N B) : (Exists (Q : Relation E) * IsMatching E A B Q) :=
   proof
     obtain (A' : Set) where p by e
     obtain (B' : Set) where q by p
     obtain (Q : Relation E) where k by snd q
-    obtain (Q1 : Relation E) where k1 by bases_match em cc dc zorn h s cl bA (fst (fst q))
-    obtain (Q2 : Relation E) where k2 by bases_match em cc dc zorn h s' cl' (snd (fst q)) bB
+    obtain (Q1 : Relation E) where k1 by bases_match h s cl bA (fst (fst q))
+    obtain (Q2 : Relation E) where k2 by bases_match h s' cl' (snd (fst q)) bB
     show (Exists (Q : Relation E) * IsMatching E A B Q) by exists_intro
       (fn (x z : Vec) => (Exists (y : Vec) * Both (Q1 x y) ((fn (x z : Vec) => (Exists (y : Vec) * Both (Q x y) (Q2 y z))) y z)))
       (matching_after k1 (matching_after k k2))

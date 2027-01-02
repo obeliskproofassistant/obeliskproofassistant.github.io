@@ -63,13 +63,12 @@ Schema length_exists (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (V
     (g : (Pi (x v w : Vec E) -> Scalar))
     (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
     (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b) (h : IsCurve K E W g c c' s a b)
-    : (Exists (L : Scalar) * IsLength K s a b L) := integral_exists em K complete uc s a b ab (fst (snd h)) ;
+    : (Exists (L : Scalar) * IsLength K s a b L) := integral_exists em complete uc ab (fst (snd h)) ;
 Schema length_nonneg (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
     (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b)
     (h : IsCurve K E W g c c' s a b) (L : Scalar) (l : IsLength K s a b L) : 0 <= L :=
-  (integral_nonneg em K complete s a b ab
+  (integral_nonneg em complete ab
     (fn (u : Scalar) (i : a <= u) (j : u <= b) => fst ((((snd (snd h)) u) i) j))
-    L
     l) ;
 
 End ;
@@ -78,7 +77,7 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema two_halves (x : Scalar) : x = half * x + half * x :=
-  eq_sym Scalar (half * x + half * x) x (fhalf_sum K x) ;
+  eq_sym fhalf_sum ;
 
 End ;
 
@@ -91,21 +90,15 @@ Schema energy_exists (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (V
     (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b) (h : IsCurve K E W g c c' s a b)
     : (Exists (En : Scalar) * IsEnergy K E g c c' a b En) :=
   (exists_elim
-    (S. x. (exists_intro (En. IsEnergy K E g c c' a b En) (half * S)
-        (transport Scalar
+    (S. x. (exists_intro (half * S)
+        (transport
           (z. IsIntegral K (fn (u : Scalar) => ((g (c u)) (c' u)) (c' u)) a b z)
-          S
-          (half * S + half * S)
-          (two_halves K S)
-          (integral_same K (fn (u : Scalar) => s u * s u)
-            (fn (u : Scalar) => ((g (c u)) (c' u)) (c' u))
-            a
-            b
+          (two_halves S)
+          (integral_same
             (fn (u : Scalar) (i : a <= u) (j : u <= b) => snd ((((snd (snd h)) u) i) j))
-            S
             x))))
-    (integral_exists em K complete uc (fn (u : Scalar) => s u * s u) a b ab
-      (tame_product K s s a b (fst (snd h)) (fst (snd h))))) ;
+    (integral_exists em complete uc ab
+      (tame_product (fst (snd h)) (fst (snd h))))) ;
 
 End ;
 
@@ -115,16 +108,10 @@ open normed_signs K ;
 Schema square_integral (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E)
     (s : Path K (fieldNormed K)) (a b : Scalar) (h : IsCurve K E W g c c' s a b) (En : Scalar)
     (e : IsEnergy K E g c c' a b En) : IsIntegral K (fn (u : Scalar) => s u * s u) a b (En + En) :=
-  (integral_same K
-    (fn (u : Scalar) => ((g (c u)) (c' u)) (c' u))
-    (fn (u : Scalar) => s u * s u)
-    a
-    b
+  (integral_same
     (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-      (eq_sym Scalar ((fn (u : Scalar) => s u * s u) u)
-        ((fn (u : Scalar) => ((g (c u)) (c' u)) (c' u)) u)
+      (eq_sym
         (snd ((((snd (snd h)) u) i) j))))
-    (En + En)
     e) ;
 
 End ;
@@ -136,21 +123,21 @@ Schema length_and_energy (complete : SupremumLaw K) (E : NormedSpace K) (W : Set
     (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a < b)
     (h : IsCurve K E W g c c' s a b) (L : Scalar) (l : IsLength K s a b L) (En : Scalar)
     (e : IsEnergy K E g c c' a b En) : L * L <= (b - a) * (En + En) :=
-  integral_schwarz em K complete s a b ab L (En + En) l (square_integral K E W g c c' s a b h En e) ;
+  integral_schwarz em complete ab l (square_integral h e) ;
 Schema energy_equality (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
     (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a < b)
     (h : IsCurve K E W g c c' s a b) (L : Scalar) (l : IsLength K s a b L) (En : Scalar)
     (e : IsEnergy K E g c c' a b En) (q : L * L = (b - a) * (En + En))
     : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> s u = meanValue K L (b - a)) :=
-  (schwarz_equality em K complete s a b ab (fst (snd h)) L (En + En) l
-    (square_integral K E W g c c' s a b h En e)
+  (schwarz_equality em complete ab (fst (snd h)) l
+    (square_integral h e)
     q) ;
 Schema energy_constant (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
     (g : (Pi (x v w : Vec E) -> Scalar)) (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b)
     (h : IsCurve K E W g c c' s a b) (L : Scalar) (l : IsLength K s a b L) (En : Scalar)
     (e : IsEnergy K E g c c' a b En) (r : Scalar) (q : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> s u = r))
     : L * L = (b - a) * (En + En) :=
-  schwarz_constant em K complete s a b ab L (En + En) l (square_integral K E W g c c' s a b h En e) r q ;
+  schwarz_constant em complete ab l (square_integral h e) q ;
 
 End ;
 
@@ -158,12 +145,12 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema halves_ordered (d : Scalar) (d0 : 0 < d) (x y : Scalar) (h : d * (x + x) <= d * (y + y)) : x <= y :=
-  (fle_of_not_lt K x y
+  (fle_of_not_lt
     (fn (l : y < x) =>
-      (flt_not_le K (d * (y + y)) (d * (x + x))
-        (fmul_lt_left K (y + y) (x + x) d d0
-          (fle_lt_trans K (y + y) (x + y) (x + x) (fle_add K y x y (fst l))
-            (flt_eq K (y + x) (x + y) (x + x) (x + x) (gcomm Group y x) (refl (x + x)) (flt_add K y x x l))))
+      (flt_not_le
+        (fmul_lt_left d0
+          (fle_lt_trans (fle_add (fst l))
+            (flt_eq K (y + x) (x + y) (x + x) (x + x) gcomm refl (flt_add l))))
         h))) ;
 
 End ;
@@ -177,13 +164,13 @@ Schema shortest_has_least_energy (complete : SupremumLaw K) (E : NormedSpace K) 
     (e : IsEnergy K E g c c' a b En) (r : Scalar) (q : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> s u = r))
     (c2 c2' : Path K E) (s2 : Path K (fieldNormed K)) (h2 : IsCurve K E W g c2 c2' s2 a b) (L2 : Scalar)
     (l2 : IsLength K s2 a b L2) (E2 : Scalar) (e2 : IsEnergy K E g c2 c2' a b E2) (short : L <= L2) : En <= E2 :=
-  (halves_ordered K (b - a) (fsub_pos K a b ab) En E2
-    (fle_trans K ((b - a) * (En + En)) (L2 * L2) ((b - a) * (E2 + E2))
-      (fle_eq K (L * L) ((b - a) * (En + En)) (L2 * L2) (L2 * L2)
-        (energy_constant em K complete E W g c c' s a b (fst ab) h L l En e r q)
-        (refl (L2 * L2))
-        (fsquare_le K L L2 (length_nonneg em K complete E W g c c' s a b (fst ab) h L l) short))
-      (length_and_energy em K complete E W g c2 c2' s2 a b ab h2 L2 l2 E2 e2))) ;
+  (halves_ordered (fsub_pos ab)
+    (fle_trans
+      (fle_eq
+        (energy_constant em complete (fst ab) h l e q)
+        refl
+        (fsquare_le (length_nonneg em complete (fst ab) h l) short))
+      (length_and_energy em complete ab h2 l2 e2))) ;
 
 End ;
 
@@ -194,53 +181,38 @@ open normed_signs K ;
 Schema functional_negative (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) f)
     (x : Vec E) : f (-_E x) = -f x :=
   calc f (-_E x)
-    = f ((-1) \Scaling_E x)  by sym scaled_minus_one K E x in Vec E
+    = f ((-1) \Scaling_E x)  by sym scaled_minus_one in Vec E
     = (-1) * f x             by ((snd l) (-1)) x
     = -f x  by algebra ;
 Schema metric_of_negative (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
     (m : IsMetric K E W g) (x : Vec E) (i : W x) (v : Vec E) : ((g x) v) v = ((g x) (-_E v)) (-_E v) :=
-  (eq_sym Scalar (((g x) (-_E v)) (-_E v)) (((g x) v) v)
+  (eq_sym
     (calc ((g x) (-_E v)) (-_E v)
       = -((g x) v) (-_E v)
           by (functional_negative K E (fn (z : Vec E) => ((g x) z) (-_E v))
-            (metric_linear_left K E W g m x i (-_E v))
+            (metric_linear_left m i)
             v)
-      = -(-((g x) v) v)     by functional_negative K E ((g x) v) (metric_linear_right K E W g m x i v) v
-      = ((g x) v) v         by double_negative K (((g x) v) v))) ;
+      = -(-((g x) v) v)     by functional_negative (metric_linear_right m i)
+      = ((g x) v) v         by double_negative)) ;
 Schema moves_backwards (E : NormedSpace K) (W : Sets (Vec E)) (c c' : Path K E) (a b : Scalar)
     (h : CurveMoves K E W c c' a b) : CurveMoves K E W (reversed K E c) (backwards K E c') (-b) (-a) :=
   (both
-    (Forall (u : Scalar) (i : -b <= u) (j : u <= -a) -> W ((reversed K E c) u))
-    (Exists (C N : Scalar) *
-      (Both (Both (0 <= C) (0 <= N))
-        (Both
-          (HasVelocity K E (reversed K E c) (backwards K E c') (-b) (-a) C)
-          (SpeedBelow K E (backwards K E c') (-b) (-a) N))))
     (fn (u : Scalar) (i : -b <= u) (j : u <= -a) =>
-      (((fst h) (-u)) (flip_first K a (-a) (double_negative K a) u j)) (flip_last K b (-b) (double_negative K b) u i))
+      (((fst h) (-u)) (flip_first double_negative j)) (flip_last double_negative i))
     (exists_elim
       (C. x1. (exists_elim
           (N. x. (exists_intro
-              (C. (Exists (N : Scalar) *
-                  (Both (Both (0 <= C) (0 <= N))
-                    (Both
-                      (HasVelocity K E (reversed K E c) (backwards K E c') (-b) (-a) C)
-                      (SpeedBelow K E (backwards K E c') (-b) (-a) N)))))
               (C + N)
               (exists_intro
-                (N'. (Both (Both (0 <= C + N) (0 <= N'))
-                    (Both
-                      (HasVelocity K E (reversed K E c) (backwards K E c') (-b) (-a) (C + N))
-                      (SpeedBelow K E (backwards K E c') (-b) (-a) N'))))
                 N
                 (proof show (Both (Both (0 <= C + N) (0 <= N)) (Both
                     (HasVelocity K E (reversed K E c) (backwards K E c') (-b) (-a) (C + N))
                     (SpeedBelow K E (backwards K E c') (-b) (-a) N)))
- by (both (0 <= C + N) (0 <= N) (fadd_nonneg K C N (fst (fst x)) (snd (fst x))) (snd (fst x)))
- and (backwards_velocity K E c c' a b C N (fst (snd x)) (snd (snd x)) (-b) (-a)
-                      (double_negative K a)
-                      (double_negative K b))
- and (backwards_speed K E c' a b N (snd (snd x)) (-b) (-a) (double_negative K a) (double_negative K b)) qed))))
+ by (both (fadd_nonneg (fst (fst x)) (snd (fst x))) (snd (fst x)))
+ and (backwards_velocity (fst (snd x)) (snd (snd x))
+                      double_negative
+                      double_negative)
+ and (backwards_speed (snd (snd x)) double_negative double_negative) qed))))
           x1))
       (snd h))) ;
 Schema curve_backwards (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
@@ -250,24 +222,22 @@ Schema curve_backwards (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : 
   proof show (Both (CurveMoves K E W (reversed K E c) (backwards K E c') (-b) (-a)) (Both
       (IsTameFunction K (fn (u : Scalar) => s (-u)) (-b) (-a))
       (IsSpeed K E W g (reversed K E c) (backwards K E c') (fn (u : Scalar) => s (-u)) (-b) (-a))))
- by (moves_backwards K E W c c' a b (fst h))
- and (tame_backwards K s a b (fst (snd h)))
+ by (moves_backwards (fst h))
+ and (tame_backwards (fst (snd h)))
  and (fn (u : Scalar) (i : -b <= u) (j : u <= -a) =>
-        (both (0 <= (fn (u : Scalar) => s (-u)) u)
-          ((fn (u : Scalar) => s (-u)) u * (fn (u : Scalar) => s (-u)) u = ((g ((reversed K E c) u)) ((backwards K E c') u)) ((backwards K E c') u))
+        (both
           (fst
-            ((((snd (snd h)) (-u)) (flip_first K a (-a) (double_negative K a) u j))
-              (flip_last K b (-b) (double_negative K b) u i)))
+            ((((snd (snd h)) (-u)) (flip_first double_negative j))
+              (flip_last double_negative i)))
           (calc (fn (u : Scalar) => s (-u)) u * (fn (u : Scalar) => s (-u)) u
             = ((g (c (-u))) (c' (-u))) (c' (-u))
                 by (snd
-                  ((((snd (snd h)) (-u)) (flip_first K a (-a) (double_negative K a) u j))
-                    (flip_last K b (-b) (double_negative K b) u i)))
+                  ((((snd (snd h)) (-u)) (flip_first double_negative j))
+                    (flip_last double_negative i)))
             = ((g ((reversed K E c) u)) ((backwards K E c') u)) ((backwards K E c') u)
-                by (metric_of_negative K E W g m (c (-u))
-                  ((((fst (fst h)) (-u)) (flip_first K a (-a) (double_negative K a) u j))
-                    (flip_last K b (-b) (double_negative K b) u i))
-                  (c' (-u)))))) qed ;
+                by (metric_of_negative m
+                  ((((fst (fst h)) (-u)) (flip_first double_negative j))
+                    (flip_last double_negative i)))))) qed ;
 
 # ---- the distance ----
 # Some curve in W leads from x to y and has the length l.
@@ -284,57 +254,37 @@ Schema piece_of (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) 
     (h : Both (Both (a <= b) (IsCurve K E W g c c' s a b)) (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l)))
     : CurvePiece K E W g x y l :=
   (exists_intro
-    (c. (Exists (c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) *
-        (Both
-          (Both (a <= b) (IsCurve K E W g c c' s a b))
-          (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l)))))
     c
     (exists_intro
-      (c'. (Exists (s : Path K (fieldNormed K)) (a b : Scalar) *
-          (Both
-            (Both (a <= b) (IsCurve K E W g c c' s a b))
-            (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l)))))
       c'
       (exists_intro
-        (s. (Exists (a b : Scalar) *
-            (Both
-              (Both (a <= b) (IsCurve K E W g c c' s a b))
-              (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l)))))
         s
         (exists_intro
-          (a. (Exists (b : Scalar) *
-              (Both
-                (Both (a <= b) (IsCurve K E W g c c' s a b))
-                (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l)))))
           a
           (exists_intro
-            (b. (Both
-                (Both (a <= b) (IsCurve K E W g c c' s a b))
-                (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l))))
             b
             h))))) ;
 Schema piece_reversed (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
     (m : IsMetric K E W g) (c c' : Path K E) (s : Path K (fieldNormed K)) (a b : Scalar) (x y : Vec E) (l : Scalar)
     (h : Both (Both (a <= b) (IsCurve K E W g c c' s a b)) (Both (Both (c a =_E x) (c b =_E y)) (IsLength K s a b l)))
     : CurvePiece K E W g y x l :=
-  (piece_of K E W g (reversed K E c) (backwards K E c') (fn (u : Scalar) => s (-u)) (-b) (-a) y x l
+  (piece_of
     (proof show (Both (Both (-b <= -a)
         (IsCurve K E W g (reversed K E c) (backwards K E c') (fn (u : Scalar) => s (-u)) (-b) (-a))) (Both
         (Both ((reversed K E c) (-b) =_E y) ((reversed K E c) (-a) =_E x))
         (IsLength K (fn (u : Scalar) => s (-u)) (-b) (-a) l)))
- by (both (-b <= -a)
-        (IsCurve K E W g (reversed K E c) (backwards K E c') (fn (u : Scalar) => s (-u)) (-b) (-a))
-        (fle_neg K a b (fst (fst h)))
-        (curve_backwards K E W g m c c' s a b (snd (fst h))))
- and (both ((reversed K E c) (-b) =_E y) ((reversed K E c) (-a) =_E x)
+ by (both
+        (fle_neg (fst (fst h)))
+        (curve_backwards m (snd (fst h))))
+ and (both
           (calc (reversed K E c) (-b)
-            =_E c b  by eq_map Scalar (Vec E) (z. c z) (-(-b)) b (double_negative K b)
+            =_E c b  by eq_map (z. c z) (double_negative b)
             =_E y    by snd (fst (snd h)))
           (calc (reversed K E c) (-a)
-            =_E c a  by eq_map Scalar (Vec E) (z. c z) (-(-a)) a (double_negative K a)
+            =_E c a  by eq_map (z. c z) (double_negative a)
             =_E x    by fst (fst (snd h))))
  and (exists_elim
-          (M. x1. exists_elim (N. x. integral_backwards K s a b N (snd (fst x)) (snd (snd x)) l (snd (snd h))) x1)
+          (M. x1. exists_elim (N. x. integral_backwards (snd (fst x)) (snd (snd x)) (snd (snd h))) x1)
           (fst (snd (snd (fst h))))) qed)) ;
 
 End ;
@@ -352,10 +302,8 @@ Schema pieces_are_fair (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets 
               (s. h3. (exists_elim
                   (a. h4. (exists_elim
                       (b. q. (both
-                          ((((fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l) y) x) l)
-                          (0 <= l)
-                          (piece_reversed K E W g m c c' s a b x y l q)
-                          (length_nonneg em K complete E W g c c' s a b (fst (fst q)) (snd (fst q)) l
+                          (piece_reversed m q)
+                          (length_nonneg em complete (fst (fst q)) (snd (fst q))
                             (snd (snd q)))))
                       h4))
                   h3))
@@ -390,44 +338,28 @@ open normed_signs K ;
 Schema riemannian_distance_exists (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
     (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g) (p q : Vec E) (l : Scalar)
     (h : JoinedByCurve K E W g p q l) : (Exists (d : Scalar) * RiemannianDistance K E W g p q d) :=
-  (distance_exists em K (Vec E)
-    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l)
+  (distance_exists em
     complete
-    (pieces_are_fair em K complete E W g m)
-    p
-    q
-    l
+    (pieces_are_fair em complete m)
     h) ;
 Schema riemannian_distance_nonneg (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
     (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g) (p q : Vec E) (d : Scalar)
     (h : RiemannianDistance K E W g p q d) : 0 <= d :=
-  (distance_nonneg K (Vec E)
-    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l)
-    (pieces_are_fair em K complete E W g m)
-    p
-    q
-    d
+  (distance_nonneg
+    (pieces_are_fair em complete m)
     h) ;
 Schema riemannian_distance_self (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
     (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g) (p : Vec E) (d : Scalar)
     (h : RiemannianDistance K E W g p p d) : d = 0 :=
-  (distance_self K (Vec E)
-    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l)
-    (pieces_are_fair em K complete E W g m)
-    p
-    d
+  (distance_self
+    (pieces_are_fair em complete m)
     h) ;
 Schema riemannian_distance_symmetric (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
     (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g) (p q : Vec E) (d : Scalar)
     (h : RiemannianDistance K E W g p q d) (d' : Scalar) (h' : RiemannianDistance K E W g q p d') : d = d' :=
-  (distance_symmetric K (Vec E)
-    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l)
-    (pieces_are_fair em K complete E W g m)
-    p
-    q
-    d
+  (distance_symmetric
+    (pieces_are_fair em complete m)
     h
-    d'
     h') ;
 
 End ;
@@ -438,16 +370,9 @@ open normed_signs K ;
 Schema riemannian_distance_triangle (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
     (p q : Vec E) (d : Scalar) (h : RiemannianDistance K E W g p q d) (r : Vec E) (d2 : Scalar)
     (h2 : RiemannianDistance K E W g q r d2) (d3 : Scalar) (h3 : RiemannianDistance K E W g p r d3) : d3 <= d + d2 :=
-  (distance_triangle K (Vec E)
-    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l)
-    p
-    q
-    r
-    d
+  (distance_triangle
     h
-    d2
     h2
-    d3
     h3) ;
 
 End ;

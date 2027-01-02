@@ -39,15 +39,14 @@ Schema split_step_slope (P Q : TimeFamily K E) (l : FamilyLinear K E P) (c : IsC
       (fn (h : Scalar) (h0 : 0 <= h) (i : h <= 1) => near_itself (fmul_nonneg h0 (fst e0)) refl)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (ba : IsBanach K E) (cc : CountableChoice (Path K E))
-  (uc : UniqueChoice (Sigma (t : rel (ring K)) * el (vecs E)) (el (vecs E))) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (ba : IsBanach K E) ;
 open normed_signs K ;
 Section (S(x : Vec E)(y : Vec E) : prop) (H(x : Vec E)(y : Vec E) : prop) (T : TimeFamily K E) (g : IsGeneratedBy K E (x. y. H x y) T)
   (core : IsDenseInGraph K E (x. y. S x y) (x. y. H x y)) ;
 Schema dense_steps_of_core : HasDenseSteps K E (x. y. S x y) :=
   (fn (d : Scalar) (d0 : 0 < d) (w : Vec E) (e : Scalar) (e0 : 0 < e) =>
     proof
-      obtain (x : Vec E) where x1 : (Exists (y : Vec E) * Both (H x y) (x +_E d y =_E w)) by (generated_solves em complete ba cc uc g) d d0 w
+      obtain (x : Vec E) where x1 : (Exists (y : Vec E) * Both (H x y) (x +_E d y =_E w)) by (generated_solves complete ba g) d d0 w
       obtain (y : Vec E) where h : H x y and s : x +_E d y =_E w by x1
       obtain (r : Scalar) where r0 : 0 < r and r1 : (1 + d) * r <= e by short_enough (fadd_nonneg (fst (fzero_lt_one K)) (fst d0)) e0
       obtain (x' : Vec E) where x2 : (Exists (y' : Vec E) * Both (S x' y') (Both (IsNear K E r x' x) (IsNear K E r y' y))) by (snd core) x y h r r0
@@ -60,7 +59,7 @@ Schema dense_domain_of_core : MeetsEachBall K E (domainOf K E (x. y. S x y)) :=
   (fn (w : Vec E) (e : Scalar) (e0 : 0 < e) =>
     proof
       let r := (half * e)
-      obtain (x : Vec E) where i : (domainOf K E (x. y. H x y)) x and n : IsNear K E r x w by (generated_domain_dense em complete ba cc uc g) w (half * e)
+      obtain (x : Vec E) where i : (domainOf K E (x. y. H x y)) x and n : IsNear K E r x w by (generated_domain_dense complete ba g) w (half * e)
         (fhalf_of_pos e0)
       obtain (y : Vec E) where h : H x y by i
       obtain (x' : Vec E) where x2 : (Exists (y' : Vec E) * Both (S x' y') (Both (IsNear K E r x' x) (IsNear K E r y' y))) by (snd core) x y h (half * e)
@@ -72,8 +71,8 @@ Schema dense_domain_of_core : MeetsEachBall K E (domainOf K E (x. y. S x y)) :=
 # The theorem of Chernoff for a semigroup whose generator has the core S.
 Schema chernoff_for_core (F : TimeFamily K E) (l : FamilyLinear K E F) (c : IsContraction K E F) (sF : HasSlopesOf K E F (x. y. S x y)) (b : Scalar)
   (b0 : 0 <= b) (x : Vec E) : ProductFormula K E F T b x :=
-  (chernoff_theorem em complete l c (fst g) (fst (snd (snd g))) sF (fn (x y : Vec E) (s : S x y) => (fst (snd (snd (snd (snd g))))) x y ((fst core) x y s))
-    (dense_steps_of_core em complete ba cc uc g core) (dense_domain_of_core em complete ba cc uc g core) (fst (snd g)) b0) ;
+  (chernoff_theorem complete l c (fst g) (fst (snd (snd g))) sF (fn (x y : Vec E) (s : S x y) => (fst (snd (snd (snd (snd g))))) x y ((fst core) x y s))
+    (dense_steps_of_core complete ba g core) (dense_domain_of_core complete ba g core) (fst (snd g)) b0) ;
 End ;
 Section (G(x : el (vecs E))(y : el (vecs E)) : prop) (H(x : el (vecs E))(y : el (vecs E)) : prop) (P Q : TimeFamily K E)
   (gP : IsGeneratedBy K E (x. y. G x y) P) (gQ : IsGeneratedBy K E (x. y. H x y) Q) ;
@@ -87,11 +86,11 @@ Schema split_step_contracts : IsContraction K E (splitStep K E P Q) :=
     (fle_eq (calc |(Q h) x|_E = 1 * |(Q h) x|_E by algebra) refl ((fst (snd (snd gQ))) h h0 x))) ;
 Schema product_with_core (D(x : el (vecs E))(y : el (vecs E)) : prop) (T : TimeFamily K E) (gT : IsGeneratedBy K E (x. y. D x y) T)
   (core : IsDenseInGraph K E (x. y. AddedGraph x y) (x. y. D x y)) (b : Scalar) (b0 : 0 <= b) (x : Vec E) : ProductFormula K E (splitStep K E P Q) T b x :=
-  (chernoff_for_core em complete ba cc uc gT core (fn (h : Scalar) => linear_compose ((fst gP) h) ((fst gQ) h))
-    (split_step_contracts em complete ba cc uc gP gQ) (split_step_slopes em complete ba cc uc gP gQ) b0) ;
+  (chernoff_for_core complete ba gT core (fn (h : Scalar) => linear_compose ((fst gP) h) ((fst gQ) h))
+    (split_step_contracts complete ba gP gQ) (split_step_slopes complete ba gP gQ) b0) ;
 # See the head of the file.
 Schema product_with_closure (T : TimeFamily K E) (gT : IsGeneratedBy K E (x. y. (nearbyPairs K E (x. y. AddedGraph x y)) x y) T) (b : Scalar) (b0 : 0 <= b)
   (x : Vec E) : ProductFormula K E (splitStep K E P Q) T b x :=
-  (product_with_core em complete ba cc uc gP gQ gT dense_in_closure b0) ;
+  (product_with_core complete ba gP gQ gT dense_in_closure b0) ;
 End ;
 End ;

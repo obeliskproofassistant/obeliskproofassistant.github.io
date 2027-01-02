@@ -21,6 +21,8 @@
 use "partial_function_space.obt" ;
 use "union_of_spaces.obt" ;
 use "one_seminorm.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (I : (LargeType 0)) ;
 let Word := (List I) ;
@@ -92,12 +94,12 @@ Schema partial_same_values_same (x y : el V) (h : (Forall (k : (List I)) (t : X)
   (group_sub_zero ((only (x -_V y)) (fn (k : (List I)) (t : X) => (calc ((ev (x -_V y)) k) t = ((ev x) k) t -
   ((ev y) k) t by word_evaluated_difference move start vl lin sz = ((ev y) k) t - ((ev y) k) t by (h k) t at ((ev x) k) t = 0 by algebra)))) ;
 Schema partial_differentiation_from_choice (q : I) (ex : (Forall (x : el V) ->
-  (Exists (y : el V) * (Forall (k : (List I)) (t : X) -> ((ev y) k) t = ((ev x) (wordAfter I k q)) t)))) (uc : UniqueChoice (el V) (el V)) :
+  (Exists (y : el V) * (Forall (k : (List I)) (t : X) -> ((ev y) k) t = ((ev x) (wordAfter I k q)) t)))) :
   (Exists (d : (Pi (x : el V) -> el V)) * IsPartialDifferentiation K X I V m ev q d) :=
   ((uc (fn (x y : el V) => (Forall (k : (List I)) (t : X) -> ((ev y) k) t = ((ev x) (wordAfter I k q)) t)))
   (fn (x : el V) => exists_elim (y. h. exists_intro y (both h (fn (z : el V)
   (h' : (Forall (k : (List I)) (t : X) -> ((ev z) k) t = ((ev x) (wordAfter I k q)) t)) => partial_same_values_same move start vl lin sz only
-  (fn (k : (List I)) (t : X) => eq_trans ((h' k) t) (eq_sym ((h k) t)))))) (ex x))) ;
+  (fn (k : (List I)) (t : X) => eq_trans ((h' k) t) (eq_sym ((h k) t)))))) (ex x))) where uc := (unique_choice (el V) (el V)) ;
 Section (q : I) (d : (Pi (x : el V) -> el V)) (dd : IsPartialDifferentiation K X I V m ev q d) ;
 Schema partial_derivative_of_sum (x y : el V) : d (x +_V y) =_V d x +_V d y :=
   (partial_same_values_same move start vl lin sz only (fn (k : (List I)) (t : X) =>
@@ -115,14 +117,12 @@ Schema partial_derivative_size (wi : (Forall (n : Nat) (t : X) -> |(w n) t| <= |
   (calc |(w n) t| * |((ev (d x)) k) t| = |(w n) t| * |((ev x) (wordAfter I k q)) t| by
   ((dd x) k) t <= |(w (succ n)) t| * |((ev x) (wordAfter I k q)) t| by fmul_le_right fabs_nonneg ((wi n) t) <= (p (succ n)) x by
   (((((word_size_is_bound move start vl lin sz (succ n) x) (wordAfter I k q)) i) (longer_word_fits l)) t)))) ;
-Schema partial_minus_of_sum (a b : Scalar) : -(a + b) = -a + (-b) := (calc -(a + b) = -a + (-b) by algebra) ;
-Schema partial_minus_of_multiple (c a : Scalar) : -(c * a) = c * (-a) := (calc -(c * a) = c * (-a) by algebra) ;
 Schema partial_derived_functional_linear (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) : IsLinearFunctional K V (c. x. m c x)
   (derivedFunctional K V m d L) := (both (fn (x y : el V) => eq_trans (eq_map (z. -z)
   (eq_trans (eq_map (z. L z) (partial_derivative_of_sum move start vl lin sz only dd x y)) (((fst l) (d x)) (d y))))
-  (partial_minus_of_sum move start vl lin sz only dd)) (fn (c : Scalar) (x : el V) => eq_trans
+  (ring_neg_sum)) (fn (c : Scalar) (x : el V) => eq_trans
   (eq_map (z. -z) (eq_trans (eq_map (z. L z) (partial_derivative_of_multiple move start vl lin sz only dd c x)) (((snd l) c) (d x))))
-  (partial_minus_of_multiple move start vl lin sz only dd))) ;
+  (ring_neg_multiple))) ;
 End ;
 End ;
 
@@ -188,9 +188,9 @@ Schema partial_shifted_exists (q : I) (ts : IsTestSpaceOn K X I move V m ev J S)
   (Exists (y : el V) * (Forall (k : (List I)) (t : X) -> ((ev y) k) t = ((ev x) (wordAfter I k q)) t)) :=
   (exists_elim (j. a. ((((fst (snd ts)) (laterWords K X I q (ev x))) (later_words_chain (fst ((snd (fst ts)) x)))) j)
   (fn (k : (List I)) (t : X) (o : Not ((S j) t)) => ((a (wordAfter I k q)) t) o)) (snd ((snd (fst ts)) x))) ;
-Schema partial_differentiation_exists (q : I) (ts : IsTestSpaceOn K X I move V m ev J S) (uc : UniqueChoice (el V) (el V)) :
+Schema partial_differentiation_exists (q : I) (ts : IsTestSpaceOn K X I move V m ev J S) :
   (Exists (d : (Pi (x : el V) -> el V)) * IsPartialDifferentiation K X I V m ev q d) :=
-  (partial_differentiation_from_choice move start vl lin sz (snd (snd ts)) (fn (x : el V) => partial_shifted_exists start vl lin sz ts) uc) ;
+  (partial_differentiation_from_choice move start vl lin sz (snd (snd ts)) (fn (x : el V) => partial_shifted_exists start vl lin sz ts)) ;
 Section (q : I) (d : (Pi (x : el V) -> el V)) (dd : IsPartialDifferentiation K X I V m ev q d) ;
 Schema partial_part_keeps_derivative (j : J) (x : el V) (a : ((testPartOn K X I V m ev J S) j) x) : ((testPartOn K X I V m ev J S) j) (d x) :=
   (fn (k : (List I)) (t : X) (o : Not ((S j) t)) => eq_trans (((dd x) k) t) (((a (wordAfter I k q)) t) o)) ;

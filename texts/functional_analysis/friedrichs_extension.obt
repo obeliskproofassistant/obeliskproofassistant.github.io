@@ -15,9 +15,11 @@
 # [WHY] A solution of S x = f is the vector of least energy <x, A x> - 2 Re <x, f>. The notes find it with the adjoint of a map from the completed domain; here it is
 # found by the law of the parallelogram, as in the projection theorem. The theorem does not ask for a dense domain. If the domain is not dense, then S, which is only a
 # relation, may have several values.
-# Premises: excluded middle and a HilbertSpace.
+# Used: excluded middle and a HilbertSpace.
 use "friedrichs_form.obt";
 use "bounded_below_semigroup.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
@@ -47,7 +49,7 @@ Schema slope_from_energy (a b c g k t d e : Scalar) (h : a - (c + c) <= d + e) (
   (le_by_difference K (a - (c + c) + d) (d + e + (a + (t * k + (b + b)) * t - (c + t * g + (c + t * g)))) 0 (e + (t * k + (b + b - (g + g))) * t) (fle_add_both K (a - (c + c)) (d + e) d (a + (t * k + (b + b)) * t - (c + t * g + (c + t * g))) h m)
     (calc e + (t * k + (b + b - (g + g))) * t - 0 = d + e + (a + (t * k + (b + b)) * t - (c + t * g + (c + t * g))) - (a - (c + c) + d) by algebra)) ;
 Schema undouble_slope (b g s : Scalar) (h : -(b + b - (g + g)) <= s + s) : g <= b + s :=
-  (le_by_difference K (g - b) s g (b + s) (half_of_double K (g - b) s (fle_eq K (-(b + b - (g + g))) (g - b + (g - b)) (s + s) (s + s) (calc -(b + b - (g + g)) = g - b + (g - b) by algebra) (refl (s + s)) h)) (calc b + s - g = s - (g - b) by algebra)) ;
+  (le_by_difference K (g - b) s g (b + s) (fdouble_le_cancel K (g - b) s (fle_eq K (-(b + b - (g + g))) (g - b + (g - b)) (s + s) (s + s) (calc -(b + b - (g + g)) = g - b + (g - b) by algebra) (refl (s + s)) h)) (calc b + s - g = s - (g - b) by algebra)) ;
 Schema bound_from_energy (a c p q r : Scalar) (h : a - (c + c) <= r) (k : c + c <= p + q) (m : p + p <= a) : a <= r + r + (q + q) :=
   (le_by_difference K (a - (c + c) + (a - (c + c)) + (c + c + (c + c)) + (p + p)) (r + r + (p + q + (p + q)) + a) a (r + r + (q + q))
     (fle_add_both K (a - (c + c) + (a - (c + c)) + (c + c + (c + c))) (r + r + (p + q + (p + q))) (p + p) a (fle_add_both K (a - (c + c) + (a - (c + c))) (r + r) (c + c + (c + c)) (p + q + (p + q)) (fle_add_both K (a - (c + c)) r (a - (c + c)) r h h) (fle_add_both K (c + c) (p + q) (c + c) (p + q) k k)) m)
@@ -67,7 +69,7 @@ End ;
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
 Schema cross_below_squares (u v : Vec) : Cross E u v <=_R sqnorm u +_R sqnorm v :=
-  (below_from_difference Reals (Cross E u v) (sqnorm u +_R sqnorm v) (opposite_square_sum Reals (Cross E u v) (sqnorm (u - v)) (sqnorm u) (sqnorm v) (sqnorm (- v)) (square_neg E v) (square_nonneg E (u - v)) (cross_right_opposite E u v))) ;
+  (fle_of_sub_nonpos Reals (Cross E u v) (sqnorm u +_R sqnorm v) (opposite_square_sum Reals (Cross E u v) (sqnorm (u - v)) (sqnorm u) (sqnorm v) (sqnorm (- v)) (square_neg E v) (square_nonneg E (u - v)) (cross_right_opposite E u v))) ;
 Schema quarter_step (e : Real) (e0 : pos E e) : (Exists (a : Real) * Both (pos E a) (Both (a <=_R 1_R) (a +_R a +_R (a +_R a) <=_R e))) :=
   (exists_elim (a. h. exists_intro (a. Both (pos E a) (Both (a <=_R 1_R) (a +_R a +_R (a +_R a) <=_R e))) a (both (pos E a) (Both (a <=_R 1_R) (a +_R a +_R (a +_R a) <=_R e)) (fst h) (both (a <=_R 1_R) (a +_R a +_R (a +_R a) <=_R e) (fst (snd h)) (transport Real (z. z <=_R e) (a *_R (1_R +_R 1_R +_R (1_R +_R 1_R))) (a +_R a +_R (a +_R a)) (times_four_ones Reals a) (snd (snd h))))))
     (small_factor Reals (1_R +_R 1_R +_R (1_R +_R 1_R)) e (fadd_nonneg Reals (1_R +_R 1_R) (1_R +_R 1_R) (fst (ftwo_pos Reals)) (fst (ftwo_pos Reals))) e0)) ;
@@ -80,22 +82,22 @@ abbrevTerm lowEnergy (G : Relation E) (f : Vec) (d : Real) : SubsetFamily E := (
 
 Section (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (b : FormAboveSquare E G) (f : Vec) ;
 Schema energy_bounded (u w : Vec) (g : G u w) : gneg R (sqnorm f +_R sqnorm f) <=_R energyOf E f u w := (energy_bound Reals (Cross E u w) (Cross E u f) (sqnorm u) (sqnorm f) (b u w g) (cross_below_squares E u f)) ;
-Schema least_energy_exists (em : ExcludedMiddle) (sup : SupremumLaw Reals) : (Exists (d : Real) * IsInfimum Reals (r. IsEnergyValue E G f r) d) :=
-  (infimum_exists em Reals sup (r. IsEnergyValue E G f r) (exists_intro (r. IsEnergyValue E G f r) (energyOf E f 0 0) (exists_intro (u. (Exists (w : Vec) * Both (G u w) (energyOf E f 0 0 =_R energyOf E f u w))) 0 (exists_intro (w. Both (G 0 w) (energyOf E f 0 0 =_R energyOf E f 0 w)) 0 (both (G 0 0) (energyOf E f 0 0 =_R energyOf E f 0 0) (fst l) (refl (energyOf E f 0 0))))))
+Schema least_energy_exists (sup : SupremumLaw Reals) : (Exists (d : Real) * IsInfimum Reals (r. IsEnergyValue E G f r) d) :=
+  (infimum_exists Reals sup (r. IsEnergyValue E G f r) (exists_intro (r. IsEnergyValue E G f r) (energyOf E f 0 0) (exists_intro (u. (Exists (w : Vec) * Both (G u w) (energyOf E f 0 0 =_R energyOf E f u w))) 0 (exists_intro (w. Both (G 0 w) (energyOf E f 0 0 =_R energyOf E f 0 w)) 0 (both (G 0 0) (energyOf E f 0 0 =_R energyOf E f 0 0) (fst l) (refl (energyOf E f 0 0))))))
     (exists_intro (c. LowerBound Reals (r. IsEnergyValue E G f r) c) (gneg R (sqnorm f +_R sqnorm f)) (fn (r : Real) (h : IsEnergyValue E G f r) => exists_elim (u. i. exists_elim (w. a. transport Real (z. gneg R (sqnorm f +_R sqnorm f) <=_R z) (energyOf E f u w) r (eq_sym Real r (energyOf E f u w) (snd a)) (energy_bounded E G l y b f u w (fst a))) i) h))) ;
 Schema cross_of_sum (u w u' w' : Vec) (g : G u w) (g' : G u' w') : Cross E (u + u') (w + w') =_R Cross E u w +_R Cross E u w' +_R (Cross E u w' +_R Cross E u' w') :=
-  (eq_trans Real (Cross E (u + u') (w + w')) (Cross E u (w + w') +_R Cross E u' (w + w')) (Cross E u w +_R Cross E u w' +_R (Cross E u w' +_R Cross E u' w')) (cross_left_sum E u u' (w + w')) (group_add_eq R (Cross E u (w + w')) (Cross E u w +_R Cross E u w') (Cross E u' (w + w')) (Cross E u w' +_R Cross E u' w') (cross_add_right E u w w')
+  (eq_trans Real (Cross E (u + u') (w + w')) (Cross E u (w + w') +_R Cross E u' (w + w')) (Cross E u w +_R Cross E u w' +_R (Cross E u w' +_R Cross E u' w')) (cross_left_add E u u' (w + w')) (group_add_eq R (Cross E u (w + w')) (Cross E u w +_R Cross E u w') (Cross E u' (w + w')) (Cross E u w' +_R Cross E u' w') (cross_add_right E u w w')
     (eq_trans Real (Cross E u' (w + w')) (Cross E u' w +_R Cross E u' w') (Cross E u w' +_R Cross E u' w') (cross_add_right E u' w w') (eq_map Real Real (z. z +_R Cross E u' w') (Cross E u' w) (Cross E u w') (form_flip E G l y b u w u' w' g g'))))) ;
 Schema cross_of_difference (u w u' w' : Vec) (g : G u w) (g' : G u' w') : Cross E (u - u') (w - w') =_R Cross E u w -_R Cross E u w' -_R (Cross E u w' -_R Cross E u' w') :=
-  (eq_trans Real (Cross E (u - u') (w - w')) (Cross E u (w - w') -_R Cross E u' (w - w')) (Cross E u w -_R Cross E u w' -_R (Cross E u w' -_R Cross E u' w')) (cross_left_difference E u u' (w - w')) (group_add_eq R (Cross E u (w - w')) (Cross E u w -_R Cross E u w') (gneg R (Cross E u' (w - w'))) (gneg R (Cross E u w' -_R Cross E u' w')) (cross_right_difference E u w w')
-    (eq_map Real Real (z. gneg R z) (Cross E u' (w - w')) (Cross E u w' -_R Cross E u' w') (eq_trans Real (Cross E u' (w - w')) (Cross E u' w -_R Cross E u' w') (Cross E u w' -_R Cross E u' w') (cross_right_difference E u' w w') (eq_map Real Real (z. z -_R Cross E u' w') (Cross E u' w) (Cross E u w') (form_flip E G l y b u w u' w' g g')))))) ;
+  (eq_trans Real (Cross E (u - u') (w - w')) (Cross E u (w - w') -_R Cross E u' (w - w')) (Cross E u w -_R Cross E u w' -_R (Cross E u w' -_R Cross E u' w')) (cross_left_difference E u u' (w - w')) (group_add_eq R (Cross E u (w - w')) (Cross E u w -_R Cross E u w') (gneg R (Cross E u' (w - w'))) (gneg R (Cross E u w' -_R Cross E u' w')) (cross_right_sub E u w w')
+    (eq_map Real Real (z. gneg R z) (Cross E u' (w - w')) (Cross E u w' -_R Cross E u' w') (eq_trans Real (Cross E u' (w - w')) (Cross E u' w -_R Cross E u' w') (Cross E u w' -_R Cross E u' w') (cross_right_sub E u' w w') (eq_map Real Real (z. z -_R Cross E u' w') (Cross E u' w) (Cross E u w') (form_flip E G l y b u w u' w' g g')))))) ;
 Schema energy_of_multiple (t : Real) (u w : Vec) : energyOf E f (complex t \Scaling u) (complex t \Scaling w) =_R t *_R (t *_R Cross E u w) -_R (t *_R Cross E u f +_R t *_R Cross E u f) :=
   (difference_replaced Reals (Cross E (complex t \Scaling u) (complex t \Scaling w)) (t *_R (t *_R Cross E u w)) (Cross E (complex t \Scaling u) f) (t *_R Cross E u f) (Cross E (complex t \Scaling u) f) (t *_R Cross E u f)
     (eq_trans Real (Cross E (complex t \Scaling u) (complex t \Scaling w)) (t *_R Cross E u (complex t \Scaling w)) (t *_R (t *_R Cross E u w)) (cross_left_scale E t u (complex t \Scaling w)) (eq_map Real Real (z. t *_R z) (Cross E u (complex t \Scaling w)) (t *_R Cross E u w) (cross_scale E u w t)))
     (cross_left_scale E t u f) (cross_left_scale E t u f)) ;
 Schema energy_on_line (u w p q : Vec) (t : Real) (g : G u w) (h : G p q) : energyOf E f (u + complex t \Scaling p) (w + complex t \Scaling q) =_R Cross E u w +_R (t *_R Cross E p q +_R (Cross E u q +_R Cross E u q)) *_R t -_R (Cross E u f +_R t *_R Cross E p f +_R (Cross E u f +_R t *_R Cross E p f)) :=
   proof
-    have a : Cross E (u + complex t \Scaling p) f =_R Cross E u f +_R t *_R Cross E p f by eq_trans Real (Cross E (u + complex t \Scaling p) f) (Cross E u f +_R Cross E (complex t \Scaling p) f) (Cross E u f +_R t *_R Cross E p f) (cross_left_sum E u (complex t \Scaling p) f) (eq_map Real Real (z. Cross E u f +_R z) (Cross E (complex t \Scaling p) f) (t *_R Cross E p f) (cross_left_scale E t p f))
+    have a : Cross E (u + complex t \Scaling p) f =_R Cross E u f +_R t *_R Cross E p f by eq_trans Real (Cross E (u + complex t \Scaling p) f) (Cross E u f +_R Cross E (complex t \Scaling p) f) (Cross E u f +_R t *_R Cross E p f) (cross_left_add E u (complex t \Scaling p) f) (eq_map Real Real (z. Cross E u f +_R z) (Cross E (complex t \Scaling p) f) (t *_R Cross E p f) (cross_left_scale E t p f))
     show energyOf E f (u + complex t \Scaling p) (w + complex t \Scaling q) =_R Cross E u w +_R (t *_R Cross E p q +_R (Cross E u q +_R Cross E u q)) *_R t -_R (Cross E u f +_R t *_R Cross E p f +_R (Cross E u f +_R t *_R Cross E p f)) by difference_replaced Reals (Cross E (u + complex t \Scaling p) (w + complex t \Scaling q)) (Cross E u w +_R (t *_R Cross E p q +_R (Cross E u q +_R Cross E u q)) *_R t) (Cross E (u + complex t \Scaling p) f) (Cross E u f +_R t *_R Cross E p f) (Cross E (u + complex t \Scaling p) f) (Cross E u f +_R t *_R Cross E p f) (graph_form_on_line E G l y b u w p q t g h) a a
   qed ;
 
@@ -110,7 +112,7 @@ Schema low_energies_near (e : Real) (u w u' w' : Vec) (g : G u w) (g' : G u' w')
     let c := (Cross E u f)
     let c' := (Cross E u' f)
     have k : d +_R d +_R (d +_R d) <=_R Cross E u w +_R Cross E u w' +_R (Cross E u w' +_R Cross E u' w') -_R (c +_R c' +_R (c +_R c') +_R (c +_R c' +_R (c +_R c'))) by transport Real (z. d +_R d +_R (d +_R d) <=_R z) (Cross E (u + u') (w + w') -_R (Cross E (u + u') f +_R Cross E (u + u') f +_R (Cross E (u + u') f +_R Cross E (u + u') f))) (Cross E u w +_R Cross E u w' +_R (Cross E u w' +_R Cross E u' w') -_R (c +_R c' +_R (c +_R c') +_R (c +_R c' +_R (c +_R c'))))
-      (group_add_eq R (Cross E (u + u') (w + w')) (Cross E u w +_R Cross E u w' +_R (Cross E u w' +_R Cross E u' w')) (gneg R (Cross E (u + u') f +_R Cross E (u + u') f +_R (Cross E (u + u') f +_R Cross E (u + u') f))) (gneg R (c +_R c' +_R (c +_R c') +_R (c +_R c' +_R (c +_R c')))) (cross_of_sum E G l y b f u w u' w' g g') (eq_map Real Real (z. gneg R (z +_R z +_R (z +_R z))) (Cross E (u + u') f) (c +_R c') (cross_left_sum E u u' f)))
+      (group_add_eq R (Cross E (u + u') (w + w')) (Cross E u w +_R Cross E u w' +_R (Cross E u w' +_R Cross E u' w')) (gneg R (Cross E (u + u') f +_R Cross E (u + u') f +_R (Cross E (u + u') f +_R Cross E (u + u') f))) (gneg R (c +_R c' +_R (c +_R c') +_R (c +_R c' +_R (c +_R c')))) (cross_of_sum E G l y b f u w u' w' g g') (eq_map Real Real (z. gneg R (z +_R z +_R (z +_R z))) (Cross E (u + u') f) (c +_R c') (cross_left_add E u u' f)))
       (low_sum E G l y b f d low (u + u') (w + w') (graph_sum E G l y b u u' w w' g g'))
     show Cross E (u - u') (w - w') <=_R e +_R e +_R (e +_R e) by transport Real (z. z <=_R e +_R e +_R (e +_R e)) (Cross E u w -_R Cross E u w' -_R (Cross E u w' -_R Cross E u' w')) (Cross E (u - u') (w - w')) (eq_sym Real (Cross E (u - u') (w - w')) (Cross E u w -_R Cross E u w' -_R (Cross E u w' -_R Cross E u' w')) (cross_of_difference E G l y b f u w u' w' g g'))
       (difference_from_energies Reals (Cross E u w) (Cross E u' w') (Cross E u w') c c' d e h h' k)
@@ -175,9 +177,9 @@ Schema infimum_gives_solution (n : NestedComplete E) : (ValuesOf E (friedrichsGr
 End ;
 End ;
 
-Section (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (b : FormAboveSquare E G) (em : ExcludedMiddle) (h : HilbertSpace E) ;
-Schema friedrichs_onto (f : Vec) : (ValuesOf E (friedrichsGraph E G)) f := (exists_elim (d. i. infimum_gives_solution E G l y b f d i (snd h)) (least_energy_exists E G l y b f em (fst h))) ;
-Schema friedrichs_selfadjoint : SelfAdjointGraph E (friedrichsGraph E G) := (selfadjoint_from_onto E (friedrichsGraph E G) (friedrichs_symmetric E G l y b) (fn (f : Vec) => friedrichs_onto E G l y b em h f)) ;
+Section (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (b : FormAboveSquare E G) (h : HilbertSpace E) ;
+Schema friedrichs_onto (f : Vec) : (ValuesOf E (friedrichsGraph E G)) f := (exists_elim (d. i. infimum_gives_solution E G l y b f d i (snd h)) (least_energy_exists E G l y b f (fst h))) ;
+Schema friedrichs_selfadjoint : SelfAdjointGraph E (friedrichsGraph E G) := (selfadjoint_from_onto E (friedrichsGraph E G) (friedrichs_symmetric E G l y b) (fn (f : Vec) => friedrichs_onto E G l y b h f)) ;
 End ;
 
 # ---- the bound m ----
@@ -193,7 +195,7 @@ abbrevFm IsExtensionAbove (G : Relation E) (m : Real) (S : Relation E) := Both (
 Schema cross_with_real_multiple (r : Real) (x : Vec) : Cross E x (complex r \Scaling x) =_R r *_R (sqnorm x +_R sqnorm x) := (eq_trans Real (Cross E x (complex r \Scaling x)) (r *_R Cross E x x) (r *_R (sqnorm x +_R sqnorm x)) (cross_scale E x x r) (eq_map Real Real (z. r *_R z) (Cross E x x) (sqnorm x +_R sqnorm x) (cross_self E x))) ;
 Schema raised_at_least (G : Relation E) (m r c : Real) (e : m +_R r =_R c) (b : FormAtLeast E G m) : FormAtLeast E (RaisedBy E G r) c :=
   (fn (x w : Vec) (g : (RaisedBy E G r) x w) => bound_raised Reals m r c (sqnorm x +_R sqnorm x) (Cross E x w) e (transport Real (z. m *_R (sqnorm x +_R sqnorm x) <=_R z) (Cross E x (w - complex r \Scaling x)) (Cross E x w -_R r *_R (sqnorm x +_R sqnorm x))
-    (eq_trans Real (Cross E x (w - complex r \Scaling x)) (Cross E x w -_R Cross E x (complex r \Scaling x)) (Cross E x w -_R r *_R (sqnorm x +_R sqnorm x)) (cross_right_difference E x w (complex r \Scaling x)) (eq_map Real Real (z. Cross E x w -_R z) (Cross E x (complex r \Scaling x)) (r *_R (sqnorm x +_R sqnorm x)) (cross_with_real_multiple E r x)))
+    (eq_trans Real (Cross E x (w - complex r \Scaling x)) (Cross E x w -_R Cross E x (complex r \Scaling x)) (Cross E x w -_R r *_R (sqnorm x +_R sqnorm x)) (cross_right_sub E x w (complex r \Scaling x)) (eq_map Real Real (z. Cross E x w -_R z) (Cross E x (complex r \Scaling x)) (r *_R (sqnorm x +_R sqnorm x)) (cross_with_real_multiple E r x)))
     (b x (w - complex r \Scaling x) g))) ;
 Schema raised_subspace (G : Relation E) (l : IsGraphSubspace E G) (r : Real) : IsGraphSubspace E (RaisedBy E G r) :=
   proof
@@ -220,16 +222,16 @@ Schema one_from_above_square (H : Relation E) (b : FormAboveSquare E H) : FormAt
   (fn (x z : Vec) (g : H x z) => transport Real (r. r <=_R Cross E x z) (sqnorm x +_R sqnorm x) (1_R *_R (sqnorm x +_R sqnorm x)) (eq_sym Real (1_R *_R (sqnorm x +_R sqnorm x)) (sqnorm x +_R sqnorm x) (rone_left (ring Reals) (sqnorm x +_R sqnorm x))) (b x z g)) ;
 Section (G : Relation E) (l : IsGraphSubspace E G) (y : SymmetricGraph E G) (m : Real) (b : FormAtLeast E G m) ;
 Schema raised_above_square : FormAboveSquare E (raisedToOne E G m) := (above_square_from_one E (raisedToOne E G m) (raised_at_least E G m (1_R -_R m) 1_R (sum_to_one Reals m) b)) ;
-Schema lowered_selfadjoint (em : ExcludedMiddle) (h : HilbertSpace E) : SelfAdjointGraph E (loweredFriedrichs E G m) :=
-  (raised_selfadjoint E (friedrichsGraph E (raisedToOne E G m)) (friedrichs_selfadjoint E (raisedToOne E G m) (raised_subspace E G l (1_R -_R m)) (raised_symmetric E G y (1_R -_R m)) (raised_above_square E G l y m b) em h) (m -_R 1_R)) ;
+Schema lowered_selfadjoint (h : HilbertSpace E) : SelfAdjointGraph E (loweredFriedrichs E G m) :=
+  (raised_selfadjoint E (friedrichsGraph E (raisedToOne E G m)) (friedrichs_selfadjoint E (raisedToOne E G m) (raised_subspace E G l (1_R -_R m)) (raised_symmetric E G y (1_R -_R m)) (raised_above_square E G l y m b) h) (m -_R 1_R)) ;
 Schema lowered_extends (x z : Vec) (g : G x z) : (loweredFriedrichs E G m) x z :=
   (relation_same_value E (friedrichsGraph E (raisedToOne E G m)) x (z + complex (1_R -_R m) \Scaling x) (z - complex (m -_R 1_R) \Scaling x) (raised_and_lowered E m x z)
     (friedrichs_extends E (raisedToOne E G m) (raised_subspace E G l (1_R -_R m)) (raised_symmetric E G y (1_R -_R m)) (raised_above_square E G l y m b) x (z + complex (1_R -_R m) \Scaling x) (raised_pair E G (1_R -_R m) x z g))) ;
 Schema lowered_at_least : FormAtLeast E (loweredFriedrichs E G m) m :=
   (raised_at_least E (friedrichsGraph E (raisedToOne E G m)) 1_R (m -_R 1_R) m (back_to_bound Reals m) (one_from_above_square E (friedrichsGraph E (raisedToOne E G m)) (friedrichs_above E (raisedToOne E G m) (raised_subspace E G l (1_R -_R m)) (raised_symmetric E G y (1_R -_R m)) (raised_above_square E G l y m b)))) ;
 # Theorem 2.29 (Friedrichs)
-Schema friedrichs_extension (em : ExcludedMiddle) (h : HilbertSpace E) : (Exists (S : Relation E) * IsExtensionAbove E G m S) :=
-  (exists_intro (S. IsExtensionAbove E G m S) (loweredFriedrichs E G m) (both (SelfAdjointGraph E (loweredFriedrichs E G m)) (Both (Forall (x z : Vec) (g : G x z) -> (loweredFriedrichs E G m) x z) (FormAtLeast E (loweredFriedrichs E G m) m)) (lowered_selfadjoint E G l y m b em h)
+Schema friedrichs_extension (h : HilbertSpace E) : (Exists (S : Relation E) * IsExtensionAbove E G m S) :=
+  (exists_intro (S. IsExtensionAbove E G m S) (loweredFriedrichs E G m) (both (SelfAdjointGraph E (loweredFriedrichs E G m)) (Both (Forall (x z : Vec) (g : G x z) -> (loweredFriedrichs E G m) x z) (FormAtLeast E (loweredFriedrichs E G m) m)) (lowered_selfadjoint E G l y m b h)
     (both (Forall (x z : Vec) (g : G x z) -> (loweredFriedrichs E G m) x z) (FormAtLeast E (loweredFriedrichs E G m) m) (fn (x z : Vec) (g : G x z) => lowered_extends E G l y m b x z g) (lowered_at_least E G l y m b)))) ;
 End ;
 End ;

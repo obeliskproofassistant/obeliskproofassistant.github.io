@@ -1,47 +1,15 @@
 # texts/integration/integrable_rows.obt
 # A measurable function u(x, y) on a product E x F is integrable if the integrals of the rows |u(x, .)| are at most b(x), for an integrable function b on E.
-# So a kernel with square-integrable rows is locally square-integrable on E x F.
 #
-#   HasSquareRows C k     k is measurable, and the integral of k(x, y)^2 over y is at most C^2, for almost every x
 #   HasRowBound u b x     the integral of |u(x, y)| over y is at most b(x)
-#   productCut n          p_n(x) q_n(y), with the plateaus p_n and q_n of radius n on E and F
 # Proved:
 # - integrable_by_rows: the first statement;
-# - product_cuts: the functions productCut n are a cut sequence (bounded_functionals.obt);
-# - cut_kernel_square: productCut n times k is square-integrable on E x F, if HasSquareRows C k;
-# - kernel_times_simple: so k u is integrable, for each bump u(x, y);
-# - equal_from_local_squares: two such functions k and l are equal almost everywhere, if the integral of (k - l) u is 0 for each simple u;
 # - zero_by_rows: a function with rows of integral 0 has the integral 0, if it is integrable.
 #
 # [WHY] The theorem of Tonelli (tonelli.obt) needs an integrable function of the integrals of the rows. Here only a bound b is known, and nothing is assumed about how the integral of row x depends on x.
-use "cut_densities.obt" ;
 use "product_tents.obt" ;
 use "tonelli.obt" ;
 use "../functional_analysis/functional_on_pairs.obt" ;
-
-Section (K : OrderedField) ;
-open normed_signs K ;
-Schema cut_square_share (s q z : Scalar) (s0 : 0 <= s) (s1 : s <= 1) (q0 : 0 <= q) (q1 : q <= 1) : ((s * q) * z) * ((s * q) * z) <= s * (z * z) :=
-  (calc ((s * q) * z) * ((s * q) * z) = (s * ((s * q) * q)) * (z * z) by algebra <= (s * 1) * (z * z) by fmul_le_right fsquare_nonneg (fmul_le s0 (calc (s * q) * q <= 1 * 1 by fmul_le_both (fmul_nonneg s0 q0) (calc s * q <= 1 * 1 by fmul_le_both s0 s1 q0 q1 = 1 by algebra) q0 q1 = 1 by algebra)) = s * (z * z) by algebra) ;
-Schema kept_by_two (a b u : Scalar) (h : a * u = u) (k : b * u = u) : (a * b) * u = u := (eq_trans (calc (a * b) * u = a * (b * u) by algebra) (eq_trans (eq_map (z. a * z) k) h)) ;
-Schema product_in_unit (a b : Scalar) (a0 : 0 <= a) (a1 : a <= 1) (b0 : 0 <= b) (b1 : b <= 1) : a * b <= 1 := (calc a * b <= 1 * 1 by fmul_le_both a0 a1 b0 b1 = 1 by algebra) ;
-End ;
-
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (cn : CountableChoice Nat) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L) (chi : (Pi (n : Nat) -> NumFun K X)) (cut : IsCutSequence K X L I chi) ;
-open normed_signs K ;
-Schema local_square_times_simple (k : NumFun K X) (s : (Forall (n : Nat) -> IsSquareIntegrable K X L I (fn (x : X) => chi n x * k x))) (u : NumFun K X) (lu : L u) : IsIntegrable K X L I (fn (x : X) => k x * u x) :=
-  (exists_elim (n. e. exists_elim (Q. q. exists_intro Q (integral_is_same em complete w q (fn (x : X) => eq_trans (calc (chi n x * k x) * u x = k x * (chi n x * u x) by algebra) (eq_map (z. k x * z) (e x)))))
-      (square_product_integrable em complete w cc un uc pr (s n) (simple_square_integrable em complete w pr lu)))
-    ((snd (snd cut)) u lu)) ;
-Schema equal_from_local_squares (k l : NumFun K X) (sk : (Forall (n : Nat) -> IsSquareIntegrable K X L I (fn (x : X) => chi n x * k x))) (sl : (Forall (n : Nat) -> IsSquareIntegrable K X L I (fn (x : X) => chi n x * l x)))
-    (z : (Forall (u : NumFun K X) (lu : L u) (Q : Scalar) (q : IntegralIs K X L I (fn (x : X) => (k x - l x) * u x) Q) -> Q = 0)) : HoldsAlmost K X L I (fn (x : X) => k x = l x) :=
-  (equal_from_tests em complete w cc un uc pr
-    (fn (u : NumFun K X) (lu : L u) (u0 : (Forall (x : X) -> 0 <= u x)) => exists_elim (P. p. exists_elim (Q. q. exists_intro Q (both (transport (t. IntegralIs K X L I (fn (x : X) => k x * u x) t) (group_sub_zero (z u lu (P - Q)
-        (integral_is_same em complete w (integral_is_difference em complete w p q) (fn (x : X) => (calc k x * u x - l x * u x = (k x - l x) * u x by algebra))))) p) q))
-      (local_square_times_simple em complete w cc cn un uc pr cut sl lu)) (local_square_times_simple em complete w cc cn un uc pr cut sk lu)) (fst (fst cut)) (fn (x : X) => some_cut_not_zero em complete w cc cn un uc pr cut x)
-    (fn (n : Nat) => square_integrable_same em complete w (square_integrable_difference em complete w cc un uc pr (sk n) (sl n)) (fn (x : X) => (calc chi n x * k x - chi n x * l x = chi n x * (k x - l x) by algebra)))) ;
-End ;
 
 Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
   (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (cn : CountableChoice Nat) (all : (Forall (A : (LargeType 0)) -> UniqueChoice A (rel (ring K)))) ;
@@ -75,52 +43,4 @@ Schema zero_by_rows (u : NumFun K Pt) (Q : Scalar) (q : IntegralIs K Pt BumpP Do
             (by_contradiction em (l. a (or_right l)))))
         (integral_of_zero_function em complete S)) (snd o))
     (finite_of_integral em complete S T (bump_slices T) (bumps_are_a_class (normedProduct K E F)) (all (Vec E)) q)) ;
-# ---- cuts ----
-let wideE n := (fn (x : Vec E) => plateau K E (count n) x) ;
-let wideF n := (fn (y : Vec F) => plateau K F (count n) y) ;
-# See the head of the file.
-# Example: E = F = the line, n = 1: at (0, 0) the value 1, and at (3, 0) the value 0.
-abbrevTerm productCut (n : Nat) : NumFun K Pt := (fn (p : Pt) => plateau K E (count n) (fst p) * plateau K F (count n) (snd p)) ;
-let cutP := (fn (n : Nat) (p : Pt) => (productCut em K complete E F I S J T cc ccF cp cn all n) p) ;
-Schema wideE_bump (n : Nat) : BumpE (wideE n) := ((fst (fst (plateaus_cut em complete I))) n) ;
-Schema wideF_bump (n : Nat) : BumpF (wideF n) := ((fst (fst (plateaus_cut em complete J))) n) ;
-Schema product_cut_nonneg (n : Nat) (p : Pt) : 0 <= cutP n p := (fmul_nonneg plateau_nonneg plateau_nonneg) ;
-Schema product_cut_unit (n : Nat) (p : Pt) : cutP n p <= 1 := (product_in_unit plateau_nonneg plateau_le_one plateau_nonneg plateau_le_one) ;
-Schema product_cut_bump (n : Nat) : BumpP (cutP n) := (times_bump (wideE_bump em complete S T cc ccF cp cn all n) (wideF_bump em complete S T cc ccF cp cn all n)) ;
-Schema product_cut_keeps (u : NumFun K Pt) (Q : Scalar) (v : VanishesFrom K (normedProduct K E F) u Q) (n : Nat) (l : Q <= count n) (p : Pt) : cutP n p * u p = u p :=
-  (kept_by_two
-    (or_elim (h. eq_trans (eq_map (z. z * u p) (plateau_one (fle_trans h l))) (calc 1 * u p = u p by algebra)) (h. eq_trans (eq_map (z. plateau K E (count n) (fst p) * z) (v p (first_below_pair (snd p) h))) (eq_trans (calc plateau K E (count n) (fst p) * 0 = 0 by algebra) (eq_sym (v p (first_below_pair (snd p) h))))) (fle_total (|fst p|_E) Q))
-    (or_elim (h. eq_trans (eq_map (z. z * u p) (plateau_one (fle_trans h l))) (calc 1 * u p = u p by algebra)) (h. eq_trans (eq_map (z. plateau K F (count n) (snd p) * z) (v p (second_below_pair (fst p) h))) (eq_trans (calc plateau K F (count n) (snd p) * 0 = 0 by algebra) (eq_sym (v p (second_below_pair (fst p) h))))) (fle_total (|snd p|_F) Q))) ;
-Schema product_cut_tends (p : Pt) : TendsTo K (fn (n : Nat) => cutP n p) 1 :=
-  (transport (z. TendsTo K (fn (n : Nat) => cutP n p) z) (calc 1 * 1 = 1 by algebra) (tends_product ((fst (snd (plateaus_cut em complete I))) (fst p)) ((fst (snd (plateaus_cut em complete J))) (snd p)))) ;
-Schema product_cuts : IsCutSequence K Pt BumpP Double cutP :=
-  (both (both (fn (n : Nat) => product_cut_bump) (fn (n : Nat) (p : Pt) => product_cut_nonneg)) (both (fn (p : Pt) => product_cut_tends)
-    (fn (u : NumFun K Pt) (bu : BumpP u) => exists_elim (N. o. exists_elim (Q. l. exists_elim (n. h. exists_intro (nadd n zero) (fn (p : Pt) => product_cut_keeps (snd (snd l)) (h zero))) (constant_sums_exceed em complete (fzero_lt_one K) Q)) o) bu))) ;
-# ---- kernels ----
-# See the head of the file.
-# Example: E = F = the line, k(x, y) = tent(x - y), C = 1. Counterexample: k = 1, for each C.
-abbrevFm HasSquareRows (C : Scalar) (k : NumFun K Pt) := (Both (IsMeasurable K Pt BumpP Double k) (HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => Both (IsSquareIntegrable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y))) (Exists (G : Scalar) * Both (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * k (xyPair (Vec E) (Vec F) x y)) G) (G <= C * C))))) ;
-Schema cut_row_bound (g : NumFun K (Vec F)) (sg : IsSquareIntegrable K (Vec F) BumpF J g) (G D : Scalar) (j : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => g y * g y) G) (l : G <= D) (s : Scalar) (s0 : 0 <= s) (s1 : s <= 1) (n : Nat) :
-    (Exists (t : Scalar) * Both (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => |((s * wideF n y) * g y) * ((s * wideF n y) * g y)|) t) (t <= D * s)) :=
-  (exists_elim (t. o. exists_intro t (both (integral_is_same em complete T o (fn (y : Vec F) => eq_sym (fabs_of_nonneg fsquare_nonneg)))
-      (fle_trans (integral_is_monotone em complete T o (integral_is_multiple em complete T s j) (fn (y : Vec F) => cut_square_share s0 s1 plateau_nonneg plateau_le_one)) (calc s * G <= s * D by fmul_le s0 l = D * s by algebra))))
-    (snd (square_integrable_smaller em complete T ccF cn (all Nat) (all (Vec F)) bump_products (fst (simple_multiple T s (wideF_bump em complete S T cc ccF cp cn all n))) (fn (y : Vec F) => fmul_nonneg s0 plateau_nonneg) (fn (y : Vec F) => product_in_unit s0 s1 plateau_nonneg plateau_le_one) sg))) ;
-Section (C : (rel (ring K))) (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (h : HasSquareRows em K complete E F I S J T cc ccF cp cn all C k) ;
-Schema cut_kernel_measurable (n : Nat) : IsMeasurable K Pt BumpP Double (fn (p : Pt) => cutP n p * k p) :=
-  (measurable_product em complete (bump_product S T) cp (all Nat) (all Pt) (bump_products (normedProduct K E F)) (integrable_is_measurable em complete (bump_product S T) (exists_intro (Double (cutP n)) (integral_is_simple em complete (bump_product S T) product_cut_bump))) (fst h)) ;
-Schema cut_kernel_rows (n : Nat) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Exists (t : Scalar) * Both (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => |((wideE n x * wideF n y) * k (xyPair (Vec E) (Vec F) x y)) * ((wideE n x * wideF n y) * k (xyPair (Vec E) (Vec F) x y))|) t) (t <= C * C * wideE n x))) :=
-  (null_subset (snd h) (fn (x : Vec E) (z : Not (Exists (t : Scalar) * Both (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => |((wideE n x * wideF n y) * k (xyPair (Vec E) (Vec F) x y)) * ((wideE n x * wideF n y) * k (xyPair (Vec E) (Vec F) x y))|) t) (t <= C * C * wideE n x)))
-      (r : Both (IsSquareIntegrable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y))) (Exists (G : Scalar) * Both (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * k (xyPair (Vec E) (Vec F) x y)) G) (G <= C * C))) =>
-        z (exists_elim (G. g. cut_row_bound em K complete E F I S J T cc ccF cp cn all (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)) (fst r) G (C * C) (fst g) (snd g) (wideE n x) plateau_nonneg plateau_le_one n) (snd r)))) ;
-let square_cut n := (fn (p : Pt) => (cutP n p * k p) * (cutP n p * k p)) ;
-Schema cut_kernel_bounds (n : Nat) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => HasRowBound em K complete E F I S J T cc ccF cp cn all (square_cut n) (fn (x : Vec E) => C * C * wideE n x) x) := (cut_kernel_rows h n) ;
-Schema cut_square_measurable (n : Nat) : IsMeasurable K Pt BumpP Double (square_cut n) :=
-  (measurable_product em complete (bump_product S T) cp (all Nat) (all Pt) bump_products (cut_kernel_measurable h n) (cut_kernel_measurable h n)) ;
-Schema cut_bound_total (n : Nat) : IntegralIs K (Vec E) BumpE I (fn (x : Vec E) => C * C * wideE n x) (C * C * I (wideE n)) := (integral_is_multiple em complete S (C * C) (integral_is_simple em complete S (wideE_bump em complete S T cc ccF cp cn all))) ;
-Schema cut_kernel_square_total (n : Nat) : IsIntegrable K Pt BumpP Double (square_cut n) :=
-  (integrable_by_rows (cut_square_measurable h) (cut_bound_total h n) (cut_kernel_bounds h n)) ;
-Schema cut_kernel_square (n : Nat) : IsSquareIntegrable K Pt BumpP Double (fn (p : Pt) => cutP n p * k p) := (both (cut_kernel_measurable h) (cut_kernel_square_total h)) ;
-Schema kernel_times_simple (u : NumFun K Pt) (bu : BumpP u) : IsIntegrable K Pt BumpP Double (fn (p : Pt) => k p * u p) :=
-  (local_square_times_simple em complete (bump_product S T) cp cn (all Nat) (all Pt) (bump_products (normedProduct K E F)) product_cuts (fn (n : Nat) => cut_kernel_square h n) bu) ;
-End ;
 End ;

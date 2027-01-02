@@ -21,45 +21,6 @@ open normed_signs K ;
 
 # ---- sums and multiples; fields of the form f(t) xi(t) ----
 
-Schema slope_value (E : NormedSpace K) (X : Path K E) (u : Scalar) (a b : Vec E) (h : HasSlopeAt K E X u a)
-    (e : a =_E b) : HasSlopeAt K E X u b := transport (z. HasSlopeAt K E X u z) e h ;
-Schema slope_plus (E : NormedSpace K) (hE : FiniteLike K E) (X Y : Path K E) (u : Scalar) (a b : Vec E)
-    (h : HasSlopeAt K E X u a) (h' : HasSlopeAt K E Y u b)
-    : HasSlopeAt K E (fn (t : Scalar) => X t +_E Y t) u (a +_E b) :=
-  (linear_slope K (normedProduct K E E) E (addMap K E)
-    (both
-      add_linear
-      ((((fst (snd (finite_like_product hE hE))) E) (addMap K E)) add_linear))
-    (pathPair K E X Y)
-    u
-    (vpair K E E a b)
-    (pair_slope h h')) ;
-Schema times_class (E : NormedSpace K) (hE : FiniteLike K E) (T : Sets Scalar) (o : IsNormOpen K (fieldNormed K) T)
-    : IsC K (normedProduct K (fieldNormed K) E) E (cylinder K (fieldNormed K) E T) one
-      (evaluated K (fieldNormed K) E E (fn (s : Scalar) => multiplyBy K E s)) :=
-  (evaluated_class (snd (snd (finite_like_field K))) (snd (snd hE)) o
-    (fn (s : Vec (fieldNormed K)) (i : T s) => fst (multiply_bounded_linear E s))
-    (fn (w : Vec E) =>
-      (smooth_linear T (line_bounded_linear w)) one)) ;
-Schema slope_stretched (E : NormedSpace K) (hE : FiniteLike K E) (f : Path K (fieldNormed K)) (X : Path K E)
-    (u m : Scalar) (y : Vec E) (h : HasSlopeAt K (fieldNormed K) f u m) (h' : HasSlopeAt K E X u y)
-    : HasSlopeAt K E (fn (t : Scalar) => f t \Scaling_E X t) u (m \Scaling_E X u +_E f u \Scaling_E y) :=
-  (product_slope K (fieldNormed K) E E
-    (cylinder K (fieldNormed K) E (fn (s : Scalar) => s = s))
-    (fn (s : Scalar) => multiplyBy K E s)
-    (times_class hE
-      (((norm_whole (fieldNormed K)) (fn (s : Scalar) => s = s)) (fn (x : Vec (fieldNormed K)) => refl)))
-    f
-    X
-    u
-    m
-    y
-    (m \Scaling_E X u)
-    h
-    h'
-    (linear_slope (line_bounded_linear (X u)) h)
-    (fst (multiply_bounded_linear E (f u)))
-    refl) ;
 Schema solution_sum (E : NormedSpace K) (hE : FiniteLike K E) (A B : TimeMaps K E) (s r : Scalar)
     (a : (Forall (u : Scalar) (i : s <= u) (j : u <= r) -> IsLinear K E E (A u)))
     (b : (Forall (u : Scalar) (i : s <= u) (j : u <= r) -> IsLinear K E E (B u))) (J P J' P' : Path K E)
@@ -186,33 +147,12 @@ Schema covariant_metric_slope (E : NormedSpace K) (hE : FiniteLike K E) (W : Set
         i
         (c' u)
         hc))) ;
-Schema own_negative (x : Scalar) (e : x = -x) : x = 0 :=
-  ((((field_halving K) x) 0)
-    (calc x + x
-      = x + (-x)  by e
-      = 0 + 0  by algebra)) ;
 
 End ;
 
 Section (em : ExcludedMiddle) (K : OrderedField) ;
 open normed_signs K ;
 
-Schema standing_number (complete : SupremumLaw K) (F : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b)
-    (h : HasSlope K (fieldNormed K) F (fn (u : Scalar) => 0) a b) : F b = F a :=
-  (zero_velocity_constant em complete ab
-    (fst (above_twice_pos (fle_refl 0)))
-    (velocity_from_slope em complete h fle_refl
-      (fn (s t : Scalar) (i : a <= s) (j : s <= t) (k : t <= b) =>
-        (fle_eq
-          (eq_sym
-            (calc norm (fieldNormed K) (nsub K (fieldNormed K) ((fn (u : Scalar) => 0) t) ((fn (u : Scalar) => 0) s))
-              = |0|
-                  by (eq_map (z. |z|)
-                    (calc 0 + (-0) = 0 by algebra))
-              = 0    by fabs_zero))
-          (eq_sym
-            (calc 0 * (t + (-s)) = 0 by algebra))
-          fle_refl)))) ;
 Schema standing_between (complete : SupremumLaw K) (F : Path K (fieldNormed K)) (a b : Scalar)
     (h : HasSlope K (fieldNormed K) F (fn (u : Scalar) => 0) a b) (t0 : Scalar) (l : a <= t0) (l' : t0 <= b)
     (u : Scalar) (i : a <= u) (j : u <= b) : F u = F t0 :=
@@ -230,21 +170,6 @@ End ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
-
-Schema own_slope (u : Scalar) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => t) u 1 :=
-  (derivative_equal_map
-    (fn (t : Vec (fieldNormed K)) => eq_sym (ring_one_right Ring t))
-    (map_derivative_linear
-      (identity_linear (fieldNormed K))
-      u)) ;
-Schema line_slope (p q u : Scalar) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => p + t * q) u q :=
-  (slope_value
-    (slope_plus finite_like_field
-      (constant_slope K (fieldNormed K) p u)
-      (linear_slope
-        (line_bounded_linear K (fieldNormed K) q)
-        (own_slope u)))
-    (calc 0 + 1 * q = q by algebra)) ;
 
 # ---- the statements of section 3.4 ----
 

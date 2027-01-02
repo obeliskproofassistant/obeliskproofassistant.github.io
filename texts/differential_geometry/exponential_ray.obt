@@ -6,7 +6,7 @@
 # k = m/t with 0 < m < 1. At t = 0 the equation follows because both sides are continuous (zero_by_limit).
 use "exponential_map.obt";
 use "conjugate_points.obt";
-use "coordinate_factors.obt";
+use "../analysis/coordinate_factors.obt";
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -16,8 +16,7 @@ open normed_signs K ;
 Schema run_is_curve (H : NormedSpace K) (S : Sets (Vec H)) (F : Fun K H H) (x q : Vec H) (Z : Path K H)
     (C N : Scalar) (r : IsRun K H S F 0 1 x q Z C N) : IsIntegralCurve K H S F Z 0 1 :=
   (fn (u : Scalar) (i : 0 < u) (j : u < 1) =>
-    (both (S (Z u))
-      (IsDerivative K (fieldNormed K) H Z u (multiples K H (F (Z u))))
+    (both
       ((((snd r) u) (fst i)) (fst j))
       (velocity_derivative K H Z (alongPath K H F Z) 0 1 C (fst (snd (snd (fst r)))) N
         (snd (fst (snd (fst r))))
@@ -30,13 +29,13 @@ Schema run_is_geodesic (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normed
     (q : PairOf K E E) (Z : Path K (normedProduct K E E)) (C N : Scalar)
     (r : IsRun K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 (vpair K E E x y') q Z C N)
     : IsGeodesic K E W A (firstTrack K E Z) (secondTrack K E Z) 0 1 :=
-  (curve_is_geodesic K E W A Z 0 1
-    (run_is_curve K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (vpair K E E x y') q Z C N r)) ;
+  (curve_is_geodesic
+    (run_is_curve r)) ;
 Schema rescaled_inside (E : NormedSpace K) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
     (s : IsSpray K E W A) (X V : Path K E) (g : IsGeodesic K E W A X V 0 1) (n u : Scalar)
     (m : (interval K 0 1) (n * u))
     : Both (HasSlopeAt K E (rescaled K E X n) u ((rescaledVelocity K E V n) u)) (HasSlopeAt K E (rescaledVelocity K E V n) u (A (vpair K E E ((rescaled K E X n) u) ((rescaledVelocity K E V n) u)))) :=
-  (rescaled_at K E W A s X V n u (X (n * u)) (fst (((g (n * u)) (fst m)) (snd m))) (V (n * u))
+  (rescaled_at s (fst (((g (n * u)) (fst m)) (snd m)))
     (fst (snd (((g (n * u)) (fst m)) (snd m))))
     (snd (snd (((g (n * u)) (fst m)) (snd m))))) ;
 
@@ -51,16 +50,15 @@ abbrevTerm rayPath (E : NormedSpace K) (e : Fun K E E) (y : Vec E) : Path K E :=
 # Example: n = 1/2: the times between 0 and 2.
 abbrevTerm factorTimes (n : Scalar) : Sets Scalar := (fn (r : Scalar) => (interval K 0 1) (n * r)) ;
 Schema factor_times_open (n : Scalar) : IsNormOpen K (fieldNormed K) (factorTimes K n) :=
-  (preimage_is_open K (fieldNormed K) (fieldNormed K) (multiplyBy K (fieldNormed K) n)
-    (linear_continuous K (fieldNormed K) (fieldNormed K) (multiplyBy K (fieldNormed K) n)
-      (fst (multiply_bounded_linear K (fieldNormed K) n))
-      (snd (multiply_bounded_linear K (fieldNormed K) n)))
-    (interval K 0 1)
-    (interval_is_open K 0 1)) ;
+  (preimage_is_open
+    (linear_continuous
+      (fst (multiply_bounded_linear (fieldNormed K) n))
+      (snd (multiply_bounded_linear (fieldNormed K) n)))
+    (interval_is_open 0 1)) ;
 Schema ray_factor (E : NormedSpace K) (y y' : Vec E) (n : Scalar) (ey : y =_E n \Scaling_E y') (r : Scalar)
     : n * r \Scaling_E y' =_E r \Scaling_E y :=
   calc n * r \Scaling_E y'
-    =_E r \Scaling_E (n \Scaling_E y')  by multiple_moved K E n r y'
+    =_E r \Scaling_E (n \Scaling_E y')  by multiple_moved
     =_E r \Scaling_E y                  by sym ey ;
 
 End ;
@@ -72,60 +70,39 @@ Schema ray_is_run (u : Scalar) (m : (factorTimes K n) u)
     : (rescaled K E (firstTrack K E Z) n) u =_E (rayPath K E e y) u :=
   calc (rescaled K E (firstTrack K E Z) n) u
     =_E e (n * u \Scaling_E y')
-        by sym exponential_on_ray em K E complete W A tame s x y' q Z C N r e i (n * u) (fst (fst m)) (fst (snd m))
+        by sym exponential_on_ray em complete tame s r i (fst (fst m)) (fst (snd m))
     =_E (rayPath K E e y) u
-        by eq_map (Vec E) (Vec E) (z. e z) (n * u \Scaling_E y') (u \Scaling_E y) (ray_factor K E y y' n ey u) ;
+        by eq_map (z. e z) (ray_factor ey u) ;
 Schema ray_slopes (u : Scalar) (m : (factorTimes K n) u)
     : Both (HasSlopeAt K E (rayPath K E e y) u ((rescaledVelocity K E (secondTrack K E Z) n) u)) (HasSlopeAt K E (rescaledVelocity K E (secondTrack K E Z) n) u (A (vpair K E E ((rayPath K E e y) u) ((rescaledVelocity K E (secondTrack K E Z) n) u)))) :=
-  ((fn (f : Both (HasSlopeAt K E (rescaled K E (firstTrack K E Z) n) u ((rescaledVelocity K E (secondTrack K E Z) n) u)) (HasSlopeAt K E (rescaledVelocity K E (secondTrack K E Z) n) u (A (vpair K E E ((rescaled K E (firstTrack K E Z) n) u) ((rescaledVelocity K E (secondTrack K E Z) n) u))))) => both (HasSlopeAt K E (rayPath K E e y) u ((rescaledVelocity K E (secondTrack K E Z) n) u)) (HasSlopeAt K E (rescaledVelocity K E (secondTrack K E Z) n) u (A (vpair K E E ((rayPath K E e y) u) ((rescaledVelocity K E (secondTrack K E Z) n) u)))) (derivative_same K (fieldNormed K) E (factorTimes K n) (factor_times_open K n) (rescaled K E (firstTrack K E Z) n) (rayPath K E e y) (fn (t : Vec (fieldNormed K)) (l : (factorTimes K n) t) => ray_is_run em K E complete W A tame s x y' q Z C N r e i y n ey t l) u m (multiples K E ((rescaledVelocity K E (secondTrack K E Z) n) u)) (fst f)) (transport (Vec E) (z. HasSlopeAt K E (rescaledVelocity K E (secondTrack K E Z) n) u (A (vpair K E E z ((rescaledVelocity K E (secondTrack K E Z) n) u)))) ((rescaled K E (firstTrack K E Z) n) u) ((rayPath K E e y) u) (ray_is_run em K E complete W A tame s x y' q Z C N r e i y n ey u m) (snd f)))
-    (rescaled_inside K E W A s (firstTrack K E Z) (secondTrack K E Z)
-      (run_is_geodesic K E W A x y' q Z C N r)
-      n
-      u
+  ((fn (f : Both (HasSlopeAt K E (rescaled K E (firstTrack K E Z) n) u ((rescaledVelocity K E (secondTrack K E Z) n) u)) (HasSlopeAt K E (rescaledVelocity K E (secondTrack K E Z) n) u (A (vpair K E E ((rescaled K E (firstTrack K E Z) n) u) ((rescaledVelocity K E (secondTrack K E Z) n) u))))) => both (derivative_same factor_times_open (fn (t : Vec (fieldNormed K)) (l : (factorTimes K n) t) => ray_is_run em complete tame s r i ey l) m (fst f)) (transport (z. HasSlopeAt K E (rescaledVelocity K E (secondTrack K E Z) n) u (A (vpair K E E z ((rescaledVelocity K E (secondTrack K E Z) n) u)))) (ray_is_run em complete tame s r i ey m) (snd f)))
+    (rescaled_inside s
+      (run_is_geodesic r)
       m)) ;
 # X' = D and D' = a on the ray give a = A(X, D)
 Schema ray_in_set (u : Scalar) (m : (factorTimes K n) u) : (ExpSet K E W A x) (u \Scaling_E y) :=
-  (transport (Vec E) (z. (ExpSet K E W A x) z) (n * u \Scaling_E y') (u \Scaling_E y)
-    (ray_factor K E y y' n ey u)
-    (exp_set_star K E W A s x y'
-      (exists_intro (q. Lands K E W A x y' q) q
+  (transport (z. (ExpSet K E W A x) z)
+    (ray_factor ey u)
+    (exp_set_star s
+      (exists_intro q
         (exists_intro
-          (V. (Exists (C N : Scalar) *
-              (IsRun K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 (vpair K E E x y') q
-                V
-                C
-                N)))
           Z
           (exists_intro
-            (C. (Exists (N : Scalar) *
-                (IsRun K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 (vpair K E E x y')
-                  q
-                  Z
-                  C
-                  N)))
             C
             (exists_intro
-              (N. (IsRun K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 (vpair K E E x y')
-                  q
-                  Z
-                  C
-                  N))
               N
               r))))
-      (n * u)
       (fst (fst m))
       (fst (snd m)))) ;
 Schema ray_second_run (D : Path K E)
     (hD : (Forall (r : Scalar) (m : (ExpSet K E W A x) (r \Scaling_E y)) -> HasSlopeAt K E (rayPath K E e y) r (D r)))
     (u : Scalar) (a : Vec E) (ha : HasSlopeAt K E D u a) (m : (factorTimes K n) u)
     : a =_E A (vpair K E E ((rayPath K E e y) u) (D u)) :=
-  ((fn (same : SameOn K (fieldNormed K) E (factorTimes K n) (rescaledVelocity K E (secondTrack K E Z) n) D) => (calc a =_E A (vpair K E E ((rayPath K E e y) u) ((rescaledVelocity K E (secondTrack K E Z) n) u)) by slope_unique K E D u a (A (vpair K E E ((rayPath K E e y) u) ((rescaledVelocity K E (secondTrack K E Z) n) u))) ha (derivative_same K (fieldNormed K) E (factorTimes K n) (factor_times_open K n) (rescaledVelocity K E (secondTrack K E Z) n) D same u m (multiples K E (A (vpair K E E ((rayPath K E e y) u) ((rescaledVelocity K E (secondTrack K E Z) n) u)))) (snd (ray_slopes em K E complete W A tame s x y' q Z C N r e i y n ey u m))) =_E A (vpair K E E ((rayPath K E e y) u) (D u)) by eq_map (Vec E) (Vec E) (z. A (vpair K E E ((rayPath K E e y) u) z)) ((rescaledVelocity K E (secondTrack K E Z) n) u) (D u) ((same u) m) at A (vpair K E E ((rayPath K E e y) u) ((rescaledVelocity K E (secondTrack K E Z) n) u))))
+  ((fn (same : SameOn K (fieldNormed K) E (factorTimes K n) (rescaledVelocity K E (secondTrack K E Z) n) D) => (calc a =_E A (vpair K E E ((rayPath K E e y) u) ((rescaledVelocity K E (secondTrack K E Z) n) u)) by slope_unique ha (derivative_same factor_times_open same m (snd (ray_slopes em complete tame s r i ey m))) =_E A (vpair K E E ((rayPath K E e y) u) (D u)) by eq_map (z. A (vpair K E E ((rayPath K E e y) u) z)) ((same u) m) at A (vpair K E E ((rayPath K E e y) u) ((rescaledVelocity K E (secondTrack K E Z) n) u))))
     (fn (t : Vec (fieldNormed K)) (l : (factorTimes K n) t) =>
-      (slope_unique K E (rayPath K E e y) t
-        ((rescaledVelocity K E (secondTrack K E Z) n) t)
-        (D t)
-        (fst (ray_slopes em K E complete W A tame s x y' q Z C N r e i y n ey t l))
-        ((hD t) (ray_in_set em K E complete W A tame s x y' q Z C N r e i y n ey t l))))) ;
+      (slope_unique
+        (fst (ray_slopes em complete tame s r i ey l))
+        ((hD t) (ray_in_set em complete tame s r i ey l))))) ;
 
 End ;
 
@@ -139,52 +116,49 @@ Schema ray_beyond (E : NormedSpace K) (S : Sets (Vec E)) (O : IsNormOpen K E S) 
   (exists_elim
     (e. l. (exists_elim
         (c. g. (exists_intro
-            (c. Both (0 < c) (S ((1 + c) \Scaling_E y)))
             c
-            (both (0 < c) (S ((1 + c) \Scaling_E y)) (fst (fst g))
+            (both (fst (fst g))
               (((snd l) ((1 + c) \Scaling_E y))
-                (transport Scalar (z. z < e) (c * |y|_E) (|(1 + c) \Scaling_E y -_E y|_E)
+                (transport (z. z < e)
                   (calc c * |y|_E
-                    = |c \Scaling_E y -_E 0_E|_E      by sym ray_length K E y c (fst (fst g))
+                    = |c \Scaling_E y -_E 0_E|_E      by sym ray_length (fst (fst g))
                     = |(1 + c) \Scaling_E y -_E y|_E
-                        by (norm_eq K E (c \Scaling_E y -_E 0_E) ((1 + c) \Scaling_E y -_E y)
+                        by (norm_eq
                           (calc c \Scaling_E y -_E 0_E
                             =_E y +_E c \Scaling_E y -_E y  by algebra
                             =_E (1 + c) \Scaling_E y -_E y
                                 by (calc y +_E c \Scaling_E y
-                                  =_E 1 \Scaling_E y +_E c \Scaling_E y  by sym one_scaled K E y
-                                  =_E (1 + c) \Scaling_E y               by sym add_scaled K E 1 c y)))
+                                  =_E 1 \Scaling_E y +_E c \Scaling_E y  by sym one_scaled
+                                  =_E (1 + c) \Scaling_E y               by sym add_scaled)))
                         at |c \Scaling_E y -_E 0_E|_E)
                   (snd (snd g)))))))
-        (ray_step K E y 0 (fle_refl K 0) 1 (fzero_lt_one K) e (fst l))))
+        (ray_step y (fle_refl 0) (fzero_lt_one K) (fst l))))
     ((O y) m)) ;
 Schema factor_undone (E : NormedSpace K) (n d u' u : Scalar) (e : n * d = 1) (e' : u' * u = 1) (y : Vec E)
     : y =_E n * u' \Scaling_E (d \Scaling_E (u \Scaling_E y)) :=
-  (eq_sym (Vec E)
-    (n * u' \Scaling_E (d \Scaling_E (u \Scaling_E y)))
-    y
+  (eq_sym
     (calc n * u' \Scaling_E (d \Scaling_E (u \Scaling_E y))
       =_E n * u' * (d * u) \Scaling_E y
           by (calc n * u' \Scaling_E (d \Scaling_E (u \Scaling_E y))
-            =_E n * u' \Scaling_E (d * u \Scaling_E y)  by sym mul_scaled K E d u y
-            =_E n * u' * (d * u) \Scaling_E y           by sym mul_scaled K E (n * u') (d * u) y)
+            =_E n * u' \Scaling_E (d * u \Scaling_E y)  by sym mul_scaled
+            =_E n * u' * (d * u) \Scaling_E y           by sym mul_scaled)
       =_E 1 \Scaling_E y
           by (calc n * u' * (d * u)
             = n * d * (u' * u)  by algebra
-            = 1 * 1             by eq_map2 Scalar Scalar Scalar (p. q. p * q) (n * d) 1 (u' * u) 1 e e'
-            = 1                 by rone_left Ring 1) in Scalar
-      =_E y                              by one_scaled K E y)) ;
+            = 1 * 1             by eq_map2 (p. q. p * q) e e'
+            = 1                 by rone_left) in Scalar
+      =_E y                              by one_scaled)) ;
 Schema part_below_one (n c : Scalar) (n0 : 0 < n) (c0 : 0 < c) (e : n * (1 + c) = 1) : n < 1 :=
-  (fle_lt_trans K n (0 + n) 1
-    (fle_eq K (0 + n) n (0 + n) (0 + n) (gzero_left Group n) (refl (0 + n)) (fle_refl K (0 + n)))
-    (flt_le_trans K (0 + n) (n * c + n) 1
-      (flt_add K 0 (n * c) n (fmul_pos K n c n0 c0))
+  (fle_lt_trans
+    (fle_eq gzero_left refl (fle_refl (0 + n)))
+    (flt_le_trans
+      (flt_add n (fmul_pos n0 c0))
       (fle_eq K 1 (n * c + n) 1 1
         (calc 1
           = n * (1 + c)  by sym e
           = n * c + n  by algebra)
-        (refl 1)
-        (fle_refl K 1)))) ;
+        refl
+        fle_refl))) ;
 
 End ;
 
@@ -200,37 +174,37 @@ Schema ray_second_away (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets 
     (u : Scalar) (a : Vec E) (ha : HasSlopeAt K E D u a) (m : (ExpSet K E W A x) (u \Scaling_E y)) (n : u ≠ 0)
     : a =_E A (vpair K E E ((rayPath K E e y) u) (D u)) :=
   (exists_elim
-    (c. g. ((fn (p : 0 < 1 + c) => (fn (one : inv (1 + c) * (1 + c) = 1) => (fn (f : inv (1 + c) = inv (1 + c) * inv u * u) => exists_elim (q. l. exists_elim (Z. l1. exists_elim (C. l2. exists_elim (N. r. ray_second_run em K E complete W A tame s x ((1 + c) \Scaling_E (u \Scaling_E y)) q Z C N r e i y (inv (1 + c) * inv u) (factor_undone K E (inv (1 + c)) (1 + c) (inv u) u one (finv_left K u n) y) D hD u a ha (transport Scalar (z. (interval K 0 1) z) (inv (1 + c)) (inv (1 + c) * inv u * u) f (both (0 < inv (1 + c)) (inv (1 + c) < 1) (finv_pos K (1 + c) p) (part_below_one K (inv (1 + c)) c (finv_pos K (1 + c) p) (fst g) one)))) l2) l1) l) (snd g)) (eq_sym Scalar (inv (1 + c) * inv u * u) (inv (1 + c)) (calc inv (1 + c) * inv u * u = inv (1 + c) * (inv u * u) by rmul_assoc Ring (inv (1 + c)) (inv u) u = inv (1 + c) * 1 by eq_map (el Group) (el Group) (z. inv (1 + c) * z) (inv u * u) 1 (finv_left K u n) at inv (1 + c) * (inv u * u) = inv (1 + c) by ring_one_right Ring (inv (1 + c))))) (finv_left K (1 + c) (fpos_ne_zero K (1 + c) p)))
-        (fle_lt_trans K 0 (0 + c) (1 + c)
-          (fle_eq K 0 0 c (0 + c) (refl 0) (eq_sym Scalar (0 + c) c (gzero_left Group c)) (fst (fst g)))
-          (flt_add K 0 1 c (fzero_lt_one K)))))
-    (ray_beyond K E (ExpSet K E W A x) O (u \Scaling_E y) m)) ;
+    (c. g. ((fn (p : 0 < 1 + c) => (fn (one : inv (1 + c) * (1 + c) = 1) => (fn (f : inv (1 + c) = inv (1 + c) * inv u * u) => exists_elim (q. l. exists_elim (Z. l1. exists_elim (C. l2. exists_elim (N. r. ray_second_run em complete tame s r i (factor_undone one (finv_left n) y) hD ha (transport (z. (interval K 0 1) z) f (both (finv_pos p) (part_below_one (finv_pos p) (fst g) one)))) l2) l1) l) (snd g)) (eq_sym (calc inv (1 + c) * inv u * u = inv (1 + c) * (inv u * u) by rmul_assoc = inv (1 + c) * 1 by eq_map (z. inv (1 + c) * z) (finv_left n) at inv (1 + c) * (inv u * u) = inv (1 + c) by ring_one_right))) (finv_left (fpos_ne_zero p)))
+        (fle_lt_trans
+          (fle_eq refl (eq_sym gzero_left) (fst (fst g)))
+          (flt_add c (fzero_lt_one K)))))
+    (ray_beyond O m)) ;
 
 # ---- the time 0: both sides are continuous ----
 
 Schema zero_by_limit (E : NormedSpace K) (F : Path K E) (co : NormContinuousAt K (fieldNormed K) E F 0)
     (T : Sets Scalar) (O : IsNormOpen K (fieldNormed K) T) (t0 : T 0)
     (z : (Forall (r : Scalar) (m : T r) (n : r ≠ 0) -> F r =_E 0_E)) : F 0 =_E 0_E :=
-  (or_elim (|F 0|_E = 0) (|F 0|_E ≠ 0) (F 0 =_E 0_E) (h. norm_definite K E (F 0) h)
-    (h. (false_elim (F 0 =_E 0_E)
+  (or_elim (h. norm_definite h)
+    (h. (false_elim
         (exists_elim
           (e. l. (exists_elim
               (d. l'. (exists_elim
-                  (m. g. ((fn (w : (interval K 0 m) (0 + half * (m - 0))) => (fn (b : norm (fieldNormed K) (nsub K (fieldNormed K) (0 + half * (m - 0)) 0) = 0 + half * (m - 0)) => (snd (((snd l') (0 + half * (m - 0))) (transport Scalar (z. z < d) (0 + half * (m - 0)) (norm (fieldNormed K) (nsub K (fieldNormed K) (0 + half * (m - 0)) 0)) (eq_sym Scalar (norm (fieldNormed K) (nsub K (fieldNormed K) (0 + half * (m - 0)) 0)) (0 + half * (m - 0)) b) (flt_le_trans K (0 + half * (m - 0)) m d (snd w) (snd (snd g)))))) (calc |F (0 + half * (m - 0)) -_E F 0|_E = | -_E F 0|_E by norm_eq K E (F (0 + half * (m - 0)) -_E F 0) (-_E F 0) (calc F (0 + half * (m - 0)) -_E F 0 =_E 0_E -_E F 0 by ((z (0 + half * (m - 0))) (((snd l) (0 + half * (m - 0))) (transport Scalar (z. z < e) (0 + half * (m - 0)) (norm (fieldNormed K) (nsub K (fieldNormed K) (0 + half * (m - 0)) 0)) (eq_sym Scalar (norm (fieldNormed K) (nsub K (fieldNormed K) (0 + half * (m - 0)) 0)) (0 + half * (m - 0)) b) (flt_le_trans K (0 + half * (m - 0)) m e (snd w) (fst (snd g)))))) (fn (q : 0 + half * (m - 0) = 0) => (snd (fst w)) (eq_sym Scalar (0 + half * (m - 0)) 0 q)) =_E -_E F 0 by gzero_left (vecs E) (-_E F 0)) at |F (0 + half * (m - 0)) -_E F 0|_E = |F 0|_E by norm_neg K E (F 0) at | -_E F 0|_E)) (calc norm (fieldNormed K) (nsub K (fieldNormed K) (0 + half * (m - 0)) 0) = |0 + half * (m - 0)| by eq_map Scalar Scalar (z. |z|) (nsub K (fieldNormed K) (0 + half * (m - 0)) 0) (0 + half * (m - 0)) (calc 0 + half * (m + (-0)) + (-0) = 0 + half * (m + (-0))  by algebra) = 0 + half * (m - 0) by fabs_of_nonneg K (0 + half * (m - 0)) (fst (fst w))))
-                      (middle_inside K 0 m (fst g))))
-                  (smaller_above K e d 0 (fst l) (fst l'))))
+                  (m. g. ((fn (w : (interval K 0 m) (0 + half * (m - 0))) => (fn (b : norm (fieldNormed K) (nsub K (fieldNormed K) (0 + half * (m - 0)) 0) = 0 + half * (m - 0)) => (snd (((snd l') (0 + half * (m - 0))) (transport (z. z < d) (eq_sym b) (flt_le_trans (snd w) (snd (snd g)))))) (calc |F (0 + half * (m - 0)) -_E F 0|_E = | -_E F 0|_E by norm_eq (calc F (0 + half * (m - 0)) -_E F 0 =_E 0_E -_E F 0 by ((z (0 + half * (m - 0))) (((snd l) (0 + half * (m - 0))) (transport (z. z < e) (eq_sym b) (flt_le_trans (snd w) (fst (snd g)))))) (fn (q : 0 + half * (m - 0) = 0) => (snd (fst w)) (eq_sym q)) =_E -_E F 0 by gzero_left) at |F (0 + half * (m - 0)) -_E F 0|_E = |F 0|_E by norm_neg at | -_E F 0|_E)) (calc norm (fieldNormed K) (nsub K (fieldNormed K) (0 + half * (m - 0)) 0) = |0 + half * (m - 0)| by eq_map (z. |z|) (calc 0 + half * (m + (-0)) + (-0) = 0 + half * (m + (-0))  by algebra) = 0 + half * (m - 0) by fabs_of_nonneg (fst (fst w))))
+                      (middle_inside (fst g))))
+                  (smaller_above (fst l) (fst l'))))
               ((co (|F 0|_E))
-                (both (0 <= |F 0|_E) (0 ≠ |F 0|_E) (norm_nonneg K E (F 0))
-                  (fn (q : 0 = |F 0|_E) => h (eq_sym Scalar 0 (|F 0|_E) q))))))
+                (both norm_nonneg
+                  (fn (q : 0 = |F 0|_E) => h (eq_sym q))))))
           ((O 0) t0))))
     (em (|F 0|_E = 0))) ;
 Schema equal_by_limit (E : NormedSpace K) (F H : Path K E) (T : Sets Scalar) (O : IsNormOpen K (fieldNormed K) T)
     (co : (Forall (m : T 0) -> NormContinuousAt K (fieldNormed K) E (fn (r : Scalar) => F r -_E H r) 0))
     (away : (Forall (r : Scalar) (m : T r) (n : r ≠ 0) -> F r =_E H r)) (u : Scalar) (m : T u) : F u =_E H u :=
-  (or_elim (u = 0) (u ≠ 0) (F u =_E H u)
-    (z. (transport Scalar (t. F t =_E H t) 0 u (eq_sym Scalar u 0 z)
-        ((fn (m0 : T 0) => group_sub_zero (vecs E) (F 0) (H 0) (zero_by_limit em K E (fn (r : Scalar) => F r -_E H r) (co m0) T O m0 (fn (r : Scalar) (l : T r) (n : r ≠ 0) => (calc (fn (r : Scalar) => F r -_E H r) r =_E H r -_E H r by eq_map (Vec E) (Vec E) (z. z -_E H r) (F r) (H r) (((away r) l) n) =_E 0_E by group_neg_right (vecs E) (H r)))))
-          (transport Scalar (t. T t) u 0 z m))))
+  (or_elim
+    (z. (transport (t. F t =_E H t) (eq_sym z)
+        ((fn (m0 : T 0) => group_sub_zero (zero_by_limit em (co m0) O m0 (fn (r : Scalar) (l : T r) (n : r ≠ 0) => (calc (fn (r : Scalar) => F r -_E H r) r =_E H r -_E H r by eq_map (z. z -_E H r) (((away r) l) n) =_E 0_E by group_neg_right))))
+          (transport (t. T t) z m))))
     (n. ((away u) m) n)
     (em (u = 0))) ;
 Schema ray_second_off (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E))
@@ -244,7 +218,7 @@ Schema ray_second_off (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (
     (m : (ExpSet K E W A x) (r \Scaling_E y)) (n : r ≠ 0) : D2 r =_E H r :=
   calc D2 r
     =_E A (vpair K E E ((rayPath K E e y) r) (D r))
-        by ray_second_away em K E complete W A tame s x e i y O D hD r (D2 r) ((hD2 r) m) m n
+        by ray_second_away em complete tame s i O hD ((hD2 r) m) m n
     =_E H r                                          by hA r ;
 Schema ray_second (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E))
     (A : Fun K (normedProduct K E E) E)
@@ -256,13 +230,11 @@ Schema ray_second (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec 
     (hA : (Forall (r : Scalar) -> A (vpair K E E ((rayPath K E e y) r) (D r)) =_E H r))
     (co : (Forall (m : (ExpSet K E W A x) (0 \Scaling_E y)) -> NormContinuousAt K (fieldNormed K) E (fn (r : Scalar) => D2 r -_E H r) 0))
     (u : Scalar) (m : (ExpSet K E W A x) (u \Scaling_E y)) : D2 u =_E H u :=
-  (equal_by_limit em K E D2 H
-    (fn (r : Scalar) => (ExpSet K E W A x) (r \Scaling_E y))
+  (equal_by_limit em
     O'
     co
     (fn (r : Scalar) (m : (fn (r : Scalar) => (ExpSet K E W A x) (r \Scaling_E y)) r) (n : r ≠ 0) =>
-      ray_second_off em K E complete W A tame s x e i y O D D2 H hD hD2 hA r m n)
-    u
+      ray_second_off em complete tame s i O hD hD2 hA m n)
     m) ;
 
 End ;

@@ -16,7 +16,7 @@
 # Premises: excluded middle and the supremum law; energies_exist also takes unique choice, for the integrals.
 use "submanifold_curvature.obt";
 use "curve_length.obt";
-use "parameter_integral.obt";
+use "../analysis/parameter_integral.obt";
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -40,7 +40,7 @@ Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (H
 open normed_signs K ;
 
 Schema direction_product_smooth (v w : Vec H) : IsSmooth K H (fieldNormed K) Q (directionProduct K H E C D g v w) :=
-  (product_along_smooth K H E hH hE Q W C D DD pa g (fst lc) (along K H H E D v) (along K H H E D w)
+  (product_along_smooth hH hE pa (fst lc)
     ((snd (fst (snd (snd (snd pa))))) v)
     ((snd (fst (snd (snd (snd pa))))) w)) ;
 Schema direction_product_slope (v w : Vec H) (Z : Path K H) (r : Scalar) (i : Q (Z r)) (u : Vec H)
@@ -55,20 +55,14 @@ Schema direction_product_slope (v w : Vec H) (Z : Path K H) (r : Scalar) (i : Q 
     ((D (Z r)) u)
     (((DD (Z r)) u) v)
     (((DD (Z r)) u) w)
-    (slope_of_field K E H Q C D (fst (fst (snd (snd (snd pa))))) Z r i u hz)
-    (slope_of_field K E H Q (along K H H E D v) (inDirection K H E DD v)
+    (slope_of_field (fst (fst (snd (snd (snd pa))))) i hz)
+    (slope_of_field
       ((fst (snd (snd (snd (snd pa))))) v)
-      Z
-      r
       i
-      u
       hz)
-    (slope_of_field K E H Q (along K H H E D w) (inDirection K H E DD w)
+    (slope_of_field
       ((fst (snd (snd (snd (snd pa))))) w)
-      Z
-      r
       i
-      u
       hz)) ;
 
 End ;
@@ -77,7 +71,7 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema same_doubled (x y q : Scalar) (e : x = y) (e' : y = x) (d : x = q) : x + y = q + q :=
-  (eq_map2 Scalar Scalar Scalar (a. b. a + b) x q y q d
+  (eq_map2 (a. b. a + b) d
     (calc y
       = x  by e'
       = q  by d)) ;
@@ -97,27 +91,16 @@ Schema speed_square_slope (dt : Vec H) (Z : Path K H) (r : Scalar) (i : Q (Z r))
     : HasSlopeAt K (fieldNormed K) (fn (y : Scalar) => ((g (C (Z y))) ((D (Z y)) dt)) ((D (Z y)) dt)) r
       (((g (C (Z r))) (ambientSecond K H E G C D DD (Z r) dt ds)) ((D (Z r)) dt) +
          ((g (C (Z r))) (ambientSecond K H E G C D DD (Z r) dt ds)) ((D (Z r)) dt)) :=
-  (slope_value K (fieldNormed K)
-    (fn (y : Scalar) => ((g (C (Z y))) ((D (Z y)) dt)) ((D (Z y)) dt))
-    r
-    (((g (C (Z r))) (ambientSecond K H E G C D DD (Z r) ds dt)) ((D (Z r)) dt) + ((g (C (Z r))) ((D (Z r)) dt))
-       (ambientSecond K H E G C D DD (Z r) ds dt))
-    (((g (C (Z r))) (ambientSecond K H E G C D DD (Z r) dt ds)) ((D (Z r)) dt) +
-       ((g (C (Z r))) (ambientSecond K H E G C D DD (Z r) dt ds)) ((D (Z r)) dt))
-    (direction_product_slope em K complete H E hH hE Q W C D DD pa g G lc dt dt Z r i ds hz)
-    (same_doubled K
-      (((g (C (Z r))) (ambientSecond K H E G C D DD (Z r) ds dt)) ((D (Z r)) dt))
-      (((g (C (Z r))) ((D (Z r)) dt)) (ambientSecond K H E G C D DD (Z r) ds dt))
-      (((g (C (Z r))) (ambientSecond K H E G C D DD (Z r) dt ds)) ((D (Z r)) dt))
+  (slope_value
+    (direction_product_slope em complete hH hE pa lc dt dt i hz)
+    (same_doubled
       (((((fst (snd (fst lc))) (C (Z r))) (((fst (snd pa)) (Z r)) i))
          (ambientSecond K H E G C D DD (Z r) ds dt))
         ((D (Z r)) dt))
       (((((fst (snd (fst lc))) (C (Z r))) (((fst (snd pa)) (Z r)) i)) ((D (Z r)) dt))
         (ambientSecond K H E G C D DD (Z r) ds dt))
-      (eq_map (Vec E) Scalar (q. ((g (C (Z r))) q) ((D (Z r)) dt))
-        (ambientSecond K H E G C D DD (Z r) ds dt)
-        (ambientSecond K H E G C D DD (Z r) dt ds)
-        (ambient_symmetric em K complete H E hH hE Q W C D DD pa g G lc (Z r) i ds dt)))) ;
+      (eq_map (q. ((g (C (Z r))) q) ((D (Z r)) dt))
+        (ambient_symmetric em complete hH hE pa lc i ds dt)))) ;
 
 End ;
 
@@ -129,16 +112,12 @@ Schema half_of_slope (X : Path K (fieldNormed K)) (s q : Scalar)
     (h : HasSlopeAt K (fieldNormed K) (fn (y : Scalar) => X y + X y) s (q + q))
     : HasSlopeAt K (fieldNormed K) X s q :=
   (slope_value K (fieldNormed K) X s (half * (q + q)) q
-    (derivative_same K (fieldNormed K) (fieldNormed K) (allPoints K (fieldNormed K))
-      (all_points_open K (fieldNormed K))
-      (fn (y : Scalar) => half * (X y + X y))
-      X
+    (derivative_same
+      (all_points_open (fieldNormed K))
       (fn (y : Vec (fieldNormed K)) (i : (allPoints K (fieldNormed K)) y) => fhalf_double K (X y))
-      s
-      (refl s)
-      (multiples K (fieldNormed K) (half * (q + q)))
-      (scaled_slope_at K half (fn (y : Scalar) => X y + X y) s (q + q) h))
-    (fhalf_double K q)) ;
+      refl
+      (scaled_slope_at half h))
+    (fhalf_double q)) ;
 
 # For each y near s0 the number En(y) is the energy of the curve t to C(p(y, t)) on [a, b].
 # Example: R^2 with the scalar product and C(s, t) = (t, s t) on [0, 1]: En(y) = (1 + y^2) / 2.
@@ -166,26 +145,9 @@ Schema energy_slope_integral (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H) 
     (f : FirstPart K H (fieldNormed K) Q (directionProduct K H E C D g dt dt) Dh) (J : Scalar)
     (j : IsIntegral K (fn (t : Scalar) => ((g (C ((p s0) t))) (ambientSecond K H E G C D DD ((p s0) t) dt ds)) ((D ((p s0) t)) dt)) a b J)
     : IsIntegral K (fn (t : Scalar) => (Dh ((p s0) t)) ds) a b (J + J) :=
-  (integral_same K
-    (fn (t : Scalar) =>
-      (fn (t : Scalar) => ((g (C ((p s0) t))) (ambientSecond K H E G C D DD ((p s0) t) dt ds)) ((D ((p s0) t)) dt)) t
-        +
-        (fn (t : Scalar) => ((g (C ((p s0) t))) (ambientSecond K H E G C D DD ((p s0) t) dt ds)) ((D ((p s0) t)) dt))
-        t)
-    (fn (t : Scalar) => (Dh ((p s0) t)) ds)
-    a
-    b
+  (integral_same
     (fn (t : Scalar) (i : a <= t) (j : t <= b) =>
-      (slope_unique K (fieldNormed K)
-        (fn (y : Scalar) => ((g (C ((p y) t))) ((D ((p y) t)) dt)) ((D ((p y) t)) dt))
-        s0
-        ((fn (t : Scalar) =>
-            (fn (t : Scalar) =>
-               ((g (C ((p s0) t))) (ambientSecond K H E G C D DD ((p s0) t) dt ds)) ((D ((p s0) t)) dt)) t +
-              (fn (t : Scalar) =>
-                 ((g (C ((p s0) t))) (ambientSecond K H E G C D DD ((p s0) t) dt ds)) ((D ((p s0) t)) dt)) t)
-          t)
-        ((fn (t : Scalar) => (Dh ((p s0) t)) ds) t)
+      (slope_unique
         (speed_square_slope em K complete H E hH hE Q W C D DD pa g G lc dt (fn (y : Scalar) => (p y) t) s0
           (((sg t) i) j)
           ds
@@ -196,16 +158,7 @@ Schema energy_slope_integral (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H) 
           (((sg t) i) j)
           ds
           (((fst (snd gr)) s0) t))))
-    (J + J)
-    (integral_sum K
-      (fn (t : Scalar) =>
-        ((g (C ((p s0) t))) (ambientSecond K H E G C D DD ((p s0) t) dt ds)) ((D ((p s0) t)) dt))
-      (fn (t : Scalar) =>
-        ((g (C ((p s0) t))) (ambientSecond K H E G C D DD ((p s0) t) dt ds)) ((D ((p s0) t)) dt))
-      a
-      b
-      J
-      J
+    (integral_sum
       j
       j)) ;
 Schema first_variation_short (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H) (gr : IsGrid K H p ds dt)
@@ -215,23 +168,17 @@ Schema first_variation_short (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H) 
     : HasSlopeAt K (fieldNormed K) En s0 J :=
   (exists_elim
     (Dh. f. (exists_elim
-        (d. x. (half_of_slope K En s0 J
-            (smooth_integral_derivative em K complete H p ds dt gr Q (fst (fst pa)) s0 a b ab sg
-              (directionProduct K H E C D g dt dt)
-              Dh
+        (d. x. (half_of_slope
+            (smooth_integral_derivative em complete gr (fst (fst pa)) ab sg
               f
-              (fn (y : Scalar) => En y + En y)
-              d
               (fst x)
               (snd x)
-              (J + J)
-              (energy_slope_integral em K complete H E hH hE Q W C D DD pa g G lc p ds dt gr s0 a b ab sg Dh
+              (energy_slope_integral em complete hH hE pa lc gr ab sg
                 f
-                J
                 j))))
         e))
-    (first_exists K H (fieldNormed K) Q (fst (fst pa)) (directionProduct K H E C D g dt dt)
-      (direction_product_smooth em K complete H E hH hE Q W C D DD pa g G lc dt dt))) ;
+    (first_exists (fst (fst pa))
+      (direction_product_smooth em complete hH hE pa lc dt dt))) ;
 
 End ;
 
@@ -244,33 +191,21 @@ Schema tame_same (f h : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b)
   (exists_elim
     (M. x1. (exists_elim
         (N. x. (exists_intro
-            (M. (Exists (N : Scalar) *
-                (Both (Both (0 <= M) (0 <= N))
-                  (Both
-                    (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> |h u| <= M)
-                    (SpeedBelow K (fieldNormed K) h a b N)))))
             M
             (exists_intro
-              (N. (Both (Both (0 <= M) (0 <= N))
-                  (Both
-                    (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> |h u| <= M)
-                    (SpeedBelow K (fieldNormed K) h a b N))))
               N
               (proof show (Both (Both (0 <= M) (0 <= N)) (Both
                   (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> |h u| <= M)
                   (SpeedBelow K (fieldNormed K) h a b N)))
  by (fst x)
  and (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-                    transport Scalar (z. |z| <= M) (f u) (h u) (((e u) i) j) ((((fst (snd x)) u) i) j))
+                    transport (z. |z| <= M) (((e u) i) j) ((((fst (snd x)) u) i) j))
  and (fn (s t : Scalar) (i : a <= s) (j : s <= t) (l : t <= b) =>
-                    (fle_eq K (|f t - f s|)
-                      (norm (fieldNormed K) (nsub K (fieldNormed K) (h t) (h s)))
-                      (N * (t - s))
-                      (N * (t - s))
-                      (eq_map2 Scalar Scalar Scalar (y. z. |y - z|) (f t) (h t) (f s) (h s)
-                        (((e t) (fle_trans K a s t i j)) l)
-                        (((e s) i) (fle_trans K s t b j l)))
-                      (refl (N * (t - s)))
+                    (fle_eq
+                      (eq_map2 (y. z. |y - z|)
+                        (((e t) (fle_trans i j)) l)
+                        (((e s) i) (fle_trans j l)))
+                      refl
                       ((((((snd (snd x)) s) t) i) j) l))) qed))))
         x1))
     t) ;
@@ -302,39 +237,23 @@ Schema pairing_integral (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H) (gr :
         a
         b
         (fn (t : Scalar) (i : a <= t) (j : t <= b) =>
-          (direction_product_slope em K complete H E hH hE Q W C D DD pa g G lc ds dt (p s0) t
+          (direction_product_slope em complete hH hE pa lc ds dt
             (((sg t) i) j)
-            dt
             (((snd (snd gr)) s0) t)))
-        (tame_same K (fn (t : Scalar) => (Dw ((p s0) t)) dt)
-          (fn (t : Scalar) =>
-            ((g (C ((p s0) t))) (ambientSecond K H E G C D DD ((p s0) t) dt ds)) ((D ((p s0) t)) dt) +
-              ((g (C ((p s0) t))) ((D ((p s0) t)) ds)) (ambientSecond K H E G C D DD ((p s0) t) dt dt))
-          a
-          b
+        (tame_same
           ab
           (fn (t : Scalar) (i : a <= t) (j : t <= b) =>
-            (slope_unique K (fieldNormed K)
-              (fn (t : Scalar) => ((g (C ((p s0) t))) ((D ((p s0) t)) ds)) ((D ((p s0) t)) dt))
-              t
-              ((fn (t : Scalar) => (Dw ((p s0) t)) dt) t)
-              ((fn (t : Scalar) =>
-                  ((g (C ((p s0) t))) (ambientSecond K H E G C D DD ((p s0) t) dt ds)) ((D ((p s0) t)) dt) +
-                    ((g (C ((p s0) t))) ((D ((p s0) t)) ds)) (ambientSecond K H E G C D DD ((p s0) t) dt dt))
-                t)
-              (slope_of_field K (fieldNormed K) H Q (directionProduct K H E C D g ds dt) Dw (fst f) (p s0) t
+            (slope_unique
+              (slope_of_field (fst f)
                 (((sg t) i) j)
-                dt
                 (((snd (snd gr)) s0) t))
-              (direction_product_slope em K complete H E hH hE Q W C D DD pa g G lc ds dt (p s0) t
+              (direction_product_slope em complete hH hE pa lc ds dt
                 (((sg t) i) j)
-                dt
                 (((snd (snd gr)) s0) t))))
-          (smooth_tame_at em K complete H p ds dt gr Q (fst (fst pa)) s0 a b ab sg
-            (along K H H (fieldNormed K) Dw dt)
+          (smooth_tame_at em complete gr (fst (fst pa)) ab sg
             ((snd f) dt)))))
-    (first_exists K H (fieldNormed K) Q (fst (fst pa)) (directionProduct K H E C D g ds dt)
-      (direction_product_smooth em K complete H E hH hE Q W C D DD pa g G lc ds dt))) ;
+    (first_exists (fst (fst pa))
+      (direction_product_smooth em complete hH hE pa lc ds dt))) ;
 
 End ;
 
@@ -361,38 +280,13 @@ Schema first_variation (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H) (gr : 
     : HasSlopeAt K (fieldNormed K) En s0
       (((g (C ((p s0) b))) ((D ((p s0) b)) ds)) ((D ((p s0) b)) dt) - ((g (C ((p s0) a))) ((D ((p s0) a)) ds))
          ((D ((p s0) a)) dt) - I) :=
-  (first_variation_short em K complete H E hH hE Q W C D DD pa g G lc p ds dt gr s0 a b ab sg En e
-    (((g (C ((p s0) b))) ((D ((p s0) b)) ds)) ((D ((p s0) b)) dt) - ((g (C ((p s0) a))) ((D ((p s0) a)) ds)) ((D ((p s0) a)) dt) - I)
-    (integral_same K
-      (fn (t : Scalar) =>
-        (fn (t : Scalar) =>
-           ((g (C ((p s0) t))) (ambientSecond K H E G C D DD ((p s0) t) dt ds)) ((D ((p s0) t)) dt) +
-             ((g (C ((p s0) t))) ((D ((p s0) t)) ds)) (ambientSecond K H E G C D DD ((p s0) t) dt dt)) t -
-          (fn (t : Scalar) =>
-             ((g (C ((p s0) t))) ((D ((p s0) t)) ds)) (ambientSecond K H E G C D DD ((p s0) t) dt dt)) t)
-      (fn (t : Scalar) =>
-        ((g (C ((p s0) t))) (ambientSecond K H E G C D DD ((p s0) t) dt ds)) ((D ((p s0) t)) dt))
-      a
-      b
+  (first_variation_short em complete hH hE pa lc gr ab sg e
+    (integral_same
       (fn (t : Scalar) (i : a <= t) (j : t <= b) =>
-        (remove_right K
-          ((fn (t : Scalar) => ((g (C ((p s0) t))) (ambientSecond K H E G C D DD ((p s0) t) dt ds)) ((D ((p s0) t)) dt))
-            t)
-          ((fn (t : Scalar) => ((g (C ((p s0) t))) ((D ((p s0) t)) ds)) (ambientSecond K H E G C D DD ((p s0) t) dt dt))
-            t)))
-      (((g (C ((p s0) b))) ((D ((p s0) b)) ds)) ((D ((p s0) b)) dt) - ((g (C ((p s0) a))) ((D ((p s0) a)) ds)) ((D ((p s0) a)) dt) - I)
-      (integral_difference K
-        (fn (t : Scalar) =>
-          ((g (C ((p s0) t))) ((D ((p s0) t)) ds)) (ambientSecond K H E G C D DD ((p s0) t) dt dt))
-        (fn (t : Scalar) =>
-          ((g (C ((p s0) t))) (ambientSecond K H E G C D DD ((p s0) t) dt ds)) ((D ((p s0) t)) dt) +
-            ((g (C ((p s0) t))) ((D ((p s0) t)) ds)) (ambientSecond K H E G C D DD ((p s0) t) dt dt))
-        a
-        b
-        I
-        (((g (C ((p s0) b))) ((D ((p s0) b)) ds)) ((D ((p s0) b)) dt) - ((g (C ((p s0) a))) ((D ((p s0) a)) ds)) ((D ((p s0) a)) dt))
+        remove_right)
+      (integral_difference
         i
-        (pairing_integral em K complete H E hH hE Q W C D DD pa g G lc p ds dt gr s0 a b ab sg)))) ;
+        (pairing_integral em complete hH hE pa lc gr ab sg)))) ;
 
 End ;
 
@@ -417,19 +311,19 @@ Schema product_zero_left (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w 
     (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G) (x : Vec E) (i : W x) (u w : Vec E) (z : u =_E 0_E)
     : ((g x) u) w = 0 :=
   calc ((g x) u) w
-    = ((g x) 0_E) w  by eq_map (Vec E) Scalar (q. ((g x) q) w) u 0_E z
+    = ((g x) 0_E) w  by eq_map (q. ((g x) q) w) z
     = 0
-        by (linear_zero K E (fieldNormed K) (fn (q : Vec E) => ((g x) q) w)
-          ((fst (metric_rules K E W g (fst lc) x i)) w)) ;
+        by (linear_zero
+          ((fst (metric_rules (fst lc) i)) w)) ;
 Schema product_zero_right (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
     (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G) (x : Vec E) (i : W x) (u w : Vec E) (z : w =_E 0_E)
     : ((g x) u) w = 0 :=
   calc ((g x) u) w
     = ((g x) w) u  by ((((fst (snd (fst lc))) x) i) u) w
-    = 0            by product_zero_left K E W g G lc x i w u z ;
+    = 0            by product_zero_left lc i z ;
 Schema no_ends (x y I : Scalar) (h : x = 0) (h' : y = 0) : x - y - I = -I :=
   calc x - y - I
-    = 0 - 0 - I  by eq_map2 Scalar Scalar Scalar (q. r. q - r - I) x 0 y 0 h h' at x - y - I
+    = 0 - 0 - I  by eq_map2 (q. r. q - r - I) h h' at x - y - I
     = -I  by algebra ;
 
 End ;
@@ -448,22 +342,16 @@ Schema fixed_ends_variation (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H) (
     (I : Scalar)
     (i : IsIntegral K (fn (t : Scalar) => ((g (C ((p s0) t))) ((D ((p s0) t)) ds)) (ambientSecond K H E G C D DD ((p s0) t) dt dt)) a b I)
     : HasSlopeAt K (fieldNormed K) En s0 (-I) :=
-  (slope_value K (fieldNormed K) En s0
-    (((g (C ((p s0) b))) ((D ((p s0) b)) ds)) ((D ((p s0) b)) dt) - ((g (C ((p s0) a))) ((D ((p s0) a)) ds)) ((D ((p s0) a)) dt) - I)
-    (-I)
-    (first_variation em K complete H E hH hE Q W C D DD pa g G lc p ds dt gr s0 a b ab sg En e I i)
-    (no_ends K
-      (((g (C ((p s0) b))) ((D ((p s0) b)) ds)) ((D ((p s0) b)) dt))
-      (((g (C ((p s0) a))) ((D ((p s0) a)) ds)) ((D ((p s0) a)) dt))
+  (slope_value
+    (first_variation em complete hH hE pa lc gr ab sg e i)
+    (no_ends
       I
-      (product_zero_left K E W g G lc (C ((p s0) b))
-        (((fst (snd pa)) ((p s0) b)) (((sg b) ab) (fle_refl K b)))
-        ((D ((p s0) b)) ds)
+      (product_zero_left lc
+        (((fst (snd pa)) ((p s0) b)) (((sg b) ab) fle_refl))
         ((D ((p s0) b)) dt)
         (snd fx))
-      (product_zero_left K E W g G lc (C ((p s0) a))
-        (((fst (snd pa)) ((p s0) a)) (((sg a) (fle_refl K a)) ab))
-        ((D ((p s0) a)) ds)
+      (product_zero_left lc
+        (((fst (snd pa)) ((p s0) a)) (((sg a) fle_refl) ab))
         ((D ((p s0) a)) dt)
         (fst fx)))) ;
 
@@ -474,13 +362,12 @@ open normed_signs K ;
 
 Schema zero_integral (f : Path K (fieldNormed K)) (a b : Scalar)
     (z : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> f u = 0)) : IsIntegral K f a b 0 :=
-  (transport Scalar (z. IsIntegral K f a b z) (0 * (b - a)) 0
+  (transport (z. IsIntegral K f a b z)
     (calc 0 * (b + (-a)) = 0 by algebra)
-    (integral_same K (fn (u : Scalar) => 0) f a b
+    (integral_same
       (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-        eq_sym Scalar (f u) ((fn (u : Scalar) => 0) u) (((z u) i) j))
-      (0 * (b - a))
-      (integral_constant K 0 a b))) ;
+        eq_sym (((z u) i) j))
+      (integral_constant 0 a b))) ;
 
 End ;
 
@@ -499,20 +386,16 @@ Schema geodesic_first_variation (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec 
     : HasSlopeAt K (fieldNormed K) En s0
       (((g (C ((p s0) b))) ((D ((p s0) b)) ds)) ((D ((p s0) b)) dt) - ((g (C ((p s0) a))) ((D ((p s0) a)) ds))
          ((D ((p s0) a)) dt)) :=
-  (slope_value K (fieldNormed K) En s0
-    (((g (C ((p s0) b))) ((D ((p s0) b)) ds)) ((D ((p s0) b)) dt) - ((g (C ((p s0) a))) ((D ((p s0) a)) ds)) ((D ((p s0) a)) dt) - 0)
-    (((g (C ((p s0) b))) ((D ((p s0) b)) ds)) ((D ((p s0) b)) dt) - ((g (C ((p s0) a))) ((D ((p s0) a)) ds)) ((D ((p s0) a)) dt))
-    (first_variation em K complete H E hH hE Q W C D DD pa g G lc p ds dt gr s0 a b ab sg En e 0
+  (slope_value
+    (first_variation em complete hH hE pa lc gr ab sg e
       (zero_integral K
         (fn (t : Scalar) =>
           ((g (C ((p s0) t))) ((D ((p s0) t)) ds)) (ambientSecond K H E G C D DD ((p s0) t) dt dt))
         a
         b
         (fn (t : Scalar) (i : a <= t) (j : t <= b) =>
-          (product_zero_right K E W g G lc (C ((p s0) t))
+          (product_zero_right lc
             (((fst (snd pa)) ((p s0) t)) (((sg t) i) j))
-            ((D ((p s0) t)) ds)
-            (ambientSecond K H E G C D DD ((p s0) t) dt dt)
             (((geo t) i) j)))))
     (calc ((g (C ((p s0) b))) ((D ((p s0) b)) ds)) ((D ((p s0) b)) dt) + (-((g (C ((p s0) a))) ((D ((p s0) a)) ds)) ((D ((p s0) a)) dt)) + (-0)
       = ((g (C ((p s0) b))) ((D ((p s0) b)) ds)) ((D ((p s0) b)) dt) + (-((g (C ((p s0) a))) ((D ((p s0) a)) ds)) ((D ((p s0) a)) dt))  by algebra)) ;
@@ -521,20 +404,18 @@ Schema geodesic_is_critical (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H) (
     (En : Path K (fieldNormed K)) (e : EnergiesOf K H E C D g p dt s0 a b En)
     (geo : IsGeodesicCurve K H E C D DD G p dt s0 a b) (fx : FixedAtEnds K H E D p ds s0 a b)
     : HasSlopeAt K (fieldNormed K) En s0 0 :=
-  (slope_value K (fieldNormed K) En s0 (-0) 0
-    (fixed_ends_variation em K complete H E hH hE Q W C D DD pa g G lc p ds dt gr s0 a b ab sg En e fx 0
+  (slope_value
+    (fixed_ends_variation em complete hH hE pa lc gr ab sg e fx
       (zero_integral K
         (fn (t : Scalar) =>
           ((g (C ((p s0) t))) ((D ((p s0) t)) ds)) (ambientSecond K H E G C D DD ((p s0) t) dt dt))
         a
         b
         (fn (t : Scalar) (i : a <= t) (j : t <= b) =>
-          (product_zero_right K E W g G lc (C ((p s0) t))
+          (product_zero_right lc
             (((fst (snd pa)) ((p s0) t)) (((sg t) i) j))
-            ((D ((p s0) t)) ds)
-            (ambientSecond K H E G C D DD ((p s0) t) dt dt)
             (((geo t) i) j)))))
-    (group_neg_zero Group)) ;
+    group_neg_zero) ;
 Schema energies_exist
     (uc : UniqueChoice Scalar (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
     (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H) (gr : IsGrid K H p ds dt) (s0 a b : Scalar) (ab : a <= b)
@@ -546,41 +427,25 @@ Schema energies_exist
                (fn (t : Scalar) => (D ((p y) t)) dt) a b En))) :=
   (exists_elim
     (d. x. (exists_intro
-        (d. (Both (0 < d)
-            (Forall (y : Scalar) (n : |y - s0| < d) ->
-              (Exists (En : Scalar) *
-                IsEnergy K E g (fn (t : Scalar) => C ((p y) t)) (fn (t : Scalar) => (D ((p y) t)) dt) a b En))))
         d
-        (both (0 < d)
-          (Forall (y : Scalar) (n : |y - s0| < d) ->
-            (Exists (En : Scalar) *
-              IsEnergy K E g (fn (t : Scalar) => C ((p y) t)) (fn (t : Scalar) => (D ((p y) t)) dt) a b En))
+        (both
           (fst x)
           (fn (y : Scalar) (n : |y - s0| < d) =>
             (exists_elim
               (J. j. (exists_intro
-                  (En. (IsEnergy K E g (fn (t : Scalar) => C ((p y) t)) (fn (t : Scalar) => (D ((p y) t)) dt) a
-                      b
-                      En))
                   (half * J)
-                  (transport Scalar
+                  (transport
                     (z. (IsIntegral K
                         (fn (t : Scalar) => ((g (C ((p y) t))) ((D ((p y) t)) dt)) ((D ((p y) t)) dt))
                         a
                         b
                         z))
-                    J
-                    (half * J + half * J)
-                    (two_halves K J)
+                    (two_halves J)
                     j)))
-              (integral_exists em K complete uc
-                (fn (t : Scalar) => ((g (C ((p y) t))) ((D ((p y) t)) dt)) ((D ((p y) t)) dt))
-                a
-                b
+              (integral_exists em complete uc
                 ab
                 (((snd x) y) n)))))))
-    (smooth_tame em K complete H p ds dt gr Q (fst (fst pa)) s0 a b ab sg
-      (directionProduct K H E C D g dt dt)
-      (direction_product_smooth em K complete H E hH hE Q W C D DD pa g G lc dt dt))) ;
+    (smooth_tame em complete gr (fst (fst pa)) ab sg
+      (direction_product_smooth em complete hH hE pa lc dt dt))) ;
 
 End ;

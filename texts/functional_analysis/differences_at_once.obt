@@ -13,6 +13,8 @@
 # the derivatives of h -> Q(c(h)) are in S again, so they are continuous in z without a further proof.
 use "taylor_differences.obt" ;
 use "function_space_complete.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (E Y : NormedSpace K) ;
 open normed_signs K ;
@@ -39,36 +41,36 @@ abbrevTerm wideRadius (R : Scalar) (n : Nat) : Scalar := (nat_rec (k. Scalar) R 
 abbrevTerm flatConstant (b : Bounds) (R : Scalar) (n : Nat) : Scalar := (powered K (1 + 1) (upToSum K (fn (k : Nat) => powerConstant K ((b (wideRadius K R n)) k) k) n) n) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E Y : NormedSpace K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E Y : NormedSpace K) ;
 open normed_signs K ;
 let MapHere := (Pi (v : Vec E) -> Vec Y) ;
 let Bounds := (Pi (S : Scalar) (n : Nat) -> Scalar) ;
-Schema power_constant_nonneg (C : Scalar) (C0 : 0 <= C) (n : Nat) : 0 <= powerConstant K C n := (powered_stays_nonneg em complete two_nonneg (powered_stays_nonneg em complete fnat_nonneg C0 n) n) ;
+Schema power_constant_nonneg (C : Scalar) (C0 : 0 <= C) (n : Nat) : 0 <= powerConstant K C n := (powered_stays_nonneg complete two_nonneg (powered_stays_nonneg complete fnat_nonneg C0 n) n) ;
 Schema up_to_sum_nonneg (g : (Pi (k : Nat) -> Scalar)) (g0 : (Forall (k : Nat) -> 0 <= g k)) (n : Nat) : 0 <= upToSum K g n := (nat_rec (n. 0 <= upToSum K g n) (g0 zero) (n. i. (fadd_nonneg i (g0 (succ n)))) n) ;
-Schema powers_from_bound (b : Bounds) (q : MapHere) (t : HasTaylorBound K E Y b q) (S : Scalar) (S0 : 0 <= S) (n : Nat) : HasPowerDifferences em K complete E Y n (powerConstant K ((b S) n) n) S q :=
+Schema powers_from_bound (b : Bounds) (q : MapHere) (t : HasTaylorBound K E Y b q) (S : Scalar) (S0 : 0 <= S) (n : Nat) : HasPowerDifferences K complete E Y n (powerConstant K ((b S) n) n) S q :=
   (exists_elim (b1. j. (exists_intro b1 (both (fst j) (fn (r : Scalar) (r0 : 0 < r) (l : r <= b1) (v : Vec E) (lv : |v|_E <= S) =>
-      (exists_elim (P. k. (taylor_small em complete (fst r0) (fle_trans (fle_of_eq (calc fnat K n * r = r * fnat K n by algebra)) (fle_trans (fmul_le_right fnat_nonneg l) (snd (snd j)))) (fst (t S S0 n)) (fst k) (snd k))) ((snd (t S S0 n)) v lv)))))) (small_factor K (fnat K n) 1 fnat_nonneg fzero_lt_one)) ;
-Schema up_to_from_sum (S : Scalar) (q : MapHere) (g : (Pi (k : Nat) -> Scalar)) (g0 : (Forall (k : Nat) -> 0 <= g k)) (f : (Forall (k : Nat) -> HasPowerDifferences em K complete E Y k (g k) S q)) (n : Nat) : HasPowerDifferencesUpTo em K complete E Y n (upToSum K g n) S q :=
-  (nat_rec (n. HasPowerDifferencesUpTo em K complete E Y n (upToSum K g n) S q) (fn (v : Vec E) (lv : |v|_E <= S) => (power_differences_size (f zero) lv))
-    (n. i. (both (power_differences_larger (below_second_summand E Y (up_to_sum_nonneg em complete E Y g0 n)) (f (succ n))) ((up_to_larger em K complete E Y (upToSum K g n) (upToSum K g (succ n)) S (fle_add_nonneg (upToSum K g n) (g0 (succ n))) q n) i))) n) ;
+      (exists_elim (P. k. (taylor_small complete (fst r0) (fle_trans (fle_of_eq (calc fnat K n * r = r * fnat K n by algebra)) (fle_trans (fmul_le_right fnat_nonneg l) (snd (snd j)))) (fst (t S S0 n)) (fst k) (snd k))) ((snd (t S S0 n)) v lv)))))) (small_factor K (fnat K n) 1 fnat_nonneg fzero_lt_one)) ;
+Schema up_to_from_sum (S : Scalar) (q : MapHere) (g : (Pi (k : Nat) -> Scalar)) (g0 : (Forall (k : Nat) -> 0 <= g k)) (f : (Forall (k : Nat) -> HasPowerDifferences K complete E Y k (g k) S q)) (n : Nat) : HasPowerDifferencesUpTo K complete E Y n (upToSum K g n) S q :=
+  (nat_rec (n. HasPowerDifferencesUpTo K complete E Y n (upToSum K g n) S q) (fn (v : Vec E) (lv : |v|_E <= S) => (power_differences_size (f zero) lv))
+    (n. i. (both (power_differences_larger (fle_add_before (up_to_sum_nonneg complete E Y g0 n)) (f (succ n))) ((up_to_larger K complete E Y (upToSum K g n) (upToSum K g (succ n)) S (fle_add_nonneg (upToSum K g n) (g0 (succ n))) q n) i))) n) ;
 Schema degree_multiple (g : Scalar) (n : Nat) (P : MapHere) (h : HasDegreeBelow (vecs E) (vecs Y) (fn (w : Vec E) => (Id Nat zero zero)) n P) : HasDegreeBelow (vecs E) (vecs Y) (fn (w : Vec E) => (Id Nat zero zero)) n (fn (w : Vec E) => g \Scaling_Y P w) :=
   ((degree_of_image (vecs E) (vecs Y) (vecs Y) (fn (w : Vec E) => (Id Nat zero zero)) (fn (w b1 : Vec E) (o : (Id Nat zero zero)) (e : (Id Nat zero zero)) => refl) (fn (x : Vec Y) => g \Scaling_Y x) (fn (x y : Vec Y) => (scaled_add g x y)) n) P h) ;
 Schema multiple_of_near_maps (g : Scalar) (g0 : 0 <= g) (x y : Vec Y) (r C C1 : Scalar) (r0 : 0 <= r) (n : Nat) (l : |x -_Y y|_Y <= powered K r C n) (m : g * C <= C1) : |g \Scaling_Y x -_Y g \Scaling_Y y|_Y <= powered K r C1 n :=
   (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|_Y) (eq_sym (scaled_sub g x y))) (eq_trans (norm_scaled g (x -_Y y)) (eq_map (z. z * |x -_Y y|_Y) (fabs_of_nonneg g0)))))
-    (fle_trans (fmul_le g0 l) (fle_trans (fle_of_eq (eq_sym (powered_scaled em complete r g C n))) (powered_start_larger em complete r0 m n)))) ;
+    (fle_trans (fmul_le g0 l) (fle_trans (fle_of_eq (eq_sym (powered_scaled complete r g C n))) (powered_start_larger complete r0 m n)))) ;
 # The weight g may depend on z, for a family q(z): only the constants b' have to be the same.
 Schema taylor_bound_multiple (b b' : Bounds) (q : MapHere) (t : HasTaylorBound K E Y b q) (g : Scalar) (g0 : 0 <= g) (b0 : (Forall (S : Scalar) (S0 : 0 <= S) (n : Nat) -> 0 <= (b' S) n)) (l : (Forall (S : Scalar) (S0 : 0 <= S) (n : Nat) -> g * (b S) n <= (b' S) n)) : HasTaylorBound K E Y b' (fn (v : Vec E) => g \Scaling_Y q v) :=
   (fn (S : Scalar) (S0 : 0 <= S) (n : Nat) => (both (b0 S S0 n) (fn (v : Vec E) (lv : |v|_E <= S) => (exists_elim (P. i. (exists_intro (fn (w : Vec E) => g \Scaling_Y P w)
-      (both (degree_multiple em complete (fst i)) (fn (w : Vec E) (l1 : |w|_E <= 1) => (multiple_of_near_maps em complete E g0 (norm_nonneg w) ((snd i) w l1) (l S S0 n)))))) ((snd (t S S0 n)) v lv))))) ;
+      (both (degree_multiple complete (fst i)) (fn (w : Vec E) (l1 : |w|_E <= 1) => (multiple_of_near_maps complete E g0 (norm_nonneg w) ((snd i) w l1) (l S S0 n)))))) ((snd (t S S0 n)) v lv))))) ;
 Section (b : (Pi (S : (rel (ring K))) (n : Nat) -> (rel (ring K)))) (q : (Pi (v : (el (vecs E))) -> (el (vecs Y)))) (t : HasTaylorBound K E Y b q) (R : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) (n : Nat) ;
-Schema each_constant_nonneg (k : Nat) : 0 <= powerConstant K ((b (wideRadius K R n)) k) k := (power_constant_nonneg em complete E Y (fst (t (wideRadius K R n) (final_radius_nonneg em complete E Y R0 n) k)) k) ;
-Schema flat_constant_nonneg : 0 <= flatConstant K b R n := (powered_stays_nonneg em complete two_nonneg (up_to_sum_nonneg em complete E Y (fn (k : Nat) => each_constant_nonneg em complete t R0)) n) ;
+Schema each_constant_nonneg (k : Nat) : 0 <= powerConstant K ((b (wideRadius K R n)) k) k := (power_constant_nonneg complete E Y (fst (t (wideRadius K R n) (final_radius_nonneg complete E Y R0 n) k)) k) ;
+Schema flat_constant_nonneg : 0 <= flatConstant K b R n := (powered_stays_nonneg complete two_nonneg (up_to_sum_nonneg complete E Y (fn (k : Nat) => each_constant_nonneg complete t R0)) n) ;
 Schema taylor_flat : HasFlatDifferences K E Y R n (flatConstant K b R n) q :=
-  ((flat_from_powers em complete E Y R0 n) (upToSum K (fn (k : Nat) => powerConstant K ((b (wideRadius K R n)) k) k) n) (up_to_sum_nonneg em complete E Y (fn (k : Nat) => each_constant_nonneg em complete t R0)) q
-    (up_to_from_sum (fn (k : Nat) => each_constant_nonneg em complete t R0) (fn (k : Nat) => (powers_from_bound em complete t (final_radius_nonneg em complete E Y R0 n) k)) n)) ;
+  ((flat_from_powers complete E Y R0 n) (upToSum K (fn (k : Nat) => powerConstant K ((b (wideRadius K R n)) k) k) n) (up_to_sum_nonneg complete E Y (fn (k : Nat) => each_constant_nonneg complete t R0)) q
+    (up_to_from_sum (fn (k : Nat) => each_constant_nonneg complete t R0) (fn (k : Nat) => (powers_from_bound complete t (final_radius_nonneg complete E Y R0 n) k)) n)) ;
 End ;
 Schema taylor_smooth (b : Bounds) (q : MapHere) (t : HasTaylorBound K E Y b q) : IsDifferenceSmooth K E Y q :=
-  (fn (R : Scalar) (R0 : 0 <= R) (n : Nat) => (exists_intro (flatConstant K b R n) (both (flat_constant_nonneg em complete t R0 n) (taylor_flat em complete t R0 n)))) ;
+  (fn (R : Scalar) (R0 : 0 <= R) (n : Nat) => (exists_intro (flatConstant K b R n) (both (flat_constant_nonneg complete t R0 n) (taylor_flat complete t R0 n)))) ;
 End ;
 
 Section (K : OrderedField) (Om : (LargeType 0)) (L : (Pi (f : (Pi (z : Om) -> (rel (ring K)))) -> prop)) (S : NormedSpace K) (val : (Pi (s : (el (vecs S))) (z : Om) -> (rel (ring K)))) (b : IsFunctionSpaceOf K Om L S val) ;
@@ -79,10 +81,10 @@ Schema size_from_values (s : Vec S) (C : Scalar) (C0 : 0 <= C) (l : (Forall (z :
 Schema same_if_same_values (s r : Vec S) (e : (Forall (z : Om) -> (val s) z = (val r) z)) : s =_S r :=
   (equal_if_gap_zero b (size_from_values b (fle_refl 0) (fn (z : Om) => (fle_of_eq (eq_trans (eq_map (x. |x|) (eq_trans (function_value_of_difference b s r z) (eq_trans (eq_map (x. x - (val r) z) (e z)) (calc (val r) z - (val r) z = 0 by algebra)))) (fabs_zero K)))))) ;
 Section (E : NormedSpace K) ;
-Schema family_as_map (q : (Pi (z : Om) (v : Vec E) -> Scalar)) (uc : UniqueChoice (Vec E) (Vec S)) (l : (Forall (v : Vec E) -> L (fn (z : Om) => (q z) v))) : (Exists (Q : (Pi (v : Vec E) -> Vec S)) * (Forall (v : Vec E) (z : Om) -> (val (Q v)) z = (q z) v)) :=
+Schema family_as_map (q : (Pi (z : Om) (v : Vec E) -> Scalar)) (l : (Forall (v : Vec E) -> L (fn (z : Om) => (q z) v))) : (Exists (Q : (Pi (v : Vec E) -> Vec S)) * (Forall (v : Vec E) (z : Om) -> (val (Q v)) z = (q z) v)) :=
   ((uc (fn (v : Vec E) (s : Vec S) => (Forall (z : Om) -> (val s) z = (q z) v))) (fn (v : Vec E) => (exists_elim (s. j. (exists_intro s
     (both j (fn (r : Vec S) (k : (Forall (z : Om) -> (val r) z = (q z) v)) => (same_if_same_values b (fn (z : Om) => (eq_trans (k z) (eq_sym (j z)))))))))
-    ((snd (snd (snd b))) (fn (z : Om) => (q z) v) (l v))))) ;
+    ((snd (snd (snd b))) (fn (z : Om) => (q z) v) (l v))))) where uc := (unique_choice (Vec E) (Vec S)) ;
 Section (R : (rel (ring K))) ;
 let IsFlat n := (Forall (C : Scalar) (C0 : 0 <= C) (Q : (Pi (v : Vec E) -> Vec S)) (q : (Pi (z : Om) (v : Vec E) -> Scalar)) (e : (Forall (v : Vec E) (z : Om) -> (val (Q v)) z = (q z) v)) (f : (Forall (z : Om) -> HasFlatDifferences K E (fieldNormed K) R n C (q z))) -> HasFlatDifferences K E S R n C Q) ;
 Schema map_size_below (C : Scalar) (C0 : 0 <= C) (Q : (Pi (v : Vec E) -> Vec S)) (q : (Pi (z : Om) (v : Vec E) -> Scalar)) (e : (Forall (v : Vec E) (z : Om) -> (val (Q v)) z = (q z) v)) (v : Vec E) (l : (Forall (z : Om) -> |(q z) v| <= C)) : |Q v|_S <= C :=
@@ -99,9 +101,9 @@ End ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (Om : (LargeType 0)) (L : (Pi (f : (Pi (z : Om) -> (rel (ring K)))) -> prop)) (S : NormedSpace K) (val : (Pi (s : (el (vecs S))) (z : Om) -> (rel (ring K)))) (b : IsFunctionSpaceOf K Om L S val)
+Section (K : OrderedField) (complete : SupremumLaw K) (Om : (LargeType 0)) (L : (Pi (f : (Pi (z : Om) -> (rel (ring K)))) -> prop)) (S : NormedSpace K) (val : (Pi (s : (el (vecs S))) (z : Om) -> (rel (ring K)))) (b : IsFunctionSpaceOf K Om L S val)
   (E : NormedSpace K) (q : (Pi (z : Om) (v : (el (vecs E))) -> (rel (ring K)))) (B : (Pi (R : (rel (ring K))) (n : Nat) -> (rel (ring K)))) (t : (Forall (z : Om) -> HasTaylorBound K E (fieldNormed K) B (q z))) (some : Om) ;
 open normed_signs K ;
 Schema family_is_smooth (Q : (Pi (v : Vec E) -> Vec S)) (e : (Forall (v : Vec E) (z : Om) -> (val (Q v)) z = (q z) v)) : IsDifferenceSmooth K E S Q :=
-  (fn (R : Scalar) (R0 : 0 <= R) (n : Nat) => (exists_intro (flatConstant K B R n) (both (flat_constant_nonneg em complete (t some) R0 n) ((family_flat b E R n) (flatConstant K B R n) (flat_constant_nonneg em complete (t some) R0 n) Q q e (fn (z : Om) => (taylor_flat em complete (t z) R0 n)))))) ;
+  (fn (R : Scalar) (R0 : 0 <= R) (n : Nat) => (exists_intro (flatConstant K B R n) (both (flat_constant_nonneg complete (t some) R0 n) ((family_flat b E R n) (flatConstant K B R n) (flat_constant_nonneg complete (t some) R0 n) Q q e (fn (z : Om) => (taylor_flat complete (t z) R0 n)))))) ;
 End ;

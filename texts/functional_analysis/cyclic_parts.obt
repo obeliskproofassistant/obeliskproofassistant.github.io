@@ -17,15 +17,17 @@
 # [WHY] The part is defined by two orthogonal complements and not by the closure: then no operator has to be bounded and no limit is taken, only adjoints are used.
 use "orthonormal_sequences.obt";
 use "splitting_sequence.obt";
+use "vector_steps.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 Schema pair_difference (S S' : Op) (h : IsAdjointPair E S S') (x y : Vec) : S (vsub E x y) = vsub E (S x) (S y) :=
-  (equal_from_products E (S (vsub E x y)) (vsub E (S x) (S y)) (fn (z : Vec) =>
+  (equal_by_all_products E (S (vsub E x y)) (vsub E (S x) (S y)) (fn (z : Vec) =>
     eq_trans Complex (inner (S (vsub E x y)) z) (inner x (S' z) -_C inner y (S' z)) (inner (vsub E (S x) (S y)) z)
-      (eq_trans Complex (inner (S (vsub E x y)) z) (inner (vsub E x y) (S' z)) (inner x (S' z) -_C inner y (S' z)) ((h (vsub E x y)) z) (minus_left E x y (S' z)))
-      (eq_sym Complex (inner (vsub E (S x) (S y)) z) (inner x (S' z) -_C inner y (S' z)) (eq_trans Complex (inner (vsub E (S x) (S y)) z) (inner (S x) z -_C inner (S y) z) (inner x (S' z) -_C inner y (S' z)) (minus_left E (S x) (S y) z)
+      (eq_trans Complex (inner (S (vsub E x y)) z) (inner (vsub E x y) (S' z)) (inner x (S' z) -_C inner y (S' z)) ((h (vsub E x y)) z) (ip_sub_left E x y (S' z)))
+      (eq_sym Complex (inner (vsub E (S x) (S y)) z) (inner x (S' z) -_C inner y (S' z)) (eq_trans Complex (inner (vsub E (S x) (S y)) z) (inner (S x) z -_C inner (S y) z) (inner x (S' z) -_C inner y (S' z)) (ip_sub_left E (S x) (S y) z)
         (eq_map2 Complex Complex Complex (s. t. s -_C t) (inner (S x) z) (inner x (S' z)) (inner (S y) z) (inner y (S' z)) ((h x) z) ((h y) z)))))) ;
 # a symmetric projection T that keeps each vector of U keeps all that is orthogonal to what is orthogonal to U
 Schema kept_by_projection (U : Subset (vectors E)) (T : Op) (p : IsSymmetricProjection E T) (h : (Forall (u : Vec) (a : U u) -> T u = u)) (x : Vec) (m : (PerpOf E (PerpOf E U)) x) : T x = x :=
@@ -35,8 +37,8 @@ Schema kept_by_projection (U : Subset (vectors E)) (T : Op) (p : IsSymmetricProj
         (eq_trans Complex (inner (vsub E y (T y)) (T u)) (inner (T (vsub E y (T y))) u) 0_C (eq_sym Complex (inner (T (vsub E y (T y))) u) (inner (vsub E y (T y)) (T u)) (((fst p) (vsub E y (T y))) u))
           (eq_trans Complex (inner (T (vsub E y (T y))) u) (inner 0 u) 0_C (eq_map Vec Complex (t. inner t u) (T (vsub E y (T y))) 0
             (eq_trans Vec (T (vsub E y (T y))) (vsub E (T y) (T (T y))) 0 (symmetric_sub E T (fst p) y (T y)) (nothing_remains E (T y) (T (T y)) (T y) (refl (T y)) ((snd p) y))))
-            (turned_orthogonal E u 0 (right_nothing E u)))))
-    show T x = x by equal_from_products E (T x) x (fn (y : Vec) =>
+            (ip_zero_turned E u 0 (ip_zero_right E u)))))
+    show T x = x by equal_by_all_products E (T x) x (fn (y : Vec) =>
       proof
         have a : inner x y -_C inner x (T y) =_C 0_C by eq_trans Complex (inner x y -_C inner x (T y)) (inner x (vsub E y (T y))) 0_C (eq_sym Complex (inner x (vsub E y (T y))) (inner x y -_C inner x (T y)) (group_hom_sub (vectors E) C (t. inner x t) (t. w. ip_add_right E x t w) y (T y))) ((m (vsub E y (T y))) (q y))
         show inner (T x) y =_C inner x y by eq_trans Complex (inner (T x) y) (inner x (T y)) (inner x y) (((fst p) x) y) (eq_sym Complex (inner x y) (inner x (T y)) (group_sub_zero C (inner x y) (inner x (T y)) a))
@@ -71,7 +73,7 @@ abbrevFm IsCyclicProjection (Q : (Pi (psi : Vec) -> Op)) := (Forall (psi x : Vec
 Schema orbit_intro (psi : Vec) (T : Op) (a : Alg T) : (orbitOf E Alg psi) (T psi) :=
   (exists_intro (S. Both (Alg S) (S psi = T psi)) T (both (Alg T) (T psi = T psi) a (refl (T psi)))) ;
 Schema orbit_in_part (psi y : Vec) (h : (orbitOf E Alg psi) y) : (cyclicPart E Alg psi) y :=
-  (fn (w : Vec) (k : (PerpOf E (orbitOf E Alg psi)) w) => turned_orthogonal E w y ((k y) h)) ;
+  (fn (w : Vec) (k : (PerpOf E (orbitOf E Alg psi)) w) => ip_zero_turned E w y ((k y) h)) ;
 Schema cyclic_subspace (psi : Vec) : SubspaceOf E (cyclicPart E Alg psi) :=
   (perp_subspace (vectors E) C (cf_conj (field_of E)) (scale_of E) (RingMul (cf_ring (field_of E))) (form_of E) (fst (space_laws E)) (PerpOf E (orbitOf E Alg psi))) ;
 Schema cyclic_closed (psi : Vec) : ClosedSet E (cyclicPart E Alg psi) := (perp_closed E (PerpOf E (orbitOf E Alg psi))) ;
@@ -95,8 +97,8 @@ Schema orbit_subspace (psi : Vec) : SubspaceOf E (orbitOf E Alg psi) :=
     (pair (d. (Forall (c : Complex) (x : Vec) (p : (orbitOf E Alg psi) x) -> (orbitOf E Alg psi) (c \Scaling x))) (fn (x y : Vec) (p : (orbitOf E Alg psi) x) (q : (orbitOf E Alg psi) y) => orbit_difference E Alg o psi x y p q)
       (fn (c : Complex) (x : Vec) (p : (orbitOf E Alg psi) x) => orbit_multiple E Alg o psi c x p))) ;
 # See the head of the file.
-Schema cyclic_is_closure (em : ExcludedMiddle) (h : HilbertSpace E) (psi : Vec) : SameSet (vectors E) (Closure E (orbitOf E Alg psi)) (cyclicPart E Alg psi) :=
-  (closure_double_perp em E h (orbitOf E Alg psi) (orbit_subspace E Alg o psi)) ;
+Schema cyclic_is_closure (h : HilbertSpace E) (psi : Vec) : SameSet (vectors E) (Closure E (orbitOf E Alg psi)) (cyclicPart E Alg psi) :=
+  (closure_double_perp E h (orbitOf E Alg psi) (orbit_subspace E Alg o psi)) ;
 # what S does to one side of a product, its adjoint S' does to the other side
 Schema orthogonal_moved (U : Subset (vectors E)) (S : Op) (a : Alg S) (k : (Forall (T : Op) (b : Alg T) (u : Vec) (m : U u) -> U (T u))) (w : Vec) (h : (PerpOf E U) w) : (PerpOf E U) (S w) :=
   (exists_elim (S'. b. (fn (u : Vec) (m : U u) => eq_trans Complex (inner (S w) u) (inner w (S' u)) 0_C (((snd b) w) u) ((h (S' u)) (k S' (fst b) u m)))) ((snd (snd o)) S a)) ;
@@ -117,14 +119,14 @@ Schema cyclic_projection_commutes (psi : Vec) : CommutesWithAll E Alg (Q psi) :=
         (transport Vec (z. (PerpOf E (cyclicPart E Alg psi)) z) (S (vsub E x ((Q psi) x))) (vsub E (S x) (S ((Q psi) x))) (algebra_difference E Alg o S a x ((Q psi) x)) (cyclic_perp_kept E Alg o psi S a (vsub E x ((Q psi) x)) (snd (q psi x))))))) ;
 Schema cyclic_projection_fixes (psi y : Vec) (h : (cyclicPart E Alg psi) y) : (Q psi) y = y :=
   (part_unique E (cyclicPart E Alg psi) (cyclic_subspace E Alg psi) y y ((Q psi) y)
-    (both ((cyclicPart E Alg psi) y) ((PerpOf E (cyclicPart E Alg psi)) (vsub E y y)) h (fn (u : Vec) (m : (cyclicPart E Alg psi) u) => eq_trans Complex (inner (vsub E y y) u) (inner 0 u) 0_C (eq_map Vec Complex (t. inner t u) (vsub E y y) 0 (group_neg_right (vectors E) y)) (turned_orthogonal E u 0 (right_nothing E u))))
+    (both ((cyclicPart E Alg psi) y) ((PerpOf E (cyclicPart E Alg psi)) (vsub E y y)) h (fn (u : Vec) (m : (cyclicPart E Alg psi) u) => eq_trans Complex (inner (vsub E y y) u) (inner 0 u) 0_C (eq_map Vec Complex (t. inner t u) (vsub E y y) 0 (group_neg_right (vectors E) y)) (ip_zero_turned E u 0 (ip_zero_right E u))))
     (q psi y)) ;
 # <P x, y> = <P x, P y> = <x, P y>, as y - P y and x - P x are orthogonal to the part
 Schema product_of_cyclic_parts (psi x y : Vec) : inner ((Q psi) x) y =_C inner ((Q psi) x) ((Q psi) y) :=
   (group_sub_zero C (inner ((Q psi) x) y) (inner ((Q psi) x) ((Q psi) y))
     (eq_trans Complex (inner ((Q psi) x) y -_C inner ((Q psi) x) ((Q psi) y)) (inner ((Q psi) x) (vsub E y ((Q psi) y))) 0_C
       (eq_sym Complex (inner ((Q psi) x) (vsub E y ((Q psi) y))) (inner ((Q psi) x) y -_C inner ((Q psi) x) ((Q psi) y)) (group_hom_sub (vectors E) C (t. inner ((Q psi) x) t) (t. w. ip_add_right E ((Q psi) x) t w) y ((Q psi) y)))
-      (turned_orthogonal E (vsub E y ((Q psi) y)) ((Q psi) x) (((snd (q psi y)) ((Q psi) x)) (fst (q psi x)))))) ;
+      (ip_zero_turned E (vsub E y ((Q psi) y)) ((Q psi) x) (((snd (q psi y)) ((Q psi) x)) (fst (q psi x)))))) ;
 Schema cyclic_projection_symmetric (psi : Vec) : SymmetricOperator E (Q psi) :=
   (fn (x y : Vec) => eq_trans Complex (inner ((Q psi) x) y) (inner ((Q psi) x) ((Q psi) y)) (inner x ((Q psi) y)) (product_of_cyclic_parts E Alg o Q q psi x y)
     (eq_trans Complex (inner ((Q psi) x) ((Q psi) y)) (conj (inner ((Q psi) y) ((Q psi) x))) (inner x ((Q psi) y)) (ip_hermitian E ((Q psi) x) ((Q psi) y))
@@ -151,12 +153,12 @@ Schema cyclic_generates : GeneratesParts E Q (fn (T : Op) => CommutesWithAll E A
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (Alg : (Pi (T : Operator E) -> prop)) ;
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (Alg : (Pi (T : Operator E) -> prop)) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let Two := (Sigma (psi : Vec) * Vec) ;
 # See the head of the file.
-Schema cyclic_projections_exist (uc : UniqueChoice Two Vec) : (Exists (Q : (Pi (psi : Vec) -> Op)) * IsCyclicProjection E Alg Q) :=
+Schema cyclic_projections_exist : (Exists (Q : (Pi (psi : Vec) -> Op)) * IsCyclicProjection E Alg Q) :=
   (exists_elim (f. h. exists_intro (Q. IsCyclicProjection E Alg Q) (fn (psi x : Vec) => f (pair (z. Vec) psi x)) (fn (psi x : Vec) => h (pair (z. Vec) psi x)))
-    (uc (fn (t : Two) (u : Vec) => PartIn E (cyclicPart E Alg (fst t)) (snd t) u) (fn (t : Two) => orthogonal_decomposition em E hs (cyclicPart E Alg (fst t)) (cyclic_closed E Alg (fst t)) (cyclic_subspace E Alg (fst t)) (snd t)))) ;
+    (uc (fn (t : Two) (u : Vec) => PartIn E (cyclicPart E Alg (fst t)) (snd t) u) (fn (t : Two) => orthogonal_decomposition E hs (cyclicPart E Alg (fst t)) (cyclic_closed E Alg (fst t)) (cyclic_subspace E Alg (fst t)) (snd t)))) where uc := (unique_choice Two Vec) ;
 End ;

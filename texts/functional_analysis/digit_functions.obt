@@ -19,6 +19,8 @@ use "digit_reading.obt";
 use "digit_expansion.obt";
 use "continuous_calculus.obt";
 use "spectral_mapping.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -31,15 +33,14 @@ Schema gap_below_one_back (a b : Scalar) (e : a - b = 1) : |b| <= |a| + 1 :=
 # 0 <= (|a| - |b| + 1)/2 <= 1 for a - b = 1
 Schema read_between (s t : Scalar) (h : s <= t + 1) (k : t <= s + 1) : Both (0 <= half * (s + (-1) * t + 1)) (half * (s + (-1) * t + 1) <= 1) :=
   (both (0 <= half * (s + (-1) * t + 1)) (half * (s + (-1) * t + 1) <= 1)
-    (fmul_nonneg K half (s + (-1) * t + 1) (fst (fhalf_pos K)) (fle_eq K 0 0 (s + 1 - t) (s + (-1) * t + 1) (refl 0) (calc s + 1 - t = s + (-1) * t + 1 by algebra) (nonneg_difference K t (s + 1) k)))
+    (fmul_nonneg K half (s + (-1) * t + 1) (fst (fhalf_pos K)) (fle_eq K 0 0 (s + 1 - t) (s + (-1) * t + 1) (refl 0) (calc s + 1 - t = s + (-1) * t + 1 by algebra) (fsub_nonneg K t (s + 1) k)))
     (fle_of_sub K (half * (s + (-1) * t + 1)) 1 (fle_eq K 0 0 (half * (t + 1 - s)) (1 - half * (s + (-1) * t + 1)) (refl 0)
       (calc half * (t + 1 - s) = (half + half) - half * (s + (-1) * t + 1) by algebra = 1 - half * (s + (-1) * t + 1) by fhalf_and_half K)
-      (fmul_nonneg K half (t + 1 - s) (fst (fhalf_pos K)) (nonneg_difference K s (t + 1) h))))) ;
+      (fmul_nonneg K half (t + 1 - s) (fst (fhalf_pos K)) (fsub_nonneg K s (t + 1) h))))) ;
 Schema codes_differ_by_one (t : Scalar) : t + (-1) * 1 - (t + (-(1 + 1)) * 1) = 1 := (calc t + (-1) * 1 - (t + (-(1 + 1)) * 1) = 1 by algebra) ;
-Schema times_one_again (m : Scalar) : m = m * 1 := (calc m = m * 1 by algebra) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (uc : UniqueChoice (el (vectors E)) (el (vectors E))) (X : Operator E) (b : IsBoundedSymmetric E X) (W V : Operator E) ;
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (X : Operator E) (b : IsBoundedSymmetric E X) (W V : Operator E) ;
 open inner_signs E ;
 let Sq := (fn (x : Vec) => X (X x)) ;
 Section (i : IsPositiveRoot E Sq W) (j : IsPositiveRoot E Sq V) ;
@@ -48,7 +49,7 @@ Schema two_roots_agree (x : Vec) : W x = V x :=
   (exists_elim (U. u. exists_elim (d. k. eq_trans Vec (W x) (U x) (V x)
       (eq_sym Vec (U x) (W x) (positive_root_unique E Sq U W (fst u) (snd u) i (d *_R d) (fmul_nonneg Reals d d (fst k) (fst k)) (fn (y : Vec) => square_bounded E X (fst b) d (fst k) (snd k) y) x))
       (positive_root_unique E Sq U V (fst u) (snd u) j (d *_R d) (fmul_nonneg Reals d d (fst k) (fst k)) (fn (y : Vec) => square_bounded E X (fst b) d (fst k) (snd k) y) x)) (snd b))
-    (operator_modulus_exists em E uc hs X b)) ;
+    (operator_modulus_exists E hs X b)) ;
 End ;
 End ;
 
@@ -72,7 +73,7 @@ Schema values_below_bound (h : RealFun) (hh : L h) (m : Real) (b : (Forall (r : 
     let ah := (fn (r : Real) => fabs Reals (h r))
     have s : Both (L (fn (r : Real) => m *_R one' r)) ((M x) (fn (r : Real) => m *_R one' r) =_R m *_R (M x) one') by simple_multiple Reals Real L (M x) w m one' (bounded_continuous_constant E 1_R)
     have a : (M x) ah <=_R (M x) (fn (r : Real) => m *_R one' r)
-      by simple_below Reals Real L (M x) w ah (simple_abs Reals Real L (M x) w h hh) (fn (r : Real) => m *_R one' r) (fst s) (fn (r : Real) => transport Real (z. fabs Reals (h r) <=_R z) m (m *_R 1_R) (times_one_again Reals m) (b r))
+      by simple_below Reals Real L (M x) w ah (simple_abs Reals Real L (M x) w h hh) (fn (r : Real) => m *_R one' r) (fst s) (fn (r : Real) => transport Real (z. fabs Reals (h r) <=_R z) m (m *_R 1_R) (ring_times_one_sym Reals m) (b r))
     have e : (M x) (fn (r : Real) => m *_R one' r) =_R m *_R sqnorm x by eq_trans Real ((M x) (fn (r : Real) => m *_R one' r)) (m *_R (M x) one') (m *_R sqnorm x) (snd s) (eq_map Real Real (z. m *_R z) ((M x) one') (sqnorm x) (mass_of_all E M Phi c x))
     show fabs Reals ((M x) h) <=_R m *_R sqnorm x by transport Real (z. fabs Reals ((M x) h) <=_R z) ((M x) (fn (r : Real) => m *_R one' r)) (m *_R sqnorm x) e (fle_trans Reals (fabs Reals ((M x) h)) ((M x) ah) ((M x) (fn (r : Real) => m *_R one' r)) (simple_abs_value Reals Real L (M x) w h hh) a)
   qed ;
@@ -89,8 +90,8 @@ Schema absolute_square (x : Vec) : (Phi ah) ((Phi ah) x) = (Phi h) ((Phi h) x) :
 Schema absolute_is_root : IsPositiveRoot E Sq (Phi ah) :=
   (both (IsPositive E (Phi ah)) (Forall (x : Vec) -> (Phi ah) ((Phi ah) x) = Sq x) (positive_function_operator E M Phi c ah (bounded_continuous_abs E h hh) (fn (r : Real) => fabs_nonneg Reals (h r))) (fn (x : Vec) => absolute_square E M Phi c h hh x)) ;
 # See the head of the file.
-Schema modulus_of_function (em : ExcludedMiddle) (hs : HilbertSpace E) (uc : UniqueChoice Vec Vec) (V : Op) (j : IsPositiveRoot E Sq V) (x : Vec) : (Phi ah) x = V x :=
-  (two_roots_agree em E hs uc (Phi h) (function_is_bounded E M Phi c h hh) (Phi ah) V (absolute_is_root E M Phi c h hh) j x) ;
+Schema modulus_of_function (hs : HilbertSpace E) (V : Op) (j : IsPositiveRoot E Sq V) (x : Vec) : (Phi ah) x = V x :=
+  (two_roots_agree E hs (Phi h) (function_is_bounded E M Phi c h hh) (Phi ah) V (absolute_is_root E M Phi c h hh) j x) ;
 End ;
 End ;
 
@@ -142,7 +143,7 @@ Schema read_digit_between (f : RealFun) (r : Real) : Both (0_R <=_R (readDigit E
 End ;
 
 Section (E : InnerProductSpace) (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E))))) (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (c : IsContinuousCalculus E M Phi)
-  (em : ExcludedMiddle) (hs : HilbertSpace E) (uc : UniqueChoice (el (vectors E)) (el (vectors E))) ;
+  (hs : HilbertSpace E) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
@@ -151,41 +152,40 @@ let two := (1_R +_R 1_R) ;
 let k := (fhalf Reals) ;
 let L := (fn (f : RealFun) => IsBoundedContinuous E f) ;
 Schema double_multiple (a : Real) (x : Vec) : complex (a +_R a) \Scaling x = complex a \Scaling (x + x) := (eq_trans Vec (complex (a +_R a) \Scaling x) (complex a \Scaling x + complex a \Scaling x) (complex a \Scaling (x + x)) (sum_of_real_multiples E a a x) (eq_sym Vec (complex a \Scaling (x + x)) (complex a \Scaling x + complex a \Scaling x) (scale_sum_of_vectors E (complex a) x x))) ;
-Schema twice_vector (x : Vec) : complex two \Scaling x = x + x := (eq_trans Vec (complex two \Scaling x) (complex 1_R \Scaling (x + x)) (x + x) (double_multiple E M Phi c em hs uc 1_R x) (scale_one E (x + x))) ;
-Schema two_halves_again (x : Vec) : complex two \Scaling (complex k \Scaling x) = x := (eq_trans Vec (complex two \Scaling (complex k \Scaling x)) (complex k \Scaling x + complex k \Scaling x) x (twice_vector E M Phi c em hs uc (complex k \Scaling x)) (two_halves E x)) ;
+Schema twice_vector (x : Vec) : complex two \Scaling x = x + x := (eq_trans Vec (complex two \Scaling x) (complex 1_R \Scaling (x + x)) (x + x) (double_multiple E M Phi c hs 1_R x) (scale_one E (x + x))) ;
+Schema two_halves_again (x : Vec) : complex two \Scaling (complex k \Scaling x) = x := (eq_trans Vec (complex two \Scaling (complex k \Scaling x)) (complex k \Scaling x + complex k \Scaling x) x (twice_vector E M Phi c hs (complex k \Scaling x)) (two_halves E x)) ;
 Schema rearranged_sum (g d : Vec) : (g + d) + (g + d) = g + g + (d + d) := (calc (g + d) + (g + d) = g + g + (d + d) by algebra) ;
 # 4 (g + d/2)/2 = 2 g + d
 Schema four_times_mixed (g d : Vec) : complex four \Scaling (complex k \Scaling (g + complex k \Scaling d)) = g + g + d :=
   proof
     let s := (g + complex k \Scaling d)
-    have a : complex four \Scaling (complex k \Scaling s) = s + s by eq_trans Vec (complex four \Scaling (complex k \Scaling s)) (complex two \Scaling (complex k \Scaling s) + complex two \Scaling (complex k \Scaling s)) (s + s) (sum_of_real_multiples E two two (complex k \Scaling s)) (eq_map Vec Vec (v. v + v) (complex two \Scaling (complex k \Scaling s)) s (two_halves_again E M Phi c em hs uc s))
-    have b : s + s = g + g + (complex k \Scaling d + complex k \Scaling d) by rearranged_sum E M Phi c em hs uc g (complex k \Scaling d)
+    have a : complex four \Scaling (complex k \Scaling s) = s + s by eq_trans Vec (complex four \Scaling (complex k \Scaling s)) (complex two \Scaling (complex k \Scaling s) + complex two \Scaling (complex k \Scaling s)) (s + s) (sum_of_real_multiples E two two (complex k \Scaling s)) (eq_map Vec Vec (v. v + v) (complex two \Scaling (complex k \Scaling s)) s (two_halves_again E M Phi c hs s))
+    have b : s + s = g + g + (complex k \Scaling d + complex k \Scaling d) by rearranged_sum E M Phi c hs g (complex k \Scaling d)
     show complex four \Scaling (complex k \Scaling s) = g + g + d by eq_trans Vec (complex four \Scaling (complex k \Scaling s)) (s + s) (g + g + d) a (eq_trans Vec (s + s) (g + g + (complex k \Scaling d + complex k \Scaling d)) (g + g + d) b (eq_map Vec Vec (v. g + g + v) (complex k \Scaling d + complex k \Scaling d) d (two_halves E d)))
   qed ;
 Section (G D : Op) (pG : IsSymmetricProjection E G) (bD : ValuesBetween E D) (cD : Commute (vectors E) G D) (f : RealFun) (hf : L f) (e : (Forall (x : Vec) -> (Phi f) x = (mixed E k G D) x)) ;
 Schema four_times_code (x : Vec) : (Phi (fn (r : Real) => four *_R f r)) x = G x + G x + D x :=
-  (eq_trans Vec ((Phi (fn (r : Real) => four *_R f r)) x) (complex four \Scaling (Phi f) x) (G x + G x + D x) (cc_multiple E M Phi c f four hf x) (eq_trans Vec (complex four \Scaling (Phi f) x) (complex four \Scaling ((mixed E k G D) x)) (G x + G x + D x) (eq_map Vec Vec (v. complex four \Scaling v) ((Phi f) x) ((mixed E k G D) x) (e x)) (four_times_mixed E M Phi c em hs uc (G x) (D x)))) ;
+  (eq_trans Vec ((Phi (fn (r : Real) => four *_R f r)) x) (complex four \Scaling (Phi f) x) (G x + G x + D x) (cc_multiple E M Phi c f four hf x) (eq_trans Vec (complex four \Scaling (Phi f) x) (complex four \Scaling ((mixed E k G D) x)) (G x + G x + D x) (eq_map Vec Vec (v. complex four \Scaling v) ((Phi f) x) ((mixed E k G D) x) (e x)) (four_times_mixed E M Phi c hs (G x) (D x)))) ;
 Schema code_function_acts (a : Real) (x : Vec) : (Phi (codeFunction E a f)) x = (codeLess E G D a) x :=
   (eq_trans Vec ((Phi (codeFunction E a f)) x) ((Phi (fn (r : Real) => four *_R f r)) x + (Phi (fn (r : Real) => (-_R a) *_R 1_R)) x) ((codeLess E G D a) x)
     (cc_sum E M Phi c (fn (r : Real) => four *_R f r) (fn (r : Real) => (-_R a) *_R 1_R) (bounded_continuous_multiple E f hf four) (bounded_continuous_constant E ((-_R a) *_R 1_R)) x)
-    (eq_map2 Vec Vec Vec (u. v. u + v) ((Phi (fn (r : Real) => four *_R f r)) x) (G x + G x + D x) ((Phi (fn (r : Real) => (-_R a) *_R 1_R)) x) (-(complex a \Scaling x)) (four_times_code E M Phi c em hs uc G D pG bD cD f hf e x)
+    (eq_map2 Vec Vec Vec (u. v. u + v) ((Phi (fn (r : Real) => four *_R f r)) x) (G x + G x + D x) ((Phi (fn (r : Real) => (-_R a) *_R 1_R)) x) (-(complex a \Scaling x)) (four_times_code E M Phi c hs G D pG bD cD f hf e x)
       (eq_trans Vec ((Phi (fn (r : Real) => (-_R a) *_R 1_R)) x) (complex (-_R a) \Scaling ((Phi (fn (r : Real) => 1_R)) x)) (-(complex a \Scaling x)) (cc_multiple E M Phi c (fn (r : Real) => 1_R) (-_R a) (bounded_continuous_constant E 1_R) x)
-        (eq_trans Vec (complex (-_R a) \Scaling ((Phi (fn (r : Real) => 1_R)) x)) (complex (-_R a) \Scaling x) (-(complex a \Scaling x)) (eq_map Vec Vec (v. complex (-_R a) \Scaling v) ((Phi (fn (r : Real) => 1_R)) x) x (cc_one E M Phi c x)) (opposite_multiple E a x))))) ;
+        (eq_trans Vec (complex (-_R a) \Scaling ((Phi (fn (r : Real) => 1_R)) x)) (complex (-_R a) \Scaling x) (-(complex a \Scaling x)) (eq_map Vec Vec (v. complex (-_R a) \Scaling v) ((Phi (fn (r : Real) => 1_R)) x) x (cc_one E M Phi c x)) (scale_real_neg E a x))))) ;
 Schema absolute_code_acts (a : Real) (a1 : 1_R <=_R a) (a2 : a <=_R two) (x : Vec) : (Phi (fn (r : Real) => fabs Reals ((codeFunction E a f) r))) x = (mirroredCode E G D a) x :=
-  (modulus_of_function E M Phi c (codeFunction E a f) (code_function_continuous E f hf a) em hs uc (mirroredCode E G D a)
+  (modulus_of_function E M Phi c (codeFunction E a f) (code_function_continuous E f hf a) hs (mirroredCode E G D a)
     (both (IsPositive E (mirroredCode E G D a)) (Forall (x : Vec) -> (mirroredCode E G D a) ((mirroredCode E G D a) x) = (Phi (codeFunction E a f)) ((Phi (codeFunction E a f)) x)) (fst (mirrored_is_modulus E G D pG bD cD a a1 a2))
       (fn (x : Vec) => eq_trans Vec ((mirroredCode E G D a) ((mirroredCode E G D a) x)) ((codeLess E G D a) ((codeLess E G D a) x)) ((Phi (codeFunction E a f)) ((Phi (codeFunction E a f)) x)) ((snd (mirrored_is_modulus E G D pG bD cD a a1 a2)) x)
-        (eq_sym Vec ((Phi (codeFunction E a f)) ((Phi (codeFunction E a f)) x)) ((codeLess E G D a) ((codeLess E G D a) x)) (eq_trans Vec ((Phi (codeFunction E a f)) ((Phi (codeFunction E a f)) x)) ((codeLess E G D a) ((Phi (codeFunction E a f)) x)) ((codeLess E G D a) ((codeLess E G D a) x)) (code_function_acts E M Phi c em hs uc G D pG bD cD f hf e a ((Phi (codeFunction E a f)) x))
-          (eq_map Vec Vec (v. (codeLess E G D a) v) ((Phi (codeFunction E a f)) x) ((codeLess E G D a) x) (code_function_acts E M Phi c em hs uc G D pG bD cD f hf e a x)))))) x) ;
+        (eq_sym Vec ((Phi (codeFunction E a f)) ((Phi (codeFunction E a f)) x)) ((codeLess E G D a) ((codeLess E G D a) x)) (eq_trans Vec ((Phi (codeFunction E a f)) ((Phi (codeFunction E a f)) x)) ((codeLess E G D a) ((Phi (codeFunction E a f)) x)) ((codeLess E G D a) ((codeLess E G D a) x)) (code_function_acts E M Phi c hs G D pG bD cD f hf e a ((Phi (codeFunction E a f)) x))
+          (eq_map Vec Vec (v. (codeLess E G D a) v) ((Phi (codeFunction E a f)) x) ((codeLess E G D a) x) (code_function_acts E M Phi c hs G D pG bD cD f hf e a x)))))) x) ;
 let A1 := (fn (r : Real) => fabs Reals ((codeFunction E 1_R f) r)) ;
 let A2 := (fn (r : Real) => fabs Reals ((codeFunction E two f) r)) ;
 let V1 := (mirroredCode E G D 1_R) ; let V2 := (mirroredCode E G D two) ;
-Schema opposite_vector_multiple (x : Vec) : complex (-_R 1_R) \Scaling x = -x := (eq_trans Vec (complex (-_R 1_R) \Scaling x) (-(complex 1_R \Scaling x)) (-x) (opposite_multiple E 1_R x) (eq_map Vec Vec (v. -v) (complex 1_R \Scaling x) x (scale_one E x))) ;
 Schema abs_difference_acts (x : Vec) : (Phi (fn (r : Real) => A1 r +_R (-_R 1_R) *_R A2 r)) x = vsub E (V1 x) (V2 x) :=
   (eq_trans Vec ((Phi (fn (r : Real) => A1 r +_R (-_R 1_R) *_R A2 r)) x) ((Phi A1) x + (Phi (fn (r : Real) => (-_R 1_R) *_R A2 r)) x) (vsub E (V1 x) (V2 x)) (cc_sum E M Phi c A1 (fn (r : Real) => (-_R 1_R) *_R A2 r) (first_abs_continuous E f hf) (second_abs_continuous E f hf) x)
-    (eq_map2 Vec Vec Vec (u. v. u + v) ((Phi A1) x) (V1 x) ((Phi (fn (r : Real) => (-_R 1_R) *_R A2 r)) x) (-(V2 x)) (absolute_code_acts E M Phi c em hs uc G D pG bD cD f hf e 1_R (fle_refl Reals 1_R) (fle_add_nonneg Reals 1_R 1_R (fst (fzero_lt_one Reals))) x)
+    (eq_map2 Vec Vec Vec (u. v. u + v) ((Phi A1) x) (V1 x) ((Phi (fn (r : Real) => (-_R 1_R) *_R A2 r)) x) (-(V2 x)) (absolute_code_acts E M Phi c hs G D pG bD cD f hf e 1_R (fle_refl Reals 1_R) (fle_add_nonneg Reals 1_R 1_R (fst (fzero_lt_one Reals))) x)
       (eq_trans Vec ((Phi (fn (r : Real) => (-_R 1_R) *_R A2 r)) x) (complex (-_R 1_R) \Scaling (Phi A2) x) (-(V2 x)) (cc_multiple E M Phi c A2 (-_R 1_R) (bounded_continuous_abs E (codeFunction E two f) (code_function_continuous E f hf two)) x)
-        (eq_trans Vec (complex (-_R 1_R) \Scaling (Phi A2) x) (-((Phi A2) x)) (-(V2 x)) (opposite_vector_multiple E M Phi c em hs uc G D pG bD cD f hf e ((Phi A2) x)) (eq_map Vec Vec (v. -v) ((Phi A2) x) (V2 x) (absolute_code_acts E M Phi c em hs uc G D pG bD cD f hf e two (fle_add_nonneg Reals 1_R 1_R (fst (fzero_lt_one Reals))) (fle_refl Reals two) x)))))) ;
+        (eq_trans Vec (complex (-_R 1_R) \Scaling (Phi A2) x) (-((Phi A2) x)) (-(V2 x)) (scale_minus_one E ((Phi A2) x)) (eq_map Vec Vec (v. -v) ((Phi A2) x) (V2 x) (absolute_code_acts E M Phi c hs G D pG bD cD f hf e two (fle_add_nonneg Reals 1_R 1_R (fst (fzero_lt_one Reals))) (fle_refl Reals two) x)))))) ;
 # See the head of the file.
 Schema read_digit_acts (x : Vec) : (Phi (readDigit E f)) x = G x :=
   (eq_trans Vec ((Phi (readDigit E f)) x) (complex k \Scaling (Phi (fn (r : Real) => A1 r +_R (-_R 1_R) *_R A2 r +_R 1_R)) x) (G x) (cc_multiple E M Phi c (fn (r : Real) => A1 r +_R (-_R 1_R) *_R A2 r +_R 1_R) k (read_sum_continuous E f hf) x)
@@ -193,32 +193,32 @@ Schema read_digit_acts (x : Vec) : (Phi (readDigit E f)) x = G x :=
       (eq_map Vec Vec (v. complex k \Scaling v) ((Phi (fn (r : Real) => A1 r +_R (-_R 1_R) *_R A2 r +_R 1_R)) x) (vsub E (V1 x) (V2 x) + x)
         (eq_trans Vec ((Phi (fn (r : Real) => A1 r +_R (-_R 1_R) *_R A2 r +_R 1_R)) x) ((Phi (fn (r : Real) => A1 r +_R (-_R 1_R) *_R A2 r)) x + (Phi (fn (r : Real) => 1_R)) x) (vsub E (V1 x) (V2 x) + x)
           (cc_sum E M Phi c (fn (r : Real) => A1 r +_R (-_R 1_R) *_R A2 r) (fn (r : Real) => 1_R) (abs_sum_continuous E f hf) (bounded_continuous_constant E 1_R) x)
-          (eq_map2 Vec Vec Vec (u. v. u + v) ((Phi (fn (r : Real) => A1 r +_R (-_R 1_R) *_R A2 r)) x) (vsub E (V1 x) (V2 x)) ((Phi (fn (r : Real) => 1_R)) x) x (abs_difference_acts E M Phi c em hs uc G D pG bD cD f hf e x) (cc_one E M Phi c x))))
+          (eq_map2 Vec Vec Vec (u. v. u + v) ((Phi (fn (r : Real) => A1 r +_R (-_R 1_R) *_R A2 r)) x) (vsub E (V1 x) (V2 x)) ((Phi (fn (r : Real) => 1_R)) x) x (abs_difference_acts E M Phi c hs G D pG bD cD f hf e x) (cc_one E M Phi c x))))
       (digit_is_read E G D pG bD cD x))) ;
 Schema rest_after_first (g d : Vec) : (g + d) + (-g) = d := (calc (g + d) + (-g) = d by algebra) ;
 let RR := (fn (r : Real) => (readDigit E f) r +_R (readDigit E f) r) ;
 let four_f := (fn (r : Real) => four *_R f r) ;
 Schema doubled_digit_acts (x : Vec) : (Phi RR) x = G x + G x :=
-  (eq_trans Vec ((Phi RR) x) ((Phi (readDigit E f)) x + (Phi (readDigit E f)) x) (G x + G x) (cc_sum E M Phi c (readDigit E f) (readDigit E f) (read_digit_continuous E f hf) (read_digit_continuous E f hf) x) (eq_map Vec Vec (v. v + v) ((Phi (readDigit E f)) x) (G x) (read_digit_acts E M Phi c em hs uc G D pG bD cD f hf e x))) ;
+  (eq_trans Vec ((Phi RR) x) ((Phi (readDigit E f)) x + (Phi (readDigit E f)) x) (G x + G x) (cc_sum E M Phi c (readDigit E f) (readDigit E f) (read_digit_continuous E f hf) (read_digit_continuous E f hf) x) (eq_map Vec Vec (v. v + v) ((Phi (readDigit E f)) x) (G x) (read_digit_acts E M Phi c hs G D pG bD cD f hf e x))) ;
 Schema less_digit_acts (x : Vec) : (Phi (fn (r : Real) => (-_R 1_R) *_R RR r)) x = -(G x + G x) :=
   (eq_trans Vec ((Phi (fn (r : Real) => (-_R 1_R) *_R RR r)) x) (complex (-_R 1_R) \Scaling (Phi RR) x) (-(G x + G x)) (cc_multiple E M Phi c RR (-_R 1_R) (doubled_digit_continuous E f hf) x)
-    (eq_trans Vec (complex (-_R 1_R) \Scaling (Phi RR) x) (-((Phi RR) x)) (-(G x + G x)) (opposite_vector_multiple E M Phi c em hs uc G D pG bD cD f hf e ((Phi RR) x)) (eq_map Vec Vec (v. -v) ((Phi RR) x) (G x + G x) (doubled_digit_acts E M Phi c em hs uc G D pG bD cD f hf e x)))) ;
+    (eq_trans Vec (complex (-_R 1_R) \Scaling (Phi RR) x) (-((Phi RR) x)) (-(G x + G x)) (scale_minus_one E ((Phi RR) x)) (eq_map Vec Vec (v. -v) ((Phi RR) x) (G x + G x) (doubled_digit_acts E M Phi c hs G D pG bD cD f hf e x)))) ;
 Schema next_code_splits (x : Vec) : (Phi (nextCode E f)) x = (Phi four_f) x + (Phi (fn (r : Real) => (-_R 1_R) *_R RR r)) x :=
   (cc_sum E M Phi c four_f (fn (r : Real) => (-_R 1_R) *_R RR r) (bounded_continuous_multiple E f hf four) (bounded_continuous_multiple E RR (doubled_digit_continuous E f hf) (-_R 1_R)) x) ;
-Schema sum_of_two_known (a b g d : Vec) (h : a = g + d) (l : b = -g) : a + b = d := (eq_trans Vec (a + b) ((g + d) + (-g)) d (eq_map2 Vec Vec Vec (u. v. u + v) a (g + d) b (-g) h l) (rest_after_first E M Phi c em hs uc G D pG bD cD f hf e g d)) ;
+Schema sum_of_two_known (a b g d : Vec) (h : a = g + d) (l : b = -g) : a + b = d := (eq_trans Vec (a + b) ((g + d) + (-g)) d (eq_map2 Vec Vec Vec (u. v. u + v) a (g + d) b (-g) h l) (rest_after_first E M Phi c hs G D pG bD cD f hf e g d)) ;
 Schema next_code_acts (x : Vec) : (Phi (nextCode E f)) x = D x :=
-  (eq_trans Vec ((Phi (nextCode E f)) x) ((Phi four_f) x + (Phi (fn (r : Real) => (-_R 1_R) *_R RR r)) x) (D x) (next_code_splits E M Phi c em hs uc G D pG bD cD f hf e x)
-    (sum_of_two_known E M Phi c em hs uc G D pG bD cD f hf e ((Phi four_f) x) ((Phi (fn (r : Real) => (-_R 1_R) *_R RR r)) x) (G x + G x) (D x) (four_times_code E M Phi c em hs uc G D pG bD cD f hf e x) (less_digit_acts E M Phi c em hs uc G D pG bD cD f hf e x))) ;
+  (eq_trans Vec ((Phi (nextCode E f)) x) ((Phi four_f) x + (Phi (fn (r : Real) => (-_R 1_R) *_R RR r)) x) (D x) (next_code_splits E M Phi c hs G D pG bD cD f hf e x)
+    (sum_of_two_known E M Phi c hs G D pG bD cD f hf e ((Phi four_f) x) ((Phi (fn (r : Real) => (-_R 1_R) *_R RR r)) x) (G x + G x) (D x) (four_times_code E M Phi c hs G D pG bD cD f hf e x) (less_digit_acts E M Phi c hs G D pG bD cD f hf e x))) ;
 End ;
 Section (G Lv : (Pi (n : Nat) -> Op)) (cd : CodesDigits E G Lv) (f : RealFun) (hf : L f) (e : (Forall (x : Vec) -> (Phi f) x = (Lv zero) x)) ;
 let F n := (codeFunctions E f n) ;
 Schema codes_are_functions (n : Nat) : Both (L (F n)) (Forall (x : Vec) -> (Phi (F n)) x = (Lv n) x) :=
   (nat_rec (n. Both (L (F n)) (Forall (x : Vec) -> (Phi (F n)) x = (Lv n) x)) (both (L f) (Forall (x : Vec) -> (Phi f) x = (Lv zero) x) hf e)
     (n. h. both (L (F (succ n))) (Forall (x : Vec) -> (Phi (F (succ n))) x = (Lv (succ n)) x) (next_code_continuous E (F n) (fst h))
-      (fn (x : Vec) => next_code_acts E M Phi c em hs uc (G n) (Lv (succ n)) (fst (fst (cd n))) (snd (fst (cd (succ n)))) (fst (snd (cd n))) (F n) (fst h) (fn (x : Vec) => eq_trans Vec ((Phi (F n)) x) ((Lv n) x) ((mixed E k (G n) (Lv (succ n))) x) ((snd h) x) ((snd (snd (cd n))) x)) x)) n) ;
+      (fn (x : Vec) => next_code_acts E M Phi c hs (G n) (Lv (succ n)) (fst (fst (cd n))) (snd (fst (cd (succ n)))) (fst (snd (cd n))) (F n) (fst h) (fn (x : Vec) => eq_trans Vec ((Phi (F n)) x) ((Lv n) x) ((mixed E k (G n) (Lv (succ n))) x) ((snd h) x) ((snd (snd (cd n))) x)) x)) n) ;
 # See the head of the file.
 Schema digits_are_functions (n : Nat) : Both (L (digitFunctions E f n)) (Forall (x : Vec) -> (Phi (digitFunctions E f n)) x = (G n) x) :=
-  (both (L (digitFunctions E f n)) (Forall (x : Vec) -> (Phi (digitFunctions E f n)) x = (G n) x) (read_digit_continuous E (F n) (fst (codes_are_functions E M Phi c em hs uc G Lv cd f hf e n)))
-    (fn (x : Vec) => read_digit_acts E M Phi c em hs uc (G n) (Lv (succ n)) (fst (fst (cd n))) (snd (fst (cd (succ n)))) (fst (snd (cd n))) (F n) (fst (codes_are_functions E M Phi c em hs uc G Lv cd f hf e n)) (fn (x : Vec) => eq_trans Vec ((Phi (F n)) x) ((Lv n) x) ((mixed E k (G n) (Lv (succ n))) x) ((snd (codes_are_functions E M Phi c em hs uc G Lv cd f hf e n)) x) ((snd (snd (cd n))) x)) x)) ;
+  (both (L (digitFunctions E f n)) (Forall (x : Vec) -> (Phi (digitFunctions E f n)) x = (G n) x) (read_digit_continuous E (F n) (fst (codes_are_functions E M Phi c hs G Lv cd f hf e n)))
+    (fn (x : Vec) => read_digit_acts E M Phi c hs (G n) (Lv (succ n)) (fst (fst (cd n))) (snd (fst (cd (succ n)))) (fst (snd (cd n))) (F n) (fst (codes_are_functions E M Phi c hs G Lv cd f hf e n)) (fn (x : Vec) => eq_trans Vec ((Phi (F n)) x) ((Lv n) x) ((mixed E k (G n) (Lv (succ n))) x) ((snd (codes_are_functions E M Phi c hs G Lv cd f hf e n)) x) ((snd (snd (cd n))) x)) x)) ;
 End ;
 End ;

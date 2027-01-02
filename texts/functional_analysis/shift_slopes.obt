@@ -13,42 +13,40 @@
 # [WHY] The states carry |h| and not h, so that only h >= 0 is needed: the slope of a curve is tested with pairs p <= q only.
 use "shifted_functions.obt" ;
 use "linear_factor.obt" ;
+use "../common/number_steps.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 Schema constant_multiple_slope (c : Scalar) (G' G : (Pi (r : Scalar) -> Scalar)) (u v : Scalar) (g : IsCurvePrimitive K Line G' G u v) :
   IsCurvePrimitive K Line (fn (r : Scalar) => c * G' r) (fn (r : Scalar) => c * G r) u v :=
-  (primitive_same_curve em
+  (primitive_same_curve
     (fn (r : Scalar) => calc 0 * G r + c * G' r = c * G' r by algebra)
-    (constant_times_slope em (exact_slope K (fn (r : Scalar) => 0) (fn (r : Scalar) => c) u v
+    (constant_times_slope (exact_slope K (fn (r : Scalar) => 0) (fn (r : Scalar) => c) u v
       (fn (p q r : Scalar) => (calc c - c = (q - p) * 0 by algebra))) g)) ;
 Schema three_slopes (c : Scalar) (F' F G' G H' H W : (Pi (r : Scalar) -> Scalar)) (u v : Scalar) (e : (Forall (r : Scalar) -> H' r = W r))
   (f : IsCurvePrimitive K Line F' F u v) (g : IsCurvePrimitive K Line G' G u v) (h : IsCurvePrimitive K Line H' H u v) :
   IsCurvePrimitive K Line (fn (r : Scalar) => F' r - G' r - c * W r) (fn (r : Scalar) => F r - G r - c * H r) u v :=
-  (curve_primitive_difference em (curve_primitive_difference em f g)
-    (constant_multiple_slope em complete c (primitive_same_curve em K Line H' W H u v e h))) ;
+  (curve_primitive_difference (curve_primitive_difference f g)
+    (constant_multiple_slope complete c (primitive_same_curve K Line H' W H u v e h))) ;
 Section (f0 f1 f2 : (Pi (t : rel (ring K)) -> rel (ring K)))
   (p0 : (Forall (a b : rel (ring K)) -> IsCurvePrimitive K (fieldNormed K) f1 f0 a b))
   (p1 : (Forall (a b : rel (ring K)) -> IsCurvePrimitive K (fieldNormed K) f2 f1 a b)) (h M : rel (ring K)) (h0 : fle K (rzero (ring K)) h) ;
 Schema short_first_change (b : (Forall (r : Scalar) (l : 0 <= r) (l' : r <= h) -> |f2 r| <= M)) (r : Scalar) (l : 0 <= r) (l' : r <= h) :
   |f1 r - f1 0| <= h * M :=
-  (calc |f1 r - f1 0| <= (r - 0) * M by flat_bound em K Line complete f2 f1 M 0 r l (p1 0 r)
+  (calc |f1 r - f1 0| <= (r - 0) * M by flat_bound K Line complete f2 f1 M 0 r l (p1 0 r)
       (fn (s : Scalar) (i : 0 <= s) (i' : s <= r) => b s i (fle_trans i' l')) = r * M by algebra
     <= h * M by fmul_le_right (fle_trans fabs_nonneg (b 0 fle_refl h0)) l') ;
 Schema short_second_error (b : (Forall (r : Scalar) (l : 0 <= r) (l' : r <= h) -> |f2 r| <= M)) : |f0 h - f0 0 - h * f1 0| <= h * h * M :=
   (calc |f0 h - f0 0 - h * f1 0| = |f0 h - h * f1 0 - (f0 0 - 0 * f1 0)| by algebra
-    <= (h - 0) * (h * M) by flat_bound em K Line complete (fn (s : Scalar) => f1 s - f1 0) (fn (s : Scalar) => f0 s - s * f1 0) (h * M) 0 h h0
-      (curve_primitive_difference em (p0 0 h) (primitive_constant K Line (f1 0) 0 h))
-      (fn (r : Scalar) (l : 0 <= r) (l' : r <= h) => short_first_change em complete p0 p1 h0 b l l')
+    <= (h - 0) * (h * M) by flat_bound K Line complete (fn (s : Scalar) => f1 s - f1 0) (fn (s : Scalar) => f0 s - s * f1 0) (h * M) 0 h h0
+      (curve_primitive_difference (p0 0 h) (primitive_constant K Line (f1 0) 0 h))
+      (fn (r : Scalar) (l : 0 <= r) (l' : r <= h) => short_first_change complete p0 p1 h0 b l l')
     = h * h * M by algebra) ;
-Schema weight_taken_away (W x y : Scalar) (W0 : 0 < W) (l : W * x <= y) : x <= inv W * y :=
-  (calc x = 1 * x by algebra = inv W * W * x by eq_sym (finv_left (fpos_ne_zero W0)) = inv W * (W * x) by algebra
-    <= inv W * y by fmul_le (fst (finv_pos W0)) l) ;
 Schema short_weighted_error (W : Scalar) (W0 : 0 < W) (b : (Forall (r : Scalar) (l : 0 <= r) (l' : r <= h) -> W * |f2 r| <= M)) :
   W * |f0 h - f0 0 - h * f1 0| <= h * h * M :=
-  (calc W * |f0 h - f0 0 - h * f1 0| <= W * (h * h * (inv W * M)) by fmul_le (fst W0) (short_second_error em complete p0 p1 h0
-      (fn (r : Scalar) (l : 0 <= r) (l' : r <= h) => weight_taken_away em complete p0 p1 M h0 W0 (b r l l')))
+  (calc W * |f0 h - f0 0 - h * f1 0| <= W * (h * h * (inv W * M)) by fmul_le (fst W0) (short_second_error complete p0 p1 h0
+      (fn (r : Scalar) (l : 0 <= r) (l' : r <= h) => fdivide_le_inv W0 (b r l l')))
     = W * inv W * (h * h * M) by algebra = 1 * (h * h * M) by finv_right (fpos_ne_zero W0) = h * h * M by algebra) ;
 End ;
 End ;
@@ -78,7 +76,7 @@ abbrevTerm errorSize (j : I) : (Pi (n : Nat) (s : (Sigma (h : Scalar) * el V)) -
   |fst s| * |fst s| * (((spaceWeight K E) n) (|fst s| (a j)) * (p (succ (succ n))) (snd s))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E)))
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E)))
   (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
   (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) I)) (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E I a V m ev p)
   (d : (Pi (i : I) (x : el V) -> el V)) (dd : AreDerivativesBy K E I a V m ev d)
@@ -102,31 +100,31 @@ let size := (errorSize K E I a V m ev p d j) ;
 let next := (fn (i : I) (s : State) => pair (h. el V) (fst s) (d i (snd s))) ;
 Schema error_sizes_grow : AreGrowingSizes K State size :=
   (both (fn (n : Nat) (s : State) => fmul_nonneg (fmul_nonneg fabs_nonneg fabs_nonneg)
-      (fmul_nonneg space_weight_nonneg (space_size_nonneg em vl ss (succ (succ n)) (snd s))))
+      (fmul_nonneg space_weight_nonneg (space_size_nonneg vl ss (succ (succ n)) (snd s))))
     (fn (n : Nat) (s : State) => fmul_le (fmul_nonneg fabs_nonneg fabs_nonneg) (fmul_le_both space_weight_nonneg
-      space_weight_next (space_size_nonneg em vl ss (succ (succ n)) (snd s)) (space_size_next em vl ss (succ (succ n)) (snd s))))) ;
+      space_weight_next (space_size_nonneg vl ss (succ (succ n)) (snd s)) (space_size_next vl ss (succ (succ n)) (snd s))))) ;
 Schema error_next_size (n : Nat) (i : I) (s : State) : size n (next i s) <= 1 * size (succ n) s :=
   (calc |fst s| * |fst s| * ((Wt n) (far s) * q (succ (succ n)) (d i (snd s)))
       <= |fst s| * |fst s| * ((Wt (succ n)) (far s) * q (succ (succ (succ n))) (snd s)) by fmul_le (fmul_nonneg fabs_nonneg fabs_nonneg)
-        (fmul_le_both space_weight_nonneg space_weight_next (space_size_nonneg em vl ss (succ (succ n)) (d i (snd s)))
-          (space_derivative_size em vl ss dd i (succ (succ n)) (snd s)))
+        (fmul_le_both space_weight_nonneg space_weight_next (space_size_nonneg vl ss (succ (succ n)) (d i (snd s)))
+          (space_derivative_size vl ss dd i (succ (succ n)) (snd s)))
     = 1 * (|fst s| * |fst s| * ((Wt (succ n)) (far s) * q (succ (succ (succ n))) (snd s))) by algebra) ;
 Schema far_slope (i : I) (e : Vec E) (x : el V) (t : Vec E) (u v : Scalar) : IsCurvePrimitive K Line
   (fn (r : Scalar) => at0 (d i x) (gadd (vecs E) (move i r t) e)) (fn (r : Scalar) => at0 x (gadd (vecs E) (move i r t) e)) u v :=
-  (space_shift_slope em vl ss dd i (pair e x) t u v) ;
+  (space_shift_slope vl ss dd i (pair e x) t u v) ;
 Schema error_slope_of (i : I) (c : Scalar) (e : Vec E) (x : el V) (t : Vec E) (u v : Scalar) : IsCurvePrimitive K Line
   (fn (r : Scalar) => at0 (d i x) (gadd (vecs E) (move i r t) e) - at0 (d i x) (move i r t) - c * at0 (d j (d i x)) (move i r t))
   (fn (r : Scalar) => at0 x (gadd (vecs E) (move i r t) e) - at0 x (move i r t) - c * at0 (d j x) (move i r t)) u v :=
-  (three_slopes em K complete c (fn (r : Scalar) => at0 (d i x) (gadd (vecs E) (move i r t) e))
+  (three_slopes K complete c (fn (r : Scalar) => at0 (d i x) (gadd (vecs E) (move i r t) e))
     (fn (r : Scalar) => at0 x (gadd (vecs E) (move i r t) e))
     (fn (r : Scalar) => at0 (d i x) (move i r t)) (fn (r : Scalar) => at0 x (move i r t))
     (fn (r : Scalar) => at0 (d i (d j x)) (move i r t)) (fn (r : Scalar) => at0 (d j x) (move i r t))
     (fn (r : Scalar) => at0 (d j (d i x)) (move i r t)) u v
     (fn (r : Scalar) => eq_map (z. at0 z (move i r t)) (comm i x))
-    (far_slope em complete vl ss dd comm)
-    (space_slope em vl ss dd i x t u v) (space_slope em vl ss dd i (d j x) t u v)) ;
+    (far_slope complete vl ss dd comm)
+    (space_slope vl ss dd i x t u v) (space_slope vl ss dd i (d j x) t u v)) ;
 Schema error_slope (i : I) (s : State) (t : Vec E) (u v : Scalar) : IsCurvePrimitive K Line (fn (r : Scalar) => val (next i s) (move i r t))
-  (fn (r : Scalar) => val s (move i r t)) u v := (error_slope_of em complete vl ss dd comm) ;
+  (fn (r : Scalar) => val s (move i r t)) u v := (error_slope_of complete vl ss dd comm) ;
 Schema second_slope_bound (n : Nat) (h : Scalar) (x : el V) (t : Vec E) (r : Scalar) (l : 0 <= r) (l' : r <= h) :
   (Wt n) t * |at0 (d j (d j x)) (move j r t)| <= (Wt n) (h (a j)) * q (succ (succ n)) x :=
   (calc (Wt n) t * |at0 (d j (d j x)) (move j r t)|
@@ -134,30 +132,30 @@ Schema second_slope_bound (n : Nat) (h : Scalar) (x : el V) (t : Vec E) (r : Sca
     = (Wt n) (r (a j)) * ((Wt n) (move j r t) * |at0 (d j (d j x)) (move j r t)|) by algebra
     <= (Wt n) (h (a j)) * q (succ (succ n)) x by fmul_le_both space_weight_nonneg (shorter_step_weight l l')
       (fmul_nonneg space_weight_nonneg fabs_nonneg)
-      (fle_trans (space_weighted_value em vl ss n (d j (d j x)) (move j r t))
-        (fle_trans (space_derivative_size em vl ss dd j n (d j x)) (space_derivative_size em vl ss dd j (succ n) x)))) ;
+      (fle_trans (space_weighted_value vl ss n (d j (d j x)) (move j r t))
+        (fle_trans (space_derivative_size vl ss dd j n (d j x)) (space_derivative_size vl ss dd j (succ n) x)))) ;
 Schema error_at_start (h : Scalar) (x : el V) (t : Vec E) : at0 x (move j h t) - at0 x (move j 0 t) - h * at0 (d j x) (move j 0 t)
   = at0 x (move j h t) - at0 x t - h * at0 (d j x) t := (eq_map (z. at0 x (move j h t) - at0 x z - h * at0 (d j x) z) (axis_move_start a j t)) ;
 Schema error_value_size (n : Nat) (t : Vec E) (s : State) : |(Wt n) t| * |val s t| <= 1 * size n s :=
   (calc |(Wt n) t| * |val s t| = (Wt n) t * |val s t| by space_weight_size
     = (Wt n) t * |at0 (snd s) (move j (|fst s|) t) - at0 (snd s) (move j 0 t) - |fst s| * at0 (d j (snd s)) (move j 0 t)| by
-      eq_sym (error_at_start em complete vl ss dd comm (|fst s|) (snd s) t)
-    <= |fst s| * |fst s| * ((Wt n) (far s) * q (succ (succ n)) (snd s)) by short_weighted_error em K complete
+      eq_sym (error_at_start complete vl ss dd comm (|fst s|) (snd s) t)
+    <= |fst s| * |fst s| * ((Wt n) (far s) * q (succ (succ n)) (snd s)) by short_weighted_error K complete
       (fn (r : Scalar) => at0 (snd s) (move j r t)) (fn (r : Scalar) => at0 (d j (snd s)) (move j r t)) (fn (r : Scalar) => at0 (d j (d j (snd s))) (move j r t))
-      (fn (u v : Scalar) => space_slope em vl ss dd j (snd s) t u v) (fn (u v : Scalar) => space_slope em vl ss dd j (d j (snd s)) t u v)
+      (fn (u v : Scalar) => space_slope vl ss dd j (snd s) t u v) (fn (u v : Scalar) => space_slope vl ss dd j (d j (snd s)) t u v)
       (|fst s|) ((Wt n) (far s) * q (succ (succ n)) (snd s)) fabs_nonneg ((Wt n) t) (flt_le_trans fzero_lt_one (space_weight_large n t))
-      (fn (r : Scalar) (l : 0 <= r) (l' : r <= |fst s|) => second_slope_bound em complete vl ss dd comm l l')
+      (fn (r : Scalar) (l : 0 <= r) (l' : r <= |fst s|) => second_slope_bound complete vl ss dd comm l l')
     = 1 * (|fst s| * |fst s| * ((Wt n) (far s) * q (succ (succ n)) (snd s))) by algebra) ;
 Schema error_family : IsClosedFamily K (Vec E) I move Wt State val next size :=
-  (both (fn (i : I) (s : State) (t : Vec E) (u v : Scalar) => error_slope em complete vl ss dd comm)
-  (both (error_sizes_grow em complete vl ss dd comm) (both
-    (fn (n : Nat) => exists_intro (succ n) (exists_intro 1 (both (fst (fzero_lt_one K)) (fn (i : I) (s : State) => error_next_size em complete vl ss dd comm))))
-    (fn (n : Nat) => exists_intro n (exists_intro 1 (both (fst (fzero_lt_one K)) (fn (t : Vec E) (s : State) => error_value_size em complete vl ss dd comm))))))) ;
+  (both (fn (i : I) (s : State) (t : Vec E) (u v : Scalar) => error_slope complete vl ss dd comm)
+  (both (error_sizes_grow complete vl ss dd comm) (both
+    (fn (n : Nat) => exists_intro (succ n) (exists_intro 1 (both (fst (fzero_lt_one K)) (fn (i : I) (s : State) => error_next_size complete vl ss dd comm))))
+    (fn (n : Nat) => exists_intro n (exists_intro 1 (both (fst (fzero_lt_one K)) (fn (t : Vec E) (s : State) => error_value_size complete vl ss dd comm))))))) ;
 Section (A : (Pi (c : el (vecs E)) (x : el V) -> el V)) (sh : AreShifts K E I V ev A) ;
 Schema shift_error_value (h : Scalar) (h0 : 0 <= h) (x : el V) (t : Vec E) : at0 (A (h (a j)) x -_V x -_V m h (d j x)) t = val (pair (h. el V) h x) t :=
-  (calc at0 (A (h (a j)) x -_V x -_V m h (d j x)) t = at0 (A (h (a j)) x -_V x) t - at0 (m h (d j x)) t by space_value_minus em vl ss
-    = at0 (A (h (a j)) x) t - at0 x t - at0 (m h (d j x)) t by space_value_minus em vl ss
-    = at0 (A (h (a j)) x) t - at0 x t - h * at0 (d j x) t by space_value_multiple em vl ss
+  (calc at0 (A (h (a j)) x -_V x -_V m h (d j x)) t = at0 (A (h (a j)) x -_V x) t - at0 (m h (d j x)) t by space_value_minus vl ss
+    = at0 (A (h (a j)) x) t - at0 x t - at0 (m h (d j x)) t by space_value_minus vl ss
+    = at0 (A (h (a j)) x) t - at0 x t - h * at0 (d j x) t by space_value_multiple vl ss
     = at0 x (move j h t) - at0 x t - h * at0 (d j x) t by sh (h (a j)) x t
     = at0 x (move j (|h|) t) - at0 x t - |h| * at0 (d j x) t by eq_map (z. at0 x (move j z t) - at0 x t - z * at0 (d j x) t)
       (eq_sym (fabs_of_nonneg h0))) ;
@@ -165,7 +163,7 @@ Schema shift_error_size (n : Nat) : (Exists (N : Nat) * (Exists (B : Scalar) * B
   q n (A (h (a j)) x -_V x -_V m h (d j x)) <= B * (h * h * ((Wt N) (h (a j)) * q (succ (succ N)) x))))) :=
   (exists_elim (N. i. exists_elim (B. b. exists_intro N (exists_intro B (both (fst b) (fn (h : Scalar) (h0 : 0 <= h) (x : el V) =>
     transport (z. q n (A (h (a j)) x -_V x -_V m h (d j x)) <= B * (z * z * ((Wt N) (scaled E z (a j)) * q (succ (succ N)) x))) (fabs_of_nonneg h0)
-      (((snd b) (pair h x)) (A (h (a j)) x -_V x -_V m h (d j x)) (fn (t : Vec E) => shift_error_value em complete vl ss dd comm sh h0)))))) i)
-    (closed_family_size em start stay vl sp sz none (error_family em complete vl ss dd comm) n)) ;
+      (((snd b) (pair h x)) (A (h (a j)) x -_V x -_V m h (d j x)) (fn (t : Vec E) => shift_error_value complete vl ss dd comm sh h0)))))) i)
+    (closed_family_size start stay vl sp sz none (error_family complete vl ss dd comm) n)) ;
 End ;
 End ;

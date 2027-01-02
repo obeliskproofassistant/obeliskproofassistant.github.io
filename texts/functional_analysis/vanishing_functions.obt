@@ -12,9 +12,10 @@
 # - vanishing_functions_closed: a function that has such functions as near as one likes, uniformly, is one.
 #
 # [WHY] One set Z serves both examples: no point for 2.66, and the points outside of ]0, 1[ on the line for 2.70.
-# Premises: excluded middle.
+# Used: excluded middle.
 use "function_space.obt" ;
 use "../analysis/cluster_points.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (F : NormedSpace K) ;
 open normed_signs K ;
@@ -30,7 +31,7 @@ abbrevFm IsVanishingFunction (Z : (Pi (x : Vec F) -> prop)) (f : Func) :=
 Schema continuous_from_near (f : Func) (h : (Forall (a : Vec F) (e : Scalar) (e0 : 0 < e) ->
   (Exists (d : Scalar) * Both (0 < d) (Forall (y : Vec F) (l : |y -_F a|_F < d) -> |f y - f a| <= e)))) : IsContinuousMap K F Line f :=
   (fn (a : Vec F) (e : Scalar) (e0 : 0 < e) => exists_elim (d. k. norm_within_intro (fst k)
-    (fn (y : Vec F) (l : |y -_F a|_F < d) => fle_lt_trans ((snd k) y l) (fhalf_less e0))) (h a (half * e) (fhalf_of_pos e0))) ;
+    (fn (y : Vec F) (l : |y -_F a|_F < d) => fle_lt_trans ((snd k) y l) (fhalf_lt_self e0))) (h a (half * e) (fhalf_of_pos e0))) ;
 Schema near_from_continuous (f : Func) (h : IsContinuousMap K F Line f) (a : Vec F) (e : Scalar) (e0 : 0 < e) :
   (Exists (d : Scalar) * Both (0 < d) (Forall (y : Vec F) (l : |y -_F a|_F < d) -> |f y - f a| <= e)) :=
   (exists_elim (d. k. exists_intro d (both (fst k) (fn (y : Vec F) (l : |y -_F a|_F < d) => fst ((snd k) y l)))) (h a e e0)) ;
@@ -78,19 +79,19 @@ Schema vanishing_zero : V (fn (x : Vec F) => 0) :=
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (F : NormedSpace K) (cl : AlwaysClusters K F) (f : (Pi (x : el (vecs F)) -> rel (ring K)))
+Section (K : OrderedField) (F : NormedSpace K) (cl : AlwaysClusters K F) (f : (Pi (x : el (vecs F)) -> rel (ring K)))
   (cf : IsContinuousMap K F (fieldNormed K) f) (sf : IsSmallFar K F f) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 Schema size_by_way (x y : Scalar) : |x| <= |x - y| + |y| := (transport (z. |z| <= |x - y| + |y|) (calc x - y + y = x by algebra) fabs_triangle) ;
 Schema size_after_step (x y e : Scalar) (h : |x - y| <= e) : |x| <= |y| + e :=
-  (calc |x| <= |x - y| + |y| by size_by_way em cl cf sf <= e + |y| by fle_add h = |y| + e by algebra) ;
+  (calc |x| <= |x - y| + |y| by size_by_way cl cf sf <= e + |y| by fle_add h = |y| + e by algebra) ;
 Schema large_values_in_ball (c : Scalar) (c0 : 0 < c) : (Exists (r : Scalar) * (Forall (x : Vec F) (l : c <= |f x|) -> |x|_F <= r)) :=
   (exists_elim (r. h. exists_intro r (fn (x : Vec F) (l : c <= |f x|) =>
-    or_elim (i. (false_elim (flt_not_le (fhalf_less c0) (fle_trans l (h x i))))) (i. fst i) (fle_or_lt r (|x|_F)))) (sf (half * c) (fhalf_of_pos c0))) ;
+    or_elim (i. (false_elim (flt_not_le (fhalf_lt_self c0) (fle_trans l (h x i))))) (i. fst i) (fle_or_lt r (|x|_F)))) (sf (half * c) (fhalf_of_pos c0))) ;
 Schema larger_value (b : Scalar) (n : Not (Forall (t : Vec F) -> |f t| <= b)) : (Exists (x : Vec F) * b < |f x|) :=
   (or_elim (y. y)
-    (k. (false_elim (n (fn (t : Vec F) => fle_of_not_lt (fn (l : b < |f t|) => k (exists_intro t l)))))) (em (Exists (x : Vec F) * b < |f x|))) ;
+    (k. (false_elim (n (fn (t : Vec F) => fle_of_not_lt (fn (l : b < |f t|) => k (exists_intro t l)))))) (excluded_middle (Exists (x : Vec F) * b < |f x|))) ;
 Section (n : Not (Exists (b : rel (ring K)) * (Forall (t : el (vecs F)) -> fle K (fabs K (f t)) b))) ;
 let Large1 := (fn (e : Scalar) (x : Vec F) => Both (1 <= |f x| * e) (1 <= |f x|)) ;
 Schema value_beyond (e : Scalar) (e0 : 0 < e) : (Exists (x : Vec F) * (Large1 e) x) :=
@@ -98,28 +99,28 @@ Schema value_beyond (e : Scalar) (e0 : 0 < e) : (Exists (x : Vec F) * (Large1 e)
       (calc 1 = inv e * e by sym finv_left (fpos_ne_zero e0) <= |f x| * e by fmul_le_right (fst e0)
         (calc inv e <= inv e + 1 by fle_add_nonneg (fst (fzero_lt_one K)) <= |f x| by fst h))
       (calc 1 <= 1 + inv e by fle_add_nonneg (fst (finv_pos e0)) = inv e + 1 by algebra <= |f x| by fst h)))
-    (larger_value em K F cl f cf sf (inv e + 1) (fn (h : (Forall (t : Vec F) -> |f t| <= inv e + 1)) => n (exists_intro (inv e + 1) h)))) ;
+    (larger_value K F cl f cf sf (inv e + 1) (fn (h : (Forall (t : Vec F) -> |f t| <= inv e + 1)) => n (exists_intro (inv e + 1) h)))) ;
 Schema unbounded_clusters : (Exists (a : Vec F) * ClustersAt K F Large1 a) :=
   (exists_elim (r. h. (cl Large1 r (both (fn (e d : Scalar) (l : e <= d) (x : Vec F) (k : (Large1 e) x) => both (fle_trans (fst k) (fmul_le fabs_nonneg l))
     (snd k))
-    (both (fn (e : Scalar) (e0 : 0 < e) => value_beyond em cl cf sf n e0) (fn (e : Scalar) (e0 : 0 < e) (x : Vec F) (k : (Large1 e) x) => h x (snd k))))))
-      (large_values_in_ball em cl cf sf (fzero_lt_one K))) ;
+    (both (fn (e : Scalar) (e0 : 0 < e) => value_beyond cl cf sf n e0) (fn (e : Scalar) (e0 : 0 < e) (x : Vec F) (k : (Large1 e) x) => h x (snd k))))))
+      (large_values_in_ball cl cf sf (fzero_lt_one K))) ;
 Schema not_unbounded : False :=
   proof
-    obtain (a : Vec F) where ca by unbounded_clusters em cl cf sf n
+    obtain (a : Vec F) where ca by unbounded_clusters cl cf sf n
     obtain (d : Scalar) where hd by near_from_continuous cf a (fzero_lt_one K)
     let M := (|f a| + 1)
     obtain (e : Scalar) where he by short_enough (fadd_nonneg (fabs_nonneg (f a)) (fst (fzero_lt_one K))) (fhalf_of_pos (fzero_lt_one K))
     obtain (y : Vec F) where hy by ca e (fst he) d (fst hd)
-    have b : |f y| <= M by size_after_step em cl cf sf ((snd hd) y (snd hy))
+    have b : |f y| <= M by size_after_step cl cf sf ((snd hd) y (snd hy))
     have c : 1 <= half * 1 by (calc 1 <= |f y| * e by fst (fst hy) <= M * e by fmul_le_right (fst (fst he)) b <= half * 1 by snd he)
-    show False by flt_not_le (fhalf_less fzero_lt_one) c
+    show False by flt_not_le (fhalf_lt_self fzero_lt_one) c
   qed ;
 End ;
 # See the head of the file.
 Schema vanishing_function_bounded : (Exists (b : Scalar) * (Forall (t : Vec F) -> |f t| <= b)) :=
   (or_elim (y. y)
-    (n. (false_elim (not_unbounded em cl cf sf n))) (em (Exists (b : Scalar) * (Forall (t : Vec F) -> |f t| <= b)))) ;
+    (n. (false_elim (not_unbounded cl cf sf n))) (excluded_middle (Exists (b : Scalar) * (Forall (t : Vec F) -> |f t| <= b)))) ;
 Section (r : rel (ring K)) (h : IsLeastSize K (el (vecs F)) f r) (r0 : flt K (rzero (ring K)) r) ;
 let Near1 := (fn (e : Scalar) (x : Vec F) => Both (r - e <= |f x|) (half * r <= |f x|)) ;
 Schema larger_subtracted (m e : Scalar) (l : m <= e) : r - e <= r - m :=
@@ -128,34 +129,34 @@ Schema half_subtracted : r - half * r = half * r := (calc r - half * r = half * 
 Schema value_near_size (e : Scalar) (e0 : 0 < e) : (Exists (x : Vec F) * (Near1 e) x) :=
   proof
     obtain (m : Scalar) where hm by smaller_above e0 (fhalf_of_pos r0)
-    have low : half * r <= r - m by fle_eq (half_subtracted em cl cf sf h r0) refl (larger_subtracted em cl cf sf h r0 (snd (snd hm)))
-    obtain (x : Vec F) where hx by larger_value em K F cl f cf sf (r - m)
+    have low : half * r <= r - m by fle_eq (half_subtracted cl cf sf h r0) refl (larger_subtracted cl cf sf h r0 (snd (snd hm)))
+    obtain (x : Vec F) where hx by larger_value K F cl f cf sf (r - m)
       (fn (b : (Forall (t : Vec F) -> |f t| <= r - m)) => flt_not_le (fbelow (fst hm)) ((snd (snd h)) (r - m) (fle_trans (fst (fhalf_of_pos r0)) low) b))
-    show (Exists (x : Vec F) * (Near1 e) x) by exists_intro x (both (fle_trans (larger_subtracted em cl cf sf h r0 (fst (snd hm))) (fst hx))
+    show (Exists (x : Vec F) * (Near1 e) x) by exists_intro x (both (fle_trans (larger_subtracted cl cf sf h r0 (fst (snd hm))) (fst hx))
       (fle_trans low (fst hx)))
   qed ;
 Schema top_clusters : (Exists (a : Vec F) * ClustersAt K F Near1 a) :=
   (exists_elim (s. k. (cl Near1 s (both (fn (e d : Scalar) (l : e <= d) (x : Vec F) (i : (Near1 e) x) => both
-    (fle_trans (larger_subtracted em cl cf sf h r0 l) (fst i)) (snd i))
-    (both (fn (e : Scalar) (e0 : 0 < e) => value_near_size em cl cf sf h r0 e0) (fn (e : Scalar) (e0 : 0 < e) (x : Vec F) (i : (Near1 e) x) => k x (snd i))))))
-      (large_values_in_ball em cl cf sf (fhalf_of_pos r0))) ;
+    (fle_trans (larger_subtracted cl cf sf h r0 l) (fst i)) (snd i))
+    (both (fn (e : Scalar) (e0 : 0 < e) => value_near_size cl cf sf h r0 e0) (fn (e : Scalar) (e0 : 0 < e) (x : Vec F) (i : (Near1 e) x) => k x (snd i))))))
+      (large_values_in_ball cl cf sf (fhalf_of_pos r0))) ;
 Schema positive_size_attained : (Exists (t : Vec F) * |f t| = r) :=
-  (exists_elim (a. ca. exists_intro a (fle_antisym ((fst (snd h)) a) (fle_with_room (fn (e : Scalar) (e0 : 0 < e) =>
+  (exists_elim (a. ca. exists_intro a (fle_antisym ((fst (snd h)) a) (fle_of_all_room (fn (e : Scalar) (e0 : 0 < e) =>
     proof
       let q := (half * e)
       have q0 : 0 < q by fhalf_of_pos e0
       obtain (d : Scalar) where hd by near_from_continuous cf a q0
       obtain (y : Vec F) where hy by ca q q0 d (fst hd)
-      have b : |f y| <= |f a| + q by size_after_step em cl cf sf ((snd hd) y (snd hy))
+      have b : |f y| <= |f a| + q by size_after_step cl cf sf ((snd hd) y (snd hy))
       show r <= |f a| + e by (calc r = r - q + q by algebra <= |f a| + q + q by fle_add (fle_trans (fst (fst hy)) b) = |f a| +
         (q + q) by algebra = |f a| + e by fhalf_sum)
-    qed)))) (top_clusters em cl cf sf h r0)) ;
+    qed)))) (top_clusters cl cf sf h r0)) ;
 End ;
 # See the head of the file.
 Schema largest_size_attained (r : Scalar) (h : IsLeastSize K (Vec F) f r) : (Exists (t : Vec F) * |f t| = r) :=
   (or_elim
     (e. exists_intro 0_F (fle_antisym ((fst (snd h)) 0_F) (fle_trans (fle_of_eq e) fabs_nonneg)))
-    (r0. positive_size_attained em cl cf sf h r0) (fzero_or_pos (fst h))) ;
+    (r0. positive_size_attained cl cf sf h r0) (fzero_or_pos (fst h))) ;
 End ;
 
 Section (K : OrderedField) (F : NormedSpace K) (Z : (Pi (x : el (vecs F)) -> prop)) ;
@@ -163,8 +164,8 @@ open normed_signs K ;
 let Line := (fieldNormed K) ;
 let Func := (Pi (x : Vec F) -> Scalar) ;
 # See the head of the file.
-Schema vanishing_functions_are_set (em : ExcludedMiddle) (cl : AlwaysClusters K F) : IsFunctionSet K (Vec F) (fn (f : Func) => IsVanishingFunction K F Z f) :=
-  (both (both vanishing_zero (fn (f : Func) (l : IsVanishingFunction K F Z f) => vanishing_function_bounded em cl (fst l) (fst (snd l))))
+Schema vanishing_functions_are_set (cl : AlwaysClusters K F) : IsFunctionSet K (Vec F) (fn (f : Func) => IsVanishingFunction K F Z f) :=
+  (both (both vanishing_zero (fn (f : Func) (l : IsVanishingFunction K F Z f) => vanishing_function_bounded cl (fst l) (fst (snd l))))
     (both (fn (f g : Func) (l : IsVanishingFunction K F Z f) (k : IsVanishingFunction K F Z g) => vanishing_sum l k)
       (fn (c : Scalar) (f : Func) (l : IsVanishingFunction K F Z f) => vanishing_multiple l))) ;
 Schema quarters_around (e : Scalar) : half * (half * e) + (half * (half * e) + half * (half * e)) + half * (half * e) = e :=

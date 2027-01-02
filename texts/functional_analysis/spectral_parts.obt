@@ -14,8 +14,11 @@
 # - weighted_splits;
 # - weighted_along: P(r) commutes with each symmetric operator that commutes with V and with B.
 # [WHY] A weight B does not change the proof: r < s and y in the range of P(r) and in the kernel of P(s) give s <y, B y> <= <y, V y> <= r <y, B y>, so y = 0.
-# Premises: the existence needs excluded middle, completeness and unique choice, as P(r) x is a function of r and x.
+# Used: the existence needs excluded middle, completeness and unique choice, as P(r) x is a function of r and x.
 use "operator_sign.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
@@ -46,7 +49,7 @@ Schema shifted_below_back (v r u : Scalar) (h : v <= r * u) : v - r * u <= 0 :=
 Schema value_from_bound (v c u : Scalar) (h : |v| <= c * u) : v <= c * u := fle_trans K v (|v|) (c * u) (fle_abs K v) h ;
 Schema value_from_bound_below (v c u : Scalar) (h : |v| <= c * u) : (- c) * u <= v :=
   fle_eq K (- (c * u)) ((- c) * u) v v (calc - (c * u) = (- c) * u by algebra) (refl v)
-    (negated_bound_below K v (c * u) (fle_trans K (- v) (|v|) (c * u) (fneg_le_abs K v) h)) ;
+    (fneg_le_swap K v (c * u) (fle_trans K (- v) (|v|) (c * u) (fneg_le_abs K v) h)) ;
 
 # |v| <= c u and |w| <= d u give |v - r w| <= (c + |r| d) u
 Schema spectral_weighted_bound (v w c d r u : Scalar) (h : |v| <= c * u) (k : |w| <= d * u) : |v - r * w| <= (c + |r| * d) * u :=
@@ -93,9 +96,9 @@ let Family := (Pi (r : Real) -> Operator E) ;
 
 # <u, a - b> = 0 gives <u, a> = <u, b>
 Schema equal_right_products (u a b : Vec) (h : inner u (vsub E a b) =_C 0_C) : inner u a =_C inner u b :=
-  group_sub_zero C (inner u a) (inner u b) (calc inner u a -_C inner u b =_C inner u (vsub E a b) by sym inner_sub_right E u a b =_C 0_C by h) ;
+  group_sub_zero C (inner u a) (inner u b) (calc inner u a -_C inner u b =_C inner u (vsub E a b) by sym ip_sub_right E u a b =_C 0_C by h) ;
 Schema equal_left_products (a b u : Vec) (h : inner (vsub E a b) u =_C 0_C) : inner a u =_C inner b u :=
-  group_sub_zero C (inner a u) (inner b u) (calc inner a u -_C inner b u =_C inner (vsub E a b) u by sym inner_sub_left E a b u =_C 0_C by h) ;
+  group_sub_zero C (inner a u) (inner b u) (calc inner a u -_C inner b u =_C inner (vsub E a b) u by sym ip_sub_left E a b u =_C 0_C by h) ;
 
 Schema less_nothing (x : Vec) : vsub E x 0 = x := (calc x - 0 = x by algebra) ;
 
@@ -113,8 +116,8 @@ Schema modulus_zero_value (X : Op) (b : IsBoundedSymmetric E X) (W : Op) (i : Is
   (exists_elim
     (c. k. (square_definite E (W y)
         (squeezed_to_zero Reals (sqnorm (W y)) (c *_R c +_R 1_R) (formValue E W y) 0_R (square_nonneg E (W y))
-          (fst (next_pos Reals (c *_R c) (fmul_nonneg Reals c c (fst k) (fst k)))) (fle_refl Reals 0_R)
-          (positive_square_small E W (fst (fst i)) (c *_R c +_R 1_R) (fst (next_pos Reals (c *_R c) (fmul_nonneg Reals c c (fst k) (fst k))))
+          (fst (fsuccessor_pos Reals (c *_R c) (fmul_nonneg Reals c c (fst k) (fst k)))) (fle_refl Reals 0_R)
+          (positive_square_small E W (fst (fst i)) (c *_R c +_R 1_R) (fst (fsuccessor_pos Reals (c *_R c) (fmul_nonneg Reals c c (fst k) (fst k))))
             (fn (x : Vec) => root_bounded E (fn (x : Vec) => X (X x)) W (fst i) (c *_R c) (fn (x : Vec) => square_bounded E X (fst b) c (fst k) (snd k) x) x) y)
           (calc formValue E W y +_R 0_R
             =_R 0_R +_R 0_R  by fle_antisym Reals (formValue E W y) 0_R h (form_value_nonneg E W (fst (fst i)) y) in Real
@@ -152,7 +155,7 @@ abbrevFm IsRightContinuous (P : Family) := (Forall (r : Real) (x : Vec) (h : (Fo
 
 # P(r)(P(s) x) = P(r) x for r <= s
 Schema family_absorbs (P : Family) (f : IsProjectionFamily E P) (r s : Real) (l : r <=_R s) (x : Vec) : (P r) ((P s) x) = (P r) x :=
-  (equal_from_products E ((P r) ((P s) x)) ((P r) x)
+  (equal_by_all_products E ((P r) ((P s) x)) ((P r) x)
     (fn (z : Vec) =>
       (calc inner ((P r) ((P s) x)) z
         =_C inner ((P s) x) ((P r) z)  by (((fst f) r) ((P s) x)) z
@@ -380,41 +383,41 @@ Schema parts_are_weighted_family (V B : Op) (b : IsWeightedPair E V B) (m : HasM
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let Family := (Pi (r : Real) -> Operator E) ;
 
-Schema unique_choice_for_vectors (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) : UniqueChoice Vec Vec :=
+Schema unique_choice_for_vectors : UniqueChoice Vec Vec :=
   (fn (U : (Pi (x : Vec) -> (Pi (y : Vec) -> prop))) (h : (Forall (x : Vec) -> (Exists (y : Vec) * Both ((U x) y) (Forall (z : Vec) (k : (U x) z) -> z = y)))) =>
     (exists_elim
       (F. f. (exists_intro (g. (Forall (x : Vec) -> (U x) (g x))) (fn (x : Vec) => F (pair (r. Vec) 0_R x)) (fn (x : Vec) => f (pair (r. Vec) 0_R x))))
-      ((uc (fn (q : (Sigma (r : Real) * Vec)) (y : Vec) => (U (snd q)) y)) (fn (q : (Sigma (r : Real) * Vec)) => h (snd q))))) ;
+      ((uc (fn (q : (Sigma (r : Real) * Vec)) (y : Vec) => (U (snd q)) y)) (fn (q : (Sigma (r : Real) * Vec)) => h (snd q))))) where uc := (unique_choice (Sigma (r : Real) * Vec) Vec) ;
 
-Schema moduli_exist (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (V B : Op) (b : IsWeightedPair E V B) : HasModuli E V B :=
-  (fn (r : Real) => operator_modulus_exists em E uc h (weightedLess E V B r) (weighted_bounded E V B (fst (fst b)) (snd (fst b)) r)) ;
+Schema moduli_exist (h : HilbertSpace E) (V B : Op) (b : IsWeightedPair E V B) : HasModuli E V B :=
+  (fn (r : Real) => operator_modulus_exists E h (weightedLess E V B r) (weighted_bounded E V B (fst (fst b)) (snd (fst b)) r)) ;
 
 Schema weighted_part_exists (h : HilbertSpace E) (V B : Op) (b : IsWeightedPair E V B) (m : HasModuli E V B) (r : Real) (x : Vec)
     : (Exists (u : Vec) * Both (PartIn E (NonpositivePart E (weightedLess E V B r)) x u)
         (Forall (z : Vec) (k : PartIn E (NonpositivePart E (weightedLess E V B r)) x z) -> z = u)) :=
   (exists_elim
-    (W. i. (orthogonal_decomposition em E h (NonpositivePart E (weightedLess E V B r))
+    (W. i. (orthogonal_decomposition E h (NonpositivePart E (weightedLess E V B r))
         (part_closed E (weightedLess E V B r) (weighted_bounded E V B (fst (fst b)) (snd (fst b)) r) W i)
         (part_subspace E (weightedLess E V B r) (weighted_bounded E V B (fst (fst b)) (snd (fst b)) r) W i) x))
     (m r)) ;
 
-Schema weighted_parts_exist (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (h : HilbertSpace E) (V B : Op) (b : IsWeightedPair E V B) (m : HasModuli E V B)
+Schema weighted_parts_exist (h : HilbertSpace E) (V B : Op) (b : IsWeightedPair E V B) (m : HasModuli E V B)
     : (Exists (P : Family) * GivesWeightedParts E V B P) :=
   (exists_elim
     (F. f. (exists_intro (P. GivesWeightedParts E V B P) (fn (r : Real) (x : Vec) => F (pair (r. Vec) r x)) (fn (r : Real) (x : Vec) => f (pair (r. Vec) r x))))
     ((uc (fn (q : (Sigma (r : Real) * Vec)) (u : Vec) => PartIn E (NonpositivePart E (weightedLess E V B (fst q))) (snd q) u))
-      (fn (q : (Sigma (r : Real) * Vec)) => weighted_part_exists em E h V B b m (fst q) (snd q)))) ;
+      (fn (q : (Sigma (r : Real) * Vec)) => weighted_part_exists E h V B b m (fst q) (snd q)))) where uc := (unique_choice (Sigma (r : Real) * Vec) Vec) ;
 
 # Each weighted pair on a Hilbert space has a family.
-Schema weighted_family_exists (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (h : HilbertSpace E) (V B : Op) (b : IsWeightedPair E V B)
+Schema weighted_family_exists (h : HilbertSpace E) (V B : Op) (b : IsWeightedPair E V B)
     : (Exists (P : Family) * IsWeightedFamily E V B P) :=
   ((fn (m : HasModuli E V B) =>
-     (exists_elim (P. g. (exists_intro (P. IsWeightedFamily E V B P) P (parts_are_weighted_family E V B b m P g))) (weighted_parts_exist em E uc h V B b m)))
-    (moduli_exist em E (unique_choice_for_vectors em E uc) h V B b)) ;
+     (exists_elim (P. g. (exists_intro (P. IsWeightedFamily E V B P) P (parts_are_weighted_family E V B b m P g))) (weighted_parts_exist E h V B b m)))
+    (moduli_exist E h V B b)) ;
 
 End ;

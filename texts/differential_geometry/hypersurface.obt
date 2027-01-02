@@ -20,7 +20,6 @@
 # That f has values on the surface, and that it is a hypersurface (OneNormal), are premises here.
 # Premises: excluded middle and the supremum law.
 use "submanifold_geodesics.obt";
-use "flat_metric.obt";
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -31,12 +30,12 @@ Schema constant_on_slope (H E : NormedSpace K) (hH : FiniteLike K H) (Q : Sets (
     (F : Fun K H (fieldNormed K)) (b : Scalar) (s : (Forall (y : Vec H) (j : Q y) -> F y = b)) (c : Path K H)
     (t : Scalar) (i : Q (c t)) (u : Vec H) (hc : HasSlopeAt K H c t u) (m : Scalar)
     (d : HasSlopeAt K (fieldNormed K) (fn (r : Scalar) => F (c r)) t m) : m = 0 :=
-  (slope_unique K (fieldNormed K) (fn (r : Scalar) => F (c r)) t m 0 d
+  (slope_unique d
     (slope_moved K H (fieldNormed K) Q o (constantMap K H (fieldNormed K) b) F
       (fn (y : Vec H) (j : Q y) =>
-        eq_sym (Vec (fieldNormed K)) (F y) ((constantMap K H (fieldNormed K) b) y) ((s y) j))
+        eq_sym ((s y) j))
       (fn (y : Vec H) => zeroMap K H (fieldNormed K))
-      (constant_field K H (fieldNormed K) Q b)
+      constant_field
       c
       t
       i
@@ -55,15 +54,15 @@ Schema gradient_is_normal (H E : NormedSpace K) (hH : FiniteLike K H) (Q : Sets 
     (calc ((g (f x)) n) ((D x) u)
       = (dF (f x)) ((D x) u)  by grad ((D x) u)
       = 0
-          by (transport (Vec H) (z. (dF (f z)) ((D z) u) = 0) ((lineThrough K H x u) 0) x (line_start K H x u)
+          by (transport (z. (dF (f z)) ((D z) u) = 0) (line_start x u)
             (constant_on_slope K H E hH Q (fst (fst p)) (fn (y : Vec H) => F (f y)) b s
               (lineThrough K H x u)
               0
-              (transport (Vec H) (z. Q z) x ((lineThrough K H x u) 0)
-                (eq_sym (Vec H) ((lineThrough K H x u) 0) x (line_start K H x u))
+              (transport (z. Q z)
+                (eq_sym (line_start x u))
                 i)
               u
-              (line_derivative K H x u 0)
+              line_derivative
               ((dF (f ((lineThrough K H x u) 0))) ((D ((lineThrough K H x u) 0)) u))
               (slope_through K E (fieldNormed K) F
                 (fn (r : Scalar) => f ((lineThrough K H x u) r))
@@ -72,22 +71,21 @@ Schema gradient_is_normal (H E : NormedSpace K) (hH : FiniteLike K H) (Q : Sets 
                 (fst
                   ((dd (f ((lineThrough K H x u) 0)))
                     (((fst (snd p)) ((lineThrough K H x u) 0))
-                      (transport (Vec H) (z. Q z) x ((lineThrough K H x u) 0)
-                        (eq_sym (Vec H) ((lineThrough K H x u) 0) x (line_start K H x u))
+                      (transport (z. Q z)
+                        (eq_sym (line_start x u))
                         i))))
                 (snd
                   ((dd (f ((lineThrough K H x u) 0)))
                     (((fst (snd p)) ((lineThrough K H x u) 0))
-                      (transport (Vec H) (z. Q z) x ((lineThrough K H x u) 0)
-                        (eq_sym (Vec H) ((lineThrough K H x u) 0) x (line_start K H x u))
+                      (transport (z. Q z)
+                        (eq_sym (line_start x u))
                         i))))
                 ((D ((lineThrough K H x u) 0)) u)
-                (patch_slope K H E Q W f D DD p (lineThrough K H x u) 0
-                  (transport (Vec H) (z. Q z) x ((lineThrough K H x u) 0)
-                    (eq_sym (Vec H) ((lineThrough K H x u) 0) x (line_start K H x u))
+                (patch_slope p
+                  (transport (z. Q z)
+                    (eq_sym (line_start x u))
                     i)
-                  u
-                  (line_derivative K H x u 0))))))) ;
+                  line_derivative)))))) ;
 
 # ---- the normal field and the Weingarten map ----
 
@@ -129,9 +127,8 @@ Schema normal_form_symmetric (complete : SupremumLaw K) (H E : NormedSpace K) (h
     (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G) (S : ConnectionMap K H)
     (ls : LeviCivitaIn K H Q (inducedForm K H E f D g) S) (N : Fun K H E) (x : Vec H) (i : Q x) (u v : Vec H)
     : normalForm K H E G f D DD S g N x u v = normalForm K H E G f D DD S g N x v u :=
-  (eq_map (Vec E) Scalar (z. ((g (f x)) z) (N x)) (secondForm K H E G f D DD S x u v)
-    (secondForm K H E G f D DD S x v u)
-    (second_form_is_symmetric em K complete H E hH hE Q W f D DD p g G lc S ls x i u v)) ;
+  (eq_map (z. ((g (f x)) z) (N x))
+    (second_form_is_symmetric em complete hH hE p lc ls i u v)) ;
 Schema normal_ambient (complete : SupremumLaw K) (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E)
     (Q : Sets (Vec H)) (W : Sets (Vec E)) (f : Fun K H E) (D : MapField K H H E)
     (DD : (Pi (x u : Vec H) -> Fun K H E)) (p : IsPatch K H E Q W f D DD) (g : (Pi (x v w : Vec E) -> Scalar))
@@ -141,28 +138,24 @@ Schema normal_ambient (complete : SupremumLaw K) (H E : NormedSpace K) (hH : Fin
     : ((g (f x)) (N x)) (ambientSecond K H E G f D DD x u w) = normalForm K H E G f D DD S g N x u w :=
   calc ((g (f x)) (N x)) (ambientSecond K H E G f D DD x u w)
     = ((g (f x)) (ambientSecond K H E G f D DD x u w)) (N x)
-        by (metric_symmetric K E W g (fst lc) (f x) (((fst (snd p)) x) i) (N x)
-          (ambientSecond K H E G f D DD x u w))
+        by (metric_symmetric (fst lc) (((fst (snd p)) x) i))
     = ((g (f x)) ((D x) (((S x) u) w) +_E (ambientSecond K H E G f D DD x u w +_E (-_E (D x) (((S x) u) w))))) (N x)
-        by (eq_map (Vec E) Scalar (z. ((g (f x)) z) (N x)) (ambientSecond K H E G f D DD x u w)
-          ((D x) (((S x) u) w) +_E (ambientSecond K H E G f D DD x u w +_E (-_E (D x) (((S x) u) w))))
-          (put_back (vecs E) (ambientSecond K H E G f D DD x u w) ((D x) (((S x) u) w))))
+        by (eq_map (z. ((g (f x)) z) (N x))
+          (put_back (ambientSecond K H E G f D DD x u w) ((D x) (((S x) u) w))))
     = gadd (vecs (fieldNormed K)) ((fn (v : Vec E) => ((g (f x)) v) (N x)) ((D x) (((S x) u) w)))
       ((fn (v : Vec E) => ((g (f x)) v) (N x)) (secondForm K H E G f D DD S x u w))
-        by (((fst (metric_linear_left K E W g (fst lc) (f x) (((fst (snd p)) x) i) (N x)))
+        by (((fst (metric_linear_left (fst lc) (((fst (snd p)) x) i) (N x)))
            ((D x) (((S x) u) w)))
           (secondForm K H E G f D DD S x u w))
     = 0 + normalForm K H E G f D DD S g N x u w
-        by (eq_map Scalar Scalar
+        by (eq_map
           (z. z + normalForm K H E G f D DD S g N x u w)
-          ((fn (v : Vec E) => ((g (f x)) v) (N x)) ((D x) (((S x) u) w)))
-          0
           (calc (fn (v : Vec E) => ((g (f x)) v) (N x)) ((D x) (((S x) u) w))
             = ((g (f x)) (N x)) ((D x) (((S x) u) w))
-                by metric_symmetric K E W g (fst lc) (f x) (((fst (snd p)) x) i) ((D x) (((S x) u) w)) (N x)
+                by metric_symmetric (fst lc) (((fst (snd p)) x) i)
             = 0                                        by ((nor x) i) (((S x) u) w)))
     = normalForm K H E G f D DD S g N x u w
-        by gzero_left Group (normalForm K H E G f D DD S g N x u w) ;
+        by gzero_left ;
 Schema normal_product_slope (complete : SupremumLaw K) (H E : NormedSpace K) (hH : FiniteLike K H)
     (hE : FiniteLike K E) (Q : Sets (Vec H)) (W : Sets (Vec E)) (f : Fun K H E) (D : MapField K H H E)
     (DD : (Pi (x u : Vec H) -> Fun K H E)) (p : IsPatch K H E Q W f D DD) (g : (Pi (x v w : Vec E) -> Scalar))
@@ -180,9 +173,9 @@ Schema normal_product_slope (complete : SupremumLaw K) (H E : NormedSpace K) (hH
     ((D (c t)) u)
     ((L (c t)) u)
     ((M (c t)) u)
-    (patch_slope K H E Q W f D DD p c t i u hc)
-    (slope_of_field K E H Q N L dl c t i u hc)
-    (slope_of_field K E H Q V M dm c t i u hc)) ;
+    (patch_slope p i hc)
+    (slope_of_field dl i hc)
+    (slope_of_field dm i hc)) ;
 Schema normal_product_zero (complete : SupremumLaw K) (H E : NormedSpace K) (hH : FiniteLike K H)
     (hE : FiniteLike K E) (Q : Sets (Vec H)) (W : Sets (Vec E)) (f : Fun K H E) (D : MapField K H H E)
     (DD : (Pi (x u : Vec H) -> Fun K H E)) (p : IsPatch K H E Q W f D DD) (g : (Pi (x v w : Vec E) -> Scalar))
@@ -192,34 +185,29 @@ Schema normal_product_zero (complete : SupremumLaw K) (H E : NormedSpace K) (hH 
     (b : Scalar) (s : (Forall (y : Vec H) (j : Q y) -> ((g (f y)) (N y)) (V y) = b)) (x : Vec H) (i : Q x)
     (u : Vec H)
     : ((g (f x)) (normalRate K H E G f D N L x u)) (V x) + ((g (f x)) (N x)) ((M x) u +_E ((G (f x)) ((D x) u)) (V x)) = 0 :=
-  (transport (Vec H)
+  (transport
     (z. ((g (f z)) (normalRate K H E G f D N L z u)) (V z) + ((g (f z)) (N z)) ((M z) u +_E ((G (f z)) ((D z) u)) (V z)) = 0)
-    ((lineThrough K H x u) 0)
-    x
-    (line_start K H x u)
+    (line_start x u)
     (constant_on_slope K H E hH Q (fst (fst p))
       (fn (y : Vec H) => ((g (f y)) (N y)) (V y))
       b
       s
       (lineThrough K H x u)
       0
-      (transport (Vec H) (z. Q z) x ((lineThrough K H x u) 0)
-        (eq_sym (Vec H) ((lineThrough K H x u) 0) x (line_start K H x u))
+      (transport (z. Q z)
+        (eq_sym (line_start x u))
         i)
       u
-      (line_derivative K H x u 0)
+      line_derivative
       (((g (f ((lineThrough K H x u) 0))) (normalRate K H E G f D N L ((lineThrough K H x u) 0) u))
          (V ((lineThrough K H x u) 0)) + ((g (f ((lineThrough K H x u) 0))) (N ((lineThrough K H x u) 0)))
          ((M ((lineThrough K H x u) 0)) u +_E ((G (f ((lineThrough K H x u) 0))) ((D ((lineThrough K H x u) 0)) u))
             (V ((lineThrough K H x u) 0))))
-      (normal_product_slope em K complete H E hH hE Q W f D DD p g G lc S ls N L dl V M dm
-        (lineThrough K H x u)
-        0
-        (transport (Vec H) (z. Q z) x ((lineThrough K H x u) 0)
-          (eq_sym (Vec H) ((lineThrough K H x u) 0) x (line_start K H x u))
+      (normal_product_slope em complete hH hE p lc ls dl dm
+        (transport (z. Q z)
+          (eq_sym (line_start x u))
           i)
-        u
-        (line_derivative K H x u 0)))) ;
+        line_derivative))) ;
 
 End ;
 
@@ -230,7 +218,7 @@ Schema opposite_of_sum (a b : Scalar) (e : a + b = 0) : b = -a :=
   calc b
     = a + b + (-a)  by algebra
     = 0 + (-a)      by e
-    = -a            by gzero_left Group (-a) ;
+    = -a            by gzero_left ;
 
 End ;
 
@@ -246,11 +234,9 @@ Schema weingarten_equation (complete : SupremumLaw K) (H E : NormedSpace K) (hH 
     : normalForm K H E G f D DD S g N x u w = -((g (f x)) (normalRate K H E G f D N L x u)) ((D x) w) :=
   calc normalForm K H E G f D DD S g N x u w
     = ((g (f x)) (N x)) (ambientSecond K H E G f D DD x u w)
-        by sym normal_ambient em K complete H E hH hE Q W f D DD p g G lc S ls N nor x i u w
+        by sym normal_ambient em complete hH hE p lc ls nor i
     = -((g (f x)) (normalRate K H E G f D N L x u)) ((D x) w)
-        by (opposite_of_sum K
-          (((g (f x)) (normalRate K H E G f D N L x u)) ((D x) w))
-          (((g (f x)) (N x)) (ambientSecond K H E G f D DD x u w))
+        by (opposite_of_sum
           (normal_product_zero em K complete H E hH hE Q W f D DD p g G lc S ls N L dl (along K H H E D w)
             (inDirection K H E DD w)
             ((fst (snd (snd (snd (snd p))))) w)
@@ -266,10 +252,10 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema half_of_zero (a : Scalar) (e : a + a = 0) : a = 0 :=
-  (fdouble_cancel K a 0
+  (fdouble_cancel
     (calc a + a
       = 0      by e
-      = 0 + 0  by sym gzero_left Group 0)) ;
+      = 0 + 0  by sym gzero_left)) ;
 
 End ;
 
@@ -284,19 +270,16 @@ Schema rate_orthogonal (complete : SupremumLaw K) (H E : NormedSpace K) (hH : Fi
     (dl : IsDerivativeField K H E Q N L) (c : Scalar)
     (len : (Forall (x : Vec H) (i : Q x) -> ((g (f x)) (N x)) (N x) = c)) (x : Vec H) (i : Q x) (u : Vec H)
     : ((g (f x)) (normalRate K H E G f D N L x u)) (N x) = 0 :=
-  (half_of_zero K
-    (((g (f x)) (normalRate K H E G f D N L x u)) (N x))
+  (half_of_zero
     (calc ((g (f x)) (normalRate K H E G f D N L x u)) (N x) + ((g (f x)) (normalRate K H E G f D N L x u)) (N x)
       = ((g (f x)) (normalRate K H E G f D N L x u)) (N x) + ((g (f x)) (N x)) (normalRate K H E G f D N L x u)
-          by (eq_map Scalar Scalar
+          by (eq_map
             (z. ((g (f x)) (normalRate K H E G f D N L x u)) (N x) + z)
-            (((g (f x)) (normalRate K H E G f D N L x u)) (N x))
-            (((g (f x)) (N x)) (normalRate K H E G f D N L x u))
-            (metric_symmetric K E W g (fst lc) (f x) (((fst (snd p)) x) i) (normalRate K H E G f D N L x u)
+            (metric_symmetric (fst lc) (((fst (snd p)) x) i) (normalRate K H E G f D N L x u)
               (N x)))
           at ((g (f x)) (normalRate K H E G f D N L x u)) (N x) + ((g (f x)) (normalRate K H E G f D N L x u)) (N x)
       = 0
-          by normal_product_zero em K complete H E hH hE Q W f D DD p g G lc S ls N L dl N L dl c len x i u)) ;
+          by normal_product_zero em complete hH hE p lc ls dl dl len i)) ;
 
 End ;
 
@@ -310,11 +293,11 @@ Schema multiple_product (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w :
     (inv : c * c2 = 1) (n : Vec E) (a : Scalar) (e : n =_E a \Scaling_E r) : ((g y) n) r = a * c :=
   calc ((g y) n) r
     = ((g y) (a \Scaling_E r)) r
-        by eq_map (Vec E) Scalar (z. ((g y) z) r) n (a \Scaling_E r) e
+        by eq_map (z. ((g y) z) r) e
     = scaled (fieldNormed K) a ((fn (v : Vec E) => ((g y) v) r) r)
-        by ((snd (metric_linear_left K E W g m y i r)) a) r
+        by ((snd (metric_linear_left m i r)) a) r
     = a * c
-        by eq_map (el Group) (el Group) (z. a * z) ((fn (v : Vec E) => ((g y) v) r) r) c len ;
+        by eq_map (z. a * z) len ;
 
 End ;
 
@@ -323,10 +306,10 @@ open normed_signs K ;
 
 Schema factor_back (a c c2 : Scalar) (inv : c * c2 = 1) : a = a * c * c2 :=
   calc a
-    = a * 1         by sym ring_one_right Ring a
+    = a * 1         by sym ring_one_right
     = a * (c * c2)
-        by eq_map (el Group) (el Group) (z. a * z) 1 (c * c2) (eq_sym (el Group) (c * c2) 1 inv) at a * 1
-    = a * c * c2    by sym rmul_assoc Ring a c c2 ;
+        by eq_map (z. a * z) (eq_sym inv) at a * 1
+    = a * c * c2    by sym rmul_assoc ;
 
 End ;
 Section (K : OrderedField) ;
@@ -338,13 +321,13 @@ Schema multiples_product (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w 
     (e' : n' =_E a' \Scaling_E r) : ((g y) n) n' = c2 * (((g y) n) r * ((g y) n') r) :=
   calc ((g y) n) n'
     = ((g y) n) (a' \Scaling_E r)              by e' in Vec E
-    = scaled (fieldNormed K) a' (((g y) n) r)  by ((snd (metric_linear_right K E W g m y i n)) a') r
+    = scaled (fieldNormed K) a' (((g y) n) r)  by ((snd (metric_linear_right m i n)) a') r
     = ((g y) n') r * c2 * ((g y) n) r
-        by (eq_map (el Group) (el Group) (z. z * ((g y) n) r) a' (((g y) n') r * c2)
-          (eq_trans (el Group) a' (a' * c * c2) (((g y) n') r * c2) (factor_back K a' c c2 inv)
-            (eq_map (el Group) (el Group) (z. z * c2) (a' * c) (((g y) n') r)
-              (eq_sym (el Group) (((g y) n') r) (a' * c)
-                (multiple_product K E W g m y i r c len c2 inv n' a' e')))))
+        by (eq_map (z. z * ((g y) n) r)
+          (eq_trans (factor_back a' inv)
+            (eq_map (z. z * c2)
+              (eq_sym
+                (multiple_product m i len inv e')))))
     = c2 * (((g y) n) r * ((g y) n') r)  by algebra ;
 
 End ;
@@ -358,15 +341,15 @@ Schema orthogonal_multiple (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v 
     =_E a \Scaling_E r  by e
     =_E 0 \Scaling_E r
         by (calc a
-          = a * c * c2  by factor_back K a c c2 inv
+          = a * c * c2  by factor_back inv
           = 0 * c2
-              by (eq_map (el Group) (el Group) (z. z * c2) (a * c) 0
-                (eq_trans (el Group) (a * c) (((g y) n) r) 0
-                  (eq_sym (el Group) (((g y) n) r) (a * c)
-                    (multiple_product K E W g m y i r c len c2 inv n a e))
+              by (eq_map (z. z * c2)
+                (eq_trans
+                  (eq_sym
+                    (multiple_product m i len inv e))
                   z0)) at a * c * c2
-          = 0           by ring_zero_mul Ring c2) in Scalar
-    =_E 0_E             by linear_zero K (fieldNormed K) E (multiples K E r) (fst (line_bounded_linear K E r)) ;
+          = 0           by ring_zero_mul) in Scalar
+    =_E 0_E             by linear_zero (fst (line_bounded_linear r)) ;
 
 End ;
 Section (em : ExcludedMiddle) (K : OrderedField) ;
@@ -383,17 +366,13 @@ Schema second_forms_product (complete : SupremumLaw K) (H E : NormedSpace K) (hH
       (normalForm K H E G f D DD S g N x u v * normalForm K H E G f D DD S g N x a b) :=
   (exists_elim
     (m. e. (exists_elim
-        (m'. e'. (multiples_product K E W g (fst lc) (f x) (((fst (snd p)) x) i) (N x) c ((len x) i) c2 inv
-            (secondForm K H E G f D DD S x u v)
-            m
+        (m'. e'. (multiples_product (fst lc) (((fst (snd p)) x) i) ((len x) i) inv
             e
-            (secondForm K H E G f D DD S x a b)
-            m'
             e'))
         ((((one x) i) (secondForm K H E G f D DD S x a b))
-          (fn (q : Vec H) => second_form_normal em K complete H E hH hE Q W f D DD p g G lc S ls x i a b q))))
+          (fn (q : Vec H) => second_form_normal em complete hH hE p lc ls i))))
     ((((one x) i) (secondForm K H E G f D DD S x u v))
-      (fn (q : Vec H) => second_form_normal em K complete H E hH hE Q W f D DD p g G lc S ls x i u v q))) ;
+      (fn (q : Vec H) => second_form_normal em complete hH hE p lc ls i))) ;
 
 End ;
 # the derivative of N is tangent: it is D x y for the vector y whose image is its tangent part
@@ -410,29 +389,22 @@ Schema rate_is_tangent (complete : SupremumLaw K) (H E : NormedSpace K) (hH : Fi
     (dl : IsDerivativeField K H E Q N L) (x : Vec H) (i : Q x) (u y : Vec H)
     (t : IsNormal K H E f D g x (normalRate K H E G f D N L x u -_E (D x) y))
     : normalRate K H E G f D N L x u =_E (D x) y :=
-  (group_sub_zero (vecs E) (normalRate K H E G f D N L x u) ((D x) y)
+  (group_sub_zero
     (exists_elim
-      (m. e. (orthogonal_multiple K E W g (fst lc) (f x) (((fst (snd p)) x) i) (N x) c ((len x) i) c2 inv
-          (normalRate K H E G f D N L x u -_E (D x) y)
-          m
+      (m. e. (orthogonal_multiple (fst lc) (((fst (snd p)) x) i) ((len x) i) inv
           e
           (calc ((g (f x)) (normalRate K H E G f D N L x u -_E (D x) y)) (N x)
             = ((g (f x)) (normalRate K H E G f D N L x u)) (N x) + (-((g (f x)) ((D x) y)) (N x))
-                by (form_of_difference K E W g (fst lc) (f x) (((fst (snd p)) x) i)
-                  (normalRate K H E G f D N L x u)
-                  ((D x) y)
-                  (N x))
+                by (form_of_difference (fst lc) (((fst (snd p)) x) i))
             = 0
-                by (minus_equal K
-                  (((g (f x)) (normalRate K H E G f D N L x u)) (N x))
-                  (((g (f x)) ((D x) y)) (N x))
+                by (minus_equal
                   (calc ((g (f x)) (normalRate K H E G f D N L x u)) (N x)
                     = 0
-                        by rate_orthogonal em K complete H E hH hE Q W f D DD p g G lc S ls N L dl c len x i u
+                        by rate_orthogonal em complete hH hE p lc ls dl len i
                     = ((g (f x)) ((D x) y)) (N x)
                         by sym (calc ((g (f x)) ((D x) y)) (N x)
                           = ((g (f x)) (N x)) ((D x) y)
-                              by metric_symmetric K E W g (fst lc) (f x) (((fst (snd p)) x) i) ((D x) y) (N x)
+                              by metric_symmetric (fst lc) (((fst (snd p)) x) i)
                           = 0                            by ((nor x) i) y))))))
       ((((one x) i) (normalRate K H E G f D N L x u -_E (D x) y)) t))) ;
 
@@ -468,20 +440,16 @@ Schema hypersurface_gauss (complete : SupremumLaw K) (H E : NormedSpace K) (hH :
     = ((g (f x)) (curvatureAt K E G GG (f x) ((D x) u) ((D x) v) ((D x) w))) ((D x) z) +
       ((g (f x)) (secondForm K H E G f D DD S x v w)) (secondForm K H E G f D DD S x u z) +
       (-((g (f x)) (secondForm K H E G f D DD S x u w)) (secondForm K H E G f D DD S x v z))
-        by gauss_in_chart em K complete H E hH hE Q W f D DD p g G lc S ls SS hS dS GG hG dG x i u v w z
+        by gauss_in_chart em complete hH hE p lc ls hS dS hG dG i
     = ((g (f x)) (curvatureAt K E G GG (f x) ((D x) u) ((D x) v) ((D x) w))) ((D x) z) + c2 *
       (normalForm K H E G f D DD S g N x v w * normalForm K H E G f D DD S g N x u z) +
       (-(c2 * (normalForm K H E G f D DD S g N x u w * normalForm K H E G f D DD S g N x v z)))
-        by (eq_map2 Scalar Scalar Scalar
+        by (eq_map2
           (a. b. ((g (f x)) (curvatureAt K E G GG (f x) ((D x) u) ((D x) v) ((D x) w))) ((D x) z) + a + (-b))
-          (((g (f x)) (secondForm K H E G f D DD S x v w)) (secondForm K H E G f D DD S x u z))
-          (c2 * (normalForm K H E G f D DD S g N x v w * normalForm K H E G f D DD S g N x u z))
-          (((g (f x)) (secondForm K H E G f D DD S x u w)) (secondForm K H E G f D DD S x v z))
-          (c2 * (normalForm K H E G f D DD S g N x u w * normalForm K H E G f D DD S g N x v z))
-          (second_forms_product em K complete H E hH hE Q W f D DD p g G lc S ls N one c len c2 inv x i v w
+          (second_forms_product em complete hH hE p lc ls one len inv i v w
             u
             z)
-          (second_forms_product em K complete H E hH hE Q W f D DD p g G lc S ls N one c len c2 inv x i u w
+          (second_forms_product em complete hH hE p lc ls one len inv i u w
             v
             z))
     = ((g (f x)) (curvatureAt K E G GG (f x) ((D x) u) ((D x) v) ((D x) w))) ((D x) z) + c2 *
@@ -520,26 +488,22 @@ Schema hypersurface_sectional (complete : SupremumLaw K) (H E : NormedSpace K) (
       (((g (f x)) (secondForm K H E G f D DD S x u u)) (secondForm K H E G f D DD S x v v) -
          ((g (f x)) (secondForm K H E G f D DD S x u v)) (secondForm K H E G f D DD S x u v)) * inv
       (areaForm Ring (vecs E) (a. b. ((g (f x)) a) b) ((D x) u) ((D x) v))
-        by submanifold_sectional em K complete H E hH hE Q W f D DD p g G lc S ls SS hS dS GG hG dG x i u v
+        by submanifold_sectional em complete hH hE p lc ls hS dS hG dG i
     = sectionalAt K E G GG g (f x) ((D x) u) ((D x) v) +
       (c2 * (normalForm K H E G f D DD S g N x u u * normalForm K H E G f D DD S g N x v v) - c2 *
          (normalForm K H E G f D DD S g N x u v * normalForm K H E G f D DD S g N x u v)) * inv
       (areaForm Ring (vecs E) (a. b. ((g (f x)) a) b) ((D x) u) ((D x) v))
-        by (eq_map2 Scalar Scalar Scalar
+        by (eq_map2
           (a. b.
              sectionalAt K E G GG g (f x) ((D x) u) ((D x) v) + (a - b) * inv
                (areaForm Ring (vecs E) (a. b. ((g (f x)) a) b) ((D x) u) ((D x) v)))
-          (((g (f x)) (secondForm K H E G f D DD S x u u)) (secondForm K H E G f D DD S x v v))
-          (c2 * (normalForm K H E G f D DD S g N x u u * normalForm K H E G f D DD S g N x v v))
-          (((g (f x)) (secondForm K H E G f D DD S x u v)) (secondForm K H E G f D DD S x u v))
-          (c2 * (normalForm K H E G f D DD S g N x u v * normalForm K H E G f D DD S g N x u v))
-          (second_forms_product em K complete H E hH hE Q W f D DD p g G lc S ls N one c len c2 invertible x
+          (second_forms_product em complete hH hE p lc ls one len invertible
             i
             u
             u
             v
             v)
-          (second_forms_product em K complete H E hH hE Q W f D DD p g G lc S ls N one c len c2 invertible x
+          (second_forms_product em complete hH hE p lc ls one len invertible
             i
             u
             v
@@ -554,16 +518,13 @@ Schema hypersurface_sectional (complete : SupremumLaw K) (H E : NormedSpace K) (
       (c2 * (normalForm K H E G f D DD S g N x u u * normalForm K H E G f D DD S g N x v v) - c2 *
          (normalForm K H E G f D DD S g N x u v * normalForm K H E G f D DD S g N x u v)) * inv
       (areaForm Ring (vecs E) (a. b. ((g (f x)) a) b) ((D x) u) ((D x) v))
-        by (eq_map Scalar Scalar
+        by (eq_map
           (z.
              z +
                (c2 * (normalForm K H E G f D DD S g N x u u * normalForm K H E G f D DD S g N x v v) - c2 *
                   (normalForm K H E G f D DD S g N x u v * normalForm K H E G f D DD S g N x u v)) * inv
                (areaForm Ring (vecs E) (a. b. ((g (f x)) a) b) ((D x) u) ((D x) v)))
-          (sectionalAt K E G GG g (f x) ((D x) u) ((D x) v))
-          (((g (f x)) (curvatureAt K E G GG (f x) ((D x) u) ((D x) v) ((D x) v))) ((D x) u) * inv
-             (areaForm Ring (vecs E) (a. b. ((g (f x)) a) b) ((D x) u) ((D x) v)))
-          (sectional_value K E G GG g (f x) ((D x) u) ((D x) v)))
+          (sectional_value G GG g (f x) ((D x) u) ((D x) v)))
         at sectionalAt K E G GG g (f x) ((D x) u) ((D x) v) +
           (c2 * (normalForm K H E G f D DD S g N x u u * normalForm K H E G f D DD S g N x v v) - c2 *
              (normalForm K H E G f D DD S g N x u v * normalForm K H E G f D DD S g N x u v)) * inv
@@ -578,20 +539,14 @@ Schema hypersurface_sectional (complete : SupremumLaw K) (H E : NormedSpace K) (
       ((normalForm K H E G f D DD S g N x u u * normalForm K H E G f D DD S g N x v v - normalForm K H E G f D DD S g
           N x u v * normalForm K H E G f D DD S g N x u v) * inv
          (areaForm Ring (vecs E) (a. b. ((g (f x)) a) b) ((D x) u) ((D x) v)))
-        by (eq_map Scalar Scalar
+        by (eq_map
           (z.
              z + c2 *
                ((normalForm K H E G f D DD S g N x u u * normalForm K H E G f D DD S g N x v v - normalForm K H E G f
                    D DD S g N x u v * normalForm K H E G f D DD S g N x u v) * inv
                   (areaForm Ring (vecs E) (a. b. ((g (f x)) a) b) ((D x) u) ((D x) v))))
-          (((g (f x)) (curvatureAt K E G GG (f x) ((D x) u) ((D x) v) ((D x) v))) ((D x) u) * inv
-             (areaForm Ring (vecs E) (a. b. ((g (f x)) a) b) ((D x) u) ((D x) v)))
-          (sectionalAt K E G GG g (f x) ((D x) u) ((D x) v))
-          (eq_sym Scalar
-            (sectionalAt K E G GG g (f x) ((D x) u) ((D x) v))
-            (((g (f x)) (curvatureAt K E G GG (f x) ((D x) u) ((D x) v) ((D x) v))) ((D x) u) * inv
-               (areaForm Ring (vecs E) (a. b. ((g (f x)) a) b) ((D x) u) ((D x) v)))
-            (sectional_value K E G GG g (f x) ((D x) u) ((D x) v))))
+          (eq_sym
+            (sectional_value G GG g (f x) ((D x) u) ((D x) v))))
         at ((g (f x)) (curvatureAt K E G GG (f x) ((D x) u) ((D x) v) ((D x) v))) ((D x) u) * inv
           (areaForm Ring (vecs E) (a. b. ((g (f x)) a) b) ((D x) u) ((D x) v)) + c2 *
           ((normalForm K H E G f D DD S g N x u u * normalForm K H E G f D DD S g N x v v - normalForm K H E G f D DD
@@ -613,9 +568,9 @@ Schema position_rate (complete : SupremumLaw K) (H E : NormedSpace K) (hH : Fini
     (u : Vec H) : normalRate K H E G f D f D x u =_E (D x) u :=
   calc normalRate K H E G f D f D x u
     =_E (D x) u +_E 0_E
-        by (eq_map (Vec E) (Vec E) (z. (D x) u +_E z) (((G (f x)) ((D x) u)) (f x)) 0_E
-          (constant_symbols K E W (snd (fst p)) g G lc flat (f x) (((fst (snd p)) x) i) ((D x) u) (f x)))
-    =_E (D x) u          by group_zero_right (vecs E) ((D x) u) ;
+        by (eq_map (z. (D x) u +_E z)
+          (constant_symbols (snd (fst p)) lc flat (((fst (snd p)) x) i) ((D x) u) (f x)))
+    =_E (D x) u          by group_zero_right ;
 Schema position_normal (complete : SupremumLaw K) (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E)
     (Q : Sets (Vec H)) (W : Sets (Vec E)) (f : Fun K H E) (D : MapField K H H E)
     (DD : (Pi (x u : Vec H) -> Fun K H E)) (p : IsPatch K H E Q W f D DD) (g : (Pi (x v w : Vec E) -> Scalar))
@@ -627,19 +582,16 @@ Schema position_normal (complete : SupremumLaw K) (H E : NormedSpace K) (hH : Fi
   (fn (x : Vec H) (i : Q x) (u : Vec H) =>
     (calc ((g (f x)) (f x)) ((D x) u)
       = ((g (f x)) ((D x) u)) (f x)
-          by metric_symmetric K E W g (fst lc) (f x) (((fst (snd p)) x) i) (f x) ((D x) u)
+          by metric_symmetric (fst lc) (((fst (snd p)) x) i)
       = ((g (f x)) (normalRate K H E G f D f D x u)) (f x)
-          by (eq_map (Vec E) Scalar (z. ((g (f x)) z) (f x)) ((D x) u) (normalRate K H E G f D f D x u)
-            (eq_sym (Vec E) (normalRate K H E G f D f D x u) ((D x) u)
-              (position_rate em K complete H E hH hE Q W f D DD p g G lc S ls flat x i u)))
+          by (eq_map (z. ((g (f x)) z) (f x))
+            (eq_sym
+              (position_rate em complete hH hE p lc ls flat i u)))
       = 0
-          by (rate_orthogonal em K complete H E hH hE Q W f D DD p g G lc S ls f D
+          by (rate_orthogonal em complete hH hE p lc ls
             (fst (fst (snd (snd (snd p)))))
-            c
             len
-            x
-            i
-            u))) ;
+            i))) ;
 
 End ;
 
@@ -657,17 +609,13 @@ Schema position_form (complete : SupremumLaw K) (H E : NormedSpace K) (hH : Fini
     : normalForm K H E G f D DD S g f x u w = -(((inducedForm K H E f D g) x) u) w :=
   calc normalForm K H E G f D DD S g f x u w
     = -((g (f x)) (normalRate K H E G f D f D x u)) ((D x) w)
-        by (weingarten_equation em K complete H E hH hE Q W f D DD p g G lc S ls f
-          (position_normal em K complete H E hH hE Q W f D DD p g G lc S ls flat one c len c2 inv)
-          D
+        by (weingarten_equation em complete hH hE p lc ls
+          (position_normal em complete hH hE p lc ls flat one len inv)
           (fst (fst (snd (snd (snd p)))))
-          x
-          i
-          u
-          w)
+          i)
     = -(((inducedForm K H E f D g) x) u) w
-        by (eq_map (Vec E) Scalar (z. -((g (f x)) z) ((D x) w)) (normalRate K H E G f D f D x u) ((D x) u)
-          (position_rate em K complete H E hH hE Q W f D DD p g G lc S ls flat x i u))
+        by (eq_map (z. -((g (f x)) z) ((D x) w))
+          (position_rate em complete hH hE p lc ls flat i u))
         at -((g (f x)) (normalRate K H E G f D f D x u)) ((D x) w) ;
 
 End ;
@@ -700,59 +648,35 @@ Schema quadric_curvature (complete : SupremumLaw K) (H E : NormedSpace K) (hH : 
     = ((g (f x)) (curvatureAt K E G GG (f x) ((D x) u) ((D x) v) ((D x) w))) ((D x) z) + c2 *
       (normalForm K H E G f D DD S g f x v w * normalForm K H E G f D DD S g f x u z - normalForm K H E G f D DD S g f
          x u w * normalForm K H E G f D DD S g f x v z)
-        by (hypersurface_gauss em K complete H E hH hE Q W f D DD p g G lc S ls f one c len c2 inv SS hS dS GG
+        by (hypersurface_gauss em complete hH hE p lc ls one len inv hS dS
           hG
           dG
-          x
-          i
-          u
-          v
-          w
-          z)
+          i)
     = gzero (vecs (fieldNormed K)) + c2 *
       ((-(((inducedForm K H E f D g) x) v) w) * (-(((inducedForm K H E f D g) x) u) z) -
          (-(((inducedForm K H E f D g) x) u) w) * (-(((inducedForm K H E f D g) x) v) z))
-        by (eq_map2 Scalar Scalar Scalar (a. b. a + c2 * b)
-          (((g (f x)) (curvatureAt K E G GG (f x) ((D x) u) ((D x) v) ((D x) w))) ((D x) z))
-          (gzero (vecs (fieldNormed K)))
-          (normalForm K H E G f D DD S g f x v w * normalForm K H E G f D DD S g f x u z - normalForm K H E G f D DD S
-             g f x u w * normalForm K H E G f D DD S g f x v z)
-          ((-(((inducedForm K H E f D g) x) v) w) * (-(((inducedForm K H E f D g) x) u) z) -
-             (-(((inducedForm K H E f D g) x) u) w) * (-(((inducedForm K H E f D g) x) v) z))
+        by (eq_map2 (a. b. a + c2 * b)
           (calc ((g (f x)) (curvatureAt K E G GG (f x) ((D x) u) ((D x) v) ((D x) w))) ((D x) z)
             = ((g (f x)) 0_E) ((D x) z)
-                by (eq_map (Vec E) Scalar (q. ((g (f x)) q) ((D x) z))
-                  (curvatureAt K E G GG (f x) ((D x) u) ((D x) v) ((D x) w))
-                  0_E
-                  ((((constant_metric_flat K E W (snd (fst p)) g G lc flat GG dG (f x) (((fst (snd p)) x) i))
+                by (eq_map (q. ((g (f x)) q) ((D x) z))
+                  ((((constant_metric_flat (snd (fst p)) lc flat dG (((fst (snd p)) x) i))
                       ((D x) u))
                      ((D x) v))
                     ((D x) w)))
             = gzero (vecs (fieldNormed K))
-                by (linear_zero K E (fieldNormed K)
-                  (fn (a : Vec E) => ((g (f x)) a) ((D x) z))
-                  (metric_linear_left K E W g (fst lc) (f x) (((fst (snd p)) x) i) ((D x) z))))
-          (eq_map2 Scalar Scalar Scalar (a. b. a - b)
-            (normalForm K H E G f D DD S g f x v w * normalForm K H E G f D DD S g f x u z)
-            ((-(((inducedForm K H E f D g) x) v) w) * (-(((inducedForm K H E f D g) x) u) z))
-            (normalForm K H E G f D DD S g f x u w * normalForm K H E G f D DD S g f x v z)
-            ((-(((inducedForm K H E f D g) x) u) w) * (-(((inducedForm K H E f D g) x) v) z))
-            (eq_map2 Scalar Scalar Scalar (a. b. a * b) (normalForm K H E G f D DD S g f x v w)
-              (-(((inducedForm K H E f D g) x) v) w)
-              (normalForm K H E G f D DD S g f x u z)
-              (-(((inducedForm K H E f D g) x) u) z)
-              (position_form em K complete H E hH hE Q W f D DD p g G lc S ls flat one c len c2 inv x i v w)
-              (position_form em K complete H E hH hE Q W f D DD p g G lc S ls flat one c len c2 inv x i u z))
-            (eq_map2 Scalar Scalar Scalar (a. b. a * b) (normalForm K H E G f D DD S g f x u w)
-              (-(((inducedForm K H E f D g) x) u) w)
-              (normalForm K H E G f D DD S g f x v z)
-              (-(((inducedForm K H E f D g) x) v) z)
-              (position_form em K complete H E hH hE Q W f D DD p g G lc S ls flat one c len c2 inv x i u w)
-              (position_form em K complete H E hH hE Q W f D DD p g G lc S ls flat one c len c2 inv x i v z))))
+                by (linear_zero
+                  (metric_linear_left (fst lc) (((fst (snd p)) x) i) ((D x) z))))
+          (eq_map2 (a. b. a - b)
+            (eq_map2 (a. b. a * b)
+              (position_form em complete hH hE p lc ls flat one len inv i v w)
+              (position_form em complete hH hE p lc ls flat one len inv i u z))
+            (eq_map2 (a. b. a * b)
+              (position_form em complete hH hE p lc ls flat one len inv i u w)
+              (position_form em complete hH hE p lc ls flat one len inv i v z))))
     = c2 *
       ((((inducedForm K H E f D g) x) u) z * (((inducedForm K H E f D g) x) v) w - (((inducedForm K H E f D g) x) u) w
          * (((inducedForm K H E f D g) x) v) z)
-        by (quadric_order K c2 ((((inducedForm K H E f D g) x) v) w) ((((inducedForm K H E f D g) x) u) z)
+        by (quadric_order c2 ((((inducedForm K H E f D g) x) v) w) ((((inducedForm K H E f D g) x) u) z)
           ((((inducedForm K H E f D g) x) u) w)
           ((((inducedForm K H E f D g) x) v) z)) ;
 
@@ -763,7 +687,7 @@ open normed_signs K ;
 
 Schema area_value (V : AbelianGroup) (q : (Pi (a b : el V) -> Scalar)) (u v : el V)
     : areaForm Ring V (a. b. (q a) b) u v = (q u) u * (q v) v - (q u) v * (q v) u :=
-  refl (areaForm Ring V (a. b. (q a) b) u v) ;
+  refl ;
 
 End ;
 
@@ -784,41 +708,25 @@ Schema quadric_sectional (complete : SupremumLaw K) (H E : NormedSpace K) (hH : 
     : sectionalAt K H S SS (inducedForm K H E f D g) x u v = c2 :=
   calc sectionalAt K H S SS (inducedForm K H E f D g) x u v
     = (((inducedForm K H E f D g) x) (curvatureAt K H S SS x u v v)) u * inv (areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v)
-        by sectional_value K H S SS (inducedForm K H E f D g) x u v
+        by sectional_value
     = c2 * areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v * inv
       (areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v)
-        by (eq_map (el Group) (el Group)
+        by (eq_map
           (z. z * inv (areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v))
-          ((((inducedForm K H E f D g) x) (curvatureAt K H S SS x u v v)) u)
-          (c2 * areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v)
-          (eq_trans (el Group)
-            ((((inducedForm K H E f D g) x) (curvatureAt K H S SS x u v v)) u)
-            (c2 *
-               ((((inducedForm K H E f D g) x) u) u * (((inducedForm K H E f D g) x) v) v -
-                  (((inducedForm K H E f D g) x) u) v * (((inducedForm K H E f D g) x) v) u))
-            (c2 * areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v)
-            (quadric_curvature em K complete H E hH hE Q W f D DD p g G lc S ls flat one c len c2 invertible
-              SS
+          (eq_trans
+            (quadric_curvature em complete hH hE p lc ls flat one len invertible
               hS
               dS
-              GG
               hG
               dG
-              x
               i
               u
               v
               v
               u)
-            (eq_map (el Group) (el Group) (z. c2 * z)
-              ((((inducedForm K H E f D g) x) u) u * (((inducedForm K H E f D g) x) v) v -
-                 (((inducedForm K H E f D g) x) u) v * (((inducedForm K H E f D g) x) v) u)
-              (areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v)
-              (eq_sym (el Group)
-                (areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v)
-                ((((inducedForm K H E f D g) x) u) u * (((inducedForm K H E f D g) x) v) v -
-                   (((inducedForm K H E f D g) x) u) v * (((inducedForm K H E f D g) x) v) u)
-                (area_value K (vecs H) ((inducedForm K H E f D g) x) u v)))))
+            (eq_map (z. c2 * z)
+              (eq_sym
+                (area_value ((inducedForm K H E f D g) x) u v)))))
         at (((inducedForm K H E f D g) x) (curvatureAt K H S SS x u v v)) u * inv
           (areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v)
     = c2 *
@@ -826,15 +734,12 @@ Schema quadric_sectional (complete : SupremumLaw K) (H E : NormedSpace K) (hH : 
          (areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v))
         by algebra
     = c2 * 1
-        by (eq_map (el Group) (el Group) (z. c2 * z)
-          (areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v * inv
-             (areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v))
-          1
-          (finv_right K (areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v) n))
+        by (eq_map (z. c2 * z)
+          (finv_right n))
         at c2 *
           (areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v * inv
              (areaForm Ring (vecs H) (a. b. (((inducedForm K H E f D g) x) a) b) u v))
-    = c2                                                              by ring_one_right Ring c2 ;
+    = c2                                                              by ring_one_right ;
 
 End ;
 Section (em : ExcludedMiddle) (K : OrderedField) ;
@@ -852,20 +757,14 @@ Schema quadric_ricci (complete : SupremumLaw K) (H E : NormedSpace K) (hH : Fini
     (x : Vec H) (i : Q x) (m : Nat) (b : (Pi (n : Nat) -> Vec H)) (w : (Pi (n : Nat) -> Fun K H (fieldNormed K)))
     (fr : IsFrame K H m b w) (plane : MetricPlane K H (inducedForm K H E f D g) x) (u v : Vec H)
     : ricciAt K H m b w S SS x u v = (frameSize K H m b w - 1) * c2 * (((inducedForm K H E f D g) x) u) v :=
-  (ricci_at_constant em K complete H hH Q (fst (fst p)) S SS hS dS (inducedForm K H E f D g) ls m b w fr x i
+  (ricci_at_constant em complete hH (fst (fst p)) hS dS ls fr i
     plane
-    c2
     (fn (a a' : Vec H) (n : NonDegeneratePlane K (vecs H) (u. w. (((inducedForm K H E f D g) x) u) w) a a') =>
-      (quadric_sectional em K complete H E hH hE Q W f D DD p g G lc S ls flat one c len c2 inv SS hS dS GG
+      (quadric_sectional em complete hH hE p lc ls flat one len inv hS dS
         hG
         dG
-        x
         i
-        a
-        a'
-        n))
-    u
-    v) ;
+        n))) ;
 
 End ;
 
@@ -888,21 +787,14 @@ Schema quadric_geodesic (complete : SupremumLaw K) (H E : NormedSpace K) (hH : F
              (Both (HasSlopeAt K H V t (A t))
                 (HasSlopeAt K E (movedAlong K H E D c0 V) t (m t \Scaling_E f (c0 t)))))))
     : IsGeodesic K H Q (acceleration K H S) c0 V a b :=
-  (geodesic_if_normal em K complete H E hH hE Q W f D DD p g G lc S ls c0 V a b A
-    (fn (t : Scalar) => m t \Scaling_E f (c0 t))
+  (geodesic_if_normal em complete hH hE p lc ls
     (fn (t : Scalar) (l : a < t) (l' : t < b) =>
       ((fn
           (d : Both (Q (c0 t))
              (Both (HasSlopeAt K H c0 t (V t))
                 (Both (HasSlopeAt K H V t (A t))
                    (HasSlopeAt K E (movedAlong K H E D c0 V) t (m t \Scaling_E f (c0 t)))))) =>
-          both (Q (c0 t))
-            (Both (HasSlopeAt K H c0 t (V t))
-               (Both (HasSlopeAt K H V t (A t))
-                  (Both (HasSlopeAt K E (movedAlong K H E D c0 V) t ((fn (t : Scalar) => m t \Scaling_E f (c0 t)) t))
-                     (IsNormal K H E f D g (c0 t)
-                        ((fn (t : Scalar) => m t \Scaling_E f (c0 t)) t +_E ((G (f (c0 t))) ((D (c0 t)) (V t)))
-                           ((D (c0 t)) (V t))))))) (fst d)
+          both (fst d)
             (proof
                show
                  (Both (HasSlopeAt K H c0 t (V t))
@@ -923,20 +815,18 @@ Schema quadric_geodesic (complete : SupremumLaw K) (H E : NormedSpace K) (hH : F
             ((g (f (c0 t)))
                ((fn (t : Scalar) => m t \Scaling_E f (c0 t)) t +_E ((G (f (c0 t))) ((D (c0 t)) (V t)))
                   ((D (c0 t)) (V t)))) ((D (c0 t)) w)
-            = ((g (f (c0 t))) (m t \Scaling_E f (c0 t) +_E 0_E)) ((D (c0 t)) w) by eq_map (Vec E) Scalar
+            = ((g (f (c0 t))) (m t \Scaling_E f (c0 t) +_E 0_E)) ((D (c0 t)) w) by eq_map
               (z. ((g (f (c0 t))) (m t \Scaling_E f (c0 t) +_E z)) ((D (c0 t)) w))
-              (((G (f (c0 t))) ((D (c0 t)) (V t))) ((D (c0 t)) (V t))) 0_E
-              (constant_symbols K E W (snd (fst p)) g G lc flat (f (c0 t)) j ((D (c0 t)) (V t)) ((D (c0 t)) (V t)))
-            = ((g (f (c0 t))) (m t \Scaling_E f (c0 t))) ((D (c0 t)) w) by eq_map (Vec E) Scalar
-              (z. ((g (f (c0 t))) z) ((D (c0 t)) w)) (m t \Scaling_E f (c0 t) +_E 0_E) (m t \Scaling_E f (c0 t))
-              (group_zero_right (vecs E) (m t \Scaling_E f (c0 t)))
+              (constant_symbols (snd (fst p)) lc flat j ((D (c0 t)) (V t)) ((D (c0 t)) (V t)))
+            = ((g (f (c0 t))) (m t \Scaling_E f (c0 t))) ((D (c0 t)) w) by eq_map
+              (z. ((g (f (c0 t))) z) ((D (c0 t)) w))
+              (group_zero_right (m t \Scaling_E f (c0 t)))
             = scaled (fieldNormed K) (m t) ((fn (v : Vec E) => ((g (f (c0 t))) v) ((D (c0 t)) w)) (f (c0 t))) by
-              ((snd (metric_linear_left K E W g (fst lc) (f (c0 t)) j ((D (c0 t)) w))) (m t)) (f (c0 t))
-            = m t * 0 by eq_map (el Group) (el Group) (z. m t * z)
-              ((fn (v : Vec E) => ((g (f (c0 t))) v) ((D (c0 t)) w)) (f (c0 t))) 0
-              ((((position_normal em K complete H E hH hE Q W f D DD p g G lc S ls flat one c len c2 inv) (c0 t))
+              ((snd (metric_linear_left (fst lc) j ((D (c0 t)) w))) (m t)) (f (c0 t))
+            = m t * 0 by eq_map (z. m t * z)
+              ((((position_normal em complete hH hE p lc ls flat one len inv) (c0 t))
                   (fst d)) w)
-            = 0 by ring_mul_zero Ring (m t))) (((fst (snd p)) (c0 t)) (fst d))) qed))
+            = 0 by ring_mul_zero)) (((fst (snd p)) (c0 t)) (fst d))) qed))
         (((data t) l) l')))) ;
 
 End ;

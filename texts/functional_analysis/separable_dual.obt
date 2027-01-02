@@ -13,10 +13,12 @@
 # [WHY] A functional L that is 0 on all f(n) is 0: if |L - F(n)| <= e, then |F(n) f(n)| = |L f(n) - F(n) f(n)| <= e, so |F(n)| <= 2 e and |L| <= 3 e.
 # Compared with the notes: that 5.2.7 states this is a guess, as only its number is recorded in this repository. The conclusion speaks of a dense span; the
 # combinations with rational coefficients, which are countably many and dense as well, are not formed here.
-# Premises: those of functionals.obt (em, complete, zorn, uc), and cc (countable choice) to choose the f(n).
+# Used: those of functionals.obt (excluded middle, the supremum law, Zorn, unique choice), and countable choice to choose the f(n).
 use "functionals.obt";
 use "operator_norm.obt";
 use "../analysis/mean_value.obt";
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (E : (NormedSpace K)) ;
 open normed_signs K ;
@@ -59,7 +61,7 @@ abbrevFm NearlyAttains (L : Functional K E) (x : Vec E) := Both (|x|_E <= 1) (Fo
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) ;
 open normed_signs K ;
 
 Schema image_bounded (L : Functional K E) (C : Scalar) (b : BoundedFunctional K E L C) : UpperBound K (r. InUnitImage K E (fieldNormed K) L r) (|C|) :=
@@ -83,22 +85,22 @@ Schema zero_in_ball : |0_E|_E <= 1 := (calc |0_E|_E = 0 by norm_zero K E <= 1 by
 
 Schema attained_near_supremum (L : Functional K E) (s : Scalar) (l : IsLinear K E (fieldNormed K) L) (sup : IsSupremum K (r. InUnitImage K E (fieldNormed K) L r) s) : (Exists (x : Vec E) * NearlyAttains K E L x) :=
   (or_elim (s <= 0) (0 < s) (Exists (x : Vec E) * NearlyAttains K E L x)
-    (m. (exists_intro (x. NearlyAttains K E L x) 0_E (attains_from em K E complete L s (unit_bound K E (fieldNormed K) L l s (fst sup)) 0_E (zero_in_ball em K E complete)
+    (m. (exists_intro (x. NearlyAttains K E L x) 0_E (attains_from K E complete L s (unit_bound K E (fieldNormed K) L l s (fst sup)) 0_E (zero_in_ball K E complete)
       (fle_trans K s 0 (|L 0_E| + |L 0_E|) m (fadd_nonneg K (|L 0_E|) (|L 0_E|) (fabs_nonneg K (L 0_E)) (fabs_nonneg K (L 0_E)))))))
     (p. (exists_elim
       (r. i. (exists_elim
-        (x. j. (exists_intro (x. NearlyAttains K E L x) x (attains_from em K E complete L s (unit_bound K E (fieldNormed K) L l s (fst sup)) x (fst j) (half_reached em K E complete s r (|L x|) (snd i) (snd j)))))
+        (x. j. (exists_intro (x. NearlyAttains K E L x) x (attains_from K E complete L s (unit_bound K E (fieldNormed K) L l s (fst sup)) x (fst j) (half_reached K E complete s r (|L x|) (snd i) (snd j)))))
         (fst i)))
-      (near_supremum em K (r. InUnitImage K E (fieldNormed K) L r) s (half * s) sup (fmul_pos K half s (fhalf_pos K) p))))
+      (near_supremum excluded_middle K (r. InUnitImage K E (fieldNormed K) L r) s (half * s) sup (fmul_pos K half s (fhalf_pos K) p))))
     (fle_or_lt K s 0)) ;
 
 # A bounded functional nearly attains its norm at some x.
 Schema nearly_attained (L : Functional K E) (C : Scalar) (b : BoundedFunctional K E L C) : (Exists (x : Vec E) * NearlyAttains K E L x) :=
   (exists_elim
-    (s. i. (attained_near_supremum em K E complete L s (fst b) i))
+    (s. i. (attained_near_supremum K E complete L s (fst b) i))
     (((complete (fn (r : Scalar) => InUnitImage K E (fieldNormed K) L r))
-      (exists_intro (r. InUnitImage K E (fieldNormed K) L r) (|L 0_E|) (in_unit_image K E (fieldNormed K) L 0_E (zero_in_ball em K E complete))))
-      (exists_intro (b. UpperBound K (r. InUnitImage K E (fieldNormed K) L r) b) (|C|) (image_bounded em K E complete L C b)))) ;
+      (exists_intro (r. InUnitImage K E (fieldNormed K) L r) (|L 0_E|) (in_unit_image K E (fieldNormed K) L 0_E (zero_in_ball K E complete))))
+      (exists_intro (b. UpperBound K (r. InUnitImage K E (fieldNormed K) L r) b) (|C|) (image_bounded K E complete L C b)))) ;
 
 # ---- the theorem ----
 
@@ -125,22 +127,22 @@ Schema small_functional (L M : Functional K E) (e : Scalar) (n : FunctionalsNear
 
 Schema vanishes_from_small (L : Functional K E) (h : (Forall (e : Scalar) (e0 : 0 < e) (y : Vec E) -> |L y| <= (e + (e + e)) * |y|_E)) (y : Vec E) : L y = 0 :=
   (fabs_definite K (L y) (fle_antisym K (|L y|) 0
-    (fle_with_room K (|L y|) 0 (fn (d : Scalar) (d0 : 0 < d) => (exists_elim
+    (fle_of_all_room K (|L y|) 0 (fn (d : Scalar) (d0 : 0 < d) => (exists_elim
       (e. i. (fle_trans K (|L y|) ((e + (e + e)) * |y|_E) (0 + d) (h e (fst i) y)
         (fle_eq K ((|y|_E + (|y|_E + |y|_E)) * e) ((e + (e + e)) * |y|_E) d (0 + d) (calc (|y|_E + (|y|_E + |y|_E)) * e = (e + (e + e)) * |y|_E by algebra) (calc d = 0 + d by algebra) (snd i))))
       (short_enough K (|y|_E + (|y|_E + |y|_E)) (fadd_nonneg K (|y|_E) (|y|_E + |y|_E) (norm_nonneg K E y) (fadd_nonneg K (|y|_E) (|y|_E) (norm_nonneg K E y) (norm_nonneg K E y))) d d0))))
     (fabs_nonneg K (L y)))) ;
 
 # If the bounded functionals on E have a dense sequence, then some sequence of vectors of E has a dense span.
-Schema separable_from_dual (zorn : ZornLaw (GraphOn K (vecs E))) (uc : UniqueChoice (Vec E) Scalar) (cc : CountableChoice (Vec E)) (h : HasDenseFunctionals K E) : SpannedBySequence K E :=
+Schema separable_from_dual (h : HasDenseFunctionals K E) : SpannedBySequence K E :=
   (exists_elim
     (F. d. (exists_elim
       (f. a. (exists_intro (f. MeetsEachBall K E (spanOf K E f)) f
-        (dense_when_functionals_vanish em K complete E zorn uc (spanOf K E f) (spanned_subspace K E f)
+        (dense_when_functionals_vanish K complete E (spanOf K E f) (spanned_subspace K E f)
           (fn (L : Functional K E) (C : Scalar) (b : BoundedFunctional K E L C) (z : (Forall (x : Vec E) (i : (spanOf K E f) x) -> L x = 0)) (y : Vec E) =>
-            (vanishes_from_small em K E complete L (fn (e : Scalar) (e0 : 0 < e) (y : Vec E) => (exists_elim
-              (n. i. (small_functional em K E complete L (F n) e i (fst e0) (f n) (a n) (z (f n) (spanned_member K E f n)) y)) ((snd d) L C b e e0))) y)))))
-      ((cc (fn (n : Nat) (x : Vec E) => NearlyAttains K E (F n) x)) (fn (n : Nat) => (exists_elim (C. b. (nearly_attained em K E complete (F n) C b)) ((fst d) n))))))
-    h) ;
+            (vanishes_from_small K E complete L (fn (e : Scalar) (e0 : 0 < e) (y : Vec E) => (exists_elim
+              (n. i. (small_functional K E complete L (F n) e i (fst e0) (f n) (a n) (z (f n) (spanned_member K E f n)) y)) ((snd d) L C b e e0))) y)))))
+      ((cc (fn (n : Nat) (x : Vec E) => NearlyAttains K E (F n) x)) (fn (n : Nat) => (exists_elim (C. b. (nearly_attained K E complete (F n) C b)) ((fst d) n))))))
+    h) where cc := (countable_choice (Vec E)) ;
 
 End ;

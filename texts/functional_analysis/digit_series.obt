@@ -11,6 +11,10 @@
 # - series_acts: if Phi (g n) = G(n), and the digit sums of the G(n) converge to A, then Phi f = A.
 use "digit_functions.obt";
 use "../integration/series.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -26,7 +30,6 @@ Schema change_through (x y s t p : Scalar) (x0 : s <= x) (x1 : x <= s + p) (y0 :
     (fle_trans K (-(x - y)) (-(s - t) + p) (|s - t| + p) (fle_eq K (y + (-x)) (-(x - y)) (t + p + (-s)) (-(s - t) + p) (calc y + (-x) = -(x - y) by algebra) (calc t + p + (-s) = -(s - t) + p by algebra) (fle_add_both K y (t + p) (-x) (-s) y1 (fle_neg K s x x0))) (fle_add_both K (-(s - t)) (|s - t|) p p (fneg_le_abs K (s - t)) (fle_refl K p)))) ;
 Schema below_gap (x s p : Scalar) (h : x <= s + p) : x + (-1) * s <= p :=
   (fle_eq K (x + (-s)) (x + (-1) * s) (s + p + (-s)) p (calc x + (-s) = x + (-1) * s by algebra) (calc s + p + (-s) = p by algebra) (fle_add_both K x (s + p) (-s) (-s) h (fle_refl K (-s)))) ;
-Schema above_gap (x s : Scalar) (h : s <= x) : 0 <= x + (-1) * s := (fle_eq K (s + (-s)) 0 (x + (-s)) (x + (-1) * s) (calc s + (-s) = 0 by algebra) (calc x + (-s) = x + (-1) * s by algebra) (fle_add_both K s x (-s) (-s) h (fle_refl K (-s)))) ;
 Section (v : (Pi (n : Nat) -> Scalar)) (a : Scalar) (l : TendsTo K v a) ;
 Schema growing_below_limit (g : (Forall (n : Nat) -> v n <= v (succ n))) (N : Nat) : v N <= a :=
   (tends_le K (fn (j : Nat) => v N) (fn (j : Nat) => v (nadd N j)) (v N) a (tends_constant K (v N)) (tends_shift K v a N l) (fn (j : Nat) => growing_steps K v g N j)) ;
@@ -37,14 +40,14 @@ Schema square_of_small (d p : Scalar) (d0 : 0 <= d) (h : d <= p) (p1 : p <= 1) :
   (fle_trans K (d * d) (d * 1) (p * 1) (fmul_le K d 1 d d0 (fle_trans K d p 1 h p1)) (fle_eq K d (d * 1) p (p * 1) (calc d = d * 1 by algebra) (calc p = p * 1 by algebra) h)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 Schema eventually_small (C : Scalar) (C0 : 0 <= C) (e : Scalar) (e0 : 0 < e) : Eventually (n. powered K half 1 n * C <= e) :=
   (exists_elim (d. s. exists_elim (N. l. exists_intro (N. (Forall (j : Nat) -> powered K half 1 (nadd N j) * C <= e)) N
         (fn (j : Nat) => fle_trans K (powered K half 1 (nadd N j) * C) (d * C) e
           (fle_eq K (C * powered K half 1 (nadd N j)) (powered K half 1 (nadd N j) * C) (C * d) (d * C) (rmul_comm (ring K) C (powered K half 1 (nadd N j))) (rmul_comm (ring K) C d)
             (fmul_le K (powered K half 1 (nadd N j)) d C C0 (fle_trans K (powered K half 1 (nadd N j)) (powered K half 1 N) d (powered_decreases K half (half_factor K) 1 (fst (fzero_lt_one K)) N j) l)))
-          (snd (snd s)))) (powered_small em K complete half (half_factor K) 1 (fst (fzero_lt_one K)) d (fst s)))
+          (snd (snd s)))) (powered_small excluded_middle K complete half (half_factor K) 1 (fst (fzero_lt_one K)) d (fst s)))
     (small_factor K C e C0 e0)) ;
 End ;
 
@@ -99,8 +102,8 @@ Schema limit_below_sum (N : Nat) (r : Real) : f r <=_R (S N) r +_R p N := (limit
 Schema sums_near_limit (N : Nat) (r : Real) : Both ((S N) r <=_R f r) (f r <=_R (S N) r +_R p N) := (both ((S N) r <=_R f r) (f r <=_R (S N) r +_R p N) (sum_below_limit E g h f l N r) (limit_below_sum E g h f l N r)) ;
 Schema series_between (r : Real) : Both (0_R <=_R f r) (f r <=_R 1_R) :=
   (both (0_R <=_R f r) (f r <=_R 1_R) (fst (sums_near_limit E g h f l zero r)) (fle_eq Reals (f r) (f r) (0_R +_R 1_R) 1_R (refl (f r)) (gzero_left R 1_R) (snd (sums_near_limit E g h f l zero r)))) ;
-Section (em : ExcludedMiddle) (sup : SupremumLaw Reals) (c : (Forall (n : Nat) -> L (g n))) ;
-Schema small_power_exists (e : Real) (e0 : pos E e) : (Exists (N : Nat) * p N <=_R e) := (powered_small em Reals sup k (half_factor Reals) 1_R (fst (fzero_lt_one Reals)) e e0) ;
+Section (sup : SupremumLaw Reals) (c : (Forall (n : Nat) -> L (g n))) ;
+Schema small_power_exists (e : Real) (e0 : pos E e) : (Exists (N : Nat) * p N <=_R e) := (powered_small excluded_middle Reals sup k (half_factor Reals) 1_R (fst (fzero_lt_one Reals)) e e0) ;
 Schema series_even (d : Real) : IsEvenlyContinuous E f d :=
   (fn (e : Real) (e0 : pos E e) => exists_elim (N. q. exists_elim (t. i.
       exists_intro (t. Both (pos E t) (Forall (a b : Real) (i : IsWithinOne Reals d a) (j : IsWithinOne Reals d b) (u : a -_R b <=_R t) (v : b -_R a <=_R t) -> fabs Reals (f a -_R f b) <=_R e)) t
@@ -110,17 +113,17 @@ Schema series_even (d : Real) : IsEvenlyContinuous E f d :=
               (change_through Reals (f a) (f b) ((S N) a) ((S N) b) (p N) (fst (sums_near_limit E g h f l N a)) (snd (sums_near_limit E g h f l N a)) (fst (sums_near_limit E g h f l N b)) (snd (sums_near_limit E g h f l N b)))
               (fle_eq Reals (fabs Reals ((S N) a -_R (S N) b) +_R p N) (fabs Reals ((S N) a -_R (S N) b) +_R p N) (k *_R e +_R k *_R e) e (refl (fabs Reals ((S N) a -_R (S N) b) +_R p N)) (fhalf_sum Reals e)
                 (fle_add_both Reals (fabs Reals ((S N) a -_R (S N) b)) (k *_R e) (p N) (k *_R e) ((snd i) a b ia ib u v) q)))))
-      ((fst (function_sum_continuous E N g c)) d (k *_R e) (fhalf_of_pos Reals e e0))) (small_power_exists E g h f l em sup c (k *_R e) (fhalf_of_pos Reals e e0))) ;
+      ((fst (function_sum_continuous E N g c)) d (k *_R e) (fhalf_of_pos Reals e e0))) (small_power_exists E g h f l sup c (k *_R e) (fhalf_of_pos Reals e e0))) ;
 Schema series_continuous : L f :=
-  (bounded_continuous_intro E f (fn (d : Real) => series_even E g h f l em sup c d) 1_R (fst (fzero_lt_one Reals))
+  (bounded_continuous_intro E f (fn (d : Real) => series_even E g h f l sup c d) 1_R (fst (fzero_lt_one Reals))
     (fn (r : Real) => fle_eq Reals (f r) (fabs Reals (f r)) 1_R 1_R (eq_sym Real (fabs Reals (f r)) (f r) (fabs_of_nonneg Reals (f r) (fst (series_between E g h f l r)))) (refl 1_R) (snd (series_between E g h f l r)))) ;
 End ;
 End ;
 # See the head of the file.
-Schema series_exists (em : ExcludedMiddle) (sup : SupremumLaw Reals) (ur : UniqueChoice Real Real) : (Exists (f : RealFun) * IsFunctionSeries E g f) :=
+Schema series_exists (sup : SupremumLaw Reals) : (Exists (f : RealFun) * IsFunctionSeries E g f) :=
   (ur (fn (r y : Real) => TendsTo Reals (fn (N : Nat) => (S N) r) y) (fn (r : Real) => exists_elim (y. i. exists_intro (y. Both (TendsTo Reals (fn (N : Nat) => (S N) r) y) (Forall (z : Real) (j : TendsTo Reals (fn (N : Nat) => (S N) r) z) -> z =_R y)) y
       (both (TendsTo Reals (fn (N : Nat) => (S N) r) y) (Forall (z : Real) (j : TendsTo Reals (fn (N : Nat) => (S N) r) z) -> z =_R y) (fst i) (fn (z : Real) (j : TendsTo Reals (fn (N : Nat) => (S N) r) z) => tends_unique Reals (fn (N : Nat) => (S N) r) z y j (fst i))))
-    (growing_limit em Reals sup (fn (N : Nat) => (S N) r) (fn (N : Nat) => function_sums_grow E r N g h) 1_R (fn (N : Nat) => snd (function_sum_between E r N g h))))) ;
+    (growing_limit excluded_middle Reals sup (fn (N : Nat) => (S N) r) (fn (N : Nat) => function_sums_grow E r N g h) 1_R (fn (N : Nat) => snd (function_sum_between E r N g h))))) where ur := (unique_choice Real Real) ;
 End ;
 End ;
 
@@ -136,8 +139,8 @@ let later := (fn (g : Funs) (n : Nat) => g (succ n)) ;
 let p N := (powered Reals k 1_R N) ;
 let Acts g G := (Forall (n : Nat) (x : Vec) -> (Phi (g n)) x = (G n) x) ;
 Schema nothing_function_acts (x : Vec) : (Phi (fn (r : Real) => 0_R)) x = 0 :=
-  (eq_trans Vec ((Phi (fn (r : Real) => 0_R)) x) ((Phi (fn (r : Real) => 0_R *_R 1_R)) x) 0 (cc_same E M Phi c (fn (r : Real) => 0_R) (fn (r : Real) => 0_R *_R 1_R) (bounded_continuous_constant E 0_R) (fn (r : Real) => times_one_again Reals 0_R) x)
-    (eq_trans Vec ((Phi (fn (r : Real) => 0_R *_R 1_R)) x) (complex 0_R \Scaling (Phi (fn (r : Real) => 1_R)) x) 0 (cc_multiple E M Phi c (fn (r : Real) => 1_R) 0_R (bounded_continuous_constant E 1_R) x) (nothing_of_it E ((Phi (fn (r : Real) => 1_R)) x)))) ;
+  (eq_trans Vec ((Phi (fn (r : Real) => 0_R)) x) ((Phi (fn (r : Real) => 0_R *_R 1_R)) x) 0 (cc_same E M Phi c (fn (r : Real) => 0_R) (fn (r : Real) => 0_R *_R 1_R) (bounded_continuous_constant E 0_R) (fn (r : Real) => ring_times_one_sym Reals 0_R) x)
+    (eq_trans Vec ((Phi (fn (r : Real) => 0_R *_R 1_R)) x) (complex 0_R \Scaling (Phi (fn (r : Real) => 1_R)) x) 0 (cc_multiple E M Phi c (fn (r : Real) => 1_R) 0_R (bounded_continuous_constant E 1_R) x) (real_zero_scales E ((Phi (fn (r : Real) => 1_R)) x)))) ;
 Schema mixed_function_acts (f g : RealFun) (hf : L f) (hg : L g) (X Y : Op) (x : Vec) (a : (Phi f) x = X x) (b : (Phi g) x = Y x) : (Phi (fn (r : Real) => k *_R (f r +_R 1_R *_R g r))) x = (mixed E 1_R X Y) x :=
   (eq_trans Vec ((Phi (fn (r : Real) => k *_R (f r +_R 1_R *_R g r))) x) (complex k \Scaling (Phi (fn (r : Real) => f r +_R 1_R *_R g r)) x) ((mixed E 1_R X Y) x)
     (cc_multiple E M Phi c (fn (r : Real) => f r +_R 1_R *_R g r) k (bounded_continuous_sum E f (fn (r : Real) => 1_R *_R g r) hf (bounded_continuous_multiple E g hg 1_R)) x)
@@ -149,7 +152,7 @@ Schema difference_function_acts (f g : RealFun) (hf : L f) (hg : L g) (x : Vec) 
   (eq_trans Vec ((Phi (fn (r : Real) => f r +_R (-_R 1_R) *_R g r)) x) ((Phi f) x + (Phi (fn (r : Real) => (-_R 1_R) *_R g r)) x) (vsub E ((Phi f) x) ((Phi g) x)) (cc_sum E M Phi c f (fn (r : Real) => (-_R 1_R) *_R g r) hf (bounded_continuous_multiple E g hg (-_R 1_R)) x)
     (eq_map Vec Vec (v. (Phi f) x + v) ((Phi (fn (r : Real) => (-_R 1_R) *_R g r)) x) (-((Phi g) x))
       (eq_trans Vec ((Phi (fn (r : Real) => (-_R 1_R) *_R g r)) x) (complex (-_R 1_R) \Scaling (Phi g) x) (-((Phi g) x)) (cc_multiple E M Phi c g (-_R 1_R) hg x)
-        (eq_trans Vec (complex (-_R 1_R) \Scaling (Phi g) x) (-(complex 1_R \Scaling (Phi g) x)) (-((Phi g) x)) (opposite_multiple E 1_R ((Phi g) x)) (eq_map Vec Vec (v. -v) (complex 1_R \Scaling (Phi g) x) ((Phi g) x) (scale_one E ((Phi g) x))))))) ;
+        (eq_trans Vec (complex (-_R 1_R) \Scaling (Phi g) x) (-(complex 1_R \Scaling (Phi g) x)) (-((Phi g) x)) (scale_real_neg E 1_R ((Phi g) x)) (eq_map Vec Vec (v. -v) (complex 1_R \Scaling (Phi g) x) ((Phi g) x) (scale_one E ((Phi g) x))))))) ;
 Schema square_mass_below (d : RealFun) (hd : L d) (q : Real) (h : (Forall (r : Real) -> d r *_R d r <=_R q *_R 1_R)) (x : Vec) : (M x) (fn (r : Real) => d r *_R d r) <=_R q *_R sqnorm x :=
   proof
     let w := ((fst (fst c)) x)
@@ -169,21 +172,21 @@ Schema near_functions_near (f g : RealFun) (hf : L f) (hg : L g) (q : Real) (q1 
     let d := (fn (r : Real) => f r +_R (-_R 1_R) *_R g r)
     have hd : L d by bounded_continuous_sum E f (fn (r : Real) => (-_R 1_R) *_R g r) hf (bounded_continuous_multiple E g hg (-_R 1_R))
     have e : (Phi d) x = vsub E ((Phi f) x) ((Phi g) x) by difference_function_acts E M Phi c f g hf hg x
-    have b : (M x) (fn (r : Real) => d r *_R d r) <=_R q *_R sqnorm x by square_mass_below E M Phi c d hd q (fn (r : Real) => square_of_small Reals (d r) q (above_gap Reals (f r) (g r) (fst (h r))) (below_gap Reals (f r) (g r) q (snd (h r))) q1) x
+    have b : (M x) (fn (r : Real) => d r *_R d r) <=_R q *_R sqnorm x by square_mass_below E M Phi c d hd q (fn (r : Real) => square_of_small Reals (d r) q (fnonneg_gap_multiple Reals (f r) (g r) (fst (h r))) (below_gap Reals (f r) (g r) q (snd (h r))) q1) x
     have s : (M x) (fn (r : Real) => d r *_R d r) =_R dsq E ((Phi f) x) ((Phi g) x) by eq_trans Real ((M x) (fn (r : Real) => d r *_R d r)) (sqnorm ((Phi d) x)) (dsq E ((Phi f) x) ((Phi g) x)) (eq_sym Real (sqnorm ((Phi d) x)) ((M x) (fn (r : Real) => d r *_R d r)) (cc_length E M Phi c d hd x)) (eq_map Vec Real (v. sqnorm v) ((Phi d) x) (vsub E ((Phi f) x) ((Phi g) x)) e)
     show dsq E ((Phi f) x) ((Phi g) x) <=_R q *_R sqnorm x by transport Real (z. z <=_R q *_R sqnorm x) ((M x) (fn (r : Real) => d r *_R d r)) (dsq E ((Phi f) x) ((Phi g) x)) s b
   qed ;
-Section (g : Funs) (b : (Forall (n : Nat) -> L (g n))) (h : UnitValues E g) (f : RealFun) (l : IsFunctionSeries E g f) (em : ExcludedMiddle) (sup : SupremumLaw Reals) ;
+Section (g : Funs) (b : (Forall (n : Nat) -> L (g n))) (h : UnitValues E g) (f : RealFun) (l : IsFunctionSeries E g f) (sup : SupremumLaw Reals) ;
 let S N := (functionSum E N g) ;
 Schema sums_converge_to_series (x : Vec) : Converges E (fn (N : Nat) => (Phi (S N)) x) ((Phi f) x) :=
   (fn (e : Real) (e0 : pos E e) => exists_elim (N. q. exists_intro (N. TailNear E (fn (N : Nat) => (Phi (S N)) x) ((Phi f) x) e N) N
       (fn (j : Nat) => dsq_near_flip E ((Phi f) x) ((Phi (S (nadd N j))) x) e
         (fle_trans Reals (dsq E ((Phi f) x) ((Phi (S (nadd N j))) x)) (p (nadd N j) *_R sqnorm x) e
-          (near_functions_near E M Phi c f (S (nadd N j)) (series_continuous E g h f l em sup b) (function_sum_continuous E (nadd N j) g b) (p (nadd N j)) (half_power_at_most_one E (nadd N j)) (fn (r : Real) => sums_near_limit E g h f l (nadd N j) r) x)
-          (q j)))) (eventually_small em Reals sup (sqnorm x) (square_nonneg E x) e e0)) ;
+          (near_functions_near E M Phi c f (S (nadd N j)) (series_continuous E g h f l sup b) (function_sum_continuous E (nadd N j) g b) (p (nadd N j)) (half_power_at_most_one E (nadd N j)) (fn (r : Real) => sums_near_limit E g h f l (nadd N j) r) x)
+          (q j)))) (eventually_small Reals sup (sqnorm x) (square_nonneg E x) e e0)) ;
 # See the head of the file.
 Schema series_acts (G : Seq) (a : Acts g G) (A : Op) (t : ConvergesAtEach E (fn (N : Nat) => digitSum E 1_R N G) A) (x : Vec) : (Phi f) x = A x :=
-  (sequence_limit_unique E (fn (N : Nat) => (Phi (S N)) x) ((Phi f) x) (A x) (sums_converge_to_series E M Phi c g b h f l em sup x)
+  (sequence_limit_unique E (fn (N : Nat) => (Phi (S N)) x) ((Phi f) x) (A x) (sums_converge_to_series E M Phi c g b h f l sup x)
     (same_sequence_converges E (fn (N : Nat) => (digitSum E 1_R N G) x) (fn (N : Nat) => (Phi (S N)) x) (A x) (fn (N : Nat) => eq_sym Vec ((Phi (S N)) x) ((digitSum E 1_R N G) x) (function_sum_acts E M Phi c x N g b G a)) (t x))) ;
 End ;
 End ;

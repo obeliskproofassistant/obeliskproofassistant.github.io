@@ -17,8 +17,10 @@
 # - steps_exist: there are such numbers t(n) for each e > 0;
 # - spectral_theorem: each bounded symmetric T has exactly one spectral family, and the estimate holds for it.
 # [WHY] The estimate is an induction on N: the ranges of the steps are orthogonal, so the squares of the errors add up.
-# Premises: only the existence, of the steps and of the family, needs excluded middle, completeness and unique choice; the steps need no choice.
+# Used: only the existence, of the steps and of the family, needs excluded middle, completeness and unique choice; the steps need no choice.
 use "spectral_family.obt";
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
@@ -84,17 +86,15 @@ Schema even_steps_below (s e : Scalar) (e0 : 0 <= e) : DivisionBelow K (evenStep
       (fle_eq K e (s + (fnat K n + 1) * e - (s + fnat K n * e)) e e
          (calc e = s + (fnat K n + 1) * e - (s + fnat K n * e) by algebra) (refl e) (fle_refl K e)))) ;
 
-Schema number_below_next (c : Scalar) : c < c + 1 :=
-  flt_eq K (0 + c) c (1 + c) (c + 1) (calc 0 + c = c by algebra) (calc 1 + c = c + 1 by algebra) (flt_add K 0 1 c (fzero_lt_one K)) ;
 
 Schema even_steps_start (c e : Scalar) : (evenSteps K (- (c + 1)) e) zero < - c :=
   (flt_eq K (- (c + 1)) (- (c + 1) + 0 * e) (- (c + 1) + 1) (- c) (calc - (c + 1) = - (c + 1) + 0 * e by algebra)
      (calc - (c + 1) + 1 = - c by algebra)
-    (number_below_next K (- (c + 1)))) ;
+    (flt_add_one K (- (c + 1)))) ;
 
 # (2 c + 2)/e < n gives c < -(c + 1) + n e
 Schema even_steps_end (c e : Scalar) (e0 : 0 < e) (n : Nat) (h : (c + 1 + (c + 1)) * inv e < fnat K n) : c < (evenSteps K (- (c + 1)) e) n :=
-  (flt_le_trans K c (c + 1) (- (c + 1) + fnat K n * e) (number_below_next K c)
+  (flt_le_trans K c (c + 1) (- (c + 1) + fnat K n * e) (flt_add_one K c)
     (fle_eq K (e * ((c + 1 + (c + 1)) * inv e) + (- (c + 1))) (c + 1) (e * fnat K n + (- (c + 1))) (- (c + 1) + fnat K n * e)
       (calc e * ((c + 1 + (c + 1)) * inv e) + (- (c + 1))
         = e * inv e * (c + 1 + (c + 1)) + (- (c + 1))  by algebra
@@ -106,7 +106,7 @@ Schema even_steps_end (c e : Scalar) (e0 : 0 < e) (n : Nat) (h : (c + 1 + (c + 1
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) ;
+Section (K : OrderedField) ;
 open scalar_signs K ;
 
 # For each c and each e > 0 there are steps of at most e from a number below -c to one above c. So the sums of the spectral theorem exist for each e > 0.
@@ -119,7 +119,7 @@ Schema steps_exist (complete : SupremumLaw K) (c e : Scalar) (e0 : 0 < e)
           (both (DivisionBelow K (evenSteps K (- (c + 1)) e) e) ((evenSteps K (- (c + 1)) e) zero < - c)
              (even_steps_below K (- (c + 1)) e (fst e0)) (even_steps_start K c e))
           (exists_intro (N. c < (evenSteps K (- (c + 1)) e) N) n (even_steps_end K c e e0 n i)))))
-    (archimedean em (mkCompleteOrderedField K complete) ((c + 1 + (c + 1)) * inv e))) ;
+    (archimedean excluded_middle (mkCompleteOrderedField K complete) ((c + 1 + (c + 1)) * inv e))) ;
 
 End ;
 
@@ -456,13 +456,13 @@ abbrevFm IsSpectralResolution (T : Op) (P : Family) :=
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let Family := (Pi (r : Real) -> Operator E) ;
 
 # The spectral theorem for a bounded symmetric operator T on a Hilbert space.
-Schema spectral_theorem (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (h : HilbertSpace E) (T : Op) (b : IsBoundedSymmetric E T)
+Schema spectral_theorem (h : HilbertSpace E) (T : Op) (b : IsBoundedSymmetric E T)
     : (Exists (P : Family) * IsSpectralResolution E T P) :=
   (exists_elim
     (P. p. (exists_intro (P. IsSpectralResolution E T P) P
@@ -471,6 +471,6 @@ Schema spectral_theorem (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (h : Hi
  by (fst p)
  and (fn (Q : Family) (q : IsSpectralFamily E T Q) (r : Real) (x : Vec) => spectral_family_unique E T P Q (fst p) (snd p) q r x)
  and (fn (c : Real) (k : FormWithin E T c) => bounded_spectral_integral E T (fst b) P (fst p) c k) qed)))
-    (spectral_family_exists em E uc h T b)) ;
+    (spectral_family_exists E h T b)) ;
 
 End ;

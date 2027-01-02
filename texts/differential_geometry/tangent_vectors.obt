@@ -41,7 +41,7 @@ abbrevFm IsChange (p q : ChartAt K M E A c m) (L : Fun K E E) :=
 
 Schema change_exists (h : SmoothChartAtlas K M E A c) (p q : ChartAt K M E A c m)
     : (Exists (L : Fun K E E) * IsChange K M E A c m p q L) :=
-  (derivative_at_exists K M E (c (fst p)) M E (c (fst q)) (x. x) (pointIn K M E A c m p)
+  (derivative_at_exists
     ((((snd (snd h)) (fst p)) (fst q)) (pointIn K M E A c m p) (snd q))) ;
 
 End ;
@@ -52,11 +52,9 @@ open normed_signs K ;
 Schema change_unique (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart M (normSpace K E)) (m : M)
     (oV : OpenCodomains K M E A c) (p q : ChartAt K M E A c m) (L L' : Fun K E E) (l : IsChange K M E A c m p q L)
     (l' : IsChange K M E A c m p q L') (v : Vec E) : L v =_E L' v :=
-  (derivative_at_unique irr K M E (c (fst p)) (oV (fst p)) M E (c (fst q)) (x. x) (pointIn K M E A c m p) L
-    L'
+  (derivative_at_unique irr (oV (fst p))
     l
-    l'
-    v) ;
+    l') ;
 
 End ;
 
@@ -64,7 +62,7 @@ Section (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (A : type) 
 open normed_signs K ;
 
 Schema change_identity (p : ChartAt K M E A c m) : IsChange K M E A c m p p (identityMap K E) :=
-  derivative_at_identity K M E (c (fst p)) (pointIn K M E A c m p) ;
+  derivative_at_identity ;
 
 End ;
 
@@ -75,13 +73,7 @@ Schema change_after (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M (normSp
     (p q r : ChartAt K M (normedPower K n) A c m) (L L' : Fun K (normedPower K n) (normedPower K n))
     (l : IsChange K M (normedPower K n) A c m p q L) (l' : IsChange K M (normedPower K n) A c m q r L')
     : IsChange K M (normedPower K n) A c m p r (mapAfter K (normedPower K n) (normedPower K n) (normedPower K n) L' L) :=
-  (derivative_at_after irr K M (normedPower K n) (c (fst p)) M n (c (fst q)) M (normedPower K n) (c (fst r))
-    (x. x)
-    (x. x)
-    (pointIn K M (normedPower K n) A c m p)
-    (snd q)
-    L
-    L'
+  (derivative_at_after irr
     l
     l') ;
 # the change back undoes the change
@@ -90,11 +82,9 @@ Schema change_back (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M (normSpa
     (L L' : Fun K (normedPower K n) (normedPower K n)) (l : IsChange K M (normedPower K n) A c m p q L)
     (l' : IsChange K M (normedPower K n) A c m q p L') (v : Vec (normedPower K n))
     : Id (Vec (normedPower K n)) (L' (L v)) v :=
-  (change_unique irr K M (normedPower K n) A c m oV p p
-    (mapAfter K (normedPower K n) (normedPower K n) (normedPower K n) L' L)
-    (identityMap K (normedPower K n))
-    (change_after irr K M n A c m p q p L L' l l')
-    (change_identity K M (normedPower K n) A c m p)
+  (change_unique irr oV
+    (change_after irr l l')
+    (change_identity p)
     v) ;
 
 End ;
@@ -124,7 +114,7 @@ Schema tangent_determined (h : SmoothChartAtlas K M E A c) (v w : TangentFamily 
         =_E L (v p)  by sym (((hv p) q) L) l
         =_E L (w p)  by e
         =_E w q      by (((hw p) q) L) l))
-    (change_exists K M E A c m h p q)) ;
+    (change_exists h p q)) ;
 
 # L is the derivative of the change from the chart p to the chart q, and it sends the vector u to y.
 # Example: The charts t and log t of the positive numbers at m = 2: L(u) = u/2, u = 4 and y = 2.
@@ -139,7 +129,7 @@ abbrevFm IsCarried (p : ChartAt K M E A c m) (u : Vec E) (q : ChartAt K M E A c 
   (Exists (L : Fun K E E) * CarriedBy K M E A c m p u q y L) ;
 Schema is_carried (p : ChartAt K M E A c m) (u : Vec E) (q : ChartAt K M E A c m) (y : Vec E) (L : Fun K E E)
     (l : IsChange K M E A c m p q L) (e : L u =_E y) : IsCarried K M E A c m p u q y :=
-  exists_intro (L. CarriedBy K M E A c m p u q y L) L (both (IsChange K M E A c m p q L) (L u =_E y) l e) ;
+  exists_intro L (both l e) ;
 
 End ;
 
@@ -151,7 +141,7 @@ Schema carried_value (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Char
     (i : IsCarried K M E A c m p u q y) (L : Fun K E E) (l : IsChange K M E A c m p q L) : L u =_E y :=
   (exists_elim
     (L'. j. (calc L u
-        =_E L' u  by change_unique irr K M E A c m oV p q L L' l (fst j) u
+        =_E L' u  by change_unique irr oV l (fst j)
         =_E y     by snd j))
     i) ;
 Schema carried_once (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart M (normSpace K E)) (m : M)
@@ -159,15 +149,12 @@ Schema carried_once (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart
     : (Exists (y : Vec E) * Both (IsCarried K M E A c m p u q y) (Forall (z : Vec E) (k : IsCarried K M E A c m p u q z) -> z =_E y)) :=
   (exists_elim
     (L. l. (exists_intro
-        (y. (Both (IsCarried K M E A c m p u q y)
-            (Forall (z : Vec E) (k : IsCarried K M E A c m p u q z) -> z =_E y)))
         (L u)
-        (both (IsCarried K M E A c m p u q (L u))
-          (Forall (z : Vec E) (k : IsCarried K M E A c m p u q z) -> z =_E L u)
-          (is_carried K M E A c m p u q (L u) L l (refl (L u)))
+        (both
+          (is_carried l refl)
           (fn (z : Vec E) (k : IsCarried K M E A c m p u q z) =>
-            eq_sym (Vec E) (L u) z (carried_value irr K M E A c m (fst h) p u q z k L l)))))
-    (change_exists K M E A c m h p q)) ;
+            eq_sym (carried_value irr (fst h) k l)))))
+    (change_exists h p q)) ;
 
 End ;
 
@@ -191,28 +178,24 @@ Schema tangent_through (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M (nor
     : (Exists (v : TangentFamily K M (normedPower K n) A c m) * TangentWith K M (normedPower K n) A c m p u v) :=
   (exists_elim
     (v. i. (exists_intro
-        (v. TangentWith K M (normedPower K n) A c m p u v)
         v
         (both
-          (IsTangent K M (normedPower K n) A c m v)
-          (Id (Vec (normedPower K n)) (v p) u)
           (fn (q r : ChartAt K M (normedPower K n) A c m) (L' : Fun K (normedPower K n) (normedPower K n)) (l' : IsChange K M (normedPower K n) A c m q r L') =>
             (exists_elim
-              (L. j. (eq_trans (Vec (normedPower K n)) (L' (v q)) (L' (L u)) (v r)
-                  (eq_map (Vec (normedPower K n)) (Vec (normedPower K n)) (z. L' z) (v q) (L u)
-                    (eq_sym (Vec (normedPower K n)) (L u) (v q) (snd j)))
+              (L. j. (eq_trans
+                  (eq_map (z. L' z)
+                    (eq_sym (snd j)))
                   (carried_value irr K M (normedPower K n) A c m (fst h) p u r (v r) (i r)
                     (mapAfter K (normedPower K n) (normedPower K n) (normedPower K n) L' L)
-                    (change_after irr K M n A c m p q r L L' (fst j) l'))))
+                    (change_after irr (fst j) l'))))
               (i q)))
-          (eq_sym (Vec (normedPower K n)) u (v p)
-            (carried_value irr K M (normedPower K n) A c m (fst h) p u p (v p) (i p)
-              (identityMap K (normedPower K n))
-              (change_identity K M (normedPower K n) A c m p))))))
+          (eq_sym
+            (carried_value irr (fst h) (i p)
+              (change_identity p))))))
     ((uc
        (fn (q : ChartAt K M (normedPower K n) A c m) (y : Vec (normedPower K n)) =>
          IsCarried K M (normedPower K n) A c m p u q y))
-      (fn (q : ChartAt K M (normedPower K n) A c m) => carried_once irr K M (normedPower K n) A c m h p u q))) ;
+      (fn (q : ChartAt K M (normedPower K n) A c m) => carried_once irr h))) ;
 
 End ;
 
@@ -256,23 +239,23 @@ Schema tangent_sum (v w : TangentFamily K M E A c m) (hv : IsTangent K M E A c m
   (fn (p q : ChartAt K M E A c m) (L : Fun K E E) (l : IsChange K M E A c m p q L) =>
     (calc L (v p +_E w p)
       =_E L (v p) +_E L (w p)
-          by (((fst (derivative_at_linear K M E (c (fst p)) M E (c (fst q)) (x. x) (pointIn K M E A c m p) L l))
+          by (((fst (derivative_at_linear l))
              (v p))
             (w p))
       =_E v q +_E w q
-          by group_add_eq (vecs E) (L (v p)) (v q) (L (w p)) (w q) ((((hv p) q) L) l) ((((hw p) q) L) l))) ;
+          by group_add_eq ((((hv p) q) L) l) ((((hw p) q) L) l))) ;
 Schema tangent_multiple (t : Scalar) (v : TangentFamily K M E A c m) (hv : IsTangent K M E A c m v)
     : IsTangent K M E A c m (familyMultiple K M E A c m t v) :=
   (fn (p q : ChartAt K M E A c m) (L : Fun K E E) (l : IsChange K M E A c m p q L) =>
     (calc L (t \Scaling_E v p)
       =_E t \Scaling_E L (v p)
-          by (((snd (derivative_at_linear K M E (c (fst p)) M E (c (fst q)) (x. x) (pointIn K M E A c m p) L l))
+          by (((snd (derivative_at_linear l))
              t)
             (v p))
       =_E t \Scaling_E v q      by (((hv p) q) L) l)) ;
 Schema tangent_zero : IsTangent K M E A c m (familyZero K M E A c m) :=
   (fn (p q : ChartAt K M E A c m) (L : Fun K E E) (l : IsChange K M E A c m p q L) =>
-    (linear_zero K E E L
-      (derivative_at_linear K M E (c (fst p)) M E (c (fst q)) (x. x) (pointIn K M E A c m p) L l))) ;
+    (linear_zero
+      (derivative_at_linear l))) ;
 
 End ;

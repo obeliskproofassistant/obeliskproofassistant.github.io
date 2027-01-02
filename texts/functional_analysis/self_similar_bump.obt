@@ -14,6 +14,7 @@ use "line_primitive.obt" ;
 use "half_powers.obt" ;
 use "hille_yosida_converse.obt" ;
 use "../integration/bump_laws.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -51,7 +52,7 @@ Schema one_at_least_zero : 0 <= 1 := (fst (fzero_lt_one K)) ;
 Schema minus_one_nonpos : -1 <= 0 := (fneg_nonpos K 1 (one_at_least_zero K)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
@@ -59,34 +60,34 @@ let Four := (1 + 1 + (1 + 1)) ;
 # a function with the slope 0 on [p, q] has the same value at both ends
 Schema same_at_ends (f G : RealMap) (p q : Scalar) (l : p <= q) (g : IsCurvePrimitive K Line f G p q)
   (z : (Forall (t : Scalar) (l : p <= t) (m : t <= q) -> f t = 0)) : G q = G p :=
-  (equal_from_no_gap K (G q) (G p) (q - p) (flat_bound em K Line complete f G 0 p q l g (fn (r : Scalar) (pr : p <= r) (rq : r <= q) =>
+  (equal_from_no_gap K (G q) (G p) (q - p) (flat_bound K Line complete f G 0 p q l g (fn (r : Scalar) (pr : p <= r) (rq : r <= q) =>
     (transport Scalar (w. w <= 0) 0 (|f r|) (calc 0 = |0| by sym fabs_zero K = |f r| by sym z r pr rq at 0) (fle_refl K 0))))) ;
 Section (F P : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (hP : IsLinePrimitive K F P) ;
 Schema primitive_rises (p q : Scalar) (l : p <= q) : P p <= P q :=
-  (order_from_gap K ((q - p) * 0) (P q - P p) (P p) (P q) (growth_at_least em K complete F P 0 1 p q l ((fst hP) p q)
+  (order_from_gap K ((q - p) * 0) (P q - P p) (P p) (P q) (growth_at_least K complete F P 0 1 p q l ((fst hP) p q)
     (fn (t : Scalar) (l : p <= t) (l' : t <= q) => (fst h) t))
     (calc P q - P p - (q - p) * 0 = P q - P p by algebra)) ;
 Schema primitive_grows_less (p q : Scalar) : |P q - P p| <= |q - p| :=
-  (fle_trans K (|P q - P p|) (1 * |q - p|) (|q - p|) (value_moves em K complete F P 1 p q (fst hP)
+  (fle_trans K (|P q - P p|) (1 * |q - p|) (|q - p|) (value_moves K complete F P 1 p q (fst hP)
     (fn (t : Scalar) => size_in_unit K (F t) (fst ((fst h) t)) (snd ((fst h) t))))
     (fle_of_eq K (1 * |q - p|) (|q - p|) (calc 1 * |q - p| = |q - p| by algebra))) ;
 Schema primitive_flat_right (y : Scalar) (l : 1 <= y) : P y = P 1 :=
-  (same_at_ends em K complete F P 1 y l ((fst hP) 1 y) (fn (t : Scalar) (l : 1 <= t) (m : t <= y) => (fst (fst (snd h))) t l)) ;
+  (same_at_ends K complete F P 1 y l ((fst hP) 1 y) (fn (t : Scalar) (l : 1 <= t) (m : t <= y) => (fst (fst (snd h))) t l)) ;
 Schema primitive_flat_left (y : Scalar) (l : y <= -1) : P y = P (-1) :=
-  (eq_sym Scalar (P (-1)) (P y) (same_at_ends em K complete F P y (-1) l ((fst hP) y (-1))
+  (eq_sym Scalar (P (-1)) (P y) (same_at_ends K complete F P y (-1) l ((fst hP) y (-1))
     (fn (t : Scalar) (l : y <= t) (m : t <= -1) => hump_zero_left K F h t m))) ;
 Schema mirrored_values (t : Scalar) : F (0 - t) = F t := (eq_trans Scalar (F (0 - t)) (F (-t)) (F t)
   (eq_map Scalar Scalar (z. F z) (0 - t) (-t) (calc 0 - t = -t by algebra)) (hump_even K F h t)) ;
 Schema mirrored_is_primitive : IsLinePrimitive K F (fn (t : Scalar) => -P (0 - t)) :=
   (both (Forall (a b : Scalar) -> IsCurvePrimitive K Line F (fn (t : Scalar) => -P (0 - t)) a b) (-P (0 - 0) = 0)
-    (fn (a b : Scalar) => primitive_same_curve em K Line (fn (t : Scalar) => F (0 - t)) F (fn (t : Scalar) => -P (0 - t)) a b
-      (fn (t : Scalar) => mirrored_values em K complete F P h hP t)
+    (fn (a b : Scalar) => primitive_same_curve K Line (fn (t : Scalar) => F (0 - t)) F (fn (t : Scalar) => -P (0 - t)) a b
+      (fn (t : Scalar) => mirrored_values K complete F P h hP t)
       (primitive_mirrored K Line F P (0 - b) (0 - a) 0 a b (fle_refl K (0 - b)) (fle_refl K (0 - a)) ((fst hP) (0 - b) (0 - a))))
     (eq_trans Scalar (-P (0 - 0)) (-0) 0 (eq_map Scalar Scalar (z. -z) (P (0 - 0)) 0
       (eq_trans Scalar (P (0 - 0)) (P 0) 0 (eq_map Scalar Scalar (z. P z) (0 - 0) 0 (calc 0 - 0 = 0 by algebra)) (snd hP))) (calc -0 = 0 by algebra))) ;
 Schema primitive_odd (y : Scalar) : P (-y) = -P y :=
-  (eq_trans Scalar (P (-y)) (-P (0 - (-y))) (-P y) (line_primitive_unique em K complete F P (fn (t : Scalar) => -P (0 - t)) hP
-    (mirrored_is_primitive em K complete F P h hP) (-y))
+  (eq_trans Scalar (P (-y)) (-P (0 - (-y))) (-P y) (line_primitive_unique K complete F P (fn (t : Scalar) => -P (0 - t)) hP
+    (mirrored_is_primitive K complete F P h hP) (-y))
     (eq_map Scalar Scalar (z. -P z) (0 - (-y)) y (calc 0 - (-y) = y by algebra))) ;
 # the slope of P(t) + P(t - 1) - t is F(t) + F(t - 1) - 1
 Schema steady_total : IsCurvePrimitive K Line (fn (t : Scalar) => F t + F (t + (-1)) + (-1)) (fn (t : Scalar) => P t + P (t + (-1)) + t * (-1)) 0 1 :=
@@ -99,23 +100,23 @@ Schema ends_of_total (x y z w : Scalar) (e : x + y + 1 * (-1) = z + w + 0 * (-1)
   (calc x = x + y + 1 * (-1) + 1 - y by algebra = z + w + 0 * (-1) + 1 - y by e at (x + y + 1 * (-1)) = z + w + 0 * (-1) + 1 - z by k at y = 1 + w by algebra) ;
 # the whole integral is 1
 Schema whole_mass : P 1 = 1 + P (-1) :=
-  (ends_of_total em K complete F P h hP (P 1) (P (1 + (-1))) (P 0) (P (-1))
+  (ends_of_total K complete F P h hP (P 1) (P (1 + (-1))) (P 0) (P (-1))
     (eq_trans Scalar (P 1 + P (1 + (-1)) + 1 * (-1)) (P 0 + P (0 + (-1)) + 0 * (-1)) (P 0 + P (-1) + 0 * (-1))
-    (same_at_ends em K complete (fn (t : Scalar) => F t + F (t + (-1)) + (-1)) (fn (t : Scalar) => P t + P (t + (-1)) + t * (-1)) 0 1 (one_at_least_zero K)
-      (steady_total em K complete F P h hP)
+    (same_at_ends K complete (fn (t : Scalar) => F t + F (t + (-1)) + (-1)) (fn (t : Scalar) => P t + P (t + (-1)) + t * (-1)) 0 1 (one_at_least_zero K)
+      (steady_total K complete F P h hP)
       (fn (t : Scalar) (l : 0 <= t) (m : t <= 1) => (eq_trans Scalar (F t + F (t + (-1)) + (-1)) (1 + (-1)) 0
         (eq_map Scalar Scalar (z. z + (-1)) (F t + F (t + (-1))) 1 (hump_total K F h t l m)) (calc 1 + (-1) = 0 by algebra))))
     (eq_map Scalar Scalar (z. P 0 + P z + 0 * (-1)) (0 + (-1)) (-1) (calc 0 + (-1) = -1 by algebra)))
     (eq_map Scalar Scalar (z. P z) (1 + (-1)) 0 (calc 1 + (-1) = 0 by algebra))) ;
 Schema primitive_below_end (y : Scalar) : P y <= P 1 :=
-  (or_elim (y <= 1) (1 <= y) (P y <= P 1) (l. primitive_rises em K complete F P h hP y 1 l)
-    (l. fle_of_eq K (P y) (P 1) (primitive_flat_right em K complete F P h hP y l)) (fle_total K y 1)) ;
+  (or_elim (y <= 1) (1 <= y) (P y <= P 1) (l. primitive_rises K complete F P h hP y 1 l)
+    (l. fle_of_eq K (P y) (P 1) (primitive_flat_right K complete F P h hP y l)) (fle_total K y 1)) ;
 Schema primitive_above_end (y : Scalar) : P (-1) <= P y :=
-  (or_elim (y <= -1) (-1 <= y) (P (-1) <= P y) (l. fle_of_eq K (P (-1)) (P y) (eq_sym Scalar (P y) (P (-1)) (primitive_flat_left em K complete F P h hP y l)))
-    (l. primitive_rises em K complete F P h hP (-1) y l) (fle_total K y (-1))) ;
+  (or_elim (y <= -1) (-1 <= y) (P (-1) <= P y) (l. fle_of_eq K (P (-1)) (P y) (eq_sym Scalar (P y) (P (-1)) (primitive_flat_left K complete F P h hP y l)))
+    (l. primitive_rises K complete F P h hP (-1) y l) (fle_total K y (-1))) ;
 End ;
 End ;
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
@@ -124,9 +125,9 @@ Schema size_minus_zero (g : Scalar) : |g - 0| = |g| := (calc |g - 0| = |g| by al
 Schema between_two_zeros (g y d : Scalar) (h : |g - 0| <= d * y) (k : |0 - g| <= d * (1 - y)) : |g| <= half * d :=
   (calc |g| = half * (|g| + |g|) by sym fhalf_double K (|g|) at |g| <= half * d by fmul_le K (|g| + |g|) d half (fst (fhalf_pos K))
     (calc |g| + |g| <= d * y + d * (1 - y) by fle_add_both K (|g|) (d * y) (|g|) (d * (1 - y))
-      (transport Scalar (z. z <= d * y) (|g - 0|) (|g|) (size_minus_zero em K complete g) h)
-        (transport Scalar (z. z <= d * (1 - y)) (|0 - g|) (|g|) (eq_trans Scalar (|0 - g|) (|g - 0|) (|g|) (distance_flipped K 0 g)
-          (size_minus_zero em K complete g)) k)
+      (transport Scalar (z. z <= d * y) (|g - 0|) (|g|) (size_minus_zero K complete g) h)
+        (transport Scalar (z. z <= d * (1 - y)) (|0 - g|) (|g|) (eq_trans Scalar (|0 - g|) (|g - 0|) (|g|) (fabs_sub_comm K 0 g)
+          (size_minus_zero K complete g)) k)
       = d by algebra)) ;
 Schema right_end (x : Scalar) (l : 0 <= x) : 1 <= x + x + 1 := (order_from_gap K 0 (x + x) 1 (x + x + 1) (fadd_nonneg K x x l l)
   (calc x + x - 0 = x + x + 1 - 1 by algebra)) ;
@@ -136,16 +137,16 @@ Section (F P : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (hP : I
 let Mean := (fn (x : Scalar) => P (x + x + 1) - P (x + x + (-1))) ;
 Schema mean_in_unit (x : Scalar) : Both (0 <= Mean x) (Mean x <= 1) :=
   (both (0 <= Mean x) (Mean x <= 1)
-    (fsub_nonneg K (P (x + x + (-1))) (P (x + x + 1)) (primitive_rises em K complete F P h hP (x + x + (-1)) (x + x + 1)
+    (fsub_nonneg K (P (x + x + (-1))) (P (x + x + 1)) (primitive_rises K complete F P h hP (x + x + (-1)) (x + x + 1)
       (order_from_gap K 0 (1 + 1) (x + x + (-1)) (x + x + 1) (fst (ftwo_pos K)) (calc 1 + 1 - 0 = x + x + 1 - (x + x + (-1)) by algebra))))
     (calc P (x + x + 1) - P (x + x + (-1)) <= P 1 - P (-1) by fle_add_both K (P (x + x + 1)) (P 1) (-P (x + x + (-1))) (-P (-1))
-      (primitive_below_end em K complete F P h hP (x + x + 1)) (fle_neg K (P (-1)) (P (x + x + (-1)))
-      (primitive_above_end em K complete F P h hP (x + x + (-1))))
-      = 1 + P (-1) - P (-1) by whole_mass em K complete F P h hP at P 1 = 1 by algebra)) ;
+      (primitive_below_end K complete F P h hP (x + x + 1)) (fle_neg K (P (-1)) (P (x + x + (-1)))
+      (primitive_above_end K complete F P h hP (x + x + (-1))))
+      = 1 + P (-1) - P (-1) by whole_mass K complete F P h hP at P 1 = 1 by algebra)) ;
 Schema mean_far (x : Scalar) (l : 1 <= x) : Mean x = 0 :=
-  (calc P (x + x + 1) - P (x + x + (-1)) = P 1 - P (x + x + (-1)) by primitive_flat_right em K complete F P h hP (x + x + 1)
-    (right_end em K complete x (fle_trans K 0 1 x (one_at_least_zero K) l)) at P (x + x + 1)
-    = P 1 - P 1 by primitive_flat_right em K complete F P h hP (x + x + (-1))
+  (calc P (x + x + 1) - P (x + x + (-1)) = P 1 - P (x + x + (-1)) by primitive_flat_right K complete F P h hP (x + x + 1)
+    (right_end K complete x (fle_trans K 0 1 x (one_at_least_zero K) l)) at P (x + x + 1)
+    = P 1 - P 1 by primitive_flat_right K complete F P h hP (x + x + (-1))
       (order_from_gap K (1 + 1) (x + x) 1 (x + x + (-1)) (fle_add_both K 1 x 1 x l l) (calc x + x - (1 + 1) = x + x + (-1) - 1 by algebra)) at P
       (x + x + (-1)) = 0 by algebra) ;
 Schema mean_even (x : Scalar) : Mean (-x) = Mean x :=
@@ -153,22 +154,22 @@ Schema mean_even (x : Scalar) : Mean (-x) = Mean x :=
     (-(x + x + (-1))) (calc -x + (-x) + 1 = -(x + x + (-1)) by algebra) at P (-x + (-x) + 1)
     = P (-(x + x + (-1))) - P (-(x + x + 1)) by eq_map Scalar Scalar (z. P z) (-x + (-x) + (-1)) (-(x + x + 1))
       (calc -x + (-x) + (-1) = -(x + x + 1) by algebra) at P (-x + (-x) + (-1))
-    = -P (x + x + (-1)) - P (-(x + x + 1)) by primitive_odd em K complete F P h hP (x + x + (-1)) at P (-(x + x + (-1))) = -P (x + x + (-1)) -
-      (-P (x + x + 1)) by primitive_odd em K complete F P h hP (x + x + 1) at P (-(x + x + 1)) = P (x + x + 1) - P (x + x + (-1)) by algebra) ;
+    = -P (x + x + (-1)) - P (-(x + x + 1)) by primitive_odd K complete F P h hP (x + x + (-1)) at P (-(x + x + (-1))) = -P (x + x + (-1)) -
+      (-P (x + x + 1)) by primitive_odd K complete F P h hP (x + x + 1) at P (-(x + x + 1)) = P (x + x + 1) - P (x + x + (-1)) by algebra) ;
 Schema mean_total (x : Scalar) (l : 0 <= x) (m : x <= 1) : Mean x + Mean (x + (-1)) = 1 :=
   (calc P (x + x + 1) - P (x + x + (-1)) + (P (x + (-1) + (x + (-1)) + 1) - P (x + (-1) + (x + (-1)) + (-1)))
     = P (x + x + 1) - P (x + x + (-1)) + (P (x + x + (-1)) - P (x + (-1) + (x + (-1)) + (-1))) by eq_map Scalar Scalar (z. P z) (x + (-1) + (x + (-1)) + 1)
       (x + x + (-1)) (calc x + (-1) + (x + (-1)) + 1 = x + x + (-1) by algebra) at P (x + (-1) + (x + (-1)) + 1)
-    = P 1 - P (x + x + (-1)) + (P (x + x + (-1)) - P (x + (-1) + (x + (-1)) + (-1))) by primitive_flat_right em K complete F P h hP (x + x + 1)
-      (right_end em K complete x l) at P (x + x + 1)
-    = P 1 - P (x + x + (-1)) + (P (x + x + (-1)) - P (-1)) by primitive_flat_left em K complete F P h hP (x + (-1) + (x + (-1)) + (-1))
-      (left_end em K complete (x + (-1)) (order_from_gap K x 1 (x + (-1)) 0 m (calc 1 - x = 0 - (x + (-1)) by algebra))) at P (x + (-1) + (x + (-1)) + (-1))
-    = 1 + P (-1) - P (x + x + (-1)) + (P (x + x + (-1)) - P (-1)) by whole_mass em K complete F P h hP at P 1 = 1 by algebra) ;
+    = P 1 - P (x + x + (-1)) + (P (x + x + (-1)) - P (x + (-1) + (x + (-1)) + (-1))) by primitive_flat_right K complete F P h hP (x + x + 1)
+      (right_end K complete x l) at P (x + x + 1)
+    = P 1 - P (x + x + (-1)) + (P (x + x + (-1)) - P (-1)) by primitive_flat_left K complete F P h hP (x + (-1) + (x + (-1)) + (-1))
+      (left_end K complete (x + (-1)) (order_from_gap K x 1 (x + (-1)) 0 m (calc 1 - x = 0 - (x + (-1)) by algebra))) at P (x + (-1) + (x + (-1)) + (-1))
+    = 1 + P (-1) - P (x + x + (-1)) + (P (x + x + (-1)) - P (-1)) by whole_mass K complete F P h hP at P 1 = 1 by algebra) ;
 Schema twice_moved (p q c : Scalar) : |p + p + c - (q + q + c)| <= |p - q| + |p - q| :=
   (calc |p + p + c - (q + q + c)| = |p - q + (p - q)| by algebra <= |p - q| + |p - q| by fabs_triangle K (p - q) (p - q)) ;
 Schema mean_moves (p q c : Scalar) : |P (p + p + c) - P (q + q + c)| <= |p - q| + |p - q| :=
   (fle_trans K (|P (p + p + c) - P (q + q + c)|) (|p + p + c - (q + q + c)|) (|p - q| + |p - q|)
-    (primitive_grows_less em K complete F P h hP (q + q + c) (p + p + c)) (twice_moved em K complete F P h hP p q c)) ;
+    (primitive_grows_less K complete F P h hP (q + q + c) (p + p + c)) (twice_moved K complete F P h hP p q c)) ;
 Schema mean_lipschitz (p q : Scalar) : |Mean p - Mean q| <= Four * |p - q| :=
   (calc |P (p + p + 1) - P (p + p + (-1)) - (P (q + q + 1) - P (q + q + (-1)))| = |P (p + p + 1) - P (q + q + 1) +
     (-(P (p + p + (-1)) - P (q + q + (-1))))| by algebra
@@ -178,22 +179,22 @@ Schema mean_lipschitz (p q : Scalar) : |Mean p - Mean q| <= Four * |p - q| :=
       (P (p + p + (-1)) - P (q + q + (-1))) at | -(P (p + p + (-1)) - P (q + q + (-1)))|
     <= |p - q| + |p - q| + (|p - q| + |p - q|) by fle_add_both K (|P (p + p + 1) - P (q + q + 1)|) (|p - q| + |p - q|) (|P (p + p + (-1)) - P (q + q + (-1))|)
       (|p - q| + |p - q|)
-      (mean_moves em K complete F P h hP p q 1) (mean_moves em K complete F P h hP p q (-1))
+      (mean_moves K complete F P h hP p q 1) (mean_moves K complete F P h hP p q (-1))
     = Four * |p - q| by algebra) ;
 Schema mean_is_hump : IsHump K Mean :=
   (both (Forall (x : Scalar) -> Both (0 <= Mean x) (Mean x <= 1)) (Both
     (Both (Forall (x : Scalar) (h : 1 <= x) -> Mean x = 0) (Forall (x : Scalar) -> Mean (-x) = Mean x))
       (Both (Forall (x : Scalar) (l : 0 <= x) (m : x <= 1) -> Mean x + Mean (x + (-1)) = 1) (Forall (p q : Scalar) -> |Mean p - Mean q| <= Four * |p - q|)))
-    (fn (x : Scalar) => mean_in_unit em K complete F P h hP x)
+    (fn (x : Scalar) => mean_in_unit K complete F P h hP x)
     (both (Both (Forall (x : Scalar) (h : 1 <= x) -> Mean x = 0) (Forall (x : Scalar) -> Mean (-x) = Mean x))
       (Both (Forall (x : Scalar) (l : 0 <= x) (m : x <= 1) -> Mean x + Mean (x + (-1)) = 1) (Forall (p q : Scalar) -> |Mean p - Mean q| <= Four * |p - q|))
       (both (Forall (x : Scalar) (h : 1 <= x) -> Mean x = 0) (Forall (x : Scalar) -> Mean (-x) = Mean x)
-        (fn (x : Scalar) (l : 1 <= x) => mean_far em K complete F P h hP x l) (fn (x : Scalar) => mean_even em K complete F P h hP x))
+        (fn (x : Scalar) (l : 1 <= x) => mean_far K complete F P h hP x l) (fn (x : Scalar) => mean_even K complete F P h hP x))
       (both (Forall (x : Scalar) (l : 0 <= x) (m : x <= 1) -> Mean x + Mean (x + (-1)) = 1) (Forall (p q : Scalar) -> |Mean p - Mean q| <= Four * |p - q|)
-        (fn (x : Scalar) (l : 0 <= x) (m : x <= 1) => mean_total em K complete F P h hP x l m)
-        (fn (p q : Scalar) => mean_lipschitz em K complete F P h hP p q)))) ;
+        (fn (x : Scalar) (l : 0 <= x) (m : x <= 1) => mean_total K complete F P h hP x l m)
+        (fn (p q : Scalar) => mean_lipschitz K complete F P h hP p q)))) ;
 Schema end_value : P 1 + P 1 = 1 :=
-  (calc P 1 + P 1 = 1 + P (-1) + P 1 by whole_mass em K complete F P h hP at P 1 = 1 + (-P 1) + P 1 by primitive_odd em K complete F P h hP 1 at P
+  (calc P 1 + P 1 = 1 + P (-1) + P 1 by whole_mass K complete F P h hP at P 1 = 1 + (-P 1) + P 1 by primitive_odd K complete F P h hP 1 at P
     (-1) = 1 by algebra) ;
 End ;
 # ---- the averages of two humps ----
@@ -201,40 +202,40 @@ Section (F P F' P' : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (
   (d : rel (ring K)) (b : (Forall (t : rel (ring K)) -> fle K (fabs K (rsub (ring K) (F t) (F' t))) d)) ;
 let Gap := (fn (t : Scalar) => P t + (-P' t)) ;
 Schema gap_moves_less (p q : Scalar) : |Gap q - Gap p| <= d * |q - p| :=
-  (value_moves em K complete (fn (t : Scalar) => F t + (-F' t)) Gap d p q
+  (value_moves K complete (fn (t : Scalar) => F t + (-F' t)) Gap d p q
     (fn (a b : Scalar) => primitive_sum K Line F (fn (t : Scalar) => -F' t) P (fn (t : Scalar) => -P' t) a b ((fst hP) a b)
-      (primitive_minus em K Line F' P' a b ((fst hP') a b))) b) ;
+      (primitive_minus K Line F' P' a b ((fst hP') a b))) b) ;
 Schema gap_at_start : Gap 0 = 0 := (calc P 0 + (-P' 0) = 0 + (-P' 0) by snd hP at P 0 = 0 + (-0) by snd hP' at P' 0 = 0 by algebra) ;
 Schema gap_at_end : Gap 1 = 0 :=
   (calc P 1 + (-P' 1) = half * (P 1 + P 1) + (-P' 1) by sym fhalf_double K (P 1) at P 1 = half * 1 +
-    (-P' 1) by end_value em K complete F P h hP at P 1 + P 1 = half * (P' 1 + P' 1) + (-P' 1) by sym end_value em K complete F' P' h' hP' at 1
+    (-P' 1) by end_value K complete F P h hP at P 1 + P 1 = half * (P' 1 + P' 1) + (-P' 1) by sym end_value K complete F' P' h' hP' at 1
     = P' 1 + (-P' 1) by fhalf_double K (P' 1) = 0 by algebra) ;
 Schema gap_far_right (y : Scalar) (l : 1 <= y) : Gap y = 0 :=
-  (calc P y + (-P' y) = P 1 + (-P' y) by primitive_flat_right em K complete F P h hP y l at P y = P 1 +
-    (-P' 1) by primitive_flat_right em K complete F' P' h' hP' y l at P' y = 0 by gap_at_end em K complete F P F' P' h hP h' hP' d b) ;
+  (calc P y + (-P' y) = P 1 + (-P' y) by primitive_flat_right K complete F P h hP y l at P y = P 1 +
+    (-P' 1) by primitive_flat_right K complete F' P' h' hP' y l at P' y = 0 by gap_at_end K complete F P F' P' h hP h' hP' d b) ;
 Schema gap_odd (y : Scalar) : Gap (-y) = -(Gap y) :=
-  (calc P (-y) + (-P' (-y)) = -P y + (-P' (-y)) by primitive_odd em K complete F P h hP y at P (-y) = -P y +
-    (-(-P' y)) by primitive_odd em K complete F' P' h' hP' y at P' (-y) = -(P y + (-P' y)) by algebra) ;
+  (calc P (-y) + (-P' (-y)) = -P y + (-P' (-y)) by primitive_odd K complete F P h hP y at P (-y) = -P y +
+    (-(-P' y)) by primitive_odd K complete F' P' h' hP' y at P' (-y) = -(P y + (-P' y)) by algebra) ;
 Schema gap_far_left (y : Scalar) (l : y <= -1) : Gap y = 0 :=
-  (calc P y + (-P' y) = P (-1) + (-P' y) by primitive_flat_left em K complete F P h hP y l at P y = P (-1) +
-    (-P' (-1)) by primitive_flat_left em K complete F' P' h' hP' y l at P' y = -(P 1 + (-P' 1)) by gap_odd em K complete F P F' P' h hP h' hP' d b 1
-    = -0 by gap_at_end em K complete F P F' P' h hP h' hP' d b at P 1 + (-P' 1) = 0 by algebra) ;
+  (calc P y + (-P' y) = P (-1) + (-P' y) by primitive_flat_left K complete F P h hP y l at P y = P (-1) +
+    (-P' (-1)) by primitive_flat_left K complete F' P' h' hP' y l at P' y = -(P 1 + (-P' 1)) by gap_odd K complete F P F' P' h hP h' hP' d b 1
+    = -0 by gap_at_end K complete F P F' P' h hP h' hP' d b at P 1 + (-P' 1) = 0 by algebra) ;
 Schema gap_bound_nonneg : 0 <= d := (fle_trans K 0 (|F 0 - F' 0|) d (fabs_nonneg K (F 0 - F' 0)) (b 0)) ;
 Schema gap_inside (y : Scalar) (l : 0 <= y) (m : y <= 1) : |Gap y| <= half * d :=
-  (between_two_zeros em K complete (Gap y) y d
-    (calc |Gap y - 0| = |Gap y - Gap 0| by sym gap_at_start em K complete F P F' P' h hP h' hP' d b at 0 <= d * |y - 0| by gap_moves_less em K complete F P F' P' h hP h' hP' d b 0 y = d * |y| by algebra = d * y by fabs_of_nonneg K y l)
-    (calc |0 - Gap y| = |Gap 1 - Gap y| by sym gap_at_end em K complete F P F' P' h hP h' hP' d b at 0 <= d * |1 - y| by gap_moves_less em K complete F P F' P' h hP h' hP' d b y 1 = d * (1 - y) by fabs_of_nonneg K (1 - y) (fsub_nonneg K y 1 m))) ;
+  (between_two_zeros K complete (Gap y) y d
+    (calc |Gap y - 0| = |Gap y - Gap 0| by sym gap_at_start K complete F P F' P' h hP h' hP' d b at 0 <= d * |y - 0| by gap_moves_less K complete F P F' P' h hP h' hP' d b 0 y = d * |y| by algebra = d * y by fabs_of_nonneg K y l)
+    (calc |0 - Gap y| = |Gap 1 - Gap y| by sym gap_at_end K complete F P F' P' h hP h' hP' d b at 0 <= d * |1 - y| by gap_moves_less K complete F P F' P' h hP h' hP' d b y 1 = d * (1 - y) by fabs_of_nonneg K (1 - y) (fsub_nonneg K y 1 m))) ;
 Schema zero_below_half (z : Scalar) (e : z = 0) : |z| <= half * d :=
   (calc |z| = |0| by e at z = 0 by fabs_zero K <= half * d by fmul_nonneg K half d (fst (fhalf_pos K))
-    (gap_bound_nonneg em K complete F P F' P' h hP h' hP' d b)) ;
+    (gap_bound_nonneg K complete F P F' P' h hP h' hP' d b)) ;
 Schema gap_to_right (y : Scalar) (l : 0 <= y) : |Gap y| <= half * d :=
-  (or_elim (y <= 1) (1 <= y) (|Gap y| <= half * d) (m. gap_inside em K complete F P F' P' h hP h' hP' d b y l m)
-    (m. zero_below_half em K complete F P F' P' h hP h' hP' d b (Gap y) (gap_far_right em K complete F P F' P' h hP h' hP' d b y m)) (fle_total K y 1)) ;
+  (or_elim (y <= 1) (1 <= y) (|Gap y| <= half * d) (m. gap_inside K complete F P F' P' h hP h' hP' d b y l m)
+    (m. zero_below_half K complete F P F' P' h hP h' hP' d b (Gap y) (gap_far_right K complete F P F' P' h hP h' hP' d b y m)) (fle_total K y 1)) ;
 Schema gap_small (y : Scalar) : |Gap y| <= half * d :=
-  (or_elim (0 <= y) (y <= 0) (|Gap y| <= half * d) (l. gap_to_right em K complete F P F' P' h hP h' hP' d b y l)
+  (or_elim (0 <= y) (y <= 0) (|Gap y| <= half * d) (l. gap_to_right K complete F P F' P' h hP h' hP' d b y l)
     (l. transport Scalar (z. z <= half * d) (|Gap (-y)|) (|Gap y|) (eq_trans Scalar (|Gap (-y)|) (| -(Gap y)|) (|Gap y|)
-      (eq_map Scalar Scalar (z. |z|) (Gap (-y)) (-(Gap y)) (gap_odd em K complete F P F' P' h hP h' hP' d b y)) (fabs_neg K (Gap y)))
-      (gap_to_right em K complete F P F' P' h hP h' hP' d b (-y) (fneg_nonneg K y l))) (fle_total K 0 y)) ;
+      (eq_map Scalar Scalar (z. |z|) (Gap (-y)) (-(Gap y)) (gap_odd K complete F P F' P' h hP h' hP' d b y)) (fabs_neg K (Gap y)))
+      (gap_to_right K complete F P F' P' h hP h' hP' d b (-y) (fneg_nonneg K y l))) (fle_total K 0 y)) ;
 Schema one_gap_left (a b' c c' e : Scalar) (z : b' + (-c') = 0) (l : |a + (-c)| <= e) : |a - b' - (c - c')| <= e :=
   (transport Scalar (w. |w| <= e) (a + (-c)) (a - b' - (c - c')) (calc a + (-c) = a + (-c) - 0 by algebra = a + (-c) - (b' + (-c')) by sym z at 0 = a - b' -
     (c - c') by algebra) l) ;
@@ -243,12 +244,12 @@ Schema one_gap_right (a b' c c' e : Scalar) (z : a + (-c) = 0) (l : |b' + (-c')|
     (-c')| = |0 - (b' + (-c'))| by algebra = |a + (-c) - (b' + (-c'))| by sym z at 0 = |a - b' - (c - c')| by algebra) l) ;
 Schema means_closer (x : Scalar) : |P (x + x + 1) - P (x + x + (-1)) - (P' (x + x + 1) - P' (x + x + (-1)))| <= half * d :=
   (or_elim (x <= 0) (0 <= x) (|P (x + x + 1) - P (x + x + (-1)) - (P' (x + x + 1) - P' (x + x + (-1)))| <= half * d)
-    (l. one_gap_left em K complete F P F' P' h hP h' hP' d b (P (x + x + 1)) (P (x + x + (-1))) (P' (x + x + 1)) (P' (x + x + (-1))) (half * d)
-      (gap_far_left em K complete F P F' P' h hP h' hP' d b (x + x + (-1)) (left_end em K complete x l))
-      (gap_small em K complete F P F' P' h hP h' hP' d b (x + x + 1)))
-    (l. one_gap_right em K complete F P F' P' h hP h' hP' d b (P (x + x + 1)) (P (x + x + (-1))) (P' (x + x + 1)) (P' (x + x + (-1))) (half * d)
-      (gap_far_right em K complete F P F' P' h hP h' hP' d b (x + x + 1) (right_end em K complete x l))
-      (gap_small em K complete F P F' P' h hP h' hP' d b (x + x + (-1)))) (fle_total K x 0)) ;
+    (l. one_gap_left K complete F P F' P' h hP h' hP' d b (P (x + x + 1)) (P (x + x + (-1))) (P' (x + x + 1)) (P' (x + x + (-1))) (half * d)
+      (gap_far_left K complete F P F' P' h hP h' hP' d b (x + x + (-1)) (left_end K complete x l))
+      (gap_small K complete F P F' P' h hP h' hP' d b (x + x + 1)))
+    (l. one_gap_right K complete F P F' P' h hP h' hP' d b (P (x + x + 1)) (P (x + x + (-1))) (P' (x + x + 1)) (P' (x + x + (-1))) (half * d)
+      (gap_far_right K complete F P F' P' h hP h' hP' d b (x + x + 1) (right_end K complete x l))
+      (gap_small K complete F P F' P' h hP h' hP' d b (x + x + (-1)))) (fle_total K x 0)) ;
 End ;
 # ---- the two laws of the averages ----
 Schema same_hump (F G : RealMap) (e : (Forall (x : Scalar) -> G x = F x)) (h : IsHump K F) : IsHump K G :=
@@ -273,7 +274,7 @@ Schema same_hump (F G : RealMap) (e : (Forall (x : Scalar) -> G x = F x)) (h : I
           (both (Forall (x : Scalar) (l : 0 <= x) (m : x <= 1) -> G x + G (x + (-1)) = 1) (Forall (p q : Scalar) -> |G p - G q| <= Four * |p - q|) d f))
   qed ;
 Schema averaged_hump (F G : RealMap) (h : IsHump K F) (a : Averages K F G) : IsHump K G :=
-  (exists_elim (P. i. same_hump em K complete (fn (x : Scalar) => P (x + x + 1) - P (x + x + (-1))) G (snd i) (mean_is_hump em K complete F P h (fst i))) a) ;
+  (exists_elim (P. i. same_hump K complete (fn (x : Scalar) => P (x + x + 1) - P (x + x + (-1))) G (snd i) (mean_is_hump K complete F P h (fst i))) a) ;
 Schema averages_closer (F G F' G' : RealMap) (h : IsHump K F) (a : Averages K F G) (h' : IsHump K F') (a' : Averages K F' G') (d : Scalar)
   (b : (Forall (t : Scalar) -> |F t - F' t| <= d)) (x : Scalar)
   : |G x - G' x| <= half * d :=
@@ -283,6 +284,6 @@ Schema averages_closer (F G F' G' : RealMap) (h : IsHump K F) (a : Averages K F 
     show |G x - G' x| <= half * d by (transport Scalar (z. |z| <= half * d) (P (x + x + 1) - P (x + x + (-1)) - (Q (x + x + 1) - Q (x + x + (-1)))) (G x - G' x)
       (calc P (x + x + 1) - P (x + x + (-1)) - (Q (x + x + 1) - Q (x + x + (-1))) = G x - (Q (x + x + 1) - Q (x + x + (-1))) by sym (snd i) x at
         (P (x + x + 1) - P (x + x + (-1))) = G x - G' x by sym (snd j) x)
-      (means_closer em K complete F P F' Q h (fst i) h' (fst j) d b x))
+      (means_closer K complete F P F' Q h (fst i) h' (fst j) d b x))
   qed ;
 End ;

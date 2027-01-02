@@ -14,10 +14,13 @@
 #
 # [WHY] The checker does not know that functions with the same values are equal, so the vectors are the classes of functions with the same values (classes.obt).
 # The value of a class at a point is found by unique choice.
-# Premises: h (EqualityPremises, for the classes), unique choice twice (for the values and for the norm), excluded middle and the supremum law (for the norm).
+# Used: h (EqualityPremises, for the classes), unique choice twice (for the values and for the norm), excluded middle and the supremum law (for the norm).
 use "class_group.obt" ;
 use "real_estimates.obt" ;
 use "../analysis/approximate_solution.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (P : type) ;
 open normed_signs K ;
@@ -41,13 +44,13 @@ abbrevFm IsFunctionSpaceOf (L : (Pi (f : Func) -> prop)) (E : NormedSpace K) (v 
 Schema least_size_unique (f : Func) (r s : Scalar) (h : IsLeastSize K P f r) (k : IsLeastSize K P f s) : s = r :=
   (fle_antisym ((snd (snd k)) r (fst h) (fst (snd h))) ((snd (snd h)) s (fst k) (fst (snd k)))) ;
 Schema size_below_size (b x : Scalar) (h : |x| <= b) : |x| <= |b| := (fle_trans h fle_abs) ;
-Schema least_size_exists (em : ExcludedMiddle) (complete : SupremumLaw K) (f : Func) (h : (Exists (b : Scalar) * (Forall (t : P) -> |f t| <= b))) :
+Schema least_size_exists (complete : SupremumLaw K) (f : Func) (h : (Exists (b : Scalar) * (Forall (t : P) -> |f t| <= b))) :
   (Exists (r : Scalar) * IsLeastSize K P f r) :=
   (exists_elim (r. i. exists_intro r
-      (both (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => exists_elim (x. j. fle_trans (fst (fst j)) (snd j)) ((snd i) e e0)))
-        (both (fn (t : P) => fle_with_room (fn (e : Scalar) (e0 : 0 < e) => exists_elim (x. j. fle_trans ((snd (fst j)) t) (snd j)) ((snd i) e e0)))
+      (both (fle_of_all_room (fn (e : Scalar) (e0 : 0 < e) => exists_elim (x. j. fle_trans (fst (fst j)) (snd j)) ((snd i) e e0)))
+        (both (fn (t : P) => fle_of_all_room (fn (e : Scalar) (e0 : 0 < e) => exists_elim (x. j. fle_trans ((snd (fst j)) t) (snd j)) ((snd i) e e0)))
           (fn (s : Scalar) (s0 : 0 <= s) (k : (Forall (t : P) -> |f t| <= s)) => (fst i) s (both s0 k)))))
-    (infimum_exists em complete
+    (infimum_exists complete
       (exists_elim (b. l. exists_intro (|b|) (both fabs_nonneg (fn (t : P) => size_below_size P (l t)))) h)
       (exists_intro (b. LowerBound K (s. Both (0 <= s) (Forall (t : P) -> |f t| <= s)) b) 0
         (fn (s : Scalar) (j : Both (0 <= s) (Forall (t : P) -> |f t| <= s)) => fst j)))) ;
@@ -95,8 +98,6 @@ Schema values_norm_sum (a b : El) : N (gadd G a b) <= N a + N b :=
 Schema values_multiple_below (c : Scalar) (a : El) : N ((m c) a) <= |c| * N a :=
   ((snd (snd (n ((m c) a)))) (|c| * N a) (fmul_nonneg fabs_nonneg (fst (n a)))
     (fn (t : P) => (calc |v ((m c) a) t| = |c * v a t| by mults c a t = |c| * |v a t| by fabs_mul <= |c| * N a by fmul_le fabs_nonneg ((fst (snd (n a))) t)))) ;
-Schema size_times_inverse (c : Scalar) (c0 : c ≠ 0) : |c| * |inv c| = 1 :=
-  (calc |c| * |inv c| = |c * inv c| by sym fabs_mul = |1| by finv_right c0 = 1 by fabs_of_nonneg (fst (fzero_lt_one K))) ;
 Schema values_undone (c : Scalar) (c0 : c ≠ 0) (a : El) : Id El ((m (inv c)) ((m c) a)) a :=
   (eq_trans (eq_sym (values_product w))
     (eq_trans (eq_map (z. (m z) a) (finv_left c0)) (values_one w a))) ;
@@ -105,7 +106,7 @@ Schema values_multiple_above (c : Scalar) (a : El) : |c| * N a <= N ((m c) a) :=
     (e. (fle_eq (eq_sym (calc |c| * N a = 0 * N a by e = 0 by algebra)) refl (fst (n ((m c) a)))))
     (o. (fn (c0 : c ≠ 0) => fle_eq
         (eq_map (z. |c| * N z) (values_undone w n c0 a))
-        (calc |c| * (|inv c| * N ((m c) a)) = |c| * |inv c| * N ((m c) a) by algebra = 1 * N ((m c) a) by size_times_inverse w n c0 = N ((m c) a) by algebra)
+        (calc |c| * (|inv c| * N ((m c) a)) = |c| * |inv c| * N ((m c) a) by algebra = 1 * N ((m c) a) by fabs_mul_finv c0 = N ((m c) a) by algebra)
         (fmul_le (fabs_nonneg c) (values_multiple_below w n (inv c) ((m c) a))))
       (fn (e : c = 0) => (snd o) (eq_sym (eq_trans (eq_map (z. |z|) e) fabs_zero))))
     (fzero_or_pos (fabs_nonneg c))) ;
@@ -124,19 +125,19 @@ Schema space_from_norm (L : (Pi (f : (Pi (t : P) -> Scalar)) -> prop))
   (both (both (fn (a b : El) (t : P) => sums a b t) (fn (c : Scalar) (a : El) (t : P) => mults c a t)) (both (fn (a : El) => n a) (both inside all))) ;
 End ;
 # See the head of the file.
-Schema values_give_space (em : ExcludedMiddle) (complete : SupremumLaw K) (un : UniqueChoice El Scalar) (L : (Pi (f : (Pi (t : P) -> Scalar)) -> prop))
+Schema values_give_space (complete : SupremumLaw K) (L : (Pi (f : (Pi (t : P) -> Scalar)) -> prop))
   (inside : (Forall (a : El) -> (Exists (f : (Pi (t : P) -> Scalar)) * Both (L f) (Forall (t : P) -> v a t = f t))))
     (all : (Forall (f : (Pi (t : P) -> Scalar)) (l : L f) -> (Exists (a : El) * (Forall (t : P) -> v a t = f t))))
   : (Exists (E : NormedSpace K) * (Exists (u : (Pi (x : Vec E) (t : P) -> Scalar)) * IsFunctionSpaceOf K P L E u)) :=
   (exists_elim (N. n. exists_intro (mkNormedSpace K G (c. a. (m c) a) (a. N a) (values_norm_laws w n))
       (exists_intro v (space_from_norm inside all)))
     ((un (fn (a : El) (r : Scalar) => IsLeastSize K P (v a) r)) (fn (a : El) => exists_elim (r. i. exists_intro r
-      (both i (fn (s : Scalar) (j : IsLeastSize K P (v a) s) => least_size_unique i j))) (least_size_exists em complete ((snd (snd w)) a))))) ;
+      (both i (fn (s : Scalar) (j : IsLeastSize K P (v a) s) => least_size_unique i j))) (least_size_exists complete ((snd (snd w)) a))))) where un := (unique_choice El Scalar) ;
 End ;
 End ;
 
 # ---- the classes of the functions with the same values ----
-Section (T : prop) (h : EqualityPremises T) (K : OrderedField) (P : (LargeType 0)) (L : (Pi (f : (Pi (t : P) -> rel (ring K))) -> prop))
+Section (K : OrderedField) (P : (LargeType 0)) (L : (Pi (f : (Pi (t : P) -> rel (ring K))) -> prop))
   (l : IsFunctionSet K P L) ;
 open normed_signs K ;
 let Func := (Pi (t : P) -> Scalar) ;
@@ -149,7 +150,7 @@ let times c := (fn (f : Func) => (fn (t : P) => c * f t)) ;
 # Counterexample: t -> |t| and t -> t on the line.
 abbrevTerm sameValues : (Pi (f : Func) -> Predicate Func) := (fn (f g : Func) => (Forall (t : P) -> f t = g t)) ;
 let S := (fn (f : Func) => L f) ;
-let R := (sameValues T h K P L l) ;
+let R := (sameValues K P L l) ;
 Schema same_values_equivalence : IsEquivalenceOn Func S R :=
   (both (fn (f : Func) (a : L f) (t : P) => refl) (both (fn (f g : Func) (a : L f) (b : L g) (e : (R f) g) (t : P) => eq_sym (e t))
     (fn (f g k : Func) (a : L f) (b : L g) (c : L k) (e : (R f) g) (d : (R g) k) (t : P) => eq_trans (e t) (d t)))) ;
@@ -166,7 +167,7 @@ Schema function_group_up_to : IsGroupUpTo Func S R plus null minus :=
           (fn (f : Func) (a : L f) (t : P) => (calc (-1) * f t + f t = 0 by algebra))))))) ;
 End ;
 
-Section (T : prop) (h : EqualityPremises T) (K : OrderedField) (P : (LargeType 0)) (L : (Pi (f : (Pi (t : P) -> rel (ring K))) -> prop))
+Section (K : OrderedField) (P : (LargeType 0)) (L : (Pi (f : (Pi (t : P) -> rel (ring K))) -> prop))
   (l : IsFunctionSet K P L) ;
 open normed_signs K ;
 let Func := (Pi (t : P) -> Scalar) ;
@@ -175,63 +176,63 @@ let null := (fn (t : P) => 0) ;
 let minus := (fn (f : Func) => (fn (t : P) => (-1) * f t)) ;
 let times c := (fn (f : Func) => (fn (t : P) => c * f t)) ;
 let S := (fn (f : Func) => L f) ;
-let R := (sameValues T h K P L l) ;
+let R := (sameValues K P L l) ;
 # The type of the classes of functions in L with the same values.
 # Example: L the constant functions: one class for each number.
-abbrevTerm FunctionClasses : Large := (ClassesOf T Func S R) ;
-let CC := (FunctionClasses T h K P L l) ;
-let qv := (same_values_equivalence T h K P L l) ;
-let gu := (function_group_up_to T h K P L l) ;
+abbrevTerm FunctionClasses : Large := (ClassesOf Func S R) ;
+let CC := (FunctionClasses K P L l) ;
+let qv := (same_values_equivalence K P L l) ;
+let gu := (function_group_up_to K P L l) ;
 # The class of f.
 # Example: f(t) = t + 0 has the same class as f(t) = t.
-abbrevTerm functionClass (f : Func) (a : L f) : CC := (classOf T Func S R f a) ;
-abbrevTerm functionClassSum (p q : CC) : CC := (liftBinary T h Func S R qv plus (fst (fst gu)) p q) ;
-abbrevTerm functionClassMultiple (c : Scalar) (p : CC) : CC := (liftUnary T h Func S R qv (times c) (function_multiple_respects T h K P L l c) p) ;
-abbrevFm IsClassValueAt (z : (Sigma (p : CC) * P)) (c : Scalar) := (Exists (f : Func) * Both (InClass T Func S R (fst z) f) (f (snd z) = c)) ;
-Schema value_of_class (f : Func) (a : L f) (g : Func) (i : InClass T Func S R (functionClass T h K P L l f a) g) : (R f) g := (snd (snd i)) ;
-Schema own_class (f : Func) (a : L f) : InClass T Func S R (functionClass T h K P L l f a) f := (in_class_intro h a (fn (t : P) => refl)) ;
-Schema value_is_there (t : P) (p : CC) : (Exists (c : Scalar) * Both (IsClassValueAt T h K P L l (pair (p. P) p t) c)
-  (Forall (d : Scalar) (j : IsClassValueAt T h K P L l (pair (p. P) p t) d) -> d = c)) :=
-  (class_ind h (p. (Exists (c : Scalar) * Both (IsClassValueAt T h K P L l (pair p t) c)
-    (Forall (d : Scalar) (j : IsClassValueAt T h K P L l (pair p t) d) -> d = c)))
+abbrevTerm functionClass (f : Func) (a : L f) : CC := (classOf Func S R f a) ;
+abbrevTerm functionClassSum (p q : CC) : CC := (liftBinary Func S R qv plus (fst (fst gu)) p q) ;
+abbrevTerm functionClassMultiple (c : Scalar) (p : CC) : CC := (liftUnary Func S R qv (times c) (function_multiple_respects K P L l c) p) ;
+abbrevFm IsClassValueAt (z : (Sigma (p : CC) * P)) (c : Scalar) := (Exists (f : Func) * Both (InClass Func S R (fst z) f) (f (snd z) = c)) ;
+Schema value_of_class (f : Func) (a : L f) (g : Func) (i : InClass Func S R (functionClass K P L l f a) g) : (R f) g := (snd (snd i)) ;
+Schema own_class (f : Func) (a : L f) : InClass Func S R (functionClass K P L l f a) f := (in_class_intro a (fn (t : P) => refl)) ;
+Schema value_is_there (t : P) (p : CC) : (Exists (c : Scalar) * Both (IsClassValueAt K P L l (pair (p. P) p t) c)
+  (Forall (d : Scalar) (j : IsClassValueAt K P L l (pair (p. P) p t) d) -> d = c)) :=
+  (class_ind (p. (Exists (c : Scalar) * Both (IsClassValueAt K P L l (pair p t) c)
+    (Forall (d : Scalar) (j : IsClassValueAt K P L l (pair p t) d) -> d = c)))
     (f. a. exists_intro (f t)
-      (both (exists_intro f (both (own_class h l a) refl))
-        (fn (d : Scalar) (j : IsClassValueAt T h K P L l (pair (functionClass T h K P L l f a) t) d) => exists_elim
+      (both (exists_intro f (both (own_class l a) refl))
+        (fn (d : Scalar) (j : IsClassValueAt K P L l (pair (functionClass K P L l f a) t) d) => exists_elim
           (g. i. eq_trans (eq_sym (snd i)) (eq_sym ((value_of_class (fst i)) t))) j))) p) ;
-Schema values_exist (ua : UniqueChoice (Sigma (p : CC) * P) Scalar) : (Exists (g : (Pi (z : (Sigma (p : CC) * P)) -> Scalar)) *
-  (Forall (z : (Sigma (p : CC) * P)) -> IsClassValueAt T h K P L l z (g z))) :=
-  ((ua (fn (z : (Sigma (p : CC) * P)) (c : Scalar) => IsClassValueAt T h K P L l z c)) (fn (z : (Sigma (p : CC) * P)) => value_is_there (snd z) (fst z))) ;
-Section (g : (Pi (z : (Sigma (p : FunctionClasses T h K P L l) * P)) -> rel (ring K)))
-  (gv : (Forall (z : (Sigma (p : FunctionClasses T h K P L l) * P)) -> IsClassValueAt T h K P L l z (g z))) ;
+Schema values_exist : (Exists (g : (Pi (z : (Sigma (p : CC) * P)) -> Scalar)) *
+  (Forall (z : (Sigma (p : CC) * P)) -> IsClassValueAt K P L l z (g z))) :=
+  ((ua (fn (z : (Sigma (p : CC) * P)) (c : Scalar) => IsClassValueAt K P L l z c)) (fn (z : (Sigma (p : CC) * P)) => value_is_there (snd z) (fst z))) where ua := (unique_choice (Sigma (p : CC) * P) Scalar) ;
+Section (g : (Pi (z : (Sigma (p : FunctionClasses K P L l) * P)) -> rel (ring K)))
+  (gv : (Forall (z : (Sigma (p : FunctionClasses K P L l) * P)) -> IsClassValueAt K P L l z (g z))) ;
 let val p t := (g (pair (p. P) p t)) ;
-let sum p q := (functionClassSum T h K P L l p q) ;
-let mul c p := (functionClassMultiple T h K P L l c p) ;
-let cls f a := (functionClass T h K P L l f a) ;
+let sum p q := (functionClassSum K P L l p q) ;
+let mul c p := (functionClassMultiple K P L l c p) ;
+let cls f a := (functionClass K P L l f a) ;
 Schema value_on_class (f : Func) (a : L f) (t : P) : val (cls f a) t = f t :=
   (exists_elim (k. i. eq_trans (eq_sym (snd i)) (eq_sym ((value_of_class (fst i)) t))) (gv (pair (cls f a) t))) ;
 Schema class_value_sum (p q : CC) (t : P) : val (sum p q) t = val p t + val q t :=
-  (class_ind h (p. val (sum p q) t = val p t + val q t) (f. a. class_ind h (q. val (sum (cls f a) q) t = val (cls f a) t + val q t)
+  (class_ind (p. val (sum p q) t = val p t + val q t) (f. a. class_ind (q. val (sum (cls f a) q) t = val (cls f a) t + val q t)
     (k. b. eq_trans
-      (eq_map (z. val z t) (lift_binary h qv (fst (fst gu)) a b ((fst (snd l)) f k a b)))
+      (eq_map (z. val z t) (lift_binary qv (fst (fst gu)) a b ((fst (snd l)) f k a b)))
       (eq_trans Scalar (val (cls (plus f k) ((fst (snd l)) f k a b)) t) (f t + k t) (val (cls f a) t + val (cls k b) t)
         (value_on_class gv ((fst (snd l)) f k a b) t)
         (eq_map2 (x. y. x + y) (eq_sym (value_on_class gv a t)) (eq_sym (value_on_class gv b t))))) q) p) ;
 Schema class_value_multiple (c : Scalar) (p : CC) (t : P) : val (mul c p) t = c * val p t :=
-  (class_ind h (p. val (mul c p) t = c * val p t) (f. a.
+  (class_ind (p. val (mul c p) t = c * val p t) (f. a.
     eq_trans
-      (eq_map (z. val z t) (lift_unary h qv (function_multiple_respects h l c) a ((snd (snd l)) c f a)))
+      (eq_map (z. val z t) (lift_unary qv (function_multiple_respects l c) a ((snd (snd l)) c f a)))
       (eq_trans (value_on_class gv ((snd (snd l)) c f a) t)
         (eq_map (x. c * x) (eq_sym (value_on_class gv a t))))) p) ;
 Schema classes_from_values (p q : CC) : (Forall (e : (Forall (t : P) -> val p t = val q t)) -> Id CC p q) :=
-  (class_ind h (p. (Forall (e : (Forall (t : P) -> val p t = val q t)) -> Id CC p q))
-    (f. a. class_ind h (q. (Forall (e : (Forall (t : P) -> val (cls f a) t = val q t)) -> Id CC (cls f a) q))
-    (k. b. (fn (e : (Forall (t : P) -> val (cls f a) t = val (cls k b) t)) => class_equal h qv (fn (t : P) =>
+  (class_ind (p. (Forall (e : (Forall (t : P) -> val p t = val q t)) -> Id CC p q))
+    (f. a. class_ind (q. (Forall (e : (Forall (t : P) -> val (cls f a) t = val q t)) -> Id CC (cls f a) q))
+    (k. b. (fn (e : (Forall (t : P) -> val (cls f a) t = val (cls k b) t)) => class_equal qv (fn (t : P) =>
       eq_trans (eq_sym (value_on_class gv)) (eq_trans (e t) (value_on_class gv b t))))) q) p) ;
 Schema class_values_bounded (p : CC) : (Exists (b : Scalar) * (Forall (t : P) -> |val p t| <= b)) :=
-  (class_ind h (p. (Exists (b : Scalar) * (Forall (t : P) -> |val p t| <= b))) (f. a. exists_elim (b. i. exists_intro b
+  (class_ind (p. (Exists (b : Scalar) * (Forall (t : P) -> |val p t| <= b))) (f. a. exists_elim (b. i. exists_intro b
     (fn (t : P) => fle_eq (eq_map (z. |z|) (eq_sym (value_on_class gv a t))) refl (i t))) ((snd (fst l)) f a)) p) ;
 Schema class_values_inside (p : CC) : (Exists (f : Func) * Both (L f) (Forall (t : P) -> val p t = f t)) :=
-  (class_ind h (p. (Exists (f : Func) * Both (L f) (Forall (t : P) -> val p t = f t)))
+  (class_ind (p. (Exists (f : Func) * Both (L f) (Forall (t : P) -> val p t = f t)))
     (f. a. exists_intro f (both a (fn (t : P) => value_on_class gv a t))) p) ;
 Schema each_function_reached (f : Func) (a : L f) : (Exists (p : CC) * (Forall (t : P) -> val p t = f t)) :=
   (exists_intro (cls f a) (fn (t : P) => value_on_class gv)) ;
@@ -242,28 +243,27 @@ Section (K : OrderedField) (P : (LargeType 0)) (L : (Pi (f : (Pi (t : P) -> rel 
 open normed_signs K ;
 let Func := (Pi (t : P) -> Scalar) ;
 # [WHY] The parts of the group are variables here, so that the checker does not open the classes.
-Schema function_space_for_parts (em : ExcludedMiddle) (complete : SupremumLaw K) (A : Large) (add(p : A)(q : A) : A) (zero : A) (neg(p : A) : A)
+Schema function_space_for_parts (complete : SupremumLaw K) (A : Large) (add(p : A)(q : A) : A) (zero : A) (neg(p : A) : A)
   (laws : GroupLaws A (p. q. add p q) zero (p. neg p)) (m(c : Scalar)(p : A) : A) (v(p : A)(t : P) : Scalar)
   (sums : (Forall (p q : A) (t : P) -> v (add p q) t = v p t + v q t)) (mults : (Forall (c : Scalar) (p : A) (t : P) -> v (m c p) t = c * v p t))
     (sep : (Forall (p q : A) (e : (Forall (t : P) -> v p t = v q t)) -> Id A p q))
   (bounds : (Forall (p : A) -> (Exists (b : Scalar) * (Forall (t : P) -> |v p t| <= b))))
     (inside : (Forall (p : A) -> (Exists (f : Func) * Both (L f) (Forall (t : P) -> v p t = f t))))
     (all : (Forall (f : Func) (l : L f) -> (Exists (p : A) * (Forall (t : P) -> v p t = f t))))
-  (un : UniqueChoice A Scalar) : (Exists (E : NormedSpace K) * (Exists (u : (Pi (x : Vec E) (t : P) -> Scalar)) * IsFunctionSpaceOf K P L E u)) :=
-  (values_give_space K P (mkAbelianGroup A (p. q. add p q) zero (p. neg p) laws) (fn (c : Scalar) (p : A) => m c p) (fn (p : A) (t : P) => v p t)
-    (both (both sums mults) (both sep bounds)) em complete un L inside all) ;
-# See the head of the file.
-Schema function_space_exists (T : prop) (h : EqualityPremises T) (em : ExcludedMiddle) (complete : SupremumLaw K) (l : IsFunctionSet K P L)
-  (ua : UniqueChoice (Sigma (p : FunctionClasses T h K P L l) * P) Scalar) (un : UniqueChoice (FunctionClasses T h K P L l) Scalar)
   : (Exists (E : NormedSpace K) * (Exists (u : (Pi (x : Vec E) (t : P) -> Scalar)) * IsFunctionSpaceOf K P L E u)) :=
-  (exists_elim (g. gv. function_space_for_parts K P L em complete (FunctionClasses T h K P L l) (p. q. functionClassSum T h K P L l p q)
-      (classOf T Func (fn (f : Func) => L f) (sameValues T h K P L l) (fn (t : P) => 0) (fst (snd (function_group_up_to h l))))
-      (p. liftUnary T h Func (fn (f : Func) => L f) (sameValues T h K P L l) same_values_equivalence (fn (f : Func) => (fn (t : P) => (-1) * f t))
-        (snd (fst (function_group_up_to h l))) p)
+  (values_give_space K P (mkAbelianGroup A (p. q. add p q) zero (p. neg p) laws) (fn (c : Scalar) (p : A) => m c p) (fn (p : A) (t : P) => v p t)
+    (both (both sums mults) (both sep bounds)) complete L inside all) ;
+# See the head of the file.
+Schema function_space_exists (complete : SupremumLaw K) (l : IsFunctionSet K P L)
+  : (Exists (E : NormedSpace K) * (Exists (u : (Pi (x : Vec E) (t : P) -> Scalar)) * IsFunctionSpaceOf K P L E u)) :=
+  (exists_elim (g. gv. function_space_for_parts K P L complete (FunctionClasses K P L l) (p. q. functionClassSum K P L l p q)
+      (classOf Func (fn (f : Func) => L f) (sameValues K P L l) (fn (t : P) => 0) (fst (snd (function_group_up_to l))))
+      (p. liftUnary Func (fn (f : Func) => L f) (sameValues K P L l) same_values_equivalence (fn (f : Func) => (fn (t : P) => (-1) * f t))
+        (snd (fst (function_group_up_to l))) p)
       class_group_laws
-      (c. p. functionClassMultiple T h K P L l c p) (p. t. g (pair p t)) (fn (p q : FunctionClasses T h K P L l) (t : P) => class_value_sum gv)
-        (fn (c : Scalar) (p : FunctionClasses T h K P L l) (t : P) => class_value_multiple gv)
-        (fn (p q : FunctionClasses T h K P L l) => classes_from_values gv) (fn (p : FunctionClasses T h K P L l) => class_values_bounded gv)
-        (fn (p : FunctionClasses T h K P L l) => class_values_inside gv) (fn (f : Func) (a : L f) => each_function_reached gv a) un)
-    (values_exist ua)) ;
+      (c. p. functionClassMultiple K P L l c p) (p. t. g (pair p t)) (fn (p q : FunctionClasses K P L l) (t : P) => class_value_sum gv)
+        (fn (c : Scalar) (p : FunctionClasses K P L l) (t : P) => class_value_multiple gv)
+        (fn (p q : FunctionClasses K P L l) => classes_from_values gv) (fn (p : FunctionClasses K P L l) => class_values_bounded gv)
+        (fn (p : FunctionClasses K P L l) => class_values_inside gv) (fn (f : Func) (a : L f) => each_function_reached gv a))
+    (values_exist K P L l)) ;
 End ;

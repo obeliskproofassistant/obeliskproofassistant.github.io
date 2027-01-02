@@ -14,6 +14,8 @@
 # [WHY] The points y need no choice: all of them together are one net, whose indices contain the points. Countable choice is used once, for the seminorms q 0, q 1, ... in comes_near_part.
 use "strict_limit_gap.obt" ;
 use "nets.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (I : (LargeType 0)) ;
 open scalar_signs K ;
@@ -71,15 +73,15 @@ let ComesTo n := (ComesNearPart K V m I P A D le x n) ;
 # ---- the net comes near to a part ----
 let Away n q e := (Both (Both (IsLimit q) (0 < e)) (Exists (a : D) * (Forall (b : D) (l : le a b) (y : el V) (h : (A n) y) (k : q (x b -_V y) < e) -> False))) ;
 let SizeAndNumber := (Sigma (q : SizeOn K V m) * Scalar) ;
-Schema away_if_not (em : ExcludedMiddle) (n : Nat) (no : Not (ComesTo n)) : (Exists (z : SizeAndNumber) * Away n (fst z) (snd z)) :=
-  (by_contradiction em (nn. no (fn (q : SizeOn K V m) (hq : IsLimit q) (a : D) (e : Scalar) (e0 : 0 < e) => by_contradiction em (nb.
+Schema away_if_not (n : Nat) (no : Not (ComesTo n)) : (Exists (z : SizeAndNumber) * Away n (fst z) (snd z)) :=
+  (by_contradiction excluded_middle (nn. no (fn (q : SizeOn K V m) (hq : IsLimit q) (a : D) (e : Scalar) (e0 : 0 < e) => by_contradiction excluded_middle (nb.
     nn (exists_intro (pair q e) (both (both hq e0) (exists_intro a (fn (b : D) (l : le a b) (y : el V) (h : (A n) y) (k : q (x b -_V y) < e) => nb
       (exists_intro b (both l (exists_intro y (both h k)))))))))))) ;
-Schema not_away_from_all (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar) (Q : (Pi (k : Nat) -> SizeOn K V m))
+Schema not_away_from_all (complete : SupremumLaw K) (Q : (Pi (k : Nat) -> SizeOn K V m))
   (r : (Pi (k : Nat) -> Scalar)) (h : (Forall (k : Nat) -> Away k (Q k) (r k))) : False :=
   proof
     obtain (g : SizeOn K V m) where hg : IsLimit g and w : (Forall (x : el V) (l : g x < 1) -> (IsNearAllParts K V m A Q r) x) by seminorm_near_parts vl ch
-      (fn (k : Nat) => fst (fst (h k))) (fn (k : Nat) => snd (fst (h k))) em complete uc
+      (fn (k : Nat) => fst (fst (h k))) (fn (k : Nat) => snd (fst (h k))) complete
     obtain (a : D) where c : (Forall (b c : D) (h : le a b) (k : le a c) -> g (x b -_V x c) < 1) by cauchy (pair g hg) 1 fzero_lt_one
     obtain (k : Nat) where i : (A k) (x a) by chain_reaches vl ch (x a)
     obtain (a' : D) where away : (Forall (b : D) (l : le a' b) (y : el V) (i : (A k) y) (j : (Q k) (x b -_V y) < r k) -> False) by snd (h k)
@@ -89,12 +91,12 @@ Schema not_away_from_all (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : 
       (transport (z. (Q k) z < r k) (calc x b -_V x a -_V y =_V x b -_V (x a +_V y) by algebra) s)
   qed ;
 # See the head of the file.
-Schema comes_near_part (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar) (cc : CountableChoice SizeAndNumber) :
+Schema comes_near_part (complete : SupremumLaw K) :
   (Exists (n : Nat) * ComesTo n) :=
-  (by_contradiction em (no. exists_elim (u. h. not_away_from_all K V m vl I P A ch D le dir x cauchy em complete uc (fn (k : Nat) => fst (u k))
+  (by_contradiction excluded_middle (no. exists_elim (u. h. not_away_from_all K V m vl I P A ch D le dir x cauchy complete (fn (k : Nat) => fst (u k))
     (fn (k : Nat) => snd (u k)) h)
-    (cc (fn (n : Nat) (z : SizeAndNumber) => Away n (fst z) (snd z)) (fn (n : Nat) => away_if_not dir cauchy em
-      (fn (y : ComesTo n) => no (exists_intro n y)))))) ;
+    (cc (fn (n : Nat) (z : SizeAndNumber) => Away n (fst z) (snd z)) (fn (n : Nat) => away_if_not dir cauchy
+      (fn (y : ComesTo n) => no (exists_intro n y)))))) where cc := (countable_choice SizeAndNumber) ;
 
 # ---- the points of the part that are near to the net ----
 Section (n : Nat) (near : ComesTo n) ;
@@ -180,12 +182,12 @@ Schema part_points_cauchy (q : SizeOn K V m) (hq : IsLimit q) (e : Scalar) (e0 :
           (x (fst (snd (snd z'')))) (place z'')))
     show (Exists (z : Points) * (Forall (z' z'' : Points) (h : After z z') (k : After z z'') -> q (place z' -_V place z'') < e)) by exists_intro z all
   qed ;
-Schema part_points_cauchy_here (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar)
-  (dc : DependentChoice (NumberedOf (SizeOn K V m))) (i : I) (e : Scalar) (e0 : 0 < e)
+Schema part_points_cauchy_here (complete : SupremumLaw K)
+  (i : I) (e : Scalar) (e0 : 0 < e)
   : (Exists (z : Points) * (Forall (z' z'' : Points) (h : After z z') (k : After z z'') -> ((P n) i) (place z' -_V place z'') < e)) :=
   proof
-    obtain (q : SizeOn K V m) where hq : IsLimit q and same : (Forall (x : el V) (a : (A n) x) -> q x = ((P n) i) x) by size_extends vl ch em complete uc dc
-      (member_on_part vl ch em complete uc dc (finite_sum_one (P n) i))
+    obtain (q : SizeOn K V m) where hq : IsLimit q and same : (Forall (x : el V) (a : (A n) x) -> q x = ((P n) i) x) by size_extends vl ch complete
+      (member_on_part vl ch complete (finite_sum_one (P n) i))
     obtain (z : Points) where h : (Forall (z' z'' : Points) (h : After z z') (k : After z z'') -> q
       (place z' -_V place z'') < e) by part_points_cauchy dir cauchy near hq e0
     show (Exists (z : Points) * (Forall (z' z'' : Points) (h : After z z') (k : After z z'') -> ((P n) i) (place z' -_V place z'') < e)) by exists_intro z
@@ -239,19 +241,18 @@ End ;
 End ;
 End ;
 # See the head of the file.
-Schema strict_limit_complete (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar)
-  (cc : CountableChoice (Sigma (q : SizeOn K V m) * Scalar)) (dc : DependentChoice (NumberedOf (SizeOn K V m)))
+Schema strict_limit_complete (complete : SupremumLaw K)
   (parts : (Forall (n : Nat) -> IsCompleteOn K V m I (A n) (P n))) : IsCompleteFamily K V m vl (LimitSize K V m I P A) (limitFamily K V m I P A)
     (limit_family K V m vl I P A ch) :=
   (fn (D : Large) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (x : (Pi (a : D) -> el V))
     (cauchy : IsCauchyNet K V m vl (LimitSize K V m I P A) (limitFamily K V m I P A) (limit_family vl ch) D le x) =>
     proof
-      obtain (n : Nat) where near : ComesNearPart K V m I P A D le x n by comes_near_part dir cauchy em complete uc cc
+      obtain (n : Nat) where near : ComesNearPart K V m I P A D le x n by comes_near_part dir cauchy complete
       obtain (c : el V) where ac : (A n) c and lim : (Forall (i : I) (e : Scalar) (e0 : 0 < e) -> AfterSome (PartPoint K V m I P A D le x n)
         (IsNearerPartPoint K V m I P A D le x n) (fn (z : PartPoint K V m I P A D le x n) => ((P n) i) ((partPointOf K V m I P A D le x n) z -_V c) < e))
         by parts n (PartPoint K V m I P A D le x n) (IsNearerPartPoint K V m I P A D le x n) (part_points_directed dir cauchy near)
           (partPointOf K V m I P A D le x n) (fn (z : PartPoint K V m I P A D le x n) => place_in_part dir cauchy near z)
-          (fn (i : I) (e : Scalar) (e0 : 0 < e) => part_points_cauchy_here dir cauchy near em complete uc dc i e0)
+          (fn (i : I) (e : Scalar) (e0 : 0 < e) => part_points_cauchy_here dir cauchy near complete i e0)
       show (Exists (c : el V) * NetTendsTo D le (el V) (familyOpens K V m (LimitSize K V m I P A) (limitFamily K V m I P A)) x c) by exists_intro c
         (net_tends_from_seminorms K V m vl (LimitSize K V m I P A) (limitFamily K V m I P A) (limit_family vl ch) D le dir x c
         (fn (i : LimitSize K V m I P A) => (fn (e : Scalar) (e0 : 0 < e) => net_tends_by_size dir cauchy near ac lim (snd i) e0)))

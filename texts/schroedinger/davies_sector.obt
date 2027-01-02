@@ -6,6 +6,7 @@
 use "smoothing_by_energy.obt" ;
 use "sector_growth.obt" ;
 use "../functional_analysis/friedrichs_extension.obt" ;
+use "../functional_analysis/vector_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -44,13 +45,10 @@ Schema rest_square_numbers (c U r2 y2 a2 b N : Scalar) (h : r2 <= (y2 + y2) + (a
     (fle_trans h (fle_add_both (fle_add_both i i) (fle_add_both j j)))) ;
 Schema two_pairs_sorted (a b : Scalar) : (a + b) + (a + b) = (a + a) + (b + b) := (calc (a + b) + (a + b) = (a + a) + (b + b) by algebra) ;
 Schema nothing_first (a : Scalar) : 0 + a = a := (calc 0 + a = a by algebra) ;
-Schema nothing_last (a : Scalar) : a + 0 = a := (calc a + 0 = a by algebra) ;
 Schema number_times_nothing (a : Scalar) : a * 0 = 0 := (calc a * 0 = 0 by algebra) ;
-Schema half_of_nothing (a : Scalar) (e : a + a = 0) : a = 0 := (calc a = half * a + half * a by sym fhalf_sum = half * (a + a) by algebra = half * 0 by e = 0 by algebra) ;
 Schema four_terms (t a b c d : Scalar) (e : t = (a + c) + (b + d)) (t0 : t = 0) (a0 : a = 0) (d0 : d = 0) : b + c = 0 := (calc b + c = (0 + c) + (b + 0) by algebra = (a + c) + (b + 0) by sym a0 = (a + c) + (b + d) by sym d0 = t by sym e = 0 by t0) ;
 Schema halves_joined_up (a m b : Scalar) : (a + m * b) + m * b = a + m * (b + b) := (calc (a + m * b) + m * b = a + m * (b + b) by algebra) ;
 Schema rest_shares (M L a : Scalar) : (M * (M * a) + M * (M * a)) + ((L * L) * a + (L * L) * a) = ((M * M + M * M) + (L * L + L * L)) * a := (calc (M * (M * a) + M * (M * a)) + ((L * L) * a + (L * L) * a) = ((M * M + M * M) + (L * L + L * L)) * a by algebra) ;
-Schema four_copies_nonneg (a : Scalar) (a0 : 0 <= a) : 0 <= (a + a) + (a + a) := (fadd_nonneg (fadd_nonneg a0 a0) (fadd_nonneg a0 a0)) ;
 Schema squares_twice_nonneg (M L : Scalar) : 0 <= ((M * M + M * M) + (L * L + L * L)) + ((M * M + M * M) + (L * L + L * L)) :=
   ((fn (a : 0 <= M * M) (b : 0 <= L * L) => (fn (u : 0 <= (M * M + M * M) + (L * L + L * L)) => fadd_nonneg u u) (fadd_nonneg (fadd_nonneg a a) (fadd_nonneg b b))) fsquare_nonneg fsquare_nonneg) ;
 # p = b + Cv + L (N + N), and the numbers 2 Re <x, i ..>
@@ -70,11 +68,7 @@ End ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
-Schema square_of_two_below (a b : Vec) : sqnorm (a + b) <=_R (sqnorm a +_R sqnorm a) +_R (sqnorm b +_R sqnorm b) :=
-  (fle_trans (fle_of_eq (taken_and_given (ring Reals) (sqnorm (a + b)) (sqnorm a +_R sqnorm b))) (fle_trans (fle_add_both (cross_below_squares a b) fle_refl) (fle_of_eq (two_pairs_sorted Reals (sqnorm a) (sqnorm b))))) ;
 Schema cross_plus_squares (a b : Vec) : 0_R <=_R Cross E a b +_R (sqnorm a +_R sqnorm b) := (fle_trans (square_nonneg E (a + b)) (fle_of_eq (taken_and_given (ring Reals) (sqnorm (a + b)) (sqnorm a +_R sqnorm b)))) ;
-Schema square_of_twice (a : Vec) : sqnorm (a + a) =_R (sqnorm a +_R sqnorm a) +_R (sqnorm a +_R sqnorm a) :=
-  (eq_trans (taken_and_given (ring Reals) (sqnorm (a + a)) (sqnorm a +_R sqnorm a)) (eq_map (r. r +_R (sqnorm a +_R sqnorm a)) (cross_self a))) ;
 # 2 Re <x, z + (y + (v + L x))> if Re <x, y> = 0
 Schema drift_form (x z y v w : Vec) (L : Real) (y0 : Cross E x y =_R 0_R) (e : w = z + (y + (v + complex L \Scaling x))) : Cross E x w =_R Cross E x z +_R (Cross E x v +_R L *_R (sqnorm x +_R sqnorm x)) :=
   (eq_trans (eq_map (u. Cross E x u) e) (eq_trans (cross_add_right x z (y + (v + complex L \Scaling x))) (eq_map (r. Cross E x z +_R r)
@@ -83,18 +77,18 @@ Schema drift_form (x z y v w : Vec) (L : Real) (y0 : Cross E x y =_R 0_R) (e : w
 # the same for i w
 Schema drift_form_turned (i : Complex) (u : IsImaginaryNumber E i) (x z y v w : Vec) (L : Real) (z0 : Cross E x (i \Scaling z) =_R 0_R) (e : w = z + (y + (v + complex L \Scaling x))) : Cross E x (i \Scaling w) =_R Cross E x (i \Scaling y) +_R Cross E x (i \Scaling v) :=
   (eq_trans (eq_map (q. Cross E x q) (eq_trans (eq_map (q. i \Scaling q) e) (eq_trans (scale_sum_of_vectors i z (y + (v + complex L \Scaling x))) (eq_map (q. i \Scaling z + q)
-      (eq_trans (scale_sum_of_vectors i y (v + complex L \Scaling x)) (eq_map (q. i \Scaling y + q) (eq_trans (scale_sum_of_vectors i v (complex L \Scaling x)) (eq_map (q. i \Scaling v + q) (scalars_swap i (complex L) x)))))))))
+      (eq_trans (scale_sum_of_vectors i y (v + complex L \Scaling x)) (eq_map (q. i \Scaling y + q) (eq_trans (scale_sum_of_vectors i v (complex L \Scaling x)) (eq_map (q. i \Scaling v + q) (multiples_swapped i (complex L) x)))))))))
     (eq_trans (cross_add_right x (i \Scaling z) (i \Scaling y + (i \Scaling v + complex L \Scaling (i \Scaling x)))) (eq_trans (eq_map2 (r. s. r +_R s) z0
         (eq_trans (cross_add_right x (i \Scaling y) (i \Scaling v + complex L \Scaling (i \Scaling x))) (eq_map (r. Cross E x (i \Scaling y) +_R r) (eq_trans (cross_add_right x (i \Scaling v) (complex L \Scaling (i \Scaling x)))
-          (eq_trans (eq_map (r. Cross E x (i \Scaling v) +_R r) (eq_trans (cross_scale x (i \Scaling x) L) (eq_trans (eq_map (r. L *_R r) (cross_with_turned u x)) (number_times_nothing Reals L)))) (nothing_last Reals (Cross E x (i \Scaling v))))))))
+          (eq_trans (eq_map (r. Cross E x (i \Scaling v) +_R r) (eq_trans (cross_scale x (i \Scaling x) L) (eq_trans (eq_map (r. L *_R r) (cross_with_turned u x)) (number_times_nothing Reals L)))) (started_first Reals (Cross E x (i \Scaling v))))))))
       (nothing_first Reals (Cross E x (i \Scaling y) +_R Cross E x (i \Scaling v)))))) ;
 Schema turned_sum_nothing (i : Complex) (u : IsImaginaryNumber E i) (z x : Vec) : Cross E z (i \Scaling x) +_R Cross E x (i \Scaling z) =_R 0_R :=
   (four_terms Reals (Cross E (z + x) (i \Scaling (z + x))) (Cross E z (i \Scaling z)) (Cross E z (i \Scaling x)) (Cross E x (i \Scaling z)) (Cross E x (i \Scaling x))
-    (eq_trans (eq_map (q. Cross E (z + x) q) (scale_sum_of_vectors i z x)) (eq_trans (cross_add_right (z + x) (i \Scaling z) (i \Scaling x)) (eq_map2 (r. s. r +_R s) (cross_left_sum z x (i \Scaling z)) (cross_left_sum z x (i \Scaling x)))))
+    (eq_trans (eq_map (q. Cross E (z + x) q) (scale_sum_of_vectors i z x)) (eq_trans (cross_add_right (z + x) (i \Scaling z) (i \Scaling x)) (eq_map2 (r. s. r +_R s) (cross_left_add z x (i \Scaling z)) (cross_left_add z x (i \Scaling x)))))
     (cross_with_turned u (z + x)) (cross_with_turned u z) (cross_with_turned u x)) ;
 # Re <x, i A x> = 0 for a symmetric A
 Schema turned_form_nothing (A : Relation E) (l : IsGraphSubspace E A) (sA : HasSymmetricForm E A) (i : Complex) (u : IsImaginaryNumber E i) (x z : Vec) (a : A x z) : Cross E x (i \Scaling z) =_R 0_R :=
-  (half_of_nothing Reals (Cross E x (i \Scaling z)) (eq_trans (eq_map (r. r +_R Cross E x (i \Scaling z)) (eq_sym (sA x z (i \Scaling x) (i \Scaling z) a ((snd (snd l)) i x z a)))) (turned_sum_nothing u z x))) ;
+  (zero_if_double_zero Reals (Cross E x (i \Scaling z)) (eq_trans (eq_map (r. r +_R Cross E x (i \Scaling z)) (eq_sym (sA x z (i \Scaling x) (i \Scaling z) a ((snd (snd l)) i x z a)))) (turned_sum_nothing u z x))) ;
 Schema scaled_cross_plus (c : Real) (x y : Vec) : 0_R <=_R c *_R Cross E x y +_R ((c *_R c) *_R sqnorm x +_R sqnorm y) :=
   (fle_trans (cross_plus_squares (complex c \Scaling x) y) (fle_of_eq (eq_map2 (r. s. r +_R (s +_R sqnorm y)) (cross_left_scale c x y) (square_real_multiple c x)))) ;
 # 0 <= 2 Re <x, v> + M (|x|^2 + |x|^2) if |v|^2 <= M^2 |x|^2
@@ -116,21 +110,21 @@ Schema drift_in_sector (i : Complex) (u : IsImaginaryNumber E i) (z0 : Cross E x
 let rest := (y + (v + complex L \Scaling x)) ;
 let U := ((M *_R M +_R M *_R M) +_R (L *_R L +_R L *_R L)) ;
 Schema bounded_rest_square : sqnorm (v + complex L \Scaling x) <=_R U *_R sqnorm x :=
-  (fle_trans (square_of_two_below v (complex L \Scaling x)) (fle_trans (fle_add_both (fle_add_both (snd d) (snd d)) ((fn (q : sqnorm (complex L \Scaling x) <=_R (L *_R L) *_R sqnorm x) => fle_add_both q q) (fle_of_eq (square_real_multiple L x)))) (fle_of_eq (rest_shares Reals M L (sqnorm x))))) ;
+  (fle_trans (square_of_sum_le v (complex L \Scaling x)) (fle_trans (fle_add_both (fle_add_both (snd d) (snd d)) ((fn (q : sqnorm (complex L \Scaling x) <=_R (L *_R L) *_R sqnorm x) => fle_add_both q q) (fle_of_eq (square_real_multiple L x)))) (fle_of_eq (rest_shares Reals M L (sqnorm x))))) ;
 Schema drift_rest_square : sqnorm rest +_R sqnorm rest <=_R ((c +_R c) +_R (c +_R c)) *_R Cross E x z +_R ((U +_R U) +_R (U +_R U)) *_R sqnorm x :=
-  (rest_square_numbers Reals c U (sqnorm rest) (sqnorm y) (sqnorm (v + complex L \Scaling x)) (Cross E x z) (sqnorm x) (square_of_two_below y (v + complex L \Scaling x)) (snd (fst d)) (bounded_rest_square M0 c1 big d e)) ;
+  (rest_square_numbers Reals c U (sqnorm rest) (sqnorm y) (sqnorm (v + complex L \Scaling x)) (Cross E x z) (sqnorm x) (square_of_sum_le y (v + complex L \Scaling x)) (snd (fst d)) (bounded_rest_square M0 c1 big d e)) ;
 let k := ((c +_R c) +_R (c +_R c)) ;
 let Cst := (driftConstant Reals k (U +_R U)) ;
-Schema drift_numbers_nonneg : Both (0_R <=_R k) (0_R <=_R U +_R U) := (both (four_copies_nonneg (fle_trans (fst (fzero_lt_one Reals)) c1)) (squares_twice_nonneg Reals M L)) ;
+Schema drift_numbers_nonneg : Both (0_R <=_R k) (0_R <=_R U +_R U) := (both (ffourfold_nonneg (fle_trans (fst (fzero_lt_one Reals)) c1)) (squares_twice_nonneg Reals M L)) ;
 Schema drift_whole_square (b0 : 0_R <=_R Cross E x z) : sqnorm w <=_R Cst *_R sqnorm z +_R Cst *_R (Cross E x z +_R sqnorm x) :=
   ((fn (q : Both (0_R <=_R k) (0_R <=_R U +_R U)) => whole_square_numbers Reals k (U +_R U) (fst q) (snd q) (sqnorm w) (sqnorm z) (sqnorm rest) (Cross E x z) (sqnorm x) Cst (square_nonneg z) b0 (square_nonneg x)
       (drift_constant_two (fst q) (snd q)) (drift_constant_drift (fst q) (snd q)) (drift_constant_bounded (fst q) (snd q))
-      (transport (u. sqnorm u <=_R (sqnorm z +_R sqnorm z) +_R (sqnorm rest +_R sqnorm rest)) (eq_sym e) square_of_two_below) (drift_rest_square M0 c1 big d e))
+      (transport (u. sqnorm u <=_R (sqnorm z +_R sqnorm z) +_R (sqnorm rest +_R sqnorm rest)) (eq_sym e) square_of_sum_le) (drift_rest_square M0 c1 big d e))
     (drift_numbers_nonneg M0 c1 big d e)) ;
 Schema drift_main_square : sqnorm z <=_R Cross E w z +_R Cst *_R sqnorm x :=
   ((fn (q : Both (0_R <=_R k) (0_R <=_R U +_R U)) => main_square_numbers Reals k (U +_R U) (fst q) (snd q) (Cross E w z) (sqnorm z) (sqnorm rest) (Cross E rest z) (Cross E x z) (sqnorm x) Cst (square_nonneg x) (drift_constant_main (fst q) (snd q))
-      (eq_trans (eq_map (u. Cross E u z) e) (eq_trans (cross_left_sum z rest z) (eq_map (r. r +_R Cross E rest z) (cross_self z))))
-      (fle_trans (cross_plus_squares (rest + rest) z) (fle_of_eq (eq_trans (eq_map2 (r. s. r +_R (s +_R sqnorm z)) (cross_left_sum rest rest z) (square_of_twice E rest)) (eq_map (r. (Cross E rest z +_R Cross E rest z) +_R r) (sum_turned Reals ((sqnorm rest +_R sqnorm rest) +_R (sqnorm rest +_R sqnorm rest)) (sqnorm z))))))
+      (eq_trans (eq_map (u. Cross E u z) e) (eq_trans (cross_left_add z rest z) (eq_map (r. r +_R Cross E rest z) (cross_self z))))
+      (fle_trans (cross_plus_squares (rest + rest) z) (fle_of_eq (eq_trans (eq_map2 (r. s. r +_R (s +_R sqnorm z)) (cross_left_add rest rest z) (square_double E rest)) (eq_map (r. (Cross E rest z +_R Cross E rest z) +_R r) (rgcomm Reals ((sqnorm rest +_R sqnorm rest) +_R (sqnorm rest +_R sqnorm rest)) (sqnorm z))))))
       (fle_trans (fle_of_eq Reals ((k +_R k) *_R Cross E x z) (Cross E (complex (k +_R k) \Scaling x) z) (eq_sym (cross_left_scale (k +_R k) x z))) (fle_trans (cross_below_squares (complex (k +_R k) \Scaling x) z) (fle_of_eq (eq_map (r. r +_R sqnorm z) (square_real_multiple (k +_R k) x)))))
       (drift_rest_square M0 c1 big d e))
     (drift_numbers_nonneg M0 c1 big d e)) ;
@@ -160,7 +154,7 @@ Schema drift_sum_in_sector (i : Complex) (u : IsImaginaryNumber E i) : IsWithinS
         drift_in_sector M0 c1 big (snd (fst d)) (snd d) u (turned_form_nothing lA sA u (fst (fst d)))) b) a) (sum x w (fst f)))) t) ;
 Schema drift_constant_nonneg_here : 0_R <=_R Cst :=
   (fle_trans (fadd_nonneg (fst (fzero_lt_one Reals)) (fst (fzero_lt_one Reals))) (drift_constant_two
-    (four_copies_nonneg (fle_trans (fst (fzero_lt_one Reals)) c1)) (squares_twice_nonneg Reals M L))) ;
+    (ffourfold_nonneg (fle_trans (fst (fzero_lt_one Reals)) c1)) (squares_twice_nonneg Reals M L))) ;
 # See the head of the file.
 Schema drift_sum_extension (hs : HilbertSpace E) (n : Map (vectors E) R) (nq : NormOf E n) (lH : IsGraphSubspace E H)
   (S : (Pi (t : Real) -> Operator E)) (gS : IsGeneratedBy Reals (normedFrom E n nq) (x. y. H x y) S) (i : Complex) (u : IsImaginaryNumber E i) : (Exists (F : (Pi (s t : Real) -> Operator E)) * IsSectorExtension E n nq i (fn (s : Real) => 1_R) S F) :=

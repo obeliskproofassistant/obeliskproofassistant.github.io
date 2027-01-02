@@ -12,13 +12,15 @@
 #
 # [WHY] The last theorem has no spectral family among its premises. The family, and the integrals that belong to it, exist by unbounded_spectral_theorem and
 # vector_integrals_exist.
-# Premises: excluded middle, a Hilbert space with a number i such that conj(i) = -i and |i| = 1, unique choice for four types and countable choice for sequences of
+# Used: excluded middle, a Hilbert space with a number i such that conj(i) = -i and |i| = 1, unique choice for four types and countable choice for sequences of
 # functions. The notes assume that the space is separable; this is not needed.
 use "calculus_unique.obt";
 use "imaginary_number.obt";
 use "complex_borel.obt";
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (Q : prop) (R' : (Pi (y : (el (vectors E))) -> prop)) ;
+Section (E : InnerProductSpace) (Q : prop) (R' : (Pi (y : (el (vectors E))) -> prop)) ;
 open inner_signs E ;
 let Fits y := (Both (Forall (h : Q) -> R' y) (Forall (h : Not Q) -> y = 0)) ;
 # the vector y with R'(y) if Q holds, and 0 if not
@@ -31,15 +33,14 @@ Schema value_or_nothing (a : (Forall (h : Q) -> (Exists (y : Vec) * R' y))) (b :
     (n. exists_intro 0
       (both (both (fn (h : Q) => false_elim (n h)) (fn (n : Not Q) => refl))
         (fn (z : Vec) (k : Fits z) => (snd k) n)))
-    (em Q)) ;
+    (excluded_middle Q)) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E))
-  (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (A : Relation E) (sa : SelfAdjointGraph E A) (o : DenseDomain E A)
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E))
+  (A : Relation E) (sa : SelfAdjointGraph E A) (o : DenseDomain E A)
   (f : IsSpectralFamilyOf E A P) (v : FadesAway E P) (nc : NestedComplete E)
-  (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E)))
   (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E)))))
-    (mi : (Forall (x : (el (vectors E))) -> IsVectorIntegral em E sup P (fst (fst f)) uc v nc x (M x)))
+    (mi : (Forall (x : (el (vectors E))) -> IsVectorIntegral E sup P (fst (fst f)) v nc x (M x)))
   (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) ;
 open inner_signs E ;
 let Op := (Operator E) ;
@@ -48,58 +49,58 @@ let p := (fst (fst f)) ;
 let Ready g := (Exists (m : Real) * IsBoundedBorel E g m) ;
 let Input := (Sigma (g : RealFun) * Vec) ;
 Schema borel_is_measurable (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) : IsBoundedMeasurable E g m :=
-  (both (borel_measurable_for_all em sup cc un ur (fst hg)) (snd hg)) ;
+  (both (borel_measurable_for_all sup (fst hg)) (snd hg)) ;
 # y = g(A) x for a bounded Borel function g, and y = 0 for the other functions
-let Fits g x y := (Both (Forall (h : Ready g) -> Both (Ready g) (IsBorelValue em E sup P p uc v nc cc un ur M mi g x y))
+let Fits g x y := (Both (Forall (h : Ready g) -> Both (Ready g) (IsBorelValue E sup P p v nc M mi g x y))
   (Forall (h : Not (Ready g)) -> y = 0)) ;
-Schema value_if_ready (g : RealFun) (x : Vec) (h : Ready g) : (Exists (y : Vec) * Both (Ready g) (IsBorelValue em E sup P p uc v nc cc un ur M mi g x y)) :=
+Schema value_if_ready (g : RealFun) (x : Vec) (h : Ready g) : (Exists (y : Vec) * Both (Ready g) (IsBorelValue E sup P p v nc M mi g x y)) :=
   proof
     obtain (m : Real) where hg by h
-    obtain (y : Vec) where hy by borel_value_exists cc un ur mi (borel_is_measurable sa o cc un ur mi u hg) x
-    show (Exists (y : Vec) * Both (Ready g) (IsBorelValue em E sup P p uc v nc cc un ur M mi g x y)) by exists_intro y (both h hy)
+    obtain (y : Vec) where hy by borel_value_exists mi (borel_is_measurable sa o mi u hg) x
+    show (Exists (y : Vec) * Both (Ready g) (IsBorelValue E sup P p v nc M mi g x y)) by exists_intro y (both h hy)
   qed ;
-Schema one_value_if_ready (g : RealFun) (x y z : Vec) (k : Both (Ready g) (IsBorelValue em E sup P p uc v nc cc un ur M mi g x y))
-  (l : Both (Ready g) (IsBorelValue em E sup P p uc v nc cc un ur M mi g x z)) : z = y :=
+Schema one_value_if_ready (g : RealFun) (x y z : Vec) (k : Both (Ready g) (IsBorelValue E sup P p v nc M mi g x y))
+  (l : Both (Ready g) (IsBorelValue E sup P p v nc M mi g x z)) : z = y :=
   proof
     obtain (m : Real) where hg by fst k
-    show z = y by borel_value_unique (borel_is_measurable sa o cc un ur mi u hg) (snd l) (snd k)
+    show z = y by borel_value_unique (borel_is_measurable sa o mi u hg) (snd l) (snd k)
   qed ;
 Schema fitting_value_exists (g : RealFun) (x : Vec) : (Exists (y : Vec) * Both (Fits g x y) (Forall (z : Vec) (k : Fits g x z) -> z = y)) :=
-  (value_or_nothing em E (Ready g) (fn (y : Vec) => Both (Ready g) (IsBorelValue em E sup P p uc v nc cc un ur M mi g x y))
+  (value_or_nothing E (Ready g) (fn (y : Vec) => Both (Ready g) (IsBorelValue E sup P p v nc M mi g x y))
     (fn (h : Ready g) => value_if_ready sa o u h)
-    (fn (y z : Vec) (k : Both (Ready g) (IsBorelValue em E sup P p uc v nc cc un ur M mi g x y))
-      (l : Both (Ready g) (IsBorelValue em E sup P p uc v nc cc un ur M mi g x z)) => one_value_if_ready sa o u k l)) ;
-Schema borel_assignment_exists (ug : UniqueChoice (Sigma (g : RealFun) * Vec) Vec) :
+    (fn (y z : Vec) (k : Both (Ready g) (IsBorelValue E sup P p v nc M mi g x y))
+      (l : Both (Ready g) (IsBorelValue E sup P p v nc M mi g x z)) => one_value_if_ready sa o u k l)) ;
+Schema borel_assignment_exists :
   (Exists (Phi : (Pi (g : RealFun) -> Op)) * (Forall (g : RealFun) (m : Real)
-  (hg : IsBoundedBorel E g m) -> IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi g (Phi g))) :=
+  (hg : IsBoundedBorel E g m) -> IsBorelFunctionOf E sup P p v nc M mi g (Phi g))) :=
   proof
     obtain (F : (Pi (q : Input) -> Vec)) where hF by (ug (fn (q : Input) => (fn (y : Vec) => Fits (fst q) (snd q) y)))
       (fn (q : Input) => fitting_value_exists sa o u)
     show (Exists (Phi : (Pi (g : RealFun) -> Op)) * (Forall (g : RealFun) (m : Real)
-      (hg : IsBoundedBorel E g m) -> IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi g (Phi g))) by
+      (hg : IsBoundedBorel E g m) -> IsBorelFunctionOf E sup P p v nc M mi g (Phi g))) by
       exists_intro (fn (g : RealFun) => (fn (x : Vec) => F (pair g x)))
         (fn (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) => (fn (x : Vec) => snd ((fst (hF (pair g x))) (exists_intro m hg))))
-  qed ;
+  qed where ug := (unique_choice (Sigma (g : RealFun) * Vec) Vec) ;
 Section (Phi : (Pi (g : RealFun) -> Op)) (k : (Forall (g : RealFun) (m : Real)
-  (hg : IsBoundedBorel E g m) -> IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi g (Phi g))) ;
+  (hg : IsBoundedBorel E g m) -> IsBorelFunctionOf E sup P p v nc M mi g (Phi g))) ;
 Schema assignment_sum (g h : RealFun) (m n : Real) (hg : IsBoundedBorel E g m) (hh : IsBoundedBorel E h n) (x : Vec) : (Phi (fn (r : Real) => g r +_R h r)) x =
   (Phi g) x + (Phi h) x :=
-  (borel_operator_unique (borel_is_measurable sa o cc un ur mi u (bounded_borel_sum hg hh))
+  (borel_operator_unique (borel_is_measurable sa o mi u (bounded_borel_sum hg hh))
     (k (fn (r : Real) => g r +_R h r) (m +_R n) (bounded_borel_sum hg hh))
-      (borel_operator_sum (borel_is_measurable sa o cc un ur mi u hg) (borel_is_measurable sa o cc un ur mi u hh) (k g m hg) (k h n hh)) x) ;
+      (borel_operator_sum (borel_is_measurable sa o mi u hg) (borel_is_measurable sa o mi u hh) (k g m hg) (k h n hh)) x) ;
 Schema assignment_product (g h : RealFun) (m n : Real) (hg : IsBoundedBorel E g m) (hh : IsBoundedBorel E h n) (x : Vec) :
   (Phi (fn (r : Real) => g r *_R h r)) x = (Phi g) ((Phi h) x) :=
-  (borel_operator_unique em E sup P p uc v nc cc un ur M mi (fn (r : Real) => g r *_R h r) (m *_R n)
-    (borel_is_measurable sa o cc un ur mi u (bounded_borel_product hg hh)) (Phi (fn (r : Real) => g r *_R h r)) (fn (x : Vec) => (Phi g) ((Phi h) x))
+  (borel_operator_unique E sup P p v nc M mi (fn (r : Real) => g r *_R h r) (m *_R n)
+    (borel_is_measurable sa o mi u (bounded_borel_product hg hh)) (Phi (fn (r : Real) => g r *_R h r)) (fn (x : Vec) => (Phi g) ((Phi h) x))
     (k (fn (r : Real) => g r *_R h r) (m *_R n) (bounded_borel_product hg hh))
-      (borel_operator_product (borel_is_measurable sa o cc un ur mi u hg) (k g m hg) (borel_is_measurable sa o cc un ur mi u hh) (k h n hh)) x) ;
+      (borel_operator_product (borel_is_measurable sa o mi u hg) (k g m hg) (borel_is_measurable sa o mi u hh) (k h n hh)) x) ;
 Schema assignment_constant (b : Real) (x : Vec) : (Phi (fn (r : Real) => b)) x = complex b \Scaling x :=
   proof
     let g := (fn (r : Real) => b)
     let kg := bounded_continuous_constant
     have hg : IsBoundedBorel E g (fabs Reals b) by continuous_bounded_borel kg (fn (r : Real) => fle_refl)
-    show (Phi g) x = complex b \Scaling x by borel_operator_unique (borel_is_measurable sa o cc un ur mi u hg) (k g (fabs Reals b) hg)
-      (continuous_borel_operator kg (constant_whole em sup p uc v b))
+    show (Phi g) x = complex b \Scaling x by borel_operator_unique (borel_is_measurable sa o mi u hg) (k g (fabs Reals b) hg)
+      (continuous_borel_operator kg (constant_whole sup p v b))
   qed ;
 Schema assignment_multiple (g : RealFun) (m b : Real) (hg : IsBoundedBorel E g m) (x : Vec) : (Phi (fn (r : Real) => b *_R g r)) x = complex b \Scaling
   (Phi g) x :=
@@ -115,14 +116,14 @@ Schema assignment_respects : RespectsOperations E Phi :=
       (fn (g h : RealFun) (m n : Real) (hg : IsBoundedBorel E g m) (hh : IsBoundedBorel E h n) (x : Vec) => assignment_product sa o u k hg hh)
       (both
         (fn (x : Vec) => eq_trans (assignment_constant sa o u k) (scale_one x))
-        (fn (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) => borel_operator_symmetric (borel_is_measurable sa o cc un ur mi u hg) (k g m hg))))) ;
+        (fn (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) => borel_operator_symmetric (borel_is_measurable sa o mi u hg) (k g m hg))))) ;
 Schema assignment_bound : KeepsBounds E Phi := (fn (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) => borel_operator_bounded
-  (borel_is_measurable sa o cc un ur mi u hg) (k g m hg)) ;
+  (borel_is_measurable sa o mi u hg) (k g m hg)) ;
 Schema assignment_operator : TendsToOperator E A Phi :=
   (fn (h : (Pi (n : Nat) -> RealFun)) (m : (Pi (n : Nat) -> Real)) (hh : (Forall (n : Nat) -> IsBoundedBorel E (h n) (m n)))
     (b : (Forall (n : Nat) (r : Real) -> fabs Reals ((h n) r) <=_R fabs Reals r))
     (l : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (h n) r) r)) (x z : Vec) (a : A x z) (e : Real) (e0 : pos E e) =>
-    functions_tend_on_domain em E sup P uc A sa o f v nc cc un ur M mi h m (fn (n : Nat) => borel_is_measurable sa o cc un ur mi u (hh n)) b l
+    functions_tend_on_domain E sup P A sa o f v nc M mi h m (fn (n : Nat) => borel_is_measurable sa o mi u (hh n)) b l
       (fn (n : Nat) => Phi (h n)) (fn (n : Nat) => k (h n) (m n) (hh n)) i u x z a e e0) ;
 Schema assignment_limits : KeepsPointLimits E Phi :=
   (fn (F : (Pi (n : Nat) -> RealFun)) (g : RealFun) (m : Real) (h : (Forall (n : Nat) -> IsBoundedBorel E (F n) m))
@@ -130,30 +131,30 @@ Schema assignment_limits : KeepsPointLimits E Phi :=
     proof
       have hg : IsBoundedBorel E g m by both (limit_is_borel (fn (n : Nat) => fst (h n)) l)
         (fn (r : Real) => limit_within_bound (fn (n : Nat) => (snd (h n)) r) (l r))
-      show Eventually (n. dsq E ((Phi (F n)) x) ((Phi g) x) <=_R e) by borel_operators_converge em E sup P p uc v nc cc un ur M mi F g m
-        (fn (n : Nat) => borel_is_measurable sa o cc un ur mi u (h n)) l (fn (n : Nat) => Phi (F n)) (fn (n : Nat) => k (F n) m (h n)) (Phi g) (k g m hg) x e e0
+      show Eventually (n. dsq E ((Phi (F n)) x) ((Phi g) x) <=_R e) by borel_operators_converge E sup P p v nc M mi F g m
+        (fn (n : Nat) => borel_is_measurable sa o mi u (h n)) l (fn (n : Nat) => Phi (F n)) (fn (n : Nat) => k (F n) m (h n)) (Phi g) (k g m hg) x e e0
     qed) ;
 Schema assignment_is_calculus : IsCalculusOf E A Phi :=
   (both
     (both (assignment_respects sa o u k) (assignment_bound sa o u k)) (both (assignment_operator sa o u k) (assignment_limits sa o u k))) ;
 End ;
 # See the head of the file.
-Schema borel_calculus_exists (ug : UniqueChoice (Sigma (g : RealFun) * Vec) Vec) : (Exists (Phi : (Pi (g : RealFun) -> Op)) * IsCalculusOf E A Phi) :=
+Schema borel_calculus_exists : (Exists (Phi : (Pi (g : RealFun) -> Op)) * IsCalculusOf E A Phi) :=
   proof
-    obtain (Phi : (Pi (g : RealFun) -> Op)) where k by borel_assignment_exists sa o cc un ur mi u ug
+    obtain (Phi : (Pi (g : RealFun) -> Op)) where k by borel_assignment_exists sa o mi u
     show (Exists (Phi : (Pi (g : RealFun) -> Op)) * IsCalculusOf E A Phi) by exists_intro Phi (assignment_is_calculus sa o u k)
   qed ;
 # exactly one map, for a given spectral family and given integrals
-Schema one_calculus (ug : UniqueChoice (Sigma (g : RealFun) * Vec) Vec) :
+Schema one_calculus :
   (Exists (Phi : (Pi (g : RealFun) -> Op)) * Both (IsCalculusOf E A Phi)
   (Forall (Psi : (Pi (g : RealFun) -> Op)) (c : IsCalculusOf E A Psi) (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) -> (Psi g) x = (Phi g) x))
   :=
   proof
-    obtain (Phi : (Pi (g : RealFun) -> Op)) where k by borel_calculus_exists sa o cc un ur mi u ug
+    obtain (Phi : (Pi (g : RealFun) -> Op)) where k by borel_calculus_exists sa o mi u
     let Only := (Forall (Psi : (Pi (g : RealFun) -> Op)) (c : IsCalculusOf E A Psi) (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) ->
       (Psi g) x = (Phi g) x)
     have q : Only by (fn (Psi : (Pi (g : RealFun) -> Op)) (c : IsCalculusOf E A Psi) (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m)
-      (x : Vec) => calculus_unique sa o cc un ur mi c k hg)
+      (x : Vec) => calculus_unique sa o mi c k hg)
     show (Exists (Phi : (Pi (g : RealFun) -> Op)) * Both (IsCalculusOf E A Phi)
       (Forall (Psi : (Pi (g : RealFun) -> Op)) (c : IsCalculusOf E A Psi) (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) -> (Psi g) x =
       (Phi g) x)) by
@@ -161,32 +162,29 @@ Schema one_calculus (ug : UniqueChoice (Sigma (g : RealFun) * Vec) Vec) :
   qed ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i)
-  (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (un : UniqueChoice Nat (el (Rx E)))
-    (ur : UniqueChoice (el (Rx E)) (el (Rx E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) ;
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
 # See the head of the file.
-Schema functional_calculus_of_selfadjoint (uf : UniqueChoice (Sigma (x : Vec) * RealFun) Real) (ug : UniqueChoice (Sigma (g : RealFun) * Vec) Vec)
-  (A : Relation E) (sa : SelfAdjointGraph E A) (o : DenseDomain E A)
+Schema functional_calculus_of_selfadjoint (A : Relation E) (sa : SelfAdjointGraph E A) (o : DenseDomain E A)
     : (Exists (Phi : (Pi (g : RealFun) -> Op)) * Both (IsCalculusOf E A Phi)
       (Forall (Psi : (Pi (g : RealFun) -> Op)) (c : IsCalculusOf E A Psi) (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) -> (Psi g) x =
       (Phi g) x)) :=
   proof
-    obtain (P : (Pi (r : Real) -> Op)) where hP by unbounded_spectral_theorem em uc hs sa o (imaginary_square_not_zero u)
+    obtain (P : (Pi (r : Real) -> Op)) where hP by unbounded_spectral_theorem hs sa o (imaginary_square_not_zero u)
     let f := (fst (fst hP))
     let v := (fst (snd hP))
-    obtain (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) where mi by vector_integrals_exist em (fst hs) (fst (fst f)) uc v (snd hs) uf
+    obtain (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) where mi by vector_integrals_exist (fst hs) (fst (fst f)) v (snd hs)
     show (Exists (Phi : (Pi (g : RealFun) -> Op)) * Both (IsCalculusOf E A Phi)
       (Forall (Psi : (Pi (g : RealFun) -> Op)) (c : IsCalculusOf E A Psi) (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) -> (Psi g) x =
       (Phi g) x)) by
-      one_calculus sa o cc un ur mi u ug
+      one_calculus sa o mi u
   qed ;
 # two functional calculi of a symmetric operator agree
-Schema two_calculi_agree (uf : UniqueChoice (Sigma (x : Vec) * RealFun) Real) (ug : UniqueChoice (Sigma (g : RealFun) * Vec) Vec) (X : Op)
+Schema two_calculi_agree (X : Op)
   (sx : SymmetricOperator E X) (P P' : (Pi (g : RealFun) -> Op)) (p : IsCalculusOf E (GraphOf E X) P) (p' : IsCalculusOf E (GraphOf E X) P')
     (q : RealFun) (m : Real) (hq : IsBoundedBorel E q m) (x : Vec) : (P q) x = (P' q) x :=
   (exists_elim (F. a. eq_trans ((snd a) P p q m hq x) (eq_sym ((snd a) P' p' q m hq x)))
-    (functional_calculus_of_selfadjoint em hs u uc un ur cc uf ug (operator_selfadjoint sx) operator_dense)) ;
+    (functional_calculus_of_selfadjoint hs u (operator_selfadjoint sx) operator_dense)) ;
 End ;

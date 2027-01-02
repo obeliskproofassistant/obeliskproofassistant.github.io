@@ -17,6 +17,8 @@
 # which needs a complete space and dependent choice.
 use "resolvent_set.obt";
 use "open_mapping.obt";
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (Z : ComplexField) (E : (NormedSpace (cf_reals Z))) (m : ScalingOn Z E) (T : Fun (cf_reals Z) E E) (s : (rel (cf_ring Z))) ;
 open normed_signs (cf_reals Z) ;
@@ -67,22 +69,23 @@ Schema resolvent_all_values (J : Fun (cf_reals Z) E E) (C : Scalar) (i : IsResol
 Schema part_in_spectrum (h : Or Point (Or Cont Resid)) : InSpectrum Z E m T s :=
   (fn (r : InResolventSet Z E m T s) => exists_elim (J. r'. exists_elim (C. i. or_elim Point (Or Cont Resid) False (a. (resolvent_not_point Z E m T s l k J C i) a)
     (a. or_elim Cont Resid False (b. (snd (snd b)) (resolvent_all_values Z E m T s l k J C i)) (b. (snd b) (all_values_dense Z E m T s (resolvent_all_values Z E m T s l k J C i))) a) h) r') r) ;
-Schema shifted_injective (n : Not Point) (em : ExcludedMiddle) (x y : Vec E) (h : D x =_E D y) : x =_E y :=
-  (group_sub_zero (vecs E) x y (by_contradiction em (x -_E y =_E 0_E) (d. n (exists_intro (x. Both (Not (x =_E 0_E)) (T x =_E (m s) x)) (x -_E y) (both (Not (x -_E y =_E 0_E)) (T (x -_E y) =_E (m s) (x -_E y)) d
+Schema shifted_injective (n : Not Point) (x y : Vec E) (h : D x =_E D y) : x =_E y :=
+  (group_sub_zero (vecs E) x y (by_contradiction excluded_middle (x -_E y =_E 0_E) (d. n (exists_intro (x. Both (Not (x =_E 0_E)) (T x =_E (m s) x)) (x -_E y) (both (Not (x -_E y =_E 0_E)) (T (x -_E y) =_E (m s) (x -_E y)) d
     (eigenvector_of_shifted Z E m T s (x -_E y) (eq_trans (Vec E) (D (x -_E y)) (D x -_E D y) 0_E (linear_sub (cf_reals Z) E E D lin x y) (eq_trans (Vec E) (D x -_E D y) (D y -_E D y) 0_E (eq_map (Vec E) (Vec E) (z. z -_E D y) (D x) (D y) h) (group_neg_right (vecs E) (D y)))))))))) ;
 Schema shifted_bounded (b : Bounded (cf_reals Z) E E T) (a : Scalar) (i : IsModulus Z s a) : Bounded (cf_reals Z) E E D :=
   (exists_elim (C. hC. bounded (cf_reals Z) E E D (a + C) (fn (x : Vec E) => fle_eq (cf_reals Z) (|D x|_E) (|D x|_E) (a * |x|_E + C * |x|_E) ((a + C) * |x|_E) (refl (|D x|_E)) (calc a * |x|_E + C * |x|_E = (a + C) * |x|_E by algebra)
     (fle_trans (cf_reals Z) (|D x|_E) (|(m s) x|_E + |T x|_E) (a * |x|_E + C * |x|_E) (norm_sub_le (cf_reals Z) E ((m s) x) (T x)) (fle_add_both (cf_reals Z) (|(m s) x|_E) (a * |x|_E) (|T x|_E) (C * |x|_E)
       (fle_eq (cf_reals Z) (a * |x|_E) (|(m s) x|_E) (a * |x|_E) (a * |x|_E) (eq_sym Scalar (|(m s) x|_E) (a * |x|_E) (complex_scaled_norm Z E m l s a i x)) (refl (a * |x|_E)) (fle_refl (cf_reals Z) (a * |x|_E))) ((snd hC) x))))) b) ;
-Section (em : ExcludedMiddle) (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E) (dc : DependentChoice (NumberedOf (PointPair (cf_reals Z) E E))) (uc : UniqueChoice (Vec E) (Vec E))
+Section (complete : SupremumLaw (cf_reals Z)) (B : IsBanach (cf_reals Z) E) 
   (b : Bounded (cf_reals Z) E E T) (a : Scalar) (i : IsModulus Z s a) ;
+let uc := (unique_choice (Vec E) (Vec E)) ;
 Schema bijective_in_resolvent (n : Not Point) (v : All) : InResolventSet Z E m T s :=
   proof
     let P := (fn (y x : Vec E) => D x =_E y)
     obtain (J : Fun (cf_reals Z) E E) where j by (uc P) (fn (y : Vec E) => exists_elim (x. h. exists_intro (x. Both (P y x) (Forall (z : Vec E) (k : P y z) -> z =_E x)) x
-      (both (P y x) (Forall (z : Vec E) (k : P y z) -> z =_E x) h (fn (z : Vec E) (q : P y z) => shifted_injective Z E m T s l k n em z x (eq_trans (Vec E) (D z) y (D x) q (eq_sym (Vec E) (D x) y h))))) (v y))
-    have inv' : InverseMaps (cf_reals Z) E E D J by both (Forall (w : Vec E) -> D (J w) =_E w) (Forall (x : Vec E) -> J (D x) =_E x) j (fn (x : Vec E) => shifted_injective Z E m T s l k n em (J (D x)) x (j (D x)))
-    obtain (C : Scalar) where hC by bounded_inverse em (cf_reals Z) complete E B E B dc D lin (shifted_bounded Z E m T s l k b a i) J inv'
+      (both (P y x) (Forall (z : Vec E) (k : P y z) -> z =_E x) h (fn (z : Vec E) (q : P y z) => shifted_injective Z E m T s l k n z x (eq_trans (Vec E) (D z) y (D x) q (eq_sym (Vec E) (D x) y h))))) (v y))
+    have inv' : InverseMaps (cf_reals Z) E E D J by both (Forall (w : Vec E) -> D (J w) =_E w) (Forall (x : Vec E) -> J (D x) =_E x) j (fn (x : Vec E) => shifted_injective Z E m T s l k n (J (D x)) x (j (D x)))
+    obtain (C : Scalar) where hC by bounded_inverse (cf_reals Z) complete E B E B D lin (shifted_bounded Z E m T s l k b a i) J inv'
     show InResolventSet Z E m T s by in_resolvent_set Z E m T s C (exists_intro (J. IsResolventAt Z E m T s J C) J (both (InverseMaps (cf_reals Z) E E D J) (Both (0 <= C) (BoundedBy (cf_reals Z) E E J C)) inv' (both (0 <= C) (BoundedBy (cf_reals Z) E E J C) (fst (fst hC)) (snd hC))))
   qed ;
 # See the head of the file.
@@ -90,8 +93,8 @@ Schema spectrum_divided : Both (Forall (h : InSpectrum Z E m T s) -> Or Point (O
   (both (Forall (h : InSpectrum Z E m T s) -> Or Point (Or Cont Resid)) (Forall (h : Or Point (Or Cont Resid)) -> InSpectrum Z E m T s)
     (fn (h : InSpectrum Z E m T s) => or_elim Point (Not Point) (Or Point (Or Cont Resid)) (p. or_left Point (Or Cont Resid) p)
       (n. or_right Point (Or Cont Resid) (or_elim Dense (Not Dense) (Or Cont Resid)
-        (d. or_left Cont Resid (both (Not Point) (Both Dense (Not All)) n (both Dense (Not All) d (fn (v : All) => h (bijective_in_resolvent Z E m T s l k em complete B dc uc b a i n v)))))
-        (d. or_right Cont Resid (both (Not Point) (Not Dense) n d)) (em Dense))) (em Point))
+        (d. or_left Cont Resid (both (Not Point) (Both Dense (Not All)) n (both Dense (Not All) d (fn (v : All) => h (bijective_in_resolvent Z E m T s l k complete B b a i n v)))))
+        (d. or_right Cont Resid (both (Not Point) (Not Dense) n d)) (excluded_middle Dense))) (excluded_middle Point))
     (fn (h : Or Point (Or Cont Resid)) => part_in_spectrum Z E m T s l k h)) ;
 End ;
 End ;

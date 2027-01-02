@@ -11,6 +11,7 @@
 # Idea: the integral of (f - m)^2 is S - 2 m J + m^2 (b - a) for each number m. It is not negative; take m = J / (b - a).
 # Premises: excluded middle and the supremum law.
 use "integral.obt";
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -18,11 +19,6 @@ open normed_signs K ;
 # ---- products of tame functions ----
 Schema product_change (x y p q : Scalar) : (x - y) * p + y * (p - q) = x * p - y * q :=
   calc (x - y) * p + y * (p - q) = x * p - y * q by algebra ;
-Schema abs_product_below (x y p q : Scalar) (h : |x| <= p) (l : |y| <= q) : |x * y| <= p * q :=
-  (fle_eq K (|x| * |y|) (|x * y|) (p * q) (p * q)
-    (eq_sym Scalar (|x * y|) (|x| * |y|) (fabs_mul K x y))
-    (refl (p * q))
-    (fmul_le_both K (|x|) p (|y|) q (fabs_nonneg K x) h (fabs_nonneg K y) l)) ;
 Schema product_change_sum (N d M M' N' : Scalar) : N * d * M' + M * (N' * d) = (N * M' + M * N') * d :=
   calc N * d * M' + M * (N' * d) = (N * M' + M * N') * d by algebra ;
 Schema product_speed (f h : Path K (fieldNormed K)) (a b M N M' N' : Scalar)
@@ -42,9 +38,9 @@ Schema product_speed (f h : Path K (fieldNormed K)) (a b M N M' N' : Scalar)
         (product_change K (f t) (f s) (h t) (h s)))
       (product_change_sum K N (t - s) M M' N')
       (abs_sum K ((f t - f s) * h t) (f s * (h t - h s)) (N * (t - s) * M') (M * (N' * (t - s)))
-        (abs_product_below K (f t - f s) (h t) (N * (t - s)) M' (((((n s) t) i) j) k)
+        (fabs_mul_le K (f t - f s) (h t) (N * (t - s)) M' (((((n s) t) i) j) k)
           (((m' t) (fle_trans K a s t i j)) k))
-        (abs_product_below K (f s) (h t - h s) M (N' * (t - s)) (((m s) i) (fle_trans K s t b j k))
+        (fabs_mul_le K (f s) (h t - h s) M (N' * (t - s)) (((m s) i) (fle_trans K s t b j k))
           (((((n' s) t) i) j) k))))) ;
 Schema tame_product (f h : Path K (fieldNormed K)) (a b : Scalar) (p : IsTameFunction K f a b)
     (q : IsTameFunction K h a b) : IsTameFunction K (fn (u : Scalar) => f u * h u) a b :=
@@ -77,7 +73,7 @@ Schema tame_product (f h : Path K (fieldNormed K)) (a b : Scalar) (p : IsTameFun
                             (fmul_nonneg K N M' (snd (fst x)) (fst (fst y)))
                             (fmul_nonneg K M N' (fst (fst x)) (snd (fst y)))))
  and (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-                            (abs_product_below K (f u) (h u) M M' ((((fst (snd x)) u) i) j)
+                            (fabs_mul_le K (f u) (h u) M M' ((((fst (snd x)) u) i) j)
                               ((((fst (snd y)) u) i) j)))
  and (product_speed K f h a b M N M' N' (fst (snd x)) (fst (snd y)) (snd (snd x))
                             (snd (snd y))) qed))))
@@ -273,13 +269,6 @@ End ;
 Section (K : OrderedField) ;
 open normed_signs K ;
 
-Schema end_length (b c : Scalar) : b - (b - c) = c :=
-  calc b - (b - c) = c by algebra ;
-Schema end_low (a b c : Scalar) (h : c <= b - a) : a <= b - c :=
-  (fle_of_sub K a (b - c)
-    (fle_eq K 0 0 (b - a - c) (b - c + (-a)) (refl 0)
-      (calc b + (-a) + (-c) = b + (-c) + (-a) by algebra)
-      (fsub_nonneg K c (b - a) h))) ;
 Schema below_with_change (x y z : Scalar) (y0 : y <= 0) (h : |x - y| <= z) : x <= z :=
   (fle_trans K x (x - y) z
     (fle_eq K (y + (x - y)) x (0 + (x - y)) (x - y)
@@ -302,10 +291,10 @@ Schema zero_at_end (complete : SupremumLaw K) (f : Path K (fieldNormed K)) (a b 
       (exists_elim
         (c. y. (below_small_step K (f b) N N0 c e' (fst (snd y))
             (below_with_change K (f b) (f (b - c)) (N * c)
-              (zero_before_end em K complete f a b n F p e (b - c) (end_low K a b c (snd (snd y)))
+              (zero_before_end em K complete f a b n F p e (b - c) (fle_sub_of_le_sub K a b c (snd (snd y)))
                 (fbelow K b c (fst y)))
-              (transport Scalar (z. |f b - f (b - c)| <= N * z) (b - (b - c)) c (end_length K b c)
-                (((((sp (b - c)) b) (end_low K a b c (snd (snd y)))) (fst (fbelow K b c (fst y))))
+              (transport Scalar (z. |f b - f (b - c)| <= N * z) (b - (b - c)) c (ring_sub_sub_self K b c)
+                (((((sp (b - c)) b) (fle_sub_of_le_sub K a b c (snd (snd y)))) (fst (fbelow K b c (fst y))))
                   (fle_refl K b))))))
         (smaller_above K e' (b - a) 0 e0 (fsub_pos K a b ab))))) ;
 Schema zero_everywhere (complete : SupremumLaw K) (f : Path K (fieldNormed K)) (a b : Scalar) (ab : a < b)

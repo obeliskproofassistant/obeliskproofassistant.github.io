@@ -14,21 +14,22 @@
 # and no integral of an unbounded function has to be named.
 use "unbounded_borel.obt";
 use "half_line_projections.obt";
+use "vector_steps.obt" ;
 
 # ---- where g is bounded ----
-Section (em : ExcludedMiddle) (K : OrderedField) ;
+Section (K : OrderedField) ;
 open normed_signs K ;
 # f is 1 where g^2 <= N, and 0 elsewhere
 let Cut g N f := (Or (Both (f = 1) (g * g <= N)) (Both (f = 0) (N < g * g))) ;
 Schema cut_square_unit (g N f : Scalar) (c : Cut g N f) : |f| <= 1 :=
-  (or_elim (Both (f = 1) (g * g <= N)) (Both (f = 0) (N < g * g)) (|f| <= 1) (o. size_of_one_or_nothing em K (fn (n : Nat) => 0) f (or_right (f = 0) (f = 1) (fst o))) (o. size_of_one_or_nothing em K (fn (n : Nat) => 0) f (or_left (f = 0) (f = 1) (fst o))) c) ;
+  (or_elim (Both (f = 1) (g * g <= N)) (Both (f = 0) (N < g * g)) (|f| <= 1) (o. size_of_one_or_nothing K (fn (n : Nat) => 0) f (or_right (f = 0) (f = 1) (fst o))) (o. size_of_one_or_nothing K (fn (n : Nat) => 0) f (or_left (f = 0) (f = 1) (fst o))) c) ;
 Schema cut_product_below (g N f : Scalar) (c : Cut g N f) : |g * f| <= |g| :=
   (or_elim (Both (f = 1) (g * g <= N)) (Both (f = 0) (N < g * g)) (|g * f| <= |g|)
     (o. fle_eq K (|g|) (|g * f|) (|g|) (|g|) (eq_map Scalar Scalar (t. |t|) g (g * f) (eq_trans Scalar g (g * 1) (g * f) (calc g = g * 1 by algebra) (eq_map Scalar Scalar (t. g * t) 1 f (eq_sym Scalar f 1 (fst o))))) (refl (|g|)) (fle_refl K (|g|)))
     (o. fle_eq K 0 (|g * f|) (|g|) (|g|) (eq_sym Scalar (|g * f|) 0 (eq_trans Scalar (|g * f|) (|0|) 0 (eq_map Scalar Scalar (t. |t|) (g * f) 0 (eq_trans Scalar (g * f) (g * 0) 0 (eq_map Scalar Scalar (t. g * t) f 0 (fst o)) (calc g * 0 = 0 by algebra))) (fabs_of_nonneg K 0 (fle_refl K 0)))) (refl (|g|)) (fabs_nonneg K g)) c) ;
 Schema cut_product_size (g N f : Scalar) (N0 : 0 <= N) (c : Cut g N f) : |g * f| <= N + 1 :=
   (or_elim (Both (f = 1) (g * g <= N)) (Both (f = 0) (N < g * g)) (|g * f| <= N + 1)
-    (o. fle_trans K (|g * f|) (|g|) (N + 1) (cut_product_below em K g N f c) (fle_trans K (|g|) (g * g + 1) (N + 1) (size_below_base K g) (fle_add_both K (g * g) N 1 1 (snd o) (fle_refl K 1))))
+    (o. fle_trans K (|g * f|) (|g|) (N + 1) (cut_product_below K g N f c) (fle_trans K (|g|) (g * g + 1) (N + 1) (size_below_base K g) (fle_add_both K (g * g) N 1 1 (snd o) (fle_refl K 1))))
     (o. fle_eq K 0 (|g * f|) (N + 1) (N + 1) (eq_sym Scalar (|g * f|) 0 (eq_trans Scalar (|g * f|) (|0|) 0 (eq_map Scalar Scalar (t. |t|) (g * f) 0 (eq_trans Scalar (g * f) (g * 0) 0 (eq_map Scalar Scalar (t. g * t) f 0 (fst o)) (calc g * 0 = 0 by algebra))) (fabs_of_nonneg K 0 (fle_refl K 0)))) (refl (N + 1)) (fadd_nonneg K N 1 N0 (fst (fzero_lt_one K)))) c) ;
 Schema smaller_cut_first (g N M f h : Scalar) (l : N <= M) (c : Cut g N f) (d : Cut g M h) : f * h = f :=
   (or_elim (Both (f = 1) (g * g <= N)) (Both (f = 0) (N < g * g)) (f * h = f)
@@ -55,7 +56,7 @@ Schema bounded_after_borel (f g : RealFun) (m : Real) (hf : IsBoundedBorel E f m
   (both (IsBorelFunction E (fn (r : Real) => f (g r))) (Forall (r : Real) -> fabs Reals (f (g r)) <=_R m) (borel_after_borel E f g (fst hf) hg) (fn (r : Real) => (snd hf) (g r))) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E)))
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) 
   (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (hg : IsBorelFunction E g) ;
 open inner_signs E ;
 let RealFun := (Pi (r : Real) -> Real) ;
@@ -63,36 +64,36 @@ let RealFun := (Pi (r : Real) -> Real) ;
 # Example: g(r) = r and F n the function that is 1 for r^2 <= n and 0 for r^2 > n.
 # Counterexample: the same g and F n = 1 for all n.
 abbrevFm AreCutsOf (F : (Pi (n : Nat) -> RealFun)) := (Forall (n : Nat) -> Both (IsBorelFunction E (F n)) (Forall (r : Real) -> Or (Both ((F n) r =_R 1_R) (g r *_R g r <=_R fnat Reals n)) (Both ((F n) r =_R 0_R) (fnat Reals n <_Reals g r *_R g r)))) ;
-Schema cut_of_square (j : RealFun) (i : IsIndicator em E sup cc un ur (fn (r : Real) => r <=_R 0_R) j) (n : Nat) (r : Real) : Or (Both (j (g r *_R g r +_R (gneg R 1_R) *_R fnat Reals n) =_R 1_R) (g r *_R g r <=_R fnat Reals n)) (Both (j (g r *_R g r +_R (gneg R 1_R) *_R fnat Reals n) =_R 0_R) (fnat Reals n <_Reals g r *_R g r)) :=
+Schema cut_of_square (j : RealFun) (i : IsIndicator E sup (fn (r : Real) => r <=_R 0_R) j) (n : Nat) (r : Real) : Or (Both (j (g r *_R g r +_R (gneg R 1_R) *_R fnat Reals n) =_R 1_R) (g r *_R g r <=_R fnat Reals n)) (Both (j (g r *_R g r +_R (gneg R 1_R) *_R fnat Reals n) =_R 0_R) (fnat Reals n <_Reals g r *_R g r)) :=
   proof
     let F := (fn (n : Nat) => (fn (r : Real) => j (g r *_R g r +_R (gneg R 1_R) *_R fnat Reals n)))
     show Or (Both ((F n) r =_R 1_R) (g r *_R g r <=_R fnat Reals n)) (Both ((F n) r =_R 0_R) (fnat Reals n <_Reals g r *_R g r)) by or_elim (g r *_R g r <=_R fnat Reals n) (fnat Reals n <_Reals g r *_R g r) (Or (Both ((F n) r =_R 1_R) (g r *_R g r <=_R fnat Reals n)) (Both ((F n) r =_R 0_R) (fnat Reals n <_Reals g r *_R g r)))
-          (o. or_left (Both ((F n) r =_R 1_R) (g r *_R g r <=_R fnat Reals n)) (Both ((F n) r =_R 0_R) (fnat Reals n <_Reals g r *_R g r)) (both ((F n) r =_R 1_R) (g r *_R g r <=_R fnat Reals n) ((fst i) (g r *_R g r +_R (gneg R 1_R) *_R fnat Reals n) (difference_below em Reals (g r *_R g r) (fnat Reals n) o)) o))
+          (o. or_left (Both ((F n) r =_R 1_R) (g r *_R g r <=_R fnat Reals n)) (Both ((F n) r =_R 0_R) (fnat Reals n <_Reals g r *_R g r)) (both ((F n) r =_R 1_R) (g r *_R g r <=_R fnat Reals n) ((fst i) (g r *_R g r +_R (gneg R 1_R) *_R fnat Reals n) (difference_below Reals (g r *_R g r) (fnat Reals n) o)) o))
           (o. or_right (Both ((F n) r =_R 1_R) (g r *_R g r <=_R fnat Reals n)) (Both ((F n) r =_R 0_R) (fnat Reals n <_Reals g r *_R g r)) (both ((F n) r =_R 0_R) (fnat Reals n <_Reals g r *_R g r)
-            ((snd i) (g r *_R g r +_R (gneg R 1_R) *_R fnat Reals n) (fn (q : g r *_R g r +_R (gneg R 1_R) *_R fnat Reals n <=_R 0_R) => flt_not_le Reals (fnat Reals n) (g r *_R g r) o (below_by_difference em Reals (g r *_R g r) (fnat Reals n) q))) o))
+            ((snd i) (g r *_R g r +_R (gneg R 1_R) *_R fnat Reals n) (fn (q : g r *_R g r +_R (gneg R 1_R) *_R fnat Reals n <=_R 0_R) => flt_not_le Reals (fnat Reals n) (g r *_R g r) o (below_by_difference Reals (g r *_R g r) (fnat Reals n) q))) o))
           (fle_or_lt Reals (g r *_R g r) (fnat Reals n))
   qed ;
 let sqm n := (fn (r : Real) => g r *_R g r +_R (gneg R 1_R) *_R fnat Reals n) ;
 Schema shifted_square_borel (n : Nat) : IsBorelFunction E (sqm n) :=
   (borel_sum E (fn (r : Real) => g r *_R g r) (fn (r : Real) => (gneg R 1_R) *_R fnat Reals n) (borel_product E g g hg hg) (continuous_is_borel E (fn (r : Real) => (gneg R 1_R) *_R fnat Reals n) (bounded_continuous_constant E ((gneg R 1_R) *_R fnat Reals n)))) ;
-Schema cuts_from_sign (j : RealFun) (i : IsIndicator em E sup cc un ur (fn (r : Real) => r <=_R 0_R) j) : AreCutsOf em E sup cc un ur g hg (fn (n : Nat) => (fn (r : Real) => j ((sqm n) r))) :=
+Schema cuts_from_sign (j : RealFun) (i : IsIndicator E sup (fn (r : Real) => r <=_R 0_R) j) : AreCutsOf E sup g hg (fn (n : Nat) => (fn (r : Real) => j ((sqm n) r))) :=
   (fn (n : Nat) => both (IsBorelFunction E (fn (r : Real) => j ((sqm n) r))) (Forall (r : Real) -> Or (Both (j ((sqm n) r) =_R 1_R) (g r *_R g r <=_R fnat Reals n)) (Both (j ((sqm n) r) =_R 0_R) (fnat Reals n <_Reals g r *_R g r)))
-    (borel_after_borel E j (sqm n) (half_line_borel em E sup cc un ur 0_R j i) (shifted_square_borel em E sup cc un ur g hg n)) (fn (r : Real) => cut_of_square em E sup cc un ur g hg j i n r)) ;
-Schema cuts_exist : (Exists (F : (Pi (n : Nat) -> RealFun)) * AreCutsOf em E sup cc un ur g hg F) :=
-  (exists_elim (j. i. exists_intro (F. AreCutsOf em E sup cc un ur g hg F) (fn (n : Nat) => (fn (r : Real) => j ((sqm n) r))) (cuts_from_sign em E sup cc un ur g hg j i)) (indicator_exists em E sup cc un ur (fn (r : Real) => r <=_R 0_R))) ;
-Section (F : (Pi (n : Nat) -> RealFun)) (hF : AreCutsOf em E sup cc un ur g hg F) ;
+    (borel_after_borel E j (sqm n) (half_line_borel E sup 0_R j i) (shifted_square_borel E sup g hg n)) (fn (r : Real) => cut_of_square E sup g hg j i n r)) ;
+Schema cuts_exist : (Exists (F : (Pi (n : Nat) -> RealFun)) * AreCutsOf E sup g hg F) :=
+  (exists_elim (j. i. exists_intro (F. AreCutsOf E sup g hg F) (fn (n : Nat) => (fn (r : Real) => j ((sqm n) r))) (cuts_from_sign E sup g hg j i)) (indicator_exists E sup (fn (r : Real) => r <=_R 0_R))) ;
+Section (F : (Pi (n : Nat) -> RealFun)) (hF : AreCutsOf E sup g hg F) ;
 let part n := (fn (r : Real) => g r *_R (F n) r) ;
-Schema cut_borel (n : Nat) : IsBoundedBorel E (F n) 1_R := (both (IsBorelFunction E (F n)) (Forall (r : Real) -> fabs Reals ((F n) r) <=_R 1_R) (fst (hF n)) (fn (r : Real) => cut_square_unit em Reals (g r) (fnat Reals n) ((F n) r) ((snd (hF n)) r))) ;
+Schema cut_borel (n : Nat) : IsBoundedBorel E (F n) 1_R := (both (IsBorelFunction E (F n)) (Forall (r : Real) -> fabs Reals ((F n) r) <=_R 1_R) (fst (hF n)) (fn (r : Real) => cut_square_unit Reals (g r) (fnat Reals n) ((F n) r) ((snd (hF n)) r))) ;
 Schema cut_part_borel (n : Nat) : IsBoundedBorel E (part n) (fnat Reals n +_R 1_R) :=
-  (both (IsBorelFunction E (part n)) (Forall (r : Real) -> fabs Reals ((part n) r) <=_R fnat Reals n +_R 1_R) (borel_product E g (F n) hg (fst (hF n))) (fn (r : Real) => cut_product_size em Reals (g r) (fnat Reals n) ((F n) r) (fnat_nonneg Reals n) ((snd (hF n)) r))) ;
+  (both (IsBorelFunction E (part n)) (Forall (r : Real) -> fabs Reals ((part n) r) <=_R fnat Reals n +_R 1_R) (borel_product E g (F n) hg (fst (hF n))) (fn (r : Real) => cut_product_size Reals (g r) (fnat Reals n) ((F n) r) (fnat_nonneg Reals n) ((snd (hF n)) r))) ;
 Schema cuts_become_one (r : Real) : Eventually (n. (F n) r =_R 1_R) :=
   (eventually_map (n. g r *_R g r <=_R fnat Reals n *_R 1_R) (n. (F n) r =_R 1_R)
-    (n. k. inside_cut em Reals (g r) (fnat Reals n) ((F n) r) (fle_eq Reals (g r *_R g r) (g r *_R g r) (fnat Reals n *_R 1_R) (fnat Reals n) (refl (g r *_R g r)) (ring_one_right (ring Reals) (fnat Reals n)) k) ((snd (hF n)) r))
-    (naturals_reach Reals em sup 1_R (g r *_R g r) (fzero_lt_one Reals))) ;
-Schema cuts_reach_one (r : Real) : TendsTo Reals (fn (n : Nat) => (F n) r) 1_R := (tends_eventually Reals (fn (n : Nat) => (F n) r) 1_R (cuts_become_one em E sup cc un ur g hg F hF r)) ;
+    (n. k. inside_cut Reals (g r) (fnat Reals n) ((F n) r) (fle_eq Reals (g r *_R g r) (g r *_R g r) (fnat Reals n *_R 1_R) (fnat Reals n) (refl (g r *_R g r)) (ring_one_right (ring Reals) (fnat Reals n)) k) ((snd (hF n)) r))
+    (naturals_reach Reals sup 1_R (g r *_R g r) (fzero_lt_one Reals))) ;
+Schema cuts_reach_one (r : Real) : TendsTo Reals (fn (n : Nat) => (F n) r) 1_R := (tends_eventually Reals (fn (n : Nat) => (F n) r) 1_R (cuts_become_one E sup g hg F hF r)) ;
 Schema cut_parts_reach (r : Real) : TendsTo Reals (fn (n : Nat) => (part n) r) (g r) :=
-  (tends_eventually Reals (fn (n : Nat) => (part n) r) (g r) (eventually_map (n. (F n) r =_R 1_R) (n. (part n) r =_R g r) (n. k. eq_trans Real (g r *_R (F n) r) (g r *_R 1_R) (g r) (eq_map Real Real (t. g r *_R t) ((F n) r) 1_R k) (ring_one_right (ring Reals) (g r))) (cuts_become_one em E sup cc un ur g hg F hF r))) ;
-Schema cut_twice (n i : Nat) (r : Real) : (F n) r *_R (F (nadd n i)) r =_R (F n) r := (smaller_cut_first em Reals (g r) (fnat Reals n) (fnat Reals (nadd n i)) ((F n) r) ((F (nadd n i)) r) (fnat_le_sum Reals n i) ((snd (hF n)) r) ((snd (hF (nadd n i))) r)) ;
+  (tends_eventually Reals (fn (n : Nat) => (part n) r) (g r) (eventually_map (n. (F n) r =_R 1_R) (n. (part n) r =_R g r) (n. k. eq_trans Real (g r *_R (F n) r) (g r *_R 1_R) (g r) (eq_map Real Real (t. g r *_R t) ((F n) r) 1_R k) (ring_one_right (ring Reals) (g r))) (cuts_become_one E sup g hg F hF r))) ;
+Schema cut_twice (n i : Nat) (r : Real) : (F n) r *_R (F (nadd n i)) r =_R (F n) r := (smaller_cut_first Reals (g r) (fnat Reals n) (fnat Reals (nadd n i)) ((F n) r) ((F (nadd n i)) r) (fnat_le_sum Reals n i) ((snd (hF n)) r) ((snd (hF (nadd n i))) r)) ;
 
 # ---- the operators of the parts ----
 Section (Phi : (Pi (h : RealFun) -> Operator E)) (o : RespectsOperations E Phi) (l : KeepsPointLimits E Phi) ;
@@ -100,66 +101,66 @@ let times := (fst (snd o)) ;
 let G := (borelGraph E Phi o l g hg) ;
 let D n := (Phi (F n)) ;
 let y n x := ((Phi (part n)) x) ;
-let hc n := (cut_borel em E sup cc un ur g hg F hF n) ;
-let hp n := (cut_part_borel em E sup cc un ur g hg F hF n) ;
+let hc n := (cut_borel E sup g hg F hF n) ;
+let hp n := (cut_part_borel E sup g hg F hF n) ;
 Schema cut_operator_symmetric (n : Nat) : SymmetricOperator E (D n) := ((snd (snd (snd o))) (F n) 1_R (hc n)) ;
 Schema cut_operator_twice (n : Nat) (x : Vec) : D n (D n x) = D n x :=
   (eq_trans Vec (D n (D n x)) ((Phi (fn (r : Real) => (F n) r *_R (F n) r)) x) (D n x) (eq_sym Vec ((Phi (fn (r : Real) => (F n) r *_R (F n) r)) x) (D n (D n x)) (times (F n) (F n) 1_R 1_R (hc n) (hc n) x))
-    (equal_functions_agree E Phi o l g hg (fn (r : Real) => (F n) r *_R (F n) r) (F n) (1_R *_R 1_R) (bounded_borel_product E (F n) (F n) 1_R 1_R (hc n) (hc n)) (fn (r : Real) => smaller_cut_first em Reals (g r) (fnat Reals n) (fnat Reals n) ((F n) r) ((F n) r) (fle_refl Reals (fnat Reals n)) ((snd (hF n)) r) ((snd (hF n)) r)) x)) ;
+    (equal_functions_agree E Phi o l g hg (fn (r : Real) => (F n) r *_R (F n) r) (F n) (1_R *_R 1_R) (bounded_borel_product E (F n) (F n) 1_R 1_R (hc n) (hc n)) (fn (r : Real) => smaller_cut_first Reals (g r) (fnat Reals n) (fnat Reals n) ((F n) r) ((F n) r) (fle_refl Reals (fnat Reals n)) ((snd (hF n)) r) ((snd (hF n)) r)) x)) ;
 Schema earlier_part (n i : Nat) (x : Vec) : D n (y (nadd n i) x) = y n x :=
   (eq_trans Vec (D n (y (nadd n i) x)) ((Phi (fn (r : Real) => (F n) r *_R (part (nadd n i)) r)) x) (y n x) (eq_sym Vec ((Phi (fn (r : Real) => (F n) r *_R (part (nadd n i)) r)) x) (D n (y (nadd n i) x)) (times (F n) (part (nadd n i)) 1_R (fnat Reals (nadd n i) +_R 1_R) (hc n) (hp (nadd n i)) x))
-    (eq_sym Vec (y n x) ((Phi (fn (r : Real) => (F n) r *_R (part (nadd n i)) r)) x) (equal_functions_agree E Phi o l g hg (part n) (fn (r : Real) => (F n) r *_R (part (nadd n i)) r) (fnat Reals n +_R 1_R) (hp n) (fn (r : Real) => smaller_cut_product em Reals (g r) ((F n) r) ((F (nadd n i)) r) (cut_twice em E sup cc un ur g hg F hF n i r)) x))) ;
+    (eq_sym Vec (y n x) ((Phi (fn (r : Real) => (F n) r *_R (part (nadd n i)) r)) x) (equal_functions_agree E Phi o l g hg (part n) (fn (r : Real) => (F n) r *_R (part (nadd n i)) r) (fnat Reals n +_R 1_R) (hp n) (fn (r : Real) => smaller_cut_product Reals (g r) ((F n) r) ((F (nadd n i)) r) (cut_twice E sup g hg F hF n i r)) x))) ;
 Schema cut_in_domain (n : Nat) (x : Vec) : G (D n x) (y n x) := (value_where_bounded E Phi o l g hg (F n) (part n) 1_R (fnat Reals n +_R 1_R) (hc n) (hp n) (fn (r : Real) => refl (g r *_R (F n) r)) x) ;
 Schema cuts_reach_vector (x : Vec) (e : Real) (e0 : pos E e) : Eventually (n. dsq E (D n x) x <=_R e) :=
   (eventually_map (n. dsq E (D n x) ((Phi (fn (r : Real) => 1_R)) x) <=_R e) (n. dsq E (D n x) x <=_R e) (n. a. transport Vec (t. dsq E (D n x) t <=_R e) ((Phi (fn (r : Real) => 1_R)) x) x ((fst (snd (snd o))) x) a)
-    (l F (fn (r : Real) => 1_R) 1_R (fn (n : Nat) => hc n) (fn (r : Real) => cuts_reach_one em E sup cc un ur g hg F hF r) x e e0)) ;
+    (l F (fn (r : Real) => 1_R) 1_R (fn (n : Nat) => hc n) (fn (r : Real) => cuts_reach_one E sup g hg F hF r) x e e0)) ;
 Schema graph_dense_by_cuts : DenseDomain E G :=
   (fn (x : Vec) (e : Real) (e0 : pos E e) => exists_elim (N. h. exists_intro (t. Both ((DomainOf E G) t) (dsq E t x <=_R e)) (D (nadd N zero) x) (both ((DomainOf E G) (D (nadd N zero) x)) (dsq E (D (nadd N zero) x) x <=_R e)
-    (exists_intro (z. G (D (nadd N zero) x) z) (y (nadd N zero) x) (cut_in_domain em E sup cc un ur g hg F hF Phi o l (nadd N zero) x)) (h zero))) (cuts_reach_vector em E sup cc un ur g hg F hF Phi o l x e e0)) ;
+    (exists_intro (z. G (D (nadd N zero) x) z) (y (nadd N zero) x) (cut_in_domain E sup g hg F hF Phi o l (nadd N zero) x)) (h zero))) (cuts_reach_vector E sup g hg F hF Phi o l x e e0)) ;
 # y n x = D n z for z = g(A) x
 Schema part_of_value (x z : Vec) (a : G x z) (n : Nat) : y n x = D n z :=
-  (equal_from_products E (y n x) (D n z) (fn (u : Vec) => (calc inner (y n x) u
+  (equal_by_all_products E (y n x) (D n z) (fn (u : Vec) => (calc inner (y n x) u
     =_C inner x (y n u) by (((snd (snd (snd o))) (part n) (fnat Reals n +_R 1_R) (hp n)) x) u
-    =_C inner z (D n u) by ((fst (borel_graph_selfadjoint E Phi o l g hg)) x z a) (D n u) (y n u) (cut_in_domain em E sup cc un ur g hg F hF Phi o l n u)
-    =_C inner (D n z) u by sym ((cut_operator_symmetric em E sup cc un ur g hg F hF Phi o l n) z) u))) ;
+    =_C inner z (D n u) by ((fst (borel_graph_selfadjoint E Phi o l g hg)) x z a) (D n u) (y n u) (cut_in_domain E sup g hg F hF Phi o l n u)
+    =_C inner (D n z) u by sym ((cut_operator_symmetric E sup g hg F hF Phi o l n) z) u))) ;
 Schema shorter_after_cut (n : Nat) (z : Vec) : sqnorm (D n z) <=_R sqnorm z :=
   (fle_eq Reals (sqnorm (D n z)) (sqnorm (D n z)) (sqnorm (D n z) +_R sqnorm (vsub E z (D n z))) (sqnorm z) (refl (sqnorm (D n z)))
-    (projection_splits E (D n) (cut_operator_symmetric em E sup cc un ur g hg F hF Phi o l n) (fn (x : Vec) => cut_operator_twice em E sup cc un ur g hg F hF Phi o l n x) z) (fle_add_nonneg Reals (sqnorm (D n z)) (sqnorm (vsub E z (D n z))) (square_nonneg E (vsub E z (D n z))))) ;
+    (projection_splits E (D n) (cut_operator_symmetric E sup g hg F hF Phi o l n) (fn (x : Vec) => cut_operator_twice E sup g hg F hF Phi o l n x) z) (fle_add_nonneg Reals (sqnorm (D n z)) (sqnorm (vsub E z (D n z))) (square_nonneg E (vsub E z (D n z))))) ;
 Schema parts_bounded_on_domain (x z : Vec) (a : G x z) (n : Nat) : sqnorm (y n x) <=_R sqnorm z :=
-  (transport Vec (t. sqnorm t <=_R sqnorm z) (D n z) (y n x) (eq_sym Vec (y n x) (D n z) (part_of_value em E sup cc un ur g hg F hF Phi o l x z a n)) (shorter_after_cut em E sup cc un ur g hg F hF Phi o l n z)) ;
+  (transport Vec (t. sqnorm t <=_R sqnorm z) (D n z) (y n x) (eq_sym Vec (y n x) (D n z) (part_of_value E sup g hg F hF Phi o l x z a n)) (shorter_after_cut E sup g hg F hF Phi o l n z)) ;
 Schema parts_apart (x : Vec) (n i : Nat) : dsq E (y (nadd n i) x) (y n x) =_R sqnorm (y (nadd n i) x) -_R sqnorm (y n x) :=
   proof
     let w := (y (nadd n i) x)
-    have a : sqnorm (D n w) +_R sqnorm (vsub E w (D n w)) =_R sqnorm w by projection_splits E (D n) (cut_operator_symmetric em E sup cc un ur g hg F hF Phi o l n) (fn (x : Vec) => cut_operator_twice em E sup cc un ur g hg F hF Phi o l n x) w
-    have b : sqnorm (y n x) +_R dsq E w (y n x) =_R sqnorm w by transport Vec (t. sqnorm t +_R sqnorm (vsub E w t) =_R sqnorm w) (D n w) (y n x) (earlier_part em E sup cc un ur g hg F hF Phi o l n i x) a
-    show dsq E w (y n x) =_R sqnorm w -_R sqnorm (y n x) by rest_of_total em Reals (sqnorm (y n x)) (dsq E w (y n x)) (sqnorm w) b
+    have a : sqnorm (D n w) +_R sqnorm (vsub E w (D n w)) =_R sqnorm w by projection_splits E (D n) (cut_operator_symmetric E sup g hg F hF Phi o l n) (fn (x : Vec) => cut_operator_twice E sup g hg F hF Phi o l n x) w
+    have b : sqnorm (y n x) +_R dsq E w (y n x) =_R sqnorm w by transport Vec (t. sqnorm t +_R sqnorm (vsub E w t) =_R sqnorm w) (D n w) (y n x) (earlier_part E sup g hg F hF Phi o l n i x) a
+    show dsq E w (y n x) =_R sqnorm w -_R sqnorm (y n x) by rest_of_total Reals (sqnorm (y n x)) (dsq E w (y n x)) (sqnorm w) b
   qed ;
 Section (x : Vec) (C : Real) (hC : (Forall (n : Nat) -> sqnorm (y n x) <=_R C)) ;
 Schema parts_cauchy : IsCauchy E (fn (n : Nat) => y n x) :=
   (fn (e : Real) (e0 : pos E e) =>
     proof
       let d := (quarterReal E e)
-      obtain (N : Nat) where j by sup_nearly_reached em Reals sup (fn (n : Nat) => sqnorm (y n x)) C hC d (fquarter_pos Reals e e0)
+      obtain (N : Nat) where j by sup_nearly_reached Reals sup (fn (n : Nat) => sqnorm (y n x)) C hC d (fquarter_pos Reals e e0)
       have near : (Forall (k : Nat) -> dsq E (y (nadd N k) x) (y N x) <=_R d) by (fn (k : Nat) => fle_eq Reals (sqnorm (y (nadd N k) x) -_R sqnorm (y N x)) (dsq E (y (nadd N k) x) (y N x)) d d
-        (eq_sym Real (dsq E (y (nadd N k) x) (y N x)) (sqnorm (y (nadd N k) x) -_R sqnorm (y N x)) (parts_apart em E sup cc un ur g hg F hF Phi o l x N k)) (refl d) (j (nadd N k)))
+        (eq_sym Real (dsq E (y (nadd N k) x) (y N x)) (sqnorm (y (nadd N k) x) -_R sqnorm (y N x)) (parts_apart E sup g hg F hF Phi o l x N k)) (refl d) (j (nadd N k)))
       show (Exists (N : Nat) * TailSmall E (fn (n : Nat) => y n x) e N) by exists_intro (N. TailSmall E (fn (n : Nat) => y n x) e N) N
         (fn (k m : Nat) => dsq_near_trans E (y (nadd N k) x) (y N x) (y (nadd N m) x) e (near k) (dsq_near_flip E (y (nadd N m) x) (y N x) d (near m)))
     qed) ;
 Schema in_domain_if_bounded (nc : NestedComplete E) : (DomainOf E G) x :=
   proof
-    obtain (z : Vec) where h by (complete_for_sequences E nc) (fn (n : Nat) => y n x) (parts_cauchy em E sup cc un ur g hg F hF Phi o l x C hC)
+    obtain (z : Vec) where h by (complete_for_sequences E nc) (fn (n : Nat) => y n x) (parts_cauchy E sup g hg F hF Phi o l x C hC)
     have a : (Forall (e : Real) (e0 : pos E e) -> PairNear E G x z e) by (fn (e : Real) (e0 : pos E e) => exists_elim (N. k. exists_intro (x'. (Exists (z' : Vec) * Both (G x' z') (Both (dsq E x' x <=_R e) (dsq E z' z <=_R e)))) (D (nadd N zero) x)
       (exists_intro (z'. Both (G (D (nadd N zero) x) z') (Both (dsq E (D (nadd N zero) x) x <=_R e) (dsq E z' z <=_R e))) (y (nadd N zero) x)
-        (both (G (D (nadd N zero) x) (y (nadd N zero) x)) (Both (dsq E (D (nadd N zero) x) x <=_R e) (dsq E (y (nadd N zero) x) z <=_R e)) (cut_in_domain em E sup cc un ur g hg F hF Phi o l (nadd N zero) x) (k zero))))
-      (eventually_both (n. dsq E (D n x) x <=_R e) (n. dsq E (y n x) z <=_R e) (cuts_reach_vector em E sup cc un ur g hg F hF Phi o l x e e0) (h e e0)))
+        (both (G (D (nadd N zero) x) (y (nadd N zero) x)) (Both (dsq E (D (nadd N zero) x) x <=_R e) (dsq E (y (nadd N zero) x) z <=_R e)) (cut_in_domain E sup g hg F hF Phi o l (nadd N zero) x) (k zero))))
+      (eventually_both (n. dsq E (D n x) x <=_R e) (n. dsq E (y n x) z <=_R e) (cuts_reach_vector E sup g hg F hF Phi o l x e e0) (h e e0)))
     show (DomainOf E G) x by exists_intro (z. G x z) z ((selfadjoint_graph_closed E G (borel_graph_selfadjoint E Phi o l g hg)) x z a)
   qed ;
 End ;
 # See the head of the file.
 Schema domain_by_parts (nc : NestedComplete E) (x : Vec) : Both (Forall (a : (DomainOf E G) x) -> (Exists (C : Real) * (Forall (n : Nat) -> sqnorm (y n x) <=_R C))) (Forall (h : (Exists (C : Real) * (Forall (n : Nat) -> sqnorm (y n x) <=_R C))) -> (DomainOf E G) x) :=
   (both (Forall (a : (DomainOf E G) x) -> (Exists (C : Real) * (Forall (n : Nat) -> sqnorm (y n x) <=_R C))) (Forall (h : (Exists (C : Real) * (Forall (n : Nat) -> sqnorm (y n x) <=_R C))) -> (DomainOf E G) x)
-    (fn (a : (DomainOf E G) x) => exists_elim (z. k. exists_intro (C. (Forall (n : Nat) -> sqnorm (y n x) <=_R C)) (sqnorm z) (fn (n : Nat) => parts_bounded_on_domain em E sup cc un ur g hg F hF Phi o l x z k n)) a)
-    (fn (h : (Exists (C : Real) * (Forall (n : Nat) -> sqnorm (y n x) <=_R C))) => exists_elim (C. k. in_domain_if_bounded em E sup cc un ur g hg F hF Phi o l x C k nc) h)) ;
+    (fn (a : (DomainOf E G) x) => exists_elim (z. k. exists_intro (C. (Forall (n : Nat) -> sqnorm (y n x) <=_R C)) (sqnorm z) (fn (n : Nat) => parts_bounded_on_domain E sup g hg F hF Phi o l x z k n)) a)
+    (fn (h : (Exists (C : Real) * (Forall (n : Nat) -> sqnorm (y n x) <=_R C))) => exists_elim (C. k. in_domain_if_bounded E sup g hg F hF Phi o l x C k nc) h)) ;
 End ;
 End ;
 End ;

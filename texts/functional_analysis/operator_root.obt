@@ -11,8 +11,10 @@
 # - positive_root_exists: the same for each positive A with a bound c, <x, A x> <= c |x|^2;
 # - positive_root_unique: there is only one, W x = V x for each root V and all x.
 # [WHY] The steps start from B = 1 - A and grow to 1 - W, so operator_limits.obt applies: Y(n + 1) - Y(n) is in the cone of B (operator_cone.obt), so it is positive.
-# Premises: the existence needs excluded middle, completeness (in HilbertSpace) and unique choice for vectors; the uniqueness needs none of them.
+# Used: the existence needs excluded middle, completeness (in HilbertSpace) and unique choice for vectors; the uniqueness needs none of them.
 use "operator_cone.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
@@ -26,14 +28,7 @@ Schema mean_below (a b s : Scalar) (h : a <= s) (k : b <= s) : half * (a + b) <=
 
 # ---- the factor r = c + 1 with c <= r^2 ----
 
-Schema below_next_square (c : Scalar) (c0 : 0 <= c) : c <= (c + 1) * (c + 1) :=
-  (fle_eq K (c + 0) c (c + (c * c + (c + 1))) ((c + 1) * (c + 1)) (calc c + 0 = c by algebra) (calc c + (c * c + (c + 1)) = (c + 1) * (c + 1) by algebra)
-    (fle_add_both K c c 0 (c * c + (c + 1)) (fle_refl K c)
-      (fadd_nonneg K (c * c) (c + 1) (fmul_nonneg K c c c0 c0) (fadd_nonneg K c 1 c0 (fst (fzero_lt_one K)))))) ;
 
-Schema next_pos (c : Scalar) (c0 : 0 <= c) : 0 < c + 1 :=
-  (flt_le_trans K 0 1 (c + 1) (fzero_lt_one K)
-    (fle_eq K (0 + 1) 1 (c + 1) (c + 1) (calc 0 + 1 = 1 by algebra) (refl (c + 1)) (fle_add K 0 c 1 c0))) ;
 
 Schema inverse_squares_cancel (r : Scalar) (p : 0 < r) : r * r * (inv r * inv r) = 1 :=
   calc r * r * (inv r * inv r) = r * inv r * (r * inv r) by algebra = 1 * (r * inv r) by finv_right K r (fpos_ne_zero K r p) = 1 * 1 by finv_right K r (fpos_ne_zero K r p) = 1 by algebra ;
@@ -55,8 +50,6 @@ Schema half_of_smaller (a s : Scalar) (s0 : 0 <= s) (h : a <= s) : half * a <= s
 Schema sum_by_factor (s m c : Scalar) (h : m <= c * s) : s + m <= (c + 1) * s :=
   fle_eq K (m + s) (s + m) (c * s + s) ((c + 1) * s) (calc m + s = s + m by algebra) (calc c * s + s = (c + 1) * s by algebra) (fle_add K m (c * s) s h) ;
 
-Schema less_something (s a : Scalar) (a0 : 0 <= a) : s - a <= s :=
-  fle_eq K (0 + (s - a)) (s - a) (a + (s - a)) s (calc 0 + (s - a) = s - a by algebra) (calc a + (s - a) = s by algebra) (fle_add K 0 a (s - a) a0) ;
 
 # 0 <= u <= c a, a + b = 0 and b >= 0 give u = 0
 Schema squeezed_to_zero (u c a b : Scalar) (u0 : 0 <= u) (c0 : 0 <= c) (b0 : 0 <= b) (h : u <= c * a) (e : a + b = 0) : u = 0 :=
@@ -89,7 +82,6 @@ Schema form_value_nothing (x : Vec) : formValue E (fn (x : Vec) => 0) x =_R 0_R 
 Schema rest_identity (x y b : Vec) : vsub E (vsub E x y) (vsub E y (y + y + (- b))) = vsub E x b :=
   (calc x - y - (y - (y + y + (- b))) = x - b by algebra) ;
 Schema round_trip (a b : Vec) : vsub E a b + vsub E b a = 0 := (calc a - b + (b - a) = 0 by algebra) ;
-Schema twice_complement (x a : Vec) : vsub E x (vsub E x a) = a := (calc x - (x - a) = a by algebra) ;
 Schema three_root_factors (r s q : Real) (x : Vec) : complex r \Scaling (complex s \Scaling (complex q \Scaling x)) = complex (r *_R s *_R q) \Scaling x :=
   calc complex r \Scaling (complex s \Scaling (complex q \Scaling x))
     = (complex r *_C complex s) \Scaling (complex q \Scaling x)  by scale_product E (complex r) (complex s) (complex q \Scaling x)
@@ -101,9 +93,6 @@ Schema flipped_products (a b z : Vec) (h : inner a z =_C inner b z) : inner z a 
   (eq_trans Complex (inner z a) (conj (inner a z)) (inner z b) (ip_hermitian E z a)
     (eq_trans Complex (conj (inner a z)) (conj (inner b z)) (inner z b) (eq_map Complex Complex (r. conj r) (inner a z) (inner b z) h)
       (eq_sym Complex (inner z b) (conj (inner b z)) (ip_hermitian E z b)))) ;
-Schema equal_from_products (a b : Vec) (h : (Forall (z : Vec) -> inner a z =_C inner b z)) : a = b :=
-  (separates_right (vectors E) C (form_of E) (fst (snd (fst (space_laws E)))) (snd (snd (snd (snd (snd (fst (space_laws E))))))) a b
-    (z. flipped_products E a b z (h z))) ;
 
 # ---- limits of vectors ----
 
@@ -249,7 +238,7 @@ Schema step_limit_weak (B : Op) (b : IsPositive E B) (Y : Op) (l : ConvergesAtEa
 # 2 Y x = B x + Y(Y x)
 Schema step_limit_fixed (B : Op) (b : IsPositive E B) (Y : Op) (l : ConvergesAtEach E (fn (n : Nat) => rootSteps E B n) Y) (x : Vec)
     : Y x + Y x + (- B x) = Y (Y x) :=
-  equal_from_products E (Y x + Y x + (- B x)) (Y (Y x)) (fn (z : Vec) => step_limit_weak E B b Y l x z) ;
+  equal_by_all_products E (Y x + Y x + (- B x)) (Y (Y x)) (fn (z : Vec) => step_limit_weak E B b Y l x z) ;
 
 # (1 - Y)^2 = 1 - B
 Schema rest_square (B : Op) (b : IsPositive E B) (Y : Op) (l : ConvergesAtEach E (fn (n : Nat) => rootSteps E B n) Y) (x : Vec)
@@ -283,7 +272,7 @@ abbrevFm CommutesAlong (A W : Op) := (Forall (S : Op) (s : SymmetricOperator E S
 Schema operator_limit_commutes (T : (Pi (n : Nat) -> Op)) (Y : Op) (l : ConvergesAtEach E T Y) (S : Op) (s : SymmetricOperator E S)
     (c : (Forall (n : Nat) -> Commute (vectors E) S (T n))) : Commute (vectors E) S Y :=
   (fn (x : Vec) =>
-    (equal_from_products E (S (Y x)) (Y (S x))
+    (equal_by_all_products E (S (Y x)) (Y (S x))
       (fn (z : Vec) =>
         (eq_trans Complex (inner (S (Y x)) z) (inner (Y x) (S z)) (inner (Y (S x)) z) ((s (Y x)) z)
           (product_limits_equal E (fn (n : Nat) => inner ((T n) x) (S z)) (Y x) (S z) (Y (S x)) z
@@ -307,7 +296,7 @@ Schema complement_below_one (A : Op) (a : IsPositive E A) (x : Vec) : formValue 
     (calc sqnorm x -_R formValue E A x
       =_R formValue E (fn (x : Vec) => x) x -_R formValue E A x  by sym form_value_identity E x
       =_R formValue E (fn (x : Vec) => vsub E x (A x)) x         by sym form_value_minus E (fn (x : Vec) => x) A (fst (positive_identity E)) (fst a) x)
-    (less_something Reals (sqnorm x) (formValue E A x) (form_value_nonneg E A a x))) ;
+    (fsub_le_self Reals (sqnorm x) (formValue E A x) (form_value_nonneg E A a x))) ;
 
 Schema complement_commutes (S A : Op) (s : SymmetricOperator E S) (c : Commute (vectors E) S A) : Commute (vectors E) S (fn (x : Vec) => vsub E x (A x)) :=
   (fn (x : Vec) => (calc S (vsub E x (A x)) = vsub E (S x) (S (A x)) by symmetric_sub E S s x (A x) = vsub E (S x) (A (S x)) by c x)) ;
@@ -328,7 +317,7 @@ Schema root_from_limit (A : Op) (a : IsPositive E A) (h : (Forall (x : Vec) -> f
       (fn (x : Vec) =>
         (calc vsub E (vsub E x (Y x)) (Y (vsub E x (Y x)))
           = vsub E x (vsub E x (A x))  by rest_square E (fn (x : Vec) => vsub E x (A x)) (complement_positive E A (fst a) h) Y l x
-          = A x                        by twice_complement E x (A x))))
+          = A x                        by vsub_vsub E x (A x))))
     (fn (S : Op) (s : SymmetricOperator E S) (c : Commute (vectors E) S A) =>
       (complement_commutes E S Y s
         (operator_limit_commutes E (fn (n : Nat) => rootSteps E (fn (x : Vec) => vsub E x (A x)) n) Y l S s
@@ -417,7 +406,7 @@ Schema root_difference_gone (W V : Op) (w : SymmetricOperator E W) (v : Symmetri
   (group_sub_zero (vectors E) (W x) (V x)
     (ip_definite E (vsub E (W x) (V x))
       (calc inner (vsub E (W x) (V x)) (vsub E (W x) (V x))
-        =_C inner (W x) (vsub E (W x) (V x)) -_C inner (V x) (vsub E (W x) (V x))  by inner_sub_left E (W x) (V x) (vsub E (W x) (V x))
+        =_C inner (W x) (vsub E (W x) (V x)) -_C inner (V x) (vsub E (W x) (V x))  by ip_sub_left E (W x) (V x) (vsub E (W x) (V x))
         =_C inner x (W (vsub E (W x) (V x))) -_C inner (V x) (vsub E (W x) (V x))  by (w x) (vsub E (W x) (V x))
         =_C inner x (W (vsub E (W x) (V x))) -_C inner x (V (vsub E (W x) (V x)))  by (v x) (vsub E (W x) (V x))
         =_C inner x 0 -_C inner x (V (vsub E (W x) (V x)))                         by h in Vec
@@ -428,25 +417,25 @@ Schema root_difference_gone (W V : Op) (w : SymmetricOperator E W) (v : Symmetri
 Schema positive_root_unique (A W V : Op) (i : IsPositiveRoot E A W) (a : CommutesAlong E A W) (j : IsPositiveRoot E A V) (c : Real) (c0 : 0_R <=_R c)
     (k : (Forall (x : Vec) -> formValue E A x <=_R c *_R sqnorm x)) (x : Vec) : W x = V x :=
   (root_difference_gone E W V (fst (fst i)) (fst (fst j)) x
-    (positive_sum_zero E W V (fst i) (fst j) (c +_R 1_R) (fst (next_pos Reals c c0)) (fn (x : Vec) => root_bounded E A W i c k x) (vsub E (W x) (V x))
+    (positive_sum_zero E W V (fst i) (fst j) (c +_R 1_R) (fst (fsuccessor_pos Reals c c0)) (fn (x : Vec) => root_bounded E A W i c k x) (vsub E (W x) (V x))
       (roots_cancel E A W V i (fst (fst j)) (snd j) (a V (fst (fst j)) (root_commutes_with_own_square E A V j)) x))
-    (positive_sum_zero E V W (fst j) (fst i) (c +_R 1_R) (fst (next_pos Reals c c0)) (fn (x : Vec) => root_bounded E A V j c k x) (vsub E (W x) (V x))
+    (positive_sum_zero E V W (fst j) (fst i) (c +_R 1_R) (fst (fsuccessor_pos Reals c c0)) (fn (x : Vec) => root_bounded E A V j c k x) (vsub E (W x) (V x))
       (calc V (vsub E (W x) (V x)) + W (vsub E (W x) (V x))
         = W (vsub E (W x) (V x)) + V (vsub E (W x) (V x))  by algebra
         = 0  by roots_cancel E A W V i (fst (fst j)) (snd j) (a V (fst (fst j)) (root_commutes_with_own_square E A V j)) x))) ;
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 
 # 0 <= A <= 1 has a positive root that commutes along A.
-Schema root_below_one (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A : Op) (a : IsPositive E A) (k : (Forall (x : Vec) -> formValue E A x <=_R sqnorm x))
+Schema root_below_one (h : HilbertSpace E) (A : Op) (a : IsPositive E A) (k : (Forall (x : Vec) -> formValue E A x <=_R sqnorm x))
     : (Exists (W : Op) * Both (IsPositiveRoot E A W) (CommutesAlong E A W)) :=
   (exists_elim
     (Y. l. (exists_intro (W. Both (IsPositiveRoot E A W) (CommutesAlong E A W)) (fn (x : Vec) => vsub E x (Y x)) (root_from_limit E A a k Y l)))
-    (growing_operators_converge em E uc h (fn (n : Nat) => rootSteps E (fn (x : Vec) => vsub E x (A x)) n)
+    (growing_operators_converge E h (fn (n : Nat) => rootSteps E (fn (x : Vec) => vsub E x (A x)) n)
       (fn (n : Nat) => fst (step_positive E (fn (x : Vec) => vsub E x (A x)) (complement_positive E A (fst a) k) n))
       (fn (n : Nat) =>
         (cone_positive E (fn (x : Vec) => vsub E x (A x)) (complement_positive E A (fst a) k)
@@ -457,22 +446,22 @@ Schema root_below_one (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A : Op) 
         (step_within_one E (fn (x : Vec) => vsub E x (A x)) (complement_positive E A (fst a) k) (fn (x : Vec) => complement_below_one E A a x) n)))) ;
 
 # Each positive operator with a bound has a positive root, and the root commutes along it.
-Schema positive_root_exists (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A : Op) (a : IsPositive E A) (c : Real) (c0 : 0_R <=_R c)
+Schema positive_root_exists (h : HilbertSpace E) (A : Op) (a : IsPositive E A) (c : Real) (c0 : 0_R <=_R c)
     (k : (Forall (x : Vec) -> formValue E A x <=_R c *_R sqnorm x)) : (Exists (W : Op) * Both (IsPositiveRoot E A W) (CommutesAlong E A W)) :=
   (exists_elim
     (W. i. (exists_intro (W. Both (IsPositiveRoot E A W) (CommutesAlong E A W)) (fn (x : Vec) => complex (c +_R 1_R) \Scaling W x)
-        (root_scaled E A W (c +_R 1_R) (finv Reals (c +_R 1_R) *_R finv Reals (c +_R 1_R)) (fst (next_pos Reals c c0))
-          (inverse_squares_cancel Reals (c +_R 1_R) (next_pos Reals c c0)) i)))
-    (root_below_one em E uc h (fn (x : Vec) => complex (finv Reals (c +_R 1_R) *_R finv Reals (c +_R 1_R)) \Scaling A x)
+        (root_scaled E A W (c +_R 1_R) (finv Reals (c +_R 1_R) *_R finv Reals (c +_R 1_R)) (fst (fsuccessor_pos Reals c c0))
+          (inverse_squares_cancel Reals (c +_R 1_R) (fsuccessor_pos Reals c c0)) i)))
+    (root_below_one E h (fn (x : Vec) => complex (finv Reals (c +_R 1_R) *_R finv Reals (c +_R 1_R)) \Scaling A x)
       (positive_multiple E (finv Reals (c +_R 1_R) *_R finv Reals (c +_R 1_R))
-        (fmul_nonneg Reals (finv Reals (c +_R 1_R)) (finv Reals (c +_R 1_R)) (fst (finv_pos Reals (c +_R 1_R) (next_pos Reals c c0)))
-          (fst (finv_pos Reals (c +_R 1_R) (next_pos Reals c c0)))) A a)
+        (fmul_nonneg Reals (finv Reals (c +_R 1_R)) (finv Reals (c +_R 1_R)) (fst (finv_pos Reals (c +_R 1_R) (fsuccessor_pos Reals c c0)))
+          (fst (finv_pos Reals (c +_R 1_R) (fsuccessor_pos Reals c c0)))) A a)
       (fn (x : Vec) =>
         (transport Real (r. r <=_R sqnorm x) (finv Reals (c +_R 1_R) *_R finv Reals (c +_R 1_R) *_R formValue E A x)
           (formValue E (fn (x : Vec) => complex (finv Reals (c +_R 1_R) *_R finv Reals (c +_R 1_R)) \Scaling A x) x)
           (eq_sym Real (formValue E (fn (x : Vec) => complex (finv Reals (c +_R 1_R) *_R finv Reals (c +_R 1_R)) \Scaling A x) x)
             (finv Reals (c +_R 1_R) *_R finv Reals (c +_R 1_R) *_R formValue E A x)
             (form_value_multiple E (finv Reals (c +_R 1_R) *_R finv Reals (c +_R 1_R)) A (fst a) x))
-          (scaled_below Reals (c +_R 1_R) c (formValue E A x) (sqnorm x) (next_pos Reals c c0) (k x) (below_next_square Reals c c0) (square_nonneg E x)))))) ;
+          (scaled_below Reals (c +_R 1_R) c (formValue E A x) (sqnorm x) (fsuccessor_pos Reals c c0) (k x) (fle_next_square Reals c c0) (square_nonneg E x)))))) ;
 
 End ;

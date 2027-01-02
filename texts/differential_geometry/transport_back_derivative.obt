@@ -20,50 +20,14 @@ use "../common/choice_on_set.obt";
 Section (K : OrderedField) ;
 open normed_signs K ;
 
-# ---- a path whose velocity is bounded ----
-
-Schema step_sum (E : NormedSpace K) (x y z : Vec E) : x -_E y -_E z +_E z =_E x -_E y :=
-  calc x -_E y -_E z +_E z =_E x -_E y by algebra ;
-
-End ;
-
-Section (em : ExcludedMiddle) (K : OrderedField) ;
-open normed_signs K ;
-
-Schema bounded_velocity_speed (E : NormedSpace K) (complete : SupremumLaw K) (Z B : Path K E) (s t : Scalar)
-    (l0 : s <= t) (C : Scalar) (C0 : 0 <= C) (h : HasVelocity K E Z B s t C) (M : Scalar)
-    (m : PathBelow K E B s t M) : SpeedBelow K E Z s t M :=
-  (speed_refined em K E complete Z M C C0 s t
-    (fn (u w : Scalar) (i : s <= u) (j : u <= w) (l : w <= t) =>
-      (norm_same_below K E
-        (Z w -_E Z u -_E (w - u) \Scaling_E B u +_E (w - u) \Scaling_E B u)
-        (Z w -_E Z u)
-        ((w - u) * (C * (w - u) + 0) + (w - u) * M)
-        ((w - u) * (M + C * halved K (w - u) zero))
-        (step_sum K E (Z w) (Z u) ((w - u) \Scaling_E B u))
-        (norm_sum_below K E (Z w -_E Z u -_E (w - u) \Scaling_E B u) ((w - u) \Scaling_E B u)
-          ((w - u) * (C * (w - u) + 0))
-          ((w - u) * M)
-          (((((h u) w) i) j) l)
-          (multiple_below K E (w - u) (fsub_nonneg K u w j) (B u) M (((m u) i) (fle_trans K u w t j l))))
-        (fle_of_eq K
-          ((w - u) * (C * (w - u) + 0) + (w - u) * M)
-          ((w - u) * (M + C * halved K (w - u) zero))
-          (rough_error K (w - u) C M))))) ;
-
-End ;
-
-Section (K : OrderedField) ;
-open normed_signs K ;
-
 # ---- a solution of V' = A(t) V for a short time ----
 
 Schema inside_shift (s t : Scalar) (l0 : s <= t) (u : Scalar) (i : 0 <= u) (j : u <= t - s)
     : Both (s <= s + u) (s + u <= t) :=
-  (both (s <= s + u) (s + u <= t) (fle_add_nonneg K s u i)
-    (fle_eq K (u + s) (s + u) (t - s + s) t (gcomm Group u s)
+  (both (fle_add_nonneg i)
+    (fle_eq gcomm
       (calc t + (-s) + s = t by algebra)
-      (fle_add K u (t - s) s j))) ;
+      (fle_add s j))) ;
 
 End ;
 
@@ -75,80 +39,47 @@ Schema solution_twice (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMa
     (y : HasVelocity K E V (appliedTo K E A V) s t C) (l : L * (t - s) <= half)
     : PathBelow K E V s t (|V s|_E + |V s|_E) :=
   (fn (u : Scalar) (i : s <= u) (j : u <= t) =>
-    (fle_eq K (|V (s + (u - s))|_E) (|V u|_E)
-      (|V s|_E + 0 * (t - s) + (|V s|_E + 0 * (t - s)))
-      (|V s|_E + |V s|_E)
-      (eq_map Scalar Scalar (z. |V z|_E) (s + (u - s)) u (started_last K s u))
-      (nothing_added K (|V s|_E) (t - s))
-      ((((velocity_small em K E complete (startedAt K E s V) (startedAt K E s (appliedTo K E A V)) (t - s)
-           (fsub_nonneg K s t l0)
-           C
+    (fle_eq
+      (eq_map (z. |V z|_E) (started_last s u))
+      nothing_added
+      ((((velocity_small em complete
+           (fsub_nonneg l0)
            C0
-           (started_velocity K E V (appliedTo K E A V) s t C y)
-           L
+           (started_velocity y)
            (fst (fst h))
            l
-           0
-           (fle_refl K 0)
+           (fle_refl 0)
            (fn (u : Scalar) (i : 0 <= u) (j : u <= t - s) =>
-             (fle_eq K
-               (|(startedAt K E s (appliedTo K E A V)) u|_E)
-               (|(startedAt K E s (appliedTo K E A V)) u|_E)
-               (L * |V (s + u)|_E)
-               (L * |(startedAt K E s V) u|_E + 0)
-               (refl (|(startedAt K E s (appliedTo K E A V)) u|_E))
+             (fle_eq
+               refl
                (calc L * |V (s + u)|_E = L * |V (s + u)|_E + 0 by algebra)
                ((fst
                   (snd
-                    ((((snd h) (s + u)) (fst (inside_shift K s t l0 u i j)))
-                      (snd (inside_shift K s t l0 u i j)))))
+                    ((((snd h) (s + u)) (fst (inside_shift l0 i j)))
+                      (snd (inside_shift l0 i j)))))
                  (V (s + u)))))
-           (|V s|_E)
-           (norm_nonneg K E (V s))
+           norm_nonneg
            (fle_of_eq K (|(startedAt K E s V) 0|_E) (|V s|_E)
-             (eq_map Scalar Scalar (z. |V z|_E) (s + 0) s (started_first K s))))
+             (eq_map (z. |V z|_E) (started_first s))))
           (u - s))
-         (fsub_nonneg K s u i))
-        (fle_add_both K u t (-s) (-s) j (fle_refl K (-s)))))) ;
+         (fsub_nonneg i))
+        (fle_add_both j fle_refl)))) ;
 Schema solution_speed_below (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMaps K E) (s t : Scalar)
     (l0 : s <= t) (L N : Scalar) (h : TameBetween K E A s t L N) (V : Path K E) (C : Scalar) (C0 : 0 <= C)
     (y : HasVelocity K E V (appliedTo K E A V) s t C) (l : L * (t - s) <= half)
     : SpeedBelow K E V s t (L * (|V s|_E + |V s|_E)) :=
-  (bounded_velocity_speed em K E complete V (appliedTo K E A V) s t l0 C C0 y (L * (|V s|_E + |V s|_E))
+  (bounded_velocity_speed em complete l0 C0 y
     (fn (u : Scalar) (i : s <= u) (j : u <= t) =>
-      (fle_trans K (|(appliedTo K E A V) u|_E) (L * |V u|_E) (L * (|V s|_E + |V s|_E))
+      (fle_trans
         ((fst (snd ((((snd h) u) i) j))) (V u))
-        (fmul_le K (|V u|_E) (|V s|_E + |V s|_E) L (fst (fst h))
-          ((((solution_twice em K E complete A s t l0 L N h V C C0 y l) u) i) j))))) ;
+        (fmul_le (fst (fst h))
+          ((((solution_twice em complete l0 h C0 y l) u) i) j))))) ;
 
 End ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 
-# The path u to u w in E, with the constant velocity w.
-# Example: w = (1, 2) in R^2: (u, 2 u).
-abbrevTerm steadyPath (E : NormedSpace K) (w : Vec E) : Path K E := (fn (u : Scalar) => u w) ;
-Schema steady_step (E : NormedSpace K) (w : Vec E) (u r : Scalar) : 0_E =_E r w -_E u w -_E (r - u) w :=
-  calc 0_E
-    =_E r w -_E u w -_E (r w -_E u w)  by algebra
-    =_E r w -_E u w -_E (r - u) w
-        by sym (eq_map (Vec E) (Vec E) (z. r w -_E u w -_E z) ((r - u) w) (r w -_E u w)
-          (sub_scaled K E r u w)) at r w -_E u w -_E (r w -_E u w) ;
-Schema steady_velocity (E : NormedSpace K) (w : Vec E) (s t : Scalar)
-    : HasVelocity K E (steadyPath K E w) (fn (u : Scalar) => w) s t 0 :=
-  (fn (u r : Scalar) (i : s <= u) (j : u <= r) (l : r <= t) =>
-    (fle_of_eq K
-      (|(steadyPath K E w) r -_E (steadyPath K E w) u -_E (r - u) \Scaling_E (fn (u : Scalar) => w) u|_E)
-      ((r - u) * (0 * (r - u) + 0))
-      (calc |(steadyPath K E w) r -_E (steadyPath K E w) u -_E (r - u) \Scaling_E (fn (u : Scalar) => w) u|_E
-        = |0_E|_E
-            by sym (eq_map (Vec E) Scalar (z. |z|_E) 0_E
-              ((steadyPath K E w) r -_E (steadyPath K E w) u -_E (r - u) \Scaling_E (fn (u : Scalar) => w) u)
-              (steady_step K E w u r))
-            at |(steadyPath K E w) r -_E (steadyPath K E w) u -_E (r - u) \Scaling_E (fn (u : Scalar) => w) u|_E
-        = 0                            by norm_zero K E
-        = (r - u) * (0 * (r - u) + 0)  by algebra))) ;
 Schema drift_numbers (L N m n d : Scalar) : L * (m * d) + N * n * d = (L * m + N * n) * d :=
   calc L * (m * d) + N * n * d = (L * m + N * n) * d by algebra ;
 
@@ -163,39 +94,29 @@ Schema velocity_drift (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMa
     : PathBelow K E (pathDifference K E (appliedTo K E A V) (fn (u : Scalar) => (A s) (V s))) s t
       ((L * (L * (|V s|_E + |V s|_E)) + N * |V s|_E) * (t - s)) :=
   (fn (u : Scalar) (i : s <= u) (j : u <= t) =>
-    (norm_same_below K E
-      ((A u) (V u -_E V s) +_E ((A u) (V s) -_E (A s) (V s)))
-      ((pathDifference K E (appliedTo K E A V) (fn (u : Scalar) => (A s) (V s))) u)
-      (L * (L * (|V s|_E + |V s|_E) * (t - s)) + N * |V s|_E * (t - s))
-      ((L * (L * (|V s|_E + |V s|_E)) + N * |V s|_E) * (t - s))
-      (family_drift K E (A u) (A s) (fst ((((snd h) u) i) j)) (V u) (V s))
-      (norm_sum_below K E ((A u) (V u -_E V s)) ((A u) (V s) -_E (A s) (V s))
-        (L * (L * (|V s|_E + |V s|_E) * (t - s)))
-        (N * |V s|_E * (t - s))
-        (fle_trans K (|(A u) (V u -_E V s)|_E) (L * |V u -_E V s|_E)
-          (L * (L * (|V s|_E + |V s|_E) * (t - s)))
+    (norm_same_below
+      (family_drift (fst ((((snd h) u) i) j)))
+      (norm_sum_below
+        (fle_trans
           ((fst (snd ((((snd h) u) i) j))) (V u -_E V s))
-          (fmul_le K (|V u -_E V s|_E) (L * (|V s|_E + |V s|_E) * (t - s)) L (fst (fst h))
-            (fle_trans K (|V u -_E V s|_E) (L * (|V s|_E + |V s|_E) * (u - s))
-              (L * (|V s|_E + |V s|_E) * (t - s))
-              ((((((solution_speed_below em K E complete A s t l0 L N h V C C0 y l) s) u) (fle_refl K s)) i)
+          (fmul_le (fst (fst h))
+            (fle_trans
+              ((((((solution_speed_below em complete l0 h C0 y l) s) u) fle_refl) i)
                 j)
-              (fmul_le K (u - s) (t - s) (L * (|V s|_E + |V s|_E))
-                (fmul_nonneg K L (|V s|_E + |V s|_E) (fst (fst h))
-                  (fadd_nonneg K (|V s|_E) (|V s|_E) (norm_nonneg K E (V s)) (norm_nonneg K E (V s))))
-                (fle_add_both K u t (-s) (-s) j (fle_refl K (-s)))))))
-        (fle_trans K (|(A u) (V s) -_E (A s) (V s)|_E) (N * |V s|_E * |u - s|) (N * |V s|_E * (t - s))
-          (((((snd (snd ((((snd h) u) i) j))) s) (fle_refl K s)) l0) (V s))
-          (fmul_le K (|u - s|) (t - s) (N * |V s|_E)
-            (fmul_nonneg K N (|V s|_E) (snd (fst h)) (norm_nonneg K E (V s)))
-            (fle_eq K (u - s) (|u - s|) (t - s) (t - s)
-              (eq_sym Scalar (|u - s|) (u - s) (fabs_of_nonneg K (u - s) (fsub_nonneg K s u i)))
+              (fmul_le
+                (fmul_nonneg (fst (fst h))
+                  (fadd_nonneg (norm_nonneg (V s)) (norm_nonneg (V s))))
+                (fle_add_both j (fle_refl (-s)))))))
+        (fle_trans
+          (((((snd (snd ((((snd h) u) i) j))) s) fle_refl) l0) (V s))
+          (fmul_le
+            (fmul_nonneg (snd (fst h)) (norm_nonneg (V s)))
+            (fle_eq
+              (eq_sym (fabs_of_nonneg (fsub_nonneg i)))
               (refl (t - s))
-              (fle_add_both K u t (-s) (-s) j (fle_refl K (-s)))))))
-      (fle_of_eq K
-        (L * (L * (|V s|_E + |V s|_E) * (t - s)) + N * |V s|_E * (t - s))
-        ((L * (L * (|V s|_E + |V s|_E)) + N * |V s|_E) * (t - s))
-        (drift_numbers K L N (L * (|V s|_E + |V s|_E)) (|V s|_E) (t - s))))) ;
+              (fle_add_both j fle_refl)))))
+      (fle_of_eq
+        drift_numbers))) ;
 
 End ;
 
@@ -207,8 +128,8 @@ Schema steady_apart (E : NormedSpace K) (x y w : Vec E) (s t : Scalar)
   calc x -_E t w -_E (y -_E s w)
     =_E x -_E y -_E (t w -_E s w)  by algebra
     =_E x -_E y -_E (t - s) w
-        by sym (eq_map (Vec E) (Vec E) (z. x -_E y -_E z) ((t - s) w) (t w -_E s w)
-          (sub_scaled K E t s w)) at x -_E y -_E (t w -_E s w) ;
+        by sym (eq_map (z. x -_E y -_E z)
+          (sub_scaled t s w)) at x -_E y -_E (t w -_E s w) ;
 
 End ;
 
@@ -219,36 +140,21 @@ Schema solution_error (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMa
     (L N : Scalar) (h : TameBetween K E A s t L N) (V : Path K E) (C : Scalar) (C0 : 0 <= C)
     (y : HasVelocity K E V (appliedTo K E A V) s t C) (l : L * (t - s) <= half)
     : |V t -_E V s -_E (t - s) \Scaling_E (A s) (V s)|_E <= (L * (L * (|V s|_E + |V s|_E)) + N * |V s|_E) * (t - s) * (t - s) :=
-  (norm_same_below K E
-    ((pathDifference K E V (steadyPath K E ((A s) (V s)))) t -_E (pathDifference K E V (steadyPath K E ((A s) (V s)))) s)
-    (V t -_E V s -_E (t - s) \Scaling_E (A s) (V s))
-    ((L * (L * (|V s|_E + |V s|_E)) + N * |V s|_E) * (t - s) * (t - s))
-    ((L * (L * (|V s|_E + |V s|_E)) + N * |V s|_E) * (t - s) * (t - s))
-    (steady_apart K E (V t) (V s) ((A s) (V s)) s t)
-    ((((((bounded_velocity_speed em K E complete
-           (pathDifference K E V (steadyPath K E ((A s) (V s))))
-           (pathDifference K E (appliedTo K E A V) (fn (u : Scalar) => (A s) (V s)))
-           s
-           t
+  (norm_same_below
+    steady_apart
+    ((((((bounded_velocity_speed em complete
            l0
-           (C + 0)
-           (fadd_nonneg K C 0 C0 (fle_refl K 0))
-           (velocity_difference K E V (appliedTo K E A V) (steadyPath K E ((A s) (V s)))
-             (fn (u : Scalar) => (A s) (V s))
-             s
-             t
-             C
-             0
+           (fadd_nonneg C0 fle_refl)
+           (velocity_difference
              y
-             (steady_velocity K E ((A s) (V s)) s t))
-           ((L * (L * (|V s|_E + |V s|_E)) + N * |V s|_E) * (t - s))
-           (velocity_drift em K E complete A s t l0 L N h V C C0 y l))
+             (steady_velocity ((A s) (V s)) s t))
+           (velocity_drift em complete l0 h C0 y l))
           s)
          t)
-        (fle_refl K s))
+        fle_refl)
        l0)
-      (fle_refl K t))
-    (fle_refl K ((L * (L * (|V s|_E + |V s|_E)) + N * |V s|_E) * (t - s) * (t - s)))) ;
+      fle_refl)
+    fle_refl) ;
 
 End ;
 
@@ -263,21 +169,21 @@ open normed_signs K ;
 abbrevTerm rateK (L N B : Scalar) : Scalar := L * (L * (B + B)) + N * B ;
 Schema rate_not_negative (L N : Scalar) (L0 : 0 <= L) (N0 : 0 <= N) (B : Scalar) (B0 : 0 <= B)
     : 0 <= rateK K L N B :=
-  (fadd_nonneg K (L * (L * (B + B))) (N * B)
-    (fmul_nonneg K L (L * (B + B)) L0 (fmul_nonneg K L (B + B) L0 (fadd_nonneg K B B B0 B0)))
-    (fmul_nonneg K N B N0 B0)) ;
+  (fadd_nonneg
+    (fmul_nonneg L0 (fmul_nonneg L0 (fadd_nonneg B0 B0)))
+    (fmul_nonneg N0 B0)) ;
 Schema rate_more (L N : Scalar) (L0 : 0 <= L) (N0 : 0 <= N) (n B : Scalar) (l : n <= B)
     : rateK K L N n <= rateK K L N B :=
-  (fle_add_both K (L * (L * (n + n))) (L * (L * (B + B))) (N * n) (N * B)
-    (fmul_le K (L * (n + n)) (L * (B + B)) L L0
-      (fmul_le K (n + n) (B + B) L L0 (fle_add_both K n B n B l l)))
-    (fmul_le K n B N N0 l)) ;
+  (fle_add_both
+    (fmul_le L0
+      (fmul_le L0 (fle_add_both l l)))
+    (fmul_le N0 l)) ;
 Schema quarter_half (x : Scalar) (h : x <= half * half) : x <= half :=
-  (fle_trans K x (half * half) half h
-    (fle_eq K (half * half) (half * half) (half * 1) half (refl (half * half)) (ring_one_right Ring half)
-      (fmul_le K half 1 half (fst (fhalf_pos K))
-        (fle_eq K (half * 1) half 1 1 (ring_one_right Ring half) (refl 1)
-          (fst (fhalf_less K 1 (fzero_lt_one K))))))) ;
+  (fle_trans h
+    (fle_eq refl ring_one_right
+      (fmul_le (fst (fhalf_pos K))
+        (fle_eq K (half * 1) half 1 1 ring_one_right refl
+          (fst (fhalf_lt_self (fzero_lt_one K))))))) ;
 
 End ;
 
@@ -289,34 +195,19 @@ Schema solution_ends_error (E : NormedSpace K) (complete : SupremumLaw K) (A : T
     (y : HasVelocity K E V (appliedTo K E A V) s t C) (l : L * (t - s) <= half) (p q : Vec E) (ep : V s =_E p)
     (eq : V t =_E q) (B : Scalar) (e : |p|_E <= B)
     : |q -_E p -_E (t - s) \Scaling_E (A s) p|_E <= rateK K L N B * (t - s) * (t - s) :=
-  (fle_eq K
-    (|V t -_E V s -_E (t - s) \Scaling_E (A s) (V s)|_E)
-    (|q -_E p -_E (t - s) \Scaling_E (A s) p|_E)
-    (rateK K L N B * (t - s) * (t - s))
-    (rateK K L N B * (t - s) * (t - s))
-    (eq_map (Vec E) Scalar (z. |z|_E)
-      (V t -_E V s -_E (t - s) \Scaling_E (A s) (V s))
-      (q -_E p -_E (t - s) \Scaling_E (A s) p)
-      (eq_map2 (Vec E) (Vec E) (Vec E) (y. x. y -_E x -_E (t - s) \Scaling_E (A s) x) (V t) q (V s) p eq ep))
-    (refl (rateK K L N B * (t - s) * (t - s)))
-    (fle_trans K
-      (|V t -_E V s -_E (t - s) \Scaling_E (A s) (V s)|_E)
-      ((L * (L * (|V s|_E + |V s|_E)) + N * |V s|_E) * (t - s) * (t - s))
-      (rateK K L N B * (t - s) * (t - s))
-      (solution_error em K E complete A s t l0 L N h V C C0 y l)
-      (fmul_le_right K
-        ((L * (L * (|V s|_E + |V s|_E)) + N * |V s|_E) * (t - s))
-        (rateK K L N B * (t - s))
-        (t - s)
-        (fsub_nonneg K s t l0)
-        (fmul_le_right K
-          (L * (L * (|V s|_E + |V s|_E)) + N * |V s|_E)
-          (rateK K L N B)
-          (t - s)
-          (fsub_nonneg K s t l0)
-          (rate_more K L N (fst (fst h)) (snd (fst h)) (|V s|_E) B
-            (fle_eq K (|p|_E) (|V s|_E) B B
-              (eq_map (Vec E) Scalar (z. |z|_E) p (V s) (eq_sym (Vec E) (V s) p ep))
+  (fle_eq
+    (eq_map (z. |z|_E)
+      (eq_map2 (y. x. y -_E x -_E (t - s) \Scaling_E (A s) x) eq ep))
+    refl
+    (fle_trans
+      (solution_error em complete l0 h C0 y l)
+      (fmul_le_right
+        (fsub_nonneg l0)
+        (fmul_le_right
+          (fsub_nonneg l0)
+          (rate_more (fst (fst h)) (snd (fst h))
+            (fle_eq
+              (eq_map (z. |z|_E) (eq_sym ep))
               (refl B)
               e)))))) ;
 Schema transports_error (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMaps K E) (s t : Scalar)
@@ -326,14 +217,11 @@ Schema transports_error (E : NormedSpace K) (complete : SupremumLaw K) (A : Time
   (exists_elim
     (V. a. (exists_elim
         (C. b. (exists_elim
-            (M. i. (solution_ends_error em K E complete A s t l0 L N h V C (fst (fst (snd i)))
+            (M. i. (solution_ends_error em complete l0 h (fst (fst (snd i)))
                 (fst (snd (snd i)))
                 l
-                p
-                q
                 (fst (fst i))
                 (snd (fst i))
-                B
                 e))
             b))
         a))
@@ -344,29 +232,29 @@ Schema transports_step (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeM
   (exists_elim
     (V. a. (exists_elim
         (C. b. (exists_elim
-            (M. i. (fle_eq K (|V t -_E V s|_E) (|q -_E p|_E) (L * (B + B) * (t - s)) (L * (B + B) * (t - s))
-                (eq_map (Vec E) Scalar (z. |z|_E) (V t -_E V s) (q -_E p)
-                  (eq_map2 (Vec E) (Vec E) (Vec E) (y. x. y -_E x) (V t) q (V s) p (snd (fst i))
+            (M. i. (fle_eq
+                (eq_map (z. |z|_E)
+                  (eq_map2 (y. x. y -_E x) (snd (fst i))
                     (fst (fst i))))
-                (refl (L * (B + B) * (t - s)))
-                (fle_trans K (|V t -_E V s|_E) (L * (|V s|_E + |V s|_E) * (t - s)) (L * (B + B) * (t - s))
-                  ((((((solution_speed_below em K E complete A s t l0 L N h V C (fst (fst (snd i)))
+                refl
+                (fle_trans
+                  ((((((solution_speed_below em complete l0 h (fst (fst (snd i)))
                          (fst (snd (snd i)))
                          l)
                         s)
                        t)
-                      (fle_refl K s))
+                      fle_refl)
                      l0)
-                    (fle_refl K t))
-                  (fmul_le_right K (L * (|V s|_E + |V s|_E)) (L * (B + B)) (t - s) (fsub_nonneg K s t l0)
-                    (fmul_le K (|V s|_E + |V s|_E) (B + B) L (fst (fst h))
-                      (fle_add_both K (|V s|_E) B (|V s|_E) B
-                        (fle_eq K (|p|_E) (|V s|_E) B B
-                          (eq_map (Vec E) Scalar (z. |z|_E) p (V s) (eq_sym (Vec E) (V s) p (fst (fst i))))
+                    fle_refl)
+                  (fmul_le_right (fsub_nonneg l0)
+                    (fmul_le (fst (fst h))
+                      (fle_add_both
+                        (fle_eq
+                          (eq_map (z. |z|_E) (eq_sym (fst (fst i))))
                           (refl B)
                           e)
-                        (fle_eq K (|p|_E) (|V s|_E) B B
-                          (eq_map (Vec E) Scalar (z. |z|_E) p (V s) (eq_sym (Vec E) (V s) p (fst (fst i))))
+                        (fle_eq
+                          (eq_map (z. |z|_E) (eq_sym (fst (fst i))))
                           (refl B)
                           e)))))))
             b))
@@ -382,7 +270,7 @@ Schema quarter_double (n : Scalar) : half * half * (n + n) = half * n :=
   calc half * half * (n + n)
     = half * (half * (n + n))  by algebra
     = half * n
-        by eq_map (el Group) (el Group) (z. half * z) (half * (n + n)) n (fhalf_double K n) at half * (half * (n + n)) ;
+        by eq_map (z. half * z) (fhalf_double n) at half * (half * (n + n)) ;
 
 End ;
 
@@ -392,22 +280,20 @@ open normed_signs K ;
 Schema transports_start_below (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMaps K E) (s t : Scalar)
     (l0 : s <= t) (L N : Scalar) (h : TameBetween K E A s t L N) (l : L * (t - s) <= half * half) (p q : Vec E)
     (r : Transports K E A s t p q) (B : Scalar) (e : |q|_E <= B) : |p|_E <= B + B :=
-  (half_absorbed K (|p|_E) B
-    (norm_same_below K E (q -_E (q -_E p)) p (B + half * |p|_E) (B + half * |p|_E)
+  (half_absorbed
+    (norm_same_below
       (calc q +_E (-_E (q +_E (-_E p))) =_E p by algebra)
-      (norm_difference_below K E q (q -_E p) B (half * |p|_E) e
-        (fle_trans K (|q -_E p|_E) (L * (|p|_E + |p|_E) * (t - s)) (half * |p|_E)
-          (transports_step em K E complete A s t l0 L N h (quarter_half K (L * (t - s)) l) p q r (|p|_E)
-            (fle_refl K (|p|_E)))
-          (fle_eq K (L * (t - s) * (|p|_E + |p|_E)) (L * (|p|_E + |p|_E) * (t - s))
-            (half * half * (|p|_E + |p|_E))
-            (half * |p|_E)
+      (norm_difference_below e
+        (fle_trans
+          (transports_step em complete l0 h (quarter_half l) r
+            (fle_refl (|p|_E)))
+          (fle_eq
             (calc L * (t + (-s)) * (|p|_E + |p|_E) = L * (|p|_E + |p|_E) * (t + (-s)) by algebra)
-            (quarter_double K (|p|_E))
-            (fmul_le_right K (L * (t - s)) (half * half) (|p|_E + |p|_E)
-              (fadd_nonneg K (|p|_E) (|p|_E) (norm_nonneg K E p) (norm_nonneg K E p))
+            (quarter_double (|p|_E))
+            (fmul_le_right
+              (fadd_nonneg norm_nonneg norm_nonneg)
               l))))
-      (fle_refl K (B + half * |p|_E)))) ;
+      fle_refl)) ;
 
 End ;
 
@@ -419,17 +305,17 @@ open normed_signs K ;
 Schema right_parts (E : NormedSpace K) (p q x x' a1 a0 : Vec E) (d : Scalar)
     : q -_E x -_E d x' -_E (q -_E p -_E d a1) -_E d (a1 -_E a0) =_E p -_E x -_E d (x' -_E a0) :=
   calc q -_E x -_E d x' -_E (q -_E p -_E d a1) -_E d (a1 -_E a0)
-    =_E q -_E x -_E d x' -_E (q -_E p -_E d a1) -_E (d a1 -_E d a0)  by scaled_sub K E d a1 a0
+    =_E q -_E x -_E d x' -_E (q -_E p -_E d a1) -_E (d a1 -_E d a0)  by scaled_sub
     =_E p -_E x -_E (d x' -_E d a0)  by algebra
     =_E p -_E x -_E d (x' -_E a0)
-        by sym (eq_map (Vec E) (Vec E) (z. p -_E x -_E z) (d (x' -_E a0)) (d x' -_E d a0)
-          (scaled_sub K E d x' a0)) at p -_E x -_E (d x' -_E d a0) ;
+        by sym (eq_map (z. p -_E x -_E z)
+          (scaled_sub d x' a0)) at p -_E x -_E (d x' -_E d a0) ;
 Schema right_numbers (e d r l m : Scalar) : e * d + r * d * d + d * (l * (m * d)) = e * d + (r + l * m) * d * d :=
   calc e * d + r * d * d + d * (l * (m * d)) = e * d + (r + l * m) * d * d by algebra ;
 Schema step_from_x (E : NormedSpace K) (p q x : Vec E) : q -_E x -_E (q -_E p) =_E p -_E x :=
   calc q -_E x -_E (q -_E p) =_E p -_E x by algebra ;
 Schema sum_steps (a b d : Scalar) : a * d + b * d = (a + b) * d :=
-  eq_sym Scalar ((a + b) * d) (a * d + b * d) (ring_distrib_right Ring a b d) ;
+  eq_sym ring_distrib_right ;
 
 End ;
 
@@ -442,45 +328,29 @@ Schema right_error (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMaps 
     (n : |q -_E x -_E (t - s) x'|_E <= e * (t - s)) (m : |q -_E x|_E <= M * (t - s)) (b : |q|_E <= B)
     : |p -_E x -_E (t - s) (x' -_E (A s) x)|_E <= e * (t - s) + (rateK K L N (B + B) + L * (M + L * (B + B + (B + B)))) * (t - s) * (t - s) :=
   ((fn (g : |p|_E <= B + B) =>
-      norm_same_below K E
-        (q -_E x -_E (t - s) x' -_E (q -_E p -_E (t - s) \Scaling_E (A s) p) -_E (t - s) \Scaling_E
-           ((A s) p -_E (A s) x)) (p -_E x -_E (t - s) (x' -_E (A s) x))
-        (e * (t - s) + rateK K L N (B + B) * (t - s) * (t - s) + (t - s) *
-           (L * ((M + L * (B + B + (B + B))) * (t - s))))
-        (e * (t - s) + (rateK K L N (B + B) + L * (M + L * (B + B + (B + B)))) * (t - s) * (t - s))
-        (right_parts K E p q x x' ((A s) p) ((A s) x) (t - s))
-        (norm_difference_below K E (q -_E x -_E (t - s) x' -_E (q -_E p -_E (t - s) \Scaling_E (A s) p))
-           ((t - s) \Scaling_E ((A s) p -_E (A s) x)) (e * (t - s) + rateK K L N (B + B) * (t - s) * (t - s))
-           ((t - s) * (L * ((M + L * (B + B + (B + B))) * (t - s))))
-           (norm_difference_below K E (q -_E x -_E (t - s) x') (q -_E p -_E (t - s) \Scaling_E (A s) p) (e * (t - s))
-              (rateK K L N (B + B) * (t - s) * (t - s)) n
-              (transports_error em K E complete A s t l0 L N h (quarter_half K (L * (t - s)) l) p q r (B + B) g))
-           (multiple_below K E (t - s) (fsub_nonneg K s t l0) ((A s) p -_E (A s) x)
-              (L * ((M + L * (B + B + (B + B))) * (t - s)))
+      norm_same_below
+        right_parts
+        (norm_difference_below
+           (norm_difference_below n
+              (transports_error em complete l0 h (quarter_half l) r g))
+           (multiple_below (fsub_nonneg l0)
               (fle_eq K (|(A s) (p -_E x)|_E) (|(A s) p -_E (A s) x|_E) (L * ((M + L * (B + B + (B + B))) * (t - s)))
                  (L * ((M + L * (B + B + (B + B))) * (t - s)))
-                 (eq_map (Vec E) Scalar (z. |z|_E) ((A s) (p -_E x)) ((A s) p -_E (A s) x)
-                    (linear_sub K E E (A s) (fst ((((snd h) s) (fle_refl K s)) l0)) p x))
-                 (refl (L * ((M + L * (B + B + (B + B))) * (t - s))))
-                 (fle_trans K (|(A s) (p -_E x)|_E) (L * |p -_E x|_E) (L * ((M + L * (B + B + (B + B))) * (t - s)))
-                    ((fst (snd ((((snd h) s) (fle_refl K s)) l0))) (p -_E x))
-                    (fmul_le K (|p -_E x|_E) ((M + L * (B + B + (B + B))) * (t - s)) L (fst (fst h))
-                       (norm_same_below K E (q -_E x -_E (q -_E p)) (p -_E x)
-                          (M * (t - s) + L * (B + B + (B + B)) * (t - s)) ((M + L * (B + B + (B + B))) * (t - s))
-                          (step_from_x K E p q x)
-                          (norm_difference_below K E (q -_E x) (q -_E p) (M * (t - s))
-                             (L * (B + B + (B + B)) * (t - s)) m
-                             (transports_step em K E complete A s t l0 L N h (quarter_half K (L * (t - s)) l) p q r
-                                (B + B) g))
-                          (fle_of_eq K (M * (t - s) + L * (B + B + (B + B)) * (t - s))
-                             ((M + L * (B + B + (B + B))) * (t - s))
-                             (sum_steps K M (L * (B + B + (B + B))) (t - s)))))))))
-        (fle_of_eq K
-           (e * (t - s) + rateK K L N (B + B) * (t - s) * (t - s) + (t - s) *
-              (L * ((M + L * (B + B + (B + B))) * (t - s))))
-           (e * (t - s) + (rateK K L N (B + B) + L * (M + L * (B + B + (B + B)))) * (t - s) * (t - s))
-           (right_numbers K e (t - s) (rateK K L N (B + B)) L (M + L * (B + B + (B + B))))))
-    (transports_start_below em K E complete A s t l0 L N h l p q r B b)) ;
+                 (eq_map (z. |z|_E)
+                    (linear_sub (fst ((((snd h) s) fle_refl) l0)) p x))
+                 refl
+                 (fle_trans
+                    ((fst (snd ((((snd h) s) fle_refl) l0))) (p -_E x))
+                    (fmul_le (fst (fst h))
+                       (norm_same_below
+                          step_from_x
+                          (norm_difference_below m
+                             (transports_step em complete l0 h (quarter_half l) r g))
+                          (fle_of_eq
+                             sum_steps)))))))
+        (fle_of_eq
+           right_numbers))
+    (transports_start_below em complete l0 h l r b)) ;
 
 End ;
 
@@ -492,20 +362,19 @@ Schema back_time (E : NormedSpace K) (s t : Scalar) (x : Vec E) : (s - t) x =_E 
     =_E 0 x -_E (t - s) x
         by (calc (s - t) x
           =_E (0 - (t - s)) x  by algebra
-          =_E 0 x -_E (t - s) x  by sub_scaled K E 0 (t - s) x)
-    =_E 0_E -_E (t - s) x      by zero_scaled K E x
-    =_E -_E ((t - s) x)        by gzero_left (vecs E) (-_E ((t - s) x)) ;
+          =_E 0 x -_E (t - s) x  by sub_scaled)
+    =_E 0_E -_E (t - s) x      by zero_scaled
+    =_E -_E ((t - s) x)        by gzero_left ;
 Schema left_parts (E : NormedSpace K) (p q x x' a1 a0 : Vec E) (s t : Scalar)
     : q -_E p -_E (t - s) a1 +_E (p -_E x -_E (s - t) x') +_E (t - s) (a1 -_E a0) =_E q -_E x -_E (s - t) (x' -_E a0) :=
   calc q -_E p -_E (t - s) a1 +_E (p -_E x -_E (s - t) x') +_E (t - s) (a1 -_E a0)
-    =_E q -_E p -_E (t - s) a1 +_E (p -_E x -_E (s - t) x') +_E ((t - s) a1 -_E (t - s) a0)  by scaled_sub K E (t - s) a1 a0
+    =_E q -_E p -_E (t - s) a1 +_E (p -_E x -_E (s - t) x') +_E ((t - s) a1 -_E (t - s) a0)  by scaled_sub
     =_E q -_E x -_E ((s - t) x' -_E (-_E ((t - s) a0)))  by algebra
     =_E q -_E x -_E (s - t) (x' -_E a0)
-        by sym (eq_map (Vec E) (Vec E) (z. q -_E x -_E z) ((s - t) (x' -_E a0))
-          ((s - t) x' -_E (-_E ((t - s) a0)))
+        by sym (eq_map (z. q -_E x -_E z)
           (calc (s - t) (x' -_E a0)
-            =_E (s - t) x' -_E (s - t) a0          by scaled_sub K E (s - t) x' a0
-            =_E (s - t) x' -_E (-_E ((t - s) a0))  by back_time K E s t a0))
+            =_E (s - t) x' -_E (s - t) a0          by scaled_sub
+            =_E (s - t) x' -_E (-_E ((t - s) a0))  by back_time))
         at q -_E x -_E ((s - t) x' -_E (-_E ((t - s) a0))) ;
 Schema left_numbers (e d r l m g : Scalar)
     : r * d * d + e * d + d * (l * (m * d) + g * d) = e * d + (r + (l * m + g)) * d * d :=
@@ -522,51 +391,35 @@ Schema left_error (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMaps K
     (n : |p -_E x -_E (s - t) x'|_E <= e * (t - s)) (m : |p -_E x|_E <= M * (t - s)) (b : |p|_E <= B)
     (b' : |x|_E <= B)
     : |q -_E x -_E (s - t) (x' -_E (A t) x)|_E <= e * (t - s) + (rateK K L N B + (L * M + N * B)) * (t - s) * (t - s) :=
-  (norm_same_below K E
-    (q -_E p -_E (t - s) \Scaling_E (A s) p +_E (p -_E x -_E (s - t) x') +_E (t - s) \Scaling_E ((A s) p -_E (A t) x))
-    (q -_E x -_E (s - t) (x' -_E (A t) x))
-    (rateK K L N B * (t - s) * (t - s) + e * (t - s) + (t - s) * (L * (M * (t - s)) + N * B * (t - s)))
-    (e * (t - s) + (rateK K L N B + (L * M + N * B)) * (t - s) * (t - s))
-    (left_parts K E p q x x' ((A s) p) ((A t) x) s t)
-    (norm_sum_below K E
-      (q -_E p -_E (t - s) \Scaling_E (A s) p +_E (p -_E x -_E (s - t) x'))
-      ((t - s) \Scaling_E ((A s) p -_E (A t) x))
-      (rateK K L N B * (t - s) * (t - s) + e * (t - s))
-      ((t - s) * (L * (M * (t - s)) + N * B * (t - s)))
-      (norm_sum_below K E (q -_E p -_E (t - s) \Scaling_E (A s) p) (p -_E x -_E (s - t) x')
-        (rateK K L N B * (t - s) * (t - s))
-        (e * (t - s))
-        (transports_error em K E complete A s t l0 L N h l p q r B b)
+  (norm_same_below
+    left_parts
+    (norm_sum_below
+      (norm_sum_below
+        (transports_error em complete l0 h l r b)
         n)
-      (multiple_below K E (t - s) (fsub_nonneg K s t l0) ((A s) p -_E (A t) x)
+      (multiple_below K E (t - s) (fsub_nonneg l0) ((A s) p -_E (A t) x)
         (L * (M * (t - s)) + N * B * (t - s))
-        (norm_same_below K E
-          ((A s) (p -_E x) +_E ((A s) x -_E (A t) x))
-          ((A s) p -_E (A t) x)
-          (L * (M * (t - s)) + N * B * (t - s))
-          (L * (M * (t - s)) + N * B * (t - s))
-          (family_drift K E (A s) (A t) (fst ((((snd h) s) (fle_refl K s)) l0)) p x)
-          (norm_sum_below K E ((A s) (p -_E x)) ((A s) x -_E (A t) x) (L * (M * (t - s))) (N * B * (t - s))
-            (fle_trans K (|(A s) (p -_E x)|_E) (L * |p -_E x|_E) (L * (M * (t - s)))
-              ((fst (snd ((((snd h) s) (fle_refl K s)) l0))) (p -_E x))
-              (fmul_le K (|p -_E x|_E) (M * (t - s)) L (fst (fst h)) m))
+        (norm_same_below
+          (family_drift (fst ((((snd h) s) fle_refl) l0)))
+          (norm_sum_below
+            (fle_trans
+              ((fst (snd ((((snd h) s) fle_refl) l0))) (p -_E x))
+              (fmul_le (fst (fst h)) m))
             (fle_eq K (|(A t) x -_E (A s) x|_E) (|(A s) x -_E (A t) x|_E) (N * B * (t - s))
               (N * B * (t - s))
-              (norm_sub_flip K E ((A t) x) ((A s) x))
-              (refl (N * B * (t - s)))
-              (fle_trans K (|(A t) x -_E (A s) x|_E) (N * |x|_E * |t - s|) (N * B * (t - s))
-                (((((snd (snd ((((snd h) t) l0) (fle_refl K t)))) s) (fle_refl K s)) l0) x)
-                (fle_eq K (N * |x|_E * (t - s)) (N * |x|_E * |t - s|) (N * B * (t - s)) (N * B * (t - s))
-                  (eq_map (el Group) (el Group) (z. N * |x|_E * z) (t - s) (|t - s|)
-                    (eq_sym (el Group) (|t - s|) (t - s) (fabs_of_nonneg K (t - s) (fsub_nonneg K s t l0))))
-                  (refl (N * B * (t - s)))
-                  (fmul_le_right K (N * |x|_E) (N * B) (t - s) (fsub_nonneg K s t l0)
-                    (fmul_le K (|x|_E) B N (snd (fst h)) b'))))))
-          (fle_refl K (L * (M * (t - s)) + N * B * (t - s))))))
-    (fle_of_eq K
-      (rateK K L N B * (t - s) * (t - s) + e * (t - s) + (t - s) * (L * (M * (t - s)) + N * B * (t - s)))
-      (e * (t - s) + (rateK K L N B + (L * M + N * B)) * (t - s) * (t - s))
-      (left_numbers K e (t - s) (rateK K L N B) L M (N * B)))) ;
+              norm_sub_flip
+              refl
+              (fle_trans
+                (((((snd (snd ((((snd h) t) l0) fle_refl))) s) fle_refl) l0) x)
+                (fle_eq
+                  (eq_map (z. N * |x|_E * z)
+                    (eq_sym (fabs_of_nonneg (fsub_nonneg l0))))
+                  refl
+                  (fmul_le_right (fsub_nonneg l0)
+                    (fmul_le (snd (fst h)) b'))))))
+          fle_refl)))
+    (fle_of_eq
+      left_numbers)) ;
 
 End ;
 
@@ -577,23 +430,18 @@ open normed_signs K ;
 
 Schema tame_within (E : NormedSpace K) (A : TimeMaps K E) (a b L N : Scalar) (h : TameBetween K E A a b L N)
     (s t : Scalar) (as : a <= s) (tb : t <= b) : TameBetween K E A s t L N :=
-  (both (Both (0 <= L) (0 <= N))
-    (Forall (t' : Scalar) (i : s <= t') (j : t' <= t) ->
-      (Both (IsLinear K E E (A t'))
-        (Both (BoundedBy K E E (A t') L)
-          (Forall (s' : Scalar) (i' : s <= s') (j' : s' <= t) (v : Vec E) ->
-            |(A t') v -_E (A s') v|_E <= N * |v|_E * |t' - s'|))))
+  (both
     (fst h)
     (fn (u : Scalar) (i : s <= u) (j : u <= t) =>
       (proof show (Both (IsLinear K E E (A u)) (Both (BoundedBy K E E (A u) L)
           (Forall (s' : Scalar) (i' : s <= s') (j' : s' <= t) (v : Vec E) ->
             |(A u) v -_E (A s') v|_E <= N * |v|_E * |u - s'|)))
- by (fst ((((snd h) u) (fle_trans K a s u as i)) (fle_trans K u t b j tb)))
- and (fst (snd ((((snd h) u) (fle_trans K a s u as i)) (fle_trans K u t b j tb))))
+ by (fst ((((snd h) u) (fle_trans as i)) (fle_trans j tb)))
+ and (fst (snd ((((snd h) u) (fle_trans as i)) (fle_trans j tb))))
  and (fn (w : Scalar) (i' : s <= w) (j' : w <= t) =>
-            ((((snd (snd ((((snd h) u) (fle_trans K a s u as i)) (fle_trans K u t b j tb)))) w)
-               (fle_trans K a s w as i'))
-              (fle_trans K w t b j' tb))) qed))) ;
+            ((((snd (snd ((((snd h) u) (fle_trans as i)) (fle_trans j tb)))) w)
+               (fle_trans as i'))
+              (fle_trans j' tb))) qed))) ;
 
 # The equation with the maps A transports q at the time s to x at the time t: forward if s <= t, and backward if t <= s, where x at t is transported to
 # q at s.
@@ -615,7 +463,7 @@ Schema carried_same_time (E : NormedSpace K) (A : TimeMaps K E) (s : Scalar) (x 
                 =_E x    by snd (fst i)))
             b))
         a))
-    ((fst h) (fle_refl K s))) ;
+    ((fst h) fle_refl)) ;
 
 # The constant of the error of second order for Q(t), put together from rateK: L, N and B as there, and M for the change of X near the time s.
 # Example: L = N = B = M = 1: 16.
@@ -630,30 +478,23 @@ abbrevFm NearTime (E : NormedSpace K) (X : Path K E) (s : Scalar) (x' : Vec E) (
 Schema more_right (L N : Scalar) (L0 : 0 <= L) (N0 : 0 <= N) (B : Scalar) (B0 : 0 <= B) (M : Scalar) (M0 : 0 <= M)
     : Both (rateK K L N (B + B) + L * (M + L * (B + B + (B + B))) <= carryRate K L N B M) (rateK K L N B + (L * M + N * B) <= carryRate K L N B M) :=
   (both
-    (rateK K L N (B + B) + L * (M + L * (B + B + (B + B))) <= carryRate K L N B M)
-    (rateK K L N B + (L * M + N * B) <= carryRate K L N B M)
-    (fle_add_nonneg K
-      (rateK K L N (B + B) + L * (M + L * (B + B + (B + B))))
-      (rateK K L N B + (L * M + N * B))
-      (fadd_nonneg K (rateK K L N B) (L * M + N * B) (rate_not_negative K L N L0 N0 B B0)
-        (fadd_nonneg K (L * M) (N * B) (fmul_nonneg K L M L0 M0) (fmul_nonneg K N B N0 B0))))
-    (fle_eq K (rateK K L N B + (L * M + N * B)) (rateK K L N B + (L * M + N * B))
-      (rateK K L N B + (L * M + N * B) + (rateK K L N (B + B) + L * (M + L * (B + B + (B + B)))))
-      (carryRate K L N B M)
-      (refl (rateK K L N B + (L * M + N * B)))
+    (fle_add_nonneg
+      (fadd_nonneg (rate_not_negative L0 N0 B0)
+        (fadd_nonneg (fmul_nonneg L0 M0) (fmul_nonneg N0 B0))))
+    (fle_eq
+      refl
       (calc rateK K L N B + (L * M + N * B) + (rateK K L N (B + B) + L * (M + L * (B + B + (B + B))))
         = rateK K L N (B + B) + L * (M + L * (B + B + (B + B))) + (rateK K L N B + (L * M + N * B))  by algebra)
-      (fle_add_nonneg K (rateK K L N B + (L * M + N * B))
-        (rateK K L N (B + B) + L * (M + L * (B + B + (B + B))))
-        (fadd_nonneg K (rateK K L N (B + B)) (L * (M + L * (B + B + (B + B))))
-          (rate_not_negative K L N L0 N0 (B + B) (fadd_nonneg K B B B0 B0))
-          (fmul_nonneg K L (M + L * (B + B + (B + B))) L0
-            (fadd_nonneg K M (L * (B + B + (B + B))) M0
-              (fmul_nonneg K L (B + B + (B + B)) L0
-                (fadd_nonneg K (B + B) (B + B) (fadd_nonneg K B B B0 B0) (fadd_nonneg K B B B0 B0))))))))) ;
+      (fle_add_nonneg (rateK K L N B + (L * M + N * B))
+        (fadd_nonneg
+          (rate_not_negative L0 N0 (fadd_nonneg B0 B0))
+          (fmul_nonneg L0
+            (fadd_nonneg M0
+              (fmul_nonneg L0
+                (fadd_nonneg (fadd_nonneg B0 B0) (fadd_nonneg B0 B0))))))))) ;
 Schema error_more (e r r' d : Scalar) (d0 : 0 <= d) (l : r <= r') : e * d + r * d * d <= e * d + r' * d * d :=
-  (fle_add_both K (e * d) (e * d) (r * d * d) (r' * d * d) (fle_refl K (e * d))
-    (fmul_le_right K (r * d) (r' * d) d d0 (fmul_le_right K r r' d d0 l))) ;
+  (fle_add_both fle_refl
+    (fmul_le_right d0 (fmul_le_right d0 l))) ;
 
 End ;
 
@@ -666,46 +507,33 @@ Schema later_error (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMaps 
     (bs : |X s|_E <= B) (t : Scalar) (i : a <= t) (j : t <= b) (near : NearTime K E X s x' e M t)
     (bt : |X t|_E <= B) (l : L * |t - s| <= half * half) (st : s <= t)
     : |Q t -_E X s -_E (t - s) (x' -_E (A s) (X s))|_E <= e * |t - s| + carryRate K L N B M * |t - s| * |t - s| :=
-  (transport Scalar
+  (transport
     (z. |Q t -_E X s -_E (t - s) (x' -_E (A s) (X s))|_E <= e * z + carryRate K L N B M * z * z)
-    (t - s)
-    (|t - s|)
-    (eq_sym Scalar (|t - s|) (t - s) (fabs_of_nonneg K (t - s) (fsub_nonneg K s t st)))
-    (fle_trans K
-      (|Q t -_E X s -_E (t - s) (x' -_E (A s) (X s))|_E)
-      (e * (t - s) + (rateK K L N (B + B) + L * (M + L * (B + B + (B + B)))) * (t - s) * (t - s))
-      (e * (t - s) + carryRate K L N B M * (t - s) * (t - s))
-      (right_error em K E complete A s t st L N (tame_within K E A a b L N h s t as j)
-        (fle_eq K (L * |t - s|) (L * (t - s)) (half * half) (half * half)
-          (eq_map (el Group) (el Group) (z. L * z) (|t - s|) (t - s)
-            (fabs_of_nonneg K (t - s) (fsub_nonneg K s t st)))
-          (refl (half * half))
+    (eq_sym (fabs_of_nonneg (fsub_nonneg st)))
+    (fle_trans
+      (right_error em complete st (tame_within h as j)
+        (fle_eq
+          (eq_map (z. L * z)
+            (fabs_of_nonneg (fsub_nonneg st)))
+          refl
           l)
-        (Q t)
-        (X t)
         ((fst (((c t) i) j)) st)
-        (X s)
-        x'
-        B
-        M
-        e
-        (fle_eq K (|X t -_E X s -_E (t - s) x'|_E) (|X t -_E X s -_E (t - s) x'|_E) (e * |t - s|)
-          (e * (t - s))
-          (refl (|X t -_E X s -_E (t - s) x'|_E))
-          (eq_map (el Group) (el Group) (z. e * z) (|t - s|) (t - s)
-            (fabs_of_nonneg K (t - s) (fsub_nonneg K s t st)))
+        (fle_eq
+          refl
+          (eq_map (z. e * z)
+            (fabs_of_nonneg (fsub_nonneg st)))
           (fst near))
-        (fle_eq K (|X t -_E X s|_E) (|X t -_E X s|_E) (M * |t - s|) (M * (t - s)) (refl (|X t -_E X s|_E))
-          (eq_map (el Group) (el Group) (z. M * z) (|t - s|) (t - s)
-            (fabs_of_nonneg K (t - s) (fsub_nonneg K s t st)))
+        (fle_eq refl
+          (eq_map (z. M * z)
+            (fabs_of_nonneg (fsub_nonneg st)))
           (snd near))
         bt)
       (error_more K e
         (rateK K L N (B + B) + L * (M + L * (B + B + (B + B))))
         (carryRate K L N B M)
         (t - s)
-        (fsub_nonneg K s t st)
-        (fst (more_right K L N (fst (fst h)) (snd (fst h)) B B0 M M0))))) ;
+        (fsub_nonneg st)
+        (fst (more_right (fst (fst h)) (snd (fst h)) B0 M0))))) ;
 
 End ;
 
@@ -715,9 +543,9 @@ open normed_signs K ;
 Schema abs_back (s t : Scalar) (ts : t <= s) : |t - s| = s - t :=
   calc |t - s|
     = -(t - s)
-        by (fabs_of_nonpos K (t - s)
-          (fle_eq K (t - s) (t - s) (s - s) 0 (refl (t - s)) (group_neg_right Group s)
-            (fle_add_both K t s (-s) (-s) ts (fle_refl K (-s)))))
+        by (fabs_of_nonpos
+          (fle_eq refl group_neg_right
+            (fle_add_both ts (fle_refl (-s)))))
     = s - t  by algebra ;
 
 End ;
@@ -731,52 +559,38 @@ Schema earlier_error (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMap
     (bs : |X s|_E <= B) (t : Scalar) (i : a <= t) (j : t <= b) (near : NearTime K E X s x' e M t)
     (bt : |X t|_E <= B) (l : L * |t - s| <= half * half) (ts : t <= s)
     : |Q t -_E X s -_E (t - s) (x' -_E (A s) (X s))|_E <= e * |t - s| + carryRate K L N B M * |t - s| * |t - s| :=
-  (transport Scalar
+  (transport
     (z. |Q t -_E X s -_E (t - s) (x' -_E (A s) (X s))|_E <= e * z + carryRate K L N B M * z * z)
-    (s - t)
-    (|t - s|)
-    (eq_sym Scalar (|t - s|) (s - t) (abs_back K s t ts))
-    (fle_trans K
-      (|Q t -_E X s -_E (t - s) (x' -_E (A s) (X s))|_E)
-      (e * (s - t) + (rateK K L N B + (L * M + N * B)) * (s - t) * (s - t))
-      (e * (s - t) + carryRate K L N B M * (s - t) * (s - t))
-      (left_error em K E complete A t s ts L N (tame_within K E A a b L N h t s i sb)
-        (quarter_half K (L * (s - t))
-          (fle_eq K (L * |t - s|) (L * (s - t)) (half * half) (half * half)
-            (eq_map (el Group) (el Group) (z. L * z) (|t - s|) (s - t) (abs_back K s t ts))
-            (refl (half * half))
+    (eq_sym (abs_back ts))
+    (fle_trans
+      (left_error em complete ts (tame_within h i sb)
+        (quarter_half
+          (fle_eq
+            (eq_map (z. L * z) (abs_back ts))
+            refl
             l))
-        (X t)
-        (Q t)
         ((snd (((c t) i) j)) ts)
-        (X s)
-        x'
-        B
-        M
-        e
-        (fle_eq K (|X t -_E X s -_E (t - s) x'|_E) (|X t -_E X s -_E (t - s) x'|_E) (e * |t - s|)
-          (e * (s - t))
-          (refl (|X t -_E X s -_E (t - s) x'|_E))
-          (eq_map (el Group) (el Group) (z. e * z) (|t - s|) (s - t) (abs_back K s t ts))
+        (fle_eq
+          refl
+          (eq_map (z. e * z) (abs_back ts))
           (fst near))
-        (fle_eq K (|X t -_E X s|_E) (|X t -_E X s|_E) (M * |t - s|) (M * (s - t)) (refl (|X t -_E X s|_E))
-          (eq_map (el Group) (el Group) (z. M * z) (|t - s|) (s - t) (abs_back K s t ts))
+        (fle_eq refl
+          (eq_map (z. M * z) (abs_back ts))
           (snd near))
         bt
         bs)
-      (error_more K e (rateK K L N B + (L * M + N * B)) (carryRate K L N B M) (s - t) (fsub_nonneg K t s ts)
-        (snd (more_right K L N (fst (fst h)) (snd (fst h)) B B0 M M0))))) ;
+      (error_more K e (rateK K L N B + (L * M + N * B)) (carryRate K L N B M) (s - t) (fsub_nonneg ts)
+        (snd (more_right (fst (fst h)) (snd (fst h)) B0 M0))))) ;
 Schema time_error (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMaps K E) (a b L N : Scalar)
     (h : TameBetween K E A a b L N) (s : Scalar) (as : a <= s) (sb : s <= b) (X Q : Path K E)
     (c : CarriedTo K E A a b s X Q) (x' : Vec E) (e M : Scalar) (M0 : 0 <= M) (B : Scalar) (B0 : 0 <= B)
     (bs : |X s|_E <= B) (t : Scalar) (i : a <= t) (j : t <= b) (near : NearTime K E X s x' e M t)
     (bt : |X t|_E <= B) (l : L * |t - s| <= half * half)
     : |Q t -_E X s -_E (t - s) (x' -_E (A s) (X s))|_E <= e * |t - s| + carryRate K L N B M * |t - s| * |t - s| :=
-  (or_elim (s <= t) (t <= s)
-    (|Q t -_E X s -_E (t - s) (x' -_E (A s) (X s))|_E <= e * |t - s| + carryRate K L N B M * |t - s| * |t - s|)
-    (st. later_error em K E complete A a b L N h s as sb X Q c x' e M M0 B B0 bs t i j near bt l st)
-    (ts. earlier_error em K E complete A a b L N h s as sb X Q c x' e M M0 B B0 bs t i j near bt l ts)
-    (fle_total K s t)) ;
+  (or_elim
+    (st. later_error em complete h as sb c M0 B0 bs i j near bt l st)
+    (ts. earlier_error em complete h as sb c M0 B0 bs i j near bt l ts)
+    (fle_total s t)) ;
 
 End ;
 
@@ -785,74 +599,69 @@ open normed_signs K ;
 
 Schema rate_total (L N : Scalar) (L0 : 0 <= L) (N0 : 0 <= N) (B : Scalar) (B0 : 0 <= B) (M : Scalar) (M0 : 0 <= M)
     : 0 <= carryRate K L N B M :=
-  (fle_trans K 0 (rateK K L N B + (L * M + N * B)) (carryRate K L N B M)
-    (fadd_nonneg K (rateK K L N B) (L * M + N * B) (rate_not_negative K L N L0 N0 B B0)
-      (fadd_nonneg K (L * M) (N * B) (fmul_nonneg K L M L0 M0) (fmul_nonneg K N B N0 B0)))
-    (snd (more_right K L N L0 N0 B B0 M M0))) ;
+  (fle_trans
+    (fadd_nonneg (rate_not_negative L0 N0 B0)
+      (fadd_nonneg (fmul_nonneg L0 M0) (fmul_nonneg N0 B0)))
+    (snd (more_right L0 N0 B0 M0))) ;
 Schema below_four (a b c d : Scalar) (a0 : 0 < a) (b0 : 0 < b) (c0 : 0 < c) (d0 : 0 < d)
     : (Exists (r : Scalar) * Both (0 < r) (Both (Both (r <= a) (r <= b)) (Both (r <= c) (r <= d)))) :=
   (exists_elim
     (p. i. (exists_elim
         (q. j. (exists_elim
             (r. l. (exists_intro
-                (r. Both (0 < r) (Both (Both (r <= a) (r <= b)) (Both (r <= c) (r <= d))))
                 r
                 (proof show (Both (0 < r) (Both (Both (r <= a) (r <= b)) (Both (r <= c) (r <= d))))
  by (fst l)
- and (both (r <= a) (r <= b)
-                      (fle_trans K r p a (fst (snd l)) (fst (snd i)))
-                      (fle_trans K r p b (fst (snd l)) (snd (snd i))))
- and (fle_trans K r q c (snd (snd l)) (fst (snd j)))
- and (fle_trans K r q d (snd (snd l)) (snd (snd j))) qed)))
-            (smaller_above K p q 0 (fst i) (fst j))))
-        (smaller_above K c d 0 c0 d0)))
-    (smaller_above K a b 0 a0 b0)) ;
+ and (both
+                      (fle_trans (fst (snd l)) (fst (snd i)))
+                      (fle_trans (fst (snd l)) (snd (snd i))))
+ and (fle_trans (snd (snd l)) (fst (snd j)))
+ and (fle_trans (snd (snd l)) (snd (snd j))) qed)))
+            (smaller_above (fst i) (fst j))))
+        (smaller_above c0 d0)))
+    (smaller_above a0 b0)) ;
 Schema near_from_one (E : NormedSpace K) (X : Path K E) (s : Scalar) (x' : Vec E) (t : Scalar)
     (h : |X t -_E X s -_E (t - s) x'|_E <= 1 * |t - s|) : |X t -_E X s|_E <= (1 + |x'|_E) * |t - s| :=
-  (norm_same_below K E
-    (X t -_E X s -_E (t - s) x' +_E (t - s) x')
-    (X t -_E X s)
-    (1 * |t - s| + |t - s| * |x'|_E)
-    ((1 + |x'|_E) * |t - s|)
-    (step_sum K E (X t) (X s) ((t - s) x'))
-    (norm_sum_below K E (X t -_E X s -_E (t - s) x') ((t - s) x') (1 * |t - s|) (|t - s| * |x'|_E) h
-      (fle_of_eq K (|(t - s) x'|_E) (|t - s| * |x'|_E) (norm_scaled K E (t - s) x')))
-    (fle_of_eq K (1 * |t - s| + |t - s| * |x'|_E) ((1 + |x'|_E) * |t - s|)
+  (norm_same_below
+    step_sum
+    (norm_sum_below h
+      (fle_of_eq (norm_scaled (t - s) x')))
+    (fle_of_eq
       (calc 1 * |t - s| + |t - s| * |x'|_E = (1 + |x'|_E) * |t - s| by algebra))) ;
 Schema one_more_nonneg (E : NormedSpace K) (x' : Vec E) : 0 <= 1 + |x'|_E :=
-  fadd_nonneg K 1 (|x'|_E) (fst (fzero_lt_one K)) (norm_nonneg K E x') ;
+  fadd_nonneg (fst (fzero_lt_one K)) norm_nonneg ;
 Schema near_below (E : NormedSpace K) (X : Path K E) (s : Scalar) (x' : Vec E) (t : Scalar)
     (h : |X t -_E X s|_E <= (1 + |x'|_E) * |t - s|) (l : |t - s| <= 1) : |X t|_E <= |X s|_E + (1 + |x'|_E) :=
-  (norm_same_below K E (X s +_E (X t -_E X s)) (X t) (|X s|_E + (1 + |x'|_E)) (|X s|_E + (1 + |x'|_E))
+  (norm_same_below
     (calc X s +_E (X t +_E (-_E X s)) =_E X t by algebra)
-    (norm_sum_below K E (X s) (X t -_E X s) (|X s|_E) (1 + |x'|_E) (fle_refl K (|X s|_E))
-      (fle_trans K (|X t -_E X s|_E) ((1 + |x'|_E) * |t - s|) (1 + |x'|_E) h
-        (fle_eq K ((1 + |x'|_E) * |t - s|) ((1 + |x'|_E) * |t - s|) ((1 + |x'|_E) * 1) (1 + |x'|_E)
-          (refl ((1 + |x'|_E) * |t - s|))
+    (norm_sum_below fle_refl
+      (fle_trans h
+        (fle_eq
+          refl
           (calc (1 + |x'|_E) * 1 = 1 + |x'|_E by algebra)
-          (fmul_le K (|t - s|) 1 (1 + |x'|_E) (one_more_nonneg K E x') l))))
-    (fle_refl K (|X s|_E + (1 + |x'|_E)))) ;
+          (fmul_le (one_more_nonneg x') l))))
+    (fle_refl (|X s|_E + (1 + |x'|_E)))) ;
 Schema time_in_interval (a b s t : Scalar) (l : |t - s| <= s - a) (l' : |t - s| <= b - s) : Both (a <= t) (t <= b) :=
-  (both (a <= t) (t <= b)
-    (fle_eq K (-(t - s) + (t + a + (-s))) a (s - a + (t + a + (-s))) t
+  (both
+    (fle_eq
       (calc -(t + (-s)) + (t + a + (-s)) = a by algebra)
       (calc s + (-a) + (t + a + (-s)) = t by algebra)
-      (fle_add K (-(t - s)) (s - a) (t + a + (-s))
-        (fle_trans K (-(t - s)) (|t - s|) (s - a) (fneg_le_abs K (t - s)) l)))
-    (fle_eq K (t - s + s) t (b - s + s) b
+      (fle_add
+        (fle_trans fneg_le_abs l)))
+    (fle_eq
       (calc t + (-s) + s = t by algebra)
       (calc b + (-s) + s = b by algebra)
-      (fle_add K (t - s) (b - s) s (fle_trans K (t - s) (|t - s|) (b - s) (fle_abs K (t - s)) l')))) ;
+      (fle_add (fle_trans fle_abs l')))) ;
 Schema half_and_half (e d : Scalar) (d0 : 0 <= d) (r : Scalar) (l : r * d <= half * e)
     : half * e * d + r * d * d <= e * d :=
-  (fle_trans K (half * e * d + r * d * d) (half * e * d + half * e * d) (e * d)
-    (fle_add_both K (half * e * d) (half * e * d) (r * d * d) (half * e * d) (fle_refl K (half * e * d))
-      (fmul_le_right K (r * d) (half * e) d d0 l))
-    (fle_of_eq K (half * e * d + half * e * d) (e * d)
+  (fle_trans
+    (fle_add_both fle_refl
+      (fmul_le_right d0 l))
+    (fle_of_eq
       (calc half * e * d + half * e * d
         = (half * e + half * e) * d  by algebra
         = e * d
-            by eq_map (el Group) (el Group) (z. z * d) (half * e + half * e) e (fhalf_sum K e) at (half * e + half * e) * d))) ;
+            by eq_map (z. z * d) (fhalf_sum e) at (half * e + half * e) * d))) ;
 
 End ;
 
@@ -867,27 +676,19 @@ Schema time_limit (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMaps K
     (l4 : L * |t - s| <= half * half)
     (lr : carryRate K L N (|X s|_E + (1 + |x'|_E)) (1 + |x'|_E) * |t - s| <= half * e)
     : |Q t -_E X s -_E (t - s) (x' -_E (A s) (X s))|_E <= e * |t - s| :=
-  (fle_trans K
-    (|Q t -_E X s -_E (t - s) (x' -_E (A s) (X s))|_E)
-    (half * e * |t - s| + carryRate K L N (|X s|_E + (1 + |x'|_E)) (1 + |x'|_E) * |t - s| * |t - s|)
-    (e * |t - s|)
-    (time_error em K E complete A a b L N h s as sb X Q c x' (half * e) (1 + |x'|_E)
-      (one_more_nonneg K E x')
-      (|X s|_E + (1 + |x'|_E))
-      (fadd_nonneg K (|X s|_E) (1 + |x'|_E) (norm_nonneg K E (X s)) (one_more_nonneg K E x'))
-      (fle_add_nonneg K (|X s|_E) (1 + |x'|_E) (one_more_nonneg K E x'))
-      t
+  (fle_trans
+    (time_error em complete h as sb c
+      one_more_nonneg
+      (fadd_nonneg norm_nonneg one_more_nonneg)
+      (fle_add_nonneg one_more_nonneg)
       i
       j
       (both
-        (|X t -_E X s -_E (t - s) x'|_E <= half * e * |t - s|)
-        (|X t -_E X s|_E <= (1 + |x'|_E) * |t - s|)
         n2
-        (near_from_one K E X s x' t n1))
-      (near_below K E X s x' t (near_from_one K E X s x' t n1) l1)
+        (near_from_one n1))
+      (near_below (near_from_one n1) l1)
       l4)
-    (half_and_half K e (|t - s|) (fabs_nonneg K (t - s))
-      (carryRate K L N (|X s|_E + (1 + |x'|_E)) (1 + |x'|_E))
+    (half_and_half fabs_nonneg
       lr)) ;
 
 End ;
@@ -896,7 +697,7 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema scaled_radius (r : Scalar) (r0 : 0 <= r) (d c e : Scalar) (l : d <= c) (h : r * c <= e) : r * d <= e :=
-  fle_trans K (r * d) (r * c) e (fmul_le K d c r r0 l) h ;
+  fle_trans (fmul_le r0 l) h ;
 
 End ;
 
@@ -915,83 +716,60 @@ Schema carried_small (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMap
                   (c4. h4. (exists_elim
                       (u. hu. (exists_elim
                           (r. hr. (exists_intro
-                              (d. (Both (0 < d)
-                                  (RemainderWithin K (fieldNormed K) E Q s
-                                    (multiples K E (x' -_E (A s) (X s)))
-                                    e
-                                    d)))
                               r
-                              (both (0 < r)
-                                (RemainderWithin K (fieldNormed K) E Q s
-                                  (multiples K E (x' -_E (A s) (X s)))
-                                  e
-                                  r)
+                              (both
                                 (fst hr)
                                 (fn (t : Vec (fieldNormed K)) (n : norm (fieldNormed K) (nsub K (fieldNormed K) t s) < r) =>
                                   ((fn (le1 : |t - s| <= u) =>
                                       (fn (ti : Both (a <= t) (t <= b)) =>
-                                         fle_eq K (|Q t -_E X s -_E (t - s) \Scaling_E (x' -_E (A s) (X s))|_E)
-                                           (|remainder K (fieldNormed K) E Q s (multiples K E (x' -_E (A s) (X s)))
-                                              t|_E) (e * norm (fieldNormed K) (nsub K (fieldNormed K) t s))
-                                           (e * norm (fieldNormed K) (nsub K (fieldNormed K) t s))
-                                           (eq_map (Vec E) Scalar
-                                              (z. |Q t -_E z -_E (t - s) \Scaling_E (x' -_E (A s) (X s))|_E) (X s)
-                                              (Q s)
-                                              (eq_sym (Vec E) (Q s) (X s)
-                                                 (carried_same_time K E A s (X s) (Q s) (((c s) (fst as)) (fst sb)))))
-                                           (refl (e * norm (fieldNormed K) (nsub K (fieldNormed K) t s)))
-                                           (time_limit em K E complete A a b L N h s (fst as) (fst sb) X Q c x' e t
+                                         fle_eq
+                                           (eq_map
+                                              (z. |Q t -_E z -_E (t - s) \Scaling_E (x' -_E (A s) (X s))|_E)
+                                              (eq_sym
+                                                 (carried_same_time (((c s) (fst as)) (fst sb)))))
+                                           refl
+                                           (time_limit em complete h (fst as) (fst sb) c
                                               (fst ti) (snd ti)
                                               (((snd h1) t)
-                                                 (flt_le_trans K (norm (fieldNormed K) (nsub K (fieldNormed K) t s)) u
-                                                    c1
-                                                    (flt_le_trans K
-                                                       (norm (fieldNormed K) (nsub K (fieldNormed K) t s)) r u n
+                                                 (flt_le_trans
+                                                    (flt_le_trans n
                                                        (snd (snd (snd hr)))) (fst (fst (snd hu)))))
                                               (((snd h2) t)
-                                                 (flt_le_trans K (norm (fieldNormed K) (nsub K (fieldNormed K) t s)) u
-                                                    c2
-                                                    (flt_le_trans K
-                                                       (norm (fieldNormed K) (nsub K (fieldNormed K) t s)) r u n
+                                                 (flt_le_trans
+                                                    (flt_le_trans n
                                                        (snd (snd (snd hr)))) (snd (fst (snd hu)))))
-                                              (fle_trans K (|t - s|) r 1 (fst n) (fst (snd (snd hr))))
-                                              (scaled_radius K L (fst (fst h)) (|t - s|) c3 (half * half)
-                                                 (fle_trans K (|t - s|) u c3 le1 (fst (snd (snd hu)))) (snd h3))
-                                              (scaled_radius K (carryRate K L N (|X s|_E + (1 + |x'|_E)) (1 + |x'|_E))
-                                                 (rate_total K L N (fst (fst h)) (snd (fst h))
-                                                    (|X s|_E + (1 + |x'|_E))
-                                                    (fadd_nonneg K (|X s|_E) (1 + |x'|_E) (norm_nonneg K E (X s))
-                                                       (one_more_nonneg K E x')) (1 + |x'|_E)
-                                                    (one_more_nonneg K E x')) (|t - s|) c4 (half * e)
-                                                 (fle_trans K (|t - s|) u c4 le1 (snd (snd (snd hu)))) (snd h4))))
-                                        (time_in_interval K a b s t
-                                           (fle_trans K (|t - s|) r (s - a) (fst n) (fst (fst (snd hr))))
+                                              (fle_trans (fst n) (fst (snd (snd hr))))
+                                              (scaled_radius (fst (fst h))
+                                                 (fle_trans le1 (fst (snd (snd hu)))) (snd h3))
+                                              (scaled_radius
+                                                 (rate_total (fst (fst h)) (snd (fst h))
+                                                    (fadd_nonneg norm_nonneg
+                                                       one_more_nonneg)
+                                                    one_more_nonneg)
+                                                 (fle_trans le1 (snd (snd (snd hu)))) (snd h4))))
+                                        (time_in_interval
+                                           (fle_trans (fst n) (fst (fst (snd hr))))
                                            (fle_trans K (|t - s|) r (b - s) (fst n) (snd (fst (snd hr))))))
-                                    (fle_trans K (|t - s|) r u (fst n) (snd (snd (snd hr)))))))))
-                          (below_four K (s - a) (b - s) 1 u (fsub_pos K a s as) (fsub_pos K s b sb)
+                                    (fle_trans (fst n) (snd (snd (snd hr)))))))))
+                          (below_four (fsub_pos as) (fsub_pos sb)
                             (fzero_lt_one K)
                             (fst hu))))
-                      (below_four K c1 c2 c3 c4 (fst h1) (fst h2) (fst h3) (fst h4))))
-                  (short_enough K
-                    (carryRate K L N (|X s|_E + (1 + |x'|_E)) (1 + |x'|_E))
-                    (rate_total K L N (fst (fst h)) (snd (fst h)) (|X s|_E + (1 + |x'|_E))
-                      (fadd_nonneg K (|X s|_E) (1 + |x'|_E) (norm_nonneg K E (X s)) (one_more_nonneg K E x'))
-                      (1 + |x'|_E)
-                      (one_more_nonneg K E x'))
-                    (half * e)
-                    (fhalf_of_pos K e e0))))
-              (short_enough K L (fst (fst h)) (half * half) (fhalf_of_pos K half (fhalf_pos K)))))
-          (((snd sl) (half * e)) (fhalf_of_pos K e e0))))
-      (((snd sl) 1) (fzero_lt_one K)))) ;
+                      (below_four (fst h1) (fst h2) (fst h3) (fst h4))))
+                  (short_enough
+                    (rate_total (fst (fst h)) (snd (fst h))
+                      (fadd_nonneg (norm_nonneg (X s)) (one_more_nonneg x'))
+                      (one_more_nonneg x'))
+                    (fhalf_of_pos e0))))
+              (short_enough (fst (fst h)) (fhalf_of_pos (fhalf_pos K)))))
+          (((snd sl) (half * e)) (fhalf_of_pos e0))))
+      (((snd sl) 1) fzero_lt_one))) ;
 Schema carried_slope (E : NormedSpace K) (complete : SupremumLaw K) (A : TimeMaps K E) (a b L N : Scalar)
     (h : TameBetween K E A a b L N) (s : Scalar) (as : a < s) (sb : s < b) (X Q : Path K E)
     (c : CarriedTo K E A a b s X Q) (x' : Vec E) (sl : HasSlopeAt K E X s x')
     : HasSlopeAt K E Q s (x' -_E (A s) (X s)) :=
   (both
-    (IsLinear K (fieldNormed K) E (multiples K E (x' -_E (A s) (X s))))
-    (SmallRemainder K (fieldNormed K) E Q s (multiples K E (x' -_E (A s) (X s))))
-    (multiples_linear K E (x' -_E (A s) (X s)))
-    (carried_small em K E complete A a b L N h s as sb X Q c x' sl)) ;
+    multiples_linear
+    (carried_small em complete h as sb c sl)) ;
 
 End ;
 
@@ -1003,8 +781,8 @@ open normed_signs K ;
 Schema loop_back (E : NormedSpace K) (A : TimeMaps K E) (s : Scalar) (x y : Vec E) (r : Transports K E A s s y x)
     : Transports K E A s s x y :=
   ((fn (e : y =_E x) =>
-      transport (Vec E) (z. Transports K E A s s x z) x y (eq_sym (Vec E) y x e)
-        (transport (Vec E) (z. Transports K E A s s z x) y x e r))
+      transport (z. Transports K E A s s x z) (eq_sym e)
+        (transport (z. Transports K E A s s z x) e r))
     (exists_elim
       (V. a. (exists_elim
           (C. b. (exists_elim
@@ -1016,8 +794,8 @@ Schema loop_back (E : NormedSpace K) (A : TimeMaps K E) (s : Scalar) (x y : Vec 
       r)) ;
 Schema turn_back (E : NormedSpace K) (A : TimeMaps K E) (s t : Scalar) (st : s <= t) (ts : t <= s) (x y : Vec E)
     (r : Transports K E A s t y x) : Transports K E A t s x y :=
-  (transport Scalar (z. Transports K E A z s x y) s t (fle_antisym K s t st ts)
-    (loop_back K E A s x y (transport Scalar (z. Transports K E A s z y x) t s (fle_antisym K t s ts st) r))) ;
+  (transport (z. Transports K E A z s x y) (fle_antisym st ts)
+    (loop_back (transport (z. Transports K E A s z y x) (fle_antisym ts st) r))) ;
 
 End ;
 
@@ -1028,52 +806,41 @@ Schema carried_back_one (E : NormedSpace K) (complete : SupremumLaw K) (B : IsBa
     (uc : UniqueChoice Scalar (PairOf K E (fieldNormed K))) (A : TimeMaps K E) (a b L N : Scalar)
     (h : TameBetween K E A a b L N) (s : Scalar) (as : a <= s) (sb : s <= b) (t : Scalar) (i : a <= t) (j : t <= b)
     (x : Vec E) : OneRelated Scalar (Vec E) (t. q. TransportedAt K E A s t x q) t :=
-  (or_elim (s <= t) (t <= s)
-    (OneRelated Scalar (Vec E) (t. q. TransportedAt K E A s t x q) t)
+  (or_elim
     (st. (exists_elim
         (y. r. (exists_intro
-            (y. Both (TransportedAt K E A s t x y) (Forall (z : Vec E) (k : TransportedAt K E A s t x z) -> z =_E y))
             y
-            (both (TransportedAt K E A s t x y)
-              (Forall (z : Vec E) (k : TransportedAt K E A s t x z) -> z =_E y)
+            (both
               (both
-                (Forall (l : s <= t) -> Transports K E A s t y x)
-                (Forall (l : t <= s) -> Transports K E A t s x y)
                 (fn (l : s <= t) => r)
-                (fn (l : t <= s) => turn_back K E A s t st l x y r))
+                (fn (l : t <= s) => turn_back st l r))
               (fn (z : Vec E) (r' : TransportedAt K E A s t x z) =>
-                (transport_back_unique em K E complete A s t st L N (tame_within K E A a b L N h s t as j) z
-                  y
-                  x
+                (transport_back_unique em complete st (tame_within h as j)
                   ((fst r') st)
                   r)))))
-        (transport_back_exists em K E complete B uc A s t st L N (tame_within K E A a b L N h s t as j) x)))
+        (transport_back_exists em complete B uc st (tame_within h as j) x)))
     (ts. (exists_elim
         (y. r. (exists_intro
-            (y. Both (TransportedAt K E A s t x y) (Forall (z : Vec E) (k : TransportedAt K E A s t x z) -> z =_E y))
             y
-            (both (TransportedAt K E A s t x y)
-              (Forall (z : Vec E) (k : TransportedAt K E A s t x z) -> z =_E y)
+            (both
               (both
-                (Forall (l : s <= t) -> Transports K E A s t y x)
-                (Forall (l : t <= s) -> Transports K E A t s x y)
-                (fn (l : s <= t) => turn_back K E A t s ts l y x r)
+                (fn (l : s <= t) => turn_back ts l r)
                 (fn (l : t <= s) => r))
               (fn (z : Vec E) (r' : TransportedAt K E A s t x z) =>
-                (between_unique em K E complete A t s ts L N (tame_within K E A a b L N h t s i sb) x z y
+                (between_unique em complete ts (tame_within h i sb)
                   ((snd r') ts)
                   r)))))
-        (between_exists em K E complete B uc A t s ts L N (tame_within K E A a b L N h t s i sb) x)))
-    (fle_total K s t)) ;
+        (between_exists em complete B uc ts (tame_within h i sb) x)))
+    (fle_total s t)) ;
 Schema carried_exists (E : NormedSpace K) (complete : SupremumLaw K) (B : IsBanach K E)
     (uc : UniqueChoice Scalar (PairOf K E (fieldNormed K))) (uc' : UniqueChoice Scalar (Vec E)) (A : TimeMaps K E)
     (a b L N : Scalar) (h : TameBetween K E A a b L N) (s : Scalar) (as : a <= s) (sb : s <= b) (X : Path K E)
     : (Exists (Q : Path K E) * CarriedTo K E A a b s X Q) :=
   (exists_elim
-    (Q. f. (exists_intro (Q. CarriedTo K E A a b s X Q) Q
-        (fn (t : Scalar) (i : a <= t) (j : t <= b) => (f t) (both (a <= t) (t <= b) i j))))
+    (Q. f. (exists_intro Q
+        (fn (t : Scalar) (i : a <= t) (j : t <= b) => (f t) (both i j))))
     (choice_on_set em Scalar (Vec E) uc' (t. Both (a <= t) (t <= b)) (t. q. TransportedAt K E A s t (X t) q) 0_E
-      (t. p. carried_back_one em K E complete B uc A a b L N h s as sb t (fst p) (snd p) (X t)))) ;
+      (t. p. carried_back_one em complete B uc h as sb (fst p) (snd p) (X t)))) ;
 
 End ;
 
@@ -1087,7 +854,7 @@ open normed_signs K ;
 abbrevTerm derivativeAlong (E : NormedSpace K) (G : ConnectionMap K E) (c c' X : Path K E) (x' : Vec E) (s : Scalar)
     : Vec E := x' +_E ((G (c s)) (c' s)) (X s) ;
 Schema minus_minus (E : NormedSpace K) (x y : Vec E) : x -_E (-_E y) =_E x +_E y :=
-  eq_map (Vec E) (Vec E) (z. x +_E z) (-_E (-_E y)) y (group_neg_neg (vecs E) y) ;
+  eq_map (z. x +_E z) (group_neg_neg y) ;
 
 End ;
 
@@ -1099,18 +866,13 @@ Schema covariant_from_transport (E : NormedSpace K) (complete : SupremumLaw K) (
     (a b R : Scalar) (R0 : 0 <= R) (P : Scalar) (P0 : 0 <= P) (k : CurveWithin K E c c' a b W R P) (s : Scalar)
     (as : a < s) (sb : s < b) (X Q : Path K E) (q : CarriedTo K E (alongCurve K E G c c') a b s X Q) (x' : Vec E)
     (sl : HasSlopeAt K E X s x') : HasSlopeAt K E Q s (derivativeAlong K E G c c' X x' s) :=
-  (transport (Vec E) (z. HasSlopeAt K E Q s z) (x' -_E (-_E ((G (c s)) (c' s)) (X s)))
-    (x' +_E ((G (c s)) (c' s)) (X s))
-    (minus_minus K E x' (((G (c s)) (c' s)) (X s)))
-    (carried_slope em K E complete (alongCurve K E G c c') a b (M * R) (M * R * R + M * P)
-      (along_tame K E G c c' W M M0 g a b R R0 P P0 k)
-      s
+  (transport (z. HasSlopeAt K E Q s z)
+    (minus_minus x' (((G (c s)) (c' s)) (X s)))
+    (carried_slope em complete
+      (along_tame M0 g R0 P0 k)
       as
       sb
-      X
-      Q
       q
-      x'
       sl)) ;
 Schema covariant_is_limit (E : NormedSpace K) (complete : SupremumLaw K) (B : IsBanach K E)
     (uc : UniqueChoice Scalar (PairOf K E (fieldNormed K))) (uc' : UniqueChoice Scalar (Vec E))
@@ -1121,18 +883,12 @@ Schema covariant_is_limit (E : NormedSpace K) (complete : SupremumLaw K) (B : Is
     : (Exists (Q : Path K E) * Both (CarriedTo K E (alongCurve K E G c c') a b s X Q) (HasSlopeAt K E Q s (derivativeAlong K E G c c' X x' s))) :=
   (exists_elim
     (Q. q. (exists_intro
-        (Q. (Both
-            (CarriedTo K E (alongCurve K E G c c') a b s X Q)
-            (HasSlopeAt K E Q s (derivativeAlong K E G c c' X x' s))))
         Q
         (both
-          (CarriedTo K E (alongCurve K E G c c') a b s X Q)
-          (HasSlopeAt K E Q s (derivativeAlong K E G c c' X x' s))
           q
-          (covariant_from_transport em K E complete G c c' W M M0 g a b R R0 P P0 k s as sb X Q q x' sl))))
-    (carried_exists em K E complete B uc uc' (alongCurve K E G c c') a b (M * R) (M * R * R + M * P)
-      (along_tame K E G c c' W M M0 g a b R R0 P P0 k)
-      s
+          (covariant_from_transport em complete M0 g R0 P0 k as sb q sl))))
+    (carried_exists em complete B uc uc'
+      (along_tame M0 g R0 P0 k)
       (fst as)
       (fst sb)
       X)) ;

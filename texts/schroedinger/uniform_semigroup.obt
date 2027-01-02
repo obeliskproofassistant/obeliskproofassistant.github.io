@@ -26,14 +26,13 @@ Schema both_at_start (P Q R : (Pi (t : Scalar) -> prop)) (h : HoldsAtStart K P) 
       (fle_total a b))) k)) h) ;
 Schema quarter_parts_below (e a b : Scalar) (e0 : 0 < e) (l : a <= half * (half * e)) (k : b <= half * (half * e)) : (a + half * (half * e)) + b <= e :=
   (fle_trans
-    (fle_add_both (fle_add l) (fle_trans k (fst (fhalf_less (fhalf_of_pos e0)))))
+    (fle_add_both (fle_add l) (fle_trans k (fst (fhalf_lt_self (fhalf_of_pos e0)))))
     (fle_of_eq (eq_trans (eq_map (z. z + half * e) (fhalf_sum K (half * e))) (fhalf_sum e)))) ;
-Schema earlier_below (x y : Scalar) (y0 : 0 <= y) : x - y <= x := (fle_of_sub (fle_eq refl (calc y = x - (x - y) by algebra) y0)) ;
 Schema earlier_or_same (x y : Scalar) (h : x <= y) : Or (x < y) (x = y) := (or_elim (k. (or_right k)) (k. (or_left (both h k))) (feq_or_ne x y)) ;
 Schema point_at_start (P : (Pi (t : Scalar) -> prop)) (h : HoldsAtStart K P) (t : Scalar) (t0 : 0 < t) : (Exists (s : Scalar) * Both (0 < s) (Both (s < t) (P s))) :=
   (exists_elim (c. hc. (or_elim
-      (l. (exists_intro (half * c) (both (fhalf_of_pos (fst hc)) (both (flt_le_trans (fhalf_less (fst hc)) l) ((snd hc) (half * c) (fhalf_of_pos (fst hc)) (fhalf_less (fst hc)))))))
-      (l. (exists_intro (half * t) (both (fhalf_of_pos t0) (both (fhalf_less t0) ((snd hc) (half * t) (fhalf_of_pos t0) (flt_le_trans (fhalf_less t0) l))))))
+      (l. (exists_intro (half * c) (both (fhalf_of_pos (fst hc)) (both (flt_le_trans (fhalf_lt_self (fst hc)) l) ((snd hc) (half * c) (fhalf_of_pos (fst hc)) (fhalf_lt_self (fst hc)))))))
+      (l. (exists_intro (half * t) (both (fhalf_of_pos t0) (both (fhalf_lt_self t0) ((snd hc) (half * t) (fhalf_of_pos t0) (flt_le_trans (fhalf_lt_self t0) l))))))
       (fle_total c t))) h) ;
 Schema ends_and_middle (a b r s e : Scalar) (h1 : |a - r| <= half * (half * e)) (h2 : |b - s| <= half * (half * e)) (h3 : |r - s| <= half * (half * e)) (e0 : 0 < e) : |a - b| <= e :=
   (fle_trans (three_gaps_added h1 h2 h3) (quarter_parts_below e0 (fle_refl (half * (half * e))) (fle_refl (half * (half * e))))) ;
@@ -63,7 +62,7 @@ Schema uniform_of_same (f g : NumFun K (Vec F)) (u : UniformlyContinuous K F (fi
   (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. hd. (exists_intro d (both (fst hd) (fn (x y : Vec F) (l : |y -_F x|_F < d) => (flt_eq (eq_trans (eq_map (a. |a - f x|) (eq_sym (h y))) (eq_map (a. |g y - a|) (eq_sym (h x)))) refl ((snd hd) x y l)))))) (u e e0))) ;
 Schema uniform_from_near (f : NumFun K (Vec F)) (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (v : NumFun K (Vec F)) * Both (UniformlyContinuous K F (fieldNormed K) v) (Forall (x : Vec F) -> |f x - v x| <= e)))) : UniformlyContinuous K F (fieldNormed K) f :=
   (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (v. hv. (exists_elim (d. hd. (exists_intro d (both (fst hd) (fn (x y : Vec F) (l : |y -_F x|_F < d) =>
-        (fle_lt_trans (ends_and_middle ((snd hv) y) ((snd hv) x) (fst ((snd hd) x y l)) (fhalf_of_pos e0)) (fhalf_less e0))))))
+        (fle_lt_trans (ends_and_middle ((snd hv) y) ((snd hv) x) (fst ((snd hd) x y l)) (fhalf_of_pos e0)) (fhalf_lt_self e0))))))
       ((fst hv) (half * (half * (half * e))) (fhalf_of_pos (fhalf_of_pos (fhalf_of_pos e0))))))
     (h (half * (half * (half * e))) (fhalf_of_pos (fhalf_of_pos (fhalf_of_pos e0)))))) ;
 End ;
@@ -112,7 +111,7 @@ Schema evolution_earlier_bounded (s t : Scalar) (s0 : 0 < s) (l : s <= t) (u : N
 Schema evolution_bound_nonneg (t : Scalar) (t0 : 0 < t) : 0 <= C * inv (dm t) := (fmul_nonneg C0 (fst (growth_positive i (fst t0)))) ;
 Section (law : IsSplitAlong K complete F J S moves M M0 dm i w w0 w1 p bd f) (ex : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (Exists (g : NumFun K (el (vecs F))) * IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f g))) ;
 Schema evolution_from_earlier (t : Scalar) (t0 : 0 < t) (s : Scalar) (s0 : 0 < s) (st : s < t) (u : NumFun K (Vec F)) (h : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) : (Exists (g : NumFun K (Vec F)) * Both (Forall (x : Vec F) -> |g x| <= C * inv (dm t)) (IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd s g u)) :=
-  (exists_elim (g. hg. (exists_intro g (both (fn (x : Vec F) => evolution_earlier_bounded bf C0 (fsub_pos st) (earlier_below (fst s0)) hg)
+  (exists_elim (g. hg. (exists_intro g (both (fn (x : Vec F) => evolution_earlier_bounded bf C0 (fsub_pos st) (fsub_le_self (fst s0)) hg)
       (law s (t - s) s0 (fsub_pos st) g u hg (transport (r. IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd r f u) (calc t = s + (t - s) by algebra) h)))))
     (ex (t - s) (fsub_pos st))) ;
 Schema evolution_moves_little (t : Scalar) (t0 : 0 < t) (u : NumFun K (Vec F)) (e a : Scalar) (e0 : 0 < e) (a0 : 0 < a) (k : a * (C * inv (dm t)) <= half * e) (h : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (s : Scalar) (s0 : 0 < s) (st : s < t) (g1 : (C * inv (dm t)) * (inv (dm s) - 1) <= half * (half * e)) :
@@ -123,7 +122,7 @@ Schema evolution_moves_little (t : Scalar) (t0 : 0 < t) (u : NumFun K (Vec F)) (
       (translated_mean_near excluded_middle K complete F J S moves (w s) 1 (w1 s s0) a a0)))
     (evolution_from_earlier bf C0 law ex t0 s0 st h)) ;
 Schema evolution_value_uniform (t : Scalar) (t0 : 0 < t) (u : NumFun K (Vec F)) (h : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) : UniformlyContinuous K F (fieldNormed K) u :=
-  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (a. ha. (exists_elim (s. hs. (exists_elim (d. hd. (exists_intro d (both (fst hd) (fn (x y : Vec F) (l : |y -_F x|_F < d) => (fle_lt_trans ((snd hd) y x l) (fhalf_less e0))))))
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (a. ha. (exists_elim (s. hs. (exists_elim (d. hd. (exists_intro d (both (fst hd) (fn (x y : Vec F) (l : |y -_F x|_F < d) => (fle_lt_trans ((snd hd) y x l) (fhalf_lt_self e0))))))
           (evolution_moves_little bf C0 law ex t0 (fhalf_of_pos e0) (fst ha) (snd (snd ha)) h (fst hs) (fst (snd hs)) (snd (snd hs)))))
         (point_at_start (growth_at_start M0 i (evolution_bound_nonneg complete S moves M0 i w0 w1 bd bf C0 t0) (fhalf_of_pos (fhalf_of_pos (fhalf_of_pos e0)))) t0)))
       (small_factor K (C * inv (dm t)) (half * (half * e)) (evolution_bound_nonneg complete S moves M0 i w0 w1 bd bf C0 t0) (fhalf_of_pos (fhalf_of_pos e0))))) ;

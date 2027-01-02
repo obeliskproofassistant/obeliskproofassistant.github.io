@@ -14,12 +14,13 @@
 # [WHY] For x in the domain, y = s x - A x satisfies S y = x, <y, V y> = <x, A x> and <y, B y> = |x|^2, so the laws of the weighted pair are those of A.
 # Premises: A is symmetric with one value at 0; that it is self-adjoint is used only for the two resolvents.
 use "resolvent_pair.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
 
-Schema nothing_times (u : Scalar) : 0 * u = 0 := (calc 0 * u = 0 by algebra) ;
-Schema same_as_one_times (u : Scalar) : u = 1 * u := (calc u = 1 * u by algebra) ;
 
 End ;
 
@@ -64,7 +65,7 @@ Schema commuting_keeps_graph (G : Relation E) (s : Complex) (S : Op) (i : Invert
           (calc vsub E (s \Scaling Q x) (Q y)
             = vsub E (Q (s \Scaling x)) (Q y)  by sym symmetric_multiples E Q q s x
             = Q (vsub E (s \Scaling x) y)      by sym symmetric_sub E Q q (s \Scaling x) y
-            = Q z                             by sym back_to_value E (s \Scaling x) z)
+            = Q z                             by sym vsub_back E (s \Scaling x) z)
           k)
     qed) ;
 
@@ -79,7 +80,7 @@ Schema keeping_commutes (G : Relation E) (s : Complex) (S : Op) (i : InvertsShif
           by (calc vsub E (s \Scaling Q (S y)) (Q (vsub E (s \Scaling S y) y))
             = vsub E (Q (s \Scaling S y)) (Q (vsub E (s \Scaling S y) y))  by sym symmetric_multiples E Q q s (S y)
             = Q (vsub E (s \Scaling S y) (vsub E (s \Scaling S y) y))      by sym symmetric_sub E Q q (s \Scaling S y) (vsub E (s \Scaling S y) y)
-            = Q y                                                      by sym back_to_value E (s \Scaling S y) y))) ;
+            = Q y                                                      by sym vsub_back E (s \Scaling S y) y))) ;
 
 End ;
 
@@ -94,14 +95,14 @@ let B := (resolventProduct E S S') ;
 Schema pair_commutes_with_first (Q : Op) (q : SymmetricOperator E Q) (v : Commute (vectors E) Q V) (b : Commute (vectors E) Q B) : Commute (vectors E) Q S :=
   (fn (x : Vec) =>
     (calc Q (S x)
-      = Q (vsub E (conj s \Scaling B x) (vsub E (conj s \Scaling B x) (S x)))  by back_to_value E (conj s \Scaling B x) (S x)
+      = Q (vsub E (conj s \Scaling B x) (vsub E (conj s \Scaling B x) (S x)))  by vsub_back E (conj s \Scaling B x) (S x)
       = Q (vsub E (conj s \Scaling B x) (V x))                               by sym value_two_ways E G h s S S' p x
       = vsub E (Q (conj s \Scaling B x)) (Q (V x))                           by symmetric_sub E Q q (conj s \Scaling B x) (V x)
       = vsub E (conj s \Scaling Q (B x)) (Q (V x))                           by symmetric_multiples E Q q (conj s) (B x)
       = vsub E (conj s \Scaling B (Q x)) (Q (V x))                           by b x
       = vsub E (conj s \Scaling B (Q x)) (V (Q x))                           by v x
       = vsub E (conj s \Scaling B (Q x)) (vsub E (conj s \Scaling B (Q x)) (S (Q x)))  by value_two_ways E G h s S S' p (Q x)
-      = S (Q x)                                                           by sym back_to_value E (conj s \Scaling B (Q x)) (S (Q x)))) ;
+      = S (Q x)                                                           by sym vsub_back E (conj s \Scaling B (Q x)) (S (Q x)))) ;
 
 # ---- the values ----
 
@@ -115,7 +116,7 @@ Schema value_of_preimage (x z : Vec) (g : G x z) : V (vsub E (s \Scaling x) z) =
         = vsub E (s \Scaling S' x) (S' y)     by e
         = vsub E (S' (s \Scaling x)) (S' y)   by sym second_scales E G h s S S' p s x
         = S' (vsub E (s \Scaling x) y)        by sym second_subtracts E G h s S S' p (s \Scaling x) y
-        = S' z                               by sym back_to_value E (s \Scaling x) z)
+        = S' z                               by sym vsub_back E (s \Scaling x) z)
   qed ;
 
 # <y, V y> = <x, A x> for y = s x - A x
@@ -281,7 +282,7 @@ abbrevFm IsTheSpectralFamilyOf (G : Relation E) (P : Family) :=
 # conj(conj(s)) x = s x
 # [WHY] That conj(conj(s)) = s is no law of a ComplexField; here it follows from the inner product, as far as it acts on vectors.
 Schema conjugate_twice_acts (s : Complex) (x : Vec) : conj (conj s) \Scaling x = s \Scaling x :=
-  (equal_from_products E (conj (conj s) \Scaling x) (s \Scaling x)
+  (equal_by_all_products E (conj (conj s) \Scaling x) (s \Scaling x)
     (fn (y : Vec) =>
       (calc inner (conj (conj s) \Scaling x) y
         =_C inner x (conj s \Scaling y)  by conj_scale_moves E (conj s) x y
@@ -315,7 +316,7 @@ Schema all_vectors_zero (s : Complex) (n : imaginarySquare E s ≠_R 0_R) (e : i
       (eq_trans Real (imaginarySquare E s *_R sqnorm x) (imaginarySquare E (conj s) *_R sqnorm x) 0_R
         (eq_sym Real (imaginarySquare E (conj s) *_R sqnorm x) (imaginarySquare E s *_R sqnorm x) (conjugate_imaginary_square E s x))
         (eq_trans Real (imaginarySquare E (conj s) *_R sqnorm x) (0_R *_R sqnorm x) 0_R
-          (eq_map Real Real (u. u *_R sqnorm x) (imaginarySquare E (conj s)) 0_R e) (nothing_times Reals (sqnorm x)))))) ;
+          (eq_map Real Real (u. u *_R sqnorm x) (imaginarySquare E (conj s)) 0_R e) (ring_zero_mul (ring Reals) (sqnorm x)))))) ;
 
 # S = (s - A)^(-1), with a bound d for |S x|^2 / |x|^2.
 # Example: A x = 2 x on C and s = i: S w = w/(i - 2) and d = 1/5.
@@ -333,7 +334,7 @@ Schema resolvent_if_zero (G : Relation E) (l : G 0 0) (s : Complex) (a : (Forall
       (fn (x z : Vec) (g : G x z) => (calc vsub E (s x) z = 0 by a (vsub E (s x) z) = x by sym a x)))
     (exists_intro (d. OperatorBoundedBy E (fn (x : Vec) => x) d) 1_R
       (both (0_R <=_R 1_R) (Forall (x : Vec) -> sqnorm x <=_R 1_R *_R sqnorm x) (fst (fzero_lt_one Reals))
-        (fn (x : Vec) => fle_eq Reals (sqnorm x) (sqnorm x) (sqnorm x) (1_R *_R sqnorm x) (refl (sqnorm x)) (same_as_one_times Reals (sqnorm x)) (fle_refl Reals (sqnorm x)))))) ;
+        (fn (x : Vec) => fle_eq Reals (sqnorm x) (sqnorm x) (sqnorm x) (1_R *_R sqnorm x) (refl (sqnorm x)) (ring_one_times_sym Reals (sqnorm x)) (fle_refl Reals (sqnorm x)))))) ;
 
 # a self-adjoint A with a dense domain has one value at 0
 Schema dense_one_at_zero (G : Relation E) (t : SelfAdjointGraph E G) (d : DenseDomain E G) (z : Vec) (g : G 0 z) : z = 0 :=
@@ -341,26 +342,26 @@ Schema dense_one_at_zero (G : Relation E) (t : SelfAdjointGraph E G) (d : DenseD
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let Family := (Pi (r : Real) -> Operator E) ;
 
-Schema first_resolvent_exists (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
+Schema first_resolvent_exists (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
     : (Exists (S : Op) * IsBoundedResolvent E G s S) :=
   (exists_elim
     (S. i. (exists_intro (S. IsBoundedResolvent E G s S) S (bounded_resolvent_from E G s (finv Reals (quarterReal E (imaginarySquare E s))) S i)))
-    (selfadjoint_shift_inverse em E uc h G t s n)) ;
+    (selfadjoint_shift_inverse E h G t s n)) ;
 
-Schema second_resolvent_exists (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
+Schema second_resolvent_exists (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
     : (Exists (S : Op) * IsBoundedResolvent E G (conj s) S) :=
   (or_elim (imaginarySquare E (conj s) =_R 0_R) (imaginarySquare E (conj s) ≠_R 0_R) (Exists (S : Op) * IsBoundedResolvent E G (conj s) S)
     (e. (exists_intro (S. IsBoundedResolvent E G (conj s) S) (fn (x : Vec) => x)
       (resolvent_if_zero E G (fst (selfadjoint_graph_linear E G t)) (conj s) (fn (x : Vec) => all_vectors_zero E s n e x))))
-    (m. (first_resolvent_exists em E uc h G t (conj s) m))
-    (em (imaginarySquare E (conj s) =_R 0_R))) ;
+    (m. (first_resolvent_exists E h G t (conj s) m))
+    (excluded_middle (imaginarySquare E (conj s) =_R 0_R))) ;
 
-Schema graph_family_from_resolvents (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G)
+Schema graph_family_from_resolvents (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G)
     (d : DenseDomain E G) (s : Complex) (S S' : Op) (p : IsResolventPair E G s S S') (b : IsWeightedPair E (resolventValue E s S S') (resolventProduct E S S'))
     : (Exists (P : Family) * IsTheSpectralFamilyOf E G P) :=
   (exists_elim
@@ -369,20 +370,20 @@ Schema graph_family_from_resolvents (uc : UniqueChoice (Sigma (r : Real) * Vec) 
         (pair_family_of_graph E G (fst t) (fn (z : Vec) (g : G 0 z) => dense_one_at_zero E G t d z g) s S S' p P f b)
         (fn (Q : Family) (q : IsSpectralFamilyOf E G Q) (r : Real) (x : Vec) =>
           graph_family_unique E G (fst t) (fn (z : Vec) (g : G 0 z) => dense_one_at_zero E G t d z g) s S S' p P Q f (pair_family_of_graph E G (fst t) (fn (z : Vec) (g : G 0 z) => dense_one_at_zero E G t d z g) s S S' p P f b) q r x))))
-    (weighted_family_exists em E uc h (resolventValue E s S S') (resolventProduct E S S') b)) ;
+    (weighted_family_exists E h (resolventValue E s S S') (resolventProduct E S S') b)) ;
 
 # Each self-adjoint operator with a dense domain on a Hilbert space has exactly one spectral family, if some scalar s has Im s not 0.
-Schema graph_family_exists (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G)
+Schema graph_family_exists (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G)
     (d : DenseDomain E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R) : (Exists (P : Family) * IsTheSpectralFamilyOf E G P) :=
   (exists_elim
     (S. i. (exists_elim
         (S'. j. (exists_elim
             (c. k. (exists_elim
-                (c'. k'. (graph_family_from_resolvents em E uc h G t d s S S' (both (InvertsShift E G s S) (InvertsShift E G (conj s) S') (fst i) (fst j))
+                (c'. k'. (graph_family_from_resolvents E h G t d s S S' (both (InvertsShift E G s S) (InvertsShift E G (conj s) S') (fst i) (fst j))
                   (resolvent_weighted_pair E G (fst t) (fn (z : Vec) (g : G 0 z) => dense_one_at_zero E G t d z g) s S S' (both (InvertsShift E G s S) (InvertsShift E G (conj s) S') (fst i) (fst j)) c c' k k')))
                 (snd j)))
             (snd i)))
-        (second_resolvent_exists em E (unique_choice_for_vectors em E uc) h G t s n)))
-    (first_resolvent_exists em E (unique_choice_for_vectors em E uc) h G t s n)) ;
+        (second_resolvent_exists E h G t s n)))
+    (first_resolvent_exists E h G t s n)) ;
 
 End ;

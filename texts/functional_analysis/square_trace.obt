@@ -13,6 +13,7 @@
 # [WHY] By the equation of Parseval |A e(n)|^2 is the sum of the numbers |<f(m), A e(n)>|^2 = |<A' f(m), e(n)>|^2 over m, and the double series may be summed by columns.
 use "parseval.obt";
 use "../integration/double_series.obt";
+use "../common/excluded_middle.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -27,18 +28,18 @@ abbrevFm HasSquareTrace (A : Op) (e : Sequence E) (s : Real) := SumsTo Reals (fn
 abbrevFm HasTrace (T : Op) (e : Sequence E) (s : Real) :=
   (Exists (t : (Pi (n : Nat) -> Real)) * Both (Forall (n : Nat) -> inner (e n) (T (e n)) =_C complex (t n)) (SumsTo Reals t s)) ;
 
-Section (em : ExcludedMiddle) (hil : HilbertSpace E) (A A' : Op) (adj : IsAdjointPair E A A') ;
+Section (hil : HilbertSpace E) (A A' : Op) (adj : IsAdjointPair E A A') ;
 Schema entry_turned (x y : Vec) : sqabs (inner y (A x)) =_R sqabs (inner x (A' y)) :=
   (eq_trans modulus_flip
     (eq_map (z. sqabs z) ((adj x) y))) ;
 # See the head of the file.
 Schema square_trace_of_adjoint (e f : Sequence E) (we : IsWholeSequence E e) (wf : IsWholeSequence E f) (s : Real) (h : HasSquareTrace E A e s) : HasSquareTrace E A' f s :=
-  (double_series Reals em (fst hil) (fn (n m : Nat) => sqabs (inner (f m) (A (e n)))) (fn (n m : Nat) => modulus_nonneg (inner (f m) (A (e n))))
+  (double_series Reals excluded_middle (fst hil) (fn (n m : Nat) => sqabs (inner (f m) (A (e n)))) (fn (n m : Nat) => modulus_nonneg (inner (f m) (A (e n))))
     (fn (n : Nat) => sqnorm (A (e n))) (fn (m : Nat) => sqnorm (A' (f m)))
-    (fn (n : Nat) => parseval (fst wf) (A (e n)) em (fst hil) (snd hil) (snd wf))
+    (fn (n : Nat) => parseval (fst wf) (A (e n)) (fst hil) (snd hil) (snd wf))
     (fn (m : Nat) => series_same
-      (fn (n : Nat) => eq_sym (entry_turned em hil adj (e n) (f m)))
-      (parseval (fst we) (A' (f m)) em (fst hil) (snd hil) (snd we))) s h) ;
+      (fn (n : Nat) => eq_sym (entry_turned hil adj (e n) (f m)))
+      (parseval (fst we) (A' (f m)) (fst hil) (snd hil) (snd we))) s h) ;
 Schema adjoint_square_product (x : Vec) : inner x (A (A' x)) =_C complex (sqnorm (A' x)) :=
   (eq_trans
     (eq_sym (((adjoint_pair_turned adj) x) (A' x)))
@@ -47,15 +48,15 @@ Schema adjoint_square_product (x : Vec) : inner x (A (A' x)) =_C complex (sqnorm
 Schema trace_of_square (e f : Sequence E) (we : IsWholeSequence E e) (wf : IsWholeSequence E f) (s : Real) (h : HasSquareTrace E A e s) : HasTrace E (fn (x : Vec) => A (A' x)) f s :=
   (exists_intro (fn (n : Nat) => sqnorm (A' (f n)))
     (both
-      (fn (n : Nat) => adjoint_square_product E em hil A A' adj (f n)) (square_trace_of_adjoint em hil adj we wf h))) ;
+      (fn (n : Nat) => adjoint_square_product E hil A A' adj (f n)) (square_trace_of_adjoint hil adj we wf h))) ;
 # See the head of the file.
 Schema square_trace_from_trace (e f : Sequence E) (we : IsWholeSequence E e) (wf : IsWholeSequence E f) (s : Real) (h : HasTrace E (fn (x : Vec) => A (A' x)) f s) : HasSquareTrace E A e s :=
-  (exists_elim (t. k. square_trace_of_adjoint em hil (adjoint_pair_turned adj) wf we
+  (exists_elim (t. k. square_trace_of_adjoint hil (adjoint_pair_turned adj) wf we
       (series_same (fn (n : Nat) => creal_injective
-        (eq_trans (eq_sym ((fst k) n)) (adjoint_square_product em hil adj (f n)))) (snd k))) h) ;
+        (eq_trans (eq_sym ((fst k) n)) (adjoint_square_product hil adj (f n)))) (snd k))) h) ;
 End ;
 # See the head of the file.
-Schema square_trace_unique (em : ExcludedMiddle) (hil : HilbertSpace E) (A A' : Op) (adj : IsAdjointPair E A A') (e f : Sequence E) (we : IsWholeSequence E e) (wf : IsWholeSequence E f)
+Schema square_trace_unique (hil : HilbertSpace E) (A A' : Op) (adj : IsAdjointPair E A A') (e f : Sequence E) (we : IsWholeSequence E e) (wf : IsWholeSequence E f)
   (s : Real) (h : HasSquareTrace E A e s) : HasSquareTrace E A f s :=
-  (square_trace_of_adjoint em hil (adjoint_pair_turned adj) wf wf (square_trace_of_adjoint em hil adj we wf h)) ;
+  (square_trace_of_adjoint hil (adjoint_pair_turned adj) wf wf (square_trace_of_adjoint hil adj we wf h)) ;
 End ;

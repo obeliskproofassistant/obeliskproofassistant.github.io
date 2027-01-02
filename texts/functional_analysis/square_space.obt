@@ -3,15 +3,18 @@
 #
 # How to read the names:
 #   SquareTests          the square-integrable functions g with an integral of g^2 of at most 1
-#   IsSquarePairing f F  F g is the integral of g f, for each such g
 #   IsSquareSpace E R    E is the space L^2, where R f v says "v is the vector of f"
 # Proved:
 # - square_space_exists: there is such a space;
 # - square_space_difference: the integral of (f - g)^2 is the square of the distance of the vectors.
 #
-# [WHY] The construction is that of mean_space.obt with other tests: the largest integral of g f is the root of the integral of f^2, by the inequality of Cauchy and Schwarz, and g = f / |f| attains it.
-use "function_space.obt" ;
+# [WHY] The construction is that of mean_space.obt with other tests: the largest integral of g f is the root of the integral of f^2, by the inequality of Cauchy and Schwarz,
+# and g = f / |f| attains it.
+use "space_of_functions.obt" ;
 use "../integration/square_functionals.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -29,88 +32,62 @@ End ;
 Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) ;
 open normed_signs K ;
 # See the head of the file.
-# Example: f = 0 and F g = 0 for each g. Counterexample: f = 0 and F g = 1.
-abbrevFm IsSquarePairing (f : NumFun K X) (F : (Pi (t : SquareTests K X L I) -> Scalar)) := (Forall (t : SquareTests K X L I) -> IntegralIs K X L I (fn (x : X) => (fst t) x * f x) (F t)) ;
-# F is given by some square-integrable function.
-# Example: F g = the integral of g over [0, 1]. Counterexample: F g = 1 for each g.
-abbrevFm IsSquareFunctional (F : (Pi (t : SquareTests K X L I) -> Scalar)) := (Exists (f : NumFun K X) * Both (IsSquareIntegrable K X L I f) (IsSquarePairing K X L I f F)) ;
-# See the head of the file.
 # Example: X with one point and I f = f: E = K, and R f v says v = f. Counterexample: the same with |v| replaced by 2 |v|.
 abbrevFm IsSquareSpace (E : NormedSpace K) (R : (Pi (f : NumFun K X) (v : Vec E) -> prop)) :=
-  (Both (Both (Forall (f : NumFun K X) (i : IsSquareIntegrable K X L I f) -> (Exists (v : Vec E) * R f v)) (Forall (v : Vec E) -> (Exists (f : NumFun K X) * R f v)))
-    (Both (Both (Forall (f g : NumFun K X) (u v : Vec E) (h : R f u) (k : R g v) -> R (fn (z : X) => f z + g z) (u +_E v)) (Forall (c : Scalar) (f : NumFun K X) (v : Vec E) (h : R f v) -> R (fn (z : X) => c * f z) (c \Scaling_E v)))
-      (Forall (f : NumFun K X) (v : Vec E) (h : R f v) -> Both (IsSquareIntegrable K X L I f) (IntegralIs K X L I (fn (z : X) => f z * f z) (|v|_E * |v|_E))))) ;
+  (IsSpaceOfFunctions K X (fn (f : NumFun K X) => IsSquareIntegrable K X L I f) (fn (f : NumFun K X) (r : Scalar) => IntegralIs K X L I (fn (z : X) => f z * f z) (r * r)) E R) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (pr : SimpleProducts K X L) (all : (Forall (A : (LargeType 0)) -> UniqueChoice A (rel (ring K)))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (pr : SimpleProducts K X L) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K X)) ;
+let all := (fn (A : (LargeType 0)) => unique_choice A (rel (ring K))) ;
 open normed_signs K ;
 let Tests := SquareTests K X L I ;
 let SqInt f := (IsSquareIntegrable K X L I f) ;
 let Is f J := (IntegralIs K X L I f J) ;
-Schema square_tests_of_sum (f g : NumFun K X) (F G : (Pi (t : Tests) -> Scalar)) (h : IsSquarePairing K X L I f F) (k : IsSquarePairing K X L I g G) : IsSquarePairing K X L I (fn (x : X) => f x + g x) (fn (t : Tests) => F t + G t) :=
-  (fn (t : Tests) => integral_is_same em complete w (integral_is_sum em complete w (h t) (k t)) (fn (x : X) => (calc (fst t) x * f x + (fst t) x * g x = (fst t) x * (f x + g x) by algebra))) ;
-Schema square_tests_of_multiple (c : Scalar) (f : NumFun K X) (F : (Pi (t : Tests) -> Scalar)) (h : IsSquarePairing K X L I f F) : IsSquarePairing K X L I (fn (x : X) => c * f x) (fn (t : Tests) => c * F t) :=
-  (fn (t : Tests) => integral_is_same em complete w (integral_is_multiple em complete w c (h t)) (fn (x : X) => (calc c * ((fst t) x * f x) = (fst t) x * (c * f x) by algebra))) ;
+let Paired f F := (IsPairedWith K X L I (SquareTests K X L I) (fn (t : SquareTests K X L I) => fst t) f F) ;
 Schema zero_square_integrable : SqInt (fn (x : X) => 0) :=
-  (both (integrable_is_measurable em complete w (exists_intro 0 (integral_of_zero_function em complete w))) (exists_intro 0 (integral_is_same em complete w (integral_of_zero_function em complete w) (fn (x : X) => (calc 0 = 0 * 0 by algebra))))) ;
-Schema square_pairing_of_zero : IsSquarePairing K X L I (fn (x : X) => 0) (fn (t : Tests) => 0) :=
-  (fn (t : Tests) => integral_is_same em complete w (integral_of_zero_function em complete w) (fn (x : X) => (calc 0 = (fst t) x * 0 by algebra))) ;
+  (both (integrable_is_measurable excluded_middle complete w (exists_intro 0 (integral_of_zero_function excluded_middle complete w))) (exists_intro 0 (integral_is_same excluded_middle complete w (integral_of_zero_function excluded_middle complete w) (fn (x : X) => (calc 0 = 0 * 0 by algebra))))) ;
 # the inequality of Cauchy and Schwarz for a test
-Schema square_test_below (f : NumFun K X) (A : Scalar) (a : Is (fn (x : X) => f x * f x) A) (F : (Pi (t : Tests) -> Scalar)) (h : IsSquarePairing K X L I f F) (s : Scalar) (s0 : 0 <= s) (e : s * s = A) (t : Tests) : |F t| <= s :=
-  (exists_elim (q. o. fabs_le_of_square s0 (fle_trans (integral_cauchy_schwarz em complete w cc (fst o) (h t) a) (fle_trans (fmul_le_right (integral_is_nonneg em complete w a (fn (x : X) => fsquare_nonneg)) (snd o)) (fle_of_eq (calc 1 * A = A by algebra = s * s by eq_sym e))))) (snd (snd t))) ;
-Schema square_pairing_bounded (f : NumFun K X) (i : SqInt f) (F : (Pi (t : Tests) -> Scalar)) (h : IsSquarePairing K X L I f F) : (Exists (b : Scalar) * (Forall (t : Tests) -> |F t| <= b)) :=
-  (exists_elim (A. a. exists_elim (s. o. exists_intro s (fn (t : Tests) => square_test_below em complete w cc pr all a h (fst o) (snd o))) (root_exists_from complete (integral_is_nonneg em complete w a (fn (x : X) => fsquare_nonneg)))) (snd i)) ;
-Schema square_functionals_are_set : IsFunctionSet K Tests (fn (F : (Pi (t : Tests) -> Scalar)) => IsSquareFunctional K X L I F) :=
-  (both (both (exists_intro (fn (x : X) => 0) (both (zero_square_integrable em complete w cc pr all) (square_pairing_of_zero em complete w cc pr all)))
-      (fn (F : (Pi (t : Tests) -> Scalar)) (l : IsSquareFunctional K X L I F) => exists_elim (f. h. square_pairing_bounded em complete w cc pr all (fst h) (snd h)) l))
-    (both (fn (F G : (Pi (t : Tests) -> Scalar)) (l : IsSquareFunctional K X L I F) (m : IsSquareFunctional K X L I G) => exists_elim (f. h. exists_elim (g. k. exists_intro (fn (x : X) => f x + g x) (both (square_integrable_sum em complete w cc (all Nat) (all X) pr (fst h) (fst k)) (square_tests_of_sum em complete w cc pr all (snd h) (snd k)))) m) l)
-      (fn (c : Scalar) (F : (Pi (t : Tests) -> Scalar)) (l : IsSquareFunctional K X L I F) => exists_elim (f. h. exists_intro (fn (x : X) => c * f x) (both (square_integrable_multiple em complete w cc (all Nat) (all X) (fst h)) (square_tests_of_multiple em complete w cc pr all (snd h)))) l))) ;
-Schema square_pairing_exists (f : NumFun K X) (i : SqInt f) : (Exists (F : (Pi (t : Tests) -> Scalar)) * IsSquarePairing K X L I f F) :=
-  (all Tests (fn (t : Tests) (J : Scalar) => Is (fn (x : X) => (fst t) x * f x) J) (fn (t : Tests) => exists_elim (J. j. exists_intro J (both j (fn (H : Scalar) (h : Is (fn (x : X) => (fst t) x * f x) H) => integral_determined em complete w h j)))
-    (square_product_integrable em complete w cc (all Nat) (all X) pr (fst (snd t)) i))) ;
-Schema root_attained (f : NumFun K X) (i : SqInt f) (A : Scalar) (a : Is (fn (x : X) => f x * f x) A) (F : (Pi (t : Tests) -> Scalar)) (h : IsSquarePairing K X L I f F) (s : Scalar) (e : s * s = A) (n : s ≠ 0) : (Exists (t : Tests) * F t = s) :=
+Schema square_test_below (f : NumFun K X) (A : Scalar) (a : Is (fn (x : X) => f x * f x) A) (F : (Pi (t : Tests) -> Scalar)) (h : Paired f F) (s : Scalar) (s0 : 0 <= s) (e : s * s = A) (t : Tests) : |F t| <= s :=
+  (exists_elim (q. o. fabs_le_of_square s0 (fle_trans (integral_cauchy_schwarz excluded_middle complete w cc (fst o) (h t) a) (fle_trans (fmul_le_right (integral_is_nonneg excluded_middle complete w a (fn (x : X) => fsquare_nonneg)) (snd o)) (fle_of_eq (calc 1 * A = A by algebra = s * s by eq_sym e))))) (snd (snd t))) ;
+Schema square_pairing_bounded (f : NumFun K X) (i : SqInt f) (F : (Pi (t : Tests) -> Scalar)) (h : Paired f F) : (Exists (b : Scalar) * (Forall (t : Tests) -> |F t| <= b)) :=
+  (exists_elim (A. a. exists_elim (s. o. exists_intro s (fn (t : Tests) => square_test_below complete w pr a h (fst o) (snd o))) (root_exists_from complete (integral_is_nonneg excluded_middle complete w a (fn (x : X) => fsquare_nonneg)))) (snd i)) ;
+Schema square_integrable_linear : IsLinearClass K X (fn (f : NumFun K X) => SqInt f) :=
+  (both (zero_square_integrable complete w pr) (both (fn (f g : NumFun K X) (h : SqInt f) (k : SqInt g) => square_integrable_sum excluded_middle complete w cc (all Nat) (all X) pr h k)
+    (fn (c : Scalar) (f : NumFun K X) (h : SqInt f) => square_integrable_multiple excluded_middle complete w cc (all Nat) (all X) h))) ;
+Schema root_attained (f : NumFun K X) (i : SqInt f) (A : Scalar) (a : Is (fn (x : X) => f x * f x) A) (F : (Pi (t : Tests) -> Scalar)) (h : Paired f F) (s : Scalar) (e : s * s = A) (n : s ≠ 0) : (Exists (t : Tests) * F t = s) :=
   proof
-    have q : Is (fn (x : X) => (inv s * f x) * (inv s * f x)) 1 by (transport (z. Is (fn (x : X) => (inv s * f x) * (inv s * f x)) z) (unit_share n e) (integral_is_same em complete w (integral_is_multiple em complete w (inv s * inv s) a) (fn (x : X) => (calc inv s * inv s * (f x * f x) = (inv s * f x) * (inv s * f x) by algebra))))
-    let t := (pair (fn (x : X) => inv s * f x) (both (square_integrable_multiple em complete w cc (all Nat) (all X) i) (exists_intro 1 (both q fle_refl))))
-    show (Exists (t : Tests) * F t = s) by (exists_intro t (eq_trans (integral_determined em complete w (h t) (integral_is_same em complete w (integral_is_multiple em complete w (inv s) a) (fn (x : X) => (calc inv s * (f x * f x) = (inv s * f x) * f x by algebra)))) (share_of_total n e)))
+    have q : Is (fn (x : X) => (inv s * f x) * (inv s * f x)) 1 by (transport (z. Is (fn (x : X) => (inv s * f x) * (inv s * f x)) z) (unit_share n e) (integral_is_same excluded_middle complete w (integral_is_multiple excluded_middle complete w (inv s * inv s) a) (fn (x : X) => (calc inv s * inv s * (f x * f x) = (inv s * f x) * (inv s * f x) by algebra))))
+    let t := (pair (fn (x : X) => inv s * f x) (both (square_integrable_multiple excluded_middle complete w cc (all Nat) (all X) i) (exists_intro 1 (both q fle_refl))))
+    show (Exists (t : Tests) * F t = s) by (exists_intro t (eq_trans (integral_determined excluded_middle complete w (h t) (integral_is_same excluded_middle complete w (integral_is_multiple excluded_middle complete w (inv s) a) (fn (x : X) => (calc inv s * (f x * f x) = (inv s * f x) * f x by algebra)))) (share_of_total n e)))
   qed ;
-Schema square_pairing_size (f : NumFun K X) (i : SqInt f) (F : (Pi (t : Tests) -> Scalar)) (h : IsSquarePairing K X L I f F) (r : Scalar) (l : IsLeastSize K Tests F r) : Is (fn (x : X) => f x * f x) (r * r) :=
+Schema square_pairing_size (f : NumFun K X) (i : SqInt f) (F : (Pi (t : Tests) -> Scalar)) (h : Paired f F) (r : Scalar) (l : IsLeastSize K Tests F r) : Is (fn (x : X) => f x * f x) (r * r) :=
   (exists_elim (A. a. exists_elim (s. o. (fn (p : r <= s) (q : s <= r) => transport (z. Is (fn (x : X) => f x * f x) z) (eq_trans (eq_sym (snd o)) (eq_map (z. z * z) (fle_antisym q p))) a)
-        ((snd (snd l)) s (fst o) (fn (t : Tests) => square_test_below em complete w cc pr all a h (fst o) (snd o)))
-        (or_elim (z. fle_trans (fle_of_eq z) (fst l)) (n. exists_elim (t. d. (calc s = F t by eq_sym d <= |F t| by fle_abs <= r by (fst (snd l)) t)) (root_attained em complete w cc pr all i a h (snd o) n)) (em (s = 0))))
-      (root_exists_from complete (integral_is_nonneg em complete w a (fn (x : X) => fsquare_nonneg)))) (snd i)) ;
-Section (E : NormedSpace K) (v : (Pi (x : el (vecs E)) (t : SquareTests K X L I) -> rel (ring K))) (s : IsFunctionSpaceOf K (SquareTests K X L I) (fn (F : (Pi (t : SquareTests K X L I) -> rel (ring K))) => IsSquareFunctional K X L I F) E v) ;
-# f is square-integrable, and the values of u are the integrals of g f.
-# Example: f = 0 and u = 0. Counterexample: f = 0 and u not 0.
-abbrevFm IsSquareVector (f : NumFun K X) (u : Vec E) := (Both (SqInt f) (IsSquarePairing K X L I f (v u))) ;
-Schema square_vector_exists (f : NumFun K X) (i : SqInt f) : (Exists (u : Vec E) * IsSquareVector em K complete X L I w cc pr all E v s f u) :=
-  (exists_elim (F. h. exists_elim (u. e. exists_intro u (both i (fn (t : Tests) => transport (z. Is (fn (x : X) => (fst t) x * f x) z) (eq_sym (e t)) (h t)))) ((snd (snd (snd s))) F (exists_intro f (both i h)))) (square_pairing_exists em complete w cc pr all i)) ;
-Schema function_of_square_vector (u : Vec E) : (Exists (f : NumFun K X) * IsSquareVector em K complete X L I w cc pr all E v s f u) :=
-  (exists_elim (F. h. exists_elim (f. k. exists_intro f (both (fst k) (fn (t : Tests) => transport (z. Is (fn (x : X) => (fst t) x * f x) z) (eq_sym ((snd h) t)) ((snd k) t)))) (fst h)) ((fst (snd (snd s))) u)) ;
-Schema square_vector_sum (f g : NumFun K X) (u z : Vec E) (h : IsSquareVector em K complete X L I w cc pr all E v s f u) (k : IsSquareVector em K complete X L I w cc pr all E v s g z) : IsSquareVector em K complete X L I w cc pr all E v s (fn (x : X) => f x + g x) (u +_E z) :=
-  (both (square_integrable_sum em complete w cc (all Nat) (all X) pr (fst h) (fst k)) (fn (t : Tests) => transport (c. Is (fn (x : X) => (fst t) x * (f x + g x)) c) (eq_sym ((fst (fst s)) u z t)) ((square_tests_of_sum em complete w cc pr all (snd h) (snd k)) t))) ;
-Schema square_vector_multiple (c : Scalar) (f : NumFun K X) (u : Vec E) (h : IsSquareVector em K complete X L I w cc pr all E v s f u) : IsSquareVector em K complete X L I w cc pr all E v s (fn (x : X) => c * f x) (c \Scaling_E u) :=
-  (both (square_integrable_multiple em complete w cc (all Nat) (all X) (fst h)) (fn (t : Tests) => transport (z. Is (fn (x : X) => (fst t) x * (c * f x)) z) (eq_sym ((snd (fst s)) c u t)) ((square_tests_of_multiple em complete w cc pr all c (snd h)) t))) ;
-Schema square_space_laws : IsSquareSpace K X L I E (fn (f : NumFun K X) (u : Vec E) => IsSquareVector em K complete X L I w cc pr all E v s f u) :=
-  (both (both (fn (f : NumFun K X) (i : SqInt f) => square_vector_exists i) (fn (u : Vec E) => function_of_square_vector))
-    (both (both (fn (f g : NumFun K X) (u z : Vec E) (h : IsSquareVector em K complete X L I w cc pr all E v s f u) (k : IsSquareVector em K complete X L I w cc pr all E v s g z) => square_vector_sum h k) (fn (c : Scalar) (f : NumFun K X) (u : Vec E) (h : IsSquareVector em K complete X L I w cc pr all E v s f u) => square_vector_multiple h))
-      (fn (f : NumFun K X) (u : Vec E) (h : IsSquareVector em K complete X L I w cc pr all E v s f u) => both (fst h) (square_pairing_size em complete w cc pr all (fst h) (snd h) ((fst (snd s)) u))))) ;
-End ;
-Schema square_functionals_space (T : prop) (h : EqualityPremises T) : (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Tests) -> Scalar)) * IsFunctionSpaceOf K Tests (fn (F : (Pi (t : Tests) -> Scalar)) => IsSquareFunctional K X L I F) E v)) :=
-  (function_space_exists em complete
-    (all (Sigma (p : FunctionClasses T h K Tests (fn (F : (Pi (t : Tests) -> Scalar)) => IsSquareFunctional K X L I F) (square_functionals_are_set em complete w cc pr all)) * Tests)) (all (FunctionClasses T h K Tests (fn (F : (Pi (t : Tests) -> Scalar)) => IsSquareFunctional K X L I F) (square_functionals_are_set em complete w cc pr all)))) ;
-Schema square_space_exists (T : prop) (h : EqualityPremises T) : (Exists (E : NormedSpace K) * (Exists (R : (Pi (f : NumFun K X) (u : Vec E) -> prop)) * IsSquareSpace K X L I E R)) :=
-  (exists_elim (E. e. exists_elim (v. s. exists_intro E (exists_intro (fn (f : NumFun K X) (u : Vec E) => IsSquareVector em K complete X L I w cc pr all E v s f u) square_space_laws)) e) (square_functionals_space em complete w cc pr all h)) ;
+        ((snd (snd l)) s (fst o) (fn (t : Tests) => square_test_below complete w pr a h (fst o) (snd o)))
+        (or_elim (z. fle_trans (fle_of_eq z) (fst l)) (n. exists_elim (t. d. (calc s = F t by eq_sym d <= |F t| by fle_abs <= r by (fst (snd l)) t)) (root_attained complete w pr i a h (snd o) n)) (excluded_middle (s = 0))))
+      (root_exists_from complete (integral_is_nonneg excluded_middle complete w a (fn (x : X) => fsquare_nonneg)))) (snd i)) ;
+Schema square_space_exists : (Exists (E : NormedSpace K) * (Exists (R : (Pi (f : NumFun K X) (u : Vec E) -> prop)) * IsSquareSpace K X L I E R)) :=
+  (paired_space_exists K complete X L I w Tests (fn (t : Tests) => fst t) (fn (f : NumFun K X) => SqInt f) (square_integrable_linear complete w pr)
+    (fn (f : NumFun K X) (i : SqInt f) (F : (Pi (t : Tests) -> Scalar)) (k : Paired f F) => square_pairing_bounded complete w pr i k)
+    (fn (f : NumFun K X) (i : SqInt f) (t : Tests) => square_product_integrable excluded_middle complete w cc (all Nat) (all X) pr (fst (snd t)) i)
+    (fn (f : NumFun K X) (r : Scalar) => Is (fn (x : X) => f x * f x) (r * r))
+    (fn (f : NumFun K X) (i : SqInt f) (F : (Pi (t : Tests) -> Scalar)) (k : Paired f F) (r : Scalar) (l : IsLeastSize K Tests F r) => square_pairing_size complete w pr i k l)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (E : NormedSpace K) (R : (Pi (f : NumFun K X) (x : el (vecs E)) -> prop)) (m : IsSquareSpace K X L I E R) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) ;
+open normed_signs K ;
+Schema square_sizes : IsSizeOfValues K X (fn (f : NumFun K X) (r : Scalar) => IntegralIs K X L I (fn (z : X) => f z * f z) (r * r)) :=
+  (both (fn (f g : NumFun K X) (r : Scalar) (h : IntegralIs K X L I (fn (z : X) => f z * f z) (r * r)) (e : (Forall (z : X) -> f z = g z)) => integral_is_same excluded_middle complete w h (fn (z : X) => eq_map (t. t * t) (e z)))
+    (fn (r : Scalar) (r0 : 0 <= r) (h : IntegralIs K X L I (fn (z : X) => 0 * 0) (r * r)) => or_elim (z. z)
+      (n. false_elim (n (fmul_zero n (integral_determined excluded_middle complete w h (integral_is_same excluded_middle complete w (integral_of_zero_function excluded_middle complete w) (fn (z : X) => (calc 0 = 0 * 0 by algebra))))))) (excluded_middle (r = 0)))) ;
+End ;
+
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (E : NormedSpace K) (R : (Pi (f : NumFun K X) (x : el (vecs E)) -> prop)) (m : IsSquareSpace K X L I E R) ;
 open normed_signs K ;
 Schema square_space_difference (f g : NumFun K X) (u v : Vec E) (h : R f u) (k : R g v) : Both (R (fn (z : X) => f z + (-1) * g z) (u -_E v)) (IntegralIs K X L I (fn (z : X) => (f z - g z) * (f z - g z)) (|u -_E v|_E * |u -_E v|_E)) :=
-  ((fn (p : R (fn (z : X) => f z + (-1) * g z) (u -_E v)) => both p (integral_is_same em complete w (snd ((snd (snd m)) (fn (z : X) => f z + (-1) * g z) (u -_E v) p)) (fn (z : X) => (calc (f z + (-1) * g z) * (f z + (-1) * g z) = (f z - g z) * (f z - g z) by algebra))))
-    (transport (z. R (fn (z : X) => f z + (-1) * g z) z) (eq_map (z. u +_E z) (scaled_minus_one v)) ((fst (fst (snd m))) f (fn (z : X) => (-1) * g z) u ((-1) \Scaling_E v) h ((snd (fst (snd m))) (-1) g v k)))) ;
+  (both (vector_of_difference m h k) (size_of_vector_gap m (square_sizes complete w) h k)) ;
 # functions with the same values have the same vector
 Schema square_vectors_same (f g : NumFun K X) (u v : Vec E) (h : R f u) (k : R g v) (e : (Forall (z : X) -> f z = g z)) : u =_E v :=
-  (group_sub_zero (norm_definite (or_elim (z. z) (n. false_elim (n (fmul_zero n (integral_determined em complete w (integral_is_same em complete w (snd (square_space_difference em complete w m h k)) (fn (z : X) => eq_trans (eq_map (t. (t - g z) * (t - g z)) (e z)) (calc (g z - g z) * (g z - g z) = 0 by algebra)))
-    (integral_of_zero_function em complete w))))) (em (|u -_E v|_E = 0))))) ;
+  (vectors_of_same m (square_sizes complete w) h k e) ;
 End ;

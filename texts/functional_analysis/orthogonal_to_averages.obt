@@ -10,24 +10,27 @@
 # - orthogonal_to_averages: with functions f = g that tend to 1 it follows that x = 0.
 use "curve_moments.obt" ;
 use "model_products.obt" ;
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (N : (rel (ring K))) (f : (Pi (r : (rel (ring K))) -> (rel (ring K)))) (g : IsLineGood K N f) ;
 open normed_signs K ;
 Schema position_step (p r : Scalar) (l : |p| <= N) : |p * f p - r * f r| <= (N + N * N) * |p - r| :=
   (calc |p * f p - r * f r| = |(p - r) * f r + p * (f p - f r)| by algebra <= |(p - r) * f r| + |p * (f p - f r)| by fabs_triangle
-    <= |p - r| * N + N * (N * |p - r|) by fle_add_both (product_size_below fle_refl ((fst (snd (snd g))) r))
-      (product_size_below l ((fst (snd g)) p r)) = (N + N * N) * |p - r| by algebra) ;
+    <= |p - r| * N + N * (N * |p - r|) by fle_add_both (fabs_mul_le fle_refl ((fst (snd (snd g))) r))
+      (fabs_mul_le l ((fst (snd g)) p r)) = (N + N * N) * |p - r| by algebra) ;
 Schema position_constant : 0 <= N + N * N := (fadd_nonneg (fst g) (fmul_nonneg (fst g) (fst g))) ;
 Schema position_steady (p r : Scalar) : |p * f p - r * f r| <= (N + N * N) * |p - r| :=
   (or_elim (l. position_step g l)
     (l. or_elim
-      (m. fle_eq distance_flipped (eq_map (z. (N + N * N) * z) (distance_flipped r p)) (position_step g p m))
+      (m. fle_eq fabs_sub_comm (eq_map (z. (N + N * N) * z) (fabs_sub_comm r p)) (position_step g p m))
       (m. calc |p * f p - r * f r| = |p * 0 - r * f r| by (snd (snd (snd g))) p l = |p * 0 - r * 0| by
         (snd (snd (snd g))) r m = |0| by algebra = 0 by fabs_zero <= (N + N * N) * |p - r| by fmul_nonneg (position_constant g) fabs_nonneg)
       (fle_total (|r|) N)) (fle_total (|p|) N)) ;
 Schema position_size (r : Scalar) : |r * f r| <= N + N * N :=
   (or_elim
-    (l. fle_trans (product_size_below l ((fst (snd (snd g))) r)) (second_bound_below_sum (fst g)))
+    (l. fle_trans (fabs_mul_le l ((fst (snd (snd g))) r)) (fle_add_before (fst g)))
     (l. calc |r * f r| = |r * 0| by (snd (snd (snd g))) r l = |0| by algebra = 0 by fabs_zero <= N + N * N by position_constant g) (fle_total (|r|) N)) ;
 Schema position_good_by : IsLineGood K (N + N * N) (fn (r : Scalar) => r * f r) :=
   (line_good_intro (position_constant g) (fn (p r : Scalar) => position_steady g) (fn (r : Scalar) => position_size g)
@@ -55,7 +58,7 @@ Schema orthogonal_to_multiple (x v : Vec) (b : Complex) (h : inner x v =_C 0_C) 
 Schema both_zero_sum (c d : Complex) (h : c =_C 0_C) (k : d =_C 0_C) : c +_C d =_C 0_C :=
   (calc c +_C d =_C 0_C +_C d by h =_C 0_C +_C 0_C by k =_C 0_C by algebra) ;
 Schema nothing_orthogonal (x v w : Vec) (h : inner x v =_C 0_C) : inner x (w - v) =_C inner x w :=
-  (calc inner x (w - v) =_C inner x w -_C inner x v by inner_sub_right x w v =_C inner x w -_C 0_C by h at inner x v =_C inner x w by algebra) ;
+  (calc inner x (w - v) =_C inner x w -_C inner x v by ip_sub_right x w v =_C inner x w -_C 0_C by h at inner x v =_C inner x w by algebra) ;
 Schema orthogonal_two (x v w : Vec) (b d : Complex) (h : inner x v =_C 0_C) (k : inner x w =_C 0_C) : inner x (b \Scaling v + d \Scaling w) =_C 0_C :=
   (eq_trans ip_add_right
     (both_zero_sum (orthogonal_to_multiple b h) (orthogonal_to_multiple d k))) ;
@@ -65,7 +68,7 @@ Schema time_part_apart (p b y : Vec) (h : p = complex 1_R \Scaling b + y) : y = 
   (calc y = (b + y) - b by algebra = (complex 1_R \Scaling b + y) - b by sym scale_one = p - b by sym h) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 Schema plateau_size (R r : Scalar) : |plateau K (fieldNormed K) R r| <= 1 :=
   (fle_eq (eq_sym (fabs_of_nonneg plateau_nonneg)) refl (plateau_le_one K (fieldNormed K) R r)) ;
@@ -73,28 +76,27 @@ Schema plateaus_tend_to_one (r : Scalar) : TendsTo K (fn (k : Nat) => plateau K 
   (fn (e : Scalar) (e0 : 0 < e) => exists_elim (N. i. exists_intro N
     (fn (k : Nat) => calc |plateau K (fieldNormed K) (fnat K (nadd N k)) r - 1| = |1 - 1| by plateau_one (fle_trans (fst i) fnat_le_sum) = |0| by
       (calc 1 - 1 = 0 by algebra) = 0 by fabs_zero <= e by fst e0))
-    (natural_above em complete (|r|))) ;
+    (natural_above excluded_middle complete (|r|))) ;
 Schema plateau_line_good (R : Scalar) (R0 : 0 <= R) : IsLineGood K (R + 1) (fn (r : Scalar) => plateau K (fieldNormed K) R r) :=
   (line_good_intro (fadd_nonneg R0 (fst (fzero_lt_one K)))
-    (fn (p q : Scalar) => fle_trans ((plateau_slope (fieldNormed K) R) p q) (larger_line_factor (second_bound_below_sum R0) fabs_nonneg))
-    (fn (r : Scalar) => fle_trans (plateau_size em complete) (second_bound_below_sum 1 R0))
+    (fn (p q : Scalar) => fle_trans ((plateau_slope (fieldNormed K) R) p q) (larger_line_factor (fle_add_before R0) fabs_nonneg))
+    (fn (r : Scalar) => fle_trans (plateau_size complete) (fle_add_before 1 R0))
     (fn (r : Scalar) (l : R + 1 <= |r|) => (plateau_vanishes (fieldNormed K) R) r l)) ;
 End ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
-Schema four_nonneg_sum (s : Scalar) (s0 : 0 <= s) : 0 <= s + s + (s + s) := (fadd_nonneg (fadd_nonneg s0 s0) (fadd_nonneg s0 s0)) ;
 Schema square_share (I q s : Scalar) (I0 : 0 < I) (e : Scalar) (h : I * I * q <= s * (I * (e + e) * (I * (e + e)))) : q <= s * ((e + e) * (e + e)) :=
   (fle_cancel_left_factor (fst (fmul_pos I0 I0)) (fpos_ne_zero (fmul_pos I0 I0))
     (calc I * I * q <= s * (I * (e + e) * (I * (e + e))) by h = I * I * (s * ((e + e) * (e + e))) by algebra)) ;
 Schema small_error_exists (s z : Scalar) (s0 : 0 <= s) (z0 : 0 < z) : (Exists (e : Scalar) * Both (0 < e) (s * ((e + e) * (e + e)) <= z)) :=
   (exists_elim (t. i. exists_intro t (both (fst i)
     (calc s * ((t + t) * (t + t)) = (s + s + (s + s)) * t * t by algebra <= (s + s + (s + s)) * t * 1 by fmul_le
-      (fmul_nonneg (four_nonneg_sum s0) (fst (fst i))) (fst (snd i))
-      = (s + s + (s + s)) * t by algebra <= z by snd (snd i)))) (step_factor_small (four_nonneg_sum s0) z0)) ;
+      (fmul_nonneg (ffourfold_nonneg s0) (fst (fst i))) (fst (snd i))
+      = (s + s + (s + s)) * t by algebra <= z by snd (snd i)))) (step_factor_small (ffourfold_nonneg s0) z0)) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n)
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n)
   (U : (Pi (t : (el (Rx E))) -> Operator E)) (gU : IsUnitaryFlow E n nq U)
   (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (a : IsAssignment E Phi) (mv : MovesWith E U Phi) ;
 open inner_signs E ;
@@ -103,11 +105,11 @@ let Good f := (Exists (N : Real) * IsLineGood Reals N f) ;
 let Nm := (normedFrom E n nq) ;
 let sl := (fst hs) ;
 let ops := (fst (fst a)) ;
-let up := (fn (f : RealFun) (N : Real) (hf : IsLineGood Reals N f) => good_is_borel em E sl N f hf) ;
+let up := (fn (f : RealFun) (N : Real) (hf : IsLineGood Reals N f) => good_is_borel E sl N f hf) ;
 Schema product_on (f h : RealFun) (gf : Good f) (gh : Good h) (y : Vec) : (Phi (fn (r : Real) => f r *_R h r)) y = (Phi f) ((Phi h) y) :=
   (exists_elim (N. i. exists_elim (M. j. (fst (snd ops)) f h N M (up f N i) (up h M j) y) gh) gf) ;
 Schema flow_moves_good (g : RealFun) (gg : Good g) (t : Real) (z : Vec) : (U t) ((Phi g) z) = (Phi (fn (r : Real) => g (r +_R t))) ((U t) z) :=
-  (exists_elim (N. i. mv t g (good_is_continuous em sl i) z) gg) ;
+  (exists_elim (N. i. mv t g (good_is_continuous sl i) z) gg) ;
 Schema combination_on (f p q : RealFun) (b c : Real) (gp : Good p) (gq : Good q) (e : (Forall (r : Real) -> f r =_R b *_R p r +_R c *_R q r)) (y : Vec) :
   (Phi f) y = complex b \Scaling (Phi p) y + complex c \Scaling (Phi q) y :=
   (exists_elim (N. i. exists_elim (M. j. assignment_of_combination a (up p N i) (up q M j) e) gq) gp) ;
@@ -115,27 +117,27 @@ let R1 f := (fn (r : Real) => r *_R f r) ;
 Schema window_as_one (f g : RealFun) (gf : Good f) (gg : Good g) (z : Vec) (t : Real) : (Phi f) ((U t) ((Phi g) z)) =
   (Phi (fn (r : Real) => f r *_R g (r +_R t))) ((U t) z) :=
   (eq_trans
-    (eq_map (v. (Phi f) v) (flow_moves_good em hs gU a mv gg t z))
-    (eq_sym (product_on em E hs n nq U gU Phi a mv f (fn (r : Real) => g (r +_R t)) gf (good_moved_some Reals g t gg) ((U t) z)))) ;
+    (eq_map (v. (Phi f) v) (flow_moves_good hs gU a mv gg t z))
+    (eq_sym (product_on E hs n nq U gU Phi a mv f (fn (r : Real) => g (r +_R t)) gf (good_moved_some Reals g t gg) ((U t) z)))) ;
 Schema position_split (f g : RealFun) (gf : Good f) (gg : Good g) (t : Real) (y : Vec) :
   (Phi (fn (r : Real) => f r *_R ((r +_R t) *_R g (r +_R t)))) y = complex 1_R \Scaling
   ((Phi (fn (r : Real) => r *_R f r *_R g (r +_R t))) y) + complex t \Scaling ((Phi (fn (r : Real) => f r *_R g (r +_R t))) y) :=
-  (combination_on em hs gU a mv
+  (combination_on hs gU a mv
     (good_times (position_good Reals f gf) (good_moved_some Reals g t gg)) (good_times Reals f (fn (r : Real) => g (r +_R t)) gf (good_moved_some Reals g t gg))
     (fn (r : Real) => position_sum Reals (f r) (g (r +_R t)) r t)) ;
 # t f(Q) U(t) g(Q) z = f(Q) U(t) (Q g(Q)) z - (Q f(Q)) U(t) g(Q) z
 Schema position_moves (f g : RealFun) (gf : Good f) (gg : Good g) (z : Vec) (t : Real) :
   (Phi f) ((U t) ((Phi (R1 g)) z)) = complex 1_R \Scaling ((Phi (R1 f)) ((U t) ((Phi g) z))) + complex t \Scaling ((Phi f) ((U t) ((Phi g) z))) :=
   (three_parts_replaced
-      (window_as_one em E hs n nq U gU Phi a mv f (R1 g) gf (position_good Reals g gg) z t)
-        (window_as_one em E hs n nq U gU Phi a mv (R1 f) g (position_good Reals f gf) gg z t) (window_as_one em hs gU a mv gf gg)
-        (position_split em hs gU a mv gf gg t ((U t) z))) ;
+      (window_as_one E hs n nq U gU Phi a mv f (R1 g) gf (position_good Reals g gg) z t)
+        (window_as_one E hs n nq U gU Phi a mv (R1 f) g (position_good Reals f gf) gg z t) (window_as_one hs gU a mv gf gg)
+        (position_split hs gU a mv gf gg t ((U t) z))) ;
 # u is a curve f(Q) U(t) g(Q) z.
 # Example: u(t) = f(r) g(r + t) z(r + t) in L^2 of the line.
 # Counterexample: u(t) = t v with v ≠ 0, as it is not 0 for large t.
 abbrevFm IsWindowCurve (u : Path Reals Nm) := (Exists (f : RealFun) * (Exists (g : RealFun) *
   (Exists (z : Vec) * Both (Both (Good f) (Good g)) (Forall (t : Real) -> u t = (Phi f) ((U t) ((Phi g) z)))))) ;
-let Fam := (fn (u : Path Reals Nm) => IsWindowCurve em E hs n nq U gU Phi a mv u) ;
+let Fam := (fn (u : Path Reals Nm) => IsWindowCurve E hs n nq U gU Phi a mv u) ;
 Schema window_curve_intro (u : Path Reals Nm) (f g : RealFun) (z : Vec) (gf : Good f) (gg : Good g)
   (e : (Forall (t : Real) -> u t = (Phi f) ((U t) ((Phi g) z)))) : Fam u :=
   (exists_intro f (exists_intro g (exists_intro z (both (both gf gg) e)))) ;
@@ -146,36 +148,36 @@ Schema window_curve_moves (u : Path Reals Nm) (h : Fam u) : (Exists (u1 : Path R
       (exists_intro (fn (t : Real) => (Phi (R1 f)) ((U t) ((Phi g) z)))
         (both
           (both
-            (window_curve_intro em E hs n nq U gU Phi a mv (fn (t : Real) => (Phi f) ((U t) ((Phi (R1 g)) z))) f (R1 g) z (fst (fst k))
+            (window_curve_intro E hs n nq U gU Phi a mv (fn (t : Real) => (Phi f) ((U t) ((Phi (R1 g)) z))) f (R1 g) z (fst (fst k))
               (position_good Reals g (snd (fst k))) (fn (t : Real) => refl))
-            (window_curve_intro em E hs n nq U gU Phi a mv (fn (t : Real) => (Phi (R1 f)) ((U t) ((Phi g) z))) (R1 f) g z (position_good Reals f (fst (fst k)))
+            (window_curve_intro E hs n nq U gU Phi a mv (fn (t : Real) => (Phi (R1 f)) ((U t) ((Phi g) z))) (R1 f) g z (position_good Reals f (fst (fst k)))
               (snd (fst k)) (fn (t : Real) => refl)))
           (fn (t : Real) => eq_trans
             (eq_map (v. complex t \Scaling v) ((snd k) t))
-            (time_part_apart (position_moves em hs gU a mv (fst (fst k)) (snd (fst k)))))))) j) i) h) ;
-Section (us : UniqueChoice Real Vec) (cp : CountableChoice (Path Reals Nm)) ;
+            (time_part_apart (position_moves hs gU a mv (fst (fst k)) (snd (fst k)))))))) j) i) h) ;
+Section ;
 Schema window_curve_far (u : Path Reals Nm) (h : Fam u) : (Exists (N : Real) * Both (0_R <=_R N) (Forall (t : Real) (l : N <=_R fabs Reals t) -> u t = 0)) :=
   (exists_elim (f. i. exists_elim (g. j. exists_elim (z. k. exists_elim (N. l. exists_elim (M. m. exists_intro (N +_R M)
     (both (fadd_nonneg (fst l) (fst m))
-      (fn (t : Real) (o : N +_R M <=_R fabs Reals t) => eq_trans ((snd k) t) (window_far_zero em hs gU a mv us cp m l (snd (snd (snd l))) o))))
+      (fn (t : Real) (o : N +_R M <=_R fabs Reals t) => eq_trans ((snd k) t) (window_far_zero hs gU a mv m l (snd (snd (snd l))) o))))
     (snd (fst k))) (fst (fst k))) j) i) h) ;
 Schema window_curve_everywhere (u : Path Reals Nm) (h : Fam u) (p q : Real) : CurveContinuous Reals Nm u p q :=
-  (exists_elim (f. i. exists_elim (g. j. exists_elim (z. k. exists_elim (N. l. curve_same_continuous em (fn (t : Real) => eq_sym ((snd k) t))
-    (window_curve_continuous em hs gU a mv (up f N l) ((Phi g) z) p q)) (fst (fst k))) j) i) h) ;
+  (exists_elim (f. i. exists_elim (g. j. exists_elim (z. k. exists_elim (N. l. curve_same_continuous (fn (t : Real) => eq_sym ((snd k) t))
+    (window_curve_continuous hs gU a mv (up f N l) ((Phi g) z) p q)) (fst (fst k))) j) i) h) ;
 Section (x : Vec) (ort : (Forall (f g : RealFun) (gf : Good f) (gg : Good g) (z v : Vec)
   (i : IsWindowAverage E U Phi n nq f ((Phi g) z) v) -> inner x v =_C 0_C)) ;
 let Q := (fn (v : Vec) => inner x v =_C 0_C) ;
-Schema window_curve_starts : KeepsInside em Reals sl Nm (hilbert_is_banach E n nq hs) cp us Q Fam (fn (t : Real) => 1_R) :=
+Schema window_curve_starts : KeepsInside Reals sl Nm (hilbert_is_banach E n nq hs) Q Fam (fn (t : Real) => 1_R) :=
   (fn (u : Path Reals Nm) (h : Fam u) => both
-    (fn (p q : Real) => curve_same_continuous em (fn (t : Real) => eq_sym (scale_one E (u t))) (window_curve_everywhere us cp h p q))
+    (fn (p q : Real) => curve_same_continuous (fn (t : Real) => eq_sym (scale_one E (u t))) (window_curve_everywhere h p q))
     (fn (v : Vec) (i : IsFullIntegral Reals Nm (fn (t : Real) => complex 1_R \Scaling u t) v) => exists_elim
       (f. i1. exists_elim (g. j. exists_elim (z. k. ort f g (fst (fst k)) (snd (fst k)) z v
-      (full_same em sl (fn (t : Real) => eq_trans (scale_one E (u t)) ((snd k) t)) i)) j) i1) h)) ;
+      (full_same sl (fn (t : Real) => eq_trans (scale_one E (u t)) ((snd k) t)) i)) j) i1) h)) ;
 Schema window_value_near (u : Path Reals Nm) (h : Fam u) (e : Real) (e0 : pos E e) :
   (Exists (I : Real) * (Exists (v : Vec) * Both (pos E I) (Both (Q v) (n (v - complex I \Scaling u 0_R) <=_R I *_R (e +_R e))))) :=
-  (value_nearly_inside em Reals sl Nm (hilbert_is_banach hs) cp us Q Fam (fn (b d : Real) (v w : Vec) (i : Q v) (j : Q w) => orthogonal_two i j)
-    (fn (u : Path Reals Nm) (h : Fam u) => window_curve_far us cp h) (fn (u : Path Reals Nm) (h : Fam u) => window_curve_moves h)
-      (window_curve_starts em hs gU a mv us cp ort) (fn (u : Path Reals Nm) (h : Fam u) (p q : Real) => window_curve_everywhere us cp h) u h e e0) ;
+  (value_nearly_inside Reals sl Nm (hilbert_is_banach hs) Q Fam (fn (b d : Real) (v w : Vec) (i : Q v) (j : Q w) => orthogonal_two i j)
+    (fn (u : Path Reals Nm) (h : Fam u) => window_curve_far h) (fn (u : Path Reals Nm) (h : Fam u) => window_curve_moves h)
+      (window_curve_starts hs gU a mv ort) (fn (u : Path Reals Nm) (h : Fam u) (p q : Real) => window_curve_everywhere h) u h e e0) ;
 Schema product_bound_near (y v : Vec) (I e : Real) (I0 : pos E I) (q : Q v) (l : n (v - complex I \Scaling y) <=_R I *_R (e +_R e)) : sqabs
   (inner x y) <=_R sqnorm x *_R ((e +_R e) *_R (e +_R e)) :=
   proof
@@ -190,27 +192,27 @@ Schema product_bound_near (y v : Vec) (I e : Real) (I0 : pos E I) (q : Q v) (l :
 Schema misses_value (u : Path Reals Nm) (h : Fam u) : inner x (u 0_R) =_C 0_C :=
   (product_zero (fzero_of_small Reals (sqabs (inner x (u 0_R))) (modulus_nonneg (inner x (u 0_R)))
     (r. r0. exists_elim (e. i. exists_elim (I. j. exists_elim (v. k.
-    fle_trans (product_bound_near em hs gU a mv us cp ort (fst k) (fst (snd k)) (snd (snd k))) (snd i)) j)
-      (window_value_near em E hs n nq U gU Phi a mv us cp x ort u h e (fst i))) (small_error_exists Reals (sqnorm x) r (square_nonneg x) r0)))) ;
+    fle_trans (product_bound_near hs gU a mv ort (fst k) (fst (snd k)) (snd (snd k))) (snd i)) j)
+      (window_value_near E hs n nq U gU Phi a mv x ort u h e (fst i))) (small_error_exists Reals (sqnorm x) r (square_nonneg x) r0)))) ;
 Schema misses_products (f g : RealFun) (gf : Good f) (gg : Good g) (z : Vec) : inner x ((Phi f) ((Phi g) z)) =_C 0_C :=
   (transport (v. inner x ((Phi f) v) =_C 0_C) ((fst (snd (snd gU))) ((Phi g) z))
-    (misses_value us cp ort (window_curve_intro em E hs n nq U gU Phi a mv (fn (t : Real) => (Phi f) ((U t) ((Phi g) z))) f g z gf gg
+    (misses_value ort (window_curve_intro E hs n nq U gU Phi a mv (fn (t : Real) => (Phi f) ((U t) ((Phi g) z))) f g z gf gg
       (fn (t : Real) => refl)))) ;
 Schema misses_itself (f : RealFun) (gf : Good f) : (Phi f) x = 0 :=
-  (exists_elim (N. i. ip_definite (eq_trans ((snd (snd (snd ops))) f N (up f N i) x ((Phi f) x)) (misses_products em hs gU a mv us cp ort gf gf x))) gf) ;
+  (exists_elim (N. i. ip_definite (eq_trans ((snd (snd (snd ops))) f N (up f N i) x ((Phi f) x)) (misses_products hs gU a mv ort gf gf x))) gf) ;
 let lev := (fn (k : Nat) (r : Real) => plateau Reals (fieldNormed Reals) (fnat Reals k) r) ;
-Schema plateau_good (k : Nat) : IsLineGood Reals (fnat Reals k +_R 1_R) (lev k) := (plateau_line_good em sl (fnat_nonneg Reals k)) ;
-Schema levels_tend (r : Real) : TendsTo Reals (fn (k : Nat) => (lev k) r) 1_R := (plateaus_tend_to_one em sl) ;
+Schema plateau_good (k : Nat) : IsLineGood Reals (fnat Reals k +_R 1_R) (lev k) := (plateau_line_good sl (fnat_nonneg Reals k)) ;
+Schema levels_tend (r : Real) : TendsTo Reals (fn (k : Nat) => (lev k) r) 1_R := (plateaus_tend_to_one sl) ;
 Schema plateau_borel (k : Nat) : IsBoundedBorel E (lev k) 1_R :=
-  (both (fst (up (lev k) (fnat Reals k +_R 1_R) (plateau_good em hs gU a mv us cp ort)))
-    (fn (r : Real) => plateau_size em sl)) ;
+  (both (fst (up (lev k) (fnat Reals k +_R 1_R) (plateau_good hs gU a mv ort)))
+    (fn (r : Real) => plateau_size sl)) ;
 # See the head of the file.
 Schema orthogonal_to_averages : x = 0 :=
   (dsq_definite (fzero_of_small Reals (dsq E x 0) (square_nonneg (vsub E x 0)) (e. e0. exists_elim (N. i. fle_eq
-    (distance_of_both (misses_itself em hs gU a mv us cp ort (exists_intro (M. IsLineGood Reals M (lev (nadd N zero))) (fnat Reals (nadd N zero) +_R 1_R)
-      (plateau_good em hs gU a mv us cp ort))) ((fst (snd (snd ops))) x)) refl (i zero))
-    ((snd a) lev (fn (r : Real) => 1_R) 1_R (fn (k : Nat) => plateau_borel em hs gU a mv us cp ort)
-      (fn (r : Real) => levels_tend em hs gU a mv us cp ort) x e e0)))) ;
+    (distance_of_both (misses_itself hs gU a mv ort (exists_intro (M. IsLineGood Reals M (lev (nadd N zero))) (fnat Reals (nadd N zero) +_R 1_R)
+      (plateau_good hs gU a mv ort))) ((fst (snd (snd ops))) x)) refl (i zero))
+    ((snd a) lev (fn (r : Real) => 1_R) 1_R (fn (k : Nat) => plateau_borel hs gU a mv ort)
+      (fn (r : Real) => levels_tend hs gU a mv ort) x e e0)))) ;
 End ;
 End ;
 End ;

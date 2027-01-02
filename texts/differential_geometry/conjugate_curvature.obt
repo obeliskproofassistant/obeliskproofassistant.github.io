@@ -1,7 +1,7 @@
 # Conjugate points on spaces of constant curvature: Bär, Differential Geometry, Examples 3.4.17 and 3.4.19, in a chart.
 #
 #   NotPositiveAlong K E G GG g c c' a b   the curvature of the planes that contain c'(u) is not positive: g(R(c', w) c', w) >= 0 for a <= u <= b
-#   IsTimedPiece, IsRiemannianIn, HasCurvatureAndSpeed, HasHalfTurn   the premises on the piece of the curve, the metric, the curvature and the sine
+#   IsTimedPiece, HasCurvatureAndSpeed, HasHalfTurn   the premises on the piece of the curve, the metric, the curvature and the sine
 #
 # Main statements:
 #   no_conjugate_points          if the curvature along the geodesic is not positive, a and b are not conjugate (Case 1, without constant curvature)
@@ -39,13 +39,6 @@ abbrevFm IsTimedPiece (E : NormedSpace K) (T : Sets Scalar) (c c' : Path K E) (a
   (Both (a < b) (Both (TimesInside K T a b) (HasVelocityOn K E T c c'))) ;
 Schema timed_piece (E : NormedSpace K) (T : Sets Scalar) (c c' : Path K E) (a b : Scalar) (ab : a < b) (ins : TimesInside K T a b)
   (vel : HasVelocityOn K E T c c') : IsTimedPiece K E T c c' a b := (both ab (both ins vel)) ;
-# g is a Riemannian metric on W, so a positive one, and G are its Christoffel symbols.
-# Example: W = K^n, g the usual product and G = 0.
-# Counterexample: g(v, w) = v1 w1 - v2 w2 on K^2 with G = 0: it is not positive.
-abbrevFm IsRiemannianIn (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E) :=
-  (Both (LeviCivitaIn K E W g G) (IsPositive K E W g)) ;
-Schema riemannian_in (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G)
-  (pos : IsPositive K E W g) : IsRiemannianIn K E W g G := (both lc pos) ;
 # The curvature on W is the constant n, and c is a geodesic from a to b with g(c'(a), c'(a)) = e.
 # Example: a great circle of the sphere of radius 1 with the speed 2: n = 1 and e = 4.
 # Counterexample: a circle of latitude other than the equator: it is no geodesic.
@@ -470,19 +463,18 @@ Schema jacobi_with_rate (tr : HasParallelFields K E G c c' a b) (r : Scalar) (re
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) (hE : FiniteLike K E) (bE : IsBanach K E)
-    (uc : AllUniqueChoice K) (W : Sets (el (vecs E))) (o : IsNormOpen K E W) (G : ConnectionMap K E) (h : IsConnectionMap K E W G)
-      (GG : (Pi (x t u v : (el (vecs E))) -> (el (vecs E)))) (d : IsSymbolDerivative K E W G GG) (tf : IsTorsionFree K E W G)
-        (xp : Fun K (normedProduct K E E) E) (ix : IsExponential K E W (acceleration K E G) xp)
-          (sx : IsSmooth K (normedProduct K E E) E (FlowSet K E W (acceleration K E G)) xp) (p v : (el (vecs E)))
-            (m : (ExpSet K E W (acceleration K E G) p) v) (c c' : Path K E) (fo : FollowsExponential K E xp p v c c') (T : Sets (rel (ring K)))
-              (s : SmoothIn K E W T c c') (ins : TimesInside K T (rzero (ring K)) (rone (ring K))) (L : Fun K E E)
-                (dL : IsDerivative K E E (fromPoint K E xp p) v L) ;
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (fl : IsFlowSpace K E) (W : Sets (el (vecs E))) (G : ConnectionMap K E)
+  (GG : (Pi (x t u v : (el (vecs E))) -> (el (vecs E)))) (d : IsSymbolDerivative K E W G GG) (tf : IsTorsionFree K E W G)
+  (xp : Fun K (normedProduct K E E) E) (ec : IsExponentialChart K E W G xp) (p v : (el (vecs E))) (m : (ExpSet K E W (acceleration K E G) p) v)
+  (c c' : Path K E) (fo : FollowsExponential K E xp p v c c') (T : Sets (rel (ring K))) (s : SmoothIn K E W T c c')
+  (ins : TimesInside K T (rzero (ring K)) (rone (ring K))) (L : Fun K E E) (dL : IsDerivative K E E (fromPoint K E xp p) v L) ;
 open normed_signs K ;
+open flow_parts fl ;
+let h := (snd (fst ec)) ;
 
 # ---- the derivative of the exponential map: it is injective if 0 and 1 are not conjugate ----
 Schema exponential_injective (n : Not (AreConjugate K E G GG c c' 0 1)) (z : Vec E) (e : L z =_E 0_E) : z =_E 0_E :=
-  (or_elim (l. l) (l. (false_elim (n (kernel_gives_conjugate em complete hE bE uc o h d tf ix sx m fo s ins dL e l)))) (em (z =_E 0_E))) ;
+  (or_elim (l. l) (l. (false_elim (n (kernel_gives_conjugate em fl d tf ec m fo s ins dL e l)))) (em (z =_E 0_E))) ;
 # Case 2 at a conjugate point: only the part of z in the direction of c'(0) is left
 Schema exponential_kernel_constant (vel : HasVelocityOn K E T c c') (g : (Pi (x v w : Vec E) -> Scalar)) (lc : LeviCivitaIn K E W g G)
     (pos : IsPositive K E W g) (n e : Scalar) (cc : ConstantCurvatureOn K E W G GG g n) (par : ParallelWithin K E G c c' c' 0 1)
@@ -490,7 +482,7 @@ Schema exponential_kernel_constant (vel : HasVelocityOn K E T c c') (g : (Pi (x 
       (r : Scalar) (re : r * e = 1) (f0 : f 1 = 0) (z : Vec E) : L z =_E ((1 - 0) * (((g (c 0)) z) (c' 0) * r)) \Scaling_E c' 1 :=
   (exists_elim (J. k. (exists_elim (P. y.
       (eq_trans
-        (eq_trans (eq_map (y. L y) (eq_sym (snd (snd y)))) (exponential_kernel em complete hE bE uc o h d tf ix sx m fo (fst y) (fst (snd y)) dL))
+        (eq_trans (eq_map (y. L y) (eq_sym (snd (snd y)))) (exponential_kernel em fl d tf ec m fo (fst y) (fst (snd y)) dL))
         (transport (z. J 1 =_E ((1 - 0) * (((g (c 0)) z) (c' 0) * r)) \Scaling_E c' 1) (snd (snd y))
           (value_at_conjugate em hE complete (curve_in_chart s h d tf) (timed_piece fzero_lt_one ins vel) (riemannian_in lc pos)
             (curvature_and_speed cc par e1) sn tr re f0 (fst y) (fst (snd y)))))) k))
@@ -519,6 +511,6 @@ Schema kernel_is_orthogonal (vel : HasVelocityOn K E T c c') (g : (Pi (x v w : V
             (eq_trans
               (eq_map (y. y \Scaling_E c' 1) (eq_trans (eq_map (y. (1 - 0) * (y * r)) k) (calc (1 - 0) * (0 * r) = 0 by algebra)))
               zero_scaled)))))
-    (exponential_kernel_constant em complete hE bE uc o h d tf ix sx m fo s ins dL vel lc pos cc par e1 sn tr re f0)) ;
+    (exponential_kernel_constant em fl d tf ec m fo s ins dL vel lc pos cc par e1 sn tr re f0)) ;
 
 End ;

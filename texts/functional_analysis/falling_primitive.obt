@@ -10,6 +10,7 @@
 # - falling_primitive_unique: there is at most one such F; falling_primitive_exists: there is one, if (1 + |s|)^2 |f s| is bounded and the integral of f is 0.
 use "line_primitive.obt" ;
 use "generator_resolvents.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -35,20 +36,20 @@ Schema far_small_mirrored (F : RealMap) (h : IsFarSmall K F) : IsFarSmall K (fn 
     (snd i) (0 - a) (transport (z. r <= z) (eq_sym (size_of_opposite a)) l)))) (h e e0)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
 Schema falling_primitive_difference (f g F G : RealMap) (h : IsFallingPrimitive K f F) (k : IsFallingPrimitive K g G) :
   IsFallingPrimitive K (fn (t : Scalar) => f t + (-(g t))) (fn (t : Scalar) => F t + (-(G t))) :=
-  (both (fn (a b : Scalar) => primitive_sum ((fst h) a b) (primitive_minus em ((fst k) a b)))
+  (both (fn (a b : Scalar) => primitive_sum ((fst h) a b) (primitive_minus ((fst k) a b)))
     (far_small_sum (snd h) (far_small_opposite (snd k)))) ;
 Section (f F : (Pi (t : rel (ring K)) -> rel (ring K))) (M b : rel (ring K)) ;
 Schema tail_growth (h : (Forall (s : Scalar) (l : s <= b) -> (1 + |s|) * ((1 + |s|) * |f s|) <= M)) (p q : Scalar) (pq : p <= q) (qb : q <= b) (b0 : b <= 0) :
   (q - p) * |f p| <= M * inv (1 - q) - M * inv (1 - p) :=
   ((fn (q0 : q <= 0) => (fn (p0 : p <= 0) => (calc (q - p) * |f p| = (1 - p - (1 - q)) * |f p| by algebra
       <= M * inv (1 - q) - M * inv (1 - p) by falling_step (one_and_more_pos (fneg_nonneg p0))
-        (one_and_more_pos (fneg_nonneg q0)) (sub_falls Line pq) fabs_nonneg
+        (one_and_more_pos (fneg_nonneg q0)) (fsub_le_sub_left pq) fabs_nonneg
         (transport (z. (1 + z) * ((1 + z) * |f p|) <= M) (fabs_of_nonpos p0) (h p (fle_trans pq qb))))) (fle_trans pq q0)) (fle_trans qb b0)) ;
 Section (h : (Forall (s : (rel (ring K))) (l : fle K s b) -> fle K (rmul (ring K) (radd (ring K) (rone (ring K)) (fabs K s))
   (rmul (ring K) (radd (ring K) (rone (ring K)) (fabs K s)) (fabs K (f s)))) M))
@@ -56,20 +57,20 @@ Section (h : (Forall (s : (rel (ring K))) (l : fle K s b) -> fle K (rmul (ring K
 Schema tail_bound_nonneg : 0 <= M := (fle_trans (fmul_nonneg (fst (one_and_more_pos K (|b|) fabs_nonneg))
   (fmul_nonneg (fst (one_and_more_pos K (|b|) fabs_nonneg)) fabs_nonneg)) (h b fle_refl)) ;
 Schema tail_inverse_small : M * inv (1 - b) <= M :=
-  (calc M * inv (1 - b) <= M * inv (1 + 0) by fmul_le (tail_bound_nonneg em complete h c p b0)
-      (inverse_antitone (one_and_more_pos fle_refl) (second_term_le (fneg_nonneg b0)))
+  (calc M * inv (1 - b) <= M * inv (1 + 0) by fmul_le (tail_bound_nonneg complete h c p b0)
+      (inverse_antitone (one_and_more_pos fle_refl) (fle_add_left (fneg_nonneg b0)))
     = M * 1 by inverse_of_one_start = M by algebra) ;
 Schema growth_to_the_end (a : Scalar) (ab : a <= b) : |F b - F a| <= M :=
-  (calc |F b - F a| <= M * inv (1 - b) - M * inv (1 - a) by primitive_bound em K Line complete f F (t. M * inv (1 - t)) a b ab (c a b) ((fst p) a b)
-      (fn (r q : Scalar) (ar : a <= r) (rq : r <= q) (qb : q <= b) => tail_growth em complete F h rq qb b0)
-    <= M * inv (1 - b) - 0 by sub_falls Line (fmul_nonneg (tail_bound_nonneg em complete h c p b0)
+  (calc |F b - F a| <= M * inv (1 - b) - M * inv (1 - a) by primitive_bound K Line complete f F (t. M * inv (1 - t)) a b ab (c a b) ((fst p) a b)
+      (fn (r q : Scalar) (ar : a <= r) (rq : r <= q) (qb : q <= b) => tail_growth complete F h rq qb b0)
+    <= M * inv (1 - b) - 0 by fsub_le_sub_left (fmul_nonneg (tail_bound_nonneg complete h c p b0)
       (fst (finv_pos (one_and_more_pos (fneg_nonneg (fle_trans ab b0))))))
-    = M * inv (1 - b) by algebra <= M by tail_inverse_small em complete h c p b0) ;
+    = M * inv (1 - b) by algebra <= M by tail_inverse_small complete h c p b0) ;
 Schema left_value_bound : |F b| <= M :=
-  (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. i.
+  (fle_of_all_room (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. i.
       (calc |F b| = |F b - F (-(max r (-b))) + F (-(max r (-b)))| by algebra
         <= |F b - F (-(max r (-b)))| + |F (-(max r (-b)))| by fabs_triangle
-        <= M + e by fle_add_both (growth_to_the_end em complete h c p b0 (minus_end_below fle_max_right))
+        <= M + e by fle_add_both (growth_to_the_end complete h c p b0 (fneg_le_swap fle_max_right))
           ((snd i) (-(max r (-b))) (calc r <= max r (-b) by fle_max_left <= |max r (-b)| by fle_abs = | -(max r (-b))| by sym fabs_neg at |max r (-b)|))))
     ((snd p) e e0))) ;
 End ;
@@ -78,46 +79,45 @@ End ;
 Schema falling_primitive_bound (f F : RealMap) (M b : Scalar) (h : (Forall (s : Scalar) (l : |b| <= |s|) -> (1 + |s|) * ((1 + |s|) * |f s|) <= M))
   (c : (Forall (u v : Scalar) -> CurveContinuous K Line f u v)) (p : IsFallingPrimitive K f F) : |F b| <= M :=
   (or_elim
-    (l. left_value_bound em complete (fn (s : Scalar) (m : s <= b) => h s
+    (l. left_value_bound complete (fn (s : Scalar) (m : s <= b) => h s
       (fle_eq (eq_sym (fabs_of_nonpos l)) (eq_sym (fabs_of_nonpos (fle_trans m l))) (fle_neg m))) c p l)
     (l. (calc |F b| = |F (0 - (0 - b))| by algebra = | -(F (0 - (0 - b)))| by sym fabs_neg at |F (0 - (0 - b))|
-      <= M by left_value_bound em K complete (fn (t : Scalar) => f (0 - t)) (fn (t : Scalar) => -(F (0 - t))) M (0 - b)
+      <= M by left_value_bound K complete (fn (t : Scalar) => f (0 - t)) (fn (t : Scalar) => -(F (0 - t))) M (0 - b)
         (fn (s : Scalar) (m : s <= 0 - b) => transport (z. (1 + z) * ((1 + z) * |f (0 - s)|) <= M) (size_of_opposite s)
-          (h (0 - s) (calc |b| = b by fabs_of_nonneg l = 0 - (0 - b) by algebra <= 0 - s by sub_falls Line m <= |0 - s| by fle_abs)))
+          (h (0 - s) (calc |b| = b by fabs_of_nonneg l = 0 - (0 - b) by algebra <= 0 - s by fsub_le_sub_left m <= |0 - s| by fle_abs)))
         (fn (u v : Scalar) => mirrored_continuous (c (0 - v) (0 - u)))
         (both (fn (u v : Scalar) => primitive_mirrored K Line f F (0 - v) (0 - u) 0 u v fle_refl fle_refl ((fst p) (0 - v) (0 - u)))
           (far_small_opposite (far_small_mirrored (snd p))))
-        (calc 0 - b <= 0 - 0 by sub_falls Line l = 0 by algebra)))
+        (calc 0 - b <= 0 - 0 by fsub_le_sub_left l = 0 by algebra)))
     (fle_total b 0)) ;
 Schema falling_primitive_unique (f F G : RealMap) (c : (Forall (u v : Scalar) -> CurveContinuous K Line f u v)) (h : IsFallingPrimitive K f F)
   (k : IsFallingPrimitive K f G) (b : Scalar) : F b = G b :=
   (group_sub_zero (fabs_definite (fle_antisym
-    (falling_primitive_bound em K complete (fn (t : Scalar) => f t + (-(f t))) (fn (t : Scalar) => F t + (-(G t))) 0 b
+    (falling_primitive_bound K complete (fn (t : Scalar) => f t + (-(f t))) (fn (t : Scalar) => F t + (-(G t))) 0 b
       (fn (s : Scalar) (l : |b| <= |s|) => fle_of_eq (calc (1 + |s|) * ((1 + |s|) * |f s + (-(f s))|) = (1 + |s|) * ((1 + |s|) * |0|) by algebra
         = (1 + |s|) * ((1 + |s|) * 0) by fabs_zero = 0 by algebra))
       (fn (u v : Scalar) => continuous_from_distance K (fn (t : Scalar) => f t + (-(f t))) 0 fle_refl
         (fn (p q : Scalar) => fle_of_eq (calc |f p + (-(f p)) - (f q + (-(f q)))| = |0| by algebra = 0 by fabs_zero = 0 * |p - q| by algebra)) u v)
-      (falling_primitive_difference em complete h k)) fabs_nonneg))) ;
+      (falling_primitive_difference complete h k)) fabs_nonneg))) ;
 
 # ---- the primitive exists ----
-Section (cc : CountableChoice (Path K (fieldNormed K))) (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K))))
-  (f : (Pi (t : rel (ring K)) -> rel (ring K))) (M : rel (ring K)) (h : FallsTwice K f M)
+Section (f : (Pi (t : rel (ring K)) -> rel (ring K))) (M : rel (ring K)) (h : FallsTwice K f M)
     (c : (Forall (u v : rel (ring K)) -> CurveContinuous K (fieldNormed K) f u v)) ;
 let NumLe := (fn (x y : Scalar) => x <= y) ;
 Section (F : (Pi (t : rel (ring K)) -> rel (ring K))) (p : (Forall (u v : rel (ring K)) -> IsCurvePrimitive K (fieldNormed K) f F u v)) ;
 let Lv := (fn (s : Scalar) => F (-(|s|))) ;
 Schema left_values_step (r s t : Scalar) (r0 : 0 <= r) (l : r <= |s|) (m : |s| <= |t|) : |Lv s - Lv t| <= M * inv (1 + r) :=
-  (calc |F (-(|s|)) - F (-(|t|))| <= M * inv (1 - (-(|s|))) by left_tail em complete h (c (-(|t|)) (-(|s|))) (p (-(|t|)) (-(|s|)))
+  (calc |F (-(|s|)) - F (-(|t|))| <= M * inv (1 - (-(|s|))) by left_tail complete h (c (-(|t|)) (-(|s|))) (p (-(|t|)) (-(|s|)))
       (fle_neg m) (fneg_nonpos fabs_nonneg)
     = M * inv (1 + |s|) by algebra
-    <= M * inv (1 + r) by fmul_le (at_least_zero h) (inverse_antitone (one_and_more_pos r0) (second_term_le l))) ;
+    <= M * inv (1 + r) by fmul_le (at_least_zero h) (inverse_antitone (one_and_more_pos r0) (fle_add_left l))) ;
 Schema left_values_close (r s t : Scalar) (r0 : 0 <= r) (l : r <= s) (m : r <= t) : |Lv s - Lv t| <= M * inv (1 + r) :=
-  (or_elim (k. left_values_step em complete cc us h c p r0 (fle_trans l fle_abs) k)
-    (k. transport (z. z <= M * inv (1 + r)) (distance_flipped (Lv t) (Lv s)) (left_values_step em complete cc us h c p r0 (fle_trans m fle_abs) k))
+  (or_elim (k. left_values_step complete h c p r0 (fle_trans l fle_abs) k)
+    (k. transport (z. z <= M * inv (1 + r)) (fabs_sub_comm (Lv t) (Lv s)) (left_values_step complete h c p r0 (fle_trans m fle_abs) k))
     (fle_total (|s|) (|t|))) ;
 Schema left_values_cauchy : NumbersCauchy K Scalar NumLe Lv :=
   (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. j. exists_intro r (fn (s t : Scalar) (l : r <= s) (m : r <= t) =>
-      fle_lt_trans (fle_trans (left_values_close em complete cc us h c p (fst j) l m) (snd j)) (half_under_itself e0)))
+      fle_lt_trans (fle_trans (left_values_close complete h c p (fst j) l m) (snd j)) (fhalf_lt_self e0)))
     (far_end_small (at_least_zero h) (fhalf_of_pos e0))) ;
 Schema shifted_far_small (L : Scalar) (l : NumbersTendTo K Scalar NumLe Lv L) (z : IsLineIntegral K f 0) : IsFarSmall K (fn (t : Scalar) => F t - L) :=
   (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. i. exists_elim (q. j. exists_intro (max r q) (both (fle_trans (fst i) fle_max_left)
@@ -137,9 +137,9 @@ Schema falling_primitive_exists (z : IsLineIntegral K f 0) : (Exists (F : RealMa
   (exists_elim (F. i. exists_elim (L. l. exists_intro (fn (t : Scalar) => F t - L)
         (both (fn (u v : Scalar) => primitive_same_growth
             (fn (p q : Scalar) (up : u <= p) (pq : p <= q) (qv : q <= v) => (calc F q - F p = F q - L - (F p - L) by algebra)) ((fst i) u v))
-          (shifted_far_small em complete cc us h c (fst i) l z)))
-      (cauchy_numbers_converge (numbers_directed em complete h c cc us) complete
-        (left_values_cauchy em complete cc us h c (fst i))))
-    (line_primitive_exists em complete cc us c)) ;
+          (shifted_far_small complete h c (fst i) l z)))
+      (cauchy_numbers_converge (numbers_directed complete h c) complete
+        (left_values_cauchy complete h c (fst i))))
+    (line_primitive_exists complete c)) ;
 End ;
 End ;

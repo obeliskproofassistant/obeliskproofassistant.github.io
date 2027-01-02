@@ -99,7 +99,7 @@ abbrevFm CurveInCharts (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scal
 
 Schema covers_less (I : type) (D : (Pi (i : I) (u : Scalar) -> prop)) (i : I) (s t : Scalar)
     (c : CoversTimes K I D i s t) (p q : Scalar) (l : s <= p) (m : q <= t) : CoversTimes K I D i p q :=
-  (fn (u : Scalar) (j : p <= u) (j' : u <= q) => ((c u) (fle_trans K s p u l j)) (fle_trans K u q t j' m)) ;
+  (fn (u : Scalar) (j : p <= u) (j' : u <= q) => ((c u) (fle_trans l j)) (fle_trans j' m)) ;
 
 End ;
 
@@ -112,7 +112,7 @@ Schema piece_unique (complete : SupremumLaw K) (E : NormedSpace K) (I : type)
     (c : CoversTimes K I D i s t) (x y y' : Vec E) (h : Transports K E (A i) s t x y)
     (h' : Transports K E (A i) s t x y') : y =_E y' :=
   (exists_elim
-    (M. g. exists_elim (N. f. between_unique em K E complete (A i) s t m M N f x y y' h h') g)
+    (M. g. exists_elim (N. f. between_unique em complete m f h h') g)
     ((((((((snd (fst H)) i) s) t) l) m) r) c)) ;
 Schema piece_exists (complete : SupremumLaw K) (E : NormedSpace K) (I : type) (B : IsBanach K E)
     (uc : UniqueChoice Scalar (PairOf K E (fieldNormed K))) (uc' : UniqueChoice (Sigma (u : Scalar) * I) (Vec E))
@@ -120,7 +120,7 @@ Schema piece_exists (complete : SupremumLaw K) (E : NormedSpace K) (I : type) (B
     (a b : Scalar) (H : CurveInCharts K E I D A L a b) (i : I) (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b)
     (c : CoversTimes K I D i s t) (x : Vec E) : (Exists (y : Vec E) * Transports K E (A i) s t x y) :=
   (exists_elim
-    (M. g. exists_elim (N. f. between_exists em K E complete B uc (A i) s t m M N f x) g)
+    (M. g. exists_elim (N. f. between_exists em complete B uc m f) g)
     ((((((((snd (fst H)) i) s) t) l) m) r) c)) ;
 Schema piece_inside (complete : SupremumLaw K) (E : NormedSpace K) (I : type) (B : IsBanach K E)
     (uc : UniqueChoice Scalar (PairOf K E (fieldNormed K))) (uc' : UniqueChoice (Sigma (u : Scalar) * I) (Vec E))
@@ -129,13 +129,13 @@ Schema piece_inside (complete : SupremumLaw K) (E : NormedSpace K) (I : type) (B
     (n : p <= q) (r : q <= b) (c : CoversTimes K I D i s q) (x y z : Vec E) (h : Transports K E (A i) s p x y)
     (h' : Transports K E (A i) s q x z) : Transports K E (A i) p q y z :=
   (exists_elim
-    (z'. g. (transport (Vec E) (z. Transports K E (A i) p q y z) z' z
-        (piece_unique em K complete E I D A L a b H i s q l (fle_trans K s p q m n) r c x z' z
-          (transports_join K E (A i) s p q m n x y z' h g)
+    (z'. g. (transport (z. Transports K E (A i) p q y z)
+        (piece_unique em complete H l (fle_trans m n) r c
+          (transports_join m n h g)
           h')
         g))
-    (piece_exists em K complete E I B uc uc' D A L a b H i p q (fle_trans K a s p l m) n r
-      (covers_less K I D i s q c p q m (fle_refl K q))
+    (piece_exists em complete B uc uc' H (fle_trans l m) n r
+      (covers_less c m (fle_refl q))
       y)) ;
 
 End ;
@@ -169,8 +169,8 @@ Schema seen_once (complete : SupremumLaw K) (E : NormedSpace K) (I : type) (B : 
     (a b : Scalar) (H : CurveInCharts K E I D A L a b) (i : I) (s t : Scalar) (l : a <= s) (r : t <= b)
     (c : CoversTimes K I D i s t) (x : Vec E) (u : Scalar) (j : I) (m : s <= u) (n : u <= t)
     : (Exists (y : Vec E) * Both (SeenThrough K E I A L i s x u j y) (Forall (y' : Vec E) (h : SeenThrough K E I A L i s x u j y') -> y' =_E y)) :=
-  ((fn (c' : CoversTimes K I D i s u) => exists_elim (z. g. exists_intro (y. Both (SeenThrough K E I A L i s x u j y) (Forall (y' : Vec E) (h : SeenThrough K E I A L i s x u j y') -> y' =_E y)) ((((L i) j) u) z) (both (SeenThrough K E I A L i s x u j ((((L i) j) u) z)) (Forall (y' : Vec E) (h : SeenThrough K E I A L i s x u j y') -> y' =_E (((L i) j) u) z) (exists_intro (z'. Both (Transports K E (A i) s u x z') ((((L i) j) u) z =_E (((L i) j) u) z')) z (both (Transports K E (A i) s u x z) ((((L i) j) u) z =_E (((L i) j) u) z) g (refl ((((L i) j) u) z)))) (fn (y' : Vec E) (h : SeenThrough K E I A L i s x u j y') => exists_elim (z'. f. (calc y' =_E (((L i) j) u) z' by snd f =_E (((L i) j) u) z by eq_map (Vec E) (Vec E) (z. (((L i) j) u) z) z' z (piece_unique em K complete E I D A L a b H i s u l m (fle_trans K u t b n r) c' x z' z (fst f) g) at (((L i) j) u) z')) h))) (piece_exists em K complete E I B uc uc' D A L a b H i s u l m (fle_trans K u t b n r) c' x))
-    (covers_less K I D i s t c s u (fle_refl K s) n)) ;
+  ((fn (c' : CoversTimes K I D i s u) => exists_elim (z. g. exists_intro ((((L i) j) u) z) (both (exists_intro z (both g refl)) (fn (y' : Vec E) (h : SeenThrough K E I A L i s x u j y') => exists_elim (z'. f. (calc y' =_E (((L i) j) u) z' by snd f =_E (((L i) j) u) z by eq_map (z. (((L i) j) u) z) (piece_unique em complete H l m (fle_trans n r) c' (fst f) g) at (((L i) j) u) z')) h))) (piece_exists em complete B uc uc' H l m (fle_trans n r) c' x))
+    (covers_less c fle_refl n)) ;
 Schema field_in_chart (complete : SupremumLaw K) (E : NormedSpace K) (I : type) (B : IsBanach K E)
     (uc : UniqueChoice Scalar (PairOf K E (fieldNormed K))) (uc' : UniqueChoice (Sigma (u : Scalar) * I) (Vec E))
     (D : (Pi (i : I) (u : Scalar) -> prop)) (A : (Pi (i : I) -> TimeMaps K E)) (L : (Pi (i j : I) -> TimeMaps K E))
@@ -178,13 +178,13 @@ Schema field_in_chart (complete : SupremumLaw K) (E : NormedSpace K) (I : type) 
     (c : CoversTimes K I D i s t) : FieldFrom K E I D A L s t :=
   (fn (w : (Pi (i : I) -> Vec E)) (h : VectorAt K E I D L s w) =>
     (exists_elim
-      (f. g. ((fn (seen : (Forall (u : Scalar) (j : I) (n : s <= u) (n' : u <= t) -> SeenThrough K E I A L i s (w i) u j (f (pair (u. I) u j)))) => (fn (hs : (D i) s) => exists_intro (X. Both (ParallelOn K E I D A L s t X) (Forall (i : I) (h : (D i) s) -> (X s) i =_E w i)) (fn (u : Scalar) (j : I) => f (pair (u. I) u j)) (both (ParallelOn K E I D A L s t (fn (u : Scalar) (j : I) => f (pair (u. I) u j))) (Forall (i : I) (h : (D i) s) -> ((fn (u : Scalar) (j : I) => f (pair (u. I) u j)) s) i =_E w i) (both (Forall (u : Scalar) (l : s <= u) (l' : u <= t) -> VectorAt K E I D L u ((fn (u : Scalar) (j : I) => f (pair (u. I) u j)) u)) (Forall (p q : Scalar) (l : s <= p) (m : p <= q) (r : q <= t) (i : I) (c : CoversTimes K I D i p q) -> Transports K E (A i) p q (((fn (u : Scalar) (j : I) => f (pair (u. I) u j)) p) i) (((fn (u : Scalar) (j : I) => f (pair (u. I) u j)) q) i)) (fn (u : Scalar) (n : s <= u) (n' : u <= t) (j j' : I) (d : (D j) u) (d' : (D j') u) => exists_elim (y. e. exists_elim (y'. e'. (fn (du : (D i) u) => (fn (same : y' =_E y) => (calc ((fn (u : Scalar) (j : I) => f (pair (u. I) u j)) u) j' =_E (((L i) j') u) y' by snd e' =_E (((L i) j') u) y by eq_map (Vec E) (Vec E) (z. (((L i) j') u) z) y' y same at (((L i) j') u) y' =_E (((L j) j') u) (((fn (u : Scalar) (j : I) => f (pair (u. I) u j)) u) j) by sym (calc (((L j) j') u) (((fn (u : Scalar) (j : I) => f (pair (u. I) u j)) u) j) =_E (((L j) j') u) ((((L i) j) u) y) by eq_map (Vec E) (Vec E) (z. (((L j) j') u) z) (((fn (u : Scalar) (j : I) => f (pair (u. I) u j)) u) j) ((((L i) j) u) y) (snd e) at (((L j) j') u) (((fn (u : Scalar) (j : I) => f (pair (u. I) u j)) u) j) =_E (((L i) j') u) y by ((((((((((snd (snd H)) u) (fle_trans K a s u l n)) (fle_trans K u t b n' r)) i) j) j') du) d) d') y))) (piece_unique em K complete E I D A L a b H i s u l n (fle_trans K u t b n' r) (covers_less K I D i s t c s u (fle_refl K s) n') (w i) y' y (fst e') (fst e))) (((c u) n) n')) ((((seen u) j') n) n')) ((((seen u) j) n) n')) (fn (p q : Scalar) (n : s <= p) (n' : p <= q) (n'' : q <= t) (j : I) (cj : CoversTimes K I D j p q) => exists_elim (y. e. exists_elim (y'. e'. (fn (cq : CoversTimes K I D i s q) => transport (Vec E) (z. Transports K E (A j) p q z (f (pair (u. I) q j))) ((((L i) j) p) y) (f (pair (u. I) p j)) (eq_sym (Vec E) (f (pair (u. I) p j)) ((((L i) j) p) y) (snd e)) (transport (Vec E) (z. Transports K E (A j) p q ((((L i) j) p) y) z) ((((L i) j) q) y') (f (pair (u. I) q j)) (eq_sym (Vec E) (f (pair (u. I) q j)) ((((L i) j) q) y') (snd e')) (((((((((((((fst (snd H)) i) j) p) q) (fle_trans K a s p l n)) n') (fle_trans K q t b n'' r)) (covers_less K I D i s q cq p q n (fle_refl K q))) cj) y) y') (piece_inside em K complete E I B uc uc' D A L a b H i s p q l n n' (fle_trans K q t b n'' r) cq (w i) y y' (fst e) (fst e'))))) (covers_less K I D i s t c s q (fle_refl K s) n'')) ((((seen q) j) (fle_trans K s p q n n')) n'')) ((((seen p) j) n) (fle_trans K p q t n' n'')))) (fn (j : I) (d : (D j) s) => exists_elim (y. e. (calc ((fn (u : Scalar) (j : I) => f (pair (u. I) u j)) s) j =_E (((L i) j) s) y by snd e =_E (((L i) j) s) (w i) by exists_elim (V. a1. exists_elim (C. a2. exists_elim (N. a3. (calc y =_E V s by sym snd (fst a3) =_E w i by fst (fst a3))) a2) a1) (fst e) =_E w j by sym (((h i) j) hs) d)) ((((seen s) j) (fle_refl K s)) m)))) (((c s) (fle_refl K s)) m))
+      (f. g. ((fn (seen : (Forall (u : Scalar) (j : I) (n : s <= u) (n' : u <= t) -> SeenThrough K E I A L i s (w i) u j (f (pair u j)))) => (fn (hs : (D i) s) => exists_intro (fn (u : Scalar) (j : I) => f (pair u j)) (both (both (fn (u : Scalar) (n : s <= u) (n' : u <= t) (j j' : I) (d : (D j) u) (d' : (D j') u) => exists_elim (y. e. exists_elim (y'. e'. (fn (du : (D i) u) => (fn (same : y' =_E y) => (calc ((fn (u : Scalar) (j : I) => f (pair u j)) u) j' =_E (((L i) j') u) y' by snd e' =_E (((L i) j') u) y by eq_map (z. (((L i) j') u) z) same at (((L i) j') u) y' =_E (((L j) j') u) (((fn (u : Scalar) (j : I) => f (pair u j)) u) j) by sym (calc (((L j) j') u) (((fn (u : Scalar) (j : I) => f (pair u j)) u) j) =_E (((L j) j') u) ((((L i) j) u) y) by eq_map (z. (((L j) j') u) z) (snd e) at (((L j) j') u) (((fn (u : Scalar) (j : I) => f (pair u j)) u) j) =_E (((L i) j') u) y by ((((((((((snd (snd H)) u) (fle_trans l n)) (fle_trans n' r)) i) j) j') du) d) d') y))) (piece_unique em complete H l n (fle_trans n' r) (covers_less c fle_refl n') (fst e') (fst e))) (((c u) n) n')) ((((seen u) j') n) n')) ((((seen u) j) n) n')) (fn (p q : Scalar) (n : s <= p) (n' : p <= q) (n'' : q <= t) (j : I) (cj : CoversTimes K I D j p q) => exists_elim (y. e. exists_elim (y'. e'. (fn (cq : CoversTimes K I D i s q) => transport (z. Transports K E (A j) p q z (f (pair q j))) (eq_sym (snd e)) (transport (z. Transports K E (A j) p q ((((L i) j) p) y) z) (eq_sym (snd e')) (((((((((((((fst (snd H)) i) j) p) q) (fle_trans l n)) n') (fle_trans n'' r)) (covers_less cq n fle_refl)) cj) y) y') (piece_inside em complete B uc uc' H l n n' (fle_trans n'' r) cq (fst e) (fst e'))))) (covers_less c fle_refl n'')) ((((seen q) j) (fle_trans n n')) n'')) ((((seen p) j) n) (fle_trans n' n'')))) (fn (j : I) (d : (D j) s) => exists_elim (y. e. (calc ((fn (u : Scalar) (j : I) => f (pair u j)) s) j =_E (((L i) j) s) y by snd e =_E (((L i) j) s) (w i) by exists_elim (V. a1. exists_elim (C. a2. exists_elim (N. a3. (calc y =_E V s by sym snd (fst a3) =_E w i by fst (fst a3))) a2) a1) (fst e) =_E w j by sym (((h i) j) hs) d)) ((((seen s) j) fle_refl) m)))) (((c s) fle_refl) m))
           (fn (u : Scalar) (j : I) (n : s <= u) (n' : u <= t) =>
-            (g (pair (u. I) u j)) (both (s <= fst (pair (u. I) u j)) (fst (pair (u. I) u j) <= t) n n'))))
+            (g (pair u j)) (both n n'))))
       (choice_on_set em (Sigma (u : Scalar) * I) (Vec E) uc' (z. Both (s <= fst z) (fst z <= t))
         (z. y. SeenThrough K E I A L i s (w i) (fst z) (snd z) y)
         0_E
-        (z. o. seen_once em K complete E I B uc uc' D A L a b H i s t l r c (w i) (fst z) (snd z) (fst o) (snd o))))) ;
+        (z. o. seen_once em complete B uc uc' H l r c (fst o) (snd o))))) ;
 
 End ;
 
@@ -201,13 +201,13 @@ Schema vector_same (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) 
       =_E w j                   by (e j) d'
       =_E (((L i) j) u) (w i)   by (((h i) j) d) d'
       =_E (((L i) j) u) (w' i)
-          by eq_map (Vec E) (Vec E) (z. (((L i) j) u) z) (w i) (w' i) (eq_sym (Vec E) (w' i) (w i) ((e i) d))
+          by eq_map (z. (((L i) j) u) z) (eq_sym ((e i) d))
           at (((L i) j) u) (w i))) ;
 Schema transports_same (E : NormedSpace K) (I : type) (A : (Pi (i : I) -> TimeMaps K E)) (i : I) (p q : Scalar)
     (x x' y y' : Vec E) (e : x' =_E x) (f : y' =_E y) (h : Transports K E (A i) p q x y)
     : Transports K E (A i) p q x' y' :=
-  (transport (Vec E) (z. Transports K E (A i) p q z y') x x' (eq_sym (Vec E) x' x e)
-    (transport (Vec E) (z. Transports K E (A i) p q x z) y y' (eq_sym (Vec E) y' y f) h)) ;
+  (transport (z. Transports K E (A i) p q z y') (eq_sym e)
+    (transport (z. Transports K E (A i) p q x z) (eq_sym f) h)) ;
 
 # Z is X up to the time m and Y after it, in each chart.
 # Example: X = 0, Y = u - m in one chart: Z is 0 up to m, and then grows with slope 1.
@@ -224,64 +224,31 @@ Schema glued_field (E : NormedSpace K) (I : type) (uc' : UniqueChoice (Sigma (u 
     (X Y : (Pi (u : Scalar) (i : I) -> Vec E))
     : (Exists (Z : (Pi (u : Scalar) (i : I) -> Vec E)) * IsGlued K E I m X Y Z) :=
   (exists_elim
-    (f. g. (exists_intro (Z. IsGlued K E I m X Y Z)
-        (fn (u : Scalar) (i : I) => f (pair (u. I) u i))
-        (fn (u : Scalar) (i : I) => g (pair (u. I) u i))))
+    (f. g. (exists_intro
+        (fn (u : Scalar) (i : I) => f (pair u i))
+        (fn (u : Scalar) (i : I) => g (pair u i))))
     ((uc'
        (fn (z : (Sigma (u : Scalar) * I)) (y : Vec E) =>
          (Both
            (Forall (l : fst z <= m) -> y =_E (X (fst z)) (snd z))
            (Forall (l : Not (fst z <= m)) -> y =_E (Y (fst z)) (snd z)))))
       (fn (z : (Sigma (u : Scalar) * I)) =>
-        (or_elim (fst z <= m) (Not (fst z <= m))
-          (Exists (y : Vec E) *
-            (Both
-              (((fn (z : (Sigma (u : Scalar) * I)) (y : Vec E) => Both (Forall (l : fst z <= m) -> y =_E (X (fst z)) (snd z)) (Forall (l : Not (fst z <= m)) -> y =_E (Y (fst z)) (snd z)))
-                 z)
-                y)
-              (Forall (z' : Vec E) (k : ((fn (z : (Sigma (u : Scalar) * I)) (y : Vec E) => Both (Forall (l : fst z <= m) -> y =_E (X (fst z)) (snd z)) (Forall (l : Not (fst z <= m)) -> y =_E (Y (fst z)) (snd z))) z) z') ->
-                z' =_E y)))
+        (or_elim
           (l. (exists_intro
-              (y. (Both
-                  (((fn (z : (Sigma (u : Scalar) * I)) (y : Vec E) => Both (Forall (l : fst z <= m) -> y =_E (X (fst z)) (snd z)) (Forall (l : Not (fst z <= m)) -> y =_E (Y (fst z)) (snd z)))
-                     z)
-                    y)
-                  (Forall (z' : Vec E) (k : ((fn (z : (Sigma (u : Scalar) * I)) (y : Vec E) => Both (Forall (l : fst z <= m) -> y =_E (X (fst z)) (snd z)) (Forall (l : Not (fst z <= m)) -> y =_E (Y (fst z)) (snd z))) z) z') ->
-                    z' =_E y)))
               ((X (fst z)) (snd z))
               (both
-                (((fn (z : (Sigma (u : Scalar) * I)) (y : Vec E) => Both (Forall (l : fst z <= m) -> y =_E (X (fst z)) (snd z)) (Forall (l : Not (fst z <= m)) -> y =_E (Y (fst z)) (snd z)))
-                   z)
-                  ((X (fst z)) (snd z)))
-                (Forall (z' : Vec E) (k : ((fn (z : (Sigma (u : Scalar) * I)) (y : Vec E) => Both (Forall (l : fst z <= m) -> y =_E (X (fst z)) (snd z)) (Forall (l : Not (fst z <= m)) -> y =_E (Y (fst z)) (snd z))) z) z') ->
-                  z' =_E (X (fst z)) (snd z))
                 (both
-                  (Forall (l : fst z <= m) -> (X (fst z)) (snd z) =_E (X (fst z)) (snd z))
-                  (Forall (l : Not (fst z <= m)) -> (X (fst z)) (snd z) =_E (Y (fst z)) (snd z))
-                  (fn (l' : fst z <= m) => refl ((X (fst z)) (snd z)))
+                  (fn (l' : fst z <= m) => refl)
                   (fn (n : Not (fst z <= m)) =>
-                    false_elim ((X (fst z)) (snd z) =_E (Y (fst z)) (snd z)) (n l)))
+                    false_elim (n l)))
                 (fn (y : Vec E) (h : ((fn (z : (Sigma (u : Scalar) * I)) (y : Vec E) => Both (Forall (l : fst z <= m) -> y =_E (X (fst z)) (snd z)) (Forall (l : Not (fst z <= m)) -> y =_E (Y (fst z)) (snd z))) z) y) =>
                   (fst h) l))))
           (n. (exists_intro
-              (y. (Both
-                  (((fn (z : (Sigma (u : Scalar) * I)) (y : Vec E) => Both (Forall (l : fst z <= m) -> y =_E (X (fst z)) (snd z)) (Forall (l : Not (fst z <= m)) -> y =_E (Y (fst z)) (snd z)))
-                     z)
-                    y)
-                  (Forall (z' : Vec E) (k : ((fn (z : (Sigma (u : Scalar) * I)) (y : Vec E) => Both (Forall (l : fst z <= m) -> y =_E (X (fst z)) (snd z)) (Forall (l : Not (fst z <= m)) -> y =_E (Y (fst z)) (snd z))) z) z') ->
-                    z' =_E y)))
               ((Y (fst z)) (snd z))
               (both
-                (((fn (z : (Sigma (u : Scalar) * I)) (y : Vec E) => Both (Forall (l : fst z <= m) -> y =_E (X (fst z)) (snd z)) (Forall (l : Not (fst z <= m)) -> y =_E (Y (fst z)) (snd z)))
-                   z)
-                  ((Y (fst z)) (snd z)))
-                (Forall (z' : Vec E) (k : ((fn (z : (Sigma (u : Scalar) * I)) (y : Vec E) => Both (Forall (l : fst z <= m) -> y =_E (X (fst z)) (snd z)) (Forall (l : Not (fst z <= m)) -> y =_E (Y (fst z)) (snd z))) z) z') ->
-                  z' =_E (Y (fst z)) (snd z))
                 (both
-                  (Forall (l : fst z <= m) -> (Y (fst z)) (snd z) =_E (X (fst z)) (snd z))
-                  (Forall (l : Not (fst z <= m)) -> (Y (fst z)) (snd z) =_E (Y (fst z)) (snd z))
-                  (fn (l : fst z <= m) => false_elim ((Y (fst z)) (snd z) =_E (X (fst z)) (snd z)) (n l))
-                  (fn (n' : Not (fst z <= m)) => refl ((Y (fst z)) (snd z))))
+                  (fn (l : fst z <= m) => false_elim (n l))
+                  (fn (n' : Not (fst z <= m)) => refl))
                 (fn (y : Vec E) (h : ((fn (z : (Sigma (u : Scalar) * I)) (y : Vec E) => Both (Forall (l : fst z <= m) -> y =_E (X (fst z)) (snd z)) (Forall (l : Not (fst z <= m)) -> y =_E (Y (fst z)) (snd z))) z) y) =>
                   (snd h) n))))
           (em (fst z <= m)))))) ;
@@ -292,7 +259,7 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema above_of_not (x y : Scalar) (n : Not (x <= y)) : y <= x :=
-  or_elim (x <= y) (y <= x) (y <= x) (l. false_elim (y <= x) (n l)) (l. l) (fle_total K x y) ;
+  or_elim (l. false_elim (n l)) (l. l) (fle_total x y) ;
 
 End ;
 
@@ -303,16 +270,14 @@ Schema glued_after (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) 
     (X Y Z : (Pi (u : Scalar) (i : I) -> Vec E)) (g : IsGlued K E I m X Y Z)
     (e : (Forall (i : I) (d : (D i) m) -> (Y m) i =_E (X m) i)) (u : Scalar) (l : m <= u) (i : I) (d : (D i) u)
     : (Z u) i =_E (Y u) i :=
-  (or_elim (u <= m) (Not (u <= m)) ((Z u) i =_E (Y u) i)
+  (or_elim
     (n. (calc (Z u) i
         =_E (X u) i  by (fst ((g u) i)) n
         =_E (Y u) i
-            by ((transport Scalar
+            by ((transport
                (z. (Forall (d : (D i) z) -> (X z) i =_E (Y z) i))
-               m
-               u
-               (fle_antisym K m u l n)
-               (fn (d : (D i) m) => eq_sym (Vec E) ((Y m) i) ((X m) i) ((e i) d)))
+               (fle_antisym l n)
+               (fn (d : (D i) m) => eq_sym ((e i) d)))
               d)))
     (n. (snd ((g u) i)) n)
     (em (u <= m))) ;
@@ -324,11 +289,11 @@ Schema fields_join (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Scalar) 
     (exists_elim
       (X. x. (exists_elim
           (Y. y. (exists_elim
-              (Z. g. ((fn (after : (Forall (u : Scalar) (l : m <= u) (i : I) (d : (D i) u) -> (Z u) i =_E (Y u) i)) => exists_intro (X. Both (ParallelOn K E I D A L r t X) (Forall (i : I) (h : (D i) r) -> (X r) i =_E w i)) Z (both (ParallelOn K E I D A L r t Z) (Forall (i : I) (h : (D i) r) -> (Z r) i =_E w i) (both (Forall (u : Scalar) (l : r <= u) (l' : u <= t) -> VectorAt K E I D L u (Z u)) (Forall (p q : Scalar) (l : r <= p) (m : p <= q) (r : q <= t) (i : I) (c : CoversTimes K I D i p q) -> Transports K E (A i) p q ((Z p) i) ((Z q) i)) (fn (u : Scalar) (l : r <= u) (l' : u <= t) => or_elim (u <= m) (Not (u <= m)) (VectorAt K E I D L u (Z u)) (n. vector_same K E I D L u (X u) (Z u) ((((fst (fst x)) u) l) n) (fn (i : I) (d : (D i) u) => (fst ((g u) i)) n)) (n. (fn (mu : m <= u) => vector_same K E I D L u (Y u) (Z u) ((((fst (fst y)) u) mu) l') (fn (i : I) (d : (D i) u) => (((after u) mu) i) d)) (above_of_not K u m n)) (em (u <= m))) (fn (p q : Scalar) (l : r <= p) (n : p <= q) (l' : q <= t) (i : I) (c : CoversTimes K I D i p q) => or_elim (q <= m) (Not (q <= m)) (Transports K E (A i) p q ((Z p) i) ((Z q) i)) (qm. transports_same K E I A i p q ((X p) i) ((Z p) i) ((X q) i) ((Z q) i) ((fst ((g p) i)) (fle_trans K p q m n qm)) ((fst ((g q) i)) qm) ((((((((snd (fst x)) p) q) l) n) qm) i) c)) (nq. (fn (mq : m <= q) => (fn (dq : (D i) q) => or_elim (p <= m) (Not (p <= m)) (Transports K E (A i) p q ((Z p) i) ((Z q) i)) (pm. (fn (dm : (D i) m) => transports_join K E (A i) p m q pm mq ((Z p) i) ((X m) i) ((Z q) i) (transports_same K E I A i p m ((X p) i) ((Z p) i) ((X m) i) ((X m) i) ((fst ((g p) i)) pm) (refl ((X m) i)) ((((((((snd (fst x)) p) m) l) pm) (fle_refl K m)) i) (covers_less K I D i p q c p m (fle_refl K p) mq))) (transports_same K E I A i m q ((Y m) i) ((X m) i) ((Y q) i) ((Z q) i) (eq_sym (Vec E) ((Y m) i) ((X m) i) (((snd y) i) dm)) ((((after q) mq) i) dq) ((((((((snd (fst y)) m) q) (fle_refl K m)) mq) l') i) (covers_less K I D i p q c m q pm (fle_refl K q))))) (((c m) pm) mq)) (np. (fn (mp : m <= p) => transports_same K E I A i p q ((Y p) i) ((Z p) i) ((Y q) i) ((Z q) i) ((((after p) mp) i) (((c p) (fle_refl K p)) n)) ((((after q) mq) i) dq) ((((((((snd (fst y)) p) q) mp) n) l') i) c)) (above_of_not K p m np)) (em (p <= m))) (((c q) n) (fle_refl K q))) (above_of_not K q m nq)) (em (q <= m)))) (fn (i : I) (d : (D i) r) => (calc (Z r) i =_E (X r) i by (fst ((g r) i)) rm =_E w i by ((snd x) i) d))))
+              (Z. g. ((fn (after : (Forall (u : Scalar) (l : m <= u) (i : I) (d : (D i) u) -> (Z u) i =_E (Y u) i)) => exists_intro Z (both (both (fn (u : Scalar) (l : r <= u) (l' : u <= t) => or_elim (n. vector_same ((((fst (fst x)) u) l) n) (fn (i : I) (d : (D i) u) => (fst ((g u) i)) n)) (n. (fn (mu : m <= u) => vector_same ((((fst (fst y)) u) mu) l') (fn (i : I) (d : (D i) u) => (((after u) mu) i) d)) (above_of_not n)) (em (u <= m))) (fn (p q : Scalar) (l : r <= p) (n : p <= q) (l' : q <= t) (i : I) (c : CoversTimes K I D i p q) => or_elim (qm. transports_same ((fst ((g p) i)) (fle_trans n qm)) ((fst ((g q) i)) qm) ((((((((snd (fst x)) p) q) l) n) qm) i) c)) (nq. (fn (mq : m <= q) => (fn (dq : (D i) q) => or_elim (pm. (fn (dm : (D i) m) => transports_join pm mq (transports_same ((fst ((g p) i)) pm) refl ((((((((snd (fst x)) p) m) l) pm) fle_refl) i) (covers_less c fle_refl mq))) (transports_same (eq_sym (((snd y) i) dm)) ((((after q) mq) i) dq) ((((((((snd (fst y)) m) q) fle_refl) mq) l') i) (covers_less c pm fle_refl)))) (((c m) pm) mq)) (np. (fn (mp : m <= p) => transports_same ((((after p) mp) i) (((c p) fle_refl) n)) ((((after q) mq) i) dq) ((((((((snd (fst y)) p) q) mp) n) l') i) c)) (above_of_not np)) (em (p <= m))) (((c q) n) fle_refl)) (above_of_not nq)) (em (q <= m)))) (fn (i : I) (d : (D i) r) => (calc (Z r) i =_E (X r) i by (fst ((g r) i)) rm =_E w i by ((snd x) i) d))))
                   (fn (u : Scalar) (l : m <= u) (i : I) (d : (D i) u) =>
-                    glued_after em K E I D m X Y Z g (snd y) u l i d)))
-              (glued_field em K E I uc' m X Y)))
-          ((h' (X m)) ((((fst (fst x)) m) rm) (fle_refl K m)))))
+                    glued_after em g (snd y) l d)))
+              (glued_field em uc' m X Y)))
+          ((h' (X m)) ((((fst (fst x)) m) rm) fle_refl))))
       ((h w) o))) ;
 
 End ;
@@ -370,35 +335,29 @@ Schema holds_near (I : type) (D : (Pi (i : I) (u : Scalar) -> prop)) (R(s : Scal
     (exists_elim
       (i. e. (exists_elim
           (d. g. (exists_intro
-              (d. Both (0 < d) (RelatedWithin K (s. t. WithinTimes K (s. t. R s t) a b s t) u d))
               d
-              (both (0 < d)
-                (RelatedWithin K (s. t. WithinTimes K (s. t. R s t) a b s t) u d)
+              (both
                 (fst g)
                 (fn (t : Scalar) (near : |t - u| < d) =>
                   (both
-                    (Forall (l : u <= t) -> WithinTimes K (s. t. R s t) a b u t)
-                    (Forall (l : t <= u) -> WithinTimes K (s. t. R s t) a b t u)
                     (fn (m : u <= t) =>
-                      (both (u <= t)
-                        (Forall (l : a <= u) (l' : t <= b) -> R u t)
+                      (both
                         m
                         (fn (o : a <= u) (o' : t <= b) =>
                           (((((((h i) u) t) o) m) o')
                             (fn (z : Scalar) (j : u <= z) (j' : z <= t) =>
-                              (((((snd g) z) (between_near K u t d near z j j'))
-                                 (fle_trans K a u z l j))
-                                (fle_trans K z t b j' o')))))))
+                              (((((snd g) z) (between_near near j j'))
+                                 (fle_trans l j))
+                                (fle_trans j' o')))))))
                     (fn (m : t <= u) =>
-                      (both (t <= u)
-                        (Forall (l : a <= t) (l' : u <= b) -> R t u)
+                      (both
                         m
                         (fn (o : a <= t) (o' : u <= b) =>
                           (((((((h i) t) u) o) m) o')
                             (fn (z : Scalar) (j : t <= z) (j' : z <= u) =>
-                              (((((snd g) z) (between_near_below K u t d near z j j'))
-                                 (fle_trans K a t z o j))
-                                (fle_trans K z u b j' l'))))))))))))
+                              (((((snd g) z) (between_near_below near j j'))
+                                 (fle_trans o j))
+                                (fle_trans j' l'))))))))))))
           e))
       (((n u) l) l'))) ;
 
@@ -410,12 +369,11 @@ open normed_signs K ;
 Schema holds_joined (R(s : Scalar)(t : Scalar) : prop) (a b : Scalar) (j : HoldsForJoined K (s. t. R s t) a b)
     : TransitiveRelation K (s. t. WithinTimes K (s. t. R s t) a b s t) :=
   (fn (r s t : Scalar) (h : WithinTimes K (s. t. R s t) a b r s) (h' : WithinTimes K (s. t. R s t) a b s t) =>
-    (both (r <= t)
-      (Forall (l : a <= r) (l' : t <= b) -> R r t)
-      (fle_trans K r s t (fst h) (fst h'))
+    (both
+      (fle_trans (fst h) (fst h'))
       (fn (l : a <= r) (l' : t <= b) =>
-        (((((((((j r) s) t) l) (fst h)) (fst h')) l') (((snd h) l) (fle_trans K s t b (fst h') l')))
-          (((snd h') (fle_trans K a r s l (fst h))) l'))))) ;
+        (((((((((j r) s) t) l) (fst h)) (fst h')) l') (((snd h) l) (fle_trans (fst h') l')))
+          (((snd h') (fle_trans l (fst h))) l'))))) ;
 
 End ;
 
@@ -426,15 +384,12 @@ Schema holds_on_curve (complete : SupremumLaw K) (I : type) (D : (Pi (i : I) (u 
     (R(s : Scalar)(t : Scalar) : prop) (a b : Scalar) (ab : a <= b) (n : ChartsNear K I D a b)
     (h : HoldsInCharts K I D (s. t. R s t) a b) (j : HoldsForJoined K (s. t. R s t) a b) : R a b :=
   (((snd
-      (interval_chain em K complete
-        (s. t. WithinTimes K (s. t. R s t) a b s t)
-        a
-        b
+      (interval_chain em complete
         ab
-        (holds_joined K (s. t. R s t) a b j)
-        (holds_near em K I D (s. t. R s t) a b n h)))
-     (fle_refl K a))
-    (fle_refl K b)) ;
+        (holds_joined j)
+        (holds_near em n h)))
+     fle_refl)
+    fle_refl) ;
 
 # ---- Proposition 2.5.4 ----
 
@@ -444,9 +399,9 @@ Schema parallel_field_exists (complete : SupremumLaw K) (E : NormedSpace K) (I :
     (a b : Scalar) (H : CurveInCharts K E I D A L a b) (ab : a <= b) : FieldFrom K E I D A L a b :=
   (holds_on_curve em K complete I D (s. t. FieldFrom K E I D A L s t) a b ab (fst (fst H))
     (fn (i : I) (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b) (c : CoversTimes K I D i s t) =>
-      field_in_chart em K complete E I B uc uc' D A L a b H i s t l m r c)
+      field_in_chart em complete B uc uc' H l m r c)
     (fn (r s t : Scalar) (l : a <= r) (m : r <= s) (m' : s <= t) (l' : t <= b) (h : FieldFrom K E I D A L r s) (h' : FieldFrom K E I D A L s t) =>
-      fields_join em K E I D A L uc' r s t m m' h h')) ;
+      fields_join em uc' m m' h h')) ;
 
 End ;
 
@@ -471,8 +426,8 @@ Schema agree_in_chart (complete : SupremumLaw K) (E : NormedSpace K) (I : type)
     (x : ParallelOn K E I D A L a b X) (y : ParallelOn K E I D A L a b Y) (i : I) (s t : Scalar) (l : a <= s)
     (m : s <= t) (r : t <= b) (c : CoversTimes K I D i s t) (h : AgreeAt K E I D X Y s) : AgreeAt K E I D X Y t :=
   (fn (j : I) (d : (D j) t) =>
-    ((fn (dt : (D i) t) => (fn (e : (X t) i =_E (Y t) i) => (calc (X t) j =_E (((L i) j) t) ((X t) i) by (((((((fst x) t) (fle_trans K a s t l m)) r) i) j) dt) d =_E (((L i) j) t) ((Y t) i) by e =_E (Y t) j by sym (((((((fst y) t) (fle_trans K a s t l m)) r) i) j) dt) d)) (piece_unique em K complete E I D A L a b H i s t l m r c ((X s) i) ((X t) i) ((Y t) i) ((((((((snd x) s) t) l) m) r) i) c) (transports_same K E I A i s t ((Y s) i) ((X s) i) ((Y t) i) ((Y t) i) ((h i) (((c s) (fle_refl K s)) m)) (refl ((Y t) i)) ((((((((snd y) s) t) l) m) r) i) c))))
-      (((c t) m) (fle_refl K t)))) ;
+    ((fn (dt : (D i) t) => (fn (e : (X t) i =_E (Y t) i) => (calc (X t) j =_E (((L i) j) t) ((X t) i) by (((((((fst x) t) (fle_trans l m)) r) i) j) dt) d =_E (((L i) j) t) ((Y t) i) by e =_E (Y t) j by sym (((((((fst y) t) (fle_trans l m)) r) i) j) dt) d)) (piece_unique em complete H l m r c ((((((((snd x) s) t) l) m) r) i) c) (transports_same ((h i) (((c s) fle_refl) m)) refl ((((((((snd y) s) t) l) m) r) i) c))))
+      (((c t) m) fle_refl))) ;
 Schema parallel_field_unique (complete : SupremumLaw K) (E : NormedSpace K) (I : type)
     (D : (Pi (i : I) (u : Scalar) -> prop)) (A : (Pi (i : I) -> TimeMaps K E)) (L : (Pi (i j : I) -> TimeMaps K E))
     (a b : Scalar) (H : CurveInCharts K E I D A L a b) (X Y : (Pi (u : Scalar) (i : I) -> Vec E))
@@ -487,23 +442,17 @@ Schema parallel_field_unique (complete : SupremumLaw K) (E : NormedSpace K) (I :
        (exists_elim
          (i. e. (exists_elim
              (d. g. (exists_intro
-                 (i. (Exists (d : Scalar) *
-                     (Both (0 < d)
-                       (Forall (t : Scalar) (n : |t - z| < d) (m : a <= t) (m' : t <= u) -> (D i) t))))
                  i
                  (exists_intro
-                   (d. (Both (0 < d)
-                       (Forall (t : Scalar) (n : |t - z| < d) (m : a <= t) (m' : t <= u) -> (D i) t)))
                    d
-                   (both (0 < d)
-                     (Forall (t : Scalar) (n : |t - z| < d) (m : a <= t) (m' : t <= u) -> (D i) t)
+                   (both
                      (fst g)
                      (fn (t : Scalar) (near : |t - z| < d) (o : a <= t) (o' : t <= u) =>
-                       ((((snd g) t) near) o) (fle_trans K t u b o' l'))))))
+                       ((((snd g) t) near) o) (fle_trans o' l'))))))
              e))
-         ((((fst (fst H)) z) n) (fle_trans K z u b n' l'))))
+         ((((fst (fst H)) z) n) (fle_trans n' l'))))
      (fn (i : I) (s t : Scalar) (n : a <= s) (m : s <= t) (r : t <= u) (c : CoversTimes K I D i s t) (f : AgreeAt K E I D X Y s) =>
-       agree_in_chart em K complete E I D A L a b H X Y x y i s t n m (fle_trans K t u b r l') c f)
+       agree_in_chart em complete H x y n m (fle_trans r l') c f)
      (fn (r s t : Scalar) (n : a <= r) (m : r <= s) (m' : s <= t) (n' : t <= u) (f : (Forall (h : AgreeAt K E I D X Y r) -> AgreeAt K E I D X Y s)) (g : (Forall (h : AgreeAt K E I D X Y s) -> AgreeAt K E I D X Y t)) (z : AgreeAt K E I D X Y r) =>
        g (f z)))
     h) ;
@@ -544,9 +493,7 @@ Schema metric_any_chart (E : NormedSpace K) (I : type) (D : (Pi (i : I) (u : Sca
     : (((g j) u) ((X u) j)) ((Y u) j) = (((g i) u) ((X u) i)) ((Y u) i) :=
   calc (((g j) u) ((X u) j)) ((Y u) j)
     = (((g j) u) ((((L i) j) u) ((X u) i))) ((((L i) j) u) ((Y u) i))
-        by (eq_map2 (Vec E) (Vec E) Scalar (v. w. (((g j) u) v) w) ((X u) j) ((((L i) j) u) ((X u) i))
-          ((Y u) j)
-          ((((L i) j) u) ((Y u) i))
+        by (eq_map2 (v. w. (((g j) u) v) w)
           ((((((((fst x) u) l) l') i) j) d) d')
           ((((((((fst y) u) l) l') i) j) d) d'))
     = (((g i) u) ((X u) i)) ((Y u) i)
@@ -567,30 +514,30 @@ Schema parallel_field_metric (complete : SupremumLaw K) (E : NormedSpace K) (I :
     (fn (n : I) (s t : Scalar) (l : a <= s) (m : s <= t) (r : t <= b) (c : CoversTimes K I D n s t) (i j : I) (d : (D i) s) (d' : (D j) t) =>
       (calc (((g j) t) ((X t) j)) ((Y t) j)
         = (((g n) t) ((X t) n)) ((Y t) n)
-            by (metric_any_chart K E I D A L a b g G X Y x y t (fle_trans K a s t l m) r n j
-              (((c t) m) (fle_refl K t))
+            by (metric_any_chart G x y (fle_trans l m) r
+              (((c t) m) fle_refl)
               d')
         = (((g n) s) ((X s) n)) ((Y s) n)
             by ((((((((((((((snd G) n) s) t) l) m) r) c) ((X s) n)) ((X t) n)) ((Y s) n)) ((Y t) n))
                ((((((((snd x) s) t) l) m) r) n) c))
               ((((((((snd y) s) t) l) m) r) n) c))
         = (((g i) s) ((X s) i)) ((Y s) i)
-            by (metric_any_chart K E I D A L a b g G X Y x y s l (fle_trans K s t b m r) i n d
-              (((c s) (fle_refl K s)) m))))
+            by (metric_any_chart G x y l (fle_trans m r) d
+              (((c s) fle_refl) m))))
     (fn (r s t : Scalar) (l : a <= r) (m : r <= s) (m' : s <= t) (l' : t <= b) (f : SameMetric K E I D g X Y r s) (f' : SameMetric K E I D g X Y s t) (i j : I) (d : (D i) r) (d' : (D j) t) =>
       (exists_elim
         (n. e. (exists_elim
             (o. q. ((fn (dn : (D n) s) => (calc (((g j) t) ((X t) j)) ((Y t) j) = (((g n) s) ((X s) n)) ((Y s) n) by (((f' n) j) dn) d' = (((g i) r) ((X r) i)) ((Y r) i) by (((f i) n) d) dn))
                 (((((snd q) s)
-                    (transport Scalar (z. z < o) 0 (|s - s|)
-                      (eq_sym Scalar (|s - s|) 0
+                    (transport (z. z < o)
+                      (eq_sym
                         (calc |s - s|
-                          = |0|  by group_neg_right Group s
-                          = 0    by fabs_zero K))
+                          = |0|  by group_neg_right
+                          = 0    by fabs_zero))
                       (fst q)))
-                   (fle_trans K a r s l m))
-                  (fle_trans K s t b m' l'))))
+                   (fle_trans l m))
+                  (fle_trans m' l'))))
             e))
-        ((((fst (fst H)) s) (fle_trans K a r s l m)) (fle_trans K s t b m' l'))))) ;
+        ((((fst (fst H)) s) (fle_trans l m)) (fle_trans m' l'))))) ;
 
 End ;

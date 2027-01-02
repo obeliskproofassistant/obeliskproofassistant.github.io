@@ -15,6 +15,7 @@ use "quarter_tangent.obt" ;
 use "bump_copies.obt" ;
 use "domain_limit.obt" ;
 use "plane_slopes.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -33,7 +34,7 @@ Schema three_multiples_bound (x y z d A B C : Scalar) (a : |x| <= A * d) (b : |y
   (calc |x + y + z| <= |x + y| + |z| by fabs_triangle <= |x| + |y| + |z| by fle_add fabs_triangle
     <= A * d + B * d + C * d by fle_add_both (fle_add_both a b) c = (A + B + C) * d by algebra) ;
 Schema bell_factor_below (x r : Scalar) : |x * bell r| <= |x| :=
-  (calc |x * bell r| <= |x| * 1 by abs_product_below fle_refl bell_size = |x| by algebra) ;
+  (calc |x * bell r| <= |x| * 1 by fabs_mul_le fle_refl bell_size = |x| by algebra) ;
 # ---- the tangent ----
 Schema arctangent_tangent_split (Hq Hp mq mp b z t : Scalar) (e : b * (mp * mp + 1) = 1)
   : Hq - z - (Hp - t) = Hq - Hp - (mq - mp) * b + (mq - mp - (z - t) * (1 + mp * mp)) * b + 0 :=
@@ -44,7 +45,7 @@ Schema squares_of_steps (M y d : Scalar) (M0 : 0 <= M) (h : |y| <= M * |d|) : y 
     = M * M * (|d| * |d|) by algebra = M * M * (d * d) by fabs_square) ;
 Schema zero_size_times (d : Scalar) : |0| <= 0 * d := (fle_eq (eq_sym fabs_zero) (calc 0 = 0 * d by algebra) (fle_refl 0)) ;
 Schema factor_below_one (x b y : Scalar) (b1 : |b| <= 1) (k : |x| <= y) : |x * b| <= y :=
-  (calc |x * b| <= y * 1 by abs_product_below k b1 = y by algebra) ;
+  (calc |x * b| <= y * 1 by fabs_mul_le k b1 = y by algebra) ;
 Schema square_error_moved (X y d M : Scalar) (M0 : 0 <= M) (l : |y| <= M * |d|) (g : |X| <= Four * (y * y)) : |X| <= Four * (M * M) * (d * d) :=
   (calc |X| <= Four * (y * y) by g <= Four * (M * M * (d * d)) by fmul_le four_positive (squares_of_steps M0 l)
     = Four * (M * M) * (d * d) by algebra) ;
@@ -84,7 +85,7 @@ Schema inverse_split (Hq Hp Kq Kp p q u v b c : Scalar) (z : v - u + (q - p) * (
 Schema step_of_inverse (p q u v : Scalar) (z : v - u + (q - p) * (u * v) = 0) (a : |u| <= 1) (b : |v| <= 1) : |v - u| <= 1 * |q - p| :=
   (calc |v - u| = |v - u + (q - p) * (u * v) - u * v * (q - p)| by algebra = |0 - u * v * (q - p)| by z at v - u + (q - p) * (u * v)
     = | -(u * v * (q - p))| by algebra = |u * v * (q - p)| by fabs_neg at | -(u * v * (q - p))| = |u * v| * |q - p| by fabs_mul
-    <= 1 * 1 * |q - p| by fmul_le_right fabs_nonneg (abs_product_below a b) = 1 * |q - p| by algebra) ;
+    <= 1 * 1 * |q - p| by fmul_le_right fabs_nonneg (fabs_mul_le a b) = 1 * |q - p| by algebra) ;
 Schema unit_factor (x d : Scalar) (a : |x| <= 1 * 1 * 1 * 1) : |x * (d * d)| <= 1 * (d * d) :=
   (calc |x * (d * d)| = |x| * |d * d| by fabs_mul = |x| * (d * d) by fabs_of_nonneg fsquare_nonneg at |d * d|
     <= 1 * 1 * 1 * 1 * (d * d) by fmul_le_right fsquare_nonneg a = 1 * (d * d) by algebra) ;
@@ -95,7 +96,7 @@ Schema inverse_error_size (Hq Hp Kq Kp p q u v b c : Scalar) (z : v - u + (q - p
   (split_in_three_bound
     (inverse_split z t) g
     (square_error_moved (fst (fzero_lt_one K)) (step_of_inverse z hu hv) k)
-    (unit_factor (q - p) (abs_product_below (abs_product_below (abs_product_below hu hu) hv) hc))) ;
+    (unit_factor (q - p) (fabs_mul_le (fabs_mul_le (fabs_mul_le hu hu) hv) hc))) ;
 Schema inverse_in_unit (p : Scalar) (a : 1 <= p) : Both (inv p * p = 1) (|inv p| <= 1) :=
   ((fn (p0 : 0 < p) => both (finv_left (fpos_ne_zero p0))
     (fle_eq (eq_sym (fabs_of_nonneg (fst (finv_pos p0)))) refl (inverse_at_most_unit a)))
@@ -122,7 +123,7 @@ Schema arctangent_and_reflection (H : RealMap) (e : HasQuadraticSlope K H (fn (t
       zero_size_times)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
@@ -135,23 +136,23 @@ Schema steady_level_slope (c a b : Scalar) : IsCurvePrimitive K Line (fn (t : Sc
   (primitive_sum (hP a b) (primitive_constant K Line (-c) a b)) ;
 Schema steady_level_growth (x a b : Scalar) (l : a <= b) (n : (Forall (t : Scalar) (u : a <= t) (v : t <= b) -> |t - x| <= b - a))
   : |P b + b * (-f x) - (P a + a * (-f x))| <= (b - a) * (L * (b - a)) :=
-  (flat_bound em K Line complete (fn (t : Scalar) => f t + (-f x)) (fn (t : Scalar) => P t + t * (-f x)) (L * (b - a)) a b l
-    (steady_level_slope em complete L0 st hP)
+  (flat_bound K Line complete (fn (t : Scalar) => f t + (-f x)) (fn (t : Scalar) => P t + t * (-f x)) (L * (b - a)) a b l
+    (steady_level_slope complete L0 st hP)
     (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => fle_trans (st r x) (fmul_le L0 (n r ar rb)))) ;
 Schema steady_error_forward (x y : Scalar) (l : x <= y) : |P y - P x - (y - x) * f x| <= L * ((y - x) * (y - x)) :=
   (size_rewritten
     levelled_form growth_factor_out
-    (steady_level_growth em complete L0 st hP l (fn (t : Scalar) (u : x <= t) (v : t <= y) => time_after_start u v))) ;
+    (steady_level_growth complete L0 st hP l (fn (t : Scalar) (u : x <= t) (v : t <= y) => time_after_start u v))) ;
 Schema steady_error_backward (x y : Scalar) (l : y <= x) : |P y - P x - (y - x) * f x| <= L * ((y - x) * (y - x)) :=
   (size_rewritten
     levelled_form growth_factor_turned
     (transport (z. z <= (x - y) * (L * (x - y)))
-      (distance_flipped (P x + x * (-f x)) (P y + y * (-f x)))
-      (steady_level_growth em complete L0 st hP l (fn (t : Scalar) (u : y <= t) (v : t <= x) => time_before_end u v)))) ;
+      (fabs_sub_comm (P x + x * (-f x)) (P y + y * (-f x)))
+      (steady_level_growth complete L0 st hP l (fn (t : Scalar) (u : y <= t) (v : t <= x) => time_before_end u v)))) ;
 # See the head of the file.
 Schema steady_primitive_error : HasQuadraticSlope K P f L :=
-  (fn (x y : Scalar) => or_elim (l. steady_error_forward em complete L0 st hP l)
-    (l. steady_error_backward em complete L0 st hP l) (fle_total x y)) ;
+  (fn (x y : Scalar) => or_elim (l. steady_error_forward complete L0 st hP l)
+    (l. steady_error_backward complete L0 st hP l) (fle_total x y)) ;
 End ;
 # See the head of the file.
 Schema quadratic_is_constant (G : RealMap) (C a b : Scalar) (C0 : 0 <= C) (ab : a <= b)
@@ -162,75 +163,75 @@ Schema quadratic_is_constant (G : RealMap) (C a b : Scalar) (C0 : 0 <= C) (ab : 
         ((q - p) * (q - p)) by h p q ap pq qb))
       (fn (p r : Scalar) (ap : a <= p) (pb : p <= b) (ar : a <= r) (rb : r <= b) =>
         (calc |0 - 0| = |0| by algebra = 0 by fabs_zero <= C * |p - r| by fmul_nonneg C0 fabs_nonneg))
-    have n : |G b - G a| <= 0 by (calc |G b - G a| <= (b - a) * 0 by flat_bound em K Line complete (fn (t : Scalar) => 0) G 0 a b ab s
+    have n : |G b - G a| <= 0 by (calc |G b - G a| <= (b - a) * 0 by flat_bound K Line complete (fn (t : Scalar) => 0) G 0 a b ab s
       (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => fle_of_eq fabs_zero) = 0 by algebra)
     have e : G b - G a = 0 by fabs_definite (fle_antisym n fabs_nonneg)
     show G b = G a by (calc G b = G b - G a + G a by algebra = 0 + G a by e = G a by algebra)
   qed ;
-Schema arctangent_exists (cc : CountableChoice (Path K (fieldNormed K))) (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) :
+Schema arctangent_exists :
   (Exists (H : RealMap) * IsArctangent K H) :=
-  (line_primitive_exists em complete cc us (fn (a b : Scalar) => continuous_from_distance (four_positive K) (fn (r s : Scalar) => bell_steady))) ;
+  (line_primitive_exists complete (fn (a b : Scalar) => continuous_from_distance (four_positive K) (fn (r s : Scalar) => bell_steady))) ;
 Section (H : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsArctangent K H) ;
 Schema arctangent_slope : HasQuadraticSlope K H (fn (t : Scalar) => bell t) Four :=
-  (steady_primitive_error em complete four_positive (fn (r s : Scalar) => bell_steady) (fst i)) ;
+  (steady_primitive_error complete four_positive (fn (r s : Scalar) => bell_steady) (fst i)) ;
 Schema arctangent_below (x : Scalar) : |H x| <= |x| :=
-  (calc |H x| = |H x - 0| by algebra = |H x - H 0| by sym (snd i) at 0 <= 1 * |x - 0| by value_moves em complete (fst i) (fn (t : Scalar) => bell_size)
+  (calc |H x| = |H x - 0| by algebra = |H x - H 0| by sym (snd i) at 0 <= 1 * |x - 0| by value_moves complete (fst i) (fn (t : Scalar) => bell_size)
     = |x - 0| by algebra = |x| by algebra) ;
 Schema sum_zero_opposite (a b : Scalar) (e : b + a = 0) : a = -b := (calc a = b + a + (-b) by algebra = 0 + (-b) by e = -b by algebra) ;
 Schema zero_reflected : H 0 + H (-0) = 0 := (calc H 0 + H (-0) = H 0 + H 0 by algebra = 0 + H 0 by snd i = 0 + 0 by snd i = 0 by algebra) ;
 Schema arctangent_factor_positive : 0 <= Four + Four + 0 := (fadd_nonneg (fadd_nonneg four_positive four_positive) fle_refl) ;
 Schema arctangent_odd_right (x : Scalar) (l : 0 <= x) : H x + H (-x) = 0 :=
-  (eq_trans (quadratic_is_constant em K complete (fn (t : Scalar) => H t + H (-t)) (Four + Four + 0) 0 x (arctangent_factor_positive em complete i) l
-    (fn (p q : Scalar) (ap : 0 <= p) (pq : p <= q) (qb : q <= x) => arctangent_and_reflection (arctangent_slope em complete i)))
-      (zero_reflected em complete i)) ;
+  (eq_trans (quadratic_is_constant K complete (fn (t : Scalar) => H t + H (-t)) (Four + Four + 0) 0 x (arctangent_factor_positive complete i) l
+    (fn (p q : Scalar) (ap : 0 <= p) (pq : p <= q) (qb : q <= x) => arctangent_and_reflection (arctangent_slope complete i)))
+      (zero_reflected complete i)) ;
 Schema arctangent_odd_left (x : Scalar) (l : x <= 0) : H x + H (-x) = 0 :=
-  (eq_trans (eq_sym (quadratic_is_constant em K complete (fn (t : Scalar) => H t + H (-t)) (Four + Four + 0) x 0 (arctangent_factor_positive em complete i) l
-    (fn (p q : Scalar) (ap : x <= p) (pq : p <= q) (qb : q <= 0) => arctangent_and_reflection (arctangent_slope em complete i))))
-      (zero_reflected em complete i)) ;
+  (eq_trans (eq_sym (quadratic_is_constant K complete (fn (t : Scalar) => H t + H (-t)) (Four + Four + 0) x 0 (arctangent_factor_positive complete i) l
+    (fn (p q : Scalar) (ap : x <= p) (pq : p <= q) (qb : q <= 0) => arctangent_and_reflection (arctangent_slope complete i))))
+      (zero_reflected complete i)) ;
 # See the head of the file.
 Schema arctangent_odd (x : Scalar) : H (-x) = -H x :=
-  (sum_zero_opposite em complete i (or_elim (l. arctangent_odd_right em complete i l) (l. arctangent_odd_left em complete i l) (fle_total 0 x))) ;
+  (sum_zero_opposite complete i (or_elim (l. arctangent_odd_right complete i l) (l. arctangent_odd_left complete i l) (fle_total 0 x))) ;
 Section (Co Si : (Pi (t : rel (ring K)) -> rel (ring K))) (cs : IsCosineSine K Co Si) (h : rel (ring K)) (qt : IsQuarterTurn K Co h) ;
 let a := (half * h) ;
 Schema arctangent_from_tangent (m : RealMap) (M : Scalar) (t : IsTangentPart K m a M) : H 1 = a :=
   proof
-    have a0 : 0 <= a by fst (eighth_positive em complete cs qt)
-    have e : H (m a) - a = H (m 0) - 0 by quadratic_is_constant em K complete (fn (z : Scalar) => H (m z) - z) (Four * (M * M) + M + 0) 0 a
+    have a0 : 0 <= a by fst (eighth_positive complete cs qt)
+    have e : H (m a) - a = H (m 0) - 0 by quadratic_is_constant K complete (fn (z : Scalar) => H (m z) - z) (Four * (M * M) + M + 0) 0 a
       (fadd_nonneg (fadd_nonneg (fmul_nonneg four_positive fsquare_nonneg) (fst (fst t))) fle_refl) a0
-      (fn (p q : Scalar) (ap : 0 <= p) (pq : p <= q) (qb : q <= a) => arctangent_after_tangent (arctangent_slope em complete i) t
+      (fn (p q : Scalar) (ap : 0 <= p) (pq : p <= q) (qb : q <= a) => arctangent_after_tangent (arctangent_slope complete i) t
         (both ap (fle_trans pq qb)) (both (fle_trans ap pq) qb))
     show H 1 = a by (calc H 1 = H (m a) by sym (snd (snd (fst t))) at 1 = H (m a) - a + a by algebra = H (m 0) - 0 + a by e = H 0 - 0 + a by fst
       (snd (fst t)) at m 0 = 0 - 0 + a by snd i at H 0
       = a by algebra)
   qed ;
 # See the head of the file.
-Schema arctangent_of_one : H 1 = a := (exists_elim (m. t. exists_elim (M. t. arctangent_from_tangent em complete i cs qt t) t)
-  (tangent_part_exists em complete cs qt)) ;
+Schema arctangent_of_one : H 1 = a := (exists_elim (m. t. exists_elim (M. t. arctangent_from_tangent complete i cs qt t) t)
+  (tangent_part_exists complete cs qt)) ;
 Schema one_is_its_inverse : inv 1 = 1 := (calc inv 1 = inv 1 * 1 by algebra = 1 by finv_left (fpos_ne_zero fzero_lt_one)) ;
 # See the head of the file.
 Schema arctangent_of_inverse (x : Scalar) (l : 1 <= x) : H x + H (inv x) = h :=
   proof
     have n : 0 <= Four + Four * (1 * 1) + 1 by fadd_nonneg (fadd_nonneg four_positive (fmul_nonneg four_positive fsquare_nonneg)) (fst (fzero_lt_one K))
-    have e : H x + H (inv x) = H 1 + H (inv 1) by quadratic_is_constant em K complete (fn (z : Scalar) => H z + H (inv z)) (Four + Four * (1 * 1) + 1) 1 x n l
-      (fn (p q : Scalar) (ap : 1 <= p) (pq : p <= q) (qb : q <= x) => arctangent_and_inverse (arctangent_slope em complete i) ap (fle_trans ap pq))
-    show H x + H (inv x) = h by (calc H x + H (inv x) = H 1 + H (inv 1) by e = H 1 + H 1 by one_is_its_inverse em complete i cs qt at inv 1
-      = a + H 1 by arctangent_of_one em complete i cs qt = a + a by arctangent_of_one em complete i cs qt = h by fhalf_sum)
+    have e : H x + H (inv x) = H 1 + H (inv 1) by quadratic_is_constant K complete (fn (z : Scalar) => H z + H (inv z)) (Four + Four * (1 * 1) + 1) 1 x n l
+      (fn (p q : Scalar) (ap : 1 <= p) (pq : p <= q) (qb : q <= x) => arctangent_and_inverse (arctangent_slope complete i) ap (fle_trans ap pq))
+    show H x + H (inv x) = h by (calc H x + H (inv x) = H 1 + H (inv 1) by e = H 1 + H 1 by one_is_its_inverse complete i cs qt at inv 1
+      = a + H 1 by arctangent_of_one complete i cs qt = a + a by arctangent_of_one complete i cs qt = h by fhalf_sum)
   qed ;
 # See the head of the file.
 Schema arctangent_far (x : Scalar) (l : 1 <= x) : |H x - h| <= inv x :=
-  (calc |H x - h| = |H x - (H x + H (inv x))| by sym arctangent_of_inverse em complete i cs qt l at h = | -H (inv x)| by algebra = |H
+  (calc |H x - h| = |H x - (H x + H (inv x))| by sym arctangent_of_inverse complete i cs qt l at h = | -H (inv x)| by algebra = |H
     (inv x)| by fabs_neg at | -H (inv x)|
-    <= |inv x| by arctangent_below em complete i = inv x by fabs_of_nonneg (fst (finv_pos (flt_le_trans (fzero_lt_one K) l)))) ;
+    <= |inv x| by arctangent_below complete i = inv x by fabs_of_nonneg (fst (finv_pos (flt_le_trans (fzero_lt_one K) l)))) ;
 Schema arctangent_bounded_right (x : Scalar) (l : 0 <= x) : |H x| <= h + 1 :=
   (or_elim
-    (u. (calc |H x| <= |x| by arctangent_below em complete i = x by fabs_of_nonneg l <= 1 by u <= 1 + h by fle_add_nonneg (fst (fst qt)) = h + 1 by algebra))
+    (u. (calc |H x| <= |x| by arctangent_below complete i = x by fabs_of_nonneg l <= 1 by u <= 1 + h by fle_add_nonneg (fst (fst qt)) = h + 1 by algebra))
     (u. (calc |H x| = |h + (H x - h)| by algebra <= |h| + |H x - h| by fabs_triangle = h + |H x - h| by fabs_of_nonneg (fst (fst qt)) at |h|
-      <= h + 1 by fle_add_both fle_refl (fle_trans (arctangent_far em complete i cs qt u) (inverse_at_most_unit u))))
+      <= h + 1 by fle_add_both fle_refl (fle_trans (arctangent_far complete i cs qt u) (inverse_at_most_unit u))))
     (fle_total x 1)) ;
 # See the head of the file.
 Schema arctangent_bounded (x : Scalar) : |H x| <= h + 1 :=
-  (or_elim (l. arctangent_bounded_right em complete i cs qt l)
-    (l. (calc |H x| = | -H x| by sym fabs_neg at |H x| = |H (-x)| by sym arctangent_odd em complete i at -H x <= h + 1 by arctangent_bounded_right em complete i cs qt
+  (or_elim (l. arctangent_bounded_right complete i cs qt l)
+    (l. (calc |H x| = | -H x| by sym fabs_neg at |H x| = |H (-x)| by sym arctangent_odd complete i at -H x <= h + 1 by arctangent_bounded_right complete i cs qt
       (transport (z. z <= -x) (calc -0 = 0 by algebra) (fle_neg l)))) (fle_total 0 x)) ;
 End ;
 End ;

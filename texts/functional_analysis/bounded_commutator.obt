@@ -13,6 +13,8 @@
 use "spectral_radius.obt" ;
 use "hille_yosida_converse.obt" ;
 use "../analysis/cluster_sequence.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (E : (NormedSpace K)) ;
 open normed_signs K ;
@@ -22,7 +24,7 @@ open normed_signs K ;
 abbrevFm IsCommutatorOne (S T : Fun K E E) := (Forall (x : Vec E) -> S (T x) =_E T (S x) +_E x) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (S T : Fun K E E) (sl : IsLinear K E E S)
+Section (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (S T : Fun K E E) (sl : IsLinear K E E S)
   (tl : IsLinear K E E T) (c : IsCommutatorOne K E S T) ;
 open normed_signs K ;
 let P := (fn (n : Nat) (x : Vec E) => (iterates K E T x) n) ;
@@ -41,7 +43,7 @@ Schema commutator_powers (n : Nat) (x : Vec E) : S (P (succ n) x) =_E P (succ n)
   (nat_rec (n. S (P (succ n) x) =_E P (succ n) (S x) +_E fnat K (succ n) \Scaling_E (P n x))
     (calc S (T x) =_E T (S x) +_E x by c x =_E T (S x) +_E 1 \Scaling_E x by sym one_scaled K E x at x =_E T (S x) +_E (0 + 1) \Scaling_E x by eq_map Scalar
       (Vec E) (z. z \Scaling_E x) 1 (0 + 1) (calc 1 = 0 + 1 by algebra) at 1 \Scaling_E x)
-    (n. e. next_commutator_power em K complete E S T sl tl c n (P n (S x)) (P n x) x e) n) ;
+    (n. e. next_commutator_power K complete E S T sl tl c n (P n (S x)) (P n x) x e) n) ;
 Section (a b : rel (ring K)) (a0 : fle K (rzero (ring K)) a) (b0 : fle K (rzero (ring K)) b) (sb : BoundedBy K E E S a) (tb : BoundedBy K E E T b) ;
 Schema next_bound (r : Scalar) (n : Nat) (h : (Forall (x : Vec E) -> |P n x|_E <= r * |x|_E)) (x : Vec E) : |P (succ n) x|_E <= b * (r * |x|_E) :=
   (fle_trans K (|T (P n x)|_E) (b * |P n x|_E) (b * (r * |x|_E)) (tb (P n x)) (fmul_le K (|P n x|_E) (r * |x|_E) b b0 (h x))) ;
@@ -52,32 +54,32 @@ Schema power_has_bound (n : Nat) : (Exists (r : Scalar) * Both (0 <= r) (Forall 
       (fn (x : Vec E) => fle_of_eq K (|x|_E) (1 * |x|_E) (calc |x|_E = 1 * |x|_E by algebra))))
     (n. i. exists_elim (r. j. exists_intro (r. Both (0 <= r) (Forall (x : Vec E) -> |P (succ n) x|_E <= r * |x|_E)) (b * r)
       (both (0 <= b * r) (Forall (x : Vec E) -> |P (succ n) x|_E <= b * r * |x|_E) (fmul_nonneg K b r b0 (fst j))
-      (fn (x : Vec E) => calc |P (succ n) x|_E <= b * (r * |x|_E) by next_bound em K complete E S T sl tl c a b a0 b0 sb tb r n
+      (fn (x : Vec E) => calc |P (succ n) x|_E <= b * (r * |x|_E) by next_bound K complete E S T sl tl c a b a0 b0 sb tb r n
         (snd j) x = b * r * |x|_E by algebra))) i) n) ;
 # (n + 1) |T^n x| <= 2 a b r |x|, if r is a bound of T^n
 Schema counted_bound (r : Scalar) (r0 : 0 <= r) (n : Nat) (h : (Forall (x : Vec E) -> |P n x|_E <= r * |x|_E)) (x : Vec E) : fnat K (succ n) * |P n x|_E <=
   (a * b + a * b) * (r * |x|_E) :=
   (calc fnat K (succ n) * |P n x|_E = |fnat K (succ n)| * |P n x|_E by eq_map Scalar Scalar (z. z * |P n x|_E) (fnat K (succ n)) (|fnat K (succ n)|)
-    (eq_sym Scalar (|fnat K (succ n)|) (fnat K (succ n)) (fabs_of_nonneg K (fnat K (succ n)) (natural_nonneg em K complete (succ n)))) at fnat K
+    (eq_sym Scalar (|fnat K (succ n)|) (fnat K (succ n)) (fabs_of_nonneg K (fnat K (succ n)) (natural_nonneg excluded_middle K complete (succ n)))) at fnat K
     (succ n) * |P n x|_E
     = |fnat K (succ n) \Scaling_E (P n x)|_E by sym norm_scaled K E (fnat K (succ n)) (P n x)
     = |S (P (succ n) x) -_E P (succ n) (S x)|_E by norm_eq K E (fnat K (succ n) \Scaling_E (P n x)) (S (P (succ n) x) -_E P (succ n) (S x))
-      (moved_over em K complete E S T sl tl c (S (P (succ n) x)) (P (succ n) (S x)) (fnat K (succ n) \Scaling_E (P n x))
-      (commutator_powers em K complete E S T sl tl c n x)) at |fnat K (succ n) \Scaling_E (P n x)|_E
+      (moved_over K complete E S T sl tl c (S (P (succ n) x)) (P (succ n) (S x)) (fnat K (succ n) \Scaling_E (P n x))
+      (commutator_powers K complete E S T sl tl c n x)) at |fnat K (succ n) \Scaling_E (P n x)|_E
     <= |S (P (succ n) x)|_E + |P (succ n) (S x)|_E by norm_sub_le K E (S (P (succ n) x)) (P (succ n) (S x))
     <= a * (b * (r * |x|_E)) + b * (r * (a * |x|_E)) by fle_add_both K (|S (P (succ n) x)|_E) (a * (b * (r * |x|_E))) (|P (succ n) (S x)|_E)
       (b * (r * (a * |x|_E)))
         (fle_trans K (|S (P (succ n) x)|_E) (a * |P (succ n) x|_E) (a * (b * (r * |x|_E))) (sb (P (succ n) x))
-          (fmul_le K (|P (succ n) x|_E) (b * (r * |x|_E)) a a0 (next_bound em K complete E S T sl tl c a b a0 b0 sb tb r n h x)))
-        (fle_trans K (|P (succ n) (S x)|_E) (b * (r * |S x|_E)) (b * (r * (a * |x|_E))) (next_bound em K complete E S T sl tl c a b a0 b0 sb tb r n h (S x))
+          (fmul_le K (|P (succ n) x|_E) (b * (r * |x|_E)) a a0 (next_bound K complete E S T sl tl c a b a0 b0 sb tb r n h x)))
+        (fle_trans K (|P (succ n) (S x)|_E) (b * (r * |S x|_E)) (b * (r * (a * |x|_E))) (next_bound K complete E S T sl tl c a b a0 b0 sb tb r n h (S x))
           (fmul_le K (r * |S x|_E) (r * (a * |x|_E)) b b0 (fmul_le K (|S x|_E) (a * |x|_E) r r0 (sb x))))
     = (a * b + a * b) * (r * |x|_E) by algebra) ;
 Section (n : Nat) (large : fle K (radd (ring K) (radd (ring K) (rmul (ring K) a b) (rmul (ring K) a b))
   (radd (ring K) (rmul (ring K) a b) (rmul (ring K) a b))) (fnat K (succ n))) ;
 Schema bound_halved (r : Scalar) (r0 : 0 <= r) (h : (Forall (x : Vec E) -> |P n x|_E <= r * |x|_E)) (x : Vec E) : |P n x|_E <= half * r * |x|_E :=
-  (multiple_cancels K E (fnat K (succ n)) (|P n x|_E) (half * r * |x|_E)
-    (fle_lt_trans K 0 (fnat K n) (fnat K n + 1) (natural_nonneg em K complete n) (fabove K (fnat K n) 1 (fzero_lt_one K)))
-    (calc fnat K (succ n) * |P n x|_E <= (a * b + a * b) * (r * |x|_E) by counted_bound em K complete E S T sl tl c a b a0 b0 sb tb r r0 n h x = half *
+  (fmul_le_cancel K (fnat K (succ n)) (|P n x|_E) (half * r * |x|_E)
+    (fle_lt_trans K 0 (fnat K n) (fnat K n + 1) (natural_nonneg excluded_middle K complete n) (fabove K (fnat K n) 1 (fzero_lt_one K)))
+    (calc fnat K (succ n) * |P n x|_E <= (a * b + a * b) * (r * |x|_E) by counted_bound K complete E S T sl tl c a b a0 b0 sb tb r r0 n h x = half *
       (a * b + a * b + (a * b + a * b)) * (r * |x|_E) by eq_map Scalar Scalar (z. z * (r * |x|_E)) (a * b + a * b) (half * (a * b + a * b + (a * b + a * b)))
       (eq_sym Scalar (half * (a * b + a * b + (a * b + a * b))) (a * b + a * b) (fhalf_double K (a * b + a * b))) at (a * b + a * b) * (r * |x|_E)
       = (half * (r * |x|_E)) * (a * b + a * b + (a * b + a * b)) by algebra <= (half * (r * |x|_E)) * fnat K (succ n) by fmul_le K
@@ -87,45 +89,45 @@ Schema bound_halved (r : Scalar) (r0 : 0 <= r) (h : (Forall (x : Vec E) -> |P n 
 Schema bound_vanishes (r : Scalar) (r0 : 0 <= r) (h : (Forall (x : Vec E) -> |P n x|_E <= r * |x|_E)) (k : Nat) :
   (Forall (x : Vec E) -> |P n x|_E <= powered K half r k * |x|_E) :=
   (nat_rec (k. (Forall (x : Vec E) -> |P n x|_E <= powered K half r k * |x|_E)) h
-    (k. i. (fn (x : Vec E) => bound_halved em K complete E S T sl tl c a b a0 b0 sb tb n large (powered K half r k)
+    (k. i. (fn (x : Vec E) => bound_halved K complete E S T sl tl c a b a0 b0 sb tb n large (powered K half r k)
     (powered_nonneg K half (half_factor K) r r0 k) i x)) k) ;
 Schema below_any (r : Scalar) (r0 : 0 <= r) (h : (Forall (x : Vec E) -> |P n x|_E <= r * |x|_E)) (x : Vec E) (e t : Scalar) (l : |x|_E * t <= e) (k : Nat)
   (m : powered K half r k <= t) : |P n x|_E <= 0 + e :=
-  (calc |P n x|_E <= powered K half r k * |x|_E by (bound_vanishes em K complete E S T sl tl c a b a0 b0 sb tb n large r r0 h k) x <= t * |x|_E by fmul_le_right K (powered K half r k) t (|x|_E) (norm_nonneg K E x) m = |x|_E * t by algebra <= e by l = 0 + e by algebra) ;
+  (calc |P n x|_E <= powered K half r k * |x|_E by (bound_vanishes K complete E S T sl tl c a b a0 b0 sb tb n large r r0 h k) x <= t * |x|_E by fmul_le_right K (powered K half r k) t (|x|_E) (norm_nonneg K E x) m = |x|_E * t by algebra <= e by l = 0 + e by algebra) ;
 Schema norm_small (r : Scalar) (r0 : 0 <= r) (h : (Forall (x : Vec E) -> |P n x|_E <= r * |x|_E)) (x : Vec E) (e : Scalar) (e0 : 0 < e) : |P n x|_E <= 0 + e :=
-  (exists_elim (t. i. exists_elim (k. m. below_any em K complete E S T sl tl c a b a0 b0 sb tb n large r r0 h x e t (snd i) k m)
-    (powered_small em K complete half (half_factor K) r r0 t (fst i))) (short_enough K (|x|_E) (norm_nonneg K E x) e e0)) ;
+  (exists_elim (t. i. exists_elim (k. m. below_any K complete E S T sl tl c a b a0 b0 sb tb n large r r0 h x e t (snd i) k m)
+    (powered_small excluded_middle K complete half (half_factor K) r r0 t (fst i))) (short_enough K (|x|_E) (norm_nonneg K E x) e e0)) ;
 Schema large_power_zero (x : Vec E) : P n x =_E 0_E :=
   (exists_elim (r. h. norm_definite K E (P n x) (fle_antisym K (|P n x|_E) 0
-    (fle_with_room K (|P n x|_E) 0 (fn (e : Scalar) (e0 : 0 < e) => norm_small em K complete E S T sl tl c a b a0 b0 sb tb n large r (fst h) (snd h) x e e0))
-    (norm_nonneg K E (P n x)))) (power_has_bound em K complete E S T sl tl c a b a0 b0 sb tb n)) ;
+    (fle_of_all_room K (|P n x|_E) 0 (fn (e : Scalar) (e0 : 0 < e) => norm_small K complete E S T sl tl c a b a0 b0 sb tb n large r (fst h) (snd h) x e e0))
+    (norm_nonneg K E (P n x)))) (power_has_bound K complete E S T sl tl c a b a0 b0 sb tb n)) ;
 End ;
 End ;
 # T^(n+1) = 0 gives T^n = 0
 Schema power_below_zero (n : Nat) (h : (Forall (x : Vec E) -> P (succ n) x =_E 0_E)) (x : Vec E) : P n x =_E 0_E :=
-  (scaled_apart K E (fnat K (succ n)) (fle_lt_trans K 0 (fnat K n) (fnat K n + 1) (natural_nonneg em K complete n) (fabove K (fnat K n) 1 (fzero_lt_one K)))
+  (scaled_apart K E (fnat K (succ n)) (fle_lt_trans K 0 (fnat K n) (fnat K n + 1) (natural_nonneg excluded_middle K complete n) (fabove K (fnat K n) 1 (fzero_lt_one K)))
     (P n x) 0_E
-    (calc fnat K (succ n) \Scaling_E (P n x) =_E S (P (succ n) x) -_E P (succ n) (S x) by moved_over em K complete E S T sl tl c (S (P (succ n) x))
-      (P (succ n) (S x)) (fnat K (succ n) \Scaling_E (P n x)) (commutator_powers em K complete E S T sl tl c n x)
+    (calc fnat K (succ n) \Scaling_E (P n x) =_E S (P (succ n) x) -_E P (succ n) (S x) by moved_over K complete E S T sl tl c (S (P (succ n) x))
+      (P (succ n) (S x)) (fnat K (succ n) \Scaling_E (P n x)) (commutator_powers K complete E S T sl tl c n x)
       =_E S 0_E -_E P (succ n) (S x) by h x at P (succ n) x =_E S 0_E -_E 0_E by h
         (S x) =_E 0_E -_E 0_E by linear_zero K E E S sl at S 0_E =_E 0_E by algebra =_E fnat K (succ n) \Scaling_E 0_E by sym scaled_zero K E
         (fnat K (succ n)))) ;
 Schema vectors_zero_from_power (n : Nat) : (Forall (h : (Forall (x : Vec E) -> P n x =_E 0_E)) (x : Vec E) -> x =_E 0_E) :=
   (nat_rec (n. (Forall (h : (Forall (x : Vec E) -> P n x =_E 0_E)) (x : Vec E) -> x =_E 0_E)) (fn (h : (Forall (x : Vec E) -> x =_E 0_E)) (x : Vec E) => h x)
     (n. i. (fn (h : (Forall (x : Vec E) -> P (succ n) x =_E 0_E)) (x : Vec E) => i
-      (fn (y : Vec E) => power_below_zero em K complete E S T sl tl c n h y) x)) n) ;
+      (fn (y : Vec E) => power_below_zero K complete E S T sl tl c n h y) x)) n) ;
 Schema no_bounded_commutator (a b : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) (sb : BoundedBy K E E S a) (tb : BoundedBy K E E T b) (x : Vec E) : x =_E 0_E :=
   proof
     let d := (a * b + a * b + (a * b + a * b))
-    obtain (n : Nat) where l : d < fnat K n by natural_above em K complete d
+    obtain (n : Nat) where l : d < fnat K n by natural_above excluded_middle K complete d
     have large : d <= fnat K (succ n) by fle_trans K d (fnat K n) (fnat K (succ n)) (fst l) (fle_add_nonneg K (fnat K n) 1 (fst (fzero_lt_one K)))
-    show x =_E 0_E by (vectors_zero_from_power em K complete E S T sl tl c n)
-      (fn (y : Vec E) => large_power_zero em K complete E S T sl tl c a b a0 b0 sb tb n large y) x
+    show x =_E 0_E by (vectors_zero_from_power K complete E S T sl tl c n)
+      (fn (y : Vec E) => large_power_zero K complete E S T sl tl c a b a0 b0 sb tb n large y) x
   qed ;
 End ;
 
 # ---- P Q - Q P = -i ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (J P Q : Fun K E E) (jl : IsLinear K E E J)
+Section (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (J P Q : Fun K E E) (jl : IsLinear K E E J)
   (pl : IsLinear K E E P) (ql : IsLinear K E E Q) ;
 open normed_signs K ;
 # J is the multiplication by i on a complex space, taken as a real one. Then S = J P has S Q - Q S = 1.
@@ -133,7 +135,7 @@ Schema no_bounded_canonical_pair (turn : (Forall (x : Vec E) -> J (J x) =_E -_E 
   (ccr : (Forall (x : Vec E) -> P (Q x) =_E Q (P x) -_E J x))
     (j a b : Scalar) (j0 : 0 <= j) (a0 : 0 <= a) (b0 : 0 <= b) (jb : BoundedBy K E E J j) (pb : BoundedBy K E E P a) (qb : BoundedBy K E E Q b) (x : Vec E)
       : x =_E 0_E :=
-  (no_bounded_commutator em K complete E (fn (x : Vec E) => J (P x)) Q
+  (no_bounded_commutator K complete E (fn (x : Vec E) => J (P x)) Q
     (both (Forall (x y : Vec E) -> J (P (x +_E y)) =_E J (P x) +_E J (P y))
       (Forall (c : Scalar) (x : Vec E) -> J (P (c \Scaling_E x)) =_E c \Scaling_E (J (P x)))
       (fn (x y : Vec E) => calc J (P (x +_E y)) =_E J (P x +_E P y) by (fst pl) x y =_E J (P x) +_E J (P y) by (fst jl) (P x) (P y))

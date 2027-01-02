@@ -1,0 +1,81 @@
+# texts/functional_analysis/vector_steps.obt
+# Short equations of vectors, of their multiples and of their products in an inner product space E, for proofs about operators on E.
+# The laws themselves are in inner_product_space.obt and vector_space_laws.obt; those of the number i are in imaginary_number.obt.
+#
+# [WHY] Files on operators, semigroups and the functional calculus had proved these steps again under other names. Look here first.
+use "closed_subspace.obt" ;
+use "orthogonality.obt" ;
+use "symmetric_norm.obt" ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+
+# ---- multiples of vectors ----
+
+Schema scale_zero_vector (c : Complex) : c \Scaling 0 = 0 := (group_hom_zero (vectors E) (vectors E) (v. c \Scaling v) (v. z. scale_sum_of_vectors E c v z)) ;
+Schema scale_neg_vector (c : Complex) (x : Vec) : c \Scaling (- x) = - (c \Scaling x) :=
+  (group_hom_neg (vectors E) (vectors E) (r. c \Scaling r) (r. t. scale_sum_of_vectors E c r t) x) ;
+Schema zero_scales (x : Vec) : 0_C \Scaling x = 0 := (group_hom_zero C (r. t. scale_sum_of_scalars r t x)) ;
+Schema real_scale_sum (a b : Real) (x : Vec) : complex (a +_R b) \Scaling x = complex a \Scaling x + complex b \Scaling x :=
+  (eq_trans Vec (complex (a +_R b) \Scaling x) ((complex a +_C complex b) \Scaling x) (complex a \Scaling x + complex b \Scaling x)
+    (eq_map Complex Vec (z. z \Scaling x) (complex (a +_R b)) (complex a +_C complex b) (creal_add E a b))
+    (scale_sum_of_scalars E (complex a) (complex b) x)) ;
+Schema real_zero_scales (x : Vec) : complex 0_R \Scaling x = 0 :=
+  (group_hom_zero R (vectors E) (r. complex r \Scaling x) (a. b. real_scale_sum E a b x)) ;
+Schema scale_minus_one (x : Vec) : complex (-_R 1_R) \Scaling x = - x :=
+  (calc complex (-_R 1_R) \Scaling x = - (complex 1_R \Scaling x) by scale_real_neg = - x by scale_one) ;
+Schema real_scales_combine (r s : Real) (x : Vec) : complex r \Scaling (complex s \Scaling x) = complex (r *_R s) \Scaling x :=
+  (eq_trans Vec (complex r \Scaling (complex s \Scaling x)) ((complex r *_C complex s) \Scaling x) (complex (r *_R s) \Scaling x)
+    (scale_product E (complex r) (complex s) x)
+    (eq_map Complex Vec (z. z \Scaling x) (complex r *_C complex s) (complex (r *_R s)) (eq_sym Complex (complex (r *_R s)) (complex r *_C complex s) (creal_mul E r s)))) ;
+Schema linear_keeps_zero (T : Operator E) (l : IsLinearOperator E T) : T 0 = 0 := (group_hom_zero (vectors E) (vectors E) (v. T v) (v. w. (fst l) v w)) ;
+
+# ---- sums and differences ----
+
+Schema vectors_paired (a b c d : Vec) : (a + b) + (c + d) = (a + c) + (b + d) := (calc (a + b) + (c + d) = (a + c) + (b + d) by algebra) ;
+Schema vectors_sub_sub (x y z : Vec) : x - y - z = x - (y + z) := (calc x - y - z = x - (y + z) by algebra) ;
+Schema vsub_vsub (x y : Vec) : vsub E x (vsub E x y) = y := (calc x - (x - y) = y by algebra) ;
+Schema vsub_back (x y : Vec) : y = vsub E x (vsub E x y) := (calc y = x - (x - y) by algebra) ;
+
+# ---- the inner product ----
+
+Schema ip_zero_right (x : Vec) : inner x 0 =_C 0_C := (group_hom_zero (vectors E) (t. u. ip_add_right x t u)) ;
+Schema ip_zero_left (x : Vec) : inner 0 x =_C 0_C := group_hom_zero (vectors E) C (r. inner r x) (r. s. ip_add_left E r s x) ;
+Schema ip_sub_left (x y z : Vec) : inner (vsub E x y) z =_C inner x z -_C inner y z :=
+  group_hom_sub (vectors E) C (r. inner r z) (r. s. ip_add_left E r s z) x y ;
+Schema ip_sub_right (x y z : Vec) : inner x (vsub E y z) =_C inner x y -_C inner x z :=
+  group_hom_sub (vectors E) C (r. inner x r) (r. s. ip_add_right E x r s) y z ;
+Schema ip_zero_turned (x y : Vec) (h : inner x y =_C 0_C) : inner y x =_C 0_C :=
+  (eq_trans ip_hermitian (eq_trans (eq_map (t. conj t) h) (group_hom_zero C (z. w. cbar_add z w)))) ;
+Schema real_scale_moves (a : Real) (x y : Vec) : inner x (complex a \Scaling y) =_C inner (complex a \Scaling x) y :=
+  (calc inner x (complex a \Scaling y) =_C complex a *_C inner x y by ip_scale_right =_C conj (complex a) *_C inner x y by sym cbar_real in Complex
+    =_C inner (complex a \Scaling x) y by sym ip_scale_left) ;
+Schema ctimes_one_ip (x y : Vec) : complex 1_R *_C inner x y =_C inner x y :=
+  (calc complex 1_R *_C inner x y =_C inner x (complex 1_R \Scaling y) by sym ip_scale_right =_C inner x y by scale_one in Vec) ;
+Schema unit_ip (x : Vec) (n : sqnorm x =_R 1_R) : inner x x =_C complex 1_R := (eq_trans (eq_sym square_real) (eq_map (t. complex t) n)) ;
+# Two vectors with the same products with every vector are equal.
+Schema equal_by_all_products (a b : Vec) (h : (Forall (z : Vec) -> inner a z =_C inner b z)) : a = b :=
+  (group_sub_zero (vectors E) a b
+    (ip_definite E (vsub E a b) (eq_trans (ip_sub_left a b (vsub E a b))
+      (eq_trans (eq_map (r. r -_C inner b (vsub E a b)) (h (vsub E a b))) (group_neg_right C (inner b (vsub E a b))))))) ;
+# x = y if <x, x> = <x, y> = <y, x> = <y, y>, as |x - y|^2 = 0.
+Schema equal_by_products (x y : Vec) (a : inner x y =_C inner x x) (b : inner y x =_C inner x x) (c : inner y y =_C inner x x) : x = y :=
+  (group_sub_zero (vectors E) x y
+    (ip_definite E (x - y)
+      (calc inner (x - y) (x - y) =_C inner x (x - y) -_C inner y (x - y) by ip_sub_left E x y (x - y)
+        =_C inner x x -_C inner x y -_C inner y (x - y) by ip_sub_right E x x y =_C inner x x -_C inner x y -_C (inner y x -_C inner y y) by ip_sub_right E y x y
+        =_C inner x x -_C inner x x -_C (inner y x -_C inner y y) by a at inner x y =_C inner x x -_C inner x x -_C (inner x x -_C inner y y) by b at inner y x
+        =_C inner x x -_C inner x x -_C (inner x x -_C inner x x) by c at inner y y =_C 0_C by algebra))) ;
+
+# ---- twice the real part of the inner product ----
+
+Schema cross_left_add (x y z : Vec) : Cross E (x + y) z =_R Cross E x z +_R Cross E y z :=
+  (calc Cross E (x + y) z =_R Cross E z (x + y) by cross_flip E (x + y) z =_R Cross E z x +_R Cross E z y by cross_add_right E z x y
+    =_R Cross E x z +_R Cross E z y by cross_flip E z x =_R Cross E x z +_R Cross E y z by cross_flip E z y) ;
+Schema cross_right_sub (x y z : Vec) : Cross E x (y - z) =_R Cross E x y -_R Cross E x z :=
+  group_hom_sub (vectors E) R (r. Cross E x r) (r. t. cross_add_right E x r t) y z ;
+Schema cross_of_two_sums (x x' y y' : Vec) : Cross E (x + x') (y + y') =_R Cross E x y +_R Cross E x y' +_R (Cross E x' y +_R Cross E x' y') :=
+  (calc Cross E (x + x') (y + y') =_R Cross E x (y + y') +_R Cross E x' (y + y') by cross_left_add E x x' (y + y')
+    =_R Cross E x y +_R Cross E x y' +_R Cross E x' (y + y') by cross_add_right E x y y'
+    =_R Cross E x y +_R Cross E x y' +_R (Cross E x' y +_R Cross E x' y') by cross_add_right E x' y y') ;
+End ;

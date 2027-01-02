@@ -16,10 +16,10 @@
 #
 # [WHY] D itself is kept neither by U nor by V. It is enough that it contains one subspace that U keeps and one that V keeps.
 use "unitary_core.obt" ;
+use "vector_steps.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
-Schema sum_rearranged (a b c d : Vec) : a + b + (c + d) = a + c + (b + d) := (calc a + b + (c + d) = a + c + (b + d) by algebra) ;
 # Example: the functions in L^2 with a continuous second derivative of compact support.
 # Counterexample: the vectors x with |x| <= 1.
 abbrevFm IsLinearDomain (P(x : Vec) : prop) := (Both (Forall (x y : Vec) (a : P x) (b : P y) -> P (x + y))
@@ -37,7 +37,7 @@ Schema sum_of_subspaces (P(x : Vec) : prop) (S(x : Vec) : prop) (p : IsLinearDom
     let D := (sumOfSpaces E (x. P x) (x. S x))
     have a : (Forall (x y : Vec) (a : D x) (b : D y) -> D (x + y)) by (fn (x y : Vec) (a : D x) (b : D y) => exists_elim
       (x1. h1. exists_elim (x2. h. exists_elim (y1. k1. exists_elim (y2. k. transport Vec (z. D z) (x1 + y1 + (x2 + y2)) (x + y)
-      (eq_trans Vec (x1 + y1 + (x2 + y2)) (x1 + x2 + (y1 + y2)) (x + y) (sum_rearranged E x1 y1 x2 y2)
+      (eq_trans Vec (x1 + y1 + (x2 + y2)) (x1 + x2 + (y1 + y2)) (x + y) (vectors_paired E x1 y1 x2 y2)
         (eq_map2 Vec Vec Vec (u. v. u + v) (x1 + x2) x (y1 + y2) y (eq_sym Vec x (x1 + x2) (snd h)) (eq_sym Vec y (y1 + y2) (snd k))))
       (member_of_sum E (x. P x) (x. S x) (x1 + y1) (x2 + y2) ((fst p) x1 y1 (fst (fst h)) (fst (fst k)))
         ((fst s) x2 y2 (snd (fst h)) (snd (fst k))))) k1) b) h1) a)
@@ -119,32 +119,31 @@ let Sl U := (slopesOf E n nq U) ;
 Schema slope_of_sum (U : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq U) (x y a b : Vec) (s : (Sl U) x y) (s' : (Sl U) a b) : (Sl U) (x + a)
   (y + b) := (slope0_sum Reals N U (fst (snd g)) x y a b s s') ;
 Schema slope_times_imaginary (U : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq U) (i : Complex) (u : IsImaginaryNumber E i)
-  (one : complex 1_R =_C rone (cf_ring (field_of E))) (x y : Vec) (a : (Sl U) x y) : (Sl U) (i \Scaling x) (i \Scaling y) :=
-  (imaginary_slope E n nq U g i u one x y a) ;
+  (x y : Vec) (a : (Sl U) x y) : (Sl U) (i \Scaling x) (i \Scaling y) :=
+  (imaginary_slope E n nq U g i u x y a) ;
 Schema pair_from_slope (U : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq U) (i : Complex) (u : IsImaginaryNumber E i)
-  (one : complex 1_R =_C rone (cf_ring (field_of E))) (x y : Vec) (a : (Sl U) x y) : (generatorGraph E n nq U g i u one) x (i \Scaling y) :=
-  (generator_pair E n nq U g i u one x y a) ;
+  (x y : Vec) (a : (Sl U) x y) : (generatorGraph E n nq U g i u) x (i \Scaling y) :=
+  (generator_pair E n nq U g i u x y a) ;
 Section (U V : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq U) (h : IsUnitaryFlow E n nq V) ;
 let CS P := (HasCommonValues E (Sl U) (Sl V) (x. P x)) ;
 Schema common_slopes_of_sum (P(x : Vec) : prop) (Q(x : Vec) : prop) (p : CS P) (q : CS Q) : HasCommonValues E (Sl U) (Sl V)
   (x. (sumOfSpaces E (x. P x) (x. Q x)) x) :=
   (common_values_of_sum E (Sl U) (Sl V) (fn (x y a b : Vec) (s : (Sl U) x y) (s' : (Sl U) a b) => slope_of_sum E n nq U g x y a b s s')
     (fn (x y a b : Vec) (s : (Sl V) x y) (s' : (Sl V) a b) => slope_of_sum E n nq V h x y a b s s') (x. P x) (x. Q x) p q) ;
-Section (i : Complex) (u : IsImaginaryNumber E i) (one : complex 1_R =_C rone (cf_ring (field_of E))) ;
-let A := (generatorGraph E n nq U g i u one) ;
-let B := (generatorGraph E n nq V h i u one) ;
+Section (i : Complex) (u : IsImaginaryNumber E i) ;
+let A := (generatorGraph E n nq U g i u) ;
+let B := (generatorGraph E n nq V h i u) ;
 # See the head of the file.
 Schema generators_commute_on (P(x : Vec) : prop) (p : IsLinearDomain E (x. P x)) (c : CS P) : CommuteOn E A B (x. P x) :=
-  (commute_from_common E (Sl U) (Sl V) i (fn (x y : Vec) (a : (Sl U) x y) => slope_times_imaginary E n nq U g i u one x y a)
-    (fn (x y : Vec) (a : (Sl V) x y) => slope_times_imaginary E n nq V h i u one x y a) A B
-    (fn (x y : Vec) (a : (Sl U) x y) => pair_from_slope E n nq U g i u one x y a) (fn (x y : Vec) (a : (Sl V) x y) => pair_from_slope E n nq V h i u one x y a)
+  (commute_from_common E (Sl U) (Sl V) i (fn (x y : Vec) (a : (Sl U) x y) => slope_times_imaginary E n nq U g i u x y a)
+    (fn (x y : Vec) (a : (Sl V) x y) => slope_times_imaginary E n nq V h i u x y a) A B
+    (fn (x y : Vec) (a : (Sl U) x y) => pair_from_slope E n nq U g i u x y a) (fn (x y : Vec) (a : (Sl V) x y) => pair_from_slope E n nq V h i u x y a)
       (x. P x) p c) ;
 End ;
 End ;
 Section (U : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq U) (i : Complex) (u : IsImaginaryNumber E i)
-  (one : complex 1_R =_C rone (cf_ring (field_of E))) (em : ExcludedMiddle) (hs : HilbertSpace E) (cc : CountableChoice (Path Reals N))
-  (us : UniqueChoice Real Vec) (uv : UniqueChoice Vec Vec) ;
-let A := (generatorGraph E n nq U g i u one) ;
+  (hs : HilbertSpace E) ;
+let A := (generatorGraph E n nq U g i u) ;
 let ClosedOn D := (closureGraph E (restrictedGraph E A (x. D x))) ;
 Schema closure_of_larger (G H : Relation E) (to : (Forall (x z : Vec) (a : G x z) -> H x z)) (x z : Vec) (a : (closureGraph E G) x z) : (closureGraph E H) x z
   :=
@@ -153,12 +152,12 @@ Schema closure_of_larger (G H : Relation E) (to : (Forall (x z : Vec) (a : G x z
 Schema larger_domain (P(x : Vec) : prop) (D(x : Vec) : prop) (p : IsInvariantDomain Reals N U (x. P x)) (l : (Forall (x : Vec) (a : P x) -> D x))
   : IsEssentiallySelfAdjoint E (restrictedGraph E A (x. D x)) :=
   proof
-    let whole := (generator_is_selfadjoint E n nq i u one U g em hs cc us uv (x. P x) p)
-    let core x z := (closure_is_generator E n nq i u one U g em hs cc us uv (x. P x) p x z)
+    let whole := (generator_is_selfadjoint E n nq i u U g hs (x. P x) p)
+    let core x z := (closure_is_generator E n nq i u U g hs (x. P x) p x z)
     have to : (Forall (x z : Vec) (a : (ClosedOn D) x z) -> A x z) by (fn (x z : Vec) (a : (ClosedOn D) x z) => closure_inside E
       (restrictedGraph E A (x. D x)) A (selfadjoint_graph_closed E A whole) (fn (x z : Vec) (b : (restrictedGraph E A (x. D x)) x z) => snd b) x z a)
     have back : (Forall (x z : Vec) (a : A x z) -> (ClosedOn D) x z) by
-      (fn (x z : Vec) (a : A x z) => closure_of_larger E n nq U g i u one em hs cc us uv (restrictedGraph E A (x. P x)) (restrictedGraph E A (x. D x))
+      (fn (x z : Vec) (a : A x z) => closure_of_larger E n nq U g i u hs (restrictedGraph E A (x. P x)) (restrictedGraph E A (x. D x))
       (fn (x z : Vec) (b : (restrictedGraph E A (x. P x)) x z) => both (D x) (A x z) (l x (fst b)) (snd b)) x z ((snd (core x z)) a))
     show IsEssentiallySelfAdjoint E (restrictedGraph E A (x. D x)) by selfadjoint_same E (ClosedOn D) A to back whole
   qed ;

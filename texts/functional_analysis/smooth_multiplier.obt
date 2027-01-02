@@ -23,6 +23,8 @@ use "endpoint_space.obt" ;
 use "one_seminorm.obt" ;
 use "../common/natural_successor.obt" ;
 use "continuous_seminorms.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -40,7 +42,7 @@ Schema primitive_continuous (u F : RealMap) (a b : Scalar) (h : IsCurvePrimitive
       ((fn (rr : |r - r| < d) (sd : |s - r| < d) (st : |s - r| <= t) => or_elim (r <= s) (s <= r) (|F s - F r| <= e)
         (m. slope_step_small K (F s - F r) (u r) (s - r) t e (fsub_nonneg K r s m) (fle_trans K (s - r) (|s - r|) t (fle_abs K (s - r)) st)
           ((snd i) r s ar m sb rr sd) (snd (snd n)))
-        (m. fle_eq K (|F r - F s|) (|F s - F r|) e e (distance_flipped K (F r) (F s)) (refl e)
+        (m. fle_eq K (|F r - F s|) (|F s - F r|) e e (fabs_sub_comm K (F r) (F s)) (refl e)
           (slope_step_small K (F r - F s) (u r) (r - s) t e (fsub_nonneg K s r m)
           (calc r - s = -(s - r) by algebra <= |s - r| by fneg_le_abs K (s - r) <= t by st) ((snd i) s r as m rb sd rr) (snd (snd n)))) (fle_total K r s))
         (close_to_itself K Line r d (fst i)) (flt_le_trans K (|s - r|) q d l (fst (snd j))) (fle_trans K (|s - r|) q t (fst l) (snd (snd j)))))))
@@ -55,7 +57,7 @@ Schema step_in_radius (r d s : Scalar) (d0 : 0 < d) (s0 : 0 < s) (l : s <= half 
 # the slope of the function 0 is 0
 Schema slope_of_zero_function (u F : RealMap) (p : (Forall (a b : Scalar) -> IsCurvePrimitive K Line u F a b)) (z : (Forall (t : Scalar) -> F t = 0)) (r : Scalar)
   : u r = 0 :=
-  (fabs_definite K (u r) (fle_antisym K (|u r|) 0 (fle_with_room K (|u r|) 0 (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d. i. exists_elim (s. j.
+  (fabs_definite K (u r) (fle_antisym K (|u r|) 0 (fle_of_all_room K (|u r|) 0 (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d. i. exists_elim (s. j.
       (calc |u r| <= e by zero_slope_small K (u r) (r + s - r) e (flt_eq K 0 0 s (r + s - r) (refl 0) (calc s = r + s - r by algebra) (fst j))
       (fle_eq K (|F (r + s) - F r - (r + s - r) * u r|) (|0 - 0 - (r + s - r) * u r|) ((r + s - r) * e) ((r + s - r) * e)
         (calc |F (r + s) - F r - (r + s - r) * u r| = |0 - F r - (r + s - r) * u r| by z (r + s)
@@ -280,7 +282,7 @@ Schema steady_after (T S : (Pi (x : el V) -> el V)) (a : IsSteady K V m ev p T) 
       (fn (x : el V) => (calc (p n) (T (S x)) <= C * (p N) (S x) by (snd j) (S x) <= C * (C' * (p N') x) by fmul_le K ((p N) (S x)) (C' * (p N') x) C (fst j)
         ((snd j') x) = C * C' * (p N') x by algebra))))) i') (b N)) i) (a n)) ;
 End ;
-Section (em : ExcludedMiddle) (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
   (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m)) (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K))
   (sz : IsWeightedSize K V m ev (growingWeight K) p) ;
 open normed_signs K ;
@@ -291,16 +293,16 @@ Schema element_chain (x : el V) : IsDerivativeChain K (ev x) := (fst ((fst (snd 
 # all derivatives of an element with the function 0 are 0
 Schema derivatives_of_zero (x : el V) (z : (Forall (t : Scalar) -> ((ev x) zero) t = 0)) (k : Nat) (t : Scalar) : ((ev x) k) t = 0 :=
   ((nat_rec (k. (Forall (t : Scalar) -> ((ev x) k) t = 0)) z (k. h. (fn (t : Scalar) => slope_of_zero_function K ((ev x) (succ k)) ((ev x) k)
-    ((element_chain em K V m vl ev p sp sz x) k) h t)) k) t) ;
+    ((element_chain K V m vl ev p sp sz x) k) h t)) k) t) ;
 Schema same_function_same (x y : el V) (h : (Forall (t : Scalar) -> ((ev x) zero) t = ((ev y) zero) t)) : x =_V y :=
-  (group_sub_zero V x y ((snd (snd (snd sp))) (x -_V y) (fn (k : Nat) (t : Scalar) => derivatives_of_zero em K V m vl ev p sp sz (x -_V y) (fn (t : Scalar) =>
+  (group_sub_zero V x y ((snd (snd (snd sp))) (x -_V y) (fn (k : Nat) (t : Scalar) => derivatives_of_zero K V m vl ev p sp sz (x -_V y) (fn (t : Scalar) =>
     (calc ((ev (x -_V y)) zero) t = ((ev x) zero) t - ((ev y) zero) t by evaluated_difference K V m vl ev Wt p (fst sp) sz x y zero t = ((ev y) zero) t -
       ((ev y) zero) t by h t = 0 by algebra)) k t))) ;
 Section (A : Derivatives K) (a : IsDerivativeChain K A) (g : GrowsSlowly K A) ;
 Schema product_admitted (x : el V) : IsAdmitted K Wt (noPoint K) (productChain K A (ev x)) :=
   (both (IsDerivativeChain K (productChain K A (ev x))) (Both (Forall (k : Nat) (t : Scalar) (o : (noPoint K) t) -> ((productChain K A (ev x)) k) t = 0)
     (Forall (n : Nat) -> (Exists (C : Scalar) * IsWeightedBound K Wt (productChain K A (ev x)) n C)))
-    (product_chain K A (ev x) a (element_chain em K V m vl ev p sp sz x))
+    (product_chain K A (ev x) a (element_chain K V m vl ev p sp sz x))
       (both (Forall (k : Nat) (t : Scalar) (o : (noPoint K) t) -> ((productChain K A (ev x)) k) t = 0)
       (Forall (n : Nat) -> (Exists (C : Scalar) * IsWeightedBound K Wt (productChain K A (ev x)) n C))
       (fn (k : Nat) (t : Scalar) (o : (noPoint K) t) => false_elim (((productChain K A (ev x)) k) t = 0) o)
@@ -308,23 +310,23 @@ Schema product_admitted (x : el V) : IsAdmitted K Wt (noPoint K) (productChain K
         (fn (k j : Nat) (l : Id Nat n (nadd k j)) (t : Scalar) =>
         (calc |(Wt n) t| * |((productChain K A (ev x)) k) t| = (Wt n) t * |((productChain K A (ev x)) k) t| by weight_size K n t <= C * (p N) x by
           (snd b) k j l (ev x) ((p N) x) (size_is_bound K V m vl ev Wt p (fst sp) sz N x) t))) i) (product_bound_up_to K A g n n)))) ;
-Schema multiplication_exists (uc : UniqueChoice (el V) (el V)) : (Exists (T : (Pi (x : el V) -> el V)) * IsMultiplication K V m ev p A T) :=
+Schema multiplication_exists : (Exists (T : (Pi (x : el V) -> el V)) * IsMultiplication K V m ev p A T) :=
   ((uc (fn (x y : el V) => (Forall (t : Scalar) -> ((ev y) zero) t = (A zero) t * ((ev x) zero) t)))
     (fn (x : el V) => exists_elim (y. h. exists_intro (y. Both (Forall (t : Scalar) -> ((ev y) zero) t = (A zero) t * ((ev x) zero) t)
       (Forall (z : el V) (k : (Forall (t : Scalar) -> ((ev z) zero) t = (A zero) t * ((ev x) zero) t)) -> z =_V y)) y
     (both (Forall (t : Scalar) -> ((ev y) zero) t = (A zero) t * ((ev x) zero) t)
       (Forall (z : el V) (k : (Forall (t : Scalar) -> ((ev z) zero) t = (A zero) t * ((ev x) zero) t)) -> z =_V y) (fn (t : Scalar) => h zero t)
-      (fn (z : el V) (k : (Forall (t : Scalar) -> ((ev z) zero) t = (A zero) t * ((ev x) zero) t)) => same_function_same em K V m vl ev p sp sz z y
+      (fn (z : el V) (k : (Forall (t : Scalar) -> ((ev z) zero) t = (A zero) t * ((ev x) zero) t)) => same_function_same K V m vl ev p sp sz z y
         (fn (t : Scalar) => eq_trans Scalar (((ev z) zero) t) ((A zero) t * ((ev x) zero) t) (((ev y) zero) t) (k t)
         (eq_sym Scalar (((ev y) zero) t) ((A zero) t * ((ev x) zero) t) (h zero t))))))
-    ((fst (snd (snd sp))) (productChain K A (ev x)) (product_admitted em K V m vl ev p sp sz A a g x)))) ;
+    ((fst (snd (snd sp))) (productChain K A (ev x)) (product_admitted K V m vl ev p sp sz A a g x)))) where uc := (unique_choice (el V) (el V)) ;
 Section (T : (Pi (x : el V) -> el V)) (mt : IsMultiplication K V m ev p A T) ;
 Schema multiplication_chain (x : el V) (k : Nat) (t : Scalar) : ((ev (T x)) k) t = ((productChain K A (ev x)) k) t :=
   (exists_elim (y. h. eq_trans Scalar (((ev (T x)) k) t) (((ev y) k) t) (((productChain K A (ev x)) k) t)
-    (eq_map (el V) Scalar (z. ((ev z) k) t) (T x) y (same_function_same em K V m vl ev p sp sz (T x) y
+    (eq_map (el V) Scalar (z. ((ev z) k) t) (T x) y (same_function_same K V m vl ev p sp sz (T x) y
     (fn (t : Scalar) => eq_trans Scalar (((ev (T x)) zero) t) ((A zero) t * ((ev x) zero) t) (((ev y) zero) t) (mt x t)
     (eq_sym Scalar (((ev y) zero) t) ((A zero) t * ((ev x) zero) t) (h zero t))))) (h k t))
-      ((fst (snd (snd sp))) (productChain K A (ev x)) (product_admitted em K V m vl ev p sp sz A a g x))) ;
+      ((fst (snd (snd sp))) (productChain K A (ev x)) (product_admitted K V m vl ev p sp sz A a g x))) ;
 Schema multiplication_steady : IsSteady K V m ev p T :=
   (fn (n : Nat) => exists_elim (N. i. exists_elim (C. b. exists_intro (N.
     (Exists (C : Scalar) * Both (0 <= C) (Forall (x : el V) -> (p n) (T x) <= C * (p N) x))) N
@@ -332,17 +334,17 @@ Schema multiplication_steady : IsSteady K V m ev p T :=
     (both (0 <= C) (Forall (x : el V) -> (p n) (T x) <= C * (p N) x) (fst b)
       (fn (x : el V) => size_is_smallest K V m vl ev Wt p (fst sp) sz n (T x) (C * (p N) x) (fn (k j : Nat) (l : Id Nat n (nadd k j)) (t : Scalar) =>
       (calc |(Wt n) t| * |((ev (T x)) k) t| = (Wt n) t * |((ev (T x)) k) t| by weight_size K n t =
-        (Wt n) t * |((productChain K A (ev x)) k) t| by multiplication_chain em K V m vl ev p sp sz A a g T mt x k t <= C * (p N) x by (snd b) k j l (ev x)
+        (Wt n) t * |((productChain K A (ev x)) k) t| by multiplication_chain K V m vl ev p sp sz A a g T mt x k t <= C * (p N) x by (snd b) k j l (ev x)
         ((p N) x) (size_is_bound K V m vl ev Wt p (fst sp) sz N x) t)))))) i) (product_bound_up_to K A g n n)) ;
 Schema multiplication_sum (x y : el V) : T (x +_V y) =_V T x +_V T y :=
-  (same_function_same em K V m vl ev p sp sz (T (x +_V y)) (T x +_V T y)
+  (same_function_same K V m vl ev p sp sz (T (x +_V y)) (T x +_V T y)
   (fn (t : Scalar) => (calc ((ev (T (x +_V y))) zero) t = (A zero) t * ((ev (x +_V y)) zero) t by mt (x +_V y) t
   = (A zero) t * (((ev x) zero) t + ((ev y) zero) t) by evaluated_sum K V m vl ev Wt p (fst sp) sz x y zero t = (A zero) t * ((ev x) zero) t + (A zero) t *
     ((ev y) zero) t by algebra = ((ev (T x)) zero) t + (A zero) t * ((ev y) zero) t by sym mt x t
   = ((ev (T x)) zero) t + ((ev (T y)) zero) t by sym mt y t = ((ev (T x +_V T y)) zero) t by sym evaluated_sum K V m vl ev Wt p (fst sp) sz (T x)
     (T y) zero t))) ;
 Schema multiplication_multiple (c : Scalar) (x : el V) : T (m c x) =_V m c (T x) :=
-  (same_function_same em K V m vl ev p sp sz (T (m c x)) (m c (T x)) (fn (t : Scalar) =>
+  (same_function_same K V m vl ev p sp sz (T (m c x)) (m c (T x)) (fn (t : Scalar) =>
   (calc ((ev (T (m c x))) zero) t = (A zero) t * ((ev (m c x)) zero) t by mt (m c x) t
   = (A zero) t * (c * ((ev x) zero) t) by evaluated_multiple K V m vl ev Wt p (fst sp) sz c x zero t = c * ((A zero) t * ((ev x) zero) t) by algebra = c *
     ((ev (T x)) zero) t by sym mt x t = ((ev (m c (T x))) zero) t by sym evaluated_multiple K V m vl ev Wt p (fst sp) sz c (T x) zero t))) ;

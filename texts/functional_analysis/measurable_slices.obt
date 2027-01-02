@@ -1,9 +1,14 @@
 # texts/functional_analysis/measurable_slices.obt
-# For a measurable function k on a product E x F of normed spaces, the function y -> k(x, y) is measurable for almost every x.
+# For an integrable function u on a product E x F of normed spaces, the function y -> u(x, y) is integrable for almost every x (slices_integrable, theorem of Fubini).
+# For a measurable function k on E x F, the function y -> k(x, y) is measurable for almost every x (slices_measurable).
 #
-# Idea: k_n = k cut to the size g_n, where g_n = n times a plateau of radius n, is integrable, so almost every row of k_n is integrable (slices_integrable, theorem of Fubini).
+# Idea: k_n = k cut to the size g_n, where g_n = n times a plateau of radius n, is integrable, so almost every row of k_n is integrable.
 # One null set is enough for all n, and k_n(x, y) = k(x, y) for all large n.
-use "square_kernel.obt" ;
+use "functional_on_pairs.obt" ;
+use "../integration/rows_from_tests.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) ;
 open normed_signs K ;
@@ -15,36 +20,52 @@ abbrevTerm heightUnder (n : Nat) (q : Vec E) : Scalar := (psum K (fn (i : Nat) =
 abbrevTerm cutUnder (k : NumFun K (Vec E)) (n : Nat) (q : Vec E) : Scalar := (clip K (heightUnder K E n q) (k q)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs E)))) ;
+let all := (fn (A : (LargeType 0)) => unique_choice A (rel (ring K))) ;
+open normed_signs K ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
+let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
+Schema slices_integrable (u : NumFun K Pt) (i : IsIntegrable K Pt BumpP Double u) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => u (xyPair (Vec E) (Vec F) x y))) :=
+  (exists_elim (Q. q. exists_elim (h. o. exists_elim (N. n. null_subset (fst n) (fn (x : Vec E) (z : Not (IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => u (xyPair (Vec E) (Vec F) x y)))) => by_contradiction excluded_middle (d. z (exists_intro (h x) ((snd n) x d))))) (snd o))
+    (finite_of_integral excluded_middle complete S T (bump_slices T) (bumps_are_a_class (normedProduct K E F)) (all (Vec E)) q)) i) ;
+End ;
+
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) ;
 open normed_signs K ;
 let count n := (psum K (fn (i : Nat) => 1) n) ;
 let bound := (fn (n : Nat) (q : Vec E) => heightUnder K E n q) ;
 Schema count_is_nonneg (n : Nat) : 0 <= count n := (psum_nonneg (fn (i : Nat) => fst (fzero_lt_one K))) ;
-Schema plateau_ceiling_nonneg (n : Nat) (q : Vec E) : 0 <= (bound n) q := (fmul_nonneg (count_is_nonneg em complete E) plateau_nonneg) ;
-Schema plateau_ceiling_bump (n : Nat) : IsBump K E (bound n) := (bump_multiple (count n) (plateau_is_bump E (count_is_nonneg em complete E n))) ;
+Schema plateau_ceiling_nonneg (n : Nat) (q : Vec E) : 0 <= (bound n) q := (fmul_nonneg (count_is_nonneg complete E) plateau_nonneg) ;
+Schema plateau_ceiling_bump (n : Nat) : IsBump K E (bound n) := (bump_multiple (count n) (plateau_is_bump E (count_is_nonneg complete E n))) ;
 Schema plateau_ceilings_exceed (q : Vec E) (c : Scalar) : Eventually (n. c <= (bound n) q) :=
   (eventually_map (n. h. fle_trans (snd h) (fle_of_eq (eq_sym (eq_trans (eq_map (z. count n * z) (plateau_one (fst h))) (calc count n * 1 = count n by algebra)))))
-    (eventually_both (constant_sums_exceed em complete (fzero_lt_one K) (|q|_E)) (constant_sums_exceed em complete (fzero_lt_one K) c))) ;
+    (eventually_both (constant_sums_exceed excluded_middle complete (fzero_lt_one K) (|q|_E)) (constant_sums_exceed excluded_middle complete (fzero_lt_one K) c))) ;
 Section (k : NumFun K (Vec E)) ;
 Schema cut_to_ceilings_tends (q : Vec E) : TendsTo K (fn (n : Nat) => cutUnder K E k n q) (k q) :=
-  (tends_eventually (eventually_map (n. h. clip_inside h) (plateau_ceilings_exceed em complete q (|k q|)))) ;
+  (tends_eventually (eventually_map (n. h. clip_inside h) (plateau_ceilings_exceed complete q (|k q|)))) ;
 Schema cut_function_integrable (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (w : BumpIntegral K E I) (mk : IsMeasurable K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I k) (n : Nat) : IsIntegrable K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (fn (q : Vec E) => cutUnder K E k n q) :=
-  (mk (bound n) (exists_intro (I (bound n)) (integral_is_simple em complete w (plateau_ceiling_bump em complete))) (fn (q : Vec E) => plateau_ceiling_nonneg em complete)) ;
+  (mk (bound n) (exists_intro (I (bound n)) (integral_is_simple excluded_middle complete w (plateau_ceiling_bump complete))) (fn (q : Vec E) => plateau_ceiling_nonneg complete)) ;
 Schema cut_sequence_exists (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (w : BumpIntegral K E I) (mk : IsMeasurable K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I k) :
     (Exists (c : (Pi (n : Nat) -> NumFun K (Vec E))) * Both (Forall (n : Nat) -> IsIntegrable K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (c n)) (Forall (q : Vec E) -> TendsTo K (fn (n : Nat) => c n q) (k q))) :=
-  (exists_intro (fn (n : Nat) (q : Vec E) => cutUnder K E k n q) (both (fn (n : Nat) => cut_function_integrable em complete w mk) (fn (q : Vec E) => cut_to_ceilings_tends em complete))) ;
+  (exists_intro (fn (n : Nat) (q : Vec E) => cutUnder K E k n q) (both (fn (n : Nat) => cut_function_integrable complete w mk) (fn (q : Vec E) => cut_to_ceilings_tends complete))) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J) (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (all : (Forall (A : (LargeType 0)) -> UniqueChoice A (rel (ring K)))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J) ;
+let ccF := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs F)))) ;
+let all := (fn (A : (LargeType 0)) => unique_choice A (rel (ring K))) ;
 open normed_signs K ;
 let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
 Schema measurable_from_integrable (c : (Pi (n : Nat) -> NumFun K (Vec F))) (f : NumFun K (Vec F)) (h : (Forall (n : Nat) -> IsIntegrable K (Vec F) BumpF J (c n))) (l : (Forall (y : Vec F) -> TendsTo K (fn (n : Nat) => c n y) (f y))) : IsMeasurable K (Vec F) BumpF J f :=
-  (measurable_limit em complete T ccF (all Nat) (all (Vec F)) (fn (n : Nat) => integrable_is_measurable em complete T (h n)) (null_empty T) (fn (y : Vec F) (t : Not False) => l y)) ;
+  (measurable_limit excluded_middle complete T ccF (all Nat) (all (Vec F)) (fn (n : Nat) => integrable_is_measurable excluded_middle complete T (h n)) (null_empty T) (fn (y : Vec F) (t : Not False) => l y)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (all : (Forall (A : (LargeType 0)) -> UniqueChoice A (rel (ring K)))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs E)))) ;
 open normed_signs K ;
 let Pt := (XYPairs (Vec E) (Vec F)) ;
 let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
@@ -55,12 +76,12 @@ let count n := (psum K (fn (i : Nat) => 1) n) ;
 Section (c : (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) ;
 let RowsOf x := (Forall (n : Nat) -> IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => c n (xyPair (Vec E) (Vec F) x y))) ;
 Schema integrable_rows_of_all (i : (Forall (n : Nat) -> IsIntegrable K Pt BumpP Double (c n))) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => RowsOf x) :=
-  (almost_each em K complete (Vec E) BumpE I S cc (fn (n : Nat) (x : Vec E) => IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => c n (xyPair (Vec E) (Vec F) x y)))
-    (fn (n : Nat) => slices_integrable em complete S T cc all (i n))) ;
+  (almost_each excluded_middle K complete (Vec E) BumpE I S cc (fn (n : Nat) (x : Vec E) => IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => c n (xyPair (Vec E) (Vec F) x y)))
+    (fn (n : Nat) => slices_integrable complete S T (i n))) ;
 Schema slices_of_limit (i : (Forall (n : Nat) -> IsIntegrable K Pt BumpP Double (c n))) (l : (Forall (q : Pt) -> TendsTo K (fn (n : Nat) => c n q) (k q))) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsMeasurable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y))) :=
-  (null_subset (integrable_rows_of_all em complete S T cc ccF all k i) (fn (x : Vec E) (z : Not (IsMeasurable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)))) (h : RowsOf x) =>
-    z (measurable_from_integrable em K complete F J T ccF all (fn (n : Nat) (y : Vec F) => c n (xyPair (Vec E) (Vec F) x y)) (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)) h (fn (y : Vec F) => l (xyPair (Vec E) (Vec F) x y))))) ;
+  (null_subset (integrable_rows_of_all complete S T k i) (fn (x : Vec E) (z : Not (IsMeasurable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)))) (h : RowsOf x) =>
+    z (measurable_from_integrable K complete F J T (fn (n : Nat) (y : Vec F) => c n (xyPair (Vec E) (Vec F) x y)) (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)) h (fn (y : Vec F) => l (xyPair (Vec E) (Vec F) x y))))) ;
 End ;
 Schema slices_measurable (k : NumFun K Pt) (mk : IsMeasurable K Pt BumpP Double k) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsMeasurable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y))) :=
-  (exists_elim (c. h. slices_of_limit em K complete E F I S J T cc ccF all c k (fst h) (snd h)) (cut_sequence_exists em K complete (normedProduct K E F) k Double (bump_product S T) mk)) ;
+  (exists_elim (c. h. slices_of_limit K complete E F I S J T c k (fst h) (snd h)) (cut_sequence_exists K complete (normedProduct K E F) k Double (bump_product S T) mk)) ;
 End ;

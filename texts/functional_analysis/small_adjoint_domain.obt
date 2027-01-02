@@ -19,12 +19,14 @@ use "essential_selfadjoint.obt" ;
 use "closed_subspace.obt" ;
 use "hilbert_basis.obt" ;
 use "resolvent_set.obt" ;
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open field_signs K ;
 Schema share_undone_in (p y : F) (y0 : 0 < y) : inv y * (p * y) = p := (calc inv y * (p * y) = inv y * y * p by algebra = 1 * p by finv_left
   (fpos_ne_zero y0) = p by algebra) ;
-Schema share_moved_in (a r t : F) : a * (r * t) = a * t * r := (calc a * (r * t) = a * t * r by algebra) ;
 End ;
 
 Section (E : InnerProductSpace) ;
@@ -44,7 +46,6 @@ Schema closable_closure (G H : Relation E) (l : IsGraphSubspace E G) (to : (Fora
     (both closure_is_closed (fn (H' : Relation E) (to' : (Forall (x z : Vec) (a : G x z) -> H' x z)) (c' : GraphIsClosed E H') (x z : Vec)
       (h : (closureGraph E G) x z) => closure_inside c' to' h))) ;
 
-Schema left_product_nothing (x : Vec) : inner 0 x =_C 0_C := (product_turned right_nothing) ;
 
 # ---- Example 2.9 ----
 Section (D : Set) (f : (Pi (x : Vec) -> Complex)) (u : Vec) ;
@@ -61,16 +62,16 @@ Schema value_times_vector (w v : Vec) (a : (AdjointGraph E (rankOneGraph E D f u
     = f x \Scaling (inner w u \Scaling (b \Scaling u)) by sym scale_product = (f x *_C inner w u) \Scaling (b \Scaling u) by scale_product = inner v x \Scaling
       (b \Scaling u) by adjoint_value_of_rank_one a m in Complex) ;
 Schema bound_by_share (p q r y t : Real) (y0 : pos E y) (h : p *_R y =_R q *_R t) (k : q <=_R r) (t0 : 0_R <=_R t) : p <=_R finv Reals y *_R t *_R r :=
-  (fle_eq (share_undone_in y0) share_moved_in
+  (fle_eq (share_undone_in y0) ring_swap_inner
     (fmul_le (fst (finv_pos y0)) (fle_trans (fle_of_eq Reals (p *_R y) (q *_R t) h) (fmul_le_right Reals q r t t0 k)))) ;
-Schema bounded_by_adjoint (em : ExcludedMiddle) (w v : Vec) (a : (AdjointGraph E (rankOneGraph E D f u)) w v) (n : inner w u ≠_C 0_C) : IsSquareBounded E D f u
+Schema bounded_by_adjoint (w v : Vec) (a : (AdjointGraph E (rankOneGraph E D f u)) w v) (n : inner w u ≠_C 0_C) : IsSquareBounded E D f u
   :=
   proof
     let b := (scalarInverse (field_of E) (inner w u))
     have h : inner w u *_C b =_C complex 1_R by eq_trans (rmul_comm (inner w u) b)
       (scalar_inverse_left (field_of E) (inner w u) (fn (z : sqabs (inner w u) =_R 0_R) => n (product_zero z)))
     have y0 : pos E (sqnorm u) by fpos_of_nonneg (square_nonneg u) (fn (z : sqnorm u =_R 0_R) => n
-      (eq_trans (eq_map (r. inner w r) (square_definite z)) right_nothing))
+      (eq_trans (eq_map (r. inner w r) (square_definite z)) ip_zero_right))
     show IsSquareBounded E D f u by exists_intro (finv Reals (sqnorm u) *_R sqnorm (b \Scaling u) *_R sqnorm v) (fn (x : Vec) (m : D x) =>
       transport (r. sqabs (f x) <=_R r) (eq_sym (rmul_assoc (ring Reals) (finv Reals (sqnorm u) *_R sqnorm (b \Scaling u)) (sqnorm v) (sqnorm x)))
         (bound_by_share D f u y0
@@ -78,16 +79,16 @@ Schema bounded_by_adjoint (em : ExcludedMiddle) (w v : Vec) (a : (AdjointGraph E
         (cauchy_schwarz v x) square_nonneg))
   qed ;
 # See the head of the file.
-Schema rank_one_adjoint (em : ExcludedMiddle) (d : IsDense E D) (n : Not (IsSquareBounded E D f u)) (w v : Vec)
+Schema rank_one_adjoint (d : IsDense E D) (n : Not (IsSquareBounded E D f u)) (w v : Vec)
   (a : (AdjointGraph E (rankOneGraph E D f u)) w v) : Both (inner w u =_C 0_C) (v = 0) :=
   proof
-    have o : inner w u =_C 0_C by by_contradiction em (z. n (bounded_by_adjoint em a z))
+    have o : inner w u =_C 0_C by by_contradiction excluded_middle (z. n (bounded_by_adjoint a z))
     show Both (inner w u =_C 0_C) (v = 0) by both o (dense_perp_zero d (fn (x : Vec) (m : D x) => eq_trans (eq_sym (adjoint_value_of_rank_one a m))
       (eq_trans (eq_map (r. f x *_C r) o) (ring_mul_zero (cf_ring (field_of E)) (f x)))))
   qed ;
 Schema rank_one_adjoint_back (w : Vec) (o : inner w u =_C 0_C) : (AdjointGraph E (rankOneGraph E D f u)) w 0 :=
   (fn (x z : Vec) (g : (rankOneGraph E D f u) x z) => eq_trans (eq_map (r. inner w r) (snd g)) (eq_trans ip_scale_right (eq_trans (eq_map (r. f x *_C r) o)
-    (eq_trans (ring_mul_zero (cf_ring (field_of E)) (f x)) (eq_sym (left_product_nothing x)))))) ;
+    (eq_trans (ring_mul_zero (cf_ring (field_of E)) (f x)) (eq_sym (ip_zero_left x)))))) ;
 End ;
 
 # ---- Example 2.10 ----

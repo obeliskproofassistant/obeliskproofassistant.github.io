@@ -9,6 +9,7 @@
 # - model_values_subspace: modelValues is a subspace, if there is a model map.
 use "model_products.obt" ;
 use "compact_deflation.obt" ;
+use "vector_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -27,12 +28,9 @@ End ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
-Schema times_swapped (p q : Complex) (x : Vec) : p \Scaling (q \Scaling x) = q \Scaling (p \Scaling x) :=
-  (calc p \Scaling (q \Scaling x) = (p *_C q) \Scaling x by scale_product = (q *_C p) \Scaling x by rmul_comm (cf_ring (field_of E)) p q in Complex
-    = q \Scaling (p \Scaling x) by sym scale_product) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n)
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n)
   (U : (Pi (t : (el (Rx E))) -> Operator E)) (gU : IsUnitaryFlow E n nq U)
   (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (a : IsAssignment E Phi) ;
 open inner_signs E ;
@@ -52,12 +50,12 @@ Schema model_multiple_adds : (Forall (f h : RealFun) (g : Good f) (g' : Good h) 
       (eq_map (v. c \Scaling v) ((fst (snd (fst mm))) f h g g')) scale_sum_of_vectors) ;
 Schema model_multiple_scales : (Forall (b : Real) (f : RealFun) (g : Good f) -> T (fn (r : Real) => b *_R f r) = complex b \Scaling (T f)) :=
   (fn (b : Real) (f : RealFun) (g : Good f) => eq_trans
-      (eq_map (v. c \Scaling v) ((snd (snd (fst mm))) b f g)) times_swapped) ;
+      (eq_map (v. c \Scaling v) ((snd (snd (fst mm))) b f g)) multiples_swapped) ;
 Schema model_multiple_times : (Forall (h f : RealFun) (k : IsBoundedContinuous E h) (g : Good f) (g' : Good (fn (r : Real) => h r *_R f r)) -> T
   (fn (r : Real) => h r *_R f r) = (Phi h) (T f)) :=
   (fn (h f : RealFun) (k : IsBoundedContinuous E h) (g : Good f) (g' : Good (fn (r : Real) => h r *_R f r)) => eq_trans
       (eq_map (v. c \Scaling v) ((fst (snd mm)) h f k g g'))
-      (eq_sym (assigned_multiple em gU a k))) ;
+      (eq_sym (assigned_multiple gU a k))) ;
 Schema model_multiple_moved : (Forall (s : Real) (f : RealFun) (g : Good f) -> T (fn (r : Real) => f (r +_R s)) = (U s) (T f)) :=
   (fn (s : Real) (f : RealFun) (g : Good f) => eq_trans
       (eq_map (v. c \Scaling v) ((fst (snd (snd mm))) s f g))
@@ -72,29 +70,28 @@ Schema model_multiple_sized : (Forall (R' : Real) (r0 : 0_R <=_R R') -> (Exists 
             (fmul_le Reals (sqnorm (S f)) (B *_R (m *_R m)) (sqabs c) (modulus_nonneg c) ((snd b) f m g z d)))))
       ((snd (snd (snd mm))) R' r0)) ;
 Schema model_map_multiple : IsModelMap E U Phi T :=
-  (model_map_intro (model_multiple_same em gU a mm) (model_multiple_adds em gU a mm) (model_multiple_scales em gU a mm) (model_multiple_times em gU a mm)
-    (model_multiple_moved em gU a mm) (model_multiple_sized em gU a mm)) ;
+  (model_map_intro (model_multiple_same gU a mm) (model_multiple_adds gU a mm) (model_multiple_scales gU a mm) (model_multiple_times gU a mm)
+    (model_multiple_moved gU a mm) (model_multiple_sized gU a mm)) ;
 End ;
 Section (S S' : (Pi (f : RealFun) -> Vec)) (mm : IsModelMap E U Phi S) (mm' : IsModelMap E U Phi S') ;
 let T := (fn (f : RealFun) => S f + S' f) ;
-Schema pairs_in_other_order (p q v w : Vec) : (p + q) + (v + w) = (p + v) + (q + w) := (calc (p + q) + (v + w) = (p + v) + (q + w) by algebra) ;
 Schema both_parts (x y p q w : Vec) (h : x = p) (k : y = q) (l : p + q = w) : x + y = w := (calc x + y = p + y by h = p + q by k = w by l) ;
 Schema model_sum_same : (Forall (f h : RealFun) (g : Good f) (e : (Forall (r : Real) -> f r =_R h r)) -> T f = T h) :=
   (fn (f h : RealFun) (g : Good f) (e : (Forall (r : Real) -> f r =_R h r)) => eq_map2 (v. w. v + w)
       ((fst (fst mm)) f h g e) ((fst (fst mm')) f h g e)) ;
 Schema model_sum_adds : (Forall (f h : RealFun) (g : Good f) (g' : Good h) -> T (fn (r : Real) => f r +_R h r) = T f + T h) :=
-  (fn (f h : RealFun) (g : Good f) (g' : Good h) => both_parts em gU a mm mm' ((fst (snd (fst mm))) f h g g') ((fst (snd (fst mm'))) f h g g')
-      (pairs_in_other_order em gU a mm mm')) ;
+  (fn (f h : RealFun) (g : Good f) (g' : Good h) => both_parts gU a mm mm' ((fst (snd (fst mm))) f h g g') ((fst (snd (fst mm'))) f h g g')
+      (vectors_paired)) ;
 Schema model_sum_scales : (Forall (b : Real) (f : RealFun) (g : Good f) -> T (fn (r : Real) => b *_R f r) = complex b \Scaling (T f)) :=
-  (fn (b : Real) (f : RealFun) (g : Good f) => both_parts em gU a mm mm' ((snd (snd (fst mm))) b f g) ((snd (snd (fst mm'))) b f g)
+  (fn (b : Real) (f : RealFun) (g : Good f) => both_parts gU a mm mm' ((snd (snd (fst mm))) b f g) ((snd (snd (fst mm'))) b f g)
       (eq_sym scale_sum_of_vectors)) ;
 Schema model_sum_times : (Forall (h f : RealFun) (k : IsBoundedContinuous E h) (g : Good f) (g' : Good (fn (r : Real) => h r *_R f r)) -> T
   (fn (r : Real) => h r *_R f r) = (Phi h) (T f)) :=
   (fn (h f : RealFun) (k : IsBoundedContinuous E h) (g : Good f) (g' : Good (fn (r : Real) => h r *_R f r)) =>
-      both_parts em gU a mm mm' ((fst (snd mm)) h f k g g') ((fst (snd mm')) h f k g g')
-      (eq_sym (assigned_sum em gU a k))) ;
+      both_parts gU a mm mm' ((fst (snd mm)) h f k g g') ((fst (snd mm')) h f k g g')
+      (eq_sym (assigned_sum gU a k))) ;
 Schema model_sum_moved : (Forall (s : Real) (f : RealFun) (g : Good f) -> T (fn (r : Real) => f (r +_R s)) = (U s) (T f)) :=
-  (fn (s : Real) (f : RealFun) (g : Good f) => both_parts em gU a mm mm' ((fst (snd (snd mm))) s f g) ((fst (snd (snd mm'))) s f g)
+  (fn (s : Real) (f : RealFun) (g : Good f) => both_parts gU a mm mm' ((fst (snd (snd mm))) s f g) ((fst (snd (snd mm'))) s f g)
       (eq_sym (((fst ((fst gU) s)) (S f)) (S' f)))) ;
 Schema model_sum_sized : (Forall (R' : Real) (r0 : 0_R <=_R R') -> (Exists (C' : Real) * Both (0_R <=_R C') (IsSizedOn E T R' C'))) :=
   (fn (R' : Real) (r0 : 0_R <=_R R') => exists_elim (A. i. exists_elim (B. j. exists_intro (A +_R A +_R (B +_R B))
@@ -110,8 +107,8 @@ Schema model_sum_sized : (Forall (R' : Real) (r0 : 0_R <=_R R') -> (Exists (C' :
                 (fle_add_both l2 l2)))) ((snd i) f m g z d) ((snd j) f m g z d))))
       ((snd (snd (snd mm'))) R' r0)) ((snd (snd (snd mm))) R' r0)) ;
 Schema model_map_sum : IsModelMap E U Phi T :=
-  (model_map_intro (model_sum_same em gU a mm mm') (model_sum_adds em gU a mm mm') (model_sum_scales em gU a mm mm') (model_sum_times em gU a mm mm')
-    (model_sum_moved em gU a mm mm') (model_sum_sized em gU a mm mm')) ;
+  (model_map_intro (model_sum_same gU a mm mm') (model_sum_adds gU a mm mm') (model_sum_scales gU a mm mm') (model_sum_times gU a mm mm')
+    (model_sum_moved gU a mm mm') (model_sum_sized gU a mm mm')) ;
 End ;
 Section (f0 : (Pi (r : (el (Rx E))) -> (el (Rx E)))) ;
 let M := (modelValues E U Phi f0) ;
@@ -119,17 +116,17 @@ Schema model_value_member (S : (Pi (f : RealFun) -> Vec)) (mm : IsModelMap E U P
   (exists_intro S (both mm refl)) ;
 Schema model_value_multiple (c : Complex) (x : Vec) (m : M x) : M (c \Scaling x) :=
   (exists_elim (S. i. transport (z. M (c \Scaling z)) (snd i)
-    (model_value_member em E n nq U gU Phi a f0 (fn (f : RealFun) => c \Scaling S f) (model_map_multiple em gU a (fst i)))) m) ;
+    (model_value_member E n nq U gU Phi a f0 (fn (f : RealFun) => c \Scaling S f) (model_map_multiple gU a (fst i)))) m) ;
 Schema model_value_sum (x y : Vec) (m : M x) (k : M y) : M (x + y) :=
   (exists_elim (S. i. exists_elim (S'. j. transport (z. M (x + z)) (snd j) (transport (z. M (z + S' f0)) (snd i)
-    (model_value_member em gU a f0 (model_map_sum em gU a (fst i) (fst j))))) k) m) ;
+    (model_value_member gU a f0 (model_map_sum gU a (fst i) (fst j))))) k) m) ;
 Schema model_value_difference (x y : Vec) (m : M x) (k : M y) : M (x - y) :=
-  (transport (z. M (x + z)) (minus_scaled_one y)
-    (model_value_sum em gU a m (model_value_multiple em gU a k))) ;
+  (transport (z. M (x + z)) (scale_minus_one y)
+    (model_value_sum gU a m (model_value_multiple gU a k))) ;
 # See the head of the file.
 Schema model_values_subspace (x : Vec) (m : M x) : SubspaceOf E M :=
-  (pair (transport (z. M z) (no_times_vector x) (model_value_multiple em gU a m))
-    (pair (fn (x y : Vec) (m : M x) (k : M y) => model_value_difference em gU a m k)
-      (fn (c : Complex) (x : Vec) (m : M x) => model_value_multiple em gU a c m))) ;
+  (pair (transport (z. M z) (zero_scales x) (model_value_multiple gU a m))
+    (pair (fn (x y : Vec) (m : M x) (k : M y) => model_value_difference gU a m k)
+      (fn (c : Complex) (x : Vec) (m : M x) => model_value_multiple gU a c m))) ;
 End ;
 End ;

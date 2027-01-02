@@ -22,10 +22,11 @@
 # - Bounds are squared, as in selfadjoint_spectrum.obt; so |T| <= m is |T x|^2 <= m^2 |x|^2.
 # - The operator norm of operator_norm.obt is for normed spaces, and symmetric_norm.obt needs inner_product_normed.obt, which defines names of
 #   bounded_form.obt again. So neither can be used with selfadjoint_spectrum.obt, and HasOperatorNorm is defined here.
-# Premises: em (excluded middle), h (E is a HilbertSpace; it contains the supremum law, used for the infimum of the bounds and its square root),
-# uc (UniqueChoice, as an inverse is a function; from selfadjoint_resolvent_by_bound); T is linear, bounded and self-adjoint; and z != 0 is a vector:
+# Used: excluded middle, h (E is a HilbertSpace; it contains the supremum law, used for the infimum of the bounds and its square root),
+# unique choice, as an inverse is a function; from selfadjoint_resolvent_by_bound; T is linear, bounded and self-adjoint; and z != 0 is a vector:
 # for E = {0} the spectrum is empty (trivial_space_inverse). bounded_has_norm needs only em, the supremum law and a bound of T.
 use "selfadjoint_spectrum.obt";
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
@@ -192,7 +193,7 @@ Schema infimum_is_bound (T : Operator E) (d : Real) (i : IsInfimum Reals (d. Ope
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # A bounded operator has an operator norm: the square root of the infimum of its bounds.
@@ -210,7 +211,7 @@ Schema bounded_has_norm (sup : SupremumLaw Reals) (T : Operator E) (c : Real) (b
                   (fle_eq Reals d (m *_R m) d' d' (eq_sym Real (m *_R m) d (snd r)) (refl d')
                     (((fst i) d') b'))) qed)))
         (square_root_exists (mkCompleteOrderedField Reals sup) d (fst (infimum_is_bound E T d i)))))
-    (infimum_exists em Reals sup (d. OperatorBoundedBy E T d)
+    (infimum_exists Reals sup (d. OperatorBoundedBy E T d)
       (exists_intro (d. OperatorBoundedBy E T d) c b)
       (exists_intro
         (b. LowerBound Reals (d. OperatorBoundedBy E T d) b)
@@ -232,13 +233,6 @@ Schema has_norm_unique (T : Operator E) (m k : Real) (i : HasOperatorNorm E T m)
 
 # ---- (-m - T)(m - T) x = T (T x) - m^2 x ----
 
-# (-a) w = -(a w)
-Schema negative_scalar (a : Real) (w : Vec) : complex (-_R a) \Scaling w = -(complex a \Scaling w) :=
-  (group_hom_neg R (vectors E) (r. complex r \Scaling w)
-    (r. z. (calc complex (r +_R z) \Scaling w
-        = (complex r +_C complex z) \Scaling w  by creal_add E r z in Complex
-        = complex r \Scaling w + complex z \Scaling w  by scale_sum_of_scalars E (complex r) (complex z) w))
-    a) ;
 
 Schema two_shifts (T : Operator E) (l : IsLinearOperator E T) (m : Real) (x : Vec)
     : (shiftOf E T (complex (-_R m))) ((shiftOf E T (complex m)) x) = T (T x) + complex (-_R (m *_R m)) \Scaling x :=
@@ -250,7 +244,7 @@ Schema two_shifts (T : Operator E) (l : IsLinearOperator E T) (m : Real) (x : Ve
                 (r. z. scale_sum_of_vectors E (complex (-_R m)) r z)
                 (complex m \Scaling x)
                 (T x))
-          = vsub E (complex (-_R m) \Scaling (complex m \Scaling x)) (-(complex m \Scaling T x))  by negative_scalar E m (T x)
+          = vsub E (complex (-_R m) \Scaling (complex m \Scaling x)) (-(complex m \Scaling T x))  by scale_real_neg E m (T x)
           = vsub E (complex (-_R (m *_R m)) \Scaling x) (-(complex m \Scaling T x))
               by (calc complex (-_R m) \Scaling (complex m \Scaling x)
                 = complex (-_R m) *_C complex m \Scaling x  by scale_product E (complex (-_R m)) (complex m) x
@@ -364,11 +358,11 @@ Schema least_bound_no_gap (T : Operator E) (z : Vec) (nz : z ≠ 0) (M : Real) (
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # For the operator norm m of a self-adjoint T, m and -m are not both in the resolvent set, if E has a vector z that is not 0.
-Schema not_both_resolvent (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
+Schema not_both_resolvent (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
     (t : SelfAdjoint E T) (z : Vec) (nz : z ≠ 0) (m : Real) (o : HasOperatorNorm E T m)
     (i : InResolventOf E T (complex m)) (j : InResolventOf E T (complex (-_R m))) : False :=
   (exists_elim
@@ -376,31 +370,31 @@ Schema not_both_resolvent (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : 
         (b. k'. (least_bound_no_gap E T z nz (m *_R m) (fst (fst (snd o))) (snd (snd o)) (b *_R a)
             (fmul_pos Reals b a (fst k') (fst k))
             (fn (x : Vec) => spectral_gap E T l t m (fst (snd o)) a b k k' x)))
-        ((fst (selfadjoint_resolvent_by_bound em E uc h T l (m *_R m) (fst (snd o)) t (complex (-_R m)))) j)))
-    ((fst (selfadjoint_resolvent_by_bound em E uc h T l (m *_R m) (fst (snd o)) t (complex m))) i)) ;
+        ((fst (selfadjoint_resolvent_by_bound E h T l (m *_R m) (fst (snd o)) t (complex (-_R m)))) j)))
+    ((fst (selfadjoint_resolvent_by_bound E h T l (m *_R m) (fst (snd o)) t (complex m))) i)) ;
 
 # So m or -m is in the spectrum of T.
-Schema norm_in_spectrum (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
+Schema norm_in_spectrum (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
     (t : SelfAdjoint E T) (z : Vec) (nz : z ≠ 0) (m : Real) (o : HasOperatorNorm E T m) : NormInSpectrum E T m :=
   (or_elim (InResolventOf E T (complex m)) (Not (InResolventOf E T (complex m))) (NormInSpectrum E T m)
     (i. (or_right (InSpectrumOf E T (complex m)) (InSpectrumOf E T (complex (-_R m)))
-        (fn (j : InResolventOf E T (complex (-_R m))) => not_both_resolvent em E uc h T l t z nz m o i j)))
+        (fn (j : InResolventOf E T (complex (-_R m))) => not_both_resolvent E h T l t z nz m o i j)))
     (n. or_left (InSpectrumOf E T (complex m)) (InSpectrumOf E T (complex (-_R m))) n)
-    (em (InResolventOf E T (complex m)))) ;
+    (excluded_middle (InResolventOf E T (complex m)))) ;
 
 # The operator norm m of a bounded self-adjoint T exists, and m or -m is in the spectrum.
-Schema norm_exists_in_spectrum (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
+Schema norm_exists_in_spectrum (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
     (c : Real) (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (z : Vec) (nz : z ≠ 0)
     : (Exists (m : Real) * Both (HasOperatorNorm E T m) (NormInSpectrum E T m)) :=
   (exists_elim
     (m. o. (exists_intro
         (m. Both (HasOperatorNorm E T m) (NormInSpectrum E T m))
         m
-        (both (HasOperatorNorm E T m) (NormInSpectrum E T m) o (norm_in_spectrum em E uc h T l t z nz m o))))
-    (bounded_has_norm em E (fst h) T c b)) ;
+        (both (HasOperatorNorm E T m) (NormInSpectrum E T m) o (norm_in_spectrum E h T l t z nz m o))))
+    (bounded_has_norm E (fst h) T c b)) ;
 
 # The spectrum of a bounded self-adjoint operator on a Hilbert space that is not {0} is not empty.
-Schema selfadjoint_spectrum_exists (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E)
+Schema selfadjoint_spectrum_exists (h : HilbertSpace E) (T : Operator E)
     (l : IsLinearOperator E T) (c : Real) (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (z : Vec) (nz : z ≠ 0)
     : (Exists (s : Complex) * InSpectrumOf E T s) :=
   (exists_elim
@@ -409,6 +403,6 @@ Schema selfadjoint_spectrum_exists (uc : UniqueChoice Vec Vec) (h : HilbertSpace
         (i. exists_intro (s. InSpectrumOf E T s) (complex m) i)
         (i. exists_intro (s. InSpectrumOf E T s) (complex (-_R m)) i)
         (snd a)))
-    (norm_exists_in_spectrum em E uc h T l c b t z nz)) ;
+    (norm_exists_in_spectrum E h T l c b t z nz)) ;
 
 End ;

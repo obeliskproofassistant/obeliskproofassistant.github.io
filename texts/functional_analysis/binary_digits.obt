@@ -17,21 +17,23 @@
 use "operator_sign.obt";
 use "spectral_parts.obt";
 use "splitting_sequence.obt";
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
 let x - y := (rsub Ring x y) ;
 let |x| := (fabs K x) ;
-Schema doubled_nonneg (a : Scalar) (h : 0 <= a) : 0 <= a + a := (fadd_nonneg K a a h h) ;
 Schema doubled_above_half (a q : Scalar) (h : 0 <= a - half * q) : 0 <= a + a - q :=
   (fle_eq K 0 0 (a - half * q + (a - half * q)) (a + a - q) (refl 0)
-    (calc a - half * q + (a - half * q) = a + a - (half + half) * q by algebra = a + a - 1 * q by fhalf_and_half K = a + a - q by algebra) (doubled_nonneg K (a - half * q) h)) ;
+    (calc a - half * q + (a - half * q) = a + a - (half + half) * q by algebra = a + a - 1 * q by fhalf_and_half K = a + a - q by algebra) (fdouble_nonneg K (a - half * q) h)) ;
 Schema doubled_below_half (a q : Scalar) (h : a - half * q <= 0) : 0 <= q - (a + a) :=
   (fle_eq K 0 0 (- (a - half * q) + (- (a - half * q))) (q - (a + a)) (refl 0)
     (calc - (a - half * q) + (- (a - half * q)) = (half + half) * q - (a + a) by algebra = 1 * q - (a + a) by fhalf_and_half K = q - (a + a) by algebra)
-    (doubled_nonneg K (- (a - half * q)) (fle_eq K (- 0) 0 (- (a - half * q)) (- (a - half * q)) (calc - 0 = 0 by algebra) (refl (- (a - half * q))) (fle_neg K (a - half * q) 0 h)))) ;
+    (fdouble_nonneg K (- (a - half * q)) (fle_eq K (- 0) 0 (- (a - half * q)) (- (a - half * q)) (calc - 0 = 0 by algebra) (refl (- (a - half * q))) (fle_neg K (a - half * q) 0 h)))) ;
 Schema doubled_from_one (a q : Scalar) (h : 0 <= q - a) : 0 <= q - (a + a - q) :=
-  (fle_eq K 0 0 (q - a + (q - a)) (q - (a + a - q)) (refl 0) (calc q - a + (q - a) = q - (a + a - q) by algebra) (doubled_nonneg K (q - a) h)) ;
+  (fle_eq K 0 0 (q - a + (q - a)) (q - (a + a - q)) (refl 0) (calc q - a + (q - a) = q - (a + a - q) by algebra) (fdouble_nonneg K (q - a) h)) ;
 Schema near_middle (a q : Scalar) (h : 0 <= a) (k : 0 <= q - a) : |a - half * q| <= 1 * q := (fabs_le K (a - half * q) (1 * q)
     (fle_of_sub K (a - half * q) (1 * q) (fle_eq K 0 0 (q - a + half * (a + (q - a))) (1 * q - (a - half * q)) (refl 0) (calc q - a + half * (a + (q - a)) = 1 * q - (a - half * q) by algebra)
       (fadd_nonneg K (q - a) (half * (a + (q - a))) k (fmul_nonneg K half (a + (q - a)) (fst (fhalf_pos K)) (fadd_nonneg K a (q - a) h k)))))
@@ -144,7 +146,7 @@ Schema co_value (y : Vec) : formValue E D' y =_R q y -_R formValue E D y :=
     =_R q y -_R formValue E D y by form_value_identity E y) ;
 Schema rest_positive : IsPositive E D :=
   (positive_from_parts E G D pR (rest_symmetric E X b G pR cR up down) (digit_with_rest E X b G pR cR up down)
-    (fn (x : Vec) => transport Real (r. 0_R <=_R r) (a (P x) +_R a (P x)) (formValue E D (P x)) (eq_sym Real (formValue E D (P x)) (a (P x) +_R a (P x)) (value_where_zero E X b G pR cR up down (P x) (digit_of_rest_zero E X b G pR cR up down x))) (doubled_nonneg Reals (a (P x)) (form_value_nonneg E X (fst b) (P x))))
+    (fn (x : Vec) => transport Real (r. 0_R <=_R r) (a (P x) +_R a (P x)) (formValue E D (P x)) (eq_sym Real (formValue E D (P x)) (a (P x) +_R a (P x)) (value_where_zero E X b G pR cR up down (P x) (digit_of_rest_zero E X b G pR cR up down x))) (fdouble_nonneg Reals (a (P x)) (form_value_nonneg E X (fst b) (P x))))
     (fn (x : Vec) => transport Real (r. 0_R <=_R r) (a (G x) +_R a (G x) -_R q (G x)) (formValue E D (G x)) (eq_sym Real (formValue E D (G x)) (a (G x) +_R a (G x) -_R q (G x)) (value_where_one E X b G pR cR up down (G x) ((snd pR) x)))
       (doubled_above_half Reals (a (G x)) (q (G x)) (transport Real (r. 0_R <=_R r) (formValue E (lessHalf E X) (G x)) (a (G x) -_R fhalf Reals *_R q (G x)) (less_half_value E X b (G x)) (up x))))) ;
 Schema co_rest_positive : IsPositive E D' :=
@@ -193,7 +195,8 @@ End ;
 abbrevFm GivesDigits (Q : (Pi (X : Op) -> Op)) := (Forall (X : Op) (b : IsBetweenZeroAndOne E X) -> IsDigit E X (Q X)) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (ux : UniqueChoice (el (vectors E)) (el (vectors E))) (uc : UniqueChoice (Sigma (X : Operator E) * (el (vectors E))) (el (vectors E))) ;
+Section (E : InnerProductSpace) (hs : HilbertSpace E) ;
+let uc := (unique_choice (Sigma (X : Operator E) * (el (vectors E))) (el (vectors E))) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 # v is the part of x for X - 1/2, if 0 <= X <= 1; and 0 for the other X
@@ -203,17 +206,17 @@ Schema part_value_exists (X : Op) (x : Vec) : (Exists (v : Vec) * Both (Part X x
     (b. exists_elim (W. w. exists_elim (v. h. exists_intro (v. Both (Part X x v) (Forall (z : Vec) (h : Part X x z) -> z = v)) v
         (both (Part X x v) (Forall (z : Vec) (h : Part X x z) -> z = v) (or_left (Both (IsBetweenZeroAndOne E X) (PartIn E (NonpositivePart E (lessHalf E X)) x v)) (Both (Not (IsBetweenZeroAndOne E X)) (v = 0)) (both (IsBetweenZeroAndOne E X) (PartIn E (NonpositivePart E (lessHalf E X)) x v) b (fst h)))
           (fn (z : Vec) (k : Part X x z) => or_elim (Both (IsBetweenZeroAndOne E X) (PartIn E (NonpositivePart E (lessHalf E X)) x z)) (Both (Not (IsBetweenZeroAndOne E X)) (z = 0)) (z = v) (k. (snd h) z (snd k)) (k. false_elim (z = v) ((fst k) b)) k)))
-        (orthogonal_decomposition em E hs (NonpositivePart E (lessHalf E X)) (part_closed E (lessHalf E X) (less_half_bounded E X b) W w) (part_subspace E (lessHalf E X) (less_half_bounded E X b) W w) x))
-      (operator_modulus_exists em E ux hs (lessHalf E X) (less_half_bounded E X b)))
+        (orthogonal_decomposition E hs (NonpositivePart E (lessHalf E X)) (part_closed E (lessHalf E X) (less_half_bounded E X b) W w) (part_subspace E (lessHalf E X) (less_half_bounded E X b) W w) x))
+      (operator_modulus_exists E hs (lessHalf E X) (less_half_bounded E X b)))
     (n. exists_intro (v. Both (Part X x v) (Forall (z : Vec) (h : Part X x z) -> z = v)) 0
       (both (Part X x 0) (Forall (z : Vec) (h : Part X x z) -> z = 0) (or_right (Both (IsBetweenZeroAndOne E X) (PartIn E (NonpositivePart E (lessHalf E X)) x 0)) (Both (Not (IsBetweenZeroAndOne E X)) (0 = 0)) (both (Not (IsBetweenZeroAndOne E X)) (0 = 0) n (refl 0)))
         (fn (z : Vec) (k : Part X x z) => or_elim (Both (IsBetweenZeroAndOne E X) (PartIn E (NonpositivePart E (lessHalf E X)) x z)) (Both (Not (IsBetweenZeroAndOne E X)) (z = 0)) (z = 0) (k. false_elim (z = 0) (n (fst k))) (k. snd k) k)))
-    (em (IsBetweenZeroAndOne E X))) ;
+    (excluded_middle (IsBetweenZeroAndOne E X))) ;
 Schema part_of_good (X : Op) (b : IsBetweenZeroAndOne E X) (x v : Vec) (h : Part X x v) : PartIn E (NonpositivePart E (lessHalf E X)) x v :=
   (or_elim (Both (IsBetweenZeroAndOne E X) (PartIn E (NonpositivePart E (lessHalf E X)) x v)) (Both (Not (IsBetweenZeroAndOne E X)) (v = 0)) (PartIn E (NonpositivePart E (lessHalf E X)) x v) (k. snd k) (k. false_elim (PartIn E (NonpositivePart E (lessHalf E X)) x v) ((fst k) b)) h) ;
 # See the head of the file.
 Schema digits_exist : (Exists (Q : (Pi (X : Op) -> Op)) * GivesDigits E Q) :=
   (exists_elim (f. h. exists_intro (Q. GivesDigits E Q) (fn (X : Op) (x : Vec) => vsub E x (f (pair (z. Vec) X x)))
-      (fn (X : Op) (b : IsBetweenZeroAndOne E X) => exists_elim (W. w. digit_from_part E X b W w (fn (x : Vec) => f (pair (z. Vec) X x)) (fn (x : Vec) => part_of_good em E hs ux uc X b x (f (pair (z. Vec) X x)) (h (pair (z. Vec) X x)))) (operator_modulus_exists em E ux hs (lessHalf E X) (less_half_bounded E X b))))
-    (uc (fn (t : (Sigma (X : Op) * Vec)) (v : Vec) => Part (fst t) (snd t) v) (fn (t : (Sigma (X : Op) * Vec)) => part_value_exists em E hs ux uc (fst t) (snd t)))) ;
+      (fn (X : Op) (b : IsBetweenZeroAndOne E X) => exists_elim (W. w. digit_from_part E X b W w (fn (x : Vec) => f (pair (z. Vec) X x)) (fn (x : Vec) => part_of_good E hs X b x (f (pair (z. Vec) X x)) (h (pair (z. Vec) X x)))) (operator_modulus_exists E hs (lessHalf E X) (less_half_bounded E X b))))
+    (uc (fn (t : (Sigma (X : Op) * Vec)) (v : Vec) => Part (fst t) (snd t) v) (fn (t : (Sigma (X : Op) * Vec)) => part_value_exists E hs (fst t) (snd t)))) ;
 End ;

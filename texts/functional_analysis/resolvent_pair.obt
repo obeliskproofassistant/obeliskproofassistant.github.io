@@ -14,6 +14,8 @@
 # Premises: A has one value at 0 only (one), which is so if the domain is dense.
 use "spectral_parts.obt";
 use "unbounded_selfadjoint.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
@@ -71,8 +73,6 @@ Schema value_square (X : Op) (x0 : SymmetricOperator E X) (x : Vec) : sqabs (inn
     (eq_map Complex Real (c. sqabs c) (inner x (X x)) (complex (formValue E X x)) (eq_sym Complex (complex (formValue E X x)) (inner x (X x)) (form_value_real E X x0 x)))
     (modulus_of_real E (formValue E X x))) ;
 
-# x = a - (a - x)
-Schema back_to_value (a x : Vec) : x = vsub E a (vsub E a x) := (calc x = a - (a - x) by algebra) ;
 
 Schema nothing_left (x : Vec) : vsub E x x = 0 := (calc x - x = 0 by algebra) ;
 Schema through_both (a b x : Vec) : x = vsub E a b + vsub E b (vsub E a x) := (calc x = a - b + (b - (a - x)) by algebra) ;
@@ -90,13 +90,13 @@ Schema resolvents_adjoint (G : Relation E) (h : SymmetricGraph E G) (s : Complex
     have i : inner u b =_C inner a v by h u a ((fst (fst p)) x) v b ((fst (snd p)) y)
     have j : inner u y =_C conj s *_C inner u v -_C inner u b by
       (calc inner u y
-        =_C inner u (vsub E (conj s \Scaling v) b)         by back_to_value E (conj s \Scaling v) y in Vec
-        =_C inner u (conj s \Scaling v) -_C inner u b      by inner_sub_right E u (conj s \Scaling v) b
+        =_C inner u (vsub E (conj s \Scaling v) b)         by vsub_back E (conj s \Scaling v) y in Vec
+        =_C inner u (conj s \Scaling v) -_C inner u b      by ip_sub_right E u (conj s \Scaling v) b
         =_C conj s *_C inner u v -_C inner u b             by ip_scale_right E (conj s) u v)
     have k : inner x v =_C conj s *_C inner u v -_C inner a v by
       (calc inner x v
-        =_C inner (vsub E (s \Scaling u) a) v              by back_to_value E (s \Scaling u) x in Vec
-        =_C inner (s \Scaling u) v -_C inner a v           by inner_sub_left E (s \Scaling u) a v
+        =_C inner (vsub E (s \Scaling u) a) v              by vsub_back E (s \Scaling u) x in Vec
+        =_C inner (s \Scaling u) v -_C inner a v           by ip_sub_left E (s \Scaling u) a v
         =_C conj s *_C inner u v -_C inner a v             by ip_scale_left E s u v)
     show inner u y =_C inner x v by
       (calc inner u y
@@ -108,7 +108,7 @@ Schema resolvents_adjoint (G : Relation E) (h : SymmetricGraph E G) (s : Complex
 # ---- linear ----
 
 Schema adjoint_pair_adds (S S' : Op) (h : (Forall (x y : Vec) -> inner (S x) y =_C inner x (S' y))) (x y : Vec) : S (x + y) = S x + S y :=
-  (equal_from_products E (S (x + y)) (S x + S y)
+  (equal_by_all_products E (S (x + y)) (S x + S y)
     (fn (z : Vec) =>
       (calc inner (S (x + y)) z
         =_C inner (x + y) (S' z)              by h (x + y) z
@@ -119,7 +119,7 @@ Schema adjoint_pair_adds (S S' : Op) (h : (Forall (x y : Vec) -> inner (S x) y =
 
 Schema adjoint_pair_scales (S S' : Op) (h : (Forall (x y : Vec) -> inner (S x) y =_C inner x (S' y))) (c : Complex) (x : Vec)
     : S (c \Scaling x) = c \Scaling S x :=
-  (equal_from_products E (S (c \Scaling x)) (c \Scaling S x)
+  (equal_by_all_products E (S (c \Scaling x)) (c \Scaling S x)
     (fn (z : Vec) =>
       (calc inner (S (c \Scaling x)) z
         =_C inner (c \Scaling x) (S' z)  by h (c \Scaling x) z
@@ -224,12 +224,12 @@ Schema value_symmetric (G : Relation E) (h : SymmetricGraph E G) (s : Complex) (
     : SymmetricOperator E (resolventValue E s S S') :=
   (fn (x y : Vec) =>
     (calc inner (vsub E (s \Scaling S (S' x)) (S' x)) y
-      =_C inner (s \Scaling S (S' x)) y -_C inner (S' x) y         by inner_sub_left E (s \Scaling S (S' x)) (S' x) y
+      =_C inner (s \Scaling S (S' x)) y -_C inner (S' x) y         by ip_sub_left E (s \Scaling S (S' x)) (S' x) y
       =_C conj s *_C inner (S (S' x)) y -_C inner (S' x) y          by ip_scale_left E s (S (S' x)) y
       =_C conj s *_C inner x (S (S' y)) -_C inner (S' x) y          by ((resolvent_product_symmetric E G h s S S' p) x) y
       =_C inner x (conj s \Scaling S (S' y)) -_C inner (S' x) y    by sym ip_scale_right E (conj s) x (S (S' y))
       =_C inner x (conj s \Scaling S (S' y)) -_C inner x (S y)     by sym adjoint_moves_back E S S' (fn (x y : Vec) => resolvents_adjoint E G h s S S' p x y) x y
-      =_C inner x (vsub E (conj s \Scaling S (S' y)) (S y))        by sym inner_sub_right E x (conj s \Scaling S (S' y)) (S y)
+      =_C inner x (vsub E (conj s \Scaling S (S' y)) (S y))        by sym ip_sub_right E x (conj s \Scaling S (S' y)) (S y)
       =_C inner x ((resolventValue E s S S') y)                     by sym value_two_ways E G h s S S' p y in Vec)) ;
 
 # ---- B is injective and both are bounded ----
@@ -241,7 +241,7 @@ Schema second_injective (G : Relation E) (one : (Forall (z : Vec) (g : G 0 z) ->
     have z : vsub E (s \Scaling 0) x = 0 by one (vsub E (s \Scaling 0) x) g
     show x = 0 by
       (calc x
-        = vsub E (s \Scaling 0) (vsub E (s \Scaling 0) x)  by back_to_value E (s \Scaling 0) x
+        = vsub E (s \Scaling 0) (vsub E (s \Scaling 0) x)  by vsub_back E (s \Scaling 0) x
         = vsub E (s \Scaling 0) 0                         by z
         = s \Scaling 0                                    by less_nothing E (s \Scaling 0)
         = 0                                               by group_hom_zero (vectors E) (vectors E) (r. s \Scaling r) (r. t. scale_sum_of_vectors E s r t))
@@ -251,15 +251,15 @@ Schema second_injective (G : Relation E) (one : (Forall (z : Vec) (g : G 0 z) ->
 Schema bounded_from_squares (X : Op) (x0 : SymmetricOperator E X) (K : Real) (K0 : 0_R <=_R K) (h : (Forall (x : Vec) -> sqnorm (X x) <=_R K *_R sqnorm x)) : IsBoundedSymmetric E X :=
   (both (SymmetricOperator E X) (Exists (c : Real) * Both (0_R <=_R c) (FormWithin E X c)) x0
     (exists_intro (c. Both (0_R <=_R c) (FormWithin E X c)) (K +_R 1_R)
-      (both (0_R <=_R K +_R 1_R) (FormWithin E X (K +_R 1_R)) (fst (next_pos Reals K K0))
+      (both (0_R <=_R K +_R 1_R) (FormWithin E X (K +_R 1_R)) (fst (fsuccessor_pos Reals K K0))
         (fn (x : Vec) =>
-          (fabs_le_of_square Reals (formValue E X x) ((K +_R 1_R) *_R sqnorm x) (fmul_nonneg Reals (K +_R 1_R) (sqnorm x) (fst (next_pos Reals K K0)) (square_nonneg E x))
+          (fabs_le_of_square Reals (formValue E X x) ((K +_R 1_R) *_R sqnorm x) (fmul_nonneg Reals (K +_R 1_R) (sqnorm x) (fst (fsuccessor_pos Reals K K0)) (square_nonneg E x))
             (transport Real (r. r <=_R (K +_R 1_R) *_R sqnorm x *_R ((K +_R 1_R) *_R sqnorm x)) (sqabs (inner x (X x))) (formValue E X x *_R formValue E X x)
               (value_square E X x0 x)
               ((form_below_operator E X (K +_R 1_R)
                 (fn (x : Vec) =>
                   (fle_trans Reals (sqnorm (X x)) (K *_R sqnorm x) ((K +_R 1_R) *_R (K +_R 1_R) *_R sqnorm x) (h x)
-                    (factor_le Reals K ((K +_R 1_R) *_R (K +_R 1_R)) (sqnorm x) (square_nonneg E x) (below_next_square Reals K K0))))) x))))))) ;
+                    (factor_le Reals K ((K +_R 1_R) *_R (K +_R 1_R)) (sqnorm x) (square_nonneg E x) (fle_next_square Reals K K0))))) x))))))) ;
 
 # |B x|^2 <= d |S' x|^2 <= d d' |x|^2
 Schema resolvent_product_bounded (G : Relation E) (h : SymmetricGraph E G) (s : Complex) (S S' : Op) (p : IsResolventPair E G s S S') (d d' : Real)

@@ -17,8 +17,9 @@
 # For (3) the metric rule is differentiated once more; the second derivatives of the metric are symmetric (Schwarz), and what is left is the statement.
 # Premises of the symmetries: excluded middle and the law of the supremum, for the theorem of Schwarz. curvature_tensor.obt has the algebra for fields that form an
 # abstract group, with the rules of the Lie bracket as premises; here they are not needed.
-use "lie_bracket.obt";
+use "christoffel_exists.obt";
 use "curvature_symmetry.obt";
+use "lie_bracket.obt";
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -62,15 +63,13 @@ abbrevTerm totalSymbols (E : NormedSpace K) (G : ConnectionMap K E)
   evaluated K (normedProduct K E E) E E (symbolsAtPair K E G) ;
 Schema pair_symbols_same (E : NormedSpace K) (G : ConnectionMap K E) (w : Vec E)
     : Id (Fun K (normedProduct K E E) E) (evaluated K E E E (ofDirection K E G w)) (along K (normedProduct K E E) E E (symbolsAtPair K E G) w) :=
-  refl (along K (normedProduct K E E) E E (symbolsAtPair K E G) w) ;
+  refl ;
 Schema pair_symbols_class (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (G : ConnectionMap K E) (h : IsConnectionMap K E W G) (w : Vec E) (k : Nat)
     : IsC K (normedProduct K E E) E (cylinder K E E W) k (along K (normedProduct K E E) E E (symbolsAtPair K E G) w) :=
-  (class_of_same_map K (normedProduct K E E) E (cylinder K E E W) k
-    (evaluated K E E E (ofDirection K E G w))
-    (along K (normedProduct K E E) E E (symbolsAtPair K E G) w)
-    (pair_symbols_same K E G w)
-    (connection_value_class K E hE W o G h k w)) ;
+  (class_of_same_map
+    pair_symbols_same
+    (connection_value_class hE o h k w)) ;
 Schema pair_symbols_linear (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E)
     (h : IsConnectionMap K E W G) : AllLinear K (normedProduct K E E) E E (cylinder K E E W) (symbolsAtPair K E G) :=
   (fn (p : Vec (normedProduct K E E)) (i : (cylinder K E E W) p) => (((fst (fst h)) (snd p)) (fst p)) i) ;
@@ -78,15 +77,12 @@ Schema total_symbols_smooth (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets 
     (G : ConnectionMap K E) (h : IsConnectionMap K E W G)
     : IsSmooth K (normedProduct K (normedProduct K E E) E) E (cylinder K (normedProduct K E E) E (cylinder K E E W)) (totalSymbols K E G) :=
   (fn (k : Nat) =>
-    (evaluated_class K (normedProduct K E E) E E
-      (snd (snd (finite_like_product K E E hE hE)))
+    (evaluated_class
+      (snd (snd (finite_like_product hE hE)))
       (snd (snd hE))
-      (cylinder K E E W)
-      (cylinder_open K E E W o)
-      k
-      (symbolsAtPair K E G)
-      (pair_symbols_linear K E W G h)
-      (fn (w : Vec E) => pair_symbols_class K E hE W o G h w k))) ;
+      (cylinder_open o)
+      (pair_symbols_linear h)
+      (fn (w : Vec E) => pair_symbols_class hE o h w k))) ;
 
 # The derivative of the symbols, taken from the derivative M of the map ((x, u), v) to G x u v: M at ((x, u), v) in the direction ((t, 0), 0).
 # Example: G x u v = u v / x: -t u v / x^2.
@@ -99,7 +95,7 @@ abbrevTerm symbolsFrom (E : NormedSpace K)
       t)) ;
 Schema symbols_at_place (E : NormedSpace K) (G : ConnectionMap K E) (u v : Vec E)
     : Id (Fun K E E) (mapAfter K E (normedProduct K (normedProduct K E E) E) E (totalSymbols K E G) (formPlace K E u v)) (symbolValue K E G u v) :=
-  refl (symbolValue K E G u v) ;
+  refl ;
 
 # For fixed u and v, the family of the maps t to M ((x, u), v) ((t, 0), 0), written as a composition of maps.
 # Example: G x u v = u v / x with u = v = 1: at x the map t to -t/x^2.
@@ -112,45 +108,31 @@ Schema symbol_field_moved (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E)
     (u v : Vec E)
     : Id (MapField K E E E) (symbolFieldInTotal K E M u v) (fieldThrough K E E (normedProduct K (normedProduct K E E) E) M (formPlace K E u v) (placeMoves K E)) :=
-  field_through K E E (normedProduct K (normedProduct K E E) E) M (formPlace K E u v) (placeMoves K E) ;
+  field_through ;
 Schema symbol_field_same (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E)
     (u v : Vec E)
     : Id (MapField K E E E) (fieldThrough K E E (normedProduct K (normedProduct K E E) E) M (formPlace K E u v) (placeMoves K E)) (symbolField K E (symbolsFrom K E M) u v) :=
-  refl (fieldThrough K E E (normedProduct K (normedProduct K E E) E) M (formPlace K E u v) (placeMoves K E)) ;
+  refl ;
 Schema symbol_place_field (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E)
     (m : IsDerivativeField K (normedProduct K (normedProduct K E E) E) E (cylinder K (normedProduct K E E) E (cylinder K E E W)) (totalSymbols K E G) M)
     (u v : Vec E)
     : IsDerivativeField K E E W (mapAfter K E (normedProduct K (normedProduct K E E) E) E (totalSymbols K E G) (formPlace K E u v)) (symbolFieldInTotal K E M u v) :=
-  (chain_field K E
-    (normedProduct K (normedProduct K E E) E)
-    E
-    W
-    (cylinder K (normedProduct K E E) E (cylinder K E E W))
-    (totalSymbols K E G)
-    (formPlace K E u v)
-    (place_inside K E W u v)
-    M
-    (fn (x : Vec E) => placeMoves K E)
+  (chain_field
+    place_inside
     m
-    (place_field K E W u v)) ;
+    (place_field W u v)) ;
 Schema symbols_have_field (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E)
     (m : IsDerivativeField K (normedProduct K (normedProduct K E E) E) E (cylinder K (normedProduct K E E) E (cylinder K E E W)) (totalSymbols K E G) M)
     (u v : Vec E) : IsDerivativeField K E E W (symbolValue K E G u v) (symbolField K E (symbolsFrom K E M) u v) :=
-  (equal_field K E E W
-    (mapAfter K E (normedProduct K (normedProduct K E E) E) E (totalSymbols K E G) (formPlace K E u v))
-    (symbolValue K E G u v)
-    (symbols_at_place K E G u v)
-    (symbolFieldInTotal K E M u v)
-    (symbolField K E (symbolsFrom K E M) u v)
-    (eq_trans (MapField K E E E) (symbolFieldInTotal K E M u v)
-      (fieldThrough K E E (normedProduct K (normedProduct K E E) E) M (formPlace K E u v) (placeMoves K E))
-      (symbolField K E (symbolsFrom K E M) u v)
-      (symbol_field_moved K E M u v)
-      (symbol_field_same K E M u v))
-    (symbol_place_field K E W G M m u v)) ;
+  (equal_field
+    symbols_at_place
+    (eq_trans
+      symbol_field_moved
+      (symbol_field_same M u v))
+    (symbol_place_field m u v)) ;
 
 # For fixed t, u and v, the map x to M ((x, u), v) ((t, 0), 0), written as a composition of maps. So its smoothness follows from that of M.
 # Example: G x u v = u v / x with t = u = v = 1: -1/x^2.
@@ -171,64 +153,37 @@ Schema symbol_value_moved (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E)
     (t u v : Vec E)
     : Id (Fun K E E) (symbolInTotal K E M t u v) (valueThrough K E E (normedProduct K (normedProduct K E E) E) M (formPlace K E u v) (placeMoves K E) t) :=
-  value_through K E E (normedProduct K (normedProduct K E E) E) M (formPlace K E u v) (placeMoves K E) t ;
+  value_through ;
 Schema symbol_value_same (E : NormedSpace K)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E)
     (t u v : Vec E)
     : Id (Fun K E E) (valueThrough K E E (normedProduct K (normedProduct K E E) E) M (formPlace K E u v) (placeMoves K E) t) (symbolSecond K E (symbolsFrom K E M) t u v) :=
-  (eq_map (MapField K E E E) (Fun K E E) (D. atVector K E E D t)
-    (fieldThrough K E E (normedProduct K (normedProduct K E E) E) M (formPlace K E u v) (placeMoves K E))
-    (symbolField K E (symbolsFrom K E M) u v)
-    (symbol_field_same K E M u v)) ;
+  (eq_map (D. atVector K E E D t)
+    (symbol_field_same M u v)) ;
 Schema symbol_total_class (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E)
     (t u v : Vec E) (k : Nat)
     (c : IsC K (normedProduct K (normedProduct K E E) E) E (cylinder K (normedProduct K E E) E (cylinder K E E W)) k (along K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E M ((placeMoves K E) t)))
     : IsC K E E W k (symbolInTotal K E M t u v) :=
-  (class_compose K E
-    (normedProduct K (normedProduct K E E) E)
-    E
-    W
-    (cylinder K (normedProduct K E E) E (cylinder K E E W))
-    (((((place_applies K E hE) E) E) W) o)
-    k
-    (along K
-      (normedProduct K (normedProduct K E E) E)
-      (normedProduct K (normedProduct K E E) E)
-      E
-      M
-      ((placeMoves K E) t))
-    (formPlace K E u v)
-    (place_inside K E W u v)
+  (class_compose
+    (((((place_applies hE) E) E) W) o)
+    place_inside
     c
-    (place_class K E W u v k)) ;
+    place_class) ;
 Schema symbols_field_smooth (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (G : ConnectionMap K E) (h : IsConnectionMap K E W G)
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E)
     (m : IsDerivativeField K (normedProduct K (normedProduct K E E) E) E (cylinder K (normedProduct K E E) E (cylinder K E E W)) (totalSymbols K E G) M)
     (t u v : Vec E) : IsSmooth K E E W (symbolSecond K E (symbolsFrom K E M) t u v) :=
   (fn (k : Nat) =>
-    (class_of_same_map K E E W k (symbolInTotal K E M t u v)
-      (symbolSecond K E (symbolsFrom K E M) t u v)
-      (eq_trans (Fun K E E) (symbolInTotal K E M t u v)
-        (valueThrough K E E
-          (normedProduct K (normedProduct K E E) E)
-          M
-          (formPlace K E u v)
-          (placeMoves K E)
-          t)
-        (symbolSecond K E (symbolsFrom K E M) t u v)
-        (symbol_value_moved K E M t u v)
-        (symbol_value_same K E M t u v))
+    (class_of_same_map
+      (eq_trans
+        symbol_value_moved
+        (symbol_value_same M t u v))
       (symbol_total_class K E hE W o M t u v k
-        ((smooth_field K
-           (normedProduct K (normedProduct K E E) E)
-           E
-           (cylinder K (normedProduct K E E) E (cylinder K E E W))
-           (domain_open K E W o)
-           (totalSymbols K E G)
-           (total_symbols_smooth K E hE W o G h)
-           M
+        ((smooth_field
+           (domain_open o)
+           (total_symbols_smooth hE o h)
            m
            k)
           ((placeMoves K E) t))))) ;
@@ -242,10 +197,8 @@ Schema symbol_derivative_is (E : NormedSpace K) (W : Sets (Vec E)) (G : Connecti
     (GG : (Pi (x t u v : Vec E) -> Vec E))
     (a : (Forall (u v : Vec E) -> IsDerivativeField K E E W (symbolValue K E G u v) (symbolField K E GG u v)))
     (b : (Forall (t u v : Vec E) -> IsSmooth K E E W (symbolSecond K E GG t u v))) : SymbolsHaveDerivative K E W G :=
-  (exists_intro (GG. IsSymbolDerivative K E W G GG) GG
+  (exists_intro GG
     (both
-      (Forall (u v : Vec E) -> IsDerivativeField K E E W (symbolValue K E G u v) (symbolField K E GG u v))
-      (Forall (t u v : Vec E) -> IsSmooth K E E W (symbolSecond K E GG t u v))
       a
       b)) ;
 Schema symbol_derivative_from (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
@@ -253,45 +206,35 @@ Schema symbol_derivative_from (E : NormedSpace K) (hE : FiniteLike K E) (W : Set
     (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E)
     (m : IsDerivativeField K (normedProduct K (normedProduct K E E) E) E (cylinder K (normedProduct K E E) E (cylinder K E E W)) (totalSymbols K E G) M)
     : SymbolsHaveDerivative K E W G :=
-  (symbol_derivative_is K E W G (symbolsFrom K E M)
-    (fn (u v : Vec E) => symbols_have_field K E W G M m u v)
-    (fn (t u v : Vec E) => symbols_field_smooth K E hE W o G h M m t u v)) ;
+  (symbol_derivative_is
+    (fn (u v : Vec E) => symbols_have_field m)
+    (fn (t u v : Vec E) => symbols_field_smooth hE o h m t u v)) ;
 Schema total_symbols_derivative (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (G : ConnectionMap K E) (h : IsConnectionMap K E W G)
     : (Exists (M : MapField K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) E) * IsDerivativeField K (normedProduct K (normedProduct K E E) E) E (cylinder K (normedProduct K E E) E (cylinder K E E W)) (totalSymbols K E G) M) :=
   (exists_elim
     (M. d. (exists_intro
-        (M. (IsDerivativeField K
-            (normedProduct K (normedProduct K E E) E)
-            E
-            (cylinder K (normedProduct K E E) E (cylinder K E E W))
-            (totalSymbols K E G)
-            M))
         M
         (fst d)))
-    (class_field K
-      (normedProduct K (normedProduct K E E) E)
-      E
-      (cylinder K (normedProduct K E E) E (cylinder K E E W))
-      (totalSymbols K E G)
-      ((total_symbols_smooth K E hE W o G h) one))) ;
+    (class_field
+      ((total_symbols_smooth hE o h) one))) ;
 Schema symbol_derivative_exists (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (G : ConnectionMap K E) (h : IsConnectionMap K E W G) : SymbolsHaveDerivative K E W G :=
-  exists_elim (M. m. symbol_derivative_from K E hE W o G h M m) (total_symbols_derivative K E hE W o G h) ;
+  exists_elim (M. m. symbol_derivative_from hE o h m) (total_symbols_derivative hE o h) ;
 
 # ---- the derivative of the symbols is linear in each direction, and symmetric if they are ----
 
 Schema same_vector_changes (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (f g : Fun K E E)
     (s : SameOn K E E W f g) (x : Vec E) (i : W x) (L M : Fun K E E) (l : IsDerivative K E E f x L)
     (m : IsDerivative K E E g x M) (u : Vec E) : L u =_E M u :=
-  map_derivative_unique K E E g x L M (derivative_same K E E W o f g s x i L l) m u ;
+  map_derivative_unique (derivative_same o s i l) m ;
 Schema symbol_change (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E)
     (GG : (Pi (x t u v : Vec E) -> Vec E)) (d : IsSymbolDerivative K E W G GG) (x : Vec E) (i : W x) (u v : Vec E)
     : IsDerivative K E E (symbolValue K E G u v) x ((symbolField K E GG u v) x) :=
   fst (((((fst d) u) v) x) i) ;
 Schema symbol_change_linear (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E)
     (GG : (Pi (x t u v : Vec E) -> Vec E)) (d : IsSymbolDerivative K E W G GG) (x : Vec E) (i : W x) (u v : Vec E)
-    : IsLinear K E E (fn (t : Vec E) => (((GG x) t) u) v) := fst (symbol_change K E W G GG d x i u v) ;
+    : IsLinear K E E (fn (t : Vec E) => (((GG x) t) u) v) := fst (symbol_change d i u v) ;
 Schema symbol_change_symmetric (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
     (GG : (Pi (x t u v : Vec E) -> Vec E)) (d : IsSymbolDerivative K E W G GG) (tf : IsTorsionFree K E W G)
     (x : Vec E) (i : W x) (t u v : Vec E) : (((GG x) t) u) v =_E (((GG x) t) v) u :=
@@ -301,41 +244,30 @@ Schema symbol_change_symmetric (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNor
     i
     ((symbolField K E GG u v) x)
     ((symbolField K E GG v u) x)
-    (symbol_change K E W G GG d x i u v)
-    (symbol_change K E W G GG d x i v u)
+    (symbol_change d i)
+    (symbol_change d i)
     t) ;
 Schema symbol_change_adds (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
     (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
     (x : Vec E) (i : W x) (t u a b : Vec E) : (((GG x) t) u) (a +_E b) =_E (((GG x) t) u) a +_E (((GG x) t) u) b :=
-  (same_vector_changes K E W o (symbolValue K E G u (a +_E b))
-    (mapSum K E E (symbolValue K E G u a) (symbolValue K E G u b))
+  (same_vector_changes o
     (fn (y : Vec E) (j : W y) => ((fst ((((fst (fst h)) u) y) j)) a) b)
-    x
     i
-    ((symbolField K E GG u (a +_E b)) x)
-    (mapSum K E E ((symbolField K E GG u a) x) ((symbolField K E GG u b) x))
-    (symbol_change K E W G GG d x i u (a +_E b))
-    (map_derivative_sum K E E (symbolValue K E G u a) (symbolValue K E G u b) x ((symbolField K E GG u a) x)
-      ((symbolField K E GG u b) x)
-      (symbol_change K E W G GG d x i u a)
-      (symbol_change K E W G GG d x i u b))
+    (symbol_change d i u (a +_E b))
+    (map_derivative_sum
+      (symbol_change d i u a)
+      (symbol_change d i u b))
     t) ;
 Schema symbol_change_scales (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
     (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
     (x : Vec E) (i : W x) (t u : Vec E) (c : Scalar) (a : Vec E)
     : (((GG x) t) u) (c a) =_E c ((((GG x) t) u) a) :=
-  (same_vector_changes K E W o (symbolValue K E G u (c a))
-    (mapAfter K E E E (multiplyBy K E c) (symbolValue K E G u a))
+  (same_vector_changes o
     (fn (y : Vec E) (j : W y) => ((snd ((((fst (fst h)) u) y) j)) c) a)
-    x
     i
-    ((symbolField K E GG u (c a)) x)
-    (mapAfter K E E E (multiplyBy K E c) ((symbolField K E GG u a) x))
-    (symbol_change K E W G GG d x i u (c a))
+    (symbol_change d i u (c a))
     (fst
-      (((linear_after_field K E E E W (multiplyBy K E c) (multiply_bounded_linear K E c)
-          (symbolValue K E G u a)
-          (symbolField K E GG u a)
+      (((linear_after_field (multiply_bounded_linear E c)
           (((fst d) u) a))
          x)
         i))
@@ -344,10 +276,8 @@ Schema symbol_change_linear_last (E : NormedSpace K) (W : Sets (Vec E)) (o : IsN
     (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G)
     (d : IsSymbolDerivative K E W G GG) (x : Vec E) (i : W x) (t u : Vec E) : IsLinear K E E (((GG x) t) u) :=
   (both
-    (Forall (x' y : Vec E) -> (((GG x) t) u) (x' +_E y) =_E (((GG x) t) u) x' +_E (((GG x) t) u) y)
-    (Forall (c : Scalar) (x' : Vec E) -> (((GG x) t) u) (c x') =_E c ((((GG x) t) u) x'))
-    (fn (a b : Vec E) => symbol_change_adds K E W o G GG h d x i t u a b)
-    (fn (c : Scalar) (a : Vec E) => symbol_change_scales K E W o G GG h d x i t u c a)) ;
+    (fn (a b : Vec E) => symbol_change_adds o h d i)
+    (fn (c : Scalar) (a : Vec E) => symbol_change_scales o h d i)) ;
 
 # ---- the derivative of a covariant derivative ----
 
@@ -366,9 +296,9 @@ Schema symbols_along_class (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (
 Schema symbols_along_total (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (G : ConnectionMap K E) (h : IsConnectionMap K E W G) (Y : Fun K E E) (sY : IsSmooth K E E W Y) (k : Nat)
     : IsC K (normedProduct K E E) E (cylinder K E E W) k (evaluated K E E E (symbolsAlong K E G Y)) :=
-  (evaluated_class K E E E (snd (snd hE)) (snd (snd hE)) W o k (symbolsAlong K E G Y)
+  (evaluated_class (snd (snd hE)) (snd (snd hE)) o
     (fn (x : Vec E) (i : W x) => (((fst (fst h)) (Y x)) x) i)
-    (fn (v : Vec E) => (symbols_along_class K E hE W o G h Y sY v) k)) ;
+    (fn (v : Vec E) => (symbols_along_class hE o h sY v) k)) ;
 Schema symbols_along_derivative (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G)
     (d : IsSymbolDerivative K E W G GG) (Y : Fun K E E) (B : MapField K E E E) (b : IsDerivativeField K E E W Y B)
@@ -377,11 +307,9 @@ Schema symbols_along_derivative (E : NormedSpace K) (hE : FiniteLike K E) (W : S
   (applied_derivative K E E E (ofDirection K E G z) x ((((snd (fst h)) z) x) i) Y (B x) (fst ((b x) i))
     (snd ((b x) i))
     (fn (u : Vec E) => (((GG x) u) (Y x)) z)
-    (symbol_change K E W G GG d x i (Y x) z)
-    (total_at K E E E (ofDirection K E G z) (cylinder K E E W)
-      (connection_value_class K E hE W o G h one z)
-      x
-      (Y x)
+    (symbol_change d i (Y x) z)
+    (total_at
+      (connection_value_class hE o h one z)
       i)) ;
 Schema symbol_part_derivative (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G)
@@ -393,11 +321,9 @@ Schema symbol_part_derivative (E : NormedSpace K) (hE : FiniteLike K E) (W : Set
     (fst (((fst (fst (snd tZ))) x) i))
     (snd (((fst (fst (snd tZ))) x) i))
     (fn (u : Vec E) => (((GG x) u) (Y x)) (Z x) +_E ((G x) ((B x) u)) (Z x))
-    (symbols_along_derivative K E hE W o G GG h d Y B b x i (Z x))
-    (total_at K E E E (symbolsAlong K E G Y) (cylinder K E E W)
-      (symbols_along_total K E hE W o G h Y sY one)
-      x
-      (Z x)
+    (symbols_along_derivative hE o h d b i)
+    (total_at
+      (symbols_along_total hE o h sY one)
       i)) ;
 
 # The derivative of the covariant derivative of Z in the direction of the field Y. B is the derivative of Y, C and CC are the first two derivatives of
@@ -415,13 +341,9 @@ Schema covariant_derivative_of (E : NormedSpace K) (hE : FiniteLike K E) (W : Se
     (sY : IsSmooth K E E W Y) (Z : Fun K E E) (C : MapField K E E E) (CC : ConnectionMap K E)
     (tZ : TwiceOn K E E W Z C CC) (x : Vec E) (i : W x)
     : IsDerivative K E E (covariant K E G Y Z C) x ((covariantField K E G GG Y B Z C CC) x) :=
-  (map_derivative_sum K E E (applyTo K E E E C Y)
-    (applyTo K E E E (symbolsAlong K E G Y) Z)
-    x
-    ((actionField K E E C CC Y B) x)
-    (fn (u : Vec E) => (((GG x) u) (Y x)) (Z x) +_E ((G x) ((B x) u)) (Z x) +_E ((G x) (Y x)) ((C x) u))
-    (action_derivative K E E hE W o Z C CC tZ Y B b x i)
-    (symbol_part_derivative K E hE W o G GG h d Y B b sY Z C CC tZ x i)) ;
+  (map_derivative_sum
+    (action_derivative hE o tZ b i)
+    (symbol_part_derivative hE o h d b sY tZ i)) ;
 
 # ---- Definition 3.1.1 and Lemma 3.1.2 ----
 
@@ -471,25 +393,15 @@ Schema second_covariant (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec
   (fn (L : Fun K E E) (l : IsDerivative K E E (covariant K E G Y Z C) x L) =>
     (calc L u +_E ((G x) u) ((covariant K E G Y Z C) x) -_E covariantAt K E G Z C x ((B x) u +_E ((G x) u) (Y x))
       =_E ((covariantField K E G GG Y B Z C CC) x) u +_E ((G x) u) ((covariant K E G Y Z C) x) -_E covariantAt K E G Z C x ((B x) u +_E ((G x) u) (Y x))
-          by (eq_map (Vec E) (Vec E)
+          by (eq_map
             (q. q +_E ((G x) u) ((covariant K E G Y Z C) x) -_E covariantAt K E G Z C x ((B x) u +_E ((G x) u) (Y x)))
-            (L u)
-            (((covariantField K E G GG Y B Z C CC) x) u)
-            (map_derivative_unique K E E (covariant K E G Y Z C) x L
-              ((covariantField K E G GG Y B Z C CC) x)
+            (map_derivative_unique
               l
-              (covariant_derivative_of K E hE W o G GG h d Y B b sY Z C CC tZ x i)
+              (covariant_derivative_of hE o h d b sY tZ i)
               u))
           at L u +_E ((G x) u) ((covariant K E G Y Z C) x) -_E covariantAt K E G Z C x ((B x) u +_E ((G x) u) (Y x))
       =_E secondCovariantValue K E G GG C CC x u (Y x) (Z x)
-          by (second_parts (vecs E) (((CC x) u) (Y x)) ((C x) ((B x) u)) ((((GG x) u) (Y x)) (Z x))
-            (((G x) ((B x) u)) (Z x))
-            (((G x) (Y x)) ((C x) u))
-            (((G x) u) ((C x) (Y x) +_E ((G x) (Y x)) (Z x)))
-            ((C x) (((G x) u) (Y x)))
-            (((G x) (((G x) u) (Y x))) (Z x))
-            ((C x) ((B x) u +_E ((G x) u) (Y x)))
-            (((G x) ((B x) u +_E ((G x) u) (Y x))) (Z x))
+          by (second_parts
             (((fst (fst (fst (((fst (fst (snd tZ))) x) i)))) ((B x) u)) (((G x) u) (Y x)))
             (((fst ((((snd (fst h)) (Z x)) x) i)) ((B x) u)) (((G x) u) (Y x)))))) ;
 
@@ -525,10 +437,8 @@ Schema second_spread (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K
     (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (C : MapField K E E E)
     (CC : ConnectionMap K E) (x u v z : Vec E) (i : W x)
     : secondCovariantValue K E G GG C CC x u v z =_E spreadSecond K E G GG C CC x u v z :=
-  (eq_map (Vec E) (Vec E)
+  (eq_map
     (q. ((CC x) u) v +_E (((GG x) u) v) z +_E (((G x) v) ((C x) u) +_E q) -_E ((C x) (((G x) u) v) +_E ((G x) (((G x) u) v)) z))
-    (((G x) u) ((C x) v +_E ((G x) v) z))
-    (((G x) u) ((C x) v) +_E ((G x) u) (((G x) v) z))
     (((fst ((((fst (fst h)) u) x) i)) ((C x) v)) (((G x) v) z))) ;
 
 # The second covariant derivative in the directions v and u, with its terms in another order and with the symmetries CC x u v = CC x v u and G x u v = G
@@ -543,16 +453,12 @@ Schema second_crossed (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap 
     : spreadSecond K E G GG C CC x v u z =_E crossedSecond K E G GG C CC x u v z :=
   calc spreadSecond K E G GG C CC x v u z
     =_E ((CC x) u) v +_E (((GG x) v) u) z +_E (((G x) u) ((C x) v) +_E (((G x) v) ((C x) u) +_E ((G x) v) (((G x) u) z))) -_E ((C x) (((G x) v) u) +_E ((G x) (((G x) v) u)) z)
-        by (eq_map (Vec E) (Vec E)
+        by (eq_map
           (q. q +_E (((GG x) v) u) z +_E (((G x) u) ((C x) v) +_E (((G x) v) ((C x) u) +_E ((G x) v) (((G x) u) z))) -_E ((C x) (((G x) v) u) +_E ((G x) (((G x) v) u)) z))
-          (((CC x) v) u)
-          (((CC x) u) v)
           s)
     =_E crossedSecond K E G GG C CC x u v z
-        by (eq_map (Vec E) (Vec E)
+        by (eq_map
           (q. ((CC x) u) v +_E (((GG x) v) u) z +_E (((G x) u) ((C x) v) +_E (((G x) v) ((C x) u) +_E ((G x) v) (((G x) u) z))) -_E ((C x) q +_E ((G x) q) z))
-          (((G x) v) u)
-          (((G x) u) v)
           ((((tf x) i) v) u)) ;
 Schema curvature_from_second_values (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E)
     (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (tf : IsTorsionFree K E W G)
@@ -560,21 +466,13 @@ Schema curvature_from_second_values (E : NormedSpace K) (W : Sets (Vec E)) (G : 
     : secondCovariantValue K E G GG C CC x u v z -_E secondCovariantValue K E G GG C CC x v u z =_E curvatureAt K E G GG x u v z :=
   calc secondCovariantValue K E G GG C CC x u v z -_E secondCovariantValue K E G GG C CC x v u z
     =_E spreadSecond K E G GG C CC x u v z -_E crossedSecond K E G GG C CC x u v z
-        by (eq_map2 (Vec E) (Vec E) (Vec E) (p. q. p -_E q)
-          (secondCovariantValue K E G GG C CC x u v z)
-          (spreadSecond K E G GG C CC x u v z)
-          (secondCovariantValue K E G GG C CC x v u z)
-          (crossedSecond K E G GG C CC x u v z)
-          (second_spread K E W G GG h C CC x u v z i)
+        by (eq_map2 (p. q. p -_E q)
+          (second_spread GG h C CC u v z i)
           (calc secondCovariantValue K E G GG C CC x v u z
-            =_E spreadSecond K E G GG C CC x v u z   by second_spread K E W G GG h C CC x v u z i
-            =_E crossedSecond K E G GG C CC x u v z  by second_crossed K E W G GG tf C CC x u v z i s))
+            =_E spreadSecond K E G GG C CC x v u z   by second_spread h i
+            =_E crossedSecond K E G GG C CC x u v z  by second_crossed tf i s))
     =_E curvatureAt K E G GG x u v z
-        by (four_parts (vecs E) (((CC x) u) v) ((((GG x) u) v) z) ((((GG x) v) u) z) (((G x) v) ((C x) u))
-          (((G x) u) ((C x) v))
-          (((G x) u) (((G x) v) z))
-          (((G x) v) (((G x) u) z))
-          ((C x) (((G x) u) v) +_E ((G x) (((G x) u) v)) z)) ;
+        by four_parts ;
 
 End ;
 
@@ -592,29 +490,26 @@ Schema curvature_from_second (complete : SupremumLaw K) (E : NormedSpace K) (hE 
     : s -_E s' =_E curvatureAt K E G GG x (X x) (Y x) (Z x) :=
   calc s -_E s'
     =_E secondCovariantValue K E G GG C CC x (X x) (Y x) (Z x) -_E secondCovariantValue K E G GG C CC x (Y x) (X x) (Z x)
-        by (eq_map2 (Vec E) (Vec E) (Vec E) (p. q. p -_E q) s
-          (secondCovariantValue K E G GG C CC x (X x) (Y x) (Z x))
-          s'
-          (secondCovariantValue K E G GG C CC x (Y x) (X x) (Z x))
+        by (eq_map2 (p. q. p -_E q)
           (calc s
             =_E ((covariantField K E G GG Y B Z C CC) x) (X x) +_E ((G x) (X x)) ((covariant K E G Y Z C) x) -_E covariantAt K E G Z C x ((B x) (X x) +_E ((G x) (X x)) (Y x))
                 by sym ((hs ((covariantField K E G GG Y B Z C CC) x))
-                  (covariant_derivative_of K E hE W o G GG h d Y B b sY Z C CC tZ x i))
+                  (covariant_derivative_of hE o h d b sY tZ i))
             =_E secondCovariantValue K E G GG C CC x (X x) (Y x) (Z x)
-                by (((second_covariant K E hE W o G GG h d Y B b sY Z C CC tZ x i (X x))
+                by (((second_covariant hE o h d b sY tZ i (X x))
                    ((covariantField K E G GG Y B Z C CC) x))
-                  (covariant_derivative_of K E hE W o G GG h d Y B b sY Z C CC tZ x i)))
+                  (covariant_derivative_of hE o h d b sY tZ i)))
           (calc s'
             =_E ((covariantField K E G GG X A Z C CC) x) (Y x) +_E ((G x) (Y x)) ((covariant K E G X Z C) x) -_E covariantAt K E G Z C x ((A x) (Y x) +_E ((G x) (Y x)) (X x))
                 by sym ((hs' ((covariantField K E G GG X A Z C CC) x))
-                  (covariant_derivative_of K E hE W o G GG h d X A a sX Z C CC tZ x i))
+                  (covariant_derivative_of hE o h d a sX tZ i))
             =_E secondCovariantValue K E G GG C CC x (Y x) (X x) (Z x)
-                by (((second_covariant K E hE W o G GG h d X A a sX Z C CC tZ x i (Y x))
+                by (((second_covariant hE o h d a sX tZ i (Y x))
                    ((covariantField K E G GG X A Z C CC) x))
-                  (covariant_derivative_of K E hE W o G GG h d X A a sX Z C CC tZ x i))))
+                  (covariant_derivative_of hE o h d a sX tZ i))))
     =_E curvatureAt K E G GG x (X x) (Y x) (Z x)
-        by (curvature_from_second_values K E W G GG h tf C CC x (X x) (Y x) (Z x) i
-          (((second_symmetric em K complete E hE W o Z C CC tZ x i) (Y x)) (X x))) ;
+        by (curvature_from_second_values h tf i
+          (((second_symmetric em complete hE o tZ i) (Y x)) (X x))) ;
 
 End ;
 
@@ -625,9 +520,7 @@ open normed_signs K ;
 
 Schema curvature_skew_at (E : NormedSpace K) (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E))
     (x u v w : Vec E) : curvatureAt K E G GG x u v w =_E -_E curvatureAt K E G GG x v u w :=
-  (skew_parts (vecs E)
-    ((((GG x) u) v) w +_E ((G x) u) (((G x) v) w))
-    ((((GG x) v) u) w +_E ((G x) v) (((G x) u) w))) ;
+  skew_parts ;
 
 End ;
 
@@ -658,91 +551,70 @@ Schema four_scaled (E : NormedSpace K) (t : Scalar) (a b c d : Vec E)
     : t a +_E t b -_E (t c +_E t d) =_E t (a +_E b -_E (c +_E d)) :=
   calc t a +_E t b -_E (t c +_E t d)
     =_E (multiplyBy K E t) (a +_E b) -_E (multiplyBy K E t) (c +_E d)
-        by (eq_map2 (Vec E) (Vec E) (Vec E) (p. q. p -_E q) (t a +_E t b)
-          ((multiplyBy K E t) (a +_E b))
-          (t c +_E t d)
-          ((multiplyBy K E t) (c +_E d))
-          (eq_sym (Vec E) ((multiplyBy K E t) (a +_E b)) (t a +_E t b)
-            (((fst (fst (multiply_bounded_linear K E t))) a) b))
-          (eq_sym (Vec E) ((multiplyBy K E t) (c +_E d)) (t c +_E t d)
-            (((fst (fst (multiply_bounded_linear K E t))) c) d)))
-    =_E t (a +_E b -_E (c +_E d))                                 by scaled_minus K E t (a +_E b) (c +_E d) ;
+        by (eq_map2 (p. q. p -_E q)
+          (eq_sym
+            (((fst (fst (multiply_bounded_linear E t))) a) b))
+          (eq_sym
+            (((fst (fst (multiply_bounded_linear E t))) c) d)))
+    =_E t (a +_E b -_E (c +_E d))                                 by scaled_minus ;
 Schema four_linear (E : NormedSpace K) (a b c d : Fun K E E) (la : IsLinear K E E a) (lb : IsLinear K E E b)
     (lc : IsLinear K E E c) (ld : IsLinear K E E d) : IsLinear K E E (fourMaps K E a b c d) :=
   (both
-    (Forall (x y : Vec E) ->
-      (fourMaps K E a b c d) (x +_E y) =_E (fourMaps K E a b c d) x +_E (fourMaps K E a b c d) y)
-    (Forall (c' : Scalar) (x : Vec E) ->
-      (fourMaps K E a b c d) (c' x) =_E c' \Scaling_E (fourMaps K E a b c d) x)
     (fn (p q : Vec E) =>
       (calc (fourMaps K E a b c d) (p +_E q)
         =_E a p +_E a q +_E (b p +_E b q) -_E (c p +_E c q +_E (d p +_E d q))
-            by (same_four K E (a (p +_E q)) (a p +_E a q) (b (p +_E q)) (b p +_E b q) (c (p +_E q))
-              (c p +_E c q)
-              (d (p +_E q))
-              (d p +_E d q)
+            by (same_four
               (((fst la) p) q)
               (((fst lb) p) q)
               (((fst lc) p) q)
               (((fst ld) p) q))
         =_E (fourMaps K E a b c d) p +_E (fourMaps K E a b c d) q
-            by sum_parts4 (vecs E) (a p) (a q) (b p) (b q) (c p) (c q) (d p) (d q)))
+            by sum_parts4))
     (fn (t : Scalar) (p : Vec E) =>
       (calc (fourMaps K E a b c d) (t p)
         =_E t \Scaling_E a p +_E t \Scaling_E b p -_E (t \Scaling_E c p +_E t \Scaling_E d p)
-            by (same_four K E (a (t p)) (t \Scaling_E a p) (b (t p)) (t \Scaling_E b p) (c (t p)) (t \Scaling_E c p)
-              (d (t p))
-              (t \Scaling_E d p)
+            by (same_four
               (((snd la) t) p)
               (((snd lb) t) p)
               (((snd lc) t) p)
               (((snd ld) t) p))
-        =_E t \Scaling_E (fourMaps K E a b c d) p                         by four_scaled K E t (a p) (b p) (c p) (d p)))) ;
+        =_E t \Scaling_E (fourMaps K E a b c d) p                         by four_scaled))) ;
 Schema change_linear_middle (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
     (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
     (tf : IsTorsionFree K E W G) (x : Vec E) (i : W x) (t w : Vec E)
     : IsLinear K E E (fn (u : Vec E) => (((GG x) t) u) w) :=
-  (equal_map_linear K E E (((GG x) t) w) (fn (u : Vec E) => (((GG x) t) u) w)
-    (fn (u : Vec E) => symbol_change_symmetric K E W o G GG d tf x i t w u)
-    (symbol_change_linear_last K E W o G GG h d x i t w)) ;
+  (equal_map_linear
+    (fn (u : Vec E) => symbol_change_symmetric o d tf i)
+    (symbol_change_linear_last o h d i t w)) ;
 Schema curvature_linear_1 (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
     (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
     (tf : IsTorsionFree K E W G) (x : Vec E) (i : W x) (v w : Vec E)
     : IsLinear K E E (fn (u : Vec E) => curvatureAt K E G GG x u v w) :=
-  (four_linear K E (fn (u : Vec E) => (((GG x) u) v) w)
-    (fn (u : Vec E) => ((G x) u) (((G x) v) w))
-    (fn (u : Vec E) => (((GG x) v) u) w)
-    (fn (u : Vec E) => ((G x) v) (((G x) u) w))
-    (symbol_change_linear K E W G GG d x i v w)
+  (four_linear
+    (symbol_change_linear d i v w)
     ((((snd (fst h)) (((G x) v) w)) x) i)
-    (change_linear_middle K E W o G GG h d tf x i v w)
-    (linear_compose K E E E ((G x) v) (fn (u : Vec E) => ((G x) u) w) ((((fst (fst h)) v) x) i)
+    (change_linear_middle o h d tf i v w)
+    (linear_compose ((((fst (fst h)) v) x) i)
       ((((snd (fst h)) w) x) i))) ;
 Schema curvature_linear_2 (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
     (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
     (tf : IsTorsionFree K E W G) (x : Vec E) (i : W x) (u w : Vec E)
     : IsLinear K E E (fn (v : Vec E) => curvatureAt K E G GG x u v w) :=
-  (four_linear K E (fn (v : Vec E) => (((GG x) u) v) w)
-    (fn (v : Vec E) => ((G x) u) (((G x) v) w))
-    (fn (v : Vec E) => (((GG x) v) u) w)
-    (fn (v : Vec E) => ((G x) v) (((G x) u) w))
-    (change_linear_middle K E W o G GG h d tf x i u w)
-    (linear_compose K E E E ((G x) u) (fn (v : Vec E) => ((G x) v) w) ((((fst (fst h)) u) x) i)
+  (four_linear
+    (change_linear_middle o h d tf i u w)
+    (linear_compose ((((fst (fst h)) u) x) i)
       ((((snd (fst h)) w) x) i))
-    (symbol_change_linear K E W G GG d x i u w)
+    (symbol_change_linear d i u w)
     ((((snd (fst h)) (((G x) u) w)) x) i)) ;
 Schema curvature_linear_3 (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E)
     (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
     (tf : IsTorsionFree K E W G) (x : Vec E) (i : W x) (u v : Vec E)
     : IsLinear K E E (fn (w : Vec E) => curvatureAt K E G GG x u v w) :=
-  (four_linear K E (((GG x) u) v)
-    (fn (w : Vec E) => ((G x) u) (((G x) v) w))
-    (((GG x) v) u)
-    (fn (w : Vec E) => ((G x) v) (((G x) u) w))
-    (symbol_change_linear_last K E W o G GG h d x i u v)
-    (linear_compose K E E E ((G x) u) ((G x) v) ((((fst (fst h)) u) x) i) ((((fst (fst h)) v) x) i))
-    (symbol_change_linear_last K E W o G GG h d x i v u)
-    (linear_compose K E E E ((G x) v) ((G x) u) ((((fst (fst h)) v) x) i) ((((fst (fst h)) u) x) i))) ;
+  (four_linear
+    (symbol_change_linear_last o h d i u v)
+    (linear_compose ((((fst (fst h)) u) x) i) ((((fst (fst h)) v) x) i))
+    (symbol_change_linear_last o h d i v u)
+    (linear_compose ((((fst (fst h)) v) x) i) ((((fst (fst h)) u) x) i))) ;
 
 End ;
 
@@ -763,38 +635,20 @@ Schema curvature_bianchi (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen 
     : curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u +_E curvatureAt K E G GG x w u v =_E 0_E :=
   calc curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u +_E curvatureAt K E G GG x w u v
     =_E curvatureAt K E G GG x u v w +_E ((((GG x) v) u) w +_E ((G x) v) (((G x) u) w) -_E ((((GG x) w) v) u +_E ((G x) w) (((G x) v) u))) +_E ((((GG x) w) v) u +_E ((G x) w) (((G x) v) u) -_E ((((GG x) u) v) w +_E ((G x) u) (((G x) v) w)))
-        by (eq_map2 (Vec E) (Vec E) (Vec E) (p. q. p +_E q)
-          (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u)
-          (curvatureAt K E G GG x u v w +_E ((((GG x) v) u) w +_E ((G x) v) (((G x) u) w) -_E ((((GG x) w) v) u +_E ((G x) w) (((G x) v) u))))
-          (curvatureAt K E G GG x w u v)
-          ((((GG x) w) v) u +_E ((G x) w) (((G x) v) u) -_E ((((GG x) u) v) w +_E ((G x) u) (((G x) v) w)))
-          (eq_map (Vec E) (Vec E) (z. curvatureAt K E G GG x u v w +_E z) (curvatureAt K E G GG x v w u)
-            ((((GG x) v) u) w +_E ((G x) v) (((G x) u) w) -_E ((((GG x) w) v) u +_E ((G x) w) (((G x) v) u)))
-            (same_four K E ((((GG x) v) w) u) ((((GG x) v) u) w) (((G x) v) (((G x) w) u))
-              (((G x) v) (((G x) u) w))
-              ((((GG x) w) v) u)
-              ((((GG x) w) v) u)
-              (((G x) w) (((G x) v) u))
-              (((G x) w) (((G x) v) u))
-              (symbol_change_symmetric K E W o G GG d tf x i v w u)
-              (eq_map (Vec E) (Vec E) (z. ((G x) v) z) (((G x) w) u) (((G x) u) w) ((((tf x) i) w) u))
+        by (eq_map2 (p. q. p +_E q)
+          (eq_map (z. curvatureAt K E G GG x u v w +_E z)
+            (same_four
+              (symbol_change_symmetric o d tf i v w u)
+              (eq_map (z. ((G x) v) z) ((((tf x) i) w) u))
               (refl ((((GG x) w) v) u))
               (refl (((G x) w) (((G x) v) u)))))
-          (same_four K E ((((GG x) w) u) v) ((((GG x) w) v) u) (((G x) w) (((G x) u) v))
-            (((G x) w) (((G x) v) u))
-            ((((GG x) u) w) v)
-            ((((GG x) u) v) w)
-            (((G x) u) (((G x) w) v))
-            (((G x) u) (((G x) v) w))
-            (symbol_change_symmetric K E W o G GG d tf x i w u v)
-            (eq_map (Vec E) (Vec E) (z. ((G x) w) z) (((G x) u) v) (((G x) v) u) ((((tf x) i) u) v))
-            (symbol_change_symmetric K E W o G GG d tf x i u w v)
-            (eq_map (Vec E) (Vec E) (z. ((G x) u) z) (((G x) w) v) (((G x) v) w) ((((tf x) i) w) v))))
+          (same_four
+            (symbol_change_symmetric o d tf i w u v)
+            (eq_map (z. ((G x) w) z) ((((tf x) i) u) v))
+            (symbol_change_symmetric o d tf i u w v)
+            (eq_map (z. ((G x) u) z) ((((tf x) i) w) v))))
     =_E 0_E
-        by (bianchi_parts (vecs E) ((((GG x) u) v) w) ((((GG x) v) u) w) ((((GG x) w) v) u)
-          (((G x) u) (((G x) v) w))
-          (((G x) v) (((G x) u) w))
-          (((G x) w) (((G x) v) u))) ;
+        by bianchi_parts ;
 
 # ---- Proposition 3.1.7 (3) and (5) ----
 
@@ -816,17 +670,15 @@ Schema first_slot_derivative (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets
     (x : Vec E) (i : W x) (u w z : Vec E)
     : IsDerivative K E (fieldNormed K) (firstSlot K E G g u w z) x (firstSlotChange K E G GG g x u w z) :=
   (applied_derivative K E E (fieldNormed K) (formInFirst K E g z) x
-    (metric_linear_left K E W g (fst lc) x i z)
+    (metric_linear_left (fst lc) i)
     (symbolValue K E G u w)
     ((symbolField K E GG u w) x)
-    (symbol_change K E W G GG d x i u w)
+    (symbol_change d i)
     (snd (((((fst d) u) w) x) i))
     (metricChangeOf K E g G x (((G x) u) w) z)
     (((((snd (snd lc)) x) i) (((G x) u) w)) z)
-    (total_at K E E (fieldNormed K) (formInFirst K E g z) (cylinder K E E W)
-      (first_form_class K E W hE o g (fst lc) z one)
-      x
-      (((G x) u) w)
+    (total_at
+      (first_form_class hE o (fst lc) z one)
       i)) ;
 Schema metric_first (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G)
@@ -836,38 +688,30 @@ Schema metric_first (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E))
     : (F y) u = (firstSlot K E G g u w z) y + (firstSlot K E G g u z w) y :=
   calc (F y) u
     = (metricChangeOf K E g G y w z) u
-        by (map_derivative_unique K E (fieldNormed K) (formValue K E g w z) y (F y)
-          (metricChangeOf K E g G y w z)
+        by (map_derivative_unique
           (fst (((fst (fst (snd t))) y) j))
           (((((snd (snd lc)) y) j) w) z)
           u)
     = (firstSlot K E G g u w z) y + (firstSlot K E G g u z w) y
-        by (eq_map Scalar Scalar (q. ((g y) (((G y) u) w)) z + q) (((g y) w) (((G y) u) z))
-          ((firstSlot K E G g u z w) y)
-          (metric_symmetric K E W g (fst lc) y j w (((G y) u) z))) ;
+        by (eq_map (q. ((g y) (((G y) u) w)) z + q)
+          (metric_symmetric (fst lc) j w (((G y) u) z))) ;
 Schema metric_second (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G)
     (d : IsSymbolDerivative K E W G GG) (g : (Pi (x u w : Vec E) -> Scalar)) (lc : LeviCivitaIn K E W g G)
     (w z : Vec E) (F : MapField K E E (fieldNormed K)) (FF : (Pi (x u : Vec E) -> Fun K E (fieldNormed K)))
     (t : TwiceOn K E (fieldNormed K) W (formValue K E g w z) F FF) (x : Vec E) (i : W x) (s u : Vec E)
     : ((FF x) s) u = (firstSlotChange K E G GG g x u w z) s + (firstSlotChange K E G GG g x u z w) s :=
-  (map_derivative_unique K E (fieldNormed K)
-    (mapSum K E (fieldNormed K) (firstSlot K E G g u w z) (firstSlot K E G g u z w))
-    x
-    (fn (s : Vec E) => ((FF x) s) u)
-    (mapSum K E (fieldNormed K) (firstSlotChange K E G GG g x u w z) (firstSlotChange K E G GG g x u z w))
+  (map_derivative_unique
     (derivative_same K E (fieldNormed K) W o (along K E E (fieldNormed K) F u)
       (mapSum K E (fieldNormed K) (firstSlot K E G g u w z) (firstSlot K E G g u z w))
-      (fn (y : Vec E) (j : W y) => metric_first K E hE W o G GG h d g lc w z F FF t y j u)
+      (fn (y : Vec E) (j : W y) => metric_first hE o h d lc t j u)
       x
       i
       (fn (s : Vec E) => ((FF x) s) u)
       (fst ((((fst (snd (snd t))) u) x) i)))
-    (map_derivative_sum K E (fieldNormed K) (firstSlot K E G g u w z) (firstSlot K E G g u z w) x
-      (firstSlotChange K E G GG g x u w z)
-      (firstSlotChange K E G GG g x u z w)
-      (first_slot_derivative K E hE W o G GG h d g lc x i u w z)
-      (first_slot_derivative K E hE W o G GG h d g lc x i u z w))
+    (map_derivative_sum
+      (first_slot_derivative hE o h d lc i u w z)
+      (first_slot_derivative hE o h d lc i u z w))
     s) ;
 Schema skew_numbers (p q r P q' R p' r' P' R' : Scalar)
     (e : p + q + r + (P + q' + R) = p' + q' + r' + (P' + q + R')) : r + p - (r' + p') = -(R + P - (R' + P')) :=
@@ -881,15 +725,11 @@ Schema form_of_curvature (E : NormedSpace K) (G : ConnectionMap K E) (GG : (Pi (
     : ((g x) (curvatureAt K E G GG x u v w)) z = ((g x) ((((GG x) u) v) w)) z + ((g x) (((G x) u) (((G x) v) w))) z - (((g x) ((((GG x) v) u) w)) z + ((g x) (((G x) v) (((G x) u) w))) z) :=
   calc ((g x) (curvatureAt K E G GG x u v w)) z
     = nsub K (fieldNormed K) ((fn (v : Vec E) => ((g x) v) z) ((((GG x) u) v) w +_E ((G x) u) (((G x) v) w))) ((fn (v : Vec E) => ((g x) v) z) ((((GG x) v) u) w +_E ((G x) v) (((G x) u) w)))
-        by (linear_sub K E (fieldNormed K) (fn (v : Vec E) => ((g x) v) z) l
+        by (linear_sub l
           ((((GG x) u) v) w +_E ((G x) u) (((G x) v) w))
           ((((GG x) v) u) w +_E ((G x) v) (((G x) u) w)))
     = ((g x) ((((GG x) u) v) w)) z + ((g x) (((G x) u) (((G x) v) w))) z - (((g x) ((((GG x) v) u) w)) z + ((g x) (((G x) v) (((G x) u) w))) z)
-        by (eq_map2 Scalar Scalar Scalar (p. q. p - q)
-          ((fn (v : Vec E) => ((g x) v) z) ((((GG x) u) v) w +_E ((G x) u) (((G x) v) w)))
-          (((g x) ((((GG x) u) v) w)) z + ((g x) (((G x) u) (((G x) v) w))) z)
-          ((fn (v : Vec E) => ((g x) v) z) ((((GG x) v) u) w +_E ((G x) v) (((G x) u) w)))
-          (((g x) ((((GG x) v) u) w)) z + ((g x) (((G x) v) (((G x) u) w))) z)
+        by (eq_map2 (p. q. p - q)
           (((fst l) ((((GG x) u) v) w)) (((G x) u) (((G x) v) w)))
           (((fst l) ((((GG x) v) u) w)) (((G x) v) (((G x) u) w)))) ;
 
@@ -901,34 +741,22 @@ Schema metric_mixed (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E))
     : ((g x) (curvatureAt K E G GG x u v w)) z = -((g x) (curvatureAt K E G GG x u v z)) w :=
   calc ((g x) (curvatureAt K E G GG x u v w)) z
     = ((g x) ((((GG x) u) v) w)) z + ((g x) (((G x) u) (((G x) v) w))) z - (((g x) ((((GG x) v) u) w)) z + ((g x) (((G x) v) (((G x) u) w))) z)
-        by form_of_curvature K E G GG g x u v w z (metric_linear_left K E W g (fst lc) x i z)
+        by form_of_curvature (metric_linear_left (fst lc) i)
     = -(((g x) ((((GG x) u) v) z)) w + ((g x) (((G x) u) (((G x) v) z))) w - (((g x) ((((GG x) v) u) z)) w + ((g x) (((G x) v) (((G x) u) z))) w))
-        by (skew_numbers K (((g x) (((G x) u) (((G x) v) w))) z) (((g x) (((G x) v) w)) (((G x) u) z))
-          (((g x) ((((GG x) u) v) w)) z)
-          (((g x) (((G x) u) (((G x) v) z))) w)
-          (((g x) (((G x) u) w)) (((G x) v) z))
-          (((g x) ((((GG x) u) v) z)) w)
-          (((g x) (((G x) v) (((G x) u) w))) z)
-          (((g x) ((((GG x) v) u) w)) z)
-          (((g x) (((G x) v) (((G x) u) z))) w)
-          (((g x) ((((GG x) v) u) z)) w)
+        by (skew_numbers
           (calc ((g x) (((G x) u) (((G x) v) w))) z + ((g x) (((G x) v) w)) (((G x) u) z) + ((g x) ((((GG x) u) v) w)) z + (((g x) (((G x) u) (((G x) v) z))) w + ((g x) (((G x) u) w)) (((G x) v) z) + ((g x) ((((GG x) u) v) z)) w)
             = ((g x) (((G x) u) (((G x) v) w))) z + ((g x) (((G x) v) w)) (((G x) u) z) + ((g x) ((((GG x) u) v) w)) z + (((g x) (((G x) u) (((G x) v) z))) w + ((g x) (((G x) v) z)) (((G x) u) w) + ((g x) ((((GG x) u) v) z)) w)
-                by (eq_map Scalar Scalar
+                by (eq_map
                   (q. ((g x) (((G x) u) (((G x) v) w))) z + ((g x) (((G x) v) w)) (((G x) u) z) + ((g x) ((((GG x) u) v) w)) z + (((g x) (((G x) u) (((G x) v) z))) w + q + ((g x) ((((GG x) u) v) z)) w))
-                  (((g x) (((G x) u) w)) (((G x) v) z))
-                  (((g x) (((G x) v) z)) (((G x) u) w))
-                  (metric_symmetric K E W g (fst lc) x i (((G x) u) w) (((G x) v) z)))
+                  (metric_symmetric (fst lc) i (((G x) u) w) (((G x) v) z)))
                 at ((g x) (((G x) u) (((G x) v) w))) z + ((g x) (((G x) v) w)) (((G x) u) z) + ((g x) ((((GG x) u) v) w)) z + (((g x) (((G x) u) (((G x) v) z))) w + ((g x) (((G x) u) w)) (((G x) v) z) + ((g x) ((((GG x) u) v) z)) w)
             = (firstSlotChange K E G GG g x u w z) v + (firstSlotChange K E G GG g x u z w) v  by s
             = ((g x) (((G x) v) (((G x) u) w))) z + ((g x) (((G x) u) w)) (((G x) v) z) + ((g x) ((((GG x) v) u) w)) z + (((g x) (((G x) v) (((G x) u) z))) w + ((g x) (((G x) v) w)) (((G x) u) z) + ((g x) ((((GG x) v) u) z)) w)
-                by (eq_map Scalar Scalar
+                by (eq_map
                   (q. ((g x) (((G x) v) (((G x) u) w))) z + ((g x) (((G x) u) w)) (((G x) v) z) + ((g x) ((((GG x) v) u) w)) z + (((g x) (((G x) v) (((G x) u) z))) w + q + ((g x) ((((GG x) v) u) z)) w))
-                  (((g x) (((G x) u) z)) (((G x) v) w))
-                  (((g x) (((G x) v) w)) (((G x) u) z))
-                  (metric_symmetric K E W g (fst lc) x i (((G x) u) z) (((G x) v) w)))))
+                  (metric_symmetric (fst lc) i (((G x) u) z) (((G x) v) w)))))
     = -((g x) (curvatureAt K E G GG x u v z)) w
-        by sym form_of_curvature K E G GG g x u v z w (metric_linear_left K E W g (fst lc) x i w) ;
+        by sym form_of_curvature (metric_linear_left (fst lc) i) ;
 
 End ;
 
@@ -942,14 +770,14 @@ Schema curvature_metric_skew (complete : SupremumLaw K) (E : NormedSpace K) (hE 
     : ((g x) (curvatureAt K E G GG x u v w)) z = -((g x) (curvatureAt K E G GG x u v z)) w :=
   (exists_elim
     (F. e. (exists_elim
-        (FF. t. (metric_mixed K E hE W o G GG h d g lc x i u v w z
+        (FF. t. (metric_mixed hE o h d lc i
             (calc (firstSlotChange K E G GG g x v w z) u + (firstSlotChange K E G GG g x v z w) u
               = ((FF x) u) v
-                  by sym metric_second K E hE W o G GG h d g lc w z F FF t x i u v
+                  by sym metric_second hE o h d lc t i
               = ((FF x) v) u
-                  by ((second_symmetric_scalar em K complete E hE W o (formValue K E g w z) F FF t x i) u) v
+                  by ((second_symmetric_scalar em complete hE o t i) u) v
               = (firstSlotChange K E G GG g x u w z) v + (firstSlotChange K E G GG g x u z w) v
-                  by metric_second K E hE W o G GG h d g lc w z F FF t x i v u)))
+                  by metric_second hE o h d lc t i)))
         e))
     (twice_exists K E (fieldNormed K) hE W o (formValue K E g w z) (((snd (fst (fst lc))) w) z))) ;
 Schema curvature_pairs (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E))
@@ -957,69 +785,29 @@ Schema curvature_pairs (complete : SupremumLaw K) (E : NormedSpace K) (hE : Fini
     (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG) (g : (Pi (x u w : Vec E) -> Scalar))
     (lc : LeviCivitaIn K E W g G) (x : Vec E) (i : W x) (u v w z : Vec E)
     : ((g x) (curvatureAt K E G GG x u v w)) z = ((g x) (curvatureAt K E G GG x w z u)) v :=
-  (curvature_pair_symmetry (Vec E) Group (p. q. e. fdouble_cancel K p q e)
-    (u. v. w. z. ((g x) (curvatureAt K E G GG x u v w)) z)
-    (u. v. w. z. (eq_trans (el Group)
-        (((g x) (curvatureAt K E G GG x u v w)) z)
-        (((g x) (-_E curvatureAt K E G GG x v u w)) z)
-        (gneg Group (((g x) (curvatureAt K E G GG x v u w)) z))
-        (eq_map (Vec E) Scalar (q. ((g x) q) z) (curvatureAt K E G GG x u v w)
-          (-_E curvatureAt K E G GG x v u w)
-          (curvature_skew_at K E G GG x u v w))
-        (linear_negative K E (fieldNormed K) (fn (q : Vec E) => ((g x) q) z)
-          (metric_linear_left K E W g (fst lc) x i z)
+  (curvature_pair_symmetry (p. q. e. fdouble_cancel K p q e)
+    (u. v. w. z. (eq_trans
+        (eq_map (q. ((g x) q) z)
+          (curvature_skew_at G GG x u v w))
+        (linear_negative
+          (metric_linear_left (fst lc) i z)
           (curvatureAt K E G GG x v u w))))
-    (u. v. w. z. curvature_metric_skew em K complete E hE W o G GG h d g lc x i u v w z)
-    (u. v. w. z. (eq_trans (el Group)
-        (gadd Group
-          (gadd Group (((g x) (curvatureAt K E G GG x u v w)) z) (((g x) (curvatureAt K E G GG x v w u)) z))
-          (((g x) (curvatureAt K E G GG x w u v)) z))
-        ((fn (v : Vec E) => ((g x) v) z)
-          (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u +_E curvatureAt K E G GG x w u v))
-        (gzero Group)
-        (eq_sym (el Group)
-          ((fn (v : Vec E) => ((g x) v) z)
-            (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u +_E curvatureAt K E G GG x w u v))
-          (gadd Group
-            (gadd Group
-              (((g x) (curvatureAt K E G GG x u v w)) z)
-              (((g x) (curvatureAt K E G GG x v w u)) z))
-            (((g x) (curvatureAt K E G GG x w u v)) z))
-          (eq_trans (el Group)
-            ((fn (v : Vec E) => ((g x) v) z)
-              (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u +_E curvatureAt K E G GG x w u v))
-            (gadd (vecs (fieldNormed K))
-              ((fn (v : Vec E) => ((g x) v) z)
-                (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u))
-              ((fn (v : Vec E) => ((g x) v) z) (curvatureAt K E G GG x w u v)))
-            (gadd Group
-              (gadd Group
-                (((g x) (curvatureAt K E G GG x u v w)) z)
-                (((g x) (curvatureAt K E G GG x v w u)) z))
-              (((g x) (curvatureAt K E G GG x w u v)) z))
-            (((fst (metric_linear_left K E W g (fst lc) x i z))
+    (u. v. w. z. curvature_metric_skew em complete hE o h d lc i u v w z)
+    (u. v. w. z. (eq_trans
+        (eq_sym
+          (eq_trans
+            (((fst (metric_linear_left (fst lc) i z))
                (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u))
               (curvatureAt K E G GG x w u v))
-            (eq_map Scalar Scalar
+            (eq_map
               (q. q + ((g x) (curvatureAt K E G GG x w u v)) z)
-              ((fn (v : Vec E) => ((g x) v) z)
-                (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u))
-              (gadd Group
-                (((g x) (curvatureAt K E G GG x u v w)) z)
-                (((g x) (curvatureAt K E G GG x v w u)) z))
-              (((fst (metric_linear_left K E W g (fst lc) x i z)) (curvatureAt K E G GG x u v w))
+              (((fst (metric_linear_left (fst lc) i z)) (curvatureAt K E G GG x u v w))
                 (curvatureAt K E G GG x v w u)))))
-        (eq_trans (el Group)
-          ((fn (v : Vec E) => ((g x) v) z)
-            (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u +_E curvatureAt K E G GG x w u v))
-          (((g x) 0_E) z)
-          (gzero Group)
-          (eq_map (Vec E) Scalar (q. ((g x) q) z)
-            (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u +_E curvatureAt K E G GG x w u v)
-            0_E
-            (curvature_bianchi K E W o G GG h d (fst (snd lc)) x i u v w))
-          (linear_zero K E (fieldNormed K) (fn (q : Vec E) => ((g x) q) z)
-            (metric_linear_left K E W g (fst lc) x i z)))))
+        (eq_trans
+          (eq_map (q. ((g x) q) z)
+            (curvature_bianchi o h d (fst (snd lc)) i u v w))
+          (linear_zero
+            (metric_linear_left (fst lc) i z)))))
     u
     v
     w

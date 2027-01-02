@@ -30,7 +30,7 @@ abbrevFm IsReading (p : ChartAt K M E A c m) (q : ChartAt K N F B d (phi m)) (L 
   HasDerivativeAt K M E (c (fst p)) N F (d (fst q)) phi (pointIn K M E A c m p) L ;
 Schema reading_exists (h : SmoothInCharts K M E A c N F B d phi) (p : ChartAt K M E A c m)
     (q : ChartAt K N F B d (phi m)) : (Exists (L : Fun K E F) * IsReading K M E A c N F B d phi m p q L) :=
-  (derivative_at_exists K M E (c (fst p)) N F (d (fst q)) phi (pointIn K M E A c m p)
+  (derivative_at_exists
     ((((h (fst p)) (fst q)) (pointIn K M E A c m p)) (snd q))) ;
 
 End ;
@@ -43,10 +43,9 @@ Schema reading_unique (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Cha
     (oV : OpenCodomains K M E A c) (p : ChartAt K M E A c m) (q : ChartAt K N F B d (phi m)) (L L' : Fun K E F)
     (l : IsReading K M E A c N F B d phi m p q L) (l' : IsReading K M E A c N F B d phi m p q L') (v : Vec E)
     : L v =_F L' v :=
-  (derivative_at_unique irr K M E (c (fst p)) (oV (fst p)) N F (d (fst q)) phi (pointIn K M E A c m p) L L'
+  (derivative_at_unique irr (oV (fst p))
     l
-    l'
-    v) ;
+    l') ;
 # in other charts p' and q': D' o L o D, with the changes of charts D and D'
 Schema reading_in_other_charts (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M (normSpace K (normedPower K n)))
     (N : Large) (k : Nat) (B : type) (d(b : B) : Chart N (normSpace K (normedPower K k))) (phi(x : M) : N) (m : M)
@@ -57,22 +56,8 @@ Schema reading_in_other_charts (M : Large) (n : Nat) (A : type) (c(a : A) : Char
     (i : IsChange K M (normedPower K n) A c m p' p D) (q' : ChartAt K N (normedPower K k) B d (phi m))
     (D' : Fun K (normedPower K k) (normedPower K k)) (i' : IsChange K N (normedPower K k) B d (phi m) q q' D')
     : IsReading K M (normedPower K n) A c N (normedPower K k) B d phi m p' q' (mapAfter K (normedPower K n) (normedPower K k) (normedPower K k) D' (mapAfter K (normedPower K n) (normedPower K n) (normedPower K k) L D)) :=
-  (derivative_at_after irr K M (normedPower K n) (c (fst p')) N k (d (fst q)) N (normedPower K k)
-    (d (fst q'))
-    phi
-    (x. x)
-    (pointIn K M (normedPower K n) A c m p')
-    (snd q)
-    (mapAfter K (normedPower K n) (normedPower K n) (normedPower K k) L D)
-    D'
-    (derivative_at_after irr K M (normedPower K n) (c (fst p')) M n (c (fst p)) N (normedPower K k)
-      (d (fst q))
-      (x. x)
-      phi
-      (pointIn K M (normedPower K n) A c m p')
-      (snd p)
-      D
-      L
+  (derivative_at_after irr
+    (derivative_at_after irr
       i
       l)
     i') ;
@@ -99,9 +84,9 @@ Schema image_unique (cover : Covers M A (a. domainOf (c a))) (h : SmoothInCharts
   (exists_elim
     (a. u. (exists_elim
         (L. l. (calc w q
-            =_F L (v (pair (a. (domainOf (c a)) m) a u))  by sym (((i (pair (a. (domainOf (c a)) m) a u)) q) L) l
-            =_F w' q                                      by (((i' (pair (a. (domainOf (c a)) m) a u)) q) L) l))
-        (reading_exists K M E A c N F B d phi m h (pair (a. (domainOf (c a)) m) a u) q)))
+            =_F L (v (pair a u))  by sym (((i (pair a u)) q) L) l
+            =_F w' q                                      by (((i' (pair a u)) q) L) l))
+        (reading_exists K M E A c N F B d phi m h (pair a u) q)))
     (cover m)) ;
 
 End ;
@@ -123,22 +108,20 @@ Schema image_from_one_pair (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M 
   (fn (p' : ChartAt K M (normedPower K n) A c m) (q' : ChartAt K N (normedPower K k) B d (phi m)) (L' : Fun K (normedPower K n) (normedPower K k)) (l' : IsReading K M (normedPower K n) A c N (normedPower K k) B d phi m p' q' L') =>
     (exists_elim
       (D. i. (exists_elim
-          (D'. i'. (eq_trans (Vec (normedPower K k)) (L' (v p')) (D' (L (D (v p')))) (w q')
-              (reading_unique irr K M (normedPower K n) A c N (normedPower K k) B d phi m (fst hM) p' q' L'
-                (mapAfter K (normedPower K n) (normedPower K k) (normedPower K k) D'
-                  (mapAfter K (normedPower K n) (normedPower K n) (normedPower K k) L D))
+          (D'. i'. (eq_trans
+              (reading_unique irr (fst hM)
                 l'
-                (reading_in_other_charts irr K M n A c N k B d phi m p q L l p' D i q' D' i')
+                (reading_in_other_charts irr l i i')
                 (v p'))
-              (eq_trans (Vec (normedPower K k)) (D' (L (D (v p')))) (D' (w q)) (w q')
-                (eq_map (Vec (normedPower K k)) (Vec (normedPower K k)) (z. D' z) (L (D (v p'))) (w q)
-                  (eq_trans (Vec (normedPower K k)) (L (D (v p'))) (L (v p)) (w q)
-                    (eq_map (Vec (normedPower K n)) (Vec (normedPower K k)) (z. L z) (D (v p')) (v p)
+              (eq_trans
+                (eq_map (z. D' z)
+                  (eq_trans
+                    (eq_map (z. L z)
                       ((((hv p') p) D) i))
                     e))
                 ((((hw q) q') D') i'))))
-          (change_exists K N (normedPower K k) B d (phi m) hN q q')))
-      (change_exists K M (normedPower K n) A c m hM p' p))) ;
+          (change_exists hN q q')))
+      (change_exists hM p' p))) ;
 
 Schema image_exists (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M (normSpace K (normedPower K n)))
     (N : Large) (k : Nat) (B : type) (d(b : B) : Chart N (normSpace K (normedPower K k))) (phi(x : M) : N) (m : M)
@@ -152,29 +135,19 @@ Schema image_exists (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M (normSp
         (b. u'. (exists_elim
             (L. l. (exists_elim
                 (w. j. (exists_intro
-                    (w. (Both
-                        (IsTangent K N (normedPower K k) B d (phi m) w)
-                        (IsImage K M (normedPower K n) A c N (normedPower K k) B d phi m v w)))
                     w
                     (both
-                      (IsTangent K N (normedPower K k) B d (phi m) w)
-                      (IsImage K M (normedPower K n) A c N (normedPower K k) B d phi m v w)
                       (fst j)
-                      (image_from_one_pair irr K M n A c N k B d phi m hM hN v hv w (fst j)
-                        (pair (a. (domainOf (c a)) m) a u)
-                        (pair (b. (domainOf (d b)) (phi m)) b u')
-                        L
+                      (image_from_one_pair irr hM hN hv (fst j)
                         l
-                        (eq_sym (Vec (normedPower K k))
-                          (w (pair (b. (domainOf (d b)) (phi m)) b u'))
-                          (L (v (pair (a. (domainOf (c a)) m) a u)))
+                        (eq_sym
                           (snd j))))))
-                (tangent_through irr K N k B d (phi m) hN uc
-                  (pair (b. (domainOf (d b)) (phi m)) b u')
-                  (L (v (pair (a. (domainOf (c a)) m) a u))))))
+                (tangent_through irr hN uc
+                  (pair b u')
+                  (L (v (pair a u))))))
             (reading_exists K M (normedPower K n) A c N (normedPower K k) B d phi m h
-              (pair (a. (domainOf (c a)) m) a u)
-              (pair (b. (domainOf (d b)) (phi m)) b u'))))
+              (pair a u)
+              (pair b u'))))
         ((fst (snd hN)) (phi m))))
     ((fst (snd hM)) m)) ;
 
@@ -191,18 +164,18 @@ Schema image_sum (v v' : TangentFamily K M E A c m) (w w' : TangentFamily K N F 
   (fn (p : ChartAt K M E A c m) (q : ChartAt K N F B d (phi m)) (L : Fun K E F) (l : IsReading K M E A c N F B d phi m p q L) =>
     (calc L (v p +_E v' p)
       =_F L (v p) +_F L (v' p)
-          by (((fst (derivative_at_linear K M E (c (fst p)) N F (d (fst q)) phi (pointIn K M E A c m p) L l))
+          by (((fst (derivative_at_linear l))
              (v p))
             (v' p))
       =_F w q +_F w' q
-          by group_add_eq (vecs F) (L (v p)) (w q) (L (v' p)) (w' q) ((((i p) q) L) l) ((((i' p) q) L) l))) ;
+          by group_add_eq ((((i p) q) L) l) ((((i' p) q) L) l))) ;
 Schema image_multiple (t : Scalar) (v : TangentFamily K M E A c m) (w : TangentFamily K N F B d (phi m))
     (i : IsImage K M E A c N F B d phi m v w)
     : IsImage K M E A c N F B d phi m (familyMultiple K M E A c m t v) (familyMultiple K N F B d (phi m) t w) :=
   (fn (p : ChartAt K M E A c m) (q : ChartAt K N F B d (phi m)) (L : Fun K E F) (l : IsReading K M E A c N F B d phi m p q L) =>
     (calc L (t \Scaling_E v p)
       =_F t \Scaling_F L (v p)
-          by (((snd (derivative_at_linear K M E (c (fst p)) N F (d (fst q)) phi (pointIn K M E A c m p) L l)) t)
+          by (((snd (derivative_at_linear l)) t)
             (v p))
       =_F t \Scaling_F w q      by (((i p) q) L) l)) ;
 
@@ -233,32 +206,28 @@ Schema image_after (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart 
     (i : IsImage K M E A c N (normedPower K k) B d phi m v w)
     (i' : IsImage K N (normedPower K k) B d P G C e psi (phi m) w z)
     : IsImage K M E A c P G C e (x. setAfter M N P psi phi x) m v z :=
-  (fn (p : ChartAt K M E A c m) (r : ChartAt K P G C e (psi (phi m))) (L'' : Fun K E G) (l'' : IsReading K M E A c P G C e (x. setAfter M N P psi phi x) m p r L'') =>
+  (fn (p : ChartAt K M E A c m) (r : ChartAt K P G C e (psi (phi m))) (L'' : Fun K E G) (l'' : IsReading K M E A c P G C e (x. setAfter psi phi x) m p r L'') =>
     (exists_elim
       (b. u. (exists_elim
           (L. l. (exists_elim
               (L'. l'. (calc L'' (v p)
                   =_G L' (L (v p))
-                      by (reading_unique irr K M E A c P G C e (x. setAfter M N P psi phi x) m oV p r L''
+                      by (reading_unique irr K M E A c P G C e (x. setAfter psi phi x) m oV p r L''
                         (mapAfter K E (normedPower K k) G L' L)
                         l''
-                        (derivative_at_after irr K M E (c (fst p)) N k (d b) P G (e (fst r)) phi psi
-                          (pointIn K M E A c m p)
-                          u
-                          L
-                          L'
+                        (derivative_at_after irr
                           l
                           l')
                         (v p))
-                  =_G L' (w (pair (b. (domainOf (d b)) (phi m)) b u))
-                      by (((i p) (pair (b. (domainOf (d b)) (phi m)) b u)) L) l in Vec (normedPower K k)
+                  =_G L' (w (pair b u))
+                      by (((i p) (pair b u)) L) l in Vec (normedPower K k)
                   =_G z r
-                      by (((i' (pair (b. (domainOf (d b)) (phi m)) b u)) r) L') l'))
+                      by (((i' (pair b u)) r) L') l'))
               (reading_exists K N (normedPower K k) B d P G C e psi (phi m) h'
-                (pair (b. (domainOf (d b)) (phi m)) b u)
+                (pair b u)
                 r)))
-          (reading_exists K M E A c N (normedPower K k) B d phi m h p
-            (pair (b. (domainOf (d b)) (phi m)) b u))))
+          (reading_exists h p
+            (pair b u))))
       (cover (phi m)))) ;
 
 # psi(phi(x)) = x for all x: if w is the image of v under phi, and z that of w under psi, then z(r) = v(r) in each chart r. The two points psi(phi(m)) and m
@@ -274,16 +243,13 @@ Schema image_back (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart M
     (i' : IsImage K N (normedPower K k) B d M E A c psi (phi m) w z) (a : A) (u : (domainOf (c a)) m)
     (u' : (domainOf (c a)) (psi (phi m)))
     : z (pair (a. (domainOf (c a)) (psi (phi m))) a u') =_E v (pair (a. (domainOf (c a)) m) a u) :=
-  (eq_sym (Vec E) (v (pair (a. (domainOf (c a)) m) a u))
-    (z (pair (a. (domainOf (c a)) (psi (phi m))) a u'))
-    (((((image_after irr K M E A c (fst hM) N k B d cover M E A c phi m psi h h' v w z i i')
-         (pair (a. (domainOf (c a)) m) a u))
-        (pair (a. (domainOf (c a)) (psi (phi m))) a u'))
+  (eq_sym
+    (((((image_after irr (fst hM) cover h h' i i')
+         (pair a u))
+        (pair a u'))
        (identityMap K E))
-      (derivative_at_same K M E (c a) M E (c a) (x. x) (part M (domainOf (c a)) m u)
-        (x. setAfter M N M psi phi x)
-        (x. eq_sym M (psi (phi x)) x (back x))
-        (identityMap K E)
-        (derivative_at_identity K M E (c a) (part M (domainOf (c a)) m u))))) ;
+      (derivative_at_same
+        (x. eq_sym (back x))
+        derivative_at_identity))) ;
 
 End ;

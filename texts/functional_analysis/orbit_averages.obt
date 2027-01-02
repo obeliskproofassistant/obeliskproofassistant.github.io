@@ -17,6 +17,7 @@ use "full_integral.obt" ;
 use "isometric_flow.obt" ;
 use "line_factors.obt" ;
 use "line_primitive.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) ;
 open normed_signs K ;
@@ -58,7 +59,7 @@ abbrevFm HasShortWeights (Lt : (Pi (a : RealMap) -> prop)) := (Exists (C : Scala
   (Forall (d : Scalar) (d0 : 0 < d) -> (Exists (a : RealMap) * Both (Lt a) (IsShortWeight K E C d a)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (U : TimeFamily K E) (u : IsContractionGroup K E U) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (U : TimeFamily K E) (u : IsContractionGroup K E U) ;
 open normed_signs K ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
 let Good a := (Exists (N : Scalar) * IsLineGood K N a) ;
@@ -82,81 +83,81 @@ Schema orbit_point_near (x : Vec E) (r e : Scalar) (e0 : 0 < e) : (Exists (d : S
           (eq_sym (Vec E) ((U (r + (s - r))) x) ((U r) ((U (s - r)) x)) ((fst (snd (snd u))) r (s - r) x))
           (family_at K E U (r + (s - r)) s (calc r + (s - r) = s by algebra) x))
         (flow_near K E U u r e ((U (s - r)) x) x ((snd i) (s - r) l)))))
-    (group_near_start em K complete E U u x e e0)) ;
+    (group_near_start K complete E U u x e e0)) ;
 Schema curve_step_small (a : RealMap) (N : Scalar) (g : IsLineGood K N a) (x : Vec E) (r s e d1 d2 q : Scalar) (n : IsNear K E q ((U s) x) ((U r) x))
   (l : N * q <= half * e)
   (m : |s - r| < d2) (k : N * |x|_E * d2 <= half * e) : IsNear K E e (curve a x s) (curve a x r) :=
   (fle_trans K (|curve a x s -_E curve a x r|_E) (N * q + N * |s - r| * |x|_E) e
     (weighted_change_size K E (a s) (a r) ((U s) x) ((U r) x) N q (N * |s - r|) (|x|_E) ((fst (snd (snd g))) s) (fst g) n ((fst (snd g)) s r)
-      (fmul_nonneg K N (|s - r|) (fst g) (fabs_nonneg K (s - r))) (orbit_size em K complete E U u r x))
+      (fmul_nonneg K N (|s - r|) (fst g) (fabs_nonneg K (s - r))) (orbit_size K complete E U u r x))
     (fle_trans K (N * q + N * |s - r| * |x|_E) (half * e + half * e) e (fle_add_both K (N * q) (half * e) (N * |s - r| * |x|_E) (half * e) l
       (share_size K E N (|x|_E) d2 (s - r) m (fst g) (norm_nonneg K E x) (half * e) k)) (fle_of_eq K (half * e + half * e) e (fhalf_sum K e)))) ;
 Schema orbit_average_curve_continuous (a : RealMap) (N : Scalar) (g : IsLineGood K N a) (x : Vec E) (p q : Scalar) : CurveContinuous K E (curve a x) p q :=
   (fn (r : Scalar) (ar : p <= r) (rb : r <= q) (e : Scalar) (e0 : 0 < e) => exists_elim (c. i. exists_elim (d1. j. exists_elim (d2. k. exists_elim
     (d. m. exists_intro (d. Both (0 < d) (CurveNear K E (curve a x) p q r e d)) d (both (0 < d) (CurveNear K E (curve a x) p q r e d) (fst m)
-      (fn (s : Scalar) (as : p <= s) (sb : s <= q) (l : |s - r| < d) => curve_step_small em K complete E U u a N g x r s e d1 d2 c
+      (fn (s : Scalar) (as : p <= s) (sb : s <= q) (l : |s - r| < d) => curve_step_small K complete E U u a N g x r s e d1 d2 c
         ((snd j) s (flt_le_trans K (|s - r|) d d1 l (fst (snd m)))) (snd i) (flt_le_trans K (|s - r|) d d2 l (snd (snd m))) (snd k))))
     (smaller_above K d1 d2 0 (fst j) (fst k)))
     (short_enough K (N * |x|_E) (fmul_nonneg K N (|x|_E) (fst g) (norm_nonneg K E x)) (half * e) (fhalf_of_pos K e e0)))
-    (orbit_point_near em K complete E U u x r c (fst i))) (short_enough K N (fst g) (half * e) (fhalf_of_pos K e e0))) ;
+    (orbit_point_near K complete E U u x r c (fst i))) (short_enough K N (fst g) (half * e) (fhalf_of_pos K e e0))) ;
 let Cv a x v N := (Both (0 <= N) (Forall (t : Scalar) (l : N <= |t|) -> a t = 0)) ;
 Schema weight_far_out (a : RealMap) (x : Vec E) (N : Scalar) (z : (Forall (t : Scalar) (l : N <= |t|) -> a t = 0)) (t : Scalar) (l : N <= |t|) : a t \Scaling_E
   ((U t) x) =_E 0_E :=
   (zero_weight K E (a t) ((U t) x) (z t l)) ;
-Schema orbit_average_exists (B : IsBanach K E) (cc : CountableChoice (Path K E)) (uc : UniqueChoice Scalar (Vec E)) (a : RealMap) (g : Good a) (x : Vec E)
+Schema orbit_average_exists (B : IsBanach K E) (a : RealMap) (g : Good a) (x : Vec E)
   : (Exists (v : Vec E) * Av a x v) :=
-  (exists_elim (N. i. full_exists em K complete E B cc uc (curve a x) (fn (p q : Scalar) => orbit_average_curve_continuous em K complete E U u a N i x p q) N
+  (exists_elim (N. i. full_exists K complete E B (curve a x) (fn (p q : Scalar) => orbit_average_curve_continuous K complete E U u a N i x p q) N
     (fst i)
-    (fn (t : Scalar) (l : N <= |t|) => weight_far_out em K complete E U u a x N (snd (snd (snd i))) t l)) g) ;
-Schema orbit_average_unique (a : RealMap) (x v w : Vec E) (h : Av a x v) (k : Av a x w) : v =_E w := (full_unique em K complete E (curve a x) v w h k) ;
+    (fn (t : Scalar) (l : N <= |t|) => weight_far_out K complete E U u a x N (snd (snd (snd i))) t l)) g) ;
+Schema orbit_average_unique (a : RealMap) (x v w : Vec E) (h : Av a x v) (k : Av a x w) : v =_E w := (full_unique K complete E (curve a x) v w h k) ;
 Schema orbit_average_through (L : Fun K E E) (l : IsLinear K E E L) (C : Scalar) (C0 : 0 <= C) (b : BoundedBy K E E L C)
   (c : (Forall (t : Scalar) (x : Vec E) -> L ((U t) x) =_E (U t) (L x)))
   (a : RealMap) (x v : Vec E) (h : Av a x v) : Av a (L x) (L v) :=
-  (full_same em K complete E (fn (t : Scalar) => L (curve a x t)) (curve a (L x)) (L v)
+  (full_same K complete E (fn (t : Scalar) => L (curve a x t)) (curve a (L x)) (L v)
     (fn (t : Scalar) => eq_trans (Vec E) (L (a t \Scaling_E ((U t) x))) (a t \Scaling_E (L ((U t) x))) (a t \Scaling_E ((U t) (L x))) ((snd l) (a t) ((U t) x))
       (eq_map (Vec E) (Vec E) (z. a t \Scaling_E z) (L ((U t) x)) ((U t) (L x)) (c t x)))
-    (full_through em K complete E L l C C0 b (curve a x) v h)) ;
+    (full_through K complete E L l C C0 b (curve a x) v h)) ;
 Schema orbit_average_multiple (c : Scalar) (a : RealMap) (x v : Vec E) (h : Av a x v) : Av a (c \Scaling_E x) (c \Scaling_E v) :=
-  (orbit_average_through em K complete E U u (fn (x : Vec E) => c \Scaling_E x) (multiples_are_linear em K complete E c) (|c|) (fabs_nonneg K c)
-    (multiple_bounded em K E c)
+  (orbit_average_through K complete E U u (fn (x : Vec E) => c \Scaling_E x) (multiples_are_linear K complete E c) (|c|) (fabs_nonneg K c)
+    (multiple_bounded K E c)
     (fn (t : Scalar) (x : Vec E) => eq_sym (Vec E) ((U t) (c \Scaling_E x)) (c \Scaling_E ((U t) x)) ((snd ((fst u) t)) c x)) a x v h) ;
 Schema orbit_average_sum (a : RealMap) (x y v w : Vec E) (h : Av a x v) (k : Av a y w) : Av a (x +_E y) (v +_E w) :=
-  (full_same em K complete E (fn (t : Scalar) => curve a x t +_E curve a y t) (curve a (x +_E y)) (v +_E w)
+  (full_same K complete E (fn (t : Scalar) => curve a x t +_E curve a y t) (curve a (x +_E y)) (v +_E w)
     (fn (t : Scalar) => eq_trans (Vec E) (a t \Scaling_E ((U t) x) +_E a t \Scaling_E ((U t) y)) (a t \Scaling_E ((U t) x +_E (U t) y))
       (a t \Scaling_E ((U t) (x +_E y)))
       (eq_sym (Vec E) (a t \Scaling_E ((U t) x +_E (U t) y)) (a t \Scaling_E ((U t) x) +_E a t \Scaling_E ((U t) y)) (scaled_add K E (a t) ((U t) x) ((U t) y)))
       (eq_map (Vec E) (Vec E) (z. a t \Scaling_E z) ((U t) x +_E (U t) y) ((U t) (x +_E y))
         (eq_sym (Vec E) ((U t) (x +_E y)) ((U t) x +_E (U t) y) ((fst ((fst u) t)) x y))))
-    (full_sum em K complete E (curve a x) (curve a y) v w h k)) ;
+    (full_sum K complete E (curve a x) (curve a y) v w h k)) ;
 # the averages of one vector with two weights
 Schema weights_sum (a b : RealMap) (x v w : Vec E) (h : Av a x v) (k : Av b x w) : Av (fn (t : Scalar) => a t + b t) x (v +_E w) :=
-  (full_same em K complete E (fn (t : Scalar) => curve a x t +_E curve b x t) (fn (t : Scalar) => (a t + b t) \Scaling_E ((U t) x)) (v +_E w)
+  (full_same K complete E (fn (t : Scalar) => curve a x t +_E curve b x t) (fn (t : Scalar) => (a t + b t) \Scaling_E ((U t) x)) (v +_E w)
     (fn (t : Scalar) => eq_sym (Vec E) ((a t + b t) \Scaling_E ((U t) x)) (a t \Scaling_E ((U t) x) +_E b t \Scaling_E ((U t) x))
       (add_scaled K E (a t) (b t) ((U t) x)))
-    (full_sum em K complete E (curve a x) (curve b x) v w h k)) ;
+    (full_sum K complete E (curve a x) (curve b x) v w h k)) ;
 Schema weights_multiple (c : Scalar) (a : RealMap) (x v : Vec E) (h : Av a x v) : Av (fn (t : Scalar) => c * a t) x (c \Scaling_E v) :=
-  (full_same em K complete E (fn (t : Scalar) => c \Scaling_E (curve a x t)) (fn (t : Scalar) => (c * a t) \Scaling_E ((U t) x)) (c \Scaling_E v)
+  (full_same K complete E (fn (t : Scalar) => c \Scaling_E (curve a x t)) (fn (t : Scalar) => (c * a t) \Scaling_E ((U t) x)) (c \Scaling_E v)
     (fn (t : Scalar) => eq_sym (Vec E) ((c * a t) \Scaling_E ((U t) x)) (c \Scaling_E (a t \Scaling_E ((U t) x))) (mul_scaled K E c (a t) ((U t) x)))
-    (full_multiple em K complete E c (curve a x) v h)) ;
+    (full_multiple K complete E c (curve a x) v h)) ;
 Schema weights_same (a b : RealMap) (x v : Vec E) (e : (Forall (t : Scalar) -> a t = b t)) (h : Av a x v) : Av b x v :=
-  (full_same em K complete E (curve a x) (curve b x) v (fn (t : Scalar) => eq_map Scalar (Vec E) (r. r \Scaling_E ((U t) x)) (a t) (b t) (e t)) h) ;
+  (full_same K complete E (curve a x) (curve b x) v (fn (t : Scalar) => eq_map Scalar (Vec E) (r. r \Scaling_E ((U t) x)) (a t) (b t) (e t)) h) ;
 Schema orbit_average_moved (r : Scalar) (a : RealMap) (x v : Vec E) (h : Av a x v) : Av (fn (t : Scalar) => a (t - r)) x ((U r) v) :=
-  (full_same em K complete E (fn (t : Scalar) => (U r) (curve a x (t - r))) (fn (t : Scalar) => a (t - r) \Scaling_E ((U t) x)) ((U r) v)
+  (full_same K complete E (fn (t : Scalar) => (U r) (curve a x (t - r))) (fn (t : Scalar) => a (t - r) \Scaling_E ((U t) x)) ((U r) v)
     (fn (t : Scalar) => eq_trans (Vec E) ((U r) (a (t - r) \Scaling_E ((U (t - r)) x))) (a (t - r) \Scaling_E ((U r) ((U (t - r)) x)))
       (a (t - r) \Scaling_E ((U t) x))
       ((snd ((fst u) r)) (a (t - r)) ((U (t - r)) x)) (eq_map (Vec E) (Vec E) (z. a (t - r) \Scaling_E z) ((U r) ((U (t - r)) x)) ((U t) x)
         (eq_trans (Vec E) ((U r) ((U (t - r)) x)) ((U (r + (t - r))) x) ((U t) x)
           (eq_sym (Vec E) ((U (r + (t - r))) x) ((U r) ((U (t - r)) x)) ((fst (snd (snd u))) r (t - r) x))
           (family_at K E U (r + (t - r)) t (calc r + (t - r) = t by algebra) x))))
-    (full_shifted em K complete E (fn (t : Scalar) => (U r) (curve a x t)) ((U r) v) r
-      (full_through em K complete E (U r) ((fst u) r) 1 (fst (fzero_lt_one K)) ((fst (snd (snd (snd u)))) r) (curve a x) v h))) ;
+    (full_shifted K complete E (fn (t : Scalar) => (U r) (curve a x t)) ((U r) v) r
+      (full_through K complete E (U r) ((fst u) r) 1 (fst (fzero_lt_one K)) ((fst (snd (snd (snd u)))) r) (curve a x) v h))) ;
 Schema orbit_average_size (a : RealMap) (x v : Vec E) (N k : Scalar) (N0 : 0 <= N) (z : (Forall (t : Scalar) (l : N <= |t|) -> a t = 0))
   (b : (Forall (t : Scalar) -> |a t| <= k)) (h : Av a x v)
   : |v|_E <= (N + N) * (k * |x|_E) :=
-  (full_bound em K complete E (curve a x) v N (k * |x|_E) N0 (fn (t : Scalar) (l : N <= |t|) => weight_far_out em K complete E U u a x N z t l)
+  (full_bound K complete E (curve a x) v N (k * |x|_E) N0 (fn (t : Scalar) (l : N <= |t|) => weight_far_out K complete E U u a x N z t l)
     (fn (t : Scalar) => transport Scalar (z. z <= k * |x|_E) (|a t| * |(U t) x|_E) (|a t \Scaling_E ((U t) x)|_E)
       (eq_sym Scalar (|a t \Scaling_E ((U t) x)|_E) (|a t| * |(U t) x|_E) (norm_scaled K E (a t) ((U t) x)))
-      (fmul_le_both K (|a t|) k (|(U t) x|_E) (|x|_E) (fabs_nonneg K (a t)) (b t) (norm_nonneg K E ((U t) x)) (orbit_size em K complete E U u t x))) h) ;
+      (fmul_le_both K (|a t|) k (|(U t) x|_E) (|x|_E) (fabs_nonneg K (a t)) (b t) (norm_nonneg K E ((U t) x)) (orbit_size K complete E U u t x))) h) ;
 Schema slope_from_quadratic (T : TimeFamily K E) (x y : Vec E) (C : Scalar) (C0 : 0 <= C)
   (h : (Forall (h : Scalar) (h0 : 0 <= h) (l : h <= 1) -> IsNear K E (C * (h * h)) ((T h) x) (x -_E h \Scaling_E y))) : HasSlope0 K E T x y :=
   (fn (e : Scalar) (e0 : 0 < e) => exists_elim (c. i. exists_elim
@@ -179,9 +180,6 @@ Schema far_after_move (N M t h : Scalar) (M0 : 0 <= M) (l : N + M + 1 <= |t|) (k
     = |t - h + h| by algebra <= |t - h| + |h| by fabs_triangle K (t - h) h <= |t - h| + 1 by fle_add_both K (|t - h|) (|t - h|) (|h|) 1
       (fle_refl K (|t - h|)) k)
     (calc |t - h| + 1 - (N + 1) = |t - h| - N by algebra)) ;
-Schema far_first (N M p : Scalar) (M0 : 0 <= M) (l : N + M + 1 <= p) : N <= p :=
-  (fle_trans K N (N + M + 1) p (calc N = N + 0 + 0 by algebra <= N + M + 1 by fle_add_both K (N + 0) (N + M) 0 1 (fle_add_both K N N 0 M (fle_refl K N) M0)
-    (fst (fzero_lt_one K))) l) ;
 Schema moved_value_form (p v w : Vec E) (h : Scalar) : p +_E (-1) \Scaling_E v +_E h \Scaling_E w =_E p -_E (v -_E h \Scaling_E w) :=
   (calc p +_E (-1) \Scaling_E v +_E h \Scaling_E w =_E p +_E (-_E v) +_E h \Scaling_E w by scaled_minus_one K E v =_E p -_E (v -_E h \Scaling_E w) by algebra) ;
 Section (a a' : (Pi (t : rel (ring K)) -> rel (ring K))) (N M D : rel (ring K)) (g : IsLineGood K N a) (g' : IsLineGood K M a') (q : HasQuadraticSlope K a a' D)
@@ -192,34 +190,34 @@ Schema slope_length_order (h : Scalar) : (L + L) * (|D| * (h * h) * |x|_E) = (L 
   (calc (L + L) * (|D| * (h * h) * |x|_E) = (L + L) * (|D| * |x|_E) * (h * h) by algebra) ;
 Schema average_step_near (h : Scalar) (h0 : 0 <= h) (l : h <= 1) : IsNear K E ((L + L) * (|D| * |x|_E) * (h * h)) ((U h) v) (v -_E h \Scaling_E w) :=
   (transport Scalar (z. IsNear K E z ((U h) v) (v -_E h \Scaling_E w)) ((L + L) * (|D| * (h * h) * |x|_E)) ((L + L) * (|D| * |x|_E) * (h * h))
-    (slope_length_order em K complete E U u a a' N M D g g' q x v w i j h)
+    (slope_length_order K complete E U u a a' N M D g g' q x v w i j h)
     (transport (Vec E) (z. |z|_E <= (L + L) * (|D| * (h * h) * |x|_E)) ((U h) v +_E (-1) \Scaling_E v +_E h \Scaling_E w) ((U h) v -_E (v -_E h \Scaling_E w))
-      (moved_value_form em K complete E U u ((U h) v) v w h)
-      (orbit_average_size em K complete E U u (fn (t : Scalar) => a (t - h) + (-1) * a t + h * a' t) x ((U h) v +_E (-1) \Scaling_E v +_E h \Scaling_E w) L
+      (moved_value_form K complete E U u ((U h) v) v w h)
+      (orbit_average_size K complete E U u (fn (t : Scalar) => a (t - h) + (-1) * a t + h * a' t) x ((U h) v +_E (-1) \Scaling_E v +_E h \Scaling_E w) L
         (|D| * (h * h))
-        (slope_length_nonneg em K complete E U u a a' N M D g g' q x v w i j)
-        (fn (t : Scalar) (f : L <= |t|) => zero_moved_weight em K complete E U u (a (t - h)) (a t) (a' t) h
-          ((snd (snd (snd g))) (t - h) (far_after_move em K complete E U u N M t h (fst g') f
+        (slope_length_nonneg K complete E U u a a' N M D g g' q x v w i j)
+        (fn (t : Scalar) (f : L <= |t|) => zero_moved_weight K complete E U u (a (t - h)) (a t) (a' t) h
+          ((snd (snd (snd g))) (t - h) (far_after_move K complete E U u N M t h (fst g') f
             (transport Scalar (z. z <= 1) h (|h|) (eq_sym Scalar (|h|) h (fabs_of_nonneg K h h0)) l)))
-          ((snd (snd (snd g))) t (far_first em K complete E U u N M (|t|) (fst g') f))
-          ((snd (snd (snd g'))) t (far_first em K complete E U u M N (|t|) (fst g)
+          ((snd (snd (snd g))) t (ffirst_below_total K N M (|t|) (fst g') f))
+          ((snd (snd (snd g'))) t (ffirst_below_total K M N (|t|) (fst g)
             (transport Scalar (z. z + 1 <= |t|) (N + M) (M + N) (calc N + M = M + N by algebra) f))))
-        (fn (t : Scalar) => moved_weight_order em K complete E U u (a t) (a' t) D h t (a (t - h)) (q t (t - h)))
-        (weights_sum em K complete E U u (fn (t : Scalar) => a (t - h) + (-1) * a t) (fn (t : Scalar) => h * a' t) x ((U h) v +_E (-1) \Scaling_E v)
+        (fn (t : Scalar) => moved_weight_order K complete E U u (a t) (a' t) D h t (a (t - h)) (q t (t - h)))
+        (weights_sum K complete E U u (fn (t : Scalar) => a (t - h) + (-1) * a t) (fn (t : Scalar) => h * a' t) x ((U h) v +_E (-1) \Scaling_E v)
           (h \Scaling_E w)
-          (weights_sum em K complete E U u (fn (t : Scalar) => a (t - h)) (fn (t : Scalar) => (-1) * a t) x ((U h) v) ((-1) \Scaling_E v)
-            (orbit_average_moved em K complete E U u h a x v i)
-            (weights_multiple em K complete E U u (-1) a x v i))
-          (weights_multiple em K complete E U u h a' x w j))))) ;
+          (weights_sum K complete E U u (fn (t : Scalar) => a (t - h)) (fn (t : Scalar) => (-1) * a t) x ((U h) v) ((-1) \Scaling_E v)
+            (orbit_average_moved K complete E U u h a x v i)
+            (weights_multiple K complete E U u (-1) a x v i))
+          (weights_multiple K complete E U u h a' x w j))))) ;
 Schema average_slope_by : HasSlope0 K E U v w :=
-  (slope_from_quadratic em K complete E U u U v w ((L + L) * (|D| * |x|_E))
-    (fmul_nonneg K (L + L) (|D| * |x|_E) (fadd_nonneg K L L (slope_length_nonneg em K complete E U u a a' N M D g g' q x v w i j)
-      (slope_length_nonneg em K complete E U u a a' N M D g g' q x v w i j))
+  (slope_from_quadratic K complete E U u U v w ((L + L) * (|D| * |x|_E))
+    (fmul_nonneg K (L + L) (|D| * |x|_E) (fadd_nonneg K L L (slope_length_nonneg K complete E U u a a' N M D g g' q x v w i j)
+      (slope_length_nonneg K complete E U u a a' N M D g g' q x v w i j))
       (fmul_nonneg K (|D|) (|x|_E) (fabs_nonneg K D) (norm_nonneg K E x)))
-    (fn (h : Scalar) (h0 : 0 <= h) (l : h <= 1) => average_step_near em K complete E U u a a' N M D g g' q x v w i j h h0 l)) ;
+    (fn (h : Scalar) (h0 : 0 <= h) (l : h <= 1) => average_step_near K complete E U u a a' N M D g g' q x v w i j h h0 l)) ;
 End ;
 Schema orbit_average_slope (a a' : RealMap) (s : HasGoodSlope K a a') (x v w : Vec E) (i : Av a x v) (j : Av a' x w) : HasSlope0 K E U v w :=
-  (exists_elim (N. g. exists_elim (M. g'. exists_elim (D. q. average_slope_by em K complete E U u a a' N M D g g' q x v w i j) (snd s)) (snd (fst s)))
+  (exists_elim (N. g. exists_elim (M. g'. exists_elim (D. q. average_slope_by K complete E U u a a' N M D g g' q x v w i j) (snd s)) (snd (fst s)))
     (fst (fst s))) ;
 
 # ---- short weights ----
@@ -233,10 +231,10 @@ Schema weighted_gap (c : Scalar) (p x : Vec E) : c \Scaling_E p +_E (-_E (c \Sca
   (eq_sym (Vec E) (c \Scaling_E (p -_E x)) (c \Scaling_E p +_E (-_E (c \Scaling_E x))) (scaled_sub K E c p x)) ;
 Schema average_distance (a : RealMap) (x v : Vec E) (i : Av a x v) (j : IsFullIntegral K E (fn (t : Scalar) => a t \Scaling_E x) x)
   : IsFullIntegral K E (fn (t : Scalar) => a t \Scaling_E ((U t) x -_E x)) (v -_E x) :=
-  (full_same em K complete E (fn (t : Scalar) => curve a x t +_E (-_E (a t \Scaling_E x))) (fn (t : Scalar) => a t \Scaling_E ((U t) x -_E x)) (v -_E x)
-    (fn (t : Scalar) => weighted_gap em K complete E U u (a t) ((U t) x) x)
-    (full_sum em K complete E (curve a x) (fn (t : Scalar) => -_E (a t \Scaling_E x)) v (-_E x) i
-      (full_through em K complete E (fn (x : Vec E) => -_E x) (minus_linear em K E) 1 (fst (fzero_lt_one K)) (minus_bounded em K E)
+  (full_same K complete E (fn (t : Scalar) => curve a x t +_E (-_E (a t \Scaling_E x))) (fn (t : Scalar) => a t \Scaling_E ((U t) x -_E x)) (v -_E x)
+    (fn (t : Scalar) => weighted_gap K complete E U u (a t) ((U t) x) x)
+    (full_sum K complete E (curve a x) (fn (t : Scalar) => -_E (a t \Scaling_E x)) v (-_E x) i
+      (full_through K complete E (fn (x : Vec E) => -_E x) (minus_linear K E) 1 (fst (fzero_lt_one K)) (minus_bounded K E)
         (fn (t : Scalar) => a t \Scaling_E x) x j))) ;
 Schema peak_curve_small (C d q : Scalar) (d0 : 0 < d) (C0 : 0 <= C) (q0 : 0 <= q) (a : RealMap) (k : IsShortWeight K E C d a) (x : Vec E)
   (n : (Forall (t : Scalar) (l : |t| < d) -> IsNear K E q ((U t) x) x)) (t : Scalar)
@@ -248,21 +246,21 @@ Schema peak_curve_small (C d q : Scalar) (d0 : 0 < d) (C0 : 0 <= C) (q0 : 0 <= q
       (fmul_nonneg K (inv d * C) q m0 q0))
     (l. calc |a t \Scaling_E ((U t) x -_E x)|_E = |a t| * |(U t) x -_E x|_E by norm_scaled K E (a t) ((U t) x -_E x)
       <= inv d * C * q by fmul_le_both K (|a t|) (inv d * C) (|(U t) x -_E x|_E) q (fabs_nonneg K (a t))
-        (peak_bound em K complete E U u C d (|a t|) d0 ((snd (fst k)) t)) (norm_nonneg K E ((U t) x -_E x)) (n t l))
+        (peak_bound K complete E U u C d (|a t|) d0 ((snd (fst k)) t)) (norm_nonneg K E ((U t) x -_E x)) (n t l))
     (fle_or_lt K d (|t|))) (fmul_nonneg K (inv d) C (fst (finv_pos K d d0)) C0)) ;
 Schema orbit_average_near (C d q : Scalar) (d0 : 0 < d) (C0 : 0 <= C) (q0 : 0 <= q) (a : RealMap) (k : IsShortWeight K E C d a) (x v : Vec E)
   (n : (Forall (t : Scalar) (l : |t| < d) -> IsNear K E q ((U t) x) x)) (i : Av a x v)
   : IsNear K E ((C + C) * q) v x :=
-  (transport Scalar (z. IsNear K E z v x) ((d + d) * (inv d * C * q)) ((C + C) * q) (peak_length em K complete E U u C d q d0)
-    (full_bound em K complete E (fn (t : Scalar) => a t \Scaling_E ((U t) x -_E x)) (v -_E x) d (inv d * C * q) (fst d0)
+  (transport Scalar (z. IsNear K E z v x) ((d + d) * (inv d * C * q)) ((C + C) * q) (peak_length K complete E U u C d q d0)
+    (full_bound K complete E (fn (t : Scalar) => a t \Scaling_E ((U t) x -_E x)) (v -_E x) d (inv d * C * q) (fst d0)
       (fn (t : Scalar) (l : d <= |t|) => zero_weight K E (a t) ((U t) x -_E x) ((fst (fst k)) t l))
-      (fn (t : Scalar) => peak_curve_small em K complete E U u C d q d0 C0 q0 a k x n t) (average_distance em K complete E U u a x v i ((snd k) x)))) ;
+      (fn (t : Scalar) => peak_curve_small K complete E U u C d q d0 C0 q0 a k x n t) (average_distance K complete E U u a x v i ((snd k) x)))) ;
 Schema averages_come_near (Lt : (Pi (a : RealMap) -> prop)) (p : HasShortWeights K E Lt) (x : Vec E) (e : Scalar) (e0 : 0 < e)
   : (Exists (a : RealMap) * Both (Lt a) (Forall (v : Vec E) (i : Av a x v) -> IsNear K E e v x)) :=
   (exists_elim (C. c. exists_elim (q. m. exists_elim (d. n. exists_elim
     (a. k. exists_intro (a. Both (Lt a) (Forall (v : Vec E) (i : Av a x v) -> IsNear K E e v x)) a
       (both (Lt a) (Forall (v : Vec E) (i : Av a x v) -> IsNear K E e v x) (fst k)
         (fn (v : Vec E) (i : Av a x v) => near_less K E ((C + C) * q) e (snd m) v x
-          (orbit_average_near em K complete E U u C d q (fst n) (fst c) (fst (fst m)) a (snd k) x v (snd n) i))))
-      ((snd c) d (fst n))) (group_near_start em K complete E U u x q (fst m))) (short_enough K (C + C) (fadd_nonneg K C C (fst c) (fst c)) e e0)) p) ;
+          (orbit_average_near K complete E U u C d q (fst n) (fst c) (fst (fst m)) a (snd k) x v (snd n) i))))
+      ((snd c) d (fst n))) (group_near_start K complete E U u x q (fst m))) (short_enough K (C + C) (fadd_nonneg K C C (fst c) (fst c)) e e0)) p) ;
 End ;

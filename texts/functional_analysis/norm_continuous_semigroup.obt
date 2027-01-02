@@ -15,13 +15,14 @@
 #
 # [WHY] The notes invert the mean of T over a short interval. Here |T(r) y - y| <= |y| / 2 for r <= h gives |x - T(h) x - h y| <= h |y| / 2 for y = A x, so
 # h |y| <= |x| at once.
-# Premises: excluded middle, the supremum law, a Banach space, countable, dependent and unique choice.
+# Used: excluded middle, the supremum law, a Banach space, countable, dependent and unique choice.
 use "cauchy_problem.obt" ;
 use "dense_convergence.obt" ;
 use "closed_graph.obt" ;
 use "hilbert_space.obt" ;
+use "../common/countable_choice_axiom.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (T : TimeFamily K E) (l : FamilyLinear K E T)
+Section (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (T : TimeFamily K E) (l : FamilyLinear K E T)
   (s : IsSemigroup K E T) (c : StronglyContinuous K E T)
     (M w : rel (ring K)) (M0 : flt K (rzero (ring K)) M) (d : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsDecay K w d)
       (b : (Forall (t : rel (ring K)) (t0 : fle K (rzero (ring K)) t) -> BoundedBy K E E (T t) (rmul (ring K) M (finv K (d t))))) ;
@@ -48,7 +49,7 @@ Schema below_by_halves (p q : Scalar) (h : p <= half * p + half * q) : p <= q :=
   qed ;
 Schema loss_halved (h Y X m : Scalar) (h0 : 0 < h) (e : m = h * Y) (q : m <= h * (half * Y) + half * X) : Y <= inv h * X :=
   proof
-    have u : h * Y <= X by below_by_halves em complete l s c M0 i b (fle_eq e (calc h * (half * Y) + half * X = half * (h * Y) + half * X by algebra) q)
+    have u : h * Y <= X by below_by_halves complete l s c M0 i b (fle_eq e (calc h * (half * Y) + half * X = half * (h * Y) + half * X by algebra) q)
     show Y <= inv h * X by fle_eq (calc inv h * (h * Y) = inv h * h * Y by algebra = 1 * Y by finv_left (fpos_ne_zero h0) = Y by algebra)
       refl (fmul_le (fst (finv_pos h0)) u)
   qed ;
@@ -56,49 +57,49 @@ Schema bound_from_time (h : Scalar) (h0 : 0 < h) (n : (Forall (r : Scalar) (r0 :
   (x y : Vec E) (g : HasSlope0 K E T x y) :
   |y|_E <= inv h * |x|_E :=
   proof
-    have k : IsNear K E (h * (half * |y|_E)) (x -_E (T h) x) (h \Scaling_E y) by short_time_loss em complete l s c M0 i b g (fst h0)
+    have k : IsNear K E (h * (half * |y|_E)) (x -_E (T h) x) (h \Scaling_E y) by short_time_loss complete l s c M0 i b g (fst h0)
       (fn (r : Scalar) (r0 : 0 <= r) (o : r <= h) => n r r0 o y)
     have m : |x -_E (T h) x|_E <= half * |x|_E by near_flip (n h (fst h0) fle_refl x)
     have q : |h \Scaling_E y|_E <= h * (half * |y|_E) + half * |x|_E by fle_trans (near_norm (near_flip k))
       (fle_add_both fle_refl m)
-    show |y|_E <= inv h * |x|_E by loss_halved em complete l s c M0 i b h0 (eq_trans norm_scaled (eq_map (r. r * |y|_E) (fabs_of_nonneg (fst h0)))) q
+    show |y|_E <= inv h * |x|_E by loss_halved complete l s c M0 i b h0 (eq_trans norm_scaled (eq_map (r. r * |y|_E) (fabs_of_nonneg (fst h0)))) q
   qed ;
-Schema norm_continuous_bounded (n : IsNormContinuousAt0 em K complete E T l s c M w M0 d i b) :
-  (Exists (C : Scalar) * Both (0 <= C) (GeneratorBelow em K complete E T l s c M w M0 d i b C)) :=
+Schema norm_continuous_bounded (n : IsNormContinuousAt0 K complete E T l s c M w M0 d i b) :
+  (Exists (C : Scalar) * Both (0 <= C) (GeneratorBelow K complete E T l s c M w M0 d i b C)) :=
   (exists_elim (h. k. exists_intro (inv h) (both (fst (finv_pos (fst k)))
-    (fn (x y : Vec E) (g : HasSlope0 K E T x y) => bound_from_time em complete l s c M0 i b (fst k)
+    (fn (x y : Vec E) (g : HasSlope0 K E T x y) => bound_from_time complete l s c M0 i b (fst k)
     (fn (r : Scalar) (r0 : 0 <= r) (o : r <= h) (x : Vec E) => (snd k) r r0 o x) g))) (n half fhalf_pos)) ;
 
 # ---- A is bounded and everywhere defined: T is norm-continuous ----
-Schema short_time_change (C : Scalar) (C0 : 0 <= C) (k : GeneratorBelow em K complete E T l s c M w M0 d i b C) (x y : Vec E) (g : HasSlope0 K E T x y)
+Schema short_time_change (C : Scalar) (C0 : 0 <= C) (k : GeneratorBelow K complete E T l s c M w M0 d i b C) (x y : Vec E) (g : HasSlope0 K E T x y)
   (h : Scalar) (h0 : 0 <= h) (h1 : h <= 1) :
   IsNear K E (h * (M * inv (d 1) * C) * |x|_E) ((T h) x) x :=
   proof
     let Q := (M * inv (d 1))
-    have Q0 : 0 <= Q by fst (time_bound_pos em complete l s c M0 i b (fst (fzero_lt_one K)))
-    have q : |x -_E (T h) x -_E (x -_E (T 0) x)|_E <= (h - 0) * (Q * (C * |x|_E)) by flat_bound em K E complete (fn (t : Scalar) => (T t) y)
+    have Q0 : 0 <= Q by fst (time_bound_pos complete l s c M0 i b (fst (fzero_lt_one K)))
+    have q : |x -_E (T h) x -_E (x -_E (T 0) x)|_E <= (h - 0) * (Q * (C * |x|_E)) by flat_bound K E complete (fn (t : Scalar) => (T t) y)
       (fn (t : Scalar) => x -_E (T t) x) (Q * (C * |x|_E)) 0 h h0
-      (value_primitive em complete l s c M0 i b g h0) (fn (r : Scalar) (r0 : 0 <= r) (o : r <= h) => fle_trans
-        ((one_bound em complete l s c M0 i b r0 (fle_trans o h1)) y) (fmul_le Q0 (k x y g)))
+      (value_primitive complete l s c M0 i b g h0) (fn (r : Scalar) (r0 : 0 <= r) (o : r <= h) => fle_trans
+        ((one_bound complete l s c M0 i b r0 (fle_trans o h1)) y) (fmul_le Q0 (k x y g)))
     show IsNear K E (h * (Q * C) * |x|_E) ((T h) x) x by near_flip (norm_same_below
       (calc x -_E (T h) x -_E (x -_E (T 0) x) =_E x -_E (T h) x -_E (x -_E x) by (fst s) x at (T 0) x =_E x -_E (T h) x by algebra) q
       (fle_of_eq (calc (h - 0) * (Q * (C * |x|_E)) = h * (Q * C) * |x|_E by algebra)))
   qed ;
-Schema everywhere_norm_continuous (a : GeneratorEverywhere em K complete E T l s c M w M0 d i b) (C : Scalar) (C0 : 0 <= C)
-  (k : GeneratorBelow em K complete E T l s c M w M0 d i b C) : IsNormContinuousAt0 em K complete E T l s c M w M0 d i b :=
+Schema everywhere_norm_continuous (a : GeneratorEverywhere K complete E T l s c M w M0 d i b) (C : Scalar) (C0 : 0 <= C)
+  (k : GeneratorBelow K complete E T l s c M w M0 d i b C) : IsNormContinuousAt0 K complete E T l s c M w M0 d i b :=
   (fn (e : Scalar) (e0 : 0 < e) => exists_elim (t. q. exists_elim (p. o. exists_intro p
     (both (fst o) (fn (h : Scalar) (h0 : 0 <= h) (l' : h <= p) (x : Vec E) =>
       exists_elim (y. g. near_less (fmul_le_right norm_nonneg
-          (fle_trans (fmul_le_right (fmul_nonneg (fst (time_bound_pos em complete l s c M0 i b (fst (fzero_lt_one K)))) C0) (fle_trans l' (fst (snd o))))
+          (fle_trans (fmul_le_right (fmul_nonneg (fst (time_bound_pos complete l s c M0 i b (fst (fzero_lt_one K)))) C0) (fle_trans l' (fst (snd o))))
             (transport (r. r <= e) (calc M * inv (d 1) * C * t = t * (M * inv (d 1) * C) by algebra) (snd q))))
         (short_time_change C0 k g h0 (fle_trans l' (snd (snd o))))) (a x))))
-    (smaller_above (fst q) (fzero_lt_one K))) (short_enough (fmul_nonneg (fst (time_bound_pos em complete l s c M0 i b (fst (fzero_lt_one K)))) C0) e0)) ;
-Schema norm_continuous_all_times (n : IsNormContinuousAt0 em K complete E T l s c M w M0 d i b) (e : Scalar) (e0 : 0 < e) :
+    (smaller_above (fst q) (fzero_lt_one K))) (short_enough (fmul_nonneg (fst (time_bound_pos complete l s c M0 i b (fst (fzero_lt_one K)))) C0) e0)) ;
+Schema norm_continuous_all_times (n : IsNormContinuousAt0 K complete E T l s c M w M0 d i b) (e : Scalar) (e0 : 0 < e) :
   (Exists (a : Scalar) * Both (0 < a) (Forall (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (o : q - p <= a) (x : Vec E) ->
     IsNear K E (M * inv (d p) * (e * |x|_E)) ((T q) x) ((T p) x))) :=
   (exists_elim (a. k. exists_intro a (both (fst k) (fn (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (o : q - p <= a) (x : Vec E) =>
-    near_replaced (value_at_later_time em complete l s c M0 i b p0 pq) refl
-      (near_through (l p) (fst (time_bound_pos em complete l s c M0 i b p0)) (b p p0) ((snd k) (q - p) (fsub_nonneg pq) o x))))) (n e e0)) ;
+    near_replaced (value_at_later_time complete l s c M0 i b p0 pq) refl
+      (near_through (l p) (fst (time_bound_pos complete l s c M0 i b p0)) (b p p0) ((snd k) (q - p) (fsub_nonneg pq) o x))))) (n e e0)) ;
 
 # ---- bounded: everywhere defined, and back ----
 Schema slope0_difference (x x' y y' : Vec E) (g : A x y) (g' : A x' y') : A (x -_E x') (y -_E y') :=
@@ -106,38 +107,37 @@ Schema slope0_difference (x x' y y' : Vec E) (g : A x y) (g' : A x' y') : A (x -
     (slope0_sum l g (slope0_scaled l g')))) ;
 Schema near_reciprocals (u : NormSequence K E) (x : Vec E) (h : (Forall (n : Nat) -> IsNear K E (freciprocal K n) (u n) x)) : HasLimit K E u x :=
   (fn (e : Scalar) (e0 : 0 < e) => exists_elim (N. f. exists_intro N (fn (k : Nat) => near_less (f k) (h (nadd N k))))
-    (freciprocals_vanish em K complete e e0)) ;
-Section (w0 : 0 <= w) (B : IsBanach K E) (cc : CountableChoice (Path K E)) (uc : UniqueChoice (Sigma (t : Scalar) * Vec E) (Vec E))
-  (uf : UniqueChoice (Vec E) Scalar) ;
+    (freciprocals_vanish K complete e e0)) ;
+Section (w0 : 0 <= w) (B : IsBanach K E) ;
 Schema own_general_semigroup : IsGeneralSemigroup K E (x. y. A x y) M d T :=
   (general_parts l s b c (fn (x y : Vec E) (g : A x y) => g) (fn (x y : Vec E) (g : A x y) => g)) ;
-Schema own_closed : KeepsLimits K E E (x. y. A x y) := (general_closed em complete B cc uc uf M0 w0 i
-  (own_general_semigroup em complete l s c M0 i b w0 B cc uc uf)) ;
-Schema own_dense : MeetsEachBall K E (domainOf K E (x. y. A x y)) := (general_domain_dense em complete B cc uc uf M0 w0 i
-  (own_general_semigroup em complete l s c M0 i b w0 B cc uc uf)) ;
-Schema generator_values_cauchy (C : Scalar) (C0 : 0 <= C) (k : GeneratorBelow em K complete E T l s c M w M0 d i b C) (u v : NormSequence K E)
+Schema own_closed : KeepsLimits K E E (x. y. A x y) := (general_closed complete B M0 w0 i
+  (own_general_semigroup complete l s c M0 i b w0 B)) ;
+Schema own_dense : MeetsEachBall K E (domainOf K E (x. y. A x y)) := (general_domain_dense complete B M0 w0 i
+  (own_general_semigroup complete l s c M0 i b w0 B)) ;
+Schema generator_values_cauchy (C : Scalar) (C0 : 0 <= C) (k : GeneratorBelow K complete E T l s c M w M0 d i b C) (u v : NormSequence K E)
   (g : (Forall (n : Nat) -> A (u n) (v n))) (x : Vec E) (h : HasLimit K E u x) : IsNormCauchy K E v :=
   (fn (e : Scalar) (e0 : 0 < e) => exists_elim (t. q. exists_elim (N. f. exists_intro N (fn (n m : Nat) =>
-      fle_trans (k (u (nadd N n) -_E u (nadd N m)) (v (nadd N n) -_E v (nadd N m)) (slope0_difference em complete l s c M0 i b (g (nadd N n)) (g (nadd N m))))
+      fle_trans (k (u (nadd N n) -_E u (nadd N m)) (v (nadd N n) -_E v (nadd N m)) (slope0_difference complete l s c M0 i b (g (nadd N n)) (g (nadd N m))))
         (fle_trans (fmul_le C0 (f n m)) (snd q))))
     ((limit_gives_cauchy h) t (fst q))) (short_enough C0 e0)) ;
-Schema bounded_everywhere (cp : CountableChoice (PointPair K E E)) (C : Scalar) (C0 : 0 <= C) (k : GeneratorBelow em K complete E T l s c M w M0 d i b C)
-  : GeneratorEverywhere em K complete E T l s c M w M0 d i b :=
+Schema bounded_everywhere (C : Scalar) (C0 : 0 <= C) (k : GeneratorBelow K complete E T l s c M w M0 d i b C)
+  : GeneratorEverywhere K complete E T l s c M w M0 d i b :=
   (fn (x : Vec E) => exists_elim (p. h. exists_elim (y. q. exists_intro y
-    ((own_closed em complete l s c M0 i b w0 B cc uc uf) (fn (n : Nat) => fst (p n)) (fn (n : Nat) => snd (p n)) (fn (n : Nat) => fst (h n)) x y
-        (near_reciprocals em complete l s c M0 i b (fn (n : Nat) => snd (h n))) q))
-      (B (fn (n : Nat) => snd (p n)) (generator_values_cauchy w0 B cc uc uf C0 k (fn (n : Nat) => fst (h n))
-        (near_reciprocals em K complete E T l s c M w M0 d i b (fn (n : Nat) => fst (p n)) x (fn (n : Nat) => snd (h n))))))
+    ((own_closed complete l s c M0 i b w0 B) (fn (n : Nat) => fst (p n)) (fn (n : Nat) => snd (p n)) (fn (n : Nat) => fst (h n)) x y
+        (near_reciprocals complete l s c M0 i b (fn (n : Nat) => snd (h n))) q))
+      (B (fn (n : Nat) => snd (p n)) (generator_values_cauchy w0 B C0 k (fn (n : Nat) => fst (h n))
+        (near_reciprocals K complete E T l s c M w M0 d i b (fn (n : Nat) => fst (p n)) x (fn (n : Nat) => snd (h n))))))
     (cp (fn (n : Nat) (p : PointPair K E E) => Both (HasSlope0 K E T (fst p) (snd p)) (IsNear K E (freciprocal K n) (fst p) x))
       (fn (n : Nat) => exists_elim (z. q. exists_elim (y. g. exists_intro (pair z y) (both g (snd q))) (fst q))
-        ((own_dense em complete l s c M0 i b w0 B cc uc uf) x (freciprocal K n) (freciprocal_pos K n))))) ;
-Schema everywhere_bounded (dc : DependentChoice (NumberedOf (PointPair K E E))) (a : GeneratorEverywhere em K complete E T l s c M w M0 d i b) :
-  (Exists (C : Scalar) * Both (0 <= C) (GeneratorBelow em K complete E T l s c M w M0 d i b C)) :=
+        ((own_dense complete l s c M0 i b w0 B) x (freciprocal K n) (freciprocal_pos K n))))) where cp := (countable_choice (PointPair K E E)) ;
+Schema everywhere_bounded (a : GeneratorEverywhere K complete E T l s c M w M0 d i b) :
+  (Exists (C : Scalar) * Both (0 <= C) (GeneratorBelow K complete E T l s c M w M0 d i b C)) :=
   (exists_elim (C. h. exists_intro C (both (fst h) (fn (x y : Vec E) (g : A x y) => exists_elim
     (y'. q. transport (z. |z|_E <= C * |x|_E) (one_slope (fst q) g) (snd q)) ((snd h) x))))
-    (small_preimages em K complete E B E B dc (y. x. A x y) (both (fn (y y' x x' : Vec E) (g : A x y) (g' : A x' y') => slope0_sum l g g')
+    (small_preimages K complete E B E B (y. x. A x y) (both (fn (y y' x x' : Vec E) (g : A x y) (g' : A x' y') => slope0_sum l g g')
       (fn (r : Scalar) (y x : Vec E) (g : A x y) => slope0_scaled l g)) a
       (fn (v u : NormSequence K E) (g : (Forall (n : Nat) -> A (u n) (v n))) (y x : Vec E) (h : HasLimit K E v y) (k : HasLimit K E u x) =>
-        (own_closed em complete l s c M0 i b w0 B cc uc uf) u v g x y k h))) ;
+        (own_closed complete l s c M0 i b w0 B) u v g x y k h))) ;
 End ;
 End ;

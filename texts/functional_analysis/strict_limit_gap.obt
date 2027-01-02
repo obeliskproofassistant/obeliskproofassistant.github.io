@@ -12,6 +12,7 @@
 # [WHY] For x in A n the conditions with k >= n hold with y = x, so only finitely many are left on A n. This is why infinitely many conditions still give a neighbourhood of 0. The usual proof takes the convex hull of a union of
 # neighbourhoods in the A k instead, and has to split finite sums.
 use "strict_limit_topology.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (A : (Pi (n : Nat) -> Sets (el V)))
   (Q : (Pi (k : Nat) -> SizeOn K V m)) (r : (Pi (k : Nat) -> rel (ring K))) ;
@@ -123,8 +124,6 @@ End ;
 
 # ---- the set is absorbing ----
 Schema zero_near_parts : U 0_V := (fn (k : Nat) => part_is_near vl ch hQ r0 (fst (chain_subspace vl ch k))) ;
-Schema inverse_time_small (t s e : Scalar) (t0 : 0 < t) (h : s < t * e) : inv t * s < e :=
-  (flt_eq refl (calc inv t * (t * e) = inv t * t * e by algebra = 1 * e by finv_left (fpos_ne_zero t0) = e by algebra) (fmul_lt_left (finv_pos t0) h)) ;
 Schema time_for_size (s e : Scalar) (e0 : 0 < e) : s < (inv e * s + 1) * e :=
   (flt_eq refl (calc s + e = 1 * s + e by algebra = inv e * e * s + e by eq_sym (finv_left (fpos_ne_zero e0)) at 1 = (inv e * s + 1) * e by algebra)
     (fabove s e0)) ;
@@ -144,16 +143,16 @@ Schema near_parts_absorbing : IsAbsorbing K V m U :=
         (eq_trans ((snd hs) (inv t) x a) (eq_map (z. z * s x) (fabs_of_nonneg (fst (finv_pos t0)))))
       show (Exists (t : Scalar) * IsScaledInto K V m U x t) by exists_intro t
         (both t0 (b (m (inv t) x) (subspace_multiple vl (chain_subspace vl ch n) (inv t) a)
-        (transport (z. z < e) (eq_sym v) (inverse_time_small vl ch hQ r0 t0 (time_for_size vl ch hQ r0 e0)))))
+        (transport (z. z < e) (eq_sym v) (finv_mul_lt t0 (time_for_size vl ch hQ r0 e0)))))
     qed) ;
 
 # See the head of the file.
 Schema near_parts_base_set : IsLimitBaseSet K V m I P A U :=
   (both (both (near_parts_convex vl ch hQ r0) (both (near_parts_balanced vl ch hQ r0) (near_parts_absorbing vl ch hQ r0)))
     (fn (n : Nat) (c : el V) (a : (A n) c) (u : U c) => near_parts_ball vl ch hQ r0 a u)) ;
-Schema seminorm_near_parts (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar) :
+Schema seminorm_near_parts (complete : SupremumLaw K) :
   (Exists (g : SizeOn K V m) * Both (IsLimitSize K V m I P A g) (Forall (x : el V) (l : g x < 1) -> U x)) :=
   (exists_elim (g. mk. exists_intro g (both (gauge_is_limit_size vl ch (near_parts_base_set vl ch hQ r0) mk)
     (fn (x : el V) (l : g x < 1) => ball_in_base_set vl ch (near_parts_base_set vl ch hQ r0) mk (transport (z. z < 1) (eq_sym (without_zero vl ch g x)) l))))
-    (minkowski_exists (near_parts_absorbing vl ch hQ r0) em complete uc)) ;
+    (minkowski_exists (near_parts_absorbing vl ch hQ r0) complete)) ;
 End ;

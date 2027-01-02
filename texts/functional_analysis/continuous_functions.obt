@@ -8,18 +8,17 @@
 # - continuous_function_of_symmetric: the same, from the operator A and its spectral family (spectral_theorem of spectral_sums.obt).
 use "continuous_curve.obt";
 use "function_exists.obt";
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
 let x - y := (rsub Ring x y) ;
-Schema strict_half (d : Scalar) (d0 : 0 < d) : half * d < d :=
-  (flt_eq K (0 + half * d) (half * d) (half * d + half * d) d (calc 0 + half * d = half * d by algebra) (fhalf_sum K d) (flt_add K 0 (half * d) (half * d) (fhalf_of_pos K d d0))) ;
 Schema closer_than (a b d : Scalar) (d0 : 0 < d) (k : a - b <= half * d) (l : b - a <= half * d) : |a - b| < d :=
-  (fle_lt_trans K (|a - b|) (half * d) d (fabs_le K (a - b) (half * d) k (fle_eq K (b - a) (- (a - b)) (half * d) (half * d) (calc b - a = - (a - b) by algebra) (refl (half * d)) l)) (strict_half K d d0)) ;
+  (fle_lt_trans K (|a - b|) (half * d) d (fabs_le K (a - b) (half * d) k (fle_eq K (b - a) (- (a - b)) (half * d) (half * d) (calc b - a = - (a - b) by algebra) (refl (half * d)) l)) (fhalf_lt_self K d d0)) ;
 Schema not_between_itself (a b : Scalar) (h : a <= b) (k : b < a) : False := ((snd (fle_lt_trans K a b a h k)) (refl a)) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (c : (el (Rx E))) (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (c : (el (Rx E))) (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 
@@ -28,7 +27,7 @@ let Op := (Operator E) ;
 # Counterexample: c = 1 and f(r) = 0 for r < 0, f(r) = 1 for r >= 0.
 abbrevFm IsContinuousWithin := CurveContinuous Reals (fieldNormed Reals) f (gneg R (c +_R 1_R)) (c +_R 1_R) ;
 
-Schema continuous_is_even (h : IsContinuousWithin em E sup c f) : IsEvenlyContinuous E f c :=
+Schema continuous_is_even (h : IsContinuousWithin E sup c f) : IsEvenlyContinuous E f c :=
   (fn (e : Real) (e0 : pos E e) =>
     proof
       let l := (gneg R (c +_R 1_R))
@@ -36,7 +35,7 @@ Schema continuous_is_even (h : IsContinuousWithin em E sup c f) : IsEvenlyContin
       let G := (Exists (d : Real) * Both (pos E d) (Forall (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R d) (l : b -_R a <=_R d) -> fabs Reals (f a -_R f b) <=_R e))
       show G by or_elim (l <=_R u) (u <_Reals l) G
         (m. proof
-          obtain d where hd by evenly_continuous em Reals (fieldNormed Reals) sup f l u m h e e0
+          obtain d where hd by evenly_continuous Reals (fieldNormed Reals) sup f l u m h e e0
           let g := (fhalf Reals *_R d)
           show G by exists_intro (d. Both (pos E d) (Forall (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R d) (l : b -_R a <=_R d) -> fabs Reals (f a -_R f b) <=_R e)) g
             (both (pos E g) (Forall (a b : Real) (i : IsWithinOne Reals c a) (j : IsWithinOne Reals c b) (k : a -_R b <=_R g) (l : b -_R a <=_R g) -> fabs Reals (f a -_R f b) <=_R e) (fhalf_of_pos Reals d (fst hd))
@@ -50,19 +49,19 @@ Schema continuous_is_even (h : IsContinuousWithin em E sup c f) : IsEvenlyContin
     qed) ;
 
 # Theorem 1.2 for real functions. P is the spectral family of A.
-Schema continuous_function_of_operator (h : IsContinuousWithin em E sup c f) (P : (Pi (r : Real) -> Op)) (p : IsProjectionFamily E P) (w : LivesWithin E P c) (uc : UniqueChoice Vec Vec) (n : NestedComplete E)
+Schema continuous_function_of_operator (h : IsContinuousWithin E sup c f) (P : (Pi (r : Real) -> Op)) (p : IsProjectionFamily E P) (w : LivesWithin E P c) (n : NestedComplete E)
     : (Exists (T : Op) * Both (IsFunctionOf E P f c T) (Forall (S : Op) (k : IsFunctionOf E P f c S) (x : Vec) -> S x = T x)) :=
   proof
-    obtain (T : Op) where i by function_exists em E sup P p c w f (continuous_is_even em E sup c f h) uc n
+    obtain (T : Op) where i by function_exists E sup P p c w f (continuous_is_even E sup c f h) n
     show (Exists (T : Op) * Both (IsFunctionOf E P f c T) (Forall (S : Op) (k : IsFunctionOf E P f c S) (x : Vec) -> S x = T x)) by
       exists_intro (T. Both (IsFunctionOf E P f c T) (Forall (S : Op) (k : IsFunctionOf E P f c S) (x : Vec) -> S x = T x)) T
-        (both (IsFunctionOf E P f c T) (Forall (S : Op) (k : IsFunctionOf E P f c S) (x : Vec) -> S x = T x) i (fn (S : Op) (k : IsFunctionOf E P f c S) (x : Vec) => function_unique em E sup P p c w f S T k i x))
+        (both (IsFunctionOf E P f c T) (Forall (S : Op) (k : IsFunctionOf E P f c S) (x : Vec) -> S x = T x) i (fn (S : Op) (k : IsFunctionOf E P f c S) (x : Vec) => function_unique E sup P p c w f S T k i x))
   qed ;
 
 # The same for a symmetric operator A with |<x, A x>| <= c |x|^2.
-Schema continuous_function_of_symmetric (h : IsContinuousWithin em E sup c f) (A : Op) (P : (Pi (r : Real) -> Op)) (p : IsSpectralFamily E A P) (k : FormWithin E A c) (uc : UniqueChoice Vec Vec) (n : NestedComplete E)
+Schema continuous_function_of_symmetric (h : IsContinuousWithin E sup c f) (A : Op) (P : (Pi (r : Real) -> Op)) (p : IsSpectralFamily E A P) (k : FormWithin E A c) (n : NestedComplete E)
     : (Exists (T : Op) * Both (IsFunctionOf E P f c T) (Forall (S : Op) (k : IsFunctionOf E P f c S) (x : Vec) -> S x = T x)) :=
-  (continuous_function_of_operator em E sup c f h P (fst (fst p))
+  (continuous_function_of_operator E sup c f h P (fst (fst p))
     (both (Forall (r : Real) (l : r <_Reals gneg R c) (x : Vec) -> (P r) x = 0) (Forall (r : Real) (l : c <_Reals r) (x : Vec) -> (P r) x = x)
-      (fn (r : Real) (l : r <_Reals gneg R c) (x : Vec) => family_below_zero E A P p c k r l x) (fn (r : Real) (l : c <_Reals r) (x : Vec) => family_above_one E A P p c k r l x)) uc n) ;
+      (fn (r : Real) (l : r <_Reals gneg R c) (x : Vec) => family_below_zero E A P p c k r l x) (fn (r : Real) (l : c <_Reals r) (x : Vec) => family_above_one E A P p c k r l x)) n) ;
 End ;

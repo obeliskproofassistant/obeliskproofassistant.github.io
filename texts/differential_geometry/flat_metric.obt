@@ -20,7 +20,7 @@ Schema opposite_number (a b : Scalar) (e : a + b = 0) : a = 0 - b :=
     = a + b - b  by algebra
     = 0 - b      by e ;
 Schema opposite_twice (a b c d : Scalar) (p : a = 0 - b) (q : b = 0 - c) (r : c = 0 - a) : a = 0 :=
-  (opposite_of_itself K a
+  (opposite_of_itself
     (calc a
       = 0 - b              by p
       = 0 - (0 - c)        by q
@@ -30,7 +30,7 @@ Schema opposite_twice (a b c d : Scalar) (p : a = 0 - b) (q : b = 0 - c) (r : c 
 Schema symmetric_and_skew (X : type) (c : (Pi (u v w : X) -> Scalar))
     (s : (Forall (u v w : X) -> ((c u) v) w = ((c v) u) w))
     (a : (Forall (u v w : X) -> ((c u) v) w = 0 - ((c u) w) v)) (u v w : X) : ((c u) v) w = 0 :=
-  (opposite_twice K (((c u) v) w) (((c u) w) v) (((c w) v) u) 0 (((a u) v) w)
+  (opposite_twice 0 (((a u) v) w)
     (calc ((c u) w) v
       = ((c w) u) v      by ((s u) w) v
       = 0 - ((c w) v) u  by ((a w) u) v)
@@ -41,19 +41,16 @@ Schema symmetric_and_skew (X : type) (c : (Pi (u v w : X) -> Scalar))
 Schema constant_form_change (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (g : (Pi (x u w : Vec E) -> Scalar)) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G)
     (q : IsConstantForm K E W g) (x : Vec E) (i : W x) (v w u : Vec E) : (metricChangeOf K E g G x v w) u = 0 :=
-  (map_derivative_unique K E (fieldNormed K) (fn (y : Vec E) => ((g y) v) w) x
-    (metricChangeOf K E g G x v w)
-    (zeroMap K E (fieldNormed K))
+  (map_derivative_unique
     (((((snd (snd lc)) x) i) v) w)
     (derivative_same K E (fieldNormed K) W o (fn (y : Vec E) => ((g x) v) w) (fn (y : Vec E) => ((g y) v) w)
       (fn (y : Vec E) (l : W y) =>
-        (eq_sym (Vec (fieldNormed K)) ((fn (y : Vec E) => ((g y) v) w) y)
-          ((fn (y : Vec E) => ((g x) v) w) y)
+        (eq_sym
           ((((((q x) i) y) l) v) w)))
       x
       i
       (zeroMap K E (fieldNormed K))
-      (map_derivative_constant K E (fieldNormed K) (((g x) v) w) x))
+      map_derivative_constant)
     u) ;
 
 # The Christoffel symbols at x with the lowered index: u, v, w to g x (G x u v) w.
@@ -62,10 +59,10 @@ abbrevTerm symbolForm (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar)) (
     : (Pi (u v w : Vec E) -> Scalar) := (fn (u v w : Vec E) => ((g x) (((G x) u) v)) w) ;
 Schema symbol_form_value (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar)) (G : ConnectionMap K E)
     (x u v w : Vec E) : (((symbolForm K E g G x) u) v) w = ((g x) (((G x) u) v)) w :=
-  refl (((g x) (((G x) u) v)) w) ;
+  refl ;
 Schema metric_change_value (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar)) (G : ConnectionMap K E)
     (x v w u : Vec E) : (metricChangeOf K E g G x v w) u = ((g x) (((G x) u) v)) w + ((g x) v) (((G x) u) w) :=
-  refl (((g x) (((G x) u) v)) w + ((g x) v) (((G x) u) w)) ;
+  refl ;
 
 End ;
 
@@ -74,41 +71,38 @@ open normed_signs K ;
 
 Schema symbol_form_symmetric (w : Vec E) : (((symbolForm K E g G x) u) v) w = (((symbolForm K E g G x) v) u) w :=
   calc (((symbolForm K E g G x) u) v) w
-    = ((g x) (((G x) u) v)) w           by symbol_form_value K E g G x u v w
+    = ((g x) (((G x) u) v)) w           by symbol_form_value
     = ((g x) (((G x) v) u)) w
-        by eq_map (Vec E) Scalar (z. ((g x) z) w) (((G x) u) v) (((G x) v) u) (((((fst (snd lc)) x) i) u) v)
-    = (((symbolForm K E g G x) v) u) w  by sym symbol_form_value K E g G x v u w ;
+        by eq_map (z. ((g x) z) w) (((((fst (snd lc)) x) i) u) v)
+    = (((symbolForm K E g G x) v) u) w  by sym symbol_form_value ;
 Schema symbol_form_skew (w : Vec E) : (((symbolForm K E g G x) u) v) w = 0 - (((symbolForm K E g G x) u) w) v :=
   calc (((symbolForm K E g G x) u) v) w
-    = ((g x) (((G x) u) v)) w               by symbol_form_value K E g G x u v w
+    = ((g x) (((G x) u) v)) w               by symbol_form_value
     = 0 - ((g x) v) (((G x) u) w)
-        by (opposite_number K (((g x) (((G x) u) v)) w) (((g x) v) (((G x) u) w))
+        by (opposite_number
           (calc ((g x) (((G x) u) v)) w + ((g x) v) (((G x) u) w)
-            = (metricChangeOf K E g G x v w) u  by sym metric_change_value K E g G x v w u
-            = 0                                 by constant_form_change K E W o g G lc q x i v w u))
+            = (metricChangeOf K E g G x v w) u  by sym metric_change_value
+            = 0                                 by constant_form_change o lc q i))
     = 0 - (((symbolForm K E g G x) u) w) v
         by (calc ((g x) v) (((G x) u) w)
-          = ((g x) (((G x) u) w)) v           by metric_symmetric K E W g (fst lc) x i v (((G x) u) w)
-          = (((symbolForm K E g G x) u) w) v  by sym symbol_form_value K E g G x u w v) ;
+          = ((g x) (((G x) u) w)) v           by metric_symmetric (fst lc) i
+          = (((symbolForm K E g G x) u) w) v  by sym symbol_form_value) ;
 Schema constant_symbols_form (w : Vec E) : ((g x) (((G x) u) v)) w = 0 :=
   calc ((g x) (((G x) u) v)) w
-    = (((symbolForm K E g G x) u) v) w  by sym symbol_form_value K E g G x u v w
+    = (((symbolForm K E g G x) u) v) w  by sym symbol_form_value
     = 0
-        by (symmetric_and_skew K (Vec E) (symbolForm K E g G x)
-          (fn (u v w : Vec E) => symbol_form_symmetric K E W o g G lc q x i u v w)
-          (fn (u v w : Vec E) => symbol_form_skew K E W o g G lc q x i u v w)
-          u
-          v
-          w) ;
+        by (symmetric_and_skew
+          (fn (u v w : Vec E) => symbol_form_symmetric o lc q i)
+          (fn (u v w : Vec E) => symbol_form_skew o lc q i)) ;
 # the Christoffel symbols of a constant metric are 0
 Schema constant_symbols : ((G x) u) v =_E 0_E :=
-  ((((metric_decides K E W g (fst lc) x i) (((G x) u) v)) 0_E)
+  ((((metric_decides (fst lc) i) (((G x) u) v)) 0_E)
     (fn (w : Vec E) =>
       (calc ((g x) (((G x) u) v)) w
-        = 0              by constant_symbols_form K E W o g G lc q x i u v w
+        = 0              by constant_symbols_form o lc q i
         = ((g x) 0_E) w
-            by sym (linear_zero K E (fieldNormed K) (fn (y : Vec E) => ((g x) y) w)
-              (metric_linear_left K E W g (fst lc) x i w))))) ;
+            by sym (linear_zero
+              (metric_linear_left (fst lc) i w))))) ;
 
 End ;
 
@@ -119,24 +113,24 @@ Schema constant_symbols_change (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNor
     (g : (Pi (x u w : Vec E) -> Scalar)) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G)
     (q : IsConstantForm K E W g) (GG : (Pi (x t u v : Vec E) -> Vec E)) (d : IsSymbolDerivative K E W G GG)
     (x : Vec E) (i : W x) (t u v : Vec E) : (((GG x) t) u) v =_E 0_E :=
-  (map_derivative_unique K E E (symbolValue K E G u v) x ((symbolField K E GG u v) x) (zeroMap K E E)
+  (map_derivative_unique
     (fst (((((fst d) u) v) x) i))
     (derivative_same K E E W o (fn (y : Vec E) => 0_E) (symbolValue K E G u v)
       (fn (y : Vec E) (l : W y) =>
-        (eq_sym (Vec E) ((symbolValue K E G u v) y) ((fn (y : Vec E) => 0_E) y)
-          (constant_symbols K E W o g G lc q y l u v)))
+        (eq_sym
+          (constant_symbols o lc q l)))
       x
       i
       (zeroMap K E E)
-      (map_derivative_constant K E E 0_E x))
+      map_derivative_constant)
     t) ;
 Schema zero_curvature_parts (E : NormedSpace K) (a b c d : Vec E) (p : a =_E 0_E) (q : b =_E 0_E) (r : c =_E 0_E)
     (s : d =_E 0_E) : a +_E b -_E (c +_E d) =_E 0_E :=
   calc a +_E b -_E (c +_E d)
     =_E 0_E +_E 0_E -_E (0_E +_E 0_E)
-        by (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x -_E y) (a +_E b) (0_E +_E 0_E) (c +_E d) (0_E +_E 0_E)
-          (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x +_E y) a 0_E b 0_E p q)
-          (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x +_E y) c 0_E d 0_E r s))
+        by (eq_map2 (x. y. x -_E y)
+          (eq_map2 (x. y. x +_E y) p q)
+          (eq_map2 (x. y. x +_E y) r s))
     =_E 0_E  by algebra ;
 # Example 3.1.8: a constant metric, such as the Euclidean or the Minkowski metric, is flat
 Schema constant_metric_flat (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W)
@@ -144,18 +138,17 @@ Schema constant_metric_flat (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOp
     (q : IsConstantForm K E W g) (GG : (Pi (x t u v : Vec E) -> Vec E)) (d : IsSymbolDerivative K E W G GG)
     (x : Vec E) (i : W x) : FlatAt K E G GG x :=
   (fn (u v w : Vec E) =>
-    (zero_curvature_parts K E ((((GG x) u) v) w) (((G x) u) (((G x) v) w)) ((((GG x) v) u) w)
-      (((G x) v) (((G x) u) w))
-      (constant_symbols_change K E W o g G lc q GG d x i u v w)
-      (constant_symbols K E W o g G lc q x i u (((G x) v) w))
-      (constant_symbols_change K E W o g G lc q GG d x i v u w)
-      (constant_symbols K E W o g G lc q x i v (((G x) u) w)))) ;
+    (zero_curvature_parts
+      (constant_symbols_change o lc q d i)
+      (constant_symbols o lc q i)
+      (constant_symbols_change o lc q d i)
+      (constant_symbols o lc q i))) ;
 
 End ;
 
 # a local isometry carries flat metrics to flat metrics, and back
 Schema same_three (X : type) (Y : type) (C : (Pi (u : X) -> (Pi (v : X) -> (Pi (w : X) -> Y)))) (a : X) (b : X) (c : X) (a' : X) (b' : X) (c' : X) (p : (Id X a a')) (q : (Id X b b')) (r : (Id X c c')) : (Id Y (((C a) b) c) (((C a') b') c')) :=
-  (eq_trans Y (((C a) b) c) (((C a') b) c) (((C a') b') c') (eq_map X Y (z. (((C z) b) c)) a a' p) (eq_trans Y (((C a') b) c) (((C a') b') c) (((C a') b') c') (eq_map X Y (z. (((C a') z) c)) b b' q) (eq_map X Y (z. (((C a') b') z)) c c' r))) ;
+  (eq_trans (eq_map (z. (((C z) b) c)) p) (eq_trans (eq_map (z. (((C a') z) c)) q) (eq_map (z. (((C a') b') z)) r))) ;
 
 Section (em : ExcludedMiddle) (K : OrderedField) ;
 open normed_signs K ;
@@ -171,27 +164,18 @@ Schema flat_carried (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteL
   (fn (u v w : Vec E) =>
     (calc curvatureAt K E G' GG' (h x) u v w
       =_E (((tensorAt K E G' GG' (h x)) ((D x) ((J (h x)) u))) ((D x) ((J (h x)) v))) ((D x) ((J (h x)) w))
-          by sym (same_three (Vec E) (Vec E) (tensorAt K E G' GG' (h x)) ((D x) ((J (h x)) u))
-            ((D x) ((J (h x)) v))
-            ((D x) ((J (h x)) w))
-            u
-            v
-            w
-            ((fst (change_inverse K E W V h D DD j J r x i)) u)
-            ((fst (change_inverse K E W V h D DD j J r x i)) v)
-            ((fst (change_inverse K E W V h D DD j J r x i)) w))
+          by sym (same_three (tensorAt K E G' GG' (h x))
+            ((fst (change_inverse r i)) u)
+            ((fst (change_inverse r i)) v)
+            ((fst (change_inverse r i)) w))
       =_E (D x) (curvatureAt K E G GG x ((J (h x)) u) ((J (h x)) v) ((J (h x)) w))
-          by (isometry_curvature em K complete E hE W V h D DD j J r sj mj G GG h0 d g lc G' GG' h1 d' g' lc'
+          by (isometry_curvature em complete hE r sj mj h0 d lc h1 d' lc'
             keeps
-            x
-            i
-            ((J (h x)) u)
-            ((J (h x)) v)
-            ((J (h x)) w))
+            i)
       =_E (D x) 0_E
           by ((f ((J (h x)) u)) ((J (h x)) v)) ((J (h x)) w)
       =_E 0_E
-          by linear_zero K E E (D x) (fst (change_maps_linear K E W V h D DD j J r x i)))) ;
+          by linear_zero (fst (change_maps_linear r i)))) ;
 Schema flat_back (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E))
     (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (j : Fun K E E) (J : MapField K E E E)
     (r : IsChartPair K E W V h D DD j J) (sj : IsSmooth K E E V j) (mj : MapsInto K E E V W j)
@@ -203,21 +187,17 @@ Schema flat_back (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike
   (fn (u v w : Vec E) =>
     (calc curvatureAt K E G GG x u v w
       =_E (J (h x)) ((D x) (curvatureAt K E G GG x u v w))
-          by sym (snd (change_inverse K E W V h D DD j J r x i)) (curvatureAt K E G GG x u v w)
+          by sym (snd (change_inverse r i)) (curvatureAt K E G GG x u v w)
       =_E (J (h x)) 0_E
           by (calc (D x) (curvatureAt K E G GG x u v w)
             =_E curvatureAt K E G' GG' (h x) ((D x) u) ((D x) v) ((D x) w)
-                by sym (isometry_curvature em K complete E hE W V h D DD j J r sj mj G GG h0 d g lc G' GG' h1 d' g'
+                by sym (isometry_curvature em complete hE r sj mj h0 d lc h1 d'
                   lc'
                   keeps
-                  x
-                  i
-                  u
-                  v
-                  w)
+                  i)
             =_E 0_E                                                         by ((f ((D x) u)) ((D x) v)) ((D x) w))
       =_E 0_E
-          by linear_zero K E E (J (h x)) (snd (change_maps_linear K E W V h D DD j J r x i)))) ;
+          by linear_zero (snd (change_maps_linear r i)))) ;
 # a metric that some chart carries to a constant one is flat
 Schema flat_from_chart (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E))
     (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (j : Fun K E E) (J : MapField K E E E)
@@ -227,7 +207,7 @@ Schema flat_from_chart (complete : SupremumLaw K) (E : NormedSpace K) (hE : Fini
     (G' : ConnectionMap K E) (GG' : (Pi (x t u v : Vec E) -> Vec E)) (h1 : IsConnectionMap K E V G')
     (d' : IsSymbolDerivative K E V G' GG') (g' : (Pi (x u w : Vec E) -> Scalar)) (lc' : LeviCivitaIn K E V g' G')
     (keeps : KeepsMetric K E W h D g g') (q : IsConstantForm K E V g') (x : Vec E) (i : W x) : FlatAt K E G GG x :=
-  (flat_back em K complete E hE W V h D DD j J r sj mj G GG h0 d g lc G' GG' h1 d' g' lc' keeps x i
-    (constant_metric_flat K E V (snd (fst (fst r))) g' G' lc' q GG' d' (h x) (((snd (fst r)) x) i))) ;
+  (flat_back em complete hE r sj mj h0 d lc h1 d' lc' keeps i
+    (constant_metric_flat (snd (fst (fst r))) lc' q d' (((snd (fst r)) x) i))) ;
 
 End ;

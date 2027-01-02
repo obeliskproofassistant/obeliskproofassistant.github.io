@@ -55,34 +55,30 @@ Schema linear_comb (scale(c : F)(u : el V) : el V) (f(u : el V) : F) (h : Linear
   calc f (comb K V scale a b x y)
     = f (scale a x) + f (scale b y)  by ((fst h) (scale a x)) (scale b y)
     = a * f x + b * f y
-        by group_add_eq G (f (scale a x)) (a * f x) (f (scale b y)) (b * f y) (((snd h) a) x) (((snd h) b) y) ;
+        by group_add_eq (((snd h) a) x) (((snd h) b) y) ;
 
 # with B(u, v) also B(v, u) is linear in u, and skew
 Schema skew_swap (scale(c : F)(u : el V) : el V) (B(u : el V)(v : el V) : F) (h : SkewForm K V scale B)
     : SkewForm K V scale (u. v. B v u) :=
   (both
-    (Forall (v : el V) -> Linear K V scale (u. B v u))
-    (Forall (u v : el V) -> B v u = -B u v)
     (fn (t : el V) =>
       (both
-        (Forall (u v : el V) -> B t (u +_V v) = B t u + B t v)
-        (Forall (c : F) (u : el V) -> B t (scale c u) = c * B t u)
         (fn (u v : el V) =>
           (calc B t (u +_V v)
             = -B (u +_V v) t    by ((snd h) t) (u +_V v)
             = -(B u t + B v t)
-                by group_neg_eq G (B (u +_V v) t) (B u t + B v t) (((fst ((fst h) t)) u) v) at -B (u +_V v) t
-            = -B u t - B v t    by group_neg_add G (B u t) (B v t)
+                by group_neg_eq (((fst ((fst h) t)) u) v) at -B (u +_V v) t
+            = -B u t - B v t    by group_neg_add
             = B t u + B t v
-                by (group_add_eq G (-B u t) (B t u) (-B v t) (B t v)
-                  (eq_sym F (B t u) (-B u t) (((snd h) t) u))
-                  (eq_sym F (B t v) (-B v t) (((snd h) t) v)))))
+                by (group_add_eq
+                  (eq_sym (((snd h) t) u))
+                  (eq_sym (((snd h) t) v)))))
         (fn (c : F) (u : el V) =>
           (calc B t (scale c u)
             = -B (scale c u) t  by ((snd h) t) (scale c u)
             = -(c * B u t)
-                by group_neg_eq G (B (scale c u) t) (c * B u t) (((snd ((fst h) t)) c) u) at -B (scale c u) t
-            = c * (-B u t)      by sym ring_mul_neg K c (B u t)
+                by group_neg_eq (((snd ((fst h) t)) c) u) at -B (scale c u) t
+            = c * (-B u t)      by sym ring_mul_neg
             = c * B t u         by sym ((snd h) t) u))))
     (fn (u v : el V) => ((snd h) v) u)) ;
 
@@ -99,29 +95,29 @@ Schema skew_first_basis (scale(c : F)(u : el V) : el V) (B(u : el V)(v : el V) :
     (h : SkewForm K V scale B) (c d : F) (x y : el V) : B x (comb K V scale c d x y) = d * B x y :=
   calc B x (comb K V scale c d x y)
     = c * B x x + d * B x y
-        by linear_comb K V scale (u. B x u) ((fst (skew_swap K V scale (u. v. B u v) h)) x) c d x y
+        by linear_comb ((fst (skew_swap h)) x) x y
     = 0 + d * B x y
-        by (group_add_eq G (c * B x x) 0 (d * B x y) (d * B x y)
+        by (group_add_eq
           (calc c * B x x
-            = c * 0  by skew_diagonal K V scale (u. v. B u v) halve h x
-            = 0      by ring_mul_zero K c)
-          (refl (d * B x y))) at c * B x x + d * B x y
-    = d * B x y              by gzero_left G (d * B x y) ;
+            = c * 0  by skew_diagonal halve h x
+            = 0      by ring_mul_zero)
+          refl) at c * B x x + d * B x y
+    = d * B x y              by gzero_left ;
 
 Schema skew_second_basis (scale(c : F)(u : el V) : el V) (B(u : el V)(v : el V) : F) (halve : Halving K)
     (h : SkewForm K V scale B) (c d : F) (x y : el V) : B y (comb K V scale c d x y) = -(c * B x y) :=
   calc B y (comb K V scale c d x y)
     = c * B y x + d * B y y
-        by linear_comb K V scale (u. B y u) ((fst (skew_swap K V scale (u. v. B u v) h)) y) c d x y
+        by linear_comb ((fst (skew_swap h)) y) x y
     = -(c * B x y) + 0
-        by (group_add_eq G (c * B y x) (-(c * B x y)) (d * B y y) 0
+        by (group_add_eq
           (calc c * B y x
             = c * (-B x y)  by ((snd h) y) x
-            = -(c * B x y)  by ring_mul_neg K c (B x y))
+            = -(c * B x y)  by ring_mul_neg)
           (calc d * B y y
-            = d * 0  by skew_diagonal K V scale (u. v. B u v) halve h y
-            = 0      by ring_mul_zero K d))
-    = -(c * B x y)           by group_zero_right G (-(c * B x y)) ;
+            = d * 0  by skew_diagonal halve h y
+            = 0      by ring_mul_zero))
+    = -(c * B x y)           by group_zero_right ;
 
 # B(a x + b y, c x + d y) = (a d - b c) B(x, y)
 Schema skew_change_of_basis (scale(c : F)(u : el V) : el V) (B(u : el V)(v : el V) : F) (halve : Halving K)
@@ -129,19 +125,17 @@ Schema skew_change_of_basis (scale(c : F)(u : el V) : el V) (B(u : el V)(v : el 
     : B (comb K V scale a b x y) (comb K V scale c d x y) = det K a b c d * B x y :=
   calc B (comb K V scale a b x y) (comb K V scale c d x y)
     = a * B x (comb K V scale c d x y) + b * B y (comb K V scale c d x y)
-        by linear_comb K V scale (u. B u (comb K V scale c d x y)) ((fst h) (comb K V scale c d x y)) a b x y
+        by linear_comb ((fst h) (comb K V scale c d x y)) x y
     = gsub G (B x y * (a * d)) (B x y * (b * c))
-        by (group_add_eq G (a * B x (comb K V scale c d x y)) (B x y * (a * d))
-          (b * B y (comb K V scale c d x y))
-          (-(B x y * (b * c)))
+        by (group_add_eq
           (calc a * B x (comb K V scale c d x y)
-            = a * (d * B x y)  by skew_first_basis K V scale (u. v. B u v) halve h c d x y
+            = a * (d * B x y)  by skew_first_basis halve h c x y
             = B x y * (a * d)  by algebra)
           (calc b * B y (comb K V scale c d x y)
-            = b * (-(c * B x y))  by skew_second_basis K V scale (u. v. B u v) halve h c d x y
+            = b * (-(c * B x y))  by skew_second_basis halve h d x y
             = -(B x y * (b * c))  by algebra))
-    = B x y * det K a b c d                                           by sym ring_mul_sub K (B x y) (a * d) (b * c)
-    = det K a b c d * B x y                                           by rmul_comm K (B x y) (det K a b c d) ;
+    = B x y * det K a b c d                                           by sym ring_mul_sub (B x y) (a * d) (b * c)
+    = det K a b c d * B x y                                           by rmul_comm ;
 
 # ---- forms with the symmetries of the curvature ----
 
@@ -159,23 +153,14 @@ Schema curvature_form_basis (scale(c : F)(u : el V) : el V) (T(x : el V)(y : el 
     : T (comb K V scale a b x y) (comb K V scale c d x y) (comb K V scale c d x y) (comb K V scale a b x y) = det K a b c d * (det K a b c d * T x y y x) :=
   calc T (comb K V scale a b x y) (comb K V scale c d x y) (comb K V scale c d x y) (comb K V scale a b x y)
     = det K a b c d * T x y (comb K V scale c d x y) (comb K V scale a b x y)
-        by (skew_change_of_basis K V scale
-          (u. v. T u v (comb K V scale c d x y) (comb K V scale a b x y))
+        by (skew_change_of_basis
           halve
           (((fst h) (comb K V scale c d x y)) (comb K V scale a b x y))
-          a
-          b
-          c
-          d
           x
           y)
     = det K a b c d * (det K a b c d * T x y y x)
-        by (skew_change_of_basis K V scale (u. v. T x y v u) halve
-          (skew_swap K V scale (u. v. T x y u v) (((snd h) x) y))
-          a
-          b
-          c
-          d
+        by (skew_change_of_basis halve
+          (skew_swap (((snd h) x) y))
           x
           y) ;
 
@@ -198,83 +183,65 @@ abbrevFm SymmetricForm (scale(c : F)(u : el V) : el V) (form(u : el V)(v : el V)
 Schema form_plane_first (scale(c : F)(u : el V) : el V) (form(u : el V)(v : el V) : F)
     (s : SymmetricForm K V scale form) (z w : el V) : SkewForm K V scale (x. y. formPlane K V form x y z w) :=
   (both
-    (Forall (t : el V) -> Linear K V scale (u. formPlane K V form u t z w))
-    (Forall (u v : el V) -> formPlane K V form u v z w = -formPlane K V form v u z w)
     (fn (t : el V) =>
       (both
-        (Forall (u v : el V) ->
-          formPlane K V form (u +_V v) t z w = formPlane K V form u t z w + formPlane K V form v t z w)
-        (Forall (c : F) (u : el V) -> formPlane K V form (scale c u) t z w = c * formPlane K V form u t z w)
         (fn (u v : el V) =>
           (calc formPlane K V form (u +_V v) t z w
             = gsub G (form u w * form t z + form v w * form t z) (form u z * form t w + form v z * form t w)
-                by (group_sub_eq G (form (u +_V v) w * form t z)
-                  (form u w * form t z + form v w * form t z)
-                  (form (u +_V v) z * form t w)
-                  (form u z * form t w + form v z * form t w)
+                by (group_sub_eq
                   (calc form (u +_V v) w * form t z
                     = (form u w + form v w) * form t z           by ((fst ((fst s) w)) u) v
                     = form u w * form t z + form v w * form t z
-                        by ring_distrib_right K (form u w) (form v w) (form t z))
+                        by ring_distrib_right)
                   (calc form (u +_V v) z * form t w
                     = (form u z + form v z) * form t w           by ((fst ((fst s) z)) u) v
                     = form u z * form t w + form v z * form t w
-                        by ring_distrib_right K (form u z) (form v z) (form t w)))
+                        by ring_distrib_right))
             = formPlane K V form u t z w + formPlane K V form v t z w
-                by (group_sum_sub G (form u w * form t z) (form v w * form t z) (form u z * form t w)
-                  (form v z * form t w))))
+                by group_sum_sub))
         (fn (c : F) (u : el V) =>
           (calc formPlane K V form (scale c u) t z w
             = gsub G (c * (form u w * form t z)) (c * (form u z * form t w))
-                by (group_sub_eq G (form (scale c u) w * form t z) (c * (form u w * form t z))
-                  (form (scale c u) z * form t w)
-                  (c * (form u z * form t w))
+                by (group_sub_eq
                   (calc form (scale c u) w * form t z
                     = c * form u w * form t z    by ((snd ((fst s) w)) c) u
-                    = c * (form u w * form t z)  by rmul_assoc K c (form u w) (form t z))
+                    = c * (form u w * form t z)  by rmul_assoc)
                   (calc form (scale c u) z * form t w
                     = c * form u z * form t w    by ((snd ((fst s) z)) c) u
-                    = c * (form u z * form t w)  by rmul_assoc K c (form u z) (form t w)))
+                    = c * (form u z * form t w)  by rmul_assoc))
             = c * formPlane K V form u t z w
-                by sym ring_mul_sub K c (form u w * form t z) (form u z * form t w)))))
+                by sym ring_mul_sub c (form u w * form t z) (form u z * form t w)))))
     (fn (u v : el V) =>
       (calc formPlane K V form u v z w
         = gsub G (form v z * form u w) (form v w * form u z)
-            by (group_sub_eq G (form u w * form v z) (form v z * form u w) (form u z * form v w)
-              (form v w * form u z)
-              (rmul_comm K (form u w) (form v z))
-              (rmul_comm K (form u z) (form v w)))
+            by (group_sub_eq
+              (rmul_comm (form u w) (form v z))
+              (rmul_comm (form u z) (form v w)))
         = -formPlane K V form v u z w
-            by (eq_sym F
-              (-gsub G (form v w * form u z) (form v z * form u w))
-              (gsub G (form v z * form u w) (form v w * form u z))
-              (group_neg_sub G (form v w * form u z) (form v z * form u w)))))) ;
+            by (eq_sym
+              group_neg_sub)))) ;
 
 # the exchange of the two pairs of arguments
 Schema form_plane_pairs (scale(c : F)(u : el V) : el V) (form(u : el V)(v : el V) : F)
     (s : SymmetricForm K V scale form) (x y z w : el V) : formPlane K V form z w x y = formPlane K V form x y z w :=
-  (group_sub_eq G (form z y * form w x) (form x w * form y z) (form z x * form w y) (form x z * form y w)
+  (group_sub_eq
     (calc form z y * form w x
       = form y z * form x w
-          by ring_mul_eq K (form z y) (form y z) (form w x) (form x w) (((snd s) z) y) (((snd s) w) x)
-      = form x w * form y z  by rmul_comm K (form y z) (form x w))
-    (ring_mul_eq K (form z x) (form x z) (form w y) (form y w) (((snd s) z) x) (((snd s) w) y))) ;
+          by ring_mul_eq (((snd s) z) y) (((snd s) w) x)
+      = form x w * form y z  by rmul_comm)
+    (ring_mul_eq (((snd s) z) x) (((snd s) w) y))) ;
 
 # a form with the same values is skew too
 Schema skew_same (scale(c : F)(u : el V) : el V) (B(u : el V)(v : el V) : F) (B'(u : el V)(v : el V) : F)
     (same(u : el V)(v : el V) : B u v = B' u v) (h : SkewForm K V scale B) : SkewForm K V scale B' :=
   (both
-    (Forall (v : el V) -> Linear K V scale (u. B' u v))
-    (Forall (u v : el V) -> B' u v = -B' v u)
     (fn (t : el V) =>
       (both
-        (Forall (u v : el V) -> B' (u +_V v) t = B' u t + B' v t)
-        (Forall (c : F) (u : el V) -> B' (scale c u) t = c * B' u t)
         (fn (u v : el V) =>
           (calc B' (u +_V v) t
             = B (u +_V v) t    by sym same (u +_V v) t
             = B u t + B v t    by ((fst ((fst h) t)) u) v
-            = B' u t + B' v t  by group_add_eq G (B u t) (B' u t) (B v t) (B' v t) (same u t) (same v t)))
+            = B' u t + B' v t  by group_add_eq (same u t) (same v t)))
         (fn (c : F) (u : el V) =>
           (calc B' (scale c u) t
             = B (scale c u) t  by sym same (scale c u) t
@@ -284,18 +251,16 @@ Schema skew_same (scale(c : F)(u : el V) : el V) (B(u : el V)(v : el V) : F) (B'
       (calc B' u v
         = B u v    by sym same u v
         = -B v u   by ((snd h) u) v
-        = -B' v u  by group_neg_eq G (B v u) (B' v u) (same v u) at -B v u))) ;
+        = -B' v u  by group_neg_eq (same v u) at -B v u))) ;
 
 Schema form_plane_curvature (scale(c : F)(u : el V) : el V) (form(u : el V)(v : el V) : F)
     (s : SymmetricForm K V scale form) : CurvatureForm K V scale (x. y. z. w. formPlane K V form x y z w) :=
   (both
-    (Forall (z w : el V) -> SkewForm K V scale (x. y. formPlane K V form x y z w))
-    (Forall (x y : el V) -> SkewForm K V scale (z. w. formPlane K V form x y z w))
-    (fn (z w : el V) => form_plane_first K V scale form s z w)
+    (fn (z w : el V) => form_plane_first s)
     (fn (x y : el V) =>
-      (skew_same K V scale (z. w. formPlane K V form z w x y) (z. w. formPlane K V form x y z w)
-        (z. w. form_plane_pairs K V scale form s x y z w)
-        (form_plane_first K V scale form s x y)))) ;
+      (skew_same
+        (z. w. form_plane_pairs s)
+        (form_plane_first s x y)))) ;
 
 # ---- Lemma 3.2.5 ----
 
@@ -331,32 +296,22 @@ Schema factor_of_combination (scale(c : F)(u : el V) : el V) (T(x : el V)(y : el
     (s : SymmetricForm K V scale form) (a b c d : F) (x y : el V)
     : SameFactor K (T x y y x) (areaForm K V form x y) (T (comb K V scale a b x y) (comb K V scale c d x y) (comb K V scale c d x y) (comb K V scale a b x y)) (areaForm K V form (comb K V scale a b x y) (comb K V scale c d x y)) :=
   (exists_intro
-    (m. (Both
-        (T (comb K V scale a b x y) (comb K V scale c d x y) (comb K V scale c d x y) (comb K V scale a b x y) = m * T x y y x)
-        (areaForm K V form (comb K V scale a b x y) (comb K V scale c d x y) = m * areaForm K V form x y)))
     (det K a b c d * det K a b c d)
     (both
-      (T (comb K V scale a b x y) (comb K V scale c d x y) (comb K V scale c d x y) (comb K V scale a b x y) = det K a b c d * det K a b c d * T x y y x)
-      (areaForm K V form (comb K V scale a b x y) (comb K V scale c d x y) = det K a b c d * det K a b c d * areaForm K V form x y)
       (calc T (comb K V scale a b x y) (comb K V scale c d x y) (comb K V scale c d x y) (comb K V scale a b x y)
         = det K a b c d * (det K a b c d * T x y y x)
-            by curvature_form_basis K V scale (x. y. z. w. T x y z w) halve h a b c d x y
+            by curvature_form_basis halve h x y
         = det K a b c d * det K a b c d * T x y y x
-            by sym rmul_assoc K (det K a b c d) (det K a b c d) (T x y y x))
+            by sym rmul_assoc)
       (calc areaForm K V form (comb K V scale a b x y) (comb K V scale c d x y)
         = det K a b c d * (det K a b c d * areaForm K V form x y)
-            by (curvature_form_basis K V scale
-              (x. y. z. w. formPlane K V form x y z w)
+            by (curvature_form_basis
               halve
-              (form_plane_curvature K V scale form s)
-              a
-              b
-              c
-              d
+              (form_plane_curvature s)
               x
               y)
         = det K a b c d * det K a b c d * areaForm K V form x y
-            by sym rmul_assoc K (det K a b c d) (det K a b c d) (areaForm K V form x y)))) ;
+            by sym rmul_assoc))) ;
 
 Schema factor_in_plane (scale(c : F)(u : el V) : el V) (T(x : el V)(y : el V)(z : el V)(w : el V) : F)
     (halve : Halving K) (h : CurvatureForm K V scale T) (form(u : el V)(v : el V) : F)
@@ -367,19 +322,15 @@ Schema factor_in_plane (scale(c : F)(u : el V) : el V) (T(x : el V)(y : el V)(z 
     (a. j. (exists_elim
         (b. e. (exists_elim
             (c. k. (exists_elim
-                (d. e'. (transport (el V)
+                (d. e'. (transport
                     (t. SameFactor K (T x y y x) (areaForm K V form x y) (T u t t u) (areaForm K V form u t))
-                    (comb K V scale c d x y)
-                    v
                     e'
-                    (transport (el V)
+                    (transport
                       (t. (SameFactor K (T x y y x) (areaForm K V form x y)
                           (T t (comb K V scale c d x y) (comb K V scale c d x y) t)
                           (areaForm K V form t (comb K V scale c d x y))))
-                      (comb K V scale a b x y)
-                      u
                       e
-                      (factor_of_combination K V scale (x. y. z. w. T x y z w) halve h form s a b c d x y))))
+                      (factor_of_combination halve h s))))
                 k))
             iv))
         j))
@@ -390,24 +341,18 @@ Schema area_form_invertible (scale(c : F)(u : el V) : el V) (halve : Halving K) 
     (s : SymmetricForm K V scale form) (x y u v : el V) (p : SamePlane K V scale x y u v) (i : F)
     (e : areaForm K V form x y * i = 1) : (Exists (i' : F) * areaForm K V form u v * i' = 1) :=
   (exists_elim
-    (m. k. (exists_intro (i'. areaForm K V form u v * i' = 1) (m * i)
+    (m. k. (exists_intro (m * i)
         (calc areaForm K V form u v * (m * i)
-          = areaForm K V form u v * m * i  by sym rmul_assoc K (areaForm K V form u v) m i
+          = areaForm K V form u v * m * i  by sym rmul_assoc
           = areaForm K V form x y * i
               by (calc areaForm K V form u v * m
-                = m * areaForm K V form u v  by rmul_comm K (areaForm K V form u v) m
+                = m * areaForm K V form u v  by rmul_comm
                 = areaForm K V form x y      by sym snd k)
           = 1                              by e)))
-    (factor_in_plane K V scale
-      (x. y. z. w. formPlane K V form x y z w)
+    (factor_in_plane
       halve
-      (form_plane_curvature K V scale form s)
-      form
+      (form_plane_curvature s)
       s
-      u
-      v
-      x
-      y
       (fst (snd p))
       (snd (snd p)))) ;
 
@@ -423,19 +368,19 @@ Schema quotient_same_factor (r q r' q' m i i' : F) (er : r' = m * r) (eq : q' = 
     = r * m * i'
         by (calc r'
           = m * r  by er
-          = r * m  by rmul_comm K m r)
+          = r * m  by rmul_comm)
     = r * (m * i') * 1  by algebra
     = r * (m * i') * (i * q)
         by sym (calc i * q
-          = q * i  by rmul_comm K i q
+          = q * i  by rmul_comm
           = 1      by e)
-    = r * i * (m * i' * q)    by ring_mul_medial K r (m * i') i q
+    = r * i * (m * i' * q)    by ring_mul_medial
     = r * i * 1
         by (calc m * i' * q
           = m * q * i'  by algebra
           = q' * i'       by sym eq
           = 1             by e')
-    = r * i                   by ring_one_right K (r * i) ;
+    = r * i                   by ring_one_right ;
 
 End ;
 
@@ -450,11 +395,11 @@ Schema sectional_curvature_basis (scale(c : F)(u : el V) : el V) (T(x : el V)(y 
     (e : areaForm K V form x y * i = 1) (i' : F) (e' : areaForm K V form u v * i' = 1)
     : T u v v u * i' = T x y y x * i :=
   (exists_elim
-    (m. k. (quotient_same_factor K (T x y y x) (areaForm K V form x y) (T u v v u) (areaForm K V form u v) m i i'
+    (m. k. (quotient_same_factor
         (fst k)
         (snd k)
         e
         e'))
-    (factor_in_plane K V scale (x. y. z. w. T x y z w) halve h form s x y u v (fst (fst p)) (snd (fst p)))) ;
+    (factor_in_plane halve h s (fst (fst p)) (snd (fst p)))) ;
 
 End ;

@@ -11,6 +11,7 @@
 #
 # [WHY] One number N for the slope, the size and the support makes each closure rule one estimate for a larger N.
 use "plane_sums.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -60,20 +61,18 @@ Schema same_values_tame (f g : PlaneMap) (e : (Forall (x y : Scalar) -> f x y = 
 Schema change_of_plane_sum (a a' b b' N M d : Scalar) (h : |a - a'| <= N * d) (k : |b - b'| <= M * d) : |a + b - (a' + b')| <= (N + M) * d :=
   (calc |a + b - (a' + b')| = |a - a' + (b - b')| by algebra <= |a - a'| + |b - b'| by fabs_triangle K (a - a') (b - b') <= N * d + M * d by fle_add_both K
     (|a - a'|) (N * d) (|b - b'|) (M * d) h k = (N + M) * d by algebra) ;
-Schema second_bound_below_sum (N M : Scalar) (N0 : 0 <= N) : M <= N + M := (calc M <= M + N by fle_add_nonneg K M N N0 = N + M by algebra) ;
-Schema zero_from_two_zeros (a b : Scalar) (h : a = 0) (k : b = 0) : a + b = 0 := (calc a + b = 0 + b by h at a = 0 + 0 by k at b = 0 by algebra) ;
 Schema tame_sum (f g : PlaneMap) (t : IsTame K f) (t' : IsTame K g) : IsTame K (fn (x y : Scalar) => f x y + g x y) :=
   (exists_elim (N. i. exists_elim (M. j. tame_from K (N + M) (fn (x y : Scalar) => f x y + g x y) (fadd_nonneg K N M (fst i) (fst j))
     (fn (y p q : Scalar) => change_of_plane_sum K (f p y) (f q y) (g p y) (g q y) N M (|p - q|) ((fst (fst (snd i))) y p q) ((fst (fst (snd j))) y p q))
     (fn (x p q : Scalar) => change_of_plane_sum K (f x p) (f x q) (g x p) (g x q) N M (|p - q|) ((snd (fst (snd i))) x p q) ((snd (fst (snd j))) x p q))
     (fn (x y : Scalar) => fle_trans K (|f x y + g x y|) (|f x y| + |g x y|) (N + M) (fabs_triangle K (f x y) (g x y))
       (fle_add_both K (|f x y|) N (|g x y|) M ((fst (snd (snd i))) x y) ((fst (snd (snd j))) x y)))
-    (fn (x y : Scalar) (k : N + M <= |x|) => zero_from_two_zeros K (f x y) (g x y)
+    (fn (x y : Scalar) (k : N + M <= |x|) => ring_zero_add_zero K (f x y) (g x y)
       ((fst (snd (snd (snd i)))) x y (fle_trans K N (N + M) (|x|) (fle_add_nonneg K N M (fst j)) k))
-      ((fst (snd (snd (snd j)))) x y (fle_trans K M (N + M) (|x|) (second_bound_below_sum K N M (fst i)) k)))
-    (fn (x y : Scalar) (k : N + M <= |y|) => zero_from_two_zeros K (f x y) (g x y)
+      ((fst (snd (snd (snd j)))) x y (fle_trans K M (N + M) (|x|) (fle_add_before K N M (fst i)) k)))
+    (fn (x y : Scalar) (k : N + M <= |y|) => ring_zero_add_zero K (f x y) (g x y)
       ((snd (snd (snd (snd i)))) x y (fle_trans K N (N + M) (|y|) (fle_add_nonneg K N M (fst j)) k))
-      ((snd (snd (snd (snd j)))) x y (fle_trans K M (N + M) (|y|) (second_bound_below_sum K N M (fst i)) k)))) t') t) ;
+      ((snd (snd (snd (snd j)))) x y (fle_trans K M (N + M) (|y|) (fle_add_before K N M (fst i)) k)))) t') t) ;
 Schema change_of_multiple (c a a' N d : Scalar) (d0 : 0 <= d) (N0 : 0 <= N) (h : |a - a'| <= N * d) : |c * a - c * a'| <= (N + |c| * N) * d :=
   (calc |c * a - c * a'| = |c * (a - a')| by algebra = |c| * |a - a'| by fabs_mul K c (a - a') <= |c| * (N * d) by fmul_le K (|a - a'|) (N * d) (|c|)
     (fabs_nonneg K c) h
@@ -81,14 +80,13 @@ Schema change_of_multiple (c a a' N d : Scalar) (d0 : 0 <= d) (N0 : 0 <= N) (h :
 Schema multiple_size_with_room (c a N : Scalar) (N0 : 0 <= N) (h : |a| <= N) : |c * a| <= N + |c| * N :=
   (calc |c * a| = |c| * |a| by fabs_mul K c a <= |c| * N by fmul_le K (|a|) N (|c|) (fabs_nonneg K c) h <= |c| * N + N by fle_add_nonneg K
     (|c| * N) N N0 = N + |c| * N by algebra) ;
-Schema multiple_of_zero_value (c a : Scalar) (h : a = 0) : c * a = 0 := (calc c * a = c * 0 by h at a = 0 by algebra) ;
 Schema tame_multiple (c : Scalar) (f : PlaneMap) (t : IsTame K f) : IsTame K (fn (x y : Scalar) => c * f x y) :=
   (exists_elim (N. i. (fn (l : N <= N + |c| * N) => tame_from K (N + |c| * N) (fn (x y : Scalar) => c * f x y) (fle_trans K 0 N (N + |c| * N) (fst i) l)
     (fn (y p q : Scalar) => change_of_multiple K c (f p y) (f q y) N (|p - q|) (fabs_nonneg K (p - q)) (fst i) ((fst (fst (snd i))) y p q))
     (fn (x p q : Scalar) => change_of_multiple K c (f x p) (f x q) N (|p - q|) (fabs_nonneg K (p - q)) (fst i) ((snd (fst (snd i))) x p q))
     (fn (x y : Scalar) => multiple_size_with_room K c (f x y) N (fst i) ((fst (snd (snd i))) x y))
-    (fn (x y : Scalar) (k : N + |c| * N <= |x|) => multiple_of_zero_value K c (f x y) ((fst (snd (snd (snd i)))) x y (fle_trans K N (N + |c| * N) (|x|) l k)))
-    (fn (x y : Scalar) (k : N + |c| * N <= |y|) => multiple_of_zero_value K c (f x y) ((snd (snd (snd (snd i)))) x y (fle_trans K N (N + |c| * N) (|y|) l k))))
+    (fn (x y : Scalar) (k : N + |c| * N <= |x|) => ring_zero_factor_right K c (f x y) ((fst (snd (snd (snd i)))) x y (fle_trans K N (N + |c| * N) (|x|) l k)))
+    (fn (x y : Scalar) (k : N + |c| * N <= |y|) => ring_zero_factor_right K c (f x y) ((snd (snd (snd (snd i)))) x y (fle_trans K N (N + |c| * N) (|y|) l k))))
     (fle_add_nonneg K N (|c| * N) (fmul_nonneg K (|c|) N (fabs_nonneg K c) (fst i)))) t) ;
 Schema tame_swapped (f : PlaneMap) (t : IsTame K f) : IsTame K (fn (x y : Scalar) => f y x) :=
   (exists_elim (N. i. tame_from K N (fn (x y : Scalar) => f y x) (fst i) (snd (fst (snd i))) (fst (fst (snd i))) (fn (x y : Scalar) => (fst (snd (snd i))) y x)
@@ -114,11 +112,10 @@ Schema tame_after_shift (c : Scalar) (f : PlaneMap) (t : IsTame K f) : IsTame K 
 Schema change_of_factors (a a' b b' A B : Scalar) (h : |a - a'| <= A) (k : |b - b'| <= B) (b1 : |b| <= 1) (N : Scalar) (n : |a'| <= N) (N0 : 0 <= N)
   : |a * b - a' * b'| <= A + N * B :=
   (calc |a * b - a' * b'| = |(a - a') * b + a' * (b - b')| by algebra <= |(a - a') * b| + |a' * (b - b')| by fabs_triangle K ((a - a') * b) (a' * (b - b'))
-    <= A * 1 + N * B by fle_add_both K (|(a - a') * b|) (A * 1) (|a' * (b - b')|) (N * B) (product_size_below K (a - a') b A 1 h b1)
-      (product_size_below K a' (b - b') N B n k) = A + N * B by algebra) ;
+    <= A * 1 + N * B by fle_add_both K (|(a - a') * b|) (A * 1) (|a' * (b - b')|) (N * B) (fabs_mul_le K (a - a') b A 1 h b1)
+      (fabs_mul_le K a' (b - b') N B n k) = A + N * B by algebra) ;
 Schema size_in_product (a b N : Scalar) (h : |a| <= N) (b1 : |b| <= 1) : |a * b| <= N :=
-  (calc |a * b| <= N * 1 by product_size_below K a b N 1 h b1 = N by algebra) ;
-Schema first_zero_value (a b : Scalar) (h : a = 0) : a * b = 0 := (calc a * b = 0 * b by h at a = 0 by algebra) ;
+  (calc |a * b| <= N * 1 by fabs_mul_le K a b N 1 h b1 = N by algebra) ;
 Schema same_factor_change (a a' b N d : Scalar) (h : |a - a'| <= N * d) (b1 : |b| <= 1) : |a * b - a' * b| <= N * d :=
   (calc |a * b - a' * b| = |(a - a') * b| by algebra <= N * d by size_in_product K (a - a') b (N * d) h b1) ;
 Schema tame_with_factor (f : PlaneMap) (g : RealMap) (D : Scalar) (D0 : 0 <= D) (gl : (Forall (p q : Scalar) -> |g p - g q| <= D * |p - q|))
@@ -132,8 +129,8 @@ Schema tame_with_factor (f : PlaneMap) (g : RealMap) (D : Scalar) (D0 : 0 <= D) 
         (fst i)) (fle_of_eq K (N * |p - q| + N * (D * |p - q|)) ((N + N * D) * |p - q|)
         (calc N * |p - q| + N * (D * |p - q|) = (N + N * D) * |p - q| by algebra)))
     (fn (x y : Scalar) => fle_trans K (|f x y * g y|) N (N + N * D) (size_in_product K (f x y) (g y) N ((fst (snd (snd i))) x y) (g1 y)) l)
-    (fn (x y : Scalar) (k : N + N * D <= |x|) => first_zero_value K (f x y) (g y) ((fst (snd (snd (snd i)))) x y (fle_trans K N (N + N * D) (|x|) l k)))
-    (fn (x y : Scalar) (k : N + N * D <= |y|) => first_zero_value K (f x y) (g y) ((snd (snd (snd (snd i)))) x y (fle_trans K N (N + N * D) (|y|) l k))))
+    (fn (x y : Scalar) (k : N + N * D <= |x|) => ring_zero_factor (ring K) (f x y) (g y) ((fst (snd (snd (snd i)))) x y (fle_trans K N (N + N * D) (|x|) l k)))
+    (fn (x y : Scalar) (k : N + N * D <= |y|) => ring_zero_factor (ring K) (f x y) (g y) ((snd (snd (snd (snd i)))) x y (fle_trans K N (N + N * D) (|y|) l k))))
     (fle_add_nonneg K N (N * D) (fmul_nonneg K N D (fst i) D0))) t) ;
 # ---- products of two functions of one variable ----
 Schema line_tame_from (A B : Scalar) (a : RealMap) (A0 : 0 <= A) (B0 : 0 <= B) (l : (Forall (p q : Scalar) -> |a p - a q| <= A * |p - q|))
@@ -145,14 +142,14 @@ Schema line_tame_from (A B : Scalar) (a : RealMap) (A0 : 0 <= A) (B0 : 0 <= B) (
       (fn (p q : Scalar) => fle_trans K (|a p - a q|) (A * |p - q|) ((A + B) * |p - q|) (l p q)
         (fmul_le_right K A (A + B) (|p - q|) (fabs_nonneg K (p - q)) (fle_add_nonneg K A B B0)))
       (both (Forall (x : Scalar) -> |a x| <= 1) (Forall (x : Scalar) (k : A + B <= |x|) -> a x = 0) u
-        (fn (x : Scalar) (k : A + B <= |x|) => z x (fle_trans K B (A + B) (|x|) (second_bound_below_sum K A B A0) k))))) ;
+        (fn (x : Scalar) (k : A + B <= |x|) => z x (fle_trans K B (A + B) (|x|) (fle_add_before K A B A0) k))))) ;
 Schema products_are_tame (N M : Scalar) (a b : RealMap) (h : IsLineTame K N a) (k : IsLineTame K M b) : IsTame K (fn (x y : Scalar) => a x * b y) :=
   proof
     let C := (N + M + 1)
     have MN0 : 0 <= N + M by fadd_nonneg K N M (fst h) (fst k)
     have n : N <= C by fle_trans K N (N + M) C (fle_add_nonneg K N M (fst k)) (fle_add_nonneg K (N + M) 1 (one_at_least_zero K))
-    have m : M <= C by fle_trans K M (N + M) C (second_bound_below_sum K N M (fst h)) (fle_add_nonneg K (N + M) 1 (one_at_least_zero K))
-    have one : 1 <= C by second_bound_below_sum K (N + M) 1 MN0
+    have m : M <= C by fle_trans K M (N + M) C (fle_add_before K N M (fst h)) (fle_add_nonneg K (N + M) 1 (one_at_least_zero K))
+    have one : 1 <= C by fle_add_before K (N + M) 1 MN0
     have C0 : 0 <= C by fle_trans K 0 N C (fst h) n
     show IsTame K (fn (x y : Scalar) => a x * b y) by tame_from K C (fn (x y : Scalar) => a x * b y) C0
       (fn (y p q : Scalar) => fle_trans K (|a p * b y - a q * b y|) (N * |p - q|) (C * |p - q|)
@@ -164,8 +161,8 @@ Schema products_are_tame (N M : Scalar) (a b : RealMap) (h : IsLineTame K N a) (
         (same_factor_change K (b p) (b q) (a x) M (|p - q|) ((fst (snd k)) p q) ((fst (snd (snd h))) x)))
         (fmul_le_right K M C (|p - q|) (fabs_nonneg K (p - q)) m))
       (fn (x y : Scalar) => fle_trans K (|a x * b y|) 1 C (size_in_product K (a x) (b y) 1 ((fst (snd (snd h))) x) ((fst (snd (snd k))) y)) one)
-      (fn (x y : Scalar) (l : C <= |x|) => first_zero_value K (a x) (b y) ((snd (snd (snd h))) x (fle_trans K N C (|x|) n l)))
-      (fn (x y : Scalar) (l : C <= |y|) => multiple_of_zero_value K (a x) (b y) ((snd (snd (snd k))) y (fle_trans K M C (|y|) m l)))
+      (fn (x y : Scalar) (l : C <= |x|) => ring_zero_factor (ring K) (a x) (b y) ((snd (snd (snd h))) x (fle_trans K N C (|x|) n l)))
+      (fn (x y : Scalar) (l : C <= |y|) => ring_zero_factor_right K (a x) (b y) ((snd (snd (snd k))) y (fle_trans K M C (|y|) m l)))
   qed ;
 End ;
 

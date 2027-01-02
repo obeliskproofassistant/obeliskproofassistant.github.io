@@ -16,14 +16,12 @@
 # [WHY] The derivatives of G are G times the polynomials of Hermite. The recursion with c needs no polynomials.
 use "fourier_inversion.obt" ;
 use "scalar_decay.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
-Schema size_in_interval (a b p : Scalar) (ap : a <= p) (pb : p <= b) : |p| <= |a| + |b| :=
-  (fabs_le (calc p <= b by pb <= |b| by fle_abs <= |b| + |a| by fle_add_nonneg fabs_nonneg = |a| + |b| by algebra)
-    (calc -p <= -a by fle_neg ap <= |a| by fneg_le_abs <= |a| + |b| by fle_add_nonneg fabs_nonneg)) ;
 Schema size_below_one_square (t : Scalar) : |t| <= 1 + t * t :=
   (or_elim (l. (calc |t| <= 1 by l <= 1 + t * t by fle_add_nonneg fsquare_nonneg))
     (l. (calc |t| = |t| * 1 by algebra <= |t| * |t| by fmul_le fabs_nonneg l = t * t by fabs_square <= t * t + 1 by fle_add_nonneg
@@ -54,7 +52,7 @@ Schema decay_step_down (s t : Scalar) (s0 : 0 <= s) (l : s <= t) : |d t - d s| <
     (unit_times (decay_size i s0) (decay_first_error i (fsub_nonneg l)))) ;
 Schema decay_distance (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) : |d t - d s| <= |t - s| :=
   (or_elim (l. (calc |d t - d s| <= t - s by decay_step_down i s0 l <= |t - s| by fle_abs))
-    (l. (calc |d t - d s| = |d s - d t| by distance_flipped at |d t - d s| <= s - t by decay_step_down i t0 l <= |s - t| by fle_abs = |t - s| by distance_flipped at |s - t|)) (fle_total s t)) ;
+    (l. (calc |d t - d s| = |d s - d t| by fabs_sub_comm at |d t - d s| <= s - t by decay_step_down i t0 l <= |s - t| by fle_abs = |t - s| by fabs_sub_comm at |s - t|)) (fle_total s t)) ;
 Schema decay_error_later (s t : Scalar) (s0 : 0 <= s) (l : s <= t) : |d t - d s + (t - s) * d s| <= (t - s) * (t - s) :=
   (transport (z. |z| <= (t - s) * (t - s))
     (calc d s * (d (t - s) - 1 + (t - s)) = d s * d (t - s) - d s + (t - s) * d s by algebra = d t - d s + (t - s) * d s by sym decay_later i s0 l)
@@ -65,10 +63,10 @@ Schema error_from_other_end (x y h e : Scalar) (h0 : 0 <= h) (a : |x - y + h * y
     (calc |y - x + (-h) * x| = | -(x - y + h * y) + h * (y - x)| by algebra <= | -(x - y + h * y)| + |h * (y - x)| by fabs_triangle
     <= h * h + h * h by fle_add_both
       (opposite_within refl a)
-      (product_size_below (fle_of_eq (fabs_of_nonneg h0)) b) = (-h) * (-h) + (-h) * (-h) by algebra)) ;
+      (fabs_mul_le (fle_of_eq (fabs_of_nonneg h0)) b) = (-h) * (-h) + (-h) * (-h) by algebra)) ;
 Schema decay_error_earlier (s t : Scalar) (t0 : 0 <= t) (l : t <= s) : |d t - d s + (t - s) * d s| <= (t - s) * (t - s) + (t - s) * (t - s) :=
   (error_from_other_end i (fsub_nonneg l) (decay_error_later i t0 l)
-    (transport (z. z <= s - t) (distance_flipped (d s) (d t)) (decay_step_down i t0 l))
+    (transport (z. z <= s - t) (fabs_sub_comm (d s) (d t)) (decay_step_down i t0 l))
     (calc t - s = -(s - t) by algebra)) ;
 Schema decay_error (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) : |d t - d s + (t - s) * d s| <= (t - s) * (t - s) + (t - s) * (t - s) :=
   (or_elim
@@ -86,15 +84,15 @@ Schema decay_slope_after (b : Scalar) : IsCurvePrimitive K Line d (fn (t : Scala
 End ;
 
 # ---- e^(-c t^2) ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K))))
+Section (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K))))
   (i : IsDecay K (rone (ring K)) d) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
 let Wt := (growingWeight K) ;
 Schema decay_times_time (s : Scalar) (s0 : 0 <= s) : (1 + s) * d s <= 1 :=
-  (calc (1 + s) * d s = d s + (s - 0) * d s by algebra <= d s + (-(d s) - (-(d 0))) by second_term_le
-    (growth_at_least em complete s0 (decay_slope_after i s)
+  (calc (1 + s) * d s = d s + (s - 0) * d s by algebra <= d s + (-(d s) - (-(d 0))) by fle_add_left
+    (growth_at_least complete s0 (decay_slope_after i s)
       (fn (t : Scalar) (t0 : 0 <= t) (l : t <= s) => both
         (calc d s = d t * d (s - t) by decay_later i t0 l <= d t * 1 by fmul_le (fst (decay_above_zero i t0))
         (decay_at_most_one i (fsub_nonneg l)) = d t by algebra) (decay_at_most_one i t0)))
@@ -103,15 +101,15 @@ Schema decay_times_time (s : Scalar) (s0 : 0 <= s) : (1 + s) * d s <= 1 :=
 # Counterexample: e^(-t) for d(t) = e^(-t) and any c.
 abbrevTerm bellOf (c : Scalar) : RealMap := (fn (t : Scalar) => d (c * (t * t))) ;
 Schema bell_time_nonneg (c t : Scalar) (c0 : 0 <= c) : 0 <= c * (t * t) := (fmul_nonneg c0 fsquare_nonneg) ;
-Schema bell_above_zero (c t : Scalar) (c0 : 0 <= c) : 0 < (bellOf em K complete d i c) t :=
-  (decay_above_zero K d i (c * (t * t)) (bell_time_nonneg em complete i c0)) ;
-Schema bell_halved (c t : Scalar) (c0 : 0 <= c) : (bellOf em K complete d i c) t = (bellOf em K complete d i (half * c)) t *
-  (bellOf em K complete d i (half * c)) t :=
+Schema bell_above_zero (c t : Scalar) (c0 : 0 <= c) : 0 < (bellOf K complete d i c) t :=
+  (decay_above_zero K d i (c * (t * t)) (bell_time_nonneg complete i c0)) ;
+Schema bell_halved (c t : Scalar) (c0 : 0 <= c) : (bellOf K complete d i c) t = (bellOf K complete d i (half * c)) t *
+  (bellOf K complete d i (half * c)) t :=
   ((fn (n : 0 <= half * c * (t * t)) => eq_trans
     (eq_map (z. d z)
       (calc c * (t * t) = half * (c * (t * t)) + half * (c * (t * t)) by sym fhalf_sum = half * c * (t * t) + half * c * (t * t) by algebra))
     (decay_over_sum i n n))
-      (bell_time_nonneg em complete i (fmul_nonneg (fst (fhalf_pos K)) c0))) ;
+      (bell_time_nonneg complete i (fmul_nonneg (fst (fhalf_pos K)) c0))) ;
 Schema one_factor_below (q s : Scalar) (q0 : 0 <= q) (s0 : 0 <= s) : 1 + (1 + q * s) <= (1 + 1 + q) * (1 + s) :=
   (calc 1 + (1 + q * s) <= 1 + (1 + q * s) + (s + s + q) by fle_add_nonneg
     (fadd_nonneg (fadd_nonneg s0 s0) q0) = (1 + 1 + q) * (1 + s) by algebra) ;
@@ -120,33 +118,33 @@ Schema square_from_time (c t : Scalar) (c0 : 0 < c) : t * t = inv c * (c * (t * 
 Schema first_bound_parts (x q s y : Scalar) (q0 : 0 <= q) (s0 : 0 <= s) (y0 : 0 <= y) (h : 1 + x <= 1 + (1 + q * s)) (k : (1 + s) * y <= 1) :
   (1 + x) * y <= 1 + 1 + q :=
   (calc (1 + x) * y <= (1 + 1 + q) * (1 + s) * y by fmul_le_right y0
-    (fle_trans h (one_factor_below em complete i q0 s0)) = (1 + 1 + q) * ((1 + s) * y) by algebra
+    (fle_trans h (one_factor_below complete i q0 s0)) = (1 + 1 + q) * ((1 + s) * y) by algebra
     <= (1 + 1 + q) * 1 by fmul_le (fadd_nonneg
       (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) q0) k = 1 + 1 + q by algebra) ;
 Schema size_from_time (c t : Scalar) (c0 : 0 < c) : 1 + |t| <= 1 + (1 + inv c * (c * (t * t))) :=
-  (second_term_le (transport (z. |t| <= 1 + z)
-    (square_from_time em complete i t c0) size_below_one_square)) ;
-Schema bell_first_bound (c t : Scalar) (c0 : 0 < c) : (1 + |t|) * (bellOf em K complete d i c) t <= 1 + 1 + inv c :=
-  (first_bound_parts em complete i (fst (finv_pos c0)) (bell_time_nonneg em complete i (fst c0))
-    (fst (decay_above_zero i (bell_time_nonneg em complete i t (fst c0)))) (size_from_time em complete i c0)
-    (decay_times_time em complete i (bell_time_nonneg em complete i t (fst c0)))) ;
+  (fle_add_left (transport (z. |t| <= 1 + z)
+    (square_from_time complete i t c0) size_below_one_square)) ;
+Schema bell_first_bound (c t : Scalar) (c0 : 0 < c) : (1 + |t|) * (bellOf K complete d i c) t <= 1 + 1 + inv c :=
+  (first_bound_parts complete i (fst (finv_pos c0)) (bell_time_nonneg complete i (fst c0))
+    (fst (decay_above_zero i (bell_time_nonneg complete i t (fst c0)))) (size_from_time complete i c0)
+    (decay_times_time complete i (bell_time_nonneg complete i t (fst c0)))) ;
 # Example: n = 1: (1 + |t|) e^(-c t^2) is bounded for each c > 0.
 abbrevFm BellFalls (n : Nat) := (Forall (c : Scalar) (c0 : 0 < c) -> (Exists (C : Scalar) * Both (0 <= C)
-  (Forall (t : Scalar) -> (Wt n) t * (bellOf em K complete d i c) t <= C))) ;
-Schema bell_weight_step (n : Nat) (c C t : Scalar) (c0 : 0 < c) (C0 : 0 <= C) (h : (Wt n) t * (bellOf em K complete d i (half * c)) t <= C) : (Wt (succ n)) t *
-  (bellOf em K complete d i c) t <= (1 + 1 + inv (half * c)) * C :=
-  ((fn (k0 : 0 < half * c) => (calc (1 + |t|) * (Wt n) t * (bellOf em K complete d i c) t = (1 + |t|) * (Wt n) t *
-    ((bellOf em K complete d i (half * c)) t * (bellOf em K complete d i (half * c)) t) by bell_halved (fst c0) = (1 + |t|) *
-    (bellOf em K complete d i (half * c)) t * ((Wt n) t * (bellOf em K complete d i (half * c)) t) by algebra
+  (Forall (t : Scalar) -> (Wt n) t * (bellOf K complete d i c) t <= C))) ;
+Schema bell_weight_step (n : Nat) (c C t : Scalar) (c0 : 0 < c) (C0 : 0 <= C) (h : (Wt n) t * (bellOf K complete d i (half * c)) t <= C) : (Wt (succ n)) t *
+  (bellOf K complete d i c) t <= (1 + 1 + inv (half * c)) * C :=
+  ((fn (k0 : 0 < half * c) => (calc (1 + |t|) * (Wt n) t * (bellOf K complete d i c) t = (1 + |t|) * (Wt n) t *
+    ((bellOf K complete d i (half * c)) t * (bellOf K complete d i (half * c)) t) by bell_halved (fst c0) = (1 + |t|) *
+    (bellOf K complete d i (half * c)) t * ((Wt n) t * (bellOf K complete d i (half * c)) t) by algebra
     <= (1 + 1 + inv (half * c)) * C by fmul_le_both (fmul_nonneg
-      (fst (one_and_more_pos (fabs_nonneg t))) (fst (bell_above_zero em complete i t (fst k0))))
+      (fst (one_and_more_pos (fabs_nonneg t))) (fst (bell_above_zero complete i t (fst k0))))
       (bell_first_bound k0) (fmul_nonneg growing_weight_nonneg
-        (fst (bell_above_zero em complete i t (fst k0)))) h)) (fhalf_of_pos c0)) ;
-Schema bell_falls_fast (n : Nat) : BellFalls em K complete d i n :=
-  (nat_rec (n. BellFalls em K complete d i n) (fn (c : Scalar) (c0 : 0 < c) => exists_intro 1
+        (fst (bell_above_zero complete i t (fst k0)))) h)) (fhalf_of_pos c0)) ;
+Schema bell_falls_fast (n : Nat) : BellFalls K complete d i n :=
+  (nat_rec (n. BellFalls K complete d i n) (fn (c : Scalar) (c0 : 0 < c) => exists_intro 1
     (both (fst (fzero_lt_one K))
       (fn (t : Scalar) => (calc 1 * d (c * (t * t)) = d (c * (t * t)) by algebra <= 1 by decay_at_most_one i
-        (bell_time_nonneg em complete i (fst c0))))))
+        (bell_time_nonneg complete i (fst c0))))))
     (n. h. (fn (c : Scalar) (c0 : 0 < c) => exists_elim (C. k. exists_intro ((1 + 1 + inv (half * c)) * C)
       (both
       (fmul_nonneg (fadd_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))
@@ -154,7 +152,7 @@ Schema bell_falls_fast (n : Nat) : BellFalls em K complete d i n :=
         (h (half * c) (fhalf_of_pos c0)))) n) ;
 
 # ---- G' = -t G ----
-let G := (bellOf em K complete d i (fhalf K)) ;
+let G := (bellOf K complete d i (fhalf K)) ;
 Schema bell_time_change (p q : Scalar) : half * (q * q) - half * (p * p) = (q - p) * (half * (q + p)) :=
   (calc half * (q * q) - half * (p * p) = (q - p) * (half * (q + p)) by algebra) ;
 Schema bell_time_rest (p q : Scalar) : half * (q * q) - half * (p * p) - (q - p) * p = half * ((q - p) * (q - p)) :=
@@ -165,8 +163,8 @@ Schema half_sum_size (p q R : Scalar) (h : |p| <= R) (k : |q| <= R) : |half * (q
     (R + R) by fmul_le (fst (fhalf_pos K)) (fle_trans fabs_triangle
     (fle_add_both k h)) = R by fhalf_double) ;
 Schema bell_time_distance (p q R : Scalar) (h : |p| <= R) (k : |q| <= R) : |half * (q * q) - half * (p * p)| <= |q - p| * R :=
-  (calc |half * (q * q) - half * (p * p)| = |(q - p) * (half * (q + p))| by bell_time_change em complete i = |q - p| * |half *
-    (q + p)| by fabs_mul <= |q - p| * R by fmul_le fabs_nonneg (half_sum_size em complete i h k)) ;
+  (calc |half * (q * q) - half * (p * p)| = |(q - p) * (half * (q + p))| by bell_time_change complete i = |q - p| * |half *
+    (q + p)| by fabs_mul <= |q - p| * R by fmul_le fabs_nonneg (half_sum_size complete i h k)) ;
 Schema time_square_below (x e R : Scalar) (h : |x| <= |e| * R) : x * x <= R * R * (e * e) :=
   (calc x * x = |x| * |x| by sym fabs_square <= |e| * R * (|e| * R) by fmul_le_both fabs_nonneg h
     fabs_nonneg h = R * R * (|e| * |e|) by algebra = R * R * (e * e) by fabs_square) ;
@@ -187,24 +185,24 @@ Schema error_total (gp gq w e R : Scalar) (a : |gq - gp + w * gp| <= w * w + w *
 Schema bell_error_rewritten (gp gq x y e pp B : Scalar) (r : y - x - e * pp = half * (e * e)) (h : |gq - gp + (y - x) * gp + (-gp) * (half * (e * e))| <= B)
   : |gq - gp - e * (-(pp * gp))| <= B :=
   (transport (z. |z| <= B)
-    (eq_sym (bell_error_parts em complete i gp gq r)) h) ;
+    (eq_sym (bell_error_parts complete i gp gq r)) h) ;
 Schema bell_error_bound_at (p q R : Scalar) (h : |p| <= R) (k : |q| <= R) : |G q - G p - (q - p) * (-(p * G p))| <= (R * R + R * R + 1) * ((q - p) * (q - p)) :=
-  (bell_error_rewritten em complete i
-    (bell_time_rest em complete i)
-    (error_total em complete i
-      (decay_error i (bell_time_nonneg em complete i p (fst (fhalf_pos K)))
-      (bell_time_nonneg em complete i q (fst (fhalf_pos K))))
-      (time_square_below em complete i (bell_time_distance em complete i h k))
-        (decay_size i (bell_time_nonneg em complete i (fst (fhalf_pos K)))))) ;
+  (bell_error_rewritten complete i
+    (bell_time_rest complete i)
+    (error_total complete i
+      (decay_error i (bell_time_nonneg complete i p (fst (fhalf_pos K)))
+      (bell_time_nonneg complete i q (fst (fhalf_pos K))))
+      (time_square_below complete i (bell_time_distance complete i h k))
+        (decay_size i (bell_time_nonneg complete i (fst (fhalf_pos K)))))) ;
 Schema bell_velocity_distance (p r R : Scalar) (R0 : 0 <= R) (h : |p| <= R) (k : |r| <= R) : | -(p * G p) - (-(r * G r))| <= (R * R + R * R + 1) * |p - r| :=
   (calc | -(p * G p) - (-(r * G r))| = |(-p) * (G p - G r) + (-(G r)) * (p - r)| by algebra <= |(-p) * (G p - G r)| + |(-(G r)) * (p - r)| by fabs_triangle
     <= R * (|p - r| * R) + |p - r| by fle_add_both
-      (product_size_below (opposite_within refl h)
+      (fabs_mul_le (opposite_within refl h)
         (fle_trans
-        (decay_distance i (bell_time_nonneg em complete i r (fst (fhalf_pos K)))
-        (bell_time_nonneg em complete i p (fst (fhalf_pos K)))) (bell_time_distance em complete i k h)))
+        (decay_distance i (bell_time_nonneg complete i r (fst (fhalf_pos K)))
+        (bell_time_nonneg complete i p (fst (fhalf_pos K)))) (bell_time_distance complete i k h)))
       (unit_times (opposite_within refl
-        (decay_size i (bell_time_nonneg em complete i r (fst (fhalf_pos K))))) fle_refl)
+        (decay_size i (bell_time_nonneg complete i r (fst (fhalf_pos K))))) fle_refl)
     <= R * (|p - r| * R) + |p - r| + R * R * |p - r| by fle_add_nonneg
       (fmul_nonneg fsquare_nonneg fabs_nonneg) = (R * R + R * R + 1) * |p - r| by algebra) ;
 Schema bell_curve_slope (a b : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => -(t * G t)) G a b :=
@@ -213,13 +211,13 @@ Schema bell_curve_slope (a b : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar
     (fadd_nonneg (fsquare_nonneg (|a| + |b|)) (fsquare_nonneg (|a| + |b|)))
     (fst (fzero_lt_one K)))
     (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) => bell_error_bound_at
-      (size_in_interval ap (fle_trans pq qb)) (size_in_interval (fle_trans ap pq) qb))
+      (fabs_le_ends ap (fle_trans pq qb)) (fabs_le_ends (fle_trans ap pq) qb))
     (fn (p r : Scalar) (ap : a <= p) (pb : p <= b) (ar : a <= r) (rb : r <= b) => bell_velocity_distance
-      (fadd_nonneg fabs_nonneg fabs_nonneg) (size_in_interval ap pb) (size_in_interval ar rb))) ;
+      (fadd_nonneg fabs_nonneg fabs_nonneg) (fabs_le_ends ap pb) (fabs_le_ends ar rb))) ;
 End ;
 
 # ---- the derivatives of all orders ----
-Section (em : ExcludedMiddle) (K : OrderedField) ;
+Section (K : OrderedField) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
@@ -232,8 +230,8 @@ abbrevTerm nextBell (c : Scalar) (f g : RealMap) : RealMap := (fn (t : Scalar) =
 # Example: c = 1, f = e^(-t^2/2) and g = -t f.
 # Counterexample: c = 0 with the same f and g.
 abbrevFm IsDerivedBellPair (c : Scalar) (f g : RealMap) := (Both (Both (0 <= c)
-  (Both (Forall (a b : Scalar) -> IsCurvePrimitive K Line g f a b) (Forall (a b : Scalar) -> IsCurvePrimitive K Line (nextBell em K c f g) g a b)))
-  (Both (FallsFast em K f) (FallsFast em K g))) ;
+  (Both (Forall (a b : Scalar) -> IsCurvePrimitive K Line g f a b) (Forall (a b : Scalar) -> IsCurvePrimitive K Line (nextBell K c f g) g a b)))
+  (Both (FallsFast K f) (FallsFast K g))) ;
 Schema time_absorbed (n : Nat) (t y C : Scalar) (h : (Wt (succ n)) t * |y| <= C) : (Wt n) t * |t * y| <= C :=
   (calc (Wt n) t * |t * y| = (Wt n) t * (|t| * |y|) by fabs_mul = |t| * ((Wt n) t * |y|) by algebra <= (1 + |t|) * ((Wt n) t * |y|) by fmul_le_right
     (fmul_nonneg growing_weight_nonneg fabs_nonneg)
@@ -244,11 +242,11 @@ Schema next_bell_size (w c x y C B : Scalar) (w0 : 0 <= w) (c0 : 0 <= c) (h : w 
     (|x| + |c| * |y|) by fabs_mul = w * (|x| + c * |y|) by fabs_of_nonneg c0 = w * |x| + c *
     (w * |y|) by algebra
     <= C + c * B by fle_add_both h (fmul_le c0 k)) ;
-Schema next_falls_fast (c : Scalar) (f g : RealMap) (c0 : 0 <= c) (h : FallsFast em K f) (k : FallsFast em K g) : FallsFast em K (nextBell em K c f g) :=
+Schema next_falls_fast (c : Scalar) (f g : RealMap) (c0 : 0 <= c) (h : FallsFast K f) (k : FallsFast K g) : FallsFast K (nextBell K c f g) :=
   (fn (n : Nat) => exists_elim (C. p. exists_elim (B. q. exists_intro
     (C + c * B) (both
     (fadd_nonneg (fst p) (fmul_nonneg c0 (fst q)))
-    (fn (t : Scalar) => next_bell_size em growing_weight_nonneg c0 (time_absorbed em ((snd p) t))
+    (fn (t : Scalar) => next_bell_size growing_weight_nonneg c0 (time_absorbed ((snd p) t))
       ((snd q) t)))) (h n)) (k (succ n))) ;
 Schema time_curve_slope (g u : RealMap) (a b : Scalar) (h : IsCurvePrimitive K Line u g a b) : IsCurvePrimitive K Line (fn (t : Scalar) => 1 * g t + t * u t)
   (fn (t : Scalar) => t * g t) a b :=
@@ -260,14 +258,14 @@ Schema constant_curve_slope (c : Scalar) (g u : RealMap) (a b : Scalar) (h : IsC
   ((fn (s : IsCurvePrimitive K Line (fn (t : Scalar) => 0) (fn (t : Scalar) => c) a b) => primitive_product s h (primitive_continuous s)
     (primitive_continuous h))
     (exact_slope (fn (p q r : Scalar) => calc c - c = (q - p) * 0 by algebra))) ;
-Schema next_slope (c : Scalar) (f g : RealMap) (a b : Scalar) (h : IsCurvePrimitive K Line g f a b) (k : IsCurvePrimitive K Line (nextBell em K c f g) g a b)
-  : IsCurvePrimitive K Line (nextBell em K (c + 1) g (nextBell em K c f g)) (nextBell em K c f g) a b :=
+Schema next_slope (c : Scalar) (f g : RealMap) (a b : Scalar) (h : IsCurvePrimitive K Line g f a b) (k : IsCurvePrimitive K Line (nextBell K c f g) g a b)
+  : IsCurvePrimitive K Line (nextBell K (c + 1) g (nextBell K c f g)) (nextBell K c f g) a b :=
   (primitive_same_both
-    (fn (t : Scalar) => calc -(1 * g t + t * (nextBell em K c f g) t + (0 * f t + c * g t)) = -(t * (nextBell em K c f g) t + (c + 1) * g t) by algebra)
+    (fn (t : Scalar) => calc -(1 * g t + t * (nextBell K c f g) t + (0 * f t + c * g t)) = -(t * (nextBell K c f g) t + (c + 1) * g t) by algebra)
       (fn (t : Scalar) => refl)
-    (primitive_minus em
-      (primitive_sum (time_curve_slope em k) (constant_curve_slope em c h)))) ;
-Schema bell_pair_next (c : Scalar) (f g : RealMap) (h : IsDerivedBellPair em K c f g) : IsDerivedBellPair em K (c + 1) g (nextBell em K c f g) :=
+    (primitive_minus
+      (primitive_sum (time_curve_slope k) (constant_curve_slope c h)))) ;
+Schema bell_pair_next (c : Scalar) (f g : RealMap) (h : IsDerivedBellPair K c f g) : IsDerivedBellPair K (c + 1) g (nextBell K c f g) :=
   (both
     (both
       (fadd_nonneg (fst (fst h)) (fst (fzero_lt_one K)))
@@ -277,105 +275,104 @@ Schema bell_pair_next (c : Scalar) (f g : RealMap) (h : IsDerivedBellPair em K c
 # The derivatives of the orders k and k + 1.
 # Example: f = e^(-t^2/2), g = -t f and k = 1: g and (t^2 - 1) f.
 abbrevTerm bellState (f g : RealMap) (k : Nat) : (Sigma (f : RealMap) * RealMap) :=
-  (nat_rec (k. (Sigma (f : RealMap) * RealMap)) (pair (f. RealMap) f g) (k. s. pair (f. RealMap) (snd s) (nextBell em K (orderCount K k) (fst s) (snd s))) k) ;
-Schema state_first (f g : RealMap) (k : Nat) : Id RealMap (snd (bellState em K f g k)) (fst (bellState em K f g (succ k))) :=
+  (nat_rec (k. (Sigma (f : RealMap) * RealMap)) (pair (f. RealMap) f g) (k. s. pair (f. RealMap) (snd s) (nextBell K (orderCount K k) (fst s) (snd s))) k) ;
+Schema state_first (f g : RealMap) (k : Nat) : Id RealMap (snd (bellState K f g k)) (fst (bellState K f g (succ k))) :=
   refl ;
-Schema state_second (f g : RealMap) (k : Nat) : Id RealMap (nextBell em K (orderCount K k) (fst (bellState em K f g k)) (snd (bellState em K f g k)))
-  (snd (bellState em K f g (succ k))) := refl ;
+Schema state_second (f g : RealMap) (k : Nat) : Id RealMap (nextBell K (orderCount K k) (fst (bellState K f g k)) (snd (bellState K f g k)))
+  (snd (bellState K f g (succ k))) := refl ;
 # Example: a = e^(-t^2/2) and a' = -t a.
 # Counterexample: a = 1/(1 + t^2) and its derivative.
-abbrevFm IsFastOrder (a a' : RealMap) := (Both (Forall (u v : Scalar) -> IsCurvePrimitive K Line a' a u v) (FallsFast em K a)) ;
-Schema order_same (a b b' : RealMap) (e : Id RealMap b b') (h : IsFastOrder em K a b) : IsFastOrder em K a b' :=
-  (transport (z. IsFastOrder em K a z) e h) ;
-Schema bell_pair_same (c c' : Scalar) (f g f' g' : RealMap) (e : c = c') (e1 : Id RealMap f f') (e2 : Id RealMap g g') (h : IsDerivedBellPair em K c f g)
-  : IsDerivedBellPair em K c' f' g' :=
-  (transport (z. IsDerivedBellPair em K c' f' z) e2 (transport (z. IsDerivedBellPair em K c' z g) e1
-    (transport (z. IsDerivedBellPair em K z f g) e h))) ;
-Section (f g : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (h : IsDerivedBellPair em K (rone (ring K)) f g) ;
-Schema state_pair (k : Nat) : IsDerivedBellPair em K (orderCount K k) (fst (bellState em K f g k)) (snd (bellState em K f g k)) :=
-  (nat_rec (k. IsDerivedBellPair em K (orderCount K k) (fst (bellState em K f g k)) (snd (bellState em K f g k))) h
+abbrevFm IsFastOrder (a a' : RealMap) := (Both (Forall (u v : Scalar) -> IsCurvePrimitive K Line a' a u v) (FallsFast K a)) ;
+Schema order_same (a b b' : RealMap) (e : Id RealMap b b') (h : IsFastOrder K a b) : IsFastOrder K a b' :=
+  (transport (z. IsFastOrder K a z) e h) ;
+Schema bell_pair_same (c c' : Scalar) (f g f' g' : RealMap) (e : c = c') (e1 : Id RealMap f f') (e2 : Id RealMap g g') (h : IsDerivedBellPair K c f g)
+  : IsDerivedBellPair K c' f' g' :=
+  (transport (z. IsDerivedBellPair K c' f' z) e2 (transport (z. IsDerivedBellPair K c' z g) e1
+    (transport (z. IsDerivedBellPair K z f g) e h))) ;
+Section (f g : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (h : IsDerivedBellPair K (rone (ring K)) f g) ;
+Schema state_pair (k : Nat) : IsDerivedBellPair K (orderCount K k) (fst (bellState K f g k)) (snd (bellState K f g k)) :=
+  (nat_rec (k. IsDerivedBellPair K (orderCount K k) (fst (bellState K f g k)) (snd (bellState K f g k))) h
     (k. i. bell_pair_same
       refl state_first state_second
         (bell_pair_next i)) k) ;
-Schema state_order (k : Nat) : IsFastOrder em K (fst (bellState em K f g k)) (fst (bellState em K f g (succ k))) :=
-  (order_same (state_first em f g k)
-    ((fn (q : IsDerivedBellPair em K (orderCount K k) (fst (bellState em K f g k)) (snd (bellState em K f g k))) => both (fst (snd (fst q))) (fst (snd q)))
+Schema state_order (k : Nat) : IsFastOrder K (fst (bellState K f g k)) (fst (bellState K f g (succ k))) :=
+  (order_same (state_first f g k)
+    ((fn (q : IsDerivedBellPair K (orderCount K k) (fst (bellState K f g k)) (snd (bellState K f g k))) => both (fst (snd (fst q))) (fst (snd q)))
       (state_pair h))) ;
 End ;
 # Example: for f = e^(-t^2/2) and g = -t f the function of the order 2 is (t^2 - 1) f.
-abbrevTerm bellDerivatives (f g : RealMap) : Derivatives K := (fn (k : Nat) => fst (bellState em K f g k)) ;
-Schema zeroth_order (f g : RealMap) (t : Scalar) : ((bellDerivatives em K f g) zero) t = f t := refl ;
-Schema first_derivative_order (f g : RealMap) (t : Scalar) : ((bellDerivatives em K f g) (succ zero)) t = g t := refl ;
-Schema orders_admitted (a : Derivatives K) (h : (Forall (k : Nat) -> IsFastOrder em K (a k) (a (succ k)))) : IsAdmitted K Wt (noPoint K) a :=
+abbrevTerm bellDerivatives (f g : RealMap) : Derivatives K := (fn (k : Nat) => fst (bellState K f g k)) ;
+Schema zeroth_order (f g : RealMap) (t : Scalar) : ((bellDerivatives K f g) zero) t = f t := refl ;
+Schema first_derivative_order (f g : RealMap) (t : Scalar) : ((bellDerivatives K f g) (succ zero)) t = g t := refl ;
+Schema orders_admitted (a : Derivatives K) (h : (Forall (k : Nat) -> IsFastOrder K (a k) (a (succ k)))) : IsAdmitted K Wt (noPoint K) a :=
   (admitted_by_bounds (fn (k : Nat) => fst (h k)) (fn (n : Nat) => exists_elim
     (C. c. exists_intro C (bound_from_values c)) (orders_fall_together (fn (k : Nat) => (snd (h k)) n) n))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K))))
+Section (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K))))
   (i : IsDecay K (rone (ring K)) d) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let Wt := (growingWeight K) ;
-let G := (bellOf em K complete d i (fhalf K)) ;
-let H := (fn (t : Scalar) => gneg (additive (ring K)) (rmul (ring K) t ((bellOf em K complete d i (fhalf K)) t))) ;
-Schema bell_size_itself (t : Scalar) : |G t| = G t := (fabs_of_nonneg (fst (bell_above_zero em complete i t (fst (fhalf_pos K))))) ;
-Schema first_bell_falls : FallsFast em K G :=
+let G := (bellOf K complete d i (fhalf K)) ;
+let H := (fn (t : Scalar) => gneg (additive (ring K)) (rmul (ring K) t ((bellOf K complete d i (fhalf K)) t))) ;
+Schema bell_size_itself (t : Scalar) : |G t| = G t := (fabs_of_nonneg (fst (bell_above_zero complete i t (fst (fhalf_pos K))))) ;
+Schema first_bell_falls : FallsFast K G :=
   (fn (n : Nat) => exists_elim (C. k. exists_intro C
     (both (fst k)
-    (fn (t : Scalar) => transport (z. (Wt n) t * z <= C) (eq_sym (bell_size_itself em complete i t))
+    (fn (t : Scalar) => transport (z. (Wt n) t * z <= C) (eq_sym (bell_size_itself complete i t))
     ((snd k) t))))
-    ((bell_falls_fast em complete i n) half fhalf_pos)) ;
-Schema second_bell_falls : FallsFast em K H :=
+    ((bell_falls_fast complete i n) half fhalf_pos)) ;
+Schema second_bell_falls : FallsFast K H :=
   (fn (n : Nat) => exists_elim (C. k. exists_intro C
     (both (fst k)
     (fn (t : Scalar) => transport (z. (Wt n) t * z <= C) (eq_sym (fabs_neg K (t * G t)))
-    (time_absorbed em ((snd k) t)))))
-    ((first_bell_falls em complete i) (succ n))) ;
-Schema second_bell_slope (a b : Scalar) : IsCurvePrimitive K Line (nextBell em K 1 G H) H a b :=
+    (time_absorbed ((snd k) t)))))
+    ((first_bell_falls complete i) (succ n))) ;
+Schema second_bell_slope (a b : Scalar) : IsCurvePrimitive K Line (nextBell K 1 G H) H a b :=
   (primitive_same_both
     (fn (t : Scalar) => calc -(1 * G t + t * H t) = -(t * H t + 1 * G t) by algebra) (fn (t : Scalar) => refl)
-    (primitive_minus em
-      (time_curve_slope em (bell_curve_slope em complete i a b)))) ;
-Schema bell_pair : IsDerivedBellPair em K 1 G H :=
+    (primitive_minus
+      (time_curve_slope (bell_curve_slope complete i a b)))) ;
+Schema bell_pair : IsDerivedBellPair K 1 G H :=
   (both
     (both (fst (fzero_lt_one K))
       (both
-        (fn (a b : Scalar) => bell_curve_slope em complete i a b) (fn (a b : Scalar) => second_bell_slope)))
+        (fn (a b : Scalar) => bell_curve_slope complete i a b) (fn (a b : Scalar) => second_bell_slope)))
     (both first_bell_falls second_bell_falls)) ;
-let X := (bellDerivatives em K G H) ;
-Schema bell_admitted : IsAdmitted K Wt (noPoint K) X := (orders_admitted em K X (fn (k : Nat) => state_order bell_pair)) ;
+let X := (bellDerivatives K G H) ;
+Schema bell_admitted : IsAdmitted K Wt (noPoint K) X := (orders_admitted K X (fn (k : Nat) => state_order bell_pair)) ;
 Schema first_order_value (t : Scalar) : (X (succ zero)) t = -(t * (X zero) t) :=
-  (eq_trans (first_derivative_order em G H t)
-    (eq_map (z. -(t * z)) (eq_sym (zeroth_order em G H t)))) ;
+  (eq_trans (first_derivative_order G H t)
+    (eq_map (z. -(t * z)) (eq_sym (zeroth_order G H t)))) ;
 Schema zeroth_order_pos (t : Scalar) : 0 < (X zero) t := (transport (z. 0 < z)
-  (eq_sym (zeroth_order em G H t)) (bell_above_zero (fst (fhalf_pos K)))) ;
+  (eq_sym (zeroth_order G H t)) (bell_above_zero (fst (fhalf_pos K)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
-  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (uo : UniqueChoice (OrderAndTime K) (rel (ring K))) (V : AbelianGroup)
+Section (K : OrderedField) (complete : SupremumLaw K)
+  (V : AbelianGroup)
   (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
   (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m))
     (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K)) (sz : IsWeightedSize K V m ev (growingWeight K) p)
-  (T d : (Pi (x : el V) -> el V)) (mt : IsMultiplication K V m ev p (timeChain K (rzero (ring K))) T) (dd : IsDifferentiation K V m ev d)
-  (ud : UniqueChoice (Sigma (t : (rel (ring K))) * (rel (ring K))) (rel (ring K))) ;
+  (T d : (Pi (x : el V) -> el V)) (mt : IsMultiplication K V m ev p (timeChain K (rzero (ring K))) T) (dd : IsDifferentiation K V m ev d) ;
 open normed_signs K ;
 open groups_signs ;
 Schema bell_exists : (Exists (G : el V) * Both (IsBell K V m ev d G) (Forall (t : Scalar) -> 0 < (((ev (G)) zero) (t)))) :=
   (exists_elim (e. i. exists_elim (y. k. exists_intro y
     (both
       (fn (t : Scalar) => (calc (((ev (d y)) zero) (t)) = ((ev y) (succ zero)) t by dd y zero t =
-        ((bellDerivatives em K (bellOf em K complete e i half) (fn (t : Scalar) => -(t * (bellOf em K complete e i half) t))) (succ zero)) t by k
-        (succ zero) t = -(t * ((bellDerivatives em K (bellOf em K complete e i half)
-        (fn (t : Scalar) => -(t * (bellOf em K complete e i half) t))) zero) t) by first_order_value
+        ((bellDerivatives K (bellOf K complete e i half) (fn (t : Scalar) => -(t * (bellOf K complete e i half) t))) (succ zero)) t by k
+        (succ zero) t = -(t * ((bellDerivatives K (bellOf K complete e i half)
+        (fn (t : Scalar) => -(t * (bellOf K complete e i half) t))) zero) t) by first_order_value
         = -(t * (((ev (y)) zero) (t))) by sym k zero t))
       (fn (t : Scalar) => transport (z. 0 < z)
         (eq_sym (k zero t)) zeroth_order_pos)))
-    ((fst (snd (snd sp))) (bellDerivatives em K (bellOf em K complete e i half) (fn (t : Scalar) => -(t * (bellOf em K complete e i half) t)))
+    ((fst (snd (snd sp))) (bellDerivatives K (bellOf K complete e i half) (fn (t : Scalar) => -(t * (bellOf K complete e i half) t)))
       bell_admitted))
-    (decay_exists em complete ud (fst (fzero_lt_one K)))) ;
+    (decay_exists complete (fst (fzero_lt_one K)))) ;
 Schema inversion_factor_exists (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (C S : (Pi (x : el V) -> el V))
   (wC : IsTransformWith K V m ev Co C) (wS : IsTransformWith K V m ev Si S) :
   (Exists (j : Scalar) * Both (0 < j) (Both (Forall (x : el V) -> C (C x) +_V S (S x) =_V m (j * j) x) (Forall (x : el V) -> C (S x) =_V S (C x)))) :=
-  (exists_elim (D. wv. cosine_sine_inversion em complete cc us uo vl sp sz mt dd cs wv wC wS
-    (bell_exists em complete cc us uo vl sp sz mt dd ud)) (circle_wave cs)) ;
+  (exists_elim (D. wv. cosine_sine_inversion complete vl sp sz mt dd cs wv wC wS
+    (bell_exists complete vl sp sz mt dd)) (circle_wave cs)) ;
 End ;

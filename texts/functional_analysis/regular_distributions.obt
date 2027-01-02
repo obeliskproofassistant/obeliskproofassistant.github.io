@@ -17,6 +17,7 @@
 use "distributions.obt" ;
 use "curve_products.obt" ;
 use "endpoint_space.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> Derivatives K)) (J : (LargeType 0))
   (S : (Pi (j : J) -> Sets (rel (ring K)))) ;
@@ -42,14 +43,13 @@ abbrevFm IsHalfLineIntegral (L : SizeOn K V m) := (Forall (x : el V) (b : Scalar
   (o : (Forall (k : Nat) (t : Scalar) (l : b <= t) -> ((ev x) k) t = 0)) -> IsCurveIntegral K Line (fn (t : Scalar) => ((ev x) zero) t) 0 b (L x)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+Section (K : OrderedField) (complete : SupremumLaw K) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
   (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m)) (lin : IsLinearEvaluation K V m ev)
   (sz : IsWeightedSize K V m ev (evenWeight K) p) (J : (LargeType 0)) (S : (Pi (j : J) -> Sets (rel (ring K)))) (ts : IsTestSpace K V m ev J S)
   (bd : HasBoundedParts K V m ev J S) ;
 open normed_signs K ;
 open groups_signs ;
 let Line := (fieldNormed K) ;
-Schema minus_below (a c : Scalar) (h : -a <= c) : -c <= a := (calc -c <= -(-a) by fle_neg K (-a) c h = a by algebra) ;
 Schema part_within (j : J) (a b : Scalar) (h : (Forall (t : Scalar) (o : (S j) t) -> Both (a < t) (t < b))) (x : el V) (z : ((testPart K V m ev J S) j) x)
   : IsZeroOutside K V m ev J S x a b :=
   (both (Forall (k : Nat) (t : Scalar) (l : t <= a) -> ((ev x) k) t = 0) (Forall (k : Nat) (t : Scalar) (l : b <= t) -> ((ev x) k) t = 0)
@@ -62,10 +62,10 @@ Schema wider_interval (x : el V) (a b a' b' : Scalar) (l : a' <= a) (l' : b <= b
       (fn (k : Nat) (t : Scalar) (i : b' <= t) => ((snd o) k t) (fle_trans K b b' t l' i))) ;
 # Example: a = -1 and b = 1, if x(t) = 0 for |t| >= 1.
 abbrevFm HasInterval (x : el V) := (Exists (a : Scalar) * (Exists (b : Scalar) * Both (a <= b) (IsZeroOutside K V m ev J S x a b))) ;
-Schema interval_exists (x : el V) : HasInterval em K complete V m vl ev p lin sz J S ts bd x :=
+Schema interval_exists (x : el V) : HasInterval K complete V m vl ev p lin sz J S ts bd x :=
   (exists_elim (j. z. exists_elim (a. i. exists_elim (b. i'. exists_intro (a. (Exists (b : Scalar) * Both (a <= b) (IsZeroOutside K V m ev J S x a b))) a
     (exists_intro (b. Both (a <= b) (IsZeroOutside K V m ev J S x a b)) b
-    (both (a <= b) (IsZeroOutside K V m ev J S x a b) (fst i') (part_within em K complete V m vl ev p lin sz J S ts bd j a b (snd i') x z)))) i) (bd j))
+    (both (a <= b) (IsZeroOutside K V m ev J S x a b) (fst i') (part_within K complete V m vl ev p lin sz J S ts bd j a b (snd i') x z)))) i) (bd j))
       (snd ((snd (fst ts)) x))) ;
 # one interval for x, y and x + y
 Schema common_interval (x y : el V) : (Exists (a : Scalar) * (Exists (b : Scalar) * Both (a <= b)
@@ -76,14 +76,14 @@ Schema common_interval (x y : el V) : (Exists (a : Scalar) * (Exists (b : Scalar
         (IsZeroOutside K V m ev J S y (-(max (-a) (-c))) b'))) (max b d)
         (both (-(max (-a) (-c)) <= max b d) (Both (IsZeroOutside K V m ev J S x (-(max (-a) (-c))) (max b d))
           (IsZeroOutside K V m ev J S y (-(max (-a) (-c))) (max b d)))
-          (fle_trans K (-(max (-a) (-c))) a (max b d) (minus_below em K complete V m vl ev p lin sz J S ts bd a (max (-a) (-c)) (fle_max_left K (-a) (-c)))
+          (fle_trans K (-(max (-a) (-c))) a (max b d) (fneg_le_swap K a (max (-a) (-c)) (fle_max_left K (-a) (-c)))
             (fle_trans K a b (max b d) (fst i') (fle_max_left K b d)))
           (both (IsZeroOutside K V m ev J S x (-(max (-a) (-c))) (max b d)) (IsZeroOutside K V m ev J S y (-(max (-a) (-c))) (max b d))
-            (wider_interval em K complete V m vl ev p lin sz J S ts bd x a b (-(max (-a) (-c))) (max b d)
-            (minus_below em K complete V m vl ev p lin sz J S ts bd a (max (-a) (-c)) (fle_max_left K (-a) (-c))) (fle_max_left K b d) (snd i'))
-            (wider_interval em K complete V m vl ev p lin sz J S ts bd y c d (-(max (-a) (-c))) (max b d)
-              (minus_below em K complete V m vl ev p lin sz J S ts bd c (max (-a) (-c)) (fle_max_right K (-a) (-c))) (fle_max_right K b d) (snd j'))))))
-    j) (interval_exists em K complete V m vl ev p lin sz J S ts bd y)) i) (interval_exists em K complete V m vl ev p lin sz J S ts bd x)) ;
+            (wider_interval K complete V m vl ev p lin sz J S ts bd x a b (-(max (-a) (-c))) (max b d)
+            (fneg_le_swap K a (max (-a) (-c)) (fle_max_left K (-a) (-c))) (fle_max_left K b d) (snd i'))
+            (wider_interval K complete V m vl ev p lin sz J S ts bd y c d (-(max (-a) (-c))) (max b d)
+              (fneg_le_swap K c (max (-a) (-c)) (fle_max_right K (-a) (-c))) (fle_max_right K b d) (snd j'))))))
+    j) (interval_exists K complete V m vl ev p lin sz J S ts bd y)) i) (interval_exists K complete V m vl ev p lin sz J S ts bd x)) ;
 
 Schema values_sum_to_zero (x y : el V) (k : Nat) (t : Scalar) (h : ((ev x) k) t = 0) (h' : ((ev y) k) t = 0) : ((ev (x +_V y)) k) t = 0 :=
   (calc ((ev (x +_V y)) k) t = ((ev x) k) t + ((ev y) k) t by evaluated_sum K V m vl ev (evenWeight K) p lin sz x y k t = 0 + ((ev y) k) t by h at
@@ -95,15 +95,15 @@ Schema sum_of_growths (u u' v v' x y : Scalar) (h : x = u - u') (k : y = v - v')
 
 Schema multiple_outside (x : el V) (a b c : Scalar) (h : IsZeroOutside K V m ev J S x a b) : IsZeroOutside K V m ev J S (m c x) a b :=
   (both (Forall (k : Nat) (t : Scalar) (l : t <= a) -> ((ev (m c x)) k) t = 0) (Forall (k : Nat) (t : Scalar) (l : b <= t) -> ((ev (m c x)) k) t = 0)
-    (fn (k : Nat) (t : Scalar) (l : t <= a) => zero_value_multiple em K complete V m vl ev p lin sz J S ts bd x k t c ((fst h) k t l))
-      (fn (k : Nat) (t : Scalar) (l : b <= t) => zero_value_multiple em K complete V m vl ev p lin sz J S ts bd x k t c ((snd h) k t l))) ;
+    (fn (k : Nat) (t : Scalar) (l : t <= a) => zero_value_multiple K complete V m vl ev p lin sz J S ts bd x k t c ((fst h) k t l))
+      (fn (k : Nat) (t : Scalar) (l : b <= t) => zero_value_multiple K complete V m vl ev p lin sz J S ts bd x k t c ((snd h) k t l))) ;
 Schema multiple_of_growth_value (u u' c x : Scalar) (h : x = u - u') : u * c - u' * c = c * x :=
   (calc u * c - u' * c = c * (u - u') by algebra = c * x by sym h at u - u') ;
 Schema minus_of_growth (y u u' : Scalar) (h : y = u - u') (z : u = 0) : -y = u' := (calc -y = -(u - u') by h = -(0 - u') by z at u = u' by algebra) ;
 Schema element_continuous (x : el V) (k : Nat) (a b : Scalar) : CurveContinuous K Line ((ev x) k) a b :=
-  (bounded_growth_continuous em K complete a b ((ev x) k) ((p (succ k)) x) (test_size_nonneg K V m vl ev p lin sz J S (succ k) x)
+  (bounded_growth_continuous K complete a b ((ev x) k) ((p (succ k)) x) (test_size_nonneg K V m vl ev p lin sz J S (succ k) x)
     (fn (u v : Scalar) (au : a <= u) (uv : u <= v) (vb : v <= b) =>
-    flat_bound em K Line complete ((ev x) (succ k)) ((ev x) k) ((p (succ k)) x) u v uv ((((fst ((snd (fst ts)) x)) k) u) v)
+    flat_bound K Line complete ((ev x) (succ k)) ((ev x) k) ((p (succ k)) x) u v uv ((((fst ((snd (fst ts)) x)) k) u) v)
       (fn (r : Scalar) (ur : u <= r) (rv : r <= v) => value_below_size K V m vl ev (evenWeight K) p lin sz (fn (n : Nat) (t : Scalar) => fle_refl K 1) x
       (succ k) r))) ;
 Schema derivative_outside (d : (Pi (x : el V) -> el V)) (dd : IsDifferentiation K V m ev d) (x : el V) (a b : Scalar)
@@ -116,7 +116,7 @@ Schema integral_of_derivative (d : (Pi (x : el V) -> el V)) (dd : IsDifferentiat
   (fn (t : Scalar) => g t * ((ev x) (succ zero)) t) a b y :=
   (exists_elim (F. i. exists_intro (F. Both (IsCurvePrimitive K Line (fn (t : Scalar) => g t * ((ev x) (succ zero)) t) F a b) (y = F b - F a)) F
     (both (IsCurvePrimitive K Line (fn (t : Scalar) => g t * ((ev x) (succ zero)) t) F a b) (y = F b - F a)
-    (primitive_same_curve em K Line (fn (t : Scalar) => g t * ((ev (d x)) zero) t) (fn (t : Scalar) => g t * ((ev x) (succ zero)) t) F a b
+    (primitive_same_curve K Line (fn (t : Scalar) => g t * ((ev (d x)) zero) t) (fn (t : Scalar) => g t * ((ev x) (succ zero)) t) F a b
       (fn (t : Scalar) => eq_map Scalar Scalar (z. g t * z) (((ev (d x)) zero) t) (((ev x) (succ zero)) t) (((dd x) zero) t)) (fst i)) (snd i))) h) ;
 
 # ---- functionals given by a function ----
@@ -124,14 +124,14 @@ Section (g : (Pi (t : rel (ring K)) -> rel (ring K))) (L : SizeOn K V m) (gv : I
 Schema sum_outside (x y : el V) (a b : Scalar) (h : IsZeroOutside K V m ev J S x a b) (h' : IsZeroOutside K V m ev J S y a b) : IsZeroOutside K V m ev J S
   (x +_V y) a b :=
   (both (Forall (k : Nat) (t : Scalar) (l : t <= a) -> ((ev (x +_V y)) k) t = 0) (Forall (k : Nat) (t : Scalar) (l : b <= t) -> ((ev (x +_V y)) k) t = 0)
-    (fn (k : Nat) (t : Scalar) (l : t <= a) => values_sum_to_zero em K complete V m vl ev p lin sz J S ts bd x y k t ((fst h) k t l) ((fst h') k t l))
-      (fn (k : Nat) (t : Scalar) (l : b <= t) => values_sum_to_zero em K complete V m vl ev p lin sz J S ts bd x y k t ((snd h) k t l) ((snd h') k t l))) ;
+    (fn (k : Nat) (t : Scalar) (l : t <= a) => values_sum_to_zero K complete V m vl ev p lin sz J S ts bd x y k t ((fst h) k t l) ((fst h') k t l))
+      (fn (k : Nat) (t : Scalar) (l : b <= t) => values_sum_to_zero K complete V m vl ev p lin sz J S ts bd x y k t ((snd h) k t l) ((snd h') k t l))) ;
 Schema given_sum (x y : el V) : L (x +_V y) = L x + L y :=
   (exists_elim (a. i. exists_elim (b. j. exists_elim (P. u. exists_elim (Q. v.
       eq_trans Scalar (L (x +_V y)) (P b + Q b - (P a + Q a)) (L x + L y)
-        (curve_integral_unique em K Line complete (fn (t : Scalar) => g t * ((ev (x +_V y)) zero) t)
+        (curve_integral_unique K Line complete (fn (t : Scalar) => g t * ((ev (x +_V y)) zero) t)
           (fn (t : Scalar) => g t * ((ev x) zero) t + g t * ((ev y) zero) t) a b (fst j) (L (x +_V y)) (P b + Q b - (P a + Q a))
-          (gv (x +_V y) a b (fst j) (sum_outside em K complete V m vl ev p lin sz J S ts bd g L gv x y a b (fst (snd j)) (snd (snd j))))
+          (gv (x +_V y) a b (fst j) (sum_outside K complete V m vl ev p lin sz J S ts bd g L gv x y a b (fst (snd j)) (snd (snd j))))
           (exists_intro (F. Both (IsCurvePrimitive K Line (fn (t : Scalar) => g t * ((ev x) zero) t + g t * ((ev y) zero) t) F a b)
             (P b + Q b - (P a + Q a) = F b - F a)) (fn (t : Scalar) => P t + Q t)
             (both (IsCurvePrimitive K Line (fn (t : Scalar) => g t * ((ev x) zero) t + g t * ((ev y) zero) t) (fn (t : Scalar) => P t + Q t) a b)
@@ -141,65 +141,65 @@ Schema given_sum (x y : el V) : L (x +_V y) = L x + L y :=
           (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => (calc g r * ((ev (x +_V y)) zero) r = g r *
             (((ev x) zero) r + ((ev y) zero) r) by evaluated_sum K V m vl ev (evenWeight K) p lin sz x y zero r = g r * ((ev x) zero) r + g r *
             ((ev y) zero) r by algebra)))
-        (sum_of_growths em K complete V m vl ev p lin sz J S ts bd (P b) (P a) (Q b) (Q a) (L x) (L y) (snd u) (snd v)))
-      (gv y a b (fst j) (snd (snd j)))) (gv x a b (fst j) (fst (snd j)))) i) (common_interval em K complete V m vl ev p lin sz J S ts bd x y)) ;
+        (sum_of_growths K complete V m vl ev p lin sz J S ts bd (P b) (P a) (Q b) (Q a) (L x) (L y) (snd u) (snd v)))
+      (gv y a b (fst j) (snd (snd j)))) (gv x a b (fst j) (fst (snd j)))) i) (common_interval K complete V m vl ev p lin sz J S ts bd x y)) ;
 Schema given_multiple (c : Scalar) (x : el V) : L (m c x) = c * L x :=
   (exists_elim (a. i. exists_elim (b. j. exists_elim (P. u.
       eq_trans Scalar (L (m c x)) (P b * c - P a * c) (c * L x)
-        (curve_integral_unique em K Line complete (fn (t : Scalar) => g t * ((ev (m c x)) zero) t) (fn (t : Scalar) => g t * ((ev x) zero) t * c) a b (fst j)
+        (curve_integral_unique K Line complete (fn (t : Scalar) => g t * ((ev (m c x)) zero) t) (fn (t : Scalar) => g t * ((ev x) zero) t * c) a b (fst j)
           (L (m c x)) (P b * c - P a * c)
-          (gv (m c x) a b (fst j) (multiple_outside em K complete V m vl ev p lin sz J S ts bd x a b c (snd j)))
+          (gv (m c x) a b (fst j) (multiple_outside K complete V m vl ev p lin sz J S ts bd x a b c (snd j)))
           (exists_intro (F. Both (IsCurvePrimitive K Line (fn (t : Scalar) => g t * ((ev x) zero) t * c) F a b) (P b * c - P a * c = F b - F a))
             (fn (t : Scalar) => P t * c)
             (both (IsCurvePrimitive K Line (fn (t : Scalar) => g t * ((ev x) zero) t * c) (fn (t : Scalar) => P t * c) a b)
               (P b * c - P a * c = P b * c - P a * c)
-              (multiple_primitive em K a b c (fn (t : Scalar) => g t * ((ev x) zero) t) P (fst u)) (refl (P b * c - P a * c))))
+              (multiple_primitive K a b c (fn (t : Scalar) => g t * ((ev x) zero) t) P (fst u)) (refl (P b * c - P a * c))))
           (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => (calc g r * ((ev (m c x)) zero) r = g r * (c * ((ev x) zero) r) by evaluated_multiple K V m vl ev
             (evenWeight K) p lin sz c x zero r = g r * ((ev x) zero) r * c by algebra)))
-        (multiple_of_growth_value em K complete V m vl ev p lin sz J S ts bd (P b) (P a) c (L x) (snd u)))
-      (gv x a b (fst j) (snd j))) i) (interval_exists em K complete V m vl ev p lin sz J S ts bd x)) ;
+        (multiple_of_growth_value K complete V m vl ev p lin sz J S ts bd (P b) (P a) c (L x) (snd u)))
+      (gv x a b (fst j) (snd j))) i) (interval_exists K complete V m vl ev p lin sz J S ts bd x)) ;
 Schema given_linear : IsLinearFunctional K V (c. x. m c x) L :=
   (both (Forall (x y : el V) -> L (x +_V y) = L x + L y) (Forall (c : Scalar) (x : el V) -> L (m c x) = c * L x)
-    (fn (x y : el V) => given_sum em K complete V m vl ev p lin sz J S ts bd g L gv x y)
-    (fn (c : Scalar) (x : el V) => given_multiple em K complete V m vl ev p lin sz J S ts bd g L gv c x)) ;
+    (fn (x y : el V) => given_sum K complete V m vl ev p lin sz J S ts bd g L gv x y)
+    (fn (c : Scalar) (x : el V) => given_multiple K complete V m vl ev p lin sz J S ts bd g L gv c x)) ;
 Schema given_bound (a b C : Scalar) (ab : a <= b) (h : (Forall (t : Scalar) (l : a <= t) (l' : t <= b) -> |g t| <= C)) (x : el V)
   (o : IsZeroOutside K V m ev J S x a b) : |L x| <= (b - a) * C * (p zero) x :=
-  (exists_elim (P. u. (calc |L x| = |P b - P a| by snd u <= (b - a) * (C * (p zero) x) by flat_bound em K Line complete
+  (exists_elim (P. u. (calc |L x| = |P b - P a| by snd u <= (b - a) * (C * (p zero) x) by flat_bound K Line complete
     (fn (t : Scalar) => g t * ((ev x) zero) t) P (C * (p zero) x) a b ab (fst u)
-      (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => product_size_below K (g r) (((ev x) zero) r) C ((p zero) x) (h r ar rb)
+      (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => fabs_mul_le K (g r) (((ev x) zero) r) C ((p zero) x) (h r ar rb)
         (value_below_size K V m vl ev (evenWeight K) p lin sz (fn (n : Nat) (t : Scalar) => fle_refl K 1) x zero r)) = (b - a) * C * (p zero) x by algebra))
     (gv x a b ab o)) ;
 # Example 3.41 (iii) of the notes, for continuous g
 Schema given_is_distribution (gc : (Forall (a b : Scalar) -> CurveContinuous K Line g a b)) : IsDistribution K V m vl ev p lin sz J S L :=
-  (distribution_from_order K V m vl ev p lin sz J S L (given_linear em K complete V m vl ev p lin sz J S ts bd g L gv)
+  (distribution_from_order K V m vl ev p lin sz J S L (given_linear K complete V m vl ev p lin sz J S ts bd g L gv)
     (fn (j : J) => exists_elim (a. i. exists_elim (b. i'. exists_elim (C. h.
       exists_intro (n. (Exists (C : Scalar) * IsBelowOrder K V m vl ev p lin sz J S j L n C)) zero
         (exists_intro (C. IsBelowOrder K V m vl ev p lin sz J S j L zero C) ((b - a) * C)
         (both (0 <= (b - a) * C) (Forall (x : el V) (z : ((testPart K V m ev J S) j) x) -> |L x| <= (b - a) * C * (p zero) x)
         (fmul_nonneg K (b - a) C (fsub_nonneg K a b (fst i')) (fle_trans K 0 (|g a|) C (fabs_nonneg K (g a)) (h a (fle_refl K a) (fst i'))))
-        (fn (x : el V) (z : ((testPart K V m ev J S) j) x) => given_bound em K complete V m vl ev p lin sz J S ts bd g L gv a b C (fst i') h x
-          (part_within em K complete V m vl ev p lin sz J S ts bd j a b (snd i') x z)))))
-      (continuous_curve_bounded em K Line complete g a b (fst i') (gc a b))) i) (bd j))) ;
+        (fn (x : el V) (z : ((testPart K V m ev J S) j) x) => given_bound K complete V m vl ev p lin sz J S ts bd g L gv a b C (fst i') h x
+          (part_within K complete V m vl ev p lin sz J S ts bd j a b (snd i') x z)))))
+      (continuous_curve_bounded K Line complete g a b (fst i') (gc a b))) i) (bd j))) ;
 # Example 3.45 (i) of the notes, for derivatives of order 1
 Schema given_derivative (d : (Pi (x : el V) -> el V)) (dd : IsDifferentiation K V m ev d) (gc : (Forall (a b : Scalar) -> CurveContinuous K Line g a b))
   (g1 : (Pi (t : Scalar) -> Scalar)) (gp : (Forall (a b : Scalar) -> IsCurvePrimitive K Line g1 g a b))
     (L1 : SizeOn K V m) (gv1 : IsGivenBy K V m ev J S g1 L1) (x : el V) : L1 x = -(L (d x)) :=
-  (exists_elim (a. i. exists_elim (b. j. integral_by_parts em K complete g1 g (fn (t : Scalar) => ((ev x) (succ zero)) t)
+  (exists_elim (a. i. exists_elim (b. j. integral_by_parts K complete g1 g (fn (t : Scalar) => ((ev x) (succ zero)) t)
     (fn (t : Scalar) => ((ev x) zero) t) a b (fst j) (gp a b) ((((fst ((snd (fst ts)) x)) zero) a) b) (gc a b)
-    (element_continuous em K complete V m vl ev p lin sz J S ts bd x zero a b)
+    (element_continuous K complete V m vl ev p lin sz J S ts bd x zero a b)
       (calc g a * ((ev x) zero) a = g a * 0 by (fst (snd j)) zero a (fle_refl K a) at ((ev x) zero) a = 0 by algebra)
         (calc g b * ((ev x) zero) b = g b * 0 by (snd (snd j)) zero b (fle_refl K b) at ((ev x) zero) b = 0 by algebra)
-      (L1 x) (L (d x)) (gv1 x a b (fst j) (snd j)) (integral_of_derivative em K complete V m vl ev p lin sz J S ts bd d dd x g a b (L (d x))
-        (gv (d x) a b (fst j) (derivative_outside em K complete V m vl ev p lin sz J S ts bd d dd x a b (snd j))))) i)
-        (interval_exists em K complete V m vl ev p lin sz J S ts bd x)) ;
+      (L1 x) (L (d x)) (gv1 x a b (fst j) (snd j)) (integral_of_derivative K complete V m vl ev p lin sz J S ts bd d dd x g a b (L (d x))
+        (gv (d x) a b (fst j) (derivative_outside K complete V m vl ev p lin sz J S ts bd d dd x a b (snd j))))) i)
+        (interval_exists K complete V m vl ev p lin sz J S ts bd x)) ;
 End ;
 
 # ---- the Heaviside function ----
 # Example 3.45 (iii) of the notes
 Schema half_line_derivative (d : (Pi (x : el V) -> el V)) (dd : IsDifferentiation K V m ev d) (L : SizeOn K V m) (hl : IsHalfLineIntegral K V m ev J S L)
   (x : el V) : -(L (d x)) = ((ev x) zero) 0 :=
-  (exists_elim (a. i. exists_elim (b. j. minus_of_growth em K complete V m vl ev p lin sz J S ts bd (L (d x)) (((ev x) zero) (max b 0)) (((ev x) zero) 0)
-      (curve_integral_unique em K Line complete (fn (t : Scalar) => ((ev (d x)) zero) t) (fn (t : Scalar) => ((ev x) (succ zero)) t) 0 (max b 0)
+  (exists_elim (a. i. exists_elim (b. j. minus_of_growth K complete V m vl ev p lin sz J S ts bd (L (d x)) (((ev x) zero) (max b 0)) (((ev x) zero) 0)
+      (curve_integral_unique K Line complete (fn (t : Scalar) => ((ev (d x)) zero) t) (fn (t : Scalar) => ((ev x) (succ zero)) t) 0 (max b 0)
         (fle_max_right K b 0) (L (d x)) (((ev x) zero) (max b 0) - ((ev x) zero) 0)
         (hl (d x) (max b 0) (fle_max_right K b 0) (fn (k : Nat) (t : Scalar) (l : max b 0 <= t) => eq_trans Scalar (((ev (d x)) k) t) (((ev x) (succ k)) t) 0
           (((dd x) k) t) ((snd (snd j)) (succ k) t (fle_trans K b (max b 0) t (fle_max_left K b 0) l))))
@@ -209,5 +209,5 @@ Schema half_line_derivative (d : (Pi (x : el V) -> el V)) (dd : IsDifferentiatio
             (((ev x) zero) (max b 0) - ((ev x) zero) 0 = ((ev x) zero) (max b 0) - ((ev x) zero) 0)
             ((((fst ((snd (fst ts)) x)) zero) 0) (max b 0)) (refl (((ev x) zero) (max b 0) - ((ev x) zero) 0))))
         (fn (r : Scalar) (ar : 0 <= r) (rb : r <= max b 0) => ((dd x) zero) r))
-      ((snd (snd j)) zero (max b 0) (fle_max_left K b 0))) i) (interval_exists em K complete V m vl ev p lin sz J S ts bd x)) ;
+      ((snd (snd j)) zero (max b 0) (fle_max_left K b 0))) i) (interval_exists K complete V m vl ev p lin sz J S ts bd x)) ;
 End ;

@@ -15,16 +15,11 @@
 # Compared with the notes: they solve the equation in one chart and do not write out the step to the whole interval, which needs that the points of M are separated
 # (PointsSeparated). The Christoffel symbols are given in each chart; that they come from a metric is not used, and T is open, since each time has a small interval in T.
 # Premises: em (excluded middle), complete (the law of the supremum), irr (proof irrelevance), and that E is like a space of finite dimension (FiniteLike).
-use "geodesics_in_charts.obt";
 use "field_curve_unique.obt";
+use "manifold_metric.obt";
 
 Section (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (I : type) (c(i : I) : (Chart M (normSpace K E))) ;
 open normed_signs K ;
-
-# The coordinates of the point m in the chart c(i); d is the proof that m lies in its domain.
-# Example: The point (0.6, 0.8) in the chart (x, y) to x of the upper half of the circle: 0.6.
-abbrevTerm placeIn (i : I) (m : M) (d : (domainOf (c i)) m) : Vec E :=
-  fst ((mapOf (c i)) (part M (domainOf (c i)) m d)) ;
 
 # If the point m lies in the charts i and j, the tangent vector at m with the coordinates x in the chart i has the coordinates y in the chart j.
 # Example: The positive numbers with the charts t and log t at m = 2: x = 1 and y = 1/2.
@@ -105,22 +100,20 @@ open normed_signs K ;
 Schema place_same (M : Large) (E : NormedSpace K) (I : type) (c(i : I) : Chart M (normSpace K E)) (i : I) (m m' : M)
     (e : Id M m m') (d : (domainOf (c i)) m) (d' : (domainOf (c i)) m')
     : placeIn K M E I (i. c i) i m d =_E placeIn K M E I (i. c i) i m' d' :=
-  ((transport M
+  ((transport
      (z. (Forall (q : (domainOf (c i)) z) ->
          placeIn K M E I (i. c i) i m d =_E placeIn K M E I (i. c i) i z q))
-     m
-     m'
      e
      (fn (q : (domainOf (c i)) m) =>
-       (eq_map ((domainOf (c i)) m) (Vec E) (z. placeIn K M E I (i. c i) i m z) d q
+       (eq_map (z. placeIn K M E I (i. c i) i m z)
          (((irr ((domainOf (c i)) m)) d) q))))
     d') ;
 Schema carried_same (M : Large) (E : NormedSpace K) (I : type) (c(i : I) : Chart M (normSpace K E))
     (h : SmoothChartAtlas K M E I (i. c i)) (m m' : M) (e : Id M m m') (i j : I) (d : (domainOf (c i)) m)
     (d' : (domainOf (c j)) m) (x x' : Vec E) (same : x =_E x') (y y' : Vec E)
     (h1 : CarriedAt K M E I (i. c i) m i j x y) (h2 : CarriedAt K M E I (i. c i) m' i j x' y') : y =_E y' :=
-  ((fn (h3 : CarriedAt K M E I (i. c i) m i j x' y') => (fn (h4 : CarriedAt K M E I (i. c i) m i j x' y) => exists_elim (y0. o. (calc y =_E y0 by ((snd o) y) ((h4 d) d') =_E y' by sym ((snd o) y') ((h3 d) d'))) (carried_once irr K M E I (i. c i) m h (pair (a. (domainOf (c a)) m) i d) x' (pair (a. (domainOf (c a)) m) j d'))) (transport (Vec E) (z. CarriedAt K M E I (i. c i) m i j z y) x x' same h1))
-    (transport M (z. CarriedAt K M E I (i. c i) z i j x' y') m' m (eq_sym M m m' e) h2)) ;
+  ((fn (h3 : CarriedAt K M E I (i. c i) m i j x' y') => (fn (h4 : CarriedAt K M E I (i. c i) m i j x' y) => exists_elim (y0. o. (calc y =_E y0 by ((snd o) y) ((h4 d) d') =_E y' by sym ((snd o) y') ((h3 d) d'))) (carried_once irr K M E I (i. c i) m h (pair i d) x' (pair j d'))) (transport (z. CarriedAt K M E I (i. c i) m i j z y) same h1))
+    (transport (z. CarriedAt K M E I (i. c i) z i j x' y') (eq_sym e) h2)) ;
 
 # ---- near a common point both curves are geodesics in one chart ----
 
@@ -133,8 +126,8 @@ Schema geodesic_near (M : Large) (E : NormedSpace K) (I : type) (c(i : I) : Char
   (fn (u : Scalar) (j : s - r < u) (j' : u < s + r) =>
     (snd
       (snd
-        (((fst (snd ((h u) (fst ((z u) (near_time K s r u j j')))))) i)
-          (snd ((z u) (near_time K s r u j j'))))))) ;
+        (((fst (snd ((h u) (fst ((z u) (near_time j j')))))) i)
+          (snd ((z u) (near_time j j'))))))) ;
 Schema place_at (M : Large) (E : NormedSpace K) (I : type) (c(i : I) : Chart M (normSpace K E))
     (W : (Pi (i : I) -> Sets (Vec E))) (G : (Pi (i : I) -> ConnectionMap K E)) (T : Sets Scalar)
     (f : (Pi (u : Scalar) -> M)) (X V : (Pi (i : I) -> Path K E))
@@ -150,60 +143,41 @@ open normed_signs K ;
 Schema state_moves (i : I) (s r : Scalar) (z : StaysInChart K M E I (i. c i) T f i s r)
     (z' : StaysInChart K M E I (i. c i) T g i s r) (p : Scalar) (l : |p - s| < r) (q : Scalar) (l' : |q - s| < r)
     (e : SameState K M E I (i. c i) f X V g Y U p) : SameState K M E I (i. c i) f X V g Y U q :=
-  ((fn (h : Both ((X i) q =_E (Y i) q) ((V i) q =_E (U i) q)) => (fn (e' : Id M (f q) (g q)) => both (Id M (f q) (g q)) (Forall (i : I) (d : (domainOf (c i)) (f q)) -> (V i) q =_E (U i) q) e' (fn (j : I) (d : (domainOf (c j)) (f q)) => carried_same irr K M E I (i. c i) atlas (f q) (g q) e' i j (snd ((z q) l')) d ((V i) q) ((U i) q) (snd h) ((V j) q) ((U j) q) (((snd (snd ((hf q) (fst ((z q) l'))))) i) j) (((snd (snd ((hg q) (fst ((z' q) l'))))) i) j))) (same_place irr M (normSpace K E) (c i) (part M (domainOf (c i)) (f q) (snd ((z q) l'))) (part M (domainOf (c i)) (g q) (snd ((z' q) l'))) (eq_trans (pt (normSpace K E)) (fst ((mapOf (c i)) (part M (domainOf (c i)) (f q) (snd ((z q) l'))))) ((X i) q) (fst ((mapOf (c i)) (part M (domainOf (c i)) (g q) (snd ((z' q) l'))))) (eq_sym (pt (normSpace K E)) ((X i) q) (fst ((mapOf (c i)) (part M (domainOf (c i)) (f q) (snd ((z q) l'))))) (place_at irr K M E I (i. c i) W G T f X V hf i q (fst ((z q) l')) (snd ((z q) l')))) (eq_trans (pt (normSpace K E)) ((X i) q) ((Y i) q) (fst ((mapOf (c i)) (part M (domainOf (c i)) (g q) (snd ((z' q) l'))))) (fst h) (place_at irr K M E I (i. c i) W G T g Y U hg i q (fst ((z' q) l')) (snd ((z' q) l')))))))
-    (geodesics_agree em K E complete hE (W i) (fst (data i)) (acceleration K E (G i))
-      (acceleration_smooth K E (snd (snd hE)) (W i) (fst (data i)) (G i) (snd (data i)))
-      (X i)
-      (V i)
-      (Y i)
-      (U i)
-      (s - r)
-      (s + r)
-      (geodesic_near irr K M E I (i. c i) W G T f X V hf i s r z)
-      (geodesic_near irr K M E I (i. c i) W G T g Y U hg i s r z')
-      p
-      (near_time_left K s r p l)
-      (near_time_right K s r p l)
+  ((fn (h : Both ((X i) q =_E (Y i) q) ((V i) q =_E (U i) q)) => (fn (e' : Id M (f q) (g q)) => both e' (fn (j : I) (d : (domainOf (c j)) (f q)) => carried_same irr atlas e' (snd ((z q) l')) d (snd h) (((snd (snd ((hf q) (fst ((z q) l'))))) i) j) (((snd (snd ((hg q) (fst ((z' q) l'))))) i) j))) (same_place irr (eq_trans (eq_sym (pt (normSpace K E)) ((X i) q) (fst ((mapOf (c i)) (part M (domainOf (c i)) (f q) (snd ((z q) l'))))) (place_at hf i (fst ((z q) l')) (snd ((z q) l')))) (eq_trans (fst h) (place_at hg i (fst ((z' q) l')) (snd ((z' q) l')))))))
+    (geodesics_agree em complete hE (fst (data i))
+      (acceleration_smooth (snd (snd hE)) (fst (data i)) (snd (data i)))
+      (geodesic_near hf z)
+      (geodesic_near hg z')
+      (near_time_left l)
+      (near_time_right l)
       (calc (X i) p
         =_E placeIn K M E I (i. c i) i (f p) (snd ((z p) l))
-            by place_at irr K M E I (i. c i) W G T f X V hf i p (fst ((z p) l)) (snd ((z p) l))
+            by place_at hf (fst ((z p) l))
         =_E placeIn K M E I (i. c i) i (g p) (snd ((z' p) l))
-            by place_same irr K M E I (i. c i) i (f p) (g p) (fst e) (snd ((z p) l)) (snd ((z' p) l))
+            by place_same irr (fst e)
         =_E (Y i) p
-            by sym place_at irr K M E I (i. c i) W G T g Y U hg i p (fst ((z' p) l)) (snd ((z' p) l)))
+            by sym place_at hg (fst ((z' p) l)))
       (((snd e) i) (snd ((z p) l)))
-      q
-      (near_time_left K s r q l')
-      (near_time_right K s r q l'))) ;
+      (near_time_left l')
+      (near_time_right l'))) ;
 Schema state_steady_near (i : I) (s r : Scalar) (z : StaysInChart K M E I (i. c i) T f i s r)
     (z' : StaysInChart K M E I (i. c i) T g i s r) (r0 : 0 < r)
     : SteadyNear K (t. SameState K M E I (i. c i) f X V g Y U t) s :=
   (exists_intro
-    (d. (Both (0 < d)
-        (Forall (t : Scalar) (l : |t - s| < d) ->
-          Iff (SameState K M E I (i. c i) f X V g Y U s) (SameState K M E I (i. c i) f X V g Y U t))))
     r
-    (both (0 < r)
-      (Forall (t : Scalar) (l : |t - s| < r) ->
-        Iff (SameState K M E I (i. c i) f X V g Y U s) (SameState K M E I (i. c i) f X V g Y U t))
+    (both
       r0
       (fn (t : Scalar) (l : |t - s| < r) =>
         (both
-          (Forall (p : SameState K M E I (i. c i) f X V g Y U s) ->
-            SameState K M E I (i. c i) f X V g Y U t)
-          (Forall (q : SameState K M E I (i. c i) f X V g Y U t) ->
-            SameState K M E I (i. c i) f X V g Y U s)
           (fn (e : SameState K M E I (i. c i) f X V g Y U s) =>
-            (state_moves em irr K complete M E hE I (i. c i) atlas W G data T f X V g Y U hf hg i s r z z' s
-              (time_itself K s r r0)
-              t
+            (state_moves em complete hE atlas data hf hg z z'
+              (time_itself r0)
               l
               e))
           (fn (e : SameState K M E I (i. c i) f X V g Y U t) =>
-            (state_moves em irr K complete M E hE I (i. c i) atlas W G data T f X V g Y U hf hg i s r z z' t
+            (state_moves em complete hE atlas data hf hg z z'
               l
-              s
-              (time_itself K s r r0)
+              (time_itself r0)
               e)))))) ;
 Schema state_steady_same (cover : Covers M I (i. domainOf (c i))) (s : Scalar) (j : T s) (e : Id M (f s) (g s))
     : SteadyNear K (t. SameState K M E I (i. c i) f X V g Y U t) s :=
@@ -216,12 +190,12 @@ Schema state_steady_same (cover : Covers M I (i. domainOf (c i))) (s : Scalar) (
                     s
                     m
                     (fn (t : Scalar) (n : |t - s| < m) =>
-                      ((snd z) t) (flt_le_trans K (|t - s|) m r n (fst (snd l))))
+                      ((snd z) t) (flt_le_trans n (fst (snd l))))
                     (fn (t : Scalar) (n : |t - s| < m) =>
-                      ((snd z') t) (flt_le_trans K (|t - s|) m r' n (snd (snd l))))
+                      ((snd z') t) (flt_le_trans n (snd (snd l))))
                     (fst l)))
-                (smaller_above K r r' 0 (fst z) (fst z'))))
-            (fst (((fst (snd ((hg s) j))) i) (transport M (m. (domainOf (c i)) m) (f s) (g s) e d)))))
+                (smaller_above (fst z) (fst z'))))
+            (fst (((fst (snd ((hg s) j))) i) (transport (m. (domainOf (c i)) m) e d)))))
         (fst (((fst (snd ((hf s) j))) i) d))))
     (cover (f s))) ;
 Schema state_steady_apart (cover : Covers M I (i. domainOf (c i))) (sep : PointsSeparated K M E I (i. c i))
@@ -229,61 +203,42 @@ Schema state_steady_apart (cover : Covers M I (i. domainOf (c i))) (sep : Points
     : SteadyNear K (t. SameState K M E I (i. c i) f X V g Y U t) s :=
   (exists_elim
     (r. w. (exists_intro
-        (d. (Both (0 < d)
-            (Forall (t : Scalar) (l : |t - s| < d) ->
-              Iff (SameState K M E I (i. c i) f X V g Y U s) (SameState K M E I (i. c i) f X V g Y U t))))
         r
-        (both (0 < r)
-          (Forall (t : Scalar) (l : |t - s| < r) ->
-            Iff (SameState K M E I (i. c i) f X V g Y U s) (SameState K M E I (i. c i) f X V g Y U t))
+        (both
           (fst w)
           (fn (t : Scalar) (l : |t - s| < r) =>
             (both
-              (Forall (p : SameState K M E I (i. c i) f X V g Y U s) ->
-                SameState K M E I (i. c i) f X V g Y U t)
-              (Forall (q : SameState K M E I (i. c i) f X V g Y U t) ->
-                SameState K M E I (i. c i) f X V g Y U s)
               (fn (e : SameState K M E I (i. c i) f X V g Y U s) =>
-                false_elim (SameState K M E I (i. c i) f X V g Y U t) (n (fst e)))
+                false_elim (n (fst e)))
               (fn (e : SameState K M E I (i. c i) f X V g Y U t) =>
-                false_elim (SameState K M E I (i. c i) f X V g Y U s) (n ((snd (((snd w) t) l)) (fst e)))))))))
-    (apart_steady irr K M E I (i. c i) cover sep f g s (fst ((hf s) j)) (fst ((hg s) j)) n)) ;
+                false_elim (n ((snd (((snd w) t) l)) (fst e)))))))))
+    (apart_steady cover sep (fst ((hf s) j)) (fst ((hg s) j)) n)) ;
 Schema state_steady (cover : Covers M I (i. domainOf (c i))) (sep : PointsSeparated K M E I (i. c i)) (s : Scalar)
     (j : T s) : SteadyNear K (t. SameState K M E I (i. c i) f X V g Y U t) s :=
-  (or_elim (Id M (f s) (g s)) (Not (Id M (f s) (g s)))
-    (SteadyNear K (t. SameState K M E I (i. c i) f X V g Y U t) s)
-    (e. state_steady_same em irr K complete M E hE I (i. c i) atlas W G data T f X V g Y U hf hg cover s j e)
-    (n. (state_steady_apart em irr K complete M E hE I (i. c i) atlas W G data T f X V g Y U hf hg cover sep s
+  (or_elim
+    (e. state_steady_same em complete hE atlas data hf hg cover j e)
+    (n. (state_steady_apart em complete hE atlas data hf hg cover sep
         j
         n))
     (em (Id M (f s) (g s)))) ;
 Schema geodesics_on_manifold_agree (cover : Covers M I (i. domainOf (c i))) (sep : PointsSeparated K M E I (i. c i))
     (convex : IsConvex K T) (s : Scalar) (j : T s) (e : SameState K M E I (i. c i) f X V g Y U s) (t : Scalar)
     (j' : T t) : SameState K M E I (i. c i) f X V g Y U t :=
-  (or_elim (s <= t) (t <= s)
-    (SameState K M E I (i. c i) f X V g Y U t)
+  (or_elim
     (l. ((fst
-         (steady_on_interval em K complete
-           (t. SameState K M E I (i. c i) f X V g Y U t)
-           s
-           t
+         (steady_on_interval em complete
            l
            (fn (u : Scalar) (n : s <= u) (n' : u <= t) =>
-             (state_steady em irr K complete M E hE I (i. c i) atlas W G data T f X V g Y U hf hg cover sep
-               u
+             (state_steady em complete hE atlas data hf hg cover sep
                (((((((convex s) j) t) j') u) n) n')))))
         e))
     (l. ((snd
-         (steady_on_interval em K complete
-           (t. SameState K M E I (i. c i) f X V g Y U t)
-           t
-           s
+         (steady_on_interval em complete
            l
            (fn (u : Scalar) (n : t <= u) (n' : u <= s) =>
-             (state_steady em irr K complete M E hE I (i. c i) atlas W G data T f X V g Y U hf hg cover sep
-               u
+             (state_steady em complete hE atlas data hf hg cover sep
                (((((((convex t) j') s) j) u) n) n')))))
         e))
-    (fle_total K s t)) ;
+    (fle_total s t)) ;
 
 End ;

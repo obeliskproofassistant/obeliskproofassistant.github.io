@@ -14,6 +14,8 @@
 use "continuous_calculus.obt";
 use "stacked_integral.obt";
 use "compact_deflation.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
 
 Section (H : AbelianGroup) ;
 open group_signs H ;
@@ -23,7 +25,6 @@ End ;
 Section (K : OrderedField) ;
 open scalar_signs K ;
 let x - y := (rsub Ring x y) ;
-Schema zero_square (a : Scalar) (h : a = 0) : a * a = 0 := (eq_trans Scalar (a * a) (0 * a) 0 (eq_map Scalar Scalar (z. z * a) a 0 h) (ring_zero_mul Ring a)) ;
 Schema real_times_real (a b s t : Scalar) (h : a = -1) (k : b = 0) : a * s - b * t = -s := (calc a * s - b * t = (-1) * s - b * t by h = (-1) * s - 0 * t by k = -s by algebra) ;
 Schema real_times_imag (a b s t : Scalar) (h : a = -1) (k : b = 0) : a * t + b * s = -t := (calc a * t + b * s = (-1) * t + b * s by h = (-1) * t + 0 * s by k = -t by algebra) ;
 End ;
@@ -70,11 +71,11 @@ abbrevFm GeneratesOrthogonal := (Forall (n k : Nat) (S S' : Op) (a : IsFun S) (b
 Schema line_good (f : FnN) (h : Parts f) (n : Nat) : Good (at' f n) := (both (IsBoundedContinuous E (fn (r : Real) => rpart (f (pair (n. Real) n r)))) (IsBoundedContinuous E (fn (r : Real) => ipart (f (pair (n. Real) n r)))) ((fst (fst h)) n) ((fst (snd h)) n)) ;
 Schema zero_function_acts (g : RealFun) (hg : IsBoundedContinuous E g) (e : (Forall (r : Real) -> g r =_R 0_R)) (x : Vec) : (Phi g) x = 0 :=
   (eq_trans Vec ((Phi g) x) ((Phi (fn (r : Real) => 0_R)) x) 0 (cc_same E M Phi c g (fn (r : Real) => 0_R) hg e x) (eq_trans Vec ((Phi (fn (r : Real) => 0_R)) x) (complex 0_R \Scaling x) 0 (constant_acts E M Phi c rpart ipart join p i u i0 i1 0_R x)
-    (eq_trans Vec (complex 0_R \Scaling x) (0_C \Scaling x) 0 (eq_map Complex Vec (z. z \Scaling x) (complex 0_R) 0_C (creal_zero E)) (no_times_vector E x)))) ;
+    (eq_trans Vec (complex 0_R \Scaling x) (0_C \Scaling x) 0 (eq_map Complex Vec (z. z \Scaling x) (complex 0_R) 0_C (creal_zero E)) (zero_scales E x)))) ;
 Schema nothing_on_line (f : FnN) (h : Parts f) (N : Nat) (v : Both0 f N) (n : Nat) (a : IsAfter N n) (x : Vec) : (T (at' f n)) x = 0 :=
   (eq_trans Vec ((T (at' f n)) x) (0 + i \Scaling 0) 0 (eq_map2 Vec Vec Vec (y. z. y + i \Scaling z) ((Phi (fn (r : Real) => rpart (f (pair (n. Real) n r)))) x) 0 ((Phi (fn (r : Real) => ipart (f (pair (n. Real) n r)))) x) 0
       (zero_function_acts E M Phi c rpart ipart join p i u i0 i1 psi (fn (r : Real) => rpart (f (pair (n. Real) n r))) ((fst (fst h)) n) (fn (r : Real) => (fst v) n a r) x) (zero_function_acts E M Phi c rpart ipart join p i u i0 i1 psi (fn (r : Real) => ipart (f (pair (n. Real) n r))) ((fst (snd h)) n) (fn (r : Real) => (snd v) n a r) x))
-    (eq_trans Vec (0 + i \Scaling 0) (0 + 0) 0 (eq_map Vec Vec (z. 0 + z) (i \Scaling 0) 0 (multiple_of_nothing E i)) (gzero_left (vectors E) 0))) ;
+    (eq_trans Vec (0 + i \Scaling 0) (0 + 0) 0 (eq_map Vec Vec (z. 0 + z) (i \Scaling 0) 0 (scale_zero_vector E i)) (gzero_left (vectors E) 0))) ;
 Schema longer_vector_sum (f : FnN) (h : Parts f) (N : Nat) (v : Both0 f N) (k : Nat) : sum f (nadd N k) = sum f N :=
   (nat_rec (k. sum f (nadd N k) = sum f N) (refl (sum f N)) (k. e. eq_trans Vec (sum f (nadd N k) + (T (at' f (nadd N k))) (psi (nadd N k))) (sum f N + 0) (sum f N)
     (eq_map2 Vec Vec Vec (y. z. y + z) (sum f (nadd N k)) (sum f N) ((T (at' f (nadd N k))) (psi (nadd N k))) 0 e (nothing_on_line E M Phi c rpart ipart join p i u i0 i1 psi f h N v (nadd N k) (after_start N k) (psi (nadd N k)))) (group_zero_right (vectors E) (sum f N))) k) ;
@@ -148,7 +149,7 @@ Schema real_function_operator (k : RealFun) (hk : IsBoundedContinuous E k) (x : 
   (eq_trans Vec ((T (fn (r : Real) => complex (k r))) x) ((Phi k) x + i \Scaling 0) ((Phi k) x) (eq_map2 Vec Vec Vec (y. z. y + i \Scaling z) ((Phi (fn (r : Real) => rpart (complex (k r)))) x) ((Phi k) x) ((Phi (fn (r : Real) => ipart (complex (k r)))) x) 0
       (cc_same E M Phi c (fn (r : Real) => rpart (complex (k r))) k (fst (real_function_good E M Phi c rpart ipart join p i u i0 i1 psi k hk)) (fn (r : Real) => real_real_part Z rpart ipart join p (k r)) x)
       (zero_function_acts E M Phi c rpart ipart join p i u i0 i1 psi (fn (r : Real) => ipart (complex (k r))) (snd (real_function_good E M Phi c rpart ipart join p i u i0 i1 psi k hk)) (fn (r : Real) => real_imag_part Z rpart ipart join p (k r)) x))
-    (eq_trans Vec ((Phi k) x + i \Scaling 0) ((Phi k) x + 0) ((Phi k) x) (eq_map Vec Vec (z. (Phi k) x + z) (i \Scaling 0) 0 (multiple_of_nothing E i)) (group_zero_right (vectors E) ((Phi k) x)))) ;
+    (eq_trans Vec ((Phi k) x + i \Scaling 0) ((Phi k) x + 0) ((Phi k) x) (eq_map Vec Vec (z. (Phi k) x + z) (i \Scaling 0) 0 (scale_zero_vector E i)) (group_zero_right (vectors E) ((Phi k) x)))) ;
 # See the head of the file.
 Schema image_multiplied (k : RealFun) (hk : IsBoundedContinuous E k) (f : FnN) (v : Vec) (a : Image f v) : Image (fn (x : NR) => complex (k (snd x)) *_C f x) ((Phi k) v) :=
   (mapped_image E M Phi c rpart ipart join p i u i0 i1 psi f (fn (x : NR) => complex (k (snd x)) *_C f x) (Phi k) (fn (x y : Vec) => symmetric_additive E (Phi k) (cc_symmetric E M Phi c k hk) x y) v a (fn (n : Nat) => good_product E M Phi c rpart ipart join p i u (fn (r : Real) => complex (k r)) (at' f n) (real_function_good E M Phi c rpart ipart join p i u i0 i1 psi k hk) (line_good E M Phi c rpart ipart join p i u i0 i1 psi f (fst a) n))
@@ -174,7 +175,7 @@ let Ie I := (IsStackedIntegral Reals Real L Mp I) ;
 let lineSquare := (fn (a : RealN) (n : Nat) => (M (psi n)) (fn (r : Real) => a (pair (n. Real) n r) *_R a (pair (n. Real) n r))) ;
 Schema stacked_square_integral (I : (Pi (f : RealN) -> Real)) (ii : Ie I) (a : RealN) (s : Simple a) (N : Nat) (n : Vanishes a N) : I (fn (x : NR) => a x *_R a x) =_R psum Reals (lineSquare a) N :=
   (stacked_value Reals Real L Mp (fn (n : Nat) => (fst (fst c)) (psi n)) I ii (fn (x : NR) => a x *_R a x) ((stacked_products Reals Real L Mp (fn (n : Nat) => (fst (fst c)) (psi n)) (simple_products_continuous E)) a s a s) N
-    (fn (n' : Nat) (l : IsAfter N n') (r : Real) => zero_square Reals (a (pair (n. Real) n' r)) (n n' l r))) ;
+    (fn (n' : Nat) (l : IsAfter N n') (r : Real) => ring_zero_square Reals (a (pair (n. Real) n' r)) (n n' l r))) ;
 # See the head of the file.
 Schema image_length (I : (Pi (f : RealN) -> Real)) (ii : Ie I) (v : Vec) (e : Image f v) : sqnorm v =_R I (fn (x : NR) => rpart (f x) *_R rpart (f x)) +_R I (fn (x : NR) => ipart (f x) *_R ipart (f x)) :=
   (exists_elim (N. n. eq_trans Real (sqnorm v) (psum Reals squares N) (I (fn (x : NR) => rpart (f x) *_R rpart (f x)) +_R I (fn (x : NR) => ipart (f x) *_R ipart (f x))) (eq_trans Real (sqnorm v) (sqnorm (sum f N)) (psum Reals squares N) (eq_map Vec Real (z. sqnorm z) v (sum f N) (snd n)) (length_of_sum E M Phi c rpart ipart join p i u i0 i1 psi og f h N))

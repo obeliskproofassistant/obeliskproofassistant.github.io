@@ -1,0 +1,482 @@
+# The trace of a linear map: Bär, Differential Geometry, section 3.3, Remark 3.3.2.
+# If the vectors e(i) and the linear forms w(i) give x = sum_i w(i)(x) e(i) for each x, then tr A = sum_i w(i)(A e(i)), and each such choice gives the same number.
+#
+# How to read the names:
+#   IsFrame K E m e w            x = sum_i w(i)(x) e(i) for each x, with m terms (the e(i) may be dependent)
+#   frameTrace K E m e w A       sum_i w(i)(A e(i));   traceOnPower K n A is the case of the unit vectors of K^n
+#   IsOrthogonalBasis K E g m e  the e(i) span E, g(e(i), e(j)) = 0 for i != j and g(e(i), e(i)) != 0
+#   IsOrthonormalBasis           also g(e(i), e(i))^2 = 1: the generalized orthonormal bases of the notes, with the signs g(e(i), e(i))
+#
+# Main statements: trace_same_frames, trace_carried (B M = M A), trace_orthogonal (formula (3.10)), trace_of_identity.
+# [WHY] The space E is arbitrary: the type checker gives up on K^n with a recursion inside. An orthonormal basis exists: orthonormal_basis.obt.
+use "finite_sums.obt";
+use "../common/natural_successor.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- finite sums ----
+
+Schema zero_sums (m : Nat) : sumOver Group m (fn (i : Nat) => 0) = 0 :=
+  (nat_rec
+    (m. sumOver Group m (fn (i : Nat) => 0) = 0)
+    refl
+    (m. r. (calc sumOver Group (succ m) (fn (i : Nat) => 0)
+        = 0 + 0
+            by (eq_map (z. z + 0)
+              r)
+        = 0      by gzero_left))
+    m) ;
+
+# For a table of numbers a(j)(i) with n rows and m columns, the sum by rows is the sum by columns.
+# Example: The rows (1, 2) and (3, 4): 3 + 7 = 4 + 6.
+abbrevFm SwappedSums (m n : Nat) :=
+  (Forall (a : (Pi (j i : Nat) -> Scalar)) ->
+    sumOver Group n (fn (j : Nat) => sumOver Group m (fn (i : Nat) => (a j) i)) = sumOver Group m
+      (fn (i : Nat) => sumOver Group n (fn (j : Nat) => (a j) i))) ;
+Schema swapped_sums (m n : Nat) : SwappedSums K m n :=
+  (nat_rec (n. SwappedSums K m n)
+    (fn (a : (Pi (j i : Nat) -> Scalar)) =>
+      (eq_sym
+        (zero_sums K m)))
+    (n. r. (fn (a : (Pi (j i : Nat) -> Scalar)) =>
+        (calc sumOver Group (succ n) (fn (j : Nat) => sumOver Group m (fn (i : Nat) => (a j) i))
+          = sumOver Group m (fn (i : Nat) => sumOver Group n (fn (j : Nat) => ((fn (i : Nat) => a (succ i)) j) i)) +
+            sumOver Group m (fn (i : Nat) => (a zero) i)
+              by (eq_map
+                (z. z + sumOver Group m (fn (i : Nat) => (a zero) i))
+                (r (fn (i : Nat) => a (succ i))))
+          = sumOver Group m (fn (i : Nat) => sumOver Group (succ n) (fn (j : Nat) => (a j) i))
+              by sym (((added_sums K m) (fn (i : Nat) => sumOver Group n (fn (j : Nat) => (a (succ j)) i)))
+                (fn (i : Nat) => (a zero) i)))))
+    n) ;
+
+# ---- frames ----
+
+# L of a sum of m vectors of E is the sum of the numbers L(c(i)).
+# Example: L(x, y) = x + 2 y on R^2, for each m.
+# Counterexample: L(x) = x + 1 on R for m = 2: L(0 + 0) = 1, but L(0) + L(0) = 2.
+abbrevFm SumMoved (E : NormedSpace K) (L : Fun K E (fieldNormed K)) (m : Nat) :=
+  (Forall (c : (Pi (i : Nat) -> Vec E)) ->
+    L (sumOver (vecs E) m c) = sumOver Group m (fn (i : Nat) => L (c i))) ;
+Schema linear_of_sum (E : NormedSpace K) (L : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) L)
+    (m : Nat) : SumMoved K E L m :=
+  (nat_rec (m. SumMoved K E L m)
+    (fn (c : (Pi (i : Nat) -> Vec E)) => linear_zero l)
+    (m. r. (fn (c : (Pi (i : Nat) -> Vec E)) =>
+        (calc L (sumOver (vecs E) (succ m) c)
+          = gadd (vecs (fieldNormed K)) (L (sumOver (vecs E) m (fn (i : Nat) => c (succ i)))) (L (c zero))
+              by ((fst l) (sumOver (vecs E) m (fn (i : Nat) => c (succ i)))) (c zero)
+          = sumOver Group (succ m) (fn (i : Nat) => L (c i))
+              by (eq_map (z. z + L (c zero))
+                (r (fn (i : Nat) => c (succ i)))))))
+    m) ;
+
+# The vector sum_i w(i)(x) e(i) with m terms, for vectors e(i) and functionals w(i).
+# Example: R^2 with the unit vectors e(0), e(1) and the coordinates w(0), w(1): x itself.
+abbrevTerm frameSum (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
+    (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (x : Vec E) : Vec E :=
+  sumOver (vecs E) m (fn (i : Nat) => (w i) x \Scaling_E e i) ;
+
+# The vectors e(0), ..., e(m-1) and the linear functionals w(i) form a frame of E: x = sum_i w(i)(x) e(i) for each vector x. The e(i) may be dependent.
+# Example: The unit vectors of R^2 with the coordinates; also the three vectors (1, 0), (0, 1), (1, 1) with x, y and 0.
+# Counterexample: The vector (1, 0) of R^2 alone.
+abbrevFm IsFrame (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
+    (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) :=
+  (Both
+    (Forall (i : Nat) -> IsLinear K E (fieldNormed K) (w i))
+    (Forall (x : Vec E) -> x =_E frameSum K E m e w x)) ;
+
+# The trace of the map A, computed with the frame e, w: sum_i w(i)(A e(i)). Each frame gives the same number, if A is linear.
+# Example: A(x, y) = (2 x + y, 3 y) on R^2: 2 + 3 = 5.
+abbrevTerm frameTrace (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
+    (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (A : Fun K E E) : Scalar :=
+  sumOver Group m (fn (i : Nat) => (w i) (A (e i))) ;
+Schema linear_by_frame (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
+    (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (L : Fun K E (fieldNormed K))
+    (l : IsLinear K E (fieldNormed K) L) (x : Vec E) : L x = sumOver Group m (fn (i : Nat) => (w i) x * L (e i)) :=
+  calc L x
+    = L (frameSum K E m e w x)
+        by eq_map (z. L z) ((snd h) x) at L x
+    = sumOver Group m (fn (i : Nat) => L ((fn (i : Nat) => (w i) x \Scaling_E e i) i))
+        by (linear_of_sum l m) (fn (i : Nat) => (w i) x \Scaling_E e i)
+    = sumOver Group m (fn (i : Nat) => (w i) x * L (e i))
+        by ((((equal_sums K m) (fn (i : Nat) => L ((w i) x \Scaling_E e i)))
+           (fn (i : Nat) => (w i) x * L (e i)))
+          (fn (i : Nat) => ((snd l) ((w i) x)) (e i)))
+        at sumOver Group m (fn (i : Nat) => L ((fn (i : Nat) => (w i) x \Scaling_E e i) i)) ;
+Schema swap_factors (x y : Scalar) : x * y = y * x := eq_sym rmul_comm ;
+# the trace does not depend on the frame
+Schema trace_same_frames (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
+    (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (n : Nat) (f : (Pi (i : Nat) -> Vec E))
+    (z : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h' : IsFrame K E n f z) (A : Fun K E E) (a : IsLinear K E E A)
+    : frameTrace K E n f z A = frameTrace K E m e w A :=
+  calc frameTrace K E n f z A
+    = sumOver Group n (fn (j : Nat) => sumOver Group m (fn (i : Nat) => (w i) (f j) * (z j) (A (e i))))
+        by ((((equal_sums K n) (fn (j : Nat) => (z j) (A (f j))))
+           (fn (j : Nat) => sumOver Group m (fn (i : Nat) => (w i) (f j) * (z j) (A (e i)))))
+          (fn (j : Nat) =>
+            (linear_by_frame h
+              (linear_compose ((fst h') j) a)
+              (f j))))
+    = sumOver Group m (fn (i : Nat) => sumOver Group n (fn (j : Nat) => ((fn (j i : Nat) => (w i) (f j) * (z j) (A (e i))) j) i))
+        by (swapped_sums K m n) (fn (j i : Nat) => (w i) (f j) * (z j) (A (e i)))
+    = frameTrace K E m e w A
+        by sym ((((equal_sums K m) (fn (i : Nat) => (w i) (A (e i))))
+           (fn (i : Nat) => sumOver Group n (fn (j : Nat) => (w i) (f j) * (z j) (A (e i)))))
+          (fn (i : Nat) =>
+            (calc (fn (i : Nat) => (w i) (A (e i))) i
+              = sumOver Group n (fn (i' : Nat) => (z i') (A (e i)) * (w i) (f i'))
+                  by linear_by_frame K E n f z h' (w i) ((fst h) i) (A (e i))
+              = (fn (i : Nat) => sumOver Group n (fn (j : Nat) => (w i) (f j) * (z j) (A (e i)))) i
+                  by ((((equal_sums K n) (fn (j : Nat) => (z j) (A (e i)) * (w i) (f j)))
+                     (fn (j : Nat) => (w i) (f j) * (z j) (A (e i))))
+                    (fn (j : Nat) => swap_factors))))) ;
+Schema standard_frame (n : Nat) : IsFrame K (normedPower K n) n (axes K n) (coordinates K n) :=
+  (both
+    (fn (i : Nat) => coordinate_linear K n i)
+    (fn (x : Vec (normedPower K n)) =>
+      (linear_expansion K n (normedPower K n) (fn (x : Vec (normedPower K n)) => x)
+        (both
+          (fn (x y : Vec (normedPower K n)) =>
+            refl)
+          (fn (c : Scalar) (x : Vec (normedPower K n)) =>
+            refl))
+        x))) ;
+
+# The trace of the linear map A of K^n, computed with the unit vectors: the sum of the entries on the diagonal of its matrix.
+# Example: A(x, y) = (2 x + y, 3 y) on R^2: 5.
+# Counterexample: A rotation of R^2 by a right angle has the trace 0, but is not 0.
+abbrevTerm traceOnPower (n : Nat) (A : Fun K (normedPower K n) (normedPower K n)) : Scalar :=
+  frameTrace K (normedPower K n) n (axes K n) (coordinates K n) A ;
+
+# M of a linear combination of m vectors is the combination of their images: M(sum_i c(i) e(i)) = sum_i c(i) M(e(i)).
+# Example: M(x, y) = x + y from R^2 to R, for each m.
+# Counterexample: M(x) = x^2 on R for m = 1: M(2 e) = 4 M(e).
+abbrevFm MapOfSum (E F : NormedSpace K) (M : Fun K E F) (m : Nat) :=
+  (Forall (c : (Pi (i : Nat) -> Scalar)) (e : (Pi (i : Nat) -> Vec E)) ->
+    M (sumOver (vecs E) m (fn (i : Nat) => c i \Scaling_E e i)) =_F sumOver (vecs F) m (fn (i : Nat) => c i \Scaling_F M (e i))) ;
+Schema map_of_sum (E F : NormedSpace K) (M : Fun K E F) (lM : IsLinear K E F M) (m : Nat) : MapOfSum K E F M m :=
+  (nat_rec (m. MapOfSum K E F M m)
+    (fn (c : (Pi (i : Nat) -> Scalar)) (e : (Pi (i : Nat) -> Vec E)) => linear_zero lM)
+    (m. r. (fn (c : (Pi (i : Nat) -> Scalar)) (e : (Pi (i : Nat) -> Vec E)) =>
+        (calc M (sumOver (vecs E) (succ m) (fn (i : Nat) => c i \Scaling_E e i))
+          =_F M (sumOver (vecs E) m (fn (i : Nat) => c (succ i) \Scaling_E e (succ i))) +_F M (c zero \Scaling_E e zero)
+              by (((fst lM) (sumOver (vecs E) m (fn (i : Nat) => c (succ i) \Scaling_E e (succ i))))
+                (c zero \Scaling_E e zero))
+          =_F sumOver (vecs F) (succ m) (fn (i : Nat) => c i \Scaling_F M (e i))
+              by (eq_map2 (x. y. x +_F y)
+                ((r (fn (i : Nat) => c (succ i))) (fn (i : Nat) => e (succ i)))
+                (((snd lM) (c zero)) (e zero))))))
+    m) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema frame_carried (E F : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
+    (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (M : Fun K E F) (lM : IsLinear K E F M)
+    (N : Fun K F E) (lN : IsLinear K F E N) (inv : (Forall (y : Vec F) -> M (N y) =_F y))
+    : IsFrame K F m (fn (i : Nat) => M (e i)) (fn (i : Nat) (y : Vec F) => (w i) (N y)) :=
+  (both
+    (fn (i : Nat) => linear_compose ((fst h) i) lN)
+    (fn (y : Vec F) =>
+      (calc y
+        =_F M (N y)                                                       by sym inv y
+        =_F M (frameSum K E m e w (N y))                                  by (snd h) (N y) in Vec E
+        =_F frameSum K F m (fn (i : Nat) => M (e i)) (fn (i : Nat) (y : Vec F) => (w i) (N y)) y
+            by ((map_of_sum lM m) (fn (i : Nat) => (w i) (N y))) e))) ;
+
+End ;
+# maps A of E and B of F with B M = M A for an invertible M have the same trace
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema trace_carried (E F : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
+    (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (M : Fun K E F) (lM : IsLinear K E F M)
+    (N : Fun K F E) (lN : IsLinear K F E N) (inv : (Forall (y : Vec F) -> M (N y) =_F y))
+    (inv' : (Forall (x : Vec E) -> N (M x) =_E x)) (n : Nat) (f : (Pi (j : Nat) -> Vec F))
+    (z : (Pi (j : Nat) -> Fun K F (fieldNormed K))) (h' : IsFrame K F n f z) (A : Fun K E E) (B : Fun K F F)
+    (b : IsLinear K F F B) (c : (Forall (x : Vec E) -> B (M x) =_F M (A x)))
+    : frameTrace K F n f z B = frameTrace K E m e w A :=
+  calc frameTrace K F n f z B
+    = frameTrace K F m (fn (i : Nat) => M (e i)) (fn (i : Nat) (y : Vec F) => (w i) (N y)) B
+        by (trace_same_frames
+          (frame_carried h lM lN inv)
+          h'
+          b)
+    = frameTrace K E m e w A
+        by ((((equal_sums K m) (fn (i : Nat) => (w i) (N (B (M (e i)))))) (fn (i : Nat) => (w i) (A (e i))))
+          (fn (i : Nat) =>
+            (eq_map (x. (w i) x)
+              (calc N (B (M (e i)))
+                =_E N (M (A (e i)))  by c (e i) in Vec F
+                =_E A (e i)          by inv' (A (e i)))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema trace_adds (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
+    (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (A B : Fun K E E)
+    : frameTrace K E m e w (mapSum K E E A B) = frameTrace K E m e w A + frameTrace K E m e w B :=
+  calc frameTrace K E m e w (mapSum K E E A B)
+    = sumOver Group m (fn (i : Nat) => (w i) (A (e i)) + (w i) (B (e i)))
+        by ((((equal_sums K m) (fn (i : Nat) => (w i) (A (e i) +_E B (e i))))
+           (fn (i : Nat) => (w i) (A (e i)) + (w i) (B (e i))))
+          (fn (i : Nat) => ((fst ((fst h) i)) (A (e i))) (B (e i))))
+    = frameTrace K E m e w A + frameTrace K E m e w B
+        by ((added_sums K m) (fn (i : Nat) => (w i) (A (e i)))) (fn (i : Nat) => (w i) (B (e i))) ;
+Schema trace_scales (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
+    (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (c : Scalar) (A : Fun K E E)
+    : frameTrace K E m e w (fn (x : Vec E) => c \Scaling_E A x) = c * frameTrace K E m e w A :=
+  calc frameTrace K E m e w (fn (x : Vec E) => c \Scaling_E A x)
+    = sumOver Group m (fn (i : Nat) => c * (w i) (A (e i)))
+        by ((((equal_sums K m) (fn (i : Nat) => (w i) (c \Scaling_E A (e i))))
+           (fn (i : Nat) => c * (w i) (A (e i))))
+          (fn (i : Nat) => ((snd ((fst h) i)) c) (A (e i))))
+    = c * frameTrace K E m e w A
+        by ((scaled_sums K m) c) (fn (i : Nat) => (w i) (A (e i))) ;
+Schema trace_equal_maps (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
+    (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (A B : Fun K E E) (c : (Forall (x : Vec E) -> A x =_E B x))
+    : frameTrace K E m e w A = frameTrace K E m e w B :=
+  ((((equal_sums K m) (fn (i : Nat) => (w i) (A (e i)))) (fn (i : Nat) => (w i) (B (e i))))
+    (fn (i : Nat) => eq_map (x. (w i) x) (c (e i)))) ;
+
+End ;
+
+# ---- generalized orthonormal bases (Remark 3.3.2) ----
+
+# i < n for natural numbers: n = i + k + 1 for some k.
+# Example: i = 2 and n = 5, with k = 2.
+# Counterexample: i = n.
+abbrevFm IndexBelow (i : Nat) (n : Nat) := (Exists (k : Nat) * (Id Nat n (beyond i k))) ;
+Schema below_next (i : Nat) (n : Nat) (h : (IndexBelow i n)) : (IndexBelow (succ i) (succ n)) :=
+  (exists_elim
+     (k. e.
+        (exists_intro k
+           (eq_map (z. (succ z)) e))) h) ;
+Schema below_first (n : Nat) : (IndexBelow 0 (succ n)) := (exists_intro n refl) ;
+
+Section (G : AbelianGroup) ;
+open group_signs G ;
+
+# Two sums with m terms in the group G are equal if a(i) = b(i) for each i < m. The later values play no part.
+# Example: m = 1, a = 1, 2, ... and b = 1, 3, ...: both sums are 1.
+abbrevFm SumsBelow (m : Nat) :=
+  (Forall (a b : (Pi (i : Nat) -> E)) (e : (Forall (i : Nat) (l : IndexBelow i m) -> a i = b i)) ->
+    sumOver G m a = sumOver G m b) ;
+
+End ;
+
+Schema sums_below (G : AbelianGroup) (m : Nat) : (SumsBelow G m) :=
+  (nat_rec (m. (SumsBelow G m))
+     (fn (a : (Pi (i : Nat) -> (el G))) =>
+        (fn (b : (Pi (i : Nat) -> (el G))) =>
+           (fn (e : (Forall (i : Nat) -> (Forall (l : (IndexBelow i 0)) -> (Id (el G) (a i) (b i))))) =>
+              refl)))
+     (m. r.
+        (fn (a : (Pi (i : Nat) -> (el G))) =>
+           (fn (b : (Pi (i : Nat) -> (el G))) =>
+              (fn (e : (Forall (i : Nat) -> (Forall (l : (IndexBelow i (succ m))) -> (Id (el G) (a i) (b i))))) =>
+                 (eq_map2 (x. y. (gadd G x y))
+                    (((r (fn (i : Nat) => (a (succ i)))) (fn (i : Nat) => (b (succ i))))
+                       (fn (i : Nat) => (fn (l : (IndexBelow i m)) => ((e (succ i)) (below_next l)))))
+                    ((e 0) below_first)))))) m) ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# A sum with j + k + 1 terms, of which only a(j) is different from 0, is a(j), for each k.
+# Example: j = 1 and k = 1: 0 + 5 + 0 = 5.
+abbrevFm SingleTerm (j : Nat) :=
+  (Forall (k : Nat) (a : (Pi (i : Nat) -> Scalar)) (z : (Forall (i : Nat) (l : IndexBelow i (beyond j k)) (n : Not (Id Nat i j)) -> a i = 0)) ->
+    sumOver Group (beyond j k) a = a j) ;
+
+End ;
+
+Schema next_numbers_differ (m : Nat) (n : Nat) (d : (Not (Id Nat m n))) : (Not (Id Nat (succ m) (succ n))) :=
+  (fn (e : (Id Nat (succ m) (succ n))) => (d (eq_map (u. (before u)) e))) ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema only_one_first : SingleTerm K zero :=
+  (fn (k : Nat) (a : (Pi (i : Nat) -> Scalar)) (z : (Forall (i : Nat) (l : IndexBelow i (beyond zero k)) (n : Not (Id Nat i zero)) -> a i = 0)) =>
+    (calc sumOver Group (beyond zero k) a
+      = 0 + a zero
+          by (eq_map (y. y + a zero)
+            (calc
+               (nat_rec (k. (Pi (c : (Pi (i : Nat) -> el Group)) -> el Group))
+                  (fn (c : (Pi (i : Nat) -> el Group)) => gzero Group)
+                  (k. r.
+                     (fn (c : (Pi (i : Nat) -> el Group)) => gadd Group (r (fn (i : Nat) => c (succ i))) (c zero))) k)
+               (fn (i : Nat) => a (succ i))
+              = sumOver Group k (fn (i : Nat) => 0)
+                  by ((((sums_below Group k) (fn (i : Nat) => a (succ i))) (fn (i : Nat) => 0))
+                    (fn (i : Nat) (l : IndexBelow i k) =>
+                      ((z (succ i)) (below_next l)) succ_not_zero))
+              = 0                                    by zero_sums))
+      = a zero      by gzero_left)) ;
+Schema only_one_next (j : Nat) (r : SingleTerm K j) : SingleTerm K (succ j) :=
+  (fn (k : Nat) (a : (Pi (i : Nat) -> Scalar))
+     (z : (Forall (i : Nat) (l : IndexBelow i (beyond (succ j) k)) (n : Not (Id Nat i (succ j))) -> a i = 0)) =>
+    (calc sumOver Group (beyond (succ j) k) a
+      = (fn (i : Nat) => a (succ i)) j + 0
+          by (eq_map2 (x. y. x + y)
+            (((r k) (fn (i : Nat) => a (succ i)))
+              (fn (i : Nat) (l : IndexBelow i (beyond j k)) (n : Not (Id Nat i j)) =>
+                ((z (succ i)) (below_next l)) (next_numbers_differ n)))
+            (((z zero) below_first)
+              (fn (e : Id Nat zero (succ j)) => (succ_not_zero j) (eq_sym e))))
+      = a (succ j)                          by group_zero_right)) ;
+Schema only_one (j : Nat) : SingleTerm K j :=
+  nat_rec (j. SingleTerm K j) only_one_first (j. r. only_one_next r) j ;
+Schema one_term (n j : Nat) (b : IndexBelow j n) (a : (Pi (i : Nat) -> Scalar))
+    (z : (Forall (i : Nat) (l : IndexBelow i n) (d : Not (Id Nat i j)) -> a i = 0)) : sumOver Group n a = a j :=
+  (exists_elim
+    (k. e. (calc sumOver Group n a
+        = sumOver Group (beyond j k) a
+            by eq_map (m. sumOver Group m a) e at sumOver Group n a
+        = a j
+            by ((((only_one K j) k) a)
+              (fn (i : Nat) (l : IndexBelow i (beyond j k)) (d : Not (Id Nat i j)) =>
+                ((z i) (transport (m. IndexBelow i m) (eq_sym e) l)) d))))
+    b) ;
+# ---- traces and dimension ----
+Schema trace_of_identity (n : Nat)
+    : traceOnPower K n (fn (x : Vec (normedPower K n)) => x) = sumOver Group n (fn (i : Nat) => 1) :=
+  ((((sums_below Group n) (fn (i : Nat) => coordinate K n i (axis K n i))) (fn (i : Nat) => 1))
+    (fn (i : Nat) (l : IndexBelow i n) =>
+      (exists_elim
+        (k. e. (transport (m. OwnCoordinate K m i) (eq_sym e)
+            axis_own_coordinate))
+        l))) ;
+
+# The form g is linear in the first vector and symmetric, so linear in both. It may be degenerate.
+# Example: On R^2, g(u, w) = u_1 w_1 - u_2 w_2, and also g = 0.
+# Counterexample: g(u, w) = u_1 w_2.
+abbrevFm SymmetricBilinear (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) :=
+  (Both
+    (Forall (w : Vec E) -> IsLinear K E (fieldNormed K) (fn (u : Vec E) => (g u) w))
+    (Forall (u w : Vec E) -> (g u) w = (g w) u)) ;
+
+# The vectors e(0), ..., e(m-1) span E, they are orthogonal to one another for g, and g(e(i), e(i)) is not 0. A generalized orthonormal basis is the
+# case g(e(i), e(i)) = 1 or -1.
+# Example: (1, 1) and (1, -1) in R^2 with the scalar product.
+# Counterexample: (1, 1) and (1, -1) for g(u, w) = u_1 w_1 - u_2 w_2: both have g(e, e) = 0.
+abbrevFm IsOrthogonalBasis (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (m : Nat)
+    (e : (Pi (i : Nat) -> Vec E)) :=
+  (Both
+    (Forall (x : Vec E) ->
+      (Exists (c : (Pi (i : Nat) -> Scalar)) *
+        x =_E sumOver (vecs E) m (fn (i : Nat) => c i \Scaling_E e i)))
+    (Both
+      (Forall (i : Nat) (l : IndexBelow i m) -> (g (e i)) (e i) ≠ 0)
+      (Forall (i : Nat) (l : IndexBelow i m) (j : Nat) (l' : IndexBelow j m) (d : Not (Id Nat i j)) ->
+        (g (e i)) (e j) = 0))) ;
+
+# The functional w(i) for a vector e(i) of an orthogonal basis: x to g(x, e(i)) / g(e(i), e(i)), the coordinate of x with respect to e(i).
+# Example: e(0) = (1, 1) and e(1) = (1, -1) in R^2: x = (3, 1) has the coordinates 2 and 1.
+abbrevTerm orthogonalForms (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (e : (Pi (i : Nat) -> Vec E))
+    : (Pi (i : Nat) -> Fun K E (fieldNormed K)) :=
+  (fn (i : Nat) (x : Vec E) => inv ((g (e i)) (e i)) * (g x) (e i)) ;
+Schema scaled_form_linear (E : NormedSpace K) (c : Scalar) (L : Fun K E (fieldNormed K))
+    (l : IsLinear K E (fieldNormed K) L) : IsLinear K E (fieldNormed K) (fn (x : Vec E) => c * L x) :=
+  (both
+    (fn (x y : Vec E) =>
+      (eq_trans
+        (eq_map (z. c * z)
+          (((fst l) x) y))
+        (eq_sym
+          (ring_factor_sum c (L x) (L y)))))
+    (fn (t : Scalar) (x : Vec E) =>
+      (eq_trans
+        (eq_map (z. c * z)
+          (((snd l) t) x))
+        (calc c * (t * L x) = t * (c * L x) by algebra)))) ;
+Schema cancel_with_square (c s : Scalar) (n : s ≠ 0) : inv s * (c * s) = c :=
+  calc inv s * (c * s)
+    = c * (s * inv s)  by algebra
+    = c * 1
+        by eq_map (z. c * z) (finv_right n) at c * (s * inv s)
+    = c                by ring_one_right ;
+Schema orthogonal_coefficient (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E g)
+    (m : Nat) (e : (Pi (i : Nat) -> Vec E)) (b : IsOrthogonalBasis K E g m e) (c : (Pi (i : Nat) -> Scalar))
+    (j : Nat) (l : IndexBelow j m)
+    : ((orthogonalForms K E g e) j) (sumOver (vecs E) m (fn (i : Nat) => c i \Scaling_E e i)) = c j :=
+  calc ((orthogonalForms K E g e) j) (sumOver (vecs E) m (fn (i : Nat) => c i \Scaling_E e i))
+    = inv ((g (e j)) (e j)) * (fn (i : Nat) => c i * (g (e i)) (e j)) j
+        by (eq_map (z. inv ((g (e j)) (e j)) * z)
+          (eq_trans
+            (((map_of_sum ((fst s) (e j)) m) c) e)
+            (one_term l
+              (fn (i : Nat) (l' : IndexBelow i m) (d : Not (Id Nat i j)) =>
+                (calc (fn (i : Nat) => c i * (g (e i)) (e j)) i
+                  = c i * 0
+                      by (eq_map (z. c i * z)
+                        ((((((snd (snd b)) i) l') j) l) d))
+                  = 0        by ring_mul_zero)))))
+    = c j
+        by cancel_with_square (((fst (snd b)) j) l) ;
+Schema orthogonal_expansion (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E g)
+    (m : Nat) (e : (Pi (i : Nat) -> Vec E)) (b : IsOrthogonalBasis K E g m e) (x : Vec E)
+    : x =_E frameSum K E m e (orthogonalForms K E g e) x :=
+  (exists_elim
+    (c. h. (calc x
+        =_E sumOver (vecs E) m (fn (i : Nat) => c i \Scaling_E e i)  by h
+        =_E frameSum K E m e (orthogonalForms K E g e) x
+            by ((((sums_below (vecs E) m) (fn (i : Nat) => c i \Scaling_E e i))
+               (fn (i : Nat) => ((orthogonalForms K E g e) i) x \Scaling_E e i))
+              (fn (i : Nat) (l : IndexBelow i m) =>
+                (eq_map (z. z \Scaling_E e i)
+                  (calc c i
+                    = ((orthogonalForms K E g e) i) (sumOver (vecs E) m (fn (i : Nat) => c i \Scaling_E e i))
+                        by sym orthogonal_coefficient s b l
+                    = ((orthogonalForms K E g e) i) x
+                        by (eq_map (y. ((orthogonalForms K E g e) i) y)
+                          (eq_sym h))
+                        at ((orthogonalForms K E g e) i) (sumOver (vecs E) m (fn (i : Nat) => c i \Scaling_E e i))))))))
+    ((fst b) x)) ;
+Schema orthogonal_frame (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E g)
+    (m : Nat) (e : (Pi (i : Nat) -> Vec E)) (b : IsOrthogonalBasis K E g m e)
+    : IsFrame K E m e (orthogonalForms K E g e) :=
+  (both
+    (fn (i : Nat) =>
+      scaled_form_linear (inv ((g (e i)) (e i))) ((fst s) (e i)))
+    (fn (x : Vec E) => orthogonal_expansion s b)) ;
+# formula (3.10): tr A = sum_i g(A e(i), e(i)) / g(e(i), e(i))
+Schema trace_orthogonal (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E g)
+    (m : Nat) (e : (Pi (i : Nat) -> Vec E)) (b : IsOrthogonalBasis K E g m e) (n : Nat)
+    (f : (Pi (i : Nat) -> Vec E)) (z : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E n f z)
+    (A : Fun K E E) (a : IsLinear K E E A)
+    : frameTrace K E n f z A = sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * (g (A (e i))) (e i)) :=
+  trace_same_frames (orthogonal_frame s b) h a ;
+Schema sign_inverse (s : Scalar) (e : s * s = 1) (n : s ≠ 0) : inv s = s :=
+  calc inv s
+    = inv s * 1        by sym ring_one_right
+    = inv s * (s * s)
+        by eq_map (z. inv s * z) (eq_sym e) at inv s * 1
+    = s * inv s * s  by algebra
+    = 1 * s            by eq_map (z. z * s) (finv_right n) at s * inv s * s
+    = s                by rone_left ;
+
+# An orthogonal basis e with g(e(i), e(i))^2 = 1. So g(e(i), e(i)) is 1 or -1: these are the generalized orthonormal bases of the notes.
+# Example: The unit vectors of R^2, for the scalar product and for u_1 w_1 - u_2 w_2.
+# Counterexample: (1, 1) and (1, -1) in R^2 with the scalar product: g(e(i), e(i)) = 2.
+abbrevFm IsOrthonormalBasis (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (m : Nat)
+    (e : (Pi (i : Nat) -> Vec E)) :=
+  (Both (IsOrthogonalBasis K E g m e)
+    (Forall (i : Nat) (l : IndexBelow i m) -> (g (e i)) (e i) * (g (e i)) (e i) = 1)) ;
+Schema orthonormal_sum (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (m : Nat)
+    (e : (Pi (i : Nat) -> Vec E)) (b : IsOrthonormalBasis K E g m e) (a : (Pi (i : Nat) -> Scalar))
+    : sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * a i) = sumOver Group m (fn (i : Nat) => (g (e i)) (e i) * a i) :=
+  ((((sums_below Group m) (fn (i : Nat) => inv ((g (e i)) (e i)) * a i))
+     (fn (i : Nat) => (g (e i)) (e i) * a i))
+    (fn (i : Nat) (l : IndexBelow i m) =>
+      (eq_map (z. z * a i)
+        (sign_inverse (((snd b) i) l) (((fst (snd (fst b))) i) l))))) ;
+
+End ;

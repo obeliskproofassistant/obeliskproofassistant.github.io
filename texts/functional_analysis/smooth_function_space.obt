@@ -15,11 +15,13 @@
 #
 # [WHY] For k <= n the numbers p n take the place of the numbers sup |t^i g k t|: each is below a multiple of one of the others, so both give the same topology (this comparison is not proved here), and
 # the p n are a sequence, as Fréchet spaces need. The space is given by laws, because functions with the same values are not the same term here.
-# Premises: excluded middle, the supremum law, and unique choice for the limit function.
+# Used: excluded middle, the supremum law, and unique choice for the limit function.
 use "nets_of_numbers.obt" ;
 use "curve_integral.obt" ;
 use "seminorm_from_bounds.obt" ;
 use "real_estimates.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -46,7 +48,7 @@ Schema slope_from_three (P Q s' s d : Scalar) (d0 : 0 <= d) (e : Scalar) (e0 : 0
   (h2 : |Q - d * s| <= d * (half * (half * e))) (h3 : |s - s'| <= half * (half * e)) : |P - d * s'| <= d * e :=
   (calc |P - d * s'| <= |P - Q| + |Q - d * s'| by distance_between K P Q (d * s') <= |P - Q| + (|Q - d * s| + |d * s - d * s'|) by fle_add_both K (|P - Q|)
     (|P - Q|) (|Q - d * s'|) (|Q - d * s| + |d * s - d * s'|) (fle_refl K (|P - Q|)) (distance_between K Q (d * s) (d * s'))
-    = |Q - P| + (|Q - d * s| + |d * s - d * s'|) by distance_flipped K P Q at |P - Q| = |Q - P| + (|Q - d * s| + |d * (s - s')|) by algebra
+    = |Q - P| + (|Q - d * s| + |d * s - d * s'|) by fabs_sub_comm K P Q at |P - Q| = |Q - P| + (|Q - d * s| + |d * (s - s')|) by algebra
     = |Q - P| + (|Q - d * s| + |d| * |s - s'|) by fabs_mul K d (s - s') = |Q - P| + (|Q - d * s| + d * |s - s'|) by fabs_of_nonneg K d d0
     <= d * (half * (half * e)) + (d * (half * (half * e)) + d * (half * (half * e))) by fle_add_both K (|Q - P|) (d * (half * (half * e)))
       (|Q - d * s| + d * |s - s'|) (d * (half * (half * e)) + d * (half * (half * e))) h1
@@ -135,12 +137,12 @@ open groups_signs ;
 let Line := (fieldNormed K) ;
 Schema chain_of_element (x : el V) : IsDerivativeChain K (ev x) := fst ((fst (snd sp)) x) ;
 # the growths of two elements on [u, v] differ by at most (v - u) p (k + 1) (y - z)
-Schema growths_differ (em : ExcludedMiddle) (complete : SupremumLaw K) (y z : el V) (k : Nat) (u v : Scalar) (uv : u <= v) (B : Scalar)
+Schema growths_differ (complete : SupremumLaw K) (y z : el V) (k : Nat) (u v : Scalar) (uv : u <= v) (B : Scalar)
   (b : (p (succ k)) (y -_V z) <= B) : |((ev y) k) v - ((ev y) k) u - (((ev z) k) v - ((ev z) k) u)| <= (v - u) * B :=
   (calc |((ev y) k) v - ((ev y) k) u - (((ev z) k) v - ((ev z) k) u)| = |((ev y) k) v - ((ev z) k) v - (((ev y) k) u - ((ev z) k) u)| by algebra
     = |((ev (y -_V z)) k) v - (((ev y) k) u - ((ev z) k) u)| by sym evaluated_difference K V m vl ev w p (fst sp) sz y z k v = |((ev (y -_V z)) k) v -
       ((ev (y -_V z)) k) u| by sym evaluated_difference K V m vl ev w p (fst sp) sz y z k u
-    <= (v - u) * B by flat_bound em K Line complete ((ev (y -_V z)) (succ k)) ((ev (y -_V z)) k) B u v uv
+    <= (v - u) * B by flat_bound K Line complete ((ev (y -_V z)) (succ k)) ((ev (y -_V z)) k) B u v uv
       ((((chain_of_element K V m vl ev w w1 Z p sp sz (y -_V z)) k) u) v)
       (fn (r : Scalar) (ar : u <= r) (rb : r <= v) => fle_trans K (|((ev (y -_V z)) (succ k)) r|) ((p (succ k)) (y -_V z)) B
         (value_below_size K V m vl ev w p (fst sp) sz w1 (y -_V z) (succ k) r) b)) ;
@@ -179,14 +181,14 @@ Schema limit_bounded (n : Nat) : (Exists (C : Scalar) * IsWeightedBound K w g n 
       <= (p n) (x a) + 1 by fle_add_both K (|(w n) t| * |((ev (x a)) k) t|) ((p n) (x a)) (|(w n) t| * |((ev (x a)) k) t - (g k) t|) 1
         (((((size_is_bound K V m vl ev w p (fst sp) sz n (x a)) k) j) q) t) ((((((i a) (((fst (snd dir)) a))) k) j) q) t))))
     (net_near_limit K V m vl ev w w1 Z p sp sz D le dir x h g l n 1 (fzero_lt_one K))) ;
-Schema growth_near_limit (em : ExcludedMiddle) (complete : SupremumLaw K) (a : D) (k : Nat) (e : Scalar)
+Schema growth_near_limit (complete : SupremumLaw K) (a : D) (k : Nat) (e : Scalar)
   (i : (Forall (c : D) (j : le a c) -> (p (succ k)) (x a -_V x c) < e)) (u v : Scalar) (uv : u <= v)
     : |((ev (x a)) k) v - ((ev (x a)) k) u - ((g k) v - (g k) u)| <= (v - u) * e :=
   (limit_keeps_distance K D le dir (fn (b : D) => ((ev (x b)) k) v - ((ev (x b)) k) u) ((g k) v - (g k) u)
     (number_limit_difference K D le dir (fn (b : D) => ((ev (x b)) k) v) ((g k) v) ((l k) v) (fn (b : D) => ((ev (x b)) k) u) ((g k) u) ((l k) u))
     (((ev (x a)) k) v - ((ev (x a)) k) u) ((v - u) * e)
     (exists_intro (a'. (Forall (c : D) (j : le a' c) -> |((ev (x a)) k) v - ((ev (x a)) k) u - (((ev (x c)) k) v - ((ev (x c)) k) u)| <= (v - u) * e)) a
-      (fn (c : D) (j : le a c) => growths_differ K V m vl ev w w1 Z p sp sz em complete (x a) (x c) k u v uv e (fst ((i c) j))))) ;
+      (fn (c : D) (j : le a c) => growths_differ K V m vl ev w w1 Z p sp sz complete (x a) (x c) k u v uv e (fst ((i c) j))))) ;
 Schema value_near_limit (a : D) (k : Nat) (e : Scalar) (i : (Forall (c : D) (j : le a c) -> (p k) (x a -_V x c) < e)) (t : Scalar) : |((ev (x a)) k) t -
   (g k) t| <= e :=
   (limit_keeps_distance K D le dir (fn (b : D) => ((ev (x b)) k) t) ((g k) t) ((l k) t) (((ev (x a)) k) t) e
@@ -194,22 +196,22 @@ Schema value_near_limit (a : D) (k : Nat) (e : Scalar) (i : (Forall (c : D) (j :
       (fn (c : D) (j : le a c) => (calc |((ev (x a)) k) t - ((ev (x c)) k) t| = |((ev
         (x a -_V x c)) k) t| by sym evaluated_difference K V m vl ev w p (fst sp) sz (x a) (x c) k t <= (p k)
         (x a -_V x c) by value_below_size K V m vl ev w p (fst sp) sz w1 (x a -_V x c) k t <= e by fst ((i c) j))))) ;
-Schema limit_is_chain (em : ExcludedMiddle) (complete : SupremumLaw K) : IsDerivativeChain K g :=
+Schema limit_is_chain (complete : SupremumLaw K) : IsDerivativeChain K g :=
   (fn (k : Nat) (a b r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) =>
     exists_elim (a'. i. exists_elim (d. j. exists_intro (d. Both (0 < d) (SlopeNear K Line (g k) a b ((g (succ k)) r) e r d)) d
       (both (0 < d) (SlopeNear K Line (g k) a b ((g (succ k)) r) e r d) (fst j)
         (fn (u v : Scalar) (au : a <= u) (uv : u <= v) (vb : v <= b) (m1 : |u - r| < d) (m2 : |v - r| < d) =>
           slope_from_three K ((g k) v - (g k) u) (((ev (x a')) k) v - ((ev (x a')) k) u) ((g (succ k)) r) (((ev (x a')) (succ k)) r) (v - u)
             (fsub_nonneg K u v uv) e e0
-            (growth_near_limit K V m vl ev w w1 Z p sp sz D le dir x h g l em complete a' k (half * (half * e))
+            (growth_near_limit K V m vl ev w w1 Z p sp sz D le dir x h g l complete a' k (half * (half * e))
               (fn (c : D) (j' : le a' c) => ((((i a') c) ((fst (snd dir)) a')) j')) u v uv)
             ((((((((snd j) u) v) au) uv) vb) m1) m2) (value_near_limit K V m vl ev w w1 Z p sp sz D le dir x h g l a' (succ k) (half * (half * e))
               (fn (c : D) (j' : le a' c) => ((((i a') c) ((fst (snd dir)) a')) j')) r))))
       (((((((((chain_of_element K V m vl ev w w1 Z p sp sz (x a')) k) a) b) r) ar) rb) (half * (half * e))) (fhalf_of_pos K (half * e) (fhalf_of_pos K e e0))))
     (((h (succ k)) (half * (half * e))) (fhalf_of_pos K (half * e) (fhalf_of_pos K e e0)))) ;
-Schema limit_admitted (em : ExcludedMiddle) (complete : SupremumLaw K) : IsAdmitted K w Z g :=
+Schema limit_admitted (complete : SupremumLaw K) : IsAdmitted K w Z g :=
   (both (IsDerivativeChain K g) (Both (Forall (k : Nat) (t : Scalar) (o : Z t) -> (g k) t = 0)
-    (Forall (n : Nat) -> (Exists (C : Scalar) * IsWeightedBound K w g n C))) (limit_is_chain K V m vl ev w w1 Z p sp sz D le dir x h g l em complete)
+    (Forall (n : Nat) -> (Exists (C : Scalar) * IsWeightedBound K w g n C))) (limit_is_chain K V m vl ev w w1 Z p sp sz D le dir x h g l complete)
     (both (Forall (k : Nat) (t : Scalar) (o : Z t) -> (g k) t = 0) (Forall (n : Nat) -> (Exists (C : Scalar) * IsWeightedBound K w g n C))
       (fn (k : Nat) (t : Scalar) (o : Z t) => limit_vanishes K V m vl ev w w1 Z p sp sz D le dir x h g l k t o)
       (fn (n : Nat) => limit_bounded K V m vl ev w w1 Z p sp sz D le dir x h g l n))) ;
@@ -225,7 +227,7 @@ Schema net_tends_to_element (c : el V) (y : (Forall (k : Nat) (t : Scalar) -> ((
     (net_near_limit K V m vl ev w w1 Z p sp sz D le dir x h g l n (half * e) (fhalf_of_pos K e e0)))) ;
 End ;
 End ;
-Schema smooth_space_complete (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (OrderAndTime K) Scalar) : IsCompleteFamily K V m vl Nat p
+Schema smooth_space_complete (complete : SupremumLaw K) : IsCompleteFamily K V m vl Nat p
   (weighted_seminorms K V m vl ev w p (fst sp) sz) :=
   (fn (D : Large) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (x : (Pi (a : D) -> el V))
     (h : IsCauchyNet K V m vl Nat p (weighted_seminorms K V m vl ev w p (fst sp) sz) D le x) =>
@@ -234,7 +236,7 @@ Schema smooth_space_complete (em : ExcludedMiddle) (complete : SupremumLaw K) (u
           (fn (k : Nat) (t : Scalar) => l (pair (k. Scalar) k t)) c y))
       (((fst (snd (snd sp))) (fn (k : Nat) (t : Scalar) => f (pair (k. Scalar) k t)))
         (limit_admitted K V m vl ev w w1 Z p sp sz D le dir x h (fn (k : Nat) (t : Scalar) => f (pair (k. Scalar) k t))
-          (fn (k : Nat) (t : Scalar) => l (pair (k. Scalar) k t)) em complete)))
+          (fn (k : Nat) (t : Scalar) => l (pair (k. Scalar) k t)) complete)))
     ((uc (fn (q : OrderAndTime K) (s : Scalar) => NumbersTendTo K D le (fn (b : D) => ((ev (x b)) (fst q)) (snd q)) s))
       (fn (q : OrderAndTime K) => exists_elim (s. i. exists_intro (s. Both (NumbersTendTo K D le (fn (b : D) => ((ev (x b)) (fst q)) (snd q)) s)
         (Forall (z : Scalar) (k : NumbersTendTo K D le (fn (b : D) => ((ev (x b)) (fst q)) (snd q)) z) -> z = s)) s
@@ -243,7 +245,7 @@ Schema smooth_space_complete (em : ExcludedMiddle) (complete : SupremumLaw K) (u
             (fn (z : Scalar) (k : NumbersTendTo K D le (fn (b : D) => ((ev (x b)) (fst q)) (snd q)) z) => number_limit_unique K D le dir
               (fn (b : D) => ((ev (x b)) (fst q)) (snd q)) z k s i)))
         (cauchy_numbers_converge K D le dir (fn (b : D) => ((ev (x b)) (fst q)) (snd q)) complete
-          (net_values_cauchy K V m vl ev w w1 Z p sp sz D le dir x h (fst q) (snd q)))))) ;
+          (net_values_cauchy K V m vl ev w w1 Z p sp sz D le dir x h (fst q) (snd q)))))) where uc := (unique_choice (OrderAndTime K) Scalar) ;
 End ;
 
 # ---- the two examples ----
@@ -265,14 +267,14 @@ Section (V : AbelianGroup) (m : (Pi (c : Scalar) (x : el V) -> el V)) (vl : Vect
   (p : (Pi (n : Nat) -> SizeOn K V m)) ;
 # the Schwartz space
 Schema schwartz_space_complete (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K)) (sz : IsWeightedSize K V m ev (growingWeight K) p)
-  (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (OrderAndTime K) Scalar)
+  (complete : SupremumLaw K)
     : IsCompleteFamily K V m vl Nat p (weighted_seminorms K V m vl ev (growingWeight K) p (fst sp) sz) :=
-  (smooth_space_complete K V m vl ev (growingWeight K) (fn (n : Nat) (t : Scalar) => growing_weight_large K n t) (noPoint K) p sp sz em complete uc) ;
+  (smooth_space_complete K V m vl ev (growingWeight K) (fn (n : Nat) (t : Scalar) => growing_weight_large K n t) (noPoint K) p sp sz complete) ;
 # the smooth functions with all derivatives bounded that are 0 at the points of Z; if Z is the complement of a compact set, the
 # bounds always exist, because continuous functions are bounded on a compact set; this is not proved here
 Schema supported_space_complete (Z : Sets Scalar) (sp : IsSmoothSpaceBy K V m ev (evenWeight K) Z) (sz : IsWeightedSize K V m ev (evenWeight K) p)
-  (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (OrderAndTime K) Scalar)
+  (complete : SupremumLaw K)
     : IsCompleteFamily K V m vl Nat p (weighted_seminorms K V m vl ev (evenWeight K) p (fst sp) sz) :=
-  (smooth_space_complete K V m vl ev (evenWeight K) (fn (n : Nat) (t : Scalar) => fle_refl K 1) Z p sp sz em complete uc) ;
+  (smooth_space_complete K V m vl ev (evenWeight K) (fn (n : Nat) (t : Scalar) => fle_refl K 1) Z p sp sz complete) ;
 End ;
 End ;

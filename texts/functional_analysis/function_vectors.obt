@@ -16,6 +16,7 @@ use "essential_selfadjoint.obt" ;
 use "circle_space.obt" ;
 use "domain_limit.obt" ;
 use "../integration/measurable_products.obt" ;
+use "vector_steps.obt" ;
 
 Section (R : CommutativeRing) ;
 open ring_signs R ;
@@ -24,11 +25,6 @@ End ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
-Schema opposite_by_minus_one (x : Vec) : complex (-_R 1_R) \Scaling x = - x :=
-  (calc complex (-_R 1_R) \Scaling x = - (complex 1_R \Scaling x) by scale_real_neg = - x by scale_one) ;
-Schema two_scales_swapped (a b : Complex) (x : Vec) : a \Scaling (b \Scaling x) = b \Scaling (a \Scaling x) :=
-  (calc a \Scaling (b \Scaling x) = (a *_C b) \Scaling x by scale_product = (b *_C a) \Scaling x by rmul_comm
-    (cf_ring (field_of E)) a b in Complex = b \Scaling (a \Scaling x) by sym scale_product) ;
 # G is contained in H, and H in the closure of G.
 Schema closure_not_smaller (G H : Relation E) (to : (Forall (x z : Vec) (b : G x z) -> H x z)) (x z : Vec) (a : (closureGraph E G) x z) :
   (closureGraph E H) x z :=
@@ -48,7 +44,7 @@ Schema turned_pair_sum (x x' u u' y y' : Vec) (h : IsTurned E x x' y y') (k : Is
 Schema turned_pair_multiple (c : Complex) (x x' y y' : Vec) (h : IsTurned E x x' y y') : IsTurned E (c \Scaling x) (c \Scaling x') y y' :=
   (calc inner (c \Scaling x) y' +_C inner (c \Scaling x') y =_C conj c *_C inner x y' +_C inner (c \Scaling x') y by ip_scale_left
     =_C conj c *_C inner x y' +_C conj c *_C inner x' y by ip_scale_left
-    =_C conj c *_C (inner x y' +_C inner x' y) by sym product_over_sum (cf_ring (field_of E)) (conj c) (inner x y') (inner x' y)
+    =_C conj c *_C (inner x y' +_C inner x' y) by sym rdistrib (cf_ring (field_of E)) (conj c) (inner x y') (inner x' y)
     =_C conj c *_C 0_C by h =_C 0_C by ring_mul_zero (cf_ring (field_of E)) (conj c)) ;
 Schema turned_flipped (x x' y y' : Vec) (h : IsTurned E x x' y y') : IsTurned E y y' x x' :=
   (calc inner y x' +_C inner y' x =_C conj (inner x' y) +_C inner y' x by ip_hermitian
@@ -97,7 +93,7 @@ Schema product_of_defect (w x y : Vec) (r : Real) (h : inner w (i \Scaling y) =_
     let Q := (inner w (s \Scaling x))
     have e3 : inner w (i \Scaling (y - complex r \Scaling x)) =_C 0_C by eq_trans
       (eq_map (z. inner w z) e2)
-      (eq_trans (inner_sub_right w (i \Scaling y) (s \Scaling x))
+      (eq_trans (ip_sub_right w (i \Scaling y) (s \Scaling x))
         (eq_trans (eq_map (z. z -_C Q) e1) group_neg_right))
     show inner w (y + complex (-_R r) \Scaling x) =_C 0_C by eq_trans
       (eq_map (z. inner w (y + z)) (scale_real_neg r x)) (product_without_unit im e3)
@@ -160,7 +156,7 @@ Schema model_distance (f g : RealFun) (h : L f) (k : L g) : dsq E (V f) (V g) =_
   proof
     let q := (fn (t : X) => f t +_R mm *_R g t)
     have lq : L q by fst (addL f (fn (t : X) => mm *_R g t) h (fst (mulL mm g k)))
-    have e : V f - V g = V q by (calc V f - V g = V f + complex mm \Scaling V g by sym opposite_by_minus_one = V q by sym model_combined cl pr v h k)
+    have e : V f - V g = V q by (calc V f - V g = V f + complex mm \Scaling V g by sym scale_minus_one = V q by sym model_combined cl pr v h k)
     show dsq E (V f) (V g) =_R I (Gap f g) by eq_trans
       (eq_map (z. sqnorm z) e) (model_square cl pr v lq)
   qed ;
@@ -176,7 +172,7 @@ Schema function_vector_sum (f g p q : RealFun) (hf : L f) (hg : L g) (hp : L p) 
 Schema function_vector_multiple (a : Real) (f g : RealFun) (hf : L f) (hg : L g) : complex a \Scaling pv f g = pv (fn (t : X) => a *_R f t)
   (fn (t : X) => a *_R g t) :=
   (calc complex a \Scaling (V f + i \Scaling V g) = complex a \Scaling V f + complex a \Scaling (i \Scaling V g) by scale_sum_of_vectors
-    = complex a \Scaling V f + i \Scaling (complex a \Scaling V g) by two_scales_swapped
+    = complex a \Scaling V f + i \Scaling (complex a \Scaling V g) by multiples_swapped
     = V (fn (t : X) => a *_R f t) + i \Scaling (complex a \Scaling V g) by sym (snd (fst v)) a f hf
     = V (fn (t : X) => a *_R f t) + i \Scaling V (fn (t : X) => a *_R g t) by sym (snd (fst v)) a g hg) ;
 Schema function_vector_turned (f g : RealFun) (hf : L f) (hg : L g) : i \Scaling pv f g = pv (fn (t : X) => mm *_R g t) f :=
@@ -309,11 +305,11 @@ Schema slope_graph_symmetric : SymmetricGraph E G :=
   qed ;
 Schema function_vector_nothing : pv none none = 0 :=
   (calc V none + i \Scaling V none = 0 + i \Scaling V none by model_nothing cl pr v
-    = 0 + i \Scaling 0 by model_nothing cl pr v = 0 + 0 by multiple_of_nothing = 0 by algebra) ;
+    = 0 + i \Scaling 0 by model_nothing cl pr v = 0 + 0 by scale_zero_vector = 0 by algebra) ;
 Schema nothing_in_slope_graph : G 0 0 :=
   (transport (r. G r 0) (function_vector_nothing cl pr v d)
     (transport (r. G (pv none none) r)
-      (eq_trans (eq_map (r. i \Scaling r) (function_vector_nothing cl pr v d)) (multiple_of_nothing E i))
+      (eq_trans (eq_map (r. i \Scaling r) (function_vector_nothing cl pr v d)) (scale_zero_vector E i))
       (in_slope_graph (from_slopes (snd (fst d)) (snd (fst d)))))) ;
 Schema slope_graph_multiples (sp : (Forall (c : Complex) -> (Exists (a b : Real) * c =_C complex a +_C complex b *_C i))) : GraphKeepsMultiples E G :=
   proof
@@ -324,12 +320,12 @@ Schema slope_graph_multiples (sp : (Forall (c : Complex) -> (Exists (a b : Real)
     have m : P (c \Scaling x) (c \Scaling y) by transport (r. P (r \Scaling x) (r \Scaling y)) (eq_sym e)
       (slopes_multiple (fst h))
     show G (c \Scaling x) (c \Scaling z) by exists_intro (c \Scaling y) (both m
-      (calc c \Scaling z = c \Scaling (i \Scaling y) by snd h = i \Scaling (c \Scaling y) by two_scales_swapped))
+      (calc c \Scaling z = c \Scaling (i \Scaling y) by snd h = i \Scaling (c \Scaling y) by multiples_swapped))
   qed ;
 Schema slopes_difference (x y x' y' : Vec) (h : P x y) (k : P x' y') : P (x - x') (y - y') :=
   proof
     have q : P (complex mm \Scaling x') (complex mm \Scaling y') by slopes_real_multiple k
-    have q' : P (- x') (- y') by slopes_same opposite_by_minus_one opposite_by_minus_one q
+    have q' : P (- x') (- y') by slopes_same scale_minus_one scale_minus_one q
     show P (x - x') (y - y') by slopes_sum h q'
   qed ;
 Schema imaginary_difference (y y' z z' : Vec) (a : z = i \Scaling y) (b : z' = i \Scaling y') : z - z' = i \Scaling (y - y') :=
@@ -347,7 +343,7 @@ Schema slope_graph_subspace (sp : (Forall (c : Complex) -> (Exists (a b : Real) 
     (both slope_graph_differences (slope_graph_multiples sp))) ;
 Schema function_in_slope_graph (f f' : RealFun) (a : D f f') : G (V f) (i \Scaling V f') :=
   proof
-    let alone f := (calc V f + i \Scaling V none = V f + i \Scaling 0 by model_nothing cl pr v = V f + 0 by multiple_of_nothing = V f by algebra)
+    let alone f := (calc V f + i \Scaling V none = V f + i \Scaling 0 by model_nothing cl pr v = V f + 0 by scale_zero_vector = V f by algebra)
     show G (V f) (i \Scaling V f') by exists_intro (V f') (both (slopes_same (alone f) (alone f')
       (from_slopes cl pr v d a (snd (fst d)))) refl)
   qed ;

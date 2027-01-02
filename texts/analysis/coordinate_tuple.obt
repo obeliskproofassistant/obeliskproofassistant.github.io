@@ -1,0 +1,155 @@
+# The point of K^n with given coordinates, for coordinate_factors.obt: Bär, Differential Geometry, Lemma 1.4.9.
+#
+#   tupleOf K n c            the point of K^n with the coordinates c(0), ..., c(n-1)
+use "finite_sums.obt";
+use "smooth_inverse_family.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- a point with given coordinates ----
+
+# The point of K^n whose coordinate with the number i is c(i), for i < n. The coordinates are numbered from the last one.
+# Example: n = 2, c(0) = 5 and c(1) = 3: the point (3, 5).
+abbrevTerm tupleOf (n : Nat) : (Pi (c : (Pi (i : Nat) -> Scalar)) -> Vec (normedPower K n)) :=
+  (nat_rec
+    (m. (Pi (c : (Pi (i : Nat) -> Scalar)) -> Vec (normedPower K m)))
+    (fn (c : (Pi (i : Nat) -> Scalar)) => gzero (vecs (normedPower K zero)))
+    (m. r. (fn (c : (Pi (i : Nat) -> Scalar)) =>
+        vpair K (normedPower K m) (fieldNormed K) (r (fn (i : Nat) => c (succ i))) (c zero)))
+    n) ;
+
+# The coordinates of the point x of K^n as a sequence: i to the coordinate with the number i, counted from the last one.
+# Example: x = (3, 5) in K^2: 5, 3 and then 0, 0, ...
+abbrevTerm coordinateList (n : Nat) (x : Vec (normedPower K n)) : (Pi (i : Nat) -> Scalar) :=
+  (fn (i : Nat) => coordinate K n i x) ;
+
+# The sum a(0) c(0) + ... + a(n-1) c(n-1).
+# Example: n = 2, a = 1, 2 and c = 3, 4: 11.
+abbrevTerm productSum (n : Nat) (a c : (Pi (i : Nat) -> Scalar)) : Scalar :=
+  sumOver Group n (fn (i : Nat) => a i * c i) ;
+
+# The sum of the products of the coordinates of the point x of K^n with the numbers c(i).
+# Example: x = (3, 5), c(0) = 1 and c(1) = 2: 5 + 6 = 11.
+abbrevTerm dotOf (n : Nat) (x : Vec (normedPower K n)) (c : (Pi (i : Nat) -> Scalar)) : Scalar :=
+  productSum K n (coordinateList K n x) c ;
+
+# The scalar product of x with the point that has the coordinates c(i) is the sum of the products of the coordinates of x with the c(i). This is the
+# statement for one n, for the induction.
+# Example: n = 2, x = (3, 5) and c = 1, 2: both are 11.
+abbrevFm TupleDots (n : Nat) :=
+  (Forall (x : Vec (normedPower K n)) (c : (Pi (i : Nat) -> Scalar)) ->
+    dotOf K n x (coordinateList K n ((tupleOf K n) c)) = dotOf K n x c) ;
+Schema tuple_first (m : Nat) (c : (Pi (i : Nat) -> Scalar))
+    : Id (Vec (normedPower K m)) (fst ((tupleOf K (succ m)) c)) ((tupleOf K m) (fn (i : Nat) => c (succ i))) :=
+  refl ;
+Schema tuple_last (m : Nat) (c : (Pi (i : Nat) -> Scalar)) : snd ((tupleOf K (succ m)) c) = c zero :=
+  refl ;
+Schema later_coordinate (m i : Nat) (x : Vec (normedPower K (succ m)))
+    : coordinate K (succ m) (succ i) x = coordinate K m i (fst x) := refl ;
+Schema first_coordinate (m : Nat) (x : Vec (normedPower K (succ m))) : (coordinateList K (succ m) x) zero = snd x :=
+  refl ;
+Schema sum_next (m : Nat) (c : (Pi (i : Nat) -> Scalar))
+    : sumOver Group (succ m) c = sumOver Group m (fn (i : Nat) => c (succ i)) + c zero :=
+  refl ;
+
+Schema products_next (m : Nat) (a a' : (Pi (i : Nat) -> Scalar)) (x : Scalar) (c c' : (Pi (i : Nat) -> Scalar))
+    (y : Scalar) (e : (Forall (i : Nat) -> a (succ i) = a' i)) (e0 : a zero = x)
+    (d : (Forall (i : Nat) -> c (succ i) = c' i)) (d0 : c zero = y)
+    : productSum K (succ m) a c = productSum K m a' c' + x * y :=
+  calc productSum K (succ m) a c
+    = sumOver Group m (fn (i : Nat) => (fn (i : Nat) => a i * c i) (succ i)) + (fn (i : Nat) => a i * c i) zero  by sum_next
+    = productSum K m a' c' + x * y
+        by (eq_map2 (p. q. p + q)
+          ((((equal_sums K m) (fn (i : Nat) => a (succ i) * c (succ i))) (fn (i : Nat) => a' i * c' i))
+            (fn (i : Nat) =>
+              eq_map2 (p. q. p * q) (e i) (d i)))
+          (eq_map2 (p. q. p * q) e0 d0)) ;
+Schema dot_next (m : Nat) (c : (Pi (i : Nat) -> Scalar)) (x : Vec (normedPower K (succ m)))
+    : dotOf K (succ m) x c = dotOf K m (fst x) (fn (i : Nat) => c (succ i)) + snd x * c zero :=
+  (products_next
+    (fn (i : Nat) => later_coordinate)
+    first_coordinate
+    (fn (i : Nat) => refl)
+    refl) ;
+Schema dot_with_point (m : Nat) (x y : Vec (normedPower K (succ m)))
+    : dotOf K (succ m) x (coordinateList K (succ m) y) = dotOf K m (fst x) (coordinateList K m (fst y)) + snd x * snd y :=
+  (products_next
+    (fn (i : Nat) => later_coordinate)
+    first_coordinate
+    (fn (i : Nat) => later_coordinate)
+    first_coordinate) ;
+Schema tuple_dots_next (m : Nat) (r : TupleDots K m) : TupleDots K (succ m) :=
+  (fn (x : Vec (normedPower K (succ m))) (c : (Pi (i : Nat) -> Scalar)) =>
+    (calc dotOf K (succ m) x (coordinateList K (succ m) ((tupleOf K (succ m)) c))
+      = dotOf K m (fst x) (coordinateList K m (fst ((tupleOf K (succ m)) c))) + snd x * snd ((tupleOf K (succ m)) c)
+          by dot_with_point
+      = dotOf K m (fst x) (coordinateList K m ((tupleOf K m) (fn (i : Nat) => c (succ i)))) + snd x * c zero
+          by (eq_map2
+            (p. q. dotOf K m (fst x) (coordinateList K m p) + snd x * q)
+            (tuple_first m c)
+            (tuple_last m c))
+      = dotOf K m (fst x) (fn (i : Nat) => c (succ i)) + snd x * c zero
+          by (r (fst x)) (fn (i : Nat) => c (succ i))
+          at dotOf K m (fst x) (coordinateList K m ((tupleOf K m) (fn (i : Nat) => c (succ i))))
+      = dotOf K (succ m) x c                                            by sym dot_next)) ;
+Schema tuple_dots_zero : TupleDots K zero :=
+  (fn (x : Vec (normedPower K zero)) (c : (Pi (i : Nat) -> Scalar)) => refl) ;
+Schema tuple_dots (n : Nat) : TupleDots K n :=
+  nat_rec (m. TupleDots K m) tuple_dots_zero (m. r. tuple_dots_next r) n ;
+
+# The scalar product of the point with the coordinates a(i) and the numbers c(i) is the sum of the a(i) c(i). This is the statement for one n, for the
+# induction.
+# Example: n = 2, a = 1, 2 and c = 3, 4: 11.
+abbrevFm TupleDotsLeft (n : Nat) :=
+  (Forall (a c : (Pi (i : Nat) -> Scalar)) -> dotOf K n ((tupleOf K n) a) c = productSum K n a c) ;
+Schema tuple_dots_left_next (m : Nat) (r : TupleDotsLeft K m) : TupleDotsLeft K (succ m) :=
+  (fn (a c : (Pi (i : Nat) -> Scalar)) =>
+    (calc dotOf K (succ m) ((tupleOf K (succ m)) a) c
+      = dotOf K m (fst ((tupleOf K (succ m)) a)) (fn (i : Nat) => c (succ i)) + snd ((tupleOf K (succ m)) a) * c zero  by dot_next
+      = dotOf K m ((tupleOf K m) (fn (i : Nat) => a (succ i))) (fn (i : Nat) => c (succ i)) + a zero * c zero
+          by (eq_map2
+            (p. q. dotOf K m p (fn (i : Nat) => c (succ i)) + q * c zero)
+            (tuple_first m a)
+            (tuple_last m a))
+      = productSum K m (fn (i : Nat) => a (succ i)) (fn (i : Nat) => c (succ i)) + a zero * c zero
+          by (r (fn (i : Nat) => a (succ i))) (fn (i : Nat) => c (succ i))
+      = productSum K (succ m) a c
+          by sym (products_next
+            (fn (i : Nat) => refl)
+            refl
+            (fn (i : Nat) => refl)
+            refl))) ;
+Schema tuple_dots_left_zero : TupleDotsLeft K zero := (fn (a c : (Pi (i : Nat) -> Scalar)) => refl) ;
+Schema tuple_dots_left (n : Nat) : TupleDotsLeft K n :=
+  nat_rec (m. TupleDotsLeft K m) tuple_dots_left_zero (m. r. tuple_dots_left_next r) n ;
+
+# The map from E to K^n whose coordinates are the functions f(i): x to the point with the coordinates f(i)(x).
+# Example: n = 2, f(0) = x and f(1) = x^2 on R: x to (x^2, x).
+abbrevTerm tupleMap (E : NormedSpace K) (n : Nat) (f : (Pi (i : Nat) -> Fun K E (fieldNormed K)))
+    : Fun K E (normedPower K n) := (fn (x : Vec E) => (tupleOf K n) (fn (i : Nat) => (f i) x)) ;
+
+# If each function f(i) is k times continuously differentiable on W, so is the map to K^n with these coordinates. This is the statement for one n, for
+# the induction.
+# Example: n = 2: x to (x^2, x) is smooth on R, because x^2 and x are.
+abbrevFm TuplesAre (E : NormedSpace K) (W : Sets (Vec E)) (k n : Nat) :=
+  (Forall (f : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : (Forall (i : Nat) -> IsC K E (fieldNormed K) W k (f i))) ->
+    IsC K E (normedPower K n) W k (tupleMap K E n f)) ;
+Schema tuple_map_next (E : NormedSpace K) (m : Nat) (f : (Pi (i : Nat) -> Fun K E (fieldNormed K)))
+    : Id (Fun K E (normedPower K (succ m))) (pairMap K E (normedPower K m) (fieldNormed K) (tupleMap K E m (fn (i : Nat) => f (succ i))) (f zero)) (tupleMap K E (succ m) f) :=
+  refl ;
+Schema tuple_class_next (E : NormedSpace K) (m : Nat) (W : Sets (Vec E)) (k : Nat) (r : TuplesAre K E W k m)
+    : TuplesAre K E W k (succ m) :=
+  (fn (f : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : (Forall (i : Nat) -> IsC K E (fieldNormed K) W k (f i))) =>
+    (class_of_same_map
+      tuple_map_next
+      (class_pair
+        ((r (fn (i : Nat) => f (succ i))) (fn (i : Nat) => h (succ i)))
+        (h zero)))) ;
+Schema tuple_class_zero (E : NormedSpace K) (W : Sets (Vec E)) (k : Nat) : TuplesAre K E W k zero :=
+  (fn (f : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : (Forall (i : Nat) -> IsC K E (fieldNormed K) W k (f i))) =>
+    class_constant W k (gzero (vecs (normedPower K zero)))) ;
+Schema tuple_class (E : NormedSpace K) (W : Sets (Vec E)) (k n : Nat) : TuplesAre K E W k n :=
+  nat_rec (m. TuplesAre K E W k m) tuple_class_zero (m. r. tuple_class_next r) n ;
+
+End ;

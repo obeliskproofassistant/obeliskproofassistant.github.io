@@ -24,6 +24,9 @@
 # Not stated: the bound of S + i S' for complex measures.
 use "simon_criterion.obt" ;
 use "pairs_by_directions.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) ;
 open normed_signs K ;
@@ -49,53 +52,54 @@ End ;
 End ;
 
 # ---- integrals of pairs ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) ;
 open normed_signs K ;
 let Has f R := (IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J f R) ;
 # |u + i v| <= C g gives |the integral of u + i v| <= C times the integral of g.
 Schema pair_integral_below (C : Scalar) (C0 : 0 <= C) (u v g : NumFun K (Vec E)) (P Q G : Scalar) (p : Has u P) (q : Has v Q) (i : Has g G) (g0 : (Forall (x : Vec E) -> 0 <= g x))
   (b : (Forall (x : Vec E) -> u x * u x + v x * v x <= (C * g x) * (C * g x))) : P * P + Q * Q <= (C * G) * (C * G) :=
   (below_by_directions complete (fn (r s t : Scalar) (t0 : 0 <= t) (e : t * t = r * r + s * s) => exists_elim (W. z. fle_trans (snd z)
-      (integral_is_monotone em complete w (fst z) (integral_is_multiple em complete w t (integral_is_multiple em complete w C i)) (fn (x : Vec E) => direction_below t0 (fmul_nonneg C0 (g0 x)) e (b x))))
-    (integral_is_abs em complete w (integral_is_sum em complete w (integral_is_multiple em complete w r p) (integral_is_multiple em complete w s q))))) ;
+      (integral_is_monotone excluded_middle complete w (fst z) (integral_is_multiple excluded_middle complete w t (integral_is_multiple excluded_middle complete w C i)) (fn (x : Vec E) => direction_below t0 (fmul_nonneg C0 (g0 x)) e (b x))))
+    (integral_is_abs excluded_middle complete w (integral_is_sum excluded_middle complete w (integral_is_multiple excluded_middle complete w r p) (integral_is_multiple excluded_middle complete w s q))))) ;
 Section (k l : (Pi (x y : Vec E) -> Scalar)) (C : Scalar) (C0 : 0 <= C) (n : (Forall (x y : Vec E) -> (k x) y * (k x) y + (l x) y * (l x) y <= C * C)) ;
 Schema real_image_below (x : Vec E) (f : NumFun K (Vec E)) (P Q H : Scalar) (p : Has (fn (y : Vec E) => (k x) y * f y) P) (q : Has (fn (y : Vec E) => (l x) y * f y) Q) (i : Has (fn (y : Vec E) => |f y|) H) : P * P + Q * Q <= (C * H) * (C * H) :=
-  (pair_integral_below em complete w C0 p q i (fn (y : Vec E) => fabs_nonneg) (fn (y : Vec E) =>
+  (pair_integral_below complete w C0 p q i (fn (y : Vec E) => fabs_nonneg) (fn (y : Vec E) =>
     (calc ((k x) y * f y) * ((k x) y * f y) + ((l x) y * f y) * ((l x) y * f y) = ((k x) y * (k x) y + (l x) y * (l x) y) * (f y * f y) by algebra
       <= (C * |f y|) * (C * |f y|) by product_of_squares_below fsquare_nonneg (n x y) (fle_of_eq (eq_sym fabs_square))))) ;
 # (k + i l)(f + i g) = (k f - l g) + i (k g + l f). If |f + i g| <= r with an integrable r, then the image of f + i g is at most C times the integral of r.
 Schema complex_image_below (x : Vec E) (f g r : NumFun K (Vec E)) (P Q H : Scalar) (p : Has (fn (y : Vec E) => (k x) y * f y - (l x) y * g y) P) (q : Has (fn (y : Vec E) => (k x) y * g y + (l x) y * f y) Q) (i : Has r H)
   (r0 : (Forall (y : Vec E) -> 0 <= r y)) (b : (Forall (y : Vec E) -> f y * f y + g y * g y <= r y * r y)) : P * P + Q * Q <= (C * H) * (C * H) :=
-  (pair_integral_below em complete w C0 p q i r0 (fn (y : Vec E) =>
+  (pair_integral_below complete w C0 p q i r0 (fn (y : Vec E) =>
     (calc ((k x) y * f y - (l x) y * g y) * ((k x) y * f y - (l x) y * g y) + ((k x) y * g y + (l x) y * f y) * ((k x) y * g y + (l x) y * f y) = ((k x) y * (k x) y + (l x) y * (l x) y) * (f y * f y + g y * g y) by algebra
       <= (C * r y) * (C * r y) by product_of_squares_below (fadd_nonneg fsquare_nonneg fsquare_nonneg) (n x y) (b y)))) ;
 Schema operator_pair_below_kernel (T T' : (Pi (f : NumFun K (el (vecs E))) -> NumFun K (el (vecs E)))) (t : IsKernelOf K E J T k) (t' : IsKernelOf K E J T' l) : IsOperatorPairBelow K E J T T' C :=
   (fn (f : NumFun K (Vec E)) (A H : Scalar) (a : Has f A) (i : Has (fn (x : Vec E) => |f x|) H) => exists_elim (N. z. exists_elim (N'. z'. exists_intro (fn (x : Vec E) => Or (N x) (N' x)) (both (null_or w (fst z) (fst z'))
-    (fn (x : Vec E) (o : Not (Or (N x) (N' x))) => real_image_below em complete w C0 n ((snd z) x (fn (c : N x) => o (or_left c))) ((snd z') x (fn (c : N' x) => o (or_right c))) i))) (t' f A a)) (t f A a)) ;
+    (fn (x : Vec E) (o : Not (Or (N x) (N' x))) => real_image_below complete w C0 n ((snd z) x (fn (c : N x) => o (or_left c))) ((snd z') x (fn (c : N' x) => o (or_right c))) i))) (t' f A a)) (t f A a)) ;
 End ;
 End ;
 
 # ---- the kernel r k + s l ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E))) (k l : (Pi (x y : el (vecs E)) -> rel (ring K))) (C : (rel (ring K))) (q : IsBoundedKernel K E E k C) (q' : IsBoundedKernel K E E l C) (r s : (rel (ring K))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
+  (k l : (Pi (x y : el (vecs E)) -> rel (ring K))) (C : (rel (ring K))) (q : IsBoundedKernel K E E k C) (q' : IsBoundedKernel K E E l C) (r s : (rel (ring K))) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs E)))) ;
+let uc := (unique_choice (el (vecs E)) (rel (ring K))) ;
 open normed_signs K ;
 let OnBumps := (Pi (f : NumFun K (Vec E)) -> Scalar) ;
 let Comb := (fn (x y : Vec E) => r * (k x) y - (-s) * (l x) y) ;
-Schema combined_kernel : IsBoundedKernel K E E Comb (|r| * C + | -s| * C) := (kernel_difference em complete cc un uc cn cv (kernel_multiple em complete cc un uc cn cv r q) (kernel_multiple em complete cc un uc cn cv (-s) q')) ;
+Schema combined_kernel : IsBoundedKernel K E E Comb (|r| * C + | -s| * C) := (kernel_difference complete (kernel_multiple complete r q) (kernel_multiple complete (-s) q')) ;
 Schema as_sum (a b : Scalar) : r * a - (-s) * b = r * a + s * b := (calc r * a - (-s) * b = r * a + s * b by algebra) ;
 Schema combined_row_value (x : Vec E) (M : OnBumps) (j : IsSignedMeasure K E M) (a b : Scalar) (i : IsMeasureValue K E (k x) M a) (i' : IsMeasureValue K E (l x) M b) : IsMeasureValue K E (Comb x) M (r * a + s * b) :=
   (exists_elim (p. v. transport (z. IsMeasureValue K E (Comb x) M z)
       (exists_elim (g. u. exists_elim (g'. u'. tends_unique
-          (v (fn (n : Nat) (y : Vec E) => r * (g n) y + s * (g' n) y) (test_sequence_same (test_sum (test_multiple r u) (test_multiple s u')) (fn (y : Vec E) => eq_sym (as_sum em complete cc un uc cn cv q q' r s ((k x) y) ((l x) y)))))
+          (v (fn (n : Nat) (y : Vec E) => r * (g n) y + s * (g' n) y) (test_sequence_same (test_sum (test_multiple r u) (test_multiple s u')) (fn (y : Vec E) => eq_sym (as_sum complete q q' r s ((k x) y) ((l x) y)))))
           (tends_changed K E (fn (n : Nat) => M (fn (y : Vec E) => r * (g n) y + s * (g' n) y)) (fn (n : Nat) => r * M (g n) + s * M (g' n)) (r * a + s * b) (fn (n : Nat) => eq_trans (signed_sum j (bump_multiple r ((fst u) n)) (bump_multiple s ((fst u') n))) (calc M (fn (y : Vec E) => r * (g n) y) + M (fn (y : Vec E) => s * (g' n) y) = r * M (g n) + M (fn (y : Vec E) => s * (g' n) y) by signed_multiple j r ((fst u) n)
               = r * M (g n) + s * M (g' n) by signed_multiple j s ((fst u') n)))
-            (tends_sum (tends_multiple r (i g u)) (tends_multiple s (i' g' u'))))) (test_sequence_exists em complete cc uc (second_test em complete cc un uc cn cv q' x))) (test_sequence_exists em complete cc uc (second_test em complete cc un uc cn cv q x))) v)
-    (measure_value_exists em complete cc un uc j (second_test em complete cc un uc cn cv (combined_kernel em complete cc un uc cn cv q q' r s) x))) ;
+            (tends_sum (tends_multiple r (i g u)) (tends_multiple s (i' g' u'))))) (test_sequence_exists excluded_middle complete cc uc (second_test complete q' x))) (test_sequence_exists excluded_middle complete cc uc (second_test complete q x))) v)
+    (measure_value_exists complete j (second_test complete (combined_kernel complete q q' r s) x))) ;
 End ;
 
 # ---- the criterion ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E)))
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
   (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> NumFun K (el (vecs E))))
   (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (y : el V') -> el V')) (mu : (Pi (y : el V') (f : NumFun K (el (vecs E))) -> rel (ring K)))
   (vl : VectorSpaceLaws K V (c. x. m c x)) (vl' : VectorSpaceLaws K V' (c. x. m' c x)) (sv : IsBoundedFunctionSpace K E V m ev) (sm : IsSignedMeasureSpace K E V' m' mu)
@@ -108,15 +112,15 @@ Schema combined_row_below (k l : (Pi (x y : Vec E) -> Scalar)) (C : Scalar) (C0 
   (calc |r * (k x) y - (-s) * (l x) y| = |r * (k x) y + s * (l x) y| by algebra <= p * C by direction_below p0 C0 e (n x y)) ;
 Schema map_direction_below (k l : (Pi (x y : Vec E) -> Scalar)) (C : Scalar) (C0 : 0 <= C) (q : IsBoundedKernel K E E k C) (q' : IsBoundedKernel K E E l C) (n : (Forall (x y : Vec E) -> (k x) y * (k x) y + (l x) y * (l x) y <= C * C))
   (y : el V') (c : Scalar) (v : IsVariationBelow K E (mu y) c) (x : Vec E) (a b : Scalar) (i : IsMeasureValue K E (k x) (mu y) a) (i' : IsMeasureValue K E (l x) (mu y) b) (r s p : Scalar) (p0 : 0 <= p) (e : p * p = r * r + s * s) : |r * a + s * b| <= c * (p * C) :=
-  (value_by_variation em complete cc un uc cn cv sv sm h (fst (second_test em complete cc un uc cn cv (combined_kernel em complete cc un uc cn cv q q' r s) x)) (fn (z : Vec E) => combined_row_below em complete cc un uc cn cv vl vl' sv sm h C0 n p0 e x z) v (combined_row_value em complete cc un uc cn cv q q' r s ((fst (snd (fst sm))) y) i i')) ;
+  (value_by_variation complete sv sm h (fst (second_test complete (combined_kernel complete q q' r s) x)) (fn (z : Vec E) => combined_row_below complete vl vl' sv sm h C0 n p0 e x z) v (combined_row_value complete q q' r s ((fst (snd (fst sm))) y) i i')) ;
 Schema maps_below_by_kernels (k l : (Pi (x y : Vec E) -> Scalar)) (C : Scalar) (C0 : 0 <= C) (q : IsKernelPairBelow K E k l C) (S S' : (Pi (y : el V') -> el V)) (s : IsKernelMap K E V m ev V' m' mu B S k) (s' : IsKernelMap K E V m ev V' m' mu B S' l)
   : IsMapPairBelow K E V m ev V' m' mu S S' C :=
   (fn (y : el V') (c : Scalar) (v : IsVariationBelow K E (mu y) c) (x : Vec E) => below_by_directions complete (fn (r t p : Scalar) (p0 : 0 <= p) (e : p * p = r * r + t * t) =>
-    fle_trans (map_direction_below em complete cc un uc cn cv vl vl' sv sm h C0 (fst (fst q)) (snd (fst q)) (snd q) v (s y x) (s' y x) p0 e) (fle_of_eq (calc c * (p * C) = p * (C * c) by algebra)))) ;
+    fle_trans (map_direction_below complete vl vl' sv sm h C0 (fst (fst q)) (snd (fst q)) (snd q) v (s y x) (s' y x) p0 e) (fle_of_eq (calc c * (p * C) = p * (C * c) by algebra)))) ;
 Schema first_map_below (S S' : (Pi (y : el V') -> el V)) (C : Scalar) (C0 : 0 <= C) (b : IsMapPairBelow K E V m ev V' m' mu S S' C) : IsMapBelow K E V m ev V' m' mu B S C :=
-  (fn (y : el V') (c : Scalar) (v : IsVariationBelow K E (mu y) c) (x : Vec E) => first_of_pair_below (fmul_nonneg C0 (variation_is_nonneg em complete cc un uc cn cv vl vl' sv sm h v)) (b y c v x)) ;
+  (fn (y : el V') (c : Scalar) (v : IsVariationBelow K E (mu y) c) (x : Vec E) => first_of_pair_below (fmul_nonneg C0 (variation_is_nonneg complete vl vl' sv sm h v)) (b y c v x)) ;
 Schema second_map_below (S S' : (Pi (y : el V') -> el V)) (C : Scalar) (C0 : 0 <= C) (b : IsMapPairBelow K E V m ev V' m' mu S S' C) : IsMapBelow K E V m ev V' m' mu B S' C :=
-  (fn (y : el V') (c : Scalar) (v : IsVariationBelow K E (mu y) c) (x : Vec E) => second_of_pair_below (fmul_nonneg C0 (variation_is_nonneg em complete cc un uc cn cv vl vl' sv sm h v)) (b y c v x)) ;
+  (fn (y : el V') (c : Scalar) (v : IsVariationBelow K E (mu y) c) (x : Vec E) => second_of_pair_below (fmul_nonneg C0 (variation_is_nonneg complete vl vl' sv sm h v)) (b y c v x)) ;
 Section (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) (T T' : (Pi (f : NumFun K (el (vecs E))) -> NumFun K (el (vecs E)))) (C : rel (ring K)) (C0 : fle K (rzero (ring K)) C) ;
 let LinS S := (IsLinearToFunctions K E V m ev V' m' mu B S) ;
 let WeakS S := (IsWeaklyContinuousMap K E V m ev V' m' mu B S) ;
@@ -128,37 +132,36 @@ abbrevFm IsPairExtension (S S' : (Pi (y : el V') -> el V)) := (Both (Both (Both 
 # Example: as above, with k = 1 and l = 0.
 # Counterexample: the same with C = 1/2, if J is the integral on R.
 abbrevFm HasKernelPair := (Exists (k l : (Pi (x y : Vec E) -> Scalar)) * Both (IsKernelPairBelow K E k l C) (Both (IsKernelOf K E J T k) (IsKernelOf K E J T' l))) ;
-Schema kernel_pair_intro (k l : (Pi (x y : Vec E) -> Scalar)) (a : Both (IsKernelPairBelow K E k l C) (Both (IsKernelOf K E J T k) (IsKernelOf K E J T' l))) : HasKernelPair em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 := (exists_intro k (exists_intro l a)) ;
-Schema pair_extension_of_kernel (points : (Pi (j : Nat) -> Vec E)) (dense : IsDenseSequence K E points) (us : UniqueChoice (el V') (el V)) (t : HasKernelPair em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h J w T T' C C0) : (Exists (S S' : (Pi (y : el V') -> el V)) * IsPairExtension em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 S S') :=
+Schema kernel_pair_intro (k l : (Pi (x y : Vec E) -> Scalar)) (a : Both (IsKernelPairBelow K E k l C) (Both (IsKernelOf K E J T k) (IsKernelOf K E J T' l))) : HasKernelPair K complete E V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 := (exists_intro k (exists_intro l a)) ;
+Schema pair_extension_of_kernel (points : (Pi (j : Nat) -> Vec E)) (dense : IsDenseSequence K E points) (t : HasKernelPair K complete E V m ev V' m' mu vl vl' sv sm B h J w T T' C C0) : (Exists (S S' : (Pi (y : el V') -> el V)) * IsPairExtension K complete E V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 S S') :=
   (exists_elim (k. t1. exists_elim (l. a. exists_elim (S. b. exists_elim (S'. b'. exists_intro S (exists_intro S'
       (both (both (both (snd (fst b)) (snd (snd b))) (both (snd (fst b')) (snd (snd b'))))
-        (both (both (extended_from_kernel em complete cc un uc cn cv vl vl' sv sm h w (fst (fst (fst a))) (fst (fst b)) (fst (snd a))) (extended_from_kernel em complete cc un uc cn cv vl vl' sv sm h w (snd (fst (fst a))) (fst (fst b')) (snd (snd a))))
-          (maps_below_by_kernels em complete cc un uc cn cv vl vl' sv sm h C0 (fst a) (fst (fst b)) (fst (fst b')))))))
-    (map_of_kernel em complete cc un uc cn cv vl vl' sv sm h (snd (fst (fst a))) dense us)) (map_of_kernel em complete cc un uc cn cv vl vl' sv sm h (fst (fst (fst a))) dense us)) t1) t) ;
-Section (zorn : ZornLaw (GraphOn K (pairsOf K V' m'))) (up : UniqueChoice (SumPairs V' V') (rel (ring K))) (uf : UniqueChoice (NumFun K (el (vecs E))) (rel (ring K))) ;
+        (both (both (extended_from_kernel complete vl vl' sv sm h w (fst (fst (fst a))) (fst (fst b)) (fst (snd a))) (extended_from_kernel complete vl vl' sv sm h w (snd (fst (fst a))) (fst (fst b')) (snd (snd a))))
+          (maps_below_by_kernels complete vl vl' sv sm h C0 (fst a) (fst (fst b)) (fst (fst b')))))))
+    (map_of_kernel complete vl vl' sv sm h (snd (fst (fst a))) dense)) (map_of_kernel complete vl vl' sv sm h (fst (fst (fst a))) dense)) t1) t) ;
+Section ;
 Section (delta : (Pi (a : el (vecs E)) -> el V')) (at_points : (Forall (a : el (vecs E)) (f : NumFun K (el (vecs E))) (b : IsBump K E f) -> Id (rel (ring K)) ((mu (delta a)) f) (f a))) ;
 Schema element_variation (a : Vec E) : IsVariationBelow K E (mu (delta a)) 1 :=
   (fn (f : NumFun K (Vec E)) (b : IsBump K E f) (D : Scalar) (l : (Forall (x : Vec E) -> |f x| <= D)) => (calc |(mu (delta a)) f| = |f a| by at_points a f b <= D by l a = 1 * D by algebra)) ;
 Schema kernels_below_by_maps (S S' : (Pi (y : el V') -> el V)) (b : IsMapPairBelow K E V m ev V' m' mu S S' C) (x y : Vec E) : (ev (S (delta y))) x * (ev (S (delta y))) x + (ev (S' (delta y))) x * (ev (S' (delta y))) x <= C * C :=
-  (fle_trans (b (delta y) 1 (element_variation em complete cc un uc cn cv vl vl' sv sm h w T T' C0 zorn up uf at_points y) x) (fle_of_eq (calc (C * 1) * (C * 1) = C * C by algebra))) ;
-Schema kernel_pair_at_points (S S' : (Pi (y : el V') -> el V)) (e : IsPairExtension em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 S S') : HasKernelPair em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 :=
+  (fle_trans (b (delta y) 1 (element_variation complete vl vl' sv sm h w T T' C0 at_points y) x) (fle_of_eq (calc (C * 1) * (C * 1) = C * C by algebra))) ;
+Schema kernel_pair_at_points (S S' : (Pi (y : el V') -> el V)) (e : IsPairExtension K complete E V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 S S') : HasKernelPair K complete E V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 :=
   ((fn (g : Both (Both (IsBoundedKernel K E E (fn (x y : Vec E) => (ev (S (delta y))) x) C) (IsKernelMap K E V m ev V' m' mu B S (fn (x y : Vec E) => (ev (S (delta y))) x))) (IsKernelOf K E J T (fn (x y : Vec E) => (ev (S (delta y))) x)))
       (g' : Both (Both (IsBoundedKernel K E E (fn (x y : Vec E) => (ev (S' (delta y))) x) C) (IsKernelMap K E V m ev V' m' mu B S' (fn (x y : Vec E) => (ev (S' (delta y))) x))) (IsKernelOf K E J T' (fn (x y : Vec E) => (ev (S' (delta y))) x))) =>
-      kernel_pair_intro em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 (fn (x y : Vec E) => (ev (S (delta y))) x) (fn (x y : Vec E) => (ev (S' (delta y))) x)
-        (both (both (both (fst (fst g)) (fst (fst g'))) (fn (x y : Vec E) => kernels_below_by_maps em complete cc un uc cn cv vl vl' sv sm h w T T' C0 zorn up uf at_points (snd (snd e)))) (both (snd g) (snd g'))))
-    (extension_has_kernel em complete cc un uc cn cv vl vl' sv sm h w at_points zorn up uf (fst (fst (fst e))) (first_map_below em complete cc un uc cn cv vl vl' sv sm h C0 (snd (snd e))) (snd (fst (fst e))) (fst (fst (snd e))))
-    (extension_has_kernel em complete cc un uc cn cv vl vl' sv sm h w at_points zorn up uf (fst (snd (fst e))) (second_map_below em complete cc un uc cn cv vl vl' sv sm h C0 (snd (snd e))) (snd (snd (fst e))) (snd (fst (snd e))))) ;
+      kernel_pair_intro K complete E V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 (fn (x y : Vec E) => (ev (S (delta y))) x) (fn (x y : Vec E) => (ev (S' (delta y))) x)
+        (both (both (both (fst (fst g)) (fst (fst g'))) (fn (x y : Vec E) => kernels_below_by_maps complete vl vl' sv sm h w T T' C0 at_points (snd (snd e)))) (both (snd g) (snd g'))))
+    (extension_has_kernel complete vl vl' sv sm h w at_points (fst (fst (fst e))) (first_map_below complete vl vl' sv sm h C0 (snd (snd e))) (snd (fst (fst e))) (fst (fst (snd e))))
+    (extension_has_kernel complete vl vl' sv sm h w at_points (fst (snd (fst e))) (second_map_below complete vl vl' sv sm h C0 (snd (snd e))) (snd (snd (fst e))) (snd (fst (snd e))))) ;
 End ;
-Schema kernel_of_pair_extension (ud : UniqueChoice (Vec E) (el V')) (t : (Exists (S S' : (Pi (y : el V') -> el V)) * IsPairExtension em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 S S')) : HasKernelPair em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 :=
-  (exists_elim (delta. p. exists_elim (S. t1. exists_elim (S'. e. kernel_pair_at_points zorn up uf p e) t1) t) (point_elements em complete cc un uc cn cv vl vl' sv sm h ud)) ;
+Schema kernel_of_pair_extension (t : (Exists (S S' : (Pi (y : el V') -> el V)) * IsPairExtension K complete E V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 S S')) : HasKernelPair K complete E V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 :=
+  (exists_elim (delta. p. exists_elim (S. t1. exists_elim (S'. e. kernel_pair_at_points p e) t1) t) (point_elements complete vl vl' sv sm h)) ;
 End ;
 End ;
 End ;
 
 # ---- the norm of the kernel is the norm of the operator ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E)))
-  (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) (T T' : (Pi (f : NumFun K (el (vecs E))) -> NumFun K (el (vecs E)))) (full : HasFullSupport K E J) (uf : UniqueChoice (NumFun K (el (vecs E))) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
+  (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) (T T' : (Pi (f : NumFun K (el (vecs E))) -> NumFun K (el (vecs E)))) (full : HasFullSupport K E J)
   (k l : (Pi (x y : el (vecs E)) -> rel (ring K))) (C : (rel (ring K))) (q : IsBoundedKernel K E E k C) (q' : IsBoundedKernel K E E l C) (t : IsKernelOf K E J T k) (t' : IsKernelOf K E J T' l) ;
 open normed_signs K ;
 let Has f R := (IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J f R) ;
@@ -167,13 +170,13 @@ let Mix := (fn (f : NumFun K (Vec E)) (x : Vec E) => r * (T f) x + s * (T' f) x)
 let Comb := (fn (x y : Vec E) => r * (k x) y - (-s) * (l x) y) ;
 Schema mixed_kernel_of : IsKernelOf K E J Mix Comb :=
   (fn (f : NumFun K (Vec E)) (A : Scalar) (a : Has f A) => exists_elim (N. z. exists_elim (N'. z'. exists_intro (fn (x : Vec E) => Or (N x) (N' x)) (both (null_or w (fst z) (fst z'))
-    (fn (x : Vec E) (o : Not (Or (N x) (N' x))) => integral_is_same em complete w (integral_is_sum em complete w (integral_is_multiple em complete w r ((snd z) x (fn (c : N x) => o (or_left c)))) (integral_is_multiple em complete w s ((snd z') x (fn (c : N' x) => o (or_right c)))))
+    (fn (x : Vec E) (o : Not (Or (N x) (N' x))) => integral_is_same excluded_middle complete w (integral_is_sum excluded_middle complete w (integral_is_multiple excluded_middle complete w r ((snd z) x (fn (c : N x) => o (or_left c)))) (integral_is_multiple excluded_middle complete w s ((snd z') x (fn (c : N' x) => o (or_right c)))))
       (fn (y : Vec E) => (calc r * ((k x) y * f y) + s * ((l x) y * f y) = (r * (k x) y - (-s) * (l x) y) * f y by algebra))))) (t' f A a)) (t f A a)) ;
 Schema mixed_operator_below (c p : Scalar) (c0 : 0 <= c) (b : IsOperatorPairBelow K E J T T' c) (p0 : 0 <= p) (e : p * p = r * r + s * s) : IsOperatorBelow K E J Mix (p * c) :=
   (fn (f : NumFun K (Vec E)) (A H : Scalar) (a : Has f A) (i : Has (fn (x : Vec E) => |f x|) H) => exists_elim (N. z. exists_intro N (both (fst z) (fn (x : Vec E) (o : Not (N x)) =>
-    fle_trans (direction_below p0 (fmul_nonneg c0 (integral_is_nonneg em complete w i (fn (x : Vec E) => fabs_nonneg))) e ((snd z) x o)) (fle_of_eq (calc p * (c * H) = (p * c) * H by algebra))))) (b f A H a i)) ;
+    fle_trans (direction_below p0 (fmul_nonneg c0 (integral_is_nonneg excluded_middle complete w i (fn (x : Vec E) => fabs_nonneg))) e ((snd z) x o)) (fle_of_eq (calc p * (c * H) = (p * c) * H by algebra))))) (b f A H a i)) ;
 End ;
 Schema kernel_pair_below_operator (c : Scalar) (c0 : 0 <= c) (b : IsOperatorPairBelow K E J T T' c) (x y : Vec E) : (k x) y * (k x) y + (l x) y * (l x) y <= c * c :=
-  (below_by_directions complete (fn (r s p : Scalar) (p0 : 0 <= p) (e : p * p = r * r + s * s) => transport (z. |z| <= p * c) (as_sum em complete cc un uc cn cv q q' r s ((k x) y) ((l x) y))
-    (kernel_below_operator em complete cc un uc cn cv w full uf (combined_kernel em complete cc un uc cn cv q q' r s) (mixed_kernel_of em complete cc un uc cn cv w full uf q q' t t' r s) (mixed_operator_below em complete cc un uc cn cv w full uf q q' t t' c0 b p0 e) x y))) ;
+  (below_by_directions complete (fn (r s p : Scalar) (p0 : 0 <= p) (e : p * p = r * r + s * s) => transport (z. |z| <= p * c) (as_sum complete q q' r s ((k x) y) ((l x) y))
+    (kernel_below_operator complete w full (combined_kernel complete q q' r s) (mixed_kernel_of complete w full q q' t t' r s) (mixed_operator_below complete w full q q' t t' c0 b p0 e) x y))) ;
 End ;

@@ -4,7 +4,6 @@
 # How to read the names (pw x a = x^a: real_powers.obt; a = 1/P and b = 1/Q with a + b = 1, so Q is the conjugate exponent):
 #   HasPower P f           f is measurable and |f|^P is integrable
 #   PowerTests Q           the measurable functions g with an integral of |g|^Q of at most 1
-#   IsPowerPairing f F     F g is the integral of g f, for each such g
 #   IsPowerSpace P E R     E is the space L^P, where R f v says "v is the vector of f"
 # Proved:
 # - has_power_sum, has_power_multiple, power_product_integrable: sums, multiples, and products of a function of L^Q with one of L^P;
@@ -13,10 +12,13 @@
 #
 # [WHY] The construction is that of square_space.obt: the largest integral of g f is |f|_P by the inequality of Hoelder (holder_inequality.obt), and g = (sign of f) |f|^(P - 1) / |f|_P^(P - 1) attains it.
 # For P = 1 the tests are the bounded functions: mean_space.obt.
-use "function_space.obt" ;
+use "space_of_functions.obt" ;
 use "exponent_norms.obt" ;
 use "../integration/square_integrable.obt" ;
 use "../integration/sign_function.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (Y : (LargeType 0)) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> (rel (ring K)))) ;
 open normed_signs K ;
@@ -35,145 +37,108 @@ End ;
 Section (K : OrderedField) (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (Y : (LargeType 0)) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> (rel (ring K)))) ;
 open normed_signs K ;
 # See the head of the file.
-# Example: f = 0 and F g = 0 for each g. Counterexample: f = 0 and F g = 1.
-abbrevFm IsPowerPairing (Q : Scalar) (f : NumFun K Y) (F : (Pi (t : PowerTests K pw Y L I Q) -> Scalar)) := (Forall (t : PowerTests K pw Y L I Q) -> IntegralIs K Y L I (fn (x : Y) => (fst t) x * f x) (F t)) ;
-# F is given by some function of L^P.
-# Example: F g = the integral of g over [0, 1]. Counterexample: F g = 1 for each g.
-abbrevFm IsPowerFunctional (P Q : Scalar) (F : (Pi (t : PowerTests K pw Y L I Q) -> Scalar)) := (Exists (f : NumFun K Y) * Both (HasPower K pw Y L I P f) (IsPowerPairing K pw Y L I Q f F)) ;
-# See the head of the file.
 # Example: Y with one point and I f = f: E = K, and R f v says v = f. Counterexample: the same with |v| replaced by 2 |v|.
 abbrevFm IsPowerSpace (P : Scalar) (E : NormedSpace K) (R : (Pi (f : NumFun K Y) (v : Vec E) -> prop)) :=
-  (Both (Both (Forall (f : NumFun K Y) (i : HasPower K pw Y L I P f) -> (Exists (v : Vec E) * R f v)) (Forall (v : Vec E) -> (Exists (f : NumFun K Y) * R f v)))
-    (Both (Both (Forall (f g : NumFun K Y) (u v : Vec E) (h : R f u) (k : R g v) -> R (fn (z : Y) => f z + g z) (u +_E v)) (Forall (c : Scalar) (f : NumFun K Y) (v : Vec E) (h : R f v) -> R (fn (z : Y) => c * f z) (c \Scaling_E v)))
-      (Forall (f : NumFun K Y) (v : Vec E) (h : R f v) -> Both (HasPower K pw Y L I P f) (IntegralIs K Y L I (fn (z : Y) => pw (|f z|) P) (pw (|v|_E) P))))) ;
+  (IsSpaceOfFunctions K Y (fn (f : NumFun K Y) => HasPower K pw Y L I P f) (fn (f : NumFun K Y) (r : Scalar) => IntegralIs K Y L I (fn (z : Y) => pw (|f z|) P) (pw r P)) E R) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X)
-  (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (p : IsPowerFunction K X pw) (a b : rel (ring K)) (a0 : flt K (rzero (ring K)) a) (b0 : flt K (rzero (ring K)) b) (e1 : Id (rel (ring K)) (radd (ring K) a b) (rone (ring K)))
-  (P Q : rel (ring K)) (P0 : flt K (rzero (ring K)) P) (Q0 : flt K (rzero (ring K)) Q) (pa : Id (rel (ring K)) (rmul (ring K) P a) (rone (ring K))) (qb : Id (rel (ring K)) (rmul (ring K) Q b) (rone (ring K))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (a b P Q : rel (ring K)) (pq : HasConjugatePowers K X pw a b P Q) ;
 open normed_signs K ;
-Schema root_then_power (x c e : Scalar) (x0 : 0 <= x) (c0 : 0 < c) (d0 : 0 < e) (h : e * c = 1) : pw (pw x c) e = x := (eq_trans (power_of_power em ex p x0 c0 d0) (eq_trans (eq_map (z. pw x z) (eq_trans (calc c * e = e * c by algebra) h)) (power_one em ex p x0))) ;
-Schema two_roots_joined (x : Scalar) (x0 : 0 <= x) : pw x b * pw x a = x := (eq_trans (eq_sym (power_sum em ex p x0 b0 a0)) (eq_trans (eq_map (z. pw x z) (eq_trans (calc b + a = a + b by algebra) e1)) (power_one em ex p x0))) ;
+open conjugate_powers pq ;
+Schema root_then_power (x c e : Scalar) (x0 : 0 <= x) (c0 : 0 < c) (d0 : 0 < e) (h : e * c = 1) : pw (pw x c) e = x := (eq_trans (power_of_power ex p x0 c0 d0) (eq_trans (eq_map (z. pw x z) (eq_trans (calc c * e = e * c by algebra) h)) (power_one ex p x0))) ;
+Schema two_roots_joined (x : Scalar) (x0 : 0 <= x) : pw x b * pw x a = x := (eq_trans (eq_sym (power_sum ex p x0 b0 a0)) (eq_trans (eq_map (z. pw x z) (eq_trans (calc b + a = a + b by algebra) e1)) (power_one ex p x0))) ;
 Schema sum_below_two (x y m : Scalar) (h : x <= m) (k : y <= m) : x + y <= (1 + 1) * m := (calc x + y <= m + m by fle_add_both h k = (1 + 1) * m by algebra) ;
 Schema one_plus_one_nonneg : 0 <= 1 + 1 := (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) ;
 Schema power_of_sum_below (x y : Scalar) : pw (|x + y|) P <= pw (1 + 1) P * (pw (|x|) P + pw (|y|) P) :=
   (or_elim
-    (l. fle_trans (power_increases em ex p fabs_nonneg (fle_trans (fabs_triangle x y) (sum_below_two em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb (|x|) (|y|) (|y|) l fle_refl)) P0) (fle_trans (fle_of_eq (real_power_of_product em ex p (one_plus_one_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (fabs_nonneg y) P0))
-      (fmul_le (real_power_nonneg em ex p (one_plus_one_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) P0) (fle_trans (fle_of_eq (calc pw (|y|) P = 0 + pw (|y|) P by algebra)) (fle_add_both (real_power_nonneg em ex p fabs_nonneg P0) fle_refl)))))
-    (l. fle_trans (power_increases em ex p fabs_nonneg (fle_trans (fabs_triangle x y) (sum_below_two em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb (|x|) (|y|) (|x|) fle_refl l)) P0) (fle_trans (fle_of_eq (real_power_of_product em ex p (one_plus_one_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (fabs_nonneg x) P0))
-      (fmul_le (real_power_nonneg em ex p (one_plus_one_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) P0) (fle_trans (fle_of_eq (calc pw (|x|) P = pw (|x|) P + 0 by algebra)) (fle_add_both fle_refl (real_power_nonneg em ex p fabs_nonneg P0))))))
+    (l. fle_trans (power_increases ex p fabs_nonneg (fle_trans (fabs_triangle x y) (sum_below_two K complete X pw a b P Q pq (|x|) (|y|) (|y|) l fle_refl)) P0) (fle_trans (fle_of_eq (real_power_of_product ex p (one_plus_one_nonneg complete pq) (fabs_nonneg y) P0))
+      (fmul_le (real_power_nonneg ex p (one_plus_one_nonneg complete pq) P0) (fle_trans (fle_of_eq (calc pw (|y|) P = 0 + pw (|y|) P by algebra)) (fle_add_both (real_power_nonneg ex p fabs_nonneg P0) fle_refl)))))
+    (l. fle_trans (power_increases ex p fabs_nonneg (fle_trans (fabs_triangle x y) (sum_below_two K complete X pw a b P Q pq (|x|) (|y|) (|x|) fle_refl l)) P0) (fle_trans (fle_of_eq (real_power_of_product ex p (one_plus_one_nonneg complete pq) (fabs_nonneg x) P0))
+      (fmul_le (real_power_nonneg ex p (one_plus_one_nonneg complete pq) P0) (fle_trans (fle_of_eq (calc pw (|x|) P = pw (|x|) P + 0 by algebra)) (fle_add_both fle_refl (real_power_nonneg ex p fabs_nonneg P0))))))
     (fle_total (|x|) (|y|))) ;
-Schema power_of_size_product (c x : Scalar) : pw (|c * x|) P = pw (|c|) P * pw (|x|) P := (eq_trans (eq_map (z. pw z P) (fabs_mul c x)) (real_power_of_product em ex p fabs_nonneg fabs_nonneg P0)) ;
+Schema power_of_size_product (c x : Scalar) : pw (|c * x|) P = pw (|c|) P * pw (|x|) P := (eq_trans (eq_map (z. pw z P) (fabs_mul c x)) (real_power_of_product ex p fabs_nonneg fabs_nonneg P0)) ;
 Schema power_of_size_zero : pw (|0|) P = 0 := (eq_trans (eq_map (z. pw z P) (fabs_zero K)) ((snd p) P P0)) ;
 # the function that attains the norm, at one point
 Schema sign_size_one (y : Scalar) (n : y ≠ 0) : |signOf K y| = 1 := (or_elim (h. eq_trans (eq_map (t. |t|) (sign_of_pos (fpos_of_nonneg h n))) (fabs_of_nonneg (fst (fzero_lt_one K)))) (h. eq_trans (eq_map (t. |t|) (sign_of_neg h)) (eq_trans fabs_neg (fabs_of_nonneg (fst (fzero_lt_one K))))) (fle_or_lt 0 y)) ;
 Schema sign_size_of_power (y r : Scalar) (h : (Forall (z : y = 0) -> r = 0)) (r0 : 0 <= r) : |signOf K y * r| = r :=
   (or_elim (z. eq_trans (eq_map (t. |signOf K y * t|) (h z)) (eq_trans (eq_map (t. |t|) (calc signOf K y * 0 = 0 by algebra)) (eq_trans fabs_zero (eq_sym (h z)))))
-    (n. eq_trans fabs_mul (eq_trans (eq_map2 (s. t. s * t) (sign_size_one em complete ex p a0 b0 e1 P0 Q0 pa qb n) (fabs_of_nonneg r0)) (calc 1 * r = r by algebra))) (em (y = 0))) ;
+    (n. eq_trans fabs_mul (eq_trans (eq_map2 (s. t. s * t) (sign_size_one complete pq n) (fabs_of_nonneg r0)) (calc 1 * r = r by algebra))) (excluded_middle (y = 0))) ;
 Schema attaining_size (c y : Scalar) (c0 : 0 <= c) : |c * (signOf K y * pw (pw (|y|) P) b)| = c * pw (pw (|y|) P) b :=
-  (eq_trans fabs_mul (eq_map2 (s. t. s * t) (fabs_of_nonneg c0) (sign_size_of_power em complete ex p a0 b0 e1 P0 Q0 pa qb
-    (fn (z : y = 0) => eq_trans (eq_map (t. pw (pw (|t|) P) b) z) (eq_trans (eq_map (t. pw t b) (power_of_size_zero em complete ex p a0 b0 e1 P0 Q0 pa qb)) ((snd p) b b0))) (real_power_nonneg em ex p (real_power_nonneg em ex p fabs_nonneg P0) b0)))) ;
+  (eq_trans fabs_mul (eq_map2 (s. t. s * t) (fabs_of_nonneg c0) (sign_size_of_power complete pq
+    (fn (z : y = 0) => eq_trans (eq_map (t. pw (pw (|t|) P) b) z) (eq_trans (eq_map (t. pw t b) (power_of_size_zero complete pq)) ((snd p) b b0))) (real_power_nonneg ex p (real_power_nonneg ex p fabs_nonneg P0) b0)))) ;
 Schema attaining_power (c y : Scalar) (c0 : 0 <= c) : pw (|c * (signOf K y * pw (pw (|y|) P) b)|) Q = pw c Q * pw (|y|) P :=
-  (eq_trans (eq_map (z. pw z Q) (attaining_size em complete ex p a0 b0 e1 P0 Q0 pa qb y c0)) (eq_trans (real_power_of_product em ex p c0 (real_power_nonneg em ex p (real_power_nonneg em ex p fabs_nonneg P0) b0) Q0)
-    (eq_map (z. pw c Q * z) (root_then_power em complete ex p a0 b0 e1 P0 Q0 pa qb (real_power_nonneg em ex p (fabs_nonneg y) P0) b0 Q0 qb)))) ;
+  (eq_trans (eq_map (z. pw z Q) (attaining_size complete pq y c0)) (eq_trans (real_power_of_product ex p c0 (real_power_nonneg ex p (real_power_nonneg ex p fabs_nonneg P0) b0) Q0)
+    (eq_map (z. pw c Q * z) (root_then_power complete pq (real_power_nonneg ex p (fabs_nonneg y) P0) b0 Q0 qb)))) ;
 Schema attaining_product (c y : Scalar) : c * (signOf K y * pw (pw (|y|) P) b) * y = c * pw (|y|) P :=
   (eq_trans (calc c * (signOf K y * pw (pw (|y|) P) b) * y = c * (pw (pw (|y|) P) b * (signOf K y * y)) by algebra)
-    (eq_map (z. c * z) (eq_trans (eq_map (t. pw (pw (|y|) P) b * t) (eq_trans (sign_attains em y) (eq_sym (power_undone em complete ex p a0 b0 e1 P0 Q0 pa qb (fabs_nonneg y))))) (two_roots_joined em complete ex p a0 b0 e1 P0 Q0 pa qb (real_power_nonneg em ex p (fabs_nonneg y) P0))))) ;
+    (eq_map (z. c * z) (eq_trans (eq_map (t. pw (pw (|y|) P) b * t) (eq_trans (sign_attains excluded_middle y) (eq_sym (power_undone complete pq (fabs_nonneg y))))) (two_roots_joined complete pq (real_power_nonneg ex p (fabs_nonneg y) P0))))) ;
 # c = 1/(A^b) for the whole integral A
 Schema root_stays_positive (A c : Scalar) (A0 : 0 <= A) (c0 : 0 < c) (n : A ≠ 0) : 0 < pw A c :=
-  (fpos_of_nonneg (real_power_nonneg em ex p A0 c0) (fn (z : pw A c = 0) => n (eq_trans (eq_sym (root_then_power em complete ex p a0 b0 e1 P0 Q0 pa qb A0 c0 (finv_pos c0) (finv_left (fpos_ne_zero c0)))) (eq_trans (eq_map (t. pw t (inv c)) z) ((snd p) (inv c) (finv_pos c0)))))) ;
+  (fpos_of_nonneg (real_power_nonneg ex p A0 c0) (fn (z : pw A c = 0) => n (eq_trans (eq_sym (root_then_power complete pq A0 c0 (finv_pos c0) (finv_left (fpos_ne_zero c0)))) (eq_trans (eq_map (t. pw t (inv c)) z) ((snd p) (inv c) (finv_pos c0)))))) ;
 Schema inverse_root_power (A : Scalar) (A0 : 0 <= A) (n : A ≠ 0) : pw (inv (pw A b)) Q * A = 1 :=
-  (eq_trans (eq_map (z. pw (inv (pw A b)) Q * z) (eq_sym (root_then_power em complete ex p a0 b0 e1 P0 Q0 pa qb A0 b0 Q0 qb))) (eq_trans (eq_sym (real_power_of_product em ex p (fst (finv_pos (root_stays_positive em complete ex p a0 b0 e1 P0 Q0 pa qb A0 b0 n))) (fst (root_stays_positive em complete ex p a0 b0 e1 P0 Q0 pa qb A0 b0 n)) Q0))
-    (eq_trans (eq_map (z. pw z Q) (finv_left (fpos_ne_zero (root_stays_positive em complete ex p a0 b0 e1 P0 Q0 pa qb A0 b0 n)))) (power_of_one em complete ex p)))) ;
+  (eq_trans (eq_map (z. pw (inv (pw A b)) Q * z) (eq_sym (root_then_power complete pq A0 b0 Q0 qb))) (eq_trans (eq_sym (real_power_of_product ex p (fst (finv_pos (root_stays_positive complete pq A0 b0 n))) (fst (root_stays_positive complete pq A0 b0 n)) Q0))
+    (eq_trans (eq_map (z. pw z Q) (finv_left (fpos_ne_zero (root_stays_positive complete pq A0 b0 n)))) (power_of_one complete ex p)))) ;
 Schema inverse_root_times (A : Scalar) (A0 : 0 <= A) (n : A ≠ 0) : inv (pw A b) * A = pw A a :=
-  (eq_trans (eq_map (z. inv (pw A b) * z) (eq_sym (two_roots_joined em complete ex p a0 b0 e1 P0 Q0 pa qb A0))) (eq_trans (calc inv (pw A b) * (pw A b * pw A a) = (inv (pw A b) * pw A b) * pw A a by algebra) (eq_trans (eq_map (z. z * pw A a) (finv_left (fpos_ne_zero (root_stays_positive em complete ex p a0 b0 e1 P0 Q0 pa qb A0 b0 n)))) (calc 1 * pw A a = pw A a by algebra)))) ;
+  (eq_trans (eq_map (z. inv (pw A b) * z) (eq_sym (two_roots_joined complete pq A0))) (eq_trans (calc inv (pw A b) * (pw A b * pw A a) = (inv (pw A b) * pw A b) * pw A a by algebra) (eq_trans (eq_map (z. z * pw A a) (finv_left (fpos_ne_zero (root_stays_positive complete pq A0 b0 n)))) (calc 1 * pw A a = pw A a by algebra)))) ;
 Section (Y : Large) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> (rel (ring K)))) (w : IsSimpleIntegral K Y L I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K Y)) (pr : SimpleProducts K Y L) (all : (Forall (A : Large) -> UniqueChoice A (rel (ring K)))) (co : (Forall (c : rel (ring K)) -> IsMeasurable K Y L I (fn (x : Y) => c))) ;
+  (pr : SimpleProducts K Y L) (co : (Forall (c : rel (ring K)) -> IsMeasurable K Y L I (fn (x : Y) => c))) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K Y)) ;
+let all := (fn (A : Large) => unique_choice A (rel (ring K))) ;
 let In f := (HasPower K pw Y L I P f) ;
 let Is f J := (IntegralIs K Y L I f J) ;
 let Meas f := (IsMeasurable K Y L I f) ;
-Schema size_power_measurable (f : NumFun K Y) (m : Meas f) (c : Scalar) (c0 : 0 < c) : Meas (fn (x : Y) => pw (|f x|) c) := (power_measurable em complete ex p w cc (all Nat) (all Y) pr co (fn (x : Y) => fabs_nonneg) (measurable_abs em complete w cc (all Nat) (all Y) m) c0) ;
+Schema size_power_measurable (f : NumFun K Y) (m : Meas f) (c : Scalar) (c0 : 0 < c) : Meas (fn (x : Y) => pw (|f x|) c) := (power_measurable complete ex p w pr co (fn (x : Y) => fabs_nonneg) (measurable_abs excluded_middle complete w cc (all Nat) (all Y) m) c0) ;
 Schema has_power_sum (f g : NumFun K Y) (h : In f) (k : In g) : In (fn (x : Y) => f x + g x) :=
-  ((fn (m : Meas (fn (x : Y) => f x + g x)) => both m (exists_elim (A. i. exists_elim (B. j. measurable_is_integrable em K complete Y L I w (fn (x : Y) => False) (null_empty w) (fn (x : Y) => pw (|f x + g x|) P) (size_power_measurable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m P0) (fn (x : Y) => pw (1 + 1) P * (pw (|f x|) P + pw (|g x|) P))
-        (exists_intro (pw (1 + 1) P * (A + B)) (integral_is_multiple em complete w (pw (1 + 1) P) (integral_is_sum em complete w i j)))
-        (fn (x : Y) (t : Not False) => fle_trans (fle_of_eq (fabs_of_nonneg (real_power_nonneg em ex p fabs_nonneg P0))) (power_of_sum_below em complete ex p a0 b0 e1 P0 Q0 pa qb (f x) (g x)))) (snd k)) (snd h)))
-    (measurable_sum em complete w cc (all Nat) (all Y) (fst h) (fst k))) ;
+  ((fn (m : Meas (fn (x : Y) => f x + g x)) => both m (exists_elim (A. i. exists_elim (B. j. measurable_is_integrable excluded_middle K complete Y L I w (fn (x : Y) => False) (null_empty w) (fn (x : Y) => pw (|f x + g x|) P) (size_power_measurable complete pq w pr co m P0) (fn (x : Y) => pw (1 + 1) P * (pw (|f x|) P + pw (|g x|) P))
+        (exists_intro (pw (1 + 1) P * (A + B)) (integral_is_multiple excluded_middle complete w (pw (1 + 1) P) (integral_is_sum excluded_middle complete w i j)))
+        (fn (x : Y) (t : Not False) => fle_trans (fle_of_eq (fabs_of_nonneg (real_power_nonneg ex p fabs_nonneg P0))) (power_of_sum_below complete pq (f x) (g x)))) (snd k)) (snd h)))
+    (measurable_sum excluded_middle complete w cc (all Nat) (all Y) (fst h) (fst k))) ;
 Schema has_power_multiple (c : Scalar) (f : NumFun K Y) (h : In f) : In (fn (x : Y) => c * f x) :=
-  (both (measurable_multiple em complete w cc (all Nat) (all Y) c (fst h)) (exists_elim (A. i. exists_intro (pw (|c|) P * A) (integral_is_same em complete w (integral_is_multiple em complete w (pw (|c|) P) i) (fn (x : Y) => eq_sym (power_of_size_product em complete ex p a0 b0 e1 P0 Q0 pa qb)))) (snd h))) ;
-Schema zero_has_power_integral : Is (fn (x : Y) => pw (|0|) P) 0 := (integral_is_same em complete w (integral_of_zero_function em complete w) (fn (x : Y) => eq_sym (power_of_size_zero em complete ex p a0 b0 e1 P0 Q0 pa qb))) ;
-Schema has_power_zero : In (fn (x : Y) => 0) := (both (co 0) (exists_intro 0 (zero_has_power_integral em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co))) ;
+  (both (measurable_multiple excluded_middle complete w cc (all Nat) (all Y) c (fst h)) (exists_elim (A. i. exists_intro (pw (|c|) P * A) (integral_is_same excluded_middle complete w (integral_is_multiple excluded_middle complete w (pw (|c|) P) i) (fn (x : Y) => eq_sym (power_of_size_product complete pq)))) (snd h))) ;
+Schema zero_has_power_integral : Is (fn (x : Y) => pw (|0|) P) 0 := (integral_is_same excluded_middle complete w (integral_of_zero_function excluded_middle complete w) (fn (x : Y) => eq_sym (power_of_size_zero complete pq))) ;
+Schema has_power_zero : In (fn (x : Y) => 0) := (both (co 0) (exists_intro 0 (zero_has_power_integral complete pq w pr co))) ;
 Section (g f : NumFun K Y) (mg : IsMeasurable K Y L I g) (mf : IsMeasurable K Y L I f) (B A : (rel (ring K))) (jg : IntegralIs K Y L I (fn (x : Y) => pw (fabs K (g x)) Q) B) (jf : IntegralIs K Y L I (fn (x : Y) => pw (fabs K (f x)) P) A) ;
 Schema sizes_product_integrable : IsIntegrable K Y L I (fn (x : Y) => |f x| * |g x|) :=
-  (product_of_powers_integrable em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w (fn (x : Y) => |f x|) (fn (x : Y) => |g x|) (fn (x : Y) => fabs_nonneg) (fn (x : Y) => fabs_nonneg) A B jf jg cc (all Nat) (all Y)) ;
+  (product_of_powers_integrable K complete X pw a b P Q pq Y L I w (fn (x : Y) => |f x|) (fn (x : Y) => |g x|) (fn (x : Y) => fabs_nonneg) (fn (x : Y) => fabs_nonneg) A B jf jg) ;
 Schema power_product_integrable : IsIntegrable K Y L I (fn (x : Y) => g x * f x) :=
-  (measurable_is_integrable em complete w (null_empty w) (measurable_product em complete w cc (all Nat) (all Y) pr mg mf) (sizes_product_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co mg mf jg jf)
+  (measurable_is_integrable excluded_middle complete w (null_empty w) (measurable_product excluded_middle complete w cc (all Nat) (all Y) pr mg mf) (sizes_product_integrable complete pq w pr co mg mf jg jf)
     (fn (x : Y) (t : Not False) => fle_of_eq (eq_trans fabs_mul (calc |g x| * |f x| = |f x| * |g x| by algebra)))) ;
 Schema power_product_below (J : Scalar) (j : Is (fn (x : Y) => g x * f x) J) : |J| <= pw A a * pw B b :=
-  (exists_elim (H. h. fle_trans (snd h) (holder_usual em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w (fn (x : Y) => |f x|) (fn (x : Y) => |g x|) (fn (x : Y) => fabs_nonneg) (fn (x : Y) => fabs_nonneg) A B jf jg H
-      (integral_is_same em complete w (fst h) (fn (x : Y) => eq_trans fabs_mul (calc |g x| * |f x| = |f x| * |g x| by algebra))))) (integral_is_abs em complete w j)) ;
+  (exists_elim (H. h. fle_trans (snd h) (holder_usual K complete X pw a b P Q pq Y L I w (fn (x : Y) => |f x|) (fn (x : Y) => |g x|) (fn (x : Y) => fabs_nonneg) (fn (x : Y) => fabs_nonneg) A B jf jg H
+      (integral_is_same excluded_middle complete w (fst h) (fn (x : Y) => eq_trans fabs_mul (calc |g x| * |f x| = |f x| * |g x| by algebra))))) (integral_is_abs excluded_middle complete w j)) ;
 End ;
 let Tests := (PowerTests K pw Y L I Q) ;
-let Paired f F := (IsPowerPairing K pw Y L I Q f F) ;
-let Given F := (IsPowerFunctional K pw Y L I P Q F) ;
-Schema power_tests_of_sum (f g : NumFun K Y) (F G : (Pi (t : Tests) -> Scalar)) (h : Paired f F) (k : Paired g G) : Paired (fn (x : Y) => f x + g x) (fn (t : Tests) => F t + G t) :=
-  (fn (t : Tests) => integral_is_same em complete w (integral_is_sum em complete w (h t) (k t)) (fn (x : Y) => (calc (fst t) x * f x + (fst t) x * g x = (fst t) x * (f x + g x) by algebra))) ;
-Schema power_tests_of_multiple (c : Scalar) (f : NumFun K Y) (F : (Pi (t : Tests) -> Scalar)) (h : Paired f F) : Paired (fn (x : Y) => c * f x) (fn (t : Tests) => c * F t) :=
-  (fn (t : Tests) => integral_is_same em complete w (integral_is_multiple em complete w c (h t)) (fn (x : Y) => (calc c * ((fst t) x * f x) = (fst t) x * (c * f x) by algebra))) ;
-Schema power_pairing_of_zero : Paired (fn (x : Y) => 0) (fn (t : Tests) => 0) := (fn (t : Tests) => integral_is_same em complete w (integral_of_zero_function em complete w) (fn (x : Y) => (calc 0 = (fst t) x * 0 by algebra))) ;
+let Paired f F := (IsPairedWith K Y L I (PowerTests K pw Y L I Q) (fn (t : PowerTests K pw Y L I Q) => fst t) f F) ;
 Schema power_test_below (f : NumFun K Y) (mf : Meas f) (A : Scalar) (jf : Is (fn (x : Y) => pw (|f x|) P) A) (F : (Pi (t : Tests) -> Scalar)) (h : Paired f F) (t : Tests) : |F t| <= pw A a :=
-  (exists_elim (q. o. fle_trans (power_product_below em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst (snd t)) mf (fst o) jf (h t))
-      (fle_trans (fmul_le (real_power_nonneg em ex p (integral_is_nonneg em complete w jf (fn (x : Y) => real_power_nonneg em ex p fabs_nonneg P0)) a0)
-        (fle_trans (power_increases em ex p (integral_is_nonneg em complete w (fst o) (fn (x : Y) => real_power_nonneg em ex p fabs_nonneg Q0)) (snd o) b0) (fle_of_eq (power_of_one em complete ex p)))) (fle_of_eq (calc pw A a * 1 = pw A a by algebra)))) (snd (snd t))) ;
-Schema power_functionals_are_set : IsFunctionSet K Tests (fn (F : (Pi (t : Tests) -> Scalar)) => Given F) :=
-  (both (both (exists_intro (fn (x : Y) => 0) (both (has_power_zero em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co) (power_pairing_of_zero em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co)))
-      (fn (F : (Pi (t : Tests) -> Scalar)) (l : Given F) => exists_elim (f. h. exists_elim (A. j. exists_intro (pw A a) (fn (t : Tests) => power_test_below em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst (fst h)) j (snd h))) (snd (fst h))) l))
-    (both (fn (F G : (Pi (t : Tests) -> Scalar)) (l : Given F) (m : Given G) => exists_elim (f. h. exists_elim (g. k. exists_intro (fn (x : Y) => f x + g x) (both (has_power_sum em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst h) (fst k)) (power_tests_of_sum em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (snd h) (snd k)))) m) l)
-      (fn (c : Scalar) (F : (Pi (t : Tests) -> Scalar)) (l : Given F) => exists_elim (f. h. exists_intro (fn (x : Y) => c * f x) (both (has_power_multiple em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst h)) (power_tests_of_multiple em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (snd h)))) l))) ;
-Schema power_pairing_exists (f : NumFun K Y) (i : In f) : (Exists (F : (Pi (t : Tests) -> Scalar)) * Paired f F) :=
-  (all Tests (fn (t : Tests) (J : Scalar) => Is (fn (x : Y) => (fst t) x * f x) J) (fn (t : Tests) => exists_elim (J. j. exists_intro J (both j (fn (H : Scalar) (h : Is (fn (x : Y) => (fst t) x * f x) H) => integral_determined em complete w h j)))
-    (exists_elim (A. j. exists_elim (q. o. power_product_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst (snd t)) (fst i) (fst o) j) (snd (snd t))) (snd i)))) ;
+  (exists_elim (q. o. fle_trans (power_product_below complete pq w pr co (fst (snd t)) mf (fst o) jf (h t))
+      (fle_trans (fmul_le (real_power_nonneg ex p (integral_is_nonneg excluded_middle complete w jf (fn (x : Y) => real_power_nonneg ex p fabs_nonneg P0)) a0)
+        (fle_trans (power_increases ex p (integral_is_nonneg excluded_middle complete w (fst o) (fn (x : Y) => real_power_nonneg ex p fabs_nonneg Q0)) (snd o) b0) (fle_of_eq (power_of_one complete ex p)))) (fle_of_eq (calc pw A a * 1 = pw A a by algebra)))) (snd (snd t))) ;
+Schema has_power_linear : IsLinearClass K Y (fn (f : NumFun K Y) => In f) :=
+  (both (has_power_zero complete pq w pr co) (both (fn (f g : NumFun K Y) (h : In f) (k : In g) => has_power_sum complete pq w pr co h k) (fn (c : Scalar) (f : NumFun K Y) (h : In f) => has_power_multiple complete pq w pr co h))) ;
 Section (f : NumFun K Y) (mf : IsMeasurable K Y L I f) (A : (rel (ring K))) (jf : IntegralIs K Y L I (fn (x : Y) => pw (fabs K (f x)) P) A) ;
-Schema power_total_nonneg : 0 <= A := (integral_is_nonneg em complete w jf (fn (x : Y) => real_power_nonneg em ex p fabs_nonneg P0)) ;
+Schema power_total_nonneg : 0 <= A := (integral_is_nonneg excluded_middle complete w jf (fn (x : Y) => real_power_nonneg ex p fabs_nonneg P0)) ;
 # the function that attains the norm
 abbrevTerm attaining (x : Y) : Scalar := inv (pw A b) * (signOf K (f x) * pw (pw (|f x|) P) b) ;
-Schema attaining_measurable : Meas (fn (x : Y) => attaining em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co f mf A jf x) :=
-  (measurable_multiple em complete w cc (all Nat) (all Y) (inv (pw A b)) (measurable_product em complete w cc (all Nat) (all Y) pr (sign_of_measurable em complete w cc (all Nat) (all Y) (co 1) mf)
-    (power_measurable em complete ex p w cc (all Nat) (all Y) pr co (fn (x : Y) => real_power_nonneg em ex p fabs_nonneg P0) (size_power_measurable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co mf P0) b0))) ;
-Schema attaining_is_test (n : A ≠ 0) : IsPowerTest K pw Y L I Q (fn (x : Y) => attaining em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co f mf A jf x) :=
-  (both attaining_measurable (exists_intro 1 (both (transport (z. Is (fn (x : Y) => pw (|attaining em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co f mf A jf x|) Q) z) (inverse_root_power em complete ex p a0 b0 e1 P0 Q0 pa qb (power_total_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co mf jf) n)
-    (integral_is_same em complete w (integral_is_multiple em complete w (pw (inv (pw A b)) Q) jf) (fn (x : Y) => eq_sym (attaining_power em complete ex p a0 b0 e1 P0 Q0 pa qb (fst (finv_pos (root_stays_positive em complete ex p a0 b0 e1 P0 Q0 pa qb (power_total_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co mf jf) b0 n))))))) fle_refl))) ;
+Schema attaining_measurable : Meas (fn (x : Y) => attaining K complete X pw a b P Q pq Y L I w pr co f mf A jf x) :=
+  (measurable_multiple excluded_middle complete w cc (all Nat) (all Y) (inv (pw A b)) (measurable_product excluded_middle complete w cc (all Nat) (all Y) pr (sign_of_measurable excluded_middle complete w cc (all Nat) (all Y) (co 1) mf)
+    (power_measurable complete ex p w pr co (fn (x : Y) => real_power_nonneg ex p fabs_nonneg P0) (size_power_measurable complete pq w pr co mf P0) b0))) ;
+Schema attaining_is_test (n : A ≠ 0) : IsPowerTest K pw Y L I Q (fn (x : Y) => attaining K complete X pw a b P Q pq Y L I w pr co f mf A jf x) :=
+  (both attaining_measurable (exists_intro 1 (both (transport (z. Is (fn (x : Y) => pw (|attaining K complete X pw a b P Q pq Y L I w pr co f mf A jf x|) Q) z) (inverse_root_power complete pq (power_total_nonneg complete pq w pr co mf jf) n)
+    (integral_is_same excluded_middle complete w (integral_is_multiple excluded_middle complete w (pw (inv (pw A b)) Q) jf) (fn (x : Y) => eq_sym (attaining_power complete pq (fst (finv_pos (root_stays_positive complete pq (power_total_nonneg complete pq w pr co mf jf) b0 n))))))) fle_refl))) ;
 Schema power_root_attained (F : (Pi (t : Tests) -> Scalar)) (h : Paired f F) (n : A ≠ 0) : (Exists (t : Tests) * F t = pw A a) :=
-  (exists_intro (pair (fn (x : Y) => attaining em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co f mf A jf x) (attaining_is_test n)) (eq_trans (integral_determined em complete w (h (pair (fn (x : Y) => attaining em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co f mf A jf x) (attaining_is_test n)))
-      (integral_is_same em complete w (integral_is_multiple em complete w (inv (pw A b)) jf) (fn (x : Y) => eq_sym (attaining_product em complete ex p a0 b0 e1 P0 Q0 pa qb)))) (inverse_root_times em complete ex p a0 b0 e1 P0 Q0 pa qb (power_total_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co mf jf) n))) ;
+  (exists_intro (pair (fn (x : Y) => attaining K complete X pw a b P Q pq Y L I w pr co f mf A jf x) (attaining_is_test n)) (eq_trans (integral_determined excluded_middle complete w (h (pair (fn (x : Y) => attaining K complete X pw a b P Q pq Y L I w pr co f mf A jf x) (attaining_is_test n)))
+      (integral_is_same excluded_middle complete w (integral_is_multiple excluded_middle complete w (inv (pw A b)) jf) (fn (x : Y) => eq_sym (attaining_product complete pq)))) (inverse_root_times complete pq (power_total_nonneg complete pq w pr co mf jf) n))) ;
 Schema power_size_is_root (F : (Pi (t : Tests) -> Scalar)) (h : Paired f F) (r : Scalar) (l : IsLeastSize K Tests F r) : pw A a = r :=
-  (fle_antisym (or_elim (z. fle_trans (fle_of_eq (eq_trans (eq_map (t. pw t a) z) ((snd p) a a0))) (fst l)) (n. exists_elim (t. d. fle_trans (fle_of_eq (eq_sym d)) (fle_trans fle_abs ((fst (snd l)) t))) (power_root_attained em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co mf jf h n)) (em (A = 0)))
-    ((snd (snd l)) (pw A a) (real_power_nonneg em ex p (power_total_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co mf jf) a0) (fn (t : Tests) => power_test_below em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co mf jf h))) ;
+  (fle_antisym (or_elim (z. fle_trans (fle_of_eq (eq_trans (eq_map (t. pw t a) z) ((snd p) a a0))) (fst l)) (n. exists_elim (t. d. fle_trans (fle_of_eq (eq_sym d)) (fle_trans fle_abs ((fst (snd l)) t))) (power_root_attained complete pq w pr co mf jf h n)) (excluded_middle (A = 0)))
+    ((snd (snd l)) (pw A a) (real_power_nonneg ex p (power_total_nonneg complete pq w pr co mf jf) a0) (fn (t : Tests) => power_test_below complete pq w pr co mf jf h))) ;
 Schema power_pairing_size (F : (Pi (t : Tests) -> Scalar)) (h : Paired f F) (r : Scalar) (l : IsLeastSize K Tests F r) : Is (fn (x : Y) => pw (|f x|) P) (pw r P) :=
-  (transport (z. Is (fn (x : Y) => pw (|f x|) P) z) (eq_trans (eq_sym (root_then_power em complete ex p a0 b0 e1 P0 Q0 pa qb (power_total_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co mf jf) a0 P0 pa)) (eq_map (z. pw z P) (power_size_is_root em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co mf jf h l))) jf) ;
+  (transport (z. Is (fn (x : Y) => pw (|f x|) P) z) (eq_trans (eq_sym (root_then_power complete pq (power_total_nonneg complete pq w pr co mf jf) a0 P0 pa)) (eq_map (z. pw z P) (power_size_is_root complete pq w pr co mf jf h l))) jf) ;
 End ;
-Section (E : NormedSpace K) (v : (Pi (x : el (vecs E)) (t : PowerTests K pw Y L I Q) -> rel (ring K))) (s : IsFunctionSpaceOf K (PowerTests K pw Y L I Q) (fn (F : (Pi (t : PowerTests K pw Y L I Q) -> rel (ring K))) => IsPowerFunctional K pw Y L I P Q F) E v) ;
-# f is in L^P, and the values of u are the integrals of g f.
-# Example: f = 0 and u = 0. Counterexample: f = 0 and u not 0.
-abbrevFm IsPowerVector (f : NumFun K Y) (u : Vec E) := (Both (In f) (Paired f (v u))) ;
-Schema power_vector_exists (f : NumFun K Y) (i : In f) : (Exists (u : Vec E) * IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s f u) :=
-  (exists_elim (F. h. exists_elim (u. e. exists_intro u (both i (fn (t : Tests) => transport (z. Is (fn (x : Y) => (fst t) x * f x) z) (eq_sym (e t)) (h t)))) ((snd (snd (snd s))) F (exists_intro f (both i h)))) (power_pairing_exists em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co i)) ;
-Schema function_of_power_vector (u : Vec E) : (Exists (f : NumFun K Y) * IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s f u) :=
-  (exists_elim (F. h. exists_elim (f. k. exists_intro f (both (fst k) (fn (t : Tests) => transport (z. Is (fn (x : Y) => (fst t) x * f x) z) (eq_sym ((snd h) t)) ((snd k) t)))) (fst h)) ((fst (snd (snd s))) u)) ;
-Schema power_vector_sum (f g : NumFun K Y) (u z : Vec E) (h : IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s f u) (k : IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s g z) : IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s (fn (x : Y) => f x + g x) (u +_E z) :=
-  (both (has_power_sum em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst h) (fst k)) (fn (t : Tests) => transport (c. Is (fn (x : Y) => (fst t) x * (f x + g x)) c) (eq_sym ((fst (fst s)) u z t)) ((power_tests_of_sum em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (snd h) (snd k)) t))) ;
-Schema power_vector_multiple (c : Scalar) (f : NumFun K Y) (u : Vec E) (h : IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s f u) : IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s (fn (x : Y) => c * f x) (c \Scaling_E u) :=
-  (both (has_power_multiple em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst h)) (fn (t : Tests) => transport (z. Is (fn (x : Y) => (fst t) x * (c * f x)) z) (eq_sym ((snd (fst s)) c u t)) ((power_tests_of_multiple em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co c (snd h)) t))) ;
-Schema power_vector_size (f : NumFun K Y) (u : Vec E) (h : IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s f u) : Is (fn (z : Y) => pw (|f z|) P) (pw (|u|_E) P) :=
-  (exists_elim (A. j. power_pairing_size em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst (fst h)) j (snd h) ((fst (snd s)) u)) (snd (fst h))) ;
-Schema power_space_laws : IsPowerSpace K pw Y L I P E (fn (f : NumFun K Y) (u : Vec E) => IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s f u) :=
-  (both (both (fn (f : NumFun K Y) (i : In f) => power_vector_exists i) (fn (u : Vec E) => function_of_power_vector))
-    (both (both (fn (f g : NumFun K Y) (u z : Vec E) (h : IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s f u) (k : IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s g z) => power_vector_sum h k) (fn (c : Scalar) (f : NumFun K Y) (u : Vec E) (h : IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s f u) => power_vector_multiple h))
-      (fn (f : NumFun K Y) (u : Vec E) (h : IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s f u) => both (fst h) (power_vector_size h)))) ;
-End ;
-Schema power_functionals_space (T : prop) (h : EqualityPremises T) : (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Tests) -> Scalar)) * IsFunctionSpaceOf K Tests (fn (F : (Pi (t : Tests) -> Scalar)) => Given F) E v)) :=
-  (function_space_exists em complete
-    (all (Sigma (p : FunctionClasses T h K Tests (fn (F : (Pi (t : Tests) -> Scalar)) => Given F) (power_functionals_are_set em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co)) * Tests)) (all (FunctionClasses T h K Tests (fn (F : (Pi (t : Tests) -> Scalar)) => Given F) (power_functionals_are_set em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co)))) ;
-Schema power_space_exists (T : prop) (h : EqualityPremises T) : (Exists (E : NormedSpace K) * (Exists (R : (Pi (f : NumFun K Y) (u : Vec E) -> prop)) * IsPowerSpace K pw Y L I P E R)) :=
-  (exists_elim (E. e. exists_elim (v. s. exists_intro E (exists_intro (fn (f : NumFun K Y) (u : Vec E) => IsPowerVector em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co E v s f u) power_space_laws)) e) (power_functionals_space em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co h)) ;
+Schema power_space_exists : (Exists (E : NormedSpace K) * (Exists (R : (Pi (f : NumFun K Y) (u : Vec E) -> prop)) * IsPowerSpace K pw Y L I P E R)) :=
+  (paired_space_exists K complete Y L I w Tests (fn (t : Tests) => fst t) (fn (f : NumFun K Y) => In f) (has_power_linear complete pq w pr co)
+    (fn (f : NumFun K Y) (i : In f) (F : (Pi (t : Tests) -> Scalar)) (k : Paired f F) => exists_elim (A. j. exists_intro (pw A a) (fn (t : Tests) => power_test_below complete pq w pr co (fst i) j k)) (snd i))
+    (fn (f : NumFun K Y) (i : In f) (t : Tests) => exists_elim (A. j. exists_elim (q. o. power_product_integrable complete pq w pr co (fst (snd t)) (fst i) (fst o) j) (snd (snd t))) (snd i))
+    (fn (f : NumFun K Y) (r : Scalar) => Is (fn (x : Y) => pw (|f x|) P) (pw r P))
+    (fn (f : NumFun K Y) (i : In f) (F : (Pi (t : Tests) -> Scalar)) (k : Paired f F) (r : Scalar) (l : IsLeastSize K Tests F r) => exists_elim (A. j. power_pairing_size complete pq w pr co (fst i) j k l) (snd i))) ;
 End ;
 End ;

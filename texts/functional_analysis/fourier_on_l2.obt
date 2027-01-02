@@ -11,10 +11,9 @@ use "schwartz_in_l2.obt" ;
 use "factored_pair_map.obt" ;
 use "fourier_of_shift.obt" ;
 use "../integration/l2_power_space.obt" ;
+use "../common/excluded_middle.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
-  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (uo : UniqueChoice (OrderAndTime K) (rel (ring K)))
-  (ud : UniqueChoice (Sigma (t : (rel (ring K))) * (rel (ring K))) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K)
   (U : AbelianGroup) (mU : (Pi (c : rel (ring K)) (x : el U) -> el U)) (vU : VectorSpaceLaws K U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives K))
   (pU : (Pi (n : Nat) -> SizeOn K U mU)) (sU : IsSchwartzLine K U mU eU pU)
   (TU D : (Pi (y : el U) -> el U)) (mt : IsMultiplication K U mU eU pU (timeChain K (rzero (ring K))) TU) (dU : IsDifferentiation K U mU eU D)
@@ -25,31 +24,29 @@ Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc 
   (ss : IsSchwartzSpaceOn K (normedPower K n) Nat (axes K n) V m ev p)
   (d : (Pi (i : Nat) (x : el V) -> el V)) (dd : AreDerivativesBy K (normedPower K n) Nat (axes K n) V m ev d) (T : (Pi (i : Nat) (x : el V) -> el V))
   (pw : (Forall (i : Nat) -> IsProductWith K (normedPower K n) Nat (axes K n) V m ev (coordinateMap K n i) (T i)))
-  (I : (Pi (q : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (ci : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K))))
-  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (un : UniqueChoice Nat (rel (ring K)))
-  (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K)))) ;
+  (I : (Pi (q : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) ;
 open normed_signs K ;
 let E := (normedPower K n) ;
 let Bumps := (fn (g : NumFun K (Vec E)) => IsBump K E g) ;
 let Total := (powerIntegral K I n) ;
-let law := (power_integral K I (line_integral_laws em K complete I v) n) ;
+let law := (power_integral K I (line_integral_laws excluded_middle K complete I v) n) ;
 # the functions of the Schwartz space on K^n in L^2
 Schema power_sample (B : (Pi (x y : el V) -> Scalar)) (hb : IsSpaceProduct K E V ev Total B) : IsSampleOf K (Vec E) Bumps Total V m (elementValues K E V ev) B :=
-  (schwartz_is_sample em complete vl ss dd axis_lipschitz law (cn n) un (ux n) hb) ;
+  (schwartz_is_sample complete vl ss dd axis_lipschitz law hb) ;
 Schema power_sample_dense (B : (Pi (x y : el V) -> Scalar)) : IsDenseSample K (Vec E) Bumps Total V m (elementValues K E V ev) B :=
-  (schwartz_is_dense em complete vl ss dd axis_lipschitz law (cn n) un (ux n) (tame_near_power em complete cc us)) ;
+  (schwartz_is_dense complete vl ss dd axis_lipschitz law (tame_near_power complete)) ;
 Section (B : (Pi (x y : el V) -> rel (ring K))) (hb : IsSpaceProduct K (normedPower K n) V ev (powerIntegral K I n) B)
   (P Q : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (fo : IsFourierTransformOn K n V ev U eU C S P Q)
-  (uu : UniqueChoice (Sigma (x : el U) * el U) (rel (ring K))) (k : rel (ring K)) ;
+  (k : rel (ring K)) ;
 # The transform with its factor.
 Schema fourier_pair_isometry (kb : k * k * powered K (fullTurn K h) 1 n = 1) : IsPairIsometry K V m B (factoredPair K V m k P) :=
-  (factored_pair_isometry vl (fst (fourier_space_linear em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo)) (fn (s : (Sigma (x : el V) * el V)) => transform_turned em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo)
-    (space_form_symmetric em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu) kb
-    (fn (s : (Sigma (x : el V) * el V)) => plancherel_on_space em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu s s)) ;
+  (factored_pair_isometry vl (fst (fourier_space_linear complete vU sU mt dU cs qt wC wS vl ss dd pw fo)) (fn (s : (Sigma (x : el V) * el V)) => transform_turned complete vU sU mt dU cs qt wC wS vl ss dd pw fo)
+    (space_form_symmetric complete vU sU mt dU cs qt wC wS vl ss dd pw v hb fo) kb
+    (fn (s : (Sigma (x : el V) * el V)) => plancherel_on_space complete vU sU mt dU cs qt wC wS vl ss dd pw v hb fo s s)) ;
 Schema fourier_pair_onto (k0 : 0 < k) (c : (Sigma (x : el V) * el V)) : (Exists (s : (Sigma (x : el V) * el V)) * Id (Sigma (x : el V) * el V) ((factoredPair K V m k P) s) c) :=
-  (factored_pair_onto vl (fst (fourier_space_linear em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo)) (fn (s : (Sigma (x : el V) * el V)) => transform_turned em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo) k0 (fn (u : (Sigma (x : el V) * el V)) => fourier_space_onto em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo)) ;
+  (factored_pair_onto vl (fst (fourier_space_linear complete vU sU mt dU cs qt wC wS vl ss dd pw fo)) (fn (s : (Sigma (x : el V) * el V)) => transform_turned complete vU sU mt dU cs qt wC wS vl ss dd pw fo) k0 (fn (u : (Sigma (x : el V) * el V)) => fourier_space_onto complete vU sU mt dU cs qt wC wS vl ss dd pw fo)) ;
 Schema fourier_factor_exists : (Exists (k : Scalar) * Both (0 < k) (k * k * powered K (fullTurn K h) 1 n = 1)) :=
-  (length_factor_exists em complete (space_factor_pos em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo)) ;
+  (length_factor_exists complete (space_factor_pos complete vU sU mt dU cs qt wC wS vl ss dd pw fo)) ;
 End ;
 End ;
 
@@ -62,9 +59,7 @@ Section (Z : ComplexField) (X : (LargeType 0)) (join : (Pi (s t : (rel (ring (cf
 abbrevFm IsFourierOperator (k : rel (ring (cf_reals Z))) (F : Map G G) := (Forall (c : (Sigma (x : el V) * el V)) (v u : el G) (i : R (waveOf Z X join V val c) v)
   (j : R (waveOf Z X join V val ((factoredPair (cf_reals Z) V m k P) c)) u) -> Id (el G) (F v) u) ;
 End ;
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : SupremumLaw (cf_reals Z)) (cc : CountableChoice (Path (cf_reals Z) (fieldNormed (cf_reals Z))))
-  (us : UniqueChoice (rel (ring (cf_reals Z))) (el (vecs (fieldNormed (cf_reals Z))))) (uo : UniqueChoice (OrderAndTime (cf_reals Z)) (rel (ring (cf_reals Z))))
-  (ud : UniqueChoice (Sigma (t : (rel (ring (cf_reals Z)))) * (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
+Section (Z : ComplexField) (complete : SupremumLaw (cf_reals Z))
   (U : AbelianGroup) (mU : (Pi (c : rel (ring (cf_reals Z))) (x : el U) -> el U)) (vU : VectorSpaceLaws (cf_reals Z) U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives (cf_reals Z)))
   (pU : (Pi (n : Nat) -> SizeOn (cf_reals Z) U mU)) (sU : IsSchwartzLine (cf_reals Z) U mU eU pU)
   (TU D : (Pi (y : el U) -> el U)) (mt : IsMultiplication (cf_reals Z) U mU eU pU (timeChain (cf_reals Z) (rzero (ring (cf_reals Z)))) TU) (dU : IsDifferentiation (cf_reals Z) U mU eU D)
@@ -75,12 +70,9 @@ Section (em : ExcludedMiddle) (Z : ComplexField) (complete : SupremumLaw (cf_rea
   (ss : IsSchwartzSpaceOn (cf_reals Z) (normedPower (cf_reals Z) n) Nat (axes (cf_reals Z) n) V m ev p)
   (d : (Pi (i : Nat) (x : el V) -> el V)) (dd : AreDerivativesBy (cf_reals Z) (normedPower (cf_reals Z) n) Nat (axes (cf_reals Z) n) V m ev d) (T : (Pi (i : Nat) (x : el V) -> el V))
   (pw : (Forall (i : Nat) -> IsProductWith (cf_reals Z) (normedPower (cf_reals Z) n) Nat (axes (cf_reals Z) n) V m ev (coordinateMap (cf_reals Z) n i) (T i)))
-  (I : (Pi (q : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) I) (ci : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z)))))
-  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))))) (un : UniqueChoice Nat (rel (ring (cf_reals Z))))
-  (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower (cf_reals Z) n))) (rel (ring (cf_reals Z)))))
+  (I : (Pi (q : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) I)
   (B : (Pi (x y : el V) -> rel (ring (cf_reals Z)))) (hb : IsSpaceProduct (cf_reals Z) (normedPower (cf_reals Z) n) V ev (powerIntegral (cf_reals Z) I n) B)
   (P Q : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (fo : IsFourierTransformOn (cf_reals Z) n V ev U eU C S P Q)
-  (uu : UniqueChoice (Sigma (x : el U) * el U) (rel (ring (cf_reals Z)))) 
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
   (jp : (HasRealParts Z rpart ipart join)) (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t))
   (ll : L2Laws Z (el (vecs (normedPower (cf_reals Z) n))) (fn (g : NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))) => IsBump (cf_reals Z) (normedPower (cf_reals Z) n) g) (powerIntegral (cf_reals Z) I n) rpart ipart)
@@ -96,8 +88,8 @@ let Bumps := (fn (g : NumFun K (Vec E)) => IsBump K E g) ;
 let Total := (powerIntegral K I n) ;
 let Space := (mkInnerProductSpace Z G mG BG QG sl) ;
 # See the head of the file.
-Schema fourier_operator_exists (hs : HilbertSpace Space) (ug : UniqueChoice (el G) (el G)) :
+Schema fourier_operator_exists (hs : HilbertSpace Space) :
   (Exists (F W : (Map G G)) * Both (IsUnitaryBetween Space (overOwn Space) F W) (IsFourierOperator Z (Vec E) join V m (elementValues K E V ev) P G R k F)) :=
-  (pair_isometry_extends em complete (power_integral (line_integral_laws em complete v) n) jp full (cn n) un (ux n) bump_products ll sL (power_sample em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb) (fourier_pair_isometry em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu kb)
-    (power_sample_dense em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux) (fn (c : (Sigma (x : el V) * el V)) => fourier_pair_onto em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu k0) hs ug) ;
+  (pair_isometry_extends complete (power_integral (line_integral_laws excluded_middle complete v) n) jp full bump_products ll sL (power_sample complete vU sU mt dU cs qt wC wS vl ss dd pw v hb) (fourier_pair_isometry complete vU sU mt dU cs qt wC wS vl ss dd pw v hb fo kb)
+    (power_sample_dense complete vU sU mt dU cs qt wC wS vl ss dd pw v) (fn (c : (Sigma (x : el V) * el V)) => fourier_pair_onto complete vU sU mt dU cs qt wC wS vl ss dd pw v hb fo k0) hs) ;
 End ;

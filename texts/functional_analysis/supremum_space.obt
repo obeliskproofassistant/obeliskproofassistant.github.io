@@ -15,9 +15,11 @@
 #
 # [WHY] The points and values are left open instead of building the space C_oo(R^n): only the four laws of IsSupremumSpace are used, so the theorem holds for all such spaces.
 # The notes take the functional x -> a x(t) at a point t where |x| is largest. The sign of x(t) does the same without functionals.
-# Premises: excluded middle and the supremum law.
+# Used: excluded middle and the supremum law.
 use "generator_resolvents.obt" ;
 use "hille_yosida_converse.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 # ---- the second derivative at a maximum ----
 Section (K : OrderedField) ;
@@ -30,15 +32,14 @@ abbrevFm IsSecondSlope (f f1 f2 : (Pi (t : Scalar) -> Scalar)) (a b : Scalar) :=
 Schema square_error_from (x y z : Scalar) : half * (x * x) - half * (y * y) - (x - y) * z = (x - y) * (half * (x - z) + half * (y - z)) :=
   (calc half * (x * x) - half * (y * y) - (x - y) * z = half * (x * x) - half * (y * y) - (x - y) * (1 * z) by algebra
     = half * (x * x) - half * (y * y) - (x - y) * ((half + half) * z) by sym fhalf_and_half K at 1 = (x - y) * (half * (x - z) + half * (y - z)) by algebra) ;
-Schema origin_removed (p q r : Scalar) : q - r - (p - r) = q - p := (calc q - r - (p - r) = q - p by algebra) ;
 Schema square_error (p q r s : Scalar) : half * ((q - r) * (q - r)) - half * ((p - r) * (p - r)) - (q - p) * (s - r) = (q - p) *
   (half * (q - s) + half * (p - s)) :=
   (calc half * ((q - r) * (q - r)) - half * ((p - r) * (p - r)) - (q - p) * (s - r) = half * ((q - r) * (q - r)) - half * ((p - r) * (p - r)) -
-    (q - r - (p - r)) * (s - r) by sym origin_removed K p q r at q - p
+    (q - r - (p - r)) * (s - r) by sym ring_sub_shift K p q r at q - p
     = (q - r - (p - r)) * (half * (q - r - (s - r)) + half * (p - r - (s - r))) by square_error_from K (q - r) (p - r) (s - r) = (q - p) *
-      (half * (q - r - (s - r)) + half * (p - r - (s - r))) by origin_removed K p q r at q - r - (p - r)
-    = (q - p) * (half * (q - s) + half * (p - r - (s - r))) by origin_removed K s q r at q - r - (s - r) = (q - p) *
-      (half * (q - s) + half * (p - s)) by origin_removed K s p r at p - r - (s - r)) ;
+      (half * (q - r - (s - r)) + half * (p - r - (s - r))) by ring_sub_shift K p q r at q - r - (p - r)
+    = (q - p) * (half * (q - s) + half * (p - r - (s - r))) by ring_sub_shift K s q r at q - r - (s - r) = (q - p) *
+      (half * (q - s) + half * (p - s)) by ring_sub_shift K s p r at p - r - (s - r)) ;
 Schema half_sum_small (x y e : Scalar) (i : |x| <= e) (j : |y| <= e) : |half * x + half * y| <= e :=
   (calc |half * x + half * y| <= |half * x| + |half * y| by fabs_triangle K (half * x) (half * y)
     <= half * e + half * e by fle_add_both K (|half * x|) (half * e) (|half * y|) (half * e) (multiple_below K Line half (fst (fhalf_pos K)) x e i)
@@ -67,14 +68,11 @@ Schema left_equation (x y c u r s : Scalar) : s * s * (half * u) = x + r * (-c) 
   (y + s * c) - x by algebra) ;
 Schema total_growth_below (W D x B : Scalar) (h : W <= B) (k : D <= x) : W + D - x <= B :=
   (calc W + D - x <= B + x - x by fle_add K (W + D) (B + x) (-x) (fle_add_both K W B D x h k) = B by algebra) ;
-Schema time_room (a r s : Scalar) (h : s <= r - a) : a <= r - s := (calc a = s + (a - s) by algebra <= r - a + (a - s) by fle_add K s (r - a)
-  (a - s) h = r - s by algebra) ;
 Schema time_room_after (b r s : Scalar) (h : s <= b - r) : r + s <= b :=
   (calc r + s = s + r by algebra <= b - r + r by fle_add K s (b - r) r h = b by algebra) ;
-Schema earlier_by_step (r s : Scalar) (s0 : 0 < s) : r - s <= r := (calc r - s <= r - s + s by fle_add_nonneg K (r - s) s (fst s0) = r by algebra) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (f f1 f2 : (Pi (t : rel (ring K)) -> rel (ring K))) (a b : rel (ring K))
+Section (K : OrderedField) (complete : SupremumLaw K) (f f1 f2 : (Pi (t : rel (ring K)) -> rel (ring K))) (a b : rel (ring K))
   (h : IsSecondSlope K f f1 f2 a b) (r : rel (ring K)) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
@@ -98,28 +96,28 @@ Schema first_slope_near (t : Scalar) (l : r - s <= t) (m : t <= r + s) : |f1 t +
   (or_elim (r <= t) (t <= r) (|f1 t + (-f1 r) + (t - r) * (-f2 r)| <= s * e)
     (o. calc |f1 t + (-f1 r) + (t - r) * (-f2 r)| = |f1 t - f1 r - (t - r) * f2 r| by eq_map Scalar Scalar (z. |z|) (f1 t + (-f1 r) + (t - r) * (-f2 r))
       (f1 t - f1 r - (t - r) * f2 r) (calc f1 t + (-f1 r) + (t - r) * (-f2 r) = f1 t - f1 r - (t - r) * f2 r by algebra) at |f1 t + (-f1 r) + (t - r) * (-f2 r)|
-      <= (t - r) * e by n r t (fst (point_in_interval em K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb)) o (fle_trans K t (r + s) b m rb)
-        (close_to_itself K Line r d d0) (fle_lt_trans K (|t - r|) s d (time_close em K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb t l m) sd)
+      <= (t - r) * e by n r t (fst (point_in_interval K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb)) o (fle_trans K t (r + s) b m rb)
+        (close_to_itself K Line r d d0) (fle_lt_trans K (|t - r|) s d (time_close K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb t l m) sd)
       <= s * e by fmul_le_right K (t - r) s e (fst e0) (calc t - r <= r + s - r by fle_add K t (r + s) (-r) m = s by algebra))
     (o. calc |f1 t + (-f1 r) + (t - r) * (-f2 r)| = |(-(f1 r - f1 t - (r - t) * f2 r))| by eq_map Scalar Scalar (z. |z|) (f1 t + (-f1 r) + (t - r) * (-f2 r))
       (-(f1 r - f1 t - (r - t) * f2 r)) (calc f1 t + (-f1 r) + (t - r) * (-f2 r) = -(f1 r - f1 t - (r - t) * f2 r) by algebra) at |f1 t + (-f1 r) + (t - r) *
       (-f2 r)|
       = |f1 r - f1 t - (r - t) * f2 r| by fabs_neg K (f1 r - f1 t - (r - t) * f2 r) at |(-(f1 r - f1 t - (r - t) * f2 r))|
-      <= (r - t) * e by n t r (fle_trans K a (r - s) t ar l) o (snd (point_in_interval em K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb))
-        (fle_lt_trans K (|t - r|) s d (time_close em K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb t l m) sd) (close_to_itself K Line r d d0)
+      <= (r - t) * e by n t r (fle_trans K a (r - s) t ar l) o (snd (point_in_interval K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb))
+        (fle_lt_trans K (|t - r|) s d (time_close K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb t l m) sd) (close_to_itself K Line r d d0)
       <= s * e by fmul_le_right K (r - t) s e (fst e0) (calc r - t = r - s + (s - t) by algebra <= t + (s - t) by fle_add K (r - s) t (s - t) l = s by algebra))
     (fle_total K r t)) ;
 Schema growth_near (p q : Scalar) (l : r - s <= p) (pq : p <= q) (m : q <= r + s) : |f q + q * (-f1 r) + half * ((q - r) * (q - r)) * (-f2 r) -
   (f p + p * (-f1 r) + half * ((p - r) * (p - r)) * (-f2 r))| <= (q - p) * (s * e) :=
-  (flat_bound em K Line complete (fn (t : Scalar) => f1 t + (-f1 r) + (t - r) * (-f2 r))
+  (flat_bound K Line complete (fn (t : Scalar) => f1 t + (-f1 r) + (t - r) * (-f2 r))
     (fn (t : Scalar) => f t + t * (-f1 r) + half * ((t - r) * (t - r)) * (-f2 r)) (s * e) p q pq
-    (rest_primitive em K complete f f1 f2 a b h r (-f1 r) (-f2 r) p q (fle_trans K a (r - s) p ar l) (fle_trans K q (r + s) b m rb))
-    (fn (t : Scalar) (pt : p <= t) (tq : t <= q) => first_slope_near em K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb t (fle_trans K (r - s) p t l pt)
+    (rest_primitive K complete f f1 f2 a b h r (-f1 r) (-f2 r) p q (fle_trans K a (r - s) p ar l) (fle_trans K q (r + s) b m rb))
+    (fn (t : Scalar) (pt : p <= t) (tq : t <= q) => first_slope_near K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb t (fle_trans K (r - s) p t l pt)
       (fle_trans K t q (r + s) tq m))) ;
 Schema share_of_square (u : Scalar) (k : s * s * (half * u) <= s * s * e) : half * u <= e :=
-  (multiple_cancels K Line (s * s) (half * u) e (fmul_pos K s s s0 s0) k) ;
+  (fmul_le_cancel K (s * s) (half * u) e (fmul_pos K s s s0 s0) k) ;
 Schema second_slope_right (top : f (r + s) <= f r) (o : 0 <= f1 r) : half * f2 r <= e :=
-  (share_of_square em K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb (f2 r)
+  (share_of_square K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb (f2 r)
     (calc s * s * (half * f2 r) = -(f (r + s) + (r + s) * (-f1 r) + half * ((r + s - r) * (r + s - r)) * (-f2 r) -
       (f r + r * (-f1 r) + half * ((r - r) * (r - r)) * (-f2 r))) + (f (r + s) - s * f1 r) - f r by right_equation K (f r) (f (r + s)) (f1 r) (f2 r) r s
       <= (r + s - r) * (s * e) by total_growth_below K (-(f (r + s) + (r + s) * (-f1 r) + half * ((r + s - r) * (r + s - r)) * (-f2 r) -
@@ -130,13 +128,13 @@ Schema second_slope_right (top : f (r + s) <= f r) (o : 0 <= f1 r) : half * f2 r
               ((r + s - r) * (s * e))
               (fneg_le_abs K (f (r + s) + (r + s) * (-f1 r) + half * ((r + s - r) * (r + s - r)) * (-f2 r) -
                 (f r + r * (-f1 r) + half * ((r - r) * (r - r)) * (-f2 r))))
-              (growth_near em K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb r (r + s) (earlier_by_step K r s s0) (fle_add_nonneg K r s (fst s0))
+              (growth_near K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb r (r + s) (fsub_pos_le K r s s0) (fle_add_nonneg K r s (fst s0))
                 (fle_refl K (r + s))))
             (calc f (r + s) - s * f1 r <= f (r + s) - s * f1 r + s * f1 r by fle_add_nonneg K (f (r + s) - s * f1 r) (s * f1 r)
               (fmul_nonneg K s (f1 r) (fst s0) o) = f (r + s) by algebra <= f r by top)
       = s * s * e by algebra)) ;
 Schema second_slope_left (top : f (r - s) <= f r) (o : f1 r <= 0) : half * f2 r <= e :=
-  (share_of_square em K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb (f2 r)
+  (share_of_square K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb (f2 r)
     (calc s * s * (half * f2 r) = f r + r * (-f1 r) + half * ((r - r) * (r - r)) * (-f2 r) -
       (f (r - s) + (r - s) * (-f1 r) + half * ((r - s - r) * (r - s - r)) * (-f2 r)) + (f (r - s) + s * f1 r) - f r by left_equation K (f r) (f (r - s)) (f1 r)
       (f2 r) r s
@@ -148,7 +146,7 @@ Schema second_slope_left (top : f (r - s) <= f r) (o : f1 r <= 0) : half * f2 r 
               ((r - (r - s)) * (s * e))
               (fle_abs K (f r + r * (-f1 r) + half * ((r - r) * (r - r)) * (-f2 r) -
                 (f (r - s) + (r - s) * (-f1 r) + half * ((r - s - r) * (r - s - r)) * (-f2 r))))
-              (growth_near em K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb (r - s) r (fle_refl K (r - s)) (earlier_by_step K r s s0)
+              (growth_near K complete f f1 f2 a b h r e s d e0 s0 d0 sd n ar rb (r - s) r (fle_refl K (r - s)) (fsub_pos_le K r s s0)
                 (fle_add_nonneg K r s (fst s0))))
             (calc f (r - s) + s * f1 r = s * f1 r + f (r - s) by algebra <= 0 + f r by fle_add_both K (s * f1 r) 0 (f (r - s)) (f r)
               (calc s * f1 r <= s * 0 by fmul_le K (f1 r) 0 s (fst s0) o = 0 by algebra) top = f r by algebra)
@@ -158,26 +156,26 @@ Schema step_inside_exists (ar : a < r) (rb : r < b) (d : Scalar) (d0 : 0 < d) :
   (Exists (s : Scalar) * Both (0 < s) (Both (s < d) (Both (a <= r - s) (r + s <= b)))) :=
   (exists_elim (s1. k. exists_elim (s2. m. exists_intro (s. Both (0 < s) (Both (s < d) (Both (a <= r - s) (r + s <= b)))) (half * s2)
       (both (0 < half * s2) (Both (half * s2 < d) (Both (a <= r - half * s2) (r + half * s2 <= b))) (fhalf_of_pos K s2 (fst m))
-        (both (half * s2 < d) (Both (a <= r - half * s2) (r + half * s2 <= b)) (flt_le_trans K (half * s2) s2 d (fhalf_less K s2 (fst m)) (snd (snd m)))
-          (both (a <= r - half * s2) (r + half * s2 <= b) (time_room K a r (half * s2)
-            (fle_trans K (half * s2) s2 (r - a) (fst (fhalf_less K s2 (fst m))) (fle_trans K s2 s1 (r - a) (fst (snd m)) (fst (snd k)))))
-            (time_room_after K b r (half * s2) (fle_trans K (half * s2) s2 (b - r) (fst (fhalf_less K s2 (fst m)))
+        (both (half * s2 < d) (Both (a <= r - half * s2) (r + half * s2 <= b)) (flt_le_trans K (half * s2) s2 d (fhalf_lt_self K s2 (fst m)) (snd (snd m)))
+          (both (a <= r - half * s2) (r + half * s2 <= b) (fle_sub_of_le_sub K a r (half * s2)
+            (fle_trans K (half * s2) s2 (r - a) (fst (fhalf_lt_self K s2 (fst m))) (fle_trans K s2 s1 (r - a) (fst (snd m)) (fst (snd k)))))
+            (time_room_after K b r (half * s2) (fle_trans K (half * s2) s2 (b - r) (fst (fhalf_lt_self K s2 (fst m)))
               (fle_trans K s2 s1 (b - r) (fst (snd m)) (snd (snd k)))))))))
     (smaller_above K s1 d 0 (fst k) d0)) (smaller_above K (r - a) (b - r) 0 (fsub_pos K a r ar) (fsub_pos K r b rb))) ;
 Schema second_slope_small (ar : a < r) (rb : r < b) (top : (Forall (t : Scalar) (at0 : a <= t) (tb : t <= b) -> f t <= f r)) (e : Scalar) (e0 : 0 < e)
   : half * f2 r <= e :=
   (exists_elim (d. n. exists_elim (s. k. or_elim (0 <= f1 r) (f1 r <= 0) (half * f2 r <= e)
-      (o. second_slope_right em K complete f f1 f2 a b h r e s d e0 (fst k) (fst n) (fst (snd k)) (snd n) (fst (snd (snd k))) (snd (snd (snd k)))
+      (o. second_slope_right K complete f f1 f2 a b h r e s d e0 (fst k) (fst n) (fst (snd k)) (snd n) (fst (snd (snd k))) (snd (snd (snd k)))
         (top (r + s) (fle_trans K a r (r + s) (fst ar) (fle_add_nonneg K r s (fst (fst k)))) (snd (snd (snd k)))) o)
-      (o. second_slope_left em K complete f f1 f2 a b h r e s d e0 (fst k) (fst n) (fst (snd k)) (snd n) (fst (snd (snd k))) (snd (snd (snd k)))
-        (top (r - s) (fst (snd (snd k))) (fle_trans K (r - s) r b (earlier_by_step K r s (fst k)) (fst rb))) o)
+      (o. second_slope_left K complete f f1 f2 a b h r e s d e0 (fst k) (fst n) (fst (snd k)) (snd n) (fst (snd (snd k))) (snd (snd (snd k)))
+        (top (r - s) (fst (snd (snd k))) (fle_trans K (r - s) r b (fsub_pos_le K r s (fst k)) (fst rb))) o)
       (fle_total K 0 (f1 r)))
-    (step_inside_exists em K complete f f1 f2 a b h r ar rb d (fst n))) ((snd h) r (fst ar) (fst rb) e e0)) ;
+    (step_inside_exists K complete f f1 f2 a b h r ar rb d (fst n))) ((snd h) r (fst ar) (fst rb) e e0)) ;
 # f''(r) <= 0 at a point r inside of [a, b], where f is largest
 Schema second_slope_at_maximum (ar : a < r) (rb : r < b) (top : (Forall (t : Scalar) (at0 : a <= t) (tb : t <= b) -> f t <= f r)) : f2 r <= 0 :=
-  (multiple_cancels K Line half (f2 r) 0 (fhalf_pos K) (calc half * f2 r <= 0 by fle_with_room K (half * f2 r) 0
+  (fmul_le_cancel K half (f2 r) 0 (fhalf_pos K) (calc half * f2 r <= 0 by fle_of_all_room K (half * f2 r) 0
     (fn (e : Scalar) (e0 : 0 < e) => fle_eq K (half * f2 r) (half * f2 r) e (0 + e) (refl (half * f2 r)) (calc e = 0 + e by algebra)
-    (second_slope_small em K complete f f1 f2 a b h r ar rb top e e0)) = half * 0 by algebra)) ;
+    (second_slope_small K complete f f1 f2 a b h r ar rb top e e0)) = half * 0 by algebra)) ;
 End ;
 
 # ---- spaces of functions with the largest absolute value as norm ----
@@ -196,7 +194,7 @@ abbrevFm HasMaximumPrinciple (v : (Pi (x : Vec E) -> (Pi (t : P) -> Scalar))) (G
   (Forall (x y : Vec E) (g : G x y) (t : P) (t0 : 0 < v x t) (top : (Forall (s : P) -> v x s <= v x t)) -> 0 <= v y t) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (P : type) (v : (Pi (x : el (vecs E)) -> (Pi (t : P) -> rel (ring K))))
+Section (K : OrderedField) (E : (NormedSpace K)) (P : type) (v : (Pi (x : el (vecs E)) -> (Pi (t : P) -> rel (ring K))))
   (s : IsSupremumSpace K E P v) (G(x : el (vecs E))(y : el (vecs E)) : prop) (k : KeepsCombinations K E (x. y. G x y))
   (m : HasMaximumPrinciple K E P v (x. y. G x y)) ;
 open normed_signs K ;
@@ -211,30 +209,30 @@ Schema opposite_value_at (x : Vec E) (t : P) : v (-_E x) t = -v x t :=
 Schema opposite_in_graph (x y : Vec E) (g : G x y) : G (-_E x) (-_E y) :=
   (transport (Vec E) (z. G (-_E x) z) ((-1) y) (-_E y) (scaled_minus_one K E y)
     (transport (Vec E) (z. G z ((-1) y)) ((-1) x) (-_E x) (scaled_minus_one K E x) ((snd k) (-1) x y g))) ;
-Schema maximum_principle_accretive : GrowsByAllSteps em K E (x. y. G x y) k :=
+Schema maximum_principle_accretive : GrowsByAllSteps K E (x. y. G x y) k :=
   (fn (h : Scalar) (h0 : 0 < h) (x y : Vec E) (g : G x y) => exists_elim (t. e. or_elim (|x|_E = 0) (Not (|x|_E = 0)) (|x|_E <= |x +_E h y|_E)
       (z. fle_eq K 0 (|x|_E) (|x +_E h y|_E) (|x +_E h y|_E) (eq_sym Scalar (|x|_E) 0 z) (refl (|x +_E h y|_E)) (norm_nonneg K E (x +_E h y)))
       (z. (fn (x0 : 0 < |x|_E) => or_elim (0 <= v x t) (v x t <= 0) (|x|_E <= |x +_E h y|_E)
-          (o. (fn (q : v x t = |x|_E) => grows_at_top em K E P v s (x. y. G x y) k m h h0 x y g t q
+          (o. (fn (q : v x t = |x|_E) => grows_at_top K E P v s (x. y. G x y) k m h h0 x y g t q
             (transport Scalar (r. 0 < r) (|x|_E) (v x t) (eq_sym Scalar (v x t) (|x|_E) q) x0))
             (eq_trans Scalar (v x t) (|v x t|) (|x|_E) (eq_sym Scalar (|v x t|) (v x t) (fabs_of_nonneg K (v x t) o)) e))
           (o. (fn (q : v (-_E x) t = | -_E x|_E) => (calc |x|_E = | -_E x|_E by sym norm_neg K E x at |x|_E
-              <= | -_E x +_E h \Scaling_E (-_E y)|_E by grows_at_top em K E P v s (x. y. G x y) k m h h0 (-_E x) (-_E y)
-                (opposite_in_graph em K E P v s (x. y. G x y) k m x y g) t q
+              <= | -_E x +_E h \Scaling_E (-_E y)|_E by grows_at_top K E P v s (x. y. G x y) k m h h0 (-_E x) (-_E y)
+                (opposite_in_graph K E P v s (x. y. G x y) k m x y g) t q
                 (transport Scalar (r. 0 < r) (|x|_E) (v (-_E x) t) (eq_trans Scalar (|x|_E) (| -_E x|_E) (v (-_E x) t)
                 (eq_sym Scalar (| -_E x|_E) (|x|_E) (norm_neg K E x)) (eq_sym Scalar (v (-_E x) t) (| -_E x|_E) q)) x0)
               = | -_E (x +_E h y)|_E by norm_eq K E (-_E x +_E h \Scaling_E (-_E y)) (-_E (x +_E h y))
                 (calc -_E x +_E h \Scaling_E (-_E y) =_E -_E x +_E (-_E (h y)) by scaled_neg K E h y =_E -_E
                 (x +_E h y) by algebra) at | -_E x +_E h \Scaling_E (-_E y)|_E
               = |x +_E h y|_E by norm_neg K E (x +_E h y) at | -_E (x +_E h y)|_E))
-            (calc v (-_E x) t = -v x t by opposite_value_at em K E P v s (x. y. G x y) k m x t = |v x t| by sym fabs_of_nonpos K
+            (calc v (-_E x) t = -v x t by opposite_value_at K E P v s (x. y. G x y) k m x t = |v x t| by sym fabs_of_nonpos K
               (v x t) o = |x|_E by e = | -_E x|_E by sym norm_neg K E x at |x|_E))
           (fle_total K 0 (v x t))) (pair (l. (Not (0 = |x|_E))) (norm_nonneg K E x) (fn (q : 0 = |x|_E) => z (eq_sym Scalar 0 (|x|_E) q))))
-      (em (|x|_E = 0))) ((snd (snd s)) x)) ;
+      (excluded_middle (|x|_E = 0))) ((snd (snd s)) x)) ;
 End ;
 
 # ---- rules for second derivatives ----
-Section (em : ExcludedMiddle) (K : OrderedField) (a b : rel (ring K)) ;
+Section (K : OrderedField) (a b : rel (ring K)) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
@@ -251,13 +249,13 @@ Schema second_slope_multiple (c : Scalar) (f f1 f2 : RealMap) (h : IsSecondSlope
   (fn (t : Scalar) => f1 t * c) (fn (t : Scalar) => f2 t * c) a b :=
   (both (IsCurvePrimitive K Line (fn (t : Scalar) => f1 t * c) (fn (t : Scalar) => f t * c) a b)
     (IsCurvePrimitive K Line (fn (t : Scalar) => f2 t * c) (fn (t : Scalar) => f1 t * c) a b)
-    (multiple_primitive em K a b c f1 f (fst h)) (multiple_primitive em K a b c f2 f1 (snd h))) ;
+    (multiple_primitive K a b c f1 f (fst h)) (multiple_primitive K a b c f2 f1 (snd h))) ;
 Schema second_slope_same (f g f1 f2 g2 : RealMap) (e : (Forall (t : Scalar) -> f t = g t)) (e2 : (Forall (t : Scalar) -> f2 t = g2 t))
   (h : IsSecondSlope K f f1 f2 a b) : IsSecondSlope K g f1 g2 a b :=
   (both (IsCurvePrimitive K Line f1 g a b) (IsCurvePrimitive K Line g2 f1 a b)
     (primitive_same_growth K Line f1 f g a b (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) => eq_map2 Scalar Scalar Scalar (x. y. x - y) (f q)
       (g q) (f p) (g p) (e q) (e p)) (fst h))
-    (primitive_same_curve em K Line f2 g2 f1 a b e2 (snd h))) ;
+    (primitive_same_curve K Line f2 g2 f1 a b e2 (snd h))) ;
 End ;
 
 # ---- the Laplace operator ----
@@ -280,7 +278,7 @@ abbrevTerm minusLaplace (e : (Pi (j : Nat) -> Vec F)) (n : Nat) : (Pi (x y : Vec
     (n. R. (fn (x y : Vec E) => LessSecondPartial K E F v (x. y. ((R x) y)) (e n) x y)) n) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : (NormedSpace K))
+Section (K : OrderedField) (complete : SupremumLaw K) (E F : (NormedSpace K))
   (v : (Pi (x : el (vecs E)) -> (Pi (t : el (vecs F)) -> rel (ring K)))) (s : IsSupremumSpace K E (el (vecs F)) v) ;
 open normed_signs K ;
 Schema minus_one_negative : -1 < 0 := (flt_eq K (0 - 1) (-1) 0 0 (calc 0 - 1 = -1 by algebra) (refl 0) (fbelow K 0 1 (fzero_lt_one K))) ;
@@ -288,12 +286,12 @@ Schema line_at_time_zero (p w : Vec F) : p +_F 0 \Scaling_F w =_F p := (calc p +
 Schema partial_at_maximum (w : Vec F) (x z : Vec E) (h : IsSecondPartial K E F v w x z) (t : Vec F) (top : (Forall (r : Vec F) -> v x r <= v x t)) : v z t <= 0
   :=
   (exists_elim (f1. k. fle_eq K (v z (t +_F 0 \Scaling_F w)) (v z t) 0 0
-    (eq_map (Vec F) Scalar (r. v z r) (t +_F 0 \Scaling_F w) t (line_at_time_zero em K complete E F v s t w)) (refl 0)
-      (second_slope_at_maximum em K complete (fn (r : Scalar) => v x (t +_F r w)) f1 (fn (r : Scalar) => v z (t +_F r w)) (-1) 1 k 0
-        (minus_one_negative em K complete E F v s) (fzero_lt_one K)
+    (eq_map (Vec F) Scalar (r. v z r) (t +_F 0 \Scaling_F w) t (line_at_time_zero K complete E F v s t w)) (refl 0)
+      (second_slope_at_maximum K complete (fn (r : Scalar) => v x (t +_F r w)) f1 (fn (r : Scalar) => v z (t +_F r w)) (-1) 1 k 0
+        (minus_one_negative K complete E F v s) (fzero_lt_one K)
         (fn (r : Scalar) (a0 : -1 <= r) (b0 : r <= 1) => fle_eq K (v x (t +_F r w)) (v x (t +_F r w)) (v x t) (v x (t +_F 0 \Scaling_F w))
           (refl (v x (t +_F r w))) (eq_map (Vec F) Scalar (r. v x r) t (t +_F 0 \Scaling_F w)
-          (eq_sym (Vec F) (t +_F 0 \Scaling_F w) t (line_at_time_zero em K complete E F v s t w))) (top (t +_F r w)))))
+          (eq_sym (Vec F) (t +_F 0 \Scaling_F w) t (line_at_time_zero K complete E F v s t w))) (top (t +_F r w)))))
     (h t)) ;
 Schema value_of_zero (t : Vec F) : v 0_E t = 0 := (group_hom_zero (vecs E) (additive (ring K)) (x. v x t) (x. y. (fst (fst s)) x y t)) ;
 Schema difference_value_at (x y : Vec E) (t : Vec F) : v (x -_E y) t = v x t - v y t :=
@@ -303,33 +301,33 @@ let L := (fn (k : Nat) => minusLaplace K E F v e k) ;
 Schema laplace_maximum (n : Nat) : HasMaximumPrinciple K E (Vec F) v (x. y. L n x y) :=
   (nat_rec (n. HasMaximumPrinciple K E (Vec F) v (x. y. L n x y))
     (fn (x y : Vec E) (g : y =_E 0_E) (t : Vec F) (t0 : 0 < v x t) (top : (Forall (r : Vec F) -> v x r <= v x t)) => fle_of_eq K 0 (v y t)
-      (eq_sym Scalar (v y t) 0 (eq_trans Scalar (v y t) (v 0_E t) 0 (eq_map (Vec E) Scalar (z. v z t) y 0_E g) (value_of_zero em K complete E F v s t))))
+      (eq_sym Scalar (v y t) 0 (eq_trans Scalar (v y t) (v 0_E t) 0 (eq_map (Vec E) Scalar (z. v z t) y 0_E g) (value_of_zero K complete E F v s t))))
     (n. h. (fn (x y : Vec E) (g : L (succ n) x y) (t : Vec F) (t0 : 0 < v x t) (top : (Forall (r : Vec F) -> v x r <= v x t)) => exists_elim
       (u. k. exists_elim (z. q.
         calc 0 <= v u t by h x u (fst (fst q)) t t0 top <= v u t + (- v z t) by fle_add_nonneg K (v u t) (- v z t)
-          (fneg_nonneg K (v z t) (partial_at_maximum em K complete E F v s (e n) x z (snd (fst q)) t top))
-          = v (u -_E z) t by sym difference_value_at em K complete E F v s u z t at v u t + (- v z t) = v y t by eq_map (Vec E) Scalar (r. v r t) (u -_E z) y
+          (fneg_nonneg K (v z t) (partial_at_maximum K complete E F v s (e n) x z (snd (fst q)) t top))
+          = v (u -_E z) t by sym difference_value_at K complete E F v s u z t at v u t + (- v z t) = v y t by eq_map (Vec E) Scalar (r. v r t) (u -_E z) y
             (eq_sym (Vec E) y (u -_E z) (snd q)) at v (u -_E z) t) k) g)) n) ;
 Schema partial_sum (w : Vec F) (x x' z z' : Vec E) (h : IsSecondPartial K E F v w x z) (k : IsSecondPartial K E F v w x' z') : IsSecondPartial K E F v w
   (x +_E x') (z +_E z') :=
   (fn (p : Vec F) => exists_elim (f. i. exists_elim (g. j. exists_intro
     (f1. IsSecondSlope K (fn (t : Scalar) => v (x +_E x') (p +_F t w)) f1 (fn (t : Scalar) => v (z +_E z') (p +_F t w)) (-1) 1) (fn (t : Scalar) => f t + g t)
-      (second_slope_same em K (-1) 1 (fn (t : Scalar) => v x (p +_F t w) + v x' (p +_F t w)) (fn (t : Scalar) => v (x +_E x') (p +_F t w))
+      (second_slope_same K (-1) 1 (fn (t : Scalar) => v x (p +_F t w) + v x' (p +_F t w)) (fn (t : Scalar) => v (x +_E x') (p +_F t w))
         (fn (t : Scalar) => f t + g t) (fn (t : Scalar) => v z (p +_F t w) + v z' (p +_F t w)) (fn (t : Scalar) => v (z +_E z') (p +_F t w))
         (fn (t : Scalar) => eq_sym Scalar (v (x +_E x') (p +_F t w)) (v x (p +_F t w) + v x' (p +_F t w)) ((fst (fst s)) x x' (p +_F t w)))
           (fn (t : Scalar) => eq_sym Scalar (v (z +_E z') (p +_F t w)) (v z (p +_F t w) + v z' (p +_F t w)) ((fst (fst s)) z z' (p +_F t w)))
-        (second_slope_sum em K (-1) 1 (fn (t : Scalar) => v x (p +_F t w)) f (fn (t : Scalar) => v z (p +_F t w)) (fn (t : Scalar) => v x' (p +_F t w)) g
+        (second_slope_sum K (-1) 1 (fn (t : Scalar) => v x (p +_F t w)) f (fn (t : Scalar) => v z (p +_F t w)) (fn (t : Scalar) => v x' (p +_F t w)) g
           (fn (t : Scalar) => v z' (p +_F t w)) i j))) (k p)) (h p)) ;
 Schema multiple_value_at (c : Scalar) (x : Vec E) (p : Vec F) : v x p * c = v (c x) p :=
   (calc v x p * c = c * v x p by algebra = v (c x) p by sym (snd (fst s)) c x p) ;
 Schema partial_multiple (w : Vec F) (c : Scalar) (x z : Vec E) (h : IsSecondPartial K E F v w x z) : IsSecondPartial K E F v w (c x) (c z) :=
   (fn (p : Vec F) => exists_elim (f. i. exists_intro (f1. IsSecondSlope K (fn (t : Scalar) => v (c x) (p +_F t w)) f1 (fn (t : Scalar) => v (c z) (p +_F t w))
     (-1) 1) (fn (t : Scalar) => f t * c)
-      (second_slope_same em K (-1) 1 (fn (t : Scalar) => v x (p +_F t w) * c) (fn (t : Scalar) => v (c x) (p +_F t w)) (fn (t : Scalar) => f t * c)
+      (second_slope_same K (-1) 1 (fn (t : Scalar) => v x (p +_F t w) * c) (fn (t : Scalar) => v (c x) (p +_F t w)) (fn (t : Scalar) => f t * c)
         (fn (t : Scalar) => v z (p +_F t w) * c) (fn (t : Scalar) => v (c z) (p +_F t w))
-        (fn (t : Scalar) => multiple_value_at em K complete E F v s e c x (p +_F t w))
-          (fn (t : Scalar) => multiple_value_at em K complete E F v s e c z (p +_F t w))
-        (second_slope_multiple em K (-1) 1 c (fn (t : Scalar) => v x (p +_F t w)) f (fn (t : Scalar) => v z (p +_F t w)) i))) (h p)) ;
+        (fn (t : Scalar) => multiple_value_at K complete E F v s e c x (p +_F t w))
+          (fn (t : Scalar) => multiple_value_at K complete E F v s e c z (p +_F t w))
+        (second_slope_multiple K (-1) 1 c (fn (t : Scalar) => v x (p +_F t w)) f (fn (t : Scalar) => v z (p +_F t w)) i))) (h p)) ;
 Schema laplace_linear (n : Nat) : KeepsCombinations K E (x. y. L n x y) :=
   (nat_rec (n. KeepsCombinations K E (x. y. L n x y))
     (both (Forall (x x' y y' : Vec E) (g : y =_E 0_E) (g' : y' =_E 0_E) -> y +_E y' =_E 0_E) (Forall (c : Scalar) (x y : Vec E) (g : y =_E 0_E) -> c y =_E 0_E)
@@ -342,17 +340,17 @@ Schema laplace_linear (n : Nat) : KeepsCombinations K E (x. y. L n x y) :=
             (exists_intro (r. Both (Both (L n (x +_E x') (u +_E u')) (IsSecondPartial K E F v (e n) (x +_E x') r)) (y +_E y' =_E u +_E u' -_E r)) (z +_E z')
               (both (Both (L n (x +_E x') (u +_E u')) (IsSecondPartial K E F v (e n) (x +_E x') (z +_E z'))) (y +_E y' =_E u +_E u' -_E (z +_E z'))
                 (both (L n (x +_E x') (u +_E u')) (IsSecondPartial K E F v (e n) (x +_E x') (z +_E z')) ((fst h) x x' u u' (fst (fst q)) (fst (fst q')))
-                  (partial_sum em K complete E F v s e (e n) x x' z z' (snd (fst q)) (snd (fst q'))))
+                  (partial_sum K complete E F v s e (e n) x x' z z' (snd (fst q)) (snd (fst q'))))
                 (calc y +_E y' =_E u -_E z +_E y' by snd q =_E u -_E z +_E (u' -_E z') by snd q' =_E u +_E u' -_E (z +_E z') by algebra)))) k') g') k) g)
       (fn (c : Scalar) (x y : Vec E) (g : L (succ n) x y) => exists_elim (u. k. exists_elim (z. q.
           exists_intro (r. (Exists (z : Vec E) * Both (Both (L n (c x) r) (IsSecondPartial K E F v (e n) (c x) z)) (c y =_E r -_E z))) (c \Scaling_E u)
             (exists_intro (r. Both (Both (L n (c x) (c \Scaling_E u)) (IsSecondPartial K E F v (e n) (c x) r)) (c y =_E c \Scaling_E u -_E r)) (c \Scaling_E z)
               (both (Both (L n (c x) (c \Scaling_E u)) (IsSecondPartial K E F v (e n) (c x) (c \Scaling_E z))) (c y =_E c \Scaling_E u -_E c \Scaling_E z)
                 (both (L n (c x) (c \Scaling_E u)) (IsSecondPartial K E F v (e n) (c x) (c \Scaling_E z)) ((snd h) c x u (fst (fst q)))
-                  (partial_multiple em K complete E F v s e (e n) c x z (snd (fst q))))
+                  (partial_multiple K complete E F v s e (e n) c x z (snd (fst q))))
                 (calc c y =_E c \Scaling_E (u -_E z) by snd q =_E c \Scaling_E u -_E c \Scaling_E z by scaled_sub K E c u z)))) k) g)) n) ;
 # Example 2.66 of the notes: |x| <= |x - h (D_1 D_1 x + ... + D_n D_n x)| for h > 0.
-Schema laplace_accretive (n : Nat) : GrowsByAllSteps em K E (x. y. L n x y) (laplace_linear em K complete E F v s e n) :=
-  (maximum_principle_accretive em K E (Vec F) v s (x. y. L n x y) (laplace_linear em K complete E F v s e n) (laplace_maximum em K complete E F v s e n)) ;
+Schema laplace_accretive (n : Nat) : GrowsByAllSteps K E (x. y. L n x y) (laplace_linear K complete E F v s e n) :=
+  (maximum_principle_accretive K E (Vec F) v s (x. y. L n x y) (laplace_linear K complete E F v s e n) (laplace_maximum K complete E F v s e n)) ;
 End ;
 End ;

@@ -17,7 +17,6 @@
 # curve_with_velocity is the surjectivity in Lemma 1.3.5, with the same curve; velocity_of_image is the map of Lemma 1.3.8. Differences: their curves are defined
 # on (-e, e) and differentiable, here they are defined on all of K and smooth near t.
 use "differential.obt";
-use "../common/choice_on_set.obt";
 
 Section (irr : ProofIrrelevance) (K : OrderedField) ;
 open normed_signs K ;
@@ -29,26 +28,14 @@ Schema space_chart_bijection (E : NormedSpace K)
       (fn (s : Part (Vec E) (allPoints K E)) => point (normSpace K E) (allPoints K E) (fst s) (refl (fst s)))
       (fn (s : Points (normSpace K E) (allPoints K E)) => part (Vec E) (allPoints K E) (fst s) (refl (fst s))) :=
   (both
-    (LeftInverse (Vec E) (normSpace K E) (allPoints K E) (allPoints K E)
-      (fn (s : Part (Vec E) (allPoints K E)) =>
-        point (normSpace K E) (allPoints K E) (fst s) (refl (fst s)))
-      (fn (s : Points (normSpace K E) (allPoints K E)) =>
-        part (Vec E) (allPoints K E) (fst s) (refl (fst s))))
-    (RightInverse (Vec E) (normSpace K E) (allPoints K E) (allPoints K E)
-      (fn (s : Part (Vec E) (allPoints K E)) =>
-        point (normSpace K E) (allPoints K E) (fst s) (refl (fst s)))
-      (fn (s : Points (normSpace K E) (allPoints K E)) =>
-        part (Vec E) (allPoints K E) (fst s) (refl (fst s))))
     (fn (s : Part (Vec E) (allPoints K E)) =>
       (point_eq irr (normSpace K E) (allPoints K E)
-        (point (normSpace K E) (allPoints K E) (fst s) (refl (fst s)))
+        (point (normSpace K E) (allPoints K E) (fst s) refl)
         s
-        (refl (fst s))))
+        refl))
     (fn (s : Points (normSpace K E) (allPoints K E)) =>
-      (point_eq irr (normSpace K E) (allPoints K E)
-        (point (normSpace K E) (allPoints K E) (fst s) (refl (fst s)))
-        s
-        (refl (fst s))))) ;
+      (point_eq irr
+        refl))) ;
 
 # The identity as a chart of the normed space E: its domain and its image are the whole of E.
 # Example: For E = R the chart t of the line; with it, a curve is a map between sets with charts.
@@ -58,7 +45,7 @@ abbrevTerm spaceChart (E : NormedSpace K) : Chart (Vec E) (normSpace K E) :=
     (fn (s : Points (normSpace K E) (allPoints K E)) => part (Vec E) (allPoints K E) (fst s) (refl (fst s)))
     (space_chart_bijection irr K E)) ;
 Schema space_chart_open (E : NormedSpace K) : IsNormOpen K E (codomainOf (spaceChart irr K E)) :=
-  open_whole (normSpace K E) (allPoints K E) (v. refl v) ;
+  open_whole (normSpace K E) (allPoints K E) (v. refl) ;
 
 # ---- curves ----
 
@@ -113,40 +100,27 @@ Schema curve_derivative_exists (M : Large) (E : NormedSpace K) (A : type) (c(a :
     (gamma(t : Scalar) : M) (t : Scalar) (s : SmoothAtTime irr K M E A c gamma t) (a : A)
     (k : (domainOf (c a)) (gamma t))
     : (Exists (L : Fun K (fieldNormed K) E) * CurveDerivative irr K M E (c a) gamma t L) :=
-  (derivative_at_exists K Scalar (fieldNormed K) (spaceChart irr K (fieldNormed K)) M E (c a) gamma
-    (part Scalar (domainOf (spaceChart irr K (fieldNormed K))) t (refl t))
+  (derivative_at_exists
     ((s a) k)) ;
 Schema curve_derivative_unique (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (gamma(t : Scalar) : M)
     (t : Scalar) (L L' : Fun K (fieldNormed K) E) (l : CurveDerivative irr K M E c gamma t L)
     (l' : CurveDerivative irr K M E c gamma t L') (r : Scalar) : L r =_E L' r :=
-  (derivative_at_unique irr K Scalar (fieldNormed K) (spaceChart irr K (fieldNormed K))
-    (space_chart_open irr K (fieldNormed K))
-    M
-    E
-    c
-    gamma
-    (part Scalar (domainOf (spaceChart irr K (fieldNormed K))) t (refl t))
-    L
-    L'
+  (derivative_at_unique irr
+    space_chart_open
     l
-    l'
-    r) ;
+    l') ;
 
 # a derivative at m is one at each point equal to m
 Schema derivative_at_moved (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (N : Large)
     (F : NormedSpace K) (d : Chart N (normSpace K F)) (phi(m : M) : N) (m : M) (u : (domainOf c) m) (m' : M)
     (e : Id M m m') (L : Fun K E F) (l : HasDerivativeAt K M E c N F d phi (part M (domainOf c) m u) L)
     (k : (domainOf c) m') : HasDerivativeAt K M E c N F d phi (part M (domainOf c) m' k) L :=
-  ((transport M
+  ((transport
      (y. (Forall (k : (domainOf c) y) -> HasDerivativeAt K M E c N F d phi (part M (domainOf c) y k) L))
-     m
-     m'
      e
      (fn (k : (domainOf c) m) =>
-       (transport ((domainOf c) m)
+       (transport
          (i. HasDerivativeAt K M E c N F d phi (part M (domainOf c) m i) L)
-         u
-         k
          (((irr ((domainOf c) m)) u) k)
          l)))
     k) ;
@@ -154,7 +128,7 @@ Schema derivative_at_moved (M : Large) (E : NormedSpace K) (c : Chart M (normSpa
 End ;
 
 Schema domain_moved (M : (LargeType 0)) (U : (Sets M)) (m : M) (m' : M) (e : (Id M m' m)) (u : (U m)) : (U m') :=
-  (transport M (y. (U y)) m m' (eq_sym M m' m e) u) ;
+  (transport (y. (U y)) (eq_sym e) u) ;
 
 Section (irr : ProofIrrelevance) (K : OrderedField) ;
 open normed_signs K ;
@@ -169,9 +143,7 @@ Schema derivative_after_curve (o : Chart Scalar (normSpace K (fieldNormed K))) (
     (l' : HasDerivativeAt K M (normedPower K n) c N F d phi (part M (domainOf c) (gamma t) k) L')
     : HasDerivativeAt K Scalar (fieldNormed K) o N F d (t. phi (gamma t)) (part Scalar (domainOf o) t j)
       (mapAfter K (fieldNormed K) (normedPower K n) F L' L) :=
-  (derivative_at_after irr K Scalar (fieldNormed K) o M n c N F d gamma phi (part Scalar (domainOf o) t j) k
-    L
-    L'
+  (derivative_at_after irr
     l
     l') ;
 Schema curve_form_after (o : Chart Scalar (normSpace K (fieldNormed K))) (M : Large) (n : Nat)
@@ -184,24 +156,10 @@ Schema curve_form_after (o : Chart Scalar (normSpace K (fieldNormed K))) (M : La
        (reading K N F d) phi (part M (domainOf c) (gamma t) k))
     : HasLocalForm K Scalar (fieldNormed K) (domainOf o) (reading K Scalar (fieldNormed K) o) N F (domainOf d)
       (reading K N F d) (t. phi (gamma t)) (part Scalar (domainOf o) t j) :=
-  (local_form_after K Scalar (fieldNormed K) (domainOf o) (reading K Scalar (fieldNormed K) o) M n
-    (domainOf c)
-    (reading K M (normedPower K n) c)
-    N
-    F
-    (domainOf d)
-    (reading K N F d)
-    gamma
-    phi
-    (part Scalar (domainOf o) t j)
-    W
-    h
+  (local_form_after
     i
-    k
-    (form_value irr K Scalar (fieldNormed K) o M (normedPower K n) c gamma (part Scalar (domainOf o) t j) W
-      h
-      i
-      k)
+    (form_value irr
+      i)
     l) ;
 # the derivative of phi o gamma, for the derivative L of gamma at t in the chart c, and L' of phi at m = gamma(t) in the charts c and d
 Schema curve_derivative_after (M : Large) (n : Nat) (c : Chart M (normSpace K (normedPower K n)))
@@ -210,17 +168,10 @@ Schema curve_derivative_after (M : Large) (n : Nat) (c : Chart M (normSpace K (n
     (N : Large) (F : NormedSpace K) (d : Chart N (normSpace K F)) (phi(x : M) : N) (L' : Fun K (normedPower K n) F)
     (l' : HasDerivativeAt K M (normedPower K n) c N F d phi (part M (domainOf c) m u) L')
     : CurveDerivative irr K N F d (t. phi (gamma t)) t (mapAfter K (fieldNormed K) (normedPower K n) F L' L) :=
-  (derivative_after_curve irr K (spaceChart irr K (fieldNormed K)) M n c gamma t (refl t)
-    (domain_moved M (domainOf c) m (gamma t) e u)
-    L
+  (derivative_after_curve irr
     l
-    N
-    F
-    d
-    phi
-    L'
-    (derivative_at_moved irr K M (normedPower K n) c N F d phi m u (gamma t) (eq_sym M (gamma t) m e) L' l'
-      (domain_moved M (domainOf c) m (gamma t) e u))) ;
+    (derivative_at_moved irr (eq_sym e) l'
+      (domain_moved e u))) ;
 
 # ---- the velocity ----
 
@@ -232,8 +183,8 @@ Schema velocity_unique (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Ch
     (L. l. (calc w q
         =_E L 1   by sym (((snd i) q) L) l
         =_E w' q  by (((snd i') q) L) l))
-    (curve_derivative_exists irr K M E A c gamma t s (fst q)
-      (domain_moved M (domainOf (c (fst q))) m (gamma t) (fst i) (snd q)))) ;
+    (curve_derivative_exists s (fst q)
+      (domain_moved (fst i) (snd q)))) ;
 
 End ;
 
@@ -247,7 +198,7 @@ Schema velocity_from_one_chart (m : M) (gamma(t : Scalar) : M) (t : Scalar) (e :
     (w : TangentFamily K M Kn A c m) (hw : IsTangent K M Kn A c m w) (p : ChartAt K M Kn A c m)
     (L : Fun K (fieldNormed K) Kn) (l : CurveDerivative irr K M Kn (c (fst p)) gamma t L) (r : L 1 =_Kn w p)
     : IsVelocity irr K M Kn A c m gamma t w :=
-  (both (Id M (gamma t) m) (HasValues irr K M Kn A c m gamma t w) e
+  (both e
     (fn (q : ChartAt K M Kn A c m) (L' : Fun K (fieldNormed K) Kn) (l' : CurveDerivative irr K M Kn (c (fst q)) gamma t L') =>
       (exists_elim
         (D. i. (calc L' 1
@@ -255,14 +206,12 @@ Schema velocity_from_one_chart (m : M) (gamma(t : Scalar) : M) (t : Scalar) (e :
                 by (curve_derivative_unique irr K M Kn (c (fst q)) gamma t L'
                   (mapAfter K (fieldNormed K) Kn Kn D L)
                   l'
-                  (curve_derivative_after irr K M n (c (fst p)) gamma t m e (snd p) L l M Kn (c (fst q))
-                    (x. x)
-                    D
+                  (curve_derivative_after e l
                     i)
                   1)
             =_Kn D (w p)  by r
             =_Kn w q      by (((hw p) q) D) i))
-        (change_exists K M Kn A c m h p q)))) ;
+        (change_exists h p q)))) ;
 Schema velocity_exists (m : M) (uc : UniqueChoice (ChartAt K M Kn A c m) (Vec Kn)) (gamma(t : Scalar) : M)
     (t : Scalar) (e : Id M (gamma t) m) (s : SmoothAtTime irr K M Kn A c gamma t)
     : (Exists (w : TangentFamily K M Kn A c m) * Both (IsTangent K M Kn A c m w) (IsVelocity irr K M Kn A c m gamma t w)) :=
@@ -270,17 +219,14 @@ Schema velocity_exists (m : M) (uc : UniqueChoice (ChartAt K M Kn A c m) (Vec Kn
     (a. u. (exists_elim
         (L. l. (exists_elim
             (w. i. (exists_intro
-                (w. Both (IsTangent K M Kn A c m w) (IsVelocity irr K M Kn A c m gamma t w))
                 w
-                (both (IsTangent K M Kn A c m w) (IsVelocity irr K M Kn A c m gamma t w) (fst i)
-                  (velocity_from_one_chart irr K M n A c h m gamma t e w (fst i)
-                    (pair (a. (domainOf (c a)) m) a u)
-                    L
+                (both (fst i)
+                  (velocity_from_one_chart h e (fst i)
                     l
-                    (eq_sym (Vec Kn) (w (pair (a. (domainOf (c a)) m) a u)) (L 1) (snd i))))))
-            (tangent_through irr K M n A c m h uc (pair (a. (domainOf (c a)) m) a u) (L 1))))
-        (curve_derivative_exists irr K M Kn A c gamma t s a
-          (domain_moved M (domainOf (c a)) m (gamma t) e u))))
+                    (eq_sym (snd i))))))
+            (tangent_through irr h uc (pair a u) (L 1))))
+        (curve_derivative_exists s a
+          (domain_moved e u))))
     ((fst (snd h)) m)) ;
 
 # The differential of phi sends the velocity of gamma to the velocity of phi o gamma.
@@ -289,9 +235,8 @@ Schema velocity_of_image (N : Large) (F : NormedSpace K) (B : type) (d(b : B) : 
     (s : SmoothAtTime irr K M Kn A c gamma t) (w : TangentFamily K M Kn A c m)
     (i : IsVelocity irr K M Kn A c m gamma t w) (z : TangentFamily K N F B d (phi m))
     (j : IsImage K M Kn A c N F B d phi m w z) : IsVelocity irr K N F B d (phi m) (t. phi (gamma t)) t z :=
-  (both (Id N (phi (gamma t)) (phi m))
-    (HasValues irr K N F B d (phi m) (t. phi (gamma t)) t z)
-    (eq_map M N (x. phi x) (gamma t) m (fst i))
+  (both
+    (eq_map (x. phi x) (fst i))
     (fn (q : ChartAt K N F B d (phi m)) (L'' : Fun K (fieldNormed K) F) (l'' : CurveDerivative irr K N F (d (fst q)) (t. phi (gamma t)) t L'') =>
       (exists_elim
         (a. u. (exists_elim
@@ -301,18 +246,16 @@ Schema velocity_of_image (N : Large) (F : NormedSpace K) (B : type) (d(b : B) : 
                         by (curve_derivative_unique irr K N F (d (fst q)) (t. phi (gamma t)) t L''
                           (mapAfter K (fieldNormed K) Kn F L' L)
                           l''
-                          (curve_derivative_after irr K M n (c a) gamma t m (fst i) u L l N F (d (fst q))
-                            phi
-                            L'
+                          (curve_derivative_after (fst i) l
                             l')
                           1)
-                    =_F L' (w (pair (a. (domainOf (c a)) m) a u))
-                        by (((snd i) (pair (a. (domainOf (c a)) m) a u)) L) l in Vec Kn
+                    =_F L' (w (pair a u))
+                        by (((snd i) (pair a u)) L) l in Vec Kn
                     =_F z q
-                        by (((j (pair (a. (domainOf (c a)) m) a u)) q) L') l'))
-                (reading_exists K M Kn A c N F B d phi m hp (pair (a. (domainOf (c a)) m) a u) q)))
-            (curve_derivative_exists irr K M Kn A c gamma t s a
-              (domain_moved M (domainOf (c a)) m (gamma t) (fst i) u))))
+                        by (((j (pair a u)) q) L') l'))
+                (reading_exists K M Kn A c N F B d phi m hp (pair a u) q)))
+            (curve_derivative_exists s a
+              (domain_moved (fst i) u))))
         ((fst (snd h)) m)))) ;
 
 End ;
@@ -321,13 +264,6 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 # ---- each tangent vector is a velocity ----
-
-Schema line_bounded_linear (E : NormedSpace K) (u : Vec E) : BoundedLinear K (fieldNormed K) E (multiples K E u) :=
-  (both
-    (IsLinear K (fieldNormed K) E (multiples K E u))
-    (Bounded K (fieldNormed K) E (multiples K E u))
-    (multiples_linear K E u)
-    (bounded_on_field K E (multiples K E u) (multiples_linear K E u))) ;
 
 # The map t to b + t u from K to E: the straight line through b with the direction u.
 # Example: E = R^2, b = (1, 0) and u = (0, 1): t to (1, t).
@@ -340,31 +276,27 @@ abbrevTerm straightSlope (E : NormedSpace K) (u : Vec E) : Fun K (fieldNormed K)
   mapSum K (fieldNormed K) E (zeroMap K (fieldNormed K) E) (multiples K E u) ;
 Schema straight_smooth (E : NormedSpace K) (b u : Vec E) (W : Sets Scalar)
     : IsSmooth K (fieldNormed K) E W (straightLine K E b u) :=
-  (smooth_sum K (fieldNormed K) E W (constantMap K (fieldNormed K) E b) (multiples K E u)
-    (smooth_constant K (fieldNormed K) E W b)
-    (smooth_linear K (fieldNormed K) E W (multiples K E u) (line_bounded_linear K E u))) ;
+  (smooth_sum
+    smooth_constant
+    (smooth_linear line_bounded_linear)) ;
 Schema straight_derivative (E : NormedSpace K) (b u : Vec E) (t : Scalar)
     : Both (IsDerivative K (fieldNormed K) E (straightLine K E b u) t (straightSlope K E u)) (Bounded K (fieldNormed K) E (straightSlope K E u)) :=
   (both
-    (IsDerivative K (fieldNormed K) E (straightLine K E b u) t (straightSlope K E u))
-    (Bounded K (fieldNormed K) E (straightSlope K E u))
-    (map_derivative_sum K (fieldNormed K) E (constantMap K (fieldNormed K) E b) (multiples K E u) t
-      (zeroMap K (fieldNormed K) E)
-      (multiples K E u)
-      (map_derivative_constant K (fieldNormed K) E b t)
-      (map_derivative_linear K (fieldNormed K) E (multiples K E u) (multiples_linear K E u) t))
-    (bounded_on_field K E (straightSlope K E u)
-      (sum_linear K (fieldNormed K) E (zeroMap K (fieldNormed K) E) (multiples K E u)
-        (zero_linear K (fieldNormed K) E)
-        (multiples_linear K E u)))) ;
+    (map_derivative_sum
+      map_derivative_constant
+      (map_derivative_linear multiples_linear))
+    (bounded_on_field
+      (sum_linear
+        zero_linear
+        multiples_linear))) ;
 Schema straight_slope_one (E : NormedSpace K) (u : Vec E) : (straightSlope K E u) 1 =_E u :=
   calc 0_E +_E 1 u
-    =_E 1 u  by gzero_left (vecs E) (1 u)
-    =_E u        by one_scaled K E u ;
+    =_E 1 u  by gzero_left
+    =_E u        by one_scaled ;
 Schema straight_at_zero (E : NormedSpace K) (b u : Vec E) : (straightLine K E b u) 0 =_E b :=
   calc b +_E 0 u
-    =_E b +_E 0_E  by zero_scaled K E u
-    =_E b          by group_zero_right (vecs E) b ;
+    =_E b +_E 0_E  by zero_scaled
+    =_E b          by group_zero_right ;
 
 End ;
 
@@ -378,25 +310,24 @@ Schema has_coordinates_once (irr : ProofIrrelevance) (M : (LargeType 0)) (T : To
   (Id M y (fst ((inverseOf c) (point T (codomainOf c) v i)))) :=
   (exists_elim
      (i'. e.
-        (transport ((codomainOf c) v) (r. (Id M y (fst ((inverseOf c) (point T (codomainOf c) v r))))) i' i
+        (transport (r. (Id M y (fst ((inverseOf c) (point T (codomainOf c) v r)))))
            (((irr ((codomainOf c) v)) i') i) e)) h) ;
 Schema coordinates_value (irr : ProofIrrelevance) (M : (LargeType 0)) (T : TopSpace) (c : (Chart M T)) (v : (pt T))
   (y : M) (h : (HasCoordinates M T c v y)) :
   (Exists (k : ((domainOf c) y)) * (Id (pt T) v (fst ((mapOf c) (part M (domainOf c) y k))))) :=
   (exists_elim
      (i. e.
-        (transport M (y. (Exists (k : ((domainOf c) y)) * (Id (pt T) v (fst ((mapOf c) (part M (domainOf c) y k))))))
-           (fst ((inverseOf c) (point T (codomainOf c) v i))) y
-           (eq_sym M y (fst ((inverseOf c) (point T (codomainOf c) v i))) e)
-    (exists_intro (k. (Id (pt T) v (fst ((mapOf c) (part M (domainOf c) (fst ((inverseOf c) (point T (codomainOf c) v i))) k))))) (snd ((inverseOf c) (point T (codomainOf c) v i))) (eq_sym (pt T) (fst ((mapOf c) ((inverseOf c) (point T (codomainOf c) v i)))) v (chart_inverse_value M T c (point T (codomainOf c) v i)))))) h) ;
+        (transport (y. (Exists (k : ((domainOf c) y)) * (Id (pt T) v (fst ((mapOf c) (part M (domainOf c) y k))))))
+           (eq_sym e)
+    (exists_intro (snd ((inverseOf c) (point T (codomainOf c) v i))) (eq_sym (chart_inverse_value (point T (codomainOf c) v i)))))) h) ;
 Schema coordinates_of_point (irr : ProofIrrelevance) (M : (LargeType 0)) (T : TopSpace) (c : (Chart M T))
   (s : (Part M (domainOf c))) (v : (pt T)) (e : (Id (pt T) (fst ((mapOf c) s)) v)) (y : M)
   (h : (HasCoordinates M T c v y)) : (Id M y (fst s)) :=
   (exists_elim
      (i. r.
-        (eq_trans M y (fst ((inverseOf c) (point T (codomainOf c) v i))) (fst s) r
-           (eq_sym M (fst s) (fst ((inverseOf c) (point T (codomainOf c) v i)))
-              (eq_map (Part M (domainOf c)) M (z. (fst z)) s ((inverseOf c) (point T (codomainOf c) v i))
+        (eq_trans r
+           (eq_sym
+              (eq_map (z. (fst z))
                  (chart_back irr M T c s (point T (codomainOf c) v i) e))))) h) ;
 
 Section (K : OrderedField) ;
@@ -418,9 +349,7 @@ open normed_signs K ;
 
 Schema line_curve_exists (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (s : Part M (domainOf c))
     (u : Vec E) (uc : UniqueChoice Scalar M) : (Exists (f : (Pi (t : Scalar) -> M)) * FollowsLine K M E c s u f) :=
-  (choice_on_set em Scalar M uc
-    (t. (codomainOf c) ((straightLine K E (fst ((mapOf c) s)) u) t))
-    (t. y. HasCoordinates M (normSpace K E) c ((straightLine K E (fst ((mapOf c) s)) u) t) y)
+  (choice_on_set em uc
     (fst s)
     (t. i. (one_related Scalar M
         (t. y. HasCoordinates M (normSpace K E) c ((straightLine K E (fst ((mapOf c) s)) u) t) y)
@@ -429,19 +358,9 @@ Schema line_curve_exists (M : Large) (E : NormedSpace K) (c : Chart M (normSpace
           ((inverseOf c)
             (point (normSpace K E) (codomainOf c) ((straightLine K E (fst ((mapOf c) s)) u) t) i)))
         (exists_intro
-          (r. (Id M
-              (fst
-                ((inverseOf c)
-                  (point (normSpace K E) (codomainOf c) ((straightLine K E (fst ((mapOf c) s)) u) t) i)))
-              (fst
-                ((inverseOf c)
-                  (point (normSpace K E) (codomainOf c) ((straightLine K E (fst ((mapOf c) s)) u) t) r)))))
           i
-          (refl
-            (fst
-              ((inverseOf c)
-                (point (normSpace K E) (codomainOf c) ((straightLine K E (fst ((mapOf c) s)) u) t) i)))))
-        (z. k. has_coordinates_once irr M (normSpace K E) c ((straightLine K E (fst ((mapOf c) s)) u) t) i z k)))) ;
+          refl)
+        (z. k. has_coordinates_once irr k)))) ;
 
 End ;
 
@@ -450,12 +369,9 @@ open normed_signs K ;
 
 Schema line_at_zero (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (s : Part M (domainOf c))
     (u : Vec E) : (codomainOf c) ((straightLine K E (fst ((mapOf c) s)) u) 0) :=
-  (transport (Vec E) (v. (codomainOf c) v) (fst ((mapOf c) s))
-    ((straightLine K E (fst ((mapOf c) s)) u) 0)
-    (eq_sym (Vec E)
-      ((straightLine K E (fst ((mapOf c) s)) u) 0)
-      (fst ((mapOf c) s))
-      (straight_at_zero K E (fst ((mapOf c) s)) u))
+  (transport (v. (codomainOf c) v)
+    (eq_sym
+      (straight_at_zero (fst ((mapOf c) s)) u))
     (snd ((mapOf c) s))) ;
 
 End ;
@@ -465,14 +381,10 @@ open normed_signs K ;
 
 Schema line_curve_start (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (s : Part M (domainOf c))
     (u : Vec E) (f : (Pi (t : Scalar) -> M)) (h : FollowsLine K M E c s u f) : Id M (f 0) (fst s) :=
-  (coordinates_of_point irr M (normSpace K E) c s
-    ((straightLine K E (fst ((mapOf c) s)) u) 0)
-    (eq_sym (Vec E)
-      ((straightLine K E (fst ((mapOf c) s)) u) 0)
-      (fst ((mapOf c) s))
-      (straight_at_zero K E (fst ((mapOf c) s)) u))
-    (f 0)
-    ((h 0) (line_at_zero K M E c s u))) ;
+  (coordinates_of_point irr
+    (eq_sym
+      straight_at_zero)
+    ((h 0) line_at_zero)) ;
 
 End ;
 
@@ -490,19 +402,17 @@ Schema form_on_line (D : Sets Scalar) (x : Reading K Scalar (fieldNormed K) D)
     : IsLocalForm K Scalar (fieldNormed K) D x M E (domainOf c) (reading K M E c) (t. f t) (part Scalar D t j) W h :=
   proof show (Both (Both (IsNormOpen K (fieldNormed K) W) (W (x (part Scalar D t j)))) (Both (IsSmooth K (fieldNormed K) E W h)
       (ReadsAs K Scalar (fieldNormed K) D x M E (domainOf c) (reading K M E c) (t. f t) W h)))
- by (both (IsNormOpen K (fieldNormed K) W) (W (x (part Scalar D t j))) o
-      (transport Scalar (v. W v) t (x (part Scalar D t j))
-        (eq_sym Scalar (x (part Scalar D t j)) t (id (part Scalar D t j)))
+ by (both o
+      (transport (v. W v)
+        (eq_sym (id (part Scalar D t j)))
         w))
  and g
  and (fn (r : Part Scalar D) (w : W (x r)) =>
-        (transport Scalar
+        (transport
           (v. (Exists (k : (domainOf c) (f (fst r))) *
               h v =_E fst ((mapOf c) (part M (domainOf c) (f (fst r)) k))))
-          (fst r)
-          (x r)
-          (eq_sym Scalar (x r) (fst r) (id r))
-          ((e (fst r)) (transport Scalar (v. W v) (x r) (fst r) (id r) w)))) qed ;
+          (eq_sym (id r))
+          ((e (fst r)) (transport (v. W v) (id r) w)))) qed ;
 
 End ;
 
@@ -510,7 +420,7 @@ Section (irr : ProofIrrelevance) (K : OrderedField) ;
 open normed_signs K ;
 
 Schema line_reading (r : Part Scalar (domainOf (spaceChart irr K (fieldNormed K))))
-    : (reading K Scalar (fieldNormed K) (spaceChart irr K (fieldNormed K))) r = fst r := refl (fst r) ;
+    : (reading K Scalar (fieldNormed K) (spaceChart irr K (fieldNormed K))) r = fst r := refl ;
 Schema line_curve_form (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E))
     (oV : IsNormOpen K E (codomainOf c)) (s : Part M (domainOf c)) (u : Vec E) (f : (Pi (t : Scalar) -> M))
     (h : FollowsLine K M E c s u f)
@@ -519,59 +429,29 @@ Schema line_curve_form (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K
       (t. f t) (part Scalar (domainOf (spaceChart irr K (fieldNormed K))) 0 (refl 0))
       (partSentInto K (fieldNormed K) E (allPoints K (fieldNormed K)) (straightLine K E (fst ((mapOf c) s)) u)
          (codomainOf c)) (straightLine K E (fst ((mapOf c) s)) u) :=
-  (form_on_line K
-    (domainOf (spaceChart irr K (fieldNormed K)))
-    (reading K Scalar (fieldNormed K) (spaceChart irr K (fieldNormed K)))
-    (fn (r : Part Scalar (domainOf (spaceChart irr K (fieldNormed K)))) => line_reading irr K r)
-    M
-    E
-    c
-    f
-    0
-    (refl 0)
-    (partSentInto K (fieldNormed K) E (allPoints K (fieldNormed K))
-      (straightLine K E (fst ((mapOf c) s)) u)
-      (codomainOf c))
-    (straightLine K E (fst ((mapOf c) s)) u)
-    (part_sent_open K (fieldNormed K) E (allPoints K (fieldNormed K))
-      (open_whole (normSpace K (fieldNormed K)) (allPoints K (fieldNormed K)) (v. refl v))
-      (straightLine K E (fst ((mapOf c) s)) u)
-      (smooth_continuous_on K (fieldNormed K) E (allPoints K (fieldNormed K))
-        (straightLine K E (fst ((mapOf c) s)) u)
-        (straight_smooth K E (fst ((mapOf c) s)) u (allPoints K (fieldNormed K))))
-      (codomainOf c)
+  (form_on_line
+    (fn (r : Part Scalar (domainOf (spaceChart irr K (fieldNormed K)))) => line_reading)
+    (part_sent_open
+      (open_whole (normSpace K (fieldNormed K)) (allPoints K (fieldNormed K)) (v. refl))
+      (smooth_continuous_on
+        straight_smooth)
       oV)
-    (both ((allPoints K (fieldNormed K)) 0)
-      ((codomainOf c) ((straightLine K E (fst ((mapOf c) s)) u) 0))
-      (refl 0)
-      (line_at_zero K M E c s u))
-    (straight_smooth K E (fst ((mapOf c) s)) u
-      (partSentInto K (fieldNormed K) E (allPoints K (fieldNormed K))
-        (straightLine K E (fst ((mapOf c) s)) u)
-        (codomainOf c)))
+    (both
+      refl
+      line_at_zero)
+    straight_smooth
     (fn (t : Scalar)
        (w :
           (partSentInto K (fieldNormed K) E (allPoints K (fieldNormed K)) (straightLine K E (fst ((mapOf c) s)) u)
              (codomainOf c)) t) =>
-      (coordinates_value irr M (normSpace K E) c
-        ((straightLine K E (fst ((mapOf c) s)) u) t)
-        (f t)
+      (coordinates_value irr
         ((h t) (snd w))))) ;
 Schema line_curve_derivative (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E))
     (oV : IsNormOpen K E (codomainOf c)) (s : Part M (domainOf c)) (u : Vec E) (f : (Pi (t : Scalar) -> M))
     (h : FollowsLine K M E c s u f) : CurveDerivative irr K M E c (t. f t) 0 (straightSlope K E u) :=
-  (has_derivative_at K Scalar (fieldNormed K) (spaceChart irr K (fieldNormed K)) M E c (t. f t)
-    (part Scalar (domainOf (spaceChart irr K (fieldNormed K))) 0 (refl 0))
-    (partSentInto K (fieldNormed K) E (allPoints K (fieldNormed K))
-      (straightLine K E (fst ((mapOf c) s)) u)
-      (codomainOf c))
-    (straightLine K E (fst ((mapOf c) s)) u)
-    (straightSlope K E u)
-    (line_curve_form irr K M E c oV s u f h)
-    (straight_derivative K E (fst ((mapOf c) s)) u
-      (fst
-        ((mapOf (spaceChart irr K (fieldNormed K)))
-          (part Scalar (domainOf (spaceChart irr K (fieldNormed K))) 0 (refl 0)))))) ;
+  (has_derivative_at
+    (line_curve_form irr oV h)
+    straight_derivative) ;
 
 End ;
 
@@ -583,23 +463,12 @@ let Kn := (normedPower K n) ;
 Schema line_curve_smooth (m : M) (a : A) (u : (domainOf (c a)) m) (w : Vec Kn) (f : (Pi (t : Scalar) -> M))
     (r : FollowsLine K M Kn (c a) (part M (domainOf (c a)) m u) w f) : SmoothAtTime irr K M Kn A c (t. f t) 0 :=
   (fn (b : A) (k : (domainOf (c b)) (f 0)) =>
-    (curve_form_after irr K (spaceChart irr K (fieldNormed K)) M n (c a) (t. f t) 0 (refl 0)
-      (domain_moved M (domainOf (c a)) m (f 0)
-        (line_curve_start irr K M Kn (c a) (part M (domainOf (c a)) m u) w f r)
-        u)
-      (partSentInto K (fieldNormed K) Kn (allPoints K (fieldNormed K))
-        (straightLine K Kn (fst ((mapOf (c a)) (part M (domainOf (c a)) m u))) w)
-        (codomainOf (c a)))
-      (straightLine K Kn (fst ((mapOf (c a)) (part M (domainOf (c a)) m u))) w)
-      (line_curve_form irr K M Kn (c a) ((fst h) a) (part M (domainOf (c a)) m u) w f r)
-      M
-      Kn
-      (c b)
-      (x. x)
+    (curve_form_after irr
+      (line_curve_form irr ((fst h) a) r)
       ((((snd (snd h)) a) b)
         (part M (domainOf (c a)) (f 0)
-          (domain_moved M (domainOf (c a)) m (f 0)
-            (line_curve_start irr K M Kn (c a) (part M (domainOf (c a)) m u) w f r)
+          (domain_moved
+            (line_curve_start irr r)
             u))
         k))) ;
 
@@ -617,31 +486,18 @@ Schema curve_with_velocity (M : Large) (n : Nat) (A : type) (c(a : A) : Chart M 
   (exists_elim
     (a. u. (exists_elim
         (f. r. (exists_intro
-            (f. (Both
-                (SmoothAtTime irr K M (normedPower K n) A c (t. f t) 0)
-                (IsVelocity irr K M (normedPower K n) A c m (t. f t) 0 v)))
             f
             (both
-              (SmoothAtTime irr K M (normedPower K n) A c (t. f t) 0)
-              (IsVelocity irr K M (normedPower K n) A c m (t. f t) 0 v)
-              (line_curve_smooth irr K M n A c h m a u (v (pair (a. (domainOf (c a)) m) a u)) f r)
-              (velocity_from_one_chart irr K M n A c h m (t. f t) 0
-                (line_curve_start irr K M (normedPower K n) (c a) (part M (domainOf (c a)) m u)
-                  (v (pair (a. (domainOf (c a)) m) a u))
-                  f
+              (line_curve_smooth h a r)
+              (velocity_from_one_chart h
+                (line_curve_start irr
                   r)
-                v
                 hv
-                (pair (a. (domainOf (c a)) m) a u)
-                (straightSlope K (normedPower K n) (v (pair (a. (domainOf (c a)) m) a u)))
-                (line_curve_derivative irr K M (normedPower K n) (c a) ((fst h) a)
-                  (part M (domainOf (c a)) m u)
-                  (v (pair (a. (domainOf (c a)) m) a u))
-                  f
+                (line_curve_derivative ((fst h) a)
                   r)
-                (straight_slope_one K (normedPower K n) (v (pair (a. (domainOf (c a)) m) a u)))))))
-        (line_curve_exists em irr K M (normedPower K n) (c a) (part M (domainOf (c a)) m u)
-          (v (pair (a. (domainOf (c a)) m) a u))
+                (straight_slope_one (v (pair a u)))))))
+        (line_curve_exists em irr (part M (domainOf (c a)) m u)
+          (v (pair a u))
           uc)))
     ((fst (snd h)) m)) ;
 

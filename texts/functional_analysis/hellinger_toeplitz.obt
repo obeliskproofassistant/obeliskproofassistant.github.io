@@ -11,9 +11,11 @@
 # does not depend on y. So one C bounds all S_y (uniform_boundedness.obt). With x = T y: |T y|^2 |u| <= C |T y|, hence |T y| <= C / |u| for |y| <= 1.
 # Compared with the notes: the same theorem with another proof. They use the closed graph theorem, which is not proved here. That T is continuous follows from
 # the bound by bounded_continuous.obt, and "self-adjoint" is the premise <T x, y> = <x, T y> itself.
-# Premises: em (excluded middle), H (E is a Hilbert space, so the real scalars have suprema), and cc (countable choice for pairs of a point y and a vector).
+# Used: excluded middle, H (E is a Hilbert space, so the real scalars have suprema), and countable choice for pairs of a point y and a vector.
 use "uniform_boundedness.obt";
 use "hilbert_is_banach.obt";
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -81,8 +83,6 @@ End ;
 Section (R : CommutativeRing) ;
 open ring_signs R ;
 
-Schema move_last (a b c : F) : a * b * c = a * c * b :=
-  calc a * b * c = a * c * b by algebra ;
 
 End ;
 
@@ -99,7 +99,7 @@ Schema along_bounded (n : Map (vectors E) R) (nq : NormOf E n) (z u : Vec)
         (n z *_Reals n x *_Reals n u)
         (n z *_Reals n u *_Reals norm (normedFrom E n nq) x)
         (refl (norm (normedFrom E n nq) ((alongVector E z u) x)))
-        (move_last (ring Reals) (n z) (n x) (n u))
+        (ring_swap_last Reals (n z) (n x) (n u))
         (along_norm E n nq z x u)))) ;
 # |<z, z> u| = |z|^2 |u|
 Schema along_itself (n : Map (vectors E) R) (nq : NormOf E n) (z u : Vec)
@@ -122,15 +122,10 @@ End ;
 Section (K : OrderedField) ;
 open normed_signs K ;
 
-Schema undo_factor (t : Scalar) (n : t ≠ 0) (a : Scalar) : inv t * (t * a) = a :=
-  calc inv t * (t * a)
-    = inv t * t * a  by sym rmul_assoc Ring (inv t) t a
-    = 1 * a          by eq_map (el Group) (el Group) (z. z * a) (inv t * t) 1 (finv_left K t n) at inv t * t * a
-    = a              by rone_left Ring a ;
 Schema cancel_positive (t : Scalar) (p : 0 < t) (a b : Scalar) (h : t * a <= t * b) : a <= b :=
   (fle_eq K (inv t * (t * a)) a (inv t * (t * b)) b
-    (undo_factor K t (fpos_ne_zero K t p) a)
-    (undo_factor K t (fpos_ne_zero K t p) b)
+    (finv_undo K t (fpos_ne_zero K t p) a)
+    (finv_undo K t (fpos_ne_zero K t p) b)
     (fmul_le K (t * a) (t * b) (inv t) (fst (finv_pos K t p)) h)) ;
 # t^2 w <= C t gives t <= C / w
 Schema square_absorbed (t w : Scalar) (w0 : 0 < w) (C : Scalar) (C0 : 0 <= C) (h : t * t * w <= C * t) (t0 : 0 <= t)
@@ -174,11 +169,11 @@ Schema symmetric_pointwise (n : Map (vectors E) R) (nq : NormOf E n) (T : Operat
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 Schema bounded_from_vector (n : Map (vectors E) R) (nq : NormOf E n) (H : HilbertSpace E)
-    (cc : CountableChoice (IndexedVector Reals (normedFrom E n nq) (UnitBallPoint E n))) (T : Operator E)
+    (T : Operator E)
     (l : IsLinear Reals (normedFrom E n nq) (normedFrom E n nq) T) (s : IsSymmetricOperator E T) (u : Vec)
     (u0 : rzero (ring Reals) <_Reals n u) : Bounded Reals (normedFrom E n nq) (normedFrom E n nq) T :=
   (exists_elim
@@ -199,11 +194,10 @@ Schema bounded_from_vector (n : Map (vectors E) R) (nq : NormOf E n) (H : Hilber
                       (((snd c) (pair (y. n y <=_Reals 1_R) y (fst j))) (T y)))
                     (snd (nq (T y))))))
               i)))))
-    (uniform_boundedness em Reals (fst H) (normedFrom E n nq) (hilbert_is_banach E n nq H)
+    (uniform_boundedness Reals (fst H) (normedFrom E n nq) (hilbert_is_banach E n nq H)
       (normedFrom E n nq)
       (UnitBallPoint E n)
       (y. alongVector E (T (fst y)) u)
-      cc
       (y. along_linear E n nq (T (fst y)) u)
       (y. along_bounded E n nq (T (fst y)) u)
       (fn (x : el (vecs (normedFrom E n nq))) =>
@@ -213,10 +207,10 @@ Schema bounded_from_vector (n : Map (vectors E) R) (nq : NormOf E n) (H : Hilber
           (n (T x) *_Reals n u)
           (fn (y : UnitBallPoint E n) => symmetric_pointwise E n nq T s u x (fst y) (snd y)))))) ;
 Schema hellinger_toeplitz (n : Map (vectors E) R) (nq : NormOf E n) (H : HilbertSpace E)
-    (cc : CountableChoice (IndexedVector Reals (normedFrom E n nq) (UnitBallPoint E n))) (T : Operator E)
+    (T : Operator E)
     (k : IsComplexLinear (field_of E) (normedFrom E n nq) (scale_of E) (normedFrom E n nq) (scale_of E) T)
     (s : IsSymmetricOperator E T) : Bounded Reals (normedFrom E n nq) (normedFrom E n nq) T :=
-  ((fn (l : IsLinear Reals (normedFrom E n nq) (normedFrom E n nq) T) => by_contradiction em (Bounded Reals (normedFrom E n nq) (normedFrom E n nq) T) (no. no (bounded_on_zero Reals (normedFrom E n nq) (normedFrom E n nq) T l (x. by_contradiction em (Id (el (vecs (normedFrom E n nq))) x (gzero (vecs (normedFrom E n nq)))) (d. no (bounded_from_vector em E n nq H cc T l s x (both (rzero (ring Reals) <=_Reals n x) (Not (Id (rel (ring Reals)) (rzero (ring Reals)) (n x))) (norm_nonneg Reals (normedFrom E n nq) x) (fn (e : Id (rel (ring Reals)) (rzero (ring Reals)) (n x)) => d (norm_definite Reals (normedFrom E n nq) x (eq_sym (rel (ring Reals)) (rzero (ring Reals)) (norm (normedFrom E n nq) x) e))))))))))
+  ((fn (l : IsLinear Reals (normedFrom E n nq) (normedFrom E n nq) T) => by_contradiction excluded_middle (Bounded Reals (normedFrom E n nq) (normedFrom E n nq) T) (no. no (bounded_on_zero Reals (normedFrom E n nq) (normedFrom E n nq) T l (x. by_contradiction excluded_middle (Id (el (vecs (normedFrom E n nq))) x (gzero (vecs (normedFrom E n nq)))) (d. no (bounded_from_vector E n nq H T l s x (both (rzero (ring Reals) <=_Reals n x) (Not (Id (rel (ring Reals)) (rzero (ring Reals)) (n x))) (norm_nonneg Reals (normedFrom E n nq) x) (fn (e : Id (rel (ring Reals)) (rzero (ring Reals)) (n x)) => d (norm_definite Reals (normedFrom E n nq) x (eq_sym (rel (ring Reals)) (rzero (ring Reals)) (norm (normedFrom E n nq) x) e))))))))))
     (complex_is_linear (field_of E) (normedFrom E n nq) (scale_of E) (inner_complex_scaling E n nq)
       (normedFrom E n nq)
       (scale_of E)

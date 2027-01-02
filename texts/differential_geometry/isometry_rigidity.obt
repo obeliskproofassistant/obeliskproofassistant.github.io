@@ -20,69 +20,31 @@ use "flat_metric.obt";
 Section (K : OrderedField) ;
 open normed_signs K ;
 
-# phi is a smooth map from W to V with the derivative L and the second derivative LL. Each L(x) reaches all vectors, and g2(phi(x))(L(x) v, L(x) w) =
-# g(x)(v, w).
-# Example: The logarithm, from the numbers above 0 with g(x)(v, w) = v w / x^2 to R with g2(v, w) = v w.
-# Counterexample: x to 2 x on R with g(v, w) = g2(v, w) = v w: it doubles the lengths.
-abbrevFm IsLocalIsometry (E : NormedSpace K) (W V : Sets (Vec E)) (phi : Fun K E E) (L : MapField K E E E)
-    (LL : ConnectionMap K E) (g g2 : (Pi (x v w : Vec E) -> Scalar)) :=
-  Both (IsPatch K E E W V phi L LL) (Both (ReachesAll K E W L) (KeepsMetric K E W phi L g g2)) ;
-
-End ;
-
-Section (em : ExcludedMiddle) (K : OrderedField) ;
-open normed_signs K ;
-
-Schema isometry_law (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E))
-    (phi : Fun K E E) (L : MapField K E E E) (LL : ConnectionMap K E) (g g2 : (Pi (x v w : Vec E) -> Scalar))
-    (r : IsLocalIsometry K E W V phi L LL g g2) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G)
-    (G2 : ConnectionMap K E) (lc2 : LeviCivitaIn K E V g2 G2) : ChristoffelLaw K E W phi L LL G G2 :=
-  (christoffel_law K E hE W V phi L LL g G g2 G2
-    (patch_is_change em K complete E hE W V phi L LL (fst r) (fst (snd r)))
-    lc
-    lc2
-    (snd (snd r))) ;
-
-End ;
-
-Section (B : AbelianGroup) ;
-open group_signs B ;
-
-# ---- geodesics ----
-
-End ;
-
-Section (K : OrderedField) ;
-open normed_signs K ;
-
 Schema isometry_acceleration (E : NormedSpace K) (W V : Sets (Vec E)) (phi : Fun K E E) (L : MapField K E E E)
     (LL : ConnectionMap K E) (q : IsPatch K E E W V phi L LL) (G G2 : ConnectionMap K E)
     (law : ChristoffelLaw K E W phi L LL G G2) (x : Vec E) (i : W x) (v : Vec E)
     : ((LL x) v) v +_E (L x) ((acceleration K E G) (vpair K E E x v)) =_E (acceleration K E G2) (vpair K E E (phi x) ((L x) v)) :=
   calc ((LL x) v) v +_E (L x) ((acceleration K E G) (vpair K E E x v))
-    =_E ((LL x) v) v +_E (L x) (-_E ((G x) v) v)                      by acceleration_value K E G x v
+    =_E ((LL x) v) v +_E (L x) (-_E ((G x) v) v)                      by acceleration_value
     =_E ((LL x) v) v +_E (-_E (((LL x) v) v +_E ((G2 (phi x)) ((L x) v)) ((L x) v)))
         by (calc (L x) (-_E ((G x) v) v)
           =_E -_E (L x) (((G x) v) v)
-              by linear_negative K E E (L x) (patch_linear K E E W V phi L LL q x i) (((G x) v) v)
+              by linear_negative (patch_linear q i)
           =_E -_E (((LL x) v) v +_E ((G2 (phi x)) ((L x) v)) ((L x) v))  by (((law x) i) v) v)
     =_E -_E ((G2 (phi x)) ((L x) v)) ((L x) v)
-        by law_in_group (vecs E) (((LL x) v) v) (((G2 (phi x)) ((L x) v)) ((L x) v))
+        by law_in_group
     =_E (acceleration K E G2) (vpair K E E (phi x) ((L x) v))
-        by sym acceleration_value K E G2 (phi x) ((L x) v) ;
+        by sym acceleration_value ;
 Schema moved_velocity_slope (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E)) (phi : Fun K E E)
     (L : MapField K E E E) (LL : ConnectionMap K E) (q : IsPatch K E E W V phi L LL) (G G2 : ConnectionMap K E)
     (law : ChristoffelLaw K E W phi L LL G G2) (c c' : Path K E) (t : Scalar) (i : W (c t))
     (hc : HasSlopeAt K E c t (c' t)) (hv : HasSlopeAt K E c' t ((acceleration K E G) (vpair K E E (c t) (c' t))))
     : HasSlopeAt K E (movedAlong K E E L c c') t ((acceleration K E G2) (vpair K E E (phi (c t)) ((L (c t)) (c' t)))) :=
-  (slope_value K E (movedAlong K E E L c c') t
-    (((LL (c t)) (c' t)) (c' t) +_E (L (c t)) ((acceleration K E G) (vpair K E E (c t) (c' t))))
-    ((acceleration K E G2) (vpair K E E (phi (c t)) ((L (c t)) (c' t))))
-    (tangent_field_slope K E E hE W V phi L LL q c c' t i (c' t)
-      ((acceleration K E G) (vpair K E E (c t) (c' t)))
+  (slope_value
+    (tangent_field_slope hE q i
       hc
       hv)
-    (isometry_acceleration K E W V phi L LL q G G2 law (c t) i (c' t))) ;
+    (isometry_acceleration q law i)) ;
 Schema geodesic_from_parts (E : NormedSpace K) (V : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
     (X Y : Path K E) (a b : Scalar) (h1 : (Forall (t : Scalar) (l : a < t) (l' : t < b) -> V (X t)))
     (h2 : (Forall (t : Scalar) (l : a < t) (l' : t < b) -> HasSlopeAt K E X t (Y t)))
@@ -101,20 +63,20 @@ Schema geodesic_under_law_at (E : NormedSpace K) (hE : FiniteLike K E) (W V : Se
     (law : ChristoffelLaw K E W phi L LL G G2) (c c' : Path K E) (a b : Scalar)
     (geo : IsGeodesic K E W (acceleration K E G) c c' a b) (t : Scalar) (l : a < t) (l' : t < b)
     : HasSlopeAt K E (movedAlong K E E L c c') t ((acceleration K E G2) (vpair K E E (phi (c t)) ((L (c t)) (c' t)))) :=
-  (moved_velocity_slope K E hE W V phi L LL q G G2 law c c' t (fst (((geo t) l) l'))
+  (moved_velocity_slope hE q law (fst (((geo t) l) l'))
     (fst (snd (((geo t) l) l')))
-    (geodesic_second K E W (acceleration K E G) c c' a b geo t l l')) ;
+    (geodesic_second geo l l')) ;
 Schema geodesic_under_law (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E)) (phi : Fun K E E)
     (L : MapField K E E E) (LL : ConnectionMap K E) (q : IsPatch K E E W V phi L LL) (G G2 : ConnectionMap K E)
     (law : ChristoffelLaw K E W phi L LL G G2) (c c' : Path K E) (a b : Scalar)
     (geo : IsGeodesic K E W (acceleration K E G) c c' a b)
     : IsGeodesic K E V (acceleration K E G2) (pathThrough K E E phi c) (movedAlong K E E L c c') a b :=
-  (geodesic_from_parts K E V (acceleration K E G2) (pathThrough K E E phi c) (movedAlong K E E L c c') a b
+  (geodesic_from_parts
     (fn (t : Scalar) (l : a < t) (l' : t < b) => ((fst (snd q)) (c t)) (fst (((geo t) l) l')))
     (fn (t : Scalar) (l : a < t) (l' : t < b) =>
-      patch_slope K E E W V phi L LL q c t (fst (((geo t) l) l')) (c' t) (fst (snd (((geo t) l) l'))))
+      patch_slope q (fst (((geo t) l) l')) (fst (snd (((geo t) l) l'))))
     (fn (t : Scalar) (l : a < t) (l' : t < b) =>
-      geodesic_under_law_at K E hE W V phi L LL q G G2 law c c' a b geo t l l')) ;
+      geodesic_under_law_at hE q law geo l l')) ;
 
 End ;
 
@@ -127,12 +89,8 @@ Schema isometry_keeps_geodesics (complete : SupremumLaw K) (E : NormedSpace K) (
     (lc : LeviCivitaIn K E W g G) (G2 : ConnectionMap K E) (lc2 : LeviCivitaIn K E V g2 G2) (c c' : Path K E)
     (a b : Scalar) (geo : IsGeodesic K E W (acceleration K E G) c c' a b)
     : IsGeodesic K E V (acceleration K E G2) (pathThrough K E E phi c) (movedAlong K E E L c c') a b :=
-  (geodesic_under_law K E hE W V phi L LL (fst r) G G2
-    (isometry_law em K complete E hE W V phi L LL g g2 r G lc G2 lc2)
-    c
-    c'
-    a
-    b
+  (geodesic_under_law hE (fst r)
+    (isometry_law em complete hE r lc lc2)
     geo) ;
 
 # ---- Proposition 4.4.16 ----
@@ -146,22 +104,14 @@ Schema isometries_agree (complete : SupremumLaw K) (E : NormedSpace K) (hE : Fin
     (e : phi (c s) =_E psi (c s)) (e' : (Forall (v : Vec E) -> (L (c s)) v =_E (M (c s)) v)) (t : Scalar)
     (l : a < t) (l' : t < b) : phi (c t) =_E psi (c t) :=
   (fst
-    (geodesics_agree em K E complete hE V (snd (fst (fst r))) (acceleration K E G2)
-      (acceleration_smooth K E (snd (snd hE)) V (snd (fst (fst r))) G2 hG2)
-      (pathThrough K E E phi c)
-      (movedAlong K E E L c c')
-      (pathThrough K E E psi c)
-      (movedAlong K E E M c c')
-      a
-      b
-      (isometry_keeps_geodesics em K complete E hE W V phi L LL g g2 r G lc G2 lc2 c c' a b geo)
-      (isometry_keeps_geodesics em K complete E hE W V psi M MM g g2 r' G lc G2 lc2 c c' a b geo)
-      s
+    (geodesics_agree em complete hE (snd (fst (fst r)))
+      (acceleration_smooth (snd (snd hE)) (snd (fst (fst r))) hG2)
+      (isometry_keeps_geodesics em complete hE r lc lc2 geo)
+      (isometry_keeps_geodesics em complete hE r' lc lc2 geo)
       j
       j'
       e
       (e' (c' s))
-      t
       l
       l')) ;
 Schema isometry_fixes_geodesic (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E)
@@ -172,22 +122,14 @@ Schema isometry_fixes_geodesic (complete : SupremumLaw K) (E : NormedSpace K) (h
     (e : phi (c s) =_E c s) (e' : (L (c s)) (c' s) =_E c' s) (t : Scalar) (l : a < t) (l' : t < b)
     : phi (c t) =_E c t :=
   (fst
-    (geodesics_agree em K E complete hE W (fst (fst (fst r))) (acceleration K E G)
-      (acceleration_smooth K E (snd (snd hE)) W (fst (fst (fst r))) G hG)
-      (pathThrough K E E phi c)
-      (movedAlong K E E L c c')
-      c
-      c'
-      a
-      b
-      (isometry_keeps_geodesics em K complete E hE W W phi L LL g g r G lc G lc c c' a b geo)
+    (geodesics_agree em complete hE (fst (fst (fst r)))
+      (acceleration_smooth (snd (snd hE)) (fst (fst (fst r))) hG)
+      (isometry_keeps_geodesics em complete hE r lc lc geo)
       geo
-      s
       j
       j'
       e
       e'
-      t
       l
       l')) ;
 
@@ -199,10 +141,10 @@ open normed_signs K ;
 # ---- Example 4.4.18 ----
 
 Schema minus_one_below : -1 < 0 :=
-  transport Scalar (z. -1 < z) (-0) 0 (group_neg_zero Group) (flt_neg K 0 1 (fzero_lt_one K)) ;
-Schema flt_through_zero : -1 < 1 := flt_le_trans K (-1) 0 1 (minus_one_below K) (fst (fzero_lt_one K)) ;
+  transport (z. -1 < z) (group_neg_zero Group) (flt_neg (fzero_lt_one K)) ;
+Schema flt_through_zero : -1 < 1 := flt_le_trans minus_one_below (fst (fzero_lt_one K)) ;
 Schema one_less_than_two : 1 < 1 + 1 :=
-  transport Scalar (z. z < 1 + 1) (0 + 1) 1 (gzero_left Group 1) (flt_add K 0 1 1 (fzero_lt_one K)) ;
+  transport (z. z < 1 + 1) (gzero_left 1) (flt_add 1 (fzero_lt_one K)) ;
 Schema line_no_acceleration (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (all : (Forall (x : Vec E) -> W x)) (g : (Pi (x v w : Vec E) -> Scalar)) (q : IsConstantForm K E W g)
     (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G) (x v : Vec E) (a b : Scalar)
@@ -213,27 +155,22 @@ Schema line_no_acceleration (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOp
         (HasSlopeAt K E (fn (t : Scalar) => v) t
           ((acceleration K E G) (vpair K E E ((lineThrough K E x v) t) ((fn (t : Scalar) => v) t))))))
  by (all ((lineThrough K E x v) t))
- and (line_derivative K E x v t)
- and (slope_value K E (fn (r : Scalar) => v) t 0_E
-          ((acceleration K E G) (vpair K E E ((lineThrough K E x v) t) ((fn (t : Scalar) => v) t)))
-          (constant_slope K E v t)
-          (eq_sym (Vec E)
-            ((acceleration K E G) (vpair K E E ((lineThrough K E x v) t) ((fn (t : Scalar) => v) t)))
-            0_E
+ and line_derivative
+ and (slope_value
+          constant_slope
+          (eq_sym
             (calc (acceleration K E G) (vpair K E E ((lineThrough K E x v) t) ((fn (t : Scalar) => v) t))
-              =_E -_E ((G ((lineThrough K E x v) t)) v) v  by acceleration_value K E G ((lineThrough K E x v) t) v
+              =_E -_E ((G ((lineThrough K E x v) t)) v) v  by acceleration_value
               =_E -_E 0_E
-                  by (constant_symbols K E W o g G lc q ((lineThrough K E x v) t)
-                    (all ((lineThrough K E x v) t))
-                    v
-                    v)
-              =_E 0_E                                      by group_neg_zero (vecs E)))) qed)) ;
+                  by (constant_symbols o lc q
+                    (all ((lineThrough K E x v) t)))
+              =_E 0_E                                      by group_neg_zero))) qed)) ;
 Schema straight_at_one (E : NormedSpace K) (x v : Vec E) : (lineThrough K E x v) 1 =_E x +_E v :=
-  eq_map (Vec E) (Vec E) (z. x +_E z) (1 \Scaling_E v) v (one_scaled K E v) ;
+  eq_map (z. x +_E z) (one_scaled v) ;
 Schema line_from_zero (E : NormedSpace K) (x : Vec E) : (lineThrough K E 0_E x) 1 =_E x :=
   calc (lineThrough K E 0_E x) 1
-    =_E 0_E +_E x  by straight_at_one K E 0_E x
-    =_E x          by gzero_left (vecs E) x ;
+    =_E 0_E +_E x  by straight_at_one
+    =_E x          by gzero_left ;
 
 End ;
 
@@ -247,37 +184,25 @@ Schema flat_isometry_is_affine (complete : SupremumLaw K) (E : NormedSpace K) (h
     (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G) (G2 : ConnectionMap K E) (lc2 : LeviCivitaIn K E V g2 G2)
     (hG2 : IsConnectionMap K E V G2) (x : Vec E) : phi x =_E phi 0_E +_E (L 0_E) x :=
   calc phi x
-    =_E phi ((lineThrough K E 0_E x) 1)            by sym line_from_zero K E x
+    =_E phi ((lineThrough K E 0_E x) 1)            by sym line_from_zero
     =_E (lineThrough K E (phi 0_E) ((L 0_E) x)) 1
         by (fst
-          (geodesics_agree em K E complete hE V (snd (fst (fst r))) (acceleration K E G2)
-            (acceleration_smooth K E (snd (snd hE)) V (snd (fst (fst r))) G2 hG2)
-            (pathThrough K E E phi (lineThrough K E 0_E x))
-            (movedAlong K E E L (lineThrough K E 0_E x) (fn (t : Scalar) => x))
-            (lineThrough K E (phi 0_E) ((L 0_E) x))
-            (fn (t : Scalar) => (L 0_E) x)
-            (-1)
-            (1 + 1)
-            (isometry_keeps_geodesics em K complete E hE W V phi L LL g g2 r G lc G2 lc2
-              (lineThrough K E 0_E x)
-              (fn (t : Scalar) => x)
-              (-1)
-              (1 + 1)
-              (line_no_acceleration K E W (fst (fst (fst r))) all g q G lc 0_E x (-1) (1 + 1)))
-            (line_no_acceleration K E V (snd (fst (fst r))) all2 g2 q2 G2 lc2 (phi 0_E) ((L 0_E) x) (-1)
+          (geodesics_agree em complete hE (snd (fst (fst r)))
+            (acceleration_smooth (snd (snd hE)) (snd (fst (fst r))) hG2)
+            (isometry_keeps_geodesics em complete hE r lc lc2
+              (line_no_acceleration (fst (fst (fst r))) all q lc 0_E x (-1) (1 + 1)))
+            (line_no_acceleration (snd (fst (fst r))) all2 q2 lc2 (phi 0_E) ((L 0_E) x) (-1)
               (1 + 1))
-            0
-            (minus_one_below K)
-            (ftwo_pos K)
+            minus_one_below
+            ftwo_pos
             (calc (pathThrough K E E phi (lineThrough K E 0_E x)) 0
               =_E phi 0_E
-                  by eq_map (Vec E) (Vec E) (z. phi z) ((lineThrough K E 0_E x) 0) 0_E (line_start K E 0_E x)
-              =_E (lineThrough K E (phi 0_E) ((L 0_E) x)) 0  by sym line_start K E (phi 0_E) ((L 0_E) x))
-            (eq_map (Vec E) (Vec E) (z. (L z) x) ((lineThrough K E 0_E x) 0) 0_E (line_start K E 0_E x))
-            1
-            (flt_through_zero K)
+                  by eq_map (z. phi z) (line_start 0_E x)
+              =_E (lineThrough K E (phi 0_E) ((L 0_E) x)) 0  by sym line_start)
+            (eq_map (z. (L z) x) (line_start 0_E x))
+            flt_through_zero
             (one_less_than_two K)))
-    =_E phi 0_E +_E (L 0_E) x                      by straight_at_one K E (phi 0_E) ((L 0_E) x) ;
+    =_E phi 0_E +_E (L 0_E) x                      by straight_at_one ;
 
 End ;
 
@@ -312,28 +237,25 @@ Schema tangent_normal_zero (complete : SupremumLaw K) (H E : NormedSpace K) (hH 
     (e : secondForm K H E G f D DD S x u v =_E (D x) y) : secondForm K H E G f D DD S x u v =_E 0_E :=
   ((fn (y0 : -_H y =_H 0_H) =>
       (calc secondForm K H E G f D DD S x u v
-         =_E 0_E +_E secondForm K H E G f D DD S x u v by sym gzero_left (vecs E) (secondForm K H E G f D DD S x u v)
-         =_E (D x) (-_H y) +_E secondForm K H E G f D DD S x u v by eq_map (Vec E) (Vec E)
-           (z. z +_E secondForm K H E G f D DD S x u v) 0_E ((D x) (-_H y))
-           (eq_sym (Vec E) ((D x) (-_H y)) 0_E
+         =_E 0_E +_E secondForm K H E G f D DD S x u v by sym gzero_left
+         =_E (D x) (-_H y) +_E secondForm K H E G f D DD S x u v by eq_map
+           (z. z +_E secondForm K H E G f D DD S x u v)
+           (eq_sym
               (calc (D x) (-_H y)
                  =_E (D x) 0_H by y0 in Vec H
-                 =_E 0_E by linear_zero K H E (D x) (patch_linear K H E Q W f D DD p x i))) at 0_E +_E secondForm K H
+                 =_E 0_E by linear_zero (patch_linear p i))) at 0_E +_E secondForm K H
            E G f D DD S x u v
-         =_E -_E (D x) y +_E (D x) y by eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) ((D x) (-_H y)) (-_E (D x) y)
-           (secondForm K H E G f D DD S x u v) ((D x) y)
-           (linear_negative K H E (D x) (patch_linear K H E Q W f D DD p x i) y) e
-         =_E 0_E by gneg_left (vecs E) ((D x) y)))
+         =_E -_E (D x) y +_E (D x) y by eq_map2 (a. b. a +_E b)
+           (linear_negative (patch_linear p i) y) e
+         =_E 0_E by gneg_left))
     (fst
-      (tangent_plus_zero em K complete H E hH hE Q W f D DD p g G lc S ls x i (-_H y) u v
+      (tangent_plus_zero em complete hH hE p lc ls i
         (calc (D x) (-_H y) +_E secondForm K H E G f D DD S x u v
           =_E -_E (D x) y +_E (D x) y
-              by (eq_map2 (Vec E) (Vec E) (Vec E) (a. b. a +_E b) ((D x) (-_H y)) (-_E (D x) y)
-                (secondForm K H E G f D DD S x u v)
-                ((D x) y)
-                (linear_negative K H E (D x) (patch_linear K H E Q W f D DD p x i) y)
+              by (eq_map2 (a. b. a +_E b)
+                (linear_negative (patch_linear p i) y)
                 e)
-          =_E 0_E                      by gneg_left (vecs E) ((D x) y))))) ;
+          =_E 0_E                      by gneg_left)))) ;
 Schema fixed_set_totally_geodesic (complete : SupremumLaw K) (H E : NormedSpace K) (hH : FiniteLike K H)
     (hE : FiniteLike K E) (Q : Sets (Vec H)) (W : Sets (Vec E)) (f : Fun K H E) (D : MapField K H H E)
     (DD : (Pi (x u : Vec H) -> Fun K H E)) (p : IsPatch K H E Q W f D DD) (g : (Pi (x v w : Vec E) -> Scalar))
@@ -344,27 +266,17 @@ Schema fixed_set_totally_geodesic (complete : SupremumLaw K) (H E : NormedSpace 
     : TotallyGeodesic K H E Q G f D DD S :=
   (fn (x : Vec H) (i : Q x) (u v : Vec H) =>
     (exists_elim
-      (y. e. tangent_normal_zero em K complete H E hH hE Q W f D DD p g G lc S ls x i u v y e)
+      (y. e. tangent_normal_zero em complete hH hE p lc ls i e)
       ((((t x) i) (secondForm K H E G f D DD S x u v))
-        (eq_sym (Vec E) (secondForm K H E G f D DD S x u v)
-          ((L (f x)) (secondForm K H E G f D DD S x u v))
-          (isometry_second_form em K complete H E hH hE Q W f D DD p W phi L LL (fst r) (fst (snd r)) f D DD
+        (eq_sym
+          (isometry_second_form em complete hH hE p (fst r) (fst (snd r))
             p
             fix
-            g
-            g
             (snd (snd r))
-            G
-            G
             lc
             lc
-            S
             ls
-            S
             ls
-            x
-            i
-            u
-            v))))) ;
+            i))))) ;
 
 End ;

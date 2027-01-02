@@ -13,9 +13,8 @@
 # [WHY] No theory of dimension is needed: FormReaches is proved by induction on n, for functionals on a subspace, and n -> n + 1 is the case of one functional.
 # Then A(x) = D(g x v) is a smooth family of linear bijections, and its inverses are smooth by smooth_inverse_family.obt.
 # Premises: em (excluded middle) and unique choice, to collect the inverses in one map.
-use "christoffel_law.obt";
 use "../analysis/smooth_inverse_family.obt";
-use "../common/choice_on_set.obt";
+use "christoffel_law.obt";
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -68,34 +67,23 @@ Schema multiplier_scale (a c t : Scalar) : c * t * a = c * (t * a) :=
   calc c * t * a = c * (t * a) by algebra ;
 Schema multiplier_linear (a : Scalar) : IsLinear K (fieldNormed K) (fieldNormed K) (fn (t : Scalar) => t * a) :=
   (both
-    (Forall (x y : Vec (fieldNormed K)) ->
-      (Id (Vec (fieldNormed K))
-        ((fn (t : Scalar) => t * a) (gadd (vecs (fieldNormed K)) x y))
-        (gadd (vecs (fieldNormed K)) ((fn (t : Scalar) => t * a) x) ((fn (t : Scalar) => t * a) y))))
-    (Forall (c : Scalar) (x : Vec (fieldNormed K)) ->
-      (Id (Vec (fieldNormed K))
-        ((fn (t : Scalar) => t * a) (scaled (fieldNormed K) c x))
-        (scaled (fieldNormed K) c ((fn (t : Scalar) => t * a) x))))
-    (fn (s t : Vec (fieldNormed K)) => multiplier_add K a s t)
-    (fn (c : Scalar) (t : Vec (fieldNormed K)) => multiplier_scale K a c t)) ;
+    (fn (s t : Vec (fieldNormed K)) => multiplier_add a s t)
+    (fn (c : Scalar) (t : Vec (fieldNormed K)) => multiplier_scale a c t)) ;
 Schema functional_parts (E : NormedSpace K) (f : Fun K (normedProduct K E (fieldNormed K)) (fieldNormed K))
     (l : IsLinear K (normedProduct K E (fieldNormed K)) (fieldNormed K) f) (u : Vec E) (t : Scalar)
     : f (vpair K E (fieldNormed K) u t) = f (vpair K E (fieldNormed K) u 0) + f (vpair K E (fieldNormed K) 0_E t) :=
-  (eq_sym Scalar
-    (f (vpair K E (fieldNormed K) u 0) + f (vpair K E (fieldNormed K) 0_E t))
-    (f (vpair K E (fieldNormed K) u t))
-    (linear_parts K E (fieldNormed K) (fieldNormed K) f l (vpair K E (fieldNormed K) u t))) ;
+  (eq_sym
+    (linear_parts l (vpair K E (fieldNormed K) u t))) ;
 Schema functional_second (E : NormedSpace K) (f : Fun K (normedProduct K E (fieldNormed K)) (fieldNormed K))
     (l : IsLinear K (normedProduct K E (fieldNormed K)) (fieldNormed K) f)
     : IsLinear K (fieldNormed K) (fieldNormed K) (fn (s : Scalar) => f (vpair K E (fieldNormed K) 0_E s)) :=
-  (linear_on_second K E (fieldNormed K) (fieldNormed K) f
-    (linear_on_pairs K E (fieldNormed K) (fieldNormed K) f l)) ;
+  (linear_on_second
+    (linear_on_pairs l)) ;
 Schema functional_last (E : NormedSpace K) (f : Fun K (normedProduct K E (fieldNormed K)) (fieldNormed K))
     (l : IsLinear K (normedProduct K E (fieldNormed K)) (fieldNormed K) f) (t : Scalar)
     : f (vpair K E (fieldNormed K) 0_E t) = t * f (vpair K E (fieldNormed K) 0_E 1) :=
-  (linear_at_one K (fieldNormed K)
-    (fn (s : Scalar) => f (vpair K E (fieldNormed K) 0_E s))
-    (functional_second K E f l)
+  (linear_at_one
+    (functional_second l)
     t) ;
 Schema add_same (a b c d : Scalar) (e : a = b + c) (h : c = d) : a = b + d :=
   calc a
@@ -104,16 +92,14 @@ Schema add_same (a b c d : Scalar) (e : a = b + c) (h : c = d) : a = b + d :=
 Schema functional_on_pair (E : NormedSpace K) (f : Fun K (normedProduct K E (fieldNormed K)) (fieldNormed K))
     (l : IsLinear K (normedProduct K E (fieldNormed K)) (fieldNormed K) f) (u : Vec E) (t : Scalar)
     : f (vpair K E (fieldNormed K) u t) = f (vpair K E (fieldNormed K) u 0) + t * f (vpair K E (fieldNormed K) 0_E 1) :=
-  (add_same K (f (vpair K E (fieldNormed K) u t)) (f (vpair K E (fieldNormed K) u 0))
-    (f (vpair K E (fieldNormed K) 0_E t))
-    (t * f (vpair K E (fieldNormed K) 0_E 1))
-    (functional_parts K E f l u t)
-    (functional_last K E f l t)) ;
+  (add_same
+    (functional_parts l)
+    (functional_last l t)) ;
 Schema functional_first (E : NormedSpace K) (f : Fun K (normedProduct K E (fieldNormed K)) (fieldNormed K))
     (l : IsLinear K (normedProduct K E (fieldNormed K)) (fieldNormed K) f)
     : IsLinear K E (fieldNormed K) (fn (u : Vec E) => f (vpair K E (fieldNormed K) u 0)) :=
-  (linear_on_first K E (fieldNormed K) (fieldNormed K) f
-    (linear_on_pairs K E (fieldNormed K) (fieldNormed K) f l)) ;
+  (linear_on_first
+    (linear_on_pairs l)) ;
 
 # ---- the reference form ----
 
@@ -161,85 +147,67 @@ abbrevFm HasDual (H E : NormedSpace K) (W : Sets (Vec H)) :=
 abbrevTerm nextForm (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K)))
     : (Pi (p : PairOf K E (fieldNormed K)) -> Fun K (normedProduct K E (fieldNormed K)) (fieldNormed K)) :=
   (fn (p q : PairOf K E (fieldNormed K)) => (d (fst p)) (fst q) + snd p * snd q) ;
-Schema multiple_add (a s t : Scalar) : a * (s + t) = a * s + a * t := rdistrib Ring a s t ;
+Schema multiple_add (a s t : Scalar) : a * (s + t) = a * s + a * t := rdistrib ;
 Schema multiple_scale (a c t : Scalar) : a * (c * t) = c * (a * t) :=
-  eq_sym Scalar (c * (a * t)) (a * (c * t)) (ring_mul_left_comm Ring c a t) ;
+  eq_sym ring_mul_left_comm ;
 Schema multiple_linear_at (a : Scalar) : IsLinear K (fieldNormed K) (fieldNormed K) (fn (t : Scalar) => a * t) :=
   (both
-    (Forall (x y : Vec (fieldNormed K)) ->
-      (Id (Vec (fieldNormed K))
-        ((fn (t : Scalar) => a * t) (gadd (vecs (fieldNormed K)) x y))
-        (gadd (vecs (fieldNormed K)) ((fn (t : Scalar) => a * t) x) ((fn (t : Scalar) => a * t) y))))
-    (Forall (c : Scalar) (x : Vec (fieldNormed K)) ->
-      (Id (Vec (fieldNormed K))
-        ((fn (t : Scalar) => a * t) (scaled (fieldNormed K) c x))
-        (scaled (fieldNormed K) c ((fn (t : Scalar) => a * t) x))))
-    (fn (s t : Vec (fieldNormed K)) => multiple_add K a s t)
-    (fn (c : Scalar) (t : Vec (fieldNormed K)) => multiple_scale K a c t)) ;
+    (fn (s t : Vec (fieldNormed K)) => multiple_add a s t)
+    (fn (c : Scalar) (t : Vec (fieldNormed K)) => multiple_scale a c t)) ;
 Schema pair_functional (E : NormedSpace K) (S : Fun K E (fieldNormed K)) (s : IsLinear K E (fieldNormed K) S)
     (T : Fun K (fieldNormed K) (fieldNormed K)) (t : IsLinear K (fieldNormed K) (fieldNormed K) T)
     : IsLinear K (normedProduct K E (fieldNormed K)) (fieldNormed K) (fn (p : PairOf K E (fieldNormed K)) => S (fst p) + T (snd p)) :=
-  (linear_sum K (normedProduct K E (fieldNormed K))
-    (fn (p : PairOf K E (fieldNormed K)) => S (fst p))
-    (linear_of_first K E S s)
-    (fn (p : PairOf K E (fieldNormed K)) => T (snd p))
-    (linear_compose K (normedProduct K E (fieldNormed K)) (fieldNormed K) (fieldNormed K) T
-      (fn (p : PairOf K E (fieldNormed K)) => snd p)
+  (linear_sum
+    (linear_of_first s)
+    (linear_compose
       t
-      (linear_second K E))) ;
+      (linear_second E))) ;
 Schema next_linear_first (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K)))
     (l : TwoLinear K E E d) (q : PairOf K E (fieldNormed K))
     : IsLinear K (normedProduct K E (fieldNormed K)) (fieldNormed K) (fn (p : PairOf K E (fieldNormed K)) => (d (fst p)) (fst q) + snd p * snd q) :=
-  (pair_functional K E (fn (u : Vec E) => (d u) (fst q)) ((fst l) (fst q)) (fn (t : Scalar) => t * snd q)
+  (pair_functional ((fst l) (fst q))
     (multiplier_linear K (snd q))) ;
 Schema next_linear_second (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K)))
     (l : TwoLinear K E E d) (p : PairOf K E (fieldNormed K))
     : IsLinear K (normedProduct K E (fieldNormed K)) (fieldNormed K) (fn (q : PairOf K E (fieldNormed K)) => (d (fst p)) (fst q) + snd p * snd q) :=
-  (pair_functional K E (d (fst p)) ((snd l) (fst p)) (fn (t : Scalar) => snd p * t)
+  (pair_functional ((snd l) (fst p))
     (multiple_linear_at K (snd p))) ;
 Schema two_linear (E F : NormedSpace K) (b : (Pi (u : Vec E) -> Fun K F (fieldNormed K)))
     (h : (Forall (w : Vec F) -> IsLinear K E (fieldNormed K) (fn (u : Vec E) => (b u) w)))
     (h' : (Forall (u : Vec E) -> IsLinear K F (fieldNormed K) (b u))) : TwoLinear K E F b :=
   (both
-    (Forall (w : Vec F) -> IsLinear K E (fieldNormed K) (fn (u : Vec E) => (b u) w))
-    (Forall (u : Vec E) -> IsLinear K F (fieldNormed K) (b u))
     h
     h') ;
 Schema next_form_first (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K))) (l : TwoLinear K E E d)
     (q : PairOf K E (fieldNormed K))
     : IsLinear K (normedProduct K E (fieldNormed K)) (fieldNormed K) (fn (p : PairOf K E (fieldNormed K)) => ((nextForm K E d) p) q) :=
-  next_linear_first K E d l q ;
+  next_linear_first l ;
 Schema next_form_second (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K)))
     (l : TwoLinear K E E d) (p : PairOf K E (fieldNormed K))
     : IsLinear K (normedProduct K E (fieldNormed K)) (fieldNormed K) ((nextForm K E d) p) :=
-  next_linear_second K E d l p ;
+  next_linear_second l ;
 Schema next_two_linear (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K))) (l : TwoLinear K E E d)
     : TwoLinear K (normedProduct K E (fieldNormed K)) (normedProduct K E (fieldNormed K)) (nextForm K E d) :=
-  (two_linear K (normedProduct K E (fieldNormed K)) (normedProduct K E (fieldNormed K)) (nextForm K E d)
-    (fn (q : Vec (normedProduct K E (fieldNormed K))) => next_form_first K E d l q)
-    (fn (p : Vec (normedProduct K E (fieldNormed K))) => next_form_second K E d l p)) ;
+  (two_linear
+    (fn (q : Vec (normedProduct K E (fieldNormed K))) => next_form_first l q)
+    (fn (p : Vec (normedProduct K E (fieldNormed K))) => next_form_second l)) ;
 Schema collect_two (a b c t y : Scalar) (e : a = b) (h : y = b + t * c) : a + c * t = y :=
   calc a + c * t
     = b + c * t  by e
-    = b + t * c  by sym eq_map Scalar Scalar (z. b + z) (t * c) (c * t) (rmul_comm Ring t c) at b + c * t
+    = b + t * c  by sym eq_map (z. b + z) (rmul_comm t c) at b + c * t
     = y          by sym h ;
 Schema next_represents_at (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K)))
     (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E)) (r : Represents K E d D)
     (f : Fun K (normedProduct K E (fieldNormed K)) (fieldNormed K))
     (l : IsLinear K (normedProduct K E (fieldNormed K)) (fieldNormed K) f) (u : Vec E) (t : Scalar)
     : (d (D (fn (u : Vec E) => f (vpair K E (fieldNormed K) u 0)))) u + f (vpair K E (fieldNormed K) 0_E 1) * t = f (vpair K E (fieldNormed K) u t) :=
-  (collect_two K
-    ((d (D (fn (u : Vec E) => f (vpair K E (fieldNormed K) u 0)))) u)
-    (f (vpair K E (fieldNormed K) u 0))
-    (f (vpair K E (fieldNormed K) 0_E 1))
-    t
-    (f (vpair K E (fieldNormed K) u t))
-    (((r (fn (u : Vec E) => f (vpair K E (fieldNormed K) u 0))) (functional_first K E f l)) u)
-    (functional_on_pair K E f l u t)) ;
+  (collect_two
+    (((r (fn (u : Vec E) => f (vpair K E (fieldNormed K) u 0))) (functional_first l)) u)
+    (functional_on_pair l)) ;
 Schema next_form_value (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K))) (a : Vec E)
     (c : Scalar) (u : Vec E) (t : Scalar)
     : ((nextForm K E d) (vpair K E (fieldNormed K) a c)) (vpair K E (fieldNormed K) u t) = (d a) u + c * t :=
-  refl ((d a) u + c * t) ;
+  refl ;
 Schema next_represents_pair (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K)))
     (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E)) (r : Represents K E d D)
     (f : Fun K (normedProduct K E (fieldNormed K)) (fieldNormed K))
@@ -247,12 +215,8 @@ Schema next_represents_pair (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E 
     : ((nextForm K E d) ((nextVector K E D) f)) (vpair K E (fieldNormed K) u t) = f (vpair K E (fieldNormed K) u t) :=
   calc ((nextForm K E d) ((nextVector K E D) f)) (vpair K E (fieldNormed K) u t)
     = (d (D (fn (u : Vec E) => f (vpair K E (fieldNormed K) u 0)))) u + f (vpair K E (fieldNormed K) 0_E 1) * t
-        by (next_form_value K E d
-          (D (fn (u : Vec E) => f (vpair K E (fieldNormed K) u 0)))
-          (f (vpair K E (fieldNormed K) 0_E 1))
-          u
-          t)
-    = f (vpair K E (fieldNormed K) u t)                               by next_represents_at K E d D r f l u t ;
+        by next_form_value
+    = f (vpair K E (fieldNormed K) u t)                               by next_represents_at r l ;
 Schema on_all_pairs (E : NormedSpace K) (P : (Pi (q : PairOf K E (fieldNormed K)) -> prop))
     (h : (Forall (u : Vec E) (t : Scalar) -> P (vpair K E (fieldNormed K) u t))) (q : PairOf K E (fieldNormed K))
     : P q := (h (fst q)) (snd q) ;
@@ -264,7 +228,7 @@ Schema next_represents (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E (fiel
      (q : Vec (normedProduct K E (fieldNormed K))) =>
     (on_all_pairs K E
       (fn (q : PairOf K E (fieldNormed K)) => ((nextForm K E d) ((nextVector K E D) f)) q = f q)
-      (fn (u : Vec E) (t : Scalar) => next_represents_pair K E d D r f l u t)
+      (fn (u : Vec E) (t : Scalar) => next_represents_pair r l)
       q)) ;
 Schema first_equal (a b s t : Scalar) (e : a + s * 0 = b + t * 0) : a = b :=
   calc a
@@ -280,37 +244,35 @@ Schema second_equal (a b s t : Scalar) (x : a = 0) (y : b = 0) (e : a + s * 1 = 
     = t  by algebra ;
 Schema same_pairs (E : NormedSpace K) (p q : PairOf K E (fieldNormed K)) (a : fst p =_E fst q) (b : snd p = snd q)
     : Id (PairOf K E (fieldNormed K)) p q :=
-  (eq_map2 (Vec E) Scalar (PairOf K E (fieldNormed K)) (a. b. vpair K E (fieldNormed K) a b) (fst p) (fst q)
-    (snd p)
-    (snd q)
+  (eq_map2 (a. b. vpair K E (fieldNormed K) a b)
     a
     b) ;
 Schema next_first (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K)))
     (p q : PairOf K E (fieldNormed K))
     (h : (Forall (w : PairOf K E (fieldNormed K)) -> ((nextForm K E d) p) w = ((nextForm K E d) q) w)) (w : Vec E)
     : (d (fst p)) w = (d (fst q)) w :=
-  first_equal K ((d (fst p)) w) ((d (fst q)) w) (snd p) (snd q) (h (vpair K E (fieldNormed K) w 0)) ;
+  first_equal (h (vpair K E (fieldNormed K) w 0)) ;
 Schema next_second (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K))) (l : TwoLinear K E E d)
     (p q : PairOf K E (fieldNormed K))
     (h : (Forall (w : PairOf K E (fieldNormed K)) -> ((nextForm K E d) p) w = ((nextForm K E d) q) w))
     : snd p = snd q :=
-  (second_equal K ((d (fst p)) 0_E) ((d (fst q)) 0_E) (snd p) (snd q)
-    (linear_zero K E (fieldNormed K) (d (fst p)) ((snd l) (fst p)))
-    (linear_zero K E (fieldNormed K) (d (fst q)) ((snd l) (fst q)))
+  (second_equal
+    (linear_zero ((snd l) (fst p)))
+    (linear_zero ((snd l) (fst q)))
     (h (vpair K E (fieldNormed K) 0_E 1))) ;
 Schema next_separates (E : NormedSpace K) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K))) (l : TwoLinear K E E d)
     (s : FormSeparatesPoints K E d) : FormSeparatesPoints K (normedProduct K E (fieldNormed K)) (nextForm K E d) :=
   (fn (p q : Vec (normedProduct K E (fieldNormed K)))
      (h : (Forall (w : Vec (normedProduct K E (fieldNormed K))) -> ((nextForm K E d) p) w = ((nextForm K E d) q) w))
      =>
-    (same_pairs K E p q
-      (((s (fst p)) (fst q)) (fn (w : Vec E) => next_first K E d p q h w))
-      (next_second K E d l p q h))) ;
+    (same_pairs
+      (((s (fst p)) (fst q)) (fn (w : Vec E) => next_first h))
+      (next_second l h))) ;
 Schema two_parts_class (H E F : NormedSpace K) (W : Sets (Vec H)) (k : Nat) (Q : type) (a : (Pi (q : Q) -> Vec E))
     (c : (Pi (q : Q) -> Vec F)) (f : (Pi (x : Vec H) -> Q)) (h : IsC K H E W k (fn (x : Vec H) => a (f x)))
     (h' : IsC K H F W k (fn (x : Vec H) => c (f x)))
     : IsC K H (normedProduct K E F) W k (fn (x : Vec H) => twoParts K E F Q a c (f x)) :=
-  class_pair K H E F W k (fn (x : Vec H) => a (f x)) (fn (x : Vec H) => c (f x)) h h' ;
+  class_pair h h' ;
 Schema first_vector_class (H E : NormedSpace K) (W : Sets (Vec H)) (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E))
     (c : KeepsClass K H E W D) (k : Nat)
     (f : (Pi (x : Vec H) -> Fun K (normedProduct K E (fieldNormed K)) (fieldNormed K)))
@@ -330,60 +292,49 @@ Schema next_vector_class (H E : NormedSpace K) (W : Sets (Vec H)) (D : (Pi (f : 
       (fn (x : Vec H) =>
          twoParts K E (fieldNormed K) (Fun K (normedProduct K E (fieldNormed K)) (fieldNormed K)) (firstVector K E D)
            (lastValue K E) (f x)) :=
-  (two_parts_class K H E (fieldNormed K) W k
-    (Fun K (normedProduct K E (fieldNormed K)) (fieldNormed K))
-    (firstVector K E D)
-    (lastValue K E)
-    f
-    (first_vector_class K H E W D c k f h)
-    (last_value_class K H E W k f h)) ;
+  (two_parts_class
+    (first_vector_class c h)
+    (last_value_class h)) ;
 Schema next_keeps_class (H E : NormedSpace K) (W : Sets (Vec H)) (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E))
     (c : KeepsClass K H E W D) : KeepsClass K H (normedProduct K E (fieldNormed K)) W (nextVector K E D) :=
   (fn (k : Nat) (f : (Pi (x : Vec H) -> Fun K (normedProduct K E (fieldNormed K)) (fieldNormed K)))
      (h :
         (Forall (w : Vec (normedProduct K E (fieldNormed K))) -> IsC K H (fieldNormed K) W k
            (fn (x : Vec H) => (f x) w))) =>
-    next_vector_class K H E W D c k f h) ;
+    next_vector_class c h) ;
 Schema has_dual (H E : NormedSpace K) (W : Sets (Vec H)) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K)))
     (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E)) (a : TwoLinear K E E d) (b : Represents K E d D)
     (c : FormSeparatesPoints K E d) (e : KeepsClass K H E W D) : HasDual K H E W :=
   (exists_intro
-    (d. (Exists (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E)) * IsDual K H E W d D))
     d
-    (exists_intro (D. IsDual K H E W d D) D
+    (exists_intro D
       (proof show (Both (Both (TwoLinear K E E d) (Represents K E d D)) (Both (FormSeparatesPoints K E d) (KeepsClass K H E W D)))
- by (both (TwoLinear K E E d) (Represents K E d D) a b)
+ by (both a b)
  and c
  and e qed))) ;
 Schema dual_next (H E : NormedSpace K) (W : Sets (Vec H)) (h : HasDual K H E W)
     : HasDual K H (normedProduct K E (fieldNormed K)) W :=
   (exists_elim
     (d. h1. (exists_elim
-        (D. i. (has_dual K H (normedProduct K E (fieldNormed K)) W (nextForm K E d) (nextVector K E D)
-            (next_two_linear K E d (fst (fst i)))
-            (next_represents K E d D (snd (fst i)))
-            (next_separates K E d (fst (fst i)) (fst (snd i)))
-            (next_keeps_class K H E W D (snd (snd i)))))
+        (D. i. (has_dual
+            (next_two_linear (fst (fst i)))
+            (next_represents (snd (fst i)))
+            (next_separates (fst (fst i)) (fst (snd i)))
+            (next_keeps_class (snd (snd i)))))
         h1))
     h) ;
 Schema value_at_point (f : Fun K (zeroNormed K) (fieldNormed K)) (l : IsLinear K (zeroNormed K) (fieldNormed K) f)
     (w : OnePoint) : 0 = f w :=
-  (eq_sym Scalar (f w) 0
+  (eq_sym
     (calc f w
       = f (nil False)
-          by (eq_map (Vec (zeroNormed K)) (Vec (fieldNormed K)) (z. f z) w (nil False)
+          by (eq_map (z. f z)
             (one_point_eq w (nil False))) at f w
-      = 0              by linear_zero K (zeroNormed K) (fieldNormed K) f l)) ;
+      = 0              by linear_zero l)) ;
 Schema zero_functional_linear (E : NormedSpace K) : IsLinear K E (fieldNormed K) (fn (u : Vec E) => 0) :=
   (both
-    (Forall (x y : Vec E) ->
-      (Id (Vec (fieldNormed K)) ((fn (u : Vec E) => 0) (x +_E y))
-        (gadd (vecs (fieldNormed K)) ((fn (u : Vec E) => 0) x) ((fn (u : Vec E) => 0) y))))
-    (Forall (c : Scalar) (x : Vec E) ->
-      (Id (Vec (fieldNormed K)) ((fn (u : Vec E) => 0) (c x))
-        (scaled (fieldNormed K) c ((fn (u : Vec E) => 0) x))))
-    (fn (s t : Vec E) => eq_sym Scalar (0 + 0) 0 (gzero_left Group 0))
-    (fn (c : Scalar) (t : Vec E) => eq_sym Scalar (c * 0) 0 (ring_mul_zero Ring c))) ;
+    (fn (s t : Vec E) => eq_sym gzero_left)
+    (fn (c : Scalar) (t : Vec E) => eq_sym (ring_mul_zero c))) ;
 
 # The form on the space with 0 as its only vector: it is 0. It is the start of the induction on n.
 # Example: The scalar product of R^0.
@@ -395,26 +346,23 @@ abbrevTerm onlyVector : (Pi (f : Fun K (zeroNormed K) (fieldNormed K)) -> OnePoi
   (fn (f : Fun K (zeroNormed K) (fieldNormed K)) => nil False) ;
 Schema no_form_linear : TwoLinear K (zeroNormed K) (zeroNormed K) (noForm K) :=
   (both
-    (Forall (w : Vec (zeroNormed K)) ->
-      IsLinear K (zeroNormed K) (fieldNormed K) (fn (u : Vec (zeroNormed K)) => ((noForm K) u) w))
-    (Forall (u : Vec (zeroNormed K)) -> IsLinear K (zeroNormed K) (fieldNormed K) ((noForm K) u))
-    (fn (w : Vec (zeroNormed K)) => zero_functional_linear K (zeroNormed K))
-    (fn (u : Vec (zeroNormed K)) => zero_functional_linear K (zeroNormed K))) ;
+    (fn (w : Vec (zeroNormed K)) => zero_functional_linear)
+    (fn (u : Vec (zeroNormed K)) => zero_functional_linear (zeroNormed K))) ;
 Schema no_form_represents : Represents K (zeroNormed K) (noForm K) (onlyVector K) :=
   (fn (f : Fun K (zeroNormed K) (fieldNormed K)) (l : IsLinear K (zeroNormed K) (fieldNormed K) f) (w : Vec (zeroNormed K)) =>
-    value_at_point K f l w) ;
+    value_at_point l) ;
 Schema only_vector_class (H : NormedSpace K) (W : Sets (Vec H)) : KeepsClass K H (zeroNormed K) W (onlyVector K) :=
   (fn (k : Nat) (f : (Pi (x : Vec H) -> Fun K (zeroNormed K) (fieldNormed K)))
      (h : (Forall (w : Vec (zeroNormed K)) -> IsC K H (fieldNormed K) W k (fn (x : Vec H) => (f x) w))) =>
     class_constant K H (zeroNormed K) W k (nil False)) ;
 Schema dual_zero (H : NormedSpace K) (W : Sets (Vec H)) : HasDual K H (zeroNormed K) W :=
-  (has_dual K H (zeroNormed K) W (noForm K) (onlyVector K) (no_form_linear K) (no_form_represents K)
+  (has_dual no_form_linear (no_form_represents K)
     (fn (a b : Vec (zeroNormed K)) (h : (Forall (w : Vec (zeroNormed K)) -> ((noForm K) a) w = ((noForm K) b) w)) =>
-      one_point_eq a b)
-    (only_vector_class K H W)) ;
+      one_point_eq)
+    only_vector_class) ;
 Schema dual_power (H : NormedSpace K) (W : Sets (Vec H)) (n : Nat) : HasDual K H (normedPower K n) W :=
-  (nat_rec (j. HasDual K H (normedPower K j) W) (dual_zero K H W)
-    (j. r. dual_next K H (normedPower K j) W r)
+  (nat_rec (j. HasDual K H (normedPower K j) W) dual_zero
+    (j. r. dual_next r)
     n) ;
 
 # ---- functionals that vanish where a form does ----
@@ -451,7 +399,7 @@ Schema multiple_vanishes (t a : Scalar) (n : a ≠ 0) : t - t * inv a * a = 0 :=
   calc t - t * inv a * a
     = t * (1 - a * inv a)  by algebra
     = t * (1 - 1)
-        by eq_map Scalar (el Group) (z. t * (1 - z)) (a * inv a) 1 (finv_right K a n) at t * (1 - a * inv a)
+        by eq_map (z. t * (1 - z)) (finv_right n) at t * (1 - a * inv a)
     = 0  by algebra ;
 Schema solved_for (f g f0 g0 t i : Scalar) (e : f - t * i * f0 = g - t * i * g0) : f = g + (f0 - g0) * i * t :=
   calc f
@@ -464,14 +412,14 @@ Schema reduced_equation (F : NormedSpace K) (S : Sets (Vec F)) (s : IsSub K F S)
     (h : (Forall (w : Vec F) (p : S w) (z : b w = 0) -> f w = g w)) (w0 : Vec F) (p0 : S w0) (n : b w0 ≠ 0)
     (w : Vec F) (p : S w) : f w - b w * inv (b w0) * f w0 = g w - b w * inv (b w0) * g w0 :=
   calc f w - b w * inv (b w0) * f w0
-    = f (w -_F b w * inv (b w0) \Scaling_F w0)  by sym linear_error K F (fieldNormed K) f m w (b w * inv (b w0)) w0
+    = f (w -_F b w * inv (b w0) \Scaling_F w0)  by sym linear_error m w (b w * inv (b w0)) w0
     = g (w -_F b w * inv (b w0) \Scaling_F w0)
         by (((h (w -_F b w * inv (b w0) \Scaling_F w0)) (((((s (b w * inv (b w0))) w) w0) p) p0))
           (calc b (w -_F b w * inv (b w0) \Scaling_F w0)
             = nsub K (fieldNormed K) (b w) (scaled (fieldNormed K) (b w * inv (b w0)) (b w0))
-                by linear_error K F (fieldNormed K) b l w (b w * inv (b w0)) w0
-            = 0                                                               by multiple_vanishes K (b w) (b w0) n))
-    = g w - b w * inv (b w0) * g w0      by linear_error K F (fieldNormed K) g m' w (b w * inv (b w0)) w0 ;
+                by linear_error l w (b w * inv (b w0)) w0
+            = 0                                                               by multiple_vanishes (b w) n))
+    = g w - b w * inv (b w0) * g w0      by linear_error m' w (b w * inv (b w0)) w0 ;
 
 End ;
 
@@ -483,26 +431,21 @@ Schema one_functional (F : NormedSpace K) (S : Sets (Vec F)) (s : IsSub K F S) (
     (b : Fun K F (fieldNormed K)) (l : IsLinear K F (fieldNormed K) b)
     (h : (Forall (w : Vec F) (p : S w) (z : b w = 0) -> f w = g w)) : DifferByMultiple K F S f g b :=
   (or_elim
-    (Exists (w : Vec F) * Both (S w) (b w ≠ 0))
-    (Not (Exists (w : Vec F) * Both (S w) (b w ≠ 0)))
-    (DifferByMultiple K F S f g b)
     (y. (exists_elim
         (w0. q. (exists_intro
-            (c. (Forall (w : Vec F) (p : S w) -> f w = g w + c * b w))
             ((f w0 - g w0) * inv (b w0))
             (fn (w : Vec F) (p : S w) =>
-              (solved_for K (f w) (g w) (f w0) (g w0) (b w) (inv (b w0))
-                (reduced_equation K F S s f m g m' b l h w0 (fst q) (snd q) w p)))))
+              (solved_for
+                (reduced_equation s m m' l h (fst q) (snd q) p)))))
         y))
     (n. (exists_intro
-        (c. (Forall (w : Vec F) (p : S w) -> f w = g w + c * b w))
         0
         (fn (w : Vec F) (p : S w) =>
           (calc f w
             = g w
                 by (((h w) p)
-                  (by_contradiction em (b w = 0)
-                    (c. n (exists_intro (w. Both (S w) (b w ≠ 0)) w (both (S w) (b w ≠ 0) p c)))))
+                  (by_contradiction em
+                    (c. n (exists_intro w (both p c)))))
             = g w + 0 * b w  by algebra))))
     (em (Exists (w : Vec F) * Both (S w) (b w ≠ 0)))) ;
 
@@ -523,35 +466,33 @@ abbrevTerm lastForm (E F : NormedSpace K) (b : (Pi (p : PairOf K E (fieldNormed 
 Schema form_on_pair (E F : NormedSpace K) (b : (Pi (p : PairOf K E (fieldNormed K)) -> Fun K F (fieldNormed K)))
     (l : TwoLinear K (normedProduct K E (fieldNormed K)) F b) (u : Vec E) (t : Scalar) (w : Vec F)
     : (b (vpair K E (fieldNormed K) u t)) w = ((lowerForm K E F b) u) w + t * (lastForm K E F b) w :=
-  functional_on_pair K E (fn (p : PairOf K E (fieldNormed K)) => (b p) w) ((fst l) w) u t ;
+  functional_on_pair ((fst l) w) u t ;
 Schema lower_two_linear (E F : NormedSpace K) (b : (Pi (p : PairOf K E (fieldNormed K)) -> Fun K F (fieldNormed K)))
     (l : TwoLinear K (normedProduct K E (fieldNormed K)) F b) : TwoLinear K E F (lowerForm K E F b) :=
   (both
-    (Forall (w : Vec F) -> IsLinear K E (fieldNormed K) (fn (u : Vec E) => ((lowerForm K E F b) u) w))
-    (Forall (u : Vec E) -> IsLinear K F (fieldNormed K) ((lowerForm K E F b) u))
-    (fn (w : Vec F) => functional_first K E (fn (p : PairOf K E (fieldNormed K)) => (b p) w) ((fst l) w))
+    (fn (w : Vec F) => functional_first ((fst l) w))
     (fn (u : Vec E) => (snd l) (vpair K E (fieldNormed K) u 0))) ;
 Schema sum_vanishes (a b t : Scalar) (x : a = 0) (y : b = 0) : a + t * b = 0 :=
   calc a + t * b
-    = 0 + t * 0  by eq_map2 Scalar Scalar Scalar (a. b. a + t * b) a 0 b 0 x y
+    = 0 + t * 0  by eq_map2 (a. b. a + t * b) x y
     = 0  by algebra ;
 Schema pairs_vanish (E F : NormedSpace K) (b : (Pi (p : PairOf K E (fieldNormed K)) -> Fun K F (fieldNormed K)))
     (l : TwoLinear K (normedProduct K E (fieldNormed K)) F b) (w : Vec F)
     (z : (Forall (u : Vec E) -> ((lowerForm K E F b) u) w = 0)) (y : (lastForm K E F b) w = 0)
     (p : PairOf K E (fieldNormed K)) : (b p) w = 0 :=
   calc (b p) w
-    = ((lowerForm K E F b) (fst p)) w + snd p * (lastForm K E F b) w  by form_on_pair K E F b l (fst p) (snd p) w
+    = ((lowerForm K E F b) (fst p)) w + snd p * (lastForm K E F b) w  by form_on_pair l (fst p) (snd p) w
     = 0
-        by sum_vanishes K (((lowerForm K E F b) (fst p)) w) ((lastForm K E F b) w) (snd p) (z (fst p)) y ;
+        by sum_vanishes (z (fst p)) y ;
 Schema kernel_sub (F : NormedSpace K) (S : Sets (Vec F)) (s : IsSub K F S) (b : Fun K F (fieldNormed K))
     (l : IsLinear K F (fieldNormed K) b) : IsSub K F (fn (w : Vec F) => Both (S w) (b w = 0)) :=
   (fn (c : Scalar) (u v : Vec F) (p : (fn (w : Vec F) => Both (S w) (b w = 0)) u) (q : (fn (w : Vec F) => Both (S w) (b w = 0)) v) =>
-    (both (S (u -_F c v)) (b (u -_F c v) = 0) (((((s c) u) v) (fst p)) (fst q))
+    (both (((((s c) u) v) (fst p)) (fst q))
       (calc b (u -_F c v)
         = nsub K (fieldNormed K) (b u) (scaled (fieldNormed K) c (b v))
-            by linear_error K F (fieldNormed K) b l u c v
+            by linear_error l u c v
         = 0 - c * 0
-            by eq_map2 Scalar Scalar Scalar (x. y. x - c * y) (b u) 0 (b v) 0 (snd p) (snd q)
+            by eq_map2 (x. y. x - c * y) (snd p) (snd q)
         = 0  by algebra))) ;
 Schema last_form_linear (E F : NormedSpace K) (b : (Pi (p : PairOf K E (fieldNormed K)) -> Fun K F (fieldNormed K)))
     (l : TwoLinear K (normedProduct K E (fieldNormed K)) F b) : IsLinear K F (fieldNormed K) (lastForm K E F b) :=
@@ -563,13 +504,13 @@ Schema lower_reached (E F : NormedSpace K) (r : FormReaches K E F) (S : Sets (Ve
     (h : (Forall (w : Vec F) (p : S w) (z : (Forall (u : PairOf K E (fieldNormed K)) -> (b u) w = 0)) -> f w = 0))
     : FormsReach K E F (fn (w : Vec F) => Both (S w) ((lastForm K E F b) w = 0)) (lowerForm K E F b) f :=
   (((((((r (fn (w : Vec F) => Both (S w) ((lastForm K E F b) w = 0)))
-         (kernel_sub K F S s (lastForm K E F b) (last_form_linear K E F b l)))
+         (kernel_sub s (last_form_linear l)))
         (lowerForm K E F b))
-       (lower_two_linear K E F b l))
+       (lower_two_linear l))
       f)
      m)
     (fn (w : Vec F) (p : (fn (w : Vec F) => Both (S w) ((lastForm K E F b) w = 0)) w) (z : (Forall (u : Vec E) -> ((lowerForm K E F b) u) w = 0)) =>
-      ((h w) (fst p)) (fn (q : PairOf K E (fieldNormed K)) => pairs_vanish K E F b l w z (snd p) q))) ;
+      ((h w) (fst p)) (fn (q : PairOf K E (fieldNormed K)) => pairs_vanish l z (snd p)))) ;
 Schema pair_reached (E F : NormedSpace K) (S : Sets (Vec F))
     (b : (Pi (p : PairOf K E (fieldNormed K)) -> Fun K F (fieldNormed K)))
     (l : TwoLinear K (normedProduct K E (fieldNormed K)) F b) (f : Fun K F (fieldNormed K))
@@ -577,12 +518,11 @@ Schema pair_reached (E F : NormedSpace K) (S : Sets (Vec F))
     (j : (Forall (w : Vec F) (p : S w) -> f w = ((lowerForm K E F b) v) w + c * (lastForm K E F b) w))
     : FormsReach K (normedProduct K E (fieldNormed K)) F S b f :=
   (exists_intro
-    (v. (Forall (w : Vec F) (p : S w) -> f w = (b v) w))
     (vpair K E (fieldNormed K) v c)
     (fn (w : Vec F) (p : S w) =>
       (calc f w
         = ((lowerForm K E F b) v) w + c * (lastForm K E F b) w  by (j w) p
-        = (b (vpair K E (fieldNormed K) v c)) w                 by sym form_on_pair K E F b l v c w))) ;
+        = (b (vpair K E (fieldNormed K) v c)) w                 by sym form_on_pair l))) ;
 
 End ;
 
@@ -597,13 +537,12 @@ Schema reaches_next_form_firstt (E F : NormedSpace K) (r : FormReaches K E F) (S
     : FormsReach K (normedProduct K E (fieldNormed K)) F S b f :=
   (exists_elim
     (v. i. (exists_elim
-        (c. j. pair_reached K E F S b l f m v c j)
-        (one_functional em K F S s f m ((lowerForm K E F b) v) ((snd (lower_two_linear K E F b l)) v)
-          (lastForm K E F b)
-          (last_form_linear K E F b l)
+        (c. j. pair_reached l m j)
+        (one_functional em s m ((snd (lower_two_linear l)) v)
+          (last_form_linear l)
           (fn (w : Vec F) (p : S w) (z : (lastForm K E F b) w = 0) =>
-            (i w) (both (S w) ((lastForm K E F b) w = 0) p z)))))
-    (lower_reached K E F r S s b l f m h)) ;
+            (i w) (both p z)))))
+    (lower_reached r s l m h)) ;
 Schema reaches_next (E F : NormedSpace K) (r : FormReaches K E F)
     : FormReaches K (normedProduct K E (fieldNormed K)) F :=
   (fn (S : Sets (Vec F)) (s : IsSub K F S)
@@ -613,7 +552,7 @@ Schema reaches_next (E F : NormedSpace K) (r : FormReaches K E F)
      (h :
         (Forall (w : Vec F) (p : S w) (z : (Forall (u : Vec (normedProduct K E (fieldNormed K))) -> (b u) w = 0)) -> f
            w = 0)) =>
-    reaches_next_form_firstt em K E F r S s b l f m h) ;
+    reaches_next_form_firstt em r s l m h) ;
 
 End ;
 
@@ -625,14 +564,13 @@ Schema reaches_zero (F : NormedSpace K) : FormReaches K (zeroNormed K) F :=
      (l : TwoLinear K (zeroNormed K) F b) (f : Fun K F (fieldNormed K)) (m : IsLinear K F (fieldNormed K) f)
      (h : (Forall (w : Vec F) (p : S w) (z : (Forall (u : Vec (zeroNormed K)) -> (b u) w = 0)) -> f w = 0)) =>
     (exists_intro
-      (v. (Forall (w : Vec F) (p : S w) -> f w = (b v) w))
       (nil False)
       (fn (w : Vec F) (p : S w) =>
         (calc f w
           = 0
               by (((h w) p)
                 (fn (u : Vec (zeroNormed K)) =>
-                  eq_sym Scalar 0 ((b u) w) (value_at_point K (fn (u : OnePoint) => (b u) w) ((fst l) w) u)))
+                  eq_sym (value_at_point K (fn (u : OnePoint) => (b u) w) ((fst l) w) u)))
           = (b (nil False)) w  by value_at_point K (fn (u : OnePoint) => (b u) w) ((fst l) w) (nil False))))) ;
 
 End ;
@@ -641,8 +579,8 @@ Section (em : ExcludedMiddle) (K : OrderedField) ;
 open normed_signs K ;
 
 Schema reaches_power (F : NormedSpace K) (n : Nat) : FormReaches K (normedPower K n) F :=
-  (nat_rec (j. FormReaches K (normedPower K j) F) (reaches_zero K F)
-    (j. r. reaches_next em K (normedPower K j) F r)
+  (nat_rec (j. FormReaches K (normedPower K j) F) reaches_zero
+    (j. r. reaches_next em r)
     n) ;
 
 End ;
@@ -684,103 +622,92 @@ Schema dual_scale (E : NormedSpace K) (V : Sets (Vec E)) (d : (Pi (u : Vec E) ->
 Schema flat_value (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g)
     (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K))) (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E))
     (dl : IsDual K E E V d D) (x : Vec E) (i : V x) (v w : Vec E) : (d (((flatOf K E g D) x) v)) w = ((g x) v) w :=
-  dual_value K E V d D dl ((g x) v) (metric_linear_right K E V g m x i v) w ;
+  dual_value K E V d D dl ((g x) v) (metric_linear_right m i) w ;
 Schema flat_adds (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g)
     (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K))) (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E))
     (dl : IsDual K E E V d D) (x : Vec E) (i : V x) (a b : Vec E)
     : ((flatOf K E g D) x) (a +_E b) =_E ((flatOf K E g D) x) a +_E ((flatOf K E g D) x) b :=
-  (dual_separates K E V d D dl (((flatOf K E g D) x) (a +_E b))
-    (((flatOf K E g D) x) a +_E ((flatOf K E g D) x) b)
+  (dual_separates dl
     (fn (w : Vec E) =>
       (calc (d (((flatOf K E g D) x) (a +_E b))) w
         = ((g x) (a +_E b)) w
-            by flat_value K E V g m d D dl x i (a +_E b) w
+            by flat_value m dl i
         = gadd (vecs (fieldNormed K)) ((fn (v : Vec E) => ((g x) v) w) a) ((fn (v : Vec E) => ((g x) v) w) b)
-            by ((fst (metric_linear_left K E V g m x i w)) a) b
+            by ((fst (metric_linear_left m i w)) a) b
         = (d (((flatOf K E g D) x) a +_E ((flatOf K E g D) x) b)) w
             by sym (calc (d (((flatOf K E g D) x) a +_E ((flatOf K E g D) x) b)) w
               = (d (((flatOf K E g D) x) a)) w + (d (((flatOf K E g D) x) b)) w
-                  by dual_add K E V d D dl (((flatOf K E g D) x) a) (((flatOf K E g D) x) b) w
+                  by dual_add dl
               = gadd (vecs (fieldNormed K)) ((fn (v : Vec E) => ((g x) v) w) a) ((fn (v : Vec E) => ((g x) v) w) b)
-                  by (eq_map2 Scalar Scalar Scalar (a. b. a + b) ((d (((flatOf K E g D) x) a)) w) (((g x) a) w)
-                    ((d (((flatOf K E g D) x) b)) w)
-                    (((g x) b) w)
-                    (flat_value K E V g m d D dl x i a w)
-                    (flat_value K E V g m d D dl x i b w)))))) ;
+                  by (eq_map2 (a. b. a + b)
+                    (flat_value m dl i a w)
+                    (flat_value m dl i b w)))))) ;
 Schema flat_scales (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
     (m : IsMetric K E V g) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K)))
     (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E)) (dl : IsDual K E E V d D) (x : Vec E) (i : V x) (c : Scalar)
     (a : Vec E) : ((flatOf K E g D) x) (c a) =_E c \Scaling_E ((flatOf K E g D) x) a :=
-  (dual_separates K E V d D dl (((flatOf K E g D) x) (c a)) (c \Scaling_E ((flatOf K E g D) x) a)
+  (dual_separates dl
     (fn (w : Vec E) =>
       (calc (d (((flatOf K E g D) x) (c a))) w
         = ((g x) (c a)) w
-            by flat_value K E V g m d D dl x i (c a) w
+            by flat_value m dl i
         = scaled (fieldNormed K) c ((fn (v : Vec E) => ((g x) v) w) a)
-            by ((snd (metric_linear_left K E V g m x i w)) c) a
+            by ((snd (metric_linear_left m i w)) c) a
         = (d (c \Scaling_E ((flatOf K E g D) x) a)) w
             by sym (calc (d (c \Scaling_E ((flatOf K E g D) x) a)) w
               = c * (d (((flatOf K E g D) x) a)) w
-                  by dual_scale K E V d D dl c (((flatOf K E g D) x) a) w
+                  by dual_scale dl
               = scaled (fieldNormed K) c ((fn (v : Vec E) => ((g x) v) w) a)
-                  by (eq_map (el Group) (el Group) (z. c * z) ((d (((flatOf K E g D) x) a)) w)
-                    ((fn (v : Vec E) => ((g x) v) w) a)
-                    (flat_value K E V g m d D dl x i a w)))))) ;
+                  by (eq_map (z. c * z)
+                    (flat_value m dl i a w)))))) ;
 Schema flat_linear (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
     (m : IsMetric K E V g) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K)))
     (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E)) (dl : IsDual K E E V d D)
     : AllLinear K E E E V (flatOf K E g D) :=
   (fn (x : Vec E) (i : V x) =>
     (both
-      (Forall (x' y : Vec E) ->
-        ((flatOf K E g D) x) (x' +_E y) =_E ((flatOf K E g D) x) x' +_E ((flatOf K E g D) x) y)
-      (Forall (c : Scalar) (x' : Vec E) ->
-        ((flatOf K E g D) x) (c x') =_E c \Scaling_E ((flatOf K E g D) x) x')
-      (fn (a b : Vec E) => flat_adds K E V g m d D dl x i a b)
-      (fn (c : Scalar) (a : Vec E) => flat_scales K E V g m d D dl x i c a))) ;
+      (fn (a b : Vec E) => flat_adds m dl i)
+      (fn (c : Scalar) (a : Vec E) => flat_scales m dl i))) ;
 Schema flat_injective (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
     (m : IsMetric K E V g) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K)))
     (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E)) (dl : IsDual K E E V d D) (x : Vec E) (i : V x) (a b : Vec E)
     (e : ((flatOf K E g D) x) a =_E ((flatOf K E g D) x) b) : a =_E b :=
-  (metric_separates K E V g m x i a b
+  (metric_separates m i
     (fn (w : Vec E) =>
       (calc ((g x) a) w
-        = (d (((flatOf K E g D) x) a)) w  by sym flat_value K E V g m d D dl x i a w
+        = (d (((flatOf K E g D) x) a)) w  by sym flat_value m dl i
         = (d (((flatOf K E g D) x) b)) w
-            by (eq_map (Vec E) (Vec (fieldNormed K)) (z. (d z) w) (((flatOf K E g D) x) a)
-              (((flatOf K E g D) x) b)
+            by (eq_map (z. (d z) w)
               e)
-        = ((g x) b) w                     by flat_value K E V g m d D dl x i b w))) ;
+        = ((g x) b) w                     by flat_value m dl i))) ;
 Schema metric_kernel (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
     (m : IsMetric K E V g) (x : Vec E) (i : V x) (w : Vec E) (h : (Forall (u : Vec E) -> ((g x) u) w = 0))
     : w =_E 0_E :=
-  (metric_separates K E V g m x i w 0_E
+  (metric_separates m i
     (fn (z : Vec E) =>
       (calc ((g x) w) z
-        = ((g x) z) w    by metric_symmetric K E V g m x i w z
+        = ((g x) z) w    by metric_symmetric m i
         = 0              by h z
         = ((g x) 0_E) z
-            by sym (linear_zero K E (fieldNormed K) (fn (v : Vec E) => ((g x) v) z)
-              (metric_linear_left K E V g m x i z))))) ;
+            by sym (linear_zero
+              (metric_linear_left m i z))))) ;
 
 Schema metric_reaches (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
     (m : IsMetric K E V g) (r : FormReaches K E E) (x : Vec E) (i : V x) (f : Fun K E (fieldNormed K))
     (l : IsLinear K E (fieldNormed K) f) : FormsReach K E E (allPoints K E) (g x) f :=
   (((((((r (allPoints K E))
          (fn (c : Scalar) (u v : Vec E) (p : (allPoints K E) u) (q : (allPoints K E) v) =>
-           refl (u -_E c v)))
+           refl))
         (g x))
        (both
-         (Forall (w : Vec E) -> IsLinear K E (fieldNormed K) (fn (u : Vec E) => ((g x) u) w))
-         (Forall (u : Vec E) -> IsLinear K E (fieldNormed K) ((g x) u))
-         (fn (w : Vec E) => metric_linear_left K E V g m x i w)
-         (fn (v : Vec E) => metric_linear_right K E V g m x i v)))
+         (fn (w : Vec E) => metric_linear_left m i)
+         (fn (v : Vec E) => metric_linear_right m i)))
       f)
      l)
     (fn (w : Vec E) (p : (allPoints K E) w) (z : (Forall (u : Vec E) -> ((g x) u) w = 0)) =>
       (calc f w
-        = f 0_E  by eq_map (Vec E) (Vec (fieldNormed K)) (z. f z) w 0_E (metric_kernel K E V g m x i w z) at f w
-        = 0      by linear_zero K E (fieldNormed K) f l))) ;
+        = f 0_E  by eq_map (z. f z) (metric_kernel m i z) at f w
+        = 0      by linear_zero l))) ;
 
 # For the pair z = (x, v): the matrix of the metric at x sends y to v, that is, flatOf at x sends y to v. The set V plays no part.
 # Example: g x v w = x^2 v w on R with D(f) = f(1), z = (2, 8) and y = 2.
@@ -793,30 +720,28 @@ Schema flat_onto (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E)
     (dl : IsDual K E E V d D) (r : FormReaches K E E) (x : Vec E) (i : V x) (y : Vec E)
     : (Exists (v : Vec E) * ((flatOf K E g D) x) v =_E y) :=
   (exists_elim
-    (v. j. (exists_intro (v. ((flatOf K E g D) x) v =_E y) v
-        (dual_separates K E V d D dl (((flatOf K E g D) x) v) y
+    (v. j. (exists_intro v
+        (dual_separates dl
           (fn (w : Vec E) =>
             (calc (d (((flatOf K E g D) x) v)) w
-              = ((g x) v) w  by flat_value K E V g m d D dl x i v w
-              = (d y) w      by sym (j w) (refl w))))))
-    (metric_reaches K E V g m r x i (d y) ((snd (fst (fst dl))) y))) ;
+              = ((g x) v) w  by flat_value m dl i
+              = (d y) w      by sym (j w) refl)))))
+    (metric_reaches m r i ((snd (fst (fst dl))) y))) ;
 Schema flat_onto_once (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
     (m : IsMetric K E V g) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K)))
     (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E)) (dl : IsDual K E E V d D) (r : FormReaches K E E)
     (z : PairOf K E E) (i : V (fst z)) : OneRelated (PairOf K E E) (Vec E) (z. y. FlatTo K E V g D z y) z :=
   (exists_elim
     (v. e. (exists_intro
-        (y. Both (FlatTo K E V g D z y) (Forall (z' : Vec E) (k : FlatTo K E V g D z z') -> z' =_E y))
         v
-        (both (FlatTo K E V g D z v)
-          (Forall (z' : Vec E) (k : FlatTo K E V g D z z') -> z' =_E v)
+        (both
           e
           (fn (b : Vec E) (h : FlatTo K E V g D z b) =>
-            (flat_injective K E V g m d D dl (fst z) i b v
+            (flat_injective m dl i
               (calc ((flatOf K E g D) (fst z)) b
                 =_E snd z                         by h
                 =_E ((flatOf K E g D) (fst z)) v  by sym e))))))
-    (flat_onto K E V g m d D dl r (fst z) i (snd z))) ;
+    (flat_onto m dl r i (snd z))) ;
 
 # For each point x in V, the linear map J x is the inverse of the matrix of the metric at x (flatOf). So J is the family of the matrices (g^ij).
 # Example: g x v w = x^2 v w on the numbers above 0: J x v = v / x^2.
@@ -834,22 +759,16 @@ Schema flat_inverse (E : NormedSpace K) (V : Sets (Vec E)) (uc : UniqueChoice (P
     (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E)) (dl : IsDual K E E V d D) (r : FormReaches K E E)
     : (Exists (J : MapField K E E E) * InvertsFlat K E V g D J) :=
   (exists_elim
-    (f. h. (exists_intro (J. InvertsFlat K E V g D J)
+    (f. h. (exists_intro
         (fn (x w : Vec E) => f (vpair K E E x w))
         (fn (x : Vec E) (i : V x) =>
           (both
-            (Forall (w : Vec E) ->
-              ((flatOf K E g D) x) (((fn (x w : Vec E) => f (vpair K E E x w)) x) w) =_E w)
-            (Forall (v : Vec E) ->
-              ((fn (x w : Vec E) => f (vpair K E E x w)) x) (((flatOf K E g D) x) v) =_E v)
             (fn (w : Vec E) => (h (vpair K E E x w)) i)
             (fn (v : Vec E) =>
-              (flat_injective K E V g m d D dl x i
-                (f (vpair K E E x (((flatOf K E g D) x) v)))
-                v
+              (flat_injective m dl i
                 ((h (vpair K E E x (((flatOf K E g D) x) v))) i)))))))
-    (choice_on_set em (PairOf K E E) (Vec E) uc (z. V (fst z)) (z. y. FlatTo K E V g D z y) 0_E
-      (z. i. flat_onto_once K E V g m d D dl r z i))) ;
+    (choice_on_set em uc (z. V (fst z)) 0_E
+      (z. i. flat_onto_once m dl r i))) ;
 
 End ;
 
@@ -899,11 +818,11 @@ Schema raised_value (E : NormedSpace K) (V : Sets (Vec E)) (g : (Pi (x u w : Vec
     (j : InvertsFlat K E V g D J) (x : Vec E) (i : V x) (f : Fun K E (fieldNormed K))
     (l : IsLinear K E (fieldNormed K) f) (w : Vec E) : ((g x) ((J x) (D f))) w = f w :=
   calc ((g x) ((J x) (D f))) w
-    = (d (((flatOf K E g D) x) ((J x) (D f)))) w  by sym flat_value K E V g m d D dl x i ((J x) (D f)) w
+    = (d (((flatOf K E g D) x) ((J x) (D f)))) w  by sym flat_value m dl i
     = (d (D f)) w
-        by (eq_map (Vec E) (Vec (fieldNormed K)) (z. (d z) w) (((flatOf K E g D) x) ((J x) (D f))) (D f)
+        by (eq_map (z. (d z) w)
           ((fst ((j x) i)) (D f)))
-    = f w                                         by dual_value K E V d D dl f l w ;
+    = f w                                         by dual_value dl l ;
 Schema raised_smooth (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E) (o : IsNormOpen K E V)
     (g : (Pi (x u w : Vec E) -> Scalar)) (m : IsMetric K E V g) (d : (Pi (u : Vec E) -> Fun K E (fieldNormed K)))
     (D : (Pi (f : Fun K E (fieldNormed K)) -> Vec E)) (dl : IsDual K E E V d D) (J : MapField K E E E)
@@ -911,10 +830,10 @@ Schema raised_smooth (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLike K E
   (fn (L : (Pi (x : Vec E) -> Fun K E (fieldNormed K)))
      (h : (Forall (w : Vec E) -> IsSmooth K E (fieldNormed K) V (fn (x : Vec E) => (L x) w))) (k : Nat) =>
     (((((((((((snd (snd hE)) E) E) V) o) k) J)
-         (inverse_family_linear K E E V (flatOf K E g D) J (flat_linear K E V g m d D dl) j))
+         (inverse_family_linear (flat_linear m dl) j))
         (fn (w : Vec E) =>
-          ((smooth_inverse_family K E E hE hE V o (flatOf K E g D) J (flat_linear K E V g m d D dl) j
-             (fn (v : Vec E) => flat_smooth K E V g m d D dl v)
+          ((smooth_inverse_family hE hE o (flat_linear m dl) j
+             (fn (v : Vec E) => flat_smooth m dl)
              w)
             k)))
        (fn (x : Vec E) => D (L x)))
@@ -932,13 +851,12 @@ Schema metric_has_inverse (E : NormedSpace K) (V : Sets (Vec E)) (hE : FiniteLik
   (exists_elim
     (d. h. (exists_elim
         (D. dl. (exists_elim
-            (J. j. (exists_intro (T. Raises K E V g T) (raisedBy K E D J)
-                (both (RaisesAt K E V g (raisedBy K E D J))
-                  (RaisesSmoothly K E V (raisedBy K E D J))
+            (J. j. (exists_intro (raisedBy K E D J)
+                (both
                   (fn (x : Vec E) (i : V x) (f : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) f) (w : Vec E) =>
-                    raised_value K E V g m d D dl J j x i f l w)
-                  (raised_smooth K E V hE o g m d D dl J j))))
-            (flat_inverse em K E V uc g m d D dl r)))
+                    raised_value m dl j i l)
+                  (raised_smooth hE o m dl j))))
+            (flat_inverse em uc m dl r)))
         h))
     dual) ;
 

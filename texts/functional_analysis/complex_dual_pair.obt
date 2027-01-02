@@ -16,6 +16,7 @@
 # [WHY] The premise ji (join s t has the imaginary part t) is not part of HasRealParts, because the real numbers fulfil HasRealParts too.
 use "measure_dual_pair.obt" ;
 use "complex_parts.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (Z : ComplexField) (V : AbelianGroup) (mz : (Pi (c : rel (cf_ring Z)) (x : el V) -> el V)) (V' : AbelianGroup)
   (mz' : (Pi (c : rel (cf_ring Z)) (y : el V') -> el V'))
@@ -181,31 +182,31 @@ Schema pairing_of_second_multiple (x : Two) (c : Number) (y : Two') : Id Number 
   (eq_trans (pairing_flipped p ji l)
     (eq_trans (pairing_of_multiple Z rpart ipart join p ji V' m' V m B' l' c y x)
       (eq_map (z. rmul (cf_ring Z) c z) (eq_sym (pairing_flipped p ji l x y))))) ;
-Schema separated_by_some (T T' : Large) (F : (Pi (x : T) (y : T') -> Number)) (o : T) (em : ExcludedMiddle)
+Schema separated_by_some (T T' : Large) (F : (Pi (x : T) (y : T') -> Number)) (o : T)
   (a : (Forall (x : T) (z : (Forall (y : T') -> Id Number ((F x) y) zero)) -> Id T x o)) (x : T) (n : Not (Id T x o)) :
     (Exists (y : T') * Not (Id Number ((F x) y) zero)) :=
-  (by_contradiction em
-    (no. n (a x (fn (y : T') => by_contradiction em (k. no (exists_intro y k)))))) ;
+  (by_contradiction excluded_middle
+    (no. n (a x (fn (y : T') => by_contradiction excluded_middle (k. no (exists_intro y k)))))) ;
 let tests1 := (Forall (x : el V) (z : (Forall (y : el V') -> (B x) y = 0)) -> x =_V 0_V) ;
 let tests2 := (Forall (y : el V') (z : (Forall (x : el V) -> (B x) y = 0)) -> y =_V' 0_V') ;
-Schema complex_first_seen (em : ExcludedMiddle) (a : tests1) (x : Two) (n : Not (Id Two x (sumZero V V))) :
+Schema complex_first_seen (a : tests1) (x : Two) (n : Not (Id Two x (sumZero V V))) :
   (Exists (y : Two') * Not (Id Number ((Bz x) y) zero)) :=
-  (separated_by_some p ji l em (fn (x : Two) (z : (Forall (y : Two') -> Id Number ((Bz x) y) zero)) => pair_seen p ji l a z) n) ;
-Schema complex_second_seen (em : ExcludedMiddle) (b : tests2) (y : Two') (n : Not (Id Two' y (sumZero V' V'))) :
+  (separated_by_some p ji l (fn (x : Two) (z : (Forall (y : Two') -> Id Number ((Bz x) y) zero)) => pair_seen p ji l a z) n) ;
+Schema complex_second_seen (b : tests2) (y : Two') (n : Not (Id Two' y (sumZero V' V'))) :
   (Exists (x : Two) * Not (Id Number ((Bz x) y) zero)) :=
   (exists_elim (x. h. exists_intro x (fn (k : Id Number ((Bz x) y) zero) =>
       h (eq_trans (eq_sym (pairing_flipped p ji l)) k)))
-    (complex_first_seen Z rpart ipart join p ji V' m' V m B' l' em b y n)) ;
-Schema complex_pair_from_zero_tests (em : ExcludedMiddle) (a : tests1) (b : tests2) : IsComplexDualPair Z (pairsOf K V m) mz (pairsOf K V' m') mz' Bz :=
+    (complex_first_seen Z rpart ipart join p ji V' m' V m B' l' b y n)) ;
+Schema complex_pair_from_zero_tests (a : tests1) (b : tests2) : IsComplexDualPair Z (pairsOf K V m) mz (pairsOf K V' m') mz' Bz :=
   (complex_pair_intro
     (fn (y : Two') (x x' : Two) => pairing_of_sum p ji l) (fn (y : Two') (c : Number) (x : Two) => pairing_of_multiple p ji l)
     (fn (x : Two) (y y' : Two') => pairing_of_second_sum p ji l) (fn (x : Two) (c : Number) (y : Two') => pairing_of_second_multiple p ji l)
-    (fn (x : Two) (n : Not (Id Two x (sumZero V V))) => complex_first_seen p ji l em a n)
-      (fn (y : Two') (n : Not (Id Two' y (sumZero V' V'))) => complex_second_seen p ji l em b n)) ;
-Schema zero_by_tests (em : ExcludedMiddle) (T T' : Large) (F : (Pi (x : T) (y : T') -> Scalar)) (o : T)
+    (fn (x : Two) (n : Not (Id Two x (sumZero V V))) => complex_first_seen p ji l a n)
+      (fn (y : Two') (n : Not (Id Two' y (sumZero V' V'))) => complex_second_seen p ji l b n)) ;
+Schema zero_by_tests (T T' : Large) (F : (Pi (x : T) (y : T') -> Scalar)) (o : T)
   (n : (Forall (x : T) (n : Not (Id T x o)) -> (Exists (y : T') * Not ((F x) y = 0))))
   (x : T) (z : (Forall (y : T') -> (F x) y = 0)) : Id T x o :=
-  (by_contradiction em (k. exists_elim (y. h. h (z y)) (n x k))) ;
+  (by_contradiction excluded_middle (k. exists_elim (y. h. h (z y)) (n x k))) ;
 # the pairs are a complex vector space, as two pairs with the same values of the pairing are equal
 let VV := (pairsOf K V m) ;
 let CR := (cf_ring Z) ;
@@ -238,9 +239,9 @@ Schema scaled_by_sum (a : tests1) (c d : Number) (x : Two) : Id Two (mz (radd CR
         (eq_trans (pairing_of_sum p ji l (mz c x) (mz d x) y)
           (eq_map2 (a. b. radd CR a b) (pairing_of_multiple p ji l c x y) (pairing_of_multiple p ji l d x y))))))) ;
 # See the head of the file.
-Schema complex_dual_pair (em : ExcludedMiddle) (d : IsDualPair K V m V' m' B) : IsComplexDualPair Z (pairsOf K V m) mz (pairsOf K V' m') mz' Bz :=
-  (complex_pair_from_zero_tests p ji l em (fn (x : el V) (z : (Forall (y : el V') -> (B x) y = 0)) => zero_by_tests p ji l em (fst (snd d)) z)
-    (fn (y : el V') (z : (Forall (x : el V) -> (B x) y = 0)) => zero_by_tests Z rpart ipart join p ji V m V' m' B l em (el V') (el V)
+Schema complex_dual_pair (d : IsDualPair K V m V' m' B) : IsComplexDualPair Z (pairsOf K V m) mz (pairsOf K V' m') mz' Bz :=
+  (complex_pair_from_zero_tests p ji l (fn (x : el V) (z : (Forall (y : el V') -> (B x) y = 0)) => zero_by_tests p ji l (fst (snd d)) z)
+    (fn (y : el V') (z : (Forall (x : el V) -> (B x) y = 0)) => zero_by_tests Z rpart ipart join p ji V m V' m' B l (el V') (el V)
     (fn (y : el V') (x : el V) => (B x) y) 0_V' (snd (snd d)) y z)) ;
 End ;
 End ;
@@ -263,11 +264,10 @@ abbrevTerm complexMeasureOf : (Pi (y : SumPairs V' V') (f : NumFun (cf_reals Z) 
   join ((mu (fst y)) f) ((mu (snd y)) f)) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : SupremumLaw (cf_reals Z)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+Section (Z : ComplexField) (complete : SupremumLaw (cf_reals Z)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
   (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : HasRealParts Z rpart ipart join)
   (ji : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t))
-  (E : NormedSpace (cf_reals Z)) (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (el (vecs E))))
-  (un : UniqueChoice Nat (rel (ring (cf_reals Z)))) (uc : UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z))))
+  (E : NormedSpace (cf_reals Z))
   (V : AbelianGroup) (m : (Pi (c : rel (ring (cf_reals Z))) (x : el V) -> el V)) (ev : (Pi (x : el V) -> NumFun (cf_reals Z) (el (vecs E))))
   (V' : AbelianGroup) (m' : (Pi (c : rel (ring (cf_reals Z))) (y : el V') -> el V'))
     (mu : (Pi (y : el V') (f : NumFun (cf_reals Z) (el (vecs E))) -> rel (ring (cf_reals Z))))
@@ -283,19 +283,19 @@ Schema complex_function_is_pair (F : (Pi (t : Vec E) -> Number)) (a : IsBoundedC
   (b : IsBoundedContinuousMap K E (fn (t : Vec E) => ipart (F t))) : (Exists (z : SumPairs V V) *
     (Forall (t : Vec E) -> Id Number (((complexFunctionOf Z join E V ev) z) t) (F t))) :=
   (exists_elim (x. h. exists_elim (y. k. exists_intro (sumPair V V x y)
-      (fn (t : Vec E) => number_of_parts em Z complete rpart ipart join p ji E cc un uc V m ev V' m' mu sv sm (F t) ((ev x) t) ((ev y) t) (h t) (k t)))
+      (fn (t : Vec E) => number_of_parts Z complete rpart ipart join p ji E V m ev V' m' mu sv sm (F t) ((ev x) t) ((ev y) t) (h t) (k t)))
     ((snd (snd (fst sv))) (fn (t : Vec E) => ipart (F t)) b)) ((snd (snd (fst sv))) (fn (t : Vec E) => rpart (F t)) a)) ;
 # See the head of the file.
 Schema complex_measure_is_pair (J : (Pi (f : NumFun K (Vec E)) -> Number)) (a : IsSignedMeasure K E (fn (f : NumFun K (Vec E)) => rpart (J f)))
   (b : IsSignedMeasure K E (fn (f : NumFun K (Vec E)) => ipart (J f))) : (Exists (y : SumPairs V' V') * (Forall (f : NumFun K (Vec E)) (d : IsBump K E f) ->
     Id Number (((complexMeasureOf Z join E V' mu) y) f) (J f))) :=
   (exists_elim (x. h. exists_elim (y. k. exists_intro (sumPair V' V' x y)
-      (fn (f : NumFun K (Vec E)) (d : IsBump K E f) => number_of_parts em Z complete rpart ipart join p ji E cc un uc V m ev V' m' mu sv sm (J f) ((mu x) f)
+      (fn (f : NumFun K (Vec E)) (d : IsBump K E f) => number_of_parts Z complete rpart ipart join p ji E V m ev V' m' mu sv sm (J f) ((mu x) f)
         ((mu y) f) (h f d) (k f d)))
     ((snd (snd (fst sm))) (fn (f : NumFun K (Vec E)) => ipart (J f)) b)) ((snd (snd (fst sm))) (fn (f : NumFun K (Vec E)) => rpart (J f)) a)) ;
 # Example 3.24 (b) for complex numbers: the pairing is the integral of f + i g for u + i v, by its four real integrals
 Schema complex_measure_pair (B : (Pi (x : el V) (y : el V') -> Scalar)) (h : IsMeasurePairing K E V ev V' mu B)
   : IsComplexDualPair Z (pairsOf K V m) (complexScaling Z rpart ipart V m) (pairsOf K V' m') (complexScaling Z rpart ipart V' m')
     (complexPairing Z join V V' B) :=
-  (complex_dual_pair p ji (pairing_linear em complete cc un uc sv sm h) em (measure_dual_pair em complete cc un uc sv sm h)) ;
+  (complex_dual_pair p ji (pairing_linear complete sv sm h) (measure_dual_pair complete sv sm h)) ;
 End ;

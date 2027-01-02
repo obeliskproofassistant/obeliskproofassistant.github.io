@@ -9,89 +9,95 @@
 # Steps: the theorem of Dunford and Pettis gives functionals a(x) with (A f)(x) = a(x)[f]; power_columns.obt makes one absolutely continuous functional of them;
 # its density (../integration/density_of_functional.obt) is k; the rows of k are tested with countably many bumps (../integration/rows_from_tests.obt), and that suffices (power_row_total.obt).
 use "power_row_total.obt" ;
-use "square_kernel.obt" ;
+use "measurable_slices.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X)
-  (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (p : IsPowerFunction K X pw) (a b : rel (ring K)) (a0 : flt K (rzero (ring K)) a) (b0 : flt K (rzero (ring K)) b) (e1 : Id (rel (ring K)) (radd (ring K) a b) (rone (ring K)))
-  (P Q : rel (ring K)) (P0 : flt K (rzero (ring K)) P) (Q0 : flt K (rzero (ring K)) Q) (pa : Id (rel (ring K)) (rmul (ring K) P a) (rone (ring K))) (qb : Id (rel (ring K)) (rmul (ring K) Q b) (rone (ring K))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (a b P Q : rel (ring K)) (pq : HasConjugatePowers K X pw a b P Q) ;
 open normed_signs K ;
+open conjugate_powers pq ;
 Section (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
   (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (m : IsPowerSpace K pw (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J P M R)
-  (V : (Pi (f : NumFun K (el (vecs F))) -> el (vecs M))) (hV : (Forall (f : NumFun K (el (vecs F))) (i : HasPower K pw (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J P f) -> R f (V f)))
-  (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (all : (Forall (A : Large) -> UniqueChoice A (rel (ring K)))) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (cn : CountableChoice Nat) ;
+  (V : (Pi (f : NumFun K (el (vecs F))) -> el (vecs M))) (hV : (Forall (f : NumFun K (el (vecs F))) (i : HasPower K pw (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J P f) -> R f (V f))) ;
+let ccF := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs F)))) ;
+let all := (fn (A : Large) => unique_choice A (rel (ring K))) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs E)))) ;
+let cp := (countable_choice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) ;
+let cn := (countable_choice Nat) ;
 let Pt := (XYPairs (Vec E) (Vec F)) ;
 let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
 let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
 let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
 let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
 let count n := (psum K (fn (i : Nat) => 1) n) ;
-let col u x := (powerColumn em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all u x) ;
-let map := (fn (u : NumFun K Pt) (x : Vec E) => powerColumn em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all u x) ;
+let col u x := (powerColumn K complete X pw a b P Q pq E F I S J T M R m V hV u x) ;
+let map := (fn (u : NumFun K Pt) (x : Vec E) => powerColumn K complete X pw a b P Q pq E F I S J T M R m V hV u x) ;
 let cutF := (fn (n : Nat) (y : Vec F) => plateau K F (count n) y) ;
 Schema bump_near_vector (v : Vec M) (e : Scalar) (e0 : 0 < e) : (Exists (r : NumFun K (Vec F)) * Both (Both (BumpF r) (HasPower K pw (Vec F) BumpF J P r)) (|v -_M V r|_M <= e)) :=
-  (exists_elim (f. h. exists_elim (r. o. exists_intro r (both (fst o) (power_vector_near em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m h (hV r (snd (fst o))) (fst e0) (snd o))))
-      (bump_near_function em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF all (fst ((snd (snd m)) f v h)) (size_power_positive em complete ex p a0 b0 e1 P0 Q0 pa qb e0))) ((snd (fst m)) v)) ;
-Schema power_list_exists (bs : (Pi (i : Nat) -> Vec M)) (dense : IsDenseSequence K M bs) : (Exists (u : (Pi (j : Nat) -> NumFun K (Vec F))) * Both (Forall (j : Nat) -> Both (BumpF (u j)) (HasPower K pw (Vec F) BumpF J P (u j))) (IsPowerDenseList em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb (Vec F) BumpF J T ccF (bump_products K F) all (fn (c : Scalar) => bump_constant_measurable em K complete F J T ccF (all Nat) (all (Vec F)) c) M R m V hV u)) :=
+  (exists_elim (f. h. exists_elim (r. o. exists_intro r (both (fst o) (power_vector_near complete pq T bump_products (fn (c : Scalar) => bump_constant_measurable excluded_middle complete T ccF (all Nat) (all (Vec F))) m h (hV r (snd (fst o))) (fst e0) (snd o))))
+      (bump_near_function complete pq T (fst ((snd (snd m)) f v h)) (size_power_positive complete pq e0))) ((snd (fst m)) v)) ;
+Schema power_list_exists (bs : (Pi (i : Nat) -> Vec M)) (dense : IsDenseSequence K M bs) : (Exists (u : (Pi (j : Nat) -> NumFun K (Vec F))) * Both (Forall (j : Nat) -> Both (BumpF (u j)) (HasPower K pw (Vec F) BumpF J P (u j))) (IsPowerDenseList K complete X pw a b P Q pq (Vec F) BumpF J T (bump_products K F) (fn (c : Scalar) => bump_constant_measurable excluded_middle K complete F J T ccF (all Nat) (all (Vec F)) c) M R m V hV u)) :=
   (exists_elim (u. h. exists_intro u (both (fn (j : Nat) => fst (h j)) (fn (v : Vec M) (e : Scalar) (e0 : 0 < e) => exists_elim (i. k. exists_elim (N. n. exists_elim (j. o. exists_intro j
           (fle_trans norm_by_steps (fle_trans (fle_add_both k (transport (z. |bs z -_M (V (u j))|_M <= half * e) (fst o) (fle_trans (snd (h j)) (transport (z. freciprocal K z <= half * e) (eq_sym (snd o)) (n zero))))) (fle_of_eq (fhalf_sum e)))))
-        (walk_reaches_pair K i (nadd N zero))) (freciprocals_vanish em K complete (half * e) (fhalf_of_pos e0))) (dense v (half * e) (fhalf_of_pos e0)))))
-    (function_choice K (Vec F) ccF (fn (j : Nat) (r : NumFun K (Vec F)) => Both (Both (BumpF r) (HasPower K pw (Vec F) BumpF J P r)) (|bs (fst (walk j)) -_M (V r)|_M <= freciprocal K (snd (walk j)))) (fn (j : Nat) => bump_near_vector em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all cc cp cn (freciprocal_pos K (snd (walk j)))))) ;
+        (walk_reaches_pair K i (nadd N zero))) (freciprocals_vanish K complete (half * e) (fhalf_of_pos e0))) (dense v (half * e) (fhalf_of_pos e0)))))
+    (function_choice K (Vec F) ccF (fn (j : Nat) (r : NumFun K (Vec F)) => Both (Both (BumpF r) (HasPower K pw (Vec F) BumpF J P r)) (|bs (fst (walk j)) -_M (V r)|_M <= freciprocal K (snd (walk j)))) (fn (j : Nat) => bump_near_vector complete pq S T m hV (freciprocal_pos K (snd (walk j)))))) ;
 Section (bs : (Pi (i : Nat) -> el (vecs M))) (dense : IsDenseSequence K M bs) (a1 : (Pi (x : el (vecs E)) -> Functional K M)) (C : (rel (ring K))) (C0 : 0 <= C)
   (ha : (Forall (x : el (vecs E)) -> BoundedFunctional K M (a1 x) C)) (ma : (Forall (v : el (vecs M)) -> IsMeasurable K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => IsBump K E f) I (fn (x : el (vecs E)) => a1 x v))) ;
 # G u is the integral over x of a(x)[u(x, .)].
 # Example: a = 0 and G = 0. Counterexample: a = 0 and G = 1.
 abbrevFm IsPowerIntegralOf (G : (Pi (u : NumFun K Pt) -> Scalar)) := (Forall (u : NumFun K Pt) (bu : BumpP u) -> IntegralIs K (Vec E) BumpE I (fn (x : Vec E) => a1 x (col u x)) (G u)) ;
-Section (G : (Pi (u : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) -> (rel (ring K)))) (g : IsPowerIntegralOf em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn bs dense a1 C C0 ha ma G) ;
+Section (G : (Pi (u : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) -> (rel (ring K)))) (g : IsPowerIntegralOf K complete X pw a b P Q pq E F I S J T M R m V hV bs dense a1 C C0 ha ma G) ;
 Schema power_values_same : RespectsValues K Pt BumpP Double G G :=
-  (fn (u v : NumFun K Pt) (bu : BumpP u) (e : (Forall (q : Pt) -> u q = v q)) => (fn (bv : BumpP v) => integral_determined em complete S (g u bu) (integral_is_same em complete S (g v bv) (fn (x : Vec E) => eq_map (z. a1 x z)
-      (power_vectors_same em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m (power_column_function em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all bv x) (power_column_function em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all bu x) (fn (y : Vec F) => eq_sym (e (xyPair (Vec E) (Vec F) x y)))))))
+  (fn (u v : NumFun K Pt) (bu : BumpP u) (e : (Forall (q : Pt) -> u q = v q)) => (fn (bv : BumpP v) => integral_determined excluded_middle complete S (g u bu) (integral_is_same excluded_middle complete S (g v bv) (fn (x : Vec E) => eq_map (z. a1 x z)
+      (power_vectors_same complete pq T bump_products (fn (c : Scalar) => bump_constant_measurable excluded_middle complete T ccF (all Nat) (all (Vec F))) m (power_column_function complete pq S T m hV bv x) (power_column_function complete pq S T m hV bu x) (fn (y : Vec F) => eq_sym (e (xyPair (Vec E) (Vec F) x y)))))))
     (fst (simple_same (bump_product S T) bu e))) ;
 Schema power_integral_below (u : NumFun K Pt) (bu : BumpP u) : |G u| <= C * I (fn (x : Vec E) => |col u x|_M) :=
-  (column_integral_below em K complete E F M I S J T map power_columns_map cc (all Nat) (all (Vec E)) bs dense a1 C C0 ha ma G g u bu) ;
-Schema power_integral_linear : IsLinearOnSimple K Pt BumpP Double G := (column_integral_linear em K complete E F M I S J T map power_columns_map cc (all Nat) (all (Vec E)) bs dense a1 C C0 ha ma G g) ;
+  (column_integral_below K complete E F M I S J T map power_columns_map bs dense a1 C C0 ha ma G g u bu) ;
+Schema power_integral_linear : IsLinearOnSimple K Pt BumpP Double G := (column_integral_linear K complete E F M I S J T map power_columns_map bs dense a1 C C0 ha ma G g) ;
 Schema power_density_exists : (Exists (k : NumFun K Pt) * IsDensityFor K Pt BumpP Double G k) :=
-  (density_from_continuity em complete (bump_product S T) cp cn (all Nat) (all Pt) (bump_products (normedProduct K E F)) (power_integral_linear g) (power_values_same g)
-    (column_functional_continuous C0 (fn (u : NumFun K Pt) (bu : BumpP u) => power_integral_below g bu)) (plateaus_cut em K complete (normedProduct K E F) Double) (all (NumFun K Pt))) ;
+  (density_from_continuity excluded_middle complete (bump_product S T) cp cn (all Nat) (all Pt) (bump_products (normedProduct K E F)) (power_integral_linear g) (power_values_same g)
+    (column_functional_continuous C0 (fn (u : NumFun K Pt) (bu : BumpP u) => power_integral_below g bu)) (plateaus_cut K complete (normedProduct K E F) Double) (all (NumFun K Pt))) ;
 Section (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (d : IsDensityFor K (XYPairs (el (vecs E)) (el (vecs F))) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => IsBump K (normedProduct K E F) f) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => iterated K (el (vecs E)) (el (vecs F)) I J f) G k) ;
 let kRow x := (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)) ;
 Schema power_product_column (f : NumFun K (Vec F)) (bf : BumpF f) (r : NumFun K (Vec E)) (br : BumpE r) (x : Vec E) : col (timesBumps K E F r f) x =_M r x \Scaling_M (V f) :=
-  (power_vectors_same em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m (power_column_function em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all (timesBumps K E F r f) (times_bump br bf) x)
-    ((snd (fst (snd m))) (r x) f (V f) (hV f (bump_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF all bf))) (fn (y : Vec F) => refl)) ;
-Schema power_density_tested (f : NumFun K (Vec F)) (bf : BumpF f) : IsTestedByRows em K complete E F I S J T cc (all Nat) (all (Vec E)) k f (fn (x : Vec E) => a1 x (V f)) :=
+  (power_vectors_same complete pq T bump_products (fn (c : Scalar) => bump_constant_measurable excluded_middle complete T ccF (all Nat) (all (Vec F))) m (power_column_function K complete X pw a b P Q pq E F I S J T M R m V hV (timesBumps K E F r f) (times_bump br bf) x)
+    ((snd (fst (snd m))) (r x) f (V f) (hV f (bump_has_power complete pq T bf))) (fn (y : Vec F) => refl)) ;
+Schema power_density_tested (f : NumFun K (Vec F)) (bf : BumpF f) : IsTestedByRows excluded_middle K complete E F I S J T cc (all Nat) (all (Vec E)) k f (fn (x : Vec E) => a1 x (V f)) :=
   (fn (r : NumFun K (Vec E)) (br : BumpE r) => exists_intro (G (timesBumps K E F r f)) (both ((snd d) (timesBumps K E F r f) (times_bump br bf))
-    (integral_is_same em complete S (g (timesBumps K E F r f) (times_bump br bf)) (fn (x : Vec E) => eq_trans (eq_map (z. a1 x z) (power_product_column g d bf br x)) ((snd (fst (ha x))) (r x) (V f)))))) ;
+    (integral_is_same excluded_middle complete S (g (timesBumps K E F r f) (times_bump br bf)) (fn (x : Vec E) => eq_trans (eq_map (z. a1 x z) (power_product_column g d bf br x)) ((snd (fst (ha x))) (r x) (V f)))))) ;
 Schema power_density_rows (f : NumFun K (Vec F)) (bf : BumpF f) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * f y) (a1 x (V f))) :=
   (rows_from_tests (power_density_tested g d bf)) ;
 # the rows of k, cut by a plateau in y, are integrable
 Schema power_cut_rows (l n : Nat) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (plateau K E (count l) x * plateau K F (count n) y))) :=
-  (slices_integrable em K complete E F I S J T cc all (fn (q : Pt) => k q * (timesBumps K E F (fn (x : Vec E) => plateau K E (count l) x) (fn (y : Vec F) => plateau K F (count n) y)) q)
+  (slices_integrable K complete E F I S J T (fn (q : Pt) => k q * (timesBumps K E F (fn (x : Vec E) => plateau K E (count l) x) (fn (y : Vec F) => plateau K F (count n) y)) q)
     (exists_intro (G (timesBumps K E F (fn (x : Vec E) => plateau K E (count l) x) (fn (y : Vec F) => plateau K F (count n) y))) ((snd d) (timesBumps K E F (fn (x : Vec E) => plateau K E (count l) x) (fn (y : Vec F) => plateau K F (count n) y))
-      (times_bump ((fst (fst (plateaus_cut em complete I))) l) ((fst (fst (plateaus_cut em complete J))) n))))) ;
+      (times_bump ((fst (fst (plateaus_cut complete I))) l) ((fst (fst (plateaus_cut complete J))) n))))) ;
 Schema power_cut_rows_all : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Forall (n : Nat) -> IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => plateau K F (count n) y * k (xyPair (Vec E) (Vec F) x y)))) :=
-  (almost_each em K complete (Vec E) BumpE I S cc (fn (n : Nat) (x : Vec E) => IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => plateau K F (count n) y * k (xyPair (Vec E) (Vec F) x y))) (fn (n : Nat) =>
-    null_subset (almost_each em K complete (Vec E) BumpE I S cc (fn (l : Nat) (x : Vec E) => IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (plateau K E (count l) x * plateau K F (count n) y))) (fn (l : Nat) => power_cut_rows g d))
+  (almost_each excluded_middle K complete (Vec E) BumpE I S cc (fn (n : Nat) (x : Vec E) => IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => plateau K F (count n) y * k (xyPair (Vec E) (Vec F) x y))) (fn (n : Nat) =>
+    null_subset (almost_each excluded_middle K complete (Vec E) BumpE I S cc (fn (l : Nat) (x : Vec E) => IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (plateau K E (count l) x * plateau K F (count n) y))) (fn (l : Nat) => power_cut_rows g d))
       (fn (x : Vec E) (z : Not (IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => plateau K F (count n) y * k (xyPair (Vec E) (Vec F) x y)))) (h : (Forall (l : Nat) -> IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (plateau K E (count l) x * plateau K F (count n) y)))) =>
-        exists_elim (l. e. z (exists_elim (t. j. exists_intro t (integral_is_same em complete T j
+        exists_elim (l. e. z (exists_elim (t. j. exists_intro t (integral_is_same excluded_middle complete T j
             (fn (y : Vec F) => eq_trans (eq_map (z. k (xyPair (Vec E) (Vec F) x y) * (z * plateau K F (count n) y)) (plateau_one (e zero))) (calc k (xyPair (Vec E) (Vec F) x y) * (1 * plateau K F (count n) y) = plateau K F (count n) y * k (xyPair (Vec E) (Vec F) x y) by algebra)))) (h (nadd l zero))))
-          (constant_sums_exceed em complete (fzero_lt_one K) (|x|_E))))) ;
-Section (u : (Pi (j : Nat) -> NumFun K (el (vecs F)))) (lu : (Forall (j : Nat) -> Both (IsBump K F (u j)) (HasPower K pw (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J P (u j)))) (dn : IsPowerDenseList em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb (Vec F) BumpF J T ccF (bump_products K F) all (fn (c : Scalar) => bump_constant_measurable em K complete F J T ccF (all Nat) (all (Vec F)) c) M R m V hV u) ;
+          (constant_sums_exceed excluded_middle complete (fzero_lt_one K) (|x|_E))))) ;
+Section (u : (Pi (j : Nat) -> NumFun K (el (vecs F)))) (lu : (Forall (j : Nat) -> Both (IsBump K F (u j)) (HasPower K pw (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J P (u j)))) (dn : IsPowerDenseList K complete X pw a b P Q pq (Vec F) BumpF J T (bump_products K F) (fn (c : Scalar) => bump_constant_measurable excluded_middle K complete F J T ccF (all Nat) (all (Vec F)) c) M R m V hV u) ;
 let test n N j := (fn (y : Vec F) => clip K (fnat K N * plateau K F (count n) y) (plateau K F (count n) y * (u j) y)) ;
 let HasValue f x := (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * f y) (a1 x (V f))) ;
 Schema power_listed_rows : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Forall (j : Nat) -> HasValue (u j) x)) :=
-  (almost_each em K complete (Vec E) BumpE I S cc (fn (j : Nat) (x : Vec E) => HasValue (u j) x) (fn (j : Nat) => power_density_rows g d (fst (lu j)))) ;
+  (almost_each excluded_middle K complete (Vec E) BumpE I S cc (fn (j : Nat) (x : Vec E) => HasValue (u j) x) (fn (j : Nat) => power_density_rows g d (fst (lu j)))) ;
 Schema listed_test_bump (n N j : Nat) : BumpF (test n N j) :=
-  (simple_clip T (fst (simple_multiple T (fnat K N) ((fst (fst (plateaus_cut em complete J))) n))) ((bump_products F) (cutF n) ((fst (fst (plateaus_cut em complete J))) n) (u j) (fst (lu j)))) ;
+  (simple_clip T (fst (simple_multiple T (fnat K N) ((fst (fst (plateaus_cut complete J))) n))) ((bump_products F) (cutF n) ((fst (fst (plateaus_cut complete J))) n) (u j) (fst (lu j)))) ;
 Schema listed_test_row (n N : Nat) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Forall (j : Nat) -> HasValue (test n N j) x)) :=
-  (almost_each em K complete (Vec E) BumpE I S cc (fn (j : Nat) (x : Vec E) => HasValue (test n N j) x) (fn (j : Nat) => power_density_rows g d (listed_test_bump g d lu dn))) ;
+  (almost_each excluded_middle K complete (Vec E) BumpE I S cc (fn (j : Nat) (x : Vec E) => HasValue (test n N j) x) (fn (j : Nat) => power_density_rows g d (listed_test_bump g d lu dn))) ;
 Schema listed_size_rows (n : Nat) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Forall (N j : Nat) -> HasValue (test n N j) x)) :=
-  (almost_each em K complete (Vec E) BumpE I S cc (fn (N : Nat) (x : Vec E) => (Forall (j : Nat) -> HasValue (test n N j) x)) (fn (N : Nat) => listed_test_row g d lu dn)) ;
+  (almost_each excluded_middle K complete (Vec E) BumpE I S cc (fn (N : Nat) (x : Vec E) => (Forall (j : Nat) -> HasValue (test n N j) x)) (fn (N : Nat) => listed_test_row g d lu dn)) ;
 Schema listed_test_rows : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Forall (n N j : Nat) -> HasValue (test n N j) x)) :=
-  (almost_each em K complete (Vec E) BumpE I S cc (fn (n : Nat) (x : Vec E) => (Forall (N j : Nat) -> HasValue (test n N j) x)) (fn (n : Nat) => listed_size_rows g d lu dn)) ;
+  (almost_each excluded_middle K complete (Vec E) BumpE I S cc (fn (n : Nat) (x : Vec E) => (Forall (N j : Nat) -> HasValue (test n N j) x)) (fn (n : Nat) => listed_size_rows g d lu dn)) ;
 Schema power_row_at (x : Vec E) (gi : (Forall (n : Nat) -> IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => plateau K F (count n) y * k (xyPair (Vec E) (Vec F) x y)))) (ts : (Forall (n N j : Nat) -> HasValue (test n N j) x)) (tt : (Forall (j : Nat) -> HasValue (u j) x)) :
     IsPowerRowOf K pw (Vec F) BumpF J M R Q C (a1 x) (kRow x) :=
-  (row_from_power_list (plateaus_cut em complete J) (fn (n : Nat) (y : Vec F) => plateau_le_one) gi C0 (ha x) lu dn ts tt) ;
+  (row_from_power_list (plateaus_cut complete J) (fn (n : Nat) (y : Vec F) => plateau_le_one) gi C0 (ha x) lu dn ts tt) ;
 Schema power_density_row_of : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsPowerRowOf K pw (Vec F) BumpF J M R Q C (a1 x) (kRow x)) :=
-  (almost_two em complete S cc (almost_both em complete S cc (power_cut_rows_all g d) (listed_test_rows g d lu dn)) (power_listed_rows g d lu dn)
+  (almost_two excluded_middle complete S cc (almost_both excluded_middle complete S cc (power_cut_rows_all g d) (listed_test_rows g d lu dn)) (power_listed_rows g d lu dn)
     (fn (x : Vec E) (h : Both (Forall (n : Nat) -> IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => plateau K F (count n) y * k (xyPair (Vec E) (Vec F) x y))) (Forall (n N j : Nat) -> HasValue (test n N j) x)) (t : (Forall (j : Nat) -> HasValue (u j) x)) => power_row_at g d lu dn (fst h) (snd h) t)) ;
 End ;
 End ;
@@ -99,49 +105,51 @@ End ;
 # See the head of the file.
 # Example: a = 0 and k = 0. Counterexample: a = 0 and k = 1.
 abbrevFm IsPowerKernel (k : NumFun K Pt) := (Both (IsMeasurable K Pt BumpP Double k) (HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsPowerRowOf K pw (Vec F) BumpF J M R Q C (a1 x) (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y))))) ;
-Schema power_density_is_kernel (G : (Pi (u : NumFun K Pt) -> Scalar)) (g : IsPowerIntegralOf em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn bs dense a1 C C0 ha ma G) (k : NumFun K Pt) (d : IsDensityFor K Pt BumpP Double G k) : IsPowerKernel em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn bs dense a1 C C0 ha ma k :=
-  (both (fst d) (exists_elim (u. o. power_density_row_of g d (fst o) (snd o)) (power_list_exists em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all cc cp cn dense))) ;
-Schema power_integral_exists : (Exists (G : (Pi (u : NumFun K Pt) -> Scalar)) * IsPowerIntegralOf em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn bs dense a1 C C0 ha ma G) :=
-  (column_integral_exists em complete S T (power_columns_map em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all) cc (all Nat) (all (Vec E)) dense C0 ha ma (all (NumFun K Pt))) ;
-Schema power_kernel_from_family : (Exists (k : NumFun K Pt) * IsPowerKernel em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn bs dense a1 C C0 ha ma k) :=
-  (exists_elim (G. g. exists_elim (k. d. exists_intro k (power_density_is_kernel g d)) (power_density_exists g)) (power_integral_exists em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all cc cp cn dense C0 ha ma)) ;
+Schema power_density_is_kernel (G : (Pi (u : NumFun K Pt) -> Scalar)) (g : IsPowerIntegralOf K complete X pw a b P Q pq E F I S J T M R m V hV bs dense a1 C C0 ha ma G) (k : NumFun K Pt) (d : IsDensityFor K Pt BumpP Double G k) : IsPowerKernel K complete X pw a b P Q pq E F I S J T M R m V hV bs dense a1 C C0 ha ma k :=
+  (both (fst d) (exists_elim (u. o. power_density_row_of g d (fst o) (snd o)) (power_list_exists complete pq S T m hV dense))) ;
+Schema power_integral_exists : (Exists (G : (Pi (u : NumFun K Pt) -> Scalar)) * IsPowerIntegralOf K complete X pw a b P Q pq E F I S J T M R m V hV bs dense a1 C C0 ha ma G) :=
+  (column_integral_exists complete S T (power_columns_map complete pq S T m hV) dense C0 ha ma) ;
+Schema power_kernel_from_family : (Exists (k : NumFun K Pt) * IsPowerKernel K complete X pw a b P Q pq E F I S J T M R m V hV bs dense a1 C C0 ha ma k) :=
+  (exists_elim (G. g. exists_elim (k. d. exists_intro k (power_density_is_kernel g d)) (power_density_exists g)) (power_integral_exists complete pq S T m hV dense C0 ha ma)) ;
 End ;
 End ;
 
 # ---- operators ----
 Section (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
-  (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (m : IsPowerSpace K pw (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J P M R)
-  (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (all : (Forall (A : Large) -> UniqueChoice A (rel (ring K)))) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (cn : CountableChoice Nat) ;
+  (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (m : IsPowerSpace K pw (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J P M R) ;
+let ccF := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs F)))) ;
+let all := (fn (A : Large) => unique_choice A (rel (ring K))) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs E)))) ;
 let Pt := (XYPairs (Vec E) (Vec F)) ;
 let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
 let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
 let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
 let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
 let count n := (psum K (fn (i : Nat) => 1) n) ;
-Schema power_vector_choice (uv : UniqueChoice (NumFun K (Vec F)) (Vec M)) : (Exists (V : (Pi (f : NumFun K (Vec F)) -> Vec M)) * (Forall (f : NumFun K (Vec F)) (i : HasPower K pw (Vec F) BumpF J P f) -> R f (V f))) :=
-  (choice_on_set em (NumFun K (Vec F)) (Vec M) uv (f. HasPower K pw (Vec F) BumpF J P f) (f. v. R f v) 0_M
-    (f. i. exists_elim (v. h. exists_intro v (both h (fn (z : Vec M) (k : R f z) => power_vectors_same em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m k h (fn (y : Vec F) => refl)))) ((fst (fst m)) f i))) ;
+Schema power_vector_choice : (Exists (V : (Pi (f : NumFun K (Vec F)) -> Vec M)) * (Forall (f : NumFun K (Vec F)) (i : HasPower K pw (Vec F) BumpF J P f) -> R f (V f))) :=
+  (choice_on_set excluded_middle (NumFun K (Vec F)) (Vec M) uv (f. HasPower K pw (Vec F) BumpF J P f) (f. v. R f v) 0_M
+    (f. i. exists_elim (v. h. exists_intro v (both h (fn (z : Vec M) (k : R f z) => power_vectors_same complete pq T bump_products (fn (c : Scalar) => bump_constant_measurable excluded_middle complete T ccF (all Nat) (all (Vec F))) m k h (fn (y : Vec F) => refl)))) ((fst (fst m)) f i))) where uv := (unique_choice (NumFun K (Vec F)) (Vec M)) ;
 # A has the kernel k: the integral of |k(x, y)|^Q over y is at most C^Q, for almost every x, and (A v)(x) is the integral of k(x, y) f(y) over y, for almost every x, for each f with the vector v.
 # Example: A = 0 and k = 0. Counterexample: A = 0 and k = 1.
 abbrevFm IsKernelWithPowerBound (A : (Pi (v : Vec M) -> NumFun K (Vec E))) (C : Scalar) (k : NumFun K Pt) :=
   (Both (Both (IsMeasurable K Pt BumpP Double k) (HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => Both (IsMeasurable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y))) (Exists (G : Scalar) * Both (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => pw (|k (xyPair (Vec E) (Vec F) x y)|) Q) G) (G <= pw C Q)))))
     (Forall (f : NumFun K (Vec F)) (v : Vec M) (h : R f v) -> HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * f y) (A v x)))) ;
 Section (A : (Pi (v : el (vecs M)) -> NumFun K (el (vecs E)))) (C : (rel (ring K))) (a1 : (Pi (x : el (vecs E)) -> Functional K M)) (g : IsFamilyOf K M (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => IsBump K E f) I A a1) ;
-Schema power_kernel_of_family (k : NumFun K Pt) (mk : IsMeasurable K Pt BumpP Double k) (r : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsPowerRowOf K pw (Vec F) BumpF J M R Q C (a1 x) (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)))) : IsKernelWithPowerBound em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m ccF all cc cp cn A C k :=
+Schema power_kernel_of_family (k : NumFun K Pt) (mk : IsMeasurable K Pt BumpP Double k) (r : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsPowerRowOf K pw (Vec F) BumpF J M R Q C (a1 x) (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)))) : IsKernelWithPowerBound K complete X pw a b P Q pq E F I S J T M R m A C k :=
   (both (both mk (null_subset r (fn (x : Vec E) (z : Not (Both (IsMeasurable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y))) (Exists (G : Scalar) * Both (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => pw (|k (xyPair (Vec E) (Vec F) x y)|) Q) G) (G <= pw C Q))))
         (h : IsPowerRowOf K pw (Vec F) BumpF J M R Q C (a1 x) (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y))) => z (fst h))))
-    (fn (f : NumFun K (Vec F)) (v : Vec M) (l : R f v) => almost_two em complete S cc r (g v)
+    (fn (f : NumFun K (Vec F)) (v : Vec M) (l : R f v) => almost_two excluded_middle complete S cc r (g v)
       (fn (x : Vec E) (h : IsPowerRowOf K pw (Vec F) BumpF J M R Q C (a1 x) (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y))) (e : a1 x v = A v x) => transport (z. IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * f y) z) e ((snd h) f v l)))) ;
 End ;
-Schema power_operator_has_kernel (bs : (Pi (i : Nat) -> Vec M)) (dense : IsDenseSequence K M bs) (uv : UniqueChoice (NumFun K (Vec F)) (Vec M)) (A : (Pi (v : Vec M) -> NumFun K (Vec E))) (C : Scalar) (C0 : 0 <= C) (o : IsOperatorToBounded K M (Vec E) BumpE I A C) :
-    (Exists (k : NumFun K Pt) * IsKernelWithPowerBound em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m ccF all cc cp cn A C k) :=
+Schema power_operator_has_kernel (bs : (Pi (i : Nat) -> Vec M)) (dense : IsDenseSequence K M bs) (A : (Pi (v : Vec M) -> NumFun K (Vec E))) (C : Scalar) (C0 : 0 <= C) (o : IsOperatorToBounded K M (Vec E) BumpE I A C) :
+    (Exists (k : NumFun K Pt) * IsKernelWithPowerBound K complete X pw a b P Q pq E F I S J T M R m A C k) :=
   proof
-    obtain (V : (Pi (f : NumFun K (Vec F)) -> Vec M)) where hV : (Forall (f : NumFun K (Vec F)) (i : HasPower K pw (Vec F) BumpF J P f) -> R f (V f)) by (power_vector_choice em complete ex p a0 b0 e1 P0 Q0 pa qb S T m ccF all cc cp cn uv)
+    obtain (V : (Pi (f : NumFun K (Vec F)) -> Vec M)) where hV : (Forall (f : NumFun K (Vec F)) (i : HasPower K pw (Vec F) BumpF J P f) -> R f (V f)) by (power_vector_choice complete pq S T m)
     obtain (a1 : (Pi (x : Vec E) -> Functional K M)) where h : Both (Both (Forall (x : Vec E) -> BoundedFunctional K M (a1 x) C) (Forall (v : Vec M) -> IsMeasurable K (Vec E) BumpE I (fn (x : Vec E) => a1 x v))) (IsFamilyOf K M (Vec E) BumpE I A a1) by
-      (dunford_pettis em complete dense S cc (all (XYPairs (Vec E) (Vec M))) C0 o)
-    obtain (k : NumFun K Pt) where q : IsPowerKernel em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn bs dense a1 C C0 (fst (fst h)) (snd (fst h)) k by
-      (power_kernel_from_family em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all cc cp cn dense C0 (fst (fst h)) (snd (fst h)))
-    show (Exists (k : NumFun K Pt) * IsKernelWithPowerBound em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m ccF all cc cp cn A C k) by (exists_intro k (power_kernel_of_family (snd h) (fst q) (snd q)))
+      (dunford_pettis complete dense S C0 o)
+    obtain (k : NumFun K Pt) where q : IsPowerKernel K complete X pw a b P Q pq E F I S J T M R m V hV bs dense a1 C C0 (fst (fst h)) (snd (fst h)) k by
+      (power_kernel_from_family complete pq S T m hV dense C0 (fst (fst h)) (snd (fst h)))
+    show (Exists (k : NumFun K Pt) * IsKernelWithPowerBound K complete X pw a b P Q pq E F I S J T M R m A C k) by (exists_intro k (power_kernel_of_family (snd h) (fst q) (snd q)))
   qed ;
 End ;
 End ;

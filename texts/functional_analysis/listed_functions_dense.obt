@@ -1,0 +1,51 @@
+# texts/functional_analysis/listed_functions_dense.obt
+# A space of functions has a dense sequence, if its vectors come near to sums of multiples of countably many functions.
+#
+# Proved, for a space E with IsSpaceOfFunctions and functions piece(n, j), numbered by two natural numbers:
+# - vector_of_piece_sum: c(0) piece(n, 0) + ... + c(k - 1) piece(n, k - 1) has a vector, and this vector comes near to sums with coefficients from a dense sequence;
+# - listed_functions_dense: E has a dense sequence, if each vector is near to the vector of a function with Nice, and this one near to such a sum.
+# It is used with the bumps as Nice and the pieces of point_sums.obt, for L^1, L^2 and L^p: mean_space_dense.obt, square_space_dense.obt, power_space_dense.obt.
+use "space_of_functions.obt" ;
+use "../analysis/listed_combinations.obt" ;
+use "../integration/continuous_measurable.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema within_two_halves (x y z : Vec E) (e : Scalar) (h : |x -_E y|_E <= half * e) (k : |y -_E z|_E <= half * e) : |x -_E z|_E <= e := (fle_trans norm_by_steps (fle_trans (fle_add_both h k) (fle_of_eq (fhalf_sum e)))) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (In : (Pi (f : NumFun K X) -> prop)) (Size : (Pi (f : NumFun K X) (r : rel (ring K)) -> prop)) (E : NormedSpace K) (R : (Pi (f : NumFun K X) (v : el (vecs E)) -> prop)) (m : IsSpaceOfFunctions K X In Size E R)
+  (d : IsSizeOfValues K X Size) (zeroIn : In (fn (z : X) => rzero (ring K))) (piece : (Pi (n j : Nat) -> NumFun K X)) ;
+open normed_signs K ;
+let pieceSum c n k := (fn (z : X) => psum K (fn (j : Nat) => c j * piece n j z) k) ;
+Section (p : (Pi (q : Nat) -> el (vecs E))) (h : (Forall (q : Nat) -> R (piece (fst (walk q)) (snd (walk q))) (p q))) (r : (Pi (n : Nat) -> rel (ring K))) (rd : IsDenseSequence K (fieldNormed K) r) ;
+Schema piece_has_vector (n j : Nat) : (Exists (q : Nat) * R (piece n j) (p q)) :=
+  (exists_elim (q. e. exists_intro q (transport (a. R (piece a j) (p q)) (fst e) (transport (a. R (piece (fst (walk q)) a) (p q)) (snd e) (h q)))) (walk_reaches_pair K n j)) ;
+Schema vector_of_piece_sum (c : (Pi (j : Nat) -> Scalar)) (n k : Nat) : (Exists (x : Vec E) * Both (R (pieceSum c n k) x) (IsNearCombinations K E r p x)) :=
+  (nat_rec (k. (Exists (x : Vec E) * Both (R (pieceSum c n k) x) (IsNearCombinations K E r p x)))
+    (exists_intro 0_E (both (vector_of_zero m d zeroIn) near_combinations_zero))
+    (k. i. exists_elim (x. o. exists_elim (q. l. exists_intro (x +_E c k \Scaling_E (p q)) (both ((fst (fst (snd m))) (pieceSum c n k) (fn (z : X) => c k * piece n k z) x (c k \Scaling_E (p q)) (fst o) ((snd (fst (snd m))) (c k) (piece n k) (p q) l))
+        (near_combinations_plus rd (snd o)))) (piece_has_vector m d zeroIn h rd n k)) i) k) ;
+End ;
+Section (Nice : (Pi (u : NumFun K X) -> prop)) (near : (Forall (x : el (vecs E)) (e : rel (ring K)) (e0 : flt K (rzero (ring K)) e) -> (Exists (u : NumFun K X) * Both (Nice u) (Exists (y : Vec E) * Both (R u y) (|x -_E y|_E <= e)))))
+  (sums : (Forall (u : NumFun K X) (i : Nice u) (y : el (vecs E)) (h : R u y) (e : rel (ring K)) (e0 : flt K (rzero (ring K)) e) -> (Exists (c : (Pi (j : Nat) -> Scalar)) * (Exists (n k : Nat) * (Forall (z : Vec E) (l : R (pieceSum c n k) z) -> |y -_E z|_E <= e))))) ;
+Schema vector_near_combinations (p : (Pi (q : Nat) -> Vec E)) (h : (Forall (q : Nat) -> R (piece (fst (walk q)) (snd (walk q))) (p q))) (r : (Pi (n : Nat) -> Scalar)) (rd : IsDenseSequence K (fieldNormed K) r)
+    (x : Vec E) (e : Scalar) (e0 : 0 < e) : (Exists (z : Vec E) * Both (IsNearCombinations K E r p z) (|x -_E z|_E <= e)) :=
+  proof
+    obtain (u : NumFun K X) where n : Both (Nice u) (Exists (y : Vec E) * Both (R u y) (|x -_E y|_E <= half * e)) by (near x (half * e) (fhalf_of_pos e0))
+    obtain (y : Vec E) where hy : Both (R u y) (|x -_E y|_E <= half * e) by (snd n)
+    obtain (c : (Pi (j : Nat) -> Scalar)) where a : (Exists (n k : Nat) * (Forall (z : Vec E) (l : R (pieceSum c n k) z) -> |y -_E z|_E <= half * e)) by (sums u (fst n) y (fst hy) (half * e) (fhalf_of_pos e0))
+    obtain (i : Nat) where a' : (Exists (k : Nat) * (Forall (z : Vec E) (l : R (pieceSum c i k) z) -> |y -_E z|_E <= half * e)) by a
+    obtain (k : Nat) where b : (Forall (z : Vec E) (l : R (pieceSum c i k) z) -> |y -_E z|_E <= half * e) by a'
+    obtain (z : Vec E) where o : Both (R (pieceSum c i k) z) (IsNearCombinations K E r p z) by (vector_of_piece_sum K X In Size E R m d zeroIn piece p h r rd c i k)
+    show (Exists (z : Vec E) * Both (IsNearCombinations K E r p z) (|x -_E z|_E <= e)) by (exists_intro z (both (snd o) (within_two_halves (snd hy) (b z (fst o)))))
+  qed ;
+# See the head of the file.
+Schema listed_functions_dense (complete : SupremumLaw K) (pieces : (Forall (n j : Nat) -> In (piece n j))) : (Exists (a : (Pi (n : Nat) -> Vec E)) * IsDenseSequence K E a) :=
+  (exists_elim (p. h. exists_intro (fn (n : Nat) => listedVector K E (fn (n : Nat) => listedNumber K n) p n) (combinations_dense
+      (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => vector_near_combinations K X In Size E R m d zeroIn piece Nice near sums p h (fn (n : Nat) => listedNumber K n) (listed_dense excluded_middle complete) x e e0)))
+    (cv (fn (q : Nat) (x : Vec E) => R (piece (fst (walk q)) (snd (walk q))) x) (fn (q : Nat) => (fst (fst m)) (piece (fst (walk q)) (snd (walk q))) (pieces (fst (walk q)) (snd (walk q)))))) where cv := (countable_choice (Vec E)) ;
+End ;
+End ;

@@ -18,24 +18,19 @@ use "real_cone.obt";
 use "laplace_order.obt";
 use "../functional_analysis/growing_semigroup.obt";
 use "../integration/the_complex_numbers.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : (IsDecay K M d)) (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) ;
 open normed_signs K ;
-let h0 := (fst (half_time_positive K t t0)) ;
+let h0 := (fst (fhalf_of_pos K t t0)) ;
 Schema decay_halves_join : d (half * t) * d (half * t) = d t := (eq_sym Scalar (d t) (d (half * t) * d (half * t)) (decay_halves K d (snd (fst i)) t (fst t0))) ;
 Schema decay_halves_inverse : inv (d (half * t)) * inv (d (half * t)) = inv (d t) :=
-  (eq_trans Scalar (inv (d (half * t)) * inv (d (half * t))) (inv (d (half * t) * d (half * t))) (inv (d t)) (eq_sym Scalar (inv (d (half * t) * d (half * t))) (inv (d (half * t)) * inv (d (half * t))) (inverse_of_product K (d (half * t)) (d (half * t)) (fpos_ne_zero K (d (half * t)) (fst ((fst (snd i)) (half * t) h0))) (fpos_ne_zero K (d (half * t)) (fst ((fst (snd i)) (half * t) h0)))))
+  (eq_trans Scalar (inv (d (half * t)) * inv (d (half * t))) (inv (d (half * t) * d (half * t))) (inv (d t)) (eq_sym Scalar (inv (d (half * t) * d (half * t))) (inv (d (half * t)) * inv (d (half * t))) (finv_mul K (d (half * t)) (d (half * t)) (fpos_ne_zero K (d (half * t)) (fst ((fst (snd i)) (half * t) h0))) (fpos_ne_zero K (d (half * t)) (fst ((fst (snd i)) (half * t) h0)))))
     (eq_map Scalar Scalar (z. inv z) (d (half * t) * d (half * t)) (d t) (decay_halves_join K M d i t t0))) ;
 End ;
 # ---- operators that commute with L ----
 Section (K : OrderedField) (E : NormedSpace K) (U : Fun K E E) (lU : IsLinear K E E U) ;
 open normed_signs K ;
-Schema multiple_is_linear (c : Scalar) : IsLinear K E E (fn (x : Vec E) => c \Scaling_E U x) :=
-  (both (Forall (x y : Vec E) -> c \Scaling_E U (x +_E y) =_E c \Scaling_E U x +_E c \Scaling_E U y) (Forall (a : Scalar) (x : Vec E) -> c \Scaling_E U (a \Scaling_E x) =_E a \Scaling_E (c \Scaling_E U x))
-    (fn (x y : Vec E) => (eq_trans (Vec E) (c \Scaling_E U (x +_E y)) (c \Scaling_E (U x +_E U y)) (c \Scaling_E U x +_E c \Scaling_E U y) (eq_map (Vec E) (Vec E) (z. c \Scaling_E z) (U (x +_E y)) (U x +_E U y) ((fst lU) x y)) (scaled_add K E c (U x) (U y))))
-    (fn (a : Scalar) (x : Vec E) => (eq_trans (Vec E) (c \Scaling_E U (a \Scaling_E x)) (c \Scaling_E (a \Scaling_E U x)) (a \Scaling_E (c \Scaling_E U x)) (eq_map (Vec E) (Vec E) (z. c \Scaling_E z) (U (a \Scaling_E x)) (a \Scaling_E U x) ((snd lU) a x))
-      (eq_trans (Vec E) (c \Scaling_E (a \Scaling_E U x)) ((c * a) \Scaling_E U x) (a \Scaling_E (c \Scaling_E U x)) (eq_sym (Vec E) ((c * a) \Scaling_E U x) (c \Scaling_E (a \Scaling_E U x)) (mul_scaled K E c a (U x)))
-        (eq_trans (Vec E) ((c * a) \Scaling_E U x) ((a * c) \Scaling_E U x) (a \Scaling_E (c \Scaling_E U x)) (eq_map Scalar (Vec E) (z. z \Scaling_E U x) (c * a) (a * c) (calc c * a = a * c by algebra)) (mul_scaled K E a c (U x))))))) ;
 End ;
 Section (K : OrderedField) (E : NormedSpace K) (L U W : Fun K E E) (lL : IsLinear K E E L) (lU : IsLinear K E E U) (lW : IsLinear K E E W) (cU : (Forall (x : (el (vecs E))) -> (Id (el (vecs E)) (U (L x)) (L (U x))))) (cW : (Forall (x : (el (vecs E))) -> (Id (el (vecs E)) (W (L x)) (L (W x))))) ;
 open normed_signs K ;
@@ -75,7 +70,7 @@ Schema number_cone_gap (U W : Operator E) (lU : IsLinear Reals H H U) (lW : IsLi
   (number_cone_kept E rpart ipart join p n nq N c (fn (x : Vec) => (gadd (vectors E) (U x) (gneg (vectors E) (W x)))) kA (fn (x : Vec) => (gap_commutes Reals H L U W (scalar_multiple_linear E n nq c) lU lW cU cW x)) (fn (x : Vec) => (gap_opposite Reals H L U W (scalar_multiple_linear E n nq c) lU lW cU cW x)) x h) ;
 Section (S P : Operator E) (lS : IsLinear Reals H H S) (lP : IsLinear Reals H H P) (yS : SymmetricOperator E S) (yP : SymmetricOperator E P) (a : Real) ;
 let Wa := (fn (x : Vec) => (scaled H a (P x))) ;
-let lW := (multiple_is_linear Reals H P lP a) ;
+let lW := (multiple_map_linear Reals H P lP a) ;
 let cS := (fn (x : Vec) => (symmetric_multiples E S yS c x)) ;
 let cP := (fn (x : Vec) => (symmetric_multiples E P yP c x)) ;
 let cW := (fn (x : Vec) => (multiple_commutes Reals H L P P (scalar_multiple_linear E n nq c) lP lP cP cP a x)) ;
@@ -240,12 +235,12 @@ Schema family_moves : (RowsMove Z X G S kk) := (fn (h t : Scalar) (h0 : 0 <= h) 
 Schema family_gives : (RowsGive Z X Bump J rpart ipart G B R S kk) := (fn (t : Scalar) (t0 : 0 < t) (v : (el G)) => (family_applied E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up kk fam t t0 v)) ;
 let kern t x y := (B ((kk (half * t)) x) ((kk (half * t)) y)) ;
 Schema perturbed_kernel_real (t : Scalar) (t0 : 0 < t) (x y : X) : (Both (0 <= (rpart (kern t x y))) ((ipart (kern t x y)) = 0)) :=
-  (both (0 <= (rpart (kern t x y))) ((ipart (kern t x y)) = 0) (cone_pairs E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up ((kk (half * t)) x) ((kk (half * t)) y) (perturbed_row_in_cone E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up (half * t) (half_time_positive K t t0) (kk (half * t)) (fam (half * t) (half_time_positive K t t0)) x) (perturbed_row_in_cone E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up (half * t) (half_time_positive K t t0) (kk (half * t)) (fam (half * t) (half_time_positive K t t0)) y))
-    (cone_imag_zero E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up ((kk (half * t)) x) ((kk (half * t)) y) (perturbed_row_in_cone E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up (half * t) (half_time_positive K t t0) (kk (half * t)) (fam (half * t) (half_time_positive K t t0)) x) (perturbed_row_in_cone E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up (half * t) (half_time_positive K t t0) (kk (half * t)) (fam (half * t) (half_time_positive K t t0)) y))) ;
+  (both (0 <= (rpart (kern t x y))) ((ipart (kern t x y)) = 0) (cone_pairs E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up ((kk (half * t)) x) ((kk (half * t)) y) (perturbed_row_in_cone E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up (half * t) (fhalf_of_pos K t t0) (kk (half * t)) (fam (half * t) (fhalf_of_pos K t t0)) x) (perturbed_row_in_cone E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up (half * t) (fhalf_of_pos K t t0) (kk (half * t)) (fam (half * t) (fhalf_of_pos K t t0)) y))
+    (cone_imag_zero E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up ((kk (half * t)) x) ((kk (half * t)) y) (perturbed_row_in_cone E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up (half * t) (fhalf_of_pos K t t0) (kk (half * t)) (fam (half * t) (fhalf_of_pos K t t0)) x) (perturbed_row_in_cone E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up (half * t) (fhalf_of_pos K t t0) (kk (half * t)) (fam (half * t) (fhalf_of_pos K t t0)) y))) ;
 Schema perturbed_kernel_above (t : Scalar) (t0 : 0 < t) (x y : X) : (d t) * (rpart (ip Space ((V (gneg (vecs E) x)) (rho (half * t))) ((V (gneg (vecs E) y)) (rho (half * t))))) <= (rpart (kern t x y)) :=
-  (transport Scalar (z. z * (rpart (ip Space ((V (gneg (vecs E) x)) (rho (half * t))) ((V (gneg (vecs E) y)) (rho (half * t))))) <= (rpart (kern t x y))) (d (half * t) * d (half * t)) (d t) (decay_halves_join K M d i t t0) (perturbed_pairs_above E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up (half * t) (half_time_positive K t t0) (kk (half * t)) (fam (half * t) (half_time_positive K t t0)) x y)) ;
+  (transport Scalar (z. z * (rpart (ip Space ((V (gneg (vecs E) x)) (rho (half * t))) ((V (gneg (vecs E) y)) (rho (half * t))))) <= (rpart (kern t x y))) (d (half * t) * d (half * t)) (d t) (decay_halves_join K M d i t t0) (perturbed_pairs_above E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up (half * t) (fhalf_of_pos K t t0) (kk (half * t)) (fam (half * t) (fhalf_of_pos K t t0)) x y)) ;
 Schema perturbed_kernel_below (t : Scalar) (t0 : 0 < t) (x y : X) : (rpart (kern t x y)) <= (inv (d t)) * (rpart (ip Space ((V (gneg (vecs E) x)) (rho (half * t))) ((V (gneg (vecs E) y)) (rho (half * t))))) :=
-  (transport Scalar (z. (rpart (kern t x y)) <= z * (rpart (ip Space ((V (gneg (vecs E) x)) (rho (half * t))) ((V (gneg (vecs E) y)) (rho (half * t)))))) (inv (d (half * t)) * inv (d (half * t))) (inv (d t)) (decay_halves_inverse K M d i t t0) (perturbed_pairs_below E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up (half * t) (half_time_positive K t t0) (kk (half * t)) (fam (half * t) (half_time_positive K t t0)) x y)) ;
+  (transport Scalar (z. (rpart (kern t x y)) <= z * (rpart (ip Space ((V (gneg (vecs E) x)) (rho (half * t))) ((V (gneg (vecs E) y)) (rho (half * t)))))) (inv (d (half * t)) * inv (d (half * t))) (inv (d t)) (decay_halves_inverse K M d i t t0) (perturbed_pairs_below E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up (half * t) (fhalf_of_pos K t t0) (kk (half * t)) (fam (half * t) (fhalf_of_pos K t t0)) x y)) ;
 Schema perturbed_kernel_gives : (KernelGives Z X Bump J rpart ipart G B R S kk) := (kernel_gives X Bump J G m B Q R s q S yS kk (family_moves E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up kk fam) (family_gives E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up kk fam)) ;
 Schema perturbed_kernel_composes : (KernelComposes Z X Bump J rpart ipart G B kk) := (kernel_composes_always X Bump J G m B Q R s q S yS kk (family_moves E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up kk fam) (family_gives E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up kk fam)) ;
 Schema perturbed_positive : (KernelPositive Z E rpart ipart G B kk) := (fn (t : Scalar) (t0 : 0 < t) (x y : X) => (perturbed_kernel_real E J w iv G m B Q R s q l n nq V jV P hP wts rho rows M M0 d i S lS sS bS cS yS kP kS lo up kk fam t t0 x y)) ;

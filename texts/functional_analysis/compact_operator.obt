@@ -17,6 +17,8 @@
 use "../common/later_numbers.obt";
 use "closed_subspace.obt";
 use "symmetric_norm.obt";
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -48,7 +50,7 @@ Schema late_below (u : Sequence E) (c : Real) (b : (Forall (n : Nat) -> sqnorm (
   (fn (d : Real) (x : Vec) (a : ((lateValues E u) d) x) => (exists_elim (n. i. transport Vec (z. sqnorm z <=_R c) (u n) x (eq_sym Vec x (u n) (fst i)) (b n)) a)) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 Schema late_number (d : Real) (d0 : pos E d) (N : Nat) (s : (Forall (k : Nat) -> freciprocal Reals (nadd N k) <=_R fhalf Reals *_R d)) (m : Nat) (l : d <=_R freciprocal Reals m) : IsAfter m N :=
   (or_elim (IsAfter m N) (IsAfter N m) (IsAfter m N) (a. a) (b. (exists_elim (k. e. (false_elim (IsAfter m N)
@@ -56,19 +58,19 @@ Schema late_number (d : Real) (d0 : pos E d) (N : Nat) (s : (Forall (k : Nat) ->
       (transport Nat (z. freciprocal Reals z <=_R fhalf Reals *_R d) (nadd N k) m (eq_sym Nat m (nadd N k) e) (s k)))))) b)) ((one_is_after m) N)) ;
 Schema late_inhabited (sup : SupremumLaw Reals) (u : Sequence E) : Inhabited E (lateValues E u) :=
   (fn (d : Real) (d0 : pos E d) => (exists_elim (N. s. (exists_intro (x. ((lateValues E u) d) x) (u N) (exists_intro (n. Both (u N = u n) (Forall (m : Nat) (l : d <=_R freciprocal Reals m) -> IsAfter m n)) N
-    (both (u N = u N) (Forall (m : Nat) (l : d <=_R freciprocal Reals m) -> IsAfter m N) (refl (u N)) (fn (m : Nat) (l : d <=_R freciprocal Reals m) => late_number em E d d0 N s m l)))))
-    (freciprocals_vanish em Reals sup (fhalf Reals *_R d) (fhalf_of_pos Reals d d0)))) ;
+    (both (u N = u N) (Forall (m : Nat) (l : d <=_R freciprocal Reals m) -> IsAfter m N) (refl (u N)) (fn (m : Nat) (l : d <=_R freciprocal Reals m) => late_number E d d0 N s m l)))))
+    (freciprocals_vanish Reals sup (fhalf Reals *_R d) (fhalf_of_pos Reals d d0)))) ;
 # The values of a compact operator on a bounded sequence have a cluster point.
 Schema compact_sequence (sup : SupremumLaw Reals) (T : Operator E) (k : IsCompactOperator E T) (u : Sequence E) (c : Real) (b : (Forall (n : Nat) -> sqnorm (u n) <=_R c)) : (Exists (y : Vec) * IsClusterOfValues E T u y) :=
   proof
-    obtain y where h : IsClusterOfImages E T (lateValues E u) y by k c (lateValues E u) (late_inhabited em E sup u) (late_nested E u) (late_below E u c b)
+    obtain y where h : IsClusterOfImages E T (lateValues E u) y by k c (lateValues E u) (late_inhabited E sup u) (late_nested E u) (late_below E u c b)
     show (Exists (y : Vec) * IsClusterOfValues E T u y) with y by
       (fn (e : Real) (e0 : pos E e) (N : Nat) => (exists_elim (x. a. (exists_elim (n. i. (exists_elim (j. g. (exists_intro (j. dsq E (T (u (nadd N j))) y <=_R e) j
         (transport Nat (z. dsq E (T (u z)) y <=_R e) n (nadd N j) g (transport Vec (z. dsq E (T z) y <=_R e) x (u n) (fst i) (snd a))))) ((snd i) N (fle_refl Reals (freciprocal Reals N))))) (fst a)))
         (h e (freciprocal Reals N) e0 (freciprocal_pos Reals N))))
   qed ;
 # With countable choice, an operator is compact if its values on each bounded sequence have a cluster point.
-Schema compact_from_sequences (cc : CountableChoice Vec) (sup : SupremumLaw Reals) (T : Operator E) (h : (Forall (u : Sequence E) (c : Real) (b : (Forall (n : Nat) -> sqnorm (u n) <=_R c)) -> (Exists (y : Vec) * IsClusterOfValues E T u y))) : IsCompactOperator E T :=
+Schema compact_from_sequences (sup : SupremumLaw Reals) (T : Operator E) (h : (Forall (u : Sequence E) (c : Real) (b : (Forall (n : Nat) -> sqnorm (u n) <=_R c)) -> (Exists (y : Vec) * IsClusterOfValues E T u y))) : IsCompactOperator E T :=
   proof
     take (c : Real) (A : SubsetFamily E) (i : Inhabited E A) (n : Nested E A) (b : MembersBelow E A c)
     obtain (u : Sequence E) where s : (Forall (n : Nat) -> (A (freciprocal Reals n)) (u n)) by (cc (fn (n : Nat) => A (freciprocal Reals n))) (fn (n : Nat) => (i (freciprocal Reals n)) (freciprocal_pos Reals n))
@@ -76,22 +78,22 @@ Schema compact_from_sequences (cc : CountableChoice Vec) (sup : SupremumLaw Real
     show (Exists (y : Vec) * IsClusterOfImages E T A y) with y by
       (fn (e d : Real) (e0 : pos E e) (d0 : pos E d) => (exists_elim (N. v. (exists_elim (k. j. (exists_intro (x. Both ((A d) x) (dsq E (T x) y <=_R e)) (u (nadd N k))
         (both ((A d) (u (nadd N k))) (dsq E (T (u (nadd N k))) y <=_R e) (n (freciprocal Reals (nadd N k)) d (v k) (u (nadd N k)) (s (nadd N k))) j))) (g e e0 N)))
-        (freciprocals_vanish em Reals sup d d0)))
-  qed ;
+        (freciprocals_vanish Reals sup d d0)))
+  qed where cc := (countable_choice Vec) ;
 # T x for |x| <= 1 and 1 <= d |T x|^2
 # Example: T x = 3 x on R and d = 1/4: the x with 2/3 <= |x| <= 1.
 abbrevTerm largeValues (T : Operator E) : SubsetFamily E := (fn (d : Real) (x : Vec) => Both (sqnorm x <=_R 1_R) (1_R <=_R d *_R sqnorm (T x))) ;
-Schema large_nested (T : Operator E) : Nested E (largeValues em E T) :=
-  (fn (d e : Real) (h : d <=_R e) (x : Vec) (a : ((largeValues em E T) d) x) => both (sqnorm x <=_R 1_R) (1_R <=_R e *_R sqnorm (T x)) (fst a)
+Schema large_nested (T : Operator E) : Nested E (largeValues E T) :=
+  (fn (d e : Real) (h : d <=_R e) (x : Vec) (a : ((largeValues E T) d) x) => both (sqnorm x <=_R 1_R) (1_R <=_R e *_R sqnorm (T x)) (fst a)
     (fle_trans Reals 1_R (d *_R sqnorm (T x)) (e *_R sqnorm (T x)) (snd a) (fmul_le_right Reals d e (sqnorm (T x)) (square_nonneg E (T x)) h))) ;
 # |T x|^2 <= c for |x| <= 1
 # Example: T x = 3 x on R and c = 9.
 abbrevFm BoundedOnBall (T : Operator E) (c : Real) := (Forall (x : Vec) (h : sqnorm x <=_R 1_R) -> sqnorm (T x) <=_R c) ;
-Schema large_inhabited (T : Operator E) (no : (Forall (c : Real) (c0 : 0_R <=_R c) -> Not (BoundedOnBall em E T c))) : Inhabited E (largeValues em E T) :=
-  (fn (d : Real) (d0 : pos E d) => by_contradiction em (Exists (x : Vec) * ((largeValues em E T) d) x) (n. (no (finv Reals d) (fst (finv_pos Reals d d0)))
-    (fn (x : Vec) (h : sqnorm x <=_R 1_R) => fle_of_not_lt Reals (sqnorm (T x)) (finv Reals d) (fn (l : flt Reals (finv Reals d) (sqnorm (T x))) => n (exists_intro (x. ((largeValues em E T) d) x) x
+Schema large_inhabited (T : Operator E) (no : (Forall (c : Real) (c0 : 0_R <=_R c) -> Not (BoundedOnBall E T c))) : Inhabited E (largeValues E T) :=
+  (fn (d : Real) (d0 : pos E d) => by_contradiction excluded_middle (Exists (x : Vec) * ((largeValues E T) d) x) (n. (no (finv Reals d) (fst (finv_pos Reals d d0)))
+    (fn (x : Vec) (h : sqnorm x <=_R 1_R) => fle_of_not_lt Reals (sqnorm (T x)) (finv Reals d) (fn (l : flt Reals (finv Reals d) (sqnorm (T x))) => n (exists_intro (x. ((largeValues E T) d) x) x
       (both (sqnorm x <=_R 1_R) (1_R <=_R d *_R sqnorm (T x)) h (fle_eq Reals (d *_R finv Reals d) 1_R (d *_R sqnorm (T x)) (d *_R sqnorm (T x)) (finv_right Reals d (fpos_ne_zero Reals d d0)) (refl (d *_R sqnorm (T x))) (fmul_le Reals (finv Reals d) (sqnorm (T x)) d (fst d0) (fst l))))))))) ;
-Schema large_no_cluster (T : Operator E) (y : Vec) (h : IsClusterOfImages E T (largeValues em E T) y) : False :=
+Schema large_no_cluster (T : Operator E) (y : Vec) (h : IsClusterOfImages E T (largeValues E T) y) : False :=
   proof
     let S := (SquareBound E y)
     have p : pos E (S +_R 1_R) by fsuccessor_pos Reals S (square_bound_nonneg E y)
@@ -101,8 +103,8 @@ Schema large_no_cluster (T : Operator E) (y : Vec) (h : IsClusterOfImages E T (l
         (fle_trans Reals 1_R (finv Reals (S +_R 1_R) *_R sqnorm (T x)) (finv Reals (S +_R 1_R) *_R S) (snd a) (fmul_le Reals (sqnorm (T x)) S (finv Reals (S +_R 1_R)) (fst (finv_pos Reals (S +_R 1_R) p)) (square_bound_near E y (T x) b)))))
   qed ;
 # A compact operator is bounded on the unit ball.
-Schema compact_bounded (T : Operator E) (k : IsCompactOperator E T) : (Exists (c : Real) * Both (0_R <=_R c) (BoundedOnBall em E T c)) :=
-  by_contradiction em (Exists (c : Real) * Both (0_R <=_R c) (BoundedOnBall em E T c)) (n. exists_elim (y. h. large_no_cluster em E T y h)
-    (k 1_R (largeValues em E T) (large_inhabited em E T (fn (c : Real) (c0 : 0_R <=_R c) (b : BoundedOnBall em E T c) => n (exists_intro (c. Both (0_R <=_R c) (BoundedOnBall em E T c)) c (both (0_R <=_R c) (BoundedOnBall em E T c) c0 b)))) (large_nested em E T)
-      (fn (d : Real) (x : Vec) (a : ((largeValues em E T) d) x) => fst a))) ;
+Schema compact_bounded (T : Operator E) (k : IsCompactOperator E T) : (Exists (c : Real) * Both (0_R <=_R c) (BoundedOnBall E T c)) :=
+  by_contradiction excluded_middle (Exists (c : Real) * Both (0_R <=_R c) (BoundedOnBall E T c)) (n. exists_elim (y. h. large_no_cluster E T y h)
+    (k 1_R (largeValues E T) (large_inhabited E T (fn (c : Real) (c0 : 0_R <=_R c) (b : BoundedOnBall E T c) => n (exists_intro (c. Both (0_R <=_R c) (BoundedOnBall E T c)) c (both (0_R <=_R c) (BoundedOnBall E T c) c0 b)))) (large_nested E T)
+      (fn (d : Real) (x : Vec) (a : ((largeValues E T) d) x) => fst a))) ;
 End ;

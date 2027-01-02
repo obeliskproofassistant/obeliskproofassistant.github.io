@@ -1,0 +1,56 @@
+# From one map for each index to one family of maps, by unique choice.
+#
+# If for each index i there is a map F : S -> B with the property P(i, F), then an axiom of choice gives all these maps at once. Unique choice is enough, if
+# two maps with the property P(i) are equal on the set D(i), and the property only depends on the values on D(i) (family_from_unique).
+# Example: the Christoffel symbols of a metric, one for each chart i of a manifold; D(i) is the image of the chart.
+#
+# [WHY] The values are chosen, not the maps: the value at (i, s) is the one b with b = F(s) for some F with P(i, F).
+use "choice_on_set.obt";
+use "equality.obt";
+
+Section (I : type) (S : type) (B : type) (D(i : I) (s : S) : prop) (P(i : I) (F : (Pi (s : S) -> B)) : prop) ;
+
+# b is the value at s of some map with the property P(i).
+# Example: P(i, F) says that F^3 = i as functions of numbers: b^3 = i(s).
+abbrevFm IsChosenValue (z : (Sigma (i : I) * S)) (b : B) := (Exists (F : (Pi (s : S) -> B)) * Both (P (fst z) F) (Id B (F (snd z)) b)) ;
+# Two maps with the property P(i) have the same values on D(i).
+# Example: the derivatives of one map on an open set D(i).
+# Counterexample: P(i, F) for F^2 = 1 on the real numbers.
+abbrevFm AgreeOnPart := (Forall (i : I) (F H : (Pi (s : S) -> B)) (p : P i F) (q : P i H) (s : S) (d : D i s) -> Id B (F s) (H s)) ;
+# The property P(i) passes from F to each map with the same values on D(i).
+# Example: that F is smooth on the open set D(i).
+# Counterexample: that F is smooth everywhere, if D(i) is not everything.
+abbrevFm DependsOnPart := (Forall (i : I) (F H : (Pi (s : S) -> B)) (p : P i F) (e : (Forall (s : S) (d : D i s) -> Id B (F s) (H s))) -> P i H) ;
+
+End ;
+
+Section (I : type) (S : type) (B : type) (D(i : I) (s : S) : prop) (P(i : I) (F : (Pi (s : S) -> B)) : prop) ;
+
+Schema one_chosen_value (ag : (AgreeOnPart I S B (i. s. (D i s)) (i. F. (P i F)))) (z : (Sigma (i : I) * S)) (d : D (fst z) (snd z)) (F : (Pi (s : S) -> B)) (p : P (fst z) F) :
+    OneRelated (Sigma (i : I) * S) B (z. b. IsChosenValue I S B (i. s. (D i s)) (i. F. (P i F)) z b) z :=
+  (one_related
+    (exists_intro F (both p refl))
+    (c. k. (exists_elim (H. h. (proof
+        have a : Id B (H (snd z)) (F (snd z)) by (((((((ag (fst z)) H) F) (fst h)) p) (snd z)) d)
+        have e : Id B (H (snd z)) c by (snd h)
+        show (Id B c (F (snd z))) by (eq_trans (eq_sym e) a)
+      qed)) k))) ;
+
+End ;
+
+Schema family_from_unique (em : ExcludedMiddle) (I : type) (S : type) (B : type) (uc : (UniqueChoice (Sigma (i : I) * S) B))
+  (D(i : I) (s : S) : prop) (P(i : I) (F : (Pi (s : S) -> B)) : prop) (b : B) (ag : (AgreeOnPart I S B (i. s. (D i s)) (i. F. (P i F))))
+  (val : (DependsOnPart I S B (i. s. (D i s)) (i. F. (P i F)))) (ex : (Forall (i : I) -> (Exists (F : (Pi (s : S) -> B)) * (P i F)))) :
+    (Exists (Fs : (Pi (i : I) -> (Pi (s : S) -> B))) * (Forall (i : I) -> (P i (Fs i)))) :=
+  (exists_elim
+    (f. r. (exists_intro (fn (i : I) => (fn (s : S) => (f (pair i s))))
+      (fn (i : I) => (exists_elim
+        (F. p. (((((val i) F) (fn (s : S) => (f (pair i s)))) p)
+          (fn (s : S) => (fn (d : (D i s)) => (exists_elim
+            (H. h. (eq_trans ((((((ag i) F) H) p) (fst h)) s d) (snd h)))
+            ((r (pair i s)) d))))))
+        (ex i)))))
+    (choice_on_set em uc (z. (D (fst z) (snd z))) b
+      (z. d. (exists_elim
+        (F. p. (one_chosen_value ag z d F p))
+        (ex (fst z)))))) ;

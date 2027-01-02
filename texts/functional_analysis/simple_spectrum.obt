@@ -18,6 +18,7 @@ use "weighted_eigenvectors.obt";
 use "multiplication_form.obt";
 use "half_powers.obt";
 use "compact_basis.obt";
+use "vector_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -52,15 +53,15 @@ Schema same_terms_tend (v v' : (Pi (n : Nat) -> Scalar)) (e : (Forall (n : Nat) 
 Schema double_power_step (n : Nat) : halfPower K n + halfPower K n = halfPower K n + (halfPower K (succ n) + halfPower K (succ n)) :=
   (eq_map Scalar Scalar (z. halfPower K n + z) (halfPower K n) (half * halfPower K n + half * halfPower K n)
   (eq_sym Scalar (half * halfPower K n + half * halfPower K n) (halfPower K n) (fhalf_sum K (halfPower K n)))) ;
-Schema double_powers_small (em : ExcludedMiddle) (complete : SupremumLaw K) (d : Scalar) (d0 : 0 < d) : (Exists (N : Nat) * halfPower K N + halfPower K N <= d)
+Schema double_powers_small (complete : SupremumLaw K) (d : Scalar) (d0 : 0 < d) : (Exists (N : Nat) * halfPower K N + halfPower K N <= d)
   :=
   (exists_elim (N. i. exists_intro (N. halfPower K N + halfPower K N <= d) N
     (fle_eq K (halfPower K N + halfPower K N) (halfPower K N + halfPower K N) (half * d + half * d) d (refl (halfPower K N + halfPower K N)) (fhalf_sum K d)
     (fle_add_both K (halfPower K N) (half * d) (halfPower K N) (half * d) (fst i) (fst i))))
-    (half_powers_reach K em complete (half * d) (fhalf_of_pos K d d0))) ;
+    (half_powers_reach K complete (half * d) (fhalf_of_pos K d d0))) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i)
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i)
   (uq : UniqueChoices) (cq : CountableChoices) ;
 open inner_signs E ;
 let Op := (Operator E) ;
@@ -70,14 +71,13 @@ Schema calculus_at_eigenvector (A : Relation E) (sa : SelfAdjointGraph E A) (o :
   (a : Real) (x : Vec) (h : A x (complex a \Scaling x)) (g : RealFun) (k : IsBoundedContinuous E g) : (Phi g) x = complex (g a) \Scaling x :=
   proof
     let uc := (uq (Sigma (r : Real) * (el (vectors E))) Vec)
-    obtain (P : (Pi (r : Real) -> Op)) where hP by unbounded_spectral_theorem em E uc hs A sa o i (imaginary_square_not_zero E i u)
+    obtain (P : (Pi (r : Real) -> Op)) where hP by unbounded_spectral_theorem E hs A sa o i (imaginary_square_not_zero E i u)
     let f := (fst (fst hP))
     let v := (fst (snd hP))
-    obtain (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) where mi by vector_integrals_exist em E (fst hs) P (fst (fst f)) uc v (snd hs)
-      (uq (Sigma (x : (el (vectors E))) * RealFun) Real)
+    obtain (M : (Pi (x : Vec) -> (Pi (f : RealFun) -> Real))) where mi by vector_integrals_exist E (fst hs) P (fst (fst f)) v (snd hs)
     obtain (m : Real) where hm by continuous_borel_bound E g k
-    show (Phi g) x = complex (g a) \Scaling x by whole_function_at_eigenvector em E (fst hs) P (fst (fst f)) uc v g (Phi g)
-      (calculus_whole em E (fst hs) P uc A sa o f v (snd hs) (cq (Pi (n : Nat) -> RealFun)) (uq Nat Real) (uq Real Real) M mi Phi cA g k m hm) A sa f a x h
+    show (Phi g) x = complex (g a) \Scaling x by whole_function_at_eigenvector E (fst hs) P (fst (fst f)) v g (Phi g)
+      (calculus_whole E (fst hs) P A sa o f v (snd hs) M mi Phi cA g k m hm) A sa f a x h
   qed ;
 End ;
 
@@ -136,7 +136,7 @@ Schema masses_of_weights (g : RealFun) (m : Nat) : (valueSum E w (fn (n : Nat) =
   (nat_rec (m. (valueSum E w (fn (n : Nat) => g (l n))) m =_R (Masses g) m) (refl 0_R)
     (n. r. eq_map2 Real Real Real (a. b. a +_R b *_R g (l n)) ((valueSum E w (fn (n : Nat) => g (l n))) n) ((Masses g) n) (w n *_R w n) (halfPower Reals n) r
     (sw n)) m) ;
-Schema weights_are_tails (em : ExcludedMiddle) (complete : SupremumLaw Reals) : AreSquareTails E w (fn (n : Nat) => halfPower Reals n +_R halfPower Reals n) :=
+Schema weights_are_tails (complete : SupremumLaw Reals) : AreSquareTails E w (fn (n : Nat) => halfPower Reals n +_R halfPower Reals n) :=
   (both (Both (Forall (n : Nat) -> halfPower Reals n +_R halfPower Reals n =_R w n *_R w n +_R (halfPower Reals (succ n) +_R halfPower Reals (succ n)))
     (Forall (n : Nat) -> 0_R <=_R halfPower Reals n +_R halfPower Reals n))
     (Forall (d : Real) (d0 : pos E d) -> (Exists (N : Nat) * halfPower Reals N +_R halfPower Reals N <=_R d))
@@ -145,7 +145,7 @@ Schema weights_are_tails (em : ExcludedMiddle) (complete : SupremumLaw Reals) : 
       (fn (n : Nat) => transport Real (z. halfPower Reals n +_R halfPower Reals n =_R z +_R (halfPower Reals (succ n) +_R halfPower Reals (succ n)))
         (halfPower Reals n) (w n *_R w n) (eq_sym Real (w n *_R w n) (halfPower Reals n) (sw n)) (double_power_step Reals n))
       (fn (n : Nat) => fadd_nonneg Reals (halfPower Reals n) (halfPower Reals n) (fst (half_power_positive Reals n)) (fst (half_power_positive Reals n))))
-    (fn (d : Real) (d0 : pos E d) => double_powers_small Reals em complete d d0)) ;
+    (fn (d : Real) (d0 : pos E d) => double_powers_small Reals complete d d0)) ;
 Schema masses_tend (o : IsOrthonormalSequence E e) (A : Relation E) (cA : IsCalculusOf E A Phi) (psi : Vec) (v : Converges E (weightedSum E w e) psi)
   (g : RealFun) (k : IsBoundedContinuous E g) : TendsTo Reals (Masses g) ((M psi) g) :=
   proof
@@ -159,16 +159,16 @@ Schema masses_tend (o : IsOrthonormalSequence E e) (A : Relation E) (cA : IsCalc
     show TendsTo Reals (Masses g) ((M psi) g) by same_terms_tend Reals (valueSum E w (fn (n : Nat) => g (l n))) (Masses g)
       (fn (m : Nat) => masses_of_weights E M Phi c rpart ipart join p i u i0 i1 e l j h w sw g m) ((M psi) g) a
   qed ;
-Schema vector_from_weights (em : ExcludedMiddle) (hs : HilbertSpace E) (uc : UniqueChoice (Sigma (psi : Vec) * Vec) Vec) (A : Relation E)
+Schema vector_from_weights (hs : HilbertSpace E) (A : Relation E)
   (cA : IsCalculusOf E A Phi) (t : IsWholeSequence E e) (n0 : (Forall (n : Nat) -> w n ≠_R 0_R)) :
   (Exists (psi : Vec) * Both (IsCyclicVector E Alg psi) (Forall (g : RealFun) (k : IsBoundedContinuous E g) -> TendsTo Reals (Masses g) ((M psi) g))) :=
   (exists_elim (psi. hp. exists_intro (psi. Both (IsCyclicVector E Alg psi)
     (Forall (g : RealFun) (k : IsBoundedContinuous E g) -> TendsTo Reals (Masses g) ((M psi) g))) psi
       (both (IsCyclicVector E Alg psi) (Forall (g : RealFun) (k : IsBoundedContinuous E g) -> TendsTo Reals (Masses g) ((M psi) g))
-        (separated_vector_cyclic em E hs Alg oA e t (different_values_separate E M Phi c rpart ipart join p i u i0 i1 e l j h) uc psi w n0 (snd hp))
+        (separated_vector_cyclic E hs Alg oA e t (different_values_separate E M Phi c rpart ipart join p i u i0 i1 e l j h) psi w n0 (snd hp))
         (fn (g : RealFun) (k : IsBoundedContinuous E g) => masses_tend E M Phi c rpart ipart join p i u i0 i1 e l j h w sw (fst t) A cA psi (fst hp) g k)))
     (weighted_vector_exists E e (fst t) w (snd hs) (fn (n : Nat) => halfPower Reals n +_R halfPower Reals n)
-      (weights_are_tails E M Phi c rpart ipart join p i u i0 i1 e l j h w sw em (fst hs)))) ;
+      (weights_are_tails E M Phi c rpart ipart join p i u i0 i1 e l j h w sw (fst hs)))) ;
 End ;
 Schema root_weights_exist (complete : SupremumLaw Reals) : (Exists (w : (Pi (n : Nat) -> Real)) * Both (Forall (n : Nat) -> w n *_R w n =_R halfPower Reals n)
   (Forall (n : Nat) -> w n ≠_R 0_R)) :=
@@ -179,10 +179,10 @@ Schema root_weights_exist (complete : SupremumLaw Reals) : (Exists (w : (Pi (n :
         (fn (n : Nat) (z : (rootPower Reals r (snd hr)) n =_R 0_R) => root_power_nonzero Reals r (snd hr) n z)))
     (square_root_exists (mkCompleteOrderedField Reals complete) (fhalf Reals) (fst (fhalf_pos Reals)))) ;
 # See the head of the file, with a given functional calculus.
-Schema simple_cyclic_vector (em : ExcludedMiddle) (hs : HilbertSpace E) (uc : UniqueChoice (Sigma (psi : Vec) * Vec) Vec) (A : Relation E)
+Schema simple_cyclic_vector (hs : HilbertSpace E) (A : Relation E)
   (cA : IsCalculusOf E A Phi) (t : IsWholeSequence E e) : (Exists (psi : Vec) * Both (IsCyclicVector E Alg psi)
   (Forall (g : RealFun) (k : IsBoundedContinuous E g) -> TendsTo Reals (Masses g) ((M psi) g))) :=
-  (exists_elim (w. hw. vector_from_weights E M Phi c rpart ipart join p i u i0 i1 e l j h w (fst hw) em hs uc A cA t (snd hw))
+  (exists_elim (w. hw. vector_from_weights E M Phi c rpart ipart join p i u i0 i1 e l j h w (fst hw) hs A cA t (snd hw))
     (root_weights_exist E M Phi c rpart ipart join p i u i0 i1 e l j h (fst hs))) ;
 End ;
 # ---- a cyclic vector as a sequence psi, 0, 0, ... ----
@@ -196,7 +196,7 @@ Schema first_only_orthogonal : GeneratesOrthogonal E M Phi c rpart ipart join p 
       (eq_sym Nat (nadd (succ n) k) (succ (nadd n k)) (nadd_succ_left n k))
       (eq_trans Complex (inner (S (first n)) (S' 0)) (inner (S (first n)) 0) 0_C
         (eq_map Vec Complex (z. inner (S (first n)) z) (S' 0) 0 (algebra_at_nothing E M Phi c rpart ipart join p i u i0 i1 S' b))
-        (right_nothing E (S (first n))))) ;
+        (ip_zero_right E (S (first n))))) ;
 Schema first_only_generates (g : IsCyclicVector E Alg psi) : GeneratesAll E M Phi c rpart ipart join p i u i0 i1 first :=
   (fn (y : Vec) (h : (Forall (n : Nat) (S : Op) (a : Alg S) -> inner y (S (first n)) =_C 0_C)) =>
     proof
@@ -234,7 +234,7 @@ abbrevFm HasPointMassForm := (Exists (K : (Pi (n : Nat) (f : RealFun) -> Real)) 
 End ;
 End ;
 
-Section (E : InnerProductSpace) (hE : HilbertSpace E) (em : ExcludedMiddle) (uq : UniqueChoices) (cq : CountableChoices) (T : prop) (hT : (EqualityPremises T))
+Section (E : InnerProductSpace) (hE : HilbertSpace E) (uq : UniqueChoices) (cq : CountableChoices)
   (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E))))))
     (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join))
   (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) (i0 : Id (el (Rx E)) (rpart i) (rzero (ring (cf_reals (field_of E)))))
@@ -264,28 +264,27 @@ Schema first_masses (I : (Pi (f : RealN) -> Real)) (ii : IsStackedIntegral Reals
     (both (Forall (n : Nat) -> IsSimpleIntegral Reals Real L (K n)) (IsStackedIntegral Reals Real L K I) (fn (n : Nat) => (fst (fst c)) (first n)) ii)
     (both (Forall (g : RealFun) (k : L g) -> TendsTo Reals (pointMasses Reals l g) ((K zero) g))
       (Forall (n : Nat) (g : RealFun) (k : L g) -> (K (succ n)) g =_R 0_R) t
-      (fn (n : Nat) (f : RealFun) (k : L f) => no_mass_at_nothing E hE em uq cq T hT rpart ipart join p i u i0 i1 A sa l e h M Phi c cA psi g t f k))) ;
+      (fn (n : Nat) (f : RealFun) (k : L f) => no_mass_at_nothing E hE uq cq rpart ipart join p i u i0 i1 A sa l e h M Phi c cA psi g t f k))) ;
 Schema point_masses_from_vector : HasPointMassForm E rpart ipart A l :=
   (exists_elim (I. ii. exists_intro (K. (Exists (I : (Pi (f : RealN) -> Real)) * Both (ArePointMasses E rpart ipart A l K I)
     (HasCarryingSpace E rpart ipart A K I))) K (exists_intro (I. Both (ArePointMasses E rpart ipart A l K I) (HasCarryingSpace E rpart ipart A K I)) I
       (both (ArePointMasses E rpart ipart A l K I) (HasCarryingSpace E rpart ipart A K I)
-        (first_masses E hE em uq cq T hT rpart ipart join p i u i0 i1 A sa l e h M Phi c cA psi g t I ii)
-        (carrying_space_exists E hE em uq cq T hT rpart ipart join p i u i0 i1 A sa M Phi c cA first
+        (first_masses E hE uq cq rpart ipart join p i u i0 i1 A sa l e h M Phi c cA psi g t I ii)
+        (carrying_space_exists E hE uq cq rpart ipart join p i u i0 i1 A sa M Phi c cA first
           (first_only_orthogonal E M Phi c rpart ipart join p i u i0 i1 psi) (first_only_generates E M Phi c rpart ipart join p i u i0 i1 psi g) I ii))))
-    (stacked_integral_exists Reals Real L K (fn (n : Nat) => (fst (fst c)) (first n)) em (uq RealN Real))) ;
+    (stacked_integral_exists Reals Real L K (fn (n : Nat) => (fst (fst c)) (first n)))) ;
 End ;
 Schema simple_vector_for (o : DenseDomain E A) : (Exists (psi : Vec) * Both (IsCyclicVector E Alg psi)
   (Forall (g : RealFun) (k : IsBoundedContinuous E g) -> TendsTo Reals (pointMasses Reals l g) ((M psi) g))) :=
   (simple_cyclic_vector E M Phi c rpart ipart join p i u i0 i1 e l (snd (snd h))
-    (fn (g : RealFun) (k : IsBoundedContinuous E g) (n : Nat) => calculus_at_eigenvector em E hE i u uq cq A sa o Phi cA (l n) (e n)
-    ((fst (snd h)) n) g k) em hE (uq (Sigma (psi : (el (vectors E))) * (el (vectors E))) Vec) A cA (fst h)) ;
+    (fn (g : RealFun) (k : IsBoundedContinuous E g) (n : Nat) => calculus_at_eigenvector E hE i u uq cq A sa o Phi cA (l n) (e n)
+    ((fst (snd h)) n) g k) hE A cA (fst h)) ;
 End ;
 # See the head of the file.
 Schema simple_spectrum_measure (o : DenseDomain E A) : HasPointMassForm E rpart ipart A l :=
-  (exists_elim (M. h1. exists_elim (Phi. k. exists_elim (psi. q. point_masses_from_vector E hE em uq cq T hT rpart ipart join p i u i0 i1 A sa l e h M Phi
-    (snd k) (fst k) psi (fst q) (snd q)) (simple_vector_for E hE em uq cq T hT rpart ipart join p i u i0 i1 A sa l e h M Phi (snd k) (fst k) o)) h1)
-    (operator_calculus_exists em E hE i u (uq (Sigma (r : Real) * (el (vectors E))) Vec) (uq Nat Real) (uq Real Real) (cq (Pi (n : Nat) -> RealFun))
-      (uq (Sigma (x : (el (vectors E))) * RealFun) Real) (uq (Sigma (g : RealFun) * (el (vectors E))) Vec) A sa o)) ;
+  (exists_elim (M. h1. exists_elim (Phi. k. exists_elim (psi. q. point_masses_from_vector E hE uq cq rpart ipart join p i u i0 i1 A sa l e h M Phi
+    (snd k) (fst k) psi (fst q) (snd q)) (simple_vector_for E hE uq cq rpart ipart join p i u i0 i1 A sa l e h M Phi (snd k) (fst k) o)) h1)
+    (operator_calculus_exists E hE i u A sa o)) ;
 End ;
 
 Section (E : InnerProductSpace) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (T : Operator E)

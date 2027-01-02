@@ -12,6 +12,7 @@
 # [WHY] The notes ask for a compact set with the projection 1. A compact set lies in such an interval, and the closed interval from -b to b is compact and contains it, so this says the same.
 use "measure_operator.obt";
 use "spectral_mapping.obt";
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -38,7 +39,7 @@ End ;
 End ;
 
 # ---- a window that is the whole space ----
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (A : Relation E) (sa : SelfAdjointGraph E A) (o : DenseDomain E A) (f : IsSpectralFamilyOf E A P) (nc : NestedComplete E) (v : FadesAway E P)
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (A : Relation E) (sa : SelfAdjointGraph E A) (o : DenseDomain E A) (f : IsSpectralFamilyOf E A P) (nc : NestedComplete E) (v : FadesAway E P)
   (b : (el (Rx E))) (b0 : fle (cf_reals (field_of E)) (gzero (Rx E)) b) (w : (Forall (x : (el (vectors E))) -> Id (el (vectors E)) ((windowOf E P b) x) x)) ;
 open inner_signs E ;
 let id := (fn (r : Real) => r) ;
@@ -47,50 +48,48 @@ let p := (fst (fst f)) ;
 Section (S : Operator E) (hS : IsFunctionOf E P id b S) ;
 Schema whole_window_graph : IsTheGraphOf E A S :=
   (fn (x z : Vec) => both (Forall (a : A x z) -> S x = z) (Forall (e : S x = z) -> A x z)
-    (fn (a : A x z) => eq_trans Vec (S x) (S (D x)) z (eq_map Vec Vec (y. S y) x (D x) (eq_sym Vec (D x) x (w x))) (eq_trans Vec (S (D x)) (D z) z (eq_sym Vec (D z) (S (D x)) ((fst (function_graph_of_identity em E sup P uc A sa o f nc v x z)) a b b0 S hS)) (w z)))
-    (fn (e : S x = z) => transport Vec (y. A x y) (S x) z e ((snd (function_graph_of_identity em E sup P uc A sa o f nc v x (S x)))
-      (transport Vec (y. (functionGraph E P id) y (S y)) (D x) x (w x) (function_graph_piece em E sup P p id uc b b0 S hS x))))) ;
+    (fn (a : A x z) => eq_trans Vec (S x) (S (D x)) z (eq_map Vec Vec (y. S y) x (D x) (eq_sym Vec (D x) x (w x))) (eq_trans Vec (S (D x)) (D z) z (eq_sym Vec (D z) (S (D x)) ((fst (function_graph_of_identity E sup P A sa o f nc v x z)) a b b0 S hS)) (w z)))
+    (fn (e : S x = z) => transport Vec (y. A x y) (S x) z e ((snd (function_graph_of_identity E sup P A sa o f nc v x (S x)))
+      (transport Vec (y. (functionGraph E P id) y (S y)) (D x) x (w x) (function_graph_piece E sup P p id b b0 S hS x))))) ;
 Schema whole_window_within : FormWithin E S b :=
   (fn (x : Vec) => bound_from_sides Reals (formValue E S x) b (sqnorm x)
-    ((fst (snd (snd f))) b x (S x) ((snd ((whole_window_graph em E sup P uc A sa o f nc v b b0 w S hS) x (S x))) (refl (S x))) (window_above E P p b b0 b (fle_refl Reals b) x (w x)))
-    ((snd (snd (snd f))) (gneg R b) x (S x) ((snd ((whole_window_graph em E sup P uc A sa o f nc v b b0 w S hS) x (S x))) (refl (S x))) (window_below E P p b b0 (gneg R b) (fle_refl Reals (gneg R b)) x (w x)))) ;
+    ((fst (snd (snd f))) b x (S x) ((snd ((whole_window_graph E sup P A sa o f nc v b b0 w S hS) x (S x))) (refl (S x))) (window_above E P p b b0 b (fle_refl Reals b) x (w x)))
+    ((snd (snd (snd f))) (gneg R b) x (S x) ((snd ((whole_window_graph E sup P A sa o f nc v b b0 w S hS) x (S x))) (refl (S x))) (window_below E P p b b0 (gneg R b) (fle_refl Reals (gneg R b)) x (w x)))) ;
 End ;
 Schema whole_window_operator : (Exists (T : Operator E) * Both (IsTheGraphOf E A T) (Both (SymmetricOperator E T) (FormWithin E T b))) :=
-  (exists_elim (S. hS. exists_intro (T. Both (IsTheGraphOf E A T) (Both (SymmetricOperator E T) (FormWithin E T b))) S (both (IsTheGraphOf E A S) (Both (SymmetricOperator E S) (FormWithin E S b)) (whole_window_graph em E sup P uc A sa o f nc v b b0 w S hS)
-      (both (SymmetricOperator E S) (FormWithin E S b) (fst (fst hS)) (whole_window_within em E sup P uc A sa o f nc v b b0 w S hS))))
-    (function_piece_exists em E sup P p id (fn (c : Real) => identity_evenly_continuous E c) uc nc b b0)) ;
+  (exists_elim (S. hS. exists_intro (T. Both (IsTheGraphOf E A T) (Both (SymmetricOperator E T) (FormWithin E T b))) S (both (IsTheGraphOf E A S) (Both (SymmetricOperator E S) (FormWithin E S b)) (whole_window_graph E sup P A sa o f nc v b b0 w S hS)
+      (both (SymmetricOperator E S) (FormWithin E S b) (fst (fst hS)) (whole_window_within E sup P A sa o f nc v b b0 w S hS))))
+    (function_piece_exists E sup P p id (fn (c : Real) => identity_evenly_continuous E c) nc b b0)) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i)
-  (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) 
-  (co : CountableChoice (Operator E)) (uf : UniqueChoice (Sigma (x : (el (vectors E))) * (Pi (r : (el (Rx E))) -> (el (Rx E)))) (el (Rx E))) (ug : UniqueChoice (Sigma (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) * (el (vectors E))) (el (vectors E))) ;
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealSet := (Pi (r : Real) -> prop) ;
 let Relates := (Pi (W : RealSet) (Q : Op) -> prop) ;
-let Borel W := (IsLineBorel em E (fst hs) cc un ur W) ;
-let half a := (halfLine em E (fst hs) cc un ur a) ;
+let Borel W := (IsLineBorel E (fst hs) W) ;
+let half a := (halfLine E (fst hs) a) ;
 # See the head of the file.
 # Example: evenInterval 1 contains 0 and 1, and not -1.
-abbrevTerm evenInterval (b : Real) : RealSet := (lineInterval em E (fst hs) cc un ur (gneg R b) b) ;
-let I b := (evenInterval em E hs i u uc un ur cc co uf ug b) ;
-Section (Pr : Relates) (m : IsLineMeasure em E (fst hs) cc un ur Pr) (A : Relation E) (k : IsLineMeasureOf em E hs i u uc un ur cc co uf ug A Pr) (b : Real) (b0 : 0_R <=_R b) ;
-Schema interval_is_window (P : (Pi (r : Real) -> Op)) (hP : IsHalfLineFamily em E (fst hs) cc un ur Pr P) (Q : Op) (q : (Pr (I b)) Q) (x : Vec) : Q x = (windowOf E P b) x :=
-  (projection_of_interval em E (fst hs) cc un ur Pr m co P hP (gneg R b) b (opposite_before_itself Reals b b0) Q q x) ;
+abbrevTerm evenInterval (b : Real) : RealSet := (lineInterval E (fst hs) (gneg R b) b) ;
+let I b := (evenInterval E hs i u b) ;
+Section (Pr : Relates) (m : IsLineMeasure E (fst hs) Pr) (A : Relation E) (k : IsLineMeasureOf E hs i u A Pr) (b : Real) (b0 : 0_R <=_R b) ;
+Schema interval_is_window (P : (Pi (r : Real) -> Op)) (hP : IsHalfLineFamily E (fst hs) Pr P) (Q : Op) (q : (Pr (I b)) Q) (x : Vec) : Q x = (windowOf E P b) x :=
+  (projection_of_interval E (fst hs) Pr m P hP (gneg R b) b (fneg_le_self Reals b b0) Q q x) ;
 # See the head of the file.
 Schema support_gives_bounded (Q : Op) (q : (Pr (I b)) Q) (h : (Forall (x : Vec) -> Q x = x)) : (Exists (T : Op) * Both (IsTheGraphOf E A T) (Both (SymmetricOperator E T) (FormWithin E T b))) :=
-  (exists_elim (P. hP. whole_window_operator em E (fst hs) P uc A (fst (fst k)) (snd (fst k)) (half_lines_are_spectral em E hs i u uc un ur cc co uf ug Pr m P hP A k) (snd hs) (family_of_measure_fades em E (fst hs) cc un ur Pr m co P hP) b b0
-      (fn (x : Vec) => eq_trans Vec ((windowOf E P b) x) (Q x) x (eq_sym Vec (Q x) ((windowOf E P b) x) (interval_is_window em E hs i u uc un ur cc co uf ug Pr m A k b b0 P hP Q q x)) (h x)))
-    (half_line_family_exists em E (fst hs) cc un ur Pr m co uc)) ;
+  (exists_elim (P. hP. whole_window_operator E (fst hs) P A (fst (fst k)) (snd (fst k)) (half_lines_are_spectral E hs i u Pr m P hP A k) (snd hs) (family_of_measure_fades E (fst hs) Pr m P hP) b b0
+      (fn (x : Vec) => eq_trans Vec ((windowOf E P b) x) (Q x) x (eq_sym Vec (Q x) ((windowOf E P b) x) (interval_is_window E hs i u Pr m A k b b0 P hP Q q x)) (h x)))
+    (half_line_family_exists E (fst hs) Pr m)) ;
 # See the head of the file.
 Schema bounded_has_support (T : Op) (g : IsTheGraphOf E A T) (c : Real) (h : FormWithin E T c) (l : c <_Reals b) (Q : Op) (q : (Pr (I b)) Q) (x : Vec) : Q x = x :=
   (exists_elim (P. hP.
       proof
-        let f := (graph_family_of_operator E A T g P (half_lines_are_spectral em E hs i u uc un ur cc co uf ug Pr m P hP A k))
+        let f := (graph_family_of_operator E A T g P (half_lines_are_spectral E hs i u Pr m P hP A k))
         have a : (P b) x = x by family_above_one E T P f c h b l x
         have d : (P (gneg R b)) x = 0 by family_below_zero E T P f c h (gneg R b) (opposite_strict Reals c b l) x
-        show Q x = x by eq_trans Vec (Q x) (vsub E ((P b) x) ((P (gneg R b)) x)) x (interval_is_window em E hs i u uc un ur cc co uf ug Pr m A k b b0 P hP Q q x)
+        show Q x = x by eq_trans Vec (Q x) (vsub E ((P b) x) ((P (gneg R b)) x)) x (interval_is_window E hs i u Pr m A k b b0 P hP Q q x)
           (eq_trans Vec (vsub E ((P b) x) ((P (gneg R b)) x)) (vsub E x 0) x (eq_map2 Vec Vec Vec (y. z. vsub E y z) ((P b) x) x ((P (gneg R b)) x) 0 a d) (less_nothing E x))
-      qed) (half_line_family_exists em E (fst hs) cc un ur Pr m co uc)) ;
+      qed) (half_line_family_exists E (fst hs) Pr m)) ;
 End ;
 End ;

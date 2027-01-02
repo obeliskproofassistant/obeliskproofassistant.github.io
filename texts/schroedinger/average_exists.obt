@@ -16,6 +16,7 @@ use "../functional_analysis/riesz_theorem.obt";
 use "../functional_analysis/hilbert_space.obt";
 use "../common/choice_axioms.obt" ;
 use "../common/excluded_middle.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -25,7 +26,7 @@ Schema weighted_part_below (q a c : Scalar) (q0 : 0 <= q) (h : |a| <= c) : |q * 
 Schema cancelled_by_square (s a b m : Scalar) (s0 : 0 <= s) (a0 : 0 <= a) (b0 : 0 <= b) (h : s <= a * b) (e : b * b = s * (m * m)) : s <= (a * a) * (m * m) :=
   (or_elim (s = 0) (s ≠ 0) (s <= (a * a) * (m * m))
     (z. (transport Scalar (z. z <= (a * a) * (m * m)) 0 s (eq_sym Scalar s 0 z) (fmul_nonneg K (a * a) (m * m) (fsquare_nonneg K a) (fsquare_nonneg K m))))
-    (n. (positive_cancel K s s ((a * a) * (m * m)) (fpos_of_nonneg K s s0 n)
+    (n. (fmul_le_cancel K s s ((a * a) * (m * m)) (fpos_of_nonneg K s s0 n)
         (fle_eq K (s * s) (s * s) ((a * b) * (a * b)) (s * ((a * a) * (m * m))) (refl (s * s))
           (eq_trans Scalar ((a * b) * (a * b)) ((a * a) * (b * b)) (s * ((a * a) * (m * m))) (calc (a * b) * (a * b) = (a * a) * (b * b) by algebra)
             (eq_trans Scalar ((a * a) * (b * b)) ((a * a) * (s * (m * m))) (s * ((a * a) * (m * m))) (eq_map Scalar Scalar (z. (a * a) * z) (b * b) (s * (m * m)) e) (calc (a * a) * (s * (m * m)) = s * ((a * a) * (m * m)) by algebra)))
@@ -36,7 +37,6 @@ End ;
 Section (R : CommutativeRing) ;
 open ring_signs R ;
 Schema factor_taken_out (q a b : F) : q * a + q * b = q * (a + b) := (calc q * a + q * b = q * (a + b) by algebra) ;
-Schema factor_past (c q a : F) : c * (q * a) = q * (c * a) := (calc c * (q * a) = q * (c * a) by algebra) ;
 End ;
 
 Schema only_one (A : type) (S : (Pi (a : A) -> prop)) (ex : (Exists (a : A) * (S a))) (one : (Forall (a : A) -> (Forall (b : A) -> (Forall (h : (S a)) -> (Forall (k : (S b)) -> (Id A a b)))))) : (Exists (a : A) * (Both (S a) (Forall (b : A) -> (Forall (k : (S b)) -> (Id A b a))))) :=
@@ -125,7 +125,7 @@ Schema value_multiple (f k : Vec) (c a : Complex) (ha : Value f k a) : Value f (
     (complex_integral_multiple excluded_middle (field_of E) (fst hE) X L I w rpart ipart join p c (fn (x : X) => complex (q x) *_C inner ((W x) f) k) a ha)
     (fn (x : X) => complex (q x) *_C inner ((W x) f) (c k))
     (fn (x : X) => (eq_trans Complex (c *_C (complex (q x) *_C inner ((W x) f) k)) (complex (q x) *_C (c *_C inner ((W x) f) k)) (complex (q x) *_C inner ((W x) f) (c k))
-      (factor_past (cf_ring (field_of E)) c (complex (q x)) (inner ((W x) f) k))
+      (ring_mul_left_comm (cf_ring (field_of E)) c (complex (q x)) (inner ((W x) f) k))
       (eq_map Complex Complex (z. complex (q x) *_C z) (c *_C inner ((W x) f) k) (inner ((W x) f) (c k)) (eq_sym Complex (inner ((W x) f) (c k)) (c *_C inner ((W x) f) k) (ip_scale_right E c ((W x) f) k)))))) ;
 Schema value_real_below (f k : Vec) (a : Complex) (ha : Value f k a) : rpart a <=_R n f *_R n k :=
   (integral_is_monotone excluded_middle Reals (fst hE) X L I w (fn (x : X) => rpart (complex (q x) *_C inner ((W x) f) k)) (rpart a) (fst ha) (fn (x : X) => (n f *_R n k) *_R q x) (n f *_R n k)
@@ -163,7 +163,7 @@ Schema functional_bounded (f : Vec) (phi : Map (vectors E) C) (h : (Forall (k : 
   (both (0_R <=_R sqnorm f) (Forall (k : Vec) -> sqabs (phi k) <=_R sqnorm f *_R sqnorm k) (square_nonneg E f) (fn (k : Vec) => (mean_value_bounded E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f k (phi k) (h k)))) ;
 Schema mean_from_functional (f : Vec) (phi : Map (vectors E) C) (h : (Forall (k : Vec) -> Value f k (phi k))) : (Exists (z : Vec) * IsMean f z) :=
   (exists_elim (z. r. (exists_intro (z. IsMean f z) z (mean_represents E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f phi h z (fst r))))
-    (riesz_theorem excluded_middle E hE phi (value_functional E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f phi h) (sqnorm f) (functional_bounded E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f phi h))) ;
+    (riesz_theorem E hE phi (value_functional E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f phi h) (sqnorm f) (functional_bounded E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f phi h))) ;
 Schema mean_exists (f : Vec) : (Exists (z : Vec) * IsMean f z) :=
   (exists_elim (phi. h. (mean_from_functional E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f phi h)) ((uv (fn (k : Vec) (a : Complex) => Value f k a)) (fn (k : Vec) => (value_only E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f k)))) where uv := (unique_choice Vec Complex) ;
 Schema mean_only (f : Vec) : (Exists (z : Vec) * Both (IsMean f z) (Forall (y : Vec) (k : IsMean f y) -> y = z)) :=

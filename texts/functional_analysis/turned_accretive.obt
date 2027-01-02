@@ -14,6 +14,7 @@
 # and (1 + i)(w - (x + i x)/2) = x + (1 + i) A x. No other steps of the resolvent are needed.
 use "relative_perturbation.obt" ;
 use "imaginary_number.obt" ;
+use "vector_steps.obt" ;
 
 Section (R : CommutativeRing) ;
 open ring_signs R ;
@@ -41,14 +42,13 @@ Schema cross_with_turned (x : Vec) : Cross E x (i \Scaling x) =_R 0_R :=
 Schema turned_length (x : Vec) : sqnorm (i \Scaling x) =_R sqnorm x := (eq_trans (square_scale i x) (eq_trans (eq_map (r. r *_R sqnorm x) (square_of_imaginary u)) (rone_left (ring Reals) (sqnorm x)))) ;
 Schema turned_square (x : Vec) : sqnorm (x + i \Scaling x) =_R sqnorm x +_R sqnorm x :=
   (eq_trans (taken_and_given (ring Reals) (sqnorm (x + i \Scaling x)) (sqnorm x +_R sqnorm (i \Scaling x))) (eq_trans (eq_map2 (p. q. p +_R (sqnorm x +_R q)) (cross_with_turned u x) (turned_length u x)) (calc 0_R +_R (sqnorm x +_R sqnorm x) =_R sqnorm x +_R sqnorm x by algebra))) ;
-Schema twice_imaginary (x : Vec) : i \Scaling (i \Scaling x) = - x := (eq_trans (imaginary_twice u x) (opposite_by_one x)) ;
 # a linear graph, turned, is a linear graph
 Schema sector_edge_pair (A : Relation E) (x y w : Vec) (a : A x y) (e : y + i \Scaling y = w) : (Turned E i A) x w := (exists_intro y (both a e)) ;
 Schema sector_edge_difference (y y' : Vec) : (y - y') + i \Scaling (y - y') = (y + i \Scaling y) - (y' + i \Scaling y') :=
   (eq_trans (eq_map (p. (y - y') + p) (scale_difference_of_vectors i y y')) (calc (y - y') + (i \Scaling y - i \Scaling y') = (y + i \Scaling y) - (y' + i \Scaling y') by algebra)) ;
 Schema sector_edge_multiple (c : Complex) (y : Vec) : c \Scaling y + i \Scaling (c \Scaling y) = c \Scaling (y + i \Scaling y) := (relative_step_multiple y y c i) ;
 Schema turned_subspace (A : Relation E) (l : IsGraphSubspace E A) : IsGraphSubspace E (Turned E i A) :=
-  (both (sector_edge_pair u (fst l) (eq_trans (eq_map (p. 0 + p) (multiple_of_zero i)) (calc 0 + 0 = 0 by algebra)))
+  (both (sector_edge_pair u (fst l) (eq_trans (eq_map (p. 0 + p) (scale_zero_vector i)) (calc 0 + 0 = 0 by algebra)))
     (both (fn (x x' z z' : Vec) (p : (Turned E i A) x z) (q : (Turned E i A) x' z') => (exists_elim (y. a. exists_elim (y'. b. (sector_edge_pair u ((fst (snd l)) x x' y y' (fst a) (fst b)) (eq_trans (sector_edge_difference u y y') (eq_map2 (r. s. r - s) (snd a) (snd b))))) q) p))
       (fn (c : Complex) (x z : Vec) (p : (Turned E i A) x z) => (exists_elim (y. a. (sector_edge_pair u ((snd (snd l)) c x y (fst a)) (eq_trans (sector_edge_multiple u c y) (eq_map (r. c \Scaling r) (snd a))))) p)))) ;
 # ---- 1 + (1 + i) A is onto ----
@@ -62,9 +62,8 @@ Schema turn_rest_pair (A : Relation E) (w v x z : Vec) (a : A x z) (e : x + comp
 Schema rest_difference (w w' x x' : Vec) : (w - w') - hf \Scaling ((x - x') + i \Scaling (x - x')) = (w - hf \Scaling (x + i \Scaling x)) - (w' - hf \Scaling (x' + i \Scaling x')) :=
   (eq_trans (eq_map (p. (w - w') - p) (eq_trans (eq_map (p. hf \Scaling p) (sector_edge_difference u x x')) (scale_difference_of_vectors hf (x + i \Scaling x) (x' + i \Scaling x'))))
     (calc (w - w') - (hf \Scaling (x + i \Scaling x) - hf \Scaling (x' + i \Scaling x')) = (w - hf \Scaling (x + i \Scaling x)) - (w' - hf \Scaling (x' + i \Scaling x')) by algebra)) ;
-Schema multiples_exchanged (b c : Complex) (z : Vec) : c \Scaling (b \Scaling z) = b \Scaling (c \Scaling z) := (eq_trans (scale_product c b z) (eq_trans (eq_map (r. r \Scaling z) (rmul_comm (cf_ring (field_of E)) c b)) (eq_sym (scale_product b c z)))) ;
 Schema corner_multiple (c : Complex) (w x : Vec) : c \Scaling w - hf \Scaling (c \Scaling x + i \Scaling (c \Scaling x)) = c \Scaling (w - hf \Scaling (x + i \Scaling x)) :=
-  (eq_trans (eq_map (p. c \Scaling w - p) (eq_trans (eq_map (p. hf \Scaling p) (sector_edge_multiple u c x)) (multiples_exchanged u c hf (x + i \Scaling x)))) (eq_sym (scale_difference_of_vectors c w (hf \Scaling (x + i \Scaling x))))) ;
+  (eq_trans (eq_map (p. c \Scaling w - p) (eq_trans (eq_map (p. hf \Scaling p) (sector_edge_multiple u c x)) (multiples_swapped hf c (x + i \Scaling x)))) (eq_sym (scale_difference_of_vectors c w (hf \Scaling (x + i \Scaling x))))) ;
 Schema rest_distance (w v x : Vec) (e : w - hf \Scaling (x + i \Scaling x) = v) : dsq E w v =_R fhalf Reals *_R sqnorm x :=
   (eq_trans (eq_map (p. dsq E w p) (eq_sym e)) (eq_trans (eq_map (p. sqnorm p) (calc w - (w - hf \Scaling (x + i \Scaling x)) = hf \Scaling (x + i \Scaling x) by algebra)) (half_turned_square u x))) ;
 Section (A : Relation E) (l : IsGraphSubspace E A) ;
@@ -89,32 +88,32 @@ End ;
 Schema rest_turned_with (a b z v : Vec) (e : i \Scaling a = b) (f : ((a + a) + z) - (a + b) = v) : v + i \Scaling v = (a + a) + (z + i \Scaling z) :=
   (eq_trans (eq_map (p. p + i \Scaling p) (eq_sym f)) (eq_trans (eq_map (p. ((a + a) + z) - (a + b) + p)
     (eq_trans (scale_difference_of_vectors i ((a + a) + z) (a + b)) (eq_map2 (p. q. p - q) (eq_trans (scale_sum_of_vectors i (a + a) z) (eq_map (p. p + i \Scaling z) (eq_trans (scale_sum_of_vectors i a a) (eq_map2 (p. q. p + q) e e))))
-      (eq_trans (scale_sum_of_vectors i a b) (eq_map2 (p. q. p + q) e (eq_trans (eq_map (p. i \Scaling p) (eq_sym e)) (twice_imaginary u a)))))))
+      (eq_trans (scale_sum_of_vectors i a b) (eq_map2 (p. q. p + q) e (eq_trans (eq_map (p. i \Scaling p) (eq_sym e)) (imaginary_squared_scales u a)))))))
     (calc ((a + a) + z) - (a + b) + (((b + b) + i \Scaling z) - (b + (- a))) = (a + a) + (z + i \Scaling z) by algebra))) ;
 Schema rest_turned (x z w v : Vec) (e : x + complex 1_R \Scaling z = w) (f : w - hf \Scaling (x + i \Scaling x) = v) : v + i \Scaling v = x + (z + i \Scaling z) :=
   (eq_trans (rest_turned_with u (refl (i \Scaling (hf \Scaling x))) (eq_trans (eq_map2 (p. q. p - q) (eq_trans (eq_map2 (p. q. p + q) (half_and_half x) (eq_sym (scale_one z))) e) (sector_edge_multiple u hf x)) f))
     (eq_map (p. p + (z + i \Scaling z)) (half_and_half x))) ;
 Schema start_turned (w a : Vec) (e : a + a = w) : (a - i \Scaling a) + i \Scaling (a - i \Scaling a) = w :=
-  (eq_trans (eq_map (p. (a - i \Scaling a) + p) (eq_trans (scale_difference_of_vectors i a (i \Scaling a)) (eq_map (p. i \Scaling a - p) (twice_imaginary u a)))) (eq_trans (calc (a - i \Scaling a) + (i \Scaling a - (- a)) = a + a by algebra) e)) ;
-Schema sector_edge_solves (em : ExcludedMiddle) (hs : HilbertSpace E) (A : Relation E) (l : IsGraphSubspace E A) (a : AccretiveGraph E A) (s : (Forall (w : Vec) -> (Exists (x z : Vec) * Both (A x z) (x + complex 1_R \Scaling z = w)))) (w : Vec) :
+  (eq_trans (eq_map (p. (a - i \Scaling a) + p) (eq_trans (scale_difference_of_vectors i a (i \Scaling a)) (eq_map (p. i \Scaling a - p) (imaginary_squared_scales u a)))) (eq_trans (calc (a - i \Scaling a) + (i \Scaling a - (- a)) = a + a by algebra) e)) ;
+Schema sector_edge_solves (hs : HilbertSpace E) (A : Relation E) (l : IsGraphSubspace E A) (a : AccretiveGraph E A) (s : (Forall (w : Vec) -> (Exists (x z : Vec) * Both (A x z) (x + complex 1_R \Scaling z = w)))) (w : Vec) :
     (Exists (x z : Vec) * Both ((Turned E i A) x z) (x + complex 1_R \Scaling z = w)) :=
   (exists_elim (w'. q. exists_elim (x. a1. exists_elim (z. a2. (exists_intro x (exists_intro (z + i \Scaling z) (both (sector_edge_pair u (fst a2) refl)
       (eq_trans (eq_map (p. x + p) (scale_one E (z + i \Scaling z))) (eq_trans (eq_sym (rest_turned u (fst (snd a2)) (snd (snd a2)))) (start_turned u (half_and_half w)))))))) a1) q)
-    (near_identity_onto em hs (turn_rest_linear u l s) (turn_rest_near u l a) (hf \Scaling w - i \Scaling (hf \Scaling w)))) ;
+    (near_identity_onto hs (turn_rest_linear u l s) (turn_rest_near u l a) (hf \Scaling w - i \Scaling (hf \Scaling w)))) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (cc : CountableChoice (Path (RealField E) (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : rel (ring (RealField E))) * Vector E) (Vector E)) ;
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
 open inner_signs E ;
 let N := (normedFrom E n nq) ;
 Section (i : Complex) (u : IsImaginaryNumber E i) (A : Relation E) (S : TimeFamily Reals N) (g : IsGeneratedBy Reals N (x. z. A x z) S) ;
 Schema sector_edge_dense : MeetsEachBall Reals N (domainOf Reals N (x. z. (Turned E i A) x z)) :=
-  (fn (w : Vec) (e : Real) (e0 : pos E e) => (exists_elim (x. j. exists_elim (y. p. (exists_intro x (both (exists_intro (y + i \Scaling y) (sector_edge_pair u p refl)) (snd j)))) (fst j)) ((generated_domain_dense em (fst hs) (hilbert_is_banach hs) cc uc g) w e e0))) ;
-Schema first_step_solved (w : Vec) : (Exists (x z : Vec) * Both (A x z) (x + complex 1_R \Scaling z = w)) := ((generated_solves em (fst hs) (hilbert_is_banach hs) cc uc g) 1_R fzero_lt_one w) ;
+  (fn (w : Vec) (e : Real) (e0 : pos E e) => (exists_elim (x. j. exists_elim (y. p. (exists_intro x (both (exists_intro (y + i \Scaling y) (sector_edge_pair u p refl)) (snd j)))) (fst j)) ((generated_domain_dense (fst hs) (hilbert_is_banach hs) g) w e e0))) ;
+Schema first_step_solved (w : Vec) : (Exists (x z : Vec) * Both (A x z) (x + complex 1_R \Scaling z = w)) := ((generated_solves (fst hs) (hilbert_is_banach hs) g) 1_R fzero_lt_one w) ;
 Schema sector_edge_onto (l : IsGraphSubspace E A) (a : AccretiveGraph E A) (w : Vec) : (Exists (x z : Vec) * Both ((Turned E i A) x z) (x + complex 1_R \Scaling z = w)) :=
-  (sector_edge_solves u em hs l a (fn (w : Vec) => first_step_solved em hs cc uc u g w) w) ;
+  (sector_edge_solves u hs l a (fn (w : Vec) => first_step_solved hs u g w) w) ;
 # See the head of the file.
 Schema sector_edge_generates (l : IsGraphSubspace E A) (a : AccretiveGraph E A) (b : IsWithinSector E i A) : (Exists (T : TimeFamily Reals N) * IsGeneratedBy Reals N (x. z. (Turned E i A) x z) T) :=
-  (accretive_graph_generates em hs cc uc (turned_subspace u l) b (sector_edge_dense em hs cc uc u g) fzero_lt_one (fn (w : Vec) => sector_edge_onto em hs cc uc u g l a w)) ;
+  (accretive_graph_generates hs (turned_subspace u l) b (sector_edge_dense hs u g) fzero_lt_one (fn (w : Vec) => sector_edge_onto hs u g l a w)) ;
 End ;
 End ;

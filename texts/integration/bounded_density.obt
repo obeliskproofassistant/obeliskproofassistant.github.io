@@ -14,13 +14,7 @@ use "bounded_functionals.obt" ;
 Section (K : OrderedField) ;
 open normed_signs K ;
 Schema one_not_below_half (h : 1 <= half) : False := (flt_not_le fhalf_pos (fle_add_cancel (calc half + half = half * 1 + half * 1 by algebra = 1 by fhalf_sum 1 <= half by h = 0 + half by algebra))) ;
-Schema cancel_cut_factor (x y z : Scalar) (x0 : 0 < x) (h : x * y <= x * z) : y <= z :=
-  proof
-    have one : inv x * x = 1 by (finv_left (fpos_ne_zero x0))
-    show y <= z by (calc y = 1 * y by algebra = (inv x * x) * y by eq_sym one = inv x * (x * y) by algebra <= inv x * (x * z) by fmul_le (fst (finv_pos x0)) h = (inv x * x) * z by algebra = 1 * z by one = z by algebra)
-  qed ;
 Schema undo_cut (c h : Scalar) (n : c ≠ 0) : c * (inv c * h) = h := (calc c * (inv c * h) = (c * inv c) * h by algebra = 1 * h by finv_right n = h by algebra) ;
-Schema same_values_gap (p q : Scalar) (e : p = q) : p - q = 0 := (transport (z. z - q = 0) (eq_sym e) (calc q - q = 0 by algebra)) ;
 Schema glued_product (c f h u : Scalar) (e : c * f = h) (o : c * u = u) : h * u = f * u := (calc h * u = (c * f) * u by eq_sym e = f * (c * u) by algebra = f * u by o) ;
 Schema product_square_below (c f C d : Scalar) (h : |f| <= C * d) : |(c * f) * (c * f)| <= (C * C) * ((c * d) * (c * d)) :=
   (calc |(c * f) * (c * f)| = (c * f) * (c * f) by fabs_of_nonneg fsquare_nonneg = c * c * (f * f) by algebra <= c * c * ((C * d) * (C * d)) by fmul_le fsquare_nonneg (calc f * f = |f| * |f| by eq_sym fabs_square <= (C * d) * (C * d) by fsquare_le fabs_nonneg h) = (C * C) * ((c * d) * (c * d)) by algebra) ;
@@ -32,7 +26,7 @@ Schema cut_near_one_not_zero (c : Scalar) (h : |c - 1| <= half) : c ≠ 0 :=
 Schema cut_of_glued (c m y u v : Scalar) (n : m ≠ 0) (h : m * y = v) (o : m * u = c * v) : c * y = u :=
   (fmul_cancel n (calc m * (c * y) = c * (m * y) by algebra = c * v by h = m * u by eq_sym o)) ;
 Schema bound_of_glued (c y u C : Scalar) (c0 : 0 <= c) (n : c ≠ 0) (h : c * y = u) (b : |u| <= C * c) : |y| <= C :=
-  (cancel_cut_factor (fpos_of_nonneg c0 n) (calc c * |y| = |c * y| by eq_sym (size_of_scaled c0) = |u| by h <= C * c by b = c * C by algebra)) ;
+  (fmul_le_cancel (fpos_of_nonneg c0 n) (calc c * |y| = |c * y| by eq_sym (size_of_scaled c0) = |u| by h <= C * c by b = c * C by algebra)) ;
 End ;
 
 Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
@@ -69,7 +63,7 @@ Schema densities_overlap (n m : Nat) : HoldsAlmost K X L I (fn (x : X) => chi n 
   proof
     have p : (Forall (i j : Nat) -> IsSquareIntegrable K X L I (fn (x : X) => chi i x * h j x)) by (fn (i j : Nat) => cut_density_square_integrable em complete w cc cn un uc pr ((fst (fst cut)) i) (fst (d j)) ((fst (fst cut)) j) (densities_bounded em complete w cc cn un uc pr cut C0 l b d j))
     have z : IsNull K X L I (fn (x : X) => chi n x * h m x - chi m x * h n x ≠ 0) by (zero_from_tests em complete w cc un uc pr (fn (v : NumFun K X) (k : L v) (v0 : (Forall (x : X) -> 0 <= v x)) =>
-      integral_is_same em complete w (transport (z. IntegralIs K X L I (fn (x : X) => (chi n x * h m x) * v x - (chi m x * h n x) * v x) z) (same_values_gap
+      integral_is_same em complete w (transport (z. IntegralIs K X L I (fn (x : X) => (chi n x * h m x) * v x - (chi m x * h n x) * v x) z) (fsub_of_eq
           (functional_same em K complete X L I w cc cn un uc pr M C C0 l b (fn (x : X) => chi n x * (chi m x * v x)) (pr (chi n) ((fst (fst cut)) n) (fn (x : X) => chi m x * v x) (pr (chi m) ((fst (fst cut)) m) v k)) (fn (x : X) => chi m x * (chi n x * v x)) (fn (x : X) => (calc chi n x * (chi m x * v x) = chi m x * (chi n x * v x) by algebra))))
         (integral_is_difference em complete w (cut_density_value em complete w cc cn un uc pr cut C0 l b d n m k) (cut_density_value em complete w cc cn un uc pr cut C0 l b d m n k))) (fn (x : X) => (calc (chi n x * h m x) * v x - (chi m x * h n x) * v x = (chi n x * h m x - chi m x * h n x) * v x by algebra)))
       (square_integrable_difference em complete w cc un uc pr (p n m) (p m n)))

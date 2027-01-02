@@ -12,6 +12,8 @@
 # and the integral of a function >= 0 for N - M is >= 0.
 # Example: N f = f(0) + f(1) and M f = f(0), for the bounded continuous functions on the line.
 use "../integration/integral_laws.obt";
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) ;
 open normed_signs K ;
@@ -25,15 +27,11 @@ Schema falling_later (s : (Pi (n : Nat) -> PointFun)) (z : FallsToZero K X s) (n
   (nat_rec (k. (s (nadd n k)) x <= (s n) x) (fle_refl K ((s n) x))
     (k. h. fle_trans K ((s (succ (nadd n k))) x) ((s (nadd n k)) x) ((s n) x) (snd ((fst z) (nadd n k) x)) h) k) ;
 Schema sums_regrouped_twice (a b c d : Scalar) : a + b + (c + d) = a + c + (b + d) := (calc a + b + (c + d) = a + c + (b + d) by algebra) ;
-Schema factor_of_two_terms (c a b : Scalar) : c * a + c * b = c * (a + b) := (calc c * a + c * b = c * (a + b) by algebra) ;
-Schema rests_regrouped (a b c d : Scalar) : a + b - (c + d) = a - c + (b - d) := (calc a + b - (c + d) = a - c + (b - d) by algebra) ;
-Schema factor_of_rest (c a b : Scalar) : c * a - c * b = c * (a - b) := (calc c * a - c * b = c * (a - b) by algebra) ;
-Schema rest_at_most (a c : Scalar) (c0 : 0 <= c) : a - c <= a := (fle_of_sub K (a - c) a (fle_eq K 0 0 c (a - (a - c)) (refl 0) (calc c = a - (a - c) by algebra) c0)) ;
 Schema smaller_terms_sum (u v : (Pi (n : Nat) -> Scalar)) (h : (Forall (n : Nat) -> u n <= v n)) (k : Nat) : psum K u k <= psum K v k :=
   (nat_rec (k. psum K u k <= psum K v k) (fle_refl K 0) (k. i. fle_add_both K (psum K u k) (psum K v k) (u k) (v k) i (h k)) k) ;
 Schema psum_of_differences (u v : (Pi (n : Nat) -> Scalar)) (k : Nat) : psum K u k - psum K v k = psum K (fn (n : Nat) => u n - v n) k :=
   (nat_rec (k. psum K u k - psum K v k = psum K (fn (n : Nat) => u n - v n) k) (calc 0 - 0 = 0 by algebra)
-    (k. i. eq_trans Scalar (psum K u k + u k - (psum K v k + v k)) (psum K u k - psum K v k + (u k - v k)) (psum K (fn (n : Nat) => u n - v n) k + (u k - v k)) (rests_regrouped K X L (psum K u k) (u k) (psum K v k) (v k))
+    (k. i. eq_trans Scalar (psum K u k + u k - (psum K v k + v k)) (psum K u k - psum K v k + (u k - v k)) (psum K (fn (n : Nat) => u n - v n) k + (u k - v k)) (ring_sub_sum (ring K) (psum K u k) (u k) (psum K v k) (v k))
       (eq_map Scalar Scalar (z. z + (u k - v k)) (psum K u k - psum K v k) (psum K (fn (n : Nat) => u n - v n) k) i)) k) ;
 Schema sums_of_differences (u v : (Pi (n : Nat) -> Scalar)) (J H : Scalar) (h : SumsTo K u J) (l : SumsTo K v H) : SumsTo K (fn (n : Nat) => u n - v n) (J - H) :=
   (fn (e : Scalar) (e0 : 0 < e) => eventually_map (k. |(psum K u k - psum K v k) - (J - H)| <= e) (k. |psum K (fn (n : Nat) => u n - v n) k - (J - H)| <= e)
@@ -70,7 +68,7 @@ Schema integral_sum_simple : IsSimpleIntegral K X L (fn (f : PointFun) => M f + 
     have mu : SimpleMultiple K X L S by (fn (c : Scalar) (f : PointFun) (h : L f) =>
       both (L (fn (x : X) => c * f x)) (S (fn (x : X) => c * f x) = c * S f) (fst (simple_multiple K X L M m c f h))
         (eq_trans Scalar (S (fn (x : X) => c * f x)) (c * M f + c * N f) (c * S f) (eq_map2 Scalar Scalar Scalar (a. b. a + b) (M (fn (x : X) => c * f x)) (c * M f) (N (fn (x : X) => c * f x)) (c * N f) (snd (simple_multiple K X L M m c f h)) (snd (simple_multiple K X L N n c f h)))
-          (factor_of_two_terms K X L c (M f) (N f))))
+          (ring_factor_sum K c (M f) (N f))))
     have po : SimplePositive K X L S by (fn (f : PointFun) (h : L f) (q : (Forall (x : X) -> 0 <= f x)) =>
       fle_trans K 0 (M f) (M f + N f) (simple_nonneg K X L M m f h q) (fle_add_nonneg K (M f) (N f) (simple_nonneg K X L N n f h q)))
     have fa : SimpleFalls K X L S by (fn (s : (Pi (n : Nat) -> PointFun)) (h : (Forall (n : Nat) -> L (s n))) (z : FallsToZero K X s) (e : Scalar) (e0 : 0 < e) =>
@@ -95,16 +93,16 @@ Schema integral_rest_simple : IsSimpleIntegral K X L (fn (f : PointFun) => N f -
     have su : SimpleSum K X L S by (fn (f g : PointFun) (h : L f) (k : L g) =>
       both (L (fn (x : X) => f x + g x)) (S (fn (x : X) => f x + g x) = S f + S g) (fst (simple_sum K X L M m f h g k))
         (eq_trans Scalar (S (fn (x : X) => f x + g x)) (N f + N g - (M f + M g)) (S f + S g) (eq_map2 Scalar Scalar Scalar (a. b. a - b) (N (fn (x : X) => f x + g x)) (N f + N g) (M (fn (x : X) => f x + g x)) (M f + M g) (snd (simple_sum K X L N n f h g k)) (snd (simple_sum K X L M m f h g k)))
-          (rests_regrouped K X L (N f) (N g) (M f) (M g))))
+          (ring_sub_sum (ring K) (N f) (N g) (M f) (M g))))
     have mu : SimpleMultiple K X L S by (fn (c : Scalar) (f : PointFun) (h : L f) =>
       both (L (fn (x : X) => c * f x)) (S (fn (x : X) => c * f x) = c * S f) (fst (simple_multiple K X L M m c f h))
         (eq_trans Scalar (S (fn (x : X) => c * f x)) (c * N f - c * M f) (c * S f) (eq_map2 Scalar Scalar Scalar (a. b. a - b) (N (fn (x : X) => c * f x)) (c * N f) (M (fn (x : X) => c * f x)) (c * M f) (snd (simple_multiple K X L N n c f h)) (snd (simple_multiple K X L M m c f h)))
-          (factor_of_rest K X L c (N f) (M f))))
+          (ring_factor_sub K c (N f) (M f))))
     have po : SimplePositive K X L S by (fn (f : PointFun) (h : L f) (q : (Forall (x : X) -> 0 <= f x)) => fsub_nonneg K (M f) (N f) (b f h q))
     have fa : SimpleFalls K X L S by (fn (s : (Pi (n : Nat) -> PointFun)) (h : (Forall (n : Nat) -> L (s n))) (z : FallsToZero K X s) (e : Scalar) (e0 : 0 < e) =>
       proof
         obtain (k : Nat) where hk by (snd (snd (snd n))) s h z e e0
-        have a : S (s k) <= e by fle_trans K (S (s k)) (N (s k)) e (rest_at_most K X L (N (s k)) (M (s k)) (simple_nonneg K X L M m (s k) (h k) (fn (x : X) => fst ((fst z) k x)))) hk
+        have a : S (s k) <= e by fle_trans K (S (s k)) (N (s k)) e (fsub_le_self K (N (s k)) (M (s k)) (simple_nonneg K X L M m (s k) (h k) (fn (x : X) => fst ((fst z) k x)))) hk
         show (Exists (n : Nat) * S (s n) <= e) by exists_intro (n. S (s n) <= e) k a
       qed)
     show IsSimpleIntegral K X L S by simple_integral_intro K X L S (simple_zero K X L M m) sa su mu (fst (snd m)) po fa
@@ -121,14 +119,14 @@ Schema smaller_series : IsSeriesFor K X L M f s :=
     have h2 : c2 by exists_intro (C. PartialSumsBelow K (fn (n : Nat) => M (fn (x : X) => |(s n) x|)) C) B (smaller_partial_sums K X L M N m n b f s a B hB)
     show IsSeriesFor K X L M f s by both (IsSmallSeries K X L M s) (Forall (x : X) (h : ConvergesAt K X s x) -> SumsTo K (fn (n : Nat) => (s n) x) (f x)) (both c1 c2 (fst (fst a)) h2) (snd a)
   qed ;
-Schema smaller_sum_exists (em : ExcludedMiddle) (sup : SupremumLaw K) : (Exists (J : Scalar) * SumsTo K (fn (n : Nat) => M (s n)) J) :=
-  (major_sums em K sup (fn (n : Nat) => M (s n)) (fn (n : Nat) => M (fn (x : X) => |(s n) x|)) (fn (q : Nat) => simple_abs_value K X L M m (s q) ((fst (fst a)) q)) (snd (fst (smaller_series K X L M N m n b f s a)))) ;
+Schema smaller_sum_exists (sup : SupremumLaw K) : (Exists (J : Scalar) * SumsTo K (fn (n : Nat) => M (s n)) J) :=
+  (major_sums excluded_middle K sup (fn (n : Nat) => M (s n)) (fn (n : Nat) => M (fn (x : X) => |(s n) x|)) (fn (q : Nat) => simple_abs_value K X L M m (s q) ((fst (fst a)) q)) (snd (fst (smaller_series K X L M N m n b f s a)))) ;
 End ;
 End ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (sup : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (M N : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (m : IsSimpleIntegral K X L M) (n : IsSimpleIntegral K X L N) (b : IsBelowIntegral K X L M N) ;
+Section (K : OrderedField) (sup : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (M N : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (m : IsSimpleIntegral K X L M) (n : IsSimpleIntegral K X L N) (b : IsBelowIntegral K X L M N) ;
 open normed_signs K ;
 let PointFun := (NumFun K X) ;
 Schema smaller_integral_exists (f : PointFun) (J : Scalar) (j : IntegralIs K X L N f J) : (Exists (H : Scalar) * Both (IntegralIs K X L M f H) (Forall (p : (Forall (x : X) -> 0 <= f x)) -> H <= J)) :=
@@ -136,13 +134,13 @@ Schema smaller_integral_exists (f : PointFun) (J : Scalar) (j : IntegralIs K X L
     let S := (fn (f : PointFun) => N f - M f)
     obtain (s : (Pi (n : Nat) -> PointFun)) where hs by j
     let a := (fst hs)
-    obtain H where hH by smaller_sum_exists K X L M N m n b f s a em sup
+    obtain H where hH by smaller_sum_exists K X L M N m n b f s a sup
     have r : IsSimpleIntegral K X L S by integral_rest_simple K X L M N m n b
-    have low : IsBelowIntegral K X L S N by (fn (g : PointFun) (h : L g) (p : (Forall (x : X) -> 0 <= g x)) => rest_at_most K X L (N g) (M g) (simple_nonneg K X L M m g h p))
+    have low : IsBelowIntegral K X L S N by (fn (g : PointFun) (h : L g) (p : (Forall (x : X) -> 0 <= g x)) => fsub_le_self K (N g) (M g) (simple_nonneg K X L M m g h p))
     have jM : IntegralIs K X L M f H by exists_intro (s. Both (IsSeriesFor K X L M f s) (SumsTo K (fn (n : Nat) => M (s n)) H)) s (both (IsSeriesFor K X L M f s) (SumsTo K (fn (n : Nat) => M (s n)) H) (smaller_series K X L M N m n b f s a) hH)
     have t : SumsTo K (fn (q : Nat) => S (s q)) (J - H) by sums_of_differences K X L (fn (q : Nat) => N (s q)) (fn (q : Nat) => M (s q)) J H (snd hs) hH
     have jS : IntegralIs K X L S f (J - H) by exists_intro (s. Both (IsSeriesFor K X L S f s) (SumsTo K (fn (n : Nat) => S (s n)) (J - H))) s (both (IsSeriesFor K X L S f s) (SumsTo K (fn (n : Nat) => S (s n)) (J - H)) (smaller_series K X L S N r n low f s a) t)
     show (Exists (H : Scalar) * Both (IntegralIs K X L M f H) (Forall (p : (Forall (x : X) -> 0 <= f x)) -> H <= J)) by exists_intro (H. Both (IntegralIs K X L M f H) (Forall (p : (Forall (x : X) -> 0 <= f x)) -> H <= J)) H
-      (both (IntegralIs K X L M f H) (Forall (p : (Forall (x : X) -> 0 <= f x)) -> H <= J) jM (fn (p : (Forall (x : X) -> 0 <= f x)) => fle_of_sub K H J (integral_is_nonneg em K sup X L S r f (J - H) jS p)))
+      (both (IntegralIs K X L M f H) (Forall (p : (Forall (x : X) -> 0 <= f x)) -> H <= J) jM (fn (p : (Forall (x : X) -> 0 <= f x)) => fle_of_sub K H J (integral_is_nonneg excluded_middle K sup X L S r f (J - H) jS p)))
   qed ;
 End ;

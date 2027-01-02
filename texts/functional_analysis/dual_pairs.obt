@@ -13,6 +13,8 @@
 # - pair_separating, pair_hausdorff: the topology of the seminorms |B x y| on V has the Hausdorff property;
 # - functional_from_pair, functional_of_pair, element_unique: its continuous linear functionals are exactly the maps x -> B x y, each for one y only.
 use "functional_span.obt";
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (x : el V') -> el V')) (B : (Pi (x : el V) (y : el V') -> rel (ring K))) ;
 open scalar_signs K ;
@@ -39,11 +41,11 @@ let x - y := (rsub Ring x y) ;
 Schema swapped_pair : IsDualPair K V' m' V m (flippedPair K V m V' m' B) :=
   (both (Both (Forall (x : el V) -> IsLinearFunctional K V' (c. x. m' c x) (B x)) (Forall (y : el V') -> IsLinearFunctional K V (c. x. m c x) ((valueFamily K V m V' m' B) y))) (Both (Forall (y : el V') (n : Not (y =_V' 0_V')) -> (Exists (x : el V) * (B x) y ≠ 0)) (Forall (x : el V) (n : Not (x =_V 0_V)) -> (Exists (y : el V') * (B x) y ≠ 0))) (both (Forall (x : el V) -> IsLinearFunctional K V' (c. x. m' c x) (B x)) (Forall (y : el V') -> IsLinearFunctional K V (c. x. m c x) ((valueFamily K V m V' m' B) y)) (snd (fst d)) (fst (fst d))) (both (Forall (y : el V') (n : Not (y =_V' 0_V')) -> (Exists (x : el V) * (B x) y ≠ 0)) (Forall (x : el V) (n : Not (x =_V 0_V)) -> (Exists (y : el V') * (B x) y ≠ 0)) (snd (snd d)) (fst (snd d)))) ;
 Schema pair_family : IsSeminormFamily K V m (el V') (absFamily K V m (el V') (valueFamily K V m V' m' B)) := (abs_family K V m vl (el V') (valueFamily K V m V' m' B) (fst (fst d))) ;
-Schema pair_separating (em : ExcludedMiddle) : IsSeparatingFamily K V m vl (el V') (absFamily K V m (el V') (valueFamily K V m V' m' B)) (pair_family K V m vl V' m' vl' B d) :=
-  (fn (x : el V) (z : (Forall (y : el V') -> |(B x) y| = 0)) => (by_contradiction em (x =_V 0_V)
+Schema pair_separating : IsSeparatingFamily K V m vl (el V') (absFamily K V m (el V') (valueFamily K V m V' m' B)) (pair_family K V m vl V' m' vl' B d) :=
+  (fn (x : el V) (z : (Forall (y : el V') -> |(B x) y| = 0)) => (by_contradiction excluded_middle (x =_V 0_V)
     (n. (exists_elim (y. i. i (fabs_definite K ((B x) y) (z y))) (((fst (snd d)) x) n))))) ;
-Schema pair_hausdorff (em : ExcludedMiddle) : Hausdorff (familySpace K V m vl (el V') (absFamily K V m (el V') (valueFamily K V m V' m' B)) (pair_family K V m vl V' m' vl' B d)) :=
-  (family_hausdorff K V m vl (el V') (absFamily K V m (el V') (valueFamily K V m V' m' B)) (pair_family K V m vl V' m' vl' B d) em (pair_separating K V m vl V' m' vl' B d em)) ;
+Schema pair_hausdorff : Hausdorff (familySpace K V m vl (el V') (absFamily K V m (el V') (valueFamily K V m V' m' B)) (pair_family K V m vl V' m' vl' B d)) :=
+  (family_hausdorff K V m vl (el V') (absFamily K V m (el V') (valueFamily K V m V' m' B)) (pair_family K V m vl V' m' vl' B d) (pair_separating K V m vl V' m' vl' B d)) ;
 
 # ---- the continuous functionals ----
 
@@ -66,16 +68,15 @@ Schema represented_span (L : SizeOn K V m) (s : InSpan K V m (el V') (valueFamil
     (fn (r r' : SizeOn K V m) (e : (Forall (x : el V) -> r x = r' x)) (a : (Exists (y : el V') * (Forall (x : el V) -> r x = (B x) y))) => represented_same K V m vl V' m' vl' B d r r' e a)) ;
 
 # Corollary 3.27 of the notes
-Schema functional_from_pair (em : ExcludedMiddle) (complete : SupremumLaw K) (zorn : ZornLaw (GraphOn K (pairsOf K V m))) (uc : UniqueChoice (SumPairs V V) Scalar) (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (c : IsContinuousFunctional K V m (el V') (absFamily K V m (el V') (valueFamily K V m V' m' B)) L) : (Exists (y : el V') * (Forall (x : el V) -> L x = (B x) y)) :=
-  (represented_span K V m vl V' m' vl' B d L (continuous_in_span K V m vl (el V') (valueFamily K V m V' m' B) (fst (fst d)) em complete zorn uc L l c)) ;
+Schema functional_from_pair (complete : SupremumLaw K) (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (c : IsContinuousFunctional K V m (el V') (absFamily K V m (el V') (valueFamily K V m V' m' B)) L) : (Exists (y : el V') * (Forall (x : el V) -> L x = (B x) y)) :=
+  (represented_span K V m vl V' m' vl' B d L (continuous_in_span K V m vl (el V') (valueFamily K V m V' m' B) (fst (fst d)) complete L l c)) ;
 Schema functional_of_pair (y : el V') : IsContinuousFunctional K V m (el V') (absFamily K V m (el V') (valueFamily K V m V' m' B)) ((valueFamily K V m V' m' B) y) :=
   (snd (span_continuous K V m vl (el V') (valueFamily K V m V' m' B) (fst (fst d)) ((valueFamily K V m V' m' B) y) (span_one K V m (el V') (valueFamily K V m V' m' B) y))) ;
-Schema equal_numbers (a b : Scalar) (e : a = b) : a - b = 0 := (calc a - b = b - b by e = 0 by algebra) ;
 Schema pairing_of_difference (x : el V) (y y' : el V') : (B x) (y -_V' y') = (B x) y - (B x) y' := (group_hom_sub V' Group (y. (B x) y) (y. y'. (((fst ((snd (fst d)) x)) y) y')) y y') ;
 Schema equal_values (x : el V) (y y' : el V') (e : (B x) y = (B x) y') : (B x) (y -_V' y') = 0 :=
-  (eq_trans Scalar ((B x) (y -_V' y')) ((B x) y - (B x) y') 0 (pairing_of_difference K V m vl V' m' vl' B d x y y') (equal_numbers K V m vl V' m' vl' B d ((B x) y) ((B x) y') e)) ;
-Schema element_unique (em : ExcludedMiddle) (y y' : el V') (e : (Forall (x : el V) -> (B x) y = (B x) y')) : y =_V' y' :=
-  (group_sub_zero V' y y' (by_contradiction em (y -_V' y' =_V' 0_V')
+  (eq_trans Scalar ((B x) (y -_V' y')) ((B x) y - (B x) y') 0 (pairing_of_difference K V m vl V' m' vl' B d x y y') (fsub_of_eq K ((B x) y) ((B x) y') e)) ;
+Schema element_unique (y y' : el V') (e : (Forall (x : el V) -> (B x) y = (B x) y')) : y =_V' y' :=
+  (group_sub_zero V' y y' (by_contradiction excluded_middle (y -_V' y' =_V' 0_V')
     (n. (exists_elim (x. i. i (equal_values K V m vl V' m' vl' B d x y y' (e x))) (((snd (snd d)) (y -_V' y')) n))))) ;
 
 End ;

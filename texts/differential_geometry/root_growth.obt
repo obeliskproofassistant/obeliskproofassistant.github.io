@@ -8,7 +8,8 @@
 # [WHY] The root has no slope where q = 0. So the estimates here are for q itself and are changed into estimates for the root by comparing squares.
 # Premises: excluded middle and the supremum law.
 use "distance_topology.obt";
-use "increasing.obt";
+use "../analysis/increasing.obt";
+use "transport_back_derivative.obt";
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -18,74 +19,74 @@ open normed_signs K ;
 # The time of the interval from a to b that is nearest to u, for a <= b.
 # Example: a = 0 and b = 1: -3 becomes 0, 1/2 stays, and 7 becomes 1.
 abbrevTerm heldTime (a b u : Scalar) : Scalar := max a (cappedAt K b u) ;
-Schema held_low (a b u : Scalar) : a <= heldTime K a b u := fle_max_left K a (cappedAt K b u) ;
-Schema held_high (a b u : Scalar) (ab : a <= b) : heldTime K a b u <= b := fmax_le K a (cappedAt K b u) b ab (capped_low K b u) ;
+Schema held_low (a b u : Scalar) : a <= heldTime K a b u := fle_max_left ;
+Schema held_high (a b u : Scalar) (ab : a <= b) : heldTime K a b u <= b := fmax_le ab capped_low ;
 Schema held_before (a b u : Scalar) (l : u <= a) : heldTime K a b u = a :=
-  (fle_antisym K (heldTime K a b u) a
-    (fmax_le K a (cappedAt K b u) a (fle_refl K a) (fle_trans K (cappedAt K b u) u a (capped_below K b u) l))
-    (held_low K a b u)) ;
+  (fle_antisym
+    (fmax_le fle_refl (fle_trans capped_below l))
+    held_low) ;
 Schema held_inside (a b u : Scalar) (l : a <= u) (r : u <= b) : heldTime K a b u = u :=
-  (fle_antisym K (heldTime K a b u) u
-    (fmax_le K a (cappedAt K b u) u l (capped_below K b u))
-    (fle_trans K u (cappedAt K b u) (heldTime K a b u) (capped_near K b u r) (fle_max_right K a (cappedAt K b u)))) ;
+  (fle_antisym
+    (fmax_le l capped_below)
+    (fle_trans (capped_near r) fle_max_right)) ;
 Schema held_after (a b u : Scalar) (ab : a <= b) (r : b <= u) : heldTime K a b u = b :=
-  (fle_antisym K (heldTime K a b u) b (held_high K a b u ab)
-    (fle_eq K (cappedAt K b u) b (heldTime K a b u) (heldTime K a b u) (capped_far K b u r) (refl (heldTime K a b u))
-      (fle_max_right K a (cappedAt K b u)))) ;
+  (fle_antisym (held_high ab)
+    (fle_eq (capped_far r) refl
+      (fle_max_right a (cappedAt K b u)))) ;
 
 # k lies between u and s, so it is no farther from both than they are from each other
 Schema between_up (u k s : Scalar) (i : u <= k) (j : k <= s) : Both (|k - s| <= |u - s|) (|u - k| <= |u - s|) :=
   proof
     have d : |u - s| = s - u by
-      (eq_trans Scalar (|u - s|) (| -(u - s)|) (s - u) (eq_sym Scalar (| -(u - s)|) (|u - s|) (fabs_neg K (u - s)))
-        (eq_trans Scalar (| -(u - s)|) (|s - u|) (s - u)
-          (eq_map Scalar Scalar (z. |z|) (-(u - s)) (s - u) (calc -(u - s) = s - u by algebra))
-          (fabs_of_nonneg K (s - u) (fsub_nonneg K u s (fle_trans K u k s i j)))))
+      (eq_trans (eq_sym fabs_neg)
+        (eq_trans
+          (eq_map (z. |z|) (calc -(u - s) = s - u by algebra))
+          (fabs_of_nonneg (fsub_nonneg (fle_trans i j)))))
     have d1 : |k - s| = s - k by
-      (eq_trans Scalar (|k - s|) (| -(k - s)|) (s - k) (eq_sym Scalar (| -(k - s)|) (|k - s|) (fabs_neg K (k - s)))
-        (eq_trans Scalar (| -(k - s)|) (|s - k|) (s - k)
-          (eq_map Scalar Scalar (z. |z|) (-(k - s)) (s - k) (calc -(k - s) = s - k by algebra))
-          (fabs_of_nonneg K (s - k) (fsub_nonneg K k s j))))
+      (eq_trans (eq_sym fabs_neg)
+        (eq_trans
+          (eq_map (z. |z|) (calc -(k - s) = s - k by algebra))
+          (fabs_of_nonneg (fsub_nonneg j))))
     have d2 : |u - k| = k - u by
-      (eq_trans Scalar (|u - k|) (| -(u - k)|) (k - u) (eq_sym Scalar (| -(u - k)|) (|u - k|) (fabs_neg K (u - k)))
-        (eq_trans Scalar (| -(u - k)|) (|k - u|) (k - u)
-          (eq_map Scalar Scalar (z. |z|) (-(u - k)) (k - u) (calc -(u - k) = k - u by algebra))
-          (fabs_of_nonneg K (k - u) (fsub_nonneg K u k i))))
+      (eq_trans (eq_sym fabs_neg)
+        (eq_trans
+          (eq_map (z. |z|) (calc -(u - k) = k - u by algebra))
+          (fabs_of_nonneg (fsub_nonneg i))))
     show Both (|k - s| <= |u - s|) (|u - k| <= |u - s|) by
-      (fle_eq K (s - k) (|k - s|) (s - k + (k - u)) (|u - s|) (eq_sym Scalar (|k - s|) (s - k) d1)
-        (eq_trans Scalar (s - k + (k - u)) (s - u) (|u - s|) (calc s - k + (k - u) = s - u by algebra)
-          (eq_sym Scalar (|u - s|) (s - u) d))
-        (fle_add_nonneg K (s - k) (k - u) (fsub_nonneg K u k i)))
+      (fle_eq (eq_sym d1)
+        (eq_trans (calc s - k + (k - u) = s - u by algebra)
+          (eq_sym d))
+        (fle_add_nonneg (fsub_nonneg i)))
       and
-      (fle_eq K (k - u) (|u - k|) (k - u + (s - k)) (|u - s|) (eq_sym Scalar (|u - k|) (k - u) d2)
-        (eq_trans Scalar (k - u + (s - k)) (s - u) (|u - s|) (calc k - u + (s - k) = s - u by algebra)
-          (eq_sym Scalar (|u - s|) (s - u) d))
-        (fle_add_nonneg K (k - u) (s - k) (fsub_nonneg K k s j)))
+      (fle_eq (eq_sym d2)
+        (eq_trans (calc k - u + (s - k) = s - u by algebra)
+          (eq_sym d))
+        (fle_add_nonneg (fsub_nonneg j)))
   qed ;
 Schema between_down (u k s : Scalar) (i : s <= k) (j : k <= u) : Both (|k - s| <= |u - s|) (|u - k| <= |u - s|) :=
-  (both (|k - s| <= |u - s|) (|u - k| <= |u - s|)
-    (fle_eq K (|s - k|) (|k - s|) (|s - u|) (|u - s|) (abs_swap K s k) (abs_swap K s u) (snd (between_up K s k u i j)))
-    (fle_eq K (|k - u|) (|u - k|) (|s - u|) (|u - s|) (abs_swap K k u) (abs_swap K s u) (fst (between_up K s k u i j)))) ;
+  (both
+    (fle_eq fabs_sub_comm fabs_sub_comm (snd (between_up i j)))
+    (fle_eq fabs_sub_comm fabs_sub_comm (fst (between_up i j)))) ;
 Schema held_near (a b : Scalar) (ab : a <= b) (s : Scalar) (i : a <= s) (j : s <= b) (u : Scalar)
     : Both (|heldTime K a b u - s| <= |u - s|) (|u - heldTime K a b u| <= |u - s|) :=
-  (or_elim (u <= s) (s <= u) (Both (|heldTime K a b u - s| <= |u - s|) (|u - heldTime K a b u| <= |u - s|))
-    (l. (or_elim (u <= a) (a <= u) (Both (|heldTime K a b u - s| <= |u - s|) (|u - heldTime K a b u| <= |u - s|))
-        (m. (transport Scalar (k. Both (|k - s| <= |u - s|) (|u - k| <= |u - s|)) a (heldTime K a b u)
-            (eq_sym Scalar (heldTime K a b u) a (held_before K a b u m))
-            (between_up K u a s m i)))
-        (m. (transport Scalar (k. Both (|k - s| <= |u - s|) (|u - k| <= |u - s|)) u (heldTime K a b u)
-            (eq_sym Scalar (heldTime K a b u) u (held_inside K a b u m (fle_trans K u s b l j)))
-            (between_up K u u s (fle_refl K u) l)))
-        (fle_total K u a)))
-    (l. (or_elim (u <= b) (b <= u) (Both (|heldTime K a b u - s| <= |u - s|) (|u - heldTime K a b u| <= |u - s|))
-        (m. (transport Scalar (k. Both (|k - s| <= |u - s|) (|u - k| <= |u - s|)) u (heldTime K a b u)
-            (eq_sym Scalar (heldTime K a b u) u (held_inside K a b u (fle_trans K a s u i l) m))
-            (between_down K u u s l (fle_refl K u))))
-        (m. (transport Scalar (k. Both (|k - s| <= |u - s|) (|u - k| <= |u - s|)) b (heldTime K a b u)
-            (eq_sym Scalar (heldTime K a b u) b (held_after K a b u ab m))
-            (between_down K u b s j m)))
-        (fle_total K u b)))
-    (fle_total K u s)) ;
+  (or_elim
+    (l. (or_elim
+        (m. (transport (k. Both (|k - s| <= |u - s|) (|u - k| <= |u - s|))
+            (eq_sym (held_before b m))
+            (between_up m i)))
+        (m. (transport (k. Both (|k - s| <= |u - s|) (|u - k| <= |u - s|))
+            (eq_sym (held_inside m (fle_trans l j)))
+            (between_up fle_refl l)))
+        (fle_total u a)))
+    (l. (or_elim
+        (m. (transport (k. Both (|k - s| <= |u - s|) (|u - k| <= |u - s|))
+            (eq_sym (held_inside (fle_trans i l) m))
+            (between_down l fle_refl)))
+        (m. (transport (k. Both (|k - s| <= |u - s|) (|u - k| <= |u - s|))
+            (eq_sym (held_after ab m))
+            (between_down j m)))
+        (fle_total u b)))
+    (fle_total u s)) ;
 
 End ;
 
@@ -99,16 +100,16 @@ open normed_signs K ;
 abbrevTerm continuedPath (c c' : Path K E) (a b : Scalar) : Path K E :=
   (fn (u : Scalar) => c (heldTime K a b u) +_E (u - heldTime K a b u) \Scaling_E c' (heldTime K a b u)) ;
 Schema continued_at (c c' : Path K E) (a b u : Scalar) (l : a <= u) (r : u <= b) : (continuedPath K E c c' a b) u =_E c u :=
-  (transport Scalar (z. c z +_E (u - z) \Scaling_E c' z =_E c u) u (heldTime K a b u)
-    (eq_sym Scalar (heldTime K a b u) u (held_inside K a b u l r))
+  (transport (z. c z +_E (u - z) \Scaling_E c' z =_E c u)
+    (eq_sym (held_inside l r))
     (calc c u +_E (u - u) \Scaling_E c' u
       =_E c u +_E 0 \Scaling_E c' u
           by (calc u - u = 0 by algebra) in Scalar
-      =_E c u +_E 0_E  by zero_scaled K E (c' u)
+      =_E c u +_E 0_E  by zero_scaled
       =_E c u  by algebra)) ;
 Schema scaled_apart_sum (d : Scalar) (v w : Vec E) : d \Scaling_E (v -_E w) +_E d \Scaling_E w =_E d \Scaling_E v :=
   calc d \Scaling_E (v -_E w) +_E d \Scaling_E w
-    =_E d \Scaling_E (v -_E w +_E w)  by sym scaled_add K E d (v -_E w) w
+    =_E d \Scaling_E (v -_E w +_E w)  by sym scaled_add
     =_E d \Scaling_E v  by (calc v -_E w +_E w =_E v by algebra) ;
 Schema regrouped (x y p q r t : Vec E) (e : r +_E q =_E p) : x +_E p -_E y -_E (t +_E q) =_E x -_E y -_E t +_E r :=
   calc x +_E p -_E y -_E (t +_E q)
@@ -122,10 +123,10 @@ Schema continued_split (x y v w : Vec E) (u k s : Scalar)
           (calc (u - s) \Scaling_E w
             =_E (k - s + (u - k)) \Scaling_E w
                 by (calc u - s = k - s + (u - k) by algebra) in Scalar
-            =_E (k - s) \Scaling_E w +_E (u - k) \Scaling_E w  by add_scaled K E (k - s) (u - k) w))
+            =_E (k - s) \Scaling_E w +_E (u - k) \Scaling_E w  by add_scaled))
     =_E x -_E y -_E (k - s) \Scaling_E w +_E (u - k) \Scaling_E (v -_E w)
-        by (regrouped K E x y ((u - k) \Scaling_E v) ((u - k) \Scaling_E w) ((u - k) \Scaling_E (v -_E w)) ((k - s) \Scaling_E w)
-          (scaled_apart_sum K E (u - k) v w)) ;
+        by (regrouped
+          scaled_apart_sum) ;
 
 End ;
 
@@ -133,17 +134,17 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema squares_below (C : Scalar) (C0 : 0 <= C) (x d : Scalar) (x0 : 0 <= x) (l : x <= d) : C * (x * x) <= C * (d * d) :=
-  (fmul_le K (x * x) (d * d) C C0
-    (fle_trans K (x * x) (x * d) (d * d) (fmul_le K x d x x0 l)
-      (fle_eq K (d * x) (x * d) (d * d) (d * d) (rmul_comm Ring d x) (refl (d * d))
-        (fmul_le K x d d (fle_trans K 0 x d x0 l) l)))) ;
+  (fmul_le C0
+    (fle_trans (fmul_le x0 l)
+      (fle_eq rmul_comm refl
+        (fmul_le (fle_trans x0 l) l)))) ;
 Schema product_below (N : Scalar) (N0 : 0 <= N) (x y d : Scalar) (x0 : 0 <= x) (l : x <= d) (y0 : 0 <= y) (r : y <= d)
     : x * (N * y) <= N * (d * d) :=
-  (fle_eq K (N * (x * y)) (x * (N * y)) (N * (d * d)) (N * (d * d)) (calc N * (x * y) = x * (N * y) by algebra) (refl (N * (d * d)))
-    (fmul_le K (x * y) (d * d) N N0
-      (fle_trans K (x * y) (x * d) (d * d) (fmul_le K y d x x0 r)
-        (fle_eq K (d * x) (x * d) (d * d) (d * d) (rmul_comm Ring d x) (refl (d * d))
-          (fmul_le K x d d (fle_trans K 0 x d x0 l) l))))) ;
+  (fle_eq (calc N * (x * y) = x * (N * y) by algebra) refl
+    (fmul_le N0
+      (fle_trans (fmul_le x0 r)
+        (fle_eq K (d * x) (x * d) (d * d) (d * d) rmul_comm refl
+          (fmul_le (fle_trans x0 l) l))))) ;
 
 End ;
 
@@ -152,72 +153,65 @@ open normed_signs K ;
 
 Schema speed_between_times (A : Path K E) (a b N : Scalar) (h : SpeedBelow K E A a b N) (s k : Scalar) (i : a <= s) (j : s <= b)
     (i' : a <= k) (j' : k <= b) : |A k -_E A s|_E <= N * |k - s| :=
-  (or_elim (s <= k) (k <= s) (|A k -_E A s|_E <= N * |k - s|)
-    (l. (transport Scalar (z. |A k -_E A s|_E <= N * z) (k - s) (|k - s|)
-        (eq_sym Scalar (|k - s|) (k - s) (fabs_of_nonneg K (k - s) (fsub_nonneg K s k l)))
+  (or_elim
+    (l. (transport (z. |A k -_E A s|_E <= N * z)
+        (eq_sym (fabs_of_nonneg (fsub_nonneg l)))
         ((((h s) k) i) l j')))
-    (l. (fle_eq K (|A s -_E A k|_E) (|A k -_E A s|_E) (N * (s - k)) (N * |k - s|)
-        (norm_sub_flip K E (A s) (A k))
-        (eq_map Scalar Scalar (z. N * z) (s - k) (|k - s|)
-          (eq_trans Scalar (s - k) (|s - k|) (|k - s|)
-            (eq_sym Scalar (|s - k|) (s - k) (fabs_of_nonneg K (s - k) (fsub_nonneg K k s l)))
-            (abs_swap K s k)))
+    (l. (fle_eq
+        norm_sub_flip
+        (eq_map (z. N * z)
+          (eq_trans
+            (eq_sym (fabs_of_nonneg (fsub_nonneg l)))
+            (fabs_sub_comm s k)))
         ((((h k) s) i') l j)))
-    (fle_total K s k)) ;
+    (fle_total s k)) ;
 Schema error_of_slope (c c' : Path K E) (a b C : Scalar) (C0 : 0 <= C)
     (h : HasVelocity K E c c' a b C) (N : Scalar) (N0 : 0 <= N) (sp : SpeedBelow K E c' a b N) (s : Scalar)
     (i : a <= s) (j : s <= b) (k : Scalar) (ak : a <= k) (kb : k <= b) (d : Scalar) (n : |k - s| <= d)
     : |c k -_E c s -_E (k - s) \Scaling_E c' s|_E <= (C + N) * (d * d) :=
-  (fle_trans K (|c k -_E c s -_E (k - s) \Scaling_E c' s|_E) ((C + N) * (|k - s| * |k - s|)) ((C + N) * (d * d))
-    (slope_near K E c c' a b C h N N0 sp s k i j ak kb)
-    (squares_below K (C + N) (fadd_nonneg K C N C0 N0) (|k - s|) d (fabs_nonneg K (k - s)) n)) ;
+  (fle_trans
+    (slope_near h N0 sp i j ak kb)
+    (squares_below (fadd_nonneg C0 N0) fabs_nonneg n)) ;
 Schema error_of_velocity (r : Scalar) (v : Vec E) (N : Scalar) (N0 : 0 <= N) (q d : Scalar) (h : |v|_E <= N * |q|) (n : |r| <= d)
     (n' : |q| <= d) : |r v|_E <= N * (d * d) :=
-  (fle_eq K (|r| * |v|_E) (|r v|_E) (N * (d * d)) (N * (d * d))
-    (eq_sym Scalar (|r v|_E) (|r| * |v|_E) (norm_scaled K E r v))
-    (refl (N * (d * d)))
-    (fle_trans K (|r| * |v|_E) (|r| * (N * |q|)) (N * (d * d))
-      (fmul_le K (|v|_E) (N * |q|) (|r|) (fabs_nonneg K r) h)
-      (product_below K N N0 (|r|) (|q|) d (fabs_nonneg K r) n (fabs_nonneg K q) n'))) ;
+  (fle_eq
+    (eq_sym norm_scaled)
+    refl
+    (fle_trans
+      (fmul_le (fabs_nonneg r) h)
+      (product_below N0 fabs_nonneg n fabs_nonneg n'))) ;
 Schema errors_added (x y z : Vec E) (e : z =_E x +_E y) (M N D : Scalar) (h : |x|_E <= M * D) (k : |y|_E <= N * D)
     : |z|_E <= (M + N) * D :=
-  (norm_same_below K E (x +_E y) z (M * D + N * D) ((M + N) * D) (eq_sym (Vec E) z (x +_E y) e)
-    (norm_sum_below K E x y (M * D) (N * D) h k)
-    (fle_of_eq K (M * D + N * D) ((M + N) * D) (calc M * D + N * D = (M + N) * D by algebra))) ;
+  (norm_same_below (eq_sym e)
+    (norm_sum_below h k)
+    (fle_of_eq (calc M * D + N * D = (M + N) * D by algebra))) ;
 Schema error_at (c c' : Path K E) (a b C : Scalar) (C0 : 0 <= C)
     (h : HasVelocity K E c c' a b C) (N : Scalar) (N0 : 0 <= N) (sp : SpeedBelow K E c' a b N) (s : Scalar)
     (i : a <= s) (j : s <= b) (u k : Scalar) (ak : a <= k) (kb : k <= b)
     (n : Both (|k - s| <= |u - s|) (|u - k| <= |u - s|))
     : |c k +_E (u - k) \Scaling_E c' k -_E c s -_E (u - s) \Scaling_E c' s|_E <= (C + N + N) * (|u - s| * |u - s|) :=
-  (errors_added K E (c k -_E c s -_E (k - s) \Scaling_E c' s) ((u - k) \Scaling_E (c' k -_E c' s))
-    (c k +_E (u - k) \Scaling_E c' k -_E c s -_E (u - s) \Scaling_E c' s)
-    (continued_split K E (c k) (c s) (c' k) (c' s) u k s)
-    (C + N)
-    N
-    (|u - s| * |u - s|)
-    (error_of_slope K E c c' a b C C0 h N N0 sp s i j k ak kb (|u - s|) (fst n))
-    (error_of_velocity K E (u - k) (c' k -_E c' s) N N0 (k - s) (|u - s|) (speed_between_times K E c' a b N sp s k i j ak kb)
+  (errors_added
+    continued_split
+    (error_of_slope C0 h N0 sp i j ak kb (fst n))
+    (error_of_velocity N0 (speed_between_times sp i j ak kb)
       (snd n)
       (fst n))) ;
 Schema continued_error (c c' : Path K E) (a b : Scalar) (ab : a <= b) (C : Scalar) (C0 : 0 <= C)
     (h : HasVelocity K E c c' a b C) (N : Scalar) (N0 : 0 <= N) (sp : SpeedBelow K E c' a b N) (s : Scalar)
     (i : a <= s) (j : s <= b) (u : Scalar)
     : |(continuedPath K E c c' a b) u -_E c s -_E (u - s) \Scaling_E c' s|_E <= (C + N + N) * (|u - s| * |u - s|) :=
-  (error_at K E c c' a b C C0 h N N0 sp s i j u (heldTime K a b u) (held_low K a b u) (held_high K a b u ab)
-    (held_near K a b ab s i j u)) ;
+  (error_at C0 h N0 sp i j held_low (held_high ab)
+    (held_near ab i j)) ;
 Schema path_continued (c c' : Path K E) (a b : Scalar) (ab : a <= b) (C : Scalar) (C0 : 0 <= C)
     (h : HasVelocity K E c c' a b C) (N : Scalar) (N0 : 0 <= N) (sp : SpeedBelow K E c' a b N) (s : Scalar)
     (i : a <= s) (j : s <= b) : HasSlopeAt K E (continuedPath K E c c' a b) s (c' s) :=
-  (quadratic_derivative K (fieldNormed K) E (continuedPath K E c c' a b) s (multiples K E (c' s)) (multiples_linear K E (c' s)) 1
+  (quadratic_derivative multiples_linear
     (fzero_lt_one K)
-    (C + N + N)
-    (fadd_nonneg K (C + N) N (fadd_nonneg K C N C0 N0) N0)
+    (fadd_nonneg (fadd_nonneg C0 N0) N0)
     (fn (u : Scalar) (n : |u - s| < 1) =>
-      (transport (Vec E) (z. |(continuedPath K E c c' a b) u -_E z -_E (u - s) \Scaling_E c' s|_E <= (C + N + N) * (|u - s| * |u - s|))
-        (c s)
-        ((continuedPath K E c c' a b) s)
-        (eq_sym (Vec E) ((continuedPath K E c c' a b) s) (c s) (continued_at K E c c' a b s i j))
-        (continued_error K E c c' a b ab C C0 h N N0 sp s i j u)))) ;
+      (transport (z. |(continuedPath K E c c' a b) u -_E z -_E (u - s) \Scaling_E c' s|_E <= (C + N + N) * (|u - s| * |u - s|))
+        (eq_sym (continued_at c c' i j))
+        (continued_error ab C0 h N0 sp i j)))) ;
 
 End ;
 
@@ -229,26 +223,25 @@ open normed_signs K ;
 Schema root_grows_after (A B r sg e h : Scalar) (A0 : 0 < A) (sg0 : 0 <= sg) (e0 : 0 <= e) (h0 : 0 <= h)
     (m : r <= A * sg + A * sg) (q : B * B - A * A - h * r <= A * e * h) : B <= A + (sg + e) * h :=
   proof
-    have zh : 0 <= (sg + e) * h by fmul_nonneg K (sg + e) h (fadd_nonneg K sg e sg0 e0) h0
+    have zh : 0 <= (sg + e) * h by fmul_nonneg (fadd_nonneg sg0 e0) h0
     have rest : 0 <= A * e * h - (B * B - A * A - h * r) + h * (A * sg + A * sg - r) + A * e * h + (sg + e) * h * ((sg + e) * h) by
-      (fadd_nonneg K (A * e * h - (B * B - A * A - h * r) + h * (A * sg + A * sg - r) + A * e * h) ((sg + e) * h * ((sg + e) * h))
-        (fadd_nonneg K (A * e * h - (B * B - A * A - h * r) + h * (A * sg + A * sg - r)) (A * e * h)
-          (fadd_nonneg K (A * e * h - (B * B - A * A - h * r)) (h * (A * sg + A * sg - r))
-            (fsub_nonneg K (B * B - A * A - h * r) (A * e * h) q)
-            (fmul_nonneg K h (A * sg + A * sg - r) h0 (fsub_nonneg K r (A * sg + A * sg) m)))
-          (fmul_nonneg K (A * e) h (fmul_nonneg K A e (fst A0) e0) h0))
-        (fmul_nonneg K ((sg + e) * h) ((sg + e) * h) zh zh))
+      (fadd_nonneg
+        (fadd_nonneg
+          (fadd_nonneg
+            (fsub_nonneg q)
+            (fmul_nonneg h0 (fsub_nonneg m)))
+          (fmul_nonneg (fmul_nonneg (fst A0) e0) h0))
+        (fmul_nonneg zh zh))
     show B <= A + (sg + e) * h by
-      (fle_trans K B (|B|) (A + (sg + e) * h) (fle_abs K B)
-        (fabs_le_of_square K B (A + (sg + e) * h) (fadd_nonneg K A ((sg + e) * h) (fst A0) zh)
+      (fle_trans fle_abs
+        (fabs_le_of_square (fadd_nonneg (fst A0) zh)
           (fle_eq K (B * B) (B * B)
             (B * B + (A * e * h - (B * B - A * A - h * r) + h * (A * sg + A * sg - r) + A * e * h + (sg + e) * h * ((sg + e) * h)))
             ((A + (sg + e) * h) * (A + (sg + e) * h))
-            (refl (B * B))
+            refl
             (calc B * B + (A * e * h - (B * B - A * A - h * r) + h * (A * sg + A * sg - r) + A * e * h + (sg + e) * h * ((sg + e) * h))
               = (A + (sg + e) * h) * (A + (sg + e) * h)  by algebra)
-            (fle_add_nonneg K (B * B)
-              (A * e * h - (B * B - A * A - h * r) + h * (A * sg + A * sg - r) + A * e * h + (sg + e) * h * ((sg + e) * h))
+            (fle_add_nonneg
               rest))))
   qed ;
 Schema squares_rest (A B H S P x : Scalar) (h : A * x = S + P)
@@ -256,33 +249,32 @@ Schema squares_rest (A B H S P x : Scalar) (h : A * x = S + P)
   calc (A - x) * (A - x) + (P - (A * A - B * B - H) + (S + S - H) + (P - x * x))
     = B * B + (S + P + (S + P)) - (A * x + A * x)  by algebra
     = B * B + (S + P + (S + P)) - (S + P + (S + P))
-        by (eq_map Scalar Scalar (z. z + z) (A * x) (S + P) h)
+        by (eq_map (z. z + z) h)
     = B * B  by algebra ;
 Schema below_of_square (A x B y : Scalar) (B0 : 0 <= B) (y0 : 0 <= y) (e : (A - x) * (A - x) + y = B * B) : A <= B + x :=
-  (fle_eq K (A - x + x) A (B + x) (B + x) (calc A - x + x = A by algebra) (refl (B + x))
-    (fle_add K (A - x) B x
-      (fle_trans K (A - x) (|A - x|) B (fle_abs K (A - x))
-        (fabs_le_of_square K (A - x) B B0
-          (fle_eq K ((A - x) * (A - x)) ((A - x) * (A - x)) ((A - x) * (A - x) + y) (B * B) (refl ((A - x) * (A - x))) e
-            (fle_add_nonneg K ((A - x) * (A - x)) y y0)))))) ;
+  (fle_eq (calc A - x + x = A by algebra) refl
+    (fle_add x
+      (fle_trans (fle_abs (A - x))
+        (fabs_le_of_square B0
+          (fle_eq K ((A - x) * (A - x)) ((A - x) * (A - x)) ((A - x) * (A - x) + y) (B * B) refl e
+            (fle_add_nonneg y0)))))) ;
 Schema root_grows_before (A B r sg e h z : Scalar) (zz : z = sg + e) (B0 : 0 <= B) (h0 : 0 <= h) (m : r <= A * sg + A * sg)
     (q : A * A - B * B - h * r <= A * e * h) (n : z * z * h <= A * e) : A <= B + z * h :=
-  (below_of_square K A (z * h) B
-    (A * e * h - (A * A - B * B - h * r) + (h * (A * sg) + h * (A * sg) - h * r) + (A * e * h - z * h * (z * h)))
+  (below_of_square
     B0
-    (fadd_nonneg K (A * e * h - (A * A - B * B - h * r) + (h * (A * sg) + h * (A * sg) - h * r)) (A * e * h - z * h * (z * h))
-      (fadd_nonneg K (A * e * h - (A * A - B * B - h * r)) (h * (A * sg) + h * (A * sg) - h * r)
-        (fsub_nonneg K (A * A - B * B - h * r) (A * e * h) q)
-        (fsub_nonneg K (h * r) (h * (A * sg) + h * (A * sg))
-          (fle_eq K (h * r) (h * r) (h * (A * sg + A * sg)) (h * (A * sg) + h * (A * sg)) (refl (h * r))
+    (fadd_nonneg
+      (fadd_nonneg
+        (fsub_nonneg q)
+        (fsub_nonneg
+          (fle_eq refl
             (calc h * (A * sg + A * sg) = h * (A * sg) + h * (A * sg) by algebra)
-            (fmul_le K r (A * sg + A * sg) h h0 m))))
-      (fsub_nonneg K (z * h * (z * h)) (A * e * h)
-        (fle_eq K (h * (z * z * h)) (z * h * (z * h)) (h * (A * e)) (A * e * h)
+            (fmul_le h0 m))))
+      (fsub_nonneg
+        (fle_eq
           (calc h * (z * z * h) = z * h * (z * h) by algebra)
           (calc h * (A * e) = A * e * h by algebra)
-          (fmul_le K (z * z * h) (A * e) h h0 n))))
-    (squares_rest K A B (h * r) (h * (A * sg)) (A * e * h) (z * h)
+          (fmul_le h0 n))))
+    (squares_rest B (h * r)
       (calc A * (z * h)
         = A * ((sg + e) * h)  by zz
         = h * (A * sg) + A * e * h  by algebra))) ;
@@ -295,74 +287,72 @@ Schema root_grows_before (A B r sg e h z : Scalar) (zz : z = sg + e) (B0 : 0 <= 
 abbrevFm GrowsWith (f l : Path K (fieldNormed K)) (e s t : Scalar) := f t <= f s + (l t - l s + e * (t - s)) ;
 Schema grows_with_on (f l : Path K (fieldNormed K)) (e : Scalar) : TransitiveRelation K (s. t. GrowsWith K f l e s t) :=
   (fn (r s t : Scalar) (h : GrowsWith K f l e r s) (k : GrowsWith K f l e s t) =>
-    (fle_trans K (f t) (f s + (l t - l s + e * (t - s))) (f r + (l t - l r + e * (t - r))) k
-      (fle_eq K (f s + (l t - l s + e * (t - s))) (f s + (l t - l s + e * (t - s)))
-        (f r + (l s - l r + e * (s - r)) + (l t - l s + e * (t - s)))
-        (f r + (l t - l r + e * (t - r)))
-        (refl (f s + (l t - l s + e * (t - s))))
+    (fle_trans k
+      (fle_eq
+        refl
         (calc f r + (l s - l r + e * (s - r)) + (l t - l s + e * (t - s)) = f r + (l t - l r + e * (t - r)) by algebra)
-        (fle_add K (f s) (f r + (l s - l r + e * (s - r))) (l t - l s + e * (t - s)) h)))) ;
+        (fle_add (l t - l s + e * (t - s)) h)))) ;
 
 # the lower estimates that a slope gives, after and before the time s
 Schema slope_low_after (x y m e h : Scalar) (h0 : 0 <= h) (r : |y - x - h * m| <= e * |h|) : (m - e) * h <= y - x :=
-  (fle_eq K (h * m - e * h) ((m - e) * h) (h * m - e * h + (e * h + (y - x - h * m))) (y - x)
+  (fle_eq
     (calc h * m - e * h = (m - e) * h by algebra)
     (calc h * m - e * h + (e * h + (y - x - h * m)) = y - x by algebra)
-    (fle_add_nonneg K (h * m - e * h) (e * h + (y - x - h * m))
-      (fle_eq K 0 0 (e * h - (-(y - x - h * m))) (e * h + (y - x - h * m)) (refl 0)
+    (fle_add_nonneg
+      (fle_eq refl
         (calc e * h - (-(y - x - h * m)) = e * h + (y - x - h * m) by algebra)
-        (fsub_nonneg K (-(y - x - h * m)) (e * h)
-          (below_abs K (-(y - x - h * m)) h e h0 h (refl (|h|))
-            (fle_trans K (-(y - x - h * m)) (|y - x - h * m|) (e * |h|) (fneg_le_abs K (y - x - h * m)) r)))))) ;
+        (fsub_nonneg
+          (below_abs h0 refl
+            (fle_trans (fneg_le_abs (y - x - h * m)) r)))))) ;
 Schema slope_high_after (x y m e h : Scalar) (h0 : 0 <= h) (r : |y - x - h * m| <= e * |h|) : y - x - h * m <= e * h :=
-  (below_abs K (y - x - h * m) h e h0 h (refl (|h|)) (fle_trans K (y - x - h * m) (|y - x - h * m|) (e * |h|) (fle_abs K (y - x - h * m)) r)) ;
+  (below_abs h0 refl (fle_trans (fle_abs (y - x - h * m)) r)) ;
 Schema slope_turned (x y m e h h' : Scalar) (hh : h' = -h) (r : |y - x - h * m| <= e * |h|) : |x - y - h' * m| <= e * |h'| :=
-  (transport Scalar (z. |x - y - z * m| <= e * |z|) (-h) h' (eq_sym Scalar h' (-h) hh)
-    (fle_eq K (|y - x - h * m|) (|x - y - (-h) * m|) (e * |h|) (e * | -h|)
-      (eq_trans Scalar (|y - x - h * m|) (| -(y - x - h * m)|) (|x - y - (-h) * m|)
-        (eq_sym Scalar (| -(y - x - h * m)|) (|y - x - h * m|) (fabs_neg K (y - x - h * m)))
-        (eq_map Scalar Scalar (z. |z|) (-(y - x - h * m)) (x - y - (-h) * m) (calc -(y - x - h * m) = x - y - (-h) * m by algebra)))
-      (eq_map Scalar Scalar (z. e * z) (|h|) (| -h|) (eq_sym Scalar (| -h|) (|h|) (fabs_neg K h)))
+  (transport (z. |x - y - z * m| <= e * |z|) (eq_sym hh)
+    (fle_eq
+      (eq_trans
+        (eq_sym fabs_neg)
+        (eq_map (z. |z|) (calc -(y - x - h * m) = x - y - (-h) * m by algebra)))
+      (eq_map (z. e * z) (eq_sym (fabs_neg h)))
       r)) ;
 
 
 Schema growth_joined (y x l0 l1 sg e d h : Scalar) (dd : d + d = e) (a : y <= x + (sg + d) * h) (b : (sg - d) * h <= l1 - l0)
     : y <= x + (l1 - l0 + e * h) :=
-  (fle_trans K y (x + (sg + d) * h) (x + (l1 - l0 + e * h)) a
-    (fle_eq K ((sg - d) * h + (x + (d + d) * h)) (x + (sg + d) * h) (l1 - l0 + (x + (d + d) * h)) (x + (l1 - l0 + e * h))
+  (fle_trans a
+    (fle_eq
       (calc (sg - d) * h + (x + (d + d) * h) = x + (sg + d) * h by algebra)
       (calc l1 - l0 + (x + (d + d) * h)
         = l1 - l0 + (x + e * h)  by dd
         = x + (l1 - l0 + e * h)  by algebra)
-      (fle_add K ((sg - d) * h) (l1 - l0) (x + (d + d) * h) b))) ;
+      (fle_add b))) ;
 Schema capped_growth (R A B X Y z : Scalar) (z0 : 0 <= z) (x : X = cappedAt K R A) (y : Y = cappedAt K R B) (h : B <= A + z)
     : Y <= X + z :=
-  (fle_eq K (cappedAt K R B) Y (cappedAt K R A + z) (X + z) (eq_sym Scalar Y (cappedAt K R B) y)
-    (eq_map Scalar Scalar (t. t + z) (cappedAt K R A) X (eq_sym Scalar X (cappedAt K R A) x))
-    (capped_grows K R B A z z0 h)) ;
+  (fle_eq (eq_sym y)
+    (eq_map (t. t + z) (eq_sym x))
+    (capped_grows z0 h)) ;
 Schema growth_nonneg (l0 l1 sg e d h : Scalar) (sg0 : 0 <= sg) (d0 : 0 <= d) (h0 : 0 <= h) (dd : d + d = e)
     (b : (sg - d) * h <= l1 - l0) : 0 <= l1 - l0 + e * h :=
-  (fle_trans K 0 ((sg + d) * h) (l1 - l0 + e * h) (fmul_nonneg K (sg + d) h (fadd_nonneg K sg d sg0 d0) h0)
-    (fle_eq K ((sg - d) * h + (d + d) * h) ((sg + d) * h) (l1 - l0 + (d + d) * h) (l1 - l0 + e * h)
+  (fle_trans (fmul_nonneg (fadd_nonneg sg0 d0) h0)
+    (fle_eq
       (calc (sg - d) * h + (d + d) * h = (sg + d) * h by algebra)
       (calc l1 - l0 + (d + d) * h = l1 - l0 + e * h by dd)
-      (fle_add K ((sg - d) * h) (l1 - l0) ((d + d) * h) b))) ;
+      (fle_add b))) ;
 
 # A and B are the roots at the times s and t = s + h, X and Y the values of f, l0 and l1 those of l
 Schema step_after (R A B X Y Q0 Q1 l0 l1 r sg e d h : Scalar) (dd : d + d = e) (d0 : 0 < d) (sg0 : 0 <= sg) (A0 : 0 < A)
     (h0 : 0 <= h) (m : r <= A * sg + A * sg) (x : X = cappedAt K R A) (y : Y = cappedAt K R B) (a : A * A = Q0)
     (b : B * B = Q1) (q : |Q1 - Q0 - h * r| <= A * d * |h|) (l : |l1 - l0 - h * sg| <= d * |h|) : Y <= X + (l1 - l0 + e * h) :=
   proof
-    have low : (sg - d) * h <= l1 - l0 by slope_low_after K l0 l1 sg d h h0 l
+    have low : (sg - d) * h <= l1 - l0 by slope_low_after h0 l
     show Y <= X + (l1 - l0 + e * h) by
-      (capped_growth K R A B X Y (l1 - l0 + e * h) (growth_nonneg K l0 l1 sg e d h sg0 (fst d0) h0 dd low) x y
-        (growth_joined K B A l0 l1 sg e d h dd
-          (root_grows_after K A B r sg d h A0 sg0 (fst d0) h0 m
-            (fle_eq K (Q1 - Q0 - h * r) (B * B - A * A - h * r) (A * d * h) (A * d * h)
-              (eq_map2 Scalar Scalar Scalar (u. v. u - v - h * r) Q1 (B * B) Q0 (A * A) (eq_sym Scalar (B * B) Q1 b)
-                (eq_sym Scalar (A * A) Q0 a))
-              (refl (A * d * h))
-              (slope_high_after K Q0 Q1 r (A * d) h h0 q)))
+      (capped_growth (growth_nonneg sg0 (fst d0) h0 dd low) x y
+        (growth_joined dd
+          (root_grows_after A0 sg0 (fst d0) h0 m
+            (fle_eq
+              (eq_map2 (u. v. u - v - h * r) (eq_sym b)
+                (eq_sym a))
+              refl
+              (slope_high_after h0 q)))
           low))
   qed ;
 # here t = s - h
@@ -371,16 +361,16 @@ Schema step_before (R A B X Y Q0 Q1 l0 l1 r sg e d h : Scalar) (dd : d + d = e) 
     (b : B * B = Q1) (q : |Q0 - Q1 - h * r| <= A * d * |h|) (l : |l0 - l1 - h * sg| <= d * |h|)
     (n : (sg + d) * (sg + d) * h <= A * d) : X <= Y + (l0 - l1 + e * h) :=
   proof
-    have low : (sg - d) * h <= l0 - l1 by slope_low_after K l1 l0 sg d h h0 l
+    have low : (sg - d) * h <= l0 - l1 by slope_low_after h0 l
     show X <= Y + (l0 - l1 + e * h) by
-      (capped_growth K R B A Y X (l0 - l1 + e * h) (growth_nonneg K l1 l0 sg e d h sg0 (fst d0) h0 dd low) y x
-        (growth_joined K A B l1 l0 sg e d h dd
-          (root_grows_before K A B r sg d h (sg + d) (refl (sg + d)) B0 h0 m
-            (fle_eq K (Q0 - Q1 - h * r) (A * A - B * B - h * r) (A * d * h) (A * d * h)
-              (eq_map2 Scalar Scalar Scalar (u. v. u - v - h * r) Q0 (A * A) Q1 (B * B) (eq_sym Scalar (A * A) Q0 a)
-                (eq_sym Scalar (B * B) Q1 b))
-              (refl (A * d * h))
-              (slope_high_after K Q1 Q0 r (A * d) h h0 q))
+      (capped_growth (growth_nonneg sg0 (fst d0) h0 dd low) y x
+        (growth_joined dd
+          (root_grows_before refl B0 h0 m
+            (fle_eq
+              (eq_map2 (u. v. u - v - h * r) (eq_sym a)
+                (eq_sym b))
+              refl
+              (slope_high_after h0 q))
             n)
           low))
   qed ;
@@ -404,31 +394,31 @@ abbrevFm StandsAt (f : Path K (fieldNormed K)) (s : Scalar) :=
 
 Schema stands_after (x y l0 l1 sg e h : Scalar) (sg0 : 0 <= sg) (h0 : 0 <= h) (same : y = x) (l : |l1 - l0 - h * sg| <= e * |h|)
     : y <= x + (l1 - l0 + e * h) :=
-  (fle_eq K x y (x + (l1 - l0 + e * h)) (x + (l1 - l0 + e * h)) (eq_sym Scalar y x same) (refl (x + (l1 - l0 + e * h)))
-    (fle_add_nonneg K x (l1 - l0 + e * h)
-      (fle_trans K 0 (sg * h) (l1 - l0 + e * h) (fmul_nonneg K sg h sg0 h0)
-        (fle_eq K ((sg - e) * h + e * h) (sg * h) (l1 - l0 + e * h) (l1 - l0 + e * h) (calc (sg - e) * h + e * h = sg * h by algebra)
+  (fle_eq (eq_sym same) refl
+    (fle_add_nonneg x
+      (fle_trans (fmul_nonneg sg0 h0)
+        (fle_eq (calc (sg - e) * h + e * h = sg * h by algebra)
           (refl (l1 - l0 + e * h))
-          (fle_add K ((sg - e) * h) (l1 - l0) (e * h) (slope_low_after K l0 l1 sg e h h0 l)))))) ;
+          (fle_add (slope_low_after h0 l)))))) ;
 Schema stands_near (f l : Path K (fieldNormed K)) (sg : Scalar) (sg0 : 0 <= sg) (s : Scalar) (sl : HasSlopeAt K (fieldNormed K) l s sg)
     (st : StandsAt K f s) (e : Scalar) (e0 : 0 < e) : LocallyRelated K (s. t. GrowsWith K f l e s t) s :=
   (exists_elim
     (d1. p. (exists_elim
         (d2. q. (exists_elim
-            (d. m. (exists_intro (d. Both (0 < d) (RelatedWithin K (s. t. GrowsWith K f l e s t) s d)) d
-                (both (0 < d) (RelatedWithin K (s. t. GrowsWith K f l e s t) s d) (fst m)
+            (d. m. (exists_intro d
+                (both (fst m)
                   (fn (t : Scalar) (n : |t - s| < d) =>
-                    (both (Forall (j : s <= t) -> GrowsWith K f l e s t) (Forall (j : t <= s) -> GrowsWith K f l e t s)
+                    (both
                       (fn (j : s <= t) =>
-                        (stands_after K (f s) (f t) (l s) (l t) sg e (t - s) sg0 (fsub_nonneg K s t j)
-                          (((snd p) t) (flt_le_trans K (|t - s|) d d1 n (fst (snd m))))
-                          (((snd q) t) (flt_le_trans K (|t - s|) d d2 n (snd (snd m))))))
+                        (stands_after sg0 (fsub_nonneg j)
+                          (((snd p) t) (flt_le_trans n (fst (snd m))))
+                          (((snd q) t) (flt_le_trans n (snd (snd m))))))
                       (fn (j : t <= s) =>
-                        (stands_after K (f t) (f s) (l t) (l s) sg e (s - t) sg0 (fsub_nonneg K t s j)
-                          (eq_sym Scalar (f t) (f s) (((snd p) t) (flt_le_trans K (|t - s|) d d1 n (fst (snd m)))))
-                          (slope_turned K (l s) (l t) sg e (t - s) (s - t) (calc s - t = -(t - s) by algebra)
-                            (((snd q) t) (flt_le_trans K (|t - s|) d d2 n (snd (snd m)))))))))))) 
-            (smaller_above K d1 d2 0 (fst p) (fst q))))
+                        (stands_after sg0 (fsub_nonneg j)
+                          (eq_sym (((snd p) t) (flt_le_trans n (fst (snd m)))))
+                          (slope_turned (calc s - t = -(t - s) by algebra)
+                            (((snd q) t) (flt_le_trans n (snd (snd m)))))))))))) 
+            (smaller_above (fst p) (fst q))))
         (((snd sl) e) e0)))
     st) ;
 Schema rooted_step (R : Scalar) (f w q l : Path K (fieldNormed K)) (sg : Scalar) (sg0 : 0 <= sg) (s t : Scalar)
@@ -437,9 +427,9 @@ Schema rooted_step (R : Scalar) (f w q l : Path K (fieldNormed K)) (sg : Scalar)
     (pt : f t = cappedAt K R (w t)) (qt : |q t - q s - (t - s) * r| <= w s * d * |t - s|)
     (lt : |l t - l s - (t - s) * sg| <= d * |t - s|) (n : (sg + d) * (sg + d) * |t - s| <= w s * d)
     : NearRelated K (s. t. GrowsWith K f l e s t) s t :=
-  (both (Forall (j : s <= t) -> GrowsWith K f l e s t) (Forall (j : t <= s) -> GrowsWith K f l e t s)
+  (both
     (fn (j : s <= t) =>
-      (step_after K R (w s) (w t) (f s) (f t) (q s) (q t) (l s) (l t) r sg e d (t - s) dd d0 sg0 w0 (fsub_nonneg K s t j) rb
+      (step_after dd d0 sg0 w0 (fsub_nonneg j) rb
         at0
         pt
         (snd (ro s))
@@ -447,17 +437,17 @@ Schema rooted_step (R : Scalar) (f w q l : Path K (fieldNormed K)) (sg : Scalar)
         qt
         lt))
     (fn (j : t <= s) =>
-      (step_before K R (w s) (w t) (f s) (f t) (q s) (q t) (l s) (l t) r sg e d (s - t) dd d0 sg0 (fst (ro t))
-        (fsub_nonneg K t s j)
+      (step_before dd d0 sg0 (fst (ro t))
+        (fsub_nonneg j)
         rb
         at0
         pt
         (snd (ro s))
         (snd (ro t))
-        (slope_turned K (q s) (q t) r (w s * d) (t - s) (s - t) (calc s - t = -(t - s) by algebra) qt)
-        (slope_turned K (l s) (l t) sg d (t - s) (s - t) (calc s - t = -(t - s) by algebra) lt)
-        (transport Scalar (z. (sg + d) * (sg + d) * z <= w s * d) (|t - s|) (s - t)
-          (eq_trans Scalar (|t - s|) (|s - t|) (s - t) (abs_swap K t s) (fabs_of_nonneg K (s - t) (fsub_nonneg K t s j)))
+        (slope_turned (calc s - t = -(t - s) by algebra) qt)
+        (slope_turned (calc s - t = -(t - s) by algebra) lt)
+        (transport (z. (sg + d) * (sg + d) * z <= w s * d)
+          (eq_trans (fabs_sub_comm t s) (fabs_of_nonneg (fsub_nonneg j)))
           n)))) ;
 Schema rooted_within (R : Scalar) (f w q l : Path K (fieldNormed K)) (sg : Scalar) (sg0 : 0 <= sg) (s : Scalar)
     (ro : (Forall (t : Scalar) -> Both (0 <= w t) (w t * w t = q t))) (w0 : 0 < w s) (r : Scalar)
@@ -468,16 +458,16 @@ Schema rooted_within (R : Scalar) (f w q l : Path K (fieldNormed K)) (sg : Scala
     (l4 : (Forall (h : Scalar) (n : h <= d4) -> (sg + d) * (sg + d) * h <= w s * d))
     : LocallyRelated K (s. t. GrowsWith K f l e s t) s :=
   (exists_elim
-    (m. y. (exists_intro (m. Both (0 < m) (RelatedWithin K (s. t. GrowsWith K f l e s t) s m)) m
-        (both (0 < m) (RelatedWithin K (s. t. GrowsWith K f l e s t) s m) (fst y)
+    (m. y. (exists_intro m
+        (both (fst y)
           (fn (t : Scalar) (n : |t - s| < m) =>
-            (rooted_step K R f w q l sg sg0 s t ro w0 r rb e d dd d0
-              ((p s) (flt_eq K 0 (|s - s|) d1 d1 (eq_sym Scalar (|s - s|) 0 (norm_sub_itself K (fieldNormed K) s)) (refl d1) d10))
-              ((p t) (flt_le_trans K (|t - s|) m d1 n (fst (fst (snd y)))))
-              ((lq t) (flt_le_trans K (|t - s|) m d2 n (snd (fst (snd y)))))
-              ((ll t) (flt_le_trans K (|t - s|) m d3 n (fst (snd (snd y)))))
-              ((l4 (|t - s|)) (fle_trans K (|t - s|) m d4 (fst n) (snd (snd (snd y))))))))))
-    (below_four K d1 d2 d3 d4 d10 d20 d30 d40)) ;
+            (rooted_step sg0 ro w0 rb dd d0
+              ((p s) (flt_eq (eq_sym (norm_sub_itself K (fieldNormed K) s)) refl d10))
+              ((p t) (flt_le_trans n (fst (fst (snd y)))))
+              ((lq t) (flt_le_trans n (snd (fst (snd y)))))
+              ((ll t) (flt_le_trans n (fst (snd (snd y)))))
+              ((l4 (|t - s|)) (fle_trans (fst n) (snd (snd (snd y))))))))))
+    (below_four d10 d20 d30 d40)) ;
 Schema rooted_near (R : Scalar) (f w q l : Path K (fieldNormed K)) (sg : Scalar) (sg0 : 0 <= sg) (s : Scalar)
     (sl : HasSlopeAt K (fieldNormed K) l s sg) (ro : (Forall (t : Scalar) -> Both (0 <= w t) (w t * w t = q t)))
     (rt : RootedAt K R f w q sg s) (e d : Scalar) (dd : d + d = e) (d0 : 0 < d) (z0 : 0 <= (sg + d) * (sg + d)) (y0 : 0 < w s * d)
@@ -486,14 +476,12 @@ Schema rooted_near (R : Scalar) (f w q l : Path K (fieldNormed K)) (sg : Scalar)
     (r. x. (exists_elim
         (d1. x1. (exists_elim
             (d2. x2. (exists_elim
-                (d3. x3. (rooted_within K R f w q l sg sg0 s ro (fst rt) r (snd x) e d dd d0 d1 (fst x1) (snd x1) d2 (fst x2) (snd x2)
-                    d3
+                (d3. x3. (rooted_within sg0 ro (fst rt) (snd x) dd d0 (fst x1) (snd x1) (fst x2) (snd x2)
                     (fst x3)
                     (snd x3)
-                    (shareOf K ((sg + d) * (sg + d)) (w s * d))
-                    (share_pos K ((sg + d) * (sg + d)) (w s * d) z0 y0)
+                    (share_pos z0 y0)
                     (fn (h : Scalar) (n : h <= shareOf K ((sg + d) * (sg + d)) (w s * d)) =>
-                      share_below K ((sg + d) * (sg + d)) z0 (w s * d) y0 h n)))
+                      share_below z0 y0 n)))
                 (((snd sl) d) d0)))
             (((snd (fst x)) (w s * d)) y0)))
         (fst (snd rt))))
@@ -502,14 +490,14 @@ Schema near_from_either (R : Scalar) (f w q l : Path K (fieldNormed K)) (sg : Sc
     (sl : HasSlopeAt K (fieldNormed K) l s sg) (ro : (Forall (t : Scalar) -> Both (0 <= w t) (w t * w t = q t)))
     (h : Or (StandsAt K f s) (RootedAt K R f w q sg s)) (e d : Scalar) (e0 : 0 < e) (dd : d + d = e) (d0 : 0 < d)
     : LocallyRelated K (s. t. GrowsWith K f l e s t) s :=
-  (or_elim (StandsAt K f s) (RootedAt K R f w q sg s) (LocallyRelated K (s. t. GrowsWith K f l e s t) s)
-    (x. stands_near K f l sg sg0 s sl x e e0)
-    (x. (rooted_near K R f w q l sg sg0 s sl ro x e d dd d0
-        (fmul_nonneg K (sg + d) (sg + d) (fadd_nonneg K sg d sg0 (fst d0)) (fadd_nonneg K sg d sg0 (fst d0)))
-        (fmul_pos K (w s) d (fst x) d0)))
+  (or_elim
+    (x. stands_near sg0 sl x e0)
+    (x. (rooted_near sg0 sl ro x dd d0
+        (fmul_nonneg (fadd_nonneg sg0 (fst d0)) (fadd_nonneg sg0 (fst d0)))
+        (fmul_pos (fst x) d0)))
     h) ;
 Schema growth_error (y x l e d : Scalar) (h : y <= x + (l + e * d)) : y <= x + l + e * d :=
-  (fle_eq K y y (x + (l + e * d)) (x + l + e * d) (refl y) (calc x + (l + e * d) = x + l + e * d by algebra) h) ;
+  (fle_eq refl (calc x + (l + e * d) = x + l + e * d by algebra) h) ;
 
 End ;
 
@@ -521,17 +509,17 @@ Schema grows_between (complete : SupremumLaw K) (R : Scalar) (f w q l sg : Path 
     (sl : (Forall (s : Scalar) (i : a <= s) (j : s <= b) -> Both (0 <= sg s) (HasSlopeAt K (fieldNormed K) l s (sg s))))
     (c : (Forall (s : Scalar) (i : a <= s) (j : s <= b) -> Or (StandsAt K f s) (RootedAt K R f w q (sg s) s))) (e d : Scalar)
     (e0 : 0 < e) (dd : d + d = e) (d0 : 0 < d) : GrowsWith K f l e a b :=
-  (interval_chain em K complete (s. t. GrowsWith K f l e s t) a b ab (grows_with_on K f l e)
+  (interval_chain em complete ab (grows_with_on f l e)
     (fn (s : Scalar) (i : a <= s) (j : s <= b) =>
-      (near_from_either K R f w q l (sg s) (fst (((sl s) i) j)) s (snd (((sl s) i) j)) ro (((c s) i) j) e d e0 dd d0))) ;
+      (near_from_either (fst (((sl s) i) j)) (snd (((sl s) i) j)) ro (((c s) i) j) e0 dd d0))) ;
 Schema growth_along (complete : SupremumLaw K) (R : Scalar) (f w q l sg : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b)
     (ro : (Forall (t : Scalar) -> Both (0 <= w t) (w t * w t = q t)))
     (sl : (Forall (s : Scalar) (i : a <= s) (j : s <= b) -> Both (0 <= sg s) (HasSlopeAt K (fieldNormed K) l s (sg s))))
     (c : (Forall (s : Scalar) (i : a <= s) (j : s <= b) -> Or (StandsAt K f s) (RootedAt K R f w q (sg s) s)))
     : f b <= f a + (l b - l a) :=
-  (below_by_small K (f b) (f a + (l b - l a)) (b - a) (fsub_nonneg K a b ab)
+  (below_by_small (fsub_nonneg ab)
     (fn (e : Scalar) (e0 : 0 < e) =>
-      (growth_error K (f b) (f a) (l b - l a) e (b - a)
-        (grows_between em K complete R f w q l sg a b ab ro sl c e (half * e) e0 (fhalf_sum K e) (fhalf_of_pos K e e0))))) ;
+      (growth_error
+        (grows_between em complete ab ro sl c e0 fhalf_sum (fhalf_of_pos e0))))) ;
 
 End ;

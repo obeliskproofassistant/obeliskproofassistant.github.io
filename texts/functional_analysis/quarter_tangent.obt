@@ -8,6 +8,8 @@
 # - gentle_product, gentle_sum, gentle_constant, gentle_continuous; slope_from_gentle: a quadratic error and a gentle slope give a primitive;
 # - tangent_part_exists: the tangent sin/cos is a tangent part on [0, pi/4].
 use "plancherel.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -23,7 +25,6 @@ abbrevFm IsGentleBy (f : RealMap) (a b L : Scalar) := (Both (0 <= L) (Both (Fora
 # Example: f t = t^2 on [0, 1].
 # Counterexample: on [-1, 1] the function with f t = 1 for t > 0 and f t = 0 for the other t.
 abbrevFm IsGentle (f : RealMap) (a b : Scalar) := (Exists (L : Scalar) * IsGentleBy K f a b L) ;
-Schema second_in_total (a b : Scalar) (h : 0 <= a) : b <= a + b := (calc b <= b + a by fle_add_nonneg K b a h = a + b by algebra) ;
 Schema gentle_from (f : RealMap) (a b B L : Scalar) (B0 : 0 <= B) (L0 : 0 <= L) (h : (Forall (t : Scalar) (w : IsBetweenEnds K a b t) -> |f t| <= B))
   (k : (Forall (p q : Scalar) (w : IsBetweenEnds K a b p) (w' : IsBetweenEnds K a b q) -> |f p - f q| <= L * |p - q|)) : IsGentle K f a b :=
   (exists_intro (L. IsGentleBy K f a b L) (B + L) (both (0 <= B + L) (Both (Forall (t : Scalar) (w : IsBetweenEnds K a b t) -> |f t| <= B + L)
@@ -32,7 +33,7 @@ Schema gentle_from (f : RealMap) (a b B L : Scalar) (B0 : 0 <= B) (L0 : 0 <= L) 
       (Forall (p q : Scalar) (w : IsBetweenEnds K a b p) (w' : IsBetweenEnds K a b q) -> |f p - f q| <= (B + L) * |p - q|)
       (fn (t : Scalar) (w : IsBetweenEnds K a b t) => fle_trans K (|f t|) B (B + L) (h t w) (fle_add_nonneg K B L L0))
       (fn (p q : Scalar) (w : IsBetweenEnds K a b p) (w' : IsBetweenEnds K a b q) => fle_trans K (|f p - f q|) (L * |p - q|) ((B + L) * |p - q|) (k p q w w')
-        (fmul_le_right K L (B + L) (|p - q|) (fabs_nonneg K (p - q)) (second_in_total K B L B0)))))) ;
+        (fmul_le_right K L (B + L) (|p - q|) (fabs_nonneg K (p - q)) (fle_add_before K B L B0)))))) ;
 Schema gentle_constant (c a b : Scalar) : IsGentle K (fn (t : Scalar) => c) a b :=
   (gentle_from K (fn (t : Scalar) => c) a b (|c|) 0 (fabs_nonneg K c) (fle_refl K 0) (fn (t : Scalar) (w : IsBetweenEnds K a b t) => fle_refl K (|c|))
     (fn (p q : Scalar) (w : IsBetweenEnds K a b p) (w' : IsBetweenEnds K a b q) =>
@@ -40,18 +41,17 @@ Schema gentle_constant (c a b : Scalar) : IsGentle K (fn (t : Scalar) => c) a b 
 Schema gentle_product (f g : RealMap) (a b : Scalar) (h : IsGentle K f a b) (k : IsGentle K g a b) : IsGentle K (fn (t : Scalar) => f t * g t) a b :=
   (exists_elim (L. i. exists_elim (N. j. gentle_from K (fn (t : Scalar) => f t * g t) a b (L * N) (L * N + L * N) (fmul_nonneg K L N (fst i) (fst j))
     (fadd_nonneg K (L * N) (L * N) (fmul_nonneg K L N (fst i) (fst j)) (fmul_nonneg K L N (fst i) (fst j)))
-    (fn (t : Scalar) (w : IsBetweenEnds K a b t) => product_size_below K (f t) (g t) L N ((fst (snd i)) t w) ((fst (snd j)) t w))
+    (fn (t : Scalar) (w : IsBetweenEnds K a b t) => fabs_mul_le K (f t) (g t) L N ((fst (snd i)) t w) ((fst (snd j)) t w))
     (fn (p q : Scalar) (w : IsBetweenEnds K a b p) (w' : IsBetweenEnds K a b q) => (calc |f p * g p - f q * g q| <= L * (N * |p - q|) + L * |p - q| * N by
       factors_move K (f p) (g p) (f q) (g q) L N (L * |p - q|) (N * |p - q|) ((fst (snd i)) p w) ((fst (snd j)) q w') ((snd (snd i)) p q w w')
         ((snd (snd j)) p q w w') = (L * N + L * N) * |p - q| by algebra))) k) h) ;
-Schema sum_regrouped (a b c d : Scalar) : a + b - (c + d) = a - c + (b - d) := (calc a + b - (c + d) = a - c + (b - d) by algebra) ;
 Schema gentle_sum (f g : RealMap) (a b : Scalar) (h : IsGentle K f a b) (k : IsGentle K g a b) : IsGentle K (fn (t : Scalar) => f t + g t) a b :=
   (exists_elim (L. i. exists_elim (N. j. gentle_from K (fn (t : Scalar) => f t + g t) a b (L + N) (L + N) (fadd_nonneg K L N (fst i) (fst j))
     (fadd_nonneg K L N (fst i) (fst j))
     (fn (t : Scalar) (w : IsBetweenEnds K a b t) => fle_trans K (|f t + g t|) (|f t| + |g t|) (L + N) (fabs_triangle K (f t) (g t))
       (fle_add_both K (|f t|) L (|g t|) N ((fst (snd i)) t w) ((fst (snd j)) t w)))
     (fn (p q : Scalar) (w : IsBetweenEnds K a b p) (w' : IsBetweenEnds K a b q) =>
-      (calc |f p + g p - (f q + g q)| = |f p - f q + (g p - g q)| by sum_regrouped K (f p) (g p) (f q) (g q) <= |f p - f q| + |g p - g q| by fabs_triangle K
+      (calc |f p + g p - (f q + g q)| = |f p - f q + (g p - g q)| by ring_sub_sum (ring K) (f p) (g p) (f q) (g q) <= |f p - f q| + |g p - g q| by fabs_triangle K
       (f p - f q) (g p - g q)
       <= L * |p - q| + N * |p - q| by fle_add_both K (|f p - f q|) (L * |p - q|) (|g p - g q|) (N * |p - q|) ((snd (snd i)) p q w w')
         ((snd (snd j)) p q w w') = (L + N) * |p - q| by algebra))) k) h) ;
@@ -70,7 +70,7 @@ Schema slope_from_gentle (F u : RealMap) (D a b : Scalar) (D0 : 0 <= D)
       (fmul_le_right K D (D + L) ((q - p) * (q - p)) (fsquare_nonneg K (q - p)) (fle_add_nonneg K D L (fst i))))
     (fn (p r : Scalar) (ap : a <= p) (pb : p <= b) (ar : a <= r) (rb : r <= b) => fle_trans K (|u p - u r|) (L * |p - r|) ((D + L) * |p - r|)
       ((snd (snd i)) p r (both (a <= p) (p <= b) ap pb) (both (a <= r) (r <= b) ar rb))
-      (fmul_le_right K L (D + L) (|p - r|) (fabs_nonneg K (p - r)) (second_in_total K D L D0)))) g) ;
+      (fmul_le_right K L (D + L) (|p - r|) (fabs_nonneg K (p - r)) (fle_add_before K D L D0)))) g) ;
 # Example: the tangent, a = pi/4 and M = 3.
 # Counterexample: m t = t, a = 1, for each M: the derivative is 1.
 abbrevFm IsTangentPart (m : RealMap) (a M : Scalar) := (Both (Both (0 <= M) (Both (m 0 = 0) (m a = 1)))
@@ -101,17 +101,17 @@ Schema tangent_part_from (z : m 0 = 0) (o : m a = 1) (h1 : (Forall (t : Scalar) 
             ((R + L + E) * ((q - p) * (q - p))) (h3 p q w w')
             (fmul_le_right K E (R + L + E) ((q - p) * (q - p)) (fsquare_nonneg K (q - p)) r3))))))
     (fle_trans K R (R + L) (R + L + E) (fle_add_nonneg K R L L0) (fle_add_nonneg K (R + L) E E0))
-      (fle_trans K L (R + L) (R + L + E) (second_in_total K R L R0) (fle_add_nonneg K (R + L) E E0))
-      (second_in_total K (R + L) E (fadd_nonneg K R L R0 L0))) ;
+      (fle_trans K L (R + L) (R + L + E) (fle_add_before K R L R0) (fle_add_nonneg K (R + L) E E0))
+      (fle_add_before K (R + L) E (fadd_nonneg K R L R0 L0))) ;
 End ;
 # ---- the algebra of sin/cos ----
 Schema error_parts_bound (X I z W i D c : Scalar) (h1 : |X| <= D * (z * z)) (h2 : |I| <= c * c) (h3 : |W| <= |z|) (h4 : |i| <= c) : |X * I + z *
   (W * I * i)| <= (D * (c * c) + c * c * c) * (z * z) :=
   (calc |X * I + z * (W * I * i)| <= |X * I| + |z * (W * I * i)| by fabs_triangle K (X * I) (z * (W * I * i)) <= D * (z * z) * (c * c) + |z| *
     (|z| * (c * c) * c) by
-      fle_add_both K (|X * I|) (D * (z * z) * (c * c)) (|z * (W * I * i)|) (|z| * (|z| * (c * c) * c)) (product_size_below K X I (D * (z * z)) (c * c) h1 h2)
-        (product_size_below K z (W * I * i) (|z|) (|z| * (c * c) * c) (fle_refl K (|z|))
-          (product_size_below K (W * I) i (|z| * (c * c)) c (product_size_below K W I (|z|) (c * c) h3 h2) h4))
+      fle_add_both K (|X * I|) (D * (z * z) * (c * c)) (|z * (W * I * i)|) (|z| * (|z| * (c * c) * c)) (fabs_mul_le K X I (D * (z * z)) (c * c) h1 h2)
+        (fabs_mul_le K z (W * I * i) (|z|) (|z| * (c * c) * c) (fle_refl K (|z|))
+          (fabs_mul_le K (W * I) i (|z| * (c * c)) c (fabs_mul_le K W I (|z|) (c * c) h3 h2) h4))
     = D * (z * z) * (c * c) + (|z| * |z|) * (c * c * c) by algebra = D * (z * z) * (c * c) + (z * z) * (c * c * c) by fabs_square K z =
       (D * (c * c) + c * c * c) * (z * z) by algebra) ;
 Section (Sp Cp Sq Cq ip iq s : rel (ring K)) (e : Id (rel (ring K)) (rsub (ring K) (rmul (ring K) Sq Cp) (rmul (ring K) Cq Sp)) s)
@@ -136,7 +136,7 @@ Schema error_split (z : Scalar) (u : Sp * Sp + Cp * Cp = 1) : Sq * iq - Sp * ip 
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (Co Si : (Pi (t : rel (ring K)) -> rel (ring K))) (cs : IsCosineSine K Co Si)
+Section (K : OrderedField) (complete : SupremumLaw K) (Co Si : (Pi (t : rel (ring K)) -> rel (ring K))) (cs : IsCosineSine K Co Si)
   (h : rel (ring K)) (qt : IsQuarterTurn K Co h) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
@@ -144,80 +144,80 @@ let RealMap := (Pi (t : Scalar) -> Scalar) ;
 let a := (half * h) ;
 let c := (inv (Co (half * h))) ;
 Schema eighth_positive : 0 < a := (fhalf_of_pos K h (fst qt)) ;
-Schema eighth_below : a < h := (half_strict K h (fst qt)) ;
+Schema eighth_below : a < h := (fhalf_lt_self K h (fst qt)) ;
 Schema cosine_is_positive (t : Scalar) (w : IsBetweenEnds K 0 a t) : 0 < Co t :=
-  ((snd (snd qt)) t (fst w) (fle_lt_trans K t a h (snd w) (eighth_below em K complete Co Si cs h qt))) ;
-Schema end_within : IsBetweenEnds K 0 a a := (both (0 <= a) (a <= a) (fst (eighth_positive em K complete Co Si cs h qt)) (fle_refl K a)) ;
-Schema start_within : IsBetweenEnds K 0 a 0 := (both (0 <= 0) (0 <= a) (fle_refl K 0) (fst (eighth_positive em K complete Co Si cs h qt))) ;
+  ((snd (snd qt)) t (fst w) (fle_lt_trans K t a h (snd w) (eighth_below K complete Co Si cs h qt))) ;
+Schema end_within : IsBetweenEnds K 0 a a := (both (0 <= a) (a <= a) (fst (eighth_positive K complete Co Si cs h qt)) (fle_refl K a)) ;
+Schema start_within : IsBetweenEnds K 0 a 0 := (both (0 <= 0) (0 <= a) (fle_refl K 0) (fst (eighth_positive K complete Co Si cs h qt))) ;
 Schema cosine_least (t : Scalar) (w : IsBetweenEnds K 0 a t) : Co a <= Co t :=
   (or_elim (t = a) (Not (t = a)) (Co a <= Co t) (e. transport Scalar (z. Co a <= Co z) a t (eq_sym Scalar t a e) (fle_refl K (Co a)))
-    (n. fst (cosine_falls em K complete Co Si cs h qt t a (fst w) (both (t <= a) (t ≠ a) (snd w) n)
-      (fle_trans K a h (h + h) (fst (eighth_below em K complete Co Si cs h qt)) (fle_add_nonneg K h h (fst (fst qt)))))) (em (t = a))) ;
-Schema inverse_nonneg (t : Scalar) (w : IsBetweenEnds K 0 a t) : 0 <= inv (Co t) := (fst (finv_pos K (Co t) (cosine_is_positive em K complete Co Si cs h qt t w))) ;
+    (n. fst (cosine_falls excluded_middle K complete Co Si cs h qt t a (fst w) (both (t <= a) (t ≠ a) (snd w) n)
+      (fle_trans K a h (h + h) (fst (eighth_below K complete Co Si cs h qt)) (fle_add_nonneg K h h (fst (fst qt)))))) (excluded_middle (t = a))) ;
+Schema inverse_nonneg (t : Scalar) (w : IsBetweenEnds K 0 a t) : 0 <= inv (Co t) := (fst (finv_pos K (Co t) (cosine_is_positive K complete Co Si cs h qt t w))) ;
 Schema cosine_inverse_below (t : Scalar) (w : IsBetweenEnds K 0 a t) : |inv (Co t)| <= c :=
-  (calc |inv (Co t)| = inv (Co t) by fabs_of_nonneg K (inv (Co t)) (inverse_nonneg em K complete Co Si cs h qt t w) <= c by inverse_antitone K (Co a) (Co t)
-    (cosine_is_positive em K complete Co Si cs h qt a (end_within em K complete Co Si cs h qt)) (cosine_least em K complete Co Si cs h qt t w)) ;
+  (calc |inv (Co t)| = inv (Co t) by fabs_of_nonneg K (inv (Co t)) (inverse_nonneg K complete Co Si cs h qt t w) <= c by inverse_antitone K (Co a) (Co t)
+    (cosine_is_positive K complete Co Si cs h qt a (end_within K complete Co Si cs h qt)) (cosine_least K complete Co Si cs h qt t w)) ;
 Schema inverse_unit (t : Scalar) (w : IsBetweenEnds K 0 a t) : inv (Co t) * Co t = 1 :=
-  (finv_left K (Co t) (fpos_ne_zero K (Co t) (cosine_is_positive em K complete Co Si cs h qt t w))) ;
-Schema cosine_inverse_nonneg : 0 <= c := (inverse_nonneg em K complete Co Si cs h qt a (end_within em K complete Co Si cs h qt)) ;
+  (finv_left K (Co t) (fpos_ne_zero K (Co t) (cosine_is_positive K complete Co Si cs h qt t w))) ;
+Schema cosine_inverse_nonneg : 0 <= c := (inverse_nonneg K complete Co Si cs h qt a (end_within K complete Co Si cs h qt)) ;
 # Example: the tangent at 0 is 0.
 abbrevTerm tangentOf (t : Scalar) : Scalar := (Si t * inv (Co t)) ;
-Schema tangent_at_start : tangentOf em K complete Co Si cs h qt 0 = 0 := (calc Si 0 * inv (Co 0) = 0 * inv (Co 0) by sine_of_zero K Co Si cs = 0 by algebra) ;
+Schema tangent_at_start : tangentOf K complete Co Si cs h qt 0 = 0 := (calc Si 0 * inv (Co 0) = 0 * inv (Co 0) by sine_of_zero K Co Si cs = 0 by algebra) ;
 Schema eighth_back : (-a) + h = a := (calc (-a) + h = (-a) + (a + a) by sym fhalf_sum K h at h = a by algebra) ;
-Schema sine_is_cosine : Si a = Co a := (calc Si a = Si ((-a) + h) by sym eighth_back em K complete Co Si cs h qt at a = Co
-  (-a) by sine_past_quarter em K complete Co Si cs h qt (-a) = Co a by cosine_even K Co Si cs a at Co (-a)) ;
-Schema tangent_at_end : tangentOf em K complete Co Si cs h qt a = 1 := (calc Si a * inv (Co a) = Co a * inv
-  (Co a) by sine_is_cosine em K complete Co Si cs h qt = 1 by finv_right K (Co a)
-  (fpos_ne_zero K (Co a) (cosine_is_positive em K complete Co Si cs h qt a (end_within em K complete Co Si cs h qt)))) ;
+Schema sine_is_cosine : Si a = Co a := (calc Si a = Si ((-a) + h) by sym eighth_back K complete Co Si cs h qt at a = Co
+  (-a) by sine_past_quarter excluded_middle K complete Co Si cs h qt (-a) = Co a by cosine_even K Co Si cs a at Co (-a)) ;
+Schema tangent_at_end : tangentOf K complete Co Si cs h qt a = 1 := (calc Si a * inv (Co a) = Co a * inv
+  (Co a) by sine_is_cosine K complete Co Si cs h qt = 1 by finv_right K (Co a)
+  (fpos_ne_zero K (Co a) (cosine_is_positive K complete Co Si cs h qt a (end_within K complete Co Si cs h qt)))) ;
 Schema sine_difference_law (p q : Scalar) : Si q * Co p - Co q * Si p = Si (q - p) :=
   (calc Si q * Co p - Co q * Si p = Si q * Co p + Co q * (-(Si p)) by algebra = Si q * Co p + Co q * Si (-p) by sym sine_odd K Co Si cs p = Si q * Co
     (-p) + Co q * Si (-p) by sym cosine_even K Co Si cs p at Co p = Si (q + (-p)) by sym sine_sum K Co Si cs q (-p) = Si (q - p) by algebra) ;
-Schema tangent_below (t : Scalar) (w : IsBetweenEnds K 0 a t) : |tangentOf em K complete Co Si cs h qt t| <= 1 * c :=
-  (product_size_below K (Si t) (inv (Co t)) 1 c (sine_at_most_one K Co Si cs t) (cosine_inverse_below em K complete Co Si cs h qt t w)) ;
+Schema tangent_below (t : Scalar) (w : IsBetweenEnds K 0 a t) : |tangentOf K complete Co Si cs h qt t| <= 1 * c :=
+  (fabs_mul_le K (Si t) (inv (Co t)) 1 c (sine_at_most_one K Co Si cs t) (cosine_inverse_below K complete Co Si cs h qt t w)) ;
 Schema sine_below_angle (z : Scalar) : |Si z| <= |z| :=
   (calc |Si z| = |Si z - 0| by algebra = |Si z - Si 0| by sym sine_of_zero K Co Si cs at 0 <= |z - 0| by
-    (snd (sine_is_tame em K complete Co Si cs)) z 0 = |z| by algebra) ;
+    (snd (sine_is_tame K complete Co Si cs)) z 0 = |z| by algebra) ;
 Schema both_inverses (p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) : |inv (Co q) * inv (Co p)| <= c * c :=
-  (product_size_below K (inv (Co q)) (inv (Co p)) c c (cosine_inverse_below em K complete Co Si cs h qt q w') (cosine_inverse_below em K complete Co Si cs h qt p w)) ;
-Schema tangent_moves (p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) : |(tangentOf em K complete Co Si cs h qt q) -
-  (tangentOf em K complete Co Si cs h qt p)| <= c * c * |q - p| :=
+  (fabs_mul_le K (inv (Co q)) (inv (Co p)) c c (cosine_inverse_below K complete Co Si cs h qt q w') (cosine_inverse_below K complete Co Si cs h qt p w)) ;
+Schema tangent_moves (p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) : |(tangentOf K complete Co Si cs h qt q) -
+  (tangentOf K complete Co Si cs h qt p)| <= c * c * |q - p| :=
   (calc |Si q * inv (Co q) - Si p * inv (Co p)| = |Si (q - p) * (inv (Co q) * inv (Co p))| by quotient_change K (Si p) (Co p) (Si q) (Co q) (inv (Co p))
-    (inv (Co q)) (Si (q - p)) (sine_difference_law em K complete Co Si cs h qt p q) (inverse_unit em K complete Co Si cs h qt p w)
-    (inverse_unit em K complete Co Si cs h qt q w')
-    <= |q - p| * (c * c) by product_size_below K (Si (q - p)) (inv (Co q) * inv (Co p)) (|q - p|) (c * c)
-      (sine_below_angle em K complete Co Si cs h qt (q - p)) (both_inverses em K complete Co Si cs h qt p q w w') = c * c * |q - p| by algebra) ;
+    (inv (Co q)) (Si (q - p)) (sine_difference_law K complete Co Si cs h qt p q) (inverse_unit K complete Co Si cs h qt p w)
+    (inverse_unit K complete Co Si cs h qt q w')
+    <= |q - p| * (c * c) by fabs_mul_le K (Si (q - p)) (inv (Co q) * inv (Co p)) (|q - p|) (c * c)
+      (sine_below_angle K complete Co Si cs h qt (q - p)) (both_inverses K complete Co Si cs h qt p q w w') = c * c * |q - p| by algebra) ;
 Section (D : rel (ring K)) (D0 : fle K (rzero (ring K)) D) (sd : (Forall (z : rel (ring K)) -> fle K (fabs K (rsub (ring K) (Si z) z))
   (rmul (ring K) D (rmul (ring K) z z)))) ;
-Schema tangent_error (p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) : |(tangentOf em K complete Co Si cs h qt q) -
-  (tangentOf em K complete Co Si cs h qt p) - (q - p) * (1 + (tangentOf em K complete Co Si cs h qt p) * (tangentOf em K complete Co Si cs h qt p))| <=
+Schema tangent_error (p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) : |(tangentOf K complete Co Si cs h qt q) -
+  (tangentOf K complete Co Si cs h qt p) - (q - p) * (1 + (tangentOf K complete Co Si cs h qt p) * (tangentOf K complete Co Si cs h qt p))| <=
   (D * (c * c) + c * c * c) * ((q - p) * (q - p)) :=
   (transport Scalar (z. |z| <= (D * (c * c) + c * c * c) * ((q - p) * (q - p)))
     ((Si (q - p) - (q - p)) * (inv (Co q) * inv (Co p)) + (q - p) * ((Co p - Co q) * (inv (Co q) * inv (Co p)) * inv (Co p)))
       (Si q * inv (Co q) - Si p * inv (Co p) - (q - p) * (1 + Si p * inv (Co p) * (Si p * inv (Co p))))
     (eq_sym Scalar (Si q * inv (Co q) - Si p * inv (Co p) - (q - p) * (1 + Si p * inv (Co p) * (Si p * inv (Co p))))
       ((Si (q - p) - (q - p)) * (inv (Co q) * inv (Co p)) + (q - p) * ((Co p - Co q) * (inv (Co q) * inv (Co p)) * inv (Co p)))
-      (error_split K (Si p) (Co p) (Si q) (Co q) (inv (Co p)) (inv (Co q)) (Si (q - p)) (sine_difference_law em K complete Co Si cs h qt p q)
-        (inverse_unit em K complete Co Si cs h qt p w) (inverse_unit em K complete Co Si cs h qt q w') (q - p) (unit_circle K Co Si cs p)))
+      (error_split K (Si p) (Co p) (Si q) (Co q) (inv (Co p)) (inv (Co q)) (Si (q - p)) (sine_difference_law K complete Co Si cs h qt p q)
+        (inverse_unit K complete Co Si cs h qt p w) (inverse_unit K complete Co Si cs h qt q w') (q - p) (unit_circle K Co Si cs p)))
     (error_parts_bound K (Si (q - p) - (q - p)) (inv (Co q) * inv (Co p)) (q - p) (Co p - Co q) (inv (Co p)) D c (sd (q - p))
-      (both_inverses em K complete Co Si cs h qt p q w w')
-      (calc |Co p - Co q| <= |p - q| by (snd (cosine_is_tame em K complete Co Si cs)) p q = |q - p| by distance_flipped K p q at |p - q|)
-        (cosine_inverse_below em K complete Co Si cs h qt p w))) ;
-Schema square_size : 0 <= c * c := (fmul_nonneg K c c (cosine_inverse_nonneg em K complete Co Si cs h qt) (cosine_inverse_nonneg em K complete Co Si cs h qt)) ;
-Schema tangent_is_part : IsTangentPart K (fn (t : Scalar) => tangentOf em K complete Co Si cs h qt t) a (1 * c + c * c + (D * (c * c) + c * c * c)) :=
-  (tangent_part_from K (fn (t : Scalar) => tangentOf em K complete Co Si cs h qt t) a (1 * c) (c * c) (D * (c * c) + c * c * c)
-    (fmul_nonneg K 1 c (fst (fzero_lt_one K)) (cosine_inverse_nonneg em K complete Co Si cs h qt)) (square_size em K complete Co Si cs h qt D D0 sd)
-    (fadd_nonneg K (D * (c * c)) (c * c * c) (fmul_nonneg K D (c * c) D0 (square_size em K complete Co Si cs h qt D D0 sd))
-      (fmul_nonneg K (c * c) c (square_size em K complete Co Si cs h qt D D0 sd) (cosine_inverse_nonneg em K complete Co Si cs h qt)))
-      (tangent_at_start em K complete Co Si cs h qt) (tangent_at_end em K complete Co Si cs h qt)
-    (fn (t : Scalar) (w : IsBetweenEnds K 0 a t) => tangent_below em K complete Co Si cs h qt t w)
-      (fn (p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) => tangent_moves em K complete Co Si cs h qt p q w w')
-    (fn (p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) => tangent_error em K complete Co Si cs h qt D D0 sd p q w w')) ;
+      (both_inverses K complete Co Si cs h qt p q w w')
+      (calc |Co p - Co q| <= |p - q| by (snd (cosine_is_tame K complete Co Si cs)) p q = |q - p| by fabs_sub_comm K p q at |p - q|)
+        (cosine_inverse_below K complete Co Si cs h qt p w))) ;
+Schema square_size : 0 <= c * c := (fmul_nonneg K c c (cosine_inverse_nonneg K complete Co Si cs h qt) (cosine_inverse_nonneg K complete Co Si cs h qt)) ;
+Schema tangent_is_part : IsTangentPart K (fn (t : Scalar) => tangentOf K complete Co Si cs h qt t) a (1 * c + c * c + (D * (c * c) + c * c * c)) :=
+  (tangent_part_from K (fn (t : Scalar) => tangentOf K complete Co Si cs h qt t) a (1 * c) (c * c) (D * (c * c) + c * c * c)
+    (fmul_nonneg K 1 c (fst (fzero_lt_one K)) (cosine_inverse_nonneg K complete Co Si cs h qt)) (square_size K complete Co Si cs h qt D D0 sd)
+    (fadd_nonneg K (D * (c * c)) (c * c * c) (fmul_nonneg K D (c * c) D0 (square_size K complete Co Si cs h qt D D0 sd))
+      (fmul_nonneg K (c * c) c (square_size K complete Co Si cs h qt D D0 sd) (cosine_inverse_nonneg K complete Co Si cs h qt)))
+      (tangent_at_start K complete Co Si cs h qt) (tangent_at_end K complete Co Si cs h qt)
+    (fn (t : Scalar) (w : IsBetweenEnds K 0 a t) => tangent_below K complete Co Si cs h qt t w)
+      (fn (p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) => tangent_moves K complete Co Si cs h qt p q w w')
+    (fn (p q : Scalar) (w : IsBetweenEnds K 0 a p) (w' : IsBetweenEnds K 0 a q) => tangent_error K complete Co Si cs h qt D D0 sd p q w w')) ;
 End ;
 Schema sine_near_angle : (Exists (D : Scalar) * Both (0 <= D) (Forall (z : Scalar) -> |Si z - z| <= D * (z * z))) :=
   (exists_elim (N. n. exists_intro (D. Both (0 <= D) (Forall (z : Scalar) -> |Si z - z| <= D * (z * z))) N
     (both (0 <= N) (Forall (z : Scalar) -> |Si z - z| <= N * (z * z)) (fst n) (fn (z : Scalar) => fst ((snd n) z)))) (step_errors K Co Si cs)) ;
 Schema tangent_part_exists : (Exists (m : RealMap) * (Exists (M : Scalar) * IsTangentPart K m a M)) :=
-  (exists_elim (D. i. exists_intro (m. (Exists (M : Scalar) * IsTangentPart K m a M)) (fn (t : Scalar) => tangentOf em K complete Co Si cs h qt t)
-    (exists_intro (M. IsTangentPart K (fn (t : Scalar) => tangentOf em K complete Co Si cs h qt t) a M) (1 * c + c * c + (D * (c * c) + c * c * c))
-    (tangent_is_part em K complete Co Si cs h qt D (fst i) (snd i)))) (sine_near_angle em K complete Co Si cs h qt)) ;
+  (exists_elim (D. i. exists_intro (m. (Exists (M : Scalar) * IsTangentPart K m a M)) (fn (t : Scalar) => tangentOf K complete Co Si cs h qt t)
+    (exists_intro (M. IsTangentPart K (fn (t : Scalar) => tangentOf K complete Co Si cs h qt t) a M) (1 * c + c * c + (D * (c * c) + c * c * c))
+    (tangent_is_part K complete Co Si cs h qt D (fst i) (snd i)))) (sine_near_angle K complete Co Si cs h qt)) ;
 End ;

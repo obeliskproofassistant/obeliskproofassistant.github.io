@@ -16,6 +16,8 @@
 # (1 + d A)^(-m) are needed, and the space need not be complete.
 use "chernoff_steps.obt";
 use "../analysis/cluster_sequence.obt";
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
@@ -112,15 +114,6 @@ Schema family_start : |x -_E v'|_E <= (s + d) * (L + (e + e)) := (start_step (l 
 Schema family_follows (f : FollowsSteps K E (F h) x L q e h d s v) : FollowsSteps K E (F h) x L q e h d (s + d) v' :=
   (follows_next (l h) (c h (fst h0)) L0 q0 (fst e0) h0 (fst d0) (b h (fst h0) i0) n (m h (fst h0) i1) s0 z f) ;
 End ;
-Schema small_below_four (a b c d : Scalar) (a0 : 0 < a) (b0 : 0 < b) (c0 : 0 < c) (d0 : 0 < d) :
-  (Exists (j : Scalar) * Both (0 < j) (Both (Both (j <= a) (j <= b)) (Both (j <= c) (j <= d)))) :=
-  proof
-    obtain (u : Scalar) where up : 0 < u and u1 : u <= a and u2 : u <= b by smaller_above a0 b0
-    obtain (w : Scalar) where wp : 0 < w and w1 : w <= c and w2 : w <= d by smaller_above c0 d0
-    obtain (j : Scalar) where jp : 0 < j and j1 : j <= u and j2 : j <= w by smaller_above up wp
-    show (Exists (j : Scalar) * Both (0 < j) (Both (Both (j <= a) (j <= b)) (Both (j <= c) (j <= d)))) by exists_intro j
-      (both jp (both (both (fle_trans j1 u1) (fle_trans j1 u2)) (both (fle_trans j2 w1) (fle_trans j2 w2))))
-  qed ;
 
 # Example: F(h) x = T(h) x = x, v = x and L = 0.
 # Counterexample: F(h) x = T(h) x = x and L = e = 0, v = x + g with |g| = 1.
@@ -168,7 +161,7 @@ Schema reached_from_vector (s : Scalar) (s0 : 0 <= s) (v v' g : Vec E) (gg : G v
       (v' -_E h g)) by slope_within lF cF lT cT sF sT steps L0 q0 e0 d0 k00 bF bT sF v' g gg
     obtain (k2 : Scalar) where k2p : 0 < k2 and m2 : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k2) -> IsNear K E (h * e) ((T h) v')
       (v' -_E h g)) by slope_within lF cF lT cT sF sT steps L0 q0 e0 d0 k00 bF bT sT v' g gg
-    obtain (j : Scalar) where jp : 0 < j and jj : Both (Both (j <= k) (j <= k0)) (Both (j <= k1) (j <= k2)) by small_below_four E kp k00 k1p k2p
+    obtain (j : Scalar) where jp : 0 < j and jj : Both (Both (j <= k) (j <= k0)) (Both (j <= k1) (j <= k2)) by fsmaller_of_four kp k00 k1p k2p
     show (Exists (v' : Vec E) * IsReachedAt K E F T x L q e d (s + d) v') by reached_with_vector lF cF lT cT sF sT steps L0 q0 e0 d0 k00 bF bT s0 n z old m1 m2 jp (fst (fst jj)) (snd (fst jj)) (fst (snd jj)) (snd (snd jj))
   qed ;
 Schema reached_step_further (s : Scalar) (s0 : 0 <= s) (v : Vec E) (r : IsReachedAt K E F T x L q e d s v) :
@@ -192,7 +185,7 @@ End ;
 # ---- both powers follow the same steps, so they are near to each other ----
 Schema near_by_middle (q a : Scalar) (q0 : 0 < q) (u v w : Vec E) (i : (q + q) * |u -_E v|_E <= q * a) (j : (q + q) * |w -_E v|_E <= q * a) : IsNear K E a u w
   :=
-  (multiple_cancels E (fadd_pos_right (fst q0) q0)
+  (fmul_le_cancel (fadd_pos_right (fst q0) q0)
     (calc (q + q) * |u -_E w|_E <= (q + q) * (|u -_E v|_E + |v -_E w|_E) by fmul_le (fst (fadd_pos_right (fst q0) q0))
       (near_trans K E (|u -_E v|_E) (|v -_E w|_E) u v w fle_refl fle_refl)
       = (q + q) * |u -_E v|_E + (q + q) * |v -_E w|_E by algebra
@@ -235,7 +228,7 @@ Schema near_until (m : Nat) : (Exists (k : Scalar) * Both (0 < k) (NearUntil m k
         obtain (v : Vec E) where r : IsReachedAt K E F T x L q e d (fnat K (succ m) * d) v by steps_reach lF cF lT cT sF sT steps L0 (fst (fst small))
           (fst (snd small)) dp k00 bF bT (succ m)
         obtain (k' : Scalar) where kp' : 0 < k' and f : BothFollowUpTo K E F T x L q e d (fnat K (succ m) * d) v k' by snd r
-        obtain (c : Scalar) where cp : 0 < c and cc : Both (Both (c <= k) (c <= k')) (Both (c <= d) (c <= d)) by small_below_four E kp kp' dp dp
+        obtain (c : Scalar) where cp : 0 < c and cc : Both (Both (c <= k) (c <= k')) (Both (c <= d) (c <= d)) by fsmaller_of_four kp kp' dp dp
         have all : NearUntil (succ m) c by (fn (h : Scalar) (h0 : 0 <= h) (i : h <= c) (n : Nat) (j : fnat K n * h <= fnat K (succ m) * d)
           (j' : fnat K n * h <= b) =>
           or_elim (l. before h h0 (fle_trans i (fst (fst cc))) n l j')
@@ -247,7 +240,7 @@ End ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) ;
 open normed_signs K ;
 Schema unit_bound_of_powers (F : TimeFamily K E) (c : IsContraction K E F) (b : Scalar) : PowersBounded K E F b 1 :=
   (fn (n : Nat) (h : Scalar) (h0 : 0 <= h) (i : fnat K n * h <= b) (x : Vec E) => nat_rec (n. |(iterates K E (F h) x) n|_E <= 1 * |x|_E)
@@ -255,7 +248,7 @@ Schema unit_bound_of_powers (F : TimeFamily K E) (c : IsContraction K E F) (b : 
     (n. j. fle_trans (c h h0 ((iterates K E (F h) x) n)) (fle_eq (calc |(iterates K E (F h) x) n|_E = 1 * |(iterates K E (F h) x) n|_E by algebra) refl j)) n) ;
 Schema steps_reach_time (b d : Scalar) (d0 : 0 < d) : (Exists (m : Nat) * b <= fnat K m * d) :=
   (exists_elim (m. l. exists_intro m (fle_eq (quotient_back d0) (calc d * fnat K m = fnat K m * d by algebra) (fmul_le (fst d0) (fst l))))
-    (natural_above em complete (b * inv d))) ;
+    (natural_above excluded_middle complete (b * inv d))) ;
 Section (F T : TimeFamily K E) (lF : FamilyLinear K E F) (cF : IsContraction K E F) (lT : FamilyLinear K E T) (cT : IsContraction K E T)
   (G(x : Vec E)(y : Vec E) : prop) (sF : HasSlopesOf K E F (x. y. G x y)) (sT : HasSlopesOf K E T (x. y. G x y)) (steps : HasDenseSteps K E (x. y. G x y)) ;
 Schema same_powers_on_domain (b : Scalar) (b0 : 0 <= b) (x y : Vec E) (g : G x y) : PowersConverge K E F T b x :=
@@ -271,7 +264,7 @@ Schema same_powers_on_domain (b : Scalar) (b0 : 0 <= b) (x y : Vec E) (g : G x y
       obtain (q : Scalar) where q1 : (Exists (e d : Scalar) * AreSmallSteps K L b a q e d) by small_steps_exist L0 b0 a0
       obtain (e : Scalar) where e1 : (Exists (d : Scalar) * AreSmallSteps K L b a q e d) by q1
       obtain (d : Scalar) where small : AreSmallSteps K L b a q e d by e1
-      obtain (m : Nat) where l : b <= fnat K m * d by steps_reach_time em complete E b (fst (snd (snd small)))
+      obtain (m : Nat) where l : b <= fnat K m * d by steps_reach_time complete E b (fst (snd (snd small)))
       obtain (k : Scalar) where kp : 0 < k and near : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= k) (n : Nat) (j : fnat K n * h <= fnat K m * d)
         (j' : fnat K n * h <= b) -> IsNear K E a ((iterates K E (F h) x) n) ((iterates K E (T h) x) n))
         by near_until lF cF lT cT sF sT steps L0 k00 a0 small (fn (h : Scalar) (h0 : 0 <= h) (i : h <= k0) => b1 h h0 (fle_trans i i1))
@@ -282,11 +275,11 @@ Schema same_powers_on_domain (b : Scalar) (b0 : 0 <= b) (x y : Vec E) (g : G x y
 Section (dense : MeetsEachBall K E (domainOf K E (x. y. G x y))) ;
 # See the head of the file.
 Schema same_powers (b : Scalar) (b0 : 0 <= b) (x : Vec E) : PowersConverge K E F T b x :=
-  (converges_everywhere lF lT (fst (fzero_lt_one K)) (unit_bound_of_powers em complete cF) (unit_bound_of_powers em complete cT) dense
-    (fn (u : Vec E) (i : (domainOf K E (x. y. G x y)) u) => exists_elim (y. g. same_powers_on_domain em complete lF cF lT cT sF sT steps b0 y g) i)) ;
+  (converges_everywhere lF lT (fst (fzero_lt_one K)) (unit_bound_of_powers complete cF) (unit_bound_of_powers complete cT) dense
+    (fn (u : Vec E) (i : (domainOf K E (x. y. G x y)) u) => exists_elim (y. g. same_powers_on_domain complete lF cF lT cT sF sT steps b0 y g) i)) ;
 # See the head of the file.
 Schema chernoff_theorem (s : IsSemigroup K E T) (b : Scalar) (b0 : 0 <= b) (x : Vec E) : ProductFormula K E F T b x :=
-  (formula_from_powers complete s (same_powers em complete lF cF lT cT sF sT steps dense b0)) ;
+  (formula_from_powers complete s (same_powers complete lF cF lT cT sF sT steps dense b0)) ;
 End ;
 End ;
 End ;

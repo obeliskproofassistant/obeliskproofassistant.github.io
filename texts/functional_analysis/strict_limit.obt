@@ -19,6 +19,10 @@
 use "seminorm_extension.obt" ;
 use "union_of_spaces.obt" ;
 use "../common/dependent_choice.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/dependent_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (I : (LargeType 0)) (P : (Pi (n : Nat) (i : I) -> SizeOn K V m))
   (A : (Pi (n : Nat) -> Sets (el V))) ;
@@ -66,14 +70,10 @@ Schema finite_sum_on_part (s : SizeOn K V m) (g : IsFiniteSum K V m I p s) : IsP
     (fn (r r' : SizeOn K V m) (h : IsPartSize K V m D r) (k : IsPartSize K V m D r') => sum_of_part_sizes vl sD hp ad h k)) ;
 Schema finite_sum_nonneg (s : SizeOn K V m) (g : IsFiniteSum K V m I p s) (x : el V) (a : (A n) x) : 0 <= s x :=
   (part_size_nonneg vl sD (finite_sum_on_part vl sD hp ad g) (ad x a)) ;
-Schema bigger_multiple (a b C C' s s' : Scalar) (C0 : 0 <= C) (C0' : 0 <= C') (s0 : 0 <= s) (s0' : 0 <= s') (h : |a| <= C * s) (k : |b| <= C' * s')
-  : |a + b| <= (C + C') * (s + s') :=
-  (fle_trans fabs_triangle (fle_trans (fle_add_both h k) (fle_trans (fle_add_nonneg (C * s + C' * s') (fadd_nonneg (fmul_nonneg C0 s0') (fmul_nonneg C0' s0)))
-    (fle_of_eq (calc C * s + C' * s' + (C * s' + C' * s) = (C + C') * (s + s') by algebra))))) ;
 Schema part_bounded_sum (q r : SizeOn K V m) (h : Below q) (k : Below r) : Below (sumSize K V m q r) :=
   (exists_elim (s. g. exists_elim (C. c. exists_elim (s'. g'. exists_elim (C'. c'.
       part_bounded_by vl (finite_sum_add (fst g) (fst g')) (fadd_nonneg (fst c) (fst c'))
-        (fn (x : el V) (a : (A n) x) => bigger_multiple vl sD hp ad (fst c) (fst c') (finite_sum_nonneg vl sD hp ad (fst g) a)
+        (fn (x : el V) (a : (A n) x) => fabs_add_multiples_le (fst c) (fst c') (finite_sum_nonneg vl sD hp ad (fst g) a)
           (finite_sum_nonneg vl sD hp ad (fst g') a) ((snd c) x a) ((snd c') x a)))
     (snd g')) k) (snd g)) h) ;
 Schema part_bounded_zero : Below (zeroSize K V m) :=
@@ -124,7 +124,7 @@ Schema multiple_part_size (D : Sets (el V)) (C : Scalar) (C0 : 0 <= C) (s : Size
   (fn (x : el V) => C * s x) :=
   (both (fn (x y : el V) (a : D x) (b : D y) => fle_trans (fmul_le C0 ((fst h) x y a b)) (fle_of_eq (calc C * (s x + s y) = C * s x + C * s y by algebra)))
     (fn (c : Scalar) (x : el V) (a : D x) => calc C * s (m c x) = C * (|c| * s x) by (snd h) c x a = |c| * (C * s x) by algebra)) ;
-Schema extended_once (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar) (n : Nat) (s : SizeOn K V m) (h : Good n s)
+Schema extended_once (complete : SupremumLaw K) (n : Nat) (s : SizeOn K V m) (h : Good n s)
   : (Exists (g : SizeOn K V m) * Both (Good (succ n) g) (Forall (x : el V) (a : (A n) x) -> g x = s x)) :=
   proof
     let sA := (chain_subspace vl ch)
@@ -137,15 +137,15 @@ Schema extended_once (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : Uniq
     have rs : IsPartSize K V m (A (succ n)) r by finite_sum_on_part vl sB ((fst (snd ch)) (succ n)) inB (fst w)
     have ts : IsPartSize K V m (A (succ n)) t by multiple_part_size vl ch (fst c) rs
     have st : (Forall (x : el V) (a : (A n) x) -> s x <= t x) by (fn (x : el V) (a : (A n) x) => fle_trans fle_abs ((snd c) x a))
-    obtain g where hg : IsMergedSize K V m (A n) (A (succ n)) s t g by merged_exists vl sA sB inB (fst h) ts st em complete uc
-    have gs : IsPartSize K V m (A (succ n)) g by merged_size vl sA sB inB (fst h) ts st hg em
+    obtain g where hg : IsMergedSize K V m (A n) (A (succ n)) s t g by merged_exists vl sA sB inB (fst h) ts st complete
+    have gs : IsPartSize K V m (A (succ n)) g by merged_size vl sA sB inB (fst h) ts st hg
     have gb : On (succ n) g by part_bounded_by vl (fst w) (fst c) (fn (x : el V) (b : (A (succ n)) x) =>
       fle_trans (fle_of_eq (fabs_of_nonneg (merged_nonneg vl sA sB inB (fst h) ts st hg b))) (merged_below vl sA sB inB (fst h) ts st hg b))
     show (Exists (g : SizeOn K V m) * Both (Good (succ n) g) (Forall (x : el V) (a : (A n) x) -> g x = s x)) by
       exists_intro g (both (both gs gb) (fn (x : el V) (a : (A n) x) => merged_same vl sA sB inB (fst h) ts st hg a))
   qed ;
 # a sequence of seminorms, each on the next part, that extend s
-Schema extended_often (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar) (dc : DependentChoice (NumberedOf (SizeOn K V m)))
+Schema extended_often (complete : SupremumLaw K) 
   (n : Nat) (s : SizeOn K V m) (h : Good n s)
   : (Exists (S : (Pi (k : Nat) -> SizeOn K V m)) * Both (Id (SizeOn K V m) (S zero) s)
     (Forall (k : Nat) -> Both (Good (nadd n k) (S k)) (Forall (x : el V) (a : (A (nadd n k)) x) -> (S (succ k)) x = (S k) x))) :=
@@ -155,10 +155,10 @@ Schema extended_often (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : Uni
     (numbered_choice dc
       (fn (k : Nat) (v : SizeOn K V m) => or_elim
         (g. exists_elim (w. i. exists_intro w (fn (h : Good (nadd n k) v) => i))
-          (extended_once vl ch em complete uc g))
+          (extended_once vl ch complete g))
         (no. exists_intro (w. (Forall (h : Good (nadd n k) v) -> Both (Good (succ (nadd n k)) w) (Forall (x : el V) (a : (A (nadd n k)) x) -> w x = v x))) v
           (fn (h : Good (nadd n k) v) => false_elim (no h)))
-        (em (Good (nadd n k) v))) s)) ;
+        (excluded_middle (Good (nadd n k) v))) s)) where dc := (dependent_choice (NumberedOf (SizeOn K V m))) ;
 Section (n : Nat) (s : SizeOn K V m) (S : (Pi (k : Nat) -> SizeOn K V m)) (w : Both (Id (SizeOn K V m) (S zero) s) (Forall (k : Nat) ->
   Both (Both (IsPartSize K V m (A (nadd n k)) (S k)) (IsBelowOnPart K V m I (P (nadd n k)) Nat A (nadd n k) (S k)))
     (Forall (x : el V) (a : (A (nadd n k)) x) -> Id (rel (ring K)) ((S (succ k)) x) ((S k) x)))) ;
@@ -167,14 +167,14 @@ Schema sequence_agrees_after (k i : Nat) (x : el V) (a : (A (nadd n k)) x) : (S 
     (transport (z. (A z) x) (nadd_assoc n k i) (chain_after vl ch a))) r) i) ;
 Schema sequence_agrees (k j : Nat) (x : el V) (a : (A (nadd n k)) x) (b : (A (nadd n j)) x) : (S k) x = (S j) x :=
   (eq_trans (eq_sym (sequence_agrees_after vl ch w a)) (eq_trans (eq_map (z. (S z) x) (nadd_comm k j)) (sequence_agrees_after vl ch w k b))) ;
-Schema on_union_extension (uc : UniqueChoice (el V) Scalar) : (Exists (q : SizeOn K V m) *
+Schema on_union_extension : (Exists (q : SizeOn K V m) *
   (Forall (k : Nat) (x : el V) (a : (A (nadd n k)) x) -> q x = (S k) x)) :=
   (exists_elim (q. h. exists_intro q (fn (k : Nat) (x : el V) (a : (A (nadd n k)) x) => h x k a))
     ((uc (fn (x : el V) (v : Scalar) => (Forall (k : Nat) (a : (A (nadd n k)) x) -> v = (S k) x)))
       (fn (x : el V) => exists_elim (j. a. exists_intro ((S j) x)
           (both (fn (k : Nat) (b : (A (nadd n k)) x) => sequence_agrees vl ch w (chain_after_left vl ch a) b)
             (fn (z : Scalar) (l : (Forall (k : Nat) (a : (A (nadd n k)) x) -> z = (S k) x)) => l j (chain_after_left vl ch a))))
-        (chain_reaches vl ch x)))) ;
+        (chain_reaches vl ch x)))) where uc := (unique_choice (el V) Scalar) ;
 Section (q : SizeOn K V m) (hq : (Forall (k : Nat) (x : el V) (a : (A (nadd n k)) x) -> Id (rel (ring K)) (q x) ((S k) x))) ;
 Schema on_union_sum (x y : el V) : q (x +_V y) <= q x + q y :=
   proof
@@ -209,10 +209,10 @@ Schema on_union_extends (x : el V) (a : (A n) x) : q x = s x := (eq_trans (hq ze
 End ;
 End ;
 # Each continuous seminorm on a part is the restriction of one on V.
-Schema size_extends (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar) (dc : DependentChoice (NumberedOf (SizeOn K V m)))
+Schema size_extends (complete : SupremumLaw K) 
   (n : Nat) (s : SizeOn K V m) (h : Good n s)
   : (Exists (q : SizeOn K V m) * Both (IsLimitSize K V m I P A q) (Forall (x : el V) (a : (A n) x) -> q x = s x)) :=
   (exists_elim (S. w. exists_elim (q. hq. exists_intro q
       (both (on_union_size_found vl ch w hq) (fn (x : el V) (a : (A n) x) => on_union_extends vl ch w hq a)))
-    (on_union_extension vl ch w uc)) (extended_often vl ch em complete uc dc h)) ;
+    (on_union_extension vl ch w)) (extended_often vl ch complete h)) ;
 End ;

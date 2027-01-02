@@ -9,10 +9,11 @@
 # - extended_functional: a linear functional on a subspace U that is below C q there has a linear extension to V that is below C q (Hahn-Banach);
 # - functional_not_zero: if only 0 has p i x = 0 for all i, then for each x ≠ 0 there is a continuous linear L with L x ≠ 0.
 #
-# Premises: em (excluded middle), complete (the law of the supremum), zorn (the lemma of Zorn) and uc (unique choice) for the last two.
+# Used: excluded middle, complete (the law of the supremum), the lemma of Zorn and unique choice for the last two.
 # Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Corollary 3.15, Theorem 3.17
 # and Corollary 3.21. The notes allow complex scalars, and have the maximum of finitely many seminorms in place of the sum q.
 use "seminorm_family.obt";
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (I : (LargeType 0)) (p : (Pi (i : I) -> SizeOn K V m)) ;
 open scalar_signs K ;
@@ -70,7 +71,7 @@ Schema stretched_value (q : SizeOn K V m) (s : IsSeminorm K V m q) (h : Scalar) 
     (fst (fmul_pos K h (inv r) h0 (finv_pos K r r0)))) ;
 
 Schema below_from_small (q : SizeOn K V m) (s : IsSeminorm K V m q) (h : Scalar) (h0 : 0 < h) (b : (Forall (x : el V) (k : q x <= h) -> |L x| <= 1)) (y : el V) : |L y| <= inv h * q y :=
-  (fle_with_room K (|L y|) (inv h * q y) (fn (d : Scalar) (d0 : 0 < d) => (exists_elim
+  (fle_of_all_room K (|L y|) (inv h * q y) (fn (d : Scalar) (d0 : 0 < d) => (exists_elim
     (t. i. (fle_trans K (|L y|) (inv h * (q y + t)) (inv h * q y + d)
       (stretched_value K V m vl I p f L l q s h h0 b y (q y + t)
         (flt_le_trans K 0 t (q y + t) (fst i) (fle_eq K t t (t + q y) (q y + t) (refl t) (gcomm Group t (q y)) (fle_add_nonneg K t (q y) (seminorm_nonneg K V m vl q s y))))
@@ -82,7 +83,7 @@ Schema below_from_small (q : SizeOn K V m) (s : IsSeminorm K V m q) (h : Scalar)
 Schema value_in_unit (q : SizeOn K V m) (e : Scalar) (e0 : 0 < e) (b : Within (el V) (seminormBall K V m q 0_V e) (valuesNear K V m I p L 0 1)) (x : el V) (k : q x <= half * e) : |L x| <= 1 :=
   (fle_eq K (|L x - 0|) (|L x|) 1 1 (eq_map Scalar Scalar (z. |z|) (L x - 0) (L x) (calc L x - 0 = L x by algebra)) (refl 1)
     (fst ((b x) (fle_lt_trans K (q (x -_V 0_V)) (half * e) e (fle_eq K (q x) (q (x -_V 0_V)) (half * e) (half * e) (eq_map (el V) Scalar (z. q z) x (x -_V 0_V) (calc x =_V x -_V 0_V by algebra)) (refl (half * e)) k)
-      (fhalf_less K e e0))))) ;
+      (fhalf_lt_self K e e0))))) ;
 Schema zero_value_near : (valuesNear K V m I p L 0 1) 0_V :=
   (flt_eq K 0 (|L 0_V - 0|) 1 1 (calc 0 = |0| by sym fabs_zero K = |0 - 0| by algebra = |L 0_V - 0| by sym functional_at_zero K V m vl I p f L l) (refl 1) (fzero_lt_one K)) ;
 
@@ -107,7 +108,7 @@ Schema value_stays_near (q : SizeOn K V m) (C : Scalar) (C0 : 0 <= C) (b : IsBel
       (flt_add K (|L (z -_V y)|) (e - |L y - c|) (|L y - c|)
         (fle_lt_trans K (|L (z -_V y)|) (half * (e - |L y - c|)) (e - |L y - c|)
           (fle_trans K (|L (z -_V y)|) (C * q (z -_V y)) (half * (e - |L y - c|)) (b (z -_V y)) (fle_trans K (C * q (z -_V y)) (C * t) (half * (e - |L y - c|)) (fmul_le K (q (z -_V y)) t C C0 (fst h)) k))
-          (fhalf_less K (e - |L y - c|) (fsub_pos K (|L y - c|) e n)))))) ;
+          (fhalf_lt_self K (e - |L y - c|) (fsub_pos K (|L y - c|) e n)))))) ;
 Schema below_sum_continuous (b : IsBelowSum K V m I p L) : IsContinuousFunctional K V m I p L :=
   (exists_elim (q. i. (exists_elim (C. j. (fn (c e : Scalar) (y : el V) (n : (valuesNear K V m I p L c e) y) => (exists_elim
     (t. k. (has_seminorm_ball K V m I p (valuesNear K V m I p L c e) y q (fst i) t (fst k) (fn (z : el V) (h : (seminormBall K V m q y t) z) =>
@@ -134,14 +135,14 @@ Schema functional_below (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m 
   (fabs_le K (L x) (C * q x) (h x)
     (fle_eq K (L (-_V x)) (-L x) (C * q (-_V x)) (C * q x) (group_hom_neg V Group (x. L x) (x. y. (((fst l) x) y)) x) (eq_map Scalar Scalar (z. C * z) (q (-_V x)) (q x) (seminorm_minus K V m vl q s x)) (h (-_V x)))) ;
 
-Schema extended_functional (em : ExcludedMiddle) (complete : SupremumLaw K) (zorn : ZornLaw (GraphOn K V)) (uc : UniqueChoice (el V) Scalar) (U : (Pi (x : el V) -> prop)) (u : IsSubspaceOf K V (c. x. m c x) U)
+Schema extended_functional (complete : SupremumLaw K) (U : (Pi (x : el V) -> prop)) (u : IsSubspaceOf K V (c. x. m c x) U)
     (r(x : el V) : Scalar) (h : IsLinearOnSubspace K V (c. x. m c x) U (x. r x)) (C : Scalar) (C0 : 0 <= C) (b : (Forall (x : el V) (i : U x) -> |r x| <= C * q x))
     : (Exists (L : SizeOn K V m) * Both (IsLinearFunctional K V (c. x. m c x) L) (Both (Forall (x : el V) -> |L x| <= C * q x) (Forall (x : el V) (i : U x) -> L x = r x))) :=
   (exists_elim
     (L. j. (exists_intro (L. Both (IsLinearFunctional K V (c. x. m c x) L) (Both (Forall (x : el V) -> |L x| <= C * q x) (Forall (x : el V) (i : U x) -> L x = r x))) L
       (both (IsLinearFunctional K V (c. x. m c x) L) (Both (Forall (x : el V) -> |L x| <= C * q x) (Forall (x : el V) (i : U x) -> L x = r x)) (fst j)
         (both (Forall (x : el V) -> |L x| <= C * q x) (Forall (x : el V) (i : U x) -> L x = r x) (fn (x : el V) => functional_below K V m vl q s L (fst j) C (fst (snd j)) x) (snd (snd j))))))
-    (hahn_banach em K complete V zorn uc (c. x. m c x) vl (x. C * q x) (seminorm_sublinear K V m vl q s C C0) U (x. r x) u h
+    (hahn_banach K complete V (c. x. m c x) vl (x. C * q x) (seminorm_sublinear K V m vl q s C C0) U (x. r x) u h
       (fn (x : el V) (i : U x) => fle_trans K (r x) (|r x|) (C * q x) (fle_abs K (r x)) ((b x) i)))) ;
 
 End ;
@@ -179,13 +180,13 @@ Schema line_functional (p : SizeOn K V m) (b : (Forall (c : Scalar) -> c * d <= 
       (exists_elim (c. i. (fle_eq K (c * d) r (p (m c w)) (p x) (snd i) (eq_map (el V) Scalar (z. p z) (m c w) x (fst i)) (b c))) g))) ;
 
 # L <= p and L w = d, for a sublinear p with c d <= p (c w) for all numbers c.
-Schema functional_with_value (em : ExcludedMiddle) (complete : SupremumLaw K) (zorn : ZornLaw (GraphOn K V)) (uc : UniqueChoice (el V) Scalar) (p : SizeOn K V m) (sub : IsSublinear K V (c. x. m c x) (x. p x)) (b : (Forall (c : Scalar) -> c * d <= p (m c w)))
+Schema functional_with_value (complete : SupremumLaw K) (p : SizeOn K V m) (sub : IsSublinear K V (c. x. m c x) (x. p x)) (b : (Forall (c : Scalar) -> c * d <= p (m c w)))
     : (Exists (L : SizeOn K V m) * Both (IsLinearFunctional K V (c. x. m c x) L) (Both (Forall (x : el V) -> L x <= p x) (L w = d))) :=
   (exists_elim
     (L. j. (exists_intro (L. Both (IsLinearFunctional K V (c. x. m c x) L) (Both (Forall (x : el V) -> L x <= p x) (L w = d))) L
       (both (IsLinearFunctional K V (c. x. m c x) L) (Both (Forall (x : el V) -> L x <= p x) (L w = d)) (fst j)
         (both (Forall (x : el V) -> L x <= p x) (L w = d) (fst (snd j)) ((((snd (snd j)) w) d) (on_line K V m vl w d 1 w d ((snd (snd vl)) w) (calc 1 * d = d by algebra)))))))
-    (hahn_banach_graph em K complete V zorn uc (c. x. m c x) vl (x. p x) sub (lineGraph K V m vl w d) (line_functional K V m vl w d p b))) ;
+    (hahn_banach_graph K complete V (c. x. m c x) vl (x. p x) sub (lineGraph K V m vl w d) (line_functional K V m vl w d p b))) ;
 
 End ;
 
@@ -198,13 +199,13 @@ Schema value_on_line (w : el V) (c : Scalar) : c * q w <= 1 * q (m c w) :=
   (fle_eq K (c * q w) (c * q w) (|c| * q w) (1 * q (m c w)) (refl (c * q w))
     (eq_trans Scalar (|c| * q w) (q (m c w)) (1 * q (m c w)) (eq_sym Scalar (q (m c w)) (|c| * q w) (((snd s) c) w)) (calc q (m c w) = 1 * q (m c w) by algebra))
     (fmul_le_right K c (|c|) (q w) (seminorm_nonneg K V m vl q s w) (fle_abs K c))) ;
-Schema functional_at (em : ExcludedMiddle) (complete : SupremumLaw K) (zorn : ZornLaw (GraphOn K V)) (uc : UniqueChoice (el V) Scalar) (w : el V)
+Schema functional_at (complete : SupremumLaw K) (w : el V)
     : (Exists (L : SizeOn K V m) * Both (IsLinearFunctional K V (c. x. m c x) L) (Both (Forall (x : el V) -> |L x| <= 1 * q x) (L w = q w))) :=
   (exists_elim
     (L. j. (exists_intro (L. Both (IsLinearFunctional K V (c. x. m c x) L) (Both (Forall (x : el V) -> |L x| <= 1 * q x) (L w = q w))) L
       (both (IsLinearFunctional K V (c. x. m c x) L) (Both (Forall (x : el V) -> |L x| <= 1 * q x) (L w = q w)) (fst j)
         (both (Forall (x : el V) -> |L x| <= 1 * q x) (L w = q w) (fn (x : el V) => functional_below K V m vl q s L (fst j) 1 (fst (snd j)) x) (snd (snd j))))))
-    (functional_with_value K V m vl w (q w) em complete zorn uc (fn (x : el V) => 1 * q x) (seminorm_sublinear K V m vl q s 1 (fst (fzero_lt_one K))) (fn (c : Scalar) => value_on_line K V m vl q s w c))) ;
+    (functional_with_value K V m vl w (q w) complete (fn (x : el V) => 1 * q x) (seminorm_sublinear K V m vl q s 1 (fst (fzero_lt_one K))) (fn (c : Scalar) => value_on_line K V m vl q s w c))) ;
 
 End ;
 
@@ -215,10 +216,10 @@ open groups_signs ;
 let x - y := (rsub Ring x y) ;
 
 # In a locally convex space with a separating family, the continuous linear functionals separate the points.
-Schema functional_not_zero (em : ExcludedMiddle) (complete : SupremumLaw K) (zorn : ZornLaw (GraphOn K V)) (uc : UniqueChoice (el V) Scalar) (t : IsSeparatingFamily K V m vl I p f) (w : el V) (n : Not (w =_V 0_V))
+Schema functional_not_zero (complete : SupremumLaw K) (t : IsSeparatingFamily K V m vl I p f) (w : el V) (n : Not (w =_V 0_V))
     : (Exists (L : SizeOn K V m) * Both (IsLinearFunctional K V (c. x. m c x) L) (Both (IsContinuousFunctional K V m I p L) (L w ≠ 0))) :=
-  (by_contradiction em (Exists (L : SizeOn K V m) * Both (IsLinearFunctional K V (c. x. m c x) L) (Both (IsContinuousFunctional K V m I p L) (L w ≠ 0)))
-    (no. (n ((t w) (fn (i : I) => (by_contradiction em ((p i) w = 0) (k. (exists_elim
+  (by_contradiction excluded_middle (Exists (L : SizeOn K V m) * Both (IsLinearFunctional K V (c. x. m c x) L) (Both (IsContinuousFunctional K V m I p L) (L w ≠ 0)))
+    (no. (n ((t w) (fn (i : I) => (by_contradiction excluded_middle ((p i) w = 0) (k. (exists_elim
       (L. j. (no (exists_intro (L. Both (IsLinearFunctional K V (c. x. m c x) L) (Both (IsContinuousFunctional K V m I p L) (L w ≠ 0))) L
         (both (IsLinearFunctional K V (c. x. m c x) L) (Both (IsContinuousFunctional K V m I p L) (L w ≠ 0)) (fst j)
           (both (IsContinuousFunctional K V m I p L) (L w ≠ 0)
@@ -226,6 +227,6 @@ Schema functional_not_zero (em : ExcludedMiddle) (complete : SupremumLaw K) (zor
               (both (IsFiniteSum K V m I p (p i)) (Exists (C : Scalar) * Both (0 <= C) (IsBelowMultiple K V m I p L (p i) C)) (finite_sum_one K V m I p i)
                 (exists_intro (C. Both (0 <= C) (IsBelowMultiple K V m I p L (p i) C)) 1 (both (0 <= 1) (IsBelowMultiple K V m I p L (p i) 1) (fst (fzero_lt_one K)) (fst (snd j)))))))
             (fn (z : L w = 0) => k (eq_trans Scalar ((p i) w) (L w) 0 (eq_sym Scalar (L w) ((p i) w) (snd (snd j))) z)))))))
-      (functional_at K V m vl (p i) (f i) em complete zorn uc w))))))))) ;
+      (functional_at K V m vl (p i) (f i) complete w))))))))) ;
 
 End ;

@@ -16,6 +16,7 @@ use "unitary_extension.obt" ;
 use "essential_selfadjoint.obt" ;
 use "hilbert_basis.obt" ;
 use "multiplication_model.obt" ;
+use "vector_steps.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -30,9 +31,6 @@ abbrevFm IsTwoWayShift (L S : Op) (e : Vec) := (Both
   (Both (Both (sqnorm e =_R 1_R) (Forall (n : Nat) -> inner (stepsOf E L e (succ n)) e =_C 0_C))
     (Forall (x : Vec) (o : (Forall (n : Nat) -> inner (stepsOf E L e n) x =_C 0_C)) (o' : (Forall (n : Nat) -> inner (stepsOf E S e n) x =_C 0_C)) -> x = 0))) ;
 Schema both_exchanged (A B : prop) (h : Both A B) : Both B A := (both B A (snd h) (fst h)) ;
-Schema unit_with_itself_product (e : Vec) (h : sqnorm e =_R 1_R) : inner e e =_C complex 1_R :=
-  (eq_trans Complex (inner e e) (complex (sqnorm e)) (complex 1_R) (eq_sym Complex (complex (sqnorm e)) (inner e e) (square_real E e))
-  (eq_map Real Complex (t. complex t) (sqnorm e) 1_R h)) ;
 Schema steps_moves (T : Op) (e : Vec) (n : Nat) : stepsOf E T (T e) n = stepsOf E T e (succ n) :=
   (nat_rec (n. stepsOf E T (T e) n = stepsOf E T e (succ n)) (refl (T e)) (n. h. eq_map Vec Vec (v. T v) (stepsOf E T (T e) n) (stepsOf E T e (succ n)) h) n) ;
 Schema steps_adjoint (L S : Op) (a : (Forall (x y : Vec) -> inner (L x) y =_C inner x (S y))) (n : Nat) (x : Vec) :
@@ -53,7 +51,7 @@ Schema two_way_turned (L S : Op) (e : Vec) (s : IsTwoWayShift E L S e) : IsTwoWa
     (both (Both (sqnorm e =_R 1_R) (Forall (n : Nat) -> inner (stepsOf E S e (succ n)) e =_C 0_C))
       (Forall (x : Vec) (o : (Forall (n : Nat) -> inner (stepsOf E S e n) x =_C 0_C)) (o' : (Forall (n : Nat) -> inner (stepsOf E L e n) x =_C 0_C)) -> x = 0)
       (both (sqnorm e =_R 1_R) (Forall (n : Nat) -> inner (stepsOf E S e (succ n)) e =_C 0_C) (fst (fst (snd s)))
-        (fn (n : Nat) => product_turned E e (stepsOf E S e (succ n)) (eq_trans Complex (inner e (stepsOf E S e (succ n))) (inner (stepsOf E L e (succ n)) e) 0_C
+        (fn (n : Nat) => ip_zero_turned E e (stepsOf E S e (succ n)) (eq_trans Complex (inner e (stepsOf E S e (succ n))) (inner (stepsOf E L e (succ n)) e) 0_C
           (eq_sym Complex (inner (stepsOf E L e (succ n)) e) (inner e (stepsOf E S e (succ n))) ((steps_adjoint E L S (fst (fst s)) (succ n) e) e))
             ((snd (fst (snd s))) n))))
       (fn (x : Vec) (o : (Forall (n : Nat) -> inner (stepsOf E S e n) x =_C 0_C)) (o' : (Forall (n : Nat) -> inner (stepsOf E L e n) x =_C 0_C)) =>
@@ -79,12 +77,12 @@ Schema shift_set_subspace (L S : Op) (e : Vec) (D : Subset (vectors E)) (d : IsS
 Schema steps_inside (T : Op) (e : Vec) (D : Subset (vectors E)) (a : D e) (h : (Forall (v : Vec) (a : D v) -> D (T v))) (n : Nat) : D (stepsOf E T e n) :=
   (nat_rec (n. D (stepsOf E T e n)) a (n. b. h (stepsOf E T e n) b) n) ;
 # See the head of the file.
-Schema shift_dense (em : ExcludedMiddle) (hE : HilbertSpace E) (L S : Op) (e : Vec) (s : IsTwoWayShift E L S e) (D : Subset (vectors E))
+Schema shift_dense (hE : HilbertSpace E) (L S : Op) (e : Vec) (s : IsTwoWayShift E L S e) (D : Subset (vectors E))
   (d : IsShiftSet E L S e D) : IsDense E D :=
-  (fn (v : Vec) => (snd (closure_double_perp em E hE D (shift_set_subspace E L S e D d))) v
+  (fn (v : Vec) => (snd (closure_double_perp E hE D (shift_set_subspace E L S e D d))) v
     (fn (w : Vec) (a : (PerpOf E D) w) => (calc inner v w =_C inner v 0
-      by (snd (snd s)) w (fn (n : Nat) => product_turned E w (stepsOf E L e n) (a (stepsOf E L e n) (steps_inside E L e D (fst (fst d)) (fst (snd d)) n)))
-        (fn (n : Nat) => product_turned E w (stepsOf E S e n) (a (stepsOf E S e n) (steps_inside E S e D (fst (fst d)) (snd (snd d)) n))) in Vec
+      by (snd (snd s)) w (fn (n : Nat) => ip_zero_turned E w (stepsOf E L e n) (a (stepsOf E L e n) (steps_inside E L e D (fst (fst d)) (fst (snd d)) n)))
+        (fn (n : Nat) => ip_zero_turned E w (stepsOf E S e n) (a (stepsOf E S e n) (steps_inside E S e D (fst (fst d)) (snd (snd d)) n))) in Vec
       =_C 0_C by group_hom_zero (vectors E) C (r. inner v r) (r. u. ip_add_right E v r u)))) ;
 End ;
 
@@ -133,10 +131,10 @@ abbrevFm SameAlong (A : Operator E) (e : Vec) (B : Operator Other) (f : VecF) (v
   (Forall (n : Nat) -> inner (stepsOf E A e n) v =_C innerF (stepsOf Other B f n) u) ;
 Schema same_along_difference (A : Operator E) (e : Vec) (B : Operator Other) (f : VecF) (v v' : Vec) (u u' : VecF) (a : SameAlong E F A e B f v u)
   (b : SameAlong E F A e B f v' u') : SameAlong E F A e B f (vsub E v v') (minusF u u') :=
-  (fn (n : Nat) => (calc inner (stepsOf E A e n) (vsub E v v') =_C inner (stepsOf E A e n) v -_C inner (stepsOf E A e n) v' by inner_sub_right E
+  (fn (n : Nat) => (calc inner (stepsOf E A e n) (vsub E v v') =_C inner (stepsOf E A e n) v -_C inner (stepsOf E A e n) v' by ip_sub_right E
     (stepsOf E A e n) v v'
     =_C innerF (stepsOf Other B f n) u -_C inner (stepsOf E A e n) v' by a n =_C innerF (stepsOf Other B f n) u -_C innerF
-      (stepsOf Other B f n) u' by b n =_C innerF (stepsOf Other B f n) (minusF u u') by sym inner_sub_right Other (stepsOf Other B f n) u u')) ;
+      (stepsOf Other B f n) u' by b n =_C innerF (stepsOf Other B f n) (minusF u u') by sym ip_sub_right Other (stepsOf Other B f n) u u')) ;
 Schema same_along_multiple (A : Operator E) (e : Vec) (B : Operator Other) (f : VecF) (c : Complex) (v : Vec) (u : VecF) (a : SameAlong E F A e B f v u)
   : SameAlong E F A e B f (c \Scaling v) (timesF c u) :=
   (fn (n : Nat) => (calc inner (stepsOf E A e n) (c \Scaling v) =_C c *_C inner (stepsOf E A e n) v by ip_scale_right E c (stepsOf E A e n) v =_C c *_C innerF
@@ -165,8 +163,8 @@ let Along v u := (Both (SameAlong E F L e M f v u) (SameAlong E F S e N f v u)) 
 Schema same_start (A : Operator E) (B : Operator Other) (o : (Forall (n : Nat) -> inner (stepsOf E A e (succ n)) e =_C 0_C))
   (o' : (Forall (n : Nat) -> innerF (stepsOf Other B f (succ n)) f =_C 0_C)) : SameAlong E F A e B f e f :=
   (fn (n : Nat) => nat_rec (n. inner (stepsOf E A e n) e =_C innerF (stepsOf Other B f n) f)
-    (eq_trans Complex (inner e e) (complex 1_R) (innerF f f) (unit_with_itself_product E e (fst (fst (snd s))))
-      (eq_sym Complex (innerF f f) (complex 1_R) (unit_with_itself_product Other f (fst (fst (snd t))))))
+    (eq_trans Complex (inner e e) (complex 1_R) (innerF f f) (unit_ip E e (fst (fst (snd s))))
+      (eq_sym Complex (innerF f f) (complex 1_R) (unit_ip Other f (fst (fst (snd t))))))
     (n. h. eq_trans Complex (inner (stepsOf E A e (succ n)) e) 0_C (innerF (stepsOf Other B f (succ n)) f) (o n)
       (eq_sym Complex (innerF (stepsOf Other B f (succ n)) f) 0_C (o' n))) n) ;
 Schema pairs_same_along (v : Vec) (u : VecF) (w : Wp v u) : Along v u :=
@@ -188,7 +186,7 @@ Schema pairs_keep_products (v : Vec) (u : VecF) (w : Wp v u) : (Forall (v' : Vec
     (fn (v' : Vec) (u' : VecF) (w' : Wp v' u') => (fst (pairs_same_along E F L S e s M N f t v' u' w')) zero)
     (fn (v v1 : Vec) (u u1 : VecF) (a : (Forall (v' : Vec) (u' : VecF) (w' : Wp v' u') -> inner v v' =_C innerF u u'))
       (b : (Forall (v' : Vec) (u' : VecF) (w' : Wp v' u') -> inner v1 v' =_C innerF u1 u')) (v' : Vec) (u' : VecF) (w' : Wp v' u') =>
-      (calc inner (vsub E v v1) v' =_C inner v v' -_C inner v1 v' by inner_sub_left E v v1 v' =_C innerF u u' -_C inner v1 v' by a v' u' w' =_C innerF u u' -_C innerF u1 u' by b v' u' w' =_C innerF (minusF u u1) u' by sym inner_sub_left Other u u1 u'))
+      (calc inner (vsub E v v1) v' =_C inner v v' -_C inner v1 v' by ip_sub_left E v v1 v' =_C innerF u u' -_C inner v1 v' by a v' u' w' =_C innerF u u' -_C innerF u1 u' by b v' u' w' =_C innerF (minusF u u1) u' by sym ip_sub_left Other u u1 u'))
     (fn (c : Complex) (v : Vec) (u : VecF) (a : (Forall (v' : Vec) (u' : VecF) (w' : Wp v' u') -> inner v v' =_C innerF u u')) (v' : Vec) (u' : VecF)
       (w' : Wp v' u') =>
       (calc inner (c \Scaling v) v' =_C conj c *_C inner v v' by ip_scale_left E c v v' =_C conj c *_C innerF u u' by a v' u' w' =_C innerF
@@ -244,21 +242,21 @@ Schema seconds_shift_set : IsShiftSet Other M N f (fn (u : VecF) => (Exists (v :
         (fn (v : VecF) (a : D v) => exists_elim (u. h. exists_intro (u. Wp u (M v)) (L u) (pairs_forward E F L S e M N f u v h)) a)
           (fn (v : VecF) (a : D v) => exists_elim (u. h. exists_intro (u. Wp u (N v)) (S u) (pairs_back E F L S e M N f u v h)) a))
   qed ;
-Section (em : ExcludedMiddle) (hE : HilbertSpace E) (hF : HilbertSpace (asSpace (field_of E) F)) ;
+Section (hE : HilbertSpace E) (hF : HilbertSpace (asSpace (field_of E) F)) ;
 Schema pairs_from : IsReachedFrom E F Wp :=
   (fn (x : Vec) (d : Real) (d0 : pos E d) => exists_elim (v. h. exists_elim
     (u. k. exists_intro (v. (Exists (u : VecF) * Both (Wp v u) (dsq E v x <=_R d))) v
     (exists_intro (u. Both (Wp v u) (dsq E v x <=_R d)) u (both (Wp v u) (dsq E v x <=_R d) k (snd h)))) (fst h))
-    (((shift_dense E em hE L S e s (fn (v : Vec) => (Exists (u : VecF) * Wp v u)) (firsts_shift_set E F L S e s M N f t)) x) d d0)) ;
+    (((shift_dense E hE L S e s (fn (v : Vec) => (Exists (u : VecF) * Wp v u)) (firsts_shift_set E F L S e s M N f t)) x) d d0)) ;
 Schema pairs_into : IsReachedInto E F Wp :=
   (fn (y : VecF) (d : Real) (d0 : pos E d) => exists_elim (u. h. exists_elim
     (v. k. exists_intro (v. (Exists (u : VecF) * Both (Wp v u) (dsq Other u y <=_R d))) v
     (exists_intro (u. Both (Wp v u) (dsq Other u y <=_R d)) u (both (Wp v u) (dsq Other u y <=_R d) k (snd h)))) (fst h))
-    (((shift_dense Other em hF M N f t (fn (u : VecF) => (Exists (v : Vec) * Wp v u)) (seconds_shift_set E F L S e s M N f t)) y) d d0)) ;
+    (((shift_dense Other hF M N f t (fn (u : VecF) => (Exists (v : Vec) * Wp v u)) (seconds_shift_set E F L S e s M N f t)) y) d d0)) ;
 Schema shifts_carried (U : MapInto E F) (k : (Forall (x z : Vec) -> inner x z =_C innerF (U x) (U z)))
   (h : (Forall (v : Vec) (u : VecF) (a : Wp v u) -> Id VecF (U v) u)) (x : Vec) : Id VecF (U (L x)) (M (U x)) :=
   (dense_products_determine Other (fn (u : VecF) => (Exists (v : Vec) * Wp v u))
-    (shift_dense Other em hF M N f t (fn (u : VecF) => (Exists (v : Vec) * Wp v u)) (seconds_shift_set E F L S e s M N f t)) (U (L x)) (M (U x))
+    (shift_dense Other hF M N f t (fn (u : VecF) => (Exists (v : Vec) * Wp v u)) (seconds_shift_set E F L S e s M N f t)) (U (L x)) (M (U x))
     (fn (u : VecF) (a : (Exists (v : Vec) * Wp v u)) => exists_elim (v. w.
       (calc innerF (U (L x)) u =_C innerF (U (L x)) (U v) by eq_sym VecF (U v) u (h v u w) in VecF =_C inner (L x) v by sym k (L x) v =_C inner x (S v) by
         (fst (fst s)) x v
@@ -268,10 +266,10 @@ Schema shifts_carried_back (U : MapInto E F) (k : (Forall (x z : Vec) -> inner x
   (h : (Forall (v : Vec) (u : VecF) (a : Wp v u) -> Id VecF (U v) u)) (x : Vec) : Id VecF (U (S x)) (N (U x)) :=
   (eq_trans VecF (U (S x)) (N (M (U (S x)))) (N (U x)) (eq_sym VecF (N (M (U (S x)))) (U (S x)) ((snd (snd (fst t))) (U (S x))))
     (eq_map VecF VecF (z. N z) (M (U (S x))) (U x) (eq_trans VecF (M (U (S x))) (U (L (S x))) (U x)
-      (eq_sym VecF (U (L (S x))) (M (U (S x))) (shifts_carried E F L S e s M N f t em hE hF U k h (S x)))
+      (eq_sym VecF (U (L (S x))) (M (U (S x))) (shifts_carried E F L S e s M N f t hE hF U k h (S x)))
       (eq_map Vec VecF (z. U z) (L (S x)) x ((fst (snd (fst s))) x))))) ;
 # See the head of the file.
-Schema shifts_equivalent (ui : UniqueChoice Vec VecF) (ub : UniqueChoice VecF Vec)
+Schema shifts_equivalent 
     : (Exists (U : MapInto E F) * (Exists (V : MapFrom E F) * Both (IsUnitaryBetween E F U V)
       (Both (Id VecF (U e) f) (Forall (x : Vec) -> Both (Id VecF (U (L x)) (M (U x))) (Id VecF (U (S x)) (N (U x))))))) :=
   (exists_elim (U. h. exists_elim (V. k. exists_intro (U. (Exists (V : MapFrom E F) * Both (IsUnitaryBetween E F U V)
@@ -282,10 +280,10 @@ Schema shifts_equivalent (ui : UniqueChoice Vec VecF) (ub : UniqueChoice VecF Ve
           (both (Id VecF (U e) f) (Forall (x : Vec) -> Both (Id VecF (U (L x)) (M (U x))) (Id VecF (U (S x)) (N (U x))))
             ((snd k) e f (pairs_start E F L S e M N f))
             (fn (x : Vec) => both (Id VecF (U (L x)) (M (U x))) (Id VecF (U (S x)) (N (U x)))
-              (shifts_carried E F L S e s M N f t em hE hF U (snd (snd (fst k))) (snd k) x)
-              (shifts_carried_back E F L S e s M N f t em hE hF U (snd (snd (fst k))) (snd k) x)))))) h)
-    (unitary_extension E F Wp (pairs_isometric E F L S e s M N f t) em hE hF ui ub (pairs_from E F L S e s M N f t em hE hF)
-      (pairs_into E F L S e s M N f t em hE hF))) ;
+              (shifts_carried E F L S e s M N f t hE hF U (snd (snd (fst k))) (snd k) x)
+              (shifts_carried_back E F L S e s M N f t hE hF U (snd (snd (fst k))) (snd k) x)))))) h)
+    (unitary_extension E F Wp (pairs_isometric E F L S e s M N f t) hE hF (pairs_from E F L S e s M N f t hE hF)
+      (pairs_into E F L S e s M N f t hE hF))) ;
 End ;
 End ;
 End ;

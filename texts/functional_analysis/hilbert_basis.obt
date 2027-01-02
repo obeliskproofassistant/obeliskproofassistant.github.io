@@ -11,6 +11,9 @@
 # [WHY] A maximal orthonormal set is a basis: a vector x of M orthogonal to all of it, divided by its length, could be added.
 use "compact_sum.obt";
 use "../common/zorn.obt";
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/zorn_axiom.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -32,7 +35,6 @@ abbrevFm LiesIn (B D : Set) := (Forall (x : Vec) (a : B x) -> D x) ;
 # Example: for A = the set of 1 and F the one set of 1 and 2: the set of 1 and 2.
 abbrevTerm unionWith (A : Set) (F : (Pi (B : Set) -> prop)) : Set := (fn (x : Vec) => Or (A x) (Exists (B : Set) * Both (F B) (B x))) ;
 
-Schema product_turned (x y : Vec) (h : inner x y =_C 0_C) : inner y x =_C 0_C := (calc inner y x =_C conj (inner x y) by ip_hermitian E y x =_C conj 0_C by h =_C 0_C by conj_nothing E) ;
 
 Schema multiple_orthogonal (c : Complex) (y x : Vec) (h : inner y x =_C 0_C) : inner y (c \Scaling x) =_C 0_C :=
   (eq_trans Complex (inner y (c \Scaling x)) (c *_C inner y x) 0_C (ip_scale_right E c y x) (eq_trans Complex (c *_C inner y x) (c *_C 0_C) 0_C (eq_map Complex Complex (z. c *_C z) (inner y x) 0_C h) (ring_mul_zero (cf_ring (field_of E)) c))) ;
@@ -71,7 +73,7 @@ let More := (fn (y : Vec) => Or (B y) (y = u)) ;
 Schema more_orthogonal (x y : Vec) (p : More x) (q : More y) (d : Not (x = y)) : inner x y =_C 0_C :=
   (or_elim (B x) (x = u) (inner x y =_C 0_C)
     (p. or_elim (B y) (y = u) (inner x y =_C 0_C) (q. (snd (fst b)) x y p q d) (q. eq_trans Complex (inner x y) (inner x u) 0_C (eq_map Vec Complex (z. inner x z) y u q) (o x p)) q)
-    (p. or_elim (B y) (y = u) (inner x y =_C 0_C) (q. product_turned E y x (eq_trans Complex (inner y x) (inner y u) 0_C (eq_map Vec Complex (z. inner y z) x u p) (o y q)))
+    (p. or_elim (B y) (y = u) (inner x y =_C 0_C) (q. ip_zero_turned E y x (eq_trans Complex (inner y x) (inner y u) 0_C (eq_map Vec Complex (z. inner y z) x u p) (o y q)))
       (q. false_elim (inner x y =_C 0_C) (d (eq_trans Vec x u y p (eq_sym Vec y u q)))) q) p) ;
 Schema more_between : IsBetween E A M More :=
   (both (IsOrthonormalSet E More) (Both (LiesIn E A More) (LiesIn E More M))
@@ -83,7 +85,8 @@ Schema more_between : IsBetween E A M More :=
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (zorn : ZornLaw (Subset (vectors E))) ;
+Section (E : InnerProductSpace) ;
+let zorn := (zorn_lemma (Subset (vectors E))) ;
 open inner_signs E ;
 let Set := (Subset (vectors E)) ;
 Section (sup : SupremumLaw Reals) (A M : Set) (s : SubspaceOf E M) (g : IsOrthonormalSet E A) (i : LiesIn E A M) ;
@@ -98,8 +101,8 @@ Schema unit_not_orthogonal (u : Vec) (n : sqnorm u =_R 1_R) (o : inner u u =_C 0
 Schema maximal_is_basis (B : Set) (m : IsMaximal Set Good Below B) : IsBasisIn E M B :=
   proof
     have rest : (Forall (x : Vec) (a : M x) (o : (Forall (b : Vec) (c : B b) -> inner b x =_C 0_C)) -> x = 0) by
-      (fn (x : Vec) (a : M x) (o : (Forall (b : Vec) (c : B b) -> inner b x =_C 0_C)) => by_contradiction em (x = 0) (d.
-        exists_elim (r. h. unit_not_orthogonal em E zorn sup A M s g i (complex r \Scaling x) (snd h)
+      (fn (x : Vec) (a : M x) (o : (Forall (b : Vec) (c : B b) -> inner b x =_C 0_C)) => by_contradiction excluded_middle (x = 0) (d.
+        exists_elim (r. h. unit_not_orthogonal E sup A M s g i (complex r \Scaling x) (snd h)
           (multiple_orthogonal E (complex r) (complex r \Scaling x) x (o (complex r \Scaling x) ((snd m) (fn (y : Vec) => Or (B y) (y = complex r \Scaling x))
             (more_between E A M B (fst m) (complex r \Scaling x) (((snd (snd s)) (complex r)) x a) (snd h) (fn (y : Vec) (c : B y) => multiple_orthogonal E (complex r) y x (o y c)))
             (fn (y : Vec) (c : B y) => or_left (B y) (y = complex r \Scaling x) c) (complex r \Scaling x) (or_right (B (complex r \Scaling x)) (complex r \Scaling x = complex r \Scaling x) (refl (complex r \Scaling x)))))))
@@ -109,18 +112,18 @@ Schema maximal_is_basis (B : Set) (m : IsMaximal Set Good Below B) : IsBasisIn E
   qed ;
 # See the head of the file.
 Schema basis_extends : (Exists (B : Set) * Both (IsBasisIn E M B) (LiesIn E A B)) :=
-  (exists_elim (B. m. exists_intro (B. Both (IsBasisIn E M B) (LiesIn E A B)) B (both (IsBasisIn E M B) (LiesIn E A B) (maximal_is_basis em E zorn sup A M s g i B m) (fst (snd (fst m)))))
+  (exists_elim (B. m. exists_intro (B. Both (IsBasisIn E M B) (LiesIn E A B)) B (both (IsBasisIn E M B) (LiesIn E A B) (maximal_is_basis E sup A M s g i B m) (fst (snd (fst m)))))
     (zorn Good Below (both (Forall (a : Set) -> (Below a) a) (Forall (a b c : Set) (h : (Below a) b) (k : (Below b) c) -> (Below a) c) (fn (B : Set) (x : Vec) (a : B x) => a) (fn (a b c : Set) (h : (Below a) b) (k : (Below b) c) (x : Vec) (p : a x) => k x (h x p)))
-      (between_chains em E zorn sup A M s g i))) ;
+      (between_chains E sup A M s g i))) ;
 End ;
 
 Section (h : HilbertSpace E) (B : Set) (b : IsBasisIn E (fn (x : Vec) => Id Vec x x) B) ;
 let Combinations := (Span (vectors E) C (scale_of E) B) ;
 Schema nothing_beside_basis (w : Vec) (o : (PerpOf E Combinations) w) : w = 0 :=
-  ((snd (snd b)) w (refl w) (fn (y : Vec) (c : B y) => product_turned E w y (o y (fn (N : Set) (s : SubspaceOf E N) (i : Included (vectors E) B N) => i y c)))) ;
+  ((snd (snd b)) w (refl w) (fn (y : Vec) (c : B y) => ip_zero_turned E w y (o y (fn (N : Set) (s : SubspaceOf E N) (i : Included (vectors E) B N) => i y c)))) ;
 # See the head of the file.
 Schema basis_spans : IsDense E Combinations :=
-  (fn (v : Vec) => (snd (closure_double_perp em E h Combinations (span_subspace (vectors E) C (scale_of E) B))) v
-    (fn (w : Vec) (a : (PerpOf E Combinations) w) => eq_trans Complex (inner v w) (inner v 0) 0_C (eq_map Vec Complex (z. inner v z) w 0 (nothing_beside_basis em E zorn h B b w a)) (group_hom_zero (vectors E) C (r. inner v r) (r. u. ip_add_right E v r u)))) ;
+  (fn (v : Vec) => (snd (closure_double_perp E h Combinations (span_subspace (vectors E) C (scale_of E) B))) v
+    (fn (w : Vec) (a : (PerpOf E Combinations) w) => eq_trans Complex (inner v w) (inner v 0) 0_C (eq_map Vec Complex (z. inner v z) w 0 (nothing_beside_basis E h B b w a)) (group_hom_zero (vectors E) C (r. inner v r) (r. u. ip_add_right E v r u)))) ;
 End ;
 End ;

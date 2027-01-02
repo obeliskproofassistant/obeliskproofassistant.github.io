@@ -9,6 +9,8 @@
 #   smaller_total         a total of a larger rate
 #   integral_is_total     the integral of B over [0, t] is a total of B, if B is continuous and B >= 0
 use "curve_integral.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -27,19 +29,14 @@ Schema smaller_total (B B' : (Pi (s : Scalar) -> Scalar)) (t T : Scalar) (l : (F
     (h f p q p0 pq qt (fn (p' q' C : Scalar) (ap : p <= p') (pq' : p' <= q') (qb : q' <= q) (k : (Forall (s : Scalar) (ps : p' <= s) (sq : s <= q') -> B' s <= C)) =>
       (g p' q' C ap pq' qb (fn (s : Scalar) (ps : p' <= s) (sq : s <= q') => (fle_trans (l s (flt_le_trans p0 (fle_trans ap ps)) (fle_lt_trans (fle_trans sq qb) qt)) (k s ps sq))))))) ;
 Schema eq_refl_here (x : Scalar) : x = x := refl ;
-Schema gap_scaled (k x y : Scalar) : k * x - k * y = k * (x - y) := (calc k * x - k * y = k * (x - y) by algebra) ;
-Schema scaled_gap_norm (k x y : Scalar) (k0 : 0 <= k) : |k * x - k * y| = k * |x - y| :=
-  (eq_trans (eq_map (z. |z|) (gap_scaled k x y)) (eq_trans (fabs_mul k (x - y)) (eq_map (z. z * |x - y|) (fabs_of_nonneg k0)))) ;
 Schema scaled_total (B : (Pi (s : Scalar) -> Scalar)) (k t T : Scalar) (k0 : 0 < k) (h : IsTotalOfRate K B t T) : IsTotalOfRate K (fn (s : Scalar) => k * B s) t (k * T) :=
   (fn (f : (Pi (s : Scalar) -> Scalar)) (p q : Scalar) (p0 : 0 < p) (pq : p <= q) (qt : q < t) (g : HasRateBelow K (fn (s : Scalar) => k * B s) f p q) =>
     ((fn (i0 : 0 <= inv k) (u : (Forall (z : Scalar) -> k * (inv k * z) = z)) (u' : (Forall (z : Scalar) -> inv k * (k * z) = z)) =>
-      (fle_eq (eq_trans (eq_map Scalar Scalar (z. k * z) (|inv k * f q - inv k * f p|) (inv k * |f q - f p|) (scaled_gap_norm i0)) (u (|f q - f p|))) (eq_refl_here K (k * T))
+      (fle_eq (eq_trans (eq_map Scalar Scalar (z. k * z) (|inv k * f q - inv k * f p|) (inv k * |f q - f p|) (fabs_common_factor i0)) (u (|f q - f p|))) (eq_refl_here K (k * T))
         (fmul_le (fst k0) (h (fn (s : Scalar) => inv k * f s) p q p0 pq qt (fn (p' q' C : Scalar) (ap : p <= p') (pq' : p' <= q') (qb : q' <= q) (l : (Forall (s : Scalar) (ps : p' <= s) (sq : s <= q') -> B s <= C)) =>
-          (fle_eq (eq_sym (scaled_gap_norm i0)) (eq_trans (calc inv k * ((q' - p') * (k * C)) = inv k * (k * ((q' - p') * C)) by algebra) (u' ((q' - p') * C)))
+          (fle_eq (eq_sym (fabs_common_factor i0)) (eq_trans (calc inv k * ((q' - p') * (k * C)) = inv k * (k * ((q' - p') * C)) by algebra) (u' ((q' - p') * C)))
             (fmul_le i0 (g p' q' (k * C) ap pq' qb (fn (s : Scalar) (ps : p' <= s) (sq : s <= q') => (fmul_le (fst k0) (l s ps sq)))))))))))
     (fst (finv_pos k0)) (fn (z : Scalar) => (eq_trans (calc k * (inv k * z) = (k * inv k) * z by algebra) (eq_trans (eq_map (r. r * z) (finv_right (fpos_ne_zero k0))) (rone_left z)))) (fn (z : Scalar) => (eq_trans (calc inv k * (k * z) = (k * inv k) * z by algebra) (eq_trans (eq_map (r. r * z) (finv_right (fpos_ne_zero k0))) (rone_left z)))))) ;
-Schema other_side_below (x y e : Scalar) (h : |x - y| <= e) : y <= x + e :=
-  (fle_eq (calc (-(x - y)) + x = y by algebra) (calc e + x = x + e by algebra) (fle_add x (fle_trans (fle_abs (-(x - y))) (fle_trans (fle_of_eq (fabs_neg (x - y))) h)))) ;
 Schema growth_regathered (F G p q b e : Scalar) (l : (q - p) * b <= (G - F) + (q - p) * (half * e)) : (q - p) * (b + half * e) <= (G + e * q) - (F + e * p) :=
   (fle_trans (fle_eq (calc (q - p) * b + (q - p) * (half * e) = (q - p) * (b + half * e) by algebra) (calc ((G - F) + (q - p) * (half * e)) + (q - p) * (half * e) = (G - F) + (q - p) * (half * e + half * e) by algebra) (fle_add ((q - p) * (half * e)) l))
     (fle_of_eq (eq_trans (eq_map (z. (G - F) + (q - p) * z) (fhalf_sum e)) (calc (G - F) + (q - p) * e = (G + e * q) - (F + e * p) by algebra)))) ;
@@ -49,46 +46,46 @@ Schema inner_time_near (p q r s d : Scalar) (ps : p <= s) (sq : s <= q) (i : |p 
     (fle_lt_trans (fle_eq (calc (r - s - p) + p = -(s - r) by algebra) (calc (r - s - p) + s = -(p - r) by algebra) (fle_add_both (fle_refl (r - s - p)) ps)) (fle_lt_trans (fle_eq refl (fabs_neg (p - r)) (fle_abs (-(p - r)))) i))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (B F : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (a b : (rel (ring K))) (ab : (fle K a b)) (c : CurveContinuous K (fieldNormed K) B a b) (pr : IsCurvePrimitive K (fieldNormed K) B F a b) (f : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (g : HasRateBelow K B f a b) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (B F : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (a b : (rel (ring K))) (ab : (fle K a b)) (c : CurveContinuous K (fieldNormed K) B a b) (pr : IsCurvePrimitive K (fieldNormed K) B F a b) (f : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (g : HasRateBelow K B f a b) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 Schema rate_below_near (r n d s : Scalar) (near : CurveNear K Line B a b r n d) (as : a <= s) (sb : s <= b) (h : |s - r| < d) : B s <= B r + n :=
   (fle_eq (calc (B s - B r) + B r = B s by algebra) (calc n + B r = B r + n by algebra) (fle_add (B r) (fle_trans (fle_abs (B s - B r)) (near s as sb h)))) ;
 Schema slope_below_growth (p q r n d : Scalar) (near : SlopeNear K Line F a b (B r) n r d) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) : (q - p) * B r <= (F q - F p) + (q - p) * n :=
-  (other_side_below (near p q ap pq qb i j)) ;
+  (fabs_sub_other (near p q ap pq qb i j)) ;
 Schema rate_growth_near (p q r e d : Scalar) (k : CurveNear K Line B a b r (half * e) d) (m : SlopeNear K Line F a b (B r) (half * e) r d) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) : |f q - f p| <= (F q + e * q) - (F p + e * p) :=
-  (fle_trans (g p q (B r + half * e) ap pq qb (fn (s : Scalar) (ps : p <= s) (sq : s <= q) => (rate_below_near em complete ab c pr g k (fle_trans ap ps) (fle_trans sq qb) (inner_time_near ps sq i j))))
-    (growth_regathered (slope_below_growth em complete ab c pr g m ap pq qb i j))) ;
+  (fle_trans (g p q (B r + half * e) ap pq qb (fn (s : Scalar) (ps : p <= s) (sq : s <= q) => (rate_below_near complete ab c pr g k (fle_trans ap ps) (fle_trans sq qb) (inner_time_near ps sq i j))))
+    (growth_regathered (slope_below_growth complete ab c pr g m ap pq qb i j))) ;
 Schema growth_local (e : Scalar) (e0 : 0 < e) : GrowsLocally K Line f (s. F s + e * s) a b :=
   (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => (exists_elim (d1. i. (exists_elim (d2. j. (exists_elim (d. m.
     (exists_intro d (both (fst m) (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (u : |p - r| < d) (z : |q - r| < d) =>
-      (rate_growth_near em K complete B F a b ab c pr f g p q r e d (fn (s : Scalar) (as : a <= s) (sb : s <= b) (h : |s - r| < d) => ((snd i) s as sb (flt_le_trans h (fst (snd m))))) (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (u : |p - r| < d) (z : |q - r| < d) => ((snd j) p q ap pq qb (flt_le_trans u (snd (snd m))) (flt_le_trans z (snd (snd m))))) ap pq qb u z)))))
+      (rate_growth_near K complete B F a b ab c pr f g p q r e d (fn (s : Scalar) (as : a <= s) (sb : s <= b) (h : |s - r| < d) => ((snd i) s as sb (flt_le_trans h (fst (snd m))))) (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (u : |p - r| < d) (z : |q - r| < d) => ((snd j) p q ap pq qb (flt_le_trans u (snd (snd m))) (flt_le_trans z (snd (snd m))))) ap pq qb u z)))))
       (smaller_above (fst i) (fst j)))) (pr r ar rb (half * e) (fmul_pos fhalf_pos e0)))) (c r ar rb (half * e) (fmul_pos fhalf_pos e0)))) ;
 Schema growth_below_primitive : |f b - f a| <= F b - F a :=
-  (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (n. N.
-    (fle_trans (curve_growth em complete ab (growth_local em complete ab c pr g (fst N)))
+  (fle_of_all_room (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (n. N.
+    (fle_trans (curve_growth complete ab (growth_local complete ab c pr g (fst N)))
       (fle_eq (calc (F b - F a) + n * (b - a) = (F b + n * b) - (F a + n * a) by algebra) refl (fle_add_both (fle_refl (F b - F a)) (snd (snd N))))))
     (small_factor K (b - a) e (fsub_nonneg ab) e0)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (B F : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (t : (rel (ring K))) (c : CurveContinuous K (fieldNormed K) B (rzero (ring K)) t) (pr : IsCurvePrimitive K (fieldNormed K) B F (rzero (ring K)) t) (b0 : (Forall (s : (rel (ring K))) (s0 : (fle K (rzero (ring K)) s)) (l : (fle K s t)) -> (fle K (rzero (ring K)) (B s)))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (B F : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (t : (rel (ring K))) (c : CurveContinuous K (fieldNormed K) B (rzero (ring K)) t) (pr : IsCurvePrimitive K (fieldNormed K) B F (rzero (ring K)) t) (b0 : (Forall (s : (rel (ring K))) (s0 : (fle K (rzero (ring K)) s)) (l : (fle K s t)) -> (fle K (rzero (ring K)) (B s)))) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 Schema part_below_primitive (a b : Scalar) (a0 : 0 <= a) (ab : a <= b) (bt : b <= t) (f : (Pi (s : Scalar) -> Scalar)) (g : HasRateBelow K B f a b) : |f b - f a| <= F b - F a :=
-  (growth_below_primitive em complete ab (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. i. (exists_intro d (both (fst i) (fn (s : Scalar) (as : a <= s) (sb : s <= b) (h : |s - r| < d) => ((snd i) s (fle_trans a0 as) (fle_trans sb bt) h))))) (c r (fle_trans a0 ar) (fle_trans rb bt) e e0)))
+  (growth_below_primitive complete ab (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. i. (exists_intro d (both (fst i) (fn (s : Scalar) (as : a <= s) (sb : s <= b) (h : |s - r| < d) => ((snd i) s (fle_trans a0 as) (fle_trans sb bt) h))))) (c r (fle_trans a0 ar) (fle_trans rb bt) e e0)))
     (primitive_within a0 bt pr) g) ;
 Schema rate_primitive_grows (a b : Scalar) (a0 : 0 <= a) (ab : a <= b) (bt : b <= t) : 0 <= F b - F a :=
-  (fle_trans (fabs_nonneg (0 - 0)) (part_below_primitive em K complete B F t c pr b0 a b a0 ab bt (fn (s : Scalar) => 0) (fn (p q C : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (l : (Forall (s : Scalar) (ps : p <= s) (sq : s <= q) -> B s <= C)) =>
+  (fle_trans (fabs_nonneg (0 - 0)) (part_below_primitive K complete B F t c pr b0 a b a0 ab bt (fn (s : Scalar) => 0) (fn (p q C : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (l : (Forall (s : Scalar) (ps : p <= s) (sq : s <= q) -> B s <= C)) =>
     (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc 0 - 0 = 0 by algebra)) fabs_zero)) (fmul_nonneg (fsub_nonneg pq) (fle_trans (b0 p (fle_trans a0 ap) (fle_trans pq (fle_trans qb bt))) (l p (fle_refl p) pq))))))) ;
 Schema parts_added (x p q y : Scalar) (l : 0 <= p - x) (l' : 0 <= y - q) : q - p <= y - x :=
   (fle_eq (calc 0 + (0 + (q - p)) = q - p by algebra) (calc (p - x) + ((y - q) + (q - p)) = y - x by algebra) (fle_add_both l (fle_add (q - p) l'))) ;
 Schema growth_below_total : IsTotalOfRate K B t (F t - F 0) :=
   (fn (f : (Pi (s : Scalar) -> Scalar)) (p q : Scalar) (p0 : 0 < p) (pq : p <= q) (qt : q < t) (g : HasRateBelow K B f p q) =>
-    (fle_trans (part_below_primitive em complete c pr b0 (fst p0) pq (fst qt) g) (parts_added em complete c pr b0 (rate_primitive_grows em complete c pr b0 (fle_refl 0) (fst p0) (fle_trans pq (fst qt))) (rate_primitive_grows em complete c pr b0 (fle_trans (fst p0) pq) (fst qt) (fle_refl t))))) ;
+    (fle_trans (part_below_primitive complete c pr b0 (fst p0) pq (fst qt) g) (parts_added complete c pr b0 (rate_primitive_grows complete c pr b0 (fle_refl 0) (fst p0) (fle_trans pq (fst qt))) (rate_primitive_grows complete c pr b0 (fle_trans (fst p0) pq) (fst qt) (fle_refl t))))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (B : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (t T : (rel (ring K))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (B : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (t T : (rel (ring K))) ;
 open normed_signs K ;
 Schema integral_is_total (c : CurveContinuous K (fieldNormed K) B 0 t) (b0 : (Forall (s : Scalar) (s0 : 0 <= s) (l : s <= t) -> 0 <= B s)) (i : IsCurveIntegral K (fieldNormed K) B 0 t T) : IsTotalOfRate K B t T :=
-  (exists_elim (F. j. (transport (z. IsTotalOfRate K B t z) (eq_sym (snd j)) (growth_below_total em complete c (fst j) b0))) i) ;
+  (exists_elim (F. j. (transport (z. IsTotalOfRate K B t z) (eq_sym (snd j)) (growth_below_total complete c (fst j) b0))) i) ;
 End ;

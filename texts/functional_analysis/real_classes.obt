@@ -13,6 +13,9 @@
 use "../integration/l2_multiplier.obt" ;
 use "../integration/l2_pulled.obt" ;
 use "../integration/l2_simple_dense.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (Z : ComplexField) (X : (LargeType 0)) ;
 open normed_signs (cf_reals Z) ;
@@ -70,7 +73,7 @@ Schema imaginary_is_unit_part (i : Complex) (a : Id Complex (conj i) (-_Z i)) (b
   qed ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+Section (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
   (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
     (w : (IsSimpleIntegral (cf_reals Z) X L I))
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
@@ -92,21 +95,21 @@ Schema square_of_given_parts (u v a : Scalar) (e : u = a) (h : v = 0) : u * u + 
 Schema real_square_real (a : Scalar) : rpart (conj (complex a) *_Z complex a) = a * a :=
   (calc rpart (conj (complex a) *_Z complex a) = rpart (complex a) * rpart (complex a) + ipart (complex a) * ipart
     (complex a) by product_real_part p
-    = a * a by square_of_given_parts em complete w p (real_real_part p)
+    = a * a by square_of_given_parts complete w p (real_real_part p)
       (real_imag_part p)) ;
 Schema simple_known (g h : NumFun (cf_reals Z) X) (c d : Scalar) (Lg : L g) (e : (Forall (x : X) -> g x = h x)) (k : I g = d) (k' : d = c)
   : IntegralIs K X L I h c :=
   (transport (z. IntegralIs K X L I h z) (eq_trans (eq_sym (snd (simple_same w Lg e)))
     (eq_trans k k'))
-    (integral_is_simple em complete w (fst (simple_same w Lg e)))) ;
+    (integral_is_simple excluded_middle complete w (fst (simple_same w Lg e)))) ;
 Section (pr : (SimpleProducts (cf_reals Z) X L)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
   (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
   (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) ;
 let Of f := (numbersOf Z X f) ;
 let Vct := (el G) ;
 let RFun := (NumFun (cf_reals Z) X) ;
-Schema real_function_in (f : RFun) (Lf : L f) : InL2 (Of f) := (simple_parts_in_l2 em complete w p pr
-  (real_function_simple em complete w p Lf)) ;
+Schema real_function_in (f : RFun) (Lf : L f) : InL2 (Of f) := (simple_parts_in_l2 excluded_middle complete w p pr
+  (real_function_simple complete w p Lf)) ;
 # functions with the same values have the same class
 Schema equal_values_one_class (f g : Fun) (a : InL2 f) (b : InL2 g) (v v' : Vct) (i : (R f) v) (i' : (R g) v') (e : (Forall (x : X) -> Id Number (f x) (g x)))
   : Id Vct v v' :=
@@ -117,44 +120,44 @@ abbrevFm IsRealClassMap (T : (Pi (f : RFun) -> Vct)) := (Forall (f : RFun) (Lf :
 Schema real_class_only (f : RFun) (Lf : L f) : (Exists (v : Vct) * Both ((R (Of f)) v) (Forall (z : Vct) (k : (R (Of f)) z) -> Id Vct z v)) :=
   (exists_elim (v. i. exists_intro v
       (both i
-        (fn (z : Vct) (k : (R (Of f)) z) => equal_values_one_class em complete w p pr l s
-          (real_function_in em complete w p pr l s Lf)
-          (real_function_in em complete w p pr l s Lf) k i (fn (x : X) => refl))))
-    ((fst (snd (fst s))) (Of f) (real_function_in em complete w p pr l s Lf))) ;
-Schema real_class_map_exists (ur : UniqueChoice RFun Vct) : (Exists (T :
-  (Pi (f : RFun) -> Vct)) * IsRealClassMap em Z complete X L I w rpart ipart join p pr l G m B Q R s T) :=
-  (choice_on_set em RFun Vct ur (f. L f) (f. v. (R (Of f)) v) (gzero G) (f. i. real_class_only em complete w p pr l s i)) ;
-Section (T : (Pi (f : NumFun (cf_reals Z) X) -> el G)) (t : IsRealClassMap em Z complete X L I w rpart ipart join p pr l G m B Q R s T) ;
+        (fn (z : Vct) (k : (R (Of f)) z) => equal_values_one_class complete w p pr l s
+          (real_function_in complete w p pr l s Lf)
+          (real_function_in complete w p pr l s Lf) k i (fn (x : X) => refl))))
+    ((fst (snd (fst s))) (Of f) (real_function_in complete w p pr l s Lf))) ;
+Schema real_class_map_exists : (Exists (T :
+  (Pi (f : RFun) -> Vct)) * IsRealClassMap Z complete X L I w rpart ipart join p pr l G m B Q R s T) :=
+  (choice_on_set excluded_middle RFun Vct ur (f. L f) (f. v. (R (Of f)) v) (gzero G) (f. i. real_class_only complete w p pr l s i)) where ur := (unique_choice RFun Vct) ;
+Section (T : (Pi (f : NumFun (cf_reals Z) X) -> el G)) (t : IsRealClassMap Z complete X L I w rpart ipart join p pr l G m B Q R s T) ;
 let v +_G w := (gadd G v w) ;
 Schema class_by_values (f g : RFun) (Lf : L f) (Lg : L g) (e : (Forall (x : X) -> f x = g x)) : Id Vct (T f) (T g) :=
-  (equal_values_one_class em complete w p pr l s
-    (real_function_in em complete w p pr l s Lf)
-    (real_function_in em complete w p pr l s Lg) (t f Lf) (t g Lg)
+  (equal_values_one_class complete w p pr l s
+    (real_function_in complete w p pr l s Lf)
+    (real_function_in complete w p pr l s Lg) (t f Lf) (t g Lg)
     (fn (x : X) => eq_map (a. complex a) (e x))) ;
 Schema class_of_sum (f g : RFun) (Lf : L f) (Lg : L g) : Id Vct (T (fn (x : X) => f x + g x)) (T f +_G T g) :=
-  (equal_values_one_class em complete w p pr l s
-    (real_function_in em complete w p pr l s (fst (simple_sum w Lf Lg)))
-    ((fst (fst (fst (fst (snd l))))) (Of f) (Of g) (real_function_in em complete w p pr l s Lf)
-      (real_function_in em complete w p pr l s Lg))
+  (equal_values_one_class complete w p pr l s
+    (real_function_in complete w p pr l s (fst (simple_sum w Lf Lg)))
+    ((fst (fst (fst (fst (snd l))))) (Of f) (Of g) (real_function_in complete w p pr l s Lf)
+      (real_function_in complete w p pr l s Lg))
       (t (fn (x : X) => f x + g x) (fst (simple_sum w Lf Lg)))
-    ((fst (snd (snd (snd (snd (fst s)))))) (Of f) (Of g) (real_function_in em complete w p pr l s Lf)
-      (real_function_in em complete w p pr l s Lg) (T f) (T g) (t f Lf) (t g Lg))
+    ((fst (snd (snd (snd (snd (fst s)))))) (Of f) (Of g) (real_function_in complete w p pr l s Lf)
+      (real_function_in complete w p pr l s Lg) (T f) (T g) (t f Lf) (t g Lg))
       (fn (x : X) => ((fst (complex_laws Z)) (f x) (g x)))) ;
 Schema class_of_real_multiple (c : Scalar) (f : RFun) (Lf : L f) : Id Vct (T (fn (x : X) => c * f x)) ((m (complex c)) (T f)) :=
-  (equal_values_one_class em complete w p pr l s
-    (real_function_in em complete w p pr l s (fst (simple_multiple w c Lf)))
-    ((fst ((fst (snd (snd l))) (complex c))) (Of f) (real_function_in em complete w p pr l s Lf)) (t (fn (x : X) => c * f x) (fst (simple_multiple w c Lf)))
-    ((snd (snd (snd (snd (snd (snd (fst s))))))) (Of f) (real_function_in em complete w p pr l s Lf) (complex c) (T f)
+  (equal_values_one_class complete w p pr l s
+    (real_function_in complete w p pr l s (fst (simple_multiple w c Lf)))
+    ((fst ((fst (snd (snd l))) (complex c))) (Of f) (real_function_in complete w p pr l s Lf)) (t (fn (x : X) => c * f x) (fst (simple_multiple w c Lf)))
+    ((snd (snd (snd (snd (snd (snd (fst s))))))) (Of f) (real_function_in complete w p pr l s Lf) (complex c) (T f)
       (t f Lf)) (fn (x : X) => ((fst (snd (complex_laws Z))) c (f x)))) ;
 Schema real_class_square (f : RFun) (Lf : L f) : Q (T f) = I (fn (x : X) => f x * f x) :=
-  (l2_norm_square l s (real_function_in em complete w p pr l s Lf) (t f Lf)
+  (l2_norm_square l s (real_function_in complete w p pr l s Lf) (t f Lf)
     (both
-      (simple_known em complete w p (pr f Lf f Lf)
+      (simple_known complete w p (pr f Lf f Lf)
         (fn (x : X) => eq_sym
-          (real_square_real em complete w p)) refl
+          (real_square_real complete w p)) refl
         (eq_sym
           (real_real_part p (I (fn (x : X) => f x * f x)))))
-      (simple_known em complete w p (simple_zero w)
+      (simple_known complete w p (simple_zero w)
         (fn (x : X) => eq_sym (square_imag_part p))
           (simple_zero_value w)
         (eq_sym (real_imag_part p))))) ;
@@ -168,34 +171,34 @@ Schema real_class_product (f g : RFun) (Lf : L f) (Lg : L g) : Id Number ((B (T 
     let q := (fn (x : X) => conj (complex (f x)) *_Z complex (g x))
     let ra := (fn (a : Scalar) => real_real_part p)
     let ia := (fn (a : Scalar) => real_imag_part p)
-    have r : IntegralIs K X L I (fn (x : X) => rpart (q x)) (rpart (complex c)) by simple_known em complete w p (pr f Lf g Lg)
+    have r : IntegralIs K X L I (fn (x : X) => rpart (q x)) (rpart (complex c)) by simple_known complete w p (pr f Lf g Lg)
       (fn (x : X) => eq_sym (eq_trans (product_real_part p)
-        (given_parts_product em Z complete X L I w rpart ipart join p pr l G m B Q R s T t (rpart (complex (f x))) (rpart (complex (g x))) (f x) (g x)
+        (given_parts_product Z complete X L I w rpart ipart join p pr l G m B Q R s T t (rpart (complex (f x))) (rpart (complex (g x))) (f x) (g x)
           (ipart (complex (f x))) (ipart (complex (g x)))
           (ra (f x)) (ra (g x)) (ia (f x)) (ia (g x))))) refl (eq_sym Scalar (rpart (complex c)) c (ra c))
-    have i : IntegralIs K X L I (fn (x : X) => ipart (q x)) (ipart (complex c)) by simple_known em complete w p (simple_zero w)
+    have i : IntegralIs K X L I (fn (x : X) => ipart (q x)) (ipart (complex c)) by simple_known complete w p (simple_zero w)
       (fn (x : X) => eq_sym (eq_trans (product_imag_part p)
-        (given_parts_crossed em Z complete X L I w rpart ipart join p pr l G m B Q R s T t (rpart (complex (f x))) (rpart (complex (g x)))
+        (given_parts_crossed Z complete X L I w rpart ipart join p pr l G m B Q R s T t (rpart (complex (f x))) (rpart (complex (g x)))
           (ipart (complex (f x))) (ipart (complex (g x)))
           (ia (f x)) (ia (g x))))) (simple_zero_value w) (eq_sym (ia c))
-    show Id Number ((B (T f)) (T g)) (complex c) by l2_inner l s (real_function_in em complete w p pr l s Lf) (t f Lf)
-      (real_function_in em complete w p pr l s Lg) (t g Lg)
+    show Id Number ((B (T f)) (T g)) (complex c) by l2_inner l s (real_function_in complete w p pr l s Lf) (t f Lf)
+      (real_function_in complete w p pr l s Lg) (t g Lg)
       (both r i)
   qed ;
 Schema multiplied_class (V : RFun) (H : Map G G) (j : MapsVectors Fun InL2 G R (mulReal Z X V) H) (f g : RFun) (Lf : L f) (Lg : L g)
   (e : (Forall (x : X) -> V x * f x = g x)) (a : InL2 ((mulReal Z X V) (Of f))) : Id Vct (H (T f)) (T g) :=
-  (equal_values_one_class em complete w p pr l s a
-    (real_function_in em complete w p pr l s Lg)
-    (j (Of f) (real_function_in em complete w p pr l s Lf) (T f) (t f Lf)) (t g Lg)
+  (equal_values_one_class complete w p pr l s a
+    (real_function_in complete w p pr l s Lg)
+    (j (Of f) (real_function_in complete w p pr l s Lf) (T f) (t f Lf)) (t g Lg)
     (fn (x : X) => eq_trans
       (eq_sym ((fst (snd (complex_laws Z))) (V x) (f x)))
       (eq_map (a. complex a) (e x)))) ;
 Schema pulled_class (chi : (Pi (x : X) -> X)) (H : Map G G) (j : MapsVectors Fun InL2 G R (pullBy Z X chi) H) (f : RFun) (Lf : L f)
   (Lg : L (fn (x : X) => f (chi x))) : Id Vct (H (T f)) (T (fn (x : X) => f (chi x))) :=
-  (equal_values_one_class em complete w p pr l s
-    (real_function_in em complete w p pr l s Lg)
-    (real_function_in em complete w p pr l s Lg)
-    (j (Of f) (real_function_in em complete w p pr l s Lf) (T f) (t f Lf)) (t (fn (x : X) => f (chi x)) Lg)
+  (equal_values_one_class complete w p pr l s
+    (real_function_in complete w p pr l s Lg)
+    (real_function_in complete w p pr l s Lg)
+    (j (Of f) (real_function_in complete w p pr l s Lf) (T f) (t f Lf)) (t (fn (x : X) => f (chi x)) Lg)
       (fn (x : X) => refl)) ;
 Schema class_by_parts (i : Number) (u : IsUnitPart Z rpart ipart join p i) (r : Fun) (h : HasSimpleParts Z X L rpart ipart r) (v : Vct) (k : (R r) v)
     : Id Vct v (T (fn (x : X) => rpart (r x)) +_G (m i) (T (fn (x : X) => ipart i * ipart (r x)))) :=
@@ -203,19 +206,17 @@ Schema class_by_parts (i : Number) (u : IsUnitPart Z rpart ipart join p i) (r : 
     let a := (fn (x : X) => rpart (r x))
     let b := (fn (x : X) => ipart i * ipart (r x))
     have Lb : L b by fst (simple_multiple w (ipart i) (snd h))
-    have c : InL2 ((Scale i) (Of b)) by (fst ((fst (snd (snd l))) i)) (Of b) (real_function_in em complete w p pr l s Lb)
+    have c : InL2 ((Scale i) (Of b)) by (fst ((fst (snd (snd l))) i)) (Of b) (real_function_in complete w p pr l s Lb)
     have d : (R ((Scale i) (Of b))) ((m i) (T b)) by (snd (snd (snd (snd (snd (snd (fst s))))))) (Of b)
-      (real_function_in em complete w p pr l s Lb) i (T b) (t b Lb)
-    show Id Vct v (T a +_G (m i) (T b)) by equal_values_one_class em complete w p pr l s
-      (simple_parts_in_l2 em complete w p pr h)
-      ((fst (fst (fst (fst (snd l))))) (Of a) ((Scale i) (Of b)) (real_function_in em complete w p pr l s (fst h)) c) k
-      ((fst (snd (snd (snd (snd (fst s)))))) (Of a) ((Scale i) (Of b)) (real_function_in em complete w p pr l s (fst h)) c
+      (real_function_in complete w p pr l s Lb) i (T b) (t b Lb)
+    show Id Vct v (T a +_G (m i) (T b)) by equal_values_one_class complete w p pr l s
+      (simple_parts_in_l2 excluded_middle complete w p pr h)
+      ((fst (fst (fst (fst (snd l))))) (Of a) ((Scale i) (Of b)) (real_function_in complete w p pr l s (fst h)) c) k
+      ((fst (snd (snd (snd (snd (fst s)))))) (Of a) ((Scale i) (Of b)) (real_function_in complete w p pr l s (fst h)) c
         (T a) ((m i) (T b)) (t a (fst h)) d)
       (fn (x : X) => eq_sym (number_by_parts Z rpart ipart join p i u (r x)))
   qed ;
-Schema classes_dense (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
-  (uc : (UniqueChoice X (rel (ring (cf_reals Z)))))
-    (i : Number) (u : IsUnitPart Z rpart ipart join p i) (v : Vct) (e : Scalar) (e0 : 0 < e)
+Schema classes_dense (i : Number) (u : IsUnitPart Z rpart ipart join p i) (v : Vct) (e : Scalar) (e0 : 0 < e)
     : (Exists (f g : RFun) * Both (Both (L f) (L g)) (Q (gadd G v (gneg G (T f +_G (m i) (T g)))) <= e)) :=
   (exists_elim (r. h. exists_elim (y. k. exists_intro
     (fn (x : X) => rpart (r x))
@@ -226,7 +227,7 @@ Schema classes_dense (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z
             (fst (simple_multiple w (ipart i) (snd (fst (fst k))))))
           (transport (z. Q (gadd G v (gneg G z)) <= e)
             (class_by_parts t u (fst (fst k)) (snd (fst k))) (snd k))))) h)
-    (l2_simple_vectors_dense em complete w p cc un uc pr l s v e0)) ;
+    (l2_simple_vectors_dense excluded_middle complete w p cc un uc pr l s v e0)) where cc := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))) and un := (unique_choice Nat (rel (ring (cf_reals Z)))) and uc := (unique_choice X (rel (ring (cf_reals Z)))) ;
 End ;
 End ;
 End ;

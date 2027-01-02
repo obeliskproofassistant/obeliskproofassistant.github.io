@@ -16,6 +16,7 @@
 use "largest_value_norm.obt" ;
 use "../analysis/fixed_point.obt" ;
 use "spectral_radius.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) (E : (NormedSpace K)) ;
 open normed_signs K ;
@@ -78,66 +79,65 @@ Schema mean_of_two (q h h' : Scalar) (e : q * h' = h) (x y z : Vec E) (r : z +_E
     =_E q (z +_E h' y) +_E (z -_E q z) by sym scaled_add K E q z (h' y) =_E q x +_E (z -_E q z) by r =_E q x +_E (1 z -_E q z) by sym one_scaled K E z =_E q x +_E (1 - q) z by sym sub_scaled K E 1 q z) ;
 End ;
 
-Section (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (uf : UniqueChoice (el (vecs E)) (rel (ring K))) (G(x : el (vecs E))(y : el (vecs E)) : prop) (M : rel (ring K)) (J : TimeFamily K E) (j : IsPowerBounded K E (x. y. G x y) M J) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (G(x : el (vecs E))(y : el (vecs E)) : prop) (M : rel (ring K)) (J : TimeFamily K E) (j : IsPowerBounded K E (x. y. G x y) M J) ;
 open normed_signs K ;
 Schema bounded_step_linear (h : Scalar) (h0 : 0 < h) : IsLinear K E E (J h) := (inverse_step_linear K E (x. y. G x y) (fst j) h (J h) ((fst (snd (snd j))) h h0)) ;
 Schema step_powers_norming (h : Scalar) (h0 : 0 < h) : IsNormingFamily K E (PowersOf K E (J h)) M :=
-  (powers_norming K E (J h) (bounded_step_linear K E complete uf (x. y. G x y) M J j h h0) M ((snd (snd (snd j))) h h0)) ;
+  (powers_norming K E (J h) (bounded_step_linear K E complete (x. y. G x y) M J j h h0) M ((snd (snd (snd j))) h h0)) ;
 Schema all_powers_norming : IsNormingFamily K E (AllPowers K E J) M :=
   (both (Forall (S : Fun K E E) (s : (AllPowers K E J) S) -> Both (IsLinear K E E S) (BoundedBy K E E S M)) (Exists (S : Fun K E E) * Both ((AllPowers K E J) S) (Forall (x : Vec E) -> S x =_E x))
-    (fn (S : Fun K E E) (s : (AllPowers K E J) S) => exists_elim (h. p. (fst (step_powers_norming K E complete uf (x. y. G x y) M J j h (fst p))) S (snd p)) s)
+    (fn (S : Fun K E E) (s : (AllPowers K E J) S) => exists_elim (h. p. (fst (step_powers_norming K E complete (x. y. G x y) M J j h (fst p))) S (snd p)) s)
     (exists_intro (S. Both ((AllPowers K E J) S) (Forall (x : Vec E) -> S x =_E x)) (fn (x : Vec E) => x) (both ((AllPowers K E J) (fn (x : Vec E) => x)) (Forall (x : Vec E) -> x =_E x)
       (exists_intro (h. Both (0 < h) ((PowersOf K E (J h)) (fn (x : Vec E) => x))) 1 (both (0 < 1) ((PowersOf K E (J 1)) (fn (x : Vec E) => x)) (fzero_lt_one K) (first_power K E (J 1)))) (fn (x : Vec E) => refl x)))) ;
 # the supremum over the powers of J(h) does not get larger under J(h)
 Schema same_step_shrinks (h : Scalar) (h0 : 0 < h) (m : (Pi (x : Vec E) -> Scalar)) (l : IsLargestValue K E (PowersOf K E (J h)) m) (x : Vec E) : m ((J h) x) <= m x :=
-  (largest_least K E (PowersOf K E (J h)) M (step_powers_norming K E complete uf (x. y. G x y) M J j h h0) m l ((J h) x) (m x) (fn (S : Fun K E E) (s : (PowersOf K E (J h)) S) =>
+  (largest_least K E (PowersOf K E (J h)) M (step_powers_norming K E complete (x. y. G x y) M J j h h0) m l ((J h) x) (m x) (fn (S : Fun K E E) (s : (PowersOf K E (J h)) S) =>
     exists_elim (n. e. (transport (Vec E) (u. |u|_E <= m x) ((iterates K E (J h) x) (succ n)) (S ((J h) x))
       (eq_sym (Vec E) (S ((J h) x)) ((iterates K E (J h) x) (succ n)) (eq_trans (Vec E) (S ((J h) x)) ((iterates K E (J h) ((J h) x)) n) ((iterates K E (J h) x) (succ n)) (e ((J h) x)) (power_shift K E (J h) x n)))
-      (below_largest K E (PowersOf K E (J h)) M (step_powers_norming K E complete uf (x. y. G x y) M J j h h0) m l (fn (x : Vec E) => (iterates K E (J h) x) (succ n))
+      (below_largest K E (PowersOf K E (J h)) M (step_powers_norming K E complete (x. y. G x y) M J j h h0) m l (fn (x : Vec E) => (iterates K E (J h) x) (succ n))
         (exists_intro (k. (Forall (x : Vec E) -> (iterates K E (J h) x) (succ n) =_E (iterates K E (J h) x) k)) (succ n) (fn (x : Vec E) => refl ((iterates K E (J h) x) (succ n)))) x))) s)) ;
 Schema shrinks_by_mean (h : Scalar) (h0 : 0 < h) (m : (Pi (x : Vec E) -> Scalar)) (l : IsLargestValue K E (PowersOf K E (J h)) m) (q : Scalar) (q0 : 0 < q) (q1 : q <= 1) (x z y : Vec E) (g : G z y) (e : z +_E h y =_E q x +_E (1 - q) z) : m z <= m x :=
   (mean_not_below K E q (m z) (m x) q0
     (calc m z = m ((J h) (z +_E h y)) by eq_map (Vec E) Scalar (u. m u) z ((J h) (z +_E h y)) (eq_sym (Vec E) ((J h) (z +_E h y)) z ((snd ((fst (snd (snd j))) h h0)) z y g)) at m z
-      <= m (z +_E h y) by same_step_shrinks K E complete uf (x. y. G x y) M J j h h0 m l (z +_E h y)
+      <= m (z +_E h y) by same_step_shrinks K E complete (x. y. G x y) M J j h h0 m l (z +_E h y)
       = m (q x +_E (1 - q) z) by eq_map (Vec E) Scalar (u. m u) (z +_E h y) (q x +_E (1 - q) z) e at m (z +_E h y)
-      <= m (q x) + m ((1 - q) z) by largest_sum K E (PowersOf K E (J h)) M (step_powers_norming K E complete uf (x. y. G x y) M J j h h0) m l (q x) ((1 - q) z)
-      = |q| * m x + m ((1 - q) z) by largest_multiple K E (PowersOf K E (J h)) M (step_powers_norming K E complete uf (x. y. G x y) M J j h h0) m l q x
-      = |q| * m x + |1 - q| * m z by largest_multiple K E (PowersOf K E (J h)) M (step_powers_norming K E complete uf (x. y. G x y) M J j h h0) m l (1 - q) z
+      <= m (q x) + m ((1 - q) z) by largest_sum K E (PowersOf K E (J h)) M (step_powers_norming K E complete (x. y. G x y) M J j h h0) m l (q x) ((1 - q) z)
+      = |q| * m x + m ((1 - q) z) by largest_multiple K E (PowersOf K E (J h)) M (step_powers_norming K E complete (x. y. G x y) M J j h h0) m l q x
+      = |q| * m x + |1 - q| * m z by largest_multiple K E (PowersOf K E (J h)) M (step_powers_norming K E complete (x. y. G x y) M J j h h0) m l (1 - q) z
       = q * m x + |1 - q| * m z by fabs_of_nonneg K q (fst q0)
       = q * m x + (1 - q) * m z by fabs_of_nonneg K (1 - q) (fsub_nonneg K q 1 q1))) ;
-Schema step_quotient (h h' : Scalar) (h0' : 0 < h') : h * inv h' * h' = h := (calc h * inv h' * h' = h * (inv h' * h') by algebra = h * 1 by finv_left K h' (fpos_ne_zero K h' h0') = h by algebra) ;
 Schema step_quotient_small (h h' : Scalar) (h0' : 0 < h') (o : h <= h') : h * inv h' <= 1 := (calc h * inv h' <= h' * inv h' by fmul_le_right K h h' (inv h') (fst (finv_pos K h' h0')) o = 1 by finv_right K h' (fpos_ne_zero K h' h0')) ;
 # nor under J(h') for h' >= h
 Schema larger_step_shrinks (h h' : Scalar) (h0 : 0 < h) (h0' : 0 < h') (o : h <= h') (m : (Pi (x : Vec E) -> Scalar)) (l : IsLargestValue K E (PowersOf K E (J h)) m) (x : Vec E) : m ((J h') x) <= m x :=
-  (exists_elim (y. p. (shrinks_by_mean K E complete uf (x. y. G x y) M J j h h0 m l (h * inv h') (fmul_pos K h (inv h') h0 (finv_pos K h' h0')) (step_quotient_small K E complete uf (x. y. G x y) M J j h h' h0' o) x ((J h') x) y (fst p)
-      (mean_of_two K E (h * inv h') h h' (step_quotient K E complete uf (x. y. G x y) M J j h h' h0') x y ((J h') x) (snd p)))) ((fst ((fst (snd (snd j))) h' h0')) x)) ;
+  (exists_elim (y. p. (shrinks_by_mean K E complete (x. y. G x y) M J j h h0 m l (h * inv h') (fmul_pos K h (inv h') h0 (finv_pos K h' h0')) (step_quotient_small K E complete (x. y. G x y) M J j h h' h0' o) x ((J h') x) y (fst p)
+      (mean_of_two K E (h * inv h') h h' (fdivide_mul K h h' h0') x y ((J h') x) (snd p)))) ((fst ((fst (snd (snd j))) h' h0')) x)) ;
 End ;
 
-Section (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (uf : UniqueChoice (el (vecs E)) (rel (ring K))) (G(x : el (vecs E))(y : el (vecs E)) : prop) (M : rel (ring K)) (J : TimeFamily K E) (j : IsPowerBounded K E (x. y. G x y) M J)
+Section (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (G(x : el (vecs E))(y : el (vecs E)) : prop) (M : rel (ring K)) (J : TimeFamily K E) (j : IsPowerBounded K E (x. y. G x y) M J)
     (N : (Pi (x : el (vecs E)) -> rel (ring K))) (a : IsLargestValue K E (AllPowers K E J) N) ;
 open normed_signs K ;
 Schema one_step_below_all (h : Scalar) (h0 : 0 < h) (m : (Pi (x : Vec E) -> Scalar)) (l : IsLargestValue K E (PowersOf K E (J h)) m) (x : Vec E) : m x <= N x :=
-  (largest_least K E (PowersOf K E (J h)) M (step_powers_norming K E complete uf (x. y. G x y) M J j h h0) m l x (N x) (fn (S : Fun K E E) (s : (PowersOf K E (J h)) S) =>
-    below_largest K E (AllPowers K E J) M (all_powers_norming K E complete uf (x. y. G x y) M J j) N a S (exists_intro (h. Both (0 < h) ((PowersOf K E (J h)) S)) h (both (0 < h) ((PowersOf K E (J h)) S) h0 s)) x)) ;
+  (largest_least K E (PowersOf K E (J h)) M (step_powers_norming K E complete (x. y. G x y) M J j h h0) m l x (N x) (fn (S : Fun K E E) (s : (PowersOf K E (J h)) S) =>
+    below_largest K E (AllPowers K E J) M (all_powers_norming K E complete (x. y. G x y) M J j) N a S (exists_intro (h. Both (0 < h) ((PowersOf K E (J h)) S)) h (both (0 < h) ((PowersOf K E (J h)) S) h0 s)) x)) ;
 # |J(h)^n J(h') x| <= N x, for h <= h' and for h' <= h
 Schema value_after_larger (h h' : Scalar) (h0 : 0 < h) (h0' : 0 < h') (o : h <= h') (S : Fun K E E) (s : (PowersOf K E (J h)) S) (x : Vec E) : |S ((J h') x)|_E <= N x :=
-  (exists_elim (m. l. (calc |S ((J h') x)|_E <= m ((J h') x) by below_largest K E (PowersOf K E (J h)) M (step_powers_norming K E complete uf (x. y. G x y) M J j h h0) m l S s ((J h') x)
-      <= m x by larger_step_shrinks K E complete uf (x. y. G x y) M J j h h' h0 h0' o m l x <= N x by one_step_below_all K E complete uf (x. y. G x y) M J j N a h h0 m l x))
-    (largest_value_exists K E complete uf (PowersOf K E (J h)) M (step_powers_norming K E complete uf (x. y. G x y) M J j h h0))) ;
+  (exists_elim (m. l. (calc |S ((J h') x)|_E <= m ((J h') x) by below_largest K E (PowersOf K E (J h)) M (step_powers_norming K E complete (x. y. G x y) M J j h h0) m l S s ((J h') x)
+      <= m x by larger_step_shrinks K E complete (x. y. G x y) M J j h h' h0 h0' o m l x <= N x by one_step_below_all K E complete (x. y. G x y) M J j N a h h0 m l x))
+    (largest_value_exists K E complete (PowersOf K E (J h)) M (step_powers_norming K E complete (x. y. G x y) M J j h h0))) ;
 Schema value_after_smaller (h h' : Scalar) (h0 : 0 < h) (h0' : 0 < h') (o : h' <= h) (S : Fun K E E) (s : (PowersOf K E (J h)) S) (x : Vec E) : |S ((J h') x)|_E <= N x :=
   (exists_elim (m. l. (exists_elim (n. e. (calc |S ((J h') x)|_E = |(iterates K E (J h) ((J h') x)) n|_E by norm_eq K E (S ((J h') x)) ((iterates K E (J h) ((J h') x)) n) (e ((J h') x)) at |S ((J h') x)|_E
-      <= m ((iterates K E (J h) ((J h') x)) n) by largest_above K E (PowersOf K E (J h')) M (step_powers_norming K E complete uf (x. y. G x y) M J j h' h0') m l ((iterates K E (J h) ((J h') x)) n)
-      <= m ((J h') x) by powers_shrink K E m (J h) (fn (x : Vec E) => larger_step_shrinks K E complete uf (x. y. G x y) M J j h' h h0' h0 o m l x) ((J h') x) n
-      <= m x by same_step_shrinks K E complete uf (x. y. G x y) M J j h' h0' m l x <= N x by one_step_below_all K E complete uf (x. y. G x y) M J j N a h' h0' m l x)) s))
-    (largest_value_exists K E complete uf (PowersOf K E (J h')) M (step_powers_norming K E complete uf (x. y. G x y) M J j h' h0'))) ;
+      <= m ((iterates K E (J h) ((J h') x)) n) by largest_above K E (PowersOf K E (J h')) M (step_powers_norming K E complete (x. y. G x y) M J j h' h0') m l ((iterates K E (J h) ((J h') x)) n)
+      <= m ((J h') x) by powers_shrink K E m (J h) (fn (x : Vec E) => larger_step_shrinks K E complete (x. y. G x y) M J j h' h h0' h0 o m l x) ((J h') x) n
+      <= m x by same_step_shrinks K E complete (x. y. G x y) M J j h' h0' m l x <= N x by one_step_below_all K E complete (x. y. G x y) M J j N a h' h0' m l x)) s))
+    (largest_value_exists K E complete (PowersOf K E (J h')) M (step_powers_norming K E complete (x. y. G x y) M J j h' h0'))) ;
 Schema all_steps_shrink (h' : Scalar) (h0' : 0 < h') (x : Vec E) : N ((J h') x) <= N x :=
-  (largest_least K E (AllPowers K E J) M (all_powers_norming K E complete uf (x. y. G x y) M J j) N a ((J h') x) (N x) (fn (S : Fun K E E) (s : (AllPowers K E J) S) => exists_elim (h. p.
-    (or_elim (h <= h') (h' <= h) (|S ((J h') x)|_E <= N x) (o. value_after_larger K E complete uf (x. y. G x y) M J j N a h h' (fst p) h0' o S (snd p) x)
-      (o. value_after_smaller K E complete uf (x. y. G x y) M J j N a h h' (fst p) h0' o S (snd p) x) (fle_total K h h'))) s)) ;
-let E' := (secondNorm K E N (largest_value_laws K E (AllPowers K E J) M (all_powers_norming K E complete uf (x. y. G x y) M J j) N a)) ;
+  (largest_least K E (AllPowers K E J) M (all_powers_norming K E complete (x. y. G x y) M J j) N a ((J h') x) (N x) (fn (S : Fun K E E) (s : (AllPowers K E J) S) => exists_elim (h. p.
+    (or_elim (h <= h') (h' <= h) (|S ((J h') x)|_E <= N x) (o. value_after_larger K E complete (x. y. G x y) M J j N a h h' (fst p) h0' o S (snd p) x)
+      (o. value_after_smaller K E complete (x. y. G x y) M J j N a h h' (fst p) h0' o S (snd p) x) (fle_total K h h'))) s)) ;
+let E' := (secondNorm K E N (largest_value_laws K E (AllPowers K E J) M (all_powers_norming K E complete (x. y. G x y) M J j) N a)) ;
 Schema steps_for_second_norm : IsStepFamily K E' (x. y. G x y) J :=
   (both (KeepsCombinations K E' (x. y. G x y)) (Both (Forall (w : Vec E) -> (J 0) w =_E w) (Forall (h : Scalar) (h0 : 0 < h) -> IsStep K E' (x. y. G x y) h (J h))) (fst j)
     (both (Forall (w : Vec E) -> (J 0) w =_E w) (Forall (h : Scalar) (h0 : 0 < h) -> IsStep K E' (x. y. G x y) h (J h)) (fst (snd j))
       (fn (h : Scalar) (h0 : 0 < h) => both (IsInverseStep K E (x. y. G x y) h (J h)) (BoundedBy K E' E' (J h) 1) ((fst (snd (snd j))) h h0)
-        (fn (x : Vec E) => transport Scalar (r. N ((J h) x) <= r) (N x) (1 * N x) (calc N x = 1 * N x by algebra) (all_steps_shrink K E complete uf (x. y. G x y) M J j N a h h0 x))))) ;
+        (fn (x : Vec E) => transport Scalar (r. N ((J h) x) <= r) (N x) (1 * N x) (calc N x = 1 * N x by algebra) (all_steps_shrink K E complete (x. y. G x y) M J j N a h h0 x))))) ;
 End ;

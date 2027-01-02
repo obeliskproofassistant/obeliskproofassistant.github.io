@@ -23,6 +23,8 @@ use "operator_root.obt" ;
 use "parseval.obt" ;
 use "double_adjoint.obt" ;
 use "selfadjoint_kinds.obt" ;
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
 
 Section (R : CommutativeRing) ;
 open ring_signs R ;
@@ -31,7 +33,6 @@ Schema green_ring (i j p s t q a b : F) (m : j = -i) (e : p + s = t * q) : i * (
     (t * q + b * q + a * t) by e = i * ((b + t) * (a + q) - b * a) by algebra) ;
 Schema number_turned_back (i j x : F) (m : j * i = 1) (h : i * x = 0) : x = 0 :=
   (calc x = 1 * x by algebra = j * i * x by sym m = j * (i * x) by algebra = j * 0 by h = 0 by algebra) ;
-Schema numbers_equal_from (x y : F) (h : x - y = 0) : x = y := (calc x = x - y + y by algebra = 0 + y by h = y by algebra) ;
 Schema products_no_difference (x y : F) (h : x = y) : x - y = 0 := (calc x - y = y - y by h = 0 by algebra) ;
 Schema twisted_products (s s' a b c d : F) (m : s' * s = 1) (h : a = s * c) (k : b = s' * d) : d * c - b * a = 0 :=
   (calc d * c - b * a = d * c - (s' * d) * a by k = d * c - (s' * d) * (s * c) by h = d * c - s' * s * (d * c) by algebra = d * c - 1 *
@@ -90,14 +91,11 @@ abbrevTerm twistedGraph (s : Complex) : Relation E :=
 End ;
 End ;
 
-Schema no_multiple (x : Vec) : 0_C \Scaling x = 0 := (group_hom_zero C (r. t. scale_sum_of_scalars r t x)) ;
-Schema linear_at_nothing (J : Operator E) (a : IsLinearOperator E J) : J 0 = 0 := (group_hom_zero (vectors E) (v. w. (fst a) v w)) ;
 Schema nothing_removed : 0 - 0 = 0 := (calc 0 - 0 = 0 by algebra) ;
 Schema scale_minus (a : Complex) (x y : Vec) : a \Scaling (x - y) = a \Scaling x - a \Scaling y := (group_hom_sub (v. w. scale_sum_of_vectors a v w) x y) ;
 Schema opposite_acts (a : Complex) (x : Vec) : (-_C a) \Scaling x = - (a \Scaling x) := (group_hom_neg (r. t. scale_sum_of_scalars r t x) a) ;
-Schema scales_exchanged (a b : Complex) (x : Vec) : a \Scaling (b \Scaling x) = b \Scaling (a \Scaling x) :=
-  (eq_trans (scale_product a b x) (eq_trans (eq_map (r. r \Scaling x) (rmul_comm CR a b)) (eq_sym (scale_product b a x)))) ;
-Section (J : Operator E) (u : Vec) (l : IsIntegration E J u) (i : Complex) (im : IsImaginaryNumber E i) (one : complex 1_R =_C rone (cf_ring (field_of E))) ;
+Section (J : Operator E) (u : Vec) (l : IsIntegration E J u) (i : Complex) (im : IsImaginaryNumber E i) ;
+let one := (real_one (field_of E)) ;
 Schema parts_law (x y : Vec) : inner (J x) y +_C inner x (J y) =_C inner x u *_C inner u y := ((snd (fst l)) x y) ;
 Schema product_left (h y : Vec) (b : Complex) : inner (J h + b \Scaling u) (i \Scaling y) =_C i *_C (inner (J h) y +_C conj b *_C inner u y) :=
   (calc inner (J h + b \Scaling u) (i \Scaling y) =_C i *_C inner (J h + b \Scaling u) y by ip_scale_right
@@ -107,23 +105,22 @@ Schema product_right (h y : Vec) (a : Complex) : inner (i \Scaling h) (J y + a \
     =_C conj i *_C (inner h (J y) +_C inner h (a \Scaling u)) by ip_add_right =_C conj i *_C (inner h (J y) +_C a *_C inner h u) by ip_scale_right) ;
 let ends h b y a := ((conj b +_C inner h u) *_C (a +_C inner u y) -_C conj b *_C a) ;
 Schema green (h y : Vec) (a b : Complex) : inner (J h + b \Scaling u) (i \Scaling y) -_C inner (i \Scaling h) (J y + a \Scaling u) =_C i *_C (ends h b y a) :=
-  (eq_trans (eq_map2 (r. t. r -_C t) (product_left l im one h y b) (product_right l im one h y a))
-    (green_ring CR i (conj i) (inner (J h) y) (inner h (J y)) (inner h u) (inner u y) a (conj b) (fst im) (parts_law l im one h y))) ;
+  (eq_trans (eq_map2 (r. t. r -_C t) (product_left l im h y b) (product_right l im h y a))
+    (green_ring CR i (conj i) (inner (J h) y) (inner h (J y)) (inner h u) (inner u y) a (conj b) (fst im) (parts_law l im h y))) ;
 Schema green_zero (h y : Vec) (a b : Complex) (e : ends h b y a =_C 0_C) : inner (J h + b \Scaling u) (i \Scaling y) =_C inner (i \Scaling h)
   (J y + a \Scaling u) :=
-  (numbers_equal_from CR (inner (J h + b \Scaling u) (i \Scaling y)) (inner (i \Scaling h) (J y + a \Scaling u))
-    (eq_trans (green l im one h y a b) (eq_trans (eq_map (r. i *_C r) e) (ring_mul_zero CR i)))) ;
+  (group_sub_zero C (inner (J h + b \Scaling u) (i \Scaling y)) (inner (i \Scaling h) (J y + a \Scaling u))
+    (eq_trans (green l im h y a b) (eq_trans (eq_map (r. i *_C r) e) (ring_mul_zero CR i)))) ;
 Schema green_back (h y : Vec) (a b : Complex) (e : inner (J h + b \Scaling u) (i \Scaling y) =_C inner (i \Scaling h) (J y + a \Scaling u))
   : ends h b y a =_C 0_C :=
   (number_turned_back CR i (conj i) (ends h b y a) (eq_trans (snd im) one)
-    (eq_trans (eq_sym (green l im one h y a b)) (products_no_difference CR (inner (J h + b \Scaling u) (i \Scaling y))
+    (eq_trans (eq_sym (green l im h y a b)) (products_no_difference CR (inner (J h + b \Scaling u) (i \Scaling y))
     (inner (i \Scaling h) (J y + a \Scaling u)) e))) ;
-Schema without_end (y : Vec) : J y = J y + 0_C \Scaling u := (eq_sym (eq_trans (eq_map (r. J y + r) (no_multiple u)) (calc J y + 0 = J y by algebra))) ;
-Schema start_in_full (y : Vec) : (fullGraph E J u i) (J y) (i \Scaling y) := (exists_intro y (exists_intro 0_C (both (without_end l im one) refl))) ;
+Schema without_end (y : Vec) : J y = J y + 0_C \Scaling u := (eq_sym (eq_trans (eq_map (r. J y + r) (zero_scales u)) (calc J y + 0 = J y by algebra))) ;
+Schema start_in_full (y : Vec) : (fullGraph E J u i) (J y) (i \Scaling y) := (exists_intro y (exists_intro 0_C (both (without_end l im) refl))) ;
 Schema end_in_full : (fullGraph E J u i) u 0 := (exists_intro 0 (exists_intro (complex 1_R)
-  (both (calc u = 0 + u by algebra = J 0 + u by sym linear_at_nothing (fst (fst l)) = J 0 + complex 1_R \Scaling u by sym scale_one)
+  (both (calc u = 0 + u by algebra = J 0 + u by sym linear_keeps_zero (fst (fst l)) = J 0 + complex 1_R \Scaling u by sym scale_one)
   (eq_sym (group_hom_zero (vectors E) (v. w. scale_sum_of_vectors i v w)))))) ;
-Schema vector_returned (v : Vec) : conj i \Scaling (i \Scaling v) = v := (eq_trans scale_product (eq_trans (eq_map (r. r \Scaling v) (snd im)) (scale_one v))) ;
 Schema conj_twice (b : Complex) : conj (conj b) =_C b :=
   proof
     have e : inner u (b \Scaling u) =_C b by eq_trans ip_scale_right (eq_trans (eq_map (r. b *_C r) (eq_trans (fst (snd l)) one)) (ring_one_right CR b))
@@ -133,8 +130,8 @@ Schema conj_twice (b : Complex) : conj (conj b) =_C b :=
 Schema product_with_end (b : Complex) : inner (b \Scaling u) u =_C conj b :=
   (eq_trans ip_scale_left (eq_trans (eq_map (r. conj b *_C r) (eq_trans (fst (snd l)) one)) (ring_one_right CR (conj b)))) ;
 Schema conj_product (a b : Complex) : conj (a *_C b) =_C conj a *_C conj b :=
-  (calc conj (a *_C b) =_C inner ((a *_C b) \Scaling u) u by sym product_with_end l im one =_C inner (a \Scaling (b \Scaling u)) u by sym scale_product in Vec
-    =_C conj a *_C inner (b \Scaling u) u by ip_scale_left =_C conj a *_C conj b by product_with_end l im one) ;
+  (calc conj (a *_C b) =_C inner ((a *_C b) \Scaling u) u by sym product_with_end l im =_C inner (a \Scaling (b \Scaling u)) u by sym scale_product in Vec
+    =_C conj a *_C inner (b \Scaling u) u by ip_scale_left =_C conj a *_C conj b by product_with_end l im) ;
 Schema value_as_turned (v : Vec) : v = i \Scaling (conj i \Scaling v) := (eq_sym (imaginary_back im)) ;
 
 # ---- the adjoint of T ----
@@ -145,9 +142,9 @@ abbrevFm KeepsEnds (D : Set) := (Forall (g : Vec) (c : Complex) (m : D g) -> D (
 Schema ends_adjoint_from (D : Set) (w v : Vec) (f : (fullGraph E J u i) w v) : (AdjointGraph E (closedEnds E J u i D)) w v :=
   (fn (x z : Vec) (g : (closedEnds E J u i D) x z) => exists_elim (h. h'. exists_elim (b. k. exists_elim (y. m.
     (calc inner w z =_C inner (J h + b \Scaling u) z by fst k in Vec =_C inner (J h + b \Scaling u) (i \Scaling y) by snd (snd m) in Vec
-      =_C inner (i \Scaling h) (J y + 0_C \Scaling u) by green_zero l im one
+      =_C inner (i \Scaling h) (J y + 0_C \Scaling u) by green_zero l im
         (with_zero_end (conj b) (inner h u) (zero_and_zero CR (inner u y) (snd (fst m))) refl)
-      =_C inner (i \Scaling h) (J y) by sym without_end l im one in Vec =_C inner v (J y) by sym snd k in Vec =_C inner v x by sym fst
+      =_C inner (i \Scaling h) (J y) by sym without_end l im in Vec =_C inner v (J y) by sym snd k in Vec =_C inner v x by sym fst
         (snd m) in Vec)) g) h') f) ;
 Schema rest_beside_kernel (D : Set) (w v : Vec) (a : (AdjointGraph E (closedEnds E J u i D)) w v) (g : Vec) (m : D g) (o : inner u g =_C 0_C) : inner
   (w - J (conj i \Scaling v)) g =_C 0_C :=
@@ -155,93 +152,93 @@ Schema rest_beside_kernel (D : Set) (w v : Vec) (a : (AdjointGraph E (closedEnds
     let h := (conj i \Scaling v)
     have b : inner w (i \Scaling g) =_C inner (J h) (i \Scaling g) by (calc inner w (i \Scaling g) =_C inner v (J g) by a (J g) (i \Scaling g)
       (exists_intro g (both (both m o) (both refl refl)))
-      =_C inner (i \Scaling h) (J g) by value_as_turned l im one in Vec =_C inner (i \Scaling h) (J g + 0_C \Scaling u) by without_end l im one in Vec
-      =_C inner (J h + 0_C \Scaling u) (i \Scaling g) by sym green_zero l im one (with_zero_end (conj 0_C) (inner h u) (zero_and_zero CR (inner u g) o) refl)
-      =_C inner (J h) (i \Scaling g) by sym without_end l im one in Vec)
+      =_C inner (i \Scaling h) (J g) by value_as_turned l im in Vec =_C inner (i \Scaling h) (J g + 0_C \Scaling u) by without_end l im in Vec
+      =_C inner (J h + 0_C \Scaling u) (i \Scaling g) by sym green_zero l im (with_zero_end (conj 0_C) (inner h u) (zero_and_zero CR (inner u g) o) refl)
+      =_C inner (J h) (i \Scaling g) by sym without_end l im in Vec)
     have c : i *_C inner (w - J h) g =_C 0_C by eq_trans (eq_sym ip_scale_right)
-      (eq_trans (minus_left w (J h) (i \Scaling g)) (products_no_difference CR (inner w (i \Scaling g)) (inner (J h) (i \Scaling g)) b))
+      (eq_trans (ip_sub_left w (J h) (i \Scaling g)) (products_no_difference CR (inner w (i \Scaling g)) (inner (J h) (i \Scaling g)) b))
     show inner (w - J h) g =_C 0_C by number_turned_back CR i (conj i) (inner (w - J h) g) (eq_trans (snd im) one) c
   qed ;
 Schema unit_part_removed (r p : Complex) : r -_C p *_C complex 1_R =_C r -_C p :=
   (eq_map (t. r -_C t) (eq_trans (eq_map (t. p *_C t) one) (ring_one_right CR p))) ;
 Schema orthogonal_part (g : Vec) : inner u (g - inner u g \Scaling u) =_C 0_C :=
   (eq_trans minus_right (eq_trans (eq_map (r. inner u g -_C r) (eq_trans (ip_scale_right (inner u g) u u) (eq_map (r. inner u g *_C r) (fst (snd l)))))
-    (eq_trans (unit_part_removed l im one (inner u g) (inner u g)) (products_no_difference CR (inner u g) (inner u g) refl)))) ;
-Schema multiple_of_end (D : Set) (d : IsDense E D) (k : KeepsEnds E J u l i im one D) (r : Vec)
+    (eq_trans (unit_part_removed l im (inner u g) (inner u g)) (products_no_difference CR (inner u g) (inner u g) refl)))) ;
+Schema multiple_of_end (D : Set) (d : IsDense E D) (k : KeepsEnds E J u l i im D) (r : Vec)
   (o : (Forall (g : Vec) (m : D g) (o : inner u g =_C 0_C) -> inner r g =_C 0_C)) : r = inner u r \Scaling u :=
   proof
     let q := (r - inner u r \Scaling u)
     let c g := (inner u g)
     have z : q = 0 by dense_perp_zero d (fn (g : Vec) (m : D g) => (calc inner q g =_C inner q (g - c g \Scaling u + c g \Scaling u) by algebra in Vec
       =_C inner q (g - c g \Scaling u) +_C inner q (c g \Scaling u) by ip_add_right
-      =_C inner q (g - c g \Scaling u) +_C c g *_C inner q u by ip_scale_right =_C inner q (g - c g \Scaling u) +_C c g *_C 0_C by product_turned
-        (orthogonal_part l im one)
+      =_C inner q (g - c g \Scaling u) +_C c g *_C inner q u by ip_scale_right =_C inner q (g - c g \Scaling u) +_C c g *_C 0_C by ip_zero_turned
+        (orthogonal_part l im)
       =_C inner q (g - c g \Scaling u) +_C 0_C by ring_mul_zero CR (c g) =_C inner q (g - c g \Scaling u) by algebra
-      =_C inner r (g - c g \Scaling u) -_C inner (inner u r \Scaling u) (g - c g \Scaling u) by minus_left r (inner u r \Scaling u) (g - c g \Scaling u)
-      =_C 0_C -_C inner (inner u r \Scaling u) (g - c g \Scaling u) by o (g - c g \Scaling u) (k g (c g) m) (orthogonal_part l im one)
-      =_C 0_C -_C conj (inner u r) *_C inner u (g - c g \Scaling u) by ip_scale_left =_C 0_C -_C conj (inner u r) *_C 0_C by orthogonal_part l im one
+      =_C inner r (g - c g \Scaling u) -_C inner (inner u r \Scaling u) (g - c g \Scaling u) by ip_sub_left r (inner u r \Scaling u) (g - c g \Scaling u)
+      =_C 0_C -_C inner (inner u r \Scaling u) (g - c g \Scaling u) by o (g - c g \Scaling u) (k g (c g) m) (orthogonal_part l im)
+      =_C 0_C -_C conj (inner u r) *_C inner u (g - c g \Scaling u) by ip_scale_left =_C 0_C -_C conj (inner u r) *_C 0_C by orthogonal_part l im
       =_C 0_C -_C 0_C by ring_mul_zero CR (conj (inner u r)) =_C 0_C by algebra))
     show r = inner u r \Scaling u by (calc r = r - inner u r \Scaling u + inner u r \Scaling u by algebra = 0 + inner u r \Scaling u by z = inner u r \Scaling u by algebra)
   qed ;
-Schema ends_adjoint_inside (D : Set) (d : IsDense E D) (k : KeepsEnds E J u l i im one D) (w v : Vec) (a : (AdjointGraph E (closedEnds E J u i D)) w v) :
+Schema ends_adjoint_inside (D : Set) (d : IsDense E D) (k : KeepsEnds E J u l i im D) (w v : Vec) (a : (AdjointGraph E (closedEnds E J u i D)) w v) :
   (fullGraph E J u i) w v :=
   proof
     let h := (conj i \Scaling v)
     let r := (w - J h)
-    have e : r = inner u r \Scaling u by multiple_of_end d k (fn (g : Vec) (m : D g) (o : inner u g =_C 0_C) => rest_beside_kernel l im one a m o)
+    have e : r = inner u r \Scaling u by multiple_of_end d k (fn (g : Vec) (m : D g) (o : inner u g =_C 0_C) => rest_beside_kernel l im a m o)
     show (fullGraph E J u i) w v by exists_intro h (exists_intro (inner u r)
-      (both (calc w = J h + (w - J h) by algebra = J h + inner u (w - J h) \Scaling u by e) (value_as_turned l im one)))
+      (both (calc w = J h + (w - J h) by algebra = J h + inner u (w - J h) \Scaling u by e) (value_as_turned l im)))
   qed ;
 # T* = T1. See the head of the file.
-Schema ends_adjoint (D : Set) (d : IsDense E D) (k : KeepsEnds E J u l i im one D) : GraphsAgree E (AdjointGraph E (closedEnds E J u i D)) (fullGraph E J u i)
+Schema ends_adjoint (D : Set) (d : IsDense E D) (k : KeepsEnds E J u l i im D) : GraphsAgree E (AdjointGraph E (closedEnds E J u i D)) (fullGraph E J u i)
   :=
   (both (fn (w v : Vec) (a : (AdjointGraph E (closedEnds E J u i D)) w v) => ends_adjoint_inside d k a)
-    (fn (w v : Vec) (f : (fullGraph E J u i) w v) => ends_adjoint_from l im one f)) ;
+    (fn (w v : Vec) (f : (fullGraph E J u i) w v) => ends_adjoint_from l im f)) ;
 
 # ---- the adjoint of T1 ----
 Schema all_dense : IsDense E All := (fn (x : Vec) (e : Real) (p : pos E e) => exists_intro x (both refl (fle_eq (eq_sym (dsq_self x)) refl (fst p)))) ;
-Schema all_keep_ends : KeepsEnds E J u l i im one All := (fn (g : Vec) (c : Complex) (m : All g) => refl) ;
+Schema all_keep_ends : KeepsEnds E J u l i im All := (fn (g : Vec) (c : Complex) (m : All g) => refl) ;
 Schema smaller_adjoint (G H : Relation E) (h : GraphInside E G H) (w v : Vec) (a : (AdjointGraph E H) w v) : (AdjointGraph E G) w v :=
   (fn (x z : Vec) (g : G x z) => a x z (h x z g)) ;
 Schema ends_in_full (D : Set) : GraphInside E (closedEnds E J u i D) (fullGraph E J u i) :=
   (fn (x z : Vec) (g : (closedEnds E J u i D) x z) => exists_elim (y. m. transport (r. (fullGraph E J u i) r z) (eq_sym (fst (snd m)))
-    (transport (r. (fullGraph E J u i) (J y) r) (eq_sym (snd (snd m))) (start_in_full l im one))) g) ;
+    (transport (r. (fullGraph E J u i) (J y) r) (eq_sym (snd (snd m))) (start_in_full l im))) g) ;
 Schema adjoint_turned (G H : Relation E) (h : (Forall (x z : Vec) (g : G x z) -> (AdjointGraph E H) x z)) (w v : Vec) (a : H w v) : (AdjointGraph E G) w v :=
   (fn (x z : Vec) (g : G x z) => (calc inner w z =_C conj (inner z w) by ip_hermitian =_C conj
     (inner x v) by sym h x z g w v a =_C inner v x by sym ip_hermitian)) ;
 Schema full_adjoint_from (w v : Vec) (g : (closedEnds E J u i All) w v) : (AdjointGraph E (fullGraph E J u i)) w v :=
-  (adjoint_turned l im one (fn (x z : Vec) (f : (fullGraph E J u i) x z) => ends_adjoint_from l im one f) g) ;
+  (adjoint_turned l im (fn (x z : Vec) (f : (fullGraph E J u i) x z) => ends_adjoint_from l im f) g) ;
 Schema both_ends_vanish (h : Vec) (b : Complex) (a : (AdjointGraph E (fullGraph E J u i)) (J h + b \Scaling u) (i \Scaling h)) : Both (inner h u =_C 0_C)
   (b =_C 0_C) :=
   proof
     have k : (Forall (y : Vec) (c : Complex) -> ends h b y c =_C 0_C) by
-      (fn (y : Vec) (c : Complex) => green_back l im one (a (J y + c \Scaling u) (i \Scaling y) (exists_intro y (exists_intro c (both refl refl)))))
-    have t : inner h u =_C 0_C by only_ends CR (conj b) (inner h u) (inner u 0) (k 0 (rone CR)) (right_nothing u)
+      (fn (y : Vec) (c : Complex) => green_back l im (a (J y + c \Scaling u) (i \Scaling y) (exists_intro y (exists_intro c (both refl refl)))))
+    have t : inner h u =_C 0_C by only_ends CR (conj b) (inner h u) (inner u 0) (k 0 (rone CR)) (ip_zero_right u)
     have c : conj b =_C 0_C by other_end CR (conj b) (inner h u) (inner u u) (k u 0_C) (eq_trans (fst (snd l)) one) t
-    show Both (inner h u =_C 0_C) (b =_C 0_C) by both t (calc b =_C conj (conj b) by sym conj_twice l im one =_C conj 0_C by c =_C 0_C by conj_nothing)
+    show Both (inner h u =_C 0_C) (b =_C 0_C) by both t (calc b =_C conj (conj b) by sym conj_twice l im =_C conj 0_C by c =_C 0_C by conj_nothing)
   qed ;
 Schema full_adjoint_inside (w v : Vec) (a : (AdjointGraph E (fullGraph E J u i)) w v) : (closedEnds E J u i All) w v :=
   (exists_elim (h. h'. exists_elim (b. k. proof
     have a' : (AdjointGraph E (fullGraph E J u i)) (J h + b \Scaling u) (i \Scaling h) by transport (r. (AdjointGraph E (fullGraph E J u i)) r (i \Scaling h))
       (fst k) (transport (r. (AdjointGraph E (fullGraph E J u i)) w r) (snd k) a)
-    let o := (both_ends_vanish l im one a')
-    show (closedEnds E J u i All) w v by exists_intro h (both (both refl (product_turned (fst o)))
-      (both (eq_trans (fst k) (calc J h + b \Scaling u = J h + 0_C \Scaling u by snd o in Complex = J h by sym without_end l im one)) (snd k)))
-  qed) h') (ends_adjoint_inside (all_dense l im one) (all_keep_ends l im one)
-    (smaller_adjoint l im one (ends_in_full l im one All) a))) ;
+    let o := (both_ends_vanish l im a')
+    show (closedEnds E J u i All) w v by exists_intro h (both (both refl (ip_zero_turned (fst o)))
+      (both (eq_trans (fst k) (calc J h + b \Scaling u = J h + 0_C \Scaling u by snd o in Complex = J h by sym without_end l im)) (snd k)))
+  qed) h') (ends_adjoint_inside (all_dense l im) (all_keep_ends l im)
+    (smaller_adjoint l im (ends_in_full l im All) a))) ;
 # T1* = T with all y, which is T**. See the head of the file.
 Schema full_adjoint : GraphsAgree E (AdjointGraph E (fullGraph E J u i)) (closedEnds E J u i All) :=
-  (both (fn (w v : Vec) (a : (AdjointGraph E (fullGraph E J u i)) w v) => full_adjoint_inside l im one a)
-    (fn (w v : Vec) (g : (closedEnds E J u i All) w v) => full_adjoint_from l im one g)) ;
+  (both (fn (w v : Vec) (a : (AdjointGraph E (fullGraph E J u i)) w v) => full_adjoint_inside l im a)
+    (fn (w v : Vec) (g : (closedEnds E J u i All) w v) => full_adjoint_from l im g)) ;
 Schema ends_symmetric (D : Set) : SymmetricGraph E (closedEnds E J u i D) :=
-  (fn (x z : Vec) (g : (closedEnds E J u i D) x z) => ends_adjoint_from l im one ((ends_in_full l im one D) x z g)) ;
+  (fn (x z : Vec) (g : (closedEnds E J u i D) x z) => ends_adjoint_from l im ((ends_in_full l im D) x z g)) ;
 Schema end_not_zero : Not (u = 0) := (fn (z : u = 0) => (fpos_ne_zero (fzero_lt_one Reals))
-  (creal_injective (eq_trans (calc complex 1_R =_C inner u u by sym fst (snd l) =_C inner u 0 by z in Vec =_C 0_C by right_nothing) (eq_sym (creal_zero E))))) ;
+  (creal_injective (eq_trans (calc complex 1_R =_C inner u u by sym fst (snd l) =_C inner u 0 by z in Vec =_C 0_C by ip_zero_right) (eq_sym (creal_zero E))))) ;
 Schema full_not_symmetric : Not (SymmetricGraph E (fullGraph E J u i)) :=
-  (fn (y : SymmetricGraph E (fullGraph E J u i)) => exists_elim (h. m. (end_not_zero l im one) (calc u = J h by fst (snd m)
-    = J (conj i \Scaling (i \Scaling h)) by sym vector_returned l im one = J (conj i \Scaling 0) by sym snd
-      (snd m) = J 0 by multiple_of_nothing = 0 by linear_at_nothing (fst (fst l))))
-    (full_adjoint_inside l im one (y u 0 (end_in_full l im one)))) ;
+  (fn (y : SymmetricGraph E (fullGraph E J u i)) => exists_elim (h. m. (end_not_zero l im) (calc u = J h by fst (snd m)
+    = J (conj i \Scaling (i \Scaling h)) by sym imaginary_forth_back im = J (conj i \Scaling 0) by sym snd
+      (snd m) = J 0 by scale_zero_vector = 0 by linear_keeps_zero (fst (fst l))))
+    (full_adjoint_inside l im (y u 0 (end_in_full l im)))) ;
 
 # ---- the self-adjoint extensions ----
 Section (s : Complex) (sm : conj s *_C s =_C complex 1_R) ;
@@ -250,15 +247,15 @@ let S := (twistedGraph E J u i s) ;
 Schema ends_in_twisted (D : Set) : GraphInside E (closedEnds E J u i D) S :=
   (fn (x z : Vec) (g : (closedEnds E J u i D) x z) => exists_elim (y. k. exists_intro y (exists_intro 0_C (both
     (eq_sym (eq_trans (eq_map (r. s *_C r) (zero_and_zero CR (inner u y) (snd (fst k)))) (ring_mul_zero CR s)))
-    (both (eq_trans (fst (snd k)) (without_end l im one)) (snd (snd k)))))) g) ;
+    (both (eq_trans (fst (snd k)) (without_end l im)) (snd (snd k)))))) g) ;
 Schema conj_of_end (h : Vec) (b : Complex) (e : b =_C s *_C (b +_C inner u h)) : conj b =_C conj s *_C (conj b +_C inner h u) :=
-  (calc conj b =_C conj (s *_C (b +_C inner u h)) by e =_C conj s *_C conj (b +_C inner u h) by conj_product l im one
+  (calc conj b =_C conj (s *_C (b +_C inner u h)) by e =_C conj s *_C conj (b +_C inner u h) by conj_product l im
     =_C conj s *_C (conj b +_C conj (inner u h)) by cbar_add =_C conj s *_C (conj b +_C inner h u) by sym ip_hermitian) ;
 Schema twisted_symmetric : SymmetricGraph E S :=
   (fn (w v : Vec) (f : S w v) (x z : Vec) (g : S x z) => exists_elim (h. h'. exists_elim (b. k. exists_elim (y. y'. exists_elim (a. m.
     (calc inner w z =_C inner (J h + b \Scaling u) z by fst (snd k) in Vec =_C inner (J h + b \Scaling u) (i \Scaling y) by snd (snd m) in Vec
-      =_C inner (i \Scaling h) (J y + a \Scaling u) by green_zero l im one
-        (twisted_products CR s (conj s) a (conj b) (a +_C inner u y) (conj b +_C inner h u) unit_s (fst m) (conj_of_end l im one sm (fst k)))
+      =_C inner (i \Scaling h) (J y + a \Scaling u) by green_zero l im
+        (twisted_products CR s (conj s) a (conj b) (a +_C inner u y) (conj b +_C inner h u) unit_s (fst m) (conj_of_end l im sm (fst k)))
       =_C inner v (J y + a \Scaling u) by sym snd (snd k) in Vec =_C inner v x by sym fst (snd m) in Vec)) y') g) h') f) ;
 Schema end_from_test (h : Vec) (b : Complex) (a : (AdjointGraph E S) (J h + b \Scaling u) (i \Scaling h)) : b =_C s *_C (b +_C inner u h) :=
   proof
@@ -268,22 +265,22 @@ Schema end_from_test (h : Vec) (b : Complex) (a : (AdjointGraph E S) (J h + b \S
     have t : S (J y + s \Scaling u) (i \Scaling y) by exists_intro y (exists_intro s
       (both (eq_sym (eq_trans (eq_map (r. s *_C r) o) (ring_one_right CR s))) (both refl refl)))
     have k : conj b =_C conj s *_C (conj b +_C inner h u) by twisted_back CR s (conj s) (conj b) (conj b +_C inner h u) unit_s
-      (unit_ends CR (conj b) (inner h u) s (inner u y) (green_back l im one (a (J y + s \Scaling u) (i \Scaling y) t)) o)
-    show b =_C s *_C (b +_C inner u h) by (calc b =_C conj (conj b) by sym conj_twice l im one =_C conj (conj s *_C (conj b +_C inner h u)) by k =_C conj
-      (conj s) *_C conj (conj b +_C inner h u) by conj_product l im one
-      =_C s *_C conj (conj b +_C inner h u) by conj_twice l im one =_C s *_C (conj (conj b) +_C conj (inner h u)) by cbar_add =_C s *_C
-        (b +_C conj (inner h u)) by conj_twice l im one =_C s *_C (b +_C inner u h) by sym ip_hermitian)
+      (unit_ends CR (conj b) (inner h u) s (inner u y) (green_back l im (a (J y + s \Scaling u) (i \Scaling y) t)) o)
+    show b =_C s *_C (b +_C inner u h) by (calc b =_C conj (conj b) by sym conj_twice l im =_C conj (conj s *_C (conj b +_C inner h u)) by k =_C conj
+      (conj s) *_C conj (conj b +_C inner h u) by conj_product l im
+      =_C s *_C conj (conj b +_C inner h u) by conj_twice l im =_C s *_C (conj (conj b) +_C conj (inner h u)) by cbar_add =_C s *_C
+        (b +_C conj (inner h u)) by conj_twice l im =_C s *_C (b +_C inner u h) by sym ip_hermitian)
   qed ;
 Schema twisted_inside (w v : Vec) (a : (AdjointGraph E S) w v) : S w v :=
   (exists_elim (h. h'. exists_elim (b. k. proof
     have a' : (AdjointGraph E S) (J h + b \Scaling u) (i \Scaling h) by transport (r. (AdjointGraph E S) r (i \Scaling h)) (fst k)
       (transport (r. (AdjointGraph E S) w r) (snd k) a)
-    show S w v by exists_intro h (exists_intro b (both (end_from_test l im one sm a') k))
-  qed) h') (ends_adjoint_inside (all_dense l im one) (all_keep_ends l im one)
-    (smaller_adjoint l im one (ends_in_twisted l im one sm All) a))) ;
+    show S w v by exists_intro h (exists_intro b (both (end_from_test l im sm a') k))
+  qed) h') (ends_adjoint_inside (all_dense l im) (all_keep_ends l im)
+    (smaller_adjoint l im (ends_in_twisted l im sm All) a))) ;
 # See the head of the file.
-Schema twisted_selfadjoint : SelfAdjointGraph E S := (both (twisted_symmetric l im one sm)
-  (fn (w v : Vec) (a : (AdjointGraph E S) w v) => twisted_inside l im one sm a)) ;
+Schema twisted_selfadjoint : SelfAdjointGraph E S := (both (twisted_symmetric l im sm)
+  (fn (w v : Vec) (a : (AdjointGraph E S) w v) => twisted_inside l im sm a)) ;
 End ;
 
 # ---- the spectra ----
@@ -292,16 +289,16 @@ End ;
 # Counterexample: J y = y and c = 1.
 abbrevFm HasVolterraInverses := (Both (Exists (c : Real) * OperatorBoundedBy E J c)
   (Forall (c : Complex) -> HasBoundedInverse E (fn (y : Vec) => y - c \Scaling J y))) ;
-Section (V : HasVolterraInverses E J u l i im one) (s : Complex) ;
+Section (V : HasVolterraInverses E J u l i im) (s : Complex) ;
 let c := (conj i *_C s) ;
 Schema shift_as_step (y w : Vec) (e : y - c \Scaling J y = i \Scaling w) : s \Scaling J y - w = i \Scaling y :=
-  (calc s \Scaling J y - w = i \Scaling (conj i \Scaling (s \Scaling J y - w)) by value_as_turned l im one
+  (calc s \Scaling J y - w = i \Scaling (conj i \Scaling (s \Scaling J y - w)) by value_as_turned l im
     = i \Scaling (conj i \Scaling (s \Scaling J y) - conj i \Scaling w) by scale_minus
     = i \Scaling (c \Scaling J y - conj i \Scaling w) by scale_product
     = i \Scaling (c \Scaling J y - (-_C i) \Scaling w) by fst im in Complex = i \Scaling (c \Scaling J y - (- (i \Scaling w))) by opposite_acts
     = i \Scaling (c \Scaling J y + i \Scaling w) by algebra = i \Scaling (c \Scaling J y + (y - c \Scaling J y)) by sym e = i \Scaling y by algebra) ;
 Schema step_as_shift (y w : Vec) (e : s \Scaling J y - w = i \Scaling y) : y - c \Scaling J y = i \Scaling w :=
-  (calc y - c \Scaling J y = conj i \Scaling (i \Scaling y) - c \Scaling J y by sym vector_returned l im one = conj i \Scaling
+  (calc y - c \Scaling J y = conj i \Scaling (i \Scaling y) - c \Scaling J y by sym imaginary_forth_back im = conj i \Scaling
     (s \Scaling J y - w) - c \Scaling J y by sym e
     = conj i \Scaling (s \Scaling J y) - conj i \Scaling w - c \Scaling J y by scale_minus = c \Scaling J y - conj i \Scaling w - c \Scaling J y by scale_product
     = - (conj i \Scaling w) by algebra = - ((-_C i) \Scaling w) by fst im in Complex = - (- (i \Scaling w)) by opposite_acts = i \Scaling w by algebra) ;
@@ -320,7 +317,7 @@ Schema start_inverse (d d' : Real) (T : Operator E) (b : OperatorBoundedBy E J d
       (fn (w w' : Vec) => (calc J (T (i \Scaling (w + w'))) = J (T (i \Scaling w + i \Scaling w')) by scale_sum_of_vectors = J
         (T (i \Scaling w) + T (i \Scaling w')) by (fst (fst (snd t))) (i \Scaling w) (i \Scaling w')
         = J (T (i \Scaling w)) + J (T (i \Scaling w')) by (fst (fst L)) (T (i \Scaling w)) (T (i \Scaling w'))))
-      (fn (a : Complex) (w : Vec) => (calc J (T (i \Scaling (a \Scaling w))) = J (T (a \Scaling (i \Scaling w))) by scales_exchanged = J
+      (fn (a : Complex) (w : Vec) => (calc J (T (i \Scaling (a \Scaling w))) = J (T (a \Scaling (i \Scaling w))) by multiples_swapped = J
         (a \Scaling T (i \Scaling w)) by (snd (fst (snd t))) a (i \Scaling w) = a \Scaling J (T (i \Scaling w)) by (snd (fst L)) a (T (i \Scaling w))))
     have bound : OperatorBoundedBy E (fn (w : Vec) => J (T (i \Scaling w))) (d' *_R d) by both (fmul_nonneg Reals d' d (fst b) (fst (snd (snd t))))
       (fn (w : Vec) => fle_eq refl
@@ -336,14 +333,14 @@ Schema start_spectrum : InGraphResolvent E (startGraph E J u i) s :=
   (exists_elim (d'. b. exists_elim (d. r. exists_elim (T. t. exists_intro (d' *_R d)
     (exists_intro (fn (w : Vec) => J (T (i \Scaling w))) (start_inverse V b t))) r) ((snd V) c)) (fst V)) ;
 Schema solution_not_zero (x : Vec) (e : x - c \Scaling J x = u) : Not (x = 0) :=
-  (fn (z : x = 0) => (end_not_zero l im one) (eq_trans (eq_sym e) (eq_trans
-    (eq_map2 (r. t. r - t) z (eq_trans (eq_map (r. c \Scaling J r) z) (eq_trans (eq_map (r. c \Scaling r) (linear_at_nothing (fst (fst l))))
-    (multiple_of_nothing c)))) nothing_removed))) ;
+  (fn (z : x = 0) => (end_not_zero l im) (eq_trans (eq_sym e) (eq_trans
+    (eq_map2 (r. t. r - t) z (eq_trans (eq_map (r. c \Scaling J r) z) (eq_trans (eq_map (r. c \Scaling r) (linear_keeps_zero (fst (fst l))))
+    (scale_zero_vector c)))) nothing_removed))) ;
 Schema regrouped_solution (x p : Vec) (e : x - p = u) : x = p + u := (calc x = p + (x - p) by algebra = p + u by e) ;
 Schema solution_in_full (x : Vec) (e : x - c \Scaling J x = u) : (fullGraph E J u i) x (s \Scaling x) :=
   (exists_intro (c \Scaling x) (exists_intro (complex 1_R) (both
     (eq_trans (regrouped_solution V s e) (eq_map2 (r. t. r + t) (eq_sym ((snd (fst (fst l))) c x)) (eq_sym (scale_one u))))
-    (eq_trans (value_as_turned l im one) (eq_map (r. i \Scaling r) (scale_product (conj i) s x)))))) ;
+    (eq_trans (value_as_turned l im) (eq_map (r. i \Scaling r) (scale_product (conj i) s x)))))) ;
 # Each number s is an eigenvalue of T1. See the head of the file.
 Schema full_spectrum : InGraphPointSpectrum E (fullGraph E J u i) s :=
   (exists_elim (d. r. exists_elim (T. t. exists_intro (T u) (both (solution_not_zero V ((fst (fst t)) u)) (solution_in_full V ((fst (fst t)) u)))) r)

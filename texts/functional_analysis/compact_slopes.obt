@@ -12,6 +12,7 @@
 # - test_closure_in_curve_closure, curve_closure_in_test_closure: so i d/dt on the smooth functions and on the C^1 functions have the same closure.
 use "smooth_slopes.obt" ;
 use "function_vectors.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) (O : (Pi (a : (rel (ring K))) -> prop)) ;
 open normed_signs K ;
@@ -23,7 +24,6 @@ Schema square_gap_zero (x y : Scalar) (h : x = 0) (k : y = 0) : (x + (-1) * y) *
   qed ;
 Schema square_gap_small (x y e : Scalar) (m : |x - y| <= e) : |(x + (-1) * y) * (x + (-1) * y)| <= e * e :=
   (calc |(x + (-1) * y) * (x + (-1) * y)| = |(x - y) * (x - y)| by algebra = |x - y| * |x - y| by fabs_mul <= e * e by fmul_le_both fabs_nonneg m fabs_nonneg m) ;
-Schema above_by_one (x : Scalar) : x < x + 1 := (flt_eq (calc x + 0 = x by algebra) refl (flt_add_left x (fzero_lt_one K))) ;
 Schema square_below_itself (x e : Scalar) (x0 : 0 <= x) (x1 : x <= 1) (h : x <= e) : x * x <= e :=
   (calc x * x <= x * 1 by fmul_le x0 x1 = x by algebra <= e by h) ;
 # Example: O a = True and O a = (0 < a).
@@ -37,9 +37,8 @@ Schema zero_around_same (f g : RealMap) (a b : Scalar) (e : (Forall (t : Scalar)
   (both (fn (t : Scalar) (l : t <= a) => eq_trans (eq_sym (e t)) ((fst z) t l)) (fn (t : Scalar) (l : b <= t) => eq_trans (eq_sym (e t)) ((snd z) t l))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (O : (Pi (a : (rel (ring K))) -> prop))
-  (cc : CountableChoice (Path K (fieldNormed K)))
-  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (I : (Pi (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) -> (rel (ring K))))
+Section (K : OrderedField) (complete : SupremumLaw K) (O : (Pi (a : (rel (ring K))) -> prop))
+  (I : (Pi (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) -> (rel (ring K))))
     (j : IsCompactIntegral K O I) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
@@ -47,47 +46,47 @@ let RealMap := (Pi (t : Scalar) -> Scalar) ;
 let Good f := (IsCompactCurve K O f) ;
 Schema curve_slope_sum (f f' g g' : RealMap) (p : IsCurveSlope K O f f') (q : IsCurveSlope K O g g') : IsCurveSlope K O (fn (t : Scalar) => f t + g t)
   (fn (t : Scalar) => f' t + g' t) :=
-  (both (both (compact_sum em (fst (fst p)) (fst (fst q))) (compact_sum em (snd (fst p)) (snd (fst q))))
+  (both (both (compact_sum (fst (fst p)) (fst (fst q))) (compact_sum (snd (fst p)) (snd (fst q))))
     (fn (a b : Scalar) => primitive_sum ((snd p) a b) ((snd q) a b))) ;
 Schema curve_slope_multiple (c : Scalar) (f f' : RealMap) (p : IsCurveSlope K O f f') : IsCurveSlope K O (fn (t : Scalar) => c * f t)
   (fn (t : Scalar) => c * f' t) :=
-  (both (both (compact_multiple em (fst (fst p))) (compact_multiple em (snd (fst p))))
-    (fn (a b : Scalar) => primitive_through (product_with_linear em complete c) (fabs_nonneg c)
+  (both (both (compact_multiple (fst (fst p))) (compact_multiple (snd (fst p))))
+    (fn (a b : Scalar) => primitive_through (product_with_linear complete c) (fabs_nonneg c)
       (fn (x : Scalar) => fle_of_eq fabs_mul) ((snd p) a b))) ;
 Schema curve_slope_zero (o : Scalar) (oo : O o) : IsCurveSlope K O (fn (t : Scalar) => 0) (fn (t : Scalar) => 0) :=
-  (both (both (compact_zero em oo) (compact_zero em oo))
+  (both (both (compact_zero oo) (compact_zero oo))
     (fn (a b : Scalar) => primitive_same_both
       (fn (t : Scalar) => refl) (fn (t : Scalar) => ring_mul_zero) (primitive_constant K Line 0 a b))) ;
 Schema curve_slope_parts (f f' g g' : RealMap) (p : IsCurveSlope K O f f') (q : IsCurveSlope K O g g') : I (fn (t : Scalar) => f t * g' t) + I
   (fn (t : Scalar) => f' t * g t) = 0 :=
   proof
-    let pr f g h k := (compact_times em (fst h) k)
+    let pr f g h k := (compact_times (fst h) k)
     let F := (fst (fst p))
     let F' := (snd (fst p))
     let G := (fst (fst q))
     let G' := (snd (fst q))
     have a : Good (fn (t : Scalar) => f' t * g t) by pr f' g F' G
     have b : Good (fn (t : Scalar) => f t * g' t) by pr f g' F G'
-    have s : Good (fn (t : Scalar) => f' t * g t + f t * g' t) by compact_sum em a b
-    have w : I (fn (t : Scalar) => f' t * g t + f t * g' t) = 0 by total_of_slope em complete cc us j
+    have s : Good (fn (t : Scalar) => f' t * g t + f t * g' t) by compact_sum a b
+    have w : I (fn (t : Scalar) => f' t * g t + f t * g' t) = 0 by total_of_slope complete j
       (pr f g F G) s (fn (u v : Scalar) => primitive_product ((snd p) u v) ((snd q) u v) ((fst F) u v) ((fst G) u v))
     have e : I (fn (t : Scalar) => f' t * g t + f t * g' t) = I (fn (t : Scalar) => f' t * g t) + I (fn (t : Scalar) => f t * g' t) by
-      total_of_sum em complete cc us j a b
+      total_of_sum complete j a b
     show I (fn (t : Scalar) => f t * g' t) + I (fn (t : Scalar) => f' t * g t) = 0 by
       eq_trans gcomm (eq_trans (eq_sym e) w)
   qed ;
 Schema total_within (f : RealMap) (h : Good f) (a b k : Scalar) (ab : a <= b) (z : ZeroAround K O f a b) (m : (Forall (t : Scalar) -> |f t| <= k)) : I f <=
   (b - a) * k :=
   proof
-    obtain (F : RealMap) where p by line_primitive_exists em complete cc us (fst h)
+    obtain (F : RealMap) where p by line_primitive_exists complete (fst h)
     show I f <= (b - a) * k by (calc I f = F b - F a by j f F h (fst p) a b ab z <= |F b - F a| by fle_abs
-      <= (b - a) * k by flat_bound em K Line complete f F k a b ab ((fst p) a b) (fn (t : Scalar) (i : a <= t) (i' : t <= b) => m t))
+      <= (b - a) * k by flat_bound K Line complete f F k a b ab ((fst p) a b) (fn (t : Scalar) (i : a <= t) (i' : t <= b) => m t))
   qed ;
 Section (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (av : Averages K F F) ;
 # Example: the line, and f a smooth hump.
 # Counterexample: f(t) = max(0, 1 - t^2)^2, which has no second derivative at t = 1.
-abbrevFm IsTestSlope (f f' : RealMap) := (Exists (a b : Scalar) * Both (Both (O a) (a <= b)) (IsSmoothSlopePair em K complete O F h av a b f f')) ;
-let Test f f' := (IsTestSlope em K complete O cc us I j F h av f f') ;
+abbrevFm IsTestSlope (f f' : RealMap) := (Exists (a b : Scalar) * Both (Both (O a) (a <= b)) (IsSmoothSlopePair K complete O F h av a b f f')) ;
+let Test f f' := (IsTestSlope K complete O I j F h av f f') ;
 Schema test_is_curve_slope (f f' : RealMap) (p : Test f f') : IsCurveSlope K O f f' :=
   proof
     obtain (a : Scalar) where p1 by p
@@ -97,24 +96,24 @@ Schema test_is_curve_slope (f f' : RealMap) (p : Test f f') : IsCurveSlope K O f
       (exists_intro a (exists_intro b (both (fst (fst p2)) (both (snd (fst p2)) ((snd (fst q)) k))))))
     let e := (fst (snd q))
     let e' := (snd (snd q))
-    show IsCurveSlope K O f f' by both (both (compact_same em (r zero) (fn (t : Scalar) => eq_sym (e t)))
-      (compact_same em (r (succ zero)) (fn (t : Scalar) => eq_sym (e' t))))
+    show IsCurveSlope K O f f' by both (both (compact_same (r zero) (fn (t : Scalar) => eq_sym (e t)))
+      (compact_same (r (succ zero)) (fn (t : Scalar) => eq_sym (e' t))))
       (fn (u v : Scalar) => primitive_same_both (fn (t : Scalar) => eq_sym (e' t)) (fn (t : Scalar) => eq_sym (e t)) ((fst (fst q)) zero u v))
   qed ;
 Schema test_slope_curves (f f' : RealMap) (p : Test f f') : Both (Good f) (Good f') := (fst (test_is_curve_slope p)) ;
 Schema test_slope_parts (f f' g g' : RealMap) (p : Test f f') (q : Test g g') : I (fn (t : Scalar) => f t * g' t) + I (fn (t : Scalar) => f' t * g t) = 0 :=
-  (curve_slope_parts em complete cc us j (test_is_curve_slope p) (test_is_curve_slope q)) ;
-Schema smooth_pair_wider (a b a' b' : Scalar) (l : a' <= a) (m : b <= b') (f f' : RealMap) (p : IsSmoothSlopePair em K complete O F h av a b f f') :
-  IsSmoothSlopePair em K complete O F h av a' b' f f' :=
+  (curve_slope_parts complete j (test_is_curve_slope p) (test_is_curve_slope q)) ;
+Schema smooth_pair_wider (a b a' b' : Scalar) (l : a' <= a) (m : b <= b') (f f' : RealMap) (p : IsSmoothSlopePair K complete O F h av a b f f') :
+  IsSmoothSlopePair K complete O F h av a' b' f f' :=
   (exists_elim (c. q. exists_intro c (both (both (fst (fst q)) (fn (k : Nat) => zero_around_wider l m ((snd (fst q)) k))) (snd q))) p) ;
-Schema smooth_pairs_added (a b : Scalar) (f f' g g' : RealMap) (p : IsSmoothSlopePair em K complete O F h av a b f f')
-  (q : IsSmoothSlopePair em K complete O F h av a b g g') :
-  IsSmoothSlopePair em K complete O F h av a b (fn (t : Scalar) => f t + g t) (fn (t : Scalar) => f' t + g' t) :=
+Schema smooth_pairs_added (a b : Scalar) (f f' g g' : RealMap) (p : IsSmoothSlopePair K complete O F h av a b f f')
+  (q : IsSmoothSlopePair K complete O F h av a b g g') :
+  IsSmoothSlopePair K complete O F h av a b (fn (t : Scalar) => f t + g t) (fn (t : Scalar) => f' t + g' t) :=
   (exists_elim (c. p. exists_elim (d. q. exists_intro (fn (k : Nat) (t : Scalar) => (c k) t + (d k) t) (both (chain_sum (fst p) (fst q))
     (both (fn (t : Scalar) => eq_map2 (r. s. r + s) ((fst (snd p)) t) ((fst (snd q)) t))
       (fn (t : Scalar) => eq_map2 (r. s. r + s) ((snd (snd p)) t) ((snd (snd q)) t))))) q) p) ;
-Schema smooth_pair_multiplied (a b r : Scalar) (f f' : RealMap) (p : IsSmoothSlopePair em K complete O F h av a b f f') :
-  IsSmoothSlopePair em K complete O F h av a b (fn (t : Scalar) => r * f t) (fn (t : Scalar) => r * f' t) :=
+Schema smooth_pair_multiplied (a b r : Scalar) (f f' : RealMap) (p : IsSmoothSlopePair K complete O F h av a b f f') :
+  IsSmoothSlopePair K complete O F h av a b (fn (t : Scalar) => r * f t) (fn (t : Scalar) => r * f' t) :=
   (exists_elim (c. p. exists_intro (fn (k : Nat) (t : Scalar) => r * (c k) t) (both (chain_multiple (fst p))
     (both (fn (t : Scalar) => eq_map (z. r * z) ((fst (snd p)) t)) (fn (t : Scalar) => eq_map (z. r * z) ((snd (snd p)) t))))) p) ;
 Schema test_slope_sum (f f' g g' : RealMap) (p : Test f f') (q : Test g g') : Test (fn (t : Scalar) => f t + g t) (fn (t : Scalar) => f' t + g' t) :=
@@ -127,11 +126,11 @@ Schema test_slope_sum (f f' g g' : RealMap) (p : Test f f') (q : Test g g') : Te
     obtain (d : Scalar) where r by common_right O b b'
     show Test (fn (t : Scalar) => f t + g t) (fn (t : Scalar) => f' t + g' t) by exists_intro c (exists_intro d (both
       (both (fst l) (fle_trans (fst (snd l)) (fle_trans (snd (fst p2)) (fst r))))
-      (smooth_pairs_added cc us j (smooth_pair_wider cc us j (fst (snd l)) (fst r) (snd p2))
-        (smooth_pair_wider cc us j (snd (snd l)) (snd r) (snd q2)))))
+      (smooth_pairs_added j (smooth_pair_wider j (fst (snd l)) (fst r) (snd p2))
+        (smooth_pair_wider j (snd (snd l)) (snd r) (snd q2)))))
   qed ;
 Schema test_slope_multiple (r : Scalar) (f f' : RealMap) (p : Test f f') : Test (fn (t : Scalar) => r * f t) (fn (t : Scalar) => r * f' t) :=
-  (exists_elim (a. p. exists_elim (b. p. exists_intro a (exists_intro b (both (fst p) (smooth_pair_multiplied cc us j (snd p))))) p) p) ;
+  (exists_elim (a. p. exists_elim (b. p. exists_intro a (exists_intro b (both (fst p) (smooth_pair_multiplied j (snd p))))) p) p) ;
 Schema test_slope_zero (o : Scalar) (oo : O o) : Test (fn (t : Scalar) => 0) (fn (t : Scalar) => 0) :=
   (exists_intro o (exists_intro o (both (both oo (fle_refl o)) (exists_intro (fn (k : Nat) (t : Scalar) => 0) (both chain_nothing
     (both (fn (t : Scalar) => refl) (fn (t : Scalar) => refl))))))) ;
@@ -141,14 +140,14 @@ Schema gap_total_small (p f : RealMap) (hp : Good p) (hf : Good f) (a b e : Scal
   (m : (Forall (t : Scalar) -> |p t - f t| <= e)) : I (Gap p f) <= (b - a) * (e * e) :=
   proof
     let D := (fn (t : Scalar) => p t + (-1) * f t)
-    have g : Good D by compact_sum em hp (compact_multiple em (-1) hf)
-    show I (Gap p f) <= (b - a) * (e * e) by total_within em complete cc us j (compact_times em (fst g) g) ab
+    have g : Good D by compact_sum hp (compact_multiple (-1) hf)
+    show I (Gap p f) <= (b - a) * (e * e) by total_within complete j (compact_times (fst g) g) ab
       (both (fn (t : Scalar) (l : t <= a) => square_gap_zero O ((fst z) t l) ((fst z') t l))
         (fn (t : Scalar) (l : b <= t) => square_gap_zero O ((snd z) t l) ((snd z') t l))) (fn (t : Scalar) => square_gap_small O (m t))
   qed ;
 Schema smooth_pair_totals (a b : Scalar) (o : O a) (ab : a <= b) (f f' u u' : RealMap) (p : IsCurveSlope K O f f') (z : ZeroAround K O f a b)
   (z' : ZeroAround K O f' a b)
-  (q : IsSmoothSlopePair em K complete O F h av a b u u') (d e : Scalar) (d0 : 0 <= d)
+  (q : IsSmoothSlopePair K complete O F h av a b u u') (d e : Scalar) (d0 : 0 <= d)
     (m : (Forall (t : Scalar) -> Both (|u t - f t| <= d) (|u' t - f' t| <= d))) (small : (b - a) * (d * d) <= e) :
   Both (Test u u') (Both (I (Gap u f) <= e) (I (Gap u' f') <= e)) :=
   proof
@@ -158,8 +157,8 @@ Schema smooth_pair_totals (a b : Scalar) (o : O a) (ab : a <= b) (f f' u u' : Re
     have zu : ZeroAround K O u a b by zero_around_same (fn (t : Scalar) => eq_sym ((fst (snd w)) t)) ((snd (fst w)) zero)
     have zu' : ZeroAround K O u' a b by zero_around_same (fn (t : Scalar) => eq_sym ((snd (snd w)) t)) ((snd (fst w)) (succ zero))
     show Both (Test u u') (Both (I (Gap u f) <= e) (I (Gap u' f') <= e)) by both tq (both
-      (fle_trans (gap_total_small em complete cc us j h av (fst (fst cq)) (fst (fst p)) ab zu z d0 (fn (t : Scalar) => fst (m t))) small)
-      (fle_trans (gap_total_small em complete cc us j h av (snd (fst cq)) (snd (fst p)) ab zu' z' d0 (fn (t : Scalar) => snd (m t))) small))
+      (fle_trans (gap_total_small complete j h av (fst (fst cq)) (fst (fst p)) ab zu z d0 (fn (t : Scalar) => fst (m t))) small)
+      (fle_trans (gap_total_small complete j h av (snd (fst cq)) (snd (fst p)) ab zu' z' d0 (fn (t : Scalar) => snd (m t))) small))
   qed ;
 Schema square_share_small (L e : Scalar) (l0 : 0 <= L) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d) (L * (d * d) <= e)) :=
   proof
@@ -177,11 +176,11 @@ Schema test_slopes_near (op : IsOpenBelow K O) (f f' : RealMap) (p : IsCurveSlop
     obtain (a : Scalar) where o by op a1 (fst (fst r))
     let b := (b1 + 1)
     have ab1 : a1 <= b1 by fst (snd (fst r))
-    have lb : b1 < b by above_by_one O
+    have lb : b1 < b by flt_add_one
     have ab : a <= b by fle_trans (fst (snd o)) (fle_trans ab1 (fst lb))
-    obtain (d : Scalar) where dp by square_share_small em complete cc us j h av (fsub_nonneg ab) e0
-    obtain (u : RealMap) where q1 by smooth_pair_near em complete h av (fst (snd (fst p))) ab (snd o) lb (snd (snd (snd r))) (snd p)
-      (snd (snd (fst r))) ab1 cc us (fst dp)
+    obtain (d : Scalar) where dp by square_share_small complete j h av (fsub_nonneg ab) e0
+    obtain (u : RealMap) where q1 by smooth_pair_near complete h av (fst (snd (fst p))) ab (snd o) lb (snd (snd (snd r))) (snd p)
+      (snd (snd (fst r))) ab1 (fst dp)
     obtain (u' : RealMap) where q by q1
     show (Exists (p1 p2 : RealMap) * Both (Test p1 p2) (Both (I (Gap p1 f) <= e) (I (Gap p2 f') <= e))) by exists_intro u (exists_intro u'
       (smooth_pair_totals (fst o) ab p (zero_around_wider (fst (snd o)) (fst lb) (snd (snd (fst r))))
@@ -191,10 +190,8 @@ End ;
 End ;
 
 # ---- in L^2 ----
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (complete : SupremumLaw (cf_reals (field_of E)))
+Section (E : InnerProductSpace) (complete : SupremumLaw (cf_reals (field_of E)))
   (O : (Pi (a : (rel (ring (cf_reals (field_of E))))) -> prop))
-  (cc : CountableChoice (Path (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E)))))
-    (us : UniqueChoice (rel (ring (cf_reals (field_of E)))) (el (vecs (fieldNormed (cf_reals (field_of E))))))
   (I : (Pi (f : (Pi (t : rel (ring (cf_reals (field_of E)))) -> rel (ring (cf_reals (field_of E))))) -> rel (ring (cf_reals (field_of E)))))
     (j : IsCompactIntegral (cf_reals (field_of E)) O I) (i : (el (additive (cf_ring (field_of E))))) (im : IsImaginaryNumber E i) ;
 open inner_signs E ;
@@ -202,17 +199,17 @@ let RealFun := (Pi (t : Real) -> Real) ;
 let L := (fn (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) => (IsCompactCurve (cf_reals (field_of E)) O f)) ;
 Section (o : rel (ring (cf_reals (field_of E)))) (oo : O o) ;
 Schema curve_slopes_relation : IsSlopeRelation E Real L I i im (fn (f f' : RealFun) => IsCurveSlope Reals O f f') :=
-  (both (both (fn (f f' : RealFun) (d : IsCurveSlope Reals O f f') => fst d) (curve_slope_zero em complete cc us j oo))
-    (both (both (fn (f f' g g' : RealFun) (d : IsCurveSlope Reals O f f') (b : IsCurveSlope Reals O g g') => curve_slope_sum em complete cc us j d b)
-        (fn (a : Real) (f f' : RealFun) (d : IsCurveSlope Reals O f f') => curve_slope_multiple em complete cc us j a d))
-      (fn (f f' g g' : RealFun) (d : IsCurveSlope Reals O f f') (b : IsCurveSlope Reals O g g') => curve_slope_parts em complete cc us j d b))) ;
+  (both (both (fn (f f' : RealFun) (d : IsCurveSlope Reals O f f') => fst d) (curve_slope_zero complete j oo))
+    (both (both (fn (f f' g g' : RealFun) (d : IsCurveSlope Reals O f f') (b : IsCurveSlope Reals O g g') => curve_slope_sum complete j d b)
+        (fn (a : Real) (f f' : RealFun) (d : IsCurveSlope Reals O f f') => curve_slope_multiple complete j a d))
+      (fn (f f' g g' : RealFun) (d : IsCurveSlope Reals O f f') (b : IsCurveSlope Reals O g g') => curve_slope_parts complete j d b))) ;
 Section (F : (Pi (t : rel (ring (cf_reals (field_of E)))) -> rel (ring (cf_reals (field_of E))))) (h : IsHump (cf_reals (field_of E)) F)
   (av : Averages (cf_reals (field_of E)) F F) ;
-let Test f f' := (IsTestSlope em Reals complete O cc us I j F h av f f') ;
+let Test f f' := (IsTestSlope Reals complete O I j F h av f f') ;
 # [WHY] The laws are stated with Slopes applied to functions, as in slope_relation_from_laws. Otherwise the checker compares too many terms and gives up.
 let Slopes := (fn (f f' : RealFun) => Test f f') ;
 Schema test_curves_law : (Forall (f f' : RealFun) (d : Slopes f f') -> Both (L f) (L f')) := (fn (f f' : RealFun) (d : Test f f') => test_slope_curves d) ;
-Schema test_zero_law : Slopes (fn (t : Real) => 0_R) (fn (t : Real) => 0_R) := (test_slope_zero em complete cc us j h av oo) ;
+Schema test_zero_law : Slopes (fn (t : Real) => 0_R) (fn (t : Real) => 0_R) := (test_slope_zero complete j h av oo) ;
 Schema test_sum_law : (Forall (f f' g g' : RealFun) (d : Slopes f f') (b : Slopes g g') -> Slopes (fn (t : Real) => f t +_R g t)
   (fn (t : Real) => f' t +_R g' t)) :=
   (fn (f f' g g' : RealFun) (d : Test f f') (b : Test g g') => test_slope_sum d b) ;
@@ -225,14 +222,14 @@ Schema test_slopes_relation : IsSlopeRelation E Real L I i im Slopes :=
   (slope_relation_from_laws (test_curves_law im oo) (test_zero_law im oo) (test_sum_law im oo) (test_multiple_law im oo) (test_parts_law im oo)) ;
 Schema test_slopes_close (op : IsOpenBelow Reals O) : HasCloseSlopes E Real L I i im (fn (f f' : RealFun) => Test f f')
   (fn (f f' : RealFun) => IsCurveSlope Reals O f f') :=
-  (fn (f f' : RealFun) (d : IsCurveSlope Reals O f f') (e : Real) (e0 : pos E e) => test_slopes_near em complete cc us j h av op d e0) ;
+  (fn (f f' : RealFun) (d : IsCurveSlope Reals O f f') (e : Real) (e0 : pos E e) => test_slopes_near complete j h av op d e0) ;
 Section (V : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (vectors E)))) (v : IsFunctionModel E Real L I i im V) ;
-let cl := (compact_integral_is_simple em Reals complete O cc us I j o oo) ;
-let pr := (compact_products_simple em Reals complete O cc us I j) ;
+let cl := (compact_integral_is_simple Reals complete O I j o oo) ;
+let pr := (compact_products_simple Reals complete O I j) ;
 # The operators T_0 and T_1 of Example 2.6.
-let G0 := (derivativeGraph E Real L I i im cl pr V v Slopes (test_slopes_relation em E complete O cc us I j i im o oo F h av)) ;
+let G0 := (derivativeGraph E Real L I i im cl pr V v Slopes (test_slopes_relation E complete O I j i im o oo F h av)) ;
 let G1 := (derivativeGraph E Real L I i im cl pr V v (fn (f f' : RealFun) => IsCurveSlope Reals O f f')
-  (curve_slopes_relation em E complete O cc us I j i im o oo)) ;
+  (curve_slopes_relation E complete O I j i im o oo)) ;
 Schema test_graph_smaller (x z : Vec) (g : G0 x z) : G1 x z :=
   (slope_graph_wider (fn (f f' : RealFun) (d : Test f f') => test_is_curve_slope d) g) ;
 Schema curve_graph_in_closure (op : IsOpenBelow Reals O) (x z : Vec) (g : G1 x z) : (closureGraph E G0) x z :=

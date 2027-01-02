@@ -1,0 +1,455 @@
+# The velocity of a curve: X : K -> E has the velocity v at the time u (HasSlopeAt), and the rules for it.
+#
+#   slope_unique, constant_slope, own_slope, line_slope      one velocity at most; the velocities of a point, of the time, and of a line
+#   slope_plus, slope_stretched, slope_product               sums, f(t) X(t), and products of functions with numbers as values
+#   linear_slope, slope_through, slope_of_field              the chain rule: the curve g(X(t)) for a linear g, for a g with a derivative at the point,
+#                                                            and for a g with a derivative on a set
+#   product_slope                                            the product rule: the curve D(Z(t))(U(t)) has the velocity s + D(Z)(U'), where D(x) is linear
+#                                                            and s is the velocity for a fixed vector U
+#   pair_slope, slope_of_pair, first_slope, second_slope     pairs of curves and their parts
+#   rescaled_slope                                           X(c t) has the velocity c X'(c t)
+#   standing_number                                          a function with the slope 0 is constant
+#
+# TotalAt says that (x, v) -> D(x)(v) has a derivative in both variables together; total_first and total_second are its two parts.
+# [WHY] These rules were spread over the files on geodesics. They need no geometry, so they stand here for every library.
+use "product_velocity.obt";
+use "slower_run.obt";
+use "../common/halving.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema smooth_continuous_on (E F : NormedSpace K) (W : Sets (Vec E)) (h : Fun K E F) (c : IsSmooth K E F W h)
+    : ContinuousOn K E F W h := c zero ;
+Schema line_bounded_linear (E : NormedSpace K) (u : Vec E) : BoundedLinear K (fieldNormed K) E (multiples K E u) :=
+  (both
+    multiples_linear
+    (bounded_on_field multiples_linear)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema homothety_linear (c : Scalar) : IsLinear K E E (multiplyBy K E c) :=
+  (both
+    (fn (x y : Vec E) => scaled_add)
+    (fn (d : Scalar) (x : Vec E) => scaled_exchange)) ;
+Schema homothety_bounded (c : Scalar) : Bounded K E E (multiplyBy K E c) :=
+  (bounded K E E (multiplyBy K E c) (|c|)
+    (fn (x : Vec E) => fle_of_eq norm_scaled)) ;
+
+# The path X in E is differentiable at the time u with the derivative v.
+# Example: X(t) = (t, t^2) in R^2 at u = 1: v = (1, 2).
+# Counterexample: X(t) = |t| at u = 0: no v has the property.
+abbrevFm HasSlopeAt (X : Path K E) (u : Scalar) (v : Vec E) :=
+  IsDerivative K (fieldNormed K) E X u (multiples K E v) ;
+
+# The path t to (X(t), V(t)) in E x E.
+# Example: X(t) = t^2 and V(t) = 2 t: t to (t^2, 2 t).
+abbrevTerm pathPair (X V : Path K E) : Path K (normedProduct K E E) := pairMap K (fieldNormed K) E E X V ;
+Schema pair_slope (X V : Path K E) (u : Scalar) (v a : Vec E) (h : HasSlopeAt K E X u v) (k : HasSlopeAt K E V u a)
+    : HasSlopeAt K (normedProduct K E E) (pathPair K E X V) u (vpair K E E v a) :=
+  pair_derivative h k ;
+Schema linear_slope (H : NormedSpace K) (L : Fun K E H) (l : BoundedLinear K E H L) (Z : Path K E) (u : Scalar)
+    (z : Vec E) (h : HasSlopeAt K E Z u z) : HasSlopeAt K H (pathThrough K E H L Z) u (L z) :=
+  (both
+    multiples_linear
+    (small_remainder_same
+      (t. ((snd (fst l)) t) z)
+      (snd
+        (map_derivative_chain
+          (map_derivative_linear (fst l) (Z u))
+          h
+          (snd l)
+          (bounded_on_field multiples_linear))))) ;
+Schema pair_of_parts (z : PairOf K E E) : Id (PairOf K E E) z (vpair K E E (fst z) (snd z)) :=
+  sum_pair_eq refl refl ;
+Schema first_slope (Z : Path K (normedProduct K E E)) (u : Scalar) (v a : Vec E)
+    (h : HasSlopeAt K (normedProduct K E E) Z u (vpair K E E v a)) : HasSlopeAt K E (firstTrack K E Z) u v :=
+  (linear_slope (first_bounded_linear E E)
+    h) ;
+Schema second_slope (Z : Path K (normedProduct K E E)) (u : Scalar) (v a : Vec E)
+    (h : HasSlopeAt K (normedProduct K E E) Z u (vpair K E E v a)) : HasSlopeAt K E (secondTrack K E Z) u a :=
+  (linear_slope (second_bounded_linear E E)
+    h) ;
+
+End ;
+
+# The map u to c u of the field K.
+# Example: c = 3: 2 goes to 6.
+abbrevTerm timesBy (K : OrderedField) (c : (rel (ring K))) : (Fun K (fieldNormed K) (fieldNormed K)) := (fn (u : (rel (ring K))) => (rmul (ring K) c u)) ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema multiple_moved (c t : Scalar) (v : Vec E) : (c * t) v =_E t (c v) :=
+  (eq_sym
+    (calc t (c v)
+      =_E (t * c) v  by sym mul_scaled
+      =_E (c * t) v  by rmul_comm in Scalar)) ;
+Schema rescaled_slope (X : Path K E) (c u : Scalar) (v : Vec E) (h : HasSlopeAt K E X (c * u) v)
+    : HasSlopeAt K E (rescaled K E X c) u (c v) :=
+  (both
+    multiples_linear
+    (small_remainder_same
+      (t. multiple_moved)
+      (snd
+        (map_derivative_chain K (fieldNormed K) (fieldNormed K) E X (timesBy K c) u (multiples K E v)
+          (timesBy K c)
+          h
+          (map_derivative_linear
+            (homothety_linear (fieldNormed K) c))
+          (bounded_on_field multiples_linear)
+          (homothety_bounded (fieldNormed K) c))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema step_sum (E : NormedSpace K) (x y z : Vec E) : x -_E y -_E z +_E z =_E x -_E y :=
+  calc x -_E y -_E z +_E z =_E x -_E y by algebra ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema bounded_velocity_speed (E : NormedSpace K) (complete : SupremumLaw K) (Z B : Path K E) (s t : Scalar)
+    (l0 : s <= t) (C : Scalar) (C0 : 0 <= C) (h : HasVelocity K E Z B s t C) (M : Scalar)
+    (m : PathBelow K E B s t M) : SpeedBelow K E Z s t M :=
+  (speed_refined em complete C0
+    (fn (u w : Scalar) (i : s <= u) (j : u <= w) (l : w <= t) =>
+      (norm_same_below
+        step_sum
+        (norm_sum_below
+          (((((h u) w) i) j) l)
+          (multiple_below (fsub_nonneg j) (((m u) i) (fle_trans j l))))
+        (fle_of_eq
+          rough_error)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# The path u to u w in E, with the constant velocity w.
+# Example: w = (1, 2) in R^2: (u, 2 u).
+abbrevTerm steadyPath (E : NormedSpace K) (w : Vec E) : Path K E := (fn (u : Scalar) => u w) ;
+Schema steady_step (E : NormedSpace K) (w : Vec E) (u r : Scalar) : 0_E =_E r w -_E u w -_E (r - u) w :=
+  calc 0_E
+    =_E r w -_E u w -_E (r w -_E u w)  by algebra
+    =_E r w -_E u w -_E (r - u) w
+        by sym (eq_map (z. r w -_E u w -_E z)
+          (sub_scaled r u w)) at r w -_E u w -_E (r w -_E u w) ;
+Schema steady_velocity (E : NormedSpace K) (w : Vec E) (s t : Scalar)
+    : HasVelocity K E (steadyPath K E w) (fn (u : Scalar) => w) s t 0 :=
+  (fn (u r : Scalar) (i : s <= u) (j : u <= r) (l : r <= t) =>
+    (fle_of_eq
+      (calc |(steadyPath K E w) r -_E (steadyPath K E w) u -_E (r - u) \Scaling_E (fn (u : Scalar) => w) u|_E
+        = |0_E|_E
+            by sym (eq_map (z. |z|_E)
+              (steady_step w u r))
+            at |(steadyPath K E w) r -_E (steadyPath K E w) u -_E (r - u) \Scaling_E (fn (u : Scalar) => w) u|_E
+        = 0                            by norm_zero
+        = (r - u) * (0 * (r - u) + 0)  by algebra))) ;
+Schema derivative_from_slope (E : NormedSpace K) (X : Path K E) (u : Scalar) (L : Fun K (fieldNormed K) E)
+    (h : IsDerivative K (fieldNormed K) E X u L) (y : Vec E) (e : L 1 =_E y)
+    : IsDerivative K (fieldNormed K) E X u (multiples K E y) :=
+  (both
+    multiples_linear
+    (small_remainder_same
+      (w. (calc L w
+          =_E w \Scaling_E L 1  by linear_at_one (fst h)
+          =_E w \Scaling_E y    by e))
+      (snd h))) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema slope_through (H : NormedSpace K) (g : Fun K E H) (Z : Path K E) (u : Scalar) (L : Fun K E H)
+    (d : IsDerivative K E H g (Z u) L) (b : Bounded K E H L) (z : Vec E) (h : HasSlopeAt K E Z u z)
+    : HasSlopeAt K H (pathThrough K E H g Z) u (L z) :=
+  (both
+    multiples_linear
+    (small_remainder_same
+      (t. ((snd (fst d)) t) z)
+      (snd
+        (map_derivative_chain d h b
+          (bounded_on_field multiples_linear))))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# (kap f)' = kap f' for a function f with numbers as values.
+Schema scaled_slope_at (kap : Scalar) (f : Path K (fieldNormed K)) (t a : Scalar)
+    (h : HasSlopeAt K (fieldNormed K) f t a)
+    : HasSlopeAt K (fieldNormed K) (fn (r : Scalar) => kap * f r) t (kap * a) :=
+  (slope_through
+    (map_derivative_linear
+      (homothety_linear (fieldNormed K) kap)
+      (f t))
+    homothety_bounded
+    h) ;
+Schema slope_unique (E : NormedSpace K) (X : Path K E) (u : Scalar) (a b : Vec E) (h : HasSlopeAt K E X u a)
+    (h' : HasSlopeAt K E X u b) : a =_E b :=
+  calc a
+    =_E 1 a              by sym one_scaled
+    =_E (multiples K E b) 1
+        by map_derivative_unique h h' 1
+    =_E b                    by one_scaled ;
+Schema constant_slope (E : NormedSpace K) (b : Vec E) (u : Scalar) : HasSlopeAt K E (fn (t : Scalar) => b) u 0_E :=
+  (derivative_from_slope
+    (map_derivative_constant K (fieldNormed K) E b u)
+    refl) ;
+Schema slope_of_pair (H F : NormedSpace K) (Z : Path K H) (U : Path K F) (u : Scalar) (z : Vec H) (y : Vec F)
+    (h : HasSlopeAt K H Z u z) (h' : HasSlopeAt K F U u y)
+    : HasSlopeAt K (normedProduct K H F) (pairMap K (fieldNormed K) H F Z U) u (vpair K H F z y) :=
+  pair_derivative h h' ;
+Schema parts_of_pair (H F : NormedSpace K) (z : Vec H) (y : Vec F)
+    : Id (PairOf K H F) (vpair K H F z y) (vpair K H F (z +_H 0_H) (0_F +_F y)) :=
+  (eq_map2 (a. b. vpair K H F a b)
+    (eq_sym (group_zero_right z))
+    (eq_sym (gzero_left y))) ;
+Schema total_along (H F G : NormedSpace K) (D : MapField K H F G) (Z : Path K H) (U : Path K F) (u : Scalar)
+    (N : Fun K (normedProduct K H F) G)
+    (n : IsDerivative K (normedProduct K H F) G (evaluated K H F G D) (vpair K H F (Z u) (U u)) N)
+    (b : Bounded K (normedProduct K H F) G N) (z : Vec H) (y : Vec F) (h : HasSlopeAt K H Z u z)
+    (h' : HasSlopeAt K F U u y) : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U t)) u (N (vpair K H F z y)) :=
+  (slope_through K (normedProduct K H F) G (evaluated K H F G D) (pairMap K (fieldNormed K) H F Z U) u N n b
+    (vpair K H F z y)
+    (slope_of_pair h h')) ;
+Schema total_fixed (H F G : NormedSpace K) (D : MapField K H F G) (Z : Path K H) (U : Path K F) (u : Scalar)
+    (N : Fun K (normedProduct K H F) G)
+    (n : IsDerivative K (normedProduct K H F) G (evaluated K H F G D) (vpair K H F (Z u) (U u)) N)
+    (b : Bounded K (normedProduct K H F) G N) (z : Vec H) (h : HasSlopeAt K H Z u z)
+    : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U u)) u (N (vpair K H F z 0_F)) :=
+  total_along K H F G D Z (fn (t : Scalar) => U u) u N n b z 0_F h constant_slope ;
+Schema total_first (H F G : NormedSpace K) (D : MapField K H F G) (Z : Path K H) (U : Path K F) (u : Scalar)
+    (z : Vec H) (y : Vec F) (s : Vec G) (h : HasSlopeAt K H Z u z) (h' : HasSlopeAt K F U u y)
+    (e : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U u)) u s) (N : Fun K (normedProduct K H F) G)
+    (n : IsDerivative K (normedProduct K H F) G (evaluated K H F G D) (vpair K H F (Z u) (U u)) N)
+    (b : Bounded K (normedProduct K H F) G N) : N (vpair K H F z 0_F) =_G s :=
+  (slope_unique
+    (total_fixed n b h)
+    e) ;
+Schema total_parts (H F G : NormedSpace K) (N : Fun K (normedProduct K H F) G)
+    (l : IsLinear K (normedProduct K H F) G N) (z : Vec H) (y : Vec F)
+    : N (vpair K H F z y) =_G N (vpair K H F z 0_F) +_G N (vpair K H F 0_H y) :=
+  calc N (vpair K H F z y)
+    =_G N (vpair K H F (z +_H 0_H) (0_F +_F y))          by parts_of_pair z y in Vec (normedProduct K H F)
+    =_G N (vpair K H F z 0_F) +_G N (vpair K H F 0_H y)  by ((fst l) (vpair K H F z 0_F)) (vpair K H F 0_H y) ;
+Schema total_second (H F G : NormedSpace K) (D : MapField K H F G) (Z : Path K H) (U : Path K F) (u : Scalar)
+    (N : Fun K (normedProduct K H F) G)
+    (n : IsDerivative K (normedProduct K H F) G (evaluated K H F G D) (vpair K H F (Z u) (U u)) N)
+    (b : Bounded K (normedProduct K H F) G N) (l : IsLinear K F G (D (Z u))) (y : Vec F)
+    : N (vpair K H F 0_H y) =_G (D (Z u)) y := evaluated_on_second K H F G D (Z u) l (U u) N n b y ;
+Schema rule_from_total (H F G : NormedSpace K) (D : MapField K H F G) (Z : Path K H) (U : Path K F) (u : Scalar)
+    (z : Vec H) (y : Vec F) (s : Vec G) (h : HasSlopeAt K H Z u z) (h' : HasSlopeAt K F U u y)
+    (e : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U u)) u s) (l : IsLinear K F G (D (Z u)))
+    (N : Fun K (normedProduct K H F) G)
+    (n : IsDerivative K (normedProduct K H F) G (evaluated K H F G D) (vpair K H F (Z u) (U u)) N)
+    (b : Bounded K (normedProduct K H F) G N)
+    : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U t)) u (s +_G (D (Z u)) y) :=
+  (transport
+    (q. HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U t)) u q)
+    (calc N (vpair K H F z y)
+      =_G N (vpair K H F z 0_F) +_G N (vpair K H F 0_H y)  by total_parts (fst n)
+      =_G s +_G (D (Z u)) y
+          by (group_add_eq
+            (total_first h h' e n b)
+            (total_second n b l)))
+    (total_along n b h h')) ;
+
+# The map (x, v) to D x v, from H x F to G, has a bounded derivative at (x, v). It is HasTotal for three spaces.
+# Example: H = F = G = R and D x v = x^2 v: the derivative at (x, v) sends (r, s) to 2 x r v + x^2 s.
+# Counterexample: D x v = |x| v at (0, 1).
+abbrevFm TotalAt (H F G : NormedSpace K) (D : MapField K H F G) (x : Vec H) (v : Vec F) :=
+  (Exists (N : Fun K (normedProduct K H F) G) *
+    (Both
+      (IsDerivative K (normedProduct K H F) G (evaluated K H F G D) (vpair K H F x v) N)
+      (Bounded K (normedProduct K H F) G N))) ;
+Schema total_from_map (H F G : NormedSpace K) (D : MapField K H F G) (S : Sets (PairOf K H F))
+    (M : MapField K (normedProduct K H F) (normedProduct K H F) G)
+    (n : IsDerivativeField K (normedProduct K H F) G S (evaluated K H F G D) M) (x : Vec H) (v : Vec F)
+    (i : S (vpair K H F x v)) : TotalAt K H F G D x v :=
+  (exists_intro
+    (M (vpair K H F x v))
+    ((n (vpair K H F x v)) i)) ;
+Schema total_at (H F G : NormedSpace K) (D : MapField K H F G) (S : Sets (PairOf K H F))
+    (c : IsC K (normedProduct K H F) G S one (evaluated K H F G D)) (x : Vec H) (v : Vec F)
+    (i : S (vpair K H F x v)) : TotalAt K H F G D x v :=
+  (exists_elim
+    (M. n. total_from_map (fst n) i)
+    (class_field c)) ;
+Schema product_slope (H F G : NormedSpace K) (S : Sets (PairOf K H F)) (D : MapField K H F G)
+    (c : IsC K (normedProduct K H F) G S one (evaluated K H F G D)) (Z : Path K H) (U : Path K F) (u : Scalar)
+    (z : Vec H) (y : Vec F) (s : Vec G) (h : HasSlopeAt K H Z u z) (h' : HasSlopeAt K F U u y)
+    (e : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U u)) u s) (l : IsLinear K F G (D (Z u)))
+    (i : S (vpair K H F (Z u) (U u))) : HasSlopeAt K G (fn (t : Scalar) => (D (Z t)) (U t)) u (s +_G (D (Z u)) y) :=
+  (exists_elim
+    (N. m. rule_from_total h h' e l (fst m) (snd m))
+    (total_at c i)) ;
+
+End ;
+
+Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
+open normed_signs K ;
+
+Schema equal_map_linear (L L' : Fun K E F) (e : (Forall (u : Vec E) -> L u =_F L' u)) (l : IsLinear K E F L)
+    : IsLinear K E F L' :=
+  (both
+    (fn (a b : Vec E) =>
+      (calc L' (a +_E b)
+        =_F L (a +_E b)    by sym e (a +_E b)
+        =_F L a +_F L b    by ((fst l) a) b
+        =_F L' a +_F L' b  by eq_map2 (p. q. p +_F q) (e a) (e b)))
+    (fn (c : Scalar) (a : Vec E) =>
+      (calc L' (c a)
+        =_F L (c a)  by sym e (c a)
+        =_F c \Scaling_F L a    by ((snd l) c) a
+        =_F c \Scaling_F L' a   by e a))) ;
+Schema equal_map_remainder (f : Fun K E F) (x : Vec E) (L L' : Fun K E F) (e : (Forall (u : Vec E) -> L u =_F L' u))
+    (y : Vec E) (r : Scalar) (c : |remainder K E F f x L y|_F <= r) : |remainder K E F f x L' y|_F <= r :=
+  transport (z. |f y -_F f x -_F z|_F <= r) (e (y -_E x)) c ;
+Schema derivative_equal_map (f : Fun K E F) (x : Vec E) (L L' : Fun K E F)
+    (e : (Forall (u : Vec E) -> L u =_F L' u)) (d : IsDerivative K E F f x L) : IsDerivative K E F f x L' :=
+  (both (equal_map_linear e (fst d))
+    (fn (r : Scalar) (r0 : 0 < r) =>
+      (exists_elim
+        (s. h. (exists_intro
+            s
+            (both (fst h)
+              (fn (y : Vec E) (n : |y -_E x|_E < s) =>
+                equal_map_remainder e (((snd h) y) n)))))
+        (((snd d) r) r0)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema slope_value (E : NormedSpace K) (X : Path K E) (u : Scalar) (a b : Vec E) (h : HasSlopeAt K E X u a)
+    (e : a =_E b) : HasSlopeAt K E X u b := transport (z. HasSlopeAt K E X u z) e h ;
+Schema slope_plus (E : NormedSpace K) (hE : FiniteLike K E) (X Y : Path K E) (u : Scalar) (a b : Vec E)
+    (h : HasSlopeAt K E X u a) (h' : HasSlopeAt K E Y u b)
+    : HasSlopeAt K E (fn (t : Scalar) => X t +_E Y t) u (a +_E b) :=
+  (linear_slope K (normedProduct K E E) E (addMap K E)
+    (both
+      add_linear
+      ((((fst (snd (finite_like_product hE hE))) E) (addMap K E)) add_linear))
+    (pathPair K E X Y)
+    u
+    (vpair K E E a b)
+    (pair_slope h h')) ;
+Schema times_class (E : NormedSpace K) (hE : FiniteLike K E) (T : Sets Scalar) (o : IsNormOpen K (fieldNormed K) T)
+    : IsC K (normedProduct K (fieldNormed K) E) E (cylinder K (fieldNormed K) E T) one
+      (evaluated K (fieldNormed K) E E (fn (s : Scalar) => multiplyBy K E s)) :=
+  (evaluated_class (snd (snd (finite_like_field K))) (snd (snd hE)) o
+    (fn (s : Vec (fieldNormed K)) (i : T s) => fst (multiply_bounded_linear E s))
+    (fn (w : Vec E) =>
+      (smooth_linear T (line_bounded_linear w)) one)) ;
+Schema slope_stretched (E : NormedSpace K) (hE : FiniteLike K E) (f : Path K (fieldNormed K)) (X : Path K E)
+    (u m : Scalar) (y : Vec E) (h : HasSlopeAt K (fieldNormed K) f u m) (h' : HasSlopeAt K E X u y)
+    : HasSlopeAt K E (fn (t : Scalar) => f t \Scaling_E X t) u (m \Scaling_E X u +_E f u \Scaling_E y) :=
+  (product_slope K (fieldNormed K) E E
+    (cylinder K (fieldNormed K) E (fn (s : Scalar) => s = s))
+    (fn (s : Scalar) => multiplyBy K E s)
+    (times_class hE
+      (((norm_whole (fieldNormed K)) (fn (s : Scalar) => s = s)) (fn (x : Vec (fieldNormed K)) => refl)))
+    f
+    X
+    u
+    m
+    y
+    (m \Scaling_E X u)
+    h
+    h'
+    (linear_slope (line_bounded_linear (X u)) h)
+    (fst (multiply_bounded_linear E (f u)))
+    refl) ;
+Schema own_negative (x : Scalar) (e : x = -x) : x = 0 :=
+  ((((field_halving K) x) 0)
+    (calc x + x
+      = x + (-x)  by e
+      = 0 + 0  by algebra)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema standing_number (complete : SupremumLaw K) (F : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b)
+    (h : HasSlope K (fieldNormed K) F (fn (u : Scalar) => 0) a b) : F b = F a :=
+  (zero_velocity_constant em complete ab
+    (fst (above_twice_pos (fle_refl 0)))
+    (velocity_from_slope em complete h fle_refl
+      (fn (s t : Scalar) (i : a <= s) (j : s <= t) (k : t <= b) =>
+        (fle_eq
+          (eq_sym
+            (calc norm (fieldNormed K) (nsub K (fieldNormed K) ((fn (u : Scalar) => 0) t) ((fn (u : Scalar) => 0) s))
+              = |0|
+                  by (eq_map (z. |z|)
+                    (calc 0 + (-0) = 0 by algebra))
+              = 0    by fabs_zero))
+          (eq_sym
+            (calc 0 * (t + (-s)) = 0 by algebra))
+          fle_refl)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema own_slope (u : Scalar) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => t) u 1 :=
+  (derivative_equal_map
+    (fn (t : Vec (fieldNormed K)) => eq_sym (ring_one_right Ring t))
+    (map_derivative_linear
+      (identity_linear (fieldNormed K))
+      u)) ;
+Schema line_slope (p q u : Scalar) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => p + t * q) u q :=
+  (slope_value
+    (slope_plus finite_like_field
+      (constant_slope K (fieldNormed K) p u)
+      (linear_slope
+        (line_bounded_linear K (fieldNormed K) q)
+        (own_slope u)))
+    (calc 0 + 1 * q = q by algebra)) ;
+Schema slope_of_field (E H : NormedSpace K) (Q : Sets (Vec H)) (f : Fun K H E) (L : MapField K H H E)
+    (l : IsDerivativeField K H E Q f L) (Z : Path K H) (u : Scalar) (i : Q (Z u)) (z : Vec H)
+    (hz : HasSlopeAt K H Z u z) : HasSlopeAt K E (fn (t : Scalar) => f (Z t)) u ((L (Z u)) z) :=
+  slope_through (fst ((l (Z u)) i)) (snd ((l (Z u)) i)) hz ;
+Schema moving_time (s u : Scalar)
+    : HasSlopeAt K (normedProduct K (fieldNormed K) (fieldNormed K))
+      (fn (t : Scalar) => vpair K (fieldNormed K) (fieldNormed K) s t) u (vpair K (fieldNormed K) (fieldNormed K) 0 1)
+      :=
+  (slope_of_pair
+    (constant_slope K (fieldNormed K) s u)
+    (own_slope u)) ;
+Schema moving_parameter (s u : Scalar)
+    : HasSlopeAt K (normedProduct K (fieldNormed K) (fieldNormed K))
+      (fn (r : Scalar) => vpair K (fieldNormed K) (fieldNormed K) r u) s (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+      :=
+  (slope_of_pair
+    (own_slope s)
+    (constant_slope K (fieldNormed K) u s)) ;
+
+# The slope of g(c(r)) at t is L u, if L is the derivative of g and u the velocity of the curve c.
+Schema slope_of_map (H E : NormedSpace K) (g L : Fun K H E) (c : Path K H) (t : Scalar) (d : IsDerivative K H E g (c t) L) (b : Bounded K H E L)
+    (u : Vec H) (h : HasSlopeAt K H c t u) : HasSlopeAt K E (fn (r : Scalar) => g (c r)) t (L u) :=
+  slope_through d b h ;
+Schema slope_continuous (E : NormedSpace K) (X : Path K E) (u : Scalar) (a : Vec E) (h : HasSlopeAt K E X u a)
+    : NormContinuousAt K (fieldNormed K) E X u :=
+  map_derivative_continuous h (snd (line_bounded_linear a)) ;
+Schema slope_product (f g : Path K (fieldNormed K)) (t m n : Scalar) (df : HasSlopeAt K (fieldNormed K) f t m) (dg : HasSlopeAt K (fieldNormed K) g t n) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => f t * g t) t (m * g t + f t * n) :=
+  (slope_stretched finite_like_field df dg) ;
+Schema factors_cancel (z r s : Scalar) (e : r * s = 1) : z * r * s = z :=
+  (eq_trans (calc z * r * s = z * (r * s) by algebra)
+    (eq_trans (eq_map (u. z * u) e) (calc z * 1 = z by algebra))) ;
+
+End ;

@@ -10,6 +10,7 @@ use "form_from_differences.obt" ;
 use "halved_sequences.obt" ;
 use "scalar_decay.obt" ;
 use "../integration/measurable_products.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (W : NormedSpace K) (g : (Pi (b : (rel (ring K))) -> (rel (ring K)))) (t C : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (C0 : (fle K (rzero (ring K)) C)) ;
 open normed_signs K ;
@@ -38,32 +39,32 @@ Schema growth_product_below (small : t * (r * m) <= half) (n : Nat) : (Forall (l
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 Schema base_tends_to_one (rr : (Pi (k : Nat) -> Scalar)) (down : TendsTo K rr 0) (a : Scalar) : TendsTo K (fn (k : Nat) => 1 + rr k * a) 1 :=
-  (transport (z. TendsTo K (fn (k : Nat) => 1 + rr k * a) z) (calc 1 + 0 * a = 1 by algebra) (tends_sum (tends_constant K 1) (tends_times_constant em complete a down))) ;
+  (transport (z. TendsTo K (fn (k : Nat) => 1 + rr k * a) z) (calc 1 + 0 * a = 1 by algebra) (tends_sum (tends_constant K 1) (tends_times_constant excluded_middle complete a down))) ;
 Schema powers_tend_to_one (rr : (Pi (k : Nat) -> Scalar)) (down : TendsTo K rr 0) (a : Scalar) (n : Nat) : TendsTo K (fn (k : Nat) => powered K (1 + rr k * a) 1 n) 1 :=
   (nat_rec (n. TendsTo K (fn (k : Nat) => powered K (1 + rr k * a) 1 n) 1) (tends_constant K 1)
     (n. f. (transport (z. TendsTo K (fn (k : Nat) => (1 + rr k * a) * powered K (1 + rr k * a) 1 n) z) (calc 1 * 1 = 1 by algebra)
-      (tends_product (base_tends_to_one em complete down a) f))) n) ;
+      (tends_product (base_tends_to_one complete down a) f))) n) ;
 Schema halves_stay_below (c : Scalar) (c0 : 0 < c) (k : Nat) : powered K half c k <= c :=
   (nat_rec (k. powered K half c k <= c) (fle_refl c) (k. h. (fle_trans (fle_trans (fle_add_nonneg (half * powered K half c k) (fmul_nonneg (fst (fhalf_pos K)) (fst (halved_positive c0 k)))) (fle_of_eq fhalf_sum)) h)) k) ;
 Schema halves_tend_to_zero (c : Scalar) (c0 : 0 < c) : TendsTo K (fn (k : Nat) => powered K half c k) 0 :=
-  (tends_by_halves em complete c0 (fst (fzero_lt_one K)) (fn (k : Nat) => (fle_of_eq (eq_trans (eq_map (y. |y|) (calc powered K half c k - 0 = powered K half c k by algebra)) (eq_trans (fabs_of_nonneg (fst (halved_positive c0 k))) (calc powered K half c k = powered K half c k * 1 by algebra)))))) ;
+  (tends_by_halves complete c0 (fst (fzero_lt_one K)) (fn (k : Nat) => (fle_of_eq (eq_trans (eq_map (y. |y|) (calc powered K half c k - 0 = powered K half c k by algebra)) (eq_trans (fabs_of_nonneg (fst (halved_positive c0 k))) (calc powered K half c k = powered K half c k * 1 by algebra)))))) ;
 let sizeOf t m := (1 + (m + (t * m + t * m))) ;
 Schema size_sum_positive (t m : Scalar) (t0 : 0 <= t) (m0 : 0 <= m) : 0 < sizeOf t m := (flt_le_trans fzero_lt_one (fle_add_nonneg 1 (fadd_nonneg m0 (fadd_nonneg (fmul_nonneg t0 m0) (fmul_nonneg t0 m0))))) ;
 Schema part_of_size_within (x a : Scalar) (t m : Scalar) (t0 : 0 <= t) (m0 : 0 <= m) (l : a <= sizeOf t m) (a0 : 0 <= a) (k : Nat) : powered K half (inv (sizeOf t m)) k * a <= 1 :=
-  (fle_trans (fmul_le_right a0 (halves_stay_below em complete (finv_pos (size_sum_positive em complete t0 m0)))) (fle_trans (fmul_le (fst (finv_pos (size_sum_positive em complete t0 m0))) l) (fle_of_eq (finv_left (fpos_ne_zero (size_sum_positive em complete t0 m0)))))) ;
+  (fle_trans (fmul_le_right a0 (halves_stay_below complete (finv_pos (size_sum_positive complete t0 m0)))) (fle_trans (fmul_le (fst (finv_pos (size_sum_positive complete t0 m0))) l) (fle_of_eq (finv_left (fpos_ne_zero (size_sum_positive complete t0 m0)))))) ;
 Schema twice_within_one (y : Scalar) (l : y + y <= 1) : y <= half := (fle_trans (fle_of_eq (eq_sym fhalf_double)) (fle_trans (fmul_le (fst (fhalf_pos K)) l) (fle_of_eq (calc half * 1 = half by algebra)))) ;
 Section (t m : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (m0 : (fle K (rzero (ring K)) m)) (k : Nat) ;
 let rk := (powered K half (inv (sizeOf t m)) k) ;
-Schema steps_within_one : rk * m <= 1 := (part_of_size_within em complete 0 t0 m0 (fle_trans (fle_trans (fle_add_nonneg m (fadd_nonneg (fst (fzero_lt_one K)) (fadd_nonneg (fmul_nonneg t0 m0) (fmul_nonneg t0 m0)))) (fle_of_eq (calc m + (1 + (t * m + t * m)) = sizeOf t m by algebra))) (fle_refl (sizeOf t m))) m0) ;
-Schema times_within_half : t * (rk * m) <= half := (twice_within_one em complete (fle_trans (fle_of_eq (calc t * (rk * m) + t * (rk * m) = rk * (t * m + t * m) by algebra))
-  (part_of_size_within em complete 0 t0 m0 (fle_trans (fle_add_nonneg (t * m + t * m) (fadd_nonneg (fst (fzero_lt_one K)) m0)) (fle_of_eq (calc (t * m + t * m) + (1 + m) = sizeOf t m by algebra))) (fadd_nonneg (fmul_nonneg t0 m0) (fmul_nonneg t0 m0))))) ;
+Schema steps_within_one : rk * m <= 1 := (part_of_size_within complete 0 t0 m0 (fle_trans (fle_trans (fle_add_nonneg m (fadd_nonneg (fst (fzero_lt_one K)) (fadd_nonneg (fmul_nonneg t0 m0) (fmul_nonneg t0 m0)))) (fle_of_eq (calc m + (1 + (t * m + t * m)) = sizeOf t m by algebra))) (fle_refl (sizeOf t m))) m0) ;
+Schema times_within_half : t * (rk * m) <= half := (twice_within_one complete (fle_trans (fle_of_eq (calc t * (rk * m) + t * (rk * m) = rk * (t * m + t * m) by algebra))
+  (part_of_size_within complete 0 t0 m0 (fle_trans (fle_add_nonneg (t * m + t * m) (fadd_nonneg (fst (fzero_lt_one K)) m0)) (fle_of_eq (calc (t * m + t * m) + (1 + m) = sizeOf t m by algebra))) (fadd_nonneg (fmul_nonneg t0 m0) (fmul_nonneg t0 m0))))) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (W : NormedSpace K) (D : (Pi (w : (el (vecs W))) -> prop)) (s : (Forall (w h : (el (vecs W))) (d : D w) (e : D h) -> D (gadd (vecs W) w h))) (z : D (gzero (vecs W))) (F : (Pi (w : (el (vecs W))) -> (rel (ring K)))) (aF : IsAbsolutelyMonotone K W D F)
+Section (K : OrderedField) (complete : SupremumLaw K) (W : NormedSpace K) (D : (Pi (w : (el (vecs W))) -> prop)) (s : (Forall (w h : (el (vecs W))) (d : D w) (e : D h) -> D (gadd (vecs W) w h))) (z : D (gzero (vecs W))) (F : (Pi (w : (el (vecs W))) -> (rel (ring K)))) (aF : IsAbsolutelyMonotone K W D F)
   (top : (el (vecs W))) (g : (Pi (b : (rel (ring K))) -> (rel (ring K)))) (hg : HasGrowth K W D F top g) (sF : IsScaledByConstants K W D F top g F) (t C : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (C0 : (fle K (rzero (ring K)) C)) (ge : IsExponentialBelow K W g t C t0 C0)
   (c : (Pi (m : Nat) (w : (el (vecs W))) -> (rel (ring K)))) (b : (Pi (n : Nat) -> (rel (ring K)))) (i : IsFormExpansion K W F c b) (hs : (Pi (k : Nat) -> (el (vecs W)))) (n : Nat) (b0 : (fle K (rzero (ring K)) (b (succ n)))) ;
 open normed_signs K ;
@@ -71,19 +72,19 @@ let m := (stepsTotal K W hs n) ;
 let rk k := (powered K half (inv (1 + (m + (t * m + t * m)))) k) ;
 let sizes := (productBelow K W (fn (k : Nat) => t * |hs k|_W) n) ;
 let m0 := (steps_total_nonneg K W hs n) ;
-Schema step_is_positive (k : Nat) : 0 < rk k := (halved_positive (finv_pos (size_sum_positive em complete t0 m0))) ;
+Schema step_is_positive (k : Nat) : 0 < rk k := (halved_positive (finv_pos (size_sum_positive complete t0 m0))) ;
 Schema scaled_difference_bound (k : Nat) : |(differencesAlong K W (fn (j : Nat) => rk k \Scaling_W hs j) n F) 0_W| <= powered K (rk k) 1 n * (powered K (1 + rk k * (m * C)) 1 n * (sizes * F 0_W)) :=
   (fle_trans (sharp_difference_bound s z aF hg sF (fn (j : Nat) => rk k \Scaling_W hs j) n 0_W)
-    (fle_trans (fmul_le_right (monotone_nonneg s z aF 0_W) (snd ((growth_product_below ge hs (fst (step_is_positive em complete s z aF hg sF ge i hs b0 k)) (times_within_half em complete t0 m0 k) n) (fle_refl m))))
+    (fle_trans (fmul_le_right (monotone_nonneg s z aF 0_W) (snd ((growth_product_below ge hs (fst (step_is_positive complete s z aF hg sF ge i hs b0 k)) (times_within_half complete t0 m0 k) n) (fle_refl m))))
       (fle_of_eq (eq_trans (eq_map (y. powered K (rk k) 1 n * (powered K (1 + y) 1 n * sizes) * F 0_W) (calc rk k * m * C = rk k * (m * C) by algebra)) (calc powered K (rk k) 1 n * (powered K (1 + rk k * (m * C)) 1 n * sizes) * F 0_W = powered K (rk k) 1 n * (powered K (1 + rk k * (m * C)) 1 n * (sizes * F 0_W)) by algebra))))) ;
 Schema sharp_form_bound : |(differencesAlong K W hs n (c n)) 0_W| <= sizes * F 0_W :=
-  (derivative_form_bound em complete i b0 (fn (k : Nat) => (step_is_positive em complete s z aF hg sF ge i b0)) (fn (k : Nat) => (steps_within_one em complete t0 m0))
-    (halves_tend_to_zero em complete (finv_pos (size_sum_positive em complete t0 m0)))
-    (transport (y. TendsTo K (fn (k : Nat) => powered K (1 + rk k * (m * C)) 1 n * (sizes * F 0_W)) y) (calc 1 * (sizes * F 0_W) = sizes * F 0_W by algebra) (tends_times_constant em complete (sizes * F 0_W) (powers_tend_to_one em complete (halves_tend_to_zero em complete (finv_pos (size_sum_positive em complete t0 m0))) (m * C) n)))
-    (fn (k : Nat) => (scaled_difference_bound em complete s z aF hg sF ge i b0))) ;
+  (derivative_form_bound complete i b0 (fn (k : Nat) => (step_is_positive complete s z aF hg sF ge i b0)) (fn (k : Nat) => (steps_within_one complete t0 m0))
+    (halves_tend_to_zero complete (finv_pos (size_sum_positive complete t0 m0)))
+    (transport (y. TendsTo K (fn (k : Nat) => powered K (1 + rk k * (m * C)) 1 n * (sizes * F 0_W)) y) (calc 1 * (sizes * F 0_W) = sizes * F 0_W by algebra) (tends_times_constant excluded_middle complete (sizes * F 0_W) (powers_tend_to_one complete (halves_tend_to_zero complete (finv_pos (size_sum_positive complete t0 m0))) (m * C) n)))
+    (fn (k : Nat) => (scaled_difference_bound complete s z aF hg sF ge i b0))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (W : NormedSpace K) (D : (Pi (w : (el (vecs W))) -> prop)) (s : (Forall (w h : (el (vecs W))) (d : D w) (e : D h) -> D (gadd (vecs W) w h))) (z : D (gzero (vecs W))) (F : (Pi (w : (el (vecs W))) -> (rel (ring K)))) (aF : IsAbsolutelyMonotone K W D F)
+Section (K : OrderedField) (complete : SupremumLaw K) (W : NormedSpace K) (D : (Pi (w : (el (vecs W))) -> prop)) (s : (Forall (w h : (el (vecs W))) (d : D w) (e : D h) -> D (gadd (vecs W) w h))) (z : D (gzero (vecs W))) (F : (Pi (w : (el (vecs W))) -> (rel (ring K)))) (aF : IsAbsolutelyMonotone K W D F)
   (top : (el (vecs W))) (g : (Pi (b : (rel (ring K))) -> (rel (ring K)))) (hg : HasGrowth K W D F top g) (sF : IsScaledByConstants K W D F top g F) (w0 : (el (vecs W))) ;
 open normed_signs K ;
 let moved := (fn (w : Vec W) => F (w0 +_W w)) ;
@@ -93,7 +94,7 @@ Schema scaled_at_point : IsScaledByConstants K W D moved top g moved := (fn (b :
 Section (t C : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (C0 : (fle K (rzero (ring K)) C)) (ge : IsExponentialBelow K W g t C t0 C0)
   (c : (Pi (m : Nat) (w : (el (vecs W))) -> (rel (ring K)))) (b : (Pi (n : Nat) -> (rel (ring K)))) (i : IsFormExpansion K W (fn (w : (el (vecs W))) => F (gadd (vecs W) w0 w)) c b) (hs : (Pi (k : Nat) -> (el (vecs W)))) (n : Nat) (b0 : (fle K (rzero (ring K)) (b (succ n)))) ;
 Schema sharp_form_bound_at : |(differencesAlong K W hs n (c n)) 0_W| <= (productBelow K W (fn (k : Nat) => t * |hs k|_W) n) * F w0 :=
-  (fle_trans (sharp_form_bound em complete s z (monotone_at_point em complete s z aF hg sF w0) hg (scaled_at_point em complete s z aF hg sF) ge i hs b0)
+  (fle_trans (sharp_form_bound complete s z (monotone_at_point complete s z aF hg sF w0) hg (scaled_at_point complete s z aF hg sF) ge i hs b0)
     (fle_of_eq (eq_map (y. (productBelow K W (fn (k : Nat) => t * |hs k|_W) n) * F y) (calc w0 +_W 0_W =_W w0 by algebra)))) ;
 End ;
 End ;

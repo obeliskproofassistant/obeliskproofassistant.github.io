@@ -14,13 +14,13 @@
 #
 # [WHY] A map f -> f(A) that respects sums, products and limits is known on ]-oo, a] when it is known on the two functions named first. No theorem of Weierstrass is used.
 use "domain_limit.obt";
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 Schema less_by (a b t : Scalar) (e : b - a = t) (t0 : 0 <= t) : a <= b :=
   (fle_eq K (a + 0) a (a + t) b (calc a + 0 = a by algebra) (eq_trans Scalar (a + t) (a + (b - a)) b (eq_map Scalar Scalar (z. a + z) t (b - a) (eq_sym Scalar (b - a) t e)) (calc a + (b - a) = b by algebra)) (fle_add_both K a a 0 t (fle_refl K a) t0)) ;
-Schema gap_nonneg (a b : Scalar) (h : a <= b) : 0 <= b - a :=
-  (fle_eq K (a + (-a)) 0 (b + (-a)) (b - a) (calc a + (-a) = 0 by algebra) (calc b + (-a) = b - a by algebra) (fle_add_both K a b (-a) (-a) h (fle_refl K (-a)))) ;
 # See the head of the file.
 # Example: steeper 0 = 0 and steeper 1 = 1.
 abbrevTerm steeper (g : Scalar) : Scalar := g + half * (g * (1 - g * g)) ;
@@ -31,17 +31,17 @@ Section (g : Scalar) (g0 : 0 <= g) (g1 : g <= 1) ;
 let w := (1 - half * (g + g * g)) ;
 Schema square_below_one : g * g <= 1 := (fle_eq K (g * g) (g * g) (1 * 1) 1 (refl (g * g)) (calc 1 * 1 = 1 by algebra) (fmul_le_both K g 1 g 1 g0 g1 g0 g1)) ;
 Schema shrink_rate_nonneg : 0 <= w :=
-  (gap_nonneg K (half * (g + g * g)) 1 (fle_eq K (half * (g + g * g)) (half * (g + g * g)) (half * (1 + 1)) 1 (refl (half * (g + g * g))) (fhalf_double K 1) (fmul_le K (g + g * g) (1 + 1) half (fst (fhalf_pos K)) (fle_add_both K g 1 (g * g) 1 g1 (square_below_one K g g0 g1))))) ;
+  (fsub_nonneg K (half * (g + g * g)) 1 (fle_eq K (half * (g + g * g)) (half * (g + g * g)) (half * (1 + 1)) 1 (refl (half * (g + g * g))) (fhalf_double K 1) (fmul_le K (g + g * g) (1 + 1) half (fst (fhalf_pos K)) (fle_add_both K g 1 (g * g) 1 g1 (square_below_one K g g0 g1))))) ;
 Schema rest_after_step : 1 - steeper K g = (1 - g) * w := (calc 1 - (g + half * (g * (1 - g * g))) = (1 - g) * (1 - half * (g + g * g)) by algebra) ;
-Schema steeper_below_one : steeper K g <= 1 := (less_by K (steeper K g) 1 ((1 - g) * w) (rest_after_step K g g0 g1) (fmul_nonneg K (1 - g) w (gap_nonneg K g 1 g1) (shrink_rate_nonneg K g g0 g1))) ;
+Schema steeper_below_one : steeper K g <= 1 := (less_by K (steeper K g) 1 ((1 - g) * w) (rest_after_step K g g0 g1) (fmul_nonneg K (1 - g) w (fsub_nonneg K g 1 g1) (shrink_rate_nonneg K g g0 g1))) ;
 Schema steeper_above : g <= steeper K g :=
   (less_by K g (steeper K g) (half * (g * (1 - g * g))) (calc g + half * (g * (1 - g * g)) - g = half * (g * (1 - g * g)) by algebra)
-    (fmul_nonneg K half (g * (1 - g * g)) (fst (fhalf_pos K)) (fmul_nonneg K g (1 - g * g) g0 (gap_nonneg K (g * g) 1 (square_below_one K g g0 g1))))) ;
+    (fmul_nonneg K half (g * (1 - g * g)) (fst (fhalf_pos K)) (fmul_nonneg K g (1 - g * g) g0 (fsub_nonneg K (g * g) 1 (square_below_one K g g0 g1))))) ;
 Schema rest_shrinks (d : Scalar) (l : d <= g) : 1 - steeper K g <= (1 - g) * (1 - half * d) :=
   proof
     have a : half * d <= half * (g + g * g) by fmul_le K d (g + g * g) half (fst (fhalf_pos K)) (fle_trans K d g (g + g * g) l (fle_add_nonneg K g (g * g) (fsquare_nonneg K g)))
     show 1 - steeper K g <= (1 - g) * (1 - half * d) by fle_eq K ((1 - g) * w) (1 - steeper K g) ((1 - g) * (1 - half * d)) ((1 - g) * (1 - half * d)) (eq_sym Scalar (1 - steeper K g) ((1 - g) * w) (rest_after_step K g g0 g1)) (refl ((1 - g) * (1 - half * d)))
-      (fmul_le K w (1 - half * d) (1 - g) (gap_nonneg K g 1 g1) (fle_add_both K 1 1 (-(half * (g + g * g))) (-(half * d)) (fle_refl K 1) (fle_neg K (half * d) (half * (g + g * g)) a)))
+      (fmul_le K w (1 - half * d) (1 - g) (fsub_nonneg K g 1 g1) (fle_add_both K 1 1 (-(half * (g + g * g))) (-(half * d)) (fle_refl K 1) (fle_neg K (half * d) (half * (g + g * g)) a)))
   qed ;
 End ;
 Schema steeper_opposite (g : Scalar) : steeper K (-g) = -steeper K g := (calc -g + half * ((-g) * (1 - (-g) * (-g))) = -(g + half * (g * (1 - g * g))) by algebra) ;
@@ -62,7 +62,7 @@ Schema steep_between (n : Nat) : Both (g <= steep K g n) (steep K g n <= 1) :=
   (nat_rec (n. Both (g <= steep K g n) (steep K g n <= 1)) (both (g <= g) (g <= 1) (fle_refl K g) g1)
     (n. h. both (g <= steeper K (steep K g n)) (steeper K (steep K g n) <= 1) (fle_trans K g (steep K g n) (steeper K (steep K g n)) (fst h) (steeper_above K (steep K g n) (fle_trans K 0 g (steep K g n) g0 (fst h)) (snd h)))
       (steeper_below_one K (steep K g n) (fle_trans K 0 g (steep K g n) g0 (fst h)) (snd h))) n) ;
-Schema steep_rest_nonneg (n : Nat) : 0 <= 1 - steep K g n := (gap_nonneg K (steep K g n) 1 (snd (steep_between K g g0 g1 n))) ;
+Schema steep_rest_nonneg (n : Nat) : 0 <= 1 - steep K g n := (fsub_nonneg K (steep K g n) 1 (snd (steep_between K g g0 g1 n))) ;
 Schema steep_rate (n : Nat) : (1 - steep K g n) * (1 + fnat K n * (half * g)) <= 1 :=
   proof
     let d := (half * g)
@@ -83,7 +83,7 @@ Schema small_from_rate (p N e : Scalar) (p0 : 0 <= p) (e0 : 0 <= e) (h : p * (1 
       (fle_eq K (p * N * e) (p * N * e) (1 * e) e (refl (p * N * e)) (calc 1 * e = e by algebra) (factor_le K (p * N) 1 e e0 a))
   qed ;
 # See the head of the file.
-Schema steep_tends_one (em : ExcludedMiddle) (sup : SupremumLaw K) (g : Scalar) (g0 : 0 < g) (g1 : g <= 1) : TendsTo K (fn (n : Nat) => steep K g n) 1 :=
+Schema steep_tends_one (sup : SupremumLaw K) (g : Scalar) (g0 : 0 < g) (g1 : g <= 1) : TendsTo K (fn (n : Nat) => steep K g n) 1 :=
   (fn (e : Scalar) (e0 : 0 < e) =>
     (eventually_map (n. 1 <= fnat K n * (half * g * e)) (n. |steep K g n - 1| <= e)
       (n. l. fle_eq K (1 - steep K g n) (|steep K g n - 1|) e e
@@ -92,7 +92,7 @@ Schema steep_tends_one (em : ExcludedMiddle) (sup : SupremumLaw K) (g : Scalar) 
         (refl e)
         (small_from_rate K (1 - steep K g n) (fnat K n * (half * g)) e (steep_rest_nonneg K g (fst g0) g1 n) (fst e0) (steep_rate K g (fst g0) g1 n)
           (fle_eq K 1 1 (fnat K n * (half * g * e)) (fnat K n * (half * g) * e) (refl 1) (calc fnat K n * (half * g * e) = fnat K n * (half * g) * e by algebra) l)))
-      (naturals_reach K em sup (half * g * e) 1 (fmul_pos K (half * g) e (fmul_pos K half g (fhalf_pos K) g0) e0)))) ;
+      (naturals_reach K sup (half * g * e) 1 (fmul_pos K (half * g) e (fmul_pos K half g (fhalf_pos K) g0) e0)))) ;
 # See the head of the file.
 # Example: downStep 1 n = 0 and downStep 0 n = 1.
 abbrevTerm downStep (g : Scalar) (n : Nat) : Scalar := 1 + (-half) * (steep K g n * steep K g n + steep K g n) ;
@@ -100,12 +100,12 @@ Schema down_steps_from_limit (g s b : Scalar) (h : TendsTo K (fn (n : Nat) => st
   (transport Scalar (z. TendsTo K (fn (n : Nat) => downStep K g n) z) (1 + (-half) * (s * s + s)) b e
     (tends_sum K (fn (n : Nat) => 1) (fn (n : Nat) => (-half) * (steep K g n * steep K g n + steep K g n)) 1 ((-half) * (s * s + s)) (tends_constant K 1)
       (tends_multiple K (-half) (fn (n : Nat) => steep K g n * steep K g n + steep K g n) (s * s + s) (tends_sum K (fn (n : Nat) => steep K g n * steep K g n) (fn (n : Nat) => steep K g n) (s * s) s (tends_product K (fn (n : Nat) => steep K g n) (fn (n : Nat) => steep K g n) s s h h) h)))) ;
-Schema down_steps_of_positive (em : ExcludedMiddle) (sup : SupremumLaw K) (g : Scalar) (g0 : 0 < g) (g1 : g <= 1) : TendsTo K (fn (n : Nat) => downStep K g n) 0 :=
-  (down_steps_from_limit K g 1 0 (steep_tends_one K em sup g g0 g1) (eq_trans Scalar (1 + (-half) * (1 * 1 + 1)) (1 - half * (1 + 1)) 0 (calc 1 + (-half) * (1 * 1 + 1) = 1 - half * (1 + 1) by algebra)
+Schema down_steps_of_positive (sup : SupremumLaw K) (g : Scalar) (g0 : 0 < g) (g1 : g <= 1) : TendsTo K (fn (n : Nat) => downStep K g n) 0 :=
+  (down_steps_from_limit K g 1 0 (steep_tends_one K sup g g0 g1) (eq_trans Scalar (1 + (-half) * (1 * 1 + 1)) (1 - half * (1 + 1)) 0 (calc 1 + (-half) * (1 * 1 + 1) = 1 - half * (1 + 1) by algebra)
     (eq_trans Scalar (1 - half * (1 + 1)) (1 - 1) 0 (eq_map Scalar Scalar (z. 1 - z) (half * (1 + 1)) 1 (fhalf_double K 1)) (calc 1 - 1 = 0 by algebra)))) ;
-Schema down_steps_of_negative (em : ExcludedMiddle) (sup : SupremumLaw K) (g : Scalar) (g0 : 0 < -g) (g1 : -g <= 1) : TendsTo K (fn (n : Nat) => downStep K g n) 1 :=
+Schema down_steps_of_negative (sup : SupremumLaw K) (g : Scalar) (g0 : 0 < -g) (g1 : -g <= 1) : TendsTo K (fn (n : Nat) => downStep K g n) 1 :=
   (down_steps_from_limit K g ((-1) * 1) 1
-    (tends_near K (fn (n : Nat) => (-1) * steep K (-g) n) (fn (n : Nat) => steep K g n) ((-1) * 1) (tends_multiple K (-1) (fn (n : Nat) => steep K (-g) n) 1 (steep_tends_one K em sup (-g) g0 g1))
+    (tends_near K (fn (n : Nat) => (-1) * steep K (-g) n) (fn (n : Nat) => steep K g n) ((-1) * 1) (tends_multiple K (-1) (fn (n : Nat) => steep K (-g) n) 1 (steep_tends_one K sup (-g) g0 g1))
       (fn (n : Nat) => eq_trans Scalar ((-1) * steep K (-g) n) ((-1) * (-steep K g n)) (steep K g n) (eq_map Scalar Scalar (z. (-1) * z) (steep K (-g) n) (-steep K g n) (steep_opposite K g n)) (calc (-1) * (-steep K g n) = steep K g n by algebra)))
     (calc 1 + (-half) * ((-1) * 1 * ((-1) * 1) + (-1) * 1) = 1 by algebra)) ;
 Schema down_steps_of_nothing (g : Scalar) (z : g = 0) : TendsTo K (fn (n : Nat) => downStep K g n) 1 :=
@@ -143,7 +143,6 @@ Schema half_line_step_size (g : Scalar) (h : |g| <= 1) (n : Nat) : |downStep K g
 # See the head of the file.
 # Example: lineSign 0 1 = 1/2 and lineSign 1 0 = -1/2.
 abbrevTerm lineSign (a r : Scalar) : Scalar := inv (1 + |a|) * (bellSlope K r + (-a) * bellCurve K r) ;
-Schema one_and_size_positive (a : Scalar) : 0 < 1 + |a| := (transport Scalar (z. 0 < z) (|a| + 1) (1 + |a|) (calc |a| + 1 = 1 + |a| by algebra) (fadd_pos_right K (|a|) 1 (fabs_nonneg K a) (fzero_lt_one K))) ;
 Schema line_sign_split (a r : Scalar) : lineSign K a r = (inv (1 + |a|) * bellCurve K r) * (r - a) :=
   (proof
     let q := (inv (1 + |a|))
@@ -151,7 +150,7 @@ Schema line_sign_split (a r : Scalar) : lineSign K a r = (inv (1 + |a|) * bellCu
     show q * (r * b + (-a) * b) = (q * b) * (r - a) by (calc q * (r * b + (-a) * b) = (q * b) * (r - a) by algebra)
   qed) ;
 Schema line_factor_positive (a r : Scalar) : 0 < inv (1 + |a|) * bellCurve K r :=
-  (fmul_pos K (inv (1 + |a|)) (bellCurve K r) (finv_pos K (1 + |a|) (one_and_size_positive K a)) (finv_pos K (r * r + 1) (base_positive K r))) ;
+  (fmul_pos K (inv (1 + |a|)) (bellCurve K r) (finv_pos K (1 + |a|) (fone_add_abs_pos K a)) (finv_pos K (r * r + 1) (base_positive K r))) ;
 Schema line_sign_positive (a r : Scalar) (l : a < r) : 0 < lineSign K a r :=
   (transport Scalar (z. 0 < z) ((inv (1 + |a|) * bellCurve K r) * (r - a)) (lineSign K a r) (eq_sym Scalar (lineSign K a r) ((inv (1 + |a|) * bellCurve K r) * (r - a)) (line_sign_split K a r))
     (fmul_pos K (inv (1 + |a|) * bellCurve K r) (r - a) (line_factor_positive K a r) (fsub_pos K a r l))) ;
@@ -171,26 +170,26 @@ Schema line_sign_size (a r : Scalar) : |lineSign K a r| <= 1 :=
   proof
     let c := (1 + |a|)
     let v := (bellSlope K r + (-a) * bellCurve K r)
-    have q0 : 0 < inv c by finv_pos K c (one_and_size_positive K a)
+    have q0 : 0 < inv c by finv_pos K c (fone_add_abs_pos K a)
     have s : |(-a) * bellCurve K r| <= |a| by fle_eq K (|a| * |bellCurve K r|) (|(-a) * bellCurve K r|) (|a| * 1) (|a|)
       (eq_sym Scalar (|(-a) * bellCurve K r|) (|a| * |bellCurve K r|) (eq_trans Scalar (|(-a) * bellCurve K r|) (| -a| * |bellCurve K r|) (|a| * |bellCurve K r|) (fabs_mul K (-a) (bellCurve K r)) (eq_map Scalar Scalar (z. z * |bellCurve K r|) (| -a|) (|a|) (fabs_neg K a))))
       (calc |a| * 1 = |a| by algebra) (fmul_le K (|bellCurve K r|) 1 (|a|) (fabs_nonneg K a) (bell_size K r))
     have b : |v| <= c by fle_trans K (|v|) (|bellSlope K r| + |(-a) * bellCurve K r|) c (fabs_triangle K (bellSlope K r) ((-a) * bellCurve K r)) (fle_add_both K (|bellSlope K r|) 1 (|(-a) * bellCurve K r|) (|a|) (slope_height K r) s)
     show |lineSign K a r| <= 1 by fle_eq K (inv c * |v|) (|inv c * v|) (inv c * c) 1
       (eq_sym Scalar (|inv c * v|) (inv c * |v|) (eq_trans Scalar (|inv c * v|) (|inv c| * |v|) (inv c * |v|) (fabs_mul K (inv c) v) (eq_map Scalar Scalar (z. z * |v|) (|inv c|) (inv c) (fabs_of_nonneg K (inv c) (fst q0)))))
-      (finv_left K c (fpos_ne_zero K c (one_and_size_positive K a))) (fmul_le K (|v|) c (inv c) (fst q0) b)
+      (finv_left K c (fpos_ne_zero K c (fone_add_abs_pos K a))) (fmul_le K (|v|) c (inv c) (fst q0) b)
   qed ;
-Schema below_or_same (em : ExcludedMiddle) (r a : Scalar) (l : r <= a) : Or (r < a) (r = a) :=
-  (or_elim (r = a) (Not (r = a)) (Or (r < a) (r = a)) (e. or_right (r < a) (r = a) e) (n. or_left (r < a) (r = a) (both (r <= a) (Not (r = a)) l n)) (em (r = a))) ;
+Schema below_or_same (r a : Scalar) (l : r <= a) : Or (r < a) (r = a) :=
+  (or_elim (r = a) (Not (r = a)) (Or (r < a) (r = a)) (e. or_right (r < a) (r = a) e) (n. or_left (r < a) (r = a) (both (r <= a) (Not (r = a)) l n)) (excluded_middle (r = a))) ;
 # See the head of the file.
-Schema half_line_steps_tend (em : ExcludedMiddle) (sup : SupremumLaw K) (a r : Scalar) (b : Scalar) (h : (Pi (l : r <= a) -> b = 1)) (k : (Pi (l : a < r) -> b = 0)) : TendsTo K (fn (n : Nat) => downStep K (lineSign K a r) n) b :=
+Schema half_line_steps_tend (sup : SupremumLaw K) (a r : Scalar) (b : Scalar) (h : (Pi (l : r <= a) -> b = 1)) (k : (Pi (l : a < r) -> b = 0)) : TendsTo K (fn (n : Nat) => downStep K (lineSign K a r) n) b :=
   proof
     let g := (lineSign K a r)
     let G := (fn (z : Scalar) => TendsTo K (fn (n : Nat) => downStep K g n) z)
     have s : |g| <= 1 by line_sign_size K a r
     show G b by or_elim (r <= a) (a < r) (G b)
-      (l. transport Scalar (z. G z) 1 b (eq_sym Scalar b 1 (h l)) (or_elim (r < a) (r = a) (G 1) (o. down_steps_of_negative K em sup g (line_sign_negative K a r o) (fle_trans K (-g) (|g|) 1 (fneg_le_abs K g) s)) (o. down_steps_of_nothing K g (line_sign_nothing K a r o)) (below_or_same K em r a l)))
-      (l. transport Scalar (z. G z) 0 b (eq_sym Scalar b 0 (k l)) (down_steps_of_positive K em sup g (line_sign_positive K a r l) (fle_trans K g (|g|) 1 (fle_abs K g) s)))
+      (l. transport Scalar (z. G z) 1 b (eq_sym Scalar b 1 (h l)) (or_elim (r < a) (r = a) (G 1) (o. down_steps_of_negative K sup g (line_sign_negative K a r o) (fle_trans K (-g) (|g|) 1 (fneg_le_abs K g) s)) (o. down_steps_of_nothing K g (line_sign_nothing K a r o)) (below_or_same K r a l)))
+      (l. transport Scalar (z. G z) 0 b (eq_sym Scalar b 0 (k l)) (down_steps_of_positive K sup g (line_sign_positive K a r l) (fle_trans K g (|g|) 1 (fle_abs K g) s)))
       (fle_or_lt K r a)
   qed ;
 End ;

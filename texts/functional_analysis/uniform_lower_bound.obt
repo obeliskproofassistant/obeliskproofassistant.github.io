@@ -15,8 +15,10 @@
 #
 # [WHY] No covering and no sequence: "[s, s'] has a common bound" is a transitive relation, so interval_chain (mean_value.obt) gives an interval from bounds
 # near its points. Twice this gives the square. For the disc, P C t s says "if (t, s) is in the disc": near a point outside it, nothing has to be shown.
-# Premises: em (excluded middle) and complete (the law of the supremum). E need not be complete.
+# Used: excluded middle and complete (the law of the supremum). E need not be complete.
 use "nearby_inverse.obt";
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -154,8 +156,6 @@ abbrevFm OnBlock (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (a b t t' C : Sc
 abbrevFm BlockBound (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (a b t t' : Scalar) :=
   (Exists (C : Scalar) * OnBlock K (C. t. s. P C t s) a b t t' C) ;
 
-Schema below_other_sum (C D : Scalar) (h : 0 <= C) : D <= C + D :=
-  fle_eq K D D (gadd Group D C) (C + D) (refl D) (gcomm Group D C) (fle_add_nonneg K D C h) ;
 Schema strip_joined (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (g : LargerBoundToo K (C. t. s. P C t s))
     (t : Scalar) : TransitiveRelation K (s. s'. StripBound K (C. t. s. P C t s) t s s') :=
   (fn (p q r : Scalar) (h : StripBound K (C. t. s. P C t s) t p q) (k : StripBound K (C. t. s. P C t s) t q r) =>
@@ -179,7 +179,7 @@ Schema strip_joined (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (g : LargerBo
                                 (or_elim (u <= q) (q <= u) (P (C + D) t' u)
                                   (y. ((((((g C) (C + D)) t') u) (fle_add_nonneg K C D (snd (fst j))))
                                       ((((((snd i) t') (fle_trans K (|t' - t|) e d n (fst (snd m)))) u) a) y)))
-                                  (y. ((((((g D) (C + D)) t') u) (below_other_sum K C D (snd (fst i))))
+                                  (y. ((((((g D) (C + D)) t') u) (fle_add_before K C D (snd (fst i))))
                                       ((((((snd j) t') (fle_trans K (|t' - t|) e d' n (snd (snd m)))) u) y)
                                         b)))
                                   (fle_total K u q)))))))
@@ -248,7 +248,7 @@ Schema block_joined (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (g : LargerBo
                   (or_elim (u <= q) (q <= u) (P (C + D) u s)
                     (z. ((((((g C) (C + D)) u) s) (fle_add_nonneg K C D (fst j)))
                         (((((((snd i) u) x) z) s) y) y')))
-                    (z. ((((((g D) (C + D)) u) s) (below_other_sum K C D (fst i)))
+                    (z. ((((((g D) (C + D)) u) s) (fle_add_before K C D (fst i)))
                         (((((((snd j) u) z) x') s) y) y')))
                     (fle_total K u q))))))
           k))
@@ -295,14 +295,14 @@ Schema block_near (P(C : Scalar)(t : Scalar)(s : Scalar) : prop) (a b t : Scalar
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) ;
+Section (K : OrderedField) ;
 open normed_signs K ;
 
 # a bound near each point gives one bound for the square [a, b] x [a, b]
 Schema plane_bound (complete : SupremumLaw K) (P(C : Scalar)(t : Scalar)(s : Scalar) : prop)
     (g : LargerBoundToo K (C. t. s. P C t s)) (n : (Forall (t s : Scalar) -> BoundNear K (C. t. s. P C t s) t s))
     (a b : Scalar) (ab : a <= b) : BlockBound K (C. t. s. P C t s) a b a b :=
-  (interval_chain em K complete
+  (interval_chain excluded_middle K complete
     (t. t'. BlockBound K (C. t. s. P C t s) a b t t')
     a
     b
@@ -310,7 +310,7 @@ Schema plane_bound (complete : SupremumLaw K) (P(C : Scalar)(t : Scalar)(s : Sca
     (block_joined K (C. t. s. P C t s) g a b)
     (fn (t : Scalar) (j : a <= t) (j' : t <= b) =>
       (block_near K (C. t. s. P C t s) a b t
-        (interval_chain em K complete
+        (interval_chain excluded_middle K complete
           (s. s'. StripBound K (C. t. s. P C t s) t s s')
           a
           b
@@ -467,7 +467,7 @@ Schema part_below_radius (q : Scalar) (q0 : 0 <= q) (t s : Scalar) (h : InDisc K
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) ;
+Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema apart_in_disc (E : NormedSpace K) (complete : SupremumLaw K) (g : OperatorFamily K E) (L : Scalar)
@@ -487,7 +487,7 @@ Schema apart_in_disc (E : NormedSpace K) (complete : SupremumLaw K) (g : Operato
                 (gcomm Group (t * t) (s * s))
                 (refl (q * q))
                 i))))))
-    (plane_bound em K complete (C. t. s. ApartInDisc K E g q C t s)
+    (plane_bound K complete (C. t. s. ApartInDisc K E g q C t s)
       (fn (C D t s : Scalar) (l : C <= D) (k : ApartInDisc K E g q C t s) (i : InDisc K q t s) =>
         apart_larger K E ((g t) s) C D l (k i))
       (fn (t s : Scalar) =>

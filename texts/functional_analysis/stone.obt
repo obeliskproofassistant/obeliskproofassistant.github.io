@@ -17,6 +17,7 @@
 use "imaginary_number.obt";
 use "isometric_flow.obt";
 use "selfadjoint_semigroup.obt";
+use "vector_steps.obt" ;
 
 Section (R : CommutativeRing) ;
 open ring_signs R ;
@@ -59,16 +60,12 @@ Schema slope_real_part (x y : Vec) (s : HasSlope0 Reals N U x y) : Cross E x y =
     have b : 0_R <=_R Cross E x (- y) by slope_nonneg E x (- y) (fn (t : Real) (p : pos E t) (q : t <=_R 1_R) => squares_from_norms E n nq x (x + complex t \Scaling (- y)) (group_shrinks Reals N U (snd g) t p x y s))
     show Cross E x y =_R 0_R by zero_from_both Reals (Cross E x y) a (transport Real (z. 0_R <=_R z) (Cross E x (- y)) (gneg R (Cross E x y)) (group_hom_neg (vectors E) R (r. Cross E x r) (r. t. cross_add_right E x r t) y) b)
   qed ;
-Schema cross_add_left (x x' y : Vec) : Cross E (x + x') y =_R Cross E x y +_R Cross E x' y := (calc Cross E (x + x') y =_R Cross E y (x + x') by cross_flip E (x + x') y =_R Cross E y x +_R Cross E y x' by cross_add_right E y x x' =_R Cross E x y +_R Cross E y x' by cross_flip E y x =_R Cross E x y +_R Cross E x' y by cross_flip E y x') ;
-Schema cross_of_sums (x x' y y' : Vec) : Cross E (x + x') (y + y') =_R Cross E x y +_R Cross E x y' +_R (Cross E x' y +_R Cross E x' y') :=
-  (calc Cross E (x + x') (y + y') =_R Cross E (x + x') y +_R Cross E (x + x') y' by cross_add_right E (x + x') y y'
-    =_R (Cross E x y +_R Cross E x' y) +_R Cross E (x + x') y' by cross_add_left E n nq U g x x' y =_R (Cross E x y +_R Cross E x' y) +_R (Cross E x y' +_R Cross E x' y') by cross_add_left E n nq U g x x' y'
-    =_R Cross E x y +_R Cross E x y' +_R (Cross E x' y +_R Cross E x' y') by group_medial R (Cross E x y) (Cross E x' y) (Cross E x y') (Cross E x' y')) ;
 Schema slope_mixed (x x' y y' : Vec) (s : HasSlope0 Reals N U x y) (s' : HasSlope0 Reals N U x' y') : Cross E x y' +_R Cross E x' y =_R 0_R :=
-  (mixed_from_sums Reals (Cross E (x + x') (y + y')) (Cross E x y) (Cross E x y') (Cross E x' y) (Cross E x' y') (cross_of_sums E n nq U g x x' y y')
+  (mixed_from_sums Reals (Cross E (x + x') (y + y')) (Cross E x y) (Cross E x y') (Cross E x' y) (Cross E x' y') (cross_of_two_sums E x x' y y')
     (slope_real_part E n nq U g (x + x') (y + y') (slope0_sum Reals N U (fst (snd g)) x y x' y' s s')) (slope_real_part E n nq U g x y s) (slope_real_part E n nq U g x' y' s')) ;
 
-Section (i : Complex) (u : IsImaginaryNumber E i) (one : complex 1_R =_C rone (cf_ring (field_of E))) ;
+Section (i : Complex) (u : IsImaginaryNumber E i) ;
+let one := (real_one (field_of E)) ;
 Schema imaginary_keeps_norm (x : Vec) : n (i x) =_R n x :=
   (eq_trans Real (n (i x)) (1_R *_R n x) (n x) (inner_scaled_norm E n nq i 1_R (fst (fzero_lt_one Reals)) (eq_trans Real (1_R *_R 1_R) 1_R (sqabs i) (rone_left (ring Reals) 1_R) (eq_sym Real (sqabs i) 1_R (square_of_imaginary E i u))) x) (rone_left (ring Reals) (n x))) ;
 Schema imaginary_moved (h : Real) (x y : Vec) : i \Scaling ((U h) x - (x - complex h \Scaling y)) = (U h) (i x) - (i x - complex h \Scaling (i y)) :=
@@ -80,14 +77,14 @@ Schema imaginary_slope (x y : Vec) (s : HasSlope0 Reals N U x y) : HasSlope0 Rea
   (fn (e : Real) (e0 : pos E e) => (exists_elim (d. a. (exists_intro (d. Both (pos E d) (Forall (h : Real) (h0 : 0_R <=_R h) (k : h <=_R d) -> IsNear Reals N (h *_R e) ((U h) (i x)) (i x - complex h \Scaling (i y)))) d
     (both (pos E d) (Forall (h : Real) (h0 : 0_R <=_R h) (k : h <=_R d) -> IsNear Reals N (h *_R e) ((U h) (i x)) (i x - complex h \Scaling (i y))) (fst a)
       (fn (h : Real) (h0 : 0_R <=_R h) (k : h <=_R d) => transport Real (z. z <=_R h *_R e) (n ((U h) x - (x - complex h \Scaling y))) (n ((U h) (i x) - (i x - complex h \Scaling (i y))))
-        (eq_trans Real (n ((U h) x - (x - complex h \Scaling y))) (n (i \Scaling ((U h) x - (x - complex h \Scaling y)))) (n ((U h) (i x) - (i x - complex h \Scaling (i y)))) (eq_sym Real (n (i \Scaling ((U h) x - (x - complex h \Scaling y)))) (n ((U h) x - (x - complex h \Scaling y))) (imaginary_keeps_norm E n nq U g i u one ((U h) x - (x - complex h \Scaling y))))
-          (eq_map Vec Real (z. n z) (i \Scaling ((U h) x - (x - complex h \Scaling y))) ((U h) (i x) - (i x - complex h \Scaling (i y))) (imaginary_moved E n nq U g i u one h x y))) ((snd a) h h0 k))))) (s e e0))) ;
+        (eq_trans Real (n ((U h) x - (x - complex h \Scaling y))) (n (i \Scaling ((U h) x - (x - complex h \Scaling y)))) (n ((U h) (i x) - (i x - complex h \Scaling (i y)))) (eq_sym Real (n (i \Scaling ((U h) x - (x - complex h \Scaling y)))) (n ((U h) x - (x - complex h \Scaling y))) (imaginary_keeps_norm E n nq U g i u ((U h) x - (x - complex h \Scaling y))))
+          (eq_map Vec Real (z. n z) (i \Scaling ((U h) x - (x - complex h \Scaling y))) ((U h) (i x) - (i x - complex h \Scaling (i y))) (imaginary_moved E n nq U g i u h x y))) ((snd a) h h0 k))))) (s e e0))) ;
 Schema slope_skew (x x' y y' : Vec) (s : HasSlope0 Reals N U x y) (s' : HasSlope0 Reals N U x' y') : inner x y' +_C inner y x' =_C 0_C :=
   proof
     have e : inner x y' +_C inner y' x +_C (inner x' y +_C inner y x') =_C 0_C by eq_trans Complex (inner x y' +_C inner y' x +_C (inner x' y +_C inner y x')) (complex (Cross E x y' +_R Cross E x' y)) 0_C (eq_sym Complex (complex (Cross E x y' +_R Cross E x' y)) (inner x y' +_C inner y' x +_C (inner x' y +_C inner y x')) (real_sum E (Cross E x y') (Cross E x' y) (inner x y' +_C inner y' x) (inner x' y +_C inner y x') (cross_real E x y') (cross_real E x' y)))
       (eq_trans Complex (complex (Cross E x y' +_R Cross E x' y)) (complex 0_R) 0_C (eq_map Real Complex (z. complex z) (Cross E x y' +_R Cross E x' y) 0_R (slope_mixed E n nq U g x x' y y' s s')) (creal_zero E))
     have k : inner x (i y') +_C inner (i y') x +_C (inner (i x') y +_C inner y (i x')) =_C 0_C by eq_trans Complex (inner x (i y') +_C inner (i y') x +_C (inner (i x') y +_C inner y (i x'))) (complex (Cross E x (i y') +_R Cross E (i x') y)) 0_C (eq_sym Complex (complex (Cross E x (i y') +_R Cross E (i x') y)) (inner x (i y') +_C inner (i y') x +_C (inner (i x') y +_C inner y (i x'))) (real_sum E (Cross E x (i y')) (Cross E (i x') y) (inner x (i y') +_C inner (i y') x) (inner (i x') y +_C inner y (i x')) (cross_real E x (i y')) (cross_real E (i x') y)))
-      (eq_trans Complex (complex (Cross E x (i y') +_R Cross E (i x') y)) (complex 0_R) 0_C (eq_map Real Complex (z. complex z) (Cross E x (i y') +_R Cross E (i x') y) 0_R (slope_mixed E n nq U g x (i x') y (i y') s (imaginary_slope E n nq U g i u one x' y' s'))) (creal_zero E))
+      (eq_trans Complex (complex (Cross E x (i y') +_R Cross E (i x') y)) (complex 0_R) 0_C (eq_map Real Complex (z. complex z) (Cross E x (i y') +_R Cross E (i x') y) 0_R (slope_mixed E n nq U g x (i x') y (i y') s (imaginary_slope E n nq U g i u x' y' s'))) (creal_zero E))
     have f : i *_C inner x y' +_C conj i *_C inner y' x +_C (conj i *_C inner x' y +_C i *_C inner y x') =_C 0_C by eq_trans Complex (i *_C inner x y' +_C conj i *_C inner y' x +_C (conj i *_C inner x' y +_C i *_C inner y x')) (inner x (i y') +_C inner (i y') x +_C (inner (i x') y +_C inner y (i x'))) 0_C
       (eq_sym Complex (inner x (i y') +_C inner (i y') x +_C (inner (i x') y +_C inner y (i x'))) (i *_C inner x y' +_C conj i *_C inner y' x +_C (conj i *_C inner x' y +_C i *_C inner y x')) (group_add_eq C (inner x (i y') +_C inner (i y') x) (i *_C inner x y' +_C conj i *_C inner y' x) (inner (i x') y +_C inner y (i x')) (conj i *_C inner x' y +_C i *_C inner y x')
         (group_add_eq C (inner x (i y')) (i *_C inner x y') (inner (i y') x) (conj i *_C inner y' x) (ip_scale_right E i x y') (ip_scale_left E i y' x)) (group_add_eq C (inner (i x') y) (conj i *_C inner x' y) (inner y (i x')) (i *_C inner y x') (ip_scale_left E i x' y) (ip_scale_right E i y x')))) k
@@ -99,43 +96,43 @@ Schema slope_skew (x x' y y' : Vec) (s : HasSlope0 Reals N U x y) (s' : HasSlope
 # Example: U(t) x = e^(i t a) x on C, for a real number a: the slope is -i a x, and A x = a x.
 # Counterexample: for the same U the pair (1, a + 1) is not in the graph.
 abbrevTerm generatorGraph : Relation E := (fn (x z : Vec) => (Exists (y : Vec) * Both (HasSlope0 Reals N U x y) (z = i y))) ;
-Schema generator_pair (x y : Vec) (s : HasSlope0 Reals N U x y) : (generatorGraph E n nq U g i u one) x (i y) := (exists_intro (y'. Both (HasSlope0 Reals N U x y') (i y = i \Scaling y')) y (both (HasSlope0 Reals N U x y) (i y = i y) s (refl (i y)))) ;
+Schema generator_pair (x y : Vec) (s : HasSlope0 Reals N U x y) : (generatorGraph E n nq U g i u) x (i y) := (exists_intro (y'. Both (HasSlope0 Reals N U x y') (i y = i \Scaling y')) y (both (HasSlope0 Reals N U x y) (i y = i y) s (refl (i y)))) ;
 Schema generator_products (x x' y y' z z' : Vec) (s : HasSlope0 Reals N U x y) (s' : HasSlope0 Reals N U x' y') (e : z = i y) (e' : z' = i y') : inner x z' =_C inner z x' :=
-  (calc inner x z' =_C inner x (i y') by e' in Vec =_C i *_C inner x y' by ip_scale_right E i x y' =_C conj i *_C inner y x' by symmetric_from_skew (cf_ring (field_of E)) i (conj i) (inner x y') (inner y x') (fst u) (slope_skew E n nq U g i u one x x' y y' s s') =_C inner (i y) x' by sym ip_scale_left E i y x' =_C inner z x' by sym e in Vec) ;
-Schema generator_symmetric : SymmetricGraph E (generatorGraph E n nq U g i u one) :=
-  (fn (x z : Vec) (a : (generatorGraph E n nq U g i u one) x z) (x' z' : Vec) (b : (generatorGraph E n nq U g i u one) x' z') => (exists_elim (y. s. (exists_elim (y'. s'. (generator_products E n nq U g i u one x x' y y' z z' (fst s) (fst s') (snd s) (snd s'))) b)) a)) ;
+  (calc inner x z' =_C inner x (i y') by e' in Vec =_C i *_C inner x y' by ip_scale_right E i x y' =_C conj i *_C inner y x' by symmetric_from_skew (cf_ring (field_of E)) i (conj i) (inner x y') (inner y x') (fst u) (slope_skew E n nq U g i u x x' y y' s s') =_C inner (i y) x' by sym ip_scale_left E i y x' =_C inner z x' by sym e in Vec) ;
+Schema generator_symmetric : SymmetricGraph E (generatorGraph E n nq U g i u) :=
+  (fn (x z : Vec) (a : (generatorGraph E n nq U g i u) x z) (x' z' : Vec) (b : (generatorGraph E n nq U g i u) x' z') => (exists_elim (y. s. (exists_elim (y'. s'. (generator_products E n nq U g i u x x' y y' z z' (fst s) (fst s') (snd s) (snd s'))) b)) a)) ;
 Schema conj_acts (x : Vec) : conj i \Scaling x = - (i x) := (calc conj i \Scaling x = (-_C i) \Scaling x by fst u in Complex = - (i x) by group_hom_neg C (vectors E) (r. r \Scaling x) (r. t. scale_sum_of_scalars E r t x) i) ;
 Schema shifted_minus (x y v : Vec) (e : x - y = conj i \Scaling v) : i \Scaling y = i x - v :=
   (calc i \Scaling y = i \Scaling (x - (x - y)) by (calc y = x - (x - y) by algebra) = i \Scaling (x - conj i \Scaling v) by e = i x - i \Scaling (conj i \Scaling v) by scale_difference_of_vectors E i x (conj i \Scaling v) = i x - v by imaginary_back E i u v) ;
 Schema shifted_plus (x y v : Vec) (e : x + y = - (conj i \Scaling v)) : i \Scaling y = conj i \Scaling x - v :=
   (calc i \Scaling y = i \Scaling ((- (conj i \Scaling v)) - x) by (eq_trans Vec y ((x + y) - x) ((- (conj i \Scaling v)) - x) (calc y = (x + y) - x by algebra) (eq_map Vec Vec (z. z - x) (x + y) (- (conj i \Scaling v)) e)) = i \Scaling (- (conj i \Scaling v)) - i x by scale_difference_of_vectors E i (- (conj i \Scaling v)) x
     = (- (i \Scaling (conj i \Scaling v))) - i x by group_hom_neg (vectors E) (vectors E) (r. i \Scaling r) (r. t. scale_sum_of_vectors E i r t) (conj i \Scaling v) = (- v) - i x by imaginary_back E i u v
-    = (- (i x)) - v by algebra = conj i \Scaling x - v by sym conj_acts E n nq U g i u one x) ;
+    = (- (i x)) - v by algebra = conj i \Scaling x - v by sym conj_acts E n nq U g i u x) ;
 End ;
 End ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) ;
+Section (E : InnerProductSpace) (h : HilbertSpace E) ;
 open inner_signs E ;
-Section (n : Map (vectors E) R) (nq : NormOf E n) (cc : CountableChoice (Path Reals (normedFrom E n nq))) (us : UniqueChoice Real Vec) (uv : UniqueChoice Vec Vec)
-    (U : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq U) (i : Complex) (u : IsImaginaryNumber E i) (one : complex 1_R =_C rone (cf_ring (field_of E))) ;
+Section (n : Map (vectors E) R) (nq : NormOf E n) 
+    (U : (Pi (t : Real) -> Operator E)) (g : IsUnitaryFlow E n nq U) (i : Complex) (u : IsImaginaryNumber E i) ;
 let N := (normedFrom E n nq) ;
-Schema difference_reached (w : Vec) : (Exists (x : Vec) * (Exists (y : Vec) * Both (HasSlope0 Reals N U x y) (x - y = w))) := (group_onto_reversed em Reals N (fst h) (hilbert_is_banach E n nq h) cc us uv U (snd g) w) ;
-Schema sum_reached (w : Vec) : (Exists (x : Vec) * (Exists (y : Vec) * Both (HasSlope0 Reals N U x y) (x + y = w))) := (group_onto em Reals N (fst h) (hilbert_is_banach E n nq h) cc us uv U (snd g) w) ;
-Schema generator_shift_value (s : Complex) (x y v : Vec) (a : HasSlope0 Reals N U x y) (e : i \Scaling y = s x - v) : (ValuesOf E (ShiftedGraph E (generatorGraph E n nq U g i u one) s)) v :=
-  (value_in_shift E (generatorGraph E n nq U g i u one) s x (i \Scaling y) v (generator_pair E n nq U g i u one x y a) e) ;
-Schema generator_minus_onto (v : Vec) : (ValuesOf E (ShiftedGraph E (generatorGraph E n nq U g i u one) i)) v :=
-  (exists_elim (x. a. (exists_elim (y. b. generator_shift_value em E h n nq cc us uv U g i u one i x y v (fst b) (shifted_minus E n nq U g i u one x y v (snd b))) a)) (difference_reached em E h n nq cc us uv U g i u one (conj i \Scaling v))) ;
-Schema generator_plus_onto (v : Vec) : (ValuesOf E (ShiftedGraph E (generatorGraph E n nq U g i u one) (conj i))) v :=
-  (exists_elim (x. a. (exists_elim (y. b. generator_shift_value em E h n nq cc us uv U g i u one (conj i) x y v (fst b) (shifted_plus E n nq U g i u one x y v (snd b))) a)) (sum_reached em E h n nq cc us uv U g i u one (- (conj i \Scaling v)))) ;
+Schema difference_reached (w : Vec) : (Exists (x : Vec) * (Exists (y : Vec) * Both (HasSlope0 Reals N U x y) (x - y = w))) := (group_onto_reversed Reals N (fst h) (hilbert_is_banach E n nq h) U (snd g) w) ;
+Schema sum_reached (w : Vec) : (Exists (x : Vec) * (Exists (y : Vec) * Both (HasSlope0 Reals N U x y) (x + y = w))) := (group_onto Reals N (fst h) (hilbert_is_banach E n nq h) U (snd g) w) ;
+Schema generator_shift_value (s : Complex) (x y v : Vec) (a : HasSlope0 Reals N U x y) (e : i \Scaling y = s x - v) : (ValuesOf E (ShiftedGraph E (generatorGraph E n nq U g i u) s)) v :=
+  (value_in_shift E (generatorGraph E n nq U g i u) s x (i \Scaling y) v (generator_pair E n nq U g i u x y a) e) ;
+Schema generator_minus_onto (v : Vec) : (ValuesOf E (ShiftedGraph E (generatorGraph E n nq U g i u) i)) v :=
+  (exists_elim (x. a. (exists_elim (y. b. generator_shift_value E h n nq U g i u i x y v (fst b) (shifted_minus E n nq U g i u x y v (snd b))) a)) (difference_reached E h n nq U g i u (conj i \Scaling v))) ;
+Schema generator_plus_onto (v : Vec) : (ValuesOf E (ShiftedGraph E (generatorGraph E n nq U g i u) (conj i))) v :=
+  (exists_elim (x. a. (exists_elim (y. b. generator_shift_value E h n nq U g i u (conj i) x y v (fst b) (shifted_plus E n nq U g i u x y v (snd b))) a)) (sum_reached E h n nq U g i u (- (conj i \Scaling v)))) ;
 # Theorem 2.77 (Stone): the generator of a strongly continuous unitary group is self-adjoint.
-Schema stone_generator_selfadjoint : SelfAdjointGraph E (generatorGraph E n nq U g i u one) :=
-  selfadjoint_from_shifts E (generatorGraph E n nq U g i u one) (generator_symmetric E n nq U g i u one) i (fn (v : Vec) => generator_minus_onto em E h n nq cc us uv U g i u one v) (fn (v : Vec) => generator_plus_onto em E h n nq cc us uv U g i u one v) ;
+Schema stone_generator_selfadjoint : SelfAdjointGraph E (generatorGraph E n nq U g i u) :=
+  selfadjoint_from_shifts E (generatorGraph E n nq U g i u) (generator_symmetric E n nq U g i u) i (fn (v : Vec) => generator_minus_onto E h n nq U g i u v) (fn (v : Vec) => generator_plus_onto E h n nq U g i u v) ;
 # Its domain is dense: near each w there is an x with a slope.
-Schema stone_domain_dense (w : Vec) (e : Real) (e0 : pos E e) : (Exists (x : Vec) * Both ((DomainOf E (generatorGraph E n nq U g i u one)) x) (n (vsub E x w) <=_R e)) :=
-  (exists_elim (x. a. (exists_elim (y. s. (exists_intro (x. Both ((DomainOf E (generatorGraph E n nq U g i u one)) x) (n (vsub E x w) <=_R e)) x (both ((DomainOf E (generatorGraph E n nq U g i u one)) x) (n (vsub E x w) <=_R e)
-      (exists_intro (z. (generatorGraph E n nq U g i u one) x z) (i \Scaling y) (generator_pair E n nq U g i u one x y s)) (snd a)))) (fst a)))
-    ((slope0_dense em Reals N (fst h) U (fst (snd g)) (group_semigroup Reals N U (snd g)) (group_contraction Reals N U (snd g)) (snd (snd (snd (snd (snd g))))) (hilbert_is_banach E n nq h) cc us) w e e0)) ;
+Schema stone_domain_dense (w : Vec) (e : Real) (e0 : pos E e) : (Exists (x : Vec) * Both ((DomainOf E (generatorGraph E n nq U g i u)) x) (n (vsub E x w) <=_R e)) :=
+  (exists_elim (x. a. (exists_elim (y. s. (exists_intro (x. Both ((DomainOf E (generatorGraph E n nq U g i u)) x) (n (vsub E x w) <=_R e)) x (both ((DomainOf E (generatorGraph E n nq U g i u)) x) (n (vsub E x w) <=_R e)
+      (exists_intro (z. (generatorGraph E n nq U g i u) x z) (i \Scaling y) (generator_pair E n nq U g i u x y s)) (snd a)))) (fst a)))
+    ((slope0_dense Reals N (fst h) U (fst (snd g)) (group_semigroup Reals N U (snd g)) (group_contraction Reals N U (snd g)) (snd (snd (snd (snd (snd g))))) (hilbert_is_banach E n nq h)) w e e0)) ;
 End ;
 End ;

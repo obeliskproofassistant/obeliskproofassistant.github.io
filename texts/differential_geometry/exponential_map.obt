@@ -33,94 +33,72 @@ abbrevTerm slowerVelocity (c : Scalar) : Fun K (normedProduct K E E) (normedProd
     (mapAfter K (normedProduct K E E) E E (multiplyBy K E c) (secondMap K E E))) ;
 Schema slower_velocity_linear (c : Scalar)
     : IsLinear K (normedProduct K E E) (normedProduct K E E) (slowerVelocity K E c) :=
-  (pair_linear K (normedProduct K E E) E E (firstMap K E E)
-    (mapAfter K (normedProduct K E E) E E (multiplyBy K E c) (secondMap K E E))
-    (first_linear K E E)
-    (linear_compose K (normedProduct K E E) E E (multiplyBy K E c) (secondMap K E E) (homothety_linear K E c)
-      (second_linear K E E))) ;
+  (pair_linear
+    first_linear
+    (linear_compose homothety_linear
+      second_linear)) ;
 Schema slower_norm (c : Scalar) (c0 : 0 <= c) (c1 : c <= 1) (x v : Vec E) : |x|_E + |c v|_E <= |x|_E + |v|_E :=
-  (transport Scalar (z. |x|_E + z <= |x|_E + |v|_E) (|c| * |v|_E) (|c v|_E)
-    (eq_sym Scalar (|c v|_E) (|c| * |v|_E) (norm_scaled K E c v))
-    (transport Scalar (z. |x|_E + z * |v|_E <= |x|_E + |v|_E) c (|c|)
-      (eq_sym Scalar (|c|) c (fabs_of_nonneg K c c0))
-      (fle_eq K (|x|_E + c * |v|_E) (|x|_E + c * |v|_E) (|x|_E + c * |v|_E + (1 - c) * |v|_E)
-        (|x|_E + |v|_E)
-        (refl (|x|_E + c * |v|_E))
+  (transport (z. |x|_E + z <= |x|_E + |v|_E)
+    (eq_sym (norm_scaled c v))
+    (transport (z. |x|_E + z * |v|_E <= |x|_E + |v|_E)
+      (eq_sym (fabs_of_nonneg c0))
+      (fle_eq
+        refl
         (calc |x|_E + c * |v|_E + (1 - c) * |v|_E = |x|_E + |v|_E by algebra)
-        (fle_add_nonneg K (|x|_E + c * |v|_E) ((1 - c) * |v|_E)
-          (fmul_nonneg K (1 - c) (|v|_E) (fsub_nonneg K c 1 c1) (norm_nonneg K E v)))))) ;
+        (fle_add_nonneg (|x|_E + c * |v|_E)
+          (fmul_nonneg (fsub_nonneg c1) (norm_nonneg v)))))) ;
 Schema slower_velocity_shortens (c : Scalar) (c0 : 0 <= c) (c1 : c <= 1)
     : Shortens K (normedProduct K E E) (normedProduct K E E) (slowerVelocity K E c) :=
-  (fn (z : PairOf K E E) => slower_norm K E c c0 c1 (fst z) (snd z)) ;
+  (fn (z : PairOf K E E) => slower_norm c0 c1) ;
 Schema slower_field_at (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (c : Scalar)
     (x : Vec E) (w : W x) (v : Vec E)
     : Id (PairOf K E E) (vpair K E E (c v) (A (vpair K E E x (c v)))) (vpair K E E (c v) (c \Scaling_E (c \Scaling_E A (vpair K E E x v)))) :=
-  (eq_map (Vec E) (PairOf K E E) (z. vpair K E E (c v) z) (A (vpair K E E x (c v)))
-    (c \Scaling_E (c \Scaling_E A (vpair K E E x v)))
+  (eq_map (z. vpair K E E (c v) z)
     ((((s x) w) v) c)) ;
 Schema slower_field_is (A : Fun K (normedProduct K E E) E) (c : Scalar) (z : PairOf K E E)
     : Id (PairOf K E E) ((sprayField K E A) ((slowerVelocity K E c) z)) (vpair K E E (c \Scaling_E snd z) (A (vpair K E E (fst z) (c \Scaling_E snd z)))) :=
-  refl (vpair K E E (c \Scaling_E snd z) (A (vpair K E E (fst z) (c \Scaling_E snd z)))) ;
+  refl ;
 Schema scaled_pair (c : Scalar) (x y : Vec E)
     : Id (PairOf K E E) (vpair K E E (c x) (c y)) (scaled (normedProduct K E E) c (vpair K E E x y)) :=
-  refl (vpair K E E (c x) (c y)) ;
+  refl ;
 Schema slower_of_pair (c : Scalar) (x y : Vec E)
     : Id (PairOf K E E) (vpair K E E x (c y)) ((slowerVelocity K E c) (vpair K E E x y)) :=
-  refl (vpair K E E x (c y)) ;
+  refl ;
 Schema slower_pair_is (c : Scalar) (v a : Vec E)
     : Id (PairOf K E E) (vpair K E E (c v) (c (c a))) (scaled (normedProduct K E E) c ((slowerVelocity K E c) (vpair K E E v a))) :=
-  (eq_trans (PairOf K E E)
-    (vpair K E E (c v) (c (c a)))
-    (scaled (normedProduct K E E) c (vpair K E E v (c a)))
-    (scaled (normedProduct K E E) c ((slowerVelocity K E c) (vpair K E E v a)))
-    (scaled_pair K E c v (c a))
-    (eq_map (PairOf K E E) (PairOf K E E) (y. scaled (normedProduct K E E) c y) (vpair K E E v (c a))
-      ((slowerVelocity K E c) (vpair K E E v a))
-      (slower_of_pair K E c v a))) ;
+  (eq_trans
+    scaled_pair
+    (eq_map (y. scaled (normedProduct K E E) c y)
+      (slower_of_pair c v a))) ;
 Schema slower_inside (W : Sets (Vec E)) (c : Scalar) (z : PairOf K E E) (w : (cylinder K E E W) z)
     : (cylinder K E E W) ((slowerVelocity K E c) z) := w ;
 Schema slower_field (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (c : Scalar)
     (z : PairOf K E E) (w : (cylinder K E E W) z)
     : Id (PairOf K E E) ((sprayField K E A) ((slowerVelocity K E c) z)) (scaled (normedProduct K E E) c ((slowerVelocity K E c) ((sprayField K E A) z))) :=
-  (eq_trans (PairOf K E E)
-    ((sprayField K E A) ((slowerVelocity K E c) z))
-    (vpair K E E (c \Scaling_E snd z) (A (vpair K E E (fst z) (c \Scaling_E snd z))))
-    (scaled (normedProduct K E E) c ((slowerVelocity K E c) ((sprayField K E A) z)))
-    (slower_field_is K E A c z)
-    (eq_trans (PairOf K E E)
-      (vpair K E E (c \Scaling_E snd z) (A (vpair K E E (fst z) (c \Scaling_E snd z))))
-      (vpair K E E (c \Scaling_E snd z) (c \Scaling_E (c \Scaling_E A (vpair K E E (fst z) (snd z)))))
-      (scaled (normedProduct K E E) c ((slowerVelocity K E c) ((sprayField K E A) z)))
+  (eq_trans
+    slower_field_is
+    (eq_trans
       (slower_field_at K E W A s c (fst z) w (snd z))
-      (eq_trans (PairOf K E E)
-        (vpair K E E (c \Scaling_E snd z) (c \Scaling_E (c \Scaling_E A (vpair K E E (fst z) (snd z)))))
-        (scaled (normedProduct K E E) c
-          ((slowerVelocity K E c) (vpair K E E (snd z) (A (vpair K E E (fst z) (snd z))))))
-        (scaled (normedProduct K E E) c ((slowerVelocity K E c) ((sprayField K E A) z)))
-        (slower_pair_is K E c (snd z) (A (vpair K E E (fst z) (snd z))))
-        (eq_map (PairOf K E E) (PairOf K E E)
+      (eq_trans
+        (slower_pair_is c (snd z) (A (vpair K E E (fst z) (snd z))))
+        (eq_map
           (y. scaled (normedProduct K E E) c ((slowerVelocity K E c) y))
-          (vpair K E E (snd z) (A (vpair K E E (fst z) (snd z))))
-          ((sprayField K E A) z)
-          (eq_sym (PairOf K E E) ((sprayField K E A) z)
-            (vpair K E E (snd z) (A (vpair K E E (fst z) (snd z))))
-            (spray_field_at K E A z)))))) ;
+          (eq_sym
+            (spray_field_at A z)))))) ;
 Schema slows_down (W : Sets (Vec E)) (F L : Fun K E E) (c : Scalar) (l : IsLinear K E E L) (n : Shortens K E E L)
     (i : (Forall (z : Vec E) (w : W z) -> W (L z)))
     (e : (Forall (z : Vec E) (w : W z) -> F (L z) =_E c \Scaling_E L (F z))) : SlowsDown K E W F L c :=
   (both
-    (Both (IsLinear K E E L) (Shortens K E E L))
-    (Forall (z : Vec E) (w : W z) -> Both (W (L z)) (F (L z) =_E c \Scaling_E L (F z)))
-    (both (IsLinear K E E L) (Shortens K E E L) l n)
-    (fn (z : Vec E) (w : W z) => both (W (L z)) (F (L z) =_E c \Scaling_E L (F z)) ((i z) w) ((e z) w))) ;
+    (both l n)
+    (fn (z : Vec E) (w : W z) => both ((i z) w) ((e z) w))) ;
 Schema spray_slows (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (c : Scalar)
     (c0 : 0 <= c) (c1 : c <= 1)
     : SlowsDown K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (slowerVelocity K E c) c :=
-  (slows_down K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (slowerVelocity K E c) c
-    (slower_velocity_linear K E c)
-    (slower_velocity_shortens K E c c0 c1)
-    (fn (z : PairOf K E E) (w : (cylinder K E E W) z) => slower_inside K E W c z w)
-    (fn (z : PairOf K E E) (w : (cylinder K E E W) z) => slower_field K E W A s c z w)) ;
+  (slows_down
+    slower_velocity_linear
+    (slower_velocity_shortens c0 c1)
+    (fn (z : PairOf K E E) (w : (cylinder K E E W) z) => slower_inside w)
+    (fn (z : PairOf K E E) (w : (cylinder K E E W) z) => slower_field s c w)) ;
 
 # ---- the domain and the map ----
 
@@ -152,20 +130,18 @@ abbrevFm IsExpMap (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p : Ve
     (Exists (u : Vec E) * Lands K E W A p v (vpair K E E (e v) u))) ;
 Schema zero_velocity (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (p : Vec E)
     (w : W p) : Id (PairOf K E E) ((sprayField K E A) (vpair K E E p 0_E)) (vpair K E E 0_E 0_E) :=
-  (eq_map (Vec E) (PairOf K E E) (z. vpair K E E 0_E z) (A (vpair K E E p 0_E)) 0_E
+  (eq_map (z. vpair K E E 0_E z)
     (calc A (vpair K E E p 0_E)
-      =_E A (vpair K E E p (0 \Scaling_E 0_E))        by sym zero_scaled K E 0_E
+      =_E A (vpair K E E p (0 \Scaling_E 0_E))        by sym zero_scaled
       =_E 0 \Scaling_E (0 \Scaling_E A (vpair K E E p 0_E))  by (((s p) w) 0_E) 0
-      =_E 0_E                                  by zero_scaled K E (0 \Scaling_E A (vpair K E E p 0_E)))) ;
+      =_E 0_E                                  by zero_scaled)) ;
 Schema zero_lands (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (p : Vec E) (w : W p)
     : Lands K E W A p 0_E (vpair K E E p 0_E) :=
-  (run_at_rest K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (vpair K E E p 0_E) w
-    (zero_velocity K E W A s p w)
-    0
-    1) ;
+  (run_at_rest w
+    (zero_velocity s w)) ;
 Schema zero_in_set (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (p : Vec E)
     (w : W p) : (ExpSet K E W A p) 0_E :=
-  exists_intro (q. Lands K E W A p 0_E q) (vpair K E E p 0_E) (zero_lands K E W A s p w) ;
+  exists_intro (vpair K E E p 0_E) (zero_lands s w) ;
 
 End ;
 
@@ -176,14 +152,11 @@ Schema flow_set_open (E : NormedSpace K) (complete : SupremumLaw K) (hE : Finite
     (uc : AllUniqueChoice K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (A : Fun K (normedProduct K E E) E)
     (h : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A)
     : IsNormOpen K (normedProduct K E E) (FlowSet K E W A) :=
-  (ends_open em K (normedProduct K E E) complete (finite_like_product K E E hE hE)
-    (product_banach K E E B B)
+  (ends_open em complete (finite_like_product hE hE)
+    (product_banach B B)
     uc
-    (cylinder K E E W)
-    (cylinder_open K E E W o)
-    (sprayField K E A)
-    (spray_field_smooth K E W A h)
-    1
+    (cylinder_open o)
+    (spray_field_smooth h)
     (fst (fzero_lt_one K))) ;
 
 End ;
@@ -193,27 +166,23 @@ open normed_signs K ;
 
 Schema same_first_distance (p x v : Vec E)
     : |x -_E v|_E = norm (normedProduct K E E) (nsub K (normedProduct K E E) (vpair K E E p x) (vpair K E E p v)) :=
-  (eq_sym Scalar
-    (norm (normedProduct K E E) (nsub K (normedProduct K E E) (vpair K E E p x) (vpair K E E p v)))
-    (|x -_E v|_E)
+  (eq_sym
     (calc norm (normedProduct K E E) (nsub K (normedProduct K E E) (vpair K E E p x) (vpair K E E p v))
-      = |p -_E p|_E + |x -_E v|_E  by product_distance K E E (vpair K E E p v) (vpair K E E p x)
+      = |p -_E p|_E + |x -_E v|_E  by product_distance (vpair K E E p v) (vpair K E E p x)
       = 0 + |x -_E v|_E
           by (calc |p -_E p|_E
-            = |0_E|_E  by norm_eq K E (p -_E p) 0_E (group_neg_right (vecs E) p) at |p -_E p|_E
-            = 0        by norm_zero K E)
-      = |x -_E v|_E                by gzero_left Group (|x -_E v|_E))) ;
+            = |0_E|_E  by norm_eq group_neg_right at |p -_E p|_E
+            = 0        by norm_zero)
+      = |x -_E v|_E                by gzero_left)) ;
 Schema slice_open (S : Sets (PairOf K E E)) (o : IsNormOpen K (normedProduct K E E) S) (p : Vec E)
     : IsNormOpen K E (fn (v : Vec E) => S (vpair K E E p v)) :=
   (fn (v : Vec E) (m : S (vpair K E E p v)) =>
     (exists_elim
-      (r. i. (has_norm_ball K E (fn (v : Vec E) => S (vpair K E E p v)) v r (fst i)
+      (r. i. (has_norm_ball (fst i)
           (fn (x : Vec E) (n : |x -_E v|_E < r) =>
             (((snd i) (vpair K E E p x))
-              (transport Scalar (z. z < r) (|x -_E v|_E)
-                (norm (normedProduct K E E)
-                  (nsub K (normedProduct K E E) (vpair K E E p x) (vpair K E E p v)))
-                (same_first_distance K E p x v)
+              (transport (z. z < r)
+                (same_first_distance p x v)
                 n)))))
       ((o (vpair K E E p v)) m))) ;
 
@@ -225,7 +194,7 @@ open normed_signs K ;
 Schema exp_set_open (E : NormedSpace K) (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E)
     (uc : AllUniqueChoice K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (A : Fun K (normedProduct K E E) E)
     (h : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A) (p : Vec E) : IsNormOpen K E (ExpSet K E W A p) :=
-  slice_open K E (FlowSet K E W A) (flow_set_open em K E complete hE B uc W o A h) p ;
+  slice_open (flow_set_open em complete hE B uc o h) p ;
 
 End ;
 
@@ -237,37 +206,32 @@ open normed_signs K ;
 abbrevTerm endPlace (g : Fun K (normedProduct K E E) (normedProduct K E E)) (p : Vec E) : Fun K E E :=
   (fn (v : Vec E) => fst (g (vpair K E E p v))) ;
 Schema start_pairs_apply (hE : FiniteLike K E) : AlwaysApplies K (normedProduct K E E) :=
-  snd (snd (finite_like_product K E E hE hE)) ;
+  snd (snd (finite_like_product hE hE)) ;
 Schema end_place_smooth (hE : FiniteLike K E) (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
     (g : Fun K (normedProduct K E E) (normedProduct K E E))
     (sg : IsSmooth K (normedProduct K E E) (normedProduct K E E) (FlowSet K E W A) g) (p : Vec E)
     (o : IsNormOpen K E (ExpSet K E W A p)) : IsSmooth K E E (ExpSet K E W A p) (endPlace K E g p) :=
   (fn (k : Nat) =>
-    (class_first K E E E (ExpSet K E W A p) k
-      (mapAfter K E (normedProduct K E E) (normedProduct K E E) g (withFirstPoint K E E p))
-      (class_compose K E (normedProduct K E E) (normedProduct K E E) (ExpSet K E W A p) (FlowSet K E W A)
-        (((((start_pairs_apply K E hE) E) (normedProduct K E E)) (ExpSet K E W A p)) o)
-        k
-        g
-        (withFirstPoint K E E p)
+    (class_first
+      (class_compose
+        (((((start_pairs_apply hE) E) (normedProduct K E E)) (ExpSet K E W A p)) o)
         (fn (v : Vec E) (m : (ExpSet K E W A p) v) => m)
         (sg k)
-        (class_pair K E E E (ExpSet K E W A p) k (constantMap K E E p) (identityMap K E)
-          (class_constant K E E (ExpSet K E W A p) k p)
-          (class_linear K E E (ExpSet K E W A p) k (identityMap K E) (identity_bounded_linear K E)))))) ;
+        (class_pair
+          (class_constant (ExpSet K E W A p) k p)
+          (class_linear (ExpSet K E W A p) k (identity_bounded_linear E)))))) ;
 Schema lands_somewhere (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p v : Vec E) (q : PairOf K E E)
     (l : Lands K E W A p v q) : (Exists (u : Vec E) * Lands K E W A p v (vpair K E E (fst q) u)) :=
   (exists_intro
-    (u. Lands K E W A p v (vpair K E E (fst q) u))
     (snd q)
-    (transport (PairOf K E E) (z. Lands K E W A p v z) q (vpair K E E (fst q) (snd q)) (pair_of_parts K E q)
+    (transport (z. Lands K E W A p v z) (pair_of_parts q)
       l)) ;
 Schema end_place_lands (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E)
     (g : Fun K (normedProduct K E E) (normedProduct K E E))
     (e : EndMap K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (FlowSet K E W A) 1 g) (p : Vec E)
     : IsExpMap K E W A p (endPlace K E g p) :=
   (fn (v : Vec E) (m : (ExpSet K E W A p) v) =>
-    lands_somewhere K E W A p v (g (vpair K E E p v)) ((e (vpair K E E p v)) m)) ;
+    lands_somewhere ((e (vpair K E E p v)) m)) ;
 
 # e is the exponential map at p, and it is smooth on its domain ExpSet.
 # Example: A(x, v) = -v^2/x on the numbers above 0 and p = 1: e(v) = sqrt(1 + 2 v) for v > -1/2.
@@ -284,19 +248,15 @@ Schema exponential_exists (E : NormedSpace K) (complete : SupremumLaw K) (hE : F
     (h : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A) (p : Vec E)
     : (Exists (e : Fun K E E) * IsSmoothExpMap K E W A p e) :=
   (exists_elim
-    (g. i. (exists_intro (e. IsSmoothExpMap K E W A p e) (endPlace K E g p)
-        (both (IsExpMap K E W A p (endPlace K E g p))
-          (IsSmooth K E E (ExpSet K E W A p) (endPlace K E g p))
-          (end_place_lands K E W A g (fst i) p)
-          (end_place_smooth K E hE W A g (snd i) p (exp_set_open em K E complete hE B uc W o A h p)))))
-    (flow_exists_smooth em K (normedProduct K E E) complete (finite_like_product K E E hE hE)
-      (product_banach K E E B B)
+    (g. i. (exists_intro (endPlace K E g p)
+        (both
+          (end_place_lands (fst i))
+          (end_place_smooth hE (snd i) (exp_set_open em complete hE B uc o h)))))
+    (flow_exists_smooth em complete (finite_like_product hE hE)
+      (product_banach B B)
       uc
-      (cylinder K E E W)
-      (cylinder_open K E E W o)
-      (sprayField K E A)
-      (spray_field_smooth K E W A h)
-      1
+      (cylinder_open o)
+      (spray_field_smooth h)
       (fst (fzero_lt_one K)))) ;
 
 # ---- the values on a ray ----
@@ -306,20 +266,17 @@ Schema landing_unique (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (
     (tame : LocallyTame K (normedProduct K E E) (cylinder K E E W) (sprayField K E A)) (p v : Vec E)
     (q : PairOf K E E) (e : Fun K E E) (x : IsExpMap K E W A p e) (l : Lands K E W A p v q) : e v =_E fst q :=
   (exists_elim
-    (u. m. (eq_map (PairOf K E E) (Vec E) (z. fst z) (vpair K E E (e v) u) q
-        (runs_unique em K (normedProduct K E E) complete (cylinder K E E W) (sprayField K E A) tame 0 1
+    (u. m. (eq_map (z. fst z)
+        (runs_unique em complete tame
           (fst (fzero_lt_one K))
-          (vpair K E E p v)
-          (vpair K E E (e v) u)
-          q
           m
           l)))
-    ((x v) (exists_intro (q. Lands K E W A p v q) q l))) ;
+    ((x v) (exists_intro q l))) ;
 Schema exponential_at_zero (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E))
     (A : Fun K (normedProduct K E E) E)
     (tame : LocallyTame K (normedProduct K E E) (cylinder K E E W) (sprayField K E A)) (s : IsSpray K E W A)
     (p : Vec E) (w : W p) (e : Fun K E E) (x : IsExpMap K E W A p e) : e 0_E =_E p :=
-  landing_unique em K E complete W A tame p 0_E (vpair K E E p 0_E) e x (zero_lands K E W A s p w) ;
+  landing_unique em complete tame x (zero_lands s w) ;
 
 End ;
 
@@ -330,18 +287,9 @@ Schema lands_on_ray (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : 
     (q : PairOf K E E) (Z : Path K (normedProduct K E E)) (C N : Scalar)
     (r : IsRun K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 (vpair K E E p v) q Z C N)
     (c : Scalar) (c0 : 0 <= c) (c1 : c <= 1) : Lands K E W A p (c v) ((slowerVelocity K E c) (Z c)) :=
-  (runs_by K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 (vpair K E E p (c v))
-    ((slowerVelocity K E c) (Z c))
-    (slowed K (normedProduct K E E) (slowerVelocity K E c) Z c)
-    C
-    N
-    (run_slower K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) (slowerVelocity K E c) c c0 c1
-      (spray_slows K E W A s c c0 c1)
-      (vpair K E E p v)
-      q
-      Z
-      C
-      N
+  (runs_by
+    (run_slower c0 c1
+      (spray_slows s c0 c1)
       r)) ;
 # the domain contains with v the segment from 0 to v
 Schema exp_set_star (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : IsSpray K E W A) (p v : Vec E)
@@ -350,8 +298,8 @@ Schema exp_set_star (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (s : 
     (q. l. (exists_elim
         (Z. i. (exists_elim
             (C. j. (exists_elim
-                (N. r. (exists_intro (q. Lands K E W A p (c v) q) ((slowerVelocity K E c) (Z c))
-                    (lands_on_ray K E W A s p v q Z C N r c c0 c1)))
+                (N. r. (exists_intro ((slowerVelocity K E c) (Z c))
+                    (lands_on_ray s r c0 c1)))
                 j))
             i))
         l))
@@ -370,7 +318,7 @@ Schema exponential_on_ray (E : NormedSpace K) (complete : SupremumLaw K) (W : Se
     (e : Fun K E E) (x : IsExpMap K E W A p e) (c : Scalar) (c0 : 0 <= c) (c1 : c <= 1)
     : e (c v) =_E fst (Z c) :=
   (landing_unique em K E complete W A tame p (c v) ((slowerVelocity K E c) (Z c)) e x
-    (lands_on_ray K E W A s p v q Z C N r c c0 c1)) ;
+    (lands_on_ray s r c0 c1)) ;
 
 End ;
 
@@ -384,15 +332,11 @@ Schema place_drift (W : Sets (Vec E)) (A : Fun K (normedProduct K E E) E) (p v :
     (r : IsRun K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 (vpair K E E p v) q Z C N)
     (c : Scalar) (c0 : 0 <= c) (c1 : c <= 1)
     : |fst (Z c) -_E fst (Z 0) -_E (c - 0) \Scaling_E snd (Z 0)|_E <= (c - 0) * (C * (c - 0) + 0) :=
-  ((((((velocity_first K E E Z
-         (alongPath K (normedProduct K E E) (sprayField K E A) Z)
-         0
-         1
-         C
+  ((((((velocity_first
          (fst (snd (snd (fst r)))))
         0)
        c)
-      (fle_refl K 0))
+      fle_refl)
      c0)
     c1) ;
 Schema drift_moved (x y a x' y' a' : Vec E) (e : x =_E x') (f : y =_E y') (g : a =_E a') (c : Scalar)
@@ -404,10 +348,9 @@ Schema drift_moved (x y a x' y' a' : Vec E) (e : x =_E x') (f : y =_E y') (g : a
     =_E -_E (c a') +_E (x' +_E (-_E y'))
         by (calc x' -_E y' +_E (-_E ((c - 0) a'))
           =_E x' +_E (-_E y') +_E (-_E (c a'))
-              by (eq_map (Vec E) (Vec E) (hole. x' +_E (-_E y') +_E hole) (-_E ((c - 0) a'))
-                (-_E (c a'))
-                (eq_map (Vec E) (Vec E) (hole. -_E hole) ((c - 0) a') (c a')
-                  (eq_map Scalar (Vec E) (hole. hole \Scaling_E a') (c - 0) c
+              by (eq_map (hole. x' +_E (-_E y') +_E hole)
+                (eq_map (hole. -_E hole)
+                  (eq_map (hole. hole \Scaling_E a')
                     (calc c + (-0) = c by algebra))))
           =_E -_E (c a') +_E (x' +_E (-_E y'))  by algebra)
     =_E x' -_E y' -_E c a'  by algebra ;
@@ -428,21 +371,16 @@ Schema exponential_straight (E : NormedSpace K) (complete : SupremumLaw K) (W : 
     (r : IsRun K (normedProduct K E E) (cylinder K E E W) (sprayField K E A) 0 1 (vpair K E E p v) q Z C N)
     (w : W p) (e : Fun K E E) (x : IsExpMap K E W A p e) : NearlyStraight K E e v C :=
   (fn (c : Scalar) (c0 : 0 <= c) (c1 : c <= 1) =>
-    (norm_same_below K E
-      (fst (Z c) -_E fst (Z 0) -_E (c - 0) \Scaling_E snd (Z 0))
-      (e (c v) -_E e 0_E -_E c v)
-      ((c - 0) * (C * (c - 0) + 0))
-      (c * (C * c + 0))
-      (drift_moved K E (fst (Z c)) (fst (Z 0)) (snd (Z 0)) (e (c v)) (e 0_E) v
-        (eq_sym (Vec E) (e (c v)) (fst (Z c))
-          (exponential_on_ray em K E complete W A tame s p v q Z C N r e x c c0 c1))
+    (norm_same_below
+      (drift_moved
+        (eq_sym
+          (exponential_on_ray em complete tame s r x c0 c1))
         (calc fst (Z 0)
-          =_E p      by first_start K E Z p v (run_starts K E W A p v q Z C N r)
-          =_E e 0_E  by sym exponential_at_zero em K E complete W A tame s p w e x)
-        (second_start K E Z p v (run_starts K E W A p v q Z C N r))
-        c)
-      (place_drift K E W A p v q Z C N r c c0 c1)
-      (fle_of_eq K ((c - 0) * (C * (c - 0) + 0)) (c * (C * c + 0))
+          =_E p      by first_start (run_starts r)
+          =_E e 0_E  by sym exponential_at_zero em complete tame s w x)
+        (second_start (run_starts r)))
+      (place_drift r c0 c1)
+      (fle_of_eq
         (calc (c - 0) * (C * (c - 0) + 0) = c * (C * c + 0) by algebra)))) ;
 Schema derivative_on_set (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E))
     (A : Fun K (normedProduct K E E) E)
@@ -453,8 +391,8 @@ Schema derivative_on_set (E : NormedSpace K) (complete : SupremumLaw K) (W : Set
     (q. l. (exists_elim
         (Z. i. (exists_elim
             (C. j. (exists_elim
-                (N. r. (ray_derivative K E e D d v C (fst (fst (snd (fst r))))
-                    (exponential_straight em K E complete W A tame s p v q Z C N r w e x)))
+                (N. r. (ray_derivative d (fst (fst (snd (fst r))))
+                    (exponential_straight em complete tame s r w x)))
                 j))
             i))
         l))
@@ -469,16 +407,16 @@ Schema identity_near_zero (S : Sets (Vec E)) (o : IsNormOpen K E S) (z : S 0_E) 
     (l : IsLinear K E E D) (h : (Forall (v : Vec E) (m : S v) -> D v =_E v)) (v : Vec E) : D v =_E v :=
   (exists_elim
     (r. i. (exists_elim
-        (c. g. (scaled_apart K E c (fst (fst g)) (D v) v
+        (c. g. (scaled_apart (fst (fst g))
             (calc c \Scaling_E D v
               =_E D (c \Scaling_E v)  by sym ((snd l) c) v
               =_E c \Scaling_E v
                   by ((h (c \Scaling_E v))
                     (((snd i) (c \Scaling_E v))
-                      (transport Scalar (z. z < r) (c * |v|_E) (|c \Scaling_E v -_E 0_E|_E)
-                        (eq_sym Scalar (|c \Scaling_E v -_E 0_E|_E) (c * |v|_E) (ray_length K E v c (fst (fst g))))
+                      (transport (z. z < r)
+                        (eq_sym (ray_length v (fst (fst g))))
                         (snd (snd g))))))))
-        (ray_step K E v 0 (fle_refl K 0) 1 (fzero_lt_one K) r (fst i))))
+        (ray_step v (fle_refl 0) (fzero_lt_one K) (fst i))))
     ((o 0_E) z)) ;
 
 End ;
@@ -491,14 +429,12 @@ Schema exponential_derivative (E : NormedSpace K) (complete : SupremumLaw K) (hE
     (A : Fun K (normedProduct K E E) E) (h : IsSmooth K (normedProduct K E E) E (cylinder K E E W) A)
     (s : IsSpray K E W A) (p : Vec E) (w : W p) (e : Fun K E E) (x : IsExpMap K E W A p e) (D : Fun K E E)
     (d : IsDerivative K E E e 0_E D) (v : Vec E) : D v =_E v :=
-  (identity_near_zero K E (ExpSet K E W A p)
-    (exp_set_open em K E complete hE B uc W o A h p)
-    (zero_in_set K E W A s p w)
-    D
+  (identity_near_zero
+    (exp_set_open em complete hE B uc o h)
+    (zero_in_set s w)
     (fst d)
     (fn (v : Vec E) (m : (ExpSet K E W A p) v) =>
-      derivative_on_set em K E complete W A (spray_tame em K E complete hE W o A h) s p w e x D d v m)
-    v) ;
+      derivative_on_set em complete (spray_tame em complete hE o h) s w x d m)) ;
 
 End ;
 
@@ -526,26 +462,24 @@ Schema exponential_local_inverse (E : NormedSpace K) (complete : SupremumLaw K) 
     : HasNormalCoordinates K E W A p e :=
   (exists_elim
     (D. i. (exists_intro
-        (D. HasSmoothLocalInverse K E E (ExpSet K E W A p) 0_E e D)
         D
         (smooth_inverse_function em K E E complete B hE hE ((uc E) E) ((uc (normedProduct K E E)) E)
           (ExpSet K E W A p)
-          (exp_set_open em K E complete hE B uc W o A h p)
+          (exp_set_open em complete hE B uc o h)
           0_E
-          (zero_in_set K E W A s p w)
+          (zero_in_set s w)
           e
           (snd x)
           D
           (fst i)
           (identityMap K E)
-          (both (Forall (v : Vec E) -> (D 0_E) v =_E v) (Forall (v : Vec E) -> (D 0_E) v =_E v)
+          (both
+            (fn (v : Vec E) =>
+              (exponential_derivative em complete hE B uc o h s w (fst x)
+                (fst (((fst i) 0_E) (zero_in_set s w)))))
             (fn (v : Vec E) =>
               (exponential_derivative em K E complete hE B uc W o A h s p w e (fst x) (D 0_E)
-                (fst (((fst i) 0_E) (zero_in_set K E W A s p w)))
-                v))
-            (fn (v : Vec E) =>
-              (exponential_derivative em K E complete hE B uc W o A h s p w e (fst x) (D 0_E)
-                (fst (((fst i) 0_E) (zero_in_set K E W A s p w)))
+                (fst (((fst i) 0_E) (zero_in_set s w)))
                 v))))))
     ((snd x) one)) ;
 
@@ -557,32 +491,21 @@ Schema exponential_in_coordinates (n : Nat) (complete : SupremumLaw K) (uc : All
     : (Exists (e : Fun K (normedPower K n) (normedPower K n)) * Both (IsSmoothExpMap K (normedPower K n) W (acceleration K (normedPower K n) G) p e) (HasNormalCoordinates K (normedPower K n) W (acceleration K (normedPower K n) G) p e)) :=
   (exists_elim
     (e. x. (exists_intro
-        (e. (Both
-            (IsSmoothExpMap K (normedPower K n) W (acceleration K (normedPower K n) G) p e)
-            (HasNormalCoordinates K (normedPower K n) W (acceleration K (normedPower K n) G) p e)))
         e
         (both
-          (IsSmoothExpMap K (normedPower K n) W (acceleration K (normedPower K n) G) p e)
-          (HasNormalCoordinates K (normedPower K n) W (acceleration K (normedPower K n) G) p e)
           x
-          (exponential_local_inverse em K (normedPower K n) complete (finite_like_power K n)
-            (power_banach K complete n)
+          (exponential_local_inverse em complete finite_like_power
+            (power_banach complete)
             uc
-            W
             o
-            (acceleration K (normedPower K n) G)
-            (acceleration_smooth K (normedPower K n) (snd (snd (finite_like_power K n))) W o G g)
-            (acceleration_spray K (normedPower K n) W G g)
-            p
+            (acceleration_smooth (snd (snd (finite_like_power K n))) o g)
+            (acceleration_spray g)
             w
-            e
             x))))
-    (exponential_exists em K (normedPower K n) complete (finite_like_power K n) (power_banach K complete n)
+    (exponential_exists em complete finite_like_power (power_banach complete)
       uc
-      W
       o
-      (acceleration K (normedPower K n) G)
-      (acceleration_smooth K (normedPower K n) (snd (snd (finite_like_power K n))) W o G g)
+      (acceleration_smooth (snd (snd (finite_like_power K n))) o g)
       p)) ;
 
 End ;

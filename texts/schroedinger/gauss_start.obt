@@ -11,6 +11,7 @@ use "gauss_average.obt";
 use "../integration/gaussian_mass.obt";
 use "../common/choice_axioms.obt" ;
 use "../common/excluded_middle.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -26,18 +27,12 @@ Schema rest_of_one (s k : Scalar) (e : s * (k + 1) = 1) (h : s <= half) : half <
 Schema time_plus_one (t : Scalar) (t0 : 0 < t) : 0 < inv t + 1 := (fadd_pos_right K (inv t) 1 (fst (finv_pos K t t0)) (fzero_lt_one K)) ;
 # 1/(1/t + 1) <= t
 Schema share_below_time (t : Scalar) (t0 : 0 < t) : inv (inv t + 1) <= t :=
-  (positive_cancel K (inv t + 1) (inv (inv t + 1)) t (time_plus_one K t t0)
+  (fmul_le_cancel K (inv t + 1) (inv (inv t + 1)) t (time_plus_one K t t0)
     (fle_eq K 1 ((inv t + 1) * inv (inv t + 1)) (1 + t) ((inv t + 1) * t) (eq_sym Scalar ((inv t + 1) * inv (inv t + 1)) 1 (finv_right K (inv t + 1) (fpos_ne_zero K (inv t + 1) (time_plus_one K t t0))))
       (eq_sym Scalar ((inv t + 1) * t) (1 + t) (eq_trans Scalar ((inv t + 1) * t) (inv t * t + t) (1 + t) (calc (inv t + 1) * t = inv t * t + t by algebra) (eq_map Scalar Scalar (z. z + t) (inv t * t) 1 (finv_left K t (fpos_ne_zero K t t0)))))
       (fle_add_nonneg K 1 t (fst t0)))) ;
 Schema two_squares (c : Scalar) : c * c + c * c <= (c + c) * (c + c) :=
   (fle_of_sub K (c * c + c * c) ((c + c) * (c + c)) (fle_eq K 0 0 (c * c + c * c) ((c + c) * (c + c) - (c * c + c * c)) (refl 0) (calc c * c + c * c = (c + c) * (c + c) - (c * c + c * c) by algebra) (fadd_nonneg K (c * c) (c * c) (fsquare_nonneg K c) (fsquare_nonneg K c)))) ;
-Schema positive_below_both (a b : Scalar) (a0 : 0 < a) (b0 : 0 < b) : (Exists (m : Scalar) * Both (0 < m) (Both (m <= a) (m <= b))) :=
-  (or_elim (a <= b) (b <= a) (Exists (m : Scalar) * Both (0 < m) (Both (m <= a) (m <= b)))
-    (l. (exists_intro (m. Both (0 < m) (Both (m <= a) (m <= b))) a (both (0 < a) (Both (a <= a) (a <= b)) a0 (both (a <= a) (a <= b) (fle_refl K a) l))))
-    (l. (exists_intro (m. Both (0 < m) (Both (m <= a) (m <= b))) b (both (0 < b) (Both (b <= a) (b <= b)) b0 (both (b <= a) (b <= b) l (fle_refl K b)))))
-    (fle_total K a b)) ;
-Schema square_mirror (y : Scalar) : |y| * |y| = y * y := (eq_trans Scalar (|y| * |y|) (|y * y|) (y * y) (eq_sym Scalar (|y * y|) (|y| * |y|) (fabs_mul K y y)) (fabs_of_nonneg K (y * y) (fsquare_nonneg K y))) ;
 End ;
 
 Section (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
@@ -47,7 +42,7 @@ Schema bell_rest_away (r y : Scalar) (r0 : 0 < r) (l : r <= |y|) : (r * r) * d (
   (fle_trans K ((r * r) * d (r * r)) (1 - d (r * r)) (1 - (bell K d 1) y) (decay_drop excluded_middle K complete d i (r * r) (fsquare_nonneg K r))
     (fle_of_sub K (1 - d (r * r)) (1 - (bell K d 1) y) (fle_eq K 0 0 (d (r * r) - (bell K d 1) y) (1 - (bell K d 1) y - (1 - d (r * r))) (refl 0) (calc d (r * r) - (bell K d 1) y = 1 - (bell K d 1) y - (1 - d (r * r)) by algebra)
       (fsub_nonneg K ((bell K d 1) y) (d (r * r)) (decay_falls K d i (r * r) (1 * (y * y)) (fsquare_nonneg K r)
-        (fle_eq K (r * r) (r * r) (|y| * |y|) (1 * (y * y)) (refl (r * r)) (eq_trans Scalar (|y| * |y|) (y * y) (1 * (y * y)) (square_mirror K y) (eq_sym Scalar (1 * (y * y)) (y * y) (rone_left (ring K) (y * y)))) (fsquare_le K r (|y|) (fst r0) l))))))) ;
+        (fle_eq K (r * r) (r * r) (|y| * |y|) (1 * (y * y)) (refl (r * r)) (eq_trans Scalar (|y| * |y|) (y * y) (1 * (y * y)) (fabs_square K y) (eq_sym Scalar (1 * (y * y)) (y * y) (rone_left (ring K) (y * y)))) (fsquare_le K r (|y|) (fst r0) l))))))) ;
 Section (E : NormedSpace K) (U : TimeFamily K E) (gr : IsIsometricGroup K E U) (f : (el (vecs E))) (r c : (rel (ring K))) (r0 : 0 < r) (near : (Forall (y : (rel (ring K))) (l : |y| < r) -> |(U y) f -_E f|_E < c)) ;
 let drop := ((r * r) * d (r * r)) ;
 let F := ((|f|_E + |f|_E) * (|f|_E + |f|_E)) ;
@@ -139,7 +134,7 @@ Schema time_bound_exists (e : Scalar) (e0 : 0 < e) (cc2 : c + c = e) (f0 : 0 < c
                 (gauss_early K complete d i I v E (x. y. g x y) ig U gr f r c r0 near B Q jB jQ t t0 (fle_trans K t m half l (fst (snd b)))
                   (fst (small_product_below K t (C * (inv B * (four * Q))) (c * c) (size_nonneg K complete d i I v E (x. y. g x y) ig U gr f r c r0 near B Q jB jQ) (fst t0) (fle_trans K t m (inv ((C * (inv B * (four * Q))) + 1) * (half * (c * c))) l (snd (snd b))) (fmul_pos K c c f0 f0))) P a)
                 (transport Scalar (z. c * c + c * c <= z * z) (c + c) e cc2 (two_squares K c))))))))
-      (positive_below_both K half (inv ((C * (inv B * (four * Q))) + 1) * (half * (c * c))) (fhalf_pos K)
+      (fsmaller_of_two K half (inv ((C * (inv B * (four * Q))) + 1) * (half * (c * c))) (fhalf_pos K)
         (fmul_pos K (inv ((C * (inv B * (four * Q))) + 1)) (half * (c * c)) (finv_pos K ((C * (inv B * (four * Q))) + 1) (fadd_pos_right K (C * (inv B * (four * Q))) 1 (size_nonneg K complete d i I v E (x. y. g x y) ig U gr f r c r0 near B Q jB jQ) (fzero_lt_one K))) (fhalf_of_pos K (c * c) (fmul_pos K c c f0 f0)))))) 
       (bell_integrable excluded_middle K complete d i I v cl un ux quarter (fmul_pos K half half (fhalf_pos K) (fhalf_pos K))))) (bell_integrable excluded_middle K complete d i I v cl un ux 1 (fzero_lt_one K))) ;
 End ;

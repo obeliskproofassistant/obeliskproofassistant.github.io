@@ -21,11 +21,14 @@
 #
 # [WHY] That T(t) is linear over the complex scalars is not said in IsGeneratedBy, which knows real scalars only. It follows from the symmetry (symmetric_additive
 # and its like in symmetric_norm.obt).
-# Premises: excluded middle, unique choice for the pairs (t, w), and a Hilbert space.
+# Used: excluded middle, unique choice for the pairs (t, w), and a Hilbert space.
 use "hille_yosida.obt";
 use "hilbert_is_banach.obt";
 use "symmetric_norm.obt";
 use "operator_limits.obt";
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -221,7 +224,7 @@ Schema step_values_symmetric (G : Relation E) (y : SymmetricGraph E G) (h : Real
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # each w has a solution x of x + h T x = w, for h > 0
@@ -232,7 +235,7 @@ Schema step_value_exists (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointG
     let s := (complex (gneg R c))
     have c0 : pos E c by finv_pos Reals r r0
     obtain (x : Vec) where g : (ShiftedGraph E G s) x (s \Scaling w)
-      by (shift_onto_from em E h G t s (c *_R c) (positive_shift_large E G p c c0) (positive_shift_perp E G t p c c0) (s \Scaling w))
+      by (shift_onto_from E h G t s (c *_R c) (positive_shift_large E G p c c0) (positive_shift_perp E G t p c c0) (s \Scaling w))
     have a : StepValue E G r w x
       by (exists_intro (z. Both (G x z) (x + complex r \Scaling z = w)) (vsub E (s \Scaling x) (s \Scaling w))
         (both (G x (vsub E (s \Scaling x) (s \Scaling w)))
@@ -259,14 +262,14 @@ abbrevFm TimeStepValue (G : Relation E) (t : Real) (w x : Vec) :=
 abbrevFm HasTimeSteps (G : Relation E) (J : (Pi (t : Real) -> Operator E)) :=
   (Forall (t : Real) (w : Vec) -> TimeStepValue E G t w ((J t) w)) ;
 
-Schema time_step_single (G : Relation E) (l : IsGraphSubspace E G) (p : PositiveGraph E G) (em : ExcludedMiddle) (t : Real)
+Schema time_step_single (G : Relation E) (l : IsGraphSubspace E G) (p : PositiveGraph E G) (t : Real)
     (w x x' : Vec) (a : TimeStepValue E G t w x) (b : TimeStepValue E G t w x') : x = x' :=
   (or_elim (pos E t) (Not (pos E t)) (x = x')
     (q. step_value_single E G l p t (fst q) w x x' ((snd a) q) ((snd b) q))
     (m. (calc x = w by (fst a) m = x' by sym (fst b) m))
-    (em (pos E t))) ;
+    (excluded_middle (pos E t))) ;
 
-Schema time_step_symmetric (G : Relation E) (y : SymmetricGraph E G) (em : ExcludedMiddle) (J : (Pi (t : Real) -> Operator E))
+Schema time_step_symmetric (G : Relation E) (y : SymmetricGraph E G) (J : (Pi (t : Real) -> Operator E))
     (s : HasTimeSteps E G J) (t : Real) : SymmetricOperator E (J t) :=
   (fn (w v : Vec) =>
     (or_elim (pos E t) (Not (pos E t)) (inner ((J t) w) v =_C inner w ((J t) v))
@@ -274,7 +277,7 @@ Schema time_step_symmetric (G : Relation E) (y : SymmetricGraph E G) (em : Exclu
       (m. (calc inner ((J t) w) v
           =_C inner w v           by (fst (s t w)) m in Vec
           =_C inner w ((J t) v)   by sym (fst (s t v)) m in Vec))
-      (em (pos E t)))) ;
+      (excluded_middle (pos E t)))) ;
 
 # x + x' = x - (0 - x')
 Schema graph_keeps_sums (G : Relation E) (l : IsGraphSubspace E G) (x x' z z' : Vec) (g : G x z) (g' : G x' z') : G (x + x') (z + z') :=
@@ -385,7 +388,7 @@ Schema symmetric_semigroup_parts (n : Map (vectors E) R) (nq : NormOf E n) (G : 
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 Schema time_step_exists (h : HilbertSpace E) (G : Relation E) (s : SelfAdjointGraph E G) (p : PositiveGraph E G) (t : Real) (w : Vec)
@@ -395,13 +398,13 @@ Schema time_step_exists (h : HilbertSpace E) (G : Relation E) (s : SelfAdjointGr
         (x. a. (exists_intro (x. TimeStepValue E G t w x) x
             (both (Forall (m : (Not (pos E t))) -> x = w) (Forall (p : pos E t) -> StepValue E G t w x)
               (fn (m : (Not (pos E t))) => false_elim (x = w) (m q)) (fn (p : pos E t) => a))))
-        (step_value_exists em E h G s p t q w)))
+        (step_value_exists E h G s p t q w)))
     (m. (exists_intro (x. TimeStepValue E G t w x) w
         (both (Forall (m : (Not (pos E t))) -> w = w) (Forall (p : pos E t) -> StepValue E G t w w)
           (fn (m : (Not (pos E t))) => refl w) (fn (q : pos E t) => false_elim (StepValue E G t w w) (m q)))))
-    (em (pos E t))) ;
+    (excluded_middle (pos E t))) ;
 
-Schema time_steps_exist (h : HilbertSpace E) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (G : Relation E)
+Schema time_steps_exist (h : HilbertSpace E) (G : Relation E)
     (s : SelfAdjointGraph E G) (p : PositiveGraph E G) : (Exists (J : (Pi (t : Real) -> Operator E)) * HasTimeSteps E G J) :=
   proof
     let Rel := (fn (q : (Sigma (t : Real) * Vec)) (x : Vec) => TimeStepValue E G (fst q) (snd q) x)
@@ -409,28 +412,28 @@ Schema time_steps_exist (h : HilbertSpace E) (uc : UniqueChoice (Sigma (t : Real
       proof
         take (q : (Sigma (t : Real) * Vec))
         obtain (x : Vec) where a : TimeStepValue E G (fst q) (snd q) x by
-          time_step_exists em E h G s p (fst q) (snd q)
+          time_step_exists E h G s p (fst q) (snd q)
         have only : (Forall (z : Vec) (k : (Rel q) z) -> z = x) by
-          (fn (z : Vec) (k : (Rel q) z) => time_step_single E G (selfadjoint_graph_linear E G s) p em (fst q) (snd q) z x k a)
+          (fn (z : Vec) (k : (Rel q) z) => time_step_single E G (selfadjoint_graph_linear E G s) p (fst q) (snd q) z x k a)
         show (Exists (x : Vec) * Both ((Rel q) x) (Forall (z : Vec) (k : (Rel q) z) -> z = x)) with x by a and only
       qed
     obtain F where f : (Forall (q : (Sigma (t : Real) * Vec)) -> (Rel q) (F q)) by (uc Rel) single
     have steps : HasTimeSteps E G (fn (t : Real) (x : Vec) => F (pair (t. Vec) t x)) by
       (fn (t : Real) (x : Vec) => f (pair (t. Vec) t x))
     show (Exists (J : (Pi (t : Real) -> Operator E)) * HasTimeSteps E G J) with (fn (t : Real) (x : Vec) => F (pair (t. Vec) t x)) by steps
-  qed ;
+  qed where uc := (unique_choice (Sigma (t : Real) * Vec) Vec) ;
 
-Schema steps_generate (h : HilbertSpace E) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (n : Map (vectors E) R) (nq : NormOf E n)
+Schema steps_generate (h : HilbertSpace E) (n : Map (vectors E) R) (nq : NormOf E n)
     (G : Relation E) (s : SelfAdjointGraph E G) (d : DenseDomain E G) (p : PositiveGraph E G) (J : (Pi (t : Real) -> Operator E))
     (j : HasTimeSteps E G J)
     : (Exists (T : TimeFamily Reals (normedFrom E n nq)) * Both (IsGeneratedBy Reals (normedFrom E n nq) (x. y. G x y) T)
         (IsStepLimit Reals (normedFrom E n nq) J T)) :=
-  (hille_yosida em Reals (normedFrom E n nq) (fst h) (hilbert_is_banach E n nq h) uc (x. y. G x y) J
+  (hille_yosida Reals (normedFrom E n nq) (fst h) (hilbert_is_banach E n nq h) (x. y. G x y) J
     (time_steps_family E n nq G (selfadjoint_graph_linear E G s) p J j)
     (dense_domain_in_norm E n nq G d)) ;
 
 # A self-adjoint operator A with a dense domain and <x, A x> >= 0 on a Hilbert space generates a semigroup e^(-tA) of symmetric contractions, and only one.
-Schema selfadjoint_semigroup (h : HilbertSpace E) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (n : Map (vectors E) R) (nq : NormOf E n)
+Schema selfadjoint_semigroup (h : HilbertSpace E) (n : Map (vectors E) R) (nq : NormOf E n)
     (G : Relation E) (s : SelfAdjointGraph E G) (d : DenseDomain E G) (p : PositiveGraph E G)
     : (Exists (T : (Pi (t : Real) -> Operator E)) * IsSymmetricSemigroup E n nq G T) :=
   (exists_elim
@@ -438,25 +441,25 @@ Schema selfadjoint_semigroup (h : HilbertSpace E) (uc : UniqueChoice (Sigma (t :
         (T. g. (exists_intro (T. IsSymmetricSemigroup E n nq G T) T
             (symmetric_semigroup_parts E n nq G T (fst g)
               (fn (t : Real) (t0 : 0_R <=_R t) =>
-                step_limit_symmetric E n nq (fst h) J T (fn (r : Real) => time_step_symmetric E G (fst s) em J j r) (snd g) t t0))))
-        (steps_generate em E h uc n nq G s d p J j)))
-    (time_steps_exist em E h uc G s p)) ;
+                step_limit_symmetric E n nq (fst h) J T (fn (r : Real) => time_step_symmetric E G (fst s) J j r) (snd g) t t0))))
+        (steps_generate E h n nq G s d p J j)))
+    (time_steps_exist E h G s p)) ;
 
 # the domain of A^2 is dense
-Schema selfadjoint_square_dense (h : HilbertSpace E) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (n : Map (vectors E) R) (nq : NormOf E n)
+Schema selfadjoint_square_dense (h : HilbertSpace E) (n : Map (vectors E) R) (nq : NormOf E n)
     (G : Relation E) (s : SelfAdjointGraph E G) (d : DenseDomain E G) (p : PositiveGraph E G)
     : MeetsEachBall Reals (normedFrom E n nq) (squareDomainOf Reals (normedFrom E n nq) (x. y. G x y)) :=
   (exists_elim
     (J. j. (square_domain_dense Reals (normedFrom E n nq) (x. y. G x y) J
         (time_steps_family E n nq G (selfadjoint_graph_linear E G s) p J j)
         (dense_domain_in_norm E n nq G d)))
-    (time_steps_exist em E h uc G s p)) ;
+    (time_steps_exist E h G s p)) ;
 
-Schema selfadjoint_semigroup_unique (h : HilbertSpace E) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (n : Map (vectors E) R)
+Schema selfadjoint_semigroup_unique (h : HilbertSpace E) (n : Map (vectors E) R)
     (nq : NormOf E n) (G : Relation E) (s : SelfAdjointGraph E G) (d : DenseDomain E G) (p : PositiveGraph E G)
     (S T : (Pi (t : Real) -> Operator E)) (g : IsGeneratedBy Reals (normedFrom E n nq) (x. y. G x y) S)
     (k : IsGeneratedBy Reals (normedFrom E n nq) (x. y. G x y) T) (t : Real) (t0 : 0_R <=_R t) (x : Vec) : (S t) x = (T t) x :=
-  (generated_unique em Reals (normedFrom E n nq) (fst h) (x. y. G x y) S T (selfadjoint_square_dense em E h uc n nq G s d p) g k t t0 x) ;
+  (generated_unique Reals (normedFrom E n nq) (fst h) (x. y. G x y) S T (selfadjoint_square_dense E h n nq G s d p) g k t t0 x) ;
 
 End ;
 
@@ -468,7 +471,7 @@ Schema symmetric_semigroup_positive (n : Map (vectors E) R) (nq : NormOf E n) (G
     (s : IsSymmetricSemigroup E n nq G T) (t : Real) (t0 : 0_R <=_R t) : IsPositive E (T t) :=
   proof
     let r := (fhalf Reals *_R t)
-    have r0 : 0_R <=_R r by half_time Reals (normedFrom E n nq) t t0
+    have r0 : 0_R <=_R r by fhalf_nonneg Reals t t0
     have twice : (Forall (x : Vec) -> (T t) x = (T r) ((T r) x)) by
       (fn (x : Vec) => (calc (T t) x
           = (T (r +_R r)) x     by family_at Reals (normedFrom E n nq) T t (r +_R r) (eq_sym Real (r +_R r) t (fhalf_sum Reals t)) x

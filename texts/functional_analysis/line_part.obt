@@ -13,6 +13,7 @@
 # - line_part_exists: for each model map S with |S(f0)| = 1 there is such an R.
 use "model_basis.obt" ;
 use "matched_extension.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (E : InnerProductSpace) (Fs : SpaceOver (field_of E)) ;
 open inner_signs E ;
@@ -58,7 +59,7 @@ open normed_signs K ;
 Schema first_bound_larger (s c d x : Scalar) (d0 : 0 <= d) (x0 : 0 <= x) (h : s <= c * x) : s <= (c + d) * x :=
   (fle_trans h (fmul_le_right x0 (fle_add_nonneg d0))) ;
 Schema second_bound_larger (s c d x : Scalar) (c0 : 0 <= c) (x0 : 0 <= x) (h : s <= d * x) : s <= (c + d) * x :=
-  (fle_trans h (fmul_le_right x0 (second_bound_below_sum c0))) ;
+  (fle_trans h (fmul_le_right x0 (fle_add_before c0))) ;
 End ;
 
 Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (U : (Pi (t : (el (Rx E))) -> Operator E)) (gU : IsUnitaryFlow E n nq U) ;
@@ -70,11 +71,9 @@ Schema flow_square_bound (t : Real) (x : Vec) : sqnorm ((U t) x) <=_R 1_R *_R sq
     (eq_sym rone_left))) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n)
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n)
   (U : (Pi (t : (el (Rx E))) -> Operator E)) (gU : IsUnitaryFlow E n nq U)
   (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (a : IsAssignment E Phi)
-  (cc : CountableChoice (Path (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E)))))
-  (cu : UniqueChoice (el (Rx E)) (el (vecs (fieldNormed (cf_reals (field_of E))))))
   (f0 : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (g0 : (Exists (N : (el (Rx E))) * IsLineGood (cf_reals (field_of E)) N f0))
   (v0 : IsFullIntegral (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E))) (fn (r : (el (Rx E))) => rmul (ring (cf_reals (field_of E))) (f0 r) (f0 r))
     (rone (ring (cf_reals (field_of E)))))
@@ -97,15 +96,15 @@ Schema unit_values_product : inner (S f0) (S f0) =_C complex 1_R :=
     (eq_map Real Complex (z. complex z) (sqnorm (S f0)) 1_R s1)) ;
 Schema model_values_product (f h : RealFun) (I : Real) (gf : Good f) (gh : Good h) (v : IsFullIntegral Reals Line (fn (r : Real) => f r *_R h r) I) :
   inner (S f) (S h) =_C complex I :=
-  (eq_trans (model_products_unit em hs gU a cc cu g0 v0 mm mm gf gh v)
+  (eq_trans (model_products_unit hs gU a g0 v0 mm mm gf gh v)
     (eq_trans
-      (eq_map (z. complex I *_C z) (unit_values_product em hs gU a cc cu g0 v0 lp dc mm s1))
+      (eq_map (z. complex I *_C z) (unit_values_product hs gU a g0 v0 lp dc mm s1))
       (eq_trans (eq_sym creal_mul)
         (eq_map (z. complex z) (eq_trans Real (I *_R 1_R) (1_R *_R I) I (rmul_comm (ring Reals) I 1_R) (rone_left (ring Reals) I)))))) ;
 Schema line_part_products (f h : RealFun) (gf : Good f) (gh : Good h) : innerA (T f) (T h) =_C inner (S f) (S h) :=
   (exists_elim (I. v. eq_trans (lp f h I gf gh v)
-    (eq_sym (model_values_product em hs gU a cc cu g0 v0 lp dc mm s1 gf gh v)))
-    (good_integral_exists em sl cc cu (good_times Reals f h gf gh))) ;
+    (eq_sym (model_values_product hs gU a g0 v0 lp dc mm s1 gf gh v)))
+    (good_integral_exists sl (good_times Reals f h gf gh))) ;
 Schema classes_match (f : RealFun) (gf : Good f) : G (T f) (S f) :=
   (exists_intro f (both gf (both refl refl))) ;
 Schema classes_equal_products : HasEqualProducts A (overOwn E) G :=
@@ -113,7 +112,7 @@ Schema classes_equal_products : HasEqualProducts A (overOwn E) G :=
     eq_trans
       (eq_map2 (y. z. innerA y z) (fst (snd h)) (fst (snd h')))
       (eq_trans
-        (line_part_products em hs gU a cc cu g0 v0 lp dc mm s1 (fst h) (fst h'))
+        (line_part_products hs gU a g0 v0 lp dc mm s1 (fst h) (fst h'))
         (eq_sym (eq_map2 (y. z. inner y z) (snd (snd h)) (snd (snd h')))))) j) i) ;
 Schema classes_match_carried (B : Operator A) (B' : Operator E) (k : (Forall (f : RealFun) (g : Good f) -> G (B (T f)) (B' (S f)))) (v : VecA) (w : Vec)
   (i : G v w) : G (B v) (B' w) :=
@@ -133,23 +132,23 @@ Schema classes_reach (x : VecA) (e : Real) (e0 : pos E e) : (Exists (v : VecA) *
     (both (fn (N : (Pi (v : VecA) -> prop)) (l : IsLinearDomain A (x. N x)) (z : N (gzero (vectors A)))
       (g : (Forall (v : VecA) (h : (Exists (w : Vec) * G v w)) -> N v)) =>
       (fst h) N l z (fn (v : VecA) (k : (Exists (f : RealFun) * Both (Good f) (Id VecA v (T f)))) => exists_elim (f. i. transport (z. N z)
-        (eq_sym (snd i)) (g (T f) (exists_intro (S f) (classes_match em hs gU a cc cu g0 v0 lp dc mm s1 (fst i))))) k)) (snd h))) (dc x e e0)) ;
+        (eq_sym (snd i)) (g (T f) (exists_intro (S f) (classes_match hs gU a g0 v0 lp dc mm s1 (fst i))))) k)) (snd h))) (dc x e e0)) ;
 let Sp := (matchedSpan A (overOwn E) G) ;
 Section (Rm : (Pi (x : (el (vectorsOver Fs))) -> (el (vectors E)))) (hr : (Forall (x : (el (vectorsOver Fs))) -> ExtendsTo A (overOwn E) Sp x (Rm x))) ;
 Schema part_carries_shift (nA : Map (vectors A) (Rx E)) (nqA : NormOf A nA) (M : (Pi (t : Real) -> Operator A)) (k : IsLineShift E Fs nA nqA T M) (t : Real)
   (x : VecA)
   : Rm ((M t) x) = (U t) (Rm x) :=
-  (map_carries A (overOwn E) G (classes_equal_products em hs gU a cc cu g0 v0 lp dc mm s1) Rm hr (M (-_R t)) (M t) (U (-_R t)) (U t)
-    (fn (x y : VecA) => flow_moved_product (fst k) em) (fn (x y : Vec) => flow_moved_product gU em t x y)
-    (fn (v : VecA) (w : Vec) (i : G v w) => classes_match_carried em hs gU a cc cu g0 v0 lp dc mm s1
-      (fn (f : RealFun) (g : Good f) => shifted_match em hs gU a cc cu g0 v0 lp dc mm s1 k g) i)
+  (map_carries A (overOwn E) G (classes_equal_products hs gU a g0 v0 lp dc mm s1) Rm hr (M (-_R t)) (M t) (U (-_R t)) (U t)
+    (fn (x y : VecA) => flow_moved_product (fst k)) (fn (x y : Vec) => flow_moved_product gU t x y)
+    (fn (v : VecA) (w : Vec) (i : G v w) => classes_match_carried hs gU a g0 v0 lp dc mm s1
+      (fn (f : RealFun) (g : Good f) => shifted_match hs gU a g0 v0 lp dc mm s1 k g) i)
     (fn (x y : VecA) => flow_differences (fst k)) (fn (x y : Vec) => flow_differences gU t x y)
     1_R (fst (fzero_lt_one Reals)) (fn (x : VecA) => flow_square_bound (fst k) t x) (fn (x : Vec) => flow_square_bound gU t x) x) ;
 Schema part_carries_factor (h : RealFun) (M : Operator A) (k : IsLineFactor E Fs T h M) (x : VecA) : Rm (M x) = (Phi h) (Rm x) :=
-  (exists_elim (c. b. exists_elim (m. j. map_carries A (overOwn E) G (classes_equal_products em hs gU a cc cu g0 v0 lp dc mm s1) Rm hr M M (Phi h) (Phi h)
+  (exists_elim (c. b. exists_elim (m. j. map_carries A (overOwn E) G (classes_equal_products hs gU a g0 v0 lp dc mm s1) Rm hr M M (Phi h) (Phi h)
     (fst (fst (snd k))) ((snd (snd (snd (fst (fst a))))) h m j)
-    (fn (v : VecA) (w : Vec) (i : G v w) => classes_match_carried em hs gU a cc cu g0 v0 lp dc mm s1
-      (fn (f : RealFun) (g : Good f) => factored_match em hs gU a cc cu g0 v0 lp dc mm s1 k g) i)
+    (fn (v : VecA) (w : Vec) (i : G v w) => classes_match_carried hs gU a g0 v0 lp dc mm s1
+      (fn (f : RealFun) (g : Good f) => factored_match hs gU a g0 v0 lp dc mm s1 k g) i)
     (fn (x y : VecA) => symmetric_sub (fst (fst (snd k)))) (fn (x y : Vec) => symmetric_sub ((snd (snd (snd (fst (fst a))))) h m j) x y)
     (c +_R m *_R m) (fadd_nonneg Reals c (m *_R m) (fst b) fsquare_nonneg)
     (fn (x : VecA) => first_bound_larger (fsquare_nonneg Reals m) (square_nonneg A x) ((snd b) x))
@@ -157,29 +156,29 @@ Schema part_carries_factor (h : RealFun) (M : Operator A) (k : IsLineFactor E Fs
     (continuous_borel_bound (fst (fst k)))) (snd (fst (snd k)))) ;
 Schema part_is_line_part (l : LinearInto A (overOwn E) Rm) (pr : (Forall (x z : VecA) -> innerA x z =_C inner (Rm x) (Rm z)))
   (v : (Forall (v : VecA) (w : Vec) (i : G v w) -> Rm v = w)) : IsLinePart E Fs T S Rm :=
-  (both l (both pr (fn (f : RealFun) (g : Good f) => v (T f) (S f) (classes_match em hs gU a cc cu g0 v0 lp dc mm s1 g)))) ;
+  (both l (both pr (fn (f : RealFun) (g : Good f) => v (T f) (S f) (classes_match hs gU a g0 v0 lp dc mm s1 g)))) ;
 Schema part_carries (nA : Map (vectors A) (Rx E)) (nqA : NormOf A nA) : CarriesLine E Fs nA nqA T U Phi Rm :=
   (both (fn (M : (Pi (t : Real) -> Operator A)) (k : IsLineShift E Fs nA nqA T M) (t : Real)
-    (x : VecA) => part_carries_shift em hs gU a cc cu g0 v0 lp dc mm s1 hr k)
-    (fn (q : RealFun) (M : Operator A) (k : IsLineFactor E Fs T q M) (x : VecA) => part_carries_factor em hs gU a cc cu g0 v0 lp dc mm s1 hr k)) ;
+    (x : VecA) => part_carries_shift hs gU a g0 v0 lp dc mm s1 hr k)
+    (fn (q : RealFun) (M : Operator A) (k : IsLineFactor E Fs T q M) (x : VecA) => part_carries_factor hs gU a g0 v0 lp dc mm s1 hr k)) ;
 Schema part_result (l : LinearInto A (overOwn E) Rm) (pr : (Forall (x z : VecA) -> innerA x z =_C inner (Rm x) (Rm z)))
   (v : (Forall (v : VecA) (w : Vec) (i : G v w) -> Rm v = w)) : (Exists (Rm : (Pi (x : VecA) -> Vec)) * Both (IsLinePart E Fs T S Rm)
   (Forall (nA : Map (vectors A) (Rx E)) (nqA : NormOf A nA) -> CarriesLine E Fs nA nqA T U Phi Rm)) :=
   (exists_intro Rm
-    (both (part_is_line_part em hs gU a cc cu g0 v0 lp dc mm s1 hr l pr v)
-      (fn (nA : Map (vectors A) (Rx E)) (nqA : NormOf A nA) => part_carries em hs gU a cc cu g0 v0 lp dc mm s1 hr))) ;
+    (both (part_is_line_part hs gU a g0 v0 lp dc mm s1 hr l pr v)
+      (fn (nA : Map (vectors A) (Rx E)) (nqA : NormOf A nA) => part_carries hs gU a g0 v0 lp dc mm s1 hr))) ;
 End ;
 Schema own_space_complete : HilbertSpace (asSpace (field_of A) (overOwn E)) :=
   (transport (X. HilbertSpace X) (eq_sym (own_space E)) hs) ;
-Schema part_map_exists (ua : UniqueChoice (el (vectorsOver Fs)) (el (vectors E))) : (Exists (Rm : MapInto A (overOwn E)) *
+Schema part_map_exists : (Exists (Rm : MapInto A (overOwn E)) *
   Both (Forall (x : VecA) -> ExtendsTo A (overOwn E) Sp x (Rm x)) (Both (LinearInto A (overOwn E) Rm)
     (Both (Forall (x z : VecA) -> innerA x z =_C inner (Rm x) (Rm z)) (Forall (v : VecA) (w : Vec) (i : G v w) -> Rm v = w)))) :=
-  (matched_map_exists (classes_equal_products em hs gU a cc cu g0 v0 lp dc mm s1)
-    (fn (x : VecA) (e : Real) (e0 : pos E e) => classes_reach em hs gU a cc cu g0 v0 lp dc mm s1 x e0) em
-    (own_space_complete em hs gU a cc cu g0 v0 lp dc mm s1) ua) ;
+  (matched_map_exists (classes_equal_products hs gU a g0 v0 lp dc mm s1)
+    (fn (x : VecA) (e : Real) (e0 : pos E e) => classes_reach hs gU a g0 v0 lp dc mm s1 x e0)
+    (own_space_complete hs gU a g0 v0 lp dc mm s1)) ;
 # See the head of the file.
-Schema line_part_exists (ua : UniqueChoice (el (vectorsOver Fs)) (el (vectors E))) : (Exists (Rm : (Pi (x : VecA) -> Vec)) * Both (IsLinePart E Fs T S Rm)
+Schema line_part_exists : (Exists (Rm : (Pi (x : VecA) -> Vec)) * Both (IsLinePart E Fs T S Rm)
   (Forall (nA : Map (vectors A) (Rx E)) (nqA : NormOf A nA) -> CarriesLine E Fs nA nqA T U Phi Rm)) :=
-  (exists_elim (Rm. h. part_result em hs gU a cc cu g0 v0 lp dc mm s1 (fst h) (fst (snd h)) (fst (snd (snd h))) (snd (snd (snd h))))
-    (part_map_exists em hs gU a cc cu g0 v0 lp dc mm s1 ua)) ;
+  (exists_elim (Rm. h. part_result hs gU a g0 v0 lp dc mm s1 (fst h) (fst (snd h)) (fst (snd (snd h))) (snd (snd (snd h))))
+    (part_map_exists hs gU a g0 v0 lp dc mm s1)) ;
 End ;

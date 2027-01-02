@@ -10,10 +10,10 @@
 # [WHY] The number a(t) = (4 pi t)^(1/2) is not computed. From a(m^2 t) = m a(t) (mass_scaled, gauss_later_times.obt) the slope of 1/a follows by that of a root.
 use "gauss_line_steps.obt" ;
 use "gauss_later_times.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
-Schema two_inverse_half (x : Scalar) : half * x + half * x = x := fhalf_sum ;
 # The heat rate k = u/4 for u = 1/t has 2k = u/2, and the slope -u^2/4 = -(2k)^2.
 Schema twice_heat_rate (t : Scalar) : heatRate K t + heatRate K t = half * inv t :=
   (eq_trans (calc inv t * (half * half) + inv t * (half * half) = half * (inv t * half) + half * (inv t * half) by algebra) (eq_trans fhalf_sum (calc inv t * half = half * inv t by algebra))) ;
@@ -21,15 +21,12 @@ Schema rate_slope_value (t : Scalar) : (half * half) * (-(inv t * inv t)) = -((h
   (eq_trans (calc (half * half) * (-(inv t * inv t)) = -((half * inv t) * (half * inv t)) by algebra) (eq_map (z. -(z * z)) (eq_sym (twice_heat_rate t)))) ;
 Schema mass_slope_value (t c : Scalar) : c * (half * (-(inv t))) = c * (-(heatRate K t + heatRate K t)) :=
   (eq_trans (calc c * (half * (-(inv t))) = c * (-(half * inv t)) by algebra) (eq_map (z. c * (-z)) (eq_sym (twice_heat_rate t)))) ;
-Schema twice_as_two (x : Scalar) : x + x = (1 + 1) * x := (calc x + x = (1 + 1) * x by algebra) ;
 # ---- the times near t ----
-Schema negative_below_size (h B : Scalar) (l : |h| <= B) : -B <= h :=
-  (fle_eq (calc (-h) + (h + (-B)) = -B by algebra) (calc B + (h + (-B)) = h by algebra) (fle_add_both (fle_trans (fneg_le_abs h) l) (fle_refl (h + (-B))))) ;
 Schema near_time_low (t h : Scalar) (l : |h| <= half * t) : t <= (1 + 1) * (t + h) :=
   (fle_trans (fle_of_eq (calc t = (1 + 1) * t + (-t) by algebra)) (fle_trans (fle_add_both (fle_refl ((1 + 1) * t)) (fle_trans (fle_of_eq (eq_trans (eq_map (z. -z) (eq_sym (fhalf_sum t))) (calc -(half * t + half * t) = -(half * t) + (-(half * t)) by algebra)))
-      (fle_add_both (negative_below_size l) (negative_below_size l)))) (fle_of_eq (calc (1 + 1) * t + (h + h) = (1 + 1) * (t + h) by algebra)))) ;
+      (fle_add_both (low_of_abs l) (low_of_abs l)))) (fle_of_eq (calc (1 + 1) * t + (h + h) = (1 + 1) * (t + h) by algebra)))) ;
 Schema near_time_high (t h : Scalar) (t0 : 0 < t) (l : |h| <= half * t) : t + h <= (1 + 1) * t :=
-  (fle_trans (fle_add_both (fle_refl t) (fle_trans (fle_trans (fle_abs h) l) (half_below (fst t0)))) (fle_of_eq (twice_as_two t))) ;
+  (fle_trans (fle_add_both (fle_refl t) (fle_trans (fle_trans (fle_abs h) l) (fhalf_le_self (fst t0)))) (fle_of_eq (two_times t))) ;
 Schema near_time_positive (t h : Scalar) (t0 : 0 < t) (l : |h| <= half * t) : 0 < t + h :=
   (flt_eq (calc half * 0 = 0 by algebra) (eq_trans (calc half * ((1 + 1) * (t + h)) = half * (t + h) + half * (t + h) by algebra) (fhalf_sum (t + h))) (flt_eq (calc 0 = half * 0 by algebra) refl (fmul_pos (fhalf_pos K) (flt_le_trans t0 (near_time_low l))))) ;
 Schema near_inverse_high (t h : Scalar) (t0 : 0 < t) (l : |h| <= half * t) : inv (t + h) <= (1 + 1) * inv t := (rate_inverse_at_most (near_time_positive t0 l) t0 (near_time_low l)) ;
@@ -43,7 +40,6 @@ Schema near_inverse_step (t h : Scalar) (t0 : 0 < t) (l : |h| <= half * t) : IsN
 Schema near_rate_step (t h : Scalar) (t0 : 0 < t) (l : |h| <= half * t) : IsNumberStep K h (heatRate K t) (heatRate K (t + h)) (-((heatRate K t + heatRate K t) * (heatRate K t + heatRate K t))) (|half * half| * inverseBound t) :=
   (step_rewritten (number_step_multiple (half * half) (near_inverse_step t0 l)) (calc (half * half) * inv t = inv t * (half * half) by algebra) (calc (half * half) * inv (t + h) = inv (t + h) * (half * half) by algebra) (rate_slope_value t)) ;
 # ---- the slope of 1/a ----
-Schema positive_from_square (h : Scalar) (h0 : 0 <= h) (p : 0 < h * h) : 0 < h := (both h0 (fn (e : 0 = h) => ((snd p) (eq_trans (calc 0 = 0 * 0 by algebra) (eq_map2 (y. z. y * z) e e))))) ;
 Schema root_of_ratio (t u v w m s : Scalar) (e : u * t = 1) (e1 : v * s = 1) (mm : m * m = s * u) (wm : w * m = 1) : t * v = w * w :=
   (eq_sym (eq_trans (calc w * w = (w * w) * (1 * 1) by algebra) (eq_trans (eq_trans (eq_map (z. (w * w) * (z * 1)) (eq_sym e)) (eq_map (z. (w * w) * (u * t * z)) (eq_sym e1)))
     (eq_trans (calc (w * w) * (u * t * (v * s)) = (w * w) * ((s * u) * (t * v)) by algebra) (eq_trans (eq_map (z. (w * w) * (z * (t * v))) (eq_sym mm))
@@ -71,8 +67,8 @@ Schema near_root (t h : Scalar) (t0 : 0 < t) (l : |h| <= half * t) : (Exists (w 
   (exists_elim (m. hm. ((fn (m0 : 0 < m) => (exists_intro (inv m) (both
         (both (fst (finv_pos m0)) (root_of_ratio (finv_left (fpos_ne_zero t0)) (finv_left (fpos_ne_zero (near_time_positive t0 l))) (snd hm) (finv_left (fpos_ne_zero m0))))
         (eq_trans (eq_map (z. inv (a z)) (eq_sym (eq_trans (eq_map (z. z * t) (snd hm)) (eq_trans (calc (t + h) * inv t * t = (t + h) * (inv t * t) by algebra) (eq_trans (eq_map (z. (t + h) * z) (finv_left (fpos_ne_zero t0))) (calc (t + h) * 1 = t + h by algebra))))))
-          (eq_trans (eq_map (z. inv z) (mass_scaled complete i v ja m0 t0)) (eq_trans (inverse_of_product (fpos_ne_zero m0) (fpos_ne_zero (mass t t0))) (calc inv m * inv (a t) = inv (a t) * inv m by algebra)))))))
-      (positive_from_square (fst hm) (flt_eq refl (eq_sym (snd hm)) (fmul_pos (near_time_positive t0 l) (finv_pos t0))))))
+          (eq_trans (eq_map (z. inv z) (mass_scaled complete i v ja m0 t0)) (eq_trans (finv_mul (fpos_ne_zero m0) (fpos_ne_zero (mass t t0))) (calc inv m * inv (a t) = inv (a t) * inv m by algebra)))))))
+      (square_root_positive (fst hm) (flt_eq refl (eq_sym (snd hm)) (fmul_pos (near_time_positive t0 l) (finv_pos t0))))))
     (square_root_exists (mkCompleteOrderedField K complete) ((t + h) * inv t) (fmul_nonneg (fst (near_time_positive t0 l)) (fst (finv_pos t0))))) ;
 let Z t := (|t| * (inv t + inv t * inv t + inv t * (inv t * ((1 + 1) * inv t)))) ;
 Schema mass_step (t h : Scalar) (t0 : 0 < t) (l : |h| <= half * t) (h1 : |h| <= 1) : IsNumberStep K h (inv (a t)) (inv (a (t + h))) (inv (a t) * (-(heatRate K t + heatRate K t))) (|inv (a t)| * (Z t + (Z t + Z t) * (Z t + Z t))) :=
@@ -84,15 +80,15 @@ let e := (bell K d (heatRate K t)) ;
 let m16 := (((m + m) + (m + m)) + ((m + m) + (m + m)) + (((m + m) + (m + m)) + ((m + m) + (m + m)))) ;
 let R := (|half * half| * (inv t + inv t * inv t + inv t * (inv t * ((1 + 1) * inv t)))) ;
 Schema time_rate_part (l : m16 <= half * k) (r : Scalar) (r1 : r <= 1) (rt : r <= half * t) : HasBellSteps K d m r e (fn (y : Scalar) => ((k + k) * (k + k)) * (y * (y * e y))) (fn (h : Scalar) => (bell K d (heatRate K (t + h)))) :=
-  (rate_step K complete d i m m0 k R (fle_trans l (half_below (fst (heat_rate_positive t0)))) r r1 (fn (h : Scalar) => heatRate K (t + h)) (fn (h : Scalar) (lh : |h| <= r) => (both (fle_trans l (near_rate_low t0 (fle_trans lh rt))) (near_rate_step t0 (fle_trans lh rt))))) ;
+  (rate_step K complete d i m m0 k R (fle_trans l (fhalf_le_self (fst (heat_rate_positive t0)))) r r1 (fn (h : Scalar) => heatRate K (t + h)) (fn (h : Scalar) (lh : |h| <= r) => (both (fle_trans l (near_rate_low t0 (fle_trans lh rt))) (near_rate_step t0 (fle_trans lh rt))))) ;
 Schema time_step_at (l : m16 <= half * k) (r : Scalar) (r1 : r <= 1) (rt : r <= half * t) : HasBellSteps K d m r (fn (y : Scalar) => inv (a t) * e y) (fn (y : Scalar) => inv (a t) * ((k + k) * ((k + k) * (y * (y * e y)) - e y))) (fn (h y : Scalar) => inv (a (t + h)) * (bell K d (heatRate K (t + h))) y) :=
   (bell_steps_times_mass K d i m (fst m0) r r1 e (fn (h : Scalar) => (bell K d (heatRate K (t + h)))) (inv (a t)) (k + k) (|inv (a t)| * (Z t + (Z t + Z t) * (Z t + Z t))) (fn (h : Scalar) => inv (a (t + h)))
     (time_rate_part complete i v ja t0 m0 l r1 rt) (fn (h : Scalar) (lh : |h| <= r) => mass_step complete i v ja t0 (fle_trans lh rt) (fle_trans lh r1))) ;
 Schema kernel_first_step (l : m16 <= half * k) : HasBellSteps K d m 1 (gaussWeight K d (a t) (heatRate K t)) (heatSlope K complete d i I v a ja t) (fn (h y : Scalar) => (gaussWeight K d (a t) (heatRate K t)) (y + (-h))) :=
-  (bell_steps_multiple i (fst m0) (inv (a t)) (bell_back_step complete i m0 (fle_trans l (half_below (fst (heat_rate_positive t0)))))) ;
+  (bell_steps_multiple i (fst m0) (inv (a t)) (bell_back_step complete i m0 (fle_trans l (fhalf_le_self (fst (heat_rate_positive t0)))))) ;
 Schema kernel_second_step (l : m16 <= half * k) : HasBellSteps K d m 1 (heatSlope K complete d i I v a ja t) (heatSecond K complete d i I v a ja t) (fn (h y : Scalar) => (heatSlope K complete d i I v a ja t) (y + (-h))) :=
   (bell_steps_multiple i (fst m0) (inv (a t))
-    (bell_steps_multiple i (fst m0) (k + k) (line_back_step complete i m0 (fle_trans l (half_below (fst (heat_rate_positive t0))))))) ;
+    (bell_steps_multiple i (fst m0) (k + k) (line_back_step complete i m0 (fle_trans l (fhalf_le_self (fst (heat_rate_positive t0))))))) ;
 Schema heat_steps_at (l : m16 <= half * k) (r : Scalar) (r1 : r <= 1) (rt : r <= half * t) : HasHeatSteps K complete d i I v a ja t m r :=
   (both (kernel_first_step complete i v ja t0 m0 l) (both (kernel_second_step complete i v ja t0 m0 l) (time_step_at complete i v ja t0 m0 l r1 rt))) ;
 End ;
