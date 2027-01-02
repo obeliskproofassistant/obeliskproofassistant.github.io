@@ -141,7 +141,7 @@ function show({ verdicts, situation }) {
     const line = make("button", "line", `line ${lineOf(v.state === "refused" ? v.at : v.start)}`);
     line.type = "button";
     line.onclick = () => { text.focus(); text.setSelectionRange(v.at ?? v.start, v.to ?? v.start); scrollTo(v.at ?? v.start); ask(); };
-    const sign = { checked: "✓ accepted", refused: "✗ refused", open: "… open" }[v.state];
+    const sign = { checked: "accepted", refused: "refused", open: "open" }[v.state];
     const item = make("li", v.state, make("div", "head", make("span", "sign", sign), " ", make("b", "", v.name), " ", line));
     if (v.state === "checked") item.append(make("div", "formula", v.statement));
     if (v.state === "refused") {
