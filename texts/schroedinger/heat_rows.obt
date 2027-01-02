@@ -12,6 +12,8 @@ use "averaged_class.obt";
 use "commuting_semigroups.obt";
 use "heat_semigroup.obt";
 use "l2_order.obt";
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (T : TimeFamily K E) (c : StronglyContinuous K E T)
   (sT : (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((T t) x) y) (g x ((T t) y))))) (a b : (el (vecs E)))
@@ -35,11 +37,11 @@ Schema vectors_equal_if_smoothed (a b : Vec) (e : (Forall (t : Real) (t0 : flt R
   (equal_if_smoothed Reals (normedFrom E n nq) (x. y. rpart (inner x y)) (real_part_form E rpart ipart join p n nq) T (fst (snd (snd (snd hT)))) (fn (t : Real) (t0 : 0_R <=_R t) (x y : Vec) => (eq_map Complex Real (z. rpart z) (inner ((T t) x) y) (inner x ((T t) y)) ((snd (snd (snd (snd hT)))) t t0 x y))) a b e) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) ;
 open normed_signs K ;
 Section (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (q : NumFun K X) (W : (Pi (x : X) -> Fun K E E)) (P : Fun K E E) (a : IsAverageOf K E (x. y. g x y) X L I q W P) ;
 Schema average_of_values (u v : Vec E) (f : NumFun K X) (c : Scalar) (j : IntegralIs K X L I f c) (e : (Forall (x : X) -> f x = q x * g u ((W x) v))) : g (P v) u = c :=
-  (average_value em K complete E (x. y. g x y) ig X L I w q W P a v u c (integral_is_same em K complete X L I w f c j (fn (x : X) => q x * g ((W x) v) u)
+  (average_value K complete E (x. y. g x y) ig X L I w q W P a v u c (integral_is_same excluded_middle K complete X L I w f c j (fn (x : X) => q x * g ((W x) v) u)
     (fn (x : X) => (eq_trans Scalar (f x) (q x * g u ((W x) v)) (q x * g ((W x) v) u) (e x) (eq_map Scalar Scalar (z. q x * z) (g u ((W x) v)) (g ((W x) v) u) ((fst ig) u ((W x) v))))))) ;
 End ;
 Section (F : NormedSpace K) (V : (Pi (x : Vec F) -> Fun K E E)) (act : IsAction K E (x. y. g x y) F V) ;
@@ -47,7 +49,7 @@ Schema action_exchange (x y : Vec F) (f : Vec E) : (V x) ((V y) f) =_E (V y) ((V
   (eq_trans (Vec E) ((V x) ((V y) f)) ((V (x +_F y)) f) ((V y) ((V x) f)) (eq_sym (Vec E) ((V (x +_F y)) f) ((V x) ((V y) f)) ((snd (fst act)) x y f))
     (eq_trans (Vec E) ((V (x +_F y)) f) ((V (y +_F x)) f) ((V y) ((V x) f)) (eq_map (Vec F) (Vec E) (z. (V z) f) (x +_F y) (y +_F x) (gcomm (vecs F) x y)) ((snd (fst act)) y x f))) ;
 Schema action_average_commutes (L : (Pi (f : NumFun K (Vec F)) -> prop)) (I : (Pi (f : NumFun K (Vec F)) -> Scalar)) (w : IsSimpleIntegral K (Vec F) L I) (q : NumFun K (Vec F)) (P : Fun K E E) (a : IsAverageOf K E (x. y. g x y) (Vec F) L I q V P) (y : Vec F) (f : Vec E) : P ((V y) f) =_E (V y) (P f) :=
-  (average_commutes em K complete E (x. y. g x y) ig (Vec F) L I w q V P a (V y) (V (-_F y)) (fn (f k : Vec E) => ((fst (fst (snd act))) y f k)) (fn (x : Vec F) (f : Vec E) => (action_exchange em K complete E (x. y. g x y) ig F V act x y f)) f) ;
+  (average_commutes K complete E (x. y. g x y) ig (Vec F) L I w q V P a (V y) (V (-_F y)) (fn (f k : Vec E) => ((fst (fst (snd act))) y f k)) (fn (x : Vec F) (f : Vec E) => (action_exchange K complete E (x. y. g x y) ig F V act x y f)) f) ;
 End ;
 End ;
 
@@ -65,9 +67,9 @@ abbrevFm IsHeatRow :=
       (Forall (v : (el G)) -> (Both ((IsL2 Z (el (vecs E)) Bump J rpart ipart) (fn (x : (el (vecs E))) => (B rho (V x v)))) (R (fn (x : (el (vecs E))) => (B rho (V x v))) (P v)))))) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
-  (E : NormedSpace (cf_reals Z)) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E J) (iv : TranslationInvariant (cf_reals Z) E J)
-  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (ux : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+Section ;
+open the_complex_numbers ;
+Section (E : NormedSpace (cf_reals Z)) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E J) (iv : TranslationInvariant (cf_reals Z) E J)
   (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
   (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart))
   (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (V : (Pi (c : (el (vecs E))) -> (Map G G))) (jV : (AreTranslations Z E J rpart ipart G R V))
@@ -86,43 +88,44 @@ Schema row_in (t : Scalar) (t0 : 0 < t) : (InL2 (fn (x : X) => ((cf_real Z) ((wt
 Schema row_class (t : Scalar) (t0 : 0 < t) : (R (fn (x : X) => ((cf_real Z) ((wts t) x))) (rho t)) := (snd (snd (fst (rows t t0)))) ;
 Schema row_average (t : Scalar) (t0 : 0 < t) : (IsAverageOf K H (x. y. (rpart (ip Space x y))) X Bump J (wts t) V (T t)) := (fst (snd (rows t t0))) ;
 Schema row_kernel (t : Scalar) (t0 : 0 < t) (v : (el G)) : (Both (InL2 (fn (x : X) => (B (rho t) (V x v)))) (R (fn (x : X) => (B (rho t) (V x v))) ((T t) v))) := ((snd (snd (rows t t0))) v) ;
-Schema weight_times_part (c : Scalar) (z : (rel (cf_ring Z))) : (rpart (rmul (cf_ring Z) ((cf_conj Z) ((cf_real Z) c)) z)) = c * (rpart z) := (real_conj_part Z rpart ipart join p c z) ;
+Schema weight_times_part (c : Scalar) (z : (rel (cf_ring Z))) : (rpart (rmul (cf_ring Z) ((cf_conj Z) ((cf_real Z) c)) z)) = c * (rpart z) := (real_conj_part c z) ;
 # u and the class c of the function x -> <u, V(x) v>
 Section (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) (u v c : (el G)) (b : ((IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart) (fn (x : (el (vecs E))) => (B u (V x v))))) (j : (R (fn (x : (el (vecs E))) => (B u (V x v))) c)) ;
 Schema row_tested : (val ((T t) v) u) = (val (rho t) c) :=
-  (average_of_values em K complete H (x. y. (rpart (ip Space x y))) ig X Bump J w (wts t) V (T t) (row_average em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows t t0) u v (fn (x : X) => (rpart (rmul (cf_ring Z) ((cf_conj Z) ((cf_real Z) ((wts t) x))) (B u (V x v))))) (val (rho t) c)
-    (fst ((fst (snd s)) (fn (x : X) => ((cf_real Z) ((wts t) x))) (fn (x : X) => (B u (V x v))) (row_in em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows t t0) b (rho t) c (row_class em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows t t0) j))
-    (fn (x : X) => (weight_times_part em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows ((wts t) x) (B u (V x v))))) ;
+  (average_of_values K complete H (x. y. (rpart (ip Space x y))) ig X Bump J w (wts t) V (T t) (row_average E J w iv G m B Q R s q l n nq V jV T hT wts rho rows t t0) u v (fn (x : X) => (rpart (rmul (cf_ring Z) ((cf_conj Z) ((cf_real Z) ((wts t) x))) (B u (V x v))))) (val (rho t) c)
+    (fst ((fst (snd s)) (fn (x : X) => ((cf_real Z) ((wts t) x))) (fn (x : X) => (B u (V x v))) (row_in E J w iv G m B Q R s q l n nq V jV T hT wts rho rows t t0) b (rho t) c (row_class E J w iv G m B Q R s q l n nq V jV T hT wts rho rows t t0) j))
+    (fn (x : X) => (weight_times_part E J w iv G m B Q R s q l n nq V jV T hT wts rho rows ((wts t) x) (B u (V x v))))) ;
 End ;
-let act := (translations_action em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l V jV n nq) ;
+let act := (translations_action E J w iv G m B Q R s q l V jV n nq) ;
 Schema semigroup_translates (t : Scalar) (t0 : 0 < t) (y : X) (v : (el G)) : (Id (el G) ((T t) ((V y) v)) ((V y) ((T t) v))) :=
-  (action_average_commutes em K complete H (x. y. (rpart (ip Space x y))) ig E V act Bump J w (wts t) (T t) (row_average em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows t t0) y v) ;
+  (action_average_commutes K complete H (x. y. (rpart (ip Space x y))) ig E V act Bump J w (wts t) (T t) (row_average E J w iv G m B Q R s q l n nq V jV T hT wts rho rows t t0) y v) ;
 Section (h : (rel (ring (cf_reals Z)))) (h0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) h)) (o : (rel (ring (cf_reals Z)))) (o0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) o)) ;
 let sym := (snd (snd (snd (snd hT)))) ;
 let law := (snd (fst (snd hT))) ;
 Schema moved_row_value (v : (el G)) (x : X) : (Id (rel (cf_ring Z)) (B (rho o) (V x ((T h) v))) (B ((T h) (rho o)) (V x v))) :=
   (eq_trans (rel (cf_ring Z)) (B (rho o) (V x ((T h) v))) (B (rho o) ((T h) (V x v))) (B ((T h) (rho o)) (V x v))
-    (eq_map (el G) (rel (cf_ring Z)) (z. (B (rho o) z)) (V x ((T h) v)) ((T h) (V x v)) (eq_sym (el G) ((T h) (V x v)) (V x ((T h) v)) (semigroup_translates em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows h h0 x v)))
+    (eq_map (el G) (rel (cf_ring Z)) (z. (B (rho o) z)) (V x ((T h) v)) ((T h) (V x v)) (eq_sym (el G) ((T h) (V x v)) (V x ((T h) v)) (semigroup_translates E J w iv G m B Q R s q l n nq V jV T hT wts rho rows h h0 x v)))
     (eq_sym (rel (cf_ring Z)) (B ((T h) (rho o)) (V x v)) (B (rho o) ((T h) (V x v))) (sym h (fst h0) (rho o) (V x v)))) ;
 let f0 v := (fn (x : (el (vecs E))) => (B (rho o) (V x ((T h) v)))) ;
 let f1 v := (fn (x : (el (vecs E))) => (B ((T h) (rho o)) (V x v))) ;
-Schema moved_row_in (v : (el G)) : (InL2 (f1 v)) := (l2_same em Z complete X Bump J w rpart ipart join p (f0 v) (fst (row_kernel em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows o o0 ((T h) v))) (f1 v) (fn (x : X) => (moved_row_value em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 v x))) ;
+Schema moved_row_in (v : (el G)) : (InL2 (f1 v)) := (l2_same excluded_middle Z complete X Bump J w rpart ipart join p (f0 v) (fst (row_kernel E J w iv G m B Q R s q l n nq V jV T hT wts rho rows o o0 ((T h) v))) (f1 v) (fn (x : X) => (moved_row_value E J w iv G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 v x))) ;
 Schema moved_row_class (v : (el G)) : (R (f1 v) ((T o) ((T h) v))) :=
-  (class_of_same em Z complete X Bump J w rpart ipart join p l G m B Q R s (f0 v) (f1 v) (fst (row_kernel em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows o o0 ((T h) v))) (moved_row_in em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 v) (same_everywhere Z X Bump J w (f0 v) (f1 v) (fn (x : X) => (moved_row_value em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 v x))) ((T o) ((T h) v)) (snd (row_kernel em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows o o0 ((T h) v)))) ;
+  (class_of_same X Bump J w l G m B Q R s (f0 v) (f1 v) (fst (row_kernel E J w iv G m B Q R s q l n nq V jV T hT wts rho rows o o0 ((T h) v))) (moved_row_in E J w iv G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 v) (same_everywhere Z X Bump J w (f0 v) (f1 v) (fn (x : X) => (moved_row_value E J w iv G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 v x))) ((T o) ((T h) v)) (snd (row_kernel E J w iv G m B Q R s q l n nq V jV T hT wts rho rows o o0 ((T h) v)))) ;
 Schema same_times (v : (el G)) : (Id (el G) ((T o) ((T h) v)) ((T (h + o)) v)) :=
   (eq_trans (el G) ((T o) ((T h) v)) ((T (o + h)) v) ((T (h + o)) v) (eq_sym (el G) ((T (o + h)) v) ((T o) ((T h) v)) (law o h (fst o0) (fst h0) v)) (eq_map Scalar (el G) (z. (T z) v) (o + h) (h + o) (calc o + h = h + o by algebra))) ;
 let sum0 := (fadd_pos_right K h o (fst h0) o0) ;
 Schema rows_tested_equal (t : Scalar) (t0 : 0 < t) (v : (el G)) : (val ((T t) v) ((T h) (rho o))) = (val ((T t) v) (rho (h + o))) :=
   (eq_trans Scalar (val ((T t) v) ((T h) (rho o))) (val (rho t) ((T (h + o)) v)) (val ((T t) v) (rho (h + o)))
-    (eq_trans Scalar (val ((T t) v) ((T h) (rho o))) (val (rho t) ((T o) ((T h) v))) (val (rho t) ((T (h + o)) v)) (row_tested em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows t t0 ((T h) (rho o)) v ((T o) ((T h) v)) (moved_row_in em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 v) (moved_row_class em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 v))
-      (eq_map (el G) Scalar (z. (val (rho t) z)) ((T o) ((T h) v)) ((T (h + o)) v) (same_times em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 v)))
-    (eq_sym Scalar (val ((T t) v) (rho (h + o))) (val (rho t) ((T (h + o)) v)) (row_tested em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows t t0 (rho (h + o)) v ((T (h + o)) v) (fst (row_kernel em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows (h + o) sum0 v)) (snd (row_kernel em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows (h + o) sum0 v))))) ;
+    (eq_trans Scalar (val ((T t) v) ((T h) (rho o))) (val (rho t) ((T o) ((T h) v))) (val (rho t) ((T (h + o)) v)) (row_tested E J w iv G m B Q R s q l n nq V jV T hT wts rho rows t t0 ((T h) (rho o)) v ((T o) ((T h) v)) (moved_row_in E J w iv G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 v) (moved_row_class E J w iv G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 v))
+      (eq_map (el G) Scalar (z. (val (rho t) z)) ((T o) ((T h) v)) ((T (h + o)) v) (same_times E J w iv G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 v)))
+    (eq_sym Scalar (val ((T t) v) (rho (h + o))) (val (rho t) ((T (h + o)) v)) (row_tested E J w iv G m B Q R s q l n nq V jV T hT wts rho rows t t0 (rho (h + o)) v ((T (h + o)) v) (fst (row_kernel E J w iv G m B Q R s q l n nq V jV T hT wts rho rows (h + o) sum0 v)) (snd (row_kernel E J w iv G m B Q R s q l n nq V jV T hT wts rho rows (h + o) sum0 v))))) ;
 Schema row_moved_positive : (Id (el G) ((T h) (rho o)) (rho (h + o))) :=
-  (vectors_equal_if_smoothed Space rpart ipart join p n nq T hT ((T h) (rho o)) (rho (h + o)) (fn (t : Scalar) (t0 : 0 < t) (v : (el G)) => (rows_tested_equal em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 t t0 v))) ;
+  (vectors_equal_if_smoothed Space rpart ipart join p n nq T hT ((T h) (rho o)) (rho (h + o)) (fn (t : Scalar) (t0 : 0 < t) (v : (el G)) => (rows_tested_equal E J w iv G m B Q R s q l n nq V jV T hT wts rho rows h h0 o o0 t t0 v))) ;
 End ;
 # T(h) r(s) = r(h + s)
 Schema row_moved (h : Scalar) (h0 : 0 <= h) (o : Scalar) (o0 : 0 < o) : (Id (el G) ((T h) (rho o)) (rho (h + o))) :=
-  (or_elim (0 < h) (h = 0) (Id (el G) ((T h) (rho o)) (rho (h + o))) (e. (row_moved_positive em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l n nq V jV T hT wts rho rows h e o o0))
+  (or_elim (0 < h) (h = 0) (Id (el G) ((T h) (rho o)) (rho (h + o))) (e. (row_moved_positive E J w iv G m B Q R s q l n nq V jV T hT wts rho rows h e o o0))
     (e. (transport Scalar (z. (Id (el G) ((T z) (rho o)) (rho (z + o)))) 0 h (eq_sym Scalar h 0 e) (eq_trans (el G) ((T 0) (rho o)) (rho o) (rho (0 + o)) ((fst (fst (snd hT))) (rho o)) (eq_map Scalar (el G) (z. (rho z)) o (0 + o) (calc o = 0 + o by algebra)))))
     (zero_or_positive K h h0)) ;
+End ;
 End ;

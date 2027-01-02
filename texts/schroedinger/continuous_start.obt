@@ -15,6 +15,9 @@ use "heat_kernel_slopes.obt" ;
 use "../functional_analysis/real_form.obt" ;
 use "../functional_analysis/real_multiples.obt" ;
 use "../integration/l2_point_limits.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -46,18 +49,11 @@ abbrevFm HasGoodParts (C : (rel (ring (cf_reals Z)))) (f : (ComplexFun Z (el (ve
   (Both (IsContinuousMap (cf_reals Z) E (fieldNormed (cf_reals Z)) (fn (x : Vec E) => rpart (f x))) (IsContinuousMap (cf_reals Z) E (fieldNormed (cf_reals Z)) (fn (x : Vec E) => ipart (f x))))) ;
 End ;
 
-Section (em : ExcludedMiddle)
-  (Z : ComplexField)
-  (complete : (SupremumLaw (cf_reals Z)))
-  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
-  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
-  (p : (HasRealParts Z rpart ipart join))
-  (E : NormedSpace (cf_reals Z))
+Section ;
+open the_complex_numbers ;
+Section (E : NormedSpace (cf_reals Z))
   (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z)))))
   (w : BumpIntegral (cf_reals Z) E J)
-  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E))))))
-  (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
-  (ux : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
   (G : AbelianGroup)
   (m : (Scaling (additive (cf_ring Z)) G))
   (B : (Form G (additive (cf_ring Z))))
@@ -68,7 +64,10 @@ Section (em : ExcludedMiddle)
   (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart))
   (n : (Map G (additive (ring (cf_reals Z)))))
   (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
-  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (uw : UniqueChoice (el G) (el G)) ;
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) ;
+let cp := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E))))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let ux := (unique_choice (el (vecs E)) (rel (ring (cf_reals Z)))) ;
 let K := (cf_reals Z) ;
 let X := (el (vecs E)) ;
 let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
@@ -87,56 +86,57 @@ Schema real_row_values_good (v : (el G)) : Both (Forall (x : X) -> |rpart (B (ra
   (both (fn (x : X) => values_of_rows_bounded K E N (x. y. rpart (B x y)) ig ra Cr rb v x) (values_of_rows_continuous ig rc v)) ;
 Schema good_row_values (v : (el G)) : (Exists (C : Scalar) * Good C (fn (x : X) => (B (ra x) v))) :=
   (exists_elim (c. h. (exists_intro (Cr * n v + Cr * n ((m c) v)) (both
-      (both (fn (x : X) => fle_trans ((fst (real_row_values_good em complete p w cp un ux s l hE uw rc rb v)) x) (fle_add_nonneg (fle_trans fabs_nonneg ((fst (real_row_values_good em complete p w cp un ux s l hE uw rc rb ((m c) v))) x))))
-        (fn (x : X) => fle_trans (fle_trans (fle_of_eq (eq_map (z. |z|) (h (ra x) v))) ((fst (real_row_values_good em complete p w cp un ux s l hE uw rc rb ((m c) v))) x)) (fle_trans (fle_add_nonneg (fle_trans fabs_nonneg ((fst (real_row_values_good em complete p w cp un ux s l hE uw rc rb v)) x))) (fle_of_eq (calc Cr * n ((m c) v) + Cr * n v = Cr * n v + Cr * n ((m c) v) by algebra)))))
-      (both (snd (real_row_values_good em complete p w cp un ux s l hE uw rc rb v)) (continuous_by_equal_values (fn (x : X) => eq_sym (h (ra x) v)) (snd (real_row_values_good em complete p w cp un ux s l hE uw rc rb ((m c) v)))))))) (imaginary_as_real Space rpart ipart join p)) ;
+      (both (fn (x : X) => fle_trans ((fst (real_row_values_good w s l hE rc rb v)) x) (fle_add_nonneg (fle_trans fabs_nonneg ((fst (real_row_values_good w s l hE rc rb ((m c) v))) x))))
+        (fn (x : X) => fle_trans (fle_trans (fle_of_eq (eq_map (z. |z|) (h (ra x) v))) ((fst (real_row_values_good w s l hE rc rb ((m c) v))) x)) (fle_trans (fle_add_nonneg (fle_trans fabs_nonneg ((fst (real_row_values_good w s l hE rc rb v)) x))) (fle_of_eq (calc Cr * n ((m c) v) + Cr * n v = Cr * n v + Cr * n ((m c) v) by algebra)))))
+      (both (snd (real_row_values_good w s l hE rc rb v)) (continuous_by_equal_values (fn (x : X) => eq_sym (h (ra x) v)) (snd (real_row_values_good w s l hE rc rb ((m c) v)))))))) (imaginary_as_real Space rpart ipart join p)) ;
 End ;
 let gapFun a l1 f := ((funSum Z X) a ((funNeg Z X) ((funScale Z X) ((cf_real Z) l1) f))) ;
 Schema scaled_opposite_part (l1 : Scalar) (z : (rel (cf_ring Z))) : Both (rpart (gneg (additive (cf_ring Z)) (rmul (cf_ring Z) ((cf_real Z) l1) z)) = -(l1 * rpart z)) (ipart (gneg (additive (cf_ring Z)) (rmul (cf_ring Z) ((cf_real Z) l1) z)) = -(l1 * ipart z)) :=
   (both (eq_trans (neg_real_part p (rmul (cf_ring Z) ((cf_real Z) l1) z)) (eq_map (y. -y) (real_times_real_part p l1 z)))
     (eq_trans (neg_imag_part p (rmul (cf_ring Z) ((cf_real Z) l1) z)) (eq_map (y. -y) (real_times_imag_part p l1 z)))) ;
 Schema gap_parts (a f : Fun) (l1 : Scalar) (x : X) : Both (rpart (gapFun a l1 f x) = rpart (a x) + (-(l1 * rpart (f x)))) (ipart (gapFun a l1 f x) = ipart (a x) + (-(l1 * ipart (f x)))) :=
-  (both (eq_trans (sum_real_part p) (eq_map (y. rpart (a x) + y) (fst (scaled_opposite_part em complete p w cp un ux s l nq hE uw l1 (f x)))))
-    (eq_trans (sum_imag_part p) (eq_map (y. ipart (a x) + y) (snd (scaled_opposite_part em complete p w cp un ux s l nq hE uw l1 (f x)))))) ;
+  (both (eq_trans (sum_real_part p) (eq_map (y. rpart (a x) + y) (fst (scaled_opposite_part w s l nq hE l1 (f x)))))
+    (eq_trans (sum_imag_part p) (eq_map (y. ipart (a x) + y) (snd (scaled_opposite_part w s l nq hE l1 (f x)))))) ;
 Schema gap_has_good_parts (a f : Fun) (l1 A C : Scalar) (ga : Good A a) (gf : Good C f) : Good (A + |l1| * C) (gapFun a l1 f) :=
-  (both (both (fn (x : X) => fle_trans (fle_of_eq (eq_map (z. |z|) (fst (gap_parts em complete p w cp un ux s l nq hE uw a f l1 x)))) (size_of_gap_below ((fst (fst ga)) x) ((fst (fst gf)) x)))
-      (fn (x : X) => fle_trans (fle_of_eq (eq_map (z. |z|) (snd (gap_parts em complete p w cp un ux s l nq hE uw a f l1 x)))) (size_of_gap_below ((snd (fst ga)) x) ((snd (fst gf)) x))))
-    (both (continuous_by_equal_values (fn (x : X) => eq_sym (fst (gap_parts em complete p w cp un ux s l nq hE uw a f l1 x))) (gap_continuous l1 (fst (snd ga)) (fst (snd gf))))
-      (continuous_by_equal_values (fn (x : X) => eq_sym (snd (gap_parts em complete p w cp un ux s l nq hE uw a f l1 x))) (gap_continuous l1 (snd (snd ga)) (snd (snd gf)))))) ;
+  (both (both (fn (x : X) => fle_trans (fle_of_eq (eq_map (z. |z|) (fst (gap_parts w s l nq hE a f l1 x)))) (size_of_gap_below ((fst (fst ga)) x) ((fst (fst gf)) x)))
+      (fn (x : X) => fle_trans (fle_of_eq (eq_map (z. |z|) (snd (gap_parts w s l nq hE a f l1 x)))) (size_of_gap_below ((snd (fst ga)) x) ((snd (fst gf)) x))))
+    (both (continuous_by_equal_values (fn (x : X) => eq_sym (fst (gap_parts w s l nq hE a f l1 x))) (gap_continuous l1 (fst (snd ga)) (fst (snd gf))))
+      (continuous_by_equal_values (fn (x : X) => eq_sym (snd (gap_parts w s l nq hE a f l1 x))) (gap_continuous l1 (snd (snd ga)) (snd (snd gf)))))) ;
 Schema gap_has_class (a f : Fun) (l1 : Scalar) (ain : InL2 a) (fin : InL2 f) (u v : (el G)) (ru : R a u) (rf : R f v) : Both (InL2 (gapFun a l1 f)) (R (gapFun a l1 f) (u -_N l1 \Scaling_N v)) :=
-  (both (difference_in em complete w p cp un ux bump_products l s q ain (multiple_in em complete w p l s q cp un ux bump_products fin))
-    (difference_class em complete w p cp un ux bump_products l s q ain (multiple_in em complete w p l s q cp un ux bump_products fin) ru
-      (class_of_multiple em complete w p l s q cp un ux bump_products fin rf))) ;
+  (both (difference_in excluded_middle complete w p cp un ux bump_products l s q ain (multiple_in w l s q bump_products fin))
+    (difference_class excluded_middle complete w p cp un ux bump_products l s q ain (multiple_in w l s q bump_products fin) ru
+      (class_of_multiple w l s q bump_products fin rf))) ;
 let Lipschitz u := (Exists (f : Fun) * Both (Simple f) (R f u)) ;
 Schema class_near_by_square (v u : (el G)) (e : Scalar) (e0 : 0 < e) (h : Q (gadd G v (gneg G u)) <= e * e) : n (gadd G v (gneg G u)) <= e :=
   (fle_of_square_le (fst e0) (transport (z. z <= e * e) (eq_sym (fst (nq (gadd G v (gneg G u))))) h)) ;
 Schema lipschitz_classes_dense (v : (el G)) (e : Scalar) (e0 : 0 < e) : (Exists (u : (el G)) * Both (Lipschitz u) (n (gadd G v (gneg G u)) <= e)) :=
-  (exists_elim (f. i. (exists_elim (u. h. (exists_intro u (both (exists_intro f (fst h)) (class_near_by_square em complete p w cp un ux s l nq hE uw e0 (snd h))))) i))
-    (l2_simple_vectors_dense em complete w p cp un ux bump_products l s v (fmul_pos e0 e0))) ;
+  (exists_elim (f. i. (exists_elim (u. h. (exists_intro u (both (exists_intro f (fst h)) (class_near_by_square w s l nq hE e0 (snd h))))) i))
+    (l2_simple_vectors_dense excluded_middle complete w p cp un ux bump_products l s v (fmul_pos e0 e0))) ;
 Section (S : (Map G G)) (lS : (IsLinearOperator (mkInnerProductSpace Z G m B Q q) S)) (c0 : (rel (ring (cf_reals Z)))) (bS : (OperatorBoundedBy (mkInnerProductSpace Z G m B Q q) S c0)) (sS : (SelfAdjoint (mkInnerProductSpace Z G m B Q q) S))
   (l1 : (rel (ring (cf_reals Z)))) (z1 : (InSpectrumOf (mkInnerProductSpace Z G m B Q q) S (creal (mkInnerProductSpace Z G m B Q q) l1))) ;
 let NearV e u := (Both (0 < n u) (n ((S u) -_N l1 \Scaling_N u) <= e * n u)) ;
 let NearRaw e u := (Both (0 < n u) (n ((shiftOf Space S (creal Space l1)) u) <= e * n u)) ;
 Schema start_vector (e : Scalar) (e0 : 0 < e) : (Exists (u : (el G)) * Both (Lipschitz u) (NearRaw e u)) :=
-  (spectrum_has_vectors em Space uw hE n nq S lS c0 bS sS l1 z1 (fn (u : (el G)) => Lipschitz u) (fn (v : (el G)) (e : Scalar) (e0 : 0 < e) => (lipschitz_classes_dense em complete p w cp un ux s l nq hE uw e0)) e e0) ;
+  (spectrum_has_vectors Space hE n nq S lS c0 bS sS l1 z1 (fn (u : (el G)) => Lipschitz u) (fn (v : (el G)) (e : Scalar) (e0 : 0 < e) => (lipschitz_classes_dense w s l nq hE e0)) e e0) ;
 Schema start_in_space (e : Scalar) (v : (el G)) (h : Both (Lipschitz v) (NearRaw e v)) : Both (Lipschitz v) (NearV e v) := (both (fst h) (both (fst (snd h)) (flipped_gap_below K N (S v) (l1 \Scaling_N v) (e * n v) (snd (snd h))))) ;
 Section (ra : (Pi (x : (el (vecs E))) -> (el G))) (ker : (Pi (y x : (el (vecs E))) -> (rel (cf_ring Z)))) (acts : ActsByKernel Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart G B R S ra ker)
   (rc : IsContinuousMap (cf_reals Z) E (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ra) (Cr : (rel (ring (cf_reals Z)))) (rb : (Forall (x : (el (vecs E))) -> n (ra x) <= Cr)) ;
 let IsGoodClass C f v := (Both (Both (InL2 f) (R f v)) (Good C f)) ;
 let HasGood v := (Exists (C : Scalar) (f : Fun) * IsGoodClass C f v) ;
 Schema lipschitz_is_good (v : (el G)) (f : Fun) (a : Both (Simple f) (R f v)) : HasGood v :=
-  (exists_elim (C. h. (exists_intro C (exists_intro f (both (both (simple_parts_in_l2 em complete w p bump_products (fst a)) (snd a)) h)))) (simple_has_good_parts em complete p w cp un ux s l nq hE uw (fst a))) ;
+  (exists_elim (C. h. (exists_intro C (exists_intro f (both (both (simple_parts_in_l2 excluded_middle complete w p bump_products (fst a)) (snd a)) h)))) (simple_has_good_parts w s l nq hE (fst a))) ;
 Schema values_are_good (v : (el G)) (f : Fun) (a : Both (Simple f) (R f v)) : HasGood (S v) :=
-  ((fn (o : Both (Forall (x : X) -> (Inner (fn (y : X) => (ker y x)) f (B (ra x) v))) (Both (InL2 (fn (x : X) => (B (ra x) v))) (R (fn (x : X) => (B (ra x) v)) (S v)))) => (exists_elim (C. h. (exists_intro C (exists_intro (fn (x : X) => (B (ra x) v)) (both (snd o) h)))) (good_row_values em complete p w cp un ux s l hE uw rc rb v)))
-    (acts v f (simple_parts_in_l2 em complete w p bump_products (fst a)) (snd a))) ;
+  ((fn (o : Both (Forall (x : X) -> (Inner (fn (y : X) => (ker y x)) f (B (ra x) v))) (Both (InL2 (fn (x : X) => (B (ra x) v))) (R (fn (x : X) => (B (ra x) v)) (S v)))) => (exists_elim (C. h. (exists_intro C (exists_intro (fn (x : X) => (B (ra x) v)) (both (snd o) h)))) (good_row_values w s l hE rc rb v)))
+    (acts v f (simple_parts_in_l2 excluded_middle complete w p bump_products (fst a)) (snd a))) ;
 Schema gap_is_good_at (A C : Scalar) (a f : Fun) (u v : (el G)) (ha : IsGoodClass A a u) (hf : IsGoodClass C f v) : HasGood (u -_N l1 \Scaling_N v) :=
-  (exists_intro (A + |l1| * C) (exists_intro (gapFun a l1 f) (both (gap_has_class em complete p w cp un ux s l hE uw (fst (fst ha)) (fst (fst hf)) (snd (fst ha)) (snd (fst hf))) (gap_has_good_parts em complete p w cp un ux s l nq hE uw (snd ha) (snd hf))))) ;
+  (exists_intro (A + |l1| * C) (exists_intro (gapFun a l1 f) (both (gap_has_class w s l hE (fst (fst ha)) (fst (fst hf)) (snd (fst ha)) (snd (fst hf))) (gap_has_good_parts w s l nq hE (snd ha) (snd hf))))) ;
 Schema gap_is_good (u v : (el G)) (ha : HasGood u) (hf : HasGood v) : HasGood (u -_N l1 \Scaling_N v) :=
-  (exists_elim (A. h. (exists_elim (a. o. (exists_elim (C. h1. (exists_elim (f. o1. (gap_is_good_at em complete p w cp un ux s l hE uw lS bS sS z1 acts rc rb o o1)) h1)) hf)) h)) ha) ;
+  (exists_elim (A. h. (exists_elim (a. o. (exists_elim (C. h1. (exists_elim (f. o1. (gap_is_good_at w s l hE lS bS sS z1 acts rc rb o o1)) h1)) hf)) h)) ha) ;
 Schema start_from_lipschitz (e : Scalar) (v : (el G)) (h : Both (Lipschitz v) (NearV e v)) : Both (NearV e v) (Both (HasGood v) (HasGood ((S v) -_N l1 \Scaling_N v))) :=
-  (exists_elim (f. a. (both (snd h) (both (lipschitz_is_good em complete p w cp un ux s l hE uw lS bS sS z1 acts rc rb a) (gap_is_good em complete p w cp un ux s l hE uw lS bS sS z1 acts rc rb (values_are_good em complete p w cp un ux s l hE uw lS bS sS z1 acts rc rb a) (lipschitz_is_good em complete p w cp un ux s l hE uw lS bS sS z1 acts rc rb a))))) (fst h)) ;
+  (exists_elim (f. a. (both (snd h) (both (lipschitz_is_good w s l hE lS bS sS z1 acts rc rb a) (gap_is_good w s l hE lS bS sS z1 acts rc rb (values_are_good w s l hE lS bS sS z1 acts rc rb a) (lipschitz_is_good w s l hE lS bS sS z1 acts rc rb a))))) (fst h)) ;
 Schema continuous_start (e : Scalar) (e0 : 0 < e) : (Exists (v : (el G)) * Both (NearV e v) (Both (HasGood v) (HasGood ((S v) -_N l1 \Scaling_N v)))) :=
-  (exists_elim (v. h. (exists_intro v (start_from_lipschitz em complete p w cp un ux s l hE uw lS bS sS z1 acts rc rb (start_in_space em complete p w cp un ux s l hE uw lS bS sS z1 h)))) (start_vector em complete p w cp un ux s l nq hE uw lS bS sS z1 e0)) ;
+  (exists_elim (v. h. (exists_intro v (start_from_lipschitz w s l hE lS bS sS z1 acts rc rb (start_in_space w s l hE lS bS sS z1 h)))) (start_vector w s l nq hE lS bS sS z1 e0)) ;
+End ;
 End ;
 End ;
 End ;

@@ -9,6 +9,8 @@
 # Premises on H: bounded by D, measurable in g, and steady: H(g, x) is near to H(g', x) for all x at once when g is near to g'. E has a finite integral of 1.
 use "covered_averages.obt";
 use "../integration/uniform_mean_limit.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -26,20 +28,22 @@ Schema shares_of_total (D c d e : Scalar) (d0 : 0 <= d) (D0 : 0 <= D) (c0 : 0 <=
   (both (fle_trans (fmul_le_right d0 (fle_add_nonneg c0)) l) (fle_trans (fmul_le_right d0 (transport (z. c <= z) (calc c + D = D + c by algebra) (fle_add_nonneg c D0))) l)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
+Section (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
   (Om : (LargeType 0)) (LO : (Pi (f : NumFun K Om) -> prop)) (E : (Pi (f : NumFun K Om) -> (rel (ring K)))) (SO : IsSimpleIntegral K Om LO E)
   (H : (Pi (g : (el (vecs F))) (x : Om) -> (rel (ring K)))) (c : (rel (ring K))) (mean : (Forall (g : (el (vecs F))) -> IntegralIs K Om LO E (fn (x : Om) => H g x) c))
-  (cj : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (un : UniqueChoice Nat (rel (ring K))) (uj : UniqueChoice (el (vecs F)) (rel (ring K)))
   (D : (rel (ring K))) (hb : (Forall (g : (el (vecs F))) (x : Om) -> (fle K (fabs K (H g x)) D))) (mH : (Forall (x : Om) -> IsMeasurable K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J (fn (g : (el (vecs F))) => H g x)))
   (cov : (Forall (e : (rel (ring K))) (e0 : (flt K (rzero (ring K)) e)) (R : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) -> CoveredBy K F e (ballSet K F R)))
   (steady : (Forall (e : (rel (ring K))) (e0 : (flt K (rzero (ring K)) e)) -> (Exists (r : (rel (ring K))) * Both (flt K (rzero (ring K)) r) (Forall (g g' : (el (vecs F))) (x : Om) (h : (fle K (norm F (nsub K F g g')) r)) -> (fle K (fabs K (rsub (ring K) (H g x) (H g' x))) e))))) ;
+let cj := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs F)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uj := (unique_choice (el (vecs F)) (rel (ring K))) ;
 open normed_signs K ;
 let Bump := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
 let NearMean e w := (HasNearMean K F J Om LO E H c e w) ;
 Schema weight_times_integrable (w : NumFun K (Vec F)) (T : Scalar) (j : IntegralIs K (Vec F) Bump J w T) (x : Om) : IsIntegrable K (Vec F) Bump J (fn (g : Vec F) => w g * H g x) :=
-  (exists_elim (B. b. (times_bounded_integrable em K complete (Vec F) Bump J S cj un uj bump_products F w (integrable_is_measurable em complete S (exists_intro T j)) B (fst b)
-    (fn (g : Vec F) => H g x) (mH x) D (fn (g : Vec F) => hb g x))) (integral_is_abs em complete S j)) ;
-Schema bump_weight_times_integrable (w : NumFun K (Vec F)) (b : IsBump K F w) (x : Om) : IsIntegrable K (Vec F) Bump J (fn (g : Vec F) => w g * H g x) := (weight_times_integrable em complete S SO mean cj un uj hb mH cov steady (integral_is_simple em K complete (Vec F) Bump J S w b)) ;
+  (exists_elim (B. b. (times_bounded_integrable excluded_middle K complete (Vec F) Bump J S cj un uj bump_products F w (integrable_is_measurable excluded_middle complete S (exists_intro T j)) B (fst b)
+    (fn (g : Vec F) => H g x) (mH x) D (fn (g : Vec F) => hb g x))) (integral_is_abs excluded_middle complete S j)) ;
+Schema bump_weight_times_integrable (w : NumFun K (Vec F)) (b : IsBump K F w) (x : Om) : IsIntegrable K (Vec F) Bump J (fn (g : Vec F) => w g * H g x) := (weight_times_integrable complete S SO mean hb mH cov steady (integral_is_simple excluded_middle K complete (Vec F) Bump J S w b)) ;
 Schema mean_of_signed_bump (v : NumFun K (Vec F)) (b : IsBump K F v) (e : Scalar) (e0 : 0 < e) :
     (Exists (h : NumFun K Om) * Both (IntegralIs K Om LO E h (J v * c)) (Forall (x : Om) (a : Scalar) (i : IntegralIs K (Vec F) Bump J (fn (g : Vec F) => v g * H g x) a) -> |a - h x| <= e)) :=
   proof
@@ -49,48 +53,51 @@ Schema mean_of_signed_bump (v : NumFun K (Vec F)) (b : IsBump K F v) (e : Scalar
     have m0 : 0 <= J (fn (g : Vec F) => |v g| - v g) by simple_nonneg S (fst dm) (fn (g : Vec F) => fsub_nonneg fle_abs)
     obtain (s : Scalar) where s0 : 0 < s and sl : (J (fn (g : Vec F) => |v g|) + J (fn (g : Vec F) => |v g| - v g)) * s <= e by short_enough (fadd_nonneg p0 m0) e0
     obtain (h : NumFun K Om) where ih : IntegralIs K Om LO E h (J (fn (g : Vec F) => |v g|) * c) and nh : (Forall (x : Om) (a : Scalar) (i : IntegralIs K (Vec F) Bump J (fn (g : Vec F) => |v g| * H g x) a) -> |a - h x| <= s * J (fn (g : Vec F) => |v g|))
-      by mean_of_bump em complete S SO mean (fn (w : NumFun K (Vec F)) (b : IsBump K F w) (x : Om) => bump_weight_times_integrable em complete S SO mean cj un uj hb mH cov steady b) cov steady s0 bp (fn (g : Vec F) => fabs_nonneg)
+      by mean_of_bump complete S SO mean (fn (w : NumFun K (Vec F)) (b : IsBump K F w) (x : Om) => bump_weight_times_integrable complete S SO mean hb mH cov steady b) cov steady s0 bp (fn (g : Vec F) => fabs_nonneg)
     obtain (k : NumFun K Om) where ik : IntegralIs K Om LO E k (J (fn (g : Vec F) => |v g| - v g) * c) and nk : (Forall (x : Om) (a : Scalar) (i : IntegralIs K (Vec F) Bump J (fn (g : Vec F) => (|v g| - v g) * H g x) a) -> |a - k x| <= s * J (fn (g : Vec F) => |v g| - v g))
-      by mean_of_bump em complete S SO mean (fn (w : NumFun K (Vec F)) (b : IsBump K F w) (x : Om) => bump_weight_times_integrable em complete S SO mean cj un uj hb mH cov steady b) cov steady s0 (fst dm) (fn (g : Vec F) => fsub_nonneg fle_abs)
+      by mean_of_bump complete S SO mean (fn (w : NumFun K (Vec F)) (b : IsBump K F w) (x : Om) => bump_weight_times_integrable complete S SO mean hb mH cov steady b) cov steady s0 (fst dm) (fn (g : Vec F) => fsub_nonneg fle_abs)
     show (Exists (h : NumFun K Om) * Both (IntegralIs K Om LO E h (J v * c)) (Forall (x : Om) (a : Scalar) (i : IntegralIs K (Vec F) Bump J (fn (g : Vec F) => v g * H g x) a) -> |a - h x| <= e)) with (fn (x : Om) => h x - k x)
       by (transport (z. IntegralIs K Om LO E (fn (x : Om) => h x - k x) z)
         (eq_trans (eq_map (z. J (fn (g : Vec F) => |v g|) * c - z * c) (snd dm)) (difference_restored (J (fn (g : Vec F) => |v g|)) (J v) c))
-        (integral_is_difference em complete SO ih ik))
+        (integral_is_difference excluded_middle complete SO ih ik))
       and (fn (x : Om) (a : Scalar) (i : IntegralIs K (Vec F) Bump J (fn (g : Vec F) => v g * H g x) a) => (exists_elim (p. ip.
         (fle_trans
           (gap_of_gaps refl (nh x p ip)
-            (nk x (p - a) (integral_is_same em complete S (integral_is_difference em complete S ip i) (fn (g : Vec F) => factored_back))))
+            (nk x (p - a) (integral_is_same excluded_middle complete S (integral_is_difference excluded_middle complete S ip i) (fn (g : Vec F) => factored_back))))
           (transport (z. z <= e) (sum_times (J (fn (g : Vec F) => |v g|)) (J (fn (g : Vec F) => |v g| - v g)) s) sl)))
-        (bump_weight_times_integrable em complete S SO mean cj un uj hb mH cov steady bp x)))
+        (bump_weight_times_integrable complete S SO mean hb mH cov steady bp x)))
   qed ;
-Section (ce : CountableChoice (Pi (n : Nat) -> NumFun K Om)) (ch : CountableChoice (NumFun K Om)) (uo : UniqueChoice Om (rel (ring K))) (unit : (rel (ring K))) (i1 : IntegralIs K Om LO E (fn (x : Om) => (rone (ring K))) unit) (D0 : (fle K (rzero (ring K)) D))
+Section (unit : (rel (ring K))) (i1 : IntegralIs K Om LO E (fn (x : Om) => (rone (ring K))) unit) (D0 : (fle K (rzero (ring K)) D))
   (w : NumFun K (el (vecs F))) (T : (rel (ring K))) (j : IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J w T)
   (A : NumFun K Om) (av : (Forall (x : Om) -> IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J (fn (g : (el (vecs F))) => (rmul (ring K) (w g) (H g x))) (A x))) ;
+let ce := (countable_choice (Pi (n : Nat) -> NumFun K Om)) ;
+let ch := (countable_choice (NumFun K Om)) ;
+let uo := (unique_choice Om (rel (ring K))) ;
 Schema average_moves_less (v : NumFun K (Vec F)) (b : IsBump K F v) (d : Scalar) (n : IntegralIs K (Vec F) Bump J (fn (g : Vec F) => |w g - v g|) d) (x : Om) (a : Scalar) (i : IntegralIs K (Vec F) Bump J (fn (g : Vec F) => v g * H g x) a) : |A x - a| <= D * d :=
-  (integral_size_below em complete S
-    (integral_is_same em K complete (Vec F) Bump J S (fn (g : Vec F) => w g * H g x - v g * H g x) (A x - a) (integral_is_difference em complete S (av x) i) (fn (g : Vec F) => (w g - v g) * H g x) (fn (g : Vec F) => factored_back))
-    (integral_is_multiple em complete S D n) (fn (g : Vec F) => (scaled_product_below (hb g x)))) ;
+  (integral_size_below complete S
+    (integral_is_same excluded_middle K complete (Vec F) Bump J S (fn (g : Vec F) => w g * H g x - v g * H g x) (A x - a) (integral_is_difference excluded_middle complete S (av x) i) (fn (g : Vec F) => (w g - v g) * H g x) (fn (g : Vec F) => factored_back))
+    (integral_is_multiple excluded_middle complete S D n) (fn (g : Vec F) => (scaled_product_below (hb g x)))) ;
 Schema total_moves_less (v : NumFun K (Vec F)) (b : IsBump K F v) (d : Scalar) (n : IntegralIs K (Vec F) Bump J (fn (g : Vec F) => |w g - v g|) d) : |J v * c - T * c| <= |c| * d :=
   (fle_eq
     (eq_trans (eq_sym fabs_mul)
       (eq_trans (eq_map (z. |z|) (calc c * (T - J v) = T * c - J v * c by algebra)) (norm_sub_flip K (fieldNormed K) (T * c) (J v * c)))) refl
-    (fmul_le (fabs_nonneg c) (integral_size_below em complete S
-      (integral_is_difference em complete S j (integral_is_simple em K complete (Vec F) Bump J S v b)) n (fn (g : Vec F) => fle_refl)))) ;
+    (fmul_le (fabs_nonneg c) (integral_size_below complete S
+      (integral_is_difference excluded_middle complete S j (integral_is_simple excluded_middle K complete (Vec F) Bump J S v b)) n (fn (g : Vec F) => fle_refl)))) ;
 Schema average_near_function (e : Scalar) (e0 : 0 < e) : (Exists (h : NumFun K Om) * HasNearbyMean K Om LO E A (T * c) e h) :=
   proof
     have h0 : 0 < half * e by fhalf_of_pos e0
     obtain (d : Scalar) where d0 : 0 < d and dl : (D + |c|) * d <= half * e by short_enough (fadd_nonneg D0 (fabs_nonneg c)) h0
-    obtain (v : NumFun K (Vec F)) where b : IsBump K F v and m : MeanNear K (Vec F) Bump J w v d by simple_mean_near em complete S j d0
+    obtain (v : NumFun K (Vec F)) where b : IsBump K F v and m : MeanNear K (Vec F) Bump J w v d by simple_mean_near excluded_middle complete S j d0
     obtain (d' : Scalar) where n : IntegralIs K (Vec F) Bump J (fn (g : Vec F) => |w g - v g|) d' and dd : d' <= d by m
     have both' : Both (D * d <= half * e) (|c| * d <= half * e) by shares_of_total (fst d0) D0 fabs_nonneg dl
-    obtain (h : NumFun K Om) where ih : IntegralIs K Om LO E h (J v * c) and nh : (Forall (x : Om) (a : Scalar) (i : IntegralIs K (Vec F) Bump J (fn (g : Vec F) => v g * H g x) a) -> |a - h x| <= half * e) by mean_of_signed_bump em complete S SO mean cj un uj hb mH cov steady b h0
+    obtain (h : NumFun K Om) where ih : IntegralIs K Om LO E h (J v * c) and nh : (Forall (x : Om) (a : Scalar) (i : IntegralIs K (Vec F) Bump J (fn (g : Vec F) => v g * H g x) a) -> |a - h x| <= half * e) by mean_of_signed_bump complete S SO mean hb mH cov steady b h0
     show (Exists (h : NumFun K Om) * HasNearbyMean K Om LO E A (T * c) e h) with h
-      by (both (exists_intro (J v * c) (both ih (fle_trans (total_moves_less em complete S SO mean cj un uj hb mH cov steady ce ch uo i1 D0 j av b n)
+      by (both (exists_intro (J v * c) (both ih (fle_trans (total_moves_less complete S SO mean hb mH cov steady i1 D0 j av b n)
         (fle_trans (fmul_le fabs_nonneg dd) (fle_trans (snd both') (fst (fhalf_less e0)))))))
       (fn (x : Om) => (exists_elim (a. i. (fle_eq refl fhalf_sum
-        (two_steps_near (fle_trans (average_moves_less em complete S SO mean cj un uj hb mH cov steady ce ch uo i1 D0 j av b n i) (fle_trans (fmul_le D0 dd) (fst both'))) (nh x a i)))) (bump_weight_times_integrable em complete S SO mean cj un uj hb mH cov steady b x))))
+        (two_steps_near (fle_trans (average_moves_less complete S SO mean hb mH cov steady i1 D0 j av b n i) (fle_trans (fmul_le D0 dd) (fst both'))) (nh x a i)))) (bump_weight_times_integrable complete S SO mean hb mH cov steady b x))))
   qed ;
 Schema mean_of_average : IntegralIs K Om LO E A (T * c) :=
-  (uniform_mean_limit em complete SO ce ch un uo i1 (fn (e : Scalar) (e0 : 0 < e) => average_near_function em complete S SO mean cj un uj hb mH cov steady ce ch uo i1 D0 j av e0)) ;
+  (uniform_mean_limit excluded_middle complete SO ce ch un uo i1 (fn (e : Scalar) (e0 : 0 < e) => average_near_function complete S SO mean hb mH cov steady i1 D0 j av e0)) ;
 End ;
 End ;

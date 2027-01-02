@@ -11,34 +11,33 @@ use "wider_gauss.obt" ;
 use "gauss_difference.obt" ;
 use "power_weight_moves.obt" ;
 use "exponential_gauss.obt" ;
+use "../common/excluded_middle.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
-  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))
+Section (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
   (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ja : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (heatRate K t)) (a t)))) ;
 open normed_signs K ;
 let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
-let line := (line_integral_laws em K complete I v) ;
+let line := (line_integral_laws excluded_middle K complete I v) ;
 let two := (1 + 1) ;
 let four := (1 + 1 + (1 + 1)) ;
 let four_of s := ((s + s) + (s + s)) ;
 let q s := (gaussWeight K d (a s) (heatRate K s)) ;
-let mass s s0 := (mass_is_positive em K complete d i I v cc un uc cn ux a ja s s0) ;
+let mass s s0 := (mass_is_positive K complete d i I v a ja s s0) ;
 Schema heat_rate_falls (s t : Scalar) (s0 : 0 < s) (st : s <= t) : heatRate K t <= heatRate K s := (fmul_le_right (fst (fmul_pos (fhalf_pos K) (fhalf_pos K))) (inverse_falls s0 st)) ;
 Schema bell_rises (s t y : Scalar) (s0 : 0 < s) (st : s <= t) : (bell K d (heatRate K s)) y <= (bell K d (heatRate K t)) y :=
-  (decay_falls K d i (heatRate K t * (y * y)) (heatRate K s * (y * y)) (bell_argument_nonneg i (fst (heat_rate_positive (flt_le_trans s0 st)))) (fmul_le_right fsquare_nonneg (heat_rate_falls em complete i v cc un uc cn ux ja s0 st))) ;
+  (decay_falls K d i (heatRate K t * (y * y)) (heatRate K s * (y * y)) (bell_argument_nonneg i (fst (heat_rate_positive (flt_le_trans s0 st)))) (fmul_le_right fsquare_nonneg (heat_rate_falls complete i v ja s0 st))) ;
 Schema mass_rises (s t : Scalar) (s0 : 0 < s) (st : s <= t) : a s <= a t :=
-  (integral_is_monotone em complete line (ja s s0) (ja t (flt_le_trans s0 st)) (fn (y : Scalar) => (bell_rises em complete i v cc un uc cn ux ja s0 st))) ;
+  (integral_is_monotone excluded_middle complete line (ja s s0) (ja t (flt_le_trans s0 st)) (fn (y : Scalar) => (bell_rises complete i v ja s0 st))) ;
 Schema mass_at_most_twice (s t : Scalar) (s0 : 0 < s) (st : s <= t) (ts : t <= four_of s) : inv (a s) <= two * inv (a t) :=
-  ((fn (t0 : 0 < t) => (fle_trans (fle_of_eq (eq_trans (calc inv (a s) = 1 * inv (a s) by algebra) (eq_trans (eq_map (z. z * inv (a s)) (eq_sym (fhalf_sum K 1))) (eq_trans (calc (half * 1 + half * 1) * inv (a s) = two * (half * inv (a s)) by algebra) (eq_map (z. two * z) (eq_sym (mass_inverse em complete i v cc un uc cn ux ja s0)))))))
-    (fmul_le one_and_one_nonneg (inverse_falls (mass t t0) (mass_rises em complete i v cc un uc cn ux ja t0 ts))))) (flt_le_trans s0 st)) ;
-Schema line_heat_nonneg (s y : Scalar) (s0 : 0 < s) : 0 <= (q s) y := (fst (line_gauss_positive em complete i v cc un uc cn ux ja s0 y)) ;
+  ((fn (t0 : 0 < t) => (fle_trans (fle_of_eq (eq_trans (calc inv (a s) = 1 * inv (a s) by algebra) (eq_trans (eq_map (z. z * inv (a s)) (eq_sym (fhalf_sum K 1))) (eq_trans (calc (half * 1 + half * 1) * inv (a s) = two * (half * inv (a s)) by algebra) (eq_map (z. two * z) (eq_sym (mass_inverse complete i v ja s0)))))))
+    (fmul_le one_and_one_nonneg (inverse_falls (mass t t0) (mass_rises complete i v ja t0 ts))))) (flt_le_trans s0 st)) ;
+Schema line_heat_nonneg (s y : Scalar) (s0 : 0 < s) : 0 <= (q s) y := (fst (line_gauss_positive complete i v ja s0 y)) ;
 Schema line_weight_between (s t y : Scalar) (s0 : 0 < s) (st : s <= t) (ts : t <= four_of s) : (q s) y <= two * (q t) y :=
-  (fle_trans (fmul_le (fst (finv_pos (mass s s0))) (bell_rises em complete i v cc un uc cn ux ja s0 st))
-    (fle_trans (fmul_le_right (bell_nonneg i y (fst (heat_rate_positive (flt_le_trans s0 st)))) (mass_at_most_twice em complete i v cc un uc cn ux ja s0 st ts))
+  (fle_trans (fmul_le (fst (finv_pos (mass s s0))) (bell_rises complete i v ja s0 st))
+    (fle_trans (fmul_le_right (bell_nonneg i y (fst (heat_rate_positive (flt_le_trans s0 st)))) (mass_at_most_twice complete i v ja s0 st ts))
       (fle_of_eq (calc (two * inv (a t)) * (bell K d (heatRate K t)) y = two * (inv (a t) * (bell K d (heatRate K t)) y) by algebra)))) ;
 Schema heat_weight_between (s t : Scalar) (s0 : 0 < s) (st : s <= t) (ts : t <= four_of s) (n : Nat) (x : Vec (normedPower K n)) : (powerWeight K (q s) n) x <= powered K two 1 n * (powerWeight K (q t) n) x :=
-  ((power_weight_below (fn (y : Scalar) => (line_heat_nonneg em complete i v cc un uc cn ux ja s0)) (fn (y : Scalar) => (line_heat_nonneg em complete i v cc un uc cn ux ja (flt_le_trans s0 st))) (fn (y : Scalar) => (line_weight_between em complete i v cc un uc cn ux ja y s0 st ts)) n) x) ;
+  ((power_weight_below (fn (y : Scalar) => (line_heat_nonneg complete i v ja s0)) (fn (y : Scalar) => (line_heat_nonneg complete i v ja (flt_le_trans s0 st))) (fn (y : Scalar) => (line_weight_between complete i v ja y s0 st ts)) n) x) ;
 Section (r : (rel (ring K))) (r0 : 0 < r) ;
 let c := (half * inv r) ;
 let s := (r * r) ;
@@ -47,30 +46,30 @@ Schema square_time_positive : 0 < s := (fmul_pos r0 r0) ;
 Schema square_inverse : inv s = inv r * inv r :=
   (eq_trans (calc inv s = 1 * inv s by algebra) (eq_trans (eq_map (z. z * inv s) (eq_sym (finv_left (fpos_ne_zero r0)))) (eq_trans (calc (inv r * r) * inv s = inv r * (r * inv s) by algebra) (eq_map (z. inv r * z) (half_inverse r0 r0))))) ;
 Schema heat_rate_of_square : heatRate K s = c * c :=
-  (eq_trans (eq_map (z. z * (inv (1 + 1) * inv (1 + 1))) (square_inverse em complete i v cc un uc cn ux ja r0)) (calc (inv r * inv r) * (half * half) = c * c by algebra)) ;
+  (eq_trans (eq_map (z. z * (inv (1 + 1) * inv (1 + 1))) (square_inverse complete i v ja r0)) (calc (inv r * inv r) * (half * half) = c * c by algebra)) ;
 Schema later_rate_of_square : heatRate K (s + s) = half * (c * c) :=
-  (eq_trans (halved_rate em complete i v cc un uc cn ux ja (square_time_positive em complete i v cc un uc cn ux ja r0) (square_time_positive em complete i v cc un uc cn ux ja r0)) (eq_map (z. half * z) (heat_rate_of_square em complete i v cc un uc cn ux ja r0))) ;
+  (eq_trans (halved_rate complete i v ja (square_time_positive complete i v ja r0) (square_time_positive complete i v ja r0)) (eq_map (z. half * z) (heat_rate_of_square complete i v ja r0))) ;
 Schema bell_moved (x y : Scalar) : |(bell K d (heatRate K s)) x - (bell K d (heatRate K s)) y| <= four * c * |x - y| * ((bell K d (heatRate K (s + s))) x + (bell K d (heatRate K (s + s))) y) :=
-  (transport (z. |(bell K d (heatRate K s)) x - (bell K d (heatRate K s)) y| <= four * c * |x - y| * ((bell K d z) x + (bell K d z) y)) (eq_sym (later_rate_of_square em complete i v cc un uc cn ux ja r0))
-    (transport (z. |(bell K d z) x - (bell K d z) y| <= four * c * |x - y| * ((bell K d (half * (c * c))) x + (bell K d (half * (c * c))) y)) (eq_sym (heat_rate_of_square em complete i v cc un uc cn ux ja r0))
-      (bell_difference em complete i (fst (root_rate_positive em complete i v cc un uc cn ux ja r0))))) ;
+  (transport (z. |(bell K d (heatRate K s)) x - (bell K d (heatRate K s)) y| <= four * c * |x - y| * ((bell K d z) x + (bell K d z) y)) (eq_sym (later_rate_of_square complete i v ja r0))
+    (transport (z. |(bell K d z) x - (bell K d z) y| <= four * c * |x - y| * ((bell K d (half * (c * c))) x + (bell K d (half * (c * c))) y)) (eq_sym (heat_rate_of_square complete i v ja r0))
+      (bell_difference complete i (fst (root_rate_positive complete i v ja r0))))) ;
 Schema scaled_difference (A A' b1 b2 e1 e2 u : Scalar) (A0 : 0 <= A) (u0 : 0 <= u) (e10 : 0 <= e1) (e20 : 0 <= e2) (l : A <= two * A') (h : |b1 - b2| <= u * (e1 + e2)) : |A * b1 - A * b2| <= two * u * (A' * e1 + A' * e2) :=
   (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc A * b1 - A * b2 = A * (b1 - b2) by algebra)) (eq_trans fabs_mul (eq_map (z. z * |b1 - b2|) (fabs_of_nonneg A0)))))
     (fle_trans (fmul_le A0 h) (fle_trans (fmul_le_right (fmul_nonneg u0 (fadd_nonneg e10 e20)) l) (fle_of_eq (calc (two * A') * (u * (e1 + e2)) = two * u * (A' * e1 + A' * e2) by algebra))))) ;
 Schema rate_collected (u : Scalar) : two * (four * c * u) = four * inv r * u :=
   (eq_trans (calc two * (four * c * u) = four * ((half * 1 + half * 1) * inv r) * u by algebra) (eq_trans (eq_map (z. four * (z * inv r) * u) (fhalf_sum K 1)) (calc four * (1 * inv r) * u = four * inv r * u by algebra))) ;
-let time0 := (square_time_positive em K complete d i I v cc un uc cn ux a ja r r0) ;
+let time0 := (square_time_positive K complete d i I v a ja r r0) ;
 Schema time_below_double : s <= s + s := (fle_add_nonneg (fst time0)) ;
 Schema double_below_four : s + s <= four_of s := (fle_add_nonneg (fadd_nonneg (fst time0) (fst time0))) ;
-let twice0 := (flt_le_trans time0 (time_below_double em K complete d i I v cc un uc cn ux a ja r r0)) ;
+let twice0 := (flt_le_trans time0 (time_below_double K complete d i I v a ja r r0)) ;
 Schema line_weight_moved (x y : Scalar) : |(q s) x - (q s) y| <= four * inv r * |x - y| * ((q (s + s)) x + (q (s + s)) y) :=
-  (fle_trans (scaled_difference em complete i v cc un uc cn ux ja r0
-      (fst (finv_pos (mass s time0))) (fmul_nonneg (fmul_nonneg (fst (four_is_positive K)) (fst (root_rate_positive em complete i v cc un uc cn ux ja r0))) fabs_nonneg)
+  (fle_trans (scaled_difference complete i v ja r0
+      (fst (finv_pos (mass s time0))) (fmul_nonneg (fmul_nonneg (fst (four_is_positive K)) (fst (root_rate_positive complete i v ja r0))) fabs_nonneg)
       (bell_nonneg i (fst (heat_rate_positive twice0))) (bell_nonneg i (fst (heat_rate_positive twice0)))
-      (mass_at_most_twice em complete i v cc un uc cn ux ja time0 (time_below_double em complete i v cc un uc cn ux ja r0) (double_below_four em complete i v cc un uc cn ux ja r0)) (bell_moved em complete i v cc un uc cn ux ja r0 x y))
-    (fle_of_eq (eq_map (z. z * ((q (s + s)) x + (q (s + s)) y)) (rate_collected em complete i v cc un uc cn ux ja r0 (|x - y|))))) ;
+      (mass_at_most_twice complete i v ja time0 (time_below_double complete i v ja r0) (double_below_four complete i v ja r0)) (bell_moved complete i v ja r0 x y))
+    (fle_of_eq (eq_map (z. z * ((q (s + s)) x + (q (s + s)) y)) (rate_collected complete i v ja r0 (|x - y|))))) ;
 Schema heat_weight_moved (n j : Nat) : IsMovedBy K (normedPower K n) (powerWeight K (q s) n) (powerWeight K (q (s + s)) n) (axis K n j) (four * inv r * powered K two 1 n) :=
-  ((power_weight_moved (fn (y : Scalar) => (line_heat_nonneg em complete i v cc un uc cn ux ja time0)) (fn (y : Scalar) => (line_heat_nonneg em complete i v cc un uc cn ux ja twice0))
-    (fn (y : Scalar) => (line_weight_between em complete i v cc un uc cn ux ja time0 (time_below_double em complete i v cc un uc cn ux ja r0) (double_below_four em complete i v cc un uc cn ux ja r0))) (fmul_nonneg (fst (four_is_positive K)) (fst (finv_pos r0))) (fn (x y : Scalar) => (line_weight_moved em complete i v cc un uc cn ux ja r0 x y)) n) j) ;
+  ((power_weight_moved (fn (y : Scalar) => (line_heat_nonneg complete i v ja time0)) (fn (y : Scalar) => (line_heat_nonneg complete i v ja twice0))
+    (fn (y : Scalar) => (line_weight_between complete i v ja time0 (time_below_double complete i v ja r0) (double_below_four complete i v ja r0))) (fmul_nonneg (fst (four_is_positive K)) (fst (finv_pos r0))) (fn (x y : Scalar) => (line_weight_moved complete i v ja r0 x y)) n) j) ;
 End ;
 End ;

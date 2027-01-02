@@ -12,6 +12,8 @@
 use "uniform_flow.obt" ;
 use "kernel_steps.obt" ;
 use "../integration/continuous_measurable.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (F : NormedSpace K) ;
 open normed_signs K ;
@@ -24,34 +26,34 @@ Schema weighted_error (b : Scalar) (a1 a0 a' h : Scalar) : a1 * b - a0 * b - h *
 Schema weighted_error_right (b : Scalar) (a1 a0 a' h : Scalar) : b * a1 - b * a0 - h * (b * a') = b * (a1 - a0 - h * a') := (calc b * a1 - b * a0 - h * (b * a') = b * (a1 - a0 - h * a') by algebra) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
+Section (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
   (moves : (Forall (f : NumFun K (el (vecs F))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J f R)) (c : (el (vecs F))) -> (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J (fn (x : (el (vecs F))) => f (gadd (vecs F) x c)) R)))
   (G : NumFun K (el (vecs F))) (G0 : (Forall (z : (el (vecs F))) -> (fle K (rzero (ring K)) (G z)))) (G1 : (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J G (rone (ring K)))) ;
 open normed_signs K ;
 let Bump := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
 let Has := (fn (f : NumFun K (Vec F)) (R : Scalar) => IntegralIs K (Vec F) Bump J f R) ;
-let Average k f v := (IsMovingAverage em K complete F J S moves k f v) ;
-Schema majorant_multiple (c : Scalar) : Has (fn (z : Vec F) => c * G z) c := (transport (r. Has (fn (z : Vec F) => c * G z) r) (calc c * 1 = c by algebra) (integral_is_multiple em complete S c G1)) ;
+let Average k f v := (IsMovingAverage K complete F J S moves k f v) ;
+Schema majorant_multiple (c : Scalar) : Has (fn (z : Vec F) => c * G z) c := (transport (r. Has (fn (z : Vec F) => c * G z) r) (calc c * 1 = c by algebra) (integral_is_multiple excluded_middle complete S c G1)) ;
 Schema kernel_times_bounded (D C a b g : Scalar) (l : |a| <= D * g) (k : |b| <= C) : |a * b| <= (D * C) * g := (fle_trans (product_size_below l k) (fle_of_eq (calc (D * g) * C = (D * C) * g by algebra))) ;
 Section (k : NumFun K (el (vecs F))) (D : (rel (ring K))) (kb : (Forall (z : (el (vecs F))) -> (fle K (fabs K (k z)) (rmul (ring K) D (G z))))) ;
 Schema average_size (f v : NumFun K (Vec F)) (C : Scalar) (bf : (Forall (x : Vec F) -> |f x| <= C)) (h : Average k f v) (x : Vec F) : |v x| <= D * C :=
-  (integral_size_below em complete S (h x) (majorant_multiple em complete S moves G0 G1 (D * C)) (fn (z : Vec F) => (kernel_times_bounded em complete S moves G0 G1 (kb z) (bf (x +_F z))))) ;
+  (integral_size_below complete S (h x) (majorant_multiple complete S moves G0 G1 (D * C)) (fn (z : Vec F) => (kernel_times_bounded complete S moves G0 G1 (kb z) (bf (x +_F z))))) ;
 Schema difference_of_averages (f v : NumFun K (Vec F)) (h : Average k f v) (x y : Vec F) : Has (fn (z : Vec F) => k z * (f (x +_F z) - f (y +_F z))) (v x - v y) :=
-  (integral_is_same em complete S (integral_is_difference em complete S (h x) (h y)) (fn (z : Vec F) => (calc k z * f (x +_F z) - k z * f (y +_F z) = k z * (f (x +_F z) - f (y +_F z)) by algebra))) ;
+  (integral_is_same excluded_middle complete S (integral_is_difference excluded_middle complete S (h x) (h y)) (fn (z : Vec F) => (calc k z * f (x +_F z) - k z * f (y +_F z) = k z * (f (x +_F z) - f (y +_F z)) by algebra))) ;
 Schema slope_error_total (u : Vec F) (f f' v v' : NumFun K (Vec F)) (h : Average k f v) (h' : Average k f' v') (t : Scalar) (x : Vec F) : Has (fn (z : Vec F) => k z * (f ((x +_F z) +_F t \Scaling_F u) - f (x +_F z) - t * f' (x +_F z))) (v (x +_F t \Scaling_F u) - v x - t * v' x) :=
-  (integral_is_same em complete S
-    (integral_is_difference em complete S (integral_is_difference em complete S (h (x +_F t \Scaling_F u)) (h x)) (integral_is_multiple em complete S t (h' x)))
+  (integral_is_same excluded_middle complete S
+    (integral_is_difference excluded_middle complete S (integral_is_difference excluded_middle complete S (h (x +_F t \Scaling_F u)) (h x)) (integral_is_multiple excluded_middle complete S t (h' x)))
     (fn (z : Vec F) => (eq_trans (eq_map (y. k z * f y - k z * f (x +_F z) - t * (k z * f' (x +_F z))) (shifted_order x u z t)) (weighted_error_right F (k z) (f ((x +_F z) +_F t \Scaling_F u)) (f (x +_F z)) (f' (x +_F z)) t)))) ;
 Schema average_keeps_slope (u : Vec F) (f f' v v' : NumFun K (Vec F)) (s : HasUniformSlope K F u f f') (h : Average k f v) (h' : Average k f' v') (D0 : 0 <= D) : HasUniformSlope K F u v v' :=
   (exists_elim (B. b. (exists_intro (D * B) (both (fmul_nonneg D0 (fst b)) (fn (t : Scalar) (l : |t| <= 1) (x : Vec F) =>
-      (fle_trans (integral_size_below em complete S (slope_error_total G0 G1 kb u h h' t x)
-          (majorant_multiple em complete S moves G0 G1 (D * ((t * t) * B)))
-          (fn (z : Vec F) => (kernel_times_bounded em complete S moves G0 G1 (kb z) ((snd b) t l (x +_F z)))))
+      (fle_trans (integral_size_below complete S (slope_error_total G0 G1 kb u h h' t x)
+          (majorant_multiple complete S moves G0 G1 (D * ((t * t) * B)))
+          (fn (z : Vec F) => (kernel_times_bounded complete S moves G0 G1 (kb z) ((snd b) t l (x +_F z)))))
         (fle_of_eq (calc D * ((t * t) * B) = (t * t) * (D * B) by algebra))))))) s) ;
 Schema average_keeps_uniform (D0 : 0 <= D) (f v : NumFun K (Vec F)) (c : UniformlyContinuous K F (fieldNormed K) f) (h : Average k f v) : UniformlyContinuous K F (fieldNormed K) v :=
   (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (a. ha. (exists_elim (d. hd. (exists_intro d (both (fst hd) (fn (x y : Vec F) (l : |y -_F x|_F < d) =>
-      (fle_lt_trans (fle_trans (integral_size_below em complete S (difference_of_averages G0 G1 kb h y x) (majorant_multiple em complete S moves G0 G1 (D * a))
-          (fn (z : Vec F) => (kernel_times_bounded em complete S moves G0 G1 (kb z) (fst ((snd hd) (x +_F z) (y +_F z) (flt_eq (norm_eq (calc y -_F x =_F (y +_F z) -_F (x +_F z) by algebra)) refl l))))))
+      (fle_lt_trans (fle_trans (integral_size_below complete S (difference_of_averages G0 G1 kb h y x) (majorant_multiple complete S moves G0 G1 (D * a))
+          (fn (z : Vec F) => (kernel_times_bounded complete S moves G0 G1 (kb z) (fst ((snd hd) (x +_F z) (y +_F z) (flt_eq (norm_eq (calc y -_F x =_F (y +_F z) -_F (x +_F z) by algebra)) refl l))))))
           (fle_eq (calc a * D = D * a by algebra) refl (snd (snd ha)))) (fhalf_less e0))))))
       (c a (fst ha))))
     (small_factor K D (half * e) D0 (fhalf_of_pos e0)))) ;
@@ -59,39 +61,41 @@ End ;
 # ---- a kernel that moves ----
 Section (f : NumFun K (el (vecs F))) (C : (rel (ring K))) (bf : (Forall (x : (el (vecs F))) -> (fle K (fabs K (f x)) C))) (D : (rel (ring K))) ;
 Schema moved_error_total (k0 k1 k' v0 v1 v' : NumFun K (Vec F)) (h0 : Average k0 f v0) (h1 : Average k1 f v1) (h' : Average k' f v') (h : Scalar) (x : Vec F) : Has (fn (z : Vec F) => (k1 z - k0 z - h * k' z) * f (x +_F z)) (v1 x - v0 x - h * v' x) :=
-  (integral_is_same em complete S
-    (integral_is_difference em complete S (integral_is_difference em complete S (h1 x) (h0 x)) (integral_is_multiple em complete S h (h' x)))
+  (integral_is_same excluded_middle complete S
+    (integral_is_difference excluded_middle complete S (integral_is_difference excluded_middle complete S (h1 x) (h0 x)) (integral_is_multiple excluded_middle complete S h (h' x)))
     (fn (z : Vec F) => (weighted_error F (f (x +_F z)) (k1 z) (k0 z) (k' z) h))) ;
 Schema average_moves_at (k0 k1 k' v0 v1 v' : NumFun K (Vec F)) (h : Scalar) (s : (Forall (z : Vec F) -> IsNumberStep K h (k0 z) (k1 z) (k' z) (D * G z))) (h0 : Average k0 f v0) (h1 : Average k1 f v1) (h' : Average k' f v') (x : Vec F) :
     |v1 x - v0 x - h * v' x| <= (h * h) * (D * C) :=
-  (fle_trans (integral_size_below em complete S (moved_error_total G0 G1 bf D h0 h1 h' h x)
-      (majorant_multiple em complete S moves G0 G1 (((h * h) * D) * C))
-      (fn (z : Vec F) => (kernel_times_bounded em complete S moves G0 G1 (fle_trans (snd (s z)) (fle_of_eq (calc (h * h) * (D * G z) = ((h * h) * D) * G z by algebra))) (bf (x +_F z)))))
+  (fle_trans (integral_size_below complete S (moved_error_total G0 G1 bf D h0 h1 h' h x)
+      (majorant_multiple complete S moves G0 G1 (((h * h) * D) * C))
+      (fn (z : Vec F) => (kernel_times_bounded complete S moves G0 G1 (fle_trans (snd (s z)) (fle_of_eq (calc (h * h) * (D * G z) = ((h * h) * D) * G z by algebra))) (bf (x +_F z)))))
     (fle_of_eq (calc ((h * h) * D) * C = (h * h) * (D * C) by algebra))) ;
 Schema average_moved_back (k v : NumFun K (Vec F)) (h : Average k f v) (c : Vec F) (x : Vec F) : Has (fn (z : Vec F) => k (z +_F (-_F c)) * f (x +_F z)) (v (x +_F c)) :=
-  (integral_is_same em complete S (moves (fn (z : Vec F) => k z * f ((x +_F c) +_F z)) (v (x +_F c)) (h (x +_F c)) (-_F c))
+  (integral_is_same excluded_middle complete S (moves (fn (z : Vec F) => k z * f ((x +_F c) +_F z)) (v (x +_F c)) (h (x +_F c)) (-_F c))
     (fn (z : Vec F) => (eq_map (y. k (z +_F (-_F c)) * f y) (calc (x +_F c) +_F (z +_F (-_F c)) =_F x +_F z by algebra)))) ;
 Schema average_has_slope (u : Vec F) (k k' v v' : NumFun K (Vec F)) (D0 : 0 <= D) (s : (Forall (h : Scalar) (l : |h| <= 1) (z : Vec F) -> IsNumberStep K h (k z) (k (z +_F (-_F (h \Scaling_F u)))) (k' z) (D * G z))) (h : Average k f v) (h' : Average k' f v') : HasUniformSlope K F u v v' :=
   (exists_intro (D * C) (both (fmul_nonneg D0 (fle_trans fabs_nonneg (bf 0_F))) (fn (t : Scalar) (l : |t| <= 1) (x : Vec F) =>
-    (average_moves_at em K complete F J S moves G G0 G1 f C bf D k (fn (z : Vec F) => k (z +_F (-_F (t \Scaling_F u)))) k' v (fn (x : Vec F) => v (x +_F t \Scaling_F u)) v' t (fn (z : Vec F) => s t l z) h
+    (average_moves_at K complete F J S moves G G0 G1 f C bf D k (fn (z : Vec F) => k (z +_F (-_F (t \Scaling_F u)))) k' v (fn (x : Vec F) => v (x +_F t \Scaling_F u)) v' t (fn (z : Vec F) => s t l z) h
       (fn (x : Vec F) => average_moved_back G0 G1 bf D h) h' x)))) ;
 End ;
 # ---- existence ----
-Section (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (el (vecs F)) (rel (ring K)))
-  (k : NumFun K (el (vecs F))) (D : (rel (ring K))) (kb : (Forall (z : (el (vecs F))) -> (fle K (fabs K (k z)) (rmul (ring K) D (G z))))) (kc : IsContinuousMap K F (fieldNormed K) k) (B : (rel (ring K))) (gb : (Forall (z : (el (vecs F))) -> (fle K (fabs K (k z)) B)))
+Section (k : NumFun K (el (vecs F))) (D : (rel (ring K))) (kb : (Forall (z : (el (vecs F))) -> (fle K (fabs K (k z)) (rmul (ring K) D (G z))))) (kc : IsContinuousMap K F (fieldNormed K) k) (B : (rel (ring K))) (gb : (Forall (z : (el (vecs F))) -> (fle K (fabs K (k z)) B)))
   (f : NumFun K (el (vecs F))) (C : (rel (ring K))) (bf : (Forall (x : (el (vecs F))) -> (fle K (fabs K (f x)) C))) (fc : IsContinuousMap K F (fieldNormed K) f) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs F)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let ux := (unique_choice (el (vecs F)) (rel (ring K))) ;
 Schema moved_argument_continuous (x : Vec F) : IsContinuousMap K F (fieldNormed K) (fn (z : Vec F) => f (x +_F z)) :=
   (fn (a : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. hd. (norm_within_intro (fst hd) (fn (y : Vec F) (l : |y -_F a|_F < d) =>
       ((snd hd) (x +_F y) (flt_eq (norm_eq (calc y -_F a =_F (x +_F y) -_F (x +_F a) by algebra)) refl l)))))
     (fc (x +_F a) e e0))) ;
 Schema average_integrand_integrable (x : Vec F) : IsIntegrable K (Vec F) Bump J (fn (z : Vec F) => k z * f (x +_F z)) :=
-  (measurable_is_integrable em K complete (Vec F) Bump J S (fn (y : Vec F) => False) (null_empty S) (fn (z : Vec F) => k z * f (x +_F z))
-    (continuous_measurable em K complete F (fn (z : Vec F) => k z * f (x +_F z)) (B * C) (fn (z : Vec F) => (product_size_below (gb z) (bf (x +_F z)))) J S cc un ux
-      (fn (a : Vec F) => (times_continuous (kc a) ((moved_argument_continuous em complete S moves G0 G1 cc un ux kb kc gb bf fc x) a))))
-    (fn (z : Vec F) => (D * C) * G z) (exists_intro (D * C) (majorant_multiple em complete S moves G0 G1 (D * C))) (fn (z : Vec F) (t : (Not False)) => (kernel_times_bounded em complete S moves G0 G1 (kb z) (bf (x +_F z))))) ;
+  (measurable_is_integrable excluded_middle K complete (Vec F) Bump J S (fn (y : Vec F) => False) (null_empty S) (fn (z : Vec F) => k z * f (x +_F z))
+    (continuous_measurable excluded_middle K complete F (fn (z : Vec F) => k z * f (x +_F z)) (B * C) (fn (z : Vec F) => (product_size_below (gb z) (bf (x +_F z)))) J S cc un ux
+      (fn (a : Vec F) => (times_continuous (kc a) ((moved_argument_continuous complete S moves G0 G1 kb kc gb bf fc x) a))))
+    (fn (z : Vec F) => (D * C) * G z) (exists_intro (D * C) (majorant_multiple complete S moves G0 G1 (D * C))) (fn (z : Vec F) (t : (Not False)) => (kernel_times_bounded complete S moves G0 G1 (kb z) (bf (x +_F z))))) ;
 Schema average_of_kernel : (Exists (v : NumFun K (Vec F)) * Average k f v) :=
   (ux (fn (x : Vec F) (r : Scalar) => Has (fn (z : Vec F) => k z * f (x +_F z)) r)
-    (fn (x : Vec F) => (exists_elim (r. j. (exists_intro r (both j (fn (z : Scalar) (l : Has (fn (z : Vec F) => k z * f (x +_F z)) z) => (integral_determined em complete S l j)))))
-      (average_integrand_integrable em complete S moves G0 G1 cc un ux kb kc gb bf fc x)))) ;
+    (fn (x : Vec F) => (exists_elim (r. j. (exists_intro r (both j (fn (z : Scalar) (l : Has (fn (z : Vec F) => k z * f (x +_F z)) z) => (integral_determined excluded_middle complete S l j)))))
+      (average_integrand_integrable complete S moves G0 G1 kb kc gb bf fc x)))) ;
 End ;
 End ;

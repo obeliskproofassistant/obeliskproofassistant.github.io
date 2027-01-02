@@ -10,10 +10,12 @@
 #
 # [WHY] orbit_spectrum.obt has the same for the semigroups e^(-tA), as the thesis does it. The bound of s - A - V can be moved without a semigroup, since A + V
 # and A + V' have the same domain. So A >= 0 and the step from the spectrum of a semigroup to that of its generator are not needed.
-# Premises: em (excluded middle), uc (unique choice, to make the inverse a function), h (E is a HilbertSpace).
+# Premises and axioms: em (excluded middle), uc (unique choice, to make the inverse a function), h (E is a HilbertSpace).
 use "orbit_spectrum.obt";
 use "../functional_analysis/bounded_sum.obt";
 use "../functional_analysis/selfadjoint_inverse.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -84,14 +86,15 @@ abbrevFm IsLimitOfKept :=
   (Forall (x : Vec) (e : Real) (e0 : pos E e) -> (Exists (U W : Operator E) * Both (Both (IsUnitaryPair E U W) (Forall (x z : Vec) (g : G x z) -> G (W x) (W z))) (sqnorm (vsub E (V' x) (U (V (W x)))) <=_R e))) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (uc : UniqueChoice (Vector E) (Vector E)) ;
+Section (E : InnerProductSpace) (h : HilbertSpace E) ;
+let uc := (unique_choice (Vector E) (Vector E)) ;
 open inner_signs E ;
 Schema selfadjoint_large_resolvent (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex) (m : Real) (k : ValuesLarge E (ShiftedGraph E G s) m) : InGraphResolvent E G s :=
   (or_elim (imaginarySquare E s =_R 0_R) (imaginarySquare E s ≠_R 0_R) (InGraphResolvent E G s)
     (e. (exists_elim (S. i. (graph_resolvent_intro E G s (finv Reals m) S i))
       (graph_inverse_exists E uc (ShiftedGraph E G s) (shifted_subspace E G (selfadjoint_graph_linear E G t) s) m k
-        (fn (w : Vec) => (shift_onto_from em E h G t s m k (real_graph_no_perp E G t s e m k) w)))))
-    (n. (selfadjoint_resolvent_not_real em E h G t uc s n))
+        (fn (w : Vec) => (shift_onto_from excluded_middle E h G t s m k (real_graph_no_perp E G t s e m k) w)))))
+    (n. (selfadjoint_resolvent_not_real excluded_middle E h G t uc s n))
     (feq_or_ne Reals (imaginarySquare E s) 0_R)) ;
 
 Section (G : Relation E) (t : SelfAdjointGraph E G) (V V' : Operator E) (sV' : SymmetricOperator E V') ;
@@ -102,13 +105,13 @@ Schema limit_sum_estimate (m : Real) (k : ValuesLarge E (ShiftedGraph E (SumWith
       (exists_elim (U. a. exists_elim (W. b. moved_sum_estimate E G V V' U W (fst (fst b)) (snd (fst b)) s m k x z g (fhalf Reals *_R d) (snd b)) a) (c x (fhalf Reals *_R d) (fhalf_of_pos Reals d d0)))) ;
 Schema limit_sum_large (m : Real) (k : ValuesLarge E (ShiftedGraph E (SumWith E G V) s) m) : ValuesLarge E (ShiftedGraph E (SumWith E G V') s) (fhalf Reals *_R m) :=
   (both (pos E (fhalf Reals *_R m)) (Forall (x z : Vec) (a : ((ShiftedGraph E (SumWith E G V') s) x) z) -> fhalf Reals *_R m *_R sqnorm x <=_R sqnorm z) (fhalf_of_pos Reals m (fst k))
-    (fn (x z : Vec) (a : ((ShiftedGraph E (SumWith E G V') s) x) z) => half_of_double_bound Reals m (sqnorm x) (sqnorm z) (limit_sum_estimate em E h uc G t V V' sV' c s m k x z a))) ;
+    (fn (x z : Vec) (a : ((ShiftedGraph E (SumWith E G V') s) x) z) => half_of_double_bound Reals m (sqnorm x) (sqnorm z) (limit_sum_estimate E h G t V V' sV' c s m k x z a))) ;
 Schema limit_sum_resolvent (r : InGraphResolvent E (SumWith E G V) s) : InGraphResolvent E (SumWith E G V') s :=
-  (exists_elim (d. a. (exists_elim (S. i. (selfadjoint_large_resolvent em E h uc (SumWith E G V') (sum_selfadjoint E G t V' sV') s (fhalf Reals *_R finv Reals (1_R +_R d))
-      (limit_sum_large em E h uc G t V V' sV' c s (finv Reals (1_R +_R d)) (resolvent_gives_large E (ShiftedGraph E (SumWith E G V) s) d S i)))) a)) r) ;
+  (exists_elim (d. a. (exists_elim (S. i. (selfadjoint_large_resolvent E h (SumWith E G V') (sum_selfadjoint E G t V' sV') s (fhalf Reals *_R finv Reals (1_R +_R d))
+      (limit_sum_large E h G t V V' sV' c s (finv Reals (1_R +_R d)) (resolvent_gives_large E (ShiftedGraph E (SumWith E G V) s) d S i)))) a)) r) ;
 # The spectrum of A + V' is contained in that of A + V.
 Schema operator_limit_spectrum (i : InGraphSpectrum E (SumWith E G V') s) : InGraphSpectrum E (SumWith E G V) s :=
-  (fn (r : InGraphResolvent E (SumWith E G V) s) => i (limit_sum_resolvent em E h uc G t V V' sV' c s r)) ;
+  (fn (r : InGraphResolvent E (SumWith E G V) s) => i (limit_sum_resolvent E h G t V V' sV' c s r)) ;
 End ;
 
 # ---- a sequence U_k ----
@@ -124,12 +127,12 @@ Schema sequence_is_limit : IsLimitOfKept E G V V' :=
       exists_intro (Y. (Exists (B : Operator E) * Both (Both (IsUnitaryPair E Y B) (Forall (x z : Vec) (g : G x z) -> G (B x) (B z))) (sqnorm (vsub E (V' x) (Y (V (B x)))) <=_R e))) (U K)
         (exists_intro (B. Both (Both (IsUnitaryPair E (U K) B) (Forall (x z : Vec) (g : G x z) -> G (B x) (B z))) (sqnorm (vsub E (V' x) ((U K) (V (B x)))) <=_R e)) (W K)
           (both (Both (IsUnitaryPair E (U K) (W K)) (Forall (x z : Vec) (g : G x z) -> G ((W K) x) ((W K) z))) (sqnorm (vsub E (V' x) ((U K) (V ((W K) x)))) <=_R e)
-            (both (IsUnitaryPair E (U K) (W K)) (Forall (x z : Vec) (g : G x z) -> G ((W K) x) ((W K) z)) (pairs K) (fn (x y : Vec) (g : G x y) => inverse_keeps em E h uc G t V V' sV' n nq U W pairs keeps z K x y g))
+            (both (IsUnitaryPair E (U K) (W K)) (Forall (x z : Vec) (g : G x z) -> G ((W K) x) ((W K) z)) (pairs K) (fn (x y : Vec) (g : G x y) => inverse_keeps E h G t V V' sV' n nq U W pairs keeps z K x y g))
             (square_distance_near E n nq (V' x) ((U K) (V ((W K) x))) r e (snd b) (near_flip Reals N r ((U K) (V ((W K) x))) (V' x) (transport Nat (j. IsNear Reals N r ((U j) (V ((W j) x))) (V' x)) (nadd K zero) K (refl K) (c zero)))))))
       (z x r (fst b)))
     (positive_root Reals (fst h) e e0)) ;
 Schema operator_orbit_spectrum (s : Complex) (i : InGraphSpectrum E (SumWith E G V') s) : InGraphSpectrum E (SumWith E G V) s :=
-  (operator_limit_spectrum em E h uc G t V V' sV' (sequence_is_limit em E h uc G t V V' sV' n nq U W pairs keeps z) s i) ;
+  (operator_limit_spectrum E h G t V V' sV' (sequence_is_limit E h G t V V' sV' n nq U W pairs keeps z) s i) ;
 End ;
 End ;
 End ;

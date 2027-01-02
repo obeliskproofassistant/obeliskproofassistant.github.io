@@ -11,10 +11,12 @@
 #   cluster_function         the statement above
 #
 # [WHY] No subsequence is chosen. g(x) is the supremum of all t with t <= f_n(x) for all n in some s(m).
-# Premises: em (excluded middle), complete (the law of the supremum), dc (dependent choice, for s) and uc (unique choice, for g as a function).
+# Premises and axioms: em (excluded middle), complete (the law of the supremum), dc (dependent choice, for s) and uc (unique choice, for g as a function).
 use "finite_cover.obt";
 use "unitary_group.obt";
 use "../common/dependent_choice.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 # ---- infinite sets of numbers ----
 
@@ -30,7 +32,7 @@ Schema index_reordered (N : Nat) (M : Nat) (k : Nat) : (Id Nat (nadd (nadd M N) 
 abbrevTerm numbersFrom (N : Nat) : (Pi (n : Nat) -> prop) := (fn (n : Nat) => (Exists (k : Nat) * (Id Nat (nadd N k) n))) ;
 Schema in_numbers_from_zero (n : Nat) : ((numbersFrom 0) n) := (exists_intro (k. (Id Nat (nadd 0 k) n)) n (nadd_zero_left n)) ;
 
-Section (em : ExcludedMiddle) (P A C : (Pi (n : Nat) -> prop)) (p : (IsFrequent P)) (i : (Forall (n : Nat) (a : (P n)) -> (Or (A n) (C n)))) ;
+Section (P A C : (Pi (n : Nat) -> prop)) (p : (IsFrequent P)) (i : (Forall (n : Nat) (a : (P n)) -> (Or (A n) (C n)))) ;
 let FA := (IsFrequent A) ;
 let FC := (IsFrequent C) ;
 # if C has no member from M on, then A is infinite
@@ -43,9 +45,9 @@ Schema frequent_split : (Or FA FC) :=
   (or_elim FA (Not FA) (Or FA FC) (a. (or_left FA FC a))
     (no. (or_right FA FC (fn (M : Nat) =>
       (or_elim (Exists (k : Nat) * (C (nadd M k))) (Not (Exists (k : Nat) * (C (nadd M k)))) (Exists (k : Nat) * (C (nadd M k))) (c. c)
-        (none. (false_elim (Exists (k : Nat) * (C (nadd M k))) (no (other_frequent em P A C p i M none))))
-        (em (Exists (k : Nat) * (C (nadd M k))))))))
-    (em FA)) ;
+        (none. (false_elim (Exists (k : Nat) * (C (nadd M k))) (no (other_frequent P A C p i M none))))
+        (excluded_middle (Exists (k : Nat) * (C (nadd M k))))))))
+    (excluded_middle FA)) ;
 End ;
 
 Section (P : (Pi (n : Nat) -> prop)) (c(i : Nat) (j : Nat) : prop) ;
@@ -61,7 +63,7 @@ Schema refined_intro (Q : (Pi (n : Nat) -> prop)) (q : (IsFrequent Q)) (h : (For
       (both (Forall (n : Nat) (a : (Q n)) -> (P n)) (Forall (i : Nat) (j : Nat) (a : (Q i)) (b : (Q j)) -> (c i j)) h k))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) ;
+Section (K : OrderedField) (E : NormedSpace K) ;
 open normed_signs K ;
 let Numbers := (Pi (n : Nat) -> prop) ;
 
@@ -71,23 +73,23 @@ Section (u : (Pi (n : Nat) -> Vec E)) (e : Scalar) ;
 # Example: S = [0, 1] on the line, for each u and e > 0.
 # Counterexample: S the whole line, u(n) = n and e = 1/2.
 abbrevFm ValuesRefine (S : (Pi (x : Vec E) -> prop)) := (Forall (P : (Pi (n : Nat) -> prop)) (p : IsFrequent P) (h : (Forall (n : Nat) (a : P n) -> S (u n))) -> (Exists (Q : (Pi (n : Nat) -> prop)) * IsRefined P (i. j. |u i -_E u j|_E <= e) Q)) ;
-Schema values_small (S : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E e S) : ValuesRefine em K E u e S :=
+Schema values_small (S : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E e S) : ValuesRefine K E u e S :=
   (fn (P : (Pi (n : Nat) -> prop)) (p : IsFrequent P) (h : (Forall (n : Nat) (a : P n) -> S (u n))) =>
     (refined_intro P (i. j. |u i -_E u j|_E <= e) P p (fn (n : Nat) (a : P n) => a) (fn (i j : Nat) (a : P i) (b : P j) => (s (u i) (u j) (h i a) (h j b))))) ;
 Schema refined_larger (P P' : (Pi (n : Nat) -> prop)) (i : (Forall (n : Nat) (a : P' n) -> P n)) (h : (Exists (Q : (Pi (n : Nat) -> prop)) * IsRefined P' (i. j. |u i -_E u j|_E <= e) Q)) : (Exists (Q : (Pi (n : Nat) -> prop)) * IsRefined P (i. j. |u i -_E u j|_E <= e) Q) :=
   (exists_elim (Q. q. (refined_intro P (i. j. |u i -_E u j|_E <= e) Q (fst q) (fn (n : Nat) (a : Q n) => (i n ((fst (snd q)) n a))) (snd (snd q)))) h) ;
-Schema values_keep : KeepsUnions (Vec E) (fn (S : (Pi (x : Vec E) -> prop)) => ValuesRefine em K E u e S) :=
-  (both (Forall (S T : (Pi (x : Vec E) -> prop)) (i : (Forall (x : Vec E) (a : S x) -> T x)) (h : ValuesRefine em K E u e T) -> ValuesRefine em K E u e S)
-      (Forall (S T : (Pi (x : Vec E) -> prop)) (h : ValuesRefine em K E u e S) (k : ValuesRefine em K E u e T) -> ValuesRefine em K E u e (fn (x : Vec E) => Or (S x) (T x)))
-    (fn (S T : (Pi (x : Vec E) -> prop)) (i : (Forall (x : Vec E) (a : S x) -> T x)) (r : ValuesRefine em K E u e T) => (fn (P : (Pi (n : Nat) -> prop)) (p : IsFrequent P) (h : (Forall (n : Nat) (a : P n) -> S (u n))) => (r P p (fn (n : Nat) (a : P n) => (i (u n) (h n a))))))
-    (fn (S T : (Pi (x : Vec E) -> prop)) (r : ValuesRefine em K E u e S) (r' : ValuesRefine em K E u e T) => (fn (P : (Pi (n : Nat) -> prop)) (p : IsFrequent P) (h : (Forall (n : Nat) (a : P n) -> Or (S (u n)) (T (u n)))) =>
+Schema values_keep : KeepsUnions (Vec E) (fn (S : (Pi (x : Vec E) -> prop)) => ValuesRefine K E u e S) :=
+  (both (Forall (S T : (Pi (x : Vec E) -> prop)) (i : (Forall (x : Vec E) (a : S x) -> T x)) (h : ValuesRefine K E u e T) -> ValuesRefine K E u e S)
+      (Forall (S T : (Pi (x : Vec E) -> prop)) (h : ValuesRefine K E u e S) (k : ValuesRefine K E u e T) -> ValuesRefine K E u e (fn (x : Vec E) => Or (S x) (T x)))
+    (fn (S T : (Pi (x : Vec E) -> prop)) (i : (Forall (x : Vec E) (a : S x) -> T x)) (r : ValuesRefine K E u e T) => (fn (P : (Pi (n : Nat) -> prop)) (p : IsFrequent P) (h : (Forall (n : Nat) (a : P n) -> S (u n))) => (r P p (fn (n : Nat) (a : P n) => (i (u n) (h n a))))))
+    (fn (S T : (Pi (x : Vec E) -> prop)) (r : ValuesRefine K E u e S) (r' : ValuesRefine K E u e T) => (fn (P : (Pi (n : Nat) -> prop)) (p : IsFrequent P) (h : (Forall (n : Nat) (a : P n) -> Or (S (u n)) (T (u n)))) =>
       (or_elim (IsFrequent (fn (n : Nat) => Both (P n) (S (u n)))) (IsFrequent (fn (n : Nat) => Both (P n) (T (u n)))) (Exists (Q : (Pi (n : Nat) -> prop)) * IsRefined P (i. j. |u i -_E u j|_E <= e) Q)
-        (f. (refined_larger em K E u e P (fn (n : Nat) => Both (P n) (S (u n))) (fn (n : Nat) (a : Both (P n) (S (u n))) => fst a) (r (fn (n : Nat) => Both (P n) (S (u n))) f (fn (n : Nat) (a : Both (P n) (S (u n))) => snd a))))
-        (f. (refined_larger em K E u e P (fn (n : Nat) => Both (P n) (T (u n))) (fn (n : Nat) (a : Both (P n) (T (u n))) => fst a) (r' (fn (n : Nat) => Both (P n) (T (u n))) f (fn (n : Nat) (a : Both (P n) (T (u n))) => snd a))))
-        (frequent_split em P (fn (n : Nat) => Both (P n) (S (u n))) (fn (n : Nat) => Both (P n) (T (u n))) p
+        (f. (refined_larger K E u e P (fn (n : Nat) => Both (P n) (S (u n))) (fn (n : Nat) (a : Both (P n) (S (u n))) => fst a) (r (fn (n : Nat) => Both (P n) (S (u n))) f (fn (n : Nat) (a : Both (P n) (S (u n))) => snd a))))
+        (f. (refined_larger K E u e P (fn (n : Nat) => Both (P n) (T (u n))) (fn (n : Nat) (a : Both (P n) (T (u n))) => fst a) (r' (fn (n : Nat) => Both (P n) (T (u n))) f (fn (n : Nat) (a : Both (P n) (T (u n))) => snd a))))
+        (frequent_split P (fn (n : Nat) => Both (P n) (S (u n))) (fn (n : Nat) => Both (P n) (T (u n))) p
           (fn (n : Nat) (a : P n) => (or_elim (S (u n)) (T (u n)) (Or (Both (P n) (S (u n))) (Both (P n) (T (u n)))) (b. (or_left (Both (P n) (S (u n))) (Both (P n) (T (u n))) (both (P n) (S (u n)) a b))) (b. (or_right (Both (P n) (S (u n))) (Both (P n) (T (u n))) (both (P n) (T (u n)) a b))) (h n a)))))))) ;
-Schema values_close (S : (Pi (x : Vec E) -> prop)) (c : CoveredBy K E e S) : ValuesRefine em K E u e S :=
-  (c (fn (S : (Pi (x : Vec E) -> prop)) => ValuesRefine em K E u e S) (values_keep em K E u e) (fn (S : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E e S) => (values_small em K E u e S s))) ;
+Schema values_close (S : (Pi (x : Vec E) -> prop)) (c : CoveredBy K E e S) : ValuesRefine K E u e S :=
+  (c (fn (S : (Pi (x : Vec E) -> prop)) => ValuesRefine K E u e S) (values_keep K E u e) (fn (S : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E e S) => (values_small K E u e S s))) ;
 End ;
 
 # ---- a sequence of functions ----
@@ -99,29 +101,29 @@ Section (f : (Pi (n : Nat) (x : Vec E) -> Scalar)) (e r : Scalar) (near : (Foral
 abbrevFm FunctionsRefine (S : (Pi (x : Vec E) -> prop)) := (Forall (P : (Pi (n : Nat) -> prop)) (p : IsFrequent P) -> (Exists (Q : (Pi (n : Nat) -> prop)) * IsRefined P (i. j. (Forall (x : Vec E) (a : S x) -> |(f i) x - (f j) x| <= e + e + e)) Q)) ;
 Schema through_point (S : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E r S) (z x : Vec E) (a : S z) (b : S x) (i j : Nat) (l : |(f i) z - (f j) z| <= e) : |(f i) x - (f j) x| <= e + e + e :=
   (near_trans K (fieldNormed K) (e + e) e ((f i) x) ((f j) z) ((f j) x) (near_trans K (fieldNormed K) e e ((f i) x) ((f i) z) ((f j) z) (near i x z (s x z b a)) l) (near j z x (s z x a b))) ;
-Schema functions_small (S : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E r S) : FunctionsRefine em K E f e r near M bound c S :=
+Schema functions_small (S : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E r S) : FunctionsRefine K E f e r near M bound c S :=
   (fn (P : (Pi (n : Nat) -> prop)) (p : IsFrequent P) =>
     (or_elim (Exists (z : Vec E) * S z) (Not (Exists (z : Vec E) * S z)) (Exists (Q : (Pi (n : Nat) -> prop)) * IsRefined P (i. j. (Forall (x : Vec E) (a : S x) -> |(f i) x - (f j) x| <= e + e + e)) Q)
       (some. (exists_elim (z. a. (exists_elim (Q. q. (refined_intro P (i. j. (Forall (x : Vec E) (a : S x) -> |(f i) x - (f j) x| <= e + e + e)) Q (fst q) (fst (snd q))
-            (fn (i j : Nat) (b : Q i) (b' : Q j) => (fn (x : Vec E) (a' : S x) => (through_point em K E f e r near M bound c S s z x a a' i j ((snd (snd q)) i j b b'))))))
-          ((values_close em K (fieldNormed K) (fn (n : Nat) => (f n) z) e (ballSet K (fieldNormed K) M) c) P p (fn (n : Nat) (b : P n) => bound n z)))) some))
+            (fn (i j : Nat) (b : Q i) (b' : Q j) => (fn (x : Vec E) (a' : S x) => (through_point K E f e r near M bound c S s z x a a' i j ((snd (snd q)) i j b b'))))))
+          ((values_close K (fieldNormed K) (fn (n : Nat) => (f n) z) e (ballSet K (fieldNormed K) M) c) P p (fn (n : Nat) (b : P n) => bound n z)))) some))
       (none. (refined_intro P (i. j. (Forall (x : Vec E) (a : S x) -> |(f i) x - (f j) x| <= e + e + e)) P p (fn (n : Nat) (a : P n) => a)
         (fn (i j : Nat) (b : P i) (b' : P j) => (fn (x : Vec E) (a : S x) => (false_elim (|(f i) x - (f j) x| <= e + e + e) (none (exists_intro (z. S z) x a)))))))
-      (em (Exists (z : Vec E) * S z)))) ;
-Schema functions_union (S T : (Pi (x : Vec E) -> prop)) (h : FunctionsRefine em K E f e r near M bound c S) (k : FunctionsRefine em K E f e r near M bound c T) : FunctionsRefine em K E f e r near M bound c (fn (x : Vec E) => Or (S x) (T x)) :=
+      (excluded_middle (Exists (z : Vec E) * S z)))) ;
+Schema functions_union (S T : (Pi (x : Vec E) -> prop)) (h : FunctionsRefine K E f e r near M bound c S) (k : FunctionsRefine K E f e r near M bound c T) : FunctionsRefine K E f e r near M bound c (fn (x : Vec E) => Or (S x) (T x)) :=
   (fn (P : (Pi (n : Nat) -> prop)) (p : IsFrequent P) => (exists_elim (Q. q. (exists_elim (Q'. q'. (refined_intro P (i. j. (Forall (x : Vec E) (a : Or (S x) (T x)) -> |(f i) x - (f j) x| <= e + e + e)) Q' (fst q') (fn (n : Nat) (a : Q' n) => ((fst (snd q)) n ((fst (snd q')) n a)))
       (fn (i j : Nat) (b : Q' i) (b' : Q' j) => (fn (x : Vec E) (a : Or (S x) (T x)) => (or_elim (S x) (T x) (|(f i) x - (f j) x| <= e + e + e) (d. ((snd (snd q)) i j ((fst (snd q')) i b) ((fst (snd q')) j b') x d)) (d. ((snd (snd q')) i j b b' x d)) a)))))
     (k Q (fst q)))) (h P p))) ;
-Schema functions_part (S T : (Pi (x : Vec E) -> prop)) (i : (Forall (x : Vec E) (a : S x) -> T x)) (h : FunctionsRefine em K E f e r near M bound c T) : FunctionsRefine em K E f e r near M bound c S :=
+Schema functions_part (S T : (Pi (x : Vec E) -> prop)) (i : (Forall (x : Vec E) (a : S x) -> T x)) (h : FunctionsRefine K E f e r near M bound c T) : FunctionsRefine K E f e r near M bound c S :=
   (fn (P : (Pi (n : Nat) -> prop)) (p : IsFrequent P) => (exists_elim (Q. q. (refined_intro P (i. j. (Forall (x : Vec E) (a : S x) -> |(f i) x - (f j) x| <= e + e + e)) Q (fst q) (fst (snd q))
     (fn (k j : Nat) (b : Q k) (b' : Q j) => (fn (x : Vec E) (a : S x) => ((snd (snd q)) k j b b' x (i x a)))))) (h P p))) ;
-Schema functions_close (S : (Pi (x : Vec E) -> prop)) (o : CoveredBy K E r S) : FunctionsRefine em K E f e r near M bound c S :=
-  (o (fn (S : (Pi (x : Vec E) -> prop)) => FunctionsRefine em K E f e r near M bound c S)
-    (both (Forall (S T : (Pi (x : Vec E) -> prop)) (i : (Forall (x : Vec E) (a : S x) -> T x)) (h : FunctionsRefine em K E f e r near M bound c T) -> FunctionsRefine em K E f e r near M bound c S)
-        (Forall (S T : (Pi (x : Vec E) -> prop)) (h : FunctionsRefine em K E f e r near M bound c S) (k : FunctionsRefine em K E f e r near M bound c T) -> FunctionsRefine em K E f e r near M bound c (fn (x : Vec E) => Or (S x) (T x)))
-      (fn (S T : (Pi (x : Vec E) -> prop)) (i : (Forall (x : Vec E) (a : S x) -> T x)) (h : FunctionsRefine em K E f e r near M bound c T) => (functions_part em K E f e r near M bound c S T i h))
-      (fn (S T : (Pi (x : Vec E) -> prop)) (h : FunctionsRefine em K E f e r near M bound c S) (k : FunctionsRefine em K E f e r near M bound c T) => (functions_union em K E f e r near M bound c S T h k)))
-    (fn (S : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E r S) => (functions_small em K E f e r near M bound c S s))) ;
+Schema functions_close (S : (Pi (x : Vec E) -> prop)) (o : CoveredBy K E r S) : FunctionsRefine K E f e r near M bound c S :=
+  (o (fn (S : (Pi (x : Vec E) -> prop)) => FunctionsRefine K E f e r near M bound c S)
+    (both (Forall (S T : (Pi (x : Vec E) -> prop)) (i : (Forall (x : Vec E) (a : S x) -> T x)) (h : FunctionsRefine K E f e r near M bound c T) -> FunctionsRefine K E f e r near M bound c S)
+        (Forall (S T : (Pi (x : Vec E) -> prop)) (h : FunctionsRefine K E f e r near M bound c S) (k : FunctionsRefine K E f e r near M bound c T) -> FunctionsRefine K E f e r near M bound c (fn (x : Vec E) => Or (S x) (T x)))
+      (fn (S T : (Pi (x : Vec E) -> prop)) (i : (Forall (x : Vec E) (a : S x) -> T x)) (h : FunctionsRefine K E f e r near M bound c T) => (functions_part K E f e r near M bound c S T i h))
+      (fn (S T : (Pi (x : Vec E) -> prop)) (h : FunctionsRefine K E f e r near M bound c S) (k : FunctionsRefine K E f e r near M bound c T) => (functions_union K E f e r near M bound c S T h k)))
+    (fn (S : (Pi (x : Vec E) -> prop)) (s : IsSmallSet K E r S) => (functions_small K E f e r near M bound c S s))) ;
 End ;
 End ;
 
@@ -156,7 +158,7 @@ abbrevFm IsClusterFunction (g : (Pi (x : Vec E) -> Scalar)) := (Forall (e : Scal
 abbrevFm CloseAt (n i j : Nat) := (Forall (x : Vec E) (a : |x|_E * halvings K n <= 1) -> |(f i) x - (f j) x| <= halvings K n) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (m : Nat) (f : (Pi (n : Nat) (x : (el (vecs (normedPower K m)))) -> (rel (ring K)))) (o : HaveOneModulus K (normedPower K m) f)
+Section (K : OrderedField) (complete : SupremumLaw K) (m : Nat) (f : (Pi (n : Nat) (x : (el (vecs (normedPower K m)))) -> (rel (ring K)))) (o : HaveOneModulus K (normedPower K m) f)
     (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (bound : (Forall (n : Nat) (x : (el (vecs (normedPower K m)))) -> (fle K (fabs K ((f n) x)) M))) ;
 open normed_signs K ;
 let E := (normedPower K m) ;
@@ -164,60 +166,60 @@ let Numbers := (Pi (n : Nat) -> prop) ;
 Schema functions_close_on_ball (n : Nat) (P : Numbers) (p : IsFrequent P) : (Exists (Q : Numbers) * IsRefined P (i. j. CloseAt K E f n i j) Q) :=
   (exists_elim (r. a. (exists_elim (Q. b. (refined_intro P (i. j. CloseAt K E f n i j) Q (fst b) (fst (snd b))
       (fn (i j : Nat) (c : Q i) (d : Q j) => (fn (x : Vec E) (l : |x|_E * (halvings K n) <= 1) => (fle_trans K (|(f i) x - (f j) x|) ((half * (half * halvings K n)) + (half * (half * halvings K n)) + (half * (half * halvings K n))) (halvings K n) ((snd (snd b)) i j c d x (radius_of_step K (halvings K n) (|x|_E) (halving_positive K n) l)) (fst (three_quarters_below K (halvings K n) (halving_positive K n))))))))
-    ((functions_close em K E f (half * (half * halvings K n)) r (snd a) M bound (line_ball_covered K em complete (half * (half * halvings K n)) (fhalf_of_pos K (half * halvings K n) (fhalf_of_pos K (halvings K n) (halving_positive K n))) M M0) (ballSet K E (inv (halvings K n))) ((power_ball_covered em K complete (inv (halvings K n)) (fst (finv_pos K (halvings K n) (halving_positive K n))) m) r (fst a))) P p))) (o (half * (half * halvings K n)) (fhalf_of_pos K (half * halvings K n) (fhalf_of_pos K (halvings K n) (halving_positive K n))))) ;
+    ((functions_close K E f (half * (half * halvings K n)) r (snd a) M bound (line_ball_covered K complete (half * (half * halvings K n)) (fhalf_of_pos K (half * halvings K n) (fhalf_of_pos K (halvings K n) (halving_positive K n))) M M0) (ballSet K E (inv (halvings K n))) ((power_ball_covered K complete (inv (halvings K n)) (fst (finv_pos K (halvings K n) (halving_positive K n))) m) r (fst a))) P p))) (o (half * (half * halvings K n)) (fhalf_of_pos K (half * halvings K n) (fhalf_of_pos K (halvings K n) (halving_positive K n))))) ;
 
 # ---- the chain s(0), s(1), ... ----
 # s(n + 1) is an infinite part of s(n) whose f_i satisfy CloseAt n, if s(n) is infinite.
 abbrevFm IsNextSet (n : Nat) (P Q : Numbers) := (Forall (p : IsFrequent P) -> IsRefined P (i. j. CloseAt K E f n i j) Q) ;
-Schema next_set_exists (n : Nat) (P : Numbers) : (Exists (Q : Numbers) * IsNextSet em K complete m f o M M0 bound n P Q) :=
-  (or_elim (IsFrequent P) (Not (IsFrequent P)) (Exists (Q : Numbers) * IsNextSet em K complete m f o M M0 bound n P Q)
-    (p. (exists_elim (Q. q. (exists_intro (Q. IsNextSet em K complete m f o M M0 bound n P Q) Q (fn (p' : IsFrequent P) => q))) (functions_close_on_ball em K complete m f o M M0 bound n P p)))
-    (no. (exists_intro (Q. IsNextSet em K complete m f o M M0 bound n P Q) P (fn (p : IsFrequent P) => (false_elim (IsRefined P (i. j. CloseAt K E f n i j) P) (no p)))))
-    (em (IsFrequent P))) ;
+Schema next_set_exists (n : Nat) (P : Numbers) : (Exists (Q : Numbers) * IsNextSet K complete m f o M M0 bound n P Q) :=
+  (or_elim (IsFrequent P) (Not (IsFrequent P)) (Exists (Q : Numbers) * IsNextSet K complete m f o M M0 bound n P Q)
+    (p. (exists_elim (Q. q. (exists_intro (Q. IsNextSet K complete m f o M M0 bound n P Q) Q (fn (p' : IsFrequent P) => q))) (functions_close_on_ball K complete m f o M M0 bound n P p)))
+    (no. (exists_intro (Q. IsNextSet K complete m f o M M0 bound n P Q) P (fn (p : IsFrequent P) => (false_elim (IsRefined P (i. j. CloseAt K E f n i j) P) (no p)))))
+    (excluded_middle (IsFrequent P))) ;
 # The sets s(n) are infinite, s(n + 1) is contained in s(n), and its f_i satisfy CloseAt n.
 abbrevFm IsSetChain (s : (Pi (n : Nat) -> Numbers)) := (Both (Forall (n : Nat) -> IsFrequent (s n)) (Forall (n : Nat) -> IsRefined (s n) (i. j. CloseAt K E f n i j) (s (succ n)))) ;
-Schema chain_exists (dc : (DependentChoice (NumberedOf (Pi (n : Nat) -> prop)))) : (Exists (s : (Pi (n : Nat) -> Numbers)) * IsSetChain em K complete m f o M M0 bound s) :=
-  (exists_elim (s. a. ((fn (q : (Forall (n : Nat) -> IsFrequent (s n))) => (exists_intro (s. IsSetChain em K complete m f o M M0 bound s) s
+Schema chain_exists : (Exists (s : (Pi (n : Nat) -> Numbers)) * IsSetChain K complete m f o M M0 bound s) :=
+  (exists_elim (s. a. ((fn (q : (Forall (n : Nat) -> IsFrequent (s n))) => (exists_intro (s. IsSetChain K complete m f o M M0 bound s) s
       (both (Forall (n : Nat) -> IsFrequent (s n)) (Forall (n : Nat) -> IsRefined (s n) (i. j. CloseAt K E f n i j) (s (succ n))) q (fn (n : Nat) => ((snd a) n (q n))))))
     (fn (n : Nat) => (nat_rec (n. IsFrequent (s n)) (transport Numbers (P. IsFrequent P) (numbersFrom zero) (s zero) (eq_sym Numbers (s zero) (numbersFrom zero) (fst a)) (fn (N : Nat) => (exists_intro (k. ((numbersFrom zero) (nadd N k))) zero (in_numbers_from_zero (nadd N zero))))) (n. q. (fst ((snd a) n q))) n))))
-    (numbered_choice Numbers dc (n. P. Q. IsNextSet em K complete m f o M M0 bound n P Q) (fn (n : Nat) (P : Numbers) => next_set_exists em K complete m f o M M0 bound n P) (numbersFrom zero))) ;
+    (numbered_choice Numbers dc (n. P. Q. IsNextSet K complete m f o M M0 bound n P Q) (fn (n : Nat) (P : Numbers) => next_set_exists K complete m f o M M0 bound n P) (numbersFrom zero))) where dc := (dependent_choice (NumberedOf (Pi (n : Nat) -> prop))) ;
 
 # ---- the cluster function ----
-Section (s : (Pi (n : Nat) -> Numbers)) (ch : IsSetChain em K complete m f o M M0 bound s) ;
+Section (s : (Pi (n : Nat) -> Numbers)) (ch : IsSetChain K complete m f o M M0 bound s) ;
 Schema chain_later (N k i : Nat) (a : (s (nadd N k)) i) : (s N) i :=
   ((nat_rec (k. (Forall (a : (s (nadd N k)) i) -> (s N) i)) (fn (a : (s (nadd N zero)) i) => a) (k. r. (fn (a : (s (nadd N (succ k))) i) => (r ((fst (snd ((snd ch) (nadd N k)))) i a)))) k) a) ;
 # t is at most f_i(x) for all i in some s(n).
 # Example: t = -M.
 # Counterexample: t = M + 1.
 abbrevFm IsLateBound (x : Vec E) (t : Scalar) := (Exists (n : Nat) * (Forall (i : Nat) (a : (s n) i) -> t <= (f i) x)) ;
-Schema lowered_is_bound (x : Vec E) (n i : Nat) (a : (s (succ n)) i) (l : |x|_E * halvings K n <= 1) : IsLateBound em K complete m f o M M0 bound s ch x ((f i) x - halvings K n) :=
+Schema lowered_is_bound (x : Vec E) (n i : Nat) (a : (s (succ n)) i) (l : |x|_E * halvings K n <= 1) : IsLateBound K complete m f o M M0 bound s ch x ((f i) x - halvings K n) :=
   (exists_intro (k. (Forall (j : Nat) (b : (s k) j) -> (f i) x - halvings K n <= (f j) x)) (succ n)
     (fn (j : Nat) (b : (s (succ n)) j) => (fsub_le_of_le_add K ((f i) x) (halvings K n) ((f j) x) (gap_above K ((f i) x) ((f j) x) (halvings K n) ((snd (snd ((snd ch) n))) i j a b x l))))) ;
-Schema bound_below_value (x : Vec E) (t : Scalar) (h : IsLateBound em K complete m f o M M0 bound s ch x t) (n i : Nat) (a : (s (succ n)) i) (l : |x|_E * halvings K n <= 1) : t <= halvings K n + (f i) x :=
-  (exists_elim (k. b. (exists_elim (j. c. (fle_trans K t ((f (nadd zero j)) x) (halvings K n + (f i) x) (b (nadd zero j) (chain_later em K complete m f o M M0 bound s ch k (succ n) (nadd zero j) c))
+Schema bound_below_value (x : Vec E) (t : Scalar) (h : IsLateBound K complete m f o M M0 bound s ch x t) (n i : Nat) (a : (s (succ n)) i) (l : |x|_E * halvings K n <= 1) : t <= halvings K n + (f i) x :=
+  (exists_elim (k. b. (exists_elim (j. c. (fle_trans K t ((f (nadd zero j)) x) (halvings K n + (f i) x) (b (nadd zero j) (chain_later K complete m f o M M0 bound s ch k (succ n) (nadd zero j) c))
       (gap_above K ((f (nadd zero j)) x) ((f i) x) (halvings K n) ((snd (snd ((snd ch) n))) (nadd zero j) i
-        (chain_later em K complete m f o M M0 bound s ch (succ n) k (nadd zero j) (transport Nat (z. (s z) (nadd zero j)) (nadd k (succ n)) (nadd (succ n) k) (nadd_comm k (succ n)) c)) a x l))))
+        (chain_later K complete m f o M M0 bound s ch (succ n) k (nadd zero j) (transport Nat (z. (s z) (nadd zero j)) (nadd k (succ n)) (nadd (succ n) k) (nadd_comm k (succ n)) c)) a x l))))
     ((fst ch) (nadd k (succ n)) zero))) h) ;
-Schema late_supremum_exists (x : Vec E) : (Exists (y : Scalar) * IsSupremum K (t. IsLateBound em K complete m f o M M0 bound s ch x t) y) :=
-  ((complete (fn (t : Scalar) => IsLateBound em K complete m f o M M0 bound s ch x t))
-    (exists_intro (t. IsLateBound em K complete m f o M M0 bound s ch x t) (-(M)) (exists_intro (n. (Forall (i : Nat) (a : (s n) i) -> -(M) <= (f i) x)) zero (fn (i : Nat) (a : (s zero) i) => (above_minus_bound K ((f i) x) M (bound i x)))))
-    (exists_intro (b. UpperBound K (t. IsLateBound em K complete m f o M M0 bound s ch x t) b) M (fn (t : Scalar) (h : IsLateBound em K complete m f o M M0 bound s ch x t) => (exists_elim (n. b. (exists_elim (j. c. (fle_trans K t ((f (nadd zero j)) x) M (b (nadd zero j) c) (fle_trans K ((f (nadd zero j)) x) (|(f (nadd zero j)) x|) M (fle_abs K ((f (nadd zero j)) x)) (bound (nadd zero j) x)))) ((fst ch) n zero))) h)))) ;
-Schema late_supremum_near (x : Vec E) (y : Scalar) (h : IsSupremum K (t. IsLateBound em K complete m f o M M0 bound s ch x t) y) (n i : Nat) (a : (s (succ n)) i) (l : |x|_E * halvings K n <= 1) : |(f i) x - y| <= halvings K n :=
-  (gap_from_bounds K ((f i) x) y (halvings K n) ((fst h) ((f i) x - halvings K n) (lowered_is_bound em K complete m f o M M0 bound s ch x n i a l))
-    ((snd h) (halvings K n + (f i) x) (fn (t : Scalar) (b : IsLateBound em K complete m f o M M0 bound s ch x t) => (bound_below_value em K complete m f o M M0 bound s ch x t b n i a l)))) ;
+Schema late_supremum_exists (x : Vec E) : (Exists (y : Scalar) * IsSupremum K (t. IsLateBound K complete m f o M M0 bound s ch x t) y) :=
+  ((complete (fn (t : Scalar) => IsLateBound K complete m f o M M0 bound s ch x t))
+    (exists_intro (t. IsLateBound K complete m f o M M0 bound s ch x t) (-(M)) (exists_intro (n. (Forall (i : Nat) (a : (s n) i) -> -(M) <= (f i) x)) zero (fn (i : Nat) (a : (s zero) i) => (above_minus_bound K ((f i) x) M (bound i x)))))
+    (exists_intro (b. UpperBound K (t. IsLateBound K complete m f o M M0 bound s ch x t) b) M (fn (t : Scalar) (h : IsLateBound K complete m f o M M0 bound s ch x t) => (exists_elim (n. b. (exists_elim (j. c. (fle_trans K t ((f (nadd zero j)) x) M (b (nadd zero j) c) (fle_trans K ((f (nadd zero j)) x) (|(f (nadd zero j)) x|) M (fle_abs K ((f (nadd zero j)) x)) (bound (nadd zero j) x)))) ((fst ch) n zero))) h)))) ;
+Schema late_supremum_near (x : Vec E) (y : Scalar) (h : IsSupremum K (t. IsLateBound K complete m f o M M0 bound s ch x t) y) (n i : Nat) (a : (s (succ n)) i) (l : |x|_E * halvings K n <= 1) : |(f i) x - y| <= halvings K n :=
+  (gap_from_bounds K ((f i) x) y (halvings K n) ((fst h) ((f i) x - halvings K n) (lowered_is_bound K complete m f o M M0 bound s ch x n i a l))
+    ((snd h) (halvings K n + (f i) x) (fn (t : Scalar) (b : IsLateBound K complete m f o M M0 bound s ch x t) => (bound_below_value K complete m f o M M0 bound s ch x t b n i a l)))) ;
 # a function g with |f_i - g| <= 2^(-n) on the ball with the radius 2^n, for all i in s(n + 1)
-Schema chain_limit_exists (uc : UniqueChoice (Vec E) Scalar) : (Exists (g : (Pi (x : Vec E) -> Scalar)) * (Forall (n i : Nat) (a : (s (succ n)) i) (x : Vec E) (l : |x|_E * halvings K n <= 1) -> |(f i) x - g x| <= halvings K n)) :=
+Schema chain_limit_exists : (Exists (g : (Pi (x : Vec E) -> Scalar)) * (Forall (n i : Nat) (a : (s (succ n)) i) (x : Vec E) (l : |x|_E * halvings K n <= 1) -> |(f i) x - g x| <= halvings K n)) :=
   (exists_elim (g. h. (exists_intro (g. (Forall (n i : Nat) (a : (s (succ n)) i) (x : Vec E) (l : |x|_E * halvings K n <= 1) -> |(f i) x - g x| <= halvings K n)) g
-      (fn (n i : Nat) (a : (s (succ n)) i) (x : Vec E) (l : |x|_E * halvings K n <= 1) => (late_supremum_near em K complete m f o M M0 bound s ch x (g x) (h x) n i a l))))
-    ((uc (fn (x : Vec E) (y : Scalar) => IsSupremum K (t. IsLateBound em K complete m f o M M0 bound s ch x t) y))
-      (fn (x : Vec E) => (exists_elim (y. h. (exists_intro (y. Both (IsSupremum K (t. IsLateBound em K complete m f o M M0 bound s ch x t) y) (Forall (z : Scalar) (k : IsSupremum K (t. IsLateBound em K complete m f o M M0 bound s ch x t) z) -> z = y)) y
-          (both (IsSupremum K (t. IsLateBound em K complete m f o M M0 bound s ch x t) y) (Forall (z : Scalar) (k : IsSupremum K (t. IsLateBound em K complete m f o M M0 bound s ch x t) z) -> z = y) h (fn (z : Scalar) (k : IsSupremum K (t. IsLateBound em K complete m f o M M0 bound s ch x t) z) => (supremum_unique K (t. IsLateBound em K complete m f o M M0 bound s ch x t) z y k h)))))
-        (late_supremum_exists em K complete m f o M M0 bound s ch x))))) ;
+      (fn (n i : Nat) (a : (s (succ n)) i) (x : Vec E) (l : |x|_E * halvings K n <= 1) => (late_supremum_near K complete m f o M M0 bound s ch x (g x) (h x) n i a l))))
+    ((uc (fn (x : Vec E) (y : Scalar) => IsSupremum K (t. IsLateBound K complete m f o M M0 bound s ch x t) y))
+      (fn (x : Vec E) => (exists_elim (y. h. (exists_intro (y. Both (IsSupremum K (t. IsLateBound K complete m f o M M0 bound s ch x t) y) (Forall (z : Scalar) (k : IsSupremum K (t. IsLateBound K complete m f o M M0 bound s ch x t) z) -> z = y)) y
+          (both (IsSupremum K (t. IsLateBound K complete m f o M M0 bound s ch x t) y) (Forall (z : Scalar) (k : IsSupremum K (t. IsLateBound K complete m f o M M0 bound s ch x t) z) -> z = y) h (fn (z : Scalar) (k : IsSupremum K (t. IsLateBound K complete m f o M M0 bound s ch x t) z) => (supremum_unique K (t. IsLateBound K complete m f o M M0 bound s ch x t) z y k h)))))
+        (late_supremum_exists K complete m f o M M0 bound s ch x))))) where uc := (unique_choice (Vec E) Scalar) ;
 End ;
 End ;
 
 # ---- the theorem ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 # there is an n with 2^(-n) <= e and 2^n >= R
 Schema step_exists (e R : Scalar) (e0 : 0 < e) (R0 : 0 <= R) : (Exists (n : Nat) * Both (halvings K n <= e) (R * halvings K n <= 1)) :=
@@ -225,7 +227,7 @@ Schema step_exists (e R : Scalar) (e0 : 0 < e) (R0 : 0 <= R) : (Exists (n : Nat)
       (both (halvings K (nadd N L) <= e) (R * halvings K (nadd N L) <= 1)
         (fle_eq K (halvings K (nadd N L) * 1) (halvings K (nadd N L)) e e (calc halvings K (nadd N L) * 1 = halvings K (nadd N L) by algebra) (refl e) (a L))
         (transport Nat (z. R * halvings K z <= 1) (nadd L N) (nadd N L) (nadd_comm L N) (fle_eq K (halvings K (nadd L N) * R) (R * halvings K (nadd L N)) 1 1 (rmul_comm (ring K) (halvings K (nadd L N)) R) (refl 1) (b N))))))
-    (halvings_tend_to_zero em K complete R R0 1 (fzero_lt_one K)))) (halvings_tend_to_zero em K complete 1 (fst (fzero_lt_one K)) e e0)) ;
+    (halvings_tend_to_zero excluded_middle K complete R R0 1 (fzero_lt_one K)))) (halvings_tend_to_zero excluded_middle K complete 1 (fst (fzero_lt_one K)) e e0)) ;
 Section (m : Nat) (f : (Pi (n : Nat) (x : (el (vecs (normedPower K m)))) -> (rel (ring K)))) (o : HaveOneModulus K (normedPower K m) f)
     (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (bound : (Forall (n : Nat) (x : (el (vecs (normedPower K m)))) -> (fle K (fabs K ((f n) x)) M))) ;
 let E := (normedPower K m) ;
@@ -234,9 +236,9 @@ Schema limit_is_cluster (s : (Pi (n : Nat) -> (Pi (i : Nat) -> prop))) (q : (For
   (fn (e : Scalar) (e0 : 0 < e) (R : Scalar) (R0 : 0 <= R) (N : Nat) => (exists_elim (n. c. (exists_elim (k. a. (exists_intro (k. (Forall (x : Vec E) (a : |x|_E <= R) -> |(f (nadd N k)) x - g x| <= e)) k
       (fn (x : Vec E) (l : |x|_E <= R) => (fle_trans K (|(f (nadd N k)) x - g x|) (halvings K n) e
         (h n (nadd N k) a x (fle_trans K (|x|_E * halvings K n) (R * halvings K n) 1 (fle_eq K (halvings K n * |x|_E) (|x|_E * halvings K n) (halvings K n * R) (R * halvings K n) (rmul_comm (ring K) (halvings K n) (|x|_E)) (rmul_comm (ring K) (halvings K n) R) (fmul_le K (|x|_E) R (halvings K n) (fst (halving_positive K n)) l)) (snd c))) (fst c))))) (q (succ n) N)))
-    (step_exists em K complete e R e0 R0))) ;
+    (step_exists K complete e R e0 R0))) ;
 # A sequence of functions on K^m with one bound and one modulus of continuity has a cluster function.
-Schema cluster_function (dc : (DependentChoice (NumberedOf (Pi (n : Nat) -> prop)))) (uc : UniqueChoice (Vec E) Scalar) : (Exists (g : (Pi (x : Vec E) -> Scalar)) * IsClusterFunction K E f g) :=
-  (exists_elim (s. c. (exists_elim (g. h. (exists_intro (g. IsClusterFunction K E f g) g (limit_is_cluster em K complete m f o M M0 bound s (fst c) g h))) (chain_limit_exists em K complete m f o M M0 bound s c uc))) (chain_exists em K complete m f o M M0 bound dc)) ;
+Schema cluster_function : (Exists (g : (Pi (x : Vec E) -> Scalar)) * IsClusterFunction K E f g) :=
+  (exists_elim (s. c. (exists_elim (g. h. (exists_intro (g. IsClusterFunction K E f g) g (limit_is_cluster K complete m f o M M0 bound s (fst c) g h))) (chain_limit_exists K complete m f o M M0 bound s c))) (chain_exists K complete m f o M M0 bound)) ;
 End ;
 End ;

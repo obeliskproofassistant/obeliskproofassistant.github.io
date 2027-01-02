@@ -9,6 +9,10 @@
 # [WHY] davies_sector.obt needs a large number added to H. So H is raised first, and sector_growth.obt multiplies the extension by e^(z (that number)).
 use "davies_sector.obt" ;
 use "davies_operator.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
+use "the_square_integrable_functions.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -96,20 +100,20 @@ abbrevFm HasConjugatedSector (P Y : TimeFamily Reals N) (V : Operator E) (m : Re
     (Exists (F : (Pi (s t : Real) -> Operator E)) * IsSectorExtension E n nq i g S F)) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (cc : CountableChoice (Path (RealField E) (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : rel (ring (RealField E))) * Vector E) (Vector E)) ;
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
 open inner_signs E ;
 let N := (normedFrom E n nq) ;
 Section (one : complex 1_R =_C rone (cf_ring (field_of E))) (i : Complex) (u : IsImaginaryNumber E i) ;
 Schema growth_in_sector (A G : Relation E) (lA : IsGraphSubspace E A) (sA : HasSymmetricForm E A) (pA : AccretiveGraph E A) (one_value : (Forall (x z z' : Vec) (a : A x z) (b : A x z') -> z' = z)) (M c L : Real) (M0 : pos E M) (c1 : 1_R <=_R c) (big : ((M +_R M) +_R (M +_R M)) +_R c <=_R L +_R L)
   (B : Real) (B0 : 0_R <=_R B) (d : (Pi (t : Real) -> Real)) (j : IsDecay Reals B d) (sum : IsDriftSum E A (RaisedBy E G B) M c L) (lH : IsGraphSubspace E (RaisedBy E G B)) (S : TimeFamily Reals N) (g : IsGrowingSemigroup Reals N (x. y. G x y) d S)
   : (Exists (F : (Pi (s t : Real) -> Operator E)) * IsSectorExtension E n nq i (fn (s : Real) => finv Reals (d s)) S F) :=
-  (sector_with_growth one u em hs cc uc B0 j (drift_sum_extension lA sA pA one_value M0 c1 big sum em hs cc uc lH (raised_from_growing B0 j g) u)) ;
+  (sector_with_growth one u hs B0 j (drift_sum_extension lA sA pA one_value M0 c1 big sum hs lH (raised_from_growing B0 j g) u)) ;
 End ;
 # The operators A and D by their graphs: A >= 0 symmetric, Re <x, D x> = 0 and |D x|^2 <= c 2 <x, A x>.
 # Example: A = -Laplacian and D = a . grad. Counterexample: D = A = 1 on E = C.
 abbrevFm IsDriftBase (A D : Relation E) (c : Real) := Both (Both (Both (IsGraphSubspace E A) (HasSymmetricForm E A)) (Both (AccretiveGraph E A) (Forall (x z z' : Vec) (a : A x z) (b : A x z') -> z' = z)))
   (Both (Both (Forall (x y : Vec) (k : D x y) -> Cross E x y =_R 0_R) (Forall (x z y : Vec) (a : A x z) (b : D x y) -> sqnorm y <=_R c *_R Cross E x z)) (IsGraphSubspace E (GraphSum E A D))) ;
-Section (A D : Relation E) (c : Real) (base : IsDriftBase em E hs n nq cc uc A D c) (V : Operator E) (lV : IsLinearOperator E V) (M : Real) (M0 : 0_R <=_R M) (bV : BoundedBy Reals N N V M) (m : Real) (m0 : 0_R <=_R m) ;
+Section (A D : Relation E) (c : Real) (base : IsDriftBase E hs n nq A D c) (V : Operator E) (lV : IsLinearOperator E V) (M : Real) (M0 : 0_R <=_R M) (bV : BoundedBy Reals N N V M) (m : Real) (m0 : 0_R <=_R m) ;
 let L := (M +_R driftLift Reals M c) ;
 Schema potential_square (x : Vec) : sqnorm (V x) <=_R (M +_R 1_R) *_R ((M +_R 1_R) *_R sqnorm x) :=
   (transport (r. r <=_R (M +_R 1_R) *_R ((M +_R 1_R) *_R sqnorm x)) (fst (nq (V x))) (transport (r. n (V x) *_R n (V x) <=_R (M +_R 1_R) *_R ((M +_R 1_R) *_R r)) (fst (nq x)) (square_grown (snd (nq (V x))) (snd (nq x)) (bV x)))) ;
@@ -125,7 +129,7 @@ Section (one : complex 1_R =_C rone (cf_ring (field_of E))) (i : Complex) (u : I
 # The theorem of the head of the file, for graphs.
 Schema drift_base_raised (B : Real) (B0 : 0_R <=_R B) (e : B =_R L +_R m) (dd : (Pi (t : Real) -> Real)) (jj : IsDecay Reals B dd) (g : IsGrowingSemigroup Reals N (x. y. Dav x y) dd S)
   : (Exists (F : (Pi (s t : Real) -> Operator E)) * IsSectorExtension E n nq i (fn (s : Real) => finv Reals (dd s)) S F) :=
-  (growth_in_sector em hs cc uc one u (fst (fst (fst base))) (snd (fst (fst base))) (fst (snd (fst base))) (snd (snd (fst base))) (flt_le_trans (fzero_lt_one Reals) (fle_trans (fle_add_nonneg Reals 1_R M M0) (fle_of_eq (calc 1_R +_R M = M +_R 1_R by algebra)))) (one_below_grown Reals c) (lift_is_enough Reals M c) B0 jj (drift_base_sum base lV M0 bV m0 e) (drift_base_subspace base lV M0 bV m0 e) g) ;
+  (growth_in_sector hs one u (fst (fst (fst base))) (snd (fst (fst base))) (fst (snd (fst base))) (snd (snd (fst base))) (flt_le_trans (fzero_lt_one Reals) (fle_trans (fle_add_nonneg Reals 1_R M M0) (fle_of_eq (calc 1_R +_R M = M +_R 1_R by algebra)))) (one_below_grown Reals c) (lift_is_enough Reals M c) B0 jj (drift_base_sum base lV M0 bV m0 e) (drift_base_subspace base lV M0 bV m0 e) g) ;
 Schema drift_base_in_sector (g : IsGrowingSemigroup Reals N (x. y. Dav x y) d S) : (Exists (F : (Pi (s t : Real) -> Operator E)) * IsSectorExtension E n nq i (fn (s : Real) => finv Reals ((productDecay Reals d d') s)) S F) :=
   (drift_base_raised base lV M0 bV m0 one u j j' (fadd_nonneg (fadd_nonneg Reals M m M0 m0) (drift_lift_nonneg Reals M c M0)) (sum_three_turned M m (driftLift Reals M c)) (product_is_decay j j' (fadd_nonneg Reals M m M0 m0) (drift_lift_nonneg M0))
     (growing_with_less (fn (t : Real) (t0 : 0_R <=_R t) => fst ((fst (snd j)) t t0)) j' g)) ;
@@ -137,17 +141,17 @@ End ;
 Schema drift_square (A D : Relation E) (c : Real) (below : DriftBelow E A D c) (single : (Forall (x y y' : Vec) (a : D x y) (b : D x y') -> y' = y)) (x z y : Vec) (a : A x z) (b : D x y) : sqnorm y <=_R c *_R Cross E x z :=
   (exists_elim (y'. k. transport (r. sqnorm r <=_R c *_R Cross E x z) (single x y y' b (fst k)) (snd k)) (below x z a)) ;
 Schema slopes_single (T : TimeFamily Reals N) (x z z' : Vec) (a : (slopeGraph E n nq T) x z) (b : (slopeGraph E n nq T) x z') : z' = z := (one_slope b a) ;
-Section (P Y : TimeFamily Reals N) (c : Real) (drifts : IsDriftPair em E hs n nq cc uc P Y c) (sy : (Forall (t : Real) (t0 : 0_R <=_R t) -> SymmetricOperator E (P t))) ;
+Section (P Y : TimeFamily Reals N) (c : Real) (drifts : IsDriftPair E hs n nq P Y c) (sy : (Forall (t : Real) (t0 : 0_R <=_R t) -> SymmetricOperator E (P t))) ;
 let A := (slopeGraph E n nq P) ;
 let D := (slopeGraph E n nq Y) ;
 let hP := (fst (fst drifts)) ;
 let hY := (snd (fst drifts)) ;
 Schema pair_base_first : Both (Both (IsGraphSubspace E A) (HasSymmetricForm E A)) (Both (AccretiveGraph E A) (Forall (x z z' : Vec) (a : A x z) (b : A x z') -> z' = z)) :=
-  (both (both (family_slopes_subspace (fst hP)) (symmetric_graph_form (slope_symmetric sy))) (both (contraction_slopes_accretive (fst hP) (fst (snd (snd hP)))) (fn (x z z' : Vec) (a : A x z) (b : A x z') => slopes_single em hs cc uc a b))) ;
-Schema pair_below : DriftBelow E A D c := (drift_is_below em hs cc uc hP hY (fst (snd drifts)) (fst (snd (snd drifts))) (snd (snd (snd drifts)))) ;
-Schema pair_sum_subspace : IsGraphSubspace E (GraphSum E A D) := (davies_subspace em hs cc uc hP hY (fst (snd drifts)) (fst (snd (snd drifts))) (snd (snd (snd drifts)))) ;
-Schema pair_base : IsDriftBase em E hs n nq cc uc A D c :=
-  (both (pair_base_first drifts sy) (both (both (fst (snd drifts)) (fn (x z y : Vec) (a : A x z) (b : D x y) => drift_square em hs cc uc (pair_below drifts sy) (fn (x z z' : Vec) (a : D x z) (b : D x z') => slopes_single em hs cc uc a b) a b)) (pair_sum_subspace drifts sy))) ;
+  (both (both (family_slopes_subspace (fst hP)) (symmetric_graph_form (slope_symmetric sy))) (both (contraction_slopes_accretive (fst hP) (fst (snd (snd hP)))) (fn (x z z' : Vec) (a : A x z) (b : A x z') => slopes_single hs a b))) ;
+Schema pair_below : DriftBelow E A D c := (drift_is_below hs hP hY (fst (snd drifts)) (fst (snd (snd drifts))) (snd (snd (snd drifts)))) ;
+Schema pair_sum_subspace : IsGraphSubspace E (GraphSum E A D) := (davies_subspace hs hP hY (fst (snd drifts)) (fst (snd (snd drifts))) (snd (snd (snd drifts)))) ;
+Schema pair_base : IsDriftBase E hs n nq A D c :=
+  (both (pair_base_first drifts sy) (both (both (fst (snd drifts)) (fn (x z y : Vec) (a : A x z) (b : D x y) => drift_square hs nq (pair_below drifts sy) (fn (x z z' : Vec) (a : D x z) (b : D x z') => slopes_single hs a b) a b)) (pair_sum_subspace drifts sy))) ;
 # See the head of the file.
 Schema drift_pair_in_sector (V : Operator E) (lV : IsLinearOperator E V) (M : Real) (M0 : 0_R <=_R M) (bV : BoundedBy Reals N N V M) (m : Real) (m0 : 0_R <=_R m) (one : complex 1_R =_C rone (cf_ring (field_of E))) (i : Complex) (u : IsImaginaryNumber E i)
   (d d' : (Pi (t : Real) -> Real)) (j : IsDecay Reals (M +_R m) d) (j' : IsDecay Reals (driftLift Reals M c) d') (S : TimeFamily Reals N)
@@ -155,52 +159,54 @@ Schema drift_pair_in_sector (V : Operator E) (lV : IsLinearOperator E V) (M : Re
   : (Exists (F : (Pi (s t : Real) -> Operator E)) * IsSectorExtension E n nq i (fn (s : Real) => finv Reals ((productDecay Reals d d') s)) S F) :=
   (drift_base_summed (pair_base drifts sy) lV M0 bV m0 one u j j' g) ;
 End ;
-Schema conjugated_sector (P Y : TimeFamily Reals N) (c : Real) (drifts : IsDriftPair em E hs n nq cc uc P Y c) (heat : IsHeatLike E n nq P) (V : Operator E) (lV : IsLinearOperator E V) (M : Real) (M0 : 0_R <=_R M) (bV : BoundedBy Reals N N V M) (m : Real) (m0 : 0_R <=_R m)
+Schema conjugated_sector (P Y : TimeFamily Reals N) (c : Real) (drifts : IsDriftPair E hs n nq P Y c) (heat : IsHeatLike E n nq P) (V : Operator E) (lV : IsLinearOperator E V) (M : Real) (M0 : 0_R <=_R M) (bV : BoundedBy Reals N N V M) (m : Real) (m0 : 0_R <=_R m)
   (one : complex 1_R =_C rone (cf_ring (field_of E))) (i : Complex) (u : IsImaginaryNumber E i) (d d' dl : (Pi (t : Real) -> Real)) (j : IsDecay Reals M d) (j' : IsDecay Reals m d') (jl : IsDecay Reals (driftLift Reals M c) dl) (Rel : Relation E) (T : TimeFamily Reals N)
   (some : HasConjugatedSemigroup E n nq P Y V m d d' Rel T) : HasConjugatedSector E n nq P Y V m d d' Rel T i (sectorGrowth Reals d d' dl) :=
   (exists_elim (S. h. exists_intro S (both h (drift_pair_in_sector drifts (snd (snd (snd (snd heat)))) lV M0 bV m0 one u (product_is_decay j j' M0 m0) jl (fst h)))) some) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
-  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J) (complete : (SupremumLaw (cf_reals Z)))
-  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
-  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
-  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
-  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
-  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
-  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
-  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z))))
-  (V : (Pi (c : (el (vecs (normedPower (cf_reals Z) r)))) -> (Map G G))) (jV : (AreTranslations Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G R V))
-  (X : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ex : IsRealExponential (cf_reals Z) X) (b : (el (vecs (normedPower (cf_reals Z) r))))
+Section ;
+open the_complex_numbers ;
+Section ;
+open the_square_integrable_functions ;
+let d := (decay) ;
+let i := (decay_laws) ;
+let V := (l2Translation) ;
+let jV := (l2_translations) ;
+Section (X : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ex : IsRealExponential (cf_reals Z) X) (b : (el (vecs (normedPower (cf_reals Z) r))))
   (T : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (hT : (IsHeatLike (mkInnerProductSpace Z G m B Q q) n nq T)) (mass : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G)))
   (rows : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IsHeatRow Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq V (T t) (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (mass t) (heatRate (cf_reals Z) t)) r) (rho t))))
-  (cn : CountableChoice (Path (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq))) (ut : UniqueChoice (Sigma (t : rel (ring (cf_reals Z))) * (el G)) (el G)) (c : (rel (ring (cf_reals Z))))
+  (c : (rel (ring (cf_reals Z))))
   (sl : HasSlopesBelow (mkInnerProductSpace Z G m B Q q) n nq (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq T) (fn (t : (rel (ring (cf_reals Z)))) => V (scaled (normedPower (cf_reals Z) r) t (gadd (vecs (normedPower (cf_reals Z) r)) b b))) c)
   (W : (Map G G)) (lW : IsLinearOperator (mkInnerProductSpace Z G m B Q q) W) (M1 : (rel (ring (cf_reals Z)))) (M0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) M1)) (bW : BoundedBy (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) W M1) (d1 : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i1 : IsDecay (cf_reals Z) M1 d1) ;
+let cp := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r)))))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let uc := (unique_choice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))) ;
 let Space := (mkInnerProductSpace Z G m B Q q) ;
 let N := (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ;
-let simple := (power_simple_integral em Z complete rpart ipart join p J v r) ;
-let moves := (power_translated em (cf_reals Z) complete J v r) ;
-let laws := (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) ;
+let simple := (power_simple_integral excluded_middle Z complete rpart ipart join p J v r) ;
+let moves := (power_translated excluded_middle (cf_reals Z) complete J v r) ;
+let laws := (power_l2_laws excluded_middle Z complete rpart ipart join p J v r cp un uc) ;
 let Weight := (tiltWeight (cf_reals Z) r X b) ;
 open l2_signs Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart ;
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
 let Y := (fn (t : (rel (ring (cf_reals Z)))) => V (scaled (normedPower (cf_reals Z) r) t (gadd (vecs (normedPower (cf_reals Z) r)) b b))) ;
 # u = e^(b . x) v
-let Tilted := (MultiplierGraph em Z complete (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) simple rpart ipart join p cp un uc (bump_products (cf_reals Z) (normedPower (cf_reals Z) r)) laws G m B Q R s (tiltWeight (cf_reals Z) r X b)) ;
+let Tilted := (MultiplierGraph excluded_middle Z complete (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) simple rpart ipart join p cp un uc (bump_products (cf_reals Z) (normedPower (cf_reals Z) r)) laws G m B Q R s (tiltWeight (cf_reals Z) r X b)) ;
 Schema tilted_sector (one : (Id (rel (cf_ring Z)) (creal Space (rone (ring (cf_reals Z)))) (rone (cf_ring Z)))) (im1 : (rel (cf_ring Z))) (u : (IsImaginaryNumber Space im1)) (sq : (rel (ring (cf_reals Z)))) (sq0 : 0 <= sq) (d' dl : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (j' : IsDecay (cf_reals Z) sq d') (jl : IsDecay (cf_reals Z) (driftLift (cf_reals Z) M1 c) dl) (Rel : Relation Space) (T1 : TimeFamily (cf_reals Z) N)
-  (drifts : IsDriftPair em Space hE n nq cn ut T Y c) (some : HasConjugatedSemigroup Space n nq T Y W sq d1 d' Rel T1) :
+  (drifts : IsDriftPair Space hE n nq T Y c) (some : HasConjugatedSemigroup Space n nq T Y W sq d1 d' Rel T1) :
   HasConjugatedSector Space n nq T Y W sq d1 d' Rel T1 im1 (sectorGrowth (cf_reals Z) d1 d' dl) :=
-  (conjugated_sector em Space hE n nq cn ut T Y c drifts hT W lW M1 M0 bW sq sq0 one im1 u d1 d' dl i1 j' jl Rel T1 some) ;
+  (conjugated_sector Space hE n nq T Y c drifts hT W lW M1 M0 bW sq sq0 one im1 u d1 d' dl i1 j' jl Rel T1 some) ;
 # On L^2(K^r): the semigroup S of H = -L - 2 b . grad + W - |b|^2 with e^(-t(-L + W)) (e^(b . x) v) = e^(b . x) S(t) v is holomorphic. With b = -xi, H is H(xi) of the thesis.
 Schema davies_semigroup_holomorphic (one : (Id (rel (cf_ring Z)) (creal Space (rone (ring (cf_reals Z)))) (rone (cf_ring Z)))) (im1 : (rel (cf_ring Z))) (u : (IsImaginaryNumber Space im1))
   (V0 : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) (bi : (Forall (f : Fun) (o : (InL2 f)) -> (InL2 ((mulReal Z (el (vecs (normedPower (cf_reals Z) r))) V0) f)))) (jW : (MapsVectors Fun InL2 G R (mulReal Z (el (vecs (normedPower (cf_reals Z) r))) V0) W))
   (T1 : TimeFamily (cf_reals Z) N) (g1 : IsGrowingSemigroup (cf_reals Z) N (x. y. (sumGraph (cf_reals Z) N (x. y. (slopeGraph Space n nq T) x y) W) x y) d1 T1) :
   HasConjugatedSector Space n nq T Y W ((squaredLength (cf_reals Z) r) b) d1 (fn (t : (rel (ring (cf_reals Z)))) => d (t * (squaredLength (cf_reals Z) r) b)) Tilted T1 im1
     (sectorGrowth (cf_reals Z) d1 (fn (t : (rel (ring (cf_reals Z)))) => d (t * (squaredLength (cf_reals Z) r) b)) (fn (t : (rel (ring (cf_reals Z)))) => d (t * driftLift (cf_reals Z) M1 c))) :=
-  (conjugated_sector em Space hE n nq cn ut T Y c (tilt_drift em p v complete cp un uc s hE i cc cl ux uq up jV ex hT rows cn ut sl lW M0 bW i1) hT W lW M1 M0 bW ((squaredLength (cf_reals Z) r) b) ((length_square_nonneg (cf_reals Z) r) b) one im1 u
+  (conjugated_sector Space hE n nq T Y c (tilt_drift ex hT rows sl lW M0 bW i1) hT W lW M1 M0 bW ((squaredLength (cf_reals Z) r) b) ((length_square_nonneg (cf_reals Z) r) b) one im1 u
     d1 (fn (t : (rel (ring (cf_reals Z)))) => d (t * (squaredLength (cf_reals Z) r) b)) (fn (t : (rel (ring (cf_reals Z)))) => d (t * driftLift (cf_reals Z) M1 c)) i1 (rescaled_decay i ((length_square_nonneg (cf_reals Z) r) b)) (rescaled_decay i (drift_lift_nonneg M0)) Tilted T1
-    (davies_conjugated_semigroup em p v complete cp un uc s hE i cc cl ux uq up jV ex hT rows cn ut sl lW M0 bW i1 bi jW g1)) ;
+    (davies_conjugated_semigroup ex hT rows sl lW M0 bW i1 bi jW g1)) ;
+End ;
+End ;
 End ;

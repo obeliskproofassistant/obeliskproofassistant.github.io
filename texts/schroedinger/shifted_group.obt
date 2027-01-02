@@ -8,6 +8,8 @@
 # - extension_is_product: there is a holomorphic extension F of S with F(s + i t) = S(s) U(-t) for s >= 0.
 use "ray_operator.obt";
 use "schroedinger_times.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) ;
 open normed_signs K ;
@@ -71,8 +73,9 @@ End ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
-Section (n : Map (vectors E) R) (nq : NormOf E n) (one : complex 1_R =_C rone (cf_ring (field_of E))) (i : Complex) (u : IsImaginaryNumber E i) (em : ExcludedMiddle) (hs : HilbertSpace E) (cc : CountableChoice (Path Reals (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec)
+Section (n : Map (vectors E) R) (nq : NormOf E n) (one : complex 1_R =_C rone (cf_ring (field_of E))) (i : Complex) (u : IsImaginaryNumber E i) (hs : HilbertSpace E) 
   (M : Real) (M0 : 0_R <=_R M) (dm : (Pi (t : Real) -> Real)) (im : IsDecay Reals M dm) ;
+let uc := (unique_choice (Sigma (t : Real) * Vec) Vec) ;
 let N := (normedFrom E n nq) ;
 let Nothing := (GraphOf E (fn (x : Vec) => 0)) ;
 let still := (fn (t : Real) (x : Vec) => x) ;
@@ -83,28 +86,28 @@ let A := (RaisedBy E H M) ;
 let sA := (raised_selfadjoint E H sH M) ;
 let X := (fn (t : Real) (x : Vec) => (W t) ((UH t) x)) ;
 Schema groups_commute (s t : Real) (x : Vec) : (W t) ((UH s) x) = (UH s) ((W t) x) :=
-  (eq_sym Vec ((UH s) ((W t) x)) ((W t) ((UH s) x)) (group_commutes_at E n nq one i u em hs cc uc M M0 dm im W gW hW (UH s) ((fst (fst gUH)) s) ((fst (snd (snd (snd (snd (fst gUH)))))) s) t x)) ;
-Schema product_is_group : IsContractionGroup Reals N X := (commuting_groups_product Reals N W UH (snd (fst gW)) (snd (fst gUH)) (fn (s t : Real) (x : Vec) => groups_commute E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH s t x)) ;
-Schema product_is_flow : IsUnitaryFlow E n nq X := (both (Forall (t : Real) -> IsLinearOperator E (X t)) (IsContractionGroup Reals N X) (fn (t : Real) => operators_composed E (W t) (UH t) ((fst (fst gW)) t) ((fst (fst gUH)) t)) (product_is_group E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH)) ;
+  (eq_sym Vec ((UH s) ((W t) x)) ((W t) ((UH s) x)) (group_commutes_at E n nq one i u hs M M0 dm im W gW hW (UH s) ((fst (fst gUH)) s) ((fst (snd (snd (snd (snd (fst gUH)))))) s) t x)) ;
+Schema product_is_group : IsContractionGroup Reals N X := (commuting_groups_product Reals N W UH (snd (fst gW)) (snd (fst gUH)) (fn (s t : Real) (x : Vec) => groups_commute E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH s t x)) ;
+Schema product_is_flow : IsUnitaryFlow E n nq X := (both (Forall (t : Real) -> IsLinearOperator E (X t)) (IsContractionGroup Reals N X) (fn (t : Real) => operators_composed E (W t) (UH t) ((fst (fst gW)) t) ((fst (fst gUH)) t)) (product_is_group E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH)) ;
 let w := (fn (x : Vec) => (conj i \Scaling (complex M \Scaling x))) ;
 Schema nothing_left (p q : Vec) (e : p = q) : 0 = vsub E p q := (eq_sym Vec (vsub E p q) 0 (eq_trans Vec (vsub E p q) (vsub E q q) 0 (eq_map Vec Vec (v. vsub E v q) p q e) (calc q - q = 0 by algebra))) ;
 Schema number_slope (x : Vec) : HasSlope0 Reals N W x (w x) :=
-  ((fst (snd gW)) x (w x) (nothing_left E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH (i \Scaling (w x)) (complex M \Scaling x) (imaginary_back E i u (complex M \Scaling x)))) ;
+  ((fst (snd gW)) x (w x) (nothing_left E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH (i \Scaling (w x)) (complex M \Scaling x) (imaginary_back E i u (complex M \Scaling x)))) ;
 Schema minus_number_value (x y : Vec) : i \Scaling (y - w x) = vsub E (i \Scaling y) (complex M \Scaling x) :=
   (eq_trans Vec (i \Scaling (y - w x)) (i \Scaling y - i \Scaling (w x)) (vsub E (i \Scaling y) (complex M \Scaling x)) (group_hom_sub (vectors E) (vectors E) (r. i \Scaling r) (r. t. scale_sum_of_vectors E i r t) y (w x))
     (eq_map Vec Vec (v. vsub E (i \Scaling y) v) (i \Scaling (w x)) (complex M \Scaling x) (imaginary_back E i u (complex M \Scaling x)))) ;
 Schema product_slope_forth (x y : Vec) (g : A x (i \Scaling y)) : HasSlope0 Reals N X x y :=
   (transport Vec (v. HasSlope0 Reals N X x v) ((y - w x) + w x) y (calc (y - w x) + w x = y by algebra)
-    (groups_product_slope Reals N W UH (snd (fst gW)) (snd (fst gUH)) (fn (s t : Real) (x : Vec) => groups_commute E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH s t x) x (y - w x) (w x)
-      ((fst (snd gUH)) x (y - w x) (transport Vec (v. H x v) (vsub E (i \Scaling y) (complex M \Scaling x)) (i \Scaling (y - w x)) (eq_sym Vec (i \Scaling (y - w x)) (vsub E (i \Scaling y) (complex M \Scaling x)) (minus_number_value E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH x y)) g)) (number_slope E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH x))) ;
+    (groups_product_slope Reals N W UH (snd (fst gW)) (snd (fst gUH)) (fn (s t : Real) (x : Vec) => groups_commute E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH s t x) x (y - w x) (w x)
+      ((fst (snd gUH)) x (y - w x) (transport Vec (v. H x v) (vsub E (i \Scaling y) (complex M \Scaling x)) (i \Scaling (y - w x)) (eq_sym Vec (i \Scaling (y - w x)) (vsub E (i \Scaling y) (complex M \Scaling x)) (minus_number_value E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH x y)) g)) (number_slope E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH x))) ;
 Schema product_slope_back (x y : Vec) (k : HasSlope0 Reals N X x y) : A x (i \Scaling y) :=
-  (transport Vec (v. H x v) (i \Scaling (y - w x)) (vsub E (i \Scaling y) (complex M \Scaling x)) (minus_number_value E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH x y)
-    ((snd (snd gUH)) x (y - w x) (second_group_slope Reals N W UH (snd (fst gW)) x y (w x) k (number_slope E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH x)))) ;
+  (transport Vec (v. H x v) (i \Scaling (y - w x)) (vsub E (i \Scaling y) (complex M \Scaling x)) (minus_number_value E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH x y)
+    ((snd (snd gUH)) x (y - w x) (second_group_slope Reals N W UH (snd (fst gW)) x y (w x) k (number_slope E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH x)))) ;
 Schema shifted_group : IsGroupOf E one A sA i u n nq X :=
-  (both (IsUnitaryFlow E n nq X) (Both (Forall (x y : Vec) (a : A x (i \Scaling y)) -> HasSlope0 Reals N X x y) (Forall (x y : Vec) (a : HasSlope0 Reals N X x y) -> A x (i \Scaling y))) (product_is_flow E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH)
-    (both (Forall (x y : Vec) (a : A x (i \Scaling y)) -> HasSlope0 Reals N X x y) (Forall (x y : Vec) (a : HasSlope0 Reals N X x y) -> A x (i \Scaling y)) (fn (x y : Vec) (a : A x (i \Scaling y)) => product_slope_forth E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH x y a) (fn (x y : Vec) (a : HasSlope0 Reals N X x y) => product_slope_back E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH x y a))) ;
+  (both (IsUnitaryFlow E n nq X) (Both (Forall (x y : Vec) (a : A x (i \Scaling y)) -> HasSlope0 Reals N X x y) (Forall (x y : Vec) (a : HasSlope0 Reals N X x y) -> A x (i \Scaling y))) (product_is_flow E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH)
+    (both (Forall (x y : Vec) (a : A x (i \Scaling y)) -> HasSlope0 Reals N X x y) (Forall (x y : Vec) (a : HasSlope0 Reals N X x y) -> A x (i \Scaling y)) (fn (x y : Vec) (a : A x (i \Scaling y)) => product_slope_forth E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH x y a) (fn (x y : Vec) (a : HasSlope0 Reals N X x y) => product_slope_back E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH x y a))) ;
 Section (U : (Pi (t : Real) -> Operator E)) (gU : IsGroupOf E one A sA i u n nq U) ;
-Schema shifted_group_same (t : Real) (x : Vec) : (U t) x = (W t) ((UH t) x) := (stone_group_unique E one A sA i u n nq em hs uc (raised_dense E H M dH) U X gU (shifted_group E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH) t x) ;
+Schema shifted_group_same (t : Real) (x : Vec) : (U t) x = (W t) ((UH t) x) := (stone_group_unique E one A sA i u n nq excluded_middle hs uc (raised_dense E H M dH) U X gU (shifted_group E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH) t x) ;
 End ;
 
 # ---- the extension ----
@@ -116,23 +119,23 @@ let P := (fn (s t : Real) (x : Vec) => (T s) ((U (-_R t)) x)) ;
 let F := (fn (s t : Real) (x : Vec) => factor s t (P s t x)) ;
 Schema damped_operator (s : Real) (s0 : 0_R <=_R s) : IsLinearOperator E (T s) := (semigroup_operator E n nq one A sA i u T U sT gU s s0) ;
 Schema damped_contracts (s : Real) (s0 : 0_R <=_R s) : BoundedBy Reals N N (T s) 1_R := ((fst (snd (snd (fst sT)))) s s0) ;
-Schema number_past_damped (s : Real) (s0 : 0_R <=_R s) (t : Real) (x : Vec) : (T s) ((W t) x) = (W t) ((T s) x) := (group_commutes_at E n nq one i u em hs cc uc M M0 dm im W gW hW (T s) (damped_operator E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU s s0) (damped_contracts E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU s s0) t x) ;
+Schema number_past_damped (s : Real) (s0 : 0_R <=_R s) (t : Real) (x : Vec) : (T s) ((W t) x) = (W t) ((T s) x) := (group_commutes_at E n nq one i u hs M M0 dm im W gW hW (T s) (damped_operator E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU s s0) (damped_contracts E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU s s0) t x) ;
 Schema number_cancels (s : Real) (s0 : 0_R <=_R s) (t : Real) (x : Vec) : (W t) ((T s) ((U (-_R t)) x)) = (T s) ((UH (-_R t)) x) :=
   proof
     let y := ((UH (-_R t)) x)
-    have a : (W t) ((T s) ((U (-_R t)) x)) = (W t) ((T s) ((W (-_R t)) y)) by eq_map Vec Vec (v. (W t) ((T s) v)) ((U (-_R t)) x) ((W (-_R t)) y) (shifted_group_same E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH U gU (-_R t) x)
-    have b : (W t) ((T s) ((W (-_R t)) y)) = (T s) ((W t) ((W (-_R t)) y)) by eq_sym Vec ((T s) ((W t) ((W (-_R t)) y))) ((W t) ((T s) ((W (-_R t)) y))) (number_past_damped E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU s s0 t ((W (-_R t)) y))
+    have a : (W t) ((T s) ((U (-_R t)) x)) = (W t) ((T s) ((W (-_R t)) y)) by eq_map Vec Vec (v. (W t) ((T s) v)) ((U (-_R t)) x) ((W (-_R t)) y) (shifted_group_same E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH U gU (-_R t) x)
+    have b : (W t) ((T s) ((W (-_R t)) y)) = (T s) ((W t) ((W (-_R t)) y)) by eq_sym Vec ((T s) ((W t) ((W (-_R t)) y))) ((W t) ((T s) ((W (-_R t)) y))) (number_past_damped E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU s s0 t ((W (-_R t)) y))
     have c : (T s) ((W t) ((W (-_R t)) y)) = (T s) y by eq_map Vec Vec (v. (T s) v) ((W t) ((W (-_R t)) y)) y (forth_and_back Reals N W (snd (fst gW)) t y)
     show (W t) ((T s) ((U (-_R t)) x)) = (T s) y by eq_trans Vec ((W t) ((T s) ((U (-_R t)) x))) ((W t) ((T s) ((W (-_R t)) y))) ((T s) y) a (eq_trans Vec ((W t) ((T s) ((W (-_R t)) y))) ((T s) ((W t) ((W (-_R t)) y))) ((T s) y) b c)
   qed ;
 Schema decay_undone_all : (Forall (s : Real) (s0 : 0_R <=_R s) -> finv Reals (dm s) *_R dm s =_R 1_R) := (fn (s : Real) (s0 : 0_R <=_R s) => finv_left Reals (dm s) (fpos_ne_zero Reals (dm s) (decay_over_zero Reals M dm im s s0))) ;
-Schema number_cancels_all : (Forall (s : Real) (s0 : 0_R <=_R s) (t : Real) (x : Vec) -> (W t) ((T s) ((U (-_R t)) x)) = (T s) ((UH (-_R t)) x)) := (fn (s : Real) (s0 : 0_R <=_R s) (t : Real) (x : Vec) => number_cancels E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU s s0 t x) ;
+Schema number_cancels_all : (Forall (s : Real) (s0 : 0_R <=_R s) (t : Real) (x : Vec) -> (W t) ((T s) ((U (-_R t)) x)) = (T s) ((UH (-_R t)) x)) := (fn (s : Real) (s0 : 0_R <=_R s) (t : Real) (x : Vec) => number_cancels E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU s s0 t x) ;
 Schema shifted_dense : DenseDomain E A := (raised_dense E H M dH) ;
 Section (hU : IsHolomorphicOnRight E n nq i (fn (s t : Real) => complexTime E T U s t)) ;
 Schema product_extends : IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F :=
-  (extension_found E n nq one i u em hs cc uc M M0 dm im W gW hW S A sA (shifted_dense E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU) T sT tS U gU hU) ;
+  (extension_found E n nq one i u hs M M0 dm im W gW hW S A sA (shifted_dense E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU) T sT tS U gU hU) ;
 Schema product_extension_given : (Exists (F : (Pi (s t : Real) -> Operator E)) * Both (IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) (Forall (s : Real) (s0 : 0_R <=_R s) (t : Real) (x : Vec) -> F s t x = (S s) ((UH (-_R t)) x))) :=
-  (cancelled_extension E n nq i dm S T W U UH (decay_undone_all E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU) tS (number_cancels_all E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU) (product_extends E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU hU)) ;
+  (cancelled_extension E n nq i dm S T W U UH (decay_undone_all E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU) tS (number_cancels_all E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU) (product_extends E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH S T sT tS U gU hU)) ;
 End ;
 End ;
 End ;
@@ -140,10 +143,10 @@ Schema product_extension_of (H : Relation E) (sH : SelfAdjointGraph E H) (dH : D
   (W : (Pi (t : Real) -> Operator E)) (gW : IsGroupOf E one (RaisedBy E Nothing M) sB i u n nq W) (hW : IsHolomorphicOnRight E n nq i (fn (s t : Real) => complexTime E (timesNumbers Reals N dm still) W s t))
   (U : (Pi (t : Real) -> Operator E)) (gU : IsGroupOf E one (RaisedBy E H M) (raised_selfadjoint E H sH M) i u n nq U) (hU : IsHolomorphicOnRight E n nq i (fn (s t : Real) => complexTime E (timesNumbers Reals N dm S) U s t))
   : (Exists (F : (Pi (s t : Real) -> Operator E)) * Both (IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) (Forall (s : Real) (s0 : 0_R <=_R s) (t : Real) (x : Vec) -> F s t x = (S s) ((UH (-_R t)) x))) :=
-  (product_extension_given E n nq one i u em hs cc uc M M0 dm im W gW hW H sH dH UH gUH S (timesNumbers Reals N dm S) (raised_symmetric_semigroup E n nq one i u em hs cc uc H sH dH M M0 dm im S gS) (damped_values_all E n nq one i u em hs cc uc M M0 dm im H sH dH S gS W gW hW U gU hU) U gU hU) ;
+  (product_extension_given E n nq one i u hs M M0 dm im W gW hW H sH dH UH gUH S (timesNumbers Reals N dm S) (raised_symmetric_semigroup E n nq one i u hs H sH dH M M0 dm im S gS) (damped_values_all E n nq one i u hs M M0 dm im H sH dH S gS W gW hW U gU hU) U gU hU) ;
 # There is a holomorphic extension F of S with F(s + i t) = S(s) UH(-t).
 Schema extension_is_product (H : Relation E) (sH : SelfAdjointGraph E H) (dH : DenseDomain E H) (S : (Pi (t : Real) -> Operator E)) (gS : IsSymmetricGrowing E n nq H dm S) (UH : (Pi (t : Real) -> Operator E)) (gUH : IsGroupOf E one H sH i u n nq UH)
   : (Exists (F : (Pi (s t : Real) -> Operator E)) * Both (IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) (Forall (s : Real) (s0 : 0_R <=_R s) (t : Real) (x : Vec) -> F s t x = (S s) ((UH (-_R t)) x))) :=
-  (exists_elim (W. a. (exists_elim (U. b. (product_extension_of E n nq one i u em hs cc uc M M0 dm im H sH dH S gS UH gUH W (fst a) (snd a) U (fst b) (snd b))) (raised_complex_times E n nq one i u em hs cc uc H sH dH M M0 dm im S gS))) (multiplication_times E n nq one i u em hs cc uc M M0 dm im)) ;
+  (exists_elim (W. a. (exists_elim (U. b. (product_extension_of E n nq one i u hs M M0 dm im H sH dH S gS UH gUH W (fst a) (snd a) U (fst b) (snd b))) (raised_complex_times E n nq one i u hs H sH dH M M0 dm im S gS))) (multiplication_times E n nq one i u hs M M0 dm im)) ;
 End ;
 End ;

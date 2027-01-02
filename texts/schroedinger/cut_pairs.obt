@@ -10,14 +10,15 @@
 use "../functional_analysis/halved_sequences.obt";
 use "row_order.obt";
 use "pair_difference.obt";
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 Schema halved_below (c : Scalar) (c0 : 0 < c) (k : Nat) : powered K half c k <= c :=
   (nat_rec (k. powered K half c k <= c) fle_refl (k. h. (fle_trans (half_below (fst (halved_positive c0 k))) h)) k) ;
 Schema twice_below (t s : Scalar) (l : s <= half * t) : s + s <= t := (fle_eq refl fhalf_sum (fle_add_both l l)) ;
-Schema tends_along_halves (em : ExcludedMiddle) (complete : SupremumLaw K) (t C : Scalar) (t0 : 0 < t) (C0 : 0 <= C) (F : (Pi (s : Scalar) -> Scalar)) (f : Scalar) (l : (Forall (s : Scalar) (s0 : 0 < s) (sb : s <= half * t) -> |F s - f| <= (s + s) * C)) : TendsTo K (fn (k : Nat) => F (powered K half (half * t) k)) f :=
-  (tends_by_halves em complete (half_time_positive t0) (fmul_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) C0)
+Schema tends_along_halves (complete : SupremumLaw K) (t C : Scalar) (t0 : 0 < t) (C0 : 0 <= C) (F : (Pi (s : Scalar) -> Scalar)) (f : Scalar) (l : (Forall (s : Scalar) (s0 : 0 < s) (sb : s <= half * t) -> |F s - f| <= (s + s) * C)) : TendsTo K (fn (k : Nat) => F (powered K half (half * t) k)) f :=
+  (tends_by_halves excluded_middle complete (half_time_positive t0) (fmul_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) C0)
     (fn (k : Nat) => (fle_eq
       refl (calc (powered K half (half * t) k + powered K half (half * t) k) * C = powered K half (half * t) k * ((1 + 1) * C) by algebra)
       (l (powered K half (half * t) k) (halved_positive (half_time_positive t0)) (halved_below (half_time_positive t0)))))) ;
@@ -33,7 +34,7 @@ Schema near_from_squares (U X W : Scalar) (W0 : 0 <= W) (m : X = W) (up : U <= (
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (D : (Pi (x : (el (vecs E))) -> prop)) (kD : IsClosedCone K E D) (pos : (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> (fle K (rzero (ring K)) (g x y))))
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (D : (Pi (x : (el (vecs E))) -> prop)) (kD : IsClosedCone K E D) (pos : (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> (fle K (rzero (ring K)) (g x y))))
   (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (j : (IsDecay K r a))
   (T : TimeFamily K E) (lT : FamilyLinear K E T) (sy : (Forall (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((T h) x) y) (g x ((T h) y))))) (kT : (Forall (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) -> KeepsCone K E D (T h)))
   (u v u' v' : Path K E) (ou : (IsOrbit K E T u')) (ov : (IsOrbit K E T v')) (ku : (Forall (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D (u s))) (kv : (Forall (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D (v s))) (ku' : (Forall (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D (u' s))) (kv' : (Forall (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D (v' s)))
@@ -45,7 +46,7 @@ let end_value := (g (u' (half * t)) (v' (half * t))) ;
 Schema middle_moved (s : Scalar) (s0 : 0 < s) (l : s <= half * t) : g ((T (t - (s + s))) (u' s)) (v' s) = end_value :=
   (eq_trans
     (eq_map (z. g z (v' s)) (eq_trans (ou (t - (s + s)) s (fsub_nonneg (twice_below l)) s0) (eq_map (z. u' z) (calc t - (s + s) + s = t - s by algebra))))
-    (eq_trans ((fst ig) (u' (t - s)) (v' s)) (eq_trans (orbit_pair_constant em complete ig pos r0 j sy ov ou ku' kv' l3 l4 t0 s0 l) ((fst ig) (v' (half * t)) (u' (half * t)))))) ;
+    (eq_trans ((fst ig) (u' (t - s)) (v' s)) (eq_trans (orbit_pair_constant complete ig pos r0 j sy ov ou ku' kv' l3 l4 t0 s0 l) ((fst ig) (v' (half * t)) (u' (half * t)))))) ;
 Schema moved_ratio (h c : Scalar) (h0 : 0 <= h) (x y : Vec E) (k : D (c \Scaling_E x -_E y)) : D (c \Scaling_E (T h) x -_E (T h) y) :=
   (transport (z. D z) (linear_ratio (lT h) c x y) (kT h h0 (c \Scaling_E x -_E y) k)) ;
 let growth s := (inv (a s)) ;
@@ -54,16 +55,16 @@ Schema end_value_above : 0 <= end_value := (pos (u' (half * t)) (v' (half * t)) 
 Schema time_kept (s : Scalar) (l : s <= half * t) : 0 <= t - (s + s) := (fsub_nonneg (twice_below l)) ;
 Schema growth_above (s : Scalar) (s0 : 0 < s) : 0 <= growth s := (fst (finv_pos (fst ((fst (snd j)) s (fst s0))))) ;
 Schema cut_at_most (s : Scalar) (s0 : 0 < s) (l : s <= half * t) : cut_value s <= (growth s * growth s) * g ((T (t - (s + s))) (u' s)) (v' s) :=
-  (ordered_pairs K E (x. y. g x y) ig D kD pos (growth s) (growth_above em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 s0) ((T (t - (s + s))) (u' s)) (v' s) ((T (t - (s + s))) (u s)) (v s) (kT (t - (s + s)) (time_kept em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 l) (u s) (ku s s0)) (kv' s s0)
-    (moved_ratio em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 (time_kept em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 l) (l2 s s0)) (l4 s s0)) ;
+  (ordered_pairs K E (x. y. g x y) ig D kD pos (growth s) (growth_above complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 s0) ((T (t - (s + s))) (u' s)) (v' s) ((T (t - (s + s))) (u s)) (v s) (kT (t - (s + s)) (time_kept complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 l) (u s) (ku s s0)) (kv' s s0)
+    (moved_ratio complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 (time_kept complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 l) (l2 s s0)) (l4 s s0)) ;
 Schema cut_at_least (s : Scalar) (s0 : 0 < s) (l : s <= half * t) : g ((T (t - (s + s))) (u' s)) (v' s) <= (growth s * growth s) * cut_value s :=
-  (ordered_pairs K E (x. y. g x y) ig D kD pos (growth s) (growth_above em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 s0) ((T (t - (s + s))) (u s)) (v s) ((T (t - (s + s))) (u' s)) (v' s) (kT (t - (s + s)) (time_kept em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 l) (u' s) (ku' s s0)) (kv s s0)
-    (moved_ratio em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 (time_kept em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 l) (l1 s s0)) (l3 s s0)) ;
+  (ordered_pairs K E (x. y. g x y) ig D kD pos (growth s) (growth_above complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 s0) ((T (t - (s + s))) (u s)) (v s) ((T (t - (s + s))) (u' s)) (v' s) (kT (t - (s + s)) (time_kept complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 l) (u' s) (ku' s s0)) (kv s s0)
+    (moved_ratio complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 (time_kept complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 l) (l1 s s0)) (l3 s s0)) ;
 Schema cut_near (s : Scalar) (s0 : 0 < s) (l : s <= half * t) : |cut_value s - end_value| <= (s + s) * (r * growth t * (growth t * end_value)) :=
-  (near_from_squares r0 j t0 s0 l (end_value_above em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0) (middle_moved em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 s0 l) (cut_at_most em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 s0 l) (cut_at_least em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 s0 l)) ;
+  (near_from_squares r0 j t0 s0 l (end_value_above complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0) (middle_moved complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 s0 l) (cut_at_most complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 s0 l) (cut_at_least complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 s0 l)) ;
 # the values at s = (t/2)/2^k tend to the value of the kernel
 Schema cut_rate_above : 0 <= r * growth t * (growth t * end_value) :=
-  (fmul_nonneg (fmul_nonneg r0 (growth_above em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 t0)) (fmul_nonneg (growth_above em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 t0) (end_value_above em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0))) ;
+  (fmul_nonneg (fmul_nonneg r0 (growth_above complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 t0)) (fmul_nonneg (growth_above complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 t0) (end_value_above complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0))) ;
 Schema cuts_tend : TendsTo K (fn (k : Nat) => cut_value (powered K half (half * t) k)) end_value :=
-  (tends_along_halves K em complete t (r * growth t * (growth t * end_value)) t0 (cut_rate_above em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0) (fn (s : Scalar) => cut_value s) end_value (fn (s : Scalar) (s0 : 0 < s) (sb : s <= half * t) => (cut_near em complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 s0 sb))) ;
+  (tends_along_halves K complete t (r * growth t * (growth t * end_value)) t0 (cut_rate_above complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0) (fn (s : Scalar) => cut_value s) end_value (fn (s : Scalar) (s0 : 0 < s) (sb : s <= half * t) => (cut_near complete ig kD pos r0 j lT sy kT ou ov ku kv ku' kv' l1 l2 l3 l4 t0 s0 sb))) ;
 End ;

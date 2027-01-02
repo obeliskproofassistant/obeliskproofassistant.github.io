@@ -7,6 +7,9 @@
 #   commutator_below       the statement above
 use "swept_averages.obt" ;
 use "kernel_difference.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -32,40 +35,39 @@ Schema commutator_factored (q c e g t : Scalar) (h : t = c * g) : q * t - e * (q
 Schema weight_scaled_back (k r : Scalar) (n : Not (k = 0)) : k * (inv k * r) = r := (eq_trans (calc k * (inv k * r) = (inv k * k) * r by algebra) (eq_trans (eq_map (z. z * r) (finv_left n)) (calc 1 * r = r by algebra))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E J)
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E J)
     (moves : (Forall (f : NumFun K (el (vecs E))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J f R)) (c : (el (vecs E))) -> (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (x : (el (vecs E))) => f (gadd (vecs E) x c)) R)))
     (orders : (Forall (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) (R : (rel (ring K))) (j : (IntegralIs K (XYPairs (el (vecs E)) (el (vecs E))) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) => (IsBump K (normedProduct K E E) f)) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) => (iterated K (el (vecs E)) (el (vecs E)) J J f)) f R)) ->
         (HasIteratedIntegral K (el (vecs E)) (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (swapped K (el (vecs E)) (el (vecs E)) f) R)))
-    (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs E))))) (ce : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (el (vecs E)) (rel (ring K))) (uq : UniqueChoice (XYPairs (el (vecs E)) (el (vecs E))) (rel (ring K)))
     (w : NumFun K (el (vecs E))) (w0 : (Forall (x : (el (vecs E))) -> (fle K (rzero (ring K)) (w x)))) (Cw : (rel (ring K))) (wb : (Forall (x : (el (vecs E))) -> (fle K (fabs K (w x)) Cw))) (wc : IsContinuousMap K E (fieldNormed K) w)
     (w1 : (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J w (rone (ring K)))) ;
 open normed_signs K ;
 let X := (Vec E) ;
 let Has := (fn (f : NumFun K X) (R : Scalar) => IntegralIs K X (fn (f : NumFun K X) => IsBump K E f) J f R) ;
 Schema integral_moved_first (F : NumFun K X) (r : Scalar) (j : Has F r) (x : X) : Has (fn (z : X) => F (x +_E z)) r :=
-  (integral_is_same em complete S (moves F r j x) (fn (z : X) => eq_map (y. F y) (gcomm z x))) ;
+  (integral_is_same excluded_middle complete S (moves F r j x) (fn (z : X) => eq_map (y. F y) (gcomm z x))) ;
 Schema row_difference (F1 F2 F3 : NumFun K X) (r1 r2 c r : Scalar) (j1 : Has F1 r1) (j2 : Has F2 r2) (e : (Forall (y : X) -> F1 y - c * F2 y = F3 y)) (h : r1 - c * r2 = r) : Has F3 r :=
-  (transport (z. Has F3 z) h (integral_is_same em complete S (integral_is_difference em complete S j1 (integral_is_multiple em complete S c j2)) e)) ;
+  (transport (z. Has F3 z) h (integral_is_same excluded_middle complete S (integral_is_difference excluded_middle complete S j1 (integral_is_multiple excluded_middle complete S c j2)) e)) ;
 Section (chi fr fi q : NumFun K (el (vecs E))) (x : (el (vecs E))) (k : (rel (ring K))) (k0 : 0 < k) (qb : (Forall (z : (el (vecs E))) -> |q (x +_E z)| <= k * w z)) ;
 let d y := (chi y - chi x) ;
 Schema commutator_row_turned (s t v : Scalar) (j1 : Has (fn (y : X) => (q y * d y) * fr y) (k * s)) (j2 : Has (fn (y : X) => (q y * d y) * fi y) (k * t))
     (jv : Has (fn (z : X) => w z * ((d (x +_E z) * d (x +_E z)) * (fr (x +_E z) * fr (x +_E z) + fi (x +_E z) * fi (x +_E z)))) v) : (k * s) * (k * s) + (k * t) * (k * t) <= (k * k) * v :=
-  (half_taken (fst k0) (integral_is_monotone em complete S
-    (integral_is_sum em complete S (integral_is_multiple em complete S (s + s) (integral_moved_first em complete S moves orders cc ce un ux uq w0 wb wc w1 j1 x)) (integral_is_multiple em complete S (t + t) (integral_moved_first em complete S moves orders cc ce un ux uq w0 wb wc w1 j2 x)))
-    (integral_is_multiple em complete S k
-      (integral_is_sum em complete S jv (integral_is_multiple em complete S (s * s + t * t) w1)))
+  (half_taken (fst k0) (integral_is_monotone excluded_middle complete S
+    (integral_is_sum excluded_middle complete S (integral_is_multiple excluded_middle complete S (s + s) (integral_moved_first complete S moves orders w0 wb wc w1 j1 x)) (integral_is_multiple excluded_middle complete S (t + t) (integral_moved_first complete S moves orders w0 wb wc w1 j2 x)))
+    (integral_is_multiple excluded_middle complete S k
+      (integral_is_sum excluded_middle complete S jv (integral_is_multiple excluded_middle complete S (s * s + t * t) w1)))
     (fn (z : X) => row_point (qb z)))) ;
 Schema commutator_row_below (r r' v : Scalar) (j1 : Has (fn (y : X) => (q y * d y) * fr y) r) (j2 : Has (fn (y : X) => (q y * d y) * fi y) r')
     (jv : Has (fn (z : X) => w z * ((d (x +_E z) * d (x +_E z)) * (fr (x +_E z) * fr (x +_E z) + fi (x +_E z) * fi (x +_E z)))) v) : r * r + r' * r' <= (k * k) * v :=
   (fle_trans (fle_of_eq (squares_replaced (eq_sym (weight_scaled_back (fpos_ne_zero k0))) (eq_sym (weight_scaled_back (fpos_ne_zero k0)))))
-    (commutator_row_turned em complete S moves orders cc ce un ux uq w0 wb wc w1 k0 qb
+    (commutator_row_turned complete S moves orders w0 wb wc w1 k0 qb
       (transport (z. Has (fn (y : X) => (q y * d y) * fr y) z) (eq_sym (weight_scaled_back r (fpos_ne_zero k0))) j1) (transport (z. Has (fn (y : X) => (q y * d y) * fi y) z) (eq_sym (weight_scaled_back r' (fpos_ne_zero k0))) j2) jv)) ;
 End ;
-Schema weight_average_exists (f : NumFun K X) (C : Scalar) (fb : (Forall (x : X) -> |f x| <= C)) (fc : IsContinuousMap K E (fieldNormed K) f) : (Exists (v : NumFun K X) * (IsMovingAverage em K complete E J S moves w f v)) :=
-  (average_of_kernel w0 w1 ce un ux (fn (z : X) => (fle_of_eq (eq_trans (fabs_of_nonneg (w0 z)) (eq_sym (rone_left (w z)))))) wc wb fb fc) ;
+Schema weight_average_exists (f : NumFun K X) (C : Scalar) (fb : (Forall (x : X) -> |f x| <= C)) (fc : IsContinuousMap K E (fieldNormed K) f) : (Exists (v : NumFun K X) * (IsMovingAverage K complete E J S moves w f v)) :=
+  (average_of_kernel w0 w1 (fn (z : X) => (fle_of_eq (eq_trans (fabs_of_nonneg (w0 z)) (eq_sym (rone_left (w z)))))) wc wb fb fc) ;
 Section (even : (Forall (z : (el (vecs E))) -> w (-_E z) = w z)) (mirrored : (Forall (g : (NumFun K (el (vecs E)))) (R : (rel (ring K))) (j : Has g R) -> Has (fn (z : X) => g (-_E z)) R))
   (chi : (NumFun K (el (vecs E)))) (c : (rel (ring K))) (cb : (Forall (x : (el (vecs E))) -> |chi x| <= c)) (xc : IsContinuousMap K E (fieldNormed K) chi) (B : (rel (ring K))) (jB : Has (fn (x : X) => |chi x|) B)
-  (a1 a2 : (NumFun K (el (vecs E)))) (h1 : (IsMovingAverage em K complete E J S moves w chi a1)) (h2 : (IsMovingAverage em K complete E J S moves w (fn (x : X) => chi x * chi x) a2))
+  (a1 a2 : (NumFun K (el (vecs E)))) (h1 : (IsMovingAverage K complete E J S moves w chi a1)) (h2 : (IsMovingAverage K complete E J S moves w (fn (x : X) => chi x * chi x) a2))
   (fr fi : (NumFun K (el (vecs E)))) (Cf : (rel (ring K))) (frb : (Forall (x : (el (vecs E))) -> |fr x| <= Cf)) (fib : (Forall (x : (el (vecs E))) -> |fi x| <= Cf)) (frc : IsContinuousMap K E (fieldNormed K) fr) (fic : IsContinuousMap K E (fieldNormed K) fi)
   (U : (rel (ring K))) (jU : Has (fn (x : X) => fr x * fr x + fi x * fi x) U) (q(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (k : (rel (ring K))) (k0 : 0 < k) (qb : (Forall (x z : (el (vecs E))) -> |q x (x +_E z)| <= k * w z))
   (gr gi : (NumFun K (el (vecs E)))) (j1 : (Forall (x : (el (vecs E))) -> Has (fn (y : X) => (q x y * (chi y - chi x)) * fr y) (gr x))) (j2 : (Forall (x : (el (vecs E))) -> Has (fn (y : X) => (q x y * (chi y - chi x)) * fi y) (gi x)))
@@ -73,40 +75,31 @@ Section (even : (Forall (z : (el (vecs E))) -> w (-_E z) = w z)) (mirrored : (Fo
 let u := (fn (x : X) => fr x * fr x + fi x * fi x) ;
 Schema density_bounded (x : X) : |u x| <= Cf * Cf + Cf * Cf := (fle_trans fabs_triangle (fle_add_both (product_abs_below (frb x) (frb x)) (product_abs_below (fib x) (fib x)))) ;
 Schema density_continuous : IsContinuousMap K E (fieldNormed K) u := (parts_sum_continuous K E (fn (x : X) => fr x * fr x) (fn (x : X) => fi x * fi x) (fn (p : X) => times_continuous (frc p) (frc p)) (fn (p : X) => times_continuous (fic p) (fic p))) ;
-Section (b1 b2 b3 : (NumFun K (el (vecs E)))) (k1 : (IsMovingAverage em K complete E J S moves w (fn (x : X) => (chi x * chi x) * u x) b1)) (k2 : (IsMovingAverage em K complete E J S moves w (fn (x : X) => chi x * u x) b2)) (k3 : (IsMovingAverage em K complete E J S moves w u b3)) (A : (rel (ring K))) (jA : Has (fn (x : X) => |u x|) A) ;
+Section (b1 b2 b3 : (NumFun K (el (vecs E)))) (k1 : (IsMovingAverage K complete E J S moves w (fn (x : X) => (chi x * chi x) * u x) b1)) (k2 : (IsMovingAverage K complete E J S moves w (fn (x : X) => chi x * u x) b2)) (k3 : (IsMovingAverage K complete E J S moves w u b3)) (A : (rel (ring K))) (jA : Has (fn (x : X) => |u x|) A) ;
 let psi x := ((b1 x - (chi x * b2 x + chi x * b2 x)) + (chi x * chi x) * b3 x) ;
 Schema commutator_point_below (x : X) : gr x * gr x + gi x * gi x <= (k * k) * psi x :=
-  (commutator_row_below em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 chi fr fi (fn (y : X) => q x y) x k k0 (fn (z : X) => qb x z) (gr x) (gi x) (psi x) (j1 x) (j2 x)
-    (spread_of_function orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 (fn (y : X) => density_bounded orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP y) (density_continuous orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP) jA k1 k2 k3 x)) ;
+  (commutator_row_below K complete E J S moves orders w w0 Cw wb wc w1 chi fr fi (fn (y : X) => q x y) x k k0 (fn (z : X) => qb x z) (gr x) (gi x) (psi x) (j1 x) (j2 x)
+    (spread_of_function orders w0 wb wc w1 even mirrored cb xc jB h1 h2 (fn (y : X) => density_bounded orders w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP y) (density_continuous orders w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP) jA k1 k2 k3 x)) ;
 Schema commutator_total_below : (Exists (T : Scalar) * Both (Has (fn (x : X) => u x * ((chi x * chi x - (chi x * a1 x + chi x * a1 x)) + a2 x)) T) (P <= (k * k) * T)) :=
-  (exists_elim (T. t. (exists_intro T (both (snd t) (integral_is_monotone em complete S jP
-      (integral_is_multiple em complete S (k * k) (fst t)) (fn (x : X) => commutator_point_below orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP k1 k2 k3 jA)))))
-    (spread_turned orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 (fn (y : X) => density_bounded orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP y) (density_continuous orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP) jA k1 k2 k3)) ;
+  (exists_elim (T. t. (exists_intro T (both (snd t) (integral_is_monotone excluded_middle complete S jP
+      (integral_is_multiple excluded_middle complete S (k * k) (fst t)) (fn (x : X) => commutator_point_below orders w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP k1 k2 k3 jA)))))
+    (spread_turned orders w0 wb wc w1 even mirrored cb xc jB h1 h2 (fn (y : X) => density_bounded orders w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP y) (density_continuous orders w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP) jA k1 k2 k3)) ;
 End ;
 Schema commutator_at_most : (Exists (T : Scalar) * Both (Has (fn (x : X) => u x * ((chi x * chi x - (chi x * a1 x + chi x * a1 x)) + a2 x)) T) (P <= (k * k) * T)) :=
-  (exists_elim (A. jA. (exists_elim (b1. k1. (exists_elim (b2. k2. (exists_elim (b3. k3. (commutator_total_below orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP k1 k2 k3 jA))
-      (weight_average_exists em complete S moves orders cc ce un ux uq w0 wb wc w1 (fn (x : X) => density_bounded orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP x) (density_continuous orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP))))
-      (weight_average_exists em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 (fn (x : X) => chi x * u x) (c * (Cf * Cf + Cf * Cf)) (fn (x : X) => product_abs_below (cb x) (density_bounded orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP)) (fn (p : X) => times_continuous (xc p) ((density_continuous orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP) p)))))
-      (weight_average_exists em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 (fn (x : X) => (chi x * chi x) * u x) ((c * c) * (Cf * Cf + Cf * Cf)) (fn (x : X) => product_abs_below (product_abs_below (cb x) (cb x)) (density_bounded orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP)) (fn (p : X) => times_continuous (times_continuous (xc p) (xc p)) ((density_continuous orders cc ce un ux uq w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP) p)))))
-    (size_integrable em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 u (exists_intro U jU))) ;
+  (exists_elim (A. jA. (exists_elim (b1. k1. (exists_elim (b2. k2. (exists_elim (b3. k3. (commutator_total_below orders w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP k1 k2 k3 jA))
+      (weight_average_exists complete S moves orders w0 wb wc w1 (fn (x : X) => density_bounded orders w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP x) (density_continuous orders w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP))))
+      (weight_average_exists K complete E J S moves orders w w0 Cw wb wc w1 (fn (x : X) => chi x * u x) (c * (Cf * Cf + Cf * Cf)) (fn (x : X) => product_abs_below (cb x) (density_bounded orders w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP)) (fn (p : X) => times_continuous (xc p) ((density_continuous orders w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP) p)))))
+      (weight_average_exists K complete E J S moves orders w w0 Cw wb wc w1 (fn (x : X) => (chi x * chi x) * u x) ((c * c) * (Cf * Cf + Cf * Cf)) (fn (x : X) => product_abs_below (product_abs_below (cb x) (cb x)) (density_bounded orders w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP)) (fn (p : X) => times_continuous (times_continuous (xc p) (xc p)) ((density_continuous orders w0 wb wc w1 even mirrored cb xc jB h1 h2 frb fib frc fic jU k0 qb j1 j2 jP) p)))))
+    (size_integrable K complete E J S moves orders w w0 Cw wb wc w1 u (exists_intro U jU))) ;
 End ;
-End ;Section (em : ExcludedMiddle)
-  (Z : ComplexField)
-  (complete : (SupremumLaw (cf_reals Z)))
-  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
-  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
-  (p : (HasRealParts Z rpart ipart join))
-  (E : NormedSpace (cf_reals Z))
+End ;Section ;
+open the_complex_numbers ;
+Section (E : NormedSpace (cf_reals Z))
   (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z)))))
   (w : BumpIntegral (cf_reals Z) E J)
   (iv : TranslationInvariant (cf_reals Z) E J)
   (orders : (Forall (f : NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))) (R : (rel (ring (cf_reals Z)))) (j : (IntegralIs (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E))) (fn (f : NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))) => (IsBump (cf_reals Z) (normedProduct (cf_reals Z) E E) f)) (fn (f : NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))) => (iterated (cf_reals Z) (el (vecs E)) (el (vecs E)) J J f)) f R)) ->
         (HasIteratedIntegral (cf_reals Z) (el (vecs E)) (el (vecs E)) (fn (f : NumFun (cf_reals Z) (el (vecs E))) => (IsBump (cf_reals Z) E f)) J (fn (f : NumFun (cf_reals Z) (el (vecs E))) => (IsBump (cf_reals Z) E f)) J (swapped (cf_reals Z) (el (vecs E)) (el (vecs E)) f) R)))
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))))))
-  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E))))))
-  (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
-  (ux : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
-  (uq : (UniqueChoice (XYPairs (el (vecs E)) (el (vecs E))) (rel (ring (cf_reals Z)))))
   (G : AbelianGroup)
   (m : (Scaling (additive (cf_ring Z)) G))
   (B : (Form G (additive (cf_ring Z))))
@@ -119,9 +112,10 @@ End ;Section (em : ExcludedMiddle)
   (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
   (V : (Pi (c : (el (vecs E))) -> (Map G G)))
   (jV : (AreTranslations Z E J rpart ipart G R V))
-  (cn : (CountableChoice Nat))
-  (cv : (CountableChoice (el G)))
-  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (uv : UniqueChoice (el G) (rel (cf_ring Z))) (uw : UniqueChoice (el G) (el G)) ;
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) ;
+let cp := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E))))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let ux := (unique_choice (el (vecs E)) (rel (ring (cf_reals Z)))) ;
 let K := (cf_reals Z) ;
 let X := (el (vecs E)) ;
 let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
@@ -141,7 +135,7 @@ Section (S : (Map G G)) (ra : (Pi (x : (el (vecs E))) -> (el G))) (ker : (Pi (y 
   (wt : (NumFun (cf_reals Z) (el (vecs E)))) (wt0 : (Forall (x : (el (vecs E))) -> 0 <= wt x)) (Cw : (rel (ring (cf_reals Z)))) (wtb : (Forall (x : (el (vecs E))) -> |wt x| <= Cw)) (wtc : IsContinuousMap (cf_reals Z) E (fieldNormed (cf_reals Z)) wt) (wt1 : Has wt 1)
   (even : (Forall (z : (el (vecs E))) -> wt (-_E z) = wt z)) (mirrored : (Forall (g : (NumFun (cf_reals Z) (el (vecs E)))) (R : (rel (ring (cf_reals Z)))) (j : Has g R) -> Has (fn (z : X) => g (-_E z)) R))
   (k : (rel (ring (cf_reals Z)))) (k0 : 0 < k) (db : (Forall (x z : (el (vecs E))) -> |rpart (ker (x +_E z) x)| <= k * wt z))
-  (a1 a2 : (NumFun (cf_reals Z) (el (vecs E)))) (h1 : (IsMovingAverage em K complete E J w moves wt chi a1)) (h2 : (IsMovingAverage em K complete E J w moves wt (fn (x : X) => chi x * chi x) a2))
+  (a1 a2 : (NumFun (cf_reals Z) (el (vecs E)))) (h1 : (IsMovingAverage K complete E J w moves wt chi a1)) (h2 : (IsMovingAverage K complete E J w moves wt (fn (x : X) => chi x * chi x) a2))
   (f : (ComplexFun Z (el (vecs E)))) (fin : ((IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart) f)) (v : (el G)) (rf : (R f v)) (Cf : (rel (ring (cf_reals Z)))) (frb : (Forall (x : (el (vecs E))) -> |rpart (f x)| <= Cf)) (fib : (Forall (x : (el (vecs E))) -> |ipart (f x)| <= Cf))
   (frc : IsContinuousMap (cf_reals Z) E (fieldNormed (cf_reals Z)) (fn (x : X) => rpart (f x))) (fic : IsContinuousMap (cf_reals Z) E (fieldNormed (cf_reals Z)) (fn (x : X) => ipart (f x))) ;
 let u := (fn (x : X) => rpart (f x) * rpart (f x) + ipart (f x) * ipart (f x)) ;
@@ -149,13 +143,13 @@ let m9 := (fn (x : X) => (chi x * chi x - (chi x * a1 x + chi x * a1 x)) + a2 x)
 let cutRow := (fn (x : X) => (B (ra x) (W v))) ;
 let row := (fn (x : X) => (B (ra x) v)) ;
 let gap := (Sum cutRow (Neg ((mulReal Z X chi) row))) ;
-Schema cut_function_in : (InL2 ((mulReal Z X chi) f)) := (l2_multiplied_in em Z complete X Bump J w rpart ipart join p chi (fn (x : X) => False) (null_empty w) cp un ux bump_products (continuous_measurable em complete cb w cp un ux xc) 1 (fn (x : X) (o : (Not False)) => (cb x)) f fin) ;
-Schema cut_row_in : (InL2 ((mulReal Z X chi) row)) := (l2_multiplied_in em Z complete X Bump J w rpart ipart join p chi (fn (x : X) => False) (null_empty w) cp un ux bump_products (continuous_measurable em complete cb w cp un ux xc) 1 (fn (x : X) (o : (Not False)) => (cb x)) row (fst (snd (acts v f fin rf)))) ;
-let cutActs := (acts (W v) ((mulReal Z X chi) f) (cut_function_in em Z complete rpart ipart join p E J w iv orders cc cp un ux uq G m B Q R s q l n nq V jV cn cv hE uv uw S ra ker real acts W chi cb xc B9 jB jW wt wt0 Cw wtb wtc wt1 even mirrored k k0 db a1 a2 h1 h2 f fin v rf Cf frb fib frc fic) (jW f fin v rf)) ;
-Schema commutator_in : (InL2 gap) := (l2_sum em complete w p cp un ux bump_products (fst (snd cutActs)) (l2_neg em complete w p cp un ux bump_products (cut_row_in p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic))) ;
+Schema cut_function_in : (InL2 ((mulReal Z X chi) f)) := (l2_multiplied_in excluded_middle Z complete X Bump J w rpart ipart join p chi (fn (x : X) => False) (null_empty w) cp un ux bump_products (continuous_measurable excluded_middle complete cb w cp un ux xc) 1 (fn (x : X) (o : (Not False)) => (cb x)) f fin) ;
+Schema cut_row_in : (InL2 ((mulReal Z X chi) row)) := (l2_multiplied_in excluded_middle Z complete X Bump J w rpart ipart join p chi (fn (x : X) => False) (null_empty w) cp un ux bump_products (continuous_measurable excluded_middle complete cb w cp un ux xc) 1 (fn (x : X) (o : (Not False)) => (cb x)) row (fst (snd (acts v f fin rf)))) ;
+let cutActs := (acts (W v) ((mulReal Z X chi) f) (cut_function_in E J w iv orders G m B Q R s q l n nq V jV hE S ra ker real acts W chi cb xc B9 jB jW wt wt0 Cw wtb wtc wt1 even mirrored k k0 db a1 a2 h1 h2 f fin v rf Cf frb fib frc fic) (jW f fin v rf)) ;
+Schema commutator_in : (InL2 gap) := (l2_sum excluded_middle complete w p cp un ux bump_products (fst (snd cutActs)) (l2_neg excluded_middle complete w p cp un ux bump_products (cut_row_in orders s l nq jV hE real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic))) ;
 Schema commutator_class : (R gap (gadd G (S (W v)) (gneg G (W (S v))))) :=
-  ((fst (snd (snd (snd (snd (fst s)))))) cutRow (Neg ((mulReal Z X chi) row)) (fst (snd cutActs)) (l2_neg em complete w p cp un ux bump_products (cut_row_in p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic)) (S (W v)) (gneg G (W (S v))) (snd (snd cutActs))
-    ((fst (snd (snd (snd (snd (snd (fst s))))))) ((mulReal Z X chi) row) (cut_row_in p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (W (S v)) (jW row (fst (snd (acts v f fin rf))) (S v) (snd (snd (acts v f fin rf)))))) ;
+  ((fst (snd (snd (snd (snd (fst s)))))) cutRow (Neg ((mulReal Z X chi) row)) (fst (snd cutActs)) (l2_neg excluded_middle complete w p cp un ux bump_products (cut_row_in orders s l nq jV hE real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic)) (S (W v)) (gneg G (W (S v))) (snd (snd cutActs))
+    ((fst (snd (snd (snd (snd (snd (fst s))))))) ((mulReal Z X chi) row) (cut_row_in orders s l nq jV hE real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (W (S v)) (jW row (fst (snd (acts v f fin rf))) (S v) (snd (snd (acts v f fin rf)))))) ;
 Schema commutator_real_value (x : X) : rpart (cutRow x) - chi x * rpart (row x) = rpart (gap x) :=
   (eq_sym (eq_trans (sum_real_part p) (eq_map (z. rpart (cutRow x) + z)
     (eq_trans (neg_real_part p (((mulReal Z X chi) row) x)) (eq_map (z. -z) (real_times_real_part p (chi x) (row x))))))) ;
@@ -163,21 +157,22 @@ Schema commutator_imaginary_value (x : X) : ipart (cutRow x) - chi x * ipart (ro
   (eq_sym (eq_trans (sum_imag_part p) (eq_map (z. ipart (cutRow x) + z)
     (eq_trans (neg_imag_part p (((mulReal Z X chi) row) x)) (eq_map (z. -z) (real_times_imag_part p (chi x) (row x))))))) ;
 Schema commutator_real_row (x : X) : Has (fn (y : X) => (rpart (ker y x) * (chi y - chi x)) * rpart (f y)) (rpart (gap x)) :=
-  (row_difference em K complete E J w moves orders cc cp un ux uq wt wt0 Cw wtb wtc wt1 (fn (y : X) => rpart (ker y x) * rpart (((mulReal Z X chi) f) y)) (fn (y : X) => rpart (ker y x) * rpart (f y)) (fn (y : X) => (rpart (ker y x) * (chi y - chi x)) * rpart (f y)) (rpart (cutRow x)) (rpart (row x)) (chi x) (rpart (gap x))
-    (real_row em complete w p s q real real acts acts (continuous_measurable em complete cb w cp un ux xc) cb jW cp un ux bump_products l (cut_function_in p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (jW f fin v rf) real acts) (real_row em complete w p s q real real acts acts (continuous_measurable em complete cb w cp un ux xc) cb jW cp un ux bump_products l fin rf real acts)
-    (fn (y : X) => commutator_factored (real_times_real_part p)) (commutator_real_value p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic)) ;
+  (row_difference K complete E J w moves orders wt wt0 Cw wtb wtc wt1 (fn (y : X) => rpart (ker y x) * rpart (((mulReal Z X chi) f) y)) (fn (y : X) => rpart (ker y x) * rpart (f y)) (fn (y : X) => (rpart (ker y x) * (chi y - chi x)) * rpart (f y)) (rpart (cutRow x)) (rpart (row x)) (chi x) (rpart (gap x))
+    (real_row w s q real real acts acts (continuous_measurable excluded_middle complete cb w cp un ux xc) cb jW bump_products l (cut_function_in orders s l nq jV hE real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (jW f fin v rf) real acts) (real_row w s q real real acts acts (continuous_measurable excluded_middle complete cb w cp un ux xc) cb jW bump_products l fin rf real acts)
+    (fn (y : X) => commutator_factored (real_times_real_part p)) (commutator_real_value orders s l nq jV hE real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic)) ;
 Schema commutator_imaginary_row (x : X) : Has (fn (y : X) => (rpart (ker y x) * (chi y - chi x)) * ipart (f y)) (ipart (gap x)) :=
-  (row_difference em K complete E J w moves orders cc cp un ux uq wt wt0 Cw wtb wtc wt1 (fn (y : X) => rpart (ker y x) * ipart (((mulReal Z X chi) f) y)) (fn (y : X) => rpart (ker y x) * ipart (f y)) (fn (y : X) => (rpart (ker y x) * (chi y - chi x)) * ipart (f y)) (ipart (cutRow x)) (ipart (row x)) (chi x) (ipart (gap x))
-    (imaginary_row em complete w p s q real real acts acts (continuous_measurable em complete cb w cp un ux xc) cb jW cp un ux bump_products l (cut_function_in p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (jW f fin v rf) real acts) (imaginary_row em complete w p s q real real acts acts (continuous_measurable em complete cb w cp un ux xc) cb jW cp un ux bump_products l fin rf real acts)
-    (fn (y : X) => commutator_factored (real_times_imag_part p)) (commutator_imaginary_value p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic)) ;
+  (row_difference K complete E J w moves orders wt wt0 Cw wtb wtc wt1 (fn (y : X) => rpart (ker y x) * ipart (((mulReal Z X chi) f) y)) (fn (y : X) => rpart (ker y x) * ipart (f y)) (fn (y : X) => (rpart (ker y x) * (chi y - chi x)) * ipart (f y)) (ipart (cutRow x)) (ipart (row x)) (chi x) (ipart (gap x))
+    (imaginary_row w s q real real acts acts (continuous_measurable excluded_middle complete cb w cp un ux xc) cb jW bump_products l (cut_function_in orders s l nq jV hE real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (jW f fin v rf) real acts) (imaginary_row w s q real real acts acts (continuous_measurable excluded_middle complete cb w cp un ux xc) cb jW bump_products l fin rf real acts)
+    (fn (y : X) => commutator_factored (real_times_imag_part p)) (commutator_imaginary_value orders s l nq jV hE real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic)) ;
 Schema commutator_size : Has (fn (x : X) => rpart (gap x) * rpart (gap x) + ipart (gap x) * ipart (gap x)) (Q (gadd G (S (W v)) (gneg G (W (S v))))) :=
-  (class_square em complete w p s q (commutator_in p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (commutator_class p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic)) ;
-Schema density_total : Has (fn (x : X) => rpart (f x) * rpart (f x) + ipart (f x) * ipart (f x)) (Q v) := (class_square em complete w p s q fin rf) ;
+  (class_square w s q (commutator_in orders s l nq jV hE real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (commutator_class orders s l nq jV hE real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic)) ;
+Schema density_total : Has (fn (x : X) => rpart (f x) * rpart (f x) + ipart (f x) * ipart (f x)) (Q v) := (class_square w s q fin rf) ;
 Schema commutator_below_number (U P : Scalar) (jU : Has (fn (x : X) => rpart (f x) * rpart (f x) + ipart (f x) * ipart (f x)) U) (gr gi : NumFun K X)
     (j1 : (Forall (x : X) -> Has (fn (y : X) => (rpart (ker y x) * (chi y - chi x)) * rpart (f y)) (gr x))) (j2 : (Forall (x : X) -> Has (fn (y : X) => (rpart (ker y x) * (chi y - chi x)) * ipart (f y)) (gi x)))
     (jP : Has (fn (x : X) => gr x * gr x + gi x * gi x) P) : (Exists (T : Scalar) * Both (Has (fn (x : X) => u x * m9 x) T) (P <= (k * k) * T)) :=
-  (commutator_at_most em K complete E J w moves orders cc cp un ux uq wt wt0 Cw wtb wtc wt1 even mirrored chi 1 cb xc B9 jB a1 a2 h1 h2 (fn (x : X) => rpart (f x)) (fn (x : X) => ipart (f x)) Cf frb fib frc fic U jU (x. y. rpart (ker y x)) k k0 db gr gi j1 j2 P jP) ;
+  (commutator_at_most K complete E J w moves orders wt wt0 Cw wtb wtc wt1 even mirrored chi 1 cb xc B9 jB a1 a2 h1 h2 (fn (x : X) => rpart (f x)) (fn (x : X) => ipart (f x)) Cf frb fib frc fic U jU (x. y. rpart (ker y x)) k k0 db gr gi j1 j2 P jP) ;
 Schema commutator_below : (Exists (T : Scalar) * Both (Has (fn (x : X) => u x * m9 x) T) (Q (gadd G (S (W v)) (gneg G (W (S v)))) <= (k * k) * T)) :=
-  (commutator_below_number em Z complete rpart ipart join p E J w iv orders cc cp un ux uq G m B Q R s q l n nq V jV cn cv hE uv uw S ra ker real acts W chi cb xc B9 jB jW wt wt0 Cw wtb wtc wt1 even mirrored k k0 db a1 a2 h1 h2 f fin v rf Cf frb fib frc fic (Q v) (Q (gadd G (S (W v)) (gneg G (W (S v))))) (density_total p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (fn (x : X) => rpart (gap x)) (fn (x : X) => ipart (gap x)) (fn (x : X) => commutator_real_row p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (fn (x : X) => commutator_imaginary_row p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (commutator_size p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic)) ;
+  (commutator_below_number E J w iv orders G m B Q R s q l n nq V jV hE S ra ker real acts W chi cb xc B9 jB jW wt wt0 Cw wtb wtc wt1 even mirrored k k0 db a1 a2 h1 h2 f fin v rf Cf frb fib frc fic (Q v) (Q (gadd G (S (W v)) (gneg G (W (S v))))) (density_total orders s l nq jV hE real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (fn (x : X) => rpart (gap x)) (fn (x : X) => ipart (gap x)) (fn (x : X) => commutator_real_row orders s l nq jV hE real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (fn (x : X) => commutator_imaginary_row orders s l nq jV hE real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic) (commutator_size orders s l nq jV hE real acts cb xc jB jW wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic)) ;
+End ;
 End ;
 End ;

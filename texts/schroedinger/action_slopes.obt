@@ -16,6 +16,8 @@ use "row_premises.obt" ;
 use "power_weight_moves.obt" ;
 use "../functional_analysis/twice_moved_slope.obt" ;
 use "../functional_analysis/isometric_flow.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
@@ -34,7 +36,7 @@ open normed_signs K ;
 # Example: V(c) f = f(x + c) on R^n and a the j-th unit vector: U(h) f = f(x - h a).
 abbrevTerm familyAlong : TimeFamily K E := (fn (h : Scalar) => V (-_F (scaled F h a))) ;
 End ;
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (act : IsAction K E (x. y. g x y) F V)
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (act : IsAction K E (x. y. g x y) F V)
   (lV : (Forall (x : (el (vecs F))) -> IsLinear K E E (V x))) (near : MovesRowsLittle K E F V) (a : (el (vecs F))) ;
 open normed_signs K ;
 let U := (familyAlong K F E V a) ;
@@ -45,23 +47,23 @@ Schema along_vector_continuous : StronglyContinuous K E U :=
   (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. hr. (exists_elim (n. hn. (exists_intro n (both (fst hn) (fn (h : Scalar) (h0 : 0 <= h) (l : h <= n) =>
     (fst ((snd hr) (-_F (scaled F h a)) (fle_lt_trans (fle_trans (fle_of_eq (eq_trans norm_neg (eq_trans (norm_scaled h a) (eq_map (z. z * |a|_F) (fabs_of_nonneg h0))))) (fle_trans (fmul_le_right (norm_nonneg a) l) (snd (snd hn)))) (fhalf_less (fst hr)))))))))
     (small_factor K (|a|_F) (half * r) norm_nonneg (fhalf_of_pos (fst hr))))) (near x e e0))) ;
-Schema along_vector_start (x : Vec E) : (U 0) x =_E x := (eq_trans (eq_map (z. (V z) x) (zero_step_opposite em complete ig act lV near a)) ((fst (fst act)) x)) ;
-Schema along_vector_adds (s t : Scalar) (x : Vec E) : (U (s + t)) x =_E (U s) ((U t) x) := (eq_trans (eq_map (z. (V z) x) (steps_opposite em complete ig act lV near a s t)) ((snd (fst act)) (-_F (scaled F s a)) (-_F (scaled F t a)) x)) ;
+Schema along_vector_start (x : Vec E) : (U 0) x =_E x := (eq_trans (eq_map (z. (V z) x) (zero_step_opposite complete ig act lV near a)) ((fst (fst act)) x)) ;
+Schema along_vector_adds (s t : Scalar) (x : Vec E) : (U (s + t)) x =_E (U s) ((U t) x) := (eq_trans (eq_map (z. (V z) x) (steps_opposite complete ig act lV near a s t)) ((snd (fst act)) (-_F (scaled F s a)) (-_F (scaled F t a)) x)) ;
 Schema along_vector_short (t : Scalar) (x : Vec E) : |(U t) x|_E <= 1 * |x|_E := (fle_trans ((snd (fst (snd act))) (-_F (scaled F t a)) x) (fle_of_eq (eq_sym rone_left))) ;
 Schema along_vector_linear : FamilyLinear K E U := (fn (h : Scalar) => (lV (-_F (scaled F h a)))) ;
 Schema along_vector_group : IsContractionGroup K E U :=
-  (both (along_vector_linear em complete ig act lV near) (both (fn (x : Vec E) => (along_vector_start em complete ig act lV near)) (both (fn (s t : Scalar) (x : Vec E) => (along_vector_adds em complete ig act lV near)) (both (fn (t : Scalar) (x : Vec E) => (along_vector_short em complete ig act lV near)) (along_vector_continuous em complete ig act lV near))))) ;
+  (both (along_vector_linear complete ig act lV near) (both (fn (x : Vec E) => (along_vector_start complete ig act lV near)) (both (fn (s t : Scalar) (x : Vec E) => (along_vector_adds complete ig act lV near)) (both (fn (t : Scalar) (x : Vec E) => (along_vector_short complete ig act lV near)) (along_vector_continuous complete ig act lV near))))) ;
 Section (I : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (w : IsSimpleIntegral K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I) (moves : TranslationInvariant K F I) (q : NumFun K (el (vecs F))) (P : Fun K E E) (av : IsAverageOf K E (x. y. g x y) (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I q V P) ;
 let Bump := (fn (f : NumFun K (Vec F)) => (IsBump K F f)) ;
 let Has f c := (IntegralIs K (Vec F) Bump I f c) ;
 let step y := (scaled F y a) ;
-Schema average_commuting (c : Vec F) (f : Vec E) : P ((V c) f) =_E (V c) (P f) := (action_average_commutes em complete ig act w av) ;
+Schema average_commuting (c : Vec F) (f : Vec E) : P ((V c) f) =_E (V c) (P f) := (action_average_commutes complete ig act w av) ;
 Schema returned_after_step (z c : Vec F) (f : Vec E) : (V (z +_F c)) ((V (-_F c)) f) =_E (V z) f :=
   (eq_trans (eq_sym ((snd (fst act)) (z +_F c) (-_F c) f)) (eq_map (x. (V x) f) (calc (z +_F c) +_F (-_F c) =_F z by algebra))) ;
 Schema average_moved_value (f k : Vec E) (y : Scalar) : Has (fn (z : Vec F) => q (z +_F step y) * g ((V z) f) k) (g ((U y) (P f)) k) :=
-  (transport (u. Has (fn (z : Vec F) => q (z +_F step y) * g ((V z) f) k) (g u k)) (average_commuting em complete ig act lV near a w moves av (-_F (step y)) f)
-    (integral_is_same em complete w
-      (pulled_integral w (moves (step y)) (av ((U y) f) k)) (fn (z : Vec F) => (eq_map (u. q (z +_F step y) * g u k) (returned_after_step em complete ig act lV near a w moves av z (step y) f))))) ;
+  (transport (u. Has (fn (z : Vec F) => q (z +_F step y) * g ((V z) f) k) (g u k)) (average_commuting complete ig act lV near a w moves av (-_F (step y)) f)
+    (integral_is_same excluded_middle complete w
+      (pulled_integral w (moves (step y)) (av ((U y) f) k)) (fn (z : Vec F) => (eq_map (u. q (z +_F step y) * g u k) (returned_after_step complete ig act lV near a w moves av z (step y) f))))) ;
 End ;
 Section (I : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (w : IsSimpleIntegral K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I) (moves : TranslationInvariant K F I) (q q' : NumFun K (el (vecs F))) (B : (rel (ring K))) (m : IsMovedBy K F q q' a B) (P P' : Fun K E E) (av : IsAverageOf K E (x. y. g x y) (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I q V P) (av' : IsAverageOf K E (x. y. g x y) (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I q' V P') ;
 let Bump := (fn (f : NumFun K (Vec F)) => (IsBump K F f)) ;
@@ -71,11 +73,11 @@ Schema change_of_nonneg_factor (p p' u e s v : Scalar) (h : |p - p'| <= e * (s +
   (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc p * u - p' * u = (p - p') * u by algebra)) (eq_trans fabs_mul (eq_map (z. |p - p'| * z) (fabs_of_nonneg u0)))))
     (fle_trans (fmul_le_right u0 h) (fle_of_eq (calc (e * (s + v)) * u = e * (s * u + v * u) by algebra)))) ;
 Schema average_steps_ordered (f k : Vec E) (pos : (Forall (z : Vec F) -> 0 <= g ((V z) f) k)) (y : Scalar) : |g ((U y) (P f)) k - g (P f) k| <= |y| * B * (g ((U y) (P' f)) k + g (P' f) k) :=
-  (integral_size_below em complete w
-    (integral_is_difference em complete w (average_moved_value em complete ig act lV near a w moves av f k y) (av f k))
-    (integral_is_multiple em complete w (|y| * B)
-      (integral_is_sum em complete w (average_moved_value em complete ig act lV near a w moves av' f k y) (av' f k)))
-    (fn (z : Vec F) => (change_of_nonneg_factor em complete ig act lV near w moves m av av' ((m y) z) (pos z)))) ;
+  (integral_size_below complete w
+    (integral_is_difference excluded_middle complete w (average_moved_value complete ig act lV near a w moves av f k y) (av f k))
+    (integral_is_multiple excluded_middle complete w (|y| * B)
+      (integral_is_sum excluded_middle complete w (average_moved_value complete ig act lV near a w moves av' f k y) (av' f k)))
+    (fn (z : Vec F) => (change_of_nonneg_factor complete ig act lV near w moves m av av' ((m y) z) (pos z)))) ;
 End ;
 Section (I : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (w : IsSimpleIntegral K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I) (moves : TranslationInvariant K F I) (q q' : NumFun K (el (vecs F))) (B : (rel (ring K))) (B0 : 0 <= B)
   (one : IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I q' (rone (ring K))) (m : IsMovedBy K F q q' a B) (P : Fun K E E) (av : IsAverageOf K E (x. y. g x y) (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I q V P) ;
@@ -83,29 +85,29 @@ let Bump := (fn (f : NumFun K (Vec F)) => (IsBump K F f)) ;
 let Has f c := (IntegralIs K (Vec F) Bump I f c) ;
 let step y := (scaled F y a) ;
 Schema weights_total (n y : Scalar) : Has (fn (z : Vec F) => (q' (z +_F step y) + q' z) * n) (n * (1 + 1)) :=
-  (integral_is_same em complete w
-    (integral_is_multiple em complete w n (integral_is_sum em complete w (pulled_integral w (moves (step y)) one) one)) (fn (z : Vec F) => rmul_comm)) ;
+  (integral_is_same excluded_middle complete w
+    (integral_is_multiple excluded_middle complete w n (integral_is_sum excluded_middle complete w (pulled_integral w (moves (step y)) one) one)) (fn (z : Vec F) => rmul_comm)) ;
 Schema change_of_factor (p p' u e s n : Scalar) (h : |p - p'| <= e * s) (l : |u| <= n) : |p * u - p' * u| <= e * (s * n) :=
   (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc p * u - p' * u = (p - p') * u by algebra)) fabs_mul))
     (fle_trans (fmul_le_both fabs_nonneg h fabs_nonneg l) (fle_of_eq (calc (e * s) * n = e * (s * n) by algebra)))) ;
 Schema average_change_paired (f k : Vec E) (y : Scalar) : |g ((U y) (P f)) k - g (P f) k| <= |y| * B * (|f|_E * |k|_E * (1 + 1)) :=
-  (integral_size_below em complete w
-    (integral_is_difference em complete w (average_moved_value em complete ig act lV near a w moves av f k y) (av f k))
-    (integral_is_multiple em complete w (|y| * B) (weights_total em complete ig act lV near w moves B0 one m av (|f|_E * |k|_E) y))
-    (fn (z : Vec F) => (change_of_factor em complete ig act lV near w moves B0 one m av ((m y) z) (action_value_bounded ig act z)))) ;
+  (integral_size_below complete w
+    (integral_is_difference excluded_middle complete w (average_moved_value complete ig act lV near a w moves av f k y) (av f k))
+    (integral_is_multiple excluded_middle complete w (|y| * B) (weights_total complete ig act lV near w moves B0 one m av (|f|_E * |k|_E) y))
+    (fn (z : Vec F) => (change_of_factor complete ig act lV near w moves B0 one m av ((m y) z) (action_value_bounded ig act z)))) ;
 Schema size_below_by_square (x C : Scalar) (x0 : 0 <= x) (C0 : 0 <= C) (h : x * x <= C * x) : x <= C :=
   (or_elim (e. (fle_trans (fle_of_eq e) C0)) (p. (positive_cancel p (fle_trans h (fle_of_eq rmul_comm)))) (fzero_or_pos x0)) ;
 Schema average_change (f : Vec E) (y : Scalar) : |(U y) (P f) -_E P f|_E <= (B + B) * |y| * |f|_E :=
-  (size_below_by_square em complete ig act lV near w moves B0 one m av norm_nonneg (fmul_nonneg (fmul_nonneg (fadd_nonneg B0 B0) fabs_nonneg) norm_nonneg)
+  (size_below_by_square complete ig act lV near w moves B0 one m av norm_nonneg (fmul_nonneg (fmul_nonneg (fadd_nonneg B0 B0) fabs_nonneg) norm_nonneg)
     (fle_trans (fle_of_eq (eq_trans (eq_sym (form_self ig)) (form_left_gap ig ((U y) (P f)) (P f) ((U y) (P f) -_E P f))))
-      (fle_trans (fle_abs (g ((U y) (P f)) ((U y) (P f) -_E P f) - g (P f) ((U y) (P f) -_E P f))) (fle_trans (average_change_paired em complete ig act lV near w moves B0 one m av f ((U y) (P f) -_E P f) y)
+      (fle_trans (fle_abs (g ((U y) (P f)) ((U y) (P f) -_E P f) - g (P f) ((U y) (P f) -_E P f))) (fle_trans (average_change_paired complete ig act lV near w moves B0 one m av f ((U y) (P f) -_E P f) y)
         (fle_of_eq (calc |y| * B * (|f|_E * |(U y) (P f) -_E P f|_E * (1 + 1)) = (B + B) * |y| * |f|_E * |(U y) (P f) -_E P f|_E by algebra)))))) ;
 Schema average_moved_twice (f : Vec E) (y : Scalar) : |(U y) ((U y) (P (P f)) -_E P (P f)) -_E ((U y) (P (P f)) -_E P (P f))|_E <= (B + B) * (B + B) * |f|_E * (y * y) :=
-  (fle_trans (fle_of_eq (eq_map (z. |(U y) z -_E z|_E) (eq_trans (group_sub_eq (eq_sym (average_commuting em complete ig act lV near a w moves av (-_F (step y)) (P f))) (refl (P (P f)))) (eq_sym (linear_sub (average_linear em complete ig w av lV) ((U y) (P f)) (P f))))))
-    (fle_trans (average_change em complete ig act lV near w moves B0 one m av) (fle_trans (fmul_le (fmul_nonneg (fadd_nonneg B0 B0) (fabs_nonneg y)) (average_change em complete ig act lV near w moves B0 one m av f y))
+  (fle_trans (fle_of_eq (eq_map (z. |(U y) z -_E z|_E) (eq_trans (group_sub_eq (eq_sym (average_commuting complete ig act lV near a w moves av (-_F (step y)) (P f))) (refl (P (P f)))) (eq_sym (linear_sub (average_linear complete ig w av lV) ((U y) (P f)) (P f))))))
+    (fle_trans (average_change complete ig act lV near w moves B0 one m av) (fle_trans (fmul_le (fmul_nonneg (fadd_nonneg B0 B0) (fabs_nonneg y)) (average_change complete ig act lV near w moves B0 one m av f y))
       (fle_of_eq (eq_trans (calc (B + B) * |y| * ((B + B) * |y| * |f|_E) = (B + B) * (B + B) * |f|_E * (|y| * |y|) by algebra) (eq_map (z. (B + B) * (B + B) * |f|_E * z) (fabs_square y))))))) ;
-Schema average_twice_slope (ba : IsBanach K E) (cp : CountableChoice (Path K E)) (uc : UniqueChoice (Sigma (t : Scalar) * Vec E) (Vec E)) (f : Vec E) : (Exists (y : Vec E) * HasSlope0 K E U (P (P f)) y) :=
-  (twice_moved_slope em complete ba cp uc (contraction_group_generated (along_vector_group em complete ig act lV near)) (fmul_nonneg (fmul_nonneg (fadd_nonneg B0 B0) (fadd_nonneg B0 B0)) (norm_nonneg f))
-    (fn (h : Scalar) (h0 : 0 <= h) (h1 : h <= 1) => (average_moved_twice em complete ig act lV near w moves B0 one m av))) ;
+Schema average_twice_slope (ba : IsBanach K E) (f : Vec E) : (Exists (y : Vec E) * HasSlope0 K E U (P (P f)) y) :=
+  (twice_moved_slope excluded_middle complete ba cp uc (contraction_group_generated (along_vector_group complete ig act lV near)) (fmul_nonneg (fmul_nonneg (fadd_nonneg B0 B0) (fadd_nonneg B0 B0)) (norm_nonneg f))
+    (fn (h : Scalar) (h0 : 0 <= h) (h1 : h <= 1) => (average_moved_twice complete ig act lV near w moves B0 one m av))) where cp := (countable_choice (Path K E)) and uc := (unique_choice (Sigma (t : Scalar) * Vec E) (Vec E)) ;
 End ;
 End ;

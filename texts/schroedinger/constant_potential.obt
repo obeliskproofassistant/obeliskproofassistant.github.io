@@ -16,6 +16,9 @@ use "semigroup_bounds.obt";
 use "l2_orbit_spectrum.obt";
 use "semigroup_injective.obt";
 use "commuting_semigroups.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
 Section (K : OrderedField) (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) ;
 open normed_signs K ;
@@ -46,66 +49,73 @@ Schema multiples_apart (a b : Scalar) (l : a <= b) (u w v : Vec E) (e1 : w =_E b
     (norm_scaled_nonneg K E (b - a) v (fsub_nonneg K a b l))) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) ;
+Section (E : InnerProductSpace) (h : HilbertSpace E) ;
 open inner_signs E ;
-Section (n : Map (vectors E) R) (nq : NormOf E n) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) ;
+Section (n : Map (vectors E) R) (nq : NormOf E n) ;
+let uc := (unique_choice (Sigma (t : Real) * Vec) Vec) ;
 let N := (normedFrom E n nq) ;
 Schema identity_symmetric : SymmetricOperator E (fn (x : Vec) => x) := (fn (x y : Vec) => refl (inner x y)) ;
 Schema constant_symmetric (V : Operator E) (c : Real) (e : (Forall (x : Vec) -> V x = complex c \Scaling x)) : SymmetricOperator E V :=
   (fn (x y : Vec) => (eq_trans Complex (inner (V x) y) (inner (complex c \Scaling x) y) (inner x (V y)) (eq_map Vec Complex (z. inner z y) (V x) (complex c \Scaling x) (e x))
-    (eq_trans Complex (inner (complex c \Scaling x) y) (inner x (complex c \Scaling y)) (inner x (V y)) ((symmetric_real_multiple E c (fn (x : Vec) => x) (identity_symmetric em E h n nq uc)) x y)
+    (eq_trans Complex (inner (complex c \Scaling x) y) (inner x (complex c \Scaling y)) (inner x (V y)) ((symmetric_real_multiple E c (fn (x : Vec) => x) (identity_symmetric E h n nq)) x y)
       (eq_map Vec Complex (z. inner x z) (complex c \Scaling y) (V y) (eq_sym Vec (V y) (complex c \Scaling y) (e y)))))) ;
 Section (G : Relation E) (s : SelfAdjointGraph E G) (dense : DenseDomain E G) (p : PositiveGraph E G)
     (P : (Pi (t : Real) -> Operator E)) (gP : IsGeneratedBy Reals N (x. y. G x y) P) (M : Real) (M0 : 0_R <=_R M) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d)
     (V : Operator E) (T : (Pi (t : Real) -> Operator E)) (gT : IsGrowingSemigroup Reals N (x. y. (SumWith E G V) x y) d T) ;
 Schema constant_unique (c : Real) (l : fabs Reals c <=_R M) (e : (Forall (x : Vec) -> V x = complex c \Scaling x)) (U : (Pi (t : Real) -> Operator E))
     (gU : IsGrowingSemigroup Reals N (x. y. (SumWith E G V) x y) d U) (t : Real) (t0 : 0_R <=_R t) (x : Vec) : (T t) x = (U t) x :=
-  (bounded_below_unique em E h uc n nq (SumWith E G V) (sum_selfadjoint E G s V (constant_symmetric em E h n nq uc V c e)) (sum_dense E G dense V) M M0
-    (sum_bounded_below E G p V (constant_symmetric em E h n nq uc V c e) M
-      (potential_form_above em E h n nq uc G s dense p V (constant_symmetric em E h n nq uc V c e) M M0 (constant_size Reals N c M l V e) d i)) d i T U gT gU t t0 x) ;
+  (bounded_below_unique excluded_middle E h uc n nq (SumWith E G V) (sum_selfadjoint E G s V (constant_symmetric E h n nq V c e)) (sum_dense E G dense V) M M0
+    (sum_bounded_below E G p V (constant_symmetric E h n nq V c e) M
+      (potential_form_above E h n nq G s dense p V (constant_symmetric E h n nq V c e) M M0 (constant_size Reals N c M l V e) d i)) d i T U gT gU t t0 x) ;
 Schema potential_to (c : Real) (e : (Forall (x : Vec) -> V x = complex c \Scaling x)) (x y : Vec) (g : (sumGraph Reals N (x. y. G x y) (fn (x : (el (vecs N))) => (scaled N c x))) x y) : (SumWith E G V) x y := (transport Vec (z. G x (vsub E y z)) (complex c \Scaling x) (V x) (eq_sym Vec (V x) (complex c \Scaling x) (e x)) g) ;
 Schema potential_from (c : Real) (e : (Forall (x : Vec) -> V x = complex c \Scaling x)) (x y : Vec) (g : (SumWith E G V) x y) : (sumGraph Reals N (x. y. G x y) (fn (x : (el (vecs N))) => (scaled N c x))) x y := (transport Vec (z. G x (vsub E y z)) (V x) (complex c \Scaling x) (e x) g) ;
 Schema same_potential (c : Real) (e : (Forall (x : Vec) -> V x = complex c \Scaling x)) (U : (Pi (t : Real) -> Operator E))
     (g : IsGrowingSemigroup Reals N (x. y. (sumGraph Reals N (x. y. G x y) (fn (x : (el (vecs N))) => (scaled N c x))) x y) d U) : IsGrowingSemigroup Reals N (x. y. (SumWith E G V) x y) d U :=
   (growing_same Reals N (x. y. (sumGraph Reals N (x. y. G x y) (fn (x : (el (vecs N))) => (scaled N c x))) x y) (x. y. (SumWith E G V) x y)
-    (fn (x y : Vec) (o : (sumGraph Reals N (x. y. G x y) (fn (x : (el (vecs N))) => (scaled N c x))) x y) => (potential_to em E h n nq uc G s dense p P gP M M0 d i V T gT c e x y o))
-    (fn (x y : Vec) (o : (SumWith E G V) x y) => (potential_from em E h n nq uc G s dense p P gP M M0 d i V T gT c e x y o)) d U g) ;
+    (fn (x y : Vec) (o : (sumGraph Reals N (x. y. G x y) (fn (x : (el (vecs N))) => (scaled N c x))) x y) => (potential_to E h n nq G s dense p P gP M M0 d i V T gT c e x y o))
+    (fn (x y : Vec) (o : (SumWith E G V) x y) => (potential_from E h n nq G s dense p P gP M M0 d i V T gT c e x y o)) d U g) ;
 Schema raised_sum_generated : IsGrowingSemigroup Reals N (x. y. (sumGraph Reals N (x. y. G x y) (fn (x : (el (vecs N))) => (scaled N M x))) x y) d (timesNumbers Reals N d P) := (scaled_down_semigroup Reals N M M0 d i (x. y. G x y) P gP) ;
-Schema raised_family (e : (Forall (x : Vec) -> V x = complex M \Scaling x)) : IsGrowingSemigroup Reals N (x. y. (SumWith E G V) x y) d (timesNumbers Reals N d P) := (same_potential em E h n nq uc G s dense p P gP M M0 d i V T gT M e (timesNumbers Reals N d P) (raised_sum_generated em E h n nq uc G s dense p P gP M M0 d i V T gT)) ;
+Schema raised_family (e : (Forall (x : Vec) -> V x = complex M \Scaling x)) : IsGrowingSemigroup Reals N (x. y. (SumWith E G V) x y) d (timesNumbers Reals N d P) := (same_potential E h n nq G s dense p P gP M M0 d i V T gT M e (timesNumbers Reals N d P) (raised_sum_generated E h n nq G s dense p P gP M M0 d i V T gT)) ;
 Schema raised_semigroup (e : (Forall (x : Vec) -> V x = complex M \Scaling x)) (t : Real) (t0 : 0_R <=_R t) (x : Vec) : (T t) x = complex (d t) \Scaling ((P t) x) :=
-  (constant_unique em E h n nq uc G s dense p P gP M M0 d i V T gT M (own_size Reals M M0) e (timesNumbers Reals N d P) (raised_family em E h n nq uc G s dense p P gP M M0 d i V T gT e) t t0 x) ;
+  (constant_unique E h n nq G s dense p P gP M M0 d i V T gT M (own_size Reals M M0) e (timesNumbers Reals N d P) (raised_family E h n nq G s dense p P gP M M0 d i V T gT e) t t0 x) ;
 Schema lowered_sum_generated : IsGrowingSemigroup Reals N (x. y. (sumGraph Reals N (x. y. G x y) (fn (x : (el (vecs N))) => (scaled N (rneg (ring Reals) M) x))) x y) d (timesNumbers Reals N (fn (t : Real) => finv Reals (d t)) P) := (scaled_up_semigroup Reals N M M0 d i (x. y. G x y) P gP) ;
-Schema lowered_family (e : (Forall (x : Vec) -> V x = complex (rneg (ring Reals) M) \Scaling x)) : IsGrowingSemigroup Reals N (x. y. (SumWith E G V) x y) d (timesNumbers Reals N (fn (t : Real) => finv Reals (d t)) P) := (same_potential em E h n nq uc G s dense p P gP M M0 d i V T gT (rneg (ring Reals) M) e (timesNumbers Reals N (fn (t : Real) => finv Reals (d t)) P) (lowered_sum_generated em E h n nq uc G s dense p P gP M M0 d i V T gT)) ;
+Schema lowered_family (e : (Forall (x : Vec) -> V x = complex (rneg (ring Reals) M) \Scaling x)) : IsGrowingSemigroup Reals N (x. y. (SumWith E G V) x y) d (timesNumbers Reals N (fn (t : Real) => finv Reals (d t)) P) := (same_potential E h n nq G s dense p P gP M M0 d i V T gT (rneg (ring Reals) M) e (timesNumbers Reals N (fn (t : Real) => finv Reals (d t)) P) (lowered_sum_generated E h n nq G s dense p P gP M M0 d i V T gT)) ;
 Schema lowered_semigroup (e : (Forall (x : Vec) -> V x = complex (rneg (ring Reals) M) \Scaling x)) (t : Real) (t0 : 0_R <=_R t) (x : Vec) : (T t) x = complex (finv Reals (d t)) \Scaling ((P t) x) :=
-  (constant_unique em E h n nq uc G s dense p P gP M M0 d i V T gT (rneg (ring Reals) M) (negative_size Reals M M0) e (timesNumbers Reals N (fn (t : Real) => finv Reals (d t)) P) (lowered_family em E h n nq uc G s dense p P gP M M0 d i V T gT e) t t0 x) ;
+  (constant_unique E h n nq G s dense p P gP M M0 d i V T gT (rneg (ring Reals) M) (negative_size Reals M M0) e (timesNumbers Reals N (fn (t : Real) => finv Reals (d t)) P) (lowered_family E h n nq G s dense p P gP M M0 d i V T gT e) t t0 x) ;
 End ;
 End ;
 End ;
 
 # ---- multiplication by a function that is the same number everywhere ----
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+Section ;
+open the_complex_numbers ;
+Section (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) ;
 open l2_signs Z X L I rpart ipart ;
 let K := (cf_reals Z) ;
 let Mul V := (mulReal Z X V) ;
 let Pull chi := (pullBy Z X chi) ;
-Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice X Real)) (pr : (SimpleProducts K X L))
+Section (pr : (SimpleProducts K X L))
     (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) ;
+let cc := (countable_choice (Pi (n : Nat) -> (NumFun K X))) ;
+let un := (unique_choice Nat Real) ;
+let uc := (unique_choice X Real) ;
 
 Section (V : (NumFun K X)) (T : (Pi (x : X) -> prop)) (null : (IsNull K X L I T)) (mV : (IsMeasurable K X L I V)) (M : Real) (b : (BoundedOutside K X V M T))
     (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (Mul V) W)) (c : Real) (e : (Forall (x : X) -> (Id Real (V x) c))) ;
 Schema constant_multiplier (u : (el G)) : (Id (el G) (W u) ((m ((cf_real Z) c)) u)) :=
   (exists_elim (f. o. (related_same_vector Z Fun InL2 Same (fst l) (funSum Z X) (funZero Z X) (funNeg Z X) (funScale Z X) (fst (snd l)) G m R (fst s) ((Mul V) f) ((Scale ((cf_real Z) c)) f)
-      (l2_multiplied_in em Z complete X L I w rpart ipart join p V T null cc un uc pr mV M b f (fst o)) ((fst ((fst (snd (snd l))) ((cf_real Z) c))) f (fst o)) (W u) ((m ((cf_real Z) c)) u)
+      (l2_multiplied_in excluded_middle Z complete X L I w rpart ipart join p V T null cc un uc pr mV M b f (fst o)) ((fst ((fst (snd (snd l))) ((cf_real Z) c))) f (fst o)) (W u) ((m ((cf_real Z) c)) u)
       ((((jW f) (fst o)) u) (snd o)) ((snd (snd (snd (snd (snd (snd (fst s))))))) f (fst o) ((cf_real Z) c) u (snd o))
       (same_everywhere Z X L I w ((Mul V) f) ((Scale ((cf_real Z) c)) f) (fn (x : X) => (eq_map Real (rel (cf_ring Z)) (y. (rmul (cf_ring Z) ((cf_real Z) y) (f x))) (V x) c (e x))))))
     ((fst (fst s)) u)) ;
 End ;
 End ;
 End ;
+End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (complete : SupremumLaw (RealField E)) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (T : (Pi (t : (el (Rx E))) -> Operator E)) (h : IsHeatSemigroup E n nq T) ;
+Section (E : InnerProductSpace) (complete : SupremumLaw (RealField E)) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (T : (Pi (t : (el (Rx E))) -> Operator E)) (h : IsHeatSemigroup E n nq T) ;
 open inner_signs E ;
 # e^(-tA) x = 0 holds only for x = 0
 Schema heat_not_zero (t : Real) (t0 : 0_R <=_R t) (x : Vec) (e : n ((T t) x) =_R 0_R) : x = 0 :=
-  (semigroup_injective em E complete n nq T (fst (snd (fst (fst h)))) (snd (fst h)) (fst (snd (snd (snd (fst (fst h)))))) t t0 x (inner_norm_definite E n nq ((T t) x) e)) ;
+  (semigroup_injective E complete n nq T (fst (snd (fst (fst h)))) (snd (fst h)) (fst (snd (snd (snd (fst (fst h)))))) t t0 x (inner_norm_definite E n nq ((T t) x) e)) ;
 End ;

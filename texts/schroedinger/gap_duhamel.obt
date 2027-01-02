@@ -5,8 +5,9 @@
 # [WHY] duhamel.obt asks for the domain of the generator of S. Here S(h) - T(h) has a slope at every vector, not only on a domain, so no domain is needed.
 # Proof: -S(t - s) T(s) x has the slope S(t - s) W T(s) x in s, because S(t - q) T(q) x - S(t - p) T(p) x = -S(t - q) (S(h) - T(h)) T(p) x for h = q - p.
 use "bundled_rows.obt";
+use "../common/excluded_middle.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (S : TimeFamily K E) (lS : FamilyLinear K E S) (sS : IsSemigroup K E S) (cS : StronglyContinuous K E S) (c : IsContraction K E S)
+Section (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (S : TimeFamily K E) (lS : FamilyLinear K E S) (sS : IsSemigroup K E S) (cS : StronglyContinuous K E S) (c : IsContraction K E S)
   (T : TimeFamily K E) (lT : FamilyLinear K E T) (sT : IsSemigroup K E T) (cT : StronglyContinuous K E T) (b B : (rel (ring K))) (B0 : (fle K (rzero (ring K)) B)) (tB : BoundedUpTo K E T b B)
   (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (W : Fun K E E) (k : (rel (ring K))) (k0 : (fle K (rzero (ring K)) k)) (near : IsGapBelow K E S T k b) (slope : IsGapSlope K E S T W) ;
 open normed_signs K ;
@@ -20,12 +21,12 @@ Schema meeting_change (t p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (qt : q <= t)
 Schema meeting_slope_near (t p q r n f : Scalar) (p0 : 0 <= p) (pq : p <= q) (qt : q <= t) (tb : t <= b) (x : Vec E) (i : |(T p) x -_E (T r) x|_E <= n) (j : |diff (q - p) ((T r) x) -_E (q - p) \Scaling_E W ((T r) x)|_E <= (q - p) * n)
     (l : IsNear K E f ((S (t - q)) (W ((T r) x))) ((S (t - r)) (W ((T r) x)))) : IsNear K E ((q - p) * ((k + 1) * n + f)) ((minusMeeting t x) q -_E (minusMeeting t x) p) ((q - p) \Scaling_E ((S (t - r)) (W ((T r) x)))) :=
   (near_replaced
-    (eq_sym (meeting_change em complete lS sS cS c lT sT cT B0 tB ig k0 near slope p0 pq qt)) refl
+    (eq_sym (meeting_change complete lS sS cS c lT sT cT B0 tB ig k0 near slope p0 pq qt)) refl
     (near_less (fle_of_eq (calc (q - p) * ((k + 1) * n) + (q - p) * f = (q - p) * ((k + 1) * n + f) by algebra))
       (near_trans
         (near_replaced (refl ((S (t - q)) (diff (q - p) ((T p) x)))) ((snd (lS (t - q))) (q - p) (W ((T r) x)))
           (semigroup_near K E S lS sS cS c (t - q) (fsub_nonneg qt) ((q - p) * ((k + 1) * n)) (diff (q - p) ((T p) x)) ((q - p) \Scaling_E W ((T r) x))
-            (step_difference_near em K complete E (x. y. g x y) ig S T W lS lT k b k0 near (q - p) (fsub_nonneg pq) (fle_trans (time_left_below_end p0) (fle_trans qt tb)) ((T r) x) ((T p) x) n i j)))
+            (step_difference_near K complete E (x. y. g x y) ig S T W lS lT k b k0 near (q - p) (fsub_nonneg pq) (fle_trans (time_left_below_end p0) (fle_trans qt tb)) ((T r) x) ((T p) x) n i j)))
         (transport (z. IsNear K E (z * f) ((q - p) \Scaling_E ((S (t - q)) (W ((T r) x)))) ((q - p) \Scaling_E ((S (t - r)) (W ((T r) x))))) (fabs_of_nonneg (fsub_nonneg pq)) (near_scaled l))))) ;
 Schema share_of_rate (n e : Scalar) (l : (k + 1) * n <= half * e) : (k + 1) * n + half * e <= e := (fle_eq refl fhalf_sum (fle_add_both l (fle_refl K (half * e)))) ;
 Schema gap_primitive (t : Scalar) (tb : t <= b) (x : Vec E) : IsCurvePrimitive K E (duhamelCurve K E S W T t x) (minusMeeting t x) 0 t :=
@@ -35,20 +36,20 @@ Schema gap_primitive (t : Scalar) (tb : t <= b) (x : Vec E) : IsCurvePrimitive K
       obtain (n : Scalar) where n0 : 0 < n and nl : (k + 1) * n <= half * e by short_enough (fadd_nonneg k0 (fst (fzero_lt_one K))) e2
       obtain (d1 : Scalar) where p1 : 0 < d1 and s1 : CurveNear K E (fn (s : Scalar) => (T s) x) 0 t r n d1 by (values_curve lT sT cT B0 tB x tb) r r0 rt n n0
       obtain (d2 : Scalar) where p2 : 0 < d2 and s2 : CurveNear K E (fn (s : Scalar) => (S (t - s)) (W ((T r) x))) 0 t r (half * e) d2
-        by (continuous_moved lS sS cS c (constant_curve_continuous em (W ((T r) x)) 0 t)) r r0 rt (half * e) e2
+        by (continuous_moved lS sS cS c (constant_curve_continuous excluded_middle (W ((T r) x)) 0 t)) r r0 rt (half * e) e2
       obtain (d3 : Scalar) where p3 : 0 < d3 and s3 : (Forall (h : Scalar) (h0 : 0 <= h) (l : h <= d3) -> |diff h ((T r) x) -_E h \Scaling_E W ((T r) x)|_E <= h * n) by slope ((T r) x) n n0
       obtain (d4 : Scalar) where p4 : 0 < d4 and s4 : Both (d4 <= d1) (d4 <= d2) by smaller_above p1 p2
       obtain (d : Scalar) where p5 : 0 < d and s5 : Both (d <= d4) (d <= half * d3) by smaller_above p4 (fhalf_of_pos p3)
       show (Exists (d : Scalar) * Both (0 < d) (SlopeNear K E (minusMeeting t x) 0 t ((duhamelCurve K E S W T t x) r) e r d)) with d
         by p5 and (fn (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (qt : q <= t) (i : |p - r| < d) (j : |q - r| < d) =>
-          (near_less (fmul_le (fsub_nonneg pq) (share_of_rate em complete lS sS cS c lT sT cT B0 tB ig k0 near slope nl))
-            (meeting_slope_near em complete lS sS cS c lT sT cT B0 tB ig k0 near slope p0 pq qt tb
+          (near_less (fmul_le (fsub_nonneg pq) (share_of_rate complete lS sS cS c lT sT cT B0 tB ig k0 near slope nl))
+            (meeting_slope_near complete lS sS cS c lT sT cT B0 tB ig k0 near slope p0 pq qt tb
               (s1 p p0 (fle_trans pq qt) (flt_le_trans i (fle_trans (fst s5) (fst s4))))
               (s3 (q - p) (fsub_nonneg pq) (steps_small (snd s5) i j))
               (s2 q (fle_trans p0 pq) qt (flt_le_trans j (fle_trans (fst s5) (snd s4)))))))
     qed) ;
 Schema gap_duhamel (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : IsCurveIntegral K E (duhamelCurve K E S W T t x) 0 t ((S t) x -_E (T t) x) :=
-  (exists_intro (minusMeeting t x) (both (gap_primitive em complete lS sS cS c lT sT cT B0 tB ig k0 near slope tb)
+  (exists_intro (minusMeeting t x) (both (gap_primitive complete lS sS cS c lT sT cT B0 tB ig k0 near slope tb)
     (eq_trans (calc (S t) x -_E (T t) x =_E -_E ((T t) x) -_E (-_E ((S t) x)) by algebra)
       (eq_trans (eq_map (z. -_E z -_E (-_E ((S t) x))) (eq_sym (eq_trans (eq_map (r. (S r) ((T t) x)) (calc t - t = 0 by algebra)) ((fst sS) ((T t) x)))))
         (eq_map (z. -_E ((S (t - t)) ((T t) x)) -_E (-_E z)) (eq_sym (eq_trans (eq_map (r. (S r) ((T 0) x)) (calc t - 0 = t by algebra)) (eq_map (z. (S t) z) ((fst sT) x))))))))) ;
