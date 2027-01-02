@@ -10,55 +10,64 @@
 use "davies_for_sets.obt" ;
 use "resolvent_between.obt" ;
 use "gauss_exponents.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X) ;
+Section (K : OrderedField) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X) ;
 open normed_signs K ;
-let one := (exponential_is_decay em K X ex) ;
+let one := (exponential_is_decay K X ex) ;
 Schema product_is_one_inverse (p q : Scalar) (q0 : 0 < q) (e : p * q = 1) : p = inv q := (eq_trans (calc p = p * 1 by algebra) (eq_trans (eq_map (z. p * z) (eq_sym (finv_right (fpos_ne_zero q0)))) (eq_trans (calc p * (q * inv q) = (p * q) * inv q by algebra) (eq_trans (eq_map (z. z * inv q) e) (calc 1 * inv q = inv q by algebra))))) ;
 Schema growth_moved_out (p a b c : Scalar) (e : p = a * b) : p * c = a * (b * c) := (eq_trans (eq_map (z. z * c) e) (calc (a * b) * c = a * (b * c) by algebra)) ;
 # e^(M t - D^2/(4 t)) in the form of resolvent_between.obt
 Schema growth_and_distance (complete : SupremumLaw K) (M : Scalar) (M0 : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (D t : Scalar) (t0 : 0 <= t) : X (M * t - (half * half) * (D * D) * inv t) = inv (d t) * X (-(heatRate K t * (D * D))) :=
   (eq_trans (eq_trans (eq_map (z. X z) (calc M * t - (half * half) * (D * D) * inv t = M * t + (-((inv t * (half * half)) * (D * D))) by algebra)) ((fst (fst ex)) (M * t) (-(heatRate K t * (D * D)))))
-    (eq_map (z. z * X (-(heatRate K t * (D * D)))) (eq_trans (product_is_one_inverse em ex ((snd (fst ex)) (-(M * t))) (real_exponential_inverse (fst (fst ex)) (snd (fst ex)) (fst (snd ex)) (M * t)))
-      (eq_map (z. inv z) (eq_trans (eq_map (z. X (-z)) (calc M * t = t * M by algebra)) (decay_unique em complete (rescaled_decay one M0) i t0)))))) ;
+    (eq_map (z. z * X (-(heatRate K t * (D * D)))) (eq_trans (product_is_one_inverse ex ((snd (fst ex)) (-(M * t))) (real_exponential_inverse (fst (fst ex)) (snd (fst ex)) (fst (snd ex)) (M * t)))
+      (eq_map (z. inv z) (eq_trans (eq_map (z. X (-z)) (calc M * t = t * M by algebra)) (decay_unique excluded_middle complete (rescaled_decay one M0) i t0)))))) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (J : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z))))) (v : (GivesLineValues (cf_reals Z) J)) (r : Nat) ;
+Section ;
+open the_complex_numbers ;
+Section (r : Nat) ;
 let K := (cf_reals Z) ;
 open power_signs K J r ;
 open l2_signs Z Points Simple Power rpart ipart ;
 let x +_P c := (gadd (vecs (normedPower K r)) x c) ;
 let -_P c := (gneg (vecs (normedPower K r)) c) ;
-Section (V : (NumFun K Points)) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice Points Real)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (b : (BoundedOutside K Points V M T))
+Section (V : (NumFun K Points)) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (b : (BoundedOutside K Points V M T))
     (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
     (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (mulReal Z Points V) W))
-    (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (up : (UniqueChoice (Sigma (t : Real) * (el G)) (el G)))
+    (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
     (P : (Pi (t : Real) -> (Map G G))) (hP : (IsLaplaceSemigroup Z rpart ipart r Power G m B Q R q n nq P)) (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : Real) -> Real)) (i : (IsDecay K M d)) ;
+let cc := (countable_choice (Pi (n : Nat) -> (NumFun K Points))) ;
+let un := (unique_choice Nat Real) ;
+let uc := (unique_choice Points Real) ;
 Section (S : (Pi (t : Real) -> (Map G G))) (gS : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) d S)) ;
-Section (cu : CountableChoice (Path K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq))) ;
+Section ;
 Section (core : (HasSmoothCore Z rpart ipart r G m B Q R q n nq P)) (X : (Pi (t : Real) -> Real)) (ex : IsRealExponential K X) ;
 Section (chi psi : (NumFun K Points)) (Wc Wd : (Map G G)) (jc : (MapsVectors Fun InL2 G R (mulReal Z Points chi) Wc)) (jd : (MapsVectors Fun InL2 G R (mulReal Z Points psi) Wd))
-  (mc : (IsMeasurable K Points Simple Power chi)) (mp : (IsMeasurable K Points Simple Power psi)) (cb : (Forall (x : Points) -> fle K (fabs K (chi x)) (rone (ring K)))) (pb : (Forall (x : Points) -> fle K (fabs K (psi x)) (rone (ring K)))) (uv : (UniqueChoice (el G) (el G)))
+  (mc : (IsMeasurable K Points Simple Power chi)) (mp : (IsMeasurable K Points Simple Power psi)) (cb : (Forall (x : Points) -> fle K (fabs K (chi x)) (rone (ring K)))) (pb : (Forall (x : Points) -> fle K (fabs K (psi x)) (rone (ring K))))
   (Dist : Real) (Dist0 : flt K (rzero (ring K)) Dist) (sep : (Forall (x y : Points) (i1 : Not (Id Real (chi x) (rzero (ring K)))) (i2 : Not (Id Real (psi y) (rzero (ring K)))) -> fle K (rmul (ring K) Dist Dist) ((squaredLength K r) (gadd (vecs (normedPower K r)) x (gneg (vecs (normedPower K r)) y))))) ;
 let Space := (mkInnerProductSpace Z G m B Q q) ;
 let HN := (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ;
-let simple := (power_simple_integral em Z complete rpart ipart join p J v r) ;
-let laws := (power_l2_laws em Z complete rpart ipart join p J v r cc un uc) ;
+let simple := (power_simple_integral excluded_middle Z complete rpart ipart join p J v r) ;
+let laws := (power_l2_laws excluded_middle Z complete rpart ipart join p J v r cc un uc) ;
 let products := (bump_products K (normedPower K r)) ;
 let growthAt t := (radd (ring K) (rmul (ring K) M t) (rneg (ring K) (rmul (ring K) (rmul (ring K) (rmul (ring K) (fhalf K) (fhalf K)) (rmul (ring K) Dist Dist)) (finv K t)))) ;
 let falling := (fn (t : Real) => X (rneg (ring K) t)) ;
-Schema chi_linear : IsLinear K HN HN Wc := (real_linear_operator nq (multiplier_operator_linear em Z complete Points Simple Power simple rpart ipart join p chi T null cc un uc products mc (rone (ring K)) (fn (x : Points) (t : Not (T x)) => cb x) laws G m B Q R s q Wc jc)) ;
-Schema chi_below_one : BoundedBy K HN HN Wc (rone (ring K)) := (norm_bound_of_squares Space n nq Wc (rone (ring K)) (fst (fzero_lt_one K)) (snd (multiplier_operator_bounded em Z complete Points Simple Power simple rpart ipart join p chi T null cc un uc products mc (rone (ring K)) (fn (x : Points) (t : Not (T x)) => cb x) laws G m B Q R s q Wc jc))) ;
+Schema chi_linear : IsLinear K HN HN Wc := (real_linear_operator nq (multiplier_operator_linear excluded_middle Z complete Points Simple Power simple rpart ipart join p chi T null cc un uc products mc (rone (ring K)) (fn (x : Points) (t : Not (T x)) => cb x) laws G m B Q R s q Wc jc)) ;
+Schema chi_below_one : BoundedBy K HN HN Wc (rone (ring K)) := (norm_bound_of_squares Space n nq Wc (rone (ring K)) (fst (fzero_lt_one K)) (snd (multiplier_operator_bounded excluded_middle Z complete Points Simple Power simple rpart ipart join p chi T null cc un uc products mc (rone (ring K)) (fn (x : Points) (t : Not (T x)) => cb x) laws G m B Q R s q Wc jc))) ;
 Schema semigroup_between_sets (x : (el G)) (t : Real) (t0 : flt K (rzero (ring K)) t) : fle K (n (Wc ((S t) (Wd x)))) (rmul (ring K) (finv K (d t)) (rmul (ring K) (falling (rmul (ring K) (heatRate K t) (rmul (ring K) Dist Dist))) (n x))) :=
   (fle_trans
-    ((norm_bound_of_squares Space n nq (fn (y : (el G)) => Wc ((S t) (Wd y))) (X (growthAt t)) (fst ((snd (fst ex)) (growthAt t))) (fn (y : (el G)) => davies_gaffney_for_sets em complete p v null cc un uc mV b s jW h up hP M0 i gS cu core ex jc jd mc mp cb pb uv Dist0 sep t0)) x)
+    ((norm_bound_of_squares Space n nq (fn (y : (el G)) => Wc ((S t) (Wd y))) (X (growthAt t)) (fst ((snd (fst ex)) (growthAt t))) (fn (y : (el G)) => davies_gaffney_for_sets null mV b s jW h hP M0 i gS core ex jc jd mc mp cb pb Dist0 sep t0)) x)
     (fle_of_eq
-      (growth_moved_out em ex (growth_and_distance em ex complete M0 i Dist (fst t0))))) ;
+      (growth_moved_out ex (growth_and_distance ex complete M0 i Dist (fst t0))))) ;
 # See the head of the file.
 Schema combes_thomas_for_sets (a k : Real) (a0 : fle K (rzero (ring K)) a) (k0 : flt K (rzero (ring K)) k) (x y z : (el G)) (g : (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) y z)
     (o : Id (el G) (gadd G (gadd G z (scaled (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) M y)) (scaled (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (radd (ring K) k (rmul (ring K) a a)) y)) (Wd x)) : fle K (n (Wc y)) (rmul (ring K) (rmul (ring K) (X (rneg (ring K) (rmul (ring K) a Dist))) (n x)) (finv K k)) :=
-  (resolvent_between em K complete HN (x. y. (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) x y) M M0 d i S (fst gS) falling (exponential_is_decay em ex) a Dist k a0 (fst Dist0) k0 Wc (chi_linear em complete p v null cc un uc mV b s jW h up hP M0 i gS cu core ex jc jd mc mp cb pb uv Dist0 sep) (rone (ring K)) (fst (fzero_lt_one K)) (chi_below_one em complete p v null cc un uc mV b s jW h up hP M0 i gS cu core ex jc jd mc mp cb pb uv Dist0 sep) (Wd x) (n x) (snd (nq x))
-    (fn (t : Real) (t0 : flt K (rzero (ring K)) t) => semigroup_between_sets em complete p v null cc un uc mV b s jW h up hP M0 i gS cu core ex jc jd mc mp cb pb uv Dist0 sep t0) y z g o) ;
+  (resolvent_between K complete HN (x. y. (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) x y) M M0 d i S (fst gS) falling (exponential_is_decay ex) a Dist k a0 (fst Dist0) k0 Wc (chi_linear null mV b s jW h hP M0 i gS core ex jc jd mc mp cb pb Dist0 sep) (rone (ring K)) (fst (fzero_lt_one K)) (chi_below_one null mV b s jW h hP M0 i gS core ex jc jd mc mp cb pb Dist0 sep) (Wd x) (n x) (snd (nq x))
+    (fn (t : Real) (t0 : flt K (rzero (ring K)) t) => semigroup_between_sets null mV b s jW h hP M0 i gS core ex jc jd mc mp cb pb Dist0 sep t0) y z g o) ;
+End ;
 End ;
 End ;
 End ;

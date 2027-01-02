@@ -9,10 +9,11 @@
 #
 # [WHY] CoveredBy speaks of no list of sets. It says: S belongs to each family that contains the sets of the diameter e or less, and with two sets their union
 # and each part of a set. The least such family are the sets with a finite cover. What is used later is exactly this kind of induction over the cover.
-# Premises: em (excluded middle) and complete (the law of the supremum), for the halving of an interval.
+# Premises and axioms: em (excluded middle) and complete (the law of the supremum), for the halving of an interval.
 use "../integration/derivative_integral.obt";
 use "../analysis/map_pair.obt";
 use "../analysis/complete_spaces.obt";
+use "../common/excluded_middle.obt" ;
 
 Section (X : (LargeType 0)) ;
 # The family B contains with S each part of S, and with S and T their union.
@@ -69,8 +70,8 @@ Schema interval_covered_by (e : Scalar) (n : Nat) : (Forall (a C : Scalar) (l : 
           (r a (half * C) (fle_eq K (halvings K (succ n) * C) (halvings K n * (half * C)) e e (halving_moves K n C) (refl e) l))
           (r (a + half * C) (half * C) (fle_eq K (halvings K (succ n) * C) (halvings K n * (half * C)) e e (halving_moves K n C) (refl e) l))))))
     n) ;
-Schema interval_covered (em : ExcludedMiddle) (complete : SupremumLaw K) (e : Scalar) (e0 : 0 < e) (a C : Scalar) (C0 : 0 <= C) : CoveredBy K (fieldNormed K) e (intervalSet K a C) :=
-  (exists_elim (N. l. ((interval_covered_by K e (nadd N zero)) a C (l zero))) (halvings_tend_to_zero em K complete C C0 e e0)) ;
+Schema interval_covered (complete : SupremumLaw K) (e : Scalar) (e0 : 0 < e) (a C : Scalar) (C0 : 0 <= C) : CoveredBy K (fieldNormed K) e (intervalSet K a C) :=
+  (exists_elim (N. l. ((interval_covered_by K e (nadd N zero)) a C (l zero))) (halvings_tend_to_zero excluded_middle K complete C C0 e e0)) ;
 
 # {x : |x| <= R}
 # Example: [-1, 1] on the line for R = 1.
@@ -79,9 +80,9 @@ Schema line_ball_part (R x : Scalar) (h : (ballSet K (fieldNormed K) R) x) : (in
   (both (-R <= x) (x <= -R + (R + R))
     (fle_eq K (-R) (-R) (-(-x)) x (refl (-R)) (calc -(-x) = x by algebra) (fle_neg K (-x) R (fle_trans K (-x) (|x|) R (fle_eq K (-x) (-x) (| -x|) (|x|) (refl (-x)) (fabs_neg K x) (fle_abs K (-x))) h)))
     (fle_eq K x x R (-R + (R + R)) (refl x) (calc R = -R + (R + R) by algebra) (fle_trans K x (|x|) R (fle_abs K x) h))) ;
-Schema line_ball_covered (em : ExcludedMiddle) (complete : SupremumLaw K) (e : Scalar) (e0 : 0 < e) (R : Scalar) (R0 : 0 <= R) : CoveredBy K (fieldNormed K) e (ballSet K (fieldNormed K) R) :=
+Schema line_ball_covered (complete : SupremumLaw K) (e : Scalar) (e0 : 0 < e) (R : Scalar) (R0 : 0 <= R) : CoveredBy K (fieldNormed K) e (ballSet K (fieldNormed K) R) :=
   (part_covered K (fieldNormed K) e (ballSet K (fieldNormed K) R) (intervalSet K (-R) (R + R)) (fn (x : Scalar) (h : (ballSet K (fieldNormed K) R) x) => line_ball_part K R x h)
-    (interval_covered K em complete e e0 (-R) (R + R) (fadd_nonneg K R R R0 R0))) ;
+    (interval_covered K complete e e0 (-R) (R + R) (fadd_nonneg K R R R0 R0))) ;
 End ;
 
 # ---- products ----
@@ -123,14 +124,14 @@ Schema product_ball_covered (e e' R : Scalar) (c : CoveredBy K E e (ballSet K E 
 End ;
 
 # ---- K^r ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (R : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (R : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) ;
 open normed_signs K ;
 Schema point_ball_small (e : Scalar) (e0 : 0 < e) : IsSmallSet K (zeroNormed K) e (ballSet K (zeroNormed K) R) :=
   (fn (x y : Vec (zeroNormed K)) (a : 0 <= R) (b : 0 <= R) => (fst e0)) ;
 Schema power_ball_covered (r : Nat) : (Forall (e : Scalar) (e0 : 0 < e) -> CoveredBy K (normedPower K r) e (ballSet K (normedPower K r) R)) :=
   (nat_rec (r. (Forall (e : Scalar) (e0 : 0 < e) -> CoveredBy K (normedPower K r) e (ballSet K (normedPower K r) R)))
-    (fn (e : Scalar) (e0 : 0 < e) => (small_covered K (zeroNormed K) e (ballSet K (zeroNormed K) R) (point_ball_small em K complete R R0 e e0)))
+    (fn (e : Scalar) (e0 : 0 < e) => (small_covered K (zeroNormed K) e (ballSet K (zeroNormed K) R) (point_ball_small K complete R R0 e e0)))
     (r. c. (fn (e : Scalar) (e0 : 0 < e) => (transport Scalar (z. CoveredBy K (normedPower K (succ r)) z (ballSet K (normedPower K (succ r)) R)) (half * e + half * e) e (fhalf_sum K e)
-      (product_ball_covered K (normedPower K r) (fieldNormed K) (half * e) (half * e) R (c (half * e) (fhalf_of_pos K e e0)) (line_ball_covered K em complete (half * e) (fhalf_of_pos K e e0) R R0)))))
+      (product_ball_covered K (normedPower K r) (fieldNormed K) (half * e) (half * e) R (c (half * e) (fhalf_of_pos K e e0)) (line_ball_covered K complete (half * e) (fhalf_of_pos K e e0) R R0)))))
     r) ;
 End ;

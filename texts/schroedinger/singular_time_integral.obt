@@ -9,6 +9,8 @@
 # tame. So g(h) <= g(h)/2 + T. As h falls to 0 the functions grow, and monotone convergence gives the integral.
 use "time_totals.obt" ;
 use "../integration/monotone_convergence.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -28,13 +30,15 @@ Schema later_shifted (q : (Pi (t : Scalar) -> Scalar)) (k : ContinuousLater K q)
     (k (t + h) (flt_le_trans t0 (fle_add_nonneg h0)) e e0)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
   (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (rel (ring K)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uc := (unique_choice (rel (ring K)) (rel (ring K))) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
-let laws := (line_integral_laws em K complete I v) ;
+let laws := (line_integral_laws excluded_middle K complete I v) ;
 let quad := ((1 + 1) * (1 + 1)) ;
 let three := ((1 + 1) * (1 + 1) - 1) ;
 let one0 := (fzero_lt_one K) ;
@@ -43,30 +47,30 @@ Schema decay_four_times (s : Scalar) : d (|quad * s|) = d (|1 * s|) * d (three *
     (eq_trans (decay_step i (fabs_nonneg s) (below_quad (fabs_nonneg s)))
       (eq_map2 (y. z. d y * d z) (eq_map (z. |z|) (calc s = 1 * s by algebra)) (calc quad * |s| - |s| = three * |s| by algebra)))) ;
 Schema rate_moved (q : (Pi (t : Scalar) -> Scalar)) (w : Scalar) (j : IsTimeIntegral K I d quad q w) : IsTimeIntegral K I d 1 (fn (t : Scalar) => d (three * t) * q t) w :=
-  (integral_is_same em complete laws j (fn (s : Scalar) => eq_trans (eq_map (z. z * q (|s|)) (decay_four_times em complete v cc un uc i s))
+  (integral_is_same excluded_middle complete laws j (fn (s : Scalar) => eq_trans (eq_map (z. z * q (|s|)) (decay_four_times complete v i s))
     (calc (d (|1 * s|) * d (three * |s|)) * q (|s|) = d (|1 * s|) * (d (three * |s|) * q (|s|)) by algebra))) ;
 Section (q : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (k : ContinuousLater K q) (q0 : (Forall (t : (rel (ring K))) (t0 : 0 < t) -> 0 <= q t)) (falls : (Forall (s t : (rel (ring K))) (s0 : 0 < s) (l : s <= t) -> q t <= q s))
   (scale : (Forall (t : (rel (ring K))) (t0 : 0 < t) -> q (((1 + 1) * (1 + 1)) * t) = half * q t)) (A : (rel (ring K))) (A0 : 0 <= A) (small : (Forall (t : (rel (ring K))) (t0 : 0 < t) -> t * q t <= A * (1 + t))) ;
 let rest := (fn (t : Scalar) => three * (A * (1 + t))) ;
 Schema shifted_exists (c : Scalar) (c0 : 0 < c) (h : Scalar) (h0 : 0 < h) : (Exists (g : Scalar) * IsTimeIntegral K I d c (fn (t : Scalar) => q (t + h)) g) :=
-  (time_integral_exists em K complete I v cc un uc d i c c0 (fn (t : Scalar) => q (t + h)) (later_shifted k (fst h0)) (q h)
+  (time_integral_exists excluded_middle K complete I v cc un uc d i c c0 (fn (t : Scalar) => q (t + h)) (later_shifted k (fst h0)) (q h)
     (fn (t : Scalar) (t0 : 0 < t) => fle_trans (fle_of_eq (fabs_of_nonneg (q0 (t + h) (fadd_pos_right (fst t0) h0)))) (falls h (t + h) h0 (fle_trans (fle_add_nonneg (fst t0)) (fle_of_eq (calc h + t = t + h by algebra)))))) ;
 Schema shifted_doubles (h : Scalar) (h0 : 0 < h) (t : Scalar) (t0 : 0 < t) : half * q (t + h) <= q (quad * t + h) :=
   (fle_trans (fle_of_eq (eq_sym (scale (t + h) (fadd_pos_right (fst t0) h0)))) (falls (quad * t + h) (quad * (t + h)) (fadd_pos_right (fst (fmul_pos (quad_positive K) t0)) h0)
     (fle_trans (fle_add_both fle_refl (below_quad (fst h0))) (fle_of_eq (calc quad * t + quad * h = quad * (t + h) by algebra))))) ;
 Schema shifted_rest (h : Scalar) (h0 : 0 < h) (t : Scalar) (t0 : 0 < t) : q (t + h) <= d (three * t) * q (t + h) + rest t :=
-  (kept_part (q0 (t + h) (fadd_pos_right (fst t0) h0)) (decay_loss em complete i (fmul_nonneg three_nonneg (fst t0)))
+  (kept_part (q0 (t + h) (fadd_pos_right (fst t0) h0)) (decay_loss excluded_middle complete i (fmul_nonneg three_nonneg (fst t0)))
     (fle_trans (fle_of_eq (calc (three * t) * q (t + h) = three * (t * q (t + h)) by algebra))
       (fmul_le (three_nonneg K) (fle_trans (fmul_le (fst t0) (falls t (t + h) t0 (fle_add_nonneg (fst h0)))) (small t t0))))) ;
 Schema shifted_total (h : Scalar) (h0 : 0 < h) (g T : Scalar) (j : IsTimeIntegral K I d 1 (fn (t : Scalar) => q (t + h)) g) (jT : IsTimeIntegral K I d 1 rest T) : g <= T + T :=
   (exists_elim (w. o. half_taken (calc quad * (inv quad * g) = (inv quad * quad) * g by algebra = 1 * g by finv_left (fpos_ne_zero quad_positive) = g by algebra)
-      (time_integral_monotone em complete v cc un uc i quad_positive (time_integral_multiple em complete v cc un uc i quad_positive half o) (time_integral_scaled em complete v cc un uc i (quad_positive K) j)
-        (fn (t : Scalar) (t0 : 0 < t) => shifted_doubles em complete v cc un uc i k q0 falls scale A0 small h0 t0))
-      (time_integral_monotone em complete v cc un uc i one0 j (time_integral_sum em complete v cc un uc i one0 (rate_moved em complete v cc un uc i o) jT)
-        (fn (t : Scalar) (t0 : 0 < t) => shifted_rest em complete v cc un uc i k q0 falls scale A0 small h0 t0)))
-    (shifted_exists em complete v cc un uc i k q0 falls scale A0 small (quad_positive K) h0)) ;
+      (time_integral_monotone excluded_middle complete v cc un uc i quad_positive (time_integral_multiple excluded_middle complete v cc un uc i quad_positive half o) (time_integral_scaled complete v i (quad_positive K) j)
+        (fn (t : Scalar) (t0 : 0 < t) => shifted_doubles complete v i k q0 falls scale A0 small h0 t0))
+      (time_integral_monotone excluded_middle complete v cc un uc i one0 j (time_integral_sum excluded_middle complete v cc un uc i one0 (rate_moved complete v i o) jT)
+        (fn (t : Scalar) (t0 : 0 < t) => shifted_rest complete v i k q0 falls scale A0 small h0 t0)))
+    (shifted_exists complete v i k q0 falls scale A0 small (quad_positive K) h0)) ;
 Schema rest_total : (Exists (T : Scalar) * IsTimeIntegral K I d 1 rest T) :=
-  (growing_time_integral em K complete I v cc un uc d i 1 fzero_lt_one rest
+  (growing_time_integral K complete I v d i 1 fzero_lt_one rest
     (later_product (later_constant three) (later_product (later_constant A) (later_sum (later_constant K 1) (later_itself K)))) (three * A) (fmul_nonneg three_nonneg A0) (succ zero)
     (fn (t : Scalar) (t0 : 0 < t) => fle_of_eq (eq_trans (fabs_of_nonneg (fmul_nonneg three_nonneg (fmul_nonneg A0 (fadd_nonneg (fst (fzero_lt_one K)) (fst t0))))) (calc three * (A * (1 + t)) = (three * A) * ((1 + t) * 1) by algebra)))) ;
 Schema steps_fall (n : Nat) : freciprocal K (succ n) <= freciprocal K n :=
@@ -75,22 +79,22 @@ Schema shifted_values_tend (t : Scalar) (t0 : 0 < t) : TendsTo K (fn (n : Nat) =
   (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. o. exists_elim (N. m. exists_intro N (fn (j : Nat) => fst ((snd o) (t + freciprocal K (nadd N j))
         (fle_lt_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc (t + freciprocal K (nadd N j)) - t = freciprocal K (nadd N j) by algebra)) (fabs_of_nonneg (fst (freciprocal_pos K (nadd N j))))))
           (fle_lt_trans (m j) (fhalf_less (fst o)))))))
-      (freciprocals_vanish em K complete (half * r) (fhalf_of_pos (fst o))))
+      (freciprocals_vanish excluded_middle K complete (half * r) (fhalf_of_pos (fst o))))
     (k t t0 e e0)) ;
 Schema singular_from_totals (T : Scalar) (jT : IsTimeIntegral K I d 1 rest T) (J : (Pi (n : Nat) -> Scalar)) (j : (Forall (n : Nat) -> IsTimeIntegral K I d 1 (fn (t : Scalar) => q (t + freciprocal K n)) (J n))) : (Exists (g : Scalar) * IsTimeIntegral K I d 1 q g) :=
   (exists_elim (G. o. exists_intro (half * G) (transport (z. IntegralIs K Scalar Bump I (overTimes K d 1 q) z) (eq_sym (fhalf_sum G)) (snd o)))
-    (monotone_convergence em K complete Scalar Bump I laws cc (fn (n : Nat) => overTimes K d 1 (fn (t : Scalar) => q (t + freciprocal K n))) (fn (n : Nat) => J n + J n) j ((T + T) + (T + T))
-      (fn (n : Nat) => fle_add_both (shifted_total em complete v cc un uc i k q0 falls scale A0 small (freciprocal_pos K n) (j n) jT) (shifted_total em complete v cc un uc i k q0 falls scale A0 small (freciprocal_pos K n) (j n) jT))
-      (fn (s : Scalar) => s = 0) (origin_is_null em complete v)
+    (monotone_convergence excluded_middle K complete Scalar Bump I laws cc (fn (n : Nat) => overTimes K d 1 (fn (t : Scalar) => q (t + freciprocal K n))) (fn (n : Nat) => J n + J n) j ((T + T) + (T + T))
+      (fn (n : Nat) => fle_add_both (shifted_total complete v i k q0 falls scale A0 small (freciprocal_pos K n) (j n) jT) (shifted_total complete v i k q0 falls scale A0 small (freciprocal_pos K n) (j n) jT))
+      (fn (s : Scalar) => s = 0) (origin_is_null excluded_middle complete v)
       (fn (s : Scalar) (m : Not (s = 0)) (n : Nat) => fmul_le (decay_nonneg i (fabs_nonneg (1 * s))) (falls (|s| + freciprocal K (succ n)) (|s| + freciprocal K n) (fadd_pos_right (fabs_nonneg s) (freciprocal_pos K (succ n)))
-        (fle_add_both fle_refl (steps_fall em complete v cc un uc i k q0 falls scale A0 small n))))
+        (fle_add_both fle_refl (steps_fall complete v i k q0 falls scale A0 small n))))
       (overTimes K d 1 q)
-      (fn (s : Scalar) (m : Not (s = 0)) => tends_multiple (d (|1 * s|)) (shifted_values_tend em complete v cc un uc i k q0 falls scale A0 small (size_above_zero em complete v cc un uc i one0 m))))) ;
+      (fn (s : Scalar) (m : Not (s = 0)) => tends_multiple (d (|1 * s|)) (shifted_values_tend complete v i k q0 falls scale A0 small (size_above_zero excluded_middle complete v cc un uc i one0 m))))) ;
 Schema singular_integral_exists : (Exists (g : Scalar) * IsTimeIntegral K I d 1 q g) :=
-  (exists_elim (T. jT. exists_elim (J. j. singular_from_totals em complete v cc un uc i k q0 falls scale A0 small jT j)
+  (exists_elim (T. jT. exists_elim (J. j. singular_from_totals complete v i k q0 falls scale A0 small jT j)
       (un (fn (n : Nat) (g : Scalar) => IsTimeIntegral K I d 1 (fn (t : Scalar) => q (t + freciprocal K n)) g)
-        (fn (n : Nat) => exists_elim (g. j. exists_intro g (both j (fn (g' : Scalar) (j' : IsTimeIntegral K I d 1 (fn (t : Scalar) => q (t + freciprocal K n)) g') => time_integral_unique em complete v cc un uc i one0 j' j)))
-          (shifted_exists em complete v cc un uc i k q0 falls scale A0 small one0 (freciprocal_pos K n)))))
-    (rest_total em complete v cc un uc i k q0 falls scale A0 small)) ;
+        (fn (n : Nat) => exists_elim (g. j. exists_intro g (both j (fn (g' : Scalar) (j' : IsTimeIntegral K I d 1 (fn (t : Scalar) => q (t + freciprocal K n)) g') => time_integral_unique excluded_middle complete v cc un uc i one0 j' j)))
+          (shifted_exists complete v i k q0 falls scale A0 small one0 (freciprocal_pos K n)))))
+    (rest_total complete v i k q0 falls scale A0 small)) ;
 End ;
 End ;

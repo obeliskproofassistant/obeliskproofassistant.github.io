@@ -14,15 +14,19 @@ use "fourier_of_heat.obt" ;
 use "coordinate_squares.obt" ;
 use "laplacian_core.obt" ;
 use "../functional_analysis/shift_on_l2.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (Co Si : (Pi (t : rel (ring K)) -> rel (ring K))) (cs : IsCosineSine K Co Si) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (Co Si : (Pi (t : rel (ring K)) -> rel (ring K))) (cs : IsCosineSine K Co Si) ;
 open normed_signs K ;
 Schema sine_at_most_angle (z : Scalar) : |Si z| <= |z| :=
-  (fle_trans (fle_of_eq (eq_map (z. |z|) (eq_trans (calc Si z = Si z - 0 by algebra) (eq_map (y. Si z - y) (eq_sym (sine_of_zero cs)))))) (fle_trans ((snd (sine_is_tame em complete cs)) z 0) (fle_of_eq (eq_map (z. |z|) (calc z - 0 = z by algebra))))) ;
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (eq_trans (calc Si z = Si z - 0 by algebra) (eq_map (y. Si z - y) (eq_sym (sine_of_zero cs)))))) (fle_trans ((snd (sine_is_tame excluded_middle complete cs)) z 0) (fle_of_eq (eq_map (z. |z|) (calc z - 0 = z by algebra))))) ;
 End ;
 
-Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
-  (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t)) (Co Si : (Pi (t : rel (ring (cf_reals Z))) -> rel (ring (cf_reals Z)))) (cs : IsCosineSine (cf_reals Z) Co Si) (r : Nat) (a v : Coordinates (cf_reals Z) r) ;
+Section ;
+open the_complex_numbers ;
+Section (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t)) (Co Si : (Pi (t : rel (ring (cf_reals Z))) -> rel (ring (cf_reals Z)))) (cs : IsCosineSine (cf_reals Z) Co Si) (r : Nat) (a v : Coordinates (cf_reals Z) r) ;
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
 let K := (cf_reals Z) ;
@@ -33,66 +37,77 @@ Schema phase_scaled (h : Scalar) : coordinatePhase K r (gneg (vecs Power) (h \Sc
   (eq_trans (phase_opposite (h \Scaling_Power a) v) (eq_map (z. -z) (eq_trans ((phase_symmetric K r) (h \Scaling_Power a) v) (eq_trans ((snd ((shift_phase_linear K r) v)) h a) (eq_map (z. h * z) ((phase_symmetric K r) v a)))))) ;
 Schema minus_minus (x : Scalar) : -(-x) = x := (calc -(-x) = x by algebra) ;
 Schema scaled_wave_value (h : Scalar) : wave h =_Z join (Co (h * speed)) (Si (h * speed)) :=
-  (eq_map2 (x. y. join x y) (eq_trans (eq_map (z. Co z) (phase_scaled p full cs a v h)) ((fst (snd (snd cs))) (h * speed))) (eq_trans (eq_map (z. -(Si z)) (phase_scaled p full cs a v h)) (eq_trans (eq_map (z. -z) ((fst (snd (snd (snd cs)))) (h * speed))) (minus_minus p full cs a v (Si (h * speed)))))) ;
+  (eq_map2 (x. y. join x y) (eq_trans (eq_map (z. Co z) (phase_scaled full cs a v h)) ((fst (snd (snd cs))) (h * speed))) (eq_trans (eq_map (z. -(Si z)) (phase_scaled full cs a v h)) (eq_trans (eq_map (z. -z) ((fst (snd (snd (snd cs)))) (h * speed))) (minus_minus full cs a v (Si (h * speed)))))) ;
 Schema opposite_wave_value (h : Scalar) : wave (-h) =_Z join (Co (h * speed)) (-(Si (h * speed))) :=
-  (eq_trans (scaled_wave_value p full cs a v (-h)) (eq_map2 (x. y. join x y) (eq_trans (eq_map (z. Co z) (calc (-h) * speed = -(h * speed) by algebra)) ((fst (snd (snd cs))) (h * speed))) (eq_trans (eq_map (z. Si z) (calc (-h) * speed = -(h * speed) by algebra)) ((fst (snd (snd (snd cs)))) (h * speed))))) ;
+  (eq_trans (scaled_wave_value full cs a v (-h)) (eq_map2 (x. y. join x y) (eq_trans (eq_map (z. Co z) (calc (-h) * speed = -(h * speed) by algebra)) ((fst (snd (snd cs))) (h * speed))) (eq_trans (eq_map (z. Si z) (calc (-h) * speed = -(h * speed) by algebra)) ((fst (snd (snd (snd cs)))) (h * speed))))) ;
 Schema only_real (x y : Scalar) : join x (y + (-y)) =_Z complex x := (eq_sym (join_from_parts p full (real_real_part p) (eq_trans (real_imag_part p) (calc 0 = y + (-y) by algebra)))) ;
 # e^(i h a v) + e^(-i h a v) = 2 cos(h a v)
 Schema opposite_waves_sum (h : Scalar) : wave h +_Z wave (-h) =_Z complex (Co (h * speed) + Co (h * speed)) :=
-  (eq_trans (eq_map2 (x. y. x +_Z y) (scaled_wave_value p full cs a v h) (opposite_wave_value p full cs a v h)) (eq_trans (join_sum p full (Co (h * speed)) (Si (h * speed)) (Co (h * speed)) (-(Si (h * speed)))) (only_real p full cs a v (Co (h * speed) + Co (h * speed)) (Si (h * speed))))) ;
+  (eq_trans (eq_map2 (x. y. x +_Z y) (scaled_wave_value full cs a v h) (opposite_wave_value full cs a v h)) (eq_trans (join_sum p full (Co (h * speed)) (Si (h * speed)) (Co (h * speed)) (-(Si (h * speed)))) (only_real full cs a v (Co (h * speed) + Co (h * speed)) (Si (h * speed))))) ;
+End ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
-  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
-  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+Section ;
+open the_complex_numbers ;
+Section (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) 
+  (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
   (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R))
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) (pr : (SimpleProducts (cf_reals Z) X L))
+  (pr : (SimpleProducts (cf_reals Z) X L))
   (V V' : (NumFun (cf_reals Z) X)) (e : (Forall (x : X) -> (Id (rel (ring (cf_reals Z))) (V x) (V' x)))) ;
+let cc := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let uc := (unique_choice X (rel (ring (cf_reals Z)))) ;
 open l2_signs Z X L I rpart ipart ;
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
 Schema same_factor (f : Fun) (x : X) : ((mulReal Z X V) f) x =_Z ((mulReal Z X V') f) x := (eq_map (z. complex z *_Z f x) (e x)) ;
 Schema class_of_equal (f f' : Fun) (a : (InL2 f)) (o : (Forall (x : X) -> f x =_Z f' x)) (y : (el G)) (k : (R f y)) : Both (InL2 f') (R f' y) :=
-  (both (l2_same_outside em complete w p a (same_everywhere w o)) (class_of_same em complete w p l s a (l2_same_outside em complete w p a (same_everywhere w o)) (same_everywhere w o) k)) ;
-Schema multiplier_of_same (x z : (el G)) (g : (MultiplierGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V) x z) : (MultiplierGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V') x z :=
-  (exists_elim (f. k. (exists_intro f (both (both (fst (fst k)) (fst (class_of_equal em complete w p l s cc un uc pr e (snd (fst k)) (fn (x : X) => same_factor em complete w p l s cc un uc pr e f x) (snd (snd k))))) (both (fst (snd k)) (snd (class_of_equal em complete w p l s cc un uc pr e (snd (fst k)) (fn (x : X) => same_factor em complete w p l s cc un uc pr e f x) (snd (snd k)))))))) g) ;
+  (both (l2_same_outside excluded_middle complete w p a (same_everywhere w o)) (class_of_same w l s a (l2_same_outside excluded_middle complete w p a (same_everywhere w o)) (same_everywhere w o) k)) ;
+Schema multiplier_of_same (x z : (el G)) (g : (MultiplierGraph excluded_middle Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V) x z) : (MultiplierGraph excluded_middle Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V') x z :=
+  (exists_elim (f. k. (exists_intro f (both (both (fst (fst k)) (fst (class_of_equal w l s pr e (snd (fst k)) (fn (x : X) => same_factor w l s pr e f x) (snd (snd k))))) (both (fst (snd k)) (snd (class_of_equal w l s pr e (snd (fst k)) (fn (x : X) => same_factor w l s pr e f x) (snd (snd k)))))))) g) ;
 Section (q : (SpaceLaws Z G m B Q)) (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c)))) (mV : (IsMeasurable (cf_reals Z) X L I V)) (V0 : (Forall (x : X) -> (fle (cf_reals Z) (rzero (ring (cf_reals Z))) (V x))))
   (Xp : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ex : IsRealExponential (cf_reals Z) Xp) (A : (Pi (h : (rel (ring (cf_reals Z)))) -> (Map G G))) (jA : (IsPotentialSemigroup Z X L I rpart ipart G R V' Xp A)) ;
 Schema factor_in (h : Scalar) (f : Fun) (a : (InL2 f)) : InL2 ((mulReal Z X (fn (x : X) => Xp (-(|h| * V x)))) f) :=
-  (l2_multiplied_in em complete w p (null_empty w) cc un uc pr (decaying_measurable em complete w p l s cc un uc pr q co mV V0 ex h) (decaying_bounded em complete w p l s cc un uc pr q co mV V0 ex h) a) ;
+  (l2_multiplied_in excluded_middle complete w p (null_empty w) cc un uc pr (decaying_measurable w l s pr q co mV V0 ex h) (decaying_bounded w l s pr q co mV V0 ex h) a) ;
 Schema potential_factor_same (h : Scalar) (f : Fun) (x : X) : ((mulReal Z X (fn (x : X) => Xp (-(|h| * V x)))) f) x =_Z ((mulReal Z X (fn (x : X) => Xp (-(|h| * V' x)))) f) x := (eq_map (z. complex (Xp (-(|h| * z))) *_Z f x) (e x)) ;
 Schema semigroup_of_same : IsPotentialSemigroup Z X L I rpart ipart G R V Xp A :=
-  (fn (h : Scalar) (f : Fun) (a : (InL2 f)) (y : (el G)) (k : R f y) => (snd (class_of_equal em complete w p l s cc un uc pr e (l2_same em complete w p (factor_in em complete w p l s cc un uc pr e q co mV V0 ex jA a) (fn (x : X) => potential_factor_same em complete w p l s cc un uc pr e q co mV V0 ex jA h f x))
-    (fn (x : X) => eq_sym (potential_factor_same em complete w p l s cc un uc pr e q co mV V0 ex jA h f x)) (jA h f a y k)))) ;
+  (fn (h : Scalar) (f : Fun) (a : (InL2 f)) (y : (el G)) (k : R f y) => (snd (class_of_equal w l s pr e (l2_same excluded_middle complete w p (factor_in w l s pr e q co mV V0 ex jA a) (fn (x : X) => potential_factor_same w l s pr e q co mV V0 ex jA h f x))
+    (fn (x : X) => eq_sym (potential_factor_same w l s pr e q co mV V0 ex jA h f x)) (jA h f a y k)))) ;
+End ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
-  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J)
-  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
+Section ;
+open the_complex_numbers ;
+Section (r : Nat) 
   (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
   (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
   (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q)))
   (F : (Map G G)) (Co Si : (Pi (t : rel (ring (cf_reals Z))) -> rel (ring (cf_reals Z)))) ;
+let cp := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r)))))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let uc := (unique_choice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))) ;
 # Example: the Fourier transform. Counterexample: F x = x for r > 0.
 abbrevFm TurnsTranslations := (Forall (b : (el (vecs (normedPower (cf_reals Z) r)))) (Y : (Map G G)) (y : (MapsVectors (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r)))) (IsL2 Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart) G R (pullBy Z (el (vecs (normedPower (cf_reals Z) r))) (fn (t : (el (vecs (normedPower (cf_reals Z) r)))) => (gadd (vecs (normedPower (cf_reals Z) r)) t b))) Y)) (x : (el G)) ->
-  (ComplexGraph em Z (fst hE) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) (power_simple_integral em Z (fst hE) rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products (cf_reals Z) (normedPower (cf_reals Z) r)) (power_l2_laws em Z (fst hE) rpart ipart join p J v r cp un uc) G m B Q R s (shiftWave Z join Co Si r (gneg (vecs (normedPower (cf_reals Z) r)) b))) (F x) (F (Y x))) ;
+  (ComplexGraph excluded_middle Z complete (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) (power_simple_integral excluded_middle Z complete rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products (cf_reals Z) (normedPower (cf_reals Z) r)) (power_l2_laws excluded_middle Z complete rpart ipart join p J v r cp un uc) G m B Q R s (shiftWave Z join Co Si r (gneg (vecs (normedPower (cf_reals Z) r)) b))) (F x) (F (Y x))) ;
+End ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
-  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J)
-  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
+Section ;
+open the_complex_numbers ;
+Section (r : Nat) 
   (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
   (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
   (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
   (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
-  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
-  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z))))
   (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t))
   (D : (Pi (j : Nat) -> (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))) (hD : (IsHeatOf Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq d J (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) D))
   (F W : (Map G G)) (u : IsUnitaryBetween (mkInnerProductSpace Z G m B Q q) (overOwn (mkInnerProductSpace Z G m B Q q)) F W) (Co Si : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (cs : IsCosineSine (cf_reals Z) Co Si)
-  (ts : TurnsTranslations em Z rpart ipart join p r J v cp un uc G m B Q R s q hE F Co Si) ;
+  (ts : TurnsTranslations r G m B Q R s q hE F Co Si) ;
+let cp := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r)))))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let uc := (unique_choice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))) ;
 let Space := (mkInnerProductSpace Z G m B Q q) ;
 let K := (cf_reals Z) ;
 let Power := (normedPower K r) ;
@@ -105,33 +120,35 @@ let speed := (fn (j : Nat) (x : (el (vecs (normedPower (cf_reals Z) r)))) => (co
 let wave := (fn (j : Nat) (h : (rel (ring (cf_reals Z)))) => (shiftWave Z join Co Si r (gneg (vecs Power) (scaled Power h ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j))))) ;
 let T := (familyProduct Space n nq D r) ;
 Schema speed_measurable (j : Nat) : IsMeasurable K X Bumps Total (speed j) :=
-  (exists_elim (N. k. slope_function_measurable em (fst hE) (power_simple_integral em (fst hE) p v) cp un uc (fst k) (snd k)) (shift_phase_slope K r ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j))) ;
+  (exists_elim (N. k. slope_function_measurable complete (power_simple_integral excluded_middle complete p v) (fst k) (snd k)) (shift_phase_slope K r ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j))) ;
 Schema speed_cosine_measurable (j : Nat) (h : Scalar) : IsMeasurable K X Bumps Total (fn (x : X) => Co (h * (speed j) x)) :=
-  (exists_elim (N. k. turned_wave_measurable em (fst hE) (power_simple_integral em (fst hE) p v) cp un uc (fst k) (snd k) (cosine_is_tame em (fst hE) cs)) (shift_phase_slope K r ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j))) ;
+  (exists_elim (N. k. turned_wave_measurable complete (power_simple_integral excluded_middle complete p v) (fst k) (snd k) (cosine_is_tame excluded_middle complete cs)) (shift_phase_slope K r ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j))) ;
 Schema wave_law (j : Nat) (h : Scalar) (x : X) : ((wave j) h) x +_Z ((wave j) (-h)) x =_Z complex (Co (h * (speed j) x) + Co (h * (speed j) x)) :=
-  (opposite_waves_sum p full cs) ;
+  (opposite_waves_sum full cs) ;
 Schema wave_found (j : Nat) (U : (Pi (h : Scalar) -> (Map G G))) (t : (IsTranslationFamily Z Power Total rpart ipart G R ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j) U)) (h : Scalar) (x : (el G)) :
-    (ComplexGraph em Z (fst hE) X Bumps Total (power_simple_integral em Z (fst hE) rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products K Power) (power_l2_laws em Z (fst hE) rpart ipart join p J v r cp un uc) G m B Q R s ((wave j) h)) (F x) (F ((U h) x)) := (ts (scaled Power h ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j)) (U h) (t h) x) ;
-Section (uv : (UniqueChoice (el G) (el G))) (cg : CountableChoice (el G)) (cn : CountableChoice (Path (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq))) (ut : (UniqueChoice (Sigma (y : (rel (ring (cf_reals Z)))) * (el G)) (el G))) ;
-Schema laplacian_seen_with (Ne : Scalar) (Ne0 : 0 <= Ne) (er : HasStepErrors K Co Si cs Ne) (x z : (el G)) : Both (Forall (g : (slopeGraph Space n nq T) x z) -> (MultiplierGraph em Z (fst hE) X Bumps Total (power_simple_integral em Z (fst hE) rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products K Power) (power_l2_laws em Z (fst hE) rpart ipart join p J v r cp un uc) G m B Q R s (fn (x : X) => quarterSquares K (fn (j : Nat) => (speed j) x) r)) (F x) (F z)) (Forall (g : (MultiplierGraph em Z (fst hE) X Bumps Total (power_simple_integral em Z (fst hE) rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products K Power) (power_l2_laws em Z (fst hE) rpart ipart join p J v r cp un uc) G m B Q R s (fn (x : X) => quarterSquares K (fn (j : Nat) => (speed j) x) r)) (F x) (F z)) -> (slopeGraph Space n nq T) x z) :=
-  (heat_operator_seen (power_translated em (fst hE) v) i v cc cl ux uq up hD u (fn (c : Scalar) => bump_constant_measurable em (fst hE) (power_simple_integral em (fst hE) p v) cp un uc) (fn (j : Nat) => speed_measurable i cc cl ux uq up full hD u cs ts) (fsquare_nonneg (1 + 1)) (fn (j : Nat) (x : X) => doubled_axis_square_below) Ne0 er (fn (z : Scalar) => sine_at_most_angle em (fst hE) cs) (fn (j : Nat) (h : Scalar) => speed_cosine_measurable i cc cl ux uq up full hD u cs ts) (fn (j : Nat) (h : Scalar) (x : X) => wave_law i cc cl ux uq up full hD u cs ts) (fn (j : Nat) (U : (Pi (h : Scalar) -> (Map G G))) (t : (IsTranslationFamily Z Power Total rpart ipart G R ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j) U)) (h : Scalar) (x : (el G)) => wave_found i cc cl ux uq up full hD u cs ts t h x) uv cg cn ut) ;
-Schema laplacian_seen (x z : (el G)) : Both (Forall (g : (slopeGraph Space n nq T) x z) -> (MultiplierGraph em Z (fst hE) X Bumps Total (power_simple_integral em Z (fst hE) rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products K Power) (power_l2_laws em Z (fst hE) rpart ipart join p J v r cp un uc) G m B Q R s (squaredLength (cf_reals Z) r)) (F x) (F z)) (Forall (g : (MultiplierGraph em Z (fst hE) X Bumps Total (power_simple_integral em Z (fst hE) rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products K Power) (power_l2_laws em Z (fst hE) rpart ipart join p J v r cp un uc) G m B Q R s (squaredLength (cf_reals Z) r)) (F x) (F z)) -> (slopeGraph Space n nq T) x z) :=
-  (exists_elim (Ne. k. (both (fn (g : (slopeGraph Space n nq T) x z) => (multiplier_of_same (fn (x : X) => doubled_axes_squares) ((fst (laplacian_seen_with i cc cl ux uq up full hD u ts uv cg cn ut (fst k) (snd k) x z)) g)))
-      (fn (g : (MultiplierGraph em Z (fst hE) X Bumps Total (power_simple_integral em (fst hE) p v) rpart ipart join p cp un uc bump_products (power_l2_laws em (fst hE) p v cp un uc) G m B Q R s (squaredLength (cf_reals Z) r)) (F x) (F z)) => ((snd (laplacian_seen_with i cc cl ux uq up full hD u ts uv cg cn ut (fst k) (snd k) x z)) (multiplier_of_same (fn (x : X) => eq_sym doubled_axes_squares) g))))) (step_errors cs)) ;
+    (ComplexGraph excluded_middle Z complete X Bumps Total (power_simple_integral excluded_middle Z complete rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products K Power) (power_l2_laws excluded_middle Z complete rpart ipart join p J v r cp un uc) G m B Q R s ((wave j) h)) (F x) (F ((U h) x)) := (ts (scaled Power h ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j)) (U h) (t h) x) ;
+Section ;
+Schema laplacian_seen_with (Ne : Scalar) (Ne0 : 0 <= Ne) (er : HasStepErrors K Co Si cs Ne) (x z : (el G)) : Both (Forall (g : (slopeGraph Space n nq T) x z) -> (MultiplierGraph excluded_middle Z complete X Bumps Total (power_simple_integral excluded_middle Z complete rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products K Power) (power_l2_laws excluded_middle Z complete rpart ipart join p J v r cp un uc) G m B Q R s (fn (x : X) => quarterSquares K (fn (j : Nat) => (speed j) x) r)) (F x) (F z)) (Forall (g : (MultiplierGraph excluded_middle Z complete X Bumps Total (power_simple_integral excluded_middle Z complete rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products K Power) (power_l2_laws excluded_middle Z complete rpart ipart join p J v r cp un uc) G m B Q R s (fn (x : X) => quarterSquares K (fn (j : Nat) => (speed j) x) r)) (F x) (F z)) -> (slopeGraph Space n nq T) x z) :=
+  (heat_operator_seen (power_translated excluded_middle complete v) hE i hD u (fn (c : Scalar) => bump_constant_measurable excluded_middle complete (power_simple_integral excluded_middle complete p v) cp un uc) (fn (j : Nat) => speed_measurable i full hD u cs ts) (fsquare_nonneg (1 + 1)) (fn (j : Nat) (x : X) => doubled_axis_square_below) Ne0 er (fn (z : Scalar) => sine_at_most_angle complete cs) (fn (j : Nat) (h : Scalar) => speed_cosine_measurable i full hD u cs ts) (fn (j : Nat) (h : Scalar) (x : X) => wave_law i full hD u cs ts) (fn (j : Nat) (U : (Pi (h : Scalar) -> (Map G G))) (t : (IsTranslationFamily Z Power Total rpart ipart G R ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j) U)) (h : Scalar) (x : (el G)) => wave_found i full hD u cs ts t h x)) ;
+Schema laplacian_seen (x z : (el G)) : Both (Forall (g : (slopeGraph Space n nq T) x z) -> (MultiplierGraph excluded_middle Z complete X Bumps Total (power_simple_integral excluded_middle Z complete rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products K Power) (power_l2_laws excluded_middle Z complete rpart ipart join p J v r cp un uc) G m B Q R s (squaredLength (cf_reals Z) r)) (F x) (F z)) (Forall (g : (MultiplierGraph excluded_middle Z complete X Bumps Total (power_simple_integral excluded_middle Z complete rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products K Power) (power_l2_laws excluded_middle Z complete rpart ipart join p J v r cp un uc) G m B Q R s (squaredLength (cf_reals Z) r)) (F x) (F z)) -> (slopeGraph Space n nq T) x z) :=
+  (exists_elim (Ne. k. (both (fn (g : (slopeGraph Space n nq T) x z) => (multiplier_of_same _ _ _ (power_simple_integral excluded_middle complete p v) (power_l2_laws excluded_middle complete p v cp un uc) _ _ _ _ _ s bump_products (fn (x : X) => quarterSquares K (fn (j : Nat) => (speed j) x) r) (squaredLength (cf_reals Z) r) (fn (x : X) => doubled_axes_squares K r x) _ _ ((fst (laplacian_seen_with i full hD u ts (fst k) (snd k) x z)) g)))
+      (fn (g : (MultiplierGraph excluded_middle Z complete X Bumps Total (power_simple_integral excluded_middle complete p v) rpart ipart join p cp un uc bump_products (power_l2_laws excluded_middle complete p v cp un uc) G m B Q R s (squaredLength (cf_reals Z) r)) (F x) (F z)) => ((snd (laplacian_seen_with i full hD u ts (fst k) (snd k) x z)) (multiplier_of_same _ _ _ (power_simple_integral excluded_middle complete p v) (power_l2_laws excluded_middle complete p v cp un uc) _ _ _ _ _ s bump_products (squaredLength (cf_reals Z) r) (fn (x : X) => quarterSquares K (fn (j : Nat) => (speed j) x) r) (fn (x : X) => eq_sym (doubled_axes_squares K r x)) _ _ g))))) (step_errors cs)) ;
 Section (Xp : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ex : IsRealExponential (cf_reals Z) Xp) (A : (Pi (h : (rel (ring (cf_reals Z)))) -> (Map G G))) (jA : (IsPotentialSemigroup Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G R (squaredLength (cf_reals Z) r) Xp A)) ;
-Schema quarters_measurable (Ne : Scalar) (Ne0 : 0 <= Ne) (er : HasStepErrors K Co Si cs Ne) : IsMeasurable K X Bumps Total (fn (x : X) => quarterSquares K (fn (j : Nat) => (speed j) x) r) := (quarter_squares_measurable em Z rpart ipart join p Power Total (power_simple_integral em (fst hE) p v) (power_translated em (fst hE) v) cp un uc G m B Q R s q (power_l2_laws em (fst hE) p v cp un uc) (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) hE n nq d i J v cc cl ux uq up D hD F W u speed (fn (c : Scalar) => bump_constant_measurable em (fst hE) (power_simple_integral em (fst hE) p v) cp un uc) (fn (j : Nat) => speed_measurable i cc cl ux uq up full hD u cs ts) r ((1 + 1) * (1 + 1)) (fsquare_nonneg (1 + 1)) (fn (j : Nat) (x : X) => doubled_axis_square_below) Co Si cs Ne Ne0 er (fn (z : Scalar) => sine_at_most_angle em (fst hE) cs) (fn (j : Nat) (h : Scalar) => speed_cosine_measurable i cc cl ux uq up full hD u cs ts) wave (fn (j : Nat) (h : Scalar) (x : X) => wave_law i cc cl ux uq up full hD u cs ts) (fn (j : Nat) (U : (Pi (h : Scalar) -> (Map G G))) (t : (IsTranslationFamily Z Power Total rpart ipart G R ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j) U)) (h : Scalar) (x : (el G)) => wave_found i cc cl ux uq up full hD u cs ts t) r) ;
+Schema quarters_measurable (Ne : Scalar) (Ne0 : 0 <= Ne) (er : HasStepErrors K Co Si cs Ne) : IsMeasurable K X Bumps Total (fn (x : X) => quarterSquares K (fn (j : Nat) => (speed j) x) r) := (quarter_squares_measurable Power Total (power_simple_integral excluded_middle complete p v) (power_translated excluded_middle complete v) G m B Q R s q (power_l2_laws excluded_middle complete p v cp un uc) (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) hE n nq d i D hD F W u speed (fn (c : Scalar) => bump_constant_measurable excluded_middle complete (power_simple_integral excluded_middle complete p v) cp un uc) (fn (j : Nat) => speed_measurable i full hD u cs ts) r ((1 + 1) * (1 + 1)) (fsquare_nonneg (1 + 1)) (fn (j : Nat) (x : X) => doubled_axis_square_below) Co Si cs Ne Ne0 er (fn (z : Scalar) => sine_at_most_angle complete cs) (fn (j : Nat) (h : Scalar) => speed_cosine_measurable i full hD u cs ts) wave (fn (j : Nat) (h : Scalar) (x : X) => wave_law i full hD u cs ts) (fn (j : Nat) (U : (Pi (h : Scalar) -> (Map G G))) (t : (IsTranslationFamily Z Power Total rpart ipart G R ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j) U)) (h : Scalar) (x : (el G)) => wave_found i full hD u cs ts t) r) ;
 Schema gauss_as_quarters (Ne : Scalar) (Ne0 : 0 <= Ne) (er : HasStepErrors K Co Si cs Ne) : (IsPotentialSemigroup Z X Bumps Total rpart ipart G R (fn (x : X) => quarterSquares K (fn (j : Nat) => (speed j) x) r) Xp A) :=
-  (semigroup_of_same em (fst hE) (power_simple_integral em (fst hE) p v) p (power_l2_laws em (fst hE) p v cp un uc) s cp un uc bump_products (fn (x : X) => doubled_axes_squares) q (fn (c : Scalar) => bump_constant_measurable em (fst hE) (power_simple_integral em (fst hE) p v) cp un uc) (quarters_measurable i cc cl ux uq up full hD u ts uv cg cn ut ex jA Ne0 er) (fn (x : X) => quarter_squares_nonneg) ex jA) ;
+  (semigroup_of_same (power_simple_integral excluded_middle complete p v) (power_l2_laws excluded_middle complete p v cp un uc) s bump_products (fn (x : X) => doubled_axes_squares K r x) q (fn (c : Scalar) => bump_constant_measurable excluded_middle complete (power_simple_integral excluded_middle complete p v) cp un uc) (quarters_measurable i full hD u ts ex jA Ne0 er) (fn (x : X) => quarter_squares_nonneg) ex jA) ;
 Schema heat_seen (t : Scalar) (t0 : 0 <= t) (x : (el G)) : Id (el G) (F ((T t) x)) ((A t) (F x)) :=
-  (exists_elim (Ne. k. (heat_seen_multiplies (power_translated em (fst hE) v) i v cc cl ux uq up hD u (fn (c : Scalar) => bump_constant_measurable em (fst hE) (power_simple_integral em (fst hE) p v) cp un uc) (fn (j : Nat) => speed_measurable i cc cl ux uq up full hD u cs ts) (fsquare_nonneg (1 + 1)) (fn (j : Nat) (x : X) => doubled_axis_square_below) (fst k) (snd k) (fn (z : Scalar) => sine_at_most_angle em (fst hE) cs) (fn (j : Nat) (h : Scalar) => speed_cosine_measurable i cc cl ux uq up full hD u cs ts) (fn (j : Nat) (h : Scalar) (x : X) => wave_law i cc cl ux uq up full hD u cs ts) (fn (j : Nat) (U : (Pi (h : Scalar) -> (Map G G))) (t : (IsTranslationFamily Z Power Total rpart ipart G R ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j) U)) (h : Scalar) (x : (el G)) => wave_found i cc cl ux uq up full hD u cs ts t h x) uv cg cn ut ex (gauss_as_quarters i cc cl ux uq up full hD u ts uv cg cn ut ex jA (fst k) (snd k)) t0)) (step_errors cs)) ;
+  (exists_elim (Ne. k. (heat_seen_multiplies (power_translated excluded_middle complete v) hE i hD u (fn (c : Scalar) => bump_constant_measurable excluded_middle complete (power_simple_integral excluded_middle complete p v) cp un uc) (fn (j : Nat) => speed_measurable i full hD u cs ts) (fsquare_nonneg (1 + 1)) (fn (j : Nat) (x : X) => doubled_axis_square_below) (fst k) (snd k) (fn (z : Scalar) => sine_at_most_angle complete cs) (fn (j : Nat) (h : Scalar) => speed_cosine_measurable i full hD u cs ts) (fn (j : Nat) (h : Scalar) (x : X) => wave_law i full hD u cs ts) (fn (j : Nat) (U : (Pi (h : Scalar) -> (Map G G))) (t : (IsTranslationFamily Z Power Total rpart ipart G R ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j) U)) (h : Scalar) (x : (el G)) => wave_found i full hD u cs ts t h x) ex (gauss_as_quarters i full hD u ts ex jA (fst k) (snd k)) t0)) (step_errors cs)) ;
+End ;
 End ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (cc : CountableChoice (Path (cf_reals Z) (fieldNormed (cf_reals Z))))
-  (us : UniqueChoice (rel (ring (cf_reals Z))) (el (vecs (fieldNormed (cf_reals Z))))) (uo : UniqueChoice (OrderAndTime (cf_reals Z)) (rel (ring (cf_reals Z))))
-  (ud : UniqueChoice (Sigma (t : (rel (ring (cf_reals Z)))) * (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
-  (U : AbelianGroup) (mU : (Pi (c : rel (ring (cf_reals Z))) (x : el U) -> el U)) (vU : VectorSpaceLaws (cf_reals Z) U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives (cf_reals Z)))
+Section ;
+open the_complex_numbers ;
+let I := (lineIntegral) ;
+let jp := complexes_have_parts ;
+Section (U : AbelianGroup) (mU : (Pi (c : rel (ring (cf_reals Z))) (x : el U) -> el U)) (vU : VectorSpaceLaws (cf_reals Z) U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives (cf_reals Z)))
   (pU : (Pi (n : Nat) -> SizeOn (cf_reals Z) U mU)) (sU : IsSchwartzLine (cf_reals Z) U mU eU pU)
   (TU D : (Pi (y : el U) -> el U)) (mt : IsMultiplication (cf_reals Z) U mU eU pU (timeChain (cf_reals Z) (rzero (ring (cf_reals Z)))) TU) (dU : IsDifferentiation (cf_reals Z) U mU eU D)
   (Co Si : (Pi (t : rel (ring (cf_reals Z))) -> rel (ring (cf_reals Z)))) (cs : IsCosineSine (cf_reals Z) Co Si) (h : rel (ring (cf_reals Z))) (qt : IsQuarterTurn (cf_reals Z) Co h)
@@ -141,20 +158,24 @@ Section (em : ExcludedMiddle) (Z : ComplexField) (cc : CountableChoice (Path (cf
   (ss : IsSchwartzSpaceOn (cf_reals Z) (normedPower (cf_reals Z) n) Nat (axes (cf_reals Z) n) V m ev p)
   (d : (Pi (i : Nat) (x : el V) -> el V)) (dd : AreDerivativesBy (cf_reals Z) (normedPower (cf_reals Z) n) Nat (axes (cf_reals Z) n) V m ev d) (T : (Pi (i : Nat) (x : el V) -> el V))
   (pw : (Forall (i : Nat) -> IsProductWith (cf_reals Z) (normedPower (cf_reals Z) n) Nat (axes (cf_reals Z) n) V m ev (coordinateMap (cf_reals Z) n i) (T i)))
-  (I : (Pi (q : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) I) (ci : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z)))))
-  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))))) (un : UniqueChoice Nat (rel (ring (cf_reals Z))))
-  (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower (cf_reals Z) n))) (rel (ring (cf_reals Z)))))
   (B : (Pi (x y : el V) -> rel (ring (cf_reals Z)))) (hb : IsSpaceProduct (cf_reals Z) (normedPower (cf_reals Z) n) V ev (powerIntegral (cf_reals Z) I n) B)
   (P Q : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (fo : IsFourierTransformOn (cf_reals Z) n V ev U eU C S P Q)
-  (uu : UniqueChoice (Sigma (x : el U) * el U) (rel (ring (cf_reals Z)))) 
-  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
-  (jp : (HasRealParts Z rpart ipart join)) (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t))
+  (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t))
   (G : AbelianGroup) (mG : Scaling (additive (cf_ring Z)) G) (BG : Form G (additive (cf_ring Z)))
   (QG : Map G (additive (ring (cf_reals Z)))) (R : (Pi (f : ComplexFun Z (el (vecs (normedPower (cf_reals Z) n)))) (v : el G) -> prop))
   (sL : IsL2Space Z (el (vecs (normedPower (cf_reals Z) n))) (fn (g : NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))) => IsBump (cf_reals Z) (normedPower (cf_reals Z) n) g) (powerIntegral (cf_reals Z) I n) rpart ipart G mG BG QG R)
   (sl : SpaceLaws Z G mG BG QG) (hE : (HilbertSpace (mkInnerProductSpace Z G mG BG QG sl))) (k : rel (ring (cf_reals Z)))
   (A : (Pi (c : Coordinates (cf_reals Z) n) (x : el V) -> el V)) (sh : AreShifts (cf_reals Z) (normedPower (cf_reals Z) n) Nat V ev A)
   (F W : Map G G) ;
+let cc := (countable_choice (Path (cf_reals Z) (fieldNormed (cf_reals Z)))) ;
+let us := (unique_choice (rel (ring (cf_reals Z))) (el (vecs (fieldNormed (cf_reals Z))))) ;
+let uo := (unique_choice (OrderAndTime (cf_reals Z)) (rel (ring (cf_reals Z)))) ;
+let ud := (unique_choice (Sigma (t : (rel (ring (cf_reals Z)))) * (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z)))) ;
+let cci := (countable_choice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) ;
+let cn := (fn (n : Nat) => countable_choice (Pi (i : Nat) -> NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n))))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let ux := (fn (n : Nat) => unique_choice (el (vecs (normedPower (cf_reals Z) n))) (rel (ring (cf_reals Z)))) ;
+let uu := (unique_choice (Sigma (x : el U) * el U) (rel (ring (cf_reals Z)))) ;
 open normed_signs (cf_reals Z) ;
 let K := (cf_reals Z) ;
 let Power := (normedPower K n) ;
@@ -163,9 +184,12 @@ let Space := (mkInnerProductSpace Z G mG BG QG sl) ;
 let Bumps := (fn (f : (NumFun K X)) => IsBump K Power f) ;
 # See the head of the file.
 Schema fourier_turns_translations (uF : IsUnitaryBetween Space (overOwn Space) F W) (hF : IsFourierOperator Z X join V m (elementValues K Power V ev) P G R k F) :
-    TurnsTranslations em Z rpart ipart join jp n I v (cn n) un (ux n) G mG BG QG R sL sl hE F Co Si :=
+    TurnsTranslations n G mG BG QG R sL sl hE F Co Si :=
   (fn (b : X) (Y : (Map G G)) (y : (MapsVectors (ComplexFun Z X) (IsL2 Z X Bumps (powerIntegral K I n) rpart ipart) G R (pullBy Z X (fn (t : X) => gadd (vecs Power) t b)) Y)) (x : (el G)) =>
-    (shift_on_space_multiplies cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw ci hb fo uu full sh uF hF (both
+    ((fn (moved : IsShiftedBy Z X Bumps (powerIntegral K I n) rpart ipart Space R (fn (t : X) => gadd (vecs Power) t (gneg (vecs Power) (gneg (vecs Power) b))) Y) =>
+      (shift_on_space_multiplies excluded_middle complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v cci cn un ux hb fo uu jp full (power_l2_laws excluded_middle complete jp v (cn n) un (ux n)) sL sh uF hF moved x))
+      (both
       (transport (c. (MapsVectors (ComplexFun Z X) (IsL2 Z X Bumps (powerIntegral K I n) rpart ipart) G R (pullBy Z X (fn (t : X) => gadd (vecs Power) t c)) Y)) (eq_sym (group_neg_neg b)) y)
-      (both (one_translation_linear em (fst hE) jp (power_simple_integral em (fst hE) jp v) (power_translated em (fst hE) v) (cn n) un (ux n) sL (power_l2_laws em (fst hE) jp v (cn n) un (ux n)) y) (one_translation_unitary em (fst hE) jp (power_simple_integral em (fst hE) jp v) (power_translated em (fst hE) v) (cn n) un (ux n) sL (power_l2_laws em (fst hE) jp v (cn n) un (ux n)) y))))) ;
+      (both (one_translation_linear Z complete _ _ _ jp _ _ (power_simple_integral excluded_middle complete jp v) (power_translated excluded_middle complete v) _ _ _ _ _ sL sl (power_l2_laws excluded_middle complete jp v (cn n) un (ux n)) _ _ y) (one_translation_unitary Z complete _ _ _ jp _ _ (power_simple_integral excluded_middle complete jp v) (power_translated excluded_middle complete v) _ _ _ _ _ sL sl (power_l2_laws excluded_middle complete jp v (cn n) un (ux n)) _ _ y))))) ;
+End ;
 End ;

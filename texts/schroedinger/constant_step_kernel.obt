@@ -7,8 +7,11 @@
 #   kernel_of_step      the statement above; top is the function -1
 use "constant_step.obt" ;
 use "constant_potential.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (F : NormedSpace K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (i : IsDecay K b d)
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (F : NormedSpace K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (i : IsDecay K b d)
   (S T : TimeFamily K E) (e : (Forall (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (x : (el (vecs E))) -> (Id (el (vecs E)) ((T t) x) (scaled E (finv K (d t)) ((S t) x))))) ;
 open normed_signs K ;
 let eps t k := (powered K half (half * t) k) ;
@@ -20,11 +23,11 @@ Schema split_inverse (p u v : Scalar) (f : p = u * v) (p0 : 0 < p) (u0 : 0 < u) 
     = 1 * (inv p * v) by finv_left (fpos_ne_zero u0)
     = inv p * v by algebra) ;
 Schema decay_split_at (t r : Scalar) (r0 : 0 <= r) (l : r <= t) : inv (d (t - r)) = inv (d t) * d r :=
-  (split_inverse em complete ig F b0 i e (eq_trans (eq_map (z. d z) (calc t = t - r + r by algebra)) ((snd (fst i)) (t - r) r (fsub_nonneg l) r0)) (fst ((fst (snd i)) t (fle_trans r0 l))) (fst ((fst (snd i)) (t - r) (fsub_nonneg l)))) ;
+  (split_inverse complete ig F b0 i e (eq_trans (eq_map (z. d z) (calc t = t - r + r by algebra)) ((snd (fst i)) (t - r) r (fsub_nonneg l) r0)) (fst ((fst (snd i)) t (fle_trans r0 l))) (fst ((fst (snd i)) (t - r) (fsub_nonneg l)))) ;
 Schema small_times (t : Scalar) (t0 : 0 < t) (k : Nat) : Both (0 <= eps t k + eps t k) (eps t k + eps t k <= t) :=
   (both (fadd_nonneg (fst (halved_positive (half_time_positive t0) k)) (fst (halved_positive (half_time_positive t0) k))) (twice_below (halved_below (half_time_positive t0)))) ;
 Schema small_decay_tends (t : Scalar) (t0 : 0 < t) : TendsTo K (fn (k : Nat) => d (eps t k + eps t k)) 1 :=
-  (tends_along_halves K em complete t b t0 b0 (fn (s : Scalar) => d (s + s)) 1 (fn (s : Scalar) (s0 : 0 < s) (sb : s <= half * t) => ((fst (snd (snd i))) (s + s) (fadd_nonneg (fst s0) (fst s0))))) ;
+  (tends_along_halves K complete t b t0 b0 (fn (s : Scalar) => d (s + s)) 1 (fn (s : Scalar) (s0 : 0 < s) (sb : s <= half * t) => ((fst (snd (snd i))) (s + s) (fadd_nonneg (fst s0) (fst s0))))) ;
 Schema value_of_factor (r t u : Scalar) (x y : Vec E) (r0 : 0 <= r) (f : inv (d r) = inv (d t) * d u) : g ((T r) x) y = inv (d t) * (d u * g ((S r) x) y) :=
   (eq_trans (eq_map (z. g z y) (e r r0 x)) (eq_trans (form_left_multiple ig (inv (d r)) ((S r) x) y) (eq_trans (eq_map (z. z * g ((S r) x) y) f) (calc inv (d t) * d u * g ((S r) x) y = inv (d t) * (d u * g ((S r) x) y) by algebra)))) ;
 Section (k0 k1 : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E)))) ;
@@ -33,31 +36,29 @@ Schema factor_of_limits (lS : RowsReach K E (x. y. g x y) F S k0 k0) (lT : RowsR
     (tends_near
       (transport (z. TendsTo K (fn (k : Nat) => inv (d t) * (d (eps t k + eps t k) * g ((S (t - (eps t k + eps t k))) ((k0 (eps t k)) x)) ((k0 (eps t k)) y))) (inv (d t) * z)) (calc 1 * g ((k0 (half * t)) x) ((k0 (half * t)) y) = g ((k0 (half * t)) x) ((k0 (half * t)) y) by algebra)
         (tends_multiple (inv (d t))
-          (tends_product (small_decay_tends em complete ig F b0 i e t0) (lS x y t t0))))
-      (fn (k : Nat) => (eq_sym (value_of_factor em complete ig F b0 i e ((k0 (eps t k)) x) ((k0 (eps t k)) y) (fsub_nonneg (snd (small_times em complete ig F b0 i e t0 k))) (decay_split_at em complete ig F b0 i e (fst (small_times em complete ig F b0 i e t0 k)) (snd (small_times em complete ig F b0 i e t0 k)))))))) ;
+          (tends_product (small_decay_tends complete ig F b0 i e t0) (lS x y t t0))))
+      (fn (k : Nat) => (eq_sym (value_of_factor complete ig F b0 i e ((k0 (eps t k)) x) ((k0 (eps t k)) y) (fsub_nonneg (snd (small_times complete ig F b0 i e t0 k))) (decay_split_at complete ig F b0 i e (fst (small_times complete ig F b0 i e t0 k)) (snd (small_times complete ig F b0 i e t0 k)))))))) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
-  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J) (complete : (SupremumLaw (cf_reals Z)))
-  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
+Section ;
+open the_complex_numbers ;
+Section (r : Nat) 
   (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
   (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
   (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
   (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
-  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
-  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z))))
   (V : (Pi (c : (el (vecs (normedPower (cf_reals Z) r)))) -> (Map G G))) (jV : (AreTranslations Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G R V))
   (D : (Pi (j : Nat) -> (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))) (h : (IsHeatOf Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq d J (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) D))
-  (cns : (Forall (n : Nat) -> (CountableChoice (Pi (i : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))))))) (uxs : (Forall (n : Nat) -> (UniqueChoice (el (vecs (normedPower (cf_reals Z) n))) (rel (ring (cf_reals Z))))))
   (T : (Pi (x : (el (vecs (normedPower (cf_reals Z) r)))) -> prop)) (null : (IsNull (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) T))
   (W : NormedSpace (cf_reals Z)) (w1 : (Pi (w : (el (vecs W))) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r)))))) (mw : (Forall (w : (el (vecs W))) -> (IsMeasurable (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) (w1 w)))) (bw : (Forall (w : (el (vecs W))) -> (BoundedOutside (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (w1 w) (norm W w) T)))
   (aw : (Forall (w b1 : (el (vecs W))) (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (Id (rel (ring (cf_reals Z))) ((w1 (gadd (vecs W) w b1)) x) (radd (ring (cf_reals Z)) ((w1 w) x) ((w1 b1) x))))) (cw : (Forall (c : (rel (ring (cf_reals Z)))) (w : (el (vecs W))) (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (Id (rel (ring (cf_reals Z))) ((w1 (scaled W c w)) x) (rmul (ring (cf_reals Z)) c ((w1 w) x)))))
   (U : (Pi (w : (el (vecs W))) -> (Map G G))) (jU : (Forall (w : (el (vecs W))) -> (MapsVectors (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r)))) (IsL2 Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart) G R (mulReal Z (el (vecs (normedPower (cf_reals Z) r))) (w1 w)) (U w))))
   (dmf : (Pi (M : (rel (ring (cf_reals Z)))) (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (im : (Forall (M : (rel (ring (cf_reals Z)))) (M0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) M)) -> (IsDecay (cf_reals Z) M (dmf M))))
-  (cq : CountableChoice (Path (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq))) (ut : (UniqueChoice (Sigma (y : (rel (ring (cf_reals Z)))) * (el G)) (el G))) (uv : (UniqueChoice (el G) (el G))) (ur : (UniqueChoice (rel (ring (cf_reals Z))) (el G)))
-  (S : (Pi (w : (el (vecs W))) (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (gS : (Forall (w : (el (vecs W))) (M : (rel (ring (cf_reals Z)))) (l : (fle (cf_reals Z) (norm W w) M)) -> (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq (familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r)) (U w)) (dmf M) (S w)))) ; 
+  (S : (Pi (w : (el (vecs W))) (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (gS : (Forall (w : (el (vecs W))) (M : (rel (ring (cf_reals Z)))) (l : (fle (cf_reals Z) (norm W w) M)) -> (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq (familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r)) (U w)) (dmf M) (S w)))) ;
+let cp := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r)))))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let uc := (unique_choice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))) ; 
 let K := (cf_reals Z) ;
 let F := (normedPower (cf_reals Z) r) ;
 let Whole := (powerIntegral (cf_reals Z) J r) ;
@@ -66,9 +67,9 @@ let Space := (mkInnerProductSpace Z G m B Q q) ;
 let H := (powerHilbert Z rpart ipart join r J G m B Q R q n nq) ;
 let val x y := (powerValue Z rpart ipart join r J G m B Q R q n nq x y) ;
 let ig := (real_part_form Space rpart ipart join p n nq) ;
-let simple := (power_simple_integral em Z complete rpart ipart join p J v r) ;
-let moves := (power_translated em (cf_reals Z) complete J v r) ;
-let laws := (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) ;
+let simple := (power_simple_integral excluded_middle Z complete rpart ipart join p J v r) ;
+let moves := (power_translated excluded_middle (cf_reals Z) complete J v r) ;
+let laws := (power_l2_laws excluded_middle Z complete rpart ipart join p J v r cp un uc) ;
 let ax j := (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j)) ;
 let X := (el (vecs F)) ;
 let Nonneg := (fn (x : (el G)) => (IsNonnegClass Z X Bump Whole rpart ipart G R x)) ;
@@ -78,31 +79,32 @@ open normed_signs K ;
 Section (top : (el (vecs W))) (eT : (Forall (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (Id (rel (ring (cf_reals Z))) ((w1 top) x) (rneg (ring (cf_reals Z)) (rone (ring (cf_reals Z))))))) ;
 Schema potential_of_step (b : Scalar) (x : X) : (w1 (b \Scaling_W top)) x = -b := (eq_trans (cw b top x) (eq_trans (eq_map (y. b * y) (eT x)) (calc b * (-1) = -b by algebra))) ;
 Schema multiplied_by_step (b : Scalar) (x : Vec H) : (U (b \Scaling_W top)) x =_H (-b) \Scaling_H x :=
-  (constant_multiplier em complete simple p cp un uc bump_products laws s null (mw (b \Scaling_W top)) (bw (b \Scaling_W top)) (jU (b \Scaling_W top))
-    (fn (x : X) => (potential_of_step em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT b x))) ;
+  (constant_multiplier simple bump_products laws s null (mw (b \Scaling_W top)) (bw (b \Scaling_W top)) (jU (b \Scaling_W top))
+    (fn (x : X) => (potential_of_step s hE i jV h null mw bw aw cw jU im gS eT b x))) ;
 Section (w : (el (vecs W))) (b : (rel (ring (cf_reals Z)))) (b0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) b)) ;
 let w' := (w +_W b \Scaling_W top) ;
 let N := (|w|_W + |b \Scaling_W top|_W) ;
 Schema operator_of_step (x : Vec H) : (U w') x =_H (U w) x -_H b \Scaling_H x :=
-  (eq_trans (potential_multiplied_sum em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS w (b \Scaling_W top) x) (eq_map (y. (U w) x +_H y) (eq_trans (multiplied_by_step em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT b x) (neg_scaled b x)))) ;
+  (eq_trans (potential_multiplied_sum s hE i jV h null mw bw aw cw jU im gS w (b \Scaling_W top) x) (eq_map (y. (U w) x +_H y) (eq_trans (multiplied_by_step s hE i jV h null mw bw aw cw jU im gS eT b x) (neg_scaled b x)))) ;
 Schema total_size_nonneg : 0 <= N := (fadd_nonneg (norm_nonneg w) (norm_nonneg (b \Scaling_W top))) ;
 Schema start_size_below : |w|_W <= N := (fle_add_nonneg (|w|_W) (norm_nonneg (b \Scaling_W top))) ;
 Schema end_size_below : |w'|_W <= N := (norm_triangle w (b \Scaling_W top)) ;
-Schema step_bounded : BoundedBy K H H (U w') N := (larger_bound (end_size_below em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0) (multiplication_by_bounded em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS w')) ;
-Schema free_is_heat : IsHeatSemigroup Space n nq P := (fst (laplace_semigroup em p v complete cp un uc s hE i cc cl ux uq up h cq ut uv)) ;
+Schema step_bounded : BoundedBy K H H (U w') N := (larger_bound (end_size_below s hE i jV h null mw bw aw cw jU im gS eT w b0) (multiplication_by_bounded s hE i jV h null mw bw aw cw jU im gS w')) ;
+Schema free_is_heat : IsHeatSemigroup Space n nq P := (fst (laplace_semigroup p v complete s hE i h)) ;
 Schema step_semigroup (t : Scalar) (t0 : 0 <= t) (x : Vec H) : ((S w') t) x =_H inv ((dmf b) t) \Scaling_H ((S w) t) x :=
-  (lowered_by_number em Space hE n nq ut (slopeGraph Space n nq P) (fst (snd (free_is_heat em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0))) (snd (snd (snd (free_is_heat em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0)))) (fst (snd (snd (free_is_heat em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0)))) N (total_size_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0) (dmf N) (im N (total_size_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0)) b b0 (dmf b) (im b b0)
-    (U w) (U w') (step_bounded em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0) (potential_symmetric em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS w') (fn (x : Vec H) => (operator_of_step em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0 x)) (S w) (S w') (fst (gS w N (start_size_below em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0))) (fst (gS w' N (end_size_below em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0))) t t0 x) ;
+  (lowered_by_number Space hE n nq (slopeGraph Space n nq P) (fst (snd (free_is_heat s hE i jV h null mw bw aw cw jU im gS eT w b0))) (snd (snd (snd (free_is_heat s hE i jV h null mw bw aw cw jU im gS eT w b0)))) (fst (snd (snd (free_is_heat s hE i jV h null mw bw aw cw jU im gS eT w b0)))) N (total_size_nonneg s hE i jV h null mw bw aw cw jU im gS eT w b0) (dmf N) (im N (total_size_nonneg s hE i jV h null mw bw aw cw jU im gS eT w b0)) b b0 (dmf b) (im b b0)
+    (U w) (U w') (step_bounded s hE i jV h null mw bw aw cw jU im gS eT w b0) (potential_symmetric s hE i jV h null mw bw aw cw jU im gS w') (fn (x : Vec H) => (operator_of_step s hE i jV h null mw bw aw cw jU im gS eT w b0 x)) (S w) (S w') (fst (gS w N (start_size_below s hE i jV h null mw bw aw cw jU im gS eT w b0))) (fst (gS w' N (end_size_below s hE i jV h null mw bw aw cw jU im gS eT w b0))) t t0 x) ;
 Schema step_gap_below (x : X) (o : Not (T x)) : |(w1 w') x - (w1 w) x| <= b :=
-  (fle_trans (fle_of_eq (eq_map (y. |y|) (eq_trans (eq_map (y. y - (w1 w) x) (eq_trans (aw w (b \Scaling_W top) x) (eq_map (y. (w1 w) x + y) (potential_of_step em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT b x)))) (calc (w1 w) x + (-b) - (w1 w) x = -b by algebra))))
+  (fle_trans (fle_of_eq (eq_map (y. |y|) (eq_trans (eq_map (y. y - (w1 w) x) (eq_trans (aw w (b \Scaling_W top) x) (eq_map (y. (w1 w) x + y) (potential_of_step s hE i jV h null mw bw aw cw jU im gS eT b x)))) (calc (w1 w) x + (-b) - (w1 w) x = -b by algebra))))
     (fle_of_eq (eq_trans fabs_neg (fabs_of_nonneg b0)))) ;
 Section (a : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ja : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IntegralIs (cf_reals Z) (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) J (bell (cf_reals Z) d (heatRate (cf_reals Z) t)) (a t))))
   (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G))) (rows : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IsHeatRow Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq V ((familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r) t) (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (a t) (heatRate (cf_reals Z) t)) r) (rho t))))
   (kk : (Pi (w : (el (vecs W))) (t : (rel (ring (cf_reals Z)))) (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (el G))) (fam : (Forall (w : (el (vecs W))) (M : (rel (ring (cf_reals Z)))) (l : (fle (cf_reals Z) (norm W w) M)) -> (IsRowFamily (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (normedPower (cf_reals Z) r) M (dmf M) (S w) V rho (kk w)))) ;
 Schema kernel_of_step (t : Scalar) (t0 : 0 < t) (x y : X) : val (((kk w') (half * t)) x) (((kk w') (half * t)) y) = inv ((dmf b) t) * val (((kk w) (half * t)) x) (((kk w) (half * t)) y) :=
-  (factor_of_limits em K complete H (x. y. val x y) ig F (dmf b) b b0 (im b b0) (S w) (S w') (fn (r1 : Scalar) (r0 : 0 <= r1) (x : Vec H) => (step_semigroup em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0 r0 x)) (kk w) (kk w')
-    (two_kernel_limit em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS (total_size_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0) (start_size_below em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0) (start_size_below em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0) ja rows fam (fle_refl 0) (fn (x : X) (o : Not (T x)) => (fle_of_eq (eq_trans (eq_map (y. |y|) (calc (w1 w) x - (w1 w) x = 0 by algebra)) (fabs_zero K)))))
-    (two_kernel_limit em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS (total_size_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0) (start_size_below em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0) (end_size_below em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0) ja rows fam b0 (fn (x : X) (o : Not (T x)) => (step_gap_below em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT w b0 o))) t t0 x y) ;
+  (factor_of_limits K complete H (x. y. val x y) ig F (dmf b) b b0 (im b b0) (S w) (S w') (fn (r1 : Scalar) (r0 : 0 <= r1) (x : Vec H) => (step_semigroup s hE i jV h null mw bw aw cw jU im gS eT w b0 r0 x)) (kk w) (kk w')
+    (two_kernel_limit s hE i jV h null mw bw aw cw jU im gS (total_size_nonneg s hE i jV h null mw bw aw cw jU im gS eT w b0) (start_size_below s hE i jV h null mw bw aw cw jU im gS eT w b0) (start_size_below s hE i jV h null mw bw aw cw jU im gS eT w b0) ja rows fam (fle_refl 0) (fn (x : X) (o : Not (T x)) => (fle_of_eq (eq_trans (eq_map (y. |y|) (calc (w1 w) x - (w1 w) x = 0 by algebra)) (fabs_zero K)))))
+    (two_kernel_limit s hE i jV h null mw bw aw cw jU im gS (total_size_nonneg s hE i jV h null mw bw aw cw jU im gS eT w b0) (start_size_below s hE i jV h null mw bw aw cw jU im gS eT w b0) (end_size_below s hE i jV h null mw bw aw cw jU im gS eT w b0) ja rows fam b0 (fn (x : X) (o : Not (T x)) => (step_gap_below s hE i jV h null mw bw aw cw jU im gS eT w b0 o))) t t0 x y) ;
+End ;
 End ;
 End ;
 End ;

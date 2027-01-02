@@ -13,6 +13,8 @@ use "../functional_analysis/hille_yosida_converse.obt";
 use "../functional_analysis/real_form.obt";
 use "../functional_analysis/vector_space_laws.obt";
 use "../functional_analysis/operator_limits.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
@@ -212,7 +214,7 @@ Schema shift_from_solution (G : Relation E) (w : Vec) (h : (Exists (x : Vec) * (
     h) ;
 End ;
 
-Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (T : (Pi (t : (el (Rx E))) -> Operator E)) (em : ExcludedMiddle) (hs : HilbertSpace E)
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (T : (Pi (t : (el (Rx E))) -> Operator E)) (hs : HilbertSpace E)
     (fl : FamilyLinear (RealField E) (normedFrom E n nq) T) (sg : IsSemigroup (RealField E) (normedFrom E n nq) T) (c : IsContraction (RealField E) (normedFrom E n nq) T)
     (sc : StronglyContinuous (RealField E) (normedFrom E n nq) T) (sy : (Forall (t : (el (Rx E))) (t0 : (fle (RealField E) (gzero (Rx E)) t)) -> SymmetricOperator E (T t))) ;
 open inner_signs E ;
@@ -229,8 +231,10 @@ Schema slope_is_generated : IsGeneratedBy Reals (normedFrom E n nq) (x. y. (slop
             (fn (x y : Vec) (g : (slopeGraph E n nq T) x y) => g) (fn (x y : Vec) (h : HasSlope0 Reals (normedFrom E n nq) T x y) => h)))))) ;
 # T is the semigroup e^(-tA) of its operator A
 Schema slope_generates : IsSymmetricSemigroup E n nq (slopeGraph E n nq T) T :=
-  (symmetric_semigroup_parts E n nq (slopeGraph E n nq T) T (slope_is_generated E n nq T em hs fl sg c sc sy) sy) ;
-Section (cc : CountableChoice (Path Reals (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) ;
+  (symmetric_semigroup_parts E n nq (slopeGraph E n nq T) T (slope_is_generated E n nq T hs fl sg c sc sy) sy) ;
+Section ;
+let cc := (countable_choice (Path Reals (normedFrom E n nq))) ;
+let uc := (unique_choice (Sigma (t : Real) * Vec) Vec) ;
 Schema slope_domain_dense : DenseDomain E (slopeGraph E n nq T) :=
   (fn (x : Vec) => (fn (e : Real) (e0 : pos E e) => (exists_elim
     (d. i. (exists_elim
@@ -238,16 +242,16 @@ Schema slope_domain_dense : DenseDomain E (slopeGraph E n nq T) :=
         (both ((DomainOf E (slopeGraph E n nq T)) y) (dsq E y x <=_R e) (fst j)
           (fle_trans Reals (dsq E y x) (d *_R d) e (square_distance_near E n nq y x d (d *_R d) (refl (d *_R d)) (snd j))
             (fle_trans Reals (d *_R d) (d *_R 1_R) e (fmul_le Reals d 1_R d (fst (fst i)) (fst (snd i))) (snd (snd i)))))))
-      ((generated_domain_dense em Reals (normedFrom E n nq) (fst hs) (hilbert_is_banach E n nq hs) cc uc (x. y. (slopeGraph E n nq T) x y) T (slope_is_generated E n nq T em hs fl sg c sc sy)) x d (fst i))))
+      ((generated_domain_dense excluded_middle Reals (normedFrom E n nq) (fst hs) (hilbert_is_banach E n nq hs) cc uc (x. y. (slopeGraph E n nq T) x y) T (slope_is_generated E n nq T hs fl sg c sc sy)) x d (fst i))))
     (small_factor Reals 1_R e (fst (fzero_lt_one Reals)) e0)))) ;
 # -1 - A takes every value
 Schema shift_onto (w : Vec) : (ValuesOf E (ShiftedGraph E (slopeGraph E n nq T) (complex (gneg (Rx E) 1_R)))) w :=
   (shift_from_solution E n nq (slopeGraph E n nq T) w
-    ((generated_solves em Reals (normedFrom E n nq) (fst hs) (hilbert_is_banach E n nq hs) cc uc (x. y. (slopeGraph E n nq T) x y) T (slope_is_generated E n nq T em hs fl sg c sc sy)) 1_R (fzero_lt_one Reals) (-w))) ;
+    ((generated_solves excluded_middle Reals (normedFrom E n nq) (fst hs) (hilbert_is_banach E n nq hs) cc uc (x. y. (slopeGraph E n nq T) x y) T (slope_is_generated E n nq T hs fl sg c sc sy)) 1_R (fzero_lt_one Reals) (-w))) ;
 # The operator A of a symmetric strongly continuous semigroup of contractions on a Hilbert space is self-adjoint.
 Schema slope_selfadjoint : SelfAdjointGraph E (slopeGraph E n nq T) :=
-  (selfadjoint_from_shifts E (slopeGraph E n nq T) (slope_symmetric E n nq T sy) (complex (gneg (Rx E) 1_R)) (fn (w : Vec) => shift_onto E n nq T em hs fl sg c sc sy cc uc w)
+  (selfadjoint_from_shifts E (slopeGraph E n nq T) (slope_symmetric E n nq T sy) (complex (gneg (Rx E) 1_R)) (fn (w : Vec) => shift_onto E n nq T hs fl sg c sc sy w)
     (transport Complex (s. (Forall (v : Vec) -> (ValuesOf E (ShiftedGraph E (slopeGraph E n nq T) s)) v)) (complex (gneg (Rx E) 1_R)) (conj (complex (gneg (Rx E) 1_R)))
-      (eq_sym Complex (conj (complex (gneg (Rx E) 1_R))) (complex (gneg (Rx E) 1_R)) (cbar_real E (gneg (Rx E) 1_R))) (fn (w : Vec) => shift_onto E n nq T em hs fl sg c sc sy cc uc w))) ;
+      (eq_sym Complex (conj (complex (gneg (Rx E) 1_R))) (complex (gneg (Rx E) 1_R)) (cbar_real E (gneg (Rx E) 1_R))) (fn (w : Vec) => shift_onto E n nq T hs fl sg c sc sy w))) ;
 End ;
 End ;

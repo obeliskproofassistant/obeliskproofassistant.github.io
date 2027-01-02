@@ -11,6 +11,8 @@
 # [WHY] The plateau of radius 2 and not of radius 1, as its square is above the plateau of radius 1, whose integral is at least 1 (wide_integral).
 use "gauss_kernel.obt";
 use "../integration/product_tents.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -38,12 +40,15 @@ Schema square_above_plateau (z : Scalar) : plateau K (fieldNormed K) 1 z <= wide
 Schema moved_both_back (z x y : Scalar) : z + (-y) + (-(x + (-y))) = z + (-x) := (calc z + (-y) + (-(x + (-y))) = z + (-x) by algebra) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
-    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cl : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (rel (ring K)) (rel (ring K))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) ;
+let cl := (countable_choice (Pi (n : Nat) -> NumFun K (rel (ring K)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let ux := (unique_choice (rel (ring K)) (rel (ring K))) ;
 open normed_signs K ;
 let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
 let Line := (fieldNormed K) ;
-let line := (line_integral_laws em K complete I v) ;
+let line := (line_integral_laws excluded_middle K complete I v) ;
 let step := (fn (t : Scalar) => wideStep K t) ;
 let three := (1 + 1 + 1) ;
 let beside u := (fn (z : Scalar) => step (z + (-u)) * step z) ;
@@ -51,30 +56,30 @@ let beside u := (fn (z : Scalar) => step (z + (-u)) * step z) ;
 # Example: overlap 0 is 14/3 for the usual integral on R. Counterexample: it is not 0 at 5, as P(z - 5) P(z) > 0 at z = 5/2.
 abbrevTerm overlap (u : Scalar) : Scalar := I (fn (z : Scalar) => wideStep K (z + (-u)) * wideStep K z) ;
 Schema beside_bump (u : Scalar) : Bump (beside u) := (bump_product_is_bump (bump_translated (step_is_bump K) (-u)) (step_is_bump K)) ;
-Schema overlap_correlation (x y : Scalar) : IntegralIs K Scalar Bump I (fn (z : Scalar) => step (z + (-x)) * step (z + (-y))) (overlap em K complete d i I v cl un ux (x + (-y))) :=
-  (transport (r. IntegralIs K Scalar Bump I (fn (z : Scalar) => step (z + (-x)) * step (z + (-y))) r) (line_translated em complete v (beside_bump em complete i v cl un ux (x + (-y))) (-y))
-    (integral_is_same em complete line
-      (integral_is_simple em K complete Scalar Bump I line (fn (z : Scalar) => (beside (x + (-y))) (z + (-y))) (bump_translated (beside_bump em complete i v cl un ux (x + (-y))) (-y))) (fn (z : Scalar) => (eq_map (r. step r * step (z + (-y))) (moved_both_back z x y))))) ;
-Schema overlap_far (u : Scalar) (h : three + three <= |u|) : overlap em K complete d i I v cl un ux u = 0 :=
-  (one_integral_value em complete line (integral_is_simple em complete line (beside_bump em complete i v cl un ux u))
-    (integral_is_same em complete line (integral_of_zero_function em complete line) (fn (z : Scalar) => (eq_sym (wide_steps_apart h))))) ;
+Schema overlap_correlation (x y : Scalar) : IntegralIs K Scalar Bump I (fn (z : Scalar) => step (z + (-x)) * step (z + (-y))) (overlap K complete d i I v (x + (-y))) :=
+  (transport (r. IntegralIs K Scalar Bump I (fn (z : Scalar) => step (z + (-x)) * step (z + (-y))) r) (line_translated excluded_middle complete v (beside_bump complete i v (x + (-y))) (-y))
+    (integral_is_same excluded_middle complete line
+      (integral_is_simple excluded_middle K complete Scalar Bump I line (fn (z : Scalar) => (beside (x + (-y))) (z + (-y))) (bump_translated (beside_bump complete i v (x + (-y))) (-y))) (fn (z : Scalar) => (eq_map (r. step r * step (z + (-y))) (moved_both_back z x y))))) ;
+Schema overlap_far (u : Scalar) (h : three + three <= |u|) : overlap K complete d i I v u = 0 :=
+  (one_integral_value complete line (integral_is_simple excluded_middle complete line (beside_bump complete i v u))
+    (integral_is_same excluded_middle complete line (integral_of_zero_function excluded_middle complete line) (fn (z : Scalar) => (eq_sym (wide_steps_apart h))))) ;
 Schema step_undone (z : Scalar) : step z * step z = (beside 0) z := (eq_map (r. step r * step z) (calc z = z + (-0) by algebra)) ;
 Schema positive_from_below (f g : NumFun K Scalar) (bf : Bump f) (bg : Bump g) (h : (Forall (z : Scalar) -> f z <= g z)) (o : 1 <= I f) : 0 < I g :=
-  (flt_le_trans fzero_lt_one (fle_trans o (integral_is_monotone em complete line (integral_is_simple em complete line bf) (integral_is_simple em complete line bg) h))) ;
+  (flt_le_trans fzero_lt_one (fle_trans o (integral_is_monotone excluded_middle complete line (integral_is_simple excluded_middle complete line bf) (integral_is_simple excluded_middle complete line bg) h))) ;
 Schema plateau_below_square (z : Scalar) : plateau K Line 1 z <= (beside 0) z :=
-  (fle_eq refl (step_undone em complete i v cl un ux z) (square_above_plateau z)) ;
-Schema overlap_positive : 0 < overlap em K complete d i I v cl un ux 0 :=
-  (positive_from_below em complete i v cl un ux (plateau_is_bump Line (one_above_zero K)) (beside_bump em complete i v cl un ux 0)
-    (fn (z : Scalar) => (plateau_below_square em complete i v cl un ux z)) (wide_integral em complete i v cl un ux)) ;
-Section (cns : (Forall (n : Nat) -> (CountableChoice (Pi (i : Nat) -> (NumFun K (el (vecs (normedPower K n)))))))) (uxs : (Forall (n : Nat) -> (UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))) ;
-let lap := (fn (u : Scalar) => overlap em K complete d i I v cl un ux u) ;
+  (fle_eq refl (step_undone complete i v z) (square_above_plateau z)) ;
+Schema overlap_positive : 0 < overlap K complete d i I v 0 :=
+  (positive_from_below complete i v (plateau_is_bump Line (one_above_zero K)) (beside_bump complete i v 0)
+    (fn (z : Scalar) => (plateau_below_square complete i v z)) (wide_integral excluded_middle complete i v cl un ux)) ;
+Section ;
+let lap := (fn (u : Scalar) => overlap K complete d i I v u) ;
 Schema overlaps_in_space (n : Nat) : HasCorrelation K (normedPower K n) (powerIntegral K I n) (powerWeight K step n) (powerWeight K lap n) :=
-  (power_correlation em K complete I line step (fn (t : Scalar) => wide_step_nonneg) 1 (fn (t : Scalar) => wide_step_bounded) (bump_continuous_map step_is_bump) cns un uxs lap (fn (x y : Scalar) => overlap_correlation) n) ;
+  (power_correlation K complete I line step (fn (t : Scalar) => wide_step_nonneg) 1 (fn (t : Scalar) => wide_step_bounded) (bump_continuous_map step_is_bump) lap (fn (x y : Scalar) => overlap_correlation) n) ;
 Schema overlaps_apart (n : Nat) (p : (XYPairs (Vec (normedPower K n)) Scalar)) (h : three + three <= |snd p|) : (powerWeight K lap (succ n)) p = 0 :=
   (one_factor_zero (or_right (overlap_far h))) ;
 Schema overlaps_positive (n : Nat) : 0 < (powerWeight K lap n) (gzero (vecs (normedPower K n))) :=
   (nat_rec (n. 0 < (powerWeight K lap n) (gzero (vecs (normedPower K n)))) fzero_lt_one
-    (n. h. (fmul_pos h (overlap_positive em complete i v cl un ux))) n) ;
+    (n. h. (fmul_pos h (overlap_positive complete i v))) n) ;
 End ;
 End ;
 

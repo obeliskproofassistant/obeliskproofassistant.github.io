@@ -7,6 +7,8 @@
 #   kernel_law_on_powers   the statement for K^r, if a, b and f are continuous and bounded
 use "../integration/power_orders.obt" ;
 use "../integration/averaged_translates.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (J : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (a : NumFun K X) (b : (Pi (u z : X) -> (rel (ring K)))) (f : NumFun K X) ;
 open normed_signs K ;
@@ -20,40 +22,43 @@ abbrevFm ChainOrdersAgree := (Forall (A : Scalar) (r : FiniteIteratedIntegral K 
   (Exists (R : Scalar) * Both (HasIteratedIntegral K X X L J L J (chainAt K X L J a b f) R) (HasIteratedIntegral K X X L J L J (swapped K X X (chainAt K X L J a b f)) R))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (J : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (S : IsSimpleIntegral K X L J)
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (J : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (S : IsSimpleIntegral K X L J)
   (a : NumFun K X) (b : (Pi (u z : X) -> (rel (ring K)))) (P f : NumFun K X) ;
 open normed_signs K ;
 let Has := (fn (f : NumFun K X) (R : Scalar) => IntegralIs K X L J f R) ;
 Section (a0 : (Forall (u : X) -> (fle K (rzero (ring K)) (a u)))) (b0 : (Forall (u z : X) -> (fle K (rzero (ring K)) (b u z)))) (P0 : (Forall (z : X) -> (fle K (rzero (ring K)) (P z))))
   (cp : (Forall (z : X) -> (IntegralIs K X L J (fn (u : X) => rmul (ring K) (a u) (b u z)) (P z)))) (v : (rel (ring K))) (jv : (IntegralIs K X L J (fn (z : X) => rmul (ring K) (P z) (f z)) v)) ;
 Schema chain_slice (z : X) (c : Scalar) : Has (fn (u : X) => a u * b u z * c) (P z * c) :=
-  (transport (r. Has (fn (u : X) => a u * b u z * c) r) (calc c * P z = P z * c by algebra) (integral_is_same em complete S (integral_is_multiple em complete S c (cp z)) (fn (u : X) => (calc c * (a u * b u z) = a u * b u z * c by algebra)))) ;
+  (transport (r. Has (fn (u : X) => a u * b u z * c) r) (calc c * P z = P z * c by algebra) (integral_is_same excluded_middle complete S (integral_is_multiple excluded_middle complete S c (cp z)) (fn (u : X) => (calc c * (a u * b u z) = a u * b u z * c by algebra)))) ;
 Schema chain_abs_slice (z : X) : Has (slice K X X (fn (q : XYPairs X X) => |(chainAt K X L J a b f) q|) z) (|P z * f z|) :=
   (transport (r. Has (fn (u : X) => |a u * b u z * f z|) r) (eq_sym (eq_trans (fabs_mul (P z) (f z)) (eq_map (r. r * |f z|) (fabs_of_nonneg (P0 z)))))
-    (integral_is_same em complete S (chain_slice em complete S a0 b0 P0 cp jv z (|f z|))
+    (integral_is_same excluded_middle complete S (chain_slice complete S a0 b0 P0 cp jv z (|f z|))
       (fn (u : X) => (eq_sym (eq_trans fabs_mul (eq_map (r. r * |f z|) (fabs_of_nonneg (fmul_nonneg (a0 u) (b0 u z))))))))) ;
 Schema chain_finite : (Exists (A : Scalar) * FiniteIteratedIntegral K X X L J L J (fn (q : XYPairs X X) => |(chainAt K X L J a b f) q|) A) :=
-  (exists_elim (A. j. (exists_intro A (exists_intro (fn (z : X) => |P z * f z|) (both j (exists_intro (fn (z : X) => False) (both (null_empty S) (fn (z : X) (n : (Not False)) => chain_abs_slice em complete S a0 b0 P0 cp jv z)))))))
-    (integral_has_abs em complete S jv)) ;
+  (exists_elim (A. j. (exists_intro A (exists_intro (fn (z : X) => |P z * f z|) (both j (exists_intro (fn (z : X) => False) (both (null_empty S) (fn (z : X) (n : (Not False)) => chain_abs_slice complete S a0 b0 P0 cp jv z)))))))
+    (integral_has_abs excluded_middle complete S jv)) ;
 Schema inner_first_value (R : Scalar) (h : HasIteratedIntegral K X X L J L J (chainAt K X L J a b f) R) : R = v :=
-  (integral_determined em complete S
-    ((snd h) (fn (z : X) => P z * f z) (fn (z : X) (r : Scalar) (m : Has (slice K X X (chainAt K X L J a b f) z) r) => (integral_determined em complete S (chain_slice em complete S a0 b0 P0 cp jv z (f z)) m))) jv) ;
+  (integral_determined excluded_middle complete S
+    ((snd h) (fn (z : X) => P z * f z) (fn (z : X) (r : Scalar) (m : Has (slice K X X (chainAt K X L J a b f) z) r) => (integral_determined excluded_middle complete S (chain_slice complete S a0 b0 P0 cp jv z (f z)) m))) jv) ;
 Schema chain_other_slice (g : NumFun K X) (jg : (Forall (u : X) -> Has (fn (z : X) => b u z * f z) (g u))) (u : X) : Has (slice K X X (swapped K X X (chainAt K X L J a b f)) u) (a u * g u) :=
-  (integral_is_same em complete S (integral_is_multiple em complete S (a u) (jg u)) (fn (z : X) => (calc a u * (b u z * f z) = a u * b u z * f z by algebra))) ;
+  (integral_is_same excluded_middle complete S (integral_is_multiple excluded_middle complete S (a u) (jg u)) (fn (z : X) => (calc a u * (b u z * f z) = a u * b u z * f z by algebra))) ;
 Schema other_order_value (g : NumFun K X) (jg : (Forall (u : X) -> Has (fn (z : X) => b u z * f z) (g u))) (R : Scalar) (h : HasIteratedIntegral K X X L J L J (swapped K X X (chainAt K X L J a b f)) R) : Has (fn (u : X) => a u * g u) R :=
   ((snd h) (fn (u : X) => a u * g u) (fn (u : X) (r : Scalar) (m : Has (slice K X X (swapped K X X (chainAt K X L J a b f)) u) r) =>
-    (integral_determined em complete S (chain_other_slice em complete S a0 b0 P0 cp jv jg u) m))) ;
+    (integral_determined excluded_middle complete S (chain_other_slice complete S a0 b0 P0 cp jv jg u) m))) ;
 Schema law_by_exchange (o : ChainOrdersAgree K X L J a b f) (g : NumFun K X) (jg : (Forall (u : X) -> Has (fn (z : X) => b u z * f z) (g u))) : Has (fn (u : X) => a u * g u) v :=
-  (exists_elim (A. r. (exists_elim (R. h. (transport (r. Has (fn (u : X) => a u * g u) r) (inner_first_value em complete S a0 b0 P0 cp jv (fst h)) (other_order_value em complete S a0 b0 P0 cp jv jg (snd h)))) (o A r)))
-    (chain_finite em complete S a0 b0 P0 cp jv)) ;
+  (exists_elim (A. r. (exists_elim (R. h. (transport (r. Has (fn (u : X) => a u * g u) r) (inner_first_value complete S a0 b0 P0 cp jv (fst h)) (other_order_value complete S a0 b0 P0 cp jv jg (snd h)))) (o A r)))
+    (chain_finite complete S a0 b0 P0 cp jv)) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (J : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (S : IsSimpleIntegral K X L J)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uw : UniqueChoice X (rel (ring K))) (pr : (SimpleProducts K X L)) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (J : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (S : IsSimpleIntegral K X L J)
+  (pr : (SimpleProducts K X L)) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K X)) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uw := (unique_choice X (rel (ring K))) ;
 open normed_signs K ;
 Schema three_measurable (f g h : NumFun K X) (mf : IsMeasurable K X L J f) (mg : IsMeasurable K X L J g) (mh : IsMeasurable K X L J h) : IsMeasurable K X L J (fn (x : X) => f x * g x * h x) :=
-  (measurable_product em complete S cc un uw pr (measurable_product em complete S cc un uw pr mf mg) mh) ;
+  (measurable_product excluded_middle complete S cc un uw pr (measurable_product excluded_middle complete S cc un uw pr mf mg) mh) ;
 End ;
 
 Section (K : OrderedField) (E : NormedSpace K) (b : (Pi (u z : (el (vecs E))) -> (rel (ring K)))) ;
@@ -68,9 +73,12 @@ Schema jointly_continuous_pairs (h : IsJointlyContinuous K E b) : IsContinuousMa
     (h (snd q1) (fst q1) (half * e) (fhalf_of_pos e0)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (lv : GivesLineValues K I) (r : Nat)
-  (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) (uq : UniqueChoice (XYPairs (rel (ring K)) (el (vecs (normedPower K r)))) (rel (ring K)))
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs (normedPower K r))) (el (vecs (normedPower K r)))))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (el (vecs (normedPower K r))) (rel (ring K))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (lv : GivesLineValues K I) (r : Nat) ;
+let up := (unique_choice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ;
+let uq := (unique_choice (XYPairs (rel (ring K)) (el (vecs (normedPower K r)))) (rel (ring K))) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs (normedPower K r))) (el (vecs (normedPower K r)))))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let ux := (unique_choice (el (vecs (normedPower K r))) (rel (ring K))) ;
 open normed_signs K ;
 let F := (normedPower K r) ;
 let Bump := (fn (f : NumFun K (Vec (normedPower K r))) => IsBump K (normedPower K r) f) ;
@@ -80,22 +88,22 @@ let Bump2 := (fn (f : NumFun K (XYPairs (Vec (normedPower K r)) (Vec (normedPowe
 let Whole2 := (fn (f : NumFun K (XYPairs (Vec (normedPower K r)) (Vec (normedPower K r)))) => iterated K (Vec (normedPower K r)) (Vec (normedPower K r)) (powerIntegral K I r) (powerIntegral K I r) f) ;
 Schema chain_orders_agree (a : NumFun K (Vec F)) (b : (Pi (u z : Vec F) -> Scalar)) (f : NumFun K (Vec F)) (mh : IsMeasurable K Pt Bump2 Whole2 (chainAt K (Vec F) Bump Whole a b f)) : ChainOrdersAgree K (Vec F) Bump Whole a b f :=
   (fn (A : Scalar) (h : FiniteIteratedIntegral K (Vec F) (Vec F) Bump Whole Bump Whole (fn (q : Pt) => |(chainAt K (Vec F) Bump Whole a b f) q|) A) =>
-    (exists_elim (R. j. (exists_intro R (snd j))) (tonelli_powers em complete lv up uq cc un ux mh h))) ;
+    (exists_elim (R. j. (exists_intro R (snd j))) (tonelli_powers excluded_middle complete lv up uq cc un ux mh h))) ;
 Section (a : NumFun K (el (vecs (normedPower K r)))) (b : (Pi (u z : (el (vecs (normedPower K r)))) -> (rel (ring K)))) (f : NumFun K (el (vecs (normedPower K r)))) (A B C : (rel (ring K)))
   (ac : IsContinuousMap K (normedPower K r) (fieldNormed K) a) (bc : IsJointlyContinuous K (normedPower K r) b) (fc : IsContinuousMap K (normedPower K r) (fieldNormed K) f)
   (ab : (Forall (x : (el (vecs (normedPower K r)))) -> (fle K (fabs K (a x)) A))) (bb : (Forall (u z : (el (vecs (normedPower K r)))) -> (fle K (fabs K (b u z)) B))) (fb : (Forall (x : (el (vecs (normedPower K r)))) -> (fle K (fabs K (f x)) C))) ;
-let pairs := (bump_product K (normedPower K r) (normedPower K r) (powerIntegral K I r) (power_integral K I (line_integral_laws em K complete I lv) r) (powerIntegral K I r) (power_integral K I (line_integral_laws em K complete I lv) r)) ;
-Schema chain_first_measurable (uw : UniqueChoice Pt Scalar) : IsMeasurable K Pt Bump2 Whole2 (fn (q : Pt) => a (snd q)) :=
-  (continuous_measurable em K complete (normedProduct K F F) (fn (q : Pt) => a (snd q)) A (fn (q : Pt) => ab (snd q)) Whole2 pairs cc un uw (second_continuous F ac)) ;
-Schema chain_middle_measurable (uw : UniqueChoice Pt Scalar) : IsMeasurable K Pt Bump2 Whole2 (fn (q : Pt) => b (snd q) (fst q)) :=
-  (continuous_measurable em K complete (normedProduct K F F) (fn (q : Pt) => b (snd q) (fst q)) B (fn (q : Pt) => bb (snd q) (fst q)) Whole2 pairs cc un uw (jointly_continuous_pairs bc)) ;
-Schema chain_last_measurable (uw : UniqueChoice Pt Scalar) : IsMeasurable K Pt Bump2 Whole2 (fn (q : Pt) => f (fst q)) :=
-  (continuous_measurable em K complete (normedProduct K F F) (fn (q : Pt) => f (fst q)) C (fn (q : Pt) => fb (fst q)) Whole2 pairs cc un uw (first_continuous F fc)) ;
-Schema chain_measurable (uw : UniqueChoice Pt Scalar) : IsMeasurable K Pt Bump2 Whole2 (chainAt K (Vec F) Bump Whole a b f) :=
-  (three_measurable em K complete Pt Bump2 Whole2 pairs cc un uw (bump_products (normedProduct K F F)) (fn (q : Pt) => a (snd q)) (fn (q : Pt) => b (snd q) (fst q)) (fn (q : Pt) => f (fst q)) (chain_first_measurable em complete lv up uq cc un ux ac bc fc ab bb fb uw) (chain_middle_measurable em complete lv up uq cc un ux ac bc fc ab bb fb uw) (chain_last_measurable em complete lv up uq cc un ux ac bc fc ab bb fb uw)) ;
-Schema kernel_law_on_powers (uw : UniqueChoice Pt Scalar) (P : NumFun K (Vec F)) (a0 : (Forall (u : Vec F) -> 0 <= a u)) (b0 : (Forall (u z : Vec F) -> 0 <= b u z)) (P0 : (Forall (z : Vec F) -> 0 <= P z)) (cp : (Forall (z : Vec F) -> IntegralIs K (Vec F) Bump Whole (fn (u : Vec F) => a u * b u z) (P z)))
+let pairs := (bump_product K (normedPower K r) (normedPower K r) (powerIntegral K I r) (power_integral K I (line_integral_laws excluded_middle K complete I lv) r) (powerIntegral K I r) (power_integral K I (line_integral_laws excluded_middle K complete I lv) r)) ;
+Schema chain_first_measurable : IsMeasurable K Pt Bump2 Whole2 (fn (q : Pt) => a (snd q)) :=
+  (continuous_measurable excluded_middle K complete (normedProduct K F F) (fn (q : Pt) => a (snd q)) A (fn (q : Pt) => ab (snd q)) Whole2 pairs cc un uw (second_continuous F ac)) where uw := (unique_choice Pt Scalar) ;
+Schema chain_middle_measurable : IsMeasurable K Pt Bump2 Whole2 (fn (q : Pt) => b (snd q) (fst q)) :=
+  (continuous_measurable excluded_middle K complete (normedProduct K F F) (fn (q : Pt) => b (snd q) (fst q)) B (fn (q : Pt) => bb (snd q) (fst q)) Whole2 pairs cc un uw (jointly_continuous_pairs bc)) where uw := (unique_choice Pt Scalar) ;
+Schema chain_last_measurable : IsMeasurable K Pt Bump2 Whole2 (fn (q : Pt) => f (fst q)) :=
+  (continuous_measurable excluded_middle K complete (normedProduct K F F) (fn (q : Pt) => f (fst q)) C (fn (q : Pt) => fb (fst q)) Whole2 pairs cc un uw (first_continuous F fc)) where uw := (unique_choice Pt Scalar) ;
+Schema chain_measurable : IsMeasurable K Pt Bump2 Whole2 (chainAt K (Vec F) Bump Whole a b f) :=
+  (three_measurable K complete Pt Bump2 Whole2 pairs (bump_products (normedProduct K F F)) (fn (q : Pt) => a (snd q)) (fn (q : Pt) => b (snd q) (fst q)) (fn (q : Pt) => f (fst q)) (chain_first_measurable complete lv ac bc fc ab bb fb) (chain_middle_measurable complete lv ac bc fc ab bb fb) (chain_last_measurable complete lv ac bc fc ab bb fb)) ;
+Schema kernel_law_on_powers (P : NumFun K (Vec F)) (a0 : (Forall (u : Vec F) -> 0 <= a u)) (b0 : (Forall (u z : Vec F) -> 0 <= b u z)) (P0 : (Forall (z : Vec F) -> 0 <= P z)) (cp : (Forall (z : Vec F) -> IntegralIs K (Vec F) Bump Whole (fn (u : Vec F) => a u * b u z) (P z)))
     (v : Scalar) (jv : IntegralIs K (Vec F) Bump Whole (fn (z : Vec F) => P z * f z) v) (g : NumFun K (Vec F)) (jg : (Forall (u : Vec F) -> IntegralIs K (Vec F) Bump Whole (fn (z : Vec F) => b u z * f z) (g u))) : IntegralIs K (Vec F) Bump Whole (fn (u : Vec F) => a u * g u) v :=
-  (law_by_exchange em K complete (Vec F) Bump Whole (power_integral (line_integral_laws em complete lv) r) a b P f a0 b0 P0 cp v jv
-    (chain_orders_agree em complete lv up uq cc un ux (chain_measurable em complete lv up uq cc un ux ac bc fc ab bb fb uw)) g jg) ;
+  (law_by_exchange K complete (Vec F) Bump Whole (power_integral (line_integral_laws excluded_middle complete lv) r) a b P f a0 b0 P0 cp v jv
+    (chain_orders_agree complete lv (chain_measurable complete lv ac bc fc ab bb fb)) g jg) ;
 End ;
 End ;

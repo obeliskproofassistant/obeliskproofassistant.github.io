@@ -7,14 +7,20 @@
 #   free_carried                       the theorem, for t >= 0
 #   potential_carried                  the multiplication by a bounded function commutes with M
 use "conjugated_rows.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
-  (E : NormedSpace (cf_reals Z)) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E J) (iv : TranslationInvariant (cf_reals Z) E J)
-  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (ux : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+Section ;
+open the_complex_numbers ;
+Section (E : NormedSpace (cf_reals Z)) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E J) (iv : TranslationInvariant (cf_reals Z) E J)
   (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
   (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart))
   (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (V : (Pi (c : (el (vecs E))) -> (Map G G))) (jV : (AreTranslations Z E J rpart ipart G R V))
   (M : (NumFun (cf_reals Z) (el (vecs E)))) (mult : (Forall (x y : (el (vecs E))) -> (Id (rel (ring (cf_reals Z))) (M (gadd (vecs E) x y)) (rmul (ring (cf_reals Z)) (M x) (M y))))) (atzero : (Id (rel (ring (cf_reals Z))) (M (gzero (vecs E))) (rone (ring (cf_reals Z))))) ;
+let cp := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E))))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let ux := (unique_choice (el (vecs E)) (rel (ring (cf_reals Z)))) ;
 let K := (cf_reals Z) ;
 let X := (el (vecs E)) ;
 let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
@@ -22,12 +28,12 @@ open l2_signs Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
 let Space := (mkInnerProductSpace Z G m B Q q) ;
-let Carried := (MultiplierGraph em Z complete X Bump J w rpart ipart join p cp un ux (bump_products K E) l G m B Q R s M) ;
+let Carried := (MultiplierGraph excluded_middle Z complete X Bump J w rpart ipart join p cp un ux (bump_products K E) l G m B Q R s M) ;
 let less x := (gneg (vecs E) x) ;
 Schema carried_selfadjoint (mM : (IsMeasurable K X Bump J M)) : SelfAdjointGraph Space Carried :=
-  (multiplier_graph_selfadjoint (fn (c : (rel (ring (cf_reals Z)))) => bump_constant_measurable em complete w cp un ux) mM) ;
+  (multiplier_graph_selfadjoint (fn (c : (rel (ring (cf_reals Z)))) => bump_constant_measurable excluded_middle complete w cp un ux) mM) ;
 Schema carried_closed (mM : (IsMeasurable K X Bump J M)) : GraphIsClosed Space Carried :=
-  (closed_of_same (fn (x z : (el G)) (g : Carried x z) => (fst (carried_selfadjoint em complete p w iv cp un ux s l nq jV mult atzero mM)) x z g) (fn (x z : (el G)) (g : (AdjointGraph Space Carried) x z) => (snd (carried_selfadjoint em complete p w iv cp un ux s l nq jV mult atzero mM)) x z g) (adjoint_graph_closed Space Carried)) ;
+  (closed_of_same (fn (x z : (el G)) (g : Carried x z) => (fst (carried_selfadjoint w iv s l nq jV mult atzero mM)) x z g) (fn (x z : (el G)) (g : (AdjointGraph Space Carried) x z) => (snd (carried_selfadjoint w iv s l nq jV mult atzero mM)) x z g) (adjoint_graph_closed Space Carried)) ;
 Schema carried_subspace (mM : (IsMeasurable K X Bump J M)) : IsGraphSubspace Space Carried := (selfadjoint_graph_linear (carried_selfadjoint iv nq jV mult atzero mM)) ;
 # the multiplication W by a real function b
 Schema potential_carried (b : NumFun K X) (W : (Map G G)) (bi : (Forall (f : Fun) (o : (InL2 f)) -> (InL2 ((mulReal Z X b) f)))) (jW : (MapsVectors Fun InL2 G R (mulReal Z X b) W)) (v u : (el G)) (c : Carried v u) : Carried (W v) (W u) :=
@@ -42,10 +48,11 @@ Schema free_carried_later (t : Scalar) (t0 : 0 < t) (v u : (el G)) (c : Carried 
 Schema free_carried_start (v u : (el G)) (c : Carried v u) : Carried ((m (complex (k 0))) ((T 0) ((V (0 \Scaling_E a)) v))) ((T 0) u) :=
   (transport (z. Carried z ((T 0) u))
     (eq_trans (eq_sym (scale_one Space v)) (eq_trans (eq_map (r. (m (complex r)) v) (eq_sym k0)) (eq_map (z. (m (complex (k 0))) z)
-      (eq_trans (eq_sym (translation_by_zero em complete p w iv cp un ux s q l jV v)) (eq_trans (eq_map (z. (V z) v) (eq_sym (zero_scaled a))) (eq_sym ((fst (fst (snd hT))) ((V (0 \Scaling_E a)) v))))))))
+      (eq_trans (eq_sym (translation_by_zero w iv s q l jV v)) (eq_trans (eq_map (z. (V z) v) (eq_sym (zero_scaled a))) (eq_sym ((fst (fst (snd hT))) ((V (0 \Scaling_E a)) v))))))))
     (transport (z. Carried v z) (eq_sym ((fst (fst (snd hT))) u)) c)) ;
 Schema free_carried (t : Scalar) (t0 : 0 <= t) (v u : (el G)) (c : Carried v u) : Carried ((m (complex (k t))) ((T t) ((V (t \Scaling_E a)) v))) ((T t) u) :=
   (or_elim (e. transport (t. Carried ((m (complex (k t))) ((T t) ((V (t \Scaling_E a)) v))) ((T t) u)) (eq_sym e) (free_carried_start iv jV mult atzero hT rows k0 moved c))
     (o. free_carried_later iv jV mult atzero hT rows k0 moved o c) (fzero_or_pos t0)) ;
+End ;
 End ;
 End ;

@@ -11,6 +11,8 @@
 use "power_average.obt";
 use "gauss_scaling.obt";
 use "heat_semigroup.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -43,26 +45,29 @@ abbrevTerm gaussWeight (A k : Scalar) : NumFun K Scalar := (fn (y : Scalar) => i
 End ;
 
 # ---- the weight ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
-    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cl : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (ul : UniqueChoice (rel (ring K)) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) 
     (k A : (rel (ring K))) (k0 : (flt K (rzero (ring K)) k)) (j : IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d k) A) ;
+let cl := (countable_choice (Pi (n : Nat) -> NumFun K (rel (ring K)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let ul := (unique_choice (rel (ring K)) (rel (ring K))) ;
 open normed_signs K ;
 let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
-let w1 := (line_integral_laws em K complete I v) ;
+let w1 := (line_integral_laws excluded_middle K complete I v) ;
 let gw := (gaussWeight K d A k) ;
-let A0 := (bell_total_positive em K complete d i I v cl un ul k A k0 j) ;
+let A0 := (bell_total_positive excluded_middle K complete d i I v cl un ul k A k0 j) ;
 Schema gauss_weight_nonneg (y : Scalar) : 0 <= gw y := (fmul_nonneg K (inv A) ((bell K d k) y) (fst (finv_pos K A A0)) (bell_nonneg K d i k y (fst k0))) ;
 Schema gauss_weight_bounded (y : Scalar) : |gw y| <= inv A :=
   (fle_eq K (inv A * |(bell K d k) y|) (|gw y|) (inv A * 1) (inv A)
     (eq_sym Scalar (|gw y|) (inv A * |(bell K d k) y|) (eq_trans Scalar (|gw y|) (|inv A| * |(bell K d k) y|) (inv A * |(bell K d k) y|) (fabs_mul K (inv A) ((bell K d k) y)) (eq_map Scalar Scalar (z. z * |(bell K d k) y|) (|inv A|) (inv A) (fabs_of_nonneg K (inv A) (fst (finv_pos K A A0))))))
     (ring_one_right (ring K) (inv A)) (fmul_le K (|(bell K d k) y|) 1 (inv A) (fst (finv_pos K A A0)) (bell_abs K d i k y (fst k0)))) ;
 Schema gauss_weight_total : IntegralIs K Scalar Bump I gw 1 :=
-  (transport Scalar (z. IntegralIs K Scalar Bump I gw z) (inv A * A) 1 (finv_left K A (fpos_ne_zero K A A0)) (integral_is_multiple em K complete Scalar Bump I w1 (inv A) (bell K d k) A j)) ;
+  (transport Scalar (z. IntegralIs K Scalar Bump I gw z) (inv A * A) 1 (finv_left K A (fpos_ne_zero K A A0)) (integral_is_multiple excluded_middle K complete Scalar Bump I w1 (inv A) (bell K d k) A j)) ;
 Schema heat_bell_continuous : IsContinuousMap K (fieldNormed K) (fieldNormed K) (bell K d k) :=
   (fn (a : Scalar) => (continuous_if_less K (fieldNormed K) (bell K d k) (fn (y : Scalar) => k * (y * y))
     (fn (x y : Scalar) => (decay_near K d i (k * (x * x)) (k * (y * y)) (bell_argument_nonneg K d i k x (fst k0)) (bell_argument_nonneg K d i k y (fst k0)))) a (square_map_continuous K k a))) ;
 Schema gauss_weight_continuous : IsContinuousMap K (fieldNormed K) (fieldNormed K) gw :=
-  (fn (a : Scalar) => (times_continuous K (fieldNormed K) (fieldNormed K) (fn (y : Scalar) => inv A) (bell K d k) a ((constant_continuous K (fieldNormed K) (fieldNormed K) (inv A)) a) ((heat_bell_continuous em K complete d i I v cl un ul k A k0 j) a))) ;
+  (fn (a : Scalar) => (times_continuous K (fieldNormed K) (fieldNormed K) (fn (y : Scalar) => inv A) (bell K d k) a ((constant_continuous K (fieldNormed K) (fieldNormed K) (inv A)) a) ((heat_bell_continuous K complete d i I v k A k0 j) a))) ;
 End ;
 
 # ---- one direction ----
@@ -76,22 +81,21 @@ abbrevFm IsDoubledHeat (z : Vec F) (T : TimeFamily K E) :=
   (Exists (U : TimeFamily K E) * Both (Forall (y : Scalar) (f : Vec E) -> (U y) f =_E (V (y \Scaling_F (z +_F z))) f) (IsHeatFamily K E (x. y. g x y) d I U T)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
-    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cl : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (ul : UniqueChoice (rel (ring K)) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) 
     (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) ;
 open normed_signs K ;
 Schema one_heat_average (z : Vec F) (T : TimeFamily K E) (h : (IsDoubledHeat K d I E (x. y. g x y) F V z T)) : IsGaussAverage K E (x. y. g x y) d I (fn (y : Scalar) => V (y \Scaling_F z)) (heatRate K t) (T t) :=
-  (exists_elim (U. b. (gauss_average_scaled em K complete d i I v cl un ul E (x. y. g x y) U (fn (y : Scalar) => V (y \Scaling_F z)) (1 + 1) (fadd_pos_right K 1 1 (fst (fzero_lt_one K)) (fzero_lt_one K)) (inv t) (finv_pos K t t0) (T t)
+  (exists_elim (U. b. (gauss_average_scaled K complete d i I v E (x. y. g x y) U (fn (y : Scalar) => V (y \Scaling_F z)) (1 + 1) (fadd_pos_right K 1 1 (fst (fzero_lt_one K)) (fzero_lt_one K)) (inv t) (finv_pos K t t0) (T t)
       (fn (y : Scalar) (f : Vec E) => (eq_trans (Vec E) ((U y) f) ((V (y \Scaling_F (z +_F z))) f) ((V (((1 + 1) * y) \Scaling_F z)) f) ((fst b) y f)
         (eq_map (Vec F) (Vec E) (w. (V w) f) (y \Scaling_F (z +_F z)) (((1 + 1) * y) \Scaling_F z) (times_two_axes K F y z))))
       ((fst (snd b)) t t0))) h) ;
 End ;
 
 # ---- all directions ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
-    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cl : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (ul : UniqueChoice (rel (ring K)) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) 
     (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y))
-    (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))
     (n : Nat) (V : (Pi (x : (el (vecs (normedPower K n)))) -> Fun K E E)) (a : IsAction K E (x. y. g x y) (normedPower K n) V) (T : (Pi (j : Nat) -> TimeFamily K E))
     (h : (Forall (j : Nat) -> (IsDoubledHeat K d I E (x. y. g x y) (normedPower K n) V (axis K n j) (T j)))) (com : (Forall (j l : Nat) (t : (rel (ring K))) (x : (el (vecs E))) -> (Id (el (vecs E)) (((T j) t) (((T l) t) x)) (((T l) t) (((T j) t) x)))))
     (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) (A : (rel (ring K))) (jA : IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (heatRate K t)) A) ;
@@ -99,9 +103,9 @@ open normed_signs K ;
 let q := (gaussWeight K d A (heatRate K t)) ;
 let k0 := (heat_rate_positive K t t0) ;
 Schema heat_axis_averages : (AreAxisAverages K E (x. y. g x y) I q n V (fn (j : Nat) => (T j) t)) :=
-  (fn (j : Nat) => ((one_heat_average em K complete d i I v cl un ul E (x. y. g x y) (normedPower K n) V t t0 (axis K n j) (T j) (h j)) A jA)) ;
+  (fn (j : Nat) => ((one_heat_average K complete d i I v E (x. y. g x y) (normedPower K n) V t t0 (axis K n j) (T j) (h j)) A jA)) ;
 Schema heat_is_power_average : IsAverageOf K E (x. y. g x y) (Vec (normedPower K n)) (fn (f : NumFun K (Vec (normedPower K n))) => (IsBump K (normedPower K n) f)) (powerIntegral K I n) (powerWeight K q n) V (severalOperators K E (fn (j : Nat) => (T j) t) n) :=
-  ((power_average em K complete I (line_integral_laws em K complete I v) q (fn (y : Scalar) => gauss_weight_nonneg em K complete d i I v cl un ul (heatRate K t) A k0 jA y) (inv A) (fn (y : Scalar) => gauss_weight_bounded em K complete d i I v cl un ul (heatRate K t) A k0 jA y)
-    (gauss_weight_continuous em K complete d i I v cl un ul (heatRate K t) A k0 jA) (gauss_weight_total em K complete d i I v cl un ul (heatRate K t) A k0 jA) cn un ux E (x. y. g x y) ig n) V a (fn (j : Nat) => (T j) t)
-    (fn (j l : Nat) (x : Vec E) => com j l t x) (heat_axis_averages em K complete d i I v cl un ul E (x. y. g x y) ig cn ux n V a T h com t t0 A jA)) ;
+  ((power_average K complete I (line_integral_laws excluded_middle K complete I v) q (fn (y : Scalar) => gauss_weight_nonneg K complete d i I v (heatRate K t) A k0 jA y) (inv A) (fn (y : Scalar) => gauss_weight_bounded K complete d i I v (heatRate K t) A k0 jA y)
+    (gauss_weight_continuous K complete d i I v (heatRate K t) A k0 jA) (gauss_weight_total K complete d i I v (heatRate K t) A k0 jA) E (x. y. g x y) ig n) V a (fn (j : Nat) => (T j) t)
+    (fn (j l : Nat) (x : Vec E) => com j l t x) (heat_axis_averages K complete d i I v E (x. y. g x y) ig n V a T h com t t0 A jA)) ;
 End ;

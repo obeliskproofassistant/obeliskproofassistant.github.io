@@ -12,6 +12,7 @@
 # For F(s + i t) as a product of S(s) and the unitary group of H see shifted_group.obt, for the Dyson series complex_dyson_series.obt.
 # [WHY] The last steps are cut into many short theorems (extension_from_packed to extension_given) because the check of one theorem ends after 100000 steps.
 use "shifted_times.obt";
+use "../integration/the_complex_numbers.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -75,7 +76,7 @@ End ;
 Schema families_extend_from (g0 : (Forall (s : Real) (s0 : 0_R <=_R s) -> 0_R <=_R g s)) (q : IsHolomorphicFamily E n nq i g Q) (p : IsHolomorphicFamily E n nq i (fn (s : Real) => 1_R) P) (cQ : (Forall (s s' t t' : Real) (s0 : 0_R <=_R s) (x : Vec) -> P s t (Q s' t' x) = Q s' t' (P s t x))) (sQ : (Forall (s : Real) (s0 : 0_R <=_R s) (x : Vec) -> Q s 0_R (P s 0_R x) = (S s) x)) : IsComplexExtension E n nq i g S (fn (s t : Real) (x : Vec) => Q s t (P s t x)) :=
   (families_extend size_i (fst (fst q)) g0 (fst (snd q)) (snd (snd q)) (snd (fst q)) (fst (fst p)) (fst (snd p)) (snd (snd p)) (snd (fst p)) cQ sQ) ;
 End ;
-Section (n : Map (vectors E) R) (nq : NormOf E n) (one : complex 1_R =_C rone (cf_ring (field_of E))) (i : Complex) (u : IsImaginaryNumber E i) (em : ExcludedMiddle) (hs : HilbertSpace E) (cc : CountableChoice (Path Reals (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec)
+Section (n : Map (vectors E) R) (nq : NormOf E n) (one : complex 1_R =_C rone (cf_ring (field_of E))) (i : Complex) (u : IsImaginaryNumber E i) (hs : HilbertSpace E) 
   (M : Real) (M0 : 0_R <=_R M) (dm : (Pi (t : Real) -> Real)) (im : IsDecay Reals M dm) ;
 let N := (normedFrom E n nq) ;
 let Nothing := (GraphOf E (fn (x : Vec) => 0)) ;
@@ -90,69 +91,72 @@ let P := (fn (s t : Real) (x : Vec) => (T s) ((U (-_R t)) x)) ;
 let F := (fn (s t : Real) (x : Vec) => factor s t (P s t x)) ;
 Schema damped_value_linear (r : Real) (r0 : 0_R <=_R r) : IsLinearOperator E (T r) := (semigroup_operator sT gU r0) ;
 Schema unitary_operator (t : Real) : IsLinearOperator E (U t) := ((fst (fst gU)) t) ;
-Schema value_linear_at (s t : Real) (s0 : 0_R <=_R s) : IsLinearOperator E (P s t) := (operators_composed (damped_value_linear em hs cc uc M0 im gW hW dA sT tS gU hU s0) (unitary_operator em hs cc uc M0 im gW hW dA sT tS gU hU)) ;
+Schema value_linear_at (s t : Real) (s0 : 0_R <=_R s) : IsLinearOperator E (P s t) := (operators_composed (damped_value_linear hs M0 im gW hW dA sT tS gU hU s0) (unitary_operator hs M0 im gW hW dA sT tS gU hU)) ;
 Schema value_contracts (s t : Real) (s0 : 0_R <=_R s) : BoundedBy Reals N N (P s t) 1_R :=
-  (fn (x : Vec) => (transport (z. n (P s t x) <=_R z) (eq_sym (rone_left (ring Reals) (n x))) (complex_time_contraction sT gU em hs cc uc dA s0))) ;
-Schema value_law (s s' t t' : Real) (s0 : 0_R <=_R s) (s'0 : 0_R <=_R s') (x : Vec) : P (s +_R s') (t +_R t') x = P s t (P s' t' x) := (complex_time_law sT gU em hs cc uc dA s0 s'0) ;
+  (fn (x : Vec) => (transport (z. n (P s t x) <=_R z) (eq_sym (rone_left (ring Reals) (n x))) (complex_time_contraction sT gU hs dA s0))) ;
+Schema value_law (s s' t t' : Real) (s0 : 0_R <=_R s) (s'0 : 0_R <=_R s') (x : Vec) : P (s +_R s') (t +_R t') x = P s t (P s' t' x) := (complex_time_law sT gU hs dA s0 s'0) ;
 Schema value_derivative (s t : Real) (s0 : pos E s) : HasBoundedDerivative E n nq i P s t :=
   (exists_elim (D. k. (bounded_derivative_from (fst (finv_pos s0)) (fst k) (fst (snd k)) (snd (snd k)))) (hU s t s0)) ;
 Schema factor_past_value (s s' t t' : Real) (s0 : 0_R <=_R s) (x : Vec) : P s t (factor s' t' x) = factor s' t' (P s t x) :=
-  (factor_commutes_at em hs cc uc M0 im gW hW (value_linear_at em hs cc uc M0 im gW hW dA sT tS gU hU s0) (value_contracts em hs cc uc M0 im gW hW dA sT tS gU hU s0)) ;
-Schema value_start (s : Real) (x : Vec) : P s 0_R x = complex (dm s) \Scaling ((S s) x) := (eq_trans (complex_time_start sT gU em hs cc uc dA) (tS s x)) ;
+  (factor_commutes_at hs M0 im gW hW (value_linear_at hs M0 im gW hW dA sT tS gU hU s0) (value_contracts hs M0 im gW hW dA sT tS gU hU s0)) ;
+Schema value_start (s : Real) (x : Vec) : P s 0_R x = complex (dm s) \Scaling ((S s) x) := (eq_trans (complex_time_start sT gU hs dA) (tS s x)) ;
 Schema unitary_start (y : Vec) : (W 0_R) y = y := ((fst (snd (snd (fst gW)))) y) ;
 Schema growth_undone (s : Real) (s0 : 0_R <=_R s) : g s *_R dm s =_R 1_R := (finv_left (fpos_ne_zero (decay_over_zero Reals M dm im s s0))) ;
 Schema extension_start (s : Real) (s0 : 0_R <=_R s) (x : Vec) : factor s 0_R (P s 0_R x) = (S s) x :=
-  (undone_value nq (growth_undone em hs cc uc M0 im gW hW dA sT tS gU hU s0) (unitary_start em hs cc uc M0 im gW hW dA sT tS gU hU) (value_start em hs cc uc M0 im gW hW dA sT tS gU hU)) ;
+  (undone_value nq (growth_undone hs M0 im gW hW dA sT tS gU hU s0) (unitary_start hs M0 im gW hW dA sT tS gU hU) (value_start hs M0 im gW hW dA sT tS gU hU)) ;
 Schema imaginary_size_here (x : Vec) : n (i \Scaling x) =_R n x := (imaginary_size sT gU) ;
 Schema factor_family : IsHolomorphicFamily E n nq i (fn (s : Real) => finv Reals (dm s)) factor :=
-  (holomorphic_family_parts (fn (s t : Real) (s0 : 0_R <=_R s) => factor_linear_at em hs cc uc M0 im gW hW) (fn (s s' t t' : Real) (s0 : 0_R <=_R s) (s'0 : 0_R <=_R s') (x : Vec) => factor_law em hs cc uc M0 im gW hW s0 s'0) (fn (s t : Real) (s0 : 0_R <=_R s) => factor_bounded_at em hs cc uc M0 im gW hW s0) (fn (s t : Real) (s0 : pos E s) => factor_derivative em hs cc uc M0 im gW hW s0)) ;
+  (holomorphic_family_parts (fn (s t : Real) (s0 : 0_R <=_R s) => factor_linear_at hs M0 im gW hW) (fn (s s' t t' : Real) (s0 : 0_R <=_R s) (s'0 : 0_R <=_R s') (x : Vec) => factor_law hs M0 im gW hW s0 s'0) (fn (s t : Real) (s0 : 0_R <=_R s) => factor_bounded_at hs M0 im gW hW s0) (fn (s t : Real) (s0 : pos E s) => factor_derivative hs M0 im gW hW s0)) ;
 Schema value_family : IsHolomorphicFamily E n nq i (fn (s : Real) => 1_R) P :=
-  (holomorphic_family_parts (fn (s t : Real) (s0 : 0_R <=_R s) => value_linear_at em hs cc uc M0 im gW hW dA sT tS gU hU s0) (fn (s s' t t' : Real) (s0 : 0_R <=_R s) (s'0 : 0_R <=_R s') (x : Vec) => value_law em hs cc uc M0 im gW hW dA sT tS gU hU s0 s'0) (fn (s t : Real) (s0 : 0_R <=_R s) => value_contracts em hs cc uc M0 im gW hW dA sT tS gU hU s0) (fn (s t : Real) (s0 : pos E s) => value_derivative em hs cc uc M0 im gW hW dA sT tS gU hU s0)) ;
-Schema imaginary_size_all : (Forall (x : Vec) -> n (i \Scaling x) =_R n x) := (fn (x : Vec) => imaginary_size_here em hs cc uc M0 im gW hW dA sT tS gU hU) ;
-Schema growth_nonneg_all : (Forall (s : Real) (s0 : 0_R <=_R s) -> 0_R <=_R g s) := (fn (s : Real) (s0 : 0_R <=_R s) => growth_factor_nonneg em hs cc uc M0 im gW hW s0) ;
-Schema factor_past_all : (Forall (s s' t t' : Real) (s0 : 0_R <=_R s) (x : Vec) -> P s t (factor s' t' x) = factor s' t' (P s t x)) := (fn (s s' t t' : Real) (s0 : 0_R <=_R s) (x : Vec) => factor_past_value em hs cc uc M0 im gW hW dA sT tS gU hU s0) ;
-Schema start_all : (Forall (s : Real) (s0 : 0_R <=_R s) (x : Vec) -> factor s 0_R (P s 0_R x) = (S s) x) := (fn (s : Real) (s0 : 0_R <=_R s) (x : Vec) => extension_start em hs cc uc M0 im gW hW dA sT tS gU hU s0) ;
-Schema numbers_packed : Both (Forall (x : Vec) -> n (i \Scaling x) =_R n x) (Forall (s : Real) (s0 : 0_R <=_R s) -> 0_R <=_R g s) := (both (imaginary_size_all em hs cc uc M0 im gW hW dA sT tS gU hU) (growth_nonneg_all em hs cc uc M0 im gW hW dA sT tS gU hU)) ;
+  (holomorphic_family_parts (fn (s t : Real) (s0 : 0_R <=_R s) => value_linear_at hs M0 im gW hW dA sT tS gU hU s0) (fn (s s' t t' : Real) (s0 : 0_R <=_R s) (s'0 : 0_R <=_R s') (x : Vec) => value_law hs M0 im gW hW dA sT tS gU hU s0 s'0) (fn (s t : Real) (s0 : 0_R <=_R s) => value_contracts hs M0 im gW hW dA sT tS gU hU s0) (fn (s t : Real) (s0 : pos E s) => value_derivative hs M0 im gW hW dA sT tS gU hU s0)) ;
+Schema imaginary_size_all : (Forall (x : Vec) -> n (i \Scaling x) =_R n x) := (fn (x : Vec) => imaginary_size_here hs M0 im gW hW dA sT tS gU hU) ;
+Schema growth_nonneg_all : (Forall (s : Real) (s0 : 0_R <=_R s) -> 0_R <=_R g s) := (fn (s : Real) (s0 : 0_R <=_R s) => growth_factor_nonneg hs M0 im gW hW s0) ;
+Schema factor_past_all : (Forall (s s' t t' : Real) (s0 : 0_R <=_R s) (x : Vec) -> P s t (factor s' t' x) = factor s' t' (P s t x)) := (fn (s s' t t' : Real) (s0 : 0_R <=_R s) (x : Vec) => factor_past_value hs M0 im gW hW dA sT tS gU hU s0) ;
+Schema start_all : (Forall (s : Real) (s0 : 0_R <=_R s) (x : Vec) -> factor s 0_R (P s 0_R x) = (S s) x) := (fn (s : Real) (s0 : 0_R <=_R s) (x : Vec) => extension_start hs M0 im gW hW dA sT tS gU hU s0) ;
+Schema numbers_packed : Both (Forall (x : Vec) -> n (i \Scaling x) =_R n x) (Forall (s : Real) (s0 : 0_R <=_R s) -> 0_R <=_R g s) := (both (imaginary_size_all hs M0 im gW hW dA sT tS gU hU) (growth_nonneg_all hs M0 im gW hW dA sT tS gU hU)) ;
 Schema extension_from_packed (a : IsHolomorphicFamily E n nq i (fn (s : Real) => finv Reals (dm s)) factor) (b : IsHolomorphicFamily E n nq i (fn (s : Real) => 1_R) P) (k : Both (Forall (x : Vec) -> n (i \Scaling x) =_R n x) (Forall (s : Real) (s0 : 0_R <=_R s) -> 0_R <=_R g s)) (l : Both (Forall (s s' t t' : Real) (s0 : 0_R <=_R s) (x : Vec) -> P s t (factor s' t' x) = factor s' t' (P s t x)) (Forall (s : Real) (s0 : 0_R <=_R s) (x : Vec) -> factor s 0_R (P s 0_R x) = (S s) x)) : IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F :=
   (families_extend_from (fst k) (snd k) a b (fst l) (snd l)) ;
-Schema extension_from_laws (c : (Forall (s s' t t' : Real) (s0 : 0_R <=_R s) (x : Vec) -> P s t (factor s' t' x) = factor s' t' (P s t x))) (d : (Forall (s : Real) (s0 : 0_R <=_R s) (x : Vec) -> factor s 0_R (P s 0_R x) = (S s) x)) : IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F := (extension_from_packed em hs cc uc M0 im gW hW dA sT tS gU hU (factor_family em hs cc uc M0 im gW hW dA sT tS gU hU) (value_family em hs cc uc M0 im gW hW dA sT tS gU hU) (numbers_packed em hs cc uc M0 im gW hW dA sT tS gU hU) (both c d)) ;
-Schema extension_from_start (d : (Forall (s : Real) (s0 : 0_R <=_R s) (x : Vec) -> factor s 0_R (P s 0_R x) = (S s) x)) : IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F := (extension_from_laws em hs cc uc M0 im gW hW dA sT tS gU hU (factor_past_all em hs cc uc M0 im gW hW dA sT tS gU hU) d) ;
-Schema extension_found : IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F := (extension_from_start em hs cc uc M0 im gW hW dA sT tS gU hU (start_all em hs cc uc M0 im gW hW dA sT tS gU hU)) ;
-Schema extension_given : (Exists (F : (Pi (s t : Real) -> Operator E)) * IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) := (exists_intro F (extension_found em hs cc uc M0 im gW hW dA sT tS gU hU)) ;
+Schema extension_from_laws (c : (Forall (s s' t t' : Real) (s0 : 0_R <=_R s) (x : Vec) -> P s t (factor s' t' x) = factor s' t' (P s t x))) (d : (Forall (s : Real) (s0 : 0_R <=_R s) (x : Vec) -> factor s 0_R (P s 0_R x) = (S s) x)) : IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F := (extension_from_packed hs M0 im gW hW dA sT tS gU hU (factor_family hs M0 im gW hW dA sT tS gU hU) (value_family hs M0 im gW hW dA sT tS gU hU) (numbers_packed hs M0 im gW hW dA sT tS gU hU) (both c d)) ;
+Schema extension_from_start (d : (Forall (s : Real) (s0 : 0_R <=_R s) (x : Vec) -> factor s 0_R (P s 0_R x) = (S s) x)) : IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F := (extension_from_laws hs M0 im gW hW dA sT tS gU hU (factor_past_all hs M0 im gW hW dA sT tS gU hU) d) ;
+Schema extension_found : IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F := (extension_from_start hs M0 im gW hW dA sT tS gU hU (start_all hs M0 im gW hW dA sT tS gU hU)) ;
+Schema extension_given : (Exists (F : (Pi (s t : Real) -> Operator E)) * IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) := (exists_intro F (extension_found hs M0 im gW hW dA sT tS gU hU)) ;
 End ;
 Section (H : Relation E) (sH : SelfAdjointGraph E H) (dH : DenseDomain E H) (S : (Pi (t : Real) -> Operator E)) (gS : IsSymmetricGrowing E n nq H dm S) ;
 let A := (RaisedBy E H M) ;
 let sA := (raised_selfadjoint E H sH M) ;
 let T := (timesNumbers Reals N dm S) ;
 Schema damped_dense : DenseDomain E A := (raised_dense dH) ;
-Schema damped_semigroup : IsSymmetricSemigroup E n nq A T := (raised_symmetric_semigroup one u em hs cc uc sH dH M0 im gS) ;
+Schema damped_semigroup : IsSymmetricSemigroup E n nq A T := (raised_symmetric_semigroup one u hs sH dH M0 im gS) ;
 Schema damped_values (s : Real) (x : Vec) : (T s) x = complex (dm s) \Scaling ((S s) x) := refl ;
 Section (W : (Pi (t : Real) -> Operator E)) (gW : IsGroupOf E one (RaisedBy E Nothing M) sB i u n nq W) (hW : IsHolomorphicOnRight E n nq i (fn (s t : Real) => complexTime E (timesNumbers Reals N dm still) W s t))
   (U : (Pi (t : Real) -> Operator E)) (gU : IsGroupOf E one A sA i u n nq U) (hU : IsHolomorphicOnRight E n nq i (fn (s t : Real) => complexTime E T U s t)) ;
-Schema damped_values_all : (Forall (s : Real) (x : Vec) -> (T s) x = complex (dm s) \Scaling ((S s) x)) := (fn (s : Real) (x : Vec) => damped_values one u em hs cc uc M0 im sH dH gS) ;
-Schema extension_from_groups : (Exists (F : (Pi (s t : Real) -> Operator E)) * IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) := (extension_given em hs cc uc M0 im gW hW (damped_dense one u em hs cc uc M0 im sH dH gS) (damped_semigroup one u em hs cc uc M0 im sH dH gS) (damped_values_all em hs cc uc M0 im dH gS gW hW gU hU) gU hU) ;
+Schema damped_values_all : (Forall (s : Real) (x : Vec) -> (T s) x = complex (dm s) \Scaling ((S s) x)) := (fn (s : Real) (x : Vec) => damped_values one u hs M0 im sH dH gS) ;
+Schema extension_from_groups : (Exists (F : (Pi (s t : Real) -> Operator E)) * IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) := (extension_given hs M0 im gW hW (damped_dense one u hs M0 im sH dH gS) (damped_semigroup one u hs M0 im sH dH gS) (damped_values_all hs M0 im dH gS gW hW gU hU) gU hU) ;
 End ;
 Schema extension_from_group (W : (Pi (t : Real) -> Operator E)) (gW : IsGroupOf E one (RaisedBy E Nothing M) sB i u n nq W) (hW : IsHolomorphicOnRight E n nq i (fn (s t : Real) => complexTime E (timesNumbers Reals N dm still) W s t)) : (Exists (F : (Pi (s t : Real) -> Operator E)) * IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) :=
-  (exists_elim (U. b. (extension_from_groups em hs cc uc M0 im dH gS gW hW (fst b) (snd b))) (raised_complex_times one u em hs cc uc sH dH M0 im gS)) ;
-Schema complex_extension_exists : (Exists (F : (Pi (s t : Real) -> Operator E)) * IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) := (exists_elim (W. a. (extension_from_group em hs cc uc M0 im sH dH gS (fst a) (snd a))) (multiplication_times one u em hs cc uc M0 im)) ;
+  (exists_elim (U. b. (extension_from_groups hs M0 im dH gS gW hW (fst b) (snd b))) (raised_complex_times one u hs sH dH M0 im gS)) ;
+Schema complex_extension_exists : (Exists (F : (Pi (s t : Real) -> Operator E)) * IsComplexExtension E n nq i (fn (s : Real) => finv Reals (dm s)) S F) := (exists_elim (W. a. (extension_from_group hs M0 im sH dH gS (fst a) (snd a))) (multiplication_times nq one u hs M0 im)) ;
 End ;
 End ;
 End ;
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (J : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z))))) (v : (GivesLineValues (cf_reals Z) J)) (r : Nat) ;
+Section ;
+open the_complex_numbers ;
+Section (r : Nat) ;
 let K := (cf_reals Z) ;
 open power_signs K J r ;
 open l2_signs Z Points Simple Power rpart ipart ;
 let x +_P c := (gadd (vecs (normedPower K r)) x c) ;
 let -_P c := (gneg (vecs (normedPower K r)) c) ;
-Section (V : (NumFun K Points)) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice Points Real)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (b : (BoundedOutside K Points V M T))
+Section (V : (NumFun K Points)) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (b : (BoundedOutside K Points V M T))
     (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
     (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (mulReal Z Points V) W))
-    (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (up : (UniqueChoice (Sigma (t : Real) * (el G)) (el G)))
+    (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
     (P : (Pi (t : Real) -> (Map G G))) (hP : (IsLaplaceSemigroup Z rpart ipart r Power G m B Q R q n nq P)) (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : Real) -> Real)) (i : (IsDecay K M d)) ;
-Section (cq : (CountableChoice (Path K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq)))) (one : (Id (rel (cf_ring Z)) (creal (mkInnerProductSpace Z G m B Q q) (rone (ring K))) (rone (cf_ring Z)))) (im1 : (rel (cf_ring Z))) (u : (IsImaginaryNumber (mkInnerProductSpace Z G m B Q q) im1)) ;
+Section (one : (Id (rel (cf_ring Z)) (creal (mkInnerProductSpace Z G m B Q q) (rone (ring K))) (rone (cf_ring Z)))) (im1 : (rel (cf_ring Z))) (u : (IsImaginaryNumber (mkInnerProductSpace Z G m B Q q) im1)) ;
 # e^(-z(-Laplacian + V)) for Re z > 0
 Schema schroedinger_complex_extension (S : (Pi (t : Real) -> (Map G G))) (gS : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) d S)) : (Exists (F : (Pi (s : Real) (t : Real) -> (Map G G))) * (IsComplexExtension (mkInnerProductSpace Z G m B Q q) n nq im1 (fn (s : Real) => (finv K (d s))) S F)) :=
-  (complex_extension_exists (mkInnerProductSpace Z G m B Q q) n nq one im1 u em h cq up M M0 d i (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) (sum_selfadjoint (laplace_selfadjoint em complete p v null cc un uc mV b s jW h up hP M0 i) (laplace_potential_symmetric em complete p v null cc un uc mV b s jW h up hP M0 i)) (sum_dense (laplace_dense em complete p v null cc un uc mV b s jW h up hP M0 i)) S gS) ;
+  (complex_extension_exists (mkInnerProductSpace Z G m B Q q) n nq one im1 u h M M0 d i (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) (sum_selfadjoint (laplace_selfadjoint null mV b s jW h hP M0 i) (laplace_potential_symmetric null mV b s jW h hP M0 i)) (sum_dense (laplace_dense null mV b s jW h hP M0 i)) S gS) ;
+End ;
 End ;
 End ;
 End ;

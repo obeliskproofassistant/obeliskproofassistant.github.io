@@ -9,6 +9,7 @@
 use "heat_solution.obt" ;
 use "../functional_analysis/energy_growth.obt" ;
 use "../functional_analysis/energy_of_limits.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) ;
 open normed_signs K ;
@@ -32,7 +33,7 @@ Schema orbit_grows_from_start (A B C L L' d e : Scalar) (B0 : 0 <= B) (h : A <= 
   (calc A <= L' * B by h <= L * B by fmul_le_right B0 l <= L * (C + d) by fmul_le L0 k = L * C + L * d by algebra <= L * C + e by fle_add_both fle_refl m) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (cc : CountableChoice (Path (RealField E) (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : (rel (ring (RealField E)))) * (Vector E)) (Vector E))
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) 
   (H : Relation E) (M : (rel (ring (RealField E)))) (dm : (Pi (t : (rel (ring (RealField E)))) -> (rel (ring (RealField E))))) (im : IsDecay (RealField E) M dm) (S : (Pi (t : (rel (ring (RealField E)))) -> Operator E)) (g : IsSymmetricGrowing E n nq H dm S)
   (X : (Pi (t : (rel (ring (RealField E)))) -> (rel (ring (RealField E))))) (ex : IsRealExponential (RealField E) X) (G : Operator E) (lG : IsLinear (RealField E) (normedFrom E n nq) (normedFrom E n nq) G) (b : (rel (ring (RealField E)))) (b0 : flt (RealField E) (rzero (ring (RealField E))) b)
   (bG : (Forall (x : Vector E) -> fle (RealField E) (n (G x)) (rmul (ring (RealField E)) b (n x)))) (c : (rel (ring (RealField E)))) (c0 : flt (RealField E) (rzero (ring (RealField E))) c) ;
@@ -41,11 +42,11 @@ let N := (normedFrom E n nq) ;
 # For each y in the domain of H, -2 Re <G y, G H y> <= c |G y|^2. Here the graph of H is given by the slopes of S.
 # Example: G = 1 and H >= 0, with each c > 0. Counterexample: G = 1, H y = -y and c = 1.
 abbrevFm IsWeightedRate := (Forall (y z : Vec) (k : HasSlope0 Reals N S y z) -> -_R Cross E (G y) (G z) <=_R c *_R sqnorm (G y)) ;
-Section (rate : IsWeightedRate em E hs n nq cc uc H M dm im S g X ex G lG b b0 bG c c0) (M0 : 0_R <=_R M) (x : Vec) ;
+Section (rate : IsWeightedRate E hs n nq H M dm im S g X ex G lG b b0 bG c c0) (M0 : 0_R <=_R M) (x : Vec) ;
 Schema weighted_rate_at (t : Real) (t0 : pos E t) : RateAtMost Reals (fn (s : Real) => sqnorm (G ((S s) x))) c t :=
-  (exists_elim (z. k. energy_falls_rate (falls_after_bounded lG b0 bG (snd k)) (fst c0) (rate ((S t) x) z (fst k))) (growing_has_slope em hs cc uc im g M0 x t0)) ;
+  (exists_elim (z. k. energy_falls_rate (falls_after_bounded lG b0 bG (snd k)) (fst c0) (rate ((S t) x) z (fst k))) (growing_has_slope hs im g M0 x t0)) ;
 Schema grows_after_start (a t : Real) (a0 : pos E a) (at1 : a <=_R t) : sqnorm (G ((S t) x)) <=_R X (c *_R (t -_R a)) *_R sqnorm (G ((S a) x)) :=
-  (growth_over_interval em Reals X ex (fn (s : Real) => sqnorm (G ((S s) x))) c (fst hs) (fn (s : Real) => square_nonneg E (G ((S s) x))) c0 a t at1
+  (growth_over_interval excluded_middle Reals X ex (fn (s : Real) => sqnorm (G ((S s) x))) c (fst hs) (fn (s : Real) => square_nonneg E (G ((S s) x))) c0 a t at1
     (fn (s : Real) (s1 : a <=_R s) (s2 : s <=_R t) => weighted_rate_at rate M0 (flt_le_trans a0 s1))) ;
 Schema image_near_start (d t : Real) (d0 : pos E d) (t0 : pos E t) : (Exists (a : Real) * Both (Both (pos E a) (a <=_R t)) (n (G ((S a) x) - G x) <=_R d)) :=
   (exists_elim (h. i. exists_elim (a. k. exists_intro a (both (both (fst k) (snd (snd k)))
@@ -65,20 +66,20 @@ Schema grows_past_start (t : Real) (m L : Real) (L0 : 0_R <=_R L) (Lt : X (c *_R
     (square_near_start rate M0 r0 r1 m1 k) L0 l) ;
 Schema grows_from_start (t : Real) (t0 : pos E t) (m : Real) (m0 : 0_R <=_R m) (m1 : n (G x) +_R 1_R <=_R m) (L : Real) (L0 : 0_R <=_R L) (Lt : X (c *_R t) <=_R L) (e : Real) (e0 : pos E e) : sqnorm (G ((S t) x)) <=_R L *_R sqnorm (G x) +_R e :=
   (exists_elim (r. i. exists_elim (a. k. grows_past_start rate M0 L0 Lt m1 (fst (fst (fst i))) (snd (fst i)) (snd i) (fst (fst k)) (snd (fst k)) (snd k))
-      (image_near_start em E hs n nq cc uc H M dm im S g X ex G lG b b0 bG c c0 rate M0 x r t (fst (fst i)) t0))
+      (image_near_start E hs n nq H M dm im S g X ex G lG b b0 bG c c0 rate M0 x r t (fst (fst i)) t0))
     (bound_near_start Reals L m L0 m0 e e0)) ;
 # See the head of the file.
 Schema weighted_orbit_grows (t : Real) (t0 : 0_R <=_R t) : sqnorm (G ((S t) x)) <=_R X (c *_R t) *_R sqnorm (G x) :=
-  (or_elim (a. below_all_small (fn (e : Real) (e0 : pos E e) => grows_from_start em E hs n nq cc uc H M dm im S g X ex G lG b b0 bG c c0 rate M0 x t a (n (G x) +_R 1_R)
+  (or_elim (a. below_all_small (fn (e : Real) (e0 : pos E e) => grows_from_start E hs n nq H M dm im S g X ex G lG b b0 bG c c0 rate M0 x t a (n (G x) +_R 1_R)
         (fadd_nonneg Reals (n (G x)) 1_R (snd (nq (G x))) (fst (fzero_lt_one Reals))) fle_refl (X (c *_R t)) (fst ((snd (fst ex)) (c *_R t))) fle_refl e e0))
     (a. transport (r. sqnorm (G ((S r) x)) <=_R X (c *_R r) *_R sqnorm (G x)) (eq_sym a) (fle_of_eq
       (eq_trans (eq_map (v. sqnorm (G v)) ((fst (fst (snd (fst g)))) x))
         (eq_sym (exponential_factor_gone ring_mul_zero (real_exponential_at_zero (fst (fst ex)) (snd (fst ex)) (fst (snd ex))))))))
-    (positive_or_zero Reals em t t0)) ;
+    (positive_or_zero Reals excluded_middle t t0)) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (cc : CountableChoice (Path (RealField E) (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : (rel (ring (RealField E)))) * (Vector E)) (Vector E))
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) 
   (T : (Pi (t : (rel (ring (RealField E)))) -> Operator E)) (V : Operator E) (M : (rel (ring (RealField E)))) (dm : (Pi (t : (rel (ring (RealField E)))) -> (rel (ring (RealField E))))) (im : IsDecay (RealField E) M dm) (S : (Pi (t : (rel (ring (RealField E)))) -> Operator E)) (g : IsSymmetricGrowing E n nq (SumWith E (slopeGraph E n nq T) V) dm S)
   (G : Operator E) (lG : IsLinear (RealField E) (normedFrom E n nq) (normedFrom E n nq) G) (b : (rel (ring (RealField E)))) (b0 : flt (RealField E) (rzero (ring (RealField E))) b) (bG : (Forall (x : Vector E) -> fle (RealField E) (n (G x)) (rmul (ring (RealField E)) b (n x))))
   (F : Relation E) (c : (rel (ring (RealField E)))) (c0 : fle (RealField E) (rzero (ring (RealField E))) c) (M1 : (rel (ring (RealField E)))) ;
